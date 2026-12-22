@@ -5,16 +5,22 @@
   "near": [
    {
     "expression": "gentle, a little worried",
-    "en": "Hello, I am Mei. This is the Walled City, and it is going to be pulled down. The government said so in 1987. Everybody here talks about it, even when they are talking about something else.",
+    "en": "Hello, I am Mei. This is the Walled City, and it is going to be pulled down. The government said so in 1987. Everybody here talks about it. Even a chat about something else ends up back on the demolition.",
     "yue": "你好，我叫阿美。呢度係九龍城寨，就快要拆。政府一九八七年宣布嘅。呢度人人都講呢件事，就算講緊第二樣嘢，講講吓都會講返去。",
-    "tl": "Kumusta, ako si Mei. Ito ang Walled City, at gigibain ito. Sinabi iyon ng gobyerno noong 1987. Pinag-uusapan ito ng lahat dito, kahit iba ang pinag-uusapan nila.",
+    "tl": "Kumusta, ako si Mei. Ito ang Walled City, at gigibain na ito. Inanunsyo iyon ng gobyerno noong 1987. Iyon ang usapan ng lahat dito. Kahit iba ang simula ng kuwentuhan, sa demolisyon pa rin napupunta.",
+    "de": "Hallo, ich bin Mei. Das hier ist die Walled City, und sie wird abgerissen. Das hat die Regierung 1987 gesagt. Alle hier reden darüber. Auch wenn es eigentlich um etwas anderes geht, landet man am Ende wieder beim Abriss.",
+    "fr": "Bonjour, je m'appelle Mei. Ici, c'est la Citadelle de Kowloon, et elle va être démolie. Le gouvernement l'a dit en 1987. Tout le monde en parle ici. Même quand on discute d'autre chose, on finit par revenir à la démolition.",
+    "es": "Hola, soy Mei. Esta es la Ciudad Amurallada, y la van a demoler. Lo dijo el gobierno en 1987. Aquí todo el mundo habla de eso. Hasta una conversación sobre otra cosa termina volviendo a la demolición.",
     "source": "Wikipedia, Kowloon Walled City; Mei is fictional"
    },
    {
     "expression": "gentle, a little worried",
     "en": "Some neighbours are counting the compensation and looking at flats in the new estates. The dentists and the factory bosses worry the most. Outside, they would need licences they do not have.",
     "yue": "有啲街坊計緊有幾多賠償，又去睇新屋邨啲單位。最擔心係啲牙醫同工場老闆。搬出去就要有牌，佢哋冇。",
-    "tl": "May mga kapitbahay na nagkukuwenta ng bayad-pinsala at tumitingin ng bahay sa mga bagong pabahay. Ang mga dentista at may-ari ng pagawaan ang pinakanag-aalala. Sa labas, kakailanganin nila ng lisensiyang wala sila.",
+    "tl": "May mga kapitbahay na nagkukuwenta na ng kompensasyon at tumitingin ng mga unit sa mga bagong pabahay. Ang mga dentista at may-ari ng pagawaan ang pinakanag-aalala. Sa labas, kakailanganin nila ng lisensiya, na wala naman sila.",
+    "de": "Manche Nachbarn rechnen schon die Entschädigung aus und schauen sich Wohnungen in den neuen Siedlungen an. Am meisten Sorgen machen sich die Zahnärzte und die Fabrikchefs. Draußen bräuchten sie Lizenzen, die sie nicht haben.",
+    "fr": "Certains voisins comptent déjà l'indemnisation et visitent des appartements dans les nouvelles cités. Ce sont les dentistes et les patrons de fabrique qui s'inquiètent le plus. Dehors, il leur faudrait des licences qu'ils n'ont pas.",
+    "es": "Algunos vecinos ya están contando la indemnización y viendo departamentos en las nuevas viviendas públicas. Los que más se preocupan son los dentistas y los dueños de fábricas. Afuera necesitarían licencias que no tienen.",
     "source": "City of Darkness (Girard and Lambot, 1993); Mei is fictional"
    },
    {
@@ -22,6 +28,9 @@
     "en": "Some of the old people say they will not go until they are carried. Ma says we will go when we have to. Until then I will show you round, while it is all still here.",
     "yue": "有啲老人家話，除非抬佢哋走，否則唔會搬。阿媽話到要走嗰陣先走。喺嗰日之前，趁樣樣嘢仲喺度，我帶你周圍行吓。",
     "tl": "Sabi ng ilang matatanda, hindi sila aalis hangga't hindi sila binubuhat. Sabi ni Nanay, aalis kami kapag kailangan na. Sa ngayon, ipapasyal kita, habang narito pa ang lahat.",
+    "de": "Manche von den Alten sagen, sie gehen erst, wenn man sie hinausträgt. Mama sagt, wir gehen, wenn wir müssen. Bis dahin zeige ich dir alles, solange es noch da ist.",
+    "fr": "Certains anciens disent qu'ils ne partiront que si on les porte dehors. Maman dit qu'on partira quand il le faudra. D'ici là, je te fais visiter, tant que tout est encore là.",
+    "es": "Algunos de los viejitos dicen que no se van hasta que los saquen cargados. Mamá dice que nos iremos cuando haya que irse. Hasta entonces te voy a enseñar todo, mientras siga aquí.",
     "source": "Wikipedia, Kowloon Walled City; Mei is fictional"
    }
   ]
@@ -35,21 +44,30 @@
     "expression": "warm and curious",
     "en": "This is Kwong Ming Street, where I live, inside the Kowloon Walled City. We call it a street, but two people can hardly pass. Look up: the pipes and wires go wherever somebody needed them, and the buildings lean so close that noon looks like evening.",
     "yue": "呢度係光明街，我住喺呢度，九龍城寨入面。話就話係條街，其實兩個人都好難擦身而過。你望下上面，啲水喉電線，邊度有人要就拉去邊度。啲樓挨到咁埋，中午都好似傍晚。",
-    "tl": "Ito ang Kalye Kwong Ming, dito ako nakatira, sa loob ng Walled City ng Kowloon. Kalye ang tawag namin, pero halos hindi magkasya ang dalawang tao. Tumingala ka: kung saan may nangailangan, doon gumapang ang mga tubo at kawad, at sa sobrang dikit ng mga gusali, parang dapit-hapon kahit tanghali.",
+    "tl": "Ito ang Kwong Ming Street, kung saan ako nakatira, sa loob ng Kowloon Walled City. Kalye ang tawag namin dito, pero halos hindi magkasalubong ang dalawang tao. Tumingala ka: kung saan may nangailangan, doon idinaan ang mga tubo at kawad, at sa sobrang dikit ng mga gusali, parang dapit-hapon kahit tanghaling-tapat.",
+    "de": "Das ist die Kwong Ming Street, hier wohne ich, mitten in der Kowloon Walled City. Wir nennen sie Straße, aber zwei Leute kommen kaum aneinander vorbei. Schau nach oben: Rohre und Kabel laufen dahin, wo sie gerade jemand gebraucht hat, und die Häuser stehen so dicht, dass der Mittag wie Abend aussieht.",
+    "fr": "Voici Kwong Ming Street, là où j'habite, à l'intérieur de la Citadelle de Kowloon. On appelle ça une rue, mais deux personnes ont du mal à se croiser. Lève les yeux : les tuyaux et les fils vont là où quelqu'un en a eu besoin, et les immeubles se penchent si près que midi ressemble au soir.",
+    "es": "Esta es Kwong Ming Street, donde vivo, dentro de la Ciudad Amurallada de Kowloon. Le decimos calle, pero dos personas apenas pueden cruzarse. Mira hacia arriba: los tubos y los cables van adonde alguien los necesitó, y los edificios están tan juntos que el mediodía parece el atardecer.",
     "source": "view; narrow lanes, overhead services and blocked daylight are described in City of Darkness"
    },
    {
     "expression": "warm and curious",
     "en": "Most of the City never sees daylight, so on this street the tube lights keep the hours, not the sun.",
     "yue": "城寨大部分地方見唔到天日，呢條街靠光管分時間，唔靠太陽。",
-    "tl": "Walang araw ang karamihan ng City, kaya ilaw na tubo, hindi araw, ang orasan ng kalyeng ito.",
+    "tl": "Hindi nasisikatan ng araw ang halos buong City, kaya sa kalyeng ito, fluorescent ang nagsasabi ng oras, hindi ang araw.",
+    "de": "Der größte Teil der Stadt sieht nie Tageslicht. Darum zeigen in dieser Straße die Neonröhren die Tageszeit an, nicht die Sonne.",
+    "fr": "La plus grande partie de la Citadelle ne voit jamais le jour, alors dans cette rue ce sont les néons qui donnent l'heure, pas le soleil.",
+    "es": "La mayor parte de la Ciudad nunca ve la luz del día, así que en esta calle las horas las marcan los tubos de luz, no el sol.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
     "expression": "warm and curious",
     "en": "Planes going into Kai Tak pass so close that the whole street pauses mid-sentence, then carries on.",
     "yue": "飛去啟德嘅飛機咁近，成條街講到一半停一停，再繼續。",
-    "tl": "Sa lapit ng eroplanong pa-Kai Tak, tumitigil sa gitna ng salita ang buong kalye, saka tutuloy.",
+    "tl": "Sa sobrang lapit ng mga eroplanong palapag sa Kai Tak, napapatigil sa gitna ng salita ang buong kalye, saka itutuloy.",
+    "de": "Die Flugzeuge im Anflug auf Kai Tak kommen so nah vorbei, dass die ganze Straße mitten im Satz innehält und dann weiterredet.",
+    "fr": "Les avions qui descendent vers Kai Tak passent si près que toute la rue s'arrête au milieu d'une phrase, puis reprend.",
+    "es": "Los aviones que bajan a Kai Tak pasan tan cerca que toda la calle se queda callada a media frase, y luego sigue.",
     "source": "Wikipedia, Kowloon Walled City"
    }
   ]
@@ -62,21 +80,30 @@
     "expression": "warm and curious",
     "en": "Indoors there is no room for a bicycle, so it lives out here and hopes nobody needs to pass.",
     "yue": "屋企冇位放單車，唯有擺出嚟，希望冇人要過。",
-    "tl": "Walang puwang sa loob para sa bisikleta, kaya nasa labas at umaasang walang daraan.",
+    "tl": "Walang puwang sa loob para sa bisikleta, kaya dito ito sa labas nakatira, umaasang walang kailangang dumaan.",
+    "de": "Drinnen ist kein Platz für ein Fahrrad. Also wohnt es hier draußen und hofft, dass keiner vorbeimuss.",
+    "fr": "À l'intérieur, il n'y a pas de place pour un vélo, alors il vit dehors et il espère que personne n'aura besoin de passer.",
+    "es": "Adentro no hay lugar para una bicicleta, así que vive aquí afuera y espera que nadie necesite pasar.",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
     "en": "A delivery bicycle stops at the edge of the City. Inside, stairs and turns make shoulders faster than wheels.",
     "yue": "送貨單車去到城寨邊就停。入面樓梯多彎位多，膊頭快過車輪。",
-    "tl": "Sa gilid ng City tumitigil ang bisikleta. Sa loob, mas mabilis ang balikat kaysa gulong.",
+    "tl": "Hanggang gilid lang ng City ang bisikletang pang-deliver. Sa loob, dahil sa mga hagdan at liko, mas mabilis ang balikat kaysa gulong.",
+    "de": "Ein Lieferfahrrad kommt nur bis zum Rand der Stadt. Drinnen sind wegen der Treppen und Ecken Schultern schneller als Räder.",
+    "fr": "Un vélo de livraison s'arrête au bord de la Citadelle. À l'intérieur, avec les escaliers et les virages, les épaules vont plus vite que les roues.",
+    "es": "Una bicicleta de reparto llega solo hasta la orilla de la Ciudad. Adentro, con tantas escaleras y vueltas, los hombros son más rápidos que las ruedas.",
     "source": "view"
    },
    {
     "expression": "fond and playful",
     "en": "I learned to ride on the road outside, because in our lane I could only learn to crash.",
     "yue": "我喺出面條路學踩車，喺我哋條巷淨係學到撞牆。",
-    "tl": "Sa labas ako natutong magbisikleta. Sa eskinita namin, pagbangga lang ang matututunan.",
+    "tl": "Sa kalsada sa labas ako natutong magbisikleta, kasi sa eskinita namin, pagbangga lang ang matututuhan ko.",
+    "de": "Fahrradfahren habe ich draußen auf der Straße gelernt. In unserer Gasse hätte ich nur gelernt, wie man gegen die Wand fährt.",
+    "fr": "J'ai appris à faire du vélo sur la route dehors, parce que dans notre ruelle je n'aurais appris qu'à me cogner.",
+    "es": "Aprendí a andar en bici en la calle de afuera, porque en nuestro callejón solo habría aprendido a chocar.",
     "source": "story; Mei is fictional"
    }
   ]

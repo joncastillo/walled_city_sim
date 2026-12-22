@@ -7,7 +7,10 @@
     "expression": "warm and curious",
     "en": "Thin timber partitions making four small rooms off one passage, each with its own doorway.",
     "yue": "用薄木板間開四間細房，一條走廊通晒，間間都有自己個門口。",
-    "tl": "Maninipis na dingding na kahoy na bumubuo ng apat na maliliit na silid sa iisang pasilyo, bawat isa may sariling pintuan.",
+    "tl": "Maninipis na dingding na kahoy na bumubuo ng apat na maliliit na kuwarto sa iisang pasilyo, bawat isa may sariling pintuan.",
+    "de": "Dünne Holztrennwände, die an einem Gang vier kleine Zimmer bilden, jedes mit eigenem Eingang.",
+    "fr": "De minces cloisons de bois qui font quatre petites pièces le long d'un passage, chacune avec sa propre entrée.",
+    "es": "Divisiones delgadas de madera que forman cuatro cuartitos sobre un mismo pasillo, cada uno con su propia entrada.",
     "source": "view"
    },
    {
@@ -15,6 +18,9 @@
     "en": "In the 1950s and 60s the City was known across Hong Kong for places like this. Police raids in the 1970s closed most of them.",
     "yue": "五六十年代，城寨就係以呢類地方出名，全香港都知。七十年代警察掃蕩之後，大部分都執咗。",
     "tl": "Noong dekada 50 at 60, kilala ang City sa buong Hong Kong dahil sa mga lugar na ganito. Ipinasara ng mga raid ng pulis noong dekada 70 ang karamihan.",
+    "de": "In den 1950er- und 60er-Jahren war die Stadt in ganz Hongkong für solche Orte bekannt. Polizeirazzien in den 1970ern schlossen die meisten.",
+    "fr": "Dans les années 1950 et 60, la Citadelle était connue dans tout Hong Kong pour des endroits comme celui-ci. Les descentes de police des années 1970 ont fermé la plupart.",
+    "es": "En los años cincuenta y sesenta la Ciudad era conocida en todo Hong Kong por lugares como este. Las redadas de la policía en los setenta cerraron casi todos.",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -22,6 +28,9 @@
     "en": "Ma calls this the aunties' floor. The aunties work at night and I am not to ask them what at.",
     "yue": "阿媽叫呢層做「阿姨嗰層」。啲阿姨夜晚返工，阿媽唔准我問佢哋做乜。",
     "tl": "Tinatawag ito ni Nanay na palapag ng mga tita. Sa gabi sila nagtatrabaho at bawal kong itanong kung ano.",
+    "de": "Mama nennt das hier das Stockwerk der Tantchen. Die Tantchen arbeiten nachts, und ich darf sie nicht fragen, was.",
+    "fr": "Maman appelle ça l'étage des tatas. Les tatas travaillent la nuit, et je ne dois pas leur demander à quoi.",
+    "es": "Mamá le dice a este el piso de las tías. Las tías trabajan de noche y no debo preguntarles en qué.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -35,6 +44,9 @@
     "en": "A narrow iron bed with a thin mattress.",
     "yue": "一張窄窄嘅鐵床，鋪住張薄床褥。",
     "tl": "Makitid na kamang bakal na may manipis na kutson.",
+    "de": "Ein schmales Eisenbett mit einer dünnen Matratze.",
+    "fr": "Un lit de fer étroit avec un mince matelas.",
+    "es": "Una cama angosta de fierro con un colchón delgado.",
     "source": "view"
    },
    {
@@ -42,6 +54,9 @@
     "en": "The frame is painted over and over. You can count the colours where it has chipped.",
     "yue": "個床架油咗一層又一層。甩漆嗰度數得返有幾多隻色。",
     "tl": "Paulit-ulit na pininturahan ang balangkas. Mabibilang mo ang mga kulay kung saan ito natuklap.",
+    "de": "Das Gestell ist wieder und wieder überstrichen. Wo die Farbe abgeplatzt ist, kannst du die Schichten zählen.",
+    "fr": "Le cadre a été repeint encore et encore. On peut compter les couleurs là où il est écaillé.",
+    "es": "La base está pintada una y otra vez. Donde se descarapeló puedes contar los colores.",
     "source": "view"
    },
    {
@@ -49,6 +64,9 @@
     "en": "They say a sailor once paid here with a gold watch. The watch has never told the right time since.",
     "yue": "聽講有個水手試過喺度用隻金錶找數。隻錶之後冇一日行得準。",
     "tl": "May marinero raw na nagbayad dito ng gintong relo. Hindi na raw tumama ang oras niyon mula noon.",
+    "de": "Man erzählt, ein Matrose habe hier einmal mit einer goldenen Uhr bezahlt. Die Uhr hat seitdem nie wieder die richtige Zeit gezeigt.",
+    "fr": "On raconte qu'un marin a payé ici un jour avec une montre en or. La montre n'a plus jamais donné l'heure juste depuis.",
+    "es": "Dicen que una vez un marinero pagó aquí con un reloj de oro. Desde entonces el reloj nunca ha dado bien la hora.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -62,13 +80,19 @@
     "en": "A tall looking glass with a small stand beside it.",
     "yue": "一塊高身企鏡，隔籬有個細架。",
     "tl": "Mataas na salamin na may maliit na patungan sa tabi.",
+    "de": "Ein hoher Spiegel mit einem kleinen Ständer daneben.",
+    "fr": "Un grand miroir en pied avec un petit meuble à côté.",
+    "es": "Un espejo alto con un mueblecito al lado.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "A mirror makes a small room look like two small rooms. That is the cheapest building work there is.",
     "yue": "一塊鏡可以將一間細房變成兩間細房。呢個係最平嘅裝修。",
-    "tl": "Pinagmumukhang dalawang maliit na silid ng salamin ang isang maliit na silid. Iyan ang pinakamurang pagpapagawa.",
+    "tl": "Pinagmumukhang dalawang maliit na kuwarto ng salamin ang isang maliit na kuwarto. Iyan ang pinakamurang pagpapagawa na meron.",
+    "de": "Ein Spiegel lässt ein kleines Zimmer wie zwei kleine Zimmer aussehen. Das ist die billigste Bauarbeit, die es gibt.",
+    "fr": "Un miroir donne à une petite pièce l'air de deux petites pièces. Ce sont les travaux les moins chers qui existent.",
+    "es": "Un espejo hace que un cuarto chico parezca dos cuartos chicos. Es la obra más barata que existe.",
     "source": "view"
    },
    {
@@ -76,6 +100,9 @@
     "en": "I checked my teeth in it once. An auntie laughed and gave me a hair clip.",
     "yue": "我試過對住佢照牙。有個阿姨笑咗，仲送咗個髮夾俾我。",
     "tl": "Tiningnan ko minsan ang ngipin ko rito. Natawa ang isang tita at binigyan ako ng ipit sa buhok.",
+    "de": "Ich habe darin einmal meine Zähne angeschaut. Ein Tantchen lachte und schenkte mir eine Haarspange.",
+    "fr": "J'y ai regardé mes dents une fois. Une tata a ri et m'a donné une barrette.",
+    "es": "Una vez me revisé los dientes en él. Una tía se rió y me regaló un broche para el pelo.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -89,6 +116,9 @@
     "en": "A dressing table with a mirror, bottles, powder and a comb.",
     "yue": "一張梳妝枱，有鏡、有樽、有粉同梳。",
     "tl": "Tokador na may salamin, mga bote, pulbos at suklay.",
+    "de": "Ein Schminktisch mit Spiegel, Fläschchen, Puder und einem Kamm.",
+    "fr": "Une coiffeuse avec un miroir, des flacons, de la poudre et un peigne.",
+    "es": "Un tocador con espejo, frasquitos, polvo y un peine.",
     "source": "view"
    },
    {
@@ -96,6 +126,9 @@
     "en": "Florida Water is on tables like this all over Hong Kong. People dab it on for heat, headaches and mosquito bites.",
     "yue": "全香港嘅梳妝枱都有支花露水。熱親、頭痛、蚊咬都搽佢。",
     "tl": "May Florida Water sa mga mesang ganito sa buong Hong Kong. Ipinapahid ito sa init, sakit ng ulo at kagat ng lamok.",
+    "de": "Florida Water steht auf solchen Tischen in ganz Hongkong. Die Leute tupfen es bei Hitze, Kopfweh und Mückenstichen auf.",
+    "fr": "Il y a de la Florida Water sur des tables comme celle-ci dans tout Hong Kong. On s'en tamponne pour la chaleur, les maux de tête et les piqûres de moustique.",
+    "es": "En mesas así por todo Hong Kong hay Agua de Florida. La gente se la unta para el calor, el dolor de cabeza y los piquetes de mosco.",
     "source": "Hong Kong custom"
    },
    {
@@ -103,6 +136,9 @@
     "en": "There are more bottles here than in the medicine shop. They smell much better.",
     "yue": "呢度啲樽多過藥材舖。不過香好多。",
     "tl": "Mas marami pang bote rito kaysa sa botika. Mas mabango naman.",
+    "de": "Hier stehen mehr Flaschen als in der Kräuterapotheke. Sie riechen viel besser.",
+    "fr": "Il y a plus de flacons ici que chez l'herboriste. Ils sentent beaucoup meilleur.",
+    "es": "Aquí hay más frascos que en la tienda de medicinas. Y huelen mucho mejor.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -115,7 +151,10 @@
     "expression": "warm and curious",
     "en": "Dresses, a robe and a slip hung from a rail on the wall.",
     "yue": "牆上面條橫杆掛住幾條裙、一件袍同一條底裙。",
-    "tl": "Mga bestida, bata at kamison na nakasabit sa baras sa pader.",
+    "tl": "Mga bestida, roba at kamison na nakasabit sa baras sa pader.",
+    "de": "Kleider, ein Morgenmantel und ein Unterkleid, an einer Stange an der Wand.",
+    "fr": "Des robes, un peignoir et une combinaison pendus à une tringle au mur.",
+    "es": "Vestidos, una bata y un fondo colgados de un tubo en la pared.",
     "source": "view"
    },
    {
@@ -123,13 +162,19 @@
     "en": "The high-collared dress is a cheongsam. In the 1980s it was already more for work and weddings than for every day.",
     "yue": "企領嗰條叫長衫。去到八十年代，已經多數係返工或者飲宴先著，唔係日日著。",
     "tl": "Cheongsam ang bestidang mataas ang kuwelyo. Noong dekada 80, pantrabaho at pangkasal na ito, hindi na pang-araw-araw.",
+    "de": "Das Kleid mit dem hohen Kragen ist ein Cheongsam. In den 1980ern trug man es schon eher zur Arbeit und zu Hochzeiten als im Alltag.",
+    "fr": "La robe à col haut est un cheongsam. Dans les années 1980, on la portait déjà plus pour le travail et les mariages que tous les jours.",
+    "es": "El vestido de cuello alto es un cheongsam. En los ochenta ya era más para el trabajo y las bodas que para todos los días.",
     "source": "Wikipedia, Cheongsam"
    },
    {
     "expression": "fond and playful",
     "en": "The red one is for special nights. I asked which nights. I was told to go and find my mother.",
     "yue": "紅色嗰條係特別嘅夜晚先著。我問邊啲夜晚。佢哋叫我去搵阿媽。",
-    "tl": "Para sa mga espesyal na gabi ang pula. Tinanong ko kung aling gabi. Pinahanap ako sa nanay ko.",
+    "tl": "Para sa mga espesyal na gabi ang pula. Tinanong ko kung aling mga gabi. Sinabihan akong hanapin ang nanay ko.",
+    "de": "Das rote ist für besondere Abende. Ich habe gefragt, welche Abende. Man sagte mir, ich solle meine Mutter suchen gehen.",
+    "fr": "La rouge est pour les soirs spéciaux. J'ai demandé quels soirs. On m'a dit d'aller trouver ma mère.",
+    "es": "El rojo es para noches especiales. Pregunté qué noches. Me dijeron que fuera a buscar a mi mamá.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -143,6 +188,9 @@
     "en": "Vacuum flasks, a kettle and a rice cooker on a small stand.",
     "yue": "一個細架，擺住幾個暖壺、一個水煲同一個電飯煲。",
     "tl": "Mga termos, takure at rice cooker sa maliit na patungan.",
+    "de": "Thermoskannen, ein Kessel und ein Reiskocher auf einem kleinen Ständer.",
+    "fr": "Des thermos, une bouilloire et un cuiseur à riz sur un petit meuble.",
+    "es": "Termos, una tetera y una arrocera sobre un mueblecito.",
     "source": "view"
    },
    {
@@ -150,6 +198,9 @@
     "en": "Camel flasks have been made in Hong Kong since 1940. Boiled water goes in at dawn and is still hot at supper.",
     "yue": "駱駝牌暖壺由一九四零年起喺香港製造。朝早倒滾水入去，到夜晚仲係熱嘅。",
     "tl": "Gawa sa Hong Kong ang mga termos na Camel mula 1940. Ibinubuhos ang pinakuluang tubig sa madaling-araw at mainit pa sa hapunan.",
+    "de": "Camel-Kannen werden seit 1940 in Hongkong hergestellt. Kochendes Wasser kommt im Morgengrauen hinein und ist beim Abendessen noch heiß.",
+    "fr": "Les thermos Camel sont fabriqués à Hong Kong depuis 1940. L'eau bouillie y entre à l'aube et elle est encore chaude au dîner.",
+    "es": "Los termos Camel se fabrican en Hong Kong desde 1940. El agua hervida entra al amanecer y sigue caliente a la hora de la cena.",
     "source": "Camel vacuum flask, Wei Yit company history"
    },
    {
@@ -157,6 +208,9 @@
     "en": "Tea is always ready on this floor. That is the first rule of looking after guests.",
     "yue": "呢層幾時都有茶。招呼客人第一條規矩。",
     "tl": "Laging may handang tsaa sa palapag na ito. Iyan ang unang tuntunin sa pag-aasikaso ng bisita.",
+    "de": "Auf diesem Stockwerk ist immer Tee bereit. Das ist die erste Regel, wenn man sich um Gäste kümmert.",
+    "fr": "Le thé est toujours prêt à cet étage. C'est la première règle pour bien recevoir.",
+    "es": "En este piso el té siempre está listo. Es la primera regla para atender a las visitas.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -170,20 +224,29 @@
     "en": "A red paper lantern on its cord.",
     "yue": "一個紅色紙燈籠，用條繩吊住。",
     "tl": "Pulang parol na papel sa tali nito.",
+    "de": "Eine rote Papierlaterne an ihrer Schnur.",
+    "fr": "Une lanterne rouge en papier au bout de son cordon.",
+    "es": "Un farol rojo de papel en su cordón.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "Red is the lucky colour. It goes on lanterns, doors, envelopes of money and brides.",
     "yue": "紅色係好意頭嘅顏色。燈籠、門口、利是、新娘都係用紅色。",
-    "tl": "Pula ang masuwerteng kulay. Nasa parol, pinto, sobre ng pera at nobya ito.",
+    "tl": "Pula ang masuwerteng kulay. Makikita ito sa mga parol, pinto, sobre ng pera at mga bride.",
+    "de": "Rot ist die Glücksfarbe. Sie kommt auf Laternen, Türen, Geldumschläge und Bräute.",
+    "fr": "Le rouge est la couleur qui porte bonheur. On le met sur les lanternes, les portes, les enveloppes d'argent et les mariées.",
+    "es": "El rojo es el color de la suerte. Va en los faroles, las puertas, los sobres de dinero y las novias.",
     "source": "Hong Kong custom"
    },
    {
     "expression": "fond and playful",
     "en": "With the lantern lit, everybody in the room looks a bit warmer and a bit kinder.",
     "yue": "個燈籠一着，間房入面個個人都好似暖啲、好人啲。",
-    "tl": "Kapag may ilaw ang parol, mukhang mas mainit at mas mabait ang lahat sa silid.",
+    "tl": "Kapag may ilaw ang parol, mukhang mas mainit at mas mabait ang lahat sa kuwarto.",
+    "de": "Wenn die Laterne brennt, sehen alle im Zimmer ein bisschen wärmer und ein bisschen freundlicher aus.",
+    "fr": "Quand la lanterne est allumée, tout le monde dans la pièce a l'air un peu plus chaleureux et un peu plus gentil.",
+    "es": "Con el farol prendido, todos en el cuarto se ven un poquito más cálidos y un poquito más buenos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -196,14 +259,20 @@
     "expression": "warm and curious",
     "en": "Open wooden shelves of folded garments in flat stacks.",
     "yue": "開放式木架，一疊疊摺好嘅衫擺到平平正正。",
-    "tl": "Bukas na istanteng kahoy ng mga tiniklop na damit, patag ang salansan.",
+    "tl": "Bukas na estanteng kahoy ng mga tiniklop na damit, patag ang salansan.",
+    "de": "Offene Holzregale mit gefalteten Kleidungsstücken in flachen Stapeln.",
+    "fr": "Des étagères ouvertes en bois, avec des vêtements pliés en piles plates.",
+    "es": "Repisas abiertas de madera con prendas dobladas en montones planos.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "In the 1980s clothing was Hong Kong's biggest export. A lot of it was finished in small rooms like this.",
     "yue": "八十年代，成衣係香港最大嘅出口貨。好多都係喺呢啲細房仔度做埋手尾。",
-    "tl": "Noong dekada 80, damit ang pinakamalaking luwas ng Hong Kong. Marami ang tinapos sa maliliit na silid na ganito.",
+    "tl": "Noong dekada 80, damit ang pinakamalaking export ng Hong Kong. Marami ang tinapos sa maliliit na kuwartong ganito.",
+    "de": "In den 1980ern war Kleidung Hongkongs größter Export. Vieles davon wurde in kleinen Räumen wie diesem fertiggestellt.",
+    "fr": "Dans les années 1980, le vêtement était la première exportation de Hong Kong. Une bonne partie était finie dans de petites pièces comme celle-ci.",
+    "es": "En los ochenta la ropa era la mayor exportación de Hong Kong. Mucha se terminaba en cuartitos como este.",
     "source": "Wikipedia, Manufacturing in Hong Kong"
    },
    {
@@ -211,6 +280,9 @@
     "en": "Every stack is somebody's week. Do not lean on them.",
     "yue": "每一疊都係人哋成個禮拜嘅心機。唔好挨上去。",
     "tl": "Bawat salansan ay isang linggo ng isang tao. Huwag mong sasandalan.",
+    "de": "Jeder Stapel ist die Woche von jemandem. Lehn dich nicht dagegen.",
+    "fr": "Chaque pile, c'est la semaine de quelqu'un. Ne t'appuie pas dessus.",
+    "es": "Cada montón es la semana de alguien. No te recargues en ellos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -224,6 +296,9 @@
     "en": "Finished dresses on hangers, waiting to be collected.",
     "yue": "車好嘅裙掛喺衣架度，等人嚟收貨。",
     "tl": "Mga tapos nang bestida sa hanger, naghihintay na kunin.",
+    "de": "Fertige Kleider auf Bügeln, die auf die Abholung warten.",
+    "fr": "Des robes finies sur des cintres, qui attendent qu'on vienne les chercher.",
+    "es": "Vestidos terminados en ganchos, esperando a que vengan por ellos.",
     "source": "view"
    },
    {
@@ -231,6 +306,9 @@
     "en": "They hang high so the hems stay off the floor. The floor here is never quite dry.",
     "yue": "掛到咁高係唔想裙腳掂到地。呢度塊地從來都唔會乾晒。",
     "tl": "Mataas ang sabit para hindi sumayad sa sahig ang laylayan. Hindi natutuyo nang lubos ang sahig dito.",
+    "de": "Sie hängen hoch, damit die Säume nicht den Boden berühren. Der Boden hier ist nie ganz trocken.",
+    "fr": "Elles sont pendues haut pour que les ourlets ne touchent pas le sol. Ici, le sol n'est jamais tout à fait sec.",
+    "es": "Se cuelgan en alto para que el dobladillo no toque el piso. Aquí el piso nunca está seco del todo.",
     "source": "view"
    },
    {
@@ -238,6 +316,9 @@
     "en": "They are all the same dress in five sizes. I have picked mine. Nobody knows yet.",
     "yue": "全部都係同一款裙，五個碼。我已經揀定我嗰條。未有人知。",
     "tl": "Iisang bestida lahat iyan sa limang sukat. May napili na ako. Wala pang nakakaalam.",
+    "de": "Es ist alles dasselbe Kleid in fünf Größen. Ich habe meins ausgesucht. Noch weiß es niemand.",
+    "fr": "C'est la même robe en cinq tailles. J'ai choisi la mienne. Personne ne le sait encore.",
+    "es": "Todos son el mismo vestido en cinco tallas. Ya escogí el mío. Todavía nadie sabe.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -250,14 +331,20 @@
     "expression": "warm and curious",
     "en": "Cones of thread on pegs, with scissors and a measuring tape hung below.",
     "yue": "一筒筒線插喺木釘度，下面掛住鉸剪同軟尺。",
-    "tl": "Mga kono ng sinulid sa mga tulos, may gunting at medida sa ibaba.",
+    "tl": "Mga kono ng sinulid sa mga sabitan, may gunting at medida na nakasabit sa ibaba.",
+    "de": "Garnkonen auf Zapfen, darunter hängen Schere und Maßband.",
+    "fr": "Des cônes de fil sur des chevilles, avec des ciseaux et un mètre ruban pendus dessous.",
+    "es": "Conos de hilo en clavijas, con unas tijeras y una cinta de medir colgadas abajo.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "The colours are kept in order so a hand can find navy blue without the eyes helping.",
     "yue": "啲色排好晒次序，唔使眼睇，隻手都摸到深藍色。",
-    "tl": "Nakaayos ang mga kulay para mahanap ng kamay ang asul-marino nang walang tulong ng mata.",
+    "tl": "Nakaayos ang mga kulay para mahanap ng kamay ang navy blue nang walang tulong ng mata.",
+    "de": "Die Farben bleiben in Ordnung, damit eine Hand Marineblau findet, ohne dass die Augen helfen.",
+    "fr": "Les couleurs sont rangées dans l'ordre pour qu'une main trouve le bleu marine sans l'aide des yeux.",
+    "es": "Los colores se guardan en orden para que una mano encuentre el azul marino sin ayuda de los ojos.",
     "source": "view"
    },
    {
@@ -265,6 +352,9 @@
     "en": "There are nine kinds of white. I counted. The seamstress says there are eleven.",
     "yue": "白色有九種。我數過。車衣嗰個姨姨話有十一種。",
     "tl": "Siyam ang klase ng puti. Binilang ko. Labing-isa raw, sabi ng mananahi.",
+    "de": "Es gibt neun Sorten Weiß. Ich habe gezählt. Die Näherin sagt, es sind elf.",
+    "fr": "Il y a neuf sortes de blanc. J'ai compté. La couturière dit qu'il y en a onze.",
+    "es": "Hay nueve tipos de blanco. Yo los conté. La costurera dice que son once.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -277,7 +367,10 @@
     "expression": "warm and curious",
     "en": "A rail right across the room, hung with finished garments.",
     "yue": "一條橫杆打橫跨過間房，掛滿做好嘅衫。",
-    "tl": "Baras na patawid sa silid, puno ng mga tapos na damit.",
+    "tl": "Baras na patawid sa kuwarto, puno ng mga tapos na damit.",
+    "de": "Eine Stange quer durch den Raum, behängt mit fertigen Kleidungsstücken.",
+    "fr": "Une tringle en travers de toute la pièce, chargée de vêtements finis.",
+    "es": "Un tubo que cruza todo el cuarto, lleno de prendas terminadas.",
     "source": "view"
    },
    {
@@ -285,6 +378,9 @@
     "en": "You walk through the workshop by pushing shirts aside, like going through a curtain.",
     "yue": "喺工場行過要撥開啲恤衫，好似穿過布簾咁。",
     "tl": "Dumadaan ka sa pagawaan sa paghawi ng mga polo, parang kurtina.",
+    "de": "Man geht durch die Werkstatt, indem man Hemden zur Seite schiebt, wie durch einen Vorhang.",
+    "fr": "On traverse l'atelier en écartant les chemises, comme on passe un rideau.",
+    "es": "Cruzas el taller haciendo a un lado las camisas, como quien pasa por una cortina.",
     "source": "view"
    },
    {
@@ -292,6 +388,9 @@
     "en": "It is the best place in the building for hide and seek. It is also where everyone looks first.",
     "yue": "全棟樓玩捉迷藏最好匿呢度。亦都係人人第一個搵嘅地方。",
     "tl": "Pinakamagandang taguan ito sa gusali. Ito rin ang unang hinahanapan ng lahat.",
+    "de": "Es ist der beste Ort im Haus zum Versteckspielen. Es ist auch der Ort, an dem alle zuerst suchen.",
+    "fr": "C'est le meilleur endroit de l'immeuble pour jouer à cache-cache. C'est aussi là que tout le monde regarde en premier.",
+    "es": "Es el mejor lugar del edificio para jugar a las escondidas. También es donde todos buscan primero.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -304,7 +403,10 @@
     "expression": "warm and curious",
     "en": "Bolts of cloth, some packed on shelves with their ends out and some leaning in the corner.",
     "yue": "一疋疋布，有啲塞喺架度露個頭出嚟，有啲挨住牆角。",
-    "tl": "Mga rolyo ng tela, ang iba nakasiksik sa istante na labas ang dulo, ang iba nakasandal sa sulok.",
+    "tl": "Mga rolyo ng tela, ang iba nakasiksik sa estante na labas ang dulo, ang iba nakasandal sa sulok.",
+    "de": "Stoffballen, manche in Regale gepackt, die Enden nach außen, und manche in die Ecke gelehnt.",
+    "fr": "Des rouleaux de tissu, certains rangés sur des étagères, le bout dehors, d'autres appuyés dans le coin.",
+    "es": "Rollos de tela, unos metidos en repisas con la punta de fuera y otros recargados en el rincón.",
     "source": "view"
    },
    {
@@ -312,6 +414,9 @@
     "en": "Sham Shui Po, across Kowloon, is where Hong Kong buys its cloth. It comes here on somebody's shoulder.",
     "yue": "香港人買布去深水埗，喺九龍另一邊。啲布係有人托喺膊頭度搬入嚟嘅。",
     "tl": "Sa Sham Shui Po, sa kabilang dulo ng Kowloon, bumibili ng tela ang Hong Kong. Pasan sa balikat ang pagdadala rito.",
+    "de": "In Sham Shui Po, am anderen Ende von Kowloon, kauft Hongkong seinen Stoff. Er kommt auf jemandes Schulter hierher.",
+    "fr": "Sham Shui Po, de l'autre côté de Kowloon, c'est là que Hong Kong achète son tissu. Il arrive ici sur l'épaule de quelqu'un.",
+    "es": "Sham Shui Po, del otro lado de Kowloon, es donde Hong Kong compra su tela. Llega aquí en el hombro de alguien.",
     "source": "Wikipedia, Sham Shui Po"
    },
    {
@@ -319,6 +424,9 @@
     "en": "A full bolt weighs more than me. The delivery man carries two and still says good morning.",
     "yue": "成疋布重過我。送貨嗰個叔叔一次托兩疋，仲識同人講早晨。",
     "tl": "Mas mabigat pa sa akin ang isang buong rolyo. Dalawa ang pasan ng tagahatid at bumabati pa ng magandang umaga.",
+    "de": "Ein voller Ballen wiegt mehr als ich. Der Lieferant trägt zwei und sagt trotzdem Guten Morgen.",
+    "fr": "Un rouleau entier pèse plus lourd que moi. Le livreur en porte deux et dit quand même bonjour.",
+    "es": "Un rollo completo pesa más que yo. El repartidor carga dos y todavía da los buenos días.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -332,6 +440,9 @@
     "en": "A long board of pattern sticks, leaning up the wall like a ladder.",
     "yue": "一塊長板釘住一條條紙樣尺，挨住牆好似把梯咁。",
     "tl": "Mahabang tabla ng mga patpat na padron, nakasandal sa pader na parang hagdan.",
+    "de": "Ein langes Brett mit Schnittleisten, das wie eine Leiter an der Wand lehnt.",
+    "fr": "Une longue planche de réglettes de patron, appuyée contre le mur comme une échelle.",
+    "es": "Una tabla larga con reglas de patrón, recargada en la pared como una escalera.",
     "source": "view"
    },
    {
@@ -339,6 +450,9 @@
     "en": "Each stick is the length of one part of a garment. Sleeve, leg, back.",
     "yue": "每一條代表件衫一個部分嘅長度。衫袖、褲腳、背脊。",
     "tl": "Bawat patpat ay haba ng isang bahagi ng damit. Manggas, binti, likod.",
+    "de": "Jede Leiste hat die Länge eines Teils eines Kleidungsstücks. Ärmel, Bein, Rücken.",
+    "fr": "Chaque réglette a la longueur d'une partie d'un vêtement. Manche, jambe, dos.",
+    "es": "Cada regla mide lo que una parte de una prenda. Manga, pierna, espalda.",
     "source": "view"
    },
    {
@@ -346,6 +460,9 @@
     "en": "I tried to climb it. It is not a ladder. I know that now.",
     "yue": "我試過爬上去。原來唔係梯。我而家知喇。",
     "tl": "Sinubukan kong akyatin. Hindi pala hagdan. Alam ko na ngayon.",
+    "de": "Ich habe versucht hinaufzuklettern. Es ist keine Leiter. Das weiß ich jetzt.",
+    "fr": "J'ai essayé d'y grimper. Ce n'est pas une échelle. Je le sais maintenant.",
+    "es": "Traté de subirme. No es una escalera. Ahora ya lo sé.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -358,14 +475,20 @@
     "expression": "warm and curious",
     "en": "A striped cloth shade stretched over the sewing bench.",
     "yue": "一幅間條布篷，拉開遮住張車衣櫈。",
-    "tl": "Guhit-guhit na telang lilim na nakaunat sa ibabaw ng bangko ng mananahi.",
+    "tl": "Guhit-guhit na telang panlilim na nakaunat sa ibabaw ng bangko ng mananahi.",
+    "de": "Ein gestreiftes Stoffdach, über die Nähbank gespannt.",
+    "fr": "Un auvent de toile rayée tendu au-dessus du banc de couture.",
+    "es": "Un toldo de tela a rayas tendido sobre el banco de costura.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "It is not for sun. It keeps drips and dust from the ceiling off the pale cloth.",
     "yue": "唔係遮太陽。係擋住天花板滴落嚟嘅水同塵，唔好整污糟啲淺色布。",
-    "tl": "Hindi ito panangga sa araw. Pinipigilan nito ang tulo at alikabok ng kisame sa maputlang tela.",
+    "tl": "Hindi ito panangga sa araw. Sinasalo nito ang tulo at alikabok mula sa kisame para hindi mapunta sa mapusyaw na tela.",
+    "de": "Es ist nicht gegen die Sonne. Es hält Tropfen und Staub von der Decke vom hellen Stoff fern.",
+    "fr": "Ce n'est pas pour le soleil. Il protège le tissu clair des gouttes et de la poussière du plafond.",
+    "es": "No es para el sol. Es para que las goteras y el polvo del techo no caigan en la tela clara.",
     "source": "view"
    },
    {
@@ -373,6 +496,9 @@
     "en": "It makes the bench look like a little shop at the seaside. There is no seaside.",
     "yue": "有咗佢，張櫈好似海邊一間細舖咁。不過呢度冇海。",
     "tl": "Nagmumukhang maliit na tindahan sa tabing-dagat ang bangko. Wala namang dagat.",
+    "de": "Damit sieht die Bank aus wie ein kleiner Laden am Meer. Es gibt hier kein Meer.",
+    "fr": "Avec lui, le banc ressemble à une petite boutique au bord de la mer. Il n'y a pas de bord de mer.",
+    "es": "Hace que el banco parezca una tiendita de la playa. No hay playa.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -386,6 +512,9 @@
     "en": "A low bench for a seamstress to sit on, with boards stacked underneath.",
     "yue": "一張矮櫈俾車衣女工坐，下面疊住啲木板。",
     "tl": "Mababang bangko ng mananahi, may mga tablang nakasalansan sa ilalim.",
+    "de": "Eine niedrige Bank, auf der eine Näherin sitzt, darunter gestapelte Bretter.",
+    "fr": "Un banc bas pour qu'une couturière s'y assoie, avec des planches empilées dessous.",
+    "es": "Un banco bajito para que se siente una costurera, con tablas apiladas debajo.",
     "source": "view"
    },
    {
@@ -393,6 +522,9 @@
     "en": "A bench, not a chair. You slide along it as the work moves along the table.",
     "yue": "係長櫈，唔係椅。啲貨沿住張枱郁，你就坐住跟住趖。",
     "tl": "Bangko, hindi silya. Umuusog ka rito habang umuusad ang trabaho sa mesa.",
+    "de": "Eine Bank, kein Stuhl. Du rutschst darauf entlang, während die Arbeit am Tisch weiterwandert.",
+    "fr": "Un banc, pas une chaise. On glisse dessus à mesure que l'ouvrage avance le long de la table.",
+    "es": "Un banco, no una silla. Te vas recorriendo en él conforme el trabajo avanza por la mesa.",
     "source": "view"
    },
    {
@@ -400,6 +532,9 @@
     "en": "It is polished from sitting. Nobody ever polished it on purpose.",
     "yue": "坐得耐，張櫈面磨到發亮。從來冇人特登去擦佢。",
     "tl": "Makintab ito sa kauupo. Walang sadyang nagpakintab nito.",
+    "de": "Sie ist vom Sitzen blank poliert. Niemand hat sie je mit Absicht poliert.",
+    "fr": "Il est poli à force d'être assis dessus. Personne ne l'a jamais poli exprès.",
+    "es": "Está pulido de tanto sentarse. Nadie lo pulió nunca a propósito.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -413,13 +548,19 @@
     "en": "The cutting table, with cloth spread out, a paper pattern, shears and offcuts underneath.",
     "yue": "裁床，上面攤開咗塊布，有紙樣同大鉸剪，枱底係碎布。",
     "tl": "Ang mesang pantabas, may nakalatag na tela, padrong papel, gunting, at mga retaso sa ilalim.",
+    "de": "Der Zuschneidetisch, mit ausgebreitetem Stoff, einem Papierschnittmuster, einer Schere und Resten darunter.",
+    "fr": "La table de coupe, avec du tissu étalé, un patron en papier, de grands ciseaux et des chutes dessous.",
+    "es": "La mesa de corte, con tela extendida, un patrón de papel, unas tijeras grandes y retazos debajo.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "The cutter is the best paid person in the room. One wrong cut spoils twenty shirts at once.",
     "yue": "成間房人工最高係裁床師傅。剪錯一刀，一次過廢廿件恤衫。",
-    "tl": "Ang tagatabas ang may pinakamataas na sahod sa silid. Isang maling tabas, dalawampung polo ang sira.",
+    "tl": "Ang tagatabas ang may pinakamataas na sahod sa kuwarto. Isang maling tabas, dalawampung polo ang sira.",
+    "de": "Der Zuschneider ist die bestbezahlte Person im Raum. Ein falscher Schnitt verdirbt zwanzig Hemden auf einmal.",
+    "fr": "Le coupeur est la personne la mieux payée de la pièce. Un seul mauvais coup de ciseaux gâche vingt chemises d'un coup.",
+    "es": "El cortador es el mejor pagado del cuarto. Un corte mal hecho echa a perder veinte camisas de un jalón.",
     "source": "story; Mei is fictional"
    },
    {
@@ -427,6 +568,9 @@
     "en": "The offcuts are mine if I ask nicely. My doll has more dresses than I do.",
     "yue": "我好聲好氣問，啲碎布就係我嘅。我個公仔啲裙多過我。",
     "tl": "Akin ang mga retaso kapag maayos akong humingi. Mas marami pang bestida ang manika ko kaysa sa akin.",
+    "de": "Die Reste gehören mir, wenn ich nett frage. Meine Puppe hat mehr Kleider als ich.",
+    "fr": "Les chutes sont pour moi si je demande gentiment. Ma poupée a plus de robes que moi.",
+    "es": "Los retazos son míos si los pido bonito. Mi muñeca tiene más vestidos que yo.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -439,7 +583,10 @@
     "expression": "warm and curious",
     "en": "The dough roller: a steel bed and rollers, driven by belts from two flywheels.",
     "yue": "壓麵機：一張鋼枱加幾條轆，由兩個飛輪拉皮帶推動。",
-    "tl": "Ang pangrolyo ng masa: bakal na mesa at mga rolyo, pinaaandar ng mga sinturon mula sa dalawang gulong.",
+    "tl": "Ang pangrolyo ng masa: bakal na mesa at mga rolyo, pinaaandar ng mga belt mula sa dalawang malaking gulong.",
+    "de": "Die Teigwalze: ein Stahlbett und Walzen, angetrieben über Riemen von zwei Schwungrädern.",
+    "fr": "Le laminoir à pâte : un plateau d'acier et des rouleaux, entraînés par des courroies depuis deux volants.",
+    "es": "La laminadora de masa: una cama de acero y rodillos, movidos por bandas desde dos volantes.",
     "source": "view"
    },
    {
@@ -447,13 +594,19 @@
     "en": "Machines ran all hours in the City. Nobody came to say the noise was against the rules, because the rules stopped at the edge.",
     "yue": "城寨啲機器廿四小時開工。冇人嚟話嘈音犯規，因為啲規矩去到城寨邊就停。",
     "tl": "Umaandar ang mga makina sa City anumang oras. Walang dumarating para sabihing bawal ang ingay, dahil hanggang gilid lang ang mga patakaran.",
+    "de": "Maschinen liefen in der Stadt rund um die Uhr. Niemand kam und sagte, der Lärm sei gegen die Regeln, denn die Regeln hörten am Rand auf.",
+    "fr": "Les machines tournaient à toute heure dans la Citadelle. Personne ne venait dire que le bruit était contraire aux règles, parce que les règles s'arrêtaient à la limite.",
+    "es": "Las máquinas trabajaban a todas horas en la Ciudad. Nadie venía a decir que el ruido iba contra las reglas, porque las reglas se acababan en la orilla.",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
     "expression": "fond and playful",
     "en": "Keep your sleeves away from the belt. The roller does not know the difference between dough and Mei.",
     "yue": "啲衫袖千祈唔好近條皮帶。部機分唔出邊嚿係麵糰，邊嚿係阿美。",
-    "tl": "Ilayo ang manggas sa sinturon. Hindi alam ng makina ang kaibahan ng masa kay Mei.",
+    "tl": "Ilayo ang manggas mo sa belt. Hindi alam ng pangrolyo ang kaibahan ng masa kay Mei.",
+    "de": "Halt deine Ärmel vom Riemen fern. Die Walze kennt den Unterschied zwischen Teig und Mei nicht.",
+    "fr": "Garde tes manches loin de la courroie. Le laminoir ne fait pas la différence entre la pâte et Mei.",
+    "es": "No acerques las mangas a la banda. La máquina no sabe distinguir entre la masa y Mei.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -467,13 +620,19 @@
     "en": "The packing table, where the finished dumplings are counted into bags and trays.",
     "yue": "包裝枱，包好嘅餃子喺度數好，入袋上盤。",
     "tl": "Ang mesang pang-empake, kung saan binibilang ang tapos na dumpling papunta sa supot at bandeha.",
+    "de": "Der Packtisch, an dem die fertigen Teigtaschen in Tüten und auf Bleche gezählt werden.",
+    "fr": "La table d'emballage, où les raviolis finis sont comptés dans des sacs et sur des plateaux.",
+    "es": "La mesa de empaque, donde los dumplings terminados se cuentan en bolsas y charolas.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "The big drawing of the City shows this corner below the pink rooms, piled just as high.",
     "yue": "嗰幅城寨大剖面圖喺粉紅色嗰幾間房下面畫咗呢個角落，都係堆到咁高。",
-    "tl": "Nasa ilalim ng mga rosas na silid ang sulok na ito sa malaking guhit ng City, ganito rin kataas ang tambak.",
+    "tl": "Sa malaking drawing ng City, nasa ilalim ng mga kuwartong kulay-rosas ang sulok na ito, at ganito rin kataas ang tambak.",
+    "de": "Die große Zeichnung der Stadt zeigt diese Ecke unter den rosa Zimmern, genauso hoch gestapelt.",
+    "fr": "Le grand dessin de la Citadelle montre ce coin sous les chambres roses, entassé tout aussi haut.",
+    "es": "El dibujo grande de la Ciudad muestra este rincón debajo de los cuartos rosas, amontonado igual de alto.",
     "source": "Grand Panorama section of Kowloon Walled City"
    },
    {
@@ -481,6 +640,9 @@
     "en": "They count in dozens out loud. If you say a wrong number near them they have to start again, and you have to run.",
     "yue": "佢哋一打一打咁大聲數。你喺隔籬亂講個數字，佢哋就要由頭數過，你就要走。",
     "tl": "Malakas silang nagbibilang nang dose-dosena. Kapag nagsabi ka ng maling numero sa tabi nila, uulit sila, at kailangan mong tumakbo.",
+    "de": "Sie zählen laut in Dutzenden. Wenn du in ihrer Nähe eine falsche Zahl sagst, müssen sie neu anfangen, und du musst rennen.",
+    "fr": "Ils comptent par douzaines à voix haute. Si on dit un mauvais chiffre près d'eux, ils doivent recommencer, et toi tu dois courir.",
+    "es": "Cuentan por docenas en voz alta. Si dices un número equivocado cerca de ellos tienen que volver a empezar, y tú tienes que correr.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -494,6 +656,9 @@
     "en": "Sacks of flour, stacked flat one on another.",
     "yue": "一包包麵粉，打橫一包疊一包。",
     "tl": "Mga sako ng harina, patag na magkakapatong.",
+    "de": "Mehlsäcke, flach aufeinandergestapelt.",
+    "fr": "Des sacs de farine, empilés à plat les uns sur les autres.",
+    "es": "Costales de harina, apilados acostados uno sobre otro.",
     "source": "view"
    },
    {
@@ -501,6 +666,9 @@
     "en": "The bottom sack is always the oldest. Someone has to turn the pile, and it is never the boss.",
     "yue": "最底嗰包一定最舊。要有人將成疊反轉，嗰個永遠唔會係老闆。",
     "tl": "Laging pinakaluma ang sako sa ilalim. May kailangang magbaligtad ng tambak, at hindi kailanman ang amo.",
+    "de": "Der unterste Sack ist immer der älteste. Jemand muss den Stapel umschichten, und das ist nie der Chef.",
+    "fr": "Le sac du dessous est toujours le plus vieux. Il faut que quelqu'un retourne la pile, et ce n'est jamais le patron.",
+    "es": "El costal de hasta abajo siempre es el más viejo. Alguien tiene que voltear el montón, y nunca es el patrón.",
     "source": "view"
    },
    {
@@ -508,6 +676,9 @@
     "en": "If you clap near them a white cloud comes out. I am told not to. It is hard not to.",
     "yue": "喺隔籬拍一下手就有一嚿白煙。佢哋叫我唔好拍。好難忍。",
     "tl": "Kapag pumalakpak ka sa tabi nito, may lalabas na puting ulap. Bawal daw. Mahirap pigilan.",
+    "de": "Wenn du in ihrer Nähe klatschst, kommt eine weiße Wolke heraus. Man sagt mir, ich soll es lassen. Es ist schwer, es zu lassen.",
+    "fr": "Si on tape dans ses mains près d'eux, un nuage blanc en sort. On me dit de ne pas le faire. C'est dur de ne pas le faire.",
+    "es": "Si aplaudes cerca de ellos sale una nube blanca. Me dicen que no lo haga. Es difícil no hacerlo.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -521,6 +692,9 @@
     "en": "Crates of buns stacked up, ready to go out.",
     "yue": "一箱箱包疊好晒，準備送出去。",
     "tl": "Mga kahon ng siopao na nakasalansan, handa nang ilabas.",
+    "de": "Kisten voller Dampfbrötchen, gestapelt und bereit zum Ausliefern.",
+    "fr": "Des caisses de brioches à la vapeur empilées, prêtes à partir.",
+    "es": "Cajas de bollos al vapor apiladas, listas para salir.",
     "source": "view"
    },
    {
@@ -528,13 +702,19 @@
     "en": "Food made in the City was carried out before dawn to tea houses and street stalls across Kowloon.",
     "yue": "城寨整嘅食物，天未光就送出去九龍各區嘅茶樓同街邊檔。",
     "tl": "Bago magbukang-liwayway, inilalabas ang pagkaing gawa sa City papunta sa mga tsaahan at puwesto sa buong Kowloon.",
+    "de": "Essen, das in der Stadt gemacht wurde, wurde vor der Morgendämmerung zu Teehäusern und Straßenständen in ganz Kowloon getragen.",
+    "fr": "La nourriture fabriquée dans la Citadelle partait avant l'aube vers les maisons de thé et les étals de rue de tout Kowloon.",
+    "es": "La comida hecha en la Ciudad se sacaba antes del amanecer a casas de té y puestos callejeros de todo Kowloon.",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
     "expression": "hushed and amused",
     "en": "People say half the buns in Kowloon City start in rooms like this. The tea houses do not say where theirs come from.",
     "yue": "啲人話九龍城有一半嘅包都係喺咁嘅房仔整出嚟。啲茶樓就唔會講自己啲包邊度嚟。",
-    "tl": "Sabi nila, kalahati ng siopao sa Kowloon City ay galing sa mga silid na ganito. Hindi sinasabi ng mga tsaahan kung saan galing ang kanila.",
+    "tl": "Sabi nila, kalahati ng siopao sa Kowloon City ay galing sa mga kuwartong ganito. Hindi sinasabi ng mga tsaahan kung saan galing ang kanila.",
+    "de": "Die Leute sagen, die Hälfte der Brötchen in Kowloon City fängt in Räumen wie diesem an. Die Teehäuser sagen nicht, woher ihre kommen.",
+    "fr": "On dit que la moitié des brioches de Kowloon City commencent dans des pièces comme celle-ci. Les maisons de thé ne disent pas d'où viennent les leurs.",
+    "es": "Dicen que la mitad de los bollos de Kowloon City empiezan en cuartos como este. Las casas de té no dicen de dónde vienen los suyos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -548,6 +728,9 @@
     "en": "A heavy gas stove with a deep pot for the steamers.",
     "yue": "一個大煤氣爐，上面有個深煲用嚟蒸嘢。",
     "tl": "Mabigat na kalang de-gas na may malalim na kaldero para sa mga pasingawan.",
+    "de": "Ein schwerer Gasherd mit einem tiefen Topf für die Dämpfkörbe.",
+    "fr": "Un gros fourneau à gaz avec une marmite profonde pour les paniers vapeur.",
+    "es": "Una estufa pesada de gas con una olla honda para las vaporeras.",
     "source": "view"
    },
    {
@@ -555,6 +738,9 @@
     "en": "It is lit before anyone else in the building is awake, and the stair smells of dough by five.",
     "yue": "全棟樓未有人醒佢已經開咗火，五點鐘條樓梯就成陣麵粉味。",
     "tl": "Sinisindihan ito bago magising ang sinuman sa gusali, at amoy masa na ang hagdan pagsapit ng alas-singko.",
+    "de": "Er wird angezündet, bevor sonst jemand im Haus wach ist, und um fünf riecht das Treppenhaus nach Teig.",
+    "fr": "On l'allume avant que personne d'autre dans l'immeuble soit réveillé, et l'escalier sent la pâte dès cinq heures.",
+    "es": "Se prende antes de que nadie más en el edificio despierte, y para las cinco la escalera ya huele a masa.",
     "source": "view"
    },
    {
@@ -562,6 +748,9 @@
     "en": "In winter this is the warmest floor. Neighbours find reasons to visit.",
     "yue": "冬天最暖係呢層。啲街坊會搵藉口上嚟坐。",
     "tl": "Ito ang pinakamainit na palapag kapag taglamig. Naghahanap ng dahilan ang mga kapitbahay para dumalaw.",
+    "de": "Im Winter ist das hier das wärmste Stockwerk. Die Nachbarn finden Gründe für einen Besuch.",
+    "fr": "En hiver, c'est l'étage le plus chaud. Les voisins trouvent des raisons de passer.",
+    "es": "En invierno este es el piso más calientito. Los vecinos encuentran pretextos para venir.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -574,7 +763,10 @@
     "expression": "warm and curious",
     "en": "A tin hood over the steamers, to catch the steam.",
     "yue": "蒸籠上面一個鐵皮罩，用嚟兜住啲蒸氣。",
-    "tl": "Latang talukbong sa ibabaw ng mga pasingawan, pansalo ng singaw.",
+    "tl": "Hood na lata sa ibabaw ng mga pasingawan, pansalo ng singaw.",
+    "de": "Eine Blechhaube über den Dämpfkörben, um den Dampf aufzufangen.",
+    "fr": "Une hotte en tôle au-dessus des paniers vapeur, pour attraper la vapeur.",
+    "es": "Una campana de lámina sobre las vaporeras, para atrapar el vapor.",
     "source": "view"
    },
    {
@@ -582,6 +774,9 @@
     "en": "It sends the steam out of the window and into the gap between the buildings. After that it is the neighbours' steam.",
     "yue": "啲蒸氣經佢出窗，去咗兩棟樓中間條罅。之後就係隔籬屋嘅蒸氣。",
     "tl": "Inilalabas nito ang singaw sa bintana papunta sa siwang ng mga gusali. Pagkatapos, singaw na iyon ng kapitbahay.",
+    "de": "Sie schickt den Dampf aus dem Fenster in die Lücke zwischen den Häusern. Danach ist es der Dampf der Nachbarn.",
+    "fr": "Elle envoie la vapeur par la fenêtre, dans la fente entre les immeubles. Après, c'est la vapeur des voisins.",
+    "es": "Manda el vapor por la ventana al hueco entre los edificios. Después de eso ya es vapor de los vecinos.",
     "source": "view"
    },
    {
@@ -589,6 +784,9 @@
     "en": "Drips fall off the edge. There is one dry place to stand and the cook has it.",
     "yue": "個罩邊會滴水。得一個位係乾嘅，廚房師傅企咗。",
     "tl": "May tumutulo sa gilid. Iisa ang tuyong puwesto at sa kusinero iyon.",
+    "de": "Vom Rand fallen Tropfen. Es gibt eine trockene Stelle zum Stehen, und die hat der Koch.",
+    "fr": "Des gouttes tombent du bord. Il y a un seul endroit sec où se tenir, et c'est le cuisinier qui l'a.",
+    "es": "Del borde caen gotas. Hay un solo lugar seco para pararse y lo tiene el cocinero.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -601,14 +799,20 @@
     "expression": "warm and curious",
     "en": "A cylinder of bottled gas.",
     "yue": "一罐石油氣。",
-    "tl": "Isang silindro ng de-boteng gas.",
+    "tl": "Isang tangke ng gas.",
+    "de": "Eine Flasche Flaschengas.",
+    "fr": "Une bouteille de gaz.",
+    "es": "Un tanque de gas.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "Fire was the thing people here feared most. The lanes are too narrow for a fire engine, so everyone watched everyone else's stove.",
     "yue": "呢度啲人最驚火燭。啲巷窄到消防車入唔到，所以人人都睇實隔籬個爐。",
-    "tl": "Sunog ang pinakakinatatakutan dito. Masyadong makitid ang mga eskinita para sa bumbero, kaya binabantayan ng lahat ang kalan ng isa't isa.",
+    "tl": "Sunog ang pinakakinatatakutan ng mga tao rito. Masyadong makitid ang mga eskinita para sa trak ng bumbero, kaya binabantayan ng lahat ang kalan ng isa't isa.",
+    "de": "Feuer war das, was die Leute hier am meisten fürchteten. Die Gassen sind zu schmal für ein Feuerwehrauto, also behielt jeder den Herd der anderen im Auge.",
+    "fr": "Le feu était ce que les gens d'ici craignaient le plus. Les ruelles sont trop étroites pour un camion de pompiers, alors chacun surveillait le réchaud des autres.",
+    "es": "El fuego era lo que más miedo le daba a la gente de aquí. Los callejones son demasiado angostos para un camión de bomberos, así que todos vigilaban la estufa de los demás.",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -616,6 +820,9 @@
     "en": "The gas man carries a full one up on his shoulder and an empty one down. He has the biggest arms on the street.",
     "yue": "送石油氣嗰個叔叔托一罐滿嘅上樓，再托一罐吉嘅落樓。成條街最大隻手臂係佢。",
     "tl": "Pasan ng tagahatid ng gas ang puno paakyat at ang basyo pababa. Siya ang may pinakamalaking braso sa kalye.",
+    "de": "Der Gasmann trägt eine volle auf der Schulter hoch und eine leere herunter. Er hat die dicksten Arme der Straße.",
+    "fr": "Le livreur de gaz en monte une pleine sur l'épaule et en redescend une vide. Il a les plus gros bras de la rue.",
+    "es": "El del gas sube uno lleno al hombro y baja uno vacío. Tiene los brazos más grandes de la calle.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -629,6 +836,9 @@
     "en": "Tubs stacked high, with cloths and ladles hung underneath.",
     "yue": "一個個桶疊到高高，下面掛住抹布同殼。",
     "tl": "Mga batyang patong-patong, may mga basahan at sandok na nakasabit sa ilalim.",
+    "de": "Hoch gestapelte Bottiche, darunter hängen Tücher und Schöpfkellen.",
+    "fr": "Des bacs empilés haut, avec des torchons et des louches pendus dessous.",
+    "es": "Tinas apiladas muy alto, con trapos y cucharones colgados abajo.",
     "source": "view"
    },
    {
@@ -636,6 +846,9 @@
     "en": "Filling goes in one tub, wrappers in another, finished ones in a third. Mix them up and you hear about it.",
     "yue": "一個桶裝餡，一個桶裝皮，第三個裝包好嘅。調亂咗就有排俾人鬧。",
     "tl": "Palaman sa isang batya, pambalot sa isa pa, tapos na sa ikatlo. Pagpalitin mo at mapagsasabihan ka.",
+    "de": "Füllung kommt in einen Bottich, Teigblätter in einen anderen, die fertigen in einen dritten. Bring sie durcheinander, und du bekommst es zu hören.",
+    "fr": "La farce va dans un bac, les feuilles de pâte dans un autre, les raviolis finis dans un troisième. Mélange-les et tu en entendras parler.",
+    "es": "El relleno va en una tina, las tapas de masa en otra, los ya hechos en una tercera. Revuélvelas y te lo van a decir.",
     "source": "view"
    },
    {
@@ -643,6 +856,9 @@
     "en": "They are washed at the end of the day in one long noise. That is how the building knows the day is over.",
     "yue": "收工嗰陣一次過洗晒，嘈足好耐。全棟樓就知今日收工。",
     "tl": "Hinuhugasan ang mga ito sa dulo ng araw sa iisang mahabang ingay. Doon nalalaman ng gusali na tapos na ang araw.",
+    "de": "Am Ende des Tages werden sie in einem einzigen langen Lärm gewaschen. Daran erkennt das Haus, dass der Tag vorbei ist.",
+    "fr": "On les lave à la fin de la journée dans un seul long vacarme. C'est comme ça que l'immeuble sait que la journée est finie.",
+    "es": "Se lavan al final del día en un solo ruido largo. Así sabe el edificio que ya se acabó el día.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -655,7 +871,10 @@
     "expression": "warm and curious",
     "en": "A boarded counter with a pot and crocks on it.",
     "yue": "一張木板櫃枱，上面擺住個煲同幾個瓦罉。",
-    "tl": "Mostrador na tabla na may kaldero at mga palayok.",
+    "tl": "Counter na tabla na may kaldero at mga palayok.",
+    "de": "Eine Theke aus Brettern mit einem Topf und Tonkrügen darauf.",
+    "fr": "Un comptoir en planches avec une marmite et des pots en terre dessus.",
+    "es": "Un mostrador de tablas con una olla y unas vasijas de barro encima.",
     "source": "view"
    },
    {
@@ -663,6 +882,9 @@
     "en": "The crocks hold soy, vinegar and ginger. The pot holds whatever the workers are having for lunch.",
     "yue": "啲瓦罉裝豉油、醋同薑。個煲裝工人今日晏晝食嘅嘢。",
     "tl": "Toyo, suka at luya ang nasa mga palayok. Ang nasa kaldero ay ang tanghalian ng mga manggagawa.",
+    "de": "In den Krügen sind Sojasoße, Essig und Ingwer. Im Topf ist, was die Arbeiter heute zu Mittag essen.",
+    "fr": "Les pots contiennent le soja, le vinaigre et le gingembre. La marmite contient ce que les ouvriers mangent à midi.",
+    "es": "Las vasijas guardan soya, vinagre y jengibre. La olla guarda lo que vayan a comer hoy los trabajadores.",
     "source": "view"
    },
    {
@@ -670,6 +892,9 @@
     "en": "Lunch is the mistakes. A dumpling that bursts is a dumpling for the staff.",
     "yue": "午飯就係食啲整壞咗嘅。爆咗嘅餃子就係員工餐。",
     "tl": "Ang mga pumalpak ang tanghalian. Ang dumpling na pumutok ay para sa mga tauhan.",
+    "de": "Das Mittagessen sind die Fehler. Eine Teigtasche, die platzt, ist eine Teigtasche fürs Personal.",
+    "fr": "Le déjeuner, ce sont les ratés. Un ravioli qui éclate est un ravioli pour le personnel.",
+    "es": "La comida son los errores. Un dumpling que se revienta es un dumpling para el personal.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -682,7 +907,10 @@
     "expression": "warm and curious",
     "en": "A long shelf of stacked basins over the dumpling tables, with a gas bottle and its pipe.",
     "yue": "餃子枱上面一條長架，疊滿面盆，仲有罐石油氣同條喉。",
-    "tl": "Mahabang istante ng magkakapatong na palanggana sa itaas ng mga mesa, may bote ng gas at tubo nito.",
+    "tl": "Mahabang estante ng magkakapatong na palanggana sa itaas ng mga mesa ng dumpling, may tangke ng gas at tubo nito.",
+    "de": "Ein langes Brett mit gestapelten Schüsseln über den Teigtaschentischen, mit einer Gasflasche und ihrem Schlauch.",
+    "fr": "Une longue étagère de bassines empilées au-dessus des tables à raviolis, avec une bouteille de gaz et son tuyau.",
+    "es": "Una repisa larga de palanganas apiladas sobre las mesas de dumplings, con un tanque de gas y su manguera.",
     "source": "view"
    },
    {
@@ -690,6 +918,9 @@
     "en": "Everything is overhead because the tables take the floor. You work with your arms up half the day.",
     "yue": "樣樣嘢擺晒上頭，因為地下俾啲枱霸晒。半日都要舉高對手做嘢。",
     "tl": "Nasa itaas ang lahat dahil sakop ng mga mesa ang sahig. Kalahating araw kang nakataas ang braso.",
+    "de": "Alles ist über Kopf, weil die Tische den Boden einnehmen. Den halben Tag arbeitest du mit erhobenen Armen.",
+    "fr": "Tout est en hauteur parce que les tables prennent le sol. On travaille les bras en l'air la moitié de la journée.",
+    "es": "Todo está arriba porque las mesas ocupan el piso. Trabajas con los brazos en alto la mitad del día.",
     "source": "view"
    },
    {
@@ -697,6 +928,9 @@
     "en": "The tallest worker gets things down for everyone. He says he would like to be paid extra for being tall.",
     "yue": "最高嗰個工人幫大家攞嘢。佢話生得高應該有津貼。",
     "tl": "Ang pinakamatangkad ang nag-aabot para sa lahat. Gusto raw niyang may dagdag na bayad sa pagiging matangkad.",
+    "de": "Der größte Arbeiter holt für alle die Sachen herunter. Er sagt, fürs Großsein hätte er gern einen Zuschlag.",
+    "fr": "L'ouvrier le plus grand attrape les choses pour tout le monde. Il dit qu'il aimerait une prime pour sa taille.",
+    "es": "El trabajador más alto les baja las cosas a todos. Dice que le gustaría que le pagaran extra por ser alto.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -710,6 +944,9 @@
     "en": "The kneading table: a heavy top, baskets, a rolling pin and lumps of dough.",
     "yue": "搓麵枱：枱面好厚，有籮、有麵棍，同一嚿嚿麵糰。",
     "tl": "Ang mesang pangmasa: makapal na ibabaw, mga basket, rodilyo at mga bukol ng masa.",
+    "de": "Der Knettisch: eine schwere Platte, Körbe, ein Nudelholz und Teigklumpen.",
+    "fr": "La table à pétrir : un plateau lourd, des paniers, un rouleau à pâtisserie et des pâtons.",
+    "es": "La mesa de amasar: una cubierta pesada, canastos, un rodillo y bolas de masa.",
     "source": "view"
    },
    {
@@ -717,6 +954,9 @@
     "en": "The top is one thick plank, so it does not jump when a fist comes down on it.",
     "yue": "枱面係成塊厚木，一拳捶落去都唔會彈起。",
     "tl": "Isang makapal na tabla ang ibabaw, kaya hindi ito tumatalon kapag binagsakan ng kamao.",
+    "de": "Die Platte ist eine einzige dicke Bohle, damit sie nicht springt, wenn eine Faust darauf niedergeht.",
+    "fr": "Le plateau est une seule planche épaisse, pour qu'il ne saute pas quand un poing s'abat dessus.",
+    "es": "La cubierta es un solo tablón grueso, para que no brinque cuando le cae un puño.",
     "source": "view"
    },
    {
@@ -724,6 +964,9 @@
     "en": "I am allowed to punch the dough. It is the only thing in the building I am allowed to punch.",
     "yue": "佢哋俾我捶麵糰。全棟樓我淨係可以捶呢樣嘢。",
     "tl": "Pinapayagan akong suntukin ang masa. Iyon lang ang puwede kong suntukin sa buong gusali.",
+    "de": "Ich darf den Teig schlagen. Es ist das Einzige im Haus, das ich schlagen darf.",
+    "fr": "J'ai le droit de donner des coups de poing dans la pâte. C'est la seule chose de l'immeuble que j'ai le droit de frapper.",
+    "es": "Me dejan darle de puñetazos a la masa. Es lo único en el edificio a lo que me dejan pegarle.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -737,6 +980,9 @@
     "en": "A tall rack of shallow trays, full of dumplings put by to steam.",
     "yue": "一個高架，一層層淺盤擺滿等蒸嘅餃子。",
     "tl": "Mataas na patungan ng mabababaw na bandeha, puno ng dumpling na nakahanda sa pagpapasingaw.",
+    "de": "Ein hohes Gestell mit flachen Blechen voller Teigtaschen, die aufs Dämpfen warten.",
+    "fr": "Un haut casier de plateaux peu profonds, pleins de raviolis mis de côté pour la vapeur.",
+    "es": "Un estante alto de charolas bajitas, llenas de dumplings apartados para cocerse al vapor.",
     "source": "view"
    },
    {
@@ -744,6 +990,9 @@
     "en": "Each tray is a row of little white hats, all facing the same way.",
     "yue": "每一盤都係一行行白色細帽仔，全部向住同一邊。",
     "tl": "Bawat bandeha ay hanay ng maliliit na puting sombrero, iisa ang harap.",
+    "de": "Jedes Blech ist eine Reihe kleiner weißer Hüte, die alle in dieselbe Richtung schauen.",
+    "fr": "Chaque plateau est une rangée de petits chapeaux blancs, tous tournés du même côté.",
+    "es": "Cada charola es una fila de sombreritos blancos, todos mirando para el mismo lado.",
     "source": "view"
    },
    {
@@ -751,6 +1000,9 @@
     "en": "If one goes missing from the corner of a tray, they look at me first. They are usually right.",
     "yue": "邊個盤角少咗一粒，佢哋第一個望我。多數都冇望錯。",
     "tl": "Kapag may nawala sa sulok ng bandeha, ako ang unang tinitingnan. Kadalasan, tama sila.",
+    "de": "Wenn an der Ecke eines Blechs eine fehlt, schauen sie zuerst mich an. Meistens haben sie recht.",
+    "fr": "S'il en manque un au coin d'un plateau, c'est moi qu'on regarde en premier. En général, ils ont raison.",
+    "es": "Si falta uno en la esquina de una charola, a la primera que voltean a ver es a mí. Casi siempre tienen razón.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -764,13 +1016,19 @@
     "en": "A folding work table where the dumplings are pinched, with a bowl of filling and a stack of wrappers.",
     "yue": "包餃子用嘅摺枱，上面有一兜餡同一疊餃子皮。",
     "tl": "Natitiklop na mesang pinagbabalutan ng dumpling, may mangkok ng palaman at salansan ng pambalot.",
+    "de": "Ein klappbarer Arbeitstisch, an dem die Teigtaschen zugekniffen werden, mit einer Schüssel Füllung und einem Stapel Teigblätter.",
+    "fr": "Une table de travail pliante où on pince les raviolis, avec un bol de farce et une pile de feuilles de pâte.",
+    "es": "Una mesa de trabajo plegable donde se cierran los dumplings, con un tazón de relleno y un montón de tapas de masa.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "Northern families fold dumplings together at New Year. They are shaped like the old silver ingots, so eating them is eating money.",
     "yue": "北方人過年成家人一齊包餃子。餃子似舊時嘅銀元寶，食餃子即係食錢。",
-    "tl": "Sama-samang nagbabalot ng dumpling ang mga pamilyang taga-hilaga tuwing Bagong Taon. Hugis-lumang pilak ang mga ito, kaya ang pagkain nito ay pagkain ng pera.",
+    "tl": "Sama-samang nagbabalot ng dumpling ang mga pamilyang taga-hilaga tuwing Bagong Taon. Kahugis ito ng mga sinaunang bara ng pilak, kaya ang pagkain nito ay parang pagkain ng pera.",
+    "de": "Familien aus dem Norden falten an Neujahr gemeinsam Teigtaschen. Sie haben die Form der alten Silberbarren, also heißt sie essen Geld essen.",
+    "fr": "Les familles du Nord plient les raviolis ensemble au Nouvel An. Ils ont la forme des anciens lingots d'argent, alors en manger, c'est manger de l'argent.",
+    "es": "Las familias del norte hacen dumplings juntas en Año Nuevo. Tienen la forma de los antiguos lingotes de plata, así que comerlos es comer dinero.",
     "source": "Wikipedia, Jiaozi"
    },
    {
@@ -778,6 +1036,9 @@
     "en": "Flour gets on everything on this floor. I go home with white elbows and Ma knows where I have been.",
     "yue": "呢層樣樣嘢都黐到麵粉。我返到屋企兩個手踭白晒，阿媽一睇就知我去過邊。",
     "tl": "Nadidikitan ng harina ang lahat sa palapag na ito. Umuuwi akong puti ang siko at alam na ni Nanay kung saan ako galing.",
+    "de": "Mehl kommt auf diesem Stockwerk an alles. Ich gehe mit weißen Ellbogen nach Hause, und Mama weiß, wo ich war.",
+    "fr": "La farine se met sur tout à cet étage. Je rentre avec les coudes blancs et Maman sait où j'étais.",
+    "es": "En este piso la harina se le pega a todo. Llego a casa con los codos blancos y Mamá sabe dónde anduve.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -790,14 +1051,20 @@
     "expression": "warm and curious",
     "en": "A rail of ladles, pans, a strainer, scissors and a cleaver.",
     "yue": "一條橫杆掛住殼、鑊、罩籬、鉸剪同一把菜刀。",
-    "tl": "Baras ng mga sandok, kawali, salaan, gunting at itak-pangkusina.",
+    "tl": "Baras ng mga sandok, kawali, salaan, gunting at cleaver.",
+    "de": "Eine Stange mit Kellen, Pfannen, einem Sieb, einer Schere und einem Hackbeil.",
+    "fr": "Une barre avec des louches, des poêles, une écumoire, des ciseaux et un couperet.",
+    "es": "Un tubo con cucharones, sartenes, una coladera, unas tijeras y un hacha de cocina.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "A Cantonese kitchen gets by with one knife. The cleaver chops bone, slices ginger and crushes garlic with its flat side.",
     "yue": "廣東廚房一把刀就搞掂。菜刀斬骨、切薑，刀面仲可以拍蒜。",
-    "tl": "Sapat na ang isang kutsilyo sa kusinang Cantonese. Pantadtad ng buto, panghiwa ng luya at pandikdik ng bawang ang itak.",
+    "tl": "Sapat na ang isang kutsilyo sa kusinang Cantonese. Ang cleaver ang pantadtad ng buto, panghiwa ng luya, at pandikdik ng bawang gamit ang lapad nito.",
+    "de": "Eine kantonesische Küche kommt mit einem Messer aus. Das Hackbeil hackt Knochen, schneidet Ingwer und zerdrückt Knoblauch mit der flachen Seite.",
+    "fr": "Une cuisine cantonaise se débrouille avec un seul couteau. Le couperet tranche l'os, émince le gingembre et écrase l'ail avec son plat.",
+    "es": "Una cocina cantonesa se las arregla con un solo cuchillo. El hacha corta hueso, rebana jengibre y aplasta ajo con la parte plana.",
     "source": "Hong Kong custom"
    },
    {
@@ -805,6 +1072,9 @@
     "en": "Everything goes back on the same hook. The cook can find the strainer with her eyes shut, and does.",
     "yue": "樣樣嘢用完掛返同一個鈎。廚房姨姨閂埋眼都攞到個罩籬，佢真係會閂埋眼攞。",
     "tl": "Bumabalik ang bawat gamit sa parehong kawit. Kayang kunin ng kusinera ang salaan nang nakapikit, at ginagawa niya.",
+    "de": "Alles kommt an denselben Haken zurück. Die Köchin findet das Sieb mit geschlossenen Augen, und das tut sie auch.",
+    "fr": "Chaque chose retourne au même crochet. La cuisinière trouve l'écumoire les yeux fermés, et elle le fait.",
+    "es": "Todo regresa al mismo gancho. La cocinera encuentra la coladera con los ojos cerrados, y así lo hace.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -817,7 +1087,10 @@
     "expression": "warm and curious",
     "en": "The shrine: a high red table under looped curtains, with a gilded tablet, a censer, candles and fruit.",
     "yue": "神壇：一張高身紅枱，上面布簾挽起，有金漆神位、香爐、蠟燭同生果。",
-    "tl": "Ang dambana: mataas na pulang mesa sa ilalim ng nakataling kurtina, may gintong tableta, insensaryo, kandila at prutas.",
+    "tl": "Ang dambana: mataas na pulang mesa sa ilalim ng nakataling kurtina, may gintong tablilya, insensaryo, mga kandila at prutas.",
+    "de": "Der Schrein: ein hoher roter Tisch unter gerafften Vorhängen, mit einer vergoldeten Tafel, einem Räuchergefäß, Kerzen und Obst.",
+    "fr": "L'autel : une haute table rouge sous des rideaux relevés, avec une tablette dorée, un brûle-encens, des bougies et des fruits.",
+    "es": "El altar: una mesa alta y roja bajo cortinas recogidas, con una tablilla dorada, un incensario, velas y fruta.",
     "source": "view"
    },
    {
@@ -825,6 +1098,9 @@
     "en": "Three sticks of incense is the usual number. You hold them to your forehead, bow, and stand them in the ash.",
     "yue": "通常上三炷香。將啲香舉到額頭，鞠躬，然後插落香爐灰度。",
     "tl": "Tatlong insenso ang karaniwan. Itinataas ito sa noo, yuyuko, at itutusok sa abo.",
+    "de": "Drei Räucherstäbchen sind die übliche Zahl. Du hältst sie an die Stirn, verbeugst dich und steckst sie in die Asche.",
+    "fr": "Trois bâtons d'encens, c'est le nombre habituel. On les porte au front, on s'incline et on les plante dans la cendre.",
+    "es": "Tres varitas de incienso es lo normal. Te las llevas a la frente, haces una reverencia y las clavas en la ceniza.",
     "source": "Hong Kong custom"
    },
    {
@@ -832,6 +1108,9 @@
     "en": "The smoke goes up and stays under the ceiling. The gods must have to wave it away to see us.",
     "yue": "啲煙升上去就停喺天花板下面。啲神要撥開啲煙先見到我哋。",
     "tl": "Umaakyat ang usok at nananatili sa kisame. Kailangan sigurong hawiin ng mga diyos para makita kami.",
+    "de": "Der Rauch steigt auf und bleibt unter der Decke. Die Götter müssen ihn wohl wegwedeln, um uns zu sehen.",
+    "fr": "La fumée monte et reste sous le plafond. Les dieux doivent sûrement la chasser de la main pour nous voir.",
+    "es": "El humo sube y se queda debajo del techo. Los dioses han de tener que apartarlo con la mano para vernos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -845,6 +1124,9 @@
     "en": "A pair of narrow scrolls, one on each side of the shrine.",
     "yue": "一對窄身掛軸，神壇左右各一幅。",
     "tl": "Pares ng makikitid na balumbon, tig-isa sa magkabilang gilid ng dambana.",
+    "de": "Ein Paar schmaler Schriftrollen, eine auf jeder Seite des Schreins.",
+    "fr": "Une paire de rouleaux étroits, un de chaque côté de l'autel.",
+    "es": "Un par de rollos angostos, uno a cada lado del altar.",
     "source": "view"
    },
    {
@@ -852,6 +1134,9 @@
     "en": "Scrolls like these come in pairs. The two lines must match, word for word, like two halves of one thought. You read from the right.",
     "yue": "呢種對聯一定係一對。上下聯要字字相對，好似一個意思分開兩半。由右邊讀起。",
     "tl": "Laging pares ang mga balumbong ganito. Dapat magkatugma ang dalawang linya, salita sa salita, parang dalawang hati ng iisang diwa. Mula kanan ang basa.",
+    "de": "Solche Rollen gibt es paarweise. Die zwei Zeilen müssen Wort für Wort zusammenpassen, wie zwei Hälften eines Gedankens. Man liest von rechts.",
+    "fr": "Des rouleaux comme ceux-ci vont par paires. Les deux lignes doivent se répondre mot pour mot, comme les deux moitiés d'une même pensée. On lit en partant de la droite.",
+    "es": "Rollos así vienen en pares. Las dos líneas tienen que hacer juego palabra por palabra, como dos mitades de un mismo pensamiento. Se lee desde la derecha.",
     "source": "Hong Kong custom"
    },
    {
@@ -859,6 +1144,9 @@
     "en": "I can read some of the words. Not enough of them to know what I am promising when I bow.",
     "yue": "我識讀其中幾個字。但係唔夠多，鞠躬嗰陣唔知自己應承緊啲乜。",
     "tl": "Nababasa ko ang ilang salita. Hindi sapat para malaman kung ano ang ipinapangako ko kapag yumuyuko.",
+    "de": "Ich kann einige der Wörter lesen. Nicht genug, um zu wissen, was ich verspreche, wenn ich mich verbeuge.",
+    "fr": "Je sais lire quelques-uns des mots. Pas assez pour savoir ce que je promets quand je m'incline.",
+    "es": "Sé leer algunas de las palabras. No las suficientes para saber qué estoy prometiendo cuando hago la reverencia.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -872,6 +1160,9 @@
     "en": "Offering banners on a pole: long strips with diamond charms between them.",
     "yue": "一支竿掛住啲幡：一條條長布，中間夾住菱形嘅符。",
     "tl": "Mga handog na banderitas sa tikin: mahahabang piraso na may hugis-diyamanteng anting-anting sa pagitan.",
+    "de": "Opferbanner an einer Stange: lange Streifen mit rautenförmigen Glücksbringern dazwischen.",
+    "fr": "Des bannières d'offrande sur une perche : de longues bandes avec des charmes en losange entre elles.",
+    "es": "Estandartes de ofrenda en un palo: tiras largas con amuletos en forma de rombo entre ellas.",
     "source": "view"
    },
    {
@@ -879,6 +1170,9 @@
     "en": "A family pays for a banner to give thanks, or to ask for something. The name goes on it so the god knows who to answer.",
     "yue": "屋企人還神或者求神就會捐一支幡。上面寫名，等個神知道要應邊個。",
     "tl": "Nagbabayad ang pamilya ng banderitas bilang pasasalamat o kahilingan. Nakasulat ang pangalan para alam ng diyos kung sino ang sasagutin.",
+    "de": "Eine Familie bezahlt für ein Banner, um zu danken oder um etwas zu bitten. Der Name kommt darauf, damit der Gott weiß, wem er antworten soll.",
+    "fr": "Une famille paie une bannière pour remercier, ou pour demander quelque chose. On y met le nom pour que le dieu sache à qui répondre.",
+    "es": "Una familia paga un estandarte para dar gracias, o para pedir algo. Le ponen el nombre para que el dios sepa a quién contestarle.",
     "source": "Hong Kong custom"
    },
    {
@@ -886,6 +1180,9 @@
     "en": "There are so many that the walls have gone soft. It is like standing inside a quilt.",
     "yue": "啲幡多到幅牆都變軟咗。企喺度好似企咗入張棉被入面。",
     "tl": "Sa dami, lumambot na ang mga pader. Parang nakatayo ka sa loob ng kumot.",
+    "de": "Es sind so viele, dass die Wände weich geworden sind. Es ist, als stünde man in einer Steppdecke.",
+    "fr": "Il y en a tant que les murs sont devenus mous. On se croirait debout à l'intérieur d'une couette.",
+    "es": "Son tantos que las paredes se volvieron blanditas. Es como estar parada dentro de una colcha.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -899,6 +1196,9 @@
     "en": "A long low table before the shrine, with kneeling cushions.",
     "yue": "神壇前面一張又長又矮嘅枱，有幾個跪墊。",
     "tl": "Mahaba at mababang mesa sa harap ng dambana, may mga unan sa pagluhod.",
+    "de": "Ein langer niedriger Tisch vor dem Schrein, mit Kniekissen.",
+    "fr": "Une longue table basse devant l'autel, avec des coussins pour s'agenouiller.",
+    "es": "Una mesa larga y bajita frente al altar, con cojines para arrodillarse.",
     "source": "view"
    },
    {
@@ -906,6 +1206,9 @@
     "en": "The cushions are flattest in the middle. That is where the oldest knees go.",
     "yue": "啲跪墊中間最扁。年紀最大嗰啲膝頭就係跪嗰度。",
     "tl": "Pinakamanipis ang mga unan sa gitna. Doon lumuluhod ang pinakamatatandang tuhod.",
+    "de": "Die Kissen sind in der Mitte am flachsten. Dort kommen die ältesten Knie hin.",
+    "fr": "Les coussins sont le plus aplatis au milieu. C'est là que vont les genoux les plus vieux.",
+    "es": "Los cojines están más aplastados en medio. Ahí van las rodillas más viejas.",
     "source": "view"
    },
    {
@@ -913,6 +1216,9 @@
     "en": "They say a woman knelt here every day for a year, and on the last day her son wrote from Canada. The cushion is still called hers.",
     "yue": "聽講有個女人日日喺度跪，跪足一年，最後嗰日佢個仔由加拿大寄信返嚟。嗰個跪墊到而家仲叫做佢嗰個。",
     "tl": "May babae raw na lumuhod dito araw-araw sa loob ng isang taon, at sa huling araw, sumulat ang anak niya mula Canada. Kanya pa rin daw ang unan na iyon.",
+    "de": "Man erzählt, eine Frau habe hier ein Jahr lang jeden Tag gekniet, und am letzten Tag schrieb ihr Sohn aus Kanada. Das Kissen heißt immer noch ihres.",
+    "fr": "On raconte qu'une femme s'est agenouillée ici tous les jours pendant un an, et que le dernier jour son fils a écrit du Canada. On dit encore que ce coussin est le sien.",
+    "es": "Dicen que una señora se arrodilló aquí todos los días durante un año, y que el último día su hijo le escribió desde Canadá. Al cojín todavía le dicen el de ella.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -926,13 +1232,19 @@
     "en": "Finished brushes, hung in bunches from a rail under the ceiling.",
     "yue": "做好嘅擦，一紮紮掛喺天花板下面條橫杆度。",
     "tl": "Mga tapos na eskoba, nakabitin nang kumpol-kumpol sa baras sa ilalim ng kisame.",
+    "de": "Fertige Bürsten, in Bündeln an einer Stange unter der Decke aufgehängt.",
+    "fr": "Des brosses finies, pendues en bouquets à une barre sous le plafond.",
+    "es": "Cepillos terminados, colgados en manojos de un tubo bajo el techo.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "The big drawing of the City shows them hanging just like this, over the workers' heads.",
     "yue": "嗰幅城寨大剖面圖就係畫到咁，啲擦吊喺工人頭頂。",
-    "tl": "Ganito mismo ang pagkakabitin nila sa malaking guhit ng City, sa ulunan ng mga manggagawa.",
+    "tl": "Ganito mismo ang pagkakabitin nila sa malaking drawing ng City, sa ulunan ng mga manggagawa.",
+    "de": "Die große Zeichnung der Stadt zeigt sie genau so hängend, über den Köpfen der Arbeiter.",
+    "fr": "Le grand dessin de la Citadelle les montre pendues exactement comme ça, au-dessus de la tête des ouvriers.",
+    "es": "El dibujo grande de la Ciudad los muestra colgados justo así, sobre las cabezas de los trabajadores.",
     "source": "Grand Panorama section of Kowloon Walled City"
    },
    {
@@ -940,6 +1252,9 @@
     "en": "Walk under them and they brush your hair for you. It is the only free thing in the factory.",
     "yue": "喺下面行過，啲擦會幫你梳頭。全間廠得呢樣嘢免費。",
     "tl": "Dumaan ka sa ilalim at susuklayin ka nila. Iyon lang ang libre sa pagawaan.",
+    "de": "Geh darunter durch, und sie bürsten dir die Haare. Es ist das Einzige in der Fabrik, das nichts kostet.",
+    "fr": "Passe dessous et elles te brossent les cheveux. C'est la seule chose gratuite de la fabrique.",
+    "es": "Pasa por debajo y te cepillan el pelo. Es lo único gratis en la fábrica.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -953,6 +1268,9 @@
     "en": "The long bench where the bristles are drawn: wooden blanks, half-made brushes and hanks of fibre.",
     "yue": "穿毛用嘅長枱：有木坯、整到一半嘅擦，同一紮紮纖維。",
     "tl": "Ang mahabang mesang pinagsusuotan ng hibla: mga blangkong kahoy, mga eskobang kalahating tapos at bungkos ng hibla.",
+    "de": "Die lange Bank, an der die Borsten eingezogen werden: Holzrohlinge, halbfertige Bürsten und Faserstränge.",
+    "fr": "Le long établi où on passe les soies : des bois bruts, des brosses à moitié faites et des écheveaux de fibre.",
+    "es": "La mesa larga donde se meten las cerdas: bloques de madera, cepillos a medio hacer y madejas de fibra.",
     "source": "view"
    },
    {
@@ -960,6 +1278,9 @@
     "en": "A loop of wire pulls each tuft through its hole from behind. One brush has dozens of holes.",
     "yue": "用一個鐵線圈由後面將每一撮毛扯過個窿。一把擦有幾十個窿。",
     "tl": "Hinihila ng silo ng alambre ang bawat tungkos sa butas mula sa likod. Dose-dosena ang butas ng isang eskoba.",
+    "de": "Eine Drahtschlinge zieht jedes Büschel von hinten durch sein Loch. Eine Bürste hat Dutzende Löcher.",
+    "fr": "Une boucle de fil de fer tire chaque touffe par son trou, depuis l'arrière. Une brosse a des dizaines de trous.",
+    "es": "Un lazo de alambre jala cada mechón por su hoyo desde atrás. Un cepillo tiene docenas de hoyos.",
     "source": "view"
    },
    {
@@ -967,6 +1288,9 @@
     "en": "I made one. It took all afternoon and it sheds. Ma uses it anyway.",
     "yue": "我整過一把。整咗成個下晝，仲會甩毛。阿媽照用。",
     "tl": "Gumawa ako ng isa. Buong hapon ko ginawa at nalalagas pa. Ginagamit pa rin ni Nanay.",
+    "de": "Ich habe eine gemacht. Es hat den ganzen Nachmittag gedauert, und sie haart. Mama benutzt sie trotzdem.",
+    "fr": "J'en ai fait une. Ça m'a pris tout l'après-midi et elle perd ses poils. Maman s'en sert quand même.",
+    "es": "Yo hice uno. Me llevó toda la tarde y suelta cerdas. Mamá lo usa de todos modos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -980,6 +1304,9 @@
     "en": "A bucket of raw fibre for the brushes.",
     "yue": "一桶整擦用嘅生纖維。",
     "tl": "Isang timba ng hilaw na hibla para sa mga eskoba.",
+    "de": "Ein Eimer Rohfaser für die Bürsten.",
+    "fr": "Un seau de fibre brute pour les brosses.",
+    "es": "Un balde de fibra cruda para los cepillos.",
     "source": "view"
    },
    {
@@ -987,13 +1314,19 @@
     "en": "Scrubbing brushes are mostly made of palm or coconut fibre. It is stiff, cheap, and does not mind being wet.",
     "yue": "啲擦多數用棕或者椰殼纖維整。夠硬、夠平，又唔怕濕。",
     "tl": "Hibla ng palma o niyog ang karaniwang gamit sa eskoba. Matigas, mura, at hindi nasisira sa basa.",
+    "de": "Schrubbbürsten werden meist aus Palm- oder Kokosfaser gemacht. Sie ist steif, billig, und Nässe macht ihr nichts aus.",
+    "fr": "Les brosses à récurer sont surtout faites de fibre de palmier ou de coco. C'est raide, pas cher, et ça ne craint pas l'eau.",
+    "es": "Los cepillos de tallar casi siempre son de fibra de palma o de coco. Es tiesa, barata, y no le importa mojarse.",
     "source": "Wikipedia, Coir"
    },
    {
     "expression": "fond and playful",
     "en": "It prickles. Put your hand in once and you will not do it twice.",
     "yue": "佢好拮手。伸隻手入去一次，就唔會有第二次。",
-    "tl": "Nakakatusok ito. Isawsaw mo ang kamay nang isang beses at hindi mo na uulitin.",
+    "tl": "Nakakatusok ito. Ipasok mo ang kamay mo nang isang beses at hindi mo na uulitin.",
+    "de": "Sie piekst. Steck einmal die Hand hinein, und du tust es kein zweites Mal.",
+    "fr": "Ça pique. Mets-y la main une fois, et tu ne le feras pas deux fois.",
+    "es": "Pica. Mete la mano una vez y no lo vas a hacer dos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1007,6 +1340,9 @@
     "en": "A grinding wheel on a wall mount, with boards stacked above it.",
     "yue": "一個裝喺牆度嘅砂輪，上面疊住啲木板。",
     "tl": "Gulong na panghasa na nakakabit sa pader, may mga tablang nakasalansan sa itaas.",
+    "de": "Eine Schleifscheibe an einer Wandhalterung, darüber gestapelte Bretter.",
+    "fr": "Une meule sur un support mural, avec des planches empilées au-dessus.",
+    "es": "Una piedra de esmeril montada en la pared, con tablas apiladas arriba.",
     "source": "view"
    },
    {
@@ -1014,6 +1350,9 @@
     "en": "It rounds the corners off the wooden backs, so a brush does not bite the hand that scrubs with it.",
     "yue": "佢將木背啲角磨圓，咁把擦就唔會咬返揸住佢嘅手。",
     "tl": "Pinabibilog nito ang kanto ng likod na kahoy, para hindi kagatin ng eskoba ang kamay na gumagamit.",
+    "de": "Sie rundet die Ecken der Holzrücken ab, damit eine Bürste die Hand nicht beißt, die mit ihr schrubbt.",
+    "fr": "Elle arrondit les coins des dos en bois, pour qu'une brosse ne morde pas la main qui frotte avec.",
+    "es": "Les redondea las esquinas a los lomos de madera, para que un cepillo no muerda la mano que talla con él.",
     "source": "view"
    },
    {
@@ -1021,6 +1360,9 @@
     "en": "When it runs you cannot hear the radio. The workers sing instead, and they are louder than both.",
     "yue": "部機一開就聽唔到收音機。啲工人就自己唱，大聲過部機同收音機。",
     "tl": "Kapag umaandar ito, hindi marinig ang radyo. Kumakanta na lang ang mga manggagawa, at mas malakas pa sila sa dalawa.",
+    "de": "Wenn sie läuft, hörst du das Radio nicht. Die Arbeiter singen stattdessen, und sie sind lauter als beides.",
+    "fr": "Quand elle tourne, on n'entend plus la radio. Les ouvriers chantent à la place, et ils sont plus forts que les deux.",
+    "es": "Cuando está andando no se oye el radio. Los trabajadores mejor cantan, y se oyen más fuerte que los dos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1033,7 +1375,10 @@
     "expression": "warm and curious",
     "en": "A coil of binding wire and a hank of cord on a peg.",
     "yue": "一捲紮擦用嘅鐵線，同一紮繩，掛喺木釘度。",
-    "tl": "Isang ikid ng alambreng pantali at bungkos ng lubid sa tulos.",
+    "tl": "Isang ikid ng alambreng pantali at bungkos ng lubid sa sabitan.",
+    "de": "Eine Rolle Bindedraht und ein Strang Schnur an einem Zapfen.",
+    "fr": "Un rouleau de fil de fer à lier et un écheveau de ficelle sur une cheville.",
+    "es": "Un rollo de alambre para amarrar y una madeja de cordón en una clavija.",
     "source": "view"
    },
    {
@@ -1041,6 +1386,9 @@
     "en": "The wire holds the bristles in. The cord ties the finished brushes in tens.",
     "yue": "鐵線用嚟箍實啲毛。啲繩用嚟將做好嘅擦十把十把咁紮埋。",
     "tl": "Ang alambre ang humahawak sa mga hibla. Ang lubid ang nagbubuklod sa mga tapos na eskoba nang sampu-sampu.",
+    "de": "Der Draht hält die Borsten fest. Die Schnur bindet die fertigen Bürsten zu zehnt zusammen.",
+    "fr": "Le fil de fer retient les soies. La ficelle attache les brosses finies par dix.",
+    "es": "El alambre sujeta las cerdas. El cordón amarra los cepillos terminados de diez en diez.",
     "source": "view"
    },
    {
@@ -1048,6 +1396,9 @@
     "en": "The end of the wire is sharp. Every brush maker has the same small scar on the same thumb.",
     "yue": "條鐵線尾好利。個個整擦嘅人喺同一隻手指公都有同一個疤。",
     "tl": "Matalas ang dulo ng alambre. Pare-pareho ang maliit na peklat ng bawat manggagawa sa parehong hinlalaki.",
+    "de": "Das Drahtende ist scharf. Jeder Bürstenmacher hat dieselbe kleine Narbe am selben Daumen.",
+    "fr": "Le bout du fil est pointu. Chaque brossier a la même petite cicatrice sur le même pouce.",
+    "es": "La punta del alambre es filosa. Todos los que hacen cepillos tienen la misma cicatricita en el mismo pulgar.",
     "source": "story; Mei is fictional"
    }
   ]
