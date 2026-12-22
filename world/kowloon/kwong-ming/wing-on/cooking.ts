@@ -59,6 +59,7 @@ export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: numbe
   plateRack(g, x - .292, y, z, bay)
   coldFeed(g, x, y, z)
   if (bay === 0) sinkCurtain(g, x, y, z)
+  else nestedBowl(g, x - .27, y - .8, z, bay)
   const steel = metal('#888c86')
   rolledBasin(g, x, y + .004, z, true, bay)
   const at = z - .202, brass = metal('#997736')
@@ -147,4 +148,17 @@ function sinkCurtain(g: T.Group, x: number, y: number, z: number) {
   cloth.position.set(cx, top, rail)
   cloth.name = 'Gathered sink curtain'
   g.add(cloth)
+}
+
+// Grand panoramas 1 and 5 show storage stacked under work surfaces. Nest
+// the smaller bowl on the flat floor of the enamel bowl 8 mm above the slab.
+function nestedBowl(g: T.Group, x: number, y: number, z: number, bay: number) {
+  const colour = bay === 1 ? '#a6543c' : '#e0ceb2'
+  turned(g, 'Nested washing bowl', [x, y + .008, z], [
+    [0, 0], [.102, 0], [.117, .018], [.147, .154], [.157, .162], [.157, .172],
+    [.148, .172], [.142, .157], [.108, .021], [.1, .009], [0, .009],
+  ], colour, 20)
+  turned(g, 'Rolled enamel edge', [x, y + .008, z], [
+    [.156, .161], [.16, .164], [.16, .172], [.157, .174], [.147, .174], [.146, .17],
+  ], '#3b5857', 20)
 }

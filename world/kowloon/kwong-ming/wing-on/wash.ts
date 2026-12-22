@@ -1,3 +1,4 @@
+import { pailWater } from './wash-water'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../components/household/fittings'
@@ -52,7 +53,10 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
   rod(g, [x, y + .671, z], [x, y + .705, z], .024, steel, 12)
   rod(g, [wall, y + .52, z], [wall - .013, y + .52, z], .032, steel, 16)
   box(g, [wall - .055, y + 1.245, z + .16], [.11, .018, .135], glaze)
-  soft(g, 'Laundry soap', [wall - .06, y + 1.271, z + .16], [.07, .034, .092], .015, '#bd9c69')
+  for (const dz of [-.031, 0, .031])
+    rod(g, [wall - .092, y + 1.254, z + .16 + dz], [wall - .028, y + 1.254, z + .16 + dz], .002, glaze)
+  soft(g, 'Soap tray lip', [wall - .106, y + 1.259, z + .16], [.008, .011, .131], .003, glaze)
+  soft(g, 'Laundry soap', [wall - .06, y + 1.273, z + .16], [.07, .034, .092], .015, '#bd9c69')
 }
 
 export function washPail(g: T.Group, x: number, y: number, z: number) {
@@ -60,14 +64,14 @@ export function washPail(g: T.Group, x: number, y: number, z: number) {
     [0, 0], [.116, 0], [.124, .01], [.15, .266], [.16, .277], [.16, .294],
     [.153, .3], [.145, .297], [.144, .273], [.117, .015], [0, .015],
   ], '#aa4933', 28)
-  rod(g, [x, y + .238, z], [x, y + .244, z], .141, '#617a79', 28)
+  pailWater(g, x, y, z)
   bend(g, 'Wire bail', [
-    [x - .143, y + .25, z], [x - .119, y + .16, z + .105], [x, y + .112, z + .164],
-    [x + .119, y + .16, z + .105], [x + .143, y + .25, z],
+    [x - .158, y + .25, z], [x - .123, y + .16, z + .105], [x, y + .112, z + .164],
+    [x + .123, y + .16, z + .105], [x + .158, y + .25, z],
   ], .005, metal('#8c8477'))
   turned(g, 'Water dipper', [x + .045, y + .223, z - .015], [
     [0, 0], [.05, 0], [.063, .068], [.06, .071], [.057, .066], [.045, .006], [0, .006],
-  ], '#3a667d')
+  ], '#3a667d', 28)
   rod(g, [x - .01, y + .276, z], [x - .145, y + .389, z + .092], .012, '#3a667d')
 }
 
