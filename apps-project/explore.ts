@@ -28,7 +28,7 @@ import { loadHelperWoman } from '../world/kowloon/studies/shops/noodle2/helper-w
 import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
-import { loadB1Parts } from '../components/architecture/b1-parts'
+import { loadB1Parts, releaseB1Parts } from '../components/architecture/b1-parts'
 import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
 import { frontage } from '../world/kowloon/ground/south/frontage'
 import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
@@ -89,6 +89,7 @@ export async function explore(
     await new Promise(resolve => setTimeout(resolve, 0))
   }
   const southShops = await laneRooms(scene, low)
+  releaseB1Parts()
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
   const start = startAt(new URLSearchParams(location.search).get('start'))

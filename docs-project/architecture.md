@@ -141,6 +141,13 @@ Run `node tools-project/measure-load.mjs --tour` after a build to measure a mode
 Add `--phone` for the phone profile and `--query=loading=scene` for a mode.
 `node tools-project/check-load-modes.mjs` checks a scene change in the browser.
 
+A phone closes a page that grows too large and shows no error. After a build,
+`node tools-project/measure-phone-memory.mjs` reports the page's memory while the
+phone profile loads and what holds it afterwards. On 2026-12-23 the page peaked
+at 1,627 MB and settled at 1,508 MB. Do not let a change raise these.
+The game frees the Building 1 model files once the building stands
+(`releaseB1Parts`), so a part must be placed while the street is built.
+
 ## Phone recovery
 
 On iOS, Auto starts with lighter materials, one asset loader at a time
