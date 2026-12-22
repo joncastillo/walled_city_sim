@@ -10,6 +10,7 @@ import { piecework } from './flats/piecework'
 export const lot = { west: -9, east: -1.7, north: -17.95, south: -6.35 }
 // The north corner and the shop wall meet below the first window of 1A.
 export const frontReturn = -16.672
+export const fascia = { top: 3.4, depth: .2, head: 2.2 }
 export const shell = .15
 export const top = 12
 export const floorY = (n: number) => n ? 2.88 + (n - 1) * 2.72 : 0

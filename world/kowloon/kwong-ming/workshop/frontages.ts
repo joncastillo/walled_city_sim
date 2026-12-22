@@ -14,7 +14,7 @@ import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { washstand } from './washstand'
-import { door, frontReturn } from '../wing-on/plan'
+import { door, fascia, floorY, frontReturn, lot } from '../wing-on/plan'
 import { barredDoor, rollerShutter } from './metalwork'
 import { foldGate } from './fold-gate'
 import { hungTube } from '../../../../components/household/hung-tube'
@@ -40,7 +40,6 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   for (const [side, a, b, finish, id] of [
     [-1, 4, southEdge - wallDepth, tiles, 'lane-wall-tiles'],
     // Broken for the Kwong Wing street door.
-    [-1, frontReturn, door.from, crateWall, 'lane-wall-cement'],
     [-1, door.to, -6, crateWall, 'lane-wall-cement'],
     [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
     [1,4.4,southEdge-wallDepth,stained, 'lane-wall-stained'],
@@ -50,7 +49,12 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   ] as const)
     about(g, id, () => box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish))
 
-  about(g, 'lane-wall-cement', () => box(g, [-1.6, 2.8, (door.from + door.to) / 2], [.2, 1.2, door.to - door.from], crateWall))
+  about(g, 'lane-wall-cement', () => {
+    const x = lot.east + fascia.depth / 2, high = floorY(1)
+    box(g, [x, high / 2, (frontReturn + door.from) / 2], [fascia.depth, high, door.from - frontReturn], crateWall)
+    box(g, [x, (high + fascia.head) / 2, (door.from + door.to) / 2],
+      [fascia.depth, high - fascia.head, door.to - door.from], crateWall)
+  })
 
   // The way into the repair stall, cut through the back of the bay: its north jamb, head and step.
   about(g, 'lane-wall-plaster', () => {

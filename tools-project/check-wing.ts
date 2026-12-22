@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { lot, shell, stair, floorY, top, bays, streetWindow } from '../world/kowloon/kwong-ming/wing-on/plan'
+import { lot, fascia, shell, stair, floorY, top, bays, streetWindow } from '../world/kowloon/kwong-ming/wing-on/plan'
 import { building } from '../world/kowloon/mei-building'
 
 // Check the actual construction before batching loses individual wall bounds.
@@ -32,18 +32,17 @@ export function checkWing(wing: T.Group, street: T.Group) {
         throw Error('Kwong Wing window does not open into flat '+n+'ABC'[i])
     }
   }
-  // The shops support the lower 52 cm of 1/F. An isolated building
-  // capture omits them, so check the joint on the assembled street.
-  const frontage = street.children.flatMap(o => o.userData.doc === 'lane-wall-cement' &&
-    o instanceof T.Mesh && o.geometry instanceof T.BoxGeometry ? [new T.Box3().setFromObject(o)] : [])
-  const apron = panels.concat(frontage).filter(b => b.min.x <= east+.01 && b.max.x >= east+.01 &&
-    b.min.y <= floorY(1)+.0001 && b.max.y >= 3.4-.0001).sort((a,b)=>a.min.z-b.min.z)
-  let edge = north
-  for (const panel of apron) {
-    if (panel.min.z > edge+.0001) break
-    edge = Math.max(edge, panel.max.z)
+  // The masonry below the windows must be a receiver in the building,
+  // even when rendering without the street or its shops.
+  if (!panels.some(({min,max}) => close(min.x,east) && close(max.x,east+fascia.depth) &&
+      close(min.z,north) && close(max.z,south) && close(min.y,floorY(1)) && close(max.y,fascia.top)))
+    throw Error('Missing first-floor wall below the Kwong Wing windows')
+  for (const o of street.children) {
+    if (o.userData.doc !== 'lane-wall-cement') continue
+    const b = new T.Box3().setFromObject(o)
+    if (b.min.z < south-.001 && b.max.z > north && b.min.x < east+.01 && !close(b.max.y,floorY(1)))
+      throw Error('Shopfront does not meet the Kwong Wing first floor')
   }
-  if (edge < stair.inner-.0001) throw Error('Gap below Kwong Wing windows at z='+edge)
   for (const o of street.children) {
     if (o.userData.doc !== 'lane-upper-block') continue
     const bounds = new T.Box3().setFromObject(o)

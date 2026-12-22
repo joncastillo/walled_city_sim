@@ -16,13 +16,6 @@ export async function wingScene(n: number) {
   const receivers = surfaces(built, n)
   const targets = new Set(receivers.children)
   const room = new T.Group()
-  if (n === 1) {
-    // The street frontage closes the gap between the first slab and the windows.
-    const apron = new T.Mesh(new T.BoxGeometry(.2, .52, 9.4), new T.MeshStandardMaterial({ color: '#a49a89' }))
-    apron.position.set(-1.6, 3.14, -13.25)
-    apron.userData.liveLight = true
-    room.add(apron)
-  }
   const bounds = new T.Box3()
   // Include furniture, lamps and the slab overhead as occluders. Omit moving residents.
   for (const part of built.children) {
