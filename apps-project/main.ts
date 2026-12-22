@@ -1,3 +1,4 @@
+import '../materials/grain'
 import { prepareView, warmShaders } from '../engine/phone-start'
 import { batchVisibility } from '../engine/batch-visibility'
 import { entities } from '../engine/entities'
