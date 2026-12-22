@@ -1,5 +1,32 @@
 [
  {
+  "id": "intro-demolition",
+  "title": "Mei on the demolition",
+  "near": [
+   {
+    "expression": "gentle, a little worried",
+    "en": "Hello, I am Mei. This is the Walled City, and it is going to be pulled down. The government said so in 1987. Everybody here talks about it, even when they are talking about something else.",
+    "yue": "你好，我叫阿美。呢度係九龍城寨，就快要拆。政府一九八七年宣布嘅。呢度人人都講呢件事，就算講緊第二樣嘢，講講吓都會講返去。",
+    "tl": "Kumusta, ako si Mei. Ito ang Walled City, at gigibain ito. Sinabi iyon ng gobyerno noong 1987. Pinag-uusapan ito ng lahat dito, kahit iba ang pinag-uusapan nila.",
+    "source": "Wikipedia, Kowloon Walled City; Mei is fictional"
+   },
+   {
+    "expression": "gentle, a little worried",
+    "en": "Some neighbours are counting the compensation and looking at flats in the new estates. The dentists and the factory bosses worry the most. Outside, they would need licences they do not have.",
+    "yue": "有啲街坊計緊有幾多賠償，又去睇新屋邨啲單位。最擔心係啲牙醫同工場老闆。搬出去就要有牌，佢哋冇。",
+    "tl": "May mga kapitbahay na nagkukuwenta ng bayad-pinsala at tumitingin ng bahay sa mga bagong pabahay. Ang mga dentista at may-ari ng pagawaan ang pinakanag-aalala. Sa labas, kakailanganin nila ng lisensiyang wala sila.",
+    "source": "City of Darkness (Girard and Lambot, 1993); Mei is fictional"
+   },
+   {
+    "expression": "gentle, then brighter",
+    "en": "Some of the old people say they will not go until they are carried. Ma says we will go when we have to. Until then I will show you round, while it is all still here.",
+    "yue": "有啲老人家話，除非抬佢哋走，否則唔會搬。阿媽話到要走嗰陣先走。喺嗰日之前，趁樣樣嘢仲喺度，我帶你周圍行吓。",
+    "tl": "Sabi ng ilang matatanda, hindi sila aalis hangga't hindi sila binubuhat. Sabi ni Nanay, aalis kami kapag kailangan na. Hanggang doon, ipapasyal kita, habang narito pa ang lahat.",
+    "source": "Wikipedia, Kowloon Walled City; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "intro-kwong-ming-street",
   "title": "Kwong Ming Street",
   "place": "Kwong Ming Street",

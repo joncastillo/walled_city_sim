@@ -10,7 +10,7 @@ Mei shows you around and talks about the place in her own voice. There is no sto
   story or rumour from Mei marked `story; Mei is fictional`. Lettering gets a `read` with its English meaning.
 - `place` is a name returned by `placeAt`. Its entry no longer plays by itself; a tap reads it.
 - Each tap plays the next line for that id.
-- `near` lines are the only speech that starts by itself, as Mei walks up. Keep them to Hong Kong culture that outsiders are unlikely to know (sayings, beliefs, superstitions, customs), tied to the thing in view. Each plays once, ever. Add `?fresh` to hear them again. Clips are `<id>-near<line>-<language>.mp3`.
+- `near` lines are the only speech that starts by itself, as Mei walks up. Keep them to Hong Kong culture that outsiders are unlikely to know (sayings, beliefs, superstitions, customs), tied to the thing in view. Each plays once, ever. The one exception to the subject rule is `intro-demolition`, Mei's three-part introduction, which `apps-project/discovery.ts` offers first. Add `?fresh` to hear them again. Clips are `<id>-near<line>-<language>.mp3`.
 - `source` names where a fact comes from. Use "view" for a line that only describes what is modelled. Never present an invented shop, person or sign as a recorded one.
 - Write new words. Do not copy sentences from books or captions.
 - Record with `python tools-project/voices/documentary.py`. Clips are `public/narration/<id>-<line>-<language>.mp3`, loaded only when played. `--en` records English only.
