@@ -23,5 +23,6 @@ These are public library IDs. The identities of the original speakers are unveri
 
 From the repository root, run `python tools-project/voices/documentary.py --en <id>`
 for one English take. Omit `--en` for all supported languages. Listen to the clip
-in the scene and run `node tools-project/check-narration.mjs`. See the
+in the scene and run `node tools-project/check-narration.mjs`. Then run
+`python tools-project/voices/narration_records.py <id>` to save the lines and clips in the scene database. See the
 [narration guide](../../game/documentary/README.md) for lines, triggers and clip names.

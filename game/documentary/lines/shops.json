@@ -3489,17 +3489,33 @@
   ]
  },
  {
-    "id": "home-seated-toilet",
-    "title": "Seated toilet",
-    "lines": [
-      {
-        "expression": "warm and curious",
-        "en": "A seated toilet with its own cistern. A few households have put one in.",
-        "source": "story; Mei is fictional"
-      }
-    ]
-  },
-  {
+  "id": "home-seated-toilet",
+  "title": "Seated toilet",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A seated toilet with its own cistern. A few households have put one in.",
+    "source": "story; Mei is fictional",
+    "yue": "一個有水箱嘅坐廁。有幾戶人自己裝咗。",
+    "tl": "Inidorong inuupuan na may sariling tangke. May ilang bahay na nagpakabit nito."
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The City had no proper sewers of its own. Waste ran down open drains in the lanes until the government laid pipes late on.",
+    "yue": "城寨本身冇正式嘅污水渠。啲污水沿住巷仔嘅明渠流走，後期政府先鋪喉。",
+    "tl": "Walang maayos na sariling alkantarilya ang City. Dumadaloy ang dumi sa mga bukas na kanal sa eskinita hanggang maglatag ng tubo ang gobyerno.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Our visitors always ask to see it. It is only a toilet. But it is ours.",
+    "yue": "嚟探我哋嘅人次次都要求參觀。只不過係一個廁所。不過係我哋嘅。",
+    "tl": "Laging gustong makita ito ng mga bisita namin. Inidoro lang naman. Pero amin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "shop-squat-pan",
   "title": "Squat toilet",
   "lines": [
