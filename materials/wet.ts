@@ -111,7 +111,10 @@ export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number,
     )
   const reflect = mirror.onBeforeRender
   mirror.onBeforeRender = function (...args) {
-    reflect.apply(this, args)
+    // The view being drawn has just placed every object. Do not walk the whole scene a second time.
+    const scene = args[1] as T.Scene, placing = scene.matrixWorldAutoUpdate
+    scene.matrixWorldAutoUpdate = false
+    try { reflect.apply(this, args) } finally { scene.matrixWorldAutoUpdate = placing }
     this.userData.reflectedCamera = args[2].uuid
     this.userData.reflectedAt = args[0].info.render.frame
   }
