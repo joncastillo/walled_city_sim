@@ -50,6 +50,8 @@ export const westCrate = [-1.34, -.89, -12.9, -12.16]
 
 // The recessed west shop and its fittings stop short of the stair jamb.
 export const westRecess = { start: -10.65, end: entrance - .56, door: entrance - 1.73 }
+export const warningZ = entrance + .93
+export const blockZ = westRecess.start + .34
 export const fixtures = [
   westCrate,
   [1.02, 1.5, 3.1, 3.95],

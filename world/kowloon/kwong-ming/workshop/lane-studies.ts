@@ -1,3 +1,4 @@
+import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
@@ -458,7 +459,7 @@ function letterBoxes(o: T.Group) {
 }
 
 export const studySpots = {
-  notice1: { side: -1, face: .87, y: 1.62, z: -7.34, build: ratBait },
+  notice1: { side: -1, face: 1.5, y: 1.62, z: warningZ, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
   shopPanel: { side: 1, face: .97, y: 1.7, z: -.3, build: shopPanel },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
@@ -471,7 +472,7 @@ export const studySpots = {
   chalk: { side: -1, face: 1.396, y: .5, z: 5.0, build: chalkNumber },
   // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer.
   calendar: { side: 1, face: 6.88, y: 1.92, z: -2.3, build: calendar },
-  column: { side: -1, face: .87, y: 1.45, z: -9.6, build: doorColumn },
+  column: { side: -1, face: .87, y: 1.65, z: westRecess.door - .81, build: doorColumn },
   shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: shrine },
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement, proud: .2 },
 }

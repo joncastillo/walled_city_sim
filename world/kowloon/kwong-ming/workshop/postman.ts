@@ -1,4 +1,4 @@
-import { westRecess } from './plan'
+import { blockZ, westRecess } from './plan'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
@@ -110,7 +110,7 @@ export function servicePassage(g:T.Group) {
   print.rotation.set(0,Math.PI/2,.02)
   g.add(tag(print, 'poster-new-year'))
   const bare=bareBlock(.55,.66,5)
-  bare.position.set(-.867,.72,westRecess.start+.34)
+  bare.position.set(-.867,.74,blockZ)
   bare.rotation.y=Math.PI/2
   g.add(tag(bare, 'lane-bare-block'))
   const cabinet = g.children.length

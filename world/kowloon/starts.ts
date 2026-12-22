@@ -1,3 +1,4 @@
+import { blockZ, warningZ } from './kwong-ming/workshop/plan'
 import { addresses } from './locations'
 import { bays, door, doorZ, floorY, openFlat, top } from './kwong-ming/wing-on/plan'
 import { building } from './mei-building'
@@ -9,7 +10,7 @@ const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
-  wingDoor: { x: -.2, z: middle([door.from, door.to]), yaw: Math.PI / 2, pitch: -.04 },
+  wingDoor: { x: -.2, z: middle([door.from, door.to]), yaw: Math.PI / 2 + .14, pitch: -.04 },
   wingCorridor: { x:-8.62, z:-8.9, y:2.88, yaw:0, pitch:-.05 },
   wingBath: { x:-6.4, z:-15.5, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
   wingWasher: { x:-6.4, z:-12.4, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
@@ -62,8 +63,8 @@ export const starts = {
   bounce: { x:-.18,z:-3.38,yaw:-.24,pitch:.65 },
   tunnel: { x: 5.2, z: laneStart, yaw: -Math.PI / 2, pitch: -.35 },
   adverts: { x: 2.4, z: laneStart, yaw: Math.PI / 2 },
-  bait: { x: .1, z: -8.65, yaw: Math.PI / 2 },
-  block: { x: .3, z: -9.6, yaw: Math.PI / 2 },
+  bait: { x: .1, z: warningZ, yaw: Math.PI / 2 },
+  block: { x: .3, z: blockZ, yaw: Math.PI / 2 },
   brooms: { x: .1, z: 1.72, yaw: -Math.PI / 2 },
   rack: { x: 1.95, z: 1.2, yaw: 2.65 },
   clock: { x: 4.45, z: -2.75, yaw: -1.2 },
