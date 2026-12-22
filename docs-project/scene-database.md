@@ -166,3 +166,23 @@ The old reference index is a file whose digest is in the `archive` row for
 `legacy/reference-search.json.gz`. Five events whose tasks had been deleted
 are in `historical_task_events`. The source already marked
 `public/references/section-1.jpg` missing.
+
+## Placement checks
+
+`placement_checks` says which objects were seen to be placed correctly, and
+`placement_versions` numbers each object, room, building and map. A number goes
+up when something in it moves or changes, so an old check never covers a new layout.
+
+    node tools-project/placement_rooms.mjs .local/rooms.json
+    node tools-project/placement_harvest.mjs http://localhost:5173 area=lane .local/lane.json
+    python tools-project/placement_record.py lane-20261220 .local/lane.json .local/rooms.json --checker NAME
+
+The last command lists things that touch nothing. Look at the rooms, fix what is
+wrong, then run it again with `--write`. Use `preview=block` and `north-block`
+for the north block.
+
+## Public daily tracker
+
+`npm run report:daily` copies events, scores, the checklist and game renders into
+`progress/data/daily/` for the public progress page. It never copies reference
+photos. Run it with the database login set, look at the new pictures, and commit.
