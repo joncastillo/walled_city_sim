@@ -6,6 +6,19 @@ with the submitted render before looking at previous scores. Use the
 project rubric and exclusions. Record the actual checker model and the
 largest visible defect. Leave missing evidence pending.
 
+Keep scores comparable
+
+1. One checker scores every round of one cutout. Record its ID and model
+   with each score. Never compare scores from different checkers.
+2. Score two views: play distance and a close-up in side light. Capture
+   at 1920 x 1080 or larger and crop without shrinking.
+3. Start a new baseline when the checker or the views change. Older
+   scores stay as history on their own scale.
+4. For a choice between two versions, use a fresh checker that has seen
+   neither. Name them A and B only. Alternate which version is A.
+5. With no photo of the object itself, a similar object can guide the
+   build. Name the stand-in in the note and leave likeness unscored.
+
 Use the quality_criteria returned by claim. Grade each from 0 to 5.
 The default command is
 
@@ -28,7 +41,8 @@ version. Reusing a cached grade does not count as a new attempt.
   Without gain      0   1   2   0   1   2   3
 
 Here the retained render scored 81. The cutout is finished. A target of
-90 remains unmet. Claim diagnose to test a different approach. Only a
+90 remains unmet. Most objects finish below the target. The streak ends
+the work, not the target. Merge the best version, not the latest. Claim diagnose to test a different approach. Only a
 strictly higher trial score restarts ordinary iteration. A failed trial
 adds to the streak. Stop escalating at the configured limit.
 Treat a separate retry cap or blocker as incomplete.

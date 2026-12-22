@@ -68,7 +68,10 @@ the seated pose in the cab.
 2. Check the grey model for silhouette,
    depth, support, moving parts and contact. Fix pivots and UV stretch
    before painting. Reuse existing maps where they still fit.
-3. For repeating surfaces, build the pattern in code at real scale and
+3. Search the project's existing materials first. Make a new map only
+   when none fits. Reference shared maps from the model. Do not pack
+   copies into each file.
+   For repeating surfaces, build the pattern in code at real scale and
    share it across placements. Bake expensive detail once. Keep an existing
    material or scan when it already works.
 4. For distinctive artwork the pattern cannot supply, use a reference image
@@ -76,6 +79,7 @@ the seated pose in the cab.
    With the camera and light fixed, add colour, normals and roughness in
    turn. A printed stain should stay flat.
 5. Check close up, in side light and at the intended viewing distance.
+   Defects such as pits and peeling must show relief, not only colour.
    Test interaction, repeated placements and supported quality settings.
    Record shape, material and integration separately. A surface test
    alone cannot clear a whole object.

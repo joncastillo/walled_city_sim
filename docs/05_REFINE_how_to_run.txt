@@ -24,7 +24,8 @@ Use a new strategy and fresh evidence or record a specific blocker.
 Keep working on other eligible items.
 
 Fix one issue. Batch the affected views using CAPTURE_how_to_run.txt.
-Send the checker one matched pair per cutout.
+Send the checker the play-distance and close-up pairs for each cutout.
+Keep the same checker for all rounds of one cutout.
 
 Check every material in context, including earlier work. Follow
 ai_automation/subtasks/_workflow_refine_scene-color.md. Compare nearby objects
