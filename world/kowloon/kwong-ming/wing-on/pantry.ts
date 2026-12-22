@@ -54,6 +54,8 @@ export function pantry(g: T.Group, x: number, y: number, z: number, width: numbe
   const r = random(seed)
   soft(g, 'Timber shelf', [x + width / 2, y + .0125, z + .12], [width, .025, .24], .004, wood)
   for (const dx of [.045, width - .045]) {
+    for (const offset of [.022, .085])
+      rod(g, [x + dx, y - offset, z + .018], [x + dx, y - offset, z + .022], .005, '#948069', 6)
     box(g, [x + dx, y - .055, z + .009], [.022, .11, .018], '#524a43')
     rod(g, [x + dx, y - .106, z + .015], [x + dx, y, z + .175], .008, '#5a5047', 6)
   }
