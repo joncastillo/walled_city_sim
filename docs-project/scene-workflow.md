@@ -54,9 +54,11 @@ Use Hunyuan for a first shape only. Do all later work in Blender.
    from that. Do not run Hunyuan for it again.
 2. Build boxy, thin, hollow and glass objects in Blender from the photos.
    Examples are televisions, cabinets, cisterns, rails and wire handles.
-3. For a solid, irregular shape such as a sack or pillow, make one Hunyuan
-   draft. Make a second or third only if the last one was close. Three is the
-   limit. If a draft is badly broken, move to Blender.
+3. For a solid, irregular shape such as a sack or pillow, make one to three
+   Hunyuan drafts. Stop early when one is good enough to guide Blender. If a
+   draft is broken, try again with a cleaner mask, a tighter crop or another
+   photo. Change only the seed when the draft was close. After three, move to
+   Blender, even if none is usable.
 4. Compare the drafts with the photo from the front, 55 and 90 degrees.
    Record the best one and the reason. Use it as a guide for size and shape.
 5. Revise in Blender. Fix the shape, then the materials, then check the
