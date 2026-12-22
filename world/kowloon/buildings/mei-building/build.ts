@@ -23,6 +23,7 @@ import { meiLamps } from './lamps'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
+import { treadParts } from './stair-treads'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -243,6 +244,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const piece = stairTread(wide, stair.tread, rise, variant % 3)
         piece.position.set(x, y, z)
         piece.rotation.y = yaw
+        if (n <= 1) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
         g.add(piece)
       }
       const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05

@@ -16,7 +16,15 @@ export async function loadB1Parts() {
   }
 }
 
+// The finish carried by a part, for surfaces the game already draws.
+export function b1Finish(name: string) {
+  let found: T.Material | undefined
+  parts.get(name)?.traverse(o => { if (o instanceof T.Mesh) found ??= o.material as T.Material })
+  return found
+}
+
 // Adds a copy of the part to the group. False when it is not loaded, so the caller can draw its plain stand-in.
+
 export function b1Part(group: T.Object3D, name: string) {
   const part = parts.get(name)
   if (part) group.add(part.clone())

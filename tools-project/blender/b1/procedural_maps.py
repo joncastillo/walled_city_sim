@@ -58,3 +58,42 @@ d = flat(w, h, (170, 162, 148)) * (.86 + .28 * cloud(w, h, 8))[..., None]
 d *= (.82 + .36 * cloud(w, h, 96))[..., None]
 d = blend(d, (118, 104, 82), np.clip((cloud(w, h, 6) - .58) * 2, 0, 1) * .5)
 save('towel', d + rng.normal(0, 9, (h, w, 1)))
+
+# Stair tiles, after P38: four treads (1024 x 288 each) above four risers (1024 x 160 each), so no step repeats
+# its neighbour. The top of each tread strip is the back of the step.
+def tiles(w, h, cols, rows, color, seed_cells, wear, dust):
+    x, y = np.meshgrid(np.arange(w), np.arange(h))
+    cw, ch = w / cols, h / rows
+    ix, iy = (x / cw).astype(int), (y / ch).astype(int)
+    tone = .86 + .28 * rng.random((rows + 1, cols + 1))
+    d = flat(w, h, color) * tone[iy, ix][..., None] * (.88 + .24 * cloud(w, h, seed_cells))[..., None]
+    lost = rng.random((rows + 1, cols + 1)) > .988
+    d = blend(d, (112, 102, 82), lost[iy, ix].astype(np.float32) * .7)
+    joint = ((x % cw < 2) | (y % ch < 2)).astype(np.float32)
+    d = blend(d, (38, 33, 25), joint * .8)
+    u, v = x / w, y / h
+    d = blend(d, (138, 126, 100), wear * np.exp(-((u - .5) / .26) ** 2 - ((v - .75) / .35) ** 2) * (.4 + .9 * cloud(w, h, 18)))
+    d = blend(d, (142, 134, 112), dust * np.clip(1 - v * 3.2, 0, 1) * (.3 + cloud(w, h, 30)))
+    d = blend(d, (24, 20, 14), np.clip((cloud(w, h, 11) - .62) * 2.4, 0, 1) * .55)
+    d = blend(d, (26, 22, 16), np.clip((np.abs(u - .5) * 2 - .86) * 7, 0, 1) * .7)
+    # Each strip has its own history: overall tone, a repair, spills, and grime packed toward the back and the wall.
+    d *= rng.uniform(.82, 1.16)
+    side = rng.integers(0, 2)
+    d = blend(d, (30, 26, 18), np.clip(1 - np.abs(u - side) * 5, 0, 1) * (.35 + .5 * cloud(w, h, 24)))
+    d = blend(d, (32, 27, 18), np.clip(1 - np.abs(v - .16) * 5, 0, 1) * np.clip(cloud(w, h, 16) - .35, 0, 1) * 1.6)
+    for _ in range(rng.integers(1, 4)):
+        cx, cy, r = rng.uniform(.1, .9), rng.uniform(.2, .9), rng.uniform(.02, .07)
+        spot = np.clip(1.6 - np.hypot(u - cx, (v - cy) * h / w) / r - cloud(w, h, 60), 0, 1)
+        d = blend(d, (122, 114, 96) if rng.random() < .35 else (28, 22, 14), spot * .75)
+    # A continuous band of packed grime where tread meets riser and wall, and a rubbed pale patch in front of it.
+    edge = np.clip(1 - np.minimum(u, 1 - u) * w / 90, 0, 1)
+    d = blend(d, (22, 18, 12), np.clip(np.maximum(edge, np.clip(1 - v * h / 55, 0, 1)) * (.7 + .5 * cloud(w, h, 50)), 0, .85))
+    if wear:
+        cx = rng.uniform(.36, .64)
+        d = blend(d, (150, 138, 112), .45 * np.exp(-((u - cx) / .17) ** 2 - ((v - .8) / .22) ** 2) * (.3 + cloud(w, h, 40)))
+    return d + rng.normal(0, 7, (h, w, 1))
+
+
+atlas = np.concatenate([tiles(1024, 288, 38, 10, (84, 76, 60), 5 + i, .65, .55) for i in range(4)]
+                       + [tiles(1024, 160, 38, 6, (62, 56, 44), 7 + i, 0, .1) for i in range(4)])
+save('treads', atlas)
