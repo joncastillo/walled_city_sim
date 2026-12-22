@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { shapeRows } from './review.shapes.js'
+import { shapeRows, shapeSets } from './review.shapes.js'
 
 const source = { stage: 'Original', src: 'photo.jpg' }
 const draft = { model: 'Hunyuan3D 2.1', stage: 'Draft', timestamp: '2026-12-22T10:00:00Z' }
@@ -31,4 +31,20 @@ test('handle queued originals, absent sources and old events with no time', () =
   assert.equal(list[0].hunyuan, 'Pending')
   assert.equal(list[1].source, undefined)
   assert.deepEqual(list[1].attempts,[legacy,draft])
+})
+
+test('keep all three angles and the rejected model together across simultaneous posts', () => {
+  const view = (number, angle, glb) => ({
+    view:angle, stage:'Hunyuan 256 / Draft ' + number + ' / ' + (glb ? 'Rejected' : angle), glb
+  })
+  const model = view(1, 'Interactive model', 'file.glb')
+  const front = view(1,'Front'), turn = view(1,'55 degrees'), side = view(1,'90 degrees')
+  const retry = view(2,'Front')
+  const entries = [source, side, retry, turn, model, front]
+  const {other, drafts} = shapeSets(entries)
+  assert.deepEqual(other, [source])
+  assert.deepEqual(drafts[0].views, [front,turn,side])
+  assert.deepEqual(drafts[0].models, [{image:model,detail:'Rejected'}])
+  assert.deepEqual(drafts[1].views,[retry])
+  assert.equal(entries[1],side)
 })

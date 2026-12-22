@@ -46,6 +46,16 @@ captures and reviews. Keep the view name for matching cameras. Omit missing
 scores. Use Pending for blocked work and Done only after the scoped check.
 The page checks for updates every 20 seconds. Keep the archive private.
 
+Record each Hunyuan draft immediately, including rejected shapes. Keep the
+cutout key, use a different agent-prefixed ID per event and set the object's
+status to Processing while work continues. Put all three pictures in one
+record file. Use phase `hunyuan` and views `Front`, `55 degrees`, `90 degrees`.
+Start each stage with the same model and draft number, for example
+`Hunyuan 256 / Draft 1 / Front`. A fourth shot with view `Interactive model`,
+a preview picture, a GLB and the stage `Hunyuan 256 / Draft 1 / Rejected`
+keeps the turnable model beside its pictures. Use the same `shot.draft`
+value on the four shots if the same number occurs in different batches.
+
 To show a 3D model, add `"glb":".local/shape.glb"` to a shot beside its
 `src` picture. Visitors open the picture and turn the model by hand. Use a
 self-contained GLB. Textures are reduced to 1024 px and the result must be
