@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 import shutil
 from pathlib import Path
 
@@ -133,8 +132,8 @@ def build(folder, record=None):
             item["thumb"] = "small/" + thumb.name
     if record:
         save(journal, events)
-        if folder == FOLDER and os.getenv("SCENE_DB_URL"):
-            import shared
+        import shared
+        if folder == FOLDER and shared.service.login()[0]:
             ids = {e.get("id") for e in json.loads(record.read_text(encoding="utf8"))}
             shared.publish(folder, [e for e in events if e.get("id") in ids])
             print("Shared", len(ids), "events with the hosted review page")

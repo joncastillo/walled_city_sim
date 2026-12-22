@@ -27,8 +27,9 @@ in the environment. Keep the password out of Git and browser code.
 | `SCENE_DB_USER` | Username from the TX2 file |
 | `SCENE_DB_PASSWORD` | Password from the TX2 file |
 
-The TX2 file is `/mnt/sda/kowloon-db/env`. Restart open terminals and
-agents after changing the variables. Then check the connection.
+The TX2 file is `/mnt/sda/kowloon-db/env`. On Windows the tools
+read the saved login if an app was opened before it was set. Restart open
+terminals and agents after changing an existing login. Then check the connection.
 
     python tools/workflow/scene.py audit
     python tools-project/cutout-search.py north-block/pipes-1

@@ -5,6 +5,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import sys
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -21,8 +22,22 @@ def private(host):
         return "." not in host  # A plain name such as localhost or a container.
 
 
+def login():
+    """Return the address, username and password. Apps opened before the login was saved miss it."""
+    names = ["SCENE_DB_" + k for k in ("URL", "USER", "PASSWORD")]
+    values = [os.getenv(n) for n in names]
+    if sys.platform == "win32" and not any(values):
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+                values = [winreg.QueryValueEx(key, n)[0] for n in names]
+        except OSError:
+            pass
+    return values
+
+
 def request(path, body=None, method=None):
-    url, user, password = (os.getenv("SCENE_DB_" + k) for k in ("URL", "USER", "PASSWORD"))
+    url, user, password = login()
     if not url or not user or not password:
         raise ValueError("Set SCENE_DB_URL, SCENE_DB_USER and SCENE_DB_PASSWORD")
     parts = urlsplit(url)
