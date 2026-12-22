@@ -1,6 +1,6 @@
 -- A matched in-scene view can cover an assembly with no single photo crop.
 -- Keep these checks separate from crop scoring and acceptance.
-CREATE TABLE hierarchy_checks(
+CREATE TABLE IF NOT EXISTS hierarchy_checks(
  id INTEGER PRIMARY KEY,
  node TEXT NOT NULL, view TEXT NOT NULL, maker TEXT NOT NULL, checker TEXT NOT NULL,
  render TEXT NOT NULL REFERENCES assets, digest TEXT NOT NULL,
@@ -9,7 +9,7 @@ CREATE TABLE hierarchy_checks(
  CHECK(maker <> checker), UNIQUE(node,view,digest));
 
 -- The earliest highest grade retains its image. Count only later attempts.
-CREATE VIEW hierarchy_progress AS
+CREATE VIEW IF NOT EXISTS hierarchy_progress AS
  WITH ranked AS (
    SELECT *, row_number() OVER (PARTITION BY node,view ORDER BY score DESC,id) AS rank,
      count(*) OVER (PARTITION BY node,view ORDER BY id DESC) - 1 AS dry
