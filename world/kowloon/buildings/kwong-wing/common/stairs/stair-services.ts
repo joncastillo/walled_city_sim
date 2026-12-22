@@ -1,15 +1,42 @@
 import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../../../engine/objects'
+import { bikePaint, bikeSteel } from '../../../../../../materials/shop-metal'
 import { aged } from '../../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { door, floorY, lot, stair } from '../../plan'
 
+// The original tube UVs follow the length of the pull. Shoes and rivets
+// pick up rust, while a hand polishes the middle of the bent grip.
+function gatePull() {
+  const coat = (rough: boolean) => canvasMap(192, 48, c => {
+    const r = random(123)
+    const gradient = c.createLinearGradient(0, 0, 192, 0)
+    const colours = rough
+      ? ['#d9d9d9', '#c4c4c4', '#777777', '#5f5f5f', '#838383', '#bcbcbc', '#d9d9d9']
+      : ['#493928', '#60452c', '#8a8275', '#bbb5a6', '#8c8371', '#644a33', '#493928']
+    const stops = [0, .16, .29, .52, .68, .84, 1]
+    stops.forEach((stop, i) => gradient.addColorStop(stop, colours[i]))
+    c.fillStyle = gradient
+    c.fillRect(0, 0, 192, 48)
+    for (let i = 0; i < 480; i++) {
+      const x = r() * 192
+      const patina = Math.abs(x - 96) > 34 + 37 * r()
+      c.fillStyle = patina ? (rough ? '#ececec44' : '#2d23194d') : (rough ? '#40404042' : '#fcf1d93d')
+      c.fillRect(x, r() * 48, 1 + 6 * r(), .35 + r())
+    }
+  })
+  const roughnessMap = coat(true)
+  roughnessMap.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({ map: coat(false), roughnessMap, metalness: .52 })
+}
+
 // P38 shows a gate bunched beside the stair. The paired rows and the bare
 // middle follow the gate on p.123 of City of Darkness. Dimensions inferred.
 export function entranceGate() {
   const g = new T.Group()
-  const iron = aged('#343833'), rubbed = aged('#77583d')
+  const iron = bikePaint('#474d48'), oxide = aged('#493b2d'), polished = bikeSteel()
+  const pull = gatePull(), wear = random(38)
   const x = lot.east + .085
   const left = door.from + .06, right = door.to - .06
   const first = left + .009, last = door.clearFrom - .01
@@ -22,7 +49,7 @@ export function entranceGate() {
   box(g, [x, 2.134, middle], [.064, .012, width], iron)
   for (const side of [-1, 1]) {
     const lip = x + side * .029
-    box(g, [lip, .011, middle], [.006, .01, width], rubbed)
+    box(g, [lip, .011, middle], [.006, .01, width], polished)
     box(g, [lip, 2.115, middle], [.006, .026, width], iron)
   }
   for (let i = 0; i <= bays; i++) {
@@ -30,7 +57,7 @@ export function entranceGate() {
     const w = i === 0 ? .018 : i === bays ? .02 : .009
     box(g, [x, 1.06, z], [.048, 2.08, w], iron)
     // Narrow shoes slide inside the channel lips.
-    box(g, [x, .013, z], [.032, .014, w], rubbed)
+    box(g, [x, .013, z], [.032, .014, w], oxide)
     box(g, [x, 2.114, z], [.032, .028, w], iron)
   }
   // Fit the keeper to the jamb, leaving .684 m clear with the gate folded.
@@ -44,7 +71,8 @@ export function entranceGate() {
       const z = stile(i)
       for (let j = 0; j <= 2; j++) {
         const y = base + j * rise
-        rod(g, [x - .034, y, z], [x + .034, y, z], .006, rubbed, 7)
+        const pin = wear() < (y < .5 ? .12 : .38) ? polished : oxide
+        rod(g, [x - .034, y, z], [x + .034, y, z], .006, pin, 7)
       }
       if (i === bays) continue
       for (const y of [base + rise / 2, base + 1.5 * rise]) {
@@ -55,14 +83,14 @@ export function entranceGate() {
             const strap = box(g, [at, y, mid], [.003, Math.hypot(pitch, rise), .008], iron)
             strap.rotation.x = direction * angle
           }
-          rod(g, [x + face * .024, y, mid], [x + face * .033, y, mid], .0045, rubbed, 6)
+          rod(g, [x + face * .024, y, mid], [x + face * .033, y, mid], .0045, wear() < .24 ? polished : iron, 6)
         }
       }
     }
   }
   for (const face of [-1, 1]) {
     const a = x + face * .024, b = x + face * .074
-    wire(g, [[a, .92, last], [b, .944, last], [b, 1.08, last], [a, 1.104, last]], .008, rubbed)
+    wire(g, [[a, .92, last], [b, .944, last], [b, 1.08, last], [a, 1.104, last]], .008, pull)
   }
   return g
 }
