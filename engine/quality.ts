@@ -94,6 +94,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
       select.value = safe ? 'auto' : chosen
       return
     }
+    const url = new URL(location.href)
     url.searchParams.delete('safe')
     url.searchParams.delete('graphics-retry')
     save('texture-limit')

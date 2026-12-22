@@ -1,3 +1,4 @@
+import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../world/kowloon/floor-light'
 import { loadMeiFloors } from '../world/kowloon/mei-building'
 import { loadWingLight } from '../world/kowloon/kwong-ming/wing-on/lighting'
@@ -94,7 +95,8 @@ export async function explore(
   const params = new URLSearchParams(location.search)
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
   if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
-  const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
+  const firstPerson = walkingView()
+  const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined, firstPerson)
   const route = document.querySelector<HTMLElement>('#directions')!
   const photos = locationPhotos()
   const label = document.querySelector('h1')!
@@ -190,6 +192,14 @@ export async function explore(
       route.hidden = !hint
     }
     updateLeaks(dt, updateWeather(time, pos))
+    // Smooth the height change on stairs in both views.
+    ground = T.MathUtils.damp(ground, pos.y, 12, dt)
+    if (firstPerson()) {
+      floorBehind = ground
+      eyeView(camera, girl.model, ground, yaw, pitch, ceilingAt(pos.x, pos.z, pos.y))
+      objects.update(dt,place,false,walking)
+      return
+    }
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
@@ -198,8 +208,6 @@ export async function explore(
     const distance = boom(pos.x, pos.z, yaw, reach, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
-    // Treads change height at once. Ease the view over them.
-    ground = T.MathUtils.damp(ground, pos.y, 12, dt)
     floorBehind = T.MathUtils.damp(floorBehind, elevation(camera.position.x, camera.position.z, pos.y), 9, dt)
     const slope = (floorBehind - ground) * 0.74
     camera.position.y = Math.min(

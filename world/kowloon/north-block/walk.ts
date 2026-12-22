@@ -1,3 +1,4 @@
+import { eyeView, walkingView } from '../../../apps-project/perspective'
 import * as T from 'three'
 import { controls } from '../../../apps/controls'
 import { cameraBoom } from '../../../engine/boom'
@@ -74,7 +75,8 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   buildWalkable(scene)
   const photos = locationPhotos()
   const start = blockStart(new URLSearchParams(location.search).get('start'), scene.userData.blockers ?? [])
-  const input = controls(canvas, start.yaw, .12)
+  const firstPerson = walkingView()
+  const input = controls(canvas, start.yaw, .12, firstPerson)
   const girl = mei({ schoolbag: false }), pos = girl.model.position
   pos.set(start.x, laneFloorAt(start.x, start.z) + .006, start.z)
   girl.model.rotation.y = start.yaw
@@ -83,6 +85,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   const road = traffic(scene, tier === 'low', { x: 0, z: 0 }, [-12.6, -8.2], true)
   const boom = cameraBoom((x, z) => openAt(x, z, .05, pos.y))
   const behind = new T.Vector3()
+  let ground = pos.y
   const tickers: ((t: number, dt: number, at: T.Vector3) => void)[] = scene.children.flatMap(c => c.userData.tickers ?? [])
   const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
   return (time: number, dt: number) => {
@@ -115,19 +118,24 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
     girl.animate(time, dt, speed)
-    behind.set(Math.sin(yaw), 0, Math.cos(yaw))
-    // Move towards eye level when looking up instead of orbiting below the floor.
-    const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
-    const reach = T.MathUtils.lerp(2.4, .68, lookingUp)
-    const distance = boom(pos.x, pos.z, yaw, reach, dt)
-    camera.position.copy(pos).addScaledVector(behind, distance)
-    const { x, z } = camera.position
-    const floor = Math.max(floorAt(x, z, pos.y), laneFloorAt(x, z))
-    const height = T.MathUtils.lerp(1.33 + distance * pitch, 1.49, lookingUp)
-    camera.position.y = Math.max(floor + .15, pos.y + height)
-    camera.rotation.order = 'YXZ'
-    camera.rotation.set(-(pitch + .045), yaw, 0)
-    girl.model.visible = distance > .34
+    ground = T.MathUtils.damp(ground, pos.y, 12, dt)
+    if (firstPerson()) {
+      eyeView(camera, girl.model, ground, yaw, pitch)
+    } else {
+      behind.set(Math.sin(yaw), 0, Math.cos(yaw))
+      // Move towards eye level when looking up instead of orbiting below the floor.
+      const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
+      const reach = T.MathUtils.lerp(2.4, .68, lookingUp)
+      const distance = boom(pos.x, pos.z, yaw, reach, dt)
+      camera.position.copy(pos).addScaledVector(behind, distance)
+      const { x, z } = camera.position
+      const floor = Math.max(floorAt(x, z, pos.y), laneFloorAt(x, z))
+      const height = T.MathUtils.lerp(1.33 + distance * pitch, 1.49, lookingUp)
+      camera.position.y = Math.max(floor + .15, pos.y + height)
+      camera.rotation.order = 'YXZ'
+      camera.rotation.set(-(pitch + .045), yaw, 0)
+      girl.model.visible = distance > .34
+    }
     const label = document.querySelector('h1')!
     const inB = distToLine(pos.x, pos.z, alleyBMetres), inCross = distToLine(pos.x, pos.z, cross)
     const place = pos.z < 1.2 ? 'Tung Tau Tsuen Road' : inCross < 1 && inB > 1 ? 'Cross lane' : inB < 1.2 ? 'Alley B' : 'Back lanes'

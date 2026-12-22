@@ -1,11 +1,11 @@
 import * as T from 'three'
 
-export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch = .21) {
+export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch = .21, firstPerson = () => false) {
   const held = new Set<string>()
   const stick = new T.Vector2()
   let yaw = initialYaw,
     pitch = initialPitch
-  let turn = yaw, tilt = pitch
+  let turn = yaw, tilt = pitch, wasFirst = firstPerson()
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Delete' || e.code === 'PageDown') {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
@@ -45,12 +45,15 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
   canvas.onpointermove = (e) => {
     if (canvas.hasAttribute('data-orbit') || !canvas.hasPointerCapture(e.pointerId)) return
     yaw -= e.movementX * 0.006
-    pitch = T.MathUtils.clamp(pitch + e.movementY * 0.004, -1.18, 0.49)
+    pitch = T.MathUtils.clamp(pitch + e.movementY * 0.004, -1.18, firstPerson() ? 1.35 : .49)
   }
   const pressed = (...keys: string[]) => Number(keys.some((k) => held.has(k)))
   return (dt: number) => {
     yaw += dt * 1.85 * (pressed('KeyQ', 'Delete') - pressed('KeyE', 'PageDown'))
     // Pointer events and frames arrive at different rates.
+    const first = firstPerson()
+    if (wasFirst && !first) tilt = pitch = Math.min(pitch, .49)
+    wasFirst = first
     turn = T.MathUtils.damp(turn, yaw, 26, dt)
     tilt = T.MathUtils.damp(tilt, pitch, 26, dt)
     const x = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft')
