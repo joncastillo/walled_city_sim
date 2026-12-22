@@ -41,21 +41,31 @@ export function bedside(g: T.Object3D, seed: number) {
 export function flannel(g: T.Object3D, seed: number) {
   const y = seed === 20 ? .98 : 1.62
   const center = seed === 13 ? .11 : seed === 20 ? .025 : -.10
-  const geo = new T.PlaneGeometry(1, 1, 20, 28)
+  const geo = new T.PlaneGeometry(1, 1, 24, 40)
   const { position, uv } = geo.attributes
+  const dye = new Float32Array(position.count * 3)
   for (let i = 0; i < position.count; i++) {
-    const u = 2 * uv.getX(i) - 1, t = (uv.getY(i) - .5) * 28
+    const u = 2 * uv.getX(i) - 1, t = (uv.getY(i) - .5) * 40
     const bend = Math.max(-1, Math.min(1, t / 3)) * Math.PI / 2
-    const v = Math.max(0, Math.abs(t) - 3) / 11
+    const v = Math.max(0, Math.abs(t) - 3) / 17
     const wave = 9 * u + Math.sin(u * 4 + v + seed)
-    const x = .9 + (.0125 + .005 * v) * Math.sin(bend) + .006 * v * Math.cos(wave)
+    // The hem turns in at both ends. A narrow woven band follows the
+    // folds rather than running straight through the back of the rail.
+    const edge = v > .97 || Math.abs(u) > .99
+    const hem = v > .78 && v < .89
+    const shade = (edge ? .53 : hem ? .66 : 1) * (.90 + .10 * Math.sin(wave + v))
+    dye.set([shade, shade, shade], i * 3)
+    const x = .9 + (.012 + (edge ? .007 : .005) * v) * Math.sin(bend) + .006 * v * Math.cos(wave)
     const drop = (t > 0 ? .209 : .152) + .013 * u + .006 * Math.sin(wave)
-    position.setXYZ(i, x, y + .0125 * Math.cos(bend) - drop * v, center + .12 * u + .014 * v)
-    uv.setXY(i, u * .42, t * .05)
+    position.setXYZ(i, x, y + .012 * Math.cos(bend) - drop * v, center + .12 * u + .014 * v)
+    const length = .012 * bend + Math.sign(t) * drop * v
+    uv.setXY(i, u * .42, length / .29)
   }
+  geo.setAttribute('color', new T.BufferAttribute(dye, 3))
   geo.computeVertexNormals()
   const fabric = cotton(seed === 13 ? 'checks' : seed === 20 ? 'checkBlue' : 'calico').clone()
   fabric.side = T.DoubleSide
+  fabric.vertexColors = true
   const towel = new T.Mesh(geo, fabric)
   towel.name = 'Cotton flannel over end rail'
   g.add(towel)
