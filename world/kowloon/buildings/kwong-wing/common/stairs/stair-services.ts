@@ -37,6 +37,35 @@ function gatePull() {
   return new T.MeshStandardMaterial({ map: coat(false), roughnessMap, metalness: .52 })
 }
 
+// The 32 mm shoes scour two lines down the bed of the guide. The narrow
+// gutters beside them hold dirt, especially under the parked gate.
+function gateTrack() {
+  const surface = (rough: boolean) => canvasMap(64, 512, c => {
+    const r = random(334)
+    c.fillStyle = rough ? '#dbdbdb' : '#514438'
+    c.fillRect(0, 0, 64, 512)
+    for (const x of [17, 43]) {
+      c.fillStyle = rough ? '#939393' : '#817c73'
+      c.fillRect(x, 0, 4, 512)
+      for (let i = 0; i < 70; i++) {
+        c.fillStyle = rough ? '#3838385c' : '#c7bdab62'
+        c.fillRect(x + 4 * r(), 510 * r(), .4 + r(), 3 + 75 * r())
+      }
+    }
+    for (let i = 0; i < 950; i++) {
+      const side = r() < .5 ? -1 : 1
+      const y = 512 * r() ** 2
+      const offset = 14 + 12 * r()
+      const dirt = r() < .75
+      c.fillStyle = rough ? '#fcfcfcc0' : dirt ? '#2a2118af' : '#ac805399'
+      c.fillRect(32 + side * offset, y, 1 + 3 * r(), 1 + 2 * r())
+    }
+  })
+  const roughnessMap = surface(true)
+  roughnessMap.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({ map: surface(false), roughnessMap, metalness: .36 })
+}
+
 // P38 shows a gate bunched beside the stair. The paired rows and the bare
 // middle follow the gate on p.123 of City of Darkness. Dimensions inferred.
 export function entranceGate() {
@@ -51,7 +80,7 @@ export function entranceGate() {
 
   // Guide channels seat against the timber head and the concrete sill.
   const middle = (left + right) / 2, width = right - left
-  box(g, [x, .003, middle], [.064, .006, width], iron)
+  box(g, [x, .003, middle], [.064, .006, width], gateTrack())
   box(g, [x, 2.134, middle], [.064, .012, width], iron)
   for (const side of [-1, 1]) {
     const lip = x + side * .029
