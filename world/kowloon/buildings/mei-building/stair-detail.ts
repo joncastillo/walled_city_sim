@@ -93,9 +93,11 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
         bar(x, at(x) - floor, e - step * .35, at(e - step * .35) - floor)
       }
     }
-    run(entry, -tread, za, hA, x => low + Math.ceil((entry - x) / tread) * rise + lip)
-    run(turn, tread, zb, hB, x => half + Math.ceil((x - turn) / tread) * rise + lip)
-    rod(g, [turn - .06, half, mid], [turn - .06, half + up, mid], .022, steel, 8)
+    if (!b1Part(g, 'infill' + n)) {
+      run(entry, -tread, za, hA, x => low + Math.ceil((entry - x) / tread) * rise + lip)
+      run(turn, tread, zb, hB, x => half + Math.ceil((x - turn) / tread) * rise + lip)
+      rod(g, [turn - .06, half, mid], [turn - .06, half + up, mid], .022, steel, 8)
+    }
     // A shirt thrown over the turn of the rail at the first-floor landing (P38), one fall on each face.
     if (!n) {
       const over = new T.Group()
