@@ -15,7 +15,7 @@ export type AcupuncturistShell = {
   washroom: { west: number, east: number, north: number, south: number },
   // Along x on the north wall and the washroom, along z on the east wall.
   cornerDoor: { from: number, to: number, head: number }, door: { from: number, to: number, head: number },
-  window: Hole, washroomDoor: { from: number, to: number },
+  window: Hole, cornerWindow: Hole, washroomDoor: { from: number, to: number },
 }
 
 let made: Record<'floor' | 'dado' | 'ceiling' | 'tile' | 'mosaic', T.MeshStandardMaterial> | undefined
@@ -176,6 +176,11 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   slab(g, [.05, .045, .045], [x - .035, floor + .98, door.to - .09], steel, .012)
   for (let i = 0; i < 6; i++) add(g, new T.TorusGeometry(.012, .0026, 5, 10), steel, [x - .02, floor + 1.55 - i * .019, door.to - .11 - i * .008]).rotation.y = i % 2 ? 0 : Math.PI / 2
 
+  // The corner's high window: a painted wooden frame, one mullion, a transom and a deep sill inside the bars.
+  const cw = room.cornerWindow, across = cw.to - cw.from, up = cw.head - cw.sill, cm = (cw.from + cw.to) / 2, reveal = corner.north
+  for (const x of [cw.from + .027, cm, cw.to - .027]) slab(g, [x === cm ? .035 : .054, up, .035], [x, floor + cw.sill + up / 2, reveal + .022], green)
+  for (const y of [cw.sill + .027, cw.sill + up * .68, cw.head - .027]) slab(g, [across - .008, .048, .028], [cm, floor + y, reveal + .0225], green)
+  slab(g, [across + .14, .045, .12], [cm, floor + cw.sill - .022, reveal + .062], green, .006)
   // The washroom and corner doors stand open: boards painted over their leaves, with rails and a latch.
   const paintwork = flat('acu-leaf', '#66705c', .65, 0, 2.5), rails = flat('acu-leaf-rail', '#4f5848', .65, 0, 2)
   for (const [hinge, from, step] of [[room.washroomDoor.from + .025, wc.north, 1], [cornerDoor.from + .02, home.north - .12, -1]]) {
