@@ -75,7 +75,7 @@ try {
     if (openAt(-1.7, -12)) throw Error('Walked through the west wall')
     walk(0, laneStart, 6.5, laneStart+bend(6.5), 'South passage')
     walk(5.5, laneStart+bend(5.5), 5.5, 5.2+bend(5.5), 'Bicycle repair')
-    const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
+    const { elevation, ceilingAt, walkingHeight } = await import('/world/kowloon/navigation.ts')
     let y = 0, x = 0, z = -3.6
     function traverse(tx,tz) {
       const dx=(tx-x)/100, dz=(tz-z)/100
@@ -101,6 +101,9 @@ try {
     if (openAt(-1.6,wing.door.from+.14,.1,0)) throw Error('Walked through folded gate')
     x=0; z=entry; y=elevation(x,z)
     traverse(-2.4,entry)
+    let feet = y + .006
+    for (let frame = 0; frame < 600; frame++) feet = walkingHeight(x,z,feet)
+    if (Math.abs(feet-.006) > .0001 || !openAt(x,z,.21,feet)) throw Error('Drifted off the entrance floor: '+feet)
     traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
     // Follow the full 1/F corridor, including the blind end beyond flat A.
     const hallX = (wing.lot.west + wing.corridor) / 2

@@ -22,6 +22,13 @@ export function elevation(x: number, z: number, y = 0) {
   return laneHeight(x,z) || sites.find(s => s.contains(x,z))?.elevation(x,z,y) || 0
 }
 
+// Keep the model just clear of the tread. Feed only the surface height back to
+// elevation: a stair with no matching flight can return its input unchanged.
+const sole = .006
+export function walkingHeight(x: number, z: number, previous: number) {
+  return elevation(x, z, previous - sole) + sole
+}
+
 // Mei has no home while her building stands empty.
 export function atHome(_x: number, _z: number, _y?: number) {
   return false

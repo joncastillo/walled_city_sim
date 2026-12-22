@@ -36,7 +36,7 @@ import * as T from 'three'
 import { street } from '../world/kowloon/ground/kwong-ming/street'
 import { fabricMotion } from '../components/household/clothesline/motion'
 import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
-import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
+import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { locationPhotos } from './location-photos'
 import { mei } from '../components/characters/mei'
 import { objectTap } from '../apps/object-tap'
@@ -184,7 +184,7 @@ export async function explore(
     if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z)) pos.z += step.z
     const speed = dt ? pos.distanceTo(last) / dt : 0
-    pos.y = elevation(pos.x, pos.z, pos.y) + 0.006
+    pos.y = walkingHeight(pos.x, pos.z, pos.y)
     if (speed > 0.01) {
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
