@@ -95,7 +95,7 @@ type Opening = Span & { sill: number, head: number }
 export type ClinicShell = {
   // The room's inside faces and the floor and ceiling heights. The toilet stands in the south-west corner.
   west: number, east: number, north: number, south: number, floor: number, ceiling: number,
-  washroom: { east: number, north: number },
+  washroom: { east: number, north: number, doorFrom: number, doorTo: number, head: number },
   door: Span & { head: number }, eastWindow: Opening, southWindow: Opening,
 }
 
@@ -120,7 +120,7 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
   }
   // Each run goes so that the face looks into the room: west, the toilet's two walls, south, east, north.
   face([west, north], [west, wc.north], 0)
-  face([west, wc.north], [wc.east, wc.north], 1.7)
+  face([west, wc.north], [wc.east, wc.north], 1.7, { from: wc.doorFrom - west, to: wc.doorTo - west, sill: 0, head: wc.head })
   face([wc.east, wc.north], [wc.east, south], 2.9)
   face([wc.east, south], [east, south], .5, { from: southWindow.from - wc.east, to: southWindow.to - wc.east, sill: southWindow.sill, head: southWindow.head })
   face([east, south], [east, north], 1.3, { from: south - eastWindow.to, to: south - eastWindow.from, sill: eastWindow.sill, head: eastWindow.head })
@@ -142,6 +142,10 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
   }
   // Painted casings round the door and both windows, proud of the plaster, with sills.
   const jamb = .065, proud = .026, mid = (door.from + door.to) / 2
+  // The toilet doorway is cased the same way, on the clinic side.
+  const wcMid = (wc.doorFrom + wc.doorTo) / 2
+  for (const x of [wc.doorFrom - jamb / 2 + .008, wc.doorTo + jamb / 2 - .008]) part(x, floor + wc.head / 2, wc.north - proud / 2 + .003, jamb, wc.head, proud + .006)
+  part(wcMid, floor + wc.head + jamb / 2 - .008, wc.north - proud / 2 - .0025, wc.doorTo - wc.doorFrom + jamb * 2, jamb, proud + .011)
   for (const x of [door.from - jamb / 2 + .008, door.to + jamb / 2 - .008]) part(x, floor + door.head / 2, north + proud / 2 - .003, jamb, door.head, proud + .006)
   part(mid, floor + door.head + jamb / 2 - .008, north + proud / 2 + .0025, door.to - door.from + jamb * 2, jamb, proud + .011)
   for (const [along, w] of [['z', eastWindow], ['x', southWindow]] as const) {

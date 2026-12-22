@@ -371,9 +371,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     about(g, 'home-core-steps', () => flights(n))
     const needles = rooms.find(p => p.name === 'Acupuncture clinic' && p.room !== alcove)
     if (fitted.rooms && needles) about(g, 'home-walls', () => {
-      const a = rect(needles), gate = doorway(needles), [eastWin, southWin] = needles.room.windows, wc = toilets[0]
+      const a = rect(needles), gate = doorway(needles), [eastWin, southWin] = needles.room.windows, wc = toilets[1]
       clinicRoomSurfaces(g, {
-        ...a, floor: y, ceiling: high, washroom: { east: wc.east, north: wc.north },
+        ...a, floor: y, ceiling: high,
+        washroom: { east: wc.east, north: wc.north, doorFrom: (wc.west + wc.east - toiletDoor) / 2, doorTo: (wc.west + wc.east + toiletDoor) / 2, head: doorHead },
         door: { from: gate.west, to: gate.east, head: doorHead },
         eastWindow: { from: a.north + eastWin.from, to: a.north + eastWin.to, sill: eastWin.sill, head: eastWin.head },
         southWindow: { from: a.west + southWin.from, to: a.west + southWin.to, sill: southWin.sill, head: southWin.head },
