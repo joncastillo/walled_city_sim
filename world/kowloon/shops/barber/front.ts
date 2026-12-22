@@ -30,6 +30,26 @@ function nameBoard() {
   return new T.Mesh(new T.PlaneGeometry(.22, .86), new T.MeshStandardMaterial({ map, roughness: .5 }))
 }
 
+const poleColours = ['#ff5a4a', '#f4f0e4', '#5a86ff'].map(c => new T.Color(c))
+
+// Turns the pole's glass stripes (and its round red caps) about the pole's own axis.
+function revolving(pole: T.Object3D) {
+  const turning: T.Mesh[] = [], bounds = new T.Box3()
+  pole.traverse(o => {
+    if (!(o instanceof T.Mesh) || !['barber-white', 'barber-red', 'barber-blue'].includes((o.material as T.Material).name)) return
+    o.geometry.computeBoundingBox()
+    bounds.union(o.geometry.boundingBox!)
+    turning.push(o)
+  })
+  const axis = bounds.getCenter(new T.Vector3())
+  for (const mesh of turning) {
+    mesh.geometry = mesh.geometry.clone().translate(-axis.x, 0, -axis.z)
+    mesh.geometry.userData.live = true // Keeps it out of the still batches.
+    mesh.position.add(new T.Vector3(axis.x, 0, axis.z))
+  }
+  return (time: number) => { for (const mesh of turning) mesh.rotation.y = (time * 1.1) % (Math.PI * 2) }
+}
+
 export function salonFront(length: number, low: boolean) {
   const g = new T.Group()
   const outer = render(), wall = paint()
@@ -60,7 +80,16 @@ export function salonFront(length: number, low: boolean) {
     board.rotation.y = Math.PI / 2
     g.add(board)
   })
-  prop(g, 'pole', -(to + .24), 1.6, -.004, Math.PI, 'barber-pole')
+  const spin = revolving(prop(g, 'pole', -(to + .24), 1.6, -.004, Math.PI, 'barber-pole'))
+  // The pole throws its turning colours on the lane and on whoever passes.
+  const glow = new T.PointLight('#ff5a4a', 1.3, 2.6, 1.6)
+  glow.position.set(-(to + .24), 1.92, -.34)
+  if (!low) g.add(glow)
+  g.userData.turnPole = (time: number) => {
+    spin(time)
+    const t = (time * .9) % 3, k = Math.floor(t)
+    glow.color.copy(poleColours[k]).lerp(poleColours[(k + 1) % 3], T.MathUtils.smoothstep(t - k, .55, 1))
+  }
   prop(g, 'gate', -(to + .72), .01, -.004, Math.PI, 'shop-salon-front')
   // The window unit over the door: rusty case, louvred front and a drain run down the wall.
   about(g, 'shop-aircon', () => {
