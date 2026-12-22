@@ -13,6 +13,7 @@ const glaze = '#dbd6c3'
 export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: number, bay: number) {
   towelRail(g, x + .681, y + 1.47, z - .388, bay)
   const steel = metal('#716b5a')
+  soft(g, 'Cistern gasket', [x + .1, y + 2.06, z], [.201, .006, .4], .003, '#766753')
   const tank = soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .023, glaze)
   // U15 shows the reservoir tapering slightly below the cover.
   const pos = tank.geometry.attributes.position
@@ -96,7 +97,12 @@ export function showerRose(g: T.Group, wall: number, y: number, z: number) {
     [pipe - .2, y + 2.014, z], [pipe - .221, y + 1.982, z],
   ], .013, steel)
   rod(g, [pipe, y + 1.105, z], [pipe - .057, y + 1.105, z], .018, steel)
-  rod(g, [pipe - .057, y + 1.105, z - .048], [pipe - .057, y + 1.105, z + .048], .009, '#923928')
+  const stop = new T.Group()
+  handwheel(stop, 0, 0, 0, 1)
+  stop.rotation.z = Math.PI / 2
+  stop.position.set(pipe - .057, y + 1.105, z)
+  stop.name = 'Shower shutoff'
+  g.add(stop)
   turned(g, 'Shower rose', [pipe - .221, y + 1.92, z], [
     [0, 0], [.067, 0], [.068, .009], [.06, .025], [.023, .052], [.018, .065], [0, .065],
   ], steel)
