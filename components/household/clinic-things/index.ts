@@ -83,11 +83,6 @@ function lettered(key: string, width: number, height: number, plain: string, dra
   return flat.get(key)!
 }
 const made: Record<string, T.MeshStandardMaterial> = {}
-const herbs = ['當歸', '黃芪', '甘草', '白朮', '川芎', '茯苓', '熟地', '白芍', '黨參', '杜仲', '桂枝', '陳皮', '半夏', '柴胡', '牛膝', '紅花', '丹參', '防風', '薄荷', '枸杞']
-const label = (name: string) => lettered('herb' + name, 64, 128, '#d8c9a0', c => {
-  c.fillStyle = '#231a12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 46px serif'
-  ;[...name].forEach((ch, i) => c.fillText(ch, 32, 36 + i * 56))
-})
 
 // The couch with its drape and towel is modelled in Blender (tools-project/blender/b1/couch.py).
 function couch() {
@@ -101,15 +96,8 @@ function couch() {
 function herbCabinet() {
   const { g, box, drum } = piece()
   if (!b1Part(g, 'herb-cabinet')) box([0, .607, -.012], [.85, 1.214, .39], skin('#1c1411', .34))
-  // Glazed jars with cloth-tied stoppers, and one tin.
-  for (const [i, x] of [-.31, -.14, .03, .2].entries()) {
-    const tall = .14 + (i % 2) * .04, glaze = skin(['#3f5d4e', '#6d4426', '#c9c3ae', '#31475f'][i], .25)
-    drum([x, 1.214 + tall / 2, -.02], .058, tall, glaze, .066, 16)
-    drum([x, 1.214 + tall + .018, -.02], .066, .036, glaze, .032, 16)
-    drum([x, 1.214 + tall + .048, -.02], .034, .026, skin('#8c2f25', .9), .034, 12)
-    box([x, 1.214 + tall * .55, .046], [.05, .08, .002], label(herbs[i * 4 + 2]))
-  }
-  box([.35, 1.294, -.03], [.11, .16, .11], skin('#8f3a2a', .4, .3), .01)
+  // The jars are modelled with the other small things (tools-project/blender/b1/clinic-small.py).
+  b1Part(g, 'cabinet-jars')
   return g
 }
 
@@ -137,30 +125,9 @@ function medcab() {
 }
 
 function needleTray() {
-  const { g, box, drum, rod } = piece()
-  for (const x of [-.2, .2]) for (const z of [-.15, .15]) {
-    rod([x, .05, z], [x, .78, z], .011, steel())
-    const wheel = drum([x, .028, z], .026, .02, skin('#222120', .6))
-    wheel.rotation.z = Math.PI / 2
-  }
-  for (const y of [.3, .77]) {
-    box([0, y, 0], [.44, .012, .34], enamel(), .004)
-    for (const z of [-.17, .17]) box([0, y + .016, z], [.45, .028, .008], steel(), .002)
-    for (const x of [-.22, .22]) box([x, y + .016, 0], [.008, .028, .34], steel(), .002)
-  }
-  box([-.07, .785, .02], [.24, .012, .2], steel(), .004)
-  for (let i = 0; i < 14; i++) {
-    const x = -.16 + i * .013
-    rod([x, .795, -.05], [x + .004, .795, .06], .0012, steel())
-    rod([x, .795, .06], [x + .006, .795, .095], .0028, brass())
-  }
-  drum([.13, .825, -.07], .045, .095, glass(), .045, 16)
-  drum([.13, .805, -.07], .038, .05, linen())
-  drum([.13, .878, -.07], .048, .012, steel(), .048, 16)
-  drum([.14, .835, .09], .028, .115, skin('#5b3316', .15))
-  drum([.14, .903, .09], .012, .024, skin('#d8d4c6', .5))
-  drum([-.1, .345, 0], .1, .07, enamel(), .12, 20)
-  box([.1, .33, 0], [.14, .05, .2], linen(), .02)
+  const { g, box } = piece()
+  if (!b1Part(g, 'needlecart')) box([0, .4, 0], [.46, .8, .36], enamel())
+  b1Part(g, 'needles')
   return g
 }
 
@@ -177,7 +144,7 @@ function desk() {
     box([.32, y, .256], [.27, .116, .012], wood, .003)
     box([.32, y, .268], [.08, .014, .014], brass(), .004)
   }
-  // Pulse cushion, the case book, brush pot, abacus, thermos and tea mug.
+  // Pulse cushion, the case book, brush pot and abacus.
   box([-.04, .808, .1], [.17, .05, .09], skin('#8c2f28', .9), .022)
   const book = box([-.3, .79, .07], [.22, .016, .16], skin('#e2d8bb', .9), .003)
   book.rotation.y = .14
@@ -187,11 +154,8 @@ function desk() {
   for (let i = 0; i < 4; i++) rod([-.4, .85, -.15], [-.43 + i * .02, .99 + (i % 2) * .02, -.17 + i * .012], .004, skin('#8a6a3c', .6))
   box([.12, .795, -.13], [.3, .022, .13], skin('#2e1a10', .4), .003)
   for (let i = 0; i < 11; i++) for (let k = 0; k < 4; k++) drum([-.006 + i * .026, .809, -.175 + k * .03], .008, .008, skin('#120c09', .3))
-  // The thermos stands at the end away from the south window, so nothing on the desk rises into it.
-  drum([-.27, .91, -.16], .058, .25, skin('#9a3326', .3, .2), .058, 20)
-  drum([-.27, 1.052, -.16], .045, .035, steel(), .03)
-  drum([.3, .835, .12], .038, .095, enamel(), .042, 16)
-  drum([.3, .884, .12], .044, .006, skin('#2f4a72', .35), .044, 16)
+  // Thermos, mug and physic bottles; the thermos stands at the end away from the south window.
+  b1Part(g, 'desk-bottles')
   return g
 }
 
@@ -204,29 +168,21 @@ function chart() {
   return g
 }
 
-// The wall fittings without their clock: the clinic has its own wall clock. The clock is the part high on the left
-// of the shared prop, so its triangles are dropped from a copy.
+// The tear-off calendar and the framed pictures over the herb cabinet.
 function bits() {
-  const shared = roomProps.get('wallbits')
-  if (!shared) return new T.Group()
-  const g = shared.clone()
-  g.updateMatrixWorld(true)
-  const back = g.matrixWorld.clone().invert(), p = new T.Vector3()
-  g.traverse(o => {
-    if (!(o instanceof T.Mesh)) return
-    const geometry: T.BufferGeometry = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
-    const at = geometry.attributes.position, to = back.clone().multiply(o.matrixWorld), keep: number[] = []
-    for (let i = 0; i < at.count; i += 3) {
-      let x = 0, y = 0
-      for (let k = i; k < i + 3; k++) { p.fromBufferAttribute(at, k).applyMatrix4(to); x += p.x / 3; y += p.y / 3 }
-      if (!(x < -.15 && y > 1.75)) keep.push(i, i + 1, i + 2)
-    }
-    geometry.setIndex(keep)
-    o.geometry = geometry.toNonIndexed()
-  })
+  const { g } = piece()
+  b1Part(g, 'calendar')
+  b1Part(g, 'portraits')
   return g
 }
+
+// The doctor's coat and a towel on their pegs.
+function coat() {
+  const { g } = piece()
+  if (b1Part(g, 'coat')) return g
+  return roomProps.get('coat')?.clone() ?? g
+}
 export const clinicProps: Record<string, () => T.Object3D> = {
-  clinicBits: bits,
+  clinicBits: bits, clinicCoat: coat,
   clinicCouch: couch, herbCabinet, clinicMedcab: medcab, needleCart: needleTray, clinicDesk: desk, meridianChart: chart,
 }
