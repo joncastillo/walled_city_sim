@@ -5,6 +5,14 @@ Share `/review/detail.html#passage1` on that address privately. It
 refreshes from the [scene database](../../docs-project/scene-database.md#open-the-review-page)
 every 30 seconds and shows the last sync time.
 
+Open `/review/detail.html#hunyuan` to see all Hunyuan shapes first.
+This is the starting view once a shape is recorded. Room links still
+open their own history. Use a stable key per object. On each shot set
+`"phase":"hunyuan"` for the source, masked input and shape drafts.
+Use stage `Original` on the source and give each draft a distinct stage.
+Include the UTC `timestamp`. Keep rejected drafts. Use separate phases
+`blender` and `h3` for corrected meshes and colour wraps in the full history.
+
 Set the scene login, then use `npm run review:progress -- --record FILE` as
 described below. It uploads the images and adds the events to one shared
 history. Give every event a unique ID, including the agent name. A known

@@ -18,9 +18,10 @@ export function gradeText(text) {
 }
 
 function recorded(item) {
-  if(!item.timestamp) return 'Time unavailable'
-  const utc = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(item.timestamp)
-  const date = new Date(utc ? item.timestamp.replace(' ','T')+'Z' : item.timestamp)
+  const timestamp = item.timestamp || item.time || item.at
+  if (!timestamp) return 'Time unavailable'
+  const utc = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(timestamp)
+  const date = new Date(utc ? timestamp.replace(' ','T')+'Z' : timestamp)
   return (item.view==='Legacy'?'Imported ':'Recorded ') + date.toLocaleString()
 }
 
@@ -86,7 +87,7 @@ export function card(list, item, heading) {
   const button = el('button', null, 'card')
   const image = el('img')
   image.loading = heading ? 'eager' : 'lazy'
-  if (item.src) image.src = heading ? item.src : item.thumb
+  if (item.src) image.src = heading ? item.src : item.thumb || item.src
   else button.disabled = true
   image.alt = item.src ? describe(item) : 'No saved image'
   const bar = el('span', null, 'row')

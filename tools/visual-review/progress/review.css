@@ -122,6 +122,22 @@ dialog img {width:100%; height:calc(94dvh - 154px); object-fit:contain; margin:1
 @media(max-width:700px){#run{padding:12px}.round-line{display:block}.round-cells{gap:2px}.round-line .link{padding:6px 0}}
 
 main,.layout > *,#run,main section {min-width:0;max-width:100%}
+.shape {scroll-margin-top:16px}
+.shape + .shape {margin-top:32px; padding-top:24px; border-top:1px solid var(--line)}
+.shape h2 {font-size:clamp(24px,3vw,32px)}
+.shape .grid {margin-top:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.shape .card img {object-fit:contain; aspect-ratio:1.3}
+.shape .card .row {flex-wrap:wrap}
+.shape .card:first-child {border-color:var(--green)}
+@media(max-width:800px) {
+  .shapes #tree {display:flex; overflow:auto; gap:6px; padding-bottom:6px}
+  .shapes #tree button {flex:none; width:auto; border:1px solid var(--line); background:white}
+  .shapes aside {margin-bottom:12px}
+  #sync {max-width:100%}
+}
+@media(max-width:600px) {
+  .shape .grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .timeline {display:flex;overflow-x:auto;gap:12px;padding:4px 0 14px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
 .timeline .card {flex:0 0 min(280px,82%);scroll-snap-align:start}
 .timeline .card:first-child {border-color:#418773}
