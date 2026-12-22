@@ -2,10 +2,11 @@
 // soffit, a red painted rail on bent steel infill, tiled landing, and the pipes and wiring of the well.
 // P38 is another building's stair, so its colours, runs and lettering here are inferred.
 import * as T from 'three'
-import { box, rod, wire } from '../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { stairTread } from '../../../../components/props/ground'
 import { hangingCloth } from '../../../../components/household/clothesline'
+import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -73,45 +74,73 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     // At the first floor the rail wraps the end of the cheek into the next flight up.
     if (!n) points.push([end + .07, top + .005, mid], [end - .02, top, za], [end - .16, top + .06, za])
     else points.push([end + .02, top, zb])
-    railGrip(g, points)
+    // The broad red capping of P38, wider than a pipe rail.
+    railGrip(g, points, .032)
     const steel = aged('#4b5546')
-    // Uprights on each flight with narrow nested rectangles between them (P38).
+    // Uprights two steps apart, with stepped frames of flat bar hung between them (P38).
     const run = (from: number, step: number, z: number, at: (x: number) => number, foot: (x: number) => number) => {
       const post = (i: number) => from + (i + .5) * step
-      for (let i = 0; i < 8; i++) {
-        rod(g, [post(i), foot(post(i)) - .01, z], [post(i), at(post(i)), z], .01, steel, 6)
-        if (i === 7) continue
-        const x = post(i) + step * .24, e = post(i + 1) - step * .24, drop = i % 2 ? .5 : .42
-        rod(g, [x, at(x) - drop, z], [x, at(x) - .1, z], .007, steel, 5)
-        rod(g, [x, at(x) - .1, z], [e, at(e) - .1, z], .007, steel, 5)
-        rod(g, [e, at(e) - .1, z], [e, at(e) - drop, z], .007, steel, 5)
+      const bar = (a: number, ya: number, b: number, yb: number, r = .008) => rod(g, [a, ya, z], [b, yb, z], r, steel, 6)
+      for (let i = 0; i < 8; i += 2) bar(post(i), foot(post(i)) - .01, post(i), at(post(i)), .012)
+      bar(post(7), foot(post(7)) - .01, post(7), at(post(7)), .012)
+      for (let i = 0; i < 7; i++) {
+        const x = post(i) + step * .3, e = post(i) + step * 1.05
+        const high = i % 2 ? .1 : .2, floor = i % 2 ? .58 : .7
+        bar(x, at(x) - high, e, at(e) - high)
+        bar(x, at(x) - floor, x, at(x) - high)
+        bar(e, at(e) - floor + .12, e, at(e) - high)
+        bar(x, at(x) - floor, e - step * .35, at(e - step * .35) - floor)
       }
-      rod(g, [post(0), at(post(0)) - .55, z], [post(7), at(post(7)) - .55, z], .008, steel, 5)
     }
     run(entry, -tread, za, hA, x => low + Math.ceil((entry - x) / tread) * rise + lip)
     run(turn, tread, zb, hB, x => half + Math.ceil((x - turn) / tread) * rise + lip)
     rod(g, [turn - .06, half, mid], [turn - .06, half + up, mid], .022, steel, 8)
-    // A shirt left over the rail by the first-floor landing (P38).
-    if (!n) hangingCloth(g, end - .34, x => hB(x) + .024, zb + .03, .34, .66, '#a9792b', '#7d5a24', false)
+    // A shirt thrown over the turn of the rail at the first-floor landing (P38), one fall on each face.
+    if (!n) {
+      const over = new T.Group()
+      over.position.set(end + .075, top + .04, mid)
+      over.rotation.y = Math.PI / 2
+      hangingCloth(over, -.03, () => 0, .035, .3, .62, '#b07d2c', '#86602a', false)
+      hangingCloth(over, .07, () => -.012, -.038, .24, .4, '#9c7230', '#7d5a24', false)
+      const fold = new T.Mesh(new T.CylinderGeometry(.042, .042, .27, 12, 1, true, 0, Math.PI), new T.MeshStandardMaterial({ color: '#ad7c2e', roughness: .97, side: T.DoubleSide }))
+      fold.rotation.z = Math.PI / 2
+      over.add(fold)
+      // A thrown shirt has no pegs, and it is smaller than a washed sheet.
+      for (const part of [...over.children]) if ((part as T.Mesh).geometry?.type === 'BoxGeometry') over.remove(part)
+      over.scale.set(.6, .68, .6)
+      g.add(over)
+    }
   })
 }
 
-// Red chalk writing, drawn once per wall.
-function writing(lines: string[], size: number) {
-  const map = canvasMap(256, 256, c => {
-    c.clearRect(0, 0, 256, 256)
-    c.fillStyle = '#8e2f25'
-    c.font = size + 'px serif'
+// Red writing brushed on by hand: uneven sizes and slant, a pale ghost of older strokes, broken by the render.
+function writing(lines: string[], size: number, seed = 38) {
+  const map = canvasMap(512, 512, c => {
+    const r = random(seed)
+    c.clearRect(0, 0, 512, 512)
+    let y = 30
     lines.forEach((line, i) => {
-      c.save()
-      c.translate(20 + (i * 37) % 60, 60 + i * size * 1.15)
-      c.rotate((i % 3 - 1) * .08)
-      c.fillText(line, 0, 0)
-      c.restore()
+      const big = size * (i ? .55 + r() * .3 : 1.3)
+      y += big * 1.12
+      let x = 24 + r() * 90
+      for (const mark of line) {
+        c.save()
+        c.translate(x + (r() - .5) * 9, y + (r() - .5) * 16)
+        c.rotate((r() - .5) * .28)
+        c.scale(.82 + r() * .3, .85 + r() * .35)
+        c.font = 'bold ' + big + 'px KaiTi, DFKai-SB, cursive'
+        for (let k = 0; k < 3; k++) {
+          c.fillStyle = k ? 'rgba(140,40,30,.35)' : 'rgba(128,32,26,' + (.55 + r() * .4) + ')'
+          c.fillText(mark, (r() - .5) * 5 * k, (r() - .5) * 6 * k)
+        }
+        x += c.measureText(mark).width * (.85 + r() * .25)
+        c.restore()
+      }
     })
-    // Chalk breaks up over the rough render.
+    // Runs below a few strokes, then the grain of the wall breaking the paint.
+    for (let i = 0; i < 16; i++) { c.fillStyle = 'rgba(120,34,28,.3)'; c.fillRect(30 + r() * 360, 60 + r() * 300, 1 + r() * 2, 14 + r() * 50) }
     c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 2600; i++) { c.fillStyle = 'rgba(0,0,0,.8)'; c.fillRect((i * 97) % 256, (i * 57 + i * i) % 256, 1.6, 1.6) }
+    for (let i = 0; i < 9000; i++) { c.fillStyle = 'rgba(0,0,0,' + (.4 + r() * .6) + ')'; c.fillRect(r() * 512, r() * 512, 1 + r() * 3, 1 + r() * 3) }
     c.globalCompositeOperation = 'source-over'
   })
   return new T.MeshStandardMaterial({ map, transparent: true, roughness: .92, depthWrite: false })
@@ -153,12 +182,20 @@ export function stairServices(g: T.Group) {
     box(g, [stair.west + .05, first + .55, -3.45], [.07, .2, .14], iron)
     rod(g, [-3.05, ceiling, inner.north + .05], [-3.05, first + .2, inner.north + .05], .024, pipe, 8)
     wire(g, [[-3.05, first + 1.5, inner.north + .06], [-2.75, first + 1.9, inner.north + .07], [-2.2, first + 2.3, inner.north + .06]], .005, black)
+    // The green meshed window of P38, on the back wall of the half landing above the first floor.
+    const screen = new T.Group()
+    meshWindow(screen, { width: .72, height: .98 })
+    screen.position.set(stair.west + .045, (first + floorY(2)) / 2 + .62, -3.62)
+    screen.rotation.y = Math.PI / 2
+    // Lit live, so the floor's baked map keeps its layout until the floor is rebaked.
+    screen.traverse(o => { o.userData.excludeFromBake = true })
+    g.add(screen)
     // A fluorescent batten over the landing.
     box(g, [-2.2, ceiling - .025, -3.2], [.1, .045, 1.0], aged('#b7b2a0'))
     rod(g, [-2.2, ceiling - .065, -3.66], [-2.2, ceiling - .065, -2.74], .018, new T.MeshBasicMaterial({ color: '#e8e6d8' }), 8)
     // Red writing on the landing wall, as on the wall beside the flight in P38. The words are inferred.
     const words = [String.fromCodePoint(0x5929, 0x53f0), String.fromCodePoint(0x8acb, 0x52ff, 0x5806, 0x7269), '3' + String.fromCodePoint(0x6a13, 0x88dc, 0x8863), '385 2716']
-    const note = new T.Mesh(new T.PlaneGeometry(.8, .8), writing(words, 46))
+    const note = new T.Mesh(new T.PlaneGeometry(1.05, 1.05), writing(words, 78))
     note.position.set(-2.15, first + 1.35, inner.north + .004)
     g.add(note)
   })

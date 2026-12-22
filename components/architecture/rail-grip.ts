@@ -4,9 +4,9 @@ import * as T from 'three'
 import { tier } from '../../engine/quality'
 import { aged } from '../../materials/oxidation'
 
-export function railGrip(group: T.Group, points: number[][]) {
+export function railGrip(group: T.Group, points: number[][], radius = .023) {
   const curve = new T.CatmullRomCurve3(points.map(([x, y, z]) => new T.Vector3(x, y, z)))
-  const geo = new T.TubeGeometry(curve, points.length * (tier === 'low' ? 4 : 8), .023, tier === 'low' ? 8 : 16)
+  const geo = new T.TubeGeometry(curve, points.length * (tier === 'low' ? 4 : 8), radius, tier === 'low' ? 8 : 16)
   const { normal, uv } = geo.attributes
   const length = curve.getLength()
   const color = new T.BufferAttribute(new Float32Array(normal.count * 3), 3)
