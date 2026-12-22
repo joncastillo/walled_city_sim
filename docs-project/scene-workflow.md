@@ -18,7 +18,7 @@ ties or losses. Keep its best image. A round limit leaves the rest open.
 ## Before cutouts
 
 Use [Layout](../ai_automation/03_WORKFLOW_LAYOUT.md) within the assigned area.
-For the original lane, retain the agreed route and closed north passage.
+For the original lane, keep the north passage open to Tung Tau Tsuen Road.
 Check the resident plan against period views. The [map notes](map-block.md)
 describe a different block. Keep their calibration separate from the lane.
 For Building 2, use the [map and cutaways](../docs/reconstruction/kwong-wing/).

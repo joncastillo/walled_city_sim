@@ -8,13 +8,13 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
+import { tracedBlocks } from './traced-blocks'
 import { noticeAt, points } from './plan'
 import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
 import { surfaceSpots } from '../../kwong-ming/workshop/lane-surfaces'
 import { northBox } from '../../kwong-ming/workshop/end-runs'
 import { debris } from './debris'
-import { heap } from './heap'
 
 export function approach(shell: T.Group) {
   const r = random(432)
@@ -26,7 +26,8 @@ export function approach(shell: T.Group) {
   const concrete = dampConcrete()
   const pipeRadii:number[]=[]
   const glass = glow('#f1ca8a', 0.55)
-  for (let i = 1; i < points.length; i++) {
+  tracedBlocks(shell, concrete, plaster, tiles)
+  for (const i of [1, points.length - 1]) {
     const a = points[i - 1], b = points[i]
     const length = a.z - b.z
     const g = new T.Group()
@@ -149,8 +150,6 @@ export function approach(shell: T.Group) {
       const sign = new T.Mesh(new T.PlaneGeometry(1.57, 0.367), new T.MeshBasicMaterial({ map: lettering }))
       sign.position.set(0, 2.733, 0.104)
       g.add(tag(sign, 'road-sign-tung-tau-tsuen-road'))
-      // The north passage is shut here for now by a heap of rubbish across its mouth.
-      heap(g, half)
       tag(box(g, [0, 2.733, 0.073], [1.605, 0.397, 0.052], steel), 'road-sign-tung-tau-tsuen-road')
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)

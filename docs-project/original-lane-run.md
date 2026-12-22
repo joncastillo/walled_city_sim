@@ -2,7 +2,7 @@
 
 Open `http://localhost:5174/?area=lane`. Work on the 26 m of Kwong Ming
 Street between the two junctions. Match it to the reference photos before
-expanding. Keep the north passage shut. The experimental north block,
+expanding. Keep the north passage open to Tung Tau Tsuen Road. The experimental north block,
 temple and temple lanes are outside this run.
 
 ## Build the lane

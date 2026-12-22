@@ -1,12 +1,42 @@
-import { local, northExit } from '../../kwong-ming/workshop/map'
+import trace from '../../kwong-ming/workshop/trace.json'
+import { local, northExit, type Pixel } from '../../kwong-ming/workshop/map'
 import { gateHalfWidth, roadsideAt } from '../shops/plan'
 
-export const points = [
-  { x: 0, z: northExit },
-  local([701, 302]),
-  { x: -2.8, z: northExit - 19 },
+// Read the middle of the orange passage at its bends. The last two
+// opposing vertices of lots 5 and 3-4 mark the edge of Tung Tau Tsuen Road.
+const bends: Pixel[] = [
+  [703.5, 302], [692.2, 282], [681.4, 260], [666, 226],
+  [646.8, 179.4], [632, 138], [622.4, 117], [612.5, 81],
 ]
-export const gate = points[points.length - 1]
+const west = trace.lots.find(l => l.id === '5')!.at[1]
+const east = trace.lots.find(l => l.id === '3-4')!.at[0]
+export const gate = local([(west[0]+east[0])/2, (west[1]+east[1])/2])
+// Keep the last section square to the shop row, clear of the back walls.
+export const points = [
+  { x: 0, z: northExit }, ...bends.map(local),
+  { x: gate.x + 2.55, z: gate.z + 6.4 }, gate,
+]
+export const firstTurn = points[1].z
+export const lastTurn = points[points.length - 2].z
+export const approachLots = trace.lots.map(lot => ({
+  id: lot.id, height: 2.74 * lot.floors, ring: lot.at.map(p => local(p as Pixel)),
+})).filter(lot => lot.ring.some(p => p.z < firstTurn) && lot.ring.some(p => p.z > lastTurn))
+
+// Test the same footprints that form the walls. The middle of the
+// approach varies in width, especially at the cross lanes.
+function insideLot(x: number, z: number, r: number) {
+  return approachLots.some(({ ring }) => {
+    let inside = false
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[j], b = ring[i]
+      const dx = b.x - a.x, dz = b.z - a.z
+      if ((a.z > z) !== (b.z > z) && x < a.x + dx * (z - a.z) / dz) inside = !inside
+      const t = Math.max(0, Math.min(1, ((x-a.x)*dx + (z-a.z)*dz) / (dx*dx + dz*dz)))
+      if ((x-a.x-t*dx)**2 + (z-a.z-t*dz)**2 < r*r) return true
+    }
+    return inside
+  })
+}
 export const noticeAt = { x: 0.81, z: -3.4, width: 0.64 }
 
 export function centerAt(z: number) {
@@ -19,9 +49,9 @@ export function centerAt(z: number) {
 
 export function northAt(x: number, z: number, r: number) {
   if (z > northExit + 0.6) return false
-  if (Math.abs(z - northExit - .1) < .42 + r) return false
   if (roadsideAt(x - gate.x, z - gate.z, r)) return true
   const offset = x - centerAt(z)
+  if (z <= firstTurn && z >= lastTurn) return Math.abs(offset) < 1.55 - r && !insideLot(x, z, r)
   // The stair grille and its drum stand out from the left wall.
   if (Math.abs(z - northExit + 7) < 0.36 + r && offset < -0.78 + r) return false
   if (Math.abs(z - northExit + 5.55) < 0.35 + r && offset < -0.67 + r) return false

@@ -3,7 +3,7 @@
 ## Current scope
 
 Refine the original 26 m of Kwong Ming Street between the two junctions.
-Start in the playable lane with `?area=lane`. Keep the north passage shut.
+Start in the playable lane with `?area=lane`. Keep the north passage open to Tung Tau Tsuen Road.
 Use the [original lane brief](original-lane-run.md) for the boundary,
 photo targets and review rules.
 

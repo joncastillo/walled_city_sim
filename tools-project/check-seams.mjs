@@ -37,6 +37,14 @@ try {
     }
     for (let i=0;i<=100;i++) if (!openAt(-2.03*i/100,centre)) throw Error('Salon door blocked')
     for (const dz of [-.5,.5]) if (openAt(front,centre+dz)) throw Error('Walked through salon jamb')
+    // Continue past the former pole and the return of the demolished barber shop.
+    for (const x of [-1.06,-.85,-.64,-.42,0,.38]) {
+      for (let i=0;i<=440;i++) {
+        const z = -4.06 + i * .02
+        if (!openAt(x,z,.21,.006)) throw Error('Blocked pavement beside salon at '+[x,z])
+      }
+    }
+    if (openAt(1.12,3.55)) throw Error('Walked through the washstand')
     walk(0,.64,3.2,.64,'Provisions shop')
     if(openAt(2,-4.74,.21,0) || openAt(1.1,-3.54,.21,0) || openAt(1.1,-1.3,.21,0) || openAt(3.1,-3.8,.21,0))
       throw Error('Noodle workshop partition, windows or roller')
@@ -110,9 +118,13 @@ try {
       if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)
     }
     const { points, gate } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
-    // The north passage is shut at its mouth for now.
-    for (const x of [-.9, -.5, 0, .5, .9])
-      if (openAt(x, points[0].z)) throw Error('Walked through the shut north passage at ' + x)
+    const path = [{x:0,z:-18}, ...points, {x:gate.x,z:gate.z-1}]
+    for (const route of [path, [...path].reverse()]) {
+      x=route[0].x; z=route[0].z; y=0
+      for (const p of route.slice(1)) traverse(p.x,p.z)
+    }
+    if (placeAt(gate.x,gate.z-1) !== 'Tung Tau Tsuen Road') throw Error('Road missing')
+    if (openAt(1.3,points[0].z-1)) throw Error('Walked through north wall')
   })
   // Exercise the actual Vite asset URLs, including load and eviction.
   await page.evaluate(async () => {
