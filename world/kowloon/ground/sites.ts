@@ -22,7 +22,7 @@ export const sites = defineSites([
       for (const { y, items } of building.floors()) stand(root, y, items)
       applyMeiLight(root)
       // After the furniture stands, so it is lit and shaded with the room.
-      applyAreaLight(root)
+      applyAreaLight(litRooms(), root)
       // The meter bank, one meter for each of the building's units.
       const meters = new T.Group()
       meterBank(meters, building.units)

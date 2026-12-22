@@ -1,4 +1,4 @@
-// Path traced light for one of the places in world/kowloon/area-light/areas.ts: npm run bake:area -- clinic
+// Path traced light for one of the places in mei-building/areas.ts and kwong-ming/areas.ts: npm run bake:area -- clinic
 // Run it again after anything in the place changes. It exports the place as the game builds it, bakes it in Blender
 // on the graphics card and packs the maps beside areas.ts. Take the gpu claim first (docs-project/scene-workflow.md).
 //   --size 4096      size of the bake; the shipped copies are 2048 and 1024
@@ -40,15 +40,15 @@ try {
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } })
   await page.addInitScript(name => window.__areaExport = name, area)
-  await page.goto(server.resolvedUrls.local[0] + '?start=acupuncture&textures=high', { timeout: 240000 })
+  await page.goto(server.resolvedUrls.local[0] + '?textures=high&start=' + (folders[area] ? 'acupuncture' : 'provisions'), { timeout: 240000 })
   await page.waitForFunction(() => window.__areaData, null, { timeout: 600000, polling: 500 })
   data = await page.evaluate(() => JSON.stringify(window.__areaData))
 } finally { await browser?.close(); await server.close() }
 const room = resolve(work, 'room.json')
 writeFileSync(room, data)
-const meshes = JSON.parse(data)
-console.log(meshes.length, 'meshes,', meshes.filter(m => m.receives).length, 'receive light,', meshes.filter(m => m.shines).length, 'shine')
-if (!meshes.some(m => m.shines)) throw Error('No lit lamp found in the place')
+const { parts: meshes, lamps } = JSON.parse(data)
+console.log(meshes.length, 'meshes,', meshes.filter(m => m.receives).length, 'receive light,', meshes.filter(m => m.shines).length, 'shine,', lamps.length, 'lamps')
+if (!meshes.some(m => m.shines) && !lamps.length) throw Error('No lit lamp found in the place')
 if (args.includes('--export-only')) process.exit(0)
 
 const light = resolve(work, 'light.exr'), uv = resolve(work, 'uv.bin')
