@@ -22,6 +22,7 @@ import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
+import { stairDetail, stairServices } from './stair-detail'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -258,6 +259,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       // The worn dark sill behind the mosaic.
       span(entry, entry + .05, inner.north + .004, inner.north + .004 + up, 0, .045, wallFinish('cement', 91, '#5a574a', .3))
     })
+    // Up to the first floor the stair has its cheek, rail and soffit after P38.
+    if (n <= 1) stairDetail(g, n, entry)
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
@@ -267,14 +270,14 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const s = i % 8, at = ((i * 37) % 100) / 100
         box(g, [entry - s * stair.tread - .05 - ((i * 53) % 17) / 100, low + (s + 1) * rise + .008, inner.north + .06 + at * .84], [.018 + at * .02, .004, .01 + (i % 3) * .006], litter).rotation.y = i * 1.9
       }
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; n > 1 && i < 8; i++) {
         const front = entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
         box(g, [front - stair.tread / 2 - .012, y + .035, z], [stair.tread - .025, .07, .13], render)
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
     })
-    about(g, 'home-core-rail', () => {
+    if (n > 1) about(g, 'home-core-rail', () => {
       rod(g, [entry, low + .9, stair.mid - .09], [n ? stair.turn : head, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       if (!n) rod(g, [head, low + h / 2 + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
@@ -325,6 +328,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   // The shop's toilet, on the same stack.
   lavatories(.004, [toilets[1]])
   about(g, 'home-core-steps', () => flights(0))
+  stairServices(g)
 
   const starts = [0]
   for (let n = 1; n <= top; n++) {

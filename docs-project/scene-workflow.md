@@ -48,27 +48,37 @@ photo-match score and exact placement open until direct evidence appears.
 
 ## Hunyuan, then Blender
 
-Use Hunyuan for a first shape only. Do all later work in Blender.
+Pick the row that matches the object.
 
-1. Check the object's history first. If it has a Blender version, continue
-   from that. Do not run Hunyuan for it again.
-2. Build boxy, thin, hollow and glass objects in Blender from the photos.
-   Examples are televisions, cabinets, cisterns, rails and wire handles.
-3. For a solid, irregular shape such as a sack or pillow, make one Hunyuan
-   draft. If it is badly broken, make a second, then a third. Use a cleaner
-   mask, a tighter crop or another photo each time. Stop at the first draft
-   that is not badly broken, or after three.
-4. Compare the drafts with the photo from the front, 55 and 90 degrees.
-   Select the best one and record the reason. Use it as a guide for size and
-   shape. If all three are badly broken, build from the photos.
-5. Revise in Blender. Fix the shape, then the materials, then check the
-   object in its room. Score each revision against the photo.
+| Object | Start with |
+| --- | --- |
+| Already has a Blender version | That Blender version |
+| Box, cabinet, television, cistern, rail, wire, glass | Blender, from the photos |
+| Sack, pillow, lumpy or irregular solid | Hunyuan |
+
+Hunyuan steps:
+
+1. Make one draft.
+2. Badly broken? Make another with a cleaner mask or a different photo.
+   Three drafts is the limit.
+3. Select the best draft. Use it as a size and shape guide in Blender.
+
+Blender steps:
+
+1. Fix the shape.
+2. Paint the surface with [h3.py](textures/common.md#local-comfyui-setup).
+3. Check the object in its room.
+4. Score it against the photo.
 
 Post every draft and revision with its GLB on the
-[review page](../tools-project/visual-review/progress.md). Name the stages
-`Hunyuan 256 / Draft 1`, then `Revision 1 / Blender`. Set `phase` to
-`hunyuan` or `blender`. ComfyUI runs one job at a time for all agents.
-Cancel only your own jobs.
+[review page](../tools-project/visual-review/progress.md).
+
+| Work | Stage name | Phase |
+| --- | --- | --- |
+| Hunyuan draft | `Hunyuan 256 / Draft 1` | `hunyuan` |
+| Blender revision | `Revision 1 / Blender` | `blender` |
+
+All agents share one ComfyUI queue. Cancel only your own jobs.
 
 ## Before cutouts
 
