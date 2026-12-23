@@ -143,3 +143,4 @@ No database login: every line below still needs its score, note and image record
 | road-passage-riser | 76.0% | No change: riser with sockets, saddles and branches; seen mostly from far below |
 | road-passage-shutter | 79.0% | No change: slatted shutter in guides with drum box, handle and hasp |
 | road-passage-upper-walls | 77.0% | Flat pale floor-slab strips replaced with stained, damp, broken concrete edges |
+| road-passage-walls | 76.0% | Blocky salt squares on the damp line replaced with soft blooms and round grains at twice the resolution |
