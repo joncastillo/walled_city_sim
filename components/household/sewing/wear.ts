@@ -96,6 +96,29 @@ const sat = `
   wearRough = .9;
 `
 
+// The clock's cover glass: the painted-on streaks broken and faded to a soft sheen, dust settled inside the lower rim,
+// a yellow film of smoke, and no hard points of lamp light.
+const glint = `
+  diffuseColor.a *= .22 + .3 * smoothstep(.4, .75, wFbm(wearAt * 38.));
+  wearRough = .55;
+`
+const dome = `
+  float low = smoothstep(10.47, 10.33, wearAt.y + (wFbm(wearAt * 29.) - .5) * .09);
+  float speck = step(.74, wNoise(wearAt * 520.));
+  diffuseColor.rgb = mix(vec3(.36, .28, .15), vec3(.14, .11, .06), speck);
+  diffuseColor.a = .025 + .07 * smoothstep(.45, .75, wFbm(wearAt * 17.)) + low * (.16 + .3 * speck);
+  wearRough = .34 + .4 * low;
+`
+const clockCase = `
+  float chip = smoothstep(.67, .685, wFbm(wearAt * 61.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.14, .1, .06), chip);
+  float dust = smoothstep(.3, .9, wearUp.y);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.22, .19, .15), dust * .75);
+  diffuseColor.rgb *= 1. - .35 * smoothstep(.45, .72, wFbm(wearAt * 23. + 5.));
+  wearRough = mix(.34, .85, max(dust, chip));
+  wearBump = -.0006 * chip;
+`
+
 type Layer = [name: RegExp, key: string, glsl: string]
 const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
@@ -106,6 +129,8 @@ const layers: Record<string, Layer[]> = {
   'sw-sacks': [[/sw-burlap/, 'jute', jute]],
   'sw-machine': [[/sw-black-japan/, 'japan', japan], [/sw-wood-/, 'shellac', shellac]],
   'sw-hatchwin': [[/sw-paint-(frame|reveal)/, 'gloss', gloss], [/sw-wood-/, 'shellac', shellac]],
+  // Only the workshop's copy of the brothel's clock: the brothel builds its own without this.
+  'br-clock': [[/br-clockshine/, 'glint', glint], [/br-clockglass/, 'dome', dome], [/br-clockcase/, 'clockcase', clockCase]],
   'sw-cupboard': [[/sw-wood-/, 'shellac', shellac]],
   'sw-cartons': [[/sw-cardboard/, 'board', board]],
 }
