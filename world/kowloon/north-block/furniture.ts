@@ -2,7 +2,8 @@ import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { lampPost } from '../../../components/street/lamp-post'
-import { bicycle } from '../../../components/street/bicycle'
+import { bicycle, bicycleLoad } from '../../../components/street/bicycle'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { paintedPaving } from '../../../materials/street'
 import { shops } from './shops'
 
@@ -42,7 +43,11 @@ export function furniture(scene: T.Scene) {
   const bikes: [number, string, boolean][] = [[-20.5, '#2d2f31', false], [-12.2, '#5d2723', true], [14.8, '#22382f', false], [30, '#2d2f31', true]]
   for (const [i, [x, color, through]] of bikes.entries()) {
     if ((low && i % 2) || !clear(x)) continue
-    const bike = bicycle(color, through)
+    // Working bicycles: a boxed delivery one, one carrying a gas cylinder, two left bare.
+    const bike = bicycleLoad(bicycle(color, through), (['box', 'none', 'cylinder', 'none'] as const)[i])
+    const shade = contactShadow(1.85, .4)
+    shade.position.set(x, .094, .86)
+    root.add(shade)
     bike.position.set(x, .09, .86)
     bike.rotation.set(.09, i % 2 ? .04 : -.05, 0)
     root.add(bike)
