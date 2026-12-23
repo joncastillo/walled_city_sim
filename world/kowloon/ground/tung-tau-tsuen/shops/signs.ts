@@ -28,6 +28,7 @@ const colors = [
 // How each board on this row was made. Materials and wear are inferred.
 const styles: Partial<Record<number, BoardStyle>> = {
   6: { kind: 'plank', seed: 6, frame: '#6a3a26' },
+  8: { kind: 'enamel', seed: 8, frame: '#3e4a44' },
 }
 // Rotate upright boards into landscape slots so letters use the long axis.
 const columns = 4
