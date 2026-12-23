@@ -1,4 +1,4 @@
-import { loosen } from '../../../../components/signs/pasted-paper'
+import { loosen, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
@@ -106,6 +106,7 @@ function bill(seed: number) {
   const sheet = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
   sheet.name = translation
   loosen(sheet, seed)
+  pasteSmear(sheet, .24, .34, seed)
   tag(sheet, 'poster-bill-' + ['drains', 'flat', 'bonesetter', 'buyer', 'tailor', 'movers', 'tutor', 'repairs', 'domestic', 'dentist'][trade])
   return sheet
 }
