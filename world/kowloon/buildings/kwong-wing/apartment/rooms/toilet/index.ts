@@ -37,12 +37,13 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     span(west, west + .012, north, side - .03, y, y + 1.6, lining)
     span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, lining)
     // U15: a raised pan, ribbed foot rests and two high vent grilles.
-    span(west + .2, west + .75, north + .17, north + .73, y, y + .072, tiles)
+    const plinth = n === 1 ? .023 : .072
+    span(west + .2, west + .75, north + .17, north + .73, y, y + plinth, tiles)
     const pan = new T.Group()
     if (n === 1) floorPan(pan)
     else squatPan(pan, 0, 0)
     pan.rotation.y = Math.PI / 2
-    pan.position.set(west + .475, y + .072, north + .45)
+    pan.position.set(west + .475, y + plinth, north + .45)
     g.add(pan)
     for (const z of [north + .28, north + .52]) {
       span(west, west + .012, z - .10, z + .10, y + 2.18, y + 2.36, '#252825')
