@@ -44,6 +44,7 @@ function grimyGlass() {
         diffuseColor.rgb *= mix(vec3(1.), vec3(.34, .29, .2), clamp(soot * .9 + streak * .45 + speck, 0., 1.));`)
       .replace('* (1. - .45 * dirt) * (1. - .3 * run);', '* (1. - .45 * dirt) * (1. - .3 * run) * (1. - .86 * bar) * (1. - .45 * across) * (1. - .6 * soot) * (1. - .35 * streak);')
   }
+  m.name = 'sh3-glass'
   m.customProgramCacheKey = () => 'sh3-glass'
   return m
 }

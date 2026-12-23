@@ -170,3 +170,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-corner-door | 82.0% | paint split to cream and timber, kicked foot with dents and heel marks, grime at the knob; painted chips removed; DB record pending |
 | b1-3f-corner-floor | 76.0% | screed bays with joints, walked path from the door to the shelves, grit and lint at the edges; DB record pending |
 | b1-3f-corner-walls | 82.0% | limewash, cement repairs, cracks and damp by world position break the scan repeat; noise hash fixed so no facets; DB record pending |
+| b1-3f-corner-window | 80.0% | deep plaster surround and board sill, crisp bars with lit edges and soot; rack and broom moved off the window; DB record pending |

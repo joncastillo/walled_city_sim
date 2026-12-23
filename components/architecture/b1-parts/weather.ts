@@ -1,7 +1,7 @@
 // Wear laid over any finish by world position, so two floors sharing one Blender part are never marked alike.
 // The GLSL given runs after the colour is known. It may read wearAt (metres), wearUp (the world normal) and the
-// noise functions, change diffuseColor, set wearRough or wearMetal (left below zero to keep the finish's own) and
-// set wearBump, a height in metres that tilts the light.
+// noise functions, change diffuseColor, set wearRough or wearMetal (left below zero to keep the finish's own), set
+// wearBump, a height in metres that tilts the light, and scale what the finish gives off itself by wearGlow.
 import * as T from 'three'
 import { cloneFinish } from '../../../engine/lighting/surface-bake'
 
@@ -38,7 +38,7 @@ export function weathered<M extends T.Material>(source: M, key: string, glsl: st
     shader.vertexShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       wearAt = (modelMatrix * vec4(transformed, 1.)).xyz;
       wearNormal = mat3(modelMatrix) * objectNormal;`)
-    shader.fragmentShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\nfloat wearRough = -1.;\nfloat wearMetal = -1.;\nfloat wearBump = 0.;\n' + noise + shader.fragmentShader
+    shader.fragmentShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\nfloat wearRough = -1.;\nfloat wearMetal = -1.;\nfloat wearBump = 0.;\nfloat wearGlow = 1.;\n' + noise + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec3 wearUp = normalize(wearNormal);
@@ -46,6 +46,8 @@ export function weathered<M extends T.Material>(source: M, key: string, glsl: st
       }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       if (wearRough >= 0.) roughnessFactor = wearRough;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance *= wearGlow;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), rx = cross(sy, normal), ry = cross(normal, sx);
