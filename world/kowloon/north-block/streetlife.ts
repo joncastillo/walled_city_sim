@@ -3,6 +3,8 @@ import { roadKerbside } from './road-kerbside'
 import { roadShops } from './road-shops'
 import { roadVehicles } from './road-vehicles'
 import { streetProps } from './street-props'
+import { handcart, sackTruck } from '../../../components/street/handcart'
+import { tag } from '../../../engine/tag'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
@@ -89,23 +91,13 @@ function stall(kind: Produce[], seed: number, width = 1.8) {
   return g
 }
 
-// A two wheel handcart standing against the wall with a tray of goods and a bulb. Front faces +z.
+// A two wheel handcart parked along the wall with a load on it and a bulb on a stick.
 function cart(kind: Produce, seed: number) {
-  const g = new T.Group(), r = random(seed)
-  bx(g, wood, 0, .7, 0, 1.2, .08, .55)
-  bx(g, wood, 0, .8, .28, 1.2, .2, .03)
-  bx(g, wood, 0, .8, -.28, 1.2, .2, .03)
-  for (const sx of [-1, 1]) {
-    const w = new T.Mesh(new T.CylinderGeometry(.32, .32, .05, 14), iron)
-    w.rotation.z = Math.PI / 2
-    w.position.set(sx * .62, .32, 0)
-    g.add(w)
-    bx(g, wood, sx * .45, .68, .75, .04, .04, 1.2).rotation.y = 0
-  }
-  bx(g, iron, 0, 1.4, -.25, .03, 1.4, .03)
-  bulb(g, 0, 1.55, -.1)
-  if (!low) heap(g, kind, [0, .74, 0], [1.05, .45], 2, r)
-  else bx(g, sack, 0, .84, 0, 1, .14, .4)
+  const g = handcart(seed), r = random(seed)
+  bx(g, iron, -.58, 1.15, .25, .025, 1.0, .025)
+  bulb(g, -.5, 1.55, .15)
+  if (!low) heap(g, kind, [-.1, .68, 0], [.95, .44], 2, r)
+  else bx(g, sack, -.1, .77, 0, .9, .14, .4)
   return g
 }
 
@@ -135,8 +127,17 @@ export async function streetLife(scene: T.Scene) {
     c.position.set(x, .09, .82)
     blockers.push({ x, z: .82, hw: .85, hd: .5 })
     c.rotation.y = i % 2 ? .05 : -.04
-    root.add(c)
+    root.add(tag(c, 'ttt-handcart'))
   })
+  // Sack trucks left against the fronts by whoever is delivering.
+  for (const [i, x] of [-23.2, 3.9, 27.9].entries()) {
+    if ((low && i) || !free(x)) continue
+    const truck = sackTruck(i !== 1)
+    truck.position.set(x, .09, 1.02 + (x < -20 ? .5 : 0))
+    truck.rotation.y = i * .08 - .06
+    root.add(tag(truck, 'ttt-handcart'))
+    blockers.push({ x, z: truck.position.z, hw: .3, hd: .28 })
+  }
   streetProps(root, blockers, free, low)
   roadVehicles(root, blockers, low)
   roadShops(scene, root, blockers, free, low)
