@@ -5,6 +5,7 @@ import { living } from './live'
 import { brushHead, wood } from './things'
 import type { Clip } from '../people/clip'
 import motionData from './tester-motion.json'
+import plan from './tester-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 // How far up the handle from the head the left hand holds, in each step.
@@ -12,12 +13,12 @@ const grips: Record<string, number> = { sight: .72, sweep: .72, look: .2, shake:
 const length = 1.35
 
 export function brushTester() {
-  const { g, self, motion, face, run } = living('porter', { top: '#c4885a' }, motionData as Clip)
+  const { g, self, motion, face, run } = living('porter', { top: '#c4885a' }, motionData as Clip, 0, plan)
   const { bones } = self
   const handle = new T.Mesh(new T.CylinderGeometry(.013, .013, length, 8), wood), head = brushHead()
   head.scale.setScalar(1.5)
   g.add(handle, head)
-  const q = new T.Vector3(), L = new T.Vector3(), R = new T.Vector3(), way = new T.Vector3(), bristle = new T.Vector3(), across = new T.Vector3()
+  const q = new T.Vector3(), L = new T.Vector3(), R = new T.Vector3(), way = new T.Vector3(), bristle = new T.Vector3(), across = new T.Vector3(), axis = new T.Vector3()
   const up = new T.Vector3(0, 1, 0), basis = new T.Matrix4(), side = new T.Vector3()
   const palm = (hand: 'L' | 'R', out: T.Vector3) => {
     g.worldToLocal(bones[`hand${hand}`].getWorldPosition(out))
@@ -54,7 +55,11 @@ export function brushTester() {
     g.updateMatrixWorld(true)
     palm('L', L)
     palm('R', R)
-    // Head end of the handle: beyond the left hand, in line with both; upright on the floor while leant on.
+    // Close the fingers round the handle and run it through them. The hand on the hip keeps its own wrist.
+    way.subVectors(L, R).normalize()
+    axis.subVectors(g.localToWorld(q.copy(L)), g.localToWorld(side.copy(R)))
+    g.worldToLocal(self.grip('L', axis, L))
+    if (off < .5) g.worldToLocal(self.grip('R', axis, R))
     way.subVectors(L, R).normalize()
     way.lerp(q.set(0, -1, 0), off).normalize()
     const before = motion.at(time - t - .05).beat
@@ -72,6 +77,16 @@ export function brushTester() {
     across.crossVectors(bristle, way).normalize()
     side.crossVectors(across, bristle)
     head.quaternion.setFromRotationMatrix(basis.makeBasis(across, bristle, side))
+    // Looking it over, the right hand leaves the handle to draw its fingers along the tufts and back.
+    const testing = beat === 'look' ? ease(held / .6) * ease((now.hold - held) / .6) : 0
+    if (testing > 0) {
+      q.copy(head.position).addScaledVector(across, .11 * Math.sin(held * 2.8)).addScaledVector(bristle, .095)
+      bones.handR.quaternion.identity()
+      self.reach('R', g.localToWorld(R.lerp(q, testing)))
+      self.close('R', T.MathUtils.lerp(.8, .35 + .15 * Math.sin(held * 5.6), testing))
+      // Eyes on the tufts.
+      bones.head.rotateX(-.3 * testing)
+    }
   })
   return g
 }

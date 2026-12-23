@@ -497,7 +497,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   for (let n = 0; n <= top; n++) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
-  dampWell(g, 2, [inside, outer], floorY(2) - .2, floorY(3) - .2)
+  for (const n of [2, 3]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))

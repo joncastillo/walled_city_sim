@@ -78,7 +78,14 @@ function atTable(who: PersonName, clothes: Clothes, clip: Clip) {
 // Each turn a tile is drawn from the wall, looked at and put out in the middle, where it stays for the round.
 function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
   const person = living(who, clothes, clip), { g, self, motion, run } = person
-  const tile = () => new T.Mesh(new T.BoxGeometry(.028, .018, .038), ivory)
+  const back = new T.MeshStandardMaterial({ color: '#2f7a52', roughness: .5 })
+  // Ivory faces on a green back, a little over size so a turn can be followed from across the room.
+  const tile = () => {
+    const mesh = new T.Mesh(new T.BoxGeometry(.034, .016, .046), ivory)
+    const under = new T.Mesh(new T.BoxGeometry(.035, .008, .047), back)
+    under.position.y = -.011
+    return mesh.add(under)
+  }
   const drawn = tile(), out = clip.beats.filter(beat => beat.pose.startsWith('discard'))
   const discards = out.map((_, i) => {
     const mesh = tile()
@@ -86,7 +93,7 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
     return mesh
   })
   g.add(stool(), drawn, ...discards)
-  const palm = handsOf(g, self.bones), at = new T.Vector3()
+  const at = new T.Vector3()
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .4) * ease((now.hold - held) / .4)
@@ -104,9 +111,11 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
     breathe(person, time, dt, beat === 'chat' ? 'talk' : beat, laugh)
     g.updateMatrixWorld(true)
     drawn.visible = holding || beat === 'draw'
+    drawn.rotation.x = beat === 'see' ? -1.1 * ease(now.t / now.travel) : 0
     if (holding) {
-      palm('R', at)
-      drawn.position.set(at.x, at.y - .025, at.z + .035)
+      // Between the fingertips, tipped towards their own eyes while they look at it.
+      g.worldToLocal(self.bones.tipsR.getWorldPosition(at))
+      drawn.position.set(at.x + .008, at.y - .014, at.z + .012)
     } else drawn.position.set(-.12, .77, .5)
     const clock = time % motion.duration
     out.forEach((beat, i) => discards[i].visible = clock >= beat.start + beat.travel)
@@ -117,8 +126,17 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
 function cook(who: PersonName, clothes: Clothes) {
   const person = living(who, clothes, stove as Clip), { g, self, motion, run } = person
   const handle = rod(.008, wood), scoop = new T.Mesh(new T.SphereGeometry(.032, 10, 6, 0, Math.PI * 2, Math.PI / 2), steel)
-  g.add(handle.mesh, scoop)
+  // What is frying, pushed round the pan by the ladle.
+  const greens = new T.MeshStandardMaterial({ color: '#6f8a34', roughness: .7 }), meat = new T.MeshStandardMaterial({ color: '#a4542c', roughness: .6 })
+  const food = Array.from({ length: 22 }, (_, i) => {
+    const bit = new T.Mesh(new T.BoxGeometry(.022 + .012 * (i % 3), .01, .016), i % 3 ? greens : meat)
+    bit.rotation.set(.3 * Math.sin(i * 7), i * 2.4, .3 * Math.cos(i * 5))
+    return bit
+  })
+  g.add(handle.mesh, scoop, ...food)
+  let turned = 0
   const palm = handsOf(g, self.bones), at = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3()
+  const way = new T.Vector3(), q = new T.Vector3()
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .5)
@@ -136,9 +154,17 @@ function cook(who: PersonName, clothes: Clothes) {
     palm('R', at)
     // The ladle points down into the pot, and tips up to the lips to taste.
     const up = beat === 'taste' ? ease(now.t / now.travel) : beat === 'think' ? 1 - ease(now.t / now.travel) : 0
-    tip.copy(at).add(mouth.set(.015, -.17, .13).lerp(new T.Vector3(.025, .08, -.11), up))
-    handle.between(at, tip)
+    tip.copy(at).add(mouth.set(.015, -.17, .13).lerp(new T.Vector3(.02, .04, -.08), up))
+    // The fingers close round the handle, and a little of it stands out above them.
+    way.subVectors(g.localToWorld(q.copy(tip)), g.localToWorld(mouth.copy(at)))
+    g.worldToLocal(self.grip('R', way, at))
+    handle.between(q.subVectors(at, tip).setLength(.06).add(at), tip)
     scoop.position.copy(tip)
+    if (beat === 'stir') turned += dt * 1.3
+    food.forEach((bit, i) => {
+      const angle = i * 2.4 + turned * (.6 + .4 * (i % 4) / 3), out = .02 + .085 * Math.sqrt((i + .5) / food.length)
+      bit.position.set(.09 + out * Math.cos(angle), .968 + .006 * (i % 3), .44 + out * Math.sin(angle))
+    })
   })
   return g
 }

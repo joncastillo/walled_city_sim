@@ -375,6 +375,9 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
   let moves = 0
   scene.onBeforeRender = function (...args) {
     restore()
+    // The loading screen draws one frame with nothing left out, to send every mesh to the graphics card
+    // before play (engine/send-all.ts).
+    if (scene.userData.nothingHidden) return before.apply(this, args)
     const renderer = args[0], camera = args[2], pass = ++passes
     const ground = grounds.get(camera)
     // The player's view and the wet street's reflection ask the graphics card. A test can switch that off.

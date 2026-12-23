@@ -86,12 +86,46 @@ def consultdesk(m):
     for i in range(3):
         y = .665 - i * .14
         box((.32, y, .251), (.29, .134, .006), m['black'], .001)
-        box((.32, y, .256), (.272, .12, .012), m['rosewood'], .006)
-        box((.32, y, .261), (.23, .08, .003), m['rosewood'], .002)
+        # The middle drawer was left pulled out.
+        out = .115 if i == 1 else 0
+        if out:
+            for dx in (-.128, .128):
+                box((.32 + dx, y - .008, .25 + out / 2), (.012, .085, out), m['wood'], .002)
+            box((.32, y - .048, .25 + out / 2), (.25, .006, out), m['wood'], .001)
+            random.seed(52)
+            for k in range(7):
+                box((.29 + random.uniform(-.02, .02), y - .042 + k * .0022, .25 + out * .5), (.15, .0012, out * .75), m[('pages', 'mount', 'linen')[k % 3]], 0, random.uniform(-.12, .12))
+            lathe(.405, y - .045, .25 + out * .55, [(.001, 0), (.028, 0), (.028, .022), (.024, .027), (.001, .027)], m['red'], 24)
+            for k in range(3):
+                rod((.215 + k * .013, y - .037, .262), (.222 + k * .016, y - .037, .25 + out - .02), .0045, m[('brass', 'black', 'silver')[k]], 8)
+        box((.32, y, .256 + out), (.272, .12, .012), m['rosewood'], .006)
+        box((.32, y, .261 + out), (.23, .08, .003), m['rosewood'], .002)
         for dx in (-.035, .035):
-            rod((.32 + dx, y, .262), (.32 + dx, y, .272), .006, m['brass'], 10)
-        rod((.285, y - .006, .274), (.355, y - .006, .274), .0035, m['brass'], 8)
-        rod((.32, y + .032, .262), (.32, y + .032, .266), .006, m['brass'], 10)
+            rod((.32 + dx, y, .262 + out), (.32 + dx, y, .272 + out), .006, m['brass'], 10)
+        rod((.285, y - .006, .274 + out), (.355, y - .006, .274 + out), .0035, m['brass'], 8)
+        rod((.32, y + .032, .262 + out), (.32, y + .032, .266 + out), .006, m['brass'], 10)
+        if i == 0:
+            # A key left in the top lock, its paper tag on a loop of string.
+            rod((.32, y + .032, .266), (.32, y + .032, .282), .0035, m['brass'], 8)
+            rod((.32, y + .045, .282), (.32, y + .02, .282), .006, m['brass'], 10)
+            rod((.32, y + .02, .282), (.345, y - .03, .283), .0012, m['cord'], 5)
+            box((.352, y - .048, .283), (.026, .038, .002), m['mount'], 0)
+    # A woven basket of spoiled paper stands in the knee space.
+    bx, bz = -.33, .1
+    for k in range(26):
+        a = k * TAU / 26
+        for turn in (.45, -.45):
+            rod((bx + .09 * math.cos(a), .012, bz + .09 * math.sin(a)), (bx + .12 * math.cos(a + turn), .27, bz + .12 * math.sin(a + turn)), .0036, m['cork'], 5)
+    for h, r in ((.012, .09), (.14, .106), (.27, .12)):
+        for k in range(28):
+            a, b = k * TAU / 28, (k + 1) * TAU / 28
+            rod((bx + r * math.cos(a), h, bz + r * math.sin(a)), (bx + r * math.cos(b), h, bz + r * math.sin(b)), .007 if h != .14 else .004, m['biscuit'], 6)
+    lathe(bx, .006, bz, [(.001, 0), (.09, 0)], m['wood'], 28)
+    random.seed(19)
+    for k in range(11):
+        c = (bx + random.uniform(-.05, .05), .13 + k * .011, bz + random.uniform(-.05, .05))
+        pts = [tuple(c[n] + random.uniform(-.038, .038) for n in range(3)) for _ in range(6)]
+        solid('crumpled', pts, [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 5), (3, 2, 5), (0, 3, 5), (0, 5, 4), (0, 4, 1)], m['mount' if k % 3 else 'pages'], smooth=False)
     box((-.17, .66, .24), (.6, .08, .014), m['rosewood'], .004)
     rod((-.2, .66, .248), (-.2, .66, .262), .012, m['brass'], 12)
 
@@ -359,6 +393,20 @@ def ceilfan(m):
         box((.1245 * math.cos(a), 2.233, .1245 * math.sin(a)), (.004, .024, .008), m['black'], 0, -a)
     lathe(0, 2.172, 0, [(.001, 0), (.028, .004), (.034, .018)], m['cream'], 24)
     lathe(0, 2.45, 0, [(.014, 0), (.04, .02), (.045, .045)], m['cream'], 24)
+    # A round wooden block under the rose, and the twisted flex clipped along the ceiling to the wall.
+    lathe(0, 2.497, 0, [(.001, 0), (.084, 0), (.09, .01), (.086, .023)], m['rosewood'], 40)
+    random.seed(77)
+    run = [(.06, 2.504, .05)] + [(.075 + random.uniform(-.006, .006), 2.508 - (.006 if k % 2 else 0), .06 + k * .122) for k in range(9)]
+    run.append((.076, 2.505, 1.03))
+    for a, b in zip(run, run[1:]):
+        for side, mat in ((-.0038, 'black'), (.0038, 'biscuit')):
+            rod((a[0] + side, a[1], a[2]), (b[0] + side, b[1], b[2]), .0042, m[mat], 8)
+    for k in range(1, 9, 2):
+        x, y, z = run[k + 1]
+        box((x, 2.51, z), (.036, .012, .014), m['cream'], .002)
+    # The motor's lower cap and its maker's badge.
+    lathe(0, 2.152, 0, [(.001, 0), (.012, .001), (.022, .01), (.028, .022)], m['brass'], 24)
+    lathe(0, 2.172, 0, [(.028, 0), (.052, .008), (.07, .018), (.084, .019)], m['cream'], 40)
     for h in (.012, .068):
         lathe(0, 2.19 + h, 0, [(.122, 0), (.127, .004), (.122, .008)], m['rust'], 40)
     for i in range(4):
@@ -372,6 +420,15 @@ def ceilfan(m):
         n = len(outline)
         faces = [tuple(range(n)), tuple(range(n, n * 2))] + [(k, (k + 1) % n, (k + 1) % n + n, k + n) for k in range(n)]
         solid('blade', verts, faces, m['rosewood'], [[(outline[v % n][0], outline[v % n][1] + .5) for v in f] for f in faces], False)
+        # A cane panel framed in each blade, browned and split.
+        cane = [(.275, -.034), (.43, -.038), (.462, -.022), (.462, .022), (.43, .038), (.275, .034)]
+        under = [at_(r, w, 2.2132 - (r - .17) * .045 + w * .2) for r, w in cane]
+        common.mesh('cane', under, [tuple(range(len(cane)))[::-1], tuple(range(len(cane)))], finish=m['cork'], smooth=False)
+        for p_, q_ in zip(under, under[1:] + under[:1]):
+            rod(p_, q_, .0035, m['biscuit'], 6)
+        for k in range(1, 6):
+            w = -.034 + k * .0113
+            rod(at_(.278, w, 2.2122 - .108 * .045 + w * .2), at_(.458, w * .9, 2.2122 - .288 * .045 + w * .2), .0011, m['wood'], 5)
         for r, w in ((.195, -.022), (.195, .022), (.23, 0), (.1, -.014), (.1, .014)):
             lathe(*at_(r, w, 2.199 + w * .2), [(.001, 0), (.0075, .0035)], m['steel'], 8)
         rod(at_(.24, -.056, 2.211), at_(.44, -.061, 2.202), .0022 + i * .0006, m['dust'], 6)

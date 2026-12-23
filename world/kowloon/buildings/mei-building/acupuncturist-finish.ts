@@ -39,6 +39,8 @@ function surface(name: 'carton' | 'teal' | 'gate' | 'plaster' | 'iron', strength
 const dressed = new Map<T.Material, T.Material>()
 function dress(material: T.MeshStandardMaterial) {
   if (material.name === 'acu-sacking') return pbrFinish(jute, 'prop-jute-sack', { color: '#c9b898', normal: 1.3, key: 'stock', envMapIntensity: .15, vertexColors: true })
+  // Printed slips lie on the card: see through where the picture is clear, and never hide each other.
+  if (material.name.startsWith('acu-slips')) Object.assign(material, { transparent: true, depthWrite: false, alphaTest: .05 })
   const relief = reliefs[material.name]
   if (!relief || material.userData.textured) return material
   if (!dressed.has(material)) {
@@ -67,10 +69,38 @@ export type AcupuncturistShell = {
   window: Hole, cornerWindow: Hole, washroomDoor: { from: number, to: number },
 }
 
+const mix1 = (a: number, b: number, t: number) => a + (b - a) * t
+
+// Crack segments [ax, ay, bx, by, half width a, half width b] in metres, binned in 10 cm cells.
+function settlementCracks() {
+  const cells = new Map<number, number[][]>()
+  const grow = (x: number, y: number, heading: number, width: number, steps: number, seed: number) => {
+    for (let i = 0; i < steps; i++) {
+      const turn = heading + (hash(seed, i, 181) - .5) * 1.5, run = .03 + hash(seed, i, 183) * .05
+      const next = [x + Math.cos(turn) * run, y + Math.sin(turn) * run]
+      const segment = [x, y, next[0], next[1], width * (1 - i / steps), width * (1 - (i + 1) / steps)]
+      for (let cx = Math.floor((Math.min(x, next[0]) - .01) / .1); cx <= Math.floor((Math.max(x, next[0]) + .01) / .1); cx++)
+        for (let cy = Math.floor((Math.min(y, next[1]) - .01) / .1); cy <= Math.floor((Math.max(y, next[1]) + .01) / .1); cy++) {
+          const key = cx + cy * 100
+          if (!cells.has(key)) cells.set(key, [])
+          cells.get(key)!.push(segment)
+        }
+      if (width > .0012 && hash(seed, i, 187) > .74)
+        grow(next[0], next[1], turn + (hash(seed, i, 189) > .5 ? .9 : -.9), width * (1 - i / steps) * .6, Math.ceil((steps - i) * .6), seed * 31 + i + 1)
+      ;[x, y] = next
+    }
+  }
+  // From the ceiling corner, the dado and the openings downwards and across.
+  for (const [i, [x, y, heading]] of [[.3, 2.54, -1.2], [1.35, 2.5, -2.0], [2.05, 1.9, -.9], [3.1, 2.55, -1.8], [3.75, 2.1, -2.5], [.1, 1.0, .5], [2.7, 1.05, -1.3]].entries())
+    grow(x, y, heading, .0032, 13, i + 3)
+  return cells
+}
+
 // The home's walls, floor and ceiling, painted by the shared surface module. A P-H3-Image wrap of each scored lower
 // in a blind comparison.
 function procedural() {
   // 3.84 m along by 2.56 m up: distemper over a faded green oil dado, rubbed at chair height and damp at the foot.
+  const cracks = settlementCracks()
   const wall = wallFinish((u, v) => {
     const x = u * 3.84, y = v * 2.56, grain = fbm(u, v, 240, 160, 37, 3), cloud = fbm(u, v, 9, 6, 41, 5), edge = fbm(u, v, 60, 40, 43, 4)
     const top = 1.1 + (fbm(u, v, 70, 5, 65, 3) - .5) * .035, dado = y < top
@@ -93,8 +123,45 @@ function procedural() {
     color = mix(color, [58, 60, 42], smooth(.56, .7, fbm(u, v, 80, 54, 115, 4)) * Math.max(smooth(2.25, 2.56, y), 1 - smooth(.05, .5, y)) * .8)
     const streak = smooth(.62, .8, fbm(u, v, 46, 3, 59, 4)) * smooth(1.5, 2.4, y)
     color = mix(color, [126, 106, 72], streak * .45)
-    const crack = 1 - smooth(.001, .0035, Math.abs(fbm(u, v, 7, 5, 61, 5) - .5))
-    color = mix(color, [78, 68, 50], crack * smooth(.52, .62, fbm(u, v, 5, 4, 63)) * .8); h -= crack * .08
+    // Settlement cracks: short straight runs that wander, fork and thin out to nothing.
+    let crack = 0
+    for (const [ax, ay, bx, by, wa, wb] of cracks.get(Math.floor(x / .1) + Math.floor(y / .1) * 100) ?? []) {
+      const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+      const d = Math.hypot(x - ax - dx * t + (grain - .5) * .004, y - ay - dy * t + (edge - .5) * .004), w = wa + (wb - wa) * t
+      crack = Math.max(crack, (1 - smooth(w * .4, w * 1.6, d)) * Math.min(1, w / .0016))
+    }
+    color = mix(color, [74, 64, 48], crack * .85); h -= crack * .09
+    color = mix(color, [214, 208, 188], crack * smooth(.5, .7, grain) * .2)
+    // What years of living leave. 'box' is 1 inside a rectangle whose edges wander by 'torn' metres.
+    const box = (x0: number, x1: number, y0: number, y1: number, torn: number) =>
+      smooth(-.004, .004, Math.min(x - x0, x1 - x, y - y0, y1 - y) + (edge - .5) * torn)
+    // Newsprint pasted over damp patches, yellowed, its columns still ruled.
+    for (const [x0, x1, y0, y1] of [[.46, .93, 1.24, 1.58], [.86, 1.19, 1.42, 1.86], [2.9, 3.36, .42, .72]]) {
+      const on = box(x0, x1, y0, y1, .045)
+      if (!on) continue
+      const col = Math.floor((x - x0) / .055), inCol = ((x - x0) % .055) / .055, row = Math.floor(y / .009)
+      const type = inCol > .1 && inCol < .9 && y % .009 < .005 && hash(Math.floor(x / .006), row, 171) > .34 ? 1 : 0
+      const head = y1 - y < .07 && y1 - y > .025 && hash(Math.floor(x / .022), col > 3 ? 1 : 0, 173) > .3 ? 1 : 0
+      let sheet = mix([186, 170, 128], [204, 192, 156], cloud)
+      sheet = mix(sheet, [92, 80, 62], Math.max(type * .6, head * .75))
+      sheet = mix(sheet, [132, 100, 56], smooth(.5, .68, fbm(u, v, 13, 9, 177, 4)) * .7)
+      color = mix(color, sheet, on); h += on * .045; rough = mix1(rough, .92, on)
+      color = mix(color, [96, 78, 52], (box(x0 - .006, x1 + .006, y0 - .006, y1 + .006, .045) - on) * .5)
+    }
+    // Pale squares where pictures hung, each under its nail.
+    for (const [x0, x1, y0, y1] of [[1.62, 1.95, 1.42, 1.86], [2.52, 2.76, 1.6, 1.78], [3.42, 3.7, 1.3, 1.66]]) {
+      const on = box(x0, x1, y0, y1, .006)
+      color = mix(color, [204, 196, 168], on * .55)
+      color = mix(color, [118, 100, 72], (box(x0 - .012, x1 + .012, y0 - .02, y1 + .006, .02) - on) * .4)
+      const nail = Math.hypot(x - (x0 + x1) / 2, y - y1 - .045)
+      color = mix(color, [44, 34, 26], 1 - smooth(.006, .01, nail))
+      color = mix(color, [132, 80, 42], (1 - smooth(.001, .006, Math.abs(x - (x0 + x1) / 2))) * box(0, 9, y1 - .06, y1 + .04, 0) * .55)
+    }
+    // A child's height pencilled against the wall, a mark a birthday.
+    for (const [i, at] of [.86, .94, 1.01, 1.07, 1.16, 1.22].entries()) {
+      const mark = box(2.14, 2.2 + (i % 3) * .014, at - .0022, at + .0022, .002) + box(2.23, 2.255, at - .008, at + .008, .01) * smooth(.45, .6, grain + edge * .3)
+      color = mix(color, [62, 58, 56], Math.min(1, mark) * .8)
+    }
     const line = 1 - smooth(.008, .016, Math.abs(y - 1.1 + (edge - .5) * .006))
     color = mix(color, [106, 66, 50], line * (1 - chip))
     return { color: color.map(c => c * (.94 + grain * .12 + (x % 1.9 < .5 && dado ? .012 : 0))), height: h, rough }
@@ -109,8 +176,20 @@ function procedural() {
     color = mix(color, [176, 168, 146], smooth(.66, .7, fbm(u, v, 40, 40, 101, 4)) * .5)
     const crack = hash(i, j, 103) > .9 ? 1 - smooth(.004, .012, Math.abs(fbm(u, v, 14, 14, 107, 5) - .5)) : 0
     color = mix(color, [58, 48, 36], crack)
+    // A few tiles have been lifted and filled with cement, a few have lost a corner, and none wears alike.
+    const lost = hash(i, j, 131) > .955
+    const cement = mix([72, 70, 62], [102, 98, 86], fbm(u, v, 110, 110, 137, 3))
+    if (lost) color = mix(color, cement, smooth(.04, .12, Math.min(x - i, i + 1 - x, y - j, j + 1 - y) + (fbm(u, v, 70, 70, 139, 3) - .5) * .3))
+    const cx = Math.round(x), cy = Math.round(y)
+    const chip = hash(cx % 16, cy % 16, 149) > .8 ? 1 - smooth(.16, .2, Math.hypot(x - cx, y - cy) + (fbm(u, v, 80, 80, 151, 3) - .5) * .35) : 0
+    color = mix(color, [92, 84, 68], chip)
+    // Grime packed into the joints and out over the arrises, grey water marks, and bits trodden in.
+    const dirt = smooth(.42, .7, fbm(u, v, 9, 9, 157, 5))
+    color = mix(color, [52, 44, 32], (1 - smooth(.04, .2, Math.min(x - i, i + 1 - x, y - j, j + 1 - y))) * dirt * .75)
+    color = mix(color, [112, 102, 84], smooth(.6, .63, fbm(u, v, 6, 6, 163, 5)) * (1 - smooth(.63, .7, fbm(u, v, 6, 6, 163, 5))) * .6)
+    color = mix(color, [40, 32, 22], smooth(.79, .82, fbm(u, v, 130, 130, 167, 2)) * (.25 + dirt * .4))
     color = mix([66, 56, 42], color, face)
-    return { color: color.map(c => c * (.93 + grain * .14)), height: face * .3 - crack * .08 + hash(i, j, 109) * .03, rough: face > .5 ? .34 + smooth(.4, .7, fbm(u, v, 6, 6, 113, 4)) * .45 : .92 }
+    return { color: color.map(c => c * (.93 + grain * .14)), height: face * .3 - crack * .08 + hash(i, j, 109) * .03 - (lost ? .08 : 0) - chip * .12, rough: face > .5 ? .34 + smooth(.4, .7, fbm(u, v, 6, 6, 113, 4)) * .45 : .92 }
   }, 1.6, 1.6, 0, 1024, .12, .35)
   // A painted concrete slab, 2.4 m a picture: board marks, hairline cracks, pale tide marks and thin soot.
   const ceiling = wallFinish((u, v) => {
@@ -126,8 +205,24 @@ function procedural() {
     color = mix(color, [126, 122, 110], flake)
     const crack = (1 - smooth(.0008, .003, Math.abs(fbm(u, v, 4, 4, 151, 6) - .5))) * smooth(.5, .62, fbm(u, v, 3, 3, 157))
     color = mix(color, [80, 74, 62], crack)
-    return { color: color.map(c => c * (.95 + grain * .1)), height: .6 + (grain - .5) * .025 - flake * .2 - joint * .1 - crack * .1, rough: .94 }
-  }, 2.4, 2.4, 0, 768, .12, .3)
+    // Where the flat above leaks: tide rings one inside another, brown at the rim, and black mould spotting the wet.
+    const wet = fbm(u, v, 3, 2, 163, 5) + (fbm(u, v, 30, 30, 167, 3) - .5) * .05
+    const soaked = smooth(.56, .575, wet)
+    color = mix(color, [146, 126, 90], soaked * .32)
+    for (const [at, strength] of [[.566, .55], [.605, .32], [.65, .22]]) color = mix(color, [98, 70, 40], (1 - smooth(.002, .009, Math.abs(wet - at))) * strength)
+    const spot = smooth(.68, .76, fbm(u, v, 190, 190, 173, 3)) * smooth(.58, .68, wet)
+    color = mix(color, [66, 68, 52], spot * .6)
+    // The wettest concrete has spalled away from its bars, which rust and stain what is round them.
+    const gone = fbm(u, v, 9, 9, 179, 4) * .7 + wet * .3 + (fbm(u, v, 50, 50, 181, 3) - .5) * .1
+    const hole = smooth(.625, .635, gone), edge = smooth(.605, .625, gone) * (1 - hole)
+    const rib = 1 - smooth(.07, .12, Math.abs(((u * 16 + v * .9) % 1) - .5))
+    color = mix(color, [182, 176, 158], edge * .55)
+    color = mix(color, mix([92, 84, 70], [134, 124, 104], fbm(u, v, 120, 120, 191, 2)), hole)
+    color = mix(color, mix([96, 48, 22], [150, 84, 38], grain), hole * rib)
+    color = mix(color, [52, 44, 32], hole * (1 - smooth(.635, .655, gone)) * .75)
+    const height = .6 + (grain - .5) * .025 - flake * .2 - joint * .1 - crack * .1 + edge * .15 - hole * .45 + hole * rib * .3
+    return { color: color.map(c => c * (.95 + grain * .1)), height, rough: .94 }
+  }, 2.4, 2.4, 0, 1024, .2, .3)
   return { wall, floor, ceiling }
 }
 
@@ -203,6 +298,10 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
   const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
   for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
+  // Waybills, tags, sack marks, cobwebs and what has dropped, laid onto them, by tools-project/blender/b1/acu-stock-bits.py.
+  part(g, 'acu-bits-cartons', 'room-cartons')
+  part(g, 'acu-bits-herbs', 'room-herb-trays')
+  part(g, 'acu-bits-sacks', 'room-sacks')
   // Tins, flasks, plank and basket above the set, and anything else still plain.
   texturise(g)
   g.traverse(o => { o.userData.excludeFromBake = true })

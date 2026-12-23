@@ -127,13 +127,50 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
           float band = 1. - smoothstep(.0072, .0088, abs(above));
           finish = mix(finish, ${vec('#4a2220')} * (.85 + .3 * shNoise(metres * 40.)), band * (.95 - .5 * smoothstep(.7, .9, shNoise(metres * 17.))));
           finish *= 1. + .5 * (1. - smoothstep(.0012, .0024, abs(above - .0095))) - .3 * (1. - smoothstep(.0012, .0026, abs(above + .0105)));
+          // Years of the dado: newer paint slapped over old damage, chalky fading, the rub of shoulders and
+          // bundles, and drips of the last coat running down from the line.
+          float dadoIn = 1. - smoothstep(-.012, -.009, above);
+          float repaint = shNoise(metres * vec2(2.3, 3.1) + 31.) + (shNoise(metres * 38.) - .5) * .09;
+          finish *= mix(vec3(1.), vec3(1.3, 1.16, 1.02), dadoIn * smoothstep(.66, .672, repaint));
+          float chalk = smoothstep(.45, .8, shNoise(metres * 3.4 + 5.) * .7 + shNoise(metres * 13.) * .3);
+          finish = mix(finish, finish * .6 + ${vec('#8d6a68')} * .42, dadoIn * chalk * .6);
+          float rub = exp(-pow((roomHeight - .82 - (shNoise(metres * 2.) - .5) * .25) / .13, 2.));
+          finish *= mix(vec3(1.), vec3(.55, .47, .42), dadoIn * rub * smoothstep(.35, .75, shNoise(metres * vec2(5., 14.))) * .85);
+          float run = floor(metres.x / .023), reach = shHash(vec2(run, 4.));
+          float drip = step(.8, shHash(vec2(run, 9.))) * (1. - smoothstep(.0022, .0038, abs(fract(metres.x / .023) - .5) * .023))
+            * (1. - smoothstep(.04 + .2 * reach, .05 + .2 * reach, -above)) * step(above, -.008);
+          finish *= 1. - .3 * drip;
         }` : ''}
-        ${render ? `finish = mix(finish, ${vec(render)} * 1.25, 1. - smoothstep(.03, .09, pigment.r - pigment.g));` : ''}
+        ${render ? `{
+          float bare = 1. - smoothstep(.03, .09, pigment.r - pigment.g);
+          // Where paint has gone the sandy render shows its grain, with darker grit and pale lime.
+          float grit = shNoise(metres * 190.), sand = shNoise(metres * 55.) * .6 + grit * .4;
+          vec3 under = ${vec(render)} * 1.25 * (.62 + .76 * sand);
+          under = mix(under, ${vec('#3f362b')}, smoothstep(.74, .86, shNoise(metres * 120. + 3.)) * .8);
+          // In the middle of the bigger falls the render has come away too, down to the brick and its mortar.
+          float core = bare;
+          for (int k = 0; k < 4; k++) {
+            vec3 next = texture2D(map, vMapUv + vec2(k < 2 ? (k == 0 ? .012 : -.012) : 0., k > 1 ? (k == 2 ? .012 : -.012) : 0.)).rgb;
+            core += 1. - smoothstep(.03, .09, next.r - next.g);
+          }
+          core = smoothstep(.58, .66, core / 5. * (.45 + 1.1 * shNoise(metres * 5. + 8.)));
+          vec2 lay = vec2(metres.x / .22 + .5 * mod(floor(metres.y / .068), 2.), metres.y / .068), in1 = fract(lay);
+          float joint = max(1. - smoothstep(.02, .05, min(in1.x, 1. - in1.x) + (sand - .5) * .05), 1. - smoothstep(.08, .18, min(in1.y, 1. - in1.y) + (sand - .5) * .15));
+          vec3 brick = mix(${vec('#86432c')}, ${vec('#a8684a')}, shHash(floor(lay))) * (.6 + .8 * sand);
+          under = mix(under, mix(brick, ${vec('#8f867a')} * (.7 + .6 * sand), joint), core);
+          finish = mix(finish, under, bare);
+          // The lip of the old paint throws its shadow into the hollow.
+          vec3 over = texture2D(map, vMapUv + vec2(-.0012, .004)).rgb;
+          finish *= 1. - .5 * bare * smoothstep(.03, .09, over.r - over.g);
+        }` : ''}
         finish *= tone * (.86 + .28 * cloud);
         finish = mix(finish, ${vec('#8d7d66')} * (.6 + .8 * shNoise(metres * 300.)), smoothstep(.05, .35, pit) * .85);
         finish *= (1. - .22 * smoothstep(.5, 1., pit)) * (1. + .7 * max(0., -pit));
         // Brush marks in the paint, along the run, and uneven fading a hand or two across.
-        float brush = shNoise(metres * vec2(9., 240.) + shNoise(metres * 4.) * 3.), wash = shNoise(metres * 4.3 + 21.) * .6 + shNoise(metres * 17.) * .4;
+        ${name === 'wall' ? `// A wall is rolled and slapped on in short strokes every way, never ruled sideways.
+        vec2 swirl = metres + vec2(shNoise(metres * 6.), shNoise(metres * 6. + 7.)) * .16;
+        float brush = mix(shNoise(swirl * vec2(95., 17.)), shNoise(swirl.yx * vec2(70., 21.) + 3.), smoothstep(.35, .65, shNoise(metres * 5. + 2.))) * .65 + shNoise(metres * 130.) * .35,` :
+        'float brush = shNoise(metres * vec2(9., 240.) + shNoise(metres * 4.) * 3.),'} wash = shNoise(metres * 4.3 + 21.) * .6 + shNoise(metres * 17.) * .4;
         finish *= (.91 + .18 * brush) * mix(vec3(.86, .84, .8), vec3(1.14, 1.12, 1.12), smoothstep(.25, .75, wash));
         finish *= clamp(1. + .9 * (shDepth(metres + vec2(0., .005), cloud) - shDepth(metres - vec2(0., .005), cloud)), .45, 1.5);
         ${peel ? `{
@@ -209,7 +246,10 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
           vec3 a0 = texture2D(map, vMapUv).rgb, a1 = texture2D(map, vMapUv + east1).rgb, a2 = texture2D(map, vMapUv + up1).rgb;
           float g0 = 1. - smoothstep(.02, .1, a0.r - a0.g);
           slope += vec2(1. - smoothstep(.02, .1, a1.r - a1.g) - g0, 1. - smoothstep(.02, .1, a2.r - a2.g) - g0)
-            * (-${(peel / 1000).toFixed(4)} / (.0016 * 1.8));` : ''}
+            * (-${(peel / 1000).toFixed(4)} / (.0016 * 1.8));
+          // Grain on the bare render.
+          float grain0 = shNoise(metres * 120.);
+          slope += g0 * vec2(shNoise((metres + vec2(.002, 0.)) * 120.) - grain0, shNoise((metres + vec2(0., .002)) * 120.) - grain0) * (.0022 / .002);` : ''}
           normal = normalize(normal - slope.x * east - slope.y * up);
         }`)
   }

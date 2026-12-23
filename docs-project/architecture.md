@@ -205,6 +205,18 @@ all its rays (`still` in `engine/pick-index.ts`). On the same walk the most
 one frame paid fell from 15 ms to about 3 ms, and steps over 16 ms from 42 of
 91 checks to 2 of 244 steps. The answer arrives up to three frames later.
 
+A picture, a mesh or a shader goes to the graphics card the first time it
+comes into view, and that frame waits for it. On the same walk that was 192 MB
+of pictures and 187 MB of mesh numbers. On a computer at High with full
+loading the loading screen now sends the scene ahead, nearest the start first
+(`engine/send-all.ts`, called from `apps-project/main.ts`): it draws frames
+with one more group of objects kept in whatever the view. It stops after 12 s,
+because a card busy with other work takes minutes; the rest goes during play
+as before. With no limit (`?card=all`) 19,742 meshes and 3,699 pictures were
+on the card before play, against 7,565 and 1,558. `?card=later` is the old
+way. The time on a free card was not measured: the card was at 100% with
+another program on 2026-12-24.
+
 On High graphics on a computer the graphics card itself says what is hidden
 (`engine/occlusion-cull.ts`, switched on in `apps-project/main.ts`). Before a
 view is drawn, the large faces of still, solid meshes are drawn into a depth

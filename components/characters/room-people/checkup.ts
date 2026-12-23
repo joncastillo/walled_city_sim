@@ -102,8 +102,8 @@ function doctor() {
           // Two or three strokes over the crown, then away.
           const here = ease(t / now.travel) * ease((now.travel + 1.9 - t) / .6)
           const stroke = Math.sin(Math.max(0, held) * 7.5)
-          on(right, kid.head, 0, .19, -.02 + .035 * stroke, here, [.005, .004 + .012 * Math.abs(stroke), .02])
-          wrist = -.8 * here
+          on(right, kid.head, 0, .165, -.01 + .035 * stroke, here, [.005, -.006 + .008 * Math.abs(stroke), .02])
+          wrist = -1.05 * here
         }
       }
       if (now.beat === 'write') {
@@ -207,6 +207,14 @@ function child() {
     const great = beat === 'breathe' ? Math.sin(Math.PI * ease(held / 2.6)) : 0
     const flinch = beat === 'listen1' ? bump(t - now.travel * .8, 0, 1.1) : 0
     bones.torso.rotateX(.018 * Math.sin(time * 1.9) + .09 * great + .09 * flinch)
+    // While the doctor listens: peeps down at the cold disc, looks away across the room, then back.
+    if (beat === 'listen1' || beat === 'listen2') bones.head.rotateX(-.3 * bump(t - now.travel, 1.6, 3.4))
+    if (beat === 'listen2' || beat === 'listen3') {
+      const away = bump(t - now.travel, beat === 'listen2' ? 3 : .8, beat === 'listen2' ? 4.2 : 2.6)
+      bones.head.rotateY((beat === 'listen2' ? -.45 : .55) * away)
+      // And squirms.
+      bones.torso.rotateZ(.05 * Math.sin(held * 3.1) * settled)
+    }
     // Hands lie along the thighs.
     bones.handL.rotation.set(-.3, 0, 0)
     bones.handR.rotation.set(-.3, 0, 0)

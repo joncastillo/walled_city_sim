@@ -11,6 +11,8 @@ import { shrine } from '../../../../components/household/shrine'
 import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
 import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
+import { comb, combFinish } from '../../../../components/props/barber-tools'
+import { hairCurler } from '../../../../components/props/hair-curler'
 
 const depthX = () => layout.depth - .02
 
@@ -36,9 +38,9 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   room.add(tray)
   for (let i = 0; i < 9; i++) {
     const a = r() * 6.28, d = r() * .055
-    const roller = new T.Mesh(new T.CylinderGeometry(.012, .012, .05, 10), plastic(['#d77f9c', '#5f8fbd', '#e5d27a'][i % 3], .7))
-    roller.rotation.set(Math.PI / 2 + (r() - .5) * .3, 0, r() * 3)
-    roller.position.set(tray.position.x + Math.cos(a) * d * 1.2, top + .03 + (i > 5 ? .02 : 0), tray.position.z + Math.sin(a) * d)
+    const roller = hairCurler(['#d77f9c', '#5f8fbd', '#e5d27a'][i % 3], .052, .0125)
+    roller.rotation.set((r() - .5) * .3, r() * 3, 0)
+    roller.position.set(tray.position.x + Math.cos(a) * d * 1.2, top + .033 + (i > 5 ? .023 : 0), tray.position.z + Math.sin(a) * d)
     room.add(roller)
   }
 
@@ -49,8 +51,10 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   jar.position.set(x + .03, top + .055, 1.24)
   room.add(jar)
   for (let i = 0; i < 6; i++) {
-    const comb = box(room, [jar.position.x + (r() - .5) * .03, top + .08, jar.position.z + (r() - .5) * .03], [.008, .15, .03], plastic(['#1c1b19', '#a33a2a', '#2c4b6b'][i % 3], .4))
-    comb.rotation.set((r() - .5) * .5, r() * 3, (r() - .5) * .5)
+    const one = comb(combFinish((['black', 'tortoise', 'red'] as const)[i % 3]), .17, .03)
+    one.position.set(jar.position.x + (r() - .5) * .022, top + .09, jar.position.z + (r() - .5) * .022)
+    one.rotation.set((r() - .5) * .34, r() * 3, Math.PI / 2 + (r() - .5) * .34, 'YXZ')
+    room.add(one)
   }
   said('shop-combs')
   rod(room, [x - .02, top, 1.47], [x - .02, top + .006, 1.47], .055, '#d8d2c2', 24)

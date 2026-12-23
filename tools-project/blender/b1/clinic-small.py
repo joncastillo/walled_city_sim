@@ -235,6 +235,18 @@ def cabinet_jars(m):
         else:
             lathe(x, top + tall + .008, -.02, [(.046, 0), (.05, .008), (.046, .016), (.028, .024), (.008, .027), (.012, .04), (.001, .046)], m[glaze], 40)
         lathe(x, top + tall * .875, -.02, [(.061, 0), (.053, tall * .028), (.046, tall * .052)], m['dust'], 40)
+        z = -.02
+        if i % 2:
+            # The tie's knot and two loose ends hang down the front.
+            rod((x - .006, top + tall + .005, z + .051), (x + .006, top + tall + .005, z + .051), .006, m['cord'], 8)
+            for end in ((x - .019, top + tall - .03, z + .063), (x + .012, top + tall - .045, z + .066)):
+                rod((x, top + tall + .004, z + .054), end, .0022, m['cord'], 6)
+                rod(end, (end[0], end[1] - .008, end[2]), .0034, m['cord'], 6, .0015)
+        else:
+            # A red paper strip seals the lid to the neck, a little askew.
+            for a, b in (((x - .004, top + tall - .014, z + .0475), (x, top + tall + .016, z + .0505)), ((x, top + tall + .016, z + .0505), (x + .002, top + tall + .033, z + .029))):
+                verts = [(a[0] - .009, a[1], a[2]), (a[0] + .009, a[1], a[2]), (b[0] + .009, b[1], b[2]), (b[0] - .009, b[1], b[2])]
+                common.mesh('seal', verts, [(0, 1, 2, 3)], finish=m['red'])
         for a0, wide, lo, hi in ((-.82, .055, .34, .7), (-.68, .022, .3, .74)):
             glint = []
             for h in (tall * lo, tall * (lo + hi) / 2, tall * hi):
@@ -250,6 +262,21 @@ def cabinet_jars(m):
         faces = [(j * (n + 1) + k, j * (n + 1) + k + 1, (j + 1) * (n + 1) + k + 1, (j + 1) * (n + 1) + k) for j in range(6) for k in range(n)]
         uvs = [[(i * .25 + (v % (n + 1)) / n * .25, (v // (n + 1)) / 6) for v in f] for f in faces]
         common.mesh('label', verts, faces, uvs, m['labels'])
+    # A paper of sliced root left open in front of the jars, its corners turned up.
+    random.seed(31)
+    px, pz = -.055, .108
+    pts = [(-.07, .006, -.055), (.0, .001, -.058), (.068, .012, -.05), (-.072, .001, .0), (0, .001, 0), (.07, .002, .004), (-.064, .01, .052), (.004, .001, .056), (.072, .005, .05)]
+    common.mesh('paper', [(px + a, top + .001 + b, pz + c) for a, b, c in pts], [(0, 3, 4, 1), (1, 4, 5, 2), (3, 6, 7, 4), (4, 7, 8, 5)], finish=m['mount'])
+    for k in range(46):
+        a, r = random.uniform(0, TAU), .046 * math.sqrt(random.random())
+        cx, cz = px + r * math.cos(a) * 1.1, pz + r * math.sin(a) * .8
+        high = top + .003 + .011 * max(0, 1 - r / .046) * random.random()
+        rad = random.uniform(.006, .011)
+        lean = random.uniform(-.004, .004)
+        rod((cx, high, cz), (cx + lean, high + .0028, cz + lean), rad, m[('biscuit', 'biscuit', 'cork', 'rouge', 'linen')[k % 5]], 9)
+    # A few slices have strayed on to the lacquer.
+    for cx, cz in ((.045, .13), (.062, .085), (-.15, .14)):
+        rod((cx, top + .001, cz), (cx, top + .0035, cz), .008, m['cork'], 9)
     # The tin: rolled seams, a recessed lid, a red and gilt face.
     box((.355, top + .085, -.03), (.11, .168, .11), m['red'], .012)
     for h in (.006, .164):
@@ -322,6 +349,23 @@ def calendar(m):
     box((x, 1.79, .039), (.182, .016, .012), m['steel'], .003)
     for dx in (-.05, .05):
         rod((x + dx * 1.5, 1.79, .044), (x + dx * 1.5, 1.79, .049), .005, m['brass'], 10)
+    # A pencil hangs on its string from the clamp, for marking the days.
+    hang = [(x - .092, 1.792, .046), (x - .118, 1.74, .045), (x - .124, 1.66, .03), (x - .122, 1.585, .026), (x - .121, 1.55, .022)]
+    for a, b in zip(hang, hang[1:]):
+        rod(a, b, .0018, m['cord'], 6)
+    foot = hang[-1]
+    rod(foot, (x - .119, 1.456, .022), .0062, m['thermos'], 8)
+    rod((x - .119, 1.456, .022), (x - .1186, 1.436, .022), .0062, m['biscuit'], 8, .0016)
+    rod((x - .1186, 1.436, .022), (x - .1185, 1.429, .022), .0016, m['black'], 8, .0002)
+    rod((foot[0], foot[1] - .004, foot[2]), (foot[0], foot[1] + .008, foot[2]), .0068, m['steel'], 8)
+    # Yesterday's leaf, torn off and tucked behind the card.
+    for a, b, c, d in [((x + .088, 1.55, .006), (x + .158, 1.535, .012), (x + .172, 1.64, .02), (x + .098, 1.655, .006))]:
+        common.mesh('leaf', [a, b, c, d], [(0, 1, 2, 3)], finish=m['mount'])
+        for k in range(3):
+            t = .25 + k * .22
+            lerp = lambda p, q, f: tuple(p[n] + (q[n] - p[n]) * f for n in range(3))
+            left, right = lerp(a, d, t), lerp(b, c, t)
+            rod(tuple(v + (.0012 if n == 2 else 0) for n, v in enumerate(lerp(left, right, .2))), tuple(v + (.0012 if n == 2 else 0) for n, v in enumerate(lerp(left, right, .8 - k * .15))), .0022 if k == 1 else .0012, m['red' if k == 1 else 'black'], 5)
     rod((x - .05, 1.82, .006), (x, 1.87, .008), .0016, m['cord'])
     rod((x + .05, 1.82, .006), (x, 1.87, .008), .0016, m['cord'])
     rod((x, 1.87, .0), (x, 1.87, .02), .004, m['rust'])
@@ -472,6 +516,25 @@ def coat(m):
     x, y, z = surface(.42, .235, .02)
     rod((x, y - .03, z), (x - .003, y + .03, z), .005, m['navy'])
 
+    # A folded newspaper stands up out of the right-hand pocket.
+    def leaf(s0, s1, low, high, lift, lean):
+        a, b = surface(s0, low, lift), surface(s1, low, lift)
+        verts = [a, b, (b[0] + lean, b[1] + high, b[2] + .006), (a[0] + lean, a[1] + high * .93, a[2] + .006)]
+        common.mesh('paper', verts, [(0, 1, 2, 3)], finish=m['mount'])
+        for k in range(5):
+            f = .2 + k * .16
+            l = tuple(verts[0][n] + (verts[3][n] - verts[0][n]) * f + (.0012 if n == 2 else 0) for n in range(3))
+            r = tuple(verts[1][n] + (verts[2][n] - verts[1][n]) * f + (.0012 if n == 2 else 0) for n in range(3))
+            end = tuple(l[n] + (r[n] - l[n]) * (.88 if k % 2 else .7) for n in range(3))
+            rod(tuple(l[n] + (r[n] - l[n]) * .1 for n in range(3)), end, .0028 if k == 4 else .0011, m['black'], 4)
+    leaf(.33, .62, .66, .085, .008, .012)
+    leaf(.45, .72, .66, .06, .007, .024)
+    # Both pegs are screwed to a varnished rail on the wall, and the coat's hanging loop goes over its peg.
+    box((.015, 1.832, .009), (.52, .062, .018), m['wood'], .005)
+    for x in (-.225, -.08, .12, .255):
+        rod((x, 1.832, .018), (x, 1.832, .021), .0055, m['brass'], 12)
+    loop = [(-.2, peak - .01, .075), (-.192, 1.875, .078), (-.18, 1.884, .08), (-.168, 1.875, .078), (-.16, peak - .01, .075)]
+    seam(loop, .0035, m['linen'])
     # The pink towel on the second peg, folded over once.
     def towel(u, v, lift):
         fold = .013 * math.sin(u * 10 + 1.2 * math.sin(v * 4)) * (.25 + v) + .004 * math.sin(u * 23 + v * 9)

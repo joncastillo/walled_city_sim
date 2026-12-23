@@ -262,6 +262,31 @@ for z in (-.175, .17):
 lathe(-.5, -.02, [(.001, .004), (.11, .004), (.13, .02), (.12, .06), (.085, .085), (.16, .12), (.172, .127)], enamel)
 lathe(-.5, -.02, [(.172, .127), (.176, .131), (.166, .133), (.08, .093), (.001, .09)], rim)
 
+# A patient's cloth slippers kicked off beside the couch, on the open side.
+felt = common.material('couchSlipperCloth', '#23262f', roughness=.96)
+sole = common.material('couchSlipperSole', '#b59a6a', roughness=.85)
+inside = common.material('couchSlipperLining', '#6a2a24', roughness=.95)
+
+
+def slipper(cx, cz, turn):
+    ct, st = math.cos(turn), math.sin(turn)
+    at = lambda a, b, y: (cx + a * ct + b * st, y, cz - a * st + b * ct)
+    n = 28
+    # Toe toward +b; narrower at the waist and the heel.
+    outline = [(math.sin(k * math.tau / n) * (.046 + .007 * math.cos(k * math.tau / n)), math.cos(k * math.tau / n) * .118) for k in range(n)]
+    for name, lo, hi, grow, mat in (('sole', .001, .016, 1.04, sole), ('welt', .016, .022, 1.0, felt)):
+        verts = [at(a * grow, b * grow, h) for h in (lo, hi) for a, b in outline]
+        faces = [(k, (k + 1) % n, (k + 1) % n + n, k + n) for k in range(n)] + [tuple(range(n))[::-1], tuple(range(n, n * 2))]
+        common.mesh(name, verts, faces, finish=mat, smooth=False)
+    common.mesh('lining', [at(a * .9, b * .92, .0226) for a, b in outline], [tuple(range(n))], finish=inside, smooth=False)
+    # The cloth upper humps over the toes.
+    grid('upper', 14, 10, lambda s, t: at((s - .5) * 2 * (.051 - .016 * t * t), .004 + t * .11, .022 + math.sin(s * math.pi) ** .6 * (.043 - .03 * t * t * t)), felt, .2)
+    grid('mouth', 14, 2, lambda s, t: at((s - .5) * .104, .004 - t * .008, .022 + math.sin(s * math.pi) ** .6 * (.043 + .003 * t)), sole, .2)
+
+
+slipper(.5, .47, 2.75)
+slipper(.68, .5, 3.4)
+
 bpy.ops.object.select_all(action='SELECT')
 bpy.context.view_layer.objects.active = bpy.context.scene.collection.objects[0]
 bpy.ops.object.join()

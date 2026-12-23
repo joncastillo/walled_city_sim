@@ -3,6 +3,7 @@
 // and it goes back again. The second pair run part of a loop behind the first, and the one at the end further still.
 import * as T from 'three'
 import { living } from './live'
+import { rod } from './seated'
 import { brushHead, steel, fibre } from './things'
 import type { Clip } from '../people/clip'
 import type { PersonName } from '../people'
@@ -34,7 +35,20 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       stem.position.set(Math.cos(i * 2.4) * .004 * Math.sqrt(i), .03, Math.sin(i * 2.4) * .004 * Math.sqrt(i))
       bundle.add(stem)
     }
-    g.add(passed, own, shears, bundle)
+    // The thread and tuft being drawn through, and what the shears cut off.
+    const thread = rod(.0014, fibre), tuft = new T.Group()
+    for (let i = -2; i <= 2; i++) {
+      const stem = new T.Mesh(new T.CylinderGeometry(.0022, .0022, .09, 4), fibre)
+      stem.rotation.z = i * .12
+      stem.position.set(i * .006, .03, 0)
+      tuft.add(stem)
+    }
+    const clippings = Array.from({ length: 14 }, (_, i) => {
+      const bit = new T.Mesh(new T.BoxGeometry(.003, .003, .022), fibre)
+      bit.rotation.set(i * 1.9, i * 2.7, i)
+      return bit
+    })
+    g.add(passed, own, shears, bundle, thread.mesh, tuft, ...clippings)
     const L = new T.Vector3(), R = new T.Vector3(), q = new T.Vector3()
     const palm = (side: 'L' | 'R', out: T.Vector3) => {
       g.worldToLocal(bones[`hand${side}`].getWorldPosition(out))
@@ -47,7 +61,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
     run((clock, dt) => {
       const time = clock + late
       const length = motion.duration, at = time % length
-      let snip = 0
+      let snip = 0, drawing = 0
       const now = motion.apply(time, (now, left, right) => {
         const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
         const beatTime = time + phase
@@ -55,6 +69,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
         if (busy && role === 'a') {
           // Draw a tuft through: down to the hole, pull up and out.
           const u = (beatTime * .8) % 1, pull = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
+          drawing = work
           right.y += .1 * pull * work
           right.x += .07 * pull * work
           left.x += .008 * Math.sin(beatTime * 5) * work
@@ -120,6 +135,15 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       shears.children.forEach((arm, i) => { arm.rotation.y = (i ? 1 : -1) * (.05 + .22 * Math.abs(Math.sin((time + phase) * 9)) * snip) })
       shears.visible = role !== 'a'
       const tapping = role === 'a' ? during('inspect', 'ease') : 0
+      thread.mesh.visible = tuft.visible = drawing > .2
+      tuft.position.copy(R)
+      thread.between(q.copy(L).add(new T.Vector3(-.02, .045, .02)), R)
+      clippings.forEach((bit, i) => {
+        bit.visible = role !== 'a' && cutting > .9
+        // Each falls from the tips to the bench while the shears go, and lies there between cuts.
+        const fall = snip > .3 ? (time * 1.7 + i * .37) % 1 : 1
+        bit.position.set(own.position.x - .06 + .009 * i + .02 * Math.sin(i * 5), Math.max(.757, own.position.y - .24 * fall * fall), own.position.z + .03 * Math.sin(i * 3) + .02 * fall)
+      })
       bundle.visible = role === 'a'
       bundle.position.set(.1, .78, .36).lerp(q.lerpVectors(L, R, .5), tapping)
       bundle.rotation.set(0, 0, Math.PI / 2 * (1 - tapping))

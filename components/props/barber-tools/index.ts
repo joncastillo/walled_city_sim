@@ -41,3 +41,52 @@ export function clipper(flex: [number, number, number][] = []) {
   if (flex.length) wire(g, [[-.09, .02, 0], ...flex], .0038, '#1c1b19')
   return g
 }
+
+/** Celluloid and vulcanite for combs. */
+export const combFinish = (tint: 'black' | 'tortoise' | 'amber' | 'red') => tint === 'black' ? shopFinish('castiron', .24, .1, '#17161a', .15)
+  : tint === 'amber' ? shopFinish('manila', .22, 0, '#ffc445', .15)
+  : tint === 'red' ? shopFinish('rosewood', .2, 0, '#ff6a55', .15) : shopFinish('manila', .2, 0, '#8a5526', .15)
+
+/** A flat dressing comb, wide teeth at one end and fine at the other. Its spine runs along x. */
+export function comb(material: T.Material, length = .19, width = .034, thick = .004) {
+  const g = new T.Group(), half = length / 2, root = -width * .08, tip = width / 2
+  const outline: [number, number][] = [[-half, root], [-half, -width / 2 + .004], [-half + .004, -width / 2], [half - .004, -width / 2], [half, -width / 2 + .004], [half, tip - .002]]
+  for (let x = half - .007; x > -half + .006;) {
+    const pitch = x > 0 ? .0062 : .0038, tooth = pitch * .55
+    outline.push([x + .003, tip - .002], [x + .003 - tooth * .25, tip], [x + .003 - tooth * .75, tip], [x + .003 - tooth, tip - .003], [x + .003 - tooth, root], [x + .003 - pitch, root], [x + .003 - pitch, tip - .003])
+    x -= pitch
+  }
+  outline.push([-half + .004, tip])
+  g.add(slab(outline, thick, material, thick * .2))
+  return g
+}
+
+/** A hand mirror laid face down: chased brass back, rolled rim and turned wooden handle. */
+export function handMirror() {
+  const g = new T.Group()
+  const brass = shopFinish('oldbrass', .3, .85, '#e2c686', .7), wood = shopFinish('rosewood', .3, 0, '#b98a68', .5)
+  const back = new T.Mesh(new T.LatheGeometry([[0, 0], [.058, 0], [.062, .003], [.062, .006], [.059, .01], [.055, .0095], [.052, .0075], [.03, .012], [.018, .0125], [.016, .011], [0, .0135]]
+    .map(([r, y]) => new T.Vector2(r, y)), 48), brass)
+  g.add(back)
+  const ring = (radius: number, tube: number, y: number) => {
+    const mesh = new T.Mesh(new T.TorusGeometry(radius, tube, 6, 48), brass)
+    mesh.rotation.x = Math.PI / 2
+    mesh.position.y = y
+    g.add(mesh)
+  }
+  ring(.06, .0022, .007)
+  ring(.038, .0014, .011)
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8
+    const bead = new T.Mesh(new T.SphereGeometry(.0028, 8, 6), brass)
+    bead.position.set(Math.cos(a) * .046, .0092, Math.sin(a) * .046)
+    g.add(bead)
+  }
+  const grip = new T.Mesh(new T.LatheGeometry([[0, 0], [.009, 0], [.011, .008], [.007, .02], [.0085, .045], [.0105, .068], [.009, .08], [0, .085]]
+    .map(([r, y]) => new T.Vector2(r, y)), 20), wood)
+  grip.rotation.x = Math.PI / 2
+  grip.position.set(0, .0085, .068)
+  g.add(grip)
+  rod(g, [0, .0075, .056], [0, .008, .07], .0085, brass, 14)
+  return g
+}

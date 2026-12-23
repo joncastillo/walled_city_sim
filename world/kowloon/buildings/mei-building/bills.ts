@@ -13,15 +13,89 @@ const paper = (url: string, shade = '#ffffff') => {
   return new T.MeshStandardMaterial({ map, color: shade, alphaTest: .5, roughness: .95 })
 }
 
+const noise = (a: number, b: number) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n) }
+const w = .3, h = .45
+
+// A pasted sheet: paste ridges and blisters, and one corner come unstuck and folded back over, its blank side out.
+function pasted(seed: number) {
+  const sheet = new T.PlaneGeometry(w, h, 24, 36), at = sheet.attributes.position
+  const sx = noise(seed, 1) > .5 ? 1 : -1, sy = noise(seed, 2) > .35 ? -1 : 1, fold = .05 + noise(seed, 3) * .045
+  // Brush strokes of paste run slantwise under the paper.
+  const relief = (x: number, y: number) => .0022 * (1 + Math.sin(x * 95 + y * 38 + seed * 7 + Math.sin(y * 31 + seed))) + .0012 * noise(Math.round(x * 80), Math.round(y * 80) + seed)
+  for (let i = 0; i < at.count; i++) {
+    let x = at.getX(i), y = at.getY(i)
+    const over = fold - Math.abs(x - sx * w / 2) - Math.abs(y - sy * h / 2)
+    // What lies beyond the fold is drawn back on to it.
+    if (over > 0) { x -= sx * over / 2; y -= sy * over / 2 }
+    at.setXYZ(i, x, y, relief(x, y))
+  }
+  sheet.computeVertexNormals()
+  const cx = sx * w / 2, cy = sy * h / 2
+  const a = new T.Vector3(cx - sx * fold, cy, .006), b = new T.Vector3(cx, cy - sy * fold, .006), tip = new T.Vector3(cx - sx * fold * .93, cy - sy * fold * .86, .028)
+  const flap = new T.BufferGeometry().setFromPoints(sx * sy > 0 ? [a, tip, b] : [a, b, tip])
+  flap.computeVertexNormals()
+  return { sheet, flap, tip }
+}
+
+// A ragged scrap left of an older bill, a piece of the same printing, under the new one.
+function scrap(seed: number) {
+  const shape = new T.Shape(), n = 34
+  const rx = .03 + noise(seed, 4) * .05, ry = .022 + noise(seed, 5) * .042
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, r = .72 + noise(seed, i + 6) * .3 + .25 * Math.sin(a * 3 + seed)
+    shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * r, Math.sin(a) * ry * r)
+  }
+  const torn = new T.ShapeGeometry(shape), at = torn.attributes.position, uv = torn.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setXY(i, .15 + noise(seed, 7) * .6 + at.getX(i) / w, .15 + noise(seed, 8) * .6 + at.getY(i) / h)
+  return torn
+}
+
+// Soft dark under the lifted corner.
+function shade() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const x = c.getContext('2d')!, fade = x.createRadialGradient(32, 32, 2, 32, 32, 31)
+  fade.addColorStop(0, 'rgba(0,0,0,.55)')
+  fade.addColorStop(1, 'rgba(0,0,0,0)')
+  x.fillStyle = fade
+  x.fillRect(0, 0, 64, 64)
+  return new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })
+}
+
 export function clinicBills(g: T.Group) {
   // The lane's copies are duller: the lane gets little light, and these are not in its baked light.
-  const bills = [paper(latePeriod), paper(overdue), paper(latePeriod, '#8a857a'), paper(overdue, '#8a857a')], sheet = new T.PlaneGeometry(.3, .45)
+  const bills = [paper(latePeriod), paper(overdue), paper(latePeriod, '#8a857a'), paper(overdue, '#8a857a')]
+  // Older bills, weathered brown and grey; and the blank back of the paper.
+  const remains = [paper(overdue, '#b9b2a2'), paper(latePeriod, '#9b9282'), paper(overdue, '#a58c70'), paper(latePeriod, '#7d776c')]
+  const back = [new T.MeshStandardMaterial({ color: '#c9bc97', roughness: .95 }), new T.MeshStandardMaterial({ color: '#6d6655', roughness: .95 })]
+  const shadow = shade(), dark = new T.PlaneGeometry(.11, .11)
   // Where each is pasted: the point on the wall, the way it faces, which design, and how crooked.
+  let count = 0
   const paste = (x: number, y: number, z: number, face: number, design: number, tilt: number) => {
+    const seed = ++count, { sheet, flap, tip } = pasted(seed)
+    const spot = new T.Group()
+    spot.position.set(x, y, z)
+    spot.rotation.y = face
     const bill = new T.Mesh(sheet, bills[design])
-    bill.position.set(x, y, z)
-    bill.rotation.set(0, face, tilt, 'YXZ')
-    g.add(bill)
+    bill.rotation.z = tilt
+    bill.position.z = .001
+    const under = new T.Mesh(dark, shadow)
+    under.position.set(tip.x, tip.y - .012, 0)
+    under.rotation.z = tilt
+    const dogEar = new T.Mesh(flap, back[design > 1 ? 1 : 0])
+    dogEar.rotation.z = tilt
+    dogEar.position.z = .001
+    spot.add(bill, under, dogEar)
+    for (let i = 0; i < 4; i++) {
+      // Scraps lie round the edges, where the newer sheet does not cover them, and dimmer in the lane.
+      const side = noise(seed, i + 30) > .5 ? 1 : -1, piece = new T.Mesh(scrap(seed * 9 + i), remains[design > 1 ? 1 + i % 2 * 2 : (seed + i) % 4])
+      const beside = i < 2
+      piece.position.set(beside ? side * (w / 2 + .012) : (noise(seed, i + 40) - .5) * .24,
+        beside ? (noise(seed, i + 50) - .5) * .34 : side * (h / 2 + .008), -.0035 + i * .0004)
+      piece.rotation.z = noise(seed, i + 60) * 3
+      spot.add(piece)
+    }
+    g.add(spot)
   }
   const north = 0, south = Math.PI, east = Math.PI / 2
   about(g, 'home-clinic-bill', () => {

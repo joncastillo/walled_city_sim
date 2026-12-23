@@ -2,7 +2,10 @@ import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { onceLoaded } from '../../../../materials/painted'
 import { nickel } from './chair'
+import { comb, combFinish } from '../../../../components/props/barber-tools'
+import { creamJar, hairSpray } from '../../../../components/props/toiletries'
 
 export function supplies(g: T.Group, x: number) {
   const group = new T.Group()
@@ -30,7 +33,6 @@ export function supplies(g: T.Group, x: number) {
   const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 27, specular: 0x493e31 })
   const green = plastic('#639249')
   const yellow = plastic('#ffc623')
-  const blue = plastic('#ffffff')
   const black = plastic('#191812')
 
   function turn(p: T.Group, finish: T.Material, profile: number[][]) {
@@ -56,36 +58,10 @@ export function supplies(g: T.Group, x: number) {
   wire(spray,[[0,.214,.044],[0,.194,.052],[0,.173,.069],[0,.162,.084]],.006,black)
 
   said('shop-spray-bottle')
-  const can = new T.Group()
+  const can = hairSpray()
   can.position.set(-.051,0,-.395)
+  can.rotation.y = 3.05
   group.add(can)
-  // Approximate the pale print at 1 mm per texel without raised lettering.
-  blue.map = canvasMap(258,210,c=>{
-    const r = random(83)
-    c.fillStyle = '#19469d'
-    c.fillRect(0,0,258,210)
-    c.strokeStyle = '#c4d7e4'
-    c.lineWidth = 3
-    c.beginPath()
-    c.ellipse(86,106,29,43,.32,0,Math.PI*2)
-    c.stroke()
-    c.lineWidth = 1.5
-    c.beginPath()
-    c.ellipse(86,106,24,38,.32,.2,4.4)
-    c.stroke()
-    c.fillStyle = '#b2c6db'
-    for(const y of [18,28,165,172]) c.fillRect(53,y,66,2)
-    for(let y=41;y<173;y+=6) {
-      if(y%36===5) continue
-      c.fillRect(136,y,42+35*r(),2)
-    }
-    for(let i=0;i<90;i++) c.fillRect(r()*258,202+r()*8,1+r()*3,1)
-  })
-  turn(can,blue,[[.041,.005],[.041,.215]])
-  turn(can,nickel,[[0,0],[.041,0],[.042,.002],[.042,.005],[.041,.005]])
-  turn(can,nickel,[[.041,.215],[.043,.216],[.043,.22],[.041,.222],
-    [.035,.223],[.026,.231],[.018,.232],[.018,.236],[0,.236]])
-  rod(can,[0,.236,0],[0,.248,0],.011,'#ebe4ce',14)
 
   said('shop-hair-spray')
   const cup = new T.Group()
@@ -97,22 +73,55 @@ export function supplies(g: T.Group, x: number) {
   wire(cup,[[0,.078,-.047],[0,.08,-.079],[0,.054,-.088],
     [0,.031,-.074],[0,.021,-.041]],.008,yellow)
   said('shop-yellow-cup')
-  const jar = new T.Group()
+  const jar = creamJar()
   jar.position.set(-.02,0,-.292)
+  jar.rotation.y = 2.87
   group.add(jar)
-  turn(jar,yellow,[[0,0],[.047,0],[.054,.006],[.054,.013]])
-  turn(jar,plastic('#43594a'),[[.054,.013],[.054,.038]])
-  turn(jar,yellow,[[.054,.038],[.054,.069],[.052,.076]])
-  turn(jar,plastic('#eee9d7'),[[.052,.076],[.056,.078],[.056,.096],[.053,.099],[0,.099]])
   said('shop-cream-jar')
-  box(group,[.061,.004,.112],[.043,.008,.193],yellow)
-  for(let i=0;i<18;i++)
-    box(group,[.034,.004,.024+i*.01],[.034,.006,.003],yellow)
-  box(group,[.017,.006,-.574],[.023,.012,.186],'#963833').rotation.y=.19
+  // A broad amber comb and a red one, left by the jar.
+  for(const [tint,x,z,yaw,length,width] of [['amber',.02,.455,.06,.193,.043],['red',.017,-.574,Math.PI/2+.19,.186,.026]] as const){
+    const one=comb(combFinish(tint),length,width)
+    one.position.set(x,0,z)
+    one.rotation.y=yaw
+    group.add(one)
+  }
   said('shop-combs')
 }
 
+// Three hairstyle magazines: painted portraits under mastheads set here, so the lettering is right.
+function magazineCovers() {
+  const map = canvasMap(960, 416, c => {
+    c.fillStyle = '#d8c2a0'
+    c.fillRect(0, 0, 960, 416)
+  }, true)
+  onceLoaded('magcovers', image => {
+    const c = (map.image as HTMLCanvasElement).getContext('2d')!
+    c.drawImage(image, 0, 0, 960, 416)
+    c.textBaseline = 'middle'
+    const titles = [['\u9aee\u578b', '\u6700\u65b0\u71d9\u9aee', '#b3261c'], ['\u5a66\u5973', '\u79cb\u5b63\u9aee\u578b', '#1d4a8a'], ['\u6642\u88dd', '\u7f8e\u5bb9\u5c08\u96c6', '#8a1f5c']]
+    titles.forEach(([title, line, ink], i) => {
+      const x = i * 320
+      c.textAlign = 'center'
+      c.lineWidth = 7
+      c.strokeStyle = '#f6ecd4'
+      c.fillStyle = ink
+      c.font = 'bold 88px "Noto Serif CJK TC", "KaiTi", serif'
+      c.strokeText(title, x + 160, 56)
+      c.fillText(title, x + 160, 56)
+      c.font = 'bold 34px "Noto Sans CJK TC", sans-serif'
+      c.strokeText(line, x + 160, 382)
+      c.fillText(line, x + 160, 382)
+      c.fillStyle = '#2a211c'
+      c.font = '20px Georgia, serif'
+      c.fillText('HK$6  1987', x + 262, 112)
+    })
+    map.needsUpdate = true
+  })
+  return new T.MeshLambertMaterial({ map })
+}
+
 export function magazines(g: T.Group, x: number) {
+  const covers = magazineCovers()
   const r = random(218)
   const map = canvasMap(768,640,c=>{
     c.fillStyle = '#c8ad8e'
@@ -169,7 +178,14 @@ export function magazines(g: T.Group, x: number) {
       }
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
       geo.computeVertexNormals()
-      const item = new T.Mesh(geo,paper)
+      // The top one of each pile lies cover up, its head toward the wall.
+      const top = i === count-1
+      if (top) for(let j=0;j<p.count;j++) {
+        const u = p.getZ(j)/width+.5, v = p.getX(j)/.269+.5
+        if (normal.getY(j)>.5) uv.setXY(j,(k%3+1-Math.min(1,Math.max(0,u)))/3,1-Math.min(1,Math.max(0,v)))
+        else uv.setXY(j,(k%3+.01)/3,.5)
+      }
+      const item = new T.Mesh(geo,top ? covers : paper)
       item.position.set(x-.014+r()*.035,y+thick/2,z+(r()-.5)*.051)
       item.rotation.y = (r()-.5)*.19
       g.add(item)

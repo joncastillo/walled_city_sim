@@ -940,10 +940,28 @@ def washstand():
     towel = mat('towel', rough=1, image=True)
 
     def hang(u, v):
+        # Measured along the cloth from the crown of the rail: half a turn round it, then straight down, the
+        # weight drawing the sides into two soft folds.
         s = v * 2 - 1
-        drop = abs(s) * (.34 if s > 0 else .22)
-        return (-.15 + u * .2 + .005 * math.sin(drop * 17), .911 - max(0, drop - .012), .09 + math.copysign(min(.012, abs(s) * .12), s) + .006 * math.sin(u * 19) * min(1, drop * 8))
-    grid(hang, 16, 40, towel, lambda u, v: (u * .6, v * 1.4))
+        along = abs(s) * (.34 if s > 0 else .22)
+        r, side = .0122, 1 if s > 0 else -1
+        arc = r * math.pi / 2
+        out, y = (r * math.sin(along / r), .9 + r * math.cos(along / r)) if along < arc else (r, .9 - (along - arc))
+        slack = min(1, max(0, along - arc) * 9)
+        fold = slack * (.009 * math.sin(u * 13 + side) + .004 * math.sin(u * 29 + along * 11))
+        x = -.15 + u * .2 + (u - .5) * -.026 * slack + .006 * math.sin(along * 17) * slack
+        return (x, y, .09 + side * out + fold)
+    grid(hang, 24, 60, towel, lambda u, v: (u * .6, v * 1.4), thick=.003)
+    for side, long in ((1, .34), (-1, .22)):  # a woven band above each hem and the fringe below it
+        v = lambda d: .5 + side * d / long / 2
+        for d in (long - .036, long - .026):
+            tube([hang(i / 24, v(d)) for i in range(25)], .0022, mat('rim'), 5, False)
+        for i in range(34):
+            x, y, z = hang(i / 33, v(long))
+            tube([(x, y, z), (x + .003 * math.sin(i * 2.3), y - .019 - .006 * math.sin(i * 1.7), z + .003 * math.sin(i * 3.1))], .0009, towel, 3, False)
+    for x in (-.22, .22):  # collars where the rail is let into the posts
+        for y in (.9, .69, .3):
+            lathe((x, y - .014, .092 + (.93 - y) * .0107), [(.0175, 0), (.0225, .006), (.0225, .022), (.0175, .028)], wood(), 12)
     lathe((-.08, .309, .24), [(0, 0), (.06, 0), (.085, .05), (.08, .14), (.045, .19), (.05, .23), (.042, .23), (.038, .19), (0, .15)], enamel, 24)
     tube([(.0, .46, .24), (.045, .45, .24), (.04, .38, .24), (-.005, .37, .24)], .008, mat('rim'), 6)
 

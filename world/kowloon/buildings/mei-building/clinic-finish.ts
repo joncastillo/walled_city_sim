@@ -91,6 +91,36 @@ function floorTexel(u: number, v: number) {
   return { color: color.map(c => c * .84), height: face * .8 + hash(i, j, 307) * .09, rough: face > .5 ? .3 + smooth(.4, .7, grime) * .45 + path * .2 : .9 }
 }
 
+const ceilingTorn = (u: number, v: number) => fbm(u, v, 9, 9, 337, 5) * .7 + fbm(u, v, 30, 30, 339, 3) * .3
+
+// Flakes of distemper still hanging by one edge over the bare patches, sagging toward the floor.
+function ceilingFlakes(flakes: ReturnType<typeof sheet>, spans: number[][], y: number) {
+  const step = .045, wrap = (a: number) => (a / 2.4 % 1 + 1) % 1
+  const torn = (x: number, z: number) => ceilingTorn(wrap(x), wrap(z))
+  const found: [number, number, number, number][] = []
+  for (const [x0, x1, z0, z1] of spans) for (let z = z0 + .1; z < z1 - .1; z += step) for (let x = x0 + .1; x < x1 - .1; x += step) {
+    // Standing just on sound paint, with a bare patch close by.
+    if (torn(x, z) > .615) continue
+    const dx = torn(x + .03, z) - torn(x - .03, z), dz = torn(x, z + .03) - torn(x, z - .03), steep = Math.hypot(dx, dz) || 1
+    if (torn(x + dx / steep * step, z + dz / steep * step) < .628 || found.some(([a, b]) => Math.hypot(a - x, b - z) < .42)) continue
+    found.push([x, z, dx / steep, dz / steep])
+  }
+  for (const [n, [x, z, dx, dz]] of found.entries()) {
+    const long = .022 + hash(n, 1, 441) * .04, wide = .05 + hash(n, 2, 443) * .08, sag = .006 + hash(n, 3, 445) * .016
+    const point = (i: number, j: number) => {
+      const t = i / 4, r = (j / 6 - .5) * wide * (1 - .45 * t * t)
+      const reach = long * t * (.7 + hash(n, j, 447) * .5) * (1 - .6 * (j / 3 - 1) ** 4)
+      const at: [number, number, number] = [x + dx * reach - dz * r, y - .001 - sag * t * t - hash(n, i * 9 + j, 449) * .003 * t, z + dz * reach + dx * r]
+      // It wears the paint it broke from.
+      return { at, uv: [(x - dx * reach - dz * r) / 2.4, (z - dz * reach + dx * r) / 2.4] as [number, number] }
+    }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) {
+      const ring = [point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)]
+      for (const order of [[0, 1, 2, 3], [3, 2, 1, 0]]) flakes.quad(order.map(k => ring[k].at), order.map(k => ring[k].uv))
+    }
+  }
+}
+
 // Rough whitewashed concrete, smoke-browned, with soft water stains from above and a few lifting flakes.
 function ceilingTexel(u: number, v: number) {
   const grain = fbm(u, v, 220, 220, 311, 2), lump = fbm(u, v, 48, 48, 312, 4), cloud = fbm(u, v, 4, 4, 313, 5)
@@ -101,7 +131,7 @@ function ceilingTexel(u: number, v: number) {
   color = mix(color, [150, 116, 70], inside * .5)
   color = mix(color, [112, 82, 50], rim * .5)
   color = mix(color, [80, 76, 58], smooth(.6, .8, fbm(u, v, 26, 26, 331, 4)) * smooth(.48, .68, cloud) * .5)
-  const torn = fbm(u, v, 9, 9, 337, 5) * .7 + fbm(u, v, 30, 30, 339, 3) * .3
+  const torn = ceilingTorn(u, v)
   const off = smooth(.622, .628, torn), edge = smooth(.605, .622, torn) * (1 - off)
   color = mix(color, [228, 222, 204], edge * .7)
   color = mix(color, mix([132, 122, 104], [160, 150, 130], grain), off)
@@ -183,6 +213,12 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
     top.quad([[a, z, c], [b, z, c], [b, z, d], [a, z, d]], [[a / 2.4, c / 2.4], [b / 2.4, c / 2.4], [b / 2.4, d / 2.4], [a / 2.4, d / 2.4]])
   }
   const meshes = [walls.mesh(finish.wall), ground.mesh(finish.floor), top.mesh(finish.ceiling)]
+  const flakes = sheet()
+  ceilingFlakes(flakes, [[west, east, north, wc.north], [wc.east, east, wc.north, south]], ceiling - lift)
+  // Their undersides are dingier than the flat of the ceiling: dust lodges on a lifting edge.
+  const dingy = (finish.ceiling as T.MeshStandardMaterial).clone()
+  dingy.color.set('#b4aa95')
+  meshes.push(flakes.mesh(dingy))
   const curls = sheet()
   peels(curls, wallTexel, span, tall, (s, y, out) => {
     const run = runs.find(r => s >= r.start && s <= r.start + r.length)

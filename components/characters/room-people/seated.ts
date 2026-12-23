@@ -7,11 +7,12 @@ import { living } from './live'
 import { steel } from './things'
 import type { Clip } from '../people/clip'
 import sew from './sew-motion.json'
+import sewPlan from './sew-plan.json'
 import wait from './wait-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const linen = new T.MeshStandardMaterial({ color: '#5f7f9c', roughness: .95, side: T.DoubleSide })
-const thread = new T.MeshStandardMaterial({ color: '#e8e2d2', roughness: .8 })
+const thread = new T.MeshStandardMaterial({ color: '#c4382c', roughness: .8 })
 const up = new T.Vector3(0, 1, 0)
 
 export function handsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones']) {
@@ -35,12 +36,12 @@ export function rod(radius: number, material: T.Material) {
 }
 
 function seamstress() {
-  const { g, self, motion, run } = living('clerk', { top: '#c4885a' }, sew as Clip)
+  const { g, self, motion, run } = living('clerk', { top: '#c4885a' }, sew as Clip, 0, sewPlan)
   // The piece being hemmed: a sheet hung from its held edge, the rest of it lying on the bench.
   const geometry = new T.PlaneGeometry(1, 1, 12, 12)
   // Rewritten every frame, so the batcher must leave it alone.
   geometry.userData.live = true
-  const cloth = new T.Mesh(geometry, linen), needle = rod(.0016, steel), line = rod(.0009, thread)
+  const cloth = new T.Mesh(geometry, linen), needle = rod(.0024, steel), line = rod(.0013, thread)
   cloth.frustumCulled = false
   const bench = .805
   function hang(a: T.Vector3, b: T.Vector3) {
@@ -74,10 +75,20 @@ function seamstress() {
         // The needle goes in at the hem beside the left fingers, then the thread is drawn well away. Every
         // fifth stitch they stop and run a thumb along the seam.
         const along = Math.floor(held / 1.5) % 5
-        const stitch = along === 4 ? a.set(.03 + .08 * ease(u), 0, 0) : a.set(.035 + .008 * along + .12 * draw, .008 + .19 * draw * (1 - .12 * along), .02 * draw)
+        // Hand targets are in the body's own space, where the right hand is towards +x.
+        const stitch = along === 4 ? a.set(.075 + .08 * ease(u), 0, 0) : a.set(.085 + .008 * along + .1 * draw, .008 + .19 * draw * (1 - .12 * along), .02 * draw)
         right.lerp(stitch.add(left), work)
       }
-      if (now.beat === 'inspect') left.x -= .03 * Math.sin(held * 2) * work, right.x += .03 * Math.sin(held * 2) * work
+      if (now.beat === 'inspect') {
+        // Pull it taut, then tip it one way and the other to sight along the seam, drawing it closer in turn.
+        const taut = .035 * Math.sin(held * 2) * work, tip = .085 * Math.sin(held * 2.4) * work
+        left.x -= taut
+        right.x += taut
+        left.y += tip
+        right.y -= tip
+        left.z += .05 * Math.max(0, Math.sin(held * 2.4)) * work
+        right.z += .05 * Math.max(0, -Math.sin(held * 2.4)) * work
+      }
       if (now.beat === 'bite') right.x += .07 * ease((held - .8) / .25), right.y -= .03 * ease((held - .8) / .25)
       if (now.beat === 'rub') right.x += .035 * Math.sin(held * 4) * work, right.y += .02 * Math.cos(held * 4) * work
       if (now.beat === 'smooth') {
@@ -88,7 +99,7 @@ function seamstress() {
     })
     const beat = now.beat, sewing = beat.startsWith('sew')
     self.close('L', sewing || beat === 'inspect' || beat === 'bite' ? .7 : .15)
-    self.close('R', sewing || beat === 'bite' ? .75 : .2)
+    self.close('R', sewing || beat === 'bite' ? .85 : beat === 'inspect' ? .7 : .2)
     self.update(time, dt)
     g.updateMatrixWorld(true)
     palm('L', L)
@@ -103,9 +114,9 @@ function seamstress() {
     edgeB.set(-.11, bench + .005, .36).lerp(b.copy(L).add(a.set(-.17, -.04, .02)).lerp(R, spread), down)
     hang(edgeA, edgeB)
     needle.mesh.visible = line.mesh.visible = sewing && stitching > .3 || beat === 'bite'
-    a.copy(R).add(b.set(-.02, -.012, .012))
+    a.copy(R).add(b.set(.055, -.012, .012))
     needle.between(R, a)
-    line.between(R, b.copy(L).add(new T.Vector3(.03, .004, .01)))
+    line.between(a, b.copy(L).add(new T.Vector3(-.035, .004, .012)))
   })
   return g
 }
