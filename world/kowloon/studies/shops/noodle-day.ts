@@ -363,8 +363,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
     // As she turns to go he lifts a hand in thanks.
-    const thanks = during(t, 26.9, 28.2, .45)
-    const lifted = g(own('maker', .34, 1.5, -.2), [.1, 1, -.2], [0, 0, -1], .15)
+    const thanks = during(t, 26.8, 28.6, .65), bob = Math.sin((t - 26.8) * 10)
+    const lifted = g(own('maker', .34 + .06 * bob, 1.45, -.24), [.1 + .4 * bob, 1, -.2], [0, 0, -1], .15)
     // Someone at the front: the grown ones come up out of their work and turn their chests to them, the child twists
     // round, and each waves a hand that has nothing in it.
     // The maker does not turn or wave while he has a parcel in his hands.
@@ -413,8 +413,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // Who looks at what.
     const paper = PAPER.clone(), her = headOf('helper'), him = headOf('maker'), small = headOf('child')
     const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 32.4, 39.8), during(t, 42, 45.4))
+    // Thanking her, his shoulders come round with his eyes, and he nods.
+    people.maker.who.bones.torso.rotation.y += .4 * during(t, 26.8, 28.6, .65) * Math.sign(Math.sin(Math.atan2(people.maker.root[0] - her.x, people.maker.root[1] - her.z) - people.maker.root[2]))
     gaze('maker', paper, .7 * working, -.06)
-    gaze('maker', her, during(t, 20.4, 22.4) + during(t, 26.2, 28))
+    gaze('maker', her, during(t, 20.4, 22.4) + during(t, 26.2, 28.7))
+    people.maker.who.bones.head.rotation.x -= .22 * during(t, 27.6, 28.1, .25)
     gaze('maker', MEET, during(t, 22.2, 23.4) + during(t, 25.7, 26.8, .4))
     gaze('maker', STOCK[0], .7 * during(t, 23.6, 24.8, .4))
     gaze('maker', small.clone().setY(1.02), during(t, 32.6, 39.6))
@@ -591,6 +594,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       child.update(clock)
       seek(time, clock, greet, to.clone(), waited)
       if (greet > .02) for (const face of faces) face({ smile: greet, brows: greet * during(waited, .2, 1.4, .3), gasp: 0 })
+      const parting = during(time % LOOP, 26.8, 28.6, .5)
+      if (parting > .02) faces[0]({ smile: parting, brows: .5 * parting, gasp: 0 })
     },
   }
 }

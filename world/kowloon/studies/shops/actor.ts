@@ -154,7 +154,7 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
       const dx = target.x - r[0], dz = target.z - r[1]
       const off = Math.atan2(-dx, -dz) - r[2] - bones.torso.rotation.y
       // Behind them the way to turn flips from one shoulder to the other: they let it go instead of snapping round.
-      const aside = Math.atan2(Math.sin(off), Math.cos(off)), behind = T.MathUtils.clamp((Math.PI - Math.abs(aside)) / .7, 0, 1)
+      const aside = Math.atan2(Math.sin(off), Math.cos(off)), behind = T.MathUtils.clamp((Math.PI - Math.abs(aside)) / .35, 0, 1)
       const yaw = T.MathUtils.clamp(aside, -1.1, 1.1) * behind * weight
       const eyes = bones.head.getWorldPosition(v()), flat = Math.hypot(dx, dz)
       const pitch = T.MathUtils.clamp(Math.atan2(target.y - crew.worldToLocal(eyes).y, flat), -.7, .5) * weight + down
