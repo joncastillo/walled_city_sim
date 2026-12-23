@@ -95,6 +95,36 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
     return mesh
   })
   g.add(stool(), drawn, ...discards)
+  // Their own hand, stood in a row before them with the faces their way. In each sorting spell a tile is picked
+  // out of the row and put in the gap, which moves the gap to where it came from.
+  const sorts = clip.beats.filter(beat => beat.pose === 'sort' && beat.hold > 2)
+  const each = 1.25, slot = (i: number) => (i - 6.5) * .027
+  const moves: { at: number, from: number, to: number }[] = []
+  // Slot 0 is at the right hand's end, where the row starts with its gap.
+  let gap = 0
+  for (const beat of sorts) for (let i = 0; (i + 1) * each <= beat.hold; i++) {
+    const from = [3, 6, 2, 5, 4, 1][moves.length % 6]
+    const next = from === gap ? from + 1 : from
+    moves.push({ at: beat.start + beat.travel + i * each, from: next, to: gap })
+    gap = next
+  }
+  const rack = Array.from({ length: 13 }, () => {
+    const mesh = new T.Mesh(new T.BoxGeometry(.025, .044, .012), ivory)
+    const under = new T.Mesh(new T.BoxGeometry(.026, .045, .008), back)
+    under.position.z = .01
+    return mesh.add(under)
+  })
+  g.add(...rack)
+  // Which tile stands in each slot once the moves before a time are made, and the move under way.
+  const stands = (clock: number) => {
+    const row = Array.from({ length: 14 }, (_, i) => i - 1)
+    let moving: typeof moves[number] & { s: number } | null = null
+    for (const move of moves) {
+      if (clock >= move.at + each) row[move.to] = row[move.from], row[move.from] = -1
+      else if (clock >= move.at) { moving = { ...move, s: (clock - move.at) / each }; break }
+    }
+    return { row, moving }
+  }
   // The tiles stirred round in the middle between rounds. One player carries them for both.
   const loose = deals ? Array.from({ length: 28 }, tile) : []
   if (deals) g.add(...loose)
@@ -126,6 +156,15 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
         const take = ease((clock - taken) / .8) * ease((taken + 2.8 - clock) / .6)
         left.lerp(spot.set(-.08, .81, -Math.min(.62, 1.4 - lies(clock) - .03)), take)
       }
+      const { moving } = stands(clock)
+      // Both hands come down to the row while it is sorted.
+      if (now.beat === 'sort' && now.hold > 2) left.y -= .012 * work, right.y -= .02 * work
+      if (moving) {
+        // Out to the tile, over to the gap with it, and back. Model space has the row mirrored from g's.
+        const reach = ease(moving.s / .3) * ease((1 - moving.s) / .2), over = ease((moving.s - .35) / .4)
+        // The fingertips are about a hand's length inward of and ahead of the palm.
+        right.lerp(spot.set(.035 - T.MathUtils.lerp(slot(moving.from), slot(moving.to), over), .775 + .035 * Math.sin(Math.PI * over), -.28), reach)
+      }
       if (now.beat === 'wash') {
         // Wide circles with both hands, against each other.
         const u = held * 4.2
@@ -148,6 +187,19 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
       drawn.position.set(at.x + .008, at.y - .014, at.z + .012)
     } else drawn.position.set(-.12, .77, .5)
     const clock = time % motion.duration
+    const { row, moving } = stands(clock)
+    row.forEach((n, i) => {
+      if (n < 0) return
+      const mesh = rack[n]
+      // Laid down for the washing, then built up again one by one.
+      mesh.visible = clock < wash.start + wash.travel || clock > wash.start + wash.travel + wash.hold - 1.4 + i * .12
+      mesh.position.set(slot(i), .743, .355)
+      if (moving?.from === i) {
+        const over = ease((moving.s - .35) / .4)
+        mesh.position.x = T.MathUtils.lerp(slot(moving.from), slot(moving.to), over)
+        mesh.position.y += .035 * Math.sin(Math.PI * over)
+      }
+    })
     note.visible = clock > laughed.start + .2 && clock < wash.start
     note.position.set(-.08, .748, lies(clock))
     const washing = clock - wash.start - wash.travel * .8, over = wash.hold + wash.travel * .2
