@@ -9,6 +9,7 @@ import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan
 import { extensions, Plain, distToLine } from './extensions'
 import { lots } from './lots'
 import { frontMouths, infill } from './infill'
+import { mouthDressing } from './mouth-dressing'
 import { settle, shareMaterials } from '../shops/shared/settle'
 import { clearSpace, curveStretches, takeSpace } from './pipe-space'
 import { boardSpaces, streetBoards } from './signboards'
@@ -518,7 +519,7 @@ export function northBlock(fittings: Promise<void>[]) {
   for (const [i, x] of frontMouths.entries()) {
     const floor = alleyGround([[x, .6], [x, 13.5]], alleyWidth, 60 + i)
     floor.userData.bendCorners = true // stretches with the plots beside it where the road turns (road-bend.ts)
-    root.add(floor)
+    root.add(floor, mouthDressing(x, 71 + i, low))
   }
   laneDressing(soup, decals, alley, alleyWidth, (x, z) => z < 10.2 /* the mouth and both shop fronts have no plain wall to dress */ || distToLine([x, z], cross) < 1.9 || abreast(x, z, .5, 2.4), low)
   // Rubbish along the foot of the extension walls in alley B: small flat strips and single items, alternating sides, left clear in the middle.
