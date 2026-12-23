@@ -287,7 +287,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('child', 0, null, null)
   // Down on the heels, poking at a scrap on the floor.
   const knee = g(kid(-.1, .27, -.16), [.3, -.7, -.6], [.3, -1, .2], .3)
-  for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, knee, g(kid(.19 + .02 * (i % 2), i % 2 ? .4 : .05, -.24), [-.1, -.8, -.6], [-.2, -.5, 1], .4))
+  for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, knee, g(kid(.25, i % 2 ? .47 : .24, -.26), [-.2, i % 2 ? .1 : -.45, -1], [0, -1, i % 2 ? .1 : .45], .1))
   at('child', 8, null, null)
   at('child', 9, behind(-1), behind(1))
   at('child', 13.5, behind(-1), behind(1))
@@ -394,7 +394,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const wrapping = during(t, .3, 8.6, .6) + during(t, 12.3, 20.4, .6), rock = Math.sin((t % 12) * 2.2)
     // And he sets himself back as he pulls the twine tight.
     const tug = during(t, 7.2, 8.0, .3) + during(t, 19.1, 19.9, .3)
-    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'maker' ? .025 * wrapping * Math.abs(rock) + .03 * tug : name === 'child' ? 0.24 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0, name === 'maker' ? .05 * wrapping * rock : 0)
+    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'maker' ? .025 * wrapping * Math.abs(rock) + .03 * tug : name === 'child' ? (0.24 - .022 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0, name === 'maker' ? .05 * wrapping * rock : 0)
     maker.bones.torso.rotation.y += .12 * wrapping * rock
     maker.bones.torso.rotation.z -= .08 * wrapping * rock
     maker.bones.torso.rotation.x += .22 * tug
@@ -403,7 +403,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     maker.bones.head.rotation.x += .12 * shake
     maker.bones.head.rotation.z += .08 * wrapping * rock
     toddle(t, clock)
-    child.bones.torso.rotation.x += 0.75 * during(t, 4.7, 7.6, .6)
+    child.bones.torso.rotation.x += (0.75 - .07 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
     // As she turns to go he lifts a hand in thanks.
@@ -625,10 +625,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       wound.scale.setScalar(.35 + .65 * ease((t - 2.6) / 2.4))
       wound.rotation.y = 4 * Math.min(t, 5.2)
     }
-    // Under her hand it dribbles: down on the floor as she slaps at it, up after her hand as she lifts it.
+    // Under their hand it dribbles: it rides the palm at the top of each stroke, is pushed to the floor and comes back up.
     const play = during(t, 5.1, 7.4, .3)
     const paw = crew.worldToLocal(palmAt('child', 'R'))
-    ball.position.copy(BALL).lerp(v(paw.x, BALL.y + Math.max(0, paw.y - .19), paw.z), play)
+    const stroke = ((t - 5.5) / .6 % 1 + 1) % 1, flight = Math.min(1, Math.abs(stroke - .5) / .35)
+    const bounced = BALL.y + Math.max(0, paw.y - .06 - BALL.y) * Math.sin(flight * Math.PI / 2)
+    ball.position.copy(BALL).lerp(v(paw.x, bounced, paw.z), play)
     ball.rotation.set(.3 + 2 * play * Math.sin(t * 5), t > 5.1 ? 3 * ease((t - 5.1) / 2.3) : 0, .5)
     // Strands hang from her fingers while she works the trough.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
