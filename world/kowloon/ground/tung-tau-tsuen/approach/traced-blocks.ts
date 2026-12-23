@@ -5,6 +5,7 @@ import { windowPane } from '../../../../../components/architecture/window-pane'
 import { wallWear } from './wall-wear'
 import { weatherFace, type Sill } from './weathered-face'
 import { crossbar } from './crossbar'
+import { windowFittings } from './window-fittings'
 import { approachLots, centerAt, firstTurn, lastTurn, points } from './plan'
 
 type Corner = { x: number, z: number }
@@ -68,6 +69,10 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
           face.add(pane)
           box(face,[u,y-.63,.09],[w+.11,.08,.18],metal)
           if (y < 10) box(face,[u,y,.06],[.04,1.18,.024],metal)
+          if (y < 14) {
+            const fit = windowFittings(face, w, 1.18, index * 41 + i * 13 + j * 5 + Math.round(y * 3))
+            fit.position.set(u, y, .03)
+          }
         }
       }
       const drain = .11-length/2
