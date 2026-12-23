@@ -31,10 +31,11 @@ function pipeFittings(g: T.Group, x: number, y: number, z: number) {
   const steel = metal('#888479')
   const brass = tarnishedBrass()
   for (const h of [1.0595, 1.1445, 1.8595, .95, 1.91]) {
-    turned(g, 'Riser ferrule', [x, y + h, z], [
+    const band = turned(g, 'Riser ferrule', [x, y + h, z], [
       [.013, -.0095], [.016, -.0095], [.0175, -.0085], [.018, -.007],
       [.018, .007], [.0175, .0085], [.016, .0095], [.013, .0095],
     ], brass, 24)
+    band.rotation.y = 41 * h
   }
   // A flanged inlet at the foot and a narrow saddle below the bend.
   for (const h of [.95, 1.91]) {
@@ -68,9 +69,9 @@ function riserFinish() {
     // The first 1.01 m of the 1.28 m tube runs vertically.
     for (const h of [0, .108, .195, .91, .96, 1.28]) {
       const at = h * 400
-      for (let i = 0; i < 320; i++) {
+      for (let i = 0; i < 105 + 130 * h; i++) {
         c.fillStyle = i % 4 ? '#78452259' : '#395e504e'
-        c.fillRect(at + (r() - .5) * 25, r() * 128, 1, 1 + r() * 6)
+        c.fillRect(at + (r() - .5) * 18, r() * 128, 1, 1 + r() * 6)
       }
     }
   })
