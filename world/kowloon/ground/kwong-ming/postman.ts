@@ -1,4 +1,5 @@
 import { blockZ, westRecess } from './plan'
+import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
@@ -76,8 +77,11 @@ export function servicePassage(g:T.Group) {
   const rust=aged('#73583d'), steel=aged('#58615c')
   for(const [side,depth,a,b,door] of [[-1,.63,westRecess.start,westRecess.end,westRecess.door],[1,.54,-10.66,-7.1,-9.68]]) {
     const x=side*(1.5-depth/2)
-    for(const [l,h] of [[a,door-.46],[door+.46,b]])
-      tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
+    for(const [i,[l,h]] of [[a,door-.46],[door+.46,b]].entries()) {
+      const piece=tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
+      recessWear(g,piece,side,h-l,i)
+    }
+    recessLintel(g,side*(1.5-depth),side,door)
     tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
     const gate=steelDoor(.806,2.06,side<0?'teal':'gate',side<0?'#ffffff':'#c9c2b0')
     gate.position.set(side*1.16,.22,door)
