@@ -65,6 +65,45 @@ function print(base: string, panel: string, word: string, seed: number) {
   }, seed)
 }
 
+// The pleated mouth of a carrier standing up above its knot.
+function gather(g: T.Group, material: T.MeshStandardMaterial, x: number, neck: number, z: number, width: number, seed: number) {
+  const r = random(seed * 31)
+  const frill = new T.CylinderGeometry(1, .012 / (width * .2), 1, 40, 5, true), p = frill.attributes.position
+  const phase = r() * 6
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) + .5, angle = Math.atan2(p.getZ(i), p.getX(i))
+    const pleat = 1 + t * (.34 * Math.sin(angle * 7 + phase) + .16 * Math.sin(angle * 13))
+    // Two ears where the handles were.
+    const ear = .045 * t * t * Math.pow(Math.abs(Math.cos(angle)), 8)
+    p.setXYZ(i, p.getX(i) * pleat * width * .2, t * (.052 + .012 * Math.sin(angle * 5 + phase)) + ear, p.getZ(i) * pleat * width * .13)
+  }
+  frill.computeVertexNormals()
+  const thin = material.clone()
+  thin.side = T.DoubleSide
+  mesh(g, frill, thin, x, neck - .006, z)
+}
+
+// Spring onions bought on the way home, their tops out of the neck of the bag.
+function scallions(g: T.Group, x: number, y: number, z: number, seed: number) {
+  const r = random(seed * 97)
+  for (let i = 0; i < 7; i++) {
+    const lean = -.11 + i * .02 + (r() - .5) * .03, top = .1 + r() * .09
+    wire(g, [[x, y - .08, z], [x + lean * .35, y + .03, z + .012], [x + lean, y + top, z + .02 + r() * .03]], .0038, i % 3 ? '#4f7a32' : '#6f9440')
+    wire(g, [[x, y - .1, z], [x + lean * .3, y + .015, z + .012]], .0052, '#d8ddc4')
+  }
+}
+
+function newsRoll(g: T.Group, x: number, y: number, z: number) {
+  const print = map(256, 128, (c, r) => {
+    c.fillStyle = '#cfc5a6'
+    c.fillRect(0, 0, 256, 128)
+    c.fillStyle = '#38332a'
+    for (let row = 8; row < 128; row += 7) for (let col = 6; col < 250; col += 5) if (r() < .72) c.fillRect(col, row, 3, 3 + (row < 24 ? 8 : 0))
+  }, 19)
+  const roll = mesh(g, new T.CylinderGeometry(.027, .02, .16, 14, 1, true), new T.MeshStandardMaterial({ map: print, roughness: .9, side: T.DoubleSide }), x, y, z)
+  roll.rotation.z = -.42
+}
+
 export function carrierBags() {
   const g = new T.Group()
   const iron = new T.MeshStandardMaterial({ color: '#2e2a25', roughness: .55, metalness: .6 })
@@ -129,12 +168,15 @@ export function carrierBags() {
     // Handles pulled into one twisted knot.
     for (const side of [-1, 1]) wire(g, [[x + side * .014, neck - .04, z], [x + side * .02, neck + .02, z], [x + side * .004, neck + .045, z]], .008, material)
     mesh(g, new T.IcosahedronGeometry(.018, 0), material, x, neck - .012, z)
+    gather(g, material, x, neck, z, width, seed)
     hook(x + .008, neck + .085, z)
     wire(g, [[x + .008, neck + .115, z], [x + .008, 1.845, .3]], .0035, steel)
   }
   bag(.2, 1.66, .31, .32, .5, plastic({ map: print('#7a1c30', '', '', 3), transparent: true, opacity: .8, roughness: .22 }), 5)
   said('shop-bag-red')
   bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9) }), 12)
+  scallions(g, -.115, 1.43, .35, 5)
+  newsRoll(g, -.04, 1.42, .34)
   said('shop-bag-lee-man')
   bag(-.12, 1.22, .33, .42, .31, plastic({ map: print('#c2ae68', '', 'WING LOK', 15), transparent: true, opacity: .95 }), 21)
   said('shop-bag-wing-lok')
