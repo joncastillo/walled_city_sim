@@ -145,6 +145,15 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.11, .02, .075], chrome(), [.08, .318, .2])
     box(g, [.075, .025, .048], skin('#c9a860', .35), [.08, .34, .2], [0, .25, 0])
   },
+  xray(g) {
+    const bone = skin('#6e767a', .5, 0, .75)
+    for (const x of [-.15, .15]) {
+      for (let k = 0; k < 6; k++) for (const side of [-1, 1]) add(g, new T.TorusGeometry(.055 - k * .003, .0035, 4, 14, 2.2), bone, [x + side * .012, 1.66 - k * .034, .068], [0, 0, side > 0 ? -.55 : 1.55])
+      box(g, [.012, .28, .002], bone, [x, 1.585, .068])
+      box(g, [.06, .03, .02], chrome(), [x, 1.825, .072])
+    }
+    tube(g, [[.33, 1.36, .03], [.36, 1.1, .015], [.33, .7, .012], [.38, .3, .012]], .006, skin('#171614', .6))
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
