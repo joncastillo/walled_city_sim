@@ -211,3 +211,4 @@ No database login: every line below still needs its score, note and image record
 | nb-rubbish-bottles | 70.0% | ridged glass bottles with spilt dregs at the neck |
 | shop-balance | 76.0% | taller post and set back so the pans clear the candle and cashbox |
 | shop-basins | 72.0% | chipped black patches on the rims and a greasy tide ring inside |
+| shop-bag-wing-lok | 81.0% | price slip tied by string to the bag handles |

@@ -236,6 +236,13 @@ export function carrierBags() {
   said('shop-bag-lee-man')
   bag(-.12, 1.22, .33, .42, .31, plastic({ map: print('#c2ae68', '', 'WING LOK', 15), transparent: true, opacity: .95 }), 21)
   greens(g, -.235, 1.205, .39)
+  // A price slip on a string dangles from the handles.
+  const slip = map(64, 96, c => {
+    c.fillStyle = '#d8cda8'; c.fillRect(0, 0, 64, 96)
+    c.fillStyle = '#8a2418'; c.font = '700 30px "Noto Sans CJK TC", sans-serif'; c.textAlign = 'center'; c.fillText('\u{83dc}', 32, 36); c.fillText('$2', 32, 76)
+  }, 73)
+  wire(g, [[-.12, 1.25, .34], [-.02, 1.17, .5], [-.015, 1.13, .52]], .0016, '#b5a272')
+  mesh(g, new T.PlaneGeometry(.055, .082), new T.MeshStandardMaterial({ map: slip, roughness: .9, side: T.DoubleSide }), -.015, 1.09, .522).rotation.z = .12
   said('shop-bag-wing-lok')
   // The ribbed wool cap hung over them.
   const knit = map(64, 64, c => {
