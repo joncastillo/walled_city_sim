@@ -44,6 +44,14 @@ export function casement(soup: Soup, o: WindowSpot & { dark: string }) {
   part(f, '#6f6a5e', 0, y - h / 2 - .04, .07, w + .2, .07, .14)
   part(f, '#5e594e', 0, y + h / 2 + .035, .06, w + .12, .07, .12)
   const pane = glass[Math.floor(hash(seed, 4) * glass.length)]
+  // Some flats push bamboo drying poles out from the sill, with washing over them.
+  if (hash(seed, 30) < .24) {
+    for (const s of [-1, 1]) part(f, '#8c7440', s * .36, y - h / 2 + .02, .52, .032, .032, .86)
+    for (let k = 0; k < 3; k++) if (hash(seed, 31 + k) < .7) {
+      const long = .28 + hash(seed, 34 + k) * .34
+      part(f, cloth[Math.floor(hash(seed, 37 + k) * cloth.length)], -.24 + k * .25, y - h / 2 + .03 - long / 2, .42 + k * .2, .2, long, .012)
+    }
+  }
   if (!open) {
     // Closed: a frame, two leaves of three lights each and a centre post.
     part(f, frame, 0, y, .08, w - .06, h - .06, .03)
