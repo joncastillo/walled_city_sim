@@ -960,6 +960,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
           .multiply(flick.setFromAxisAngle(v(0, 0, 1), .35 * out * lift))
       }
     }
+    // Strolling back from the broom he sees to his own hair: up goes a hand to pat it, his head leaning into it.
+    const primp = beat.name === 'walk broom to home' ? ease((t - 1.95) / .75) * ease((4.2 - t) / .65) : 0
+    if (primp > 0) {
+      const arm = [bones.armL, bones.elbowL, bones.handL], swung = arm.map(b => b.quaternion.clone())
+      bones.head.rotation.z += .2 * primp
+      model.updateMatrixWorld(true)
+      const pat = Math.max(0, Math.sin((t - 2.7) * 10)) * (t > 2.7 && t < 3.5 ? 1 : 0)
+      hand(bones, 'L', bones.head.localToWorld(v(-.13 - .025 * pat, .09, -.03)), mine('L', [.15, .9, .4], [1, -.1, 0])(), .9)
+      arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - primp))
+    }
     model.updateMatrixWorld(true)
     fingers('R', pose.gripR, toolR)
     fingers('L', pose.gripL, toolL)
