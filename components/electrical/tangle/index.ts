@@ -1,12 +1,15 @@
 import * as T from 'three'
-import { paint, type XYZ } from '../../../engine/objects'
+import { paint, rod, type XYZ } from '../../../engine/objects'
+import { tier } from '../../../engine/quality'
 
 const jackets = ['#2a2823', '#1d1b18', '#3a2f29', '#1b2526', '#6d6757', '#4a4d49', '#5b332a', '#2d3f4a']
 
 // A light tube for wires seen in bulk.
-function line(g: T.Object3D, points: T.Vector3[], radius: number, color: string) {
+function line(g: T.Object3D, points: T.Vector3[], radius: number, color: string, round = false) {
   const path = new T.CatmullRomCurve3(points, false, 'centripetal')
-  g.add(new T.Mesh(new T.TubeGeometry(path, points.length * 3, radius, 4), paint(color)))
+  // Wires seen from arm's length need a round section and smooth bends; phones keep the light tube.
+  const near = round && tier !== 'low'
+  g.add(new T.Mesh(new T.TubeGeometry(path, points.length * (near ? 7 : 3), radius, near ? 7 : 4), paint(color)))
 }
 
 // Hang loose wires between anchors. They skip supports, cross over and sag by their span.
@@ -52,6 +55,20 @@ export function thicket(g: T.Object3D, z: number, reach: number, half: number, p
 // A bundle that slumps down a wall and coils on the floor. Out points away from the wall.
 export function slump(g: T.Object3D, top: XYZ, floor: number, out: [number, number], count: number, r: () => number) {
   const along = [-out[1], out[0]]
+  const tape = new T.MeshStandardMaterial({ color: '#161513', roughness: .45 })
+  const steel = new T.MeshStandardMaterial({ color: '#59483a', roughness: .65, metalness: .5 })
+  const at = (away: number, y: number, beside = 0): XYZ =>
+    [top[0] + out[0] * away + along[0] * beside, y, top[2] + out[1] * away + along[1] * beside]
+  // The drop hangs from a short iron arm, lashed where it leaves and again lower down.
+  rod(g, at(-.2, top[1] + .012), at(.04, top[1] + .012), .009, steel, 8)
+  rod(g, at(-.2, top[1] + .012), at(-.2, top[1] - .07), .014, steel, 6)
+  for (const [down, away, width] of [[.015, .006, .03], [.2, .045, .022]]) {
+    const y = top[1] - (top[1] - floor) * down
+    const wrap = new T.Mesh(new T.TorusGeometry(width, .009, 6, 16), tape)
+    wrap.position.set(...at(away, y))
+    wrap.rotation.x = Math.PI / 2
+    g.add(wrap)
+  }
   for (let n = 0; n < count; n++) {
     const points: T.Vector3[] = []
     const push = (y: number, away: number, beside: number) => points.push(new T.Vector3(
@@ -74,7 +91,14 @@ export function slump(g: T.Object3D, top: XYZ, floor: number, out: [number, numb
         push(floor + .012 + a * .004 + r() * .008, .06 + size * (1 - Math.cos(angle)) * .7, lean * 1.3 + Math.sin(angle) * size * 1.3)
       }
     }
-    line(g, points, .005 + r() * .006, jackets[Math.floor(r() * jackets.length)])
+    const radius = .005 + r() * .006
+    line(g, points, radius, jackets[Math.floor(r() * jackets.length)], true)
+    // A cut end shows its copper.
+    if (ends < .3) {
+      const end = points.at(-1)!, back = points.at(-2)!, tip = end.clone().sub(back).normalize().multiplyScalar(.024)
+      for (let k = -1; k <= 1; k++) rod(g, end.toArray(),
+        end.clone().add(tip).add(new T.Vector3(k * .006, Math.abs(k) * .004, k * .004)).toArray(), .0013, '#a4653a', 4)
+    }
   }
 }
 
