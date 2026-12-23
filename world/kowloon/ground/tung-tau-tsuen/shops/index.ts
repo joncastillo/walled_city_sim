@@ -1,3 +1,4 @@
+import { alleyMouth } from './alley-mouth'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
@@ -70,6 +71,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   for (const [i, fence] of railings.entries())
     g.add(tag(guardRail(fence.west, fence.east, (fence.north + fence.south) / 2, i), 'road-railing'))
   frontage(g)
+  about(g, 'ttt-alley-mouths', () => alleyMouth(g))
   streetStalls(g)
   estate(g)
 }
