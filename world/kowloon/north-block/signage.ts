@@ -168,8 +168,29 @@ export function streetDoor(seed: number) {
   for (const e of [-1, 1]) box(g, [e * (w / 2 + .04), (h + .08) / 2, -.005], [.08, h + .08, .07], frame)
   box(g, [0, h + .04, -.005], [w + .16, .08, .07], frame)
   box(g, [0, .03, .04], [w + .16, .06, .14], frame)
-  if (r() < .5) for (const y of [.55, 1.45]) box(g, [0, y, .025], [w - .24, .6, .012], frame)
-  else for (let k = 0; k < 7; k++) box(g, [0, 1.3 + k * .08, .026], [w - .22, .02, .014], frame)
-  box(g, [w / 2 - .08, 1.0, .05], [.03, .12, .03], brass)
+  // Either two framed panels, or a louvred top over one panel. Mouldings stand proud of a field of the leaf's colour.
+  const panel = (y: number, high: number) => {
+    for (const e of [-1, 1]) {
+      box(g, [0, y + e * high / 2, .03], [w - .22, .034, .022], frame)
+      box(g, [e * (w - .254) / 2, y, .03], [.034, high, .022], frame)
+    }
+    box(g, [0, y, .027], [w - .34, high - .12, .016], wood)
+  }
+  if (r() < .5) for (const y of [.55, 1.45]) panel(y, .6)
+  else {
+    panel(.55, .6)
+    for (let k = 0; k < 7; k++) box(g, [0, 1.3 + k * .08, .029], [w - .22, .026, .022], frame).rotation.x = .5
+  }
+  // Lever handle on its back plate, a hasp with padlock, the letter slot, hinges and a tin kick plate.
+  const iron = new T.MeshLambertMaterial({ color: '#55534c' }), tin = new T.MeshLambertMaterial({ color: '#6e6a5e' })
+  box(g, [w / 2 - .07, 1.0, .03], [.045, .2, .014], brass)
+  box(g, [w / 2 - .11, 1.03, .055], [.12, .022, .022], brass)
+  box(g, [w / 2 - .045, 1.2, .03], [.1, .03, .012], iron)
+  box(g, [w / 2 - .02, 1.145, .045], [.05, .06, .022], brass)
+  box(g, [0, .98, .03], [.24, .06, .01], brass)
+  box(g, [0, .98, .037], [.18, .012, .004], frame)
+  for (const y of [.25, 1.05, 1.82]) box(g, [-w / 2 + .012, y, .03], [.03, .11, .02], iron)
+  box(g, [0, .15, .026], [w - .06, .17, .01], tin)
+  for (let k = -3; k <= 3; k++) for (const y of [.085, .215]) box(g, [k * .12, y, .033], [.012, .012, .006], iron)
   return g
 }
