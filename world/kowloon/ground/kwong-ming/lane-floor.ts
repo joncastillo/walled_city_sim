@@ -132,8 +132,6 @@ function ribbed(g: T.Group) {
 
 export function laneFloor(g: T.Group) {
   const iron = new T.MeshStandardMaterial({ color: '#34342f', roughness: .34, metalness: .75 })
-  const lip = new T.MeshStandardMaterial({ color: '#8b867a', roughness: .48,
-    map: speckle('#8d887b', ['#5d574a', '#aaa596', '#3e3a30'], 31, 900) })
   const slab = new T.MeshStandardMaterial({ color: '#b4b0a4', roughness: .55,
     bumpMap: grit(19), bumpScale: 1.4,
     map: speckle('#575349', ['#45423a', '#6b6658', '#3f3c34', '#605b4c'], 57, 5000) })
@@ -191,8 +189,8 @@ export function laneFloor(g: T.Group) {
   const stubs = g.children.length
 
   // A grey pipe end poking out of the broken edge, and a crumpled clear bag.
-  rod(g, [-.12, .006, -1.72], [.07, .035, -1.4], .03, lip)
-  rod(g, [-.62, .045, -1.3], [-.2, .022, -1.12], .022, new T.MeshStandardMaterial({ color: '#8b8368', roughness: .45 }))
+  scrapPipe(g, [.07, .042, -1.4], [-.12, .02, -1.72], .03, { tone: '#7d7c74', seed: 21 })
+  scrapPipe(g, [-.62, .052, -1.3], [-.2, .03, -1.12], .022, { tone: '#8b8368', sag: .008, seed: 34 })
   for (const part of g.children.slice(stubs)) tag(part, 'lane-pipe-stub')
   const litter = g.children.length
   const bag = new T.IcosahedronGeometry(.065, 1)
