@@ -130,14 +130,46 @@ for s in (-1, 1):
 roach = join(bits)
 roach.name = 'roach'
 
-# Housefly, slightly oversized so that it reads on screen.
-bits = [finish(ball((0, 0, 0), (.0019, .0026, .0019), segments=8), 'thorax', lambda p, n: (.02, .022, .024)),
-        finish(ball((0, -.0038, -.0003), (.002, .003, .0018), segments=8), 'abdomen', lambda p, n: (.03, .028, .022)),
-        finish(ball((0, .003, 0), (.0017, .0012, .0014), segments=8), 'eyes', lambda p, n: (.1, .015, .01))]
+# Housefly, slightly oversized so that it reads on screen. The wing membranes are a mesh of their own, so
+# the game can draw them clear; their veins stay with the body.
+def thorax_tint(p, n):
+    stripe = n.z > .35 and math.sin(p.x * 5200) > .2
+    return (.003, .003, .003) if stripe else (.02, .019, .017)
+
+
+def abdomen_tint(p, n):
+    patch = noise.noise(p * 1500)
+    band = math.sin(p.y * 3600) > .72
+    return (.003, .003, .002) if band else (.018 + .03 * max(0, patch), .015 + .02 * max(0, patch), .008)
+
+
+dark = lambda p, n: (.008, .007, .006)
+bits = [finish(ball((0, 0, 0), (.0018, .0024, .0017), segments=14), 'thorax', thorax_tint),
+        finish(ball((0, -.0041, -.0003), (.0021, .0029, .0017), (.12, 0, 0), 14), 'abdomen', abdomen_tint),
+        finish(ball((0, .003, -.0001), (.0012, .0009, .001), segments=10), 'head', dark)]
+membranes = []
 for s in (-1, 1):
-    bits.append(finish(ball((s * .0032, -.0035, .0014), (.0019, .0048, .0002), (0, s * .2, s * -.5), 8), 'wing', lambda p, n: (.2, .21, .22)))
+    bits.append(finish(ball((s * .0011, .0033, .0002), (.00095, .001, .0011), segments=12), 'eye', lambda p, n: (.07, .008, .004)))
+    bits.append(finish(strand([(s * .0004, .0041, .0005), (s * .0009, .005, .0009), (s * .0016, .0053, .0006)], (.00018, .00014, .00005), 4), 'feeler', dark))
+    for y, knee, foot in ((.0014, .0028, .0052), (.0001, .0001, -.0006), (-.0012, -.0036, -.0068)):
+        bits.append(finish(strand([(s * .001, y, -.001), (s * .0036, knee, -.0004), (s * .0047, (knee + foot) / 2, -.0028), (s * .0058, foot, -.003)],
+                                  (.00032, .00026, .00018, .0001), 4), 'leg', dark))
+    # Swept back over the abdomen: a rounded blade from the shoulder, a little raised.
+    rim = [(0, 0), (.12, .00095), (.35, .0018), (.62, .0022), (.86, .0017), (1, .0004), (.9, -.0009), (.62, -.0012), (.3, -.0008)]
+    root, along, across = Vector((s * .0012, .0004, .0017)), Vector((s * .0046, -.0072, .0012)), Vector((s * .84, .54, 0))
+    points = [root + along * t + across * w for t, w in rim]
+    mesh = bpy.data.meshes.new('blade')
+    mesh.from_pydata(points, [], [list(range(len(points)))])
+    blade = bpy.data.objects.new('blade', mesh)
+    bpy.context.collection.objects.link(blade)
+    membranes.append(finish(blade, 'blade', lambda p, n: (.32, .33, .36)))
+    for line in (points + [points[0]], [root, points[3]], [root, points[5]], [root, points[6]]):
+        bits.append(finish(strand([tuple(v) for v in line], [.00007] * len(line), 3), 'vein', dark))
+bits.append(finish(strand([(0, .0036, -.0007), (0, .0044, -.0022)], (.00035, .00025), 4), 'proboscis', dark))
 fly = join(bits)
 fly.name = 'fly'
+wings = join(membranes)
+wings.name = 'fly-wing'
 
 bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')), export_format='GLB', export_yup=True,
                           export_vertex_color='ACTIVE', export_animations=False)
@@ -153,6 +185,7 @@ if args:
         bpy.context.collection.objects.link(copy)
     bpy.data.objects['rat-fore'].hide_render = bpy.data.objects['rat-hind'].hide_render = True
     roach.location, fly.location = (.1, .06, 0), (.1, 0, .01)
+    wings.location = fly.location
     bpy.ops.mesh.primitive_plane_add(size=3)
     for at, power in (((.5, .5, .7), 9), ((-.6, .2, .4), 3)):
         bpy.ops.object.light_add(type='AREA', location=at)

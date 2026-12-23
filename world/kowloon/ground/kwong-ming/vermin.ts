@@ -102,11 +102,12 @@ export function vermin(scene: T.Scene, low: boolean) {
     })
     roaches.commit()
     specks.forEach(({ spot, phase, reach, rest }, i) => {
-      // Settled flies shift now and then. The rest circle in uneven loops.
-      const t = rest ? Math.floor(time * .4 + phase) * 1.7 + phase : time * 1.9 + phase
+      // All stay on the wing, in uneven loops. Some idle in tighter, slower ones.
+      const t = time * (rest ? .8 : 1.9) + phase
       const x = Math.sin(t * 1.3) + .5 * Math.sin(t * 2.9 + phase), z = Math.cos(t * 1.1) + .5 * Math.sin(t * 3.7)
-      flies.place(i, at.set(spot[0] + x * reach, spot[1] + (rest ? 0 : .12 + reach * .6 * (1 + Math.sin(t * 2.3))), spot[2] + z * reach),
-        rest ? t : -t * 1.3, true, 0)
+      const wide = rest ? reach * .45 : reach
+      flies.place(i, at.set(spot[0] + x * wide, spot[1] + .1 + wide * .6 * (1 + Math.sin(t * 2.3)), spot[2] + z * wide),
+        -t * 1.3, true, Math.sin(t * 4.1) * .25)
     })
     flies.commit()
   }
