@@ -100,7 +100,7 @@ function packer(clothes: { top: string, bottom: string }, clip: Clip) {
 }
 
 function talker(who: PersonName, top: string, clip: Clip) {
-  const person = living(who, { top, bottom: '#23211e' }, clip), { g, motion, run } = person
+  const person = living(who, { top, bottom: '#23211e' }, clip), { g, self, motion, run } = person
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t - now.travel, work = ease(t / .3) * ease((now.hold - t) / .3)
@@ -113,6 +113,12 @@ function talker(who: PersonName, top: string, clip: Clip) {
     const beat = now.beat
     const laugh = beat === 'laugh' ? ease(now.t / .6) * ease((now.travel + now.hold - now.t) / .6) : 0
     const open = beat === 'open' || beat === 'point' ? .1 : .35
+    // The one listening follows along: two or three nods, a pause, the head on one side.
+    if (beat === 'arms' || beat === 'nod' || beat === 'chin' || beat === 'hips') {
+      const along = now.t + (who === 'porter' ? 0 : 1.3), nods = ease(Math.sin(along * 1.9) * 2 - .2)
+      self.bones.head.rotateX(-.17 * Math.max(0, Math.sin(along * 8)) * nods)
+      self.bones.head.rotateZ(.1 * Math.sin(along * .9))
+    }
     settle(person, time, dt, open, beat === 'point' ? .5 : open, beat === 'open' || beat === 'chop' || beat === 'point', laugh)
   })
   return g
