@@ -105,7 +105,7 @@ export function washPail(g: T.Group, x: number, y: number, z: number) {
   eye.absarc(.155, 0, .006, 0, Math.PI * 2, true)
   outline.holes.push(eye)
   const grip = new T.ExtrudeGeometry(outline, {
-    depth: .005, bevelThickness: .001, bevelSize: .0016, bevelSegments: 3, curveSegments: 8,
+    depth: .005, bevelThickness: .001, bevelSize: .0016, bevelSegments: 3, curveSegments: 16,
   })
   const uv = grip.attributes.uv
   const pos = grip.attributes.position
