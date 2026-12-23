@@ -48,7 +48,7 @@ export function player(person: Person, clip: Clip) {
     // The loop's last frame runs into the first, so no blend is needed at the seam.
     for (let k = 0; k < row.length; k++) row[k] = clip.frames[a][k] + (clip.frames[b][k] - clip.frames[a][k]) * s
     const beat = clip.beats[i]
-    return { beat: beat.name, pose: beat.pose, t: now - beat.start, travel: beat.travel, hold: beat.hold, row }
+    return { index: i, beat: beat.name, pose: beat.pose, t: now - beat.start, travel: beat.travel, hold: beat.hold, row }
   }
   // Pose the body. change may alter the hand targets (in model space) before the arms reach for them.
   function apply(time: number, change?: (now: ReturnType<typeof at>, left: T.Vector3, right: T.Vector3) => void) {
