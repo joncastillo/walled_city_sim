@@ -389,15 +389,19 @@ test('a contributor shows under a nickname and a picture, and their computer say
 })
 
 test('everyone who asks within a minute gets one shared answer about who is working', async () => {
-  const { call } = site(), kept = new Map()
+  const { call, env } = site(), kept = new Map()
   // What Cloudflare's edge store does, in small: keep an answer under its address and hand back copies.
-  globalThis.caches = { default: { match: async key => kept.get(key.url)?.clone(), put: async (key, answer) => void kept.set(key.url, answer) } }
+  // Like the real store, it hands the copy back saying a browser may keep it for four hours.
+  const copy = answer => answer && new Response(answer.clone().body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=14400' } })
+  globalThis.caches = { default: { match: async key => copy(kept.get(key.url)), put: async (key, answer) => void kept.set(key.url, answer) } }
   try {
     const agents = async () => (await call('GET', 'working')).data.agents
     assert.equal(await agents(), 0)
     await call('POST', 'working', { token: 'owner-key', body: { source: 'b1', agents: 3 } })
     // The kept answer is given again without reading the database. Once the store lets go of it, the new count shows.
     assert.deepEqual([await agents(), kept.size], [0, 1])
+    // A browser is still told to keep it for one minute only.
+    assert.equal((await contribute(new Request('https://x/api/contribute/working'), env)).headers.get('cache-control'), 'public, max-age=60')
     kept.clear()
     assert.equal(await agents(), 3)
   } finally { delete globalThis.caches }

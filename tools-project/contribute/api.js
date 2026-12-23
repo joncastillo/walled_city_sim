@@ -265,7 +265,8 @@ async function shared(request, make) {
   if (!store) return make()
   const key = new Request(new URL(request.url).origin + '/api/contribute/working')
   const kept = await store.match(key)
-  if (kept) return kept
+  // The store rewrites how long a browser may keep its copy (four hours on this site), so the minute is set again.
+  if (kept) return new Response(kept.body, { status: kept.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } })
   const made = await make()
   if (made.ok) await store.put(key, made.clone())
   return made
