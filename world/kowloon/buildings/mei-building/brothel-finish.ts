@@ -167,7 +167,10 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
         finish = mix(finish, ${vec('#8d7d66')} * (.6 + .8 * shNoise(metres * 300.)), smoothstep(.05, .35, pit) * .85);
         finish *= (1. - .22 * smoothstep(.5, 1., pit)) * (1. + .7 * max(0., -pit));
         // Brush marks in the paint, along the run, and uneven fading a hand or two across.
-        float brush = shNoise(metres * vec2(9., 240.) + shNoise(metres * 4.) * 3.), wash = shNoise(metres * 4.3 + 21.) * .6 + shNoise(metres * 17.) * .4;
+        ${name === 'wall' ? `// A wall is rolled and slapped on in short strokes every way, never ruled sideways.
+        vec2 swirl = metres + vec2(shNoise(metres * 6.), shNoise(metres * 6. + 7.)) * .16;
+        float brush = mix(shNoise(swirl * vec2(95., 17.)), shNoise(swirl.yx * vec2(70., 21.) + 3.), smoothstep(.35, .65, shNoise(metres * 5. + 2.))) * .65 + shNoise(metres * 130.) * .35,` :
+        'float brush = shNoise(metres * vec2(9., 240.) + shNoise(metres * 4.) * 3.),'} wash = shNoise(metres * 4.3 + 21.) * .6 + shNoise(metres * 17.) * .4;
         finish *= (.91 + .18 * brush) * mix(vec3(.86, .84, .8), vec3(1.14, 1.12, 1.12), smoothstep(.25, .75, wash));
         finish *= clamp(1. + .9 * (shDepth(metres + vec2(0., .005), cloud) - shDepth(metres - vec2(0., .005), cloud)), .45, 1.5);
         ${peel ? `{
