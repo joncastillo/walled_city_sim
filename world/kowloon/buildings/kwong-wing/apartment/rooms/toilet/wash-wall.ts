@@ -1,3 +1,4 @@
+import { tumbler } from './tumbler'
 import { cupShelf } from './cup-shelf'
 import { surround } from './surround'
 import { reflectBathroom } from './basin-mirror'
@@ -87,12 +88,10 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
   g.add(mirror)
   reflectBathroom(g, mirror, mirror.material.map!)
   mirrorClips(g, wall, mid, z)
-  const cx = wall - .062, cz = z - .16, base = y + 1.254
+  // Keep the rolled lip clear of the mirror while the foot rests on the shelf.
+  const cx = wall - .077, cz = z - .16, base = y + 1.254
   cupShelf(g, wall, base, cz, trim, bay)
-  turned(g, 'Enamel tumbler', [cx, base, cz], [
-    [0, 0], [.033, 0], [.041, .093], [.038, .093], [.03, .006], [0, .006],
-  ], '#d3ceb4')
-  turned(g, 'Enamel lip', [cx, base, cz], [[.041, .088], [.042, .093], [.038, .094]], trim)
+  tumbler(g, cx, base, cz, trim, bay)
   for (const side of bay === 2 ? [-1] : [-1, 1]) {
     const colour = side < 0 ? '#934434' : '#266969'
     rod(g, [cx, base + .006, cz + .013 * side], [cx, base + .182, cz + .044 * side], .005, colour)
