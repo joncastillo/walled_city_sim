@@ -1,0 +1,243 @@
+// The room shell of the 2/F brothel and the corner behind the stair: walls, floors, ceilings, casement windows and
+// the corner door, modelled by tools-project/blender/b1/shell2f.py after the 1/F home's shell. The surfaces are the
+// scans the lane already uses (public/surfaces), tinted to the rooms, with the dado, damp, smoke and pockmarks
+// drawn here. Every mesh stays out of the floor's light bake, which is matched by mesh count.
+import * as T from 'three'
+import { b1Part } from '../../../../components/architecture/b1-parts'
+import { scan } from '../../../../materials/scans'
+import type { ScanId } from '../../../../materials/scan-catalog'
+import { reliefLight } from './clinic-walls'
+import { floorY } from './plan'
+
+export const shell2fParts = ['wall-north', 'wall-south', 'wall-west', 'wall-east', 'floor', 'ceiling', 'window-east',
+  'window-south', 'corner-walls', 'corner-floor', 'corner-ceiling', 'corner-window', 'corner-door']
+
+type Look = {
+  scan: ScanId, color: string,
+  // The scan's mean linear brightness, so 'color' is what the surface averages, and how much of its contrast to keep.
+  mean: number, contrast?: number, rough?: number, relief?: number,
+  // Oil paint dado up to this height in metres; bare render colour where the scan's paint has gone.
+  dado?: [number, string], render?: string,
+  // Pockmarks, damp at the foot and smoke under the ceiling, 0 to 1. Fill stands in for the room's lamps: the
+  // shell is not in the light bake, and the booths and the back rooms get little light of their own.
+  pocks?: number, damp?: number, smoke?: number, fill?: number,
+  // Dirt along the foot of the walls and in the corners; uneven tone over half a metre; how deep the scan's flaked
+  // patches sit, in mm.
+  edge?: number, mottle?: number, peel?: number,
+  // Sunk grout round the floor tiles, in mm, on the scan's own 22.6 cm grid.
+  grout?: number,
+}
+const peel = 'peeling_painted_wall', crumble = 'cracked_concrete_wall', planks = 'weathered_brown_planks'
+const looks: Record<string, Look> = {
+  wall: { scan: peel, mean: .193, color: '#c08581', render: '#a99c86', dado: [1.1, '#74363a'], relief: 2.6, pocks: 1, damp: 1, smoke: 1, fill: .13, edge: .7, mottle: .5, peel: 3 },
+  cwall: { scan: crumble, mean: .45, color: '#b4b1a0', contrast: .75, relief: 1.5, pocks: .7, damp: 1, smoke: .7, edge: .7, mottle: .25 },
+  floor: { scan: 'dirty_tiles', mean: .028, color: '#8d5645', contrast: 1, rough: .6, relief: 2.5, fill: .09, edge: 1, mottle: .7, grout: 5 },
+  cfloor: { scan: 'concrete_floor_worn_001', mean: .093, color: '#85857a', contrast: 2.6, rough: .8, relief: 2.5, pocks: .4, edge: 1, mottle: .45 },
+  ceil: { scan: crumble, mean: .45, color: '#b7a78a', contrast: .35, relief: .7, pocks: .25, fill: .08, edge: .6, mottle: .6, smoke: .5 },
+  cceil: { scan: crumble, mean: .45, color: '#9b988a', contrast: .45, relief: 1, pocks: .25, edge: .6, mottle: .5 },
+  door: { scan: planks, mean: .084, color: '#6e2f29', contrast: .75, rough: .55, relief: 1.3, edge: .8, mottle: .7, pocks: .3, fill: .08 },
+  // Frames, casings and skirting: the same old gloss over timber, brushed, chipped and grimed by hands.
+  paint: { scan: planks, mean: .084, color: '#672a26', contrast: .6, rough: .6, relief: 1.2, edge: .8, mottle: .7, pocks: .5, fill: .09 },
+  cpaint: { scan: planks, mean: .084, color: '#557868', contrast: .65, rough: .65, relief: 1.2, edge: .8, mottle: .65, pocks: .5 },
+}
+
+// Switches, stone and shadow gaps: scans too, so nothing is one flat colour up close. Joinery and ironmongery come
+// from the shared part library (components/architecture/b1-parts/materials.ts).
+const plaster = 'plastered_wall', concrete = 'concrete_floor_worn_001'
+Object.assign(looks, {
+  switch: { scan: plaster, mean: .4, color: '#c2b99c', contrast: 2.5, rough: .5 },
+  sill: { scan: concrete, mean: .093, color: '#817c70', contrast: 3, fill: .08 },
+  gap: { scan: concrete, mean: .093, color: '#241a12', contrast: 3 },
+} satisfies Record<string, Look>)
+
+const vec = (color: string) => `vec3(${new T.Color(color).toArray().map(v => v.toFixed(4)).join(',')})`
+
+function scanned(name: string, look: Look) {
+  const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, dado, render } = look
+  // Walls show both sides of their lifted flakes.
+  const m = new T.MeshStandardMaterial({ ...scan(look.scan), color: look.color, roughness: rough, side: name.endsWith('wall') ? T.DoubleSide : T.FrontSide,
+    normalScale: new T.Vector2(relief, relief) })
+  m.name = 'sh2-' + name
+  m.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying float roomHeight; varying vec2 roomPlan;\n' + shader.vertexShader.replace('#include <project_vertex>',
+      `#include <project_vertex>
+      vec4 roomPoint = modelMatrix * vec4(transformed, 1.);
+      roomHeight = roomPoint.y - ${floorY(2).toFixed(3)};
+      roomPlan = roomPoint.xz;`)
+    shader.fragmentShader = `varying float roomHeight; varying vec2 roomPlan;
+      // How near the point is to where two faces of the brothel or the corner room meet, 0 to 1.
+      float shNook(vec2 p, float h) {
+        float x = min(abs(p.x + 8.35), min(abs(p.x + 1.6), p.y < -2.09 ? abs(p.x + 6.07) : 9.));
+        float z = p.y < -2.09 ? min(abs(p.y + 4.15), abs(p.y + 2.15)) : min(abs(p.y + 2.03), abs(p.y - 3.05));
+        float y = min(abs(h), abs(h - 2.52));
+        float second = x + z + y - min(x, min(y, z)) - max(x, max(y, z));
+        return 1. - smoothstep(0., .22, second);
+      }
+      float shHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float shNoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
+        return mix(mix(shHash(i), shHash(i + vec2(1, 0)), f.x), mix(shHash(i + vec2(0, 1)), shHash(i + 1.), f.x), f.y);
+      }
+      // Chips, one to a cell at most: a ragged, stretched outline, a flat floor 1 deep and a lip of paint (below 0)
+      // standing round it.
+      float shPit(vec2 p, float cell, float share) {
+        vec2 q = p / cell, i = floor(q), f = fract(q) - .5;
+        float pick = shHash(i + 7.3);
+        if (pick > share) return 0.;
+        float r = .09 + .17 * shHash(i + 3.1), turn = 6.28 * shHash(i + 5.9);
+        vec2 at = f - (vec2(shHash(i), shHash(i + 1.7)) - .5) * .3;
+        at = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * at * vec2(1., 1.5 + shHash(i + 2.2));
+        at += (vec2(shNoise(p * 55.), shNoise(p * 55. + 5.)) - .5) * r * 2. + (shNoise(p * 170.) - .5) * r * .7;
+        float d = length(at) / r;
+        return smoothstep(1.04, .84, d) * (.75 + .25 * shNoise(p * 310.)) - .3 * smoothstep(.98, 1.08, d) * smoothstep(1.4, 1.1, d);
+      }
+      // The grout lines of dirty_tiles, ten tiles across the picture: 1 in the joint, 0 on the tile.
+      float shGrout(vec2 uv) {
+        vec2 d = abs(fract(uv * 10. - vec2(.956, .237) + .5) - .5) * .226;
+        return 1. - smoothstep(.0025, .0065, min(d.x, d.y) + (shNoise(uv * 700.) - .5) * .0025);
+      }
+      float shDepth(vec2 p, float cloud) {
+        return clamp(shPit(p, .13, ${(.11 * pocks).toFixed(3)}) * (.7 + .3 * cloud) + shPit(p + 4.2, .047, ${(.022 * pocks).toFixed(3)})
+          + shPit(p + 9.6, .29, ${(.14 * pocks).toFixed(3)}), -.3, 1.);
+      }
+      ` + shader.fragmentShader
+      .replace('#include <map_fragment>', `
+        vec3 pigment = texture2D(map, vMapUv).rgb;
+        float tone = max(0., 1. + (dot(pigment, vec3(.31, .57, .12)) / ${look.mean.toFixed(4)} - 1.) * ${contrast.toFixed(2)});
+        vec2 metres = vMapUv * ${(name.endsWith('wall') ? (name === 'wall' ? 1.8 : 2.2) : 2.4).toFixed(2)};
+        float cloud = shNoise(metres * 2.3) * .65 + shNoise(metres * 9.) * .35;
+        float pit = shDepth(metres, cloud);
+        float gone = ${peel ? '1. - smoothstep(.02, .1, pigment.r - pigment.g)' : '0.'};
+        float high = roomHeight + (cloud - .5) * .35 + (shNoise(metres * 27.) - .5) * .12;
+        vec3 finish = diffuse;
+        ${dado ? `finish = mix(${vec(dado[1])}, finish, smoothstep(-.004, .004, roomHeight - ${dado[0].toFixed(2)} + (cloud - .5) * .016 + (shNoise(metres * 60.) - .5) * .008));
+        finish = mix(finish, ${vec('#4a2220')}, (1. - smoothstep(.006, .012, abs(roomHeight - ${dado[0].toFixed(2)}))) * smoothstep(.25, .5, shNoise(metres * 7.)));` : ''}
+        ${render ? `finish = mix(finish, ${vec(render)} * 1.25, 1. - smoothstep(.03, .09, pigment.r - pigment.g));` : ''}
+        finish *= tone * (.86 + .28 * cloud);
+        finish = mix(finish, ${vec('#8d7d66')} * (.6 + .8 * shNoise(metres * 300.)), smoothstep(.05, .35, pit) * .85);
+        finish *= (1. - .22 * smoothstep(.5, 1., pit)) * (1. + .7 * max(0., -pit));
+        // Brush marks in the paint, along the run, and uneven fading a hand or two across.
+        float brush = shNoise(metres * vec2(9., 240.) + shNoise(metres * 4.) * 3.), wash = shNoise(metres * 4.3 + 21.) * .6 + shNoise(metres * 17.) * .4;
+        finish *= (.91 + .18 * brush) * mix(vec3(.86, .84, .8), vec3(1.14, 1.12, 1.12), smoothstep(.25, .75, wash));
+        finish *= clamp(1. + .9 * (shDepth(metres + vec2(0., .005), cloud) - shDepth(metres - vec2(0., .005), cloud)), .45, 1.5);
+        ${peel ? `{
+          vec3 over = texture2D(map, vMapUv + vec2(0., .0025)).rgb, under = texture2D(map, vMapUv - vec2(0., .0025)).rgb;
+          float a = 1. - smoothstep(.02, .1, over.r - over.g), b = 1. - smoothstep(.02, .1, under.r - under.g);
+          finish *= 1. + .4 * (a - b);
+        }` : ''}
+        ${grout ? `finish *= .8 + .4 * shHash(floor(vMapUv * 10. - vec2(.956, .237)) + 3.);
+        finish = mix(finish, ${vec('#3b2c22')} * (.7 + .6 * shNoise(metres * 90.)), shGrout(vMapUv) * .85);
+        finish *= 1. + .45 * (shGrout(vMapUv + vec2(0., .0022)) - shGrout(vMapUv - vec2(0., .0022)));` : ''}
+        finish = mix(finish, finish * vec3(.42, .34, .24), ${damp.toFixed(2)} * (1. - smoothstep(.05, .5, high)));
+        finish = mix(finish, finish * vec3(.62, .48, .32), ${damp.toFixed(2)} * (1. - smoothstep(0., .07, abs(high - .52))) * .35 * smoothstep(.35, .65, shNoise(metres * 3.1)));
+        float blotch = shNoise(metres * 1.7 + 11.) * .6 + shNoise(metres * 6.3) * .4;
+        finish *= mix(vec3(1.), vec3(.62, .55, .47), ${mottle.toFixed(2)} * smoothstep(.45, .75, blotch));
+        finish *= mix(vec3(1.), vec3(.38, .3, .22), ${edge.toFixed(2)} * shNook(roomPlan, roomHeight) * (.45 + .55 * shNoise(metres * 14.)));
+        finish = mix(finish, finish * vec3(.66, .55, .38), ${smoke.toFixed(2)} * smoothstep(1.9, 2.55, high));
+        diffuseColor.rgb = finish;
+      `)
+      // Soft light ignores a normal map; the clinic's chunk puts the tilt back.
+      .replace('#include <lights_fragment_maps>', reliefLight)
+      // A little of the surface's own colour, rose in the brothel.
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .5, .55) * ${fill.toFixed(3)};`)
+      // The pits are bent into the light from the same field that colours them, about 4 mm deep. The slope is read
+      // from the field itself, so it stays smooth up close.
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
+          vec2 s0 = dFdx(metres), s1 = dFdy(metres);
+          float way = sign(s0.x * s1.y - s1.x * s0.y);
+          vec3 east = normalize(q0 * s1.y - q1 * s0.y) * way, up = normalize(q1 * s0.x - q0 * s1.x) * way;
+          vec2 slope = vec2(shDepth(metres + vec2(.0012, 0.), cloud) - pit, shDepth(metres + vec2(0., .0012), cloud) - pit) * (-.009 / .0012);
+          ${grout ? `float t0 = shGrout(vMapUv);
+          slope += vec2(shGrout(vMapUv + vec2(.0006, 0.)) - t0, shGrout(vMapUv + vec2(0., .0006)) - t0)
+            * (-${(grout / 1000).toFixed(4)} / (.0006 * 2.26));` : ''}
+          ${peel ? `vec2 east1 = vec2(.0016, 0.), up1 = vec2(0., .0016);
+          vec3 a0 = texture2D(map, vMapUv).rgb, a1 = texture2D(map, vMapUv + east1).rgb, a2 = texture2D(map, vMapUv + up1).rgb;
+          float g0 = 1. - smoothstep(.02, .1, a0.r - a0.g);
+          slope += vec2(1. - smoothstep(.02, .1, a1.r - a1.g) - g0, 1. - smoothstep(.02, .1, a2.r - a2.g) - g0)
+            * (-${(peel / 1000).toFixed(4)} / (.0016 * 1.8));` : ''}
+          normal = normalize(normal - slope.x * east - slope.y * up);
+        }`)
+  }
+  m.customProgramCacheKey = () => 'sh2-' + name
+  return m
+}
+
+// The half curtain's red flowered cotton, the one picture no scan has.
+function flowered() {
+  const size = 512, data = new Uint8Array(size * size * 4), wrap = (v: number) => ((v % 128) + 128) % 128 - 64
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = wrap(x + Math.floor(y / 128) * 64), v = wrap(y), r = Math.hypot(u, v), turn = Math.atan2(v, u)
+    const petal = 25 + 12 * Math.cos(5 * turn), edge = (at: number) => Math.min(1, Math.max(0, at - r + .5))
+    // Warp and weft, slubs and a little printing wear.
+    const weave = 9 * Math.sin(x * 1.9) * Math.sin(y * 1.9) + 7 * Math.sin(y * .71 + Math.sin(x * .05) * 3) + ((x * 37 + y * 91) % 17) - 8
+    const shade = 1 - .16 * Math.min(1, r / petal) * Math.abs(Math.sin(turn * 15))
+    const cloth = [146, 40, 46].map((ground, c) => {
+      const flower = [212, 146, 126][c] * shade, heart = [222, 184, 90][c]
+      return ground + (flower - ground) * edge(petal) + (heart - flower) * edge(10)
+    })
+    data.set([...cloth.map(c => c + weave), 255], (y * size + x) * 4)
+  }
+  const map = new T.DataTexture(data, size, size)
+  map.colorSpace = T.SRGBColorSpace
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.magFilter = T.LinearFilter
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.generateMipmaps = true
+  map.anisotropy = 8
+  map.needsUpdate = true
+  return map
+}
+
+// Frosted panes: pressed ripples that catch the lamps, a dim uneven glow from outside, run marks and grime.
+function frosted() {
+  const m = new T.MeshStandardMaterial({ color: '#6f8580', roughness: .07, normalMap: scan(plaster).normalMap,
+    normalScale: new T.Vector2(.9, .9) })
+  m.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 paneAt;\n' + shader.vertexShader.replace('#include <project_vertex>',
+      `#include <project_vertex>
+      paneAt = (modelMatrix * vec4(transformed, 1.)).xyz;`)
+    shader.fragmentShader = `varying vec3 paneAt;
+      float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float gNoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
+        return mix(mix(gHash(i), gHash(i + vec2(1, 0)), f.x), mix(gHash(i + vec2(0, 1)), gHash(i + 1.), f.x), f.y);
+      }
+      // Octaves turned against each other so the lattice never shows.
+      float gSoft(vec2 p) {
+        mat2 turn = mat2(.8, -.6, .6, .8);
+        return gNoise(turn * p) * .55 + gNoise(turn * turn * p * 2.1 + 7.) * .3 + gNoise(turn * turn * turn * p * 4.3 + 13.) * .15;
+      }\n` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec2 pane = vec2(paneAt.x + paneAt.z, paneAt.y);
+        float sky = gSoft(pane * 3.2), ripple = gSoft(pane * 55.);
+        float run = smoothstep(.55, .8, gNoise(vec2(pane.x * 45., pane.y * 3.)));
+        float dirt = smoothstep(.45, .8, gSoft(pane * 8.));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);
+        totalEmissiveRadiance += vec3(.05, .085, .095) * (.35 + 1.3 * sky) * (.88 + .24 * ripple) * (1. - .45 * dirt) * (1. - .3 * run);`)
+  }
+  m.customProgramCacheKey = () => 'sh2-glass'
+  return m
+}
+
+let made: Map<string, T.Material> | undefined
+function finishes() {
+  if (made) return made
+  made = new Map(Object.entries(looks).map(([name, look]) => ['sh2-' + name, scanned(name, look)]))
+  const cotton = flowered()
+  made.set('sh2-cloth', new T.MeshStandardMaterial({ map: cotton, normalMap: scan('plastered_wall').normalMap, roughness: .95, side: T.DoubleSide,
+    emissive: '#6a5055', emissiveMap: cotton }))
+  made.set('sh2-glass', frosted())
+  return made
+}
+
+export function brothelSurfaces(parent: T.Object3D) {
+  const g = new T.Group()
+  for (const part of shell2fParts) b1Part(g, 'sh2-' + part)
+  g.traverse(o => {
+    o.userData.excludeFromBake = true
+    if (o instanceof T.Mesh) o.material = finishes().get((o.material as T.Material).name) ?? o.material
+  })
+  parent.add(g)
+}

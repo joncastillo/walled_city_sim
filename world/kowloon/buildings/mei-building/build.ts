@@ -21,6 +21,7 @@ import { stairLanding, stairTread } from '../../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
 import { clinicRoomSurfaces, clinicMaterials } from './clinic-finish'
 import { acupuncturistSurfaces } from './acupuncturist-finish'
+import { brothelSurfaces } from './brothel-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
@@ -159,7 +160,13 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
             for (const o of drawn) if (o instanceof T.Mesh) o.material = unseen
           }
         }
-        else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
+        else if (into === 'south') {
+          // The 2/F corner door is modelled with its frame; the plain leaf stays, unseen, for the floor's light bake.
+          const at = g.children.length
+          openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
+          if (floor === floorY(2) && hasB1Part('sh2-corner-door'))
+            for (const o of g.children.slice(at)) if (o instanceof T.Mesh) o.material = unseen
+        }
         else if (into === 'east') {
           const wood = placed.name === 'Mei\'s home' ? meisMaterials().wood : undefined
           openLeaf(door.west, door.north + .02, -1, 0, door.south - door.north - .04, floor, wood, wood)
@@ -443,6 +450,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         cornerWindow: { from: rect(corner).west + light.from, to: rect(corner).west + light.to, sill: light.sill, head: light.head },
       })
     })
+    if (fitted.rooms && n === 2) about(g, 'home-walls', () => brothelSurfaces(g))
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
       const a = rect(mei), [win] = mei.room.windows, gate = doorway(mei), wc = toilets[0]
