@@ -283,6 +283,9 @@ function stoolAt(g: T.Group, x: number, z: number, h: number, seat: M, legs: M, 
   s.rotation.y = turn
   g.add(s)
   rbox(s, .27, .035, .27, seat, 0, h, 0, .008)
+  // Apron boards under the seat, pegged heads on top and a worn foot pad under each leg.
+  for (const d of [-1, 1]) { rbox(s, .2, .045, .016, legs, 0, h - .04, d * .105, .003); rbox(s, .016, .045, .2, legs, d * .105, h - .04, 0, .003) }
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) { rbox(s, .016, .003, .016, legs, dx * .105, h + .0185, dz * .105, .001); rbox(s, .04, .008, .04, flat('#3a2a1c', .9), dx * .105, .004, dz * .105, .002) }
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) rbox(s, .034, h - .01, .034, legs, dx * .105, (h - .02) / 2, dz * .105, .005)
   for (const d of [-1, 1]) { rbox(s, .21, .028, .018, legs, 0, h * .36, d * .105, .003); rbox(s, .018, .028, .21, legs, d * .105, h * .5, 0, .003) }
 }
