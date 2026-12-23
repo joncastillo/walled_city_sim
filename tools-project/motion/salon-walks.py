@@ -1,7 +1,8 @@
 """Walk the salon barber between his work places with NVIDIA MotionBricks SOMA on the CPU.
 Run python tools-project/motion/salon-walks.py soma.onnx KIMODO_FOLDER routes.json walks.json
 The Kimodo checkout only supplies the SOMA rest pose (NumPy, SciPy, PyTorch and ONNX Runtime are needed).
-Each frame is [a, b, yaw, bob, left a, left b, left lift, right a, right b, right lift] in salon metres.
+Each frame is [a, b, yaw, bob, left a, left b, left lift, right a, right b, right lift] in salon metres,
+then the model's upper body (see upper): four arm directions and five trunk angles.
 Support feet are locked to the floor here, so the game only has to interpolate and solve the legs.
 """
 import ast
@@ -185,7 +186,25 @@ def plant(track, contact, start, end):
     return out
 
 
-def bake(model, body, stations, name, via):
+def upper(joints, yaw):
+    """The model's upper body in the game's space (facing -z), 17 numbers a frame: unit directions of the left
+    upper arm and forearm and the right upper arm and forearm, then trunk lean, trunk roll, chest twist, hip
+    twist and hip roll in radians."""
+    c, s = np.cos(yaw), np.sin(yaw)
+
+    def toward(a, b):
+        v = joints[:, b] - joints[:, a]
+        v = v / np.linalg.norm(v, axis=1, keepdims=True).clip(1e-8)
+        return np.stack([c * v[:, 0] - s * v[:, 2], v[:, 1], s * v[:, 0] + c * v[:, 2]], axis=1)
+    arms = np.concatenate([toward(11, 12), toward(12, 13), toward(17, 18), toward(18, 19)], axis=1)
+    spine, chest, hips = toward(0, 4), toward(11, 17), toward(22, 26)
+    trunk = np.stack([np.arctan2(spine[:, 2], spine[:, 1]), np.arctan2(-spine[:, 0], spine[:, 1]),
+                      np.arctan2(-chest[:, 2], chest[:, 0]), np.arctan2(-hips[:, 2], hips[:, 0]),
+                      np.arctan2(hips[:, 1], np.hypot(hips[:, 0], hips[:, 2]))], axis=1)
+    return gaussian_filter1d(np.concatenate([arms, trunk], axis=1), 1, axis=0, mode='nearest')
+
+
+def bake(model, body, stations, name, via, tuck=False):
     a, b = name.split('-')
     start, end = [(np.array(stations[k]['at'], float), np.array(stations[k]['face'], float) / np.linalg.norm(stations[k]['face'])) for k in (a, b)]
     joints = walk(model, body, start, end, via)
@@ -212,7 +231,10 @@ def bake(model, body, stations, name, via):
     bob *= ramp(frames / 10) * ramp((n - 1 - frames) / 10)
     # The game's people face -z at yaw zero.
     yaw = heading + np.pi
-    table = np.c_[root[:, 0], root[:, 2], yaw, np.clip(bob, -.03, .02), feet[0], feet[1]]
+    table = np.c_[root[:, 0], root[:, 2], yaw, np.clip(bob, -.03, .02), feet[0], feet[1], upper(joints, yaw)]
+    if tuck:  # through a narrow gap the arms swing close along the body, not out from it
+        for at, out in ((10, -1), (13, -1), (16, 1), (19, 1)):
+            table[:, at] = out * np.minimum(out * table[:, at], -.04 if at in (13, 19) else .02)
     if not np.isfinite(table).all():
         raise ValueError('Invalid motion ' + name)
     return np.round(table, 3).tolist()
@@ -230,6 +252,6 @@ if __name__ == '__main__':
     plan = json.loads(routes.read_text())
     walks = {}
     for name, route in plan['routes'].items():
-        walks[name] = bake(model, body, plan['stations'], name, route['via'])
+        walks[name] = bake(model, body, plan['stations'], name, route['via'], route.get('tuck', False))
         print(name, len(walks[name]), 'frames', flush=True)
     out.write_text(json.dumps(walks, separators=(',', ':')) + '\n')

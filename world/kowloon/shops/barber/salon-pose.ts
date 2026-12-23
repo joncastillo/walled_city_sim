@@ -25,6 +25,25 @@ export function plant(bones: Bones, side: Side, target: T.Vector3, yaw: number) 
   foot.quaternion.copy(shin.getWorldQuaternion(level).invert()).multiply(twist.setFromAxisAngle(up, yaw))
 }
 
+const upper = new T.Vector3(), fore = new T.Vector3(), hinge = new T.Vector3(), back = new T.Vector3()
+const frame = new T.Matrix4(), want = new T.Quaternion(), flex = new T.Quaternion(), body = new T.Quaternion()
+const across = new T.Vector3(1, 0, 0)
+
+// Blend an arm towards the directions of a generated upper arm and forearm, given in the model's space.
+export function swing(model: T.Object3D, bones: Bones, side: Side, row: number[], at: number, weight: number) {
+  const arm = bones[`arm${side}`], elbow = bones[`elbow${side}`]
+  arm.parent!.updateWorldMatrix(true, false)
+  arm.parent!.getWorldQuaternion(body).invert().multiply(model.getWorldQuaternion(want))
+  upper.fromArray(row, at).normalize().applyQuaternion(body)
+  fore.fromArray(row, at + 3).normalize().applyQuaternion(body)
+  // The elbow hinge lies square to both bones. A straight arm leans on the body's own side-to-side axis.
+  hinge.crossVectors(upper, fore).addScaledVector(across, .12).projectOnPlane(upper).normalize()
+  upper.negate()
+  want.setFromRotationMatrix(frame.makeBasis(hinge, upper, back.crossVectors(hinge, upper)))
+  arm.quaternion.slerp(want, weight)
+  elbow.quaternion.slerp(flex.setFromAxisAngle(across, Math.acos(T.MathUtils.clamp(-upper.dot(fore), -1, 1))), weight)
+}
+
 export const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * c * (c * (c * 6 - 15) + 10) }
 
 // Where a hand is to be, worked out when it is needed so it follows the prop or head it is on.

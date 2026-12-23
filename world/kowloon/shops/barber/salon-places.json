@@ -72,18 +72,20 @@
   "home-counter": {
    "via": [
     [
-     1.66,
+     1.61,
      0.8
     ]
-   ]
+   ],
+   "tuck": true
   },
   "counter-home": {
    "via": [
     [
-     1.66,
+     1.61,
      0.8
     ]
-   ]
+   ],
+   "tuck": true
   },
   "home-broom": {
    "via": [

@@ -8,7 +8,7 @@ import { broom } from '../../../../components/household/broom'
 import { box, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf, littleFingers } from './salon-manner'
-import { ease, keyed, plant, type Key, type Pose, type Spot, type Tool } from './salon-pose'
+import { ease, keyed, plant, swing, type Key, type Pose, type Spot, type Tool } from './salon-pose'
 import walkData from './salon-walks.json'
 
 type Station = keyof typeof places.stations
@@ -64,7 +64,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   model.updateMatrixWorld(true)
   const sole = bones.ankleL.getWorldPosition(v()).y + .012
   const hipWidth = Math.abs(bones.hipL.position.x), thighDrop = bones.hipL.position.y
-  const reachLeg = (bones.kneeL.position.length() + bones.ankleL.position.length()) * .968
+  const reachLeg = (bones.kneeL.position.length() + bones.ankleL.position.length()) * .99
 
   const client = customer()
   const seat = at(places.client[0], .008, places.client[1])
@@ -413,18 +413,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const beat = beats[i], t = now - starts[i]
 
     // Feet and body first: the hands' targets are measured from them.
-    let a: number, b: number, yaw: number, bob = 0, stride = 0
+    let a: number, b: number, yaw: number, bob = 0, stride = 0, row: number[] | null = null
     let left = 0, right = 0
     const clip = beat.to ? walks[beat.station + '-' + beat.to] : null
     if (clip) {
       const f = Math.min(clip.length - 2, Math.floor(t * 30)), s = Math.min(1, t * 30 - f)
-      const row = clip[f].map((x, c) => x + (clip[f + 1][c] - x) * s)
+      row = clip[f].map((x, c) => x + (clip[f + 1][c] - x) * s)
       ;[a, b, yaw, bob] = row
       ankleL.copy(at(row[4], sole + row[6], row[5]))
       ankleR.copy(at(row[7], sole + row[9], row[8]))
       left = -(ankleL.x - origin.x - a) * Math.sin(yaw) - (ankleL.z - origin.z - b) * Math.cos(yaw)
       right = -(ankleR.x - origin.x - a) * Math.sin(yaw) - (ankleR.z - origin.z - b) * Math.cos(yaw)
-      stride = ease(Math.min(t, beat.seconds - t) / .45)
+      stride = ease(Math.min(t, beat.seconds - t) / .6)
     } else {
       ({ a, b, yaw } = stance(beat.station))
       const cos = Math.cos(yaw), sin = Math.sin(yaw)
@@ -439,22 +439,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (beat.pose) pose = beat.pose(t)
     else if (carrying(beat)) pose = { ...carry }
     else {
-      // Arms hang and swing against the legs, easing out of and back into the ready pose.
-      const hang = { R: own(.22, .77, -.03 - .4 * left), L: own(-.22, .77, -.03 - .4 * right) }
-      const carry1 = own(.25, 1.07, -.15), float = own(-.25, 1.05, -.1 - .14 * left)
-      // Hips sway over each step and one hand floats.
-      const sway = (left - right) * stride
-      pose = { ...ready, nod: .03, lean: -.02, gripR: beat.holdR[0][1] ? .7 : .25, gripL: beat.holdL[0][1] ? .7 : .2,
-        hip: ready.hip * (1 - stride) + .055 * sway, tilt: ready.tilt - .12 * sway, smile: .35,
-        wristL: -.45 - .45 * stride, wristR: .15 - .3 * stride }
-      for (const hand of ['R', 'L'] as const) {
-        // A tool is carried high in the right hand.
-        const up = ready[hand]
-        const down = hand === 'L' && !beat.holdL[0][1] ? float : hand === 'R' && beat.holdR[0][1] ? carry1 : hang[hand]
-        // A bottle is carried up in front, not swung.
-        const keep = hand === 'R' && beat.holdR[0][1] === 'spray'
-        if (!keep) pose[hand] = () => up().clone().lerp(down(), stride)
-      }
+      // The arms come from the walk clip below; the hands only wait here to blend out of and into it.
+      pose = { ...ready, nod: .03, lean: -.02, gripR: beat.holdR[0][1] ? .7 : .35, gripL: beat.holdL[0][1] ? .7 : .35,
+        hip: ready.hip * (1 - stride), tilt: ready.tilt * (1 - stride), smile: .3, wristR: ready.wristR * (1 - stride), wristL: ready.wristL * (1 - stride) }
     }
     if (talking > 0 && !clip) {
       const mix = (x: number, y: number) => x + (y - x) * talking
@@ -474,6 +461,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // A twist is shared between hips and chest so the waist is not wrung.
     bones.hips.rotation.y = .35 * pose.turn
     bones.torso.rotation.set(pose.lean + breath * .006, .65 * pose.turn, -1.3 * pose.hip + .012 * Math.sin(clock * .37) * quiet)
+    if (row && clip) {
+      // The trunk's own motion from the walk, measured from the stance it starts in.
+      const [lean, roll, chest, hips, tip] = row.slice(22).map((x, c) => (x - clip[0][22 + c]) * stride)
+      bones.hips.rotation.y += hips
+      bones.hips.rotation.z = tip
+      bones.torso.rotation.x += lean
+      bones.torso.rotation.y += chest - hips
+      bones.torso.rotation.z += roll - tip
+    } else bones.hips.rotation.z = 0
     model.updateMatrixWorld(true)
     plant(bones, 'L', ankleL, yaw)
     plant(bones, 'R', ankleR, yaw)
@@ -500,6 +496,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     model.updateMatrixWorld(true)
     arm('R', pose.R().clone(), pose.wristR)
     arm('L', pose.L().clone(), pose.wristL)
+    // Walking with a free hand or a small tool, the arms are MotionBricks'. A broom or bottle stays held.
+    if (row && !carrying(beat)) {
+      if (toolR !== 'spray') swing(model, bones, 'R', row, 16, stride)
+      swing(model, bones, 'L', row, 10, stride)
+    }
     self.close('R', pose.gripR)
     self.close('L', pose.gripL)
     // The little finger stands out from whatever he holds so delicately, and from an idle hand.
