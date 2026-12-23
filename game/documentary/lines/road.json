@@ -6826,6 +6826,67 @@
   ]
  },
  {
+  "id": "home-roof-extension",
+  "title": "Rooftop extension",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This top floor was never part of the building. Somebody built it later on the old roof: bare cement that nobody plastered or painted, and tin sheets on old timber where a wall should be.",
+    "yue": "呢層頂樓本來唔係棟樓嘅。係後來有人喺舊天台度加建：光脫脫嘅水泥，冇批盪冇油漆，應該係牆嘅地方就用舊木方釘鋅鐵皮。",
+    "tl": "Hindi talaga kasama sa gusali ang pinakataas na palapag na ito. Idinagdag lang ito sa lumang bubong: sementong hindi na pinalitadahan o pinintahan, at yero sa lumang kahoy ang nagsisilbing dingding.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Nobody drew a plan for it or asked for a permit. The City went up without architects or engineers, and in the nineteen sixties builders simply put new floors on top of older ones. Anywhere else in Hong Kong, a floor like this would be an illegal structure.",
+    "yue": "冇人畫過則，亦冇人申請過。城寨啲樓起嘅時候冇則師冇工程師，六十年代啲判頭就咁喺舊樓上面加新樓。喺香港其他地方，咁樣加一層就係僭建。",
+    "tl": "Walang gumuhit ng plano nito at walang kumuha ng permit. Itinayo ang City nang walang arkitekto o engineer, at noong dekada sisenta, pinatungan na lang ng mga bagong palapag ang mga lumang gusali. Kahit saan pa sa Hong Kong, ilegal ang ganitong dagdag na palapag.",
+    "source": "Wikipedia, Kowloon Walled City; unauthorised building works under the Hong Kong Buildings Ordinance"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The one rule that held was the height. Planes come in low to Kai Tak, so nothing here may go above thirteen or fourteen floors. Our building stopped lower than that, so the roof still had room for one more.",
+    "yue": "唯一真係要守嘅就係高度。飛機落啟德飛得好低，所以呢度最高得十三四層。我哋棟樓未起到咁高，個天台咪仲有位加多一層。",
+    "tl": "Iisa lang ang patakarang talagang sinusunod: ang taas. Mababa ang lipad ng mga eroplanong palapag sa Kai Tak, kaya bawal lumampas sa labintatlo o labing-apat na palapag. Mas mababa roon ang gusali namin, kaya may lugar pa sa bubong para sa isa pang palapag.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Flats here are so small that people build outwards and upwards: wider floors higher up, cages on the windows, and rooms on the roof like these.",
+    "yue": "呢度啲單位細到咁，啲人就向外向上起：樓上闊過樓下，窗口加鐵籠，天台再起屋，好似呢度咁。",
+    "tl": "Sa sobrang liit ng mga bahay rito, palabas at pataas na nagtatayo ang mga tao: mas malapad ang mga palapag sa itaas, may kulungang bakal ang mga bintana, at may mga kuwarto pa sa bubong na gaya nito.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Two families split the old roof between them and left only this thin passage to the stair. Mum says the first rent up here was paid to whoever arrived first with the cement.",
+    "yue": "兩家人將個舊天台一人一半，淨返呢條窄窄嘅通道去樓梯。阿媽話，呢度第一期租係交畀最先擔水泥上嚟嗰個。",
+    "tl": "Dalawang pamilya ang naghati sa lumang bubong, at itong makitid na daanan papunta sa hagdan na lang ang natira. Sabi ni Nanay, ang unang upa rito ay ibinayad sa kung sinong naunang umakyat na may dalang semento.",
+    "source": "view; story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "home-roof-steps",
+  "title": "Plank steps to the rooftop floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The tiled stair stops on the floor below. These last steps are old planks nailed down, because this floor was added by the people who live on it.",
+    "yue": "鋪階磚嘅樓梯去到下面嗰層就完。最後呢幾級係舊木板釘成嘅，因為呢層係住喺度嘅人自己加建嘅。",
+    "tl": "Hanggang sa palapag sa ibaba lang ang hagdang may tiles. Lumang tabla na ipinako lang ang mga huling baitang na ito, kasi ang mga nakatira mismo rito ang nagdagdag ng palapag na ito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "They creak on purpose, I think. Nobody gets up here without the whole floor knowing.",
+    "yue": "我諗佢哋係特登吱吱聲嘅。邊個上嚟，成層樓都知。",
+    "tl": "Sinasadya yata nilang lumangitngit. Walang makakaakyat dito nang hindi nalalaman ng buong palapag.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "home-landing-writing",
   "title": "Red writing on the landing",
   "read": {
