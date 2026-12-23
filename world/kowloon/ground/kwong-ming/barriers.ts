@@ -1,5 +1,7 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { carton } from '../../../../components/props/carton'
+import { slatCrate } from '../../../../components/props/slat-crate'
 import { box, random, rod } from '../../../../engine/objects'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { sack } from '../../../../components/props/sack'
@@ -20,14 +22,16 @@ export function barriers(g: T.Group) {
   heap.position.set(north.stop - .78, 0, z)
   g.add(tag(heap, 'lane-junk-heap'))
   const crates = g.children.length
-  // Crates, drums and planks stacked above head height across the back of the heap.
-  for (const [dz, y, w, h, turn, colour] of [
-    [-.78, .3, .62, .6, .08, '#6b5436'], [-.1, .28, .66, .56, -.12, '#59472f'], [.72, .33, .6, .66, .05, '#74603f'],
-    [-.62, .84, .56, .48, -.18, '#4e5a52'], [.08, .8, .5, .46, .2, '#7a6446'], [-.3, 1.3, .52, .42, .1, '#63503a'],
+  // Crates, cartons, drums and planks stacked above head height across the back of the heap.
+  for (const [dz, base, w, h, turn, kind] of [
+    [-.78, 0, .62, .6, .08, 'slats'], [-.1, 0, .66, .56, -.12, 'card'], [.72, 0, .6, .66, .05, 'slats'],
+    [-.62, .6, .56, .48, -.18, 'card'], [.08, .56, .5, .46, .2, 'slats'], [-.3, 1.08, .52, .42, .1, 'card'],
   ] as const) {
-    const crate = box(g, [x - .1, y, z + dz], [.5, h, w], colour)
-    crate.rotation.y = turn
-    for (const s of [-1, 1]) box(g, [x + .16, y + s * h * .36, z + dz], [.03, .05, w + .02], '#3b2f21').rotation.y = turn
+    const seed = Math.round((dz + 2) * 10 + base * 7)
+    const one = kind === 'card' ? carton(.5, h, w, seed, { dirt: 2, open: base > 1 ? .45 : 0 }) : slatCrate(.5, h, w, seed)
+    one.position.set(x - .1, base, z + dz)
+    one.rotation.y = turn
+    g.add(one)
   }
   for (const part of g.children.slice(crates)) tag(part, 'lane-junk-crates')
   for (const [dz, y] of [[.66, .66], [.74, 1.32]]) about(g, 'lane-junk-drums', () => rod(g, [x - .1, y, z + dz], [x - .1, y + .62, z + dz], .22, '#4a5560', 14))
