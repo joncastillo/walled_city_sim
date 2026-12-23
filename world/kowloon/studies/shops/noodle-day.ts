@@ -233,9 +233,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 33.6, under('L', .06), under('R', .06))
   at('helper', 34.7, beside('L', fixed(LOW, .06, .05, .08), .5), beside('R', fixed(LOW, .06, .05, -.08), .5))
   at('helper', 35.6, null, null)
-  // She watches the child, then lays two fresh nests on the tray.
-  at('helper', 37.6, null, g(own('helper', .1, 1.0, -.16), [-.6, .6, -.4], [0, 0, 1], .2))
-  at('helper', 39.6, null, g(own('helper', .12, 1.02, -.16), [-.6, .6, -.4], [0, 0, 1], .2))
+  // The helper steps out to watch the child and waves, a hand up by the face, then lays two fresh nests on the tray.
+  const wave = (x: number) => g(own('helper', .3 + 1.6 * x, 1.36, -.14), [x * 9, 1, -.1], [0, 0, -1], .1)
+  at('helper', 36.6, null, null)
+  for (let k = 0; k < 7; k++) at('helper', 37.2 + k * .32, null, wave(k % 2 ? .07 : -.03))
+  at('helper', 39.9, null, null)
   toss(40.8, 42)
   const laying = (side: Side, y: number, spot: T.Vector3) => over(side, fixed(spot, 0, y, 0), y < .08 ? .25 : .6)
   const onTray = [v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z + .09), v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z - .09)]
@@ -389,6 +391,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     people.maker.who.bones.head.rotation.x -= .22 * (during(t, 14.4, 14.9, .25) + during(t, 17.7, 18.2, .25))
     // He rolls his head under the wrist, against the way it goes.
     people.maker.who.bones.head.rotation.y += (-.3 + .6 * ease((t - 10.6) / .7)) * during(t, 10.3, 11.6, .3)
+    // A wide smile out from behind the cartons.
+    const beam = during(t, 36.6, 39.8, .5)
+    faces[1]({ smile: beam, brows: .7 * beam, gasp: 0 })
+    helper.bones.head.rotation.z += .14 * beam
     crew.updateMatrixWorld(true)
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
