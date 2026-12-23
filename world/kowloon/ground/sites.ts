@@ -38,6 +38,7 @@ const dressed = new Set([
   'worshipper2',
   'worshipper3',
   'blankshelf',
+  'bristlebin',
 ])
 
 // The fixed things on 8/F given fittings.
