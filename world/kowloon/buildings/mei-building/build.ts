@@ -14,6 +14,7 @@ import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, 
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts } from '../../../../components/architecture/b1-parts/photo'
+import { furnishCorner } from './corners'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
 import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
@@ -437,6 +438,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     }
     const high = floorY(n + 1) - .2, rooms = floorPlan(n)
     if (fitted.rooms && atticFrom.includes(n)) ladderUp(n)
+    if (fitted.rooms) furnishCorner(g, n, y)
     about(g, 'home-walls', () => {
       shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
       well(y, high, y)
