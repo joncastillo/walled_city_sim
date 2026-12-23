@@ -1,6 +1,7 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { repairDoor, workshop } from '../shared/workshop-plan'
+import { frontDressing } from './front-dressing'
 import { gatePaint } from '../../../../materials/shop-metal'
 import { aged } from '../../../../materials/oxidation'
 import { box, rod, wire } from '../../../../engine/objects'
@@ -61,6 +62,7 @@ export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:stri
   box(g,[1.03,1.53,-1.3],[.008,1.22,1.414],pane)
   box(g,[1.03,1.53,-3.53],[.008,1.22,.84],pane)
   joinery(g,steel)
+  frontDressing(g)
   said('shop-noodle-front')
   shutterUp(g)
   said('shop-repair-shutter')
