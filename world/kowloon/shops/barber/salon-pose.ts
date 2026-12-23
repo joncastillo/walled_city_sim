@@ -29,7 +29,7 @@ export function plant(bones: Bones, side: Side, target: T.Vector3, yaw: number) 
 // The palm faces this way in the hand bone's own space, with the fingers along -Y. Both hang palm to the thigh.
 export const palmOf = (side: Side) => new T.Vector3(side === 'L' ? .955 : -.955, 0, .3).normalize()
 // Where a held thing sits: just under the knuckles, on the palm side.
-export const holdOf = (side: Side) => palmOf(side).multiplyScalar(.022).setY(-.082)
+export const holdOf = (side: Side) => palmOf(side).multiplyScalar(.022).setY(-.09)
 
 const basis = (fingers: T.Vector3, palm: T.Vector3) => {
   const y = fingers.clone().normalize().negate(), x = palm.clone().projectOnPlane(y).normalize()
@@ -42,8 +42,8 @@ export const handTurn = (side: Side, fingers: T.Vector3, palm: T.Vector3) => bas
 export const palmRound = (side: Side, fingers: T.Vector3, thumb: T.Vector3) =>
   fingers.clone().cross(thumb).multiplyScalar(side === 'L' ? 1 : -1)
 
-const wrist = new T.Vector3(), bendAxis = new T.Vector3(1, 0, 0), along = new T.Vector3(), elbowPole = new T.Vector3(), sag = new T.Vector3()
-const want = new T.Quaternion(), got = new T.Quaternion(), local = new T.Quaternion(), roll = new T.Quaternion(), swung = new T.Quaternion(), still = new T.Quaternion()
+const wrist = new T.Vector3(), bendAxis = new T.Vector3(1, 0, 0), along = new T.Vector3(), elbowPole = new T.Vector3(), sag = new T.Vector3(), missed = new T.Vector3()
+const got = new T.Quaternion(), local = new T.Quaternion(), roll = new T.Quaternion(), swung = new T.Quaternion(), still = new T.Quaternion()
 
 function twoBone(bones: Bones, side: Side, target: T.Vector3) {
   const arm = bones[`arm${side}`], fore = bones[`elbow${side}`]
@@ -66,15 +66,14 @@ function twoBone(bones: Bones, side: Side, target: T.Vector3) {
 // as it does in a real arm, and the wrist bends no further than a wrist can.
 export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion) {
   const fore = bones[`elbow${side}`], palm = bones[`hand${side}`], grip = holdOf(side)
-  want.copy(turn)
-  for (let pass = 0; pass < 4; pass++) {
-    wrist.copy(grip).applyQuaternion(want).negate().add(at)
+  wrist.copy(grip).applyQuaternion(turn).negate().add(at)
+  // Solve the arm, then move the wrist by whatever the grip still misses once the wrist has had its limit.
+  for (let pass = 0; pass < 5; pass++) {
     twoBone(bones, side, wrist)
     fore.updateWorldMatrix(true, false)
-    local.copy(fore.getWorldQuaternion(got)).invert().multiply(want)
+    local.copy(fore.getWorldQuaternion(got)).invert().multiply(turn)
     if (local.w < 0) local.set(-local.x, -local.y, -local.z, -local.w)
-    let angle = 2 * Math.atan2(local.y, local.w)
-    angle = T.MathUtils.clamp(angle, -2, 2)
+    const angle = T.MathUtils.clamp(2 * Math.atan2(local.y, local.w), -2, 2)
     roll.setFromAxisAngle(up, angle)
     swung.copy(local).multiply(level.copy(roll).invert())
     const bent = still.identity().angleTo(swung)
@@ -82,7 +81,7 @@ export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion
     fore.quaternion.multiply(roll.setFromAxisAngle(up, angle * .75))
     palm.quaternion.setFromAxisAngle(up, angle * .25).premultiply(swung)
     fore.updateWorldMatrix(false, true)
-    want.copy(palm.getWorldQuaternion(got))
+    wrist.add(at).sub(palm.localToWorld(missed.copy(grip)))
   }
 }
 

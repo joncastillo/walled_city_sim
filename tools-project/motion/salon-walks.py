@@ -199,6 +199,9 @@ def upper(joints, yaw):
         v = v / np.linalg.norm(v, axis=1, keepdims=True).clip(1e-8)
         return np.stack([c * v[:, 0] - s * v[:, 2], v[:, 1], s * v[:, 0] + c * v[:, 2]], axis=1)
     arms = np.concatenate([toward(11, 12), toward(12, 13), toward(17, 18), toward(18, 19)], axis=1)
+    # The model's indoor stroll barely swings. Give the arms a little more, and more of it in front.
+    for at, middle in ((2, .07), (8, .07), (5, -.2), (11, -.2)):
+        arms[:, at] = (arms[:, at] - middle) * 1.45 + middle - .05
     spine, chest, hips = toward(0, 4), toward(11, 17), toward(22, 26)
     trunk = np.stack([np.arctan2(spine[:, 2], spine[:, 1]), np.arctan2(-spine[:, 0], spine[:, 1]),
                       np.arctan2(-chest[:, 2], chest[:, 0]), np.arctan2(-hips[:, 2], hips[:, 0]),
