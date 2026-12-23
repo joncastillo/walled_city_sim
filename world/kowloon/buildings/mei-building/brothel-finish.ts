@@ -111,7 +111,7 @@ function scanned(name: string, look: Look) {
         float high = roomHeight + (cloud - .5) * .35 + (shNoise(metres * 27.) - .5) * .12;
         vec3 finish = diffuse;
         ${dado ? `finish = mix(${vec(dado[1])}, finish, smoothstep(-.004, .004, roomHeight - ${dado[0].toFixed(2)} + (cloud - .5) * .016 + (shNoise(metres * 60.) - .5) * .008));
-        finish = mix(finish, ${vec('#4a2220')}, (1. - smoothstep(.006, .012, abs(roomHeight - ${dado[0].toFixed(2)}))) * smoothstep(.25, .5, shNoise(metres * 7.)));` : ''}
+        finish = mix(finish, ${vec('#4a2220')} * (.5 + shNoise(metres * 90.) * .7 + shNoise(metres * 23.) * .4), (1. - smoothstep(.006, .012, abs(roomHeight - ${dado[0].toFixed(2)}))) * smoothstep(.25, .5, shNoise(metres * 7.)));` : ''}
         ${render ? `finish = mix(finish, ${vec(render)} * 1.25, 1. - smoothstep(.03, .09, pigment.r - pigment.g));` : ''}
         finish *= tone * (.86 + .28 * cloud);
         finish = mix(finish, ${vec('#8d7d66')} * (.6 + .8 * shNoise(metres * 300.)), smoothstep(.05, .35, pit) * .85);

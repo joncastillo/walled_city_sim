@@ -98,17 +98,17 @@ const extra: Record<string, Surface> = {
   } },
   timber: { words: /wood|board|lid$|shelf|plank/i, span: .45, bump: .7, roughness: .7, wear: .6, scan: 'wood_table_001', mean: .019, upright: true },
   // Dried stems, roots and split bamboo: long fibres with dark specks.
-  fibre: { words: /dried|stalk|straw|rattan|bamboo|basket|herb/i, span: .25, bump: .8, roughness: .95, wear: .8, make: (_x, _y, n) => {
+  fibre: { words: /dried|stalk|straw|rattan|bamboo|basket|herb|husk/i, span: .25, bump: .8, roughness: .95, wear: .8, make: (_x, _y, n) => {
     const strand = n(6, 90), speck = Math.max(0, n(56, 56) - .66) * 2.6
     return [1 + (strand - .5) * .16 - speck * .35, strand * .8 - speck * .3, 1]
   } },
-  glaze: { words: /glaze|porcelain|bakelite|enamel|flask|biscuit-tin|red/i, span: .18, bump: .2, roughness: .28, wear: .55, make: (_x, _y, n) => {
+  glaze: { words: /glaze|porcelain|china|soap|ashtray|bakelite|enamel|flask|biscuit-tin|red/i, span: .18, bump: .2, roughness: .28, wear: .55, make: (_x, _y, n) => {
     const pool = n(5, 5), pin = Math.max(0, n(64, 64) - .74) * 3
     return [1 + (pool - .5) * .45 - pin * .6, -pin * .5 + pool * .1, 1 + pin * 2]
   } },
-  kraft: { ...surfaces.paper, words: /kraft|tape|card|calendar|carton|chart|mount/i },
-  twine: { ...surfaces.cloth, words: /tie|twine|sack|flex|rope|string/i, span: .05 },
-  garment: { ...surfaces.cloth, words: /^(blue|navy|drab|rose|check|knit|rag|shirt|vest|satchel)$/i },
+  kraft: { ...surfaces.paper, words: /kraft|tape|card|calendar|carton|chart|mount|newsprint|tissue|binding/i },
+  twine: { ...surfaces.cloth, words: /tie|twine|sack|flex|rope|string|thread|knot|fringe/i, span: .05 },
+  garment: { ...surfaces.cloth, words: /^(blue|navy|drab|rose|check|knit|rag|shirt|vest|satchel)$|silk|wool|slip|robe|sash|lace|br-net|br-b#/i },
   // Everything else painted or enamelled: soft mottle, without the knocks and brush strokes that speckle small things.
   enamel: { words: /(?!)/, span: .3, bump: .08, roughness: .42, wear: .7, make: (_x, _y, n) => {
     const pool = n(5, 5), fine = n(64, 64)
@@ -121,7 +121,7 @@ const tiles = new Map<string, ReturnType<typeof tile>>()
 const made = new Map<string, T.MeshStandardMaterial>()
 
 function finish(source: T.MeshStandardMaterial, kind: string) {
-  const s = all[kind], key = kind + source.color.getHexString() + source.vertexColors + (source.userData.library === 'room' && source.metalness)
+  const s = all[kind], key = kind + source.color.getHexString() + source.vertexColors + (source.userData.library === 'room' ? source.metalness + source.name : '')
   let m = made.get(key)
   if (m) return m
   m = new T.MeshStandardMaterial({ color: source.color, vertexColors: source.vertexColors, roughness: s.roughness, metalness: s.metalness ?? 0, side: source.side })
