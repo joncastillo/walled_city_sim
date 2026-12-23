@@ -3,6 +3,7 @@ import { box, rod } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { poolGain } from '../../../engine-project/lighting/look'
 import { canvasMap } from '../../../materials/canvas-map'
+import { contactShadow } from '../../vehicles/contact-shadow'
 
 // 0 by day, 1 at night. The weather sets it; lamp heads and light pools follow it.
 export const lampLevel = { value: 0 }
@@ -50,6 +51,10 @@ function mast(g: T.Group, steel: T.Material, height: number) {
   const at = column.attributes.position, uv = column.attributes.uv
   for (let i = 0; i < at.count; i++) uv.setY(i, at.getY(i) * 1.6)
   g.add(new T.Mesh(column, steel))
+  // A rough concrete collar where the column was set into the pavement, and the damp, fouled ring round it.
+  const collar = new T.Mesh(new T.CylinderGeometry(.22, .26, .035, 9), aged('#6e695f'))
+  collar.position.y = .012
+  g.add(collar, contactShadow(.95, .95, .002))
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * .158, z = Math.sin(a) * .158
     rod(g, [x, .025, z], [x, .058, z], .014, steel, 6)
