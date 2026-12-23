@@ -84,7 +84,7 @@ M = dict(
     linen=common.material('gyno-linen', '#d8d5c8', .95),
     pad=common.material('gyno-rubber', '#1f1e1c', .8),
 )
-CRUTCH = (.135, 1.175, .61)
+CRUTCH = (.132, 1.245, .69)
 
 
 def table():
@@ -181,7 +181,7 @@ def cap():
 def sheet(pose):
     """A sheet lying over the posed patient, from her upper chest to just below the knees. It is worked out as a height
     field that sags under its own weight and rests on her and the table, so it cannot slide off or bare anything."""
-    z0, z1 = -.15, .6
+    z0, z1 = -.15, .53
     nx, nz = 56, 60
     z = np.linspace(z0, z1, nz + 1)
     # Narrow at the chest, so her arms stay out; wide over the hips and knees.
