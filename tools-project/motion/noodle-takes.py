@@ -62,7 +62,7 @@ maker = [
 ]
 
 # The helper works at the trough, carries fresh nests over and takes the finished parcels back.
-T_, D = (-1.02, -3.55), (-.27, -2.56)  # D shows the helper past the maker from the front
+T_, D = (-1.02, -3.55), (-.21, -2.50)  # D shows the helper past the maker from the front
 VIA = (-.55, -3.0)  # between the carton stack and the yellow cabinet
 TROUGH = facing(T_, (-1.42, -3.55))
 GIVE = facing(D, M)

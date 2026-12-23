@@ -103,10 +103,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     return [beside('L', fixed(thing, -across.x, y, -across.z), grip), beside('R', fixed(thing, across.x, y, across.z), grip)]
   }
   // The tray in the helper's hands, held out a little further as she hands it over.
-  const carry = (side: Side, out = .21, y = .86) => g(own('helper', side === 'L' ? -.175 : .175, y, -out), [0, -.2, -1], [side === 'L' ? 1 : -1, .5, 0], .7)
+  // Palms up under its two ends, fingers in and forward, so the tray rests on them.
+  const under_ = (side: Side, at: () => T.Vector3) => g(at, [side === 'L' ? .7 : -.7, .05, -.7], [0, 1, 0], .12)
+  const carry = (side: Side, out = .17, y = .79) => under_(side, own('helper', side === 'L' ? -.148 : .148, y, -out))
 
   // Where the trays change hands: between the maker and the helper, with its long side across the line from her to him.
-  const MEET = v(-.06, .96, -2.34), toHim = v(.687, 0, .726), across = v(toHim.z, 0, -toHim.x)
+  const MEET = v(-.05, .93, -2.32), toHim = v(.687, 0, .726), across = v(toHim.z, 0, -toHim.x)
   const met = (side: number, y = 0, back = 0) => MEET.clone().addScaledVector(across, side).addScaledVector(toHim, back).add(v(0, y, 0))
 
   const tracks: Record<Name, Record<Side, Track>> = { maker: { L: [], R: [] }, helper: { L: [], R: [] }, child: { L: [], R: [] } }
@@ -207,19 +209,19 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 9.6, g(own('helper', -.07, .62, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .03, .78, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
   at('helper', 10.3, g(own('helper', -.03, .74, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .07, .64, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
   toss(11.2, 14)
-  const atBench = (side: Side, y: number) => g(fixed(TRAY_HOME, 0, y, side === 'L' ? .175 : -.175), [0, -.2, -1], [side === 'L' ? 1 : -1, .5, 0], .7)
+  const atBench = (side: Side, y: number) => under_(side, fixed(TRAY_HOME, 0, y, side === 'L' ? .148 : -.148))
   at('helper', 14.6, atBench('L', .08), atBench('R', .08))
-  at('helper', 15.2, atBench('L', .01), atBench('R', .01))
+  at('helper', 15.2, atBench('L', .024), atBench('R', .024))
   at('helper', 16.4, carry('L'), carry('R'))
   at('helper', 19.8, carry('L'), carry('R'))
   // Holds it out to him at the height of the table, steady while he takes and loads it.
-  const hold = (side: Side) => g(fixed(met(side === 'L' ? -.175 : .175)), [-.3, -.15, -.95], [side === 'L' ? 1 : -1, .5, 0], .7)
+  const hold = (side: Side) => under_(side, fixed(met(side === 'L' ? .148 : -.148, .012)))
   at('helper', 21.4, hold('L'), hold('R'))
   at('helper', 26.8, hold('L'), hold('R'))
   at('helper', 27.8, carry('L'), carry('R'))
   at('helper', 31.2, carry('L'), carry('R'))
   at('helper', 32.6, atBench('L', .06), atBench('R', .06))
-  at('helper', 33.0, atBench('L', .01), atBench('R', .01))
+  at('helper', 33.0, atBench('L', .024), atBench('R', .024))
   // The parcels go down under the bench, to be carried out later.
   const under = (side: Side, y: number) => beside(side, fixed(TRAY_HOME, 0, y, side === 'L' ? .11 : -.11), .5)
   at('helper', 33.6, under('L', .06), under('R', .06))
@@ -286,8 +288,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     [nests[1], [[0, STOCK[1]], [13.15, ['maker', 'both']], [14.15, PAPER], [16.4, null], [46, STOCK[1]]]],
     [nests[2], [[0, slot(-.09)], [22.95, ['maker', 'L']], [24.45, STOCK[0]], [28, STOCK[0]], [46, null]]],
     [nests[3], [[0, slot(.09)], [22.95, ['maker', 'R']], [24.45, STOCK[1]], [28, STOCK[1]], [46, null]]],
-    [parcels[0], [[0, null], [4.4, PAPER], [8.3, ['maker', 'both']], [9.3, PILE[0]], [25.25, ['maker', 'L']], [26.3, slot(-.09)], [33.4, ['helper', 'L']], [34.7, lift(LOW, 0).add(v(0, 0, .09))], [40, null]]],
-    [parcels[1], [[0, null], [16.4, PAPER], [20.2, ['maker', 'both']], [21.2, PILE[1]], [25.25, ['maker', 'R']], [26.3, slot(.09)], [33.4, ['helper', 'R']], [34.7, lift(LOW, 0).add(v(0, 0, -.09))], [40, null]]],
+    [parcels[0], [[0, null], [4.4, PAPER], [8.3, ['maker', 'both']], [9.3, PILE[0]], [25.25, ['maker', 'L']], [26.3, slot(-.09)], [33.4, ['helper', 'R']], [34.7, lift(LOW, 0).add(v(0, 0, -.09))], [40, null]]],
+    [parcels[1], [[0, null], [16.4, PAPER], [20.2, ['maker', 'both']], [21.2, PILE[1]], [25.25, ['maker', 'R']], [26.3, slot(.09)], [33.4, ['helper', 'L']], [34.7, lift(LOW, 0).add(v(0, 0, .09))], [40, null]]],
   ]
   plans.push([treat, [[0, null], [31.7, ['maker', 'R']], [36, ['child', 'R']], [40.9, null]]])
   // Nests 2 and 3 come back onto the tray as she lays them there.
@@ -363,11 +365,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     if (trayHeld) {
       const l = crew.worldToLocal(palmAt('helper', 'L')), r = crew.worldToLocal(palmAt('helper', 'R'))
       tray.position.copy(l).add(r).multiplyScalar(.5)
-      tray.position.y -= .012
-      tray.rotation.set(0, Math.atan2(-(r.z - l.z), r.x - l.x), 0)
+      // The wrists bend only so far, so the palms slope up to it: it sits down among the fingers.
+      tray.position.y -= .024
+      tray.rotation.set(0, Math.atan2(-(l.z - r.z), l.x - r.x), 0)
     } else {
       tray.position.copy(TRAY_HOME)
-      tray.rotation.set(0, Math.PI / 2, 0)
+      tray.rotation.set(0, -Math.PI / 2, 0)
     }
     tray.updateMatrixWorld(true)
     for (const [thing, plan] of plans) {
