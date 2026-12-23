@@ -268,7 +268,7 @@ function folder() {
   const heap = washed.map((material, i) => {
     const lump = new T.Mesh(new T.SphereGeometry(.09, 9, 6), material)
     lump.scale.set(1, .5, .9)
-    lump.position.set(.5 + (i - 1) * .07, .75 + (i % 2) * .03, .25)
+    lump.position.set(.4 + (i - 1) * .06, .75 + (i % 2) * .03, .25)
     return lump
   })
   const pile = washed.map((material, i) => {
@@ -276,7 +276,7 @@ function folder() {
     piece.position.set(-.5, .735 + i * .029, .25)
     return piece
   })
-  g.add(cloth, stand(.52), stand(-.52), ...heap, ...pile)
+  g.add(cloth, stand(.43), stand(-.52), ...heap, ...pile)
   // Where the middle of the held edge was, so the hem can trail behind the hands.
   const mid = new T.Vector3(), last = new T.Vector3(), trail = new T.Vector3(), moved = new T.Vector3()
   function hang(a: T.Vector3, b: T.Vector3, long: number, swing: number, dt: number,
@@ -305,11 +305,21 @@ function folder() {
     at.needsUpdate = true
     cloth.geometry.computeVertexNormals()
   }
-  const palm = handsOf(g, self.bones), L = new T.Vector3(), R = new T.Vector3()
+  const palm = handsOf(g, self.bones), L = new T.Vector3(), R = new T.Vector3(), spot = new T.Vector3()
   const places = fold.beats.filter(beat => beat.pose === 'place')
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .3) * ease((now.hold - held) / .3)
+      // Both hands go right down onto the piece in the heap, and bring it up from there.
+      const taking = now.beat === 'pick' ? ease((now.t - .4) / (now.travel - .4)) : now.beat === 'up' && fold.beats[now.index - 1]?.pose === 'pick' ? 1 - ease(now.t / .6) : 0
+      if (taking) {
+        // Bend further over to get there.
+        self.bones.torso.rotateX(-.2 * taking)
+        self.model.updateMatrixWorld(true)
+        const lump = heap[fold.beats.slice(0, now.beat === 'pick' ? now.index + 1 : now.index).filter(beat => beat.pose === 'pick').length - 1].position
+        left.lerp(spot.set(-lump.x - .06, .815, -lump.z), taking)
+        right.lerp(spot.set(-lump.x + .06, .815, -lump.z), taking)
+      }
       if (now.beat === 'press') right.y -= .02 * Math.abs(Math.sin(held * 4)) * work
       if (now.beat === 'talk') left.y += .035 * Math.sin(held * 3.4) * work
       if (now.beat === 'place') {
