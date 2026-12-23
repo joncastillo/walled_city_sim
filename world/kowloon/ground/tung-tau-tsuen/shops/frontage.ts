@@ -416,6 +416,16 @@ function downpipe(g: T.Group, x: number, top: number, z: number, i: number) {
   box(g, [x, top + .24, z - .014], [.2, .028, .13], dark)
   // The stain where it has leaked for years.
   box(g, [x - .006, .07, z + .0405], [.13, .14, .002], '#35342a')
+  // Waste branches from the flats join it through swept bends, some patched with sacking and wire.
+  for (let y = 3.9 + (i % 3) * .4, n = 0; y < top - .6; y += 2.72, n++) {
+    if ((n + i) % 3 === 2) continue
+    const side = -(.3 + ((n * 7 + i) % 4) * .08)
+    wire(g, [[x + side, y + .2, z + .02], [x + side, y + .13, z - .035], [x + side * .55, y + .08, z - .04], [x - .06, y - .02, z - .02], [x, y - .1, z]], .022, dark)
+    rod(g, [x + side, y + .2, z + .05], [x + side, y + .2, z], .03, iron, 10)
+    if ((n + i) % 4 === 0) for (let k = 0; k < 4; k++) rod(g, [x, y - .16 - k * .022, z], [x, y - .143 - k * .022, z], .041, k % 2 ? '#8a7a5c' : '#6d604a', 10)
+  }
+  // Green damp fanning down the render from the leaking joint above the shoe.
+  for (const [dx, y, w, h] of [[-.012, .5, .12, .34], [.014, .27, .09, .2]]) box(g, [x + dx, y, z + .0408], [w, h, .0015], '#3d442e')
 }
 
 // A tangle of supply and telephone lines from bay to bay, tied to brackets through porcelain bobbins.
