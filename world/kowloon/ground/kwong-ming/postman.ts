@@ -1,5 +1,5 @@
 import { shadeLift } from '../../../../components/architecture/self-light'
-import { dogEar, loosen } from '../../../../components/signs/pasted-paper'
+import { loosen } from '../../../../components/signs/pasted-paper'
 import { westRecess } from './plan'
 import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
@@ -170,7 +170,6 @@ export function servicePassage(g:T.Group) {
     sheet.position.set(.764,warning?1.78:1.27,-7.243)
     sheet.rotation.z=warning?.038:-.09
     sheet.scale.setScalar(warning?.76:.89)
-    if (!warning) dogEar(sheet, (sheet.geometry as T.PlaneGeometry).parameters.width, (sheet.geometry as T.PlaneGeometry).parameters.height, 5)
     g.add(tag(sheet, warning ? 'poster-cabinet-ratbait' : 'poster-cabinet-private'))
   }
   const bundle = g.children.length
