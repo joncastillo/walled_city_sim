@@ -160,3 +160,4 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-toilet-door | 72.0% | flaked to old green and timber, hand grime at the pull, scuffs and splashes at the foot; frame takes the same treatment; DB record pending |
 | b1-2f-toilet-drain | 80.0% | collar now shares the floor's picture and mapping, wet dish with rust ring; DB record pending |
 | b1-2f-toilet-floor | 70.0% | screed joints, pale foot patch, wet fall toward the drain with tide marks, dirty edges; the fall is read from water, not modelled; DB record pending |
+| b1-2f-toilet-pan | 76.0% | pan bedded in a raised cement step with arris, footrests on the step, flush pipe lifted to suit; DB record pending |

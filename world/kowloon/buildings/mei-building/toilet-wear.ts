@@ -135,6 +135,18 @@ const screed = `
   wearRough = mix(.82, .08, water);
 `
 
+// The pan's step: the same screed, darker, its arris knocked pale and black grime in the angle round its foot.
+const step = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float grit = wNoise(wearAt * 130.), broad = wFbm(wearAt * 8. + 2.);
+  diffuseColor.rgb *= (.55 + .6 * broad) * (.85 + .3 * grit);
+  diffuseColor.rgb *= 1. - .55 * smoothstep(.45, .65, wFbm(wearAt * 17. + 9.)) * (1. - smoothstep(.0, .02, h));
+  float knock = smoothstep(.54, .6, wFbm(wearAt * 29.)) * smoothstep(.022, .032, h) * (1. - smoothstep(.2, .7, wearUp.y));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .21, .16) * (.7 + .6 * grit), knock);
+  wearBump = .0018 * wFbm(wearAt * 36.) + .0005 * grit - .002 * knock;
+  wearRough = .8;
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
@@ -144,6 +156,7 @@ const skins: Record<number, Record<string, Skin[]>> = {
     door: [[/wc-door/, handledDoor(5.6)]],
     drain: [[/wc-floor/, screed + '{' + wetDrain + '}'], [/wc-iron/, limescale(5.6)]],
     floor: [[/wc-(floor|fillet)/, screed]],
+    pan: [[/wc-plinth/, step(5.65)]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }
