@@ -208,7 +208,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
 
   // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
   function washPart(n: number, name: string) {
-    if (n < 1 || n > 3) return false
+    // 10/F is the one upper floor walked into. It has no light bake for the painted walls and door, which glare, so it
+    // takes the fittings only.
+    if (n < 1 || (n > 3 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
@@ -217,7 +219,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     return true
   }
 
-  // The toilets on the first three floors are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
+  // The toilets on the first three floors and the fittings on 10/F are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
   // built so the floor's light bake, matched by mesh count, stays valid, and is hidden once the part is in.
   function modelled(n: number, t: typeof toilets[number], name: string, standIn: () => void) {
     const at = g.children.length
