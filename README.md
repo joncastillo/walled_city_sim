@@ -105,21 +105,55 @@ flowchart TD
     optimize --> playtest[Playtest: Test the combined game]
 ```
 
-### Refinement example: peeling stairwell paint
+### Refinement examples
 
-The original paint texture looked flat beside the reference scan. The
-first revision tried hard-edged patches of damp and peeling paint. Later
-passes softened those patches into vertical streaks. The team installed
-the softer finish because it looked more convincing on the wall.
+Each carousel shows every image in the published pass log, from the
+original to the installed result. Some images show several variants or
+include a reference crop. The scores are out of 100 and measure texture
+similarity to a reference scan.
+
+#### Peeling stairwell paint
+
+The first slide shows the original paint texture on the left and the
+reference plaster scan on the right. Look for the shift from hard-edged
+peeling patches to vertical damp streaks. We installed the softer finish
+because it looked more convincing on the wall.
 
 ![Stairwell plaster carousel showing the original paint beside the reference, two revisions, and the installed texture](docs-project/stair-plaster-refinement.gif)
 
-| [Original](public/progress/textures/obj-stairplaster-p0.webp) | [Revision 1](public/progress/textures/obj-stairplaster-p1.webp) | [Revision 2](public/progress/textures/obj-stairplaster-p2.webp) | [Final texture](public/progress/textures/obj-stairplaster-p3.webp) |
+<details>
+<summary>Still images and scores</summary>
+
+| Original | Revision 1 | Revision 2 | Final texture |
 | --- | --- | --- | --- |
+| ![Original paint and reference](public/progress/textures/obj-stairplaster-p0.webp) | ![Hard-edged damp and peeling paint trials](public/progress/textures/obj-stairplaster-p1.webp) | ![Three damp-streak variants](public/progress/textures/obj-stairplaster-p2.webp) | ![Installed plaster texture](public/progress/textures/obj-stairplaster-p3.webp) |
 | 41.8 / 100 | 94.8 / 100 | 92.1 / 100 | 90 / 100 |
 
-These scores measure similarity to a crop of the plaster scan used in
-the study. [Surface study and credits](docs/reconstruction/surfaces.md#stair-plaster)
+The other two damp-streak variants in Revision 2 scored 87 and 84.5.
+[Surface study and credits](docs/reconstruction/surfaces.md#stair-plaster)
+
+</details>
+
+#### Paving slabs on Tung Tau Tsuen Road
+
+The first three slides compare close-ups of the slab textures. Look for
+lighter joints and more even color between slabs in Revision 2. Its
+purple panel is the normal map, which makes small surface details catch
+the light. The last slide shows the finished pavement under Mei's feet.
+
+![Paving slab carousel showing the original texture, two revisions, and the installed pavement under Mei's feet](docs-project/paving-refinement.gif)
+
+<details>
+<summary>Still images and scores</summary>
+
+| Original | Revision 1 | Revision 2 | Final in game |
+| --- | --- | --- | --- |
+| ![Early paving comparison](public/progress/textures/obj-paving-p0.webp) | ![Rebuilt slabs](public/progress/textures/obj-paving-p1.webp) | ![Refined slabs with normal map](public/progress/textures/obj-paving-p2.webp) | ![Installed pavement in the game](public/progress/textures/obj-paving-final.webp) |
+| 70.4 / 100 | 78 / 100 | 91.7 / 100 | 91.7 / 100 |
+
+[Surface study and credits](docs/reconstruction/surfaces.md#paving-slabs)
+
+</details>
 
 ## Types of scene assets
 
