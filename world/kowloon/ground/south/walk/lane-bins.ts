@@ -1,3 +1,4 @@
+import { onceLoaded } from '../../../../../materials/painted'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
@@ -23,6 +24,15 @@ export function laneBin(g: T.Group, x: number, z: number, height: number, seed: 
     c.fillStyle = '#e4ddc6c0'
     c.font = 'bold 66px "KaiTi","Noto Serif CJK TC",serif'
     c.fillText(seed % 2 ? '\u5783\u573e' : '\u5ee2\u7269', 96, 128)
+  })
+  // Painted zinc spangle under the grime and lettering.
+  onceLoaded('galvtin', image => {
+    const canvas = zinc.image as HTMLCanvasElement, c = canvas.getContext('2d')!
+    c.globalCompositeOperation = 'soft-light'
+    c.drawImage(image, 0, 0, canvas.width / 2, canvas.height)
+    c.drawImage(image, canvas.width / 2, 0, canvas.width / 2, canvas.height)
+    c.globalCompositeOperation = 'source-over'
+    zinc.needsUpdate = true
   })
   const skin = new T.MeshStandardMaterial({ map: zinc, roughness: .55, metalness: .45 })
   const body = new T.CylinderGeometry(.175, .155, height, 40, 24, true), p = body.attributes.position
