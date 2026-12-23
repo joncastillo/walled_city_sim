@@ -124,6 +124,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
           rod(g, [x, floor + sill, z], [x, floor + head, z], .011, iron, 6)
         } })
       if (floor === floorY(7)) about(g, 'home-window-flat', () => ironwork(side, floor, holes[side]))
+      if (floor === floorY(8) && side === 'north') about(g, 'home-window-flat', () => swept(floor))
     }
   }
 
@@ -144,6 +145,32 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       for (const y of [sill + .07, (sill + head) / 2, head - .07]) add(new T.BoxGeometry(wide, .022, .006), rust, mid, floor + y, .056)
       for (let v = from + .12; v < to - .05; v += .17) for (const y of [sill + .012, head - .012]) add(new T.BoxGeometry(.038, .024, .038), rust, v, floor + y, .07)
       if (sill > .3) add(new T.BoxGeometry(wide + .06, .035, .11), stone, mid, floor + sill - .018, .05)
+    }
+  }
+
+  // Dirt the broom leaves along the foot of the walls, with scraps of paper and peel in it.
+  function swept(floor: number) {
+    const dirt = new T.MeshStandardMaterial({ color: '#17130e', roughness: 1, transparent: true, opacity: .3, depthWrite: false })
+    const scraps = ['#bdb49a', '#c9822e', '#8d7a54', '#9a3a2c'].map(color => new T.MeshStandardMaterial({ color, roughness: .95 }))
+    const lie = (geometry: T.BufferGeometry, finish: T.Material, x: number, y: number, z: number, turn: number) => {
+      const mesh = new T.Mesh(geometry, finish)
+      mesh.position.set(x, y, z)
+      mesh.rotation.set(-Math.PI / 2, 0, turn)
+      mesh.userData.excludeFromBake = true
+      mesh.receiveShadow = true
+      g.add(mesh)
+    }
+    const part = (n: number) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s) }
+    const blot = new T.CircleGeometry(1, 9), scrap = new T.CircleGeometry(1, 4)
+    for (let i = 0; i < 150; i++) {
+      const along = part(i), off = .02 + part(i + 300) ** 2 * .3, edge = i % 3
+      const x = edge === 2 ? inner.west + off : inner.west + along * (inner.east - inner.west)
+      const z = edge === 0 ? inner.north + off : edge === 1 ? inner.south - off : inner.north + along * (inner.south - inner.north)
+      lie(blot, dirt, x, floor + .004 + i * .000004, z, part(i + 7) * 6)
+      g.children[g.children.length - 1].scale.set(.05 + part(i + 11) * .1, .03 + part(i + 13) * .06, 1)
+      if (i % 3) continue
+      lie(scrap, scraps[i % scraps.length], x + .05, floor + .006, z + .04, part(i + 17) * 6)
+      g.children[g.children.length - 1].scale.set(.012 + part(i + 19) * .022, .01 + part(i + 23) * .012, 1)
     }
   }
 
