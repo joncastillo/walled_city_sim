@@ -115,8 +115,8 @@ export async function explore(
   // Loading modes choose the scene from where she stands.
   scene.userData.walker = girl.model
   // A report carries the place name and the spot, so the owner can walk to it.
-  feedback(() => ({ place: label.textContent || 'Kwong Ming Street',
-    at: 'x=' + pos.x.toFixed(2) + ' y=' + pos.y.toFixed(2) + ' z=' + pos.z.toFixed(2) + ' facing=' + Math.round(girl.model.rotation.y * 180 / Math.PI) }))
+  feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
+    facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }))
   const objects = exploreObjects(scene,camera,girl.model)
   lightFromShops(girl.model)
   const shade = canvasMap(128, 128, (c) => {

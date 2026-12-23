@@ -129,7 +129,7 @@
           <option value="on">Nearby photos on</option>
           <option value="off">Nearby photos off</option>
         </select>
-        <a href="#feedback" id="feedback-open">Write feedback</a>
+        <button type="button" id="feedback-open">Feedback</button>
         <a href="/progress/contribute.html" target="_blank" rel="noopener">Help build the city</a>
         <a href="?locations">Locations</a>
         <a id="flyover" href="?preview=facade">View flyover</a>
@@ -143,17 +143,21 @@
     </main>
     <dialog id="feedback" aria-labelledby="feedback-title">
       <form>
-        <h2 id="feedback-title">Write feedback</h2>
+        <h2 id="feedback-title">Feedback</h2>
         <small></small>
-        <p>Tell us what is wrong here, or how this place really looked. Your spot in the game is sent with it.</p>
-        <textarea name="text" required minlength="20" maxlength="2000" rows="4" aria-label="What is wrong, or how it really was" placeholder="What is wrong, or how it really was"></textarea>
+        <p>Tell us what is wrong here. The place and your position in the game are saved with it.</p>
+        <select name="category" aria-label="Kind of feedback">
+          <option value="bug">Bug</option>
+          <option value="scene">Inaccurate scene</option>
+          <option value="dialog">Inaccurate dialog</option>
+        </select>
+        <textarea name="text" required minlength="20" maxlength="2000" rows="4" aria-label="What is wrong"></textarea>
         <select name="basis" aria-label="How you know">
-          <option value="bug">I found a bug</option>
           <option value="lived">I lived there</option>
           <option value="visited">I visited</option>
           <option value="researched">I researched it</option>
         </select>
-        <input name="source" maxlength="500" aria-label="Years you were there, or your sources" placeholder="Years you were there, or your sources (not needed for a bug)" />
+        <input name="source" maxlength="500" />
         <input name="name" minlength="2" maxlength="30" aria-label="Display name" placeholder="Your display name" />
         <p role="status"></p>
         <div><button type="button" value="cancel">Cancel</button><button>Send</button></div>

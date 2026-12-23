@@ -26,7 +26,7 @@
   color: inherit;
   font: inherit;
 }
-#feedback input[hidden] { display: none }
+#feedback input[hidden], #feedback select[hidden] { display: none }
 #feedback div { display: flex; gap: 8px; justify-content: flex-end }
 #feedback button { position: static; transform: none; padding: 10px 16px }
 #feedback button[value=cancel] { background: none; color: #ffcf93; border: 1px solid #ffe9cc48 }
