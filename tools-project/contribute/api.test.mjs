@@ -87,8 +87,22 @@ test('a note states how the writer knows the place', async () => {
   assert.equal((await call('POST', 'notes', { token, body: note })).status, 400)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'lived' } })).status, 201)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'visited', source: '' } })).status, 400)
-  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'bug', source: '', at: 'x=1.0 y=3.2 z=4.5' } })).status, 201)
-  assert.equal((await call('GET', 'pending', { token: 'owner-key' })).data[1].link, 'x=1.0 y=3.2 z=4.5')
+  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'bug', source: '' } })).status, 201)
+  const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.deepEqual(rows.map(row => [row.category, row.basis]), [['scene', 'lived'], ['bug', null]])
+})
+
+test('game feedback keeps its category, place and position', async () => {
+  const { call, join } = site(), token = await join('Player')
+  const report = { place: 'Kwong Ming Street', text: 'Mei walks through the fruit stall here.', x: 1.25, y: 0, z: -4.5, facing: 90 }
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'weather' } })).status, 400)
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene' } })).status, 400)
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'bug' } })).status, 201)
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'dialog', x: 'east' } })).status, 201)
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene', basis: 'visited', source: 'Visited in 1988' } })).status, 201)
+  const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.deepEqual(rows.map(row => [row.category, row.place, row.x, row.y, row.z, row.facing]),
+    [['bug', 'Kwong Ming Street', 1.25, 0, -4.5, 90], ['dialog', 'Kwong Ming Street', null, 0, -4.5, 90], ['scene', 'Kwong Ming Street', 1.25, 0, -4.5, 90]])
 })
 
 test('token work follows claim, submit and review, within the weekly cap', async () => {

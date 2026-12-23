@@ -10,7 +10,7 @@ const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padSta
 const sha = async data => hex(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? new TextEncoder().encode(data) : data))
 const bearer = request => (request.headers.get('authorization') || '').replace(/^Bearer /, '')
 const mime = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', patch: 'text/plain; charset=utf-8' }
-const BASES = ['lived', 'visited', 'researched', 'bug']
+const CATEGORIES = ['bug', 'scene', 'dialog'], BASES = ['lived', 'visited', 'researched']
 const LEASE_HOURS = 6
 
 function imageType(bytes) {
@@ -90,10 +90,15 @@ async function note(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
   const text = clean(body.text, 2000), place = clean(body.place, 120)
   if (!place || text.length < 20) fail(400, 'Name the place and say what should change in at least 20 characters')
-  if (!BASES.includes(body.basis)) fail(400, 'Set basis to lived, visited, researched or bug')
-  const source = clean(body.source, 500)
-  if (!source && body.basis !== 'bug') fail(400, 'Say when you lived or visited there, or cite your research')
-  return pending(env, who, now, 'note', { text, place, basis: body.basis, source, link: clean(body.at, 200) })
+  // The page sends only a basis, so a missing category follows from it.
+  const category = body.category ?? (body.basis === 'bug' ? 'bug' : 'scene')
+  if (!CATEGORIES.includes(category)) fail(400, 'Set category to bug, scene or dialog')
+  const source = clean(body.source, 500), basis = category === 'scene' ? body.basis : null
+  if (category === 'scene' && !BASES.includes(basis)) fail(400, 'Set basis to lived, visited or researched')
+  if (category === 'scene' && !source) fail(400, 'Say when you lived or visited there, or cite your research')
+  // Where Mei stood in the game, so the owner can walk to the spot.
+  const spot = name => Number.isFinite(body[name]) && Math.abs(body[name]) < 1e5 ? body[name] : null
+  return pending(env, who, now, 'note', { text, place, category, basis, source, x: spot('x'), y: spot('y'), z: spot('z'), facing: spot('facing') })
 }
 
 async function used(env, who, now) {
@@ -223,7 +228,7 @@ async function board(url, env, now) {
   return json({ period, by, rows: results }, 200, 'public, max-age=60')
 }
 
-const SHOWN = 'id,kind,at,model,tokens,cents,text,place,basis,link,image,previous,current,completed,private'
+const SHOWN = 'id,kind,at,model,tokens,cents,text,place,category,basis,link,image,previous,current,completed,private'
 async function person(name, env) {
   const who = await env.DB.prepare('select id,name,look,created from contributors where name=? and blocked=0').bind(name).first()
   if (!who) fail(404, 'No contributor has that name')

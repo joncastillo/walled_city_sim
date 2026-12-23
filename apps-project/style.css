@@ -122,6 +122,12 @@ input {
   height: 14px;
   accent-color: #f6bd75;
 }
+aside button {
+  position: static;
+  transform: none;
+  padding: 7px 10px;
+  font: bold 13px system-ui;
+}
 aside a,
 .back {
   font-size: 13px;

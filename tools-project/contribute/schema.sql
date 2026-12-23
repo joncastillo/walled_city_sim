@@ -10,11 +10,14 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
 
 -- kind is token, photo, note or money. Only accepted rows count. cents is a gift toward server costs in US cents.
--- image, current and patch are stored file names. A private photo is never shown. basis is lived, visited, researched or bug.
+-- image, current and patch are stored file names. A private photo is never shown.
+-- A note has a category: bug, scene or dialog. A scene note has a basis: lived, visited or researched.
+-- place is the name of the spot. x, y, z are metres in the game world and facing is degrees, from where Mei stood.
 CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT NOT NULL REFERENCES contributors,
   kind TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', at TEXT NOT NULL, task TEXT REFERENCES tasks,
   model TEXT, tokens INTEGER NOT NULL DEFAULT 0, cents INTEGER NOT NULL DEFAULT 0, text TEXT, place TEXT, basis TEXT, source TEXT, link TEXT,
-  image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, patch TEXT);
+  image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, patch TEXT,
+  category TEXT, x REAL, y REAL, z REAL, facing REAL);
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);
 

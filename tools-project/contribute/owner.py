@@ -56,7 +56,7 @@ if __name__ == '__main__':
         print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'previous': args.previous}))
     elif args.command == 'pending':
         for row in call('GET', 'pending'):
-            shown = {name: value for name, value in row.items() if value not in (None, '', 0) and name != 'contributor'}
+            shown = {name: value for name, value in row.items() if (value not in (None, '', 0) or name in 'xyz' and value == 0) and name != 'contributor'}
             print(json.dumps(shown, indent=1, ensure_ascii=True), '\n')
     elif args.command == 'get':
         folder = Path('.local/contribute')

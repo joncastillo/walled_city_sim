@@ -8,7 +8,7 @@ Nothing counts or appears until the owner accepts it. Chat is the one exception.
 | --- | --- | --- |
 | Lend AI tokens | Runs one script. Their own Claude Code or Codex does a task | 1 coin per 10,000 tokens |
 | Share photographs | Uploads a photo with a description. May mark it private | 50 coins |
-| Report a mistake or bug | Chooses Write feedback in the game, or uses the page | 20 coins |
+| Report a mistake or bug | Presses Feedback in the game's control panel, or uses the page | 20 coins |
 | Give money | Pays through one of the owner's payment methods | 100 coins per US dollar |
 
 ## The parts
@@ -18,7 +18,7 @@ flowchart LR
   subgraph Contributor
     script[contribute.py and their agent]
     page[Contributor page]
-    game[Game: Write feedback]
+    game[Game: Feedback button]
   end
   subgraph Cloudflare
     worker[Site Worker: api.js]
