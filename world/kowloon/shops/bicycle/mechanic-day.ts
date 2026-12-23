@@ -95,8 +95,8 @@ export function cycleDay(room: T.Group) {
   // Up: a wipe of the brow with the forearm, then both hands to the small of the back.
   const raising = g(own(.27, 1.18, -.26), [-.6, .3, -.7], [-.5, -1, -.2], .25)
   key(15.65, null, raising)
-  key(16.05, null, g(own(.14, 1.44, -.22), [-.9, .35, -.2], [0, -1, -.4], .2))
-  key(16.6, null, g(own(-.02, 1.47, -.22), [-.9, .3, -.2], [0, -1, -.4], .2))
+  key(16.05, null, g(own(.14, 1.55, -.2), [-.9, .35, -.2], [0, -1, -.4], .2))
+  key(16.6, null, g(own(0, 1.58, -.2), [-.9, .3, -.2], [0, -1, -.4], .2))
   const reach = (s: number, y: number) => g(own(s * .2, y, -.02), [-s * .15, 1, .1], [-s * .4, 0, -1], .15)
   const halfway = (s: number) => g(own(s * .27, 1.36, -.22), [-s * .2, .5, -.8], [-s, 0, -.3], .2)
   key(17.15, halfway(-1), halfway(1))
@@ -196,6 +196,8 @@ export function cycleDay(room: T.Group) {
     self.bones.hips.position.y -= .035 * pull
     self.bones.head.rotation.x -= .12 * pull
     self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6)
+    // He bows his head into his wrist as it goes across.
+    self.bones.head.rotation.x -= .26 * during(t, 15.9, 16.95, .3)
     self.bones.torso.rotation.x -= .34 * during(t, 36.2, 39.8, .5)
     self.model.updateMatrixWorld(true)
     const free = 1 - during(t, 20.6, 46.6, .5)
