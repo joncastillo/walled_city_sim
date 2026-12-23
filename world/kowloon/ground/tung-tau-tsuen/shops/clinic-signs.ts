@@ -24,7 +24,7 @@ const signs:(Board&{doc:string})[]=[
   {doc:'road-sign-chinese-clinic',x:-6.75,y:3.87,z:-1.82,width:.52,height:1.42,lines:['\u4e2d\u91ab\u8a3a\u6240'],light:1.1},
   {doc:'road-sign-yuet-sai',x:-10.38,y:2.96,z:-2.91,width:1.56,height:.67,lines:['\u7cb5\u3000\u897f'],ink:'#664639'},
   {doc:'road-sign-dentist',x:-13.27,y:4.26,z:-2.23,width:.39,height:1.61,lines:['\u7259\u79d1']},
-  {doc:'road-sign-pharmacy',x:-15.69,y:3.22,z:-1.94,width:1.21,height:.59,lines:['\u5927\u85e5\u623f']},
+  {doc:'road-sign-pharmacy',x:-15.69,y:4.45,z:-1.94,width:1.21,height:.59,lines:['\u5927\u85e5\u623f']},
 ]
 
 export function clinicSigns(g:Group) {

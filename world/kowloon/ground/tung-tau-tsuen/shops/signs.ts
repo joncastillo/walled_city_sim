@@ -36,10 +36,13 @@ const styles: Partial<Record<number, BoardStyle>> = {
   20: { kind: 'tin', seed: 20, frame: '#5c5a4a' },
   21: { kind: 'enamel', seed: 21, frame: '#4a5656' },
 }
+// LXGW WenKai TC Medium (SIL Open Font License, public/fonts/signs-brush-OFL.txt), cut to the characters here.
+// Regenerate public/fonts/signs-brush-shop.woff2 if the wording changes.
+const brush = '"SignBrushShop", KaiTi, "Microsoft JhengHei", serif'
 // Rotate upright boards into landscape slots so letters use the long axis.
 const columns = 4
 const scale = textureTier !== 'high' ? 1 :
-  new URLSearchParams(location.search).get('signs')==='4k' ? 4 : 2
+  new URLSearchParams(location.search).get('signs')==='4k' ? 4 : 3
 const slotWidth = 256*scale
 const slotHeight = 96*scale
 const atlasWidth = slotWidth*columns
@@ -78,22 +81,26 @@ function signAtlas() {
       c.fillStyle = ink
       c.textAlign = 'center'
       c.textBaseline = 'middle'
-      c.font = '700 37px KaiTi, "Microsoft JhengHei", "PingFang TC", sans-serif'
-      if (portrait) {
-        const step=181/label.length
-        if(step<38)c.font='700 28px "Microsoft JhengHei", sans-serif'
-        Array.from(label).forEach((ch, j) => c.fillText(ch, 42 + (j % 2), 11 + (j+.5)*step))
-      } else {
-        c.fillText(label, w / 2, 33)
+      // Sign writers filled the board: brush characters as large as the face takes, filled out with a stroke.
+      const write = (text: string, x: number, y: number, size: number, room?: number) => {
+        c.font = size + 'px ' + brush
+        c.lineWidth = size * .034
+        c.lineJoin = 'round'
+        c.strokeStyle = ink
+        c.strokeText(text, x, y, room)
+        c.fillText(text, x, y, room)
       }
       const caption = captions[i]
+      if (portrait) {
+        const step = 181 / label.length
+        Array.from(label).forEach((ch, j) => write(ch, 42 + (j % 2), 11 + (j + .5) * step, Math.min(46, step * .98)))
+      } else {
+        write(label, w / 2, 33, Math.min(50, (w - 22) / label.length), w - 20)
+      }
       if (caption) {
         c.font = portrait ? 'bold 15px Arial' : 'bold 19px Arial'
         c.fillText(caption, w / 2, h - 16, w - 18)
-      } else {
-        c.font = '700 12px "Microsoft JhengHei", sans-serif'
-        c.fillText(i % 3 === 0 ? '\u6b61\u8fce\u5149\u81e8' : '\u4e0a\u6a13\u53f3\u8f49', w / 2, h - 14)
-      }
+      } else write(i % 3 === 0 ? '\u6b61\u8fce\u5149\u81e8' : '\u4e0a\u6a13\u53f3\u8f49', w / 2, h - 15, 15)
       c.fillStyle = '#493b312a'
       for (let j = 0; j < 38; j++) {
         c.fillRect(((53 * j + i * 17) % (w - 9)) + 4, (73 * j + i * 11) % h, 2 + j % 7, 1 + j % 4)
