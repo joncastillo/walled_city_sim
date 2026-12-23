@@ -35,7 +35,7 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
     const b = points[(i + 1) % points.length]
     sides.push(a.x, a.y, proud, a.x, a.y, -.004, b.x, b.y, -.004, a.x, a.y, proud, b.x, b.y, -.004, b.x, b.y, proud)
     // Lit from above: the upper broken edge is pale, the lower one dark.
-    const tone = b.x - a.x < 0 ? .78 : .2
+    const tone = b.x - a.x < 0 ? .46 : .2
     for (let k = 0; k < 6; k++) colours.push(tone, tone * .92, tone * .8)
     if (b.x > a.x) {
       const drop = .009

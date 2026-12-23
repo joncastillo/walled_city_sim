@@ -133,6 +133,7 @@ async function open() {
     duration: day.duration,
     beats: day.beats.map((b, i) => ({ name: b.name, start: day.starts[i], seconds: b.seconds, walk: !!b.to, client: b.client })),
     targets: Object.fromEntries(Object.entries(day.targets).map(([k, p]) => [k, room(p)])),
+    size: (n: number) => renderer.setSize(n, n),
     name: (t: number) => day.seek(t, 0, null, t).beat,
     sample, strip, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9),
     eye, day,

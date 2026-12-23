@@ -1,5 +1,6 @@
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { coupling, flange, hanger, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
 import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -41,6 +42,11 @@ export function pipeReturns(g:T.Group,i:number) {
     rod(g,[-.768,height-.042,at],[-.768,height+.042,at],.047,collar,12)
     rod(g,[-.875,height,at],[-.904,height,at],.051,collar,12)
   }
+  // A stopcock at the foot, flanged joints between lengths and saddles at each stay.
+  stopcock(g, [-.768, 3.82, at], 'y', .036, -Math.PI / 2 - .4)
+  for (const height of [4.3, 5.35, 7.5]) flange(g, [-.768, height, at], 'y', .036)
+  for (const height of [3.73, 6.45, 8.94]) saddle(g, [-.768, height, at], 'y', .036, Math.PI)
+  for (const height of [4.85, 8.1]) coupling(g, [-.768, height, at], 'y', .036)
   for (const part of g.children.slice(lift)) tag(part, 'lane-lift-line')
 }
 
@@ -104,8 +110,9 @@ export function cableEnds(g:T.Group) {
   for (const part of g.children.slice(boxes)) tag(part, 'lane-junction-box')
   const hangers = g.children.length
   rod(g,[-1.53,3.13,laneEnd+.24],[-.34,3.13,laneEnd+.24],.024,steel)
-  for(const run of waterRuns)
-    rod(g,[run.x,run.y,laneEnd+.24],[run.x,3.13,laneEnd+.24],.011,steel)
+  for(const run of waterRuns) hanger(g,[run.x,run.y,laneEnd+.24],run.radius,3.11)
+  // The trapeze bar itself hangs from the soffit at each end.
+  for (const x of [-1.46,-.4]) hanger(g,[x,3.13,laneEnd+.24],.024,3.31)
   for (const part of g.children.slice(hangers)) tag(part, 'lane-pipe-hanger')
   rod(g,[-1.54,2.66,northBox],[-.83,2.66,northBox],.043,jacket)
   const wallBox = junctionBox(.253, .263, .105, { seed: 7 })

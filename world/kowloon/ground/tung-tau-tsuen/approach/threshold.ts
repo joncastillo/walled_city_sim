@@ -1,28 +1,16 @@
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
-import { box, random, rod, wire } from '../../../../../engine/objects'
+import { box, random, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { looseBrick } from '../../../../../components/props/street-litter'
 import { scan } from '../../../../../materials/scans'
+import { pipeRack } from './pipe-rack'
 import { canvasMap } from '../../../../../materials/canvas-map'
 
 export function threshold(group: T.Group) {
   const metal = aged('#7a6b5d')
-  const wireTie = aged('#615344')
   const r = random(94)
-  about(group, 'road-pipe-rack', () => { for (const z of [-0.38, -2.32, -5.19]) {
-    box(group, [-.78, 2.562, z], [.70, .044, .05], metal)
-    for (const x of [-1.04, -.46]) {
-      rod(group, [x, 1.91, z], [x, 2.55, z], 0.016, metal)
-      rod(group, [x, 1.9, z], [x, 1.942, z], 0.029, wireTie, 6)
-    }
-    rod(group, [-1.12, 1.90, z], [-.43, 1.90, z], 0.025, metal)
-    for (let i = 0; i < 5; i++) {
-      const x = -0.96 + i * .108
-      wire(group, [[x, 2.31, z - 0.03], [x + 0.013, 1.88, z - 0.04],
-        [x, 1.88, z + 0.042], [x + 0.02, 2.31, z + 0.037]], 0.005, wireTie)
-    }
-  } })
+  about(group, 'road-pipe-rack', () => { for (const z of [-0.38, -2.32, -5.19]) pipeRack(group, z) })
   // A surveyor's number brushed on the render: thick strokes, a few runs, and paint lost to the pits.
   const paint = canvasMap(336, 768, (c) => {
     const s = random(311)

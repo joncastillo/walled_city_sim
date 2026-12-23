@@ -4,6 +4,9 @@ import { box, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
+import { brokenBrick, clothRag, crushedCan, leafBlade, newspapers, tornBoard } from './scraps'
+import { rubble, stoneFinish } from '../worn-stone'
+import { carton as usedCarton } from '../carton'
 
 const tints = ['#d9d3cb', '#c9b9b2', '#e4e0d6', '#b7aaa4', '#c4552f', '#2b2a2c', '#b9c2c8']
 let pieces: Map<string, T.Mesh> | undefined
@@ -92,8 +95,7 @@ const pick = <V>(list: readonly V[], random: Rand) => list[Math.floor(random() *
 const things: Record<string, (g: T.Group, r: Rand) => void> = {
   can(g, r) {
     const tone = pick(['#8f2a20', '#b9bcb6', '#2f5c44', '#c29a2c', '#6d5138'], r)
-    rod(g, [-.055, .033, 0], [.055, .033, 0], .033, tone, 12)
-    for (const s of [-1, 1]) rod(g, [s * .055, .033, 0], [s * .062, .033, 0], .031, '#8d8f88', 12)
+    crushedCan(g, tone, r)
   },
   bottle(g, r) {
     const tone = pick(['#24503a', '#5b3b1d', '#9fb3ab'], r)
@@ -107,8 +109,9 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
   },
   leaf(g, r) {
     for (let i = 0; i < 7; i++) {
-      const blade = box(g, [(r() - .5) * .14, .01 + r() * .04, (r() - .5) * .12], [.09 + r() * .07, .004, .035 + r() * .04], pick(['#5f7a35', '#8a9a4c', '#42592c', '#a8a466', '#6e6a2f'], r))
-      blade.rotation.set(r() - .5, r() * 6.3, r() - .5)
+      const blade = leafBlade(g, .09 + r() * .08, .045 + r() * .05, pick(['#5f7a35', '#8a9a4c', '#42592c', '#a8a466', '#6e6a2f'], r), r)
+      blade.position.set((r() - .5) * .14, .008 + r() * .035, (r() - .5) * .12)
+      blade.rotation.set((r() - .5) * .7, r() * 6.3, (r() - .5) * .7)
     }
   },
   peel(g, r) {
@@ -133,13 +136,13 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     g.rotation.z = (r() - .5) * 1.6
   },
   brick(g, r) {
-    box(g, [0, .033, 0], [.09 + r() * .12, .062, .095], pick(['#8b4a35', '#9a5c43', '#8d8a80'], r))
+    brokenBrick(g, .09 + r() * .12, pick(['#8b4a35', '#9a5c43', '#8d8a80'], r), r)
   },
   chunk(g, r) {
     for (let i = 0; i < 6; i++) {
-      const lump = new T.Mesh(new T.DodecahedronGeometry(.02 + r() * .05), new T.MeshLambertMaterial({ color: pick(['#a9a394', '#8a857a', '#c3bdac'], r), flatShading: true }))
-      lump.position.set((r() - .5) * .22, .02 + r() * .03, (r() - .5) * .2)
-      lump.rotation.set(r() * 3, r() * 3, r() * 3)
+      const lump = rubble(.02 + r() * .045, 1 + Math.floor(r() * 12), stoneFinish(pick(['#a9a394', '#8a857a', '#b9b2a2'], r), .9))
+      lump.position.set((r() - .5) * .22, lump.userData.sink + r() * .02, (r() - .5) * .2)
+      lump.rotation.set((r() - .5) * .8, r() * 6.3, (r() - .5) * .8)
       g.add(lump)
     }
   },
@@ -149,15 +152,13 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     rod(g, [length * .3, .012, 0], [length * .32, .055, .01], .003, '#6a5a4a', 5)
   },
   bundle(g, r) {
-    for (let i = 0; i < 6; i++) box(g, [(r() - .5) * .015, .008 + i * .016, (r() - .5) * .015], [.27, .013, .2], pick(['#cfc6ad', '#bfb59a', '#d8d2c0'], r))
-    for (const x of [-.06, .06]) box(g, [x, .1, 0], [.006, .004, .212], '#8c2f22')
+    newspapers(g, r)
   },
   flat(g, r) {
-    box(g, [0, .006, 0], [.25 + r() * .3, .009, .18 + r() * .2], cardboard())
+    tornBoard(g, .25 + r() * .3, .18 + r() * .2, cardboard(), r)
   },
   rag(g, r) {
-    const tone = pick(['#4a5566', '#6d3a34', '#77705f', '#3c4a3a', '#9a8f7c'], r)
-    for (let i = 0; i < 3; i++) wire(g, [[-.14, .012, (r() - .5) * .1], [-.03, .03 + r() * .03, (r() - .5) * .12], [.05, .012, (r() - .5) * .12], [.16, .012, (r() - .5) * .1]], .012 + r() * .008, tone)
+    clothRag(g, pick(['#4a5566', '#6d3a34', '#77705f', '#3c4a3a', '#9a8f7c'], r), r)
   },
   shoe(g, r) {
     const tone = pick(['#2a2624', '#6b4a30', '#35506e'], r)
@@ -240,7 +241,7 @@ let next = 0
 
 let board: T.Material | undefined
 function cardboard() {
-  return board ??= new T.MeshStandardMaterial({ map: paintedMap('carton', 'color'), normalMap: paintedMap('carton', 'normal'), roughnessMap: paintedMap('carton', 'rough'), color: '#a8937a', roughness: 1 })
+  return board ??= new T.MeshStandardMaterial({ map: paintedMap('carton', 'color'), normalMap: paintedMap('carton', 'normal'), roughnessMap: paintedMap('carton', 'rough'), color: '#8d8476', roughness: 1 })
 }
 
 // A tip against a wall. Origin at the wall foot, +X into the lane, length along Z in metres.
@@ -258,13 +259,9 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
     thing.position.set(.1 + far * (depth - .14), high * .2 * random(), along)
   }
   if (refuse === 'paper' || refuse === 'household') for (let i = 0; i < (refuse === 'paper' ? 3 : 1); i++) {
-    const size = .22 + random() * .2, high = size * (.45 + random() * .5), made = new T.Group()
-    box(made, [0, .004, 0], [size, .008, size * .8], cardboard())
-    for (const side of [-1, 1]) {
-      box(made, [side * size / 2, high / 2, 0], [.008, high, size * .8], cardboard())
-      box(made, [0, high / 2, side * size * .4], [size, high, .008], cardboard())
-      box(made, [side * size * .62, high + .02, 0], [size * .3, .006, size * .78], cardboard()).rotation.z = -side * (.3 + random())
-    }
+    const size = .22 + random() * .2, high = size * (.45 + random() * .5)
+    // A used carton left with its flaps sprung.
+    const made = usedCarton(size, high, size * .8, Math.floor(random() * 40), { open: .9 + random() * 1.4, dirt: 2 })
     made.position.set(.16 + random() * depth * .4, random() * .06, spread() * .7)
     made.rotation.set((random() - .5) * .6, random() * 3, (random() - .5) * .6)
     g.add(made)

@@ -2,7 +2,7 @@ import { tag } from '../../../../engine/tag'
 import { patchConcrete } from '../../../../materials/patches'
 import * as T from 'three'
 import { random, box, rod, wire } from '../../../../engine/objects'
-import { wornSill, stoneFinish } from '../../../../components/props/worn-stone'
+import { rubble, wornSill, stoneFinish } from '../../../../components/props/worn-stone'
 import { concreteFloor } from '../../../../materials/concrete'
 import { firstRiser, laneHeight, profile } from './grade'
 
@@ -48,10 +48,41 @@ export function pavingSteps(g: T.Group) {
   mat.vertexColors = true
   mat.roughness = .79
   g.add(new T.Mesh(geo,mat))
+  nosings(g)
   const z = firstRiser+.22
   const grate = g.children.length
   drainGrate(g, .88, z)
   for (const part of g.children.slice(grate)) tag(part, 'lane-drain-grate')
+}
+
+// Rusted angle iron set in the lip of each step, broken into lengths, with grit and mortar lost into the corners.
+function nosings(g: T.Group) {
+  const r = random(91)
+  const iron = new T.MeshStandardMaterial({ color: '#33241a', metalness: .3, roughness: .65 })
+  const worn = new T.MeshStandardMaterial({ color: '#3b332a', metalness: .35, roughness: .48 })
+  for (const i of [2,5,8]) {
+    const [d,y] = profile[i], z = firstRiser-d
+    for (let x = -.78; x < .74;) {
+      const long = .16+r()*.3, gap = r() < .3 ? .03+r()*.09 : .006
+      const end = Math.min(.78,x+long), mid = (x+end)/2
+      // Follow the paving: short pieces let into the lip, just proud of it.
+      for (let at = x; at < end-.001; at += .04) {
+        const to = Math.min(end,at+.04), cx = (at+to)/2, h = laneHeight(cx,z)
+        const top = h > .01 ? h : -.003
+        box(g,[cx,top-.002,z-.009],[to-at+.001,.006,.018],Math.abs(cx)<.3 ? worn : iron)
+        box(g,[cx,top-.011,z+.001],[to-at+.001,.02,.004],iron)
+      }
+      for (const sx of [x+.025,end-.025]) rod(g,[sx,laneHeight(sx,z)-.001,z-.009],[sx,laneHeight(sx,z)+.0025,z-.009],.005,worn,8)
+      x = end+gap
+    }
+    for (let k=0;k<22;k++) {
+      const side = k%2 ? 1 : -1, x = side*(.44+r()*.34), at = z-.03-r()*.05
+      const grit = rubble(.007+r()*.017, 1+(k%9))
+      grit.position.set(x,laneHeight(x,at)+grit.userData.sink,at)
+      grit.rotation.y = r()*6
+      g.add(grit)
+    }
+  }
 }
 
 // A cast iron gully: a stone surround, a lipped frame, rounded bars over a black sump, rust and two lifting holes.

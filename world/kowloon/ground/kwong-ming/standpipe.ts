@@ -82,6 +82,28 @@ function blueEnamel() {
   })
 }
 
+// Two leaves in an angle-iron frame: a meeting stile, hinges, rivets, a drawn bolt and a padlock.
+function gateFittings(g: T.Group, gate: T.Material) {
+  const frame = aged('#4a3b2a'), stud = aged('#8a7a62'), brass = aged('#a8863c')
+  for (const x of [-1.11, .09, .16, 1.35]) box(g,[x,1.243,.67],[.05,2.102,.036],frame)
+  for (const y of [.2,.86,1.62,2.285]) for (const [a,b] of [[-1.11,.09],[.16,1.35]]) {
+    box(g,[(a+b)/2,y,.664],[b-a,.062,.022],frame)
+    for (let x=a+.06;x<b-.02;x+=.13) rod(g,[x,y,.654],[x,y,.641],.011,stud,8)
+  }
+  for (const x of [-1.115,1.355]) for (const y of [.42,1.24,2.06]) {
+    rod(g,[x,y-.07,.645],[x,y+.07,.645],.019,frame,10)
+    box(g,[x+(x<0?.07:-.07),y,.648],[.13,.05,.008],stud)
+  }
+  rod(g,[-.16,1.2,.63],[.36,1.2,.63],.013,stud,10)
+  for (const x of [-.1,.06,.3]) box(g,[x,1.2,.64],[.032,.06,.035],frame)
+  rod(g,[.3,1.2,.63],[.3,1.265,.62],.009,stud,8)
+  const shackle = new T.Mesh(new T.TorusGeometry(.028,.007,6,14,Math.PI),stud)
+  shackle.position.set(.37,1.172,.625)
+  g.add(shackle)
+  box(g,[.37,1.132,.625],[.082,.074,.03],brass)
+  rod(g,[.37,1.122,.608],[.37,1.122,.613],.008,gate,8)
+}
+
 export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const g = new T.Group()
   g.position.z = z
@@ -117,6 +139,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   }
   for(const y of [.167,2.32]) box(g,[.123,y,.689],[2.54,.053,.065],gate)
   box(g,[.13,.04,.53],[2.59,.08,.325],wall)
+  gateFittings(g,gate)
   for (const part of g.children.slice(gateFrom)) tag(part, 'lane-standpipe-gate')
   const iron = aged('#8e8774')
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)

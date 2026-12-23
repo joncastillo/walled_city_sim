@@ -47,7 +47,12 @@ export function weatherBoard(c: CanvasRenderingContext2D, w: number, h: number, 
       blot(x, y - 2, reach, '#fff6da55')
       blot(x, y + 3, reach, '#1c140c58')
     }
-    for (let i = 0; i < 520; i++) { c.fillStyle = r() < .5 ? '#7c3d14b0' : '#4c240cb0'; c.fillRect(r() * w, h - r() ** 3 * h * .34, 1 + r() * 2.4, 1 + r() * 2) }
+    for (let i = 0; i < 320; i++) {
+      c.fillStyle = r() < .5 ? '#7c3d1490' : '#4c240c90'
+      c.beginPath()
+      c.ellipse(r() * w, h - r() ** 4 * h * .26, .5 + r() * 1.3, .4 + r(), r() * 3, 0, 6.3)
+      c.fill()
+    }
   }
   // Rust weeping from the fixings, rain runs from the top edge, soot and splash.
   for (const [x, y] of [[9, 8], [w - 9, 8], [9, h - 8], [w - 9, h - 8]]) {

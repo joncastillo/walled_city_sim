@@ -19,6 +19,7 @@ import { floorDrain } from './floor-drain'
 import { mouthWear } from './mouth'
 import { pipeFittings } from './pipe-fittings'
 import { passagePost } from './post'
+import { wallWear } from './wall-wear'
 import { passageDoor, passageShutter } from './doorways'
 import { debris } from './debris'
 
@@ -117,6 +118,12 @@ export function approach(shell: T.Group) {
     for (const side of [-1, 1]) {
       const count = i===1 ? 5 : Math.ceil(length / (2.1 + r()))
       const span = length / count
+      const face = new T.Group()
+      face.position.set(side * half, 0, -length / 2)
+      face.rotation.y = -side * Math.PI / 2
+      // Bills go on the bare strip at the far end of every other bay.
+      wallWear(face, length, Array.from({ length: count }, (_, j) => side * (length / 2 - (j + .93) * span)).filter((_, j) => j % 2 === 0), i * 3 + side)
+      g.add(tag(face, 'road-passage-walls'))
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
         const x = side * half
