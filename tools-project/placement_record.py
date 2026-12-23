@@ -25,7 +25,7 @@ import service  # noqa: E402
 MOVING = {'road-taxi-passing', 'road-bus', 'hips', 'torso', 'armR', 'elbowR', 'handR', 'armL', 'elbowL', 'handL'}
 ROOM_METHOD = 'viewed in room renders (top and sides), furniture overlap and touching checks, and placement_support.mjs'
 OPEN_METHOD = 'eye-level views on a 3-4 m grid seen as thumbnails, cut-away renders and the placement_support.mjs geometry check'
-CLOSE_METHOD = 'seen in a close view chosen to show it, judged at thumbnail size, and the placement_support.mjs geometry check'
+CLOSE_METHOD = 'seen in a close or cutaway view at thumbnail size, and distance to the nearest surface measured with placement_gap.mjs'
 
 
 def digest(parts):
