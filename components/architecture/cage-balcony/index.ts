@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { hungBag } from './shapes'
+import { hungBag, sleepingCat } from './shapes'
 
 // Flat tenement fronts with their own doors and windows, and the cage balconies households welded on later
 // (P41, P42, P44). Everything is instanced, one mesh for each shape and tap name, so a whole street front costs a
@@ -158,11 +158,14 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
   /** A cat asleep on a ledge, seen along the front. */
   function cat(x: number, y: number, z: number, seed: number) {
     const { r, pick } = kit(seed)
-    const coat = pick(['#c98d4e', '#3a3733', '#8d877c', '#d8d2c4']), way = r() < .5 ? -1 : 1
-    put('cat', coat, x, y + .08, z, .3, .15, .16)
-    put('cat', coat, x + way * .15, y + .15, z - .02, .13, .12, .12)
-    for (const e of [-.03, .03]) put('cat', coat, x + way * .15 + e, y + .23, z - .02, .025, .06, .02)
-    put('line', coat, x - way * .19, y + .025, z - .05, .16, .032, .032, 0, way * .3)
+    const coat = pick(['#c98d4e', '#4a4540', '#8d877c', '#d8d2c4']), way = r() < .5 ? -1 : 1
+    // Clear the heaped tins (.14 deep) from where the cat lies, so none stands through or in front of it.
+    const spot = new T.Vector3(x, y, z).applyMatrix4(turned), at = new T.Vector3(), deep = new T.Vector3()
+    lists.set('iron', (lists.get('iron') ?? []).filter(({ matrix }) => {
+      at.setFromMatrixPosition(matrix).sub(spot)
+      return Math.abs(deep.setFromMatrixColumn(matrix, 2).length() - .14) > .001 || Math.hypot(at.x, at.z) > .36 || Math.abs(at.y) > .4
+    }))
+    put('cat', coat, x, y + .005, z, 1, 1, 1, 0, way * .2)
   }
 
   /** Pipes and cables run up one edge of a bay, the same places on every floor. */
@@ -319,7 +322,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       put('line', '#4a463c', at, floor + upper - drop / 2, wall - depth - .02, .01, drop, .01)
       put('bag', pick(['#c9c3b0', '#8a6c48', '#a8432f', '#3f5878', '#d8d4c4']), at, floor + upper - drop - size * .55, wall - depth - .02, size, size * 1.25, size * .8, r() * .4, r() * 3)
     }
-    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + tall + .19, wall - depth * .5, seed + 41)
+    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + .025, wall - depth + .09, seed + 41)
     if (!low) {
       // Wire netting wired over a stretch of the upper bars, against cats and falling pegs.
       if (r() < .75) {
@@ -455,7 +458,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       pot: [pot, paint(grime, { vertexColors: true }), 'road-balcony-plants'],
       leaf: [sprig(), paint(null, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-plants'],
       pipe: [new T.CylinderGeometry(.5, .5, 1, low ? 5 : 8), paint(grime, { metalness: .25 }), 'road-wall-pipes'],
-      cat: [new T.IcosahedronGeometry(.5, 1), paint(grime), 'road-ledge-cat'],
+      cat: [sleepingCat(low), paint(grime, { vertexColors: true, roughness: .95 }), 'road-ledge-cat'],
       bag: [hungBag(low), paint(grime, { roughness: .42, side: T.DoubleSide }), 'road-hung-bags'],
       line: [cube, paint(null), 'road-strung-washing'],
     }
