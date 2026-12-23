@@ -47,10 +47,19 @@ work from a resident's street plan to a walkable building. Explore the
 [face paintings](docs/reconstruction/faces.md) and
 [illustrated run archive](docs/reconstruction/runs.md).
 
-We use maps and elevation references to estimate the dimensions in metres.
-Each building fits a reserved footprint. We lay out stairs, toilets
-and corridors before fitting individual rooms. We test
-access with draft furniture, then extract and index details from photos.
+We use reference photos, maps and elevations to estimate dimensions in
+metres and build the scene in three steps.
+
+1. **Prepare the area.** Lay out the ground and streets, and reserve a
+   footprint for each building.
+2. **Draft the buildings.** Fit each building to its footprint. Lay out
+   walls, partitions, stairs and corridors, and place ready-made fittings
+   such as toilets, stair handrails and metal entrance gates.
+3. **Fit and furnish the rooms.** Build each room to the dimensions set
+   by its partitions. Add fixtures and furnishings such as toilets, sinks
+   and furniture, and place characters where the scene calls for them.
+
+We test access with draft furniture, then extract and index details from photos.
 The maker looks for reusable models and submits a matched game render.
 A separate checker compares the cutout and render. Each new best resets
 the count. Three consecutive ties or declines finish the cutout.
@@ -97,6 +106,8 @@ flowchart TD
 
 ## How the parts fit together
 
+The folder structure reflects the scene hierarchy. Mei's building has a
+`rooms/` folder, and the acupuncture clinic has its own folder inside it.
 Follow the framed acupuncture chart from the street to the clinic wall.
 The [street's site list](world/kowloon/ground/sites.ts) puts Mei's building
 on its lot. The [building layout](world/kowloon/buildings/mei-building/layout.ts)
