@@ -782,7 +782,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
 
   // Head, shoulders and hands of the customer.
   const reading = magazine()
-  const purse = coinPurse()
+  coinPurse()
   let herState: ReturnType<typeof talkOf.her> | null = null, moment = { beat: '', t: 0, seconds: 1, clock: 0 }
   function customerAt(beat: Beat, i: number, t: number, clock: number, watch: T.Vector3 | null) {
     const before = beats[(i + beats.length - 1) % beats.length].client
@@ -834,7 +834,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       out.w = ease((t - .3) / .7) * ease((5.2 - t) / .8)
       client.model.localToWorld(out.at.set(.11, .91 + .02 * Math.sin(t * 9) * during(1, 1.6), -.33))
       const offer = ease((t - 1.6) / 1.3) * ease((4.7 - t) / .9)
-      out.at.lerp(handover().add(v(-.09, -.02, -.02)), offer)
+      out.at.lerp(handover().clone().add(v(-.09, -.02, -.02)), offer)
     }
     for (const [name, from, to, x, y, z] of gestures) if (beat.name === name && t > from && t < to) {
       out.w = ease((t - from) / .7) * ease((to - t) / .7)
@@ -843,12 +843,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Her right hand goes over to turn each page.
     const leaf = (clock % 6.5) / 1.5
     reading.update(readw, out, !out.w && readw > .9 && leaf < 1 ? leaf : null)
-    // The purse comes out from under the cape with her hand and goes back.
-    purse.visible = paying && t > .3 && t < 5.4
-    purse.position.set(.11, .875, -.15).lerp(v(.11, .875, -.33), ease((t - .3) / .7) * ease((5.4 - t) / .8))
     read.weight = readw
     // The note goes from her fingers to his and into his pocket.
-    note.visible = paying && t > 1.45 && t < 5.9
+    note.visible = paying && t > 1.4 && t < 5.9
   }
   // Placed once both pairs of arms are, or it trails his hand by a frame.
   function carryNote(t: number) {
@@ -856,6 +853,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const holder = t < 3.6 ? reading.fingers : bones.handL
     holder.updateWorldMatrix(true, false)
     holder.localToWorld(note.position.set(0, -.085, 0))
+    // It comes out of the purse folded small and opens in her fingers.
+    note.scale.set(.2 + .8 * ease((t - 1.45) / .45), 1, 1)
     note.rotation.set(-.5, Math.PI / 2, 0)
   }
   const tmp = v(), flick = new T.Quaternion()
@@ -868,6 +867,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const clasp = new T.Mesh(new T.BoxGeometry(.085, .008, .014), new T.MeshLambertMaterial({ color: '#b59a52' }))
     clasp.position.y = .028
     group.add(bag, clasp)
+    // It rests in her lap beside the magazine until she pays.
+    group.position.set(.12, .875, -.31)
+    group.rotation.y = -.3
     client.model.add(group)
     return group
   }
