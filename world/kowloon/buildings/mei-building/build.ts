@@ -520,6 +520,14 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     pipe.position.set(stack.x, 0, stack.z)
     pipe.userData.excludeFromBake = true
     g.add(pipe)
+    // Rusty socket collars and clamp ears round the stack where it passes the 7/F washroom.
+    const rusty = new T.MeshStandardMaterial({ color: '#5e3c28', roughness: .65, metalness: .5 })
+    for (const y of [.3, 1.0, 1.75, 2.45]) {
+      const collar = new T.Mesh(new T.CylinderGeometry(.082, .082, .065, 16), rusty), ears = new T.Mesh(new T.BoxGeometry(.21, .025, .03), rusty)
+      collar.position.set(stack.x, floorY(7) + y, stack.z)
+      ears.position.set(stack.x, floorY(7) + y - .05, stack.z)
+      for (const part of [collar, ears]) { part.userData.excludeFromBake = true; g.add(part) }
+    }
   })
   // Close the gaps to the neighbouring lane walls.
   about(g, 'lane-wall-return', () => {
