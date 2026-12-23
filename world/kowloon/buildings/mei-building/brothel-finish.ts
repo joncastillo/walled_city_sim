@@ -127,6 +127,19 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
           float band = 1. - smoothstep(.0072, .0088, abs(above));
           finish = mix(finish, ${vec('#4a2220')} * (.85 + .3 * shNoise(metres * 40.)), band * (.95 - .5 * smoothstep(.7, .9, shNoise(metres * 17.))));
           finish *= 1. + .5 * (1. - smoothstep(.0012, .0024, abs(above - .0095))) - .3 * (1. - smoothstep(.0012, .0026, abs(above + .0105)));
+          // Years of the dado: newer paint slapped over old damage, chalky fading, the rub of shoulders and
+          // bundles, and drips of the last coat running down from the line.
+          float dadoIn = 1. - smoothstep(-.012, -.009, above);
+          float repaint = shNoise(metres * vec2(2.3, 3.1) + 31.) + (shNoise(metres * 38.) - .5) * .09;
+          finish *= mix(vec3(1.), vec3(1.3, 1.16, 1.02), dadoIn * smoothstep(.66, .672, repaint));
+          float chalk = smoothstep(.45, .8, shNoise(metres * 3.4 + 5.) * .7 + shNoise(metres * 13.) * .3);
+          finish = mix(finish, finish * .6 + ${vec('#8d6a68')} * .42, dadoIn * chalk * .6);
+          float rub = exp(-pow((roomHeight - .82 - (shNoise(metres * 2.) - .5) * .25) / .13, 2.));
+          finish *= mix(vec3(1.), vec3(.55, .47, .42), dadoIn * rub * smoothstep(.35, .75, shNoise(metres * vec2(5., 14.))) * .85);
+          float run = floor(metres.x / .023), reach = shHash(vec2(run, 4.));
+          float drip = step(.8, shHash(vec2(run, 9.))) * (1. - smoothstep(.0022, .0038, abs(fract(metres.x / .023) - .5) * .023))
+            * (1. - smoothstep(.04 + .2 * reach, .05 + .2 * reach, -above)) * step(above, -.008);
+          finish *= 1. - .3 * drip;
         }` : ''}
         ${render ? `{
           float bare = 1. - smoothstep(.03, .09, pigment.r - pigment.g);
