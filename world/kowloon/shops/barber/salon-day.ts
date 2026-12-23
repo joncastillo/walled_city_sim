@@ -562,15 +562,30 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [5.8, { L: own(-.17, .9, -.09), nod: -.3 }],
     [6.5, {}],
   ])
+  // The comb hand stays on his hip while the other makes the most of the pause.
+  const perched = { R: own(.2, .92, -.04), turnR: mine('R', [-.3, -.9, -.3], [-1, 0, .2]), gripR: .35 }
+  const throat: Spot = () => bones.head.localToWorld(v(-.085, -.13, -.075))
   act('fan himself and rest', 'home', 7, [
-    [1.2, { L: own(-.16, 1.3, -.25), turnL: mine('L', [.55, .8, -.2], [.2, 0, 1]), R: own(.2, .92, -.04), turnR: mine('R', [-.3, -.9, -.3], [-1, 0, .2]),
-      lean: .03, nod: .05, hip: -.04, tilt: -.12, look: .3, brows: .4, smile: .2, gripR: .35, gripL: .15 }],
-    [4.6, { look: -.25, tilt: -.08 }],
-    [5.8, { L: own(-.2, 1.02, -.2), turnL: ready.turnL }],
+    // Fans himself, chin up to the breeze.
+    [.9, { ...perched, L: own(-.2, 1.36, -.29), turnL: mine('L', [.5, .85, -.15], [.3, -.1, 1]), lean: .07, nod: .14, hip: -.07, tilt: -.16, look: .15, brows: .6, smile: .55, gripL: .12 }],
+    [2.6, { tilt: .12, hip: -.05, nod: .18 }],
+    // Dabs the side of his neck, head laid over, hip the other way.
+    [3.35, { L: throat, turnL: mine('L', [.3, .9, .3], [1, -.3, .2]), tilt: .36, hip: .08, look: -.3, nod: .02, lean: 0, brows: .3, smile: .3 }],
+    [4.15, {}],
+    // And holds his nails out to judge them.
+    [4.9, { L: own(-.13, 1.28, -.31), turnL: mine('L', [.3, .9, -.3], [0, .35, -.95]), tilt: -.24, look: .42, nod: -.16, hip: .06, brows: .8, smile: .4 }],
+    [5.9, { L: own(-.11, 1.3, -.3), tilt: -.14, smile: .8 }],
+    [6.5, { L: own(-.2, 1.02, -.2), turnL: ready.turnL, look: 0, nod: -.05 }],
   ], {
     wave(t, pose) {
-      // A loose wrist for a fan.
-      if (t > 1.2 && t < 4.6) rock('L', pose, .6 * Math.sin(t * 11) * Math.min(1, (t - 1.2) * 3, (4.6 - t) * 3) * (.7 + .3 * Math.sin(t * 2.3)))
+      // A loose wrist for a fan, in three quick bursts.
+      const fan = ease((t - .9) / .25) * ease((2.7 - t) / .25) * (.45 + .55 * Math.abs(Math.cos((t - .9) * 3.5)))
+      rock('L', pose, .95 * Math.sin(t * 15) * fan)
+      shake('L', pose, .035 * Math.sin(t * 15) * fan, 0, .012 * Math.cos(t * 15) * fan)
+      // Two dabs, then a turn of the hand to see the other side of the nails.
+      const dab = ease((t - 3.35) / .15) * ease((4.15 - t) / .15)
+      shake('L', pose, -.018 * Math.max(0, Math.sin((t - 3.35) * 11)) * dab, 0, 0)
+      rock('L', pose, 1.5 * ease((t - 5.25) / .3) * ease((6.1 - t) / .3))
     },
   })
   // 5. Put the comb in his pocket, fetch the broom and sweep the cuttings behind the chair.
