@@ -69,10 +69,38 @@ export type AcupuncturistShell = {
   window: Hole, cornerWindow: Hole, washroomDoor: { from: number, to: number },
 }
 
+const mix1 = (a: number, b: number, t: number) => a + (b - a) * t
+
+// Crack segments [ax, ay, bx, by, half width a, half width b] in metres, binned in 10 cm cells.
+function settlementCracks() {
+  const cells = new Map<number, number[][]>()
+  const grow = (x: number, y: number, heading: number, width: number, steps: number, seed: number) => {
+    for (let i = 0; i < steps; i++) {
+      const turn = heading + (hash(seed, i, 181) - .5) * 1.5, run = .03 + hash(seed, i, 183) * .05
+      const next = [x + Math.cos(turn) * run, y + Math.sin(turn) * run]
+      const segment = [x, y, next[0], next[1], width * (1 - i / steps), width * (1 - (i + 1) / steps)]
+      for (let cx = Math.floor((Math.min(x, next[0]) - .01) / .1); cx <= Math.floor((Math.max(x, next[0]) + .01) / .1); cx++)
+        for (let cy = Math.floor((Math.min(y, next[1]) - .01) / .1); cy <= Math.floor((Math.max(y, next[1]) + .01) / .1); cy++) {
+          const key = cx + cy * 100
+          if (!cells.has(key)) cells.set(key, [])
+          cells.get(key)!.push(segment)
+        }
+      if (width > .0012 && hash(seed, i, 187) > .74)
+        grow(next[0], next[1], turn + (hash(seed, i, 189) > .5 ? .9 : -.9), width * (1 - i / steps) * .6, Math.ceil((steps - i) * .6), seed * 31 + i + 1)
+      ;[x, y] = next
+    }
+  }
+  // From the ceiling corner, the dado and the openings downwards and across.
+  for (const [i, [x, y, heading]] of [[.3, 2.54, -1.2], [1.35, 2.5, -2.0], [2.05, 1.9, -.9], [3.1, 2.55, -1.8], [3.75, 2.1, -2.5], [.1, 1.0, .5], [2.7, 1.05, -1.3]].entries())
+    grow(x, y, heading, .0032, 13, i + 3)
+  return cells
+}
+
 // The home's walls, floor and ceiling, painted by the shared surface module. A P-H3-Image wrap of each scored lower
 // in a blind comparison.
 function procedural() {
   // 3.84 m along by 2.56 m up: distemper over a faded green oil dado, rubbed at chair height and damp at the foot.
+  const cracks = settlementCracks()
   const wall = wallFinish((u, v) => {
     const x = u * 3.84, y = v * 2.56, grain = fbm(u, v, 240, 160, 37, 3), cloud = fbm(u, v, 9, 6, 41, 5), edge = fbm(u, v, 60, 40, 43, 4)
     const top = 1.1 + (fbm(u, v, 70, 5, 65, 3) - .5) * .035, dado = y < top
@@ -95,8 +123,45 @@ function procedural() {
     color = mix(color, [58, 60, 42], smooth(.56, .7, fbm(u, v, 80, 54, 115, 4)) * Math.max(smooth(2.25, 2.56, y), 1 - smooth(.05, .5, y)) * .8)
     const streak = smooth(.62, .8, fbm(u, v, 46, 3, 59, 4)) * smooth(1.5, 2.4, y)
     color = mix(color, [126, 106, 72], streak * .45)
-    const crack = 1 - smooth(.001, .0035, Math.abs(fbm(u, v, 7, 5, 61, 5) - .5))
-    color = mix(color, [78, 68, 50], crack * smooth(.52, .62, fbm(u, v, 5, 4, 63)) * .8); h -= crack * .08
+    // Settlement cracks: short straight runs that wander, fork and thin out to nothing.
+    let crack = 0
+    for (const [ax, ay, bx, by, wa, wb] of cracks.get(Math.floor(x / .1) + Math.floor(y / .1) * 100) ?? []) {
+      const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+      const d = Math.hypot(x - ax - dx * t + (grain - .5) * .004, y - ay - dy * t + (edge - .5) * .004), w = wa + (wb - wa) * t
+      crack = Math.max(crack, (1 - smooth(w * .4, w * 1.6, d)) * Math.min(1, w / .0016))
+    }
+    color = mix(color, [74, 64, 48], crack * .85); h -= crack * .09
+    color = mix(color, [214, 208, 188], crack * smooth(.5, .7, grain) * .2)
+    // What years of living leave. 'box' is 1 inside a rectangle whose edges wander by 'torn' metres.
+    const box = (x0: number, x1: number, y0: number, y1: number, torn: number) =>
+      smooth(-.004, .004, Math.min(x - x0, x1 - x, y - y0, y1 - y) + (edge - .5) * torn)
+    // Newsprint pasted over damp patches, yellowed, its columns still ruled.
+    for (const [x0, x1, y0, y1] of [[.46, .93, 1.24, 1.58], [.86, 1.19, 1.42, 1.86], [2.9, 3.36, .42, .72]]) {
+      const on = box(x0, x1, y0, y1, .045)
+      if (!on) continue
+      const col = Math.floor((x - x0) / .055), inCol = ((x - x0) % .055) / .055, row = Math.floor(y / .009)
+      const type = inCol > .1 && inCol < .9 && y % .009 < .005 && hash(Math.floor(x / .006), row, 171) > .34 ? 1 : 0
+      const head = y1 - y < .07 && y1 - y > .025 && hash(Math.floor(x / .022), col > 3 ? 1 : 0, 173) > .3 ? 1 : 0
+      let sheet = mix([186, 170, 128], [204, 192, 156], cloud)
+      sheet = mix(sheet, [92, 80, 62], Math.max(type * .6, head * .75))
+      sheet = mix(sheet, [132, 100, 56], smooth(.5, .68, fbm(u, v, 13, 9, 177, 4)) * .7)
+      color = mix(color, sheet, on); h += on * .045; rough = mix1(rough, .92, on)
+      color = mix(color, [96, 78, 52], (box(x0 - .006, x1 + .006, y0 - .006, y1 + .006, .045) - on) * .5)
+    }
+    // Pale squares where pictures hung, each under its nail.
+    for (const [x0, x1, y0, y1] of [[1.62, 1.95, 1.42, 1.86], [2.52, 2.76, 1.6, 1.78], [3.42, 3.7, 1.3, 1.66]]) {
+      const on = box(x0, x1, y0, y1, .006)
+      color = mix(color, [204, 196, 168], on * .55)
+      color = mix(color, [118, 100, 72], (box(x0 - .012, x1 + .012, y0 - .02, y1 + .006, .02) - on) * .4)
+      const nail = Math.hypot(x - (x0 + x1) / 2, y - y1 - .045)
+      color = mix(color, [44, 34, 26], 1 - smooth(.006, .01, nail))
+      color = mix(color, [132, 80, 42], (1 - smooth(.001, .006, Math.abs(x - (x0 + x1) / 2))) * box(0, 9, y1 - .06, y1 + .04, 0) * .55)
+    }
+    // A child's height pencilled against the wall, a mark a birthday.
+    for (const [i, at] of [.86, .94, 1.01, 1.07, 1.16, 1.22].entries()) {
+      const mark = box(2.14, 2.2 + (i % 3) * .014, at - .0022, at + .0022, .002) + box(2.23, 2.255, at - .008, at + .008, .01) * smooth(.45, .6, grain + edge * .3)
+      color = mix(color, [62, 58, 56], Math.min(1, mark) * .8)
+    }
     const line = 1 - smooth(.008, .016, Math.abs(y - 1.1 + (edge - .5) * .006))
     color = mix(color, [106, 66, 50], line * (1 - chip))
     return { color: color.map(c => c * (.94 + grain * .12 + (x % 1.9 < .5 && dado ? .012 : 0))), height: h, rough }
