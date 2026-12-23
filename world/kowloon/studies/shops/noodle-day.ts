@@ -575,6 +575,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', MEET, during(t, 22.2, 23.4) + during(t, 25.7, 26.8, .4))
     gaze('maker', STOCK[0], .7 * during(t, 23.6, 24.8, .4))
     gaze('maker', small.clone().setY(1.02), during(t, 32.6, 39.6))
+    // Setting the nests down, he looks over at the child's cheering, grins and nods.
+    const pleased = during(t, 23.8, 25.5, .4)
+    // His chest comes part of the way, so the neck is not wrung.
+    people.maker.who.bones.torso.rotation.y += .45 * pleased * Math.sign(Math.sin(Math.atan2(people.maker.root[0] - small.x, people.maker.root[1] - small.z) - people.maker.root[2]))
+    gaze('maker', small.clone().setY(1.0), .85 * pleased)
+    people.maker.who.bones.head.rotation.x -= .26 * (during(t, 24.4, 24.75, .18) + during(t, 24.85, 25.2, .18))
+    if (pleased > 0) faces[0]({ smile: pleased, brows: .8 * pleased, gasp: 0 })
     gaze('maker', small, .7 * during(t, 9.6, 12))
     // Straightening from the pat, the maker finds the helper waving and nods.
     gaze('maker', her, during(t, 39.2, 40.6, .4))
