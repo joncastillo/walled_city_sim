@@ -50,6 +50,34 @@ export function thicket(g: T.Object3D, z: number, reach: number, half: number, p
   }
   loose(g, () => [(r() - .5) * 2 * half, low + r() * .6, z + (r() - .5) * reach * 1.4], 7,
     { count: count * 2, sag: .12, lowest: () => low - .16 }, r)
+  for (let n = 0; n < Math.round(count / 5); n++)
+    knot(g, new T.Vector3((r() - .5) * 1.5 * half, low + .06 + r() * .34, z + (r() - .5) * reach), r)
+}
+
+// Spare lengths wound up where they were joined: uneven loops bound with tape, one or two tails let fall.
+function knot(g: T.Object3D, centre: T.Vector3, r: () => number) {
+  const tape = new T.MeshStandardMaterial({ color: r() < .7 ? '#181715' : '#7a2b20', roughness: .45 })
+  const size = .075 + r() * .05, colour = () => jackets[Math.floor(r() * jackets.length)]
+  for (let loop = 0; loop < 7; loop++) {
+    const turn = new T.Euler((r() - .5) * .9, r() * 3, (r() - .5) * .9), wide = size * (.6 + r() * .6)
+    const points = Array.from({ length: 9 }, (_, i) => {
+      const a = i / 8 * Math.PI * 2
+      // The loops share a binding at the top and belly out below it.
+      return new T.Vector3(Math.sin(a) * wide * .75, (Math.cos(a) - 1) * wide * (.8 + .06 * r()), (r() - .5) * .025)
+        .applyEuler(turn).add(centre)
+    })
+    line(g, points, .0045 + r() * .004, colour(), true)
+  }
+  const wrap = new T.Mesh(new T.CylinderGeometry(.019, .022, .045, 10), tape)
+  wrap.position.copy(centre).y -= .004
+  wrap.rotation.z = Math.PI / 2 + (r() - .5) * .5
+  g.add(wrap)
+  const tails = 1 + Math.floor(r() * 2)
+  for (let t = 0; t < tails; t++) {
+    const length = .14 + r() * .2, x = (r() - .5) * .1, z = (r() - .5) * .1
+    line(g, [centre.clone(), centre.clone().add(new T.Vector3(x * .5, -length * .4, z * .5)),
+      centre.clone().add(new T.Vector3(x, -length, z)), centre.clone().add(new T.Vector3(x * 1.5, -length * .93, z * 1.4))], .004 + r() * .004, colour(), true)
+  }
 }
 
 // A bundle that slumps down a wall and coils on the floor. Out points away from the wall.
