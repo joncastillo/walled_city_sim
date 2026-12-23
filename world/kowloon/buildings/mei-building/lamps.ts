@@ -21,6 +21,13 @@ export function meiLamps(g: T.Object3D) {
   tube.rotation.x = Math.PI / 2
   tube.position.set(x, y, z)
   g.add(tube)
+  // Sprung lamp holders at both ends, and the two drop rods with the flex beside one.
+  for (const end of [-1, 1]) {
+    box(g, [x, y + .012, z + end * .462], [.062, .07, .03], '#d6d0bd')
+    box(g, [x, y, z + end * .443], [.05, .05, .012], '#6d685c')
+    box(g, [x, y + .15, z + end * .34], [.012, .2, .012], '#4b453b')
+  }
+  box(g, [x + .025, y + .16, z + .31], [.007, .22, .007], '#171513')
   for (const part of g.children.slice(from)) part.userData.doc = 'room-tubelight'
   const rest = g.children.length
   for (const at of [lamps.toilet, lamps.attic]) {
@@ -28,6 +35,9 @@ export function meiLamps(g: T.Object3D) {
     const bulb = new T.Mesh(new T.SphereGeometry(.045, 12, 8), lampGlass)
     bulb.position.set(...at)
     g.add(bulb)
+    // Brass collar on the holder, and the twisted flex up to the ceiling.
+    box(g, [at[0], at[1] + .043, at[2]], [.048, .022, .048], '#8c6c34')
+    box(g, [at[0], at[1] + .21, at[2]], [.008, .18, .008], '#171513')
   }
   for (const part of g.children.slice(rest)) part.userData.doc = 'room-bulb'
 }
