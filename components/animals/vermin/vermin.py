@@ -1,5 +1,6 @@
 """Model a rat, a cockroach and a housefly. Run: blender -b -P vermin.py -- [preview.png]"""
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -101,6 +102,36 @@ def coat(p, n):
 
 
 finish(body, 'rat-body', coat)
+
+
+def pelt(source, count, seed):
+    """Guard hairs lying back over the coat, so its outline is ragged and not a smooth balloon."""
+    rng, verts, faces, tints = random.Random(seed), [], [], []
+    mesh = source.data
+    for v in rng.sample(list(mesh.vertices), min(count, len(mesh.vertices))):
+        root, out = v.co.copy(), v.normal.copy()
+        if root.y > .088:
+            continue
+        lie = (Vector((0, -1, 0)) + out * (.35 + rng.random() * .4)).normalized()
+        side = lie.cross(out).normalized() * (.00055 + rng.random() * .00035)
+        tip = root + lie * (.0035 + rng.random() * .004)
+        base = len(verts)
+        verts += [root - side - out * .0005, root + side - out * .0005, tip]
+        faces.append((base, base + 1, base + 2))
+        tone = coat(root, out)
+        tints += [tone, tone, tuple(c * (1.05 + rng.random() * .5) for c in tone)]
+    data = bpy.data.meshes.new('pelt')
+    data.from_pydata(verts, [], faces)
+    made = bpy.data.objects.new('pelt', data)
+    bpy.context.collection.objects.link(made)
+    layer = data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
+    for c, tone in zip(layer.data, tints):
+        c.color = (*tone, 1)
+    data.color_attributes.active_color = layer
+    data.materials.append(fur)
+    return made
+
+
 pink = lambda p, n: (.23, .115, .09)
 black = lambda p, n: (.004, .004, .004)
 bits = [finish(ball((s * .0155, .064, .0655), (.0105, .0028, .012), (-.35, 0, s * -.5)), 'ear', pink) for s in (-1, 1)]
@@ -110,13 +141,15 @@ for s in (-1, 1):
     for k in range(3):
         bits.append(finish(strand([(s * .005, .106, .042), (s * .018, .104 - k * .004, .043 + k * .004), (s * .032, .095 - k * .007, .041 + k * .007)],
                                   (.0003, .00025, .0001), 3), 'whisker', lambda p, n: (.2, .19, .17)))
-finish_body = join([body] + bits)
+finish_body = join([body, pelt(body, 1100, 5)] + bits)
 finish_body.name = 'rat-body'
 tail = strand([(0, -i * .0175, -.018 * min(1, i / 4) + .0008 * i) for i in range(11)], [.0046 * (1 - i / 11) + .0007 for i in range(11)], 8)
-finish(tail, 'rat-tail', lambda p, n: (.19 + .03 * math.sin(p.y * 1900), .105, .088))
+finish(tail, 'rat-tail', lambda p, n: tuple(c * (.72 + .28 * (math.sin(p.y * 1500) > -.3)) for c in (.2, .11, .09)))
 for name, thick, foot in (('rat-fore', .0062, .011), ('rat-hind', .0095, .019)):
     leg = join([finish(strand([(0, 0, 0), (0, -.005, -.013), (0, .001, -.027)], (thick, thick * .75, .0032), 8), 'leg', coat),
-                finish(ball((0, foot * .5, -.0285), (.0036, foot * .62, .0022)), 'foot', pink)])
+                finish(ball((0, foot * .5, -.0285), (.0036, foot * .62, .0022)), 'foot', pink)] +
+               [finish(strand([(k * .0016, foot * .8, -.029), (k * .0034, foot * 1.12 + .002 - abs(k) * .0016, -.0302)],
+                              (.00095, .00035), 3), 'toe', pink) for k in (-1.5, -.5, .5, 1.5)])
     leg.name = name
 
 # Cockroach, 35 mm of body: a long flat oval under folded wings, a broad shield with a pale rim, thin jointed
