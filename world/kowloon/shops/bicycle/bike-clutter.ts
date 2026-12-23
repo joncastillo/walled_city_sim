@@ -4,8 +4,8 @@ import { box, rod, paint } from '../../../../engine/objects'
 import { bicycle } from '../../../../components/street/bicycle'
 import { flatTyre, floorPump, handPump, priceTag, spanner, stain } from '../../../../components/props/cycle-shop'
 import { flowerGate, jambStrip } from '../../../../components/architecture/flower-gate'
+import { carton, greaseTin, oilCan, partsTray, rag, spokedWheel } from '../../../../components/props/cycle-shop/goods'
 import { hire } from '../../../../components/characters/laborer'
-import { carton, oiler, partsTray, rag as cloth, tin } from '../../../../components/props/workshop-goods'
 
 // Inside the cycle shop: x across (counter on the left), z from the street to the back wall.
 // Placement and prices are inferred from photographs of Hong Kong bicycle repair stalls.
@@ -13,12 +13,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   const said = sections(g)
   if (withMechanic) cycleMechanic(g)
   said('shop-bike-mechanic')
-  const iron = '#3a3834', rags = ['#a9a28f', '#6d7f84', '#b6a27a']
-  const put = (item: T.Object3D, x: number, y: number, z: number, turn = 0) => {
-    item.position.set(x, y, z)
-    item.rotation.y = turn
-    g.add(item)
-  }
+  const iron = '#3a3834', cloths = ['#a9a28f', '#6d7f84', '#b6a27a']
   // Folding flower gates, bunched at the left jamb and half drawn on the right.
   const stack = flowerGate(1.2, 2.2, .22)
   stack.position.set(-1.28, 0, .16)
@@ -57,9 +52,10 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   tyre.position.set(-.5, 0, 2.7)
   tyre.rotation.y = .5
   g.add(tyre)
-  const rim = new T.Mesh(new T.TorusGeometry(.3, .012, 6, 30), paint('#a9a69a'))
+  // A bare rim beside it.
+  const rim = spokedWheel(.31, false)
   rim.rotation.x = Math.PI / 2
-  rim.position.set(.1, .013, 2.9)
+  rim.position.set(.1, .024, 2.9)
   g.add(rim)
   said('shop-tyres')
   for (const [x, z, turn] of [[.05, 2.1, .4], [-.55, 1.75, 1.9], [-.2, 2.72, -.5]] as const) {
@@ -96,11 +92,23 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   said('shop-inner-tubes')
   // The counter: tools, a grease tin, an oil can, rags and a tray of loose parts.
   const top = .85
-  put(tin(.048, .062, '\u{9EC3}\u{6CB9}', 'GREASE'), -1.12, top, 1.0, -2)
-  put(tin(.036, .045, '\u{819E}\u{6C34}', 'SOLUTION', '#35536b', '#e8e0c4'), -1.19, top, 1.12, 2)
-  put(oiler(), -1.08, top, 1.9, .5)
+  for (const [x, z, turn] of [[-1.12, 1.0, .4], [-1.19, 1.08, 2.3]] as const) {
+    const tin = greaseTin()
+    tin.position.set(x, top, z)
+    tin.rotation.y = turn
+    g.add(tin)
+  }
+  const can = oilCan()
+  can.position.set(-1.08, top, 1.9)
+  can.rotation.y = -.6
+  g.add(can)
   said('shop-grease-tins')
-  for (const [i, z] of [1.3, 2.35, 2.7].entries()) put(cloth(.22, .17, rags[i], 80 + i), -1.1 + i * .03, top, z, i * 1.1)
+  for (const [i, z] of [1.3, 2.35, 2.7].entries()) {
+    const cloth = rag(cloths[i])
+    cloth.position.set(-1.1 + i * .03, top, z)
+    cloth.rotation.y = i
+    g.add(cloth)
+  }
   said('shop-rags')
   for (const [x, z, turn] of [[-1.0, 1.55, .3], [-1.18, 2.05, -.4], [-1.05, 2.9, 1.2]] as const) {
     const w = spanner(.18)
@@ -109,12 +117,22 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
     g.add(w)
   }
   said('shop-spanners')
-  put(partsTray(.3, .2), -1.05, top, 2.5, .06)
+  const tray = partsTray()
+  tray.position.set(-1.05, top, 2.5)
+  tray.rotation.y = Math.PI / 2 - .08
+  g.add(tray)
   said('shop-bike-parts')
   // Cartons of spares stacked in the back corner, against the counter.
-  const goods = [['\u{5167}\u{80CE}', 'TUBES'], ['\u{5916}\u{80CE}', 'TYRES 26'], ['\u{8ECA}\u{93C8}', 'CHAIN'], ['\u{8EF8}\u{627F}', 'BEARINGS']] as const
+  const spares = (x: number, y: number, z: number, w: number, h: number, d: number, turn: number, kind: number) => {
+    const [words, small] = [['\u{8ECA}\u{93C8}', 'CHAIN 24 PCS'], ['\u{5167}\u{80CE}', 'INNER TUBE 26'], ['\u{9234}', 'BELLS 2 DOZ'], ['\u{8E0F}\u{677F}', 'PEDALS']][kind % 4]
+    const b = carton(w, h, d, words, small)
+    b.position.set(x, y + h / 2, z)
+    b.rotation.y = turn
+    g.add(b)
+  }
+  // Their printed faces turn to the street.
   for (const [i, [x, y, z, w, d, h]] of ([[-1.05, 0, 3.35, .5, .4, .32], [-.95, .32, 3.35, .42, .36, .27], [-.3, 0, 3.45, .4, .3, .26]] as const).entries())
-    put(carton(w, h, d, goods[i][0], goods[i][1], 70 + i), x, y, z, Math.PI + x * .1)
+    spares(x, y, z, w, h, d, Math.PI + x * .1, i)
   said('shop-bike-cartons')
   // One old frame by the door. Each bicycle has its own floor: the sale pair end to end on the right, the repair
   // in the middle.
@@ -124,7 +142,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   g.add(old)
   said('bicycle')
   for (const [i, [x, z, w, d, h, turn]] of ([[-.7, 1.9, .4, .5, .3, .2], [-.72, 2.5, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [.58, 3.36, .36, .36, .45, .4]] as const).entries())
-    put(carton(w, h, d, goods[(i + 1) % 4][0], goods[(i + 1) % 4][1], 74 + i), x, 0, z, Math.PI + turn)
+    spares(x, 0, z, w, h, d, Math.PI + turn, i + 1)
   said('shop-bike-cartons')
   for (const [x, z] of [[-.3, 1.45], [-.1, 3.1], [.65, 1.85], [.95, 2.2]] as const) {
     const spill = stain(.45)
@@ -134,7 +152,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   said('shop-oil-stains')
   // Spare wheels leaning against the counter front.
   for (const [x, z] of [[-.78, 1.0], [-.74, 1.12]] as const) {
-    const wheel = new T.Mesh(new T.TorusGeometry(.32, .02, 6, 30), paint(iron))
+    const wheel = spokedWheel()
     wheel.position.set(x, .34, z)
     wheel.rotation.y = Math.PI / 2 - .12
     g.add(wheel)
