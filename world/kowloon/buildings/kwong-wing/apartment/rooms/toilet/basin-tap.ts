@@ -81,11 +81,14 @@ function outlet(g: T.Group, x: number, y: number, z: number, bay: number) {
       c.fillStyle = '#484737'
       c.fillRect(0, 7, 256, 10)
       c.fillRect(0, 52, 256, 6)
-      for (let i = 0; i < 560; i++) {
-        const u = r() * 256
-        const v = (i % 3 ? 18 : 56) + 5 * Math.sin(u * Math.PI / 32)
-        c.fillStyle = i % 2 ? '#e5d8a969' : '#5964496d'
-        c.fillRect(u, v + r() ** 2 * 16, r() * 6, r() * 4)
+      for (let i = 0; i < 95; i++) {
+        const u = 4 + r() * 248
+        const seam = i % 4 ? 56 : 18
+        const v = seam + 2 * Math.sin(u * Math.PI / 32)
+        for (let j = 0; j < 26; j++) {
+          c.fillStyle = j % 3 ? '#e5d8a952' : '#59644954'
+          c.fillRect(u + r() * 6 - 3, v + r() ** 2 * 10, r() * 1.5, r() * 1.6)
+        }
       }
     })
     finishes.set(key, new T.MeshPhongMaterial({ map, shininess: 52, specular: '#999184' }))
