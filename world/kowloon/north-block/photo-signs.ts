@@ -151,15 +151,17 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     if (b.flat) {
       part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
       part(new T.PlaneGeometry(w - .03, h - .03), art, x, y, z - .045, Math.PI)
-      frames.add(w, h, x, y, z - .045, Math.PI)
-      hang(part, rim, x, y, z, w, h, true, wallAt(x, y) ?? wall)
+      const key = 'nb-sign-photo-' + boards.indexOf(b), back = wallAt(x, y) ?? wall
+      frames.add(w, h, x, y, z - .045, Math.PI, key)
+      hang(part, rim, x, y, z, w, h, true, back)
+      for (const s of [-1, 1]) frames.mount(key, x + s * (w / 2 + .05), y + h / 2 + .13, back)
       continue
     }
     // Perpendicular to the wall, lettered on both sides, on a lower arm and hung from a bar.
     part(new T.BoxGeometry(.08, h, w), rim, x, y, z)
     for (const s of [-1, 1]) {
       part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
-      frames.add(w, h, x + s * .045, y, z, s * Math.PI / 2)
+      frames.add(w, h, x + s * .045, y, z, s * Math.PI / 2, 'nb-sign-photo-' + boards.indexOf(b))
     }
     const reach = (wallAt(x, y) ?? wall) - z
     part(new T.BoxGeometry(.04, .04, reach), rim, x, y - h / 2 + .06, z + reach / 2)
@@ -171,6 +173,7 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
       break
     }
     hang(part, rim, x, y, z, w, h, false, z + reach)
+    if (wallAt(x, y) !== null) for (const up of [-h / 2 + .06, h / 2 + .13]) frames.mount('nb-sign-photo-' + boards.indexOf(b), x, y + up, z + reach)
   }
 
   g.add(frames.done())

@@ -295,9 +295,10 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     const z = Math.min(wall, wallAt(x - w / 2, y) ?? wall, wallAt(x + w / 2, y) ?? wall) - .36 // Clear of the sills and hoods.
     part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
     part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
-    frames.add(w, h, x, y, z - .045, Math.PI)
+    frames.add(w, h, x, y, z - .045, Math.PI, 'nb-sign-' + text % texts.length + 'flat')
     hang(part, rim, x, y, z, w, h, true, z + .36)
     fix(part, 'sign-' + text % texts.length + 'flat', x, y, z, w, h, true, z + .36)
+    for (const s of [-1, 1]) frames.mount('nb-sign-' + text % texts.length + 'flat', x + s * (w / 2 + .05), y + h / 2 + .13, wall)
     // The clinic's iron also carries two older boards close behind it, peeping over and under (U26).
     if (text === 8) for (const [dx, dy, bw, bh, t] of [[.02, .5, 1.75, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {
       part(new T.BoxGeometry(bw, bh, .05), rim, x + dx, y + dy, z + .2)
@@ -311,8 +312,9 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     part(new T.BoxGeometry(.08, h, d), rim, x, y, z)
     for (const s of [-1, 1]) {
       part(new T.PlaneGeometry(d - .03, h - .03), face(text, true), x + s * .045, y, z, s * Math.PI / 2)
-      frames.add(d, h, x + s * .045, y, z, s * Math.PI / 2)
+      frames.add(d, h, x + s * .045, y, z, s * Math.PI / 2, 'nb-sign-' + text % texts.length + 'tall')
     }
+    for (const up of [-h / 2 + .08, h / 2 + .13]) frames.mount('nb-sign-' + text % texts.length + 'tall', x, y + up, wall)
     part(new T.BoxGeometry(.035, .035, .34), rim, x, y - h / 2 + .08, wall - .15)
     hang(part, rim, x, y, z, d, h, false, wall)
     fix(part, 'sign-' + text % texts.length + 'tall', x, y, z, d, h, false, wall)
