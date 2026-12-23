@@ -7,11 +7,50 @@ import { worker } from '../../../../components/characters/worker'
 import { loadCrowd } from '../../../../components/characters/people'
 import sundry from './original/sundry.glb?url'
 import dentist from './original/dentist.glb?url'
+import { projectUVs, wearMap } from '../../../../components/props/workshop-goods'
+import wahAtlas from './prints/wahsing-atlas.webp'
+import wahWalls from './prints/wahsing-walls.webp'
+import clinicAtlas from './prints/dentist-atlas.webp'
+import chart0 from './prints/dentist-chart0.webp'
+import chart1 from './prints/dentist-chart1.webp'
+import chart2 from './prints/dentist-chart2.webp'
+import clinicPapers from './prints/dentist-papers.webp'
 
 // Shops modelled from scratch in Blender and exported as one small GLB each (G65, G69). The model's shop runs towards
 // -z, the room frame runs towards +z, so it is turned half a turn. Warm lamps are added here because lights do not export.
 const files = { store: sundry, dentist }
 const cache = new Map<string, Promise<T.Group>>()
+
+// The finer prints (P-H3-Image paintings and redrawn labels, tools-project/shop-prints.py) laid over the model's
+// own sheets, which they match square for square. Low keeps the model's smaller pictures.
+const prints: Record<keyof typeof files, [RegExp, string][]> = {
+  store: [[/^tex_atlas_/, wahAtlas], [/^tex_walls_shaded/, wahWalls]],
+  dentist: [[/^tex_atlas_/, clinicAtlas], [/^tex_clinic_chart0/, chart0], [/^tex_clinic_chart1/, chart1], [/^tex_clinic_chart2/, chart2], [/^tex_clinic_paper/, clinicPapers]],
+}
+async function reprint(model: T.Group, kind: keyof typeof files) {
+  const maps = new Map<string, Promise<T.Texture>>(), waiting: Promise<void>[] = []
+  model.traverse(o => {
+    const mat = (o as T.Mesh).material as T.MeshStandardMaterial | undefined
+    // The small solid goods are coloured by vertex only: give them wear and grain.
+    if (mat?.name === 'shop_vcol') {
+      projectUVs((o as T.Mesh).geometry)
+      mat.map = wearMap()
+      mat.needsUpdate = true
+    }
+    const picture = mat && prints[kind].find(([like]) => like.test(mat.name))?.[1]
+    if (!mat || !picture) return
+    if (!maps.has(picture)) maps.set(picture, new T.TextureLoader().loadAsync(picture).then(map => {
+      map.flipY = false
+      map.colorSpace = T.SRGBColorSpace
+      map.wrapS = map.wrapT = T.RepeatWrapping
+      map.anisotropy = 8
+      return map
+    }))
+    waiting.push(maps.get(picture)!.then(map => { mat.map = map; mat.needsUpdate = true }))
+  })
+  await Promise.all(waiting)
+  return model
+}
 
 // The Wah Sing keeper sits behind the counter over the accounts and looks up when someone comes in.
 function shopkeeper(room: T.Group) {
@@ -28,7 +67,7 @@ function shopkeeper(room: T.Group) {
 
 export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean) {
   const url = textureURL(kind === 'store' ? 'sundry.glb' : 'dentist.glb', files[kind])
-  if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => g.scene))
+  if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => low ? g.scene : reprint(g.scene, kind)))
   const fitted = cache.get(url)!.then(source => {
     const model = source.clone(true)
     model.rotation.y = Math.PI

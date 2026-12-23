@@ -36,6 +36,15 @@ def clean(text, limit=220):
     return text if len(text) <= limit else text[:limit - 3].rsplit(' ', 1)[0] + '...'
 
 
+def moment(text):
+    """A time in UTC to the second, or nothing when the record holds no time."""
+    found = re.match(r'(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)?$', str(text or ''))
+    if not found:
+        return None
+    stamp = datetime.fromisoformat(found[1] + 'T' + found[2] + (found[3] or 'Z').replace('Z', '+00:00'))
+    return stamp.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
 def picture(digest):
     name = digest[:16] + '.webp'
     target = OUT / 'img' / name
@@ -88,7 +97,7 @@ def collect():
     for cutout, render, created in rows('select cutout,render,created from captures order by created,rowid'):
         if assets.get(render):
             days[created[:10]]['shots'][cutout] = dict(
-                title=label(cutout), score=by_render.get(render), digest=assets[render])
+                title=label(cutout), score=by_render.get(render), digest=assets[render], at=moment(created), stage='Game')
 
     for seq, event in rows('select seq,event from review_events order by seq'):
         item = json.loads(event)
@@ -105,7 +114,9 @@ def collect():
         if not re.fullmatch(r'\d{4}-\d\d-\d\d', day):
             continue
         score = shot.get('score')
-        days[day]['shots'][key] = dict(title=title, score=score, digest=found[1])
+        # Who made it, when the record says so: a rented worker such as vast-67472961-2, or a named agent.
+        days[day]['shots'][key] = dict(title=title, score=score, digest=found[1], by=clean(shot.get('by'), 40),
+                                       at=moment(shot.get('timestamp')), stage=shot.get('stage', '').split(' ')[0])
         if score is not None:
             scores[key] = dict(title=title, score=score, max=shot.get('max') or 100, date=day, digest=found[1])
 
@@ -135,7 +146,8 @@ def main():
     for day in sorted(days):
         data = days[day]
         shots = list(data['shots'].values())[-PER_DAY:][::-1]
-        shots = [attach(dict(title=s['title'], score=s['score']), s['digest']) for s in shots]
+        shots = [attach(dict(title=s['title'], score=s['score'], **{name: s[name] for name in ('by', 'at', 'stage') if s.get(name)}), s['digest'])
+                 for s in shots]
         out[day] = dict(done=data['done'][::-1], started=data['started'], commits=data['commits'],
                         shots=[s for s in shots if 'img' in s], renders=len(data['shots']))
     ranked = sorted(scores.values(), key=lambda s: s['date'], reverse=True)

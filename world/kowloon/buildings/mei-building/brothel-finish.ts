@@ -51,8 +51,13 @@ const plaster = 'plastered_wall', concrete = 'concrete_floor_worn_001'
 Object.assign(looks, {
   switch: { scan: plaster, mean: .4, color: '#c2b99c', contrast: 2.5, rough: .5 },
   sill: { scan: concrete, mean: .093, color: '#817c70', contrast: 3, fill: .08 },
+  // The bare render under lifted paint.
+  scar: { scan: plaster, mean: .4, color: '#4f3a30', contrast: 3, fill: .02 },
   gap: { scan: concrete, mean: .093, color: '#241a12', contrast: 3 },
 } satisfies Record<string, Look>)
+// Lifted flakes: the wall's own finish a shade lighter.
+looks.flakewall = { ...looks.wall, color: '#d69d98', dado: [1.1, '#88424a'], fill: .15 }
+looks.flakecwall = { ...looks.cwall, color: '#cbc8b6', fill: .03 }
 
 const vec = (color: string) => `vec3(${new T.Color(color).toArray().map(v => v.toFixed(4)).join(',')})`
 
@@ -115,8 +120,15 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
         float gone = ${peel ? '1. - smoothstep(.02, .1, pigment.r - pigment.g)' : '0.'};
         float high = roomHeight + (cloud - .5) * .35 + (shNoise(metres * 27.) - .5) * .12;
         vec3 finish = diffuse;
-        ${dado ? `finish = mix(${vec(dado[1])}, finish, smoothstep(-.004, .004, roomHeight - ${dado[0].toFixed(2)} + (cloud - .5) * .016 + (shNoise(metres * 60.) - .5) * .008));
-        finish = mix(finish, ${vec('#4a2220')} * (.5 + shNoise(metres * 90.) * .7 + shNoise(metres * 23.) * .4), (1. - smoothstep(.006, .012, abs(roomHeight - ${dado[0].toFixed(2)}))) * smoothstep(.25, .5, shNoise(metres * 7.)));` : ''}
+        ${dado ? `{
+          // A painted line: ruled by hand, so it wanders a few millimetres but stays sharp, with a dark band over the
+          // join whose upper edge catches the light.
+          float above = roomHeight - ${dado[0].toFixed(2)} + (shNoise(metres * 1.6) - .5) * .007 + (shNoise(metres * 75.) - .5) * .0016;
+          finish = mix(${vec(dado[1])}, finish, smoothstep(-.0012, .0012, above));
+          float band = 1. - smoothstep(.0072, .0088, abs(above));
+          finish = mix(finish, ${vec('#4a2220')} * (.85 + .3 * shNoise(metres * 40.)), band * (.95 - .5 * smoothstep(.7, .9, shNoise(metres * 17.))));
+          finish *= 1. + .5 * (1. - smoothstep(.0012, .0024, abs(above - .0095))) - .3 * (1. - smoothstep(.0012, .0026, abs(above + .0105)));
+        }` : ''}
         ${render ? `finish = mix(finish, ${vec(render)} * 1.25, 1. - smoothstep(.03, .09, pigment.r - pigment.g));` : ''}
         finish *= tone * (.86 + .28 * cloud);
         finish = mix(finish, ${vec('#8d7d66')} * (.6 + .8 * shNoise(metres * 300.)), smoothstep(.05, .35, pit) * .85);
@@ -226,6 +238,31 @@ export function frosted() {
   return m
 }
 
+// The brothel's panes are pressed glass: small dimpled cells, each a weak lens, with the window bars dim behind and
+// one old crack.
+function pressedGlass() {
+  const m = frosted(), ripple = m.onBeforeCompile
+  m.onBeforeCompile = (shader, renderer) => {
+    ripple.call(m, shader, renderer)
+    shader.fragmentShader = shader.fragmentShader.replace('diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);', `
+        vec2 cell = pane / .017, at = floor(cell);
+        float near = 9.;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          vec2 c = at + vec2(i, j);
+          near = min(near, length(cell - c - .15 - .7 * vec2(gHash(c), gHash(c + 17.3))));
+        }
+        float press = .7 + .65 * smoothstep(.8, .05, near);
+        press *= 1. - .6 * (1. - smoothstep(.008, .016, abs(fract(pane.x / .135) - .5) * .135));
+        float line = pane.y - (7.28 + (pane.x * .55 - floor(pane.x * .55)) * .5 + (gSoft(pane * 14.) - .5) * .05);
+        float crack = 1. - smoothstep(.0006, .0022, abs(line));
+        press = mix(press, 1.9, crack * .55);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);`)
+      .replace('* (1. - .45 * dirt) * (1. - .3 * run);', '* (1. - .45 * dirt) * (1. - .3 * run) * press;')
+  }
+  m.customProgramCacheKey = () => 'sh2-pressed-glass'
+  return m
+}
+
 let made: Map<string, T.Material> | undefined
 function finishes() {
   if (made) return made
@@ -233,7 +270,7 @@ function finishes() {
   const cotton = flowered()
   made.set('sh2-cloth', new T.MeshStandardMaterial({ map: cotton, normalMap: scan('plastered_wall').normalMap, roughness: .95, side: T.DoubleSide,
     emissive: '#6a5055', emissiveMap: cotton }))
-  made.set('sh2-glass', frosted())
+  made.set('sh2-glass', pressedGlass())
   return made
 }
 

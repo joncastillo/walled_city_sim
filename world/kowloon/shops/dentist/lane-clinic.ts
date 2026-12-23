@@ -6,6 +6,7 @@ import { random } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { washOut } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { wearMap } from '../../../../components/props/workshop-goods'
 
 // Extras for the clinic studies: the washer at the standpipe (cutout clinic-2) and more jaw casts in the left window
 // (clinic-3). Positions are in street metres.
@@ -26,7 +27,7 @@ function castShape() {
 
 function casts() {
   const r = random(19), g = new T.Group(), shape = castShape()
-  const tones = ['#577f70', '#6b8a78', '#4c7268', '#8a8f7c', '#63806c'].map(color => new T.MeshStandardMaterial({ color, roughness: .92, flatShading: true }))
+  const tones = ['#577f70', '#6b8a78', '#4c7268', '#8a8f7c', '#63806c'].map(color => new T.MeshStandardMaterial({ color, map: wearMap(), roughness: .92, flatShading: true }))
   for (let i = 0; i < 40; i++) {
     const layer = i < 18 ? 0 : i < 32 ? 1 : 2, m = new T.Mesh(shape, tones[i % 5])
     m.position.set(12.74 + r() * .76 - layer * .01, .955 + layer * .045 + r() * .025, 4.6 + r() * (.19 - layer * .04))

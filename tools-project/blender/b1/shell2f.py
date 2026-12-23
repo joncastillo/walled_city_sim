@@ -42,6 +42,9 @@ pipe = library('tin', '#7f7d70', .6, .3)
 bakelite = common.material('sh2-switch', '#c2b99c', .5)
 stone = common.material('sh2-sill', '#7d786c', .85)
 dark = common.material('sh2-gap', '#1c130c', .9)
+scar = common.material('sh2-scar', '#a99c86', .9)
+# The lifted paint itself: the wall's finish a shade lighter, as it catches the light.
+LIFTED = {wall: common.material('sh2-flakewall', '#d29894', .7), cwall: common.material('sh2-flakecwall', '#cbc8b6', .7)}
 
 # World numbers from world/kowloon/buildings/mei-building for 2/F.
 Y, TOP = 5.6, 8.12
@@ -120,6 +123,46 @@ def node(name):
     parts.clear()
 
 
+def flake(at, s, y, r, turn, stand, n, finish, shift):
+    size, count = span(finish), 15
+    # A torn outline, longer one way than the other, with sharp bites out of it.
+    long, lean = rnd.uniform(1.0, 2.1), rnd.uniform(-.7, .7)
+    edge = []
+    for k in range(count):
+        ang = (k + rnd.uniform(-.3, .3)) / count * math.tau
+        stretch = 1 / math.hypot(math.cos(ang - lean) * long ** .5, math.sin(ang - lean) / long ** .5)
+        edge.append((ang, r * stretch * (rnd.uniform(.4, .65) if rnd.random() < .18 else rnd.uniform(.72, 1.15))))
+
+    def point(ang, q, grow=0):
+        u, v = math.cos(ang) * q, math.sin(ang) * q
+        # Fast on the far side of 'turn', curling up faster towards the free edge.
+        free = max(0, (u * math.cos(turn) + v * math.sin(turn)) / r + .35) / 1.35
+        return s + u * (1 + grow), y + v * (1 + grow), stand * min(1, free) ** 2
+
+    def add(points, mat_, flip=True, name='f'):
+        verts = [at(su, yy, out) for su, yy, out in points]
+        uv = [(su / size + shift, yy / size) for su, yy, _ in points]
+        order = list(range(len(points)))
+        if flip:
+            order.reverse()
+        parts.append(mesh(name, [verts[i] for i in order], [tuple(range(len(order)))], [[uv[i] for i in order]], mat_, smooth=False))
+
+    base = LIFT + .0012 + n * .0002
+    # The shadow the lifted paint throws on the render, out past the free edge and mostly below it.
+    add([(su + math.cos(turn) * r * .12, yy + math.sin(turn) * r * .1 - r * .16, LIFT + .0004 + n * .0001)
+         for su, yy, _ in (point(a, q, rnd.uniform(-.04, .06)) for a, q in edge)], scar)
+    mid = [point(a, q * .55) for a, q in edge]
+    rim = [point(a, q) for a, q in edge]
+    up = lambda p, d=0: (p[0], p[1], base + p[2] - d)
+    heart = point(0, 0)
+    for k in range(count):
+        j = (k + 1) % count
+        add([up(heart), up(mid[k]), up(mid[j])], LIFTED[finish])
+        add([up(mid[k]), up(rim[k]), up(rim[j])], LIFTED[finish])
+        add([up(mid[k]), up(rim[j]), up(mid[j])], LIFTED[finish])
+        add([up(rim[k]), up(rim[k], .0009), up(rim[j], .0009), up(rim[j])], scar)
+
+
 # One wall face from a to b (x, z), clockwise seen from above so it looks into the room. Holes are (from, to, sill,
 # head) measured from a. The picture covers 3.84 m along and 2.56 m up; 'shift' moves it so walls differ.
 def face(a, b, finish, holes=(), shift=0.0, skirt=None):
@@ -142,20 +185,18 @@ def face(a, b, finish, holes=(), shift=0.0, skirt=None):
             x, _, z = at((f + t) / 2, 0, .012)
             box(size, (x, Y + .035, z), skirt, bevel=.003)
 
-    # Flakes lifted off the worst patches: ragged slivers of paint, one edge standing 4 to 9 mm proud.
-    for _ in range(int(length * 3.5) if finish in (wall, cwall) else 0):
-        s, y, r = rnd.uniform(.08, length - .08), rnd.uniform(.12, 1.06), rnd.uniform(.014, .04)
-        if any(f - .08 < s < t + .08 for f, t, _, _ in holes):
-            continue
-        hinge, stand = rnd.uniform(0, math.tau), rnd.uniform(.004, .009)
-        ring = []
-        for k in range(9):
-            ang, q = k / 9 * math.tau, r * rnd.uniform(.55, 1)
-            u, v = math.cos(ang) * q, math.sin(ang) * q * 1.35
-            lift = stand * max(0, math.cos(ang - hinge)) ** 1.5
-            ring.append((s + u, y + v, LIFT + .0006 + lift))
-        parts.append(mesh('f', [at(su, yy, out) for su, yy, out in ring][::-1], [tuple(range(9))],
-                          [[(su / span(finish) + shift, yy / span(finish)) for su, yy, _ in ring][::-1]], finish, smooth=False))
+    # Flakes lifted off the worst patches. Each is still fast along one side, curls away over its own scar of bare
+    # render and shows a pale broken edge. They come in clusters, as paint fails.
+    for _ in range(int(length * 1.6) if finish in (wall, cwall) else 0):
+        cs, cy = rnd.uniform(.1, length - .1), rnd.uniform(.14, 1.04)
+        hinge = rnd.uniform(0, math.tau)
+        for n in range(rnd.randint(1, 4)):
+            s = cs + (rnd.uniform(-.07, .07) if n else 0)
+            y = cy + (rnd.uniform(-.06, .06) if n else 0)
+            r = rnd.uniform(.012, .034) * (1 if n == 0 else .65)
+            if s - r < .02 or s + r > length - .02 or any(f - .07 < s < t + .07 for f, t, _, _ in holes):
+                continue
+            flake(at, s, y, r, hinge + rnd.uniform(-.6, .6), rnd.uniform(.004, .01), n, finish, shift)
 
     start = foot = 0
     for f, t, sill, head in sorted(holes):
@@ -186,8 +227,16 @@ def run(points, r, finish):
 face((E, N), (W, N), wall, [(E - STAIR_DOOR[1], E - STAIR_DOOR[0], 0, 2.05), (E - CORNER_DOOR[1], E - CORNER_DOOR[0], 0, 2.05)], .13, paint)
 high = TOP - .14
 run([(E - .06, high, N + .02), (CORNER_DOOR[0] - .12, high, N + .02), (CORNER_DOOR[0] - .12, Y + 1.36, N + .02)], .011, pipe)
-box((.08, .09, .035), (CORNER_DOOR[0] - .12, Y + 1.31, N + .022), bakelite, bevel=.008)
-box((.014, .03, .012), (CORNER_DOOR[0] - .12, Y + 1.31, N + .045), dark, bevel=.002)
+# An old tumbler switch: wooden block, domed bakelite cover with a collar, brass lever and fixing screws.
+sx, sy = CORNER_DOOR[0] - .12, Y + 1.31
+box((.096, .112, .018), (sx, sy, N + .013), paint, bevel=.004)
+for r_, z0, z1 in ((.037, .022, .029), (.033, .029, .037), (.025, .037, .044), (.011, .044, .049)):
+    rod((sx, sy, N + z0), (sx, sy, N + z1), r_, bakelite, 24)
+rod((sx, sy, N + .049), (sx, sy + .016, N + .066), .0042, brass, 10)
+rod((sx, sy + .0145, N + .0645), (sx, sy + .0185, N + .0685), .0064, brass, 12)
+for dy in (-.047, .047):
+    rod((sx, sy + dy, N + .022), (sx, sy + dy, N + .025), .0052, steel, 12)
+    box((.008, .0014, .001), (sx, sy + dy, N + .0255), dark, bevel=0)
 for x in (-2.1, -3.6, -5.1, -6.6):
     box((.018, .034, .02), (x, high, N + .02), steel, bevel=.002)
 node('sh2-wall-north')
@@ -288,8 +337,19 @@ def casement_window(along, a0, a1, sill, head, face_at, out, finish, curtain, li
                 uvs.append([((v % (n + 1)) / n * w / .3, 1 - (v // (n + 1)) / 8 * (up - low) / .3) for v in q])
         parts.append(mesh('c', verts, faces, uvs, curtain))
         rod(at(a0, up + .008, -.028), at(a1, up + .008, -.028), .0035, steel, 6)
-        for x in (a0 + .004, a1 - .004):
-            part(.012, .02, .045, x, up + .008, -.012, brass, bevel=.002)
+        # Screwed eye brackets at the ends and the loops the cloth hangs by.
+        axis = lambda x, y, d: at(x, y, d)
+        def loop(x, y, d, r, thick, finish_):
+            pts = [axis(x, y + math.cos(i / 10 * math.tau) * r, d + math.sin(i / 10 * math.tau) * r) for i in range(11)]
+            run(pts, thick, finish_)
+        for x in (a0 + .012, a1 - .012):
+            rod(at(x, up + .008, 0), at(x, up + .008, -.004), .017, brass, 18)
+            rod(at(x, up + .008, -.004), at(x, up + .008, -.02), .0045, brass, 10)
+            loop(x, up + .008, -.028, .0085, .0028, brass)
+            for dy in (-.01, .01):
+                rod(at(x, up + .008 + dy, -.004), at(x, up + .008 + dy, -.0058), .0032, steel, 8)
+        for k in range(12):
+            loop(a0 + .05 + (w - .1) * k / 11 + rnd.uniform(-.008, .008), up + .006, -.029, .0075, .0015, steel)
 
 
 for a, b in EAST_WINDOWS:

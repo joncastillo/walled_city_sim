@@ -70,7 +70,7 @@ async function person() {
     $('work').replaceChildren()
     for (const item of data.work) {
       const card = make('article', 'rounded border border-line p-4')
-      const what = { token: count(item.tokens) + ' tokens, ' + item.model, photo: item.private ? 'Private reference photo' : 'Reference photo',
+      const what = { token: count(item.tokens) + ' tokens, ' + item.model, photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? ', faces anonymized' : ''),
         note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
       card.append(make('h3', 'text-amber', item.at.slice(0, 10) + ' - ' + what))
       if (item.text) card.append(make('p', 'whitespace-pre-wrap break-words', item.text))
@@ -214,7 +214,7 @@ $('say').onsubmit = async event => {
 // The four ways to help and the chat are tabs. Each shows its own card, and the address remembers which one.
 const TABS = ['tokens', 'photos', 'give', 'feedback', 'chat']
 function tab(name) {
-  if (!TABS.includes(name)) return
+  if (!TABS.includes(name) || $('tab-' + name).disabled) return
   for (const id of TABS) {
     $(id).hidden = id !== name
     $('tab-' + id).setAttribute('aria-selected', String(id === name))
@@ -232,7 +232,12 @@ account()
 if (!$('boards').hidden) boards()
 opened()
 chat()
-call('info').then(({ give: set }) => give(set)).catch(() => {})
+// The giving plate stays greyed out until the owner has set a way to pay.
+call('info').then(({ give: set }) => {
+  $('tab-give').disabled = !set
+  give(set)
+  opened()
+}).catch(() => {})
 call('working').then(({ agents }) => {
   $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!' : count(agents) + ' AI agents are hard at work, building the Walled City!'
   $('working').hidden = !(agents > 0)

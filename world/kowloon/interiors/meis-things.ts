@@ -2,6 +2,7 @@
 // the photo of a crowded family room (public/references/study-6.jpg). Each has its back to -Z and its origin on the
 // floor, like the other kinds in furnishing.ts.
 import * as T from 'three'
+import { drape, suspend } from '../../../engine/cloth'
 import { crt } from '../../../components/household/crt'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
@@ -323,6 +324,8 @@ function limb(top: number, bottom: number, high: number, flat: number, seed: num
     p.y += .014 * Math.sin(a * 3 + seed) * Math.max(0, down - .8) * 5
   })
 }
+// Pegged and hung cloth moves; the wire hangers, rings and trouser stick stay.
+const isGarment = (mesh: T.Mesh) => mesh.geometry.type === 'PlaneGeometry' || !!(mesh.geometry as T.CylinderGeometry).parameters?.openEnded
 function meiWashing() {
   const g = new T.Group(), pole = solid('#a58a52', .6), r = random(19), wide = 1.6, high = 2.2
   about(g, 'home-washing', () => {
@@ -340,6 +343,7 @@ function meiWashing() {
           p.set(p.x * (1 - .06 * down) + .008 * Math.sin(down * 9), -down * .39 + .012 * (1 - Math.min(1, down * 8)), leg * (.018 + .012 * down) + .022 * down * Math.sin(p.x * 34 + leg))
         })
         add(piece, towel, i % 2 ? plaid() : plain('#d5cdb6', .3), [0, .025, 0])
+        drape(piece, isGarment, .03, .012)
         continue
       }
       // A wire hanger, or two pegs for trousers.
@@ -354,6 +358,7 @@ function meiWashing() {
         add(piece, limb(.11, .105, .16, .22, i), material, [0, -.13, 0])
         for (const s of [-1, 1]) add(piece, limb(.056, .038, .46, .28, i * 2 + s), material, [s * .052, -.43, 0]).rotation.z = s * .035
       }
+      drape(piece, isGarment, .06, .012)
     }
   })
   return g
@@ -374,7 +379,7 @@ function meiCurtain() {
       const pleat = Math.sin(u * 58 + 1.4 * Math.sin(u * 13)) * (.022 + .022 * t) + .012 * Math.sin(u * 23 + t * 5)
       p.set(p.x * (1 - .1 * Math.sin(t * 2.4)) - .03 * t * t, p.y + .008 * Math.sin(u * 30) * t, pleat)
     })
-    add(g, fall, print, [0, 1.13, 0])
+    suspend(add(g, fall, print, [0, 1.13, 0]), 1.08, 1.62, .05, .008)
     for (let i = 0; i < 9; i++) add(g, new T.TorusGeometry(.017, .0035, 5, 12).rotateY(Math.PI / 2), steel, [-.5 + i * .125, 1.95, 0])
   })
   return g

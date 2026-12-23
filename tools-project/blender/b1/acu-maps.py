@@ -44,14 +44,54 @@ d = ImageDraw.Draw(door)
 for y0, y1 in ((110, 540), (700, 1180)):
     d.rectangle([70, y0, 442, y1], outline=(50, 28, 18), width=12)
     d.rectangle([92, y0 + 22, 420, y1 - 22], outline=(128, 80, 50), width=4)
-# worn to the wood along the edges and round the latch
-edge = Image.new('L', door.size, 255)
-ImageDraw.Draw(edge).rectangle([26, 26, 485, 1253], fill=0)
-edge = edge.filter(ImageFilter.GaussianBlur(14))
-# Fine ragged noise in the edge of each chip and a soft ramp, so that up close it is paint and not square blocks.
-wear = Image.blend(fractal(door.size, 36, 11), noise(door.size, 3, 71), .18).point(lambda v: max(0, min(230, (v - 134) * 14)))
-wear = ImageChops.multiply(edge, wear.filter(ImageFilter.GaussianBlur(.9)))
-door.paste(Image.new('RGB', door.size, (150, 114, 78)), (0, 0), wear)
+# Paint flaked off along the edges and round the latch: ragged outlines drawn large and shrunk, a cream undercoat
+# round bare grained timber, a shadow under the standing edge of the paint and a caught light opposite it.
+big = (door.width * 3, door.height * 3)
+
+
+def flake(d, cx, cy, size):
+    n = 46
+    turn, stretch = r.uniform(0, 6.3), r.uniform(1.2, 2.6)
+    rough = [r.uniform(.6, 1.25) for _ in range(12)]
+    pts = []
+    for i in range(n):
+        a = i / n * 6.2832
+        t = i / n * 12
+        k = rough[int(t) % 12] * (1 - t % 1) + rough[(int(t) + 1) % 12] * (t % 1)
+        k *= r.uniform(.82, 1.16)
+        import math
+        pts.append((cx + math.cos(a) * size * k * 3 + math.sin(turn) * 0, cy + math.sin(a) * size * k * stretch * 3))
+    d.polygon(pts, fill=255)
+
+
+chips = Image.new('L', big, 0)
+cd = ImageDraw.Draw(chips)
+for i in range(150):
+    side = r.random()
+    if side < .34:
+        x, y = r.uniform(0, 28), r.uniform(0, 1280)
+    elif side < .68:
+        x, y = r.uniform(484, 512), r.uniform(0, 1280)
+    elif side < .78:
+        x, y = r.uniform(0, 512), r.choice((r.uniform(0, 30), r.uniform(1225, 1280)))
+    elif side < .9:
+        x, y = r.gauss(432, 26), r.gauss(670, 60)
+    else:
+        x, y = r.uniform(40, 470), r.uniform(1040, 1260)
+    s = r.choice((3, 4, 5, 7, 9, 12, 18)) * r.uniform(.7, 1.1)
+    flake(cd, x * 3, y * 3, s)
+    for j in range(r.randrange(5)):
+        flake(cd, (x + r.gauss(0, s * 2)) * 3, (y + r.gauss(0, s * 3)) * 3, r.uniform(1, 2.6))
+chips = chips.resize(door.size, Image.LANCZOS)
+inner = chips.filter(ImageFilter.MinFilter(5))
+timber = grain(Image.new('RGB', door.size, (132, 98, 66)), .42, 71, 30)
+under = grain(Image.new('RGB', door.size, (168, 146, 110)), .16, 73)
+door.paste(under, (0, 0), chips)
+door.paste(timber, (0, 0), inner)
+shade_ = ImageChops.subtract(chips, ImageChops.offset(chips, 2, 3))
+lit = ImageChops.subtract(ImageChops.offset(chips, 2, 3), chips)
+door.paste(Image.new('RGB', door.size, (26, 14, 9)), (0, 0), shade_)
+door.paste(Image.new('RGB', door.size, (146, 96, 66)), (0, 0), lit)
 hand = Image.new('L', door.size, 0)
 ImageDraw.Draw(hand).ellipse([370, 560, 520, 760], fill=150)
 door.paste(Image.new('RGB', door.size, (46, 34, 24)), (0, 0), ImageChops.multiply(hand.filter(ImageFilter.GaussianBlur(34)), fractal(door.size, 30, 13)).point(lambda v: min(255, v * 2)))
@@ -148,3 +188,7 @@ dirt = ImageChops.add(dirt, runs)
 glass = Image.composite(Image.new('RGB', size, (78, 70, 50)), Image.new('RGB', size, (22, 34, 34)), dirt)
 glass.putalpha(dirt.point(lambda v: min(225, 165 + int(v * .25))))
 glass.save(MAPS + 'acu-glass.png')
+
+# The window curtain: a faded printed cotton.
+drape = Image.open(MAPS + 'acu-cloth-floral.jpg').convert('RGB')
+Image.blend(drape, Image.new('RGB', drape.size, (138, 122, 98)), .35).save(MAPS + 'acu-cloth-khaki-window.png')
