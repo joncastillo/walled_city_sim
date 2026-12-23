@@ -596,6 +596,19 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         pose.turnL = () => held.turnL().slerp(heart.turnL(), r)
         pose.gripL = held.gripL + (heart.gripL - held.gripL) * r
         pose.gasp = .5 * r * Math.max(0, Math.sin(t * 12)) * (t > 6.4 && t < 8 ? 1 : 0)
+        // The hand does not stay put: off his chest it goes, flung wide with a soft wrist and fluttering, the hip
+        // popped under it, then back to hide a laugh.
+        const fling = ease((t - 6.3) / .6) * ease((7.9 - t) / .6), shy = ease((t - 7.4) / .6) * ease((8.9 - t) / .6)
+        const wide = own(-.4, 1.3, -.28), lips: Spot = () => bones.head.localToWorld(v(-.045, -.035, -.16))
+        const flung = mine('L', [-.5, -.45, -.75], [.1, -.8, .55]), hidden = mine('L', [.45, .88, .05], [0, -.05, 1])
+        const chest = pose.L, chestTurn = pose.turnL
+        pose.L = () => chest().clone().lerp(wide(), fling).lerp(lips(), shy)
+        pose.turnL = () => chestTurn().slerp(flung(), fling).slerp(hidden(), shy)
+        pose.L = ((from: Spot) => () => from().clone().add(v(0, .025 * Math.sin(t * 13) * fling, 0)))(pose.L)
+        pose.hip += .06 * fling - .1 * shy
+        pose.tilt += -.45 * fling + .1 * shy
+        pose.lean += .1 * fling - .08 * shy + .03 * shy * Math.sin(t * 17)
+        pose.nod += .12 * fling - .1 * shy
       }
       return pose
     },
