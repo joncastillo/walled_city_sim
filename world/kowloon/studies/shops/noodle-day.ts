@@ -357,10 +357,15 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // He lifts a hand to them when both of his are free of work.
     const free = during(t, 9.9, 12, .3) + during(t, 27.2, 31.2, .4) + during(t, 39.8, 47, .5)
     const wave = g(own('maker', .3, 1.42 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
-    people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), { side: 'R', grasp: wave, weight: greet * Math.min(1, free) })
+    // As she turns to go he lifts a hand in thanks.
+    const thanks = during(t, 26.9, 28.2, .45)
+    const lifted = g(own('maker', .34, 1.5, -.2), [.1, 1, -.2], [0, 0, -1], .15)
+    people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), thanks > greet ? { side: 'R', grasp: lifted, weight: thanks } : { side: 'R', grasp: wave, weight: greet * Math.min(1, free) })
     // Her knees give with it, and her chin follows.
     const weight = load(t)
     helper.bones.torso.rotation.x += 1.2 * weight
+    // A small bow with the parcels handed over, before she turns away.
+    helper.bones.torso.rotation.x -= .26 * during(t, 26.8, 27.9, .45)
     // Waiting with the empty tray, she shifts from one foot to the other and breathes out.
     const waits = ease((t - 23.6) / .6) * ease((25.8 - t) / .6)
     helper.bones.hips.position.x += .022 * Math.sin((t - 23.6) * 2.6) * waits
