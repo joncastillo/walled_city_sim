@@ -14,7 +14,7 @@ type Hand = { at: T.Vector3, f: T.Vector3, n: T.Vector3, g: number, w: number }
 type Key = { R?: Partial<Hand>, L?: Partial<Hand>, lean?: number, twist?: number, crouch?: number, tilt?: number, shift?: number,
   look?: T.Vector3 | null, smile?: number }
 type State = { R: Hand, L: Hand, lean: number, twist: number, crouch: number, tilt: number, shift: number, look: T.Vector3 | null, smile: number }
-type Step = { update(dt: number): boolean, idle?: boolean }
+type Step = { update(dt: number): boolean, idle?: boolean, name?: string }
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 const ease = (t: number) => { const c = T.MathUtils.clamp(t, 0, 1); return c * c * c * (c * (c * 6 - 15) + 10) }
@@ -55,6 +55,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   // What a walk adds on top.
   const gait = { bob: 0, lean: 0, twist: 0, roll: 0, nod: 0, turn: 0, weight: 0, L: v(0, -.5, 0), R: v(0, -.5, 0), lift: 0 }
   const head = { yaw: 0, pitch: 0 }
+  const extra = { nod: 0 }, swing = { L: 0, R: 0 }, idle = { shift: 0, to: 0, yaw: 0, pitch: 0, ty: 0, tp: 0, next: 0, look: 0 }
   const held: { thing: T.Object3D, side: Side, rel: T.Matrix4 }[] = []
   let time = 0, settle = 1, burn = 0, lit = -1
 
@@ -119,7 +120,6 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   }
 
   // A walk: the baked take, eased in by the head first.
-  let blocked = false
   function walk(name: Walk): Step {
     const table = walks[name]
     let frame = 0, rate = 1
@@ -128,13 +128,13 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       lean: .05, twist: 0, crouch: 0, tilt: 0, shift: 0, R: { w: 0, g: .28 }, L: { w: 0, g: .28 } }]])
     let leading = true
     return {
+      name: name,
       update(dt) {
         if (leading) { leading = !lead.update(dt); return false }
         // He waits rather than walk into her.
         const next = table[Math.min(table.length - 1, Math.floor(frame) + 14)]
         const she = girl().model.position
         const near = Math.hypot(she.x - next[0], she.z - next[1]) < .42 && Math.hypot(she.x - next[0], she.z - next[1]) < Math.hypot(she.x - spot.x, she.z - spot.z)
-        blocked = near
         rate = T.MathUtils.damp(rate, near ? 0 : 1, 5, dt)
         frame = Math.min(table.length - 1, frame + dt * 30 * rate)
         const i = Math.min(table.length - 2, Math.floor(frame)), u = frame - i
@@ -154,19 +154,48 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     }
   }
 
+  // Never quite still: after a walk the hips settle, and longer pauses get a small habit.
+  let habit = 0
   const wait = (seconds: number, look: T.Vector3 | null): Step => {
-    const settleIn = act([[.9, { look, lean: .05, twist: 0, crouch: 0, tilt: 0, shift: (Math.random() - .5) * .07,
-      R: { w: 0, g: .3 }, L: { w: 0, g: .24 } }]])
-    let t = 0
-    return { idle: true, update(dt) { settleIn.update(dt); return (t += dt) > seconds } }
+    let inner: Step | undefined, t = 0
+    return {
+      name: 'wait', idle: true,
+      update(dt) {
+        if (!inner) {
+          const lean = (Math.random() < .5 ? -1 : 1) * (.025 + Math.random() * .02)
+          const keys: [number, Key][] = [
+            [.22, { crouch: .02, lean: .09 }],
+            [.75, { look, lean: .05, twist: 0, crouch: 0, tilt: lean, shift: lean, R: { w: 0, g: .34 }, L: { w: 0, g: .3 } }],
+          ]
+          if (seconds > 1.3) {
+            const ahead = v(-Math.sin(spot.yaw), 0, -Math.cos(spot.yaw)), right = v(Math.cos(spot.yaw), 0, -Math.sin(spot.yaw))
+            const put = (x: number, y: number, z: number) => v(spot.x, y, spot.z).addScaledVector(right, x).addScaledVector(ahead, z)
+            if (habit++ % 2) {
+              // Strokes his chin while he thinks.
+              const chin = { at: put(.035, 1.4, .17), f: right.clone().negate().add(v(0, .9, 0)), n: ahead.clone().negate(), g: .45, w: 1 }
+              keys.push([1.5, { R: chin, tilt: .08 }], [1.9, { R: { at: put(.03, 1.38, .17) } }], [2.3, { R: { at: put(.035, 1.4, .17) } }],
+                [3.1, { R: { w: 0, g: .34 }, tilt: 0 }])
+            } else {
+              // Rubs his hands together.
+              const palm = (s: number, up: number) => ({ at: put(s * .022, 1.05 + up, .27), f: ahead.clone().addScaledVector(right, -s * .35), n: right.clone().multiplyScalar(-s), g: .18, w: 1 })
+              keys.push([1.4, { R: palm(1, 0), L: palm(-1, 0) }], [1.7, { R: palm(1, .025), L: palm(-1, -.02) }], [2.0, { R: palm(1, -.02), L: palm(-1, .025) }],
+                [2.3, { R: palm(1, .012), L: palm(-1, -.01) }], [3.1, { R: { w: 0, g: .34 }, L: { w: 0, g: .3 } }])
+            }
+          }
+          inner = act(keys)
+        }
+        const done = inner.update(dt)
+        return (t += dt) > seconds && done
+      },
+    }
   }
 
   // Lighting the candle: take the box, a match, strike, carry the flame to the wick, shake it out, put the box back.
   function light(): Step {
-    const box = v(2.99, 1.16, 1.53)
+    const box = v(2.89, 1.17, 1.54)
     const up = matchHome.clone().add(v(0, .016, 0))
-    const holdBox = { at: box.clone().add(v(-.016, 0, 0)), f: forward, n: v(1, 0, 0), g: .5, w: 1 }
-    const inBox = v(0, 0, -1), flat = v(0, -1, 0)
+    const holdBox = { at: box.clone().add(v(-.016, 0, 0)), f: v(.35, 0, -1), n: v(1, 0, 0), g: .55, w: 1 }
+    const inBox = v(-.75, -.2, -.65), flat = v(0, -1, 0)
     const strikeAxis = v(-.5, -.8, -.2).normalize()
     const tipOn = (tip: T.Vector3) => pinch(tip.clone().addScaledVector(strikeAxis, -.047), strikeAxis, v(-.6, .2, .5))
     const reachAxis = v(.55, -.3, -.75).normalize()
@@ -191,17 +220,21 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       // The strike: quick, then on past the end of the box.
       [5.43, { R: tipOn(box.clone().add(v(0, .019, -.03))) }],
       [5.75, { R: tipOn(box.clone().add(v(.05, .07, -.05))), look: box.clone().add(v(.05, .08, -.04)) }],
-      [6.3, { L: { at: v(2.88, 1.08, 1.56) } }],
+      [6.3, { L: { at: v(2.83, 1.08, 1.6) } }],
       // Carry it gently to the wick, leaning in.
       [6.9, { R: lifted, look: wick, lean: .2, twist: .1 }],
       [7.6, { R: toWick, lean: .3, crouch: .03 }],
-      [8.9, {}],
+      // A steady hand with a small tremor while the wick takes.
+      [8.0, { R: { at: toWick.at!.clone().add(v(.004, .003, 0)) } }],
+      [8.35, { R: toWick, look: wick.clone().add(v(0, .03, 0)), tilt: .08 }],
+      [8.7, { R: { at: toWick.at!.clone().add(v(-.003, -.002, .002)) } }],
+      [8.9, { R: toWick }],
       [9.5, { R: lifted, lean: .14, crouch: 0, twist: .04 }],
-      [9.68, { R: shake(.035, .02) }],
-      [9.8, { R: shake(-.03, -.02) }],
-      [9.92, { R: shake(.028, .012) }],
-      [10.06, { R: shake(-.018, -.008) }],
-      [10.3, { R: shake(0, 0), look: v(3.16, 1.14, 1.5) }],
+      [9.68, { R: shake(.05, .045), tilt: 0 }],
+      [9.82, { R: shake(-.045, -.04) }],
+      [9.96, { R: shake(.038, .03) }],
+      [10.1, { R: shake(-.022, -.016) }],
+      [10.35, { R: shake(0, 0), look: v(3.16, 1.14, 1.5) }],
       [11.0, { R: drop, look: stubHome, lean: .24 }],
       [11.25, { R: { ...drop, g: .15 } }],
       [11.9, { R: { w: 0, g: .3 }, look: matchHome, L: { at: up.clone().add(v(0, .08, .05)), f: forward, n: palmDown } }],
@@ -222,36 +255,63 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     ])
   }
 
-  // Take a thing off the shelf, read its label, turn it over and set it back exactly where it was.
-  function inspect(thing: T.Object3D, home: T.Vector3, view: T.Vector3, low: number, lean: number): Step {
+  // Take a thing off the shelf, look at it with both hands and set it back exactly where it was.
+  function inspect(thing: T.Object3D, home: T.Vector3, view: T.Vector3, low: number, lean: number, half: number, bottle: boolean): Step {
     const side = home.clone().add(v(.047, -.002, .006))
-    const aim = v(-.25, .05, -1)
-    const grasp = { at: side, f: aim, n: v(-1, 0, 0), g: .52, w: 1 }
-    const out = { ...grasp, at: side.clone().add(v(0, .02, .11)) }
-    const read = { at: view, f: v(-.7, .1, -.7), n: v(-.7, .1, .7), g: .52, w: 1 }
-    const roll = { at: view.clone().add(v(0, .035, 0)), f: v(-.7, .1, -.7), n: v(-.1, 1, .1), g: .46, w: 1 }
-    const under = { at: view.clone().add(v(-.085, -.05, .0)), f: v(.8, 0, -.5), n: v(.2, 1, 0), g: .25, w: 1 }
-    const eyes = view.clone().add(v(-.03, .01, 0))
+    const grasp = { at: side, f: v(-.25, .05, -1), n: v(-1, 0, 0), g: .55, w: 1 }
+    const out = { ...grasp, at: side.clone().add(v(0, .025, .11)) }
+    const read = { at: view, f: v(-.75, .15, -.65), n: v(-.65, .05, .75), g: .55, w: 1 }
+    // Where the thing is when the right hand has taken it to a pose.
+    const centre = (p: { at: T.Vector3, f: T.Vector3, n: T.Vector3 }) => home.clone().sub(side)
+      .applyQuaternion(grip.facing('R', p.f, p.n).multiply(grip.facing('R', grasp.f, grasp.n).invert())).add(p.at)
+    // The left palm up under its foot.
+    const under = (p: { at: T.Vector3, f: T.Vector3, n: T.Vector3 }, drop = 0) => {
+      const c = centre(p), axis = v(0, 1, 0).applyQuaternion(grip.facing('R', p.f, p.n).multiply(grip.facing('R', grasp.f, grasp.n).invert()))
+      const down = axis.y < 0 ? axis : axis.clone().negate()
+      return { at: c.addScaledVector(down, half + .008 + drop), f: v(.75, .1, -.65), n: down.negate(), g: .24, w: 1 }
+    }
+    // A tin is rolled to its end; a bottle is tipped up to the light and given two small shakes.
+    const turned = bottle
+      ? { at: view.clone().add(v(.02, .09, .05)), f: v(-.8, .1, -.55), n: v(-.45, .5, .74), g: .55, w: 1 }
+      : { at: view.clone().add(v(0, .04, 0)), f: v(-.75, .15, -.65), n: v(-.25, .9, .35), g: .52, w: 1 }
+    const near = { ...read, at: view.clone().add(v(-.012, .022, .045)) }
+    const eyes = centre(read)
+    const beats: [number, Key][] = bottle ? [
+      [4.3, { R: turned, L: under(turned, .012), look: centre(turned), tilt: -.14, lean: .03 }],
+      [5.2, { tilt: -.18, look: centre(turned).add(v(.02, -.03, 0)) }],
+      [5.45, { R: { ...turned, at: turned.at.clone().add(v(0, -.028, 0)) }, L: under(turned, .04) }],
+      [5.65, { R: turned }],
+      [5.85, { R: { ...turned, at: turned.at.clone().add(v(0, -.022, 0)) } }],
+      [6.05, { R: turned }],
+      [6.9, { look: centre(turned), tilt: -.06 }],
+      [7.7, { R: read, L: under(read), look: eyes, tilt: .05, smile: .35 }],
+    ] : [
+      [4.4, { R: near, L: under(near), look: centre(near), tilt: .14, lean: .11 }],
+      [5.2, { look: centre(near).add(v(0, -.025, 0)), tilt: .08 }],
+      [6.1, { R: turned, L: under(turned), look: centre(turned).add(v(0, .02, 0)), tilt: -.08, lean: .06 }],
+      [6.9, { tilt: -.12, look: centre(turned).add(v(-.02, 0, .02)) }],
+      [7.7, { R: read, L: under(read), look: eyes, tilt: .03, smile: .3 }],
+    ]
     return act([
-      [.6, { look: home, lean: lean * .5 }],
-      [1.35, { R: { ...grasp, at: side.clone().add(v(.035, .012, .07)), g: .12 }, lean, crouch: low }],
-      [1.75, { R: { ...grasp, g: .12 } }],
-      [2.05, { R: grasp }],
-      [2.25, {}],
-      [2.8, { R: out }],
-      [3.7, { R: read, L: under, look: eyes, lean: .07, crouch: 0, tilt: .09, shift: -.025 }],
-      [4.9, { R: { ...read, at: view.clone().add(v(-.008, .012, .012)) }, tilt: .13 }],
-      [5.7, { R: roll, L: { ...under, at: under.at.clone().add(v(0, -.02, 0)) }, tilt: -.05 }],
-      [6.9, { look: eyes.clone().add(v(0, .03, 0)), tilt: -.09 }],
-      [7.7, { R: read, L: under, tilt: .02, smile: .35 }],
-      [8.3, { smile: .05 }],
-      [8.9, { R: out, L: { w: 0, g: .24 }, look: home, tilt: 0, lean, crouch: low, shift: 0 }],
-      [9.5, { R: grasp }],
-      [9.75, {}],
-      [10.05, { R: { ...grasp, g: .12 } }],
-      [10.5, { R: { ...grasp, at: side.clone().add(v(.04, .012, .08)) } }],
-      [11.4, { R: { w: 0, g: .3 }, lean: .05, crouch: 0 }],
-    ], [[2.05, () => grab('R', thing)], [9.75, () => release(thing, home)]])
+      // Eyes, then weight, then the hand.
+      [.55, { look: home, shift: .022, lean: lean * .35, L: { w: 0, g: .34 } }],
+      [1.25, { R: { ...grasp, at: side.clone().add(v(.04, .014, .075)), g: .08 }, lean, crouch: low, shift: .035 }],
+      [1.7, { R: { ...grasp, at: side.clone().add(v(.008, 0, .008)), g: .1 } }],
+      [1.95, { R: grasp }],
+      [2.15, {}],
+      [2.75, { R: out, shift: .01 }],
+      [3.5, { R: read, L: under(read, .03), look: eyes, lean: .07, crouch: 0, tilt: .07, shift: -.028 }],
+      [3.75, { L: under(read) }],
+      ...beats,
+      [8.2, { smile: .05 }],
+      [8.55, { L: under(read, .05) }],
+      [9.05, { R: out, L: { w: 0, g: .34 }, look: home, tilt: 0, lean, crouch: low, shift: .028 }],
+      [9.6, { R: grasp }],
+      [9.8, {}],
+      [10.05, { R: { ...grasp, g: .1 } }],
+      [10.4, { R: { ...grasp, at: side.clone().add(v(.045, .014, .085)) }, look: home.clone().add(v(.25, -.1, 0)) }],
+      [11.3, { R: { w: 0, g: .34 }, lean: .05, crouch: 0, shift: 0 }],
+    ], [[1.95, () => grab('R', thing)], [9.8, () => release(thing, home)]])
   }
 
   // Both palms settle on the counter while he looks over his slips and then up the shop.
@@ -271,56 +331,83 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     ])
   }
 
-  // The talk about the power cut. He turns to her, and his right hand helps the longer lines along.
+  // The talk about the power cut. He turns to her, nods, shifts his weight and lets his hands help.
   function converse(): Step {
-    let line = 1, gap = .4, t = 0, started = false
-    let gesture: Step | undefined
+    let line = 1, gap = .35, t = 0
+    let gesture: Step | undefined, nodding = 0
     return {
       update(dt) {
         t += dt
         const she = girl().model.position
         const eyes = v(she.x, she.y + 1.18, she.z)
-        now.look = eyes
-        const want = T.MathUtils.clamp(Math.atan2(Math.sin(Math.atan2(spot.x - she.x, spot.z - she.z) - spot.yaw),
-          Math.cos(Math.atan2(spot.x - she.x, spot.z - she.z) - spot.yaw)) * .45, -.5, .5)
-        if (gesture?.update(dt)) gesture = undefined
-        now.twist = T.MathUtils.damp(now.twist, want, 3, dt)
-        if (!gesture) for (const side of sides) { now[side].w = T.MathUtils.damp(now[side].w, 0, 4, dt) }
+        const off = Math.atan2(spot.x - she.x, spot.z - she.z) - spot.yaw
+        const want = T.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)) * .5, -.55, .55)
+        if (gesture) { if (gesture.update(dt)) gesture = undefined }
+        else for (const side of sides) now[side].w = T.MathUtils.damp(now[side].w, 0, 3, dt)
+        now.twist = T.MathUtils.damp(now.twist, want, 2.5, dt)
+        nodding = T.MathUtils.damp(nodding, chat.speaking === 'keeper' ? 1 : 0, 4, dt)
+        // Stressed words get a dip of the head; listening gets an ear turned to her.
+        extra.nod = nodding * .055 * Math.max(0, Math.sin(t * 7.3)) * (.6 + .4 * Math.sin(t * 1.9))
+        if (chat.speaking === 'mei') now.tilt = T.MathUtils.damp(now.tilt, .11, 2.5, dt)
+        if (!gesture) now.look = eyes
         if (chat.speaking) return false
         if ((gap -= dt) > 0) return false
         // She has walked off: let it drop.
-        if (Math.hypot(she.x - spot.x, she.z - spot.z) > 3.4) return true
-        if (line > 6) return true
+        if (Math.hypot(she.x - spot.x, she.z - spot.z) > 3.4 || line > 6) { extra.nod = 0; return true }
         chat.say(line)
         const keeper = line % 2 === 0
-        if (keeper) {
-          // Palm up, out to the side of his body toward her.
-          const yaw = spot.yaw + now.twist
-          const ahead = v(-Math.sin(yaw), 0, -Math.cos(yaw)), right = v(Math.cos(yaw), 0, -Math.sin(yaw))
-          const chest = v(spot.x, 1.08, spot.z).addScaledVector(ahead, .3).addScaledVector(right, .2)
-          const open = { at: chest, f: ahead.clone().addScaledVector(right, .3), n: v(0, 1, 0), g: .12, w: 1 }
-          gesture = act([
-            [.55, { R: open, tilt: line === 4 ? .1 : -.04, lean: .1 }],
-            [1.3, { R: { ...open, at: chest.clone().addScaledVector(right, .05).add(v(0, -.04, 0)) } }],
-            [1.75, { R: { ...open, at: chest.clone().add(v(0, .03, 0)) }, tilt: line === 4 ? -.08 : .03 }],
-            [2.8, { R: { w: 0, g: .3 }, tilt: 0, lean: .06, smile: line >= 4 ? .4 : 0 }],
-          ])
-        }
+        const yaw = spot.yaw + now.twist
+        const ahead = v(-Math.sin(yaw), 0, -Math.cos(yaw)), right = v(Math.cos(yaw), 0, -Math.sin(yaw))
+        const put = (x: number, y: number, z: number) => v(spot.x, y, spot.z).addScaledVector(right, x).addScaledVector(ahead, z)
+        const open = (s: number, x: number, y: number, z: number) =>
+          ({ at: put(s * x, y, z), f: ahead.clone().addScaledVector(right, s * .45), n: v(0, 1, 0), g: .1, w: 1 })
+        const away = { R: { w: 0, g: .34 }, L: { w: 0, g: .34 } }
+        if (line === 2) gesture = act([
+          // Toward the meter out in the lane, then back to her.
+          [.5, { look: v(1.25, 1.75, 4.38), shift: -.035 }],
+          [1.0, { R: { at: put(.3, 1.2, .22), f: v(-.75, .15, 1), n: v(-.3, .9, .2), g: .15, w: 1 }, tilt: -.05 }],
+          [1.6, {}],
+          [2.3, { look: eyes, ...away, lean: .1 }],
+          [3.0, { R: open(1, .22, 1.06, .26), shift: .02 }],
+          [3.9, { ...away, lean: .05, tilt: 0 }],
+        ])
+        else if (line === 4) gesture = act([
+          // A shrug with both palms up, then an easy smile.
+          [.3, { look: eyes, lean: .02, shift: .03 }],
+          [.75, { R: open(1, .3, 1.11, .17), L: open(-1, .3, 1.11, .17), tilt: .16, lean: -.02 }],
+          [1.25, { R: open(1, .32, 1.14, .17), L: open(-1, .32, 1.14, .17) }],
+          [2.0, { ...away, tilt: -.06, lean: .08, smile: .45 }],
+          [3.0, { look: v(1.3, 1.5, 1.4), shift: -.02, tilt: 0 }],
+          [3.7, { look: eyes, smile: .25 }],
+        ])
+        else if (line === 6) gesture = act([
+          [.45, { look: wick, lean: .1, shift: .025 }],
+          [.9, { R: { at: put(.2, 1.08, .3), f: ahead.clone().add(v(0, .5, 0)), n: ahead.clone().negate(), g: .2, w: 1 } }],
+          [1.2, { R: { at: put(.2, 1.06, .33) } }],
+          [1.9, { look: eyes, ...away, smile: .4, tilt: .06 }],
+          [2.3, { lean: .14 }],
+          [2.7, { lean: .07 }],
+          [3.6, { smile: .2, tilt: 0, lean: .05 }],
+        ])
+        else gesture = act([
+          // Listening: he settles onto the other leg.
+          [.9, { look: eyes, shift: line === 3 ? -.03 : .03, lean: line === 5 ? .14 : .08, ...away, smile: line === 5 ? .3 : .05 }],
+          [1.7, {}],
+        ])
         line++
-        gap = keeper ? .65 : .4
-        started = true
+        gap = keeper ? .6 : .3
         return false
       },
     }
   }
-
   // The order of his evening. After the first round he keeps going round the shelves.
   let talked = false, started = false
-  const opening = (): Step[] => [walk('toCandle'), light(), wait(1.4, wick)]
+  const opening = (): Step[] => [walk('toCandle'), Object.assign(light(), { name: 'light' }), wait(1.4, wick)]
+  const named = (name: string, s: Step) => Object.assign(s, { name })
   const round = (): Step[] => [
-    walk('toShelfA'), wait(.5, tinHome), inspect(things.tin, tinHome, v(3.05, 1.27, .53), 0, .1), wait(1.6, v(3.5, 1.3, .2)),
-    walk('toShelfB'), wait(.4, sauceHome), inspect(things.sauce, sauceHome, v(3.99, 1.22, .52), .07, .27), wait(1.2, v(4.2, 1.0, .2)),
-    walk('toBack'), rest(), wait(3 + Math.random() * 3, wick),
+    walk('toShelfA'), wait(.5, tinHome), named('tin', inspect(things.tin, tinHome, v(3.07, 1.24, .55), 0, .1, .045, false)), wait(2.4, v(3.5, 1.3, .2)),
+    walk('toShelfB'), wait(.4, sauceHome), named('sauce', inspect(things.sauce, sauceHome, v(3.98, 1.19, .55), .07, .27, .09, true)), wait(.8, v(4.2, 1.0, .2)),
+    walk('toBack'), named('rest', rest()), wait(3 + Math.random() * 3, wick),
   ]
   let queue: Step[] = [], step: Step | undefined, returning: Step | undefined
 
@@ -336,7 +423,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     }
     // Talk when she comes to him, between actions or in a quiet moment.
     const close = Math.hypot(she.x - spot.x, she.z - spot.z) < 1.75 && she.x > 1.05 && she.z < 1.5
-    if (started && !talked && close && burn > 0 && (!step || step.idle)) { talked = true; step = converse() }
+    if (started && !talked && close && burn > 0 && (!step || step.idle)) { talked = true; step = Object.assign(converse(), { name: 'talk' }) }
     if (started && !step) { if (!queue.length) queue = round(); step = queue.shift() }
     if (step) { if (step.update(dt)) step = undefined }
     else if (!started) now.look = wick
@@ -350,12 +437,29 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   const turnTo = new T.Quaternion(), shoulder = new T.Vector3(), elbow = new T.Vector3(), joint = new T.Vector3()
   function pose(dt: number) {
     const w = gait.weight
-    const breath = Math.sin(time * 1.7), sway = Math.sin(time * .43) * .6 + Math.sin(time * .71 + 1.9) * .4
+    // Breathing, and small shifts of weight and gaze at uneven times.
+    const breath = Math.sin(time * 1.75 + .5 * Math.sin(time * .31)), sway = Math.sin(time * .43) * .6 + Math.sin(time * .71 + 1.9) * .4
+    if ((idle.next -= dt) <= 0) {
+      idle.next = 1.6 + Math.random() * 3
+      idle.to = (Math.random() - .5) * .045
+      idle.ty = Math.random() < .35 ? 0 : (Math.random() - .5) * .5
+      idle.tp = (Math.random() - .6) * .18
+    }
+    // While his hands are on something fine he keeps his eyes on it.
+    const loose = !step || step.idle ? 1 : .18
+    idle.shift = T.MathUtils.damp(idle.shift, idle.to * (1 - w), 1.3, dt)
+    idle.yaw = T.MathUtils.damp(idle.yaw, idle.ty * loose, 6, dt)
+    idle.pitch = T.MathUtils.damp(idle.pitch, idle.tp * loose, 6, dt)
+    // How far each shoe is ahead of him drives the walk: pelvis, chest and arms.
+    const fx = -Math.sin(spot.yaw), fz = -Math.cos(spot.yaw)
+    const lead = feet.map(f => (f[0] - spot.x) * fx + (f[1] - spot.z) * fz)
+    const onto = (feet[0][2] - feet[1][2]) / .055
+    const spread = Math.min(1, Math.abs(lead[0] - lead[1]) / .42)
     model.position.set(spot.x, 0, spot.z)
     model.rotation.y = spot.yaw
-    const shift = now.shift + sway * .012 * (1 - w)
-    bones.hips.position.set(shift, stand + gait.bob * w - now.crouch, now.lean * .09)
-    bones.hips.rotation.set(0, 0, gait.roll * w - shift * .35)
+    const shift = now.shift + idle.shift + sway * .008 * (1 - w) + .03 * onto * w
+    bones.hips.position.set(shift, stand + (gait.bob + .012 - .034 * spread * spread) * w - now.crouch - .006 * Math.abs(shift) / .04, now.lean * .09)
+    bones.hips.rotation.set(0, (lead[1] - lead[0]) * .16 * w, gait.roll * w - shift * .5)
     model.updateMatrixWorld(true)
     // Never lift the hips beyond what both planted legs can reach.
     let drop = 0
@@ -367,8 +471,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     }
     bones.hips.position.y -= drop
     model.updateMatrixWorld(true)
-    bones.torso.rotation.set(-(now.lean + gait.lean * w) + breath * .007, now.twist + gait.twist * w,
-      -gait.roll * w * .6 + bones.hips.rotation.z * -.7)
+    bones.torso.rotation.set(-(now.lean + (gait.lean + .06) * w) + breath * .016, now.twist + gait.twist * w + (lead[0] - lead[1]) * .34 * w,
+      -gait.roll * w * .6 + bones.hips.rotation.z * -.8)
     for (const [i, side] of sides.entries()) {
       const [x, z, lift, yaw] = feet[i]
       plant(bones, side, palm.set(x, ankle + lift, z), yaw, lift * 5)
@@ -382,8 +486,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       yaw = T.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.15, 1.15)
       pitch = T.MathUtils.clamp(Math.atan2(dy, Math.hypot(dx, dz)) + now.lean, -.72, .4)
     }
-    head.yaw = T.MathUtils.damp(head.yaw, yaw + .035 * Math.sin(time * .9) * Math.sin(time * .37), 7, dt)
-    head.pitch = T.MathUtils.damp(head.pitch, pitch + .02 * Math.sin(time * 1.3), 7, dt)
+    head.yaw = T.MathUtils.damp(head.yaw, T.MathUtils.clamp(yaw + idle.yaw, -1.2, 1.2), 7, dt)
+    head.pitch = T.MathUtils.damp(head.pitch, pitch + idle.pitch - extra.nod * 3 - .012 * breath, 9, dt)
     bones.neck.rotation.copy(euler.set(head.pitch * .4, head.yaw * .4, now.tilt * .4))
     bones.head.rotation.copy(euler.set(head.pitch * .6, head.yaw * .6, now.tilt * .6))
     model.updateMatrixWorld(true)
@@ -391,19 +495,23 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     for (const side of sides) {
       const s = side === 'L' ? -1 : 1, h = now[side]
       bones[`arm${side}`].getWorldPosition(shoulder)
-      // At rest the arm hangs by the hip and drifts a little; walking it follows the take.
-      rest0.set(s * (.055 + .006 * Math.sin(time * .8 + s)), -armLength - .045 + breath * .004, -.025 + .012 * sway * s)
-      rest0.lerp(joint.copy(gait[side]).multiplyScalar(armLength / .55), w)
-      rest0.applyAxisAngle(T.Object3D.DEFAULT_UP, facing).add(shoulder)
+      // At rest the elbows stay a little bent, one more than the other; walking, each arm swings with the other leg.
+      swing[side] = T.MathUtils.damp(swing[side], lead[side === 'L' ? 1 : 0] * w, 11, dt)
+      const reach = T.MathUtils.clamp(swing[side] * 1.05, -.19, .23)
+      rest0.set(s * (.06 + .008 * Math.sin(time * .8 + s)),
+        -armLength - (side === 'L' ? .03 : .005) + breath * .01 + Math.abs(reach) * .28 + Math.max(0, reach) * .25 * w,
+        -(side === 'L' ? .045 : .095) - reach + .018 * sway * s)
+      joint.copy(gait[side]).multiplyScalar(armLength / .55).applyAxisAngle(T.Object3D.DEFAULT_UP, 0)
+      rest0.lerp(joint, .15 * w).applyAxisAngle(T.Object3D.DEFAULT_UP, facing).add(shoulder)
       const amount = ease(h.w)
       grip.facing(side, h.f, h.n, turnTo)
       // The rest point is where the wrist goes; the hand target is where the palm goes.
       joint.copy(grip.centre(side)).applyQuaternion(turnTo).multiplyScalar(amount)
       palm.lerpVectors(rest0, h.at, amount)
       if (amount < 1) palm.addScaledVector(v(0, -.07, 0), 1 - amount)
-      elbow.set(s * .55, -.75, .55).applyAxisAngle(T.Object3D.DEFAULT_UP, facing)
+      elbow.set(s * .42, -.7, .65).applyAxisAngle(T.Object3D.DEFAULT_UP, facing)
       grip.place(side, palm, turnTo, amount, elbow)
-      const g = h.g + .025 * Math.sin(time * .6 + s * 2) * (1 - amount)
+      const g = h.g + .07 * Math.sin(time * .6 + s * 2) * Math.sin(time * 1.3 + s) * (1 - amount)
       self.close(side, g)
     }
     self.update(time, dt, now.smile)
@@ -426,5 +534,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     const next = Math.hypot(x - spot.x, z - spot.z)
     return next > .33 || next >= Math.hypot(she.x - spot.x, she.z - spot.z)
   }
-  return { update, clear, model, get blocked() { return blocked }, state: () => ({ spot, burn, talked, held: held.length }) }
+  // Capture scripts read what he is doing.
+  if (import.meta.env.DEV) scene.userData.keung = () => step?.name ?? (step ? 'act' : 'none')
+  return { update, clear }
 }

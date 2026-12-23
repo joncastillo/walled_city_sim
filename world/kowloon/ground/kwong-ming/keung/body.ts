@@ -48,7 +48,9 @@ export function hands(actor: Person) {
   }
   const local = { L: made('L'), R: made('R') }
   const basis = new T.Matrix4(), turned = new T.Quaternion(), parent = new T.Quaternion(), wrist = new T.Vector3()
-  const f = new T.Vector3(), n = new T.Vector3(), across = new T.Vector3()
+  const f = new T.Vector3(), n = new T.Vector3(), across = new T.Vector3(), along = new T.Vector3(), miss = new T.Vector3()
+  const roll = new T.Quaternion(), swing = new T.Quaternion(), share = new T.Quaternion(), undo = new T.Quaternion()
+  const still = new T.Quaternion(), BEND = .85
   // The world rotation of a hand whose fingers point along `fingers` with the palm facing `face`.
   function facing(side: Side, fingers: T.Vector3, face: T.Vector3, out = new T.Quaternion()) {
     f.copy(fingers).normalize()
@@ -59,14 +61,32 @@ export function hands(actor: Person) {
     facing,
     centre: (side: Side) => local[side].centre,
     // Bring the palm to `at` turned to `rotation` (world). weight 0 leaves the hand in line with the forearm.
+    // The wrist only bends so far: the forearm takes most of the roll, and the palm stays on its target.
     place(side: Side, at: T.Vector3, rotation: T.Quaternion, weight: number, elbow: T.Vector3) {
-      const { bones } = actor, hand = bones[`hand${side}`]
+      const { bones } = actor, hand = bones[`hand${side}`], fore = bones[`elbow${side}`]
       wrist.copy(local[side].centre).applyQuaternion(rotation).negate().add(at)
-      solve(bones[`arm${side}`], bones[`elbow${side}`], hand, wrist, elbow, 1)
-      bones[`elbow${side}`].getWorldQuaternion(parent)
-      turned.copy(parent).invert().multiply(rotation)
-      hand.quaternion.identity().slerp(turned, weight)
-      hand.updateWorldMatrix(true, true)
+      for (let pass = 0; pass < 3; pass++) {
+        solve(bones[`arm${side}`], fore, hand, wrist, elbow, 1)
+        fore.getWorldQuaternion(parent)
+        turned.copy(parent).invert().multiply(rotation)
+        along.copy(hand.position).normalize()
+        const d = along.x * turned.x + along.y * turned.y + along.z * turned.z
+        roll.set(along.x * d, along.y * d, along.z * d, turned.w).normalize()
+        swing.copy(turned).multiply(undo.copy(roll).invert())
+        const bent = swing.angleTo(still)
+        if (bent > BEND) swing.slerp(still, 1 - BEND / bent)
+        // Share the roll with the forearm.
+        share.copy(still).slerp(roll, .65 * weight)
+        fore.quaternion.multiply(share)
+        hand.quaternion.copy(share).invert().multiply(turned.copy(swing).multiply(roll))
+        hand.quaternion.slerp(still, 1 - weight)
+        hand.updateWorldMatrix(true, true)
+        if (pass === 2 || weight < .01) break
+        // Move the wrist by what the palm is still short.
+        miss.copy(local[side].centre)
+        hand.localToWorld(miss)
+        wrist.addScaledVector(miss.subVectors(at, miss), weight)
+      }
     },
   }
 }

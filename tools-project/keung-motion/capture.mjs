@@ -2,7 +2,7 @@
 // node tools-project/keung-motion/capture.mjs OUT --from 0 --to 20 [--view name] [--mei x,z] [--every 1] [--width 960]
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { mkdirSync, rmSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 
@@ -11,13 +11,15 @@ const out = path.resolve(args[0])
 const get = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1] }
 const views = {
   counter: [[1.6, 1.62, .5], [3.15, 1.02, 1.62], 52],
-  candle: [[3.75, 1.55, .5], [3.05, 1.06, 1.68], 46],
+  candle: [[2.45, 1.68, .55], [3.14, 1.08, 1.62], 44],
   aisle: [[1.45, 1.55, .72], [3.6, 1.05, .6], 56],
   shelf: [[1.95, 1.6, 1.15], [3.25, 1.18, .5], 48],
   shelfB: [[2.85, 1.55, 1.1], [4.05, 1.05, .45], 48],
   face: [[3.0, 1.45, .7], [2.97, 1.36, 1.77], 34],
 }
-const [eye, aim, fov] = views[get('view', 'counter')]
+// --view name, or "cuts": the camera that suits what he is doing.
+const chosen = get('view', 'cuts')
+const cuts = { toCandle: 'counter', light: 'candle', talk: 'candle', toShelfA: 'aisle', tin: 'shelf', toShelfB: 'aisle', sauce: 'shelfB', toBack: 'aisle', rest: 'candle' }
 const from = +get('from', 0), to = +get('to', 12), every = +get('every', 1)
 const mei = get('mei', '.3,.63').split(',').map(Number)
 const frames = path.join(out, 'frames')
@@ -40,28 +42,36 @@ try {
   await page.waitForFunction(() => window.frame !== undefined, null, { polling: 100, timeout: 240000 })
   await page.evaluate(async () => (await import('/materials/scans.ts')).scansReady())
   await page.addStyleTag({ content: '#panel, #panel-toggle, button, #inspect, #directions, #thought, h1, footer, #pad, header { display: none !important }' })
-  await page.evaluate(({ eye, aim, fov, mei }) => {
+  await page.evaluate(({ views, chosen, cuts, mei }) => {
+    let view = views[chosen] ?? views.counter
+    window.doing = () => window.__scene.userData.keung()
     window.clock = 0
     window.step = (n, at) => {
       for (let i = 0; i < n; i++) {
         const walker = window.__scene.userData.walker
         walker.position.x = at[0]; walker.position.z = at[1]
+        if (chosen === 'cuts') view = views[cuts[window.doing()]] ?? view
         window.frame(window.clock += 1000 / 30)
       }
+      return window.doing()
     }
     window.__shot = camera => {
+      const [eye, aim, fov] = view
       camera.position.set(...eye); camera.lookAt(...aim)
       if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() }
     }
     window.step(3, mei)
-  }, { eye, aim, fov, mei })
+  }, { views, chosen, cuts, mei })
   // Run up to the start of the take without saving pictures.
   for (let t = 0; t < from * 30; t += 30) await page.evaluate(([n, mei]) => window.step(n, mei), [Math.min(30, from * 30 - t), mei])
   let n = 0
+  const log = []
   for (let f = Math.round(from * 30); f < to * 30; f += every) {
-    await page.evaluate(([n, mei]) => window.step(n, mei), [every, mei])
+    const doing = await page.evaluate(([n, mei]) => window.step(n, mei), [every, mei])
+    if (log.at(-1)?.[1] !== doing) log.push([n, doing])
     await page.screenshot({ path: path.join(frames, String(n++).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 88 })
   }
+  writeFileSync(path.join(out, 'log.json'), JSON.stringify({ from, every, log }))
   if (errors.length) console.log('ERRORS', errors.slice(0, 5).join(' | ').slice(0, 1500))
 } finally {
   await browser?.close()
