@@ -107,7 +107,7 @@ function bill(seed: number) {
   sheet.name = translation
   loosen(sheet, seed)
   pasteSmear(sheet, .24, .34, seed)
-  if (([3] as number[]).includes(trade)) dogEar(sheet, .24, .34, seed)
+  if (([3, 0] as number[]).includes(trade)) dogEar(sheet, .24, .34, seed)
   tag(sheet, 'poster-bill-' + ['drains', 'flat', 'bonesetter', 'buyer', 'tailor', 'movers', 'tutor', 'repairs', 'domestic', 'dentist'][trade])
   return sheet
 }
