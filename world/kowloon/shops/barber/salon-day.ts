@@ -1024,6 +1024,17 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       hand(bones, 'R', model.localToWorld(v(.36, 1.34 - lift, -.24)), mine('R', [.4, .75, -.5], [-.6, .1, -.8])(), .6)
       arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - voila))
     }
+    // Off to the counter with the bottle, he treats himself first: chin up, hand on chest, two puffs of lotion.
+    const scented = beat.name === 'walk home to counter' && toolR === 'spray' ? ease((t - .1) / .45) * ease((1.75 - t) / .45) : 0
+    if (scented > 0) {
+      const arm = [bones.armL, bones.elbowL, bones.handL, bones.armR, bones.elbowR, bones.handR], swung = arm.map(b => b.quaternion.clone())
+      bones.head.rotation.x += .26 * scented
+      bones.head.rotation.z -= .14 * scented
+      model.updateMatrixWorld(true)
+      hand(bones, 'L', clear(heart.L()), heart.turnL(), .5)
+      hand(bones, 'R', model.localToWorld(v(.3, 1.56, -.3)), mine('R', [-.25, .15, -1], [-1, 0, 0])(), .7)
+      arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - scented))
+    }
     model.updateMatrixWorld(true)
     fingers('R', pose.gripR, toolR)
     fingers('L', pose.gripL, toolL)
@@ -1042,7 +1053,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       const palm = held.spray.parent!
       const at = held.spray.getWorldPosition(v())
       const to = neck.localToWorld(v(chin.position.x, chin.position.y + .2, chin.position.z)).sub(at)
-      const level = beat.name === 'mist the rollers' ? Math.atan2(-to.z, to.x) : model.rotation.y + Math.PI / 2
+      // While he scents himself the nozzle comes round to his own face.
+      const face = bones.head.getWorldPosition(v()).sub(at)
+      const self = beat.name === 'walk home to counter' && t > .3 && t < 1.55
+      const level = beat.name === 'mist the rollers' ? Math.atan2(-to.z, to.x) : self ? Math.atan2(-face.z, face.x) : model.rotation.y + Math.PI / 2
       held.spray.quaternion.copy(palm.getWorldQuaternion(new T.Quaternion()).invert())
         .multiply(new T.Quaternion().setFromAxisAngle(v(0, 1, 0), level))
     }
@@ -1050,7 +1064,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
     wound.visible = i > windBeat || i === windBeat && t >= 5.9
     const puff = held.spray.getObjectByName('puff') as T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
-    puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 1.4, 0, .4) : 0
+    const scent = beat.name === 'walk home to counter' && toolR === 'spray' && t > .55 && t < 1.45 ? .75 * Math.max(0, Math.sin((t - .55) * 13)) : 0
+    puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 1.4, 0, .4) : scent
+    puff.scale.setScalar(scent ? 1.9 : 1)
     puff.visible = puff.material.opacity > .01
     sweeping.visible = !!broomNow && (toolR === 'broom' || beat.name === 'take the broom' && t >= 1.05)
     stowed!.visible = !sweeping.visible
