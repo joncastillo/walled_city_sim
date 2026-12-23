@@ -131,3 +131,19 @@ Scores are from a separate checker (Sonnet 5.6) against those photographs.
 ## Invention
 
 Shop names, goods, keepers and where each vehicle stands are invented unless a row above cites a photo.
+
+## Front lots and alley mouths from the plan (2026-12-24)
+
+The two rows of regular plots on the road now take their widths from the plan's lot lines instead of random widths.
+
+| Item | Before | Now | Source |
+| --- | --- | --- | --- |
+| West row lot lines (x, m) | random 5 to 11 m plots | -70, -66, -61, -55, -50, -44.25, then -42.75, -32.5, -29.5 | resident plan, read 2.5 to 7 m inside the building line |
+| East row lot lines (x, m) | random 5 to 11 m plots | 12, 16.5, 22, 27.3, 31, 39.75, then 41.25, 46, 53, 59.25, then 60.75, 66, 70 | same |
+| Alley mouths on the road | alley B only (x 0) | also x -43.5, 40.5 and 60, each 1.5 m wide | plan's blue arrows |
+| Road shops | bays near x 41.6, -42.9, 51, -53.7, 60.9 | bays at x 43.6, -47.1, 49.5, -52.5, 56.1 | bays moved with the lots; which bay held which shop is still invented |
+
+Limits: the new mouths are open for their first 12 m only, because the plots behind the front row are not traced. The plan's
+mouth at x -19.5 falls in the traced lots around alley B and is not opened. The plan is good to about 10 percent, so a lot line
+can be half a metre out. Parked vehicles and kerb objects now slide east to the next clear place, or are left out and named in
+`globalThis.roadVehiclesLeftOut` and `roadKerbsideLeftOut`, instead of stopping the build when a lot change moves a prop.

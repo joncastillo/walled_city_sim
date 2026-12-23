@@ -14,7 +14,7 @@ export const road = {
 
 // Where along the road the gated bays dressed as shops stand (road-shops.ts), in the order bakery, fruit, cafe,
 // grocer, hardware. These are the bays the stalls, carts and awnings leave free. Which trade stood where is invented.
-export const shopBays = [41.6, -42.9, 51, -53.7, 60.9]
+export const shopBays = [43.6, -47.1, 49.5, -52.5, 56.1]
 
 // Mei Tung House across the road: a two storey podium of shops with flats over them, and the slab set back on its deck.
 // [west x, east x, storeys counting the two of the podium, how far that length sits back beyond the deck].

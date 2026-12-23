@@ -275,6 +275,9 @@ export function roadShops(scene: T.Scene, root: T.Group, blockers: Block[], free
   group.name = 'road-shops'
   // The listed bays on Tung Tau Tsuen Road itself: other streets have gated bays too.
   const bays = shopBays.map(x => roadBays.find(b => Math.abs(b.x - x) < 1 && Math.abs(b.z) < 3 && b.nz < -.9 && b.w >= 2.6))
+  // Every gated bay on the road that could take a shop, for choosing shopBays after the lots change: [x, width, clear].
+  ;(globalThis as { roadBaysOpen?: [number, number, boolean][] }).roadBaysOpen = roadBays.filter(b => Math.abs(b.z) < 3 && b.nz < -.9 && b.w >= 2.6)
+    .map(b => [+b.x.toFixed(1), +b.w.toFixed(1), free(b.x) && !blockers.some(k => Math.abs(k.x - b.x) < k.hw + b.w / 2 + .15 && Math.abs(k.z - (b.z + b.nz * (depth / 2 + .05))) < k.hd + depth / 2 + .1)])
   let next = 0
   for (const bay of bays) {
     const trade = next++

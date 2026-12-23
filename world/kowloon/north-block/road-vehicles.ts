@@ -202,11 +202,22 @@ export function roadVehicles(root: T.Group, blockers: Block[], low: boolean) {
   for (const [x0, x1] of [[-23.5, -19.4], [-33.1, -28.9], [30.9, 35.1]]) taken.push({ x: (x0 + x1) / 2, z: road.lanes[0], hw: (x1 - x0) / 2, hd: 1 })
   const overlaps = (a: Block, b: Block) => Math.abs(a.x - b.x) < a.hw + b.hw + .25 && Math.abs(a.z - b.z) < a.hd + b.hd + .1
   // model: nose toward -x with its rear at the origin, or centred (taxis, bus) when mid is set.
-  const park = (model: T.Object3D, name: string, x: number, lane: 0 | 3, length: number, width: number, mid = false) => {
-    const z = road.lanes[lane], space = { x, z, hw: length / 2, hd: width / 2 }
-    const hit = taken.concat(blockers).find(b => overlaps(space, b))
-    if (hit) throw Error(name + ' would stand in something at x ' + hit.x)
-    if (Math.abs(x) < length / 2 + 3 && lane === 0) throw Error(name + ' would block the mouth of alley B')
+  const left: string[] = (globalThis as { roadVehiclesLeftOut?: string[] }).roadVehiclesLeftOut = []
+  // The first clear place at or east of x, a metre at a time. Props placed by other modules move when the lots do.
+  const clearFrom = (name: string, x: number, z: number, hw: number, hd: number, keepMouth: boolean) => {
+    for (let step = 0; step < 16; step++) {
+      const space = { x: x + step, z, hw, hd }
+      if (keepMouth && Math.abs(space.x) < hw + 3) continue // never across the mouth of alley B
+      if (!taken.concat(blockers).some(b => overlaps(space, b))) return space
+    }
+    // Left out, and named so a capture script can report it: the kerb is full here.
+    left.push(name)
+    return null
+  }
+  const park = (model: T.Object3D, name: string, wanted: number, lane: 0 | 3, length: number, width: number, mid = false) => {
+    const z = road.lanes[lane], space = clearFrom(name, wanted, z, length / 2, width / 2, lane === 0)
+    if (!space) return
+    const x = space.x
     taken.push(space)
     blockers.push(space)
     // The far lane runs east, so those vehicles are turned round.
@@ -222,7 +233,7 @@ export function roadVehicles(root: T.Group, blockers: Block[], low: boolean) {
   park(minibus(), 'road-minibus', 14, 3, 6, 2)
   park(doubleDecker(), 'road-bus-at-stop', -22, 3, 10.4, 2.5, true)
   if (!low) {
-    park(taxi(), 'road-taxi-rank-2', 15.2, 0, 4.7, 1.8, true)
+    park(taxi(), 'road-taxi-rank-2', -52, 0, 4.7, 1.8, true)
     park(stakeLorry(), 'road-stake-lorry', 23.6, 0, 4.1, 1.8)
     park(car('#2f3f58', true), 'road-hatchback-blue', -39, 0, 3.7, 1.7)
     park(car('#b9b29c'), 'road-saloon-beige', 30, 3, 4.4, 1.7)
@@ -235,10 +246,10 @@ export function roadVehicles(root: T.Group, blockers: Block[], low: boolean) {
   group.add(stop)
   // Small things at the kerb edge: a motorbike between the taxis and the lorry, a loaded trolley by the box lorry.
   const small = (model: T.Object3D, name: string, x: number, z: number, hw: number, hd: number, yaw: number) => {
-    const space = { x, z, hw, hd }, hit = taken.concat(blockers).find(b => overlaps(space, b))
-    if (hit) throw Error(name + ' would stand in something at x ' + hit.x)
+    const space = clearFrom(name, x, z, hw, hd, false)
+    if (!space) return
     taken.push(space); blockers.push(space)
-    model.position.set(x, z > road.kerb ? .09 : 0, z); model.rotation.y = yaw; model.name = name
+    model.position.set(space.x, z > road.kerb ? .09 : 0, z); model.rotation.y = yaw; model.name = name
     group.add(model)
   }
   small(handcart(3), 'road-handcart-cartons', -13.6, -1.95, .55, .36, .12)
