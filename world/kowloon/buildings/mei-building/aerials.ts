@@ -49,12 +49,7 @@ function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag
   for (const t of [.12, .19, .22, .54, .86]) {
     const peg = tag(box(g, line(t), [.017, .074, .024], t < .2 ? '#a15d46' : '#927d60'), 'home-clothes-pegs')
     peg.rotation.z = Math.sin(t * 22) * .24
-    const [px, py, pz] = line(t)
-    about(g, 'home-clothes-pegs', () => { rod(g, [px - .011, py + .012, pz], [px + .011, py + .012, pz], .0035, aged('#8b8c84'), 6) })
   }
-  for (const x of [a, b]) about(g, 'home-roof-washing-line', () => {
-    rod(g, [x, y - .05, z], [x, y + .03, z], .011, aged('#55514a'), 8)
-  })
 }
 
 export function aerials(g: T.Group, height: number) {
@@ -77,16 +72,6 @@ export function aerials(g: T.Group, height: number) {
     for (const h of [1.12, 2.4, top - .34])
       rod(pole, [0, h, 0], [0, h + .044, 0], .038, collar)
     yagi(pole, top, count, i)
-    // Three guys steady the tallest poles, pinned to the roof inside the parapet.
-    if (!head && top > 3.5) for (let k = 0; k < 3; k++) {
-      const a = k * Math.PI * 2 / 3 + i
-      const gx = Math.min(inner.east - .08, Math.max(inner.west + .08, across(x) + Math.cos(a) * .55))
-      const gz = Math.min(inner.south - .08, Math.max(inner.north + .08, along(z) + Math.sin(a) * .55))
-      about(rack, 'home-aerials', () => {
-        wire(rack, [[across(x), top * .72, along(z)], [gx, .03, gz]], .004, '#4a453d')
-        rod(rack, [gx, 0, gz], [gx, .05, gz], .014, collar)
-      })
-    }
   })
   clothesline(rack, across(-48.68), across(-46.91), along(-5.6), 2.86, .14)
   clothesline(rack, across(-46.91), across(-43.75), along(-5.6), 2.71, .19)

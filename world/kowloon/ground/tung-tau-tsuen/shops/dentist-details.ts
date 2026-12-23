@@ -64,7 +64,7 @@ export function dentalDetails(g: T.Group, x: number, z: number) {
     // An enamel tray of hand instruments on the bottle shelf's neighbour, under the certificate.
     const face = z + .77
     box(g, [x + .9, 1.0, face - .08], [.5, .016, .16], '#e4e6dc')
-    for (const s of [-1, 1]) box(g, [x + .9, 1.012, face - .08 + s * .08], [.5, .022, .006], '#c6c9bd')
+    for (const s of [-1, 1]) box(g, [x + .9, 1.012, face - .08 + s * .08], [.496, .022, .006], '#c6c9bd')
     for (let i = 0; i < 6; i++) rod(g, [x + .7 + i * .07, 1.014, face - .14], [x + .73 + i * .066, 1.014, face - .03], .005, chrome, 6)
     for (const s of [-.2, .2]) box(g, [x + .9 + s, .96, face - .04], [.02, .07, .08], '#5a4634')
   })
