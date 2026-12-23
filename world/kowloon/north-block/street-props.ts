@@ -1,3 +1,6 @@
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { shops } from './shops'
@@ -11,6 +14,7 @@ import { tag } from '../../../engine/tag'
 // burning paper offerings with loose sheets round it (U19-02, U19-03).
 type Block = { x: number, z: number, hw: number, hd: number }
 
+let hessian: T.CanvasTexture | undefined
 export function streetProps(root: T.Group, blockers: Block[], free: (x: number) => boolean, low: boolean) {
   const parts: T.BufferGeometry[] = []
   let seed = 91
@@ -29,6 +33,8 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   const put = (x: number, z: number, hw: number, hd: number, make: () => void) => {
     if (!free(x)) return
     make()
+    // Seats whatever stands here on the paving; the letter boxes hang clear and take none.
+    if (hd > .1) { const shade = contactShadow(hw * 2.5, hd * 2.8, floor + .005); shade.position.x = x; shade.position.z = z; root.add(shade) }
     blockers.push({ x, z, hw, hd })
   }
 
@@ -60,7 +66,20 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
         p.setXYZ(i, px * crease, py + .012 * Math.sin(5 * a + turn) * up, pz * crease * .82)
       }
       skin.computeVertexNormals()
-      add(skin, tone, sx, foot, at, (r() - .5) * .8)
+      // Coarse crossed hessian, on its own mesh since the merged props carry no UVs.
+      hessian ??= canvasMap(128, 128, c => {
+        const g = random(331)
+        c.fillStyle = '#d8d2c4'; c.fillRect(0, 0, 128, 128)
+        for (let n = 0; n < 128; n += 4) {
+          c.fillStyle = 'rgba(70,56,36,' + (.25 + g() * .3) + ')'; c.fillRect(0, n, 128, 1.5)
+          c.fillStyle = 'rgba(70,56,36,' + (.2 + g() * .3) + ')'; c.fillRect(n, 0, 1.5, 128)
+        }
+        for (let n = 0; n < 500; n++) { c.fillStyle = g() < .5 ? '#6a583a66' : '#fff6dc55'; c.fillRect(g() * 128, g() * 128, 1 + g() * 3, 1 + g()) }
+      })
+      hessian.wrapS = hessian.wrapT = T.RepeatWrapping; hessian.repeat.set(5, 3)
+      const bag = new T.Mesh(skin, new T.MeshLambertMaterial({ color: tone, map: hessian }))
+      bag.position.set(sx, foot, at); bag.rotation.y = (r() - .5) * .8
+      root.add(bag)
       add(new T.TorusGeometry(.058, .01, 4, 12).rotateX(Math.PI / 2), '#3a3226', sx, foot + h, at)
     }
   })
