@@ -28,6 +28,7 @@ const dressed = new Set([
   'shrinealtar',
   'homesit2',
   'stool',
+  'table',
 ])
 
 // The fixed things on 8/F given fittings.
