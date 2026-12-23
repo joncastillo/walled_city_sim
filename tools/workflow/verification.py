@@ -16,6 +16,7 @@ CHECKS = {
     "lighting": "exposure shadows performance",
     "optimize": "comparison visuals controls",
     "playtest": "navigation interactions integration desktop mobile",
+    "feedback": "reports evidence results",
 }
 
 
