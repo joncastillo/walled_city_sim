@@ -18,7 +18,7 @@ mats = {}
 
 
 # The maps the blind checks kept unwrapped, although an H3 paint exists.
-KEEP_FLAT = {'rosewood', 'sheetb', 'quiltb', 'paper', 'boards', 'mat', 'silk', 'curtain', 'robe', 'bamboo', 'iron_worn', 'brass', 'gilt', 'thread'}
+KEEP_FLAT = {'rosewood', 'sheetb', 'quiltb', 'paper', 'boards', 'mat', 'silk', 'curtain', 'robe', 'bamboo', 'iron_worn', 'brass', 'gilt', 'thread', 'leather', 'peel'}
 
 
 def picture(name):
@@ -957,24 +957,60 @@ def hung_bags():
     for x, y in ((-.24, 1.62), (.02, 1.7), (.27, 1.58)):
         block((x, y, .009), (.035, .05, .018), wood(), .004)
         tube([(x, y, 0), (x, y + .006, .035)], .004, brass(), 6)
-    # a handbag on its long strap
-    tube([(-.3, 1.36, .05), (-.26, 1.56, .035), (-.24, 1.626, .032), (-.22, 1.56, .035), (-.18, 1.36, .05)], .006, vinyl, 6)
-    block((-.24, 1.27, .055), (.2, .17, .075), vinyl, .03)
-    block((-.24, 1.33, .097), (.2, .07, .008), vinyl, .004)
-    block((-.24, 1.3, .104), (.03, .022, .008), brass(), .003)
+    # a handbag on its long strap: grained leather, piped edges, stitched flap, strap tabs and a turn clasp
+    skin = mat('leather', rough=.42, image=True)
+    edge, thread, gilt = mat('piping', '#3d141b', .4), mat('stitch', '#c9a878', .8), mat('gilt', rough=.35, metal=.35, image=True)
+    tube([(-.3, 1.352, .058), (-.268, 1.52, .04), (-.245, 1.618, .032), (-.235, 1.63, .033), (-.212, 1.52, .04), (-.18, 1.352, .058)], .0055, skin, 8)
+    block((-.24, 1.27, .055), (.2, .17, .075), skin, .032)
+
+    def outline(x0, x1, y0, y1, z, c=.028):
+        return [(x0 + c, y0, z), (x1 - c, y0, z), (x1 - c * .3, y0 + c * .3, z), (x1, y0 + c, z), (x1, y1 - c, z), (x1 - c * .3, y1 - c * .3, z),
+                (x1 - c, y1, z), (x0 + c, y1, z), (x0 + c * .3, y1 - c * .3, z), (x0, y1 - c, z), (x0, y0 + c, z), (x0 + c * .3, y0 + c * .3, z), (x0 + c, y0, z)]
+
+    def stitches(points, step=.011):
+        for a, b in zip(points, points[1:]):
+            n = int(math.dist(a, b) / step)
+            for i in range(n):
+                p = [a[k] + (b[k] - a[k]) * (i + .2) / n for k in range(3)]
+                q = [a[k] + (b[k] - a[k]) * (i + .75) / n for k in range(3)]
+                tube([p, q], .0009, thread, 4, False)
+    for z in (.03, .081):
+        tube(outline(-.337, -.143, 1.188, 1.352, z), .0036, edge, 6, False)
+    flap = [(-.34, 1.354), (-.34, 1.3), (-.318, 1.282), (-.27, 1.27), (-.24, 1.264), (-.21, 1.27), (-.162, 1.282), (-.14, 1.3), (-.14, 1.354)]
+    grid(lambda u, v: (-.34 + u * .2, 1.357 - v * (.057 + .036 * math.sin(math.pi * u) ** .7), .0975 + .004 * math.sin(math.pi * u) * math.sin(math.pi * v)),
+         24, 10, skin, lambda u, v: (u * .5, v * .25), .006)
+    lip = [(-.34 + u / 24 * .2, 1.357 - (.057 + .036 * math.sin(math.pi * u / 24) ** .7), .1) for u in range(25)]
+    tube(lip, .0034, edge, 6)
+    stitches([(x, y + .008, z + .001) for x, y, z in lip])
+    for x in (-.3, -.18):
+        block((x, 1.35, .086), (.022, .034, .012), edge, .004)
+        tube([(x + .008 * math.cos(i / 12 * TAU), 1.366 + .008 * math.sin(i / 12 * TAU), .09) for i in range(13)], .0018, gilt, 6, False)
+    lathe((-.24, 1.281, .104), [(0, 0), (.011, .002), (.009, .006), (0, .008)], gilt, 20)
+    block((-.24, 1.281, .114), (.006, .02, .006), gilt, .002)
     # a cloth bundle knotted over its nail
     lathe((.02, 1.34, .085), [(0, 0), (.07, .012), (.11, .06), (.105, .13), (.065, .19), (.022, .24), (.016, .262)], canvas, 20,
           ribs=lambda a: 1 + .07 * math.sin(a * 5) + .04 * math.sin(a * 9))
     lathe((.02, 1.585, .085), [(0, 0), (.022, .006), (.028, .022), (.018, .04), (0, .046)], canvas, 12, ribs=lambda a: 1 + .2 * math.sin(a * 3))
     for s in (-1, 1):
         tube([(.02, 1.6, .085), (.02 + s * .035, 1.66, .05), (.02, 1.71, .035)], lambda t: .014 - .007 * t, canvas, 8)
-    # a string bag of oranges
-    for i in range(5):
-        a = TAU * i / 5
-        tube([(.27, 1.586, .035), (.27 + .05 * math.cos(a), 1.36, .08 + .04 * math.sin(a)), (.27 + .06 * math.cos(a + .7), 1.27, .08 + .05 * math.sin(a + .7)),
-              (.27, 1.2, .08)], .0026, net, 4, False)
-    for dx, dy, dz in ((-.028, 1.255, .0), (.032, 1.262, .012), (.0, 1.31, -.01)):
-        lathe((.27 + dx, dy - .036, .08 + dz), [(0, 0), (.016, .003), (.028, .012), (.035, .025), (.037, .037), (.034, .05), (.026, .062), (.013, .07), (0, .072)], mat('orange', '#c8701e', .6), 20)
+    # a knotted string bag of oranges
+    centres = [(.242, 1.255, .08), (.302, 1.262, .092), (.27, 1.312, .07)]
+    for i in range(10):
+        a = TAU * i / 10
+        for turn in (1, -1):
+            pts = [(.27, 1.586, .035), (.27 + .012 * math.cos(a), 1.45, .06 + .01 * math.sin(a))]
+            for k, (rad, y) in enumerate(((.045, 1.35), (.066, 1.29), (.068, 1.24), (.048, 1.212), (.006, 1.196))):
+                b = a + turn * .32 * k
+                pts.append((.27 + rad * math.cos(b), y, .083 + rad * .72 * math.sin(b)))
+            tube(pts, .0016, net, 4, False)
+            lathe(tuple(pts[4]), [(0, -.003), (.003, 0), (0, .003)], net, 6)
+    skin_, green = mat('peel', rough=.45, image=True), mat('calyx', '#4f5a24', .8)
+    rnd = random.Random(31)
+    for x, y, z in centres:
+        prof = [(.0, -.033), (.015, -.031), (.028, -.022), (.0345, -.008), (.0355, .006), (.031, .02), (.02, .03), (.007, .0325), (0, .0305)]
+        phase = rnd.random() * TAU
+        lathe((x, y, z), prof, skin_, 40, ribs=lambda t: 1 + .022 * math.sin(t * 3 + phase) + .006 * math.sin(t * 11 + phase))
+        lathe((x, y + .0308, z), [(.0075, 0), (.004, .0022), (.0022, .005), (0, .0054)], green, 6, ribs=lambda t: 1 + .35 * abs(math.cos(t * 2.5)), smooth=False)
 
 
 common.reset()
