@@ -82,3 +82,4 @@ No database login: every line below still needs its score, note and image record
 | shop-tyres | 68.0% | Treaded flat tyre and spoked rim; dim light hides much of the tread |
 | shop-pumps | 72.0% | Wall pumps given grips, nozzles and clips; floor pump unchanged |
 | shop-inner-tubes | 72.0% | No change: tubes hang on pegs; plain smooth rings |
+| shop-cycle-spares | 76.0% | Verified: labelled cartons, tins, rims and spanner board on the walls |
