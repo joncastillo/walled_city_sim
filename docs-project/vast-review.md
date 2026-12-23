@@ -24,3 +24,4 @@ No database login: every line below still needs its score, note and image record
 | shop-crown | 76.0% | No change: printed cartons crisp; identical copies show the repeat |
 | shop-pearl | 76.0% | No change: printed cartons crisp and stacked |
 | shop-soy-sauce | 75.0% | Bottles rounded; labels legible, glass looks matt |
+| shop-harbour | 74.0% | No change: cartons on the side shelves read at play distance |
