@@ -8,6 +8,7 @@ import { operating } from './operating'
 import { checkup } from './checkup'
 import { brushmakers } from './brushes'
 import { altar } from './altar'
+import { kitchen } from './kitchen'
 import { brushHead, dough, steel, wood } from './things'
 
 type At = [number, number, number]
@@ -116,9 +117,6 @@ export const roomPeople: Record<string, () => T.Object3D> = {
   ...altar,
   // Sits up on the bench, as drawn, with cloth in her lap.
   seamstress: worker('clerk', '#c4885a', { lean: .22, nod: .25, hands: [[-.13, .84, .34], [.1, .84, .36]] }),
-  pincher1: worker('mum', '#c4885a', { held: 'dumpling', hands: [[-.08, .86, .34], [.08, .86, .34]] }),
-  pincher2: worker('clerk', '#b0764e', { held: 'dumpling', hands: [[-.1, .9, .3], [.1, .9, .3]] }),
-  pincher3: worker('elder', '#c49a6a', { held: 'dumpling' }),
-  cook2: () => figure({ who: 'barber', top: '#c2a25c', lean: .2, nod: .2, hands: [[-.16, 1.05, .36], [.16, 1.05, .36]] }),
-  roller: () => figure({ who: 'porter', top: '#b08058', lean: .3, nod: .25, hands: [[-.18, 1.0, .46], [.18, 1.0, .46]] }),
+  // The dumpling works (kitchen.ts).
+  ...kitchen,
 }
