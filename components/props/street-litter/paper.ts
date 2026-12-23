@@ -27,7 +27,7 @@ function soil(c: CanvasRenderingContext2D, w: number, h: number, r: () => number
   }
 }
 
-const sheet = (map: T.Texture) => new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: .5 })
+const sheet = (map: T.Texture) => new T.MeshLambertMaterial({ map, color: '#cfc9bd', side: T.DoubleSide, alphaTest: .5 })
 
 export function newsprint(n: number) {
   const r = random(331 + n * 53)
