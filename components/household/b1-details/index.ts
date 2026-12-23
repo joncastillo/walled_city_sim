@@ -224,6 +224,13 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.TorusGeometry(.017, .0045, 6, 14), '#8f928a', mid.x, y - .045, z + .012, .35)
     add(new T.BoxGeometry(.044, .04, .018), '#9a7a34', mid.x, y - .075, z + .012, .35)
   },
+  brushwheel: ({ add, stain, box, mid, size }) => {
+    // Clippings of bristle and wood dust thrown off the wheel onto the floor in front.
+    const z = box.max.z + .06
+    stain(mid.x, .005, mid.z, size.x * 1.3, size.z * 1.5, '#0c0a08')
+    stain(mid.x, .007, z, size.x, .34, '#7a6440')
+    for (let i = 0; i < 70; i++) add(new T.BoxGeometry(.035 + i % 3 * .012, .003, .004), i % 3 ? '#b08d57' : '#d9caa2', mid.x + Math.sin(i * 2.4) * size.x * .5 * (i % 7) / 6, .006 + i % 4 * .001, z + Math.cos(i * 1.7) * .15, .9).rotation.y = i * 1.3
+  },
   cordcoil: ({ add, rod, stain, box, mid, size }) => {
     // The coil hangs from a nail; its cut end trails below and it shades the wall behind.
     const back = box.min.z
