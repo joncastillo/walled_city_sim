@@ -4,7 +4,6 @@ import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { shops } from './shops'
-import { lorry } from './vehicles'
 import { parkedVehicles } from './parked'
 import { diningTable } from '../../../components/street/dining-table'
 import { tag } from '../../../engine/tag'
@@ -148,16 +147,7 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     for (const s of [-1, 1]) add(new T.BoxGeometry(.025, .025, deep).rotateX(.35), '#3a3d3a', x + s * (wide / 2 - .05), y - .29, back - deep / 2)
   }
 
-  // Small parked lorries along the kerb (U23-02, U24-02).
-  const parkedLorry = (x: number, color: string) => {
-    const z = -3.9, truck = lorry(color)
-    truck.position.set(x + 2, 0, z)
-    root.add(truck)
-    blockers.push({ x, z, hw: 2.15, hd: .9 })
-  }
   parkedVehicles(root, blockers, low)
-  parkedLorry(-31, '#4a6a7c')
-
 
   bakery(24.8, 1.15); basins(-10, 1.15)
   if (!low) { bakery(-37, 1.15); basins(36, 1.15) }
