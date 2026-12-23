@@ -56,6 +56,17 @@ export function stairwell(room: T.Group, width: number, number: string) {
   // A low lintel over the doorway, and jambs a hand proud of the wall.
   put([width + .1, .86, .16], [0, 2.53, .03], concrete)
   for (const side of [-1, 1]) put([.07, 2.1, .12], [side * (width / 2 + .005), 1.05, 0], concrete)
+  // Grit and paper swept into the tread corners, and a surface conduit clipped up the wall to the bulb.
+  const grit = new T.MeshStandardMaterial({ color: '#2e2a22', roughness: 1 }), scrap = new T.MeshStandardMaterial({ color: '#9b9582', roughness: .9 })
+  for (let k = 0; k < 10; k++) {
+    const y = k * rise + .006, z = .1 + k * going
+    for (const s of [-1, 1]) put([.07 + r() * .08, .012 + r() * .014, .09 + r() * .07], [s * (clear / 2 - .06), y + rise, z + going - .07], grit)
+    if (r() < .55) put([.07 + r() * .05, .004, .05 + r() * .03], [(r() - .5) * clear * .7, (k + 1) * rise + .003, z + .1 + r() * .08], scrap).rotation.y = r() * 3
+  }
+  const run = -width / 2 + .055
+  rod(room, [run, 1.35, .09], [run, 2.3, 1.1], .012, '#8a887c', 6)
+  rod(room, [run, 1.35, .09], [run, .05, .09], .012, '#8a887c', 6)
+  put([.05, .13, .09], [run, 1.35, .09], new T.MeshStandardMaterial({ color: '#6d6b60', roughness: .7 }))
   const rail = width / 2 - .09
   rod(room, [rail, .95, .12], [rail, 2.85, 2.4], .018, '#4b443a')
   for (const k of [0, 4, 8]) rod(room, [rail, (k + 1) * rise, .1 + k * going + .05], [rail, .95 + k * going * rise / going + .02, .1 + k * going + .05], .012, '#4b443a')
