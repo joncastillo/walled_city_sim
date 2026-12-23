@@ -35,10 +35,11 @@ try {
   await page.addInitScript(() => {
     window.requestAnimationFrame = callback => { window.frame = callback; return 1 }
   })
+  if (args.includes('--captions')) await page.addInitScript(() => localStorage.setItem('subtitles', 'on'))
   await page.goto(server.resolvedUrls.local[0] + '?start=provisions')
   await page.waitForFunction(() => window.frame !== undefined, null, { polling: 100, timeout: 240000 })
   await page.evaluate(async () => (await import('/materials/scans.ts')).scansReady())
-  await page.addStyleTag({ content: '#panel, #inspect, #directions, #thought, h1, footer, #pad, header { display: none !important }' })
+  await page.addStyleTag({ content: '#panel, #panel-toggle, button, #inspect, #directions, #thought, h1, footer, #pad, header { display: none !important }' })
   await page.evaluate(({ eye, aim, fov, mei }) => {
     window.clock = 0
     window.step = (n, at) => {
