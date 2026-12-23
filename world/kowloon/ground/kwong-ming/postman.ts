@@ -6,6 +6,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { bareBlock } from '../../../../components/architecture/bare-block'
 import { steelDoor } from '../../../../components/architecture/steel-door'
+import { cabinetHardware, cabinetStand } from '../../../../components/electrical/street-cabinet'
 import { paper } from '../../../../components/signs/notice'
 import { box,random,rod,wire } from '../../../../engine/objects'
 
@@ -116,8 +117,10 @@ export function servicePassage(g:T.Group) {
   const cabinet = g.children.length
   // A distribution cabinet on legs projects past the return wall.
   box(g,[.764,1.38,-7.63],[.42,1.46,.71],cabinetFinish(.71,1.46,42))
+  cabinetStand(g,[.61,.91],-7.39,.06,.66,steel)
+  cabinetStand(g,[.61,.91],-7.89,.06,.66,steel)
+  cabinetHardware(g,[.764,1.38,-7.63],{width:.42,height:1.46,depth:.71,door:.381},cabinetFinish(.39,.3,77),steel,rust)
   for(const x of [.61,.91]) {
-    rod(g,[x,.06,-7.39],[x,.72,-7.39],.029,steel)
     wire(g,[[x,2.05,-7.6],[x,2.28,-7.61],[1.24,2.68,-7.69]],.023)
   }
   box(g,[.767,1.39,-7.259],[.39,1.41,.024],cabinetFinish(.39,1.41,19))
