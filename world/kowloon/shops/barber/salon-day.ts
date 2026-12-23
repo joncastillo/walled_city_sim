@@ -245,25 +245,29 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   walk('home')
   const wind = { R: scalp(1.25, .95, .012), L: scalp(.45, .95, .02), turnR: onHair('R', 1.25, .95, .7), turnL: onHair('L', .45, .95, -.5),
     lean: -.38, nod: -.3, hip: .012, tilt: .1, gripR: .6, gripL: .45 }
-  act('wind the roller', 'home', 8, [
+  act('wind the roller', 'home', 9.5, [
     [1.4, { ...wind, R: scalp(1.25, .95, .07), L: scalp(.45, .95, .04) }],
     [2.2, wind],
-    // Half way he sits back to judge it, hands lifted off and head on one side.
-    [3.3, {}],
-    [3.9, { R: scalp(1.3, .85, .08), L: scalp(.45, .9, .07), lean: -.14, tilt: -.2, hip: .05, nod: -.18, brows: .6, smile: .5, gripR: .4, gripL: .15 }],
-    [4.7, { ...wind, tilt: .14 }],
-    [5.6, { ...wind, R: scalp(1.3, .8, .006), L: scalp(.5, .85, .012) }],
-    [5.9, { holdR: null }],
-    [6.5, { R: scalp(1.35, .8, .03), gripR: .8 }],
+    [3.2, {}],
+    // Half way he straightens up to tell her something: the roller held high, a hand on his chest.
+    [4.3, { ...heart, R: own(.34, 1.33, -.28), turnR: mine('R', [.1, 1, -.35], [-1, .1, -.2]), lean: .03, turn: .16, nod: -.1, tilt: -.22, hip: .065, brows: .85, smile: .9, gripR: .55 }],
+    [5.1, { tilt: .2, hip: -.035, brows: .4 }],
+    [5.7, { tilt: -.16, hip: .05, brows: .8 }],
+    [6.7, { ...wind, turn: 0, smile: .3, brows: .1, tilt: .14 }],
+    [7.4, { ...wind, R: scalp(1.3, .8, .006), L: scalp(.5, .85, .012) }],
+    [7.6, { holdR: null }],
+    [8.2, { R: scalp(1.35, .8, .03), gripR: .8 }],
   ], {
     client: 'watch',
     wave(t, pose) {
-      // Turn, shift the fingers, turn again.
-      const judging = ease((t - 3.3) / .3) * ease((4.7 - t) / .3)
-      const w = ease((t - 2.2) / .5) * ease((5.6 - t) / .5) * (1 - judging), turn = Math.sin((t - 2.2) * 5.2)
+      // Turn, shift the fingers, turn again, and not while he talks.
+      const chat = ease((t - 3.7) / .4) * ease((6.1 - t) / .4)
+      const w = ease((t - 2.2) / .5) * ease((7.4 - t) / .5) * (1 - ease((t - 3) / .3) * ease((6.7 - t) / .3)), turn = Math.sin((t - 2.2) * 5.2)
       rock('R', pose, .85 * turn * w)
       rock('L', pose, -.18 * turn * w)
       shake('R', pose, 0, .016 * turn * w, .006 * Math.cos((t - 2.2) * 5.2) * w)
+      shake('R', pose, .025 * chat * Math.sin(t * 5), .02 * chat * Math.sin(t * 3.4), 0)
+      pose.gasp += .55 * chat * Math.max(0, Math.sin(t * 12.5)) * (.6 + .4 * Math.sin(t * 4.1))
     },
   })
   act('take the comb from his ear', 'home', 2.2, [[1.05, { ...behindEar, tilt: -.14, smile: .6 }], [1.15, { holdR: 'comb' }]])
