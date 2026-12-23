@@ -180,6 +180,15 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
       c.fillStyle = g; c.fillRect(0, 0, 64, 96)
       for (const [x, y] of [[50, 30], [12, 50]]) { const d = c.createRadialGradient(x, y, 0, x, y, 22); d.addColorStop(0, 'rgba(10,8,13,.8)'); d.addColorStop(1, 'rgba(10,8,13,0)'); c.fillStyle = d; c.fillRect(0, 0, 64, 96) }
     }) }))
+    // Shards left in two broken panes, and an iron stay hooked across the foot.
+    const glass = new T.MeshStandardMaterial({ color: '#8c8794', roughness: .18, metalness: .35, side: T.DoubleSide })
+    for (const [x, y, sx, sy] of [[-.32, .26, .09, .1], [-.2, .47, -.06, -.07], [.2, .46, .1, -.09], [.44, .25, -.08, .12]]) {
+      const shard = new T.Shape(); shard.moveTo(0, 0); shard.lineTo(sx, 0); shard.lineTo(sx * .2, sy * .55); shard.lineTo(0, sy)
+      const m = new T.Mesh(new T.ShapeGeometry(shard), glass); m.position.set(x * w, y * h, .062); o.add(m)
+    }
+    const stay = worn('#3f2c22')
+    bar([-w * .42, -h * .4, .082], [w * .3, -h * .33, .082], .006, stay)
+    for (const x of [-.42, .3]) at(x * w, -h * (x < 0 ? .4 : .33), .08, .026, .03, .012, stay)
     // A coil of dark wire and a rag hang at the upper left.
     const loop = new T.Mesh(new T.TorusGeometry(.045, .008, 6, 18), worn('#1c1a1e')); loop.position.set(-w / 2 - .06, h * .47, .14); o.add(loop)
     wire(o, [[-w / 2 - .06, h / 2 + .14, .13], [-w / 2 - .09, h * .3, .14], [-w / 2 - .05, h * .12, .135]], .006, '#1c1a1e')
