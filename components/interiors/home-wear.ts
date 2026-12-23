@@ -2,7 +2,7 @@
 // Laid over the shell and furniture by world position, so meshes and baked UVs stay as they are.
 // It reads each surface's own colour to tell timber, steel, enamel and cloth apart.
 import * as T from 'three'
-import { weathered } from '../../../../components/architecture/b1-parts/weather'
+import { weathered } from '../architecture/b1-parts/weather'
 
 const n = (v: number) => v.toFixed(3)
 

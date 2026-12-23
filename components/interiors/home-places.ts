@@ -1,7 +1,7 @@
 // Fittings on 5/F (the family home) that belong to no piece of furniture: the two closets, the stair, a wall and a window.
 // Each is set against the surface a ray finds, so it touches its wall or tread.
 import * as T from 'three'
-import { box, rod, paint, type XYZ } from '../../../../engine/objects'
+import { box, rod, paint, type XYZ } from '../../engine/objects'
 
 const iron = '#2e2b26', steel = '#66675f', wood = '#5c3f29', paper = '#a99f86', enamel = '#aaa89c'
 
