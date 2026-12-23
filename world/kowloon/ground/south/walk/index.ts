@@ -294,6 +294,22 @@ function dressing(g: T.Group, iron: T.Material) {
   const [bench, crates, bins] = streetFurniture
   const said = sections(g)
   slatBench(g, bench, iron)
+  // Someone has left a folded newspaper and a palm leaf fan on the seat.
+  const news = canvasMap(128, 96, c => {
+    const r = random(2211)
+    c.fillStyle = '#bdb6a0'; c.fillRect(0, 0, 128, 96)
+    c.fillStyle = '#2e2b25'; c.fillRect(8, 7, 112, 12)
+    for (let y = 26; y < 90; y += 5) for (const x of [8, 48, 88]) c.fillRect(x, y, 20 + r() * 14, 2)
+    c.fillStyle = '#6e6a5f'; c.fillRect(48, 26, 36, 28)
+  })
+  const paper = box(g, [bench.west + .42, .462, (bench.north + bench.south) / 2], [.3, .014, .22], new T.MeshStandardMaterial({ map: news, roughness: .95 }))
+  paper.rotation.y = .28
+  const palm = new T.MeshStandardMaterial({ color: '#b59a5e', roughness: .85 })
+  const leaf = new T.Mesh(new T.CylinderGeometry(.11, .11, .007, 24), palm)
+  leaf.position.set(bench.east - .42, .46, (bench.north + bench.south) / 2)
+  leaf.scale.x = .85
+  g.add(leaf)
+  rod(g, [bench.east - .34, .462, (bench.north + bench.south) / 2], [bench.east - .2, .462, (bench.north + bench.south) / 2 + .05], .009, '#8a6a34', 8)
   said('shop-bench')
   delivery(g, crates.west, crates.north)
   //<bins
