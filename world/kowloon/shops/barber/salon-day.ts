@@ -153,8 +153,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const lerp = (a: Broom, b: Broom, t: number): Broom => ({ foot: a.foot.clone().lerp(b.foot, t), top: a.top.clone().lerp(b.top, t) })
   const atRest = (): Broom => ({ foot: stowedBase.clone(), top: stowedGrip.clone() })
   // How far the top of the carried broom is swung aside, set each frame.
-  let broomSway = 0
-  const carried = (): Broom => ({ foot: model.localToWorld(v(.11, .06, -.4)), top: model.localToWorld(v(.07 + .16 * broomSway, 1.1 + .03 * Math.abs(broomSway), -.29)) })
+  let broomSway = 0, broomIn = 0
+  const carried = (): Broom => ({ foot: model.localToWorld(v(.11, .06, -.4 + .08 * broomIn)), top: model.localToWorld(v(.07 + .16 * broomSway, 1.1 + .03 * Math.abs(broomSway), -.29 + .03 * broomIn)) })
   // Both fists closed round the handle, thumbs up it, fingers coming round from each side.
   const round = (side: 'L' | 'R', now: () => Broom): Turn => () => {
     const { foot, top } = now(), thumb = top.clone().sub(foot).normalize()
@@ -943,6 +943,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // and chest leaning the other way.
     const partner = beat.name === 'walk broom to sweep' ? ease((t - 1.3) / .6) * ease((3.7 - t) / .6) : 0
     broomSway = Math.sin((t - 1.3) * 4.4) * partner
+    // As he turns out of the corner the broom comes in closer, clear of the wall.
+    broomIn = beat.name === 'walk broom to sweep' ? ease((t - .3) / .6) * ease((2.1 - t) / .6) : 0
     bones.head.rotation.z += .26 * broomSway
     bones.torso.rotation.z += .09 * broomSway
     broomNow = beat.broom ? beat.broom(t) : toolR === 'broom' ? carried() : null
