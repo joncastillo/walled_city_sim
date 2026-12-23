@@ -1,6 +1,7 @@
 # Tailoring of the hung washing, laid on the panels mei-wash.py draws. A panel is f(s, v) -> (x, y, z) in the
 # garment's frame: s across it (-1..1), v down it.
 import math
+import garments
 
 
 def patch(hung, f, lift, s0, s1, v0, v1, finish, stitch, flap=False, button=False, point=0.0, flip=None):
@@ -42,7 +43,7 @@ def trouser_leg(hung, front, back, side, body, style):
     hung.line([lip(i / 10, 1) for i in range(11)], body, .0027)
     if style == 'work' and side < 0:
         # A square of newer cloth mending the knee.
-        patch(hung, front, .0034, -.6, .55, .52, .66, body, body, flip=side > 0)
+        patch(hung, front, .0042, -.68, .6, .5, .67, body, garments.plain("mg-button", "#e4dcc6", .35), flip=side > 0)
 
 
 def fly(hung, front, body):

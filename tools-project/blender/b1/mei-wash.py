@@ -474,7 +474,8 @@ def first():
     h = Hung(-.5, 0, 5)
     shaded(h, lambda: h.towel(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c'), front=.46, back=.34, thick=True), foot=-.46, half=.12)
     h = Hung(.17, .2, 8)
-    shaded(h, lambda: h.trousers(cloth('navy', '#33415c'), long=.62), foot=-.62, half=.14)
+    shaded(h, lambda: h.trousers(cloth('navy', '#33415c'), long=.62, style='work'), foot=-.62, half=.14,
+           fade=.2, damp=.14, soil=.1)
     h = Hung(.565, -.34, 11)
     shaded(h, lambda: h.shirt(cloth('floral', '#a86a62'), cloth('collar', '#d4cbb4'), long=.48, sleeve=.17, half=.162, waist=.13,
                               pocket=False, tail=.012), foot=-.55)

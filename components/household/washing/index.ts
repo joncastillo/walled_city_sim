@@ -39,7 +39,7 @@ const twill = (c: CanvasRenderingContext2D, r: () => number) => {
     c.strokeStyle = 'rgba(255,240,214,.17)'; c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 256, 256); c.stroke()
     c.strokeStyle = 'rgba(12,10,16,.2)'; c.beginPath(); c.moveTo(i + 2, 0); c.lineTo(i + 258, 256); c.stroke()
   }
-  for (let i = 0; i < 260; i++) { c.fillStyle = i % 2 ? 'rgba(255,244,220,.2)' : 'rgba(20,16,20,.18)'; c.fillRect(r() * 256, r() * 256, 1 + r(), 3 + r() * 11) }
+  for (let i = 0; i < 260; i++) { c.fillStyle = i % 2 ? 'rgba(255,244,220,.11)' : 'rgba(20,16,20,.15)'; c.fillRect(r() * 256, r() * 256, 1 + r(), 3 + r() * 9) }
 }
 const washPrints: Record<string, () => T.MeshStandardMaterial> = {
   stripe: () => print('stripe', '#a9bccb', c => bars(c, false, 16, [[0, 5, '#5d7c9c'], [8, 1, '#e4e2d8']])),
