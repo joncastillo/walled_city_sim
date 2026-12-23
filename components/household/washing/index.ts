@@ -86,6 +86,7 @@ const washPrints: Record<string, () => T.MeshStandardMaterial> = {
   blue: () => print('blue', '#5e8991', c => bars(c, true, 128, [[20, 8, '#cfd6c4'], [36, 3, '#cfd6c4']])),
   collar: () => print('collar', '#d4cbb4'),
   // A little of its own colour, as lit() gives the cloth round it, or it reads as a black hole.
+  pen: () => { const m = solid('#2d4f9e', .35); m.emissive.copy(m.color).multiplyScalar(.14); return m },
   button: () => { const m = solid('#b0a58a', .6); m.emissive.copy(m.color).multiplyScalar(.14); return m },
 }
 // Garments modelled in Blender, dressed in those prints. False where the parts are not loaded.
@@ -94,7 +95,7 @@ export function washing(g: T.Group, name: string) {
   g.traverse(o => {
     if (!(o instanceof T.Mesh)) return
     const key = /^sw-mg-([a-z]+)/.exec((o.material as T.Material).name)?.[1]
-    if (key) o.material = key === 'button' ? washPrints[key]() : lit(washPrints[key]())
+    if (key) o.material = key === 'button' || key === 'pen' ? washPrints[key]() : lit(washPrints[key]())
     // Thin cloth shadows itself in black bands; like the curtain, it takes and casts none.
     o.castShadow = o.receiveShadow = false
   })

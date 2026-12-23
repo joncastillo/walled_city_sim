@@ -98,3 +98,41 @@ def lettering(hung, at_):
     faces = [((j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1, j * n + i) for j in range(nv) for i in range(nu)]
     uvs = [[((k % n) / nu, (k // n) / nv) for k in f] for f in faces]
     garments.common.mesh('cloth', verts, faces, uvs, garments.plain('mg-towelword', '#a02c22', .95))
+
+
+def cuff(hung, end, finish):
+    """A buttoned cuff sewn to the foot of a long sleeve. end is the sleeve's last ring of points."""
+    pts = [garments.Vector(p) for p in end]
+    mid = sum(pts, garments.Vector()) / len(pts)
+
+    def ring(drop, grow):
+        # game coordinates: y is up
+        return [tuple(mid + (p - mid) * grow - garments.Vector((0, drop, 0))) for p in pts]
+    rows = [ring(-.006, 1.07), ring(.014, 1.05), ring(.034, 1.02), ring(.046, 1.0)]
+    garments.sheet(rows, finish, .3, closed=True)
+    for k, r in ((0, .0028), (1, .001), (2, .001), (3, .0028)):
+        garments.tube(rows[k] + [rows[k][0]], r, finish, 3, .3)
+    # One button on each face of the cuff's middle row.
+    for face in (1, -1):
+        local = [hung.local(garments.common.at(p)) for p in rows[1]]
+        x, y, z = max(local, key=lambda q: face * q[2])
+        hung.button(x, y - .004, z + face * .002, .0055, face)
+
+
+def yoke(hung, front, back, finish):
+    """The double row of stitching where the yoke joins the back, and the two shoulder seams on the front."""
+    for v, r in ((.15, .0026), (.166, .001)):
+        hung.line([(x, y, z - .0014) for x, y, z in [back(i / 14 * 1.9 - .95, v) for i in range(15)]], finish, r)
+    for s in (-1, 1):
+        hung.line([(x, y, z + .0014) for x, y, z in [front(s * (.3 + .65 * i / 8), .035 + .03 * i / 8) for i in range(9)]], finish, .0022)
+
+
+def pen(hung, half):
+    """A ball pen clipped in the chest pocket: a clear barrel, a blue cap and its clip over the pocket's edge."""
+    cap = garments.plain('mg-pen', '#2d4f9e', .35)
+    x, y = .5 * half, -.198
+    z = .031
+    hung_pts = lambda ys: [hung.p(x, y + d, z) for d in ys]
+    garments.tube(hung_pts((-.035, .012)), .0042, garments.plain('mg-button', '#e4dcc6', .35), 8, .3)
+    garments.tube(hung_pts((.012, .038, .042)), lambda t: .0052 if t < .9 else .002, cap, 8, .3)
+    hung.line([(x, y + .036, z + .005), (x, y + .03, z + .0085), (x, y - .004, z + .0085)], cap, .0028, 5)

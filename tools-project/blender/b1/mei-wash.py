@@ -99,7 +99,7 @@ class Hung:
         self.hook(neck_y - .006)
 
     # ------------------------------------------------------------------ shirt and blouse
-    def shirt(self, body, trim, long=.64, sleeve=.5, half=.185, waist=.158, collar=True, pocket=True, tail=.035, neck=.052, folds=1.0, band_neck=False, drag=1.0):
+    def shirt(self, body, trim, long=.64, sleeve=.5, half=.185, waist=.158, collar=True, pocket=True, tail=.035, neck=.052, folds=1.0, band_neck=False, drag=1.0, tailored=False):
         top, shoulder = -.075, .085   # neck height; half neck width; fall of the shoulder
         self.hanger(half - .036, top + .002, shoulder - .006)
 
@@ -148,12 +148,12 @@ class Hung:
         # then hangs beside the body and ends in a cuff.
         for side in (-1, 1):
             shoulder_y = top - shoulder
-            a = Vector((side * (half - .038), shoulder_y + .003))          # outer edge, at the shoulder seam
+            a = Vector((side * (half - (.052 if tailored else .038)), shoulder_y + (.018 if tailored else .003)))
             b = Vector((side * (half - .03), shoulder_y - .135))          # inner edge, under the arm
             wy = shoulder_y - sleeve
             oa, ob = Vector((side * (half + .058), wy + .004)), Vector((side * (half - .004), wy - .006))
-            bulge = Vector((side * (half + .036), shoulder_y - .034))
-            rows, steps = [], 18
+            bulge = Vector((side * (half + (.028 if tailored else .036)), shoulder_y - (.022 if tailored else .034)))
+            rows, steps = [], 36 if tailored else 18
             for j in range(steps + 1):
                 t = j / steps
                 outer = a * (1 - t) ** 2 + bulge * 2 * t * (1 - t) + oa * t * t
@@ -165,6 +165,9 @@ class Hung:
                     q = TAU * k / 14 * side
                     crease = (.006 * math.sin(q * 2 + t * 21 + self.phase) * math.exp(-((t - .5) / .15) ** 2)
                               + .0028 * self.n(q, t * 8, side + 5))
+                    if tailored:   # creases stacked in the crook of the elbow and above the cuff
+                        crease += (.0046 * math.sin(t * 84 + q * 1.3 + side) * math.exp(-((t - .52) / .09) ** 2)
+                                   + .0036 * math.sin(t * 70 - q * 2) * math.exp(-((t - .85) / .07) ** 2))
                     c = math.cos(q)
                     p = mid + ax * c * (1 + .08 * self.n(t * 7, side))
                     row.append(self.p(p.x, p.y, math.sin(q) * (deep + crease) + .006 * t))
@@ -173,7 +176,9 @@ class Hung:
             garments.tube(rows[0] + [rows[0][0]], .0024, body, 3, UV)     # armhole seam
             end = rows[-1]
             garments.tube(end + [end[0]], .0022, trim, 3, UV)
-            if sleeve > .3:                                               # a buttoned cuff band
+            if tailored:
+                mei_details.cuff(self, end, trim)
+            elif sleeve > .3:                                               # a buttoned cuff band
                 up = rows[-3]
                 garments.sheet([up, end], trim, UV, closed=True)
                 garments.tube(up + [up[0]], .0022, trim, 3, UV)
@@ -213,6 +218,8 @@ class Hung:
         else:
             self.line([(neck * 1.15 * math.sin(a), top + .002 - .052 * math.cos(a) ** 1.0, .006 + .016 * math.cos(a)) for a in [math.pi * (i / 12 - .5) for i in range(13)]], trim, .0042, 6)
 
+        if tailored:
+            mei_details.yoke(self, front, back, body)
         # Button band down the front, with its two rows of stitching.
         depth = long + tail - .03
         def band(u, v):
@@ -437,7 +444,7 @@ class Hung:
                 x *= 1 - .13 * math.exp(-((low - .09) / .075) ** 2)
                 fold += (math.sin(s * 11.5 - self.phase + low * 7) * .0085 * grow
                          + .012 * math.sin(s * 3 + low * 16) * math.exp(-((low - .24) / .13) ** 2) * grow)
-                fold *= 1 - .45 * math.exp(-((low - .2) / .075) ** 2)      # the greeting lies fairly flat
+                fold *= 1 - .72 * math.exp(-((low - .2) / .08) ** 2)      # the greeting lies fairly flat
                 y -= .022 * s * (low / front) ** 2 * (1 if d < 0 else -1)
                 x += .012 * (low / front) ** 2 * math.sin(self.phase)
             return x, y, z + fold
@@ -490,7 +497,11 @@ def finish_set(name, items):
 def first():
     stripe, white = cloth('stripe', '#8ea6b8'), cloth('white', '#d8d3c4')
     h = Hung(-.19, .26, 3)
-    shaded(h, lambda: h.shirt(stripe, stripe, long=.55, sleeve=.47), foot=-.66)
+
+    def striped():
+        h.shirt(stripe, stripe, long=.55, sleeve=.45, tailored=True, drag=1.2)
+        mei_details.pen(h, half=.185)
+    shaded(h, striped, foot=-.66, fade=.08, damp=.14, soil=.15, collar=(-.075, .056))
     h = Hung(-.5, 0, 5)
     shaded(h, lambda: h.towel(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c'), front=.46, back=.34, thick=True), foot=-.46, half=.12)
     h = Hung(.17, .2, 8)
