@@ -229,7 +229,7 @@ def casement(x0, x1, y0, y1, depth, at, out, finish, hinge_left):
     part(w - .08, h - .09, .004, mx, (y0 + y1) / 2, depth + .006, glass, fit=(0 if along_x else 2, 1), bevel=0)
     lx = x1 - .028 if hinge_left else x0 + .028
     part(.013, .1, .012, lx, y0 + h * .4, depth - .02, steel, bevel=.002)
-    part(.012, .012, .028, lx, y0 + h * .4 - .045, depth - .032, steel, bevel=.002)
+    part(.012, .012, .012, lx, y0 + h * .4 - .045, depth - .024, steel, bevel=.002)  # short of the curtain
     hx = x0 + .006 if hinge_left else x1 - .006
     for y in (y0 + .13, y1 - .13):
         part(.014, .085, .016, hx, y, depth - .016, steel, bevel=.002)

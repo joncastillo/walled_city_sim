@@ -880,7 +880,7 @@ def washstand():
         tube([(x, 0, .4), (x, .7, .39)], .017, dark(), 8, grime=g)
         for y in (.3, .69):
             tube([(x, y, .1), (x, y, .39)], .013, wood(), 6)
-    for z in (.11, .385):
+    for z in (.066, .434):  # outside the basin, not through it
         block((0, .69, z), (.47, .04, .03), wood(), .006, along='x')
     block((0, .3, .245), (.44, .018, .28), wood(), .004, along='x', grime=g)
     tube([(-.22, .9, .09), (.22, .9, .09)], .009, wood(), 6)
@@ -961,7 +961,7 @@ def hung_bags():
     skin = mat('leather', rough=.42, image=True)
     edge, thread, gilt = mat('piping', '#3d141b', .4), mat('stitch', '#c9a878', .8), mat('gilt', rough=.35, metal=.35, image=True)
     tube([(-.3, 1.352, .058), (-.268, 1.52, .04), (-.245, 1.618, .032), (-.235, 1.63, .033), (-.212, 1.52, .04), (-.18, 1.352, .058)], .0055, skin, 8)
-    block((-.24, 1.27, .055), (.2, .17, .075), skin, .032)
+    block((-.24, 1.27, .055), (.2, .17, .075), skin, .012)
 
     def outline(x0, x1, y0, y1, z, c=.028):
         return [(x0 + c, y0, z), (x1 - c, y0, z), (x1 - c * .3, y0 + c * .3, z), (x1, y0 + c, z), (x1, y1 - c, z), (x1 - c * .3, y1 - c * .3, z),
@@ -974,8 +974,8 @@ def hung_bags():
                 p = [a[k] + (b[k] - a[k]) * (i + .2) / n for k in range(3)]
                 q = [a[k] + (b[k] - a[k]) * (i + .75) / n for k in range(3)]
                 tube([p, q], .0009, thread, 4, False)
-    for z in (.03, .081):
-        tube(outline(-.337, -.143, 1.188, 1.352, z), .0036, edge, 6, False)
+    for z in (.021, .089):  # sewn into the two face edges
+        tube(outline(-.337, -.143, 1.188, 1.352, z, .012), .0036, edge, 6, False)
     flap = [(-.34, 1.354), (-.34, 1.3), (-.318, 1.282), (-.27, 1.27), (-.24, 1.264), (-.21, 1.27), (-.162, 1.282), (-.14, 1.3), (-.14, 1.354)]
     grid(lambda u, v: (-.34 + u * .2, 1.357 - v * (.057 + .036 * math.sin(math.pi * u) ** .7), .0975 + .004 * math.sin(math.pi * u) * math.sin(math.pi * v)),
          24, 10, skin, lambda u, v: (u * .5, v * .25), .006)
