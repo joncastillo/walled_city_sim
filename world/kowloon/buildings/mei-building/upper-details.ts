@@ -32,6 +32,15 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'toilet-walls': [6, ({ add, rod, stain, floor }) => {
+    for (const t of toilets) {
+      const mid = (t.west + t.east) / 2
+      for (const s of [-1, 1]) stain(mid + s * .48, floor + .2, t.north - .006, .3, .5, '#120e08', '-z')
+      rod([[mid + .37, floor + 1.45, t.north - .012], [mid + .41, floor + 1.45, t.north - .02], [mid + .45, floor + 1.4, t.north - .012]], .004, '#54402e')
+      add(new T.TorusGeometry(.012, .003, 5, 12), '#54402e', mid + .37, floor + 1.45, t.north - .008, .5)
+      stain(mid, floor + 2.28, t.north - .006, .9, .36, '#241c0e', '-z')
+    }
+  }],
   'toilet-shower': [6, ({ add, rod, stain, floor }) => {
     for (const t of toilets) {
       const x = t.east - .06, z = t.south - .2
