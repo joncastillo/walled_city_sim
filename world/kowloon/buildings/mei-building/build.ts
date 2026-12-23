@@ -211,7 +211,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   function washPart(n: number, name: string) {
     // 10/F is the one upper floor walked into. It has no light bake for the painted walls and door, which glare, so it
     // takes the fittings only.
-    if (n < 1 || (n > 3 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
+    if (n < 1 || (n > 4 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
@@ -220,7 +220,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     return true
   }
 
-  // The toilets on the first three floors and the fittings on 10/F are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
+  // The toilets on the first four floors and the fittings on 10/F are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
   // built so the floor's light bake, matched by mesh count, stays valid, and is hidden once the part is in.
   function modelled(n: number, t: typeof toilets[number], name: string, standIn: () => void) {
     const at = g.children.length
@@ -339,7 +339,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
-      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n === 2 || n === 3))
+      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n >= 2 && n <= 4))
       if (n <= 1) g.add(stairLeaves(n, entry))
       // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
       const blocks = g.children.length
@@ -505,7 +505,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   for (let n = 0; n <= top; n++) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
-  for (const n of [2, 3]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  for (const n of [2, 3, 4]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
   if (fitted.rooms) tileTheatre(g, [inside, outer])
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
