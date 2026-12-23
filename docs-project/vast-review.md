@@ -180,3 +180,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-cupboard | 84.0% | cornice, dentils, scalloped apron and shelf paper, clear panes with one cracked and gummed, key, painted china, worn shellac; storage pieces split into their own module; DB record pending |
 | b1-3f-sewing-cuttingtable | 85.0% | uneven, askew hem with deeper folds; patterns with stitch lines, notches, darts, grain arrows and lettering; chalk lines, tape measure, pincushion and loose pins; DB record pending |
 | nb-barber-pole | 84.0% | plated collars, domed finial and drip boss |
+| nb-bicycles | 70.0% | floor contact shade under each parked and upturned bicycle |
