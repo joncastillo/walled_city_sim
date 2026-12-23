@@ -259,7 +259,12 @@ function lattice(o: T.Group) {
   o.add(screen)
   for (let i = 0; i < 34; i++) {
     const x = .15 + i * .011, top = 1.62 - i * .003 + r() * .09, z = .045 + (i % 2) * .012 + i * .004
-    wire(screen, [[x, .06 + r() * .05, z], [x + (r() - .5) * .025, .55, z + (r() - .5) * .016], [x + (r() - .5) * .028, 1.05, z], [x + (r() - .5) * .02, top, z]], .0038 + r() * .002, ['#3f3a2e', '#6f6854', '#26231d'][i % 3])
+    const radius = .0046 + r() * .0022, shade = ['#4a432f', '#7d7152', '#2d281d', '#665a3a'][i % 4]
+    const low: [number, number, number] = [x + (r() - .5) * .025, .4 + r() * .3, z + (r() - .5) * .016]
+    const high: [number, number, number] = [x + (r() - .5) * .028, .9 + r() * .35, z]
+    wire(screen, [[x, .06 + r() * .05, z], low, high, [x + (r() - .5) * .02, top, z]], radius, shade)
+    // Each split cane keeps the swollen rings of its joints.
+    for (const [nx, ny, nz] of [low, high]) rod(screen, [nx, ny - .006, nz], [nx, ny + .006, nz], radius * 1.5, '#8f825c', 7)
   }
   for (const [y, slope] of [[.36, .03], [.78, -.02], [1.2, .04], [1.46, -.03]]) {
     wire(screen, [[.14, y, .07], [.33, y + slope, .13], [.52, y + slope * .3, .2]], .0045, '#1f1d18')
@@ -303,6 +308,14 @@ function metalGate(o: T.Group) {
   })
   const pipe = new T.MeshStandardMaterial({ color: '#2c2e38', roughness: .35, metalness: .4 })
   for (const [from, to, radius] of [[.3, 2.3, .027], [.2, .52, .05], [.5, .55, .062]]) { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, to - from, 14), pipe); m.position.set(.2, (from + to) / 2, .025); post.add(m) }
+  // Galvanised clips and couplings hold the hose and pipe to the post.
+  const clip = new T.MeshStandardMaterial({ color: '#787d86', roughness: .38, metalness: .7 })
+  for (const [y, radius] of [[.34, .056], [.52, .066], [.82, .033], [1.38, .033], [1.96, .033]]) {
+    const band = new T.Mesh(new T.CylinderGeometry(radius, radius, .026, 14), clip)
+    band.position.set(.2, y, .025); post.add(band)
+    const lug = new T.Mesh(new T.BoxGeometry(.03, .02, .02), clip)
+    lug.position.set(.2 + radius, y, .025); post.add(lug)
+  }
   // Its own depth: the hoses keep their round and the silt heap stands a little way into the lane.
   post.scale.z = .5
   post.position.set(-.08, 0, .07)
@@ -334,6 +347,12 @@ function ironFrames(o: T.Group) {
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
+  }
+  // Sockets join the lengths and iron saddles hold the risers to the wall.
+  for (const x of [-.5, -.2, -.06]) for (const y of [1.02, 1.7, 2.3]) {
+    rod(o, [x, y - .028, .152], [x, y + .028, .152], .04, '#232b36', 12)
+    box(o, [x, y + .08, .135], [.11, .024, .06], '#3a302a')
+    for (const s of [-1, 1]) box(o, [x + s * .045, y + .08, .168], [.012, .012, .008], '#8a847a')
   }
   // Loose cable loops hang in the gaps and trail down the wall.
   for (let i = 0; i < 30; i++) {

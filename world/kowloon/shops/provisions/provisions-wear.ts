@@ -4,6 +4,7 @@ import { flyStrip } from './fly-strip'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { stain as place, type StainKind, type Facing } from '../../../../materials/stains'
+import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 // Dark brown stains vanish on brown plaster, so these run stronger than they would on pale walls.
 const stain = (p: T.Object3D, k: StainKind, at: [number, number, number], s: [number, number], f: Facing, tint?: string, op = .5, spin?: number) => place(p, k, at, s, f, tint, Math.min(.92, op * 1.8), spin)
 
@@ -70,8 +71,17 @@ export function provisionsWear(g: T.Group) {
   }
   said('shop-red-bags')
   // A cord looped along the wall to a socket, and a sticky fly strip hanging from the ceiling.
-  wire(room, [[2.9, 2.5, south - .01], [3.05, 2.38, south - .01], [3.15, 2.46, south - .01], [3.3, 2.2, south - .01], [3.35, 1.6, south - .01], [3.4, 1.25, south - .01]], .005, '#2a2723')
-  box(room, [3.4, 1.2, south - .01], [.07, .1, .018], '#d6d0c0')
+  wire(room, [[2.9, 2.5, south - .01], [3.05, 2.38, south - .01], [3.15, 2.46, south - .01], [3.3, 2.2, south - .01], [3.35, 1.6, south - .01], [3.406, 1.3, south - .02], [3.406, 1.248, south - .026]], .005, '#2a2723')
+  const socket = wallSocket()
+  socket.position.set(3.4, 1.3 - .0, south)
+  socket.rotation.y = Math.PI
+  room.add(socket)
+  for (const [x, y] of [[3.0, 2.41], [3.22, 2.34], [3.31, 2.0], [3.35, 1.6]]) {
+    const clip = cableClip(.005)
+    clip.position.set(x, y, south - .004)
+    clip.rotation.set(0, Math.PI, x > 3.25 ? Math.PI / 2 : 0)
+    room.add(clip)
+  }
   said('shop-power-cables')
   room.add(flyStrip(3.05, top, 1.9))
   said('shop-fly-strip')

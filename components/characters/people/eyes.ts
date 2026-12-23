@@ -7,6 +7,10 @@ export function eyes(map: T.Texture | null, sweet = 0) {
   const eye = glossy({ map, color: '#d0d1d3', shininess: 260, specular: '#73787b' }, 0.045)
   const gaze = new T.Vector2()
   eye.userData.gaze = gaze
+  // A closed lid lies almost on the eyeball. Keep the pupil from showing through it.
+  eye.polygonOffset = true
+  eye.polygonOffsetFactor = 2
+  eye.polygonOffsetUnits = 8
   eye.onBeforeCompile = (shader) => {
     shader.uniforms.gaze = { value: gaze }
     shader.uniforms.sweet = { value: sweet }

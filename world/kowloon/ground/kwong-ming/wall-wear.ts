@@ -1,7 +1,7 @@
 import type * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
-import { crack, spall } from '../../../../components/architecture/wall-decay'
+import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -25,4 +25,55 @@ export function recessLintel(g: T.Group, face: number, side: number, door: numbe
   tag(box(g, [face - side * .014, 2.375, door], [.028, .15, 1.08], cast), 'lane-recess-wall')
   for (const z of [-.49, .49])
     tag(box(g, [face - side * .008, 1.16, door + z], [.016, 2.29, .07], cast), 'lane-recess-wall')
+}
+
+// The blind east end of the north junction, faced straight on from the lane.
+export function endWallWear(piece: T.Mesh) {
+  const { depth, height } = (piece.geometry as T.BoxGeometry).parameters
+  const half = depth / 2, foot = -height / 2 + .004
+  plinth(piece, '-x', -half + .01, half - .01, foot, .24, 410)
+  spall(piece, '-x', { u: -.52, v: .34, w: .62, h: .5, seed: 411 }, .014)
+  spall(piece, '-x', { u: .42, v: -.72, w: .8, h: .46, seed: 412 }, .012)
+  spall(piece, '-x', { u: .7, v: .92, w: .3, h: .24, seed: 413 }, .01)
+  repair(piece, '-x', { u: -.3, v: -.98, w: .56, h: .36, seed: 414 })
+  crack(piece, '-x', [.12, height / 2 - .02], [.34, -.18], 415, .009)
+  crack(piece, '-x', [.25, .62], [.58, .36], 416, .006)
+}
+
+// The washing corner: splash has rotted the foot of all three walls. The gate and warning stay clear.
+export function standpipeWear(back: T.Mesh, sides: T.Mesh[]) {
+  plinth(back, '-z', 1.3, 1.93, -1.585, .3, 500)
+  plinth(back, '-z', -1.93, -1.43, -1.585, .3, 501)
+  spall(back, '-z', { u: 1.63, v: -.86, w: .46, h: .42, seed: 502 }, .013)
+  spall(back, '-z', { u: 1.6, v: .78, w: .34, h: .3, seed: 503 }, .01)
+  crack(back, '-z', [1.52, 1.5], [1.72, .98], 504, .007)
+  for (const [i, piece] of sides.entries()) {
+    const inward = i ? '-x' : '+x', flip = i ? -1 : 1
+    plinth(piece, inward, -.43, .43, -1.58, .32, 510 + i)
+    spall(piece, inward, { u: .03 * flip, v: -.86, w: .52, h: .46, seed: 512 + i }, .014)
+    spall(piece, inward, { u: -.08 * flip, v: .22 + i * .2, w: .36, h: .42, seed: 514 + i }, .012)
+    crack(piece, inward, [.2 * flip, 1.3], [-.02 * flip, .55], 516 + i, .007)
+  }
+}
+
+// The long cement wall north of the stair door. The sheet door, notices and cable drop keep their places.
+export function cementWear(piece: T.Mesh, at: (z: number) => number) {
+  const tint = '#8d867a'
+  plinth(piece, '+x', at(-11.45), at(-12.4), -piece.position.y, .26, 520, tint)
+  plinth(piece, '+x', at(-12.6), at(-13.95), -piece.position.y, .22, 521, tint)
+  spall(piece, '+x', { u: at(-12.55), v: -.85, w: .5, h: .4, seed: 522, tint }, .014)
+  spall(piece, '+x', { u: at(-13.35), v: .25, w: .62, h: .5, seed: 523, tint }, .014)
+  repair(piece, '+x', { u: at(-13.4), v: -.9, w: .46, h: .34, seed: 524, tint })
+  crack(piece, '+x', [at(-12.95), piece.position.y - .05], [at(-13.2), .12], 525, .008)
+  crack(piece, '+x', [at(-12.3), .9], [at(-11.95), .55], 526, .005)
+}
+
+// The painted bay: damage rings the lettering and never crosses it.
+export function paintedWear(piece: T.Mesh) {
+  const top = piece.position.y
+  spall(piece, '+x', { u: -.98, v: 2.4 - top, w: .48, h: .34, seed: 530 }, .013)
+  spall(piece, '+x', { u: .62, v: 2.62 - top, w: .72, h: .42, seed: 531 }, .012)
+  spall(piece, '+x', { u: 1.08, v: .72 - top, w: .3, h: .5, seed: 532 }, .012)
+  crack(piece, '+x', [-.25, 3.13 - top], [-.55, 2.34 - top], 533, .008)
+  crack(piece, '+x', [1.02, 2.5 - top], [1.12, 1.6 - top], 534, .006)
 }

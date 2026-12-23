@@ -59,7 +59,7 @@ async function open() {
 
   const VIEWS = { door: [[3.05, 1.65, 2.2], [1.2, .95, 1.1]], back: [[.35, 1.95, 2.35], [1.45, .85, .95]], mirror: [[2.55, 1.75, .45], [1.0, .95, 1.35]] } as const
   // Close-up cameras that follow the barber: [his right, up, ahead of him] from the thing looked at, and lens angle.
-  const CLOSE = { macro: [[.3, .16, .12], 36], under: [[-.25, -.05, .22], 40], body: [[1.15, .45, 1.0], 46], face: [[.35, .1, .8], 34], hands: [[.55, .4, .25], 42], side: [[-1.4, .25, .2], 46], feet: [[.75, .65, .75], 36] } as const
+  const CLOSE = { full: [[1.2, .55, .75], 60], front: [[0, .75, 1.3], 58], macro: [[.3, .16, .12], 36], under: [[-.25, -.05, .22], 40], body: [[1.15, .45, 1.0], 46], face: [[.35, .1, .8], 34], hands: [[.55, .4, .25], 42], side: [[-1.4, .25, .2], 46], feet: [[.75, .65, .75], 36] } as const
   type View = keyof typeof VIEWS | keyof typeof CLOSE
   function aim(view: View) {
     if (view in VIEWS) {
@@ -74,7 +74,7 @@ async function open() {
         : view === 'hands' ? world(bones.handR).add(world(bones.handL)).multiplyScalar(.5)
         : view === 'face' ? world(bones.head)
         : view === 'feet' ? world(bones.ankleL).add(world(bones.ankleR)).multiplyScalar(.5).setY(.25)
-        : day.model.position.clone().setY(1.05)
+        : day.model.position.clone().setY(view === 'full' || view === 'front' ? 1.0 : 1.05)
       camera.fov = fov
       camera.position.copy(to).add(new T.Vector3(offset[0], offset[1], -offset[2]).applyAxisAngle(new T.Vector3(0, 1, 0), day.model.rotation.y))
       // Keep the camera inside the room.

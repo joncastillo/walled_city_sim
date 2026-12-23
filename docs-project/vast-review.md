@@ -112,3 +112,13 @@ No database login: every line below still needs its score, note and image record
 | --- | --- | --- |
 | road-grocer-tins | 80.0% | No change: printed tins and packets are crisp, rimmed, stacked and seated on the shelves; same-size stacks look very tidy |
 | road-grocer-walls | 78.0% | No change: peeling two-tone plaster, timber skirting, tiled floor and calendar hold up close; wall joints are very straight |
+| road-herbalist-counter | 80.0% | Flat white squares and box sticks replaced with creased, curled wrapping paper and a measure of twigs, root slices and berries |
+| road-herbalist-counter-jars | 79.0% | Pitted-looking lids replaced with painted tin lids; loose pieces break up the top of each fill; fill sides are still painted |
+| road-herbalist-jars | 81.0% | Faceted porcelain jars rounded, labels follow the belly, and boards and jars stop short of the drawer cabinet |
+| road-herbalist-walls | 76.0% | Linings now reach the ceiling, closing the gap along the top; a lighting step still shows in the back corner above the cabinet (not fixed) |
+| road-medicine-cabinet | 83.0% | Corrected three drawer slips (ge gen, gou qi, yuan zhi) and the huang qi jar label to traditional forms; drawers, holders and rings read well |
+| road-raised-shutter | 80.0% | No change: ribbed curtain, bottom rail, grips and guides hold up from below; no coiled drum is visible |
+| road-knocked-opening | 70.0% | Jambs now show mortar and brick ends with thicker, continuous torn render; lumps are still angular and the panes plain |
+| road-ledge-cat | 76.0% | Separate spheres replaced with one smooth skin with tabby bars, closed eyes, ears, paws and tail; set back clear of the cage bars |
+| road-hung-bags | 79.0% | Faceted lathe sack now has a smooth outline, film creases, rounder handles and more gloss |
+| road-kerb | 78.0% | No change: separate granite stones with rounded edges, settled slightly, with gutter silt; arrises show little chipping |

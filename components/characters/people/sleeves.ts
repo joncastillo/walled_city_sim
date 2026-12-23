@@ -21,7 +21,7 @@ export function rolledSleeves(source: T.BufferGeometry, material: T.MeshPhysical
       bare[i] = t
       if (t <= .1) continue
       on.copy(along).multiplyScalar(t).add(elbow)
-      p.sub(on).multiplyScalar(1 - .2 * T.MathUtils.smoothstep(t, .1, .24) * (1 - T.MathUtils.smoothstep(t, .85, 1))).add(on)
+      p.sub(on).multiplyScalar(1 - .11 * T.MathUtils.smoothstep(t, .1, .24) * (1 - T.MathUtils.smoothstep(t, .85, 1))).add(on)
       points.setXYZ(i, p.x, p.y, p.z)
     }
   }
@@ -32,7 +32,7 @@ export function rolledSleeves(source: T.BufferGeometry, material: T.MeshPhysical
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBare = bare;')
     shader.fragmentShader = 'varying float vBare;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      if (vBare > .12) diffuseColor.rgb = vec3(.55,.33,.23) * (.9 + .12 * diffuseColor.g);`)
+      if (vBare > .12) diffuseColor.rgb = vec3(.37,.22,.155) * (.9 + .12 * diffuseColor.g);`)
       // The same soft fill the face and hands get.
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vBare > .12) totalEmissiveRadiance += diffuseColor.rgb * .08;')
   }
@@ -44,7 +44,7 @@ export function sleeveCuffs(bones: Bones, color: string) {
   const cloth = new T.MeshStandardMaterial({ color, roughness: .85 })
   for (const side of ['L', 'R'] as const) {
     const length = bones[`hand${side}`].position.length()
-    for (const [at, radius, tall] of [[.03, .05, .036], [.13, .047, .026]]) {
+    for (const [at, radius, tall] of [[.02, .05, .036], [.075, .048, .03]]) {
       const roll = new T.Mesh(new T.CylinderGeometry(radius, radius * .95, tall, 14, 1, true), cloth)
       roll.position.y = -length * at
       bones[`elbow${side}`].add(roll)

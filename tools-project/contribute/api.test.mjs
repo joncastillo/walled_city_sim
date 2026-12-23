@@ -388,6 +388,21 @@ test('a contributor shows under a nickname and a picture, and their computer say
   assert.equal((await set({ nick: '' })).data.shown, 'Night_Shift')
 })
 
+test('everyone who asks within a minute gets one shared answer about who is working', async () => {
+  const { call } = site(), kept = new Map()
+  // What Cloudflare's edge store does, in small: keep an answer under its address and hand back copies.
+  globalThis.caches = { default: { match: async key => kept.get(key.url)?.clone(), put: async (key, answer) => void kept.set(key.url, answer) } }
+  try {
+    const agents = async () => (await call('GET', 'working')).data.agents
+    assert.equal(await agents(), 0)
+    await call('POST', 'working', { token: 'owner-key', body: { source: 'b1', agents: 3 } })
+    // The kept answer is given again without reading the database. Once the store lets go of it, the new count shows.
+    assert.deepEqual([await agents(), kept.size], [0, 1])
+    kept.clear()
+    assert.equal(await agents(), 3)
+  } finally { delete globalThis.caches }
+})
+
 test('ways to give are listed only when the owner has set some', async () => {
   const closed = site()
   assert.equal((await closed.call('GET', 'info')).data.give, null)
