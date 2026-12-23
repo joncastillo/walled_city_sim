@@ -111,8 +111,20 @@ function procedural() {
     color = mix(color, [176, 168, 146], smooth(.66, .7, fbm(u, v, 40, 40, 101, 4)) * .5)
     const crack = hash(i, j, 103) > .9 ? 1 - smooth(.004, .012, Math.abs(fbm(u, v, 14, 14, 107, 5) - .5)) : 0
     color = mix(color, [58, 48, 36], crack)
+    // A few tiles have been lifted and filled with cement, a few have lost a corner, and none wears alike.
+    const lost = hash(i, j, 131) > .955
+    const cement = mix([72, 70, 62], [102, 98, 86], fbm(u, v, 110, 110, 137, 3))
+    if (lost) color = mix(color, cement, smooth(.04, .12, Math.min(x - i, i + 1 - x, y - j, j + 1 - y) + (fbm(u, v, 70, 70, 139, 3) - .5) * .3))
+    const cx = Math.round(x), cy = Math.round(y)
+    const chip = hash(cx % 16, cy % 16, 149) > .8 ? 1 - smooth(.16, .2, Math.hypot(x - cx, y - cy) + (fbm(u, v, 80, 80, 151, 3) - .5) * .35) : 0
+    color = mix(color, [92, 84, 68], chip)
+    // Grime packed into the joints and out over the arrises, grey water marks, and bits trodden in.
+    const dirt = smooth(.42, .7, fbm(u, v, 9, 9, 157, 5))
+    color = mix(color, [52, 44, 32], (1 - smooth(.04, .2, Math.min(x - i, i + 1 - x, y - j, j + 1 - y))) * dirt * .75)
+    color = mix(color, [112, 102, 84], smooth(.6, .63, fbm(u, v, 6, 6, 163, 5)) * (1 - smooth(.63, .7, fbm(u, v, 6, 6, 163, 5))) * .6)
+    color = mix(color, [40, 32, 22], smooth(.79, .82, fbm(u, v, 130, 130, 167, 2)) * (.25 + dirt * .4))
     color = mix([66, 56, 42], color, face)
-    return { color: color.map(c => c * (.93 + grain * .14)), height: face * .3 - crack * .08 + hash(i, j, 109) * .03, rough: face > .5 ? .34 + smooth(.4, .7, fbm(u, v, 6, 6, 113, 4)) * .45 : .92 }
+    return { color: color.map(c => c * (.93 + grain * .14)), height: face * .3 - crack * .08 + hash(i, j, 109) * .03 - (lost ? .08 : 0) - chip * .12, rough: face > .5 ? .34 + smooth(.4, .7, fbm(u, v, 6, 6, 113, 4)) * .45 : .92 }
   }, 1.6, 1.6, 0, 1024, .12, .35)
   // A painted concrete slab, 2.4 m a picture: board marks, hairline cracks, pale tide marks and thin soot.
   const ceiling = wallFinish((u, v) => {
