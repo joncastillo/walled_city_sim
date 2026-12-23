@@ -47,6 +47,17 @@ export function mouthDressing(x: number, seed: number, low: boolean) {
   box(g, [x + half - .165, 1.62, 3.1], [.015, .13, .18], iron)
   for (const [dz, y, w, h] of [[1.5, .16, .42, .32], [1.55, .45, .34, .26], [2.0, .11, .3, .22]]) box(g, [x - half + .2, y, dz], [.32, h, w], card).rotation.y = (r() - .5) * .3
   rod(g, [x + half - .2, .02, 1.7], [x + half - .2, .3, 1.7], .14, enamel('#2f5f9a'), 16)
+  // Where the pipes end: an iron drain grate in a ring of damp, and broken brick swept to the walls.
+  const wet = new T.MeshStandardMaterial({ color: '#23251f', roughness: .18, transparent: true, opacity: .55, depthWrite: false })
+  const patch = new T.Mesh(new T.CircleGeometry(.34, 18).rotateX(-Math.PI / 2), wet)
+  patch.position.set(x - .12, .094, 1.15); patch.scale.z = 1.7
+  g.add(patch)
+  box(g, [x - .12, .097, 1.15], [.3, .006, .3], iron)
+  for (let i = -3; i <= 3; i++) box(g, [x - .12 + i * .038, .102, 1.15], [.016, .006, .26], rust)
+  for (let i = 0; i < (low ? 8 : 26); i++) {
+    const side = i % 2 ? 1 : -1, s = .025 + r() * .055
+    box(g, [x + side * (half - .05 - r() * .16), .09 + s * .3, .4 + r() * 6], [s * 1.6, s * .6, s], i % 3 ? card : rust).rotation.y = r() * 3
+  }
   g.userData.bendCorners = true // stretches with the plots beside it where the road turns (road-bend.ts)
   return g
 }
