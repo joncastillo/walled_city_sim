@@ -383,7 +383,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       const bw = .3 + r() * .55, bh = Math.min(.45 + r() * .7, tall * .55)
       iron((r() - .5) * (w - bw), bh / 2 + (r() < .3 ? .3 : 0), front - .05 - r() * .1, bw, bh, .025, pick(boards), 0, (r() - .5) * .07)
     }
-    if (r() < .6) { const bw = .4 + r() * .4; iron((r() - .5) * (w - bw), .32, .2, bw, .64, .3, pick(boards)); iron((r() - .5) * (w - .5), .7, .18, .3, .12, .24, pick(cloths)) }
+    // The bundle rests on the box under it.
+    if (r() < .6) { const bw = .4 + r() * .4, bx = (r() - .5) * (w - bw); iron(bx, .32, .2, bw, .64, .3, pick(boards)); iron(bx + (r() - .5) * (bw - .3), .7, .18, .3, .12, .24, pick(cloths)) }
     // Basins and trays leant on the bars, things on shelves along the back and more hung overhead.
     if (!low) {
       for (let i = 0, n = Math.floor(r() * 4); i < n; i++) { const d = .26 + r() * .24; put('pot', pick(['#d0662c', '#b5332a', '#3d6ea0', '#c9c6b8', '#8c6a46']), mid + (r() - .5) * (w - d), floor + d / 2 + r() * .5, wall - front + .08, d, .05, d, Math.PI / 2, 0, (r() - .5) * .2) }
