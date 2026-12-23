@@ -207,6 +207,24 @@ function numerals(piece: T.Object3D) {
 }
 
 // 'dressed' names the pieces given grain and fittings (b1-dressing.ts); only Mei's building asks for any.
+// What gets stuck on the refrigerator door over the years, and the rust along its foot.
+let doors: T.Material | undefined
+function fridgeFront(piece: T.Object3D) {
+  piece.updateMatrixWorld(true)
+  const box = new T.Box3().setFromObject(piece), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3())
+  doors ??= new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .35, map: canvasMap(128, 256, c => {
+    c.strokeStyle = 'rgba(60,54,42,.4)'; c.lineWidth = 2; c.strokeRect(3, 3, 122, 250)
+    c.fillStyle = '#e7dfc4'; c.fillRect(22, 100, 36, 46); c.fillStyle = '#a3291f'; c.fillRect(22, 100, 36, 10)
+    c.fillStyle = 'rgba(40,36,30,.7)'; for (let y = 116; y < 142; y += 6) c.fillRect(27, y, 26, 2)
+    for (const [x, y, ink] of [[40, 100, '#2f6a4a'], [72, 112, '#c9952a'], [30, 52, '#3a5f8a']] as const) { c.fillStyle = ink; c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill() }
+    for (let i = 0; i < 80; i++) { c.fillStyle = 'rgba(128,70,26,' + (.2 + (i % 5) * .1) + ')'; c.fillRect(i * 47 % 124, 250 - (i * 29 % 23) * (i % 3) / 2, 1 + i % 4, 1 + i % 3) }
+  }) })
+  const face = new T.Mesh(new T.PlaneGeometry(size.x * .94, size.y * .95), doors)
+  face.position.set(mid.x, mid.y, box.max.z + .002)
+  face.userData.excludeFromBake = true
+  piece.add(face)
+}
+
 export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: Set<string>) {
   for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
@@ -227,6 +245,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
       styleCabinet(piece, seed, conditionFor(seed, 'home'))
     }
     if (kind === 'wallclock') numerals(piece)
+    if (kind === 'fridge') fridgeFront(piece)
     dressB1(kind, piece)
     fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
     fittingDetail(piece, kind)
