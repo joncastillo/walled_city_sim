@@ -217,6 +217,13 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
       for (const s of [-1, 1]) tube(g, [[x, y + r * 1.3, .065], [x + s * .025, y + r * 1.3 - .045, .08]], .006, skin('#d8d4c4', .35))
     }
   },
+  banners(g) {
+    const gold = skin('#b9912c', .45, .5), red = skin('#a3241c', .8)
+    for (const x of [-.56, .56]) ball(g, .03, gold, [x, 2.12, .08])
+    for (const [x, low, wide] of [[-.42, 1.14, .15], [0, 1.14, .15], [.42, 1.14, .15], [-.21, 1.21, .06], [.21, 1.21, .06]]) {
+      for (let k = 0; k < Math.round(wide / .011); k++) box(g, [.004, .07 + (k % 3) * .006, .004], wide > .1 ? gold : red, [x - wide / 2 + .006 + k * .011, low - .048, .08])
+    }
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
