@@ -30,3 +30,4 @@ No database login: every line below still needs its score, note and image record
 | shop-wahsing-counter | 76.0% | No change: stone top and panelled front read well; counter stock seated |
 | shop-wahsing-shelves | 76.0% | No change: wall shelves on brackets, stock seated |
 | shop-wahsing-fridge | 76.0% | No change: glass doors, wire racks and card read well |
+| shop-wahsing-sign | 80.0% | No change: enamel board with rust at the fixings, lettering sharp |
