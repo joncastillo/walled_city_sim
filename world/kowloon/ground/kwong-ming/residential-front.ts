@@ -1,6 +1,7 @@
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { wornSill } from '../../../../components/props/worn-stone'
+import { doorHardware, doorPaint } from './house-door'
 import { box, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -45,14 +46,14 @@ export function residentialFront(g: T.Group, left: number, right: number, z: num
     for (const part of g.children.slice(transom)) tag(part, 'lane-transom')
     const door = g.children.length
     const paint = i ? '#535f62' : wood
-    box(g, [x,1.013,z+.105], [.908,2.026,.052], paint)
+    box(g, [x,1.013,z+.105], [.908,2.026,.052], doorPaint(paint))
     for (const y of [.515,1.515]) {
       box(g, [x,y,z+.07], [.745,.837,.018], trim)
-      box(g, [x,y,z+.052], [.699,.788,.02], paint)
+      box(g, [x,y,z+.052], [.699,.788,.02], doorPaint(paint))
     }
     const handle = x + (west || i ? -.388 : .388)
     for (const part of g.children.slice(door)) tag(part, 'lane-house-door')
-    tag(rod(g, [handle,.94,z+.08],[handle,.94,z+.007],.031,'#c39c61',16), 'lane-door-knob')
+    doorHardware(g, x, z, handle, paint)
     const sill = wornSill(.99, .034, .2, i + (west ? 7 : 3))
     sill.position.set(x, 0, z+.03)
     // The house faces +Z, so turn the worn edge to the street.
