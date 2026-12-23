@@ -262,6 +262,15 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     cloth(.05, .22, '#4a5a6a', .63, .025)
     cloth(.05, .2, '#4a5a6a', .775, .025)
   },
+  cookcorner(g) {
+    const b = extent(g), back = b.min.z
+    for (let k = 0; k < 9; k++) ball(g, .027, skin(k % 4 ? '#d8d0bc' : '#c2b49a', .85), [-.335 + (k % 2) * .028, 1.27 - k * .032, back + .05]).scale.set(1, .85, 1)
+    tube(g, [[-.32, 1.4, back + .03], [-.322, 1.29, back + .05]], .003, skin('#b5a272', 1))
+    add(g, new T.CylinderGeometry(.036, .03, .12, 14), skin('#8a6a44', .8), [.3, 1.49, back + .11])
+    for (let k = 0; k < 7; k++) add(g, new T.CylinderGeometry(.0035, .0035, .19, 5), skin('#c9a86a', .8), [.3 + Math.cos(k) * .018, 1.575, back + .11 + Math.sin(k * 2) * .018], [Math.sin(k * 2) * .12, 0, Math.cos(k) * .14])
+    tube(g, [[.33, 1.34, back + .05], [.33, 1.12, back + .06]], .006, chrome())
+    add(g, new T.SphereGeometry(.035, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), chrome(), [.33, 1.115, back + .06])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
