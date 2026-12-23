@@ -15,6 +15,7 @@ import { onionString } from './onion-string'
 import { lycheeStalks } from './lychee-bunches'
 //lychees>
 import { sections } from './said'
+import { paintedMap } from '../../../../materials/painted'
 import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
 import { box, random, rod, wire } from '../../../../engine/objects'
@@ -112,4 +113,18 @@ export function freshStock(g:T.Group,wood:T.Material){
   }
   for(const x of [5.16,5.99])for(const z of [1.334,1.64])
     box(g,[x,.51,z],[.026,1.02,.031],wood)
+}
+
+// Gives placed produce a painted skin, keeping each piece's own tint and finish.
+const skins = new Map<T.Material, T.Material>()
+function repaint(piece: T.Object3D, name: 'onionskin') {
+  piece.traverse(part => {
+    if (!(part instanceof T.Mesh) || Array.isArray(part.material)) return
+    if (!skins.has(part.material)) {
+      const made = (part.material as T.MeshStandardMaterial).clone()
+      made.map = paintedMap(name, 'color')
+      skins.set(part.material, made)
+    }
+    part.material = skins.get(part.material)!
+  })
 }
