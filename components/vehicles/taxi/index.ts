@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, glow, rod, type XYZ } from '../../../engine/objects'
 import { drape } from '../../../engine-project/drape'
+import { cabin, shell, swatch } from './body'
 import { canvasMap } from '../../../materials/canvas-map'
 import { streetReflection } from '../../../materials/shop-reflection'
 
@@ -10,7 +11,7 @@ const files = import.meta.glob<string>('./paint/*.webp', { eager: true, query: '
 export function taxi(bodyColor?: string, bare = false) {
   const g = new T.Group()
   const envMap = streetReflection()
-  const red = new T.MeshPhysicalMaterial({ color: bodyColor ?? '#a52218', roughness: .34, metalness: .2, clearcoat: .8, clearcoatRoughness: .14, envMap, envMapIntensity: .7 })
+  const red = new T.MeshPhysicalMaterial({ color: bodyColor ?? '#a52218', roughness: .42, metalness: .08, clearcoat: .35, clearcoatRoughness: .16, envMap, envMapIntensity: .22 })
   const chrome = new T.MeshStandardMaterial({ color: '#c4c3bd', roughness: .22, metalness: 1, envMap, envMapIntensity: .9 })
   const glass = new T.MeshStandardMaterial({ color: '#1b2a2b', roughness: .08, metalness: .2, envMap, envMapIntensity: 1 })
   const trim = '#211f1a'
@@ -19,21 +20,11 @@ export function taxi(bodyColor?: string, bare = false) {
     panel.position.set(...at)
     g.add(panel)
   }
-  rounded([0, 0.58, 0], [4.46, 0.61, 1.67], red, 0.09)
-  rounded([-1.72, 0.866, 0], [1.01, 0.13, 1.62], red)
-  const cabin = new T.BoxGeometry(2.92, 0.59, 1.57)
-  const p = cabin.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    if (p.getY(i) > 0) {
-      p.setX(i, p.getX(i) * 0.62 - 0.1)
-      p.setZ(i, p.getZ(i) * 0.84)
-    }
-  }
-  cabin.computeVertexNormals()
-  const windows = new T.Mesh(cabin, glass)
-  windows.position.set(-0.16, 1.115, 0)
-  g.add(windows)
-  rounded([-0.26, 1.413, 0], [1.91, 0.085, 1.39], bodyColor ? red : chrome)
+  g.add(shell(red))
+  // Dark floor pan between the wheels, seen through the arches.
+  box(g, [0, .43, 0], [3.9, .22, 1.02], new T.MeshStandardMaterial({ map: swatch('#141210'), roughness: .9 }))
+  cabin(g, new T.MeshStandardMaterial({ map: swatch('#b9bab4'), color: bodyColor ?? '#ffffff', roughness: .3, metalness: .6, envMap, envMapIntensity: .8 }), envMap)
+  rounded([-0.245, 1.422, 0], [1.69, 0.075, 1.34], bodyColor ? red : chrome, .035)
   if (!bodyColor) {
     const label = canvasMap(256, 80, (c) => {
       c.fillStyle = '#ede5c6'
@@ -45,8 +36,6 @@ export function taxi(bodyColor?: string, bare = false) {
     box(g, [-0.19, 1.53, 0], [0.18, 0.15, 0.46], new T.MeshBasicMaterial({ map: label }))
   }
   for (const s of [-1, 1]) {
-    for (const [a, b] of [[-1.61, -1.16], [-0.23, -0.23], [1.29, 0.64]])
-      rod(g, [a, 0.84, s * 0.78], [b, 1.408, s * 0.665], a < -1 ? 0.063 : 0.032, chrome)
     box(g, [0, 0.84, 0.821 * s], [4.21, 0.015, 0.024], chrome)
     box(g, [0, 0.51, 0.838 * s], [4.31, 0.037, 0.015], trim)
     for (const x of [-1.27, -0.22, 0.92]) {
@@ -56,11 +45,11 @@ export function taxi(bodyColor?: string, bare = false) {
     for (const x of [-1.42, 1.39]) {
       const hub = (a: number, b: number, radius: number, finish: string | T.Material) =>
         rod(g, [x, 0.31, a * s], [x, 0.31, b * s], radius, finish, 32)
-      hub(0.721, 0.84, 0.362, '#231d1c')
-      hub(0.704, 0.879, 0.31, '#171613')
-      hub(0.879, 0.89, 0.196, chrome)
-      hub(0.89, 0.901, 0.135, '#585650')
-      hub(0.901, 0.92, 0.09, chrome)
+      hub(0.6, 0.79, 0.345, '#231d1c')
+      hub(0.586, 0.808, 0.31, '#171613')
+      hub(0.808, 0.818, 0.205, chrome)
+      hub(0.818, 0.826, 0.14, '#585650')
+      hub(0.826, 0.846, 0.09, chrome)
     }
     rounded([s * 2.22, 0.404, 0], [0.16, 0.125, 1.665], chrome)
     box(g, [s * 2.305, 0.411, 0], [0.015, 0.054, 1.59], trim)
@@ -138,12 +127,13 @@ function details(g: T.Group, chrome: T.Material, envMap: T.Texture, cab: boolean
   const lens = (color: string) => new T.MeshStandardMaterial({ color, roughness: .12, metalness: .3, envMap })
   for (const s of [-1, 1]) {
     for (const x of [-1.42, 1.39]) {
-      const arch = new T.Mesh(new T.TorusGeometry(.392, .022, 6, 24, Math.PI), rubber)
-      arch.position.set(x, .31, s * .84)
+      const arch = new T.Mesh(new T.TorusGeometry(.42, .016, 6, 28, Math.PI - .2), rubber)
+      arch.position.set(x, .31, s * .826)
+      arch.rotation.z = .1
       g.add(arch)
       for (let i = 0; i < 6; i++) {
         const a = i * Math.PI / 3
-        rod(g, [x + Math.cos(a) * .165, .31 + Math.sin(a) * .165, s * .888], [x + Math.cos(a) * .165, .31 + Math.sin(a) * .165, s * .896], .016, rubber, 10)
+        rod(g, [x + Math.cos(a) * .172, .31 + Math.sin(a) * .172, s * .816], [x + Math.cos(a) * .172, .31 + Math.sin(a) * .172, s * .825], .016, rubber, 10)
       }
     }
     box(g, [-1.83, .2, s * .75], [.025, .24, .2], rubber)
