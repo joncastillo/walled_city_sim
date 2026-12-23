@@ -251,8 +251,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [3.2, {}],
     // Half way he straightens up to tell her something: the roller held high, a hand on his chest.
     [4.3, { ...heart, R: own(.34, 1.33, -.28), turnR: mine('R', [.1, 1, -.35], [-1, .1, -.2]), lean: .03, turn: .16, nod: -.1, tilt: -.22, hip: .065, brows: .85, smile: .9, gripR: .55 }],
-    [5.1, { tilt: .2, hip: -.035, brows: .4 }],
-    [5.7, { tilt: -.16, hip: .05, brows: .8 }],
+    // The hand flies off his chest to show how big the news is, and comes back to it.
+    [5.1, { L: own(-.4, 1.36, -.3), turnL: mine('L', [-.55, .65, -.5], [.1, .55, -.85]), tilt: .2, hip: -.05, brows: 1, gripL: .05 }],
+    [5.9, { ...heart, tilt: -.16, hip: .065, brows: .6, smile: 1 }],
     [6.7, { ...wind, turn: 0, smile: .3, brows: .1, tilt: .14 }],
     [7.4, { ...wind, R: scalp(1.3, .8, .006), L: scalp(.5, .85, .012) }],
     [7.6, { holdR: null }],
