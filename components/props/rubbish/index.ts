@@ -4,7 +4,7 @@ import { box, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
-import { brokenBrick, clothRag, crushedCan, leafBlade, newspapers, tornBoard } from './scraps'
+import { brokenBrick, clothRag, crushedCan, leafBlade, loosePage, newspapers, tornBoard } from './scraps'
 import { mattressRoll, mealBox, shoe, tieBag } from './castoffs'
 import { brokenTiles, mortarHeap, openTin, produce, spill, wovenBasket } from './spoil'
 import { rubble, stoneFinish } from '../worn-stone'
@@ -152,6 +152,9 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
   bundle(g, r) {
     newspapers(g, r)
   },
+  page(g, r) {
+    loosePage(g, r)
+  },
   flat(g, r) {
     tornBoard(g, .25 + r() * .3, .18 + r() * .2, cardboard(), r)
   },
@@ -171,7 +174,7 @@ const mixes: Record<Refuse, { bags: number; tints: string[]; sacks: number; item
   builder: { bags: .8, sacks: 1, tints: ['#8d8778', '#6d6a5c'],
     items: [['brick', 9], ['chunk', 8], ['plank', 5], ['can', 2], ['tiles', 5]] },
   paper: { bags: 3, sacks: 0, tints: ['#8a6a48', '#46444a', '#b7aaa4'],
-    items: [['flat', 9], ['bundle', 4], ['bottle', 2], ['rag', 1], ['foam', 1]] },
+    items: [['flat', 9], ['bundle', 6], ['page', 8], ['bottle', 1], ['rag', 1], ['foam', 1]] },
 }
 
 // Larger cast-offs. Each pile takes the next one, so none appears twice.
