@@ -1,5 +1,4 @@
 import { nameDentist } from './lane-docs'
-import { repaint } from '../dentist/prints'
 import * as T from 'three'
 import { textureURL } from '../../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -66,7 +65,7 @@ function shopkeeper(room: T.Group) {
   })
 }
 
-export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean) {
+export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean, dress?: (model: T.Group) => void) {
   const url = textureURL(kind === 'store' ? 'sundry.glb' : 'dentist.glb', files[kind])
   if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => low ? g.scene : reprint(g.scene, kind)))
   const fitted = cache.get(url)!.then(source => {
@@ -89,7 +88,7 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
     // The fitted room never moves; unmerged it was several hundred draw calls.
     if (kind === 'dentist') {
       nameDentist(model)
-      repaint(model)
+      dress?.(model)
     }
     shareMaterials(model)
     settle(model)
