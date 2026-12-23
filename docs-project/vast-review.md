@@ -229,3 +229,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-machine | 84.0% | face plate and take-up lever, tension discs, foot screw, stitch plate, bobbin winder, slide plates, transfers; worn japan; DB record pending |
 | b1-3f-sewing-patternladder | 83.0% | square lashings with frapping, diagonals, knots and tails; patterns hung clear of the poles; tailor's curve, set square and rolled patterns; DB record pending |
 | b1-3f-sewing-sacks | 85.0% | code-built slumped sacks, one tied with a tag and one open and overflowing, oversewn seams, spilled offcuts, dirty jute; replaces the untracked draft shape; DB record pending |
+| b1-3f-sewing-sewbench | 86.0% | tumbled ragged offcuts with strays on floor and shelf, rolled and looping tape measure with ticks, spools, scissors, worn top; DB record pending |

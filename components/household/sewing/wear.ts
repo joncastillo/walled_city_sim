@@ -93,6 +93,7 @@ const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
   'sw-ceilfan': [[/sw-paint-(fan|blade)/, 'fan', fanPaint]],
   'sw-drawers': [[/sw-wood-/, 'shellac', shellac]],
+  'sw-sewbench': [[/sw-wood-/, 'shellac', shellac]],
   'sw-sacks': [[/sw-burlap/, 'jute', jute]],
   'sw-machine': [[/sw-black-japan/, 'japan', japan], [/sw-wood-/, 'shellac', shellac]],
   'sw-hatchwin': [[/sw-paint-(frame|reveal)/, 'gloss', gloss], [/sw-wood-/, 'shellac', shellac]],

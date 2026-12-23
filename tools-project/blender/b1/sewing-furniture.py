@@ -304,17 +304,68 @@ def sewbench():
         x, z, a = r.uniform(-.45, .47), r.uniform(-.26, .27), r.uniform(0, TAU)
         tube(smooth([(x, .777, z), (x + .025 * math.cos(a), .777, z + .025 * math.sin(a)), (x + .04 * math.cos(a + 1), .777, z + .04 * math.sin(a + 1))], 3), .0008,
              plain(('cotton-red', 'cotton-blue', 'cotton-white')[k % 3], ('#8d2f28', '#3c5878', '#ddd8cc')[k % 3], .8), 3)
-    for i, fabric in enumerate(('denim', 'rose', 'white', 'khaki', 'floral')):  # a heap of cut pieces waiting
-        def heap(u, v, i=i):
-            return (.31 + (u - .5) * (.24 - i * .018) + .02 * math.sin(v * 9 + i), .778 + i * .011 + .014 * math.sin(u * 8 + i) * math.sin(v * 7 + i * 2) + .006, .14 + (v - .5) * (.2 - i * .012))
-        sheet(heap, 12, 10, cloth(fabric))
+    fabrics = ('denim', 'rose', 'white', 'khaki', 'floral', 'check', 'dots', 'sage', 'ochre', 'stripe')
+
+    def offcut(x, y, z, long, wide, turn, fabric, crumple, seed, fall=None):
+        """A ragged scrap: one end narrower, edges uneven, rucked where it dropped. fall: it hangs past this z."""
+        def fn(u, v):
+            p = (u - .5) * long * (1 + .18 * noise.noise((v * 3, seed, 0)))
+            q = (v - .5) * wide * (1 - .65 * u * ((seed % 3) / 2)) + .012 * noise.noise((u * 4, seed, 2))
+            px, pz = x + p * math.cos(turn) - q * math.sin(turn), z + p * math.sin(turn) + q * math.cos(turn)
+            py = y + crumple * max(-.2, noise.noise((u * 3.2 + seed, v * 2.6, 1))) + crumple * .6 * max(0, math.sin(u * 9 + v * 5 + seed)) ** 3
+            if fall and pz > fall:
+                py, pz = .776 - (pz - fall), fall + .008 + .006 * math.sin(u * 14)
+            return (px, max(.7765, py) if not fall or pz < fall else py, pz)
+        sheet(fn, 12, 8, cloth(fabric))
+    for i in range(34):  # a tumbled heap of cut pieces, thinning outwards
+        t = i / 34
+        a, rad = r.uniform(0, TAU), r.random() ** .7 * (1 - t * .75)
+        offcut(.31 + math.cos(a) * rad * .15, .779 + t * .05, .12 + math.sin(a) * rad * .11, r.uniform(.07, .17), r.uniform(.025, .085), r.uniform(0, TAU), fabrics[(i * 3 + r.randrange(3)) % 10], .016, i + 3)
+    offcut(.4, .786, .25, .2, .045, 1.45, 'rose', .006, 51, .31)
+    offcut(.2, .785, .26, .15, .03, 1.7, 'denim', .006, 53, .31)
+    for i in range(16):  # and the ones that have fallen to the floor and the shelf
+        floor = i < 11
+        x, z = r.uniform(.05, .52) if floor else r.uniform(-.42, .42), r.uniform(.14, .4) if floor else r.uniform(.19, .25)
+        y = .004 + i * .0004 if floor else .515
+        turn, seed, long = r.uniform(0, TAU), i * 7, r.uniform(.05, .13)
+        sheet(lambda u, v, x=x, y=y, z=z, turn=turn, seed=seed, long=long: (x + (u - .5) * long * math.cos(turn) - (v - .5) * long * .4 * (1 - .6 * u) * math.sin(turn), y + .009 * max(0, noise.noise((u * 3 + seed, v * 3, 4))),
+                                                                z + (u - .5) * long * math.sin(turn) + (v - .5) * long * .4 * (1 - .6 * u) * math.cos(turn)), 6, 4, cloth(fabrics[i % 10]))
     # The flat iron on its stand.
     block((-.4, .786, .16), (.19, .016, .12), rust(), .004, .3)
     block((-.4, .815, .16), (.17, .04, .1), iron(), .018, .3)
     tube(smooth([(-.46, .83, .179), (-.44, .878, .172), (-.37, .878, .15), (-.35, .83, .143)]), .011, dark(), 8)
     block((-.34, .776, -.2), (.13, .012, .1), plain('paper-scorchpad', '#8c7656', .95), .004, -.2)
-    tape = plain('paper-tape', '#d5bc62', .7)
-    sheet(lambda u, v: (.34 + .1 * math.sin(u * 9) * u, .778 + .001 * u if u < .75 else .778 - (u - .75) * 1.6, .03 + u * .34 + v * .016), 30, 1, tape)
+    # The tape measure: part still rolled on its spindle, then loose loops across the work and over the edge.
+    tape, ink = plain('paper-tape', '#d5bc62', .7), plain('paper-ink', '#2c2a26', .9)
+    for k in range(80):
+        pair = []
+        for j in (k, k + 1):
+            a, rad = j / 80 * TAU * 4, .012 + .022 * j / 80
+            pair.append((-.14 + math.cos(a) * rad, .776, -.2 + math.sin(a) * rad))
+        mesh('coil', pair + [(x, .792, z) for x, _, z in pair[::-1]], [(0, 1, 2, 3)], tape)
+    path = smooth([(-.106, .7835, -.2), (-.05, .7835, -.17), (.05, .7835, -.215), (.08, .7835, -.13), (-.005, .787, -.1), (-.02, .8, -.02), (.06, .79, .05), (.02, .785, .14),
+                   (.09, .781, .22), (.075, .778, .305), (.082, .7, .323), (.064, .58, .33), (.085, .47, .318), (.07, .42, .34)], 8)
+    n = len(path) - 1
+
+    def band(u, v):
+        i = min(n, round(u * n))
+        d = (Vector(path[min(n, i + 1)]) - Vector(path[max(0, i - 1)])).normalized()
+        flat_ = d.cross(Vector((0, 1, 0) if abs(d.y) < .8 else (0, 0, 1))).normalized()
+        twist = math.sin(u * 17) * (1.3 if path[i][1] < .76 else .55)
+        across = flat_ * math.cos(twist) + d.cross(flat_) * math.sin(twist)
+        return tuple(Vector(path[i]) + across * (v - .5) * .019)
+    sheet(band, n, 2, tape)
+    for i in range(1, n, 2):
+        a, b = Vector(band(i / n, .05)), Vector(band(i / n, .5 if i % 10 == 9 else .3))
+        tube([a + Vector((0, .0007, .0007)), b + Vector((0, .0007, .0007))], .0008, ink, 3, False)
+    block((path[-1][0], path[-1][1] - .012, path[-1][2]), (.021, .024, .003), brass(), .001)
+    shears(.14, .787, -.22, -.4)
+    for x, z, turn, colour in ((-.1, .24, .3, '#2f4d78'), (.45, -.02, 2.0, '#8d2f28')):  # spools knocked over
+        dx, dz = math.cos(turn), math.sin(turn)
+        thread = plain('cotton-' + colour[1:], colour, .55)
+        for a, b, rad, finish in ((-.03, -.022, .02, pale()), (-.022, .022, .016, thread), (.022, .03, .02, pale())):
+            tube([(x + dx * a, .796, z + dz * a), (x + dx * b, .796, z + dz * b)], rad, finish, 14)
+        tube(smooth([(x, .78, z + .014), (x + .05, .777, z + .05), (x + .02, .777, z + .085), (x + .08, .777, z + .11)]), .0008, thread, 3)
 
 
 def tvshelf():
