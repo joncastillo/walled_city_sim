@@ -20,6 +20,17 @@ function basinChina() {
     color.addColorStop(1, '#aa9f84')
     c.fillStyle = color
     c.fillRect(0, 0, 512, 256)
+    // Small runs in the glaze collect under the lip. The waves meet
+    // at the seam of the turned profile.
+    for (let x = 0; x < 512; x++) {
+      const a = Math.PI * x / 256
+      const h = 15 + 4 * Math.sin(5 * a) + 3 * Math.sin(9 * a)
+      const run = c.createLinearGradient(0, 138, 0, 138 + h)
+      run.addColorStop(0, '#6a48243b')
+      run.addColorStop(1, '#8a715000')
+      c.fillStyle = run
+      c.fillRect(x, 138, 1, h)
+    }
     for (let i = 0; i < 2100; i++) {
       c.fillStyle = i % 2 ? '#8b795220' : '#fffbe222'
       c.fillRect(r() * 512, 9 + r() * 232, r() * 2, r() * 1.1)
