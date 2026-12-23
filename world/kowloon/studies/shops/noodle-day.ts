@@ -64,6 +64,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }
   const twine = [thread(.0025, props.twine), thread(.0025, props.twine)]
   const dough = new T.MeshStandardMaterial({ color: '#e9c352', roughness: .7, emissive: '#3a2a08' })
+  const smoke = Array.from({ length: 7 }, () => make(new T.Mesh(new T.SphereGeometry(.018, 8, 6),
+    new T.MeshBasicMaterial({ color: '#d8d2c6', transparent: true, depthWrite: false }))))
   // Each hand's hank is one instanced mesh: STRANDS strands, each a chain of LINKS short lengths.
   const STRANDS = 16, LINKS = 6, link = new T.Object3D()
   const strandsIn = (['L', 'R'] as const).map(() => {
@@ -200,6 +202,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const pat = (up: number) => g(() => crew.worldToLocal(child.bones.head.getWorldPosition(v())).add(v(0, up, -.02)), [0, -.25, -1], [0, -1, .25], .15)
   for (const [t, up] of [[37.0, .2], [37.5, .11], [37.9, .17], [38.3, .11], [38.8, .19]]) at('maker', t, onThigh, pat(up))
   at('maker', 39.6, null, null)
+  // A moment to himself: two fingers to the cigarette for a long pull on it, then his head goes back to blow out.
+  const lips = () => crew.worldToLocal(maker.bones.chin.localToWorld(v(.01, -.125, -.065)))
+  const drag = g(lips, [-.95, .2, -.1], [0, -.2, 1], .72)
+  at('maker', 40.35, null, drag)
+  at('maker', 40.95, null, drag)
   // Stretches his back with both hands at the small of it.
   at('maker', 42.0, null, null)
   const onHips: [Grasp, Grasp] = [g(own('maker', -.21, .99, .02), [.1, -.8, -.6], [1, -.2, 0], .3), g(own('maker', .21, .99, .02), [-.1, -.8, -.6], [-1, -.2, 0], .3)]
@@ -486,6 +493,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     people.maker.who.bones.head.rotation.x -= .24 * during(t, 39.7, 40.2, .25)
     // As the child peeks, he looks round over his shoulder and nods.
     gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
+    // Head back to blow the smoke up.
+    people.maker.who.bones.head.rotation.x += .36 * during(t, 41.0, 42.7, .5)
+    people.maker.who.bones.neck.rotation.x += .16 * during(t, 41.0, 42.7, .5)
     people.maker.who.bones.torso.rotation.y += -.45 * during(t, 13.4, 15.6, .6) - .28 * during(t, 17, 18.6, .5)
     people.maker.who.bones.head.rotation.x -= .22 * (during(t, 14.4, 14.9, .25) + during(t, 17.7, 18.2, .25))
     // He rolls his head under the wrist, against the way it goes.
@@ -681,6 +691,19 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
         }
       }
       hank.instanceMatrix.needsUpdate = true
+    }
+    // The smoke he blows out: each puff leaves his lips, drifts up and ahead, swells and thins away.
+    const mouth = crew.worldToLocal(maker.bones.chin.localToWorld(v(0, -.05, -.12)))
+    const ahead = v(0, 0, -1).applyAxisAngle(UP, yawOf('maker'))
+    for (const [k, puff] of smoke.entries()) {
+      const age = t - (41.25 + k * .16)
+      puff.visible = age > 0 && age < 1.8
+      if (!puff.visible) continue
+      puff.position.copy(mouth).addScaledVector(ahead, .2 * Math.sqrt(age))
+      puff.position.y += .13 * age
+      puff.position.x += .025 * Math.sin(age * 5 + k * 2)
+      puff.scale.setScalar(.8 + 2.6 * age)
+      puff.material.opacity = .34 * Math.min(1, age * 6) * (1 - age / 1.8)
     }
   }
 
