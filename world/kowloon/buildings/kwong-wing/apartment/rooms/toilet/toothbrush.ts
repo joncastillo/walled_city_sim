@@ -14,6 +14,7 @@ export function toothbrush(g: T.Group, cx: number, base: number, cz: number, sid
   g.add(brush)
   const teal = bay === 0 && side > 0
   if (teal) brush.rotation.y = .28
+  if (bay === 2) brush.rotation.y = -.3
   const redB = bay === 1 && side < 0
   if (redB) brush.rotation.y = -.4
   else if (bay === 1) brush.rotation.y = .32
@@ -45,7 +46,7 @@ export function toothbrush(g: T.Group, cx: number, base: number, cz: number, sid
   for (let row = 0; row < 9; row++) for (let col = -1; col <= 1; col++) {
     const length = .009 + r() * .001
     const start = new T.Vector3(-.0023, .155 + .003 * row, .003 * col + (redB ? .0002 * Math.sin(row * 4) : 0))
-    for (let i = 0; i < (low ? 4 : bay === 1 ? 22 : 16); i++) {
+    for (let i = 0; i < (low ? 4 : bay === 0 ? 16 : 22); i++) {
       const a = i * 2.4
       const offset = new T.Vector3(0, Math.sin(a), Math.cos(a)).multiplyScalar(Math.sqrt(i) * (low ? .00046 : .000255))
       const foot = start.clone().add(offset)
