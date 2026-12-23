@@ -18,9 +18,12 @@ const front = .45 - -3.2 // and to a long board carried flat out in front of the
 // Regenerate the file if the wording changes.
 const FONT = '"SignBrush", "DFKai-SB", "KaiTi", serif'
 export async function loadSignFont() {
-  try {
-    document.fonts.add(await new FontFace('SignBrush', 'url(/fonts/signs-brush.woff2)').load())
-  } catch { /* the device's own kai or serif face stands in */ }
+  // The second file carries the characters on the road shop boards (ground/tung-tau-tsuen/shops/signs.ts).
+  await Promise.all([['SignBrush', 'signs-brush'], ['SignBrushShop', 'signs-brush-shop']].map(async ([family, file]) => {
+    try {
+      document.fonts.add(await new FontFace(family, 'url(/fonts/' + file + '.woff2)').load())
+    } catch { /* the device's own kai or serif face stands in */ }
+  }))
 }
 const paper = '#e9e2d2', black = '#171412', red = '#a8201a', scarlet = '#c01f1c'
 

@@ -1,6 +1,7 @@
 // The barber and the customer of the salon in Mei's building: what they do, against the props that are placed there.
 // Everything is in metres from the shop's inside north-west corner, a east and b south, so it moves with the shop.
 // The day is one fixed loop, so any moment of it can be replayed and scored (tools-project/motion/score.mjs).
+import trunk from './trunk.json'
 import * as T from 'three'
 import { person } from '../../../../components/characters/people'
 import { customer } from '../../../../components/characters/worker/customer'
@@ -659,6 +660,17 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const cocked = 2.1 * (pose.hip + drift) * (1 - stride)
     bones.hips.rotation.z += cocked
     bones.torso.rotation.z -= 1.35 * cocked
+    // A standing take under his work (tools-project/motion/barber-trunk.py): the chest leans, turns and settles.
+    // His hands are solved afterwards, so they stay on what they hold.
+    // Four turns of the take fill the day exactly. It holds off while he reaches to his ear, which needs him square.
+    const f = (((clock / loop * 4) % 1) + 1) % 1 * trunk.length
+    const under = (1 - stride) * (beat.name.includes('ear') ? 1 - ease(Math.min(t, beat.seconds - t) / .5) : 1)
+    const [dip, lean, twist, roll, side] = trunk[Math.floor(f)].map((x, c) => (x + (trunk[(Math.floor(f) + 1) % trunk.length][c] - x) * (f % 1)) * under)
+    bones.hips.position.x += .25 * side
+    bones.hips.position.y += Math.min(0, dip)
+    bones.torso.rotation.x += .6 * lean
+    bones.torso.rotation.y += .45 * twist
+    bones.torso.rotation.z += 1.4 * roll - .25 * side
     model.updateMatrixWorld(true)
     plant(bones, 'L', ankleL, yaw)
     plant(bones, 'R', ankleR, yaw)

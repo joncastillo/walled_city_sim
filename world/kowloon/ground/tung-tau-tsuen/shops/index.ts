@@ -18,11 +18,13 @@ import { guardRail } from '../../../../../components/street/guard-rail'
 import { taxi } from '../../../../../components/vehicles/taxi'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { bottleTray, produceTray } from '../../../../../components/street/market-stall/wares'
+import { counterThings, handBalance, stallLamp, stool } from '../../../../../components/street/market-stall/fittings'
+import { bananas, coolingBasin, empties } from '../../../../../components/street/market-stall/extras'
 import { slatCrate } from '../../../../../components/props/slat-crate'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
   distantStreet(g)
-  const cab = taxi()
+  const cab = taxi(undefined, false, true)
   cab.position.set(parked.x, 0, parked.z)
   cab.rotation.y = Math.PI
   g.add(tag(cab, 'road-taxi-parked'))
@@ -40,7 +42,8 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   contact.position.set(parked.x, 0.004, parked.z)
   g.add(contact)
   const { curb, farCurb, farWalk } = road
-  for (const lx of [-15.5, -6.5, 3.5, 13.5]) {
+  // The west post stands clear of the board on the end shop.
+  for (const lx of [-16.9, -6.5, 3.5, 13.5]) {
     const lamp = lampPost(1.6)
     // Far enough in from the kerb that the flange clears the guard rail.
     lamp.position.set(lx, 0, curb + .4)
@@ -120,6 +123,24 @@ function streetStalls(g: T.Group) {
     const d = stall.south - stall.north
     const table = marketStall({ width: w, depth: d, seed: i + 1, ...looks[i] })
     table.position.set(x, 0, z)
+    // Under an awning hang a lamp and the balance; the hawker sits behind with the takings to hand.
+    if ('awning' in looks[i]) table.add(handBalance(-w / 2 + .3, 2.1, -.3), stallLamp(w * .12, 2.14, -.2))
+    const takings = counterThings(i + 1)
+    takings.position.set((i % 2 ? -.3 : .38) * w / 2, .867, d / 2 - .09)
+    const seat = stool(i + 2)
+    seat.position.set(w * .22, 0, d / 2 - .12)
+    table.add(takings, seat)
+    if (i === 1) {
+      const stack = empties(5)
+      stack.position.set(w * .3, 0, -.05)
+      table.add(stack)
+    }
+    if (i === 2) table.add(bananas(w / 2 - .22, 2.11, -.42, 3))
+    if (i === 3) {
+      const basin = coolingBasin(9)
+      basin.position.set(w * .27, 0, -.1)
+      table.add(basin)
+    }
     g.add(tag(table, 'road-stall-' + (i + 1)))
     const r = random(682 + i * 31)
     for (let j = 0; j < 4; j++) {

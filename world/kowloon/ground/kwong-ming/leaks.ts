@@ -2,7 +2,7 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { rainLight } from '../../../../components/weather/rain'
 import { wire, random } from '../../../../engine/objects'
-import { dropGeometry, splash, waterFilm } from '../../../../components/weather/drip'
+import { dropGeometry, splash, waterFilm, wetLip } from '../../../../components/weather/drip'
 import { canvasMap } from '../../../../materials/surfaces'
 import { waterRuns } from './end-runs'
 import { seep } from './seep'
@@ -12,7 +12,7 @@ import { dripEdge } from './wiring'
 export function leaks(scene: T.Scene) {
   const r = random(730)
   const bead = dropGeometry()
-  const glass = waterFilm(new T.MeshBasicMaterial({ color: '#dfdcd2', transparent: true, opacity: .39, depthWrite:false }))
+  const glass = waterFilm(new T.MeshBasicMaterial({ color: '#dfdcd2', transparent: true, opacity: .56, depthWrite:false }))
   const ring = new T.RingGeometry(0.93, 1, 32)
   // Water creeps unevenly into the screed: a ragged outline, a darker tide at its edge and splashes beyond.
   const stain = canvasMap(512, 512, (c) => {
@@ -108,9 +108,12 @@ export function leaks(scene: T.Scene) {
       age += dt
       const impact = age - fall
       if (impact > 0.38) age = (-interval * (0.46 + r())) / (wall ? 1 + rain * 3 : 1)
-      drop.visible = age > (heavy ? -0.06 : -0.32) && age < fall
+      drop.visible = age > (heavy ? -0.14 : -0.9) && age < fall
       drop.position.set(x, y - 4.905 * Math.max(0, age) ** 2, z)
-      drop.scale.y = age < 0 ? Math.max(0.1, 1 + age * 3) : (1 + age * 1.6) * (heavy ? 1.7 : 1)
+      // It swells while it hangs. Falling, the eye draws it out into a short streak.
+      const swell = Math.max(.35, 1 + Math.min(0, age) * (heavy ? 4 : .7))
+      drop.scale.x = drop.scale.z = (heavy ? .6 : 1) * (age < 0 ? swell : .8)
+      drop.scale.y = age < 0 ? swell * 1.15 : 1 + Math.min(4.5, age * 9)
       crown.update(impact)
       ripple.visible = impact >= 0
       ripple.scale.setScalar(0.01 + Math.max(0, impact) * (wall ? 0.22 : 0.45))
@@ -125,7 +128,27 @@ export function leaks(scene: T.Scene) {
   source(1.398, 2.49, -13.05, 2.4, true)
   // Heavy run-off along one side of the cable sheet: many quick drops, one long wet patch under them.
   const runoff = waterFilm(glass.clone())
-  runoff.opacity = .34
+  runoff.opacity = .5
+  if (dripEdge.length > 1) scene.add(tag(wetLip(dripEdge, bead, runoff, random(731)), 'lane-drip'))
+  // Where the corrugations empty fastest the water comes down as a broken thread.
+  const threads = [.18, .52, .83].map(f => dripEdge[Math.floor(f * (dripEdge.length - 1))]).filter(Boolean)
+  for (const [x, y, z] of threads) {
+    const fall = Math.sqrt(2 * y / 9.81)
+    const beads = Array.from({ length: 16 }, (_, i) => {
+      const one = new T.Mesh(bead, runoff)
+      scene.add(tag(one, 'lane-drip'))
+      return { one, phase: (i + r() * .7) / 16, size: .26 + r() * .3 }
+    })
+    let time = 0
+    updates.push(dt => {
+      time += dt
+      for (const b of beads) {
+        const age = (time / fall + b.phase) % 1 * fall
+        b.one.position.set(x + .004 * Math.sin(b.phase * 40), y - .012 - 4.905 * age * age, z)
+        b.one.scale.set(b.size, b.size * (1.5 + age * 7), b.size)
+      }
+    })
+  }
   dripEdge.forEach(([x, y, z]) => { for (const along of [-.04, .05]) source(x, y - .015, z + along, .1 + r() * .25, false, runoff) })
   if (dripEdge.length) {
     const [first, last] = [dripEdge[0], dripEdge[dripEdge.length - 1]]
@@ -140,8 +163,8 @@ export function leaks(scene: T.Scene) {
   }
   const tint = glass.color.clone()
   return (dt: number, rain: number) => {
-    glass.color.copy(tint).multiplyScalar(Math.min(.25, .06 + rainLight.value))
-    runoff.color.copy(tint).multiplyScalar(Math.min(.4, .14 + rainLight.value))
+    glass.color.copy(tint).multiplyScalar(Math.min(.5, .26 + rainLight.value))
+    runoff.color.copy(tint).multiplyScalar(Math.min(.58, .34 + rainLight.value))
     updates.forEach((update) => update(dt, rain))
   }
 }

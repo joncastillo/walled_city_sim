@@ -394,6 +394,13 @@ function ironFrames(o: T.Group) {
     const sign = enamelPlate({ text: '\u{8acb}\u{52ff}\u{963b}\u{585e}', number: 'TC2188', width: .15, height: .42, seed: 462 })
     sign.position.set(.49, 1.45, door.scale.z * .2 + .016)
     o.add(sign)
+    // Two rusty straps pass behind it and are screwed to the post either side, with a wire end left twisted round one.
+    const z = sign.position.z - .002
+    for (const y of [1.6, 1.3]) {
+      box(o, [.49, y, z], [.22, .022, .004], '#5a3e2a')
+      for (const s of [-1, 1]) box(o, [.49 + s * .095, y, z + .003], [.012, .012, .006], '#8a7662')
+    }
+    wire(o, [[.57, 1.6, z + .006], [.605, 1.55, z + .03], [.585, 1.47, z + .02], [.62, 1.4, z + .012]], .0022, '#6a5a48')
   })
 }
 

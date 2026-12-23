@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { paint, rod, type XYZ } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
+import { canvasMap } from '../../../materials/canvas-map'
 
 const jackets = ['#2a2823', '#1d1b18', '#3a2f29', '#1b2526', '#6d6757', '#4a4d49', '#5b332a', '#2d3f4a']
 
@@ -130,12 +131,53 @@ export function slump(g: T.Object3D, top: XYZ, floor: number, out: [number, numb
   }
 }
 
-// A hose lying along the foot of a wall.
+// A hose lying along the foot of a wall: round, kinked where it was dragged, its spare length coiled at the
+// near end, joined by crimped couplings, bound with tape where it split and caked with the lane's mud.
 export function trailing(g: T.Object3D, from: number, to: number, place: (z: number) => [number, number], color: string, radius: number, r: () => number) {
   const points: T.Vector3[] = []
-  for (let z = from; z > to; z -= .34 + r() * .2) {
+  const spot = (z: number, stray = 0) => {
     const [x, y] = place(z)
-    points.push(new T.Vector3(x + (r() - .5) * .07, y + radius, z))
+    return new T.Vector3(x + stray, y + radius, z)
   }
-  line(g, points, radius, color)
+  // The coil: two and a bit slack turns drawn out from the wall, each riding on the one before.
+  const centre = spot(from), inward = -Math.sign(centre.x || 1), size = .13 + r() * .03
+  for (let a = 22; a >= 0; a--) {
+    const angle = a / 9 * Math.PI * 2, wide = size * (.82 + r() * .3)
+    points.push(new T.Vector3(centre.x + inward * wide * (1 - Math.cos(angle)) * .8, centre.y + (22 - a) % 22 * radius * .085, from + Math.sin(angle) * wide))
+  }
+  for (let z = from - .2; z > to; z -= .34 + r() * .2) points.push(spot(z, (r() - .5) * .09))
+  const path = new T.CatmullRomCurve3(points, false, 'centripetal'), long = path.getLength()
+  const map = canvasMap(1024, 32, c => {
+    c.fillStyle = color
+    c.fillRect(0, 0, 1024, 32)
+    // Ribs, scuffs and dried mud.
+    for (let x = 0; x < 1024; x += 7) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, 0, 2, 32) }
+    for (let i = 0; i < 200; i++) {
+      c.fillStyle = r() < .65 ? `rgba(128,112,88,${.08 + r() * .26})` : `rgba(8,8,6,${.1 + r() * .25})`
+      c.beginPath()
+      c.ellipse(r() * 1024, r() * 32, 2 + r() * r() * 60, .8 + r() * 2.6, 0, 0, 7)
+      c.fill()
+    }
+  })
+  map.wrapS = T.RepeatWrapping
+  map.repeat.x = long / 1.6
+  const near = tier !== 'low'
+  g.add(new T.Mesh(new T.TubeGeometry(path, Math.round(long * (near ? 26 : 9)), radius, near ? 9 : 5),
+    new T.MeshStandardMaterial({ map, roughness: .5 })))
+  const metal = new T.MeshStandardMaterial({ color: '#8a7a5e', roughness: .45, metalness: .7 })
+  const tape = new T.MeshStandardMaterial({ color: '#171614', roughness: .38 })
+  const sleeve = (t: number, length: number, wide: number, material: T.Material) => {
+    const mesh = new T.Mesh(new T.CylinderGeometry(wide, wide, length, 10), material)
+    mesh.position.copy(path.getPointAt(t))
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), path.getTangentAt(t))
+    g.add(mesh)
+  }
+  // Couplings are a nut between two crimp rings; splits are wound over with tape.
+  for (let t = .3 + r() * .08; t < .96; t += .3 + r() * .14) {
+    sleeve(t, .05, radius * 1.3, metal)
+    for (const side of [-1, 1]) sleeve(Math.min(.999, t + side * .034 / long), .012, radius * 1.55, metal)
+    sleeve(Math.min(.999, t + .11 / long), .07 + r() * .05, radius * 1.14, tape)
+  }
+  // The open end, with its fitting.
+  sleeve(0, .06, radius * 1.35, metal)
 }

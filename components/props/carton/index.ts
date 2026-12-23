@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { handled } from './handling'
 
 // A used corrugated carton: soft bellied sides, two top flaps with a real gap and lift, and parcel tape
 // that turns down the ends. Metres; origin at the middle of the base, the flaps' seam along X.
@@ -61,6 +62,7 @@ function art(tone: number, mark: number, dirt: number) {
     c.font = 'bold 20px sans-serif'
     c.fillText('FRAGILE', 176, 212)
     c.globalAlpha = 1
+    handled(c, r)
   }
   const map = canvasMap(512, 256, c => paint(c, false))
   const bumpMap = canvasMap(512, 256, c => paint(c, true))

@@ -99,7 +99,11 @@ export function customer(){
   model.add(body)
   const cloths: {geometry:T.BufferGeometry, rest:Float32Array}[] = []
   body.traverse(o=>{
-    if(o instanceof T.Mesh) cloths.push({geometry:o.geometry,rest:Float32Array.from(o.geometry.getAttribute('position').array)})
+    if(o instanceof T.Mesh){
+      // Rewritten as the customer moves, so the low tiers must not free its arrays.
+      o.geometry.userData.live=true
+      cloths.push({geometry:o.geometry,rest:Float32Array.from(o.geometry.getAttribute('position').array)})
+    }
   })
   // Each roller sits on the hair itself: found by looking out from the middle of the skull.
   self.model.updateMatrixWorld(true)

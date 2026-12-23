@@ -6,7 +6,7 @@ import { metal, turned } from '../../household/fittings'
 // Glazed porcelain and spun steel both show mineral deposits in the well.
 // The latitude bands correspond to the lip, inside wall and plug recess.
 const finishes = new Map<boolean, T.MeshPhongMaterial>()
-function vesselFinish(steel: boolean) {
+export function vesselFinish(steel: boolean) {
   if (finishes.has(steel)) return finishes.get(steel)!
   const map = canvasMap(512, 256, c => {
     const r = random(steel ? 89 : 52)

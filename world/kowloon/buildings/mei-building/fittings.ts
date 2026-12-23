@@ -5,6 +5,9 @@ import { b1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts, type PhotoFinish } from '../../../../components/architecture/b1-parts/photo'
 import { fine } from '../../../../materials/fine'
 import { fittedLamps, type Lamp } from './lights'
+import { roundBulb } from './lamp-glass'
+import { floorPlan, rect } from './layout'
+import { floorY } from './plan'
 import { lampGirth, lampGlassFor } from './switching'
 
 const lampFinishes: Record<string, PhotoFinish> = {
@@ -28,7 +31,9 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
       if (finish.startsWith('lamp-glow')) {
         const glass = lampGlassFor(lamp) as T.MeshBasicMaterial
         // Dust and fly specks on the glass.
-        if (!glass.map) { glass.map = fine('glass'); glass.needsUpdate = true }
+        if (!glass.map) { glass.map = fine(lamp.kind === 'tube' ? 'tube' : 'glass'); glass.needsUpdate = true }
+        // The 2/F toilet bulbs are seen close.
+        if (lamp.kind === 'bulb' && lamp.place === 'washroom' && y > floorY(2) && y < floorY(3)) roundBulb(glass, lamp.at)
         o.material = glass
       }
     })
@@ -54,6 +59,42 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
   put('lamp-tube-end', [x - length / 2, y, z])
   put('lamp-tube-end', [x + length / 2, y, z])?.rotateY(Math.PI)
   for (const side of [-1, 1]) hang(x + side * length * .36, y + .058)
+  if (lamp.place === 'room') lead(g, lamp, x + length * .36)
+}
+
+// The lamp's lead: stapled flex from its eastern rose across the ceiling and down the wall into a junction box. Inferred.
+let flex: T.MeshStandardMaterial | undefined, bakelite: T.MeshStandardMaterial | undefined
+function lead(g: T.Object3D, lamp: Lamp, from: number) {
+  const [x, y, z] = lamp.at, level = [1, 2, 3].find(n => y > floorY(n) && y < floorY(n + 1))
+  const room = level && floorPlan(level).map(rect).find(a => x > a.west && x < a.east && z > a.north && z < a.south)
+  if (!room) return
+  const top = lamp.ceiling - .009, wall = room.east - .012, run = wall - from, clips = Math.max(2, Math.round(run / .38))
+  const points = [new T.Vector3(from, top - .006, z)]
+  // It sags a little between staples and wanders off the straight line.
+  for (let i = 1; i <= clips; i++) {
+    const at = from + run * i / clips, off = Math.sin(i * 2.4) * .014
+    points.push(new T.Vector3(at - run / clips / 2, top - .012 - (i % 3) * .004, z + off * .4), new T.Vector3(Math.min(at, wall - .02), top, z + off))
+  }
+  const off = points[points.length - 1].z
+  points.push(new T.Vector3(wall, top - .03, off), new T.Vector3(wall, top - .1, off), new T.Vector3(wall, top - .2, off))
+  flex ??= new T.MeshStandardMaterial({ map: fine('braid'), color: '#8a7d66', roughness: .8 })
+  bakelite ??= new T.MeshStandardMaterial({ map: fine('china'), color: '#5a4a38', roughness: .4 })
+  const add = (geometry: T.BufferGeometry, material: T.Material, at?: T.Vector3) => {
+    const mesh = new T.Mesh(geometry, material)
+    if (at) mesh.position.copy(at)
+    mesh.userData = { doc: 'room-tubelight', excludeFromBake: true }
+    g.add(mesh)
+    return mesh
+  }
+  const curve = new T.CatmullRomCurve3(points, false, 'centripetal')
+  const cord = new T.TubeGeometry(curve, points.length * 8, .0042, 6)
+  // One repeat of the braid every few centimetres.
+  const uv = cord.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * curve.getLength() / .024)
+  add(cord, flex)
+  for (let i = 2; i < points.length - 3; i += 2) add(new T.BoxGeometry(.008, .005, .02), bakelite, points[i])
+  add(new T.CylinderGeometry(.036, .04, .022, 20).rotateZ(Math.PI / 2), bakelite, new T.Vector3(wall, top - .22, off))
+  add(new T.SphereGeometry(.005, 8, 6), flex, new T.Vector3(wall - .012, top - .22, off))
 }
 
 export function floorFittings(g: T.Object3D) {

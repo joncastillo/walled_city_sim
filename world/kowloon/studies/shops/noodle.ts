@@ -16,6 +16,7 @@ import { trayRack } from './noodle-parts/trays'
 import { parcel } from './noodle-parts/parcel'
 import { storeTin } from './noodle-parts/tin'
 import { benchFrame } from './noodle-parts/bench'
+import { benchKit } from './noodle-parts/bench-kit'
 import { doughSheet } from './noodle-parts/dough-sheet'
 import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
@@ -26,6 +27,7 @@ import { bobbed } from './child'
 import { loadRotaryPhone, rotaryPhone } from './noodle2/rotary'
 import { loadMaker, marks, wear } from './noodle2/man'
 import { noodleDay } from './noodle-day'
+import { runsDay } from './actor'
 import { loadToddler, toddler, type Toddler } from './noodle2-child'
 import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
 import { wallFan } from '../../../../components/household/wall-fan'
@@ -282,7 +284,7 @@ function cast(shop: T.Group) {
     twine: new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 }),
     wood: reclaimed(2),
   })
-  g.userData.day = day
+  runsDay(g, day)
   // They stay about the table and the trough. One envelope covers everywhere each of them reaches,
   // including in reflection cameras.
   g.updateWorldMatrix(true, true)
@@ -443,6 +445,7 @@ export function noodleWorks(): Shop {
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, [tx + x * (tw / 2 - .05), .42, tz + z * (td / 2 - .05)], [.07, .84, .07], iron)
   benchFrame(g, tx, tz, tw, td, .82, wood, iron)
   box(g, [tx, .3, tz], [tw - .12, .035, td - .12], wood)
+  benchKit(g, tx, tz, .877, .318, plaster('#bd9660', 77, .5))
   said('shop-noodle-bench')
   said('shop-noodle-heap')
   box(g, [tx - tw / 2 - .005, .79, tz], [.03, .11, td], iron)
@@ -486,7 +489,10 @@ export function noodleWorks(): Shop {
   // A plank on two wall brackets carries them.
   box(g, [.32, 1.518, -4.9], [1.08, .03, .24], '#6e5236')
   for (const x of [-.15, .79]) rod(g, [x, 1.36, -5], [x, 1.51, -4.82], .012, iron, 8)
-  for (let i = 0; i < 16; i++) drum(g, -.14 + r() * .9, 1.53, -4.8 + r() * .2, .025 + r() * .035, .06 + r() * .16, tin(['#8a8676', '#5a3426', '#39463a', '#6a5a3a'][i % 4]), iron)
+  for (let i = 0; i < 16; i++) {
+    const x = -.14 + r() * .9, z = -4.8 + r() * .2, radius = .025 + r() * .035
+    place(g, storeTin(radius, .06 + r() * .16, ['#7a7462', '#8a3b28', '#3f5a48', '#8a6f3a'][i % 4], i), x, 1.533, z)
+  }
   // The printed carton beside the maker.
   place(g, label('\u{5148}', .12, .12, '#8c6e46', '#4a1c14', 90), .1, .82, -4.075)
   place(g, label('\u{65bd}', .12, .12, '#8c6e46', '#4a1c14', 90), .1, .68, -4.075)
@@ -614,7 +620,7 @@ export function noodleWorks(): Shop {
       c.stroke()
     }
   })
-  const twined = glossy({ map: winding }, .12)
+  const twined = new T.MeshStandardMaterial({ map: winding, bumpMap: winding, bumpScale: 1.4, roughness: .92 })
   // A ball of straw string, wound tall, with a small dark hollow.
   const barrel = new T.LatheGeometry([[.001, -.064], [.05, -.063], [.064, -.052], [.067, -.02], [.067, .03], [.062, .055], [.048, .065], [.016, .068], [.012, .052]].map(([x, y]) => new T.Vector2(x, y)), 40), coil = barrel.attributes.position
   for (let i = 0; i < coil.count; i++) {
@@ -667,6 +673,8 @@ export function noodleWorks(): Shop {
   place(g, new T.Mesh(new T.TorusGeometry(.105, .008, 8, 30, Math.PI), new T.MeshStandardMaterial({ color: '#9a7a3a', roughness: .5 })), 1.7, 1.2, -2.34, -.05)
   said('shop-noodle-stock')
   // Cartons behind the child, a printed one on top carrying a tray of bags and a bottle.
+  // They stand left of where the helper meets the maker, so neither walks through them.
+  const aside = g.children.length
   const printed = grimy('#a4875a', 78, { carton: true, flour: .25, dirt: .7 })
   box(g, [-.5, .145, -2.6], [.4, .29, .34], grimy('#8a6c46', 79, { carton: true, flour: .25, dirt: .9 }))
   box(g, [-.07, .145, -2.62], [.3, .29, .3], printed)
@@ -711,17 +719,26 @@ export function noodleWorks(): Shop {
     const s = random(i + 3100), at = (): [number, number, number] => [-.4 + s() * .24, .765 + s() * .13, -2.5 + s() * .08]
     wire(g, [at(), at(), at(), at()], .0035, i % 5 === 4 ? '#1c241c' : '#2f8a44')
   }
+  for (const o of g.children.slice(aside)) o.position.x -= .6
   said('shop-noodle-cartons')
   // The tall stained yellow cabinet, on cartons.
   const stained = (seed: number) => new T.MeshStandardMaterial({ roughness: .7, map: canvasMap(256, 256, c => {
     const s = random(seed)
-    c.fillStyle = '#b08a2a'
+    c.fillStyle = '#a8904a'
     c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 1100; i++) {
-      const edge = i % 4, x = edge === 1 ? s() ** 3 * 50 : edge === 2 ? 256 - s() ** 3 * 50 : s() * 256, y = edge === 0 ? 256 - s() ** 2 * 90 : edge === 3 ? s() ** 3 * 60 : s() * 256
-      c.fillStyle = ['#2a150690', '#5a2a0c70', '#1a120870', '#d8c47830'][Math.floor(s() * 4)]
+    for (let i = 0; i < 40; i++) {
+      const x = s() * 256, y = s() * 256, size = 20 + s() * 70, fade = c.createRadialGradient(x, y, 0, x, y, size)
+      fade.addColorStop(0, i % 2 ? '#6a4a1c30' : '#d8c88a28'); fade.addColorStop(1, '#00000000')
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 900; i++) {
+      const edge = i % 9, x = edge === 1 ? s() ** 4 * 34 : edge === 2 ? 256 - s() ** 4 * 34 : s() * 256
+      const y = edge === 0 || edge > 6 ? 256 - s() ** 3 * 60 : edge === 3 ? s() ** 4 * 30 : s() * 256
+      // Few marks stray from the edges, and those are pinpricks.
+      const size = edge > 3 && edge < 7 ? .5 + s() * 1.3 : 1 + s() * s() * 7
+      c.fillStyle = ['#3a1c08a0', '#6a3010a0', '#20140890', '#7a4a1470'][Math.floor(s() * 4)]
       c.beginPath()
-      c.ellipse(x, y, 1 + s() * s() * 15, 1 + s() * s() * 11, s() * 3, 0, Math.PI * 2)
+      c.ellipse(x, y, size, size * (.5 + s() * .5), s() * 3, 0, Math.PI * 2)
       c.fill()
     }
     for (let i = 0; i < 24; i++) {
@@ -956,5 +973,5 @@ export function noodleWorks(): Shop {
   light(g, [.55, 1.72, -1.2], '#ffd39a', 2.9, 3)
   light(g, [-.35, 1.5, -.55], '#ffc590', 2, 2.8)
   light(g, [-.3, 2.0, -4.0], '#d8e0c8', .5, 3)
-  return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.6, -2.1, -1.0], [.5, 2, -3.55, -1.55], [.3, 2, -1.6, -.83], [-2, -1.3, -4.0, -3.1], [-2, -1.2, -3.1, -2.55], [-.72, .2, -2.8, -2.4], [-.55, .25, -3.55, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -.9, 0], [.02, .3, -1.82, -1.5]] }
+  return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.6, -2.1, -1.0], [.5, 2, -3.55, -1.55], [.3, 2, -1.6, -.83], [-2, -1.3, -4.0, -3.1], [-2, -1.2, -3.1, -2.55], [-1.32, -.5, -2.8, -2.4], [-.55, .25, -3.55, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -.9, 0], [.02, .3, -1.82, -1.5]] }
 }
