@@ -113,7 +113,9 @@ function packer(clothes: { top: string, bottom: string }, clip: Clip) {
     })
     const beat = now.beat, packing = beat === 'fill' || beat === 'shake' || beat === 'press' || beat === 'place' && now.t < now.travel
     const talking = beat.startsWith('talk')
-    settle(person, time, dt, talking ? .12 : .6, talking ? .12 : .6, talking)
+    // Fingers ease out for a stretch.
+    const curl = talking ? .12 : beat === 'back' ? .6 - .5 * ease(now.t / now.travel) : .6
+    settle(person, time, dt, curl, curl, talking)
     g.updateMatrixWorld(true)
     held.visible = packing
     if (packing) {
