@@ -12,7 +12,7 @@ export function directions(g:T.Group,barber:boolean){
   const sites = [
     [-.964,.66,1.62,'\u7406\u9aee',-1],
     [.964,1.23,-4.178,'\u9eb5\u5ee0',1],
-    [1.494,1.57,2.795,'\u96dc\u8ca8',-1],
+    [1.494,1.57,4.05,'\u96dc\u8ca8',-1],
   ] as const
   for(const [i,[x,y,z,text,arrow]] of sites.entries()){
     if(!i && !barber)continue
@@ -42,13 +42,44 @@ export function directions(g:T.Group,barber:boolean){
         c.moveTo(-205-18*r(),py+3*r()); c.lineTo(-165+30*r(),py)
         c.stroke()
       }
+      for(let k=0;k<130;k++)c.clearRect(r()*256-128,72-11*r(),6,12)
+      if(i===2)waterStains(c,r)
     })
     sheet.rotation.y=-Math.sign(x)*Math.PI/2
     sheet.rotateZ(.077*r()-.04)
     sheet.position.set(x,y,z)
     const id=['lane-sign-haircut','lane-sign-noodle-arrow','lane-sign-groceries'][i]
+    if(i===2)pasteUp(sheet,.252,.378)
     notice(g,sheet,id,['Hair salon','Noodle workshop','Provisions shop'][i],.252,.378)
     g.add(tag(sheet,id))
+  }
+}
+
+// Rain has run through the paper and left brown tide marks. Canvas is centred on the arrow.
+function waterStains(c:CanvasRenderingContext2D,r:()=>number){
+  c.globalCompositeOperation='source-atop'
+  for(let k=0;k<9;k++){
+    const x=r()*256-128,y=r()*384-312,size=18+r()*44
+    c.strokeStyle='rgba(104,70,34,.3)';c.fillStyle='rgba(122,90,48,.13)';c.lineWidth=2+r()*3
+    c.beginPath();c.ellipse(x,y,size,size*(.5+r()*.7),r()*3,0,Math.PI*2);c.fill();c.stroke()
+    c.fillStyle='rgba(80,54,28,.2)';c.fillRect(x,y,2+r()*4,40+r()*110)
+  }
+  c.globalCompositeOperation='source-over'
+}
+
+// A paper notice stuck up with brown tape: it ripples, and the lower corner with no tape curls off the wall.
+function pasteUp(sheet:T.Mesh,w:number,h:number){
+  const lift=(x:number,y:number)=>.0025*(1+Math.sin(x*67+y*23))+.022*Math.max(0,x/w-y/h-.6)**1.5/.25
+  const paper=new T.PlaneGeometry(w,h,14,20),p=paper.attributes.position
+  for(let k=0;k<p.count;k++)p.setZ(k,lift(p.getX(k),p.getY(k)))
+  paper.computeVertexNormals()
+  sheet.geometry.dispose();sheet.geometry=paper
+  const tape=new T.MeshStandardMaterial({color:'#8a6a3c',roughness:.3,transparent:true,opacity:.78})
+  for(const [sx,sy,turn] of [[-1,1,.75],[1,1,-.8],[-1,-1,-.7]]){
+    const strip=new T.Mesh(new T.PlaneGeometry(.075,.022),tape)
+    const x=sx*(w/2-.012),y=sy*(h/2-.012)
+    strip.position.set(x,y,lift(x,y)+.003);strip.rotation.z=turn
+    sheet.add(strip)
   }
 }
 
