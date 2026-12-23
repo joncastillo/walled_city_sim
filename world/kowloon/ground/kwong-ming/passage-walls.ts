@@ -1,6 +1,7 @@
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
+import { coupling, flange, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
 import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -142,8 +143,15 @@ export function passageWalls(g: T.Group) {
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
   const pipes = g.children.length
   for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [7.45, .03, rust]] as const) {
-    rod(g, [x, 0, north + .08], [x, 3.18, north + .08], radius, finish, 12)
-    for (const y of [.5 + r() * .4, 1.8 + r() * .5]) box(g, [x, y, north + .045], [radius * 2 + .06, .03, .09], '#3c3a32')
+    const z = north + .08
+    rod(g, [x, 0, z], [x, 3.18, z], radius, finish, 20)
+    for (const y of [.5 + r() * .4, 1.8 + r() * .5]) {
+      box(g, [x, y, north + .02], [radius * 2 + .06, .05, .04], '#3c3a32')
+      saddle(g, [x, y, z], 'y', radius)
+    }
+    coupling(g, [x, 1.22 + x % .3, z], 'y', radius, finish)
+    flange(g, [x, 2.72, z], 'y', radius)
+    if (radius > .035) stopcock(g, [x, .92 + x % .2, z], 'y', radius, -Math.PI / 2)
   }
   for (const part of g.children.slice(pipes)) tag(part, 'lane-passage-pipes')
   const boxes = g.children.length
