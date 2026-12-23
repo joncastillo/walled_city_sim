@@ -40,6 +40,7 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-pears': [['bits', 5.8, 0.007, 1.22, 0.45, 0.3]],
   'shop-phone-desk': [['floor', 15.6, 0.004, 11.19, 1.1, 1.2], ['bits', 15.5, 0.006, 11.3, 0.8, 0.7]],
   'shop-piecework-table': [['floor', 20.46, 0.004, 21.5, 1.35, 1.25], ['bits', 20.5, 0.006, 21.35, 1.15, 1.0]],
+  'shop-pills': [['floor', 4.72, 1.2915, 2.18, 0.11, 0.11]],
 }
 
 const made = new Map<string, T.Material>()
