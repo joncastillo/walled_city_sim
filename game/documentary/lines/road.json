@@ -12546,6 +12546,20 @@
     "fr": "L'immeuble Kwong Wing. Juste une porte étroite dans le mur, avec douze étages de vie derrière.",
     "es": "El edificio Kwong Wing. Solo una puerta angosta en la pared, con doce pisos de vida detrás.",
     "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A wooden door frame with a folding iron gate, pushed to one side. Squeeze past, and the stairs are waiting. Sorry, they're always waiting.",
+    "yue": "木門框，加道拉埋一邊嘅鐵閘。捐入去就係樓梯。唔好意思，佢日日都喺度等你行。",
+    "tl": "Kahoy na hamba at natitiklop na bakal na gate na nakatabi sa gilid. Sumingit ka lang, hagdan na agad. Pasensya na, lagi talaga siyang naghihintay.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In the City, a street door isn't only for one building. Stairs and passages upstairs join up, so you can go a long way without touching the ground.",
+    "yue": "喺城寨，一道街門唔止通一棟樓。樓上啲樓梯同通道駁埋一齊，可以行好遠都唔使落地。",
+    "tl": "Sa City, ang pinto sa kalye ay hindi lang para sa isang gusali. Dugtong-dugtong ang mga hagdan at daanan sa itaas, kaya malayo ang mararating mo nang hindi tumatapak sa lupa.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ],
   "read": {
