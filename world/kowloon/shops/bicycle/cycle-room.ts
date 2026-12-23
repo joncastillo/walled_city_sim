@@ -106,6 +106,20 @@ export function cycleRoom(room: T.Group, low: boolean) {
     link.rotation.y = k % 2 ? .9 : 0
     if (x > -.02 && k > 11) stock.remove(link)
   }
+  // A switch box and socket by the spanner board, their conduit running up to the tube, and a low stool.
+  const bakelite = new T.MeshStandardMaterial({ color: '#2a1d14', roughness: .35 }), cream = new T.MeshStandardMaterial({ color: '#d9d0b4', roughness: .5 })
+  for (const [x, m] of [[-.02, bakelite], [-.13, cream]] as const) {
+    put(new T.BoxGeometry(.085, .085, .035), m, x, 1.52, 3.695)
+    put(new T.BoxGeometry(.018, .03, .016), m === cream ? bakelite : cream, x, 1.525, 3.672)
+  }
+  put(new T.CylinderGeometry(.008, .008, 1.3, 8), steel, -.075, 2.2, 3.7)
+  put(new T.BoxGeometry(.15, .016, .016), steel, -.075, 1.57, 3.7)
+  const wood = new T.MeshStandardMaterial({ color: '#6a4a2c', roughness: .7 })
+  put(new T.CylinderGeometry(.15, .15, .035, 20), wood, .98, .36, 1.35)
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + .6, leg = put(new T.CylinderGeometry(.018, .022, .36, 8), wood, .98 + Math.cos(a) * .1, .175, 1.35 + Math.sin(a) * .1)
+    leg.rotation.set(-Math.sin(a) * .12, 0, Math.cos(a) * .12)
+  }
   settle(stock)
   room.add(stock)
   const calendar = wallCalendar()

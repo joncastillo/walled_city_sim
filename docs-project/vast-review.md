@@ -183,3 +183,4 @@ No database login: every line below still needs its score, note and image record
 | nb-bicycles | 70.0% | floor contact shade under each parked and upturned bicycle |
 | nb-cartons | 69.0% | gummed tape over lid seams with a peeled tab, contact shade under floor cartons |
 | nb-cross-lights | 66.0% | shaded bulb fittings over doors; tube end caps, starter and clipped flex |
+| nb-cycle-room | 72.0% | switch, socket and conduit on the back wall, a low wooden stool |
