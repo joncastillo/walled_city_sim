@@ -1,7 +1,7 @@
 import { lowerExtras } from './passage-extras'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
-import { box, glow, random, rod, wire } from '../../../../../engine/objects'
+import { light, box, glow, random, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { worn } from '../../../../../materials/surfaces'
 import { dampConcrete } from './damp'
@@ -175,6 +175,16 @@ export function approach(shell: T.Group) {
           for (const f of [-1, 1]) rod(g, [e * .745, 2.733 + f * .14, .058], [e * .745, 2.733 + f * .14, .074], .015, rust, 8)
           box(g, [e * .6, 2.98, .03], [.04, .12, .012], rust)
         }
+        // A wired bulb under a tin hood over the plate, and rust run down the wall from its straps.
+        rod(g, [0, 3.04, .01], [0, 3.06, .16], .009, rust, 8)
+        const hood = new T.Mesh(new T.ConeGeometry(.075, .055, 16, 1, true), new T.MeshStandardMaterial({ color: '#33493c', roughness: .4, metalness: .4, side: T.DoubleSide }))
+        hood.position.set(0, 3.045, .16)
+        g.add(hood)
+        const bulb = new T.Mesh(new T.SphereGeometry(.024, 10, 8), new T.MeshBasicMaterial({ color: '#ffe2ac' }))
+        bulb.position.set(0, 3.012, .16)
+        g.add(bulb)
+        for (const e of [-1, 1]) box(g, [e * .745, 2.44, .0015], [.018, .2, .002], '#59402a')
+        light(g, [0, 2.98, .22], '#ffd9a0', .9, 1.7)
       })
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)
