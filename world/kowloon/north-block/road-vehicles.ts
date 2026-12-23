@@ -140,11 +140,16 @@ export function car(color: string, hatch = false) {
     k.box(steel, -nose / 2, .56, z, nose - 1.3, .035, .012)
     for (const u of axles) k.wheel(u, s)
   }
-  const screen = k.box(glass, -(front + .26), 1.17, 0, .02, .58, 1.4)
+  // The glass stands just proud of the bevelled body, or the body would hide it.
+  const screen = k.box(glass, -(front + .26) - .05, 1.17 + .06, 0, .02, .58, 1.4)
   screen.rotation.z = -.9
-  const rear = k.box(glass, -(back - (hatch ? .24 : .26)), 1.19, 0, .02, hatch ? .62 : .52, 1.36)
+  const rear = k.box(glass, -(back - (hatch ? .24 : .26)) + .05, 1.19 + .06, 0, .02, hatch ? .62 : .52, 1.36)
   rear.rotation.z = hatch ? .84 : .93
-  fittings(k, nose, 0, 1.02)
+  fittings(k, nose, 0, -5) // its tall van mirrors are kept out of sight under the road
+  for (const s of [-1, 1]) {
+    k.box(trim, -(front + .46), 1.03, s * .83, .05, .03, .1)
+    k.box(trim, -(front + .46), 1.06, s * .91, .05, .1, .14)
+  }
   return k.g
 }
 

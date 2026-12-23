@@ -13,7 +13,8 @@ export const road = {
 } as const
 
 // The slab across the road as three lengths with a stair core at each joint, after Ian Lambot's 1989 aerial:
-// [west x, east x, storeys above the open ground floor, set back from estateFront]. The Housing Authority gives Mei Po
-// House (1983) as 8 storeys and Mei Tung House (1974) as 12; the aerial shows the low length at the west end. Which
-// joint divides the two houses and where the east end stood are estimates: the plan is cut off there.
-export const estate: [number, number, number, number][] = [[-100, -44, 8, 1.2], [-40, -4, 12, 0], [0, 28, 12, 1]]
+// [west x, east x, storeys above the open ground floor, set back from estateFront]. The storeys are counted on the
+// aerial: 8 in the west length and about 10 in the other two. The Housing Authority gives Mei Po House (1983) as 8
+// storeys and Mei Tung House (1974) as 12, which the aerial does not show on this face. Which joint divides the two
+// houses and where the east end stood are estimates: the plan is cut off there.
+export const estate: [number, number, number, number][] = [[-100, -44, 8, 1.2], [-40, -4, 10, 0], [0, 28, 10, 1]]

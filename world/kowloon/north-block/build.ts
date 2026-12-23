@@ -93,6 +93,9 @@ function inside(p: Plan, poly: Plan[]) {
 }
 
 // Blotches of black and green mould with brown water streaks, drawn once and shared.
+// The gated openings on the road, as built: middle of the opening on the wall, its width, the way it faces.
+export const roadBays: { x: number, z: number, w: number, yaw: number, nx: number, nz: number }[] = []
+
 export function mouldTextures() {
   return [11, 29, 47].map(seed => {
     const r = random(seed), c = document.createElement('canvas')
@@ -209,6 +212,8 @@ export function northBlock(fittings: Promise<void>[]) {
       if (shopHere) { /* the shop builds its own front */ } else if (street) {
         const w = Math.min(L - .8, 3.4)
         const [x, z] = at(0, .03)
+        // Noted for the shop fronts dressed onto the road bays (road-shops.ts).
+        { const [ox, oz] = at(0, 1); roadBays.push({ x, z, w, yaw, nx: ox - at(0, 0)[0], nz: oz - at(0, 0)[1] }) }
         soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
         const [sx, sz] = at(0, .08)
         soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)

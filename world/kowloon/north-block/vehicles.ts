@@ -62,7 +62,8 @@ export function sill(shape: T.Shape, axles: number[], length: number) {
 }
 
 // Head lamps, grille, bumpers, mirrors and plates shared by both.
-export function fittings(k: ReturnType<typeof kit>, nose: number, rear: number, mirrorY: number) {
+// half is the half width of the body the mirror arms spring from.
+export function fittings(k: ReturnType<typeof kit>, nose: number, rear: number, mirrorY: number, half = .86) {
   k.box(trim, -nose - .07, .48, 0, .14, .16, 1.74)
   k.box(trim, rear + .06, .46, 0, .12, .14, 1.7)
   for (let i = 0; i < 4; i++) k.box(trim, -nose - .055, .66 + i * .05, 0, .02, .022, .8)
@@ -73,8 +74,8 @@ export function fittings(k: ReturnType<typeof kit>, nose: number, rear: number, 
     k.add(new T.TorusGeometry(.092, .012, 4, 18).rotateY(Math.PI / 2), steel, -nose - .07, .76, s * .62)
     k.box(amber, -nose - .05, .62, s * .68, .03, .07, .16)
     k.box(lampRed, rear + .05, .72, s * .74, .035, .2, .12)
-    k.box(trim, -nose + .28, mirrorY, s * .96, .03, .03, .2)
-    k.box(trim, -nose + .28, mirrorY + .08, s * 1.07, .06, .24, .11)
+    k.box(trim, -nose + .28, mirrorY, s * (half + .1), .03, .03, .2)
+    k.box(trim, -nose + .28, mirrorY + .08, s * (half + .21), .06, .24, .11)
   }
 }
 

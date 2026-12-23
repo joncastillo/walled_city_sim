@@ -113,7 +113,7 @@ function estateTile(seed: number, wall: string) {
         at += w
       }
       // The balcony front, its top rail and the shadow under the slab.
-      rect(pick(['#8f8f84', '#9a998d', '#86877d', '#a3a195']), x + 6, y + 76, 116, 40)
+      rect(pick(['#cbbf9f', '#d2c6a6', '#c4b896', '#d6cbad']), x + 6, y + 76, 116, 40)
       rect('#d3d1c4', x + 4, y + 73, 120, 5)
       rect('rgba(20,20,18,.5)', x + 6, y + 116, 116, 8)
       rect('#c9c7ba', x + 4, y + 124, 120, 4)
@@ -189,7 +189,7 @@ export function farSide(scene: T.Scene) {
   // Tung Tau Estate's taller towers behind, toward the east end.
   for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
 
-  const colours = ['#d3c4a2', '#d8cbab', '#cdbd9a']
+  const colours = ['#d9caa4', '#decfab', '#d3c39b']
   const mats = colours.map((w, k) => {
     // A little of its own light, so the shaded face still reads pale as in the photographs.
     const map = estateTile(300 + k, w)
