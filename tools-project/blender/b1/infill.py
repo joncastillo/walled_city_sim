@@ -34,7 +34,9 @@ def bar(a, b, wide, thick):
         rust = min(1, max(0, r - .72) * 3 + low * .7)
         for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
             verts.append(p + face * u * wide / 2 + across * v * thick / 2)
-            colors.append((1 + .35 * rust, 1 - .3 * rust, 1 - .55 * rust, 1))
+            # Old paint, a little bleached; hands and legs have rubbed the outer edges back toward bare steel.
+            rub = 1.25 + .55 * (((s + length * c / cuts) * 17.3 + u) % 1 > .72)
+            colors.append((rub + .45 * rust, rub + .08 - .38 * rust, rub - .06 - .62 * rust, 1))
     for c in range(cuts):
         o = base + c * 4
         for i in range(4):
@@ -45,6 +47,43 @@ def bar(a, b, wide, thick):
     faces.append((base + 3, base + 2, base + 1, base)); uvs.append([(0, 0)] * 4)
     end = base + cuts * 4
     faces.append((end, end + 1, end + 2, end + 3)); uvs.append([(0, 0)] * 4)
+
+
+def stud(p, r, high, axis, tone, sides=10):
+    """A domed head standing off along axis: a rivet, a bolt or the bead of a weld."""
+    p, axis = Vector(p), Vector(axis).normalized()
+    a = axis.orthogonal().normalized()
+    b = axis.cross(a)
+    base = len(verts)
+    rings = ((r, 0), (r * .85, high * .7), (r * .15, high))
+    for rr, h in rings:
+        for k in range(sides):
+            t = math.tau * k / sides
+            verts.append(p + axis * h + (a * math.cos(t) + b * math.sin(t)) * rr)
+            colors.append(tone)
+    for j in range(len(rings) - 1):
+        for k in range(sides):
+            m = (k + 1) % sides
+            faces.append((base + j * sides + k, base + j * sides + m, base + (j + 1) * sides + m, base + (j + 1) * sides + k))
+            uvs.append([(k / sides, j / 3), (m / sides, j / 3), (m / sides, (j + 1) / 3), (k / sides, (j + 1) / 3)])
+    faces.append(tuple(base + 2 * sides + k for k in range(sides)))
+    uvs.append([(0, 0)] * sides)
+
+
+RUST, PAINT, BARE = (1.7, .95, .55, 1), (1.6, 1.75, 1.55, 1), (2.6, 2.4, 2.1, 1)
+
+
+def fixings(x, foot_y, z, joints, seed):
+    """A post's foot plate with two bolts and its weld, and a rivet through every bar that crosses it."""
+    bar((x - .03, foot_y - .027, z), (x + .03, foot_y - .027, z), .006, .034)
+    for dx in (-.022, .022):
+        stud((x + dx, foot_y - .024, z), .0055, .005, (0, 1, 0), RUST)
+    for k in range(7):
+        t = math.tau * k / 7 + seed
+        stud((x + .009 * math.cos(t), foot_y - .024, z + .0075 * math.sin(t)), .0042, .0038, (math.cos(t), 2, math.sin(t)), RUST, 6)
+    for y in joints:
+        for side in (-1, 1):
+            stud((x, y, z + side * .006), .0068, .0042, (0, 0, side), BARE if (seed + y * 13) % 1 < .35 else PAINT)
 
 
 def flight(n, south):
@@ -71,7 +110,9 @@ def flight(n, south):
     low_bar = lambda x: bottom(x) + .07
     high_bar = lambda x: rail(x) - .14
     for i, x in enumerate(posts):
-        bar((x, foot(x) - .03, z), (x, under(x), z), .015, .012)
+        bar((x, foot(x) - .03, z), (x, under(x), z), .018, .012)
+        fixings(x, foot(x), z, [bottom(x)] + ([low_bar(x)] if i < 5 else []) + ([high_bar(x)] if i else []), i * 1.7 + n)
+        stud((x, under(x) - .004, z), .012, .007, (0, 1, 0), PAINT)      # the collar under the handrail
         if i < 5:
             e = posts[i + 1]
             m = (x + e) / 2
