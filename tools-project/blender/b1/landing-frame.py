@@ -21,6 +21,8 @@ def box(x0, x1, y0, y1, z0, z1, metal=False):
     verts.extend((x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1))
     u0, v0 = rnd.random(), rnd.random()
     upright = y1 - y0 > x1 - x0
+    if upright:
+        v0 = 0  # frame-maps.py paints wear by height
     for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
         faces.append(tuple(base + i for i in f))
         if not metal:
@@ -106,14 +108,21 @@ box(TO - .075, TO - .03, 1.3, 1.306, FACE - .0225, FACE - .019, metal=True)
 box(TO - .07, TO - .036, 1.34, 1.42, FACE - .0222, FACE - .019, metal=True)
 plaster = ([], [])
 for x, side in ((FROM - .066, -1), (TO + .078, 1)):
-    for n in range(11):
-        y = .12 + rnd.random() * 1.95
+    y = .1
+    while y < 2.0:
+        # Breaks of every size with sound wall between them; none shaped like its neighbour.
+        high, wide = .012 + .16 * rnd.random() ** 2.4, .004 + .03 * rnd.random() ** 1.8
         pv, pf = plaster
-        base = len(pv)
-        wide, high = .012 + rnd.random() * .026, .02 + rnd.random() * .07
-        ring = [(x, y - high), (x + side * wide * rnd.random(), y - high * .4), (x + side * wide, y + high * .2 * rnd.random()), (x + side * wide * .4, y + high * .7), (x, y + high)]
-        pv.extend((px, py, FACE - .0022) for px, py in ring)
-        pf.append(tuple(base + i for i in (range(5) if side < 0 else range(4, -1, -1))))
+        base, n = len(pv), 9
+        for k in range(n + 1):
+            f = k / n
+            swell = math.sin(math.pi * f) ** .6
+            pv.append((x + side * wide * swell * rnd.uniform(.25, 1.3), y + high * f + rnd.uniform(-.004, .004), FACE - .0022))
+        pv.append((x, y + high, FACE - .0022))
+        pv.append((x, y, FACE - .0022))
+        ring = list(range(base, base + n + 3))
+        pf.append(tuple(ring if side < 0 else ring[::-1]))
+        y += high + .02 + .24 * rnd.random() ** 2
 # A bent nail and a staple somebody left in the head.
 rod((FROM + .2, HEAD + .02, FACE - .022), (FROM + .2, HEAD + .012, FACE - .048), .004, 6)
 rod((TO - .26, HEAD + .03, FACE - .022), (TO - .25, HEAD + .0, FACE - .034), .0035, 6)
