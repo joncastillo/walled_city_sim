@@ -9,6 +9,8 @@ import { hungTube } from '../../../../components/household/hung-tube'
 import { tiles } from '../../studies/hairdresser/tiles'
 import { nameBoard } from './front'
 import { prop } from './props'
+import { doorUnit } from '../../../../components/household/window-aircon'
+import { galvanised } from '../../../../components/plumbing/wet-kit'
 
 const doorHead = 2.05 // The building's door head (its rooms/module.ts).
 
@@ -41,12 +43,13 @@ export function salonDoors(g: T.Group, x: number, z: number, width: number) {
   leaf(g, 'storedoor', x + 2.415, z + 2.52, 0)
   // The outer case of the window unit over the street door: rusty steel and louvres.
   about(g, 'shop-aircon', () => {
-    box(g, [face + .07, 2.47, mid], [.14, .36, .66], '#7d776a')
-    box(g, [face + .146, 2.47, mid], [.012, .3, .6], '#3a3128')
-    for (let k = 0; k < 6; k++) box(g, [face + .156, 2.36 + k * .044, mid], [.012, .012, .56], '#a39a84')
-    box(g, [face + .075, 2.275, mid], [.18, .03, .72], '#4b443a')
-    rod(g, [face + .08, 2.27, z + .58], [face + .02, 2.22, z + .42], .011, '#b9b5a4')
-    rod(g, [face + .02, 2.22, z + .42], [face + .02, .05, z + .42], .011, '#b9b5a4')
+    const unit = doorUnit(9)
+    unit.position.set(face, 2.47, mid)
+    unit.rotation.y = Math.PI / 2
+    g.add(unit)
+    const pipe = galvanised()
+    rod(g, [face + .08, 2.26, z + .58], [face + .02, 2.22, z + .42], .011, pipe)
+    rod(g, [face + .02, 2.22, z + .42], [face + .02, .05, z + .42], .011, pipe)
   })
   // The tube over the street door, on the head of the frame, and its light on the step.
   about(g, 'shop-tube-light', () => {
