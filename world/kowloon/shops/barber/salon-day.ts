@@ -573,8 +573,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [3.35, { L: throat, turnL: mine('L', [.3, .9, .3], [1, -.3, .2]), tilt: .36, hip: .08, look: -.3, nod: .02, lean: 0, brows: .3, smile: .3 }],
     [4.15, {}],
     // And holds his nails out to judge them.
-    [4.9, { L: own(-.13, 1.28, -.31), turnL: mine('L', [.3, .9, -.3], [0, .35, -.95]), tilt: -.24, look: .42, nod: -.16, hip: .06, brows: .8, smile: .4 }],
-    [5.9, { L: own(-.11, 1.3, -.3), tilt: -.14, smile: .8 }],
+    [4.9, { L: own(-.075, 1.29, -.25), turnL: mine('L', [.7, .65, -.3], [0, .35, -.95]), tilt: -.24, look: .22, nod: -.3, hip: .06, brows: .8, smile: .4 }],
+    [5.9, { L: own(-.065, 1.31, -.25), tilt: -.14, smile: .8 }],
     [6.5, { L: own(-.2, 1.02, -.2), turnL: ready.turnL, look: 0, nod: -.05 }],
   ], {
     wave(t, pose) {
@@ -585,7 +585,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // Two dabs, then a turn of the hand to see the other side of the nails.
       const dab = ease((t - 3.35) / .15) * ease((4.15 - t) / .15)
       shake('L', pose, -.018 * Math.max(0, Math.sin((t - 3.35) * 11)) * dab, 0, 0)
-      rock('L', pose, 1.5 * ease((t - 5.25) / .3) * ease((6.1 - t) / .3))
+      rock('L', pose, .7 * ease((t - 5.15) / .5) * ease((6.2 - t) / .5))
     },
   })
   // 5. Put the comb in his pocket, fetch the broom and sweep the cuttings behind the chair.
