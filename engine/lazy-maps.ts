@@ -9,7 +9,7 @@ type Picture = { data: Uint8Array[], w: number, h: number }
 type Job = { maps: T.DataTexture[], row: PaintRow, full: Picture | null, small: Picture, size: [number, number], box: T.Box3 | null, work: Picture | null, next: number }
 
 const jobs: Job[] = []
-let limit = 0, started = false
+let limit = 0, started = false, spent = 0, made = 0
 const last = new T.Vector3(), box = new T.Box3()
 
 // Call before the scene is built. 'longest' caps the longer side of a full picture.
@@ -17,8 +17,10 @@ export function deferPaintedMaps(longest = Infinity) { limit = longest }
 
 const blank = (layers: number, w: number, h: number): Picture => ({ data: Array.from({ length: layers }, () => new Uint8Array(w * h * 4)), w, h })
 function whole(layers: number, w: number, h: number, row: PaintRow) {
+  const from = performance.now()
   const picture = blank(layers, w, h)
   for (let j = 0; j < h; j++) row(picture.data, w, h, j)
+  spent += performance.now() - from
   return picture
 }
 function show(job: Job, picture: Picture) {
@@ -36,6 +38,7 @@ export function paintedMaps(layers: number, width: number, height: number, row: 
   const size: [number, number] = [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))]
   const first = limit ? whole(layers, Math.max(4, Math.ceil(width / shrink)), Math.max(4, Math.ceil(height / shrink)), row) : whole(layers, width, height, row)
   const maps = first.data.map(data => new T.DataTexture(data, first.w, first.h))
+  made++
   if (limit && first.w * first.h < size[0] * size[1]) jobs.push({ maps, row, full: null, small: first, size, box: null, work: null, next: 0 })
   return maps
 }
@@ -69,10 +72,11 @@ export function placePaintedMaps(scene: T.Object3D) {
 
 // Paints rows of one picture until it is finished or 'more' says stop. True when it is finished and shown.
 function paintRows(job: Job, more: () => boolean) {
-  const [w, h] = job.size
+  const [w, h] = job.size, from = performance.now()
   job.work ??= blank(job.maps.length, w, h)
   do job.row(job.work.data, w, h, job.next++)
   while (job.next < h && more())
+  spent += performance.now() - from
   if (job.next < h) return false
   show(job, job.full = job.work)
   job.work = null
@@ -131,4 +135,5 @@ export function paintWhenIdle(spare = 2) {
   wait(step)
 }
 
-export const paintedMapsInfo = () => ({ pictures: jobs.length, full: jobs.filter(job => job.full).length, placed: jobs.filter(job => job.box).length })
+// 'pictures' counts the ones that started small; 'made' counts all, and 'paintMs' the time spent painting so far.
+export const paintedMapsInfo = () => ({ pictures: jobs.length, full: jobs.filter(job => job.full).length, placed: jobs.filter(job => job.box).length, made, paintMs: Math.round(spent) })
