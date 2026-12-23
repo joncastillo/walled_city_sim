@@ -15,6 +15,12 @@ Switch back to **Auto resolution** if movement slows down.
 
 ![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](docs-project/kwong-ming-night.webp)
 
+## Project goals
+
+1. Gradually build a faithful recreation of Kowloon Walled City using available references.
+2. Create detailed, realistic scenes with believable environments and characters.
+3. Make the simulation run smoothly across a range of devices, including phones.
+
 ## Graphics and loading
 
 The simulation uses hundreds of textures. The browser can load models and
