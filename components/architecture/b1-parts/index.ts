@@ -4,12 +4,19 @@ import { asCloth } from '../../../materials/grain'
 import { lightGraphics, textureURL } from '../../../engine/quality'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { asWater, type Vessel } from '../../../materials/water'
 import { dress } from './materials'
 
 const urls = import.meta.glob('./*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const parts = new Map<string, T.Object3D>()
 let released = false
 const cloth = /sheet|linen|cotton|terry|towel|jacket|cloth|quilt|blanket|pillow|canvas|denim|wool/i
+
+// The vessel round each water surface, by material name.
+const vessels: Record<string, Vessel> = {
+  'small-water': { depth: .05, freeboard: .03, wall: '#d8d4c6', rim: '#b4332a' }, 'br-water': { depth: .045, freeboard: .025, wall: '#c9a7a4', rim: '#9a1f2e' },
+  'wc-pailwater': { depth: .2, freeboard: .07, wall: '#a83a2c', rim: '#c4503c' },
+}
 
 export async function loadB1Parts() {
   if (parts.size) return
@@ -23,6 +30,10 @@ export async function loadB1Parts() {
       part.traverse(o => {
         if (!(o instanceof T.Mesh)) return
         o.castShadow = o.receiveShadow = true
+        // The water in the basins, bowls and pails (common.water). The meniscus it brings is drawn by the water itself.
+        const water = Object.keys(vessels).find(key => (o.material as T.Material).name.startsWith(key))
+        if ((o.material as T.Material).name.includes('meniscus')) { (o.material as T.Material).visible = false; return }
+        if (water) return asWater(o, vessels[water])
         // Surfaces with a named finish take the shared library (materials.ts). Cloth that does not gets the runtime weave
         // of materials/grain.ts, as does every other surface left without a map.
         const named = (o.material as T.Material).userData.library

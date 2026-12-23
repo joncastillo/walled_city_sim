@@ -30,7 +30,7 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
     const front = new T.Group()
     front.position.copy(room.position)
     front.rotation.y = room.rotation.y
-    const lamp = hungTube(Math.min(1.2, s.width - .6), .7)
+    const lamp = hungTube(Math.min(1.2, s.width - .6), .7, .54)
     lamp.position.set(0, 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
     front.add(tag(lamp, 'shop-tube-light'))

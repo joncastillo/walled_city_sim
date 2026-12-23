@@ -16,11 +16,21 @@ export type Area = {
   apart: T.Box3[]
   // Where the drawn lamps are. Glass within reach of one shines in the bake.
   lamps: T.Vector3[]
+  // For a place lit by more than its own tubes: every drawn glow shines this strongly (in its own colour), the game's
+  // lamps and these further ones shine as they do live, and this much sky comes down.
+  open?: { glow: number, sky: [number, number, number], more: { at: T.Vector3, colour: string, power: number }[] }
+  // How strongly this place's map is drawn.
+  strength?: number
+  // A wide place: meshes reaching out of it are cut so that the part inside can take the light.
+  cut?: boolean
+  // Meshes, by their name in the hierarchy, too small and many to be worth a place in the map. They keep live light.
+  skip?: RegExp
+  // Meshes no wider than this, in metres, keep live light too.
+  tiny?: number
 }
 // The files tools-project/bake-area.mjs writes for a set of places, by file name: each picture's address and each
 // table of the meshes it covers.
 export type AreaFiles = { urls: Record<string, string>, infos: Record<string, Info> }
-const known: Area[] = []
 
 type Info = { scale: number, median: number, meshes: [string, number, number][] }
 // How strongly the maps are drawn, set by eye against the game's exposure. ?arealightstrength= tries another (dev only).
@@ -35,10 +45,12 @@ const loaded: Loaded[] = []
 const exporting = () => import.meta.env.DEV ? (window as any).__areaExport as string | undefined : undefined
 
 export async function loadAreaLight(areas: Area[], { urls: files, infos }: AreaFiles) {
-  known.push(...areas)
   const query = new URLSearchParams(location.search)
   if (query.get('bake') === 'off' || query.get('arealight') === 'off' || exporting()) return
-  if (import.meta.env.DEV) strength = Number(query.get('arealightstrength')) || strength
+  if (import.meta.env.DEV && query.get('arealightstrength')) {
+    strength = Number(query.get('arealightstrength'))
+    for (const area of areas) area.strength = strength
+  }
   await Promise.all(areas.map(async area => {
     const info = infos['./area-light/' + area.name + '-light.json']
     if (!info) return
@@ -79,11 +91,78 @@ export function updateAreaLight(pos: T.Vector3) {
   }
 }
 
+const label = (mesh: T.Object3D) => {
+  for (let p: T.Object3D | null = mesh; p; p = p.parent) if (p.userData.doc || p.userData.furnishing) return String(p.userData.doc ?? p.userData.furnishing)
+  return mesh.name
+}
+
+// The same triangles with only the corners they use.
+function subset(source: T.BufferGeometry, picked: number[]) {
+  const seen = new Map<number, number>(), from: number[] = []
+  const index = picked.map(old => {
+    let made = seen.get(old)
+    if (made === undefined) { seen.set(old, made = from.length); from.push(old) }
+    return made
+  })
+  const geometry = new T.BufferGeometry()
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    const size = attribute.itemSize, values = new Float32Array(from.length * size)
+    for (const [to, old] of from.entries()) for (let c = 0; c < size; c++) values[to * size + c] = attribute.getComponent(old, c)
+    geometry.setAttribute(name, new T.BufferAttribute(values, size))
+  }
+  geometry.setIndex(index)
+  geometry.userData = { ...source.userData }
+  return geometry
+}
+
+// A pavement or a long pipe reaches far past a wide place. Split such a mesh, the part inside becoming its neighbour.
+function cutOut(roots: T.Object3D[], area: Area) {
+  const boxes = area.inside.map(box => box.clone().expandByScalar(.12))
+  const long: T.Mesh[] = [], bounds = new T.Box3(), v = new T.Vector3()
+  for (const root of roots) {
+    root.updateWorldMatrix(true, true)
+    root.traverse(o => {
+      const mesh = o as T.Mesh
+      if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.material.transparent || (mesh.material as T.MeshBasicMaterial).isMeshBasicMaterial) return
+      if ((mesh as T.SkinnedMesh).isSkinnedMesh || (mesh as T.InstancedMesh).isInstancedMesh || mesh.children.length || area.skip?.test(label(mesh))) return
+      for (let p: T.Object3D | null = mesh; p; p = p.parent) if (p.userData.live) return
+      bounds.setFromObject(mesh)
+      if (boxes.some(box => box.intersectsBox(bounds)) && !boxes.some(box => box.containsBox(bounds))) long.push(mesh)
+    })
+  }
+  for (const mesh of long) {
+    const g = mesh.geometry, p = g.attributes.position, count = g.index ? g.index.count : p.count
+    const within: number[] = [], without: number[] = []
+    for (let i = 0; i < count; i += 3) {
+      const three = [0, 1, 2].map(k => g.index ? g.index.getX(i + k) : i + k)
+      const held = three.every(n => {
+        v.fromBufferAttribute(p, n).applyMatrix4(mesh.matrixWorld)
+        return boxes.some(box => box.containsPoint(v))
+      })
+      ;(held ? within : without).push(...three)
+    }
+    if (!within.length) continue
+    const piece = new T.Mesh(subset(g, within), mesh.material)
+    piece.position.copy(mesh.position)
+    piece.quaternion.copy(mesh.quaternion)
+    piece.scale.copy(mesh.scale)
+    piece.matrix.copy(mesh.matrix)
+    piece.matrixAutoUpdate = mesh.matrixAutoUpdate
+    piece.userData = { ...mesh.userData }
+    piece.castShadow = mesh.castShadow
+    piece.receiveShadow = mesh.receiveShadow
+    piece.renderOrder = mesh.renderOrder
+    mesh.geometry = subset(g, without)
+    mesh.parent!.add(piece)
+    piece.updateWorldMatrix(false, false)
+  }
+}
+
 // The meshes of a place and, around it, what shades it or shines into it.
 function survey(roots: T.Object3D[], area: Area) {
   const near = area.inside.map(box => box.clone().expandByScalar(1.2)), kept = area.inside.map(box => box.clone().expandByScalar(.12))
   const found: { mesh: T.Mesh, receives: boolean, shines: boolean }[] = []
-  const bounds = new T.Box3(), centre = new T.Vector3()
+  const bounds = new T.Box3(), centre = new T.Vector3(), size = new T.Vector3()
   function visit(object: T.Object3D) {
     // Moving things neither take nor throw a fixed shadow.
     if (object.userData.live || object.userData.excludeFromBake && !object.userData.lampFitting || !object.visible) return
@@ -96,9 +175,9 @@ function survey(roots: T.Object3D[], area: Area) {
     if (materials.some(m => !m.visible || m.transparent || m.alphaTest)) return
     bounds.getCenter(centre)
     const basic = materials.some(m => (m as T.Material as T.MeshBasicMaterial).isMeshBasicMaterial)
-    const shines = basic && area.lamps.some(at => centre.distanceTo(at) < .12)
+    const shines = basic && (area.open ? brightness(materials[0]) > .2 : area.lamps.some(at => centre.distanceTo(at) < .12))
     if (basic && !shines) return
-    found.push({ mesh, shines, receives: !basic && kept.some(box => box.containsBox(bounds)) && !area.apart.some(box => box.containsPoint(centre)) })
+    found.push({ mesh, shines, receives: !basic && materials.every(m => m.isMeshStandardMaterial || (m as T.Material as T.MeshLambertMaterial).isMeshLambertMaterial || (m as T.Material as T.MeshPhongMaterial).isMeshPhongMaterial) && !area.skip?.test(label(mesh)) && !(area.tiny && Math.max(...bounds.getSize(size).toArray()) < area.tiny) && kept.some(box => box.containsBox(bounds)) && !area.apart.some(box => box.containsPoint(centre)) })
   }
   for (const root of roots) {
     root.updateWorldMatrix(true, true)
@@ -162,6 +241,26 @@ function colourOf(m: T.MeshStandardMaterial) {
   return colour.toArray()
 }
 
+const brightness = (m: T.MeshStandardMaterial) => {
+  const [r, g, b] = colourOf(m)
+  return Math.max(r, g, b)
+}
+
+// The lamps of the game that stand in or beside a place.
+function shining(roots: T.Object3D[], area: Area) {
+  const near = area.inside.map(box => box.clone().expandByScalar(1)), at = new T.Vector3()
+  const lamps = area.open!.more.map(one => ({ at: one.at.toArray(), colour: new T.Color(one.colour).toArray(), power: one.power }))
+  const seen = new Set<T.Object3D>()
+  for (const root of roots) root.traverse(o => {
+    const light = o as T.PointLight
+    if (!light.isPointLight && !(light as T.Light as T.SpotLight).isSpotLight || seen.has(light) || !light.intensity) return
+    seen.add(light)
+    light.getWorldPosition(at)
+    if (near.some(box => box.containsPoint(at))) lamps.push({ at: at.toArray(), colour: light.color.toArray(), power: light.intensity })
+  })
+  return lamps
+}
+
 type Part = { table: number, code: number, corners: number, unique: number }
 
 // The same triangles in the same order with a second set of places, a corner split only where the map is cut.
@@ -199,21 +298,29 @@ function mapped(source: T.BufferGeometry, data: Uint32Array, part: Part) {
   return geometry
 }
 
-// Call once, after everything in the places has been built and before its meshes are merged.
-export function applyAreaLight(...roots: T.Object3D[]) {
+// Call once, after everything in these places has been built and before its meshes are merged.
+export function applyAreaLight(areas: Area[], ...roots: T.Object3D[]) {
+  const names = new Set(areas.map(area => area.name))
   const wanted = exporting()
   if (wanted) {
-    const area = known.find(one => one.name === wanted)
+    const area = areas.find(one => one.name === wanted)
     if (!area) return
-    ;(window as any).__areaData = survey(roots, area).map(({ mesh, receives, shines }) => {
+    // Cut as the game will: the places listed before this one cut first.
+    for (const one of areas.slice(0, areas.indexOf(area) + 1)) if (one.cut) cutOut(roots, one)
+    const parts = survey(roots, area).map(({ mesh, receives, shines }) => {
       const points = corners(mesh), m = [mesh.material].flat()[0] as T.MeshStandardMaterial
-      return { id: name(points), receives, shines, points: base64(points), colour: colourOf(m),
-        metal: m.metalness > .6, rough: m.roughness ?? .8, label: mesh.userData.doc ?? mesh.parent?.userData.furnishing ?? mesh.name }
+      const colour = colourOf(m)
+      return { id: name(points), receives, shines, points: base64(points), colour,
+        metal: m.metalness > .6, rough: m.roughness ?? .8, label: label(mesh),
+        // A lamp's own tube is warm white, at its own size and place: its length is what softens the shadows.
+        glow: shines ? area.open ? [...colour, area.open.glow] : [1, .87, .66, 60] : undefined }
     })
+    ;(window as any).__areaData = { parts, lamps: area.open ? shining(roots, area) : [], sky: area.open?.sky ?? [.05, .065, .09] }
     return
   }
-  const taken = new Set<T.Mesh>()
   for (const { area, info, places: data, map } of loaded) {
+    if (!names.has(area.name)) continue
+    if (area.cut) cutOut(roots, area)
     const parts = new Map<string, Part>()
     let table = 0, code = info.meshes.reduce((n, [, , unique]) => n + unique, 0)
     for (const [id, corners, unique] of info.meshes) {
@@ -224,18 +331,18 @@ export function applyAreaLight(...roots: T.Object3D[]) {
     const finished = new Map<T.Material, T.Material>()
     const finish = (source: T.Material) => {
       let material = finished.get(source)
-      if (!material) finished.set(source, material = bakedFinish(source, map, info.scale * strength))
+      if (!material) finished.set(source, material = bakedFinish(source, map, info.scale * (area.strength ?? strength)))
       return material
     }
     let missed = 0
     for (const { mesh, receives } of survey(roots, area)) {
       // Where two places meet, the first one's map stays.
-      if (!receives || taken.has(mesh)) continue
+      if (!receives || mesh.userData.areaLit) continue
       const part = parts.get(name(corners(mesh)))
       if (!part) { missed++; continue }
       mesh.geometry = mapped(mesh.geometry, data, part)
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(finish) : finish(mesh.material)
-      taken.add(mesh)
+      mesh.userData.areaLit = true
     }
     if (missed) console.warn('The ' + area.name + ' light bake is out of date for ' + missed + ' meshes. Run npm run bake:area -- ' + area.name)
   }

@@ -51,6 +51,8 @@ import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/haird
 import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/shops/barber/plan'
+import { loadAreaLight } from '../engine/lighting/area-light'
+import { laneAreas, laneFiles } from '../world/kowloon/ground/kwong-ming/areas'
 
 export async function explore(
   scene: T.Scene,
@@ -69,7 +71,7 @@ export async function explore(
     for (let i = 0; i < loaders.length; i += width)
       await Promise.all(loaders.slice(i, i + width).map(load => load()))
   }
-  await loadGroup([loadCushions, loadB1Parts, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, ...(low ? [] : [loadSalonLight])])
+  await loadGroup([loadCushions, loadB1Parts, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
   await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt])
   progress(38, 'Loading workshop characters...')

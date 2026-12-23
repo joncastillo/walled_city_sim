@@ -138,7 +138,7 @@ export function servicePassage(g:T.Group) {
     const x=-.8+i*.076, y=2.343+(i%2)*.085
     rod(g,[x,y,-10.69],[x,y,westRecess.end],.032,i%2?rust:steel)
     for(const z of [-9.85+r()*.42,-7.55+r()*.31])
-      rod(g,[x,y,z],[x,y,z+.066],.047,rust)
+      rod(g,[x,y,Math.min(z,westRecess.end-.066)],[x,y,Math.min(z,westRecess.end-.066)+.066],.047,rust)
     for(const z of [-10.69,westRecess.end])
       rod(g,[x,y,z],[-.814+(i%3)*.197,2.85+.16*((i%3)%2),z],.032,steel)
   }

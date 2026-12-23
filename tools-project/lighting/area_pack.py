@@ -9,7 +9,7 @@ from PIL import Image
 
 light = np.load(sys.argv[1])
 folder, master = Path(sys.argv[2]), Path(sys.argv[3])
-scene = json.loads(Path(sys.argv[4]).read_text())
+scene = json.loads(Path(sys.argv[4]).read_text())['parts']
 area = sys.argv[6]
 used = light[light.max(axis=2) > 0]
 if len(used) < light.shape[0] * light.shape[1] / 10:

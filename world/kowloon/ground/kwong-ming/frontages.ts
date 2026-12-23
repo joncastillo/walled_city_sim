@@ -112,9 +112,12 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g,[x,(3.14+height)/2,z],[depth,3.14-height,width],returnWall)
     box(g,[x-side*.004,.039,z],[depth-.008,.078,width-.009],patched)
     for (const part of g.children.slice(first)) tag(part, 'lane-wall-return')
-    const lamp=hungTube(Math.min(1.2,width-.3),0)
+    const lamp=hungTube(Math.min(1.2,width-.3),0,.02)
     lamp.position.set(side*.5,height-.1,z)
     g.add(tag(lamp, 'lane-tube-light'))
+    // Two arms carry it from the wall over the bay.
+    for (const s of [-1, 1]) { const at = z + s * Math.min(1.2, width - .3) * .36
+      tag(rod(g, [side * .5, height - .09, at], [side * (1.5 - depth + .01), height + .04, at], .007, patched), 'lane-tube-light') }
     // The gate closes only the south part of this bay; the rest is the repair stall's way in.
     if(i===1) about(bay, 'lane-fold-gate', () => foldGate(bay,side,(repairDoor[1]+z+width/2)/2-.03,height,z+width/2+.06-repairDoor[1],0))
     else if(i<2) about(bay, 'lane-shutter', () => rollerShutter(bay,side,z,height,width,shutter))

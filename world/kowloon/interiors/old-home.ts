@@ -107,7 +107,12 @@ export const oldHome: Record<string, () => T.Object3D> = {
   },
   'mei-ceilingfan': loose(() => ceilingFan(.14, 2.6, 1.8), 'thing-ceiling-fan', 2.4),
   'mei-umbrella': loose(() => umbrella(), 'thing-umbrella', 1.72),
-  'mei-hungbags': loose(() => hungBags(4, 11), 'thing-hung-bags', 1.72),
+  // Two cords take the rail up to the ceiling, 2.52 m above the floor.
+  'mei-hungbags': loose(() => {
+    const g = hungBags(4, 11)
+    for (const x of [-.38, .38]) rod(g, [x, 0, .012], [x, .8, .012], .003, '#4a3a2a', 4)
+    return g
+  }, 'thing-hung-bags', 1.72),
   'mei-hungbed': loose(() => hungBed(reclaimed(1), .66, 1.7, .8), 'thing-hung-bed', 1.65),
   'mei-drawers': loose(() => plasticDrawers(5, 3), 'home-plastic-drawers'),
   'mei-attic-bags': loose(atticBags, 'thing-hung-bags'),

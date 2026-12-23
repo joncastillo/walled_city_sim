@@ -66,4 +66,5 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
   about(g, 'shop-aircon', () => g.add(air))
   light(g, [x + width / 2, 2.3, z + 1.1], '#ffe6bd', 3.2, 3.6)
   for (const along of [1, 2.9]) light(g, [x + along, 2.3, z + 3.7], '#dfe8ee', 1.1, 2.4)
+  return g
 }
