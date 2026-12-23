@@ -101,8 +101,8 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
           right.x += .05 * Math.sin(beatTime * 1.3) * work
           right.y += .006 * Math.sin(beatTime * 13) * snip
           // The brush held low enough to leave their face in view.
-          left.y -= .07 * work
-          right.y -= .07 * work
+          left.y -= .04 * work
+          right.y -= .04 * work
         }
         if (now.beat === 'tap' && role === 'a') {
           const hit = Math.abs(Math.sin(beatTime * 6)) * work * ease(Math.sin(beatTime * 1.9) * 2 + 1)
