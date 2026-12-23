@@ -17,6 +17,8 @@ finishes = {
     'white': common.material('wire-china', '#b9b4a2', .35, 0),
     'grey': common.material('wire-grey', '#6d6d66', .7, 0),
     'cream': common.material('wire-cream', '#9a907a', .75, 0),
+    'wood': common.material('wire-wood', '#5c3d22', .55, 0),
+    'brass': common.material('wire-brass', '#8a6c34', .4, .75),
 }
 sets = {}
 
@@ -280,14 +282,29 @@ open_box(x, 2.05, zz + .012, .055, .055)
 # The landing light switch at hand height on the same conduit: a round bakelite tumbler on a varnished wooden block,
 # its cover screwed down and the brass toggle left up.
 face = zz + .03
-tube('cream', [(x, 1.32, face - .014), (x, 1.32, face + .004)], .062, 40)
-tube('black', [(x, 1.32, face + .004), (x, 1.32, face + .022)], .046, 36)
-tube('black', [(x, 1.32, face + .022), (x, 1.32, face + .034)], .037, 36)
-tube('black', [(x, 1.32, face + .034), (x, 1.32, face + .04)], .017, 24)
-tube('steel', [(x, 1.32, face + .038), (x, 1.335, face + .062)], .0045, 12)
-tube('white', [(x, 1.335, face + .061), (x, 1.338, face + .068)], .0068, 12)
-for dy in (-.051, .051):
-    tube('steel', [(x, 1.32 + dy, face + .002), (x, 1.32 + dy, face + .009)], .0055, 10)
+slab('wood', x, 1.318, face - .018, .112, .15, .022, .012)
+# Turned bakelite: a skirt, a knurled locking ring and a domed cap.
+tube('black', [(x, 1.32, face + .004), (x, 1.32, face + .016)], .047, 40)
+for k in range(36):
+    t = math.tau * k / 36
+    p = (x + .0425 * math.cos(t), 1.32 + .0425 * math.sin(t))
+    tube('black', [(*p, face + .015), (*p, face + .027)], .0031, 6)
+tube('black', [(x, 1.32, face + .016), (x, 1.32, face + .028)], .041, 36)
+for r, near, far in ((.035, .028, .034), (.029, .034, .039), (.02, .039, .0425)):
+    tube('black', [(x, 1.32, face + near), (x, 1.32, face + far)], r, 36)
+# The brass dolly: a hex collar, a tapered stem and its knob, up.
+tube('brass', [(x, 1.32, face + .042), (x, 1.32, face + .048)], .011, 6)
+tube('brass', [(x, 1.322, face + .047), (x, 1.338, face + .066)], .0042, 12)
+tube('brass', [(x, 1.337, face + .065), (x, 1.342, face + .071)], .0068, 14)
+# Four brass screws in the block's corners, their slots turned every way.
+for dx, dy, turn in ((-.042, .06, .4), (.042, .06, 2.1), (-.042, -.06, 1.3), (.042, -.06, .1)):
+    tube('brass', [(x + dx, 1.318 + dy, face + .004), (x + dx, 1.318 + dy, face + .008)], .0062, 14)
+    c, sn = .0052 * math.cos(turn), .0052 * math.sin(turn)
+    tube('black', [(x + dx - c, 1.318 + dy - sn, face + .0083), (x + dx + c, 1.318 + dy + sn, face + .0083)], .0011, 4)
+# The conduit screws into the block through a gland above and below.
+for y in (1.403, 1.233):
+    tube('steel', [(x, y - .011, zz), (x, y + .011, zz)], .032, 20)
+    tube('steel', [(x, y - .005, zz), (x, y + .005, zz)], .0365, 6)
 # The spur to the next box, sagging from two nails.
 # The spur leaves the conduit through a clamped tee with its own gland.
 tube('steel', [(x, 1.474, zz), (x, 1.526, zz)], .029, 20)

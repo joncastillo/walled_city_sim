@@ -251,7 +251,8 @@ function writing(lines: string[], size: number, seed = 38) {
 const unseen = new T.MeshStandardMaterial({ visible: false })
 const wireFinishes: Parameters<typeof photoParts>[1] = {
   'wire-conduit': ['rusty_metal_02', '#666c70', .82, .2], 'wire-black': ['rubber', '#38332d', .7], 'wire-grey': ['rubber', '#85857c', .75],
-  'wire-cream': ['rubber', '#b6ab90', .8], 'wire-tape': ['tape', '#776d5a', .9], 'wire-china': ['china', '#d6d0bc', .3],
+  'wire-cream': ['rubber', '#b6ab90', .8],
+  'wire-wood': ['weathered_brown_planks', '#b58358', .5], 'wire-brass': ['rusty_metal_02', '#e0b766', .35, .7], 'wire-tape': ['tape', '#776d5a', .9], 'wire-china': ['china', '#d6d0bc', .3],
 }
 
 // Multiplied over a ceiling: brown tide rings round old leaks, and grime gathering along the walls.
