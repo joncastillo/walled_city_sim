@@ -486,7 +486,10 @@ export function noodleWorks(): Shop {
   // A plank on two wall brackets carries them.
   box(g, [.32, 1.518, -4.9], [1.08, .03, .24], '#6e5236')
   for (const x of [-.15, .79]) rod(g, [x, 1.36, -5], [x, 1.51, -4.82], .012, iron, 8)
-  for (let i = 0; i < 16; i++) drum(g, -.14 + r() * .9, 1.53, -4.8 + r() * .2, .025 + r() * .035, .06 + r() * .16, tin(['#8a8676', '#5a3426', '#39463a', '#6a5a3a'][i % 4]), iron)
+  for (let i = 0; i < 16; i++) {
+    const x = -.14 + r() * .9, z = -4.8 + r() * .2, radius = .025 + r() * .035
+    place(g, storeTin(radius, .06 + r() * .16, ['#7a7462', '#8a3b28', '#3f5a48', '#8a6f3a'][i % 4], i), x, 1.533, z)
+  }
   // The printed carton beside the maker.
   place(g, label('\u{5148}', .12, .12, '#8c6e46', '#4a1c14', 90), .1, .82, -4.075)
   place(g, label('\u{65bd}', .12, .12, '#8c6e46', '#4a1c14', 90), .1, .68, -4.075)
@@ -715,13 +718,21 @@ export function noodleWorks(): Shop {
   // The tall stained yellow cabinet, on cartons.
   const stained = (seed: number) => new T.MeshStandardMaterial({ roughness: .7, map: canvasMap(256, 256, c => {
     const s = random(seed)
-    c.fillStyle = '#b08a2a'
+    c.fillStyle = '#a8904a'
     c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 1100; i++) {
-      const edge = i % 4, x = edge === 1 ? s() ** 3 * 50 : edge === 2 ? 256 - s() ** 3 * 50 : s() * 256, y = edge === 0 ? 256 - s() ** 2 * 90 : edge === 3 ? s() ** 3 * 60 : s() * 256
-      c.fillStyle = ['#2a150690', '#5a2a0c70', '#1a120870', '#d8c47830'][Math.floor(s() * 4)]
+    for (let i = 0; i < 40; i++) {
+      const x = s() * 256, y = s() * 256, size = 20 + s() * 70, fade = c.createRadialGradient(x, y, 0, x, y, size)
+      fade.addColorStop(0, i % 2 ? '#6a4a1c30' : '#d8c88a28'); fade.addColorStop(1, '#00000000')
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 900; i++) {
+      const edge = i % 9, x = edge === 1 ? s() ** 4 * 34 : edge === 2 ? 256 - s() ** 4 * 34 : s() * 256
+      const y = edge === 0 || edge > 6 ? 256 - s() ** 3 * 60 : edge === 3 ? s() ** 4 * 30 : s() * 256
+      // Few marks stray from the edges, and those are pinpricks.
+      const size = edge > 3 && edge < 7 ? .5 + s() * 1.3 : 1 + s() * s() * 7
+      c.fillStyle = ['#3a1c08a0', '#6a3010a0', '#20140890', '#7a4a1470'][Math.floor(s() * 4)]
       c.beginPath()
-      c.ellipse(x, y, 1 + s() * s() * 15, 1 + s() * s() * 11, s() * 3, 0, Math.PI * 2)
+      c.ellipse(x, y, size, size * (.5 + s() * .5), s() * 3, 0, Math.PI * 2)
       c.fill()
     }
     for (let i = 0; i < 24; i++) {
