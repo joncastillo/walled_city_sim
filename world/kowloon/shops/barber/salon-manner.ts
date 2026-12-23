@@ -60,8 +60,8 @@ export function littleFingers(self: Person) {
   const splay = new T.Quaternion()
   return (side: Side, lift: number) => {
     const away = bones[`thumb${side}`].position.clone().setY(0).normalize().negate()
-    out[side].quaternion.setFromAxisAngle(curl[side], -.75 * lift)
-      .premultiply(splay.setFromAxisAngle(away.cross(new T.Vector3(0, 1, 0)).normalize(), .2 * lift))
+    out[side].quaternion.setFromAxisAngle(curl[side], -.65 * lift)
+      .premultiply(splay.setFromAxisAngle(away.cross(new T.Vector3(0, 1, 0)).normalize(), .14 * lift))
   }
 }
 
@@ -72,7 +72,8 @@ export function faceOf(model: T.Object3D) {
   const faces: T.Mesh[] = []
   model.traverse(o => { if ((o as T.Mesh).morphTargetDictionary) faces.push(o as T.Mesh) })
   return ({ smile, brows, gasp }: Face) => {
-    const wanted = { smile, cheeks: smile * .7, brows, aa: gasp * .55, o: gasp * .35 }
+    // This face moves little at full strength, so his smiles and brows are pushed past it.
+    const wanted = { smile: smile * 1.5, cheeks: smile * 1.1, brows: brows * 1.5, aa: gasp * .7, o: gasp * .4 }
     for (const face of faces) for (const [key, value] of Object.entries(wanted)) {
       const i = face.morphTargetDictionary![key]
       if (i !== undefined) face.morphTargetInfluences![i] = Math.max(face.morphTargetInfluences![i], value)

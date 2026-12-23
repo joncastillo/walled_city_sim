@@ -220,8 +220,20 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     R: (() => bones.head.localToWorld(v(.024, .012, -.196))) as Spot,
     turnR: (() => bones.head.getWorldQuaternion(new T.Quaternion()).multiply(sipTurn)) as Turn,
   }
+  // The comb behind his right ear, and where his fingers go to leave it there and take it.
+  const EAR = v(.072, .082, .024)
+  const behindEar = {
+    R: (() => bones.head.localToWorld(EAR.clone().add(v(.035, -.02, -.045)))) as Spot,
+    turnR: mine('R', [-.2, .45, .87], [-1, -.1, 0]), tilt: .16, gripR: .75,
+  }
+  const eared = make.comb()
+  eared.position.copy(EAR)
+  eared.rotation.set(.22, Math.PI / 2, 0)
+  eared.scale.setScalar(.72)
+  eared.visible = false
+  bones.head.add(eared)
   // 1. Fetch a roller from the tray and wind it on at the crown, the comb waiting in the other hand.
-  act('pass the comb across', 'home', 1.6, [[.7, give], [.8, { holdL: 'comb', holdR: null }]])
+  act('tuck the comb behind his ear', 'home', 2.2, [[1.05, { ...behindEar, L: heart.L, turnL: heart.turnL, gripL: .12 }], [1.15, { holdR: null }]])
   walk('tray')
   act('pick a roller', 'tray', 2.4, [
     [.7, { ...heart, brows: .5, smile: .4, tilt: .16, hip: .045 }],
@@ -253,7 +265,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       shake('R', pose, 0, .016 * turn * w, .006 * Math.cos((t - 2.2) * 5.2) * w)
     },
   })
-  act('take the comb back', 'home', 1.6, [[.7, give], [.8, { holdR: 'comb', holdL: null }]])
+  act('take the comb from his ear', 'home', 2.2, [[1.05, { ...behindEar, tilt: -.14, smile: .6 }], [1.15, { holdR: 'comb' }]])
   // 2. Comb the side hair down and back, the other hand steadying the head.
   const teeth = (az: number, el: number): Turn => turned(neck, 'R', out(az, el).negate(), v(0, -1, 0))
   const combAt_ = (az: number, el: number, off = 0) => ({ R: scalp(az, el, .02 + off), turnR: teeth(az, el) })
@@ -309,7 +321,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       shake('L', pose, 0, .022 * Math.sin((t - 3.3) * 7.5) * say, .012 * Math.sin((t - 3.3) * 5) * say)
       rock('L', pose, .35 * Math.sin((t - 3.3) * 7.5) * say)
       const talk = ease((t - 1.2) / .3) * ease((8.6 - t) / .3) * (t > 5.6 && t < 6.6 ? 0 : 1)
-      pose.gasp += .5 * talk * Math.max(0, Math.sin(t * 12.5)) * (.6 + .4 * Math.sin(t * 4.1))
+      pose.gasp += .55 * talk * Math.max(0, Math.sin(t * 12.5)) * (.6 + .4 * Math.sin(t * 4.1))
+      pose.brows += .6 * talk * Math.max(0, Math.sin(t * 2.4)) ** 2
       const flap = ease((t - 6.7) / .2) * ease((7.4 - t) / .2)
       rock('L', pose, .5 * Math.sin((t - 6.7) * 13) * flap)
       if (t > 5.8 && t < 7.4) pose.lean += .024 * Math.sin(t * 15) * Math.sin(Math.PI * (t - 5.8) / 1.6)
@@ -342,7 +355,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   walk('behind', 'bow')
   // The comb lifts a little hair at the nape and the scissors cut along it, from behind.
   const nape = (side: 'L' | 'R', az: number, el: number) => ({
-    at: scalp(az, el, side === 'L' ? .062 : .09),
+    at: scalp(az, el, side === 'L' ? .075 : .11),
     turn: turned(neck, side, v(side === 'L' ? .75 : -.75, .45, -.5), v(side === 'L' ? .2 : -.2, -.5, -.85)),
   })
   const cut = (az: number, el = -.3) => {
@@ -556,7 +569,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
 
   // Set the whole salon to one moment of the loop. talking and watching are 0 to 1.
   const read = { weight: 0, page: 0 }
+  let moment = 0
   function seek(time: number, talking = 0, watch: T.Vector3 | null = null, clock = time) {
+    moment = clock
     const now = ((time % loop) + loop) % loop
     let i = beats.length - 1
     while (starts[i] > now) i--
@@ -620,7 +635,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Weight goes over the standing foot in a walk, and drifts from one leg to the other while he stands.
     const lifted = stride * (ankleL.y - ankleR.y), turning = .3 * stride * (right - left)
     const drift = .012 * Math.sin(clock * .83) * Math.sin(clock * .29 + 1) * quiet
-    const sway = clip ? 1.2 * lifted + drift * (1 - stride) : drift
+    const sway = clip ? 1.5 * lifted + drift * (1 - stride) : drift
     bones.hips.position.set(pose.hip + sway, hipHeight + bob + step - pose.crouch, -.16 * Math.min(0, pose.lean))
     bones.hips.position.y -= sink
     // A twist is shared between hips and chest so the waist is not wrung.
@@ -637,8 +652,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // Over that, the hip on the stepping side dips and comes forward while the shoulders stay quiet.
       bones.hips.rotation.y += turning
       bones.torso.rotation.y -= turning
-      bones.hips.rotation.z += 2.4 * lifted
-      bones.torso.rotation.z -= 2.4 * lifted
+      bones.hips.rotation.z += 3.4 * lifted
+      bones.torso.rotation.z -= 3.4 * lifted
     } else bones.hips.rotation.z = 0
     // Standing, his weight goes into one hip: it rises and the shoulders lean the other way. It eases off into a walk.
     const cocked = 2.1 * (pose.hip + drift) * (1 - stride)
@@ -663,7 +678,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       nod += (-.05 - nod) * w
     }
     bones.neck.rotation.set(nod * .4, look * .4, 0)
-    bones.head.rotation.set(nod * .6 - pose.lean * .5, look * .6, soon.tilt + 1.3 * pose.hip)
+    bones.head.rotation.set(nod * .6 - pose.lean * .5, look * .6, soon.tilt + 1.3 * pose.hip - 2.2 * lifted)
     model.updateMatrixWorld(true)
 
     // The customer: settled, watching him in the glass, bowing for the scissors or reading.
@@ -704,11 +719,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Somebody at the door has his eye first.
     if (!watch) talkOf.him(moment, !!clip)
     // While he combs, the free hand draws a lock out after the comb; it falls back as the comb lifts away.
-    lock.mesh.visible = beat.name === 'comb'
-    if (lock.mesh.visible) {
-      const held = ease((t - 1.1) / .4) * ease((8 - t) / .6)
-      lock.set(lockRoot(), scalp(LOCK.az, LOCK.el - .35, .01)().lerp(bones.handL.localToWorld(holdOf('L')), held))
-    }
+    // Only while his fingers have it: hanging loose it reads as a black wedge beside her head.
+    lock.mesh.visible = beat.name === 'comb' && t >= 1.3 && t < 7.7
+    if (lock.mesh.visible) lock.set(lockRoot(), bones.handL.localToWorld(holdOf('L')))
     if (toolR === 'spray') {
       // However the wrist is turned, the bottle stays nearly upright with its nozzle on the work.
       const palm = held.spray.parent!
@@ -719,6 +732,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         .multiply(new T.Quaternion().setFromAxisAngle(v(0, 1, 0), level))
     }
     for (const blade of held.scissors.children) blade.rotation.z = Math.sign(blade.rotation.z || 1) * (.04 + (beat.name === 'trim the nape' ? 1.5 * Math.max(0, pose.gripR - .4) : 0))
+    eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
     wound.visible = i > windBeat || i === windBeat && t >= 5.9
     const puff = held.spray.getObjectByName('puff') as T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
     puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 1.4, 0, .4) : 0
@@ -750,7 +764,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const meet = holdOf(side).add(v(0, 0, -.012)).sub(thumb.position).normalize()
     thumb.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(rest, meet), pinched || tool ? .9 : Math.max(0, grip - .2))
     // The little finger stands out from whatever he holds so delicately, and from an empty hand that talks.
-    little(side, tool === 'broom' ? .2 : tool === 'spray' ? .7 : 1)
+    // Highest on an empty hand that talks, gentler round a tool, and never quite still.
+    little(side, (tool === 'broom' ? .2 : tool === 'spray' ? .6 : tool === 'tea' ? .95 : tool ? .7 : .9) + .12 * Math.sin(moment * 2.6 + (side === 'L' ? 2 : 0)))
   }
 
   // Each tool sits in the grip, lined up with the fingers, palm and thumb of the hand that holds it.
@@ -1030,6 +1045,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   for (const object of Object.values(held)) object.visible = false
+  const tuckBeat = beats.findIndex(beat => beat.name === 'tuck the comb behind his ear')
+  const untuckBeat = beats.findIndex(beat => beat.name === 'take the comb from his ear')
   // The roller he winds stays in her hair until the loop starts again.
   const windBeat = beats.findIndex(beat => beat.name === 'wind the roller')
   const wound = make.curler()
