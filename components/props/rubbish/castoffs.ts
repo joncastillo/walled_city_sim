@@ -39,6 +39,10 @@ export function tieBag(g: T.Group, bag: T.Mesh, r: Rand) {
   neck.computeVertexNormals()
   add(knot, neck.translate(0, .022, 0), bag.material as T.Material)
   add(knot, new T.TorusKnotGeometry(.0085, .0052, 32, 6, 2, 3).rotateX(Math.PI / 2).translate(0, .048, 0), bag.material as T.Material)
+  // Red raffia wound twice under the knot, its cut tail hanging down the film.
+  const raffia = finish('#a83a2c', .55)
+  for (const y of [.012, .02]) add(knot, new T.TorusGeometry(.0225 - y * .25, .0022, 4, 18).rotateX(Math.PI / 2), raffia).position.y = y
+  wire(knot, [[.02, .016, 0], [.045, .004, .008], [.06, -.035, .012 + r() * .02]], .0016, '#a83a2c')
   for (const s of [-1, 1]) {
     const ear = new T.ConeGeometry(.017, .055 + r() * .025, 7, 3, true)
     ear.translate(0, .03, 0).scale(1, 1, .3).rotateZ(-s * (.7 + r() * .5)).translate(s * .006, .048, 0)
