@@ -235,6 +235,18 @@ def cabinet_jars(m):
         else:
             lathe(x, top + tall + .008, -.02, [(.046, 0), (.05, .008), (.046, .016), (.028, .024), (.008, .027), (.012, .04), (.001, .046)], m[glaze], 40)
         lathe(x, top + tall * .875, -.02, [(.061, 0), (.053, tall * .028), (.046, tall * .052)], m['dust'], 40)
+        z = -.02
+        if i % 2:
+            # The tie's knot and two loose ends hang down the front.
+            rod((x - .006, top + tall + .005, z + .051), (x + .006, top + tall + .005, z + .051), .006, m['cord'], 8)
+            for end in ((x - .019, top + tall - .03, z + .063), (x + .012, top + tall - .045, z + .066)):
+                rod((x, top + tall + .004, z + .054), end, .0022, m['cord'], 6)
+                rod(end, (end[0], end[1] - .008, end[2]), .0034, m['cord'], 6, .0015)
+        else:
+            # A red paper strip seals the lid to the neck, a little askew.
+            for a, b in (((x - .004, top + tall - .014, z + .0475), (x, top + tall + .016, z + .0505)), ((x, top + tall + .016, z + .0505), (x + .002, top + tall + .033, z + .029))):
+                verts = [(a[0] - .009, a[1], a[2]), (a[0] + .009, a[1], a[2]), (b[0] + .009, b[1], b[2]), (b[0] - .009, b[1], b[2])]
+                common.mesh('seal', verts, [(0, 1, 2, 3)], finish=m['red'])
         for a0, wide, lo, hi in ((-.82, .055, .34, .7), (-.68, .022, .3, .74)):
             glint = []
             for h in (tall * lo, tall * (lo + hi) / 2, tall * hi):
@@ -250,6 +262,21 @@ def cabinet_jars(m):
         faces = [(j * (n + 1) + k, j * (n + 1) + k + 1, (j + 1) * (n + 1) + k + 1, (j + 1) * (n + 1) + k) for j in range(6) for k in range(n)]
         uvs = [[(i * .25 + (v % (n + 1)) / n * .25, (v // (n + 1)) / 6) for v in f] for f in faces]
         common.mesh('label', verts, faces, uvs, m['labels'])
+    # A paper of sliced root left open in front of the jars, its corners turned up.
+    random.seed(31)
+    px, pz = -.055, .108
+    pts = [(-.07, .006, -.055), (.0, .001, -.058), (.068, .012, -.05), (-.072, .001, .0), (0, .001, 0), (.07, .002, .004), (-.064, .01, .052), (.004, .001, .056), (.072, .005, .05)]
+    common.mesh('paper', [(px + a, top + .001 + b, pz + c) for a, b, c in pts], [(0, 3, 4, 1), (1, 4, 5, 2), (3, 6, 7, 4), (4, 7, 8, 5)], finish=m['mount'])
+    for k in range(46):
+        a, r = random.uniform(0, TAU), .046 * math.sqrt(random.random())
+        cx, cz = px + r * math.cos(a) * 1.1, pz + r * math.sin(a) * .8
+        high = top + .003 + .011 * max(0, 1 - r / .046) * random.random()
+        rad = random.uniform(.006, .011)
+        lean = random.uniform(-.004, .004)
+        rod((cx, high, cz), (cx + lean, high + .0028, cz + lean), rad, m[('biscuit', 'biscuit', 'cork', 'rouge', 'linen')[k % 5]], 9)
+    # A few slices have strayed on to the lacquer.
+    for cx, cz in ((.045, .13), (.062, .085), (-.15, .14)):
+        rod((cx, top + .001, cz), (cx, top + .0035, cz), .008, m['cork'], 9)
     # The tin: rolled seams, a recessed lid, a red and gilt face.
     box((.355, top + .085, -.03), (.11, .168, .11), m['red'], .012)
     for h in (.006, .164):
