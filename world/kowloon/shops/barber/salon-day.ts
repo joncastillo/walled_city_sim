@@ -837,6 +837,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       const wave: Pose = { ...oh, L: round(-.46, 1.45, -.24), turnL: faced('L', [-.3, .9, -.3], [0, -.1, -1]), gripL: .05, tilt: -.18, hip: -.04 }
       pose = between(pose, between(oh, wave, wide), weight)
       rock('L', pose, .55 * Math.sin(hail * 11) * wide * weight)
+      // The whole hand swings from side to side, across the way he faces, and his head goes with it.
+      const swing = Math.sin(hail * 9) * wide * weight, across = v(.085 * swing, .025 * Math.abs(swing), 0).applyAxisAngle(v(0, 1, 0), turn).applyQuaternion(model.quaternion)
+      shake('L', pose, across.x, across.y, across.z)
+      pose.tilt += .1 * swing
+      pose.hip += .02 * swing
     }
 
     const sink = clip ? sinkOf(beat.station + '-' + beat.to, clip, t) : need(a, b, yaw, ankleL, ankleR, 0)
