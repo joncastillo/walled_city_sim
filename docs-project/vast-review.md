@@ -227,3 +227,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-highstacks | 83.0% | bowed shelf; leaning stack, rolls, knotted bundle, open carton, slewed fold and a slumped pile with lengths trailing over the lip; DB record pending |
 | b1-3f-sewing-leanbolts | 80.0% | bolts bowed and slack with creases and a spiralled outer lap, wound heads, unlike sizes, rumpled length on the floor; DB record pending |
 | b1-3f-sewing-machine | 84.0% | face plate and take-up lever, tension discs, foot screw, stitch plate, bobbin winder, slide plates, transfers; worn japan; DB record pending |
+| b1-3f-sewing-patternladder | 83.0% | square lashings with frapping, diagonals, knots and tails; patterns hung clear of the poles; tailor's curve, set square and rolled patterns; DB record pending |

@@ -619,15 +619,29 @@ def patternladder():
     for i in range(12):
         t = (i + .5) / 12
         tube([pole(-.11, t), pole(.03, t)], .011, bamboo, 8)
-        for x in (-.11, .03):
-            at_joint = Vector(pole(x, t))
-            for s in (-1, 1):
-                for off in (-.008, .008):
-                    tube([at_joint + Vector((-.024, -.022 * s + off, .022)), at_joint + Vector((.024, .022 * s + off, .022))], .0028, plain('cotton-twine', '#5f5034', .9), 5)
+        for x, inward in ((-.11, 1), (.03, -1)):  # square lashing: turns round the pole above and below, frapped round the rung
+            joint = Vector(pole(x, t))
+            d = (Vector(pole(x, t + .02)) - joint).normalized()
+            side = d.orthogonal().normalized()
+            over = d.cross(side)
+            thick = .022 - .006 * t
+            twine = plain('cotton-twine', '#5f5034', .9) if (i + (x > 0)) % 5 else plain('cotton-lashnew', '#a08f66', .9)
+            turn = lambda off, rad: [joint + d * off + (side * math.cos(TAU * k / 20) + over * math.sin(TAU * k / 20)) * rad for k in range(21)]
+            for off in (-.031, -.0255, -.02, -.0145, .0145, .02, .0255):
+                if r.random() < .93:
+                    tube(turn(off + r.uniform(-.0012, .0012), thick + .0022), .0028, twine, 5, False)
+            for k in range(4):
+                ring((joint.x + inward * (thick + .004 + k * .0052), joint.y, joint.z), .0128, .0027, twine, 'zy', 16)
+            for s_ in (-1, 1):  # the diagonals round the front of the pole, lying on it
+                tube([joint + d * (s_ * .016 * a / 1.2) + (Vector((math.sin(a), 0, 0)) + Vector((0, 0, math.cos(a)))) * (thick + .004) for a in (k * .2 - 1.2 for k in range(13))], .0027, twine, 5, False)
+            knot = joint + Vector((-inward * .006, -.017, thick + .004))
+            tube([knot + Vector((0, .006, 0)), knot, knot - Vector((0, .006, 0))], lambda u: .0045 + .002 * math.sin(math.pi * u), twine, 8)
+            if r.random() < .6:
+                tube(smooth([knot, knot + Vector((.006 * inward, -.022, .006)), knot + Vector((r.uniform(-.012, .012), -.05 - r.random() * .03, .002))]), .0016, twine, 4)
     # Paper patterns in the curves of sleeves and bodices, strung from the rungs.
     for i, (t, w, h) in enumerate(((.86, .2, .34), (.74, .16, .26), (.58, .22, .4), (.46, .14, .2))):
         p = Vector(pole(-.04, t))
-        x, y, z = p.x + r.uniform(-.06, .06), p.y - .05, p.z + .034 + i * .004
+        x, y, z = p.x + r.uniform(-.06, .06), p.y - .05, p.z + .056 + i * .005
         outline = [(-.3, 0), (.3, 0), (.34, -.3), (.5, -.42), (.42, -1), (-.4, -.96), (-.5, -.4), (-.34, -.28)]
         curl = lambda a, b: z + .016 * math.sin(a * 5 + b * 4) + .055 * max(0, -b - .7) ** 1.5 * 3 + .02 * a * a
         pts = [(x + a * w, y + b * h, curl(a, b)) for a, b in outline]
@@ -648,6 +662,22 @@ def patternladder():
         tube([(x, y - .02, z + .004), (p.x, p.y, p.z + .02)], .002, plain('cotton-twine', '#5f5034', .9), 5)
         ring((x, y - .022, z + .006), .008, .0022, steel(), 'xy', 10)
         tube([(x - .01, y - .035, z + .012), (x + .012, y + .004, z + .012)], .0035, rust(), 6)
+    # A tailor's curve and a set square hung by their holes, and two patterns rolled and tied on top.
+    ruler = plain('wood-ruler', '#c39b62', .5)
+    for t, dx, path in ((.66, .085, ((0, 0), (.004, -.08), (.012, -.17), (.036, -.24), (.07, -.262), (.082, -.238), (.06, -.215))),
+                        (.4, -.11, ((0, 0), (0, -.24), (.13, -.24), (0, 0)))):
+        p = Vector(pole(dx, t))
+        at = lambda a, b: (p.x + a, p.y - .035 + b, p.z + .05)
+        line = smooth([at(*v) for v in path], 6) if len(path) > 4 else [at(*v) for v in path]
+        tube(line, .0075, ruler, 4)
+        tube([at(0, 0), (p.x, p.y, p.z + .024)], .0016, plain('cotton-twine', '#5f5034', .9), 5)
+    for k, (dx, lean) in enumerate(((-.02, .05), (.05, -.03))):
+        top = Vector(pole(-.04, 11.5 / 12)) + Vector((0, .02 + k * .034, .018))
+        ends = (top + Vector((-.15 + dx, -lean, 0)), top + Vector((.15 + dx, lean, 0)))
+        tube([ends[0], ends[1]], .019 - k * .003, card(), 14)
+        for u in (.3, .7):
+            c = ends[0].lerp(ends[1], u)
+            ring(tuple(c), .021 - k * .003, .0022, plain('cotton-red', '#8d2f28', .8), 'zy', 14)
 
 
 def hatchwin():
