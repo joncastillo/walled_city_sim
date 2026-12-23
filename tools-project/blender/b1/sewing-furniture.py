@@ -6,6 +6,7 @@ import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 from sewing_casework import drawers, cupboard
+from sewing_spoolrack import spoolrack
 import bpy, bmesh
 from mathutils import Vector, noise
 
@@ -634,50 +635,6 @@ def awning():
         for k in range(4):  # lashing at the rod end, with a tail hanging
             ring((x - .012 + k * .006, 1.92, .422), .016, .0022, twine, 'zy', 14)
         tube(smooth([(x, 1.905, .43), (x + .012, 1.86, .44), (x + .004, 1.81, .437)]), .0018, twine, 4)
-
-
-def spoolrack():
-    r = random.Random(37)
-    for k in range(4):
-        block((-.285 + k * .19, 1.66, .012), (.187, .5, .022), pale(), .003)
-    for y in (1.41, 1.91):
-        block((0, y, .028), (.78, .035, .014), dark(), .003)
-    colours = ('#8d2f28', '#2f4d78', '#d8d2c2', '#4c6a45', '#a8802f', '#1f1d1a', '#b06d70', '#6a4a68')
-    for j, y in enumerate((1.5, 1.68, 1.84)):
-        block((0, y - .018, .06), (.74, .014, .09), dark(), .003)
-        block((0, y - .006, .103), (.74, .012, .008), dark(), .002)
-        for i in range(6):
-            x = -.3 + i * .12 + r.uniform(-.012, .012)
-            colour = colours[(i + j * 3) % len(colours)]
-            thread = plain('cotton-' + colour[1:], colour, .55)
-            fill = r.uniform(.2, 1)
-            if (i, j) in ((4, 0), (1, 2)):
-                ring((x, y - .007, .062), .022, .003, thread, 'xz', 16)
-                continue
-            tube([(x, y - .011, .062), (x, y - .006, .062)], .036, card(), 20)
-            steps = 18
-            tube([(x, y - .006 + .088 * k / steps, .062) for k in range(steps + 1)],
-                 lambda t: (.016 + (.017 * fill) * (1 - t)) * (1 + .035 * math.sin(t * steps * math.pi)), thread, 20)
-            tube([(x, y + .08, .062), (x, y + .1, .062)], .011, card(), 12)
-            wound = []
-            for k in range(161):  # the crossed winding, standing proud of the cone
-                t, a = k / 160, k / 160 * TAU * 7
-                rad = (.0168 + .017 * fill * (1 - t)) * 1.035
-                wound.append((x + rad * math.sin(a), y - .004 + .083 * t, .062 + rad * math.cos(a)))
-            tube(wound, .0011, plain('cotton-lit-' + colour[1:], '#%02x%02x%02x' % tuple(min(255, int(int(colour[c:c + 2], 16) * 1.35) + 24) for c in (1, 3, 5)), .45), 3, False)
-            if r.random() < .3:
-                tube([(x + .02, y + .03, .08), (x + .035, y - .03, .11), (x + .025, y - .08 - r.random() * .05, .114)], .0009, thread, 4)
-    for x in (-.3, .3):  # the straps it hangs by, hooked over nails above
-        tube([(x, 1.9, .03), (x * .55, 2.04, .012)], .004, plain('cotton-twine', '#8a7a58', .9), 5)
-        tube([(x * .55, 2.04, .004), (x * .55, 2.04, .03)], .007, rust(), 8)
-    for x, y in ((-.36, 1.88), (.36, 1.88), (-.36, 1.44), (.36, 1.44)):
-        tube([(x, y, .02), (x, y, .034)], .009, iron(), 10)
-    tube([(.44, 1.72, .004), (.44, 1.72, .045)], .006, rust(), 8)
-    for s in (-1, 1):
-        ring((.44 + s * .036, 1.645, .042), .03, .0065, iron(), 'xy', 20)
-        tube([(.44 + s * .02, 1.67, .042), (.44 - s * .004, 1.735, .042), (.44 - s * .022, 1.52, .042)], lambda t: .007 * (1 - .75 * t), steel(), 6)
-    tape = plain('paper-tape', '#d5bc62', .7)
-    sheet(lambda u, v: (-.43 - .025 * u + v * .018 + .012 * math.sin(u * 11), 1.86 - u * .66, .05 + .012 * math.sin(u * 7)), 30, 1, tape)
 
 
 def patternladder():
