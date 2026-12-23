@@ -3,7 +3,7 @@
 // listening. A third stoops over the sacks at the back and straightens now and then to ease their back.
 import * as T from 'three'
 import { living } from '../room-people/live'
-import { handsOf } from '../room-people/seated'
+import { handsOf, rod } from '../room-people/seated'
 import type { Clip } from './clip'
 import type { PersonName } from '.'
 import packA from './pack-a-motion.json'
@@ -119,6 +119,7 @@ function talker(who: PersonName, top: string, clip: Clip) {
 }
 
 const sacking = new T.MeshStandardMaterial({ color: '#9a7a4e', roughness: 1 })
+const twine = new T.MeshStandardMaterial({ color: '#e8dcc0', roughness: .9 })
 
 function stooped() {
   const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676' }, stoop as Clip, 0, stoopPlan), { g, self, motion, run } = person
@@ -128,10 +129,17 @@ function stooped() {
     return mesh
   }
   // Where each comes to rest on the pile in front, and one more waiting on their right.
-  const spots = [new T.Vector3(.11, .11, .5), new T.Vector3(-.13, .11, .5), new T.Vector3(-.01, .29, .5)]
+  const spots = [new T.Vector3(.11, .3, .5), new T.Vector3(-.13, .3, .5), new T.Vector3(-.01, .48, .5)]
+  // A low crate under the pile brings the top sack up to their hands.
+  const crate = new T.Mesh(new T.BoxGeometry(.54, .19, .3), seatWood)
+  crate.position.set(-.01, .095, .5)
+  g.add(crate)
   const waiting = new T.Vector3(-.34, .2, .34)
   const sacks = spots.map(sack)
-  g.add(...sacks)
+  // While one is tied: the gathered neck of the sack last set down, and the twine from it to each hand.
+  const neck = new T.Mesh(new T.CylinderGeometry(.04, .025, .07, 8), sacking), ties = [rod(.004, twine), rod(.004, twine)]
+  g.add(...sacks, neck, ...ties.map(tie => tie.mesh))
+  const knot = new T.Vector3()
   const palm = handsOf(g, self.bones), L = new T.Vector3(), R = new T.Vector3()
   const grabs = motion.duration, starts = (pose: string) => stoop.beats.filter(beat => beat.pose.startsWith(pose))
   const taken = starts('grab'), placed = starts('set')
@@ -156,6 +164,18 @@ function stooped() {
       else if (clock >= from) mesh.position.copy(L).add(R).multiplyScalar(.5)
       else mesh.position.copy(waiting)
     })
+    const tying = now.beat === 'tie' && now.t > now.travel * .7
+    neck.visible = tying
+    for (const tie of ties) tie.mesh.visible = tying
+    if (tying) {
+      // The sack set down last: its top, with the neck standing on it.
+      const last = placed.reduce((found, beat, i) => clock >= beat.start + beat.travel ? i : found, 0)
+      neck.position.copy(spots[last])
+      neck.position.y += .135
+      knot.copy(neck.position).y += .02
+      ties[0].between(knot, L)
+      ties[1].between(knot, R)
+    }
   })
   return g
 }
