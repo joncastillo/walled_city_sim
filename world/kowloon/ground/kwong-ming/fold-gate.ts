@@ -91,6 +91,20 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   box(g, [x0 - side * .004, height - .255, z], [.04, .022, span + .02], dark)
   box(g, [x0, .026, z], [.046, .052, width - .04], dark)
   for (const e of [-1, 1]) box(g, [x0 + side * .012, height / 2, z + e * (width / 2 - .02)], [.072, height, .04], dark)
+  // Oil, grit and scraps lie along the runner where nobody can sweep.
+  const spill = canvasMap(64, 512, c => {
+    const r = random(318)
+    for (let i = 0; i < 90; i++) {
+      const x = 32 + (r() - .5) * r() * 56, y = 20 + r() * 472, size = 3 + r() * 15, blot = c.createRadialGradient(x, y, 0, x, y, size)
+      blot.addColorStop(0, 'rgba(16,11,6,.5)'); blot.addColorStop(1, 'rgba(16,11,6,0)')
+      c.fillStyle = blot; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 46; i++) { c.fillStyle = ['#8d8168', '#6b4a2c', '#b9b29c', '#4c5236'][i % 4]; c.fillRect(32 + (r() - .5) * 24, 16 + r() * 480, 1 + r() * 5, 1 + r() * 4) }
+  })
+  const runner = new T.Mesh(new T.PlaneGeometry(.26, width), new T.MeshStandardMaterial({ map: spill, transparent: true, depthWrite: false, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 }))
+  runner.rotation.x = -Math.PI / 2
+  runner.position.set(x0 - side * .07, .006, z)
+  g.add(runner)
   // Rivet heads fix the frame: down both jambs and along the head and foot.
   const rivet = new T.SphereGeometry(.0085, 8, 6)
   const fix = (y: number, zz: number, x: number) => { const head = new T.Mesh(rivet, steel); head.position.set(x, y, zz); g.add(head) }
