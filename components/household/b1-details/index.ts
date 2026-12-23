@@ -137,8 +137,8 @@ const details: Record<string, (k: Kit) => void> = {
   ceilfan: ({ add, rod, box, mid }) => {
     add(new T.CylinderGeometry(.07, .085, .03, 18), '#6f716a', mid.x, box.max.y - .012, mid.z, .5)
     add(new T.TorusGeometry(.022, .006, 6, 14), '#3a342c', mid.x, box.max.y - .045, mid.z, .5)
-    for (let i = 0; i < 22; i++) add(new T.SphereGeometry(.005, 5, 4), '#b08d57', mid.x + .05, box.min.y - i * .012, mid.z + .03, .35)
-    add(new T.CylinderGeometry(.006, .012, .04, 8), '#e4dcc6', mid.x + .05, box.min.y - .29, mid.z + .03, .5)
+    for (let i = 0; i < 9; i++) add(new T.SphereGeometry(.005, 5, 4), '#b08d57', mid.x + .05, box.min.y - i * .012, mid.z + .03, .35)
+    add(new T.CylinderGeometry(.006, .012, .04, 8), '#e4dcc6', mid.x + .05, box.min.y - .125, mid.z + .03, .5)
     rod([[mid.x, box.max.y - .01, mid.z], [mid.x + .2, box.max.y - .005, mid.z + .03], [mid.x + .5, box.max.y - .005, mid.z]], .005, '#1c1b19')
   },
   bodychart: ({ add, rod, stain, box, mid, size }) => {
