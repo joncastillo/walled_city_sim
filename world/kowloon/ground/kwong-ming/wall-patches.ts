@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { paintedMap } from '../../../../materials/painted'
+import { canvasMap } from '../../../../materials/canvas-map'
 
 export type PatchKind = 'hollowblock' | 'oldhall' | 'stairplaster' | 'plaster' | 'lanefloor' | 'gate'
 
@@ -51,5 +52,75 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   edge.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   mesh.add(new T.Mesh(edge, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })))
   mesh.add(new T.Mesh(flat(shadow), new T.MeshBasicMaterial({ color: '#0d0a07', transparent: true, opacity: .45, depthWrite: false })))
+  return mesh
+}
+
+// Zinc gone to rust: brown blooms, runs below the nail lines and a corroded foot.
+function rustedZinc(seed: number) {
+  return canvasMap(512, 384, c => {
+    const r = random(seed)
+    c.fillStyle = '#8b8d86'
+    c.fillRect(0, 0, 512, 384)
+    const bloom = (x: number, y: number, s: number, tone: string) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, s)
+      g.addColorStop(0, 'rgba(' + tone + ',.85)')
+      g.addColorStop(1, 'rgba(' + tone + ',0)')
+      c.fillStyle = g
+      c.fillRect(x - s, y - s, s * 2, s * 2)
+    }
+    for (let i = 0; i < 130; i++) bloom(r() * 512, r() * 384, 8 + r() * 46, i % 3 ? '124,66,32' : '74,42,26')
+    for (let i = 0; i < 70; i++) bloom(r() * 512, 384 - r() * r() * 150, 18 + r() * 44, '92,48,24')
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 512, y = i % 2 ? 18 : 190 + r() * 180
+      c.fillStyle = 'rgba(96,50,22,' + (.2 + r() * .35) + ')'
+      c.fillRect(x, y, 1 + r() * 5, 20 + r() * 110)
+    }
+    for (let i = 0; i < 4200; i++) {
+      c.fillStyle = i % 3 ? 'rgba(52,28,14,.6)' : 'rgba(196,140,92,.5)'
+      c.fillRect(r() * 512, r() * 384, 1 + r() * 2.5, 1 + r() * 2.5)
+    }
+  })
+}
+
+// A nailed-up piece of corrugated sheet covering a hole, one corner sprung away from the wall.
+export function tinSheet(width: number, height: number, seed: number) {
+  const r = random(seed), pitch = .076, wave = .008
+  const sheet = new T.PlaneGeometry(width, height, Math.round(width / pitch) * 8, 10)
+  const position = sheet.attributes.position
+  const sprung = r() < .5 ? -1 : 1
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i)
+    const corner = Math.max(0, 1 - Math.hypot(x - sprung * width / 2, y + height / 2) / .3)
+    // The snips that cut it left an uneven top and bottom.
+    if (Math.abs(y) > height / 2 - .001) position.setY(i, y + Math.sin(x * 23 + seed) * .006 + Math.sin(x * 7) * .008)
+    position.setZ(i, wave + .002 + wave * Math.cos(x / pitch * Math.PI * 2) + corner ** 2 * .045)
+  }
+  sheet.computeVertexNormals()
+  // Baked into colour so the ridges read under flat lane light.
+  const shade: number[] = []
+  for (let i = 0; i < position.count; i++) {
+    const phase = position.getX(i) / pitch * Math.PI * 2
+    const tone = .74 + .26 * Math.cos(phase) - .14 * Math.sin(phase)
+    shade.push(tone, tone, tone)
+  }
+  sheet.setAttribute('color', new T.Float32BufferAttribute(shade, 3))
+  const mesh = new T.Mesh(sheet, new T.MeshStandardMaterial({ map: rustedZinc(seed), vertexColors: true,
+    metalness: .35, roughness: .62, side: T.DoubleSide }))
+  const nail = new T.CylinderGeometry(.008, .01, .006, 10).rotateX(Math.PI / 2)
+  const head = new T.MeshStandardMaterial({ color: '#4a3326', metalness: .5, roughness: .55 })
+  const across = Math.floor((width - .06) / (pitch * 3))
+  for (const y of [height / 2 - .045, -height / 2 + .05])
+    for (let i = 0; i <= across; i++) {
+      const x = (Math.round((i - across / 2) * 3)) * pitch
+      if (y < 0 && Math.abs(x - sprung * width / 2) < .2) continue
+      const stud = new T.Mesh(nail, head)
+      stud.position.set(x, y + (r() - .5) * .012, wave * 2 + .004)
+      mesh.add(stud)
+    }
+  const shadow = new T.Mesh(new T.PlaneGeometry(width, .035),
+    new T.MeshBasicMaterial({ color: '#0d0a07', transparent: true, opacity: .42, depthWrite: false }))
+  shadow.position.set(.012, -height / 2 - .014, .001)
+  mesh.add(shadow)
+  mesh.rotation.z = (r() - .5) * .05
   return mesh
 }

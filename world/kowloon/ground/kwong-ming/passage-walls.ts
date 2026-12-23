@@ -4,19 +4,12 @@ import * as T from 'three'
 import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { patch, type PatchKind } from './wall-patches'
+import { patch, tinSheet, type PatchKind } from './wall-patches'
 import { aged } from '../../../../materials/oxidation'
 import { halfWidth, laneStart } from '../../survey/map'
 
 type Kind = PatchKind | 'iron'
 let count = 0
-
-function tinSheet(width: number, height: number, seed: number, tint: string) {
-  const r = random(seed)
-  const mesh = patch('gate', width, height, seed, tint)
-  mesh.rotation.z = (r() - .5) * .04
-  return mesh
-}
 
 // Handbills pasted over one another: trade, a line of detail and a telephone number. All are fictional.
 const trades = [['\u{901a}\u{6e20}', '\u{5ec1}\u{6240}\u{5eda}\u{623f} \u{5373}\u{53eb}\u{5373}\u{5230}'], ['\u{62db}\u{79df}', '\u{4e8c}\u{6a13}\u{55ae}\u{4f4d} \u{5305}\u{6c34}\u{96fb}'], ['\u{8dcc}\u{6253}', '\u{9673}\u{5e2b}\u{5085} \u{98a8}\u{6fd5}\u{9aa8}\u{75db}'], ['\u{6536}\u{8cb7}', '\u{820a}\u{96fb}\u{5668} \u{50a2}\u{4fec}'],
@@ -121,7 +114,7 @@ export function passageWalls(g: T.Group) {
     // side -1 is the north wall, facing +Z.
     const out = .003 + (count++ % 40) * .00035
     mesh.position.set(x, y, side < 0 ? north + out : south - out)
-    mesh.rotation.set(0, side < 0 ? 0 : Math.PI, turn)
+    mesh.rotation.set(0, side < 0 ? 0 : Math.PI, turn || mesh.rotation.z)
     g.add(mesh)
   }
   const scars: [number, number, number, Kind, number, number, string][] = [
@@ -135,7 +128,7 @@ export function passageWalls(g: T.Group) {
   ]
   const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
   scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(
-    kind === 'iron' ? tinSheet(width, height, 31 + i * 17, tint) : patch(kind, width, height, 31 + i * 17, tint),
+    kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : patch(kind, width, height, 31 + i * 17, tint),
     kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y))
   // [side, x, height, sheets] for each pasted cluster.
   const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
