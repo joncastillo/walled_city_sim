@@ -46,7 +46,7 @@ const merged = (to: T.Object3D, parts: T.BufferGeometry[], mat: T.Material) => a
 function jars(room: T.Group) {
   const glass = new T.MeshStandardMaterial({ color: '#cfdad4', roughness: .06, metalness: .1, transparent: true, opacity: .2, depthWrite: false })
   const lid = flat('#8e1a10', .38, .35)
-  for (const [x, z, r, h, kind, name] of [[-.6, 1.93, .082, .2, 'plum', '話梅'], [-.79, 1.93, .082, .2, 'peel', '陳皮'], [.38, 1.93, .056, .15, 'hawthorn', '山楂']] as const) {
+  for (const [x, z, r, h, kind, name] of [[-.6, 1.93, .082, .2, 'plum', '\u{8a71}\u{6885}'], [-.79, 1.93, .082, .2, 'peel', '\u{9673}\u{76ae}'], [.38, 1.93, .056, .15, 'hawthorn', '\u{5c71}\u{6942}']] as const) {
     const y = .924, from = room.children.length
     const heap = preserve(kind, r - .004, h * .68, rnd)
     heap.position.set(x, y, z)
@@ -67,7 +67,7 @@ function jars(room: T.Group) {
 
 // P15: the glazed cigarette cabinet on the counter, six shelves of packs under a painted header.
 function rack(room: T.Group) {
-  const brands = [['金龍', '#8f1d17', '#e8c66a'], ['海灣', '#e6e2d4', '#1d4a78'], ['松鶴', '#2f5c3e', '#e9e2c8'], ['好運', '#d9b04a', '#7c160f'], ['銀星', '#b9bdc0', '#232a55']]
+  const brands = [['\u{91d1}\u{9f8d}', '#8f1d17', '#e8c66a'], ['\u{6d77}\u{7063}', '#e6e2d4', '#1d4a78'], ['\u{677e}\u{9db4}', '#2f5c3e', '#e9e2c8'], ['\u{597d}\u{904b}', '#d9b04a', '#7c160f'], ['\u{9280}\u{661f}', '#b9bdc0', '#232a55']]
   const atlas = canvas(512, 128, g => brands.forEach(([name, back, ink], i) => {
     const x = i * 102.4
     g.fillStyle = back; g.fillRect(x, 0, 102, 128); g.fillStyle = ink; g.fillRect(x, 92, 102, 10); g.fillRect(x, 108, 102, 4)
@@ -94,7 +94,7 @@ function rack(room: T.Group) {
   }
   const head = canvas(512, 96, g => {
     g.fillStyle = '#d8ceae'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#8f1d17'; g.fillRect(0, 76, 512, 20)
-    words(g, '各國香煙', 256, 40, 56, '#8f1d17'); wear(g, 0, 0, 512, 96, 140)
+    words(g, '\u{5404}\u{570b}\u{9999}\u{7159}', 256, 40, 56, '#8f1d17'); wear(g, 0, 0, 512, 96, 140)
   })
   add(group, new T.PlaneGeometry(.414, .078).rotateY(Math.PI), paint(head, .45), 0, .665, -.05)
   wood.push(new T.BoxGeometry(.42, .09, .09).translate(0, .665, -.004))

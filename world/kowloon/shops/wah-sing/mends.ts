@@ -34,7 +34,7 @@ function cartonLabel(store: T.Group) {
   g.fillStyle = '#d9cdac'; g.fillRect(0, 0, 512, 100)
   g.strokeStyle = '#6d2a18'; g.lineWidth = 4; g.strokeRect(7, 7, 498, 86)
   g.fillStyle = '#6d2a18'; g.textAlign = 'center'; g.textBaseline = 'middle'
-  g.font = '700 42px "PMingLiU", "Noto Serif TC", serif'; g.fillText('嘉華牌梳打餅  24包', 256, 38)
+  g.font = '700 42px "PMingLiU", "Noto Serif TC", serif'; g.fillText('\u{5609}\u{83ef}\u{724c}\u{68b3}\u{6253}\u{9905}  24\u{5305}', 256, 38)
   g.font = '700 22px Arial, sans-serif'; g.fillText('SODA CRACKERS - KOWLOON', 256, 74)
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.flipY = false
