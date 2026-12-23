@@ -1,6 +1,7 @@
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
+import { refuseSack } from '../../../../../components/props/street-litter'
 import { canvasMap } from '../../../../../materials/canvas-map'
 
 export function debris(g: T.Group, length: number, seed: number) {
@@ -40,16 +41,8 @@ export function debris(g: T.Group, length: number, seed: number) {
   }
   if (seed !== 1) return
   about(g, 'road-litter-redbox', () => { box(g, [-0.83, 0.053, -5.41], [0.21, 0.106, 0.13], '#813f2b').rotation.y = -0.21 })
-  const sack = new T.SphereGeometry(1, 18, 12)
-  const p = sack.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i)
-    const fold = 1 + 0.11 * Math.sin(15 * p.getX(i) + y * 3) + r() * 0.05
-    p.setXYZ(i, p.getX(i) * 0.18 * fold, Math.max(0, 0.13 + y * 0.19), p.getZ(i) * 0.24 * fold)
-  }
-  sack.computeVertexNormals()
-  about(g, 'road-litter-bag', () => { const bag = new T.Mesh(sack, new T.MeshPhongMaterial({ color: '#615650', shininess: 8 }))
-  bag.position.set(-0.88, 0.002, -5.68)
-  g.add(bag)
-  rod(g, [-0.88, 0.29, -5.68], [-0.91, 0.35, -5.7], 0.03, '#71665f') })
+  const bag = refuseSack(seed)
+  bag.position.set(-0.86, 0, -5.68)
+  bag.rotation.y = 0.5
+  g.add(tag(bag, 'road-litter-bag'))
 }
