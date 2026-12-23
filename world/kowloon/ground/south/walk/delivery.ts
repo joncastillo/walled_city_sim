@@ -2,10 +2,53 @@ import { setback } from './plan'
 import { tag } from '../../../../../engine/tag'
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
-import { box, rod, wire } from '../../../../../engine/objects'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { box, paint, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { carton as carton_ } from '../../../../../components/props/carton'
 import { canvasMap } from '../../../../../materials/canvas-map'
+
+// A folding platform truck: ribbed deck with a turned lip, fixed and swivel castors, and a tube push handle.
+function platformTruck(cart: T.Group, steel: T.Material) {
+  const rubber = '#1c1b19', bright = '#8b8a80'
+  const ring = (at: [number,number,number], radius: number, tube: number, material: T.Material | string) => {
+    const m = new T.Mesh(new T.TorusGeometry(radius, tube, 10, 28), typeof material === 'string' ? paint(material) : material)
+    m.position.set(...at)
+    m.rotation.y = Math.PI/2
+    cart.add(m)
+  }
+  for (const x of [-.27,.27]) for (const z of [-.194,.194]) {
+    ring([x,.074,z], .056, .018, rubber)
+    rod(cart,[x-.012,.074,z],[x+.012,.074,z],.042,steel,20)
+    rod(cart,[x-.03,.074,z],[x+.03,.074,z],.009,bright,8)
+    // The fork straddles the wheel under a swivel plate.
+    for (const side of [-.025,.025]) wire(cart,[[x+side,.074,z],[x+side,.118,z+.008],[x+side*.7,.15,z]],.006,steel)
+    rod(cart,[x,.145,z],[x,.16,z],.03,bright,16)
+    box(cart,[x,.155,z],[.075,.008,.075],steel)
+  }
+  const deck = new T.Mesh(new RoundedBoxGeometry(.75,.03,.545,3,.012), steel)
+  deck.position.y = .174
+  cart.add(deck)
+  for (let i=0;i<9;i++) box(cart,[0,.192,-.2+i*.05],[.66,.007,.017],steel)
+  // Turned lip and rubber corner buffers.
+  for (const z of [-.262,.262]) rod(cart,[-.355,.19,z],[.355,.19,z],.011,steel,12)
+  for (const x of [-.364,.364]) rod(cart,[x,.19,-.25],[x,.19,.25],.011,steel,12)
+  for (const x of [-.363,.363]) for (const z of [-.26,.26]) {
+    const buffer = new T.Mesh(new T.SphereGeometry(.024,14,10), paint(rubber))
+    buffer.position.set(x,.178,z)
+    cart.add(buffer)
+  }
+  wire(cart,[[-.336,.19,-.226],[-.354,.55,-.226],[-.36,.9,-.226],[-.36,.952,-.214],[-.36,.972,-.17],[-.36,.975,0],
+    [-.36,.972,.17],[-.36,.952,.214],[-.36,.9,.226],[-.354,.55,.226],[-.336,.19,.226]],.016,steel)
+  for (const y of [.55,.76]) rod(cart,[-.355,y,-.228],[-.355,y,.228],.01,steel,10)
+  // Hinge lugs for folding, and a taped hand grip.
+  for (const z of [-.226,.226]) {
+    box(cart,[-.33,.215,z],[.06,.045,.035],steel)
+    rod(cart,[-.325,.218,z-.026],[-.325,.218,z+.026],.008,bright,8)
+  }
+  rod(cart,[-.36,.975,-.11],[-.36,.975,.11],.021,rubber,14)
+  for (let i=0;i<8;i++) rod(cart,[-.36,.975,-.108+i*.03],[-.36,.975,-.102+i*.03],.0232,'#3a352c',14)
+}
 
 function crate(g: T.Group, x: number, y: number, z: number, angle: number) {
   const c = new T.Group()
@@ -32,16 +75,7 @@ export function delivery(g: T.Group, west: number, north: number) {
   cart.position.set(14.42,0,11.44-setback)
   cart.rotation.y = -.14
   g.add(cart)
-  const steel = aged('#577775')
-  for (const x of [-.27,.27]) for (const z of [-.194,.194]) {
-    rod(cart,[x-.024,.074,z],[x+.024,.074,z],.074,'#211f1c',18)
-    rod(cart,[x-.029,.074,z],[x+.029,.074,z],.036,steel,14)
-    box(cart,[x,.138,z],[.036,.088,.045],steel)
-  }
-  box(cart,[0,.181,0],[.75,.044,.545],steel)
-  wire(cart,[[-.336,.19,-.226],[-.36,.921,-.226],[-.36,.97,-.191],
-    [-.36,.97,.191],[-.36,.921,.226],[-.336,.19,.226]],.016,steel)
-  rod(cart,[-.35,.55,-.23],[-.35,.55,.23],.012,steel)
+  platformTruck(cart, aged('#577775'))
   said('shop-handcart')
   const label = canvasMap(256,128,c=>{
     c.fillStyle='#e9ddbf'
