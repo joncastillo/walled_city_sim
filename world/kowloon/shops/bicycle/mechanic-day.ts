@@ -189,8 +189,13 @@ export function cycleDay(room: T.Group) {
   const low = (s: number) => g(own(s * .22, 1.02, -.27), [-s * .2, -.5, -1], [-s * .4, -1, 0], .4)
   key(44.6, over('L', at(CLOTH_HOME, 0, .1), .8), low(1))
   key(44.95, over('L', at(CLOTH_HOME, 0, .04), .8), low(1))
-  key(45.6, null, null)
-  key(47.0, null, null)
+  // Job done for now: three big claps to knock the dust off his hands, then a hand to his chin over the bike.
+  const clap = (s: number, apart: number) => g(own(s * (.035 + apart), 1.2 + s * apart * .25, -.34), [-s * .35, .35, -1], [-s, 0, 0], .1)
+  key(45.45, clap(-1, .2), clap(1, .2))
+  for (let i = 0; i < 3; i++) { key(45.65 + i * .34, clap(-1, 0), clap(1, 0)); key(45.83 + i * .34, clap(-1, .17), clap(1, .17)) }
+  const chin = g(own(.04, 1.33, -.28), [-.5, .85, -.1], [0, -.2, 1], .45)
+  key(47.05, null, chin)
+  key(47.45, null, chin)
   key(LOOP, stay(), top(.02))
   const tracks: Record<Side, Track> = { L, R }
 
