@@ -607,39 +607,76 @@ def patternladder():
 
 
 def hatchwin():
+    """The serving hatch: a deep boxed opening with the casements set well back in it, one leaf swung out, the dark
+    room behind, and a counter board on brackets."""
     r = random.Random(43)
     frame = plain('paint-frame', '#3f6152', .55)
-    y = 1.75
-    for a, b, w, h in ((0, .325, 1.2, .055), (0, -.325, 1.2, .055), (-.573, 0, .055, .6), (.573, 0, .055, .6), (-.19, 0, .035, .6), (.19, 0, .035, .6)):
-        block((a, y + b, .033), (w, h, .06), frame, .006)
-    block((0, y - .366, .05), (1.24, .032, .1), frame, .006)
+    lining = plain('paint-reveal', '#31493d', .7)
+    y, deep = 1.68, .15  # low enough to clear the clock above
+    block((0, y, .004), (1.2, .65, .004), plain('wood-gap', '#0e0b08', 1), 0)
+    for a, b, w, h in ((0, .336, 1.22, .024), (0, -.336, 1.22, .024), (-.598, 0, .024, .66), (.598, 0, .024, .66)):
+        block((a, y + b, deep / 2), (w, h, deep), lining, .003)  # the linings, seen as the depth of the wall
+    for a, b, w, h in ((0, .374, 1.33, .058), (-.637, -.002, .058, .694), (.637, -.002, .058, .694)):  # the casing round the mouth
+        block((a, y + b, deep + .008), (w, h, .024), frame, .007)
+        block((a, y + b, deep + .024), (w - .028, h - .028, .012), frame, .005)
+    for k in range(3):  # the room behind: a shelf with bowls and a jar, just made out
+        block((-.3 + k * .3, y + .04, .016), (.24, .012, .024), plain('wood-dim', '#2a1d12', .9), .002)
+    for x, h in ((.22, .05), (.31, .085), (.42, .04)):
+        tube([(x, y + .046, .022), (x, y + .046 + h, .022)], .022, plain('paint-dimchina', '#6d6a60', .4), 10)
     glass = common.material('sw-wireglass', '#93aaa4', .16)
     glass.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .72
     glass.blend_method = 'BLEND'
-    for x in (-.38, 0, .38):
-        sheet(lambda u, v, x=x: (x - .175 + u * .35, y - .298 + v * .596, .03 + .0016 * math.sin(u * 17) * math.sin(v * 23)), 16, 24, glass)
     wire = plain('rust-wire', '#4c4a44', .7, .5)
-    for k in range(-13, 30):
-        for s in (-1, 1):
-            a, b = (-.55 + k * .075, y - .298), (-.55 + k * .075 + s * .596, y + .298)
-            t0, t1 = sorted(((-.55 - a[0]) / (b[0] - a[0]), (.55 - a[0]) / (b[0] - a[0])))
-            t0, t1 = max(0, t0), min(1, t1)
-            if t1 - t0 > .03:
-                tube([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, .034) for t in (t0, t1)], .0009, wire, 3, False)
-    for x in (-.5, .5):
-        for b in (-.325, .325):
-            tube([(x, y + b, .062), (x, y + b, .068)], .008, rust(), 8)
-    block((.19, y - .02, .07), (.02, .07, .012), rust(), .003)
-    ring((.19, y - .02, .085), .024, .005, rust(), 'xy', 16)
-    for x in (-.55, .55):
-        for h in (-.2, .2):
-            block((x, y + h, .066), (.03, .085, .006), rust(), .001)
-            tube([(x + math.copysign(.02, x), y + h - .05, .068), (x + math.copysign(.02, x), y + h + .05, .068)], .008, iron(), 8)
     putty = plain('paint-putty', '#b7ab8e', .8)
-    for x in (-.38, 0, .38):
-        for a, b, w, h in ((0, .296, .35, .012), (0, -.296, .35, .012), (-.17, 0, .012, .6), (.17, 0, .012, .6)):
-            block((x + a, y + b, .041), (w, h, .014), putty, .004)
-    block((-.36, y + .12, .0345), (.14, .2, .001), plain('paper-patch', '#b9ad8c', .9), 0, lean=.06)
+
+    def leaf(hinge, side, swing):
+        """A casement .39 wide from its hinge at x, reaching towards side (+1 or -1), swung out by radians."""
+        c, s = math.cos(swing), math.sin(swing)
+        at = lambda a, b, e: (hinge + side * (a * c - e * s), y + b, .036 + a * s + e * c)
+        turn = -side * swing
+        for a, b, w, h in ((.195, .294, .388, .048), (.195, -.294, .388, .048), (.022, 0, .044, .54), (.368, 0, .044, .54)):
+            block(at(a, b, 0), (w, h, .032), frame, .006, turn)
+            block(at(a, b, .019), (w - .016, h - .016, .008), frame, .004, turn)
+        sheet(lambda u, v: at(.042 + u * .304, -.272 + v * .544, .002 * math.sin(u * 17) * math.sin(v * 23)), 14, 22, glass)
+        for k in range(-9, 18):
+            for d in (-1, 1):
+                a0, a1 = .042 + k * .068, .042 + k * .068 + d * .544
+                t0, t1 = sorted(((.042 - a0) / (a1 - a0), (.346 - a0) / (a1 - a0)))
+                t0, t1 = max(0, t0), min(1, t1)
+                if t1 - t0 > .03:
+                    tube([at(a0 + (a1 - a0) * t, -.272 + .544 * t if d > 0 else -.272 + .544 * t, .004) for t in (t0, t1)], .0009, wire, 3, False)
+        for a, b, w, h in ((.194, .268, .304, .012), (.194, -.268, .304, .012), (.048, 0, .012, .54), (.34, 0, .012, .54)):
+            block(at(a, b, .014), (w, h, .012), putty, .004, turn)
+        for b in (-.2, .2):
+            tube([at(-.004, b - .05, .02), at(-.004, b + .05, .02)], .01, iron(), 8)
+            block(at(.04, b, .025), (.07, .03, .004), rust(), .001, turn)
+        for a in (.03, .36):
+            for b in (-.294, .294):
+                tube([at(a, b, .02), at(a, b, .028)], .007, rust(), 8)
+        return at, turn
+
+    leaf(-.586, 1, 0)
+    leaf(-.196, 1, 0)
+    at, turn = leaf(.586, -1, .82)  # this one left open for the next customer
+    block(at(.34, -.02, .03), (.02, .07, .012), rust(), .003, turn)
+    ring(at(.34, -.02, .046), .022, .005, rust(), 'xy', 16)
+    block((-.41, y + .1, .0415), (.13, .19, .001), plain('paper-patch', '#b9ad8c', .9), 0, lean=.06)
+    ink = plain('paper-ink', '#2c2a26', .9)
+    for k in range(6):
+        block((-.41 + r.uniform(-.006, .006), y + .165 - k * .025, .043), (r.uniform(.05, .095), .007, .001), ink, 0, lean=.06)
+    # The counter board, worn at the lip, on two iron brackets.
+    block((0, y - .366, .12), (1.34, .034, .24), wood(), .009)
+    for x in (-.55, .55):
+        tube([(x, y - .385, .21), (x, y - .55, .008)], .009, iron(), 8)
+        block((x, y - .47, .008), (.03, .18, .012), iron(), .002)
+    bowl = lambda t: .04 + .032 * t
+    tube([(-.34, y - .349, .17), (-.34, y - .345, .17)], .042, plain('paint-china', '#dcd9cc', .15), 20)
+    tube([(-.34, y - .349 + k * .012, .17) for k in range(5)], bowl, plain('paint-china', '#dcd9cc', .15), 20, False)
+    ring((-.34, y - .301, .17), .072, .0028, plain('paint-chinablue', '#33547e', .25), 'xz', 24)
+    tube([(.12, y - .348, .18), (.12, y - .332, .18)], .034, iron(), 16)  # tickets on a spike
+    tube([(.12, y - .334, .18), (.12, y - .22, .18)], .0022, steel(), 6)
+    for k in range(9):
+        block((.12 + r.uniform(-.006, .006), y - .325 + k * .006, .18), (.06, .0012, .045), card(), 0, r.uniform(-.7, .7))
 
 
 def ceilfan():

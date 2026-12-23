@@ -222,3 +222,5 @@ No database login: every line below still needs its score, note and image record
 | shop-black-telephones | 76.0% | number card brought in from an earlier round, seen under the hung tray; DB record pending |
 | b1-3f-sewing-drawers | 84.0% | panelled fronts in shadow gaps, reeded corners, turned feet, drop pulls, paper labels, cloth trailing from the open drawer, worn shellac; DB record pending |
 | b1-3f-sewing-dresses | 82.0% | two cheongsams with full cap sleeves, stand collars, piped closing with knotted frogs and slits; turned hems; DB record pending |
+| b1-3f-sewing-floor | 82.0% | tile-by-tile colour, cement repairs, lifted and cracked tiles, walked paths, heel scuffs at the treadles, grime banks, snipped threads and scraps; DB record pending |
+| b1-3f-sewing-hatchwin | 84.0% | deep boxed opening with casing, casements set back, one leaf open on a dim room, counter board on brackets with bowl and ticket spike; chipped gloss; DB record pending |

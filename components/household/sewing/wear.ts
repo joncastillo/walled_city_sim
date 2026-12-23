@@ -49,11 +49,23 @@ const shellac = `
   wearBump = .0005 * wNoise(wearAt * vec3(30., 400., 30.));
 `
 
+// Old gloss on a much-handled frame: crazed and chipped to an ochre undercoat and grey timber, dust on the ledges.
+const gloss = `
+  float field = wFbm(wearAt * vec3(19., 13., 19.) + 23.);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .25, .11), smoothstep(.62, .63, field));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09, .065, .045), smoothstep(.665, .675, field));
+  diffuseColor.rgb *= 1. - .4 * smoothstep(.45, .72, wFbm(wearAt * 8. + 2.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19, .17, .13), step(.7, wearUp.y) * .55);
+  wearBump = -.0007 * smoothstep(.62, .63, field);
+  wearRough = mix(.4, .9, max(step(.63, field), step(.7, wearUp.y)));
+`
+
 type Layer = [name: RegExp, key: string, glsl: string]
 const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
   'sw-ceilfan': [[/sw-paint-(fan|blade)/, 'fan', fanPaint]],
   'sw-drawers': [[/sw-wood-/, 'shellac', shellac]],
+  'sw-hatchwin': [[/sw-paint-(frame|reveal)/, 'gloss', gloss], [/sw-wood-/, 'shellac', shellac]],
   'sw-cupboard': [[/sw-wood-/, 'shellac', shellac]],
   'sw-cartons': [[/sw-cardboard/, 'board', board]],
 }
