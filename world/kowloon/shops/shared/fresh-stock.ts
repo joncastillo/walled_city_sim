@@ -3,6 +3,7 @@
 //<rice-sacks
 //<rice-price
 //<pears
+import { repaint } from '../../../../materials/painted'
 import { pearLeaves } from './pear-leaves'
 //pears>
 import { riceSpill } from './counter-goods'
@@ -58,12 +59,13 @@ export function freshStock(g:T.Group,wood:T.Material){
   sackStencils(g)
   //rice-sacks>
   said('shop-rice-sacks')
-  const price=enamel('\u767d\u7c73',.275,.13,'#e5d094','#692e1a',0)
+  const price=enamel('\u767d\u7c73',.25,.165,'#e5d094','#692e1a',0)
   price.position.set(5.26,.824,.41)
   price.rotation.y=-.91
   price.rotation.z=.09
   rod(g,[5.24,.34,.39],[5.24,.83,.39],.008,wood)
   g.add(price)
+  repaint(price,'ricecard')
   //<rice-price
   riceSpill(g)
   //rice-price>
