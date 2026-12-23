@@ -25,7 +25,7 @@ const builds = () => {
   const concrete = withRelief(wallFinish('cement', 71, '#8d887d'))
   return [
     { under: concrete, joist: concrete, spacing: .95, wall: withRelief(wallFinish('exterior', 83, '#9b9584')),
-      windows: [{ x: -.2, lit: true }, { x: -.42, lit: false }] },
+      windows: [{ x: -.2, lit: false }, { x: -.45, lit: true }] },
     { under: reclaimed(3), joist: reclaimed(1), spacing: .42, wall: withRelief(wallFinish('plaster', 87, '#a89f8a')),
       windows: [{ x: -.2, lit: false }, { x: .2, lit: true }] },
     { under: concrete, joist: servicePaint('#5a3b2c', .1), spacing: .62, wall: withRelief(wallFinish('exterior', 91, '#8f8874')),
@@ -55,23 +55,30 @@ function room(g: T.Group, c: Cover, look: ReturnType<typeof builds>[number], see
   const floor = clear + beam + slab, roofUnder = top - roof
   about(g, 'lane-overhang', () => {
     box(g, [x, clear + beam + slab / 2, (north + south) / 2], [width, slab, south - north], look.under)
-    for (let z = north + .09; z < south; z += look.spacing)
-      box(g, [x, clear + beam / 2, Math.min(z, south - .09)], [width - .02, beam, .085], look.joist)
-    if (south - north < 2) box(g, [x, clear + beam / 2, south - .09], [width - .02, beam, .085], look.joist)
+    const bays = Math.max(1, Math.round((south - north - .18) / look.spacing))
+    for (let i = 0; i <= bays; i++)
+      box(g, [x, clear + beam / 2, north + .09 + i * (south - north - .18) / bays], [width - .02, beam, .085], look.joist)
   })
   about(g, 'lane-upper-block', () => {
     box(g, [x, roofUnder + roof / 2, (north + south) / 2], [width - .006, roof, south - north + .04], look.under)
-    for (const [i, face] of [north + .03, south - .03].entries()) {
+    for (const [i, face] of [north + .042, south - .042].entries()) {
       const out = i ? 1 : -1
       // The walls keep live light, as the upper facades behind them do.
       box(g, [x, (floor + roofUnder) / 2, face - out * .045], [width - .012, roofUnder - floor, .09], look.wall)
         .userData.excludeFromBake = true
       const { x: at, lit } = look.windows[i]
-      const height = Math.min(.66, roofUnder - floor - .32), wide = lit ? .74 : .82
+      // Set low: the old cable runs hide the upper part of these walls.
+      const height = Math.min(.62, roofUnder - floor - .2), wide = lit ? .74 : .82
       const window = lit ? litWindow(wide, height, seed + i) : barredWindow(wide, height)
-      window.position.set(at, floor + .14 + height / 2, face)
+      window.position.set(at, floor + .06 + height / 2, face)
       // Both builders face -z: turn the south one round.
       window.rotation.y = i ? Math.PI : 0
+      // Stop the stiles just short of the rails' outer faces, so the two never share one.
+      for (const part of window.children) {
+        const size = (part as T.Mesh).geometry instanceof T.BoxGeometry && ((part as T.Mesh).geometry as T.BoxGeometry).parameters
+        if (size && size.height > size.width) part.scale.y = .996
+        else if (size && size.width > size.height) part.scale.x = .996
+      }
       g.add(window)
     }
   })

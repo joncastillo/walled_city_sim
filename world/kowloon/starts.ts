@@ -57,7 +57,7 @@ export const starts = {
   provisions: { x:.26,z:.63,yaw:-1.76 },
   bounce: { x:-.18,z:-3.38,yaw:-.24,pitch:.65 },
 // The rooms built across the lane (kwong-ming/tunnel-plan.ts), seen from the open lane and from under them.
-  coverA: { x: 0, z: -9.9, yaw: 0, pitch: -.12 },
+  coverA: { x: 0, z: -10.2, yaw: 0, pitch: -.12 },
   coverAexit: { x: 0, z: -12.3, yaw: 0, pitch: -.02 },
   coverB: { x: 0, z: -5.3, yaw: 0, pitch: -.2 },
   coverBnorth: { x: -.1, z: -10.3, yaw: Math.PI, pitch: -.2 },
