@@ -2,6 +2,7 @@ import type { CounterShop } from '../shared/counter-plan'
 import { clinic } from './plan'
 import { about } from '../../../../engine/tag'
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { medicineCabinet } from '../shared/fittings'
@@ -11,8 +12,7 @@ export const counter: CounterShop = {
   fit(kit) {
     const { g, wood, r } = kit
     about(g, 'road-clinic-stools', () => { for (const z of [1.1,2.52]) stool(g,wood,.989,z) })
-    about(g, 'road-clinic-table', () => { box(g,[1.09,.756,1.8],[.65,.07,.72],wood)
-    for(const s of [-1,1]) box(g,[1.09,.36,1.8+s*.296],[.54,.72,.048],wood) })
+    about(g, 'road-clinic-table', () => { table(g,wood,1.09,1.8) })
     about(g, 'road-clinic-pulse-pillow', () => { pulsePillow(g,1.075,.791,1.8) })
     about(g, 'road-clinic-books', () => { books(g, r) })
     medicineCabinet(kit)
@@ -135,4 +135,31 @@ function stool(parent: T.Object3D, wood: T.Material, x: number, z: number) {
     const out = foot - (foot - head) * y / .43
     for (const s of [-1, 1]) rod(parent, along ? [x - out, y, z + s * out] : [x + s * out, y, z - out], along ? [x + out, y, z + s * out] : [x + s * out, y, z + out], .0125, wood, 10)
   }
+}
+
+// The doctor's table: a framed plank top with softened edges, square legs, aprons, one drawer and low rails.
+function table(parent: T.Object3D, wood: T.Material, x: number, z: number) {
+  const w = .65, d = .72, top = .791
+  const slab = (at: [number, number, number], size: [number, number, number], round: number) => {
+    const geometry = new RoundedBoxGeometry(...size, 2, round)
+    const uv = geometry.attributes.uv, tile = wood.userData.grain
+    if (tile) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(size[0], size[2]) / tile, uv.getY(i) * Math.min(size[0], size[2]) / tile + at[0] * 3)
+    const mesh = new T.Mesh(geometry, wood)
+    mesh.position.set(...at)
+    parent.add(mesh)
+  }
+  slab([x, top - .018, z], [w, .036, d], .012)
+  for (const s of [-1, 1]) for (const e of [-1, 1]) {
+    const lx = x + s * (w / 2 - .06), lz = z + e * (d / 2 - .06)
+    slab([lx, (top - .036) / 2, lz], [.052, top - .036, .052], .008)
+  }
+  for (const e of [-1, 1]) box(parent, [x, top - .09, z + e * (d / 2 - .06)], [w - .172, .104, .02], wood)
+  box(parent, [x + w / 2 - .06, top - .09, z], [.02, .104, d - .172], wood)
+  // The drawer faces the doctor's chair side, toward the middle of the shop.
+  box(parent, [x - w / 2 + .06, top - .09, z], [.016, .104, d - .172], '#2d2116')
+  box(parent, [x - w / 2 + .044, top - .09, z], [.016, .086, d - .2], wood)
+  rod(parent, [x - w / 2 + .036, top - .09, z], [x - w / 2 + .012, top - .09, z], .008, '#b08c4c', 10)
+  rod(parent, [x - w / 2 + .016, top - .09, z], [x - w / 2 + .004, top - .09, z], .017, '#b08c4c', 14)
+  for (const e of [-1, 1]) box(parent, [x, .15, z + e * (d / 2 - .06)], [w - .172, .036, .022], wood)
+  box(parent, [x, .15, z], [.036, .036, d - .172], wood)
 }
