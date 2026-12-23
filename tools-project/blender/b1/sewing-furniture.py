@@ -530,8 +530,28 @@ def cartons():
     carton((.0, .304, -.02), .34, .26, .32, .16, r, True)
 
 
+def kept():
+    """The sacks already in the built file, for a checkout without the untracked draft. Call right after reset."""
+    if os.path.exists(os.path.join(DRAFTS, 'b1-3f-sewing-sacks', 'mesh.glb')):
+        return None
+    bpy.ops.import_scene.gltf(filepath=os.path.join(common.ROOT, 'components/architecture/b1-parts/sewing-furniture.glb'))
+    data = bpy.data.objects['sw-sacks'].data.copy()
+    data.transform(bpy.data.objects['sw-sacks'].matrix_world)
+    data.materials.clear()
+    for group in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):
+        for item in list(group):
+            if item != data:
+                group.remove(item)
+    return data
+
+
 def sacks():
     """The Hunyuan draft of two tied sacks (shape only), woven jute laid over it in metres."""
+    if KEPT:
+        o = bpy.data.objects.new('draft', KEPT)
+        bpy.context.scene.collection.objects.link(o)
+        KEPT.materials.append(cloth('burlap'))
+        return
     o = draft_colour.load(os.path.join(DRAFTS, 'b1-3f-sewing-sacks', 'mesh.glb'), 7000)
     high = .58
     bm = bmesh.new()  # drop the doubled faces the draft carries, then thin it again
@@ -572,24 +592,62 @@ def sacks():
 # ---------------------------------------------------------------- on the walls and overhead
 def awning():
     r = random.Random(33)
+    sags = (.018, .044, .026, .034)  # each panel has stretched by its own amount
+    def droop(u, v):
+        k = min(3, int(u * 4))
+        t = u * 4 - k
+        crease = .005 * math.sin(u * 40 + v * 9) + .004 * math.sin(u * 97 - v * 31) * v
+        return sags[k] * math.sin(math.pi * t) * math.sin(math.pi * v * .9) - crease
     def canopy(u, v):
-        x = -.73 + u * 1.46
-        sag = .022 * math.sin(math.pi * ((u * 4) % 1)) * math.sin(math.pi * v * .9)
-        return (x, 1.99 - .06 * v - sag + .004 * math.sin(u * 40 + v * 9), .004 + v * .42)
-    sheet(canopy, 72, 14, cloth('awning'), .3)
-    def valance(u, v):
-        x = -.73 + u * 1.46
-        scallop = .03 * abs(math.sin(u * math.pi * 12))
-        sag = .022 * math.sin(math.pi * ((u * 4) % 1)) * math.sin(math.pi * .9)
-        return (x, 1.93 - sag - v * (.1 + scallop), .424 + .012 * math.sin(u * 60 + 1) * v)
-    sheet(valance, 96, 4, cloth('awning'), .3)
+        return (-.73 + u * 1.46, 1.99 - .06 * v - droop(u, v), .004 + v * .42)
+    sheet(canopy, 96, 18, cloth('awning'), .3)
+    def lip(u):  # the lower edge: round scallops, one torn away and ragged
+        i, t = int(min(11.999, u * 12)), (u * 12) % 1
+        if u >= 1:
+            i, t = 11, 1.0
+        deep = .1 + .042 * math.sqrt(max(0, 1 - (2 * t - 1) ** 2)) * (1 - .15 * ((i * 7) % 3 == 0))
+        if i == 8:
+            deep = .085 + .018 * t + .012 * math.sin(t * 23) * math.sin(t * 7)
+        return deep
+    def hang(u, v):
+        drop = droop(u, 1)
+        belly = (.014 * math.sin(u * 60 + 1) + .009 * math.sin(u * 23)) * v
+        return (-.73 + u * 1.46, 1.93 - drop + .004 - v * lip(u), .424 + belly)
+    sheet(hang, 192, 6, cloth('awning'), .3)
+    binding = plain('cotton-binding', '#2c4260', .9)
+    tube([hang(k / 192, 1) for k in range(193) if not 8 / 12 < k / 192 < 9 / 12][:128], .0032, binding, 5, False)
+    tube([hang(k / 192, 1) for k in range(144, 193)], .0032, binding, 5, False)
+    tube([hang(k / 96, 0) for k in range(97)], .0045, binding, 5, False)
+    for u in (.25, .5, .75):  # the sewn joins between widths
+        for side in (-.006, .006):
+            tube([(canopy(u, j / 12)[0] + side, canopy(u, j / 12)[1] - .0015, canopy(u, j / 12)[2]) for j in range(13)], .0011, binding, 3, False)
+    for k in range(40):  # a loose thread or two where the scallop tore
+        u = 8 / 12 + r.random() / 12
+        x, y, z = hang(u, 1)
+        if k < 7:
+            tube([(x, y, z), (x + r.uniform(-.008, .008), y - r.uniform(.015, .06), z + .004)], .0008, binding, 3, False)
+    patch = lambda a, b: (canopy(.3 + a * .1, .42 + b * .34)[0], canopy(.3 + a * .1, .42 + b * .34)[1] - .004, canopy(.3 + a * .1, .42 + b * .34)[2])
+    sheet(patch, 8, 6, cloth('khaki'), .3)
+    for edge in ([patch(k / 8, 0) for k in range(9)], [patch(k / 8, 1) for k in range(9)], [patch(0, k / 6) for k in range(7)], [patch(1, k / 6) for k in range(7)]):
+        tube([(x, y - .001, z) for x, y, z in edge], .0014, plain('cotton-twine', '#8a7a58', .9), 3, False)
     bamboo = plain('wood-bamboo', '#a8874e', .55)
-    tube([(-.75, 1.92, .424), (.75, 1.92, .424)], .011, bamboo, 10)
-    for x in (-.74, .74):
+    tube([(-.77, 1.92, .424), (.77, 1.92, .424)], .012, bamboo, 10)
+    twine = plain('cotton-twine', '#8a7a58', .9)
+    for i in range(9):  # canvas tabs round the rod
+        x = -.7 + i * .175
+        ring((x, 1.922, .424), .0165, .0055, cloth('awning'), 'zy', 16)
+    for x in (-.55, 0, .55):  # nodes of the bamboo
+        tube([(x + .03 - .006, 1.92, .424), (x + .03 + .006, 1.92, .424)], .0145, plain('wood-node', '#6e4c24', .6), 10)
+    for x in (-.75, .75):
         tube([(x, 1.76, .004), (x, 1.92, .42)], .012, bamboo, 8)
-        tube([(x, 1.99, .004), (x, 1.99, .02)], .022, rust(), 10)
+        block((x, 1.76, .006), (.05, .08, .012), rust(), .002)
+        block((x, 1.99, .006), (.05, .05, .012), rust(), .002)
+        tube([(x, 1.99, .006), (x, 1.99, .03)], .012, rust(), 10)
         for y in (1.79, 1.9):
-            ring((x, y, .004 + (y - 1.76) * 2.6), .016, .004, plain('cotton-twine', '#8a7a58', .9), 'xy', 12)
+            ring((x, y, .004 + (y - 1.76) * 2.6), .016, .004, twine, 'xy', 12)
+        for k in range(4):  # lashing at the rod end, with a tail hanging
+            ring((x - .012 + k * .006, 1.92, .422), .016, .0022, twine, 'zy', 14)
+        tube(smooth([(x, 1.905, .43), (x + .012, 1.86, .44), (x + .004, 1.81, .437)]), .0018, twine, 4)
 
 
 def spoolrack():
@@ -795,6 +853,7 @@ def build(name, make):
 
 
 common.reset()
+KEPT = kept()
 for name, make in PARTS.items():
     build(name, make)
 common.export('sewing-furniture', textured=True)

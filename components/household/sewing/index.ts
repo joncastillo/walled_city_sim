@@ -3,11 +3,13 @@
 import * as T from 'three'
 import { b1Part } from '../../architecture/b1-parts'
 import { tradeProps } from '../trade-props'
+import { wearPart } from './wear'
 
 const modelled = (part: string, drawn: string) => () => {
   const g = new T.Group()
   // Until the parts have loaded, the drawn prop where there is one.
   if (!b1Part(g, part)) return tradeProps.get(drawn)?.clone() ?? g
+  wearPart(g, part)
   return g
 }
 
