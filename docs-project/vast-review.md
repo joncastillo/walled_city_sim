@@ -181,3 +181,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-cuttingtable | 85.0% | uneven, askew hem with deeper folds; patterns with stitch lines, notches, darts, grain arrows and lettering; chalk lines, tape measure, pincushion and loose pins; DB record pending |
 | nb-barber-pole | 84.0% | plated collars, domed finial and drip boss |
 | nb-bicycles | 70.0% | floor contact shade under each parked and upturned bicycle |
+| nb-cartons | 69.0% | gummed tape over lid seams with a peeled tab, contact shade under floor cartons |

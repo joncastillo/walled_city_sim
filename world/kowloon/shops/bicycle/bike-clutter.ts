@@ -148,6 +148,18 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
     b.position.set(x, y + h / 2, z)
     b.rotation.y = turn
     g.add(b)
+    if (y === 0) under(g, x, z, w * 1.35, d * 1.35, turn)
+    // Brown gummed tape over the lid seam, its ends folded down the sides and one corner peeling.
+    const tape = new T.MeshStandardMaterial({ color: kind % 2 ? '#7d5a30' : '#a88e5c', roughness: .35 })
+    const strip = (sx: number, sy: number, sz: number, px: number, py: number, pz: number) => {
+      const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), tape)
+      m.position.set(px, py, pz)
+      b.add(m)
+      return m
+    }
+    strip(w + .004, .002, .055, 0, h / 2 + .002, 0)
+    for (const side of [-1, 1]) strip(.002, h * .28, .055, side * (w / 2 + .002), h * .36, 0)
+    strip(.05, .002, .05, w * .42, h / 2 + .012, .012).rotation.z = .45
   }
   // Their printed faces turn to the street.
   for (const [i, [x, y, z, w, d, h]] of ([[-1.05, 0, 3.35, .5, .4, .32], [-.95, .32, 3.35, .42, .36, .27], [-.3, 0, 3.45, .4, .3, .26]] as const).entries())
