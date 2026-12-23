@@ -34,7 +34,7 @@ export function projecting(board:Board, wall:number) {
       c.font='bold '+size+'px '+(board.font??'"Kaiti TC",KaiTi,"Noto Serif CJK TC",serif')
       c.fillText(s,W/2,at,.93*W)
       // Sign painters filled these strokes heavier than the type face draws them.
-      if(board.tapered){ c.strokeStyle=ink; c.lineWidth=size*.028; c.strokeText(s,W/2,at,.93*W) }
+      if(board.tapered){ c.strokeStyle=ink; c.lineWidth=size*.052; c.lineJoin='round'; c.strokeText(s,W/2,at,.93*W) }
     }
     if(portrait){
       const chars=Array.from(lines[0])
