@@ -218,8 +218,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const { r, pick } = kit(seed)
     const across = Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0]) ? Math.PI / 2 : 0
     const point = (t: number) => new T.Vector3(...a).lerp(new T.Vector3(...b), t).setY(a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * .22)
-    for (let i = 0; i < 6; i++) {
-      const from = point(i / 6), to = point((i + 1) / 6)
+    for (let i = 0; i < 12; i++) {
+      const from = point(i / 12), to = point((i + 1) / 12)
       dummy.position.copy(from).add(to).multiplyScalar(.5); dummy.scale.set(.012, .012, from.distanceTo(to)); dummy.lookAt(to); dummy.updateMatrix()
       let list = lists.get('line')
       if (!list) lists.set('line', list = [])
@@ -228,7 +228,10 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     for (let t = .2; !bare && t < .85; t += .16 + r() * .14) {
       if (r() < .3) continue
       const p = point(t), h = .28 + r() * .4
-      put('cloth', pick(cloths), p.x, p.y - h / 2, p.z, .2 + r() * .2, h, 1, 0, across + (r() - .5) * .25)
+      const cw = .26 + r() * .2, turn = across + (r() - .5) * .25
+      const cut = low ? 'cloth' : pick(['cloth', 'shirt', 'shirt', 'trousers'] as const)
+      put(cut, pick(cloths), p.x, p.y - h / 2 - .012, p.z, cw, h, 1, 0, turn)
+      if (!low) for (const e of [-.14, .14]) put('iron', '#b59860', p.x + Math.cos(turn) * e * cw, p.y - .012, p.z - Math.sin(turn) * e * cw, .014, .055, .022, 0, turn)
     }
   }
 
@@ -240,7 +243,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     put('iron', '#4a3a2c', x + way * reach * .3, y - .16, z, reach * .7, .02, .02, 0, 0, way * .5)
     for (let d = .1; d < reach - .08; d += .2 + r() * .1) {
       const h = .26 + r() * .4
-      put('cloth', pick(cloths), x + way * d, y - h / 2, z, .17, h, 1, 0, (r() - .5) * .3)
+      put(low ? 'cloth' : pick(['cloth', 'shirt', 'trousers'] as const), pick(cloths), x + way * d, y - h / 2 - .01, z, .2, h, 1, 0, (r() - .5) * .3)
+      if (!low) put('iron', '#b59860', x + way * d, y - .008, z, .014, .05, .022)
     }
   }
 
