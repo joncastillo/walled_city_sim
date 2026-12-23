@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { painted, paintedMap } from '../../../materials/painted'
+import { bagShape } from '../hung-bags'
 import { grime } from '../../../engine/objects'
 import url from './home-props-drafts.glb?url'
 
@@ -16,6 +17,7 @@ export async function loadDraftProps(shared: Iterable<T.Object3D>) {
   for (const prop of shared) prop.traverse(o => { if (o instanceof T.Mesh) for (const m of [o.material].flat()) known.set(m.name, m) })
   const own: Record<string, T.Material> = { 'draft-screen': new T.MeshStandardMaterial({ map: paintedMap('zinc', 'color'), color: '#1c262a', roughness: .45 }) }
   draftProps.set('table', foldingSet(known))
+  draftProps.set('bags', netBags())
   const { scene } = await new GLTFLoader().loadAsync(url)
   for (const prop of [...scene.children]) {
     prop.traverse(o => {
@@ -63,5 +65,27 @@ function foldingSet(known: Map<string, T.Material>) {
     add(new T.CircleGeometry(.029, 24).rotateX(-Math.PI / 2), tea, x, .718, z)
   }
   for (const s of [0, .016]) stick(new T.Vector3(.15 + s, .699, -.08), new T.Vector3(.215 + s, .699, .12), .0032, cane)
+  return g
+}
+
+// Bags and net sacks on nails, where the modelled prop had hanging balls: filled, creased film, knotted, on strings.
+function netBags() {
+  const g = new T.Group(), cord = new T.MeshStandardMaterial({ color: '#4a453c', roughness: .9, map: grime })
+  const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number, turn = 0) => {
+    const m = new T.Mesh(geometry, material); m.position.set(x, y, z); m.rotation.z = turn; g.add(m); return m
+  }
+  const film = (color: string) => new T.MeshStandardMaterial({ color, roughness: .55, map: grime })
+  // [x, height, size] as the drawing's prop placed them.
+  for (const [i, [x, y, r, color]] of ([[-.3, 1.62, .11, '#c9c2ac'], [-.08, 1.5, .09, '#b9807c'], [.14, 1.68, .12, '#54708c'], [.34, 1.46, .08, '#aeb4aa'], [.1, 1.22, .07, '#a8823c'], [-.26, 1.2, .08, '#5f7a52']] as const).entries()) {
+    const skin = film(color), neck = y + r * 1.25, hook = y + r * 2.1
+    add(bagShape(i * 1.7).scale(r, r * 1.3, r * .8), skin, x, y, .1)
+    add(new T.SphereGeometry(r * .2, 10, 8), skin, x, neck, .1)
+    for (const s of [-1, 1]) {
+      add(new T.ConeGeometry(r * .17, r * .55, 7), skin, x + s * r * .24, neck + r * .15, .1, -s * .9)
+      const long = Math.hypot(r * .3, hook - neck)
+      add(new T.CylinderGeometry(.0035, .0035, long, 5), cord, x + s * r * .15, (hook + neck) / 2, .07, s * Math.atan2(r * .3, hook - neck))
+    }
+    add(new T.CylinderGeometry(.008, .008, .08, 8).rotateX(Math.PI / 2), cord, x, hook, .03)
+  }
   return g
 }
