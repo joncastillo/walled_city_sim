@@ -25,13 +25,14 @@ async function open() {
     plan: [[-.35, 3.0, -2.69], [-.35, 0, -2.7], 46], give: [[-1.0, 1.35, -.9], [.15, .8, -1.45], 50],
     bench: [[1.45, 1.75, -1.45], [.55, .92, -2.2], 46],
     hand: [[-1.25, 1.65, -1.75], [0, .9, -2.4], 48],
+    over: [[.3, 3.0, -2.15], [.3, 0, -2.16], 42], chest: [[1.25, 1.35, -2.05], [.3, 1.05, -2.1], 46],
     grip: [[.25, 1.2, -2.85], [-.08, .9, -2.34], 40], under: [[-.6, 1.15, -1.9], [-.08, .9, -2.34], 34],
   } as const
   type View = keyof typeof VIEWS
   function draw(view: View) {
     const [from, to, fov] = VIEWS[view]
     camera.fov = fov
-    camera.near = view === 'plan' ? 1.6 : .05
+    camera.near = view === 'plan' || view === 'over' ? 1.2 : .05
     camera.position.set(...from)
     camera.lookAt(...to)
     camera.updateProjectionMatrix()
