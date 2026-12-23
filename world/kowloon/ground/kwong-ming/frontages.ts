@@ -14,7 +14,7 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
-import { cementWear, paintedWear, patchedWear, stainedWear, tiledStrip } from './wall-wear'
+import { cementWear, paintedWear, patchedWear, stainedWear, tiledStrip, washedWear } from './wall-wear'
 import { repairFrame } from './door-frame'
 import { returnWear } from './pier-wear'
 import { washstand } from './washstand'
@@ -54,6 +54,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     if (id === 'lane-wall-patched') patchedWear(piece)
     if (id === 'lane-wall-stained') stainedWear(piece)
     if (id === 'lane-wall-tiles') tiledStrip(piece)
+    if (id === 'lane-wall-washed-tiles') washedWear(piece)
   }
 
   about(g, 'lane-wall-cement', () => {

@@ -111,3 +111,12 @@ export function tiledStrip(piece: T.Mesh) {
   const middle = piece.position.z
   tiles(piece, '+x', [middle - 4.17, middle - 4.005], [-piece.position.y + .02, 2.56 - piece.position.y], 590, .165, .07)
 }
+
+// The wash place: glazed tiles to head height, more of them gone low down where pails knock.
+export function washedWear(piece: T.Mesh) {
+  const half = (piece.geometry as T.BoxGeometry).parameters.depth / 2, foot = -piece.position.y
+  tiles(piece, '-x', [-half + .004, half - .004], [foot + .004, foot + .454], 591, .15, .09)
+  tiles(piece, '-x', [-half + .004, half - .004], [foot + .454, foot + 2.254], 592, .15, .018)
+  crack(piece, '-x', [.34, foot + 3.2], [.2, foot + 2.27], 593, .007)
+  spall(piece, '-x', { u: -.45, v: foot + 2.72, w: .5, h: .36, seed: 594 }, .012)
+}
