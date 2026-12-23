@@ -27,6 +27,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Keep a following camera clear of walls | [boom.ts](../engine/boom.ts). Supply your scene's clearance check. |
 | Skip hidden rooms before drawing or uploading | [batch-visibility.ts](../engine/batch-visibility.ts). Register opaque rooms and every opening. See the [porting guide](PORTING_guide_for_creating_similar_projects.txt). |
 | Leave out what walls hide, checked by the graphics card | [occlusion-cull.ts](../engine/occlusion-cull.ts). Hand the result of `enableOcclusion` to `useOcclusion`. Put parts that another object moves during drawing under a group with `userData.movedInDraw = true` |
+| Send the lamps to each shader once per pass, not on every switch | [three-patch.ts](../tools/three-patch.ts). A build step for `vite.config.ts`; the picture does not change. |
 | Paint a texture in code without slowing start-up | [lazy-maps.ts](../engine/lazy-maps.ts). `paintedMaps` paints row by row; a game that calls `deferPaintedMaps` gets a small copy first and the full picture near the player. |
 | Unload storeys or distant parts and crossfade between scenes | [load-zones.ts](../engine/load-zones.ts) with the setting in [load-mode.ts](../engine/load-mode.ts). Supply zone boxes that stop inside the walls. |
 | Play a recorded voice or a short sound | [voice.ts](../engine/voice.ts) |

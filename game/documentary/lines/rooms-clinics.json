@@ -530,9 +530,9 @@
   ],
   "read": {
    "expression": "reading aloud, clear",
-   "en": "The calendar there reads September, Monday.",
-   "yue": "嗰個月曆寫住九月、星期一。",
-   "tl": "Ang kalendaryo ay nagsasabing Setyembre, Lunes.",
+   "en": "The calendar there reads Friday, the seventeenth of March, 1989.",
+   "yue": "嗰個日曆寫住一九八九年三月十七號，星期五。",
+   "tl": "Nakasulat sa kalendaryo: Biyernes, a-disisiyete ng Marso, 1989.",
    "source": "view; translated from the lettering drawn on it"
   }
  },

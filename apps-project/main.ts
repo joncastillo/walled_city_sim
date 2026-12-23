@@ -104,7 +104,10 @@ export async function start() {
   // The original lane is the default. The traced north block opens with ?preview=block.
   const mode = query.get('preview')
   // Room finishes painted in code start small and are finished near the player. Captures get them in full.
-  if (!mode && !query.has('studyCapture')) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
+  // A desktop at High with full loading finishes them all on the loading screen, so no frame of play pays for one.
+  // ?paint=later is the old way.
+  const paintFirst = tier === 'high' && !mobile && loadMode === 'full' && query.get('paint') !== 'later'
+  if (!mode && !query.has('studyCapture') && !paintFirst) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
   const cinematic = (!mode || mode === 'facade' || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')

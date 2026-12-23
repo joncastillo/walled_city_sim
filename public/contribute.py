@@ -638,6 +638,14 @@ def read_codex(out):
     return bool(said) and not problem, problem or said, model, tokens, cost
 
 
+def tell(me, task, step):
+    """Say what this computer is doing with its task, for the speech bubbles in the game. It never stops the work."""
+    try:
+        call('POST', 'step', me['token'], {'task': task['id'], 'step': step})
+    except (SystemExit, Exception):
+        pass
+
+
 def one(args, me, have, has):
     """Take one task and do it. Returns done, none (nothing to take), declined or failed."""
     status, mine = call('GET', 'me', me['token'])
@@ -659,7 +667,9 @@ def one(args, me, have, has):
         print('Task handed back. Nothing was run.')
         return 'declined'
     branch, direct = 'contrib/%s-%s' % (slug(me['name']), task['id'][:8]), me.get('send') != 'git'
+    tell(me, task, 'files')
     base = download() if direct else fresh(branch)
+    tell(me, task, name)
     print('%s is working. This can take a while...' % label)
     ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, left)
     if direct:
@@ -672,6 +682,7 @@ def one(args, me, have, has):
         signed = ['-c', 'user.name=' + (git('config', 'user.name', check=False).decode(errors='replace').strip() or me['name']),
                   '-c', 'user.email=' + (git('config', 'user.email', check=False).decode(errors='replace').strip() or slug(me['name']) + '@contributor.invalid')]
         git(*signed, 'commit', '--quiet', '-m', task['title'])
+        tell(me, task, 'check')
         base, more, price = update(base, signed, lambda prompt: agent(name, have[name], prompt, model, args.minutes, left))
         tokens, cost = tokens + more, cost + price
         patch = git('diff', '--binary', base, 'HEAD')
@@ -686,6 +697,7 @@ def one(args, me, have, has):
     # A tool that reports no count is credited a rough one: four characters a token.
     fields = {'task': task['id'], 'model': used, 'tokens': tokens or max(1, len(said + patch.decode(errors='replace')) // 4), 'cost': '%.4f' % cost,
               'base': base, 'summary': said[:2000]}
+    tell(me, task, 'send')
     link = push(branch) if not direct else ''
     if link:
         fields['link'] = link

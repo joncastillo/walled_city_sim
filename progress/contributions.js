@@ -1,7 +1,8 @@
 // The signed-in person's own page: what they sent, pictures of the improvement, tokens by UTC day and the weekly budget.
 // See docs-project/contributors.md.
-import { avatar, emblem, readLook } from './avatar.js'
+import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
+import { FACES, portrait, square, stored } from './portrait.js'
 
 const say = text => { $('status').textContent = text }
 const dollars = usd => 'US$' + Number(usd).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -40,7 +41,20 @@ function draw(data) {
   const out = make('button', 'ghost', 'Sign out'), page = make('a', 'link', 'Public page')
   page.href = './contribute.html#' + encodeURIComponent(data.name)
   out.onclick = () => signOut().then(load, error => say(error.message))
-  $('who').replaceChildren(art(avatar(data.look, 56)), make('span', 'font-serif text-2xl', data.name), art(emblem(readLook(data.look).emblem, 28)), page, out)
+  $('who').replaceChildren(portrait(data.pic, 56), make('span', 'font-serif text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 28)),
+    make('span', 'text-sm text-muted', 'Signed in as ' + data.name), page, out)
+
+  // Settings: the nickname, a cartoon to choose, or the person's own picture.
+  if (document.activeElement !== $('nick')) $('nick').value = data.nick
+  $('faces').replaceChildren(...FACES.map((seed, index) => {
+    const chosen = data.pic === 'face:' + seed, button = make('button', 'rounded-full border-2 p-0.5 ' + (chosen ? 'border-amber' : 'border-transparent hover:border-line'))
+    Object.assign(button, { type: 'button', ariaLabel: 'Picture ' + (index + 1), ariaPressed: String(chosen) })
+    button.append(portrait('face:' + seed, 44))
+    button.onclick = () => post('profile', { face: seed }).then(() => { say('Picture saved.'); load() }, error => say(error.message))
+    return button
+  }))
+  $('own-state').replaceChildren(...(data.avatar_new ? [portrait(data.avatar_new, 44), 'Sent. Others see it once the owner has checked it.']
+    : stored(data.pic) ? [portrait(data.pic, 44), 'Your own picture is in use. Pick a cartoon to change back.'] : []))
 
   $('sums').replaceChildren(...PERIODS.map(([name, label]) => {
     const sum = data.sums[name], tile = make('div', 'rounded border border-line p-3')
@@ -103,6 +117,26 @@ $('agents').onsubmit = async event => {
     say('Saved. The script uses it the next time it starts.')
     load()
   } catch (error) { say(error.message) }
+}
+$('profile').onsubmit = async event => {
+  event.preventDefault()
+  try {
+    const saved = await post('profile', { nick: $('nick').value })
+    say(saved.nick ? 'Saved. Others now see you as ' + saved.nick + '.' : 'Saved. Others now see your username.')
+    load()
+  } catch (error) { say(error.message) }
+}
+$('own-picture').onchange = async event => {
+  const [chosen] = event.target.files
+  if (!chosen) return
+  try {
+    const form = new FormData()
+    form.append('image', await square(chosen), 'picture')
+    await call('avatar', { method: 'POST', body: form })
+    say('Picture sent. Others see it once the owner has checked it.')
+    load()
+  } catch (error) { say(error.message || 'That file could not be read as a picture.') }
+  event.target.value = ''
 }
 $('make-key').onclick = async () => {
   try {

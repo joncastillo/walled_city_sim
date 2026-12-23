@@ -2,6 +2,7 @@
 import { SLOTS, items } from '../tools-project/contribute/shop.js'
 import { avatar, emblem, medal, readLook } from './avatar.js'
 import { $, art, call, count, make, money, post, row, signInBox, signOut, whoami } from './contributor.js'
+import { portrait } from './portrait.js'
 
 const say = text => { $('status').textContent = text }
 let me = null, methods = null
@@ -16,12 +17,12 @@ function badges(tokens, cents) {
   return out
 }
 
-// A name with its avatar and emblem, as shown on boards, in chat and on a person's page.
-function face(name, look, size = 28) {
-  const box = make('span', 'who'), link = make('a', 'link', name)
-  link.href = '#' + encodeURIComponent(name)
-  box.append(art(avatar(look, size)), link)
-  const sign = emblem(readLook(look).emblem)
+// A nickname with its picture and emblem, as shown on boards, in chat and on a person's page.
+function face(person, size = 28) {
+  const box = make('span', 'who'), link = make('a', 'link', person.shown || person.name)
+  link.href = '#' + encodeURIComponent(person.name)
+  box.append(portrait(person.pic, size), link)
+  const sign = emblem(readLook(person.look).emblem)
   if (sign) box.append(art(sign))
   return box
 }
@@ -34,7 +35,7 @@ async function boards() {
       const { rows } = await call('board?period=' + $('period').value + '&by=' + by)
       table.replaceChildren()
       rows.forEach((item, index) => {
-        const who = face(item.name, item.look)
+        const who = face(item)
         who.append(...badges(item.all_tokens, item.all_cents))
         row(table, [index < 3 ? art(medal(index + 1)) : String(index + 1), who, value(item)])
       })
@@ -63,7 +64,7 @@ async function person() {
   try {
     const data = await call('people/' + encodeURIComponent(name))
     const all = data.totals.find(item => item.period === 'all') || { tokens: 0, cents: 0 }
-    $('who').replaceChildren(art(avatar(data.look, 56)), data.name, art(emblem(readLook(data.look).emblem, 28)), ...badges(all.tokens, all.cents))
+    $('who').replaceChildren(portrait(data.pic, 56), data.shown || data.name, art(emblem(readLook(data.look).emblem, 28)), ...badges(all.tokens, all.cents))
     $('models').replaceChildren()
     if (data.models.length) row($('models'), ['Model', 'Tokens', 'Tasks'], 'th')
     for (const item of data.models) row($('models'), [item.model, count(item.tokens), count(item.tasks)])
@@ -95,11 +96,12 @@ async function account() {
   for (const control of $('say').elements) control.disabled = !me
   $('say').elements.text.placeholder = me ? 'Write a message' : 'Sign in to chat'
   if (me) {
-    const mine = make('a', 'action', 'Your contributions'), link = make('a', 'link', 'Public page'), out = make('button', 'ghost', 'Sign out')
+    const mine = make('a', 'action', 'Your contributions'), set = make('a', 'link', 'Nickname and picture'), link = make('a', 'link', 'Public page'), out = make('button', 'ghost', 'Sign out')
     mine.href = './contributions.html'
+    set.href = './contributions.html#settings'
     link.href = '#' + encodeURIComponent(me.name)
     out.onclick = () => signOut().then(account, error => say(error.message))
-    $('joined').replaceChildren(art(avatar(me.look, 48)), make('span', 'font-serif text-xl', me.name), mine, link, out)
+    $('joined').replaceChildren(portrait(me.pic, 48), make('span', 'font-serif text-xl', me.shown || me.name), mine, set, link, out)
   } else signInBox($('signin'), account, say)
   shop()
   give()
@@ -136,7 +138,7 @@ async function chat() {
     heard = last
     $('messages').replaceChildren(...messages.map(item => {
       const line = make('div', 'flex flex-wrap items-baseline gap-x-2')
-      line.append(face(item.name, item.look, 22), make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })),
+      line.append(face(item, 22), make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })),
         make('span', 'w-full break-words text-muted sm:w-auto', item.text))
       return line
     }))
@@ -243,7 +245,11 @@ const time = at => new Date(at).toLocaleString('en-GB', { day: 'numeric', month:
 call('working').then(({ agents, reports = [] }) => {
   $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!' : count(agents) + ' AI agents are hard at work, building the Walled City!'
   $('working').hidden = !(agents > 0)
-  $('doing').replaceChildren(...reports.slice(0, 8).map(item => make('li', item.done ? '' : 'text-ivory',
-    item.source.charAt(0).toUpperCase() + item.source.slice(1) + (item.done ? ': I just finished ' + item.doing + '! (' + time(item.at) + ')' : ': I am working on ' + item.doing + '. (since ' + time(item.at) + ')'))))
+  $('doing').replaceChildren(...reports.slice(0, 8).map(item => {
+    const line = make('li', 'flex items-start gap-2' + (item.done ? '' : ' text-ivory'))
+    line.append(portrait(item.pic || item.source.toLowerCase(), 22), make('span', '', item.source.charAt(0).toUpperCase() + item.source.slice(1) +
+      (item.done ? ': I just finished ' + item.doing + '! (' + time(item.at) + ')' : ': I am working on ' + item.doing + '. (since ' + time(item.at) + ')')))
+    return line
+  }))
   $('doing').hidden = !reports.length
 }).catch(() => {})
