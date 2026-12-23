@@ -149,6 +149,11 @@ const cards=([['\u8766\u7c73','$8'],['\u91d1\u9264','$14'],['\u8766\u4e7e','$11'
       c.restore()
     }
     //card-hagon>
+    if(i===1){
+      // A teacup ring and the old price struck through on the golden hook card.
+      c.strokeStyle='#7a4a1c55';c.lineWidth=7;c.beginPath();c.arc(318,58,34,.4,5.9);c.stroke()
+      c.strokeStyle='#2a1c10b0';c.lineWidth=3;c.beginPath();c.moveTo(20,150);c.lineTo(92,132);c.stroke()
+    }
   })}))
 //card-gamngau>
 //!card-gamngau const cards=['\u8766\u7c73','\u91d1\u9264','\u8766\u4e7e'].map(text=> new T.MeshLambertMaterial({map:canvasMap(192,96,c=>{ c.fillStyle='#eadfbe' c.fillRect(0,0,192,96) c.fillStyle='#9d2f20' c.font='bold 70px "KaiTi",serif' c.fillText(text,23,73) })}))
