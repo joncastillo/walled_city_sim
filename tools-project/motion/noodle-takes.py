@@ -50,7 +50,7 @@ PILE = facing(M, (.45, -2.5))  # he turns to it rather than wringing at the wais
 maker = [
     (0.0, M, WORK, B(.2, -.15, .25)), (1.0, M, WORK, B(.34, -.4, .3, .02)), (2.3, M, WORK, B(.24, 0, .3)),
     (4.4, M, WORK, B(.3, .05, .35)), (7.2, M, WORK, B(.26, -.05, .35)), (8.6, M, PILE, B(.3, 0, .2, .02)),
-    (9.8, M, WORK, B(.12, 0, .2)), (11.0, M, WORK, B(-.08, -.2, -.15)), (12.0, M, WORK, B(.0, -.35, 0)),
+    (9.8, M, WORK, B(.12, 0, .2)), (11.0, M, WORK, B(.1, -.2, .2)), (12.0, M, WORK, B(.0, -.35, 0)),
     (13.0, M, WORK, B(.34, -.4, .3, .02)), (14.3, M, WORK, B(.24, 0, .3)), (16.2, M, WORK, B(.3, .05, .35)),
     (18.0, M, WORK, B(.26, -.05, .3)), (19.2, M, PILE, B(.28, 0, .2, .02)), (20.2, M, PILE, B(.2, 0, .1)),
     (21.3, M, PILE, B(.08, 0, 0)), (22.2, M, HELPER, B(.2, 0, .2)),  # the parcel is down before he turns (23.2, M, HELPER, B(.2, .55, .15, .02)),
@@ -84,7 +84,9 @@ C, NEAR = (-.06, -.93), (.06, -1.14)
 WATCH = (-.16, -1.52)  # up by the maker, to see the trays change hands
 TABLE, UP = facing(C, (.5, -1.3)), facing(C, M)
 child = [
-    (0.0, C, TABLE, B(.04, 0, .1)), (3.0, C, UP, B(0, 0, -.15)), (6.0, C, UP, B(.06, .25, -.1)),
+    (0.0, C, TABLE, B(.04, 0, .1)), (3.0, C, UP, B(0, 0, -.15)),
+    # Squats to poke at something on the floor, then stands again.
+    (4.3, C, TABLE, B(.1, 0, .2)), (5.2, C, TABLE, B(.45, 0, .45, .16)), (7.0, C, TABLE, B(.42, .1, .4, .16)), (8.0, C, UP, B(0, 0, -.1)),
     (9.0, C, TABLE, B(.1, -.1, .2)), (13.0, C, UP, B(0, 0, -.2)), (17.0, C, facing(C, WATCH), B(.04, 0, .1)),
     (19.8, WATCH, facing(WATCH, D), B(.02, 0, -.05)), (25.4, WATCH, facing(WATCH, D), B(.08, .2, -.05)),
     (26.4, WATCH, facing(WATCH, C), B(.06)), (28.2, C, UP, B(.02, 0, -.15)),
