@@ -6,7 +6,7 @@ import * as T from 'three'
 import { box, rod } from '../../../../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
 
-import { handwheel, nozzle, showerPlate } from '../../../../../../../components/plumbing/wash-fittings/index'
+import { handwheel, showerPlate } from '../../../../../../../components/plumbing/wash-fittings/index'
 import { glazePan } from './wash-pan'
 import { towelRail, washStand } from './wash-wall'
 
@@ -75,7 +75,6 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
     rod(g, [wall, y + .54, at], [wall - .009, y + .54, at], .029, steel, 14)
   }
   basinTap(g, wall, y + 1.02, z, bay)
-  nozzle(g, x, y + .956, z)
   rod(g, [x, y + .671, z], [x, y + .705, z], .024, steel, 12)
   rod(g, [wall, y + .52, z], [wall - .013, y + .52, z], .032, steel, 16)
   box(g, [wall - .055, y + 1.245, z + .16], [.11, .018, .135], glaze)

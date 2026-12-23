@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { random, rod } from '../../../../../../../engine/objects'
 import { turned } from '../../../../../../../components/household/fittings'
-
 import { canvasMap } from '../../../../../../../materials/canvas-map'
 
 const finishes = new Map<string, T.MeshPhongMaterial>()
@@ -69,4 +68,32 @@ export function basinTap(g: T.Group, wall: number, y: number, z: number, bay: nu
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i))
   spout.name = 'Basin bib tap'
   g.add(spout)
+  outlet(g, wall - .14, y - .05, z, bay)
+}
+
+function outlet(g: T.Group, x: number, y: number, z: number, bay: number) {
+  const key = bay + '-outlet'
+  if (!finishes.has(key)) {
+    const map = canvasMap(256, 96, c => {
+      const r = random(51 + bay)
+      c.fillStyle = '#958874'
+      c.fillRect(0, 0, 256, 96)
+      c.fillStyle = '#484737'
+      c.fillRect(0, 7, 256, 10)
+      c.fillRect(0, 52, 256, 6)
+      for (let i = 0; i < 560; i++) {
+        const u = r() * 256
+        const v = (i % 3 ? 18 : 56) + 5 * Math.sin(u * Math.PI / 32)
+        c.fillStyle = i % 2 ? '#e5d8a969' : '#5964496d'
+        c.fillRect(u, v + r() ** 2 * 16, r() * 6, r() * 4)
+      }
+    })
+    finishes.set(key, new T.MeshPhongMaterial({ map, shininess: 52, specular: '#999184' }))
+  }
+  turned(g, 'Tap outlet sleeve', [x, y, z], [
+    [.01, -.009], [.013, -.009], [.014, -.008], [.014, -.007],
+    [.013, -.006], [.013, -.005], [.0145, -.004], [.0145, .001],
+    [.013, .002], [.012, .002],
+  ], finishes.get(key)!, 32)
+  turned(g, 'Outlet bore', [x, y, z], [[0, -.006], [.011, -.006], [.01, -.009]], '#2a261f', 24)
 }
