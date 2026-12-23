@@ -18,6 +18,7 @@ import { cableFixings } from './cable-fixings'
 import { floorDrain } from './floor-drain'
 import { mouthWear } from './mouth'
 import { pipeFittings } from './pipe-fittings'
+import { passagePost } from './post'
 import { passageDoor, passageShutter } from './doorways'
 import { debris } from './debris'
 
@@ -134,8 +135,7 @@ export function approach(shell: T.Group) {
         if (side>0 && j%3!==2) continue
         const clear = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + p - s.z) < .55)
         const post = clear ? new T.Group() : g
-        about(post, 'road-passage-post', () => { rod(post, [x * 0.95, 0, p], [x * 0.95, 2.54, p], 0.045, rust)
-        wire(post, [[x, 2.41, p], [x * .67, 2.255 + r() * .16, p - .1], [-.794, 2.35, p - .24]], 0.013) })
+        about(post, 'road-passage-post', () => passagePost(post, x, p, 2.255 + r() * .16, rust))
       }
     }
     if (i === 1) {
