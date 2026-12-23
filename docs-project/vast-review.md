@@ -28,3 +28,4 @@ No database login: every line below still needs its score, note and image record
 | shop-poster-orange | 76.0% | Verified, no change: print is crisp; a hanging snack strip crosses it from some angles |
 | shop-poster-carp | 78.0% | No change: print is crisp and flat on the wall |
 | shop-wahsing-counter | 76.0% | No change: stone top and panelled front read well; counter stock seated |
+| shop-wahsing-shelves | 76.0% | No change: wall shelves on brackets, stock seated |
