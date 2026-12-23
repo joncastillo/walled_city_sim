@@ -16,6 +16,7 @@ import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { cementWear, paintedWear, patchedWear } from './wall-wear'
 import { repairFrame } from './door-frame'
+import { returnWear } from './pier-wear'
 import { washstand } from './washstand'
 import { wellEntry, door, fascia, floorY, frontReturn, lot } from '../../buildings/kwong-wing/site'
 import { barredDoor, rollerShutter } from './metalwork'
@@ -115,7 +116,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     const x=side*(1.5-depth/2)
     const first = g.children.length
     for(const end of [-1,1])
-      box(g,[x-side*.004,1.57,z+end*(width/2+.031)],[depth-.008,3.14,.062],returnWall)
+      returnWear(g, box(g,[x-side*.004,1.57,z+end*(width/2+.031)],[depth-.008,3.14,.062],returnWall), side, end, depth)
     box(g,[x,(3.14+height)/2,z],[depth,3.14-height,width],returnWall)
     box(g,[x-side*.004,.039,z],[depth-.008,.078,width-.009],patched)
     for (const part of g.children.slice(first)) tag(part, 'lane-wall-return')

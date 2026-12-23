@@ -1,7 +1,7 @@
 import type * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
-import { spall } from '../../../../components/architecture/wall-decay'
+import { crack, spall } from '../../../../components/architecture/wall-decay'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { mortar } from '../../../../components/architecture/wall-decay/finishes'
 import { aged } from '../../../../materials/oxidation'
@@ -22,4 +22,20 @@ export function pierWear(g: T.Group, pier: T.Mesh, side: number, z: number) {
     for (let y = low + .08; y < low + long - .05; y += .11)
       tag(rod(g, [x - .034, y, face + way * .006], [x + .034, y + (r() - .5) * .012, face + way * .006], .0032, rust, 6), 'lane-wall-pier')
   }
+}
+
+// A bay's return wall: an angle iron guards the arris that carts strike, with damage on the outer flank.
+export function returnWear(g: T.Group, piece: T.Mesh, side: number, end: number, depth: number) {
+  const { x, z } = piece.position, front = x - side * (depth - .008) / 2, outer = z + end * .031
+  const rust = aged('#6b4432'), seed = Math.round(Math.abs(z * 41)) + 570
+  const put = (at: [number, number, number], size: [number, number, number]) =>
+    tag(box(g, at, size, rust), 'lane-wall-return')
+  put([front - side * .004, .83, outer - end * .022], [.008, 1.5, .052])
+  put([front + side * .022, .83, outer + end * .004], [.052, 1.5, .008])
+  for (const y of [.2, .62, 1.04, 1.5])
+    tag(rod(g, [front + side * .03, y, outer + end * .006], [front + side * .03, y, outer + end * .016], .009, rust, 8), 'lane-wall-return')
+  const flank = end > 0 ? '+z' : '-z', wide = depth - .09, r = random(seed)
+  plinth(piece, flank, -wide / 2, wide / 2, -piece.position.y + .004, .24, seed, '#9a9284')
+  spall(piece, flank, { u: (r() - .5) * .08, v: .2 + r() * .4, w: wide * .55, h: .42, seed: seed + 1 }, .012)
+  crack(piece, flank, [-wide * .3, 1.4 - r() * .3], [wide * .2, .75], seed + 2, .006)
 }
