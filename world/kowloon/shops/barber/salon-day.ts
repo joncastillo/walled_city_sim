@@ -991,6 +991,17 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       hand(bones, 'R', model.localToWorld(v(.21, 1.32 + .02 * Math.sin(t * 7), -.29)), mine('R', [.2, .95, -.2], [-.7, 0, -.7])(), .6)
       arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - brandish))
     }
+    // Back from the counter, refreshed: a hand on his hip, the comb waved by his shoulder as if to a tune.
+    const jaunty = beat.name === 'walk counter to home' ? ease((t - .2) / .5) * ease((2.6 - t) / .5) : 0
+    if (jaunty > 0) {
+      const arm = [bones.armL, bones.elbowL, bones.handL, bones.armR, bones.elbowR, bones.handR], swung = arm.map(b => b.quaternion.clone())
+      const tune = Math.sin(t * 6.5)
+      bones.head.rotation.z += .24 * tune * jaunty
+      model.updateMatrixWorld(true)
+      hand(bones, 'L', model.localToWorld(v(-.21, .98, -.02)), mine('L', [.25, -.65, -.7], [1, .2, 0])(), .9)
+      hand(bones, 'R', model.localToWorld(v(.27 + .07 * tune, 1.28, -.25)), mine('R', [.2 + .5 * tune, .9, -.3], [-.6, 0, -.8])(), .6)
+      arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - jaunty))
+    }
     model.updateMatrixWorld(true)
     fingers('R', pose.gripR, toolR)
     fingers('L', pose.gripL, toolL)
