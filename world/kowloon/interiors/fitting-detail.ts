@@ -232,6 +232,17 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     tube(g, [[.56, 1.12, -.02], [.45, 1.04, .06], [.33, 1.1, .02]], .008, red)
     for (let k = 0; k < 6; k++) box(g, [.004, .09, .004], red, [.45 + (k - 2.5) * .006, .99, .062], [0, 0, (k - 2.5) * .06])
   },
+  cases(g) {
+    const metal = chrome()
+    for (const [z, w, d, y0, h] of [[0, .7, .42, 0, .3], [.3, .64, .4, .3, .22], [.52, .56, .36, .52, .17]]) {
+      void z
+      for (const x of [-1, 1]) for (const y of [y0 + .015, y0 + h - .015]) box(g, [.032, .03, .008], metal, [x * (w / 2 - .016), y, d / 2 + .002])
+      for (const x of [-.14, .14]) box(g, [.035, .045, .012], metal, [x, y0 + h - .045, d / 2 + .004])
+      tube(g, [[-.055, y0 + h * .45, d / 2], [-.04, y0 + h * .45, d / 2 + .028], [.04, y0 + h * .45, d / 2 + .028], [.055, y0 + h * .45, d / 2]], .007, skin('#2a1a10', .6))
+    }
+    box(g, [.11, .065, .002], skin('#d9cfae', .9), [.2, .15, .213], [0, 0, -.08])
+    box(g, [.085, .006, .001], skin('#3a3228', .9), [.2, .16, .215], [0, 0, -.08])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
