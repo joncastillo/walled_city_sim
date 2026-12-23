@@ -85,14 +85,11 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
     eye.y += 1.2
     refresh()
   }
-  let found: ReturnType<typeof look> = [], looked = -Infinity
-  // Sight lines test every triangle of a person in the way, so look ten times a second, not every frame.
-  function around() {
-    if (performance.now() - looked < 100) return found
-    looked = performance.now()
-    return found = look()
-  }
-  function look() {
+  // A look around: which eligible things near the walker are in plain sight. It comes in steps, one a frame:
+  // first the candidates, then 'linesAStep' sight lines at a time. Done in one go on a busy street it held
+  // a frame for 12 to 18 ms, a stutter each time (measured 2026-12-24).
+  const linesAStep = 2
+  function* lookInSteps() {
     prepare()
     const candidates = new Map<string, {point: T.Vector3, distance: number}>()
     for (const {mesh, local, key} of anchors) {
@@ -103,21 +100,42 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
       if (Math.abs(screen.x) > 1 || Math.abs(screen.y) > 1 || Math.abs(screen.z) > 1 || !shown(mesh)) continue
       candidates.set(key, {point: spot.clone(), distance})
     }
-    const visible = []
+    const visible: NonNullable<ReturnType<typeof seen>>[] = []
     // Bound the number of sight lines even in a densely furnished shop.
-    for (const {point} of [...candidates.values()].sort((a,b) => a.distance - b.distance).slice(0, 6)) {
-      probe.ray.origin.setFromMatrixPosition(camera.matrixWorld)
-      probe.ray.direction.subVectors(point, probe.ray.origin).normalize()
-      probe.far = probe.ray.origin.distanceTo(eye) + reach
-      const subject = seen(probe)
-      if (subject && eligible(subject)) visible.push(subject)
+    const nearest = [...candidates.values()].sort((a,b) => a.distance - b.distance).slice(0, 6)
+    for (let from = 0; from < nearest.length; from += linesAStep) {
+      // The walker and the camera have moved on by a frame since the step before.
+      if (from) { yield; prepare() }
+      // Nothing moves between the sight lines of one step, so the loose meshes are measured once for them.
+      cast.still(() => {
+        for (const {point} of nearest.slice(from, from + linesAStep)) {
+          probe.ray.origin.setFromMatrixPosition(camera.matrixWorld)
+          probe.ray.direction.subVectors(point, probe.ray.origin).normalize()
+          probe.far = probe.ray.origin.distanceTo(eye) + reach
+          const subject = seen(probe)
+          if (subject && eligible(subject)) visible.push(subject)
+        }
+      })
     }
     return visible.sort((a,b) => a.distance - b.distance)
   }
+  let underWay: ReturnType<typeof lookInSteps> | null = null
+  // Call every frame. Takes the look under way one step further, or starts one when 'start' is true. Returns
+  // the things in sight on the frame a look ends, and nothing on the frames before.
+  function around(start: boolean) {
+    if (!underWay && start) underWay = lookInSteps()
+    if (!underWay) return
+    const step = underWay.next()
+    if (!step.done) return
+    underWay = null
+    return step.value
+  }
+  // Drops a look that is under way, when its answer is no longer wanted.
+  function forget() { underWay = null }
   // Call every frame with a few milliseconds to spare. Large meshes near the walker get their triangle index
   // ahead of time, so the first sight line to reach one does not pause the game to build it.
   function prepareAhead(forMs: number) {
     cast.buildAhead(feet.setFromMatrixPosition(walker.matrixWorld), forMs)
   }
-  return { around, intersections, prepareAhead, pick(ray: T.Raycaster) { prepare(); return seen(ray) } }
+  return { around, forget, intersections, prepareAhead, pick(ray: T.Raycaster) { prepare(); return seen(ray) } }
 }

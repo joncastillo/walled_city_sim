@@ -195,6 +195,14 @@ not build ahead, to save memory. On the same walk, with other work keeping the
 processor busy, rays over 5 ms fell from 184 to between 26 and 49 and the
 usual check from 23 ms to between 12 and 18 ms.
 
+A check that takes 15 ms in one frame is still a stutter three times a second.
+So a check now comes in steps, one a frame: the candidates and two sight lines,
+then two more each frame (`lookInSteps` in `engine/nearby.ts`). Within a step
+nothing moves, so the place and size of every loose mesh is measured once for
+all its rays (`still` in `engine/pick-index.ts`). On the same walk the most
+one frame paid fell from 15 ms to about 3 ms, and steps over 16 ms from 42 of
+91 checks to 2 of 244 steps. The answer arrives up to three frames later.
+
 On High graphics on a computer the graphics card itself says what is hidden
 (`engine/occlusion-cull.ts`, switched on in `apps-project/main.ts`). Before a
 view is drawn, the large faces of still, solid meshes are drawn into a depth
