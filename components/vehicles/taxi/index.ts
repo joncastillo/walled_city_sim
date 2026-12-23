@@ -72,6 +72,7 @@ export function taxi(bodyColor?: string, bare = false) {
   }
   box(g, [2.234, 0.68, 0], [0.018, 0.199, 0.707], trim)
   for (let i = 0; i < 5; i++) box(g, [2.246, 0.6 + i * 0.04, 0], [0.011, 0.01, 0.69], chrome)
+  details(g, chrome, envMap, !bodyColor)
   // Private cars share the shape, each with its own paintings.
   if (bare) return g
   const car = drape(g, files, !bodyColor ? 'taxi' : bodyColor === '#40586c' ? 'blue' : 'beige')
@@ -129,4 +130,31 @@ function fittings(g: T.Object3D, chrome: T.Material, body: T.Material, bodyColor
     box(g, [.8, 1.425, 0], [.24, .022, 1.34], black).rotation.z = -.16
     for (const s of [-1, 1]) rod(g, [2.27, .3, s * .46], [2.34, .3, s * .46], .07, '#d9d3bc', 12)
   }
+}
+
+// Fittings that stand off the body: arches, wipers, plates, exhaust, mud flaps and the fare flag lamp.
+function details(g: T.Group, chrome: T.Material, envMap: T.Texture, cab: boolean) {
+  const rubber = new T.MeshStandardMaterial({ color: '#141312', roughness: .85 })
+  const lens = (color: string) => new T.MeshStandardMaterial({ color, roughness: .12, metalness: .3, envMap })
+  for (const s of [-1, 1]) {
+    for (const x of [-1.42, 1.39]) {
+      const arch = new T.Mesh(new T.TorusGeometry(.392, .022, 6, 24, Math.PI), rubber)
+      arch.position.set(x, .31, s * .84)
+      g.add(arch)
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3
+        rod(g, [x + Math.cos(a) * .165, .31 + Math.sin(a) * .165, s * .888], [x + Math.cos(a) * .165, .31 + Math.sin(a) * .165, s * .896], .016, rubber, 10)
+      }
+    }
+    box(g, [-1.83, .2, s * .75], [.025, .24, .2], rubber)
+    box(g, [2.254, .68, s * .563], [.008, .15, .33], lens('#d9e2df'))
+    box(g, [2.251, .68, s * .777], [.012, .15, .085], lens('#d8861c'))
+    box(g, [-2.252, .735, s * .59], [.008, .085, .33], lens('#a3180f'))
+    box(g, [-2.252, .635, s * .59], [.008, .085, .33], lens('#c9721a'))
+    rod(g, [1.33, .875, s * .32], [1.19, 1.02, s * .05], .008, rubber, 5)
+    box(g, [1.205, 1.008, s * .17], [.012, .018, .42], rubber)
+  }
+  rod(g, [-2.34, .27, -.5], [-2.0, .27, -.5], .036, chrome, 12)
+  rod(g, [-2.345, .27, -.5], [-2.34, .27, -.5], .027, rubber, 12)
+  rod(g, [-1.55, .92, .6], [-1.75, 1.55, .6], .004, chrome, 5)
 }
