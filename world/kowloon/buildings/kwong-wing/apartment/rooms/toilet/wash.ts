@@ -159,6 +159,17 @@ export function floorPan(g: T.Group) {
     p.setXYZ(i, x + shift, p.getY(i), z * (.52 + .096 * Math.sin(17 * x)))
   }
   pan.geometry.computeVertexNormals()
+  // LatheGeometry duplicates the last meridian for UVs. Share its
+  // highlight with the first after reshaping the asymmetric bowl.
+  const normals = pan.geometry.attributes.normal
+  const stride = (pan.geometry as T.LatheGeometry).parameters.points.length
+  const end = normals.count - stride
+  for (let i = 0; i < stride; i++) {
+    const n = new T.Vector3().fromBufferAttribute(normals, i)
+    n.add(new T.Vector3().fromBufferAttribute(normals, end + i)).normalize()
+    normals.setXYZ(i, n.x, n.y, n.z)
+    normals.setXYZ(end + i, n.x, n.y, n.z)
+  }
   const throat = turned(g, 'Dry trap', [0, deck, 0], [
     [.064, -.016], [.059, -.021], [.05, -.025], [.04, -.027], [0, -.027],
   ], new T.MeshLambertMaterial({ vertexColors: true }), 64)

@@ -37,7 +37,7 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     span(west, west + .012, north, side - .03, y, y + 1.6, lining)
     span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, lining)
     // U15: a raised pan, ribbed foot rests and two high vent grilles.
-    const plinth = n === 1 ? .009 : .072
+    const plinth = n === 1 ? .002 : .072
     if (n === 1) {
       span(west + .207, west + .743, north + .176, north + .724, y, y + plinth, '#514b41')
     } else {
