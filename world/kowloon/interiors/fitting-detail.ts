@@ -191,6 +191,12 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     add(g, new T.CylinderGeometry(.04, .03, .07, 12), skin('#8a4a30', .8), at(span * .28, b.min.y + .06, .035))
     for (let k = 0; k < 9; k++) add(g, new T.SphereGeometry(.022, 6, 4), skin('#3f5a2c', .9), at(span * .28 + Math.cos(k * 2.4) * .03, b.min.y + .11 + (k % 3) * .015, .035 + Math.sin(k * 2.4) * .02)).scale.set(1, .35, .8)
   },
+  attendant(g) {
+    add(g, new T.CylinderGeometry(.13, .145, .055, 24), skin('#7a2a20', .95), [-.27, .028, .08])
+    ring(g, .132, .006, skin('#c9a23b', .7), [-.27, .054, .08])
+    for (let k = 0; k < 9; k++) add(g, new T.CylinderGeometry(.004, .004, .34, 5), skin('#a86a3a', .9), [.26 + (k % 3) * .009, .006 + Math.floor(k / 3) * .008, .04], [Math.PI / 2, 0, 0])
+    box(g, [.04, .034, .05], skin('#a3241c', .8), [.269, .015, .04])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
