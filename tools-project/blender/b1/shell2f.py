@@ -283,18 +283,19 @@ def casement_window(along, a0, a1, sill, head, face_at, out, finish, curtain, li
                 faces.append(q)
                 uvs.append([((v % (n + 1)) / n * w / .3, 1 - (v // (n + 1)) / 8 * (up - low) / .3) for v in q])
         parts.append(mesh('c', verts, faces, uvs, curtain))
-        rod(at(a0, up + .008, -.028), at(a1, up + .008, -.028), .0035, steel, 6)
+        rod(at(a0 + .014, up + .008, -.028), at(a1 - .014, up + .008, -.028), .0035, steel, 6)
         # Screwed eye brackets at the ends and the loops the cloth hangs by.
         axis = lambda x, y, d: at(x, y, d)
         def loop(x, y, d, r, thick, finish_):
             pts = [axis(x, y + math.cos(i / 10 * math.tau) * r, d + math.sin(i / 10 * math.tau) * r) for i in range(11)]
             run(pts, thick, finish_)
-        for x in (a0 + .012, a1 - .012):
-            rod(at(x, up + .008, 0), at(x, up + .008, -.004), .017, brass, 18)
-            rod(at(x, up + .008, -.004), at(x, up + .008, -.02), .0045, brass, 10)
+        for x in (a0 + .02, a1 - .02):
+            # Clear of the wall face, which stands LIFT proud of the opening line.
+            rod(at(x, up + .008, -.0046), at(x, up + .008, -.0086), .0125, brass, 18)
+            rod(at(x, up + .008, -.008), at(x, up + .008, -.022), .0045, brass, 10)
             loop(x, up + .008, -.028, .0085, .0028, brass)
             for dy in (-.01, .01):
-                rod(at(x, up + .008 + dy, -.004), at(x, up + .008 + dy, -.0058), .0032, steel, 8)
+                rod(at(x, up + .008 + dy, -.0084), at(x, up + .008 + dy, -.0102), .0028, steel, 8)
         # One ring over each high point of the gathered top edge, so every ring holds cloth.
         for k in range(8):
             loop(a0 + .03 + min(.98, max(.02, k / 7)) * (w - .06), up + .004, -.029, .0092, .0016, steel)
