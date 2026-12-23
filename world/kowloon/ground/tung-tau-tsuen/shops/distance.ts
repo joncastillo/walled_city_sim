@@ -18,6 +18,7 @@ const paintings = new Map<number, T.Texture>()
 // Relief colours for each painting.
 const reliefs: Record<number, Omit<Relief, 'seed'>> = {
   0: { render: '#8f7d66', trim: '#a8987f' },
+  1: { render: '#93948c', trim: '#aaaaa0' },
 }
 
 // Stand the relief on one face of a painted block, its wall turned by yaw.
