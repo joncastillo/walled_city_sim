@@ -80,7 +80,7 @@ export function brushTester() {
     // Looking it over, the right hand leaves the handle to draw its fingers along the tufts and back.
     const testing = beat === 'look' ? ease(held / .6) * ease((now.hold - held) / .6) : 0
     if (testing > 0) {
-      q.copy(head.position).addScaledVector(across, .11 * Math.sin(held * 2.8)).addScaledVector(bristle, .05)
+      q.copy(head.position).addScaledVector(across, .11 * Math.sin(held * 2.8)).addScaledVector(bristle, .095)
       bones.handR.quaternion.identity()
       self.reach('R', g.localToWorld(R.lerp(q, testing)))
       self.close('R', T.MathUtils.lerp(.8, .35 + .15 * Math.sin(held * 5.6), testing))
