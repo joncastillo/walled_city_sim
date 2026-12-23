@@ -1,8 +1,10 @@
 // Score the salon's motion: node tools-project/motion/score.mjs OUT_FOLDER [--strips] [--low]
 // Samples the whole loop at 30 Hz in one headless browser, lists the worst frame of each measurable fault and,
 // with --strips, draws a frame strip of every action for a person or an independent checker to judge.
+// --clips also films every action; --dump keeps every sampled frame.
 // Run it again after every new or changed clip. CHROMIUM_PATH picks a browser where Chrome is missing.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { score } from './faults.mjs'
@@ -37,6 +39,19 @@ try {
       const data = await page.evaluate(([start, seconds, title]) => window.stage.strip(start, seconds, title), [beat.start, beat.seconds, i + 1 + '. ' + beat.name + ' (' + beat.seconds.toFixed(1) + ' s)'])
       writeFileSync(out + '/strip-' + String(i + 1).padStart(2, '0') + '.jpg', Buffer.from(data.split(',')[1], 'base64'))
     }
+  }
+  if (flags.includes('--clips')) {
+    // A short film of every action, 10 frames a second. Needs ffmpeg on the path.
+    mkdirSync(out + '/frames', { recursive: true })
+    for (const [i, beat] of beats.entries()) {
+      const name = String(i + 1).padStart(2, '0'), count = Math.round(beat.seconds * 10)
+      for (let k = 0; k < count; k++) {
+        const data = await page.evaluate(([t, title]) => window.stage.pair(t, title), [beat.start + k / 10, i + 1 + '. ' + beat.name + '  ' + (k / 10).toFixed(1) + ' s'])
+        writeFileSync(out + '/frames/' + String(k).padStart(4, '0') + '.jpg', Buffer.from(data.split(',')[1], 'base64'))
+      }
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '10', '-i', out + '/frames/%04d.jpg', '-frames:v', String(count), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '27', out + '/clip-' + name + '.mp4'])
+    }
+    rmSync(out + '/frames', { recursive: true, force: true })
   }
   if (errors.length) console.log('page errors:', [...new Set(errors)].slice(0, 8).join('\n'))
 } finally {

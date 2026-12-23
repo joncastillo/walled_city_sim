@@ -48,6 +48,8 @@
   .plate span { @apply text-2xl leading-none font-bold tracking-[0.14em] sm:text-3xl; font-family: "Noto Serif TC", "Songti TC", PMingLiU, MingLiU, serif; }
   .plate b { @apply text-xs leading-snug font-semibold tracking-[0.08em] text-[#2b2620] uppercase sm:text-sm; }
   .plate:hover { background-color: #f8f0d8; }
+  /* A way to help that does not work yet stays in place, greyed out. */
+  .plate:disabled { @apply cursor-not-allowed opacity-40 grayscale; box-shadow: none; background-color: #efe4c6; }
   .plate[aria-selected="true"] { border-color: #efe4c6; color: #efe4c6; box-shadow: none; transform: translate(2px, 2px);
     background: radial-gradient(circle at 9px 9px, #0007 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 9px) 9px, #0007 2px, transparent 2.6px), var(--paint); }
   .plate[aria-selected="true"] b { @apply text-[#efe4c6]; }
