@@ -3,7 +3,7 @@ import { rod, wire, random } from '../../../engine/objects'
 
 // Plastic bags of things hung on nails along a batten, against a wall facing +Z. Origin at the middle of the
 // batten. Bags of one colour share a material.
-const film = ['#a8423a', '#d8d2c0', '#c78a8a', '#5f7fa0'].map(color => new T.MeshStandardMaterial({ color, roughness: .32, metalness: .02, flatShading: true }))
+const film = ['#a8423a', '#d8d2c0', '#c78a8a', '#5f7fa0'].map(color => new T.MeshStandardMaterial({ color, roughness: .48, metalness: .02 }))
 
 // Twisted hanks of cord and yarn hung in loops, as the panorama drawing shows them beside the bags.
 export function hungHanks(count = 3, seed = 5) {
@@ -31,7 +31,30 @@ export function hungBags(count = 3, seed = 3) {
   for (let i = 0; i < count; i++) {
     const x = -span / 2 + .1 + i * .2 + (r() - .5) * .04, width = .06 + r() * .045, drop = .17 + r() * .19
     const material = film[(i + seed) % film.length], neck = -.07 - r() * .08
-    const sack = new T.SphereGeometry(1, 15, 12), at = sack.attributes.position, turn = r() * 6
+    const sack = bagShape(r() * 6)
+    const bag = new T.Mesh(sack, material)
+    bag.scale.set(width, drop / 2, width * .48)
+    bag.position.set(x, neck - drop / 2, .012 + width * .55)
+    g.add(bag)
+    // The knot and its two loose ears.
+    const knot = new T.Mesh(new T.SphereGeometry(.014, 10, 8), material)
+    knot.position.set(x, neck - .006, .012 + width * .55)
+    g.add(knot)
+    for (const side of [-1, 1]) {
+      const ear = new T.Mesh(new T.ConeGeometry(.012, .045, 7), material)
+      ear.position.set(x + side * .018, neck + .006, .012 + width * .55)
+      ear.rotation.z = -side * .8
+      g.add(ear)
+    }
+    for (const side of [-1, 1]) wire(g, [[x + side * .012, neck - .015, .012 + width * .55], [x + side * .034, neck / 2, .04], [x, .004, .026]], .004, material)
+    rod(g, [x, 0, 0], [x, .006, .035], .004, '#55524a', 5)
+  }
+  return g
+}
+
+// A filled, knotted film bag within a unit ball: drawn in at the neck, heavy at the bottom, finely creased.
+export function bagShape(turn: number) {
+    const sack = new T.SphereGeometry(1, 34, 26), at = sack.attributes.position
     for (let k = 0; k < at.count; k++) {
       const px = at.getX(k), py = at.getY(k), pz = at.getZ(k)
       // Drawn in at the neck, heavy and flat at the bottom, creased down the sides.
@@ -41,15 +64,10 @@ export function hungBags(count = 3, seed = 3) {
       // What is inside pushes the film out in a few places, and squares off the bottom.
       const lump = 1 + .28 * Math.max(0, Math.sin(px * 3.1 + turn) * Math.sin(py * 4.3 + turn * 2)) * Math.max(0, .4 - py)
       const flat = (v: number) => Math.sign(v) * Math.abs(v) ** .72
-      at.setXYZ(k, flat(px) * full * crease * lump * crumple, Math.max(py, -.74 - .06 * px), pz * full * crease * lump * crumple)
+      // Sharp little folds in the film, running down from the knot.
+      const folds = 1 + .07 * Math.abs(Math.sin(Math.atan2(pz, px) * 11 + py * 5 + turn)) * Math.min(1, py + .9) - .035
+      at.setXYZ(k, flat(px) * full * crease * lump * crumple * folds, Math.max(py, -.74 - .06 * px), pz * full * crease * lump * crumple * folds)
     }
     sack.computeVertexNormals()
-    const bag = new T.Mesh(sack, material)
-    bag.scale.set(width, drop / 2, width * .48)
-    bag.position.set(x, neck - drop / 2, .012 + width * .55)
-    g.add(bag)
-    for (const side of [-1, 1]) wire(g, [[x + side * .012, neck - .015, .012 + width * .55], [x + side * .034, neck / 2, .04], [x, .004, .026]], .004, material)
-    rod(g, [x, 0, 0], [x, .006, .035], .004, '#55524a', 5)
-  }
-  return g
+    return sack
 }
