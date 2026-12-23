@@ -181,6 +181,23 @@ function doctor() {
   }
 }
 
+// A paper pinwheel on a stick, to keep a child's hands busy.
+function pinwheel() {
+  const g = new T.Group(), wheel = new T.Group()
+  const rod = new T.Mesh(new T.CylinderGeometry(.005, .005, .2, 8), wood)
+  rod.position.y = .09
+  wheel.position.set(0, .19, .012)
+  const vane = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, .075, 0, 0, .04, .045, .012], 3))
+  vane.computeVertexNormals()
+  for (const [i, color] of ['#c8392b', '#e8b62c', '#2f7a8c', '#4f8a45'].entries()) {
+    const sheet = new T.Mesh(vane, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .2, roughness: .8, side: T.DoubleSide }))
+    sheet.rotation.z = i * Math.PI / 2
+    wheel.add(sheet)
+  }
+  g.add(rod, wheel)
+  return { g, wheel }
+}
+
 function child() {
   const { g, self, motion, face, run } = living('boy', { top: '#c8b28a', bottom: '#3f5c78' }, childMotion as Clip, .27)
   const { bones } = self
@@ -188,6 +205,12 @@ function child() {
   bones.head.scale.setScalar(1.11)
   patients.push({ g, bones })
   const mouth = new T.Vector3()
+  let spin = 0
+  const toy = pinwheel(), palm = new T.Vector3(), elbow = new T.Vector3()
+  g.add(toy.g)
+  // Held up to blow while taking the big breath, and to play with while the doctor writes and explains.
+  const raised = (beat: string, t: number, travel: number, hold: number) =>
+    beat === 'breathe' || beat === 'write' ? ease(t / travel) * ease((travel + hold - t) / .8) : 0
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
@@ -197,6 +220,13 @@ function child() {
         self.model.worldToLocal(bones.head.localToWorld(mouth.set(.015, -.045, -.085)))
         right.lerp(mouth, point)
         right.z -= .012 * Math.sin(t * 9) * point
+      }
+      const lift = raised(now.beat, t, now.travel, now.hold)
+      if (lift) {
+        self.model.worldToLocal(bones.head.localToWorld(mouth.set(-.14, -.2, -.14)))
+        left.lerp(mouth, lift)
+        // Waved about between puffs.
+        if (now.beat === 'write') left.x -= .05 * Math.sin(t * 2.3) * lift, left.y += .02 * Math.sin(t * 4.6) * lift
       }
       // A flinch at the cold disc.
       if (now.beat === 'listen1') left.y += .05 * bump(t - now.travel * .8, 0, 1.1), right.y += .05 * bump(t - now.travel * .8, 0, 1.1)
@@ -226,13 +256,25 @@ function child() {
     // A nod to what the doctor says, and a shoulder shrug under the pat.
     if (beat === 'tell') bones.head.rotateX(-.13 * Math.max(0, Math.sin(held * 3.4)) * settled)
     if (beat === 'pat') bones.head.rotateZ(.08 * Math.sin(held * 7) * settled * ease((1.6 - held) / .3))
-    self.close('L', .2)
+    // Puffs at it: hard for the big breath, now and then while waiting.
+    const lift = raised(beat, t, now.travel, now.hold)
+    const puff = lift * (beat === 'breathe' ? ease((held - 1.1) / .4) : ease(Math.sin(held * 1.9) * 3 - 1))
+    self.close('L', .85)
     self.close('R', .3)
-    self.update(time, dt, beat === 'pat' ? settled : beat === 'ready' ? .4 : 0)
+    self.update(time, dt, beat === 'pat' ? settled : beat === 'ready' ? .4 : lift * (1 - puff))
     face({
-      aa: beat === 'throat' ? .9 * settled : beat === 'breathe' ? .45 * great : 0,
+      aa: Math.max(beat === 'throat' ? .9 * settled : beat === 'breathe' ? .45 * great * (1 - puff) : 0, .22 * puff),
       worry: beat === 'throat' || beat === 'listen1' ? .3 : beat === 'pat' ? 0 : .12,
     })
+    g.updateMatrixWorld(true)
+    g.worldToLocal(bones.handL.getWorldPosition(palm))
+    g.worldToLocal(bones.elbowL.getWorldPosition(elbow))
+    palm.addScaledVector(elbow.subVectors(palm, elbow).normalize(), .05)
+    toy.g.position.copy(palm).y -= .04
+    // Upright when held up, leaning over the knees otherwise, turned so it can be seen from the side.
+    toy.g.rotation.set(.45 * (1 - lift), -.9, -.25 * (1 - lift), 'YXZ')
+    spin += dt * (.6 + 16 * puff + (beat === 'write' ? 3 * lift : 0))
+    toy.wheel.rotation.z = spin
   })
   return g
 }
