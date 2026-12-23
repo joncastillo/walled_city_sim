@@ -34,6 +34,7 @@ const styles: Partial<Record<number, BoardStyle>> = {
   18: { kind: 'tin', seed: 18, frame: '#56462e' },
   19: { kind: 'plank', seed: 19, frame: '#2f3c44' },
   20: { kind: 'tin', seed: 20, frame: '#5c5a4a' },
+  21: { kind: 'enamel', seed: 21, frame: '#4a5656' },
 }
 // Rotate upright boards into landscape slots so letters use the long axis.
 const columns = 4
