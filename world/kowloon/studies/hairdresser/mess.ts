@@ -12,6 +12,7 @@ import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
 import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
+import { hairCurler } from '../../../../components/props/hair-curler'
 
 const depthX = () => layout.depth - .02
 
@@ -37,9 +38,9 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   room.add(tray)
   for (let i = 0; i < 9; i++) {
     const a = r() * 6.28, d = r() * .055
-    const roller = new T.Mesh(new T.CylinderGeometry(.012, .012, .05, 10), plastic(['#d77f9c', '#5f8fbd', '#e5d27a'][i % 3], .7))
-    roller.rotation.set(Math.PI / 2 + (r() - .5) * .3, 0, r() * 3)
-    roller.position.set(tray.position.x + Math.cos(a) * d * 1.2, top + .03 + (i > 5 ? .02 : 0), tray.position.z + Math.sin(a) * d)
+    const roller = hairCurler(['#d77f9c', '#5f8fbd', '#e5d27a'][i % 3], .052, .0125)
+    roller.rotation.set((r() - .5) * .3, r() * 3, 0)
+    roller.position.set(tray.position.x + Math.cos(a) * d * 1.2, top + .033 + (i > 5 ? .023 : 0), tray.position.z + Math.sin(a) * d)
     room.add(roller)
   }
 
