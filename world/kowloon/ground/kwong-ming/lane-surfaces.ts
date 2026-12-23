@@ -139,7 +139,7 @@ function stairWindow(o: T.Group) {
   })
   // The studied window of P38, pressed close to the wall, its pipe running to the floor.
   const window = new T.Group()
-  meshWindow(window, { width: .72, height: 1.18 })
+  meshWindow(window, { width: .72, height: 1.18, fixings: true })
   window.position.set(.22, .68, .032); window.scale.z = .6
   o.add(window)
   window.traverse(part => {

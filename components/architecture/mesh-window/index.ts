@@ -20,7 +20,7 @@ function paint(seed: number, base: string, w: number, h: number, dirt = 1, mark?
   return new T.MeshStandardMaterial({ map, roughness: .8 })
 }
 
-export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61 }: { width?: number, height?: number, seed?: number } = {}) {
+export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, fixings = false }: { width?: number, height?: number, seed?: number, fixings?: boolean } = {}) {
   const r = random(seed)
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
@@ -75,7 +75,8 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61 }
   })
   const pasted = slab(left + width * .36, mid - .13, .042, width * .46, .235, .004, notice)
   pasted.rotation.z = -.015
-  noticeFixings(pasted, width * .46, .235)
+  // Opt in: extra boxes would change the key of a baked room that already uses this window.
+  if (fixings) noticeFixings(pasted, width * .46, .235)
   tag(pasted, 'sign-house-notice')
   // The pipe: in from the head, cranked past the window and down to the floor.
   const px = left - .17
