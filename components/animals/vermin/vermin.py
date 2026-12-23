@@ -85,8 +85,11 @@ def strand(points, radii, sides=6):
 
 
 # Rat, 0.2 m from nose to rump. Built ten times larger so soft shapes resolve well.
-body = blob([((0, -.55, .5), (.42, .5, .42)), ((0, -.1, .47), (.38, .5, .36)), ((0, .35, .46), (.29, .38, .29)),
-             ((0, .72, .47), (.2, .28, .2)), ((0, .98, .42), (.11, .2, .11))], .075)
+# A hunched back over heavy haunches, a waist at the neck, then a long tapering snout.
+body = blob([((0, -.52, .52), (.34, .4, .38)), ((.2, -.5, .34), (.16, .27, .26)), ((-.2, -.5, .34), (.16, .27, .26)),
+             ((0, -.12, .5), (.33, .42, .34)), ((0, .24, .45), (.24, .3, .25)), ((.11, .28, .34), (.09, .14, .14)),
+             ((-.11, .28, .34), (.09, .14, .14)), ((0, .55, .48), (.2, .22, .2)), ((0, .78, .48), (.18, .2, .17)),
+             ((0, .97, .43), (.1, .17, .09)), ((0, 1.08, .42), (.06, .1, .06))], .06)
 body.scale = (.1,) * 3
 bpy.context.view_layer.objects.active = body
 body.select_set(True)
@@ -110,11 +113,12 @@ def pelt(source, count, seed):
     mesh = source.data
     for v in rng.sample(list(mesh.vertices), min(count, len(mesh.vertices))):
         root, out = v.co.copy(), v.normal.copy()
-        if root.y > .088:
+        if root.y > .082:
             continue
         lie = (Vector((0, -1, 0)) + out * (.35 + rng.random() * .4)).normalized()
-        side = lie.cross(out).normalized() * (.00055 + rng.random() * .00035)
-        tip = root + lie * (.0035 + rng.random() * .004)
+        side = lie.cross(out).normalized() * (.00032 + rng.random() * .00028)
+        long = .0035 + rng.random() * .004 + .004 * max(0, out.z) * (rng.random() < .2)
+        tip = root + lie * long
         base = len(verts)
         verts += [root - side - out * .0005, root + side - out * .0005, tip]
         faces.append((base, base + 1, base + 2))
@@ -134,18 +138,23 @@ def pelt(source, count, seed):
 
 pink = lambda p, n: (.23, .115, .09)
 black = lambda p, n: (.004, .004, .004)
-bits = [finish(ball((s * .0155, .064, .0655), (.0105, .0028, .012), (-.35, 0, s * -.5)), 'ear', pink) for s in (-1, 1)]
-bits += [finish(ball((s * .0125, .083, .054), (.0027,) * 3), 'eye', black) for s in (-1, 1)]
+# Thin round ears: a furred back with a bare cupped front.
+bits = [finish(ball((s * .0152, .0615, .0665), (.0098, .0016, .0112), (-.35, 0, s * -.55), 18), 'ear', lambda p, n: (.075, .047, .036))
+        for s in (-1, 1)]
+bits += [finish(ball((s * .0148, .0632, .0665), (.0076, .0012, .009), (-.35, 0, s * -.55), 18), 'inner', pink) for s in (-1, 1)]
+bits += [finish(ball((s * .0142, .0845, .0545), (.0033,) * 3, segments=16), 'eye', black) for s in (-1, 1)]
+# A wet catch of light on each bead.
+bits += [finish(ball((s * .0171, .0856, .0562), (.0007,) * 3, segments=8), 'glint', lambda p, n: (.55, .6, .65)) for s in (-1, 1)]
 bits.append(finish(ball((0, .1135, .0425), (.003, .003, .0026)), 'nose', pink))
 for s in (-1, 1):
-    for k in range(3):
-        bits.append(finish(strand([(s * .005, .106, .042), (s * .018, .104 - k * .004, .043 + k * .004), (s * .032, .095 - k * .007, .041 + k * .007)],
-                                  (.0003, .00025, .0001), 3), 'whisker', lambda p, n: (.2, .19, .17)))
-finish_body = join([body, pelt(body, 1100, 5)] + bits)
+    for k in range(5):
+        bits.append(finish(strand([(s * .005, .106 - k * .001, .042), (s * .019, .105 - k * .004, .036 + k * .0045), (s * .034, .094 - k * .007, .028 + k * .0075)],
+                                  (.00022, .00017, .00006), 3), 'whisker', lambda p, n: (.2, .19, .17)))
+finish_body = join([body, pelt(body, 3200, 5)] + bits)
 finish_body.name = 'rat-body'
-tail = strand([(0, -i * .0175, -.018 * min(1, i / 4) + .0008 * i) for i in range(11)], [.0046 * (1 - i / 11) + .0007 for i in range(11)], 8)
+tail = strand([(0, -i * .0175, -.018 * min(1, i / 4) + .0008 * i) for i in range(11)], [.0058 * (1 - i / 11) ** 1.2 + .0008 for i in range(11)], 8)
 finish(tail, 'rat-tail', lambda p, n: tuple(c * (.72 + .28 * (math.sin(p.y * 1500) > -.3)) for c in (.2, .11, .09)))
-for name, thick, foot in (('rat-fore', .0062, .011), ('rat-hind', .0095, .019)):
+for name, thick, foot in (('rat-fore', .0068, .011), ('rat-hind', .0118, .019)):
     leg = join([finish(strand([(0, 0, 0), (0, -.005, -.013), (0, .001, -.027)], (thick, thick * .75, .0032), 8), 'leg', coat),
                 finish(ball((0, foot * .5, -.0285), (.0036, foot * .62, .0022)), 'foot', pink)] +
                [finish(strand([(k * .0016, foot * .8, -.029), (k * .0034, foot * 1.12 + .002 - abs(k) * .0016, -.0302)],
