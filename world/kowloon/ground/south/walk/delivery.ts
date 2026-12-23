@@ -48,6 +48,17 @@ function platformTruck(cart: T.Group, steel: T.Material) {
   }
   rod(cart,[-.36,.975,-.11],[-.36,.975,.11],.021,rubber,14)
   for (let i=0;i<8;i++) rod(cart,[-.36,.975,-.108+i*.03],[-.36,.975,-.102+i*.03],.0232,'#3a352c',14)
+  // The lashing rope, coiled and hung on the upper rail, with its iron hook.
+  for (let k=0;k<6;k++) {
+    const wide=.072+k*.004, x=-.385-k*.005
+    wire(cart,Array.from({length:17},(_,i)=>{
+      const a=i/16*Math.PI*2
+      return [x+.004*Math.sin(a*2+k),.655+Math.cos(a)*(.108+k*.003),.11+Math.sin(a)*wide] as [number,number,number]
+    }),.0058,k%3?'#9c8658':'#85714a')
+  }
+  wire(cart,[[-.39,.75,.11],[-.34,.79,.112],[-.355,.752,.114]],.009,'#9c8658')
+  wire(cart,[[-.41,.55,.09],[-.415,.42,.1],[-.41,.37,.1]],.0058,'#9c8658')
+  wire(cart,[[-.41,.37,.1],[-.41,.335,.1],[-.41,.33,.125],[-.41,.355,.132]],.0045,bright)
 }
 
 function crate(g: T.Group, x: number, y: number, z: number, angle: number) {
