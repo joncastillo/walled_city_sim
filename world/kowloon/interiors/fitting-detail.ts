@@ -283,6 +283,15 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
       tube(g, [[x - .047, .022, .22], [x, .062, .24], [x + .047, .022, .22]], .012, skin('#2c4a63', .7))
     }
   },
+  crowd18rail(g) {
+    const bamboo = skin('#b59455', .7), wire = skin('#3a3a34', .5, .6), rope = skin('#a8895a', 1)
+    tube(g, [[-.88, 2.28, .1], [.88, 2.28, .1]], .014, bamboo)
+    for (const x of [-.72, -.24, .24, .72]) tube(g, [[x, 2.38, .06], [x, 2.3, .115], [x, 2.262, .1], [x, 2.29, .086]], .003, wire)
+    for (const x of [-.6, -.1, .4]) ring(g, .016, .003, skin('#6a5426', .8), [x, 2.28, .1], [0, Math.PI / 2, 0])
+    add(g, new T.ConeGeometry(.05, .55, 8), skin('#22262c', .6), [.55, 1.95, .1], [Math.PI, 0, 0])
+    tube(g, [[.55, 2.22, .1], [.55, 2.29, .1], [.55, 2.3, .13], [.55, 2.27, .135]], .007, skin('#5c3a22', .5))
+    for (let k = 0; k < 5; k++) ring(g, .075 - k * .004, .007, rope, [-.45 + k * .004, 2.19, .09 + k * .006], [0, 0, 0])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
