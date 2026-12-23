@@ -41,6 +41,7 @@ function surface(name: 'carton' | 'teal' | 'gate' | 'plaster' | 'iron', strength
 const dressed = new Map<T.Material, T.Material>()
 function dress(material: T.MeshStandardMaterial) {
   if (material.name === 'acu-sacking') return pbrFinish(jute, 'prop-jute-sack', { color: '#c9b898', normal: 1.3, key: 'stock', envMapIntensity: .15, vertexColors: true })
+  if (material.name === 'acu-mortar') return tarnished()
   // Printed slips lie on the card: see through where the picture is clear, and never hide each other.
   if (material.name.startsWith('acu-slips')) Object.assign(material, { transparent: true, depthWrite: false, alphaTest: .05 })
   const relief = reliefs[material.name]
@@ -51,6 +52,20 @@ function dress(material: T.MeshStandardMaterial) {
     dressed.set(material, made)
   }
   return dressed.get(material)!
+}
+
+// Old brass: brown tarnish in blooms, verdigris in the low places, bright only where hands have been.
+function tarnished() {
+  return printed('acu-mortar-tarnish', 512, 256, (c, r) => {
+    c.fillStyle = '#705428'; c.fillRect(0, 0, 512, 256)
+    for (const [color, count, size] of [['rgba(64,42,20,.34)', 90, 34], ['rgba(40,28,16,.4)', 140, 9], ['rgba(74,104,80,.45)', 60, 7], ['rgba(216,178,96,.3)', 40, 18]] as const) {
+      c.fillStyle = color
+      for (let i = 0; i < count; i++) { c.beginPath(); c.ellipse(r() * 512, r() * 256, size * (.3 + r()), size * (.2 + r() * .6), r() * 3, 0, Math.PI * 2); c.fill() }
+    }
+    // turning marks left by the lathe
+    c.strokeStyle = 'rgba(40,26,12,.3)'
+    for (let y = 3; y < 256; y += 5 + r() * 9) { c.lineWidth = .6 + r() * 1.6; c.beginPath(); c.moveTo(0, y); c.lineTo(512, y); c.stroke() }
+  }, .42, .35)
 }
 
 function part(parent: T.Object3D, name: string, doc: string) {
@@ -304,6 +319,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   part(g, 'acu-bits-cartons', 'room-cartons')
   part(g, 'acu-bits-herbs', 'room-herb-trays')
   part(g, 'acu-bits-sacks', 'room-sacks')
+  part(g, 'acu-bits-scale', 'room-shelving')
   // Tins, flasks, plank and basket above the set, and anything else still plain.
   texturise(g)
   cornerLife(g, floor, ceiling, corner)

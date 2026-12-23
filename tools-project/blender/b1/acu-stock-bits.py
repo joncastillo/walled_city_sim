@@ -155,6 +155,7 @@ def cut_out(name, image):
     return m
 
 
+grain_root = common.material('acu-bits-root', '#c4a46a', .9)
 # ---------------------------------------------------------------- the drying pole
 before = set(bpy.context.scene.collection.objects)
 tags = common.material('acu-bits-tags', '#808080', .9, 0, MAPS + 'acu-tags.png')
@@ -208,6 +209,46 @@ for i in range(420):
     d = Vector((math.cos(q), rnd.uniform(-.1, .1), math.sin(q))) * (.006 + rnd.random() * .01)
     cord([c - d, c + d], .0022 + rnd.random() * .0024, grains[rnd.randrange(3)], 4)
 join('acu-bits-sacks', before)
+
+# ---------------------------------------------------------------- the herb steelyard on the north wall
+before = set(bpy.context.scene.collection.objects)
+horn = common.material('acu-bits-beam', '#4a2c16', .5)
+pan = common.material('acu-bits-pan', '#8a6a32', .42, .75)
+iron = common.material('acu-bits-iron', '#2b2724', .55, .6)
+z = NORTH + .045
+nail = Vector((-7.76, Y + 1.86, NORTH + .012))
+cord([nail + Vector((0, 0, -.012)), nail + Vector((0, 0, .03))], .0042, iron, 8)
+# The beam hangs from its second cord, a little off level, with brass marks along the long arm.
+pivot = Vector((-7.76, Y + 1.71, z))
+tilt = Vector((1, -.11, 0)).normalized()
+heel, tip = pivot - tilt * .09, pivot + tilt * .3
+cord([nail + Vector((0, 0, .02)), pivot + Vector((0, .004, 0))], .0013, twine, 4)
+cord([heel, pivot, tip], .0065, horn, 10)
+for k in range(17):
+    m = pivot + tilt * (.035 + k * .0155)
+    cord([m - tilt * .0011, m + tilt * .0011], .0072 if k % 5 == 0 else .0068, pan, 10)
+for end in (heel, tip):
+    cord([end - tilt * .007, end + tilt * .007], .0085, pan, 10)
+# The pan on three cords below the heel, a few slices of root left in it.
+dish = heel + Vector((0, -.36, 0))
+rim, sides = .075, 28
+verts = [tuple(dish + Vector((math.cos(i / sides * math.tau) * r, h, math.sin(i / sides * math.tau) * r * .55)))
+         for r, h in ((.012, -.014), (.052, -.009), (rim, .006), (rim + .004, .008)) for i in range(sides)]
+mesh('pan', verts, [(j * sides + i, (j + 1) * sides + i, (j + 1) * sides + (i + 1) % sides, j * sides + (i + 1) % sides) for j in range(3) for i in range(sides)], None, pan)
+for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6):
+    cord([heel + Vector((0, -.006, 0)), dish + Vector((math.cos(a) * rim, .007, math.sin(a) * rim * .55))], .001, twine, 3)
+for i in range(9):
+    c = dish + Vector((rnd.gauss(0, .022), -.006 + rnd.random() * .006, rnd.gauss(0, .012)))
+    d = Vector((rnd.uniform(-1, 1), rnd.uniform(-.2, .2), rnd.uniform(-1, 1))).normalized() * .012
+    cord([c - d, c + d], .004, grain_root, 5)
+# The iron counterweight on its loop, set where the last weighing left it.
+loop = pivot + tilt * .19
+drop = loop + Vector((0, -.17, .004))
+cord([loop, drop], .0011, twine, 3)
+cord([drop, drop + Vector((0, -.012, 0))], .011, iron, 10)
+cord([drop + Vector((0, -.012, 0)), drop + Vector((0, -.052, 0))], .024, iron, 14)
+cord([drop + Vector((0, -.052, 0)), drop + Vector((0, -.06, 0))], .018, iron, 14)
+join('acu-bits-scale', before)
 
 for o in list(built.values()):
     bpy.data.objects.remove(o)
