@@ -6,7 +6,7 @@ import { paintedMap } from '../../../materials/painted'
 import url from './home-props-drafts.glb?url'
 
 // Keyed by the name a room module uses. Only drafts that beat the code-built piece in the game are listed.
-const kept = ['almirah', 'studydesk']
+const kept = ['almirah', 'studydesk', 'shoerack']
 export const draftProps = new Map<string, T.Object3D>()
 
 export async function loadDraftProps(shared: Iterable<T.Object3D>) {
