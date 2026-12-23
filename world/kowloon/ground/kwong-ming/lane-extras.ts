@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { covers, coverSides } from './tunnel-plan'
 import { paintedMap } from '../../../../materials/painted'
 import { canvasMap } from '../../../../materials/canvas-map'
 
@@ -88,6 +89,20 @@ export function laneExtras(g: T.Group) {
     }
   })
   about(g, 'lane-wall-vent', () => ventFrame(g))
+  // Under the rooms built across the lane: pipes clipped along both walls, cables strung over and a weep from a joint.
+  for (const c of covers.filter(c => c.name !== 'A')) about(g, 'kwong-ming-cover-' + c.name.toLowerCase(), () => {
+    const y = c.clear - .045
+    for (const [i, x] of [coverSides.west + .24, coverSides.east - .22].entries()) {
+      rod(g, [x, y - i * .03, c.north], [x, y - i * .03, c.south], .026 + i * .008, iron, 10)
+      for (let z = c.north + .18; z < c.south; z += .5) box(g, [x, y - i * .03 + .02, z], [.075, .05, .022], flexBlack)
+    }
+    for (let i = 0; i < 5; i++) {
+      const z = c.north + .2 + i * (c.south - c.north - .4) / 4
+      wire(g, [[coverSides.west + .1, c.clear + .02, z], [-.2 + i * .1, c.clear - .06 - (i % 3) * .025, z + .07], [coverSides.east - .1, c.clear + .02, z - .04]], .005 + (i % 2) * .003, '#171614')
+    }
+    const at = (c.north + c.south) / 2 + .2
+    rod(g, [coverSides.west + .24, y - .08, at], [coverSides.west + .24, y - .025, at], .007, porcelain, 8)
+  })
   about(g, 'lane-window-louvre', () => louvreHood(g))
   // A porcelain cut-out box on the wall above each drop, with its tails into the bundle.
   about(g, 'lane-wire-drops', () => {
