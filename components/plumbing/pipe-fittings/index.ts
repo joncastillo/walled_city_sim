@@ -64,3 +64,26 @@ export function stopcock(o: T.Object3D, at: XYZ, axis: Axis, radius: number, ang
   for (const a of [0, 2.094, 4.188]) rod(g, [radius * 3.3, 0, 0], [radius * 3.3, Math.cos(a) * radius * 1.5, Math.sin(a) * radius * 1.5], radius * .14, red, 6)
   return g
 }
+
+// A drop-rod hanger for a pipe along z: a clip round the pipe, threaded rod with lock nuts and a bolted plate on
+// the soffit. `at` is the pipe's centre; `top` is the soffit's height in the same frame.
+export function hanger(o: T.Object3D, [x, y, z]: XYZ, radius: number, top: number) {
+  const g = new T.Group()
+  o.add(g)
+  const steel = zinc(), brown = rust()
+  const band = new T.Mesh(new T.TorusGeometry(radius * 1.04, Math.max(.005, radius * .1), 6, 28), steel)
+  band.position.set(x, y, z)
+  band.scale.z = 3
+  g.add(band)
+  rod(g, [x - .016, y + radius * 1.12, z], [x + .016, y + radius * 1.12, z], .007, steel, 6)
+  rod(g, [x, y + radius, z], [x, top, z], .0075, steel, 8)
+  for (const at of [y + radius * 1.12 + .014, top - .03]) rod(g, [x, at - .007, z], [x, at + .007, z], .016, brown, 6)
+  // Turns of thread show below the plate.
+  for (let k = 0; k < 6; k++) {
+    const turn = new T.Mesh(new T.TorusGeometry(.008, .0016, 4, 10), brown)
+    turn.rotation.x = Math.PI / 2; turn.position.set(x, top - .045 - k * .008, z); g.add(turn)
+  }
+  rod(g, [x, top - .012, z], [x, top, z], .03, brown, 16)
+  for (const s of [-1, 1]) rod(g, [x + s * .02, top - .019, z], [x + s * .02, top - .012, z], .006, steel, 6)
+  return g
+}
