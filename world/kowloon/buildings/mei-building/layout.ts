@@ -83,7 +83,7 @@ export function floorPlan(floor: number): Placed[] {
     name: attic ? (floor === 5 ? 'Mei\'s attic' : 'Attic') : side }
   if (whole) {
     const { walls, doors } = fittings[use]
-    return [{ room: { ...wholeFloor, walls, doors }, x: inner.west, z: top, wall: 'none', name: use }, corner]
+    return [{ room: { ...wholeFloor, walls, doors }, x: inner.west, z: top, wall: 'none', name: use }, { ...corner, blocks: cornerGoods(floor) }]
   }
   if (floor === 10) {
     // The two tenants divided up the old roof, leaving a narrow passage to the stair.
@@ -104,14 +104,14 @@ export function floorPlan(floor: number): Placed[] {
       { room: passage, x: inner.east - passage.width, z: top, wall: 'none', name: landing.name },
       { room: frontRoom, x: inner.east - frontRoom.width, z: top + passage.depth + .1, wall: 'door', name: front, shut: shutHomes.includes(front) },
       { room: backRoom, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side) },
-      corner,
+      { ...corner, blocks: cornerGoods(floor) },
     ]
   }
   return [
     { room: landing, x: inner.east - landing.width, z: top, wall: 'none', name: landing.name },
     { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front, shut: shutHomes.includes(front) },
     { room: sideHome, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side), blocks: side === acupuncturist ? homeBlocks : undefined },
-    side === acupuncturist ? { ...corner, blocks: cornerBlocks } : corner,
+    side === acupuncturist ? { ...corner, blocks: cornerBlocks } : { ...corner, blocks: cornerGoods(floor) },
   ]
 }
 
@@ -121,6 +121,13 @@ const homeBlocks: Placed['blocks'] = [[2.43, 3.3, 1.12, 1.2]]
 const cornerBlocks: Placed['blocks'] = [
   [0, .34, 0, 1.75], [0, 1.62, 0, .52], [1.62, 2.28, 0, 1.45], [.34, .68, .74, 1.52], [.69, .75, 1.19, 2],
 ]
+
+// Where the goods stand in the corner rooms furnished by corners.ts, as [west, east, north, south] in room
+// coordinates: Mei walks round them. On 9 / F the way through to the next building stays clear.
+function cornerGoods(floor: number): [number, number, number, number][] | undefined {
+  if (![2, 3, 6, 9, 10].includes(floor)) return
+  return floor === 9 ? [[1.82, 2.28, 0, 2], [0, .34, 1.15, 2], [1.1, 1.82, 0, .24]] : [[1.72, 2.28, 0, 1.88], [0, .52, 0, 1.75]]
+}
 
 // The ladder stands against the west wall of the alcove and climbs north.
 export const ladder = { west: inner.west, east: inner.west + .8, top: -3.75, bottom: -2.35 }
