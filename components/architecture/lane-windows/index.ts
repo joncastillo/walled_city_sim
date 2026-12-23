@@ -198,7 +198,16 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     const plate = new T.Mesh(new T.ExtrudeGeometry(skin, { depth: .045, bevelEnabled: false }), new T.MeshStandardMaterial({ map: field, roughness: .95 }))
     o.add(plate)
     at(0, 0, .02, w, h, .01, flat('#181216'))
-    for (let y = -h / 2 + .03; y < h / 2 - .02; y += .034) at(0, y, .034, w - .04, .022, .006, slat).rotation.x = -.2
+    // Each slat's lower lip is rubbed to a paler edge, and two rusty butt hinges hang the leaf.
+    const lip = flat('#6a5f68'), hinge = flat('#6b4a38')
+    for (let y = -h / 2 + .03; y < h / 2 - .02; y += .034) {
+      at(0, y, .034, w - .04, .022, .006, slat).rotation.x = -.2
+      at(0, y - .01, .041, w - .05, .004, .004, lip)
+    }
+    for (const y of [-h * .3, h * .3]) {
+      at(-w / 2 + .03, y, .063, .05, .026, .006, hinge)
+      bar([-w / 2 + .004, y - .03, .066], [-w / 2 + .004, y + .03, .066], .007, hinge)
+    }
     for (const x of [-w / 2 + .01, 0, w / 2 - .01]) at(x, 0, .052, .018, h, .012, x ? frame : slat)
     for (const y of [-h / 2 + .012, -h * .2, h / 2 - .012]) at(0, y, .054, w, .016, .012, slat)
     // The pier that stands out to the right.
