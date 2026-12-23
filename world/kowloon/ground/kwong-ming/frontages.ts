@@ -1,4 +1,3 @@
-import { pasteSmear } from '../../../../components/signs/pasted-paper'
 import { cleared } from './demolish'
 import { tag, about } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
@@ -98,7 +97,6 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   poster.rotation.y = Math.PI/2
   poster.rotateZ(-.055)
   notice(g,poster,'poster-door-private','Private property. No trespassing.',.29,.346)
-  pasteSmear(poster, .29, .346, 3)
   g.add(tag(poster, 'poster-door-private'))
   const warning = paper(true)
   // Keep clear of the toilet wall at z = -5.95.
