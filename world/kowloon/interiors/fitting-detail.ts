@@ -170,6 +170,14 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     ring(g, .02, .004, net, [.275, .17, -.02], [0, 0, 0])
     box(g, [.05, .001, .075], skin('#d9a0a0', .9), [.2, .024, .14], [0, .5, 0])
   },
+  trayforceps(g) {
+    const b = extent(g), top = b.max.y - .02, x = b.max.x - .06, z = (b.min.z + b.max.z) / 2
+    const dish = ring(g, .045, .012, chrome(), [x, top + .012, z + .05])
+    dish.scale.set(1.5, 1, 1)
+    add(g, new T.CircleGeometry(.045, 20), chrome(), [x, top + .004, z + .05], [-Math.PI / 2, 0, 0]).scale.set(1.5, 1, 1)
+    for (const k of [0, 1]) add(g, new T.CylinderGeometry(.018, .018, .055, 12), skin('#e6e3d6', .95), [x - .03 + k * .042, top + .019, z - .07], [Math.PI / 2, 0, .2])
+    add(g, new T.CylinderGeometry(.022, .022, .085, 12), skin('#5a3212', .15, .2), [x + .04, top + .043, z - .03])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
