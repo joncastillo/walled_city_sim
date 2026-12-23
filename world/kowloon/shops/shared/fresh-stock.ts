@@ -2,6 +2,7 @@ import { sections } from './said'
 import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
 import { box, random, rod, wire } from '../../../../engine/objects'
+import { fruitDress, gingerSieve } from './fruit-dress'
 import { heap } from '../../../../components/retail/produce'
 import { good } from '../../../../components/retail/goods'
 import { fine } from '../../../../materials/fine'
@@ -61,9 +62,12 @@ export function freshStock(g:T.Group,wood:T.Material){
       const kind=trays[tier*2+i], x=5.372+i*.405
       if(kind!=='choi'){
         said('shop-vegetable-crates')
+        const from=g.children.length
         heap(g,kind,[x,y+.018,z],[.375,.3],kind==='lychee'?3:2,r)
+        // A separate draw sequence, so dressing one tray does not reshuffle the next.
+        fruitDress(g,kind,[x,y+.018,z],g.children.slice(from),random(tier*2+i+811))
         said(crop[kind])
-        if(kind==='potato') heap(g,'ginger',[x+.1,y+.1,z+.03],[.14,.14],1,r)
+        if(kind==='potato') gingerSieve(g,x+.09,y+.108,z-.03,random(877))
         said('shop-ginger')
       } else for(let k=0;k<12;k++){
         const bunch=good(g,'choi',[5.25+i*.405+.072*(k%5),y+.05+.05*Math.floor(k/5),z+.1-.02*r()],0,

@@ -6,6 +6,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { asWater, type Vessel } from '../../../materials/water'
 import { dress, texturise } from './materials'
+import { washPart } from './art'
 import { hangPiece } from '../../household/clothesline/pieces'
 
 const urls = import.meta.glob('./*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
@@ -46,6 +47,7 @@ export async function loadB1Parts() {
       })
       // The acupuncturist's and the brothel's parts were exported with plain colours.
       if (/^(acu|br)-/.test(part.name)) texturise(part)
+      washPart(part)
       parts.set(part.name, part)
     }
   }

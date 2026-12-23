@@ -56,6 +56,40 @@ function garment() {
   return { mesh, shape }
 }
 
+// Foam worked up round the hands and water running off the washing, so each job can be told from across the street.
+function water() {
+  const foam = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: '#f4f3ee', emissive: '#55534e', roughness: .5 }), 48)
+  const drops = new T.InstancedMesh(new T.SphereGeometry(1, 6, 4), new T.MeshStandardMaterial({ color: '#cfe0e6', emissive: '#4a5a60', roughness: .15, transparent: true, opacity: .85 }), 40)
+  foam.frustumCulled = drops.frustumCulled = false
+  // Rewritten every frame, so the batcher must leave them alone.
+  foam.userData.live = drops.userData.live = true
+  const at = new T.Matrix4(), place = new T.Vector3(), size = new T.Vector3(), none = new T.Quaternion()
+  // suds and drip: how much of each, 0 to 1. a and b: the hands.
+  function run(time: number, a: T.Vector3, b: T.Vector3, suds: number, drip: number, surface: number) {
+    for (let i = 0; i < foam.count; i++) {
+      // Each bubble swells and bursts in its own time.
+      const life = (time * (.5 + .4 * (i % 5) / 5) + i * .618) % 1, spread = .03 + .07 * ((i * .37) % 1)
+      place.copy(a).lerp(b, (i * .754) % 1)
+      place.x += spread * Math.cos(i * 2.4)
+      place.z += spread * Math.sin(i * 2.4)
+      place.y = Math.max(surface, place.y - .045 + .03 * ((i * .29) % 1))
+      const r = (.008 + .013 * ((i * .53) % 1)) * suds * Math.sin(Math.PI * life)
+      foam.setMatrixAt(i, at.compose(place, none, size.setScalar(r)))
+    }
+    for (let i = 0; i < drops.count; i++) {
+      const life = (time * 2.1 + i * .618) % 1
+      place.copy(a).lerp(b, .1 + .8 * ((i * .754) % 1))
+      place.x += .025 * Math.cos(i * 2.4) * (1 + life)
+      place.z += .025 * Math.sin(i * 2.4) * (1 + life)
+      place.y -= .03 + .55 * life * life
+      const on = i < drops.count * drip && place.y > surface - .03
+      drops.setMatrixAt(i, at.compose(place, none, size.set(.0045, .013, .0045).multiplyScalar(on ? 1 : 0)))
+    }
+    foam.instanceMatrix.needsUpdate = drops.instanceMatrix.needsUpdate = true
+  }
+  return { foam, drops, run }
+}
+
 function stool() {
   const g = new T.Group(), wood = new T.MeshStandardMaterial({ color: '#6b4128', roughness: .8 })
   const seat = new T.Mesh(new T.CylinderGeometry(.14, .13, .035, 20), wood)
@@ -71,20 +105,48 @@ function stool() {
   return g
 }
 
+// An enamel mug of tea on an upturned crate beside the stool, for the rest between loads.
+function tea() {
+  const enamel = new T.MeshStandardMaterial({ color: '#efeee8', emissive: '#33322e', roughness: .35, side: T.DoubleSide })
+  const blue = new T.MeshStandardMaterial({ color: '#2f4a7a', roughness: .4 })
+  const crate = new T.Mesh(new T.BoxGeometry(.2, .3, .2), new T.MeshStandardMaterial({ color: '#8a6238', roughness: .9 }))
+  crate.position.set(.4, .15, -.08)
+  const mug = new T.Group()
+  const wall = new T.Mesh(new T.CylinderGeometry(.042, .038, .09, 16, 1, true), enamel)
+  const base = new T.Mesh(new T.CircleGeometry(.038, 16).rotateX(Math.PI / 2), enamel)
+  base.position.y = -.045
+  const rim = new T.Mesh(new T.TorusGeometry(.042, .005, 6, 16).rotateX(Math.PI / 2), blue)
+  rim.position.y = .045
+  const ear = new T.Mesh(new T.TorusGeometry(.026, .006, 6, 14), enamel)
+  ear.position.x = .05
+  mug.add(wall, base, rim, ear)
+  return { crate, mug, place: new T.Vector3(.4, .347, -.08) }
+}
+// Seconds into the rest: the hand goes to the mug, lifts it, tips it to the mouth, and sets it back.
+const drinking = (t: number) => ({
+  reach: ease((t - .1) / .8) * ease((4.4 - t) / .5),
+  lift: ease((t - 1) / .9) * ease((3.7 - t) / .8),
+  tip: ease((t - 1.8) / .4) * ease((3 - t) / .4),
+  held: t > .95 && t < 3.72,
+})
+
 export function washerWoman() {
   const self = person('mum', { top: '#3f6f9f', bottom: '#35363d' })
   const group = new T.Group()
   group.add(self.model)
   // The stool and cloth share her space.
   const cloth = garment()
-  self.model.add(cloth.mesh, stool())
+  const splash = water()
+  const cup = tea()
+  self.model.add(cloth.mesh, stool(), splash.foam, splash.drops, cup.crate, cup.mug)
+  const elbow = new T.Vector3(), mouth = new T.Vector3()
   const clip = player(self, motion as Clip, plan)
   const holds = (beat: { pose: string, name: string }) => ['scrub', 'dunk', 'wring', 'shake', 'tap', 'rinse'].includes(beat.pose) || beat.name === 'pick' ||
     // Held on the way from the basin up to the tap and back down.
     beat === motion.beats[motion.beats.findIndex(x => x.name === 'pick') + 1] || beat === motion.beats[motion.beats.findIndex(x => x.name === 'rinse') + 1]
   const part = new T.Vector3()
   const a = new T.Vector3(), b = new T.Vector3(), eye = new T.Vector3(), basin = new T.Vector3(0, .36, -.5)
-  let attention = 0
+  let attention = 0, lather = 0
 
   function update(time: number, dt: number, watcher: T.Vector3) {
     self.model.updateMatrixWorld(true)
@@ -142,6 +204,14 @@ export function washerWoman() {
         on(left, bones.kneeL, 0, .045, -.03, settled)
         on(right, bones.kneeR, 0, .045, -.03, settled)
       }
+      if (now.pose === 'rest') {
+        const d = drinking(t)
+        // The wrist stays a little behind and outside what the fingers hold.
+        right.lerp(part.set(cup.place.x + .02, cup.place.y + .03, cup.place.z + .075), d.reach)
+        on(right, bones.head, .055, .022, -.152, d.lift)
+        bones.head.rotateX(.22 * d.tip)
+        self.model.updateMatrixWorld(true)
+      }
       if (now.pose === 'push') {
         on(left, bones.kneeL, 0, .045, -.02, ease(t / .5))
         on(right, bones.kneeR, 0, .045, -.02, ease(t / .5))
@@ -168,6 +238,17 @@ export function washerWoman() {
       b.copy(right)
     })
     const t = now.t
+    const sip = now.pose === 'rest' ? drinking(t) : null
+    cup.mug.position.copy(cup.place)
+    cup.mug.rotation.set(0, 0, 0)
+    if (sip?.held) {
+      self.model.updateMatrixWorld(true)
+      self.model.worldToLocal(self.bones.handR.getWorldPosition(mouth))
+      self.model.worldToLocal(self.bones.elbowR.getWorldPosition(elbow))
+      mouth.addScaledVector(elbow.subVectors(mouth, elbow).normalize(), .075)
+      cup.mug.position.copy(mouth)
+      cup.mug.rotation.x = 1.0 * sip.tip
+    }
     // The cloth is in her hands from the step that lifts it from the basin until the step that leaves it there.
     const before = motion.beats[(now.index + motion.beats.length - 1) % motion.beats.length]
     const holding = holds(motion.beats[now.index]), had = holds(before)
@@ -188,9 +269,14 @@ export function washerWoman() {
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
       rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
       held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05)
+    // Foam builds as they scrub and lasts a little; water streams off whatever is lifted out or squeezed.
+    const working = ease((t - now.travel * .7) / .5) * ease((now.travel + now.hold - t) / .4)
+    lather = T.MathUtils.damp(lather, now.pose === 'scrub' ? 1 : now.pose === 'dunk' ? .6 : 0, now.pose === 'scrub' ? 2.5 : .7, dt)
+    const drip = now.pose === 'wring' || now.pose === 'shake' ? working : now.pose === 'rinse' ? .3 * working + .7 * squeezed(t - now.travel) : now.pose === 'tap' ? .5 * held : 0
+    splash.run(time, a, b, lather, drip, basin.y - .005)
     // Fingers close on the cloth, and open to rest.
     self.close('L', .25 + .7 * held)
-    self.close('R', .25 + .7 * held)
+    self.close('R', Math.max(.25 + .7 * held, sip ? .75 * sip.reach : 0))
     // Somebody stopping by: lift the head to them and smile, hands still busy.
     lookAt(self, watcher, attention)
     // A smile at the look up the street and at a visitor; effort while wringing.

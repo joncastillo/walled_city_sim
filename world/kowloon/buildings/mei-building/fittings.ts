@@ -33,7 +33,7 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
         // Dust and fly specks on the glass.
         if (!glass.map) { glass.map = fine(lamp.kind === 'tube' ? 'tube' : 'glass'); glass.needsUpdate = true }
         // The 2/F toilet bulbs are seen close.
-        if (lamp.kind === 'bulb' && lamp.place === 'washroom' && y > floorY(2) && y < floorY(3)) roundBulb(glass, lamp.at)
+        if (lamp.kind === 'bulb' && lamp.place === 'washroom' && y > floorY(2) && y < floorY(4)) roundBulb(glass, lamp.at)
         o.material = glass
       }
     })
@@ -59,7 +59,55 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
   put('lamp-tube-end', [x - length / 2, y, z])
   put('lamp-tube-end', [x + length / 2, y, z])?.rotateY(Math.PI)
   for (const side of [-1, 1]) hang(x + side * length * .36, y + .058)
-  if (lamp.place === 'room') lead(g, lamp, x + length * .36)
+  if (lamp.place === 'room') {
+    lead(g, lamp, x + length * .36)
+    trough(g, lamp, length)
+  }
+  // The upper landing battens show their starter and the lead run to a box on the wall.
+  if (lamp.place === 'landing' && y > floorY(2)) {
+    lead(g, lamp, x + length * .36)
+    const starter = new T.Mesh(new T.CylinderGeometry(.011, .011, .028, 12).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ map: fine('china'), color: '#b9b29c', roughness: .45 }))
+    starter.position.set(x - length * .24, y + .03, z + .04)
+    starter.userData = { doc: 'room-tubelight', excludeFromBake: true }
+    g.add(starter)
+  }
+}
+
+// What the batten carries besides its glass: a folded enamel reflector with rusted lips, the starter can,
+// the spring lamp holders, a pull chain and years of web between the hangers. Inferred.
+let enamel: T.MeshStandardMaterial | undefined, rusted: T.MeshStandardMaterial | undefined, can: T.MeshStandardMaterial | undefined
+function trough(g: T.Object3D, lamp: Lamp, length: number) {
+  const [x, y, z] = lamp.at
+  enamel ??= new T.MeshStandardMaterial({ map: fine('china'), color: '#c9c6b4', roughness: .3, metalness: .25, side: T.DoubleSide })
+  rusted ??= new T.MeshStandardMaterial({ color: '#7a4a28', roughness: .7, metalness: .35 })
+  can ??= new T.MeshStandardMaterial({ color: '#8d9092', roughness: .35, metalness: .75 })
+  const add = (geometry: T.BufferGeometry, material: T.Material, at: [number, number, number]) => {
+    const mesh = new T.Mesh(geometry, material)
+    mesh.position.set(...at)
+    mesh.userData = { doc: 'room-tubelight', excludeFromBake: true }
+    g.add(mesh)
+    return mesh
+  }
+  const long = length + .09
+  for (const s of [-1, 1]) {
+    add(new T.BoxGeometry(long, .0035, .074), enamel, [x, y + .026, z + s * .06]).rotation.x = s * .42
+    add(new T.CylinderGeometry(.005, .005, long, 8).rotateZ(Math.PI / 2), rusted, [x, y + .0105, z + s * .095])
+    for (const e of [-1, 1]) {
+      // A sprung holder at each end of the glass, with its two brass pins showing.
+      add(new T.BoxGeometry(.026, .052, .044), enamel, [x + e * (length / 2 + .026), y + .016, z])
+      add(new T.SphereGeometry(.005, 8, 6), rusted, [x + e * (length / 2 + .026), y + .036, z + s * .02])
+    }
+  }
+  add(new T.CylinderGeometry(.014, .014, .036, 14).rotateX(Math.PI / 2), can, [x - length * .22, y + .048, z + .045])
+  for (let i = 0; i < 16; i++) add(new T.SphereGeometry(.0034, 6, 4), can, [x + length * .28 + (i % 2) * .0015, y + .01 - i * .0085, z - .048])
+  add(new T.CylinderGeometry(.006, .009, .022, 10), rusted, [x + length * .28, y - .134, z - .048])
+  // Webs: a few sagging threads from the hangers to the ceiling.
+  for (const [a, sag] of [[-.36, .03], [.36, .05], [-.36, .07]]) {
+    const from = new T.Vector3(x + a * length, y + .09, z), to = new T.Vector3(x + a * length * 1.5, lamp.ceiling - .002, z + sag * 1.6)
+    const mid = from.clone().lerp(to, .5)
+    mid.y -= sag
+    add(new T.TubeGeometry(new T.QuadraticBezierCurve3(from, mid, to), 12, .0009, 3), enamel, [0, 0, 0])
+  }
 }
 
 // The lamp's lead: stapled flex from its eastern rose across the ceiling and down the wall into a junction box. Inferred.

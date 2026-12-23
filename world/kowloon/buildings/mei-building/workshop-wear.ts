@@ -1,6 +1,7 @@
 // Wear and wiring for the 3/F sewing workshop's room, laid over the shell's finishes (sewing-finish.ts).
 import * as T from 'three'
-import { weather } from '../../../../components/architecture/b1-parts/weather'
+import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
+import { scan } from '../../../../materials/scans'
 
 // Old limewash under years of irons, cigarettes and leaks: flakes fallen in ragged patches to the grey screed, brown
 // water rings, soot over the lamps and fans. The beams have rusted bars showing through their broken soffits.
@@ -93,9 +94,64 @@ function conduit(shell: T.Object3D) {
   box(-6.45, -.34); run([-6.45, up, -.34], [-6.45, up, .57]); box(-6.45, .57)
 }
 
+// The iron bars outside, hard against the daylight through the pressed glass, each with a lit edge. 'along' runs
+// across the pane.
+const barred = (along: 'x' | 'z') => `
+  float across = mod(wearAt.${along} + .0675, .135) - .0675;
+  float upright = 1. - smoothstep(.0085, .0102, abs(across));
+  float h = wearAt.y - 9.52;
+  float level = max(1. - smoothstep(.008, .0098, abs(h - .375)), 1. - smoothstep(.008, .0098, abs(h - .9)));
+  float bar = max(upright, level);
+  float lit = upright * smoothstep(.003, .008, across) * (1. - level);
+  diffuseColor.rgb *= 1. - .8 * bar;
+  wearGlow = 1. - bar * (.9 - .35 * lit);
+  wearGlow *= 1. - .35 * (1. - smoothstep(.0, .35, h)) * wFbm(wearAt * 19.);
+`
+
+// A deep plaster surround standing proud round each casement, so the frame sits back in a reveal, with a sill board
+// and a shadowed soffit. The openings are tools-project/blender/b1/shell2f.py's, in the shell's 2/F frame.
+function reveals(shell: T.Object3D) {
+  // Plain surfaces with the scans' relief: the shell's own finishes speckle on boxes, which lack their attributes.
+  const skin = (color: string, roughness: number) => {
+    const { normalMap, roughnessMap } = scan('plastered_wall')
+    return new T.MeshStandardMaterial({ color, normalMap, roughnessMap, roughness })
+  }
+  // Blotched and knocked like the walls they stand out from.
+  const aged = `
+    diffuseColor.rgb *= .5 + .95 * wFbm(wearAt * 4.5) * (.8 + .4 * wNoise(wearAt * 70.));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.3, .28, .22), smoothstep(.62, .64, wFbm(wearAt * 11. + 5.)) * .8);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.62, .5, .34), smoothstep(.55, .75, wFbm(wearAt * vec3(9., 3., 9.) + 9.)));
+    wearBump = .003 * wFbm(wearAt * 19.);
+  `
+  const plaster = weathered(skin('#7d8a72', 1), 'reveal', aged), stone = weathered(skin('#6d695c', .9), 'reveal-sill', aged)
+  const low = 6.5, high = 7.75, deep = .085, lip = .075
+  for (const [along, from, to] of [['z', -1.68, -.88], ['z', .47, 2.17], ['x', -7.5, -6.3], ['x', -3.747, -2.55]] as const) {
+    const block = (a: number, b: number, y0: number, y1: number, out: number, finish: T.Material) => {
+      const shape = new T.BoxGeometry(along === 'x' ? b - a : out, y1 - y0, along === 'x' ? out : b - a)
+      const uv = shape.attributes.uv, at = shape.attributes.position
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getX(i) + at.getZ(i) + a) / 1.8, (at.getY(i) + y0) / 1.8)
+      const mesh = new T.Mesh(shape, finish)
+      // South wall at z = 3.05, east wall at x = -1.6.
+      if (along === 'x') mesh.position.set((a + b) / 2, (y0 + y1) / 2, 3.05 - out / 2)
+      else mesh.position.set(-1.6 - out / 2, (y0 + y1) / 2, (a + b) / 2)
+      mesh.userData.excludeFromBake = true
+      shell.add(mesh)
+    }
+    block(from - lip, from, low + .007, high + lip, deep, plaster)
+    block(to, to + lip, low + .007, high + lip, deep, plaster)
+    block(from, to, high - .012, high + lip, deep, plaster)
+    block(from - lip - .02, to + lip + .02, low - .057, low + .007, .115, stone)
+  }
+}
+
 const skins: Record<string, string> = { 'sh3-ceil': ceiling }
 
 export function wearWorkshop(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
   conduit(shell)
+  for (const [part, along] of [['sh2-window-east', 'z'], ['sh2-window-south', 'x']] as const) {
+    const window = shell.getObjectByName(part)
+    if (window) weather(window, 'sh3-bars-' + along, barred(along), name => name === 'sh3-glass')
+  }
+  reveals(shell)
 }

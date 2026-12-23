@@ -90,3 +90,87 @@ export function handMirror() {
   rod(g, [0, .0075, .056], [0, .008, .07], .0085, brass, 14)
   return g
 }
+
+/** A cut-throat razor lying open: tortoise scales, steel tang and a hollow ground blade. */
+export function razor(open = 2.5) {
+  const g = new T.Group(), steel = toolSteel(), scale = combFinish('tortoise'), brass = shopFinish('oldbrass', .35, .8)
+  // The two scales, pivot at the origin, the tail to -x.
+  g.add(slab([[-.125, -.006], [-.11, -.009], [-.06, -.007], [-.005, -.008], [.007, -.004], [.007, .004], [-.005, .008], [-.06, .006], [-.11, .007], [-.125, .002]], .011, scale, .0022))
+  for (const x of [0, -.112]) rod(g, [x, .0105, 0], [x, .0122, 0], .0028, brass, 10)
+  const blade = new T.Group()
+  blade.add(slab([[-.004, -.003], [.028, -.0025], [.028, .0025], [-.004, .003]], .003, steel, .0006))
+  blade.add(slab([[.024, -.011], [.098, -.012], [.102, -.006], [.096, .008], [.03, .008], [.024, .002]], .0014, steel, .0003))
+  // Thick spine and the little tail on the tang.
+  rod(blade, [.026, .0016, -.0105], [.097, .0016, -.0115], .0017, steel, 8)
+  wire(blade, [[-.003, .0015, 0], [-.014, .0015, .004], [-.022, .0015, .012]], .0018, '#b9bcb6')
+  blade.rotation.y = Math.PI - open
+  blade.position.y = .0045
+  g.add(blade)
+  return g
+}
+
+/** A leather strop hanging from a swivel: origin at the hanging ring, strap down -y, broad face to x. */
+export function strop(length = .48) {
+  const g = new T.Group(), brass = shopFinish('oldbrass', .35, .8), leather = shopFinish('manila', .5, 0, '#8a4a24', .8)
+  const ring = new T.Mesh(new T.TorusGeometry(.016, .0028, 8, 24), brass)
+  ring.rotation.y = Math.PI / 2
+  ring.position.y = -.016
+  g.add(ring)
+  const cuff = (y: number, h: number) => {
+    const mesh = new T.Mesh(new T.BoxGeometry(.011, h, .052), brass)
+    mesh.position.y = y
+    g.add(mesh)
+  }
+  rod(g, [0, -.03, 0], [0, -.05, 0], .006, brass, 10)
+  cuff(-.06, .022)
+  const strap = new T.Mesh(new T.BoxGeometry(.006, length, .048, 1, 24, 1), leather)
+  const p = strap.geometry.attributes.position
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sin((p.getY(i) / length + .5) * Math.PI) * .007)
+  strap.geometry.computeVertexNormals()
+  strap.position.y = -.07 - length / 2
+  g.add(strap)
+  // Canvas backing strap behind the leather, then the pull handle.
+  const backing = new T.Mesh(new T.BoxGeometry(.003, length, .044), shopFinish('hessian', .9, 0, '#d8cbb0', .8))
+  backing.position.set(-.006, -.07 - length / 2, 0)
+  g.add(backing)
+  cuff(-.08 - length, .022)
+  rod(g, [0, -.09 - length, 0], [0, -.11 - length, 0], .004, brass, 8)
+  const grip = new T.Mesh(new T.CylinderGeometry(.009, .009, .06, 16), shopFinish('rosewood', .3, 0, '#b98a68'))
+  grip.rotation.x = Math.PI / 2
+  grip.position.y = -.115 - length
+  g.add(grip)
+  for (const z of [-.031, .031]) {
+    const knob = new T.Mesh(new T.SphereGeometry(.0105, 12, 8), brass)
+    knob.position.set(0, -.115 - length, z)
+    g.add(knob)
+  }
+  return g
+}
+
+/** A bent steel bar lying through points in the x, z plane. */
+function steelBar(g: T.Group, points: [number, number][], radius: number, material: T.Material) {
+  const path = new T.CatmullRomCurve3(points.map(([x, z]) => new T.Vector3(x, .0017, z)))
+  g.add(new T.Mesh(new T.TubeGeometry(path, 16, radius, 8), material))
+}
+
+/** Barber's scissors lying a little open, pivot at the origin and blades to +x. */
+export function scissors(open = .13) {
+  const g = new T.Group(), steel = toolSteel()
+  for (const s of [-1, 1]) {
+    const half = new T.Group(), y = s > 0 ? .0032 : 0
+    half.add(slab([[-.01, 0], [.1, 0], [.104, s * .0012], [.07, s * .0058], [.012, s * .0105], [-.008, s * .007]], .0032, steel, .0007))
+    // The shank runs back across the pivot to the finger ring on the other side.
+    steelBar(half, [[-.004, s * .002], [-.022, -s * .008], [-.042, -s * .018], [-.053, -s * .022]], .0032, steel)
+    const ring = new T.Mesh(new T.TorusGeometry(.0155, .0036, 10, 28), s > 0 ? combFinish('red') : bakelite())
+    ring.rotation.x = Math.PI / 2
+    ring.position.set(-.067, .0036, -s * .027)
+    half.add(ring)
+    // The little rest for the last finger.
+    if (s > 0) steelBar(half, [[-.076, -.040], [-.087, -.046], [-.092, -.040]], .0018, steel)
+    half.position.y = y
+    half.rotation.y = -s * open
+    g.add(half)
+  }
+  rod(g, [0, 0, 0], [0, .0075, 0], .0045, shopFinish('oldbrass', .3, .85), 16)
+  return g
+}

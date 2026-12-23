@@ -99,9 +99,9 @@ function packer(clothes: { top: string, bottom: string }, clip: Clip) {
   return g
 }
 
-function talker(who: PersonName, top: string, clip: Clip) {
+function talker(who: PersonName, top: string, clip: Clip, side: 'L' | 'R') {
   const person = living(who, { top, bottom: '#23211e' }, clip), { g, self, motion, run } = person
-  run((time, dt) => {
+  const tick = (mate: Living, slip: Slip) => run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t - now.travel, work = ease(t / .3) * ease((now.hold - t) / .3)
       if (now.beat === 'open') left.y += .04 * Math.sin(t * 3.6) * work, right.y += .04 * Math.sin(t * 3.6 + 1) * work
@@ -109,9 +109,21 @@ function talker(who: PersonName, top: string, clip: Clip) {
       if (now.beat === 'point') right.z -= .035 * Math.max(0, Math.sin(t * 5)) * work
       if (now.beat === 'scratch') right.x += .018 * Math.sin(t * 12) * work
       if (now.beat === 'chin') right.x += .012 * Math.sin(t * 2.4) * work
+      if (now.beat === 'offer' || now.beat === 'back') {
+        // Both hands to the one spot between them, a little short of each other.
+        g.updateWorldMatrix(false, false)
+        mate.g.updateWorldMatrix(false, false)
+        here.setFromMatrixPosition(g.matrixWorld)
+        there.setFromMatrixPosition(mate.g.matrixWorld)
+        meet.copy(here).add(there).multiplyScalar(.5).add(here.sub(there).setLength(.035))
+        meet.y += 1.1
+        ;(side === 'L' ? left : right).lerp(self.model.worldToLocal(meet), ease(now.t / now.travel))
+      }
     })
     const beat = now.beat
     const laugh = beat === 'laugh' ? ease(now.t / .6) * ease((now.travel + now.hold - now.t) / .6) : 0
+    // Head down over the slip, then a nod as it is taken in.
+    if (beat === 'wait' && side === 'R') self.bones.head.rotateX(-.14 * Math.max(0, Math.sin((now.t - now.travel - 1.7) * 7)) * ease((now.t - now.travel - 1.7) / .2) * ease((3 - now.t + now.travel) / .3))
     const open = beat === 'open' || beat === 'point' ? .1 : .35
     // The one listening follows along: two or three nods, a pause, the head on one side.
     if (beat === 'arms' || beat === 'nod' || beat === 'chin' || beat === 'hips') {
@@ -119,10 +131,54 @@ function talker(who: PersonName, top: string, clip: Clip) {
       self.bones.head.rotateX(-.17 * Math.max(0, Math.sin(along * 8)) * nods)
       self.bones.head.rotateZ(.1 * Math.sin(along * .9))
     }
-    settle(person, time, dt, open, beat === 'point' ? .5 : open, beat === 'open' || beat === 'chop' || beat === 'point', laugh)
+    // Who has the slip: it changes hands halfway through each meeting of their hands.
+    const passed = now.t > now.travel + .4
+    const holds = side === 'L'
+      ? beat === 'fetch' && now.t > now.travel * .9 || beat === 'offer' && !passed || beat === 'back' && passed || beat === 'stow' && now.t < now.travel
+      : beat === 'offer' && passed || beat === 'wait' || beat === 'back' && !passed
+    const grip = (hand: 'L' | 'R') => holds && (hand === side || beat === 'wait' && side === 'R') ? .55 : open
+    settle(person, time, dt, grip('L'), beat === 'point' ? .5 : grip('R'),
+      beat === 'open' || beat === 'chop' || beat === 'point' || beat === 'wait' && side === 'L', laugh)
+    if (holds) {
+      g.updateMatrixWorld(true)
+      // In the fingers of one hand, or between the two while it is read, its face to their eyes.
+      self.bones[`grip${side}`].getWorldPosition(here)
+      // The other hand has to arrive before the slip is shared between them.
+      if (beat === 'wait') here.lerp(self.bones.gripL.getWorldPosition(there), .5 * ease((now.t - now.travel * .7) / .5))
+      here.y += .012
+      self.bones.head.getWorldPosition(there).sub(here).normalize()
+      slip.quaternion.setFromUnitVectors(up, there)
+      slip.parent!.updateWorldMatrix(true, false)
+      slip.quaternion.premultiply(turn.setFromRotationMatrix(slip.parent!.matrixWorld).invert())
+      slip.parent!.worldToLocal(slip.position.copy(here))
+      slip.visible = true
+    } else if (side === 'L' && (beat !== 'offer' && beat !== 'wait' && beat !== 'back')) slip.visible = false
   })
-  return g
+  return { g, person, tick }
 }
+
+type Slip = T.Group
+const paper = new T.MeshStandardMaterial({ color: '#e8e2cf', roughness: .9 }), ink = new T.MeshStandardMaterial({ color: '#55504a', roughness: .9 })
+const here = new T.Vector3(), there = new T.Vector3(), meet = new T.Vector3(), up = new T.Vector3(0, 1, 0), turn = new T.Quaternion()
+
+// The two by the ladder, who pass a delivery slip between them.
+function talkers() {
+  const first = talker('porter', '#1c1c22', ladderA as Clip, 'L'), second = talker('elder', '#a89678', ladderB as Clip, 'R')
+  const slip = new T.Group()
+  slip.add(new T.Mesh(new T.BoxGeometry(.085, .003, .115), paper))
+  for (let i = 0; i < 4; i++) {
+    const line = new T.Mesh(new T.BoxGeometry(.06 - .008 * (i % 2), .001, .006), ink)
+    line.position.set(-.004 * (i % 2), .0022, -.035 + i * .022)
+    slip.add(line)
+  }
+  slip.visible = false
+  first.g.add(slip)
+  first.tick(second.person, slip)
+  second.tick(first.person, slip)
+  return [at(first.g, -.82, -3.3, -1.5), at(second.g, -.42, -3.68, 2.8)]
+}
+
+
 
 const sacking = new T.MeshStandardMaterial({ color: '#9a7a4e', roughness: 1 })
 const twine = new T.MeshStandardMaterial({ color: '#e8dcc0', roughness: .9 })
@@ -198,7 +254,6 @@ export function packingCrew() {
     at(packer({ top: '#8f989c', bottom: '#23252a' }, packA as Clip), -.2, -1.72, -2),
     at(packer({ top: '#3d2436', bottom: '#1d1d22' }, packB as Clip), -.18, -2.22, -1.6),
     at(stooped(), .02, -3.3, .12),
-    at(talker('porter', '#1c1c22', ladderA as Clip), -.82, -3.3, -1.5),
-    at(talker('elder', '#a89678', ladderB as Clip), -.42, -3.68, 2.8),
+    ...talkers(),
   ]
 }

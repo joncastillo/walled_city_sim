@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random } from '../../../engine/objects'
+import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { shopFinish } from '../../../materials/shop-finish'
 
@@ -146,5 +146,36 @@ export function hairSpray() {
   nozzle.rotation.x = Math.PI / 2
   nozzle.position.set(0, .253, .0118)
   g.add(nozzle)
+  return g
+}
+
+/** A moulded water spray with a trigger head, the nozzle toward +Z. It stands on y = 0. */
+export function sprayBottle(tint = '#77a84c') {
+  const g = new T.Group(), plastic = shopFinish('mouldplastic', .26, 0, tint, .15)
+  const head = shopFinish('mouldplastic', .34, 0, '#2e2c28', .15)
+  const outline = new T.SplineCurve([[.046, 0], [.058, .008], [.063, .028], [.058, .05], [.044, .074], [.031, .102], [.025, .128], [.0235, .15], [.0235, .162]]
+    .map(([r, y]) => new T.Vector2(r, y))).getPoints(48).map(p => [p.x, p.y])
+  const shell = turned(g, plastic, [[0, .006], [.038, .004], ...outline, [.019, .168], [.019, .176], [0, .177]], 56)
+  const uv = shell.geometry.attributes.uv, at = shell.geometry.attributes.position
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, (at.getY(i) + Math.hypot(at.getX(i), at.getZ(i))) / .2)
+  // Screw collar with its grip ribs.
+  turned(g, head, [[.0215, .167], [.023, .17], [.023, .192], [.02, .196], [.012, .197], [0, .197]], 32)
+  for (let i = 0; i < 24; i++) {
+    const a = i * Math.PI / 12
+    rod(g, [Math.cos(a) * .023, .171, Math.sin(a) * .023], [Math.cos(a) * .023, .191, Math.sin(a) * .023], .0014, head, 5)
+  }
+  // Pump housing and trigger, drawn in side view and given a rounded thickness.
+  const side = (points: number[][], width: number) => {
+    const shape = new T.Shape(points.map(([z, y]) => new T.Vector2(z, y)))
+    const geometry = new T.ExtrudeGeometry(shape, { depth: width - .006, bevelSize: .0025, bevelThickness: .003, bevelSegments: 3 })
+    geometry.translate(0, 0, -(width - .006) / 2)
+    geometry.rotateY(-Math.PI / 2)
+    g.add(new T.Mesh(geometry, head))
+  }
+  side([[-.012, .195], [.012, .195], [.015, .208], [.058, .215], [.058, .229], [.02, .236], [-.012, .233], [-.03, .222], [-.028, .212], [-.014, .208]], .024)
+  side([[.024, .21], [.034, .21], [.033, .19], [.037, .17], [.049, .153], [.042, .15], [.029, .167], [.023, .19]], .012)
+  const cap = shopFinish('mouldplastic', .34, 0, '#d8562c', .15)
+  rod(g, [0, .222, .058], [0, .222, .07], .0105, cap, 16)
+  rod(g, [0, .222, .07], [0, .222, .0715], .003, head, 10)
   return g
 }

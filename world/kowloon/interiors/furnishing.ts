@@ -17,6 +17,7 @@ import { birdCage } from '../../../components/household/bird-cage'
 import { roomProps } from '../../../components/household/room-props'
 import { tradeProps } from '../../../components/household/trade-props'
 import { homeProps } from '../../../components/household/home-props'
+import { draftProps } from '../../../components/household/home-props/drafts'
 import { steamer } from '../../../components/props/steamer'
 import { waterCan } from '../../../components/household/water-can'
 import { oldHome } from './old-home'
@@ -162,7 +163,7 @@ const made = new Map<string, T.Object3D>()
 export function stand(parent: T.Object3D, y: number, items: Piece[]) {
   for (const [name, x, z, wall, , , up = 0, look] of items) {
     const kind = look ?? name
-    const prop = roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
+    const prop = draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
     const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
     if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
     if (!prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())

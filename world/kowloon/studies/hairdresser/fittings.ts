@@ -3,8 +3,10 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { storage } from './storage'
 import { supplies, magazines } from './supplies'
 import * as T from 'three'
-import { box } from '../../../../engine/objects'
+import { box, rod } from '../../../../engine/objects'
 import { layout } from './layout'
+import { clipper } from '../../../../components/props/barber-tools'
+import { shopFinish } from '../../../../materials/shop-finish'
 
 import { nickel } from './chair'
 
@@ -20,8 +22,10 @@ export function station(g: T.Group, cupboard = true) {
   }
   for (const z of [-1.6, -0.79, 0, 0.79, 1.6])
     box(g, [x, 0.732, z], [layout.shelfDepth - 0.01, 0.251, 0.028], wood)
-  box(g, [x-.15,.732,0], [.02,.252,3.16], '#39251d')
-  box(g, [x+.166,.875,0], [.006,.021,3.231], '#a88056')
+  box(g, [x-.15,.732,0], [.02,.252,3.16], shopFinish('rosewood', .55, 0, '#6e5446', .5))
+  // A brass wearing strip along the front edge, screwed every half metre.
+  box(g, [x+.166,.875,0], [.006,.021,3.231], shopFinish('oldbrass', .38, .8))
+  for (let z = -1.55; z < 1.6; z += .516) rod(g, [x+.168,.875,z], [x+.1705,.875,z], .0045, nickel, 10)
   const said = sections(g)
   if (cupboard) storage(g, wood)
   said('shop-salon-cupboard')
@@ -29,6 +33,9 @@ export function station(g: T.Group, cupboard = true) {
   said('shop-magazines')
   supplies(g, x)
   said('shop-salon-counter')
-  box(g, [x + 0.038, 0.914, 0.69], [0.135, 0.049, 0.069], '#302c25').rotation.y = 0.16
-  box(g, [x + 0.108, 0.928, 0.676], [0.048, 0.022, 0.072], nickel).rotation.y = 0.16
+  // A second clipper, without its flex, kept by the mirror.
+  const spare = clipper()
+  spare.position.set(x + .04, .891, .69)
+  spare.rotation.y = .16
+  g.add(spare)
 }

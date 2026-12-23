@@ -1,3 +1,4 @@
+import { washDress } from './washroom-dress'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
 import { registerRoom } from '../../../../engine/batch-visibility'
@@ -30,6 +31,7 @@ import { meiLamps } from './lamps'
 import { floorFittings } from './fittings'
 import { dressWash } from './toilet-wear'
 import { dampWell, dressUpper } from './stair-wear'
+import { tileTheatre } from './theatre-tiles'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
@@ -265,6 +267,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38)))
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
+        // The floors above the modelled three get their tiles and fittings here.
+        if (n > 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) washDress(g, t, floor, n * 2 + i)
       }
     })
   }
@@ -332,7 +336,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
-      g.add(flightLitter(95 + n, entry, low, rise, inner.north))
+      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n === 2 || n === 3))
       // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
       const blocks = g.children.length
       for (let i = 0; n > 1 && i < 8; i++) {
@@ -498,6 +502,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
   for (const n of [2, 3]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  if (fitted.rooms) tileTheatre(g, [inside, outer])
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))

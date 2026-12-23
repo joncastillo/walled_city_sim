@@ -63,7 +63,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     line.quaternion.setFromUnitVectors(UP, along.normalize())
   }
   const twine = [thread(.0025, props.twine), thread(.0025, props.twine)]
-  const strandsIn = (['L', 'R'] as const).map(() => Array.from({ length: 9 }, () => thread(.0022, props.twine)))
+  const dough = new T.MeshStandardMaterial({ color: '#e9c352', roughness: .7, emissive: '#3a2a08' })
+  // Each hand's hank is one instanced mesh: STRANDS strands, each a chain of LINKS short lengths.
+  const STRANDS = 16, LINKS = 6, link = new T.Object3D()
+  const strandsIn = (['L', 'R'] as const).map(() => {
+    const hank = make(new T.InstancedMesh(new T.CylinderGeometry(.0034, .0034, 1, 4).translate(0, .5, 0), dough, STRANDS * LINKS))
+    hank.frustumCulled = false
+    return hank
+  })
   const parcel = () => {
     const g = new T.Group()
     const body = new T.BoxGeometry(.15, .085, .17, 4, 3, 4), at = body.attributes.position
@@ -120,7 +127,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     at('maker', T_(0), ...resting)
     at('maker', T_(.9), ...both(stock, .05, .075, .35))
     at('maker', T_(1.15), ...both(stock, .04, .065, .55))
-    at('maker', T_(1.65), ...both(PAPER, .14, .065, .55))
+    // He holds it up and gives it two shakes, to knock the flour off.
+    const shaking = v().lerpVectors(stock, PAPER, .6)
+    for (const [s, y] of [[1.45, .33], [1.6, .23], [1.75, .34], [1.9, .25]]) at('maker', T_(s), ...both(shaking, y, .065, .55))
     at('maker', T_(2.15), ...both(PAPER, .045, .065, .55))
     // Fold one side over, then the other.
     at('maker', T_(2.6), ...both(PAPER, .02, .13, .5))
@@ -225,7 +234,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 9.0, g(own('helper', -.05, .72, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .05, .72, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
   at('helper', 9.6, g(own('helper', -.07, .62, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .03, .78, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
   at('helper', 10.3, g(own('helper', -.03, .74, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .07, .64, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
-  toss(11.2, 14)
+  // A good long hank pulled up high and shaken out, twice.
+  const hoist = (from: number) => {
+    at('helper', from, strands('L', .02), strands('R', .02))
+    for (const [s, y] of [[.5, .27], [.75, .2], [1.0, .29], [1.25, .21], [1.55, .28]]) at('helper', from + s, strands('L', y), strands('R', y + (s % .5 ? -.04 : .02)))
+  }
+  toss(11.2, 11.8)
+  hoist(12)
   const atBench = (side: Side, y: number) => under_(side, fixed(TRAY_HOME, 0, y, side === 'L' ? .148 : -.148))
   at('helper', 14.6, atBench('L', .08), atBench('R', .08))
   at('helper', 15.2, atBench('L', .024), atBench('R', .024))
@@ -261,7 +276,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 43.4, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
   at('helper', 44.0, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
   at('helper', 44.6, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
-  toss(45.6, 47)
+  hoist(45.2)
   at('helper', LOOP, strands('L', .01, -.02), strands('R', .09, .02))
   // The child: waits with hands behind, points at the tray, claps, peeks over the table, takes the noodles and
   // nibbles them away.
@@ -277,7 +292,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const near = g(kid(.09, .76, -.2), [-.2, .1, -1], [-.2, 1, 0], .6)
   at('child', 0, null, null)
   // Down on the heels, poking at a scrap on the floor.
-  for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, null, g(kid(.07 + .02 * (i % 2), i % 2 ? .2 : .12, -.24), [-.1, -.8, -.6], [-.2, -.5, 1], .4))
+  const knee = g(kid(-.1, .27, -.16), [.3, -.7, -.6], [.3, -1, .2], .3)
+  for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, knee, g(kid(.25, i % 2 ? .47 : .24, -.26), [-.2, i % 2 ? .1 : -.45, -1], [0, -1, i % 2 ? .1 : .45], .1))
   at('child', 8, null, null)
   at('child', 9, behind(-1), behind(1))
   at('child', 13.5, behind(-1), behind(1))
@@ -324,6 +340,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // The nest she winds, and the one already drying that it joins.
   const wound = make(props.nest()), dried = make(props.nest())
   dried.position.copy(SPARE)
+
+  // The rubber ball she squats to play with. It stays where she leaves it.
+  const BALL = v(-.41, .065, -.8)
+  const ball = make(new T.Group().add(
+    new T.Mesh(new T.SphereGeometry(.065, 16, 10), new T.MeshStandardMaterial({ color: '#2f7fb8', roughness: .55 })),
+    new T.Mesh(new T.TorusGeometry(.061, .009, 6, 20), new T.MeshStandardMaterial({ color: '#e8e2c8', roughness: .6 }))))
 
   // ---- where each thing is ----
   type Where = [number, T.Vector3 | [Name, Side | 'both'] | null]
@@ -374,9 +396,20 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // since: how long that someone has been there.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3, since = 0) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
-    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? .11 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0)
+    // While he wraps and ties, his weight goes from foot to foot with what his hands are doing.
+    const wrapping = during(t, .3, 8.6, .6) + during(t, 12.3, 20.4, .6), rock = Math.sin((t % 12) * 2.2)
+    // And he sets himself back as he pulls the twine tight.
+    const tug = during(t, 7.2, 8.0, .3) + during(t, 19.1, 19.9, .3)
+    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'maker' ? .025 * wrapping * Math.abs(rock) + .03 * tug : name === 'child' ? (0.24 - .022 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0, name === 'maker' ? .05 * wrapping * rock : 0)
+    maker.bones.torso.rotation.y += .12 * wrapping * rock
+    maker.bones.torso.rotation.z -= .08 * wrapping * rock
+    maker.bones.torso.rotation.x += .22 * tug
+    const shake = during(t, 1.2, 2.2, .35) + during(t, 13.2, 14.2, .35)
+    maker.bones.torso.rotation.x += .24 * shake
+    maker.bones.head.rotation.x += .12 * shake
+    maker.bones.head.rotation.z += .08 * wrapping * rock
     toddle(t, clock)
-    child.bones.torso.rotation.x += .25 * during(t, 4.7, 7.6, .6)
+    child.bones.torso.rotation.x += (0.75 - .07 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
     // As she turns to go he lifts a hand in thanks.
@@ -598,15 +631,37 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       wound.scale.setScalar(.35 + .65 * ease((t - 2.6) / 2.4))
       wound.rotation.y = 4 * Math.min(t, 5.2)
     }
-    // Strands hang from her fingers while she works the trough.
+    // Under their hand it dribbles: it rides the palm at the top of each stroke, is pushed to the floor and comes back up.
+    const play = during(t, 5.1, 7.4, .3)
+    const paw = crew.worldToLocal(palmAt('child', 'R'))
+    const stroke = ((t - 5.5) / .6 % 1 + 1) % 1, flight = Math.min(1, Math.abs(stroke - .5) / .35)
+    const bounced = BALL.y + Math.max(0, paw.y - .06 - BALL.y) * Math.sin(flight * Math.PI / 2)
+    ball.position.copy(BALL).lerp(v(paw.x, bounced, paw.z), play)
+    ball.rotation.set(.3 + 2 * play * Math.sin(t * 5), t > 5.1 ? 3 * ease((t - 5.1) / 2.3) : 0, .5)
+    // Strands hang from their fingers while they work the trough: they draw out of the dough as the hands lift, sag in
+    // loose waves and swing, the lower ones lagging behind.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
-      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14 || t > 40.9 && t < 42 || t > 45.7 && t < 47.2
-      strandsIn[i].forEach((line, k) => {
-        line.visible = working && from.y > TROUGH.y + .03
-        if (!line.visible) return
-        const a = k * 2.4, end = v(from.x + Math.cos(a) * .045, TROUGH.y - .01, from.z + Math.sin(a) * .045)
-        run(line, from, end.lerp(from, Math.max(0, 1 - .2 / Math.max(.01, from.y - end.y))))
-      })
+      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 40.9 && t < 42 || t > 45.2 && t < 47.4
+      const hank = strandsIn[i]
+      hank.visible = working && from.y > TROUGH.y + .02
+      if (!hank.visible) continue
+      for (let k = 0; k < STRANDS; k++) {
+        const a = k * 2.4, wide = .012 + .012 * (k % 3), top = v(from.x + Math.cos(a) * wide, from.y, from.z + Math.sin(a) * wide * 1.6)
+        // The longest reach back into the trough; a few ends already hang clear of it.
+        const long = Math.min(from.y - TROUGH.y + .01, .24 + .09 * ((k * .618) % 1))
+        const point = (s: number) => {
+          const lag = .032 * s * s * Math.sin(t * 9 - s * 3 - i), wave = .016 * Math.sin(s * 8 + a * 3) * Math.sin(Math.PI * Math.min(1, s * 1.3))
+          return v(top.x + Math.cos(a) * .03 * s + wave + lag * .5, top.y - long * s, top.z + Math.sin(a) * .05 * s + wave * .7 + lag)
+        }
+        for (let n = 0, p = point(0); n < LINKS; n++) {
+          const q = point((n + 1) / LINKS)
+          run(link, p, q)
+          link.updateMatrix()
+          hank.setMatrixAt(k * LINKS + n, link.matrix)
+          p = q
+        }
+      }
+      hank.instanceMatrix.needsUpdate = true
     }
   }
 

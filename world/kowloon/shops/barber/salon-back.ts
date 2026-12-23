@@ -8,6 +8,8 @@ import { topLoader } from '../../../../components/household/top-loader'
 import { washBasin } from '../../../../components/household/wash-basin'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { washBucket } from '../../interiors/washroom'
+import { sprayBottle } from '../../../../components/props/toiletries'
+import { shopFinish } from '../../../../materials/shop-finish'
 import { bucketAndScoop, shower } from '../../../../components/plumbing/wet-kit'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { broom } from '../../../../components/household/broom'
@@ -17,12 +19,12 @@ import calendar from './prints/calendar.webp'
 
 const solid = (color: string, roughness = .7) => new T.MeshStandardMaterial({ color, roughness })
 
-// A plastic spray bottle: body, neck, trigger head and nozzle.
+// The salon's own trigger spray, turned to face out from the shelf.
 export function spray(g: T.Group, x: number, y: number, z: number, color: string) {
-  rod(g, [x, y, z], [x, y + .17, z], .038, solid(color, .35), 14)
-  rod(g, [x, y + .17, z], [x, y + .205, z], .016, '#e6e2d6', 10)
-  box(g, [x + .016, y + .22, z], [.07, .032, .03], '#2b2b2b')
-  rod(g, [x + .02, y + .205, z], [x + .032, y + .165, z], .005, '#2b2b2b', 5)
+  const bottle = sprayBottle(color)
+  bottle.position.set(x, y, z)
+  bottle.rotation.y = Math.PI / 2
+  g.add(bottle)
 }
 
 // A box of washing powder.
@@ -109,21 +111,22 @@ export function salonBack(g: T.Group, x: number, z: number) {
   // Storage, behind its shut door: shelves of stock along the street side.
   const sx = x + 3.52
   about(g, 'shop-shelf-odds', () => {
-    for (const high of [.45, 1.0, 1.55, 2.05]) box(g, [sx, high, z + 3.85], [.4, .03, 2.3], '#6e4f36')
-    for (const dz of [2.72, 3.85, 4.98]) for (const dx of [-.18, .18]) box(g, [sx + dx, 1.04, z + dz], [.035, 2.08, .035], '#4a3628')
+    const timber = shopFinish('rosewood', .6, 0, '#88908c', .6), post = shopFinish('rosewood', .6, 0, '#687270', .6)
+    for (const high of [.45, 1.0, 1.55, 2.05]) box(g, [sx, high, z + 3.85], [.4, .03, 2.3], timber)
+    for (const dz of [2.72, 3.85, 4.98]) for (const dx of [-.18, .18]) box(g, [sx + dx, 1.04, z + dz], [.035, 2.08, .035], post)
     for (let i = 0; i < 5; i++) spray(g, sx - .06, 1.015, z + 2.95 + i * .13, ['#5a8f6a', '#c9b24a', '#6a8fb5'][i % 3])
     for (let i = 0; i < 4; i++) powder(g, sx, 1.015, z + 3.85 + i * .2)
     // Bars of laundry soap, stacked crosswise.
     for (let i = 0; i < 12; i++)
-      box(g, [sx - .08 + (i % 3) * .08, .49 + Math.floor(i / 6) * .045, z + 4.3 + (Math.floor(i / 3) % 2) * .15], [.065, .04, .13], '#c9a23e')
+      box(g, [sx - .08 + (i % 3) * .08, .49 + Math.floor(i / 6) * .045, z + 4.3 + (Math.floor(i / 3) % 2) * .15], [.065, .04, .13], shopFinish('manila', .55, 0, '#e8bc48', .3))
     for (const [i, dz] of [2.95, 3.3, 3.65].entries()) folded(g, sx, 1.565, z + dz, 5 - i)
     // Tins of setting lotion and spare bottles.
     for (let i = 0; i < 9; i++) {
       const at = sx + (r() - .5) * .14
-      rod(g, [at, 1.565, z + 4 + i * .11], [at, 1.68 + r() * .09, z + 4 + i * .11], .035, solid(['#2f5f9a', '#a8392c', '#d9d2bc'][i % 3], .4), 12)
+      rod(g, [at, 1.565, z + 4 + i * .11], [at, 1.68 + r() * .09, z + 4 + i * .11], .035, shopFinish('tinplate', .34, .6, ['#5f8fca', '#c8594c', '#f9f2dc'][i % 3], .3), 16)
     }
-    for (const [dz, high] of [[2.95, .32], [3.5, .26], [4.45, .3]]) box(g, [sx, .47 + high / 2, z + dz], [.34, high, .42], '#8a6c49')
-    for (const dz of [3.2, 4.3]) box(g, [sx, .17, z + dz], [.34, .3, .5], '#7d6142')
+    for (const [dz, high] of [[2.95, .32], [3.5, .26], [4.45, .3]]) box(g, [sx, .47 + high / 2, z + dz], [.34, high, .42], shopFinish('greyboard', .85, 0, '#c8a070', .5))
+    for (const dz of [3.2, 4.3]) box(g, [sx, .17, z + dz], [.34, .3, .5], shopFinish('greyboard', .85, 0, '#b89060', .5))
   })
   // The rest of the storage room is where someone from the salon lies down between customers: a folding cot
   // along the washroom partition, with their flask, mug, smocks and slippers. Inferred.

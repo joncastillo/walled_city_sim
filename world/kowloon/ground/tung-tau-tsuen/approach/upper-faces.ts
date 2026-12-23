@@ -6,6 +6,7 @@ import { weatherFace, type Sill } from './weathered-face'
 import { passageRiser } from './riser'
 import { passageLedge } from './ledge'
 import { gateHalfWidth as half } from '../shops/plan'
+import { windowFittings } from './window-fittings'
 
 function pane(g: T.Group, x: number, y: number, z: number, s: number, width: number, height: number, seed: number, on: boolean) {
   const mesh = windowPane(width, height, seed + 16, on)
@@ -44,7 +45,10 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
         box(g, [x-s*.097,y-.048,z], [.194,.096,1.44], wall)
         box(g, [x-s*.076,y+.86,z], [.036,.037,1.32], iron)
         box(g, [x-s*.076,y+.61,z], [.035,1.22,.04], iron)
-        pane(g, x-s*.0595, y+.61, z, s, 1.32, 1.22, floor*3+run*5+i+s, finish === lit) })
+        pane(g, x-s*.0595, y+.61, z, s, 1.32, 1.22, floor*3+run*5+i+s, finish === lit)
+        const fit = windowFittings(g, 1.32, 1.22, floor*29+run*11+i*7+s+2)
+        fit.position.set(x-s*.07, y+.61, z)
+        fit.rotation.y = -s*Math.PI/2 })
       }
       // Higher floors need only a dark pane and a sill.
       for (let floor=4; floor<storeys; floor++) {
@@ -56,6 +60,9 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
       about(g, 'road-passage-riser', () => { passageRiser(g, x, s, z-.84, height+2.6, iron, run*40+i*2+(s+1)/2) })
     }
   }
+  // Slab edges stand out at every upper floor.
+  for (const s of [-1, 1]) for (let floor=1; floor<9 + ((run*2+s+3)%5); floor++)
+    about(g, 'road-passage-upper-walls', () => { box(g, [s*(half-.045), 2.84+floor*2.7, -length/2], [.09, .11, length-.04], '#8f887a') })
   for (let z=-1.1; z>-length; z-=3.45)
     about(g, 'road-passage-crossbar', () => { box(g,[0,2.524,z],[half*2,.056,.058],iron) })
 }

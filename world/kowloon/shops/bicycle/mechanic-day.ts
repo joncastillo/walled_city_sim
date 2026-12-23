@@ -57,7 +57,10 @@ export function cycleDay(room: T.Group) {
   })
 
   const COUNTER_TOP = .856
-  const tool = spanner(.24), cloth = rag('#c2b394')
+  const tool = spanner(.31), cloth = rag('#c2b394')
+  // The one he works with is a heavy one in bright steel, so its jaws read from the street.
+  const steel = new T.MeshStandardMaterial({ color: '#d5d8d6', roughness: .38, metalness: .45 })
+  tool.traverse(o => { if (o instanceof T.Mesh) { o.material = steel; o.scale.set(1, 1.6, 1.9) } })
   // The spoke key: a red grip that stands out of his fist while he trues.
   const spokeKey = new T.Mesh(new T.CylinderGeometry(.016, .013, .13, 8), new T.MeshStandardMaterial({ color: '#c93a2c', emissive: '#4a100a', roughness: .5 }))
   crew.add(tool, cloth, spokeKey)
@@ -120,12 +123,19 @@ export function cycleDay(room: T.Group) {
   key(21.9, null, over('R', at(TOOL_HOME, 0, .035), .8))
   // He holds it up to the light, turns it over, and slaps it twice into his other palm.
   const cup = (y: number) => g(own(-.07, y, -.3), [.7, .1, -.7], [0, 1, 0], .5)
-  const held = (y: number, roll: number) => g(own(.1, y, -.3), [-.5, .6, -.6], [-1, roll, 0], .85)
-  key(22.45, null, held(1.3, .2)); key(22.95, null, held(1.34, -.9))
-  key(23.4, cup(1.04), held(1.27, -.4)); key(23.65, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
-  key(23.95, cup(1.04), held(1.25, -.4)); key(24.2, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
-  key(24.7, null, g(own(.18, 1.02, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
-  key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
+  const held = (y: number, roll: number) => g(own(.2, y, -.36), [-.5, .6, -.6], [-1, roll, 0], .85)
+  key(22.45, null, held(1.17, .2)); key(22.95, null, held(1.2, -.9))
+  // Each slap comes down from high by his shoulder; the other hand gives under it and shuts on the steel.
+  const caught = (y: number) => g(own(-.07, y, -.3), [.7, .1, -.7], [0, 1, 0], 1)
+  const struck = g(own(.0, 1.06, -.31), [-1, -.25, -.4], [0, -1, 0], .85), wound = held(1.34, .3)
+  key(23.3, cup(1.05), wound); key(23.5, cup(1.07), wound)
+  key(23.66, caught(.98), struck); key(23.8, caught(.99), struck)
+  key(24.02, cup(1.07), wound); key(24.12, cup(1.07), wound)
+  key(24.28, caught(.98), struck); key(24.45, caught(.99), struck)
+  // And walks back to the bike with it laid over his shoulder.
+  const shouldered = g(own(.22, 1.34, -.14), [-.2, .9, .35], [-1, -.2, .2], .9)
+  key(24.85, null, shouldered)
+  key(25.6, null, shouldered)
   // Left hand on the frame; the right pulls the spanner round in strokes.
   const brace = () => g(at(v(-.26, .9, 2.14)), [.2, -.5, -1], [0, -1, .1], .75) // on the front tyre
   // The hand goes round the nut on its arc, so the jaw stays on it.
@@ -287,7 +297,11 @@ export function cycleDay(room: T.Group) {
       // Its jaw points along his fingers, on the nut towards the axle.
       const nut = t > 26.4 && t < 35.4 ? CRANK.clone().add(v(0, 0, .09)) : null
       const along = swapped ? v(.15, -1, .1) : nut ? nut.sub(tool.position) : self.bones.handR.localToWorld(v(0, -.16, 0)).sub(self.bones.handR.getWorldPosition(v())).applyQuaternion(crew.getWorldQuaternion(new T.Quaternion()).invert())
-      tool.quaternion.setFromUnitVectors(v(1, 0, 0), along.normalize())
+      along.normalize()
+      // Over his shoulder, it lies back from his fist, and comes down again round the outside, clear of his face.
+      const laid = ease((t - 24.45) / .4) * ease((26.6 - t) / .4), round = Math.PI * ease((t - 25.6) / .7)
+      along.lerp(v(Math.sin(round), .28 - .6 * ease((t - 25.6) / .7), Math.cos(round)).applyAxisAngle(v(0, 1, 0), mechanic.root[2]).normalize(), laid).normalize()
+      tool.quaternion.setFromUnitVectors(v(1, 0, 0), along)
       tool.position.addScaledVector(along, .06)
     } else {
       tool.position.copy(TOOL_HOME)

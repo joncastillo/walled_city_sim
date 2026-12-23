@@ -41,7 +41,7 @@ function leaf(long: number, r: () => number) {
   return g.rotateX(-Math.PI / 2)
 }
 
-export function flightLitter(seed: number, entry: number, low: number, rise: number, wall: number) {
+export function flightLitter(seed: number, entry: number, low: number, rise: number, wall: number, drifted = false) {
   const r = random(seed), parts: T.BufferGeometry[] = [], leaves: T.BufferGeometry[] = []
   const put = (geometry: T.BufferGeometry, color: string, x: number, y: number, z: number, spread?: number) => {
     geometry.rotateY(r() * 7)
@@ -84,6 +84,14 @@ export function flightLitter(seed: number, entry: number, low: number, rise: num
       const [x, z] = spot()
       put(leaf(.03 + r() * .045, r), ['#9a8044', '#776032', '#a8903c', '#67693e'][Math.floor(r() * 4)], x, y, z, .4)
       leaves.push(parts.pop()!)
+    }
+    // Where no broom reaches, leaves and crumbs heap into the angle of riser and wall.
+    for (let i = drifted ? Math.floor(12 + r() * r() * 34) : 0; i > 0; i--) {
+      const out = r() * r(), along = r() * r()
+      put(leaf(.038 + r() * .045, r), ['#b08a48', '#8c6434', '#c2a25c', '#705a34'][Math.floor(r() * 4)], back + .02 + out * .17, y + r() * .022 * (1 - out) * (1 - along), wall + .03 + along * .34, .3)
+      leaves.push(parts.pop()!)
+      const size = .002 + r() * .006
+      put(new T.TetrahedronGeometry(size).scale(1, .5, 1), '#5a5040', back + .012 + r() * .08, y + size * .2, wall + .01 + r() * r() * .26)
     }
   }
   const out = new T.Group()

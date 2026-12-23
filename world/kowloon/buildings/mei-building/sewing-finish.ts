@@ -8,6 +8,7 @@ import { scan } from '../../../../materials/scans'
 import { frosted, scanned, type Look } from './brothel-finish'
 import { shell2fParts, tagShell } from './brothel-finish'
 import { floorY } from './plan'
+import { paint } from '../../../../components/architecture/b1-parts/paint-skin'
 import { wearStore } from './corner-wear'
 import { wearWorkshop } from './workshop-wear'
 
@@ -74,5 +75,7 @@ export function sewingSurfaces(parent: T.Object3D) {
   })
   wearStore(g)
   wearWorkshop(g)
+  // The painted ribs of the old pressed glass.
+  paint(g, { picture: 'windowglass', span: .5, mix: .85, mode: 'shade' }, name => name === 'sh3-glass')
   parent.add(g)
 }

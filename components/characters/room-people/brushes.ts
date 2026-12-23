@@ -13,6 +13,9 @@ import c from './brush-c-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const motions = { a, b, c }
+// Pale twine and red-handled shears, to stand out from the fibre and the bench.
+const twine = new T.MeshStandardMaterial({ color: '#f2ead2', emissive: '#4a463a', roughness: .8 })
+const painted = new T.MeshStandardMaterial({ color: '#a8321f', roughness: .5 })
 
 // phase shifts the small strokes, so no two work in step.
 // late keeps a pair out of step with the next; phase the small strokes of one person.
@@ -26,9 +29,12 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       const blade = new T.Mesh(new T.BoxGeometry(.008, .004, .11), steel)
       blade.position.set(0, side * .002, .04)
       const arm = new T.Group()
-      arm.add(blade)
+      const ring = new T.Mesh(new T.TorusGeometry(.018, .0055, 6, 14).rotateX(Math.PI / 2), painted)
+      ring.position.set(side * .012, 0, -.032)
+      arm.add(blade, ring)
       shears.add(arm)
     }
+    shears.scale.setScalar(1.35)
     const bundle = new T.Group()
     for (let i = 0; i < 12; i++) {
       const stem = new T.Mesh(new T.CylinderGeometry(.004, .004, .13, 5), fibre)
@@ -36,7 +42,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       bundle.add(stem)
     }
     // The thread and tuft being drawn through, and what the shears cut off.
-    const thread = rod(.0014, fibre), tuft = new T.Group()
+    const thread = rod(.0028, twine), tuft = new T.Group()
     for (let i = -2; i <= 2; i++) {
       const stem = new T.Mesh(new T.CylinderGeometry(.0022, .0022, .09, 4), fibre)
       stem.rotation.z = i * .12
@@ -48,6 +54,13 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       bit.rotation.set(i * 1.9, i * 2.7, i)
       return bit
     })
+    // The threader's brush, filling with each tuft drawn through, and the finished ones stacked beside it.
+    const filling = brushHead(), finished = [brushHead(), brushHead()]
+    finished.forEach((brush, i) => brush.position.set(-.25, .775 + i * .05, .36))
+    if (role === 'a') g.add(filling, ...finished)
+    // The tufts on a brush head, a row at a time from one end.
+    const tufts = (brush: T.Group) => brush.children.slice(1).sort((x, y) => x.position.x - y.position.x)
+    const planted = tufts(filling), standing = tufts(own)
     g.add(passed, own, shears, bundle, thread.mesh, tuft, ...clippings)
     const L = new T.Vector3(), R = new T.Vector3(), q = new T.Vector3()
     const palm = (side: 'L' | 'R', out: T.Vector3) => {
@@ -70,8 +83,8 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
           // Draw a tuft through: down to the hole, pull up and out.
           const u = (beatTime * .8) % 1, pull = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
           drawing = work
-          right.y += .1 * pull * work
-          right.x += .07 * pull * work
+          right.y += .17 * pull * work
+          right.x += .14 * pull * work
           left.x += .008 * Math.sin(beatTime * 5) * work
         } else if (busy) {
           // Snip along the tips, then turn the head.
@@ -137,7 +150,25 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       const tapping = role === 'a' ? during('inspect', 'ease') : 0
       thread.mesh.visible = tuft.visible = drawing > .2
       tuft.position.copy(R)
-      thread.between(q.copy(L).add(new T.Vector3(-.02, .045, .02)), R)
+      if (role === 'a') {
+        // In the left hand while being threaded, on the bench otherwise, then onto the stack and a bare one taken.
+        const held = at < start('give') ? ease((start('give') - at) / .5) : ease((at - start('work') - .5) / .6)
+        const stacked = ease((at - start('ease')) / 1) * (at < start('work') ? 1 : 0)
+        filling.position.set(-.03, .775, .37).lerp(q.copy(L).add(new T.Vector3(.01, .015, .01)), held)
+        filling.position.lerp(finished[1].position, stacked)
+        filling.position.y += .08 * Math.sin(Math.PI * stacked)
+        const pulls = (from: number, most: number) => Math.floor(Math.min(most, Math.max(0, at - from - 1.2)) * .8)
+        const count = 3 + (at >= start('work') ? pulls(start('work'), 8) : 6 + pulls(0, 7))
+        planted.forEach((stem, i) => stem.visible = i < count)
+        thread.between(q.copy(filling.position).add(new T.Vector3(-.07 + .01 * count, .03, 0)), R)
+      }
+      // Ragged until the shears have been along it: each tuft comes down to length in turn.
+      const trimmed = (((at - start(role === 'c' ? 'tap' : 'work')) % length + length) % length) / 16
+      standing.forEach((stem, i) => {
+        const long = 1 + .7 * (1 - ease(trimmed * standing.length - i))
+        stem.scale.y = long
+        stem.position.y = .0125 + .0375 * long
+      })
       clippings.forEach((bit, i) => {
         bit.visible = role !== 'a' && cutting > .9
         // Each falls from the tips to the bench while the shears go, and lies there between cuts.

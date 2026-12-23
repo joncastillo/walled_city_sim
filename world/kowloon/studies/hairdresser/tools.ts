@@ -1,31 +1,16 @@
 import { sections } from '../../shops/shared/said'
 import * as T from 'three'
-import { box, rod, wire } from '../../../../engine/objects'
-import { clipper, comb, combFinish, handMirror } from '../../../../components/props/barber-tools'
+import { rod, wire } from '../../../../engine/objects'
+import { clipper, comb, combFinish, handMirror, razor, scissors, strop } from '../../../../components/props/barber-tools'
 
 // The barber's own kit, left where the last customer finished. All small, all loose.
 export function barberTools(room: T.Group, x: number, top: number, r: () => number) {
   const said = sections(room)
   const steel = new T.MeshStandardMaterial({ color: '#b9bcb6', roughness: .28, metalness: .9, envMapIntensity: .8 })
-  const black = new T.MeshStandardMaterial({ color: '#1c1b19', roughness: .45, metalness: 0 })
-  const red = new T.MeshStandardMaterial({ color: '#9b2a22', roughness: .45, metalness: 0 })
-  const wood = new T.MeshStandardMaterial({ color: '#5a3a22', roughness: .6, metalness: 0 })
   const put = (g: T.Object3D, at: [number, number, number], yaw: number) => { g.position.set(...at); g.rotation.y = yaw; room.add(g); return g }
 
-  // Scissors lying half open, one ring red and one black.
-  const scissors = new T.Group()
-  for (const s of [-1, 1]) {
-    const blade = box(scissors, [.055, 0, s * .004], [.11, .0035, .011], steel)
-    blade.rotation.y = s * .11
-    const shank = box(scissors, [-.02, 0, s * .012], [.06, .004, .008], steel)
-    shank.rotation.y = -s * .16
-    const ring = new T.Mesh(new T.TorusGeometry(.017, .0045, 6, 18), s > 0 ? red : black)
-    ring.rotation.x = Math.PI / 2
-    ring.position.set(-.075, 0, s * .026)
-    scissors.add(ring)
-  }
-  rod(scissors, [.0, -.003, 0], [.0, .004, 0], .005, steel, 10)
-  put(scissors, [x + .02, top + .005, -.945], .55)
+  // Scissors lying half open, clear of the roller tray.
+  put(scissors(), [x + .035, top, -.972], .12)
 
   said('shop-scissors')
   // Two combs and a clipper with its cord.
@@ -43,13 +28,9 @@ export function barberTools(room: T.Group, x: number, top: number, r: () => numb
   // A hand mirror face down and a cut-throat razor beside its strop.
   put(handMirror(), [x - .035, top, .79], Math.PI / 2 - .25)
   said('shop-hand-mirror')
-  const razor = new T.Group()
-  box(razor, [0, .006, 0], [.085, .012, .012], wood)
-  const blade = box(razor, [.063, .012, .004], [.06, .002, .012], steel)
-  blade.rotation.y = .5
-  put(razor, [x + .01, top + .006, 1.06], 1.1 + r() * .3)
-  const strop = box(room, [x - .08, 1.12, 1.6], [.04, .5, .004], wood)
-  strop.rotation.z = .02
-  rod(room, [x - .08, 1.38, 1.6], [x - .08, 1.44, 1.6], .012, steel, 8)
+  put(razor(), [x + .08, top, -.37], 1.25 + r() * .1)
+  const hung = strop(.4)
+  put(hung, [x - .075, 1.44, 1.6], 0)
+  rod(room, [x - .165, 1.44, 1.6], [x - .075, 1.44, 1.6], .0045, steel, 8)
   said('shop-razor')
 }

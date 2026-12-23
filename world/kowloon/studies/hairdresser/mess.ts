@@ -10,6 +10,9 @@ import { enamel } from '../../../../components/signs/enamel'
 import { shrine } from '../../../../components/household/shrine'
 import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
+import { tinLid } from '../../../../components/props/biscuit-tin'
+import { shopFinish } from '../../../../materials/shop-finish'
+import { pail } from '../../../../components/household/pail'
 import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
 import { hairCurler } from '../../../../components/props/hair-curler'
@@ -76,11 +79,34 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   room.add(towel)
 
   said('shop-folded-towels')
-  for (const [i, z] of [-.95, -.1, .88].entries()) {
+  for (const [i, z] of [-.95, .112, .91].entries()) {
     const low = .606
-    if (i === 0) { const tin = new T.Mesh(new T.CylinderGeometry(.05, .05, .06, 18), plastic('#a8392c', .5)); tin.position.set(x + .01, low + .03, z); room.add(tin) }
-    if (i === 1) { const bowl = new T.Mesh(new T.SphereGeometry(.09, 16, 10, 0, 6.3, 0, 1.45), plastic('#7fa7a0', .4)); bowl.material.side = T.DoubleSide; bowl.scale.y = .55; bowl.position.set(x, low + .04, z); room.add(bowl) }
-    if (i === 2) for (let k = 0; k < 5; k++) { const rag = box(room, [x + (r() - .5) * .04, low + .006 + k * .012, z], [.22 + r() * .03, .01, .17 + r() * .03], ['#c9c2b0', '#b4bcc4', '#d4cdb8'][k % 3]); rag.rotation.y = (r() - .5) * .5 }
+    const lathe = (finish: T.Material, profile: number[][], at: number) => {
+      const one = new T.Mesh(new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 40), finish)
+      one.position.set(x + .01, low + .001, at)
+      room.add(one)
+      return one
+    }
+    if (i === 0) {
+      lathe(shopFinish('tinart', .34, .25, '#d8d4c8', .15), [[0, 0], [.048, 0], [.05, .003], [.05, .056]], z)
+      const lid = tinLid(.05)
+      lid.position.set(x + .01, low + .066, z)
+      room.add(lid)
+    }
+    // An enamel basin with a rolled rim.
+    if (i === 1) {
+      lathe(shopFinish('mouldplastic', .16, 0, '#cfe8df', .12), [[0, .004], [.05, .002], [.056, 0], [.06, .004], [.088, .048], [.097, .052], [.098, .058], [.092, .058], [.083, .051], [.054, .01], [0, .009]], z)
+      const rim = new T.Mesh(new T.TorusGeometry(.095, .0033, 8, 48), shopFinish('mouldplastic', .2, 0, '#2a4c8c', .1))
+      rim.rotation.x = Math.PI / 2
+      rim.position.set(x + .01, low + .058, z)
+      room.add(rim)
+    }
+    if (i === 2) for (let k = 0; k < 5; k++) {
+      const rag = new T.Mesh(new RoundedBoxGeometry(.22 + r() * .03, .012, .17 + r() * .03, 3, .0055), shopFinish('ledgercloth', .95, 0, ['#e8e0ca', '#c4d0dc', '#ece4cc'][k % 3], .6))
+      rag.position.set(x + (r() - .5) * .04, low + .007 + k * .0118, z)
+      rag.rotation.y = (r() - .5) * .5
+      room.add(rag)
+    }
   }
   said('shop-shelf-odds')
   // A window air conditioner over the doorway and a conduit along the ceiling.
@@ -119,15 +145,11 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   room.add(small)
   said('shop-salon-fan')
   // A bucket leaning in the back corner and a cord looped along the wall to a socket.
-  const bucket = new T.Mesh(new T.CylinderGeometry(.16, .12, .27, 24, 1, true), plastic('#3f6b4c', .45))
-  bucket.material.side = T.DoubleSide
-  bucket.position.set(-layout.depth + .21, .14, -layout.width / 2 + .2)
-  bucket.rotation.z = .12
+  const bucket = pail('#4f8a68')
+  // In the fitted shop the open street door covers the corner, so it stands under the counter.
+  bucket.position.set(-layout.depth + .19, .001, fitted ? .3 : -layout.width / 2 + .2)
+  bucket.rotation.y = .7
   room.add(bucket)
-  const lip = new T.Mesh(new T.TorusGeometry(.16, .011, 6, 28), bucket.material)
-  lip.rotation.x = Math.PI / 2
-  lip.position.set(bucket.position.x - .017, .27, bucket.position.z)
-  room.add(lip)
   said('shop-salon-bucket')
   const back = -layout.depth + .012
   wire(room, [[back, 2.2, .9], [back, 2.07, .85], [back, 1.975, .76], [back, 1.975, .66], [back + .016, 2.028, .614]], .006, '#2a2723')

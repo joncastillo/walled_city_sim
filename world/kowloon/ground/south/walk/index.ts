@@ -1,3 +1,5 @@
+import { canvasMap } from '../../../../../materials/canvas-map'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { sections } from '../../../shops/shared/said'
 import { delivery } from './delivery'
 import { exitElevation } from './exit-front'
@@ -227,16 +229,57 @@ function groundBay(g: T.Group, x: number, width: number, z: number, facing: numb
   }
 }
 
+// A slat bench on steel legs: paint worn off where people sit, nails, stretchers and feet on tiles.
+function slatBench(g: T.Group, bench: { west: number, east: number, north: number, south: number }, iron: T.Material) {
+  const length = bench.east - bench.west, middle = (bench.west + bench.east) / 2
+  const r = random(2207)
+  const grain = canvasMap(512, 64, c => {
+    c.fillStyle = '#7a5b40'
+    c.fillRect(0, 0, 512, 64)
+    for (let i = 0; i < 90; i++) {
+      c.strokeStyle = i % 3 ? '#3c281a66' : '#c5a37a55'
+      c.lineWidth = .6 + r() * 1.8
+      const y = r() * 64
+      c.beginPath(); c.moveTo(0, y)
+      c.bezierCurveTo(170, y + (r() - .5) * 9, 340, y + (r() - .5) * 9, 512, y + (r() - .5) * 6)
+      c.stroke()
+    }
+    // Rubbed pale in the middle, grimy at both ends.
+    const worn = c.createRadialGradient(256, 32, 8, 256, 32, 170)
+    worn.addColorStop(0, '#d9bc9066'); worn.addColorStop(1, '#d9bc9000')
+    c.fillStyle = worn
+    c.fillRect(0, 0, 512, 64)
+    for (const x of [0, 482]) { c.fillStyle = '#1f160e77'; c.fillRect(x, 0, 30, 64) }
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = '#2a1c1055'
+      c.beginPath(); c.arc(r() * 512, r() * 64, .8 + r() * 3, 0, 7); c.fill()
+    }
+  })
+  const wood = new T.MeshLambertMaterial({ map: grain })
+  for (let i = 0; i < 4; i++) {
+    const z = bench.north + .055 + i * .128
+    const slat = new T.Mesh(new RoundedBoxGeometry(length - .012 * r(), .042, .108, 2, .009), wood)
+    slat.position.set(middle + (r() - .5) * .02, .44 + (r() - .5) * .005, z)
+    slat.rotation.y = (r() - .5) * .012
+    g.add(slat)
+    for (const x of [bench.west + .08, bench.east - .08]) for (const dz of [-.025, .025])
+      rod(g, [x, .46, z + dz], [x, .464, z + dz], .0065, '#3a2d24', 8)
+  }
+  for (const x of [bench.west + .08, bench.east - .08]) {
+    for (const z of [bench.north + .05, bench.south - .05]) {
+      box(g, [x, .22, z], [.045, .44, .045], iron)
+      box(g, [x, .012, z], [.072, .024, .072], '#5a4636')
+    }
+    box(g, [x, .405, (bench.north + bench.south) / 2], [.05, .03, bench.south - bench.north - .04], iron)
+    box(g, [x, .14, (bench.north + bench.south) / 2], [.022, .022, bench.south - bench.north - .09], iron)
+  }
+  box(g, [middle, .14, (bench.north + bench.south) / 2], [length - .17, .022, .022], iron)
+}
+
 function dressing(g: T.Group, iron: T.Material) {
   const [bench, crates, bins] = streetFurniture
   const said = sections(g)
-  for (const x of [bench.west + 0.08, bench.east - 0.08]) {
-    for (const z of [bench.north + 0.05, bench.south - 0.05])
-      box(g, [x, 0.22, z], [0.055, 0.44, 0.055], iron)
-  }
-  for (let i = 0; i < 4; i++)
-    box(g, [(bench.west + bench.east) / 2, 0.44, bench.north + 0.055 + i * 0.128],
-      [bench.east - bench.west, 0.045, 0.105], '#846950')
+  slatBench(g, bench, iron)
   said('shop-bench')
   delivery(g, crates.west, crates.north)
   for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) {
