@@ -91,3 +91,4 @@ No database login: every line below still needs its score, note and image record
 | shop-kam-kee | 75.0% | Lifted the black bake and dark walls so the shop reads; still a dim room |
 | shop-meat-drum | 80.0% | No change: drum of cut meat and gas bottles on the lane read well |
 | shop-pig-carcass | 60.0% | Hung pair moved clear of the cold door; pale skin still looks smooth like plastic |
+| shop-butcher-chopper | 65.0% | No change: figure stands at the block; plain face and clothes, seen mostly from behind |
