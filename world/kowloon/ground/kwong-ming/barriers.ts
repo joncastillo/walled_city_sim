@@ -4,6 +4,7 @@ import { carton } from '../../../../components/props/carton'
 import { slatCrate } from '../../../../components/props/slat-crate'
 import { box, paint, random, rod } from '../../../../engine/objects'
 import { bag, rubbishPile } from '../../../../components/props/rubbish'
+import { bambooPole } from '../../../../components/props/bamboo-pole'
 import { oilDrum } from '../../../../components/props/oil-drum'
 import { sack } from '../../../../components/props/sack'
 import { foldGate } from './fold-gate'
@@ -88,9 +89,10 @@ export function barriers(g: T.Group) {
     g.add(tag(drum, 'lane-junk-drums'))
   }
   const poles = g.children.length
-  rod(g, [x + .12, .1, z + 1.02], [x - .28, 2.1, z + .5], .03, '#5d4a30')
-  rod(g, [x + .05, .1, z - .25], [x - .3, 2.25, z - .9], .024, '#6a563a')
-  rod(g, [x - .15, 1.62, z - .95], [x - .15, 1.7, z + .95], .02, '#3f3a32')
+  bambooPole(g, [x + .12, .02, z + 1.02], [x - .28, 2.1, z + .5], .03, { seed: 3, lash: [.78] })
+  bambooPole(g, [x + .42, .02, z - .98], [x - .1, 2.3, z - 1.07], .028, { seed: 4, lash: [.71] })
+  bambooPole(g, [x + .3, .02, z - 1.04], [x - .2, 1.95, z - 1.09], .022, { seed: 6 })
+  bambooPole(g, [x - .15, 1.62, z - .95], [x - .15, 1.7, z + .95], .022, { seed: 5, lash: [.06, .9] })
   for (const part of g.children.slice(poles)) tag(part, 'lane-junk-poles')
   about(g, 'lane-sack', () => sack(g, [x + .2, .24, z - .62], [.5, .46, .42], [.1, -.3, -.12], 5))
 }
