@@ -76,7 +76,7 @@ function atTable(who: PersonName, clothes: Clothes, clip: Clip) {
 }
 
 // Each turn a tile is drawn from the wall, looked at and put out in the middle, where it stays for the round.
-function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
+function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false) {
   const person = living(who, clothes, clip), { g, self, motion, run } = person
   const back = new T.MeshStandardMaterial({ color: '#2f7a52', roughness: .5 })
   // Ivory faces on a green back, a little over size so a turn can be followed from across the room.
@@ -93,6 +93,10 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
     return mesh
   })
   g.add(stool(), drawn, ...discards)
+  // The tiles stirred round in the middle between rounds. One player carries them for both.
+  const loose = deals ? Array.from({ length: 28 }, tile) : []
+  if (deals) g.add(...loose)
+  const wash = clip.beats.find(beat => beat.pose === 'wash')!
   const at = new T.Vector3()
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
@@ -102,12 +106,18 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
       if (now.beat === 'see') right.x += .01 * Math.sin(held * 4) * work
       if (now.beat === 'chat') left.y += .035 * Math.sin(held * 3.4) * work
       if (now.beat === 'laugh') right.y += .018 * Math.sin(held * 12) * work
+      if (now.beat === 'wash') {
+        // Wide circles with both hands, against each other.
+        const u = held * 4.2
+        left.x += .07 * Math.cos(u) * work, left.z += .055 * Math.sin(u) * work
+        right.x -= .07 * Math.cos(u + 1.9) * work, right.z += .055 * Math.sin(u + 1.9) * work
+      }
     })
     const beat = now.beat, arrived = now.t >= now.travel
     const holding = beat === 'see' || beat === 'draw' && arrived || beat.startsWith('discard') && !arrived
     const laugh = beat === 'laugh' ? ease(now.t / .6) * ease((now.travel + now.hold - now.t) / .6) : 0
-    self.close('L', beat === 'chat' || beat === 'laugh' ? .1 : .3)
-    self.close('R', holding ? .65 : .25)
+    self.close('L', beat === 'chat' || beat === 'laugh' || beat === 'wash' ? .08 : .3)
+    self.close('R', holding ? .65 : beat === 'wash' ? .08 : .25)
     breathe(person, time, dt, beat === 'chat' ? 'talk' : beat, laugh)
     g.updateMatrixWorld(true)
     drawn.visible = holding || beat === 'draw'
@@ -118,7 +128,17 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
       drawn.position.set(at.x + .008, at.y - .014, at.z + .012)
     } else drawn.position.set(-.12, .77, .5)
     const clock = time % motion.duration
-    out.forEach((beat, i) => discards[i].visible = clock >= beat.start + beat.travel)
+    const washing = clock - wash.start - wash.travel * .8, over = wash.hold + wash.travel * .2
+    const stirring = washing > 0 && washing < over
+    out.forEach((beat, i) => discards[i].visible = clock >= beat.start + beat.travel && washing < 0)
+    loose.forEach((mesh, i) => {
+      mesh.visible = stirring
+      // Each drifts round at its own pace and is knocked about, some face up.
+      const turned = ease(washing / .8) * washing, angle = i * 2.4 + turned * (1.1 + .5 * (i % 3))
+      const out = .03 + .17 * Math.sqrt((i + .5) / 28) + .02 * Math.sin(turned * 3 + i)
+      mesh.position.set(out * Math.cos(angle), .746 + .004 * (i % 2), .7 + out * .8 * Math.sin(angle))
+      mesh.rotation.set(i % 4 ? Math.PI : 0, angle * 1.7 + i, 0)
+    })
   })
   return g
 }
@@ -260,7 +280,7 @@ const chef = { top: '#d9a05a', bottom: '#3f4047' }
 export const residents: Record<string, () => T.Object3D> = {
   homesit: () => atTable('keeper', keeper, tableA as Clip),
   homesit2: () => atTable('barber', neighbour, tableB as Clip),
-  homeplay: () => atMahjong('keeper', keeper, playA as Clip),
+  homeplay: () => atMahjong('keeper', keeper, playA as Clip, true),
   homeplay2: () => atMahjong('barber', neighbour, playB as Clip),
   homecook: () => cook('barber', chef),
   homecookmum: () => cook('mum', { top: '#c9b6a0', bottom: '#4a4650' }),
