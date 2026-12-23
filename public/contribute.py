@@ -24,7 +24,8 @@ There are two ways to fetch the project and send your work. Choose with --send, 
 Your AI login and keys never leave this computer. Nothing is installed and no admin rights are needed.
 The agent may only read and edit files inside that private copy. You see each task before it starts.
 Needs Python 3.8 or newer and Claude Code or Codex already signed in. Git is needed only for --send git.
-It also needs a script key. Sign in on the website, open Your contributions and press Make a script key.
+It also needs a key that links it to your account. Sign in on the website, open Your contributions and press
+Connect this computer. Copy the line it shows and run it.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
 import argparse, difflib, fnmatch, hashlib, json, os, platform, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
@@ -56,6 +57,7 @@ TOOLS = {
 # fresh input, cached input, output. Claude Code reports its own price.
 ASTRA = (8, .40, 40)
 WAIT = 300
+TURN = 0
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
 Do the task below and nothing else. Follow AGENTS.md. Read and change files only inside this folder.
@@ -108,8 +110,8 @@ def call(method, path, token=None, body=None, files=None):
         except ValueError:
             answer = {'error': 'The site answered %s' % error.code}
         if error.code == 401 and token:
-            stop('Cannot sign in to %s: the script key was not accepted.' % SITE,
-                 'Make a new key: sign in at %s/progress/contributions.html and press "Make a script key".' % SITE,
+            stop('Cannot sign in to %s: the key that links this computer to your account was not accepted.' % SITE,
+                 'Get a new one: sign in at %s/progress/contributions.html and press "Connect this computer".' % SITE,
                  'Then run: python contribute.py --key YOUR_KEY')
         if error.code == 403:
             stop('Cannot sign in to %s: %s.' % (SITE, answer.get('error', 'this account is blocked')))
@@ -185,27 +187,28 @@ def describe(has):
 
 
 def tick(found, chosen):
-    """A checkbox list in the terminal. Returns the ticked tools."""
-    names, chosen = list(TOOLS), [name for name in chosen if not found[name][1]]
+    """Ask which AI may work. When both are ready the person picks one of them or both. Returns the chosen tools."""
+    names = list(TOOLS)
+    ready = [name for name in names if not found[name][1]]
+    for name in names:
+        if found[name][1]:
+            print('\n%s cannot work yet. %s' % (TOOLS[name]['label'], found[name][1]))
+    if len(ready) == 1:
+        print('\n%s is ready and will do the work.' % TOOLS[ready[0]]['label'])
+        return ready
+    before = [name for name in chosen if name in ready]
+    usual = str(names.index(before[0]) + 1) if len(before) == 1 else '3'
+    print('\nBoth are ready on this computer. Which AI may work for the project?')
+    for number, name in enumerate(names, 1):
+        print('  %s. %s' % (number, TOOLS[name]['label']))
+    print('  3. Both, taking turns')
     while True:
-        print('\nWhich AI may work for the project? Tick one or both.')
-        for number, name in enumerate(names, 1):
-            print('  [%s] %s  %-37s %s' % ('x' if name in chosen else ' ', number, TOOLS[name]['label'], 'ready' if not found[name][1] else 'not ready'))
-        typed = input('Type a number to tick or untick it. Press Enter when you are done: ').strip()
-        if not typed and chosen:
-            return chosen
-        if not typed:
-            print('Tick at least one first.')
-        for part in typed.replace(',', ' ').split():
-            name = names[int(part) - 1] if part.isdigit() and 0 < int(part) <= len(names) else None
-            if not name:
-                print('Type 1 or 2.')
-            elif found[name][1]:
-                print('\n' + found[name][1])
-            elif name in chosen:
-                chosen.remove(name)
-            else:
-                chosen.append(name)
+        typed = input('Type 1, 2 or 3 and press Enter [%s]: ' % usual).strip().lower() or usual
+        if typed in ('1', '2'):
+            return [names[int(typed) - 1]]
+        if typed in ('3', 'both'):
+            return names
+        print('Type 1, 2 or 3.')
 
 
 def ask_budget():
@@ -271,12 +274,13 @@ def account(args):
     """The saved account. Its key is made on the website and stays in your home folder."""
     asking, budget = sys.stdin.isatty() and not args.yes, budget_from(args)
     if args.key or not SAVED.exists():
-        steps = ['Sign in at %s/progress/contributions.html' % SITE, 'Press "Make a script key" there and copy the key.']
+        steps = ['Sign in at %s/progress/contributions.html' % SITE, 'Press "Connect this computer" there and copy the line it shows.']
         if not args.key and asking:
-            print('\nThe script needs a key from the website.\n  1. %s\n  2. %s' % tuple(steps))
-        key = args.key or (input('Paste the key here: ').strip() if asking else '')
+            print('\nThis computer is not linked to your account yet.\n  1. %s\n  2. %s' % tuple(steps))
+        # The website shows a whole line to paste. Its last word is the key.
+        key = args.key or ((input('Paste the line or the key here: ').split() or [''])[-1] if asking else '')
         if not key:
-            stop('The script needs a key from the website.', *steps, 'Then run: python contribute.py --key YOUR_KEY')
+            stop('This computer is not linked to your account yet.', *steps, 'Then paste that line here and press Enter.')
         status, found = call('GET', 'me', key)
         if status != 200:
             stop('Cannot sign in: ' + found['error'])
@@ -310,6 +314,9 @@ def choose(args, me):
         for name in before:
             if name not in ready:
                 print('Skipping %s. %s' % (TOOLS[name]['label'], found[name][1]))
+        for name in ready:
+            if name not in before:
+                print('%s is ready on this computer too. To use it as well, run: python contribute.py choose' % TOOLS[name]['label'])
         return {name: found[name][0] for name in before if name in ready}
     elif not ready:
         stop(*[found[name][1] for name in TOOLS])
@@ -319,7 +326,7 @@ def choose(args, me):
         chosen = tick(found, before)
     me['tools'] = chosen
     save(me)
-    print('Working with: ' + ', '.join(TOOLS[name]['label'] for name in chosen))
+    print('Working with: ' + ' and '.join(TOOLS[name]['label'] for name in chosen) + (', taking turns' if len(chosen) > 1 else ''))
     return {name: found[name][0] for name in chosen}
 
 
@@ -659,7 +666,10 @@ def one(args, me, have, has):
         return 'full'
     if status != 200:
         stop('Cannot take a task: ' + task['error'])
-    name = task['needs'] if task.get('needs') in have else next(iter(have))
+    # With both chosen they take turns: from task to task, and from one agent to the next when several work at once.
+    global TURN
+    name = task['needs'] if task.get('needs') in have else list(have)[(SLOT + TURN) % len(have)]
+    TURN += 1
     label, model = TOOLS[name]['label'], args.model or TOOLS[name]['model']
     print('\nTask: %s\n\n%s\n' % (task['title'], task['brief']))
     if not args.yes and input('Let %s do this task now? [y/N] ' % label).strip().lower() not in ('y', 'yes'):
@@ -831,7 +841,7 @@ def page(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', nargs='?', default='run', choices=['run', 'work', 'check', 'choose', 'status', 'page'])
-    parser.add_argument('--key', help='script key, made on your contributions page on the website; needed on first use')
+    parser.add_argument('--key', help='the key that links this computer to your account, from Connect this computer on your contributions page; needed on first use')
     parser.add_argument('--tool', action='append', choices=list(TOOLS), help='which AI may work; give it twice for both')
     parser.add_argument('--weekly-tokens', type=int, help='most tokens to give each week')
     parser.add_argument('--weekly-usd', type=float, help='most US dollars to give each week, counted at API prices')

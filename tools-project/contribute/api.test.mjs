@@ -146,10 +146,12 @@ test('game feedback keeps its category, place and position', async () => {
   const report = { place: 'Kwong Ming Street', text: 'Mei walks through the fruit stall here.', x: 1.25, y: 0, z: -4.5, facing: 90 }
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'weather' } })).status, 400)
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene' } })).status, 400)
-  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'bug' } })).status, 201)
+  // A report can point at the thing the person clicked in the game.
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'bug', tx: 2.5, ty: 1.1, tz: -4, target: 'Fruit stall (lane-fruit)' } })).status, 201)
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'dialog', x: 'east' } })).status, 201)
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene', basis: 'visited', source: 'Visited in 1988' } })).status, 201)
   const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.deepEqual([rows[0].tx, rows[0].ty, rows[0].tz, rows[0].target, rows[1].tx, rows[1].target], [2.5, 1.1, -4, 'Fruit stall (lane-fruit)', null, null])
   assert.deepEqual(rows.map(row => [row.category, row.place, row.x, row.y, row.z, row.facing]),
     [['bug', 'Kwong Ming Street', 1.25, 0, -4.5, 90], ['dialog', 'Kwong Ming Street', null, 0, -4.5, 90], ['scene', 'Kwong Ming Street', 1.25, 0, -4.5, 90]])
 })

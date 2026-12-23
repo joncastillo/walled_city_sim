@@ -1,0 +1,118 @@
+"""Send the scene database off the TX2. Cron runs this every hour. See docs-project/scene-database.md#backups.
+
+It makes a fresh copy of the records, zips it and sends it under the day's name, so the store holds the newest
+copy of each day. It sends only the files the store does not have yet. Files are named by their content, so a
+name that was sent never needs sending again. Works with Python 3.6 and nothing else installed.
+"""
+import gzip, hashlib, json, os, shutil, sqlite3, sys, time, urllib.error, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HOME = Path(os.environ.get('OFFSITE_HOME') or str(Path.home() / 'kowloon-offsite'))
+URL = (os.environ.get('OFFSITE_URL') or 'https://kowloon.joncastillo.dev/api/backup').rstrip('/')
+ROOT = Path(os.environ.get('SCENE_ROOT') or '/mnt/sda/kowloon-db')
+COPIES = Path(os.environ.get('SCENE_BACKUPS') or str(Path.home() / 'kowloon-db-backups'))
+LIVE, FILES, STATE = ROOT / 'data' / 'scenes.sqlite', ROOT / 'data' / 'files', HOME / 'sent.json'
+
+
+def call(method, name='', data=None):
+    headers = {'authorization': 'Bearer ' + (HOME / 'key').read_text().strip(), 'user-agent': 'kowloon-offsite/1'}
+    if data is not None:
+        headers['content-type'] = 'application/octet-stream'
+    request = urllib.request.Request(URL + name, data, headers, method=method)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=600) as found:
+                return json.load(found)
+        except urllib.error.HTTPError as error:
+            if error.code < 500 or attempt == 2:
+                raise SystemExit('%s %s: %s %s' % (method, name, error.code, error.read().decode(errors='replace')[:200]))
+        except (urllib.error.URLError, OSError) as error:
+            if attempt == 2:
+                raise SystemExit('%s %s: %s' % (method, name, error))
+        time.sleep(5 * (attempt + 1))
+    raise SystemExit('%s %s: no answer' % (method, name))
+
+
+def listed(prefix):
+    names, cursor = [], ''
+    while True:
+        found = call('GET', '?prefix=' + prefix + ('&cursor=' + cursor if cursor else ''))
+        names += [item['name'] for item in found['objects']]
+        cursor = found['cursor']
+        if not cursor:
+            return names
+
+
+def records(target):
+    """A copy of the records that is whole: made while no writer can change the file. Returns False to use the daily copy."""
+    db = sqlite3.connect('file:%s?mode=ro' % LIVE, uri=True, timeout=60)
+    try:
+        if db.execute('pragma journal_mode').fetchone()[0].lower() == 'wal':
+            return False
+        # A reader's lock keeps writers out of the file until the copy is done.
+        db.execute('begin')
+        db.execute('select count(*) from sqlite_master').fetchone()
+        shutil.copyfile(str(LIVE), str(target))
+    finally:
+        db.rollback()
+        db.close()
+    check = sqlite3.connect(str(target))
+    try:
+        return check.execute('pragma quick_check').fetchone()[0] == 'ok'
+    finally:
+        check.close()
+
+
+def main():
+    HOME.mkdir(parents=True, exist_ok=True)
+    try:
+        state = json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        # The list of what was sent is rebuilt from the store itself.
+        state = {'files': [name[6:] for name in listed('files/')], 'db': {}}
+    said = []
+    copy, day = HOME / 'records.sqlite', time.strftime('%Y%m%d', time.gmtime())
+    try:
+        fresh = records(copy)
+    except sqlite3.Error as error:
+        fresh = False
+        print('Fresh copy failed, using the daily one:', error, file=sys.stderr)
+    if not fresh:
+        daily = sorted(COPIES.glob('scenes-*.sqlite'))
+        if daily:
+            shutil.copyfile(str(daily[-1]), str(copy))
+            day = daily[-1].stem[7:]
+    if copy.exists():
+        data = copy.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        if state['db'].get(day) != digest:
+            packed = gzip.compress(data, 6)
+            call('PUT', '/db/scenes-%s.sqlite.gz' % day, packed)
+            state['db'] = {day: digest}
+            said.append('records sent, %.1f MB zipped' % (len(packed) / 2 ** 20))
+        copy.unlink()
+    have = set(state['files'])
+    todo = sorted(name for name in os.listdir(str(FILES)) if len(name) == 64 and name not in have)
+
+    def send(name):
+        call('PUT', '/files/' + name, (FILES / name).read_bytes())
+        return name
+    try:
+        with ThreadPoolExecutor(4) as pool:
+            for count, name in enumerate(pool.map(send, todo), 1):
+                have.add(name)
+                if count % 200 == 0:
+                    state['files'] = sorted(have)
+                    STATE.write_text(json.dumps(state))
+    finally:
+        state['files'] = sorted(have)
+        STATE.write_text(json.dumps(state))
+    if todo:
+        said.append('%s new files sent' % len(todo))
+    if said:
+        print(time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), ', '.join(said), '(%s files kept off site)' % len(have), flush=True)
+
+
+if __name__ == '__main__':
+    main()

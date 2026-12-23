@@ -141,8 +141,40 @@ Set `SCENE_ROOT` and `SCENE_BACKUPS` to change the folders.
 The service copies the database once per UTC day to
 `~/kowloon-db-backups` on the internal storage and keeps 14 copies. New
 files are copied to `files` in the same folder each hour while at least
-2 GB stays free. The live data is on the external disk. Copy the backups
-to another machine from time to time, since both disks are in one place.
+2 GB stays free. The live data is on the external disk.
+
+### Off-site copy
+
+Both disks are in one place, so the TX2 also sends a copy off site every
+hour, to the private R2 bucket `kowloon-db-backup` on Cloudflare.
+[offsite.py](../tools/workflow/database/offsite.py) does it from cron.
+
+- Records: it copies `scenes.sqlite` while no writer can change it, checks
+  the copy, zips it and sends it as `db/scenes-YYYYMMDD.sqlite.gz`. A later
+  hour replaces the same day's copy, so the bucket holds the newest copy
+  of each day. The bucket deletes copies older than 30 days.
+- Files: it sends only names the bucket does not have yet, as
+  `files/NAME`. A file is named by its content, so it never changes.
+- It talks to `/api/backup` on the game's Worker
+  ([backup.js](../tools-project/backup.js)) with its own key, the Worker
+  secret `BACKUP_KEY`. That key can add and read copies. It cannot delete.
+- On the TX2 the job lives in `~/kowloon-offsite`: `offsite.py`, the key
+  in `key` (readable by its owner only), what was sent in `sent.json`
+  and one line per run that sent something in `log.txt`.
+- One request carries up to 100 MB. When the zipped records pass that,
+  the upload must be split.
+
+Set it up on a new host:
+
+    mkdir -p ~/kowloon-offsite && chmod 700 ~/kowloon-offsite
+    # copy offsite.py there, and save the key in ~/kowloon-offsite/key with chmod 600
+    (crontab -l 2>/dev/null; echo '17 * * * * flock -n $HOME/kowloon-offsite/lock python3 $HOME/kowloon-offsite/offsite.py >> $HOME/kowloon-offsite/log.txt 2>&1') | crontab -
+
+To get a copy back, on any machine that has the key:
+
+    curl -H "authorization: Bearer KEY" https://kowloon.joncastillo.dev/api/backup?prefix=db/
+    curl -H "authorization: Bearer KEY" -o scenes.sqlite.gz https://kowloon.joncastillo.dev/api/backup/db/scenes-YYYYMMDD.sqlite.gz
+    curl -H "authorization: Bearer KEY" -o NAME https://kowloon.joncastillo.dev/api/backup/files/NAME
 
 To restore records, stop `kowloon-db`, replace `data/scenes.sqlite` with a
 backup, delete any `scenes.sqlite-journal` file beside it and start the

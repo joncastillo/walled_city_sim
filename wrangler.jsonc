@@ -11,7 +11,11 @@
     { "binding": "DB", "database_name": "kowloon-contributors", "database_id": "c8ae6b23-f115-4fde-b4bd-15588f9e52e9" },
     { "binding": "ACCOUNTS", "database_name": "shared-accounts", "database_id": "14ce29ab-87ba-42a5-aaaa-3ebb28bfe0cd" }
   ],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "kowloon-contributions" }],
+  // BACKUPS holds the off-site copies of the scene database. See docs-project/scene-database.md#backups.
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "kowloon-contributions" },
+    { "binding": "BACKUPS", "bucket_name": "kowloon-db-backup" }
+  ],
   // Ways to give money. Each method has a label and either a url ({amount} is filled in) or an address to copy.
   "vars": { "CONTRIBUTE_GIVE": { "currency": "USD", "amounts": [1, 5, 10, 25, 50, 100], "methods": [] } },
   "routes": [{ "pattern": "kowloon.joncastillo.dev", "custom_domain": true }]

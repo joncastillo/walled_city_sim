@@ -71,7 +71,7 @@ sequenceDiagram
 
 - The script is [contribute.py](../public/contribute.py), served at `/contribute.py`. It needs Python and Claude Code or Codex. Git is needed only for the git way of working below.
 - **Plain errors.** `python contribute.py check` tests each need and says what is missing: Claude Code, Codex, a tool that is not signed in, the site, or the account.
-- **Choosing the AI.** The first run shows two checkboxes: Claude Sonnet (via Claude Code CLI) and GPT Astra (via Codex CLI). A box that is not ready explains why. `choose` asks again.
+- **Choosing the AI.** The first run looks for Claude Code and Codex. With one ready it uses that one and says why the other cannot work. With both ready it asks: Claude Sonnet (via Claude Code CLI), GPT Astra (via Codex CLI), or both. With both they take turns, from task to task and from one agent to the next. `choose` asks again.
 - **A worker.** `python contribute.py work` keeps taking tasks from the queue until the budget is reached or the person stops it. With an empty queue it checks again every five minutes.
 - **Agents at once.** `work` can run several agents side by side, each on its own task and in its own copy. The person sets the number on their contributions page or with `--agents N`. Left on automatic, the script picks it: one agent for every 4 processor cores, every 4 GB of free memory and every 2 GB of free disk, up to 8. A number above what the computer suits is allowed with a warning.
 - **Only work the computer can do.** Each claim reports memory, the largest NVIDIA card, free disk and whether Blender and Node are installed. A task can set minimums (see the owner commands), and it is offered only to a computer that meets them.
@@ -94,8 +94,10 @@ sequenceDiagram
 - Token totals for today, this month, this year and all time, and a table by day. Days are UTC.
 - The weekly budget: tokens, US dollars or no limit.
 - How many agents work at once, or automatic.
-- Make a script key, to give to the script.
+- Connect this computer: makes the key that links the script to the account, shown as one line to copy and run.
 - Your settings: a nickname and a picture.
+
+**Feedback in the game.** The Feedback dialog offers the kind of report as pills: Bug, Inaccurate scene, Inaccurate dialog. Point at it lets the person click the exact thing in the scene. The report then carries that point (`tx`, `ty`, `tz`) and the thing's name (`target`), beside the place and where Mei stood.
 
 **Nickname and picture.** The username is for signing in. The nickname is the name others see: over the person's speech bubble in the game, in chat and beside their work. The person changes it in their settings as often as they like. An empty nickname shows the username. A nickname has 2 to 24 letters, digits, spaces or `. _ - '`. It cannot be a name someone else uses, and names starting with `vast` stay with the project's own workers.
 
