@@ -1,6 +1,7 @@
 import { about } from '../../../../../engine/tag'
 import * as T from 'three'
-import { box, glow, rod } from '../../../../../engine/objects'
+import { box, glow } from '../../../../../engine/objects'
+import { passageRiser } from './riser'
 import { passageLedge } from './ledge'
 import { gateHalfWidth as half } from '../shops/plan'
 
@@ -34,7 +35,7 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
         about(g, 'road-passage-windows', () => { box(g, [x-s*.012,y+.61,z], [.024,1.14,1.24], '#1b2828')
         box(g, [x-s*.05,y,z], [.1,.08,1.36], wall) })
       }
-      about(g, 'road-passage-riser', () => { rod(g,[x-s*.06,2.78,z-.84],[x-s*.06,height+2.6,z-.84],.043,iron,6) })
+      about(g, 'road-passage-riser', () => { passageRiser(g, x, s, z-.84, height+2.6, iron, run*40+i*2+(s+1)/2) })
     }
   }
   for (let z=-1.1; z>-length; z-=3.45)
