@@ -163,3 +163,4 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-toilet-pan | 76.0% | pan bedded in a raised cement step with arris, footrests on the step, flush pipe lifted to suit; DB record pending |
 | b1-2f-toilet-seated | 74.0% | varnished hardwood grain, worn patches to pale timber, fine scratches and gloss; DB record pending |
 | b1-2f-toilet-shower | 80.0% | red hand wheel, bib tap, wire soap tray with soap, green bloom and chalk on brass and pipe; DB record pending |
+| b1-2f-toilet-vent | 76.0% | one vent stopped with newspaper and a nailed tin patch, the other missing a louvre with cobweb; DB record pending |

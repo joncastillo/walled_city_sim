@@ -252,7 +252,7 @@ def vent(i, root):
     dark, grime = mat('ventdark', '#14110e', .95), mat('ventdust', '#26221d', .95)
     z = Z1 - .006
     random.seed(21 + i)
-    for x0, x1 in openings:
+    for side, (x0, x1) in enumerate(openings):
         # The depth is painted on: four reveals in shade running back to a smaller dark panel.
         d = .026
         outer = [(x1, y0), (x0, y0), (x0, y1), (x1, y1)]
@@ -269,11 +269,33 @@ def vent(i, root):
         for k in range(4):
             y = y0 + .012 + (y1 - y0 - .03) * k / 4
             sag = (random.random() - .5) * .005
+            # The two were never kept alike: one has lost a louvre and has another broken loose at one end.
+            if not side and k == 2:
+                continue
+            if not side and k == 1:
+                sag = -.021
             mesh(root, 'louvre', [(x0 + .008, y, z - .022), (x1 - .008, y + sag, z - .022), (x1 - .008, y + .024 + sag, z - .003), (x0 + .008, y + .024, z - .003),
                                   (x0 + .008, y + .008, z - .022), (x1 - .008, y + .008 + sag, z - .022)],
                  [(0, 1, 2, 3), (4, 5, 1, 0)], [[(0, 0), (.2, 0), (.2, .03), (0, .03)]] * 2, slat)
         for x in (x0 + (x1 - x0) * .32, x0 + (x1 - x0) * .7):
             tube(root, 'bar', [(x, y0 + .002, z - .026), (x + .003, y1 - .004, z - .026)], .0042, rust, 6)
+        if side:
+            # Someone has stopped the draught with a wad of newspaper, and nailed a tin patch over one corner.
+            paper = mat('newswad', '#a39a80', .95)
+            for k in range(26):
+                u, v = random.random(), random.random()
+                c = Vector((x0 + .03 + u * (x1 - x0) * .62, y0 + .02 + v * .06 * (1.2 - u), z - .02 - random.random() * .012))
+                s = .016 + random.random() * .018
+                pts = [c + Vector((math.cos(a) * s * random.uniform(.5, 1.3), math.sin(a) * s * random.uniform(.4, 1), random.uniform(-.008, .008))) for a in [math.tau * m / 5 for m in range(5)]]
+                mesh(root, 'wad', pts, [(0, 1, 2, 3, 4)], [[(p.x, p.y) for p in pts]], paper)
+            tin = mat('tinpatch', '#6e6a5e', .45, .6)
+            box(root, 'patch', (x1 - .085, y1 - .082, z - .033), (x1 - .006, y1 - .012, z - .029), tin, .001)
+            for px, py in ((x1 - .078, y1 - .075), (x1 - .014, y1 - .075), (x1 - .078, y1 - .019), (x1 - .014, y1 - .019)):
+                tube(root, 'nailhead', [(px, py, z - .037), (px, py, z - .032)], .004, rust, 8)
+        else:
+            # A cobweb's grey strands across the gap the louvre left.
+            for k in range(9):
+                tube(root, 'web', [(x0 + .02, y0 + .075 + random.random() * .03, z - .024), (x0 + .05 + random.random() * .12, y0 + .1 + random.random() * .05, z - .02)], .0005, mat('web', '#9a968c', .9), 3, False)
         # Dust lying on the sill and broken plaster along the edge.
         for k in range(14):
             px = x0 + random.random() * (x1 - x0 - .016)

@@ -176,6 +176,15 @@ const tarnish = `
   wearBump = .0008 * chalk * wNoise(wearAt * 170.);
 `
 
+// The vent's cement and iron: soot drawn through with the draught, pale broken arrises and lime.
+const sooted = `
+  float soot = smoothstep(.35, .7, wFbm(wearAt * 23.));
+  float grit = wNoise(wearAt * 160.);
+  diffuseColor.rgb *= (.55 + .8 * wFbm(wearAt * 55. + 3.)) * (.85 + .3 * grit);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .017, .013), soot * .6);
+  wearBump = .0012 * wFbm(wearAt * 80.) + .0004 * grit;
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
@@ -188,6 +197,7 @@ const skins: Record<number, Record<string, Skin[]>> = {
     pan: [[/wc-plinth/, step(5.65)]],
     seated: [[/wc-joinery-seat/, varnish(5.65)]],
     shower: [[/wc-(brass|galv|tapred)/, tarnish]],
+    vent: [[/wc-(louvre|mortar|reveal\d|newswad|tinpatch)/, sooted]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }
