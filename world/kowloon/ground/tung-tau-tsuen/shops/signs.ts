@@ -3,6 +3,7 @@ import { tier as textureTier } from '../../../../../engine/quality'
 import * as T from 'three'
 import { box } from '../../../../../engine/objects'
 import { boardFrame, weatherBoard, type BoardStyle } from '../../../../../components/signs/shop-board'
+import { gourd } from '../../../../../components/signs/shop-emblems'
 import { canvasMap } from '../../../../../materials/surfaces'
 
 const names = [
@@ -39,6 +40,10 @@ const styles: Partial<Record<number, BoardStyle>> = {
 // LXGW WenKai TC Medium (SIL Open Font License, public/fonts/signs-brush-OFL.txt), cut to the characters here.
 // Regenerate public/fonts/signs-brush-shop.woff2 if the wording changes.
 const brush = '"SignBrushShop", KaiTi, "Microsoft JhengHei", serif'
+// What each trade fixes to its board. No photograph records these boards, so all are inferred.
+const emblems: Partial<Record<number, (g: T.Group, width: number, height: number) => void>> = {
+  18: gourd,
+}
 // Rotate upright boards into landscape slots so letters use the long axis.
 const columns = 4
 const scale = textureTier !== 'high' ? 1 :
@@ -147,6 +152,7 @@ export function frontageSigns(g: T.Group) {
     const front = plane(index, w, h)
     front.position.z = 0.028
     sign.add(front)
+    emblems[index]?.(sign, w, h)
     if (projecting) {
       const back = plane(index, w, h)
       back.position.z = -0.028
