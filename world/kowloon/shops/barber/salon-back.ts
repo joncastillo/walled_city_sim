@@ -65,6 +65,29 @@ export function washer(g: T.Group, x: number, y: number, z: number) {
   machine.rotation.y = Math.PI / 2
   g.add(machine)
   wire(g, [[x, y + .2, z + .28], [x + .08, y + .04, z + .4], [x + .28, y + .02, z + .46]], .022, '#8b8d86')
+  // A brass tap on the wall, its green hose clipped into the back of the drum, a towel flung over the lid's corner
+  // and the wet patch the old seals leave.
+  const brass = solid('#9a7a3a', .4)
+  brass.metalness = .7
+  rod(g, [x - .3, y + 1.22, z - .2], [x - .22, y + 1.22, z - .2], .016, brass, 12)
+  rod(g, [x - .25, y + 1.22, z - .2], [x - .25, y + 1.27, z - .2], .006, brass, 8)
+  rod(g, [x - .28, y + 1.272, z - .2], [x - .22, y + 1.272, z - .2], .007, brass, 8)
+  wire(g, [[x - .22, y + 1.21, z - .2], [x - .18, y + 1.02, z - .26], [x - .24, y + .86, z - .14], [x - .2, y + .93, z - .02]], .014, '#3f6a4a')
+  const cloth = new T.PlaneGeometry(.26, .42, 12, 14), at = cloth.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i), v = .21 - at.getY(i), over = Math.max(0, v - .16)
+    // Flat on the lid for its first third, then it falls down the side.
+    at.setXYZ(i, u * (1 - over * .5), -over, Math.min(v, .16) - .16 + Math.sin(u * 60) * .014 * Math.min(1, over * 9))
+  }
+  cloth.computeVertexNormals()
+  const towel = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#8fa4c0', roughness: 1, side: T.DoubleSide }))
+  towel.position.set(x + .1, y + .93, z + .28)
+  g.add(towel)
+  const pool = new T.Mesh(new T.CircleGeometry(.3, 24), new T.MeshStandardMaterial({ color: '#10120e', roughness: .05, transparent: true, opacity: .4, depthWrite: false }))
+  pool.rotation.x = -Math.PI / 2
+  pool.scale.set(1.1, .7, 1)
+  pool.position.set(x + .34, y + .004, z + .16)
+  g.add(pool)
 }
 
 // The two rooms behind the salon. (x, z) is the shop's north-west inside corner; the salon wall is at z + 2.6.

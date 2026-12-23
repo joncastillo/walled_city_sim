@@ -2,7 +2,7 @@
 // window unit over it; City of Darkness p. 180: white tile beside the door and a tube over it). The leaves are the
 // barber's, a little narrower. (x, z) is the shop's north-west inside corner.
 import * as T from 'three'
-import { box, light, random, rod } from '../../../../engine/objects'
+import { box, light, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { painted } from '../../../../materials/painted'
@@ -50,6 +50,23 @@ export function salonDoors(g: T.Group, x: number, z: number, width: number) {
     board.position.set(face + .015, 1.42, z + 1.56)
     board.rotation.y = Math.PI / 2
     g.add(board)
+  })
+  // The small red lamp beside the doorway (study-9): a tin back plate, a ribbed red glass and its flex.
+  about(g, 'shop-tube-light', () => {
+    const at = z + .4, tin = new T.MeshStandardMaterial({ color: '#8d8a7a', metalness: .6, roughness: .45 })
+    box(g, [face + .012, 1.86, at], [.02, .13, .09], tin)
+    rod(g, [face + .02, 1.84, at], [face + .075, 1.84, at], .034, tin, 16)
+    const glass = new T.Mesh(new T.SphereGeometry(.042, 20, 14), new T.MeshStandardMaterial({ color: '#8a1208', emissive: '#ff2a14', emissiveIntensity: 1.3, roughness: .2 }))
+    glass.scale.y = 1.25
+    glass.position.set(face + .095, 1.84, at)
+    g.add(glass)
+    for (let k = -1; k <= 1; k++) {
+      const rib = new T.Mesh(new T.TorusGeometry(.042 - Math.abs(k) * .008, .0025, 6, 24), tin)
+      rib.rotation.x = Math.PI / 2
+      rib.position.set(face + .095, 1.84 + k * .027, at)
+      g.add(rib)
+    }
+    wire(g, [[face + .02, 1.92, at], [face + .014, 2.05, at + .03], [face + .02, 2.14, mid - .4]], .004, '#26201c')
   })
   // The street door stands open, back towards the counter, clear of the way in.
   leaf(g, 'doorleaf', inside - .01, z + .505, Math.PI)
