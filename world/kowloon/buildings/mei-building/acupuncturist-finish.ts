@@ -39,6 +39,8 @@ function surface(name: 'carton' | 'teal' | 'gate' | 'plaster' | 'iron', strength
 const dressed = new Map<T.Material, T.Material>()
 function dress(material: T.MeshStandardMaterial) {
   if (material.name === 'acu-sacking') return pbrFinish(jute, 'prop-jute-sack', { color: '#c9b898', normal: 1.3, key: 'stock', envMapIntensity: .15, vertexColors: true })
+  // Printed slips lie on the card: see through where the picture is clear, and never hide each other.
+  if (material.name === 'acu-slips') Object.assign(material, { transparent: true, depthWrite: false, alphaTest: .05 })
   const relief = reliefs[material.name]
   if (!relief || material.userData.textured) return material
   if (!dressed.has(material)) {
@@ -219,6 +221,8 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
   const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
   for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
+  // Waybills, stencils, damp and knotted twine laid onto them, by tools-project/blender/b1/acu-stock-bits.py.
+  part(g, 'acu-bits-cartons', 'room-cartons')
   // Tins, flasks, plank and basket above the set, and anything else still plain.
   texturise(g)
   g.traverse(o => { o.userData.excludeFromBake = true })
