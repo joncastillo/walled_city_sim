@@ -132,6 +132,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     return turned(neck, side, rise, n.clone().negate())
   }
 
+  // His free hand flies to his chest: the spot is on the chest itself, so it leans and turns with him.
+  const onChest = bones.torso.worldToLocal(model.localToWorld(v(-.045, 1.19, -.138)))
+  const heart = {
+    L: (() => bones.torso.localToWorld(onChest.clone())) as Spot,
+    turnL: (() => bones.torso.getWorldQuaternion(new T.Quaternion()).multiply(model.getWorldQuaternion(new T.Quaternion()).invert()).multiply(mine('L', [.85, .5, .1], [0, -.1, 1])())) as Turn,
+    gripL: .12,
+  }
+
   const ready: Pose = {
     R: own(.17, 1.02, -.23), L: own(-.16, .99, -.2), turnR: mine('R', [-.35, .15, -.9], [-1, .1, .2]), turnL: mine('L', [.35, .05, -.9], [1, .2, .2]),
     lean: -.04, turn: 0, nod: -.08, look: 0, crouch: 0, gripR: .55, gripL: .35, hip: .025, tilt: .05, smile: .2, brows: .05, gasp: 0,
@@ -208,8 +216,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   act('pass the comb across', 'home', 1.6, [[.7, give], [.8, { holdL: 'comb', holdR: null }]])
   walk('tray')
   act('pick a roller', 'tray', 2.4, [
-    [1.1, { ...fetch, L: own(-.16, 1.0, -.2) }],
+    [.7, { ...heart, brows: .5, smile: .4, tilt: .16, hip: .045 }],
+    [1.1, { ...fetch }],
     [1.3, { holdR: 'curler' }],
+    [1.9, { tilt: -.08 }],
   ])
   walk('home')
   const wind = { R: scalp(1.25, .95, .012), L: scalp(.45, .95, .02), turnR: onHair('R', 1.25, .95, .7), turnL: onHair('L', .45, .95, -.5),
@@ -258,15 +268,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   })
   // His own mouth: the back of the hand to it, fingers up.
   const mouth: Spot = () => bones.head.localToWorld(v(-.045, -.035, -.16))
-  const chest = own(-.06, 1.18, -.2)
-  act('gossip with his customer', 'home', 9.5, [
-    [1.1, { L: chest, turnL: mine('L', [.8, .55, -.1], [0, -.1, 1]), R: own(.21, 1.02, -.24), turnR: mine('R', [-.1, .1, -1], [-1, .1, .1]), lean: .04, hip: .045, tilt: .14, brows: .8, gasp: .55, gripL: .15, nod: .02 }],
-    [2.4, { brows: .7, gasp: .35 }],
+    act('gossip with his customer', 'home', 9.5, [
+    [1.1, { ...heart, R: own(.25, 1.16, -.22), turnR: mine('R', [.5, .5, -.7], [0, 1, .3]), lean: .06, hip: .065, tilt: .24, brows: .9, gasp: .7, nod: .04, turn: .14 }],
+    [2.4, { brows: .7, gasp: .35, tilt: -.2, hip: -.04, turn: -.1 }],
     [3.3, { L: own(-.3, 1.2, -.3), turnL: mine('L', [-.3, .5, -.8], [.7, .2, -.6]), gasp: 0, smile: .65, lean: -.06, tilt: -.1, hip: .02, brows: .4, gripL: .2 }],
     [5.8, { L: mouth, turnL: mine('L', [.45, .88, .05], [0, -.05, 1]), smile: .95, brows: .5, lean: .06, tilt: .14, hip: .04, gripL: .15 }],
     [6.3, {}],
-    [7.4, { L: chest, turnL: mine('L', [.8, .55, -.1], [0, -.1, 1]), smile: .7 }],
-    [8.5, { L: own(-.2, 1.05, -.25), turnL: ready.turnL, smile: .45, lean: -.03, tilt: .04 }],
+    [7.4, { ...heart, smile: .7, tilt: -.18, hip: -.03 }],
+    [8.5, { L: own(-.2, 1.05, -.25), turnL: ready.turnL, R: ready.R, turnR: ready.turnR, turn: 0, smile: .45, lean: -.03, tilt: .04, hip: .025 }],
   ], {
     client: 'chat',
     wave(t, pose) {
@@ -276,6 +285,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       const beat = ease((t - .6) / .5) * ease((8.2 - t) / .6) * Math.max(0, Math.sin(t * 2.9)) ** 2
       shake('R', pose, .02 * beat, .05 * beat, -.025 * beat)
       rock('R', pose, .5 * beat)
+      // His hips and head keep time with the story.
+      const sway = ease((t - .8) / .6) * ease((8.3 - t) / .6)
+      pose.hip += .018 * Math.sin(t * 2.6) * sway
+      pose.tilt += .07 * Math.sin(t * 2.6 + .9) * sway
       pose.nod += .07 * Math.max(0, Math.sin(t * 3.7 + 1)) ** 4 * ease((t - 1) / .4) * ease((8 - t) / .4)
       shake('L', pose, 0, .022 * Math.sin((t - 3.3) * 7.5) * say, .012 * Math.sin((t - 3.3) * 5) * say)
       rock('L', pose, .35 * Math.sin((t - 3.3) * 7.5) * say)
@@ -298,8 +311,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   act('pass the comb across again', 'home', 1.6, [[.7, give], [.8, { holdL: 'comb', holdR: null }]])
   walk('tray')
   act('take the scissors', 'tray', 2.4, [
-    [1.1, { ...fetch, L: own(-.16, 1.0, -.2) }],
+    [.7, { ...heart, brows: .5, smile: .4, tilt: -.14, hip: -.02 }],
+    [1.1, { ...fetch }],
     [1.3, { holdR: 'scissors' }],
+    [1.9, { tilt: .12, hip: .045 }],
   ])
   walk('home')
   walk('behind', 'bow')
@@ -332,7 +347,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   walk('home', 'watch')
   walk('tray')
   act('put the scissors back', 'tray', 2.4, [
-    [1.1, { ...fetch, L: own(-.16, 1.0, -.2) }],
+    [.7, { ...heart, brows: .35, tilt: .14, hip: .04 }],
+    [1.1, { ...fetch }],
     [1.3, { holdR: null }],
   ])
   walk('home')
@@ -343,12 +359,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const spot = { comb: fixed(combAt), spray: fixed(sprayAt) }
     const how = { comb: room('R', [0, -.55, -.8], [0, -1, .3]), spray: bottle }
     act(name, 'counter', 4.4, [
-      [1.2, { R: spot[down], turnR: how[down], lean: -.26, nod: -.42, turn: down === 'comb' ? -.12 : .05 }],
+      [1.2, { ...heart, R: spot[down], turnR: how[down], lean: -.26, nod: -.42, turn: down === 'comb' ? -.12 : .05, tilt: .14, hip: .045 }],
       [1.35, { holdR: null }],
       [1.95, { R: nudge(spot[down], 0, .07, .08), lean: -.14, gripR: .3 }],
       [2.8, { R: spot[up], turnR: how[up], lean: -.26, turn: up === 'comb' ? -.12 : .05, gripR: .72 }],
       [2.95, { holdR: up }],
-      [3.7, { R: nudge(spot[up], 0, .1, .1), lean: -.1 }],
+      [3.7, { R: nudge(spot[up], 0, .1, .1), lean: -.1, L: ready.L, turnL: ready.turnL, tilt: -.1 }],
     ], { client: 'read' })
   }
   walk('counter', 'read')
@@ -376,9 +392,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const cup = fixed(teaAt)
   const holdCup = room('R', [0, -.1, -1], [-1, 0, 0])
   act('lotion back, a sip of tea, comb up', 'counter', 9.6, [
-    [1.2, { R: fixed(sprayAt), turnR: bottle, lean: -.26, nod: -.42, turn: .05 }],
+    [1.2, { ...heart, R: fixed(sprayAt), turnR: bottle, lean: -.26, nod: -.42, turn: .05 }],
     [1.35, { holdR: null }],
-    [2.3, { R: cup, turnR: holdCup, gripR: .7, turn: -.2, lean: -.27 }],
+    [2.3, { ...heart, R: cup, turnR: holdCup, gripR: .7, turn: -.2, lean: -.27, tilt: .14, brows: .4 }],
     [2.45, { holdR: 'tea' }],
     [3.7, { R: mouth, turnR: mine('R', [-.9, .2, .1], [0, 0, 1]), L: own(-.19, 1.0, -.02), lean: .02, nod: .06, turn: 0, hip: .045, tilt: .1 }],
     [4.6, { nod: .2, smile: 0 }],
@@ -387,7 +403,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [6.75, { holdR: null }],
     [7.8, { R: fixed(combAt), turnR: room('R', [0, -.55, -.8], [0, -1, .3]), gripR: .72, turn: -.12, lean: -.26 }],
     [7.95, { holdR: 'comb' }],
-    [8.6, { R: nudge(fixed(combAt), 0, .1, .1), lean: -.1 }],
+    [8.6, { ...heart, R: nudge(fixed(combAt), 0, .1, .1), lean: -.1, tilt: -.14 }],
   ], { client: 'read' })
   walk('home')
   act('fan himself and rest', 'home', 7, [
@@ -664,8 +680,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const thumb = bones[`thumb${side}`], rest = v(0, -.8, -.6).normalize()
     const meet = holdOf(side).add(v(0, 0, -.012)).sub(thumb.position).normalize()
     thumb.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(rest, meet), pinched || tool ? .9 : Math.max(0, grip - .2))
-    // The little finger stands out a touch from whatever he holds so delicately.
-    little(side, tool && tool !== 'broom' ? .4 : .1)
+    // The little finger stands out from whatever he holds so delicately, and from an empty hand that talks.
+    little(side, tool === 'broom' ? .2 : tool === 'spray' ? .7 : 1)
   }
 
   // Each tool sits in the grip, lined up with the fingers, palm and thumb of the hand that holds it.
