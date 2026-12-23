@@ -157,4 +157,20 @@ function details(g: T.Group, chrome: T.Material, envMap: T.Texture, cab: boolean
   rod(g, [-2.34, .27, -.5], [-2.0, .27, -.5], .036, chrome, 12)
   rod(g, [-2.345, .27, -.5], [-2.34, .27, -.5], .027, rubber, 12)
   rod(g, [-1.55, .92, .6], [-1.75, 1.55, .6], .004, chrome, 5)
+  // Hong Kong plates: white to the front, yellow to the rear.
+  for (const [x, yaw, ground] of [[2.329, Math.PI / 2, '#eceae2'], [-2.329, -Math.PI / 2, '#e0b030']] as const) {
+    const plate = new T.Mesh(new T.PlaneGeometry(.42, .11), new T.MeshStandardMaterial({ roughness: .4, map: canvasMap(256, 64, c => {
+      c.fillStyle = ground
+      c.fillRect(0, 0, 256, 64)
+      c.fillStyle = '#17140f'
+      c.textAlign = 'center'
+      c.font = 'bold 48px Arial'
+      c.fillText(cab ? 'CK 3817' : 'DE 5206', 128, 49)
+      c.fillStyle = '#3a2c1a30'
+      for (let i = 0; i < 260; i++) c.fillRect((i * 71) % 256, 40 + (i * 37) % 24, 2 + i % 5, 2)
+    }) }))
+    plate.position.set(x, .41, 0)
+    plate.rotation.y = yaw
+    g.add(plate)
+  }
 }
