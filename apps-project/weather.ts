@@ -10,6 +10,7 @@ import { salon } from '../world/kowloon/shops/barber/plan'
 import { daylight } from '../world/kowloon/daylight'
 import { lampSwitch } from '../engine/lighting/lamps'
 import { isClimbing } from '../world/kowloon/navigation'
+import { underCover } from '../world/kowloon/ground/kwong-ming/tunnel-plan'
 
 export function weather(scene: T.Scene, low: boolean) {
   const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
@@ -52,7 +53,9 @@ export function weather(scene: T.Scene, low: boolean) {
       * (1 - T.MathUtils.smoothstep(pos.y, 2.5, 4.5))
     gloom = T.MathUtils.damp(gloom, isClimbing(pos.x, pos.z) && pos.y < 5.5 ? 1 : 0, 2.2, previous < 0 ? 9 : Math.max(0, time-previous))
     const covered = (!night && pos.x > 1.3 && pos.x < 9 && pos.z > laneStart - 5.1 && pos.z < laneStart + 1.3 && pos.y < 3) ? 1 : 0
-    ambient.intensity = (1 - .5 * covered) * (1 - .78 * gloom) * (night ? T.MathUtils.lerp(.015, look.nightAmbient, openLast) : T.MathUtils.lerp(.5, 1.15, openLast) - (storm ? .25 * k : 0)) * (night ? 1 - lane : 1)
+    // Under the rooms built across the lane little of the day gets in.
+    const roofed = pos.y < 1.5 ? underCover(pos.x, pos.z) : 0
+    ambient.intensity = (1 - .45 * roofed) * (1 - .5 * covered) * (1 - .78 * gloom) * (night ? T.MathUtils.lerp(.015, look.nightAmbient, openLast) : T.MathUtils.lerp(.5, 1.15, openLast) - (storm ? .25 * k : 0)) * (night ? 1 - lane : 1)
     // Daylight reaches the lane after bouncing off brick and rust.
     ambient.color.copy(shade).lerp(bounce, night ? 0 : lane * .8)
     fog.density = 0.021 + k * (mist ? 0.16 : storm ? 0.036 : 0.018)

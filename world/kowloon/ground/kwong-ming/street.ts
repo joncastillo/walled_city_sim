@@ -28,6 +28,7 @@ import { joinGround } from './ground-join'
 import { pavingSteps } from './paving-steps'
 import { noodleFront } from '../../shops/noodle'
 import { overhangs } from './overhangs'
+import { tunnels } from './tunnels'
 import { massing } from './massing'
 import { waterRuns, pipeReturns, waterValves } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
@@ -309,6 +310,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   groundPieces(shell)
   demolish(shell)
   massing(shell, wall, roots)
+  tunnels(shell, floor)
   if (lightGraphics) {
     progress?.(68, 'Building apartments...')
     await yieldStreet()

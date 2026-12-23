@@ -22,6 +22,8 @@ Mei, her home, the wall opening and her errand are fictional. The door near the 
 
 [Lau et al., 2018, section 4](https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf?accept=1#page=4) documents kitchens and toilets in example flats. Mei's side washroom, squat pan and pail are inferred.
 
+Three stretches are covered by rooms built across the lane ([tunnel-plan.ts](tunnel-plan.ts)): A at z -15.5 to -11.5, B at -8.8 to -7.4 and C at 4.6 to 6. Their positions and heights are design choices read by eye from period footage (scene tasks yt-tunnels-*-20261224), not survey evidence. View them with ?start=coverA, coverB or coverC. The old overhead cables still screen much of the walls at B and C. Rebake alley, alley2, alley3 and alley4 after changing them.
+
 The stair, first floor flat and second floor laundry are fictional. The resident map does not confirm their position, heights or connections. See upper/plan.ts for the room dimensions.
 
 The [salon](../../studies/hairdresser/README.md) placement, washstand, towels, lit window and grille patterns are illustrative. Rain follows the clear spans between the upper facades. The service rails carry the pipes and cables. One coupling drips occasionally. One wall seam seeps in wet weather.

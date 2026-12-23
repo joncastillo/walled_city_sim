@@ -11,7 +11,7 @@ import { joists, pipeFan, riserKnot, wallPipeRack } from '../../../../components
 // fans and cable heaps like these; which stretch each one hung in is inferred. Lowest points stay over 2.1 m.
 const ceiling = 3.31
 
-// A tube slung under the pipes, so the north end is not a black lid. Position and lamp are inferred.
+// A tube slung under the pipes in the main covered stretch. Position and lamp are inferred.
 const lamp = { x: -.3, y: 2.36, z: -13.7 }
 
 export function northServices(shell: T.Group, scene: T.Scene, low: boolean) {
@@ -29,14 +29,14 @@ export function northServices(shell: T.Group, scene: T.Scene, low: boolean) {
   photoProps(shell)
   const tube = hungTube(.9, 1.5, ceiling - lamp.y)
   tube.position.set(lamp.x, lamp.y, lamp.z)
-  // Grey glass, so the dead tube does not read as lit by day. At night its own glow covers it.
+  // It hangs under a room built across the lane (tunnel-plan.ts), so it burns day and night.
   tube.traverse((part) => {
     const material = (part as T.Mesh).material as T.MeshStandardMaterial | undefined
-    if (material?.userData.lamp) material.color.set('#454a47')
+    if (material?.userData.lamp) material.userData.lamp = false
   })
   about(shell, 'lane-tube-light', () => shell.add(tube))
   // Batching empties the shell, so the light itself goes on the scene.
-  // The lamp sits well under the glass. Any closer and its weak daytime fill makes the dead tube look lit.
+  // The lamp sits well under the glass, clear of the fitting.
   light(scene, [lamp.x, lamp.y - .5, lamp.z], '#dfe8dc', 2.2, 4.2)
   // Joists carry the pieces where the slot is open to the sky.
   for (const [from, to] of [[-10.75, -14.15], [-14.3, -16.5]])

@@ -5,13 +5,16 @@ import { businesses } from './ground/tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './ground/tung-tau-tsuen/approach/plan'
 import { laneHeight } from './ground/kwong-ming/grade'
 import { inAlley, workshop } from './ground/kwong-ming/plan'
+import { coverAt } from './ground/kwong-ming/tunnel-plan'
 import { bend, inTurn, streetLocal } from './survey/south'
 import { arrivalAt, passage, porkShop, outsideAt, street } from './ground/south/walk/plan'
 import { laneShopAt } from './ground/south/walk/lane-shops'
 
 export function ceilingAt(x: number, z: number, y = 0) {
   if (onLink(x, z, y)) return link.y + link.head
-  return sites.find(s => s.contains(x,z))?.ceiling(x,z,y) ?? Infinity
+  const site = sites.find(s => s.contains(x,z))?.ceiling(x,z,y) ?? Infinity
+  // The rooms built across the lane hang over it, at street level only.
+  return y < 1.5 ? Math.min(site, coverAt(x, z)) : site
 }
 
 export function isClimbing(x: number, z: number) {

@@ -108,7 +108,8 @@ function clutter() {
 export function roadKerbside(root: T.Group, blockers: Block[], low: boolean) {
   const group = new T.Group()
   group.name = 'road-kerbside'
-  // Stand a thing at the first clear spot from x eastward, clear of the alley mouth, or stop the build.
+  const left: string[] = (globalThis as { roadKerbsideLeftOut?: string[] }).roadKerbsideLeftOut = []
+  // Stand a thing at the first clear spot from x eastward, clear of the alley mouth, or leave it out.
   const stand = (model: T.Object3D, name: string, x: number, z: number, hw: number, hd: number, yaw = 0) => {
     for (let step = 0; step < 10; step++) {
       const px = x + step * .6
@@ -120,7 +121,8 @@ export function roadKerbside(root: T.Group, blockers: Block[], low: boolean) {
       group.add(model)
       return
     }
-    throw Error(name + ' has no clear place near x ' + x)
+    // Left out, and named so a capture script can report it: the kerb is full here.
+    left.push(name + ' near x ' + x + ': ' + blockers.filter(b => Math.abs(b.x - x) < 8 && Math.abs(b.z - z) < 2).map(b => [b.x, b.z, b.hw, b.hd].map(n => +n.toFixed(1)).join(' ')).join(' | '))
   }
   const kerb = road.kerb + .28
   stand(hydrant(), 'road-hydrant', 29.4, kerb, .16, .16)
@@ -130,7 +132,7 @@ export function roadKerbside(root: T.Group, blockers: Block[], low: boolean) {
   stand(kentSign(), 'road-kent-sign', 28.2, kerb, .09, .09)
   if (!low) {
     stand(litterBin(), 'road-litter-bin', 36.4, kerb + .02, .26, .2)
-    stand(clutter(), 'road-kerb-clutter', 46.9, road.kerb - .28, 1.1, .2)
+    stand(clutter(), 'road-kerb-clutter', -27.5, road.kerb - .28, 1.1, .2)
     stand(hydrant(), 'road-hydrant-estate', -31, road.farKerb - .3, .16, .16, Math.PI)
     stand(litterBin(), 'road-litter-bin-estate', -1.5 - 3, road.farKerb - .34, .26, .2, Math.PI)
   }
