@@ -3,11 +3,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { asCloth } from '../../../../materials/grain'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
-import { canvasMap } from '../../../../materials/canvas-map'
 import { topLoader } from '../../../../components/household/top-loader'
 import { washBasin } from '../../../../components/household/wash-basin'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { washBucket } from '../../interiors/washroom'
+import { paintedMap } from '../../../../materials/painted'
 import { sprayBottle } from '../../../../components/props/toiletries'
 import { shopFinish } from '../../../../materials/shop-finish'
 import { bucketAndScoop, shower } from '../../../../components/plumbing/wet-kit'
@@ -27,21 +27,18 @@ export function spray(g: T.Group, x: number, y: number, z: number, color: string
   g.add(bottle)
 }
 
-// A box of washing powder.
+// A box of washing powder, its printed face on both broad sides and plain blue card elsewhere.
 export function powder(g: T.Group, x: number, y: number, z: number) {
-  const face = canvasMap(128, 160, c => {
-    c.fillStyle = '#1f4f9a'
-    c.fillRect(0, 0, 128, 160)
-    c.fillStyle = '#d9452f'
-    c.beginPath()
-    c.arc(64, 112, 34, 0, 7)
-    c.fill()
-    c.fillStyle = '#f4efe0'
-    c.font = 'bold 34px serif'
-    c.textAlign = 'center'
-    c.fillText('洗衣粉', 64, 50)
-  })
-  box(g, [x, y + .12, z], [.11, .24, .17], new T.MeshStandardMaterial({ map: face, roughness: .8 }))
+  const face = paintedMap('soapbox', 'color')
+  const print = new T.MeshStandardMaterial({ map: face, roughness: .7 })
+  const card = shopFinish('greyboard', .8, 0, '#3a66b0', .3)
+  box(g, [x, y + .12, z], [.11, .24, .17], card)
+  for (const side of [-1, 1]) {
+    const front = new T.Mesh(new T.PlaneGeometry(.17, .24), print)
+    front.position.set(x + side * .0556, y + .12, z)
+    front.rotation.y = side * Math.PI / 2
+    g.add(front)
+  }
 }
 
 // Folded towels in a stack.

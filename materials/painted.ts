@@ -12,6 +12,7 @@ type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tina
 type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'flourprint' | 'wornbrass'
 type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'flourprint' | 'wornbrass' | 'zahuosign' | 'chippedenamel' | 'marblelam'
 type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'flourprint' | 'wornbrass' | 'zahuosign' | 'marblelam'
+type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'magcovers' | 'mouldplastic' | 'soapbox'
 const loading: Promise<void>[] = []
 const maps = new Map<string, T.Texture>()
 const pictures = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>()
