@@ -134,8 +134,12 @@ export function cycleDay(room: T.Group) {
   key(24.28, caught(.98), struck); key(24.45, caught(.99), struck)
   // And walks back to the bike with it laid over his shoulder.
   const shouldered = g(own(.22, 1.34, -.14), [-.2, .9, .35], [-1, -.2, .2], .9)
-  key(24.85, null, shouldered)
-  key(25.6, null, shouldered)
+  // He taps it on his shoulder twice as he goes, the other thumb hooked in his belt with the elbow out.
+  const tapped = g(own(.3, 1.47, -.22), [-.2, .98, .05], [-1, -.1, .2], .9)
+  const hooked = g(own(-.2, .97, -.08), [.55, -.8, -.2], [.4, 0, 1], .55)
+  key(24.85, hooked, shouldered)
+  key(25.08, hooked, tapped); key(25.28, hooked, shouldered)
+  key(25.48, hooked, tapped); key(25.68, hooked, shouldered)
   // Left hand on the frame; the right pulls the spanner round in strokes.
   const brace = () => g(at(v(-.26, .9, 2.14)), [.2, -.5, -1], [0, -1, .1], .75) // on the front tyre
   // The hand goes round the nut on its arc, so the jaw stays on it.
