@@ -1,3 +1,4 @@
+import { paintedMap } from '../../../../materials/painted'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -60,6 +61,9 @@ export function valvesAndBoards(g: T.Group) {
     g.add(dome)
   }
   box(g, [2.82, .855, -4.9], [.17, .006, .12], '#2f6a42')
+  const tracks = new T.Mesh(new T.PlaneGeometry(.17, .12).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: paintedMap('circuit', 'color') }))
+  tracks.position.set(2.82, .8583, -4.9)
+  g.add(tracks)
   for (let i = 0; i < 34; i++) {
     const x = 2.75 + r() * .14, z = -4.945 + r() * .09
     if (i % 3) rod(g, [x, .862, z], [x + .016, .862, z], .0032, ['#b98a52', '#3a5a8a', '#a53a2a'][i % 3], 7)
