@@ -205,6 +205,15 @@ export function lorry(color: string) {
     const line = new T.CatmullRomCurve3([[-.84, 1.2], [-.56, 1.34], [-.18, top], [.14, top], [.56, 1.34], [.84, 1.2]].map(([z, y]) => new T.Vector3(-u, y, z)), false, 'catmullrom', .15)
     k.add(new T.TubeGeometry(line, 32, .009, 5), rope)
   }
+  // A spare wheel slung under the bed, an exhaust pipe, and a jerrycan strapped behind the cab.
+  const spare = k.add(new T.TorusGeometry(.24, .09, 10, 24).rotateX(Math.PI / 2), rubber, -1.5, .48, .3)
+  spare.scale.y = .9
+  k.add(new T.CylinderGeometry(.1, .1, .06, 16), steel, -1.5, .48, .3)
+  k.add(new T.CylinderGeometry(.035, .035, 1.5, 8).rotateZ(Math.PI / 2), std('#4a3a30', .7), -.72, .42, -.5)
+  const can = std('#3f5a3a', .55)
+  k.box(can, -2.4, .99, .6, .16, .42, .3)
+  k.box(can, -2.4, 1.23, .52, .05, .06, .05)
+  k.box(rubber, -2.4, 1.0, .6, .17, .035, .31)
   fittings(k, 4.04, 0, 1.3)
   return k.g
 }
