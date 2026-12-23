@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { tag } from '../../../../../engine/tag'
 import { box, glow, random, rod, wire } from '../../../../../engine/objects'
+import { wallWear } from './wall-wear'
 import { weatherFace, type Sill } from './weathered-face'
 import { crossbar } from './crossbar'
 import { approachLots, centerAt, firstTurn, lastTurn, points } from './plan'
@@ -70,6 +71,9 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
       const age = new T.Group()
       weatherFace(age, length, lot.height, 2.74, sills, index * 50 + i)
       for (const part of [...age.children]) face.add(tag(part, 'road-passage-upper-walls'))
+      const low = new T.Group()
+      wallWear(low, length, [], index * 50 + i)
+      for (const part of [...low.children]) face.add(tag(part, 'road-passage-walls'))
       shell.add(face)
     }
   }
