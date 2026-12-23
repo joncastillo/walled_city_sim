@@ -25,3 +25,5 @@ The `painted-rosewood` and `painted-oldbrass` colour maps in materials/painted a
 ## Sign lettering
 
 `public/fonts/signs-brush.woff2` is a subset of [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) Bold, cut with Google Fonts to the characters on the road boards. SIL Open Font License 1.1: `public/fonts/signs-brush-OFL.txt`.
+
+`public/fonts/signs-brush-estate.woff2` is a subset of the same family, Medium weight (release v1.530), cut with fontTools to the characters on the Mei Tung House and kerbside boards. Same licence.
