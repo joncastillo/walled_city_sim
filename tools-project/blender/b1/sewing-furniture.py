@@ -136,20 +136,68 @@ def cuttingtable():
     # The length being cut: lies on the boards, creased, and hangs over the front.
     def laid(u, v):
         x = -.57 + u * .9
-        run = v * 1.02
+        hang = .2 + .17 * u ** 1.6 + .025 * math.sin(u * 7.3) + .012 * math.sin(u * 19)  # cut askew: one end hangs low
+        run = v * (.72 + hang)
         ripple = .0045 * abs(math.sin(u * 13 + v * 5)) + .003 * abs(math.sin(u * 29 - v * 17))
+        ripple += .016 * max(0, 1 - abs((u - .12) * 2.6 - (v - .2)) * 9) * math.sin(math.pi * min(1, v * 2.5))  # a ridge left unsmoothed
         if run < .72:
             return (x, .8 + ripple, -.33 + run)
         fall = run - .72
-        return (x + .01 * math.sin(fall * 30), .8 - fall + ripple * .3, .39 + .012 * math.sin(u * 21) * min(1, fall * 8) + .006)
-    sheet(laid, 30, 34, cloth('denim'))
-    for x, z, w, d, turn in ((-.3, -.03, .3, .42, .2), (.02, .1, .2, .24, -.35)):  # paper patterns, pinned
+        grow = min(1, fall * 7)
+        fold = (.026 * math.sin(u * 14 + 1.3 + u * u * 9) + .011 * math.sin(u * 37)) * grow
+        x += .01 * math.sin(fall * 30) - .05 * (u - .5) * grow * fall * 4
+        return (x, .8 - fall + ripple * .3, .392 + max(-.008, fold) + .006)
+    sheet(laid, 60, 44, cloth('denim'))
+    tube([laid(k / 60, 1) for k in range(61)], .0026, plain('cotton-selvedge', '#c4c8cc', .9), 4, False)
+    ink, chalk, red = plain('paper-ink', '#2c2a26', .9), plain('paper-chalk', '#e9ecf0', .95), plain('cotton-red', '#8d2f28', .75)
+    y = .8102
+    for n, (x, z, w, d, turn) in enumerate(((-.3, -.03, .3, .42, .2), (.02, .1, .2, .24, -.35))):  # paper patterns, pinned
         c, s = math.cos(turn), math.sin(turn)
+        at = lambda a, b, lift=0.0: (x + a * w * c - b * d * s, .8095 + n * .0004 + lift, z + a * w * s + b * d * c)
         outline = [(-.5, -.5), (.1, -.5), (.18, -.24), (.5, -.14), (.42, .5), (-.44, .5)]
-        pts = [(x + a * w * c - b * d * s, .8095, z + a * w * s + b * d * c) for a, b in outline]
+        pts = [at(a, b) for a, b in outline]
         mesh('pattern', pts, [list(range(len(pts)))[::-1]], card())
+        for k in range(len(outline)):  # the sewing line, dashed, inside the cut edge, and notches to match
+            a0, b0 = Vector(outline[k]) * .84, Vector(outline[(k + 1) % len(outline)]) * .84
+            for j in range(6):
+                tube([at(*a0.lerp(b0, j / 6 + .02), .0008), at(*a0.lerp(b0, j / 6 + .11), .0008)], .0011, ink, 3, False)
+            mid = (Vector(outline[k]) + Vector(outline[(k + 1) % len(outline)])) / 2
+            tube([at(*mid, .0008), at(*(mid * .9), .0008)], .0016, ink, 3, False)
+        tube([at(-.04, -.32, .0008), at(-.04, .34, .0008)], .0011, red, 3, False)  # grain line
+        for e in (-.32, .34):
+            for side in (-1, 1):
+                tube([at(-.04, e, .0008), at(-.04 + side * .045, e - math.copysign(.05, e), .0008)], .0011, red, 3, False)
+        tube([at(-.3, -.12, .0008), at(-.14, .02, .0008), at(-.3, .14, .0008)], .0012, ink, 3, False)  # a dart
+        for row in range(3):
+            at_x = .08
+            for k in range(9 - row * 2):
+                block(at(at_x, .02 + row * .07, .0006), (.008, .001, .012 - row * .002), ink, 0, turn)
+                at_x += .034 if k % 4 != 3 else .055
         for p in pts:
-            tube([(p[0] * .96 + x * .04, .81, p[2] * .96 + z * .04), (p[0] * .96 + x * .04, .818, p[2] * .96 + z * .04)], .004, plain('cotton-red', '#8d2f28', .75), 8)
+            tube([(p[0] * .96 + x * .04, .81, p[2] * .96 + z * .04), (p[0] * .96 + x * .04, .818, p[2] * .96 + z * .04)], .004, red, 8)
+    # Chalk lines struck on the cloth for the next piece, and a tape measure left where it fell.
+    for run in (((-.52, -.27), (-.47, -.05), (-.5, .2), (-.44, .34)), ((.12, -.29), (.27, -.24), (.29, -.02), (.19, .03), (.12, -.29)), ((-.44, .34), (-.2, .36), (.03, .31))):
+        for k in range(len(run) - 1):
+            a0, b0 = Vector(run[k]), Vector(run[k + 1])
+            for j in range(3):
+                p, q = a0.lerp(b0, j / 3), a0.lerp(b0, j / 3 + .29)
+                tube([(p.x, .8065, p.y), (q.x, .8065, q.y)], .0018, chalk, 3, False)
+    tape = smooth([(.12, .808, .3), (.02, .808, .22), (-.1, .809, .31), (-.2, .812, .27), (-.22, .81, .4), (-.215, .7, .425), (-.2, .56, .42)], 8)
+    sheet(lambda u, v: (tape[round(u * (len(tape) - 1))][0] + v * .016, tape[round(u * (len(tape) - 1))][1] + .0012, tape[round(u * (len(tape) - 1))][2] + v * .006), len(tape) - 1, 1, plain('paper-tape', '#d5bc62', .7))
+    for k in range(2, len(tape) - 1, 2):
+        p = Vector(tape[k])
+        tube([(p.x, p.y + .002, p.z), (p.x + .008, p.y + .0022, p.z + .003)], .0009, ink, 3, False)
+    # A pincushion, and pins dropped loose.
+    tube([(.26, .804 + k * .008, .26) for k in range(6)], lambda t: .038 * math.sqrt(max(.04, 1 - (t * .95) ** 2)), plain('cotton-cushion', '#a3342c', .9), 18)
+    for k in range(17):
+        a, lean = k * 2.4, .018 * math.sqrt(k / 17)
+        base = Vector((.26 + math.cos(a) * lean, .83, .26 + math.sin(a) * lean))
+        tip = base + Vector((math.cos(a) * lean, .025, math.sin(a) * lean))
+        tube([base, tip], .0009, steel(), 3, False)
+        tube([tip, tip + Vector((0, .006, 0))], .0036, plain('paint-pin%d' % (k % 3), ('#d8d2c2', '#2f4d78', '#c9a63a')[k % 3], .3), 6)
+    for k in range(12):
+        x, z, a = r.uniform(-.55, .35), r.uniform(-.3, .33), r.uniform(0, TAU)
+        tube([(x, .807, z), (x + math.cos(a) * .028, .807, z + math.sin(a) * .028)], .0008, steel(), 3, False)
     shears(.33, .815, -.12, 2.6)
     block((-.5, .812, .24), (.05, .014, .035), plain('paint-blue', '#6c8fb0', .5), .006, .4)  # tailor's chalk
     block((.02, .807, -.26), (.5, .006, .035), pale(), .001, -.08)  # the yardstick
