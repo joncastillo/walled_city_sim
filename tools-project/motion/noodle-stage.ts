@@ -25,8 +25,7 @@ async function open() {
     bench: [[1.45, 1.75, -1.45], [.55, .92, -2.2], 46], hand: [[.9, 1.75, -1.7], [-.25, .9, -2.55], 52],
   } as const
   type View = keyof typeof VIEWS
-  function shot(time: number, view: View) {
-    day?.seek(time)
+  function draw(view: View) {
     const [from, to, fov] = VIEWS[view]
     camera.fov = fov
     camera.position.set(...from)
@@ -34,6 +33,10 @@ async function open() {
     camera.updateProjectionMatrix()
     renderer.render(scene, camera)
     return renderer.domElement
+  }
+  function shot(time: number, view: View) {
+    day?.seek(time)
+    return draw(view)
   }
   const sheet = document.createElement('canvas')
   function pair(time: number, title: string, views: View[] = ['front', 'table']) {
@@ -48,6 +51,6 @@ async function open() {
     c.fillText(title, 8, 17)
     return sheet.toDataURL('image/jpeg', .85)
   }
-  Object.assign(window, { stage: { pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
+  Object.assign(window, { stage: { draw: (view: View) => draw(view).toDataURL('image/jpeg', .9), pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })

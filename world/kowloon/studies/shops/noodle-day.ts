@@ -279,13 +279,17 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }
 
   let now = 0
-  function seek(time: number, clock = time) {
+  // greet: 0 to 1, how far they have looked up at someone passing, at their point in the workshop's metres.
+  function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
     for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock)
     toddle(t, clock)
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
-    people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6))
+    // He lifts a hand to them when both of his are free of work.
+    const free = during(t, 9.9, 12, .3) + during(t, 27.2, 31.2, .4) + during(t, 39.8, 47, .5)
+    const wave = g(own('maker', .3, 1.42 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
+    people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), { side: 'R', grasp: wave, weight: greet * Math.min(1, free) })
     people.helper.arms(t, tracks.helper)
     // Who looks at what.
     const paper = PAPER.clone(), her = headOf('helper'), him = headOf('maker'), small = headOf('child')
@@ -305,6 +309,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('child', him, during(t, 3, 9) + during(t, 13, 18) + during(t, 34, 40))
     gaze('child', her, during(t, 19, 28))
     gaze('child', v(.45, .9, -1.0), during(t, 28.4, 33.8))
+    if (passer) {
+      gaze('maker', passer, greet * .85)
+      gaze('helper', passer, greet * .7)
+      gaze('child', passer, greet)
+    }
     crew.updateMatrixWorld(true)
 
     // Things: in a hand, on the tray, or where they were left.
@@ -399,7 +408,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }
 
   seek(0)
-  let time = 0
+  let time = 0, greet = 0, waited = 0
   return {
     duration: LOOP, seek: (t: number) => { seek(t); return 'loop ' + now.toFixed(1) },
     // eye is the player, in the world: the helper waits while somebody stands where she is going.
@@ -408,10 +417,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       const walking = Math.hypot(next[0] - here[0], next[1] - here[1]) > .15
       const to = crew.worldToLocal(eye.clone())
       if (!(walking && Math.hypot(to.x - next[0], to.z - next[1]) < .45)) time += Math.min(.1, dt)
+      // They look up as someone arrives, then go back to what they were doing.
+      const near = Math.hypot(to.x - .1, to.z + .9) < 2.2
+      waited = near ? waited + dt : 0
+      greet = T.MathUtils.damp(greet, near && waited < 2.4 ? 1 : 0, 5, dt)
       maker.update(clock, dt)
       helper.update(clock, dt)
       child.update(clock)
-      seek(time, clock)
+      seek(time, clock, greet, to.clone())
     },
   }
 }
