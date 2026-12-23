@@ -167,6 +167,31 @@ export function estateYard(g: T.Group) {
     for (const s of [-.6, .6]) box(g, [bx + s, .2, -16.4], [.14, .4, .42], '#77756a')
     for (const dz of [-.14, 0, .14]) box(g, [bx, .43, -16.4 + dz], [1.6, .05, .11], '#4f6a54')
   }
+  // Round concrete tables with their stools, where residents play chess in the shade of the blocks.
+  for (const [x, z] of [[-19, -20.4], [-2.5, -20.9], [14.5, -20.2]]) {
+    rod(g, [x, 0, z], [x, .62, z], .09, '#8d8a7a', 12)
+    rod(g, [x, .62, z], [x, .69, z], .42, '#a39f8d', 24)
+    for (let i = 0; i < 4; i++) box(g, [x - .14 + (i % 2) * .09, .695, z - .1 + Math.floor(i / 2) * .09], [.07, .008, .07], i % 3 ? '#d8cfae' : '#3c3a32')
+    for (const [dx, dz] of [[-.68, 0], [.68, 0], [0, -.68], [0, .68]]) {
+      rod(g, [x + dx, 0, z + dz], [x + dx, .36, z + dz], .08, '#8d8a7a', 10)
+      rod(g, [x + dx, .36, z + dz], [x + dx, .42, z + dz], .17, '#a39f8d', 16)
+    }
+  }
+  // A hopscotch chalked on the slabs, iron bins by the beds and leaves drifted against the kerbs.
+  for (const [dx, dz] of [[0, 0], [0, .5], [-.25, 1], [.25, 1], [0, 1.5], [-.25, 2], [.25, 2]]) {
+    for (const s of [-.24, .24]) {
+      box(g, [6 + dx + s, .0028, -22.6 + dz], [.018, .001, .5], '#d8d6c8')
+      box(g, [6 + dx, .0028, -22.6 + dz + s], [.5, .001, .018], '#d8d6c8')
+    }
+  }
+  for (const x of [-22.5, -6, 11, 24]) {
+    rod(g, [x, 0, -16.5], [x, .72, -16.5], .2, '#4a5c4e', 14)
+    for (const y of [.08, .66]) rod(g, [x, y, -16.5], [x, y + .04, -16.5], .215, '#3a463c', 14)
+  }
+  for (let i = 0; i < 420; i++) {
+    const bed = -25.5 + 8.5 * Math.floor(q() * 7)
+    box(g, [bed + (q() - .5) * 5, .004 + q() * .003, -18.55 - q() * q() * 1.4], [.05 + q() * .05, .002, .03 + q() * .03], ['#8a7434', '#6d5a2a', '#5a6634'][i % 3]).rotation.y = q() * 3
+  }
 }
 
 const greens = ['#4d6638', '#5f7a41', '#3b5230', '#718a4a']
