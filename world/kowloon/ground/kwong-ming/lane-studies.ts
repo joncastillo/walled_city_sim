@@ -410,7 +410,7 @@ function letterBoxes(o: T.Group) {
     // Rubbed pale where shoulders brush past above the boxes.
     const rub = c.createRadialGradient(34, 190, 4, 34, 190, 110); rub.addColorStop(0, 'rgba(170,170,192,.45)'); rub.addColorStop(1, 'rgba(170,170,192,0)'); c.fillStyle = rub; c.fillRect(0, 70, 128, 240)
   })
-  const back = new T.Mesh(new T.BoxGeometry(.37, 1.7, .012), new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8 }))
+  const back = new T.Mesh(new T.BoxGeometry(.37, 1.7, .012), new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
   back.position.set(.03, 0, -.006); o.add(back)
   const set = new T.Group(); set.scale.x = 1.25; o.add(set)
   letterBoxParts(set, { label: '17\u{865f}' })
