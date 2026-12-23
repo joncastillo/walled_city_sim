@@ -1,0 +1,60 @@
+import * as T from 'three'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// Small lived-in details added to furniture pieces in their own frame (back to -Z, floor at y = 0), placed from each
+// piece's own bounds. All of it is inferred. Every geometry is new, because the bake moves each one into place.
+type Add = (geo: T.BufferGeometry, color: string, x: number, y: number, z: number, roughness?: number) => T.Mesh
+type Kit = { add: Add, rod: (points: number[][], r: number, color: string) => void, stain: (x: number, y: number, z: number, w: number, d: number, color: string, upright?: boolean) => void, box: T.Box3, size: T.Vector3, mid: T.Vector3 }
+const made = new Map<string, T.Material>()
+const finish = (color: string, roughness: number) => {
+  const key = color + roughness
+  if (!made.has(key)) made.set(key, new T.MeshStandardMaterial({ color, roughness, side: T.DoubleSide }))
+  return made.get(key)!
+}
+// A soft, ragged patch: contact shade, a spill or a stain.
+const soft = (color: string) => {
+  if (!made.has('soft' + color)) made.set('soft' + color, new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(64, 64, c => {
+    for (let i = 0; i < 26; i++) {
+      const x = 32 + Math.sin(i * 2.4) * (i % 9) * 1.6, y = 32 + Math.cos(i * 2.4) * (i % 7) * 1.9, r = 8 + i % 5 * 2
+      const g = c.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+      c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+  }) }))
+  return made.get('soft' + color)!
+}
+
+const details: Record<string, (k: Kit) => void> = {
+  sacks: ({ add, rod, stain, box, mid }) => {
+    const z = box.max.z + .06
+    stain(mid.x, .006, z, .55, .26, '#d8d2c0')
+    for (let i = 0; i < 26; i++) add(new T.TetrahedronGeometry(.004 + i % 4 * .002), '#d9d3c2', mid.x + Math.sin(i * 2.4) * .2 * (i % 5) / 4, .006, z + Math.cos(i * 1.7) * .09, .95)
+    add(new T.CylinderGeometry(.04, .032, .11, 12, 1, true).rotateZ(Math.PI / 2), '#9a9c96', mid.x + .2, .04, z + .03, .4)
+    rod([[mid.x + .25, .04, z + .03], [mid.x + .34, .045, z + .05]], .008, '#6e4a30')
+  },
+}
+
+export function dressB1(kind: string, piece: T.Object3D) {
+  const build = details[kind]
+  if (!build) return
+  piece.updateMatrixWorld(true)
+  const box = new T.Box3().setFromObject(piece)
+  if (box.isEmpty()) return
+  const add: Add = (geo, color, x, y, z, roughness = .8) => {
+    const mesh = new T.Mesh(geo, finish(color, roughness))
+    mesh.position.set(x, y, z)
+    piece.add(mesh)
+    return mesh
+  }
+  build({
+    add, box, size: box.getSize(new T.Vector3()), mid: box.getCenter(new T.Vector3()),
+    rod: (points, r, color) => { add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p as [number, number, number])), false, 'catmullrom', .2), points.length * 6, r, 5), color, 0, 0, 0, .55) },
+    stain: (x, y, z, w, d, color, upright) => {
+      const geo = new T.PlaneGeometry(w, d)
+      if (!upright) geo.rotateX(-Math.PI / 2)
+      const mesh = new T.Mesh(geo, soft(color))
+      mesh.position.set(x, y, z)
+      piece.add(mesh)
+    },
+  })
+}

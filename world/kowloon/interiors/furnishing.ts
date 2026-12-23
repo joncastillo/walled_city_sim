@@ -1,6 +1,7 @@
 import { conditionFor } from '../condition'
 import { narrated } from './narrated'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
+import { dressB1 } from '../../../components/household/b1-details'
 import { hangPiece } from '../../../components/household/clothesline/pieces'
 import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
@@ -222,6 +223,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
       styleCabinet(piece, seed, conditionFor(seed, 'home'))
     }
     if (kind === 'wallclock') numerals(piece)
+    dressB1(kind, piece)
     piece.position.set(x, y + up, z)
     piece.rotation.y = turn[wall]
     parent.add(piece)
