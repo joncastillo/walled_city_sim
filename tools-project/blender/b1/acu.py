@@ -1,7 +1,7 @@
 # The acupuncturist's furniture, one GLB a piece, in the piece's own coordinates (x across, y up, z to the front).
 #   blender -b -t 4 --factory-startup --python tools-project/blender/b1/acu.py -- fridge
 # No photo shows this home: the pieces follow the household things in References study-6 and period analogues.
-import bpy, sys, os, math, random
+import bpy, sys, os, math, random, json
 from mathutils import noise, Vector
 sys.path.insert(0, os.path.dirname(__file__))
 import common
@@ -459,8 +459,9 @@ def sheet_of(nu, nv, point, mat, tile=.6, thick=.004):
         for i in range(nu):
             uvs.append([(su * a / nu, sv * b / nv) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))])
     o = keep(mesh('cloth', verts, faces, uvs, mat))
-    mod = o.modifiers.new('t', 'SOLIDIFY')
-    mod.thickness = thick
+    if thick:  # at nought it would lay a second skin over the first, which bakes black
+        mod = o.modifiers.new('t', 'SOLIDIFY')
+        mod.thickness = thick
     return o
 
 
@@ -480,6 +481,10 @@ def soft(c, s, mat, seed, lumpy=.012, tile=.45):
         return (cx + w / 2 * sq(math.cos(a), .55) * sq(math.cos(b), .5) * k, cy + h / 2 * sq(math.sin(b), .8) * k + lumpy * crease(v, u, seed + 1) * math.cos(b),
                 cz - d / 2 * sq(math.sin(a), .55) * sq(math.cos(b), .5) * k)
     o = sheet_of(40, 18, point, mat, tile, 0)
+    o.data.update()
+    centre = Vector(at(c))
+    if sum(p.normal.dot(p.center - centre) * p.area for p in o.data.polygons) < 0:
+        o.data.flip_normals()  # outward, as the light bake needs
     if kind in ('highshelf', 'table'):
         data = o.data
         for p in data.polygons:
@@ -1331,6 +1336,7 @@ def hang(x, y, k, colours, cane):
     if k == 0:
         pan(x, y)
     elif k == 1:
+        pipe([(x - .065, y - .01, .045), (x + .065, y - .01, .045)], .004, iron)  # the bar they hang on
         for dx, long in ((-.05, .26), (.05, .21)):
             pipe([(x + dx, y, .045), (x + dx, y - long, .045)], .0055, alu)
             lathe((x + dx, y - long - .06, .045), [(0, 0), (.022, .008), (.031, .032), (0, .034)], alu, 16, (1, .6))
@@ -1360,6 +1366,7 @@ def hang(x, y, k, colours, cane):
         keep(mesh('photo', [(x - .07, y - .26, .038), (x + .07, y - .26, .038), (x + .07, y - .1, .038), (x - .07, y - .1, .038)], [(0, 1, 2, 3)], [[(0, 0), (1, 0), (1, 1), (0, 1)]], m('print-photo', '#ffffff', .8, 0, 'photo.jpg'), smooth=False))
         pipe([(x - .1, y - .035, .02), (x, y, .03), (x + .1, y - .035, .02)], .0022, black)
     elif k == 6:
+        pipe([(x - .066, y - .01, .04), (x + .078, y - .01, .04)], .004, iron)
         box((x - .055, y - .09, .035), (.028, .18, .018), brown, .005)
         for i in range(12):
             pipe([(x - .085 + i * .0055, y - .18, .037), (x - .095 + i * .0075, y - .3, .042)], .0022, cane)
@@ -1370,15 +1377,63 @@ def hang(x, y, k, colours, cane):
         (chillies if int(abs(x) * 31) % 2 else garlic)((x, y, .05), seed=int(abs(x) * 71))
 
 
-def crowd(width, seed, hole=None):
-    """A panel of the homes' crowded walls: the layout of components/household/crowded-wall, each thing modelled."""
+def crowd(width, seed):
+    """A panel of the homes' crowded walls: the layout of components/household/crowded-wall, each thing modelled.
+    Only what fits round the furniture standing on that wall is kept (maps/acu-crowd-taken.json: 4 cm cells, rows from
+    the floor up, '#' where something else stands within 25 cm of the wall)."""
     global rng
+    with open(os.path.join(os.path.dirname(__file__), 'maps', 'acu-crowd-taken.json')) as file:
+        taken = json.load(file)[kind]
+
+    def blocked(x0, x1, y0, y1):
+        return any('#' in row[max(0, int((x0 + width / 2) / .04)):max(0, int((x1 + width / 2) / .04) + 1)]
+                   for row in taken[max(0, int(y0 / .04)):int(y1 / .04) + 1])
+
+    def fit(build, *args, **kw):
+        """Builds one thing whole, and takes it away again if any of it would stand in something else."""
+        before = set(bpy.context.scene.collection.objects)
+        build(*args, **kw)
+        bpy.context.view_layer.update()
+        made = [o for o in bpy.context.scene.collection.objects if o not in before]
+        points = [o.matrix_world @ Vector(c) for o in made for c in o.bound_box]
+        # Blender's x is the game's, its z the game's height.
+        if not points:
+            return
+        x0, x1 = min(p.x for p in points) + .006, max(p.x for p in points) - .006
+        z0, z1 = min(p.z for p in points) + .006, max(p.z for p in points) - .006
+        if blocked(x0, x1, z0, z1) or any(x0 < b and a < x1 and z0 < d and c < z1 for a, b, c, d in placed):
+            for o in made:
+                bpy.data.objects.remove(o, do_unlink=True)
+        else:
+            placed.append((x0, x1, z0, z1))
+
+    placed = []
+
+    def runs(x0, x1, y0, y1):
+        """The stretches of [x0, x1] clear at heights y0 to y1."""
+        start, x = None, x0
+        while x < x1 - 1e-6:
+            clear = not blocked(x + .001, min(x + .039, x1), y0, y1)
+            if clear and start is None:
+                start = x
+            if not clear and start is not None:
+                yield start, x
+                start = None
+            x += .04
+        if start is not None:
+            yield start, x1
     rng = random.Random(seed)
     wood = m('wood', '#5c3820', .55, 0, 'wood.jpg')
     cane = m('cane', '#8a6a36', .75)
     colours = [m('c%d' % i, col, .6) for i, col in enumerate(('#843c30', '#4c6574', '#b3ac97', '#66704a', '#70566f', '#9e7a3e', '#394f6c'))]
 
-    def shelf(x0, x1, y, full=.94):
+    def shelf(a, b, y, full=.94):
+        for x0, x1 in runs(a, b, y - .035, y + .02):
+            if x1 - x0 > .3:
+                plank(x0, x1, y, full)
+
+    def plank(x0, x1, y, full):
+        placed.append((x0, x1, y - .007, y + .007))
         box(((x0 + x1) / 2, y, .11), (x1 - x0, .026, .22), wood, .004, .6)
         for x in (x0 + .05, x1 - .05):
             pipe([(x, y - .13, .008), (x, y - .016, .008), (x, y - .016, .16)], .006, iron)
@@ -1386,66 +1441,70 @@ def crowd(width, seed, hole=None):
         x = x0 + .13
         while x < x1 - .1:
             if rng.random() < full:
-                stand(x + rng.uniform(-.03, .03), y + .013, rng.randrange(7), colours)
+                fit(stand, x + rng.uniform(-.03, .03), y + .013, rng.randrange(7), colours)
             x += .245 + rng.uniform(-.025, .015)
     left, right = -width / 2, width / 2
-    box((0, 2.4, .035), (width, .045, .07), wood, .004, .6)
+    for a, b in runs(left, right, 2.37, 2.43):
+        box(((a + b) / 2, 2.4, .035), (b - a, .045, .07), wood, .004, .6)
     x = left + .14
     while x < right - .1:
         k = rng.random()
         c = colours[rng.randrange(7)]
         if k < .35:
-            bedroll((x, 2.47, .062), .21, .05, cloth_print(('floral', 'check', 'denim', 'rose', 'stripe')[int(abs(x) * 23) % 5]), int(abs(x) * 61))
+            fit(bedroll, (x, 2.47, .062), .21, .05, cloth_print(('floral', 'check', 'denim', 'rose', 'stripe')[int(abs(x) * 23) % 5]), int(abs(x) * 61))
         elif k < .65:
             if int(abs(x) * 19) % 2:
-                suitcase((x, 2.458, .06), (.21, .068, .11), pic('leather', .6, 'leather.jpg') if int(abs(x) * 7) % 2 else pic('denim', .75), int(abs(x) * 9))
+                fit(suitcase, (x, 2.458, .06), (.21, .068, .11), pic('leather', .6, 'leather.jpg') if int(abs(x) * 7) % 2 else pic('denim', .75), int(abs(x) * 9))
             else:
-                carton((x, 2.455, .062), (.19, .062, .11), int(abs(x) * 29))
+                fit(carton, (x, 2.455, .062), (.19, .062, .11), int(abs(x) * 29))
         elif k < .85:
-            bowl(x, 2.423, .06, .05)
-        else:
-            pan(x, 2.38, .06)
+            fit(bowl, x, 2.423, .06, .05)
+        else:  # a pan hung here would reach down through the top shelf
+            fit(bowl, x, 2.423, .06, .062)
         x += .27
-    x = left + .31
-    while x < right - .1:
-        for y in (1.73, 1.24, 1.03):
-            k = rng.random()
-            c = colours[rng.randrange(7)]
-            if k < .25:
-                disc((x, y + .04, 0), .006, .06, iron)
-                lathe((x, y - .045, .065), [(0, 0), (.028, 0), (.033, .06), (.029, .06), (.025, .006), (0, .006)], white, 16)
-                pipe([(x + .03, y, .065), (x + .055, y - .012, .065), (x + .03, y - .03, .065)], .004, white, True)
-            elif k < .5:
-                wall_print((x, y, 0), .1, .135, 'calendar', iron)
-            elif k < .7:
-                box((x, y - .05, .045), (.15, .012, .09), wood, .002)
-                for e in (-1, 1):
-                    pipe([(x + e * .06, y - .095, .006), (x + e * .06, y - .058, .07)], .0035, iron)
-                jar(x - .036, y - .044, .045, .085, c)
-                bottle(x + .04, y - .044, .045, .1, brown)
-            elif k < .8:
-                wall_print((x, y, 0), .11, .11, 'charm' if int(abs(x) * 41) % 2 else 'photo', wood)
-        x += .3
+    def small(x, y, k, c):
+        if k < .25:
+            # A peg through the handle, so the mug hangs from it.
+            pipe([(x + .042, y - .01, 0), (x + .042, y - .01, .072), (x + .042, y + .004, .076)], .0042, iron)
+            lathe((x, y - .045, .065), [(0, 0), (.028, 0), (.033, .06), (.029, .06), (.025, .006), (0, .006)], white, 16)
+            pipe([(x + .03, y, .065), (x + .055, y - .012, .065), (x + .03, y - .03, .065)], .004, white, True)
+        elif k < .5:
+            # The home has its one wall calendar already: a tear-off calendar on every panel read as copies.
+            wall_print((x, y, 0), .1, .135, 'charm', iron)
+        elif k < .7:
+            box((x, y - .05, .045), (.15, .012, .09), wood, .002)
+            for e in (-1, 1):
+                pipe([(x + e * .06, y - .095, .006), (x + e * .06, y - .058, .07)], .0035, iron)
+            jar(x - .036, y - .044, .045, .085, c)
+            bottle(x + .04, y - .044, .045, .1, brown)
+        elif k < .8:
+            wall_print((x, y, 0), .11, .11, 'charm', wood)
+
     shelf(left, right, 2.1)
     x = left + .15
     while x < right - .1:
         if rng.random() < .5:
             d = .05 + rng.random() * .06
-            trinket((x, 2.087, .2), d, int(abs(x) * 53 + seed), colours[rng.randrange(7)])
+            fit(trinket, (x, 2.087, .2), d, int(abs(x) * 53 + seed), colours[rng.randrange(7)])
         x += .21
     turn = seed
     x = left + .16
     while x < right - .12:
         y = 1.93 - rng.random() * .06
-        if not (hole and hole[0] < x < hole[1]):
-            hang(x, y, turn % 8, colours, cane)
+        fit(hang, x, y, turn % 8, colours, cane)
         turn += 1
         if turn % 3 == 0 and x + .34 < right:
             shelf(x - .13, x + .37, 1.38 + rng.random() * .08)
         else:
-            hang(x, 1.5 - rng.random() * .05, (turn * 3 + 1) % 8, colours, cane)
+            fit(hang, x, 1.5 - rng.random() * .05, (turn * 3 + 1) % 8, colours, cane)
         x += .3
     shelf(left + .04, right - .04, .82, .86)
+    # Small things last, into what is left between the shelves and the hung things.
+    x = left + .31
+    while x < right - .1:
+        for y in (1.73, 1.24, 1.03):
+            fit(small, x, y, rng.random(), colours[rng.randrange(7)])
+        x += .3
 
 
 def highshelf():
@@ -1495,7 +1554,7 @@ def chart():
 
 
 {'table': table, 'curtain': curtain, 'lamp': lamp, 'clock': clock, 'pole': pole, 'line': line, 'highshelf': highshelf, 'chart': chart,
- 'crowd26': lambda: crowd(2.6, 67, (.38, .84)), 'crowd22': lambda: crowd(2.2, 53), 'crowd18': lambda: crowd(1.8, 41), 'crowd8': lambda: crowd(.8, 11),
+ 'crowd26': lambda: crowd(2.6, 67), 'crowd22': lambda: crowd(2.2, 53), 'crowd18': lambda: crowd(1.8, 41), 'crowd8': lambda: crowd(.8, 11),
  'tubebunk': tubebunk, 'desk': desk, 'fridge': fridge, 'stove': stove, 'tv': tv, 'chest': chest, 'herbs': herbs, 'hungbed': hungbed, 'bags': bags}[kind]()
 for o in bpy.context.scene.collection.objects:
     if o != root and o.parent is None:

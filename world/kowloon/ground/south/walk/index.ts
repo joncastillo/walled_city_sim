@@ -22,6 +22,7 @@ import { wallFinish } from '../../../../../materials/wall-finish'
 import { drainGrate } from '../../../../../components/street/drain-grate'
 import { downpipe } from '../../../../../components/plumbing/downpipe'
 import { scrap } from '../../../../../components/street/litter'
+import { guardedCasement } from '../../../../../components/architecture/guarded-casement'
 
 export function outdoor(g: T.Group, scene: T.Scene) {
   const { west, east, north, south } = street
@@ -217,10 +218,11 @@ function groundBay(g: T.Group, x: number, width: number, z: number, facing: numb
       box(g, [x - 0.1 + dx, 1.14, z + facing * 0.031], [0.06, 2.28, 0.065], '#745848')
     said('shop-south-shutter')
   } else {
-    box(g, [x - 0.38, 1.86, z + facing * 0.02], [0.88, 0.55, 0.04], '#323934')
-    for (let j = 0; j < 7; j++) {
-      box(g, [x - 0.75 + j * 0.12, 1.86, z + facing * 0.052], [0.024, 0.52, 0.027], '#8c8872')
-    }
+    const window = new T.Group()
+    window.position.set(x - 0.38 - facing * 0.26, 1.86, z)
+    window.rotation.y = facing > 0 ? 0 : Math.PI
+    guardedCasement(window, { width: 0.68, seed: i + 3 })
+    g.add(window)
     said('shop-south-window')
   }
 }

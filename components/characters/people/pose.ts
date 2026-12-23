@@ -1,7 +1,7 @@
 // The barber's body: a two bone leg solve, hands that are placed by their grip and turned as a person turns them,
 // the generated arm swing and eased key poses.
 import * as T from 'three'
-import type { Bones, Side } from '../../../../components/characters/people/skeleton'
+import type { Bones, Side } from './skeleton'
 
 const down = new T.Vector3(0, -1, 0), ahead = new T.Vector3(0, 0, -1)
 const aim = new T.Vector3(), end = new T.Vector3(), knee = new T.Vector3(), pole = new T.Vector3(), axis = new T.Vector3()

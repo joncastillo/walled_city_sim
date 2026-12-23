@@ -42,7 +42,8 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   const { curb, farCurb, farWalk } = road
   for (const lx of [-15.5, -6.5, 3.5, 13.5]) {
     const lamp = lampPost(1.6)
-    lamp.position.set(lx, 0, curb + .28)
+    // Far enough in from the kerb that the flange clears the guard rail.
+    lamp.position.set(lx, 0, curb + .4)
     lamp.rotation.y = Math.PI
     g.add(tag(lamp, 'road-lamp-post'))
   }

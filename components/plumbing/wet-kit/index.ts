@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { rod, paint, type XYZ } from '../../../engine/objects'
+import { shopFinish } from '../../../materials/shop-finish'
 
 // What a shared toilet and wash room has besides its pan: a small wall sink, a shower head, and a bucket with a
 // scoop. Above the fifth floor the water did not reach reliably, so there is always a bucket kept full there.
@@ -23,17 +24,65 @@ export function wallBasin(g: T.Object3D, x: number, y: number, z: number, out: n
   }
 }
 
+export const galvanised = () => shopFinish('zinc', .45, .7, '#aaa596', .8)
+const brassMetal = () => shopFinish('oldbrass', .38, .75)
+
+// A bell shaped shower rose with a perforated face. It hangs below its joint at the origin.
+export function showerRose() {
+  const g = new T.Group()
+  const bell = new T.Mesh(new T.LatheGeometry([[0, -.062], [.056, -.062], [.06, -.054], [.05, -.044], [.022, -.026], [.014, -.012], [.017, -.008], [.017, .004], [0, .006]]
+    .map(([r, y]) => new T.Vector2(r, y)), 24), brassMetal())
+  g.add(bell)
+  const holes = paint('#1c1a16')
+  for (let i = 1; i < 34; i++) {
+    const a = i * 2.4, r = .0085 * Math.sqrt(i)
+    const hole = new T.Mesh(new T.CircleGeometry(.0026, 6), holes)
+    hole.rotation.x = Math.PI / 2
+    hole.position.set(r * Math.cos(a), -.0625, r * Math.sin(a))
+    g.add(hole)
+  }
+  return g
+}
+
+// A tap wheel on a short stem. The wheel faces +z and the stem runs back to the origin.
+export function valveWheel(tint = '#8f3b2c') {
+  const g = new T.Group(), painted = shopFinish('castiron', .5, .5, tint, .6)
+  rod(g, [0, 0, 0], [0, 0, .045], .012, brassMetal(), 10)
+  rod(g, [0, 0, .008], [0, 0, .024], .019, brassMetal(), 6)
+  const rim = new T.Mesh(new T.TorusGeometry(.036, .0065, 8, 24), painted)
+  rim.position.z = .048
+  g.add(rim)
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3
+    rod(g, [0, 0, .048], [Math.cos(a) * .036, Math.sin(a) * .036, .048], .0045, painted, 6)
+  }
+  rod(g, [0, 0, .044], [0, 0, .056], .01, brassMetal(), 10)
+  return g
+}
+
 // A pipe up the wall at x with a shower rose on an arm.
 export function shower(g: T.Object3D, x: number, y: number, z: number, out: number, plumbed = false) {
-  const pipe = x + out * .02
+  const pipe = x + out * .025, zinc = galvanised()
+  const run = (a: XYZ, b: XYZ, r: number) => rod(g, a, b, r, zinc, 12)
   if (plumbed) {
-    bar(g, [x, y + .95, z], [pipe, y + .95, z], .014, steel)
-    bar(g, [x, y + 1.94, z], [pipe, y + 1.94, z], .018, steel)
+    run([x, y + .95, z], [pipe, y + .95, z], .014)
+    run([x, y + 1.94, z], [pipe, y + 1.94, z], .018)
   }
-  bar(g, [pipe, y + .95, z], [pipe, y + 2.02, z], .014, steel)
-  bar(g, [pipe, y + 2.02, z], [pipe + out * .2, y + 1.98, z], .012, steel)
-  bar(g, [pipe + out * .2, y + 1.99, z], [pipe + out * .22, y + 1.93, z], .065, steel, 14)
-  bar(g, [pipe, y + 1.05, z - .045], [pipe, y + 1.05, z + .045], .012, '#a5402f')
+  run([pipe, y + .95, z], [pipe, y + 2.02, z], .014)
+  run([pipe, y + 2.02, z], [pipe + out * .2, y + 2.0, z], .012)
+  // Union nuts at the foot and the bend, and two brackets to the wall.
+  for (const h of [.96, 1.99]) run([pipe, y + h - .018, z], [pipe, y + h + .018, z], .02)
+  for (const h of [1.3, 1.76]) {
+    run([x, y + h, z], [pipe, y + h, z], .009)
+    run([pipe, y + h - .009, z], [pipe, y + h + .009, z], .019)
+  }
+  const rose = showerRose()
+  rose.position.set(pipe + out * .2, y + 2.0, z)
+  g.add(rose)
+  const wheel = valveWheel()
+  wheel.position.set(pipe, y + 1.1, z)
+  wheel.rotation.y = out * Math.PI / 2
+  g.add(wheel)
 }
 
 // A plastic bucket of stored water with a long handled scoop resting in it.

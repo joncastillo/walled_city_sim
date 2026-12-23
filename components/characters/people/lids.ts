@@ -43,7 +43,7 @@ export function closableLids(map: T.Texture, geometry: T.BufferGeometry, blink: 
     }).sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2])
     const tone = Array.from(samples[Math.floor(samples.length * .6)].slice(0, 3))
     const colour = (dim: number) => `rgb(${tone.map(x => Math.round(x * dim)).join()})`
-    c.fillStyle = c.strokeStyle = colour(.97)
+    c.fillStyle = c.strokeStyle = colour(.88)
     c.lineWidth = canvas.width / 700
     c.lineJoin = c.lineCap = 'round'
     // The skin between the lid and the brow stretches in a blink, so its painted crease is softened.

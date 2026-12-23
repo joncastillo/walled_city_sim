@@ -174,7 +174,7 @@ export function customer(){
   // Lift, sway and lean are metres at the shoulders, fading to nothing at the lap.
   // Where the shoulders have got to, so the arms can go with them.
   const shoulders = {lift:0, sway:0, lean:0, twist:0}
-  function pose({pitch=-.05, yaw=0, roll=0, breath=0, lift=0, sway=0, lean=0, twist=0}: ClientPose){
+  function pose({pitch=-.05, yaw=0, roll=0, breath=0, lift=0, sway=0, lean=0, twist=0, knees=0}: ClientPose){
     Object.assign(shoulders, {lift:lift+.003*breath, sway, lean, twist})
     for(const {geometry,rest} of cloths){
       const at=geometry.getAttribute('position') as T.BufferAttribute
@@ -184,7 +184,9 @@ export function customer(){
         // The chest fills most, a little below the shoulders.
         const chest=Math.max(0,1-Math.abs(y-.98)/.22)
         const wide=x*(1+.012*breath*chest), deep=z-.006*breath*chest*(z<0?1:0), cos=Math.cos(twist*w), sin=Math.sin(twist*w)
-      at.setXYZ(i, wide*cos+deep*sin+sway*w, y+(lift+.003*breath)*w, deep*cos-wide*sin+lean*w)
+      // The knees shift under the lap of the cape.
+      const lap=1-T.MathUtils.smoothstep(y,.52,.82)
+      at.setXYZ(i, wide*cos+deep*sin+sway*w+knees*lap, y+(lift+.003*breath)*w, deep*cos-wide*sin+lean*w)
       }
       at.needsUpdate=true
     }
@@ -209,4 +211,4 @@ export function customer(){
     self.update(t,dt)
   }}
 }
-export type ClientPose = {pitch?:number, yaw?:number, roll?:number, breath?:number, lift?:number, sway?:number, lean?:number, twist?:number}
+export type ClientPose = {pitch?:number, yaw?:number, roll?:number, breath?:number, lift?:number, sway?:number, lean?:number, twist?:number, knees?:number}

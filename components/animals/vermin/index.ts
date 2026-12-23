@@ -2,6 +2,8 @@ import { describe } from '../../../engine/entities'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './vermin.glb?url'
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 
 let source: T.Group | undefined
 export async function loadVermin() {
@@ -12,17 +14,47 @@ const membrane = new T.MeshStandardMaterial({ vertexColors: true, roughness: .18
   opacity: .3, depthWrite: false, side: T.DoubleSide })
 const shape = (name: string) => (source!.getObjectByName(name) as T.Mesh).geometry
 
+// The rat's own coat: wet clumped strands and skin grain over the modelled colours.
+let pelts: T.MeshStandardMaterial | undefined
+function coat() {
+  if (pelts) return pelts
+  const r = random(903)
+  const map = canvasMap(256, 256, c => {
+    c.fillStyle = '#d8d8d8'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 2600; i++) {
+      const x = r() * 256, y = r() * 256, long = 5 + r() * 12, tone = r() < .55 ? 90 + r() * 70 : 215 + r() * 40
+      c.strokeStyle = `rgb(${tone},${tone * .97},${tone * .93})`
+      c.lineWidth = .6 + r()
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 3, y + long); c.stroke()
+    }
+  })
+  return pelts = new T.MeshStandardMaterial({ color: new T.Color(2.3, 2.15, 2), vertexColors: true, map, bumpMap: map, bumpScale: .6, roughness: .55 })
+}
+// Wrap the strands round the body, running from nose to tail.
+const wrapped = new Set<T.BufferGeometry>()
+function furred(name: string) {
+  const geometry = shape(name)
+  if (!wrapped.has(geometry)) {
+    wrapped.add(geometry)
+    const at = geometry.attributes.position, uv = new Float32Array(at.count * 2)
+    for (let i = 0; i < at.count; i++) uv.set([Math.atan2(at.getY(i) - .045, at.getX(i)) / Math.PI * 2, at.getZ(i) * 14], i * 2)
+    geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
+  }
+  return geometry
+}
+
 // Feet at the origin, facing -Z. Stride is metres travelled and pace is metres a second.
 export function rat() {
-  const model = new T.Group(), body = new T.Mesh(shape('rat-body'), finish)
+  const model = new T.Group(), body = new T.Mesh(furred('rat-body'), coat())
   describe(model, 'animal', 'rat')
   model.add(body)
-  const tail = new T.Mesh(shape('rat-tail'), finish)
+  const tail = new T.Mesh(furred('rat-tail'), coat())
   tail.position.set(0, .05, .082)
   body.add(tail)
   const legs = [[.016, -.035, 'rat-fore'], [-.016, -.035, 'rat-fore'], [.022, .05, 'rat-hind'], [-.022, .05, 'rat-hind']] as const
   const feet = legs.map(([x, z, name]) => {
-    const leg = new T.Mesh(shape(name), finish)
+    const leg = new T.Mesh(furred(name), coat())
     leg.position.set(x, .031, z)
     model.add(leg)
     return leg

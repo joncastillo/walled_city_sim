@@ -8,6 +8,7 @@ import { notice } from '../../shops/shared/notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { wallAdverts } from './wall-adverts'
 import { barriers } from './barriers'
+import { pierWear } from './pier-wear'
 import { laneStudies } from './lane-studies'
 import { laneSurfaces } from './lane-surfaces'
 import { lanePieces } from './walls-pieces'
@@ -160,7 +161,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     const runs = side === 1 ? [4.72, 2.34, -4.38, -7.42] : [4.02, 0.15, -6.08, -9.95]
     for (const z of runs) {
       const shift = [2.34,-4.38,0.15,4.02].includes(z) ? .53 : 0
-      about(shell, 'lane-wall-pier', () => box(shell, [side * (1.41-shift), 1.63, z], [0.16, 3.26, 0.18], wall))
+      pierWear(shell, about(shell, 'lane-wall-pier', () => box(shell, [side * (1.41-shift), 1.63, z], [0.16, 3.26, 0.18], wall)), side, z)
       const drain = riser(3.345, z > 2 ? '#875031' : '#645b49', z)
       drain.position.set(side * (1.33-shift), -.015, z)
       if (side === 1) drain.rotation.y = Math.PI
