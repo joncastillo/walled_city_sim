@@ -156,6 +156,13 @@ export function waterValves(g:T.Group,i:number) {
     body.position.set(x,y,z)
     body.scale.set(1,1,.9)
     rod(g,[x,y,z-.04],[x,y,z+.04],radius*1.12,brass,16)
+    // A weeping gland: lime crust and a hanging drop under the body, and a numbered brass tag on its twist of wire.
+    const lime=new T.MeshStandardMaterial({color:'#b9b5a4',roughness:.95})
+    for(const [dz,r] of [[-.012,.013],[.01,.017],[.026,.009]]) rod(g,[x,y-radius*1.48-r,z+dz],[x,y-radius*1.3,z+dz],r*.6,lime,7)
+    const drop=new T.Mesh(new T.SphereGeometry(.0075,8,6),new T.MeshStandardMaterial({color:'#8fa0a0',roughness:.05,metalness:.6}))
+    drop.position.set(x,y-radius*1.5-.045,z+.01); drop.scale.y=1.5; g.add(drop)
+    rod(g,[x,y-radius,z+.13],[x+.004,y-radius-.07,z+.13],.0014,clip,4)
+    rod(g,[x+.001,y-radius-.09,z+.13],[x+.007,y-radius-.09,z+.13],.024,brass,14)
     const valve=new T.Group()
     valve.position.set(x,y,z)
     // Stem toward the lane and down.

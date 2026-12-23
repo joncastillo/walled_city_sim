@@ -1,11 +1,12 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { paintedMap } from '../../../../materials/painted'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 // Small things that tie the lane's wires and openings to their walls: porcelain insulators on iron eyes, rags and
 // bag scraps caught in the knots, and the screwed frame of the wall vent with its rust. Inferred from period lanes.
+const flexBlack = new T.MeshStandardMaterial({ color: '#1b1a17', roughness: .6 })
 const porcelain = new T.MeshStandardMaterial({ color: '#cfccc0', roughness: .25 })
 const iron = new T.MeshStandardMaterial({ color: '#4a3326', roughness: .7, metalness: .4 })
 
@@ -53,6 +54,24 @@ function ventFrame(g: T.Object3D) {
   drip.position.set(x - .006, y - .42, z)
   drip.rotation.y = Math.PI / 2
   g.add(drip)
+  // A folded tin drip ledge over the louvre, on two bent straps.
+  const hood = box(g, [x + .035, y + .285, z], [.11, .008, .54], paint)
+  hood.rotation.z = -.32
+  for (const e of [-1, 1]) rod(g, [x - .02, y + .24, z + e * .24], [x + .06, y + .274, z + e * .24], .005, iron, 6)
+}
+
+// A tin rain hood and two hold-back hooks for the louvred window on the west wall.
+function louvreHood(g: T.Object3D) {
+  const tin = new T.MeshStandardMaterial({ bumpMap: paintedMap('wornenamel', 'color'), color: '#4b4a46', roughness: .65, metalness: .35 })
+  const z = -15.605
+  const sheet = box(g, [-1.39, 2.33, z], [.2, .008, 1.3], tin)
+  sheet.rotation.z = -.36
+  box(g, [-1.298, 2.29, z], [.008, .03, 1.3], tin)
+  for (const e of [-1, 1]) {
+    rod(g, [-1.49, 2.2, z + e * .56], [-1.33, 2.305, z + e * .56], .007, iron, 6)
+    rod(g, [-1.49, 1.12, z + e * .66], [-1.42, 1.12, z + e * .66], .006, iron, 6)
+    rod(g, [-1.42, 1.12, z + e * .66], [-1.42, 1.17, z + e * .66], .006, iron, 6)
+  }
 }
 
 export function laneExtras(g: T.Group) {
@@ -69,4 +88,26 @@ export function laneExtras(g: T.Group) {
     }
   })
   about(g, 'lane-wall-vent', () => ventFrame(g))
+  about(g, 'lane-window-louvre', () => louvreHood(g))
+  // A porcelain cut-out box on the wall above each drop, with its tails into the bundle.
+  about(g, 'lane-wire-drops', () => {
+    for (const [side, x, z] of [[-1, 1.31, -11.9], [1, 1.31, 4.2], [-1, 1.31, -9.72], [1, 1.31, -7.64]]) {
+      box(g, [side * 1.475, 2.86, z], [.05, .17, .12], iron)
+      box(g, [side * 1.44, 2.875, z], [.028, .07, .085], porcelain)
+      for (const d of [-.03, .03]) wire(g, [[side * 1.45, 2.8, z + d], [side * 1.4, 2.66, z + d * 1.6], [side * x, 2.6, z]], .005, '#1d1b18')
+    }
+  })
+  // Spare flex coiled and hung on a nail beside the worst knots.
+  about(g, 'lane-wire-knots', () => {
+    for (const [i, z] of [7.1, -10.2, -8, -11.2].entries()) {
+      const side = i % 2 ? 1 : -1, at = z + .42
+      rod(g, [side * 1.5, 2.54, at], [side * 1.43, 2.55, at], .007, iron, 6)
+      for (let k = 0; k < 4; k++) {
+        const coil = new T.Mesh(new T.TorusGeometry(.085 + k * .006, .0055, 5, 28), k % 2 ? iron : flexBlack)
+        coil.position.set(side * (1.455 - k * .006), 2.45 - k * .006, at + (k - 1.5) * .008)
+        coil.rotation.y = Math.PI / 2 + (k - 1.5) * .09
+        g.add(coil)
+      }
+    }
+  })
 }
