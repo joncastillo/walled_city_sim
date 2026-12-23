@@ -36,3 +36,4 @@ No database login: every line below still needs its score, note and image record
 | shop-preserved-plum | 74.0% | Verified, no change: printed packets hang evenly on the line |
 | shop-roast-peanuts | 74.0% | Verified, no change: printed packets hang evenly on the line |
 | shop-wahsing-floor-stock | 74.0% | Verified: crates, cartons and shrine stand on the floor; bottles rounded |
+| shop-wahsing-odds | 72.0% | Verified: packet line, fan and fittings hold up; fan is plain |
