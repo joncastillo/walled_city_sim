@@ -250,6 +250,21 @@ export function estateWall(g: T.Group) {
     notice.position.set(-29 + .2 + 2.9 * (i * 2 + 1) + 1.45, .5, z + .134)
     g.add(notice)
   }
+  // Bills pasted on the panels the warnings left bare, later ones over the torn remains of earlier ones.
+  const bills = ['\u79df', '\u62db\u5de5', '\u642c\u5c4b', '\u901a\u6e20'].map((text, i) => new T.MeshLambertMaterial({ alphaTest: .5, map: canvasMap(128, 192, c => {
+    c.fillStyle = ['#d8cdae', '#c4553c', '#d9d6c4', '#d8b24a'][i]; c.fillRect(0, 0, 128, 192)
+    c.fillStyle = '#231a12'; c.textAlign = 'center'; c.font = 'bold 56px "Noto Serif CJK TC",serif'
+    for (const [k, ch] of [...text].entries()) c.fillText(ch, 64, 66 + k * 60)
+    for (let k = 0; k < 7; k++) c.fillRect(20, 148 + k * 6, 40 + q() * 50, 2)
+    for (let k = 0; k < 14; k++) c.clearRect(q() < .5 ? q() * 12 : 114 + q() * 14, q() * 192, 6 + q() * 16, 5 + q() * 14)
+    c.clearRect(0, 182, 24 + q() * 70, 10)
+  }) }))
+  for (let i = 0; i < 26; i++) {
+    const panel = Math.floor(q() * 19), bill = new T.Mesh(new T.PlaneGeometry(.2, .3), bills[i % 4])
+    bill.position.set(-28.8 + 2.9 * panel + .45 + q() * .25 + (q() < .5 ? 0 : 1.75), .36 + q() * .22, z + .1345 + i * .00004)
+    bill.rotation.z = (q() - .5) * .16
+    g.add(bill)
+  }
   // Splashed mud and damp along the foot.
   for (let x = -28.6; x < 28.6; x += .42) box(g, [x + q() * .2, .135, z + .1315], [.2 + q() * .25, .02 + q() * .035, .002], '#6e6753')
 }
