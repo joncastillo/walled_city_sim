@@ -168,17 +168,29 @@ def pillow(x, d, z, w, deep, colour):
   box(x, d, z + .045, w, deep, .09, colour, .035)
 
 # A printed curtain hung in folds from a wire, between x0 and x1.
+# One curtain hung on rings: a continuous sheet in pleats, gathered tight at the wire and opening towards the hem.
+def pleats(x0, x1, d, rows, colour, proud=0, deep=.028):
+  n = max(3, int((x1 - x0) / .11)); cols = n * 6
+  def at(i, z, k):
+    t = i / cols; a = t * n * 2 * math.pi
+    swing = deep * (.45 + .55 * k) * (math.sin(a) + .22 * math.sin(2.7 * a + 1.3))
+    return (x0 + t * (x1 - x0) + .006 * k * math.sin(a * .37), -(d + proud + swing), z + (.012 * k * math.sin(a * .5 + .8) if k > .9 else 0))
+  verts = [at(i, z, k) for z, k in rows for i in range(cols + 1)]
+  faces = [(r * (cols + 1) + i, r * (cols + 1) + i + 1, (r + 1) * (cols + 1) + i + 1, (r + 1) * (cols + 1) + i)
+           for r in range(len(rows) - 1) for i in range(cols)]
+  me = bpy.data.meshes.new('p'); me.from_pydata(verts, [], faces)
+  for poly in me.polygons: poly.use_smooth = True
+  o = bpy.data.objects.new('p', me); bpy.context.collection.objects.link(o)
+  keep(o, colour)
+  return n
+
 def drape(x0, x1, d, top, bottom, colour, band):
   path([(x0 - .03, d, top), (x1 + .03, d, top)], .006, 'iron')
-  n = max(3, int((x1 - x0) / .07))
-  step = (x1 - x0) / n
-  for i in range(n):
-    x = x0 + (i + .5) * step
-    off = .022 if i % 2 else -.005
-    foot = bottom + (.015 if i % 3 == 0 else 0)
-    box(x, d + off, (top + foot) / 2 - .01, step * 1.12, .014, top - foot - .02, colour, 0, (.45 if i % 2 else -.45))
-    box(x, d + off + .012, foot + .14, step * .9, .006, .035, band, 0, (.45 if i % 2 else -.45))
-    ring(x, d, top - .006, .016, .003, 'steel')
+  drop = top - .022 - bottom
+  n = pleats(x0, x1, d, [(top - .022 - drop * k, k) for k in (0, .06, .2, .45, .7, .92, 1)], colour)
+  k = (top - .022 - bottom - .14) / drop
+  for side in (.004, -.004): pleats(x0, x1, d, [(bottom + .158, k - .02), (bottom + .122, k + .02)], band, side)
+  for i in range(n): ring(x0 + (i + .25) * (x1 - x0) / n, d, top - .009, .016, .003, 'steel')
 
 def mattress(z, w, deep, colour):
   box(0, 0, z + .055, w, deep, .11, colour, .04)
