@@ -25,6 +25,11 @@ br2f.glb holds the 2/F brothel parts from brothel2f.py, after brothel-maps.py (c
 adds the rose lamp light. brothel2f.py lists the maps kept unwrapped after blind checks. The photo compared with is
 the drawing public/references/arranz.jpg.
 
+shell2f.glb (shell2f.py) is the 2/F room shell: the brothel's and the corner room's walls, floors, ceilings,
+casement windows and corner door. It stores no pictures. world/kowloon/buildings/mei-building/brothel-finish.ts
+draws it with the public/surfaces scans, tinted, with the dado, wear, chips and grout made in the shader, and keeps
+it out of the light bake.
+
 acu-openings.py and acu-stock.py model the doors, windows and medicine stock of the acupuncturist's home. Run
 acu-maps.py and acu-stock-maps.py first for their maps. acu-stock.py takes a Hunyuan3D sack draft after --.
 
