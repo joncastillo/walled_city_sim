@@ -104,6 +104,16 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     add(g, new T.CylinderGeometry(.04, .046, .02, 14), skin('#8a2f28', .4), [.1, .902, .17])
     ball(g, .028, skin('#c9a23b', .35, .3), [.1, .936, .17])
   },
+  wallbasin(g) {
+    box(g, [.075, .012, .016], chrome(), [0, 1.215, .032])
+    box(g, [.016, .012, .06], chrome(), [0, 1.215, .032])
+    ring(g, .212, .008, skin('#e4e1d4', .2), [0, .942, .2])
+    box(g, [.05, .012, .004], skin('#2a2824', .8), [0, .9, .4])
+    tube(g, [[.06, 1.02, .05], [.12, .97, .09], [.13, .955, .17], [.08, .948, .23]], .0035, chrome())
+    add(g, new T.CylinderGeometry(.026, .022, .012, 14), skin('#1b1a18', .7), [.08, .95, .23])
+    box(g, [.1, .008, .075], chrome(), [-.15, 1.022, .08])
+    box(g, [.07, .025, .045], skin('#b9a65a', .35), [-.15, 1.038, .08], [0, .2, 0])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
