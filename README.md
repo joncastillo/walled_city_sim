@@ -50,36 +50,41 @@ work from a resident's street plan to a walkable building. Explore the
 We use reference photos, maps and elevations to estimate dimensions in
 metres and build the scene in stages.
 
-1. **Prepare the area.** Lay out the ground and streets, and reserve a
-   footprint for each building.
-2. **Draft the buildings.** Fit each building to its footprint. Lay out
+1. **Prepare and index references.** Gather reference photos and crop
+   individual details into cutouts. AI writes descriptions of the photos
+   and cutouts. A vector database indexes those descriptions so a search
+   like "equipment in a noodle factory" can find relevant cutouts by
+   meaning. [Reference search](tools/reference-search/README.md)
+2. **Prepare the area.** Lay out the ground and streets, and reserve a
+   footprint for each building. The street code gives road surfaces and
+   features their own IDs. For example, `road-asphalt` identifies the
+   asphalt on Tung Tau Tsuen Road, much like an object ID identifies a
+   piece of furniture. [Road code](world/kowloon/ground/tung-tau-tsuen/shops/index.ts#L43)
+3. **Draft the buildings.** Fit each building to its footprint. Lay out
    walls, partitions, stairs and corridors, and place ready-made fittings
    such as toilets, stair handrails and metal entrance gates. We set toilet
    positions in the building layout so they line up across floors and the
    waste pipe can run straight down.
-3. **Decide what each room is for.** Use plans, cutaways and photos to
+4. **Decide what each room is for.** Use plans, cutaways and photos to
    identify homes, clinics, workshops and other spaces. When a reference
    shows a trade without giving its address, we choose a plausible room
    for it and treat the placement as fictional.
-4. **Fit and furnish each room.** Give each room its own module so its
+5. **Fit and furnish each room.** Give each room its own module so its
    contents can be worked on separately. The module lists what belongs
    there and places objects relative to the room's own origin. A clinic,
    for example, gets a treatment couch, a needle tray and a wall chart.
    The building plan already fixes the toilet walls and door openings.
    We place furniture around those boundaries, then walk the furnished
    route and move anything that blocks access to the toilet or corridor.
-5. **Review the draft objects.** Start new objects as simple polygonal
+6. **Review the draft objects.** Start new objects as simple polygonal
    models to check their size, placement and clearances. Give them IDs
    that identify the kind of object and can link it to a description.
-   Once the room works, extract and index details from reference photos
-   for the next pass.
-
-The maker looks for reusable models and submits a matched game render.
-A separate checker compares the cutout and render. Each new best resets
-the count. Three consecutive ties or declines finish the cutout.
-
-Start a new scene with Setup. When you resume, pick a stage whose inputs
-are ready.
+7. **Refine the queued objects.** The workflow scans the scene's object IDs
+   and queues the objects with reference cutouts ready for refinement.
+   For each queued object, we make or revise a model, render it from the
+   reference photo's angle, and judge the likeness. We repeat the cycle
+   until the result meets the quality target or successive attempts stop
+   improving it. We keep the best version. [Refinement workflow](ai_automation/05_WORKFLOW_REFINE.md)
 
 ```mermaid
 flowchart TD
