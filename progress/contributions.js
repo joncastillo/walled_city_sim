@@ -44,8 +44,7 @@ function draw(data) {
   page.href = './contribute.html#' + encodeURIComponent(data.name)
   show.onclick = () => { $('keep').hidden = !$('keep').hidden; $('shown-key').value = key() }
   out.onclick = () => { signOut(); load() }
-  $('who').replaceChildren(art(avatar(data.look, 56)), make('span', 'font-serif text-2xl', data.name), art(emblem(readLook(data.look).emblem, 28)),
-    make('span', 'text-amber', count(data.coins.left) + ' coins'), page, show, out)
+  $('who').replaceChildren(art(avatar(data.look, 56)), make('span', 'font-serif text-2xl', data.name), art(emblem(readLook(data.look).emblem, 28)), page, show, out)
 
   $('sums').replaceChildren(...PERIODS.map(([name, label]) => {
     const sum = data.sums[name], tile = make('div', 'rounded border border-line p-3')
