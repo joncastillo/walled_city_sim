@@ -167,3 +167,36 @@ const sprig = (() => {
   geometry.computeVertexNormals()
   return geometry
 })()
+
+// The boundary wall: rendered panels between piers, a weathered coping, low iron railings and painted warnings.
+export function estateWall(g: T.Group) {
+  const z = -14.7, q = random(6907)
+  const render = wallFinish('exterior', 72, '#b0a78f'), coping = wallFinish('cement', 73, '#8f8b7c')
+  box(g, [0, .41, z], [58, .82, .26], render)
+  box(g, [0, .06, z], [58, .12, .32], '#565346')
+  box(g, [0, .855, z], [58, .07, .38], coping)
+  for (let x = -29 + .2; x < 29; x += 2.9) {
+    box(g, [x, .47, z], [.34, .94, .36], render)
+    box(g, [x, .975, z], [.42, .07, .44], coping)
+  }
+  for (const y of [1.06, 1.28]) rod(g, [-28.8, y, z], [28.8, y, z], .016, '#4c5a50', 8)
+  for (let x = -28.7; x < 28.8; x += .29) {
+    rod(g, [x, .89, z], [x, 1.33, z], .009, '#4c5a50', 6)
+    rod(g, [x, 1.33, z], [x, 1.37, z], .016, '#4c5a50', 6)
+  }
+  const words = ['\u4e0d\u51c6\u505c\u8eca', '\u8acb\u52ff\u4e82\u62cb\u5783\u573e', '\u4e0d\u51c6\u62db\u8cbc']
+  const signs = words.map((text, i) => new T.MeshLambertMaterial({ alphaTest: .25, map: canvasMap(512, 96, c => {
+    c.font = 'bold 66px "Noto Serif CJK TC", "Microsoft JhengHei", serif'
+    c.fillStyle = i === 1 ? '#8e241a' : '#23211b'
+    c.textAlign = 'center'
+    c.fillText(text, 256, 72)
+    for (let k = 0; k < 260; k++) c.clearRect(q() * 512, q() * 96, 1 + q() * 6, 1 + q() * 4)
+  }) }))
+  for (let i = 0; i < 9; i++) {
+    const notice = new T.Mesh(new T.PlaneGeometry(2, .375), signs[i % 3])
+    notice.position.set(-29 + .2 + 2.9 * (i * 2 + 1) + 1.45, .5, z + .134)
+    g.add(notice)
+  }
+  // Splashed mud and damp along the foot.
+  for (let x = -28.6; x < 28.6; x += .42) box(g, [x + q() * .2, .135, z + .1315], [.2 + q() * .25, .02 + q() * .035, .002], '#6e6753')
+}

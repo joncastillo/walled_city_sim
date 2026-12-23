@@ -8,7 +8,7 @@ import { canvasMap } from '../../../../../materials/surfaces'
 import { frontage } from './frontage'
 import { distantStreet } from './distance'
 import { roadWear } from './roadwork'
-import { estateBlock, estateYard } from './estate-block'
+import { estateBlock, estateWall, estateYard } from './estate-block'
 import { parked, railings, road, stalls } from './plan'
 import { lampPost } from '../../../../../components/street/lamp-post'
 import { taxi } from '../../../../../components/vehicles/taxi'
@@ -145,7 +145,7 @@ function streetStalls(g: T.Group, metal: T.Material) {
 
 function estate(g: T.Group) {
   about(g, 'road-estate-ground', () => { estateYard(g) })
-  about(g, 'road-estate-wall', () => { box(g, [0, 0.43, -14.7], [58, 0.86, 0.34], '#858373') })
+  about(g, 'road-estate-wall', () => { estateWall(g) })
   about(g, 'road-estate', () => { for (const [i, [x, z, w, levels]] of [[-20.3, -24, 14, 6], [-3.1, -28.0, 16, 7], [16.3, -25.5, 17.6, 6]].entries())
     estateBlock(g, x, z, w, levels, i) })
 }
