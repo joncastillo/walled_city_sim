@@ -12,6 +12,7 @@ import { estateBlock, estateWall, estateYard } from './estate-block'
 import { parked, railings, road, stalls } from './plan'
 import { lampPost } from '../../../../../components/street/lamp-post'
 import { kerb } from '../../../../../components/street/kerb'
+import { laneDash } from '../../../../../components/street/kerb/lane-line'
 import { taxi } from '../../../../../components/vehicles/taxi'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
@@ -49,8 +50,11 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
   g.add(tag(kerb(-28.6, 29, curb + .078, -1), 'road-kerb'))
   g.add(tag(kerb(-28.6, 29, farCurb - .078, 1), 'road-kerb'))
-  about(g, 'road-lane-markings', () => { for (let x = -27; x < 29; x += 4.35)
-    box(g, [x, 0.0015, -7.05], [2.0, 0.003, 0.075], '#b7af96') })
+  for (let n = 0, x = -27; x < 29; n++, x += 4.35) {
+    const dash = laneDash(n)
+    dash.position.set(x, .003, -7.05)
+    g.add(tag(dash, 'road-lane-markings'))
+  }
   about(g, 'road-drain', () => { for (const x of [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]) drain(g, x, curb - 0.16) })
   about(g, 'road-railing', () => { for (const fence of railings) {
     const z = (fence.north + fence.south) / 2
