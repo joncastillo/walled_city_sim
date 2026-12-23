@@ -20,6 +20,7 @@ import { studyBays } from './study-bays'
 import { concreteFloor } from '../../../../../materials/concrete'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { drainGrate } from '../../../../../components/street/drain-grate'
+import { downpipe } from '../../../../../components/plumbing/downpipe'
 
 export function outdoor(g: T.Group, scene: T.Scene) {
   const { west, east, north, south } = street
@@ -110,9 +111,9 @@ export function outdoor(g: T.Group, scene: T.Scene) {
       if (i % 2 === 0 && !doorway && !inShop) {
         const drainZ = z + facing * 0.06
         const pipeX = x + step * 0.41
-        rod(g, [pipeX, 0.14, drainZ], [pipeX, 3.05, drainZ], 0.035, iron)
-        for (const y of [0.63, 1.7, 2.61])
-          box(g, [pipeX, y, drainZ], [0.106, 0.035, 0.094], '#765841')
+        const pipe = downpipe(2.91, .036, -facing)
+        pipe.position.set(pipeX, .14, drainZ)
+        g.add(pipe)
         said('shop-drainpipe')
       }
     }
