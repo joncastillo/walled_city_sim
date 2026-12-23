@@ -67,12 +67,13 @@
       <section id="photos" role="tabpanel" aria-labelledby="tab-photos" class="card" hidden>
         <form id="photo" class="flex max-w-[640px] flex-col gap-2">
           <h2 class="font-serif text-2xl">Share a photograph</h2>
-          <p class="mt-0 text-sm">Did you live in or visit the Walled City? Your photos make its rooms, shops and lanes accurate. Mark a photo private and it is never published. We use it only to get the scene right.</p>
+          <p class="mt-0 text-sm">Did you live in or visit the Walled City? Your photos make its rooms, shops and lanes accurate. Mark a photo private and it is never published. We use it only to get the scene right. People in a photo are not copied into the game unless you allow it.</p>
           <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" class="text-sm" />
           <textarea name="description" required minlength="20" rows="3" aria-label="What the photo shows" placeholder="What it shows: place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
           <input name="source" required aria-label="Source" placeholder="Who took it and where it came from" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
           <input name="place" aria-label="Place" placeholder="Street, building or shop (optional)" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
           <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" /> Keep this photo private. It is never published. We use it only to make the scene accurate.</label>
+          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="anonymize" value="1" checked class="mt-1" /> Anonymize faces. Faces are hidden before the photo is shown, and no AI likeness of the people in it is made for the game.</label>
           <button class="ghost">Send photo</button>
         </form>
       </section>
