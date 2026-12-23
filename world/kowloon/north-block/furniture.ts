@@ -3,6 +3,8 @@ import { box, rod } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { lampPost } from '../../../components/street/lamp-post'
 import { bicycle, bicycleLoad } from '../../../components/street/bicycle'
+import { motorbike } from '../../../components/vehicles/motorbike'
+import { tag } from '../../../engine/tag'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { paintedPaving } from '../../../materials/street'
 import { shops } from './shops'
@@ -71,9 +73,9 @@ export function furniture(scene: T.Scene) {
     box(root, [x, 1.35, -2.34], [.25, .34, .005], new T.MeshStandardMaterial({ color: '#d9d3bf', roughness: .9 }))
     blockers.push({ x, z: -2.3, hw: .1, hd: .1 })
   }
-  for (const [i, [x, color]] of ([[-27, '#7d1f1c'], [9.2, '#1d2c3f']] as [number, string][]).entries()) {
+  for (const [i, [x, color]] of ([[-27, '#7d1f1c'], [-42.5, '#1d2c3f']] as [number, string][]).entries()) {
     if ((low && i) || !clear(x)) continue
-    const bike = motorbike(color)
+    const bike = tag(motorbike(color, !i, i ? 'BD 7316' : 'AM 2740'), 'ttt-motorbike')
     bike.position.set(x, .09, .8)
     bike.rotation.y = i ? .08 : -.1
     root.add(bike)
@@ -99,42 +101,3 @@ function sign() {
   return new T.MeshStandardMaterial({ map, roughness: .6 })
 }
 
-// A small step-through motorbike of the period, facing +X with its origin on the ground.
-export function motorbike(color: string) {
-  const g = new T.Group()
-  const paint = new T.MeshStandardMaterial({ color, roughness: .35, metalness: .3 })
-  const rubber = new T.MeshStandardMaterial({ color: '#161616', roughness: .9 })
-  const chrome = new T.MeshStandardMaterial({ color: '#b9bcbc', roughness: .28, metalness: .85 })
-  const seat = new T.MeshStandardMaterial({ color: '#1f1c1a', roughness: .6 })
-  const round = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z = 0) => {
-    const mesh = new T.Mesh(geo, m)
-    mesh.position.set(x, y, z)
-    g.add(mesh)
-    return mesh
-  }
-  for (const x of [-.6, .62]) {
-    round(new T.TorusGeometry(.23, .055, 8, 24), rubber, x, .285)
-    round(new T.TorusGeometry(.17, .012, 6, 24), chrome, x, .285)
-    for (let i = 0; i < 6; i++) rod(g, [x - .17 * Math.cos(i * Math.PI / 6), .285 - .17 * Math.sin(i * Math.PI / 6), 0], [x + .17 * Math.cos(i * Math.PI / 6), .285 + .17 * Math.sin(i * Math.PI / 6), 0], .006, chrome, 4)
-    // Mudguard over the top of each wheel.
-    round(new T.TorusGeometry(.31, .028, 6, 16, Math.PI * .62), paint, x, .285).rotation.z = Math.PI * .19
-  }
-  for (const s of [-.07, .07]) rod(g, [.62, .285, s], [.45, .88, s], .022, chrome, 8)
-  round(new T.SphereGeometry(.1, 14, 10), paint, .46, .9).scale.set(1.1, .9, 1)
-  round(new T.CircleGeometry(.065, 14), chrome, .575, .9).rotation.y = Math.PI / 2
-  rod(g, [.4, .97, -.3], [.4, .97, .3], .016, chrome, 8)
-  for (const s of [-.3, .3]) rod(g, [.4, .97, s], [.4, .97, s * .72], .024, rubber, 8)
-  rod(g, [.45, .82, 0], [.14, .36, 0], .055, paint, 10)
-  // Leg shield, side panel under the seat and a foot board close the step-through body.
-  round(new T.BoxGeometry(.05, .46, .3), paint, .34, .56).rotation.z = -.59
-  round(new T.BoxGeometry(.34, .2, .17), paint, -.34, .45)
-  round(new T.BoxGeometry(.36, .04, .24), rubber, .08, .23)
-  round(new T.BoxGeometry(.3, .2, .2), chrome, .02, .32)
-  round(new T.CapsuleGeometry(.13, .32, 4, 12), paint, -.3, .55).rotation.z = Math.PI / 2
-  round(new T.CapsuleGeometry(.07, .46, 4, 10), seat, -.26, .71).rotation.z = Math.PI / 2
-  rod(g, [-.55, .72, 0], [-.82, .7, 0], .018, chrome, 8)
-  rod(g, [.02, .24, .12], [-.8, .24, .12], .035, chrome, 10)
-  round(new T.BoxGeometry(.05, .07, .09), new T.MeshStandardMaterial({ color: '#8c1c14', roughness: .3 }), -.86, .6)
-  rod(g, [-.2, .3, .02], [-.26, 0, .2], .012, chrome, 6)
-  return g
-}
