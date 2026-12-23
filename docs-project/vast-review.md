@@ -133,3 +133,4 @@ No database login: every line below still needs its score, note and image record
 | road-notice-board | 82.0% | No change: peeling steel board, hood, screws and both sheets hold up close |
 | road-painted-number | 80.0% | No change: brushed number with runs and pitted paint, clear of the post |
 | road-passage-cables | 77.0% | No change: cable bundle on wall arms with strap, tape, connection box and spare coil holds up |
+| road-passage-crossbar | 79.0% | Flat rag cards replaced with frayed, folded strips thrown over the angle, woven and grimed |
