@@ -58,6 +58,9 @@ export function cycleDay(room: T.Group) {
 
   const COUNTER_TOP = .856
   const tool = spanner(.31), cloth = rag('#c2b394')
+  // The one he works with is a heavy one in bright steel, so its jaws read from the street.
+  const steel = new T.MeshStandardMaterial({ color: '#d5d8d6', roughness: .38, metalness: .45 })
+  tool.traverse(o => { if (o instanceof T.Mesh) { o.material = steel; o.scale.set(1, 1.6, 1.9) } })
   // The spoke key: a red grip that stands out of his fist while he trues.
   const spokeKey = new T.Mesh(new T.CylinderGeometry(.016, .013, .13, 8), new T.MeshStandardMaterial({ color: '#c93a2c', emissive: '#4a100a', roughness: .5 }))
   crew.add(tool, cloth, spokeKey)
