@@ -2,6 +2,7 @@ import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { facadeTile, slab } from './farside'
 import { hang, painted } from './signboards'
+import { boardFrames } from './board-frames'
 import { van } from './vehicles'
 import { weather } from './road-grime'
 
@@ -142,18 +143,23 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     g.add(m)
     return m
   }
+  const frames = boardFrames()
   for (const b of boards) {
     const { w, h, x, y, z } = place(b)
     const art = face(b, w, h)
     if (b.flat) {
       part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
       part(new T.PlaneGeometry(w - .03, h - .03), art, x, y, z - .045, Math.PI)
+      frames.add(w, h, x, y, z - .045, Math.PI)
       hang(part, rim, x, y, z, w, h, true, wallAt(x, y) ?? wall)
       continue
     }
     // Perpendicular to the wall, lettered on both sides, on a lower arm and hung from a bar.
     part(new T.BoxGeometry(.08, h, w), rim, x, y, z)
-    for (const s of [-1, 1]) part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
+    for (const s of [-1, 1]) {
+      part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
+      frames.add(w, h, x + s * .045, y, z, s * Math.PI / 2)
+    }
     const reach = (wallAt(x, y) ?? wall) - z
     part(new T.BoxGeometry(.04, .04, reach), rim, x, y - h / 2 + .06, z + reach / 2)
     // Over a lane mouth there is no front behind the arm: a bar runs from its end to the nearest one.
@@ -165,6 +171,8 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     }
     hang(part, rim, x, y, z, w, h, false, z + reach)
   }
+
+  g.add(frames.done())
 
   // Tall street lamps, placed where their heads show in the photograph; the poles stand on the pavement edge.
   const pole = new T.MeshLambertMaterial({ color: '#4a4f4c' }), head = new T.MeshBasicMaterial({ color: '#eef6ff' })
