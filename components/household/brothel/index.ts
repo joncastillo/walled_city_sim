@@ -416,7 +416,15 @@ const lit = new Set<T.Material>()
 function light(m: T.MeshStandardMaterial) {
   if (lit.has(m)) return
   lit.add(m)
-  if (m.name === 'br-silk') {
+  if (m.name === 'br-lampsilk') {
+    // The glow follows the shading modelled into the silk, so the lamp has a hot heart.
+    m.emissive.set('#a8a8a8')
+    m.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance *= vColor.rgb * vColor.rgb;`)
+    }
+    m.customProgramCacheKey = () => 'br-lampsilk'
+  } else if (m.name === 'br-silk') {
     m.emissive.set('#777777')
   } else {
     m.emissive.set('#ff3f66').multiplyScalar(rose[m.name] ?? .14)

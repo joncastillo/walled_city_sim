@@ -476,7 +476,10 @@ def lantern():
         th = .34 + (math.pi - .68) * (1 - j / 20)
         prof.append((r * math.sin(th), r * .86 * math.cos(th)))
     # Each panel of silk bellies out between its two ribs.
-    lathe((0, y, 0), prof, silk, 96, ribs=lambda a: .965 + .05 * abs(math.sin(a * 8)) ** .7)
+    # The bulb inside burns brightest round the middle: the silk deepens toward both caps and beside every rib.
+    mats.setdefault('lampsilk', common.material('br-lampsilk', '#808080', .75, 0, picture('silk')))
+    lathe((0, y, 0), prof, mats['lampsilk'], 96, ribs=lambda a: .965 + .05 * abs(math.sin(a * 8)) ** .7,
+          grime=lambda p: .62 * min(1, abs(p[1] - y + .02) / (r * .86)) ** 1.7 + .3 * (1 - abs(math.sin(math.atan2(-p[2], p[0]) * 8))) ** 3)
     for i in range(16):
         a = math.pi * i / 8
         tube([(p * .968 * math.cos(a), y + h, -p * .968 * math.sin(a)) for p, h in prof], .0032, mat('rib', '#8a1210', .7), 5)
@@ -486,10 +489,14 @@ def lantern():
         lathe((0, base, 0), [(.084, -.024), (.092, -.022), (.092, -.017), (.0855, -.015), (.0855, .015), (.092, .017), (.092, .022), (.084, .024)], gilt, 64)
         for h in (-.0195, .0195):  # beaded rims
             tube([(.0925 * math.cos(i / 48 * TAU), base + h, .0925 * math.sin(i / 48 * TAU)) for i in range(49)], .0028, gilt, 8, False)
-        for i in range(28):  # pierced fretwork round the band
-            a, b = i / 28 * TAU, (i + 1) / 28 * TAU
-            at = lambda t, h: (.0868 * math.cos(t), base + h, .0868 * math.sin(t))
-            tube([at(a, -.013), at((a + b) / 2, .013), at(b, -.013)], .0016, gilt, 5, False)
+        for i in range(36):  # pierced fretwork: crossed strips with a stud where they meet
+            a = i / 36 * TAU
+            at = lambda t, h, q=.0868: (q * math.cos(t), base + h, q * math.sin(t))
+            for way in (1, -1):
+                tube([at(a, -.013), at(a + way * .5 / 36 * TAU, 0), at(a + way / 36 * TAU, .013)], .0009, gilt, 4, False)
+            lathe(at(a, 0, .0872), [(0, -.0028), (.0026, 0), (0, .0028)], gilt, 6)
+        for h in (-.0135, .0135):
+            tube([(.0868 * math.cos(i / 48 * TAU), base + h, .0868 * math.sin(i / 48 * TAU)) for i in range(49)], .0012, gilt, 5, False)
         lathe((0, base + s * .024, 0), [(0, -.001), (.082, -.001), (.082, .001), (0, .001)], mat('capin', '#4a1410', .8), 24)
     cord = mat('cord', '#3a1c14', .9)
     for k in (0, math.pi):
@@ -502,17 +509,23 @@ def lantern():
     lathe((0, y - .265, 0), [(0, 0), (.014, .004), (.026, .022), (.016, .04), (.008, .05), (.012, .062), (0, .07)], gilt, 16)
     lathe((0, y - .295, 0), [(.025, 0), (.022, .02), (.012, .032)], mat('knot', '#a5101c', .8), 16)
     thread, rnd = mat('thread', rough=.7, image=True), random.Random(61)
-    for i in range(190):
+    for i in range(280):
         a = i * 2.39996
-        q = .025 * math.sqrt((i + .5) / 190)
-        end = y - .46 - rnd.random() * .075 + q * .6
-        wave, phase = rnd.uniform(.002, .006), rnd.random() * TAU
+        q = .027 * math.sqrt((i + .5) / 280)
+        # Locks cling together and end in steps, the odd long thread trailing below.
+        lock = math.floor((a % TAU) / TAU * 9)
+        end = y - .46 - .022 * (1 + math.sin(lock * 2.7)) - rnd.random() * .025 - (.03 if rnd.random() < .05 else 0) + q * .6
+        wave, phase = rnd.uniform(.0015, .0045), lock * 1.9 + rnd.random() * .8
         pts = []
-        for k in range(7):
-            t = k / 6
-            out = q * (1 + .85 * math.sin(t * math.pi * .62))
+        for k in range(8):
+            t = k / 7
+            out = q * (1 + .95 * math.sin(t * math.pi * .62))
             pts.append((out * math.cos(a) + wave * math.sin(t * 7 + phase) * t, y - .29 + (end - y + .29) * t, out * math.sin(a) + wave * math.cos(t * 6 + phase) * t))
-        tube(pts, lambda t: .00125 * (1 - .5 * t), thread, 4, False)
+        deep = .6 * (1 - math.sqrt((i + .5) / 280)) + (.35 if (lock + i) % 4 == 0 else 0)
+        tube(pts, lambda t: .0012 * (1 - .45 * t), thread, 4, False,
+             grime=lambda p: deep + .3 * max(0, 1 - (y - .29 - p[1]) / .05))
+    for h in (-.3, -.3045, -.309):  # the binding wound round the head of the tassel
+        tube([(.028 * math.cos(i / 32 * TAU), y + h, .028 * math.sin(i / 32 * TAU)) for i in range(33)], .0022, gilt, 5, False)
     lathe((0, y - .308, 0), [(.027, 0), (.0285, .006), (.026, .012)], gilt, 32)
 
 
