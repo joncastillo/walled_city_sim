@@ -54,10 +54,12 @@ metres and build the scene in three steps.
    footprint for each building.
 2. **Draft the buildings.** Fit each building to its footprint. Lay out
    walls, partitions, stairs and corridors, and place ready-made fittings
-   such as toilets, stair handrails and metal entrance gates.
+   such as toilets, stair handrails and metal entrance gates. We set toilet
+   positions in the building layout so they line up across floors and the
+   waste pipe can run straight down.
 3. **Fit and furnish the rooms.** Build each room to the dimensions set
-   by its partitions. Add fixtures and furnishings such as toilets, sinks
-   and furniture, and place characters where the scene calls for them.
+   by its partitions. Add sinks and furniture, and place characters where
+   the scene calls for them.
 
 We test access with draft furniture, then extract and index details from photos.
 The maker looks for reusable models and submits a matched game render.
