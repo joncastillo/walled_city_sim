@@ -33,7 +33,7 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
         // Dust and fly specks on the glass.
         if (!glass.map) { glass.map = fine(lamp.kind === 'tube' ? 'tube' : 'glass'); glass.needsUpdate = true }
         // The 2/F toilet bulbs are seen close.
-        if (lamp.kind === 'bulb' && lamp.place === 'washroom' && y > floorY(2) && y < floorY(3)) roundBulb(glass, lamp.at)
+        if (lamp.kind === 'bulb' && lamp.place === 'washroom' && y > floorY(2) && y < floorY(4)) roundBulb(glass, lamp.at)
         o.material = glass
       }
     })
@@ -60,6 +60,14 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
   put('lamp-tube-end', [x + length / 2, y, z])?.rotateY(Math.PI)
   for (const side of [-1, 1]) hang(x + side * length * .36, y + .058)
   if (lamp.place === 'room') lead(g, lamp, x + length * .36)
+  // The upper landing battens show their starter and the lead run to a box on the wall.
+  if (lamp.place === 'landing' && y > floorY(2)) {
+    lead(g, lamp, x + length * .36)
+    const starter = new T.Mesh(new T.CylinderGeometry(.011, .011, .028, 12).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ map: fine('china'), color: '#b9b29c', roughness: .45 }))
+    starter.position.set(x - length * .24, y + .03, z + .04)
+    starter.userData = { doc: 'room-tubelight', excludeFromBake: true }
+    g.add(starter)
+  }
 }
 
 // The lamp's lead: stapled flex from its eastern rose across the ceiling and down the wall into a junction box. Inferred.
