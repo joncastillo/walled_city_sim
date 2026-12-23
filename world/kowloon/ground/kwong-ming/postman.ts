@@ -1,4 +1,4 @@
-import { blockZ, westRecess } from './plan'
+import { westRecess } from './plan'
 import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
@@ -116,7 +116,8 @@ export function servicePassage(g:T.Group) {
   print.rotation.set(0,Math.PI/2,.02)
   g.add(tag(print, 'poster-new-year'))
   const bare=bareBlock(.55,.66,5)
-  bare.position.set(-.867,.74,blockZ)
+  // On the pier south of the door, under the print: the north pier is taken by a ribbed door.
+  bare.position.set(-.867,.74,westRecess.door+.79)
   bare.rotation.y=Math.PI/2
   g.add(tag(bare, 'lane-bare-block'))
   const cabinet = g.children.length
