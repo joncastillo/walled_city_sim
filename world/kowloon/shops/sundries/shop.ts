@@ -5,6 +5,7 @@ import { telephone, dispenser } from './counter'
 import { dialScale, panelCounter, stockedShelves } from './fittings'
 import { sundriesFront } from './front'
 import { awning } from './awning'
+import { signBoard } from './sign-board'
 import { enamel } from '../../../../components/signs/enamel'
 import { shop, shopCounter, street } from '../shared/south-plan'
 
@@ -35,6 +36,7 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   sign.position.set(center, 2.615, face - 0.024) // Between the awning and the balcony bar above.
   sign.rotation.y = Math.PI
   g.add(sign)
+  signBoard(g, center, 2.615, face, 1.67, .27)
   said('shop-zahuo-sign')
   awning(g, center, face)
   said('shop-sundries-awning')
