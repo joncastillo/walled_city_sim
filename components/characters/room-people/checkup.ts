@@ -48,9 +48,9 @@ function doctor() {
     g.add(o)
     return o
   }
-  const piece = mesh(new T.CylinderGeometry(.026, .022, .018, 20), chrome)
-  const stick = mesh(new T.BoxGeometry(.016, .004, .15), wood)
-  const pad = mesh(new T.BoxGeometry(.1, .012, .14), paper), pencil = mesh(new T.CylinderGeometry(.004, .004, .12, 6), rubber)
+  const piece = mesh(new T.CylinderGeometry(.038, .032, .024, 20), chrome)
+  const stick = mesh(new T.BoxGeometry(.026, .006, .15), wood)
+  const pad = mesh(new T.BoxGeometry(.15, .014, .2), paper), pencil = mesh(new T.CylinderGeometry(.007, .007, .15, 6), rubber)
   const ears = [hose(g, 8, .006), hose(g, 8, .006)], line = hose(g, 22, .007)
   const p = () => new T.Vector3()
   const palm = p(), other = p(), neck = p(), join = p(), end = p(), sag = p(), q = p()
