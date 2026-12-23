@@ -95,3 +95,12 @@ export function patchedWear(piece: T.Mesh) {
   for (const [from, to, seed] of [[-15.95, -14.95, 549], [-13.85, -13.3, 550], [-17.8, -16.95, 551]])
     plinth(piece, '-x', at(from), at(to), -top, .2, seed, '#8d867a')
 }
+
+// Only the strip between the washing corner and the barred door shows; its foot takes the splash.
+export function stainedWear(piece: T.Mesh) {
+  const u = 4.52 - piece.position.z, top = piece.position.y
+  plinth(piece, '-x', 4.41 - piece.position.z, 4.63 - piece.position.z, -top, .3, 580, '#8f877a')
+  spall(piece, '-x', { u, v: 1.15 - top, w: .15, h: .46, seed: 581, tint: '#9a9284' }, .012)
+  spall(piece, '-x', { u, v: 2.25 - top, w: .13, h: .28, seed: 582, tint: '#9a9284' }, .01)
+  crack(piece, '-x', [u - .04, 1.95 - top], [u + .05, 1.42 - top], 583, .005)
+}
