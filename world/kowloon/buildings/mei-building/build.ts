@@ -386,7 +386,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     })
     // Up to 3/F the stair has its cheek, rail and soffit after P38.
     const detail = g.children.length
-    if (n <= 3) stairDetail(g, n, entry)
+    if (n <= 3 || n === 7) stairDetail(g, n, entry)
     // Added after 2/F and 3/F were baked, so lit live there.
     if (n > 1) for (const part of g.children.slice(detail)) part.traverse(o => { o.userData.excludeFromBake = true })
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
@@ -403,14 +403,17 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
-      if (n <= 3) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
+      if (n <= 3 || n === 7) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
+    // On 7/F the modelled rail replaces the plain rods, which stay unseen so the light bake's mesh count holds.
+    const plain = g.children.length
     if (n > 3) about(g, 'home-core-rail', () => {
       rod(g, [entry, low + .9, stair.mid - .09], [n ? stair.turn : head, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       if (!n) rod(g, [head, low + h / 2 + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })
+    if (n === 7) for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
   }
 
   // The stair's own walls: a doorway on to each floor, and a wall behind the half landing.
@@ -559,7 +562,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   for (let n = 0; n <= top; n++) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
-  for (const n of [2, 3, 4]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  for (const n of [2, 3, 4, 7]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
   if (fitted.rooms) tileTheatre(g, [inside, outer])
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
