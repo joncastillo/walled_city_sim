@@ -26,8 +26,9 @@ def film(name, colour, alpha):
     return m
 
 
-oil = film('couchOil', '#8a6a34', .2)
-ring = film('couchRing', '#6e4e24', .3)
+# Faint: stronger ones read as flat cut-out shapes.
+oil = film('couchOil', '#8a6a34', .1)
+ring = film('couchRing', '#6e4e24', .14)
 
 
 def relief(mat, name, strength):
@@ -214,14 +215,24 @@ def roll(s, t, side=1.0):
     return (.73 + r * math.cos(angle) * 1.04, .815 + y * (.92 if y > 0 else .74) + .004 * n3(s * 7, angle, 19), z)
 
 
+def face(o, outward):
+    """Turns a sheet's faces the way outward(centre, normal) is positive (Blender axes: the game's y is z, its z is -y).
+    A layer facing into the cloth bakes black."""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bm.normal_update()
+    if sum(outward(f.calc_center_median(), f.normal) * f.calc_area() for f in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    bm.to_mesh(o.data); bm.free()
+
+
 for side, name in ((1, 'towel'), (-1, 'towelInner')):
-    grid(name, 36, 190, lambda s, t: roll(s, t, side), terry, .2)
+    face(grid(name, 36, 190, lambda s, t: roll(s, t, side), terry, .2), lambda c, n: side * ((c.x - .73) * n.x + (c.z - .815) * n.z))
 # Both ends show the wound layers: the cut edge of the cloth, rounded out a little.
 for end in (0, 1):
     def layer(s, t):
         p = roll(end, t, s * 2 - 1)
         return (p[0], p[1], p[2] + (end * 2 - 1) * .005 * math.sin(s * math.pi))
-    grid('towelEnd%d' % end, 6, 190, layer, terry, .2)
+    face(grid('towelEnd%d' % end, 6, 190, layer, terry, .2), lambda c, n: (end * 2 - 1) * -n.y)
 for k, at in enumerate((0, 1)):
     grid('towelLip%d' % k, 36, 6, lambda s, t: roll(s, at, t * 2 - 1), terry, .2)
 
@@ -233,7 +244,7 @@ def flap(s, t, side):
 
 
 for side in (1, -1):
-    grid('towelFlap%d' % side, 36, 8, lambda s, t: flap(s, t, side), terry, .2)
+    face(grid('towelFlap%d' % side, 36, 8, lambda s, t: flap(s, t, side), terry, .2), lambda c, n: side * n.z)
 grid('towelFlapLip', 36, 3, lambda s, t: flap(s, 1, t * 2 - 1), terry, .2)
 
 
@@ -245,7 +256,7 @@ def lathe(x, z, profile, mat, sides=28):
 
 
 for z in (-.175, .17):
-    grid('band', 30, 1, lambda s, t: (lambda p: (p[0] + (p[0] - .73) * .03, p[1] + (p[1] - .81) * .03 + .0012, z + t * .022))(roll(.5, .63 + s * .37)), band)
+    face(grid('band', 30, 1, lambda s, t: (lambda p: (p[0] + (p[0] - .73) * .03, p[1] + (p[1] - .81) * .03 + .0012, z + t * .022))(roll(.5, .63 + s * .37)), band), lambda c, n: (c.x - .73) * n.x + (c.z - .815) * n.z)
 
 
 lathe(-.5, -.02, [(.001, .004), (.11, .004), (.13, .02), (.12, .06), (.085, .085), (.16, .12), (.172, .127)], enamel)

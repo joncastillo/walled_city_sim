@@ -3,6 +3,9 @@
 import * as T from 'three'
 import { clamp, fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
 import { joineryBox, joineryFinish, peels, wallFinish } from './clinic-walls'
+import { painted } from '../../../../materials/scans'
+import wallPaint from '../../../../components/architecture/b1-parts/paint/painted-clinicwall-color.webp'
+import ceilingPaint from '../../../../components/architecture/b1-parts/paint/painted-clinicceiling-color.webp'
 
 // The wall picture covers this many metres along and this many up from the floor.
 const span = 3.96, tall = 2.56, tile = .033, dado = 1.287
@@ -120,13 +123,20 @@ function leafTexel(u: number, v: number) {
 
 let made: Record<'wall' | 'floor' | 'ceiling' | 'trim' | 'leaf', T.Material> | undefined
 export function clinicMaterials() {
-  return made ??= {
-    wall: wallFinish(wallTexel, span, tall, dado, 1536),
+  if (made) return made
+  made = {
+    // Shallow lips and no pockmarks: deep ones read as craters and printed outlines.
+    wall: wallFinish(wallTexel, span, tall, dado, 1536, 1, .55),
     floor: material(paint(512, 512, floorTexel), 1.1),
     ceiling: material(paint(1024, 1024, ceilingTexel), 3),
     trim: joineryFinish('#465c50'),
     leaf: material(paint(256, 640, leafTexel), .9),
   }
+  // The wall and ceiling colour was repainted with P-H3-Image over the code's own pictures, so that their relief,
+  // tile grid and flakes still line up (the tiles below the dado are the code's).
+  ;(made.wall as T.MeshStandardMaterial).map = painted(wallPaint)
+  ;(made.ceiling as T.MeshStandardMaterial).map = painted(ceilingPaint)
+  return made
 }
 
 type Span = { from: number, to: number }
