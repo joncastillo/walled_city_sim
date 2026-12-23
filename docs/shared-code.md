@@ -27,15 +27,28 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Keep a following camera clear of walls | [boom.ts](../engine/boom.ts). Supply your scene's clearance check. |
 | Skip hidden rooms before drawing or uploading | [batch-visibility.ts](../engine/batch-visibility.ts). Register opaque rooms and every opening. See the [porting guide](PORTING_guide_for_creating_similar_projects.txt). |
 | Leave out what walls hide, checked by the graphics card | [occlusion-cull.ts](../engine/occlusion-cull.ts). Hand the result of `enableOcclusion` to `useOcclusion`. Put parts that another object moves during drawing under a group with `userData.movedInDraw = true` |
+| Send the lamps to each shader once per pass, not on every switch | [three-patch.ts](../tools/three-patch.ts). A build step for `vite.config.ts`; the picture does not change. |
 | Paint a texture in code without slowing start-up | [lazy-maps.ts](../engine/lazy-maps.ts). `paintedMaps` paints row by row; a game that calls `deferPaintedMaps` gets a small copy first and the full picture near the player. |
 | Unload storeys or distant parts and crossfade between scenes | [load-zones.ts](../engine/load-zones.ts) with the setting in [load-mode.ts](../engine/load-mode.ts). Supply zone boxes that stop inside the walls. |
 | Play a recorded voice or a short sound | [voice.ts](../engine/voice.ts) |
 | Make hanging cloth sway and give way to characters: garments, curtains, towels, sheets, valances | [cloth.ts](../engine/cloth.ts). Call `suspend` on cloth meshes, or `drape` on a prop with a filter for its cloth; the game calls `fabricMotion` once after batching. Modelled props are listed by material in [pieces.ts](../components/household/clothesline/pieces.ts). `?cloth=off` compares without it. |
+| Paint a printed cloth under the cotton weave, or hang modelled washing | [print.ts](../components/household/cloth/print.ts) for `printed`, `cloth` and `plain`; [washing](../components/household/washing/index.ts) dresses the Blender garments of `tools-project/blender/b1/mei-wash.py` in them. |
 | Apply screen-space shading and exposure | [lens.ts](../engine/lens.ts) with its lens and occlusion shaders |
 | Switch lamps or fade daylight sources | [lamps.ts](../engine/lighting/lamps.ts) and [day-sources.ts](../engine/lighting/day-sources.ts) |
 | Apply bounced light or bake surface lighting | [probes.ts](../engine/lighting/probes.ts) for a light grid. For lightmaps, use [surface-bake.ts](../engine/lighting/surface-bake.ts), the [Blender baker](../engine/lighting/surface_bake.py) and the [map packer](../tools/pack_surfaces.py). |
 | Set quality and reduce graphics memory use | [quality.ts](../engine/quality.ts), [phone-textures.ts](../engine/phone-textures.ts) and [mobile-lights.ts](../engine/mobile-lights.ts) |
 | Diagnose a graphics crash | [crash-log.ts](../engine/crash-log.ts) |
+
+## Street and shop fittings
+
+| To do this | Use |
+| --- | --- |
+| Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
+| Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| Fit out a shop: counter, rear wall and terrazzo floor | [shop-counter](../components/retail/shop-counter/index.ts) and [shop-recess](../components/architecture/shop-recess/index.ts) |
+| Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
+| Put a tin store room or a television aerial on a roof | [tin-shed](../components/architecture/tin-shed/index.ts) and [yagi-aerial](../components/electrical/yagi-aerial/index.ts) |
+| Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
 
 ## Tools to run
 

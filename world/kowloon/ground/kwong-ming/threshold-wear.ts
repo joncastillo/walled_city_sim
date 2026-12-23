@@ -1,6 +1,7 @@
 import { clippings } from '../../../../components/props/hair-clippings'
 import { salon } from '../../shops/barber/plan'
 import * as T from 'three'
+import { wornSill, stoneFinish } from '../../../../components/props/worn-stone'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
@@ -27,6 +28,12 @@ export function thresholdWear(g:T.Group, salonOpen:boolean) {
   patch.rotation.x=-Math.PI/2
   patch.position.set(1.81,.016,-2.47)
   g.add(patch)
+
+  // The granite doorstone of the noodle workshop, hollowed where sacks are dragged over it.
+  const stone=wornSill(1,.05,.17,23,stoneFinish('#827d70',.6))
+  stone.position.set(1.02,.004,-2.54)
+  stone.rotation.y=Math.PI/2
+  g.add(stone)
 
   if(!salonOpen)return
   const trail=clippings(1.24,1,135,179,r=>{

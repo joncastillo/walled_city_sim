@@ -8,6 +8,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { floorY, inner, stair, toilets, toiletDoor } from './plan'
 import { doorHead } from './rooms/module'
+import { washing } from '../../../../components/household/washing'
 import { ladder } from './layout'
 
 // Mei's home is the western toilet and the corner on 4 / F, and the loft over that corner.
@@ -534,6 +535,11 @@ export function meiWashroom(g: T.Group, y: number, high: number) {
   rod(g, [west, y + 2.01, south - .58], [west + .05, y + 2.01, south - .58], .006, m.iron, 6)
   // A damp cloth on a nail beside the window.
   drapeDown(g, [east - .22, y + 1.62, south - .03], .2, .5, m.rag)
+  // In the game a modelled cloth hangs there. The flat one stays for the light bake, hidden.
+  const flat = g.children.at(-1)!, peg = new T.Group()
+  peg.position.set(east - .22, y + 1.63, south - .03)
+  // Batching merges hidden meshes back in, so it is the flat one's material that is switched off.
+  if (washing(peg, 'mei-wash-rag')) { (flat as T.Mesh).material = new T.MeshBasicMaterial({ visible: false }); g.add(peg) }
   rod(g, [east - .22, y + 1.63, south], [east - .22, y + 1.63, south - .045], .006, m.iron, 6)
   // The little window: frame and glass louvres.
   const [a, b, low, top] = vent

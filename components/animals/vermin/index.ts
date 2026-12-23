@@ -8,6 +8,8 @@ export async function loadVermin() {
   source ??= (await new GLTFLoader().loadAsync(url)).scene
 }
 const finish = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62 })
+const membrane = new T.MeshStandardMaterial({ vertexColors: true, roughness: .18, metalness: .2, transparent: true,
+  opacity: .3, depthWrite: false, side: T.DoubleSide })
 const shape = (name: string) => (source!.getObjectByName(name) as T.Mesh).geometry
 
 // Feet at the origin, facing -Z. Stride is metres travelled and pace is metres a second.
@@ -43,6 +45,13 @@ export function swarm(kind: 'roach' | 'fly', count: number, size = 1) {
   const mesh = new T.InstancedMesh(shape(kind), finish, count)
   describe(mesh, 'animal', kind)
   mesh.frustumCulled = false
+  if (kind === 'fly') {
+    // Clear membranes follow the same places as the bodies.
+    const wings = new T.InstancedMesh(shape('fly-wing'), membrane, count)
+    wings.instanceMatrix = mesh.instanceMatrix
+    wings.frustumCulled = false
+    mesh.add(wings)
+  }
   const matrix = new T.Matrix4(), turn = new T.Quaternion(), euler = new T.Euler(), scale = new T.Vector3()
   return {
     mesh,

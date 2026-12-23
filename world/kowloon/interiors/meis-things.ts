@@ -2,58 +2,16 @@
 // the photo of a crowded family room (public/references/study-6.jpg). Each has its back to -Z and its origin on the
 // floor, like the other kinds in furnishing.ts.
 import * as T from 'three'
-import { drape, suspend } from '../../../engine/cloth'
+import { suspend } from '../../../engine/cloth'
 import { crt } from '../../../components/household/crt'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
-import { canvasMap } from '../../../materials/canvas-map'
-import { weave } from '../../../components/household/cloth'
 import { crowdedWall } from '../../../components/household/crowded-wall'
+import { washing } from '../../../components/household/washing'
+import { memo, worn, printed, cloth, plain, solid, flower, type Draw } from '../../../components/household/cloth/print'
 
 type XYZ = [number, number, number]
-type Draw = (c: CanvasRenderingContext2D, r: () => number) => void
-const made = new Map<string, T.MeshStandardMaterial>()
-function memo(key: string, make: () => T.MeshStandardMaterial) {
-  if (!made.has(key)) made.set(key, make())
-  return made.get(key)!
-}
-// Threads, dirt and faded patches over whatever was painted.
-function worn(c: CanvasRenderingContext2D, r: () => number, w: number, h: number, amount = 1) {
-  for (let i = 0; i < w * h / 14; i++) {
-    c.fillStyle = i % 2 ? 'rgba(255,244,214,.14)' : 'rgba(40,22,12,.13)'
-    c.fillRect(r() * w, r() * h, 1 + r(), 1 + r() * 2)
-  }
-  for (let i = 0; i < 26 * amount; i++) {
-    const x = r() * w, y = r() * h, s = 6 + r() * w / 8, fade = c.createRadialGradient(x, y, 0, x, y, s)
-    fade.addColorStop(0, i % 3 ? 'rgba(92,62,30,.16)' : 'rgba(240,228,200,.14)')
-    fade.addColorStop(1, 'rgba(92,62,30,0)')
-    c.fillStyle = fade
-    c.fillRect(x - s, y - s, s * 2, s * 2)
-  }
-}
-const printed = (key: string, w: number, h: number, draw: Draw, rough = .95) => memo(key, () => {
-  const r = random(key.length * 131 + w)
-  const map = canvasMap(w, h, c => draw(c, r))
-  return new T.MeshStandardMaterial({ map, roughness: rough, side: T.DoubleSide })
-})
-// One pair of weave maps for each size of cloth, shared by every colour.
-const weaves = new Map<number, T.MeshStandardMaterial>()
-function woven(material: T.MeshStandardMaterial, metres: number) {
-  if (!weaves.has(metres)) weaves.set(metres, weave(new T.MeshStandardMaterial(), metres, metres))
-  const { normalMap, roughnessMap, normalScale } = weaves.get(metres)!
-  Object.assign(material, { normalMap, roughnessMap, roughness: 1 })
-  material.normalScale.copy(normalScale)
-  return material
-}
-const cloth = (key: string, w: number, h: number, draw: Draw, metres = .6) => memo(key, () => woven(printed(key + ':print', w, h, draw).clone(), metres))
-let soiled: T.Texture | undefined
-const plain = (color: string, metres = .6) => memo('plain' + color + metres, () => {
-  soiled ??= canvasMap(128, 128, c => { c.fillStyle = '#f1ede4'; c.fillRect(0, 0, 128, 128); worn(c, random(5), 128, 128) })
-  return woven(new T.MeshStandardMaterial({ color, map: soiled, side: T.DoubleSide }), metres)
-})
-const solid = (color: string, roughness: number, metalness = 0) => memo('solid' + color + roughness + metalness, () => new T.MeshStandardMaterial({ color, roughness, metalness }))
-
 const redIron = () => printed('redIron', 64, 256, (c, r) => {
   c.fillStyle = '#7c2620'; c.fillRect(0, 0, 64, 256)
   for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(45,18,10,.45)' : 'rgba(170,90,60,.4)'; c.fillRect(r() * 64, r() * 256, 1 + r() * 3, 1 + r() * 6) }
@@ -68,11 +26,7 @@ const sheet = () => cloth('sheet', 256, 256, (c, r) => {
   for (let y = 0; y < 256; y += 64) c.fillRect(0, y, 256, 14)
   worn(c, r, 256, 256, 1.4)
 })
-function flower(c: CanvasRenderingContext2D, x: number, y: number, s: number, petal: string, heart: string) {
-  c.fillStyle = petal
-  for (let k = 0; k < 5; k++) { const a = Math.PI * 2 * k / 5; c.beginPath(); c.ellipse(x + Math.cos(a) * s, y + Math.sin(a) * s, s * .85, s * .48, a, 0, Math.PI * 2); c.fill() }
-  c.fillStyle = heart; c.beginPath(); c.arc(x, y, s * .42, 0, Math.PI * 2); c.fill()
-}
+
 const blanket = (key = 'orange', ground = '#b4572e', petal = '#e2ab72') => cloth(key, 256, 256, (c, r) => {
   c.fillStyle = ground; c.fillRect(0, 0, 256, 256)
   for (let i = 0; i < 26; i++) {
@@ -314,52 +268,13 @@ function meiShelf() {
   return g
 }
 
-// Washing on a bamboo pole: shirts, trousers and towels with a front, a back and hanging folds.
-function limb(top: number, bottom: number, high: number, flat: number, seed: number) {
-  return reshape(new T.CylinderGeometry(top, bottom, high, 16, 10, true), p => {
-    const down = .5 - p.y / high, a = Math.atan2(p.z, p.x)
-    const fold = 1 + .13 * down * Math.sin(a * 5 + seed + down * 3) + .07 * Math.sin(down * 14 + a * 2 + seed)
-    p.x *= fold
-    p.z = p.z * flat * fold + .012 * Math.sin(down * 7 + seed) * down
-    p.y += .014 * Math.sin(a * 3 + seed) * Math.max(0, down - .8) * 5
-  })
-}
-// Pegged and hung cloth moves; the wire hangers, rings and trouser stick stay.
-const isGarment = (mesh: T.Mesh) => mesh.geometry.type === 'PlaneGeometry' || !!(mesh.geometry as T.CylinderGeometry).parameters?.openEnded
-function meiWashing() {
-  const g = new T.Group(), pole = solid('#a58a52', .6), r = random(19), wide = 1.6, high = 2.2
+// Washing on a bamboo pole: two different loads, one to each pole of the room.
+function meiWashing(load: 'a' | 'b') {
+  const g = new T.Group(), pole = solid('#a58a52', .6), wide = 1.6, high = 2.2
   about(g, 'home-washing', () => {
     stick(g, [-wide / 2, high, 0], [wide / 2, high, 0], .014, pole)
-    for (let x = -wide / 2 + .08; x < wide / 2; x += .31) add(g, new T.TorusGeometry(.015, .0028, 5, 12).rotateY(Math.PI / 2), pole, [x, high, 0])
-    const colours = ['#8f9a86', '#c9c4b2', '#4c5f7a', '#a4785c', '#7d4a46']
-    for (let i = 0; i < 4; i++) {
-      const piece = new T.Group(), material = plain(colours[(i * 2 + 1) % colours.length], .5), kind = [0, 2, 1, 0][i]
-      piece.position.set(-.55 + i * .37 + (r() - .5) * .04, high - .02, 0)
-      piece.rotation.y = (r() - .5) * .7
-      g.add(piece)
-      if (kind === 2) {
-        const towel = reshape(new T.PlaneGeometry(.27, .78, 12, 20), p => {
-          const t = .5 - p.y / .78, leg = t < .5 ? -1 : 1, down = Math.abs(t - .5) * 2
-          p.set(p.x * (1 - .06 * down) + .008 * Math.sin(down * 9), -down * .39 + .012 * (1 - Math.min(1, down * 8)), leg * (.018 + .012 * down) + .022 * down * Math.sin(p.x * 34 + leg))
-        })
-        add(piece, towel, i % 2 ? plaid() : plain('#d5cdb6', .3), [0, .025, 0])
-        drape(piece, isGarment, .03, .012)
-        continue
-      }
-      // A wire hanger, or two pegs for trousers.
-      tube(piece, [[0, .035, 0], [.02, .015, 0], [0, -.005, 0], [0, -.045, 0]], .0028, solid('#75756c', .4, .6))
-      if (kind === 0) {
-        tube(piece, [[-.14, -.1, 0], [0, -.045, 0], [.14, -.1, 0]], .0035, solid('#75756c', .4, .6), 0)
-        add(piece, limb(.135, .15, .4, .2, i * 3), material, [0, -.29, 0])
-        add(piece, limb(.042, .135, .05, .22, i), material, [0, -.068, 0])
-        for (const s of [-1, 1]) add(piece, limb(.052, .034, .27, .32, i + s), material, [s * .16, -.22, 0]).rotation.z = s * .32
-      } else {
-        stick(piece, [-.11, -.05, 0], [.11, -.05, 0], .006, pole)
-        add(piece, limb(.11, .105, .16, .22, i), material, [0, -.13, 0])
-        for (const s of [-1, 1]) add(piece, limb(.056, .038, .46, .28, i * 2 + s), material, [s * .052, -.43, 0]).rotation.z = s * .035
-      }
-      drape(piece, isGarment, .06, .012)
-    }
+    for (let x = -wide / 2 + .08; x < wide / 2; x += .31) if (load === 'b' || Math.abs(x + .5) > .14) add(g, new T.TorusGeometry(.015, .0028, 5, 12).rotateY(Math.PI / 2), pole, [x, high, 0])
+    washing(g, 'mei-wash-' + load)
   })
   return g
 }
@@ -479,12 +394,25 @@ function meiWasher() {
 
 // Her family's wall of stored things, with cloth grain, dust and grime on every colour.
 function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all') {
-  const wall = crowdedWall(width, seed, rows)
+  // The shirt on a nail is modelled; the wall keeps its place for it.
+  const nails: [number, number][] = []
+  const wall = crowdedWall(width, seed, rows, (x, y) => nails.push([x, y]))
   wall.traverse(o => {
     if (!(o instanceof T.Mesh)) return
     const color = '#' + (o.material as T.MeshLambertMaterial).color.clone().lerp(new T.Color('#8d8270'), .2).getHexString()
     o.material = plain(color, .25)
   })
+  for (const [x, y] of nails) {
+    const shirt = new T.Group()
+    // Small enough to hang clear of the folded things on the shelf below.
+    // Beside the dried gourd that dangles there, on a cord from the shelf above.
+    shirt.position.set(x - .07, y + .06, .06)
+    shirt.scale.setScalar(.82)
+    if (!washing(shirt, 'mei-wash-nail')) continue
+    const long = 2.086 - shirt.position.y, cord = new T.Mesh(new T.BoxGeometry(.006, long, .006), solid('#8a7448', .9))
+    cord.position.set(x - .07, shirt.position.y + long / 2, .058)
+    wall.add(shirt, cord)
+  }
   return wall
 }
 
@@ -639,7 +567,7 @@ function meiFan() {
 
 export const meisThings: Record<string, () => T.Object3D> = {
   'mei-bed': meiBed, 'mei-tvstand': meiTvStand, 'mei-fan': meiFan, 'mei-bunk': meiBunk, 'mei-shelf': meiShelf, 'mei-washer': meiWasher,
-  'mei-washing': meiWashing, 'mei-bedcurtain': meiCurtain, 'mei-shopping': meiShopping,
+  'mei-washing': () => meiWashing('a'), 'mei-washing2': () => meiWashing('b'), 'mei-bedcurtain': meiCurtain, 'mei-shopping': meiShopping,
   'mei-crowd8': () => weathered(.8, 11), 'mei-crowd18': () => weathered(1.8, 41),
   'mei-crowd22': () => weathered(2.2, 53), 'mei-crowd26': () => weathered(2.6, 67),
   // 'up' keeps the high shelf, 'rail' only the timber at the ceiling.

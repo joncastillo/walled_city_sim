@@ -1,4 +1,5 @@
 import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
+import { reclaimed } from '../../../../materials/reclaimed'
 
 // Painted name boards following P47 (road front, 1987), P14 (inner lane dentist).
 // Lettering is drawn on canvas; no photograph ships.
@@ -81,6 +82,13 @@ function glyph(c: CanvasRenderingContext2D, ch: string, x: number, y: number, w:
 function board(width: number, height: number, face: T.Mesh, twoSided = false, rail = .028) {
   const g = new T.Group(), iron = new T.MeshStandardMaterial({ color: '#4a4136', roughness: .7, metalness: .35 })
   box(g, [0, 0, 0], [width, height, .045], '#6d604a')
+  // A proud timber moulding and four screws round the painted face.
+  const stock = reclaimed(1)
+  for (const s of [-1, 1]) {
+    box(g, [0, s * (height / 2 + .012), 0], [width + .072, .034, .072], stock)
+    box(g, [s * (width / 2 + .019), 0, 0], [.034, height - .01, .072], stock)
+    for (const t of [-1, 1]) rod(g, [s * (width / 2 + .019), t * (height / 2 + .012), .036], [s * (width / 2 + .019), t * (height / 2 + .012), .044], .009, iron, 8)
+  }
   face.position.z = .0235
   g.add(face)
   if (twoSided) {

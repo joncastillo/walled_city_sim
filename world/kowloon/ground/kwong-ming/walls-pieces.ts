@@ -1,3 +1,4 @@
+import { pastedPaper } from '../../../../components/signs/pasted-paper'
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -68,6 +69,26 @@ export function plateDoor() {
   box(o, [-.34, 1.08, .032], [.14, .05, .016], angle)
   for (const x of [-.37, -.31]) rod(o, [x, 1.08, .03], [x, 1.08, .066], .007, '#8d887c')
   rod(o, [-.37, 1.08, .066], [-.31, 1.08, .066], .007, '#8d887c')
+  // A brass padlock hangs through the hasp, and a welded gusset stiffens each corner of the leaf.
+  const brass = new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .4, metalness: .85 })
+  const shackle = new T.Mesh(new T.TorusGeometry(.022, .006, 8, 18), brass)
+  shackle.position.set(-.34, 1.047, .068)
+  o.add(shackle)
+  box(o, [-.34, .998, .07], [.058, .056, .028], brass)
+  for (const [x, y, turn] of [[-.42, .11, 0], [.42, .11, 1], [.42, 2.25, 2], [-.42, 2.25, 3]]) {
+    const gusset = new T.Mesh(new T.ExtrudeGeometry(new T.Shape([new T.Vector2(0, 0), new T.Vector2(.13, 0), new T.Vector2(0, .13)]), { depth: .006, bevelEnabled: false }), angle)
+    gusset.position.set(x, y, .044)
+    gusset.rotation.z = turn * Math.PI / 2
+    o.add(gusset)
+    rod(o, [x + [1, -1, -1, 1][turn] * .03, y + [1, 1, -1, -1][turn] * .03, .044], [x + [1, -1, -1, 1][turn] * .03, y + [1, 1, -1, -1][turn] * .03, .057], .008, '#8d887c', 8)
+  }
+  // A New Year wish on red paper across the head of the frame.
+  const wish = pastedPaper(.5, .1, 4107, '#a8342a', c => {
+    c.fillStyle = '#e8c56a'; c.font = 'bold 74px KaiTi,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    ;[...'\u5b89\u5e73\u5165\u51fa'].forEach((ch, i) => c.fillText(ch, 74 + i * 122, 54))
+  })
+  wish.position.set(-.02, 2.37, .066)
+  o.add(wish)
   decal(o, [-.27, 1.95, .03], .26, .44, 260, 440, c => {
     const r = random(4101)
     c.strokeStyle = c.fillStyle = 'rgba(214,214,204,.9)'; c.textAlign = 'center'; c.lineCap = 'round'

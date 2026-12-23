@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -36,4 +37,30 @@ export function clippings(width:number, depth:number, count:number, seed:number,
     new T.MeshLambertMaterial({map,transparent:true,depthWrite:false}))
   mesh.rotation.x=-Math.PI/2
   return mesh
+}
+
+// Curled locks heaped where the broom left them. Metres; the pivot is the middle of the heap on the floor.
+export function hairHeap(width = .42, depth = .28, height = .035, count = 520, seed = 625) {
+  const r = random(seed), strands: T.BufferGeometry[] = []
+  for (let i = 0; i < count; i++) {
+    const a = r() * Math.PI * 2, d = r() ** .9
+    const x = Math.cos(a) * d * width / 2, z = Math.sin(a) * d * depth / 2
+    // Higher in the middle, thinning to single hairs at the edge.
+    const y = .0012 + r() * height * Math.max(0, 1 - d * d)
+    const turn = r() * Math.PI * 2, long = .018 + r() * .035, curl = (r() - .5) * .04
+    const at = (t: number, bend: number, lift: number) => new T.Vector3(x + Math.cos(turn) * long * t - Math.sin(turn) * bend,
+      Math.max(.001, y + lift), z + Math.sin(turn) * long * t + Math.cos(turn) * bend)
+    const path = new T.CatmullRomCurve3([at(-.5, 0, -.003), at(-.1, curl, r() * .006), at(.25, curl * .6, 0), at(.5, -curl * .4, -.004)])
+    strands.push(new T.TubeGeometry(path, 6, .00045 + r() * .0005, 3))
+  }
+  const map = canvasMap(64, 64, c => {
+    c.fillStyle = '#1c130e'
+    c.fillRect(0, 0, 64, 64)
+    const q = random(seed + 1)
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = q() < .5 ? '#3d2a1c' : q() < .9 ? '#080605' : '#8a7a68'
+      c.fillRect(q() * 64, q() * 64, 4 + q() * 20, 1)
+    }
+  })
+  return new T.Mesh(mergeGeometries(strands), new T.MeshStandardMaterial({ map, roughness: .42, metalness: 0 }))
 }

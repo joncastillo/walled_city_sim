@@ -1,7 +1,7 @@
 // Keys are photo slugs. Values are the object tags that give the photo context.
 const subjects: Record<string, string[]> = {
   'study-0': ['pipe', 'lane-pipe-bundle', 'lane-supply-pipes', 'lane-water-main', 'lane-passage-pipes', 'road-passage-pipes'],
-  'study-1': ['stairs', 'wing-street-door', 'wing-stair', 'home-stair-steps', 'home-core-steps', 'home-stair-handrail', 'lane-stair-threshold', 'lane-stair-mosaic'],
+  'study-1': ['lane-heung-chai-wall', 'stairs', 'wing-street-door', 'wing-stair', 'home-stair-steps', 'home-core-steps', 'home-stair-handrail', 'lane-stair-threshold', 'lane-stair-mosaic'],
   'study-4': ['lane-chalk-number', 'poster-ratbait', 'poster-door-ratbait', 'poster-cabinet-ratbait'],
   'study-5': ['road-sign-tung-tau-tsuen-road', ...Array.from({length: 24}, (_, i) => 'road-sign-' + i)],
   'study-6': ['home-bed', 'home-rear-bed', 'home-bedding-roll', 'thing-hung-bed', 'room-tubebunk', 'room-mei-bed', 'room-mei-bunk'],
@@ -18,6 +18,10 @@ const subjects: Record<string, string[]> = {
     'shop-dentist-equipment', 'road-dentist-window', 'road-dentist-cabinet'],
   city4: ['road-sign-siu', 'road-sign-tse', 'shop-dentist-sign', 'shop-dentist-side-sign', 'lane-sign-chan-dentist'],
   blue2: ['home-roof-washing-line', 'home-roof-laundry', 'road-roof-shed'],
+  city2: ['shop-piecework-table', 'shop-wrapping-stools', 'lane-packing'],
+  'fish-ball-factory': ['shop-fishball-basket'],
+  'barbecue-meat-factory': ['shop-meat-drum', 'shop-roast-pork'],
+  blue3: ['shop-wahsing-counter', 'shop-wahsing-shelves', 'shop-wahsing-telephone', 'shop-wahsing-calendar', 'shop-wahsing-clock'],
   moma96: ['lane-bulb', 'lane-gutter', 'lane-ribbed-sheet', 'shop-fishball-basket'],
 }
 

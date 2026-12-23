@@ -11,11 +11,13 @@ export function bicycle(color: string, stepThrough: boolean) {
       wheel.position.set(x, .34, 0)
       g.add(wheel)
     }
-    for (let i = 0; i < 12; i++) {
-      const a = i * Math.PI / 12
-      const dx = .3 * Math.cos(a), dy = .3 * Math.sin(a)
-      rod(g, [x - dx, .34 - dy, 0], [x + dx, .34 + dy, 0], .002, steel, 4)
+    // Spokes leave the two hub flanges at a tangent and cross on their way to the rim.
+    for (let i = 0; i < 28; i++) {
+      const a = i * Math.PI / 14, side = i % 2 ? .034 : -.034, lead = a + (i % 4 < 2 ? .9 : -.9)
+      rod(g, [x + .024 * Math.cos(lead), .34 + .024 * Math.sin(lead), side], [x + .296 * Math.cos(a), .34 + .296 * Math.sin(a), side * .12], .0016, steel, 3)
     }
+    for (const z of [-.034, .034]) rod(g, [x, .34, z - .004], [x, .34, z + .004], .032, steel, 14)
+    rod(g, [x, .315, 0], [x, .29, 0], .004, steel, 5)
     rod(g, [x, .34, -.055], [x, .34, .055], .022, steel)
   }
   const crank: XYZ = [-.08, .29, 0], stem: XYZ = [.356, .817, 0]
@@ -67,5 +69,24 @@ export function bicycle(color: string, stepThrough: boolean) {
   for (const s of [-1, 1])
     rod(g, [-.52, .34 + s * .026, .05], [-.08, .29 + s * .085, .05], .006, rubber)
   rod(g, [-.19, .306, 0], [-.29, 0, .16], .01, steel)
+  // Rod brakes: a lever under each grip, a linkage down the frame and blocks at both rims.
+  for (const s of [-1, 1]) wire(g, [[.24, .975, s * .235], [.3, .965, s * .2], [.36, .965, s * .12]], .005, steel)
+  wire(g, [[.36, .965, .12], [.38, .86, .05], [.4, .73, .03]], .004, steel)
+  rod(g, [.4, .73, .03], [.49, .62, .03], .004, steel, 5)
+  rod(g, [.352, .94, -.03], [.02, .34, -.03], .004, steel, 5)
+  for (const [x, y] of [[.465, .645], [-.455, .645]]) for (const z of [-.028, .028]) box(g, [x, y, z], [.05, .016, .012], rubber).rotation.z = x > 0 ? -.75 : .75
+  // A sheet guard over the chain, a lamp on the head tube and a red reflector on the rear guard.
+  const cover = new T.Shape()
+  cover.absarc(-.08, .29, .112, -Math.PI / 2, Math.PI / 2, false)
+  cover.lineTo(-.52, .388)
+  cover.absarc(-.52, .34, .048, Math.PI / 2, Math.PI * 1.5, false)
+  cover.lineTo(-.08, .178)
+  const guardPlate = new T.Mesh(new T.ExtrudeGeometry(cover, { depth: .006, bevelThickness: .004, bevelSize: .004, bevelSegments: 1, curveSegments: 8 }), frame)
+  guardPlate.position.z = .064
+  g.add(guardPlate)
+  rod(g, [.38, .84, 0], [.45, .84, 0], .034, steel, 14)
+  rod(g, [.45, .84, 0], [.458, .84, 0], .029, '#e8e2c4', 14)
+  rod(g, [.356, .817, 0], [.385, .84, 0], .007, steel, 6)
+  rod(g, [-.862, .43, 0], [-.878, .428, 0], .024, '#9a2a20', 10)
   return g
 }

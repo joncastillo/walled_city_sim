@@ -90,9 +90,13 @@ export function goodsSpill() {
   lump(-1.4, .8, .28, .1, salt)
   // Stacked basins, red over yellow.
   for (const [i, color] of ['#c0902c', '#b8322a', '#c0902c', '#b8322a'].entries()) {
-    const basin = new T.Mesh(new T.CylinderGeometry(.21, .15, .11, 22, 1, true), new T.MeshStandardMaterial({ color, roughness: .45, side: T.DoubleSide }))
+    const enamel = skin(color, 80 + i, rusty)
+    enamel.roughness = .34
+    enamel.side = T.DoubleSide
+    const shape = [[0, -.052], [.135, -.052], [.158, -.035], [.198, .045], [.214, .055]]
+    const basin = new T.Mesh(new T.LatheGeometry(shape.map(([a, b]) => new T.Vector2(a, b)), 28), enamel)
     put(basin, -.9 + (i % 2) * .012, .065 + i * .075, .42)
-    const lip = new T.Mesh(new T.TorusGeometry(.21, .009, 5, 28), basin.material)
+    const lip = new T.Mesh(new T.TorusGeometry(.214, .007, 6, 32), skin('#1f2c4a', 90))
     lip.rotation.x = Math.PI / 2
     lip.position.y = .055
     basin.add(lip)
@@ -101,8 +105,21 @@ export function goodsSpill() {
   can(-.38, .4, .27, .8, 3)
   box(g, [-.38, .835, .4], [.5, .02, .4], skin('#5d5443', 60))
   hamper(-.37, .845, .4, .27, .33, .2)
-  for (const [i, color] of ['#5b7a45', '#7a4a86', '#8fa05e', '#b9b29a', '#5b7a45', '#7a4a86', '#c2bb9f'].entries())
-    lump(-.52 + (i % 4) * .1 + r() * .04, 1.17 + (i > 3 ? .07 : 0) + r() * .03, .34 + r() * .12, .085, new T.MeshStandardMaterial({ color, roughness: .55 }))
+  // Knotted polythene bags of dried stock: pleated to a tied neck.
+  for (const [i, color] of ['#cdc6b0', '#9fae98', '#d6cfba', '#b9a7a0', '#c9c1a8', '#aab3ad', '#d2c8ac'].entries()) {
+    const x = -.52 + (i % 4) * .1 + r() * .04, y = 1.135 + (i > 3 ? .07 : 0) + r() * .02, z = .34 + r() * .12
+    const film = skin(color, 70 + i)
+    film.roughness = .32
+    const profile = [[0, 0], [.055, .006], [.078, .04], [.07, .08], [.03, .108], [.012, .118], [.026, .14]]
+    const geometry = new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 22), p = geometry.attributes.position
+    for (let k = 0; k < p.count; k++) {
+      const a = Math.atan2(p.getZ(k), p.getX(k)), pleat = 1 + .13 * Math.sin(a * 7 + i) * Math.min(1, p.getY(k) * 14) + .07 * Math.sin(a * 3 + p.getY(k) * 90)
+      p.setXYZ(k, p.getX(k) * pleat, p.getY(k), p.getZ(k) * pleat)
+    }
+    geometry.computeVertexNormals()
+    film.side = T.DoubleSide
+    mesh(g, geometry, film, x, y, z).rotation.z = (r() - .5) * .5
+  }
   // A broom stuck in a small basket.
   box(g, [.12, .1, .5], [.3, .2, .26], skin('#4f4234', 60))
   hamper(.12, .2, .5, .16, .26, .5)
@@ -129,12 +146,24 @@ export function goodsSpill() {
     sack.rotation.y = turn
   }
   // Odds and ends between the big things: a blue tub, bottles in a crate, a paper sack on its side.
-  mesh(g, new T.CylinderGeometry(.15, .12, .24, 20), new T.MeshStandardMaterial({ color: '#2d5b86', roughness: .5 }), -.68, .14, .6)
+  mesh(g, new T.CylinderGeometry(.15, .12, .24, 20), skin('#2d5b86', 91, rusty), -.68, .14, .6)
+  for (const y of [.06, .258]) mesh(g, new T.TorusGeometry(y > .1 ? .151 : .128, .008, 6, 28), skin('#24486a', 92), -.68, y, .6).rotation.x = Math.PI / 2
   lump(-.68, .28, .6, .11, jute, .5)
   mesh(g, sackShape(.42, .15, .26, 97), salt, -.3, .08, .62).rotation.y = .2
-  const glassy = new T.MeshStandardMaterial({ color: '#35482e', roughness: .25 })
-  box(g, [-1.12, .1, .58], [.32, .2, .22], skin('#6a4a2c', 60))
-  for (let i = 0; i < 8; i++) mesh(g, new T.CylinderGeometry(.028, .032, .2, 9), glassy, -1.23 + (i % 4) * .075, .28, .53 + Math.floor(i / 4) * .09)
+  const glassy = new T.MeshStandardMaterial({ color: '#35482e', roughness: .14, metalness: .2 })
+  const wrap = skin('#d8c58e', 41), cork = skin('#a8321f', 42)
+  for (const s of [-1, 1]) {
+    box(g, [-1.12, .045, .58 + s * .105], [.33, .09, .012], skin('#6a4a2c', 60))
+    box(g, [-1.12 + s * .16, .06, .58], [.012, .12, .22], skin('#6a4a2c', 61))
+  }
+  box(g, [-1.12, .012, .58], [.32, .012, .22], skin('#4f3720', 62))
+  const bottle = [[0, 0], [.031, .002], [.033, .016], [.032, .17], [.026, .2], [.012, .232], [.011, .285], [.014, .29], [0, .292]]
+  for (let i = 0; i < 8; i++) {
+    const x = -1.23 + (i % 4) * .075, z = .53 + Math.floor(i / 4) * .095
+    mesh(g, new T.LatheGeometry(bottle.map(([a, b]) => new T.Vector2(a, b)), 16), glassy, x, .016, z)
+    mesh(g, new T.CylinderGeometry(.0333, .0333, .07, 16, 1, true), wrap, x, .12, z)
+    mesh(g, new T.CylinderGeometry(.015, .015, .016, 10), cork, x, .312, z)
+  }
   // Crocks of salt and dried goods, heaped above the rim.
   for (const [i, [x, z, radius, height]] of ([[.98, .56, .14, .36], [1.25, .6, .13, .38], [1.5, .5, .15, .4], [1.4, .2, .16, .46], [1.08, .23, .15, .52]] as const).entries()) {
     const profile = [[0, 0], [radius * .74, 0], [radius, height * .5], [radius * .82, height * .92], [radius * .92, height], [radius * .78, height]]

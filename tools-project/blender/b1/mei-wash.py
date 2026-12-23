@@ -1,0 +1,438 @@
+# The washing on the two bamboo poles in Mei's home: shirts, a blouse, trousers, a pleated skirt and a towel.
+# Each garment is a closed front and back that meet at thin edges, with its hems, seams and buttons standing
+# proud. Colours here are only for preview: world/kowloon/interiors/meis-things.ts gives each 'mg-' material the
+# same woven print the curtain and blankets use. UVs are in metres / UV.
+#   blender -b -t 8 --factory-startup --python tools-project/blender/b1/mei-wash.py
+import os, sys, math, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common
+import garments
+from garments import along, TAU
+import bpy
+from mathutils import Vector, noise
+
+UV = .3
+HIGH, BAR = 2.2, .014   # the pole, as meis-things.ts draws it
+SEAM = .0016
+
+
+def cloth(name, colour):
+    return garments.plain('mg-' + name, colour, .92)
+
+
+class Hung:
+    """A garment's own frame: x across it, y below the pole's centre line, z out of its front."""
+    def __init__(self, x, turn, seed, high=HIGH, z=0.0, bar=BAR):
+        self.o = Vector((x, high, z))
+        self.bar = bar
+        self.c, self.s = math.cos(turn + math.pi), math.sin(turn + math.pi)
+        self.phase = random.Random(seed).uniform(0, TAU)
+        self.seed = seed
+
+    def p(self, x, y, z):
+        return (self.o.x + x * self.c + z * self.s, self.o.y + y, self.o.z - x * self.s + z * self.c)
+
+    def n(self, a, b, k=0):
+        return noise.noise(Vector((a, b, self.phase + k * 3.7)))
+
+    def grid(self, f, nu, nv, finish, flip=False):
+        """f(s, v) with s across (-1..1) and v down. flip for a face that looks out along +z."""
+        rows = [[self.p(*f(i / nu * 2 - 1, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
+        if flip:
+            rows = [r[::-1] for r in rows]
+        # UVs laid flat on the garment's front, so stripes and checks hang straight.
+        back = [(x * self.c - z * self.s, y) for x, y, z in [(p[0] - self.o.x, p[1] - self.o.y, p[2] - self.o.z) for row in rows for p in row]]
+        n = nu + 1
+        faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(nv) for i in range(nu)]
+        common.mesh('cloth', [p for row in rows for p in row], faces, [[(back[k][0] / UV, back[k][1] / UV) for k in f] for f in faces], finish)
+
+    def line(self, pts, finish, radius=SEAM, sides=3):
+        garments.tube([self.p(*q) for q in pts], radius * .58, finish, sides, UV)
+
+    def seam(self, f, s, t0, t1, finish, radius=SEAM, lift=.0012, steps=18, front=1):
+        """A stitched ridge on a panel: s and t are functions of 0..1 or constants."""
+        pts = []
+        for i in range(steps + 1):
+            k = t0 + (t1 - t0) * i / steps
+            x, y, z = f(s(k) if callable(s) else s, k)
+            pts.append((x, y, z + front * lift))
+        self.line(pts, finish, radius)
+
+    def button(self, x, y, z, r=.0058):
+        b = garments.plain('mg-button', '#e4dcc6', .35)
+        garments.tube([self.p(x, y, z - .001), self.p(x, y, z + .0018)], lambda t: r * (1 - .2 * t), b, 12, UV)
+        garments.tube([self.p(x, y, z + .0017), self.p(x, y, z + .0024)], lambda t: r * .8 * (1 - t) + .0004, b, 12, UV)
+
+    # ------------------------------------------------------------------ hanger and pegs
+    def hook(self, neck_y):
+        steel = garments.plain('steel', '#9a9c96', .35, .7)
+        r = self.bar + .0034
+        pts = [(0, neck_y, 0), (0, -.042, 0)]
+        pts += [(0, math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r) for a in range(180, -110, -20)]
+        garments.tube([self.p(*q) for q in pts], .0028, steel, 6, UV)
+
+    def hanger(self, half, neck_y, drop):
+        """A shaped wooden hanger: its two arms run down under the shoulder seams."""
+        wood = garments.plain('wood-hanger', '#9a6a3c', .45)
+        pts = [(s * half, neck_y - .006 - drop * abs(s) ** 1.4, 0) for s in [i / 6 - 1 for i in range(13)]]
+        garments.tube([self.p(*q) for q in pts], lambda t: .0085 - .002 * abs(t * 2 - 1), wood, 8, UV)
+        self.hook(neck_y - .006)
+
+    # ------------------------------------------------------------------ shirt and blouse
+    def shirt(self, body, trim, long=.64, sleeve=.5, half=.185, waist=.158, collar=True, pocket=True, tail=.035, neck=.052, folds=1.0):
+        top, shoulder = -.075, .085   # neck height; half neck width; fall of the shoulder
+        self.hanger(half - .036, top + .002, shoulder - .006)
+
+        def outline(s, v):
+            # half width down the body, and the top edge: a shoulder slope from the neck, then the side seam.
+            w = along([(0, half), (.16, half - .004), (.3, half - .022), (.62, waist), (1, waist + .016)], v)
+            x = s * w
+            slope = max(0, min(1, (abs(x) - neck) / (half - neck)))
+            upper = top - shoulder * slope ** 1.15 - .022 * max(0, (slope - .7) / .3) ** 2
+            lower = top - long - tail * (1 - s * s) + tail * .25 * math.cos(s * math.pi * 2)
+            y = upper + (lower - upper) * v
+            return x, y
+
+        def panel(side):
+            def f(s, v):
+                x, y = outline(s, v)
+                round_ = max(0, 1 - abs(s) ** 2.4)
+                full = (.011 + .012 * min(1, v * 4)) * (1 - .3 * v) * round_ ** .55 + .0016
+                # Folds fall from the shoulders and open toward the hem; short creases at the side.
+                fall = min(1, max(0, v - .08) * 1.7)
+                fold = (math.sin(s * 7.5 + self.phase + v * 1.6 + self.n(s * 1.5, v * 2) * 2.2) * .014 * fall
+                        + self.n(s * 4 + v * 5, v * 7 - s * 2, 1) * .006
+                        + math.sin(v * 26 + s * 6) * .0035 * max(0, abs(s) - .45) * math.exp(-((v - .45) / .2) ** 2))
+                if side > 0:
+                    full -= .02 * math.exp(-(s / .34) ** 2) * math.exp(-(v / .07) ** 2)   # open neck
+                return x + .004 * self.n(v * 6, s, 2) * fall, y + .006 * self.n(s * 3, v * 4, 3) * v, fold * folds * (1 if side > 0 else .8) + side * full
+            return f
+        front, back = panel(1), panel(-1)
+        self.grid(front, 22, 26, body, True)
+        self.grid(back, 22, 26, body)
+        for s in (-1, 1):
+            self.seam(front, s * .995, 0, 1, body, .0028, 0, 26)                         # side seam
+            self.seam(front, lambda k: s * (neck + (half - neck) * k) / half, 0, 0, body) if False else None
+            self.line([(s * (neck + (half - neck) * k), top - shoulder * k ** 1.15 - .022 * max(0, (k - .7) / .3) ** 2 + .002, 0) for k in [i / 8 for i in range(9)]], body, .0042)
+        for f in (front, back):                                                           # hem
+            self.line([f(i / 14 - 1, 1) for i in range(23)], body, .0036)
+
+        # Sleeves: each starts on the armhole itself, from the shoulder point to the underarm, so no gap shows,
+        # then hangs beside the body and ends in a cuff.
+        for side in (-1, 1):
+            shoulder_y = top - shoulder
+            a = Vector((side * (half - .038), shoulder_y + .003))          # outer edge, at the shoulder seam
+            b = Vector((side * (half - .03), shoulder_y - .135))          # inner edge, under the arm
+            wy = shoulder_y - sleeve
+            oa, ob = Vector((side * (half + .058), wy + .004)), Vector((side * (half - .004), wy - .006))
+            bulge = Vector((side * (half + .036), shoulder_y - .034))
+            rows, steps = [], 18
+            for j in range(steps + 1):
+                t = j / steps
+                outer = a * (1 - t) ** 2 + bulge * 2 * t * (1 - t) + oa * t * t
+                inner = b.lerp(ob, t) + Vector((side * .012 * math.sin(math.pi * t), 0))
+                mid, ax = (outer + inner) / 2, (outer - inner) / 2
+                deep = .012 + .008 * math.sin(math.pi * min(1, t * 1.6)) - .005 * t
+                row = []
+                for k in range(14):
+                    q = TAU * k / 14 * side
+                    crease = (.006 * math.sin(q * 2 + t * 21 + self.phase) * math.exp(-((t - .5) / .15) ** 2)
+                              + .0028 * self.n(q, t * 8, side + 5))
+                    c = math.cos(q)
+                    p = mid + ax * c * (1 + .08 * self.n(t * 7, side))
+                    row.append(self.p(p.x, p.y, math.sin(q) * (deep + crease) + .006 * t))
+                rows.append(row)
+            garments.sheet(rows, body, UV, closed=True)
+            garments.tube(rows[0] + [rows[0][0]], .0024, body, 3, UV)     # armhole seam
+            end = rows[-1]
+            garments.tube(end + [end[0]], .0022, trim, 3, UV)
+            if sleeve > .3:                                               # a buttoned cuff band
+                up = rows[-3]
+                garments.sheet([up, end], trim, UV, closed=True)
+                garments.tube(up + [up[0]], .0022, trim, 3, UV)
+
+        if collar:
+            for s in (-1, 1):
+                # A pointed collar folded down over the neckline.
+                def flap(u, v, s=s):
+                    u = (u + 1) / 2
+                    inner = Vector((s * (.012 + neck * u), top - .018 * (1 - u) + .006 * u, .016 * (1 - u) + .005))
+                    k = min(1, half / .17)
+                    outer = Vector((s * (.022 + .07 * u * k), top - (.082 - .05 * u ** 1.6) * k, .034 - .022 * u ** 2))
+                    q = inner.lerp(outer, v)
+                    return q.x, q.y, q.z + .006 * math.sin(v * math.pi)
+                self.grid(flap, 8, 4, trim, s > 0)
+                self.line([flap(i / 4 - 1, 1) for i in range(9)], trim, .0028)
+                self.line([flap(-1, i / 4) for i in range(5)], trim, .0028)
+            self.line([(x, top + .004 - .012 * (1 - abs(x) / neck), -.012 * (1 - (x / neck) ** 2) - .006) for x in [neck * (i / 6 - 1) for i in range(13)]], trim, .007, 6)
+        else:
+            self.line([(neck * 1.15 * math.sin(a), top + .002 - .052 * math.cos(a) ** 1.0, .006 + .016 * math.cos(a)) for a in [math.pi * (i / 12 - .5) for i in range(13)]], trim, .0042, 6)
+
+        # Button band down the front, with its two rows of stitching.
+        depth = long + tail - .03
+        def band(u, v):
+            x, y, z = front(u * .015 / half, .1 + .89 * v)
+            return u * .015, y, z + .0042
+        self.grid(band, 2, 26, trim, True)
+        for u in (-1, 1):
+            self.line([band(u, i / 26) for i in range(27)], trim, .0014)
+        for i in range(6 if long > .55 else 4):
+            x, y, z = band(0, .05 + .86 * i / (5 if long > .55 else 3))
+            self.button(0, y, z + .001)
+        if pocket:
+            def patch(u, v):
+                s = .42 + .2 * u
+                x, y, z = front(s, .24 + (.2 + .03 * (1 - abs(u))) * v)
+                return x, y, z + .0032
+            self.grid(patch, 8, 8, body, True)
+            self.line([patch(-1, i / 8) for i in range(9)] + [patch(i / 4 - 1, 1) for i in range(1, 9)] + [patch(1, 1 - i / 8) for i in range(1, 9)], trim, .0017)
+            self.line([patch(i / 4 - 1, 0) for i in range(9)], trim, .0028)
+
+    # ------------------------------------------------------------------ a cloth bunched over a nail
+    def rag(self, body, stripe, long=.27, wide=.078):
+        def layer(back):
+            def f(s, v):
+                w = .012 + (wide - .012) * min(1, v * 1.7) ** .7
+                gather = math.sin(s * 8.5 + self.phase + v * 1.2) * (.022 - .012 * v) * min(1, v * 6)
+                x = s * w * (1 + .08 * self.n(v * 5, s)) - .012 * v * v
+                y = .006 - v * long * (1 - .09 * s * s) - .02 * s * v
+                return x, y, gather * (1 - .25 * back) - .007 * back + .004 * self.n(s * 4, v * 6)
+            return f
+        front, rear = layer(0), layer(1)
+        self.grid(front, 24, 22, body, True)
+        self.grid(rear, 24, 22, body)
+        for f in (front, rear):
+            self.line([f(i / 12 - 1, 1) for i in range(25)], body, .0036)
+            for v in (.82, .88):
+                self.line([(x, y, z + .0012) for x, y, z in [f(i / 12 - 1, v) for i in range(25)]], stripe, .0032)
+        for s in (-1, 1):
+            self.line([front(s, i / 20) for i in range(21)], body, .0026)
+        # the loop it hangs by
+        self.line([(.014 * math.sin(a), .006 + .016 * (1 - math.cos(a)) * .5, .004 * math.cos(a)) for a in [TAU * i / 12 for i in range(13)]], stripe, .0024)
+
+    # ------------------------------------------------------------------ clips for waistbands
+    def clip_bar(self, half, y):
+        """A trouser hanger: hook, two wire arms to a flat bar and a pair of clips that bite the waistband."""
+        steel = garments.plain('steel', '#9a9c96', .35, .7)
+        self.hook(-.052)
+        for pts in ([(-half, y + .034, 0), (0, -.052, 0), (half, y + .034, 0)], [(-half - .006, y + .034, 0), (half + .006, y + .034, 0)]):
+            garments.tube([self.p(*q) for q in pts], .0032, steel, 6, UV)
+        clip = garments.plain('wood-clip', '#b23b2c', .45)
+        for x in (-half + .012, half - .012):
+            for z in (-.014, .014):
+                garments.tube([self.p(x, y + .036, z * .4), self.p(x, y + .012, z), self.p(x, y - .02, z * .8)], .0085, clip, 8, UV)
+            garments.tube([self.p(x - .011, y + .016, 0), self.p(x + .011, y + .016, 0)], .004, steel, 6, UV)
+
+    def waistband(self, half, y, body, trim, deep=.04, loops=True):
+        def band(side):
+            def f(s, v):
+                z = side * (.013 * max(0, 1 - abs(s) ** 4) ** .5 + .0035) + .0025 * math.sin(s * 9 + self.phase)
+                return s * (half + .002 * v), y - deep * v - .007 * (1 - s * s) * (1 - v * .4), z
+            return f
+        front, back = band(1), band(-1)
+        self.grid(front, 24, 4, trim, True)
+        self.grid(back, 24, 4, trim)
+        for f in (front, back):
+            for v in (0, 1):
+                self.line([f(i / 12 - 1, v) for i in range(25)], trim, .003)
+        for s in (-1, 1):
+            self.line([front(s, i / 3) for i in range(4)], trim, .004)
+        if loops:
+            for s in (-.82, -.34, .34, .82):
+                self.line([(x, yy, z + .006) for x, yy, z in [front(s, v) for v in (-.08, .5, 1.12)]], trim, .0052, 5)
+        x, yy, z = front(0, .5)
+        self.button(0, yy, z + .002, .009)
+
+    # ------------------------------------------------------------------ trousers
+    def trousers(self, body, long=.68, half=.135):
+        y0 = -.135
+        self.clip_bar(half, y0)
+        self.waistband(half, y0, body, body)
+        top, crotch, foot = y0 - .038, y0 - .235, y0 - long
+        hip = half + .016
+
+        def smooth(a, b, x):
+            k = max(0, min(1, (x - a) / (b - a)))
+            return k * k * (3 - 2 * k)
+
+        def leg(face, side, sway):
+            def f(s, v):
+                # s runs from the inside seam (-1) to the outside (1); v from the waist to the hem.
+                y = top + (foot - top) * v
+                below = max(0, (crotch - y) / (crotch - foot))
+                inner = .044 * below ** .7 if y < crotch else 0
+                outer = (half + (hip - half) * math.sin(min(1, (top - y) / .12) * math.pi / 2)) - .014 * below
+                u = (s + 1) / 2
+                x = side * (inner + (outer - inner) * u) + sway * below ** 2
+                # One flat bag of cloth above the crotch, two below it.
+                split = smooth(crotch + .06, crotch - .05, y)
+                whole = .017 * max(0, 1 - ((inner + (outer - inner) * u) / (hip + .002)) ** 4) ** .5
+                own = (.022 - .01 * below) * max(0, 1 - abs(s) ** 3) ** .5
+                z = face * (whole * (1 - split) + own * split + .0032)
+                z += face * .0075 * math.exp(-(s / .09) ** 2) * split                       # the pressed crease
+                z += face * -.008 * math.exp(-(u / .07) ** 2) * (1 - split) * smooth(top - .02, top - .1, y)  # the fly
+                z += (.0075 * math.sin((y - crotch) * 70 + u * 4 + self.phase) * math.exp(-((y - crotch + .03 - .05 * u) / .05) ** 2)
+                      + .007 * math.sin(v * 31 + s * 2 + self.phase + side) * math.exp(-((v - .66) / .09) ** 2)
+                      + .006 * self.n(x * 9, v * 5, 4) + .012 * math.sin(v * 3.3 + side) * below)
+                return x, y, z
+            return f
+
+        for side in (-1, 1):
+            sway = .014 * self.n(side, 2)
+            lf, lb = leg(1, side, sway), leg(-1, side, sway)
+            self.grid(lf, 12, 34, body, side > 0)
+            self.grid(lb, 12, 34, body, side < 0)
+            self.seam(lf, .995, 0, 1, body, .0028, 0, 34)                                    # outside seam
+            self.seam(lf, -.995, .25, 1, body, .0026, 0, 26)                                 # inside seam
+            self.seam(lf, lambda k: -.99 + .0 * k, 0, .24, body, .0016, .001)
+            self.seam(lf, lambda k: .25 + .7 * k, 0, .15, body, .0028, .0024, 10)            # slanted pocket
+            self.seam(lf, 0, .42, .9, body, .0017, .0008, 24)                                # crease
+            # turned-up hem
+            for face, f in ((1, lf), (-1, lb)):
+                def cuff(u, v, f=f, face=face):
+                    x, y, z = f(u * 1.04, .91 + .09 * v)
+                    return x, y, z + face * .0045
+                self.grid(cuff, 14, 3, body, (face > 0) == (side > 0))
+                for v in (0, 1):
+                    self.line([cuff(i / 7 - 1, v) for i in range(15)], body, .0032)
+        fly = leg(1, 1, .014 * self.n(1, 2))
+        self.line([(x + .022 * math.cos(k * math.pi / 2) ** .3, y, z + .003) for k, (x, y, z) in [(i / 12, fly(-1, i / 12 * .22)) for i in range(13)]], body, .0018)
+
+    # ------------------------------------------------------------------ pleated skirt
+    def skirt(self, body, long=.52, half=.118, hem=.235, pleats=16):
+        y0 = -.135
+        self.clip_bar(half, y0)
+        self.waistband(half, y0, body, body, .046, False)
+        top = y0 - .042
+
+        def ring(v, n=pleats * 7):
+            w = half + .002 + (hem - half) * (v ** .8) * (1 + .05 * math.sin(v * 3))
+            deep = .016 + .05 * v ** 1.1
+            row = []
+            for k in range(n):
+                a = TAU * k / n
+                c, s = math.cos(a), math.sin(a)
+                # Knife pleats: each rises slowly and folds sharply back, deeper toward the hem.
+                q = (a / TAU * pleats + .12 * math.sin(a * 3 + self.phase)) % 1
+                pleat = (q / .78 if q < .78 else (1 - q) / .22) - .5
+                grow = .12 + .88 * min(1, v * 2.2)
+                x = w * math.copysign(abs(c) ** .85, c) + c * pleat * .016 * grow
+                z = deep * math.copysign(abs(s) ** .8, s) + math.copysign(1, s) * pleat * (.007 + .036 * grow * v ** .4) * min(1, abs(s) * 2.2)
+                y = top - v * (long - .046) + .012 * math.sin(a * 2 + self.phase) * v ** 3 - .006 * pleat * v
+                row.append(self.p(x, y, z))
+            return row
+        rows = [ring(j / 18) for j in range(19)]
+        garments.sheet(rows, body, UV, closed=True)
+        garments.tube(rows[-1] + [rows[-1][0]], .0038, body, 3, UV)
+        garments.tube(rows[-3] + [rows[-3][0]], .0018, body, 3, UV)
+        garments.tube(rows[0] + [rows[0][0]], .0028, body, 3, UV)
+        for k in range(0, len(rows[0]), 7):        # the fold of every pleat, stitched down at the top
+            garments.tube([rows[j][(k + 5) % len(rows[0])] for j in range(0, 19, 2)], lambda t: .0024 * (1 - .7 * t), body, 3, UV)
+
+    # ------------------------------------------------------------------ towel folded over the pole
+    def towel(self, body, stripe, wide=.24, front=.56, back=.42, thick=False):
+        total = front + back
+        r = self.bar + .009
+
+        def at_(s, d):
+            # d runs along the cloth: negative down the front, positive down the back.
+            turn = r * math.pi / 2
+            if abs(d) <= turn:
+                a = d / r
+                y, z = r * math.cos(a), -r * math.sin(a)
+                low = 0
+            else:
+                low = abs(d) - turn
+                y, z = -low, -math.copysign(r + .012 * min(1, low / .2), d)
+            grow = min(1, low / .16)
+            fold = math.sin(s * 6.2 + self.phase + low * 3) * .022 * grow + self.n(s * 3, d * 5) * .006 * grow
+            x = s * wide / 2 * (1 - .07 * grow + .05 * math.sin(low * 9 + self.phase) * grow) + .006 * self.n(d * 4, 1) * grow
+            return x, y - .012 * grow * (1 - s * s) * (low / front), z + fold + (0 if low else 0)
+
+        def cut(d0, d1, finish, lift=0.0, nv=24):
+            def f(s, v):
+                d = d0 + (d1 - d0) * v
+                x, y, z = at_(s, d)
+                return x, y, z - math.copysign(1, d) * lift       # negative lift goes toward the pole side
+            self.grid(f, 16, nv, finish)
+        turn = r * math.pi / 2
+        cut(-front - turn, back + turn, body, 0, 44)
+        if thick:
+            cut(-front - turn, back + turn, body, -.006, 44)                  # the second thickness of the fold
+        for d in (-front - turn, back + turn) if thick else ():
+            for i in range(34):                                                # fringe
+                x, y, z = at_(i / 16.5 - 1, d)
+                self.line([(x, y, z), (x + .003 * self.n(i, d), y - .022 - .006 * self.n(i * 2, 1), z + .003 * self.n(i, 3))], body, .0026)
+        for d0 in (-front - turn + .045, -front - turn + .082, back + turn - .07):
+            cut(d0, d0 + .022, stripe, .0016, 3)
+        for d in (-front - turn, back + turn):
+            self.line([at_(i / 8 - 1, d) for i in range(17)], body, .0042)
+        for s in (-1, 1):
+            self.line([at_(s, -front - turn + (total + 2 * turn) * i / 60) for i in range(61)], body, .0062 if thick else .0034)
+
+
+def finish_set(name, items):
+    """Join by material, hang everything under one empty of the part's name and export it."""
+    common.reset()
+    garments.mats.clear()
+    items()
+    groups = {}
+    for o in list(bpy.context.scene.collection.objects):
+        if o.type == 'MESH':
+            groups.setdefault(o.data.materials[0].name, []).append(o)
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    for key, group in groups.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in group:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = group[0]
+        if len(group) > 1:
+            bpy.ops.object.join()
+        group[0].name = name + '-' + key
+        group[0].parent = root
+    common.export(name)
+
+
+def first():
+    stripe, white = cloth('stripe', '#8ea6b8'), cloth('white', '#d8d3c4')
+    Hung(-.19, .26, 3).shirt(stripe, stripe, long=.55, sleeve=.47)
+    Hung(-.5, 0, 5).towel(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c'), front=.46, back=.34, thick=True)
+    Hung(.17, .2, 8).trousers(cloth('navy', '#33415c'), long=.62)
+    Hung(.565, -.34, 11).shirt(cloth('floral', '#a86a62'), cloth('collar', '#d4cbb4'), long=.48, sleeve=.17, half=.162, waist=.13, pocket=False, tail=.012)
+
+
+def second():
+    Hung(-.09, .2, 21).skirt(cloth('plaid', '#7a3b36'), long=.49)
+    Hung(-.49, -.2, 23).shirt(cloth('white', '#d8d3c4'), cloth('collar', '#d4cbb4'), long=.54, sleeve=.45, half=.176, waist=.15, neck=.044)
+    Hung(.3, .16, 27).trousers(cloth('khaki', '#8a7a58'), long=.6, half=.126)
+    Hung(.64, -.3, 29).shirt(cloth('green', '#6f8272'), cloth('green', '#6f8272'), long=.5, sleeve=.18, half=.17, waist=.148, collar=False, pocket=False, tail=.0)
+
+
+def cage():
+    """Three towels on the line in the caged balcony, pegged: the pole runs at y 1.94, z -.48."""
+    for x, turn, name, colour, wide, front, back, seed in (
+            (-.94, .0, 'red', '#a45347', .31, .5, .24, 41), (-.56, .0, 'towel', '#d6cdb4', .3, .34, .22, 43),
+            (.99, .0, 'blue', '#5e8991', .31, .6, .2, 47)):
+        h = Hung(x, turn, seed, 1.94, -.48)
+        h.towel(cloth(name, colour), cloth('towelstripe', '#a5503c'), wide, front, back)
+        for dx in (-.11, .11):
+            garments.peg(x + dx, 1.94 + .006, -.48)
+
+
+def nail():
+    """Mei's own small shirt on a hanger, on a nail in the crowded wall. The origin is the nail."""
+    garments.tube([(0, 0, -.06), (0, 0, .004), (0, .009, .009)], .0048, garments.plain('steel', '#9a9c96', .35, .7), 8, UV)
+    Hung(0, math.pi + .24, 51, 0, 0, .004).shirt(cloth('floral', '#a86a62'), cloth('collar', '#d4cbb4'), long=.31, sleeve=.13,
+                                                half=.118, waist=.108, pocket=True, tail=.016, neck=.036, folds=1.7)
+
+
+def rag():
+    Hung(0, 0, 53, 0, -.016, .004).rag(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c'))
+
+
+finish_set('mei-wash-cage', cage)
+finish_set('mei-wash-nail', nail)
+finish_set('mei-wash-rag', rag)
+finish_set('mei-wash-a', first)
+finish_set('mei-wash-b', second)

@@ -1,7 +1,7 @@
 import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { layout } from './layout'
-import { clippings } from '../../../../components/props/hair-clippings'
+import { clippings, hairHeap } from '../../../../components/props/hair-clippings'
 import { broom } from '../../../../components/household/broom'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -40,6 +40,9 @@ export function sweep(room:T.Group, stowed = false) {
   pile.rotation.x=-Math.PI/2
   pile.position.set(-1.435,.003,-1.371)
   room.add(pile)
+  const locks=hairHeap()
+  locks.position.set(-1.435,.004,-1.371)
+  room.add(locks)
 
   const {chairX,seats,depth,width}=layout
   const loose=clippings(depth,width,410,158,r=>{

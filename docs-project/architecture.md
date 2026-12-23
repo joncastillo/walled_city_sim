@@ -171,6 +171,14 @@ Three checks every material again in both passes of every frame. Sight lines
 to nearby things (`engine/pick-index.ts`) skip people beyond the ray's end.
 Together these cut the frame's script time by a third in rain on 2026-12-23.
 
+Sight lines never test the walker's own meshes, because every caller throws
+such a hit away (`engine/nearby.ts`). A fixed mesh of 1,500 triangles or more
+gets an index of its triangles the first time a ray reaches it, and a loose
+mesh too far for the ray is left out early. Every hit still comes from Three's
+own triangle test, so the answers are the same. Standing in the rain on
+2026-12-23 the check ran ten times a second for about 24 ms each time, a tenth
+of the frame. It now takes about 2 ms.
+
 On High graphics on a computer the graphics card itself says what is hidden
 (`engine/occlusion-cull.ts`, switched on in `apps-project/main.ts`). Before a
 view is drawn, the large faces of still, solid meshes are drawn into a depth
@@ -185,6 +193,15 @@ fell from 66 ms to 37 ms with the same picture, and in a slow turn from 27 ms
 to 23 ms, measured by switching it on and off inside one page while other jobs
 kept the computer busy. A later step the same day took that spot's view from
 about 1,200 draws to 770 and its reflection from 1,170 to 1,000.
+
+The build changes one habit of the Three.js renderer (`tools/three-patch.ts`,
+added in `vite.config.ts`). Three.js sends every lamp to a shader again each
+time drawing switches to that shader. The build makes it send them once per
+shader per pass. In the page console, `__lampsEverySwitch = true` brings the
+stock behaviour back, to compare. On 2026-12-23 this took 5% off a frame's
+script time standing on the street, 4% turning and 11% walking, and 85 checked
+frames had no pixel changed. The dev server runs stock Three.js. The build
+fails when a Three.js upgrade no longer matches the text it changes.
 
 A part that another object moves while the frame is drawn (inside an
 `onBeforeRender`) must sit under a group with `userData.movedInDraw = true`.
