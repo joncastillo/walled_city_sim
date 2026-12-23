@@ -11,6 +11,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { grimy, floured } from './flour-wear'
 import { weave } from '../../../../components/household/cloth'
 import { doughTrough } from '../../../../components/props/dough-trough'
+import { trayRack } from './noodle-parts/trays'
 import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
@@ -140,9 +141,9 @@ function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: nu
 
 // A coiled nest of fresh noodles: curled loops of strand piled into a low dome.
 let loops: { geometry: T.BufferGeometry, material: T.Material } | undefined
-function nest(g: T.Object3D, x: number, y: number, z: number, radius: number, seed: number) {
+function nest(g: T.Object3D, x: number, y: number, z: number, radius: number, seed: number, strands = 1300) {
   loops ??= { geometry: new T.TorusGeometry(.019, .0015, 3, 12, Math.PI * 1.5), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .65 }) }
-  const r = random(seed + 500), mesh = new T.InstancedMesh(loops.geometry, loops.material, 1300), at = new T.Object3D(), tone = new T.Color()
+  const r = random(seed + 500), mesh = new T.InstancedMesh(loops.geometry, loops.material, strands), at = new T.Object3D(), tone = new T.Color()
   for (let i = 0; i < mesh.count; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * radius * .85, top = radius * .95 * (1 - (d / radius) ** 2)
     at.position.set(Math.cos(a) * d, .008 + r() * top, Math.sin(a) * d)
@@ -153,7 +154,7 @@ function nest(g: T.Object3D, x: number, y: number, z: number, radius: number, se
     mesh.setColorAt(i, tone.setHSL(.102 + r() * .012, .85, .4 + r() * .18))
   }
   mesh.userData.live = true
-  place(g, mesh, x, y, z)
+  return place(g, mesh, x, y, z)
 }
 
 // All the loose heaps under one name become one instanced mesh, their strands taken in turn so that drawing only
@@ -551,13 +552,7 @@ export function noodleWorks(): Shop {
   said('shop-dough-trough')
   // A rack of slatted trays along the left wall, noodles coiled in nests to dry.
   const rz = -4.4
-  for (const x of [-1.77, -1.32]) for (const z of [rz - .34, rz + .34]) box(g, [x, .92, z], [.035, 1.84, .035], wood)
-  for (let level = 0; level < 6; level++) {
-    const y = .22 + level * .3
-    for (const x of [-1.76, -1.33]) box(g, [x, y + .02, rz], [.025, .06, .72], wood)
-    for (let i = 0; i < 9; i++) box(g, [-1.545, y, rz - .32 + i * .08], [.43, .012, .028], wood)
-    if (level > 0) for (let i = 0; i < 3; i++) heap(g, -1.53 + (r() - .5) * .04, y + .008, rz - .22 + i * .22, .1, .095, .05, 110, 40 + level * 3 + i)
-  }
+  place(g, trayRack(wood, nest), -1.545, 0, rz)
   said('shop-noodle-trays')
   // A timber loft over the back left, carrying more cartons.
   box(g, [-.88, 2.2, -3.9], [1.8, .05, 2.5], wood)
