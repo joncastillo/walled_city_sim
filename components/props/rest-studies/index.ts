@@ -155,6 +155,11 @@ export function doctorBoard() {
   }
   add(g, new T.PlaneGeometry(wide, high), new T.MeshStandardMaterial({ map: face, roughness: .7 }), [0, high / 2, 0])
   for (const x of [-.55, .55]) box(g, [x, high + .012, .004], [.05, .04, .01], metal('#777066'))
+  // A folded tin rain hood over the board, and bird lime and rain runs below it.
+  box(g, [0, high + .05, .035], [wide + .12, .008, .1], metal('#5d5a52')).rotation.x = .34
+  box(g, [0, high + .03, .083], [wide + .12, .024, .006], metal('#4c4a44'))
+  for (const x of [-.7, -.35, 0, .35, .7]) box(g, [x, high + .034, .02], [.022, .03, .05], metal('#3a332b'))
+  for (const [x, long] of [[-.62, .09], [-.19, .05], [.27, .13], [.66, .07]]) box(g, [x, -.02 - long / 2, .002], [.012, long, .002], metal('#6a4a2e'))
   return g
 }
 
