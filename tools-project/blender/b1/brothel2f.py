@@ -6,6 +6,8 @@
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
+import garments
+from garments import Garment
 import bpy, bmesh
 from mathutils import Vector, noise
 
@@ -16,7 +18,7 @@ mats = {}
 
 
 # The maps the blind checks kept unwrapped, although an H3 paint exists.
-KEEP_FLAT = {'rosewood', 'sheetb', 'quiltb', 'paper', 'boards', 'mat', 'silk', 'curtain', 'robe'}
+KEEP_FLAT = {'rosewood', 'sheetb', 'quiltb', 'paper', 'boards', 'mat', 'silk', 'curtain', 'robe', 'bamboo', 'iron_worn', 'brass', 'gilt', 'thread'}
 
 
 def picture(name):
@@ -39,11 +41,11 @@ def dark():
 
 
 def brass():
-    return mat('brass', '#c49a52', .35, .35)
+    return mat('brass', rough=.35, metal=.35, image=True)
 
 
 def iron():
-    return mat('iron', rough=.45, metal=.1, image=True)
+    return mat('iron_worn', rough=.45, metal=.1, image=True)
 
 
 def shade(o, fn=None):
@@ -89,6 +91,9 @@ def block(centre, size, finish, bevel=.005, tile=.6, along=None, grime=None, tur
     bpy.context.scene.collection.objects.link(o)
     data.materials.append(finish)
     box_uvs(o, tile)
+    if not along and size[1] > 2 * max(size[0], size[2]):  # the grain runs up a post
+        for l in data.uv_layers.active.data:
+            l.uv = (l.uv[1], l.uv[0])
     if along:
         for l in data.uv_layers.active.data:
             l.uv = (l.uv[1], l.uv[0])
@@ -475,13 +480,16 @@ def lantern():
     for i in range(16):
         a = math.pi * i / 8
         tube([(p * .968 * math.cos(a), y + h, -p * .968 * math.sin(a)) for p, h in prof], .0032, mat('rib', '#8a1210', .7), 5)
-    gilt = mat('gilt', '#c79a3c', .35, .35)
+    gilt = mat('gilt', rough=.35, metal=.35, image=True)
     for s in (-1, 1):
         base = y + s * .172
-        lathe((0, base, 0), [(.082, -.024), (.093, -.02), (.086, -.012), (.084, .012), (.093, .02), (.082, .024)], gilt, 32)
-        for i in range(24):
-            a = i / 24 * TAU
-            lathe((.087 * math.cos(a), base - .004, .087 * math.sin(a)), [(0, 0), (.006, .004), (0, .009)], gilt, 6)
+        lathe((0, base, 0), [(.084, -.024), (.092, -.022), (.092, -.017), (.0855, -.015), (.0855, .015), (.092, .017), (.092, .022), (.084, .024)], gilt, 64)
+        for h in (-.0195, .0195):  # beaded rims
+            tube([(.0925 * math.cos(i / 48 * TAU), base + h, .0925 * math.sin(i / 48 * TAU)) for i in range(49)], .0028, gilt, 8, False)
+        for i in range(28):  # pierced fretwork round the band
+            a, b = i / 28 * TAU, (i + 1) / 28 * TAU
+            at = lambda t, h: (.0868 * math.cos(t), base + h, .0868 * math.sin(t))
+            tube([at(a, -.013), at((a + b) / 2, .013), at(b, -.013)], .0016, gilt, 5, False)
         lathe((0, base + s * .024, 0), [(0, -.001), (.082, -.001), (.082, .001), (0, .001)], mat('capin', '#4a1410', .8), 24)
     cord = mat('cord', '#3a1c14', .9)
     for k in (0, math.pi):
@@ -493,13 +501,19 @@ def lantern():
         tube([(s * .08, y + .19, 0), (s * .045, y + .235, 0), (0, y + .25, 0)], .003, gilt, 5)
     lathe((0, y - .265, 0), [(0, 0), (.014, .004), (.026, .022), (.016, .04), (.008, .05), (.012, .062), (0, .07)], gilt, 16)
     lathe((0, y - .295, 0), [(.025, 0), (.022, .02), (.012, .032)], mat('knot', '#a5101c', .8), 16)
-    thread, rnd = mat('thread', '#b21420', .85), random.Random(61)
-    for i in range(70):
+    thread, rnd = mat('thread', rough=.7, image=True), random.Random(61)
+    for i in range(190):
         a = i * 2.39996
-        q = .024 * math.sqrt((i + .5) / 70)
-        end = y - .45 - rnd.random() * .085
-        tube([(q * math.cos(a), y - .292, q * math.sin(a)), (q * 1.5 * math.cos(a), y - .37, q * 1.5 * math.sin(a)),
-              (q * 1.7 * math.cos(a) + rnd.random() * .008 - .004, end, q * 1.7 * math.sin(a) + rnd.random() * .008 - .004)], .0021, thread, 3, False)
+        q = .025 * math.sqrt((i + .5) / 190)
+        end = y - .46 - rnd.random() * .075 + q * .6
+        wave, phase = rnd.uniform(.002, .006), rnd.random() * TAU
+        pts = []
+        for k in range(7):
+            t = k / 6
+            out = q * (1 + .85 * math.sin(t * math.pi * .62))
+            pts.append((out * math.cos(a) + wave * math.sin(t * 7 + phase) * t, y - .29 + (end - y + .29) * t, out * math.sin(a) + wave * math.cos(t * 6 + phase) * t))
+        tube(pts, lambda t: .00125 * (1 - .5 * t), thread, 4, False)
+    lathe((0, y - .308, 0), [(.027, 0), (.0285, .006), (.026, .012)], gilt, 32)
 
 
 # ---------------------------------------------------------------- booth linings
@@ -829,79 +843,32 @@ def folding_screen():
                            z0 + (z1 - z0) * (.2 + .45 * u) + side * (.02 + .012 * v + .008 * math.sin(u * 23) * v)), 14, 10, pm)
 
 
-def garment(x, hook, z, long, finish, profile, seed):
-    """A dress on its hanger: profile (down 0..1, half width), front and back with soft folds."""
-    def width(v):
-        for (a, wa), (b, wb) in zip(profile, profile[1:]):
-            if a <= v <= b:
-                return wa + (wb - wa) * (v - a) / (b - a)
-        return profile[-1][1]
-    top = hook - .075
-    for side in (1, -1):
-        def at(u, v):
-            s = (u - .5) * 2
-            fold = .012 * math.sin(s * 9 + seed + v * 3) * v
-            belly = .026 * math.sqrt(max(0, 1 - s * s)) * (1 - .4 * v)
-            return (x + s * width(v), top - v * long - .03 * s * s * max(0, 1 - v * 7) + .006 * math.sin(s * 11 + seed) * (v > .97), z + side * (belly + .004) + fold)
-        grid(at, 18, 28, finish, lambda u, v: (u * .4 + seed * .13, v * long / .5))
-        for u in (0, 1):
-            tube([at(u, i / 16) for i in range(17)], .0035, mat('seam' + finish.name, '#4a2028', .9), 4, False)
-    if len(profile) > 5:  # the slanting opening with its knotted frogs
-        frog = mat('frog', '#e8c566', .5)
-        tube([(x, top - .015, z + .012), (x + .05, top - .1, z + .032), (x + .105, top - .17, z + .026)], .004, frog, 5)
-        for k in (.15, .5, .85):
-            fx, fy = x + .105 * k, top - .015 - .155 * k
-            tube([(fx - .012, fy - .01, z + .04), (fx + .012, fy + .01, z + .04)], .006, frog, 5)
-    wire = mat('steel', '#c9ccc4', .3, .6)
-    tube([(x - .11, top - .025, z), (x, top + .02, z), (x + .11, top - .025, z)], .004, wire, 5)
-    tube([(x, top + .02, z), (x, hook - .012, z), (x + .014, hook + .006, z), (x, hook + .016, z)], .003, wire, 5)
-    tube([(x - .028, top, z + .02), (x, top - .018, z + .032), (x + .028, top, z + .02)], .008, finish, 6)  # the standing collar
+def shaded(build):
+    """Shaped garments from the shared module, given the vertex colours every brothel mesh carries."""
+    before = set(bpy.context.scene.collection.objects)
+    build()
+    for o in set(bpy.context.scene.collection.objects) - before:
+        if o.type == 'MESH':
+            shade(o)
 
 
 def dresses():
-    tube([(-.47, 1.84, .09), (.47, 1.84, .09)], .012, mat('bamboo', '#a8874e', .6), 8)
+    bamboo = mat('bamboo', rough=.55, image=True)
+    tube([(-.47, 1.84, .09), (.47, 1.84, .09)], .012, bamboo, 10)
+    for x in (-.37, -.14, .15, .4):
+        tube([(x, 1.84, .09), (x + .012, 1.84, .09)], .0148, bamboo, 10)
     for x in (-.43, .43):
         block((x, 1.84, .02), (.035, .07, .035), dark(), .004)
         tube([(x, 1.84, .0), (x, 1.84, .09)], .008, dark(), 6)
-    qipao = [(0, .065), (.07, .165), (.2, .12), (.33, .095), (.5, .14), (.8, .115), (1, .12)]
-    slip = [(0, .08), (.1, .11), (.35, .085), (1, .15)]
-    garment(-.29, 1.84, .09, .95, mat('robe', rough=.6, image=True), qipao, 1)
-    garment(.0, 1.84, .1, .66, mat('pillow', rough=.6, image=True), slip, 4)
-    garment(.29, 1.84, .085, .9, mat('greensilk', '#3f6a55', .45), qipao, 7)
+    shaded(lambda: Garment(-.29, 1.84, .09, .3, 1, .012).dress(garments.cloth('floral'), .92))
+    shaded(lambda: Garment(.01, 1.84, .09, .36, 4, .012).vest(garments.cloth('rose'), .66))
+    shaded(lambda: Garment(.3, 1.84, .09, .28, 7, .012).dress(garments.cloth('ochre'), .86))
 
 
 def coat():
-    wool = mat('wool', '#5a5348', .95)
     block((0, 1.72, .012), (.22, .07, .022), dark(), .006)
     lathe((0, 1.715, .03), [(0, 0), (.014, .006), (.008, .02), (.016, .034), (0, .04)], brass(), 10)
-    body = [(0, .05), (.1, .17), (.35, .15), (1, .19)]
-    top = 1.71
-
-    def width(v):
-        for (a, wa), (b, wb) in zip(body, body[1:]):
-            if a <= v <= b:
-                return wa + (wb - wa) * (v - a) / (b - a)
-        return body[-1][1]
-
-    def front(u, v):
-        s = (u - .5) * 2
-        return (s * width(v) + .012 * math.sin(v * 6), top - v * .8 - .05 * s * s * (v < .2) - .02 * abs(s) * (v > .9),
-                .03 + .055 * math.sqrt(max(0, 1 - s * s)) * min(1, v * 4) + .014 * math.sin(s * 8 + v * 2) * v)
-    grime = lambda p: max(0, noise.noise(Vector((p[0] * 11, p[1] * 11, p[2] * 11)))) * .7
-    grid(front, 24, 30, wool, lambda u, v: (u, v * 2), grime=grime)
-    for s in (-1, 1):  # sleeves set into the shoulders, lapels and patch pockets
-        tube([(s * .07, top - .055, .045), (s * .15, top - .11, .055), (s * .19, top - .24, .06), (s * .2, top - .46, .065), (s * .185, top - .7, .075)],
-             lambda t: .05 - .016 * t, wool, 10, grime=grime)
-        lathe((s * .185, top - .72, .075), [(.035, 0), (.037, .02)], mat('cuff', '#47413a', .95), 10)
-        lapel = [(s * .035, top - .015, .082), (s * .105, top - .11, .1), (s * .065, top - .13, .1), (s * .08, top - .15, .101), (s * .008, top - .32, .097)]
-        o = common.mesh('lapel', lapel + [(s * .006, top - .04, .082)], [(0, 1, 2, 3, 4, 5)], [[(0, 0)] * 6], mat('cuff'), False)
-        shade(o)
-        tube(lapel, .0035, mat('stitch', '#8a8070', .9), 4, False)
-        x0, x1, y0 = s * .045, s * .135, top - .56
-        grid(lambda u, v: (x0 + (x1 - x0) * u, y0 + v * .1, front((x0 + (x1 - x0) * u) / .36 + .5, (top - y0 - v * .1) / .8)[2] + .006), 4, 4, wool)
-        tube([(x0, y0 + .1, .108), (x1, y0 + .1, .104)], .006, mat('cuff'), 5)
-    for i in range(3):
-        lathe((.0, top - .37 - i * .12, .1), [(0, -.012), (.014, -.006), (.015, .004), (.008, .012), (0, .013)], mat('button', '#d2c4a0', .4), 10)
+    shaded(lambda: Garment(0, 1.722, .062, 0, 5).shirt(garments.cloth('khaki'), .82))
 
 
 def washstand():
