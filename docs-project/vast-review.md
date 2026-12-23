@@ -199,3 +199,4 @@ No database login: every line below still needs its score, note and image record
 | nb-motorbikes | 75.0% | open-face helmet with stripe and strap left on the carrier |
 | nb-paper-sale | 73.0% | price starburst with a struck-out old price on the sale bill |
 | nb-paper-to-let | 74.0% | tear-off number strips along the foot, some already taken |
+| nb-paper-new-film | 72.0% | two drawn lead figures and film strips on the cinema bill |
