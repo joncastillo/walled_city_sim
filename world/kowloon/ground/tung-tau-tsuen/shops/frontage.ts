@@ -11,6 +11,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { canvasMap, worn } from '../../../../../materials/surfaces'
 import { hungTube } from '../../../../../components/household/hung-tube'
+import { shopBackwall } from '../../../../../components/architecture/shop-recess'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -149,8 +150,12 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   }
   const tenant = businesses.find(b => b.bay === i)
   if (tenant) return openShop(g, x, counters[tenant.id], z)
-  tag(box(g, [x, 1.24, z + (shutter ? 0.105 : 0.91)], [width - 0.06, 2.46, 0.12],
-    shutter ?? '#383a30'), shutter ? 'road-closed-shutter' : 'road-shop-backwall')
+  if (shutter) tag(box(g, [x, 1.24, z + 0.105], [width - 0.06, 2.46, 0.12], shutter), 'road-closed-shutter')
+  else {
+    const rear = shopBackwall(width - .06, i)
+    rear.position.set(x, 0, z + .85)
+    g.add(tag(rear, 'road-shop-backwall'))
+  }
   if (shutter) return about(g, 'road-closed-shutter', () => { shutterFittings(g, x, z, width, shutter, i) })
   about(g, 'road-shop-floor', () => { box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], '#77745b') })
   if (i === 5) return dentalWindow(g, x, z)
