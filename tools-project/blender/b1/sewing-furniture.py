@@ -826,16 +826,28 @@ def ceilfan():
         c, s = math.cos(a), math.sin(a)
         at = lambda along, across, h: (c * along - s * across, h, -(s * along + c * across))
         tube([at(.08, 0, 2.228), at(.17, 0, 2.224)], .014, rust(), 8)
-        outline = [(.14, -.03), (.22, -.055), (.42, -.075), (.57, -.07), (.63, -.035), (.63, .03), (.59, .062), (.45, .068), (.22, .048), (.14, .03)]
-        for h, flip in ((2.222, False), (2.229, True)):
-            pts = [at(x, y, h + y * .14) for x, y in outline]
-            mesh('blade', pts, [list(range(len(pts)))[::-1] if flip else list(range(len(pts)))], blade, uv=.4)
-        edge = [at(x, y, 2.2255 + y * .14) for x, y in outline + outline[:1]]
-        tube(edge, .0042, blade, 6, False)
-        for k in range(16):  # grease and dust, thickest along the leading edge
-            along, across = r.uniform(.2, .6), r.uniform(-.055, .055) if k % 2 else r.uniform(-.064, -.045)
-            dot = [at(along + math.cos(j * TAU / 6) * r.uniform(.006, .016), across + math.sin(j * TAU / 6) * r.uniform(.001, .003), 2.2212 + across * .14) for j in range(6)]
-            mesh('dust', dot, [list(range(6))], plain('paint-grime', '#7d7660', .8))
+        sag = (.018, .034, .01)[i]  # no two blades have drooped the same
+        half = lambda x: (.028 + .05 * min(1, (x - .14) / .24)) * (1 if x < .54 else math.sqrt(max(.02, 1 - ((x - .54) / .095) ** 2)))
+        def height(x, y, thick=0.0):
+            t = (x - .14) / .49
+            return 2.224 + y * .26 - sag * t * t + .012 * max(0, 1 - (y / .078) ** 2) * min(1, t * 4) + thick
+        for thick in (0.0, .006):
+            def skin(u, v, thick=thick):
+                x = .14 + .495 * (u if thick else 1 - u)
+                y = half(x) * (2 * v - 1)
+                return at(x, y, height(x, y, thick))
+            sheet(skin, 24, 8, blade, .4)
+        rim = [(x, half(x)) for x in (.14 + .495 * k / 24 for k in range(25))]
+        rim = rim + [(x, -y) for x, y in rim[::-1]] + rim[:1]
+        tube([at(x, y, height(x, y, .003)) for x, y in rim], .0042, blade, 6, False)
+        for k in range(26):  # fly dirt and greasy dust under the blade, thickest along the leading edge
+            along, across = r.uniform(.2, .6), r.uniform(-.05, .05) if k % 2 else r.uniform(-.066, -.045)
+            dot = [(along + math.cos(j * TAU / 6) * r.uniform(.004, .014), across + math.sin(j * TAU / 6) * r.uniform(.001, .004)) for j in range(6)]
+            mesh('dust', [at(x, y, height(x, y, -.0012)) for x, y in dot], [list(range(6))], plain('paint-grime', '#6b6248', .85))
+        for k in range(22):  # a fur of lint hanging off the leading edge
+            x = r.uniform(.24, .6)
+            y = -half(x)
+            tube([at(x, y, height(x, y)), at(x + r.uniform(-.006, .006), y - .003, height(x, y) - r.uniform(.004, .016))], .0009, plain('cotton-lint', '#8b8471', .95), 3, False)
         for k in (-.02, .02):
             tube([at(.17, k, 2.216 + k * .14), at(.17, k, 2.236 + k * .14)], .006, brass(), 8)
     tube([(0.03, 2.19, .03), (.03, 2.08, .03), (.032, 1.99, .03)], .0012, steel(), 4)

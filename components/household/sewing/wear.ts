@@ -29,9 +29,19 @@ const board = `
   wearBump = .0022 * wFbm(wearAt * 22.);
 `
 
+// Fan paint yellowed by years of smoke, clouded with cooking grease and dust, rusting through in freckles.
+const fanPaint = `
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.82, .7, .46), .3 + .5 * smoothstep(.35, .7, wFbm(wearAt * 5.)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09, .065, .04), smoothstep(.46, .72, wFbm(wearAt * vec3(17., 34., 17.) + 5.)) * .7);
+  float rust = smoothstep(.68, .72, wFbm(wearAt * 40. + 2.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.14, .055, .02), rust);
+  wearRough = .5 + .4 * wFbm(wearAt * 14.);
+`
+
 type Layer = [name: RegExp, key: string, glsl: string]
 const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
+  'sw-ceilfan': [[/sw-paint-(fan|blade)/, 'fan', fanPaint]],
   'sw-cartons': [[/sw-cardboard/, 'board', board]],
 }
 
