@@ -104,7 +104,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }
   // The tray in the helper's hands, held out a little further as she hands it over.
   // Palms up under its two ends, fingers in and forward, so the tray rests on them.
-  const under_ = (side: Side, at: () => T.Vector3) => g(at, [side === 'L' ? .7 : -.7, .05, -.7], [0, 1, 0], .12)
+  const under_ = (side: Side, at: () => T.Vector3) => g(() => at().add(v(0, load(now), 0)), [side === 'L' ? .7 : -.7, .05, -.7], [0, 1, 0], .12)
   const carry = (side: Side, out = .17, y = .79) => under_(side, own('helper', side === 'L' ? -.148 : .148, y, -out))
 
   // Where the trays change hands: between the maker and the helper, with its long side across the line from her to him.
@@ -221,6 +221,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const hold = (side: Side) => under_(side, fixed(met(side === 'L' ? .148 : -.148, .012)))
   at('helper', 21.4, hold('L'), hold('R'))
   at('helper', 26.8, hold('L'), hold('R'))
+  // The tray rides up as the nests come off it and sinks under the parcels: how far above where she holds it.
+  const load = (t: number) => .035 * ease((t - 22.95) / .2) * ease((23.7 - t) / .5) - .06 * ease((t - 26.15) / .15) * ease((26.95 - t) / .55)
   at('helper', 27.8, carry('L'), carry('R'))
   at('helper', 31.2, carry('L'), carry('R'))
   at('helper', 32.6, atBench('L', .06), atBench('R', .06))
@@ -331,7 +333,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // greet: 0 to 1, how far they have looked up at someone passing, at their point in the workshop's metres.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
-    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? .11 * during(t, 4.7, 7.6, .6) : 0)
+    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? .11 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0)
     toddle(t, clock)
     child.bones.torso.rotation.x += .25 * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)
@@ -340,6 +342,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const free = during(t, 9.9, 12, .3) + during(t, 27.2, 31.2, .4) + during(t, 39.8, 47, .5)
     const wave = g(own('maker', .3, 1.42 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
     people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), { side: 'R', grasp: wave, weight: greet * Math.min(1, free) })
+    // Her knees give with it, and her chin follows.
+    const weight = load(t)
+    helper.bones.torso.rotation.x += 1.2 * weight
+    // Waiting with the empty tray, she shifts from one foot to the other and breathes out.
+    const waits = ease((t - 23.6) / .6) * ease((25.8 - t) / .6)
+    helper.bones.hips.position.x += .022 * Math.sin((t - 23.6) * 2.6) * waits
+    helper.bones.torso.rotation.z -= .09 * Math.sin((t - 23.6) * 2.6) * waits
+    crew.updateMatrixWorld(true)
     people.helper.arms(t, tracks.helper)
     people.child.arms(t, tracks.child, 0, undefined, true)
     // Who looks at what.
@@ -355,7 +365,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
     gaze('helper', small, during(t, 8.6, 11) + during(t, 36.2, 40.4))
     gaze('helper', him, during(t, 20.2, 22.4) + during(t, 26.4, 28.2))
-    gaze('helper', MEET, during(t, 22.4, 26.4))
+    gaze('helper', MEET, during(t, 22.4, 23.9) + during(t, 25.4, 26.4, .4))
+    // While he is at the bench she smiles down at the child.
+    gaze('helper', small, during(t, 23.7, 25.5, .4))
     gaze('child', PAPER, during(t, -1, 3) + during(t, 9, 13) + during(t, 40.6, 49))
     gaze('child', v(.0, .0, -1.15), during(t, 4.5, 7.4))
     gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 13, 18) + during(t, 34, 40))
