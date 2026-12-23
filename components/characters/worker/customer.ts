@@ -45,17 +45,25 @@ export function customer(){
     rod(model,[s*.09,.669,-.277],[s*.09,.286,-.389],.061,'#3e3536')
     oval(model,[s*.09,.268,-.419],[.064,.047,.103],'#392420')
   }
-  profile(model,cloth,[
+  batch(model,true)
+  // The cape, collar and towel are one soft body, so it can breathe, shrug and settle.
+  const body=new T.Group()
+  profile(body,cloth,[
     [1.16,.082,.083],[1.124,.178,.101],[1.079,.213,.134],
     [.958,.223,.172,-.016],[.819,.235,.223,-.055],
     [.76,.23,.284,-.095],[.692,.225,.278,-.122],
     [.538,.211,.164,-.274],[.498,.201,.124,-.322],
   ],.048,32)
-  profile(model,'#d2ceb4',[
+  profile(body,'#d2ceb4',[
     [1.18,.084,.087],[1.156,.118,.1],[1.126,.192,.11],[1.08,.221,.15],
   ],.025)
-  batch(model,true)
-  model.add(shoulderTowel())
+  batch(body,true)
+  body.add(shoulderTowel())
+  model.add(body)
+  const cloths: {geometry:T.BufferGeometry, rest:Float32Array}[] = []
+  body.traverse(o=>{
+    if(o instanceof T.Mesh) cloths.push({geometry:o.geometry,rest:Float32Array.from(o.geometry.getAttribute('position').array)})
+  })
   const curlers=new T.Group()
   for(let row=0;row<2;row++){
     for(let i=0;i<6;i++){
@@ -84,17 +92,41 @@ export function customer(){
   delete self.model.userData.live
   describe(model, 'person', 'customer', ['study-9'])
   model.add(self.model)
+  const headRest = self.model.position.clone()
+  // Turn the head and move the cape. Angles in radians: pitch up, yaw to the client's left, roll.
+  // Lift, sway and lean are metres at the shoulders, fading to nothing at the lap.
+  function pose({pitch=-.05, yaw=0, roll=0, breath=0, lift=0, sway=0, lean=0}: ClientPose){
+    for(const {geometry,rest} of cloths){
+      const at=geometry.getAttribute('position') as T.BufferAttribute
+      for(let i=0;i<at.count;i++){
+        const x=rest[i*3], y=rest[i*3+1], z=rest[i*3+2]
+        const w=T.MathUtils.smoothstep(y,.72,1.15)
+        // The chest fills most, a little below the shoulders.
+        const chest=Math.max(0,1-Math.abs(y-.98)/.22)
+        at.setXYZ(i, x*(1+.012*breath*chest)+sway*w, y+(lift+.003*breath)*w, z-.006*breath*chest*(z<0?1:0)+lean*w)
+      }
+      at.needsUpdate=true
+      geometry.computeBoundingSphere()
+    }
+    // A head bowed low also glides forward and up, or the chin would sink into the collar.
+    const bowed=Math.max(0,-.05-pitch)
+    self.model.position.set(headRest.x+sway, headRest.y+lift+.003*breath+.075*bowed, headRest.z+lean-.11*bowed)
+    // The neck takes part of every turn, as a real one does.
+    self.bones.neck.rotation.set(pitch*.3, yaw*.3, roll*.3)
+    neck.rotation.set(pitch*.7, yaw*.7, roll*.7)
+  }
   const visitor = new T.Vector3()
-  let attention = 0
-  return {model,person:self,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
+  let attention = 0, turned = 0
+  return {model,person:self,pose,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
     // Mostly still, with a slow glance to either side now and then.
     const glance=Math.sin(t*.23)**9+Math.sin(t*.31+2)**11
     attention = T.MathUtils.damp(attention, self.talking ? 1 : 0, 5, dt)
-    neck.rotation.x=-.05+.03*Math.sin(t*.4)+.05*glance + attention*(.08 + .032*Math.sin(t*4))
     model.worldToLocal(visitor.copy(mei))
     const turn = self.talking || (visitor.lengthSq() < 3.24 && visitor.z < .2)
       ? T.MathUtils.clamp(Math.atan2(-visitor.x,-visitor.z),-.79,.79) : .34*glance
-    neck.rotation.y=T.MathUtils.damp(neck.rotation.y,turn,3,dt)
+    turned = T.MathUtils.damp(turned,turn,3,dt)
+    pose({pitch:-.05+.03*Math.sin(t*.4)+.05*glance + attention*(.08 + .032*Math.sin(t*4)), yaw:turned, breath:Math.sin(t*1.4)})
     self.update(t,dt)
   }}
 }
+export type ClientPose = {pitch?:number, yaw?:number, roll?:number, breath?:number, lift?:number, sway?:number, lean?:number}

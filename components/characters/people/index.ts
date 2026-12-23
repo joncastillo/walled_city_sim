@@ -165,7 +165,10 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   const gesture = speechGesture(bones, name)
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
+  const aim = new T.Vector2()
   return {
+    // Where the eyes are turned, in iris texture units on top of their own small darts.
+    aim,
     model, bones, curl, head: bones.chin as T.Object3D,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
     // Zero is an open hand and one is a fist.
@@ -200,6 +203,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
       now.blink = glance(name, time, gaze)
+      gaze?.add(aim)
       wrinkle?.(now)
       for (const face of faces) for (const key in face.morphTargetDictionary)
         face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
