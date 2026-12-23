@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common, bpy, bmesh
 from common import mesh
 from mathutils.bvhtree import BVHTree
-from mathutils import Vector, noise
+from mathutils import Vector, Matrix, noise
 
 args = sys.argv[sys.argv.index('--') + 1:]
 MAPS = args[1] if len(args) > 1 else 'tools-project/blender/b1/maps/'
@@ -45,6 +45,7 @@ bamboo = common.material('acu-bamboo', '#6e5a30', .6)
 glazes = [common.material('acu-glaze%d' % i, c, .22) for i, c in enumerate(('#5b2c1c', '#8a877a', '#2f4d62', '#6b4a22'))]
 lid = common.material('acu-lid', '#3b2416', .5)
 stalks = [common.material('acu-stalk%d' % i, c, .95) for i, c in enumerate(('#6a6534', '#83602f', '#4e4524'))]
+leaves = [common.material('acu-leaf%d' % i, '#808080', .95, 0, 'tools-project/blender/b1/maps/acu-%s.jpg' % n) for i, n in enumerate(('leaf', 'leaf-dry'))]
 parts = []
 
 
@@ -488,6 +489,51 @@ for o in sacks:  # joined into one mesh, so what is not sacking needs white corn
 parts.clear()
 bpy.data.objects.remove(draft)
 
+def leaf(at_, finish, long):
+    """A dried leaf: pointed, folded along its midrib, curled toward the tip with a wavy margin."""
+    d = Vector((rnd.random() - .5, -rnd.random() - .35, rnd.random() - .5)).normalized()
+    side = d.orthogonal().normalized()
+    side.rotate(Matrix.Rotation(rnd.random() * math.tau, 3, d))
+    up = d.cross(side).normalized()
+    stalk = Vector(at_) + d * .006
+    rod(Vector(at_), stalk, .0009, tie, n=3)
+    curl, wave, wide = rnd.uniform(-.5, .9), rnd.random() * 6, long * rnd.uniform(.17, .26)
+    verts, uvs_, n = [], [], 7
+    for k in range(n + 1):
+        t = k / n
+        w = wide * math.sin(math.pi * min(.97, t * .92 + .04)) ** .8 * (1 - .35 * t)
+        spine = stalk + d * (long * t) + up * (long * .28 * curl * t * t)
+        for u in (-1, -.5, 0, .5, 1):
+            lift = abs(u) * w * .55 + math.sin(t * 19 + wave + u * 2) * w * .16 * abs(u)
+            verts.append(tuple(spine + side * (u * w) + up * lift))
+    faces = []
+    for k in range(n):
+        for q in range(4):
+            a = k * 5 + q
+            faces.append((a, a + 1, a + 6, a + 5))
+            uvs_.append([((q) / 4, k / n), ((q + 1) / 4, k / n), ((q + 1) / 4, (k + 1) / n), (q / 4, (k + 1) / n)])
+    add(mesh('leaf', verts, faces, uvs_, finish))
+
+
+def berry(c, r, finish):
+    """A shrivelled fruit with its dry calyx."""
+    n, m_ = 12, 8
+    seed = rnd.random() * 9
+    verts = []
+    for j in range(m_ + 1):
+        b = -math.pi / 2 + math.pi * j / m_
+        for i in range(n):
+            a = i / n * math.tau
+            v = Vector((math.cos(b) * math.cos(a), math.sin(b) * 1.25, math.cos(b) * math.sin(a)))
+            k = 1 + .26 * noise.noise(v * 2.4 + Vector((seed, 0, 0))) - .1 * abs(math.sin(a * 4))
+            verts.append(tuple(Vector(c) + v * r * k))
+    faces = [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(m_) for i in range(n)]
+    add(mesh('berry', verts, faces, None, finish))
+    for i in range(4):
+        a = i * math.tau / 4 + seed
+        rod(Vector(c) + Vector((0, -r * 1.1, 0)), Vector(c) + Vector((math.cos(a) * r * .6, -r * 1.6, math.sin(a) * r * .6)), .0012, tie, .0004, 3)
+
+
 # ---- bunches hung to dry from a bamboo pole ----
 pole = Y + 2.3
 rod((WEST + .4, pole, NORTH + .5), (WEST + 2.02, pole, NORTH + .5), .022, bamboo, n=12)
@@ -513,12 +559,9 @@ for b, (bx, drop, stems, fat) in enumerate(((.54, .09, 46, .075), (.69, .16, 30,
         rod(bend, end, .0026, finish, .0012, 4)
         for j in range(3):
             q = bend.lerp(end, j * .35 + rnd.random() * .2)
-            leaf = Vector((rnd.random() - .5, rnd.random() - .75, rnd.random() - .5)).normalized() * (.028 + rnd.random() * .025)
-            side = leaf.orthogonal().normalized() * .008
-            vs = [tuple(q), tuple(q + leaf * .5 + side), tuple(q + leaf), tuple(q + leaf * .5 - side)]
-            add(mesh('f', vs, [(0, 1, 2, 3), (3, 2, 1, 0)], None, stalks[(b + j) % 3] if j == 2 else finish, smooth=False))
+            leaf(q, leaves[(b + (j == 2) + (i % 7 == 0)) % 2], .036 + rnd.random() * .028)
         if b % 3 == 1 and i % 5 == 0:
-            rod(end, end + Vector((0, -.02, 0)), .009, dried[1], .004, 6)
+            berry(end + Vector((0, -.011, 0)), .0095, dried[1])
     for j in range(3):
         ring((x, knot.y + .004 - j * .011, knot.z), .016, .016, .0034, tie, 10)
 # two strings of sliced root between the bunches

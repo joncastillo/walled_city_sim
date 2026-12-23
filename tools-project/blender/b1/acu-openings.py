@@ -27,7 +27,7 @@ paint = tex('acu-paint', '#47705a', .6, 'acu-paint')
 paper = tex('acu-paper', '#a52a1e', .85, 'acu-paper')
 steel = common.material('acu-steel', '#6f6a60', .38, .75)
 brass = common.material('acu-brass', '#8c7038', .34, .8)
-cloth = common.material('acu-cloth', '#8a7862', .97)
+cloth = tex('acu-cloth', '#8a7862', .97, 'acu-cloth-khaki-window')
 glass = common.material('acu-glass', '#77847e', .12)
 gl = glass.node_tree.nodes['Principled BSDF']
 im = glass.node_tree.nodes.new('ShaderNodeTexImage')
@@ -134,6 +134,20 @@ def leaf(x, hinge_z, latch_z, thick, sides, tall=2.0, latch=True, face_finish=No
             rod((face, Y + 1.02, at), (face + side * .05, Y + 1.02, at), .009, brass)
             ball((face + side * .058, Y + 1.02, at), .027, brass, (.75, 1, 1))
             box((.004, .02, .012), (face + side * .009, Y + .945, at), dark, bevel=0)
+    for side in sides:  # curls of paint standing off the flaked edges: they catch the light and cast shadow
+        if face_finish:
+            continue
+        for i in range(30):
+            cz = z + rnd.choice((-1, 1)) * (wide / 2 - rnd.uniform(.012, .05))
+            cy = Y + (rnd.uniform(.03, .5) if i % 3 == 0 else rnd.uniform(.03, tall - .03))
+            size, hinge, stand = rnd.uniform(.006, .019), rnd.uniform(0, math.tau), rnd.uniform(.0018, .0045)
+            ring = []
+            for k in range(9):
+                a, q = k / 9 * math.tau, size * rnd.uniform(.5, 1)
+                out = .0006 + stand * max(0, math.cos(a - hinge)) ** 1.5
+                ring.append((x + side * (thick / 2 + out), cy + math.sin(a) * q * 1.7, cz + math.cos(a) * q * .75))
+            order = ring if side < 0 else ring[::-1]
+            parts.append(mesh('flake', order, [tuple(range(9))], [[((p[2] - z) / wide + .5, (p[1] - Y) / tall) for p in order]], door, smooth=False))
     for y in (.22, 1.0, 1.8):
         for k in range(3):
             rod((x + sides[0] * (thick / 2 + .004), Y + y + k * .035, hinge_z + step * .004), (x + sides[0] * (thick / 2 + .004), Y + y + k * .035 + .032, hinge_z + step * .004), .008, steel, 8)
@@ -254,7 +268,9 @@ for j in range(m):
         k = j * (n + 1) + i
         polys.append((k, k + 1, k + n + 2, k + n + 1))
         polys.append((k + n + 1, k + n + 2, k + 1, k))
-cloth_mesh = mesh('c', verts, polys, None, cloth)
+        a, b, c, d = (i / n * 2, j / m * 2), ((i + 1) / n * 2, j / m * 2), ((i + 1) / n * 2, (j + 1) / m * 2), (i / n * 2, (j + 1) / m * 2)
+        uvs += [[a, b, c, d], [d, c, b, a]]
+cloth_mesh = mesh('c', verts, polys, uvs, cloth)
 parts.append(cloth_mesh)
 rod((-7.6, y1, SOUTH - .12), (-6.24, y1, SOUTH - .12), .004, steel, 6)
 for i in range(8):
