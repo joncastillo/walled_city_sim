@@ -6,12 +6,23 @@ import { kwongWing } from '../buildings/kwong-wing'
 import { loadBarberProps, salonShop } from '../shops/barber'
 import { loadTradeDrafts } from '../../../components/household/trade-drafts'
 import { stand } from '../interiors/furnishing'
+import { eighthFittings } from '../buildings/mei-building/eighth-fittings'
+import { floorY } from '../buildings/mei-building/plan'
 import { applyMeiLight, loadMeiLight } from '../mei-light'
 import { detailHome } from '../../../components/interiors/home-details'
 import { placeHome } from '../../../components/interiors/home-places'
 import { wearHome } from '../../../components/interiors/home-wear'
 import { meterBank } from './kwong-ming/electrical'
 import { defineSites } from '../../../engine/sites'
+
+// The pieces on 8/F and 9/F that get grain and fittings.
+const dressed = new Set([
+  'hungwall',
+])
+
+// The fixed things on 8/F given fittings.
+const fitted = new Set([
+])
 
 // The old street shell is cleared on Mei's lot before the replacement goes in.
 // Keep the mesh order within each building stable for the baked UVs.
@@ -26,7 +37,7 @@ export const sites = defineSites([
       const homes: [number, T.Object3D[], string][] = []
       for (const { y, items } of building.floors()) {
         const before = root.children.length
-        stand(root, y, items)
+        stand(root, y, items, y > floorY(8) - 1 && y < floorY(9) + 1 ? dressed : undefined)
         // The family home on 5/F and the dumpling works on 6/F.
         const home = items.some(([name]) => name === 'homeplay') ? 'family' : items.some(([name]) => name === 'roller') ? 'dumplings' : ''
         if (home) homes.push([y, root.children.slice(before), home])
@@ -38,6 +49,7 @@ export const sites = defineSites([
       applyAreaLight(litRooms(building.shop), root, salon)
       for (const [, pieces] of homes) detailHome(pieces)
       for (const [y, , home] of homes) if (home === 'family') placeHome(root, y)
+      eighthFittings(root, fitted)
       // The meter bank, one meter for each of the building's units.
       const meters = new T.Group()
       meterBank(meters, building.units)

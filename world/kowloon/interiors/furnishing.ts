@@ -1,6 +1,7 @@
 import { fixings } from '../../../components/props/workroom/fixings'
 import { fittingDetail } from './fitting-detail'
 import { conditionFor } from '../condition'
+import { dressFigure, dressRoomPiece } from './b1-dressing'
 import { narrated } from './narrated'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { dressB1 } from '../../../components/household/b1-details'
@@ -205,7 +206,8 @@ function numerals(piece: T.Object3D) {
   piece.add(face)
 }
 
-export function stand(parent: T.Object3D, y: number, items: Piece[]) {
+// 'dressed' names the pieces given grain and fittings (b1-dressing.ts); only Mei's building asks for any.
+export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: Set<string>) {
   for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
     const prop = draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
@@ -228,6 +230,10 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
     dressB1(kind, piece)
     fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
     fittingDetail(piece, kind)
+    if (dressed?.has(kind)) {
+      dressRoomPiece(piece, kind)
+      dressFigure(parent, kind, x, y + up, z)
+    }
     piece.position.set(x, y + up, z)
     piece.rotation.y = turn[wall]
     parent.add(piece)
