@@ -15,11 +15,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHE
 
 -- previous is an image address from before the work. needs is any, claude or codex.
 -- step is what the contributor's computer is doing with the task now (see STEPS in api.js), and step_at when that began.
+-- note is the visitor's report this task checks. tries counts the agents that handed it back as failed. After three it is stuck.
 -- requires holds the least a computer must have: {"ram":16,"vram":8,"disk":20,"programs":["blender"]}, sizes in gigabytes.
 CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief TEXT NOT NULL,
   needs TEXT NOT NULL DEFAULT 'any', previous TEXT, state TEXT NOT NULL DEFAULT 'open',
   contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL,
-  requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0, step TEXT, step_at TEXT);
+  requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0, step TEXT, step_at TEXT,
+  note TEXT, tries INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS tasks_note ON tasks(note) WHERE note IS NOT NULL;
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
 -- Agents the owner runs outside the queue report in here every few minutes, so the game can say how many are at work.
 -- doing is what the source says it is working on, done whether that is finished, and at when that last changed.
@@ -34,12 +37,13 @@ CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT N
 -- A note has a category: bug, scene or dialog. A scene note has a basis: lived, visited or researched.
 -- place is the name of the spot. x, y, z are metres in the game world and facing is degrees, from where Mei stood.
 -- tx, ty, tz is the point the person clicked to show the thing they mean, and target is that thing's name.
+-- triage is the verdict of the agent that checked a note: fixed, right, wrong or unsure. triage_note is its reason.
 CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT NOT NULL REFERENCES contributors,
   kind TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', at TEXT NOT NULL, task TEXT REFERENCES tasks,
   model TEXT, tokens INTEGER NOT NULL DEFAULT 0, cents INTEGER NOT NULL DEFAULT 0, text TEXT, place TEXT, basis TEXT, source TEXT, link TEXT,
   image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, anonymize INTEGER NOT NULL DEFAULT 0, patch TEXT,
   category TEXT, x REAL, y REAL, z REAL, facing REAL, cost REAL NOT NULL DEFAULT 0, base TEXT,
-  tx REAL, ty REAL, tz REAL, target TEXT);
+  tx REAL, ty REAL, tz REAL, target TEXT, triage TEXT, triage_note TEXT, triage_at TEXT);
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);
 

@@ -19,6 +19,10 @@ function picture(label, value) {
   return figure
 }
 
+// What the agent that checked a report found.
+const CHECKED = { fixed: 'An AI agent checked this and sent a fix. The fix waits for review.', right: 'An AI agent checked this and found it right. The work is queued.',
+  wrong: 'An AI agent checked this against the project sources and found it mistaken.', unsure: 'An AI agent could not tell. A person will look at it.' }
+
 function card(item) {
   const box = make('article', 'rounded border border-line p-4'), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
   const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? ', faces anonymized' : ''),
@@ -27,6 +31,7 @@ function card(item) {
   head.append(make('span', 'text-sm ' + tone, state))
   box.append(head)
   if (item.kind === 'token') box.append(make('p', 'mt-1 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
+  if (CHECKED[item.triage]) box.append(make('p', 'mt-1 text-sm text-muted', CHECKED[item.triage]))
   if (item.text) box.append(make('p', 'whitespace-pre-wrap break-words', item.text))
   const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
   if (shots.length) {

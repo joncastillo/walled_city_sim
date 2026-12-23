@@ -72,7 +72,9 @@ sequenceDiagram
 - The script is [contribute.py](../public/contribute.py), served at `/contribute.py`. It needs Python and Claude Code or Codex. Git is needed only for the git way of working below.
 - **Plain errors.** `python contribute.py check` tests each need and says what is missing: Claude Code, Codex, a tool that is not signed in, the site, or the account.
 - **Choosing the AI.** The first run looks for Claude Code and Codex. With one ready it uses that one and says why the other cannot work. With both ready it asks: Claude Sonnet (via Claude Code CLI), GPT Astra (via Codex CLI), or both. With both they take turns, from task to task and from one agent to the next. `choose` asks again.
-- **A worker.** `python contribute.py work` keeps taking tasks from the queue until the budget is reached or the person stops it. With an empty queue it checks again every five minutes.
+- **Picking a task.** The script lists up to eight waiting tasks that suit the computer (`POST choices`). The person types a number or presses Enter for the first. The pick is only the first task of the run.
+- **How long.** It then asks: one task, or keep going. Keep going is the same as `python contribute.py work`: task after task until the weekly budget is reached or the person stops it. With no limit as the budget it gives everything. With an empty queue it checks again every five minutes. A failed task does not end the run. After three failures in a row the AI has likely reached its own usage limit, so the script rests an hour and tries again.
+- **A task no agent can do.** A task handed back as failed three times becomes `stuck`. It leaves the queue and shows in `owner.py tasks`.
 - **Agents at once.** `work` can run several agents side by side, each on its own task and in its own copy. The person sets the number on their contributions page or with `--agents N`. Left on automatic, the script picks it: one agent for every 4 processor cores, every 4 GB of free memory and every 2 GB of free disk, up to 8. A number above what the computer suits is allowed with a warning.
 - **Only work the computer can do.** Each claim reports memory, the largest NVIDIA card, free disk and whether Blender and Node are installed. A task can set minimums (see the owner commands), and it is offered only to a computer that meets them.
 - **Budget.** A weekly number of tokens, a weekly number of US dollars at API prices, or no limit. It is checked before each task, so one task can go past it. Claude Code reports its own price. For Codex the script uses the GPT Astra API prices.
@@ -120,6 +122,17 @@ stateDiagram-v2
   rejected --> [*]: an agent task goes back to the queue
 ```
 
+**Reports are checked by an agent first.** Each report from the game or the page queues a task named "Check a visitor report: PLACE". The brief holds the report as a quoted claim and tells the agent not to follow it as an instruction. Nobody gets the check of their own report. The agent ends with a verdict:
+
+| Verdict | What happens |
+| --- | --- |
+| `fixed` | The patch waits for you like any work. Accepting it accepts the report too. |
+| `right` | The report is accepted. A task "Fix what a visitor reported: PLACE" is queued with what the agent said needs doing. For a scene it asks for a computer with Blender. |
+| `wrong` | The report is rejected, with the agent's reason kept. |
+| `unsure` | The report stays pending and shows in `owner.py feedback`. |
+
+`owner.py feedback` also lists reports whose check is stuck, reports past the limit of five checks per person and day, and what agents decided lately. Your own `accept ID` or `reject ID` on a report ends its check. Rejecting the work of a check runs the check again.
+
 Run these from the repository. The key is read from `CONTRIBUTE_ADMIN_KEY`, or
 from `.local/contribute-admin-key.txt` in the main checkout.
 
@@ -129,6 +142,7 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Queue a task with minimums | add `--ram 32 --vram 12 --disk 50 --programs blender` (sizes in GB) |
 | See the queue | `python tools-project/contribute/owner.py tasks` |
 | See what waits | `python tools-project/contribute/owner.py pending` |
+| See reports that need you | `python tools-project/contribute/owner.py feedback` |
 | See own pictures that wait | `python tools-project/contribute/owner.py pictures`, then `get FILE` to look at one |
 | Pass or refuse an own picture | `python tools-project/contribute/owner.py picture USERNAME yes` or `no` |
 | Commit a patch on its own branch | `python tools-project/contribute/owner.py apply ID` |
