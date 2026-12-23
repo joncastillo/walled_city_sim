@@ -32,6 +32,10 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'stair-rail': [6, ({ add, rod }) => {
+    add(new T.TorusKnotGeometry(.032, .013, 48, 6, 2, 3).rotateY(Math.PI / 2), '#8c3a2c', -4.32, 17.38, -3.17, .95)
+    for (const [s, long] of [[-.012, .2], [.016, .15]]) rod([[-4.32 + s, 17.36, -3.2], [-4.32 + s * 2.4, 17.29, -3.225], [-4.32 + s * 3, 17.38 - long, -3.22]], .007, '#8c3a2c')
+  }],
   'stair-bills': [6, ({ add, stain, floor }) => {
     for (let i = 0; i < 14; i++) add(new T.PlaneGeometry(.04 + i % 3 * .025, .03 + i % 4 * .012).rotateX(-Math.PI / 2 + Math.sin(i * 7) * .12), i % 3 ? '#cfc6a8' : '#b4584a', -5.4 + Math.sin(i * 2.4) * .34, floor + .006 + i % 3 * .001, inner.north + .06 + (i % 5) * .035, .9).rotation.y = i * 1.3
     stain(-5.4, floor + .004, inner.north + .14, .8, .28, '#0e0b07')
