@@ -169,3 +169,7 @@ main p,#tree button,.card,.row h2 {overflow-wrap:anywhere}
 .steps {display:flex;gap:6px}
 .steps button {min-width:44px;min-height:44px}
 .shape .batch .card {flex-basis:min(220px,60%)}
+#order[aria-pressed=true] {background:var(--green); color:#fffcf3}
+.choose {display:grid; gap:10px}
+#content h3 {margin:22px 0 8px}
+#content h2 + .grid {margin-top:10px}

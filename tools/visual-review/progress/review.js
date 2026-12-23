@@ -6,20 +6,55 @@ let rows = [], shapes = [], last, filter = 'All'
 let key = location.hash.slice(1) || ''
 const mode = get('mode')
 const order = get('order')
-order.value = localStorage.getItem('order') === 'place' ? 'place' : 'new'
+let byTime = localStorage.getItem('order') !== 'place', shown = 120
+order.setAttribute('aria-pressed', byTime)
 
-// When an object was last posted; database times carry no zone and are UTC.
-function latest(row) {
-  return Math.max(0, ...[...(row.shots || []), ...(row.attempts || [])].map(s => {
-    const t = s.timestamp || s.time || s.at
-    if (!t) return 0
-    return Date.parse(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(t) ? t.replace(' ', 'T') + 'Z' : t) || 0
-  }))
+// When a picture was posted; database times carry no zone and are UTC.
+function posted(shot) {
+  const t = shot.timestamp || shot.time || shot.at
+  if (!t) return 0
+  return Date.parse(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(t) ? t.replace(' ', 'T') + 'Z' : t) || 0
+}
+const latest = row => Math.max(0, ...[...(row.shots || []), ...(row.attempts || [])].map(posted))
+
+function floor(row) {
+  const named = row.title.match(/\b(\d)\/F\b/i) || row.key.match(/-(\d)f-/)
+  if (named) return named[1] + '/F'
+  if (/^b1-(acu|clinic|home|toilet)/.test(row.key)) return '1/F'
+  if (/^b1-entry/.test(row.key)) return 'Ground floor'
+  if (/^b1-stair/.test(row.key)) return 'Stair'
+  return row.title.includes(':') ? row.title.split(':')[0] : 'Other'
+}
+
+// Every picture at once: newest first, or under its floor or room.
+function feed(main, list) {
+  const items = list.flatMap(row => row.shots.filter(s => s.src).map(shot => ({row, shot})))
+  const place = ({row}) => row.group + ' / ' + floor(row)
+  items.sort(byTime ? (a, b) => posted(b.shot) - posted(a.shot)
+    : (a, b) => place(a).localeCompare(place(b)) || a.row.title.localeCompare(b.row.title) || posted(b.shot) - posted(a.shot))
+  main.append(el('h2', byTime ? 'All photos, newest first' : 'All photos, by floor and room'))
+  const photos = items.map(i => i.shot)
+  let grid, heading
+  for (const item of items.slice(0, shown)) {
+    if (!grid || (!byTime && place(item) !== heading)) {
+      heading = place(item)
+      if (!byTime) main.append(el('h3', heading))
+      grid = el('div', null, 'grid')
+      main.append(grid)
+    }
+    grid.append(card(photos, item.shot, item.row.title, true))
+  }
+  if (!items.length) main.append(el('p', 'No pictures here yet.'))
+  if (items.length > shown) {
+    const more = el('button', 'Show more (' + (items.length - shown) + ' left)', 'link')
+    more.onclick = () => { shown += 120; draw() }
+    main.append(more)
+  }
 }
 
 // Newest first puts what is being processed at the top.
 function sorted(list) {
-  if (order.value !== 'new') return list
+  if (!byTime) return list
   const busy = row => Number(row[mode.value] === 'Processing')
   return [...list].sort((a, b) => busy(b) - busy(a) || latest(b) - latest(a))
 }
@@ -161,28 +196,28 @@ function draw() {
   const list = sorted(all.filter(r => matches(r) && (!query || [r.title, r.group, r.key,
     ...r.objects.map(o => '#' + o.join(' ')), ...r.shots.map(s => s.view)
   ].join(' ').toLowerCase().includes(query))))
-  const row = list.find(r => r.key === key) || list[0]
+  const row = list.find(r => r.key === key)
   const tree = get('tree')
   const main = get('content')
   tree.replaceChildren()
   main.replaceChildren()
   get('total').textContent = list.length + ' / ' + all.length
-  if (!row) {
+  if (!list.length) {
     main.append(el('h2', query ? 'No matching areas' : filter === 'Processing' ? 'No reviews in progress' : 'No areas here'))
     const reset = el('button', 'See all areas', 'link')
     reset.onclick = () => { filter = 'All'; get('search').value = ''; draw() }
     main.append(reset)
     return
   }
-  if (row.key !== key) {
-    key = row.key
-    history.replaceState(null, '', '#' + key)
-  }
   const groups = new Map()
-  for (const item of order.value === 'new' ? [] : list) {
+  const everything = el('button', 'All photos')
+  everything.setAttribute('aria-current', !row)
+  everything.onclick = () => { key = ''; history.replaceState(null, '', location.pathname); draw() }
+  tree.append(everything)
+  for (const item of byTime ? [] : list) {
     if (!groups.has(item.group)) {
       const details = el('details')
-      details.open = item.group === row.group || !!query
+      details.open = item.group === row?.group || !!query
       const heading = el('summary', item.group)
       heading.append(el('span', list.filter(r => r.group === item.group).length))
       details.append(heading)
@@ -194,7 +229,7 @@ function draw() {
     button.onclick = () => select(item.key)
     groups.get(item.group).append(button)
   }
-  if (order.value === 'new') for (const item of list) {
+  if (byTime) for (const item of list) {
     const button = el('button', item.title, item[mode.value])
     button.append(el('small', ' ' + item.group))
     button.setAttribute('aria-current', item === row)
@@ -202,7 +237,8 @@ function draw() {
     tree.append(button)
   }
   const chosen = tree.querySelector('[aria-current=true]')
-  tree.scrollTop = chosen.offsetTop - (tree.clientHeight - chosen.clientHeight) / 2
+  tree.scrollTop = chosen ? chosen.offsetTop - (tree.clientHeight - chosen.clientHeight) / 2 : 0
+  if (!row) return feed(main, list)
   const status = row[mode.value]
   const top = el('div', null, 'row')
   top.append(el('small', row.group + '  /  ' + mode.selectedOptions[0].text), el('b', labels[status], 'badge ' + status))
@@ -239,7 +275,12 @@ window.onhashchange = () => {
   }
   draw()
 }
-order.onchange = () => { localStorage.setItem('order', order.value); key = ''; draw(); get('tree').scrollTop = 0 }
+order.onclick = () => {
+  byTime = !byTime
+  localStorage.setItem('order', byTime ? 'new' : 'place')
+  order.setAttribute('aria-pressed', byTime)
+  draw()
+}
 mode.onchange = () => { filter = 'All'; get('search').value=''; draw() }
 get('search').oninput = draw
 
@@ -261,10 +302,9 @@ async function refresh() {
       shapes = shapeRows(rows)
       const requested = rows.find(row => row.key === key)
       if (!last || (requested && !requested[mode.value])) {
-        const posting = rows.some(row => row.status === 'Processing')
-        if (key === 'hunyuan' || (!requested && shapes.length && !posting)) mode.value = 'hunyuan'
+        if (key === 'hunyuan') mode.value = 'hunyuan'
         else if (requested?.book) mode.value = 'book'
-        else if (requested?.cloud || (!requested && remote && !posting)) mode.value = 'cloud'
+        else if (requested?.cloud) mode.value = 'cloud'
         else mode.value = 'status'
       }
       for (const option of mode.options) {
