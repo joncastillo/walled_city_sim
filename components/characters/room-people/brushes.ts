@@ -13,6 +13,9 @@ import c from './brush-c-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const motions = { a, b, c }
+// Pale twine and red-handled shears, to stand out from the fibre and the bench.
+const twine = new T.MeshStandardMaterial({ color: '#f2ead2', emissive: '#4a463a', roughness: .8 })
+const painted = new T.MeshStandardMaterial({ color: '#a8321f', roughness: .5 })
 
 // phase shifts the small strokes, so no two work in step.
 // late keeps a pair out of step with the next; phase the small strokes of one person.
@@ -26,9 +29,12 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       const blade = new T.Mesh(new T.BoxGeometry(.008, .004, .11), steel)
       blade.position.set(0, side * .002, .04)
       const arm = new T.Group()
-      arm.add(blade)
+      const ring = new T.Mesh(new T.TorusGeometry(.018, .0055, 6, 14).rotateX(Math.PI / 2), painted)
+      ring.position.set(side * .012, 0, -.032)
+      arm.add(blade, ring)
       shears.add(arm)
     }
+    shears.scale.setScalar(1.35)
     const bundle = new T.Group()
     for (let i = 0; i < 12; i++) {
       const stem = new T.Mesh(new T.CylinderGeometry(.004, .004, .13, 5), fibre)
@@ -36,7 +42,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       bundle.add(stem)
     }
     // The thread and tuft being drawn through, and what the shears cut off.
-    const thread = rod(.0014, fibre), tuft = new T.Group()
+    const thread = rod(.0028, twine), tuft = new T.Group()
     for (let i = -2; i <= 2; i++) {
       const stem = new T.Mesh(new T.CylinderGeometry(.0022, .0022, .09, 4), fibre)
       stem.rotation.z = i * .12
@@ -70,8 +76,8 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
           // Draw a tuft through: down to the hole, pull up and out.
           const u = (beatTime * .8) % 1, pull = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
           drawing = work
-          right.y += .1 * pull * work
-          right.x += .07 * pull * work
+          right.y += .17 * pull * work
+          right.x += .14 * pull * work
           left.x += .008 * Math.sin(beatTime * 5) * work
         } else if (busy) {
           // Snip along the tips, then turn the head.
