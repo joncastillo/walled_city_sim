@@ -40,6 +40,7 @@ import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
 import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
+import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -527,5 +528,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   if (fitted.rooms) lightMeiFloors(g)
   // Pasted on after the light, which was baked on the walls under them.
   if (fitted.rooms) clinicBills(g)
+  if (fitted.rooms) {
+    const rooms = floorPlan(6)
+    upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
+  }
   return g
 }

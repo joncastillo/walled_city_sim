@@ -1,0 +1,66 @@
+import * as T from 'three'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { floorY, inner, stack, stair, toilets } from './plan'
+
+// Small lived-in details on the 6 / F dumpling works' stair, washrooms and shell, and the 7 / F floor, in world metres.
+// All of it is inferred. Added after the floors were baked, so lit live.
+type Hole = { from: number, to: number, sill: number, head: number }
+type Windows = { north: Hole[], south: Hole[], east: Hole[] }
+type Kit = {
+  add: (geo: T.BufferGeometry, color: string, x: number, y: number, z: number, roughness?: number) => T.Mesh
+  rod: (points: number[][], r: number, color: string) => void
+  // A soft patch. face turns it from the floor to look along +x, -x, +z or -z.
+  stain: (x: number, y: number, z: number, w: number, d: number, color: string, face?: 'x' | '-x' | 'z' | '-z') => void
+  floor: number, windows: Windows
+}
+const made = new Map<string, T.Material>()
+const finish = (color: string, roughness: number) => {
+  const key = color + roughness
+  if (!made.has(key)) made.set(key, new T.MeshStandardMaterial({ color, roughness, side: T.DoubleSide }))
+  return made.get(key)!
+}
+const soft = (color: string) => {
+  if (!made.has('soft' + color)) made.set('soft' + color, new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(64, 64, c => {
+    for (let i = 0; i < 26; i++) {
+      const x = 32 + Math.sin(i * 2.4) * (i % 9) * 1.6, y = 32 + Math.cos(i * 2.4) * (i % 7) * 1.9, r = 8 + i % 5 * 2
+      const g = c.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+      c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+  }) }))
+  return made.get('soft' + color)!
+}
+
+const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'stair-bills': [6, ({ add, stain, floor }) => {
+    for (let i = 0; i < 14; i++) add(new T.PlaneGeometry(.04 + i % 3 * .025, .03 + i % 4 * .012).rotateX(-Math.PI / 2 + Math.sin(i * 7) * .12), i % 3 ? '#cfc6a8' : '#b4584a', -5.4 + Math.sin(i * 2.4) * .34, floor + .006 + i % 3 * .001, inner.north + .06 + (i % 5) * .035, .9).rotation.y = i * 1.3
+    stain(-5.4, floor + .004, inner.north + .14, .8, .28, '#0e0b07')
+  }],
+}
+
+export function upperFloorDetails(parent: T.Object3D, windows: Windows) {
+  for (const [name, [storey, build]] of Object.entries(details)) {
+    const g = new T.Group()
+    g.name = 'detail-' + name
+    g.userData.storey = storey
+    g.userData.excludeFromBake = true
+    const put = (mesh: T.Mesh, x: number, y: number, z: number) => {
+      mesh.position.set(x, y, z)
+      mesh.userData.excludeFromBake = true
+      g.add(mesh)
+      return mesh
+    }
+    build({
+      floor: floorY(storey), windows,
+      add: (geo, color, x, y, z, roughness = .8) => put(new T.Mesh(geo, finish(color, roughness)), x, y, z),
+      rod: (points, r, color) => { put(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p as [number, number, number])), false, 'catmullrom', .2), points.length * 6, r, 5), finish(color, .55)), 0, 0, 0) },
+      stain: (x, y, z, w, d, color, face) => {
+        const geo = new T.PlaneGeometry(w, d)
+        if (!face) geo.rotateX(-Math.PI / 2)
+        else geo.rotateY({ z: 0, '-z': Math.PI, x: Math.PI / 2, '-x': -Math.PI / 2 }[face])
+        put(new T.Mesh(geo, soft(color)), x, y, z)
+      },
+    })
+    parent.add(g)
+  }
+}
