@@ -1,3 +1,4 @@
+import { tarnishedBrass } from './shower-pipe'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
 import * as T from 'three'
 import { random, rod } from '../../../../../../../engine/objects'
@@ -23,9 +24,9 @@ export function handwheel(g: T.Group) {
     rod(g, [0, 0, 0], [.028 * Math.cos(angle), 0, .028 * Math.sin(angle)], .004, paint, 12)
   }
   rod(g, [0, -.008, 0], [0, .006, 0], .011, paint, 20)
-  rod(g, [0, .006, 0], [0, .01, 0], .007, metal('#a58b57'), 6)
+  rod(g, [0, .006, 0], [0, .01, 0], .007, tarnishedBrass(), 6)
   // Leave room to grip the wheel between the packing nut and the spokes.
-  const bronze = metal('#92774b')
+  const bronze = tarnishedBrass()
   rod(g, [0, -.045, 0], [0, -.007, 0], .006, bronze, 16)
   rod(g, [0, -.047, 0], [0, -.037, 0], .012, bronze, 6)
   turned(g, 'Valve bonnet', [0, 0, 0], [
@@ -46,8 +47,8 @@ function enamel() {
       c.fillStyle = i % 2 ? '#8bc4b235' : '#152d2c45'
       c.fillRect(r() * 256, r() * 96, 1, 1)
     }
-    for (let i = 0; i < 120; i++) {
-      const x = r() * 256, y = r() * 96
+    for (let i = 0; i < 74; i++) {
+      const x = (i % 5 * 51 + r() ** 2 * 40) % 256, y = r() * 96
       for (let j = 0; j < 9; j++) {
         const a = x + r() * 4, b = y + r() * 6
         c.fillStyle = '#abc6ac92'

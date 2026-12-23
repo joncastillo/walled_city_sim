@@ -80,7 +80,7 @@ function riserFinish() {
 }
 
 let brassBand: T.Material
-function tarnishedBrass() {
+export function tarnishedBrass() {
   if (brassBand) return brassBand
   const map = canvasMap(256, 64, c => {
     const r = random(135)
