@@ -2,6 +2,7 @@ import * as T from 'three'
 import { tag } from '../../../../engine/tag'
 import { ledger } from '../../../../components/props/ledger'
 import { tinLid } from '../../../../components/props/biscuit-tin'
+import { enamelMug } from '../../../../components/props/enamel-mug'
 import { abacus } from '../../../../components/props/abacus'
 
 // Narration names for the two fitted shop models. They arrive merged by material, so one mesh can hold many things.
@@ -169,6 +170,9 @@ export function nameWahSing(room: T.Group) {
   book.rotation.y = -.1 + Math.PI / 2
   swap(room, 'shop-account-books', -.55, 2.18, [.235, .03, .18], book)
   lidTins(room, 'shop-biscuit-tin')
+  const mug = enamelMug()
+  mug.rotation.y = 2.9
+  swap(room, 'shop-enamel-mug', -.435, 1.88, [.135, .11, .1], mug)
   poster(room, 'shop-poster-carp', 1.575, 1.68, 1.44, -Math.PI / 2)
   poster(room, 'shop-poster-orange', -1.575, 1.66, .84, Math.PI / 2)
 }

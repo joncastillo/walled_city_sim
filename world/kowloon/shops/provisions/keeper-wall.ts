@@ -8,6 +8,7 @@ import { enamel } from '../../../../components/signs/enamel'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { iceChest } from './ice-chest'
+import { enamelMug } from '../../../../components/props/enamel-mug'
 
 // The wall behind the keeper follows a store photographed by Greg Girard.
 export function keeperWall(g: T.Group) {
@@ -66,7 +67,9 @@ export function counterClutter(g: T.Group) {
   tea.rotation.y = Math.PI
   g.add(tea)
   said('shop-longjing')
-  rod(g, [3.19, top, 1.6], [3.19, top + .085, 1.6], .036, '#4fa6a0', 20)
-  wire(g, [[3.226, top + .07, 1.6], [3.256, top + .062, 1.6], [3.252, top + .025, 1.6], [3.224, top + .016, 1.6]], .005, '#4fa6a0')
+  const mug = enamelMug()
+  mug.position.set(3.19, top, 1.6)
+  mug.rotation.y = -2.5
+  g.add(mug)
   said('shop-enamel-mug')
 }
