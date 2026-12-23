@@ -6,9 +6,11 @@ import { tier, lightGraphics } from '../../../../../../../engine/quality'
 export function reflectBathroom(g: T.Group, pane: T.Mesh, stains: T.Texture) {
   // Keep the dull silver backing on phones and beyond the bathroom doorway.
   if (lightGraphics || tier === 'low') return
-  const glass = new Reflector(pane.geometry, {
+  const glass = new Reflector(pane.geometry.clone(), {
     color: 0xffffff, textureWidth: 1, textureHeight: 1, multisample: 2, clipBias: .001,
   })
+  // Static batching rewrites the backing geometry and drops render callbacks.
+  glass.userData.live = true
   glass.layers.set(1)
   glass.name = 'Basin reflection'
   glass.rotation.copy(pane.rotation)
@@ -30,8 +32,8 @@ export function reflectBathroom(g: T.Group, pane: T.Mesh, stains: T.Texture) {
   const eye = new T.Vector3()
   const target = glass.getRenderTarget()
   glass.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
-    g.worldToLocal(camera.getWorldPosition(eye))
-    const active = eye.x < glass.position.x && eye.distanceToSquared(glass.position) < 3.24
+    glass.worldToLocal(camera.getWorldPosition(eye))
+    const active = eye.z > 0 && eye.lengthSq() < 3.24
     material.colorWrite = material.depthWrite = active
     if (!active) return
     const limit = tier === 'high' ? 1920 : 1600
