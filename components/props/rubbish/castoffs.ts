@@ -131,6 +131,13 @@ export function mealBox(g: T.Object3D, r: Rand) {
   const band = add(g, new T.TorusGeometry(.04, .0018, 5, 28).rotateX(Math.PI / 2), finish('#9c3024', .5))
   band.position.set(.13, .003, .07)
   band.scale.z = .6
+  // A soy sachet torn at one corner and a white china-style plastic spoon.
+  const sachet = add(g, new RoundedBoxGeometry(.05, .006, .032, 2, .0028), finish('#3b1c10', .25))
+  sachet.position.set(-.13, .004, .065)
+  sachet.rotation.y = r() * 3
+  const bowl = add(g, new T.SphereGeometry(.018, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1.35, .5, 1), finish('#cfcabb', .35, T.DoubleSide))
+  bowl.position.set(-.03, .019, .012)
+  rod(g, [-.012, .019, .014], [.075, .026, .045], .004, '#cfcabb', 6)
   contact(g, .3, .24)
   contact(g, .26, .2).position.z = -.13
 }
