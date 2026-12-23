@@ -18,6 +18,7 @@ import { guardRail } from '../../../../../components/street/guard-rail'
 import { taxi } from '../../../../../components/vehicles/taxi'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { bottleTray, produceTray } from '../../../../../components/street/market-stall/wares'
+import { counterThings, handBalance, stallLamp, stool } from '../../../../../components/street/market-stall/fittings'
 import { slatCrate } from '../../../../../components/props/slat-crate'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
@@ -121,6 +122,13 @@ function streetStalls(g: T.Group) {
     const d = stall.south - stall.north
     const table = marketStall({ width: w, depth: d, seed: i + 1, ...looks[i] })
     table.position.set(x, 0, z)
+    // Under an awning hang a lamp and the balance; the hawker sits behind with the takings to hand.
+    if ('awning' in looks[i]) table.add(handBalance(-w / 2 + .3, 2.1, -.3), stallLamp(w * .12, 2.14, -.2))
+    const takings = counterThings(i + 1)
+    takings.position.set((i % 2 ? -.3 : .38) * w / 2, .867, d / 2 - .09)
+    const seat = stool(i + 2)
+    seat.position.set(w * .22, 0, d / 2 - .12)
+    table.add(takings, seat)
     g.add(tag(table, 'road-stall-' + (i + 1)))
     const r = random(682 + i * 31)
     for (let j = 0; j < 4; j++) {
