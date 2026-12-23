@@ -300,6 +300,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }, [-.3, .7, -.3], [-.2, 0, 1], .7)
   const near = g(kid(.09, .76, -.2), [-.2, .1, -1], [-.2, 1, 0], .6)
   at('child', 0, null, null)
+  // First it twirls right round on its toes, arms flung out.
+  const spread = (s: number) => g(kid(s * .34, .7, -.02), [s, .15, -.1], [0, -1, 0], .15)
+  at('child', 1.0, null, null)
+  at('child', 1.5, spread(-1), spread(1))
+  at('child', 3.0, spread(-1), spread(1))
+  at('child', 3.6, null, null)
   // Down on the heels, poking at a scrap on the floor.
   const knee = g(kid(-.1, .27, -.16), [.3, -.7, -.6], [.3, -1, .2], .3)
   for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, knee, g(kid(.25, i % 2 ? .47 : .24, -.26), [-.2, i % 2 ? .1 : -.45, -1], [0, -1, i % 2 ? .1 : .45], .1))
@@ -423,6 +429,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     maker.bones.head.rotation.x += .12 * shake
     maker.bones.head.rotation.z += .08 * wrapping * rock
     toddle(t, clock)
+    // The twirl: once right round, pattering up and down. Its own heading turns too, so arms and eyes go with it.
+    const spin = 2 * Math.PI * ease((t - 1.35) / 1.75)
+    people.child.root[2] += spin
+    child.model.rotation.y += spin
+    child.model.position.y += .035 * Math.abs(Math.sin((t - 1.35) * Math.PI / .22)) * during(t, 1.35, 3.1, .25)
     // Off the floor at the top of each hop, knees giving as it lands.
     const hopping = during(t, 9.3, 11.9, .25), air = Math.abs(Math.sin((t - 9.2) * Math.PI / .45))
     child.model.position.y += .11 * air * hopping
@@ -542,7 +553,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('helper', MEET, during(t, 22.4, 23.9) + during(t, 25.4, 26.4, .4))
     // While he is at the bench she smiles down at the child.
     gaze('helper', small, during(t, 23.7, 25.5, .4))
-    gaze('child', PAPER, during(t, -1, 3) + during(t, 11.8, 13) + during(t, 44.2, 49))
+    gaze('child', PAPER, during(t, -1, 1.4) + during(t, 11.8, 13) + during(t, 44.2, 49))
     gaze('child', him, during(t, 9.1, 11.9, .3))
     // Full, she rubs her tummy and beams out at the lane.
     gaze('child', v(-.6, .8, 0), during(t, 41.2, 44.2, .5))
