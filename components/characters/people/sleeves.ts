@@ -32,7 +32,7 @@ export function rolledSleeves(source: T.BufferGeometry, material: T.MeshPhysical
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBare = bare;')
     shader.fragmentShader = 'varying float vBare;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      if (vBare > .12) diffuseColor.rgb = vec3(.55,.33,.23) * (.9 + .12 * diffuseColor.g);`)
+      if (vBare > .12) diffuseColor.rgb = vec3(.37,.22,.155) * (.9 + .12 * diffuseColor.g);`)
       // The same soft fill the face and hands get.
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vBare > .12) totalEmissiveRadiance += diffuseColor.rgb * .08;')
   }

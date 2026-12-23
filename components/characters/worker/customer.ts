@@ -64,25 +64,43 @@ export function customer(){
   body.traverse(o=>{
     if(o instanceof T.Mesh) cloths.push({geometry:o.geometry,rest:Float32Array.from(o.geometry.getAttribute('position').array)})
   })
+  // Each roller sits on the hair itself: found by looking out from the middle of the skull.
+  self.model.updateMatrixWorld(true)
+  const skull=chin.position.clone().add(new T.Vector3(0,.1,.07))
+  const hair: T.Vector3[] = []
+  self.model.traverse(o=>{
+    if(!(o instanceof T.SkinnedMesh) || !/Head|Strands/.test(o.name)) return
+    for(let i=0;i<o.geometry.getAttribute('position').count;i+=3){
+      const at=neck.worldToLocal(o.localToWorld(o.getVertexPosition(i,new T.Vector3()))).sub(skull)
+      hair.push(at)
+    }
+  })
+  function seat(x:number,y:number,z:number){
+    const way=new T.Vector3(x,y-.1,z).normalize()
+    let reach=0
+    for(const at of hair){
+      const along=at.dot(way)
+      if(along>reach && along*along>.975*at.lengthSq()) reach=along
+    }
+    return way.multiplyScalar((reach||.11)+.008).add(skull)
+  }
   const curlers=new T.Group()
+  function roller(x:number,y:number,z:number,dx:number,dz:number,size:number,colour:string){
+    const at=seat(x,y,z)
+    rod(curlers,[at.x-dx,at.y,at.z-dz],[at.x+dx,at.y,at.z+dz],size,colour,9)
+    rod(curlers,[at.x-.68*dx,at.y,at.z-.68*dz],[at.x+.68*dx,at.y,at.z+.68*dz],size+.002,'#30211e',9)
+  }
   for(let row=0;row<2;row++){
     for(let i=0;i<6;i++){
       const a=(i-2.5)*.72
-      const x=.089*Math.sin(a), z=.092*Math.cos(a)
-      const y=.126+row*.054
-      const dx=.025*Math.cos(a),dz=-.025*Math.sin(a)
-      rod(curlers,[x-dx,y,z-dz],[x+dx,y,z+dz],.023,(i+row)%3?'#792a21':'#837360',9)
-      rod(curlers,[x-.68*dx,y,z-.68*dz],[x+.68*dx,y,z+.68*dz],.025,'#30211e',9)
+      roller(.089*Math.sin(a),.14+row*.056,.092*Math.cos(a),.022*Math.cos(a),-.022*Math.sin(a),.019,(i+row)%3?'#792a21':'#837360')
     }
   }
   // Rows over the crown, so the whole head is set (study-9).
-  for(const [z,y] of [[-.04,.232],[.012,.24],[.064,.222]]){
-    for(const x of [-.05,0,.05]){
-      rod(curlers,[x-.022,y-Math.abs(x)*.25,z],[x+.022,y-Math.abs(x)*.25,z],.021,x?'#792a21':'#837360',9)
-    }
+  for(const [z,y] of [[-.045,.25],[.012,.25],[.065,.23]]){
+    for(const x of [-.05,0,.05]) roller(x,y-Math.abs(x)*.25,z,.021,0,.018,x?'#792a21':'#837360')
   }
   batch(curlers,true)
-  curlers.position.copy(chin.position).setZ(.012)
   neck.add(curlers)
   // Only the head and neck are modelled. Lift them onto the collar.
   self.model.updateMatrixWorld(true)

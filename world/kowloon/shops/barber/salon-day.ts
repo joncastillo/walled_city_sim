@@ -771,6 +771,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const note = banknote()
   note.visible = false
 
+  // Beat, from, to, and where her right hand talks, in her own space.
+  const gestures: [string, number, number, number, number, number][] = [
+    ['gossip with his customer', .2, 3.2, .2, 1.05, -.3],
+    ['gossip with his customer', 5.7, 7.6, .07, 1.14, -.3],
+    ['admire his work in the mirror', 2.9, 5.2, .22, 1.16, -.22],
+    ['fan himself and rest', 5.5, 7, .2, 1.04, -.3],
+  ]
+
   // Head, shoulders and hands of the customer.
   const reading = magazine()
   let herState: ReturnType<typeof talkOf.her> | null = null, moment = { beat: '', t: 0, seconds: 1, clock: 0 }
@@ -787,27 +795,45 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
 
     // Her head gives a little to whatever he is doing to it.
     const during = (from: number, to: number) => ease((t - from) / .4) * ease((to - t) / .4)
-    const work = { pitch: 0, roll: 0, yaw: 0, shut: 0, wince: 0 }
+    const work = { pitch: 0, roll: 0, yaw: 0, shut: 0, held: 0 }
     if (beat.name === 'set curlers') {
       const wind = during(3.4, 5) + during(7.8, 9.4)
-      work.roll = -.07 * wind
-      work.pitch = .022 * Math.sin(t * 7.5) * wind
+      work.roll = -.13 * wind
+      work.pitch = .045 * Math.sin(t * 7.5) * wind
+      work.held = wind
     }
     if (beat.name === 'comb') {
       const draw = during(1, 6)
-      work.pitch = .045 * Math.sin(t * .55 * Math.PI * 2 - .6) * draw
-      work.roll = -.04 * draw
+      work.pitch = .09 * Math.sin(t * .55 * Math.PI * 2 - .6) * draw
+      work.roll = -.05 * draw
+      work.held = draw
     }
     if (beat.name === 'mist the rollers') {
       // A flinch at the first cold puffs.
       const cold = during(1.3, 2.1)
-      work.pitch = -.08 * cold
-      work.shut = cold
+      work.pitch = -.14 * cold + .05 * during(2.2, 3.4)
+      work.shut = Math.max(cold, during(3.6, 5.4))
+      work.held = during(1, 5.8)
+    }
+    if (beat.name === 'trim the nape') {
+      // She holds still for the blades, giving a little as the comb lifts her hair.
+      work.held = during(1, 5.4) + during(7.4, 10.4)
+      work.roll = .04 * Math.sin(t * 1.9 + 2) * work.held
     }
     herState = talkOf.her(moment, work, watch)
 
     const paying = beat.name === 'take payment'
-    reading.update(readw, clock, paying ? ease((t - 1) / 1.6) * ease((5 - t) / 1.2) : 0)
+    // Out from under the cape: to pay, or to talk with a hand.
+    const out = { w: 0, at: v() }
+    if (paying) {
+      out.w = ease((t - 1) / 1.6) * ease((5 - t) / 1.2)
+      out.at.copy(handover())
+    }
+    for (const [name, from, to, x, y, z] of gestures) if (beat.name === name && t > from && t < to) {
+      out.w = ease((t - from) / .7) * ease((to - t) / .7)
+      client.model.localToWorld(out.at.set(x + .035 * Math.sin(t * 5.3), y + .045 * Math.sin(t * 7.1), z + .02 * Math.cos(t * 4)))
+    }
+    reading.update(readw, clock, out)
     read.weight = readw
     // The note goes from her fingers to his and into his pocket.
     note.visible = paying && t > 1.2 && t < 5.9
@@ -825,15 +851,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     delete hands.model.userData.entity
     delete hands.model.userData.live
     // Sat in the chair inside the cape, so only the forearms come out, in its cloth down to the wrist.
-    hands.model.position.set(0, -.28, -.02)
-    hands.model.scale.setScalar(.9)
+    hands.model.position.set(0, -.18, -.02)
+    hands.model.scale.setScalar(.84)
     client.model.add(hands.model)
     // Narrower in the shoulder than his, so the elbows stay inside the cape.
     for (const side of ['L', 'R'] as const) hands.bones[`arm${side}`].position.x *= .65
     const cloth = new T.MeshStandardMaterial({ color: '#b68c8a', roughness: .9, side: T.DoubleSide })
     for (const side of ['L', 'R'] as const) {
       const long = hands.bones[`hand${side}`].position.length()
-      const sleeve = new T.Mesh(new T.CylinderGeometry(.052, .043, long * .98, 16, 1, true), cloth)
+      const sleeve = new T.Mesh(new T.CylinderGeometry(.092, .041, long * .98, 16, 1, true), cloth)
       sleeve.position.y = -long * .44
       hands.bones[`elbow${side}`].add(sleeve)
     }
@@ -854,26 +880,29 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const turning = new T.Group()
     leaf.position.x = .0625
     turning.add(leaf)
+    const printed = new T.Mesh(new T.PlaneGeometry(.085, .075), ink)
+    printed.position.set(.062, .035, .0006)
+    turning.add(printed)
     turning.position.z = .002
     book.add(turning)
     client.model.add(book)
     const lap = v(0, .845, -.31)
     return {
       fingers: hands.bones.handR,
-      update(w: number, clock: number, pay: number) {
+      update(w: number, clock: number, out: { w: number, at: T.Vector3 }) {
         book.position.copy(lap).lerp(v(0, .93, -.33), w)
         book.rotation.set(-Math.PI / 2 + .75 * w, 0, 0)
-        const page = (clock % 6.5) / 1.1
+        const page = (clock % 6.5) / .8
         turning.visible = w > .9 && page < 1
-        turning.rotation.y = -Math.PI * ease(page)
-        hands.model.visible = w > .02 || pay > .02
+        turning.rotation.y = -.14 - (Math.PI - .28) * ease(page)
+        hands.model.visible = w > .02 || out.w > .02
         if (!hands.model.visible) return
         client.model.updateMatrixWorld(true)
         for (const [side, s] of [['L', -1], ['R', 1]] as const) {
           const grip = book.localToWorld(v(s * .12, -.045, -.012))
           const under = client.model.localToWorld(v(s * .09, .82, -.11))
           under.lerp(grip, w)
-          if (side === 'R') under.lerp(handover(), pay)
+          if (side === 'R') under.lerp(out.at, out.w)
           hands.reach(side, under)
           hands.close(side, .55)
         }
@@ -899,7 +928,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     c.stroke()
     const map = new T.CanvasTexture(paper)
     map.colorSpace = T.SRGBColorSpace
-    return new T.Mesh(new T.PlaneGeometry(.13, .065), new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
+    return new T.Mesh(new T.PlaneGeometry(.17, .085), new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
   }
 
   for (const object of Object.values(held)) object.visible = false

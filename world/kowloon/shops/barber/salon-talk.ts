@@ -77,7 +77,7 @@ const span = (t: number, from: number, to: number, rise = .3) => ease((t - from)
 function mouth(clock: number, seed: number) {
   const beat = clock * 5.2 + seed, n = Math.floor(beat), open = Math.sin((beat - n) * Math.PI)
   const pause = hash(Math.floor(clock * 1.3 + seed) + seed) < .14 ? .2 : 1
-  return [shapes[Math.floor(hash(n + seed) * shapes.length)], open * (.45 + .4 * hash(n * 3 + seed)) * pause] as const
+  return [shapes[Math.floor(hash(n + seed) * shapes.length)], open * (.35 + .3 * hash(n * 3 + seed)) * pause] as const
 }
 
 // The morphs of a face, written after the person's own blinks and expression.
@@ -139,7 +139,7 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
   }
 
   // The customer's head, cape and face. work holds what the barber is doing to the head.
-  function her(now: Moment, work: { pitch: number, roll: number, yaw: number, shut: number, wince: number }, watch: T.Vector3 | null) {
+  function her(now: Moment, work: { pitch: number, roll: number, yaw: number, shut: number, held: number }, watch: T.Vector3 | null) {
     client.model.updateMatrixWorld(true)
     eyesOf(barber, hisEyes)
     client.model.localToWorld(herEyes.set(0, 1.3, -.17))
@@ -164,9 +164,17 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
     const said = line(now, 'her')
     const laughing = (said.mood === 'laugh' ? said.speak : 0) || (said.theirs === 'laugh' ? said.hear : 0)
     // Small beats of the head while talking; a nod or two once the other has finished.
-    const talking = said.speak * (.045 * Math.sin(now.clock * 6.1) + .025 * Math.sin(now.clock * 3.3))
-    const nod = said.heard < 1.1 ? -.11 * Math.sin(said.heard / 1.1 * Math.PI * 4) ** 2 * (1 - said.heard / 1.1) : 0
-    const listen = said.hear * .03 * Math.sin(now.clock * 2.2)
+    const talking = said.speak * (.07 * Math.sin(now.clock * 6.1) + .045 * Math.sin(now.clock * 3.3))
+    const nod = said.heard < 1.1 ? -.19 * Math.sin(said.heard / 1.1 * Math.PI * 4) ** 2 * (1 - said.heard / 1.1) : 0
+    // A slower agreeing nod part way through a long speech.
+    const listen = said.hear * (.03 * Math.sin(now.clock * 2.2) - .09 * Math.max(0, Math.sin(now.clock * 2.9)) ** 6)
+    // Every ten seconds or so she settles herself another way in the chair.
+    const seat = (k: number) => hash(Math.floor(now.clock / 11) + k) - .5
+    const moved = ease((now.clock % 11) / 1.8)
+    const settle = (k: number) => hash(Math.floor(now.clock / 11) - 1 + k) - .5 + (seat(k) - (hash(Math.floor(now.clock / 11) - 1 + k) - .5)) * moved
+    const breath = Math.sin(now.clock * 1.6)
+    // A deeper breath and a shrug as she shifts.
+    const shrug = Math.sin(Math.min(1, (now.clock % 11) / 1.8) * Math.PI)
     // Reading: the eyes run along the lines, the head follows a little, and now and then something amuses or
     // surprises. A page turns every 6.5 s (magazine() in salon-day.ts).
     const reading = from[2] === 'read' && to[2] === 'read' ? 1 : to[2] === 'read' ? s : from[2] === 'read' ? 1 - s : 0
@@ -178,15 +186,15 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
     pitch += found * .07 - reading * .035 * ease(page / 4)
 
     // The head goes most of the way and the eyes the rest.
-    const reach = T.MathUtils.clamp(yaw * .8, -.62, .62)
+    const reach = T.MathUtils.clamp(yaw * .8, -.62, .62) * (1 - .75 * work.held)
     client.pose({
       yaw: reach + work.yaw + said.speak * .05 * Math.sin(now.clock * 2.3),
       pitch: -.03 + T.MathUtils.clamp(pitch, -.36, .18) + talking + nod + listen + work.pitch + .12 * laughing,
       roll: work.roll + .1 * (said.mood === 'gasp' ? said.speak : 0) - .07 * said.hear * Math.sin(now.clock * .8) + .11 * found,
-      breath: Math.sin(now.clock * 1.4),
-      lift: .014 * laughing * Math.abs(Math.sin(now.clock * 9)) + .006 * said.speak * Math.max(0, Math.sin(now.clock * 2.7)),
-      sway: .006 * Math.sin(now.clock * .47) - .01 * T.MathUtils.clamp(yaw, -.5, .5),
-      lean: -.012 * said.speak,
+      breath: 2.4 * breath,
+      lift: .028 * laughing * Math.abs(Math.sin(now.clock * 9)) + .014 * said.speak * Math.max(0, Math.sin(now.clock * 2.7)) + .011 * shrug,
+      sway: (.028 * settle(3) - .018 * T.MathUtils.clamp(yaw, -.5, .5)) * (1 - work.held),
+      lean: (.02 * settle(7) - .03 * said.speak - .02 * laughing) * (1 - work.held),
     })
     client.person.aim.set(
       T.MathUtils.clamp(yaw - reach, -.45, .45) * .008 - scan * .0022,
