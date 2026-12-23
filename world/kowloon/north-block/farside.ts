@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
-import { estate, road } from './road-plan'
+import { estate, estateShops, road } from './road-plan'
 
 // The far side of Tung Tau Tsuen Road: Mei Tung House of Mei Tung Estate, a Housing Authority slab on a podium of shops,
 // with Tung Tau Estate's towers behind. The clinics and their signs were on the walled city's side, not here. Seen from
@@ -287,6 +287,70 @@ function awningCloth() {
   })
 }
 
+const BRUSH = '900 SIZEpx "DFKai-SB", "KaiTi", serif'
+function brush(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, ink: string, spread = 1.12) {
+  c.fillStyle = ink; c.font = BRUSH.replace('SIZE', String(size)); c.textAlign = 'center'; c.textBaseline = 'middle'
+  const chars = [...text]
+  chars.forEach((ch, i) => c.fillText(ch, x + (i - (chars.length - 1) / 2) * size * spread, y))
+}
+
+// One podium shop front, 4 m by 3.2 m, after a photograph: its board as lettered there, and what stood in the opening.
+function copiedFront(which: (typeof estateShops)[number][1]) {
+  const r = random(600 + which.length), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
+  return wide(512, 410, (c, k) => {
+    c.scale(k, k)
+    const rect = (colour: string, x: number, y: number, w: number, h: number) => { c.fillStyle = colour; c.fillRect(x, y, w, h) }
+    rect('#d8d2bf', 0, 0, 512, 410)
+    rect('#231f1b', 32, 92, 448, 310)
+    // Shelves of boxed stock across the back of an open shop.
+    const stock = (rows: number, colours: string[]) => { for (let s = 0; s < rows; s++) { rect('#6a5a42', 40, 150 + s * 62, 432, 5); for (let i = 0; i < 26; i++) rect(pick(colours), 42 + i * 16.5, 150 + s * 62 - 14 - r() * 26, 12, 40) } }
+    const shutter = (to: number) => { rect('#8f9290', 32, 92, 448, to - 92); for (let y = 92; y < to; y += 8) rect('rgba(30,30,28,.28)', 32, y, 448, 2) }
+    if (which === 'food') {
+      rect('#efe9d8', 36, 10, 440, 74); brush(c, '\u{516c}\u{5229}\u{98df}\u{54c1}\u{516c}\u{53f8}', 256, 48, 60, '#b3261e')
+      stock(4, ['#b9a47a', '#8d3a30', '#c9c2a8', '#c9a040', '#d9d2bd', '#7a5a3a'])
+      shutter(118)
+    } else if (which === 'bicycles') {
+      rect('#e9e0c4', 36, 10, 440, 74); brush(c, '\u{7f8e}\u{6771}\u{55ae}\u{8eca}\u{884c}', 256, 48, 64, '#b3261e', 1.25)
+      // Wheels and tyres hung along the top of the opening, frames standing in the dark behind.
+      c.lineWidth = 5
+      for (let i = 0; i < 7; i++) { c.strokeStyle = pick(['#1b1b1b', '#3a3a3a', '#8d8f8c']); c.beginPath(); c.arc(70 + i * 62, 150 + (i % 2) * 14, 40, 0, 7); c.stroke() }
+      c.lineWidth = 4
+      for (let i = 0; i < 4; i++) { const x = 70 + i * 105; c.strokeStyle = pick(['#7d1f1c', '#22382f', '#2d2f31', '#23508a']); c.beginPath(); c.moveTo(x, 360); c.lineTo(x + 40, 300); c.lineTo(x + 88, 300); c.lineTo(x + 50, 360); c.lineTo(x, 360); c.moveTo(x + 88, 300); c.lineTo(x + 100, 360); c.stroke(); c.strokeStyle = '#151515'; for (const wx of [x, x + 100]) { c.beginPath(); c.arc(wx, 362, 34, 0, 7); c.stroke() } }
+    } else if (which === 'parts') {
+      rect('#cfc8b2', 36, 10, 440, 74)
+      stock(4, ['#23508a', '#b3261e', '#d9d2bd', '#e0b84a', '#2c2c30', '#3f6a58', '#c9c2a8'])
+      rect('#e8c23a', 150, 96, 212, 44); brush(c, '\u{96f6}\u{4ef6}\u{90e8}', 256, 119, 36, '#1d1c1a', 1.5)
+    } else if (which === 'office') {
+      rect('#f2efe6', 36, 10, 440, 74); brush(c, '\u{623f}\u{5c4b}\u{7f72}\u{8fa6}\u{4e8b}\u{8655}', 226, 48, 44, '#1d1c1a'); brush(c, '\u{7f8e}\u{6771}\u{90a8}', 430, 48, 24, '#b3261e', 1.05)
+      rect('#e3ddc8', 32, 92, 448, 310)
+      rect('#3d4a4f', 150, 130, 200, 272); rect('#6f8086', 158, 138, 88, 256); rect('#6f8086', 254, 138, 88, 256); rect('#c9c4b0', 246, 130, 8, 272)
+      rect('#5a4a34', 372, 180, 92, 120); rect('#e9e4d2', 378, 186, 80, 108)
+      for (let i = 0; i < 6; i++) rect(pick(['#d9d2bd', '#c9a040', '#b9c4c8']), 382 + (i % 2) * 40, 190 + Math.floor(i / 2) * 34, 32, 28)
+    } else {
+      rect('#d9d3c0', 36, 10, 440, 74)
+      shutter(402)
+      rect('#77736a', 240, 250, 4, 152); rect('#77736a', 200, 250, 84, 4)
+    }
+    rect('#e4dfcf', 0, 0, 32, 410); rect('#e4dfcf', 480, 0, 32, 410)
+    rect('rgba(40,36,28,.3)', 30, 0, 2, 410); rect('rgba(40,36,28,.3)', 480, 0, 2, 410)
+    rect('rgba(60,54,44,.35)', 0, 398, 512, 12)
+    streak(c, r, 512, 410, 30)
+  })
+}
+
+// The canvas awnings of two of those shops: red and white stripes, and a cream one lettered along its edge.
+function copiedAwning(which: string, edge: boolean) {
+  const r = random(640)
+  return wide(512, edge ? 48 : 128, (c, k) => {
+    c.scale(k, k)
+    const h = edge ? 48 : 128
+    c.fillStyle = '#e6dfc8'; c.fillRect(0, 0, 512, h)
+    if (which === 'striped') for (let i = 0; i < 16; i += 2) { c.fillStyle = '#b3372e'; c.fillRect(i * 32, 0, 32, h) }
+    else if (edge) { brush(c, '\u{7f8e}\u{6771}', 120, 25, 34, '#b3261e', 1.3); brush(c, '\u{96f6}\u{4ef6}\u{90e8}', 350, 25, 30, '#23508a', 1.5) }
+    streak(c, r, 512, h, 16)
+  })
+}
+
 export function farSide(scene: T.Scene) {
   const root = new T.Group(), r = random(1982)
   root.name = 'far-side'
@@ -320,7 +384,7 @@ export function farSide(scene: T.Scene) {
     cores.push(face(from, x0, podiumTop, top + .9, front - deckBack - 9, front - deckBack - 1.6, 2, storey))
   })
   // Canvas awnings over some of the shops, clear of the lamps on the pavement.
-  for (let k = 0, cx = west + bay / 2; cx + bay / 2 <= east; cx += bay, k++) if (k * 7 % 5 < 2)
+  for (let k = 0, cx = west + bay / 2; cx + bay / 2 <= east; cx += bay, k++) if (k * 7 % 5 < 2 && !estateShops.some(([x]) => Math.abs(x - cx) < bay / 2))
     awnings.push(new T.BoxGeometry(bay - .7, .03, 1).rotateX(.35).translate(cx, 2.28, front + .47))
   for (const [x0, x1, floors, back0] of estate) {
     const top = podiumTop + (floors - 2) * storey, z = front - deckBack - back0, end = 2.4
@@ -345,11 +409,24 @@ export function farSide(scene: T.Scene) {
 
   // A little of its own light, so the shaded face still reads pale as in the photographs.
   const lit = (map: T.Texture) => new T.MeshLambertMaterial({ map, emissive: '#ffe6c0', emissiveMap: map, emissiveIntensity: .14 })
-  root.add(new T.Mesh(merge(shopsFace), lit(shopTile(521))))
-  root.add(new T.Mesh(merge(flatsFace), lit(flatsTile(522))))
+  // The podium pictures start at the block's west end, so their piers fall on the bay lines.
+  const fromWest = (map: T.Texture) => { map.offset.x = ((-west / (bay * 4)) % 1 + 1) % 1; return map }
+  root.add(new T.Mesh(merge(shopsFace), lit(fromWest(shopTile(521)))))
+  root.add(new T.Mesh(merge(flatsFace), lit(fromWest(flatsTile(522)))))
   root.add(new T.Mesh(merge(towerFace), lit(towerTile(523))))
   root.add(new T.Mesh(merge(cores), lit(coreTile(524))))
   root.add(new T.Mesh(merge(awnings), new T.MeshLambertMaterial({ map: awningCloth(), side: T.DoubleSide })))
+  // The shop fronts copied from photographs stand a finger proud of the repeated ones behind them.
+  for (const [x, which] of estateShops) {
+    const shop = new T.Mesh(new T.PlaneGeometry(bay, shopTop), lit(copiedFront(which)))
+    shop.position.set(x, shopTop / 2, front + .02)
+    root.add(shop)
+    if (which !== 'parts' && which !== 'striped') continue
+    const cloth = new T.Mesh(new T.BoxGeometry(bay - .6, .03, 1.1).rotateX(.4).translate(x, 2.36, front + .52), new T.MeshLambertMaterial({ map: copiedAwning(which, false), side: T.DoubleSide }))
+    const valance = new T.Mesh(new T.PlaneGeometry(bay - .6, .34), new T.MeshLambertMaterial({ map: copiedAwning(which, true), side: T.DoubleSide }))
+    valance.position.set(x, 2.36 - Math.sin(.4) * .55 - .17, front + .52 + Math.cos(.4) * .55)
+    root.add(cloth, valance)
+  }
   root.add(new T.Mesh(merge(dark), new T.MeshLambertMaterial({ color: '#55554d' })))
   root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#c4b99c' })))
   root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#c9b49c') })))
@@ -368,7 +445,9 @@ export function farSide(scene: T.Scene) {
   many(new T.BoxGeometry(.06, 1, .06), iron, Array.from({ length: 200 }, (_, k) => [-100 + k, .55, rail, 1]))
   for (const y of [.55, 1.05]) { const bar = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); bar.position.set(0, y, rail); root.add(bar) }
   // Trees stand midway between the lamps, so no crown swallows a globe.
-  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-84 + 12 * Math.floor(k * (low ? 3 : 1.5)) + (r() - .5) * 3, front + 3.4 + r() * .8, .6 + r() * .4])
+  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-108 + 12 * Math.floor(k * (low ? 3 : 1.5)) + (r() - .5) * 3, front + 3.4 + r() * .8, .6 + r() * .4])
+  // Where trees and lamps stand, for anything placed on this pavement later (estate-market.ts).
+  scene.userData.farPosts = [...trees.map(([x, z]) => ({ x, z, r: .3 })), ...Array.from({ length: low ? 8 : 16 }, (_, k) => ({ x: -90 + k * (low ? 24 : 12), z: front + 1.7, r: .12 }))]
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
   many(crown(), new T.MeshLambertMaterial({ map: leaves(), alphaTest: .5, side: T.DoubleSide, emissive: '#1a2614' }), trees.map(([px, pz, s]) => [px, 3.6 + s * .5, pz, s]))
   // The estate's yellow globe lamps along its pavement (U06).

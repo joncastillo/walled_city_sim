@@ -18,7 +18,11 @@ export const shopBays = [41.6, -42.9, 51, -53.7, 60.9]
 
 // Mei Tung House across the road: a two storey podium of shops with flats over them, and the slab set back on its deck
 // in three lengths. [west x, east x, storeys counting the two of the podium, how far that length sits back beyond the
-// deck]. Photographs of the block before it was cleared show 8 storeys over the podium, 10 in all; Ian Lambot's 1989
-// aerial shows the west length lower. Where the lengths join and where the east end stood are estimates: the plan is
-// cut off there.
-export const estate: [number, number, number, number][] = [[-100, -44, 8, 1.2], [-40, -4, 10, 0], [0, 28, 10, 1]]
+// deck]. Traced from the period aerial the owner supplied: the slab starts near the city's west corner, runs about
+// seven tenths of the north side and steps up to the east in three near-equal lengths. The city's north side is taken
+// as x -120 to 70 (about 190 m), good to about 10 percent.
+export const estate: [number, number, number, number][] = [[-118, -74, 8, 1.2], [-72, -28, 9, 0], [-26, 18, 10, 1]]
+
+// Podium shops whose fronts are copied from photographs, by the middle of their bay: [x, which]. The names are read
+// from Street View history and Commons photographs of 2007 to 2022; who traded there in 1989 is not recorded.
+export const estateShops: [number, 'food' | 'bicycles' | 'parts' | 'office' | 'striped'][] = [[-12, 'food'], [-8, 'bicycles'], [-4, 'parts'], [4, 'office'], [8, 'striped']]

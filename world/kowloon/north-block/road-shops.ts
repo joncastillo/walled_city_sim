@@ -17,7 +17,7 @@ const depth = 1.1 // how far the goods come out from the wall, in metres
 
 const made = new Map<string, T.MeshStandardMaterial>()
 // A worn, grained surface in one colour: no part is left a flat tone.
-function tone(color: string, rough = .8, grain = 1) {
+export function tone(color: string, rough = .8, grain = 1) {
   const key = color + rough + grain
   let m = made.get(key)
   if (!m) made.set(key, m = new T.MeshStandardMaterial({ roughness: rough, map: canvasMap(128, 128, c => {
@@ -38,7 +38,7 @@ function lettered(w: number, h: number, ground: string, ink: string, lines: [str
   }) })
 }
 
-function kit(g: T.Group) {
+export function kit(g: T.Group) {
   const add = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => { const mesh = new T.Mesh(geo, m); mesh.position.set(x, y, z); g.add(mesh); return mesh }
   const box = (m: T.Material, x: number, y: number, z: number, w: number, h: number, d: number) => add(new T.BoxGeometry(w, h, d), m, x, y, z)
   const tube = (m: T.Material, x: number, y: number, z: number, top: number, bottom: number, h: number, open = false) => add(new T.CylinderGeometry(top, bottom, h, 20, 1, open), m, x, y, z)

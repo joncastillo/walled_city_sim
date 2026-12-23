@@ -22,6 +22,7 @@ The road along the north edge of the City, in front of the [north block](map-blo
 | Commons: [Mei Tung Estate overview](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_Overview_201010.jpg) (Wing1990hk, CC BY 3.0) | 2010-10-04 | Whole block from above: long slab on a longer podium, low podium running on to the west | |
 | Commons: [2021 03 part1](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part1.jpg), [part3](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part3.jpg), [part4](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part4.jpg) (Qwer132477, CC BY-SA 4.0) | 2021-03-30 | Shop bays with roller shutters and name boards between white piers, thin canopy, windows with a painted panel under each, kerb railing, concrete road slabs | Shops already cleared; road surface is today's |
 | Google Street View history, frames supplied by the owner | 2019 to 2022 | Second floor of flats on the east podium, covered passage and stair entrance at the joints, recessed screen-block cores, blank east end walls at Pui Man Street with a taller core behind | Used for shape, floors and windows only. Not stored in the repository, not used in textures |
+| Period aerial of the city from the south-west, supplied by the owner | About 1989 | The slab starts near the city's west corner, runs about seven tenths of the north side and steps up to the east in three near-equal lengths | Traced by eye against the city's corners; good to about 10 percent |
 
 Street View would not render in the capture browser; the owner supplied frames from its history instead. The block's
 shape, floors and windows follow those frames and the Commons photographs. Its 1989 paint is not recorded: the cream
@@ -72,6 +73,23 @@ goal needs modelled and photo-textured pieces (Hunyuan3D then Blender); that is 
 Still open: pavement dining tables (U22), alley mouths at x -20, -38 and 40, the city kerb widening, the road bend,
 slab porches, lane markings, a lot by lot check of the building line and floor levels, and women and seated people
 among the keepers.
+
+## Estate market, 2026-12-24
+
+The owner asked for the estate side as a busy market with the boards copied from the photographs.
+
+| Bay (x) | Board as read | Source | In the game |
+| --- | --- | --- | --- |
+| -12 | 公利食品公司, red on white | Street View history frame | Board, shelves, cartons and oil tins at the door. The first character is hard to read |
+| -8 | 美東單車行, red brush on cream | Street View history frame | Board, wheels and frames in the opening, two bicycles outside. The third character is hard to read |
+| -4 | Cream awning lettered 美東 ... 零件部, yellow board 零件部 | Street View frame, Commons 2021 part3 | Awning with a lettered edge, stock racks, tyres outside. The small blue lettering between is not legible and is left out |
+| 4 | 房屋署辦事處 美東邨 | Commons 2021 part3 | Board, glass doors, notice board |
+| 8 | Red and white striped awning over a shut shutter | Street View frame | As seen |
+
+A fifth board (four characters, red on white, over a shop hung with posters) could not be read with confidence and is
+not copied. Every other podium board is invented. The boards are from 2007 to 2022; the 1989 tenants are not recorded.
+Three produce stalls, eight people and where each thing stands are invented. `estate-market.ts` refuses to build if
+anything overlaps a tree, a lamp or another object.
 
 ## Invention
 
