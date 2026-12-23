@@ -1,3 +1,4 @@
+import { signFixings } from '../../signs/fixings'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../engine/objects'
@@ -53,6 +54,20 @@ function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y
   const face = new T.Mesh(new T.PlaneGeometry(w - .024, h - .024), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .4, roughness: .72 }))
   face.position.z = .017
   part.add(face)
+  // The tall name board has weathered longest: rust from its fixings, and two iron straps holding it to the jamb.
+  if (name === 'board') {
+    signFixings(part, { w: w - .036, h: h - .036, z: .0172, frame: 0, seed: seed + 9, screws: [[-.6, .98], [.6, .98], [-.6, -.98], [.6, -.98], [-.7, .12], [.7, -.3]] })
+    for (const y of [-h * .36, h * .36]) {
+      const strap = new T.Mesh(new T.BoxGeometry(w + .07, .022, .006), new T.MeshStandardMaterial({ color: '#59402c', roughness: .5, metalness: .6 }))
+      strap.position.set(0, y, -.008)
+      part.add(strap)
+      for (const s of [-1, 1]) {
+        const head = new T.Mesh(new T.SphereGeometry(.007, 8, 6).scale(1, 1, .6), strap.material)
+        head.position.set(s * (w / 2 + .022), y, -.004)
+        part.add(head)
+      }
+    }
+  }
   const timber = new T.MeshStandardMaterial({ color: '#5d4a36', roughness: .85 })
   const nail = new T.MeshStandardMaterial({ color: '#3a302a', roughness: .5, metalness: .5 })
   for (const s of [-1, 1]) {
