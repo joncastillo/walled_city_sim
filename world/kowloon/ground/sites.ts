@@ -31,6 +31,7 @@ const dressed = new Set([
 
 // The fixed things on 8/F given fittings.
 const fitted = new Set([
+  'stair-rail',
 ])
 
 // The old street shell is cleared on Mei's lot before the replacement goes in.
