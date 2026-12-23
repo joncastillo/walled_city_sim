@@ -24,7 +24,13 @@ function garment() {
   const span = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(0, 1, 0), p = new T.Vector3()
   // sag: metres the middle hangs. wide: its width lying flat. drop: how far it hangs below the hands.
   // roll: 0 is a sheet, 1 a wrung roll with twist turns along it.
-  function shape(a: T.Vector3, b: T.Vector3, sag: number, wide: number, drop: number, roll: number, twist: number, ripple: number, floor: number) {
+  // The loose part follows the hands a moment late.
+  const late = new T.Vector3(), trail = new T.Vector3()
+  function shape(a: T.Vector3, b: T.Vector3, sag: number, wide: number, drop: number, roll: number, twist: number, ripple: number, floor: number, dt: number) {
+    p.addVectors(a, b).multiplyScalar(.5)
+    if (late.distanceTo(p) > .4) late.copy(p)
+    late.lerp(p, 1 - Math.exp(-11 * dt))
+    trail.subVectors(late, p).clampLength(0, .09)
     span.copy(b).sub(a)
     side.crossVectors(span, up).normalize()
     for (let i = 0; i <= along; i++) {
@@ -41,6 +47,10 @@ function garment() {
         const radius = roll * (.026 + .016 * hang) * (1 + .22 * Math.sin(3 * around))
         p.addScaledVector(side, radius * Math.cos(around))
         p.y += radius * Math.sin(around)
+        // The hanging part falls in pleats and swings behind.
+        const low = (1 - roll) * (v + .5)
+        p.addScaledVector(side, low * drop * .13 * Math.sin(16 * u + .25 * ripple))
+        p.addScaledVector(trail, low * (.6 + 1.4 * drop) + .5 * hang * (1 - roll))
         // What would go below the water bunches on it.
         if (p.y < floor) p.y = floor + .004 * Math.sin(29 * u + 11 * v)
         at.setXYZ(i * (round + 1) + j, p.x, p.y, p.z)
@@ -251,7 +261,7 @@ export function washerWoman() {
     const hanging = now.pose === 'shake' ? .3 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : 0
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
       rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
-      held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05)
+      held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05, dt)
     // Foam builds as they scrub and lasts a little; water streams off whatever is lifted out or squeezed.
     const working = ease((t - now.travel * .7) / .5) * ease((now.travel + now.hold - t) / .4)
     lather = T.MathUtils.damp(lather, now.pose === 'scrub' ? 1 : now.pose === 'dunk' ? .6 : 0, now.pose === 'scrub' ? 2.5 : .7, dt)
