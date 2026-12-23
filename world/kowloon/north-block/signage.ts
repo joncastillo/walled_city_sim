@@ -36,6 +36,13 @@ const scrawls = [
 // Each kind of bill carries its own drawn matter besides the headline.
 function drawn(x: CanvasRenderingContext2D, kind: number, s: typeof sheets[number]) {
   x.fillStyle = s.accent; x.strokeStyle = s.accent; x.lineWidth = 2
+  if (kind === 7) {
+    x.fillStyle = s.paper; x.fillRect(12, 140, 46, 44)
+    x.strokeStyle = s.ink; x.lineWidth = 2; x.strokeRect(14, 141, 42, 42)
+    x.fillStyle = '#4a4740'; x.beginPath(); x.arc(35, 158, 10, 0, 7); x.fill(); x.beginPath(); x.moveTo(18, 182); x.quadraticCurveTo(35, 156, 52, 182); x.fill()
+    x.fillStyle = '#cfc9b8'; x.beginPath(); x.ellipse(35, 161, 6.5, 8, 0, 0, 7); x.fill()
+    x.fillStyle = s.ink; for (let k = 0; k < 5; k++) x.fillRect(64, 144 + k * 8, 50 - (k % 2) * 12, 3)
+  }
   if (kind === 6) {
     x.lineWidth = 4; x.beginPath(); x.arc(24, 30, 13, 0, 7); x.moveTo(15, 21); x.lineTo(33, 39); x.stroke()
     x.save(); x.translate(96, 146); x.rotate(-.3)
