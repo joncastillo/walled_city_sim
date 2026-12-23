@@ -25,6 +25,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  doctor: ({ add, rod, stain, box, mid }) => {
+    stain(mid.x, .006, mid.z, .5, .42, '#0a0806')
+    const x = box.max.x + .12, z = mid.z - .08
+    add(new T.CylinderGeometry(.085, .085, .28, 14).rotateZ(Math.PI / 2).scale(1, 1.15, .8), '#3a2a1c', x, .1, z, .45)
+    rod([[x - .06, .19, z], [x - .04, .25, z], [x + .04, .25, z], [x + .06, .19, z]], .009, '#21170e')
+    add(new T.BoxGeometry(.24, .012, .014), '#b08d57', x, .196, z, .3)
+    stain(x, .005, z, .4, .24, '#0a0806')
+  },
   cupboard: ({ add, rod, stain, box, mid, size }) => {
     const z = box.max.z + .006, y = mid.y
     for (const s of [-1, 1]) add(new T.SphereGeometry(.016, 10, 8), '#b08d57', mid.x + s * .045, y + .06, z + .008, .3)
