@@ -249,7 +249,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const clasp = (s: number) => g(kid(s * .025, .55, -.17), [-s * .7, -.3, -.7], [-s, 0, 0], .5)
   const clap = (s: number, wide: number) => g(kid(s * wide, .72, -.22), [-s * .2, .5, -.8], [-s, 0, 0], .1)
   const chin = () => crew.worldToLocal(child.bones.chin.getWorldPosition(v())).add(v(0, -.015, -.06).applyAxisAngle(UP, yawOf('child')))
-  const mouth = g(chin, [-.3, .7, -.3], [-.2, 0, 1], .7)
+  // The child's own reach stops short of the palm, so this aims on past the chin to bring the noodles to the lips.
+  const mouth = g(() => {
+    const lips = chin(), from = crew.worldToLocal(child.bones.armR.getWorldPosition(v()))
+    return lips.addScaledVector(lips.clone().sub(from).normalize(), .09).add(v(0, .045, 0))
+  }, [-.3, .7, -.3], [-.2, 0, 1], .7)
   const near = g(kid(.09, .76, -.2), [-.2, .1, -1], [-.2, 1, 0], .6)
   at('child', 0, null, null)
   // Down on the heels, poking at a scrap on the floor.
@@ -357,7 +361,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 13, 18) + during(t, 34, 40))
     gaze('child', her, during(t, 19, 28))
     gaze('child', v(.45, .9, -1.0), during(t, 28.4, 33.8))
-    child.bones.head.rotation.x -= .25 * biting(t)
+    child.bones.head.rotation.x -= .4 * biting(t)
+    child.bones.torso.rotation.x += .14 * biting(t)
     // Under the pats she tips her head into his hand and wriggles.
     child.bones.head.rotation.z += during(t, 37.2, 39, .3) * (.2 + .05 * Math.sin(clock * 11))
     // She nods as she offers the tray, and again as she takes the parcels away.
@@ -403,8 +408,6 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
               thing.position.copy(crew.worldToLocal(b.getWorldPosition(v()).lerp(b.localToWorld(holdOf('R')), .45)))
             }
             thing.position.y -= .03
-            // Each bite brings it right up to the lips, and the head comes down to meet it.
-            if (who === 'child') thing.position.lerp(crew.worldToLocal(child.bones.chin.getWorldPosition(v())).add(v(0, -.01, -.035).applyAxisAngle(UP, yawOf('child'))), .9 * biting(t2))
             // It goes down a bite at a time.
             thing.scale.setScalar(who === 'child' ? 1 - .25 * ((t2 > 38 ? 1 : 0) + (t2 > 39.3 ? 1 : 0) + (t2 > 40.6 ? 1 : 0)) : 1)
             continue
