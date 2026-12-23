@@ -1,7 +1,7 @@
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, random, rod } from '../../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
 import { shopFinish } from '../../../../../materials/shop-finish'
 import { oldBoards } from './lane-boards'
@@ -27,30 +27,34 @@ function grime(base: string, blot: string, n: number, seed: number, weave = fals
 
 export function sacks() {
   const g = new T.Group(), r = random(52)
-  // Plain flour sacking, blotched and floured, with no woven stripe.
-  const cloth = grime('#bdb5a2', '#4e422e', 190, 611)
-  const skin = new T.MeshStandardMaterial({ map: cloth, bumpMap: cloth, bumpScale: 4, roughness: .98 })
+  const thread = new T.MeshStandardMaterial({ color: '#3f2c1a', roughness: .9 })
   const said = sections(g)
   let y = 0
-  for (const [i, [w, dx, turn, tint, h]] of ([[.62, .08, .09, '#b9bbb4', .2], [.78, -.02, -.02, '#d9d4c8', .23], [.74, .01, .04, '#cbc3b6', .23], [.72, -.03, .05, '#d2ccbd', .22], [.66, -.07, -.1, '#dcd8cc', .23]] as const).entries()) {
-    const material = skin.clone()
-    material.color.set(tint)
-    const shape = new RoundedBoxGeometry(w, h, .42, 7, h * .3), p = shape.attributes.position
-    // Each sack sags over its own ends and keeps a few broad folds.
+  for (const [i, [w, dx, turn, tint, h]] of ([[.62, .08, .09, '#b4ab9a', .2], [.78, -.02, -.02, '#e6dac4', .23], [.74, .01, .04, '#cdbfa6', .23], [.72, -.03, .05, '#d9cfba', .22], [.66, -.07, -.1, '#ece2ce', .23]] as const).entries()) {
+    const skin = shopFinish('hessian', .98, 0, tint, 2.5), shape = sackShape(w, h * 1.12, .42, 60 + i), p = shape.attributes.position
+    // The mouth of a filled sack is flattened and sewn shut, so each end pinches to a wide lip.
     for (let v = 0; v < p.count; v++) {
-      const u = p.getX(v) / (w / 2)
-      p.setY(v, p.getY(v) * (1 - .55 * u ** 6) - (i ? .022 : .006) * u * u + .011 * Math.sin(u * 9 + i * 2 + p.getZ(v) * 17) * (.3 + u * u) + .004 * Math.sin(u * 31 + p.getZ(v) * 23 + i))
+      const u = p.getX(v) / (w / 2), pinch = T.MathUtils.smoothstep(Math.abs(u), .8, 1)
+      p.setY(v, p.getY(v) * (1 - .72 * pinch) - (i ? .014 : .004) * u * u)
+      p.setZ(v, p.getZ(v) * (1 + .1 * pinch * pinch))
     }
     shape.computeVertexNormals()
     const uv = shape.attributes.uv
-    for (let v = 0; v < uv.count; v++) uv.setXY(v, p.getX(v) * 1.3 + i * .31, (p.getY(v) + p.getZ(v)) * 1.3 + i * .17)
-    const m = mesh(g, shape, material, dx, y + h * .42, r() * .03)
+    for (let v = 0; v < uv.count; v++) uv.setXY(v, p.getX(v) / .17 + i * .31, (p.getY(v) + p.getZ(v)) / .17 + i * .17)
+    const m = mesh(g, shape, skin, dx, y + h * .42, r() * .03)
     m.rotation.set(0, turn, (r() - .5) * .05)
-    // The tied ear at the left end and a smaller gather at the right.
-    for (const [end, size] of [[-1, 2.1], [1, 1.3]]) {
-      const ear = mesh(g, new T.ConeGeometry(.028 * size, .065 * size, 6), material, dx + end * w * .49, y + h * .46, .08)
-      ear.rotation.z = -end * (1.45 + r() * .5)
-      ear.scale.z = .3
+    for (const end of [-1, 1]) {
+      const stitches: [number, number, number][] = Array.from({ length: 27 }, (_, k) =>
+        [end * (w / 2 - .022 - (k % 2) * .014), .2 * h - (i ? .012 : .003), (k / 26 - .5) * .36])
+      wire(m, stitches, .0016, thread)
+      // Two corner ears stand out past the seam.
+      for (const side of [-1, 1]) {
+        const ear = new T.Mesh(new T.ConeGeometry(.034, .075, 7), skin)
+        ear.position.set(end * (w / 2 + .006), -.012, side * .19)
+        m.add(ear)
+        ear.rotation.set(0, side * end * .6, -end * 1.45)
+        ear.scale.z = .34
+      }
     }
     y += h * .68
   }
