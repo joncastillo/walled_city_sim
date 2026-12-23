@@ -3,6 +3,7 @@
 // coughs, leans in, turns to wave when the child on the table looks over (their loop is as long as the
 // check-up's), rubs their knee and nods off.
 import * as T from 'three'
+import { drinking, mug } from '../people/mug'
 import { living } from './live'
 import { steel } from './things'
 import type { Clip } from '../people/clip'
@@ -60,6 +61,9 @@ function seamstress() {
     cloth.geometry.computeVertexNormals()
   }
   g.add(cloth, needle.mesh, line.mesh)
+  // Their tea on the bench by their right hand, drunk when the hem has been looked to.
+  const cup = mug(), saucer = new T.Vector3(-.3, bench + .047, .42)
+  g.add(cup)
   // The row of stitches lengthening along the hem, one for every draw of the needle.
   const white = new T.MeshStandardMaterial({ color: '#f4efe0', emissive: '#56524a', roughness: .8 })
   const stitches = Array.from({ length: 22 }, () => new T.Mesh(new T.BoxGeometry(.008, .0045, .0045), white))
@@ -105,18 +109,31 @@ function seamstress() {
       if (now.beat === 'bite') right.x += .07 * ease((held - .8) / .25), right.y -= .03 * ease((held - .8) / .25)
       if (now.beat === 'rub') right.x += .035 * Math.sin(held * 4) * work, right.y += .02 * Math.cos(held * 4) * work
       if (now.beat === 'smooth') {
-        const sweep = .5 - .5 * Math.cos(held * 2.2)
-        right.x += .09 * sweep * work
+        const sweep = .5 - .5 * Math.cos(held * 2.2), d = drinking(t - .8)
+        right.x += .09 * sweep * work * (1 - d.reach)
         left.x -= .06 * sweep * work
+        // Model space faces the other way from the group. The wrist stays behind what the fingers hold.
+        right.lerp(a.set(-saucer.x + .02, saucer.y + .03, -saucer.z + .075), d.reach)
+        self.model.worldToLocal(self.bones.head.localToWorld(a.set(.055, .022, -.152)))
+        right.lerp(a, d.lift)
+        self.bones.head.rotateX(.22 * d.tip)
+        self.model.updateMatrixWorld(true)
       }
     })
     const beat = now.beat, sewing = beat.startsWith('sew')
     self.close('L', sewing || beat === 'inspect' || beat === 'bite' ? .7 : .15)
-    self.close('R', sewing || beat === 'bite' ? .85 : beat === 'inspect' ? .7 : .2)
+    const sip = beat === 'smooth' ? drinking(now.t - .8) : null
+    self.close('R', sewing || beat === 'bite' ? .85 : beat === 'inspect' ? .7 : sip ? .2 + .55 * sip.reach : .2)
     self.update(time, dt)
     g.updateMatrixWorld(true)
     palm('L', L)
     palm('R', R)
+    cup.position.copy(saucer)
+    cup.rotation.set(0, 0, 0)
+    if (sip?.held) {
+      cup.position.copy(R)
+      cup.rotation.x = -1 * sip.tip
+    }
     // Held by its hem while stitching, spread between both hands to look over, lying on the bench otherwise.
     // Stitching follows on from looking it over or biting the thread, so the edge is still in the fingers then.
     const holding = beat === 'sew4' ? ease(now.t / now.travel) : sewing || beat === 'bite' || beat === 'inspect' ? 1 : 0
