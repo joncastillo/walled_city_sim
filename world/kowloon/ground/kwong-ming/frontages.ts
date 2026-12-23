@@ -106,6 +106,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   warning.rotation.y = Math.PI/2
   warning.rotateZ(.035)
   notice(g,warning,'poster-door-ratbait','Warning. Poisonous rat bait has been laid nearby.',.46,.28)
+  pasteSmear(warning, .46, .28, 1)
   g.add(tag(warning, 'poster-door-ratbait'))
 
   const returnWall=wallFinish('exterior',38,'#928b79',.86)
