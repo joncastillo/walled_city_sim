@@ -44,7 +44,7 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
     bill.rotation.set(0, out > 0 ? 0 : Math.PI, (r() - .5) * .25)
     // The paper's relief must stand off the wall, whichever way it faces.
     pasteSmear(bill, .19, .28, seed + i)
-    if (([1, 0] as number[]).includes((i + seed) % 3)) dogEar(bill, .19, .28, seed + i, .03)
+    if (([1, 0, 2] as number[]).includes((i + seed) % 3)) dogEar(bill, .19, .28, seed + i, .03)
     face.add(tag(bill, 'poster-bill-' + ['movers', 'drains', 'tailor'][(i + seed) % 3]))
   }
 }
