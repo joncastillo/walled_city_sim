@@ -106,15 +106,18 @@ export function cycleDay(room: T.Group) {
   key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Left hand on the frame; the right pulls the spanner round in strokes.
   const brace = () => g(at(v(-.26, .9, 2.14)), [.2, -.5, -1], [0, -1, .1], .75) // on the front tyre
-  const onNut = (a: number) => g(at(CRANK, .17 * Math.cos(a), .17 * Math.sin(a), .14), [-.4, -.5, -1], [-.3, -1, .2], .85)
-  key(26.6, brace(), onNut(1.45))
-  // Three pulls, a look, three more.
-  for (const from of [27.0, 31.4]) for (let i = 0; i < 3; i++) {
-    key(from + i * 1.2, brace(), onNut(1.45))
-    key(from + i * 1.2 + .72, brace(), onNut(-.5))
-    key(from + i * 1.2 + .9, brace(), onNut(-.55))
+  // The hand goes round the nut on its arc, so the jaw stays on it.
+  let now = 0
+  const swung = (t: number) => {
+    const into = t - (t < 31.4 ? 27 : 31.4)
+    if (into < 0 || into >= 3.6) return 1.45
+    const u = into % 1.2 / 1.2
+    return 1.45 - 1.97 * (u < .62 ? ease(u / .62) : 1 - ease((u - .75) / .25))
   }
-  key(35.3, brace(), onNut(.9))
+  const onNut = g(() => CRANK.clone().add(v(.17 * Math.cos(swung(now)), .17 * Math.sin(swung(now)), .14)), [-.4, -.5, -1], [-.3, -1, .2], .85)
+  // Three pulls, a look, three more.
+  key(26.6, brace(), onNut)
+  key(35.3, brace(), onNut)
   // The spanner passes to his left hand, to free the right for the pedal.
   key(35.8, brace(), g(at(CRANK, -.1, .12, .13), [-.3, -.5, -1], [-.3, -1, .2], .6))
   // He turns the right pedal by hand and watches the back wheel run.
@@ -122,8 +125,10 @@ export function cycleDay(room: T.Group) {
   const turned = (t: number) => Math.PI * 4 * Math.min(1, Math.max(0, (t - PEDAL.from) / (PEDAL.to - PEDAL.from))) 
   // The crank angle, from straight up; the near pedal is the one that was at the top.
   const pedalAt = (t: number) => CRANK.clone().add(v(Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
-  const onPedal = (t: number) => over('R', () => pedalAt(t).add(v(0, .025, 0)), .7)
-  for (let t = 36.2; t <= 39.6; t += .1) key(t, brace(), onPedal(t))
+  // The hand rides the pedal round.
+  const onPedal = over('R', () => pedalAt(now).add(v(0, .025, 0)), .7)
+  key(36.2, brace(), onPedal)
+  key(39.6, brace(), onPedal)
   key(40.0, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Spanner back, rag up, and he wipes his hands looking out at the lane.
   key(41.2, null, over('R', at(TOOL_HOME, 0, .035), .8))
@@ -156,7 +161,7 @@ export function cycleDay(room: T.Group) {
 
   // greet: 0 to 1, how far he has turned to someone passing, at their point in the shop's metres.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
-    const t = ((time % LOOP) + LOOP) % LOOP
+    const t = now = ((time % LOOP) + LOOP) % LOOP
     mechanic.stand(t, clock)
     // His weight goes into each pull on the spanner.
     const pull = t > 27 && t < 35 ? Math.max(0, Math.sin(((t - (t < 31.4 ? 27 : 31.4)) % 1.2) / 1.2 * Math.PI * 1.6)) : 0
