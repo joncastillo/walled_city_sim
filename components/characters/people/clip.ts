@@ -68,6 +68,9 @@ export function player(person: Person, clip: Clip) {
     left.set(row[11], row[12], row[13])
     right.set(row[14], row[15], row[16])
     change?.(now, left, right)
+    // Wrists start straight each frame; a grip or the caller may turn them afterwards.
+    bones.handL.quaternion.identity()
+    bones.handR.quaternion.identity()
     person.reach('L', model.localToWorld(left))
     person.reach('R', model.localToWorld(right))
     model.updateMatrixWorld(true)

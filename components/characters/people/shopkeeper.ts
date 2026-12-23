@@ -66,6 +66,14 @@ export function wahSingKeeper() {
   const p = new T.Vector3(), q = new T.Vector3(), right = new T.Vector3()
   let attention = 0
 
+  const lie = new T.Vector3(), facing = new T.Quaternion()
+  // Close the right hand round a thing's upright axis and set the thing there, gripped this far up it.
+  function wrap(thing: T.Object3D, height: number) {
+    lie.set(0, 1, 0).applyQuaternion(thing.quaternion).applyQuaternion(self.model.getWorldQuaternion(facing))
+    self.model.worldToLocal(self.grip('R', lie, thing.position))
+    thing.position.addScaledVector(lie.set(0, 1, 0).applyQuaternion(thing.quaternion), -height)
+  }
+
   function update(time: number, dt: number, watcher: T.Vector3) {
     self.model.updateMatrixWorld(true)
     self.model.worldToLocal(p.copy(watcher))
@@ -133,8 +141,8 @@ export function wahSingKeeper() {
         hand.y += .012 * wave
       }
       if (now.pose === 'stretch') {
-        on(left, bones.head, -.11, .06, .09, settled)
-        on(hand, bones.head, .11, .06, .09, settled)
+        on(left, bones.head, -.2, .42, -.04, settled)
+        on(hand, bones.head, .2, .42, -.04, settled)
         leftGrip = grip = .35
       }
     })
@@ -152,8 +160,8 @@ export function wahSingKeeper() {
     const fanOn = i === at('fan') || i === at('fanUp') && t > now.travel + .15 || i === at('fanDown') && t < now.travel + .15
     if (fanOn) {
       const up = i === at('fan') ? ease(t / now.travel) : i === at('fanDown') ? 1 - ease(t / now.travel) : 0
-      fan.position.copy(right)
       fan.rotation.set(-Math.PI / 2 * (1 - up) + .5 * Math.sin(t * 9 - .8) * up * (i === at('fan') ? 1 : 0), -.5 * up, -.2 * up)
+      wrap(fan, 0)
     } else {
       fan.position.copy(fanAt)
       fan.rotation.set(-Math.PI / 2, 0, 0)
