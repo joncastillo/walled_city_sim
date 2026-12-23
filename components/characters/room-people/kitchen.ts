@@ -116,10 +116,12 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
       parcel.position.lerpVectors(L, R, .5).y += .022
       // Set down in a row on the board, the oldest making room for the next.
       const made = Math.floor((time * pace + offset) / length + (1 - 3.1 / length))
+      // The row stays on their own counter, even from the seat at its end.
+      const counter = g.position.x < 3.6 ? 2.95 : 4.25, right = T.MathUtils.clamp(g.position.x + .13, counter - .3, counter + .43) - g.position.x
       done.forEach((d, i) => {
         const n = made - 1 - ((made - 1 - i) % done.length + done.length) % done.length
         d.visible = n >= 0
-        d.position.set(.13 - (((n % done.length) + done.length) % 3) * .062, .728, .36 + Math.floor((((n % done.length) + done.length) % done.length) / 3) * .058)
+        d.position.set(right - (((n % done.length) + done.length) % 3) * .062, .728, .36 + Math.floor((((n % done.length) + done.length) % done.length) / 3) * .058)
       })
     })
     return g
