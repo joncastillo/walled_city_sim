@@ -97,3 +97,43 @@ export function brooms(g: T.Group, width: number, height: number) {
     wire(g, [[dx, at + .05, .08], [dx + Math.cos(a) * reach, at, .08 + Math.sin(a) * reach], [dx + Math.cos(a) * reach * 1.3, at - .05, .08 + Math.sin(a) * reach * 1.2]], .0026, plumes[k % 3])
   }
 }
+
+// A tin teapot, the cafe's sign to anyone who cannot read it, hung from an arm at one end.
+export function teapot(g: T.Group, width: number, height: number, side = -1) {
+  const enamel = matte('#2f5c52', .3, .35), trim = matte('#b8aa84', .35, .6), x = side * (width / 2 + .24), y = -height * .14
+  rod(g, [side * width / 2, height * .38, .03], [x + side * .02, height * .38, .09], .009, aged('#4a4034'), 8)
+  wire(g, [[x, height * .38, .09], [x, y + .24, .09]], .003, trim)
+  const profile = [[0, -.11], [.085, -.105], [.135, -.05], [.14, .02], [.105, .085], [.05, .11], [.045, .12], [0, .125]].map(([r, v]) => new T.Vector2(r, v))
+  const body = new T.Mesh(new T.LatheGeometry(profile, 24), enamel)
+  body.position.set(x, y, .09)
+  g.add(body)
+  wire(g, [[x + .12, y - .04, .09], [x + .19, y + .01, .09], [x + .22, y + .09, .09], [x + .25, y + .1, .09]], .018, enamel)
+  wire(g, [[x - .1, y + .08, .09], [x - .09, y + .19, .09], [x, y + .235, .09], [x + .09, y + .19, .09], [x + .1, y + .08, .09]], .009, trim)
+  rod(g, [x, y + .12, .09], [x, y + .155, .09], .016, trim, 10)
+  for (const v of [-.05, .06]) {
+    const band = new T.Mesh(new T.TorusGeometry(v < 0 ? .134 : .122, .0045, 6, 28), trim)
+    band.position.set(x, y + v, .09)
+    band.rotation.x = Math.PI / 2
+    g.add(band)
+  }
+}
+
+// Strings of packets and a net of dried goods hung under a general store's board.
+export function hungPackets(g: T.Group, width: number, height: number) {
+  const r = random(88), y = -height / 2 - .035, cord = matte('#c9b98c', .9)
+  const prints = ['#b4423a', '#d8a43a', '#3d6a8f', '#e6e0cc', '#4f7a5a'].map(c => matte(c, .35, .1))
+  rod(g, [width * .08, y, .07], [width * .47, y, .07], .007, aged('#4a4034'), 8)
+  for (const x of [width * .08, width * .47]) rod(g, [x, y, .07], [x, y + .05, .01], .006, aged('#4a4034'), 6)
+  for (let i = 0; i < 5; i++) {
+    const x = width * (.11 + i * .085), n = 3 + Math.floor(r() * 3), ink = Math.floor(r() * 5)
+    wire(g, [[x, y, .07], [x, y - .05 - n * .085, .075]], .0022, cord)
+    for (let k = 0; k < n; k++) {
+      const packet = new T.Mesh(new T.SphereGeometry(.04, 10, 8), prints[(ink + (r() < .2 ? 1 : 0)) % 5])
+      packet.scale.set(.9 + r() * .3, 1, .42)
+      packet.position.set(x + (r() - .5) * .016, y - .07 - k * .082, .078)
+      packet.rotation.set((r() - .5) * .3, (r() - .5) * .7, (r() - .5) * .5)
+      g.add(packet)
+      box(g, [x, y - .032 - k * .082, .08], [.05, .012, .008], '#d8d2bc')
+    }
+  }
+}
