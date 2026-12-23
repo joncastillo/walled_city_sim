@@ -153,7 +153,29 @@ function cook(who: PersonName, clothes: Clothes) {
     bit.rotation.set(.3 * Math.sin(i * 7), i * 2.4, .3 * Math.cos(i * 5))
     return bit
   })
-  g.add(handle.mesh, scoop, ...food)
+  // The greens start in a bowl at the front corner of the range and end up there again, cooked.
+  const enamel = new T.MeshStandardMaterial({ color: '#dfe4e0', roughness: .3, side: T.DoubleSide })
+  const bowl = new T.Group()
+  const side = new T.Mesh(new T.CylinderGeometry(.068, .04, .05, 18, 1, true), enamel)
+  side.position.y = .025
+  const base = new T.Mesh(new T.CircleGeometry(.04, 18).rotateX(-Math.PI / 2), enamel)
+  base.position.y = .003
+  bowl.add(side, base)
+  // A narrow stand beside the range for it.
+  const corner = new T.Vector3(.34, .885, .34), inBowl = new T.Vector3()
+  const beat = (name: string) => stove.beats.find(b => b.name === name)!
+  const when = (name: string) => beat(name).start + beat(name).travel
+  const scoopTime = beat('serve').hold / 3
+  const ledge = new T.Group()
+  const board = new T.Mesh(new T.BoxGeometry(.15, .025, .17), seatWood)
+  board.position.set(corner.x, corner.y - .0125, corner.z)
+  ledge.add(board)
+  for (const dx of [-.06, .06]) for (const dz of [-.07, .07]) {
+    const leg = new T.Mesh(new T.BoxGeometry(.022, corner.y - .025, .022), wood)
+    leg.position.set(corner.x + dx, (corner.y - .025) / 2, corner.z + dz)
+    ledge.add(leg)
+  }
+  g.add(handle.mesh, scoop, bowl, ledge, ...food)
   let turned = 0
   const palm = handsOf(g, self.bones), at = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3()
   const way = new T.Vector3(), q = new T.Vector3()
@@ -165,9 +187,18 @@ function cook(who: PersonName, clothes: Clothes) {
       if (now.beat === 'season') left.y += .018 * Math.sin(held * 16) * work * ease(Math.sin(held * 2.4) * 3)
       if (now.beat === 'brow') left.x += .06 * Math.sin(held * 3) * work
       if (now.beat === 'think') right.y += .012 * Math.sin(held * 2) * work
+      if (now.beat === 'serve' && held > 0) {
+        // Scoop from the pan, carry it across and turn it into the bowl, three times.
+        const u = (held / scoopTime) % 1, w = ease((u - .15) / .35) * (1 - ease((u - .75) / .25)) * work
+        left.y -= .006 * Math.sin(Math.PI * ease((u - .5) / .4))
+        right.lerp(q.set(-.16, 1.25 - .02 * ease((u - .55) / .15), -.25), w)
+      }
     })
     const beat = now.beat
-    self.close('L', beat === 'season' ? .65 : beat === 'brow' ? .15 : .35)
+    const clock = time % motion.duration
+    const carried = clock >= when('pick') && clock < when('put') || clock >= when('lift') && clock < when('down')
+    if (carried) self.bones.handL.rotation.set(0, 1.3, 0)
+    self.close('L', carried ? .1 : beat === 'season' ? .65 : beat === 'brow' ? .15 : .35)
     self.close('R', .85)
     breathe(person, time, dt, beat)
     g.updateMatrixWorld(true)
@@ -181,9 +212,29 @@ function cook(who: PersonName, clothes: Clothes) {
     handle.between(q.subVectors(at, tip).setLength(.06).add(at), tip)
     scoop.position.copy(tip)
     if (beat === 'stir') turned += dt * 1.3
+    if (carried) {
+      palm('L', bowl.position)
+      bowl.position.y += .026
+      bowl.position.x -= .025
+    } else bowl.position.copy(corner)
+    // Tipped towards the pan to empty it.
+    bowl.rotation.z = beat === 'tip' ? 1.25 * ease((now.t - now.travel) / .5) * ease((now.travel + now.hold - now.t) / .3) : 0
+    bowl.updateMatrix()
     food.forEach((bit, i) => {
+      const share = i / food.length
       const angle = i * 2.4 + turned * (.6 + .4 * (i % 4) / 3), out = .02 + .085 * Math.sqrt((i + .5) / food.length)
       bit.position.set(.09 + out * Math.cos(angle), .968 + .006 * (i % 3), .44 + out * Math.sin(angle))
+      inBowl.set(.036 * Math.sqrt((i % 11 + .5) / 11) * Math.cos(i * 2.4), .012 + .02 * share, .036 * Math.sqrt((i % 11 + .5) / 11) * Math.sin(i * 2.4)).applyMatrix4(bowl.matrix)
+      // Tumbling out of the bowl into the pan.
+      const fall = (clock - when('tip') - .25 - share * 1.1) / .25
+      if (fall <= 0) bit.position.copy(inBowl)
+      else if (fall < 1) bit.position.lerpVectors(inBowl, q.copy(bit.position), fall).y += .03 * Math.sin(Math.PI * fall)
+      // Back out a ladleful at a time.
+      const ladle = Math.floor(share * 3), u = (clock - when('serve')) / scoopTime - ladle
+      if (clock >= when('lift') || clock < when('pick')) {
+        if (u > .78 || clock >= when('down') || clock < when('pick')) bit.position.copy(inBowl)
+        else if (u > .25) bit.position.copy(tip).add(q.set(.018 * Math.cos(i * 2.4), .006 * (i % 3), .018 * Math.sin(i * 2.4)))
+      }
     })
   })
   return g
