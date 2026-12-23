@@ -264,6 +264,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('child', 9, behind(-1), behind(1))
   at('child', 13.5, behind(-1), behind(1))
   at('child', 14.5, null, null)
+  // She sees the tray coming, bounces and waves at the helper with both hands.
+  const up = (s: number, wide: number) => g(kid(s * wide, .98, -.16), [s * .3, 1, -.2], [0, 0, -1], .1)
+  at('child', 16.4, null, null)
+  for (let i = 0; i < 7; i++) at('child', 16.9 + i * .28, up(-1, i % 2 ? .24 : .13), up(1, i % 2 ? .24 : .13))
+  at('child', 19.4, null, null)
   at('child', 20.6, null, null)
   at('child', 21.4, clasp(-1), g(kid(.1, .84, -.3), [0, .25, -1], [-1, 0, 0], .2))
   // The pointing hand jabs at the noodles as the tray comes by.
@@ -321,6 +326,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const { bones } = child
     const skip = during(t, 2.6, 7, .8) + during(t, 14.5, 19, .8)
     const hop = Math.abs(Math.sin(t * 5)) * (during(t, 28.1, 30.6, .3) + .6 * during(t, 41.2, 44.6, .5))
+    const jumps = during(t, 16.8, 18.8, .3)
+    bones.hips.position.y += .05 * Math.abs(Math.sin((t - 16.8) * 7)) * jumps
     const shift = Math.sin(clock * .9) * (1 - during(t, 31, 41, .8))
     // Up on the toes to see over the table.
     bones.hips.position.y += .03 * hop + .045 * during(t, 31.8, 34.2, .6)
@@ -364,13 +371,15 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
     gaze('helper', small, during(t, 8.6, 11) + during(t, 36.2, 40.4))
+    gaze('helper', small, during(t, 17.4, 19.6, .4))
     gaze('helper', him, during(t, 20.2, 22.4) + during(t, 26.4, 28.2))
     gaze('helper', MEET, during(t, 22.4, 23.9) + during(t, 25.4, 26.4, .4))
     // While he is at the bench she smiles down at the child.
     gaze('helper', small, during(t, 23.7, 25.5, .4))
     gaze('child', PAPER, during(t, -1, 3) + during(t, 9, 13) + during(t, 40.6, 49))
     gaze('child', v(.0, .0, -1.15), during(t, 4.5, 7.4))
-    gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 13, 18) + during(t, 34, 40))
+    gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 13, 16.2) + during(t, 34, 40))
+    gaze('child', her, during(t, 16.3, 19.2, .4))
     gaze('child', her, during(t, 19, 28))
     gaze('child', v(.45, .9, -1.0), during(t, 28.4, 33.8))
     child.bones.head.rotation.x -= .4 * biting(t)
