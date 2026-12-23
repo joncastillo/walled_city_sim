@@ -520,17 +520,25 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const at = scalp(az, .15, .17)(), to = head(MIDDLE.x, MIDDLE.y + .05, MIDDLE.z)().sub(at).setY(0).normalize()
     return handTurn('R', to.setY(.55), v(-1, 0, 0).applyQuaternion(model.quaternion))
   }) as Turn })
-  act('mist the rollers', 'home', 8, [
-    [1.4, { ...mist(1.7), L: own(-.16, 1.04, -.24), turnL: mine('L', [.5, .1, -.85], [1, .1, .3]), lean: -.14, nod: -.24, gripL: .1, gripR: .6, hip: .03, tilt: -.1 }],
-    [3.4, { ...mist(1.0) }],
-    [5.2, { ...mist(.8), tilt: .12, smile: .45 }],
-    [6.6, { ...mist(1.3) }],
+  // Half way round he stops to chat: the bottle up by his shoulder, a hand on his chest, then back to work.
+  const aside = { ...heart, R: own(.36, 1.3, -.3), turnR: bottle, lean: .03, turn: .18, nod: -.08, tilt: .22, hip: .065, smile: .9, brows: .8, gripL: .12 }
+  act('mist the rollers', 'home', 10, [
+    [1.3, { ...mist(1.7), L: own(-.16, 1.04, -.24), turnL: mine('L', [.5, .1, -.85], [1, .1, .3]), lean: -.14, nod: -.24, gripL: .1, gripR: .6, hip: .03, tilt: -.1 }],
+    [2.8, { ...mist(1.0) }],
+    [3.8, { ...aside }],
+    [4.6, { ...aside, tilt: -.18, hip: -.04, brows: .4 }],
+    [5.3, { ...aside, tilt: .14, hip: .05 }],
+    [6.8, { ...mist(.8), L: own(-.16, 1.04, -.24), turnL: mine('L', [.5, .1, -.85], [1, .1, .3]), lean: -.14, nod: -.24, turn: 0, tilt: .12, hip: .02, smile: .45, brows: .1 }],
+    [8.5, { ...mist(1.3) }],
   ], {
     wave(t, pose, w) {
-      // Squeeze in short bursts and pull the wrist back after each one.
-      const squeeze = Math.max(0, Math.sin(t * 6.5)) ** 3 * w
+      // Squeeze in short bursts and pull the wrist back after each one, but not while he talks.
+      const chat = ease((t - 3.4) / .4) * ease((5.6 - t) / .4)
+      const squeeze = Math.max(0, Math.sin(t * 6.5)) ** 3 * w * (1 - chat)
       pose.gripR += .35 * squeeze
       shake('R', pose, .007 * squeeze, .004 * squeeze, 0)
+      pose.gasp += .55 * chat * Math.max(0, Math.sin(t * 12.5)) * (.6 + .4 * Math.sin(t * 4.1))
+      pose.hip += .016 * chat * Math.sin(t * 4)
     },
   })
   walk('counter', 'read')
