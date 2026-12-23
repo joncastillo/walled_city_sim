@@ -134,6 +134,12 @@ function passage(g: T.Group, back: number) {
     for (let i = 0; i < 900; i++) { c.fillStyle = s() < .5 ? '#3a2e1e22' : '#e8e0c81c'; c.fillRect(s() * 128, s() * 256, 2 + s() * 9, 2 + s() * 6) }
   }) })
   for (const [z, y, seed] of [[back - .2, 1.36, 41], [back - .86, 1.2, 43], [back - 1.3, 1.42, 47]]) tag(place(g, new T.Mesh(new T.PlaneGeometry(.14, .28), scrawl(seed)), -.045, y, z, -Math.PI / 2), 'shop-rice-sign')
+  // Wooden hanging rods at head and foot of each scroll, on a nail and twine.
+  for (const [z, y] of [[back - .2, 1.36], [back - .86, 1.2], [back - 1.3, 1.42]]) {
+    for (const e of [-1, 1]) rod(g, [-.04, y + e * .146, z - .085], [-.04, y + e * .146, z + .085], .009, '#4a3320', 8)
+    for (const s of [-1, 1]) wire(g, [[-.042, y + .15, z + s * .075], [-.048, y + .2, z]], .0018, '#8a7a58')
+    rod(g, [-.06, y + .2, z], [-.035, y + .2, z], .004, '#35302a', 6)
+  }
   for (const [y, z] of [[.55, -.3], [.3, -.9]]) rod(g, [-.93, y, back + z], [-.93, y + .9, back + z - .5], .022, '#2a271f', 8)
   for (let i = 0; i < 4; i++) rod(g, [-.93, 1.2 + i * .06, back], [-.93, 1.5 + i * .07, end], .008, '#24221c', 5)
   // Paint lost in patches, a sleeve of pipes, a meter box and water lying on the floor.
@@ -514,6 +520,15 @@ export function riceStore(): Shop {
     c.textAlign = 'center'
     c.fillText('合家平安', 64, 25)
   }) })
+  // A moulded brass edge, its hanging loop and a red silk knot with a tassel under the frame.
+  for (const s of [-1, 1]) {
+    box(card, [s * .096, 0, .009], [.009, .26, .006], '#8f7134')
+    box(card, [0, s * .126, .009], [.2, .009, .006], '#8f7134')
+    wire(card, [[s * .07, .13, 0], [0, .15, 0]], .0022, '#2a241c')
+  }
+  rod(card, [0, -.132, .004], [0, -.17, .004], .002, '#9c251a', 5)
+  box(card, [0, -.18, .004], [.022, .022, .01], '#a9281c').rotation.z = Math.PI / 4
+  for (let i = -2; i <= 2; i++) rod(card, [i * .002, -.194, .004], [i * .007, -.25, .004 + Math.abs(i) * .001], .0016, '#a9281c', 4)
   rod(g, [.6, 2.06, -.8], [1.6, 2.04, -.8], .006, iron, 5)
   rod(g, [1.02, 2.03, -.8], [1.02, 2.06, -.8], .002, iron, 3)
   // A hanging pan lamp.
