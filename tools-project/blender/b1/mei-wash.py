@@ -431,28 +431,36 @@ class Hung:
             grow = min(1, low / .16)
             fold = math.sin(s * 6.2 + self.phase + low * 3) * .022 * grow + self.n(s * 3, d * 5) * .006 * grow
             x = s * wide / 2 * (1 - .07 * grow + .05 * math.sin(low * 9 + self.phase) * grow) + .006 * self.n(d * 4, 1) * grow
-            return x, y - .012 * grow * (1 - s * s) * (low / front), z + fold + (0 if low else 0)
+            y -= .012 * grow * (1 - s * s) * (low / front)
+            if thick:
+                # Wet terry drags into a waist under the pole, opens again below, and hangs a little askew.
+                x *= 1 - .13 * math.exp(-((low - .09) / .075) ** 2)
+                fold += (math.sin(s * 11.5 - self.phase + low * 7) * .0085 * grow
+                         + .012 * math.sin(s * 3 + low * 16) * math.exp(-((low - .24) / .13) ** 2) * grow)
+                y -= .022 * s * (low / front) ** 2 * (1 if d < 0 else -1)
+                x += .012 * (low / front) ** 2 * math.sin(self.phase)
+            return x, y, z + fold
 
         def cut(d0, d1, finish, lift=0.0, nv=24):
             def f(s, v):
                 d = d0 + (d1 - d0) * v
                 x, y, z = at_(s, d)
                 return x, y, z - math.copysign(1, d) * lift       # negative lift goes toward the pole side
-            self.grid(f, 16, nv, finish)
+            self.grid(f, 44 if thick else 16, nv * 2 if thick else nv, finish)
         turn = r * math.pi / 2
         cut(-front - turn, back + turn, body, 0, 44)
         if thick:
             cut(-front - turn, back + turn, body, -.006, 44)                  # the second thickness of the fold
         for d in (-front - turn, back + turn) if thick else ():
-            for i in range(34):                                                # fringe
-                x, y, z = at_(i / 16.5 - 1, d)
-                self.line([(x, y, z), (x + .003 * self.n(i, d), y - .022 - .006 * self.n(i * 2, 1), z + .003 * self.n(i, 3))], body, .0026)
+            mei_details.fringe(self, at_, d, body)
         for d0 in (-front - turn + .045, -front - turn + .082, back + turn - .07):
             cut(d0, d0 + .022, stripe, .0016, 3)
         for d in (-front - turn, back + turn):
             self.line([at_(i / 8 - 1, d) for i in range(17)], body, .0042)
         for s in (-1, 1):
-            self.line([at_(s, -front - turn + (total + 2 * turn) * i / 60) for i in range(61)], body, .0062 if thick else .0034)
+            self.line([at_(s, -front - turn + (total + 2 * turn) * i / 60) for i in range(61)], body, .0048 if thick else .0034)
+        if thick:
+            mei_details.lettering(self, lambda s, low: at_(s, -turn - low))
 
 
 def finish_set(name, items):

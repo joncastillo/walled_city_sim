@@ -74,3 +74,27 @@ def skirt(hung, body, rows, y0, half):
         for j in (1, 6):
             x, y, z = hung.local(garments.common.at(strip[j][1]))
             hung.button(x, y, z + face * .002, .0048, face)
+
+
+def fringe(hung, at_, d, finish):
+    """Knotted tassels of loose warp threads along one end of a towel, no two the same length or lie."""
+    for i in range(22):
+        x, y, z = at_(i / 10.5 - 1, d)
+        hung.line([(x, y + .001, z), (x, y - .005, z)], finish, .0042, 5)
+        for k in (-1, 1):
+            end = (x + k * .0028 + .004 * hung.n(i, k), y - .024 - .009 * hung.n(i * 2, k), z + .004 * hung.n(i, 3 + k))
+            hung.line([(x, y - .005, z), ((x + end[0]) / 2 + k * .001, (y - .005 + end[1]) / 2, end[2]), end], finish, .0018)
+
+
+def lettering(hung, at_):
+    """The red greeting woven into the front drop, laid on the folds. UVs run 0..1 across it, v from its head."""
+    nu, nv = 36, 8
+    verts, uvs = [], []
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            x, y, z = at_(-.82 + 1.64 * i / nu, .175 + .06 * j / nv)
+            verts.append(hung.p(x, y, z + .0014))
+    n = nu + 1
+    faces = [((j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1, j * n + i) for j in range(nv) for i in range(nu)]
+    uvs = [[((k % n) / nu, (k // n) / nv) for k in f] for f in faces]
+    garments.common.mesh('cloth', verts, faces, uvs, garments.plain('mg-towelword', '#a02c22', .95))

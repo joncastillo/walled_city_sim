@@ -1,7 +1,7 @@
 // Hung washing: garments modelled in Blender (tools-project/blender/b1/mei-wash.py), dressed in painted prints.
 import * as T from 'three'
 import { b1Part } from '../../architecture/b1-parts'
-import { cloth, flower, solid, worn, type Draw } from '../cloth/print'
+import { cloth, flower, printed, solid, worn, type Draw } from '../cloth/print'
 
 // The prints of the washing, made like the curtain and blankets: a painted canvas under the shared cotton weave.
 // The garments' UVs (tools-project/blender/b1/mei-wash.py) run in units of 30 cm.
@@ -55,6 +55,20 @@ const washPrints: Record<string, () => T.MeshStandardMaterial> = {
       c.fillStyle = `rgba(255,250,232,${.3 + r() * .5})`; c.beginPath(); c.arc(px, py, 1.3, 0, Math.PI * 2); c.fill()
     }
   }),
+  // The greeting every Hong Kong towel of the time carried (inferred for this one): red weave, clear between strokes.
+  towelword: () => {
+    const m = printed('wash-towelword', 512, 128, (c, r) => {
+      c.fillStyle = '#a3322a'
+      c.font = 'bold 104px "Microsoft JhengHei", "Noto Serif CJK TC", serif'
+      c.textAlign = 'center'; c.textBaseline = 'middle'
+      for (const [i, word] of [...'\u795d\u541b\u65e9\u5b89'].entries()) c.fillText(word, 64 + i * 128, 68)
+      // Threads worn out of the letters by many washes.
+      c.globalCompositeOperation = 'destination-out'
+      for (let i = 0; i < 900; i++) c.fillRect(r() * 512, r() * 128, 2 + r() * 3, 2)
+    }, .95)
+    m.alphaTest = .5
+    return m
+  },
   towelstripe: () => print('towelstripe', '#a5503c', c => bars(c, true, 16, [[0, 3, '#d9c7a4']])),
   navy: () => print('navy', '#36466a', twill),
   khaki: () => print('khaki', '#98855c', twill),
