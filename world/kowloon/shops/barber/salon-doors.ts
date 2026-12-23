@@ -2,8 +2,9 @@
 // window unit over it; City of Darkness p. 180: white tile beside the door and a tube over it). The leaves are the
 // barber's, a little narrower. (x, z) is the shop's north-west inside corner.
 import * as T from 'three'
-import { box, light, rod } from '../../../../engine/objects'
+import { box, light, random, rod } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { painted } from '../../../../materials/painted'
 import { hungTube } from '../../../../components/household/hung-tube'
 import { tiles } from '../../studies/hairdresser/tiles'
@@ -26,6 +27,23 @@ export function salonDoors(g: T.Group, x: number, z: number, width: number) {
     // The frame round the street doorway, .8 wide between the walls.
     for (const at of [z + .465, z + 1.295]) box(g, [face - .06, (doorHead + .06) / 2, at], [.15, doorHead + .06, .05], timber)
     box(g, [face - .06, doorHead + .03, mid], [.15, .06, .88], timber)
+    // A worn cement threshold, hollowed by feet, and the coir mat customers wipe their shoes on.
+    box(g, [face - .02, .012, mid], [.26, .024, .86], '#77736a')
+    box(g, [face + .11, .021, mid], [.018, .006, .84], '#9a968a')
+    const coir = canvasMap(128, 196, c => {
+      const r = random(311)
+      c.fillStyle = '#6e5630'
+      c.fillRect(0, 0, 128, 196)
+      for (let i = 0; i < 5200; i++) { c.fillStyle = ['#8f733f', '#4d3a1f', '#a08750', '#3a2c18'][i % 4]; c.fillRect(r() * 128, r() * 196, 1 + r(), 2 + r() * 4) }
+      c.strokeStyle = '#33261a'; c.lineWidth = 9; c.strokeRect(10, 10, 108, 176)
+      const worn = c.createRadialGradient(64, 98, 4, 64, 98, 62)
+      worn.addColorStop(0, 'rgba(40,32,20,.55)'); worn.addColorStop(1, 'rgba(40,32,20,0)')
+      c.fillStyle = worn; c.fillRect(0, 0, 128, 196)
+    })
+    const mat = new T.Mesh(new T.BoxGeometry(.4, .014, .62), new T.MeshStandardMaterial({ map: coir, bumpMap: coir, bumpScale: 3, roughness: 1 }))
+    mat.position.set(face + .33, .008, mid - .03)
+    mat.rotation.y = .06
+    g.add(mat)
     // White square tile beside the door, and the salon's name on it.
     box(g, [face + .006, 1.06, z + 1.56], [.012, 2.12, .48], tiles(.48, 2.12))
     const board = nameBoard()
