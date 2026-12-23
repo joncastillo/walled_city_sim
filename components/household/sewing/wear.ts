@@ -53,6 +53,7 @@ type Layer = [name: RegExp, key: string, glsl: string]
 const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
   'sw-ceilfan': [[/sw-paint-(fan|blade)/, 'fan', fanPaint]],
+  'sw-drawers': [[/sw-wood-/, 'shellac', shellac]],
   'sw-cupboard': [[/sw-wood-/, 'shellac', shellac]],
   'sw-cartons': [[/sw-cardboard/, 'board', board]],
 }
