@@ -16,7 +16,7 @@ import { stairTubes } from '../world/kowloon/ground/kwong-ming/stair-tubes'
 import { lightFromShops } from '../world/kowloon/ground/kwong-ming/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/ground/kwong-ming/vermin'
-import { loadCrowd, loadPeople } from '../components/characters/people'
+import { loadClinicCast, loadCrowd, loadPeople } from '../components/characters/people'
 import { crew, work } from '../components/characters/laborer'
 import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
@@ -82,6 +82,7 @@ export async function explore(
   } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   await loadCrowd()
+  await loadClinicCast()
   progress(65, 'Building the street...')
   if (lightGraphics) await new Promise(resolve => setTimeout(resolve, 0))
   const conflicts = await street(scene, low, progress)

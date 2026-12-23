@@ -20,8 +20,8 @@ if '--guide' in args:
 home = Path(args[0]).resolve()
 # The base cast has a separate Low export. Mum and the street cast use generated tiers.
 PHONE = '--phone' in args
-if sum(flag in args for flag in ('--mum', '--crowd', '--phone')) > 1:
-    raise ValueError('Choose one export group: --mum, --crowd or --phone')
+if sum(flag in args for flag in ('--mum', '--crowd', '--clinic', '--phone')) > 1:
+    raise ValueError('Choose one export group: --mum, --crowd, --clinic or --phone')
 
 # Cloth areas are left, top, right, bottom in the body texture, measured from its top left.
 SHIRT, LEGS = [(.3, 0, .7, 1)], [(0, 0, .3, .44), (.7, 0, 1, .44)]
@@ -462,12 +462,56 @@ if '--crowd' in args:
                       top=SHIRT + [(0, .44, .3, .727), (.7, .44, 1, .727)], bottom=LEGS),
     }
 
+if '--clinic' in args:
+    # The patients and nurse of the 7/F doctors' rooms. Male_Child_01 is from the same Rocketbox release.
+    output = 'clinic.glb'
+    PEOPLE = {
+        # An adult of about twenty-two, in a high-necked sleeved top that reads as a clinic gown.
+        'patient': dict(head='Female_Adult_11', body='Female_Adult_01', height=1.58,
+                        top=[(.2, 0, .8, .57), (.31, .57, .69, 1)], bottom=[(0, .57, .31, 1), (.69, .57, 1, 1)]),
+        'nurse': dict(head='Female_Adult_03', body='Medical_Female_01', height=1.6,
+                      top=[(.25, 0, .75, .95)], bottom=[(0, .65, .31, 1), (.69, .65, 1, 1)]),
+        # The doctor: an older man in a white coat over dark trousers.
+        'surgeon': dict(head='Male_Adult_09', body='Medical_Male_01', height=1.63, aged=('Business_Male_07', 'Male_Adult_10'),
+                        top=[(.28, 0, .72, .9), (0, .43, .28, .83), (.72, .43, 1, .83)], bottom=[(0, 0, .28, .43), (.72, 0, 1, .43)]),
+        # About six years old. The game also gives the head a child's larger share of the height.
+        'boy': dict(head='Male_Child_01', body='Male_Child_01', height=1.15, face='Male_Adult_09', blend=.45,
+                    top=[(.33, 0, .67, .82), (0, .43, .31, .82), (.69, .43, 1, .82)],
+                    bottom=[(0, 0, .31, .42), (.69, 0, 1, .42)]),
+    }
+    # Posed and silent: keep only the expressions their rooms use.
+    SHAPES = {key: SHAPES[key] for key in ('blink', 'worry', 'knit', 'frown', 'brows', 'aa')}
+
+
+def socked(pixels):
+    """White socks where the patient's model wears shoes."""
+    h, w = pixels.shape[:2]
+    out = pixels.copy()
+    # Rows count up from the bottom of the image, so the top quarter of the picture is the last rows.
+    for left, right in ((.17, .31), (.69, .83)):
+        area = out[int(h * .76):, int(w * left):int(w * right), :3]
+        dark = area.mean(axis=2) < .3
+        area[dark] = np.clip(.72 + area[dark] * .6, 0, 1)
+    return out
+
+
+def unprinted(pixels):
+    """Cover the printed picture on the child's shirt with the cloth beside it."""
+    h, w = pixels.shape[:2]
+    out = pixels.copy()
+    # Rows count up from the bottom of the image.
+    low, high, left, right = int(h * .29), int(h * .47), int(w * .42), int(w * .58)
+    out[low:high, left:right] = pixels[low + high - low:high + high - low, left:right]
+    return out
+
+
 # Resting eyelid closure, lip alignment in guide heights and strand length in metres.
 portraits = {
     'keeper': (.20, .008, .012), 'barber': (.115, .003, .017),
     'customer': (.105, .004, .013), 'mei': (.065, 0, .010),
     'mum': (.105, .002, .018), 'porter': (.115, .003, .016),
     'clerk': (.13, .002, .019), 'elder': (.18, .004, .011),
+    'surgeon': (.14, .004, .011), 'patient': (.105, .003, .015), 'nurse': (.12, .002, .016), 'boy': (.07, 0, .008),
 }
 roots = []
 for name, who in PEOPLE.items():
@@ -529,8 +573,11 @@ for name, who in PEOPLE.items():
         slot = slot_of(head, kind, t, who)
         if kind == 'head' and f[0] in tails:
             continue
+        # The doctor's long tail is one piece with his head, so it goes by its own corner of the texture.
+        if name == 'surgeon' and kind == 'head' and head.uv[t].mean(axis=0)[0] > .55 and head.uv[t].mean(axis=0)[1] < .32:
+            continue
         # Short cuts use the painted scalp and grown strands alone.
-        if slot == 'Hair' and name in ('keeper', 'clerk', 'barber', 'porter', 'elder', 'customer'):
+        if slot == 'Hair' and name in ('keeper', 'clerk', 'barber', 'porter', 'elder', 'customer', 'surgeon'):
             continue
         if not who['body'] and head.points[f][:, 2].min() < collar:
             continue
@@ -566,9 +613,9 @@ for name, who in PEOPLE.items():
         build(name, 'Fringe', hair, head, over, place, root, False)
         head.points = saved
         side_locks(head, hair, place, root)
-    print('STRANDS', name, grow(name, head, picture, place, root, 1650 if PHONE else 3800, hair_length))
+    print('STRANDS', name, grow(name, head, picture, place, root, 1650 if PHONE or '--clinic' in args else 3800, hair_length))
     if who['body']:
-        cloth = to_image(name + 'body', dyeable(body.image('body'), [who['top'], who['bottom']], skin), 1024)
+        cloth = to_image(name + 'body', dyeable({'boy': unprinted, 'patient': socked}.get(name, lambda p: p)(body.image('body')), [who['top'], who['bottom']], skin), 1024)
         folds = to_image(name + 'folds', body.image('body', 'normal'), 1024, True)
         worn = {}
         for kind, f, t in body.faces:
