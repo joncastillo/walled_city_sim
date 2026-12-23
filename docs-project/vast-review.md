@@ -10,3 +10,4 @@ No database login: every line below still needs its score, note and image record
 | shop-cold-drinks-card | 76.0% | No change: enamel card on the drinks cabinet is sharp and seated |
 | shop-wahsing-telephone | 80.0% | Replaced broken dial model with a modelled bakelite telephone (code committed in b5d005c) |
 | shop-jar-plum | 77.0% | Faceted gems replaced with heaped wrinkled salted plums |
+| shop-jar-peel | 75.0% | Heaped curled peel strips with orange skin and pale pith |
