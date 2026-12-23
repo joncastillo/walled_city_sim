@@ -246,3 +246,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-floor | 82.0% | tile-by-tile colour, cement repairs, lifted and cracked tiles, walked paths, heel scuffs at the treadles, grime banks, snipped threads and scraps; DB record pending |
 | b1-3f-sewing-tubelight | 78.0% | tubes wash the ceiling, walls and floor near them (wearShine in weather.ts), blackened tube ends, pull cord; DB record pending |
 | b1-3f-sewing-tvshelf | 83.0% | mains lead looped to a round-pin socket and plug, clipped aerial feed up the wall, crochet cloth and paper flowers on the set, dead lead removed; DB record pending |
+| b1-3f-sewing-wall-east | 82.0% | clumped peeling with lifted lips, rain runs under both sills, cement repairs, grime packed in corners and under the slab; DB record pending |

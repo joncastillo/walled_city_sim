@@ -241,7 +241,37 @@ const tubes = `
   }
 `
 
-const skins: Record<string, string> = { 'sh3-ceil': ceiling + tubes, 'sh3-floor': floor + tubes, 'sh3-wall': tubes }
+// The four walls share one finish, so each is told apart by where it stands and marked in its own way.
+const walls = `
+  float h = wearAt.y - 8.32;
+  float east = step(-1.68, wearAt.x), west = step(wearAt.x, -8.28);
+  float north = step(wearAt.z, -1.96) * (1. - east) * (1. - west), south = step(1.74, wearAt.z) * (1. - east) * (1. - west);
+  float broad = wFbm(wearAt * 1.6 + 9.), ragged = (wFbm(wearAt * 23.) - .5) * .2, fine = wFbm(wearAt * 41.);
+  // Grime packed into the upright corners and under the slab, wider in some places than others.
+  float corner = min(min(wearAt.x + 8.35, -1.6 - wearAt.x), 9.) * (1. - east) * (1. - west) + 9. * max(east, west);
+  corner = min(corner, 9. * max(north, south) + min(wearAt.z + 2.03, 3.05 - wearAt.z) * max(east, west));
+  float nook = 1. - smoothstep(.0, .42, corner + (wFbm(wearAt * vec3(9., 4., 9.)) - .5) * .5);
+  float top = smoothstep(2.1, 2.52, h + (broad - .5) * .7);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .36, .27), max(nook * .8, top * .65));
+  if (east > .5) {
+    // Peeling in clumps: whole stretches gone to the plaster, others still sound.
+    float clump = smoothstep(.45, .68, wFbm(wearAt * 1.15 + 27.));
+    float field = wFbm(wearAt * 5.2 + 2.) + ragged + .16 * clump;
+    float gone = smoothstep(.715, .722, field), lip = smoothstep(.693, .715, field) * (1. - gone);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.25, .18, .095) * (.5 + .8 * fine + .5 * wFbm(wearAt * 9.)), gone * .92);
+    diffuseColor.rgb *= 1. + .45 * lip;
+    wearBump += -.004 * gone + .003 * lip;
+    // Rain has got in at both windows and run down from the sills.
+    float below = (1. - smoothstep(.82, .9, h)) * max(1. - smoothstep(.25, .7, abs(wearAt.z + .9)), 1. - smoothstep(.3, .8, abs(wearAt.z - 1.5)));
+    float run = smoothstep(.5, .72, wFbm(vec3(wearAt.z * 26., h * 1.4, 3.)));
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.46, .33, .2), below * run * smoothstep(-.1, .75, h));
+    float patching = smoothstep(.66, .668, wFbm(wearAt * 2.4 + 61.) + (wNoise(wearAt * 36.) - .5) * .05);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .19, .17) * (.7 + .6 * fine), patching);
+    wearBump += .005 * patching;
+  }
+`
+
+const skins: Record<string, string> = { 'sh3-ceil': ceiling + tubes, 'sh3-floor': floor + tubes, 'sh3-wall': walls + tubes }
 
 export function wearWorkshop(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
