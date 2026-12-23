@@ -1,10 +1,11 @@
+import { washBowl } from './wash-bowl'
 import { makerMark, outletGlaze, tankGlaze } from './tank-glaze'
 import { pailWater } from './wash-water'
 import * as T from 'three'
 import { box, rod } from '../../../../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
 
-import { handwheel, nozzle, rolledBasin, showerPlate } from '../../../../../../../components/plumbing/wash-fittings/index'
+import { handwheel, nozzle, showerPlate } from '../../../../../../../components/plumbing/wash-fittings/index'
 import { glazePan } from './wash-pan'
 import { towelRail, washStand } from './wash-wall'
 
@@ -53,7 +54,7 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
 export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, bay: number) {
   washStand(g, wall, y, z, bay)
   const x = wall - .14, steel = metal('#796e5b')
-  rolledBasin(g, x, y + .82, z, false, bay)
+  washBowl(g, x, y + .82, z, bay)
   // Keep both stays clear of the outlet. A short shoe meets the
   // underside at the 66 mm radius of the basin's flat foot.
   for (const dz of [-.055, .055]) {
