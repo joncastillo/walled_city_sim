@@ -567,7 +567,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const throat: Spot = () => bones.head.localToWorld(v(-.085, -.13, -.075))
   act('fan himself and rest', 'home', 7, [
     // Fans himself, chin up to the breeze.
-    [.9, { ...perched, L: own(-.2, 1.36, -.29), turnL: mine('L', [.5, .85, -.15], [.3, -.1, 1]), lean: .07, nod: .14, hip: -.07, tilt: -.16, look: .15, brows: .6, smile: .55, gripL: .12 }],
+    [.9, { ...perched, L: own(-.155, 1.43, -.235), turnL: mine('L', [.55, .8, -.1], [.4, -.1, 1]), lean: .07, nod: .14, hip: -.07, tilt: -.16, look: .15, brows: .6, smile: .55, gripL: .12 }],
     [2.6, { tilt: .12, hip: -.05, nod: .18 }],
     // Dabs the side of his neck, head laid over, hip the other way.
     [3.35, { L: throat, turnL: mine('L', [.3, .9, .3], [1, -.3, .2]), tilt: .36, hip: .08, look: -.3, nod: .02, lean: 0, brows: .3, smile: .3 }],
@@ -581,7 +581,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // A loose wrist for a fan, in three quick bursts.
       const fan = ease((t - .9) / .25) * ease((2.7 - t) / .25) * (.45 + .55 * Math.abs(Math.cos((t - .9) * 3.5)))
       rock('L', pose, .95 * Math.sin(t * 15) * fan)
-      shake('L', pose, .035 * Math.sin(t * 15) * fan, 0, .012 * Math.cos(t * 15) * fan)
+      shake('L', pose, .042 * Math.sin(t * 15) * fan, 0, .012 * Math.cos(t * 15) * fan)
       // Two dabs, then a turn of the hand to see the other side of the nails.
       const dab = ease((t - 3.35) / .15) * ease((4.15 - t) / .15)
       shake('L', pose, -.018 * Math.max(0, Math.sin((t - 3.35) * 11)) * dab, 0, 0)
