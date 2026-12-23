@@ -170,14 +170,14 @@ for z in (-.836, -1.674):
     box((.1, 2.05, .012), (EAST + .05, Y + 1.025, z), trim, scale=.8, bevel=.002)
 box((.1, .012, .85), (EAST + .05, Y + 2.044, -1.255), trim, scale=.8, bevel=.002)
 # The corner door stands open against its jamb, painted on both faces, in a frame on both sides of the wall.
-leaf(-7.63, HOMEN - .12, HOMEN - .93, .064, (1, -1), 2.0)
-for z in (HOMEN + .014, HOMEN - .134):
+leaf(-7.63, HOMEN - .123, HOMEN - .93, .064, (1, -1), 2.0)
+for z in (HOMEN + .014, HOMEN - .130):  # 4 mm proud of the wall face, or the two flicker
     for x in (-7.685, -6.765):
         box((.07, 2.11, .028), (x, Y + 1.055, z), trim, scale=.8, bevel=.008)
     box((.99, .07, .028), (-7.225, Y + 2.085, z), trim, scale=.8, bevel=.008)
 for x in (-7.644, -6.806):
-    box((.012, 2.05, .12), (x, Y + 1.025, HOMEN - .06), trim, scale=.8, bevel=.002)
-box((.85, .012, .12), (-7.225, Y + 2.044, HOMEN - .06), trim, scale=.8, bevel=.002)
+    box((.012, 2.05, .116), (x, Y + 1.025, HOMEN - .06), trim, scale=.8, bevel=.002)
+box((.85, .012, .116), (-7.225, Y + 2.044, HOMEN - .06), trim, scale=.8, bevel=.002)
 doors = list(parts)
 parts.clear()
 

@@ -43,6 +43,8 @@ import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { objectTap } from '../apps/object-tap'
+import { objectInspect } from './object-inspect'
+import { showActivity } from './activity'
 import { controls } from '../apps/controls'
 import { cameraBoom } from '../engine/boom'
 import { startAt } from '../world/kowloon/starts'
@@ -137,6 +139,8 @@ export async function explore(
     if (objects.busy) return
     return objects.pick(ray)
   })
+  objectInspect(canvas, camera, scene, objects.title, at => placeAt(at.x, at.z, at.y))
+  void showActivity(document.getElementById('panel')!)
   const scurry = vermin(scene, low)
 
   const shadow = new T.Mesh(
