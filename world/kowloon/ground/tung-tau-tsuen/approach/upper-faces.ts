@@ -3,6 +3,7 @@ import * as T from 'three'
 import { box, glow } from '../../../../../engine/objects'
 import { windowPane } from '../../../../../components/architecture/window-pane'
 import { weatherFace, type Sill } from './weathered-face'
+import { upperExtras } from './passage-extras'
 import { passageRiser } from './riser'
 import { passageLedge } from './ledge'
 import { gateHalfWidth as half } from '../shops/plan'
@@ -34,6 +35,7 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
       sills.push({ u: s*(-(i+.5)*width+length/2), y: 3.36+floor*2.7, width: 1.36 })
     weatherFace(age, length, height+2.6, 2.7, sills, run*10+s+1)
     g.add(tag(age, 'road-passage-upper-walls'))
+    about(g, 'road-passage-upper-walls', () => upperExtras(g, s, count, width, run))
     for (let i=0; i<count; i++) {
       const z = -(i+.5)*width
       about(g, 'road-passage-ledge', () => { const lip = .23 + ((run+i+s)%3)*.11

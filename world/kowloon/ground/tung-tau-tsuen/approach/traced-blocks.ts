@@ -6,6 +6,7 @@ import { wallWear } from './wall-wear'
 import { weatherFace, type Sill } from './weathered-face'
 import { crossbar } from './crossbar'
 import { passageLamp, windowFittings } from './window-fittings'
+import { faceExtras } from './passage-extras'
 import { approachLots, centerAt, firstTurn, lastTurn, points } from './plan'
 
 type Corner = { x: number, z: number }
@@ -100,6 +101,10 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
       const low = new T.Group()
       wallWear(low, length, [], index * 50 + i)
       for (const part of [...low.children]) face.add(tag(part, 'road-passage-walls'))
+      const up = new T.Group(), foot = new T.Group()
+      faceExtras(up, foot, length, lot.height, index * 50 + i)
+      for (const part of [...up.children]) face.add(tag(part, 'road-passage-upper-walls'))
+      for (const part of [...foot.children]) face.add(tag(part, 'road-passage-walls'))
       shell.add(face)
     }
   }

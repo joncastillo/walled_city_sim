@@ -1,3 +1,4 @@
+import { lowerExtras } from './passage-extras'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../../engine/objects'
@@ -124,6 +125,7 @@ export function approach(shell: T.Group) {
       // Bills go on the bare strip at the far end of every other bay.
       wallWear(face, length, Array.from({ length: count }, (_, j) => side * (length / 2 - (j + .93) * span)).filter((_, j) => j % 2 === 0), i * 3 + side)
       g.add(tag(face, 'road-passage-walls'))
+      about(g, 'road-passage-walls', () => lowerExtras(g, length, side))
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
         const x = side * half
