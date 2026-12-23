@@ -26,7 +26,7 @@ export const blockZ = westRecess.start + .34
 export const fixtures = [
   westCrate,
   // The fallen roof sheet against the west wall (fallen-services.ts).
-  [-1.5, -.92, 4.32, 5.72],
+  [-1.5, -.92, 5.06, 6.46],
   [1.02, 1.5, 3.1, 3.95],
   [-1.37, 1.46, 8.63, 9.14],
   [-1.5,-.7,westRecess.start,westRecess.end],

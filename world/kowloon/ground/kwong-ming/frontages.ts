@@ -79,7 +79,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
       box(g,[x,head/2,z],[length,head,jamb],washed)
     box(g,[x,head+lintel/2,wellZ],[length,lintel,width],stained)
     box(g,[x,-.052,wellZ],[length,.112,width-2*jamb],patched)
-    box(g,[east-.07,2.983,wellZ],[.14,.834,width],stained)
+    box(g,[east-.07,2.983,wellZ],[.14,.83,width],stained)
     // Return the southern jamb to the squared wall of Mei's lot.
     box(g,[x,1.282,(south+cleared.north)/2],[length,2.564,cleared.north-south],patched)
   })
