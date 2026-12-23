@@ -48,21 +48,54 @@ function signal(lit: 0 | 1 | 2) {
 }
 
 // The short post at the corner of the pavement: white above, yellow below.
+// A square column with rounded corners, standing on the ground: the plan is side by deep, the height is given.
+function column(side: number, deep: number, round: number, height: number) {
+  const s = new T.Shape(), x = side / 2, z = deep / 2
+  s.moveTo(-x + round, -z); s.lineTo(x - round, -z); s.quadraticCurveTo(x, -z, x, -z + round); s.lineTo(x, z - round); s.quadraticCurveTo(x, z, x - round, z)
+  s.lineTo(-x + round, z); s.quadraticCurveTo(-x, z, -x, z - round); s.lineTo(-x, -z + round); s.quadraticCurveTo(-x, -z, -x + round, -z)
+  return new T.ExtrudeGeometry(s, { depth: height, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2)
+}
+
+// The fat kerb marker of P03: a square concrete post a third of a metre wide, yellow below and white above, scuffed
+// where bumpers have caught it.
 function kerbPost() {
-  const g = new T.Group(), k = kit(g)
-  k.tube(tone('#d6a726', .7, 2), 0, .3, 0, .095, .1, .6)
-  k.tube(tone('#e4e1d6', .7, 2), 0, .82, 0, .095, .095, .44)
-  k.add(new T.SphereGeometry(.095, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), tone('#e4e1d6', .7), 0, 1.04, 0)
+  const g = new T.Group(), k = kit(g), side = .3
+  const paint = (colour: string, seed: number) => new T.MeshStandardMaterial({ roughness: .85, map: drawn(128, 128, c => {
+    c.fillStyle = colour; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 70; i++) { const u = (i * 53 + seed * 17) % 128, v = (i * 31 + seed * 7) % 128; c.fillStyle = i % 3 ? 'rgba(40,34,26,.16)' : 'rgba(255,255,245,.14)'; c.fillRect(u, v, 2 + i % 9, 1 + i % 3) }
+    // Chips down to the grey concrete and a dirty foot.
+    for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(120,116,108,.8)'; c.fillRect((i * 41 + seed * 29) % 120, (i * 67 + seed) % 120, 3 + i % 6, 2 + i % 4) }
+    const foot = c.createLinearGradient(0, 128, 0, 96); foot.addColorStop(0, 'rgba(30,26,20,.5)'); foot.addColorStop(1, 'rgba(30,26,20,0)'); c.fillStyle = foot; c.fillRect(0, 96, 128, 32)
+  }) })
+  k.add(column(side, side, .05, .58), paint('#cf9c22', 3), 0, 0, 0)
+  k.add(column(side, side, .05, .46), paint('#e2dfd4', 5), 0, .58, 0)
+  k.add(column(side - .04, side - .04, .06, .03), paint('#d6d3c8', 7), 0, 1.04, 0)
   return g
 }
 
+// The orange street bin of P03: a boxy body with rounded corners, a hooded top with a dark mouth on the road side and
+// on the pavement side, on a steel post. The white panel's lettering cannot be read in the photograph and is left off.
 function litterBin() {
-  const g = new T.Group(), k = kit(g), orange = tone('#d2611f', .6, 2)
-  k.box(orange, 0, .5, 0, .46, .8, .36)
-  k.box(tone('#b9521a', .6), 0, .93, 0, .5, .08, .4)
-  k.box(tone('#1b1a18', .9), 0, .72, -.181, .32, .1, .01)
-  k.box(tone('#ece7d6', .8), 0, .45, -.181, .3, .14, .008)
-  for (const s of [-1, 1]) k.box(tone('#3a3a38', .7), s * .16, .05, 0, .06, .1, .3)
+  const g = new T.Group(), k = kit(g), orange = new T.MeshStandardMaterial({ roughness: .55, map: drawn(128, 128, c => {
+    c.fillStyle = '#d4601c'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 60; i++) { c.fillStyle = i % 2 ? 'rgba(60,24,8,.14)' : 'rgba(255,214,170,.12)'; c.fillRect((i * 47) % 128, (i * 29) % 128, 1 + i % 3, 6 + i % 20) }
+    // Sun-bleached shoulders and a grimy lower edge.
+    const fade = c.createLinearGradient(0, 0, 0, 128); fade.addColorStop(0, 'rgba(255,220,180,.2)'); fade.addColorStop(.3, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(40,20,8,.35)'); c.fillStyle = fade; c.fillRect(0, 0, 128, 128)
+  }) })
+  const dark = tone('#141312', .95), steel = tone('#4a4c4a', .6, 2)
+  k.tube(steel, 0, .2, .12, .03, .03, .4)
+  k.tube(steel, 0, .01, .12, .09, .09, .02)
+  k.add(column(.44, .36, .07, .56), orange, 0, .2, 0)
+  // The hood: a short wall with the mouths, then a rounded cap.
+  k.add(column(.46, .38, .08, .16), orange, 0, .76, 0)
+  const cap = k.add(new T.CylinderGeometry(.19, .19, .46, 16, 1, false, 0, Math.PI), orange, 0, .92, 0)
+  cap.rotation.z = Math.PI / 2; cap.rotation.y = Math.PI / 2; cap.scale.set(1, 1, .55)
+  for (const s of [-1, 1]) {
+    k.box(dark, 0, .84, s * .186, .3, .1, .012)
+    k.box(orange, 0, .9, s * .2, .34, .02, .05) // a lip over each mouth
+  }
+  k.box(tone('#ece7d6', .8, 2), 0, .5, -.183, .26, .16, .008)
+  k.box(tone('#b9521a', .6), 0, .21, 0, .46, .03, .38)
   return g
 }
 
@@ -128,10 +161,10 @@ export function roadKerbside(root: T.Group, blockers: Block[], low: boolean) {
   stand(hydrant(), 'road-hydrant', 29.4, kerb, .16, .16)
   stand(signal(0), 'road-signal-city', 37.6, kerb, .12, .12)
   stand(signal(0), 'road-signal-estate', 36.2, road.farKerb - .35, .12, .12, Math.PI)
-  stand(kerbPost(), 'road-kerb-post', 38.4, kerb, .11, .11)
+  stand(kerbPost(), 'road-kerb-post', 38.4, kerb, .16, .16)
   stand(kentSign(), 'road-kent-sign', 28.2, kerb, .09, .09)
   if (!low) {
-    stand(litterBin(), 'road-litter-bin', 36.4, kerb + .02, .26, .2)
+    stand(litterBin(), 'road-litter-bin', 36.85, kerb + .02, .26, .2)
     stand(clutter(), 'road-kerb-clutter', -27.5, road.kerb - .28, 1.1, .2)
     stand(hydrant(), 'road-hydrant-estate', -31, road.farKerb - .3, .16, .16, Math.PI)
     stand(litterBin(), 'road-litter-bin-estate', -1.5 - 3, road.farKerb - .34, .26, .2, Math.PI)

@@ -165,3 +165,14 @@ Scores are from a separate checker (Sonnet 5.6) against the photographs, out of 
 The six characters on the name squares and the two on the lorry are read by eye from a 640 px photograph and may be wrong.
 Where each object stands along the road is invented. The box lorries' windscreens sat behind the cab skin and were hidden;
 they are now 5 cm further out.
+
+### Refinement round 3 (2026-12-24)
+
+| Object | Before | Now | Worst fault left |
+| --- | --- | --- | --- |
+| Kerb post | 55 | 72 | stepped cap on top; paint too clean |
+| Dentist name squares | 58 | 66 | lettering heavier than the photo's brush; stands clear of the buildings |
+| Litter bin | 18 | 55 | hood is a plain half drum; no side frame |
+| Walker with a red bag | 35 | 52 | still a man for the photo's woman; bag too stiff |
+| Kerb railings | 45 | 45 | reads as short separate panels; the photo's is one long run with a curved end |
+| Red pillar hydrant | 22 | 32 | photo has a swan-neck head and a flared foot; ours is a plain dome |
