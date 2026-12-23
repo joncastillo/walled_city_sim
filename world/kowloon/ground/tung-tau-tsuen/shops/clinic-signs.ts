@@ -8,9 +8,11 @@ import { gateHalfWidth, bayWidth } from './plan'
 // lower overlapping signs. Fronts face along the street. The assignment
 // to these bays and the depth of each support are inferred.
 // doc is what a tap on the lettered faces is read as. See game/documentary/lines/road.json.
+// The brush face matches the hand-written boards of the time (see north-block/photo-signs.ts).
+const brush='"SignBrush", "DFKai-SB", "KaiTi", serif'
 const signs:(Board&{doc:string})[]=[
-  {doc:'road-sign-yeung-dentist',x:4.19,y:5.52,z:-2.61,width:.55,height:2.64,lines:['\u694a\u6c38\u5149\u7259\u79d1'],light:.58},
-  {doc:'road-sign-yeung-dentist',x:4.04,y:3.68,z:-2.20,width:1.26,height:.62,lines:['\u79d1\u3000\u7259','\u5149 \u6c38 \u694a']},
+  {doc:'road-sign-yeung-dentist',x:4.19,y:5.52,z:-2.61,width:.55,height:2.64,lines:['\u694a\u6c38\u5149\u7259\u79d1'],light:.58,tapered:true,font:brush,ink:'#171210'},
+  {doc:'road-sign-yeung-dentist',x:4.04,y:3.68,z:-2.20,width:1.26,height:.62,lines:['\u79d1\u3000\u7259','\u5149 \u6c38 \u694a'],tapered:true,font:brush,ink:'#171210'},
   {doc:'road-sign-hui-dentist',x:-2.5,y:5.56,z:-2.29,width:.58,height:2.50,lines:['\u8a31\u71be\u660c\u7259\u79d1'],light:.65},
   {doc:'road-sign-hui-dentist',x:-2.90,y:3.99,z:-2.46,width:1.18,height:.42,lines:['\u79d1\u7259\u660c\u71be\u8a31']},
   {doc:'road-sign-yeung-store',x:4.58,y:2.77,z:-1.83,width:1.34,height:.48,lines:['\u591a\u58eb\u660c\u6cf0\u694a'],ink:'#982f1c',light:1.2},

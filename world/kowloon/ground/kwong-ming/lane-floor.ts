@@ -1,5 +1,8 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { carrierBag } from '../../../../components/props/carrier-bag'
+import { scrapPipe } from '../../../../components/plumbing/scrap-pipe'
+import { openGutter } from '../../../../components/plumbing/open-gutter'
 import { lightGraphics } from '../../../../engine/quality'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { box, random, rod } from '../../../../engine/objects'
@@ -130,31 +133,16 @@ function ribbed(g: T.Group) {
 
 export function laneFloor(g: T.Group) {
   const iron = new T.MeshStandardMaterial({ color: '#34342f', roughness: .34, metalness: .75 })
-  const channel = new T.MeshStandardMaterial({ color: '#080907', roughness: .08, metalness: .1 })
-  const lip = new T.MeshStandardMaterial({ color: '#8b867a', roughness: .48,
-    map: speckle('#8d887b', ['#5d574a', '#aaa596', '#3e3a30'], 31, 900) })
   const slab = new T.MeshStandardMaterial({ color: '#b4b0a4', roughness: .55,
     bumpMap: grit(19), bumpScale: 1.4,
     map: speckle('#575349', ['#45423a', '#6b6658', '#3f3c34', '#605b4c'], 57, 5000) })
 
-  const kerb = speckle('#8d887b', ['#6d675a', '#a09b8d', '#57534a'], 31, 900)
-  kerb.repeat.set(12, 1)
-  const edge = new T.MeshStandardMaterial({ color: '#5c584f', roughness: .2, map: kerb })
-  // Gutter cut along the lane, left of centre, with a worn lip each side that never runs quite straight.
-  const run = (off: number, y: number, radius: number, material: T.Material, seed: number) => {
-    const points = Array.from({ length: 13 }, (_, i) => new T.Vector3(
-      -.2 + .016 * Math.sin(i * 1.3) + i * .005 + off + .005 * Math.sin(i * 5.3 + seed), y, -1.45 - i * .28))
-    const geo = new T.TubeGeometry(new T.CatmullRomCurve3(points), 60, radius, 7)
-    geo.translate(0, -y, 0).scale(1, radius > .03 ? .55 : .3, 1).translate(0, y, 0)
-    const m = new T.Mesh(geo, material)
-    g.add(m)
-  }
+  // Gutter along the lane, left of centre, that never runs quite straight.
   const gutter = g.children.length
-  run(0, -.014, .031, channel, 0)
-  run(-.05, -.004, .03, edge, 1)
-  run(.05, -.006, .027, edge, 4)
+  openGutter(g, Array.from({ length: 13 }, (_, i) => [-.2 + .016 * Math.sin(i * 1.3) + i * .005, -1.45 - i * .28] as [number, number]))
   for (const part of g.children.slice(gutter)) tag(part, 'lane-gutter')
-  tag(rod(g, [-.19, .012, -1.8], [-.17, .006, -2.6], .017, new T.MeshStandardMaterial({ color: '#545a58', roughness: .3 })), 'lane-gutter-pipe')
+  // A length of old supply pipe left lying in the drain.
+  tag(scrapPipe(g, [-.19, .021, -1.8], [-.17, .019, -2.6], .017, { sag: .014, seed: 11 }), 'lane-gutter-pipe')
 
   const cover = g.children.length
   // Round cover with rings of raised studs, rubbed bright on top.
@@ -202,19 +190,11 @@ export function laneFloor(g: T.Group) {
   const stubs = g.children.length
 
   // A grey pipe end poking out of the broken edge, and a crumpled clear bag.
-  rod(g, [-.12, .006, -1.72], [.07, .035, -1.4], .03, lip)
-  rod(g, [-.62, .045, -1.3], [-.2, .022, -1.12], .022, new T.MeshStandardMaterial({ color: '#8b8368', roughness: .45 }))
+  scrapPipe(g, [.07, .042, -1.4], [-.12, .02, -1.72], .03, { tone: '#7d7c74', seed: 21 })
+  scrapPipe(g, [-.62, .052, -1.3], [-.2, .03, -1.12], .022, { tone: '#8b8368', sag: .008, seed: 34 })
   for (const part of g.children.slice(stubs)) tag(part, 'lane-pipe-stub')
   const litter = g.children.length
-  const bag = new T.IcosahedronGeometry(.065, 1)
-  const p = bag.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const k = .72 + .5 * Math.abs(Math.sin(p.getX(i) * 97 + p.getY(i) * 53 + p.getZ(i) * 71))
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .11, p.getZ(i) * k * 1.15)
-  }
-  bag.computeVertexNormals()
-  const film = new T.Mesh(bag, new T.MeshStandardMaterial({ color: '#b09a98', roughness: .16, transparent: true, opacity: .38 }))
-  film.position.set(.2, .012, -1.55); g.add(film)
-  box(g, [.21, .024, -1.54], [.04, .002, .025], '#8a2a2a')
+  // It lies on top of the broken edge, which stands about 3 cm here.
+  carrierBag(g, [.2, .03, -1.55], { turn: .6 })
   for (const part of g.children.slice(litter)) tag(part, 'lane-plastic-bag')
 }

@@ -108,9 +108,9 @@
   ],
   "read": {
    "expression": "reading aloud, clear",
-   "en": "The calendar says September, and Monday.",
-   "yue": "月曆寫住九月、星期一。",
-   "tl": "Nakasulat sa kalendaryo: Setyembre, at Lunes.",
+   "en": "The calendar says Friday, the seventeenth of March, 1989.",
+   "yue": "月曆寫住一九八九年三月十七號，星期五。",
+   "tl": "Nakasulat sa kalendaryo: Biyernes, a-disisiyete ng Marso, 1989.",
    "source": "view; translated from the lettering drawn on it"
   }
  },

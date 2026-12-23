@@ -56,8 +56,8 @@ const fittings: Record<string, Fitting> = Object.fromEntries([acupunctureClinic,
 
 // Everything on a floor, placed in the building.
 export function furniture(floor: number): Item[] {
-  // The corner behind the stair shares its home's name: an attic there takes the fitting's items, any other its 'corner'.
-  return floorPlan(floor).flatMap(p => (p.room !== alcove || p.wall === 'closed' ? fittings[p.name]?.items ?? [] : fittings[p.name]?.corner ?? [])
+  // The corner behind the stair shares its home's name; it is furnished only as an attic.
+  return floorPlan(floor).flatMap(p => (fittings[p.room !== alcove ? p.name : p.wall === 'closed' ? p.name : '']?.items ?? [])
     .map(([kind, x, z, ...rest]): Item => [kind, p.x + x, p.z + z, ...rest]))
 }
 

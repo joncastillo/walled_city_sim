@@ -3,18 +3,23 @@
 -- A weekly budget is weekly_cap in tokens or weekly_usd in US dollars at API prices. Zero for both means no limit.
 -- hardware is what the contributor's computer reported at its last claim, with the number of agents it suits.
 -- agents is how many may work side by side. Zero lets the script decide. Each agent claims under its own slot number.
+-- nick is the name others see. It is not the username, and the person changes it in their settings.
+-- avatar is the picture others see: face:SEED for a chosen cartoon, a stored file name for the person's own picture,
+-- or empty for the cartoon made from their record. avatar_new is an uploaded picture that waits for the owner.
 CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
   token_hash TEXT NOT NULL UNIQUE, weekly_cap INTEGER NOT NULL DEFAULT 0, tools TEXT NOT NULL DEFAULT '',
   blocked INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}',
-  weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT, agents INTEGER NOT NULL DEFAULT 0, user_id INTEGER);
+  weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT, agents INTEGER NOT NULL DEFAULT 0, user_id INTEGER,
+  nick TEXT, avatar TEXT NOT NULL DEFAULT '', avatar_new TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
 -- previous is an image address from before the work. needs is any, claude or codex.
+-- step is what the contributor's computer is doing with the task now (see STEPS in api.js), and step_at when that began.
 -- requires holds the least a computer must have: {"ram":16,"vram":8,"disk":20,"programs":["blender"]}, sizes in gigabytes.
 CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief TEXT NOT NULL,
   needs TEXT NOT NULL DEFAULT 'any', previous TEXT, state TEXT NOT NULL DEFAULT 'open',
   contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL,
-  requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0);
+  requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0, step TEXT, step_at TEXT);
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
 -- Agents the owner runs outside the queue report in here every few minutes, so the game can say how many are at work.
 -- doing is what the source says it is working on, done whether that is finished, and at when that last changed.

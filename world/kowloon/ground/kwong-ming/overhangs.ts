@@ -1,5 +1,7 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { angleRail } from '../../../../components/plumbing/canopy'
+import { aged } from '../../../../materials/oxidation'
 import { box } from '../../../../engine/objects'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 import { northEdge, southEdge } from '../../survey/map'
@@ -8,13 +10,14 @@ import { skyGaps } from './sky-gaps'
 const steel = '#413c35'
 
 function serviceRack(g: T.Group) {
+  const iron = aged(steel)
   // Narrow cross rails carry the existing cable and pipe hangers.
   for (let z = 5.5; z > northEdge; z -= 2.5)
-    box(g, [0, 3.354, z], [3.08, .088, .066], steel)
+    angleRail(g, [0, 3.354, z], 3.08, .088, .066, iron)
   for (let i = 0; couplingAt(i) < 20; i += 2) {
     const z = couplingAt(i) - 12
     if (z > northEdge && z < southEdge)
-      box(g, [0, 3.348, z], [3.06, .076, .098], steel)
+      angleRail(g, [0, 3.348, z], 3.06, .076, .098, iron)
   }
 }
 

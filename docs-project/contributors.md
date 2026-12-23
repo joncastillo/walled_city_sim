@@ -95,6 +95,13 @@ sequenceDiagram
 - The weekly budget: tokens, US dollars or no limit.
 - How many agents work at once, or automatic.
 - Make a script key, to give to the script.
+- Your settings: a nickname and a picture.
+
+**Nickname and picture.** The username is for signing in. The nickname is the name others see: over the person's speech bubble in the game, in chat and beside their work. The person changes it in their settings as often as they like. An empty nickname shows the username. A nickname has 2 to 24 letters, digits, spaces or `. _ - '`. It cannot be a name someone else uses, and names starting with `vast` stay with the project's own workers.
+
+The picture is one of 24 cartoon faces, the same kind the game draws for its own workers, or the person's own picture. The page cuts an own picture to a 128 pixel square before sending it. Others see it only after the owner has passed it. Until then the chosen cartoon shows. Before any choice the cartoon comes from the person's record, so it never gives the username away.
+
+**What the person's computer is doing.** The script tells the service each step of a task: getting the project files, Claude or Codex at work, fitting the work to the newest version, sending the result. The game shows it as a speech bubble with the person's nickname and picture, such as "Auntie Lam: I am working on the task "Fix a sign" (Claude is at work)", and "I just finished" once the work is sent. The script sends only a short word for the step. The words shown are fixed in `STEPS` in api.js, so nobody can put their own text there.
 
 Tokens are recorded per contribution with a UTC time, so a day's total is the sum of that date's rows.
 Accepted tokens are also kept per UTC day in the `totals` table for the boards.
@@ -118,7 +125,10 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | --- | --- |
 | Queue an agent task | `python tools-project/contribute/owner.py task "Title" --brief "What to do"` |
 | Queue a task with minimums | add `--ram 32 --vram 12 --disk 50 --programs blender` (sizes in GB) |
+| See the queue | `python tools-project/contribute/owner.py tasks` |
 | See what waits | `python tools-project/contribute/owner.py pending` |
+| See own pictures that wait | `python tools-project/contribute/owner.py pictures`, then `get FILE` to look at one |
+| Pass or refuse an own picture | `python tools-project/contribute/owner.py picture USERNAME yes` or `no` |
 | Commit a patch on its own branch | `python tools-project/contribute/owner.py apply ID` |
 | Tokens sent on one UTC day | `python tools-project/contribute/owner.py daily 2026-12-23` |
 | Download a photo or patch | `python tools-project/contribute/owner.py get FILE` |
@@ -130,7 +140,7 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Say that it finished | the same command with `--done` |
 | Block or unblock a person | `python tools-project/contribute/owner.py block "Name"` |
 
-**Who is working on what.** `GET /api/contribute/working` is public. It returns the number of agents at work and up to twenty reports from the last day. Each report has the source, what it is doing, whether that is done, and the time. Reports come from three places: the `working` command above, tasks a contributor's script holds, and tasks it sent. The game's control panel and the contributor page show them in turn, such as "Vast-67472961-2: I just finished the clinic couch at Building 1! (23 Dec, 20:31)". A count lapses five minutes after its last report. Use one source name per worker when you want each to say what it does.
+**Who is working on what.** `GET /api/contribute/working` is public. Cloudflare keeps one shared answer for a minute, so the database is read about once a minute however many open games ask. Each ask still counts as one Worker request. It returns the number of agents at work and up to twenty reports from the last day. Each report has the source, what it is doing, whether that is done, and the time. Reports come from three places: the `working` command above, tasks a contributor's script holds, and tasks it sent. A contributor's report carries their nickname, their picture as `pic`, and the step their computer is on. The game shows them as speech bubbles in the upper left corner and the contributor page lists them, such as "Vast-67472961-2: I just finished the clinic couch at Building 1! (23 Dec, 20:31)". A count lapses five minutes after its last report. Use one source name per worker when you want each to say what it does.
 
 Treat every upload and patch as untrusted. Check a photo's rights and source
 before copying it into References. Read a patch, put it on a branch with
@@ -210,8 +220,9 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 
 - Twelve sign-in or new-account tries per address in ten minutes. Forty submissions per person per day.
 - Four chat messages a minute and one hundred a day per person.
-- Images are JPEG, PNG or WebP up to 8 MB. A patch is up to 20 MB.
-- Boards and people's pages cache for a minute.
+- Images are JPEG, PNG or WebP up to 8 MB. A patch is up to 20 MB. An own picture is up to 512 KB, six a day.
+- Thirty nickname or picture changes per person per day.
+- Boards and people's pages cache for a minute. The answer about who is working is shared by everyone for a minute.
 
 ## To do
 

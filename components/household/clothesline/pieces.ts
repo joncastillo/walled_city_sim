@@ -10,6 +10,8 @@ const cloth: Record<string, RegExp> = {
   'br-dresses': /^br-(robe|seam|pillow|greensilk|frog)/, 'br-partitions': /^br-(curtain|hem|sash)/,
   'sh2-window-east': /^sh2-cloth/, 'sh2-window-south': /^sh2-cloth/,
   // The acupuncturist's home (tools-project/blender/b1/acu.py).
+  // Mei's washing (tools-project/blender/b1/mei-wash.py): the cloth sways, hangers and clips stay.
+  'mei-wash-a': /^sw-mg-/, 'mei-wash-b': /^sw-mg-/, 'mei-wash-cage': /^sw-mg-/, 'mei-wash-nail': /^sw-mg-/, 'mei-wash-rag': /^sw-mg-/,
   'acu-curtain': /^curtain/, 'acu-pole': /^sw-(?!steel|wood)/, 'acu-line': /^sw-(?!steel|wood)/,
 }
 

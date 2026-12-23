@@ -100,7 +100,7 @@ test('a photo needs a description and a source, and stays private until accepted
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 200)
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 404)
   assert.equal((await call('GET', 'file/' + row.image)).status, 200)
-  assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows, [{ name: 'Photo_Giver', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
+  assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows.map(({ pic, ...row }) => row), [{ name: 'Photo_Giver', shown: 'Photo_Giver', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
 })
 
 test('a private photo counts but is never shown', async () => {
@@ -348,6 +348,59 @@ test('the game can ask how many agents are at work', async () => {
   assert.equal((await said({ source: 'vast-1', agents: 1, doing: 'the clinic couch at Building 1', done: true }, '2026-12-23T10:20:00.000Z')).at.slice(11, 16), '10:20')
   const later = (await call('GET', 'working', { at: '2026-12-23T10:21:00.000Z' })).data
   assert.deepEqual([later.agents, later.reports[0].done, later.reports[0].at.slice(11, 16)], [1, true, '10:20'])
+})
+
+test('a contributor shows under a nickname and a picture, and their computer says what it does', async () => {
+  const { call, join } = site(), token = await join('Night_Shift'), other = await join('Day_Shift')
+  const set = async (body, who = token) => call('POST', 'profile', { token: who, body })
+  // A nickname is not the username. It must be free, well formed and not a name the project keeps.
+  assert.deepEqual([(await set({ nick: 'x' })).status, (await set({ nick: 'Vast-123' })).status, (await set({ nick: 'day_shift' })).status, (await set({})).status], [400, 400, 409, 400])
+  const me = (await set({ nick: '  Auntie   Lam ' })).data
+  assert.deepEqual([me.name, me.nick, me.shown], ['Night_Shift', 'Auntie Lam', 'Auntie Lam'])
+  assert.equal((await set({ nick: 'auntie lam' }, other)).status, 409)
+  // Until a picture is chosen, the cartoon comes from the record, not from the username.
+  assert.match(me.pic, /^face:[0-9a-f]{8}$/)
+  assert.equal((await set({ face: 'f7' })).data.pic, 'face:f7')
+  assert.equal((await set({ face: '<svg>' })).status, 400)
+  // The person's own picture waits for the owner. Until then only they can open it, and others still see the cartoon.
+  const sent = await call('POST', 'avatar', { token, form: fields({ image: png }) })
+  assert.equal(sent.status, 201)
+  const name = sent.data.avatar_new
+  assert.deepEqual([(await call('GET', 'file/' + name)).status, (await call('GET', 'file/' + name, { token })).status, (await call('GET', 'file/' + name, { token: other })).status], [401, 200, 401])
+  assert.deepEqual((await call('GET', 'avatars', { token: 'owner-key' })).data, [{ name: 'Night_Shift', nick: 'Auntie Lam', avatar_new: name }])
+  assert.equal((await call('GET', 'me', { token })).data.pic, 'face:f7')
+  assert.equal((await call('POST', 'avatars', { token: 'owner-key', body: { name: 'Night_Shift', accept: true } })).status, 200)
+  assert.deepEqual([(await call('GET', 'me', { token })).data.pic, (await call('GET', 'file/' + name)).status], [name, 200])
+  assert.equal((await call('POST', 'avatars', { token: 'owner-key', body: { name: 'Night_Shift', accept: true } })).status, 404)
+  // The bubbles in the game show the nickname and picture, and what the computer is doing with its task.
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Fix a sign', brief: 'Correct the lettering on the tea shop sign.' } })
+  assert.deepEqual((await call('GET', 'tasks', { token: 'owner-key' })).data.states, { open: 1 })
+  const task = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
+  assert.deepEqual([(await call('POST', 'step', { token, body: { task: task.id, step: 'dance' } })).status, (await call('POST', 'step', { token: other, body: { task: task.id, step: 'claude' } })).status], [400, 404])
+  await call('POST', 'step', { token, at: '2026-12-23T10:02:00.000Z', body: { task: task.id, step: 'claude' } })
+  const report = async at => (await call('GET', 'working', { at })).data.reports[0]
+  assert.deepEqual(await report('2026-12-23T10:03:00.000Z'), { source: 'Auntie Lam', pic: name, doing: 'the task "Fix a sign" (Claude is at work)', done: false, at: '2026-12-23T10:02:00.000Z' })
+  await call('POST', 'submit', { token, at: '2026-12-23T10:09:00.000Z', form: fields({ task: task.id, model: 'claude-sonnet-5-6', tokens: '900', link: pr }) })
+  assert.deepEqual(await report('2026-12-23T10:10:00.000Z'), { source: 'Auntie Lam', pic: name, doing: 'the task "Fix a sign"', done: true, at: '2026-12-23T10:09:00.000Z' })
+  // Chat names the nickname too. An emptied nickname goes back to the username.
+  await call('POST', 'chat', { token, body: { text: 'Hello from the night shift' } })
+  assert.deepEqual((({ name, shown, pic }) => [name, shown, pic])((await call('GET', 'chat')).data.messages[0]), ['Night_Shift', 'Auntie Lam', name])
+  assert.equal((await set({ nick: '' })).data.shown, 'Night_Shift')
+})
+
+test('everyone who asks within a minute gets one shared answer about who is working', async () => {
+  const { call } = site(), kept = new Map()
+  // What Cloudflare's edge store does, in small: keep an answer under its address and hand back copies.
+  globalThis.caches = { default: { match: async key => kept.get(key.url)?.clone(), put: async (key, answer) => void kept.set(key.url, answer) } }
+  try {
+    const agents = async () => (await call('GET', 'working')).data.agents
+    assert.equal(await agents(), 0)
+    await call('POST', 'working', { token: 'owner-key', body: { source: 'b1', agents: 3 } })
+    // The kept answer is given again without reading the database. Once the store lets go of it, the new count shows.
+    assert.deepEqual([await agents(), kept.size], [0, 1])
+    kept.clear()
+    assert.equal(await agents(), 3)
+  } finally { delete globalThis.caches }
 })
 
 test('ways to give are listed only when the owner has set some', async () => {

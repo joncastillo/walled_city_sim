@@ -1,7 +1,7 @@
 import { checkWing } from '../../../../tools-project/check-wing'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
-import { box } from '../../../../engine/objects'
+import { box, rod } from '../../../../engine/objects'
 import trace from '../../survey/trace.json'
 import { register } from '../../buildings/kwong-wing/site'
 
@@ -22,6 +22,27 @@ function within(ring: { x: number, z: number }[], x: number, z: number) {
     if ((a.z > z) !== (b.z > z) && x < a.x + (z - a.z) / (b.z - a.z) * (b.x - a.x)) inside = !inside
   }
   return inside
+}
+
+// A welded cage standing off the wall: a flat iron frame on stubs, round bars, two rails and a floor of slats
+// where pots and washing end up. No two were made alike.
+function windowCage(edge: T.Group, x: number, y: number, seed: number) {
+  const from = edge.children.length, iron = seed % 3 ? '#4a423a' : '#5a3a28', frame = seed % 4 ? '#3a352f' : '#48554a'
+  const deep = .14 + (seed % 3) * .045, front = -deep, w = .54, low = y - .57, high = y + .57
+  for (const side of [-w, w]) {
+    box(edge, [x + side, y, front], [.028, 1.17, .016], frame)
+    for (const at of [low + .02, high - .02]) rod(edge, [x + side, at, -.02], [x + side, at, front], .011, frame, 5)
+  }
+  for (const at of [low, y - .18 + (seed % 2) * .12, high]) box(edge, [x, at, front - .004], [w * 2 + .03, .024, .012], frame)
+  const bars = 6 + seed % 3
+  for (let i = 1; i < bars; i++) {
+    const bx = x - w + i * w * 2 / bars
+    rod(edge, [bx, low, front], [bx, high, front], .0095, iron, 5)
+  }
+  for (let i = 0; i < 3; i++) box(edge, [x, low - .004, -.03 - i * (deep - .04) / 2], [w * 2, .008, .028], iron)
+  // A lifted corner brace on some.
+  if (seed % 5 < 2) rod(edge, [x - w, low, front - .012], [x + w, y - .18, front - .012], .008, iron, 5)
+  for (const part of edge.children.slice(from)) tag(part, 'lane-upper-grating')
 }
 
 export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string, T.Group>) {
@@ -64,10 +85,7 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
             lamp ? 'lane-lit-window' : 'lane-upper-window')
           tag(box(edge, [x, y - .615, -.078], [1.17, .08, .156], '#777667'), 'lane-upper-sill')
           if (Math.abs(a.x + dx * x / length) > 2) continue
-          for (const offset of [-.25, 0, .25])
-            tag(box(edge, [x + offset, y, -.055], [.028, 1.15, .034], '#413c35'), 'lane-upper-grating')
-          for (const offset of [-.2, .2])
-            tag(box(edge, [x, y + offset, -.073], [1.05, .03, .027], '#413c35'), 'lane-upper-grating')
+          windowCage(edge, x, y, level * 7 + k * 5 + index * 3)
         }
       }
     }
