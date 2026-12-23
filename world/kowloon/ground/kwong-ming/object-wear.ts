@@ -10,6 +10,7 @@ export type Mark = [Kind, number, number, number, number, number, number?]
 export const objectMarks: Record<string, Mark[]> = {
   'lane-fold-gate': [['bits', 0.55, 0.01, -5.07, 0.3, 1.25], ['floor', 0.66, 0.009, -5.07, 0.3, 1.3]],
   'lane-gate-metal': [['bits', 0.45, 0.01, -21.45, 0.42, 2.0], ['floor', 0.6, 0.009, -21.45, 0.45, 2.1]],
+  'lane-iron-frames': [['bits', -0.2, 0.01, -26.8, 0.5, 1.6], ['wet', -0.3, 0.009, -26.7, 0.6, 1.5]],
 }
 
 const made = new Map<string, T.Material>()
