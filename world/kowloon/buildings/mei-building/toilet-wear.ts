@@ -76,12 +76,34 @@ const limescale = (floor: number) => `
   if (crust + rust > .4) wearRough = .92;
 `
 
+// The boarded door: paint flaked in patches to an old green coat and bare timber, black hand grime round the pull
+// and the free edge, shoe scuffs and splashes rising from the wet floor.
+const handledDoor = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float grain = wNoise(wearAt * vec3(220., 7., 220.));
+  float field = wFbm(wearAt * vec3(11., 7., 11.)) + (wFbm(wearAt * 34.) - .5) * .12 + (grain - .5) * .02 + .1 * (1. - smoothstep(.1, .55, h));
+  float green = smoothstep(.635, .65, field);
+  float wood = smoothstep(.69, .705, field);
+  float pull = length(vec2((wearAt.z - 2.45) * 1.5, h - 1.02)) + (wFbm(wearAt * 19.) - .5) * .2;
+  float hand = (1. - smoothstep(.05, .3, pull)) * smoothstep(.2, .7, wFbm(wearAt * 31.));
+  float splash = 1. - smoothstep(.1, .5, h + (wFbm(wearAt * 13.) - .5) * .35);
+  float kick = smoothstep(.63, .7, wFbm(wearAt * vec3(30., 75., 12.) + 7.)) * (1. - smoothstep(.2, .45, h));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .55, .42), smoothstep(.4, .75, wFbm(wearAt * vec3(16., 2.5, 16.))) * .75);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.14, .2, .16) * (.8 + .4 * grain), green);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .085, .04) * (.55 + .9 * grain), wood);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .038, .022), max(hand * .8, max(splash * .65, kick * .9)));
+  wearBump = -.0009 * green - .0009 * wood + .0005 * grain * wood + .0003 * wFbm(wearAt * vec3(90., 14., 90.));
+  wearRough = mix(.5, .9, max(wood, splash));
+  if (hand > .4) wearRough = .25;
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
     basin: [[/wc-(enamel|blue)/, enamelChips]],
     ceiling: [[/wc-ceil/, ceilingMould]],
     cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(5.6)]],
+    door: [[/wc-door/, handledDoor(5.6)]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }

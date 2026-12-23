@@ -157,3 +157,4 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-toilet-bulb | 72.0% | glass now rounded with limb darkening, stem, lead wires and hot coil; no bloom round it; DB record pending |
 | b1-2f-toilet-ceiling | 70.0% | mould in corners and angles, leak patch with tide ring, limewash and relief; flat slab outline remains; DB record pending |
 | b1-2f-toilet-cistern | 80.0% | cast brackets added, scale at flush joints, rust bleeds and drip lines on the tank; DB record pending |
+| b1-2f-toilet-door | 72.0% | flaked to old green and timber, hand grime at the pull, scuffs and splashes at the foot; frame takes the same treatment; DB record pending |
