@@ -154,6 +154,13 @@ const cards=([['\u8766\u7c73','$8'],['\u91d1\u9264','$14'],['\u8766\u4e7e','$11'
       c.strokeStyle='#7a4a1c55';c.lineWidth=7;c.beginPath();c.arc(318,58,34,.4,5.9);c.stroke()
       c.strokeStyle='#2a1c10b0';c.lineWidth=3;c.beginPath();c.moveTo(20,150);c.lineTo(92,132);c.stroke()
     }
+    if(i===2){
+      // Damp has crept up this card and a brass pin holds its torn corner.
+      const damp=c.createLinearGradient(0,120,0,192);damp.addColorStop(0,'#6a4a2000');damp.addColorStop(1,'#6a4a20a0')
+      c.fillStyle=damp;c.fillRect(0,120,384,72)
+      c.fillStyle='#3a2c1c';c.beginPath();c.moveTo(384,0);c.lineTo(334,0);c.lineTo(384,42);c.fill()
+      c.fillStyle='#b8913c';c.beginPath();c.arc(192,18,10,0,7);c.fill()
+    }
   })}))
 //card-gamngau>
 //!card-gamngau const cards=['\u8766\u7c73','\u91d1\u9264','\u8766\u4e7e'].map(text=> new T.MeshLambertMaterial({map:canvasMap(192,96,c=>{ c.fillStyle='#eadfbe' c.fillRect(0,0,192,96) c.fillStyle='#9d2f20' c.font='bold 70px "KaiTi",serif' c.fillText(text,23,73) })}))
