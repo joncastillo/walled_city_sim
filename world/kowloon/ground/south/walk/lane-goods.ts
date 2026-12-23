@@ -109,6 +109,34 @@ function oranges(g: T.Group, x: number, y: number, z: number) {
   for (const [dx, dy, dz] of [[-.07, .02, .01], [0, .005, .035], [.068, .028, -.005], [-.035, .075, .035], [.036, .08, .025], [.002, .14, .03]])
     mesh(g, new T.SphereGeometry(.037, 16, 12), peel, x + dx, y + dy, z + dz)
 }
+// Folded cloth, paper parcels and tins pushed onto the shelves behind the bags.
+function shelfStock(g: T.Group, creases: T.Texture) {
+  const r = random(73)
+  const cloth = (color: string) => new T.MeshStandardMaterial({ color, roughness: .92, bumpMap: creases, bumpScale: 2 })
+  const fold = (x: number, y: number, z: number, width: number, colors: string[]) => {
+    for (const [i, color] of colors.entries()) {
+      const piece = mesh(g, sackShape(width - .012 * r(), .036, .17, 81 + i), cloth(color), x + (r() - .5) * .022, y + i * .033, z)
+      piece.rotation.y = (r() - .5) * .14
+    }
+  }
+  fold(-.07, 1.593, .16, .3, ['#7c2420', '#7c2420', '#d6cfbd', '#8d3028'])
+  fold(-.3, 1.3, .17, .17, ['#b9901f', '#c8c3b4', '#31506b', '#c58418', '#c8c3b4'])
+  fold(.0, 1.3, .15, .25, ['#4a3b30', '#70614c', '#4a3b30'])
+  fold(-.2, 1.08, .13, .28, ['#6d5a44', '#31506b'])
+  // Brown paper parcels tied with red and white string.
+  for (const [x, y, w, h] of [[-.31, 1.45, .14, .13], [.04, 1.43, .13, .1], [.035, 1.525, .1, .085]] as const) {
+    box(g, [x, y, .17], [w, h, .13], new T.MeshStandardMaterial({ color: '#9b7a4e', roughness: .9, bumpMap: creases, bumpScale: 2 }))
+    box(g, [x, y, .237], [.006, h + .004, .003], '#b5473a')
+    box(g, [x, y, .238], [w + .004, .006, .003], '#b5473a')
+    mesh(g, new T.PlaneGeometry(w * .42, h * .32), new T.MeshStandardMaterial({ color: '#d8ceb0', roughness: .8 }), x - w * .2, y + h * .2, .2405)
+  }
+  // Two dented biscuit tins.
+  const tin = new T.MeshStandardMaterial({ color: '#8b9089', roughness: .42, metalness: .65 })
+  for (const [x, y] of [[-.15, 1.45], [-.15, 1.525]]) {
+    rod(g, [x, y - .035, .17], [x, y + .035, .17], .055, tin, 20)
+    rod(g, [x, y - .018, .17], [x, y + .018, .17], .0565, y > 1.5 ? '#2f5d46' : '#8a2f22', 20)
+  }
+}
 
 export function carrierBags() {
   const g = new T.Group()
@@ -159,13 +187,7 @@ export function carrierBags() {
   // What is crammed on the shelves behind the hung bags.
   const soft = (w: number, h: number, color: string, x: number, y: number, z: number, seed: number) =>
     cloth(sackShape(w, h, .16, seed), new T.MeshStandardMaterial({ color, roughness: .6, bumpMap: creases, bumpScale: 4 }), x, y, z, (seed % 5 - 2) * .06)
-  soft(.3, .2, '#7c2420', -.07, 1.64, .14, 81)
-  soft(.2, .18, '#b9901f', -.31, 1.43, .15, 82)
-  soft(.18, .09, '#c8c3b4', -.31, 1.32, .2, 83)
-  soft(.14, .06, '#c58418', -.27, 1.25, .26, 84)
-  soft(.26, .14, '#4a3b30', .0, 1.34, .14, 85)
-  soft(.22, .2, '#2b2a2c', .03, 1.48, .2, 86)
-  soft(.3, .15, '#6d5a44', -.2, 1.11, .12, 87)
+  shelfStock(g, creases)
   said('shop-bag-shelf')
   const hook = (x: number, y: number, z: number) => wire(g, [[x - .03, y + .02, z - .01], [x, y + .035, z], [x + .012, y, z], [x - .005, y - .07, z], [x - .02, y - .09, z], [x - .035, y - .07, z]], .005, steel)
   const bag = (x: number, neck: number, z: number, width: number, drop: number, material: T.MeshStandardMaterial, seed: number) => {
