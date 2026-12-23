@@ -381,7 +381,15 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // since: how long that someone has been there.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3, since = 0) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
-    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? 0.24 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0)
+    // While he wraps and ties, his weight goes from foot to foot with what his hands are doing.
+    const wrapping = during(t, .3, 8.6, .6) + during(t, 12.3, 20.4, .6), rock = Math.sin((t % 12) * 2.2)
+    // And he sets himself back as he pulls the twine tight.
+    const tug = during(t, 7.2, 8.0, .3) + during(t, 19.1, 19.9, .3)
+    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'maker' ? .025 * wrapping * Math.abs(rock) + .03 * tug : name === 'child' ? 0.24 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0, name === 'maker' ? .05 * wrapping * rock : 0)
+    maker.bones.torso.rotation.y += .12 * wrapping * rock
+    maker.bones.torso.rotation.z -= .08 * wrapping * rock
+    maker.bones.torso.rotation.x += .22 * tug
+    maker.bones.head.rotation.z += .08 * wrapping * rock
     toddle(t, clock)
     child.bones.torso.rotation.x += 0.75 * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)

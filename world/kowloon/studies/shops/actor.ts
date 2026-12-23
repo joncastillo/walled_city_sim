@@ -70,8 +70,8 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
     // Where their palm holds a thing, in the world.
     palm: (side: Side) => bones[`hand${side}`].localToWorld(holdOf(side)),
     // Trunk, head and planted feet for the moment t. A child's arms are its own: only these carry over.
-    // sink lowers the hips into a squat before the feet are planted.
-    stand(t: number, clock: number, sink = 0) {
+    // sink lowers the hips into a squat, and sway moves them to one side, before the feet are planted.
+    stand(t: number, clock: number, sink = 0, sway = 0) {
       const r = self.root = pose(t)
       const [x, z, yaw, bob, lean, twist, roll, nod, look] = r
       model.position.set(x, 0, z)
@@ -85,7 +85,7 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
       const breath = .006 * Math.sin(clock * 1.5 + x * 7)
       bones.hips.position.y = hips + bob - sink - Math.max(0, drop) / scale
       // Sideways shifts are added on top each frame, so start from the middle.
-      bones.hips.position.x = 0
+      bones.hips.position.x = sway
       bones.hips.position.z = -.14 * Math.min(0, lean)
       bones.torso.rotation.set(lean + breath, twist, roll)
       bones.neck.rotation.set(nod * .4, look * .4, 0)
