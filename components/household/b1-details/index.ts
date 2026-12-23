@@ -25,6 +25,11 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  stool: ({ add, stain, box, mid, size }) => {
+    stain(mid.x, .005, mid.z, size.x * 1.5, size.z * 1.5, '#0c0a08')
+    stain(mid.x + .03, box.max.y + .003, mid.z, size.x * .7, size.z * .6, '#d8d2c0')
+    for (let i = 0; i < 4; i++) add(new T.TorusGeometry(.012, .0025, 4, 10).rotateX(Math.PI / 2), '#6a5636', mid.x - size.x * .3 + i * .007, box.max.y + .004 + i * .003, mid.z + size.z * .2)
+  },
   sink: ({ add, stain, box, mid, size }) => {
     const z = box.max.z, top = box.max.y * .93
     add(new T.BoxGeometry(.11, .008, .06), '#8a8f86', box.min.x + .11, box.max.y * .9, z + .012, .95)
