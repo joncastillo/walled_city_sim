@@ -88,11 +88,20 @@ const jute = `
   wearRough = .98;
 `
 
+// A cushion sat on all day: flattened shine and a brown bloom in the middle, grime creeping in from the corners.
+const sat = `
+  float mid = wFbm(wearAt * 17. + 41.);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .55, .4), smoothstep(.42, .68, mid) * .75);
+  diffuseColor.rgb *= 1. - .22 * smoothstep(.5, .72, wFbm(wearAt * 46.));
+  wearRough = .9;
+`
+
 type Layer = [name: RegExp, key: string, glsl: string]
 const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
   'sw-ceilfan': [[/sw-paint-(fan|blade)/, 'fan', fanPaint]],
   'sw-drawers': [[/sw-wood-/, 'shellac', shellac]],
+  'sw-stool': [[/sw-wood-/, 'shellac', shellac], [/sw-check/, 'sat', sat]],
   'sw-sewbench': [[/sw-wood-/, 'shellac', shellac]],
   'sw-sacks': [[/sw-burlap/, 'jute', jute]],
   'sw-machine': [[/sw-black-japan/, 'japan', japan], [/sw-wood-/, 'shellac', shellac]],

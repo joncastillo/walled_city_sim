@@ -232,3 +232,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-sewbench | 86.0% | tumbled ragged offcuts with strays on floor and shelf, rolled and looping tape measure with ticks, spools, scissors, worn top; DB record pending |
 | b1-3f-sewing-spoolrack | 86.0% | cones of unlike sizes and use, stacked reels, a fallen one and an empty peg, loose ends; boards stood off the curtain and hung on forged straps from coach screws; own module; DB record pending |
 | b1-3f-sewing-stackshelf | 85.0% | handled folds of unlike thickness with crept corners, two bays of rolled ends, layers trailing over the lips, tied and ticketed parcels; DB record pending |
+| b1-3f-sewing-stool | 85.0% | cloth ties with a bow at one corner and an undone tail at the other, twisting; grubby flattened cushion and worn wood; DB record pending |

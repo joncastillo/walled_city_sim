@@ -159,9 +159,34 @@ def stool():
         return (x * (.96 + .04 * puff), .436 + .05 * puff - .016 * max(0, 1 - 9 * ((u - .48) ** 2 + (v - .55) ** 2)) + .004 * math.sin(u * 17) * math.sin(v * 13), z)
     sheet(cushion, 18, 16, cloth('check'))
     tube([(cushion(k / 16, 0) if k <= 16 else cushion(1, (k - 16) / 16) if k <= 32 else cushion(1 - (k - 32) / 16, 1) if k <= 48 else cushion(0, 1 - (k - 48) / 16)) for k in range(65)], .0065, cloth('rose'), 6)
-    for x in (-.13, .13):
-        for tail in (-.015, .02):
-            tube([(x, .436, -.115), (x * 1.22, .41, -.13 + tail), (x * 1.16, .33 + tail, -.14 + tail)], .003, cloth('check'), 5)
+    def ribbon(points, wide, finish, turn=0.0):
+        """A flat strip of cloth along a soft curve, twisting as it falls."""
+        path = smooth(points, 7)
+        n = len(path) - 1
+
+        def fn(u, v):
+            i = min(n, round(u * n))
+            d = (Vector(path[min(n, i + 1)]) - Vector(path[max(0, i - 1)])).normalized()
+            side = d.cross(Vector((0, 0, 1) if abs(d.z) < .8 else (1, 0, 0))).normalized()
+            a = turn + u * 2.4 + .5 * math.sin(u * 9 + turn)
+            across = side * math.cos(a) + d.cross(side) * math.sin(a)
+            return tuple(Vector(path[i]) + across * (v - .5) * wide * (1 - .25 * u))
+        sheet(fn, n, 2, finish)
+    check = cloth('check')
+    # Tied down at the back corners; one pair done in a bow, the other come undone and trailing.
+    for k, x in enumerate((-.13, .13)):
+        out = math.copysign(1, x)
+        corner = Vector((x, .44, -.11))
+        knot = Vector((x + out * .027, .412, -.122))
+        ribbon([corner, (x + out * .022, .441, -.118), knot], .02, check)
+        tube([knot + Vector((0, .008, 0)), knot, knot - Vector((0, .008, 0))], lambda t: .006 + .005 * math.sin(math.pi * t), check, 10)
+        if k == 0:
+            for way in (-1, 1):
+                ribbon([knot, knot + Vector((out * .008, .013, way * .022)), knot + Vector((out * .012, -.004, way * .042)), knot + Vector((out * .009, -.018, way * .025)), knot], .017, check, 1.2 * way)
+                ribbon([knot, knot + Vector((out * .016, -.025, way * .012)), knot + Vector((out * .006, -.07, way * .03)), knot + Vector((out * .012, -.11 - .02 * way, way * .022))], .019, check, way)
+        else:
+            ribbon([knot, knot + Vector((out * .03, -.04, .006)), knot + Vector((out * .012, -.12, -.008)), knot + Vector((out * .03, -.2, .012)), knot + Vector((out * .016, -.25, -.01))], .021, check, .4)
+            ribbon([knot, knot + Vector((-out * .006, -.035, -.02)), knot + Vector((out * .01, -.085, -.028))], .02, check, 2)
 
 
 # ---------------------------------------------------------------- tables and chests
