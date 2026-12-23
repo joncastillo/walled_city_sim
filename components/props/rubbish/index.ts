@@ -176,6 +176,15 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
       lump.position.set((r() - .5) * .22, lump.userData.sink + r() * .02, (r() - .5) * .2)
       lump.rotation.set((r() - .5) * .8, r() * 6.3, (r() - .5) * .8)
       g.add(lump)
+      contact(g, .11, .11).position.set(lump.position.x, .005 + i * .0002, lump.position.z)
+    }
+    // Grit and flakes broken off them.
+    for (let i = 0; i < 40; i++) {
+      const bit = new T.Mesh(new T.TetrahedronGeometry(.003 + r() * .008), stoneFinish(i % 3 ? '#6c675c' : '#8b4a35', .95))
+      const a = r() * 6.3, far = .05 + r() * .17
+      bit.position.set(Math.cos(a) * far, .004, Math.sin(a) * far)
+      bit.rotation.set(r() * 6, r() * 6, r() * 6)
+      g.add(bit)
     }
   },
   plank(g, r) {
