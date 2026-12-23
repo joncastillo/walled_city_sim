@@ -118,9 +118,31 @@ const kinds: Record<string, () => T.Object3D> = {
     slab(g, 0, .14, 0, .38, .28, .36, '#a88a5e'); slab(g, .02, .39, -.01, .34, .2, .3, '#9a7c52')
     slab(g, -.01, .55, 0, .3, .12, .28, '#54707c'); slab(g, 0, .65, .01, .28, .07, .26, '#d2cbb4')
   }),
+  // Enamel basins stacked inside one another, rims flared and edged dark, with a kettle stood in the top one.
   basins: () => group(g => {
-    for (const [i, color] of ['#a5402f', '#d9d6ca', '#3f6c9a'].entries()) bar(g, [0, i * .09, 0], [0, i * .09 + .08, 0], .21 - i * .02, color)
-    bar(g, [.02, .28, 0], [.02, .5, 0], .11, '#b9bcb4')
+    const enamel = (color: string) => new T.MeshPhongMaterial({ color, shininess: 45, side: T.DoubleSide })
+    const turned = (profile: number[][], color: string, y: number) => {
+      const m = new T.Mesh(new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 28), enamel(color))
+      m.position.y = y
+      g.add(m)
+    }
+    const lip = (r: number, y: number, color: string) => {
+      const m = new T.Mesh(new T.TorusGeometry(r, .006, 6, 32).rotateX(Math.PI / 2), enamel(color))
+      m.position.y = y
+      g.add(m)
+    }
+    for (const [i, [color, edge]] of [['#a5402f', '#3a2420'], ['#d9d6ca', '#2f4a72'], ['#3f6c9a', '#1f2c40'], ['#d9d6ca', '#8a3428']].entries()) {
+      const r = .215 - i * .008, y = i * .048
+      turned([[0, 0], [r * .66, 0], [r * .7, .008], [r * .9, .075], [r, .085]], color, y)
+      lip(r, y + .085, edge)
+    }
+    turned([[0, 0], [.085, 0], [.105, .03], [.108, .085], [.09, .125], [.045, .14], [0, .142]], '#b9bcb4', .155)
+    lip(.046, .296, '#6d706a')
+    bar(g, [0, .29, 0], [0, .33, 0], .014, '#2b2a26')
+    bar(g, [.09, .21, 0], [.17, .29, 0], .014, '#b9bcb4')
+    const handle = new T.Mesh(new T.TorusGeometry(.085, .007, 6, 24, Math.PI), enamel('#2b2a26'))
+    handle.position.y = .28
+    g.add(handle)
   }),
   can: () => waterCan(),
   // Cloth for piecework, folded in a pile.
