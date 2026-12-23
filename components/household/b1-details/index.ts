@@ -25,6 +25,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  gynotable: ({ add, rod, stain, box, mid, size }) => {
+    const x = box.max.x - .08, z = box.max.z + .02
+    add(new T.CylinderGeometry(.11, .085, .2, 20, 1, true), '#d8d6c8', x, .1, z, .3)
+    add(new T.CylinderGeometry(.085, .085, .008, 20), '#8d8a80', x, .012, z, .4)
+    add(new T.TorusGeometry(.11, .007, 6, 28).rotateX(Math.PI / 2), '#2f4a73', x, .2, z, .3)
+    rod([[x - .11, .19, z], [x - .04, .11, z + .12], [x + .08, .14, z + .08], [x + .11, .19, z]], .004, '#6f716a')
+    stain(mid.x, .005, mid.z, size.x * 1.4, size.z * 1.1, '#0c0a08')
+  },
   examtable: ({ add, stain, box, mid, size }) => {
     const y = box.max.y + .004
     const sheet = new T.PlaneGeometry(size.x * .62, size.z * 1.12, 10, 8).rotateX(-Math.PI / 2), at = sheet.attributes.position
