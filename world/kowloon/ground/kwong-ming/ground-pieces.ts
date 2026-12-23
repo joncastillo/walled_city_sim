@@ -270,6 +270,8 @@ export function groundPieces(shell: T.Group) {
       wad.rotation.y = r() * 6
       drift.add(wad)
     }
+    // Each scrap follows the floor under it, which dips and rises along the drift.
+    for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
     put(drift, 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
   }
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own

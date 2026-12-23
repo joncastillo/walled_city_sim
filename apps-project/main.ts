@@ -160,7 +160,9 @@ export async function start() {
   placePaintedMaps(scene)
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
   mark('resize')
-  if (tier !== 'high') releaseGeometry(scene, safe)
+  // A phone takes meshes off the graphics card again as the player turns away, so the page keeps its copy.
+  const meshLimit = safe && !mode && !query.has('studyCapture') ? Number(query.get('meshLimit') ?? (fallback ? 1100 : 1400)) : 0
+  if (tier !== 'high') releaseGeometry(scene, safe, meshLimit > 0)
   if (!mode) batchVisibility(scene, camera)
   // Unload hidden storeys or distant parts when the player chose a lighter loading mode.
   const streaming = !mode && loadMode !== 'full' && !query.has('studyCapture')
@@ -181,7 +183,7 @@ export async function start() {
   if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) {
     await prepareView(renderer, scene, camera, progress, fallback ? 48 : 72,
-      () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40)
+      () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit)
     if ((!query.get('start') || query.get('start') === 'arrival') && !renderer.getContext().isContextLost()) {
       progress(98, 'Preparing alley materials...')
       const { starts } = await import('../world/kowloon/starts')

@@ -196,14 +196,24 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     rod(g, [x + .14, floor + .62, back - .06], [x + .14, floor + .14, back - .06], .011, iron, 6)
   }
 
-  // The first floor toilets are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
+  // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
+  function washPart(n: number, name: string) {
+    if (n < 1 || n > 3) return false
+    const lifted = new T.Group()
+    if (!b1Part(lifted, name)) return false
+    lifted.position.y = floorY(n) - floorY(1)
+    g.add(lifted)
+    return true
+  }
+
+  // The toilets on the first three floors are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
   // built so the floor's light bake, matched by mesh count, stays valid, and is hidden once the part is in.
   function modelled(n: number, t: typeof toilets[number], name: string, standIn: () => void) {
     const at = g.children.length
     standIn()
     const drawn = g.children.slice(at)
     // Static batching joins meshes by finish whatever their own visibility, so the finish is what is hidden.
-    if (n === 1 && b1Part(g, name + toilets.indexOf(t))) for (const o of drawn) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
+    if (washPart(n, name + toilets.indexOf(t))) for (const o of drawn) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
   }
 
   // The toilets on a floor: a squat pan with its cistern up on the wall, or a seated one, and the drain out.
@@ -211,7 +221,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     for (const t of fittings) {
       const x = (t.west + t.east) / 2, sits = seated(floor, t)
       about(g, sits ? 'home-seated-toilet' : 'shop-squat-pan', () => {
-        if (sits) seatedToilet(x, t.south, floor)
+        if (sits) modelled(n, t, 'seated', () => seatedToilet(x, t.south, floor))
         else {
           modelled(n, t, 'pan', () => {
             span(x - .2, x + .2, t.south - .62, t.south - .1, floor, floor + .06, porcelain)
@@ -245,7 +255,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38)))
-        if (n === 1) for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) b1Part(g, part + i)
+        for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
       }
     })
   }
@@ -285,7 +295,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const piece = stairTread(wide, stair.tread, rise, variant % 3)
         piece.position.set(x, y, z)
         piece.rotation.y = yaw
-        if (n <= 1) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
+        if (n <= 3) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
         g.add(sinkGrout(piece))
       }
       const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05
@@ -295,28 +305,34 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       }
       if (n) return
       // The mosaic runs wall to wall across the entrance.
-      const hall = stair.south - inner.north - .008, landing = stairLanding(hall, .68, .01, false)
+      const hall = stair.south - inner.north - .008, landing = stairLanding(hall, .68, .01, false, true)
       landing.position.set(entry + .7, 0, inner.north + .004 + hall / 2)
       landing.rotation.y = Math.PI
       g.add(sinkGrout(landing))
       // The worn dark sill behind the mosaic.
       span(entry, entry + .05, inner.north + .004, inner.north + .004 + up, 0, .045, wallFinish('cement', 91, '#5a574a', .3))
     })
-    // Up to the first floor the stair has its cheek, rail and soffit after P38.
-    if (n <= 1) stairDetail(g, n, entry)
+    // Up to 3/F the stair has its cheek, rail and soffit after P38.
+    const detail = g.children.length
+    if (n <= 3) stairDetail(g, n, entry)
+    // Added after 2/F and 3/F were baked, so lit live there.
+    if (n > 1) for (const part of g.children.slice(detail)) part.traverse(o => { o.userData.excludeFromBake = true })
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
       g.add(flightLitter(95 + n, entry, low, rise, inner.north))
+      // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
+      const blocks = g.children.length
       for (let i = 0; n > 1 && i < 8; i++) {
         const front = entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
         box(g, [front - stair.tread / 2 - .012, y + .035, z], [stair.tread - .025, .07, .13], render)
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
+      if (n <= 3) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
-    if (n > 1) about(g, 'home-core-rail', () => {
+    if (n > 3) about(g, 'home-core-rail', () => {
       rod(g, [entry, low + .9, stair.mid - .09], [n ? stair.turn : head, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       if (!n) rod(g, [head, low + h / 2 + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)

@@ -1,0 +1,32 @@
+#feedback {
+  box-sizing: border-box;
+  width: min(94vw, 460px);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #756c5a;
+  background: #151917;
+  color: #fffae9;
+  font: 16px/1.4 system-ui;
+}
+#feedback::backdrop { background: #070907c0 }
+#feedback form { display: grid; gap: 8px }
+#feedback h2 { margin: 0; font: 24px Georgia, serif }
+#feedback p { margin: 0; color: #c9d2cc; font-size: 14px }
+#feedback small { display: block }
+#feedback input, #feedback select, #feedback textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  padding: 8px;
+  border: 1px solid #56635d;
+  border-radius: 4px;
+  background: #0d1211;
+  color: inherit;
+  font: inherit;
+}
+#feedback input[hidden] { display: none }
+#feedback div { display: flex; gap: 8px; justify-content: flex-end }
+#feedback button { position: static; transform: none; padding: 10px 16px }
+#feedback button[value=cancel] { background: none; color: #ffcf93; border: 1px solid #ffe9cc48 }

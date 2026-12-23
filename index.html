@@ -129,6 +129,8 @@
           <option value="on">Nearby photos on</option>
           <option value="off">Nearby photos off</option>
         </select>
+        <a href="#feedback" id="feedback-open">Write feedback</a>
+        <a href="/progress/contribute.html" target="_blank" rel="noopener">Help build the city</a>
         <a href="?locations">Locations</a>
         <a id="flyover" href="?preview=facade">View flyover</a>
         <a href="?area=lane">Original version</a>
@@ -139,6 +141,24 @@
       <nav id="photo-tray" hidden aria-label="Nearby reference photos"></nav>
       <footer>Left click to interact &nbsp; / &nbsp; WASD &nbsp; Walk &nbsp; / &nbsp; Shift Run &nbsp; / &nbsp; Drag Look &nbsp; / &nbsp; Q E or Del PgDn Turn</footer>
     </main>
+    <dialog id="feedback" aria-labelledby="feedback-title">
+      <form>
+        <h2 id="feedback-title">Write feedback</h2>
+        <small></small>
+        <p>Tell us what is wrong here, or how this place really looked. Your spot in the game is sent with it.</p>
+        <textarea name="text" required minlength="20" maxlength="2000" rows="4" aria-label="What is wrong, or how it really was" placeholder="What is wrong, or how it really was"></textarea>
+        <select name="basis" aria-label="How you know">
+          <option value="bug">I found a bug</option>
+          <option value="lived">I lived there</option>
+          <option value="visited">I visited</option>
+          <option value="researched">I researched it</option>
+        </select>
+        <input name="source" maxlength="500" aria-label="Years you were there, or your sources" placeholder="Years you were there, or your sources (not needed for a bug)" />
+        <input name="name" minlength="2" maxlength="30" aria-label="Display name" placeholder="Your display name" />
+        <p role="status"></p>
+        <div><button type="button" value="cancel">Cancel</button><button>Send</button></div>
+      </form>
+    </dialog>
     <dialog id="photo-view" aria-labelledby="photo-title">
       <button type="button" autofocus>Close photo</button>
       <img alt="" />

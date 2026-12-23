@@ -7,6 +7,7 @@ import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
 import { loadTradeProps } from '../components/household/trade-props'
 import { exploreObjects } from './surroundings'
+import { feedback } from './feedback'
 import { staff } from '../world/kowloon/ground/kwong-ming/staff'
 import { clocks } from '../world/kowloon/ground/kwong-ming/clocks'
 import { powerCut } from '../world/kowloon/ground/kwong-ming/power-cut'
@@ -112,6 +113,9 @@ export async function explore(
   scene.add(girl.model)
   // Loading modes choose the scene from where she stands.
   scene.userData.walker = girl.model
+  // A report carries the place name and the spot, so the owner can walk to it.
+  feedback(() => ({ place: label.textContent || 'Kwong Ming Street',
+    at: 'x=' + pos.x.toFixed(2) + ' y=' + pos.y.toFixed(2) + ' z=' + pos.z.toFixed(2) + ' facing=' + Math.round(girl.model.rotation.y * 180 / Math.PI) }))
   const objects = exploreObjects(scene,camera,girl.model)
   lightFromShops(girl.model)
   const shade = canvasMap(128, 128, (c) => {

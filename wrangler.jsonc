@@ -5,5 +5,10 @@
   "main": "tools-project/feedback-worker.js",
   "assets": { "directory": "./dist", "binding": "ASSETS" },
   "kv_namespaces": [{ "binding": "FEEDBACK", "id": "2cd1beac282044dabf8a69c5949d219c" }],
+  // Contributor records and uploads. See docs-project/contributors.md.
+  "d1_databases": [{ "binding": "DB", "database_name": "kowloon-contributors", "database_id": "c8ae6b23-f115-4fde-b4bd-15588f9e52e9" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "kowloon-contributions" }],
+  // Ways to give money. Each method has a label and either a url ({amount} is filled in) or an address to copy.
+  "vars": { "CONTRIBUTE_GIVE": { "currency": "USD", "amounts": [5, 10, 25, 50, 100], "methods": [] } },
   "routes": [{ "pattern": "kowloon.joncastillo.dev", "custom_domain": true }]
 }
