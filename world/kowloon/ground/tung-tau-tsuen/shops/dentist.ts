@@ -1,11 +1,13 @@
 import { about } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, glow, rod } from '../../../../../engine/objects'
+import { wallFinish } from '../../../../../materials/wall-finish'
+import { canvasMap } from '../../../../../materials/surfaces'
 
 export function dentalWindow(g: T.Group, x: number, z: number) {
   const frame = '#607976'
   const enamel = '#dfdfc8'
-  about(g, 'road-dentist-backroom', () => { box(g, [x, 1.24, z + .81], [2.63, 2.45, .06], '#b3c5b8') })
+  about(g, 'road-dentist-backroom', () => { backroom(g, x, z + .81) })
   about(g, 'road-dentist-cabinet', () => { box(g, [x + .48, .43, z + .34], [1.63, .86, .64], enamel) })
   about(g, 'road-dentist-door', () => { box(g, [x - .82, 1.16, z + .11], [.91, 2.32, .06], frame)
   box(g, [x - .82, 1.51, z + .072], [.8, 1.45, .018], '#9cb7a9')
@@ -31,4 +33,80 @@ export function dentalWindow(g: T.Group, x: number, z: number) {
           [.014, .041, .034], '#fff6d8').rotation.y = -.21 * j
     }
   } })
+}
+
+// The wall behind the window: a tiled dado, distempered plaster, the dentist's papers and a shelf of bottles.
+function backroom(g: T.Group, x: number, z: number) {
+  box(g, [x, 1.24, z], [2.63, 2.45, .06], wallFinish('paint', 57, '#a9bcae'))
+  const face = z - .03
+  box(g, [x, .72, face - .006], [2.6, 1.34, .012], wallFinish('ceramic', 58, '#d8d9c8'))
+  box(g, [x, 1.405, face - .012], [2.586, .035, .024], '#4f6c64')
+  const hung = (map: T.Texture, at: [number, number], size: [number, number]) => {
+    box(g, [x + at[0], at[1], face - .01], [size[0] + .035, size[1] + .035, .02], '#4a3020')
+    const sheet = new T.Mesh(new T.PlaneGeometry(...size), new T.MeshLambertMaterial({ map }))
+    sheet.position.set(x + at[0], at[1], face - .022)
+    sheet.rotation.y = Math.PI
+    g.add(sheet)
+  }
+  const serif = 'px "Noto Serif CJK TC", "Microsoft JhengHei", serif'
+  hung(canvasMap(256, 320, c => {
+    c.fillStyle = '#e4dcc0'
+    c.fillRect(0, 0, 256, 320)
+    c.fillStyle = '#20303a'
+    c.font = 'bold 30' + serif
+    c.textAlign = 'center'
+    c.fillText('\u7259\u9f52\u69cb\u9020', 128, 38)
+    // A molar cut down the middle: enamel, dentine, pulp and two roots in the gum.
+    const tooth = (s: number, fill: string) => {
+      c.save()
+      c.translate(128, 165)
+      c.scale(s, s)
+      c.beginPath()
+      c.moveTo(-70, -55)
+      c.bezierCurveTo(-55, -95, -20, -60, 0, -68)
+      c.bezierCurveTo(20, -60, 55, -95, 70, -55)
+      c.bezierCurveTo(85, -5, 45, 30, 45, 55)
+      c.bezierCurveTo(50, 130, 20, 135, 0, 45)
+      c.bezierCurveTo(-20, 135, -50, 130, -45, 55)
+      c.bezierCurveTo(-45, 30, -85, -5, -70, -55)
+      c.fillStyle = fill
+      c.fill()
+      c.restore()
+    }
+    c.fillStyle = '#c06a62'
+    c.fillRect(30, 190, 196, 100)
+    tooth(1, '#fbf6e6')
+    tooth(.76, '#e2c47c')
+    tooth(.42, '#b6423c')
+    c.strokeStyle = '#20303a'
+    c.fillStyle = '#20303a'
+    c.font = '18' + serif
+    for (const [name, y, to] of [['\u7409\u746f\u8cea', 90, 82], ['\u9f52\u9ad3', 160, 128], ['\u7259\u9f66', 236, 60]] as const) {
+      c.beginPath()
+      c.moveTo(to, y + (y < 100 ? 18 : 0))
+      c.lineTo(34, y - 6)
+      c.stroke()
+      c.fillText(name, 34, y - 12)
+    }
+  }), [.82, 1.82], [.4, .5])
+  hung(canvasMap(384, 272, c => {
+    c.fillStyle = '#ebe2c4'
+    c.fillRect(0, 0, 384, 272)
+    c.strokeStyle = '#9b7a32'
+    c.lineWidth = 9
+    c.strokeRect(14, 14, 356, 244)
+    c.fillStyle = '#2b1a10'
+    c.textAlign = 'center'
+    c.font = 'bold 46' + serif
+    c.fillText('\u7562 \u696d \u8b49 \u66f8', 192, 76)
+    for (let y = 108; y < 205; y += 22) c.fillRect(56, y, 272 - (y > 190 ? 110 : 0), 4)
+    c.fillStyle = '#a32a1c'
+    c.fillRect(262, 188, 50, 50)
+  }), [.12, 1.86], [.42, .3])
+  box(g, [x + .48, 1.35, face - .08], [1.3, .03, .15], '#5a4634')
+  for (const [i, dx] of [-.55, -.42, -.3, -.1, .16, .3, .46, .58].entries()) {
+    const high = .08 + (i * 37 % 9) * .012, at = x + .48 + dx
+    rod(g, [at, 1.365, face - .085], [at, 1.365 + high, face - .085], .032, ['#6d3b1c', '#c9d4cc', '#356058'][i % 3], 12)
+    rod(g, [at, 1.365 + high, face - .085], [at, 1.39 + high, face - .085], .014, '#e6e2d2', 10)
+  }
 }
