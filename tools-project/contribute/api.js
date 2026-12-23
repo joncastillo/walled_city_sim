@@ -61,7 +61,7 @@ async function join(request, env, now) {
   const body = await request.json().catch(() => ({}))
   const name = clean(body.name, 30)
   if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{1,29}$/.test(name)) fail(400, 'Use 2 to 30 letters, digits, spaces, dashes or underscores')
-  await count(env, 'join:' + (request.headers.get('cf-connecting-ip') || 'local') + ':' + now.slice(0, 10), 5, 'Too many new accounts today')
+  await count(env, 'join:' + (request.headers.get('cf-connecting-ip') || 'local') + ':' + now.slice(0, 10), 20, 'Too many new accounts today')
   if (await env.DB.prepare('select 1 from contributors where name=?').bind(name).first()) fail(409, 'That name is taken')
   const token = crypto.randomUUID() + crypto.randomUUID(), id = crypto.randomUUID()
   await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,created) values(?,?,?,?,?)')
