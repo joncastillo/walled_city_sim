@@ -987,12 +987,45 @@ def hung_bags():
         tube([(x + .008 * math.cos(i / 12 * TAU), 1.366 + .008 * math.sin(i / 12 * TAU), .09) for i in range(13)], .0018, gilt, 6, False)
     lathe((-.24, 1.281, .104), [(0, 0), (.011, .002), (.009, .006), (0, .008)], gilt, 20)
     block((-.24, 1.281, .114), (.006, .02, .006), gilt, .002)
-    # a cloth bundle knotted over its nail
-    lathe((.02, 1.34, .085), [(0, 0), (.07, .012), (.11, .06), (.105, .13), (.065, .19), (.022, .24), (.016, .262)], canvas, 20,
-          ribs=lambda a: 1 + .07 * math.sin(a * 5) + .04 * math.sin(a * 9))
-    lathe((.02, 1.585, .085), [(0, 0), (.022, .006), (.028, .022), (.018, .04), (0, .046)], canvas, 12, ribs=lambda a: 1 + .2 * math.sin(a * 3))
+    # a cloth bundle knotted over its nail: the things inside push it out unevenly, it sags to the low side,
+    # lies flat against the wall behind and gathers into deep creases that run up into the knot
+    ring = [(.0, 0), (.008, .05), (.03, .087), (.07, .113), (.12, .108), (.17, .083), (.212, .048), (.245, .022), (.262, .015)]
+
+    def shape(v):
+        k = min(len(ring) - 2, int(v * (len(ring) - 1)))
+        t = v * (len(ring) - 1) - k
+        p0, p1, p2, p3 = (ring[max(0, min(len(ring) - 1, k + i))] for i in (-1, 0, 1, 2))
+        return [.5 * (2 * p1[n] + (p2[n] - p0[n]) * t + (2 * p0[n] - 5 * p1[n] + 4 * p2[n] - p3[n]) * t * t
+                      + (3 * p1[n] - p0[n] - 3 * p2[n] + p3[n]) * t ** 3) for n in (0, 1)]
+
+    def crease(a, v):
+        # sharp valleys, broad backs; the gathers deepen toward the neck
+        wave = 1 - 2 * abs(math.sin(a * 4.5 + 1.7 * math.sin(a * 2 + v * 3) + v * 1.4)) ** .5
+        return wave * (.075 + .24 * max(0, min(1, v)) ** 2.2)
+
+    def bundle(u, v):
+        a = math.pi + TAU * u
+        h, r = shape(v)
+        lump = noise.noise(Vector((math.sin(a) * 1.7, math.cos(a) * 1.7, v * 3.3))) * .34 + noise.noise(Vector((math.sin(a) * 5, math.cos(a) * 5, v * 11))) * .09
+        r = max(0, r) * (1 + lump * math.sin(math.pi * v) ** .6 - crease(a, v))
+        x = .02 + r * math.sin(a) * 1.03 - .016 * math.sin(math.pi * v) * (1 - v)
+        z = .08 + r * math.cos(a) * (.74 if math.cos(a) > 0 else .6)
+        sag = -.012 * math.sin(a - .9) * (1 - v) ** 2
+        return (x, 1.34 + h + sag, max(.006, z))
+    grid(bundle, 96, 40, canvas, grime=lambda q: max(0, -crease(math.atan2(q[0] - .02, (q[2] - .08) / .7), (q[1] - 1.34) / .26)) * 4.5 + .35 * max(0, 1 - (q[1] - 1.34) / .08))
+    lathe((.02, 1.588, .08), [(0, 0), (.02, .004), (.031, .018), (.024, .036), (.01, .046), (0, .047)], canvas, 32,
+          ribs=lambda a: 1 + .22 * math.sin(a * 2 + .6) + .08 * math.sin(a * 5))
     for s in (-1, 1):
-        tube([(.02, 1.6, .085), (.02 + s * .035, 1.66, .05), (.02, 1.71, .035)], lambda t: .014 - .007 * t, canvas, 8)
+        # the loop over the nail, then a loose corner of the cloth flopping out of the knot
+        tube([(.02, 1.62, .08), (.02 + s * .03, 1.655, .055), (.02 + s * .022, 1.695, .038), (.02, 1.712, .034)], lambda t: .013 - .006 * t, canvas, 10)
+        long, out = (.1, .07) if s < 0 else (.066, .082)
+
+        def ear(u, v):
+            wide = .034 * math.sin(math.pi * min(1, v * .85 + .12)) * (1 - v) ** .35
+            x = .02 + s * (.012 + out * math.sin(v * 1.9)) + (u - .5) * wide * .8 * s
+            y = 1.61 + .026 * math.sin(math.pi * v) - long * v * v - (u - .5) * wide * 1.3
+            return (x, y, .112 + .016 * math.sin(math.pi * v) + .007 * math.sin(u * 7 + v * 4))
+        grid(ear, 8, 14, canvas, thick=.003)
     # a knotted string bag of oranges
     centres = [(.242, 1.255, .08), (.302, 1.262, .092), (.27, 1.312, .07)]
     for i in range(10):
