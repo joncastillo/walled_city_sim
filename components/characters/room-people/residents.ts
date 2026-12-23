@@ -239,6 +239,8 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
   return g
 }
 
+const still = new T.Quaternion()
+
 function cook(who: PersonName, clothes: Clothes) {
   const person = living(who, clothes, stove as Clip), { g, self, motion, run } = person
   const handle = rod(.008, wood), scoop = new T.Mesh(new T.SphereGeometry(.032, 10, 6, 0, Math.PI * 2, Math.PI / 2), steel)
@@ -316,6 +318,27 @@ function cook(who: PersonName, clothes: Clothes) {
     self.close('R', .85)
     breathe(person, time, dt, beat)
     g.updateMatrixWorld(true)
+    // While stirring and thinking it over, the free hand holds the wok by its handle.
+    const holds = (name: string) => name === 'stir' || name === 'think' || name === 'bend'
+    const eased = ease(now.t / now.travel), before = stove.beats[(now.index + stove.beats.length - 1) % stove.beats.length].name
+    const steady = (holds(before) ? 1 - eased : 0) + (holds(beat) ? eased : 0)
+    if (steady > 0) {
+      const { bones, model } = self
+      const free = [bones.armL, bones.elbowL].map(bone => bone.quaternion.clone())
+      const aim = model.localToWorld(mouth.set(-.28, .975, -.272))
+      way.copy(model.localToWorld(q.set(-.34, .987, -.212))).sub(aim)
+      q.copy(aim)
+      for (let pass = 0; pass < 3; pass++) {
+        self.reach('L', q)
+        model.updateMatrixWorld(true)
+        q.add(aim).sub(self.grip('L', way, tip))
+      }
+      bones.armL.quaternion.slerp(free[0], 1 - steady)
+      bones.elbowL.quaternion.slerp(free[1], 1 - steady)
+      bones.handL.quaternion.slerp(still, 1 - steady)
+      self.close('L', .35 + .5 * steady)
+      g.updateMatrixWorld(true)
+    }
     palm('R', at)
     // The ladle points down into the pot, and tips up to the lips to taste.
     const up = beat === 'taste' ? ease(now.t / now.travel) : beat === 'think' ? 1 - ease(now.t / now.travel) : 0
