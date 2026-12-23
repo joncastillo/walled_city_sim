@@ -4,6 +4,7 @@ import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { roofSheet } from '../../../../components/architecture/roof-sheet'
+import { carry } from '../../../../components/architecture/roof-sheet/shelf'
 import { openSpans } from './photo-pipes'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 
@@ -55,7 +56,10 @@ export function wiring(g: T.Group, r: () => number) {
     const sheet = roofSheet(width, length, ['#b08d74', '#a3a8a5', '#c09a7a', '#8f9a94'][Math.floor(r() * 4)], r)
     sheet.position.set(x, y, mid)
     sheet.rotation.set((r() - .5) * .07, (r() - .5) * .3, (r() - .5) * .17)
-    if (kept) g.add(tag(sheet, 'lane-cable-shelf'))
+    if (kept) {
+      carry(sheet, width, length)
+      g.add(tag(sheet, 'lane-cable-shelf'))
+    }
     if (kept && !dripEdge.length && mid > -2.5 && mid < -.5) {
       sheet.updateMatrix()
       const at = sheet.geometry.attributes.position
