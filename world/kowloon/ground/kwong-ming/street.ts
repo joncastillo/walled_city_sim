@@ -258,19 +258,35 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   crateDetail(shell, westCrate, .68)
   for (const part of shell.children.slice(firstCrate)) tag(part, 'lane-crates')
   const firstScrap = shell.children.length
-  // Measured spots where the paving lies below laneHeight, so a scrap there would hang above it.
-  const dips = [[-.91, 6.44], [-.72, -5.25], [.81, .25], [.98, -10.98]]
+  // Each scrap rests on the paving as built, or floats where the paving dips below the standing water.
+  const down = new T.Raycaster(), from = new T.Vector3(), straight = new T.Vector3(0, -1, 0)
+  floor.updateMatrixWorld()
+  const rest = (x: number, z: number) => {
+    const step = laneHeight(x, z)
+    if (step > 0) return step + .008
+    down.set(from.set(x, 1, z), straight)
+    return Math.max(.003, down.intersectObject(floor, false)[0]?.point.y ?? 0) + .0015
+  }
   for (let i = 0; i < 88; i++) {
     const x = (r() > 0.5 ? 1 : -1) * (0.48 + r() * 0.85)
     const z = r() * 19 - 11
     const scrap = litterScrap(
-      shell, i,
-      [x, laneHeight(x,z) + .012 - (dips.some(([a, b]) => Math.hypot(x - a, z - b) < .12) ? .024 : 0), z],
-      [0.03 + r() * 0.106, 0.02 + r() * 0.088],
+      shell, i, [x, rest(x, z), z],
+      [0.05 + r() * 0.12, 0.035 + r() * 0.1],
       ['#908469', rust, iron, '#626451'][i % 4],
     )
     scrap.rotation.y = r() * 6
-    scrap.rotation.z = r() * 0.27
+    scrap.rotation.z = r() * 0.07
+  }
+  // Little knots where the wash water has pushed things together by the walls.
+  const drift = random(512)
+  for (let k = 0; k < 22; k++) {
+    const side = k % 2 ? 1 : -1, cz = -6.6 + k * .6 + drift() * .5, cx = side * (.62 + drift() * .4)
+    for (let n = 0; n < 6; n++) {
+      const x = cx + (drift() - .5) * .22, z = cz + (drift() - .5) * .34
+      const scrap = litterScrap(shell, k * 6 + n + 100, [x, rest(x, z) + n * .0006, z], [.035 + drift() * .08, .025 + drift() * .065], '')
+      scrap.rotation.y = drift() * 6
+    }
   }
   for (const part of shell.children.slice(firstScrap)) tag(part, 'lane-litter')
   shopShadows(scene, low)
