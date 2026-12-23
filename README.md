@@ -48,7 +48,7 @@ work from a resident's street plan to a walkable building. Explore the
 [illustrated run archive](docs/reconstruction/runs.md).
 
 We use reference photos, maps and elevations to estimate dimensions in
-metres and build the scene in three steps.
+metres and build the scene in stages.
 
 1. **Prepare the area.** Lay out the ground and streets, and reserve a
    footprint for each building.
@@ -57,11 +57,23 @@ metres and build the scene in three steps.
    such as toilets, stair handrails and metal entrance gates. We set toilet
    positions in the building layout so they line up across floors and the
    waste pipe can run straight down.
-3. **Fit and furnish the rooms.** Build each room to the dimensions set
-   by its partitions. Add sinks and furniture, and place characters where
-   the scene calls for them.
+3. **Decide what each room is for.** Use plans, cutaways and photos to
+   identify homes, clinics, workshops and other spaces. When a reference
+   shows a trade without giving its address, we choose a plausible room
+   for it and treat the placement as fictional.
+4. **Fit and furnish each room.** Give each room its own module so its
+   contents can be worked on separately. The module lists what belongs
+   there and places objects relative to the room's own origin. A clinic,
+   for example, gets a treatment couch, a needle tray and a wall chart.
+   The building plan already fixes the toilet walls and door openings.
+   We place furniture around those boundaries, then walk the furnished
+   route and move anything that blocks access to the toilet or corridor.
+5. **Review the draft objects.** Start new objects as simple polygonal
+   models to check their size, placement and clearances. Give them IDs
+   that identify the kind of object and can link it to a description.
+   Once the room works, extract and index details from reference photos
+   for the next pass.
 
-We test access with draft furniture, then extract and index details from photos.
 The maker looks for reusable models and submits a matched game render.
 A separate checker compares the cutout and render. Each new best resets
 the count. Three consecutive ties or declines finish the cutout.
@@ -118,6 +130,11 @@ lists the chart as `bodychart` and gives its position and orientation in
 the room. The [Blender model](components/architecture/b1-parts/bodychart.glb)
 supplies the frame and printed sheet. The clinic file determines where
 the chart hangs.
+
+The chart's object ID also links it to Mei's recorded description of the
+chart. Tapping the chart plays a line. Some objects have a separate
+approach trigger that plays a line when Mei walks close enough.
+[Narration guide](game/documentary/README.md)
 
 ## Tools for building scenes
 
