@@ -11,7 +11,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { canvasMap, worn } from '../../../../../materials/surfaces'
 import { hungTube } from '../../../../../components/household/hung-tube'
-import { shopBackwall } from '../../../../../components/architecture/shop-recess'
+import { shopBackwall, terrazzoFloor } from '../../../../../components/architecture/shop-recess'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -157,7 +157,8 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
     g.add(tag(rear, 'road-shop-backwall'))
   }
   if (shutter) return about(g, 'road-closed-shutter', () => { shutterFittings(g, x, z, width, shutter, i) })
-  about(g, 'road-shop-floor', () => { box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], '#77745b') })
+  about(g, 'road-shop-floor', () => { box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], terrazzoFloor(width - 0.012, z + 0.83, i + 1))
+    box(g, [x, .006, z + .01], [width - .16, .016, .1], aged('#6d6250')) })
   if (i === 5) return dentalWindow(g, x, z)
   if (i % 2 === 0) {
     about(g, 'road-shop-counter', () => { box(g, [x - 0.51, 0.49, z + 0.30], [1.35, 0.98, 0.59], trim)
