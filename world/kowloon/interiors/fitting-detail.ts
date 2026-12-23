@@ -114,6 +114,15 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.1, .008, .075], chrome(), [-.15, 1.022, .08])
     box(g, [.07, .025, .045], skin('#b9a65a', .35), [-.15, 1.038, .08], [0, .2, 0])
   },
+  wallclock(g) {
+    ring(g, .133, .009, skin('#9a7b35', .35, .8), [0, 2.0, .058], [0, 0, 0])
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6
+      box(g, [.004, k % 3 ? .01 : .02, .002], skin('#141210', .6), [Math.sin(a) * .112, 2.0 + Math.cos(a) * .112, .0565], [0, 0, -a])
+    }
+    box(g, [.0025, .14, .002], skin('#a3241c', .5), [-.022, 1.973, .065], [0, 0, -.68])
+    ball(g, .009, skin('#9a7b35', .35, .8), [0, 2.0, .065])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
