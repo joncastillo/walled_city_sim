@@ -25,6 +25,11 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  tubstack: ({ add, stain, box, mid, size }) => {
+    stain(mid.x, .005, mid.z + .04, size.x * 1.35, size.z * 1.35, '#141008')
+    const cloth = new T.TorusKnotGeometry(.05, .017, 48, 6, 2, 3).rotateX(Math.PI / 2).scale(1.4, .55, 1)
+    add(cloth, '#9a9584', mid.x + size.x * .12, box.max.y + .02, mid.z, .97)
+  },
   tubshelf: ({ rod, stain, box, mid, size }) => {
     const back = box.min.z + .012, y = box.min.y
     for (const u of [-.36, .36]) {
