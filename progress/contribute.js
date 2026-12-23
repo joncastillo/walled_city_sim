@@ -1,9 +1,15 @@
-// The contributor page: join, send photos and notes, and read the boards. See docs-project/contributors.md.
+// The contributor page: join, send photos and reports, give, chat, shop and read the boards. See docs-project/contributors.md.
+import { SLOTS, items } from '../tools-project/contribute/shop.js'
+import { avatar, emblem, medal, readLook } from './avatar.js'
+
 const store = 'contribute-token', $ = id => document.getElementById(id)
 const make = (tag, classes, text) => Object.assign(document.createElement(tag), { className: classes || '', textContent: text ?? '' })
+// Drawings come only from the fixed tables in avatar.js.
+const art = (markup, classes) => Object.assign(make('span', classes || 'inline-flex'), { innerHTML: markup })
 const say = text => { $('status').textContent = text }
 const count = n => Number(n).toLocaleString('en')
-const money = cents => 'USD ' + (cents / 100).toFixed(2)
+const money = cents => 'US$' + (cents / 100).toLocaleString('en', { minimumFractionDigits: 2 })
+let me = null
 
 async function call(path, options = {}) {
   const token = localStorage.getItem(store)
@@ -24,19 +30,41 @@ function row(table, cells, tag = 'td') {
   table.append(line)
 }
 
-async function board() {
-  const table = $('board')
-  try {
-    const { rows } = await call('board?period=' + $('period').value + '&by=' + $('by').value)
-    table.replaceChildren()
-    row(table, ['Name', 'Tokens', 'Tasks', 'Photos', 'Notes', 'Servers'], 'th')
-    for (const item of rows) {
-      const link = make('a', 'link', item.name)
-      link.href = '#' + encodeURIComponent(item.name)
-      row(table, [link, count(item.tokens), count(item.tasks), count(item.photos), count(item.notes), money(item.cents)])
-    }
-    if (!rows.length) row(table, ['Nobody yet. Be the first.'])
-  } catch (error) { say(error.message) }
+// Lifetime giving earns a badge. Tokens make a builder, money makes a patron.
+const TIERS = [['Jade', 1e9, 100000], ['Gold', 1e8, 25000], ['Silver', 1e7, 5000], ['Bronze', 1e6, 1000]]
+function badges(tokens, cents) {
+  const out = []
+  const built = TIERS.find(tier => tokens >= tier[1]), gave = TIERS.find(tier => cents >= tier[2])
+  if (built) out.push(make('span', 'tier tier-' + built[0].toLowerCase(), built[0] + ' builder'))
+  if (gave) out.push(make('span', 'tier tier-' + gave[0].toLowerCase(), gave[0] + ' patron'))
+  return out
+}
+
+// A name with its avatar and emblem, as shown on boards, in chat and on a person's page.
+function face(name, look, size = 28) {
+  const box = make('span', 'who'), link = make('a', 'link', name)
+  link.href = '#' + encodeURIComponent(name)
+  box.append(art(avatar(look, size)), link)
+  const sign = emblem(readLook(look).emblem)
+  if (sign) box.append(art(sign))
+  return box
+}
+
+const BOARDS = [['tokens', item => count(item.tokens)], ['cents', item => money(item.cents)], ['help', item => count(item.photos + item.notes)]]
+async function boards() {
+  await Promise.all(BOARDS.map(async ([by, value]) => {
+    const table = $('board-' + by)
+    try {
+      const { rows } = await call('board?period=' + $('period').value + '&by=' + by)
+      table.replaceChildren()
+      rows.forEach((item, index) => {
+        const who = face(item.name, item.look)
+        who.append(...badges(item.all_tokens, item.all_cents))
+        row(table, [index < 3 ? art(medal(index + 1)) : String(index + 1), who, value(item)])
+      })
+      if (!rows.length) row(table, ['Nobody yet. Be the first.'])
+    } catch (error) { say(error.message) }
+  }))
 }
 
 // A stored upload is served by this site. The owner sets the before and finished addresses.
@@ -52,18 +80,22 @@ function picture(label, value) {
 
 async function person() {
   const name = decodeURIComponent(location.hash.slice(1))
-  $('person').hidden = !name
-  if (!name) return
+  // The section links on this page share the address with people's names.
+  const section = !name || document.getElementById(name)
+  $('person').hidden = Boolean(section)
+  if (section) return
   try {
     const data = await call('people/' + encodeURIComponent(name))
-    $('who').textContent = data.name
+    const all = data.totals.find(item => item.period === 'all') || { tokens: 0, cents: 0 }
+    $('who').replaceChildren(art(avatar(data.look, 56)), data.name, art(emblem(readLook(data.look).emblem, 28)), ...badges(all.tokens, all.cents))
     $('models').replaceChildren()
-    row($('models'), ['Model', 'Tokens', 'Tasks'], 'th')
+    if (data.models.length) row($('models'), ['Model', 'Tokens', 'Tasks'], 'th')
     for (const item of data.models) row($('models'), [item.model, count(item.tokens), count(item.tasks)])
     $('work').replaceChildren()
     for (const item of data.work) {
       const card = make('article', 'rounded border border-line p-4')
-      const what = { token: count(item.tokens) + ' tokens, ' + item.model, photo: 'Reference photo', note: 'Note on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
+      const what = { token: count(item.tokens) + ' tokens, ' + item.model, photo: item.private ? 'Private reference photo' : 'Reference photo',
+        note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
       card.append(make('h3', 'text-amber', item.at.slice(0, 10) + ' - ' + what))
       if (item.text) card.append(make('p', 'whitespace-pre-wrap break-words', item.text))
       const shots = [['Previous', item.previous], ['Current', item.current], ['Completed', item.completed], ['Photo', item.image]].filter(pair => pair[1])
@@ -74,15 +106,102 @@ async function person() {
       }
       $('work').append(card)
     }
+    if (!data.work.length) $('work').append(make('p', '', 'Nothing accepted yet.'))
     $('person').scrollIntoView()
   } catch (error) { say(error.message) }
 }
 
-function account() {
+// The joined person's strip, coin count and the shop buttons all follow one read of the account.
+async function account() {
   const name = localStorage.getItem('contribute-name')
   $('join').hidden = Boolean(name)
   $('joined').hidden = !name
-  $('joined').textContent = name ? 'You are ' + name + '. This browser keeps your token.' : ''
+  for (const control of $('say').elements) control.disabled = !name
+  $('say').elements.text.placeholder = name ? 'Write a message' : 'Join above to chat'
+  if (name) {
+    try { me = await call('me') } catch (error) { say(error.message) }
+    const link = make('a', 'link', 'Your page')
+    link.href = '#' + encodeURIComponent(name)
+    $('joined').replaceChildren(art(avatar(me?.look, 48)), make('span', 'font-serif text-xl', name),
+      make('span', 'text-amber', me ? count(me.coins.left) + ' coins' : ''), link, make('span', 'text-sm text-muted', 'This browser keeps your token.'))
+  }
+  shop()
+}
+
+function shop() {
+  const look = readLook(me?.look), owned = me?.coins.owned || []
+  $('purse').textContent = me ? 'You have ' + count(me.coins.left) + ' coins. Earned ' + count(me.coins.earned) + ', spent ' + count(me.coins.spent) + '.' : 'Join to earn coins.'
+  $('goods').replaceChildren(...Object.entries(items).map(([name, item]) => {
+    const card = make('div', 'good'), worn = look[item.slot] === name
+    card.append(art(item.slot === 'emblem' ? emblem(name, 44) : avatar({ ...look, [item.slot]: name }, 56)), make('span', 'text-ivory', item.name))
+    const button = make('button', 'ghost w-full', !owned.includes(name) ? count(item.price) + ' coins' : worn ? 'Take off' : 'Wear')
+    button.disabled = !me || (!owned.includes(name) && me.coins.left < item.price)
+    button.onclick = async () => {
+      try {
+        if (!owned.includes(name)) await post('buy', { item: name })
+        else await post('wear', Object.fromEntries(SLOTS.map(slot => [slot, slot === item.slot ? (worn ? '' : name) : look[slot] || ''])))
+        await account()
+        boards()
+      } catch (error) { say(error.message) }
+    }
+    card.append(button)
+    return card
+  }))
+}
+
+let heard = ''
+async function chat() {
+  if (document.hidden) return
+  try {
+    const { messages } = await call('chat')
+    const last = messages.at(-1)?.id || ''
+    if (last === heard && $('messages').childElementCount) return
+    heard = last
+    $('messages').replaceChildren(...messages.map(item => {
+      const line = make('div', 'flex flex-wrap items-baseline gap-x-2')
+      line.append(face(item.name, item.look, 22), make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })),
+        make('span', 'w-full break-words text-muted sm:w-auto', item.text))
+      return line
+    }))
+    if (!messages.length) $('messages').append(make('p', 'mt-0', 'Nobody has said anything yet.'))
+    $('messages').scrollTop = $('messages').scrollHeight
+  } catch { /* The next poll tries again. */ }
+}
+
+// Amounts to choose, then each way to pay. A link carries the amount. An address is copied.
+function give(set) {
+  if (!set) return
+  const box = $('give-ways'), amounts = make('div', 'flex flex-wrap items-center gap-2'), ways = make('div', 'mt-3 flex flex-col gap-2')
+  let amount = set.amounts?.[1] || set.amounts?.[0] || 10
+  const custom = make('input', 'min-h-11 w-28 rounded border border-line bg-ink p-2 text-base')
+  Object.assign(custom, { type: 'number', min: 1, placeholder: 'Other', ariaLabel: 'Other amount in ' + set.currency })
+  const draw = () => {
+    for (const button of amounts.querySelectorAll('button')) button.classList.toggle('bg-panel', Number(button.value) === amount)
+    ways.replaceChildren(...set.methods.map(way => {
+      const line = make('div', 'flex flex-wrap items-center gap-2')
+      if (/^https:\/\//.test(way.url || '')) {
+        const link = make('a', 'action', way.label + ': ' + set.currency + ' ' + amount)
+        Object.assign(link, { href: way.url.replaceAll('{amount}', amount), target: '_blank', rel: 'noopener' })
+        line.append(link)
+      } else if (way.address) {
+        const copy = make('button', 'ghost', 'Copy')
+        copy.onclick = () => navigator.clipboard.writeText(way.address).then(() => { copy.textContent = 'Copied' })
+        line.append(make('span', 'text-ivory', way.label), make('code', '', way.address), copy)
+      }
+      if (way.note) line.append(make('span', 'text-sm text-muted', way.note))
+      return line
+    }))
+  }
+  for (const value of set.amounts || []) {
+    const button = make('button', 'ghost', set.currency + ' ' + value)
+    button.value = value
+    button.onclick = () => { amount = value; custom.value = ''; draw() }
+    amounts.append(button)
+  }
+  custom.oninput = () => { if (custom.value > 0) { amount = Number(custom.value); draw() } }
+  amounts.append(custom)
+  box.replaceChildren(amounts, ways)
+  draw()
 }
 
 $('join').onsubmit = async event => {
@@ -91,35 +210,44 @@ $('join').onsubmit = async event => {
     const made = await post('join', { name: new FormData(event.target).get('name') })
     localStorage.setItem(store, made.token)
     localStorage.setItem('contribute-name', made.name)
-    account()
     say('Welcome, ' + made.name + '.')
+    account()
   } catch (error) { say(error.message) }
 }
+const joined = () => localStorage.getItem(store) || (say('Pick a display name first.'), $('join-name').focus(), false)
 $('photo').onsubmit = async event => {
   event.preventDefault()
+  if (!joined()) return
   try {
     await call('photos', { method: 'POST', body: new FormData(event.target) })
     event.target.reset()
-    say('Photo sent. It will appear after review.')
+    say('Photo sent. Thank you. It counts after review.')
   } catch (error) { say(error.message) }
 }
 $('note').onsubmit = async event => {
   event.preventDefault()
+  if (!joined()) return
   try {
     await post('notes', Object.fromEntries(new FormData(event.target)))
     event.target.reset()
-    say('Note sent. It will appear after review.')
+    say('Report sent. Thank you. It counts after review.')
   } catch (error) { say(error.message) }
 }
-$('period').onchange = $('by').onchange = board
+$('say').onsubmit = async event => {
+  event.preventDefault()
+  try {
+    await post('chat', { text: event.target.elements.text.value })
+    event.target.reset()
+    chat()
+  } catch (error) { say(error.message) }
+}
+$('period').onchange = boards
 addEventListener('hashchange', person)
+document.addEventListener('visibilitychange', chat)
+setInterval(chat, 20000)
 
 account()
-board()
+boards()
 person()
-call('info').then(({ give }) => {
-  if (!give || !/^https:\/\//.test(give)) return
-  const link = make('a', 'link', 'Give toward server costs')
-  link.href = give
-  $('give').replaceChildren(link, ' Tell the owner your display name so the gift is credited.')
-}).catch(() => {})
+chat()
+call('info').then(({ give: set }) => give(set)).catch(() => {})

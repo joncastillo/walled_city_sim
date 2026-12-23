@@ -65,7 +65,8 @@ def box(size, centre, finish, fit=None, scale=.6, bevel=.004, turn=None):
         off = (rnd.random(), rnd.random())
         coords = []
         for p in corners:
-            if fit:
+            # A face turned along one of the picture's axes (a leaf's edge or top) would smear one row of it: tile it.
+            if fit and n not in fit:
                 fu, fv = fit
                 coords.append((p[fu] / size[fu] * (-1 if (fu == 0 and normal[2] < 0) or (fu == 2 and normal[0] > 0) else 1) + .5, p[fv] / size[fv] + .5))
             else:

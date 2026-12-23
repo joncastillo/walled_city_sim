@@ -101,15 +101,15 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
     const u = (r() - .5) * area
     if (clear(u)) continue
     const w = .4 + r() * .35, y = 1.2 + r() * 1.1, i = Math.floor(r() * posters!.length)
-    put(posters!, sheetIds, i, u, y, w, w * 1.5, .025 + k * .002, (r() - .5) * .12)
+    put(posters!, sheetIds, i, u, y, w, w * 1.5, .012 + k * .002, (r() - .5) * .12)
     // Now and then a second sheet pasted half over the first.
-    if (!low && r() < .25) put(posters!, sheetIds, Math.floor(r() * posters!.length), u + (r() - .4) * .3, y + (r() - .5) * .3, w * .9, w * 1.35, .03, (r() - .5) * .2)
+    if (!low && r() < .25) put(posters!, sheetIds, Math.floor(r() * posters!.length), u + (r() - .4) * .3, y + (r() - .5) * .3, w * .9, w * 1.35, .018, (r() - .5) * .2)
   }
   const nScrawl = Math.min(low ? 1 : 2, Math.floor(area / (low ? 8 : 4.5) * (.5 + r() * .8) + .4))
   for (let k = 0; k < nScrawl; k++) {
     const u = (r() - .5) * area
     if (clear(u)) continue
-    put(scrawls2!, scrawlIds, Math.floor(r() * scrawls2!.length), u, 1.0 + r() * 1.4, .9 + r() * .6, .45 + r() * .3, .035, (r() - .5) * .08)
+    put(scrawls2!, scrawlIds, Math.floor(r() * scrawls2!.length), u, 1.0 + r() * 1.4, .9 + r() * .6, .45 + r() * .3, .019, (r() - .5) * .08)
   }
 }
 

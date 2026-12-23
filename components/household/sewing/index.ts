@@ -1,0 +1,25 @@
+// The sewing workshop's cloth and fittings, modelled by tools-project/blender/b1/sewing.py. Each stands in for the
+// drawn prop of the same name, which shows until the parts have loaded.
+import * as T from 'three'
+import { b1Part } from '../../architecture/b1-parts'
+import { tradeProps } from '../trade-props'
+
+const modelled = (part: string, drawn: string) => () => {
+  const g = new T.Group()
+  // Until the parts have loaded, the drawn prop where there is one.
+  if (!b1Part(g, part)) return tradeProps.get(drawn)?.clone() ?? g
+  return g
+}
+
+const parts = Object.fromEntries(([['swmachine', 'machine'], ['swstool', 'stool'], ['swcuttingtable', 'cuttingtable'], ['swsewbench', 'sewbench'],
+  ['swdrawers', 'drawers'], ['swcupboard', 'cupboard'], ['swtvshelf', 'tvshelf'], ['swcartons', 'cartons'], ['swsacks', 'sacks'], ['swawning', 'awning'],
+  ['swspoolrack', 'spoolrack'], ['swpatternladder', 'patternladder'], ['swhatchwin', 'hatchwin'], ['swceilfan', 'ceilfan'], ['swtubelight', 'tubelight']] as const)
+  .map(([kind, drawn]) => [kind, modelled('sw-' + drawn, drawn)]))
+
+export const sewingProps: Record<string, () => T.Object3D> = {
+  swdresses: modelled('sw-dresses', 'dresses'), swrail: modelled('sw-rail', 'clothrail'),
+  swhighstacks: modelled('sw-highstacks', 'highstacks'), swstackshelf: modelled('sw-stackshelf', 'stackshelf'),
+  swboltshelf: modelled('sw-boltshelf', 'boltshelf'), swleanbolts: modelled('sw-leanbolts', 'leanbolts'),
+  // The brothel's dome-glass clock serves here too (tools-project/blender/b1/brothel-small.py).
+  swclock: modelled('br-clock', 'wallclock'), ...parts,
+}

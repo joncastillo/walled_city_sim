@@ -29,11 +29,76 @@ function dial(id:number) {
   return new T.MeshPhongMaterial({ map, specular: 0x777569, shininess: 48 })
 }
 
-export function electrical(g: T.Group, side: number, z: number, id = Math.round((z+12)*100)) {
+// The dial's glass, bowed, in front of whichever body carries it.
+function glazing(id:number, wide:number, high:number) {
+  const glass = new T.PlaneGeometry(wide,high,8,1)
+  const vertices = glass.attributes.position
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i) / (wide/2)
+    vertices.setZ(i,.009 * (1-x*x))
+  }
+  glass.computeVertexNormals()
+  return new T.Mesh(glass, dial(id))
+}
+
+// The two cables that come off a meter's head, each gland and run a little different.
+function tails(unit: T.Group, id:number, top:number, spread:number, steel:T.Material, seal:string) {
+  for (const side of [-1,1]) {
+    const x = side*spread
+    rod(unit,[x,top,0],[x,top+.034,0],.022,steel,12)
+    wire(unit,[[x,top+.034,0],[x+.03*Math.sin(id*3+side),top+.09,0],[x*.35+.03*Math.sin(id),.38,.016],[0,.48,.014]],.012,seal)
+  }
+}
+
+// The older round meter: a drum on a cast back with its terminals boxed below.
+function drumMeter(unit: T.Group, id:number) {
+  const shell = aged(['#2b2723','#55524a','#3a2c22'][id%3]), rim = aged('#8d7a58'), steel = aged('#756454'), seal = '#252422'
+  box(unit,[0,0,-.03],[.25,.36,.06],shell)
+  rod(unit,[0,.055,0],[0,.055,.105],.122,shell,28)
+  const ring = new T.Mesh(new T.TorusGeometry(.104,.014,8,28), rim)
+  ring.position.set(0,.055,.108)
+  unit.add(ring)
+  rod(unit,[0,.055,.1],[0,.055,.107],.094,aged('#1e1c19'),24)
+  const window = glazing(id,.15,.09)
+  window.position.set(0,.07,.109)
+  unit.add(window)
+  // The edge of the turning disc, seen through its slot.
+  box(unit,[0,0,.11],[.09,.014,.004],steel)
+  box(unit,[.012*Math.sin(id*5),0,.1125],[.007,.011,.002],new T.MeshLambertMaterial({color:'#8a2a1c'}))
+  const lid = new T.Mesh(new RoundedBoxGeometry(.19,.11,.07,2,.014), aged('#34302a'))
+  lid.position.set(0,-.123,.03)
+  unit.add(lid)
+  for (const x of [-.065,.065]) rod(unit,[x,-.123,.064],[x,-.123,.073],.008,rim,8)
+  for (const x of [-.105,.105]) for (const y of [-.16,.16]) rod(unit,[x,y,0],[x,y,.008],.008,steel,8)
+  tails(unit,id,.18,.058,steel,seal)
+}
+
+// A tall moulded case with a small window, a rounded head and a screwed terminal flap.
+function mouldedMeter(unit: T.Group, id:number) {
+  const shell = aged(['#3b2a20','#232220','#4a3b2a'][id%3]), brass = aged('#9a8050'), steel = aged('#756454'), seal = '#252422'
+  const body = new T.Mesh(new RoundedBoxGeometry(.228,.43,.11,3,.045), shell)
+  body.position.z = .01
+  unit.add(body)
+  box(unit,[0,.075,.068],[.18,.13,.008],brass)
+  box(unit,[0,.075,.074],[.162,.112,.006],new T.MeshLambertMaterial({color:'#17150f'}))
+  const window = glazing(id,.15,.098)
+  window.position.set(0,.075,.078)
+  unit.add(window)
+  const flap = new T.Mesh(new RoundedBoxGeometry(.2,.14,.03,2,.01), aged('#2e241c'))
+  flap.position.set(0,-.115,.07)
+  unit.add(flap)
+  for (const x of [-.072,.072]) rod(unit,[x,-.155,.084],[x,-.155,.092],.01,brass,10)
+  rod(unit,[0,-.012,.064],[0,-.012,.076],.017,aged('#6e2f22'),14)
+  tails(unit,id,.213,.055,steel,seal)
+}
+
+export function electrical(g: T.Group, side: number, z: number, id = Math.round((z+12)*100), kind = 0) {
   const unit = new T.Group()
   unit.position.set(side * 1.29, 1.75, z)
   unit.rotation.y = -side * Math.PI/2
   g.add(unit)
+  if (kind === 1) { drumMeter(unit,id); return unit }
+  if (kind === 2) { mouldedMeter(unit,id); return unit }
   const casePaint = aged(['#717a70','#837a67','#536661','#747677','#57605a'][id%5])
   const steel = aged('#756454')
   const seal = '#252422'
@@ -100,10 +165,12 @@ export function meterBank(parent:T.Group, units:string[]) {
     for(let row=0;row<rows;row++){
       const y = 1.63-row*.55, id = row*6+col
       if(id>=units.length) continue
-      const unit = electrical(g,1,col,id)
-      unit.position.set(x,y,.101)
-      unit.scale.setScalar(.76)
-      unit.rotation.set(0,0,.032*Math.sin(id*7))
+      // Meters fitted over thirty years: three patterns and sizes, none quite level with the next.
+      const kind = [0,1,0,2,0,0,1,2,0,1,0,2,1,0,0,2,1,0][id%18]
+      const unit = electrical(g,1,col,id,kind)
+      unit.position.set(x+.014*Math.sin(id*13),y+.028*Math.sin(id*5+1),.101)
+      unit.scale.setScalar(.76*(1+.09*Math.sin(id*11+2)))
+      unit.rotation.set(0,0,(id===7||id===13 ? .11 : .036)*Math.sin(id*7))
       if(row) rod(g,[x,y+.355,.112],[x,y+.41,.112],.012,board)
       if(id!==4 && id!==8){
         const label=canvasMap(96,40,c=>{

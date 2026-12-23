@@ -150,12 +150,21 @@ tube('black', slack([c, lerp(c, d, .25), lerp(c, d, .5), lerp(c, d, .75), d], 26
 for f in (.08, .22, .38, .55, .66, .83, .95):
     p = lerp(c, d, f)
     tube('steel', [(p[0], p[1] - .017, p[2]), (p[0], p[1] - .012, p[2] + .016), (p[0], p[1] + .012, p[2] + .016), (p[0], p[1] + .017, p[2])], .004, 8)
-runs = []
+# Every run ends somewhere: at the west in one big box on the wall, where the conduit feeds them.
+HUB = (-4.98, -.23, NORTH + .035)
+box(HUB[0], HUB[1], HUB[2] + .006, .17, .17, .065)
+
+
+def home(k):
+    return (HUB[0] + .07, HUB[1] + .045 - .018 * k, NORTH + .05 + .006 * (k % 3))
+
+
+tube('black', slack([c, (HUB[0] + .07, HUB[1] - .03, NORTH + .04)], 20), .01, 14)
+tube('steel', [a, (HUB[0] + .06, HUB[1] + .03, NORTH + .06)], .02, 24)
 for k in range(3):
     zz = NORTH + .1 + k * .05
-    pts = [(EAST - .02, -.1 - k * .04, zz), (-2.3, -.32 - k * .05, zz + .12), (-2.9, -.12, zz), (-3.6, -.3 - k * .03, zz + .02), (-4.4, -.16, zz)]
+    pts = [(EAST - .02, -.1 - k * .04, zz), (-2.3, -.32 - k * .05, zz + .12), (-2.9, -.12, zz), (-3.6, -.3 - k * .03, zz + .02), (-4.4, -.16, zz), home(k)]
     tube(('black', 'grey', 'black')[k], slack(pts, 40), (.0075, .0042, .0055)[k], 12)
-    runs.append(pts)
 # Nails with china knobs where the wires hang, a tie round the bundle and a taped joint with a loose tail.
 for x, y in ((-2.9, -.12), (-4.4, -.16)):
     tube('steel', [(x, y - .01, NORTH), (x, y - .01, NORTH + .22)], .0045, 8)
@@ -166,12 +175,15 @@ for i, kind in enumerate(('cream', 'grey', 'black', 'cream', 'black')):
     while x > -4.5:
         pts.append((x, -.17 - .03 * i - rnd.uniform(0, .17), NORTH + .05 + rnd.uniform(0, .13)))
         x -= rnd.uniform(.38, .72)
+    pts.append(home(i))
     tube(kind, slack(pts, 24), .0022 + .0007 * (i % 3), 8)
+# The four that turn down the east corner end in a box of their own.
+box(EAST - .1, -1.66, NORTH + .035, .13, .13, .055)
 coil('black', -2.02, -.27, NORTH + .1, .085, .0048)
 coil('cream', -4.02, -.25, NORTH + .09, .062, .0032, 5)
 for k, kind in enumerate(('black', 'grey', 'cream', 'black')):
     x = EAST - .03 - .022 * k
-    tube(kind, slack([(x - .1, -.12 - .05 * k, NORTH + .06), (x, -.34, NORTH + .035), (x + .008 * math.sin(k * 3), -.72 - .07 * k, NORTH + .03), (x, -1.15 - .12 * k, NORTH + .03)], 20), .0036 + .0008 * (k % 2), 10)
+    tube(kind, slack([(x - .1, -.12 - .05 * k, NORTH + .06), (x, -.34, NORTH + .035), (x + .008 * math.sin(k * 3), -.72 - .07 * k, NORTH + .03), (x - .01, -1.3, NORTH + .03), (EAST - .1 + .025 - .016 * k, -1.61, NORTH + .045)], 20), .0036 + .0008 * (k % 2), 10)
 for y in (-.42, -.86):
     tube('steel', [(EAST - .11, y, NORTH + .045), (EAST - .02, y, NORTH + .045)], .004, 8)
 for x, y, zz in ((-2.3, -.33, NORTH + .22), (-3.12, -.2, NORTH + .1), (-1.9, -.21, NORTH + .1)):
@@ -193,10 +205,22 @@ tube('steel', [(x - .06, .55, zz), (x + .02, .55, zz)], .085, 28)
 tube('steel', [(x + .02, .55, zz), (x + .027, .55, zz)], .074, 28)
 for s in (-1, 1):
     tube('tape', [(x + .026, .55, zz + s * .045), (x + .033, .55, zz + s * .045)], .007, 10)
+box(WEST + .065, -1.4, -3.45, .09, .09, .05)
 x, zz = -3.05, NORTH + .05
 tube('steel', [(x, 2.52, zz), (x, .2, zz)], .024, 24)
 along((x, .25, zz), (x, 2.4, zz), .024, .6)
-box(x, 1.5, zz + .012, .11, .11, .055)
+box(x, 2.05, zz + .012, .11, .11, .055)
+# The landing light switch at hand height on the same conduit: a round bakelite tumbler on a varnished wooden block,
+# its cover screwed down and the brass toggle left up.
+face = zz + .03
+tube('cream', [(x, 1.32, face - .014), (x, 1.32, face + .004)], .062, 40)
+tube('black', [(x, 1.32, face + .004), (x, 1.32, face + .022)], .046, 36)
+tube('black', [(x, 1.32, face + .022), (x, 1.32, face + .034)], .037, 36)
+tube('black', [(x, 1.32, face + .034), (x, 1.32, face + .04)], .017, 24)
+tube('steel', [(x, 1.32, face + .038), (x, 1.335, face + .062)], .0045, 12)
+tube('white', [(x, 1.335, face + .061), (x, 1.338, face + .068)], .0068, 12)
+for dy in (-.051, .051):
+    tube('steel', [(x, 1.32 + dy, face + .002), (x, 1.32 + dy, face + .009)], .0055, 10)
 box(x, .2, zz, .08, .08, .045)
 # The spur to the next box, sagging from two nails.
 pts = [(x + .03, 1.5, zz + .03), (-2.75, 1.82, NORTH + .06), (-2.45, 2.02, NORTH + .05), (-2.2, 2.3, NORTH + .045)]

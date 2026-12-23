@@ -2,7 +2,7 @@
 // that holds up at arm's length, a shaded step under flake edges and a few curls of paint lifting off the wall.
 import * as T from 'three'
 import { scan } from '../../../../materials/scans'
-import { clamp, fbm, hash, paint, smooth } from './rooms/meis-home/surfaces'
+import { clamp, fbm, hash, smooth } from './rooms/meis-home/surfaces'
 
 // The dado's mosaic, in metres, as in clinic-finish.ts.
 const tile = .033
@@ -60,15 +60,31 @@ function grain() {
 }
 
 /** Colour and normal map from one height field. */
-export function wallFinish(texel: Wall, span: number, tall: number, dado: number, width: number) {
-  const height = Math.round(width * tall / span), full = pocked(texel, span, tall, dado)
+// tooth is the strength of the tiling fine grain; its lattice shows where it is strong on a plain wall.
+export function wallFinish(texel: Wall, span: number, tall: number, dado: number, width: number, tooth = 1, marks = 1) {
+  // marks below 1 leaves out the pockmarks and flattens the lips and steps, for walls that read as shot at.
+  const height = Math.round(width * tall / span), full = marks < 1 ? texel : pocked(texel, span, tall, dado)
   const heights = new Float32Array(width * height)
-  const maps = paint(width, height, (u, v) => {
-    const t = full(u, v)
-    heights[Math.floor(v * height) * width + Math.floor(u * width)] = t.height
-    return t
-  })
-  const color = maps.map.image.data as Uint8Array, normals = new Uint8Array(width * height * 4)
+  // Painted here in full, not with paint(): that draws a small copy first, which left most heights unset (a grid of
+  // dots in the normal map), and repaints later over the lips and shading added below.
+  const color = new Uint8Array(width * height * 4), shape = new Uint8Array(width * height * 4)
+  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
+    const t = full((i + .5) / width, (j + .5) / height), k = j * width + i
+    heights[k] = t.height
+    color.set([clamp(t.color[0], 0, 255), clamp(t.color[1], 0, 255), clamp(t.color[2], 0, 255), 255], k * 4)
+    shape.set([clamp(t.height) * 255, clamp(t.rough) * 255, 0, 255], k * 4)
+  }
+  const picture = (data: Uint8Array) => {
+    const map = new T.DataTexture(data, width, height)
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    map.magFilter = T.LinearFilter
+    map.minFilter = T.LinearMipmapLinearFilter
+    map.generateMipmaps = true
+    map.anisotropy = 8
+    map.needsUpdate = true
+    return map
+  }
+  const normals = new Uint8Array(width * height * 4)
   const at = (i: number, j: number) => heights[clamp(j, 0, height - 1) * width + clamp(i, 0, width - 1)]
   // Chipped paint stands up in a lip round each chip, pale where it has cracked away from what is under it.
   const bare = heights.slice(), reach = Math.max(2, Math.round(.007 * width / span))
@@ -82,10 +98,10 @@ export function wallFinish(texel: Wall, span: number, tall: number, dado: number
         if (bare[n] < .46) { near = Math.max(near, 1 - (r - 1) / reach); break }
       }
     if (!near) continue
-    heights[k] += near * .2
-    for (let c = 0; c < 3; c++) color[k * 4 + c] = Math.min(255, color[k * 4 + c] * (1 + near * .2))
+    heights[k] += near * .2 * marks
+    for (let c = 0; c < 3; c++) color[k * 4 + c] = Math.min(255, color[k * 4 + c] * (1 + near * .2 * marks))
   }
-  const slope = depth / (2 * span / width)
+  const slope = depth * marks / (2 * span / width)
   for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
     // Tile joints are drawn a little deeper than life so that they survive the mipmaps at play distance.
     const relief = (j + .5) / height * tall < dado ? slope * .75 : slope
@@ -93,7 +109,7 @@ export function wallFinish(texel: Wall, span: number, tall: number, dado: number
     const length = Math.hypot(nx, ny, 1), k = j * width + i
     normals.set([128 + nx / length * 127, 128 + ny / length * 127, 128 + 127 / length, 255], k * 4)
     // A step casts a thin shadow below it: darken where the paint just above stands proud.
-    const under = clamp((Math.max(at(i, j + 2), at(i, j + 4)) - at(i, j)) * 2.4, 0, (j + .5) / height * tall < dado ? .12 : .45)
+    const under = clamp((Math.max(at(i, j + 2), at(i, j + 4)) - at(i, j)) * 2.4 * marks, 0, (j + .5) / height * tall < dado ? .12 : .45)
     for (let c = 0; c < 3; c++) color[k * 4 + c] *= 1 - under
   }
   const normalMap = new T.DataTexture(normals, width, height)
@@ -103,8 +119,9 @@ export function wallFinish(texel: Wall, span: number, tall: number, dado: number
   normalMap.anisotropy = 8
   normalMap.wrapS = normalMap.wrapT = T.RepeatWrapping
   normalMap.needsUpdate = true
-  maps.map.anisotropy = 8
-  const finish = new T.MeshStandardMaterial({ map: maps.map, roughnessMap: maps.relief, roughness: 1, normalMap })
+  const map = picture(color)
+  map.colorSpace = T.SRGBColorSpace
+  const finish = new T.MeshStandardMaterial({ map, roughnessMap: picture(shape), roughness: 1, normalMap })
   const detail = grain()
   finish.onBeforeCompile = shader => {
     shader.uniforms.grainMap = { value: detail }
@@ -112,13 +129,14 @@ export function wallFinish(texel: Wall, span: number, tall: number, dado: number
     shader.fragmentShader = 'uniform sampler2D grainMap;\n' + shader.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 fine = texture2D(grainMap, ${tile(.4)}).rgb;
-        diffuseColor.rgb *= 1. + (fine.b - .5) * .22;`)
+        diffuseColor.rgb *= 1. + (fine.b - .5) * ${(.22 * tooth).toFixed(3)};`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal + tbn * vec3((fine.xy * 2. - 1.) * .45, 0.));`)
+        normal = normalize(normal + tbn * vec3((fine.xy * 2. - 1.) * ${(.45 * tooth).toFixed(3)}, 0.));`)
       // Lamps hang above: tilt toward them brightens and away darkens, in the soft light as well as the direct.
       .replace('#include <lights_fragment_maps>', reliefLight)
   }
-  finish.customProgramCacheKey = () => 'clinic-wall'
+  // The tiling constants are written into the shader, so each size needs its own program.
+  finish.customProgramCacheKey = () => ['clinic-wall', span, tall, dado, tooth].join('-') // marks only changes the pictures
   return finish
 }
 

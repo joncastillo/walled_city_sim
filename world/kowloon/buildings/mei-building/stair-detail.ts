@@ -26,12 +26,22 @@ function slab(g: T.Group, outline: Point[], z: number, depth: number, finish: T.
   g.add(new T.Mesh(geo, finish))
 }
 
+// 2/F and 3/F are the same storey height as 1/F, so they take the 1/F flight's parts, lifted.
+function flightPart(g: T.Group, name: string, n: number) {
+  const lifted = new T.Group()
+  if (!b1Part(lifted, name + Math.min(n, 1))) return false
+  lifted.position.y = n > 1 ? floorY(n) - floorY(1) : 0
+  g.add(lifted)
+  return true
+}
+
 // The two flights of storey n: the first climbs west on the north half, the second east on the south half.
 export function stairDetail(g: T.Group, n: number, entry: number) {
   const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
   const head = entry - 8 * tread, lip = .06, waist = .21
   const render = wallFinish('stairs', 83, '#cfc7b4', .9)
-  const under = withRelief(wallFinish('plaster', 58, '#c4c3bb', .7))
+  // Bare concrete, seen where the paint skin over it (tools-project/blender/b1/stair-peel.py) has torn away.
+  const under = withRelief(wallFinish('plaster', 58, hasB1Part('stair-peel') ? '#8b857a' : '#c4c3bb', .7))
   // Height of the line under the bottom corners of each flight's steps.
   const downA = (x: number) => low + (entry - x) / tread * rise - waist
   const downB = (x: number) => half + (x - turn) / tread * rise - waist
@@ -46,7 +56,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (head > turn + .001) a.push([turn, half + lip])
     const end = turn + 8 * tread
     // The street flight stands on the ground, so its cheek is solid to the floor.
-    const modelled = b1Part(g, 'cheek' + n)
+    const modelled = flightPart(g, 'cheek', n)
     if (!modelled) slab(g, [...a, [turn, n ? downA(turn) : 0], [entry, n ? downA(entry) : 0]], mid - .05, .049, render)
     if (!modelled) slab(g, [...b, [end, downB(end)], [turn, downB(turn)]], mid + .001, .049, render)
     // The flights sit on a raking concrete waist, not on a row of blocks.
@@ -79,7 +89,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (!n) points.push([end + .07, top + .005, mid], [end - .02, top, za], [end - .16, top + .06, za])
     else points.push([end + .02, top, zb])
     // The broad red capping of P38, wider than a pipe rail.
-    if (!b1Part(g, 'rail' + n)) railGrip(g, points, .032)
+    if (!flightPart(g, 'rail', n)) railGrip(g, points, .032)
     const steel = aged('#4b5546')
     // Uprights two steps apart, with stepped frames of flat bar hung between them (P38).
     const run = (from: number, step: number, z: number, at: (x: number) => number, foot: (x: number) => number) => {
@@ -96,7 +106,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
         bar(x, at(x) - floor, e - step * .35, at(e - step * .35) - floor)
       }
     }
-    if (!b1Part(g, 'infill' + n)) {
+    if (!flightPart(g, 'infill', n)) {
       run(entry, -tread, za, hA, x => low + Math.ceil((entry - x) / tread) * rise + lip)
       run(turn, tread, zb, hB, x => half + Math.ceil((x - turn) / tread) * rise + lip)
       rod(g, [turn - .06, half, mid], [turn - .06, half + up, mid], .022, steel, 8)
@@ -131,28 +141,49 @@ function writing(lines: string[], size: number, seed = 38) {
     c.scale(2, 2)
     let y = 30
     lines.forEach((line, i) => {
-      const big = size * (i ? .55 + r() * .3 : 1.3)
-      y += big * 1.12
+      const big = size * (i ? .55 + r() * .25 : 1.3)
+      y += big * 1.2
       let x = 24 + r() * 90
       for (const mark of line) {
         c.save()
         c.translate(x + (r() - .5) * 9, y + (r() - .5) * 16)
         c.rotate((r() - .5) * .28)
-        c.scale(.82 + r() * .3, .85 + r() * .35)
+        const stretch = .82 + r() * .3
+        c.scale(stretch, .85 + r() * .35)
         c.font = 'bold ' + big + 'px KaiTi, DFKai-SB, cursive'
         for (let k = 0; k < 3; k++) {
-          c.fillStyle = k ? 'rgba(140,40,30,.35)' : 'rgba(128,32,26,' + (.55 + r() * .4) + ')'
-          c.fillText(mark, (r() - .5) * 5 * k, (r() - .5) * 6 * k)
+          c.fillStyle = k ? 'rgba(212,62,48,.4)' : 'rgba(196,50,40,' + (.8 + r() * .2) + ')'
+          c.fillText(mark, (r() - .5) * 2.5 * k, (r() - .5) * 3 * k)
+          // A loaded brush spreads the stroke unevenly past the letter's outline.
+          if (!k) { c.strokeStyle = c.fillStyle; c.lineWidth = .5 + r() * 1.6; c.lineCap = 'round'; c.setLineDash([9 + r() * 14, 7 + r() * 9]); c.strokeText(mark, 0, 0); c.setLineDash([]) }
         }
-        x += c.measureText(mark).width * (.85 + r() * .25)
+        x += c.measureText(mark).width * stretch * (1.04 + r() * .1) + 4
         c.restore()
       }
     })
+    // A hand wavers: the strokes are pushed about so no edge stays ruled, as a font's would.
+    const was = c.getImageData(0, 0, 1024, 1024), now = c.createImageData(1024, 1024)
+    for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) {
+      const sx = Math.min(1023, Math.max(0, Math.round(x + 2.6 * Math.sin(y * .031 + 3 * Math.sin(x * .017)) + 1.1 * Math.sin(y * .13 + x * .09))))
+      const sy = Math.min(1023, Math.max(0, Math.round(y + 2.4 * Math.sin(x * .027 + 2 * Math.sin(y * .021)) + 1.1 * Math.sin(x * .11 - y * .07))))
+      const to = (y * 1024 + x) * 4, from = (sy * 1024 + sx) * 4
+      for (let k = 0; k < 4; k++) now.data[to + k] = was.data[from + k]
+    }
+    c.putImageData(now, 0, 0)
     // Runs below a few strokes, then the grain of the wall breaking the paint.
     for (let i = 0; i < 16; i++) { c.fillStyle = 'rgba(120,34,28,.3)'; c.fillRect(30 + r() * 360, 60 + r() * 300, 1 + r() * 2, 14 + r() * 50) }
     c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 9000; i++) { c.fillStyle = 'rgba(0,0,0,' + (.3 + r() * .6) + ')'; c.beginPath(); c.arc(r() * 512, r() * 512, .3 + r() * r() * 1.5, 0, 7); c.fill() }
+    for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(0,0,0,' + (.3 + r() * .6) + ')'; c.beginPath(); c.arc(r() * 512, r() * 512, .3 + r() * r() * 1.5, 0, 7); c.fill() }
     // The cracks in the render run through the paint.
+    // Whole patches have come away with the render's skin, and the rest has faded unevenly.
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 512, y = r() * 512, wide = 5 + r() * r() * 34
+      const fade = c.createRadialGradient(x, y, 0, x, y, wide)
+      fade.addColorStop(0, 'rgba(0,0,0,' + (.35 + r() * .5) + ')')
+      fade.addColorStop(1, 'rgba(0,0,0,0)')
+      c.fillStyle = fade
+      c.fillRect(x - wide, y - wide, wide * 2, wide * 2)
+    }
     c.strokeStyle = 'rgba(0,0,0,.9)'
     for (let i = 0; i < 34; i++) {
       let x = r() * 512, y = r() * 512, a = r() * 7
@@ -164,14 +195,89 @@ function writing(lines: string[], size: number, seed = 38) {
     }
     c.globalCompositeOperation = 'source-over'
   })
-  return new T.MeshStandardMaterial({ map, transparent: true, roughness: .92, depthWrite: false })
+  // Multiplied onto the wall, so the render's cracks, stains and light all show through the paint, as they would
+  // through a thin coat soaked into it.
+  return new T.MeshBasicMaterial({ map, transparent: true, premultipliedAlpha: true, blending: T.MultiplyBlending, depthWrite: false, toneMapped: false, fog: false })
 }
 
 const unseen = new T.MeshStandardMaterial({ visible: false })
+const wireFinishes: Parameters<typeof photoParts>[1] = {
+  'wire-conduit': ['rusty_metal_02', '#666c70', .82, .2], 'wire-black': ['rubber', '#38332d', .7], 'wire-grey': ['rubber', '#85857c', .75],
+  'wire-cream': ['rubber', '#b6ab90', .8], 'wire-tape': ['tape', '#776d5a', .9], 'wire-china': ['china', '#d6d0bc', .3],
+}
+
+// Multiplied over a ceiling: brown tide rings round old leaks, and grime gathering along the walls.
+function stains(seed: number) {
+  const map = canvasMap(512, 768, c => {
+    const r = random(seed)
+    c.clearRect(0, 0, 512, 768)
+    for (let i = 0; i < 9; i++) {
+      const x = r() < .6 ? (r() < .5 ? r() * 90 : 512 - r() * 90) : r() * 512, y = r() * 768, far = 30 + r() * 95
+      // A soft brown bloom, darkest in a broken tide line at its edge.
+      const bloom = c.createRadialGradient(x, y, 0, x, y, far)
+      bloom.addColorStop(0, 'rgba(176,132,70,.2)')
+      bloom.addColorStop(.75, 'rgba(160,112,56,.3)')
+      bloom.addColorStop(1, 'rgba(150,100,48,0)')
+      c.fillStyle = bloom
+      c.fillRect(x - far, y - far, far * 2, far * 2)
+      for (let k = 0; k < 130; k++) {
+        const a = r() * Math.PI * 2, reach = far * (.78 + .12 * Math.sin(a * 3 + i) + .07 * Math.sin(a * 9 + i) + (r() - .5) * .08)
+        c.fillStyle = 'rgba(112,72,32,' + (.08 + r() * .22) + ')'
+        c.beginPath()
+        c.arc(x + Math.cos(a) * reach, y + Math.sin(a) * reach, 1 + r() * 4, 0, 7)
+        c.fill()
+      }
+    }
+    // Rust weeping along the pipes strapped under the ceiling.
+    for (const x of [89, 396, 459]) for (let i = 0; i < 60; i++) {
+      const y = r() * 768, wide = 4 + r() * 14, rust = c.createRadialGradient(x, y, 0, x, y, wide)
+      rust.addColorStop(0, 'rgba(138,74,28,' + (.2 + r() * .35) + ')')
+      rust.addColorStop(1, 'rgba(138,74,28,0)')
+      c.fillStyle = rust
+      c.fillRect(x - wide, y - wide, wide * 2, wide * 2)
+    }
+    for (const [x0, x1] of [[0, 70], [512, 442]]) {
+      const grime = c.createLinearGradient(x0, 0, x1, 0)
+      grime.addColorStop(0, 'rgba(40,34,24,.6)')
+      grime.addColorStop(1, 'rgba(40,34,24,0)')
+      c.fillStyle = grime
+      c.fillRect(Math.min(x0, x1), 0, 70, 768)
+    }
+  })
+  return new T.MeshBasicMaterial({ map, transparent: true, premultipliedAlpha: true, blending: T.MultiplyBlending, depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide })
+}
+
+// 2/F and 3/F repeat the 1/F landing: its tiles, the pipes and wiring under the ceiling, the doorway's lining and the
+// window frame. All were added after those floors were baked, so they are lit live.
+function upperLandings(g: T.Group) {
+  for (const n of [2, 3]) {
+    const landing = new T.Group(), top = floorY(n + 1) - .2
+    const wide = south - inner.north - .008, deep = inner.east - stair.entry - .004
+    const floor = stairTread(wide, deep, .17, n === 2 ? 0 : 1)
+    floor.position.set(stair.entry, floorY(n) + .001, inner.north + .004 + wide / 2)
+    floor.rotation.y = -Math.PI / 2
+    landing.add(sinkGrout(floor))
+    const hang = (name: string, y: number, finishes: Parameters<typeof photoParts>[1] = {}, doc = 'home-walls') => {
+      const made = tag(new T.Group(), doc)
+      if (!b1Part(made, name)) return
+      photoParts(made, finishes)
+      made.position.y = y
+      landing.add(made)
+    }
+    hang('landing-pipes', top, { ...stairFinishes, 'pipe-paint': ['rusty_metal_02', '#686f74', .9, .06] })
+    hang('landing-wiring', top, { ...stairFinishes, ...wireFinishes })
+    // These two are built from the floor up.
+    hang('landing-frame', floorY(n), {}, 'home-doorframe')
+    hang('landing-window', floorY(n), {}, 'room-window')
+    landing.traverse(o => { o.userData.excludeFromBake = true })
+    g.add(landing)
+  }
+}
 
 // The first-floor landing and the services hung in the well up to it.
 export function stairServices(g: T.Group) {
-  const first = floorY(1), ceiling = floorY(2) - .2, street = first - .2
+  upperLandings(g)
+  const first = floorY(1), second = floorY(2), third = floorY(3), ceiling = second - .2, street = first - .2
   about(g, 'home-stair-steps', () => {
     // The same small tiles as the steps, with a grooved nosing at the edge over the stair.
     const wide = south - inner.north - .008, deep = inner.east - stair.entry - .004
@@ -190,11 +296,7 @@ export function stairServices(g: T.Group) {
       b1Part(made, name)
       made.position.y = y
       made.traverse(o => { o.userData.excludeFromBake = true })
-      photoParts(made, {
-        ...stairFinishes, 'wire-conduit': ['rusty_metal_02', '#666c70', .82, .2],
-        'wire-black': ['rubber', '#38332d', .7], 'wire-grey': ['rubber', '#85857c', .75], 'wire-cream': ['rubber', '#b6ab90', .8],
-        'wire-tape': ['tape', '#776d5a', .9], 'wire-china': ['china', '#d6d0bc', .3],
-      })
+      photoParts(made, { ...stairFinishes, ...wireFinishes })
       g.add(made)
     }
     for (const top of [street, ceiling]) {
@@ -262,6 +364,38 @@ export function stairServices(g: T.Group) {
     box(g, [-2.2, ceiling - .025, -3.2], [.1, .045, 1.0], aged('#b7b2a0'))
     rod(g, [-2.2, ceiling - .065, -3.66], [-2.2, ceiling - .065, -2.74], .018, new T.MeshBasicMaterial({ color: '#e8e6d8' }), 8)
     if (hasB1Part('lamp-tube-batten')) for (const old of g.children.slice(at)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+    // Paint hanging off the soffits and ceilings in real flakes, and the broken lip of each slab's open edge.
+    if (hasB1Part('stair-peel')) {
+      const peel = new T.Group()
+      const peelEdge: Parameters<typeof photoParts>[1] = { 'peel-edge': ['cracked_concrete_wall', '#8f8d85', .95] }
+      b1Part(tag(peel, 'home-stair-steps'), 'stair-peel')
+      b1Part(peel, 'stair-peel-1')
+      // The 1/F storey's skins again on the two storeys above.
+      for (const storey of [2, 3]) {
+        const upper = tag(new T.Group(), 'home-stair-steps')
+        if (b1Part(upper, 'stair-peel-1')) { upper.position.y = floorY(storey) - floorY(1); photoParts(upper, peelEdge); peel.add(upper) }
+      }
+      photoParts(peel, peelEdge)
+      // The skin itself wears the same stained render as the walls, so it reads as their paint.
+      const skin = withRelief(wallFinish('plaster', 58, '#b9b6aa', .9))
+      const older = withRelief(wallFinish('plaster', 59, '#a9a492', .9))
+      peel.traverse(o => {
+        if (!(o instanceof T.Mesh)) return
+        const name = (o.material as T.Material).name
+        if (name === 'peel-paint') o.material = skin
+        if (name === 'peel-under') o.material = older
+      })
+      // Leak rings and rust creeping out from the walls, soaked through every coat.
+      for (const [k, floor] of [second, third].entries()) {
+        const stain = new T.Mesh(new T.PlaneGeometry(inner.east - stair.entry, south - inner.north), stains(71 + k))
+        stain.rotation.x = Math.PI / 2
+        stain.position.set((stair.entry + inner.east) / 2, floor - .2 - .0095, (inner.north + south) / 2)
+        stain.userData.excludeFromBake = true
+        g.add(stain)
+      }
+      peel.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(peel)
+    }
     // The doorway's timber lining and architraves (tools-project/blender/b1/landing-frame.py).
     if (hasB1Part('landing-frame')) {
       const frame = new T.Group()

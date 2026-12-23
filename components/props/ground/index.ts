@@ -246,7 +246,9 @@ export function ironCover(radius = .24) {
 // stone nosing toward the lane, a dark sill, and the next mosaic tread behind. Origin on the floor at the
 // middle of the front edge; the stair climbs toward +X and its width runs along Z.
 // Pass full = false for the landing alone, without the sill and the tread above it.
-export function stairLanding(wide = 1.05, deep = .34, rise = .09, full = true) {
+// 'laid' draws the tiles as hands set them and years left them: sheets out of line with each other, no two tiles
+// quite square, some lost to the mortar and a patch made good with whatever came to hand.
+export function stairLanding(wide = 1.05, deep = .34, rise = .09, full = true, laid = false) {
   const g = new T.Group()
   const mosaic = (cols: number, rows: number, nosing: number, seed: number) => {
     const w = nosing + cols * 24, h = rows * 24
@@ -255,7 +257,27 @@ export function stairLanding(wide = 1.05, deep = .34, rise = .09, full = true) {
       c.fillStyle = '#57523f'; c.fillRect(0, 0, w, h)
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
         c.fillStyle = tones[Math.floor(r() * (r() < .84 ? 5 : 8))]
-        c.fillRect(nosing + x * 24 + 2 + r(), y * 24 + 2 + r(), 20, 20)
+        if (!laid) { c.fillRect(nosing + x * 24 + 2 + r(), y * 24 + 2 + r(), 20, 20); continue }
+        // Each pasted sheet of tiles sits a little off from the next, and wanders along its run.
+        const sheet = Math.floor(x / 9) * 7 + Math.floor(y / 9) * 3
+        const at = [nosing + x * 24 + 12 + 3.2 * Math.sin(sheet * 2.3) + 1.6 * Math.sin(y * .7 + sheet) + (r() - .5) * 3,
+          y * 24 + 12 + 3.2 * Math.cos(sheet * 1.7) + 1.6 * Math.sin(x * .55 + sheet) + (r() - .5) * 3]
+        const lost = r() < .022 || Math.hypot(x - cols * .62, (y - rows * .3) * 1.4) < 2.6 + r() * 1.2
+        const patched = Math.hypot(x - cols * .3, y - rows * .72) < 3.4 + r()
+        // A gap shows the cement bed, filled out to its neighbours.
+        if (lost) { c.fillStyle = r() < .5 ? '#77705d' : '#645d4b'; c.fillRect(at[0] - 13, at[1] - 13, 26, 26); continue }
+        if (patched) c.fillStyle = ['#7d4436', '#8e5a44', '#6f3c30'][Math.floor(r() * 3)]
+        c.save()
+        c.translate(at[0], at[1])
+        c.rotate((r() - .5) * (patched ? .24 : .1))
+        const half = 9 + r() * 1.6
+        c.beginPath()
+        // A corner knocked off here and there.
+        const bite = r() < .12 ? 5 + r() * 7 : 0
+        c.moveTo(-half + bite, -half); c.lineTo(half, -half); c.lineTo(half, half); c.lineTo(-half, half); c.lineTo(-half, -half + bite); c.closePath()
+        c.fill()
+        if (r() < .06) { c.strokeStyle = '#3c3627'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-half, (r() - .5) * half); c.lineTo(half, (r() - .5) * half); c.stroke() }
+        c.restore()
       }
       if (nosing) {
         c.fillStyle = '#98958a'; c.fillRect(0, 0, nosing, h)

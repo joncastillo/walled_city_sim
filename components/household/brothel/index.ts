@@ -408,7 +408,7 @@ function booth(w: number, d: number, from: number, to: number, latticed: boolean
 }
 
 // How much of the rose light each surface of a Blender part gives back, and the lantern that shines of itself.
-const rose: Record<string, number> = { 'br-iron': .2, 'br-glass': .09, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
+const rose: Record<string, number> = { 'br-glow': 1.5, 'br-figure-glaze': .06, 'br-clock-face-paper': .05, 'br-fan-paint': .08, 'br-blade-paint': .08, 'br-blade-gloss': .06, 'br-clockshine': .5, 'br-iron': .2, 'br-glass': .09, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
   'br-rosewood': .1, 'br-shadow': .1,
   'br-wool': .04, 'br-cuff': .04, 'br-china': .06, 'br-greensilk': .05, 'br-aluminium': .06 }
 const lit = new Set<T.Material>()
@@ -419,9 +419,10 @@ function light(m: T.MeshStandardMaterial) {
     m.emissive.set('#777777')
   } else {
     m.emissive.set('#ff3f66').multiplyScalar(rose[m.name] ?? .14)
-    if (!m.map) m.emissive.multiply(m.color)
+    // A library surface's picture only shades the part's own colour, so the glow takes the colour, not the picture.
+    if (!m.map || m.userData.textured) m.emissive.multiply(m.color)
   }
-  m.emissiveMap = m.map
+  m.emissiveMap = m.userData.textured ? null : m.map
 }
 // A part modelled by tools-project/blender/b1/brothel2f.py. The code shape stands in until the parts have loaded.
 const modelled = (name: string, draw: () => T.Object3D = () => new T.Group(), rosy = true) => () => {
@@ -441,6 +442,29 @@ const modelled = (name: string, draw: () => T.Object3D = () => new T.Group(), ro
   return g
 }
 
+// Years of smoke or a standing shadow on the wall behind a fitting, multiplied over the paint so its cracks stay.
+function stained(make: () => T.Object3D, at: XYZ, wide: number, high: number, seed: number, depth = .11) {
+  return () => {
+    const g = new T.Group(), r = random(seed)
+    g.add(make())
+    const map = picture(seed, c => {
+      c.fillStyle = '#ffffff'
+      c.fillRect(0, 0, 512, 512)
+      for (let i = 0; i < 70; i++) {
+        const x = 256 + (r() - .5) * 250, y = 290 + (r() - .5) * 260 - (r() * r()) * 150, size = 30 + r() * 90
+        const soot = c.createRadialGradient(x, y, 0, x, y, size)
+        soot.addColorStop(0, `rgba(92, 62, 40, ${depth})`)
+        soot.addColorStop(1, 'rgba(92, 62, 40, 0)')
+        c.fillStyle = soot
+        c.fillRect(x - size, y - size, size * 2, size * 2)
+      }
+    })
+    const smoke = new T.MeshBasicMaterial({ map, blending: T.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, toneMapped: false, fog: false })
+    add(g, new T.PlaneGeometry(wide, high), smoke, at)
+    return g
+  }
+}
+
 export const brothelProps: Record<string, () => T.Object3D> = {
   ironbed: modelled('br-bed1', () => bed(1)), ironbed2: modelled('br-bed2', () => bed(2)), redlantern: modelled('br-lantern', lantern),
   mirrordresser: modelled('br-dresser', dresser), mirrorstand: modelled('br-stand', stand), nightstool: modelled('br-stool', nightstool),
@@ -452,4 +476,7 @@ export const brothelProps: Record<string, () => T.Object3D> = {
   brvanity: modelled('br-vanity'), brstool: modelled('br-sstool'), brscreen: modelled('br-screen'), brdresses: modelled('br-dresses'),
   brcoat: modelled('br-coat'), brwashstand: modelled('br-washstand'), brtable: modelled('br-table'), brkettle: modelled('br-kettle'),
   brbags: modelled('br-bags'),
+  // tools-project/blender/b1/brothel-small.py
+  brshrine: stained(modelled('br-shrine'), [0, 1.9, .0148], .82, 1.05, 41, .2), brfan: modelled('br-fan'),
+  brclock: stained(modelled('br-clock'), [.025, 1.95, .019], .52, .52, 43, .17),
 }

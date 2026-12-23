@@ -5,7 +5,7 @@ import { lightGraphics, textureURL } from '../../../engine/quality'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { asWater, type Vessel } from '../../../materials/water'
-import { dress } from './materials'
+import { dress, texturise } from './materials'
 
 const urls = import.meta.glob('./*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const parts = new Map<string, T.Object3D>()
@@ -43,6 +43,8 @@ export async function loadB1Parts() {
         const map = (o.material as T.MeshStandardMaterial).map
         if (part.name === 'clinic-door' && map) map.anisotropy = 8
       })
+      // The acupuncturist's and the brothel's parts were exported with plain colours.
+      if (/^(acu|br)-/.test(part.name)) texturise(part)
       parts.set(part.name, part)
     }
   }
