@@ -1,5 +1,6 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
+import { artMap } from '../../../../materials/painted'
 import { box, rod, wire } from '../../../../engine/objects'
 import { snacks } from './provisions-snacks'
 import { abacus } from '../../../../components/props/abacus'
@@ -49,6 +50,11 @@ export function provisionsKit(g: T.Group) {
     open.add(biscuit)
   }
   box(open, [.155, .005, .01], [.12, .01, .175], tin).rotation.y = .25
+  // The lid lies printed side up.
+  const art = new T.Mesh(new T.PlaneGeometry(.114, .168).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: artMap('biscuitlid'), roughness: .35, metalness: .3 }))
+  art.position.set(.155, .0106, .01)
+  art.rotation.y = .25
+  open.add(art)
   open.position.set(4.14, .788, 1.64)
   room.add(open)
   said('shop-biscuits')
