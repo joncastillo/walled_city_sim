@@ -36,6 +36,7 @@ const dressed = new Set([
   'wallclock',
   'worshipper1',
   'worshipper2',
+  'worshipper3',
 ])
 
 // The fixed things on 8/F given fittings.
