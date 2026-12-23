@@ -3,6 +3,48 @@ import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/surfaces'
 import { aged } from '../../../materials/oxidation'
 
+// Damp rings, paste marks, rust bleeding from pin heads and a torn corner.
+function age(c: CanvasRenderingContext2D, height: number, r: () => number) {
+  // Damp creeps up from the foot in ragged blots.
+  for (let i = 0; i < 300; i++) {
+    c.fillStyle = 'rgba(128,94,44,' + (.02 + r() * .035) + ')'
+    c.beginPath()
+    c.ellipse(r() * 512, height - r() ** 2.4 * height * .5, 5 + r() * 26, 3 + r() * 15, r() * 3, 0, 6.3)
+    c.fill()
+  }
+  for (const [x, y] of [[26, 24], [486, 24], [26, height - 24], [486, height - 24]]) {
+    c.fillStyle = 'rgba(112,52,20,.45)'
+    c.fillRect(x - 3, y, 6, 30 + r() * 90)
+    c.fillStyle = '#4c2f1d'
+    c.beginPath()
+    c.arc(x, y, 8, 0, 6.3)
+    c.fill()
+  }
+  // Two old fold creases.
+  c.fillStyle = 'rgba(92,76,48,.2)'
+  c.fillRect(0, height * .49, 512, 2)
+  c.fillRect(254, 0, 2, height)
+  c.globalCompositeOperation = 'destination-out'
+  c.fillStyle = '#000'
+  c.beginPath()
+  c.moveTo(512, height)
+  for (const [x, y] of [[512, 74], [494, 58], [488, 40], [462, 36], [450, 12], [428, 0]]) c.lineTo(x, height - y)
+  c.fill()
+  for (let x = 0; x < 512; x += 9) { c.fillRect(x, 0, 9, r() * 4); c.fillRect(x, height - r() * 4, 9, 4) }
+  c.globalCompositeOperation = 'source-over'
+}
+
+// The paste has let go along one edge and at a lower corner.
+function lift(plane: T.PlaneGeometry, side: number) {
+  const at = plane.attributes.position, { width, height } = plane.parameters
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i) / width, v = at.getY(i) / height
+    const corner = Math.max(0, -u * side - v - .55)
+    at.setZ(i, corner * corner * .14 + .0016 * Math.sin(u * 23 + v * 9) + .0012 * Math.sin(v * 31))
+  }
+  plane.computeVertexNormals()
+}
+
 export function paper(warning: boolean) {
   const map = canvasMap(512, warning ? 310 : 586, (c) => {
     const height = c.canvas.height
@@ -35,9 +77,11 @@ export function paper(warning: boolean) {
       c.fillStyle = r() > 0.5 ? '#68593b26' : '#fff8df30'
       c.fillRect(r() * 512, r() * height, 1 + r() * 4, 1 + r() * 5)
     }
+    age(c, height, random(warning ? 41 : 77))
   })
-  const plane = warning ? new T.PlaneGeometry(0.46, 0.28) : new T.PlaneGeometry(0.29, 0.346)
-  return new T.Mesh(plane, new T.MeshLambertMaterial({ map }))
+  const plane = warning ? new T.PlaneGeometry(0.46, 0.28, 16, 10) : new T.PlaneGeometry(0.29, 0.346, 14, 16)
+  lift(plane, warning ? -1 : 1)
+  return new T.Mesh(plane, new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: .5 }))
 }
 
 export function notice() {
