@@ -5,7 +5,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { medicineCabinet } from '../shared/fittings'
+import { medicineCabinet } from '../shared/medicine-cabinet'
 
 export const counter: CounterShop = {
   ...clinic, seed: 702, tag: 'road-clinic', coolLight: true,

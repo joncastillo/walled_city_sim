@@ -7,16 +7,6 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { glassJar, type Fill } from '../../../../components/retail/herb-jar'
 import { shopEntry, type CounterKit } from './counter-plan'
 
-export function medicineCabinet({ g, wood, brass }: CounterKit) {
-  about(g, 'road-medicine-cabinet', () => { box(g,[0,1.04,3.545],[2.7,2.08,.34],wood)
-  for(let i=0;i<8;i++) for(let j=0;j<7;j++){
-    const u=(i-3.5)*.33, v=.32+j*.26
-    box(g,[u,v,3.351],[.319,.248,.06],reclaimed((i+3*j)%4))
-    box(g,[u,v+.052,3.316],[.148,.057,.012],'#d6c59f')
-    rod(g,[u,v-.04,3.324],[u,v-.04,3.281],.026,brass)
-  } })
-}
-
 // Three boards on two posts along the right hand wall. Returns the top of each board.
 export function wallShelves({ g, wood }: CounterKit, tag: string) {
   const tiers = [.88, 1.29, 1.70]

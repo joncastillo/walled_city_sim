@@ -1,7 +1,8 @@
 import type { CounterShop } from '../shared/counter-plan'
 import { herbs } from './plan'
 import { counterThings } from './counter-things'
-import { counterJars, medicineCabinet } from '../shared/fittings'
+import { counterJars } from '../shared/fittings'
+import { medicineCabinet } from '../shared/medicine-cabinet'
 import { herbs as dried } from '../../../../components/retail/herb-jar'
 import { shelfJars } from './shelf-jars'
 
