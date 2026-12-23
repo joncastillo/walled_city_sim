@@ -30,13 +30,13 @@ export function tumbler(g: T.Group, cx: number, base: number, cz: number, trim: 
   ], enamel, 48)
   const uv = cup.geometry.getAttribute('uv'), pos = cup.geometry.getAttribute('position')
   for (let i = 0; i < uv.count; i++) uv.setY(i, pos.getY(i) / .092)
-  const factor = bay === 1 ? 2 : 1
+  const factor = bay === 0 ? 1 : 2
   const rim = canvasMap(512 * factor, 48 * factor, c => {
     c.scale(factor, factor)
     const r = random(187 + bay)
     c.fillStyle = trim
     c.fillRect(0, 0, 512, 48)
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < (bay === 2 ? 10 : 16); i++) {
       const x = r() * 512, y = 10 + r() * 29, w = 1 + r() * 4
       for (let j = 0; j < 23; j++) {
         c.fillStyle = j < 10 ? '#eac599b0' : '#412b20c0'
@@ -46,7 +46,7 @@ export function tumbler(g: T.Group, cx: number, base: number, cz: number, trim: 
       }
     }
   })
-  const edge = new T.MeshPhongMaterial({ map: rim, shininess: bay === 1 ? 40 : 34, specular: '#726851' })
+  const edge = new T.MeshPhongMaterial({ map: rim, shininess: bay === 0 ? 34 : 40, specular: '#726851' })
   turned(g, 'Enamel lip', [cx, base, cz], [
     [.0398, .088], [.041, .0885], [.042, .09], [.042, .092],
     [.041, .0935], [.039, .094], [.038, .0935], [.0375, .092], [.038, .089],
