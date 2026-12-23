@@ -30,6 +30,8 @@ export type Look = {
   grout?: number,
   // A repainted picture that takes the scan's place; its mean brightness matches.
   picture?: string,
+  // Leaks from the floor above: brown tide rings, and plaster fallen away to the slab round rusting bars. 0 to 1.
+  leak?: number,
 }
 const peel = 'peeling_painted_wall', crumble = 'cracked_concrete_wall', planks = 'weathered_brown_planks'
 const looks: Record<string, Look> = {
@@ -37,7 +39,7 @@ const looks: Record<string, Look> = {
   cwall: { scan: crumble, mean: .45, color: '#b4b1a0', contrast: .75, relief: 1.5, pocks: .7, damp: 1, smoke: .7, edge: .7, mottle: .25 },
   floor: { scan: 'dirty_tiles', mean: .028, color: '#8d5645', contrast: 1, rough: .6, relief: 2.5, fill: .09, edge: 1, mottle: .7, grout: 5 },
   cfloor: { scan: 'concrete_floor_worn_001', picture: cornerFloor, mean: .093, color: '#85857a', contrast: 2.6, rough: .8, relief: 2.5, pocks: .4, edge: 1, mottle: .45 },
-  ceil: { scan: crumble, mean: .45, color: '#b7a78a', contrast: .35, relief: .7, pocks: .25, fill: .08, edge: .6, mottle: .6, smoke: .5 },
+  ceil: { scan: crumble, mean: .45, color: '#b7a78a', contrast: .35, relief: .7, pocks: .1, fill: .08, edge: .6, mottle: .6, smoke: .5, leak: 1 },
   cceil: { scan: crumble, mean: .45, color: '#9b988a', contrast: .45, relief: 1, pocks: .25, edge: .6, mottle: .5 },
   door: { scan: planks, mean: .084, color: '#6e2f29', contrast: .75, rough: .55, relief: 1.3, edge: .8, mottle: .7, pocks: .3, fill: .08 },
   // Frames, casings and skirting: the same old gloss over timber, brushed, chipped and grimed by hands.
@@ -57,7 +59,7 @@ const vec = (color: string) => `vec3(${new T.Color(color).toArray().map(v => v.t
 
 // The 3/F sewing workshop has the same shell, one floor up, in its own colours (sewing-finish.ts).
 export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint = 'vec3(1., .5, .55)') {
-  const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, dado, render } = look
+  const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, leak = 0, dado, render } = look
   // Walls show both sides of their lifted flakes.
   const m = new T.MeshStandardMaterial({ ...scan(look.scan, look.picture ? painted(look.picture) : undefined), color: look.color, roughness: rough, side: name.endsWith('wall') ? T.DoubleSide : T.FrontSide,
     normalScale: new T.Vector2(relief, relief) })
@@ -145,6 +147,23 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
         finish *= mix(vec3(1.), vec3(.62, .55, .47), ${mottle.toFixed(2)} * smoothstep(.45, .75, blotch));
         finish *= mix(vec3(1.), vec3(.38, .3, .22), ${edge.toFixed(2)} * shNook(roomPlan, roomHeight) * (.45 + .55 * shNoise(metres * 14.)));
         finish = mix(finish, finish * vec3(.66, .55, .38), ${smoke.toFixed(2)} * smoothstep(1.9, 2.55, high));
+        ${leak ? `{
+          vec2 wander = vec2(shNoise(metres * 7.), shNoise(metres * 7. + 9.)) * .22 + vec2(shNoise(metres * 29.), shNoise(metres * 29. + 4.)) * .045;
+          float wet = shNoise((metres + wander) * 1.35 + 3.7) * .8 + shNoise((metres + wander) * 4.1) * .2;
+          // Each drying leaves its own tide line inside the last.
+          finish *= mix(vec3(1.), vec3(.82, .68, .46), smoothstep(.6, .63, wet) * ${leak.toFixed(2)});
+          float tide = (1. - smoothstep(.004, .016, abs(wet - .612))) + .6 * (1. - smoothstep(.003, .012, abs(wet - .668)));
+          finish = mix(finish, ${vec('#4e321c')}, min(1., tide) * .6 * ${leak.toFixed(2)});
+          float fallen = shNoise((metres + wander * 1.6) * 1.9 + 17.) * .75 + shNoise((metres + wander) * 6.) * .25;
+          float open = smoothstep(.742, .748, fallen) * smoothstep(.45, .6, wet);
+          vec3 slab = ${vec('#6d675c')} * (.55 + .9 * shNoise(metres * 85.)) * (.8 + .4 * shNoise(metres * 19.));
+          // Reinforcing bars rusting through, and the shadow under the broken edge of the render.
+          float bar = 1. - smoothstep(.006, .009, abs(fract((metres.x + metres.y * .08) / .15) - .5) * .15);
+          slab = mix(slab, ${vec('#6a3318')} * (.6 + .8 * shNoise(metres * 160.)), bar);
+          slab = mix(slab, slab * .35 * vec3(1., .9, .8), 1. - smoothstep(.748, .764, fallen));
+          finish = mix(finish, slab, open);
+          finish *= 1. + .35 * (smoothstep(.728, .736, fallen) - smoothstep(.742, .748, fallen)) * smoothstep(.45, .6, wet);
+        }` : ''}
         diffuseColor.rgb = finish;
       `)
       // Soft light ignores a normal map; the clinic's chunk puts the tilt back.
