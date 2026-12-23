@@ -133,8 +133,11 @@ export function cycleDay(room: T.Group) {
   const pedalAt = (t: number) => CRANK.clone().add(v(-Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
   // The hand rides the pedal round.
   const onPedal = over('R', () => pedalAt(now).add(v(0, .025, 0)), .7)
+  // His other hand, with the spanner, rests on his thigh while he stoops.
+  const thigh = g(own(-.19, .66, -.17), [.2, -1, -.4], [.3, 0, -1], .8)
   key(36.2, brace(), onPedal)
-  key(39.6, brace(), onPedal)
+  key(36.6, thigh, onPedal)
+  key(39.4, thigh, onPedal)
   key(40.0, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Spanner back, rag up, and he wipes his hands looking out at the lane.
   key(41.2, null, over('R', at(TOOL_HOME, 0, .035), .8))
