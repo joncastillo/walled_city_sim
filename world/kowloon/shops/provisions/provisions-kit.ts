@@ -49,7 +49,7 @@ export function provisionsKit(g: T.Group) {
     open.add(biscuit)
   }
   box(open, [.155, .005, .01], [.12, .01, .175], tin).rotation.y = .25
-  open.position.set(4.0, top, 1.54)
+  open.position.set(4.14, .788, 1.64)
   room.add(open)
   said('shop-biscuits')
   // A small one, to fit the strip between the account slips and the counter's edge.
