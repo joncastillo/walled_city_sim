@@ -58,11 +58,30 @@ const ceilingMould = `
   wearBump = .006 * broad + .004 * lime * wFbm(wearAt * 17.) + .0015 * mould * wNoise(wearAt * 90.) + .002 * wFbm(wearAt * 30.);
 `
 
+// The high cistern weeps: chalky scale crusts each joint of the flush pipe and runs down below it, rust bleeds at
+// the joints, and the tank's foot and lid seam carry brown drip lines.
+const limescale = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float run = wFbm(wearAt * vec3(75., 9., 75.));
+  float crust = 0.;
+  crust = max(crust, smoothstep(.34, .5, h) * (1. - smoothstep(.6, .66, h)) * smoothstep(.42, .62, run + (h - .5) * 1.1));
+  crust = max(crust, smoothstep(.98, 1.14, h) * (1. - smoothstep(1.23, 1.29, h)) * smoothstep(.4, .6, run));
+  float rust = smoothstep(.5, .7, wFbm(wearAt * 40. + 3.)) * max(1. - smoothstep(.015, .05, abs(h - .62)), 1. - smoothstep(.02, .06, abs(h - 1.245)));
+  float tank = step(1.26, h);
+  float drip = tank * smoothstep(.56, .68, run) * max(1. - smoothstep(1.28, 1.4, h), smoothstep(1.47, 1.575, h) * (1. - smoothstep(1.58, 1.6, h)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .43, .22), drip * .85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .57, .46) * (.75 + .5 * wNoise(wearAt * 130.)), crust);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19, .075, .022), rust * .85);
+  wearBump = .0018 * crust * wFbm(wearAt * 110.) + .0008 * rust * wNoise(wearAt * 160.);
+  if (crust + rust > .4) wearRough = .92;
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
     basin: [[/wc-(enamel|blue)/, enamelChips]],
     ceiling: [[/wc-ceil/, ceilingMould]],
+    cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(5.6)]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }

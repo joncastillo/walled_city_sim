@@ -193,6 +193,15 @@ def cistern(i, root):
         for li in poly.loop_indices:
             v = body.data.vertices[body.data.loops[li].vertex_index].co
             uv[li].uv = ((cx + .25 - v.x) / .5, (v.z - y0) / (y1 - y0))
+    # Two cast iron brackets carry the tank: a leg screwed to the wall, an arm under the bottom and a curved strut.
+    for side in (-1, 1):
+        x = cx + side * .175
+        box(root, 'bracketleg', (x - .014, y0 - .17, Z1 - .016), (x + .014, y0 + .02, Z1 - .004), iron, .003)
+        box(root, 'bracketarm', (x - .012, y0 - .016, front + .03), (x + .012, y0 - .001, Z1 - .012), iron, .003)
+        box(root, 'bracketlip', (x - .012, y0 - .016, front + .014), (x + .012, y0 + .02, front + .03), iron, .003)
+        tube(root, 'bracketstrut', bend([(x, y0 - .155, Z1 - .012), (x, y0 - .06, Z1 - .04), (x, y0 - .016, front + .05)], .07), .007, iron, 8)
+        for h in (y0 - .14, y0 - .045):
+            tube(root, 'bracketscrew', [(x, h, Z1 - .024), (x, h, Z1 - .016)], .007, mat('rust', '#5a3a26', .7, .3), 8)
     lid = box(root, 'lid', (cx - .252, y1 - .002, front - .005), (cx + .252, y1 + .02, back), ware, .009)
     for k, loop in enumerate(lid.data.uv_layers[0].data):
         loop.uv = (.3 + loop.uv[0] * .2, .15 + loop.uv[1] * .1)
