@@ -110,10 +110,23 @@ function poster(i: number, seed: number) {
   return mat(c)
 }
 
+// What surrounds each scrawl on its wall: drawn under or over the lettering, so no two read the same.
+type Hand = (x: CanvasRenderingContext2D, colour: string, r: () => number) => void
+const under: Hand[] = []
+const over: Hand[] = []
+
+over[4] = (x, colour) => {
+  // A hand points the way up the stair.
+  x.strokeStyle = colour; x.lineWidth = 6; x.lineCap = 'round'
+  x.beginPath(); x.moveTo(232, 100); x.quadraticCurveTo(246, 70, 234, 28); x.moveTo(224, 42); x.lineTo(234, 24); x.lineTo(245, 40); x.stroke()
+}
+
 function scrawl(i: number, seed: number) {
   const g = scrawls[i % scrawls.length], r = random(seed), c = document.createElement('canvas')
-  c.width = 256; c.height = 128
+  c.width = 512; c.height = 256
   const x = c.getContext('2d')!
+  x.scale(2, 2)
+  under[i % scrawls.length]?.(x, g.color, r)
   x.textAlign = 'center'; x.textBaseline = 'middle'
   x.fillStyle = g.color; x.strokeStyle = g.color
   const size = g.text.length > 3 ? 54 : g.text.length > 1 ? 82 : 100
@@ -124,6 +137,11 @@ function scrawl(i: number, seed: number) {
   if (g.circle) { x.lineWidth = 6; x.beginPath(); x.ellipse(128, 64, 52, 54, 0, 0, Math.PI * 2 * .94); x.stroke() }
   // Paint runs below the strokes.
   for (let k = 0; k < 6; k++) { const px = 40 + r() * 176; x.fillRect(px, 70 + r() * 20, 2 + r(), 12 + r() * 36) }
+  over[i % scrawls.length]?.(x, g.color, r)
+  // Dry bristles and the wall's pits break up the strokes.
+  x.save(); x.globalCompositeOperation = 'destination-out'
+  for (let k = 0; k < 90; k++) { x.strokeStyle = 'rgba(0,0,0,' + (.25 + r() * .5) + ')'; x.lineWidth = .6 + r(); const px = r() * 256, py = r() * 128; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + r() * 22, py - 2 - r() * 5); x.stroke() }
+  x.restore()
   wearPaint(x, seed + 1)
   return mat(c)
 }
