@@ -25,6 +25,13 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  ivstand: ({ add, rod, stain, box, mid }) => {
+    const x = mid.x + .05, y = box.max.y - .2
+    rod([[x, y, mid.z], [x + .02, y - .35, mid.z + .05], [x + .11, y - .72, mid.z + .06], [x + .02, y - .8, mid.z + .03], [mid.x + .02, y - .62, mid.z + .02]], .004, '#c9a86a')
+    add(new T.CylinderGeometry(.012, .012, .07, 8), '#d8dcd4', x, y - .14, mid.z + .012, .2)
+    add(new T.TorusGeometry(.022, .009, 6, 16), '#e4dcc6', mid.x, box.min.y + (box.max.y - box.min.y) * .55, mid.z + .022, .7)
+    stain(mid.x, .005, mid.z, .5, .5, '#0c0a08')
+  },
   hatchwin: ({ add, rod, box, mid, size }) => {
     const z = box.max.z + .02, top = box.max.y - .02, w = size.x * .5
     const cloth = new T.PlaneGeometry(w, size.y * .78, 16, 6), at = cloth.attributes.position
