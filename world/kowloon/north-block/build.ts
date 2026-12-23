@@ -1,3 +1,4 @@
+import { shopThreshold } from './shop-threshold'
 import * as T from 'three'
 import { paintGeometry, paintedCells } from './painted-geometry'
 import { box } from '../../../engine/objects'
@@ -697,7 +698,10 @@ export function northBlock(fittings: Promise<void>[]) {
     root.add(room)
     ;(root.userData.rooms ??= []).push(room)
     if (s.kind === 'barber') barberSalon(root, room, { ...s, side: barberSide(s), claim: claimOpening })
-    if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low, repaint))
+    if (s.kind === 'store' || s.kind === 'dentist') {
+      fittings.push(originalShop(room, s.kind, low, repaint))
+      shopThreshold(room, s.width)
+    }
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
     if (s.kind === 'stair') {
