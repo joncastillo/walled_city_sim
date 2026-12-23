@@ -9,12 +9,14 @@ import { street } from './ground/south/walk/plan'
 
 import { roof } from './ground/kwong-ming/upper/ascent'
 import { laneHeight } from './ground/kwong-ming/grade'
-import { skyGaps } from './ground/kwong-ming/sky-gaps'
+import { openGaps } from './ground/kwong-ming/tunnel-plan'
 import { look } from '../../engine-project/lighting/look'
 import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
-  const laneRain = skyGaps.map(area => rainfall(scene, low ? 12 : 42, area, false, laneHeight, false))
+  // Drops in proportion to the length of each gap, so splitting a gap at a covered stretch adds none.
+  const laneRain = openGaps().map(area => rainfall(scene, Math.ceil((low ? 1.6 : 5.6) * (area.south - area.north)),
+    area, false, laneHeight, false))
   const northRain = points.slice(1).map((b,i) => {
     const a = points[i]
     const span = a.z-b.z
