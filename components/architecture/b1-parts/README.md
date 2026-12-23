@@ -68,3 +68,6 @@ folders under .local/drafts, or point B1_DRAFTS at them, before running it.
 
 sewing.glb (tools-project/blender/b1/sewing.py, fabrics from sewing-maps.py) holds the 3/F sewing workshop's hung
 clothes. components/household/sewing/index.ts stands each part in for the drawn prop of the same name.
+sewing-furniture.glb (tools-project/blender/b1/sewing-furniture.py) holds the same room's machines, tables, chests,
+goods and fittings. Its sacks start from a Hunyuan shape draft in .local/drafts/b1-3f-sewing-sacks (set B1_DRAFTS
+to read drafts from elsewhere).

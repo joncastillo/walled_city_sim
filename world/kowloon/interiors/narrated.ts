@@ -2,8 +2,8 @@
 // any other kind is 'room-' plus its name. The lines are in game/documentary/lines/rooms-*.json.
 const same: Record<string, string[]> = {
   'thing-hung-bed': ['hungbed', 'hungbed2', 'acu-hungbed', 'mei-hungbed'],
-  'thing-ceiling-fan': ['ceilfan', 'mei-ceilingfan', 'clinicFan'],
-  'thing-sewing-machine': ['machine'],
+  'thing-ceiling-fan': ['ceilfan', 'swceilfan', 'mei-ceilingfan', 'clinicFan'],
+  'thing-sewing-machine': ['machine', 'swmachine'],
   'thing-bird-cage': ['cage'],
   'thing-mahjong': ['mahjong'],
   'thing-folding-table': ['table', 'acu-table', 'brtable', 'mei-table'],
@@ -19,7 +19,7 @@ const same: Record<string, string[]> = {
   'room-swivelchair': ['clinicChair'],
   'room-window': ['clinicEastWindow', 'clinicSouthWindow'],
   'room-almirah': ['almirah2'],
-  'room-tv': ['acu-tv', 'tvcabinet', 'tvshelf', 'tvchest', 'acu-chest'],
+  'room-tv': ['acu-tv', 'tvcabinet', 'tvshelf', 'swtvshelf', 'tvchest', 'acu-chest'],
   'room-cookcorner': ['acu-stove'],
   'room-fridge': ['acu-fridge'],
   'room-studydesk': ['acu-desk'],
