@@ -213,7 +213,8 @@ export function farSide(scene: T.Scene) {
   }
   many(new T.BoxGeometry(.06, 1, .06), iron, Array.from({ length: 200 }, (_, k) => [-100 + k, .55, rail, 1]))
   for (const y of [.55, 1.05]) { const bar = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); bar.position.set(0, y, rail); root.add(bar) }
-  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-95 + k * (low ? 34 : 18) + r() * 5, front + 2.6 + r() * .8, .6 + r() * .4])
+  // Trees stand midway between the lamps, so no crown swallows a globe.
+  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-84 + 12 * Math.floor(k * (low ? 3 : 1.5)) + (r() - .5) * 3, front + 2.6 + r() * .8, .6 + r() * .4])
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
   many(crown(), new T.MeshLambertMaterial({ map: leaves(), alphaTest: .5, side: T.DoubleSide, emissive: '#1a2614' }), trees.map(([px, pz, s]) => [px, 3.6 + s * .5, pz, s]))
   // The estate's yellow globe lamps along its pavement (U06).

@@ -17,4 +17,8 @@ export const road = {
 // aerial: 8 in the west length and about 10 in the other two. The Housing Authority gives Mei Po House (1983) as 8
 // storeys and Mei Tung House (1974) as 12, which the aerial does not show on this face. Which joint divides the two
 // houses and where the east end stood are estimates: the plan is cut off there.
+// Where along the road the gated bays dressed as shops stand (road-shops.ts), in the order bakery, fruit, cafe,
+// grocer, hardware. These are the bays the stalls, carts and awnings leave free. Which trade stood where is invented.
+export const shopBays = [41.6, -42.9, 51, -53.7, 60.9]
+
 export const estate: [number, number, number, number][] = [[-100, -44, 8, 1.2], [-40, -4, 10, 0], [0, 28, 10, 1]]

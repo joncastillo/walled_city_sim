@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { person, type PersonName } from '../../../components/characters/people'
+import { person, type Clothes, type PersonName } from '../../../components/characters/people'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { roadBays } from './build'
+import { shopBays } from './road-plan'
 import { weather } from './road-grime'
 
 // Shop fronts dressed onto the gated bays of the road face: a board over the opening, goods set out on the pavement
@@ -111,7 +112,7 @@ function bakery(k: Kit, w: number) {
     k.tube(drum, x, .09 + .36, .52, .31, .31, .72)
     for (const y of [.25, .5]) k.add(new T.TorusGeometry(.312, .012, 4, 24).rotateX(Math.PI / 2), drum, x, .09 + y, .52)
     for (let i = 0; i < stack; i++) k.tube(bamboo, x, .09 + .72 + .08 + i * .15, .52, .35, .35, .15)
-    k.add(new T.SphereGeometry(.35, 20, 6, 0, 7, 0, 1.1).scale(1, .32, 1), bamboo, x, .09 + .72 + stack * .15, .52)
+    k.add(new T.SphereGeometry(.35, 20, 6, 0, 7, 0, 1.1).scale(1, .32, 1), bamboo, x, .09 + .72 + stack * .15 - .046, .52)
   }
   const lid = k.tube(bamboo, -w / 2 + .78, .09 + .33, .93, .34, .34, .05)
   lid.rotation.x = 1.25
@@ -133,17 +134,19 @@ function fruit(k: Kit, w: number) {
   blind(k, w, '#d8d2bd', '#3f6a58')
   const slat = tone('#a8885a', .9, 2), kinds: [T.Material, number][] = [[speckled('#d9781e', 'rgba(250,200,120,.5)'), .085], [speckled('#b3271f', 'rgba(240,190,120,.45)'), .075], [speckled('#c9b63c', 'rgba(120,96,30,.5)'), .1], [speckled('#7fa23c', 'rgba(60,80,20,.5)'), .08]]
   // Three rows of crates stepping up toward the wall, each showing its fruit.
-  const n = Math.floor((w - .9) / .56)
+  const n = Math.floor((w - .9) / .56), carton = tone('#8a6e48', 1, 3), paper = tone('#cfc8b4', 1, 4)
   for (let row = 0; row < 3; row++) for (let i = 0; i < n; i++) {
     const x = -w / 2 + .32 + i * .56, y = .09 + row * .3, z = .78 - row * .28, [skin, size] = kinds[(i + row) % kinds.length]
-    if (row) k.box(slat, x, .09 + row * .15, z, .5, row * .3, .34)
+    if (row) k.box(carton, x, .09 + row * .15, z, .46, row * .3, .3)
     crate(k, slat, x, y, z)
-    k.many(new T.SphereGeometry(size / 2, 10, 7), skin, heap(x, y + .05, z, .44, .3, size, i * 7 + row))
+    k.box(paper, x, y + .09, z, .455, .16, .315) // crumpled newsprint the fruit is bedded on
+    k.many(new T.SphereGeometry(size / 2, 10, 7), skin, heap(x, y + .16, z, .44, .3, size, i * 7 + row))
   }
   // A dial scale hung from the blind's stay.
   k.box(iron, w / 2 - .12, 2.0, .95, .008, .5, .008)
   k.tube(tone('#d9d4c0', .5), w / 2 - .12, 1.7, .95, .1, .1, .05).rotation.x = Math.PI / 2
   k.tube(steel, w / 2 - .12, 1.5, .95, .13, .03, .09, true)
+  for (const a of [0, 2.1, 4.2]) k.box(iron, w / 2 - .12 + Math.cos(a) * .11, 1.6, .95 + Math.sin(a) * .11, .006, .16, .006)
 }
 
 function cafe(k: Kit, w: number) {
@@ -160,17 +163,19 @@ function cafe(k: Kit, w: number) {
   // Cigarette shelves on the wall side, packets stacked by brand.
   const frame = tone('#4a3324', .8, 2)
   for (const y of [1.2, 1.5, 1.8, 2.1]) k.box(frame, cx, .09 + y, .16, 1.4, .025, .2)
-  for (const s of [-1, 1]) k.box(frame, cx + s * .7, .09 + 1.65, .16, .025, .95, .2)
+  // The shelf sides run down to stand on the back of the counter.
+  for (const s of [-1, 1]) k.box(frame, cx + s * .7, .09 + 1.53, .16, .025, 1.2, .2)
   const packs: [number, number, number][][] = [[], [], []]
   const r = random(77)
   for (const y of [1.215, 1.515, 1.815]) for (let i = 0; i < 12; i++) { const brand = Math.floor(r() * 3), high = 1 + Math.floor(r() * 4); for (let j = 0; j < high; j++) packs[brand].push([cx - .6 + i * .11, .09 + y + .014 + j * .025, .17]) }
   for (const [i, colour] of ['#e8e6dc', '#3f8a5f', '#b63a2c'].entries()) if (packs[i].length) k.many(new T.BoxGeometry(.09, .023, .056), tone(colour, .6), packs[i]).rotation.set(0, 0, 0)
   // The day's leaf on a tear-off calendar, and crates of empties stacked at the other side of the door.
-  k.box(lettered(128, 256, '#f0ead8', '#1f6b3c', [['10', 96, 64, 128], ['MARCH 1989', 15, 64, 56], ['FRIDAY', 20, 64, 196]], 33, c => { c.fillStyle = '#b3261e'; c.fillRect(0, 0, 128, 38) }), cx + .45, .09 + 2.42, .07, .26, .5, .012)
-  const red = lettered(256, 128, '#b3261e', '#f2ede0', [['Coca-Cola', 44, 128, 64]], 35)
+  k.box(lettered(128, 256, '#f0ead8', '#1f6b3c', [['10', 96, 64, 128], ['MARCH 1989', 15, 64, 56], ['FRIDAY', 20, 64, 196]], 33, c => { c.fillStyle = '#b3261e'; c.fillRect(0, 0, 128, 38) }), cx + .9, .09 + 1.7, .07, .26, .5, .012)
+  const red = lettered(256, 128, '#b3261e', '#f2ede0', [['Coca-Cola', 44, 128, 64]], 35), plain = tone('#b3261e', .7)
   for (let i = 0; i < 3; i++) {
     const y = .09 + i * .26, x = w / 2 - 1.0
-    k.box(red, x, y + .12, .55, .42, .24, .3)
+    const crateBox: T.Mesh = k.box(red, x, y + .12, .55, .42, .24, .3)
+    crateBox.material = [red, red, plain, plain, red, red] // lettering on the four sides only
     const caps: [number, number, number][] = []
     for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) caps.push([x - .17 + a * .068, y + .25, .45 + b * .068])
     if (i === 2) k.many(new T.CylinderGeometry(.014, .028, .1, 8), new T.MeshStandardMaterial({ color: '#2f4a3a', roughness: .15, transparent: true, opacity: .75 }), caps)
@@ -206,7 +211,9 @@ function hardware(k: Kit, w: number) {
   board(k, w, '#21498f', '#f2ede0', '\u{5229}\u{6c11}\u{4e94}\u{91d1}', 'LEE MAN HARDWARE', 51)
   // Brooms leaning in a drum, nested plastic buckets, enamel basins on edge, coils of rope on a hook rail.
   const straw = tone('#b89a52', 1, 3), cane = tone('#9a7a48', .8, 2)
-  k.tube(tone('#4a5a6a', .6, 2), -w / 2 + .42, .09 + .3, .5, .24, .22, .6)
+  const drum = tone('#4a5a6a', .6, 2).clone()
+  drum.side = T.DoubleSide
+  k.tube(drum, -w / 2 + .42, .09 + .3, .5, .24, .22, .6, true)
   for (let i = 0; i < 6; i++) {
     const a = i * 1.05, lean = .1 + (i % 3) * .03, x = -w / 2 + .42 + Math.cos(a) * .1, z = .5 + Math.sin(a) * .1
     const handle = k.tube(cane, x + Math.cos(a) * lean * .75, .09 + .8, z + Math.sin(a) * lean * .75, .013, .013, 1.5)
@@ -217,17 +224,22 @@ function hardware(k: Kit, w: number) {
   for (const [x, colour, count] of [[-w / 2 + 1.05, '#b3382a', 5], [-w / 2 + 1.5, '#2f5f9f', 4]] as const) {
     const plastic = tone(colour, .45)
     for (let i = 0; i < count; i++) k.tube(plastic, x, .09 + .15 + i * .07, .62, .17, .13, .28, true)
+    k.add(new T.TorusGeometry(.172, .01, 6, 24).rotateX(Math.PI / 2), plastic, x, .09 + .29 + (count - 1) * .07, .62)
   }
   const enamel = lettered(128, 128, '#e6e2d4', '#a5231c', [['\u{56cd}', 60, 64, 64]], 55, c => { c.strokeStyle = '#2f5f9f'; c.lineWidth = 8; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.stroke() })
   for (let i = 0; i < 4; i++) { const basin = k.tube(enamel, w / 2 - 1.15 - i * .05, .09 + .24, .3 + i * .07, .24, .16, .07); basin.rotation.x = 1.25 }
   k.box(iron, w / 2 - 1.1, .09 + 1.9, .09, .9, .03, .03)
   const rope = tone('#c9b98a', 1, 3)
-  for (let i = 0; i < 3; i++) k.add(new T.TorusGeometry(.13 + i * .015, .035, 6, 18), rope, w / 2 - 1.42 + i * .32, .09 + 1.7, .14)
+  for (let i = 0; i < 3; i++) k.add(new T.TorusGeometry(.13 + i * .015, .035, 6, 18), rope, w / 2 - 1.42 + i * .32, .09 + 1.74 - i * .015, .14)
 }
 
-const fronts: [string, (k: Kit, w: number) => void, PersonName, string, string][] = [
-  ['road-shop-bakery', bakery, 'keeper', '#e3ded0', '#3a3a40'], ['road-shop-fruit', fruit, 'porter', '#6f8b80', '#3d3b3a'], ['road-shop-cafe', cafe, 'clerk', '#d9d6cc', '#2f3138'],
-  ['road-shop-grocer', grocer, 'elder', '#8a8f7a', '#3a3632'], ['road-shop-hardware', hardware, 'barber', '#5f6f86', '#34343a'],
+// [name, maker, who keeps it, clothes, which way they are turned, right forearm raised]
+const fronts: [string, (k: Kit, w: number) => void, PersonName, Clothes, number, boolean][] = [
+  ['road-shop-bakery', bakery, 'keeper', { top: '#e3ded0', bottom: '#3a3a40', vest: 'trousers' }, -.5, false],
+  ['road-shop-fruit', fruit, 'porter', { top: '#d9d6cc', bottom: '#4a4a3f', vest: 'shorts' }, -.9, true],
+  ['road-shop-cafe', cafe, 'clerk', { top: '#d9d6cc', bottom: '#2f3138', rolled: true }, -.2, false],
+  ['road-shop-grocer', grocer, 'elder', { top: '#8a8f7a', bottom: '#3a3632' }, -.7, true],
+  ['road-shop-hardware', hardware, 'barber', { top: '#5f6f86', bottom: '#34343a', rolled: true }, .25, false],
 ]
 
 // True when no wall, pier or pipe of the buildings stands in the strip of pavement a front will fill. Five level
@@ -258,23 +270,23 @@ function standsClear(scene: T.Scene, bay: (typeof roadBays)[number]) {
 export function roadShops(scene: T.Scene, root: T.Group, blockers: Block[], free: (x: number) => boolean, low: boolean) {
   const group = new T.Group(), built: { name: string, x: number, z: number, w: number }[] = []
   group.name = 'road-shops'
-  // The canvas awnings street-props.ts hangs at these places would cross a new board.
-  const awnings = [-25, -17, 6, 23, 30.5, -37]
-  // Only the faces on Tung Tau Tsuen Road: other streets have gated bays too.
-  const bays = roadBays.filter(b => Math.abs(b.z) < 3 && b.nz < -.9 && b.w >= 2.6 && free(b.x) && awnings.every(a => Math.abs(a - b.x) > b.w / 2 + 1.6)).sort((a, b) => Math.abs(a.x) - Math.abs(b.x))
+  // The listed bays on Tung Tau Tsuen Road itself: other streets have gated bays too.
+  const bays = shopBays.map(x => roadBays.find(b => Math.abs(b.x - x) < 1 && Math.abs(b.z) < 3 && b.nz < -.9 && b.w >= 2.6))
   let next = 0
   for (const bay of bays) {
-    if (next >= (low ? 2 : fronts.length)) break
+    const trade = next++
+    if (!bay || !free(bay.x) || (low && trade > 1)) continue
     const space = { x: bay.x, z: bay.z + bay.nz * (depth / 2 + .05), hw: bay.w / 2, hd: depth / 2 + .05 }
     if (blockers.some(b => Math.abs(b.x - space.x) < b.hw + space.hw + .15 && Math.abs(b.z - space.z) < b.hd + space.hd + .05)) continue
     if (!standsClear(scene, bay)) continue
-    const [name, make, who, top, bottom] = fronts[next++], front = new T.Group()
+    const [name, make, who, clothes, turn, raised] = fronts[trade], front = new T.Group()
     make(kit(front), bay.w)
     // The keeper stands at the open end of the display, turned a little toward the goods.
-    const keeper = person(who, { top, bottom })
+    const keeper = person(who, clothes)
     keeper.model.position.set(bay.w / 2 - .28, .09, .6)
-    keeper.model.rotation.y = Math.PI - .5
-    keeper.bones.elbowL.rotation.x = .3; keeper.bones.elbowR.rotation.x = .2
+    keeper.model.rotation.y = Math.PI + turn
+    keeper.bones.elbowL.rotation.x = .25
+    if (raised) { keeper.bones.armR.rotation.x = .45; keeper.bones.elbowR.rotation.x = 1.35 } else keeper.bones.elbowR.rotation.x = .15
     front.add(keeper.model)
     front.position.set(bay.x, 0, bay.z)
     front.rotation.y = bay.yaw
