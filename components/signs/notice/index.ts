@@ -21,6 +21,16 @@ function age(c: CanvasRenderingContext2D, height: number, r: () => number) {
     c.arc(x, y, 8, 0, 6.3)
     c.fill()
   }
+  // Dirty water has run down the face and dried in narrow brown tracks.
+  for (let i = 0; i < 9; i++) {
+    const x = 20 + r() * 470, top = r() * height * .35, long = height * (.2 + r() * .5)
+    const run = c.createLinearGradient(0, top, 0, top + long)
+    run.addColorStop(0, 'rgba(118,82,34,0)')
+    run.addColorStop(.75, 'rgba(118,82,34,' + (.1 + r() * .14) + ')')
+    run.addColorStop(1, 'rgba(92,60,22,.3)')
+    c.fillStyle = run
+    c.fillRect(x, top, 3 + r() * 9, long)
+  }
   // Two old fold creases.
   c.fillStyle = 'rgba(92,76,48,.2)'
   c.fillRect(0, height * .49, 512, 2)
