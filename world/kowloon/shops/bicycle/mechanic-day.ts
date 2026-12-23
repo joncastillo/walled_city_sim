@@ -217,6 +217,12 @@ export function cycleDay(room: T.Group) {
     self.bones.head.rotation.x -= .18 * check
     self.bones.head.rotation.z += .28 * check
     self.bones.torso.rotation.x += .14 * during(t, 16.5, 18.1, .6)
+    // Arms up, he bends over to one side and then the other to get the kinks out, hips pushed the opposite way.
+    const reach = during(t, 16.8, 18.7, .4), side = reach * Math.sin((t - 16.95) * 4.4)
+    self.bones.torso.rotation.z += .34 * side
+    self.bones.head.rotation.z += .2 * side
+    self.bones.hips.position.x += .07 * side
+    self.bones.torso.rotation.y += .16 * side
     // He leans in to put his weight behind the swipe that sends the wheel round.
     // Then down to the rim to listen.
     self.bones.torso.rotation.x -= .2 * during(t, 3.3, 6.9, .7)
