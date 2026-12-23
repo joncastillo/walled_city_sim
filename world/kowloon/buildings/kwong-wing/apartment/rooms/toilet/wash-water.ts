@@ -24,10 +24,32 @@ function storedWater() {
       c.stroke()
     }
   })
-  return surface = new T.MeshPhongMaterial({
+  surface = new T.MeshPhongMaterial({
     map, transparent: true, opacity: .24, depthWrite: false,
     shininess: 85, specular: '#dae4e8',
   })
+  // Map coordinates span the 282 mm waterline. At either contact edge,
+  // bend the reflection up towards the plastic over the last few mm.
+  surface.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec2 at = (vMapUv - 0.5) * 0.282;
+      vec2 fromCup = at - vec2(0.045, 0.015);
+      float edge = 0.141 - length(at);
+      float gap = length(fromCup) - 0.054;
+      float rim = 1.0 - smoothstep(0.0, 0.0035, min(edge, gap));
+      vec2 slope = 0.035 * cos(340.0 * gap) * normalize(fromCup) * exp(-gap * 18.0);
+      slope += rim * 0.52 * (edge < gap ? -normalize(at) : normalize(fromCup));
+      vec3 n = normalize(normal + mat3(viewMatrix) * vec3(slope.x, 0.0, -slope.y));
+      vec3 eye = normalize(vViewPosition);
+      float grazing = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
+      float fresnel = 0.02 + 0.98 * pow(grazing, 5.0);
+      float shine = smoothstep(0.82, 0.98, dot(reflect(-eye, n), normalize(vec3(-0.8,0.7,0.3))));
+      outgoingLight += vec3(0.54, 0.63, 0.68) * (fresnel + shine * 0.34 + rim * 0.12);
+      diffuseColor.a = min(0.94, 0.14 + fresnel + shine * 0.27 + rim * 0.33);
+      #include <opaque_fragment>
+    `)
+  }
+  return surface
 }
 
 // Water meets the floating dipper at 21 mm up its sloping side. Leave the
