@@ -21,6 +21,7 @@ import { concreteFloor } from '../../../../../materials/concrete'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { drainGrate } from '../../../../../components/street/drain-grate'
 import { downpipe } from '../../../../../components/plumbing/downpipe'
+import { scrap } from '../../../../../components/street/litter'
 
 export function outdoor(g: T.Group, scene: T.Scene) {
   const { west, east, north, south } = street
@@ -254,9 +255,12 @@ function dressing(g: T.Group, iron: T.Material) {
   for (let i = 0; i < 29; i++) {
     const x = street.west + 0.4 + r() * (street.east - street.west - 0.8)
     const z = i % 2 ? street.north + 0.32 + r() ** 2 * 1.4 : street.south - 0.32 - r() ** 2 * 1.4
-    const scrap = box(g, [x, 0.006, z], [0.025 + r() * 0.11, 0.01, 0.03 + r() * 0.08],
-      i % 4 === 0 ? '#8d8167' : '#605b49')
-    scrap.rotation.y = r() * Math.PI
+    r(); r() // Keeps each piece where it lay before.
+    const piece = scrap(i)
+    // The dentist's forecourt stands 6 cm over the street.
+    piece.position.set(x, x > 11.9 && x < 18.3 && z < 7.36 ? .062 : .009, z)
+    piece.rotation.y = r() * Math.PI
+    g.add(piece)
   }
   said('shop-litter')
 }
