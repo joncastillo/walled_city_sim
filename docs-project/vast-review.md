@@ -35,3 +35,4 @@ No database login: every line below still needs its score, note and image record
 | shop-prawn-crackers | 73.0% | Verified, no change: pillowed packets; the strip crosses the poster and fan from here |
 | shop-preserved-plum | 74.0% | Verified, no change: printed packets hang evenly on the line |
 | shop-roast-peanuts | 74.0% | Verified, no change: printed packets hang evenly on the line |
+| shop-wahsing-floor-stock | 74.0% | Verified: crates, cartons and shrine stand on the floor; bottles rounded |
