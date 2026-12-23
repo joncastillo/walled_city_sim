@@ -600,7 +600,7 @@ export function noodleWorks(): Shop {
   }
   said('shop-abacus')
   // Flour has greyed the metal.
-  place(g, kettle('#cfc6ae'), dx + .08, .788, dz + .34, 2.2)
+  place(g, kettle('#b9b3a2'), dx + .08, .788, dz + .34, .9)
   said('shop-teapot')
   // Pale flour film on the low walls, and pipes at waist height and overhead.
   for (const [y, radius] of [[1.02, .02], [2.42, .03], [2.52, .018]] as const) rod(g, [-1.77, y, -.05], [-1.77, y, -5.15], radius, iron, 8)
