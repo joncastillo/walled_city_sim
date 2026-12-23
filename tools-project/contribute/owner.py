@@ -1,7 +1,10 @@
 """Owner commands for the contributor service. See docs-project/contributors.md.
 
     python tools-project/contribute/owner.py task "Title" --brief "What to do" [--needs claude|codex] [--previous URL]
+                                                  [--ram GB] [--vram GB] [--disk GB] [--programs blender,node]
     python tools-project/contribute/owner.py pending
+    python tools-project/contribute/owner.py apply ID            commit a pending patch on its own branch, under your name
+    python tools-project/contribute/owner.py daily [YYYY-MM-DD]  tokens each contributor sent on one UTC day
     python tools-project/contribute/owner.py get FILE            save a photo or a patch under .local/contribute/
     python tools-project/contribute/owner.py accept ID [--completed URL]
     python tools-project/contribute/owner.py reject ID
@@ -43,21 +46,53 @@ def call(method, path, body=None, raw=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['task', 'pending', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock'])
+    parser.add_argument('command', choices=['task', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock'])
     parser.add_argument('words', nargs='*')
-    for flag in ('brief', 'brief-file', 'needs', 'previous', 'completed', 'note'):
+    for flag in ('brief', 'brief-file', 'needs', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs'):
         parser.add_argument('--' + flag)
     args = parser.parse_args()
     first = args.words[0] if args.words else ''
-    if args.command != 'pending' and not first:
+    if args.command not in ('pending', 'daily') and not first:
         parser.error('This command needs a value. See the examples above.')
     if args.command == 'task':
         brief = Path(args.brief_file).read_text(encoding='utf-8') if args.brief_file else args.brief
-        print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'previous': args.previous}))
+        # The least a contributor's computer must have, so the queue never hands the task to one that cannot do it.
+        requires = {'ram': args.ram, 'vram': args.vram, 'disk': args.disk, 'programs': (args.programs or '').split(',')}
+        print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'previous': args.previous, 'requires': requires}))
     elif args.command == 'pending':
         for row in call('GET', 'pending'):
-            shown = {name: value for name, value in row.items() if value not in (None, '', 0) and name != 'contributor'}
+            shown = {name: value for name, value in row.items() if (value not in (None, '', 0) or name in 'xyz' and value == 0) and name != 'contributor'}
             print(json.dumps(shown, indent=1, ensure_ascii=True), '\n')
+    elif args.command == 'daily':
+        found = call('GET', 'daily' + ('?day=' + first if first else ''))
+        print('Tokens sent on %s (UTC)' % found['day'])
+        for row in found['rows']:
+            print('  %-30s %14s sent %14s accepted   US$%.2f   %s tasks' % (row['name'], format(row['tokens'], ','), format(row['accepted'], ','), row['usd'], row['tasks']))
+        if not found['rows']:
+            print('  Nothing.')
+    elif args.command == 'apply':
+        rows = [row for row in call('GET', 'pending') if row['id'].startswith(first) and row.get('patch')]
+        if len(rows) != 1:
+            sys.exit('No single pending patch has that ID.')
+        row, git = rows[0], lambda *words, **more: subprocess.run(['git', *words], capture_output=True, **more)
+        if git('status', '--porcelain').stdout.strip():
+            sys.exit('Commit or set aside your own changes first.')
+        # The patch was made on this commit. Without it here, the newest main is the next best place.
+        start = row.get('base') or ''
+        if not start or git('cat-file', '-e', start + '^{commit}').returncode:
+            git('fetch', '--quiet', 'origin', 'main')
+            start = start if start and not git('cat-file', '-e', start + '^{commit}').returncode else 'origin/main'
+        name = '-'.join(''.join(letter if letter.isalnum() else ' ' for letter in row['name'].lower()).split())
+        branch = 'contrib/%s-%s' % (name, (row.get('task') or row['id'])[:8])
+        made = git('switch', '-c', branch, start)
+        if made.returncode:
+            sys.exit(made.stderr.decode(errors='replace'))
+        done = git('apply', '--index', '--3way', '--whitespace=nowarn', '-', input=call('GET', 'file/' + row['patch'], raw=True))
+        if done.returncode:
+            sys.exit('The patch did not apply cleanly on %s:\n%s' % (start, done.stderr.decode(errors='replace')))
+        message = '%s\n\nFrom contributor %s with %s, %s tokens. Contribution %s.' % (row.get('title') or 'Contributed work', row['name'], row.get('model'), format(row['tokens'], ','), row['id'])
+        print(git('commit', '-m', message).stdout.decode(errors='replace'))
+        print('The work is on branch %s. Check it, merge it, then run: owner.py accept %s' % (branch, row['id']))
     elif args.command == 'get':
         folder = Path('.local/contribute')
         folder.mkdir(parents=True, exist_ok=True)

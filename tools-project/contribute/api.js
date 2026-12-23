@@ -10,8 +10,16 @@ const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padSta
 const sha = async data => hex(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? new TextEncoder().encode(data) : data))
 const bearer = request => (request.headers.get('authorization') || '').replace(/^Bearer /, '')
 const mime = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', patch: 'text/plain; charset=utf-8' }
-const BASES = ['lived', 'visited', 'researched', 'bug']
+const CATEGORIES = ['bug', 'scene', 'dialog'], BASES = ['lived', 'visited', 'researched']
 const LEASE_HOURS = 6
+const PROGRAMS = ['blender', 'node', 'python', 'git']
+// A weekly budget in tokens, or in US dollars at API prices. Zero for both means no limit.
+const budget = body => [Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), Math.max(0, Math.min(1e6, Number(body.weekly_usd) || 0))]
+// What a computer has, or the least a task needs. Sizes are whole gigabytes.
+const gb = value => Math.max(0, Math.min(4096, Math.floor(Number(value) || 0)))
+const machine = from => ({ ram: gb(from?.ram), vram: gb(from?.vram), disk: gb(from?.disk), programs: PROGRAMS.filter(name => (from?.programs || []).includes(name)) })
+const fits = (needs, has) => needs.ram <= has.ram && needs.vram <= has.vram && needs.disk <= has.disk && needs.programs.every(name => has.programs.includes(name))
+const read = text => { try { return JSON.parse(text) } catch { return {} } }
 
 function imageType(bytes) {
   const b = new Uint8Array(bytes.slice(0, 12)), text = String.fromCharCode(...b)
@@ -64,8 +72,8 @@ async function join(request, env, now) {
   await count(env, 'join:' + (request.headers.get('cf-connecting-ip') || 'local') + ':' + now.slice(0, 10), 20, 'Too many new accounts today')
   if (await env.DB.prepare('select 1 from contributors where name=?').bind(name).first()) fail(409, 'That name is taken')
   const token = crypto.randomUUID() + crypto.randomUUID(), id = crypto.randomUUID()
-  await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,created) values(?,?,?,?,?)')
-    .bind(id, name, await sha(token), Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), now).run()
+  await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,weekly_usd,created) values(?,?,?,?,?,?)')
+    .bind(id, name, await sha(token), ...budget(body), now).run()
   return json({ name, token, note: 'Keep this token. It is shown once.' }, 201)
 }
 
@@ -90,16 +98,46 @@ async function note(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
   const text = clean(body.text, 2000), place = clean(body.place, 120)
   if (!place || text.length < 20) fail(400, 'Name the place and say what should change in at least 20 characters')
-  if (!BASES.includes(body.basis)) fail(400, 'Set basis to lived, visited, researched or bug')
-  const source = clean(body.source, 500)
-  if (!source && body.basis !== 'bug') fail(400, 'Say when you lived or visited there, or cite your research')
-  return pending(env, who, now, 'note', { text, place, basis: body.basis, source, link: clean(body.at, 200) })
+  // The page sends only a basis, so a missing category follows from it.
+  const category = body.category ?? (body.basis === 'bug' ? 'bug' : 'scene')
+  if (!CATEGORIES.includes(category)) fail(400, 'Set category to bug, scene or dialog')
+  const source = clean(body.source, 500), basis = category === 'scene' ? body.basis : null
+  if (category === 'scene' && !BASES.includes(basis)) fail(400, 'Set basis to lived, visited or researched')
+  if (category === 'scene' && !source) fail(400, 'Say when you lived or visited there, or cite your research')
+  // Where Mei stood in the game, so the owner can walk to the spot.
+  const spot = name => Number.isFinite(body[name]) && Math.abs(body[name]) < 1e5 ? body[name] : null
+  return pending(env, who, now, 'note', { text, place, category, basis, source, x: spot('x'), y: spot('y'), z: spot('z'), facing: spot('facing') })
 }
 
 async function used(env, who, now) {
-  const row = await env.DB.prepare("select coalesce(sum(tokens),0) n from contributions where contributor=? and kind='token' and state<>'rejected' and at>=?")
+  return env.DB.prepare("select coalesce(sum(tokens),0) tokens, coalesce(sum(cost),0) usd from contributions where contributor=? and kind='token' and state<>'rejected' and at>=?")
     .bind(who.id, weekStart(now)).first()
-  return row.n
+}
+
+async function account(env, who, now) {
+  const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
+  return { name: who.name, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins }
+}
+
+// Everything the signed-in person sent, in any state, with their tokens by UTC day.
+async function mine(env, who, now) {
+  const [days, work] = await Promise.all([
+    env.DB.prepare("select substr(at,1,10) day, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day order by day desc limit 1000").bind(who.id).all(),
+    env.DB.prepare('select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.image,x.previous,x.current,x.completed,x.private,t.title from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit 100').bind(who.id).all(),
+  ])
+  const sum = start => days.results.filter(row => row.day.startsWith(start)).reduce((all, row) => {
+    for (const name in all) all[name] += row[name]
+    return all
+  }, { tokens: 0, accepted: 0, usd: 0, tasks: 0 })
+  return json({ ...await account(env, who, now), since: who.created, hardware: read(who.hardware),
+    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, days: days.results.slice(0, 60), work: work.results })
+}
+
+// What every contributor sent on one UTC day, for the owner.
+async function daily(url, env, now) {
+  const day = /^\d{4}-\d\d-\d\d$/.test(url.searchParams.get('day') || '') ? url.searchParams.get('day') : now.slice(0, 10)
+  const { results } = await env.DB.prepare("select c.name, sum(x.tokens) tokens, sum(case when x.state='accepted' then x.tokens else 0 end) accepted, sum(x.cost) usd, count(*) tasks from contributions x join contributors c on c.id=x.contributor where x.kind='token' and substr(x.at,1,10)=? group by c.name order by tokens desc").bind(day).all()
+  return json({ day, rows: results })
 }
 
 // Coins come from accepted work. Buying an emblem or clothes spends them.
@@ -139,13 +177,25 @@ async function claim(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
   const tools = ['claude', 'codex'].filter(tool => (body.tools || []).includes(tool))
   if (!tools.length) fail(400, 'List the tools you have: claude, codex or both')
-  if (who.weekly_cap && await used(env, who, now) >= who.weekly_cap) fail(409, 'Your weekly token cap is reached')
-  const held = await env.DB.prepare("select id,title,brief,needs,previous,lease_until from tasks where contributor=? and state='claimed' and lease_until>?").bind(who.id, now).first()
+  const spent = await used(env, who, now)
+  if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
+  if (who.weekly_usd && spent.usd >= who.weekly_usd) fail(409, 'Your weekly dollar budget is reached')
+  // Agents working side by side each claim under their own slot, so each holds its own task.
+  const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
+  const held = await env.DB.prepare("select id,title,brief,needs,previous,lease_until from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
   if (held) return json(held)
+  const has = machine(body.hardware)
+  await env.DB.prepare('update contributors set hardware=? where id=?').bind(JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), who.id).run()
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
-  const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=? where id=(select id from tasks where (state='open' or (state='claimed' and lease_until<=?)) and needs in ('any'" + ",?".repeat(tools.length) + ") order by created limit 1) returning id,title,brief,needs,previous,lease_until")
-    .bind(who.id, until, now, ...tools).first()
-  return task ? json(task) : json({ error: 'No open task fits right now' }, 404)
+  const free = "(state='open' or (state='claimed' and lease_until<=?))"
+  const { results } = await env.DB.prepare('select id, requires from tasks where ' + free + " and needs in ('any'" + ',?'.repeat(tools.length) + ') order by created limit 200').bind(now, ...tools).all()
+  // The oldest task this computer can do. Another worker may take it first, so the next one is tried.
+  for (const row of results.filter(row => fits(machine(read(row.requires)), has))) {
+    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=? where id=? and " + free + ' returning id,title,brief,needs,previous,lease_until')
+      .bind(who.id, until, slot, row.id, now).first()
+    if (task) return json(task)
+  }
+  return json({ error: results.length ? 'Tasks are waiting, but none fits this computer' : 'No task is waiting right now', waiting: results.length }, 404)
 }
 
 async function submit(request, env, who, now) {
@@ -155,11 +205,13 @@ async function submit(request, env, who, now) {
   const tokens = Math.floor(Number(form.get('tokens'))), model = clean(form.get('model'), 60), link = clean(form.get('link'), 300)
   if (!(tokens > 0) || tokens > 2e9 || !model) fail(400, 'Report the model and the tokens used')
   const file = form.get('patch'), sent = file && typeof file !== 'string'
-  if (link ? !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(link) : !sent) fail(400, 'Attach the patch or link the GitHub pull request')
+  if (link ? !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(pull\/\d+|tree\/contrib\/[a-z0-9-]+)$/.test(link) : !sent) fail(400, 'Attach the patch, or link the GitHub pull request or contrib branch')
+  const base = /^[0-9a-f]{40}$/.test(form.get('base') || '') ? form.get('base') : null
   const patch = sent ? await keepPatch(env, file) : null
   const current = form.get('image') ? await keep(env, form.get('image')) : null
+  const cost = Math.max(0, Math.min(1e4, Number(form.get('cost')) || 0))
   await env.DB.prepare("update tasks set state='submitted' where id=?").bind(task.id).run()
-  return pending(env, who, now, 'token', { task: task.id, model, tokens, link: link || null, patch, text: clean(form.get('summary'), 2000), previous: task.previous, current })
+  return pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: clean(form.get('summary'), 2000), previous: task.previous, current })
 }
 
 // Hand a claimed task back, for example when the agent changed nothing.
@@ -208,7 +260,8 @@ async function addTask(request, env, now) {
   const title = clean(body.title, 120), brief = clean(body.brief, 6000), needs = ['claude', 'codex'].includes(body.needs) ? body.needs : 'any'
   if (!title || !brief) fail(400, 'A task needs a title and a brief')
   const id = crypto.randomUUID()
-  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created) values(?,?,?,?,?,?)').bind(id, title, brief, needs, clean(body.previous, 300) || null, now).run()
+  await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires) values(?,?,?,?,?,?,?)')
+    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires))).run()
   return json({ id }, 201)
 }
 
@@ -223,7 +276,7 @@ async function board(url, env, now) {
   return json({ period, by, rows: results }, 200, 'public, max-age=60')
 }
 
-const SHOWN = 'id,kind,at,model,tokens,cents,text,place,basis,link,image,previous,current,completed,private'
+const SHOWN = 'id,kind,at,model,tokens,cost,cents,text,place,category,basis,link,image,previous,current,completed,private'
 async function person(name, env) {
   const who = await env.DB.prepare('select id,name,look,created from contributors where name=? and blocked=0').bind(name).first()
   if (!who) fail(404, 'No contributor has that name')
@@ -262,7 +315,10 @@ async function moderate(request, env) {
 // Uploaded images stay private until the owner accepts them. Private photos and patches stay private for good.
 async function fileOf(name, request, env) {
   const open = await env.DB.prepare("select 1 from contributions where state='accepted' and private=0 and (image=? or current=?)").bind(name, name).first()
-  if (!open) owner(request, env)
+  // The sender may look at their own upload before it is accepted.
+  const token = bearer(request)
+  const sender = !open && token && await env.DB.prepare('select 1 from contributions x join contributors c on c.id=x.contributor where c.token_hash=? and c.blocked=0 and (x.image=? or x.current=?)').bind(await sha(token), name, name).first()
+  if (!open && !sender) owner(request, env)
   const found = await env.FILES.get(name)
   if (!found) fail(404, 'No such file')
   return new Response(found.body, { headers: { 'content-type': mime[name.split('.').pop()] || 'application/octet-stream',
@@ -291,12 +347,14 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET info') return json({ give: give(env) }, 200, 'public, max-age=300')
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)
+    if (route === 'GET daily') return owner(request, env), await daily(url, env, now)
     if (route === 'GET pending') {
       owner(request, env)
-      return json((await env.DB.prepare("select x.*, c.name from contributions x join contributors c on c.id=x.contributor where x.state='pending' order by x.at limit 100").all()).results)
+      return json((await env.DB.prepare("select x.*, c.name, t.title from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where x.state='pending' order by x.at limit 100").all()).results)
     }
     const who = await member(request, env)
-    if (route === 'GET me') return json({ name: who.name, look: who.look, weekly_cap: who.weekly_cap, used_this_week: await used(env, who, now), coins: await purse(env, who) })
+    if (route === 'GET me') return json(await account(env, who, now))
+    if (route === 'GET mine') return await mine(env, who, now)
     if (route === 'POST buy') return await buy(request, env, who, now)
     if (route === 'POST wear') return await wear(request, env, who)
     if (route === 'POST photos') return await photo(request, env, who, now)
@@ -305,10 +363,15 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST submit') return await submit(request, env, who, now)
     if (route === 'POST release') return await release(request, env, who)
     if (route === 'POST chat') return await speak(request, env, who, now)
+    if (route === 'POST agents') {
+      const agents = Math.max(0, Math.min(16, Math.floor(Number((await request.json().catch(() => ({}))).agents) || 0)))
+      await env.DB.prepare('update contributors set agents=? where id=?').bind(agents, who.id).run()
+      return json({ name: who.name, agents })
+    }
     if (route === 'POST cap') {
-      const cap = Math.max(0, Math.floor(Number((await request.json().catch(() => ({}))).weekly_cap) || 0))
-      await env.DB.prepare('update contributors set weekly_cap=? where id=?').bind(cap, who.id).run()
-      return json({ name: who.name, weekly_cap: cap })
+      const [cap, usd] = budget(await request.json().catch(() => ({})))
+      await env.DB.prepare('update contributors set weekly_cap=?, weekly_usd=? where id=?').bind(cap, usd, who.id).run()
+      return json({ name: who.name, weekly_cap: cap, weekly_usd: usd })
     }
     fail(404, 'Unknown address')
   } catch (error) {

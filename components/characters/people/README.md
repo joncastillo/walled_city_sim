@@ -14,6 +14,8 @@ Spare people (porter, clerk, elder) live in crowd.glb. Await loadCrowd() after l
 
 Build Mum separately with --mum after the avatar folder.
 
+The 7/F patient, nurse, doctor and child live in clinic.glb. Await loadClinicCast() after loadCrowd(). Build it with --clinic; it also needs Rocketbox's Male_Child_01, Medical_Female_01, Medical_Male_01 and Female_Adult_01.
+
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local image model and show nobody real.
 
 A <name>-skin.webp, painted over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.

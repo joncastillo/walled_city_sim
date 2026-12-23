@@ -36,6 +36,7 @@ const same: Record<string, string[]> = {
   'room-pincher1': ['pincher2', 'pincher3'],
   'room-brushmaker1': ['brushmaker2', 'brushmaker3', 'brushmaker4', 'brushmaker5'],
   'room-worshipper1': ['worshipper2', 'worshipper3'],
+  'room-optable': ['gynotable'],
   'room-couch': ['clinicCouch'],
   'room-herb-cabinet': ['herbCabinet', 'acu-herbs'],
   'room-needle-cart': ['needleCart'],

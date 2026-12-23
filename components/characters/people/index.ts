@@ -9,12 +9,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
 import mum from './mum.glb?url'
 import crowd from './crowd.glb?url'
+import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
-export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder'
+export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
 export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean }
 
 // The Mid files keep the full rig and mesh with smaller embedded face maps.
@@ -39,6 +40,12 @@ export async function loadPeople(family = false) {
 export async function loadCrowd() {
   if (!source) throw Error('Call loadPeople first')
   if (!source.getObjectByName('porter')) source.add((await new GLTFLoader().loadAsync(castURL('crowd.glb',crowd))).scene)
+}
+
+// The people in the 7 / F doctors' rooms. Call after loadPeople.
+export async function loadClinicCast() {
+  if (!source) throw Error('Call loadPeople first')
+  if (!source.getObjectByName('patient')) source.add((await new GLTFLoader().loadAsync(castURL('clinic.glb',clinic))).scene)
 }
 
 const wind = { value: 0 }

@@ -87,8 +87,22 @@ test('a note states how the writer knows the place', async () => {
   assert.equal((await call('POST', 'notes', { token, body: note })).status, 400)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'lived' } })).status, 201)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'visited', source: '' } })).status, 400)
-  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'bug', source: '', at: 'x=1.0 y=3.2 z=4.5' } })).status, 201)
-  assert.equal((await call('GET', 'pending', { token: 'owner-key' })).data[1].link, 'x=1.0 y=3.2 z=4.5')
+  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'bug', source: '' } })).status, 201)
+  const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.deepEqual(rows.map(row => [row.category, row.basis]), [['scene', 'lived'], ['bug', null]])
+})
+
+test('game feedback keeps its category, place and position', async () => {
+  const { call, join } = site(), token = await join('Player')
+  const report = { place: 'Kwong Ming Street', text: 'Mei walks through the fruit stall here.', x: 1.25, y: 0, z: -4.5, facing: 90 }
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'weather' } })).status, 400)
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene' } })).status, 400)
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'bug' } })).status, 201)
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'dialog', x: 'east' } })).status, 201)
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene', basis: 'visited', source: 'Visited in 1988' } })).status, 201)
+  const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.deepEqual(rows.map(row => [row.category, row.place, row.x, row.y, row.z, row.facing]),
+    [['bug', 'Kwong Ming Street', 1.25, 0, -4.5, 90], ['dialog', 'Kwong Ming Street', null, 0, -4.5, 90], ['scene', 'Kwong Ming Street', 1.25, 0, -4.5, 90]])
 })
 
 test('token work follows claim, submit and review, within the weekly cap', async () => {
@@ -149,6 +163,67 @@ test('the script sends a patch, or hands the task back', async () => {
   await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })
   assert.equal((await call('GET', 'file/' + row.patch)).status, 401)
   assert.equal((await call('GET', 'file/' + row.patch, { token: 'owner-key' })).status, 200)
+})
+
+test('a weekly budget can be tokens, dollars or no limit', async () => {
+  const { call, join } = site(), token = await join('Budget Keeper')
+  for (const title of ['A', 'B']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
+  assert.deepEqual((await call('POST', 'cap', { token, body: { weekly_usd: 0.5 } })).data, { name: 'Budget Keeper', weekly_cap: 0, weekly_usd: 0.5 })
+  const held = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
+  await call('POST', 'submit', { token, form: fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '40000', cost: '0.62', link: pr }) })
+  const me = (await call('GET', 'me', { token })).data
+  assert.deepEqual([me.used_this_week, me.usd_this_week, me.weekly_usd], [40000, 0.62, 0.5])
+  const full = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+  assert.deepEqual([full.status, full.data.error], [409, 'Your weekly dollar budget is reached'])
+  await call('POST', 'cap', { token, body: {} })
+  assert.equal((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.title, 'B')
+})
+
+test('a task goes only to a computer that can do it', async () => {
+  const { call, join } = site(), small = await join('Small Laptop'), big = await join('Big Tower')
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Bake', brief: 'B', requires: { ram: 32, vram: 12, programs: ['blender'] } } })
+  const none = await call('POST', 'claim', { token: small, body: { tools: ['codex'], hardware: { ram: 16, vram: 0, disk: 100, programs: ['git'] } } })
+  assert.deepEqual([none.status, none.data.waiting], [404, 1])
+  assert.equal((await call('POST', 'claim', { token: small, body: { tools: ['codex'] } })).status, 404)
+  assert.equal((await call('POST', 'claim', { token: big, body: { tools: ['codex'], hardware: { ram: 64, vram: 24, disk: 500, programs: ['blender'] } } })).data.title, 'Bake')
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Text', brief: 'B' } })
+  assert.equal((await call('POST', 'claim', { token: small, body: { tools: ['codex'], hardware: { ram: 16 } } })).data.title, 'Text')
+  assert.equal((await call('GET', 'mine', { token: big })).data.hardware.vram, 24)
+})
+
+test('agents side by side each hold their own task', async () => {
+  const { call, join } = site(), token = await join('Busy Team')
+  for (const title of ['A', 'B']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
+  const claim = slot => call('POST', 'claim', { token, body: { tools: ['claude'], slot, hardware: { ram: 32, agents: 4 } } })
+  assert.deepEqual([(await claim(1)).data.title, (await claim(2)).data.title, (await claim(1)).data.title, (await claim(3)).status], ['A', 'B', 'A', 404])
+  assert.equal((await call('GET', 'me', { token })).data.agents, 0)
+  assert.equal((await call('POST', 'agents', { token, body: { agents: 3 } })).data.agents, 3)
+  assert.equal((await call('POST', 'agents', { token, body: { agents: 99 } })).data.agents, 16)
+  const page = (await call('GET', 'mine', { token })).data
+  assert.deepEqual([page.agents, page.hardware.agents], [16, 4])
+})
+
+test('a person sees all they sent, with tokens by UTC day', async () => {
+  const { call, join } = site(), token = await join('Night Owl'), other = await join('Stranger')
+  for (const title of ['A', 'B']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
+  for (const [at, tokens] of [['2026-12-22T23:59:00.000Z', '700'], ['2026-12-23T00:01:00.000Z', '300']]) {
+    const held = (await call('POST', 'claim', { token, at, body: { tools: ['claude'] } })).data
+    await call('POST', 'submit', { token, at, form: fields({ task: held.id, model: 'claude-sonnet-5-6', tokens, cost: '0.01', link: pr, image: png }) })
+  }
+  const [first] = (await call('GET', 'pending', { token: 'owner-key' })).data
+  await call('POST', 'review', { token: 'owner-key', body: { id: first.id, accept: true } })
+  const page = (await call('GET', 'mine', { token })).data
+  assert.deepEqual(page.days.map(row => [row.day, row.tokens, row.accepted]), [['2026-12-23', 300, 0], ['2026-12-22', 700, 700]])
+  assert.deepEqual([page.sums.day.tokens, page.sums.month.tokens, page.sums.year.tokens, page.sums.all.accepted], [300, 1000, 1000, 700])
+  assert.deepEqual(page.work.map(row => [row.title, row.state, row.tokens]), [['B', 'pending', 300], ['A', 'accepted', 700]])
+  assert.equal((await call('GET', 'mine')).status, 401)
+  // A photo that still waits for review is shown to its sender only.
+  const waiting = await join('Waiting'), form = fields({ image: new Blob([new Uint8Array([0xff, 0xd8, 9, 9, 9])]), description: 'A lane sign above the dentist, 1988.', source: 'My own photo' })
+  await call('POST', 'photos', { token: waiting, form })
+  const photo = (await call('GET', 'mine', { token: waiting })).data.work[0].image
+  assert.deepEqual([(await call('GET', 'file/' + photo)).status, (await call('GET', 'file/' + photo, { token: other })).status, (await call('GET', 'file/' + photo, { token: waiting })).status], [401, 401, 200])
+  assert.deepEqual((await call('GET', 'daily?day=2026-12-22', { token: 'owner-key' })).data.rows, [{ name: 'Night Owl', tokens: 700, accepted: 700, usd: 0.01, tasks: 1 }])
+  assert.equal((await call('GET', 'daily', { token })).status, 401)
 })
 
 test('the owner records money given toward servers', async () => {

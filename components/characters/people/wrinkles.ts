@@ -8,6 +8,7 @@ const profiles: Record<PersonName, [number, number, number]> = {
   keeper: [1, 1, 1], elder: [1.12, .9, .85], customer: [.76, .8, .82],
   porter: [.62, .75, .92], barber: [.42, .7, .72], mum: [.18, .52, .5],
   clerk: [.14, .48, .6], mei: [0, .12, .24],
+  nurse: [.14, .5, .6], patient: [0, .4, .45], boy: [0, .1, .2], surgeon: [1, .9, .85],
 }
 
 // Coordinates in an 800 x 600 crop of the keeper atlas at 2400 px.
