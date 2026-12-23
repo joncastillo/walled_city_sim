@@ -99,11 +99,13 @@ function doctor() {
           on(left, kid.head, .085, .085, -.03, touch, [-.015, 0, .02])
         }
         if (now.beat === 'pat') {
-          // Two or three strokes over the crown, then away.
-          const here = ease(t / now.travel) * ease((now.travel + 1.9 - t) / .6)
-          const stroke = Math.sin(Math.max(0, held) * 7.5)
+          // Two or three strokes over the crown, then the hand comes down to rest on the child's shoulder.
+          const here = ease(t / now.travel) * ease((now.travel + now.hold - t) / .45)
+          const rest = ease((held - 1.5) / .6)
+          const stroke = Math.sin(Math.max(0, held) * 7.5) * (1 - rest)
           on(right, kid.head, 0, .165, -.01 + .035 * stroke, here, [.005, -.006 + .008 * Math.abs(stroke), .02])
-          wrist = -1.05 * here
+          on(right, kid.armL, -.005, .035, 0, rest * here, [.005, .005, .04])
+          wrist = -(1.05 - .75 * rest) * here
         }
       }
       if (now.beat === 'write') {
