@@ -130,7 +130,7 @@ export function cycleDay(room: T.Group) {
   const PEDAL = { from: 36.4, to: 39.4 }
   const turned = (t: number) => Math.PI * 4 * Math.min(1, Math.max(0, (t - PEDAL.from) / (PEDAL.to - PEDAL.from))) 
   // The crank angle, from straight up; the near pedal is the one that was at the top.
-  const pedalAt = (t: number) => CRANK.clone().add(v(Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
+  const pedalAt = (t: number) => CRANK.clone().add(v(-Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
   // The hand rides the pedal round.
   const onPedal = over('R', () => pedalAt(now).add(v(0, .025, 0)), .7)
   key(36.2, brace(), onPedal)
@@ -168,7 +168,7 @@ export function cycleDay(room: T.Group) {
   // greet: 0 to 1, how far he has turned to someone passing, at their point in the shop's metres.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
-    mechanic.stand(t, clock)
+    mechanic.stand(t, clock, .15 * during(t, 36.1, 39.8, .5))
     // His weight goes into each pull on the spanner.
     const pull = t > 27 && t < 35 ? Math.max(0, Math.sin(((t - (t < 31.4 ? 27 : 31.4)) % 1.2) / 1.2 * Math.PI * 1.6)) : 0
     // Down and across with each one, trembling as the nut bites.
@@ -177,7 +177,8 @@ export function cycleDay(room: T.Group) {
     self.bones.torso.rotation.y += .16 * pull
     self.bones.hips.position.y -= .035 * pull
     self.bones.head.rotation.x -= .12 * pull
-    self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6) + .2 * during(t, 36.6, 39.6, .5)
+    self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6)
+    self.bones.torso.rotation.x -= .34 * during(t, 36.2, 39.8, .5)
     self.model.updateMatrixWorld(true)
     const free = 1 - during(t, 20.6, 46.6, .5)
     const wave = g(own(.3, 1.45 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
