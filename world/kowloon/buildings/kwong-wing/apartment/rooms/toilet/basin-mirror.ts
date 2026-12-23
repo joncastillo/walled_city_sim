@@ -22,7 +22,7 @@ export function reflectBathroom(g: T.Group, pane: T.Mesh, stains: T.Texture) {
   shader.fragmentShader = 'uniform sampler2D foxing; varying vec2 surfaceUv;\n' + shader.fragmentShader.replace(
     'gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );', `
       vec3 film = texture2D(foxing, surfaceUv).rgb;
-      float loss = 1.0 - smoothstep(.035, .088, film.g);
+      float loss = 1.0 - smoothstep(.016, .058, film.g);
       vec3 silver = base.rgb * vec3(.78, .83, .79) + .18 * film;
       gl_FragColor = vec4(mix(silver, film, loss), 1.0);
     `)
