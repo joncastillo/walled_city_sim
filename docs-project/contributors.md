@@ -7,7 +7,7 @@ Nothing counts or appears until the owner accepts it. Chat is the one exception.
 | Way to help | What the person does | What they earn |
 | --- | --- | --- |
 | Lend AI tokens | Runs one script. Their own Claude Code or Codex does a task | 1 coin per 10,000 tokens |
-| Share photographs | Uploads a photo with a description. May mark it private | 50 coins |
+| Share photographs | Uploads a photo with a description. May mark it private. May ask that faces are anonymized | 50 coins |
 | Report a mistake or bug | Presses Feedback in the game's control panel, or uses the page | 20 coins |
 | Give money | Pays through one of the owner's payment methods | 100 coins per US dollar |
 
@@ -131,6 +131,12 @@ before copying it into References. Read a patch, put it on a branch with
 `owner.py apply`, and run the usual checks before merging. A private photo is never
 served to the public, even after it is accepted.
 
+**Anonymize faces.** The photo form has this box, ticked by default. `owner.py pending` shows it as `"anonymize": 1`. For such a photo:
+
+- Do not build, paint or generate a character, face or portrait that resembles a person in it. Use it for the place, objects, clothing and light only.
+- The upload is never served to the public, because it shows the faces. To show it in References, save a copy with every face blurred or covered first.
+- Do not pass it to an image or 3D model as a face or identity reference.
+
 ## Boards, medals, coins and chat
 
 The leaderboards and the coin shop are hidden on the page for now. The records are still kept.
@@ -160,7 +166,8 @@ Set the methods in `wrangler.jsonc` under `CONTRIBUTE_GIVE`, then release:
 
 A method with a `url` becomes a button. `{amount}` is filled in as dollars and `{cents}` as cents. The page also has a box for any other amount. A method
 with an `address` shows the address and a Copy button. With no methods the
-page says giving opens soon.
+giving plate stays greyed out and cannot be pressed. Buttons that do not work yet are greyed out, never explained with a note.
+Sign in with Google is greyed out the same way until its secrets are set.
 
 ## Set it up again from scratch
 

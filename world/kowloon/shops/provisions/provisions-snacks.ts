@@ -77,7 +77,7 @@ export function snacks(room: T.Group, top: number) {
   // Snack packets clipped to a rail on S hooks, hung high on the north wall.
   const rail = new T.Group()
   rod(rail, [-.4, 0, 0], [.4, 0, 0], .006, '#6a6a64', 8)
-  for (const x of [-.4, .4]) rod(rail, [x, 0, 0], [x, 0, .06], .005, '#6a6a64', 6)
+  for (const x of [-.4, .4]) rod(rail, [x, 0, 0], [x, 0, -.03], .005, '#6a6a64', 6)
   const art = ['#d9372b', '#e0a520', '#2f7d4a', '#2d5fa8', '#d9372b', '#e4d9b4', '#e0a520']
   art.forEach((c, i) => {
     const x = -.34 + i * .115
@@ -87,7 +87,7 @@ export function snacks(room: T.Group, top: number) {
     pack.rotation.z = ((i * 5) % 3 - 1) * .03
     box(rail, [x, -.225, 0], [.088, .008, .016], '#c9c4b4')
   })
-  rail.position.set(3.0, 1.95, .05)
+  rail.position.set(3.0, 1.95, .36) // On the front edge of the shelves, not among the cartons on them.
   room.add(rail)
   said('shop-snack-packets')
 }

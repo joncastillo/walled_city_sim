@@ -169,6 +169,23 @@ Three checks every material again in both passes of every frame. Sight lines
 to nearby things (`engine/pick-index.ts`) skip people beyond the ray's end.
 Together these cut the frame's script time by a third in rain on 2026-12-23.
 
+On High graphics on a computer the graphics card itself says what is hidden
+(`engine/occlusion-cull.ts`, switched on in `apps-project/main.ts`). Before a
+view is drawn, the large faces of still, solid meshes are drawn into a depth
+picture, and one draw tests the box of every object against it. The answer is
+read back in the same frame, so nothing appears late. Objects wholly behind
+those faces or off the picture are left out. The reflection also leaves out
+what no wet ground in sight can show, and is not drawn when no wet ground is in
+sight. `?occlusion=off` draws everything in view, to compare. On 2026-12-23 a
+slow turn at the street's busiest spot fell from about 2,100 draws a frame to
+about 600 with the same picture. Script time fell by about a tenth, measured
+while other jobs kept the computer busy.
+
+A part that moves while the frame is drawn (inside an `onBeforeRender`) must sit
+under a group with `userData.live = true`. Such parts are never tested. A
+material that reads the wet street's reflection must call `readsGround`
+(`engine/batch-visibility.ts`) with how far it reads sideways.
+
 ## Phone recovery
 
 On iOS, Auto starts with lighter materials, one asset loader at a time
