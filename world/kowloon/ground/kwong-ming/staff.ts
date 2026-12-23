@@ -8,7 +8,8 @@ import { tag } from '../../../../engine/tag'
 
 // The stool already blocks movement behind the counter.
 export function staff(scene:T.Scene,shade:T.Texture){
-  const people=[{x:3.26,z:2.05,yaw:0,seated:true}]
+  // Uncle Keung is no longer seated here: keung/ walks him round his shop.
+  const people:{x:number,z:number,yaw:number,seated:boolean}[]=[]
   // The hairdresser in Mei's building: the study turned so its width runs from the street to the back.
   const room=building.shop, stretch=room.width/layout.width
   const placed=(x:number,z:number)=>({x:room.x+room.width/2-z*stretch,z:room.z+layout.depth+x})
@@ -48,5 +49,5 @@ export function staff(scene:T.Scene,shade:T.Texture){
       if(person.model.visible)person.update(time+i*2.45,dt,pos)
     }
   }
-  return {update,client,keeper:cast[0],barber:cast[1] as typeof cast[0]|undefined}
+  return {update,client,barber:cast[0] as typeof cast[0]|undefined}
 }

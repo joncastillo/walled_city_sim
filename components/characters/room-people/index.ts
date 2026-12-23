@@ -3,6 +3,9 @@
 import { describe } from '../../../engine/entities'
 import * as T from 'three'
 import { person, type PersonName } from '../people'
+import type { Bones } from '../people/skeleton'
+import { operating } from './operating'
+import { checkup } from './checkup'
 
 type At = [number, number, number]
 type Pose = {
@@ -15,6 +18,12 @@ type Pose = {
   held?: 'brush' | 'dumpling' | 'tool'
   // A long handle held in the right hand, ending in a brush head at this point.
   pole?: At
+  // Last changes to the pose, made before the hands reach.
+  pose?: (bones: Bones) => void
+  // A held expression, as weights of the face's shapes.
+  face?: Record<string, number>
+  // How far the hands close: zero is open.
+  closed?: number
 }
 
 const wood = new T.MeshStandardMaterial({ color: '#7a4a2a', roughness: .8 })
@@ -35,7 +44,7 @@ function brushHead() {
   return g
 }
 
-function figure(p: Pose) {
+export function figure(p: Pose) {
   const g = new T.Group()
   const { model, bones, reach, close, update } = person(p.who, { top: p.top, bottom: p.bottom ?? '#33332f' })
   model.position.y = (p.y ?? 0) - (p.sit ? .4 : 0) - (p.kneel ? .38 : 0)
@@ -52,13 +61,18 @@ function figure(p: Pose) {
   if (p.lie) model.rotation.x = -Math.PI / 2
   bones.torso.rotation.x = -(p.lean ?? 0)
   bones.head.rotation.x = -(p.nod ?? 0)
+  p.pose?.(bones)
   g.updateMatrixWorld(true)
   p.hands?.forEach((at, i) => {
     const side = i ? 'L' : 'R'
     reach(side, g.localToWorld(new T.Vector3(...at)))
-    close(side, .45)
+    close(side, p.closed ?? .45)
   })
   update(0, .5)
+  if (p.face) model.traverse(o => {
+    const { morphTargetDictionary: keys, morphTargetInfluences: weights } = o as T.Mesh
+    for (const key in p.face) if (keys && key in keys) weights![keys[key]] = p.face[key]
+  })
   g.updateMatrixWorld(true)
   if (p.held && p.hands) {
     const [x, y, z] = p.hands[1]
@@ -73,7 +87,8 @@ function figure(p: Pose) {
       g.add(thing)
     }
   }
-  return finish(g, model, p)
+  // bones: for the props a caller fits to the finished pose.
+  return Object.assign(finish(g, model, p), { bones, model })
 }
 
 function finish(g: T.Group, model: T.Group, p: Pose) {
@@ -113,12 +128,8 @@ export const roomPeople: Record<string, () => T.Object3D> = {
   brushmaker5: worker('porter', '#b08058', { held: 'brush' }),
   // The one on their feet, holding a new broom head up to look along it.
   brushtester: () => figure({ who: 'porter', top: '#c4885a', nod: -.15, hands: [[-.02, 1.2, .3], [.3, 1.45, .22]], pole: [1.05, 1.68, .3] }),
-  // Two leaning in over the table, gowned.
-  surgeon: () => figure({ who: 'porter', top: '#8fb0a4', bottom: '#8fb0a4', lean: .42, nod: .25, held: 'tool', hands: [[-.14, 1.05, .5], [.1, 1.08, .55]] }),
-  nurse: () => figure({ who: 'clerk', top: '#dcdcd4', bottom: '#dcdcd4', lean: .3, nod: .2, held: 'tool', hands: [[-.1, 1.1, .46], [.16, 1.0, .5]] }),
-  patient: () => figure({ who: 'elder', top: '#d9d6ca', y: .93, lie: true }),
-  doctor: () => figure({ who: 'clerk', top: '#e4e2da', lean: .5, nod: .3, held: 'tool', hands: [[-.12, .86, .5], [.14, .95, .5]] }),
-  childpatient: () => figure({ who: 'mei', top: '#c8b28a', bottom: '#3f5c78', y: .76, lie: true, scale: .46 }),
+  // The 7 / F operating room (operating.ts) and clinic (checkup.ts).
+  ...operating, ...checkup,
   waiting: () => figure({ who: 'elder', top: '#b98a5a', sit: true, lean: .08, hands: [[-.1, .66, .3], [.1, .66, .3]] }),
   // Worshippers sit with palms together.
   worshipper1: () => figure({ who: 'elder', top: '#b8774c', kneel: true, scale: .88, lean: .06, nod: .15, hands: [[-.02, .8, .24], [.02, .8, .24]] }),

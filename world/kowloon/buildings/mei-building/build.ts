@@ -30,6 +30,7 @@ import { floorFittings } from './fittings'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
+import { clinicBills } from './bills'
 import { treadParts } from './stair-treads'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -496,5 +497,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     span(-1.7, -1.5, lot.south + .002, 4, 0, 3.4, outer)
   })
   if (fitted.rooms) lightMeiFloors(g)
+  // Pasted on after the light, which was baked on the walls under them.
+  if (fitted.rooms) clinicBills(g)
   return g
 }

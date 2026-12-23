@@ -37,16 +37,16 @@
  },
  {
   "id": "room-childpatient",
-  "title": "Child on the injection table",
+  "title": "Child being examined",
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "A child lying on the small padded table, waiting for the needle.",
-    "yue": "一個細路瞓喺張軟墊細枱度，等緊打針。",
-    "tl": "Isang batang nakahiga sa maliit na mesang may sapin, naghihintay ng turok.",
-    "de": "Ein Kind liegt auf dem kleinen gepolsterten Tisch und wartet auf die Spritze.",
-    "fr": "Un enfant allongé sur la petite table rembourrée, qui attend la piqûre.",
-    "es": "Un niño acostado en la mesita acolchada, esperando la inyección.",
+    "en": "A child sitting on the small padded table while the doctor listens to their chest.",
+    "yue": "一個細路坐喺張軟墊細枱度，醫生聽緊佢心口。",
+    "tl": "Isang batang nakaupo sa maliit na mesang may sapin habang pinakikinggan ng doktor ang dibdib.",
+    "de": "Ein Kind sitzt auf dem kleinen gepolsterten Tisch, während der Arzt seine Brust abhört.",
+    "fr": "Un enfant assis sur la petite table rembourrée pendant que le docteur écoute sa poitrine.",
+    "es": "Un niño sentado en la mesita acolchada mientras el doctor le escucha el pecho.",
     "source": "view"
    },
    {
@@ -112,24 +112,24 @@
   "title": "The surgeon",
   "lines": [
    {
-    "expression": "warm and curious",
-    "en": "The surgeon, standing at the head of the table under the lamps.",
-    "yue": "主刀醫生企喺手術枱頭，上面照住兩盞燈。",
-    "tl": "Ang surgeon, nakatayo sa ulunan ng mesa sa ilalim ng mga ilaw.",
-    "de": "Der Chirurg, er steht am Kopfende des Tisches unter den Lampen.",
-    "fr": "Le chirurgien, debout à la tête de la table sous les lampes.",
-    "es": "El cirujano, parado en la cabecera de la mesa bajo las lámparas.",
+    "expression": "hushed and serious",
+    "en": "The doctor stands behind the table under the lamps, holding long forceps with ring handles.",
+    "yue": "醫生企喺張枱後面兩盞燈下面，手揸住把有圈柄嘅長鉗。",
+    "tl": "Nakatayo ang doktor sa likod ng mesa sa ilalim ng mga ilaw, hawak ang mahabang forceps na may bilog na hawakan.",
+    "de": "Der Arzt steht hinter dem Tisch unter den Lampen und hält eine lange Zange mit Ringgriffen.",
+    "fr": "Le docteur se tient derrière la table sous les lampes, une longue pince à anneaux à la main.",
+    "es": "El doctor está parado detrás de la mesa bajo las lámparas, con unas pinzas largas de anillos en la mano.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
-    "en": "Unlicensed doctors could work in the City without fear of being taken to court. Operations were done in rooms like this.",
-    "yue": "冇牌醫生喺城寨開業唔使驚俾人告。有啲手術就係喺咁嘅房做。",
-    "tl": "Nakapagtrabaho sa City ang mga doktor na walang lisensiya nang walang takot na makasuhan. Sa mga kuwartong ganito ginagawa ang mga operasyon.",
-    "de": "Ärzte ohne Zulassung konnten in der Stadt arbeiten, ohne Angst, vor Gericht zu kommen. In Räumen wie diesem wurde operiert.",
-    "fr": "Les médecins sans licence pouvaient travailler dans la Citadelle sans craindre le tribunal. On opérait dans des pièces comme celle-ci.",
-    "es": "Los doctores sin licencia podían trabajar en la Ciudad sin miedo a que los llevaran a juicio. Las operaciones se hacían en cuartos como este.",
-    "source": "Wikipedia, Kowloon Walled City"
+    "en": "Unlicensed doctors could work in the City without much fear of being taken to court. Many had trained over the border.",
+    "yue": "冇牌醫生喺城寨開業，唔使點驚俾人告。好多都係喺大陸學嘅醫。",
+    "tl": "Nakapagtrabaho sa City ang mga doktor na walang lisensiya nang halos walang takot na makasuhan. Marami ang nagsanay sa China.",
+    "de": "Ärzte ohne Zulassung konnten in der Stadt arbeiten, ohne viel Angst vor Gericht. Viele waren jenseits der Grenze ausgebildet.",
+    "fr": "Les médecins sans licence pouvaient travailler dans la Citadelle sans trop craindre le tribunal. Beaucoup avaient été formés de l'autre côté de la frontière.",
+    "es": "Los doctores sin licencia podían trabajar en la Ciudad sin mucho miedo a que los llevaran a juicio. Muchos habían estudiado al otro lado de la frontera.",
+    "source": "Wikipedia, Kowloon Walled City; City of Darkness (1993)"
    },
    {
     "expression": "fond and playful",
@@ -149,12 +149,12 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The nurse at the foot of the table, ready with whatever is asked for.",
-    "yue": "護士企喺手術枱尾，醫生要乜佢就遞乜。",
-    "tl": "Ang nars sa paanan ng mesa, handang mag-abot ng anumang hingin.",
-    "de": "Die Krankenschwester am Fußende des Tisches, bereit mit allem, was verlangt wird.",
-    "fr": "L'infirmière au pied de la table, prête à donner tout ce qu'on lui demande.",
-    "es": "La enfermera al pie de la mesa, lista con lo que le pidan.",
+    "en": "The nurse beside the table, hands together, waiting to help.",
+    "yue": "護士企喺張枱側邊，雙手合埋，等住幫手。",
+    "tl": "Ang nars sa tabi ng mesa, magkadaop ang kamay, naghihintay tumulong.",
+    "de": "Die Krankenschwester neben dem Tisch, die Hände zusammen, bereit zu helfen.",
+    "fr": "L'infirmière à côté de la table, les mains jointes, prête à aider.",
+    "es": "La enfermera junto a la mesa, con las manos juntas, esperando para ayudar.",
     "source": "view"
    },
    {
@@ -181,37 +181,49 @@
  },
  {
   "id": "room-patient",
-  "title": "Patient on the table",
+  "title": "Woman on the table",
   "lines": [
    {
-    "expression": "warm and curious",
-    "en": "Someone lying on the table under a sheet.",
-    "yue": "有個人瞓喺手術枱度，冚住張床單。",
-    "tl": "May nakahiga sa mesa, natatakpan ng kumot.",
-    "de": "Jemand liegt auf dem Tisch unter einem Laken.",
-    "fr": "Quelqu'un est allongé sur la table sous un drap.",
-    "es": "Alguien acostado en la mesa debajo de una sábana.",
+    "expression": "hushed and serious",
+    "en": "A young woman on the table under a sheet, her face turned to the door.",
+    "yue": "有個後生女瞓喺張枱度，冚住張床單，塊面擰向門口。",
+    "tl": "Isang dalagang nakahiga sa mesa, natatakpan ng kumot, nakaharap sa pinto ang mukha.",
+    "de": "Eine junge Frau liegt unter einem Laken auf dem Tisch, das Gesicht zur Tür.",
+    "fr": "Une jeune femme sur la table, sous un drap, le visage tourné vers la porte.",
+    "es": "Una joven en la mesa, bajo una sábana, con la cara vuelta hacia la puerta.",
     "source": "view"
    },
    {
-    "expression": "warm and curious",
-    "en": "The sheet is clean and the lamps are bright. Whoever it is came here by choice.",
-    "yue": "張床單好乾淨，啲燈好光。瞓喺度嗰個係自己揀嚟嘅。",
-    "tl": "Malinis ang kumot at maliwanag ang mga ilaw. Kusang pumunta rito kung sino man iyan.",
-    "de": "Das Laken ist sauber, und die Lampen sind hell. Wer es auch ist, kam aus freien Stücken her.",
-    "fr": "Le drap est propre et les lampes sont vives. Qui que ce soit, cette personne est venue ici par choix.",
-    "es": "La sábana está limpia y las lámparas alumbran bien. Quien sea, vino aquí porque quiso.",
+    "expression": "hushed and serious",
+    "en": "Her hand is holding the edge of the table very hard. I will not stare.",
+    "yue": "佢隻手死命揸住張枱邊。我唔望住人喇。",
+    "tl": "Mahigpit ang kapit niya sa gilid ng mesa. Hindi ako titig.",
+    "de": "Ihre Hand hält die Tischkante ganz fest. Ich starre nicht hin.",
+    "fr": "Sa main serre très fort le bord de la table. Je ne vais pas la fixer.",
+    "es": "Su mano aprieta muy fuerte el borde de la mesa. No me voy a quedar mirando.",
     "source": "view"
    },
    {
-    "expression": "hushed and amused",
-    "en": "They say a man once walked home from here down nine floors, the same afternoon. His wife carried the bill.",
-    "yue": "聽講有個男人試過做完手術，即日自己行九層樓梯返屋企。張單就由佢老婆拎。",
-    "tl": "May lalaki raw na naglakad pauwi mula rito pababa ng siyam na palapag, noong hapon ding iyon. Ang asawa niya ang nagdala ng bayarin.",
-    "de": "Man erzählt, ein Mann sei einmal von hier neun Stockwerke hinunter nach Hause gelaufen, am selben Nachmittag. Seine Frau trug die Rechnung.",
-    "fr": "On raconte qu'un homme est rentré chez lui à pied d'ici, neuf étages plus bas, le même après-midi. Sa femme portait la facture.",
-    "es": "Dicen que una vez un señor se fue de aquí caminando a su casa, nueve pisos abajo, esa misma tarde. Su esposa llevaba la cuenta.",
-    "source": "story; Mei is fictional"
+    "expression": "hushed and serious",
+    "en": "In Hong Kong two registered doctors must agree first, and it is done in an approved hospital or clinic. This room is neither.",
+    "yue": "喺香港，要兩個註冊醫生同意先做得，仲要喺認可嘅醫院或者診所。呢間房兩樣都唔係。",
+    "tl": "Sa Hong Kong, dalawang rehistradong doktor muna ang dapat pumayag, at sa aprobadong ospital o klinika ito ginagawa. Hindi ganoon ang kuwartong ito.",
+    "de": "In Hongkong müssen erst zwei zugelassene Ärzte zustimmen, und gemacht wird es in einem genehmigten Krankenhaus oder einer genehmigten Praxis. Dieses Zimmer ist nichts davon.",
+    "fr": "À Hong Kong, deux médecins agréés doivent d'abord être d'accord, et cela se fait dans un hôpital ou une clinique autorisés. Cette pièce n'est ni l'un ni l'autre.",
+    "es": "En Hong Kong dos médicos registrados tienen que estar de acuerdo primero, y se hace en un hospital o clínica autorizados. Este cuarto no es ninguna de las dos cosas.",
+    "source": "Hong Kong: Offences Against the Person Ordinance, s. 47A (1972, widened 1981); see docs-project/research/unlicensed-medicine.md"
+   }
+  ],
+  "near": [
+   {
+    "expression": "hushed and serious",
+    "en": "It's legal in Hong Kong now, if two doctors say so. Women still climb up here, where nobody asks their name. The bills that promise to bring back a late period don't mean medicine.",
+    "yue": "而家喺香港，有兩個醫生點頭就係合法嘅。但係仲有女人爬上嚟呢度，因為冇人會問佢叫咩名。嗰啲話幫你將遲咗嘅月經追返嚟嘅街招，講嘅唔係食藥。",
+    "tl": "Legal na ngayon sa Hong Kong, kung papayag ang dalawang doktor. Umaakyat pa rin dito ang mga babae, kung saan walang nagtatanong ng pangalan nila. Ang mga paskil na nangangakong ibabalik ang naantalang regla, hindi gamot ang ibig sabihin.",
+    "de": "In Hongkong ist es jetzt legal, wenn zwei Ärzte es befürworten. Trotzdem steigen Frauen hier herauf, wo niemand nach ihrem Namen fragt. Die Zettel, die versprechen, eine verspätete Regel zurückzubringen, meinen keine Medizin.",
+    "fr": "C'est légal à Hong Kong maintenant, si deux médecins sont d'accord. Des femmes montent quand même ici, où personne ne demande leur nom. Les affichettes qui promettent de faire revenir des règles en retard ne parlent pas de remèdes.",
+    "es": "Ya es legal en Hong Kong, si dos médicos lo aprueban. Aun así hay mujeres que suben hasta aquí, donde nadie les pregunta su nombre. Los volantes que prometen hacer volver una regla atrasada no hablan de medicinas.",
+    "source": "Hong Kong: Offences Against the Person Ordinance, s. 47A (1972, widened 1981); see docs-project/research/unlicensed-medicine.md; story: Mei is fictional. No source counts such operations in the Walled City."
    }
   ]
  },
@@ -782,12 +794,12 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The operating table, draped with a sheet, on a single steel pedestal.",
-    "yue": "手術枱，鋪住床單，下面得一條鋼柱撐住。",
-    "tl": "Ang mesang pang-opera, natatakpan ng kumot, sa iisang paang bakal.",
-    "de": "Der Operationstisch, mit einem Laken bedeckt, auf einem einzigen Stahlfuß.",
-    "fr": "La table d'opération, recouverte d'un drap, sur un seul pied d'acier.",
-    "es": "La mesa de operaciones, cubierta con una sábana, sobre un solo pedestal de acero.",
+    "en": "An examining table with two rests that hold the legs up.",
+    "yue": "一張檢查床，有兩個托住腳嘅架。",
+    "tl": "Mesang pagsusuri na may dalawang patungan para sa mga binti.",
+    "de": "Ein Untersuchungstisch mit zwei Stützen, auf denen die Beine liegen.",
+    "fr": "Une table d'examen avec deux appuis qui tiennent les jambes.",
+    "es": "Una mesa de exploración con dos apoyos que sostienen las piernas.",
     "source": "view"
    },
    {
@@ -1024,6 +1036,32 @@
     "de": "Ich darf keinen nehmen. Ich will nur einen. Es sind Hunderte.",
     "fr": "Je n'ai pas le droit d'en prendre un. Je n'en veux qu'un. Il y en a des centaines.",
     "es": "No me dejan agarrar uno. Solo quiero uno. Hay cientos.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "home-clinic-bill",
+  "title": "Pasted bill",
+  "read": {
+   "expression": "reading aloud",
+   "en": "Late period? Periods stopped? We bring them back. Painless, safe, kept secret. Seventh floor.",
+   "yue": "遲經經閉，通經見效。無痛安全，保守秘密。請上七樓。",
+   "tl": "Naantala ang regla? Tumigil? Ibabalik namin. Walang sakit, ligtas, lihim. Ikapitong palapag.",
+   "de": "Regel verspätet? Ausgeblieben? Wir bringen sie zurück. Schmerzlos, sicher, verschwiegen. Siebter Stock.",
+   "fr": "Règles en retard ? Arrêtées ? Nous les faisons revenir. Sans douleur, sans danger, en secret. Septième étage.",
+   "es": "¿Regla atrasada? ¿Se le cortó? La hacemos volver. Sin dolor, seguro y en secreto. Séptimo piso.",
+   "source": "Composed for the game after the terms named in Hong Kong's medical advertisements law; see docs-project/research/unlicensed-medicine.md"
+  },
+  "lines": [
+   {
+    "expression": "hushed and serious",
+    "en": "It never says what the doctor really does. Anyone who needs it knows.",
+    "yue": "上面冇寫醫生其實做啲乜。要嘅人自然明。",
+    "tl": "Hindi nito sinasabi kung ano talaga ang ginagawa ng doktor. Alam na ng nangangailangan.",
+    "de": "Was der Arzt wirklich macht, steht nirgends. Wer es braucht, versteht es.",
+    "fr": "Ça ne dit jamais ce que le docteur fait vraiment. Celles qui en ont besoin comprennent.",
+    "es": "Nunca dice lo que hace el doctor en realidad. Quien lo necesita, lo entiende.",
     "source": "story; Mei is fictional"
    }
   ]

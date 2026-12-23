@@ -122,6 +122,12 @@ input {
   height: 14px;
   accent-color: #f6bd75;
 }
+aside button {
+  position: static;
+  transform: none;
+  padding: 7px 10px;
+  font: bold 13px system-ui;
+}
 aside a,
 .back {
   font-size: 13px;
@@ -283,6 +289,6 @@ footer {
     font-size: 16px;
   }
 }
-.no-subtitles #caption, .no-subtitles #thought, .no-subtitles #broadcast span,
+.no-subtitles #caption, .no-subtitles #talk, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }
 #panel { max-height:85dvh; overflow-y:auto }

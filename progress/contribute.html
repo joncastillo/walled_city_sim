@@ -24,60 +24,40 @@
         <text x="56" y="38" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="21" textLength="180" lengthAdjust="spacingAndGlyphs" fill="currentColor">CROWDSOURCED</text>
       </svg>
       <h1 class="mt-4">Help rebuild the Walled City</h1>
-      <p>The city came down in 1993. We are rebuilding it room by room, and four kinds of help move it forward. Everything you send is reviewed before it counts.</p>
+      <p>The city came down in 1993. We are rebuilding it room by room, and four kinds of help move it forward. Pick one below. Everything you send is reviewed before it counts.</p>
       <p id="status" role="status" class="text-amber"></p>
 
-      <nav class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Ways to help">
-        <a class="help" style="--glow:#ffb347" href="#tokens">
-          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M24 4l17 10v20L24 44 7 34V14z" /><path d="M27 12l-9 14h7l-3 10 9-14h-7z" fill="currentColor" stroke="none" /></svg>
-          <b>Lend your spare AI tokens</b>
-          <span class="more">Claude Code or Codex usage that would expire unused can build the city instead. One script takes a task, does it on your computer and sends back the result. You set the weekly cap.</span>
-          <span class="go">Get the script &gt;</span>
-        </a>
-        <a class="help" style="--glow:#4fd8e8" href="#photos">
-          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 15h8l3-5h14l3 5h8v24H6z" /><circle cx="24" cy="26" r="8" /><circle cx="24" cy="26" r="2.5" fill="currentColor" /></svg>
-          <b>Share your photographs</b>
-          <span class="more">Did you live in or visit the Walled City? Your photos make its rooms, shops and lanes accurate. Mark a photo private and it is never published. We use it only to get the scene right.</span>
-          <span class="go">Send a photo &gt;</span>
-        </a>
-        <a class="help" style="--glow:#ff5fa8" href="#give">
-          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 41S7 30 7 18a9 9 0 0117-4 9 9 0 0117 4c0 12-17 23-17 23z" /><path d="M24 18v10M19 23h10" /></svg>
-          <b>Keep the servers running</b>
-          <span class="more">Servers and AI models cost money every month. Any amount helps, and every gift shows on the board with a medal for the top givers.</span>
-          <span class="go">Give &gt;</span>
-        </a>
-        <a class="help" style="--glow:#7dff9b" href="#feedback">
-          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 44s13-13 13-23a13 13 0 00-26 0c0 10 13 23 13 23z" /><path d="M19 18h10M19 23h6" /></svg>
-          <b>Tell us what we got wrong</b>
-          <span class="more">Accuracy is a main goal. If you remember how a place looked in 1989, or you find a bug, walk there in the game and choose Write feedback. Every report is checked before it is used.</span>
-          <span class="go">Report it &gt;</span>
-        </a>
-      </nav>
+      <div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" role="tablist" aria-label="Ways to help">
+        <button type="button" class="plate" style="--paint:#b3261e" role="tab" id="tab-tokens" aria-controls="tokens" aria-selected="true">
+          <span lang="zh-Hant">&#25424;&#36104;&#31639;&#21147;</span><b>Lend your spare AI tokens</b>
+        </button>
+        <button type="button" class="plate" style="--paint:#1f3f73" role="tab" id="tab-photos" aria-controls="photos" aria-selected="false">
+          <span lang="zh-Hant">&#20998;&#20139;&#30456;&#29255;</span><b>Share a photograph</b>
+        </button>
+        <button type="button" class="plate" style="--paint:#1d5a43" role="tab" id="tab-give" aria-controls="give" aria-selected="false">
+          <span lang="zh-Hant">&#25424;&#27454;&#25903;&#25345;</span><b>Keep the servers running</b>
+        </button>
+        <button type="button" class="plate" style="--paint:#3a2a1c" role="tab" id="tab-feedback" aria-controls="feedback" aria-selected="false">
+          <span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Tell us what we got wrong</b>
+        </button>
+      </div>
 
-      <section id="account" class="mt-8 rounded border border-line p-4">
-        <form id="join" class="flex flex-wrap items-center gap-2">
-          <label for="join-name" class="font-serif text-xl">Pick a display name to start</label>
-          <input id="join-name" name="name" required minlength="2" maxlength="30" placeholder="Display name" class="min-h-11 rounded border border-line bg-ink p-2 text-base min-w-0 flex-1" />
-          <button class="action">Join</button>
-        </form>
-        <div id="joined" class="flex flex-wrap items-center gap-3" hidden></div>
-      </section>
-
-      <section id="tokens" class="mt-10 scroll-mt-4">
+      <section id="tokens" role="tabpanel" aria-labelledby="tab-tokens" class="card">
         <h2 class="font-serif text-2xl">Lend your spare AI tokens</h2>
-        <p>You need Python, git, and Claude Code or Codex already signed in. No admin rights, nothing to install, and your login never leaves your computer.</p>
+        <p>Claude Code or Codex usage that would expire unused can build the city instead. One script takes a task, does it on your computer and sends back the result. You need Python, git, and Claude Code or Codex already signed in. No admin rights, nothing to install, and your login never leaves your computer.</p>
         <ol class="mt-3 max-w-[74ch] list-decimal space-y-2 pl-5 text-muted">
           <li><a class="link" href="/contribute.py" download>Download contribute.py</a>, or fetch it: <code>curl -O https://kowloon.joncastillo.dev/contribute.py</code></li>
-          <li>Run <code>python contribute.py</code>. The first run asks for a display name and the most tokens to give each week.</li>
-          <li>It shows you one task. Say yes and your agent does it in a private copy of the project, with access to that folder only.</li>
-          <li>The result goes to the owner as a patch. Once accepted, your tokens appear on the board and earn coins.</li>
+          <li>Run <code>python contribute.py check</code>. It says plainly what is missing: git, Claude Code, Codex, or a sign-in.</li>
+          <li>Run <code>python contribute.py</code>. Tick which AI may work: Claude Sonnet (via Claude Code CLI), GPT Astra (via Codex CLI), or both. Then set a weekly budget in tokens or US dollars, or no limit.</li>
+          <li>It shows you one task that fits your computer. Say yes and your agent does it in a private copy of the project, with access to that folder only.</li>
+          <li>The result goes to the owner as a patch, or as a GitHub branch if you choose that. Once accepted, it shows as accepted on your contributions page.</li>
         </ol>
-        <p class="text-sm">Run it again whenever you have usage to spare, or add <code>--tasks 3</code> to do several. Check your provider's terms on using a subscription this way.</p>
+        <p class="text-sm">Run <code>python contribute.py work</code> to keep taking tasks until your budget is reached. Joined on this page first? Add <code>--key</code> with your sign-in key so the script uses the same account. Check your provider's terms on using a subscription this way.</p>
       </section>
-
-      <section class="mt-10 grid gap-6 md:grid-cols-2">
-        <form id="photo" class="flex scroll-mt-4 flex-col gap-2 rounded border border-line p-4">
-          <h2 id="photos" class="font-serif text-2xl">Share a photograph</h2>
+      <section id="photos" role="tabpanel" aria-labelledby="tab-photos" class="card" hidden>
+        <form id="photo" class="flex max-w-[640px] flex-col gap-2">
+          <h2 class="font-serif text-2xl">Share a photograph</h2>
+          <p class="mt-0 text-sm">Did you live in or visit the Walled City? Your photos make its rooms, shops and lanes accurate. Mark a photo private and it is never published. We use it only to get the scene right.</p>
           <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" class="text-sm" />
           <textarea name="description" required minlength="20" rows="3" aria-label="What the photo shows" placeholder="What it shows: place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
           <input name="source" required aria-label="Source" placeholder="Who took it and where it came from" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
@@ -85,9 +65,16 @@
           <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" /> Keep this photo private. It is never published. We use it only to make the scene accurate.</label>
           <button class="ghost">Send photo</button>
         </form>
-        <form id="note" class="flex scroll-mt-4 flex-col gap-2 rounded border border-line p-4">
-          <h2 id="feedback" class="font-serif text-2xl">Tell us what we got wrong</h2>
-          <p class="mt-0 text-sm">Best: <a href="/">open the game</a>, walk to the spot and choose <b class="text-ivory">Write feedback</b> in the controls. It records where you stand. Or write it here.</p>
+      </section>
+      <section id="give" role="tabpanel" aria-labelledby="tab-give" class="card" hidden>
+        <h2 class="font-serif text-2xl">Keep the servers running</h2>
+        <p>Servers and AI models cost money every month. Any amount helps. Sign in first, and put your display name in the payment note so the gift is recorded under your name.</p>
+        <div id="give-ways" class="mt-3 text-muted">Giving opens soon.</div>
+      </section>
+      <section id="feedback" role="tabpanel" aria-labelledby="tab-feedback" class="card" hidden>
+        <form id="note" class="flex max-w-[640px] flex-col gap-2">
+          <h2 class="font-serif text-2xl">Tell us what we got wrong</h2>
+          <p class="mt-0 text-sm">Accuracy is a main goal. Best: <a href="/">open the game</a>, walk to the spot and press <b class="text-ivory">Feedback</b> in the controls. It records the place and your position. Or write it here. Every report is checked before it is used.</p>
           <input name="place" required aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
           <textarea name="text" required minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
           <select name="basis" required aria-label="How you know" class="min-h-11 rounded border border-line bg-ink p-2 text-base">
@@ -101,13 +88,22 @@
         </form>
       </section>
 
-      <section id="give" class="mt-10 scroll-mt-4 rounded border border-line p-4">
-        <h2 class="font-serif text-2xl">Keep the servers running</h2>
-        <p>Servers and AI models cost money every month. Put your display name in the payment note so the gift shows on the board.</p>
-        <div id="give-ways" class="mt-3 text-muted">Giving opens soon.</div>
+      <section id="account" class="mt-6 rounded border border-line p-4">
+        <form id="join" class="flex flex-wrap items-center gap-2">
+          <label for="join-name" class="font-serif text-xl">Pick a display name to start</label>
+          <input id="join-name" name="name" required minlength="2" maxlength="30" placeholder="Display name" class="min-h-11 rounded border border-line bg-ink p-2 text-base min-w-0 flex-1" />
+          <button class="action">Join</button>
+        </form>
+        <form id="signin" class="mt-3 flex flex-wrap items-center gap-2">
+          <label for="signin-key" class="text-sm text-muted">Already joined, here or with the script? Sign in with your key</label>
+          <input id="signin-key" name="key" type="password" required minlength="20" autocomplete="off" placeholder="Sign-in key" class="min-h-11 rounded border border-line bg-ink p-2 text-base min-w-0 flex-1" />
+          <button class="ghost">Sign in</button>
+        </form>
+        <div id="joined" class="flex flex-wrap items-center gap-3" hidden></div>
       </section>
 
-      <section id="boards" class="mt-12 scroll-mt-4">
+      <!-- Leaderboards and the coin shop are hidden for now. Remove the two hidden attributes to show them again. -->
+      <section id="boards" class="mt-12 scroll-mt-4" hidden>
         <div class="flex flex-wrap items-center gap-3">
           <h2 class="font-serif text-2xl">Leaderboards</h2>
           <select id="period" aria-label="Period" class="min-h-11 rounded border border-line bg-ink p-2">
@@ -123,7 +119,7 @@
         </div>
       </section>
 
-      <section id="shop" class="mt-12 scroll-mt-4">
+      <section id="shop" class="mt-12 scroll-mt-4" hidden>
         <h2 class="font-serif text-2xl">Coin shop</h2>
         <p class="text-sm">Coins come from accepted help: 1 for every 10,000 tokens, 50 for a photo, 20 for a report, 100 for each US dollar. Spend them on an emblem beside your name or clothes for your avatar.</p>
         <p id="purse" class="text-amber"></p>
