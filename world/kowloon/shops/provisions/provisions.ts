@@ -62,6 +62,8 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   const printed = stockLabels()
   ;(printed[3] as T.MeshLambertMaterial).map = paintedMap('chipbag', 'color')
   ;(printed[4] as T.MeshLambertMaterial).map = paintedMap('peanutbag', 'color')
+  // Soda crackers come in their own printed cartons.
+  ;(printed[1] as T.MeshLambertMaterial).map = paintedMap('crackers', 'color')
   // Some labels have yellowed or rusted.
   const scuff = random(613), worn = printed.map(label => ['#cbb58f', '#9c7c5c'].map(tone => {
     const faded = label.clone() as T.MeshLambertMaterial
