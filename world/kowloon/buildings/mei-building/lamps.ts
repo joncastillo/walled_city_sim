@@ -38,6 +38,18 @@ export function meiLamps(g: T.Object3D) {
     // Brass collar on the holder, and the twisted flex up to the ceiling.
     box(g, [at[0], at[1] + .043, at[2]], [.048, .022, .048], '#8c6c34')
     box(g, [at[0], at[1] + .21, at[2]], [.008, .18, .008], '#171513')
+    // A brass collar, the twisted flex up to a porcelain rose, and the pull switch's cord.
+    const fit = (top: number, bottom: number, high: number, up: number, color: string, side = 0) => {
+      const part = new T.Mesh(new T.CylinderGeometry(top, bottom, high, 10), new T.MeshStandardMaterial({ color, roughness: .45 }))
+      part.position.set(at[0] + side, at[1] + up, at[2])
+      part.userData.excludeFromBake = true
+      g.add(part)
+    }
+    fit(.026, .03, .02, .04, '#9a7b35')
+    fit(.004, .004, .16, .2, '#1d1b18')
+    fit(.035, .045, .025, .285, '#d9d4c4')
+    fit(.0015, .0015, .26, .14, '#b9b2a0', .034)
+    fit(.009, .006, .022, .0, '#2b2723', .034)
   }
   for (const part of g.children.slice(rest)) part.userData.doc = 'room-bulb'
 }
