@@ -85,11 +85,12 @@ dialog.addEventListener('touchend', e => {
   startX = null
 })
 
-export function card(list, item, heading) {
+export function card(list, item, heading, lazy) {
   const button = el('button', null, 'card')
   const image = el('img')
-  image.loading = heading ? 'eager' : 'lazy'
-  if (item.src) image.src = heading ? item.src : item.thumb || item.src
+  const eager = heading && !lazy
+  image.loading = eager ? 'eager' : 'lazy'
+  if (item.src) image.src = eager ? item.src : item.thumb || item.src
   else button.disabled = true
   image.alt = item.src ? describe(item) : 'No saved image'
   const bar = el('span', null, 'row')
