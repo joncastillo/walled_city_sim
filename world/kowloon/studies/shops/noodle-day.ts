@@ -63,7 +63,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     line.quaternion.setFromUnitVectors(UP, along.normalize())
   }
   const twine = [thread(.0025, props.twine), thread(.0025, props.twine)]
-  const strandsIn = (['L', 'R'] as const).map(() => Array.from({ length: 9 }, () => thread(.0022, props.twine)))
+  const dough = new T.MeshStandardMaterial({ color: '#e9c352', roughness: .7, emissive: '#3a2a08' })
+  const strandsIn = (['L', 'R'] as const).map(() => Array.from({ length: 16 }, () => thread(.0038, dough)))
   const parcel = () => {
     const g = new T.Group()
     const body = new T.BoxGeometry(.15, .085, .17, 4, 3, 4), at = body.attributes.position
@@ -227,7 +228,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 9.0, g(own('helper', -.05, .72, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .05, .72, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
   at('helper', 9.6, g(own('helper', -.07, .62, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .03, .78, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
   at('helper', 10.3, g(own('helper', -.03, .74, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .07, .64, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
-  toss(11.2, 14)
+  // A good long hank pulled up high and shaken out, twice.
+  const hoist = (from: number) => {
+    at('helper', from, strands('L', .02), strands('R', .02))
+    for (const [s, y] of [[.5, .27], [.75, .2], [1.0, .29], [1.25, .21], [1.55, .28]]) at('helper', from + s, strands('L', y), strands('R', y + (s % .5 ? -.04 : .02)))
+  }
+  toss(11.2, 11.8)
+  hoist(12)
   const atBench = (side: Side, y: number) => under_(side, fixed(TRAY_HOME, 0, y, side === 'L' ? .148 : -.148))
   at('helper', 14.6, atBench('L', .08), atBench('R', .08))
   at('helper', 15.2, atBench('L', .024), atBench('R', .024))
@@ -263,7 +270,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 43.4, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
   at('helper', 44.0, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
   at('helper', 44.6, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
-  toss(45.6, 47)
+  hoist(45.2)
   at('helper', LOOP, strands('L', .01, -.02), strands('R', .09, .02))
   // The child: waits with hands behind, points at the tray, claps, peeks over the table, takes the noodles and
   // nibbles them away.
@@ -625,12 +632,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     ball.rotation.set(.3 + 2 * play * Math.sin(t * 5), t > 5.1 ? 3 * ease((t - 5.1) / 2.3) : 0, .5)
     // Strands hang from her fingers while she works the trough.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
-      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14 || t > 40.9 && t < 42 || t > 45.7 && t < 47.2
+      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 40.9 && t < 42 || t > 45.2 && t < 47.4
       strandsIn[i].forEach((line, k) => {
         line.visible = working && from.y > TROUGH.y + .03
         if (!line.visible) return
-        const a = k * 2.4, end = v(from.x + Math.cos(a) * .045, TROUGH.y - .01, from.z + Math.sin(a) * .045)
-        run(line, from, end.lerp(from, Math.max(0, 1 - .2 / Math.max(.01, from.y - end.y))))
+        const a = k * 2.4, swing = .035 * Math.sin(t * 9 - k * .35), end = v(from.x + Math.cos(a) * .05 + swing * .5, TROUGH.y - .01, from.z + Math.sin(a) * .05 + swing)
+        run(line, from, end.lerp(from, Math.max(0, 1 - .3 / Math.max(.01, from.y - end.y))))
       })
     }
   }
