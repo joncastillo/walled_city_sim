@@ -147,8 +147,16 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     const flap = new T.Mesh(new T.PlaneGeometry(.13, .4), new T.MeshStandardMaterial({ map: stripes, roughness: .85 }))
     flap.position.set(left + .25, height + .25, .148); o.add(flap)
     knottedRag(o, -width / 2 - .02, height + .04, .13)
-    // Deep shadow under each slat.
-    for (let i = 1; i < n; i++) box(o, [0, i * pitch, .016], [width, .009, .004], '#2e2c28')
+    // A fine shadow under each slat.
+    for (let i = 1; i < n; i++) box(o, [0, i * pitch, .016], [width, .004, .004], '#57534a')
+    ironmongery(o, width, height, seed)
+    // Pivot rivets where the flats of the gate cross.
+    const rivet = new T.MeshStandardMaterial({ color: '#4d463c', roughness: .45, metalness: .7 })
+    for (let i = 0; i < bays; i++) for (let y = .1; y < top - .3; y += .27) {
+      const stud = new T.Mesh(new T.SphereGeometry(.009, 8, 6), rivet)
+      stud.position.set(left + (i + .5) / bays * span, y + .135, .106)
+      o.add(stud)
+    }
     // Loose wire curls off the gate head, and the pull and hasp show dark on the bars.
     wire(o, [[left + .2, height + .12, .13], [left + .28, height - .06, .14], [left + .25, height - .24, .14], [left + .3, height - .34, .135], [left + .25, height - .4, .14]], .004, '#2b2a27')
     box(o, [left + gate + .02, height * .48, .12], [.05, .11, .03], '#22211e')
@@ -165,6 +173,43 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   for (let i = 0; i < 9; i++) slab(o, [-width / 2 - .18, height + .42 + i * .1, .09], [.55, .04, .02], i % 2 ? '#e2ded0' : '#2b2a27').rotation.z = .5
   painted(o, board, .2, height * .68, width / 2 + .17, height * .6, .1, '#181614', seed + 4)
   box(o, [width / 2 + .17, height / 2, -.01], [.26, height, .06], grimeMaterial(seed + 5, '#a5a294'))
+}
+
+// The bottom rail with its lift handles and floor hasp, the screwed guides and rust weeping down the curtain.
+function ironmongery(o: T.Object3D, width: number, height: number, seed: number) {
+  const r = random(seed + 30)
+  const iron = new T.MeshStandardMaterial({ color: '#4a4238', roughness: .5, metalness: .65 })
+  const brass = new T.MeshStandardMaterial({ color: '#8f7038', roughness: .4, metalness: .85 })
+  const rail = new T.Mesh(new RoundedBoxGeometry(width, .085, .03, 2, .008), new T.MeshStandardMaterial({ map: grime(seed + 31, '#777368', 512, 64, 2), roughness: .55, metalness: .5 }))
+  rail.position.set(0, .1, .022)
+  o.add(rail)
+  for (const x of [-.18, .18]) {
+    const grip = new T.Mesh(new T.TorusGeometry(.04, .007, 8, 20, Math.PI), iron)
+    grip.position.set(x, .11, .05)
+    grip.rotation.x = Math.PI * .65
+    o.add(grip)
+    for (const dx of [-.04, .04]) rod(o, [x + dx, .112, .03], [x + dx, .112, .052], .011, iron, 8)
+  }
+  rod(o, [0, .085, .037], [0, .085, .05], .012, iron, 8)
+  const shackle = new T.Mesh(new T.TorusGeometry(.019, .0055, 8, 16), iron)
+  shackle.position.set(0, .07, .054)
+  o.add(shackle)
+  box(o, [0, .036, .056], [.052, .048, .024], brass)
+  for (const s of [-1, 1]) for (let y = .12; y < height; y += .29) {
+    const x = s * (width / 2 + .03)
+    rod(o, [x, y, .048], [x, y, .058], .01, iron, 8)
+  }
+  const runs = canvasMap(256, 512, c => {
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 256, y = r() < .5 ? 0 : r() * 420, length = 30 + r() * r() * 260
+      const run = c.createLinearGradient(0, y, 0, y + length)
+      run.addColorStop(0, 'rgba(116,58,22,.55)'); run.addColorStop(1, 'rgba(116,58,22,0)')
+      c.fillStyle = run; c.fillRect(x, y, 1 + r() * 4, length)
+    }
+  })
+  const rust = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))
+  rust.position.set(0, height / 2, .022)
+  o.add(rust)
 }
 
 function grimeMaterial(seed: number, tone: string) {
