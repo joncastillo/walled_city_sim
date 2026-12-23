@@ -95,6 +95,14 @@ function pinkPaint() {
     c.restore()
     stain(c, 512, at(2.18), 2000, 10, '50,38,28', .5)
     for (let i = 0; i < 26; i++) stain(c, r() * 1024, at(2.2 - r() * .25), 3 + r() * 8, 40 + r() * 140, '84,58,34', .2)
+    // Paler squares where pictures once hung, with the marks of the tape that held them.
+    for (let i = 0; i < 5; i++) {
+      const x = 60 + r() * 880, y = at(1.3 + r() * .55), w = 60 + r() * 90, h = 70 + r() * 90
+      c.fillStyle = 'rgba(232,184,170,.2)'; c.fillRect(x, y, w, h)
+      c.strokeStyle = 'rgba(70,44,30,.22)'; c.lineWidth = 2; c.strokeRect(x, y, w, h)
+      c.fillStyle = 'rgba(150,112,56,.45)'
+      for (const [dx, dy] of [[-6, -5], [w - 14, -5], [-6, h - 5]]) c.fillRect(x + dx, y + dy, 20, 9)
+    }
     speckle(c, 1024, 1024, r, 30000, .14, .09)
   })
 }
@@ -403,6 +411,18 @@ function greenWindow(g: T.Group, y: number) {
   for (const [a, b] of [[from - .05, from], [to, to + .05]]) part(a, b, low + .004, high + .05, .025, m.frame, .062)
   part(from, to, high + .003, high + .05, .025, m.frame, .062)
   soft(g, [from + .26, low + .02, room.north + .045], [.34, .035, .12], m.striped, 4, .006)
+  // Rain has crept in under the frame for years and run brown down the wall below the sill.
+  const runs = canvasMap(256, 256, c => {
+    const r = random(31)
+    for (let i = 0; i < 22; i++) {
+      const x = 12 + r() * 232, long = 50 + r() * 200, fade = c.createLinearGradient(0, 0, 0, long)
+      fade.addColorStop(0, `rgba(84,52,26,${.3 + r() * .4})`); fade.addColorStop(1, 'rgba(84,52,26,0)')
+      c.fillStyle = fade; c.fillRect(x, 0, 2 + r() * 9, long)
+    }
+  })
+  const damp = new T.Mesh(new T.PlaneGeometry(to - from + .1, .75), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))
+  damp.position.set(mid, low - .4, room.north + .009)
+  g.add(damp)
   // A tin, a jar and a bottle left standing on the sill.
   for (const [dx, tall, radius, finish] of [[.56, .09, .045, m.red], [.68, .13, .036, m.porcelain], [.8, .2, .027, m.glass]] as const)
     turned(g, from + dx, low + .004, room.north + .05, [[0, 0], [radius, 0], [radius, tall * .72], [radius * .45, tall * .86], [radius * .5, tall], [0, tall + .003]], finish)
