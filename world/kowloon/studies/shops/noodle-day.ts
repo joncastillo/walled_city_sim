@@ -400,7 +400,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('helper', small, during(t, 23.7, 25.5, .4))
     gaze('child', PAPER, during(t, -1, 3) + during(t, 9, 13) + during(t, 40.6, 49))
     gaze('child', v(.0, .0, -1.15), during(t, 4.5, 7.4))
-    gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 14.3, 14.8) + during(t, 34, 40))
+    gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 14.3, 14.8) + during(t, 34, 37.5))
+    // Eating, she holds her face up to the lane.
+    gaze('child', v(-.6, .95, 0), during(t, 37.4, 41.2, .4))
     gaze('child', v(.45, .9, -1.0), during(t, 13.1, 14.3, .3) + during(t, 14.8, 15.8, .25))
     gaze('child', her, during(t, 16.3, 19.2, .4))
     gaze('child', her, during(t, 19, 28))
