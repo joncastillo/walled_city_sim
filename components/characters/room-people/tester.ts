@@ -17,7 +17,7 @@ export function brushTester() {
   const handle = new T.Mesh(new T.CylinderGeometry(.013, .013, length, 8), wood), head = brushHead()
   head.scale.setScalar(1.5)
   g.add(handle, head)
-  const q = new T.Vector3(), L = new T.Vector3(), R = new T.Vector3(), way = new T.Vector3(), bristle = new T.Vector3(), across = new T.Vector3()
+  const q = new T.Vector3(), L = new T.Vector3(), R = new T.Vector3(), way = new T.Vector3(), bristle = new T.Vector3(), across = new T.Vector3(), axis = new T.Vector3()
   const up = new T.Vector3(0, 1, 0), basis = new T.Matrix4(), side = new T.Vector3()
   const palm = (hand: 'L' | 'R', out: T.Vector3) => {
     g.worldToLocal(bones[`hand${hand}`].getWorldPosition(out))
@@ -54,7 +54,11 @@ export function brushTester() {
     g.updateMatrixWorld(true)
     palm('L', L)
     palm('R', R)
-    // Head end of the handle: beyond the left hand, in line with both; upright on the floor while leant on.
+    // Close the fingers round the handle and run it through them. The hand on the hip keeps its own wrist.
+    way.subVectors(L, R).normalize()
+    axis.subVectors(g.localToWorld(q.copy(L)), g.localToWorld(side.copy(R)))
+    g.worldToLocal(self.grip('L', axis, L))
+    if (off < .5) g.worldToLocal(self.grip('R', axis, R))
     way.subVectors(L, R).normalize()
     way.lerp(q.set(0, -1, 0), off).normalize()
     const before = motion.at(time - t - .05).beat
