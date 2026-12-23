@@ -833,7 +833,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       out.w = ease((t - from) / .7) * ease((to - t) / .7)
       client.model.localToWorld(out.at.set(x + .035 * Math.sin(t * 5.3), y + .045 * Math.sin(t * 7.1), z + .02 * Math.cos(t * 4)))
     }
-    reading.update(readw, clock, out)
+    reading.update(readw, out)
     read.weight = readw
     // The note goes from her fingers to his and into his pocket.
     note.visible = paying && t > 1.2 && t < 5.9
@@ -876,34 +876,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       page.rotation.y = -s * .14
       book.add(page)
     }
-    const leaf = new T.Mesh(new T.PlaneGeometry(.125, .185), paper)
-    const turning = new T.Group()
-    leaf.position.x = .0625
-    turning.add(leaf)
-    const printed = new T.Mesh(new T.PlaneGeometry(.085, .075), ink)
-    printed.position.set(.062, .035, .0006)
-    turning.add(printed)
-    turning.position.z = .002
-    book.add(turning)
     client.model.add(book)
     const lap = v(0, .845, -.31)
     return {
       fingers: hands.bones.handR,
-      update(w: number, clock: number, out: { w: number, at: T.Vector3 }) {
+      update(w: number, out: { w: number, at: T.Vector3 }) {
         book.position.copy(lap).lerp(v(0, .93, -.33), w)
         book.rotation.set(-Math.PI / 2 + .75 * w, 0, 0)
-        const page = (clock % 6.5) / .8
-        turning.visible = w > .9 && page < 1
-        turning.rotation.y = -.14 - (Math.PI - .28) * ease(page)
-        hands.model.visible = w > .02 || out.w > .02
-        if (!hands.model.visible) return
         client.model.updateMatrixWorld(true)
         for (const [side, s] of [['L', -1], ['R', 1]] as const) {
           const grip = book.localToWorld(v(s * .12, -.045, -.012))
-          const under = client.model.localToWorld(v(s * .09, .82, -.11))
-          under.lerp(grip, w)
-          if (side === 'R') under.lerp(out.at, out.w)
-          hands.reach(side, under)
+          if (side === 'R') grip.lerp(out.at, out.w)
+          hands.reach(side, grip)
           hands.close(side, .55)
         }
       },

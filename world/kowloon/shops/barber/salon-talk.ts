@@ -176,7 +176,7 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
     // A deeper breath and a shrug as she shifts.
     const shrug = Math.sin(Math.min(1, (now.clock % 11) / 1.8) * Math.PI)
     // Reading: the eyes run along the lines, the head follows a little, and now and then something amuses or
-    // surprises. A page turns every 6.5 s (magazine() in salon-day.ts).
+    // surprises. Each page takes about 6.5 s.
     const reading = from[2] === 'read' && to[2] === 'read' ? 1 : to[2] === 'read' ? s : from[2] === 'read' ? 1 - s : 0
     const page = now.clock % 6.5, leaf = Math.floor(now.clock / 6.5)
     const along = (now.clock * .55) % 1
@@ -184,6 +184,14 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
     const found = reading * span(page, 2.6, 4.6, .5) * (leaf % 2 ? 1 : 0)
     yaw += scan * .13 + reading * .09 * (ease((page - 1) / .8) * 2 - 1) * (1 - ease((page - 6) / .5))
     pitch += found * .07 - reading * .035 * ease(page / 4)
+    // Every eight seconds or so she looks up from the page to see how he is getting on in the glass.
+    const glance = reading * span(now.clock % 8.3, 5.6, 7.6, .55)
+    if (glance) {
+      target.copy(hisEyes)
+      const up = toward(herEyes, reflected(target), heading)
+      yaw += (up.yaw - yaw) * glance
+      pitch += (up.pitch - pitch) * glance
+    }
 
     // The head goes most of the way and the eyes the rest.
     const reach = T.MathUtils.clamp(yaw * .8, -.62, .62) * (1 - .75 * work.held)
