@@ -1,6 +1,7 @@
 // Wear and wiring for the 3/F sewing workshop's room, laid over the shell's finishes (sewing-finish.ts).
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { sewingWindows } from './window-wear'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
 import { scan } from '../../../../materials/scans'
 
@@ -395,6 +396,7 @@ const skins: Record<string, string> = { 'sh3-ceil': ceiling + tubes, 'sh3-floor'
 
 export function wearWorkshop(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
+  sewingWindows(shell)
   conduit(shell)
   for (const [part, along] of [['sh2-window-east', 'z'], ['sh2-window-south', 'x']] as const) {
     const window = shell.getObjectByName(part)

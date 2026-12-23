@@ -1,6 +1,7 @@
 // Extra wear for the sewing store behind the 3/F stair, laid over the shell's finishes (sewing-finish.ts).
 import * as T from 'three'
 import { weather } from '../../../../components/architecture/b1-parts/weather'
+import { barWindows, materialNamed, surround } from './window-wear'
 
 // Water through the slab: rings inside rings, each dried to a darker brown rim, green-black where it still sits
 // against the walls, and the limewash dead matt everywhere else.
@@ -95,43 +96,13 @@ const walls = `
 
 const skins: Record<string, string> = { 'sh3-cceil': ceiling, 'sh3-door': door, 'sh3-cfloor': floor, 'sh3-cwall': walls }
 
-// The high window's iron bars seen hard against the daylight through the pressed glass, each with a lit edge.
-const barred = `
-  float across = mod(wearAt.x + 7.33 + .085, .17) - .085;
-  float upright = 1. - smoothstep(.0095, .0112, abs(across));
-  float h = wearAt.y - 9.52;
-  float flat_ = max(1. - smoothstep(.0085, .0102, abs(h - .27)), 1. - smoothstep(.0085, .0102, abs(h - .648)));
-  float bar = max(upright, flat_);
-  float lit = upright * smoothstep(.004, .009, across) * (1. - flat_);
-  diffuseColor.rgb *= 1. - .85 * bar;
-  wearGlow = 1. - bar * (.93 - .3 * lit);
-  float soot = 1. - smoothstep(.0, .14, mod(h + .02, .31));
-  wearGlow *= 1. - .45 * soot * wFbm(wearAt * 23.);
-  if (bar > .5) wearRough = .5;
-`
-
 export function wearStore(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
   const window = shell.getObjectByName('sh2-corner-window')
   if (!window) return
-  weather(window, 'sh3-bars', barred, name => name === 'sh3-glass')
-  // A deep plaster surround stands the casements back from the face of the wall, with a board sill under them.
-  let plaster: T.Material | undefined, stone: T.Material | undefined
-  shell.getObjectByName('sh2-corner-walls')?.traverse(o => { if (o instanceof T.Mesh && o.material.name === 'sh3-cwall') plaster ??= o.material })
-  window.traverse(o => { if (o instanceof T.Mesh && o.material.name === 'sh3-sill') stone ??= o.material })
-  if (!plaster || !stone) return
-  // Built in the shell's own frame, which is the 2/F's: it is lifted a storey with the rest.
-  const block = (x0: number, x1: number, y0: number, y1: number, deep: number, finish: T.Material) => {
-    const shape = new T.BoxGeometry(x1 - x0, y1 - y0, deep, 1, 1, 1)
-    const uv = shape.attributes.uv, at = shape.attributes.position
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getX(i) + at.getZ(i)) / 2.2 + x0, (at.getY(i) + at.getZ(i)) / 2.2)
-    const mesh = new T.Mesh(shape, finish)
-    mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, -4.15 + deep / 2)
-    mesh.userData.excludeFromBake = true
-    shell.add(mesh)
-  }
-  block(-7.54, -7.45, 6.8, 7.79, .085, plaster)
-  block(-6.45, -6.405, 6.8, 7.79, .085, plaster)
-  block(-7.45, -6.45, 7.7, 7.79, .085, plaster)
-  block(-7.54, -6.405, 6.755, 6.8, .12, stone)
+  barWindows(window, 'sh3-bars', 'x', -7.33, 9.52, [.27, .648])
+  // A deep surround stands the casements back from the face of the wall, with a board sill under them. Built in the
+  // shell's own frame, which is the 2/F's: it is lifted a storey with the rest.
+  const plaster = materialNamed(shell.getObjectByName('sh2-corner-walls'), 'sh3-cwall'), stone = materialNamed(window, 'sh3-sill')
+  if (plaster && stone) surround(shell, 'x', -4.15, 1, -7.45, -6.45, 6.8, 7.7, plaster, stone)
 }
