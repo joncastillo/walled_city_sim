@@ -233,26 +233,45 @@ class Hung:
             self.line([patch(i / 4 - 1, 0) for i in range(9)], trim, .0028)
 
     # ------------------------------------------------------------------ a cloth bunched over a nail
-    def rag(self, body, stripe, long=.27, wide=.078):
+    def rag(self, body, stripe, long=.238, wide=.084):
+        """A square hand towel caught up by the loop at its middle: two layers of different length, each with a
+        corner hanging low, gathered hard under the loop and opening as it falls."""
         def layer(back):
+            corner = -.55 if back else .5
+
             def f(s, v):
-                w = .012 + (wide - .012) * min(1, v * 1.7) ** .7
-                gather = math.sin(s * 8.5 + self.phase + v * 1.2) * (.022 - .012 * v) * min(1, v * 6)
-                x = s * w * (1 + .08 * self.n(v * 5, s)) - .012 * v * v
-                y = .006 - v * long * (1 - .09 * s * s) - .02 * s * v
-                return x, y, gather * (1 - .25 * back) - .007 * back + .004 * self.n(s * 4, v * 6)
+                w = .011 + (wide - .011) * min(1, v * 1.6) ** .75
+                drop = long * (1 if back else .9) * (.9 + .2 * max(0, 1 - abs(s - corner) / .75) ** 1.3 + .02 * self.n(s * 3, back))
+                open_ = mei_shade.smooth(0, .45, v)
+                gather = (math.sin(s * 9.2 + self.phase + v * 1.4 + 2.6 * back) * (.019 - .007 * v)
+                          + math.sin(s * 17 - self.phase + v * 4) * .004 * (1 - v)) * min(1, v * 7)
+                x = s * w * (1 + .1 * self.n(v * 5, s + back)) + (-.011 if back else .007) * open_
+                y = -.022 - v * drop - .016 * s * v * (1 if back else -.3)
+                z = gather - .009 * back + .004 * self.n(s * 4, v * 6) + (0 if back else .004 * open_)
+                return x, y, z
             return f
         front, rear = layer(0), layer(1)
-        self.grid(front, 24, 22, body, True)
-        self.grid(rear, 24, 22, body)
+        self.grid(front, 48, 44, body, True)
+        self.grid(rear, 48, 44, body)
         for f in (front, rear):
-            self.line([f(i / 12 - 1, 1) for i in range(25)], body, .0036)
-            for v in (.82, .88):
-                self.line([(x, y, z + .0012) for x, y, z in [f(i / 12 - 1, v) for i in range(25)]], stripe, .0032)
-        for s in (-1, 1):
-            self.line([front(s, i / 20) for i in range(21)], body, .0026)
-        # the loop it hangs by
-        self.line([(.014 * math.sin(a), .006 + .016 * (1 - math.cos(a)) * .5, .004 * math.cos(a)) for a in [TAU * i / 12 for i in range(13)]], stripe, .0024)
+            self.line([f(i / 24 - 1, 1) for i in range(49)], body, .0042)                      # the hem
+            for s in (-1, 1):
+                self.line([f(s, i / 30) for i in range(31)], body, .0034)
+            # The woven border: a flat band with its two ribbed edges, then one thin stripe below it.
+            for v0, v1 in ((.76, .835), (.875, .89)):
+                for face in (1, -1):
+                    def border(u, v, f=f, v0=v0, v1=v1, face=face):
+                        x, y, z = f(u, v0 + (v1 - v0) * v)
+                        return x, y, z + face * .0012
+                    self.grid(border, 48, 2, stripe, face > 0)
+            for v in (.76, .835):
+                self.line([(x, y, z + .0016) for x, y, z in [f(i / 24 - 1, v) for i in range(49)]], body, .0022)
+        # The knot of cloth under the loop, the tape loop itself and the head of the nail it hangs from.
+        garments.tube([self.p(0, -.016, 0), self.p(0, -.026, 0), self.p(0, -.04, 0)], lambda t: .007 + .006 * t, body, 10, UV)
+        for dz in (-.0035, -.0075):
+            self.line([(.0105 * math.sin(a), -.0095 + .0165 * math.cos(a), dz) for a in [TAU * i / 20 for i in range(21)]], stripe, .0032, 6)
+        steel = garments.plain('steel', '#9a9c96', .35, .7)
+        garments.tube([self.p(0, 0, z) for z in (-.004, .0015, .004)], lambda t: .0068 if t < .9 else .003, steel, 12, UV)
 
     # ------------------------------------------------------------------ clips for waistbands
     def clip_bar(self, half, y):
@@ -485,7 +504,7 @@ def nail():
 
 def rag():
     h = Hung(0, 0, 53, 0, -.016, .004)
-    shaded(h, lambda: h.rag(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c')), foot=-.27, half=.078)
+    shaded(h, lambda: h.rag(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c')), foot=-.3, half=.084, fade=0, damp=.16, soil=.1)
 
 
 finish_set('mei-wash-cage', cage)

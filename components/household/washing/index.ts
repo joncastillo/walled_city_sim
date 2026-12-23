@@ -46,7 +46,14 @@ const washPrints: Record<string, () => T.MeshStandardMaterial> = {
   floral: () => print('floral', '#9c4f4c', (c, r) => {
     for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) flower(c, x * 64 + 18 + (y % 2) * 30 + r() * 6, y * 64 + 28 + r() * 6, 9, (x + y) % 3 ? '#e6cdb0' : '#d99a6c', '#5d6b3c')
   }),
-  towel: () => print('towel', '#d8cfb8', (c, r) => { for (let i = 0; i < 3000; i++) { c.fillStyle = i % 2 ? 'rgba(255,250,230,.5)' : 'rgba(110,96,70,.3)'; c.fillRect(r() * 256, r() * 256, 2, 2) } }),
+  // Terry: rows of little loops, each lit on one side and shaded on the other, and the grey of much use.
+  towel: () => print('towel', '#d5ccb4', (c, r) => {
+    for (let y = 0; y < 256; y += 4) for (let x = (y % 8) / 4; x < 256; x += 4) {
+      const px = x + r() * 2, py = y + r() * 2
+      c.fillStyle = 'rgba(96,80,56,.34)'; c.beginPath(); c.arc(px + .8, py + 1, 1.5, 0, Math.PI * 2); c.fill()
+      c.fillStyle = `rgba(255,250,232,${.3 + r() * .5})`; c.beginPath(); c.arc(px, py, 1.3, 0, Math.PI * 2); c.fill()
+    }
+  }),
   towelstripe: () => print('towelstripe', '#a5503c', c => bars(c, true, 16, [[0, 3, '#d9c7a4']])),
   navy: () => print('navy', '#3a4a6b', twill),
   khaki: () => print('khaki', '#98855c', twill),
