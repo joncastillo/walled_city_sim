@@ -142,7 +142,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
 
   wrap(0, STOCK[0], PILE[0], hover)
   tie(4.4, PILE[0])
-  at('maker', 9.9, ...both(PILE[0], .1, .12, .2))
+  at('maker', 9.75, both(PILE[0], .12, .11, .2)[0], g(own('maker', .25, 1.02, -.22), [-.2, -.6, -.8], [-1, -.2, 0], .2))
   // He wipes his brow with the back of a wrist.
   at('maker', 10.25, null, g(own('maker', .26, 1.24, -.26), [-.6, .3, -.7], [-.5, -1, -.2], .2))
   at('maker', 10.65, null, g(own('maker', .14, 1.47, -.21), [-.9, .4, -.2], [0, -1, -.4], .2))
