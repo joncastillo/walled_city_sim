@@ -1,7 +1,7 @@
 import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
-import { clipper } from '../../../../components/props/barber-tools'
+import { clipper, comb, combFinish } from '../../../../components/props/barber-tools'
 
 // The barber's own kit, left where the last customer finished. All small, all loose.
 export function barberTools(room: T.Group, x: number, top: number, r: () => number) {
@@ -29,12 +29,10 @@ export function barberTools(room: T.Group, x: number, top: number, r: () => numb
 
   said('shop-scissors')
   // Two combs and a clipper with its cord.
-  for (const [i, z] of [[0, .24], [1, .29]] as const) {
-    const comb = new T.Group()
-    box(comb, [0, 0, 0], [.14, .004, .03], black)
-    for (let k = 0; k < 24; k++) box(comb, [-.066 + k * .0056, 0, -.0225], [.0016, .003, .014], black)
-    if (!i) comb.name = 'salon-comb'
-    put(comb, [x + .03 - i * .03, top + .003, z], .3 + i * .5)
+  for (const [i, z] of [[0, .52], [1, .585]] as const) {
+    const one = comb(combFinish(i ? 'tortoise' : 'black'), .175 - i * .02, .032 + i * .006)
+    if (!i) one.name = 'salon-comb'
+    put(one, [x + .02 - i * .02, top, z], .12 - i * .3)
   }
   said('shop-combs')
   // It lies between the radio and the scissors, its flex hanging over the front edge.

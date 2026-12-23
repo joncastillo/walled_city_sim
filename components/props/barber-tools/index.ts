@@ -41,3 +41,22 @@ export function clipper(flex: [number, number, number][] = []) {
   if (flex.length) wire(g, [[-.09, .02, 0], ...flex], .0038, '#1c1b19')
   return g
 }
+
+/** Celluloid and vulcanite for combs. */
+export const combFinish = (tint: 'black' | 'tortoise' | 'amber' | 'red') => tint === 'black' ? shopFinish('castiron', .24, .1, '#17161a', .15)
+  : tint === 'amber' ? shopFinish('manila', .22, 0, '#ffc445', .15)
+  : tint === 'red' ? shopFinish('rosewood', .2, 0, '#ff6a55', .15) : shopFinish('manila', .2, 0, '#8a5526', .15)
+
+/** A flat dressing comb, wide teeth at one end and fine at the other. Its spine runs along x. */
+export function comb(material: T.Material, length = .19, width = .034, thick = .004) {
+  const g = new T.Group(), half = length / 2, root = -width * .08, tip = width / 2
+  const outline: [number, number][] = [[-half, root], [-half, -width / 2 + .004], [-half + .004, -width / 2], [half - .004, -width / 2], [half, -width / 2 + .004], [half, tip - .002]]
+  for (let x = half - .007; x > -half + .006;) {
+    const pitch = x > 0 ? .0062 : .0038, tooth = pitch * .55
+    outline.push([x + .003, tip - .002], [x + .003 - tooth * .25, tip], [x + .003 - tooth * .75, tip], [x + .003 - tooth, tip - .003], [x + .003 - tooth, root], [x + .003 - pitch, root], [x + .003 - pitch, tip - .003])
+    x -= pitch
+  }
+  outline.push([-half + .004, tip])
+  g.add(slab(outline, thick, material, thick * .2))
+  return g
+}
