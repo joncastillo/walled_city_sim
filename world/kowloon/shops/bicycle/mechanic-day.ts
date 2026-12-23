@@ -125,8 +125,13 @@ export function cycleDay(room: T.Group) {
   const cup = (y: number) => g(own(-.07, y, -.3), [.7, .1, -.7], [0, 1, 0], .5)
   const held = (y: number, roll: number) => g(own(.2, y, -.36), [-.5, .6, -.6], [-1, roll, 0], .85)
   key(22.45, null, held(1.17, .2)); key(22.95, null, held(1.2, -.9))
-  key(23.4, cup(1.04), held(1.19, -.4)); key(23.65, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
-  key(23.95, cup(1.04), held(1.17, -.4)); key(24.2, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
+  // Each slap comes down from high by his shoulder; the other hand gives under it and shuts on the steel.
+  const caught = (y: number) => g(own(-.07, y, -.3), [.7, .1, -.7], [0, 1, 0], 1)
+  const struck = g(own(.0, 1.06, -.31), [-1, -.25, -.4], [0, -1, 0], .85), wound = held(1.34, .3)
+  key(23.3, cup(1.05), wound); key(23.5, cup(1.07), wound)
+  key(23.66, caught(.98), struck); key(23.8, caught(.99), struck)
+  key(24.02, cup(1.07), wound); key(24.12, cup(1.07), wound)
+  key(24.28, caught(.98), struck); key(24.45, caught(.99), struck)
   key(24.7, null, g(own(.18, 1.02, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Left hand on the frame; the right pulls the spanner round in strokes.
