@@ -1,7 +1,7 @@
 import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
-import { clipper, comb, combFinish } from '../../../../components/props/barber-tools'
+import { clipper, comb, combFinish, handMirror } from '../../../../components/props/barber-tools'
 
 // The barber's own kit, left where the last customer finished. All small, all loose.
 export function barberTools(room: T.Group, x: number, top: number, r: () => number) {
@@ -41,11 +41,7 @@ export function barberTools(room: T.Group, x: number, top: number, r: () => numb
 
   said('shop-clippers')
   // A hand mirror face down and a cut-throat razor beside its strop.
-  const hand = new T.Group()
-  rod(hand, [0, 0, 0], [0, .007, 0], .062, steel, 28)
-  rod(hand, [0, .007, 0], [0, .0085, 0], .056, black, 28)
-  box(hand, [0, .003, .105], [.022, .008, .09], wood)
-  put(hand, [x + .02, .606 + .004, .46], -.3)
+  put(handMirror(), [x - .035, top, .79], Math.PI / 2 - .25)
   said('shop-hand-mirror')
   const razor = new T.Group()
   box(razor, [0, .006, 0], [.085, .012, .012], wood)
