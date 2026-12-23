@@ -67,3 +67,13 @@ export function cementWear(piece: T.Mesh, at: (z: number) => number) {
   crack(piece, '+x', [at(-12.95), piece.position.y - .05], [at(-13.2), .12], 525, .008)
   crack(piece, '+x', [at(-12.3), .9], [at(-11.95), .55], 526, .005)
 }
+
+// The painted bay: damage rings the lettering and never crosses it.
+export function paintedWear(piece: T.Mesh) {
+  const top = piece.position.y
+  spall(piece, '+x', { u: -.98, v: 2.4 - top, w: .48, h: .34, seed: 530 }, .013)
+  spall(piece, '+x', { u: .62, v: 2.62 - top, w: .72, h: .42, seed: 531 }, .012)
+  spall(piece, '+x', { u: 1.08, v: .72 - top, w: .3, h: .5, seed: 532 }, .012)
+  crack(piece, '+x', [-.25, 3.13 - top], [-.55, 2.34 - top], 533, .008)
+  crack(piece, '+x', [1.02, 2.5 - top], [1.12, 1.6 - top], 534, .006)
+}

@@ -14,7 +14,7 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
-import { cementWear } from './wall-wear'
+import { cementWear, paintedWear } from './wall-wear'
 import { washstand } from './washstand'
 import { wellEntry, door, fascia, floorY, frontReturn, lot } from '../../buildings/kwong-wing/site'
 import { barredDoor, rollerShutter } from './metalwork'
@@ -101,7 +101,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   projections.forEach(({side,z,width,depth,height},i)=>{
     // The bay just north of the south junction is flush: a blank stretch of lane wall that carries the painted sign.
     if(i===0) {
-      about(g, 'lane-wall-painted', () => box(g,[side*1.45,1.57,z],[.1,3.14,width+.124],returnWall))
+      paintedWear(about(g, 'lane-wall-painted', () => box(g,[side*1.45,1.57,z],[.1,3.14,width+.124],returnWall)))
       return
     }
     const bay = new T.Group()
