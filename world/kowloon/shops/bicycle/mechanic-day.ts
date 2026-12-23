@@ -132,8 +132,10 @@ export function cycleDay(room: T.Group) {
   key(23.66, caught(.98), struck); key(23.8, caught(.99), struck)
   key(24.02, cup(1.07), wound); key(24.12, cup(1.07), wound)
   key(24.28, caught(.98), struck); key(24.45, caught(.99), struck)
-  key(24.7, null, g(own(.18, 1.02, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
-  key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
+  // And walks back to the bike with it laid over his shoulder.
+  const shouldered = g(own(.22, 1.34, -.14), [-.2, .9, .35], [-1, -.2, .2], .9)
+  key(24.85, null, shouldered)
+  key(25.6, null, shouldered)
   // Left hand on the frame; the right pulls the spanner round in strokes.
   const brace = () => g(at(v(-.26, .9, 2.14)), [.2, -.5, -1], [0, -1, .1], .75) // on the front tyre
   // The hand goes round the nut on its arc, so the jaw stays on it.
@@ -295,7 +297,11 @@ export function cycleDay(room: T.Group) {
       // Its jaw points along his fingers, on the nut towards the axle.
       const nut = t > 26.4 && t < 35.4 ? CRANK.clone().add(v(0, 0, .09)) : null
       const along = swapped ? v(.15, -1, .1) : nut ? nut.sub(tool.position) : self.bones.handR.localToWorld(v(0, -.16, 0)).sub(self.bones.handR.getWorldPosition(v())).applyQuaternion(crew.getWorldQuaternion(new T.Quaternion()).invert())
-      tool.quaternion.setFromUnitVectors(v(1, 0, 0), along.normalize())
+      along.normalize()
+      // Over his shoulder, it lies back from his fist, and comes down again round the outside, clear of his face.
+      const laid = ease((t - 24.45) / .4) * ease((26.6 - t) / .4), round = Math.PI * ease((t - 25.6) / .7)
+      along.lerp(v(Math.sin(round), .28 - .6 * ease((t - 25.6) / .7), Math.cos(round)).applyAxisAngle(v(0, 1, 0), mechanic.root[2]).normalize(), laid).normalize()
+      tool.quaternion.setFromUnitVectors(v(1, 0, 0), along)
       tool.position.addScaledVector(along, .06)
     } else {
       tool.position.copy(TOOL_HOME)
