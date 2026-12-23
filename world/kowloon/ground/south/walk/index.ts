@@ -1,3 +1,4 @@
+import { paintedMap } from '../../../../../materials/painted'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { sections } from '../../../shops/shared/said'
@@ -169,6 +170,7 @@ function shutterCovers(g: T.Group, west: number, bay: number, north: number, iro
   const positions: number[] = []
   const colors: number[] = []
   const indices: number[] = []
+  const uvs: number[] = []
   const r = random(352)
   // Improvised sheet-metal covers based on the south frontage photographs.
   for (const cover of [
@@ -192,6 +194,7 @@ function shutterCovers(g: T.Group, west: number, bay: number, north: number, iro
         const lip = depth + 0.065 * (fold / folds - 0.5) + (r() - 0.5) * 0.038
         positions.push(x, height + rib, north,
           x, height + rib - cover.drop * lip, north + lip)
+        uvs.push((x - west) / .7, 0, (x - west) / .7, lip / .7)
         const back = finish.clone().multiplyScalar(0.87 + r() * 0.22)
         const edge = back.clone().lerp(new T.Color('#594737'), 0.18 + r() * 0.24)
         colors.push(back.r, back.g, back.b, edge.r, edge.g, edge.b)
@@ -212,10 +215,12 @@ function shutterCovers(g: T.Group, west: number, bay: number, north: number, iro
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
   const covers = new T.Mesh(geometry, new T.MeshStandardMaterial({
-    vertexColors: true, side: T.DoubleSide, roughness: 0.69,
+    // The painted zinc spangle, tinted by each sheet's old paint.
+    map: paintedMap('galvtin', 'color'), color: new T.Color(1.7, 1.7, 1.7), vertexColors: true, side: T.DoubleSide, roughness: 0.69,
   }))
   covers.castShadow = true
   covers.receiveShadow = true
