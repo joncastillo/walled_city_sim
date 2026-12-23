@@ -32,6 +32,15 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'toilet-shower': [6, ({ add, rod, stain, floor }) => {
+    for (const t of toilets) {
+      const x = t.east - .06, z = t.south - .2
+      rod([[x, floor + 1.5, z], [x - .02, floor + 1.3, z]], .0025, '#8c3a2c')
+      add(new T.SphereGeometry(.036, 10, 8).scale(.7, 1.1, 1), '#c9707a', x - .028, floor + 1.27, z, .7)
+      add(new T.PlaneGeometry(.12, .2).rotateY(-Math.PI / 2), '#6f93a8', x - .004, floor + 1.4, z - .15, .97)
+      stain(x + .006, floor + 1.1, t.south - .42, .5, 1.3, '#4a4430', '-x')
+    }
+  }],
   'toilet-seated': [6, ({ add, rod, stain, floor }) => {
     for (const t of toilets) {
       const x = t.west + .07, z = t.south - .34
