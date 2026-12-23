@@ -4,6 +4,8 @@ import { box, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
+import { newspapers, tornBoard } from './scraps'
+import { carton as usedCarton } from '../carton'
 
 const tints = ['#d9d3cb', '#c9b9b2', '#e4e0d6', '#b7aaa4', '#c4552f', '#2b2a2c', '#b9c2c8']
 let pieces: Map<string, T.Mesh> | undefined
@@ -149,11 +151,10 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     rod(g, [length * .3, .012, 0], [length * .32, .055, .01], .003, '#6a5a4a', 5)
   },
   bundle(g, r) {
-    for (let i = 0; i < 6; i++) box(g, [(r() - .5) * .015, .008 + i * .016, (r() - .5) * .015], [.27, .013, .2], pick(['#cfc6ad', '#bfb59a', '#d8d2c0'], r))
-    for (const x of [-.06, .06]) box(g, [x, .1, 0], [.006, .004, .212], '#8c2f22')
+    newspapers(g, r)
   },
   flat(g, r) {
-    box(g, [0, .006, 0], [.25 + r() * .3, .009, .18 + r() * .2], cardboard())
+    tornBoard(g, .25 + r() * .3, .18 + r() * .2, cardboard(), r)
   },
   rag(g, r) {
     const tone = pick(['#4a5566', '#6d3a34', '#77705f', '#3c4a3a', '#9a8f7c'], r)
@@ -240,7 +241,7 @@ let next = 0
 
 let board: T.Material | undefined
 function cardboard() {
-  return board ??= new T.MeshStandardMaterial({ map: paintedMap('carton', 'color'), normalMap: paintedMap('carton', 'normal'), roughnessMap: paintedMap('carton', 'rough'), color: '#a8937a', roughness: 1 })
+  return board ??= new T.MeshStandardMaterial({ map: paintedMap('carton', 'color'), normalMap: paintedMap('carton', 'normal'), roughnessMap: paintedMap('carton', 'rough'), color: '#8d8476', roughness: 1 })
 }
 
 // A tip against a wall. Origin at the wall foot, +X into the lane, length along Z in metres.
@@ -258,13 +259,9 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
     thing.position.set(.1 + far * (depth - .14), high * .2 * random(), along)
   }
   if (refuse === 'paper' || refuse === 'household') for (let i = 0; i < (refuse === 'paper' ? 3 : 1); i++) {
-    const size = .22 + random() * .2, high = size * (.45 + random() * .5), made = new T.Group()
-    box(made, [0, .004, 0], [size, .008, size * .8], cardboard())
-    for (const side of [-1, 1]) {
-      box(made, [side * size / 2, high / 2, 0], [.008, high, size * .8], cardboard())
-      box(made, [0, high / 2, side * size * .4], [size, high, .008], cardboard())
-      box(made, [side * size * .62, high + .02, 0], [size * .3, .006, size * .78], cardboard()).rotation.z = -side * (.3 + random())
-    }
+    const size = .22 + random() * .2, high = size * (.45 + random() * .5)
+    // A used carton left with its flaps sprung.
+    const made = usedCarton(size, high, size * .8, Math.floor(random() * 40), { open: .9 + random() * 1.4, dirt: 2 })
     made.position.set(.16 + random() * depth * .4, random() * .06, spread() * .7)
     made.rotation.set((random() - .5) * .6, random() * 3, (random() - .5) * .6)
     g.add(made)
