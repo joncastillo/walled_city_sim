@@ -86,12 +86,46 @@ def consultdesk(m):
     for i in range(3):
         y = .665 - i * .14
         box((.32, y, .251), (.29, .134, .006), m['black'], .001)
-        box((.32, y, .256), (.272, .12, .012), m['rosewood'], .006)
-        box((.32, y, .261), (.23, .08, .003), m['rosewood'], .002)
+        # The middle drawer was left pulled out.
+        out = .115 if i == 1 else 0
+        if out:
+            for dx in (-.128, .128):
+                box((.32 + dx, y - .008, .25 + out / 2), (.012, .085, out), m['wood'], .002)
+            box((.32, y - .048, .25 + out / 2), (.25, .006, out), m['wood'], .001)
+            random.seed(52)
+            for k in range(7):
+                box((.29 + random.uniform(-.02, .02), y - .042 + k * .0022, .25 + out * .5), (.15, .0012, out * .75), m[('pages', 'mount', 'linen')[k % 3]], 0, random.uniform(-.12, .12))
+            lathe(.405, y - .045, .25 + out * .55, [(.001, 0), (.028, 0), (.028, .022), (.024, .027), (.001, .027)], m['red'], 24)
+            for k in range(3):
+                rod((.215 + k * .013, y - .037, .262), (.222 + k * .016, y - .037, .25 + out - .02), .0045, m[('brass', 'black', 'silver')[k]], 8)
+        box((.32, y, .256 + out), (.272, .12, .012), m['rosewood'], .006)
+        box((.32, y, .261 + out), (.23, .08, .003), m['rosewood'], .002)
         for dx in (-.035, .035):
-            rod((.32 + dx, y, .262), (.32 + dx, y, .272), .006, m['brass'], 10)
-        rod((.285, y - .006, .274), (.355, y - .006, .274), .0035, m['brass'], 8)
-        rod((.32, y + .032, .262), (.32, y + .032, .266), .006, m['brass'], 10)
+            rod((.32 + dx, y, .262 + out), (.32 + dx, y, .272 + out), .006, m['brass'], 10)
+        rod((.285, y - .006, .274 + out), (.355, y - .006, .274 + out), .0035, m['brass'], 8)
+        rod((.32, y + .032, .262 + out), (.32, y + .032, .266 + out), .006, m['brass'], 10)
+        if i == 0:
+            # A key left in the top lock, its paper tag on a loop of string.
+            rod((.32, y + .032, .266), (.32, y + .032, .282), .0035, m['brass'], 8)
+            rod((.32, y + .045, .282), (.32, y + .02, .282), .006, m['brass'], 10)
+            rod((.32, y + .02, .282), (.345, y - .03, .283), .0012, m['cord'], 5)
+            box((.352, y - .048, .283), (.026, .038, .002), m['mount'], 0)
+    # A woven basket of spoiled paper stands in the knee space.
+    bx, bz = -.33, .1
+    for k in range(26):
+        a = k * TAU / 26
+        for turn in (.45, -.45):
+            rod((bx + .09 * math.cos(a), .012, bz + .09 * math.sin(a)), (bx + .12 * math.cos(a + turn), .27, bz + .12 * math.sin(a + turn)), .0036, m['cork'], 5)
+    for h, r in ((.012, .09), (.14, .106), (.27, .12)):
+        for k in range(28):
+            a, b = k * TAU / 28, (k + 1) * TAU / 28
+            rod((bx + r * math.cos(a), h, bz + r * math.sin(a)), (bx + r * math.cos(b), h, bz + r * math.sin(b)), .007 if h != .14 else .004, m['biscuit'], 6)
+    lathe(bx, .006, bz, [(.001, 0), (.09, 0)], m['wood'], 28)
+    random.seed(19)
+    for k in range(11):
+        c = (bx + random.uniform(-.05, .05), .13 + k * .011, bz + random.uniform(-.05, .05))
+        pts = [tuple(c[n] + random.uniform(-.038, .038) for n in range(3)) for _ in range(6)]
+        solid('crumpled', pts, [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 5), (3, 2, 5), (0, 3, 5), (0, 5, 4), (0, 4, 1)], m['mount' if k % 3 else 'pages'], smooth=False)
     box((-.17, .66, .24), (.6, .08, .014), m['rosewood'], .004)
     rod((-.2, .66, .248), (-.2, .66, .262), .012, m['brass'], 12)
 
