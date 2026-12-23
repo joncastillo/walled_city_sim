@@ -40,6 +40,9 @@ export function weathered<M extends T.Material>(source: M, key: string, glsl: st
   material.onBeforeCompile = (shader, renderer) => {
     prepare.call(material, shader, renderer)
     for (const [name, value] of Object.entries(uniforms)) shader.uniforms[name] = { value }
+    // A copy of an already weathered finish keeps its hook but not its record above. A second set of the same
+    // declarations does not compile, so the first layer stands.
+    if (shader.vertexShader.includes('varying vec3 wearAt;')) return
     shader.vertexShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       wearAt = (modelMatrix * vec4(transformed, 1.)).xyz;
       wearNormal = mat3(modelMatrix) * objectNormal;`)
