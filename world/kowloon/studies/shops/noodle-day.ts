@@ -236,7 +236,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // The helper steps out to watch the child and waves, a hand up by the face, then lays two fresh nests on the tray.
   const wave = (x: number) => g(own('helper', .3 + 1.6 * x, 1.36, -.14), [x * 9, 1, -.1], [0, 0, -1], .1)
   at('helper', 36.6, null, null)
-  for (let k = 0; k < 7; k++) at('helper', 37.2 + k * .32, null, wave(k % 2 ? .07 : -.03))
+  for (let k = 0; k < 4; k++) at('helper', 37.1 + k * .3, null, wave(k % 2 ? .08 : -.03))
+  // Then both hands, out of step, as the child does it.
+  const other = (x: number, y: number) => g(own('helper', -.28 - x, y, -.16), [-x * 6, 1, -.1], [0, 0, -1], .1)
+  for (let k = 0; k < 5; k++) at('helper', 38.45 + k * .3, other(k % 2 ? .1 : -.03, k % 2 ? 1.34 : 1.2), wave(k % 2 ? -.05 : .08))
   at('helper', 39.9, null, null)
   toss(40.8, 42)
   const laying = (side: Side, y: number, spot: T.Vector3) => over(side, fixed(spot, 0, y, 0), y < .08 ? .25 : .6)
@@ -394,7 +397,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // A wide smile out from behind the cartons.
     const beam = during(t, 36.6, 39.8, .5)
     faces[1]({ smile: beam, brows: .7 * beam, gasp: 0 })
-    helper.bones.head.rotation.z += .14 * beam
+    // Hips and shoulders swing with the waving, up on the toes at each beat.
+    helper.bones.head.rotation.z += .14 * beam * Math.cos((t - 37) * 5.2)
+    helper.bones.torso.rotation.z += .13 * beam * Math.sin((t - 37) * 5.2)
+    helper.bones.hips.position.x -= .035 * beam * Math.sin((t - 37) * 5.2)
+    helper.bones.hips.position.y += .03 * beam * Math.abs(Math.sin((t - 37) * 5.2))
     crew.updateMatrixWorld(true)
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))

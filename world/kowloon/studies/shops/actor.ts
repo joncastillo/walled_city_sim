@@ -81,6 +81,8 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
       }
       const breath = .006 * Math.sin(clock * 1.5 + x * 7)
       bones.hips.position.y = hips + bob - sink - Math.max(0, drop) / scale
+      // Sideways shifts are added on top each frame, so start from the middle.
+      bones.hips.position.x = 0
       bones.hips.position.z = -.14 * Math.min(0, lean)
       bones.torso.rotation.set(lean + breath, twist, roll)
       bones.neck.rotation.set(nod * .4, look * .4, 0)
