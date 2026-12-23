@@ -136,3 +136,4 @@ No database login: every line below still needs its score, note and image record
 | road-passage-crossbar | 79.0% | Flat rag cards replaced with frayed, folded strips thrown over the angle, woven and grimed |
 | road-passage-door | 84.0% | No change: welded sheet door in bolted angle frame with hinges, hasp, lock, mail box and sill |
 | road-passage-floor | 76.0% | No change: damp patches, gully and covers read well; the slab itself is very flat |
+| road-passage-ledge | 79.0% | No change: chipped ledge with drip nib, spalls, rusted bars and staining holds up |
