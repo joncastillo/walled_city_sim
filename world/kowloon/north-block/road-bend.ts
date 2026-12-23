@@ -104,7 +104,12 @@ function bendObject(object: T.Object3D, done: Set<T.BufferGeometry>) {
   box.setFromObject(object)
   if (box.isEmpty() || box.max.x <= bend.from) return
   box.getSize(size); box.getCenter(centre)
-  if (size.x <= 14 && size.z <= 14) {
+  if (object.userData.bendCorners && !(object instanceof T.Mesh)) {
+    // Asked to stretch with the buildings beside it: its meshes have their corners moved, however short they are.
+    for (const child of [...object.children]) { child.userData.bendCorners = true; bendObject(child, done) }
+    return
+  }
+  if (size.x <= 14 && size.z <= 14 && !object.userData.bendCorners) {
     // Short enough to keep its shape: a vehicle, a stall, a person, a lamp.
     const parent = object.parent ? inverse.copy(object.parent.matrixWorld).invert().clone() : new T.Matrix4()
     parent.multiply(turned(object.matrixWorld, centre.x, centre.z)).decompose(object.position, object.quaternion, object.scale)
