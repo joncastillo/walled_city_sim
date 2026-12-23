@@ -66,6 +66,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const dough = new T.MeshStandardMaterial({ color: '#e9c352', roughness: .7, emissive: '#3a2a08' })
   const smoke = Array.from({ length: 7 }, () => make(new T.Mesh(new T.SphereGeometry(.018, 8, 6),
     new T.MeshBasicMaterial({ color: '#d8d2c6', transparent: true, depthWrite: false }))))
+  const childFaces: T.Mesh[] = []
+  child.model.traverse(part => { if (part instanceof T.Mesh && part.morphTargetDictionary && 'smile' in part.morphTargetDictionary) childFaces.push(part) })
   // Each hand's hank is one instanced mesh: STRANDS strands, each a chain of LINKS short lengths.
   const STRANDS = 16, LINKS = 6, link = new T.Object3D()
   const strandsIn = (['L', 'R'] as const).map(() => {
@@ -690,6 +692,16 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       wound.position.copy(WIND).setY(TROUGH.y + .045).lerp(held, ease((t - 2.8) / .4)).lerp(held, ease((t - 5.2) / .6)).lerp(SPARE, ease((t - 6.6) / .25))
       wound.scale.setScalar(.35 + .65 * ease((t - 2.6) / 2.4))
       wound.rotation.y = 4 * Math.min(t, 5.2)
+    }
+    // Its face: delight at its games and its food, the mouth wide for each bite and working as it chews.
+    const joy = Math.min(1, during(t, 1.3, 3.3, .4) + during(t, 9.3, 12, .4) + during(t, 37.5, 42, .4))
+    const wide = during(t, 37.6, 38.1, .2) + during(t, 38.9, 39.4, .2) + during(t, 40.2, 40.7, .2)
+    const jaw = (during(t, 38.15, 38.95, .2) + during(t, 39.45, 40.25, .2) + during(t, 40.75, 41.5, .2)) * Math.abs(Math.sin(t * 11))
+    for (const face of childFaces) {
+      const set = (name: string, amount: number) => { if (name in face.morphTargetDictionary!) face.morphTargetInfluences![face.morphTargetDictionary![name]] = amount }
+      set('smile', joy); set('brows', .8 * joy)
+      // Otherwise its mouth and frown are left to its idle round.
+      if (joy > 0) { set('aa', Math.max(wide, .55 * jaw)); set('pp', .5 * jaw); set('frown', 0); set('knit', 0); set('worry', 0) }
     }
     // Each bite takes a mouthful out of what it holds.
     const bitten = [38.05, 39.35, 40.65].filter(at => t >= at).length
