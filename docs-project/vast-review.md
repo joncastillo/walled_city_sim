@@ -85,3 +85,4 @@ No database login: every line below still needs its score, note and image record
 | shop-cycle-spares | 76.0% | Verified: labelled cartons, tins, rims and spanner board on the walls |
 | shop-cycle-shop | 74.0% | Verified: bench rods thinned to spare axles; room is dim |
 | shop-hop-kee-sign | 80.0% | No change: enamel board on brackets, sharp lettering |
+| shop-cycle-shutter | 78.0% | No change: ribbed shutter, drum and guides read well |
