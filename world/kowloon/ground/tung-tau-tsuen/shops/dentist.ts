@@ -2,13 +2,14 @@ import { about } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, glow, rod } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
+import { aged } from '../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../materials/surfaces'
 
 export function dentalWindow(g: T.Group, x: number, z: number) {
   const frame = '#607976'
   const enamel = '#dfdfc8'
   about(g, 'road-dentist-backroom', () => { backroom(g, x, z + .81) })
-  about(g, 'road-dentist-cabinet', () => { box(g, [x + .48, .43, z + .34], [1.63, .86, .64], enamel) })
+  about(g, 'road-dentist-cabinet', () => { cabinet(g, x + .48, z + .34, enamel) })
   about(g, 'road-dentist-door', () => { box(g, [x - .82, 1.16, z + .11], [.91, 2.32, .06], frame)
   box(g, [x - .82, 1.51, z + .072], [.8, 1.45, .018], '#9cb7a9')
   rod(g, [x - .48, .91, z + .043], [x - .48, 1.22, z + .043], .017, enamel) })
@@ -108,5 +109,27 @@ function backroom(g: T.Group, x: number, z: number) {
     const high = .08 + (i * 37 % 9) * .012, at = x + .48 + dx
     rod(g, [at, 1.365, face - .085], [at, 1.365 + high, face - .085], .032, ['#6d3b1c', '#c9d4cc', '#356058'][i % 3], 12)
     rod(g, [at, 1.365 + high, face - .085], [at, 1.39 + high, face - .085], .014, '#e6e2d2', 10)
+  }
+}
+
+// An enamelled steel cabinet on a kick plinth: two sliding leaves below a drawer row, with chromed pulls.
+function cabinet(g: T.Group, x: number, z: number, enamel: string) {
+  const front = z - .32, chrome = aged('#a9aaa2'), shade = '#c7c8b4'
+  box(g, [x, .475, z], [1.63, .77, .64], enamel)
+  box(g, [x, .045, z + .02], [1.57, .09, .58], '#3c4a47')
+  box(g, [x, .874, z], [1.63, .028, .64], chrome)
+  for (const s of [-1, 1]) {
+    const at = x + s * .405
+    // Drawer front, then the door with a raised rim and a sunk panel.
+    box(g, [at, .762, front - .008], [.775, .15, .016], enamel)
+    rod(g, [at - .09, .762, front - .034], [at + .09, .762, front - .034], .009, chrome, 10)
+    for (const d of [-.08, .08]) rod(g, [at + d, .762, front - .016], [at + d, .762, front - .034], .006, chrome, 8)
+    box(g, [at, .385, front - .004], [.775, .565, .008], shade)
+    for (const u of [-1, 1]) box(g, [at + u * .36, .385, front - .013], [.055, .571, .016], enamel)
+    for (const v of [-1, 1]) box(g, [at, .385 + v * .255, front - .013], [.662, .055, .014], enamel)
+    box(g, [at, .385, front - .012], [.56, .36, .008], enamel)
+    rod(g, [x + s * .075, .33, front - .033], [x + s * .075, .47, front - .033], .009, chrome, 10)
+    for (const v of [.34, .46]) rod(g, [x + s * .075, v, front - .016], [x + s * .075, v, front - .033], .006, chrome, 8)
+    rod(g, [at + s * .25, .66, front - .012], [at + s * .25, .66, front - .022], .013, '#8d8f86', 12)
   }
 }
