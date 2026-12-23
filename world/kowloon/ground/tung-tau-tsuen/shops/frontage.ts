@@ -20,6 +20,7 @@ import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
+import { priceSlips } from './shop-bits'
 import { siuBoard } from '../../../studies/shops/signboards'
 import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
@@ -180,6 +181,7 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   shelves.position.set(x + 0.10 + run / 2, 0, z + 0.845)
   shelves.rotation.y = Math.PI
   g.add(tag(shelves, 'road-shop-shelves'))
+  g.add(tag(priceSlips(x + .1, x + .1 + run, [.68, 1.16, 1.62], z + .845 - .25, i + 1), 'road-shop-shelves'))
 }
 
 function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: number) {
