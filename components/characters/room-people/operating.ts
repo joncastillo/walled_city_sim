@@ -35,6 +35,9 @@ function doctor() {
     let wipe = 0
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
+      // Looked over at chest height, where they do not stand in front of the doctor's own face.
+      const turning = ease(t / now.travel)
+      right.y -= .15 * (now.beat === 'comfort' ? 1 : now.beat === 'ready' ? turning : now.beat === 'brow' ? 1 - turning : 0)
       if (now.beat === 'brow' || now.beat === 'pulse') {
         // Draw the cloth along the blades, turn them to the light, draw again.
         wipe = work * ease(Math.sin(held * 1.4) * 2 + 1)
