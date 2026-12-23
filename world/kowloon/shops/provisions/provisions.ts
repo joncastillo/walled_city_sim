@@ -1,4 +1,5 @@
 import { sections } from '../shared/said'
+import { hungRail } from './hung-rail'
 import { pulseBag } from '../../../../components/props/pulse-bag'
 import { sundries, storyTin } from '../shared/sundries'
 import { keeperCounter } from '../shared/counter-stock'
@@ -92,7 +93,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   rod(front,[1.37,1.84,.55],[1.37,1.84,.69],.01,frame)
   pane('shop-provisions-shutter')
   said('shop-provisions-walls')
-  rod(g,[3.22,2.45,.61],[3.22,2.45,1.99],.023,'#8f9088')
+  hungRail(g,3.22,2.45,.61,1.99,2.63)
   said('shop-hanging-rail')
   keeperCounter(g,wood)
   said('shop-counter')

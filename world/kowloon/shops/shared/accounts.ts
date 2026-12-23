@@ -1,5 +1,6 @@
 import { sections } from './said'
 import * as T from 'three'
+import { kettle } from '../../../../components/props/kettle'
 import { box, rod, wire } from '../../../../engine/objects'
 import { telephone } from '../../../../components/props/telephone'
 
@@ -31,12 +32,9 @@ export function accounts(parent:T.Group) {
       rod(g,[x,.015,z-.007],[x,.015,z+.007],.011,'#271e17',8)
   }
   said('shop-abacus')
-  const pot=new T.Mesh(new T.SphereGeometry(.145,24,14),new T.MeshLambertMaterial({color:'#765339'}))
-  pot.scale.y=.7
-  pot.position.set(.55,.084,-.07)
+  const pot=kettle()
+  pot.position.set(.53,0,-.07)
+  pot.rotation.y=-1.2
   g.add(pot)
-  rod(g,[.55,.167,-.07],[.55,.184,-.07],.082,'#584331')
-  wire(g,[[.43,.12,-.07],[.46,.253,-.07],[.63,.253,-.07],[.67,.12,-.07]],.009,'#392d21')
-  rod(g,[.56,.072,.01],[.56,.161,.131],.027,'#866c4e')
   said('shop-teapot')
 }
