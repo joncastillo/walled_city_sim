@@ -292,6 +292,16 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     tube(g, [[.55, 2.22, .1], [.55, 2.29, .1], [.55, 2.3, .13], [.55, 2.27, .135]], .007, skin('#5c3a22', .5))
     for (let k = 0; k < 5; k++) ring(g, .075 - k * .004, .007, rope, [-.45 + k * .004, 2.19, .09 + k * .006], [0, 0, 0])
   },
+  crowd18up(g) {
+    const paper = skin('#c9c2ac', .95)
+    for (let x = -.86; x < .87; x += .06) add(g, new T.CircleGeometry(.032, 3), paper, [x, 2.074, .222], [0, 0, -Math.PI / 2])
+    box(g, [1.8, .016, .002], paper, [0, 2.096, .222])
+    for (const [x, color] of [[-.55, '#7d8a58'], [.15, '#a44a3a'], [.68, '#5b7f96']] as const) {
+      tube(g, [[x, 2.09, .16], [x, 1.93, .16]], .0035, skin('#352a20', .9))
+      ball(g, .06, skin(color, .95), [x, 1.88, .16]).scale.set(1, .85, .75)
+      for (const s of [-1, 1]) add(g, new T.ConeGeometry(.02, .055, 5), skin(color, .95), [x + s * .022, 1.942, .16], [0, 0, -s * .7])
+    }
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
