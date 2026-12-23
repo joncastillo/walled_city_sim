@@ -824,9 +824,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       if (beat.holdR[0][1] === 'broom') Object.assign(mixed, { R: pose.R, L: pose.L, turnR: pose.turnR, turnL: pose.turnL, gripR: pose.gripR, gripL: pose.gripL })
       pose = mixed
     }
+    let hailed = 0
     // Someone he knows: his free hand flies to his chest, then waves high with a loose wrist.
     if (hail >= 0 && !clip && pick(beat.holdL, t) === null && pick(beat.holdR, t) !== 'broom') {
       const weight = ease(hail / .4) * ease((2.6 - hail) / .6) * (1 - talking), wide = ease((hail - .75) / .45)
+      hailed = weight
       // He swings round to them as far as his waist allows, and his hands come round with him.
       const to = watch ? model.worldToLocal(watch.clone()) : v(0, 0, -1)
       const turn = T.MathUtils.clamp(Math.atan2(-to.x, -to.z), -2.2, 2.2)
@@ -901,7 +903,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (watch) {
       const to = model.worldToLocal(watch.clone())
       const toward = T.MathUtils.clamp(Math.atan2(-to.x, -to.z) - pose.turn, -.95, .95)
-      const w = Math.max(talking, .001)
+      // His face comes round to whoever he is greeting, too.
+      const w = Math.max(talking, hailed, .001)
       look += (toward - look) * w
       nod += (-.05 - nod) * w
     }
