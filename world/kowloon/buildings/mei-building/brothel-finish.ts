@@ -280,19 +280,47 @@ function pressedGlass() {
   m.onBeforeCompile = (shader, renderer) => {
     ripple.call(m, shader, renderer)
     shader.fragmentShader = shader.fragmentShader.replace('diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);', `
-        vec2 cell = pane / .0115, at = floor(cell);
-        float near = 9.;
+        // Rolled cathedral glass: uneven dimples of two sizes with bright ridges between, none on a grid.
+        vec2 bent = pane + (vec2(gSoft(pane * 41.), gSoft(pane * 41. + 19.)) - .5) * .014;
+        vec2 cell = bent / .0165, at = floor(cell);
+        float near = 9., next = 9.; vec2 lean = vec2(0.);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
           vec2 c = at + vec2(i, j);
-          near = min(near, length(cell - c - .15 - .7 * vec2(gHash(c), gHash(c + 17.3))));
+          vec2 away = cell - c - vec2(gHash(c), gHash(c + 17.3));
+          float d = length(away);
+          if (d < near) { next = near; near = d; lean = away; } else next = min(next, d);
         }
-        float press = .76 + .46 * smoothstep(.85, .15, near) + .3 * smoothstep(.3, .04, near);
-        press *= 1. - .6 * (1. - smoothstep(.008, .016, abs(fract(pane.x / .135) - .5) * .135));
-        float line = pane.y - (7.28 + (pane.x * .55 - floor(pane.x * .55)) * .5 + (gSoft(pane * 14.) - .5) * .05);
-        float crack = 1. - smoothstep(.0006, .0022, abs(line));
-        press = mix(press, 1.9, crack * .55);
+        float ridge = 1. - smoothstep(.02, .14, next - near);
+        float press = .82 + .34 * dot(lean, vec2(-.5, .8)) + .48 * ridge;
+        // The iron bars outside stand sharp enough to count, and one rail crosses them.
+        float bar = 1. - smoothstep(.0065, .0095, abs(fract(pane.x / .135 + (gSoft(pane * 30.) - .5) * .06) - .5) * .135);
+        bar = max(bar, 1. - smoothstep(.008, .011, abs(pane.y - 7.12 + (gSoft(pane * 30.) - .5) * .008)));
+        press *= 1. - .66 * bar;
+        // Blows that starred the glass: straight splits running from a crushed eye, joined by short chords.
+        float split = 0., eye = 0., tape = 0.;
+        for (int n = 0; n < 3; n++) {
+          vec2 hit = n == 0 ? vec2(.2, 7.34) : n == 1 ? vec2(-1.62, 7.5) : vec2(-.31, 6.92);
+          vec2 q = pane - hit; float far = length(q), turn = atan(q.y, q.x) / 6.2832 + .5;
+          float spoke = floor(turn * 9.), pick = gHash(vec2(spoke, float(n)));
+          float aim = (spoke + .2 + .6 * pick) / 9., off = abs(turn - aim) * 6.2832 * far + (gNoise(q * 90.) - .5) * .0022;
+          split = max(split, (1. - smoothstep(.0007, .0022, abs(off))) * (1. - smoothstep(.07 + .15 * pick, .1 + .18 * pick, far)));
+          float hoop = abs(far - .034 - .012 * pick);
+          split = max(split, (1. - smoothstep(.0003, .0013, hoop)) * step(.4, gHash(vec2(spoke, 7. + float(n)))));
+          eye = max(eye, 1. - smoothstep(.004, .012, far + (gNoise(q * 300.) - .5) * .008));
+          if (n == 0) {
+            vec2 strip = mat2(.83, -.55, .55, .83) * q;
+            tape = (1. - smoothstep(.017, .019, abs(strip.y + (gNoise(strip * 200.) - .5) * .003))) * (1. - smoothstep(.092, .096, abs(strip.x) + (gNoise(strip * 120.) - .5) * .01));
+          }
+        }
+        press = mix(press, 2.4, split * .9);
+        press *= 1. - .75 * eye;
+        // A pane or two replaced with a different glass.
+        press *= .86 + .28 * gHash(floor(vec2(pane.x / .405, pane.y / .52)));
         diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);`)
-      .replace('* (1. - .45 * dirt) * (1. - .3 * run);', '* (1. - .45 * dirt) * (1. - .3 * run) * press;')
+      .replace('* (1. - .45 * dirt) * (1. - .3 * run);', `* (1. - .45 * dirt) * (1. - .3 * run) * press;
+        // Yellowed paper tape holding the star together: it blocks the daylight and takes the room's own.
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .27, .14) * (.8 + .4 * gSoft(pane * 160.)), tape);
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(.05, .032, .016), tape);`)
   }
   m.customProgramCacheKey = () => 'sh2-pressed-glass'
   return m
