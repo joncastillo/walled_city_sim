@@ -3,6 +3,7 @@ import { asCloth } from '../../../materials/grain'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod } from '../../../engine/objects'
+import { tag } from '../../../engine/tag'
 import { b1Part } from '../../architecture/b1-parts'
 
 type XYZ = [number, number, number]
@@ -424,10 +425,27 @@ function light(m: T.MeshStandardMaterial) {
   }
   m.emissiveMap = m.userData.textured ? null : m.map
 }
+// Small things inside a part that have lines of their own, by part and material. The rest of a part is narrated as
+// the furniture it belongs to. See game/documentary/lines/rooms-trades.json.
+const named = (id: string, ...materials: string[]) => Object.fromEntries(materials.map(m => ['br-' + m, id]))
+const inBooth = { ...named('room-brcalendar', 'calendar', 'string'), ...named('room-brslippers', 'mat', 'fringe', 'sole', 'strap'),
+  ...named('room-brflask', 'flask', 'band', 'steel'), ...named('room-brlitter', 'butt', 'filter', 'screw'),
+  ...named('room-switch', 'switch', 'bakelite', 'conduit') }
+const things: Record<string, Record<string, string>> = {
+  'br-booth-east': { ...inBooth, ...named('room-brpane', 'pane', 'putty', 'newsprint', 'tape') },
+  'br-booth-west': { ...inBooth, ...named('room-brrobe', 'robe', 'sash'), ...named('room-ironbed', 'iron') },
+  'br-partitions': { ...named('room-brcurtain', 'curtain', 'hem', 'sash'), ...named('room-brbill', 'bill') },
+  'br-stool': { ...named('room-brtissues', 'tissuebox', 'slot', 'tissue'), ...named('room-brashtray', 'ashtray', 'butt') },
+  'br-table': { ...named('room-brteapot', 'china'), ...named('room-brashtray', 'ashtray', 'butt'), ...named('room-brseeds', 'husk') },
+  'br-kettle': named('room-brbiscuits', 'biscuit', 'label'),
+  'br-shrine': named('room-brguanyu', 'figure-glaze'),
+}
 // A part modelled by tools-project/blender/b1/brothel2f.py. The code shape stands in until the parts have loaded.
 const modelled = (name: string, draw: () => T.Object3D = () => new T.Group(), rosy = true) => () => {
   const g = new T.Group()
   if (!b1Part(g, name)) return draw()
+  const own = things[name]
+  if (own) g.traverse(o => { if (o instanceof T.Mesh && own[(o.material as T.Material).name]) tag(o, own[(o.material as T.Material).name]) })
   if (rosy) g.traverse(o => { if (o instanceof T.Mesh) light(o.material as T.MeshStandardMaterial) })
   // Timber shared with the rose lit rooms stays unlit out in the passage.
   else g.traverse(o => {

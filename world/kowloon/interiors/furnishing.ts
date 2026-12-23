@@ -49,7 +49,9 @@ const kinds: Record<string, () => T.Object3D> = {
   fan: () => standFan(), radio: () => radio(), bench: () => metalBench(),
   // Panels of the drawings' crowded wall, named by their width in tenths of a metre.
   // Over a bunk or bed, only the high shelf of the same wall.
-  crowd8up: () => crowdedWall(.8, 11, 'upper'), crowd22up: () => crowdedWall(2.2, 53, 'upper'),
+  // 'up' keeps the high shelf, 'rail' only the timber at the ceiling.
+  ...Object.fromEntries(([['8', 11], ['10', 23], ['14', 37], ['18', 41], ['22', 53], ['26', 67]] as const).flatMap(([n, seed]) =>
+    ([['up', 'upper'], ['rail', 'rail']] as const).map(([suffix, rows]) => [`crowd${n}${suffix}`, () => crowdedWall(+n / 10, seed, rows)]))),
   crowd8: () => crowdedWall(.8, 11), crowd10: () => crowdedWall(1, 23), crowd14: () => crowdedWall(1.4, 37),
   crowd18: () => crowdedWall(1.8, 41), crowd22: () => crowdedWall(2.2, 53), crowd26: () => crowdedWall(2.6, 67),
   tvchest: () => tvChest(),

@@ -24,7 +24,7 @@ export const brothel: Fitting = {
     ['mirrordresser', 5.27, 1.17, 'e', 0.36, 0.6],
     ['vanity', 2.06, 3.4, 'e', 0.3, 0.6, 0, 'brvanity'],
     ['vanity', 4.64, 3.4, 'w', 0.3, 0.6, 0, 'brvanity'],
-    ['nightstool', 3.66, 1.04, 'w', 0.34, 0.34],
+    ['nightstool', 3.76, 1.04, 'w', 0.34, 0.34],
     ['stool', 1.45, 3.62, 'n', 0.3, 0.3, 0, 'brstool'],
     ['screen', 1.4, 4.6, 's', 1.3, 0.15, 0, 'brscreen'],
     ['dresses', 0, 3.3, 'w', 0, 0, 0, 'brdresses'],

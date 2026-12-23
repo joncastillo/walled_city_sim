@@ -159,7 +159,7 @@ export function wingOn(parent: T.Group) {
     const sign = enamel('\u5149\u69ae\u6a13', .5, .2, '#f5f0dc', '#304638', .5)
     sign.position.set(-1.488, 2.42, centre)
     sign.rotation.y = Math.PI / 2
-    g.add(sign)
+    g.add(tag(sign, 'wing-door-sign'))
   })
   g.add(tag(entranceGate(), 'wing-street-door'))
   g.add(tag(stairServices(), 'wing-stair'))

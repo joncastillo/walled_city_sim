@@ -1,20 +1,35 @@
 -- Contributor records for the public site. Apply with wrangler d1 execute (see docs-project/contributors.md).
+-- user_id is the person's account in D1 shared-accounts, the sign-in shared by the owner's sites. token_hash is the script key.
+-- A weekly budget is weekly_cap in tokens or weekly_usd in US dollars at API prices. Zero for both means no limit.
+-- hardware is what the contributor's computer reported at its last claim, with the number of agents it suits.
+-- agents is how many may work side by side. Zero lets the script decide. Each agent claims under its own slot number.
 CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
   token_hash TEXT NOT NULL UNIQUE, weekly_cap INTEGER NOT NULL DEFAULT 0, tools TEXT NOT NULL DEFAULT '',
-  blocked INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}');
+  blocked INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}',
+  weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT, agents INTEGER NOT NULL DEFAULT 0, user_id INTEGER);
+CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
 -- previous is an image address from before the work. needs is any, claude or codex.
+-- requires holds the least a computer must have: {"ram":16,"vram":8,"disk":20,"programs":["blender"]}, sizes in gigabytes.
 CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief TEXT NOT NULL,
   needs TEXT NOT NULL DEFAULT 'any', previous TEXT, state TEXT NOT NULL DEFAULT 'open',
-  contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL);
+  contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL,
+  requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
+-- Agents the owner runs outside the queue report in here every few minutes, so the game can say how many are at work.
+CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT NULL, until TEXT NOT NULL);
 
 -- kind is token, photo, note or money. Only accepted rows count. cents is a gift toward server costs in US cents.
--- image, current and patch are stored file names. A private photo is never shown. basis is lived, visited, researched or bug.
+-- at is UTC, so a day of tokens is every token row whose at starts with that date. cost is the API price of the tokens in US dollars.
+-- A patch applies on the commit in base. link is a pull request or a pushed contrib/ branch.
+-- image, current and patch are stored file names. A private photo is never shown.
+-- A note has a category: bug, scene or dialog. A scene note has a basis: lived, visited or researched.
+-- place is the name of the spot. x, y, z are metres in the game world and facing is degrees, from where Mei stood.
 CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT NOT NULL REFERENCES contributors,
   kind TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', at TEXT NOT NULL, task TEXT REFERENCES tasks,
   model TEXT, tokens INTEGER NOT NULL DEFAULT 0, cents INTEGER NOT NULL DEFAULT 0, text TEXT, place TEXT, basis TEXT, source TEXT, link TEXT,
-  image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, patch TEXT);
+  image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, patch TEXT,
+  category TEXT, x REAL, y REAL, z REAL, facing REAL, cost REAL NOT NULL DEFAULT 0, base TEXT);
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);
 

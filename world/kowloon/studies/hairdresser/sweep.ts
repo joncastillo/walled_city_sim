@@ -9,6 +9,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 export function sweep(room:T.Group, stowed = false) {
   const said=sections(room)
   const brush=broom()
+  if(stowed) brush.name='salon-broom'
   // In the fitted salon the usual place is the open doorway, so the broom is stood in the far corner instead.
   if(stowed) brush.position.set(.2,0,1.6)
   else brush.position.set(-1.49,0,-1.585)

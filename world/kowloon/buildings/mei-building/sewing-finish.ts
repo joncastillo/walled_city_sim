@@ -6,7 +6,7 @@ import { b1Part } from '../../../../components/architecture/b1-parts'
 import { asCloth } from '../../../../materials/grain'
 import { scan } from '../../../../materials/scans'
 import { frosted, scanned, type Look } from './brothel-finish'
-import { shell2fParts } from './brothel-finish'
+import { shell2fParts, tagShell } from './brothel-finish'
 import { floorY } from './plan'
 
 const peel = 'peeling_painted_wall', crumble = 'cracked_concrete_wall', planks = 'weathered_brown_planks'
@@ -64,6 +64,7 @@ export function sewingSurfaces(parent: T.Object3D) {
   const g = new T.Group()
   g.position.y = floorY(3) - floorY(2)
   for (const part of shell2fParts) b1Part(g, 'sh2-' + part)
+  tagShell(g)
   g.traverse(o => {
     o.userData.excludeFromBake = true
     if (o instanceof T.Mesh) o.material = finishes().get((o.material as T.Material).name) ?? o.material

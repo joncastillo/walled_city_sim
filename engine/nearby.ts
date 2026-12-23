@@ -5,7 +5,7 @@ import { docParts, subjectAt, subjectOf, type Subject } from './tag'
 // Aim at individual parts, then use the actual surface in front of the camera.
 // Both the camera and the walker must have a clear view in third person.
 export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object3D,
-  eligible: (subject: Subject) => boolean, reach = 2.3) {
+  eligible: (subject: Subject) => boolean, reach = 2.3, lettered?: (subject: Subject) => boolean, sight = 8) {
   let meshes: T.Mesh[] = [], listed = -Infinity, cast = pickIndex([])
   const anchors: { mesh: T.Mesh, local: T.Vector3, key: string }[] = []
   function refresh() {
@@ -60,7 +60,10 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
   const spot = new T.Vector3(), screen = new T.Vector3()
   function seen(ray: T.Raycaster) {
     const hit = first(ray)
-    if (!hit || hit.point.distanceToSquared(eye) > reach * reach) return
+    if (!hit) return
+    const subject = subjectAt(hit.object, hit.faceIndex ?? undefined)
+    // A sign is read from across the street or from under it; anything else has to be within reach.
+    if (hit.point.distanceToSquared(eye) > (lettered?.(subject) ? sight : reach) ** 2) return
     if (eye.distanceToSquared(ray.ray.origin) > .04) {
       fromEye.ray.origin.copy(eye)
       fromEye.far = fromEye.ray.direction.subVectors(hit.point, eye).length() - .02
@@ -68,7 +71,7 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
       const obstacle = first(fromEye)
       if (obstacle && (obstacle.object !== hit.object || docParts(hit.object))) return
     }
-    return { ...subjectAt(hit.object, hit.faceIndex ?? undefined), distance: hit.point.distanceToSquared(eye) }
+    return { ...subject, distance: hit.point.distanceToSquared(eye) }
   }
   function prepare() {
     walker.getWorldPosition(eye)

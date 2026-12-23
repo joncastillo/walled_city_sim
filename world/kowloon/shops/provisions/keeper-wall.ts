@@ -3,10 +3,11 @@ import * as T from 'three'
 import { boxFan } from '../../../../components/household/box-fan'
 import { cigaretteCase } from '../../../../components/retail/cigarette-case'
 import { plankShelf } from '../../../../components/retail/plank-shelf'
+import { jarLid } from '../../../../components/retail/jar-lid'
 import { enamel } from '../../../../components/signs/enamel'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { tealPaint } from '../../../../materials/shop-metal'
+import { iceChest } from './ice-chest'
 
 // The wall behind the keeper follows a store photographed by Greg Girard.
 export function keeperWall(g: T.Group) {
@@ -20,8 +21,9 @@ export function keeperWall(g: T.Group) {
   g.add(shelves)
   said('shop-back-shelves')
   // An old ice chest carries the cigarettes.
-  box(g, [2.09, .43, 2.2], [.72, .86, .44], tealPaint('#b9c4c4'))
-  box(g, [2.09, .872, 2.2], [.75, .03, .47], aged('#7c827d'))
+  const chest = iceChest()
+  chest.position.set(2.09, 0, 2.2)
+  g.add(chest)
   said('shop-ice-chest')
   const cigarettes = cigaretteCase()
   cigarettes.position.set(2.09, .888, 2.434)
@@ -52,7 +54,9 @@ export function counterClutter(g: T.Group) {
       box(g, [x + Math.cos(a) * d, top + .128 + r() * .012, z + Math.sin(a) * d], [.018, .012, .03], tone).rotation.set(r(), r() * 6, r())
     }
     rod(g, [x, top, z], [x, top + .185, z], .07, clear, 24)
-    rod(g, [x, top + .185, z], [x, top + .222, z], .061, '#b3261f', 24)
+    const lid = jarLid(.064)
+    lid.position.set(x, top + .183, z)
+    g.add(lid)
   }
   said('shop-dried-jars')
   const tea = enamel('\u{9f8d}\u{4e95}', .13, .17, '#3f5a2c', '#e6cf8d', 0)

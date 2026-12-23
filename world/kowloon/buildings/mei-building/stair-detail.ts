@@ -256,7 +256,7 @@ function upperLandings(g: T.Group) {
     const floor = stairTread(wide, deep, .17, n === 2 ? 0 : 1)
     floor.position.set(stair.entry, floorY(n) + .001, inner.north + .004 + wide / 2)
     floor.rotation.y = -Math.PI / 2
-    landing.add(sinkGrout(floor))
+    landing.add(tag(sinkGrout(floor), 'home-stair-steps'))
     const hang = (name: string, y: number, finishes: Parameters<typeof photoParts>[1] = {}, doc = 'home-walls') => {
       const made = tag(new T.Group(), doc)
       if (!b1Part(made, name)) return
@@ -348,8 +348,7 @@ export function stairServices(g: T.Group) {
       if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || !o.material.map) return
       const size = (o.geometry as T.BoxGeometry).parameters
       // The head hood (13 cm deep) is pale.
-      if (size?.height !== .235) o.material = Object.assign(o.material.clone(), { name: size?.depth === .13 ? 'screen-hood' : 'screen-paint' })
-    })
+      if (size?.height !== .235) o.material = Object.assign(o.material.clone(), { name: size?.depth === .13 ? 'screen-hood' : 'screen-paint' })    })
     photoParts(screen, {
       'screen-paint': ['peeling_painted_wall', '#4f8e86', .72], 'screen-hood': ['weathered_brown_planks', '#d8d8cc', .8],
       '#4a4434': ['rusty_metal_02', '#8f8a6c', .7, .35], '#4a4a2e': ['rusty_metal_02', '#8f8a6c', .7, .35],
@@ -418,6 +417,6 @@ export function stairServices(g: T.Group) {
     const words = [String.fromCodePoint(0x5929, 0x53f0), String.fromCodePoint(0x8acb, 0x52ff, 0x5806, 0x7269), '3' + String.fromCodePoint(0x6a13, 0x88dc, 0x8863), '385 2716']
     const note = new T.Mesh(new T.PlaneGeometry(1.05, 1.05), writing(words, 78))
     note.position.set(-2.15, first + 1.35, inner.north + .004)
-    g.add(note)
+    g.add(tag(note, 'home-landing-writing'))
   })
 }

@@ -99,7 +99,7 @@ export function card(list, item, heading, lazy) {
   if (item.glb) bar.append(el('b', '3D', 'plain'))
   button.append(image, bar)
   if (item.view) {
-    button.append(el('span', recorded(item), 'meta'))
+    button.append(el('span', recorded(item) + (item.by ? ' / ' + item.by : ''), 'meta'))
     const flags = item.issues?.length ? ' / ' + item.issues.length + ' flagged' : ''
     button.append(el('span', (heading ? describe(item) : gradeText(item.view)) + flags, 'meta'))
   }

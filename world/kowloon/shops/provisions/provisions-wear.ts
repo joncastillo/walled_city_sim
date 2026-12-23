@@ -1,5 +1,6 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
+import { flyStrip } from './fly-strip'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { stain as place, type StainKind, type Facing } from '../../../../materials/stains'
@@ -72,9 +73,6 @@ export function provisionsWear(g: T.Group) {
   wire(room, [[2.9, 2.5, south - .01], [3.05, 2.38, south - .01], [3.15, 2.46, south - .01], [3.3, 2.2, south - .01], [3.35, 1.6, south - .01], [3.4, 1.25, south - .01]], .005, '#2a2723')
   box(room, [3.4, 1.2, south - .01], [.07, .1, .018], '#d6d0c0')
   said('shop-power-cables')
-  const strip = new T.Mesh(new T.CylinderGeometry(.008, .008, .4, 6), new T.MeshStandardMaterial({ color: '#c9a64a', roughness: .4 }))
-  strip.position.set(3.05, top - .2, 1.9)
-  room.add(strip)
-  for (let i = 0; i < 14; i++) rod(room, [3.05 + (r() - .5) * .01, top - .05 - r() * .36, 1.9], [3.05 + (r() - .5) * .014, top - .045 - r() * .36, 1.9], .004, '#1c1a17', 4)
+  room.add(flyStrip(3.05, top, 1.9))
   said('shop-fly-strip')
 }
