@@ -98,16 +98,20 @@ export function cycleDay(room: T.Group) {
   key(15.2, stay(), knee)
   // Up: a wipe of the brow with the forearm, then both hands to the small of the back.
   const raising = g(own(.27, 1.18, -.26), [-.6, .3, -.7], [-.5, -1, -.2], .25)
-  key(15.65, null, raising)
-  key(16.05, null, g(own(.14, 1.55, -.2), [-.9, .35, -.2], [0, -1, -.4], .2))
-  key(16.6, null, g(own(0, 1.58, -.2), [-.9, .3, -.2], [0, -1, -.4], .2))
+  key(15.5, null, raising)
+  key(15.85, null, g(own(.14, 1.55, -.2), [-.9, .35, -.2], [0, -1, -.4], .2))
+  key(16.35, null, g(own(0, 1.58, -.2), [-.9, .3, -.2], [0, -1, -.4], .2))
   const reach = (s: number, y: number) => g(own(s * .2, y, -.02), [-s * .15, 1, .1], [-s * .4, 0, -1], .15)
   const halfway = (s: number) => g(own(s * .27, 1.36, -.22), [-s * .2, .5, -.8], [-s, 0, -.3], .2)
-  key(17.15, halfway(-1), halfway(1))
-  key(17.7, reach(-1, 1.86), reach(1, 1.86))
-  key(18.25, reach(-1, 1.9), reach(1, 1.9))
-  key(18.75, halfway(-1), halfway(1))
-  key(19.3, null, null)
+  key(16.75, halfway(-1), halfway(1))
+  key(17.25, reach(-1, 1.86), reach(1, 1.86))
+  key(17.65, reach(-1, 1.9), reach(1, 1.9))
+  // Out to the sides and down, before he turns for the counter.
+  const wide = (s: number) => g(own(s * .5, 1.3, -.05), [s, 0, -.2], [0, -1, 0], .15)
+  const lowered = (s: number) => g(own(s * .28, .84, -.04), [s * .1, -1, -.2], [-s, 0, -.2], .25)
+  key(18.1, wide(-1), wide(1))
+  key(18.65, lowered(-1), lowered(1))
+  key(19.4, null, null)
   key(20.8, null, null)
   // The spanner comes off the counter, and goes to the crank.
   key(21.5, null, over('R', at(TOOL_HOME, 0, .07), .4))
@@ -199,7 +203,7 @@ export function cycleDay(room: T.Group) {
     self.bones.torso.rotation.y += .16 * pull
     self.bones.hips.position.y -= .035 * pull
     self.bones.head.rotation.x -= .12 * pull
-    self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6)
+    self.bones.torso.rotation.x += .14 * during(t, 16.5, 18.1, .6)
     // He leans in to put his weight behind the swipe that sends the wheel round.
     // Then down to the rim to listen.
     self.bones.torso.rotation.x -= .2 * during(t, 3.3, 6.9, .7)
@@ -211,7 +215,7 @@ export function cycleDay(room: T.Group) {
     self.bones.torso.rotation.x -= .3 * swipe
     self.bones.torso.rotation.y += .2 * during(t, 1.3, 2.3, .35) - .14 * during(t, .5, 1.5, .4)
     // He bows his head into his wrist as it goes across.
-    self.bones.head.rotation.x -= .26 * during(t, 15.9, 16.95, .3)
+    self.bones.head.rotation.x -= .26 * during(t, 15.7, 16.7, .3)
     self.bones.torso.rotation.x -= .34 * during(t, 36.2, 39.8, .5)
     self.model.updateMatrixWorld(true)
     const free = 1 - during(t, 20.6, 46.6, .5)
