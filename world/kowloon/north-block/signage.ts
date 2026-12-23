@@ -175,8 +175,8 @@ function byHand(x: CanvasRenderingContext2D, text: string, size: number, r: () =
     const swell = .9 + r() * .18
     x.scale(fit * swell, swell)
     // The loaded brush or nozzle dragged: the stroke laid several times along a short path.
-    x.lineWidth = size * .02; x.lineJoin = 'round'
-    for (let n = 0; n < 4; n++) { x.globalAlpha = n ? .5 : .9; x.strokeText(ch, n * .9, n * .5); x.fillText(ch, n * .9, n * .5) }
+    x.lineWidth = size * .006; x.lineJoin = 'round'
+    for (let n = 0; n < 3; n++) { x.globalAlpha = n ? .45 : .92; x.strokeText(ch, n * .9, n * .5); x.fillText(ch, n * .9, n * .5) }
     x.restore()
     at += wide[k] * fit
   }
