@@ -297,9 +297,13 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   }
   // Washing strung across the narrow gap over the passage, and on poles from its side walls.
   for (const c of cells) {
-    if (c.level < 4 || (c.bay !== 0 && c.bay !== 5)) continue
+    if (c.level < 1 || (c.bay !== 0 && c.bay !== 5)) continue
     const way = c.bay === 0 ? 1 : -1, edge = way * -(gateHalfWidth + .006), seed = c.level * 89 + c.bay
-    if (c.level % 2 === 0 && c.bay === 0) fronts.strung([-gateHalfWidth, c.y + 1.9, c.z + .25 + (c.level % 3) * .2], [gateHalfWidth, c.y + 1.5 + (c.level % 4) * .25, c.z + .3], seed)
+    if (c.bay === 0) {
+      fronts.strung([-gateHalfWidth, c.y + 1.9, c.z + .25 + (c.level % 3) * .2], [gateHalfWidth, c.y + 1.5 + (c.level % 4) * .25, c.z + .3], seed)
+      // A second line further in, on most floors.
+      if (c.level % 3) fronts.strung([-gateHalfWidth, c.y + .9 + (c.level % 2) * .4, c.z + 1.3], [gateHalfWidth, c.y + 1.1, c.z + 1.6 + (c.level % 2) * .5], seed + 7)
+    }
     if ((c.level + c.bay) % 3 !== 0) fronts.bracket(edge, c.y + 1.2 + (c.level % 3) * .3, c.z + .2 + (c.level % 2) * .3, way, seed + 3)
   }
   // Short links between neighbouring buildings, where no sign hangs.
