@@ -18,6 +18,10 @@ The pictures in painted/ are fictional surfaces made with a local Krea 2 model. 
 - Concrete Wall 007 by Poly Haven, CC0. Source of materials/painted/painted-barecement-color.webp, with added rain streaks, repair mortar, rust and mould.
 - [Concrete Tiles 02](https://polyhaven.com/a/concrete_tiles_02), Poly Haven, CC0. Paving slabs in materials/street, slabs resampled and rebuilt with joints, wear and grime.
 
+## Shop fittings
+
+The `painted-rosewood` and `painted-oldbrass` colour maps in materials/painted are fictional surfaces painted with P-H3-Image from text (seed 1 of three). They are not evidence.
+
 ## Sign lettering
 
 `public/fonts/signs-brush.woff2` is a subset of [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) Bold, cut with Google Fonts to the characters on the road boards. SIL Open Font License 1.1: `public/fonts/signs-brush-OFL.txt`.

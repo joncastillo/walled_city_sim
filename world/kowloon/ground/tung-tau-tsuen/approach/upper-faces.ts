@@ -1,6 +1,7 @@
 import { about } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, glow, rod } from '../../../../../engine/objects'
+import { passageLedge } from './ledge'
 import { gateHalfWidth as half } from '../shops/plan'
 
 export function upperFaces(g: T.Group, length: number, run: number, wall: T.Material, iron: T.Material) {
@@ -18,7 +19,7 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
     for (let i=0; i<count; i++) {
       const z = -(i+.5)*width
       about(g, 'road-passage-ledge', () => { const lip = .23 + ((run+i+s)%3)*.11
-      box(g, [x-s*lip/2, 2.69, z], [lip, .18, width], wall) })
+      passageLedge(g, x, s, z, lip, width, wall, run * 40 + i * 2 + (s + 1) / 2) })
       for (let floor=0; floor<4; floor++) {
         const y = 3.45+floor*2.7
         const finish = (floor*3+run+i+s)%9 === 0 ? lit : '#1b2828'

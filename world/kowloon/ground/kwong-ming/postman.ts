@@ -1,4 +1,5 @@
 import { blockZ, westRecess } from './plan'
+import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
@@ -6,6 +7,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { bareBlock } from '../../../../components/architecture/bare-block'
 import { steelDoor } from '../../../../components/architecture/steel-door'
+import { cabinetHardware, cabinetStand } from '../../../../components/electrical/street-cabinet'
 import { paper } from '../../../../components/signs/notice'
 import { box,random,rod,wire } from '../../../../engine/objects'
 
@@ -75,8 +77,11 @@ export function servicePassage(g:T.Group) {
   const rust=aged('#73583d'), steel=aged('#58615c')
   for(const [side,depth,a,b,door] of [[-1,.63,westRecess.start,westRecess.end,westRecess.door],[1,.54,-10.66,-7.1,-9.68]]) {
     const x=side*(1.5-depth/2)
-    for(const [l,h] of [[a,door-.46],[door+.46,b]])
-      tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
+    for(const [i,[l,h]] of [[a,door-.46],[door+.46,b]].entries()) {
+      const piece=tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
+      recessWear(g,piece,side,h-l,i)
+    }
+    recessLintel(g,side*(1.5-depth),side,door)
     tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
     const gate=steelDoor(.806,2.06,side<0?'teal':'gate',side<0?'#ffffff':'#c9c2b0')
     gate.position.set(side*1.16,.22,door)
@@ -116,8 +121,10 @@ export function servicePassage(g:T.Group) {
   const cabinet = g.children.length
   // A distribution cabinet on legs projects past the return wall.
   box(g,[.764,1.38,-7.63],[.42,1.46,.71],cabinetFinish(.71,1.46,42))
+  cabinetStand(g,[.61,.91],-7.39,.06,.66,steel)
+  cabinetStand(g,[.61,.91],-7.89,.06,.66,steel)
+  cabinetHardware(g,[.764,1.38,-7.63],{width:.42,height:1.46,depth:.71,door:.381},cabinetFinish(.39,.3,77),steel,rust)
   for(const x of [.61,.91]) {
-    rod(g,[x,.06,-7.39],[x,.72,-7.39],.029,steel)
     wire(g,[[x,2.05,-7.6],[x,2.28,-7.61],[1.24,2.68,-7.69]],.023)
   }
   box(g,[.767,1.39,-7.259],[.39,1.41,.024],cabinetFinish(.39,1.41,19))

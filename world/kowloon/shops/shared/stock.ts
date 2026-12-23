@@ -23,31 +23,44 @@ export function noodleTray(g:T.Group) {
   tray.rotation.y=.07
   g.add(tray)
   box(tray,[0,.009,0],[.67,.018,.484],wood)
+  // Boards lapped at the corners, with a rounded top edge rubbed smooth and two battens underneath.
   for(const s of [-1,1]){
-    box(tray,[.33*s,.043,0],[.012,.05,.48],wood)
-    box(tray,[0,.043,.235*s],[.647,.05,.012],wood)
+    box(tray,[.33*s,.04,0],[.014,.046,.488],wood)
+    box(tray,[0,.04,.237*s],[.646,.046,.014],wood)
+    rod(tray,[.33*s,.064,-.244],[.33*s,.064,.244],.008,wood,10)
+    rod(tray,[-.337,.064,.237*s],[.337,.064,.237*s],.008,wood,10)
+    box(tray,[.21*s,-.008,0],[.045,.016,.49],wood)
+    for(const t of [-1,1]) for(const y of [.028,.052])
+      rod(tray,[.337*s,y,.222*t],[.34*s,y,.222*t],.0035,'#3a3028',6)
   }
   const r=random(357)
-  const noodle=new T.MeshStandardMaterial({color:'#e1bf77',roughness:.91})
+  const noodle=['#e1bf77','#ead090','#d3ab62'].map(color=>new T.MeshStandardMaterial({color,roughness:.78}))
+  // Each nest is one long hank wound by hand: several thin strands that wander and cross, with loose ends.
   for(let i=0;i<6;i++){
-    const path:T.Vector3[]=[]
-    for(let j=0;j<=144;j++){
-      const a=j*Math.PI/6, radius=.061+.013*Math.sin(a*1.07)+r()*.006
-      path.push(new T.Vector3(radius*Math.cos(a)*1.15,.024+j*.00034+.005*Math.sin(a*2.2),radius*Math.sin(a)))
-    }
-    const nest=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),216,.0035,5),noodle)
+    const whole=i===1 || i===5
+    const nest=new T.Group()
     nest.name='noodle-nest'
-    nest.userData.whole=i===1 || i===5
-    if(!nest.userData.whole){
-      const indices=nest.geometry.index!
-      const kept:number[]=[]
-      for(let j=0;j<indices.count;j+=3){
-        const p=nest.geometry.attributes.position
-        const k=indices.getX(j)
-        if(p.getX(k)<Math.abs(p.getZ(k))*1.6)
-          kept.push(k,indices.getX(j+1),indices.getX(j+2))
+    nest.userData.whole=whole
+    for(let n=0;n<9;n++){
+      const path:T.Vector3[]=[], start=r()*7, size=.045+.027*r(), cx=(r()-.5)*.022, cz=(r()-.5)*.02
+      for(let j=0;j<=44;j++){
+        const a=start+j*Math.PI/6.5, radius=size+.011*Math.sin(a*2.3+n)+r()*.007
+        path.push(new T.Vector3(cx+radius*Math.cos(a)*1.15,.022+n*.0042+.006*Math.sin(a*3.1+n*2)+j*.0001,cz+radius*Math.sin(a)))
       }
-      nest.geometry.setIndex(kept)
+      // A loose end trails out of the top of the hank.
+      const end=path[path.length-1]
+      path.push(end.clone().multiplyScalar(1.22).setY(end.y-.008),end.clone().multiplyScalar(1.36).setY(.022))
+      const strand=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),150,.00235,4),noodle[n%3])
+      if(!whole){
+        // The served hanks are part eaten: a wedge is missing from one side.
+        const indices=strand.geometry.index!, p=strand.geometry.attributes.position, kept:number[]=[]
+        for(let j=0;j<indices.count;j+=3){
+          const k=indices.getX(j)
+          if(p.getX(k)<Math.abs(p.getZ(k))*1.6) kept.push(k,indices.getX(j+1),indices.getX(j+2))
+        }
+        strand.geometry.setIndex(kept)
+      }
+      nest.add(strand)
     }
     nest.position.set((i%3-1)*.207,0,(i<3?-.098:.098)+.009*r())
     nest.rotation.y=r()*.8

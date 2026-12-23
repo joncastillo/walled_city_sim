@@ -223,6 +223,18 @@ function redNotice(o: T.Group) {
 }
 
 // A chalked lot number on a blue-grey painted plate, drawn in the cutout's 580 by 360 pixels.
+// Cut a ragged, chipped outline into a painted canvas.
+function tornEdge(c: CanvasRenderingContext2D, w: number, h: number, bite: number, seed: number) {
+  const r = random(seed)
+  c.globalCompositeOperation = 'destination-out'
+  for (const [length, at] of [[w, (t: number) => [t, 0]], [w, (t: number) => [t, h]], [h, (t: number) => [0, t]], [h, (t: number) => [w, t]]] as const)
+    for (let t = 0; t < length; t += 3) {
+      const [x, y] = at(t)
+      c.beginPath(); c.arc(x, y, 1 + bite * (.25 + r() * .5 + (r() < .04 ? r() * 2 : 0)), 0, 7); c.fill()
+    }
+  for (let i = 0; i < 90; i++) { c.beginPath(); c.arc(r() * w, r() * h, r() * r() * 4, 0, 7); c.fill() }
+  c.globalCompositeOperation = 'source-over'
+}
 function chalkNumber(o: T.Group) {
   const map = canvasMap(580, 360, c => {
     const r = random(95)
@@ -276,9 +288,28 @@ function chalkNumber(o: T.Group) {
     c.filter = 'none'
     speckle(c, 580, 360, 500, 97, 'rgba(78,90,118,.6)')
     speckle(c, 580, 360, 60, 98, 'rgba(214,212,200,.25)')
+    // A brushed patch, not a plate: its edges run out unevenly onto the plaster.
+    tornEdge(c, 580, 360, 9, 131)
   })
   sheet(o, map, .36, .225, 0, 0, .006)
-  sheet(o, canvasMap(64, 24, c => { c.fillStyle = '#d5d8d0'; c.fillRect(0, 0, 64, 24) }), .234, .06, .063, -.117, .008)
+  // Brush ridges and chalk stand proud of the plaster.
+  const patch = (o.children[o.children.length - 1] as T.Mesh).material as T.MeshStandardMaterial
+  patch.bumpMap = map; patch.bumpScale = 2.5
+  // What is left of a pasted slip under the patch: its print washed out, its corners torn away. The wording is invented.
+  const slip = canvasMap(468, 120, c => {
+    const r = random(132)
+    c.fillStyle = '#b9b29a'; c.fillRect(0, 0, 468, 120)
+    for (let i = 0; i < 70; i++) { const x = r() * 468, y = r() * 120, R = 8 + r() * 40, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(104,84,48,.3)' : 'rgba(226,222,206,.4)'); g.addColorStop(1, 'rgba(150,140,110,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    c.fillStyle = 'rgba(96,36,24,.5)'; c.textAlign = 'center'; c.font = 'bold 54px ' + han
+    c.fillText('\u{6c34}\u{96fb}\u{7dad}\u{4fee}', 222, 72)
+    c.font = '26px Arial'; c.fillStyle = 'rgba(40,36,30,.55)'; c.fillText('3-82 6174', 236, 104)
+    speckle(c, 468, 120, 700, 133, 'rgba(70,58,36,.35)')
+    speckle(c, 468, 120, 260, 134, 'rgba(232,228,214,.5)')
+    tornEdge(c, 468, 120, 14, 135)
+  })
+  const paper = new T.Group()
+  paper.position.set(.063, -.117, .009); paper.rotation.z = -.035; o.add(paper)
+  sheet(paper, slip, .234, .06, 0, 0, 0)
 }
 
 // The finish of the wall a study sits on, found by looking, so a window takes its colour wherever it is put.
