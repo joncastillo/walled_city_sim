@@ -131,17 +131,36 @@ input {
   text-shadow: none;
 }
 #working[hidden] { display: none }
+#working .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px }
 #working .crew {
+  flex: 1;
   color: #9fe0b0;
   font-weight: 600;
   text-shadow: 0 1px 4px #000;
 }
+#working .crew:empty { display: none }
+#working .toggle {
+  position: static;
+  transform: none;
+  pointer-events: auto;
+  padding: 3px 9px;
+  border: 1px solid #ffe9cc48;
+  border-radius: 10px;
+  background: #101818cc;
+  color: #ffcf93;
+  font: 11px system-ui;
+}
+#working .feed { display: grid; gap: 6px }
+#working .feed[hidden] { display: none }
 .bubble {
   display: flex;
   gap: 9px;
   align-items: flex-start;
-  animation: bubble-in .35s ease-out;
+  animation: bubble-in .7s ease-out;
+  transition: opacity .7s;
 }
+.bubble:nth-child(3) { opacity: .82 }
+.bubble:nth-child(4) { opacity: .62 }
 .bubble .face {
   flex: none;
   width: 36px;
@@ -185,8 +204,8 @@ input {
   color: #f4efe2;
 }
 .bubble .when { margin-left: auto; color: #9aa6a2; font-size: 10.5px; white-space: nowrap }
-@keyframes bubble-in { from { opacity: 0; transform: translateY(5px) } }
-@media (prefers-reduced-motion: reduce) { .bubble { animation: none } }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(-10px) } }
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; transition: none } }
 @media (pointer: coarse), (max-width: 600px) {
   #working { font-size: 11px; margin-bottom: 8px }
   .bubble .face { width: 28px; height: 28px }

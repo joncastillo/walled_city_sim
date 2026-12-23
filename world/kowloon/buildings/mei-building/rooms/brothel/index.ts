@@ -12,17 +12,6 @@ export const brothel: Fitting = {
     [4.56, 4.9, 2.42, 2.5], [5.75, 6.75, 2.42, 2.5], [4.56, 4.64, 2.5, 3.83],
   ],
   doors: [[2, 2.85, 1.58, 1.66], [4.1, 4.95, 1.58, 1.66], [.95, 1.8, 2.42, 2.5], [4.9, 5.75, 2.42, 2.5]],
-  // The small back room behind the stair, 2.28 by 2 m: a spare cot under the high window, the washstand and a
-  // thermos by the east wall, dresses and bags hung up out of the way. The doorway and the floor inside it stay clear.
-  corner: [
-    ['ironbed2', .95, .43, 'n', 1.85, .82],
-    ['stool', 2.07, .3, 'n', .3, .3, 0, 'brstool'],
-    ['dresses', 0, 1.45, 'w', 0, 0, 0, 'brdresses'],
-    ['washstand', 2.28, 1.12, 'e', .4, .5, 0, 'brwashstand'],
-    ['bags', 2.28, 1.12, 'e', 0, 0, 0, 'brbags'],
-    ['kettlestand', 1.93, 2, 's', .55, .4, 0, 'brkettle'],
-    ['wallclock', .42, 0, 'n', 0, 0, 0, 'brclock'],
-  ],
   items: [
     // The two north rooms follow the drawing's pair: a tall glass and stand in one, the round mirror in the other.
     ['boothwest', 2.39, 0.79, 'n', 0, 0],
