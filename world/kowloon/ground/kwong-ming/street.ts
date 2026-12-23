@@ -28,7 +28,7 @@ import { pavingSteps } from './paving-steps'
 import { noodleFront } from '../../shops/noodle'
 import { overhangs } from './overhangs'
 import { massing } from './massing'
-import { waterRuns, pipeReturns } from './end-runs'
+import { waterRuns, pipeReturns, waterValves } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { tangles } from './tangles'
 import { heavyWiring } from './heavy-wiring'
@@ -174,7 +174,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
       const p = pipe(20, radius, finish)
       p.position.set(x,y,-12)
       hangPipe(p, radius, 3.31)
-      about(shell, 'lane-water-main', () => pipeReturns(shell,i))
+      about(shell, 'lane-water-main', () => { pipeReturns(shell,i); waterValves(shell,i) })
       shell.add(tag(p, 'lane-water-main'))
     }
   }

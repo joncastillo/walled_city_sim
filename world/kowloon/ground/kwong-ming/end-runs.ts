@@ -1,7 +1,7 @@
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { junctionBox } from '../../../../components/electrical/junction-box'
-import { box, rod, wire } from '../../../../engine/objects'
+import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { laneEnd, laneStart } from '../../survey/map'
 
@@ -15,7 +15,7 @@ export function pipeReturns(g:T.Group,i:number) {
   const {x,y,radius,finish}=waterRuns[i]
   const collar=aged('#705840'), metal=aged(finish)
   const z=laneEnd-.18-.31*i
-  wire(g,[[x,y,laneEnd],[x,y,z+.11],[x-.05,y,z+.03],[x-.16,y,z],[-1.55,y,z]],radius,metal)
+  bore(g,[[x,y,laneEnd],[x,y,z+.11],[x-.05,y,z+.03],[x-.16,y,z],[-1.55,y,z]],radius,metal)
   rod(g,[-1.507,y,z],[-1.41,y,z],radius*1.38,collar,14)
   rod(g,[x,y,laneEnd+.04],[x,y,laneEnd-.02],radius*1.21,collar,14)
 
@@ -24,7 +24,7 @@ export function pipeReturns(g:T.Group,i:number) {
     rod(g,[x,y,laneStart+.05],[x,y,laneStart+.079],radius*1.1,metal,6)
   } else {
     const bend=laneStart+.29+.3*i
-    wire(g,[[x,y,laneStart],[x,y,bend-.08],[x,y+.024,bend-.023],
+    bore(g,[[x,y,laneStart],[x,y,bend-.08],[x,y+.024,bend-.023],
       [x,y+.09,bend],[x,3.23,bend]],radius,metal)
     rod(g,[x,3.14,bend],[x,3.19,bend],radius*1.45,collar,16)
   }
@@ -34,7 +34,7 @@ export function pipeReturns(g:T.Group,i:number) {
   // A separate lift line climbs beside the blank strip between windows.
   const at=-10.48
   rod(g,[x,y,at-.06],[x,y,at+.06],.078,collar,14)
-  wire(g,[[x,y,at],[x,3.12,at],[-.723,3.29,at],[-.768,3.55,at]],.036,metal)
+  bore(g,[[x,y,at],[x,3.12,at],[-.723,3.29,at],[-.768,3.55,at]],.036,metal)
   rod(g,[-.768,3.55,at],[-.768,8.94,at],.036,metal,14)
   for(const height of [3.73,6.45,8.94]){
     rod(g,[-.768,height,at],[-.93,height,at],.022,metal,10)
@@ -42,6 +42,42 @@ export function pipeReturns(g:T.Group,i:number) {
     rod(g,[-.875,height,at],[-.904,height,at],.051,collar,12)
   }
   for (const part of g.children.slice(lift)) tag(part, 'lane-lift-line')
+}
+
+// A pipe bent through its points, round enough to stand under. wire() is for flex.
+function bore(g:T.Group,points:XYZ[],radius:number,material:T.Material) {
+  const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
+  g.add(new T.Mesh(new T.TubeGeometry(path,points.length*14,radius,16),material))
+}
+
+// Screwed gate valves on each main: hexagon unions, a bonnet and a painted handwheel turned where a hand can reach.
+export function waterValves(g:T.Group,i:number) {
+  const {x,y,radius}=waterRuns[i]
+  const brass=new T.MeshStandardMaterial({color:'#7d6637',roughness:.45,metalness:.75})
+  const paint=new T.MeshStandardMaterial({color:['#7a261c','#2f5a46','#7a261c'][i],roughness:.55,metalness:.3})
+  for(const z of [-3.3-i*.34,-7.9-i*.28]){
+    for(const s of [-1,1]) rod(g,[x,y,z+s*.038],[x,y,z+s*.068],radius*1.34,brass,6)
+    const body=new T.Mesh(new T.SphereGeometry(radius*1.5,16,12),brass)
+    body.position.set(x,y,z)
+    body.scale.set(1,1,.9)
+    rod(g,[x,y,z-.04],[x,y,z+.04],radius*1.12,brass,16)
+    const valve=new T.Group()
+    valve.position.set(x,y,z)
+    // Stem toward the lane and down.
+    valve.rotation.z=-2.2+i*.12
+    const reach=radius*1.5
+    rod(valve,[0,reach*.6,0],[0,reach+.025,0],radius*.62,brass,6)
+    rod(valve,[0,reach+.025,0],[0,reach+.062,0],.008,brass,8)
+    const wheel=new T.Mesh(new T.TorusGeometry(.046,.0068,8,28),paint)
+    wheel.rotation.x=Math.PI/2
+    wheel.position.y=reach+.058
+    valve.add(wheel)
+    for(let k=0;k<3;k++){
+      const a=k*Math.PI/3
+      rod(valve,[-.044*Math.cos(a),reach+.058,-.044*Math.sin(a)],[.044*Math.cos(a),reach+.058,.044*Math.sin(a)],.0045,paint,6)
+    }
+    g.add(body,valve)
+  }
 }
 
 export const trunkX=.79
