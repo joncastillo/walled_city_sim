@@ -942,7 +942,7 @@
     "expression": "warm and curious",
     "en": "Somewhere at the end of this is a lamp, a fan or a noodle machine. One lane feeds homes and factories together.",
     "yue": "呢條線尾可能係燈、風扇或者製麵機。一條巷同時養住屋企同工場。",
-    "tl": "Sa dulo nito, may ilaw, bentilador o makina ng pansit. Iisang eskinita ang nagsusuplay ng kuryente sa mga bahay at pabrika.",
+    "tl": "Sa dulo nito, may ilaw, electric fan o makina ng pansit. Iisang eskinita ang nagsusuplay ng kuryente sa mga bahay at pabrika.",
     "de": "Irgendwo am Ende von diesem Kabel hängt eine Lampe, ein Ventilator oder eine Nudelmaschine. Eine einzige Gasse versorgt Wohnungen und Fabriken zugleich.",
     "fr": "Quelque part au bout de ce fil, il y a une lampe, un ventilateur ou une machine à nouilles. Une seule ruelle alimente à la fois des logements et des fabriques.",
     "es": "En algún lugar, al final de este cable, hay una lámpara, un ventilador o una máquina de fideos. Un solo callejón alimenta casas y fábricas a la vez.",
@@ -3008,7 +3008,7 @@
     "expression": "fond and playful",
     "en": "Dead fans and radios have a second life here, because somewhere upstairs a man can mend anything.",
     "yue": "壞風扇壞收音機喺度有第二生命，樓上總有個師傅乜都整得返。",
-    "tl": "May ikalawang buhay dito ang mga sirang bentilador at radyo, dahil may lalaki sa itaas na kayang kumpunihin ang kahit ano.",
+    "tl": "May ikalawang buhay dito ang mga sirang electric fan at radyo, dahil may lalaki sa itaas na kayang kumpunihin ang kahit ano.",
     "de": "Kaputte Ventilatoren und Radios bekommen hier ein zweites Leben, denn irgendwo oben gibt es einen Mann, der alles reparieren kann.",
     "fr": "Les ventilateurs et les radios morts ont une deuxième vie ici, parce que quelque part dans les étages un homme sait tout réparer.",
     "es": "Los ventiladores y radios muertos tienen aquí una segunda vida, porque en algún piso de arriba hay un señor que arregla lo que sea.",
@@ -3326,7 +3326,7 @@
     "expression": "warm and curious",
     "en": "A shop one room deep. The back corner is rounded, and the shelves bend round with it.",
     "yue": "呢間舖得一間房咁深。後面個牆角係圓嘅，啲層架跟住佢彎埋去。",
-    "tl": "Tindahang isang silid lang ang lalim. Pabilog ang sulok sa likod, at sumusunod sa kurba ang mga istante.",
+    "tl": "Tindahang isang silid lang ang lalim. Pabilog ang sulok sa likod, at sumusunod sa kurba ang mga estante.",
     "source": "view"
    },
    {
@@ -3574,7 +3574,7 @@
     "expression": "warm and curious",
     "en": "A narrow store lit by one tube: white shelves, a glass counter, and snacks clipped to a frame overhead.",
     "yue": "一間窄窄嘅士多，得一支光管照住：白色層架、玻璃櫃枱，頭頂個架仔夾滿零食。",
-    "tl": "Makitid na tindahang iisang fluorescent ang ilaw: puting istante, salaming counter, at mga sitsiryang nakaipit sa frame sa itaas.",
+    "tl": "Makitid na tindahang iisang fluorescent ang ilaw: puting estante, salaming counter, at mga sitsiryang nakaipit sa frame sa itaas.",
     "source": "view"
    },
    {
@@ -3681,7 +3681,7 @@
     "expression": "warm and curious",
     "en": "Shelves of bottles under a red Coca-Cola board, with bags of salt hung on the post beside them.",
     "yue": "一個個層架擺滿樽，上面有塊紅色可口可樂牌，隔籬條柱吊住幾包鹽。",
-    "tl": "Mga istante ng bote sa ilalim ng pulang karatulang Coca-Cola, at mga supot ng asin na nakasabit sa poste sa tabi.",
+    "tl": "Mga estante ng bote sa ilalim ng pulang karatulang Coca-Cola, at mga supot ng asin na nakasabit sa poste sa tabi.",
     "source": "view"
    },
    {
@@ -3755,7 +3755,7 @@
     "expression": "warm and curious",
     "en": "Brown sacks stacked at the bottom, and white printed rice bags with a red panel piled on top.",
     "yue": "下面疊住啡色麻包袋，上面再堆白色嘅印花米袋，每個都有一格紅色。",
-    "tl": "Mga kayumangging sako sa ilalim, at mga puting sako ng bigas na may pulang tatak na nakapatong sa ibabaw.",
+    "tl": "Mga brown na sako sa ilalim, at mga puting sako ng bigas na may pulang tatak na nakapatong sa ibabaw.",
     "source": "view"
    },
    {
@@ -4141,7 +4141,7 @@
     "expression": "warm and curious",
     "en": "Behind it is somebody's room, maybe with a bunk, a fan and a radio. A whole family can live in not much space.",
     "yue": "入面係人哋間房，可能有碌架床、風扇同收音機。一家人住喺好細嘅地方。",
-    "tl": "Sa likod nito, kuwarto ng kung sino, baka may double-deck, bentilador at radyo. Kayang tumira ng buong pamilya sa kakaunting espasyo.",
+    "tl": "Sa likod nito, kuwarto ng kung sino, baka may double-deck, electric fan at radyo. Kayang tumira ng buong pamilya sa kakaunting espasyo.",
     "de": "Dahinter ist jemandes Zimmer, vielleicht mit einem Etagenbett, einem Ventilator und einem Radio. Eine ganze Familie kann auf wenig Raum leben.",
     "fr": "Derrière, c'est la chambre de quelqu'un, peut-être avec un lit superposé, un ventilateur et une radio. Toute une famille peut vivre dans pas grand-chose.",
     "es": "Detrás está el cuarto de alguien, tal vez con una litera, un ventilador y un radio. Una familia entera puede vivir en muy poco espacio.",
@@ -4321,7 +4321,7 @@
     "expression": "warm and curious",
     "en": "Too many things plugged in upstairs and the fuse gives up. That happens a lot when it is hot and everyone wants a fan.",
     "yue": "樓上插得太多電器就燒保險絲。熱天個個開風扇，成日都咁。",
-    "tl": "Kapag sobra ang nakasaksak sa itaas, napuputol ang piyus. Madalas ito kapag mainit at lahat gustong magbentilador.",
+    "tl": "Kapag sobra ang nakasaksak sa itaas, napuputol ang piyus. Madalas ito kapag mainit at lahat gustong mag-electric fan.",
     "de": "Oben ist zu viel eingesteckt, und die Sicherung gibt auf. Das passiert oft, wenn es heiß ist und alle einen Ventilator wollen.",
     "fr": "Trop d'appareils branchés là-haut, et le fusible lâche. Ça arrive souvent quand il fait chaud et que tout le monde veut un ventilateur.",
     "es": "Demasiadas cosas enchufadas arriba y el fusible se rinde. Pasa mucho cuando hace calor y todos quieren ventilador.",
@@ -6205,7 +6205,7 @@
     "expression": "fond and playful",
     "en": "No plaster, because nobody outside our lane will ever see it, and we are very forgiving.",
     "yue": "冇批灰，反正出面人睇唔到，我哋唔介意。",
-    "tl": "Walang palitada, dahil walang taga-labas ng eskinita namin ang makakakita nito, at hindi naman kami mapintasin.",
+    "tl": "Walang palitada, dahil walang tagalabas ng eskinita namin ang makakakita nito, at hindi naman kami mapintasin.",
     "de": "Kein Putz, weil niemand von außerhalb unserer Gasse sie je sehen wird, und wir sind sehr nachsichtig.",
     "fr": "Pas d'enduit, parce que personne en dehors de notre ruelle ne le verra jamais, et nous, on pardonne beaucoup.",
     "es": "Sin enjarre, porque nadie de fuera de nuestro callejón la va a ver nunca, y nosotros perdonamos mucho.",

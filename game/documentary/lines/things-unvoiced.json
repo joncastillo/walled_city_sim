@@ -21,7 +21,7 @@
     "expression": "fond and playful",
     "en": "I draw faces on the glass when it steams up.",
     "yue": "玻璃起晒霧，我就喺上面畫公仔。",
-    "tl": "Nagdodrowing ako ng mukha kapag umuusok ang salamin.",
+    "tl": "Nagdodrowing ako ng mukha kapag malabo sa singaw ang salamin.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -110,7 +110,7 @@
    "expression": "reading aloud, clear",
    "en": "The calendar says Friday, the seventeenth of March, 1989.",
    "yue": "月曆寫住一九八九年三月十七號，星期五。",
-   "tl": "Nakasulat sa kalendaryo: Biyernes, ika-17 ng Marso, 1989.",
+   "tl": "Nakasulat sa kalendaryo: Biyernes, a-disisiyete ng Marso, 1989.",
    "source": "view; translated from the lettering drawn on it"
   }
  },
@@ -156,7 +156,7 @@
     "expression": "warm and curious",
     "en": "A full bucket is kept for when the water does not come.",
     "yue": "要留定一桶水，驚停水。",
-    "tl": "May nakaipon laging tubig sakaling walang dumating.",
+    "tl": "Laging may nakaipong tubig, sakaling walang dumating.",
     "source": "view"
    },
    {
@@ -256,7 +256,7 @@
    "expression": "reading aloud, clear",
    "en": "Gwong Wing Lau. Kwong Wing Building. Kwong Wing means glory.",
    "yue": "光榮樓。",
-   "tl": "Gwong Wing Lau. Gusaling Kwong Wing. Ang ibig sabihin ng Kwong Wing ay karangalan.",
+   "tl": "Gwong Wing Lau. Gusaling Kwong Wing. Karangalan ang ibig sabihin ng Kwong Wing.",
    "source": "view; translated from the lettering drawn on it"
   },
   "lines": [
@@ -271,7 +271,7 @@
     "expression": "fond and playful",
     "en": "Every building here has a grand name. The grander the name, the narrower the stairs.",
     "yue": "呢度每棟樓都有個好威嘅名。個名越威，條樓梯就越窄。",
-    "tl": "May magarang pangalan ang bawat gusali rito. Habang mas magara ang pangalan, mas makitid ang hagdan.",
+    "tl": "May magarang pangalan ang bawat gusali rito. Kapag mas magara ang pangalan, mas makitid ang hagdan.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -298,7 +298,7 @@
     "expression": "fond and playful",
     "en": "I duck under the wet ones. Sometimes I am not quick enough.",
     "yue": "濕嗰啲我就耷低頭行過。有時都閃唔切。",
-    "tl": "Yumuyuko ako sa ilalim ng basa. Minsan hindi ako umaabot.",
+    "tl": "Yumuyuko ako sa ilalim ng basa. Minsan, hindi ako nakakaiwas.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -318,7 +318,7 @@
     "expression": "fond and playful",
     "en": "It leans toward the lamp as if the lamp were the sun.",
     "yue": "佢成日向住盞燈傾，當咗盞燈係太陽。",
-    "tl": "Nakahilig ito sa ilaw na parang araw.",
+    "tl": "Nakahilig ito sa ilaw na akala mo araw.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -331,14 +331,14 @@
     "expression": "warm and curious",
     "en": "One room that is both a home and a sewing workshop.",
     "yue": "一間房，又係屋企又係車衣舖。",
-    "tl": "Isang silid na bahay at patahian din.",
+    "tl": "Isang kuwarto na bahay at patahian din.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "Piece work at home was how many families earned a little more.",
     "yue": "好多人家都靠喺屋企做外發嘢幫補家用。",
-    "tl": "Maraming pamilya ang kumikita pa sa patahing gawa sa bahay.",
+    "tl": "Dagdag-kita ng maraming pamilya ang por pirasong tahi sa bahay.",
     "source": "view"
    },
    {
@@ -358,14 +358,14 @@
     "expression": "warm and curious",
     "en": "A family room with the table set out for mahjong.",
     "yue": "一間住家，擺開咗張麻雀枱。",
-    "tl": "Sala ng pamilya na nakalatag ang mesa sa mahjong.",
+    "tl": "Sala ng pamilya, nakahanda na ang mesa para sa mahjong.",
     "source": "view"
    },
    {
     "expression": "fond and playful",
     "en": "The tiles clack half the night. Nobody on this floor minds, much.",
     "yue": "啲麻雀劈劈啪啪打到半夜。呢層樓冇乜人介意。",
-    "tl": "Kumakalansing ang mga piyesa hanggang hatinggabi. Halos walang nagrereklamo.",
+    "tl": "Kumakalansing ang mga pitsa hanggang hatinggabi. Halos walang nagrereklamo.",
     "source": "story; Mei is fictional"
    },
    {
@@ -385,7 +385,7 @@
     "expression": "warm and curious",
     "en": "A room where the family finishes small goods at the table.",
     "yue": "一家人圍住張枱趕手作貨嘅房。",
-    "tl": "Silid kung saan tinatapos ng pamilya ang maliliit na gawa sa mesa.",
+    "tl": "Kuwarto kung saan tinatapos ng pamilya ang maliliit na gawa sa mesa.",
     "source": "view"
    },
    {
@@ -399,7 +399,7 @@
     "expression": "fond and playful",
     "en": "Children help after homework. I am very fast, when I feel like it.",
     "yue": "做完功課就幫手。我想做嗰陣好快手。",
-    "tl": "Tumutulong ang mga bata pagkatapos ng takdang-aralin. Mabilis ako kapag gusto ko.",
+    "tl": "Tumutulong ang mga bata pagkatapos ng homework. Mabilis ako kapag gusto ko.",
     "source": "story; Mei is fictional"
    }
   ]
