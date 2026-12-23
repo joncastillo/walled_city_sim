@@ -162,6 +162,11 @@ small and distant things and whatever a wall hides (`reflectGround` in
 `engine/batch-visibility.ts`), and stops a storey above the street. On
 2026-12-23 this took the street from 9,216 draws a frame to 5,698 and an
 upstairs room from 6,646 to 2,480. Register any new mirror the same way.
+The reflection is drawn before the view that shows it, not from inside it
+(`materials/wet.ts`). Drawn from inside, it has its own list of lights and
+Three checks every material again in both passes of every frame. Sight lines
+to nearby things (`engine/pick-index.ts`) skip people beyond the ray's end.
+Together these cut the frame's script time by a third in rain on 2026-12-23.
 
 ## Phone recovery
 
