@@ -2,6 +2,7 @@
 // and rinse under the tap, and looks up at whoever stops. The body comes from washer-motion.json
 // (tools-project/motion/gestures.py); the strokes, the cloth and the greeting are laid over it here.
 import * as T from 'three'
+import { canvasMap } from '../../../materials/canvas-map'
 import { person } from '.'
 import { lookAt, player, type Clip } from './clip'
 import { drinking, mug } from './mug'
@@ -16,11 +17,23 @@ const squeezed = (held: number) => ease((held - 1) / .9) * ease((3.5 - held) / .
 function garment() {
   const along = 18, round = 10
   const geometry = new T.PlaneGeometry(1, 1, along, round)
-  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#c9c3b4', emissive: '#3b372f', roughness: .65, side: T.DoubleSide }))
+  // A wash towel with red bands near its ends, so its folds and twists can be followed.
+  const towel = canvasMap(128, 64, c => {
+    c.fillStyle = '#d2ccbc'
+    c.fillRect(0, 0, 128, 64)
+    c.fillStyle = '#a8382c'
+    for (const x of [12, 108]) c.fillRect(x, 0, 8, 64), c.fillRect(x + (x < 64 ? 11 : -6), 0, 3, 64)
+    c.fillStyle = '#b4ad9b'
+    for (let y = 3; y < 64; y += 9) c.fillRect(0, y, 128, 2)
+  })
+  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map: towel, emissive: '#2a2721', roughness: .8, side: T.DoubleSide }))
   mesh.frustumCulled = false
   // Rewritten every frame, so the batcher must leave it alone.
   geometry.userData.live = true
   const at = geometry.getAttribute('position') as T.BufferAttribute
+  // The points run across the width first, so the pattern's coordinates are laid out to match.
+  const uv = geometry.getAttribute('uv')
+  for (let i = 0; i <= along; i++) for (let j = 0; j <= round; j++) uv.setXY(i * (round + 1) + j, i / along, j / round)
   const span = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(0, 1, 0), p = new T.Vector3()
   // sag: metres the middle hangs. wide: its width lying flat. drop: how far it hangs below the hands.
   // roll: 0 is a sheet, 1 a wrung roll with twist turns along it.
@@ -50,6 +63,10 @@ function garment() {
         // The hanging part falls in pleats and swings behind.
         const low = (1 - roll) * (v + .5)
         p.addScaledVector(side, low * drop * .13 * Math.sin(16 * u + .25 * ripple))
+        // A flick runs down the loose cloth, wider the further from the hands; its hem hangs unevenly and narrower.
+        p.addScaledVector(side, low * low * drop * .11 * Math.sin(7 * v - ripple + 2.5 * u))
+        p.addScaledVector(span, low * drop * .22 * (.5 - u))
+        p.y -= low * drop * .07 * Math.sin(8 * u + .6) * Math.sin(3.1 * u)
         p.addScaledVector(trail, low * (.6 + 1.4 * drop) + .5 * hang * (1 - roll))
         // What would go below the water bunches on it.
         if (p.y < floor) p.y = floor + .004 * Math.sin(29 * u + 11 * v)
@@ -268,7 +285,7 @@ export function washerWoman() {
     const rolled = now.pose === 'wring' ? Math.max(up, had && before.pose === 'wring' ? 1 : 0)
       : now.pose === 'rinse' ? squeezed(t - now.travel) : 0
     const carried = now.pose === 'push' && holding ? held : 0
-    const hanging = now.pose === 'shake' ? .3 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : .2 * carried
+    const hanging = now.pose === 'shake' ? .55 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : .2 * carried
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
       rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
       held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05, dt)
