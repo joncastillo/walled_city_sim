@@ -108,7 +108,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const carry = (side: Side, out = .17, y = .79) => under_(side, own('helper', side === 'L' ? -.148 : .148, y, -out))
 
   // Where the trays change hands: between the maker and the helper, with its long side across the line from her to him.
-  const MEET = v(-.05, .93, -2.32), toHim = v(.687, 0, .726), across = v(toHim.z, 0, -toHim.x)
+  const MEET = v(-.05, .85, -2.32), toHim = v(.687, 0, .726), across = v(toHim.z, 0, -toHim.x)
   const met = (side: number, y = 0, back = 0) => MEET.clone().addScaledVector(across, side).addScaledVector(toHim, back).add(v(0, y, 0))
 
   const tracks: Record<Name, Record<Side, Track>> = { maker: { L: [], R: [] }, helper: { L: [], R: [] }, child: { L: [], R: [] } }
@@ -369,8 +369,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     helper.bones.torso.rotation.x -= .26 * during(t, 26.8, 27.9, .45)
     // Waiting with the empty tray, she shifts from one foot to the other and breathes out.
     const waits = ease((t - 23.6) / .6) * ease((25.8 - t) / .6)
-    helper.bones.hips.position.x += .022 * Math.sin((t - 23.6) * 2.6) * waits
-    helper.bones.torso.rotation.z -= .09 * Math.sin((t - 23.6) * 2.6) * waits
+    helper.bones.hips.position.x += .01 * Math.sin((t - 23.6) * 2.6) * waits
+    helper.bones.torso.rotation.z -= .04 * Math.sin((t - 23.6) * 2.6) * waits
     crew.updateMatrixWorld(true)
     people.helper.arms(t, tracks.helper)
     people.child.arms(t, tracks.child, 0, undefined, true)
