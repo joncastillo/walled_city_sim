@@ -37,7 +37,7 @@ function storedWater() {
       float edge = 0.141 - length(at);
       float gap = length(fromCup) - 0.054;
       float rim = 1.0 - smoothstep(0.0, 0.0035, min(edge, gap));
-      vec2 slope = 0.035 * cos(340.0 * gap) * normalize(fromCup) * exp(-gap * 18.0);
+      vec2 slope = 0.048 * cos(340.0 * gap + 0.7 * sin(72.0 * at.x)) * normalize(fromCup) * exp(-gap * 18.0);
       slope += rim * 0.52 * (edge < gap ? -normalize(at) : normalize(fromCup));
       vec3 n = normalize(normal + mat3(viewMatrix) * vec3(slope.x, 0.0, -slope.y));
       vec3 eye = normalize(vViewPosition);
@@ -53,12 +53,12 @@ function storedWater() {
       vec2 span = vec2(-0.135, -0.092) - 0.113 * lean;
       float along = clamp(dot(at - handle, span) / max(dot(span, span), 0.0001), 0.0, 1.0);
       float stick = length(at - handle - along * span) - 0.012;
-      float blue = 1.0 - smoothstep(-0.002, 0.004, min(cup, stick));
-      float shine = smoothstep(0.925, 1.0, dot(ray, normalize(vec3(0.42, 1.0, -0.32))));
+      float blue = 1.0 - smoothstep(-0.009, 0.008, min(cup, stick));
+      float shine = smoothstep(0.986, 1.0, dot(ray, normalize(vec3(0.42, 1.0, -0.32))));
       shine *= 1.0 - blue;
-      outgoingLight += vec3(0.54, 0.63, 0.68) * (fresnel + shine * 0.34 + rim * 0.055);
-      outgoingLight = mix(outgoingLight, vec3(0.018, 0.069, 0.112), blue);
-      diffuseColor.a = min(0.94, 0.14 + fresnel + shine * 0.27 + rim * 0.19 + blue * 0.21);
+      outgoingLight += vec3(0.54, 0.63, 0.68) * (fresnel + shine * 0.23 + rim * 0.055);
+      outgoingLight = mix(outgoingLight, vec3(0.028, 0.102, 0.176), 0.82 * blue);
+      diffuseColor.a = min(0.94, 0.086 + fresnel + shine * 0.16 + rim * 0.19 + blue * grazing * 0.33);
       #include <opaque_fragment>
     `)
   }
