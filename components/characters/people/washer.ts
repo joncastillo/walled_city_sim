@@ -4,6 +4,7 @@
 import * as T from 'three'
 import { person } from '.'
 import { lookAt, player, type Clip } from './clip'
+import { drinking, mug } from './mug'
 import motion from './washer-motion.json'
 import plan from './washer-plan.json'
 
@@ -105,30 +106,12 @@ function stool() {
   return g
 }
 
-// An enamel mug of tea on an upturned crate beside the stool, for the rest between loads.
+// A mug of tea on an upturned crate beside the stool, for the rest between loads.
 function tea() {
-  const enamel = new T.MeshStandardMaterial({ color: '#efeee8', emissive: '#33322e', roughness: .35, side: T.DoubleSide })
-  const blue = new T.MeshStandardMaterial({ color: '#2f4a7a', roughness: .4 })
   const crate = new T.Mesh(new T.BoxGeometry(.2, .3, .2), new T.MeshStandardMaterial({ color: '#8a6238', roughness: .9 }))
   crate.position.set(.4, .15, -.08)
-  const mug = new T.Group()
-  const wall = new T.Mesh(new T.CylinderGeometry(.042, .038, .09, 16, 1, true), enamel)
-  const base = new T.Mesh(new T.CircleGeometry(.038, 16).rotateX(Math.PI / 2), enamel)
-  base.position.y = -.045
-  const rim = new T.Mesh(new T.TorusGeometry(.042, .005, 6, 16).rotateX(Math.PI / 2), blue)
-  rim.position.y = .045
-  const ear = new T.Mesh(new T.TorusGeometry(.026, .006, 6, 14), enamel)
-  ear.position.x = .05
-  mug.add(wall, base, rim, ear)
-  return { crate, mug, place: new T.Vector3(.4, .347, -.08) }
+  return { crate, mug: mug(), place: new T.Vector3(.4, .347, -.08) }
 }
-// Seconds into the rest: the hand goes to the mug, lifts it, tips it to the mouth, and sets it back.
-const drinking = (t: number) => ({
-  reach: ease((t - .1) / .8) * ease((4.4 - t) / .5),
-  lift: ease((t - 1) / .9) * ease((3.7 - t) / .8),
-  tip: ease((t - 1.8) / .4) * ease((3 - t) / .4),
-  held: t > .95 && t < 3.72,
-})
 
 export function washerWoman() {
   const self = person('mum', { top: '#3f6f9f', bottom: '#35363d' })

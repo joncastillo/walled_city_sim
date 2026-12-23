@@ -6,6 +6,7 @@ import { living } from './live'
 import { rod } from './seated'
 import { brushHead, steel, fibre } from './things'
 import type { Clip } from '../people/clip'
+import { drinking, mug } from '../people/mug'
 import type { PersonName } from '../people'
 import a from './brush-a-motion.json'
 import b from './brush-b-motion.json'
@@ -57,7 +58,9 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
     // The threader's brush, filling with each tuft drawn through, and the finished ones stacked beside it.
     const filling = brushHead(), finished = [brushHead(), brushHead()]
     finished.forEach((brush, i) => brush.position.set(-.25, .775 + i * .05, .36))
-    if (role === 'a') g.add(filling, ...finished)
+    // Their tea, drunk when they ease their back.
+    const cup = mug(), saucer = new T.Vector3(-.33, .803, .22)
+    if (role === 'a') g.add(filling, cup, ...finished)
     // The tufts on a brush head, a row at a time from one end.
     const tufts = (brush: T.Group) => brush.children.slice(1).sort((x, y) => x.position.x - y.position.x)
     const planted = tufts(filling), standing = tufts(own)
@@ -101,7 +104,15 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
           right.y += .05 * Math.max(0, Math.sin(beatTime * 3)) * work
           right.x += .03 * Math.sin(beatTime * 2) * work
         }
-        if (now.beat === 'ease') {
+        if (now.beat === 'ease' && role === 'a') {
+          const d = drinking(t)
+          // Model space faces the other way from the group. The wrist stays behind what the fingers hold.
+          right.lerp(q.set(-saucer.x + .02, saucer.y + .03, -saucer.z + .075), d.reach)
+          self.model.worldToLocal(bones.head.localToWorld(q.set(.055, .022, -.152)))
+          right.lerp(q, d.lift)
+          bones.head.rotateX(.22 * d.tip)
+          self.model.updateMatrixWorld(true)
+        } else if (now.beat === 'ease') {
           right.x += .03 * Math.sin(beatTime * 4) * work
           right.y += .012 * Math.cos(beatTime * 4) * work
         }
@@ -113,13 +124,21 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       bones.torso.rotateX(.05 * laugh * (1 + Math.sin(time * 13 + phase)) + .012 * Math.sin(time * 1.6 + phase))
       if (beat === 'chat' && !talking) bones.head.rotateX(-.09 * Math.max(0, Math.sin(t * 4.3)))
       self.close('L', .6)
-      self.close('R', beat === 'chat' || beat === 'ease' ? .25 : .7)
+      self.close('R', beat === 'ease' && role === 'a' ? .25 + .5 * drinking(t).reach : beat === 'chat' || beat === 'ease' ? .25 : .7)
       self.update(time, dt, Math.max(laugh, beat === 'give' || beat === 'giveBack' ? .5 : .12))
       if (talking) face({ aa: .3 * Math.max(0, Math.sin(time * 10)) * ease(Math.sin(time * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(time * 7)) })
       if (laugh > .1) face({ aa: .4 * laugh })
       g.updateMatrixWorld(true)
       palm('L', L)
       palm('R', R)
+
+      const sip = beat === 'ease' && role === 'a' ? drinking(t) : null
+      cup.position.copy(saucer)
+      cup.rotation.set(0, 0, 0)
+      if (sip?.held) {
+        palm('R', cup.position)
+        cup.rotation.x = -1 * sip.tip
+      }
 
       // The passed head: with A until B's fingers meet theirs, with B until it goes back.
       const gets = start('give') + 1.3, returns = start('giveBack') + 1.3
