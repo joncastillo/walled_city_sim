@@ -4,6 +4,7 @@ import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { tag } from '../../../engine/tag'
 import { wearPaint, wearSheet } from './paper-wear'
+import { claimed } from './wall-claims'
 
 // Pasted posters and painted graffiti on lane and road faces, as small alpha-cut canvas decals (study-0, study-4, moma96,
 // blue5, city3). All text is made up. The Low tier gets fewer sheets and fewer variants, and every sheet is shared by material
@@ -89,6 +90,9 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
   const clear = (u: number) => face.opening !== undefined && Math.abs(u) < face.opening / 2 + .3
   const put = (list: T.MeshLambertMaterial[], ids: string[], i: number, u: number, y: number, w: number, h: number, out: number, tilt = 0) => {
     const d = tag(new T.Mesh(new T.PlaneGeometry(w, h), list[i]), ids[i])
+    // Not across a door or window already built there.
+    const ends = [-w / 2, w / 2].map((v, k) => { const [ex, ez] = face.at(u + v, out); return new T.Vector3(ex, y + (k ? h : -h) / 2, ez) })
+    if (claimed(new T.Box3().setFromPoints(ends).expandByScalar(-.1))) return
     const [x, z] = face.at(u, out)
     d.position.set(x, y, z)
     d.rotation.set(0, face.yaw, tilt)

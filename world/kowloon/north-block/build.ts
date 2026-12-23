@@ -163,6 +163,7 @@ export function northBlock(fittings: Promise<void>[]) {
   ]
   const detail = new T.Group()
   const decals: T.Mesh[] = [], cooler = windowAircons(low)
+  const units: T.Box3[] = []
   const tubes: T.Mesh[] = []
   const piles: T.Group[] = []
 
@@ -203,7 +204,6 @@ export function northBlock(fittings: Promise<void>[]) {
       const lit = Math.min(street ? 11 : 8, height / storey)
       // A face with a shop in it keeps its ground floor for the shop.
       const shopHere = mine.some(s => s.edge === i)
-      wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: shopHere ? L : street ? Math.min(L - .8, 3.4) : undefined })
       // Ground floor: gated openings on the road, doors and shutters on the alley. Shop faces are left to the shop.
       if (shopHere) { /* the shop builds its own front */ } else if (street) {
         const w = Math.min(L - .8, 3.4)
@@ -259,6 +259,8 @@ export function northBlock(fittings: Promise<void>[]) {
           if (u - 2.2 > -L / 2 + .6) groundWindow(soup, { at, yaw, u: u - 2.2, y: 1.5, seed: 0, dark, bars })
         }
       }
+      // Bills go up after the doors and windows, so none is pasted across one.
+      wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: shopHere ? L : street ? Math.min(L - .8, 3.4) : undefined })
       // Upper floors: barred windows every 2.4 m, rails along the road side, an air conditioner here and there.
       for (let f = 1; f < lit; f++) {
         for (let u = -L / 2 + 1.2; u < L / 2 - .5; u += 2.4) {
@@ -279,6 +281,7 @@ export function northBlock(fittings: Promise<void>[]) {
             if (!throughBoard(bounds) && ![...boardSpaces, ...arms].some(b => b.intersectsBox(bounds))) {
               fittedCooler = true
               decals.push(unit)
+              units.push(bounds)
               soup.box(dark, x, y, z, 1.15, 1.1, .08, yaw)
               const [tx, tz] = at(u, .0875)
               soup.box('#716857', tx, y + .2, tz, 1.15, .56, .025, yaw)
@@ -399,7 +402,9 @@ export function northBlock(fittings: Promise<void>[]) {
       for (let k = 0; k < L / 3.2; k++) {
         const u = -L / 2 + 1 + r() * (L - 2), [x, z] = at(u, .07)
         const pipe = new T.CylinderGeometry(.04 + r() * .03, .04 + r() * .03, height * .9, 6), paintOf = r() < .6 ? rust : '#7b7d78'
-        if (!shopHere) soup.add(pipe, paintOf, x, height * .45, z, 0) // None across a shop front.
+        // None across a shop front, or through an air cooler.
+        const throughUnit = units.some(b => x > b.min.x - .07 && x < b.max.x + .07 && z > b.min.z - .07 && z < b.max.z + .07)
+        if (!shopHere && !throughUnit) soup.add(pipe, paintOf, x, height * .45, z, 0)
       }
       // Thick black hoses climb road and cross lane walls (fittings.ts); the road ones keep clear of the shop opening.
       if (L > 2.5 && !shopHere) wallHoses(soup, at, yaw, L, li * 97 + i * 13 + 5, street ? 14 : 9, street ? .1 : .03, street ? Math.min(L - .8, 3.4) / 2 + .3 : 0, low)
