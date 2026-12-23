@@ -47,6 +47,10 @@ Run `npm run review:progress -- --record .local/batch.json` after claims,
 captures and reviews. Keep the view name for matching cameras. Omit missing
 scores. `max` is 5 when left out. Send `"max": 100` with a score out of 100,
 or the command stops with `Score outside scale`. Check that it succeeded.
+
+For work from a rented machine, set `shot.by` to the worker, such as
+`vast-67472961-2` for its second card. The page shows it under the picture.
+
 Before work starts, post every object in scope as Pending, one
 entry each. Use Pending for blocked work. Use Done only after the scoped
 check passes and the work is merged to origin main.
