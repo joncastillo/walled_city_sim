@@ -79,7 +79,7 @@ function towel(g: T.Group, x: number, y: number, z: number, style: number, width
     if (style === 0) {
       const crease = Math.sin(12 * u + .46 * v) + .34 * Math.cos(23 * u - .81 * v)
       const hang = drop * (row < 14 ? .78 : 1) + .018 * u + .003 * crease
-      pos.setXYZ(i, width * u * (1 - .085 * v) + .006 * v,
+      pos.setXYZ(i, width * u * (1 - .085 * v) + .006 * v + .004 * Math.sin(7 * v + 6 * u) * v,
         .0135 * Math.sin(angle) - hang * v,
         -.0135 * Math.cos(angle) + v * (.014 * crease + .006))
       continue
