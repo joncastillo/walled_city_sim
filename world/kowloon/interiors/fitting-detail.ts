@@ -55,6 +55,13 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.19, .46, .012], skin('#b8b4a6', .95), [.38, 1.48, .045], [0, -.28, .03])
     box(g, [.19, .03, .004], skin('#8a2f28', .9), [.38, 1.3, .054], [0, -.28, .03])
   },
+  stool(g) {
+    const bounds = new T.Box3().setFromObject(g), size = bounds.getSize(new T.Vector3()), mid = bounds.getCenter(new T.Vector3())
+    const r = Math.min(size.x, size.z) / 2, top = bounds.max.y, wood = skin('#5c3a22', .55)
+    ring(g, r * .93, .011, skin('#8a6238', .4), [mid.x, top - .012, mid.z])
+    ring(g, r * .7, .009, wood, [mid.x, bounds.min.y + size.y * .3, mid.z])
+    for (const a of [Math.PI / 4, -Math.PI / 4]) box(g, [r * 1.35, .018, .018], wood, [mid.x, bounds.min.y + size.y * .48, mid.z], [0, a, 0])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
