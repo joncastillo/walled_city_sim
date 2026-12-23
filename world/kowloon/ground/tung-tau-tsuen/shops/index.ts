@@ -15,6 +15,7 @@ import { kerb } from '../../../../../components/street/kerb'
 import { laneDash } from '../../../../../components/street/kerb/lane-line'
 import { taxi } from '../../../../../components/vehicles/taxi'
 import { slatCrate } from '../../../../../components/props/slat-crate'
+import { produceTray } from '../../../../../components/street/market-stall/wares'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
   distantStreet(g)
@@ -96,6 +97,10 @@ function drain(g: T.Group, x: number, z: number) {
   }
 }
 
+const fruit = [
+  [['apple', '\u860b\u679c', '$1'], ['lime', '\u9752\u6ab8', '5\u6beb'], ['pear', '\u96ea\u68a8', '$1'], ['potato', '\u85af\u4ed4', '$2']],
+  [['potato', '\u756a\u85af', '$1'], ['onion', '\u6d0b\u8471', '8\u6beb'], ['lychee', '\u8354\u679d', '$3'], ['apple', '\u860b\u679c', '$1']],
+] as const
 function streetStalls(g: T.Group, metal: T.Material) {
   for (const [i, stall] of stalls.entries()) {
     const x = (stall.west + stall.east) / 2
@@ -120,29 +125,26 @@ function streetStalls(g: T.Group, metal: T.Material) {
     for (const part of g.children.slice(from)) tag(part, 'road-stall-' + (i + 1))
     const goods = g.children.length
     const r = random(682 + i * 31)
-    for (let j = 0; j < 4; j++) {
+    if (i % 2 === 0) for (let j = 0; j < 4; j++) {
+      const [kind, name, price] = fruit[i / 2][j]
+      const tray = produceTray(kind, name, price, i * 7 + j + 1)
+      tray.position.set(x + (j - 1.5) * w * 0.22, 0.875, z + r() * 0.06 - 0.02)
+      tray.rotation.y = (r() - 0.5) * 0.12
+      g.add(tag(tray, 'road-stall-produce'))
+    }
+    if (i % 2) for (let j = 0; j < 4; j++) {
       const xx = x + (j - 1.5) * w * 0.22
       const zz = z + r() * 0.24 - 0.08
       const tray = box(g, [xx, 0.93, zz], [0.36, 0.11, 0.40], '#937951')
       tray.rotation.y = (r() - 0.5) * 0.18
-      if (i === 1 || i === 3) {
-        for (let k = 0; k < 6; k++) {
-          const h = 0.10 + r() * 0.09
-          rod(g, [xx + (k % 3 - 1) * 0.095, 0.985, zz + (k > 2 ? 0.079 : -0.063)],
-            [xx + (k % 3 - 1) * 0.095, 0.985 + h, zz + (k > 2 ? 0.079 : -0.063)],
-            0.03 + r() * 0.011, k % 2 ? '#bab580' : '#857c57', 8)
-        }
-      } else {
-        const produce = ['#a57735', '#75804b', '#ab8e54', '#8c5441'][j]
-        for (let k = 0; k < 8; k++) {
-          const mesh = rod(g, [xx + (k % 4 - 1.5) * 0.067, 0.987, zz + (k > 3 ? 0.085 : -0.052)],
-            [xx + (k % 4 - 1.5) * 0.067, 1.037 + r() * 0.029, zz + (k > 3 ? 0.085 : -0.052)],
-            0.035, produce, 8)
-          mesh.rotation.z += (r() - 0.5) * 0.64
-        }
+      for (let k = 0; k < 6; k++) {
+        const h = 0.10 + r() * 0.09
+        rod(g, [xx + (k % 3 - 1) * 0.095, 0.985, zz + (k > 2 ? 0.079 : -0.063)],
+          [xx + (k % 3 - 1) * 0.095, 0.985 + h, zz + (k > 2 ? 0.079 : -0.063)],
+          0.03 + r() * 0.011, k % 2 ? '#bab580' : '#857c57', 8)
       }
     }
-    for (const part of g.children.slice(goods)) tag(part, i % 2 ? 'road-stall-bottles' : 'road-stall-produce')
+    for (const part of g.children.slice(goods)) tag(part, 'road-stall-bottles')
     const crate = slatCrate(.41, .28, .43, i + 1)
     crate.position.set(x - 0.31, 0, z + 0.065)
     crate.rotation.y = (r() - .5) * .3
