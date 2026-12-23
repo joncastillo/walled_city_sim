@@ -235,6 +235,17 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
         bones[`arm${side}`].rotation.x = -.95; bones[`elbow${side}`].rotation.x = .35
       }
       bones.torso.rotation.x = .3
+      // Busy hands, as in P06: forearms drawn in over the knees, sorting something from an enamel bowl.
+      for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = .85 }
+      const bowl = new T.Mesh(new T.CylinderGeometry(.13, .085, .075, 20, 1, true), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .35, side: T.DoubleSide }))
+      bowl.position.set(0, .04, .42)
+      holder.add(bowl)
+      for (let i = 0; i < 26; i++) {
+        const bean = new T.Mesh(new T.SphereGeometry(.014, 6, 4).scale(2.2, .6, .8), tone(i % 3 ? '#5c7a34' : '#8a9a4c', .7, 2))
+        bean.position.set(Math.sin(i * 2.4) * (i < 14 ? .08 : .2), i < 14 ? .045 + i % 3 * .008 : .012, .42 + Math.cos(i * 1.7) * (i < 14 ? .08 : .17))
+        bean.rotation.y = i
+        holder.add(bean)
+      }
     } else if (bag === 'stand') {
       // Weight on one leg.
       // His back to the road, looking into the shop, arms hanging easy (P06).
