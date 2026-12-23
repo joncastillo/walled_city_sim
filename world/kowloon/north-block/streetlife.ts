@@ -10,6 +10,8 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { loadProduce, heap, type Produce } from '../../../components/retail/produce'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
+import { canvasMap } from '../../../materials/canvas-map'
 import { shops } from './shops'
 
 // Hawker stalls and carts on the pavement in front of the block (city4, study-5, moma90, blue0: trestle tables under
@@ -19,7 +21,31 @@ import { shops } from './shops'
 const low = tier === 'low'
 
 const mat = (color: string, rough = .85) => new T.MeshStandardMaterial({ color, roughness: rough })
-const wood = mat('#7a5a3a'), iron = mat('#3a3a38', .6), crate = mat('#a8854e'), sack = mat('#8a7a5c', 1)
+// Sawn boards: grain, the joints between them and dirt worked into the wood.
+function timber(tone: string, seed: number) {
+  return new T.MeshStandardMaterial({ roughness: .88, map: canvasMap(256, 128, c => {
+    const r = random(seed)
+    c.fillStyle = tone; c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 420; i++) { c.fillStyle = r() < .6 ? 'rgba(40,24,10,.22)' : 'rgba(255,226,180,.12)'; c.fillRect(r() * 256, r() * 128, 8 + r() * 46, 1) }
+    c.fillStyle = 'rgba(30,18,8,.6)'
+    for (let y = 30; y < 128; y += 32) c.fillRect(0, y, 256, 2)
+    for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(34,26,16,' + (.06 + r() * .16) + ')'; c.beginPath(); c.ellipse(r() * 256, r() * 128, 6 + r() * 30, 3 + r() * 14, r() * 3, 0, Math.PI * 2); c.fill() }
+  }) })
+}
+const iron = mat('#3a3a38', .6), sack = mat('#8a7a5c', 1)
+let wood: T.MeshStandardMaterial, crate: T.MeshStandardMaterial
+
+// A price on a torn square of carton, stood in the front of each tray.
+let cards: T.MeshLambertMaterial[] | null = null
+function priceCard(i: number) {
+  cards ??= ['$3', '$5', '$2'].map(price => new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasMap(128, 96, c => {
+    c.fillStyle = '#b89a68'; c.fillRect(0, 0, 128, 96)
+    c.strokeStyle = 'rgba(70,48,22,.6)'; c.lineWidth = 6; c.strokeRect(0, 0, 128, 96)
+    c.fillStyle = '#8c1f18'; c.font = '900 58px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.fillText(price, 64, 50)
+  }) }))
+  return new T.Mesh(new T.PlaneGeometry(.14, .105), cards[i % 3])
+}
 const bulbGlow = new T.MeshBasicMaterial({ color: '#ffe2a0' })
 const cloths = [['#b3261e', '#ece7d6'], ['#2d5a8c', '#ece7d6'], ['#2f7a4a', '#e8dfb0'], ['#c98a1a', '#ece7d6']]
 
@@ -76,7 +102,13 @@ function stall(kind: Produce[], seed: number, width = 1.8) {
     const tx = (i - (trays - 1) / 2) * (width / trays)
     bx(g, crate, tx, .86, 0, width / trays - .06, .09, d - .16)
     if (!low || i < 2) heap(g, kind[i % kind.length], [tx, .9, 0], [width / trays - .12, d - .24], low ? 1 : 2, r)
+    const card = priceCard(seed + i)
+    card.position.set(tx + (r() - .5) * .12, .93, d / 2 - .06)
+    card.rotation.set(-.2, (r() - .5) * .3, (r() - .5) * .16)
+    g.add(card)
   }
+  const shade = contactShadow(width + .5, d + .45)
+  g.add(shade)
   // A slatted crate and a tied sack under the table, clear of the kerb.
   const cx = -width / 2 + .42
   for (const y of [.05, .15, .25]) for (const s of [-1, 1]) {
@@ -97,6 +129,7 @@ function cart(kind: Produce, seed: number) {
   const g = handcart(seed), r = random(seed)
   bx(g, iron, -.58, 1.15, .25, .025, 1.0, .025)
   bulb(g, -.5, 1.55, .15)
+  g.add(contactShadow(1.9, .85))
   if (!low) heap(g, kind, [-.1, .68, 0], [.95, .44], 2, r)
   else bx(g, sack, -.1, .77, 0, .9, .14, .4)
   return g
@@ -104,6 +137,8 @@ function cart(kind: Produce, seed: number) {
 
 export async function streetLife(scene: T.Scene) {
   await loadProduce()
+  wood ??= timber('#7a5a3a', 5)
+  crate ??= timber('#a07e48', 9)
   const root = new T.Group()
   root.name = 'street-life'
   const blockers: { x: number, z: number, hw: number, hd: number }[] = []
