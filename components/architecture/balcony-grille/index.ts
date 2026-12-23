@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
+import { pots } from './pots'
 import { hood } from './hood'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // A caged balcony seen from the street: green bars with heart scrolls, a corrugated lip,
 // washing, boards and a pot shelf. The cage front is z = 0, centred on x, its floor at y = 0.
 // Pixel positions below are read off a 754 x 480 view, 100 px to the metre.
-export function balconyGrille(o: T.Object3D, { seed = 8 } = {}) {
+export function balconyGrille(o: T.Object3D, { seed = 8, squash = 1 } = {}) {
   const r = random(seed)
   const flat = (color: string, roughness = .85, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness, side: T.DoubleSide })
   const patchy = (base: string, spot: string) => new T.MeshStandardMaterial({ roughness: .7, metalness: .2, map: canvasMap(64, 256, c => {
@@ -80,8 +81,7 @@ export function balconyGrille(o: T.Object3D, { seed = 8 } = {}) {
   }) })
   at(40, 18, 760, 42, slab, -.1, .6); at(40, 462, 760, 500, flat('#3a352e'), -.2, .6); for (let i = 0; i < 60; i++) { const px = 48 + r() * 690, py = 468 + r() * 24; at(px, py, px + 4 + r() * 24, py + 2 + r() * 6, flat(['#5a5246', '#24211d', '#6a6254'][i % 3]), .102, .005) }; at(0, 460, 84, 500, slab, -.2, .5)
   for (let px = 110; px < 760; px += 118) at(px, 40, px + 16, 60, dark, -.05, .5)
-  // White enamel pots on the left of the rack and a dark rag knotted above them.
-  for (const [px, w] of [[108, 24], [140, 36], [172, 22]]) { const pot = new T.Mesh(new T.CylinderGeometry(w / 200, w / 260, w / 115, 14), flat('#d6d4cc', .4, .2)); pot.position.set(X(px + w / 2), Y(318) + w / 230, .2); o.add(pot) }
+  // A dark rag knotted above the rack.
   cloth(188, 182, 58, 80, '#35322f', .06, -.1); cloth(196, 176, 40, 34, '#4a463f', .075, .2)
   // The awning cloth at the upper right is striped.
   for (let i = 0; i < 9; i++) rod(o, [X(532 + i * 17), Y(96 + i * 5), -.14], [X(520 + i * 17), Y(146 + i * 6), -.12], .011, '#4a4c54', 4)
@@ -99,11 +99,9 @@ export function balconyGrille(o: T.Object3D, { seed = 8 } = {}) {
   for (let px = 80; px <= 444; px += 9) rod(o, [X(px), Y(322), 0], [X(px), Y(318), .3], .006, dark, 4)
   for (const [py, z] of [[318, .3], [338, .32], [290, .3]]) rod(o, [X(78), Y(py), z], [X(445), Y(py), z], .016, dark, 6)
   for (let px = 80; px <= 444; px += 26) rod(o, [X(px), Y(290), .3], [X(px), Y(340), .32], .008, dark, 4)
-  for (const [px, w, tone] of [[244, 46, '#c48884'], [290, 46, '#b87872'], [362, 26, '#3a6a48'], [388, 46, '#cc8a8a']] as [number, number, string][]) {
-    const h = w > 30 ? .32 : .2, pot = new T.Mesh(new T.CylinderGeometry(w / 210, w / 280, h, 16), flat(tone, .7)); pot.position.set(X(px + w / 2), Y(318) + h / 2, .2); o.add(pot)
-    const rim = new T.Mesh(new T.TorusGeometry(w / 210, .016, 6, 18).rotateX(Math.PI / 2), pot.material); rim.position.set(pot.position.x, pot.position.y + h / 2, .2); o.add(rim)
-  }
-  for (let i = 0; i < 26; i++) rod(o, [X(265), Y(290), .18], [X(265 + (r() - .5) * 60), Y(215 + r() * 40), .1 + r() * .2], .005, '#4a3a28', 4)
+  // White enamel pots on the left of the rack, the planted ones to the right.
+  pots(o, ([[108, 24, '#d6d4cc'], [140, 36, '#d6d4cc'], [172, 22, '#c9c5b6'], [244, 46, '#c48884'], [290, 46, '#b87872'], [362, 26, '#3a6a48'], [388, 46, '#cc8a8a']] as const)
+    .map(([px, w, tone]) => [X(px + w / 2), Y(318) + .015, .3, w / 215, w > 30 ? .32 : .2, tone]), squash)
   // A red basin, a long hose and the slanting line that crosses the whole front.
   const basin = new T.Mesh(new T.CylinderGeometry(.28, .2, .16, 18), flat('#c02a22', .5)); basin.position.set(X(520), Y(448), -.15); o.add(basin)
   o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[440, 270], [430, 330], [400, 420], [385, 430]].map(([px, py]) => new T.Vector3(X(px), Y(py), -.1))), 24, .022, 6), flat('#a83a30', .6)))

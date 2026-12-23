@@ -164,7 +164,7 @@ function stairWindow(o: T.Group) {
 function balconyGrilles(o: T.Group) {
   // The studied cage (P41), drawn down to the lane wall with its depth pressed nearly flat.
   const cage = new T.Group()
-  balconyGrille(cage)
+  balconyGrille(cage, { squash: .27 / .16 })
   cage.scale.set(.27, .27, .16)
   cage.position.set(0, .82, .156)
   o.add(cage)
@@ -175,7 +175,7 @@ function balconyGrilles(o: T.Group) {
     const { x, y, z } = mesh.position, kind = mesh.geometry.type
     const id = kind === 'PlaneGeometry' ? 'lane-balcony-washing'
       : mesh.name === 'hood' ? 'lane-balcony-hood'
-        : z > .1 && y > 1.4 && y < 2 && x < .4 ? 'lane-balcony-pots'
+        : mesh.name === 'pots' ? 'lane-balcony-pots'
           : z > .1 && y > 1.1 && y <= 1.4 && x < .4 ? 'lane-balcony-shelf' : ''
     if (id) tag(mesh, id)
   }
