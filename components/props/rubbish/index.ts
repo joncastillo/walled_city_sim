@@ -6,7 +6,7 @@ import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
 import { brokenBrick, clothRag, crushedCan, leafBlade, newspapers, tornBoard } from './scraps'
 import { mattressRoll, mealBox, shoe, tieBag } from './castoffs'
-import { brokenTiles, mortarHeap, produce, wovenBasket } from './spoil'
+import { brokenTiles, mortarHeap, openTin, produce, spill, wovenBasket } from './spoil'
 import { rubble, stoneFinish } from '../worn-stone'
 import { carton as usedCarton } from '../carton'
 
@@ -138,7 +138,7 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
   },
   chunk(g, r) {
     for (let i = 0; i < 6; i++) {
-      const lump = rubble(.02 + r() * .045, 1 + Math.floor(r() * 12), stoneFinish(pick(['#a9a394', '#8a857a', '#b9b2a2'], r), .9))
+      const lump = rubble(.02 + r() * .045, 1 + Math.floor(r() * 12), stoneFinish(pick(['#6c675c', '#57534b', '#7a6a58'], r), .95))
       lump.position.set((r() - .5) * .22, lump.userData.sink + r() * .02, (r() - .5) * .2)
       lump.rotation.set((r() - .5) * .8, r() * 6.3, (r() - .5) * .8)
       g.add(lump)
@@ -219,8 +219,9 @@ const relics: ((g: T.Group, r: Rand) => void)[] = [
       rod(g, [x, 0, z], [x, high, z], .085, tone, 18)
       rod(g, [x, high, z], [x, high + .012, z], .09, '#6c6b66', 18)
       rod(g, [x, high * .35, z], [x, high * .65, z], .0865, '#3f6b5e', 18)
+      openTin(g, x, high + .012, z, tone)
     }
-    rod(g, [.1, .004, .19], [.1, .007, .19], .12, '#3f6b5e', 14)
+    spill(g, .1, .2, '#3f6b5e')
   },
   (g, r) => { // A rolled mattress.
     mattressRoll(g, r)
@@ -285,7 +286,9 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
     g.add(spoil)
   }
   const relic = new T.Group()
-  relics[next++ % relics.length](relic, random)
+  // A builder's tip is mostly spoil: its one large thing is always the paint tins.
+  const turn = next++
+  relics[refuse === 'builder' ? 4 : turn % relics.length](relic, random)
   const stand = new T.Group()
   stand.add(relic)
   stand.position.set(.22 + random() * .12, .01, spread() * .5)

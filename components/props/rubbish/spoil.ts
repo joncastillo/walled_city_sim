@@ -82,6 +82,27 @@ export function brokenTiles(g: T.Object3D, r: Rand) {
   }
 }
 
+// The top of a used tin: rolled rim, a sunk lid gone to rust, runs of dried paint and the wire bail.
+export function openTin(g: T.Object3D, x: number, y: number, z: number, tone: string) {
+  const metal = new T.MeshStandardMaterial({ color: '#8c8b82', metalness: .7, roughness: .45 })
+  for (const size of [.087, .062]) add(g, new T.TorusGeometry(size, .0045, 6, 36).rotateX(Math.PI / 2), metal).position.set(x, y, z)
+  add(g, new T.CircleGeometry(.028, 16).rotateX(-Math.PI / 2), finish('#5a3a22', .8)).position.set(x + .018, y + .001, z - .01)
+  for (const [turn, long] of [[.4, .08], [1.5, .12], [2.3, .05]]) {
+    const at = (h: number) => [x + Math.cos(turn) * .0875, h, z + Math.sin(turn) * .0875] as [number, number, number]
+    rod(g, at(y), at(y - long), .0055, '#3f6b5e', 6)
+  }
+  wire(g, [[x - .086, y - .02, z], [x - .07, y - .06, z + .08], [x, y - .085, z + .105], [x + .07, y - .06, z + .08], [x + .086, y - .02, z]], .0025, tone)
+}
+
+// Paint run out across the paving in an uneven pool.
+export function spill(g: T.Object3D, x: number, z: number, tone: string) {
+  const edge = Array.from({ length: 40 }, (_, i) => {
+    const a = i / 40 * Math.PI * 2, far = .09 * (1 + .32 * Math.sin(a * 3 + 1) + .17 * Math.sin(a * 7)) * (Math.cos(a - 1.4) > .8 ? 1.6 : 1)
+    return new T.Vector2(Math.cos(a) * far, Math.sin(a) * far)
+  })
+  add(g, new T.ShapeGeometry(new T.Shape(edge)).rotateX(-Math.PI / 2), finish(tone, .2)).position.set(x, .007, z)
+}
+
 let mounds = 0
 // Old mortar and lime tipped out of a sack: a low ragged cone, gritty, with lumps in it.
 export function mortarHeap(g: T.Object3D, radius: number) {
