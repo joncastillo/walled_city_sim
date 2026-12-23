@@ -70,3 +70,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-window | 75.0% | No change apart from the plant: mullions, shelves and stock read well |
 | shop-dentist-doorstep | 72.0% | No change: raised steps and sunk washing trough; paving is flat |
 | shop-dentist-cloths | 70.0% | No change: cloths hang over the post; folds are stiff |
+| shop-dentist-fittings | 68.0% | No change: cabinets and screens read well; the yellow waiting chair is flat colour |
