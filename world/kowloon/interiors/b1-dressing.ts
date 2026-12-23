@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { box, paint, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { draftProps } from '../../../components/household/home-props/drafts'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 
 type Grain = 'wood' | 'cloth' | 'rush' | 'wear'
@@ -65,8 +66,29 @@ function surface(piece: T.Object3D, kind: string) {
 
 const brass = () => paint('#9c7f3e'), iron = () => paint('#4a4640'), wood = () => paint('#5a3a22'), cloth = () => paint('#d8d2c0')
 
+// The modelled table's plain dark frame (its first part, under .71 m) gives way to the drafted one, shaped apron and legs.
+function draftedTable(piece: T.Object3D) {
+  const body = draftProps.get('longtable-body')
+  let old: T.Mesh | undefined
+  piece.updateMatrixWorld(true)
+  piece.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!old && mesh.isMesh && new T.Box3().setFromObject(mesh).max.y < .71) old = mesh
+  })
+  if (!body || !old) return
+  const material = old.material
+  old.removeFromParent()
+  body.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh) return
+    const made = new T.Mesh(mesh.geometry.clone(), material)
+    piece.add(made)
+  })
+}
+
 // Fittings, in the piece's own frame: feet at y 0, its back to -Z.
 export function dressRoomPiece(piece: T.Object3D, kind: string) {
+  if (kind === 'longtable') draftedTable(piece)
   surface(piece, kind)
   piece.updateMatrixWorld(true)
   const b = new T.Box3().setFromObject(piece)
@@ -83,9 +105,9 @@ export function dressRoomPiece(piece: T.Object3D, kind: string) {
   }
   if (kind === 'longtable') {
     // A fringed red front cloth and a brass incense holder with three sticks.
-    box(piece, [cx, max.y - .14, max.z + .006], [w * .92, .2, .006], paint('#96231b'))
-    box(piece, [cx, max.y - .07, max.z + .01], [w * .92, .025, .004], brass())
-    for (let i = 0; i < 24; i++) box(piece, [cx - w * .44 + i * w * .0383, max.y - .265, max.z + .007], [.008, .05, .003], brass())
+    box(piece, [cx, .55, max.z + .006], [w * .92, .24, .006], paint('#96231b'))
+    box(piece, [cx, .64, max.z + .01], [w * .92, .025, .004], brass())
+    for (let i = 0; i < 24; i++) box(piece, [cx - w * .44 + i * w * .0383, .41, max.z + .007], [.008, .045, .003], brass())
   }
   if (kind === 'mat') {
     // A folded quilt at the foot, bound edges, and slippers left beside.

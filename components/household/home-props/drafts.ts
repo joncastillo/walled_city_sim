@@ -6,6 +6,7 @@ import { painted, paintedMap } from '../../../materials/painted'
 import { bagShape } from '../hung-bags'
 import { grime } from '../../../engine/objects'
 import url from './home-props-drafts.glb?url'
+import longtableUrl from './room-props-longtable.glb?url'
 
 // Keyed by the name a room module uses. Only drafts that beat the code-built piece in the game are listed.
 const kept = ['almirah', 'studydesk', 'shoerack', 'washtub', 'stool', 'sink', 'oven', 'tv']
@@ -28,6 +29,9 @@ export async function loadDraftProps(shared: Iterable<T.Object3D>) {
     const name = prop.name === 'xstool' ? 'stool' : prop.name
     if (kept.includes(name)) draftProps.set(name, prop)
   }
+  // The long altar table's frame alone; 8/F keeps the offerings of the modelled piece on it (interiors/b1-dressing.ts).
+  const [table] = (await new GLTFLoader().loadAsync(longtableUrl)).scene.children
+  draftProps.set('longtable-body', table)
 }
 
 // The round folding table laid for tea: a rimmed top, crossed tube legs with rubber feet, pot, bowls and chopsticks.
