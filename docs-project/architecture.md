@@ -171,6 +171,14 @@ Three checks every material again in both passes of every frame. Sight lines
 to nearby things (`engine/pick-index.ts`) skip people beyond the ray's end.
 Together these cut the frame's script time by a third in rain on 2026-12-23.
 
+Sight lines never test the walker's own meshes, because every caller throws
+such a hit away (`engine/nearby.ts`). A fixed mesh of 1,500 triangles or more
+gets an index of its triangles the first time a ray reaches it, and a loose
+mesh too far for the ray is left out early. Every hit still comes from Three's
+own triangle test, so the answers are the same. Standing in the rain on
+2026-12-23 the check ran ten times a second for about 24 ms each time, a tenth
+of the frame. It now takes about 2 ms.
+
 On High graphics on a computer the graphics card itself says what is hidden
 (`engine/occlusion-cull.ts`, switched on in `apps-project/main.ts`). Before a
 view is drawn, the large faces of still, solid meshes are drawn into a depth
