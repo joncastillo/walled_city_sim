@@ -26,7 +26,8 @@ export const block = (w: number, h: number, d: number) => new T.BoxGeometry(w, h
 export const tube = (r: number, h: number, sides = 10, foot = r) => new T.CylinderGeometry(r, foot, h, sides)
 const ball = (w: number, h: number, d: number) => new T.SphereGeometry(.5, 10, 7).scale(w, h, d)
 
-export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all') {
+// shirt, when given, takes the place of the boxed shirt on its nail at (x, y).
+export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all', shirt?: (x: number, y: number) => void) {
   const parts: Parts = new Map(), r = random(seed)
   const any = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const colour = () => any(cloth)
@@ -59,6 +60,7 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
     (x, y) => { for (const dx of [-.055, .06]) { const low = .16 + r() * .08; cord(x + dx, y, low); at(colour(), ball(.095, .17, .09), x + dx, y - low - .07, .06); at(dark, ball(.03, .03, .03), x + dx, y - low + .02, .06) } },
     // A shirt on a hanger.
     (x, y) => { const c = colour()
+      if (shirt) return shirt(x, y)
       at(wood, block(.24, .016, .016), x, y - .06, .06); cord(x, y, .06)
       at(c, block(.19, .34, .035), x, y - .24, .06)
       for (const s of [-1, 1]) at(c, block(.07, .2, .03), x + s * .12, y - .16, .06, s * .45)

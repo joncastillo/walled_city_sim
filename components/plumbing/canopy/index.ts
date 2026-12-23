@@ -63,7 +63,7 @@ export function run(g: T.Object3D, points: XYZ[], radius: number, color: string,
   const finish = coat(color), collar = aged('#4b443c')
   const p = points.map(v => new T.Vector3(...v))
   // Small bore needs fewer sides than the mains.
-  const sides = radius < .02 ? 7 : radius < .04 ? 9 : 12, steps = radius < .02 ? 6 : 9
+  const sides = radius < .02 ? 9 : radius < .04 ? 13 : 18, steps = radius < .02 ? 8 : 12
   let from = p[0]
   for (let i = 1; i < p.length; i++) {
     const at = p[i], next = p[i + 1]

@@ -1,5 +1,6 @@
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { wornSill } from '../../../../components/props/worn-stone'
 import { box, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -40,6 +41,10 @@ export function residentialFront(g: T.Group, left: number, right: number, z: num
     const handle = x + (west || i ? -.388 : .388)
     for (const part of g.children.slice(door)) tag(part, 'lane-house-door')
     tag(rod(g, [handle,.94,z+.08],[handle,.94,z+.007],.031,'#c39c61',16), 'lane-door-knob')
-    tag(box(g,[x,.013,z+.059],[.91,.026,.118],trim), 'lane-doorstep')
+    const sill = wornSill(.99, .034, .2, i + (west ? 7 : 3))
+    sill.position.set(x, 0, z+.03)
+    // The house faces +Z, so turn the worn edge to the street.
+    sill.rotation.y = Math.PI
+    g.add(tag(sill, 'lane-doorstep'))
   }
 }

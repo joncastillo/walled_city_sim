@@ -1,0 +1,48 @@
+import * as T from 'three'
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// A worn thermoplastic lane dash, 2 m by 0.1 m along +X: chipped edges, cracks and the asphalt showing
+// through where tyres cross. Each of three pictures serves every third dash.
+const paints: T.Material[] = []
+
+function paint(n: number) {
+  return paints[n] ??= (() => {
+    const r = random(503 + n * 97)
+    const map = canvasMap(1024, 64, c => {
+      c.clearRect(0, 0, 1024, 64)
+      c.fillStyle = '#cfc8ac'
+      c.beginPath()
+      for (let x = 8; x <= 1016; x += 18) c.lineTo(x, 7 + r() * 6)
+      for (let x = 1016; x >= 8; x -= 18) c.lineTo(x, 57 - r() * 6)
+      c.fill()
+      c.globalCompositeOperation = 'source-atop'
+      for (let i = 0; i < 260; i++) {
+        c.fillStyle = 'rgba(62,56,44,' + r() * .34 + ')'
+        c.beginPath()
+        c.ellipse(r() * 1024, r() * 64, 3 + r() * r() * 70, 2 + r() * 9, r() * .3, 0, 6.3)
+        c.fill()
+      }
+      c.globalCompositeOperation = 'destination-out'
+      for (let i = 0; i < 1900; i++) {
+        c.globalAlpha = .45 + r() * .55
+        c.fillRect(r() * 1024, r() * 64, 1 + r() * r() * 9, 1 + r() * r() * 5)
+      }
+      c.lineWidth = 1.6
+      for (let i = 0; i < 9; i++) {
+        let x = r() * 1024, y = 0
+        c.beginPath()
+        c.moveTo(x, y)
+        while (y < 64) c.lineTo(x += (r() - .5) * 18, y += 8 + r() * 10)
+        c.stroke()
+      }
+    })
+    return new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2 })
+  })()
+}
+
+export function laneDash(n: number) {
+  const dash = new T.Mesh(new T.PlaneGeometry(2, .11), paint(n % 3))
+  dash.rotation.x = -Math.PI / 2
+  return dash
+}

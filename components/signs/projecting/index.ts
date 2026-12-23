@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../engine/objects'
+import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { aged } from '../../../materials/oxidation'
 
@@ -52,12 +52,27 @@ export function projecting(board:Board, wall:number) {
     panel.position.x=.065*side
     g.add(panel)
   }
+  // Rolled angle edging round both faces, a rain hood and the screws that hold them.
+  const trim=aged('#3a2a20')
+  for(const side of [-1,1]){
+    for(const e of [-1,1]){
+      box(g,[side*.068,e*(h/2+.012),0],[.016,.024,w+.052],trim)
+      box(g,[side*.068,0,e*(w/2+.012)],[.016,h,.024],trim)
+      for(const f of [-1,1])rod(g,[side*.074,e*(h/2+.012),f*(w/2+.012)],[side*.081,e*(h/2+.012),f*(w/2+.012)],.007,metal,8)
+    }
+  }
+  box(g,[0,h/2+.035,0],[.19,.012,w+.09],metal)
   const back=wall-z
   for(const v of [-1,1]){
     const u=v*h*.37
     box(g,[0,u,(back+w/2)/2],[.048,.049,back-w/2],metal)
     box(g,[0,u,back-.012],[.13,.17,.023],metal)
+    for(const dx of [-.045,.045])for(const dy of [-.062,.062])
+      rod(g,[dx,u+dy,back-.023],[dx,u+dy,back-.036],.011,trim,6)
   }
+  // A knee brace under the lower arm and the supply cable sagging to the wall.
+  rod(g,[0,-h*.37,w/2+(back-w/2)*.55],[0,-h*.37-Math.min(.42,back*.3),back-.02],.014,metal,6)
+  wire(g,[[.02,h/2+.02,w*.25],[.03,h/2+.14,w/2+.1],[.04,h*.37+.02,(back+w/2)/2],[.05,h*.37+.09,back-.05],[.05,h*.37+.3,back-.02]],.008,'#1d1b18')
   const top=h*.37
   for(const dx of [-.054,.054])
     rod(g,[dx,top-.04,w*.5],[dx,top+Math.min(.75,back*.38),back],.016,metal,6)

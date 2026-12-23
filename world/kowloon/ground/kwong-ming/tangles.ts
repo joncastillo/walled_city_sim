@@ -23,7 +23,7 @@ export function tangles(g: T.Group) {
   const iron = ['#5a3a29', '#463026', '#6f4a33', '#3b342d'].map(aged)
   for (const [z, reach, count] of [[7.1, 1.5, 26], [-10.2, 1.3, 24], [-8, 1.3, 26], [-11.2, 1.1, 14]]) about(g, 'lane-wire-knots', () => thicket(g, z, reach, 1.48, iron, count, r))
   // Bundles come down beside the meters and drains.
-  for (const [side, x, z, count] of [[-1, 1.31, -11.9, 11], [1, 1.31, 4.2, 10], [1, .78, -4.6, 7], [-1, 1.31, -9.72, 8], [-1, .78, .36, 6], [1, 1.31, -7.64, 7]])
+  for (const [side, x, z, count] of [[-1, 1.31, -11.9, 11], [1, 1.31, 4.2, 10], [1, .72, -4.4, 7], [-1, 1.31, -9.72, 8], [-1, .78, .36, 6], [1, 1.31, -7.64, 7]])
     about(g, 'lane-wire-drops', () => slump(g, [side * x, 2.6, z], laneHeight(side * x, z), [-side, 0], count, r))
   for (const [side, from, to, color, radius] of [[-1, -.4, -9.4, '#384840', .017], [1, 3.9, -2.2, '#6b3c2f', .014], [1, -4.9, -9.9, '#2c3538', .02]] as const)
     about(g, 'lane-wires-ground', () => trailing(g, from, to, z => {

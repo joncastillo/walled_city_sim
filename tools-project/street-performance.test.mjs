@@ -75,6 +75,69 @@ test('spatial ray queries preserve hit faces and follow moving objects', () => {
     ray.set(new T.Vector3(x,.1,0),new T.Vector3(0,0,-1))
     assert.deepEqual(ids(pick(ray)),ids(ray.intersectObjects(meshes,false)))
   }
+  // A ray with an end gives what Three.js gives: nothing past the end, from outside a box or from inside one.
+  for (const [x, z, far] of [[0,0,2.4], [0,0,2.6], [3,0,6.5], [3,0,7.5], [7,0,10.4], [7,0,40], [3,-6,.3], [3,-6,3], [5,-4,1e-3]]) {
+    ray.set(new T.Vector3(x,.1,z),new T.Vector3(0,0,-1))
+    ray.far = far
+    const want = ids(ray.intersectObjects(meshes,false))
+    assert.deepEqual(ids(pick(ray)),want)
+    assert.ok(want.length < 8)
+  }
+  ray.set(new T.Vector3(3,.1,-6.2),new T.Vector3(.31,.05,-.95).normalize())
+  ray.far = 4
+  assert.deepEqual(ids(pick(ray)),ids(ray.intersectObjects(meshes,false)))
+})
+
+test('large fixed meshes and loose meshes give the hits Three.js gives, in its order', () => {
+  let s = 12345
+  const rand = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296
+  const fix = m => { m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false; m.userData.partsOwner = m.uuid; return m }
+  const knot = fix(new T.Mesh(new T.TorusKnotGeometry(2, .6, 160, 24)))
+  const shell = new T.Mesh(new T.SphereGeometry(3, 64, 40), [new T.MeshBasicMaterial({ side: T.DoubleSide }), new T.MeshBasicMaterial({ side: T.BackSide })])
+  const half = shell.geometry.index.count / 6 * 3
+  shell.geometry.addGroup(0, half, 0); shell.geometry.addGroup(half, shell.geometry.index.count - half, 1)
+  shell.position.set(4, 1, -2); shell.rotation.set(.3, 1.1, .2); shell.scale.set(1, .6, 1.4)
+  fix(shell)
+  const loose = fix(new T.Mesh(new T.TorusKnotGeometry(1.5, .4, 120, 16).toNonIndexed(), new T.MeshBasicMaterial({ side: T.DoubleSide })))
+  loose.position.set(-3, 0, 2)
+  loose.updateMatrixWorld(true)
+  // Loose meshes, some under a squashed and turned parent, some instanced.
+  const squash = new T.Group()
+  squash.scale.set(1, 2.5, .4); squash.rotation.set(.4, .2, .9)
+  const movers = Array.from({ length: 60 }, (_, i) => {
+    const m = i % 9 === 0 ? new T.InstancedMesh(new T.BoxGeometry(.4, .4, .4), new T.MeshBasicMaterial(), 5) : new T.Mesh(new T.BoxGeometry(.5 + rand(), .5, .5))
+    if (m.isInstancedMesh) for (let k = 0; k < 5; k++) m.setMatrixAt(k, new T.Matrix4().makeTranslation(rand() * 3, rand() * 3, rand() * 3))
+    m.position.set(rand() * 16 - 8, rand() * 4 - 2, rand() * 16 - 8); m.rotation.set(rand() * 6, rand() * 6, rand() * 6); m.scale.setScalar(.4 + rand() * 2)
+    if (i % 4 === 0) squash.add(m)
+    return m
+  })
+  squash.updateMatrixWorld(true)
+  for (const m of movers) m.updateMatrixWorld(true)
+  const all = [knot, shell, loose, ...movers], pick = pickIndex(all), ray = new T.Raycaster()
+  const told = results => results.map(({ object, faceIndex, distance, instanceId, face }) => [all.indexOf(object), faceIndex, distance, instanceId ?? -1, face?.materialIndex ?? -1])
+  let hits = 0, onLarge = 0
+  for (let n = 0; n < 900; n++) {
+    const from = new T.Vector3(rand() * 14 - 7, rand() * 6 - 3, rand() * 14 - 7)
+    // Along an axis now and then, and from inside the shell.
+    const to = n % 11 === 0 ? new T.Vector3(1, 0, 0) : n % 13 === 0 ? new T.Vector3(0, -1, 0) : new T.Vector3(rand() - .5, rand() - .5, rand() - .5).normalize()
+    if (n % 7 === 0) from.set(4, 1, -2)
+    ray.set(from, to)
+    ray.far = n % 5 === 0 ? Infinity : .2 + rand() * 9
+    const want = told(ray.intersectObjects(all, false)), got = told(pick(ray))
+    assert.deepEqual(got, want, 'ray ' + n)
+    hits += want.length
+    onLarge += want.filter(([mesh]) => mesh < 3).length
+  }
+  if (process.env.PICK_COUNTS) console.log('hits', hits, 'on the large meshes', onLarge)
+  assert.ok(hits > 400 && onLarge > 300)
+  // The draw range is put back, and a mesh that moves or changes shape is indexed again.
+  assert.deepEqual([knot.geometry.drawRange.start, knot.geometry.drawRange.count], [0, Infinity])
+  knot.matrixWorld.makeTranslation(.7, 0, 0)
+  const moved = pickIndex(all)
+  ray.set(new T.Vector3(-6, .1, .2), new T.Vector3(1, 0, 0)); ray.far = 30
+  assert.deepEqual(told(moved(ray)), told(ray.intersectObjects(all, false)))
+  knot.geometry = new T.TorusKnotGeometry(2.4, .5, 200, 20)
+  assert.deepEqual(told(moved(ray)), told(ray.intersectObjects(all, false)))
 })
 
 test('GPU measurements wait for completion and reject disjoint intervals', () => {

@@ -75,6 +75,7 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61 }
   })
   const pasted = slab(left + width * .36, mid - .13, .042, width * .46, .235, .004, notice)
   pasted.rotation.z = -.015
+  noticeFixings(pasted, width * .46, .235)
   tag(pasted, 'sign-house-notice')
   // The pipe: in from the head, cranked past the window and down to the floor.
   const px = left - .17
@@ -90,4 +91,26 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61 }
   const stone = paint(seed + 5, '#cfccbd', 256, 64)
   slab(0, -.035, .01, width + .1, .05, .05, stone)
   slab(left - .035, height / 2, .004, .04, height + .05, .035, stone)
+}
+
+// The notice is pinned on a tin backing: a folded rim, a rusty screw at each corner and a rust run below each.
+function noticeFixings(paper: T.Object3D, width: number, height: number) {
+  const tin = new T.MeshStandardMaterial({ color: '#77705a', roughness: .55, metalness: .55 })
+  const rust = new T.MeshStandardMaterial({ color: '#5a2f16', roughness: .8, metalness: .2 })
+  const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
+    const part = new T.Mesh(geometry, material)
+    part.position.set(x, y, z)
+    paper.add(part)
+    return part
+  }
+  for (const s of [-1, 1]) {
+    add(new T.BoxGeometry(width + .018, .008, .009), tin, 0, s * (height / 2 + .004), .001)
+    add(new T.BoxGeometry(.008, height, .009), tin, s * (width / 2 + .005), 0, .001)
+    for (const t of [-1, 1]) {
+      const x = s * (width / 2 - .014), y = t * (height / 2 - .014)
+      add(new T.CylinderGeometry(.0065, .0065, .004, 10).rotateX(Math.PI / 2), rust, x, y, .004)
+      add(new T.BoxGeometry(.009, .0014, .0012), tin, x, y, .0064).rotation.z = s + t * .6
+      add(new T.PlaneGeometry(.004, .024 + .008 * t), rust, x + .001, y - .017, .0023)
+    }
+  }
 }

@@ -1,5 +1,6 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { wornSill, stoneFinish } from '../../../../components/props/worn-stone'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { weather } from '../../../../materials/weathering'
@@ -9,6 +10,7 @@ import { northExit } from '../../survey/map'
 import { foldingGate } from '../../../../components/architecture/folding-gate'
 import { barredFrontage } from '../../../../components/architecture/barred-frontage'
 import { roomGlow } from '../../../../components/architecture/opening-light'
+import { hungRags } from '../../../../components/household/hung-rags'
 import { wornSteps } from '../../../../components/architecture/worn-steps'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { gatePost } from '../../../../components/architecture/gate-post'
@@ -97,6 +99,10 @@ function threshold(o: T.Group) {
   })
   const steps = new T.Group()
   wornSteps(steps, { width: .7, steps: 7, rise: .13, going: .22 })
+  const sill = wornSill(.78, .14, .16, 17, stoneFinish('#8a8476', .6))
+  sill.position.set(.04, 0, .15)
+  sill.rotation.y = Math.PI
+  o.add(sill)
   const flight = new T.Group()
   flight.add(steps)
   flight.matrixAutoUpdate = false
@@ -145,16 +151,11 @@ function stairWindow(o: T.Group) {
   rod(o, [-.43, 2.24, .07], [-.19, 1.99, .06], .019, '#c3c1b4')
   // Coarse sacking and a mustard cloth, bunched over a red hook and hanging in deep folds.
   const hung = o.children.length
-  for (const [x, y, wide, tall, tone, z, phase] of [[-.44, .98, .3, .92, '#a8854a', .05, 0], [-.36, .9, .16, .7, '#8f887a', .062, 2], [-.47, 1.08, .2, .74, '#b79a5c', .082, 4], [-.35, .68, .15, .46, '#a97d30', .088, 1]] as const) {
-    const cloth = new T.PlaneGeometry(wide, tall, 10, 16), p = cloth.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) / wide, v = .5 - p.getY(i) / tall
-      p.setXYZ(i, p.getX(i) * (.35 + .65 * Math.min(1, v * 2.2)) + Math.sin(v * 9 + phase) * .014, p.getY(i) - (1 - v) * u * u * .16, Math.sin(u * 17 + v * 3 + phase) * .02)
-    }
-    cloth.computeVertexNormals()
-    const c = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: tone, roughness: .95, side: T.DoubleSide }))
-    c.position.set(x, y, z); c.rotation.z = (phase - 2) * .03; o.add(c)
-  }
+  hungRags(o, [
+    { x: -.44, y: .98, wide: .3, tall: .92, tone: '#a8854a', z: .05, phase: 0, hessian: true },
+    { x: -.36, y: .9, wide: .16, tall: .7, tone: '#8f887a', z: .072, phase: 2 },
+    { x: -.47, y: 1.08, wide: .2, tall: .74, tone: '#b79a5c', z: .096, phase: 4 },
+    { x: -.35, y: .68, wide: .15, tall: .46, tone: '#a97d30', z: .11, phase: 1, hessian: true }])
   wire(o, [[-.56, 1.42, .08], [-.46, 1.55, .11], [-.36, 1.46, .1], [-.31, 1.36, .09]], .016, '#8a3226')
   for (const part of o.children.slice(hung)) tag(part, 'lane-hung-cloth')
 }
