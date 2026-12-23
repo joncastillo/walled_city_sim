@@ -4,14 +4,31 @@ This project recreates a small part of Kowloon Walled City as it was in 1989.
 As you explore, Mei, a fictional girl growing up there, explains the places
 you visit and shares stories about everyday life and culture in Hong Kong.
 
-[Explore Kowloon with Mei](https://kowloon.joncastillo.dev/)
+- [Explore Kowloon with Mei (third person)](https://kowloon.joncastillo.dev/?camera=third)
+- [Explore Kowloon as Mei (first person)](https://kowloon.joncastillo.dev/?camera=first)
 
-Choose **First person** or **Third person** in Controls, or press **V**
-while walking. [Start in first person](https://kowloon.joncastillo.dev/?camera=first).
+Press **V** while walking or choose **First person** or **Third person**
+in the Controls panel to switch views.
+
 On phones, choose **Sharper view** in Controls to raise the resolution.
 Switch back to **Auto resolution** if movement slows down.
 
 ![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](docs-project/kwong-ming-night.webp)
+
+## Graphics and loading
+
+The simulation uses hundreds of textures. The browser can load models and
+textures for objects outside the camera's view. Those assets can take up
+memory even when they are off screen, which matters on phones and other
+devices with limited memory. On lower settings, some textures get their
+full detail only as you get close.
+
+By default, the game picks a starting texture quality based on your
+device. If the browser reloads the page after a graphics interruption
+during startup, the game can use a lower setting. If the game detects a
+graphics interruption while the page is still open, it offers a restart
+link. If startup stops even with the lightest graphics, the game can
+pause and let you choose whether to try again.
 
 ## How the scene takes shape
 
