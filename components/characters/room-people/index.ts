@@ -88,7 +88,7 @@ export function figure(p: Pose) {
     }
   }
   // bones: for the props a caller fits to the finished pose.
-  return Object.assign(finish(g, model, p), { bones, model })
+  return Object.assign(finish(g, model, p), { bones, model, reach, close, update })
 }
 
 function finish(g: T.Group, model: T.Group, p: Pose) {
