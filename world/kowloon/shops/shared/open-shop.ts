@@ -63,7 +63,7 @@ export function openShop(parent: T.Group, x: number, shop: CounterShop, face: nu
   g.name = shop.id
   about(g, 'road-raised-shutter', () => { raisedShutter(g,face,clinic) })
   about(g, shop.tag + '-walls', () => { box(g,[0,-.042,1.9],[2.89,.084,3.8],wallFinish('cement',23,'#868078'))
-  box(g,[0,1.21,3.76],[2.88,2.43,.07],clinic ? '#adbda6' : '#94856e') })
+  box(g,[0,1.21,3.76],[2.88,2.43,.07],wallFinish('paint',shop.seed,clinic ? '#adbda6' : '#94856e')) })
   about(g, 'road-shop-tube', () => { box(g,[0,2.39,1.6],[1.34,.081,.17],'#746b55')
   rod(g,[-.61,2.32,1.6],[.61,2.32,1.6],.028,glow('#ffedcf',1.1))
   for (const x of [-.45,.45]) rod(g,[x,2.43,1.6],[x,3.39,1.6],.006,'#2b2c29') })

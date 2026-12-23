@@ -15,6 +15,7 @@ export const counter: CounterShop = {
     about(g, 'road-clinic-table', () => { table(g,wood,1.09,1.8) })
     about(g, 'road-clinic-pulse-pillow', () => { pulsePillow(g,1.075,.791,1.8) })
     about(g, 'road-clinic-books', () => { books(g, r) })
+    about(g, 'road-clinic-walls', () => { hangings(g) })
     medicineCabinet(kit)
   },
 }
@@ -162,4 +163,88 @@ function table(parent: T.Object3D, wood: T.Material, x: number, z: number) {
   rod(parent, [x - w / 2 + .016, top - .09, z], [x - w / 2 + .004, top - .09, z], .017, '#b08c4c', 14)
   for (const e of [-1, 1]) box(parent, [x, .15, z + e * (d / 2 - .06)], [w - .172, .036, .022], wood)
   box(parent, [x, .15, z], [.036, .036, d - .172], wood)
+}
+
+// What a practitioner hangs up: a lacquer board over the cabinet, a meridian chart and a pair of scrolls.
+function hangings(parent: T.Object3D) {
+  const hung = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, x: number, y: number, z: number, yaw: number) => {
+    const map = canvasMap(Math.round(w * 512), Math.round(h * 512), draw)
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: .8 }))
+    mesh.position.set(x, y, z)
+    mesh.rotation.y = yaw
+    parent.add(mesh)
+  }
+  const serif = 'px "Noto Serif CJK TC", "Microsoft JhengHei", serif'
+  hung(1.3, .24, c => {
+    c.fillStyle = '#2a1109'
+    c.fillRect(0, 0, 666, 123)
+    c.strokeStyle = '#b8933f'
+    c.lineWidth = 7
+    c.strokeRect(8, 8, 650, 107)
+    c.fillStyle = '#d8b255'
+    c.font = 'bold 76' + serif
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText('\u5999 \u624b \u56de \u6625', 333, 65)
+  }, 0, 2.252, 3.716, Math.PI)
+  box(parent, [0, 2.252, 3.722], [1.34, .27, .008], '#1c0c06')
+  const paper = (c: CanvasRenderingContext2D, w: number, h: number) => {
+    c.fillStyle = '#d9cba3'
+    c.fillRect(0, 0, w, h)
+    const r = random(w + h)
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = r() < .5 ? '#7a5c2812' : '#fff6d81a'
+      c.fillRect(r() * w, r() * h, 2 + r() * 16, 2 + r() * 10)
+    }
+  }
+  // The chart faces into the room from the wall beside the table, with a timber rod at head and foot.
+  const wall = 1.438
+  hung(.46, .8, c => {
+    paper(c, 236, 410)
+    c.fillStyle = '#2a1c10'
+    c.font = 'bold 30' + serif
+    c.textAlign = 'center'
+    c.fillText('\u7d93 \u7d61 \u5716', 118, 40)
+    c.strokeStyle = '#3a2a1a'
+    c.lineWidth = 3
+    c.beginPath()
+    c.ellipse(118, 90, 22, 28, 0, 0, Math.PI * 2)
+    for (const s of [-1, 1]) {
+      c.moveTo(118 + s * 14, 115)
+      c.quadraticCurveTo(118 + s * 58, 130, 118 + s * 82, 230)
+      c.moveTo(118 + s * 40, 150)
+      c.quadraticCurveTo(118 + s * 30, 220, 118 + s * 40, 255)
+      c.lineTo(118 + s * 30, 385)
+      c.moveTo(118 + s * 3, 260)
+      c.lineTo(118 + s * 9, 385)
+    }
+    c.stroke()
+    for (const [s, ink] of [[-1, '#a1301f'], [1, '#24506a']] as const) {
+      c.strokeStyle = ink
+      c.lineWidth = 1.6
+      c.beginPath()
+      c.moveTo(118 + s * 6, 112)
+      c.bezierCurveTo(118 + s * 28, 170, 118 + s * 6, 230, 118 + s * 20, 380)
+      c.stroke()
+      c.fillStyle = ink
+      for (let y = 130; y < 370; y += 27) {
+        const x = 118 + s * (13 + 4 * Math.sin(y / 30))
+        c.fillRect(x - 2.5, y, 5, 5)
+        c.fillRect(x + s * 8, y + 2, s * 34, 1)
+        c.fillRect(x + s * 44, y - 2, 8, 9)
+      }
+    }
+  }, wall, 1.55, 1.8, -Math.PI / 2)
+  for (const [z, line] of [[1.19, '\u60ac\u58fa\u6fdf\u4e16'], [2.41, '\u674f\u6797\u6625\u6696']] as const) {
+    hung(.19, .84, c => {
+      c.fillStyle = '#9b2a1c'
+      c.fillRect(0, 0, 97, 430)
+      c.fillStyle = '#e8c46a'
+      c.font = 'bold 66' + serif
+      c.textAlign = 'center'
+      for (let i = 0; i < 4; i++) c.fillText(line[i], 48, 92 + i * 92)
+    }, wall, 1.53, z, -Math.PI / 2)
+  }
+  for (const [z, w, y, h] of [[1.8, .5, 1.55, .8], [1.19, .22, 1.53, .84], [2.41, .22, 1.53, .84]])
+    for (const s of [-1, 1]) rod(parent, [wall - .006, y + s * h / 2, z - w / 2], [wall - .006, y + s * h / 2, z + w / 2], .011, '#4a2c18', 10)
 }
