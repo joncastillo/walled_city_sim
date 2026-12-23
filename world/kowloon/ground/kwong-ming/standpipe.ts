@@ -1,4 +1,5 @@
 import { tag } from '../../../../engine/tag'
+import { hoseSleeve } from '../../../../components/plumbing/hose-sleeve'
 import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
@@ -117,8 +118,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const part of g.children.slice(taps)) tag(part, 'tap')
   const sleeve = g.children.length
   // Hoses pass through their own sleeve, separate from the overhead pipes.
-  rod(g,[-1.27,2.85,-1.13],[-1.27,3.22,-1.13],.071,'#37443b',14)
-  rod(g,[-1.27,3.116,-1.13],[-1.27,3.184,-1.13],.104,iron,14)
+  hoseSleeve(g,[-1.27,3.17,-1.13])
   for (const part of g.children.slice(sleeve)) tag(part, 'lane-hose-sleeve')
   const loops = g.children.length
   const colors = ['#374b46','#925042','#a59872','#405c64','#343432']
