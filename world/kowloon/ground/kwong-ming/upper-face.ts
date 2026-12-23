@@ -78,6 +78,44 @@ export function parapet(edge: T.Group, length: number, height: number, close: bo
 
 const cloths = ['#8f6a55', '#6d7d70', '#a39a7c', '#596a80', '#8a4a40', '#b0a488']
 
+// Under some windows a rusted air conditioner drips; from others a bamboo pole pushes washing out over the lane.
+export function outshoots(edge: T.Group, x: number, y: number, seed: number) {
+  const r = random(Math.floor(Math.abs(Math.sin(seed * 78.233 + 1.7)) * 1e6))
+  r(); r()
+  const pick = r()
+  if (pick < .2) {
+    const at = x + (r() - .5) * .4, iron = '#4a4038'
+    tag(box(edge, [at, y - .92, -.17], [.58, .34, .34], ['#8f8c80', '#77756c', '#9a9484'][seed % 3]), 'lane-upper-block')
+    for (let k = 0; k < 6; k++) tag(box(edge, [at, y - 1.04 + k * .048, -.343], [.5, .016, .008], '#2f2e2a'), 'lane-upper-block')
+    for (const s of [-.25, .25]) {
+      tag(rod(edge, [at + s, y - 1.1, -.33], [at + s, y - 1.1, 0], .012, iron, 5), 'lane-upper-block')
+      tag(rod(edge, [at + s, y - 1.1, -.3], [at + s, y - 1.34, 0], .01, iron, 5), 'lane-upper-block')
+    }
+  } else if (pick < .36) {
+    for (const s of [-.3, .3]) tag(rod(edge, [x + s, y - .5, 0], [x + s * 1.1, y - .42, -.95], .014, '#9a8450', 6), 'lane-upper-block')
+    tag(rod(edge, [x - .42, y - .43, -.86], [x + .42, y - .43, -.86], .012, '#8a7440', 6), 'lane-upper-block')
+    for (let i = 0; i < 3; i++) {
+      const wide = .16 + r() * .08, drop = .28 + r() * .34, colour = cloths[Math.floor(r() * cloths.length)], at = x - .26 + i * .26
+      for (let k = 0; k < 4; k++)
+        tag(box(edge, [at + (k - 1.5) * wide / 4, y - .435 - (drop - (k % 2) * .03) / 2, -.86 + (k % 2 ? .012 : -.012)],
+          [wide / 4 + .004, drop - (k % 2) * .03, .006], colour), 'lane-upper-block')
+    }
+  }
+}
+
+// Bedding thrown over the roof rail to air.
+export function airing(edge: T.Group, length: number, height: number, seed: number) {
+  const r = random(690 + seed)
+  for (let x = .5 + r(); x < length - .7; x += 1.2 + r() * 2) {
+    const wide = .3 + r() * .5, drop = .35 + r() * .5, colour = cloths[Math.floor(r() * cloths.length)]
+    for (const [z, long] of [[.1, drop], [.018, drop * .7]] as const)
+      for (let k = 0; k < 5; k++)
+        tag(box(edge, [x + (k + .5) * wide / 5, height + 1.13 - (long - (k % 3) * .04) / 2, z + (k % 2) * .014],
+          [wide / 5 + .004, long - (k % 3) * .04, .007], colour), 'lane-upper-wall')
+    tag(box(edge, [x + wide / 2, height + 1.135, .06], [wide, .02, .1], colour), 'lane-upper-wall')
+  }
+}
+
 // Timber sashes over the glass, each household its own: curtains, a top light, one casement swung out.
 export function sashes(edge: T.Group, x: number, y: number, seed: number) {
   const r = random(Math.floor(Math.abs(Math.sin(seed * 12.9898 + 4.1)) * 1e6))

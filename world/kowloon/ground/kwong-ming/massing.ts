@@ -3,7 +3,7 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { litWindow } from '../../../../components/architecture/lit-window'
 import { box, rod } from '../../../../engine/objects'
-import { parapet, sashes, sill, upperStructure } from './upper-face'
+import { parapet, sashes, sill, upperStructure, outshoots, airing } from './upper-face'
 import trace from '../../survey/trace.json'
 import { register } from '../../buildings/kwong-wing/site'
 
@@ -70,6 +70,7 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
       g.add(edge)
       tag(box(edge, [length / 2, height + .21, .07], [length, .42, .14], wall), 'lane-upper-wall')
       parapet(edge, length, height, Math.abs(a.x) <= 2 && Math.abs(b.x) <= 2, index * 7 + i)
+      if (Math.abs(a.x) <= 2 && Math.abs(b.x) <= 2) airing(edge, length, height, index * 7 + i)
       // Only dress elevations facing the playable street and its two roofs.
       if ((-3 - a.x) * dz + (a.z + 5) * dx <= 0 || length < 1.6) continue
       const bays = Math.floor(length / 1.6)
@@ -93,6 +94,7 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
           } else tag(box(edge, [x, y, -.018], [1.03, 1.15, .036], glass), 'lane-upper-window')
           sill(edge, x, y, close)
           if (close) sashes(edge, x, y, index * 97 + k * 11 + level)
+          if (close && level > 0) outshoots(edge, x, y, index * 53 + k * 17 + level * 5)
           if (Math.abs(a.x + dx * x / length) > 2) continue
           windowCage(edge, x, y, level * 7 + k * 5 + index * 3)
         }
