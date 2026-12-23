@@ -1,4 +1,5 @@
 //<dried-shrimp
+import { repaint } from '../../../../materials/painted'
 import { shrimpScoop } from './shrimp-scoop'
 //dried-shrimp>
 import * as T from 'three'
@@ -167,7 +168,9 @@ export function dryGoods(g:T.Group,y:number,seed:number) {
     pile.scale.set(.15,.074,.104)
     g.add(pile)
     good(g,'shrimps',[0,y+.108,z],i%2*Math.PI,{},[1,.95+.12*Math.sin(seed+i),1])
-    const card=new T.Mesh(new T.PlaneGeometry(.124,.062),cards[i])
+    const card=new T.Mesh(new T.PlaneGeometry(i?.124:.088,i?.062:.118),cards[i])
+    // The dried shrimp card carries the seller's drawing.
+    if(i===0) repaint(card,'cardhaamai')
     card.position.set(-.13,y+.224,z+.01*Math.cos(seed+i))
     rod(g,[-.137,y+.11,z],[-.127,y+.223,z],.003,'#a18155',5)
     card.rotation.set(0,-Math.PI/2,0)
