@@ -222,7 +222,8 @@ export function cycleDay(room: T.Group) {
     mechanic.gaze(REAR.clone().setY(.9), during(t, -1, 3.4) + during(t, 6.8, 15.4) + during(t, 46.6, 49) + during(t, 39, 39.8, .3), .02)
     if (t > 3.2 && t < 7) {
       // Ear down to the wheel: the head lies over on one side.
-      mechanic.gaze(REAR, .8 * during(t, 3.2, 7))
+      // His eyes go off the wheel and his face turns aside, to put an ear to it.
+      self.bones.head.rotation.y += .85 * during(t, 3.6, 6.7, .7)
       self.bones.head.rotation.z = .55 * during(t, 3.4, 6.8, .8) + .12 * during(t, 4.9, 5.6, .3)
     } else self.bones.head.rotation.z = 0
     mechanic.gaze(TOOL_HOME, during(t, 20.4, 22.2) + during(t, 40.2, 42.2))
