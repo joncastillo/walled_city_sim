@@ -6,7 +6,7 @@ import { dialScale, panelCounter, stockedShelves } from './fittings'
 import { sundriesFront } from './front'
 import { awning } from './awning'
 import { signBoard } from './sign-board'
-import { enamel } from '../../../../components/signs/enamel'
+import { paintedMap } from '../../../../materials/painted'
 import { shop, shopCounter, street } from '../shared/south-plan'
 
 export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.Material) {
@@ -32,7 +32,8 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
 
   sundriesFront(g, shop.west, shop.doorLeft, shop.doorRight, shop.east, face)
   said('shop-sundries')
-  const sign = enamel('\u96dc\u8ca8', 1.67, 0.27, '#d4c398', '#773923')
+  // Cream brush characters (\u96dc\u8ca8, sundries) painted on a green board.
+  const sign = new T.Mesh(new T.PlaneGeometry(1.67, .27), new T.MeshLambertMaterial({ map: paintedMap('zahuosign', 'color'), side: T.DoubleSide }))
   sign.position.set(center, 2.615, face - 0.024) // Between the awning and the balcony bar above.
   sign.rotation.y = Math.PI
   g.add(sign)

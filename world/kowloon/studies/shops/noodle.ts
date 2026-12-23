@@ -77,7 +77,7 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
     shape.computeVertexNormals()
     const sack = place(g, new T.Mesh(shape, cloth), (r() - .5) * .16, h * (i * .9 + .5), (r() - .5) * .08, (r() - .5) * .5)
     // The mill's print, on the front of alternate sacks.
-    if (i % 2 === levels % 2) for (const side of [1, -1]) sack.add(new T.Mesh(sackPrint(shape, .2, h * .5, side), printed))
+    if (i % 2 === levels % 2) for (const side of [1, -1]) sack.add(new T.Mesh(sackPrint(shape, .18, h * .42, side), printed))
     sack.rotation.z = (r() - .5) * .14
     // Each end is closed by a turned hem, laced with coarse twine.
     for (const end of [-1, 1]) {
@@ -98,7 +98,7 @@ function sackPrint(shape: T.BufferGeometry, wide: number, half: number, side: nu
   const skin = new T.Mesh(shape, new T.MeshBasicMaterial({ side: T.DoubleSide })), ray = new T.Raycaster()
   const g = new T.PlaneGeometry(wide, half * 2, 8, 6), at = g.attributes.position
   for (let k = 0; k < at.count; k++) {
-    const x = at.getX(k) * side, y = at.getY(k)
+    const x = at.getX(k) * side, y = at.getY(k) - .008  // clear of the sack resting on top
     ray.set(new T.Vector3(x, y, side), new T.Vector3(0, 0, -side))
     at.setXYZ(k, x, y, (ray.intersectObject(skin)[0]?.point.z ?? 0) + side * .002)
   }

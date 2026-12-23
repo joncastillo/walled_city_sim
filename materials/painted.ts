@@ -10,6 +10,7 @@ type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 
 // Small shop fittings and goods, colour maps only.
 type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'magcovers' | 'mouldplastic'
 type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'flourprint' | 'wornbrass'
+type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'flourprint' | 'wornbrass' | 'zahuosign' | 'chippedenamel' | 'marblelam'
 const loading: Promise<void>[] = []
 const maps = new Map<string, T.Texture>()
 const pictures = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>()
