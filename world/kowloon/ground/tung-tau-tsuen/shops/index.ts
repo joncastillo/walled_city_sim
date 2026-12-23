@@ -11,6 +11,7 @@ import { roadWear } from './roadwork'
 import { estateBlock, estateWall, estateYard } from './estate-block'
 import { parked, railings, road, stalls } from './plan'
 import { lampPost } from '../../../../../components/street/lamp-post'
+import { kerb } from '../../../../../components/street/kerb'
 import { taxi } from '../../../../../components/vehicles/taxi'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
@@ -46,10 +47,8 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   roadWear(g, curb, farCurb, run) })
   about(g, 'road-pavement', () => { box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
   box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
-  about(g, 'road-kerb', () => { for (const z of [curb + 0.078, farCurb - 0.078]) {
-    for (let x = -28.6; x < 29; x += 0.64)
-      box(g, [x, 0.012, z], [0.631, 0.024, 0.15], x % 2 < 0.5 ? '#807d6b' : '#8b8574')
-  } })
+  g.add(tag(kerb(-28.6, 29, curb + .078, -1), 'road-kerb'))
+  g.add(tag(kerb(-28.6, 29, farCurb - .078, 1), 'road-kerb'))
   about(g, 'road-lane-markings', () => { for (let x = -27; x < 29; x += 4.35)
     box(g, [x, 0.0015, -7.05], [2.0, 0.003, 0.075], '#b7af96') })
   about(g, 'road-drain', () => { for (const x of [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]) drain(g, x, curb - 0.16) })
