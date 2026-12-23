@@ -41,6 +41,7 @@ const fitted = new Set([
   'toilet-pan',
   'toilet-seated',
   'toilet-shower',
+  'toilet-walls',
 ])
 
 // The old street shell is cleared on Mei's lot before the replacement goes in.
