@@ -218,3 +218,4 @@ No database login: every line below still needs its score, note and image record
 | shop-milk | 68.0% | printed condensed milk labels on the pyramid; DB record pending |
 | shop-potatoes | 66.0% | plain speckled skin projected through each potato replaces the misfit picture; DB record pending |
 | shop-bins | 70.0% | no code change: newer shared bins replace the old hoop work, which was not brought in; DB record pending |
+| shop-beer-crate | 79.0% | bottle labels brought in from an earlier round, seen through the slots; DB record pending |
