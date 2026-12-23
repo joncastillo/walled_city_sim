@@ -54,6 +54,21 @@ function ochre() {
   })
 }
 
+function raggedPatch(width: number, height: number, seed: number) {
+  const r = random(seed), points: T.Vector2[] = []
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+  for (let side = 0; side < 4; side++) {
+    const [ax, ay] = corners[side], [bx, by] = corners[(side + 1) % 4]
+    const steps = side % 2 ? 22 : 11
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps, inset = .016 * r() + (r() > .93 ? .025 : 0)
+      points.push(new T.Vector2((ax + (bx - ax) * t) * (width / 2 - inset), (ay + (by - ay) * t) * (height / 2 - inset)))
+    }
+  }
+  return new T.ExtrudeGeometry(new T.Shape(points), { depth: .005, bevelEnabled: true,
+    bevelThickness: .0025, bevelSize: .004, bevelOffset: -.004, bevelSegments: 2 })
+}
+
 // Scuffed blue plastic, pale where it has been knocked and dirty round the foot.
 function blueEnamel() {
   return canvasMap(256, 128, c => {
@@ -77,15 +92,20 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
   // P26: the Urban Services warning in red on the plaster beside the taps.
-  const notice = new T.Mesh(new T.PlaneGeometry(.62,1.02), new T.MeshStandardMaterial({ map: warning(), transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
-  notice.position.set(1.62,1.66,.884)
+  const notice = new T.Mesh(new T.PlaneGeometry(.5,.77), new T.MeshStandardMaterial({ map: warning(), transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
+  notice.position.set(1.665,1.7,.875)
   notice.rotation.y = Math.PI
   g.add(tag(notice, 'lane-sign-well-water'))
   // P27: smoke and damp have turned the plaster round the warning ochre.
-  const stain = new T.Mesh(new T.PlaneGeometry(.64,1.5), new T.MeshStandardMaterial({ map: ochre(), transparent: true, depthWrite: false, roughness: .95 }))
-  stain.position.set(1.62,1.66,.887)
+  const stain = new T.Mesh(new T.PlaneGeometry(.52,1.06), new T.MeshStandardMaterial({ map: ochre(), transparent: true, depthWrite: false, roughness: .95 }))
+  stain.position.set(1.665,1.66,.876)
   stain.rotation.y = Math.PI
   g.add(tag(stain, 'lane-sign-well-water'))
+  // The warning sits on a proud coat of lime render, ragged where the old coat broke away.
+  const render = new T.Mesh(raggedPatch(.53, 1.14, 274), wallFinish('plaster', 89, '#c49b58', 1.25))
+  render.position.set(1.668,1.66,.884)
+  render.rotation.y = Math.PI
+  g.add(tag(render, 'lane-sign-well-water'))
   const gateFrom = g.children.length
   const gate=aged('#544c38')
   box(g,[.12,1.176,.836],[2.47,2.352,.09],'#292820')
