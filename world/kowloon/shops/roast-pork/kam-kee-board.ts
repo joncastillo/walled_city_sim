@@ -1,4 +1,5 @@
-import type * as T from 'three'
+import * as T from 'three'
+import { artMap } from '../../../../materials/painted'
 import { box, rod, wire } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
 
@@ -6,6 +7,9 @@ import { enamel } from '../../../../components/signs/enamel'
 export function kamKeeBoard(g: T.Group, front: T.Mesh, x: number, y: number, z: number) {
   const w = 1.9, h = .46
   const back = enamel('\u{91d1}\u{8a18}\u{71d2}\u{5473}', w, h, '#e8d9b0', '#9c1f17', 0, 'KAM KEE ROAST PORK')
+  // One painted face of red lacquer and raised gold, on both sides.
+  const lacquer = new T.MeshStandardMaterial({ map: artMap('kamkeeboard'), roughness: .42, envMapIntensity: .4 })
+  ;(front as T.Mesh).material = (back as T.Mesh).material = lacquer
   front.position.set(x, y, z - .031)
   back.position.set(x, y, z + .031)
   g.add(back)

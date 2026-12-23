@@ -214,3 +214,4 @@ No database login: every line below still needs its score, note and image record
 | shop-bag-wing-lok | 81.0% | price slip tied by string to the bag handles |
 | shop-bag-shelf | 81.0% | feather duster hung from the shelf rail |
 | shop-bench | 84.0% | folded newspaper and palm leaf fan left on the seat |
+| shop-kam-kee-sign | 84.0% | painted lacquer and raised gold face on both sides; DB record pending |
