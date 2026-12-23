@@ -11,6 +11,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { grimy, floured } from './flour-wear'
 import { weave } from '../../../../components/household/cloth'
 import { doughTrough } from '../../../../components/props/dough-trough'
+import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
 import { loadRubbish } from '../../../../components/props/rubbish'
@@ -509,12 +510,13 @@ export function noodleWorks(): Shop {
   // Cartons, sacking and a yellow bag heaped against the right wall behind the table.
   const card = [grimy('#8a6c46', 78, { carton: true, flour: .55, dirt: .8 }), grimy('#6e5434', 79, { carton: true, flour: .35, dirt: 1 }), grimy('#9c8460', 80, { carton: true, flour: .7, dirt: .6 })]
   for (const [x, y, z, w, h, d] of [[1.55, .0, -2.85, .46, .55, .4], [1.55, .55, -2.82, .42, .5, .36], [1.2, .0, -2.9, .26, .42, .3], [1.6, .0, -3.35, .36, .7, .4]] as const)
-    box(g, [x, y + h / 2, z], [w, h, d], card[Math.round(x * 7 + y * 3) % 3]).rotation.y = (r() - .5) * .2
+    place(g, carton(w, h, d, Math.round(x * 7 + y * 3 + 20)), x, y, z, (r() - .5) * .2)
   // Rubbish, rags and boxed stock packed to the ceiling along the right wall.
   for (const shelf of [1.52, 2.07]) {
     for (let z = -3.0; z > -4.7;) {
       const w = .16 + r() * .3, h = .1 + r() * .22, c = card[Math.floor(r() * 3)]
-      box(g, [1.66, shelf + h / 2, z - w / 2], [.2 + r() * .08, h, w], c).rotation.y = (r() - .5) * .16
+      const deep = .2 + r() * .08
+      place(g, carton(w, h, deep, Math.floor(r() * 24)), 1.66, shelf, z - w / 2, Math.PI / 2 + (r() - .5) * .16)
       if (r() < .5) box(g, [1.67, shelf + h + .03 + r() * .02, z - w / 2], [.2, .05 + r() * .08, w * .8], r() < .5 ? c : grimy('#6a6250', 87, { dirt: 1, flour: .4 })).rotation.set((r() - .5) * .2, (r() - .5) * .4, (r() - .5) * .14)
       z -= w + .02 + r() * .05
     }
@@ -522,7 +524,7 @@ export function noodleWorks(): Shop {
   for (const y of [1.5, 2.05]) box(g, [1.66, y, -3.9], [.28, .035, 1.9], wood)
   // Tins, bottles, sacking and a second stack of cartons across the back.
   for (const [x, y, w, h] of [[.82, 0, .46, .5], [.84, .5, .4, .36], [.8, .86, .34, .3], [-.62, 0, .46, .44], [-.6, .44, .36, .34]] as const)
-    box(g, [x, y + h / 2, -4.85], [w, h, .4], card[Math.round(x * 5 + y * 7 + 9) % 3]).rotation.y = (r() - .5) * .16
+    place(g, carton(w, h, .4, Math.round(x * 5 + y * 7 + 9)), x, y, -4.85, (r() - .5) * .16)
   // A plank on two wall brackets carries them.
   box(g, [.32, 1.518, -4.9], [1.08, .03, .24], '#6e5236')
   for (const x of [-.15, .79]) rod(g, [x, 1.36, -5], [x, 1.51, -4.82], .012, iron, 8)
@@ -536,7 +538,7 @@ export function noodleWorks(): Shop {
 
   said('shop-noodle-cartons')
   // The back bench, stacked cartons with plastic bags and the enamelled yellow cabinet.
-  for (const [x, y, w, h] of [[-.05, .0, .5, .48], [-.02, .48, .46, .42], [.45, .0, .4, .62]] as const) box(g, [x, y + h / 2, -4.3], [w, h, .42], card[Math.round(x * 11 + y * 5 + 6) % 3])
+  for (const [x, y, w, h] of [[-.05, .0, .5, .48], [-.02, .48, .46, .42], [.45, .0, .4, .62]] as const) place(g, carton(w, h, .42, Math.round(x * 11 + y * 5 + 6)), x, y, -4.3)
   box(g, [.02, .92, -4.3], [.66, .035, .48], iron)
   for (const [x, c, s] of [[-.18, '#c4607a', 31], [.08, '#cfd0c4', 32], [.26, '#d8d6cc', 33]] as const) bag(g, x, .94, -4.2, .09, .12, c, s)
   said('shop-noodle-stock')
@@ -562,7 +564,7 @@ export function noodleWorks(): Shop {
   for (const z of [-2.65, -3.5, -4.35]) box(g, [-.88, 2.13, z], [1.84, .09, .09], wood)
   box(g, [.02, 2.12, -3.9], [.08, .12, 2.5], wood)
   for (const [x, z, w, h] of [[-.3, -2.85, .46, .3], [-.85, -2.95, .4, .24], [-1.45, -3.1, .5, .34], [-.4, -3.7, .5, .3]] as const)
-    box(g, [x, 2.23 + h / 2, z], [w, h, .42], card[Math.round(-x * 9) % 3]).rotation.y = (r() - .5) * .3
+    place(g, carton(w, h, .42, Math.round(-x * 9) + 2, { open: x < -1 ? .5 : 0 }), x, 2.225, z, (r() - .5) * .3)
 
   said('shop-noodle-cartons')
   // The wall fan on the loft post, folded sacking, hanging cloths and pinned red paper.
@@ -756,7 +758,7 @@ export function noodleWorks(): Shop {
     const up = seed === 7 ? 0 : .11, deep = seed === 7 ? -2.54 : -2.64
     slump(g, x, .76 + up, deep, .105, .1, .09, skin, seed)
     slump(g, x + .02, .93 + up, deep, .022, .026, .02, skin, seed + 1)
-    if (up) box(g, [x, .815, deep], [.16, .11, .14], grimy('#8a6c46', 112, { carton: true, flour: .3, dirt: .9 }))
+    if (up) place(g, carton(.16, .11, .14, seed), x, .76, deep)
   }
   for (const [x, c] of [[-.47, '#d4587a'], [-.1, '#e4e0d4']] as const) for (const k of [-1, 1]) wire(g, [[x, .9, -2.6], [x + k * .03, .94, -2.6], [x + k * .055, .925, -2.59]], .008, c)
   for (let i = 0; i < 10; i++) {
@@ -782,7 +784,7 @@ export function noodleWorks(): Shop {
     }
   }) })
   const enamelled = stained(82)
-  box(g, [-.16, .29, -3.34], [.66, .58, .38], grimy('#6e5434', 79, { carton: true, flour: .35, dirt: 1 }))
+  place(g, carton(.66, .58, .38, 13), -.16, 0, -3.34)
   box(g, [-.16, .93, -3.34], [.74, .7, .4], enamelled)
   box(g, [-.29, .93, -3.136], [.44, .62, .008], stained(83))
   box(g, [.07, .93, -3.136], [.012, .66, .012], iron)
@@ -823,7 +825,7 @@ export function noodleWorks(): Shop {
     rag.computeVertexNormals()
     place(g, new T.Mesh(rag, cloth), x, 2.19, z, turn)
   }
-  box(g, [-.74, 2.27, -2.0], [.3, .2, .26], card[2]).rotation.y = -.3
+  place(g, carton(.3, .2, .26, 14), -.74, 2.17, -2.0, -.3)
   slump(g, -.66, 2.14, -2.62, .12, .06, .1, cloth, 21)
   box(g, [-.47, 1.985, -3.3], [.36, .03, .34], timber)
   box(g, [-.45, 2.2, -3.3], [.38, .4, .28], printed0).rotation.y = -.15
@@ -838,9 +840,9 @@ export function noodleWorks(): Shop {
   wire(g, [[-.8, 2.0, -2.1], [-.62, 1.9, -2.7], [-.55, 1.97, -3.1], [-.4, 1.72, -3.8], [-.36, 2.0, -4.3]], .007, '#15120f')
   wire(g, [[-.74, 2.02, -2.3], [-.5, 1.82, -3.3], [-.34, 1.95, -4.2]], .005, '#8a2c20')
   box(g, [-.5, 2.02, -2.4], [.6, .045, .36], timber)
-  box(g, [-.34, 2.17, -2.42], [.3, .26, .3], card[2]).rotation.y = .15
+  place(g, carton(.3, .26, .3, 15, { mark: 3 }), -.34, 2.042, -2.42, .15)
   place(g, label('\u{9152}', .12, .12, '#c0a070', '#8a2418', 91), -.34, 2.17, -2.255, .15)
-  for (const [x, z, w, h] of [[-.72, -2.75, .3, .26], [-.56, -3.5, .34, .3]] as const) box(g, [x, 2.135 + h / 2, z], [w, h, .34], card[w > .31 ? 0 : 2]).rotation.y = -.2
+  for (const [x, z, w, h] of [[-.72, -2.75, .3, .26], [-.56, -3.5, .34, .3]] as const) place(g, carton(w, h, .34, w > .31 ? 16 : 17), x, 2.135, z, -.2)
   said('shop-noodle-cartons')
 
   // Hoses, sacking and cans crowding the dark upper wall behind the maker.
@@ -973,7 +975,7 @@ export function noodleWorks(): Shop {
   }
   const sacking = ['#3a382c', '#6a6450', '#2c3440', '#8a7a40'].map(color => new T.MeshStandardMaterial({ color, roughness: .6 }))
   box(g, [1.74, 1.535, -2.62], [.4, .035, .7], wood)
-  for (const [x, y, z, w, h] of [[1.74, 1.68, -2.82, .3, .26], [1.78, 1.66, -2.45, .26, .22]] as const) box(g, [x, y, z], [w, h, .28], grimy('#7a6242', 109, { carton: true, flour: .3, dirt: 1 })).rotation.y = z * .4
+  for (const [x, y, z, w, h] of [[1.74, 1.68, -2.82, .3, .26], [1.78, 1.66, -2.45, .26, .22]] as const) place(g, carton(w, h, .28, Math.round(x * 100)), x, y - h / 2, z, z * .4)
   for (const [i, [x, y, z, rad]] of ([[1.74, 1.79, -2.8, .13], [1.8, 1.76, -2.5, .12], [1.68, 1.54, -2.55, .1], [1.82, 1.95, -2.7, .12], [1.78, 2.1, -2.45, .14]] as const).entries()) slump(g, x, y, z, rad, rad * .8, rad, sacking[i % 4], i + 50)
   rod(g, [1.86, 0, -4.9], [1.86, 2.7, -4.9], .035, new T.MeshStandardMaterial({ color: '#4a4636', metalness: .5, roughness: .6 }), 12)
   for (const [i, sag] of [.35, .55, .25].entries()) wire(g, [[-.2 + i * .3, 2.6, -5.14], [.5 + i * .3, 2.55 - sag, -5.1], [1.3 + i * .15, 2.5 - sag * .4, -5.12], [1.86, 2.2 - i * .2, -4.9]], .007, ['#15120f', '#5a2a1c', '#22201a'][i])
