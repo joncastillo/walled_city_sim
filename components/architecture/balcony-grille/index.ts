@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
+import { washing } from './washing'
 import { shelf } from './shelf'
 import { pots } from './pots'
 import { hood } from './hood'
@@ -23,18 +24,12 @@ export function balconyGrille(o: T.Object3D, { seed = 8, squash = 1 } = {}) {
   for (let i = 0; i < 90; i++) { const px = 90 + r() * 630, py = 95 + r() * 340; at(px, py, px + 8 + r() * 34, py + 6 + r() * 30, flat(['#8a7458', '#4a4238', '#a89a80', '#2a2622', '#96583c', '#c0b8a4'][i % 6]), -.8 - r() * .1) }
   for (const [x0, y0, x1, y1, tone] of [[92, 92, 180, 208, '#7a5236'], [92, 340, 200, 458, '#a87a54'], [225, 345, 300, 458, '#d8d0bc'], [305, 340, 420, 458, '#c89a5c'], [430, 250, 500, 458, '#d8d6cc'], [505, 120, 600, 330, '#4a4438'], [604, 350, 720, 458, '#b0805c'], [560, 330, 600, 458, '#d0ccc0'], [100, 250, 190, 330, '#6a5440']] as [number, number, number, number, string][])
     at(x0, y0, x1, y1, flat(tone), -.65 - r() * .1)
-  // Hung washing: folded cloth with a ragged hem.
-  const cloth = (px: number, py: number, w: number, h: number, color: string, z = -.22, skew = 0) => {
-    const geo = new T.PlaneGeometry(w / 100, h / 100, 8, 8), p = geo.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), low = .5 - y / (h / 100)
-      p.setXYZ(i, x * (.65 + low * .55) + skew * low + Math.sin(y * 19 + px) * .02, y + (low > .9 ? (r() - .5) * .12 : 0), Math.sin(x * 34 + y * 5 + px) * .05)
-    }
-    geo.computeVertexNormals()
-    const m = new T.Mesh(geo, flat(color, .95)); m.material.emissive.set(color); m.material.emissiveIntensity = .12; m.position.set(X(px + w / 2), Y(py + h / 2), z); o.add(m)
-  }
-  for (const [px, py, w, h, c, s] of [[165, 96, 70, 95, '#8c8074', .1], [222, 100, 75, 85, '#a89c8c', -.15], [190, 185, 48, 80, '#4a4844', 0], [310, 145, 34, 100, '#e6e4de', 0], [338, 150, 26, 150, '#2a3040', 0], [360, 145, 34, 95, '#e2b41c', 0], [415, 148, 60, 62, '#e8e4da', 0], [430, 210, 46, 100, '#d8d4c8', 0], [512, 225, 40, 112, '#e0dcd2', .05], [520, 340, 30, 70, '#8890a0', 0], [530, 90, 150, 55, '#b4aca0', .3], [660, 140, 62, 150, '#cfc8ba', .12], [690, 150, 60, 80, '#b8b0a4', 0], [600, 222, 55, 45, '#e8e6e0', 0], [560, 220, 26, 70, '#e4e0d6', 0]] as [number, number, number, number, string, number][])
-    cloth(px, py, w, h, c, -.2 - r() * .15, s)
+  washing(o, ([
+    ['towel', 165, 110, 76, 90, '#8c8074'], ['shirt', 262, 116, 68, 92, '#a89c8c'], ['trousers', 318, 142, 44, 150, '#2a3040'],
+    ['shirt', 372, 146, 52, 80, '#e2b41c'], ['shirt', 442, 150, 66, 96, '#e8e4da'], ['towel', 448, 268, 44, 100, '#d8d4c8'],
+    ['trousers', 522, 222, 42, 150, '#8890a0'], ['towel', 590, 108, 130, 58, '#b4aca0'], ['shirt', 662, 152, 74, 108, '#cfc8ba'],
+    ['trousers', 724, 190, 40, 160, '#4a4844'], ['towel', 590, 232, 60, 56, '#e8e6e0']] as const)
+    .map(([kind, px, py, w, h, colour], i) => [kind, X(px), Y(py), -.3 + (i % 3) * .06, w / 100, h / 100, colour]))
   for (let i = 0; i < 16; i++) rod(o, [X(532 + i * 9), Y(92 + i * 2), -.12], [X(505 + i * 9), Y(132 + i * 3), -.1], .006, '#5a5650', 4)
   // Meat safe mesh and a lamp in the doorway.
   at(540, 250, 604, 300, flat('#8a8478'), -.4); at(600, 232, 628, 256, flat('#e8d8a0'), -.3)
@@ -82,8 +77,8 @@ export function balconyGrille(o: T.Object3D, { seed = 8, squash = 1 } = {}) {
   }) })
   at(40, 18, 760, 42, slab, -.1, .6); at(40, 462, 760, 500, flat('#3a352e'), -.2, .6); for (let i = 0; i < 60; i++) { const px = 48 + r() * 690, py = 468 + r() * 24; at(px, py, px + 4 + r() * 24, py + 2 + r() * 6, flat(['#5a5246', '#24211d', '#6a6254'][i % 3]), .102, .005) }; at(0, 460, 84, 500, slab, -.2, .5)
   for (let px = 110; px < 760; px += 118) at(px, 40, px + 16, 60, dark, -.05, .5)
-  // A dark rag knotted above the rack.
-  cloth(188, 182, 58, 80, '#35322f', .06, -.1); cloth(196, 176, 40, 34, '#4a463f', .075, .2)
+  // A dark cloth thrown over its pole above the rack.
+  washing(o, [['towel', X(216), Y(186), .09, .56, .72, '#3b3732']], 92)
   // The awning cloth at the upper right is striped.
   for (let i = 0; i < 9; i++) rod(o, [X(532 + i * 17), Y(96 + i * 5), -.14], [X(520 + i * 17), Y(146 + i * 6), -.12], .011, '#4a4c54', 4)
   // Fine wire mesh closes the lower band.

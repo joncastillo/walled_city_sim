@@ -173,7 +173,7 @@ function balconyGrilles(o: T.Group) {
     const mesh = part as T.Mesh
     if (!mesh.isMesh) continue
     const { x, y, z } = mesh.position, kind = mesh.geometry.type
-    const id = kind === 'PlaneGeometry' ? 'lane-balcony-washing'
+    const id = mesh.name === 'washing' || kind === 'PlaneGeometry' ? 'lane-balcony-washing'
       : mesh.name === 'hood' ? 'lane-balcony-hood'
         : mesh.name === 'pots' ? 'lane-balcony-pots'
           : mesh.name === 'shelf' ? 'lane-balcony-shelf' : ''
