@@ -196,3 +196,4 @@ No database login: every line below still needs its score, note and image record
 | nb-market-stalls | 77.0% | hanging steelyard scale with pan and weight on each stall |
 | nb-noodle-factory | 73.0% | trays of noodle nests stacked on the front counter |
 | nb-painted-facades | 60.0% | rusty grime patches vary the painted fittings; hard to see from the far view |
+| nb-motorbikes | 75.0% | open-face helmet with stripe and strap left on the carrier |
