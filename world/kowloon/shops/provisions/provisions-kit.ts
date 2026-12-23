@@ -1,7 +1,8 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
-import { snacks, scatter } from './provisions-snacks'
+import { snacks } from './provisions-snacks'
+import { abacus } from '../../../../components/props/abacus'
 import { standFan } from '../../../../components/household/stand-fan'
 import { shrine } from '../../../../components/household/shrine'
 
@@ -36,28 +37,12 @@ export function provisionsKit(g: T.Group) {
   room.add(scale)
 
   said('shop-balance')
-  // An abacus: a wooden frame, a bar, and two decks of beads pushed to different sides.
-  const abacus = new T.Group()
-  box(abacus, [0, .008, 0], [.3, .016, .15], wood)
-  const rail = (z: number) => box(abacus, [0, .006, z], [.3, .012, .012], wood)
-  rail(.07); rail(-.07)
-  box(abacus, [0, .02, 0], [.3, .008, .006], wood)
-  const beads: Parameters<typeof scatter>[4] = []
-  for (let row = 0; row < 9; row++) {
-    const x = -.125 + row * .031
-    rod(abacus, [x, .012, -.065], [x, .012, .065], .0016, '#5a5348', 4)
-    for (let k = 0; k < 5; k++) {
-      const upper = k < 1
-      beads.push({ at: [x, .014, upper ? .045 - (row % 3) * .006 : -.05 + k * .017 + (row % 2) * .02], scale: [1, .8, 1], color: '#6a4528' })
-    }
-  }
-  abacus.position.set(3.05, top, 1.36)
-  abacus.rotation.y = -.25
-  abacus.updateMatrix()
-  scatter(room, new T.SphereGeometry(.0105, 8, 6), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .6 }), abacus, beads)
-  abacus.position.set(3.05, top, 1.36)
-  abacus.rotation.y = -.25
-  room.add(abacus)
+  // A small one, to fit the strip between the account slips and the counter's edge.
+  const counting = abacus(11, 11)
+  counting.scale.setScalar(.7)
+  counting.position.set(3.04, top, 1.322)
+  counting.rotation.y = -.04
+  room.add(counting)
 
   said('shop-abacus')
   snacks(room, top)

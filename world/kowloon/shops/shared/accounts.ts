@@ -2,6 +2,7 @@ import { sections } from './said'
 import * as T from 'three'
 import { kettle } from '../../../../components/props/kettle'
 import { box, rod, wire } from '../../../../engine/objects'
+import { abacus } from '../../../../components/props/abacus'
 import { telephone } from '../../../../components/props/telephone'
 
 export function accounts(parent:T.Group) {
@@ -23,14 +24,9 @@ export function accounts(parent:T.Group) {
     wire(g,[[x,.27,-.16],[x,.22,-.29],[x,.02,-.32],[.28,.015,-.473]],.004,'#40382d')
     said('shop-black-telephones')
   }
-  for(const x of [-.168,.168]) box(g,[x,.014,.236],[.012,.028,.154],'#44392c')
-  for(const z of [.16,.207,.312]) box(g,[0,.014,z],[.324,.026,.008],'#463726')
-  for(let i=0;i<13;i++){
-    const x=(i-6)*.025
-    rod(g,[x,.015,.16],[x,.015,.312],.0025,'#927348',6)
-    for(const z of [.176,.192,.231,.248,.265,.282,.299])
-      rod(g,[x,.015,z-.007],[x,.015,z+.007],.011,'#271e17',8)
-  }
+  const counting=abacus(13,23)
+  counting.position.set(0,0,.236)
+  g.add(counting)
   said('shop-abacus')
   const pot=kettle()
   pot.position.set(.53,0,-.07)

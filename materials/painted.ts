@@ -6,7 +6,9 @@ import { grime } from '../engine/objects'
 import { lightGraphics, textureURL } from '../engine/quality'
 
 const files = import.meta.glob<string>('./painted/*.webp', { eager: true, query: '?url', import: 'default' })
-type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock' | 'papersack' | 'flourfloor' | 'litter' | 'sacking' | 'filmwrap' | 'carton' | 'grimycream' | 'lanefloor' | 'porkflesh' | 'pigskin' | 'redtile' | 'barecement' | 'patchwork'
+type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock' | 'papersack' | 'flourfloor' | 'litter' | 'sacking' | 'filmwrap' | 'carton' | 'grimycream' | 'lanefloor' | 'porkflesh' | 'pigskin' | 'redtile' | 'barecement' | 'patchwork' | ShopSurface
+// Small shop fittings and goods, colour maps only.
+type ShopSurface = 'rosewood' | 'oldbrass'
 const loading: Promise<void>[] = []
 const maps = new Map<string, T.Texture>()
 const pictures = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>()

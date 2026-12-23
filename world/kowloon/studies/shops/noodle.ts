@@ -22,6 +22,7 @@ import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
 import { wallFan } from '../../../../components/household/wall-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
+import { abacus } from '../../../../components/props/abacus'
 
 // A family noodle workshop, after study-8 (also P29), with the desk corner of study-7.
 // Sizes are read from the man at the table, about 1.65 m: table top .9 m, roller bars at chest height,
@@ -593,11 +594,10 @@ export function noodleWorks(): Shop {
       g.add(tag(rotary, 'shop-black-telephones'))
     }
   }
-  box(g, [dx - .17, .775, dz], [.14, .025, .4], '#241a10')
-  for (let i = 0; i < 11; i++) {
-    rod(g, [dx - .23, .79, dz - .16 + i * .032], [dx - .11, .79, dz - .16 + i * .032], .002, '#8a6a3a', 5)
-    for (const x of [-.21, -.18, -.15, -.125]) drum(g, dx + x, .783, dz - .16 + i * .032, .011, .014, wood, wood)
-  }
+  const counting = abacus(13, 31)
+  counting.position.set(dx - .17, .76, dz)
+  counting.rotation.y = Math.PI / 2
+  g.add(counting)
   said('shop-abacus')
   // Flour has greyed the metal.
   place(g, kettle('#b9b3a2'), dx + .08, .788, dz + .34, .9)
