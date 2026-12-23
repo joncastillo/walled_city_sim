@@ -79,5 +79,13 @@ export function airliner() {
   }
   rod(jet, [13, -1, 0], [13, -3.35, 0], 0.115, blue)
   rod(jet, [13, -3.32, -0.35], [13, -3.32, 0.35], 0.39, '#202323')
+  // Wing-tip fences, navigation lights, blade aerials, a tail-cone light and a band on the fin.
+  for (const s of [-1, 1]) {
+    box(jet, [-5.7, -0.25, s * 17.1], [1.5, 1.1, 0.12], blue)
+    rod(jet, [-5.1, -0.62, s * 17.15], [-4.7, -0.62, s * 17.15], 0.16, s < 0 ? '#c8382a' : '#2f9a5c', 8)
+  }
+  for (const [x, y] of [[6, 2.2], [-4, -2.2]]) box(jet, [x, y, 0], [0.5, 0.55, 0.08], '#bdbfb9')
+  rod(jet, [-21.3, 0, 0], [-20.9, 0, 0], 0.11, '#d8d6c8', 8)
+  box(jet, [-18.4, 4.4, 0], [1.9, 0.55, 0.4], '#a8402c')
   return jet
 }
