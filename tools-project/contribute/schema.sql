@@ -17,7 +17,9 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
   requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
 -- Agents the owner runs outside the queue report in here every few minutes, so the game can say how many are at work.
-CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT NULL, until TEXT NOT NULL);
+-- doing is what the source says it is working on, done whether that is finished, and at when that last changed.
+CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT NULL, until TEXT NOT NULL,
+  doing TEXT, done INTEGER NOT NULL DEFAULT 0, at TEXT);
 
 -- kind is token, photo, note or money. Only accepted rows count. cents is a gift toward server costs in US cents.
 -- at is UTC, so a day of tokens is every token row whose at starts with that date. cost is the API price of the tokens in US dollars.
