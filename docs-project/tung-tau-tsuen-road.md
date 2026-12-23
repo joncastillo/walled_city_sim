@@ -195,3 +195,40 @@ the database (it takes them only through a started run); they are in this file a
 | Man in a white shirt at a shop front | 46 | faces sideways with an open palm, the photo has his back turned; forearm seams |
 
 Both use the shared street figures with bones turned by hand. Positions are invented.
+# Tung Tau Tsuen Road: plan and game
+
+Source: the [resident plan](../public/references/study-3.png), which also
+draws both sides of the road and the face of Mei Tung House. The plan is not
+dated here and has no scale bar. The scale of 0.27 m per pixel is the fitted
+value in [plan.ts](../world/kowloon/north-block/plan.ts), about 10 percent.
+
+## Draw the overlay
+
+    python3 -I tools-project/map-trace/road-overlay.py .local/road-overlay.png
+
+Orange is the plan's city-side road edge, magenta its far kerb and red the
+slab face. Blue, cyan and purple are the game's kerb, far kerb and slab
+face. Green is the game's building line. The picture holds the plan, so it
+stays local.
+
+## Differences
+
+Game x runs east from the mouth of alley B. z is negative to the north.
+Metres.
+
+| Line | Plan | Game | Difference |
+|---|---|---|---|
+| Carriageway width, x -90 to 20 | 13 to 16.5 | 26.6 | game 10 to 14 m too wide |
+| Far kerb at x 0 | z -15.8 | z -29.3 | game 13.5 m too far north |
+| Slab face at x -40 to -10 | z -20 to -23 | z -38 | game 15 to 18 m too far north |
+| City road edge at x -40 to 0 | z -1 to 1.7 | kerb z -2.7 | close |
+| City road edge at x -90 | z -13.4 | z -2.7 | the plan bends north, the game is straight |
+| City road edge at x 40 | z -7.6 | z -2.7 | the same, to the east |
+
+## Limits
+
+- The plan lines were read by eye, to about 0.5 m.
+- The plan's road edge may be a kerb or a property line. It does not say.
+- The game keeps a straight road. Bending it would move every lot, vehicle
+  and walking limit on it.
+- No photograph has been matched to check the widths.
