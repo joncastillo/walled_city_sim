@@ -4,7 +4,7 @@
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
 import type { customer } from '../../../../components/characters/worker/customer'
-import { ease } from './salon-pose'
+import { ease } from '../../../../components/characters/people/pose'
 
 // Eyes meet in the wall mirror (mirror), directly (face), or rest elsewhere. null leaves the barber to his work.
 type His = 'mirror' | 'face' | null

@@ -5,7 +5,7 @@
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
-import { ease, hand, handTurn, holdOf, plant } from '../../shops/barber/salon-pose'
+import { ease, hand, handTurn, holdOf, plant } from '../../../../components/characters/people/pose'
 import takes from './noodle-takes.json'
 import type { Toddler } from './noodle2-child'
 

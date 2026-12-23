@@ -2,7 +2,7 @@
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
-import { palmOf } from './salon-pose'
+import { palmOf } from '../../../../components/characters/people/pose'
 
 // The rig curls all fingers together. Give the outer finger of each hand a bone of its own so it can stay out.
 export function littleFingers(self: Person) {

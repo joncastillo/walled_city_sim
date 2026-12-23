@@ -9,7 +9,7 @@ import { box, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf, littleFingers } from './salon-manner'
 import { salonTalk } from './salon-talk'
-import { between, ease, hand, handTurn, holdOf, keyed, palmOf, palmRound, plant, swing, type Key, type Pose, type Spot, type Tool, type Turn } from './salon-pose'
+import { between, ease, hand, handTurn, holdOf, keyed, palmOf, palmRound, plant, swing, type Key, type Pose, type Spot, type Tool, type Turn } from '../../../../components/characters/people/pose'
 import walkData from './salon-walks.json'
 
 type Station = keyof typeof places.stations
@@ -569,9 +569,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
 
   // Set the whole salon to one moment of the loop. talking and watching are 0 to 1.
   const read = { weight: 0, page: 0 }
-  let moment = 0
+  let clockNow = 0
   function seek(time: number, talking = 0, watch: T.Vector3 | null = null, clock = time) {
-    moment = clock
+    clockNow = clock
     const now = ((time % loop) + loop) % loop
     let i = beats.length - 1
     while (starts[i] > now) i--
@@ -765,7 +765,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     thumb.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(rest, meet), pinched || tool ? .9 : Math.max(0, grip - .2))
     // The little finger stands out from whatever he holds so delicately, and from an empty hand that talks.
     // Highest on an empty hand that talks, gentler round a tool, and never quite still.
-    little(side, (tool === 'broom' ? .2 : tool === 'spray' ? .6 : tool === 'tea' ? .95 : tool ? .7 : .9) + .12 * Math.sin(moment * 2.6 + (side === 'L' ? 2 : 0)))
+    little(side, (tool === 'broom' ? .2 : tool === 'spray' ? .6 : tool === 'tea' ? .95 : tool ? .7 : .9) + .12 * Math.sin(clockNow * 2.6 + (side === 'L' ? 2 : 0)))
   }
 
   // Each tool sits in the grip, lined up with the fingers, palm and thumb of the hand that holds it.
