@@ -11,6 +11,7 @@ import packB from './pack-b-motion.json'
 import ladderA from './ladder-a-motion.json'
 import ladderB from './ladder-b-motion.json'
 import stoop from './stoop-motion.json'
+import stoopPlan from './stoop-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const film = new T.MeshStandardMaterial({ color: '#e4ddd2', roughness: .25, transparent: true, opacity: .8 })
@@ -120,7 +121,7 @@ function talker(who: PersonName, top: string, clip: Clip) {
 const sacking = new T.MeshStandardMaterial({ color: '#9a7a4e', roughness: 1 })
 
 function stooped() {
-  const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676' }, stoop as Clip), { g, self, motion, run } = person
+  const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676' }, stoop as Clip, 0, stoopPlan), { g, self, motion, run } = person
   const sack = () => {
     const mesh = new T.Mesh(new T.SphereGeometry(.15, 12, 9), sacking)
     mesh.scale.set(1.05, .75, .85)
