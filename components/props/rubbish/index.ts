@@ -155,6 +155,19 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
       pip.rotation.y = r() * 6
       g.add(pip)
     }
+    // A banana skin splayed on its stalk, browning at the tips.
+    const at = [(r() - .5) * .1, (r() - .5) * .1], turn = r() * 6
+    for (let i = 0; i < 4; i++) {
+      const a = turn + i * 1.45 + r() * .4
+      const strip = new T.Mesh(new T.SphereGeometry(1, 10, 5).scale(.055, .004, .014).translate(.052, 0, 0), new T.MeshLambertMaterial({ color: i % 2 ? '#c2a02e' : '#a5832a' }))
+      strip.position.set(at[0], .014, at[1])
+      strip.rotation.set(0, a, -.1 + r() * .06)
+      g.add(strip)
+      const tip = new T.Mesh(new T.SphereGeometry(.007, 6, 4).scale(1.5, .6, 1), new T.MeshLambertMaterial({ color: '#3c2a14' }))
+      tip.position.set(at[0] + Math.cos(a) * .103, .006, at[1] - Math.sin(a) * .103)
+      g.add(tip)
+    }
+    rod(g, [at[0], .014, at[1]], [at[0] + .008, .045, at[1]], .006, '#6b5a20', 6)
     contact(g, .26, .22)
   },
   basket(g, r) {
