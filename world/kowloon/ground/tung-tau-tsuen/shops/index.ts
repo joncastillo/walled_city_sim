@@ -112,6 +112,7 @@ const bottles = [
 // Table, awning and finish of each pavement stall, in the order of the plan.
 const looks = [
   { awning: { paint: '#75553f', stripe: '#8a3428' } },
+  { skirt: '#2f5c46' },
 ]
 function streetStalls(g: T.Group, metal: T.Material) {
   for (const [i, stall] of stalls.entries()) {
