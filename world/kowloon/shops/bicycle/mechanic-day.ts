@@ -8,6 +8,7 @@ import { spanner } from '../../../../components/props/cycle-shop'
 import { rag } from '../../../../components/props/cycle-shop/goods'
 import { ease } from '../../../../components/characters/people/pose'
 import { actor, g, over, runsDay, v, type Grasp, type Track } from '../../studies/shops/actor'
+import { faceOf } from '../barber/salon-manner'
 import takes from './mechanic-takes.json'
 
 export const LOOP = 48
@@ -193,8 +194,11 @@ export function cycleDay(room: T.Group) {
   const hold = (side: Side) => crew.worldToLocal(mechanic.palm(side))
   const during = (t: number, from: number, to: number, soft = .6) => ease((t - from) / soft) * ease((to - t) / soft)
 
-  // greet: 0 to 1, how far he has turned to someone passing, at their point in the shop's metres.
-  function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
+  const face = faceOf(self.model)
+
+  // greet: 0 to 1, how far he has turned to someone passing, at their point in the shop's metres;
+  // since: how long they have been there.
+  function seek(time: number, clock = time, greet = 0, passer?: T.Vector3, since = 0) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
     mechanic.stand(t, clock, .15 * during(t, 36.1, 39.8, .5) + .24 * during(t, 3.3, 6.9, .7))
     // His weight goes into each pull on the spanner.
@@ -222,10 +226,19 @@ export function cycleDay(room: T.Group) {
     const dragged = ease((t - 15.8) / .7)
     self.bones.head.rotation.y += (-.35 + .7 * dragged) * during(t, 15.5, 16.8, .3)
     self.bones.torso.rotation.x -= .34 * during(t, 36.2, 39.8, .5)
+    // He comes up out of his stoop and turns his chest to them.
+    if (greet > 0 && passer) {
+      const r = mechanic.root, off = Math.atan2(r[0] - passer.x, r[1] - passer.z) - r[2]
+      const turn = T.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)), -.6, .6)
+      self.bones.torso.rotation.x = T.MathUtils.lerp(self.bones.torso.rotation.x, .03, greet)
+      self.bones.torso.rotation.y += (turn - self.bones.torso.rotation.y) * greet
+    }
     self.model.updateMatrixWorld(true)
-    const free = 1 - during(t, 20.6, 46.6, .5)
-    const wave = g(own(.3, 1.45 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
-    mechanic.arms(t, tracks, 0, { side: 'R', grasp: wave, weight: greet * free })
+    // The left hand waves, open and empty, unless it has the spanner or the rag.
+    const free = 1 - during(t, 35.6, 40, .5) - during(t, 41.4, 45.3, .5)
+    const swing = Math.sin(clock * 8)
+    const wave = g(own(-.33 - .09 * swing, 1.5 - .02 * Math.abs(swing), -.2), [-.45 * swing, 1, -.15], [0, 0, -1], .1)
+    mechanic.arms(t, tracks, 0, { side: 'L', grasp: wave, weight: greet * Math.max(0, free) * ease((2.7 - since) / .4) })
     // The bicycle: the wheels go round with the top running towards the front of the bike.
     const i = Math.min(LOOP * 30 - 1, Math.floor(t * 30)), roll = rolled[i] + (rolled[i + 1] - rolled[i]) * (t * 30 - i)
     wheels[0].rotation.z = -roll * whole
@@ -247,7 +260,12 @@ export function cycleDay(room: T.Group) {
     mechanic.gaze(REAR, during(t, 36.6, 39.6, .35))
     self.bones.head.rotation.z += .3 * during(t, 37, 39.4, .5)
     mechanic.gaze(crew.worldToLocal(mechanic.palm('R')), during(t, 42.4, 44.4, .4), -.1)
-    if (passer) mechanic.gaze(passer, greet * .9)
+    if (passer) {
+      mechanic.gaze(passer, greet * .9)
+      // A nod hello as he finds them, and another as he goes back to the wheel.
+      self.bones.head.rotation.x -= greet * .3 * (during(since, .45, .85, .2) + during(since, 2.5, 2.9, .2))
+      self.bones.head.rotation.z += .14 * greet
+    }
     crew.updateMatrixWorld(true)
 
     // The spanner and the rag: in his hand or on the counter.
@@ -292,10 +310,13 @@ export function cycleDay(room: T.Group) {
       const near = Math.hypot(eye.x - mechanic.root[0], eye.z - mechanic.root[1]) < 2.4
       waited = near ? waited + dt : 0
       // A look up and a wave as they arrive, then back to work.
-      greet = T.MathUtils.damp(greet, near && waited < 2.2 ? 1 : 0, 6, dt)
+      // While they stay, he glances up from the work at them now and then.
+      const hello = near && waited < 3, glance = near && waited > 8 && waited % 9 > 7.6
+      greet = T.MathUtils.damp(greet, hello ? 1 : glance ? .55 : 0, 6, dt)
       time += Math.min(.1, dt)
       self.update(clock, dt)
-      seek(time, clock, greet, eye.clone().setY(eye.y || 1.4))
+      seek(time, clock, greet, eye.clone().setY(eye.y || 1.4), waited)
+      if (greet > .02) face({ smile: greet, brows: greet * during(waited, .2, 1.4, .3), gasp: 0 })
     },
   })
   return crew
