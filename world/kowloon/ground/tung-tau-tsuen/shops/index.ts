@@ -7,6 +7,7 @@ import { paintedAsphalt, paintedPaving } from '../../../../../materials/street'
 import { canvasMap } from '../../../../../materials/surfaces'
 import { frontage } from './frontage'
 import { distantStreet } from './distance'
+import { roadWear } from './roadwork'
 import { parked, railings, road, stalls } from './plan'
 import { lampPost } from '../../../../../components/street/lamp-post'
 import { taxi } from '../../../../../components/vehicles/taxi'
@@ -40,7 +41,8 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   const slabs = paintedPaving()
   const metal = aged('#686558')
   const run = 58
-  about(g, 'road-asphalt', () => { box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], paintedAsphalt()) })
+  about(g, 'road-asphalt', () => { box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], paintedAsphalt())
+  roadWear(g, curb, farCurb, run) })
   about(g, 'road-pavement', () => { box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
   box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
   about(g, 'road-kerb', () => { for (const z of [curb + 0.078, farCurb - 0.078]) {
