@@ -11,6 +11,7 @@ import tableA from './table-a-motion.json'
 import tableB from './table-b-motion.json'
 import stove from './stove-motion.json'
 import fold from './fold-motion.json'
+import { drinking, mug } from '../people/mug'
 import playA from './play-a-motion.json'
 import playB from './play-b-motion.json'
 
@@ -257,6 +258,9 @@ function stand(x: number) {
   return g
 }
 
+// The drink, fitted into the length of the beat.
+const sipping = (now: { t: number, travel: number, hold: number }) => drinking(now.t / (now.travel + now.hold) * 4.4)
+
 function folder() {
   const person = living('mum', { top: '#c9b6a0', bottom: '#4a4650' }, fold as Clip), { g, self, motion, run } = person
   const geometry = new T.PlaneGeometry(1, 1, 12, 10)
@@ -276,7 +280,9 @@ function folder() {
     piece.position.set(-.5, .735 + i * .029, .25)
     return piece
   })
-  g.add(cloth, stand(.43), stand(-.52), ...heap, ...pile)
+  // Their tea, at the front of the table the folded pieces go on.
+  const cup = mug(), saucer = new T.Vector3(-.52, .767, .385)
+  g.add(cloth, cup, stand(.43), stand(-.52), ...heap, ...pile)
   // Where the middle of the held edge was, so the hem can trail behind the hands.
   const mid = new T.Vector3(), last = new T.Vector3(), trail = new T.Vector3(), moved = new T.Vector3()
   function hang(a: T.Vector3, b: T.Vector3, long: number, swing: number, dt: number,
@@ -320,6 +326,16 @@ function folder() {
         left.lerp(spot.set(-lump.x - .06, .815, -lump.z), taking)
         right.lerp(spot.set(-lump.x + .06, .815, -lump.z), taking)
       }
+      // A sip after the second piece.
+      if (now.beat === 'look') {
+        const d = sipping(now)
+        // Model space faces the other way from the group. The wrist stays behind what the fingers hold.
+        right.lerp(spot.set(-saucer.x + .02, saucer.y + .03, -saucer.z + .075), d.reach)
+        self.model.worldToLocal(self.bones.head.localToWorld(spot.set(.055, .022, -.152)))
+        right.lerp(spot, d.lift)
+        self.bones.head.rotateX(.22 * d.tip)
+        self.model.updateMatrixWorld(true)
+      }
       if (now.beat === 'press') right.y -= .02 * Math.abs(Math.sin(held * 4)) * work
       if (now.beat === 'talk') left.y += .035 * Math.sin(held * 3.4) * work
       if (now.beat === 'place') {
@@ -334,10 +350,17 @@ function folder() {
     const next = places.findIndex(beat => clock < beat.start + beat.travel)
     const picked = fold.beats.filter(beat => beat.pose === 'pick' && clock >= beat.start + beat.travel).length
     const holding = next >= 0 && picked > done
-    self.close('L', now.beat === 'talk' || now.beat === 'ease' ? .2 : .65)
-    self.close('R', now.beat === 'talk' || now.beat === 'ease' ? .2 : .65)
+    const sip = now.beat === 'look' ? sipping(now) : null
+    self.close('L', now.beat === 'talk' || now.beat === 'ease' || sip ? .2 : .65)
+    self.close('R', now.beat === 'talk' || now.beat === 'ease' ? .2 : sip ? .2 + .55 * sip.reach : .65)
     breathe(person, time, dt, now.beat)
     g.updateMatrixWorld(true)
+    cup.position.copy(saucer)
+    cup.rotation.set(0, 0, 0)
+    if (sip?.held) {
+      palm('R', cup.position)
+      cup.rotation.x = -sip.tip
+    }
     heap.forEach((lump, i) => lump.visible = i >= picked)
     pile.forEach((piece, i) => piece.visible = i < done)
     cloth.visible = holding
