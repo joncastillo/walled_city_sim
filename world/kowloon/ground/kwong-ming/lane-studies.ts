@@ -491,7 +491,6 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
       const part = relief.children.find(o => (o as T.Group).isGroup) ?? relief
       const top = part.children.filter(o => (o as T.Mesh).geometry?.type === 'PlaneGeometry').pop() as T.Mesh | undefined
       if (top) loosen(top, name.length * 7, .012)
-      if (top && name === 'calendar') dogEar(top, (top.geometry as T.PlaneGeometry).parameters.width, (top.geometry as T.PlaneGeometry).parameters.height, 24, .02)
       if (top && name === 'notice2') dogEar(top, (top.geometry as T.PlaneGeometry).parameters.width, (top.geometry as T.PlaneGeometry).parameters.height, 21, .02)
       if (top && name === 'notice1') dogEar(top, (top.geometry as T.PlaneGeometry).parameters.width, (top.geometry as T.PlaneGeometry).parameters.height, 21, .02)
     }
