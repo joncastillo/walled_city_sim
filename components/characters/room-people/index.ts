@@ -1,4 +1,4 @@
-// People standing or sitting at their work in the rooms of Mei's building, posed once and left still.
+// People at their work in the rooms of Mei's building. Each goes on moving (live.ts) on a long loop.
 // Call loadPeople and loadCrowd first. Each faces +Z from its own origin: the seat for a sitter, the feet otherwise.
 import { describe } from '../../../engine/entities'
 import * as T from 'three'
@@ -10,19 +10,15 @@ import { brushmakers } from './brushes'
 import { altar } from './altar'
 import { kitchen } from './kitchen'
 import { seated } from './seated'
-import { brushHead, dough, steel, wood } from './things'
+import { brushTester } from './tester'
 
 type At = [number, number, number]
 type Pose = {
   who: PersonName, top: string, bottom?: string
-  // Lifts the whole figure: a sitter's seat is at .46.
-  y?: number, sit?: boolean, kneel?: boolean, lie?: boolean, lean?: number, nod?: number, turn?: number
+  // Lifts the whole figure.
+  y?: number, lie?: boolean, nod?: number
   // Where the left and right hands go. The left hand is on the -X side.
-  hands?: [At, At], scale?: number
-  // Something small worked in the +X hand.
-  held?: 'brush' | 'dumpling' | 'tool'
-  // A long handle held in the right hand, ending in a brush head at this point.
-  pole?: At
+  hands?: [At, At]
   // Last changes to the pose, made before the hands reach.
   pose?: (bones: Bones) => void
   // A held expression, as weights of the face's shapes.
@@ -31,22 +27,15 @@ type Pose = {
   closed?: number
 }
 
+// A person posed once, for a caller that moves only small things on them.
 export function figure(p: Pose) {
   const g = new T.Group()
   const { model, bones, reach, close, update } = person(p.who, { top: p.top, bottom: p.bottom ?? '#33332f' })
-  model.position.y = (p.y ?? 0) - (p.sit ? .4 : 0) - (p.kneel ? .38 : 0)
-  model.scale.setScalar(p.scale ?? 1)
+  model.position.y = p.y ?? 0
   // The cast faces -Z as loaded.
-  model.rotation.y = Math.PI + (p.turn ?? 0)
+  model.rotation.y = Math.PI
   g.add(model)
-  if (p.sit) {
-    bones.hipL.rotation.x = 1.5; bones.hipR.rotation.x = 1.45
-    bones.kneeL.rotation.x = -1.45; bones.kneeR.rotation.x = -1.4
-  }
-  // Back on their heels, shins along the floor behind.
-  if (p.kneel) { bones.hipL.rotation.x = .25; bones.hipR.rotation.x = .25; bones.kneeL.rotation.x = -1.95; bones.kneeR.rotation.x = -1.95 }
   if (p.lie) model.rotation.x = -Math.PI / 2
-  bones.torso.rotation.x = -(p.lean ?? 0)
   bones.head.rotation.x = -(p.nod ?? 0)
   p.pose?.(bones)
   g.updateMatrixWorld(true)
@@ -60,53 +49,25 @@ export function figure(p: Pose) {
     const { morphTargetDictionary: keys, morphTargetInfluences: weights } = o as T.Mesh
     for (const key in p.face) if (keys && key in keys) weights![keys[key]] = p.face[key]
   })
-  g.updateMatrixWorld(true)
-  if (p.held && p.hands) {
-    const [x, y, z] = p.hands[1]
-    if (p.held === 'brush') {
-      const thing = brushHead()
-      thing.position.set(x - .04, y + .04, z + .05)
-      g.add(thing)
-    } else {
-      const thing = p.held === 'tool' ? new T.Mesh(new T.CylinderGeometry(.008, .008, .16, 6), steel) : new T.Mesh(new T.SphereGeometry(.032, 10, 8), dough)
-      thing.position.set(x - .04, y + .04, z + .05)
-      if (p.held === 'tool') thing.rotation.x = 1.1
-      g.add(thing)
-    }
-  }
-  // bones: for the props a caller fits to the finished pose.
-  return Object.assign(finish(g, model, p), { bones, model, reach, close, update })
-}
-
-function finish(g: T.Group, model: T.Group, p: Pose) {
-  if (p.pole && p.hands) {
-    const from = new T.Vector3(...p.hands[1]), to = new T.Vector3(...p.pole), run = to.clone().sub(from)
-    const handle = new T.Mesh(new T.CylinderGeometry(.012, .012, run.length(), 6), wood)
-    handle.position.copy(from).addScaledVector(run, .5)
-    handle.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), run.normalize())
-    const head = brushHead()
-    head.position.copy(to)
-    head.scale.setScalar(1.5)
-    g.add(handle, head)
-  }
   // The bake leaves people alone: their meshes are skinned and shared with the rest of the cast.
   delete model.userData.entity
   delete model.userData.live
   describe(g, 'person', p.who)
-  // The pose never changes, so a bound taken once lets the camera skip whoever is out of sight.
+  g.updateMatrixWorld(true)
   model.traverse(o => {
     if (!(o instanceof T.SkinnedMesh)) return
     o.skeleton.update()
     o.computeBoundingSphere()
     o.frustumCulled = true
   })
-  return g
+  // bones: for the props a caller fits to the pose.
+  return Object.assign(g, { bones, model, reach, close, update })
 }
 
 export const roomPeople: Record<string, () => T.Object3D> = {
   ...brushmakers,
-  // The one on their feet, holding a new broom head up to look along it.
-  brushtester: () => figure({ who: 'porter', top: '#c4885a', nod: -.15, hands: [[-.02, 1.2, .3], [.3, 1.45, .22]], pole: [1.05, 1.68, .3] }),
+  // The one on their feet, trying out a new broom (tester.ts).
+  brushtester: brushTester,
   // The 7 / F operating room (operating.ts) and clinic (checkup.ts).
   ...operating, ...checkup,
   // The altar room (altar.ts).
