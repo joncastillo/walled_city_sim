@@ -461,6 +461,27 @@ export function farSide(scene: T.Scene) {
   // Tung Tau Estate's taller towers behind, toward the east end.
   for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
 
+  // Window coolers on iron brackets and washing on poles stand out from the flats, so the front is not one flat picture.
+  const kit = random(1986), garments: T.BufferGeometry[][] = [[], [], []]
+  for (let x = west; x + bay <= east; x += bay) {
+    const pick = kit()
+    if (pick < .45) {
+      const ax = x + (kit() < .5 ? .75 : bay - .75), ay = shopTop + 1 + kit() * .3
+      trim.push(slab(ax - .34, ax + .34, ay, ay + .44, front, front + .3, 6.4, 6))
+      dark.push(slab(ax - .28, ax + .28, ay + .06, ay + .38, front + .3, front + .315, 6.4, 6))
+      for (const side of [-.28, .25]) dark.push(slab(ax + side, ax + side + .03, ay - .2, ay, front, front + .04, 6.4, 6))
+    }
+    if (pick > .3 && pick < .75) {
+      const px = x + 1.2 + kit() * 1.2, py = shopTop + 1.15
+      dark.push(slab(px, px + .025, py, py + .025, front, front + 1.1, 6.4, 6))
+      for (let n = 0, out = .25; out < 1 && n < 3; n++, out += .28) {
+        const long = .28 + kit() * .34, wide = .16 + kit() * .1
+        garments[Math.floor(kit() * 3)].push(new T.PlaneGeometry(wide, long).rotateY(Math.PI / 2).translate(px + .012, py - long / 2, front + out))
+      }
+    }
+  }
+  garments.forEach((list, i) => { if (list.length) root.add(new T.Mesh(merge(list), new T.MeshLambertMaterial({ color: ['#d9d5c8', '#8e3f36', '#40607c'][i], side: T.DoubleSide }))) })
+
   // A little of its own light, so the shaded face still reads pale as in the photographs.
   const lit = (map: T.Texture) => new T.MeshLambertMaterial({ map, emissive: '#ffe6c0', emissiveMap: map, emissiveIntensity: .14 })
   // The podium pictures start at the block's west end, so their piers fall on the bay lines.
