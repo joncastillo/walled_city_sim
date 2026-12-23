@@ -409,7 +409,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // Her hands are on the tray from the bench to the trough and back.
     people.helper.arms(t, tracks.helper, 0, { side: near('helper'), grasp: waving('helper', 1.2), weight: hello * (1 - during(t, 15, 33.2, .4)) })
     const childs = g(round('child', .32 + .07 * Math.sin(clock * 9), .95, -.05), [.5 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .1)
-    people.child.arms(t, tracks.child, 0, { side: 'R', grasp: childs, weight: hello }, true)
+    // The child answers the helper's wave, holding the noodles up and jiggling them.
+    const show = g(round('child', .34 + .08 * Math.sin((t - 37.9) * 11), 1.04, -.04), [.4 * Math.sin((t - 37.9) * 11), 1, -.2], [0, 0, -1], .6)
+    people.child.arms(t, tracks.child, 0, [{ side: 'R', grasp: childs, weight: hello }, { side: 'R', grasp: show, weight: during(t, 37.9, 39.5, .35) * (1 - hello) }], true)
     // Who looks at what.
     const paper = PAPER.clone(), her = headOf('helper'), him = headOf('maker'), small = headOf('child')
     const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 32.4, 39.8), during(t, 42, 45.4))
@@ -422,6 +424,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', STOCK[0], .7 * during(t, 23.6, 24.8, .4))
     gaze('maker', small.clone().setY(1.02), during(t, 32.6, 39.6))
     gaze('maker', small, .7 * during(t, 9.6, 12))
+    // Straightening from the pat, the maker finds the helper waving and nods.
+    gaze('maker', her, during(t, 39.2, 40.6, .4))
+    people.maker.who.bones.head.rotation.x -= .24 * during(t, 39.7, 40.2, .25)
     // As the child peeks, he looks round over his shoulder and nods.
     gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
     people.maker.who.bones.torso.rotation.y += -.45 * during(t, 13.4, 15.6, .6) - .28 * during(t, 17, 18.6, .5)
@@ -466,6 +471,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('child', her, during(t, 19, 28))
     gaze('child', her, during(t, 27.6, 30.8, .4))
     gaze('child', v(.45, .9, -1.0), during(t, 30.8, 33.8, .4))
+    gaze('child', her, during(t, 37.9, 39.4, .35))
+    child.bones.torso.rotation.z += .14 * during(t, 37.9, 39.5, .35) * Math.sin((t - 37.9) * 5.5)
     child.bones.head.rotation.x -= .4 * biting(t)
     child.bones.torso.rotation.x += .14 * biting(t)
     // Under the pats she tips her head into his hand and wriggles.
