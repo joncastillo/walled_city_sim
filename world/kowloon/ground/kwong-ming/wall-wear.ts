@@ -1,5 +1,5 @@
 import type * as T from 'three'
-import { box, rod } from '../../../../engine/objects'
+import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
@@ -122,6 +122,14 @@ export function stainedWear(piece: T.Mesh) {
 export function tiledStrip(piece: T.Mesh) {
   const middle = piece.position.z
   tiles(piece, '+x', [middle - 4.17, middle - 4.005], [-piece.position.y + .02, 2.56 - piece.position.y], 590, .165, .07)
+  // A surface conduit and its round porcelain junction box, run down the tiles to a bell push.
+  const face = .1, z = 4.09 - middle, foot = -piece.position.y
+  rod(piece, [face + .022, foot + 2.56, z], [face + .022, foot + 1.36, z], .009, aged('#8a887c'), 6)
+  for (const y of [2.4, 1.95, 1.5]) box(piece, [face + .022, foot + y, z], [.024, .016, .036], aged('#55534a'))
+  rod(piece, [face + .012, foot + 2.08, z], [face + .044, foot + 2.08, z], .036, '#d8d3c4', 14)
+  box(piece, [face + .024, foot + 1.31, z], [.026, .11, .07], '#4a2f1f')
+  rod(piece, [face + .036, foot + 1.31, z], [face + .046, foot + 1.31, z], .014, '#d8d3c4', 10)
+  wire(piece, [[face + .044, foot + 2.08, z], [face + .05, foot + 1.9, z + .045], [face + .02, foot + 1.62, z + .058], [face + .02, foot + 1.3, z + .062]], .004, '#1d1b18')
 }
 
 // The wash place: glazed tiles to head height, more of them gone low down where pails knock.
