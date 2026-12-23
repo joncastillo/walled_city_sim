@@ -5,7 +5,8 @@
 import * as T from 'three'
 import { b1Part } from '../../../../components/architecture/b1-parts'
 import { tag } from '../../../../engine/tag'
-import { scan } from '../../../../materials/scans'
+import { painted, scan } from '../../../../materials/scans'
+import cornerFloor from '../../../../components/architecture/b1-parts/paint/painted-cornerfloor-color.webp'
 import type { ScanId } from '../../../../materials/scan-catalog'
 import { reliefLight } from './clinic-walls'
 import { floorY } from './plan'
@@ -27,13 +28,15 @@ export type Look = {
   edge?: number, mottle?: number, peel?: number,
   // Sunk grout round the floor tiles, in mm, on the scan's own 22.6 cm grid.
   grout?: number,
+  // A repainted picture that takes the scan's place; its mean brightness matches.
+  picture?: string,
 }
 const peel = 'peeling_painted_wall', crumble = 'cracked_concrete_wall', planks = 'weathered_brown_planks'
 const looks: Record<string, Look> = {
   wall: { scan: peel, mean: .193, color: '#c08581', render: '#a99c86', dado: [1.1, '#74363a'], relief: 2.6, pocks: 1, damp: 1, smoke: 1, fill: .13, edge: .7, mottle: .5, peel: 3 },
   cwall: { scan: crumble, mean: .45, color: '#b4b1a0', contrast: .75, relief: 1.5, pocks: .7, damp: 1, smoke: .7, edge: .7, mottle: .25 },
   floor: { scan: 'dirty_tiles', mean: .028, color: '#8d5645', contrast: 1, rough: .6, relief: 2.5, fill: .09, edge: 1, mottle: .7, grout: 5 },
-  cfloor: { scan: 'concrete_floor_worn_001', mean: .093, color: '#85857a', contrast: 2.6, rough: .8, relief: 2.5, pocks: .4, edge: 1, mottle: .45 },
+  cfloor: { scan: 'concrete_floor_worn_001', picture: cornerFloor, mean: .093, color: '#85857a', contrast: 2.6, rough: .8, relief: 2.5, pocks: .4, edge: 1, mottle: .45 },
   ceil: { scan: crumble, mean: .45, color: '#b7a78a', contrast: .35, relief: .7, pocks: .25, fill: .08, edge: .6, mottle: .6, smoke: .5 },
   cceil: { scan: crumble, mean: .45, color: '#9b988a', contrast: .45, relief: 1, pocks: .25, edge: .6, mottle: .5 },
   door: { scan: planks, mean: .084, color: '#6e2f29', contrast: .75, rough: .55, relief: 1.3, edge: .8, mottle: .7, pocks: .3, fill: .08 },
@@ -56,7 +59,7 @@ const vec = (color: string) => `vec3(${new T.Color(color).toArray().map(v => v.t
 export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint = 'vec3(1., .5, .55)') {
   const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, dado, render } = look
   // Walls show both sides of their lifted flakes.
-  const m = new T.MeshStandardMaterial({ ...scan(look.scan), color: look.color, roughness: rough, side: name.endsWith('wall') ? T.DoubleSide : T.FrontSide,
+  const m = new T.MeshStandardMaterial({ ...scan(look.scan, look.picture ? painted(look.picture) : undefined), color: look.color, roughness: rough, side: name.endsWith('wall') ? T.DoubleSide : T.FrontSide,
     normalScale: new T.Vector2(relief, relief) })
   m.name = key + '-' + name
   m.onBeforeCompile = shader => {

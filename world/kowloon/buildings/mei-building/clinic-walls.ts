@@ -184,7 +184,9 @@ export function joineryFinish(paintColour: string) {
       }\n` + shader.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         float edgeAt = min(min(vFace.x, vFace.z - vFace.x), min(vFace.y, vFace.w - vFace.y));
-        float patchy = jNoise(vTimber * 34.) * .6 + jNoise(vTimber * 90.) * .28 + jNoise(vTimber * 260.) * .12;
+        // Warped, so the chips do not come out as the noise's square cells.
+        vec3 torn = vTimber + (vec3(jNoise(vTimber * 75.), jNoise(vTimber * 75. + 19.), jNoise(vTimber * 75. + 41.)) - .5) * .024;
+        float patchy = jNoise(torn.zxy * 31. + torn * 14.) * .6 + jNoise(torn * 90.) * .28 + jNoise(torn.yzx * 260.) * .12;
         float cut = mix(.6, .76, smoothstep(0., .016, edgeAt));
         float soft = max(fwidth(patchy), .004);
         float under = smoothstep(cut - soft, cut + soft, patchy);

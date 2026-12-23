@@ -9,6 +9,18 @@ export const scansReady = () => Promise.all(pending)
 
 const textures = new Map<string, T.Texture>()
 
+/** One painted picture of our own, loaded with the scans so that nothing is shown or baked before it arrives. */
+export function painted(url: string) {
+  let map!: T.Texture
+  pending.push(new Promise<void>(resolve => {
+    map = new T.TextureLoader().load(url, () => resolve(), undefined, () => resolve())
+  }))
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.anisotropy = desktopHigh ? 8 : 4
+  map.colorSpace = T.SRGBColorSpace
+  return map
+}
+
 export function scan(name: ScanId, base?: T.Texture) {
   const fullFloor = name === 'concrete_floor_worn_001' &&
     new URLSearchParams(location.search).get('paving') === '4k'
