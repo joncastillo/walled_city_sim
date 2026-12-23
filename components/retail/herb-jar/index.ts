@@ -12,7 +12,7 @@ export const herbs: Fill[] = [
   { name: '\u{83ca}\u{82b1}', ground: '#6e5a24', pieces: ['#e3c65a', '#f1e2a2', '#b98f2c'], long: 8, wide: 8 },
   { name: '\u{8333}\u{82d3}', ground: '#9d9178', pieces: ['#e8dfc8', '#d6c9a8', '#f4eedd'], long: 14, wide: 13 },
   { name: '\u{9673}\u{76ae}', ground: '#3c1d0c', pieces: ['#8d4a1c', '#63300f', '#ad6a2e'], long: 20, wide: 11 },
-  { name: '\u{9ec4}\u{82aa}', ground: '#8a6c34', pieces: ['#d9bd7c', '#efd9a2', '#a98a4a'], long: 26, wide: 6 },
+  { name: '\u{9ec3}\u{82aa}', ground: '#8a6c34', pieces: ['#d9bd7c', '#efd9a2', '#a98a4a'], long: 26, wide: 6 },
 ]
 
 const cache = new Map<string, T.Material>()

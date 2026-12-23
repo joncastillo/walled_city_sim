@@ -116,3 +116,4 @@ No database login: every line below still needs its score, note and image record
 | road-herbalist-counter-jars | 79.0% | Pitted-looking lids replaced with painted tin lids; loose pieces break up the top of each fill; fill sides are still painted |
 | road-herbalist-jars | 81.0% | Faceted porcelain jars rounded, labels follow the belly, and boards and jars stop short of the drawer cabinet |
 | road-herbalist-walls | 76.0% | Linings now reach the ceiling, closing the gap along the top; a lighting step still shows in the back corner above the cabinet (not fixed) |
+| road-medicine-cabinet | 83.0% | Corrected three drawer slips (ge gen, gou qi, yuan zhi) and the huang qi jar label to traditional forms; drawers, holders and rings read well |
