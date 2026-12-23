@@ -61,5 +61,29 @@ export function tinShed(width = 1.3, height = .95, depth = 1, seed = 1) {
     hoop.position.set(x, y, -depth * .2)
     g.add(hoop)
   }
+  // A wash line run from the eave to a bamboo post, and tomatoes growing in old oil tins by the door.
+  const post = -width / 2 - .62, high = height + .12
+  rod(g, [post, 0, front + .1], [post, high + .06, front + .1], .02, '#a58f5c', 7)
+  rod(g, [post, high, front + .1], [-width / 2, high - .02, front + .1], .004, '#d8d2bc', 4)
+  for (const [i, tone] of ['#d9d5c6', '#8e3a2e', '#46618a'].entries()) {
+    const drop = .24 + r() * .14, cloth = new T.Mesh(new T.PlaneGeometry(.15, drop, 8, 4), new T.MeshStandardMaterial({ color: tone, roughness: .9, side: T.DoubleSide, emissive: tone, emissiveIntensity: .12 }))
+    const at = cloth.geometry.attributes.position
+    for (let k = 0; k < at.count; k++) at.setZ(k, .014 * Math.sin(at.getX(k) * 70 + i) * (.6 - at.getY(k) / drop))
+    cloth.geometry.computeVertexNormals()
+    cloth.position.set(post + .12 + i * .17, high - .02 - drop / 2, front + .1)
+    g.add(cloth)
+  }
+  for (const x of [width * .34, width * .34 + .22]) {
+    rod(g, [x, 0, front - .12], [x, .17, front - .12], .085, x > width * .4 ? '#8a3a2a' : '#4a6a5a', 14)
+    rod(g, [x, .17, front - .12], [x, .5, front - .11], .005, '#6d7a3c', 4)
+    for (let i = 0; i < 22; i++) {
+      const leaf = new T.Mesh(new T.SphereGeometry(.035, 6, 4), new T.MeshStandardMaterial({ color: i % 9 ? '#5c7a36' : '#b8402a', roughness: .8, emissive: '#1c2a10' }))
+      leaf.position.set(x + (r() - .5) * .17, .22 + r() * .28, front - .12 + (r() - .5) * .15)
+      leaf.scale.set(1, i % 9 ? .25 : .9, i % 9 ? .7 : 1)
+      if (!(i % 9)) leaf.scale.multiplyScalar(.6)
+      leaf.rotation.set(r(), r() * 3, r())
+      g.add(leaf)
+    }
+  }
   return g
 }
