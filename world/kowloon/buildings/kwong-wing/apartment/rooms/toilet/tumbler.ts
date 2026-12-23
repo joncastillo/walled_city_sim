@@ -1,10 +1,11 @@
+import cream from './cream-cup.webp'
 import * as T from 'three'
 import { random } from '../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
 import { turned } from '../../../../../../../components/household/fittings'
 
 export function tumbler(g: T.Group, cx: number, base: number, cz: number, trim: string, bay: number) {
-  const map = canvasMap(512, 256, c => {
+  const map = bay === 1 ? creamCup() : canvasMap(512, 256, c => {
     const r = random(401 + bay)
     c.fillStyle = '#d3ceb4'
     c.fillRect(0, 0, 512, 256)
@@ -29,7 +30,9 @@ export function tumbler(g: T.Group, cx: number, base: number, cz: number, trim: 
   ], enamel, 48)
   const uv = cup.geometry.getAttribute('uv'), pos = cup.geometry.getAttribute('position')
   for (let i = 0; i < uv.count; i++) uv.setY(i, pos.getY(i) / .092)
-  const rim = canvasMap(512, 48, c => {
+  const factor = bay === 1 ? 2 : 1
+  const rim = canvasMap(512 * factor, 48 * factor, c => {
+    c.scale(factor, factor)
     const r = random(187 + bay)
     c.fillStyle = trim
     c.fillRect(0, 0, 512, 48)
@@ -43,9 +46,18 @@ export function tumbler(g: T.Group, cx: number, base: number, cz: number, trim: 
       }
     }
   })
-  const edge = new T.MeshPhongMaterial({ map: rim, shininess: 34, specular: '#726851' })
+  const edge = new T.MeshPhongMaterial({ map: rim, shininess: bay === 1 ? 40 : 34, specular: '#726851' })
   turned(g, 'Enamel lip', [cx, base, cz], [
     [.0398, .088], [.041, .0885], [.042, .09], [.042, .092],
     [.041, .0935], [.039, .094], [.038, .0935], [.0375, .092], [.038, .089],
   ], edge, 48)
+}
+
+// P-H3-Image seed 231 from the 1B enamel body UV guide.
+function creamCup() {
+  const map = new T.TextureLoader().load(cream)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 4
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  return map
 }
