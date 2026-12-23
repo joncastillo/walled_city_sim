@@ -480,6 +480,22 @@ export function farSide(scene: T.Scene) {
       }
     }
   }
+  // Rain and waste pipes run down the front between some bays, clipped at each floor with a hopper at the head,
+  // and bare aerials stand along the slab roofs.
+  for (let x = west + bay * 2, k = 0; x < east; x += bay * 2, k++) {
+    const head = podiumTop - .2 - (k % 3) * .15
+    dark.push(slab(x - .045, x + .045, .1, head, front + .05, front + .13, 6.4, 6))
+    trim.push(slab(x - .1, x + .1, head, head + .18, front + .02, front + .18, 6.4, 6))
+    for (let y = .9; y < head; y += storey) trim.push(slab(x - .07, x + .07, y, y + .05, front, front + .14, 6.4, 6))
+  }
+  for (const [x0, x1, floors, back0] of estate) {
+    const top = podiumTop + (floors - 2) * storey + .6, z = front - deckBack - back0 - .3
+    for (let x = x0 + 4; x < x1 - 3; x += 5 + kit() * 7) {
+      const tall = 1.2 + kit() * 1.4
+      dark.push(slab(x, x + .06, top, top + tall, z, z + .06, 6.4, 6))
+      for (let n = 0; n < 3; n++) dark.push(slab(x - .45 + n * .08, x + .51 - n * .08, top + tall - n * .22, top + tall - n * .22 + .035, z, z + .04, 6.4, 6))
+    }
+  }
   garments.forEach((list, i) => { if (list.length) root.add(new T.Mesh(merge(list), new T.MeshLambertMaterial({ color: ['#d9d5c8', '#8e3f36', '#40607c'][i], side: T.DoubleSide }))) })
 
   // A little of its own light, so the shaded face still reads pale as in the photographs.
