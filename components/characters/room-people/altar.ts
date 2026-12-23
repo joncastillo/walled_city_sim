@@ -95,6 +95,7 @@ function attendant() {
   const rod = new T.Mesh(new T.CylinderGeometry(.008, .008, .2, 8), wood)
   g.add(bowl, rod)
   const palm = palmsOf(g, bones), L = new T.Vector3(), R = new T.Vector3(), tip = new T.Vector3(), up = new T.Vector3(0, 1, 0)
+  const axis = new T.Vector3(), q = new T.Vector3()
   run((time, dt) => {
     let swing = 0
     const now = motion.apply(time, (now, left, right) => {
@@ -108,17 +109,23 @@ function attendant() {
       }
     })
     const beat = now.beat, t = now.t
-    self.close('L', .2)
-    self.close('R', .6)
+    // Palm up under the bowl.
+    bones.handL.rotation.set(0, 1.45, 0)
+    self.close('L', .35)
+    self.close('R', .9)
     self.update(time, dt, beat === 'look' ? .6 * ease(t / 1.3) : 0)
     g.updateMatrixWorld(true)
     palm('L', L)
     palm('R', R)
     bowl.position.copy(L)
-    bowl.position.y += .065
+    bowl.position.y += .088
     // The striker's head meets the rim when the stroke lands.
     tip.copy(L).add(new T.Vector3(.0, .04, .0)).sub(R).normalize()
-    rod.position.copy(R).addScaledVector(tip, .08)
+    // The fist closes round the striker.
+    axis.subVectors(g.localToWorld(axis.copy(R).add(tip)), g.localToWorld(q.copy(R)))
+    g.worldToLocal(self.grip('R', axis, R))
+    tip.copy(L).add(q.set(0, .04, 0)).sub(R).normalize()
+    rod.position.copy(R).addScaledVector(tip, .06)
     rod.quaternion.setFromUnitVectors(up, tip)
   })
   return g
