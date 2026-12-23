@@ -95,6 +95,17 @@ flowchart TD
    from a Blender sculpt and generate a separate roughness map for skin
    shine. [Character face workflow](docs-project/textures/faces.md)
 
+## How the parts fit together
+
+The street contains Mei's building, the building contains the acupuncture
+clinic, and the clinic has a door. The [building layout](world/kowloon/buildings/mei-building/layout.ts)
+assigns the clinic a place on its floor. In [build.ts](world/kowloon/buildings/mei-building/build.ts#L117),
+`partitions()` reads that layout to build the walls and find the doorway.
+It places the Blender-made [door model](components/architecture/b1-parts/clinic-door.glb)
+there. The [site list](world/kowloon/ground/sites.ts) tells the street where
+Mei's building belongs. The code and model files together define what
+belongs where.
+
 ## Tools for building scenes
 
 You can explore the finished scene in a browser. Install these tools for the
