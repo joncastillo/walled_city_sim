@@ -970,6 +970,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       hand(bones, 'L', bones.head.localToWorld(v(-.13 - .025 * pat, .09, -.03)), mine('L', [.15, .9, .4], [1, -.1, 0])(), .9)
       arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - primp))
     }
+    // On the way to the broom: oh, the state of this floor. A hand to his chest, the other flapped at the mess.
+    const dismay = beat.name === 'walk home to broom' ? ease((t - .9) / .7) * ease((3.5 - t) / .7) : 0
+    if (dismay > 0) {
+      const arm = [bones.armL, bones.elbowL, bones.handL, bones.armR, bones.elbowR, bones.handR], swung = arm.map(b => b.quaternion.clone())
+      bones.head.rotation.z -= .22 * dismay
+      bones.head.rotation.x -= .1 * dismay
+      model.updateMatrixWorld(true)
+      hand(bones, 'L', clear(heart.L()), heart.turnL(), .5)
+      const flap = Math.sin((t - 1.4) * 9)
+      hand(bones, 'R', model.localToWorld(v(.27 + .04 * flap, 1.24, -.34)), mine('R', [.2 + .35 * flap, .35, -.9], [-.2, -1, -.3])(), .5)
+      arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - dismay))
+    }
     model.updateMatrixWorld(true)
     fingers('R', pose.gripR, toolR)
     fingers('L', pose.gripL, toolL)
