@@ -1,3 +1,4 @@
+import { contact } from './contact'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { box, rod, wire } from '../../../engine/objects'
@@ -139,8 +140,22 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
       const rind = new T.Mesh(new T.TorusGeometry(.03, .009, 5, 10, 3.4), new T.MeshLambertMaterial({ color: pick(['#c9741f', '#b98a2a', '#8c5a24'], r) }))
       rind.position.set((r() - .5) * .14, .012 + r() * .02, (r() - .5) * .12)
       rind.rotation.set(Math.PI / 2 + r() - .5, r() - .5, r() * 6.3)
+      rind.scale.z = .45
       g.add(rind)
+      // The white pith inside the curl.
+      const pith = new T.Mesh(new T.TorusGeometry(.0255, .0055, 5, 10, 3.3), new T.MeshLambertMaterial({ color: '#d9c9a0' }))
+      pith.position.copy(rind.position)
+      pith.rotation.copy(rind.rotation)
+      pith.scale.z = .4
+      g.add(pith)
     }
+    for (let i = 0; i < 9; i++) {
+      const pip = new T.Mesh(new T.SphereGeometry(.0045, 6, 4).scale(1.7, .6, 1), new T.MeshLambertMaterial({ color: i % 3 ? '#d8c489' : '#3c2412' }))
+      pip.position.set((r() - .5) * .2, .006, (r() - .5) * .18)
+      pip.rotation.y = r() * 6
+      g.add(pip)
+    }
+    contact(g, .26, .22)
   },
   basket(g, r) {
     wovenBasket(g, r)
