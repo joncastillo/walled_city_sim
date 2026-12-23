@@ -14,6 +14,7 @@ import { hungTube } from '../../../../../components/household/hung-tube'
 import { shopCounter } from '../../../../../components/retail/shop-counter'
 import { plankShelf } from '../../../../../components/retail/plank-shelf'
 import { shopBackwall, terrazzoFloor } from '../../../../../components/architecture/shop-recess'
+import { tinShed } from '../../../../../components/architecture/tin-shed'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -114,8 +115,9 @@ export function frontage(g: T.Group) {
       for (const s of [-1, 1])
         box(g, [x + s * (bayWidth / 2 - .083), 1.24, 2.23], [.157, 2.494, 4.32], finish)
       box(g, [x, 1.24, 3.92], [bayWidth - .034, 2.5, .24], finish)
-      about(g, 'road-roof-shed', () => { box(g, [x - bayWidth * 0.18, roof + 0.20, face + 0.31],
-        [1.03 + r() * 0.48, 0.4, 1.02], wallColors[i % 5]) })
+      const shed = tinShed(1.03 + r() * 0.48, .9, .95, i + 3)
+      shed.position.set(x - bayWidth * 0.18, roof, face + 0.95)
+      g.add(tag(shed, 'road-roof-shed'))
       if (i % 3 !== 2) {
         about(g, 'road-roof-aerial', () => { rod(g, [x + 0.48, roof, face + 0.44], [x + 0.48, roof + 1.18, face + 0.44], 0.027, metal)
         rod(g, [x - 0.13, roof + 1.16, face + 0.44], [x + 1.06, roof + 1.16, face + 0.44], 0.018, metal) })
