@@ -302,6 +302,22 @@ function backing(o: T.Group, w: number, h: number, x: number, y: number, seed: n
     c.fillStyle = '#5b667c'; c.fillRect(0, 0, 256, 256)
     speckle(c, 256, 256, 1500, seed, 'rgba(30,36,52,.3)')
     speckle(c, 256, 256, 500, seed + 1, 'rgba(170,178,196,.25)')
+    // An older sheet, brushed flat and half scraped off: damp tide, pale bare paste, a ragged outline.
+    const r = random(seed + 2)
+    for (let i = 0; i < 40; i++) {
+      const x = r() * 256, y = r() * 256, R = 10 + r() * 46, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, i % 3 ? 'rgba(62,52,36,.42)' : 'rgba(188,190,196,.34)'); g.addColorStop(1, 'rgba(90,90,100,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    const scrap = (x: number, y: number, size: number) => { c.beginPath(); for (let k = 0; k < 10; k++) { const d = size * (.35 + r() * .85); c.lineTo(x + Math.cos(k * .63) * d, y + Math.sin(k * .63) * d * .7) } c.fill() }
+    c.fillStyle = 'rgba(206,196,168,.85)'
+    for (let i = 0; i < 9; i++) scrap(i % 2 ? r() * 256 : r() < .5 ? 22 : 234, i % 2 ? (r() < .5 ? 20 : 236) : r() * 256, 7 + r() * 17)
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = '#000'
+    for (let t = 0; t < 256; t += 9) for (const [x, y] of [[t, 0], [t, 256], [0, t], [256, t]]) scrap(x, y, 4 + r() * r() * 24)
+    for (let i = 0; i < 6; i++) scrap(r() < .5 ? r() * 60 : 196 + r() * 60, r() * 256, 6 + r() * 16)
+    scrap(256, 0, 66); scrap(0, 256, 44)
+    c.globalCompositeOperation = 'source-over'
   })
   sheet(o, map, w, h, x, y, .0052, .2) // the hang sits 4 mm inside the wall face
 }
