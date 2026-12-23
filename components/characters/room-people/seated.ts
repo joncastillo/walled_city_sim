@@ -41,14 +41,14 @@ function seamstress() {
   const geometry = new T.PlaneGeometry(1, 1, 12, 12)
   // Rewritten every frame, so the batcher must leave it alone.
   geometry.userData.live = true
-  const cloth = new T.Mesh(geometry, linen), needle = rod(.0024, steel), line = rod(.0013, thread)
+  const cloth = new T.Mesh(geometry, linen), needle = rod(.0034, steel), line = rod(.003, thread)
   cloth.frustumCulled = false
   const bench = .805
   function hang(a: T.Vector3, b: T.Vector3) {
     // The room copies every geometry as it stands the piece, so ask the mesh for its own.
     const at = cloth.geometry.getAttribute('position') as T.BufferAttribute
     for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) {
-      const u = i / 12, v = j / 12 * .24
+      const u = i / 12, v = j / 12 * .4
       const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u - .012 * Math.sin(Math.PI * u), z = a.z + (b.z - a.z) * u
       // Falls from the edge until it meets the bench, then runs away from her across it.
       const drop = Math.min(v, Math.max(0, y - bench)), run = v - drop
@@ -76,7 +76,7 @@ function seamstress() {
         // fifth stitch they stop and run a thumb along the seam.
         const along = Math.floor(held / 1.5) % 5
         // Hand targets are in the body's own space, where the right hand is towards +x.
-        const stitch = along === 4 ? a.set(.075 + .08 * ease(u), 0, 0) : a.set(.085 + .008 * along + .1 * draw, .008 + .19 * draw * (1 - .12 * along), .02 * draw)
+        const stitch = along === 4 ? a.set(.075 + .08 * ease(u), 0, 0) : a.set(.085 + .008 * along + .17 * draw, .008 + .25 * draw * (1 - .12 * along), .02 * draw)
         right.lerp(stitch.add(left), work)
       }
       if (now.beat === 'inspect') {
@@ -111,7 +111,9 @@ function seamstress() {
     // The edge from the left fingers towards the right of the work; it goes down with the hands.
     const down = beat === 'rub' ? 1 - ease(now.t / 1) : beat === 'sew4' ? ease(now.t / now.travel) : holding
     edgeA.set(.09, bench + .005, .34).lerp(b.copy(L).add(a.set(.015, -.012, .005)), down)
-    edgeB.set(-.11, bench + .005, .36).lerp(b.copy(L).add(a.set(-.17, -.04, .02)).lerp(R, spread), down)
+    // While they bite the thread the far end drops, clear of their right forearm.
+    const slack = beat === 'bite' ? ease(now.t / now.travel) * ease((now.travel + now.hold - now.t) / .5) : 0
+    edgeB.set(-.19, bench + .005, .36).lerp(b.copy(L).add(a.set(-.25 + .17 * slack, -.03 - .16 * slack, .02 + .07 * slack)).lerp(R, spread), down)
     hang(edgeA, edgeB)
     needle.mesh.visible = line.mesh.visible = sewing && stitching > .3 || beat === 'bite'
     a.copy(R).add(b.set(.055, -.012, .012))
