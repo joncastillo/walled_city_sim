@@ -14,9 +14,9 @@ import { lampPost } from '../../../../../components/street/lamp-post'
 import { kerb } from '../../../../../components/street/kerb'
 import { laneDash } from '../../../../../components/street/kerb/lane-line'
 import { taxi } from '../../../../../components/vehicles/taxi'
-import { slatCrate } from '../../../../../components/props/slat-crate'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { bottleTray, produceTray } from '../../../../../components/street/market-stall/wares'
+import { slatCrate } from '../../../../../components/props/slat-crate'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
   distantStreet(g)
@@ -71,7 +71,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
       rod(g, [fence.west, y, z], [fence.east, y, z], 0.023, metal)
   } })
   frontage(g)
-  streetStalls(g, metal)
+  streetStalls(g)
   estate(g)
 }
 
@@ -98,6 +98,13 @@ function drain(g: T.Group, x: number, z: number) {
   }
 }
 
+// Table, awning and finish of each pavement stall, in the order of the plan.
+const looks = [
+  { awning: { paint: '#75553f', stripe: '#8a3428' } },
+  { skirt: '#2f5c46' },
+  { awning: { paint: '#5f7560', stripe: '#31556a' } },
+  { skirt: '#8c3a2c' },
+]
 const fruit = [
   [['apple', '\u860b\u679c', '$1'], ['lime', '\u9752\u6ab8', '5\u6beb'], ['pear', '\u96ea\u68a8', '$1'], ['potato', '\u85af\u4ed4', '$2']],
   [['potato', '\u756a\u85af', '$1'], ['onion', '\u6d0b\u8471', '8\u6beb'], ['lychee', '\u8354\u679d', '$3'], ['apple', '\u860b\u679c', '$1']],
@@ -109,55 +116,30 @@ const bottles = [
   ['sauce', { name: '\u9ebb\u6cb9', caption: 'SESAME OIL', ink: '#4a2a10', paper: '#dcc58c', accent: '#6c2b1a' }, '$4'],
 ] as const
 
-// Table, awning and finish of each pavement stall, in the order of the plan.
-const looks = [
-  { awning: { paint: '#75553f', stripe: '#8a3428' } },
-  { skirt: '#2f5c46' },
-  { awning: { paint: '#5f7560', stripe: '#31556a' } },
-]
-function streetStalls(g: T.Group, metal: T.Material) {
+function streetStalls(g: T.Group) {
   for (const [i, stall] of stalls.entries()) {
     const x = (stall.west + stall.east) / 2
     const z = (stall.north + stall.south) / 2
     const w = stall.east - stall.west
     const d = stall.south - stall.north
-    const wood = ['#7f5e42', '#8e7956', '#786b43', '#9c664e'][i]
-    if (looks[i]) {
-      const table = marketStall({ width: w, depth: d, seed: i + 1, ...looks[i] })
-      table.position.set(x, 0, z)
-      g.add(tag(table, 'road-stall-' + (i + 1)))
-    } else {
-      const from = g.children.length
-      for (const xx of [stall.west + 0.09, stall.east - 0.09]) {
-        for (const zz of [stall.north + 0.065, stall.south - 0.065]) {
-          rod(g, [xx, 0.035, zz], [xx, 0.83, zz], 0.032, metal)
-        }
-      }
-      box(g, [x, 0.85, z], [w, 0.045, d], wood)
-      if (i === 0 || i === 2) {
-        for (const xx of [stall.west + 0.04, stall.east - 0.04])
-          rod(g, [xx, 0.84, stall.south - 0.04], [xx, 2.24, stall.south - 0.04], 0.024, metal)
-        const cover = box(g, [x, 2.16, z], [w + 0.17, 0.052, d + 0.27], i === 0 ? '#755842' : '#657962')
-        cover.rotation.x = -0.17
-        box(g, [x, 2.045, stall.north - 0.12], [w + 0.17, 0.115, 0.035], i === 0 ? '#a18b66' : '#7d8972')
-      }
-      for (const part of g.children.slice(from)) tag(part, 'road-stall-' + (i + 1))
-    }
-    const goods = g.children.length
+    const table = marketStall({ width: w, depth: d, seed: i + 1, ...looks[i] })
+    table.position.set(x, 0, z)
+    g.add(tag(table, 'road-stall-' + (i + 1)))
     const r = random(682 + i * 31)
-    if (i % 2 === 0) for (let j = 0; j < 4; j++) {
-      const [kind, name, price] = fruit[i / 2][j]
-      const tray = produceTray(kind, name, price, i * 7 + j + 1)
-      tray.position.set(x + (j - 1.5) * w * 0.22, 0.875, z + r() * 0.06 - 0.02)
+    for (let j = 0; j < 4; j++) {
+      const xx = x + (j - 1.5) * w * 0.22
+      const zz = z + r() * 0.06 - 0.02
+      let tray: T.Group
+      if (i === 1 || i === 3) {
+        const [kind, label, price] = bottles[(j + i - 1) % 4]
+        tray = bottleTray(kind, label, price, i * 7 + j + 1)
+      } else {
+        const [kind, name, price] = fruit[i / 2][j]
+        tray = produceTray(kind, name, price, i * 7 + j + 1)
+      }
+      tray.position.set(xx, 0.867, zz)
       tray.rotation.y = (r() - 0.5) * 0.12
-      g.add(tag(tray, 'road-stall-produce'))
-    }
-    if (i % 2) for (let j = 0; j < 4; j++) {
-      const [kind, label, price] = bottles[(j + i - 1) % 4]
-      const tray = bottleTray(kind, label, price, i * 7 + j + 1)
-      tray.position.set(x + (j - 1.5) * w * 0.22, 0.875, z + r() * 0.06 - 0.02)
-      tray.rotation.y = (r() - 0.5) * 0.12
-      g.add(tag(tray, 'road-stall-bottles'))
+      g.add(tag(tray, i % 2 ? 'road-stall-bottles' : 'road-stall-produce'))
     }
     const crate = slatCrate(.41, .28, .43, i + 1)
     crate.position.set(x - 0.31, 0, z + 0.065)
