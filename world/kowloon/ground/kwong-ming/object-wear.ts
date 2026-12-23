@@ -14,6 +14,7 @@ export const objectMarks: Record<string, Mark[]> = {
   'lane-lattice': [['bits', -0.8, 0.01, -21.7, 0.6, 1.8], ['floor', -0.85, 0.009, -21.7, 0.55, 2.0]],
   'lane-lit-window': [['runs', -1.375, 17.25, -4.4, 0.95, 0.9, 1.5708]],
   'lane-overhang': [['wet', 0.15, 0.012, -5.0, 1.0, 1.6], ['wet', -0.3, 0.013, 1.5, 0.8, 1.2]],
+  'lane-upper-window': [['runs', -1.375, 19.75, -3.1, 0.95, 0.95, 1.5708]],
 }
 
 const made = new Map<string, T.Material>()
