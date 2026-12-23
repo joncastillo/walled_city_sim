@@ -1,3 +1,4 @@
+import { artWash } from '../../../../materials/art-wash'
 import { sections } from '../../shops/shared/said'
 import { runningWater } from './running-water'
 import * as T from 'three'
@@ -40,7 +41,10 @@ function ceramic() {
       }
     }
   })
-  return new T.MeshPhongMaterial({ map, shininess: 46, specular: 0x666257 })
+  // A standard material takes the scene's light as its neighbours do; the crazed glaze is painted over the wear.
+  const glaze = new T.MeshStandardMaterial({ map, roughness: .22, metalness: 0, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .17, side: T.DoubleSide })
+  artWash(glaze, { name: 'basinglaze', tile: .42, mean: [.749, .727, .698], amount: 1 })
+  return glaze
 }
 
 function basinGeometry() {
