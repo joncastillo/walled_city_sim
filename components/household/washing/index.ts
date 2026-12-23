@@ -32,13 +32,14 @@ const bars = (c: CanvasRenderingContext2D, across: boolean, every: number, list:
     c.fillRect(across ? 0 : i + at, across ? i + at : 0, across ? 256 : wide, across ? wide : 256)
   }
 }
-// Fine diagonal ribs of drill and twill.
-const twill = (c: CanvasRenderingContext2D) => {
-  c.lineWidth = 1.6
-  for (let i = -256; i < 256; i += 6) {
-    c.strokeStyle = 'rgba(255,240,214,.13)'; c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 256, 256); c.stroke()
-    c.strokeStyle = 'rgba(12,10,16,.16)'; c.beginPath(); c.moveTo(i + 3, 0); c.lineTo(i + 259, 256); c.stroke()
+// Fine diagonal ribs of drill and twill, about 2.5 mm apart, with the slubs and rubbed patches of worn drill.
+const twill = (c: CanvasRenderingContext2D, r: () => number) => {
+  c.lineWidth = 1.1
+  for (let i = -256; i < 256; i += 4) {
+    c.strokeStyle = 'rgba(255,240,214,.17)'; c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 256, 256); c.stroke()
+    c.strokeStyle = 'rgba(12,10,16,.2)'; c.beginPath(); c.moveTo(i + 2, 0); c.lineTo(i + 258, 256); c.stroke()
   }
+  for (let i = 0; i < 260; i++) { c.fillStyle = i % 2 ? 'rgba(255,244,220,.2)' : 'rgba(20,16,20,.18)'; c.fillRect(r() * 256, r() * 256, 1 + r(), 3 + r() * 11) }
 }
 const washPrints: Record<string, () => T.MeshStandardMaterial> = {
   stripe: () => print('stripe', '#a9bccb', c => bars(c, false, 16, [[0, 5, '#5d7c9c'], [8, 1, '#e4e2d8']])),
@@ -55,7 +56,7 @@ const washPrints: Record<string, () => T.MeshStandardMaterial> = {
     }
   }),
   towelstripe: () => print('towelstripe', '#a5503c', c => bars(c, true, 16, [[0, 3, '#d9c7a4']])),
-  navy: () => print('navy', '#3a4a6b', twill),
+  navy: () => print('navy', '#36466a', twill),
   khaki: () => print('khaki', '#98855c', twill),
   // Slubbed green cotton: uneven woven bands, and streaks where the yarn took the dye thickly.
   green: () => print('green', '#6c876f', (c, r) => {
@@ -63,9 +64,9 @@ const washPrints: Record<string, () => T.MeshStandardMaterial> = {
     bars(c, true, 22, [[0, 2, 'rgba(232,226,196,.46)'], [4, 1, 'rgba(232,226,196,.25)'], [13, 1, 'rgba(34,58,48,.42)']])
     for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(228,232,208,.2)' : 'rgba(24,44,34,.2)'; c.fillRect(r() * 256, r() * 256, 4 + r() * 16, 1) }
   }),
-  plaid: () => print('plaid', '#85362f', c => {
+  plaid: () => print('plaid', '#85362f', (c, r) => {
     for (const across of [false, true]) bars(c, across, 64, [[0, 22, 'rgba(34,40,62,.55)'], [30, 3, 'rgba(232,214,170,.75)'], [40, 8, 'rgba(36,66,48,.5)']])
-    twill(c)
+    twill(c, r)
   }),
   red: () => print('red', '#a45347', c => bars(c, true, 128, [[20, 8, '#e1cd9a'], [36, 3, '#e1cd9a']])),
   blue: () => print('blue', '#5e8991', c => bars(c, true, 128, [[20, 8, '#cfd6c4'], [36, 3, '#cfd6c4']])),

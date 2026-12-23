@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 import garments
 import mei_shade
+import mei_details
 from garments import along, TAU
 import bpy
 from mathutils import Vector, noise
@@ -77,10 +78,10 @@ class Hung:
             pts.append((x, y, z + front * lift))
         self.line(pts, finish, radius)
 
-    def button(self, x, y, z, r=.0058):
+    def button(self, x, y, z, r=.0058, face=1):
         b = garments.plain('mg-button', '#e4dcc6', .35)
-        garments.tube([self.p(x, y, z - .001), self.p(x, y, z + .0018)], lambda t: r * (1 - .2 * t), b, 12, UV)
-        garments.tube([self.p(x, y, z + .0017), self.p(x, y, z + .0024)], lambda t: r * .8 * (1 - t) + .0004, b, 12, UV)
+        garments.tube([self.p(x, y, z - .001 * face), self.p(x, y, z + .0018 * face)], lambda t: r * (1 - .2 * t), b, 12, UV)
+        garments.tube([self.p(x, y, z + .0017 * face), self.p(x, y, z + .0024 * face)], lambda t: r * .8 * (1 - t) + .0004, b, 12, UV)
 
     # ------------------------------------------------------------------ hanger and pegs
     def hook(self, neck_y):
@@ -307,7 +308,7 @@ class Hung:
         self.button(0, yy, z + .002, .009)
 
     # ------------------------------------------------------------------ trousers
-    def trousers(self, body, long=.68, half=.135):
+    def trousers(self, body, long=.68, half=.135, style=None):
         y0 = -.135
         self.clip_bar(half, y0)
         self.waistband(half, y0, body, body)
@@ -337,14 +338,19 @@ class Hung:
                 z += (.0075 * math.sin((y - crotch) * 70 + u * 4 + self.phase) * math.exp(-((y - crotch + .03 - .05 * u) / .05) ** 2)
                       + .007 * math.sin(v * 31 + s * 2 + self.phase + side) * math.exp(-((v - .66) / .09) ** 2)
                       + .006 * self.n(x * 9, v * 5, 4) + .012 * math.sin(v * 3.3 + side) * below)
+                if style:
+                    knee = math.exp(-((v - .6) / .11) ** 2) * split
+                    z += face * (.008 * knee * (1 - s * s) if face > 0 else -.004 * knee)
+                    z += .0042 * math.sin(v * 92 + s * 3.5 + side) * math.exp(-((v - .72) / .06) ** 2) * split
+                    z += .0035 * math.sin(v * 80 - s * 5 + self.phase) * math.exp(-((v - .86) / .04) ** 2)
                 return x, y, z
             return f
 
         for side in (-1, 1):
             sway = .014 * self.n(side, 2)
             lf, lb = leg(1, side, sway), leg(-1, side, sway)
-            self.grid(lf, 12, 34, body, side > 0)
-            self.grid(lb, 12, 34, body, side < 0)
+            self.grid(lf, 28 if style else 12, 64 if style else 34, body, side > 0)
+            self.grid(lb, 28 if style else 12, 64 if style else 34, body, side < 0)
             self.seam(lf, .995, 0, 1, body, .0028, 0, 34)                                    # outside seam
             self.seam(lf, -.995, .25, 1, body, .0026, 0, 26)                                 # inside seam
             self.seam(lf, lambda k: -.99 + .0 * k, 0, .24, body, .0016, .001)
@@ -358,7 +364,11 @@ class Hung:
                 self.grid(cuff, 14, 3, body, (face > 0) == (side > 0))
                 for v in (0, 1):
                     self.line([cuff(i / 7 - 1, v) for i in range(15)], body, .0032)
+            if style:
+                mei_details.trouser_leg(self, lf, lb, side, body, style)
         fly = leg(1, 1, .014 * self.n(1, 2))
+        if style:
+            mei_details.fly(self, fly, body)
         self.line([(x + .022 * math.cos(k * math.pi / 2) ** .3, y, z + .003) for k, (x, y, z) in [(i / 12, fly(-1, i / 12 * .22)) for i in range(13)]], body, .0018)
 
     # ------------------------------------------------------------------ pleated skirt
@@ -476,7 +486,8 @@ def second():
     h = Hung(-.49, -.2, 23)
     shaded(h, lambda: h.shirt(cloth('white', '#d8d3c4'), cloth('collar', '#d4cbb4'), long=.54, sleeve=.45, half=.176, waist=.15, neck=.044), foot=-.65)
     h = Hung(.3, .16, 27)
-    shaded(h, lambda: h.trousers(cloth('khaki', '#8a7a58'), long=.6, half=.126), foot=-.6, half=.13)
+    shaded(h, lambda: h.trousers(cloth('khaki', '#8a7a58'), long=.6, half=.126, style='chino'), foot=-.6, half=.13,
+           fade=.08, damp=.18, soil=.2)
     h = Hung(.64, -.3, 29)
     shaded(h, lambda: h.shirt(cloth('green', '#6f8272'), cloth('green', '#6f8272'), long=.5, sleeve=.2, half=.17, waist=.146,
                               collar=False, pocket=True, tail=.028, neck=.047, band_neck=True, drag=1.0),
