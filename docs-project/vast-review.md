@@ -224,3 +224,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-dresses | 82.0% | two cheongsams with full cap sleeves, stand collars, piped closing with knotted frogs and slits; turned hems; DB record pending |
 | b1-3f-sewing-floor | 82.0% | tile-by-tile colour, cement repairs, lifted and cracked tiles, walked paths, heel scuffs at the treadles, grime banks, snipped threads and scraps; DB record pending |
 | b1-3f-sewing-hatchwin | 84.0% | deep boxed opening with casing, casements set back, one leaf open on a dim room, counter board on brackets with bowl and ticket spike; chipped gloss; DB record pending |
+| b1-3f-sewing-highstacks | 83.0% | bowed shelf; leaning stack, rolls, knotted bundle, open carton, slewed fold and a slumped pile with lengths trailing over the lip; DB record pending |

@@ -114,15 +114,66 @@ def brace(x, z0, y0, z1, y1):
 
 def highstacks():
     r = random.Random(7)
-    plank(0, 2.12, .16, 2.1, .026, .32, timber())
+    sag = lambda x: -.032 * max(0, 1 - ((abs(x) - .48) / .47) ** 2) if abs(x) < .95 else 0  # the board has bowed between brackets
+    wood = timber()
+    for k in range(21):
+        x0, x1 = -1.05 + k * .1, -1.05 + (k + 1) * .1
+        v = [(x, 2.12 + sag(x) + dy, z) for x in (x0, x1) for dy in (-.013, .013) for z in (0, .32)]
+        f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        common.mesh('plank', v, f, [[(v[i][0] + v[i][2], v[i][1] + v[i][2]) for i in q] for q in f], wood, False)
     for x in (-.95, 0, .95):
         brace(x, 0, 1.98, .28, 2.105)
-    x = -1.0
-    while x < .9:
-        w = r.uniform(.23, .34)
-        w = min(w, 1.04 - x)
-        pile(x + w / 2, 2.134, .025, .3, w, r.randint(2, 5), r, .05)
-        x += w + .025
+    top = lambda x: 2.134 + sag(x)
+    string = plain('cotton-string', '#8a7a58', .9)
+    # Left to right, nothing the same twice: a tall leaning stack, rolls, a tied bundle, a carton, a short heap.
+    y = top(-.86)
+    for i in range(7):
+        h = r.uniform(.028, .05)
+        folded(-.86 + .011 * i + r.uniform(-.012, .012), y, .03, r.uniform(.27, .33), r.uniform(.24, .3), h, cloth(r.choice(FABRICS)), r, r.uniform(-.1, .1))
+        y += h + .001
+    for x, rad, up, z1 in ((-.61, .056, 0, .34), (-.5, .048, 0, .3), (-.555, .044, .088, .33)):
+        roll((x, top(x) + rad + up, .02), (x + r.uniform(-.015, .015), top(x) + rad + up, z1), rad, cloth(r.choice(FABRICS)), r, up == 0 and x < -.55)
+    # A bundle knotted up in its own wrapper.
+    bx, by = -.27, top(-.27)
+    rows = []
+    for j in range(13):
+        t = j / 12
+        rad = math.sin(math.pi * (.12 + .8 * t)) * (1 - .25 * t)
+        rows.append([(bx + math.cos(a) * .165 * rad * (1 + .08 * math.sin(a * 5 + t * 7)), by + .2 * t - .015 * math.sin(math.pi * t) * math.cos(a * 4), .16 + math.sin(a) * .14 * rad * (1 + .06 * math.sin(a * 3 + 1))) for a in (TAU * k / 24 for k in range(24))])
+    sheet(rows, cloth('denim'), closed=True)
+    for side in (-1, 1):  # the ears of the knot
+        tube([(bx, by + .19, .16), (bx + side * .045, by + .245, .165), (bx + side * .1, by + .225, .18)], lambda t: .03 * (1 - t) + .007, cloth('denim'), 8)
+    tube([(bx + math.cos(a) * .045, by + .192, .16 + math.sin(a) * .045) for a in (TAU * k / 16 for k in range(17))], .014, cloth('denim'), 8)
+    # A long low fold with a thicker one slewed across it.
+    y = pile(.05, top(.05), .025, .31, .29, 3, r, .03)
+    folded(.07, y, .05, .27, .21, .06, cloth('check'), r, .28)
+    # A carton of offcuts.
+    y = top(.37)
+    board = plain('paper-carton', '#8a6b42', .95)
+    plank(.37, y + .075, .16, .25, .15, .25, board)
+    for side, lift in ((-1, .02), (1, -.035)):
+        v = [(.37 + side * .125, y + .15, z) for z in (.035, .285)] + [(.37 + side * .21, y + .15 + lift, z) for z in (.285, .035)]
+        common.mesh('flap', v, [(0, 1, 2, 3)], [[(p[0], p[2]) for p in v]], board, False)
+    for k in range(3):
+        folded(.37 + r.uniform(-.02, .02), y + .14 + k * .022, .06, .26, .19, .026, cloth(r.choice(FABRICS)), r, r.uniform(-.3, .3))
+    plank(.37, y + .08, .2865, .09, .055, .002, plain('paper-ticket', '#d9cfae', .9))
+    # The far end: a stack that has slumped forward, its top lengths trailing over the lip.
+    y = top(.7)
+    for i in range(4):
+        h = r.uniform(.035, .055)
+        folded(.69 + r.uniform(-.02, .02), y, .03, .31 + i * .006, .33 - i * .012, h, cloth(r.choice(FABRICS)), r, r.uniform(-.05, .05))
+        y += h + .001
+    for x0, wide, fall, fabric in ((.58, .17, .24, 'floral'), (.86, .09, .13, 'white')):
+        rows = []
+        for j in range(17):
+            t = j / 16
+            if t < .4:
+                pz, py = .2 + t / .4 * .14, y + .006 - .02 * (t / .4) ** 3
+            else:
+                pz, py = .34 + .022 * math.sin((t - .4) * 5), y - .014 - (t - .4) / .6 * fall
+            rows.append([(x0 + wide * i / 8 + .012 * math.sin(t * 9 + i), py + .006 * math.sin(i * 1.8 + t * 4), pz + .014 * math.sin(i * 1.5 + 2) * t) for i in range(9)])
+        sheet(rows, cloth(fabric))
+    pile(.96, top(.93), .03, .28, .17, 3, r, .04)
 
 
 def stackshelf():
