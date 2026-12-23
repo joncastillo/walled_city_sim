@@ -154,7 +154,7 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   if (tenant) return openShop(g, x, counters[tenant.id], z)
   tag(box(g, [x, 1.24, z + (shutter ? 0.105 : 0.91)], [width - 0.06, 2.46, 0.12],
     shutter ?? '#383a30'), shutter ? 'road-closed-shutter' : 'road-shop-backwall')
-  if (shutter) return
+  if (shutter) return about(g, 'road-closed-shutter', () => { shutterFittings(g, x, z, width, shutter, i) })
   about(g, 'road-shop-floor', () => { box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], '#77745b') })
   if (i === 5) return dentalWindow(g, x, z)
   if (i % 2 === 0) {
@@ -303,4 +303,45 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   const group = fronts.build()
   if (!low) weather(group, { grime: .85, wet: .3 })
   g.add(group)
+}
+
+// Rolled steel slats in side guides under a hood, pulled down and padlocked to a floor staple.
+function shutterFittings(g: T.Group, x: number, z: number, w: number, steel: T.Material, i: number) {
+  const iron = aged('#565349'), face = z + .045
+  for (let y = .2; y < 2.3; y += .074) rod(g, [x - w / 2 + .06, y, face + .006], [x + w / 2 - .06, y, face + .006], .019, steel, 8)
+  for (const s of [-1, 1]) {
+    box(g, [x + s * (w / 2 - .045), 1.2, face - .025], [.07, 2.4, .07], iron)
+    for (let y = .25; y < 2.3; y += .5) rod(g, [x + s * (w / 2 - .045), y, face - .06], [x + s * (w / 2 - .045), y, face - .068], .011, iron, 8)
+  }
+  box(g, [x, 2.385, face - .06], [w + .02, .19, .15], iron)
+  rod(g, [x - w / 2, 2.3, face - .1], [x + w / 2, 2.3, face - .1], .028, iron, 10)
+  // The stiff bottom bar with its two lift handles, hasps and padlock.
+  box(g, [x, .12, face - .018], [w - .12, .115, .05], iron)
+  box(g, [x, .03, face - .012], [w - .14, .06, .03], '#22211c')
+  for (const s of [-1, 1]) {
+    wire(g, [[x + s * .5 - .07, .14, face - .045], [x + s * .5 - .05, .14, face - .085], [x + s * .5 + .05, .14, face - .085], [x + s * .5 + .07, .14, face - .045]], .009, iron)
+    box(g, [x + s * (w / 2 - .17), .11, face - .048], [.11, .045, .012], iron)
+  }
+  box(g, [x + w / 2 - .19, .058, face - .07], [.075, .085, .035], '#a8863f')
+  wire(g, [[x + w / 2 - .215, .095, face - .07], [x + w / 2 - .21, .135, face - .065], [x + w / 2 - .17, .135, face - .065], [x + w / 2 - .165, .095, face - .07]], .008, '#8c8a80')
+  // A paper notice pasted on: to let, or closed for the day.
+  const words = i === 1 ? '\u65fa\u92ea\u62db\u79df' : i === 3 ? '\u4f11\u606f\u4e00\u5929' : '\u5167\u9032\u88dd\u4fee'
+  const map = canvasMap(128, 384, c => {
+    const r = random(97 + i)
+    c.fillStyle = i === 1 ? '#b32f22' : '#d8cdac'
+    c.fillRect(0, 0, 128, 384)
+    c.fillStyle = i === 1 ? '#17100a' : '#6e1c12'
+    c.font = 'bold 72px "Noto Serif CJK TC", "Microsoft JhengHei", serif'
+    c.textAlign = 'center'
+    for (let k = 0; k < 4; k++) c.fillText(words[k], 64, 90 + k * 82)
+    for (let k = 0; k < 500; k++) {
+      c.fillStyle = k % 2 ? '#3a2c1822' : '#f4ecd430'
+      c.fillRect(r() * 128, r() * 384, 1 + r() * 9, 1 + r() * 9)
+    }
+    for (let k = 0; k < 4; k++) c.clearRect(k % 2 ? 112 + r() * 8 : 0, k < 2 ? 0 : 364 + r() * 6, 10 + r() * 10, 10 + r() * 14)
+  })
+  const paper = new T.Mesh(new T.PlaneGeometry(.2, .6), new T.MeshLambertMaterial({ map, alphaTest: .5 }))
+  paper.position.set(x - .42 + (i % 3) * .35, 1.45, face - .017)
+  paper.rotation.set(0, Math.PI, (i % 2 ? 1 : -1) * .025)
+  g.add(paper)
 }
