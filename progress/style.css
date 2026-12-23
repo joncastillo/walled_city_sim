@@ -42,6 +42,8 @@
   /* The contributor page. Each way to help is a tab painted like a Hong Kong shop sign: a flat plate, two screws,
      Chinese over English. The chosen plate is filled with its paint, and its card shows below. */
   .stamp { @apply -rotate-3 text-[#e5322d]; }
+  /* The second stamp sits under the first, in blue ink and tilted the other way. */
+  .stamp-open { @apply mt-2 ml-3 rotate-2 text-[#5b9bd8]; }
   .plate { @apply flex min-h-24 flex-col items-start justify-between gap-2 rounded-[3px] border-2 px-4 pt-5 pb-3 text-left;
     border-color: var(--paint); color: var(--paint); box-shadow: 3px 3px 0 #0009;
     background: radial-gradient(circle at 9px 9px, #0006 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 9px) 9px, #0006 2px, transparent 2.6px), #efe4c6; }

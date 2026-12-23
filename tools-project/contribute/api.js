@@ -81,7 +81,7 @@ async function visitor(request, env, now) {
 
 async function member(request, env, now) {
   const row = await visitor(request, env, now)
-  if (!row) fail(401, bearer(request) ? 'That script key is not valid. Make a new one on your contributions page' : 'Sign in first')
+  if (!row) fail(401, bearer(request) ? 'That key is no longer valid. Press Connect this computer on your contributions page for a new one' : 'Sign in first')
   if (row.blocked) fail(403, 'This account is blocked')
   return row
 }
@@ -128,7 +128,9 @@ async function note(request, env, who, now) {
   if (category === 'scene' && !source) fail(400, 'Say when you lived or visited there, or cite your research')
   // Where Mei stood in the game, so the owner can walk to the spot.
   const spot = name => Number.isFinite(body[name]) && Math.abs(body[name]) < 1e5 ? body[name] : null
-  return pending(env, who, now, 'note', { text, place, category, basis, source, x: spot('x'), y: spot('y'), z: spot('z'), facing: spot('facing') })
+  // The point the person clicked to show the thing they mean, with its name.
+  return pending(env, who, now, 'note', { text, place, category, basis, source, x: spot('x'), y: spot('y'), z: spot('z'), facing: spot('facing'),
+    tx: spot('tx'), ty: spot('ty'), tz: spot('tz'), target: clean(body.target, 120) || null })
 }
 
 async function used(env, who, now) {
@@ -483,7 +485,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (!env.DB || !env.FILES) fail(503, 'Contributions are not open yet')
     const signing = await accounts(request, env, path, now)
     if (signing) return signing
-    if (route === 'POST join') fail(410, 'Sign in on the website first. Then make a script key on your contributions page and give it to the script with --key')
+    if (route === 'POST join') fail(410, 'Sign in on the website first. Then press Connect this computer on your contributions page and run the line it shows')
     if (route === 'GET board') return await board(url, env, now)
     if (route === 'GET chat') return await chat(env)
     if (route === 'POST moderate') return owner(request, env), await moderate(request, env)

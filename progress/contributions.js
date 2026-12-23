@@ -26,7 +26,7 @@ function card(item) {
   const head = make('h3', 'flex flex-wrap items-baseline gap-x-3 text-amber', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'text-sm ' + tone, state))
   box.append(head)
-  if (item.kind === 'token') box.append(make('p', 'mt-1 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at API prices' : '')))
+  if (item.kind === 'token') box.append(make('p', 'mt-1 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
   if (item.text) box.append(make('p', 'whitespace-pre-wrap break-words', item.text))
   const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
   if (shots.length) {
@@ -59,7 +59,7 @@ function draw(data) {
   $('sums').replaceChildren(...PERIODS.map(([name, label]) => {
     const sum = data.sums[name], tile = make('div', 'rounded border border-line p-3')
     tile.append(make('div', 'eyebrow', label), make('div', 'mt-1 font-serif text-3xl tabular-nums', count(sum.tokens)),
-      make('div', 'mt-1 text-sm text-muted', count(sum.accepted) + ' accepted'), make('div', 'text-sm text-muted', dollars(sum.usd) + ' at API prices, ' + count(sum.tasks) + (sum.tasks === 1 ? ' task' : ' tasks')))
+      make('div', 'mt-1 text-sm text-muted', count(sum.accepted) + ' accepted'), make('div', 'text-sm text-muted', dollars(sum.usd) + ' at list prices, ' + count(sum.tasks) + (sum.tasks === 1 ? ' task' : ' tasks')))
     return tile
   }))
 
@@ -67,20 +67,20 @@ function draw(data) {
   form.kind.value = data.weekly_usd ? 'usd' : data.weekly_cap ? 'tokens' : 'none'
   form.tokens.value = data.weekly_cap || ''
   form.usd.value = data.weekly_usd || ''
-  $('spent').textContent = 'Used this week: ' + count(data.used_this_week) + ' tokens, about ' + dollars(data.usd_this_week) + ' at API prices. ' +
+  $('spent').textContent = 'Used this week: ' + count(data.used_this_week) + ' tokens, about ' + dollars(data.usd_this_week) + ' at list prices. ' +
     (data.weekly_usd ? 'Your budget is ' + dollars(data.weekly_usd) + ' a week.' : data.weekly_cap ? 'Your budget is ' + count(data.weekly_cap) + ' tokens a week.' : 'You set no limit.')
 
   const suits = data.hardware.agents || 0, pick = $('agents').elements.agents
   pick.replaceChildren(...[0, 1, 2, 3, 4, 5, 6, 8, 12, 16].map(n => Object.assign(make('option', '', n ? String(n) : 'Automatic' + (suits ? ' (' + suits + ' on your computer)' : '')), { value: n })))
   if (![...pick.options].some(option => Number(option.value) === data.agents)) pick.append(Object.assign(make('option', '', String(data.agents)), { value: data.agents }))
   pick.value = data.agents
-  $('suits').textContent = (suits ? 'The script found that your computer suits ' + suits + (suits === 1 ? ' agent' : ' agents') + ' at once. ' : 'The script works out what your computer suits the first time it runs. ') +
+  $('suits').textContent = (suits ? 'The helper found that your computer suits ' + suits + (suits === 1 ? ' agent' : ' agents') + ' at once. ' : 'The helper works out what your computer suits the first time it runs. ') +
     (data.agents > suits && suits ? 'You chose more than that, so the computer may slow down.' : '')
 
   $('days').replaceChildren()
-  if (data.days.length) row($('days'), ['Day (UTC)', 'Tokens', 'Accepted', 'API price', 'Tasks'], 'th')
+  if (data.days.length) row($('days'), ['Day (UTC)', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
   for (const day of data.days) row($('days'), [day.day, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
-  if (!data.days.length) row($('days'), ['No tokens yet. Run the script from the Ways to help page.'])
+  if (!data.days.length) row($('days'), ['No tokens yet. Start with the steps on the Ways to help page.'])
 
   $('work').replaceChildren(...data.work.map(card))
   if (!data.work.length) $('work').append(make('p', '', 'Nothing sent yet.'))
@@ -88,7 +88,7 @@ function draw(data) {
   const has = data.hardware
   $('computer').textContent = has.os ? has.os + ', ' + has.cores + ' cores, ' + has.ram + ' GB memory, ' + (has.gpu ? has.gpu + ' with ' + has.vram + ' GB' : 'no NVIDIA graphics card') +
     ', ' + has.disk + ' GB free disk. Programs: ' + (has.programs.join(', ') || 'none') + '. Tasks that need more than this are not handed to you.'
-    : 'The script reports what your computer has when it takes its first task. Tasks that need more are not handed to you.'
+    : 'The helper notes what your computer has when it takes its first task. Tasks that need more are not handed to you.'
 }
 
 async function load() {
@@ -114,7 +114,7 @@ $('agents').onsubmit = async event => {
   event.preventDefault()
   try {
     await post('agents', { agents: Number(event.target.elements.agents.value) })
-    say('Saved. The script uses it the next time it starts.')
+    say('Saved. The helper uses it the next time it starts.')
     load()
   } catch (error) { say(error.message) }
 }
@@ -141,9 +141,10 @@ $('own-picture').onchange = async event => {
 $('make-key').onclick = async () => {
   try {
     const made = await post('key', {})
-    $('shown-key').value = made.key
+    // The whole line, ready to paste, so nobody has to put the pieces together.
+    $('shown-key').value = 'python contribute.py --key ' + made.key
     $('shown-key').hidden = $('copy-key').hidden = false
-    say('Script key made. Copy it now. It is not shown again.')
+    say('Copy the line now and paste it where you run the helper. It is not shown again.')
   } catch (error) { say(error.message) }
 }
 $('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })
