@@ -240,7 +240,14 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     clothRag(g, pick(['#4a5566', '#6d3a34', '#77705f', '#3c4a3a', '#9a8f7c'], r), r)
   },
   shoe(g, r) {
-    shoe(g, pick(['#2a2624', '#5b402c', '#2c4058'], r), r)
+    const tone = pick(['#2a2624', '#5b402c', '#2c4058'], r)
+    shoe(g, tone, r)
+    // Its partner lies tipped on one side a little way off.
+    const other = new T.Group()
+    shoe(other, tone, r)
+    other.position.set(.02 + r() * .05, .035, .12 + r() * .04)
+    other.rotation.set(1.25, .5 + r() * 1.6, 0)
+    g.add(other)
   },
 }
 
