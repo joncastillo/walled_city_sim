@@ -19,6 +19,22 @@ export function keungStock() {
   // The back store would run out of the building: it goes, and its doorway is left dark.
   for (const m of [...stock.children]) if (new T.Box3().setFromObject(m).min.x > 5.15) stock.remove(m)
   box(stock, [5.2, 1.31, .92], [.02, 2.62, 1.68], '#0b0a09')
+  // A faded cloth on a cord hangs across the upper part of the doorway, parted in the middle.
+  const cloth = new T.MeshStandardMaterial({ color: '#4c6076', roughness: .95, side: T.DoubleSide })
+  for (const side of [-1, 1]) {
+    const panel = new T.PlaneGeometry(.76, 1.12, 18, 8), p = panel.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / .76, hang = .5 - p.getY(i) / 1.12
+      p.setZ(i, Math.sin(u * 34 + side) * .028 * (.3 + hang))
+      p.setX(i, p.getX(i) + side * Math.max(0, -side * u) * hang * hang * .2)
+    }
+    panel.computeVertexNormals()
+    const half = new T.Mesh(panel, cloth)
+    half.position.set(5.13, 1.58, .92 + side * .39)
+    half.rotation.y = -Math.PI / 2
+    stock.add(half)
+  }
+  box(stock, [5.13, 2.15, .92], [.012, .012, 1.68], '#8b7c5e')
   return stock
 }
 
