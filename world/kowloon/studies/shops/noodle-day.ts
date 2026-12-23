@@ -388,7 +388,15 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const tummy = (a: number) => g(kid(-.02 + .04 * Math.cos(a), .52 + .04 * Math.sin(a), -.15), [.8, -.4, -.4], [0, 0, 1], .1)
   // Then it does a full-tummy dance: rubbing with one hand, the other waving high.
   for (let i = 0; i <= 8; i++) at('child', 41.6 + i * .3, tummy(i * 1.6), g(kid(i % 2 ? .24 : .34, i % 2 ? 1.0 : .82, -.1), [i % 2 ? .3 : .8, 1, -.2], [0, 0, -1], .1))
-  at('child', 44.6, null, null)
+  // It finishes with a deep bow to the lane, arms swept out behind, and comes up with them high.
+  const swept = (s: number) => g(kid(s * .3, .52, .08), [s * .6, -.6, .4], [0, 0, 1], .1)
+  const ta = (s: number) => g(kid(s * .3, 1.0, -.06), [s * .6, 1, -.1], [0, 0, -1], .05)
+  at('child', 44.3, null, null)
+  at('child', 44.9, swept(-1), swept(1))
+  at('child', 45.6, swept(-1), swept(1))
+  at('child', 46.1, ta(-1), ta(1))
+  at('child', 46.8, ta(-1), ta(1))
+  at('child', 47.4, null, null)
   at('child', LOOP, null, null)
   for (const name of ['maker', 'helper', 'child'] as const) for (const side of ['L', 'R'] as const) tracks[name][side].sort((a, b) => a[0] - b[0])
 
@@ -552,7 +560,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', small, .7 * during(t, 9.6, 12))
     // Straightening from the pat, the maker finds the helper waving and nods.
     gaze('maker', her, during(t, 39.2, 40.6, .4))
-    gaze('maker', small.clone().setY(.9), during(t, 42.1, 44.8, .5))
+    gaze('maker', small.clone().setY(.9), during(t, 42.1, 46.6, .5))
     people.maker.who.bones.head.rotation.x -= .24 * during(t, 39.7, 40.2, .25)
     // As the child peeks, he looks round over his shoulder and nods.
     gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
@@ -602,10 +610,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('helper', MEET, during(t, 22.4, 23.9) + during(t, 25.4, 26.4, .4))
     // While he is at the bench she smiles down at the child.
     gaze('helper', small, during(t, 23.7, 25.5, .4))
-    gaze('child', PAPER, during(t, -1, 1.4) + during(t, 11.8, 13) + during(t, 44.2, 49))
+    gaze('child', PAPER, during(t, -1, 1.4) + during(t, 11.8, 13) + during(t, 47, 49))
     gaze('child', him, during(t, 9.1, 11.9, .3))
     // Full, she rubs her tummy and beams out at the lane.
-    gaze('child', v(-.6, .8, 0), during(t, 41.2, 44.2, .5))
+    gaze('child', v(-.6, .8, 0), during(t, 41.2, 44.2, .5) + during(t, 45.8, 47.4, .35))
     child.bones.head.rotation.z += .16 * Math.sin(clock * 5) * during(t, 41.6, 44, .5)
     gaze('child', v(-.39, 0, -.8), during(t, 4.5, 7.4))
     gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 14.3, 14.8) + during(t, 34, 37.5))
@@ -617,6 +625,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('child', her, during(t, 27.6, 30.8, .4))
     gaze('child', v(.45, .9, -1.0), during(t, 30.8, 33.8, .4))
     gaze('child', her, during(t, 37.9, 39.4, .35))
+    child.bones.torso.rotation.x -= .75 * during(t, 44.4, 45.95, .45)
+    child.bones.head.rotation.x -= .25 * during(t, 44.4, 45.95, .45)
+    // The maker answers the bow with a nod.
+    maker.bones.head.rotation.x -= .26 * during(t, 45.7, 46.3, .25)
     child.bones.torso.rotation.z += .14 * during(t, 37.9, 39.5, .35) * Math.sin((t - 37.9) * 5.5)
     child.bones.head.rotation.x -= .4 * biting(t)
     child.bones.torso.rotation.x += .14 * biting(t)
