@@ -555,6 +555,12 @@ export function noodleWorks(): Shop {
     fold.rotation.set((r() - .5) * .2, (r() - .5) * .5, (r() - .5) * .18)
   }
   tag(place(g, label('\u{798f}', .16, .2, '#8c2418', '#d8b060', 41), .55, 1.72, -5.195), 'shop-noodle-fuk')
+  // Drawing pins in the corners of the paper, and a tin of spent joss sticks on a little shelf below it.
+  for (const x of [-.066, .066]) for (const y of [-.086, .086]) rod(g, [.55 + x, 1.72 + y, -5.194], [.55 + x, 1.72 + y, -5.186], .006, '#b59a5c', 8)
+  box(g, [.55, 1.565, -5.165], [.18, .014, .07], '#5b4330')
+  for (const x of [-.06, .06]) rod(g, [.55 + x, 1.515, -5.195], [.55 + x, 1.56, -5.15], .004, '#35302a', 5)
+  rod(g, [.55, 1.572, -5.162], [.55, 1.622, -5.162], .026, '#8d2a1e', 12)
+  for (let i = -1; i <= 1; i++) rod(g, [.55 + i * .008, 1.62, -5.162], [.55 + i * .022, 1.71, -5.158], .0022, '#a5523a', 5)
 
   said('shop-noodle-workroom')
   // The desk corner by the door: telephones on stacked account books, an abacus and a floured kettle.
