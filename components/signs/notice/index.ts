@@ -84,7 +84,20 @@ export function paper(warning: boolean) {
   lift(plane, warning ? -1 : 1)
   const sheet = new T.Mesh(plane, new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: .5 }))
   sheetShadow(sheet, plane.parameters.width, plane.parameters.height, -.0032)
-  if (!warning) return sheet
+  if (!warning) {
+    // Rusted drawing pins at the top and a browned strip of tape over one foot corner.
+    for (const x of [-.122, .122]) {
+      const pin = new T.Mesh(new T.SphereGeometry(.0085, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), aged('#8a5a34'))
+      pin.position.set(x, .15, .002)
+      pin.rotation.x = Math.PI / 2
+      sheet.add(pin)
+    }
+    const strip = new T.Mesh(new T.PlaneGeometry(.085, .03), new T.MeshStandardMaterial({ color: '#a8844a', roughness: .28, transparent: true, opacity: .66, depthWrite: false }))
+    strip.position.set(-.118, -.148, .006)
+    strip.rotation.z = -.72
+    sheet.add(strip)
+    return sheet
+  }
   // Rusted tacks at the top and two yellowed strips of tape still holding the foot.
   for (const x of [-.213, .213]) rod(sheet, [x, .124, .003], [x, .124, .009], .0075, aged('#6e4a30'), 9)
   const tape = new T.MeshStandardMaterial({ color: '#b9985a', roughness: .3, transparent: true, opacity: .6, depthWrite: false })
