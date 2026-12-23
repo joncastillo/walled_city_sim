@@ -1,6 +1,7 @@
 // Age laid over the sewing workshop's parts by world position (weather.ts), so copies of a part do not match.
 import type * as T from 'three'
 import { weather } from '../../architecture/b1-parts/weather'
+import { paint, type Painting } from '../../architecture/b1-parts/paint-skin'
 
 // Canvas that has hung for years: sun-bleached on top, water-stained with a tide ring, streaked and grey at the hem.
 const canvas = `
@@ -56,6 +57,17 @@ const layers: Record<string, Layer[]> = {
   'sw-cartons': [[/sw-cardboard/, 'board', board]],
 }
 
+// Painted pictures laid over the same parts.
+const pictures: Record<string, [RegExp, Painting]> = {
+  'sw-cupboard': [/sw-wood-/, { picture: 'veneer', span: .6, mix: .7 }],
+  'sw-drawers': [/sw-wood-/, { picture: 'veneer', span: .55, mix: .75 }],
+  'sw-sewbench': [/sw-wood-/, { picture: 'benchtop', span: .8, mix: .85 }],
+  'sw-dresses': [/^sw-(floral|rose)/, { picture: 'dresssilk', span: .42, mix: .85, mode: 'colour', then: 'diffuseColor.rgb *= .8;' }],
+}
+
 export function wearPart(root: T.Object3D, part: string) {
   for (const [name, key, glsl] of layers[part] ?? []) weather(root, key, glsl, m => name.test(m))
+  if (!pictures[part]) return
+  const [name, painting] = pictures[part]
+  paint(root, painting, m => name.test(m))
 }
