@@ -427,7 +427,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   ], { client: 'read' })
   walk('home')
   // She pays while the set dries: the note comes out from under the cape into his left hand.
-  const handover = fixed(at(1.34, 1.03, .8))
+  const handover = fixed(at(1.5, 1.0, .64))
   act('take payment', 'home', 9.6, [
     [1.4, {}],
     [3, { L: handover, lean: -.2, nod: -.25, turn: 0, gripL: .3, wristL: -.1, smile: .5 }],
@@ -689,6 +689,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     fingers('L', pose.gripL, toolL)
     model.updateMatrixWorld(true)
     hold(toolR, toolL)
+    carryNote(t)
     self.aim.set(0, 0)
     // Somebody at the door has his eye first.
     if (!watch) talkOf.him(moment, !!clip)
@@ -781,6 +782,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
 
   // Head, shoulders and hands of the customer.
   const reading = magazine()
+  const purse = coinPurse()
   let herState: ReturnType<typeof talkOf.her> | null = null, moment = { beat: '', t: 0, seconds: 1, clock: 0 }
   function customerAt(beat: Beat, i: number, t: number, clock: number, watch: T.Vector3 | null) {
     const before = beats[(i + beats.length - 1) % beats.length].client
@@ -795,7 +797,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
 
     // Her head gives a little to whatever he is doing to it.
     const during = (from: number, to: number) => ease((t - from) / .4) * ease((to - t) / .4)
-    const work = { pitch: 0, roll: 0, yaw: 0, shut: 0, held: 0 }
+    const work = { pitch: 0, roll: 0, yaw: 0, shut: 0, held: 0, lift: 0 }
     if (beat.name === 'set curlers') {
       const wind = during(3.4, 5) + during(7.8, 9.4)
       work.roll = -.22 * wind
@@ -809,10 +811,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       work.held = draw
     }
     if (beat.name === 'mist the rollers') {
-      // A flinch at the first cold puffs.
-      const cold = during(1.3, 2.1)
-      work.pitch = -.14 * cold + .05 * during(2.2, 3.4)
-      work.shut = Math.max(cold, during(3.6, 5.4))
+      // A flinch at the first cold puffs, then eyes screwed up until he has done.
+      const cold = during(1.3, 2.3), wet = during(1.3, 5.9)
+      work.pitch = -.16 * cold - .05 * wet - .03 * wet * Math.max(0, Math.sin(t * 6.5))
+      work.roll = .1 * wet * Math.sin(t * 1.7)
+      work.shut = wet
+      work.lift = .03 * cold + .012 * wet
       work.held = during(1, 5.8)
     }
     if (beat.name === 'trim the nape') {
@@ -827,23 +831,27 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Out from under the cape: to pay, or to talk with a hand.
     const out = { w: 0, at: v() }
     if (paying) {
-      out.w = ease((t - 1) / 1.6) * ease((4.5 - t) / .9)
-      out.at.copy(handover()).add(v(-.09, -.02, -.02))
+      out.w = ease((t - .3) / .7) * ease((5.2 - t) / .8)
+      client.model.localToWorld(out.at.set(.11, .91 + .02 * Math.sin(t * 9) * during(1, 1.6), -.33))
+      const offer = ease((t - 1.6) / 1.3) * ease((4.7 - t) / .9)
+      out.at.lerp(handover().add(v(-.09, -.02, -.02)), offer)
     }
     for (const [name, from, to, x, y, z] of gestures) if (beat.name === name && t > from && t < to) {
       out.w = ease((t - from) / .7) * ease((to - t) / .7)
       client.model.localToWorld(out.at.set(x + .035 * Math.sin(t * 5.3), y + .045 * Math.sin(t * 7.1), z + .02 * Math.cos(t * 4)))
     }
     // Her right hand goes over to turn each page.
-    const leaf = (clock % 6.5) / 1.3
-    if (!out.w && readw > .9 && leaf < 1) {
-      out.w = Math.sin(Math.PI * leaf) ** 2
-      client.model.localToWorld(out.at.set(.1 - .2 * ease(leaf), 1.0 + .03 * Math.sin(Math.PI * leaf), -.37))
-    }
-    reading.update(readw, out)
+    const leaf = (clock % 6.5) / 1.5
+    reading.update(readw, out, !out.w && readw > .9 && leaf < 1 ? leaf : null)
+    // The purse comes out from under the cape with her hand and goes back.
+    purse.visible = paying && t > .3 && t < 5.4
+    purse.position.set(.11, .875, -.15).lerp(v(.11, .875, -.33), ease((t - .3) / .7) * ease((5.4 - t) / .8))
     read.weight = readw
     // The note goes from her fingers to his and into his pocket.
-    note.visible = paying && t > 1.2 && t < 5.9
+    note.visible = paying && t > 1.45 && t < 5.9
+  }
+  // Placed once both pairs of arms are, or it trails his hand by a frame.
+  function carryNote(t: number) {
     if (!note.visible) return
     const holder = t < 3.6 ? reading.fingers : bones.handL
     holder.updateWorldMatrix(true, false)
@@ -851,6 +859,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     note.rotation.set(-.5, Math.PI / 2, 0)
   }
   const tmp = v(), flick = new T.Quaternion()
+
+  const paying = (now: { beat: string }) => now.beat === 'take payment'
+  function coinPurse() {
+    const group = new T.Group(), skin = new T.MeshLambertMaterial({ color: '#4a1f24' })
+    const bag = new T.Mesh(new T.SphereGeometry(.045, 12, 8), skin)
+    bag.scale.set(1.25, .6, .8)
+    const clasp = new T.Mesh(new T.BoxGeometry(.085, .008, .014), new T.MeshLambertMaterial({ color: '#b59a52' }))
+    clasp.position.y = .028
+    group.add(bag, clasp)
+    client.model.add(group)
+    return group
+  }
 
   function magazine() {
     const hands = person('barber', { top: '#b68c8a', bottom: '#3e3536' })
@@ -889,18 +909,37 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       book.add(page)
     }
     client.model.add(book)
+    // The leaf in the air while a page is turned.
+    const turning = new T.Mesh(new T.PlaneGeometry(.128, .188).translate(.065, 0, 0), paper)
+    book.add(turning)
     const lap = v(0, .845, -.31)
     return {
       fingers: hands.bones.handR,
-      update(w: number, out: { w: number, at: T.Vector3 }) {
+      update(w: number, out: { w: number, at: T.Vector3 }, leaf: number | null) {
+        const { lift, sway, lean, twist } = client.shoulders
+        hands.model.position.set(sway, -.18 + lift, -.02 + lean)
+        hands.model.rotation.y = twist
         book.position.copy(lap).lerp(v(0, .93, -.33), w)
         book.rotation.set(-Math.PI / 2 + .75 * w, 0, 0)
         client.model.updateMatrixWorld(true)
+        turning.visible = leaf !== null
+        if (leaf !== null) {
+          const over = Math.PI * ease((leaf - .2) / .6)
+          turning.rotation.y = -.14 - over * .9
+          turning.position.z = .004
+          out.w = ease(leaf / .2) * ease((1 - leaf) / .2)
+          book.localToWorld(out.at.set(.12 * Math.cos(over), -.045, .12 * Math.sin(over) + .012))
+        }
+        // Talking with a hand: it opens, and beats on the stressed words.
+        const beat = Math.max(0, Math.sin(moment.clock * 4.4)) ** 3
+        const talking = paying(moment) || leaf !== null ? 0 : out.w
+        out.at.y += .045 * beat * talking
         for (const [side, s] of [['L', -1], ['R', 1]] as const) {
           const grip = book.localToWorld(v(s * .12, -.045, -.012))
           if (side === 'R') grip.lerp(out.at, out.w)
           hands.reach(side, grip)
-          hands.close(side, .55)
+          hands.close(side, side === 'R' ? .55 - talking * (.4 - .3 * beat) : .55)
+          hands.bones[`hand${side}`].rotation.x = side === 'R' ? -.5 * talking * beat : 0
         }
         client.model.updateMatrixWorld(true)
         for (const arm of arms) for (const [k, bone] of arm.bones.entries()) client.model.worldToLocal(bone.getWorldPosition(arm.at[k]))

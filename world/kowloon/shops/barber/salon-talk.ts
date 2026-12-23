@@ -47,7 +47,7 @@ const script: Record<string, { looks: Cue[], lines?: Line[] }> = {
     lines: [[4.6, 6.2, 'her', 'gasp'], [6.3, 7.6, 'him', 'smile']],
   },
   'take payment': {
-    looks: [[0, 'face', 'face'], [5.4, null, 'face'], [7, 'mirror', 'mirror']],
+    looks: [[0, 'face', 'down'], [2.1, 'face', 'face'], [5.4, null, 'face'], [7, 'mirror', 'mirror']],
     lines: [[.2, 2.2, 'her', 'ask'], [2.4, 3.6, 'him', 'smile'], [6.6, 8.2, 'him', 'smile'], [8.3, 9.3, 'her', 'smile']],
   },
   'fan himself and rest': {
@@ -77,7 +77,7 @@ const span = (t: number, from: number, to: number, rise = .3) => ease((t - from)
 function mouth(clock: number, seed: number) {
   const beat = clock * 5.2 + seed, n = Math.floor(beat), open = Math.sin((beat - n) * Math.PI)
   const pause = hash(Math.floor(clock * 1.3 + seed) + seed) < .14 ? .2 : 1
-  return [shapes[Math.floor(hash(n + seed) * shapes.length)], open * (.35 + .3 * hash(n * 3 + seed)) * pause] as const
+  return [shapes[Math.floor(hash(n + seed) * shapes.length)], open * (.55 + .4 * hash(n * 3 + seed)) * pause] as const
 }
 
 // The morphs of a face, written after the person's own blinks and expression.
@@ -149,7 +149,7 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
   }
 
   // The customer's head, cape and face. work holds what the barber is doing to the head.
-  function her(now: Moment, work: { pitch: number, roll: number, yaw: number, shut: number, held: number }, watch: T.Vector3 | null) {
+  function her(now: Moment, work: { pitch: number, roll: number, yaw: number, shut: number, held: number, lift: number }, watch: T.Vector3 | null) {
     client.model.updateMatrixWorld(true)
     eyesOf(barber, hisEyes)
     client.model.localToWorld(herEyes.set(0, 1.3, -.17))
@@ -218,9 +218,11 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
       pitch: -.03 + T.MathUtils.clamp(pitch, -.36, .18) + talking + nod + listen + work.pitch + .12 * laughing,
       roll: work.roll + .1 * (said.mood === 'gasp' ? said.speak : 0) - .07 * said.hear * Math.sin(now.clock * .8) + .11 * found,
       breath: 4.5 * breath,
-      lift: .028 * laughing * Math.abs(Math.sin(now.clock * 9)) + .014 * said.speak * Math.max(0, Math.sin(now.clock * 2.7)) + .026 * shrug,
-      sway: (.07 * settle(3) - .028 * T.MathUtils.clamp(yaw, -.5, .5)) * (1 - work.held),
-      lean: (.035 * settle(7) - .025 - .04 * said.speak - .03 * laughing) * (1 - work.held),
+      lift: work.lift + .028 * laughing * Math.abs(Math.sin(now.clock * 9)) + .014 * said.speak * Math.max(0, Math.sin(now.clock * 2.7)) + .026 * shrug,
+      sway: (.1 * settle(3) - .028 * T.MathUtils.clamp(yaw, -.5, .5)) * (1 - work.held),
+      lean: (.06 * settle(7) - .025 - .05 * said.speak - .045 * laughing) * (1 - work.held),
+      // The shoulders follow the head part of the way round.
+      twist: (T.MathUtils.clamp(yaw, -1, 1) * .24 + .12 * settle(11)) * (1 - work.held),
     })
     client.person.aim.set(
       T.MathUtils.clamp(yaw - reach, -.45, .45) * .008 - scan * .0022,
@@ -283,8 +285,10 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
       if (said.speak > .01) {
         const [shape, open] = mouth(now.clock, who === 'him' ? 11 : 47)
         wanted[shape] = Math.max(wanted[shape] ?? 0, open * said.speak)
+        // The jaw drops on every syllable, whatever the lips are doing.
+        if (shape !== 'pp' && shape !== 'ff') wanted.aa = Math.max(wanted.aa ?? 0, .45 * open * said.speak)
       }
-      if (who === 'her' && herState?.shut) Object.assign(wanted, { blink: herState.shut, knit: .35 * herState.shut })
+      if (who === 'her' && herState?.shut) Object.assign(wanted, { blink: herState.shut, knit: .6 * herState.shut, cheeks: .5 * herState.shut })
       ;(who === 'him' ? hisFace : herFace)(wanted)
     }
   }

@@ -170,7 +170,10 @@ export function customer(){
   }
   // Turn the head and move the cape. Angles in radians: pitch up, yaw to the client's left, roll.
   // Lift, sway and lean are metres at the shoulders, fading to nothing at the lap.
-  function pose({pitch=-.05, yaw=0, roll=0, breath=0, lift=0, sway=0, lean=0}: ClientPose){
+  // Where the shoulders have got to, so the arms can go with them.
+  const shoulders = {lift:0, sway:0, lean:0, twist:0}
+  function pose({pitch=-.05, yaw=0, roll=0, breath=0, lift=0, sway=0, lean=0, twist=0}: ClientPose){
+    Object.assign(shoulders, {lift:lift+.003*breath, sway, lean, twist})
     for(const {geometry,rest} of cloths){
       const at=geometry.getAttribute('position') as T.BufferAttribute
       for(let i=0;i<at.count;i++){
@@ -178,7 +181,8 @@ export function customer(){
         const w=T.MathUtils.smoothstep(y,.72,1.15)
         // The chest fills most, a little below the shoulders.
         const chest=Math.max(0,1-Math.abs(y-.98)/.22)
-        at.setXYZ(i, x*(1+.012*breath*chest)+sway*w, y+(lift+.003*breath)*w, z-.006*breath*chest*(z<0?1:0)+lean*w)
+        const wide=x*(1+.012*breath*chest), deep=z-.006*breath*chest*(z<0?1:0), cos=Math.cos(twist*w), sin=Math.sin(twist*w)
+      at.setXYZ(i, wide*cos+deep*sin+sway*w, y+(lift+.003*breath)*w, deep*cos-wide*sin+lean*w)
       }
       at.needsUpdate=true
     }
@@ -186,12 +190,12 @@ export function customer(){
     const bowed=Math.max(0,-.05-pitch)
     self.model.position.set(headRest.x+sway, headRest.y+lift+.003*breath+.075*bowed, headRest.z+lean-.11*bowed)
     // The neck takes part of every turn, as a real one does.
-    self.bones.neck.rotation.set(pitch*.3, yaw*.3, roll*.3)
-    neck.rotation.set(pitch*.7, yaw*.7, roll*.7)
+    self.bones.neck.rotation.set(pitch*.3, yaw*.3+twist*.6, roll*.3)
+    neck.rotation.set(pitch*.7, yaw*.7+twist*.4, roll*.7)
   }
   const visitor = new T.Vector3()
   let attention = 0, turned = 0
-  return {model,person:self,pose,drape,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
+  return {model,person:self,pose,drape,shoulders,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
     // Mostly still, with a slow glance to either side now and then.
     const glance=Math.sin(t*.23)**9+Math.sin(t*.31+2)**11
     attention = T.MathUtils.damp(attention, self.talking ? 1 : 0, 5, dt)
@@ -203,4 +207,4 @@ export function customer(){
     self.update(t,dt)
   }}
 }
-export type ClientPose = {pitch?:number, yaw?:number, roll?:number, breath?:number, lift?:number, sway?:number, lean?:number}
+export type ClientPose = {pitch?:number, yaw?:number, roll?:number, breath?:number, lift?:number, sway?:number, lean?:number, twist?:number}
