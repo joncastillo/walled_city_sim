@@ -1,6 +1,7 @@
 // Each floor's own wear on the toilet parts, which all three floors load from the same files.
 import * as T from 'three'
 import { weather } from '../../../../components/architecture/b1-parts/weather'
+import { paint, type Painting } from '../../../../components/architecture/b1-parts/paint-skin'
 
 type Skin = [materials: RegExp, glsl: string]
 
@@ -206,24 +207,38 @@ const flaking = `
   #endif
 `
 
-// Per floor and part.
-const skins: Record<number, Record<string, Skin[]>> = {
-  2: {
-    basin: [[/wc-(enamel|blue)/, enamelChips]],
-    ceiling: [[/wc-ceil/, ceilingMould]],
-    cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(5.6)]],
-    door: [[/wc-door/, handledDoor(5.6)]],
-    drain: [[/wc-floor/, screed + '{' + wetDrain + '}'], [/wc-iron/, limescale(5.6)]],
-    floor: [[/wc-(floor|fillet)/, screed]],
-    pan: [[/wc-plinth/, step(5.65)]],
-    seated: [[/wc-joinery-seat/, varnish(5.65)]],
-    shower: [[/wc-(brass|galv|tapred)/, tarnish]],
-    vent: [[/wc-(louvre|mortar|reveal\d|newswad|tinpatch)/, sooted]],
-    walls: [[/wc-wall/, flaking]],
-    bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
-  },
+// Pictures laid on the toilet parts, over each floor's own wear.
+const pictures: Record<string, (floor: number) => [RegExp, Painting]> = {
+  basin: () => [/wc-enamel/, { picture: 'basinglaze', span: .42, mix: .5 }],
+  cistern: () => [/wc-cistern/, { picture: 'cisternscale', span: [.55, .8], mix: .65 }],
+  door: floor => [/wc-door/, { picture: 'doorpaint', span: [1.3, 2.05], origin: [0, floor], mix: .72, mode: 'colour' }],
+  floor: () => [/wc-floor/, { picture: 'toiletscreed', span: 1.15, mix: .85 }],
+  pan: () => [/wc-pan/, { picture: 'squatglaze', span: .48, mix: .75 }],
+  walls: floor => [/wc-wall/, { picture: 'wallpeel', span: [1.05, 1.75], origin: [.2, floor], mix: .72, mode: 'colour', then: 'diffuseColor.rgb *= vec3(.95, .93, .84);' }],
 }
 
+// Per floor and part.
+const own = (floor: number): Record<string, Skin[]> => ({
+  basin: [[/wc-(enamel|blue)/, enamelChips]],
+  ceiling: [[/wc-ceil/, ceilingMould]],
+  cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(floor)]],
+  door: [[/wc-door/, handledDoor(floor)]],
+  drain: [[/wc-floor/, screed + '{' + wetDrain + '}'], [/wc-iron/, limescale(floor)]],
+  floor: [[/wc-(floor|fillet)/, screed]],
+  pan: [[/wc-plinth/, step(floor + .05)]],
+  seated: [[/wc-joinery-seat/, varnish(floor + .05)]],
+  shower: [[/wc-(brass|galv|tapred)/, tarnish]],
+  vent: [[/wc-(louvre|mortar|reveal\d|newswad|tinpatch)/, sooted]],
+  walls: [[/wc-wall/, flaking]],
+  bucket: [[/wc-(plastic|scoop)/, oldPlastic(floor + .05)]],
+})
+const floors: Record<number, number> = { 2: 5.6, 3: 8.32 }
+const skins: Record<number, Record<string, Skin[]>> = { 2: own(floors[2]), 3: own(floors[3]) }
+
 export function dressWash(group: T.Object3D, name: string, n: number) {
-  for (const [materials, glsl] of skins[n]?.[name.replace(/\d$/, '')] ?? []) weather(group, name.replace(/\d$/, '') + n + materials.source, glsl, m => materials.test(m))
+  const part = name.replace(/\d$/, '')
+  for (const [materials, glsl] of skins[n]?.[part] ?? []) weather(group, part + n + materials.source, glsl, m => materials.test(m))
+  if (!floors[n] || !pictures[part]) return
+  const [materials, painting] = pictures[part](floors[n])
+  paint(group, painting, m => materials.test(m))
 }

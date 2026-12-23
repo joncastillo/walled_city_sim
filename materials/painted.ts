@@ -37,6 +37,17 @@ export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal' | '
   return maps.get(file)!
 }
 
+// A picture that need not tile: it is mirrored at every edge, so no join shows.
+export function mirroredMap(name: string) {
+  const file = name + '-color'
+  if (!maps.has('mirrored ' + file)) {
+    const map = ready(new T.Texture(), file, true)
+    map.wrapS = map.wrapT = T.MirroredRepeatWrapping
+    maps.set('mirrored ' + file, map)
+  }
+  return maps.get('mirrored ' + file)!
+}
+
 // Draw on a canvas once a painted picture arrives.
 export function onceLoaded(name: Surface, draw: (image: HTMLImageElement | HTMLCanvasElement) => void) {
   hold(picture(name + '-color').then(draw))
