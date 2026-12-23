@@ -150,6 +150,25 @@ export function passageWalls(g: T.Group) {
       g.add(tag(crumb, 'lane-patch-plaster'))
     }
   })
+  // Fine cracks run on from each broken patch into the coat round it.
+  const split = new T.MeshBasicMaterial({ color: '#241d14', transparent: true, opacity: .6, depthWrite: false })
+  scars.forEach(([side, x, y, kind, width, height], i) => {
+    if (kind === 'iron' || kind === 'hollowblock' || !clear(side, x)) return
+    const at = random(733 + i * 19)
+    for (let k = 0; k < 5; k++) {
+      let angle = k * 1.26 + at(), px = x + Math.cos(angle) * width * .36, py = y + Math.sin(angle) * height * .36
+      for (let n = 0; n < 8; n++) {
+        angle += (at() - .5) * 1.3
+        const long = .035 + at() * .045, nx = px + Math.cos(angle) * long, ny = py + Math.sin(angle) * long
+        const crack = new T.Mesh(new T.PlaneGeometry(long * 1.08, .0055 * (1 - n / 9)), split)
+        crack.position.set((px + nx) / 2, (py + ny) / 2, side < 0 ? north + .0025 : south - .0025)
+        crack.rotation.set(0, side < 0 ? 0 : Math.PI, side < 0 ? angle : Math.PI - angle)
+        if (ny > .02) g.add(tag(crack, 'lane-patch-plaster'))
+        px = nx
+        py = ny
+      }
+    }
+  })
   // [side, x, height, sheets] for each pasted cluster.
   const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
   let sheet = 0
