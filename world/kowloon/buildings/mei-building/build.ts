@@ -333,7 +333,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
-      g.add(flightLitter(95 + n, entry, low, rise, inner.north))
+      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n === 2 || n === 3))
       // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
       const blocks = g.children.length
       for (let i = 0; n > 1 && i < 8; i++) {
