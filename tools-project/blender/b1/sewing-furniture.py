@@ -4,13 +4,12 @@
 #   blender -b -t 8 --factory-startup --python tools-project/blender/b1/sewing-furniture.py
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import common, draft_colour
+import common
 from sewing_casework import drawers, cupboard
 import bpy, bmesh
 from mathutils import Vector, noise
 
 from sewing_kit import TAU, mats, plain, cloth, wood, pale, dark, iron, rust, brass, steel, enamel, card, mesh, block, tube, smooth, ring, sheet, folds, shears
-DRAFTS = os.environ.get('B1_DRAFTS') or os.path.join(common.ROOT, '.local', 'drafts')
 
 
 # ---------------------------------------------------------------- machine and stool
@@ -442,63 +441,87 @@ def cartons():
     carton((.0, .304, -.02), .34, .24, .32, .16, r, True)
 
 
-def kept():
-    """The sacks already in the built file, for a checkout without the untracked draft. Call right after reset."""
-    if os.path.exists(os.path.join(DRAFTS, 'b1-3f-sewing-sacks', 'mesh.glb')):
-        return None
-    bpy.ops.import_scene.gltf(filepath=os.path.join(common.ROOT, 'components/architecture/b1-parts/sewing-furniture.glb'))
-    data = bpy.data.objects['sw-sacks'].data.copy()
-    data.transform(bpy.data.objects['sw-sacks'].matrix_world)
-    data.materials.clear()
-    for group in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):
-        for item in list(group):
-            if item != data:
-                group.remove(item)
-    return data
+def sack(cx, cz, high, wide, deep, lean, seed, open_top=False):
+    """A jute sack of offcuts that has settled: spread flat on the floor, bellied low, knobbed by what is in it,
+    creasing into a tied neck or rolled open."""
+    r = random.Random(seed)
+    phase = r.uniform(0, TAU)
+    jute = cloth('burlap')
+    profile = ((0, .82), (.06, 1.0), (.2, 1.08), (.4, .98), (.6, .86), (.74, .62), (.84, .3), (.9, .17), (.94, .2), (1.0, .34))
+    if open_top:
+        profile = ((0, .84), (.06, 1.0), (.22, 1.08), (.45, 1.0), (.7, .9), (.86, .84), (.94, .88), (1.0, .95))
+
+    def radius(v):
+        for (a, x), (b, y) in zip(profile, profile[1:]):
+            if a <= v <= b:
+                return x + (y - x) * (v - a) / (b - a)
+        return profile[-1][1]
+
+    def point(u, v, out=0.0):
+        a = u * TAU
+        c, s = math.cos(a), math.sin(a)
+        rad = radius(v)
+        lumps = noise.noise((c * 2.1 + seed, s * 2.1, v * 4.2)) * .17 + noise.noise((c * 5 + seed, s * 5, v * 11)) * .06
+        lumps *= min(1, (1 - v) * 3)
+        neck = max(0, 1 - abs(v - .86) * 4)
+        pleat = .2 * neck * math.sin(a * 9 + phase + v * 5) if not open_top else .05 * math.sin(a * 7 + phase) * v
+        # Folds where the cloth has sagged on itself above the floor.
+        sag = .09 * max(0, math.sin(v * 34 + math.sin(a * 3 + phase) * 2.2)) ** 4 * max(0, 1 - abs(v - .2) * 4)
+        k = rad * (1 + lumps + pleat + sag) + out
+        x, z = cx + math.copysign(abs(c) ** .85, c) * wide * k, cz + math.copysign(abs(s) ** .85, s) * deep * k
+        y = high * v - .03 * high * max(0, math.sin(a * 2 + phase)) * v
+        tip = max(0, v - .35) ** 1.5
+        x += lean[0] * tip
+        z += lean[1] * tip
+        if open_top and v > .8:
+            y += .022 * math.sin(a * 3 + phase) * (v - .8) * 5
+        return (x, max(.002, y), z)
+    sheet(lambda u, v: point(u, v), 56, 40, jute, .3)
+    mesh('base', [point(k / 40, 0) for k in range(40)], [list(range(40))[::-1]], jute)
+    twine = plain('cotton-twine', '#6e5c38', .9)
+    seam = .2 + r.random() * .1
+    tube([point(seam, k / 30, .012) for k in range(1, 28)], .0032, jute, 6)
+    for k in range(2, 27, 1):  # oversewn
+        tube([point(seam - .008, k / 30, .02), point(seam + .008, (k + .5) / 30, .02)], .0016, twine, 4)
+    if open_top:
+        tube([point(k / 56, 1.0) for k in range(57)], .016, jute, 8)
+        tube([point(k / 56, .93, .02) for k in range(57)], .007, jute, 6)
+        for k in range(26):  # offcuts heaped to the brim and spilling over
+            a, rad = k * 2.4, math.sqrt(k / 26) * .8
+            px, py, pz = cx + lean[0] * .5 + math.cos(a) * rad * wide, high - .035 + .05 * (1 - rad) + r.uniform(-.015, .015), cz + lean[1] * .5 + math.sin(a) * rad * deep
+            turn = r.uniform(0, TAU)
+
+            def scrap(u, v, px=px, py=py, pz=pz, turn=turn):
+                p, q = (u - .5) * .17, (v - .5) * .1
+                return (px + p * math.cos(turn) - q * math.sin(turn), py + .022 * math.sin(u * 7 + turn) * math.sin(v * 5 + turn) - abs(p) * .25, pz + p * math.sin(turn) + q * math.cos(turn))
+            sheet(scrap, 8, 5, cloth(r.choice(('white', 'denim', 'rose', 'floral', 'khaki', 'check', 'dots', 'sage'))))
+        for u, fabric in ((.3, 'rose'), (.16, 'floralblue')):  # a length hanging over the lip
+            sheet(lambda a, b, u=u, fabric=fabric: point(u + (a - .5) * .09 * (1 - b * .4), 1 - b * (.3 if fabric == 'rose' else .18), .03 + .012 * math.sin(a * 9) * b), 8, 14, cloth(fabric))
+    else:
+        for k, v in enumerate((.885, .9, .913)):  # the neck wound tight, ends hanging
+            tube([point(j / 40, v, .016 if not k % 2 else .02) for j in range(41)], .005, twine, 6)
+        knot = point(.25, .9, .03)
+        for side in (-1, 1):
+            tube(smooth([knot, (knot[0] + side * .03, knot[1] - .03, knot[2] + .03), (knot[0] + side * .045, knot[1] - .12, knot[2] + .035)]), .0032, twine, 5)
+        tag = (knot[0] + .045, knot[1] - .15, knot[2] + .045)
+        block(tag, (.05, .066, .004), card(), .001, 0, .25)
+        for k in range(3):
+            block((tag[0], tag[1] + .012 - k * .016, tag[2] + .004), (.03, .005, .001), plain('paper-ink', '#2c2a26', .9), 0, 0, .25)
 
 
 def sacks():
-    """The Hunyuan draft of two tied sacks (shape only), woven jute laid over it in metres."""
-    if KEPT:
-        o = bpy.data.objects.new('draft', KEPT)
-        bpy.context.scene.collection.objects.link(o)
-        KEPT.materials.append(cloth('burlap'))
-        return
-    o = draft_colour.load(os.path.join(DRAFTS, 'b1-3f-sewing-sacks', 'mesh.glb'), 7000)
-    high = .58
-    bm = bmesh.new()  # drop the doubled faces the draft carries, then thin it again
-    bm.from_mesh(o.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.004)
-    bm.to_mesh(o.data)
-    bm.free()
-    bpy.context.view_layer.objects.active = o
-    m = o.modifiers.new('skin', 'REMESH')
-    m.mode, m.voxel_size = 'VOXEL', .012  # in draft units, one unit high
-    bpy.ops.object.modifier_apply(modifier=m.name)
-    less = o.modifiers.new('less', 'DECIMATE')
-    less.ratio = min(1.0, 4500 / max(1, len(o.data.polygons)))
-    bpy.ops.object.modifier_apply(modifier=less.name)
-    print('draft faces', len(o.data.polygons))
-    for v in o.data.vertices:
-        v.co = v.co * high
-    o.data.update()
-    data = o.data
-    data.materials.clear()
-    data.materials.append(cloth('burlap'))
-    layer = data.uv_layers.active or data.uv_layers.new(name='UVMap')
-    for p in data.polygons:
-        axis = max(range(3), key=lambda i: abs(p.normal[i]))
-        keep = [i for i in range(3) if i != axis]
-        p.use_smooth, p.material_index = True, 0
-        for li in p.loop_indices:
-            co = data.vertices[data.loops[li].vertex_index].co
-            layer.data[li].uv = (co[keep[0]] / .13, co[keep[1]] / .13)
-    # The twine round each neck is in the draft; a tag hangs from the front one.
-    wide = max(abs(v.co.x) for v in data.vertices)
-    if wide > .38:
-        for v in data.vertices:
-            v.co.x *= .38 / wide
-    o.name = 'draft'
+    """Two sacks of offcuts against each other and the scraps that have missed them."""
+    sack(-.16, -.03, .6, .17, .155, (-.05, -.05), 61)
+    sack(.17, .03, .4, .175, .165, (.08, .05), 67, True)
+    r = random.Random(71)
+    for k in range(16):
+        x, z, turn = r.uniform(-.36, .36), r.uniform(.14, .29), r.uniform(0, TAU)
+
+        def scrap(u, v, x=x, z=z, turn=turn, k=k):
+            p, q = (u - .5) * r_w, (v - .5) * r_w * .5
+            return (x + p * math.cos(turn) - q * math.sin(turn), .004 + .0004 * k + .008 * max(0, math.sin(u * 6 + turn) * math.sin(v * 4)), z + p * math.sin(turn) + q * math.cos(turn))
+        r_w = r.uniform(.05, .13)
+        sheet(scrap, 6, 4, cloth(r.choice(('white', 'denim', 'rose', 'floral', 'khaki', 'check', 'dots'))))
 
 
 # ---------------------------------------------------------------- on the walls and overhead
@@ -626,14 +649,15 @@ def patternladder():
             over = d.cross(side)
             thick = .022 - .006 * t
             twine = plain('cotton-twine', '#5f5034', .9) if (i + (x > 0)) % 5 else plain('cotton-lashnew', '#a08f66', .9)
-            turn = lambda off, rad: [joint + d * off + (side * math.cos(TAU * k / 20) + over * math.sin(TAU * k / 20)) * rad for k in range(21)]
+            turn = lambda off, rad: [joint + d * off + (side * math.cos(TAU * k / 12) + over * math.sin(TAU * k / 12)) * rad for k in range(13)]
             for off in (-.031, -.0255, -.02, -.0145, .0145, .02, .0255):
                 if r.random() < .93:
-                    tube(turn(off + r.uniform(-.0012, .0012), thick + .0022), .0028, twine, 5, False)
+                    tube(turn(off + r.uniform(-.0012, .0012), thick + .0022), .0028, twine, 4, False)
             for k in range(4):
-                ring((joint.x + inward * (thick + .004 + k * .0052), joint.y, joint.z), .0128, .0027, twine, 'zy', 16)
+                cx = joint.x + inward * (thick + .004 + k * .0052)
+                tube([(cx, joint.y + math.sin(TAU * j / 10) * .0128, joint.z + math.cos(TAU * j / 10) * .0128) for j in range(11)], .0027, twine, 4, False)
             for s_ in (-1, 1):  # the diagonals round the front of the pole, lying on it
-                tube([joint + d * (s_ * .016 * a / 1.2) + (Vector((math.sin(a), 0, 0)) + Vector((0, 0, math.cos(a)))) * (thick + .004) for a in (k * .2 - 1.2 for k in range(13))], .0027, twine, 5, False)
+                tube([joint + d * (s_ * .016 * a / 1.2) + (Vector((math.sin(a), 0, 0)) + Vector((0, 0, math.cos(a)))) * (thick + .004) for a in (k * .4 - 1.2 for k in range(7))], .0027, twine, 4, False)
             knot = joint + Vector((-inward * .006, -.017, thick + .004))
             tube([knot + Vector((0, .006, 0)), knot, knot - Vector((0, .006, 0))], lambda u: .0045 + .002 * math.sin(math.pi * u), twine, 8)
             if r.random() < .6:
@@ -844,7 +868,6 @@ def build(name, make):
 
 
 common.reset()
-KEPT = kept()
 for name, make in PARTS.items():
     build(name, make)
 common.export('sewing-furniture', textured=True)
