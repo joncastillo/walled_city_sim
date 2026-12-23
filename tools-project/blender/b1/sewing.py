@@ -234,7 +234,149 @@ def rail():
             g.trousers(cloth(fabric))
 
 
-PARTS = {'sw-dresses': dresses, 'sw-rail': rail}
+# ---- Folded and rolled cloth ----
+FABRICS = ('white', 'white', 'khaki', 'denim', 'stripe', 'rose', 'floral', 'sage', 'ochre', 'check', 'floralblue', 'dots')
+
+
+def timber(name='wood-shelf', color='#5c3d26'):
+    return plain(name, color, .65)
+
+
+def plank(x, y, z, w, h, d, finish):
+    v = [(x + sx * w / 2, y + sy * h / 2, z + sz * d / 2) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return common.mesh('plank', v, f, [[(v[i][0] + v[i][2], v[i][1] + v[i][2]) for i in q] for q in f], finish, False)
+
+
+def folded(x, y, back, front, w, h, finish, r, turn=0.0):
+    """A length folded in three: the front shows two rounded folds with the dark seam between, the sides show the leaves,
+    and nothing lies quite square."""
+    phase = r.uniform(0, TAU)
+    half = h / 2
+    side = [(back, 0.0), (back * .5 + front * .5, -.001), (front - h * .45, .001)]
+    for base in (0.0, half):  # two bellies, one above the other
+        side += [(front - h * .45 + math.sin(a) * h * .4 * (1 if base == 0 else .85), base + half * (1 - math.cos(a)) / 2) for a in (math.pi * k / 6 for k in range(1, 7))]
+    side += [(back * .5 + front * .5, h + .004), (back, h)]
+    steps, rows = 10, []
+    c, s = math.cos(turn), math.sin(turn)
+    for j in range(steps + 1):
+        u = j / steps - .5
+        droop = .8 + .2 * min(1, (.5 - abs(u)) * 9)
+        row = []
+        for d, lift in side:
+            wave = .0035 * math.sin(u * 9 + phase + d * 17) + .002 * math.sin(u * 23 + phase * 2 + lift * 90)
+            px, pz = u * w * (1 + .02 * math.sin(lift * 120 + phase)), d - (back + front) / 2 + wave
+            row.append((x + px * c + pz * s, y + lift * droop + wave * .6 * (lift > 0), (back + front) / 2 - px * s + pz * c))
+        rows.append(row)
+    sheet(rows, finish, closed=True)
+    # The sides: the leaves seen edge-on.
+    n = len(side)
+    for row, flip in ((rows[0], False), (rows[-1], True)):
+        face = list(range(n))[::-1] if flip else list(range(n))
+        common.mesh('end', row, [face], [[(row[i][2] / .3, row[i][1] / .05) for i in face]], finish, False)
+    mid = [(p[0], p[1], p[2] + .001) for p in (rows[j][8] for j in range(steps + 1))]
+    tube(mid, .0016, plain('fold-shadow', '#3a332b', .95), 4)
+
+
+def pile(x, y, back, front, w, layers, r, high=.046):
+    for i in range(layers):
+        h = high * r.uniform(.78, 1.12)
+        folded(x + r.uniform(-.014, .014), y, back, front + r.uniform(-.022, .012), w * r.uniform(.9, 1.04), h,
+               cloth(r.choice(FABRICS)), r, r.uniform(-.06, .06))
+        y += h + .001
+    return y
+
+
+def brace(x, z0, y0, z1, y1):
+    tube([(x, y0, z0), (x, y1, z1)], .009, plain('rust-bracket', '#5a4232', .7, .4), 6)
+    plank(x, (y0 + y1) / 2 + .02, z0 + .006, .03, abs(y1 - y0) + .08, .012, plain('rust-bracket', '#5a4232', .7, .4))
+
+
+def highstacks():
+    r = random.Random(7)
+    plank(0, 2.12, .16, 2.1, .026, .32, timber())
+    for x in (-.95, 0, .95):
+        brace(x, 0, 1.98, .28, 2.105)
+    x = -1.0
+    while x < .9:
+        w = r.uniform(.23, .34)
+        w = min(w, 1.04 - x)
+        pile(x + w / 2, 2.134, .025, .3, w, r.randint(2, 5), r, .05)
+        x += w + .025
+
+
+def stackshelf():
+    r = random.Random(19)
+    for x in (-.42, 0, .42):
+        plank(x, .95, .18, .028, 1.9, .34, timber())
+    for z in (.08, .42, .76, 1.1, 1.44, 1.78):
+        plank(0, z, .18, .87, .022, .345, timber())
+        for x in (-.21, .21):
+            pile(x, z + .012, .035, .325, .355, r.randint(3, 6) if z < 1.7 else r.randint(1, 3), r, .042)
+
+
+def roll(a, b, radius, finish, r, tail=False):
+    """Cloth wound on a card tube: the layers step in at the end, the card shows in the middle."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    up = d.orthogonal().normalized()
+    side = d.cross(up)
+    phase = r.uniform(0, TAU)
+    def ring(t, rad):
+        return [tuple(a.lerp(b, t) + (up * math.cos(TAU * k / 20) + side * math.sin(TAU * k / 20)) * rad * (1 + .045 * math.sin(k * .9 + phase + t * 5) + (.05 if k == 3 else 0))) for k in range(20)]
+    length = (b - a).length
+    rows = [ring(0, radius * .93)] + [ring(t, radius * (1 + .03 * math.sin(t * 17 + phase))) for t in (.04, .2, .4, .6, .8, .96)] + [ring(1, radius * .93)]
+    sheet(rows, finish, closed=True)
+    # The end: rings of cloth, each a little proud or sunk, round the card core.
+    steps = [(.93, 0), (.78, .004), (.74, -.002), (.55, .003), (.5, -.002), (.3, .002)]
+    sheet([ring(1 + lift / length, radius * s) for s, lift in steps], finish, closed=True)
+    card = plain('card', '#a98a5c', .9)
+    sheet([ring(1 + .002 / length, radius * .3), ring(1 + .006 / length, radius * .24), ring(1 - .02 / length, radius * .17)], card, closed=True)
+    sheet([ring(1 - .02 / length, radius * .17), ring(1 - .02 / length, .001)], plain('core-dark', '#1d160f', 1), closed=True)
+    if tail:
+        low = [ring(t, radius * 1.04)[10] for t in (.02, .5, .96)]
+        sheet([low, [(p[0], p[1] - .06, p[2] + .012) for p in low], [(p[0] + .008, p[1] - r.uniform(.1, .17), p[2] + .004) for p in low]], finish)
+
+
+def boltshelf():
+    r = random.Random(23)
+    for x in (-.45, 0, .45):
+        plank(x, .98, .2, .028, 1.96, .4, timber('wood-dark', '#432c1c'))
+    for k, z in enumerate((.05, .52, .99, 1.46, 1.94)):
+        plank(0, z, .2, .93, .024, .4, timber())
+        if k == 4:
+            break
+        for x0 in (-.225, .225):
+            y, rad = z + .012, .06
+            for layer in range(r.randint(2, 3)):
+                count = 3 if layer % 2 == 0 else 2
+                for i in range(count):
+                    if layer and r.random() < .15:
+                        continue
+                    x = x0 + (i - (count - 1) / 2) * .128 + r.uniform(-.004, .004)
+                    s = rad * r.uniform(.9, 1.03)
+                    roll((x, y + s, .025), (x + r.uniform(-.008, .008), y + s, r.uniform(.36, .42)), s, cloth(r.choice(FABRICS)), r, layer == 0 and r.random() < .18)
+                y += rad * 1.78
+
+
+def leanbolts():
+    r = random.Random(31)
+    for i, fabric in enumerate(('denim', 'white', 'floral', 'khaki')):
+        x = -.2 + i * .132
+        top = (x - .02, 1.62 + i % 2 * .2, .08)
+        roll((x + .05, .004 + .03, .3), top, .056, cloth(fabric), r)
+        tube([top, (x - .024, top[1] + .06, .07)], .017, plain('card', '#a98a5c', .9), 10)
+    # A length pulled off the end roll and left lying on the floor.
+    rows = []
+    for j in range(14):
+        t = j / 13
+        y = .62 * (1 - t) ** 1.7 + .006
+        z = .2 + .08 * (1 - t) + .24 * t
+        rows.append([(.14 + .2 * (i / 8) + .03 * t * math.sin(i), y + .012 * math.sin(i * 1.9 + t * 7) * t + .004 * math.sin(i * 1.3), z + .014 * math.sin(i * 1.4 + t * 3)) for i in range(9)])
+    sheet(rows, cloth('khaki'))
+
+
+PARTS = {'sw-dresses': dresses, 'sw-rail': rail, 'sw-highstacks': highstacks, 'sw-stackshelf': stackshelf, 'sw-boltshelf': boltshelf, 'sw-leanbolts': leanbolts}
 
 
 def build(name, make):

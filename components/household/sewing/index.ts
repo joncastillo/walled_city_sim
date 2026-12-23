@@ -12,4 +12,6 @@ const modelled = (part: string, drawn: string) => () => {
 
 export const sewingProps: Record<string, () => T.Object3D> = {
   swdresses: modelled('sw-dresses', 'dresses'), swrail: modelled('sw-rail', 'clothrail'),
+  swhighstacks: modelled('sw-highstacks', 'highstacks'), swstackshelf: modelled('sw-stackshelf', 'stackshelf'),
+  swboltshelf: modelled('sw-boltshelf', 'boltshelf'), swleanbolts: modelled('sw-leanbolts', 'leanbolts'),
 }

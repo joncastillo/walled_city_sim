@@ -52,11 +52,11 @@ const same: Record<string, string[]> = {
   'room-ironbed': ['ironbed2'],
   'room-brvanity': ['mirrordresser'],
   'room-brdresses': ['brcoat'],
-  'room-stackshelf': ['highstacks', 'bolts'],
+  'room-stackshelf': ['highstacks', 'swhighstacks', 'bolts'],
   'room-brkettle': ['kettlestand'],
   'room-wallclothes': ['purpledress'],
   can: ['can'],
-  'room-boltshelf': ['leanbolts'],
+  'room-boltshelf': ['leanbolts', 'swleanbolts'],
   'room-tubshelf': ['tubstack'],
 }
 const shared = new Map(Object.entries(same).flatMap(([id, kinds]) => kinds.map(kind => [kind, id] as const)))
