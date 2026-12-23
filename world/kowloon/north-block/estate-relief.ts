@@ -27,7 +27,7 @@ export const concrete = (color: string) => new T.MeshLambertMaterial({ map: pain
 
 export function estateRelief(west: number, east: number, step: number, front: number) {
   const g = new T.Group(), r = random(1987)
-  const pale: T.BufferGeometry[] = [], shade: T.BufferGeometry[] = [], iron: T.BufferGeometry[] = [], cloth: T.BufferGeometry[][] = [[], [], []]
+  const pale: T.BufferGeometry[] = [], shade: T.BufferGeometry[] = [], iron: T.BufferGeometry[] = [], cloth: T.BufferGeometry[][] = [[], [], []], green: T.BufferGeometry[] = []
   // A block standing on the face: from x0 to x1, out from the wall by d.
   const out = (list: T.BufferGeometry[], x0: number, x1: number, y0: number, y1: number, d: number) => list.push(slab(x0, x1, y0, y1, front - .02, front + d, 3, 3))
   for (let x = west; x <= east + .1; x += 4) {
@@ -58,6 +58,13 @@ export function estateRelief(west: number, east: number, step: number, front: nu
           u += w
         }
       }
+      // Rain has run down from the sill, and some households keep pots on it.
+      for (let i = 0; i < 2; i++) { const u = .5 + ((x * 7 + base * 3 + i * 5) % 13) / 13 * 2.8; out(shade, x + u, x + u + .05 + i * .03, sill - .5 - i * .22, sill - .14, .006) }
+      if ((Math.round(x / 4) + Math.round(base)) % 2) for (let i = 0; i < 3; i++) {
+        const u = x + .55 + i * .24
+        iron.push(new T.CylinderGeometry(.085, .065, .13, 10).translate(u, sill + .065, front + .11))
+        green.push(new T.IcosahedronGeometry(.085 + i % 2 * .03, 0).translate(u, sill + .2, front + .11))
+      }
       if (r() < .22) { const u = .45 + r() * 2.5; out(pale, x + u, x + u + .55, sill, sill + .36, .34); out(iron, x + u + .06, x + u + .49, sill + .05, sill + .31, .355) }
     }
     // A rainwater pipe down every fourth pier.
@@ -82,6 +89,7 @@ export function estateRelief(west: number, east: number, step: number, front: nu
   add(pale, concrete('#e2ddcb'))
   add(shade, concrete('#8e8a7c'))
   add(iron, new T.MeshLambertMaterial({ color: '#4a4c46' }))
+  add(green, new T.MeshLambertMaterial({ color: '#3f5c33', flatShading: true }))
   const creases = paintedMap('wornenamel', 'color')
   cloth.forEach((list, i) => add(list, new T.MeshLambertMaterial({ map: creases, color: ['#e2ddd0', '#9a4a40', '#46607e'][i], side: T.DoubleSide })))
   return g
