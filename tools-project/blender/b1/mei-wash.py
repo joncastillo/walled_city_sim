@@ -437,6 +437,7 @@ class Hung:
                 x *= 1 - .13 * math.exp(-((low - .09) / .075) ** 2)
                 fold += (math.sin(s * 11.5 - self.phase + low * 7) * .0085 * grow
                          + .012 * math.sin(s * 3 + low * 16) * math.exp(-((low - .24) / .13) ** 2) * grow)
+                fold *= 1 - .45 * math.exp(-((low - .2) / .075) ** 2)      # the greeting lies fairly flat
                 y -= .022 * s * (low / front) ** 2 * (1 if d < 0 else -1)
                 x += .012 * (low / front) ** 2 * math.sin(self.phase)
             return x, y, z + fold
