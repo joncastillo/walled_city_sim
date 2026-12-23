@@ -115,6 +115,19 @@ export function projecting(board:Board, wall:number) {
     }
   }
   box(g,[0,h/2+.035,0],[.19,.012,w+.09],metal)
+  // The lamp hatch on the street edge of the case, on two hinges with a turn catch.
+  const lid=aged('#4a3a30'), edge=-(w/2+.023)
+  box(g,[0,0,edge-.004],[.092,h*.62,.008],lid)
+  for(const v of [-1,1])rod(g,[.05,v*h*.22-.035,edge-.008],[.05,v*h*.22+.035,edge-.008],.008,trim,8)
+  rod(g,[-.03,0,edge-.006],[-.03,0,edge-.022],.012,metal,8)
+  box(g,[-.03,0,edge-.024],[.012,.045,.006],trim)
+  // A drip lip under the case with rust drops gathered along it.
+  box(g,[0,-h/2-.034,0],[.15,.008,w+.06],trim)
+  const drip=random(Math.round(91*(x+y)))
+  for(let i=0;i<4;i++){
+    const at=(drip()-.5)*w, fall=.012+drip()*.03
+    rod(g,[.066,-h/2-.038,at],[.066,-h/2-.038-fall,at],.004,'#5a3a22',5)
+  }
   const back=wall-z
   for(const v of [-1,1]){
     const u=v*h*.37
