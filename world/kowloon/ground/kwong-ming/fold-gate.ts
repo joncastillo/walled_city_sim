@@ -158,6 +158,22 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
     // Narrow flat leaves: a shadowed joint down every second fold.
     for (let i = 1; i < count; i += 2) box(g, [x0 - side * (swing + .004), (lo + hi) / 2, z - span / 2 + folded * i / count], [.006, hi - lo, .011], '#14161a')
   }
+  // Post left in the gate: a folded newspaper and two envelopes wedged between the leaves at hand height.
+  const post = canvasMap(64, 96, c => {
+    const r = random(320)
+    c.fillStyle = '#c9c3ae'; c.fillRect(0, 0, 64, 96)
+    c.fillStyle = '#38352e'; c.fillRect(6, 7, 52, 10)
+    for (let y = 24; y < 90; y += 5) for (const col of [6, 36]) c.fillRect(col, y, 14 + r() * 9, 2)
+    c.fillStyle = '#6e6a60'; c.fillRect(36, 26, 22, 20)
+  })
+  const sheet = (w: number, h: number, y: number, at: number, tilt: number, material: T.Material) => {
+    const m = box(g, [x0 - side * (swing + .022), y, at], [.012, h, w], material)
+    m.rotation.x = tilt
+  }
+  const along = z - span / 2 + folded * .55
+  sheet(.13, .2, 1.12, along, .22, new T.MeshStandardMaterial({ map: post, roughness: .9 }))
+  sheet(.15, .09, .97, along + .09, -.3, new T.MeshStandardMaterial({ color: '#b58f5a', roughness: .85 }))
+  sheet(.12, .075, 1.3, along - .11, .5, new T.MeshStandardMaterial({ color: '#d8d6cc', roughness: .85 }))
   box(g, [x0 - side * .02, height * .5, edge], [.022, height * .62, .03], dark)
   rod(g, [x0 - side * .04, height * .5 - .08, edge], [x0 - side * .04, height * .5 + .08, edge], .008, aged('#8a7a52'), 8)
 }
