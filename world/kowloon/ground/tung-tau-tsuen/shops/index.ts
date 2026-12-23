@@ -19,6 +19,7 @@ import { taxi } from '../../../../../components/vehicles/taxi'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { bottleTray, produceTray } from '../../../../../components/street/market-stall/wares'
 import { counterThings, handBalance, stallLamp, stool } from '../../../../../components/street/market-stall/fittings'
+import { empties } from '../../../../../components/street/market-stall/extras'
 import { slatCrate } from '../../../../../components/props/slat-crate'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
@@ -129,6 +130,11 @@ function streetStalls(g: T.Group) {
     const seat = stool(i + 2)
     seat.position.set(w * .22, 0, d / 2 - .12)
     table.add(takings, seat)
+    if (i === 1) {
+      const stack = empties(5)
+      stack.position.set(w * .3, 0, -.05)
+      table.add(stack)
+    }
     g.add(tag(table, 'road-stall-' + (i + 1)))
     const r = random(682 + i * 31)
     for (let j = 0; j < 4; j++) {
