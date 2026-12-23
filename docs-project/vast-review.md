@@ -54,3 +54,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-calendar | 80.0% | Wrong weekday fixed: now Friday 10 March 1989, matching Wah Sing |
 | shop-dentist-price-list | 78.0% | Repeated list replaced with fees, hours and denture prices |
 | shop-dentist-number | 76.0% | Number plate stands off the wall so the conduit no longer crosses it |
+| shop-dentist-certificate | 78.0% | Grey rule lines replaced with three invented certificates; tags fixed for both frame sets |

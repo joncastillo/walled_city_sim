@@ -24,7 +24,7 @@ function standOff(mesh: T.Mesh, depth: number) {
   mesh.geometry.computeBoundingBox()
   const box = mesh.geometry.boundingBox!, size = box.getSize(new T.Vector3()), middle = box.getCenter(new T.Vector3())
   const back = new T.Mesh(new T.BoxGeometry(Math.hypot(size.x, size.z), size.y, depth),
-    new T.MeshStandardMaterial({ color: '#16255c', roughness: .35, metalness: .3 }))
+    new T.MeshStandardMaterial({ name: 'clinic_number', color: '#16255c', roughness: .35, metalness: .3 }))
   back.position.copy(middle).addScaledVector(normal, depth / 2 - .001)
   back.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal)
   mesh.geometry = mesh.geometry.clone().translate(normal.x * depth, normal.y * depth, normal.z * depth)
@@ -50,5 +50,8 @@ function frames(mesh: T.Mesh, old: T.MeshStandardMaterial, prices: boolean) {
     uv.setXY(i, (frame + (uv.getX(i) * 400 - x0) / (x1 - x0)) / 3, (uv.getY(i) * 400 - 269.1) / 104.7)
   }
   mesh.geometry = geometry
-  mesh.material = print(old, papers(prices))
+  const mat = print(old, papers(prices))
+  // The clinic is named a second time by material, when these no longer sit on the shared atlas.
+  mat.name = prices ? 'clinic_pricelist' : 'clinic_certificate'
+  mesh.material = mat
 }

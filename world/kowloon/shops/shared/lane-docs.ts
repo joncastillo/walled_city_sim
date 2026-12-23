@@ -110,6 +110,7 @@ const clinic: [RegExp, string][] = [
   [/clinic_sign/, 'shop-dentist-sign'], [/clinic_side/, 'shop-dentist-side-sign'], [/clinic_name2/, 'shop-dentist-name-board'],
   [/clinic_number/, 'shop-dentist-number'], [/clinic_calendar/, 'shop-dentist-calendar'], [/clinic_chart0/, 'shop-chart-hygiene'],
   [/clinic_chart1/, 'shop-chart-tooth'], [/clinic_chart2/, 'shop-chart-brushing'], [/clinic_card/, 'shop-false-teeth-card'],
+  [/clinic_certificate/, 'shop-dentist-certificate'], [/clinic_pricelist/, 'shop-dentist-price-list'],
   [/clinic_packet/, 'shop-dentist-packets'], [/clinic_paper/, 'shop-dentist-papers'], [/clinic_plaster/, 'shop-dentist-casts'],
   [/clinic_(vinyl|foot)/, 'shop-dentist-chair'], [/clinic_enamel/, 'shop-dentist-equipment'], [/clinic_(lens)|glow/, 'shop-dentist-lamp'],
   [/clinic_dial/, 'shop-dentist-dial'], [/clinic_mirror/, 'shop-dentist-mirror'], [/clinic_(basin|post)/, 'shop-standpipe'],
