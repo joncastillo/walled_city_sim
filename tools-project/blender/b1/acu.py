@@ -1336,6 +1336,7 @@ def hang(x, y, k, colours, cane):
     if k == 0:
         pan(x, y)
     elif k == 1:
+        pipe([(x - .065, y - .01, .045), (x + .065, y - .01, .045)], .004, iron)  # the bar they hang on
         for dx, long in ((-.05, .26), (.05, .21)):
             pipe([(x + dx, y, .045), (x + dx, y - long, .045)], .0055, alu)
             lathe((x + dx, y - long - .06, .045), [(0, 0), (.022, .008), (.031, .032), (0, .034)], alu, 16, (1, .6))
@@ -1365,6 +1366,7 @@ def hang(x, y, k, colours, cane):
         keep(mesh('photo', [(x - .07, y - .26, .038), (x + .07, y - .26, .038), (x + .07, y - .1, .038), (x - .07, y - .1, .038)], [(0, 1, 2, 3)], [[(0, 0), (1, 0), (1, 1), (0, 1)]], m('print-photo', '#ffffff', .8, 0, 'photo.jpg'), smooth=False))
         pipe([(x - .1, y - .035, .02), (x, y, .03), (x + .1, y - .035, .02)], .0022, black)
     elif k == 6:
+        pipe([(x - .066, y - .01, .04), (x + .078, y - .01, .04)], .004, iron)
         box((x - .055, y - .09, .035), (.028, .18, .018), brown, .005)
         for i in range(12):
             pipe([(x - .085 + i * .0055, y - .18, .037), (x - .095 + i * .0075, y - .3, .042)], .0022, cane)
@@ -1395,10 +1397,17 @@ def crowd(width, seed):
         made = [o for o in bpy.context.scene.collection.objects if o not in before]
         points = [o.matrix_world @ Vector(c) for o in made for c in o.bound_box]
         # Blender's x is the game's, its z the game's height.
-        if points and blocked(min(p.x for p in points) + .005, max(p.x for p in points) - .005,
-                              min(p.z for p in points) + .005, max(p.z for p in points) - .005):
+        if not points:
+            return
+        x0, x1 = min(p.x for p in points) + .006, max(p.x for p in points) - .006
+        z0, z1 = min(p.z for p in points) + .006, max(p.z for p in points) - .006
+        if blocked(x0, x1, z0, z1) or any(x0 < b and a < x1 and z0 < d and c < z1 for a, b, c, d in placed):
             for o in made:
                 bpy.data.objects.remove(o, do_unlink=True)
+        else:
+            placed.append((x0, x1, z0, z1))
+
+    placed = []
 
     def runs(x0, x1, y0, y1):
         """The stretches of [x0, x1] clear at heights y0 to y1."""
@@ -1424,6 +1433,7 @@ def crowd(width, seed):
                 plank(x0, x1, y, full)
 
     def plank(x0, x1, y, full):
+        placed.append((x0, x1, y - .007, y + .007))
         box(((x0 + x1) / 2, y, .11), (x1 - x0, .026, .22), wood, .004, .6)
         for x in (x0 + .05, x1 - .05):
             pipe([(x, y - .13, .008), (x, y - .016, .008), (x, y - .016, .16)], .006, iron)
@@ -1454,12 +1464,13 @@ def crowd(width, seed):
         x += .27
     def small(x, y, k, c):
         if k < .25:
-            disc((x, y + .04, 0), .006, .06, iron)
+            # A peg through the handle, so the mug hangs from it.
+            pipe([(x + .042, y - .01, 0), (x + .042, y - .01, .072), (x + .042, y + .004, .076)], .0042, iron)
             lathe((x, y - .045, .065), [(0, 0), (.028, 0), (.033, .06), (.029, .06), (.025, .006), (0, .006)], white, 16)
             pipe([(x + .03, y, .065), (x + .055, y - .012, .065), (x + .03, y - .03, .065)], .004, white, True)
         elif k < .5:
             # The home has its one wall calendar already: a tear-off calendar on every panel read as copies.
-            wall_print((x, y, 0), .1, .135, 'photo' if int(abs(x) * 23 + y * 7) % 2 else 'charm', iron)
+            wall_print((x, y, 0), .1, .135, 'charm', iron)
         elif k < .7:
             box((x, y - .05, .045), (.15, .012, .09), wood, .002)
             for e in (-1, 1):
@@ -1467,13 +1478,8 @@ def crowd(width, seed):
             jar(x - .036, y - .044, .045, .085, c)
             bottle(x + .04, y - .044, .045, .1, brown)
         elif k < .8:
-            wall_print((x, y, 0), .11, .11, 'charm' if int(abs(x) * 41) % 2 else 'photo', wood)
+            wall_print((x, y, 0), .11, .11, 'charm', wood)
 
-    x = left + .31
-    while x < right - .1:
-        for y in (1.73, 1.24, 1.03):
-            fit(small, x, y, rng.random(), colours[rng.randrange(7)])
-        x += .3
     shelf(left, right, 2.1)
     x = left + .15
     while x < right - .1:
@@ -1493,6 +1499,12 @@ def crowd(width, seed):
             fit(hang, x, 1.5 - rng.random() * .05, (turn * 3 + 1) % 8, colours, cane)
         x += .3
     shelf(left + .04, right - .04, .82, .86)
+    # Small things last, into what is left between the shelves and the hung things.
+    x = left + .31
+    while x < right - .1:
+        for y in (1.73, 1.24, 1.03):
+            fit(small, x, y, rng.random(), colours[rng.randrange(7)])
+        x += .3
 
 
 def highshelf():
