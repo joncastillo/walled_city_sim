@@ -4,10 +4,10 @@ import * as T from 'three'
 import { random } from '../engine/objects'
 import { canvasMap } from './canvas-map'
 
-export type FineKind = 'rubber' | 'braid' | 'tape' | 'china' | 'paper' | 'leaf' | 'glass'
+export type FineKind = 'rubber' | 'braid' | 'tape' | 'china' | 'paper' | 'leaf' | 'glass' | 'tube'
 
 // Metres of surface to one picture.
-export const fineSpan: Record<FineKind, number> = { rubber: .14, braid: .024, tape: .03, china: .09, paper: .09, leaf: .045, glass: .2 }
+export const fineSpan: Record<FineKind, number> = { rubber: .14, braid: .024, tape: .03, china: .09, paper: .09, leaf: .045, glass: .2, tube: 1 }
 
 const made = new Map<FineKind, T.Texture>()
 
@@ -37,6 +37,33 @@ export function fine(kind: FineKind) {
     }
     c.fillStyle = '#d8d5cc'
     c.fillRect(0, 0, 256, 256)
+    if (kind === 'tube') {
+      // A fluorescent tube's glass: across is once round it (seen straight from below at three quarters), up is along it,
+      // the length lying in the middle third (tools-project/blender/b1/lamps.py). The top fifth is the batten's lit inside.
+      const round = c.createLinearGradient(0, 0, 256, 0)
+      for (const [at, grey] of [[0, 188], [.25, 150], [.5, 188], [.62, 232], [.75, 255], [.88, 232], [1, 188]]) round.addColorStop(at, `rgb(${grey},${grey},${grey - 4})`)
+      c.fillStyle = round
+      c.fillRect(0, 0, 256, 256)
+      // Blackened by the filaments at both ends, one worse than the other.
+      for (const [end, way, deep] of [[256 / 3, 1, .8], [512 / 3, -1, .55]]) {
+        const y = 256 - end, soot = c.createLinearGradient(0, y, 0, y - way * 13)
+        soot.addColorStop(0, `rgba(22,14,8,${.3 + deep * .85})`)
+        soot.addColorStop(.5, `rgba(66,50,32,${deep * .85})`)
+        soot.addColorStop(1, 'rgba(92,74,52,0)')
+        c.fillStyle = soot
+        c.fillRect(0, Math.min(y, y - way * 13), 256, 13)
+        for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(40,30,20,${r() * .45})`; c.fillRect(r() * 256, y - way * r() * 9, 1 + r() * 5, 1) }
+      }
+      // Dust settled on the upper side and fly specks.
+      for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(104,88,60,${r() * .2})`; c.fillRect(r() * 128, 85 + r() * 86, 1 + r() * 9, 1) }
+      for (let i = 0; i < 46; i++) { c.fillStyle = `rgba(36,26,16,${.35 + r() * .5})`; c.fillRect(r() * 256, 88 + r() * 80, 1 + r() * 2, 1) }
+      const inside = c.createLinearGradient(0, 0, 0, 51)
+      for (const [at, grey] of [[0, 34], [.3, 70], [.5, 104], [.7, 70], [1, 34]]) inside.addColorStop(at, `rgb(${grey},${grey},${grey - 8})`)
+      c.fillStyle = inside
+      c.fillRect(0, 0, 256, 51)
+      for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(30,20,10,${r() * .35})`; c.fillRect(r() * 256, r() * 51, 1 + r() * 4, 1) }
+      return
+    }
     if (kind === 'rubber') {
       // Dust caught along the top, old whitewash splashes and fine cracks.
       dot(60, 34, .3, .3)
@@ -96,6 +123,7 @@ export function fine(kind: FineKind) {
   map.colorSpace = T.SRGBColorSpace
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 8
+  if (kind === 'tube') { map.wrapS = T.RepeatWrapping; map.repeat.set(.5, 1) }
   made.set(kind, map)
   return map
 }

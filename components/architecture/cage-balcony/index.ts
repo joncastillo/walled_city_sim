@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
+import { shirtShape, trousersShape } from '../../household/washing/garments'
 import { canvasMap } from '../../../materials/canvas-map'
 import { brokenEdge, hungBag } from './shapes'
 import { sleepingCat } from './cat'
@@ -15,7 +16,7 @@ const cloths = ['#dedbc8', '#e8e4da', '#c9372c', '#2f4a78', '#33465a', '#e2b33a'
 const boards = ['#8a6c48', '#a88a60', '#c6bfae', '#6c6a62', '#7a5638', '#9a9c96']
 const walls = ['#b9b09a', '#a9a48f', '#8fa095', '#c2b191', '#98958a']
 
-type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'elbow' | 'clamp' | 'cat' | 'bag' | 'line'
+type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'strung-shirt' | 'strung-trousers' | 'strung-cloth' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'elbow' | 'clamp' | 'cat' | 'bag' | 'line'
 
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
@@ -281,13 +282,16 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       if (!list) lists.set('line', list = [])
       list.push({ matrix: turned.clone().multiply(dummy.matrix), color: new T.Color(bare ? '#25241f' : '#4a463c') })
     }
-    for (let t = .2; !bare && t < .85; t += .16 + r() * .14) {
-      if (r() < .3) continue
-      const p = point(t), h = .28 + r() * .4
-      const cw = .26 + r() * .2, turn = across + (r() - .5) * .25
-      const cut = low ? 'cloth' : pick(['cloth', 'shirt', 'shirt', 'trousers'] as const)
+    // Pegged close, shoulder to shoulder, with the odd gap where something has been taken in.
+    const long = Math.hypot(b[0] - a[0], b[2] - a[2])
+    for (let at = .2; !bare && at < long - .2;) {
+      const cw = .34 + r() * .24, h = .42 + r() * .42
+      if (at + cw > long - .06) break
+      const p = point((at + cw / 2) / long), turn = across + (r() - .5) * .3
+      at += cw + (r() < .2 ? .25 : .03)
+      const cut = low ? 'strung-cloth' : pick(['strung-cloth', 'strung-shirt', 'strung-shirt', 'strung-trousers'] as const)
       put(cut, pick(cloths), p.x, p.y - h / 2 - .012, p.z, cw, h, 1, 0, turn)
-      if (!low) for (const e of [-.14, .14]) put('iron', '#b59860', p.x + Math.cos(turn) * e * cw, p.y - .012, p.z - Math.sin(turn) * e * cw, .014, .055, .022, 0, turn)
+      if (!low) for (const e of [-.2, .2]) put('iron', '#b59860', p.x + Math.cos(turn) * e * cw, p.y - .012, p.z - Math.sin(turn) * e * cw, .016, .065, .026, 0, turn)
     }
   }
 
@@ -379,7 +383,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       const bw = .3 + r() * .55, bh = Math.min(.45 + r() * .7, tall * .55)
       iron((r() - .5) * (w - bw), bh / 2 + (r() < .3 ? .3 : 0), front - .05 - r() * .1, bw, bh, .025, pick(boards), 0, (r() - .5) * .07)
     }
-    if (r() < .6) { const bw = .4 + r() * .4; iron((r() - .5) * (w - bw), .32, .2, bw, .64, .3, pick(boards)); iron((r() - .5) * (w - .5), .7, .18, .3, .12, .24, pick(cloths)) }
+    // The bundle rests on the box under it.
+    if (r() < .6) { const bw = .4 + r() * .4, bx = (r() - .5) * (w - bw); iron(bx, .32, .2, bw, .64, .3, pick(boards)); iron(bx + (r() - .5) * (bw - .3), .7, .18, .3, .12, .24, pick(cloths)) }
     // Basins and trays leant on the bars, things on shelves along the back and more hung overhead.
     if (!low) {
       for (let i = 0, n = Math.floor(r() * 4); i < n; i++) { const d = .26 + r() * .24; put('pot', pick(['#d0662c', '#b5332a', '#3d6ea0', '#c9c6b8', '#8c6a46']), mid + (r() - .5) * (w - d), floor + d / 2 + r() * .5, wall - front + .08, d, .05, d, Math.PI / 2, 0, (r() - .5) * .2) }
@@ -551,6 +556,10 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       cloth: [sheet, paint(grime, { side: T.DoubleSide }), 'road-balcony-laundry'],
       shirt: [shirt, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
       trousers: [trousers, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
+      // What hangs on the lines across the gap is named for the line.
+      'strung-shirt': [shirt, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-strung-washing'],
+      'strung-trousers': [trousers, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-strung-washing'],
+      'strung-cloth': [sheet, paint(grime, { side: T.DoubleSide }), 'road-strung-washing'],
       stripe: [sheet, paint(stripes, { side: T.DoubleSide }), 'road-balcony-laundry'],
       pot: [pot, paint(grime, { vertexColors: true }), 'road-balcony-plants'],
       leaf: [sprig(), paint(null, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-plants'],

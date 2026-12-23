@@ -1,5 +1,6 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { aged } from '../../../../materials/oxidation'
 import { carton } from '../../../../components/props/carton'
 import { slatCrate } from '../../../../components/props/slat-crate'
 import { box, paint, random, rod, wire } from '../../../../engine/objects'
@@ -108,6 +109,25 @@ function spill(into: T.Group) {
   tag(g, 'lane-junk-heap')
 }
 
+// Riveted straps brace the leaves; a slack chain and padlock tie the meeting leaf to the jamb.
+function gateRails(gate: T.Group, z: number, width: number) {
+  // The leaves stand on the plane x = -1.43 and face +x.
+  const x = -1.40, rust = aged('#4a3c34'), stud = aged('#5e564c'), span = width - .14
+  for (const y of [.34, 1.02, 1.66]) {
+    box(gate, [x, y, z], [.012, .055, span], rust)
+    for (let at = -span / 2 + .06; at < span / 2; at += .127) rod(gate, [x, y, z + at], [x + .014, y, z + at], .011, stud, 8)
+  }
+  const end = z + span / 2 - .02
+  for (let i = 0; i < 13; i++) {
+    const t = i / 12, link = new T.Mesh(new T.TorusGeometry(.021, .0055, 6, 12), stud)
+    link.position.set(x + .026, 1.13 - Math.sin(Math.PI * t) * .15, end - .36 + t * .36)
+    link.rotation.set(t * .6 - .3, Math.PI / 2 + (i % 2 ? 1.1 : 0), (t - .5) * 2)
+    link.scale.x = 1.35
+    gate.add(link)
+  }
+  box(gate, [x + .03, .93, end - .18], [.03, .07, .085], aged('#a8863c'))
+}
+
 // What shuts the west lanes: a locked folding gate to the south and a stack of junk to the north.
 export function barriers(g: T.Group) {
   const [south, north] = crossings
@@ -115,6 +135,7 @@ export function barriers(g: T.Group) {
   // foldGate draws on the wall plane x = -1.43, so shift it out to the barrier line.
   gate.position.x = south.stop + 1.43 - .04
   foldGate(gate, -1, south.at.z, 2.35, 2 * halfWidth, 0)
+  gateRails(gate, south.at.z, 2 * halfWidth)
   g.add(tag(gate, 'lane-west-gate'))
 
   const z = north.at.z, x = north.stop - .42

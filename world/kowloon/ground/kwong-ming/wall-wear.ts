@@ -2,6 +2,7 @@ import type * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
+import { tiles } from '../../../../components/architecture/wall-decay/tiles'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -62,9 +63,9 @@ export function cementWear(piece: T.Mesh, at: (z: number) => number) {
   plinth(piece, '+x', at(-11.45), at(-12.4), -piece.position.y, .26, 520, tint)
   plinth(piece, '+x', at(-12.6), at(-13.95), -piece.position.y, .22, 521, tint)
   spall(piece, '+x', { u: at(-12.55), v: -.85, w: .5, h: .4, seed: 522, tint }, .014)
-  spall(piece, '+x', { u: at(-13.35), v: .25, w: .62, h: .5, seed: 523, tint }, .014)
-  repair(piece, '+x', { u: at(-13.4), v: -.9, w: .46, h: .34, seed: 524, tint })
-  crack(piece, '+x', [at(-12.95), piece.position.y - .05], [at(-13.2), .12], 525, .008)
+  spall(piece, '+x', { u: at(-12.5), v: .3, w: .44, h: .4, seed: 523, tint }, .014)
+  repair(piece, '+x', { u: at(-13.4), v: 1.15, w: .5, h: .3, seed: 524, tint })
+  crack(piece, '+x', [at(-12.7), piece.position.y - .05], [at(-12.6), .65], 525, .008)
   crack(piece, '+x', [at(-12.3), .9], [at(-11.95), .55], 526, .005)
 }
 
@@ -94,4 +95,28 @@ export function patchedWear(piece: T.Mesh) {
   crack(piece, '-x', [at(-17.2), 2.6 - top], [at(-17.6), 1.6 - top], 548, .008)
   for (const [from, to, seed] of [[-15.95, -14.95, 549], [-13.85, -13.3, 550], [-17.8, -16.95, 551]])
     plinth(piece, '-x', at(from), at(to), -top, .2, seed, '#8d867a')
+}
+
+// Only the strip between the washing corner and the barred door shows; its foot takes the splash.
+export function stainedWear(piece: T.Mesh) {
+  const u = 4.52 - piece.position.z, top = piece.position.y
+  plinth(piece, '-x', 4.41 - piece.position.z, 4.63 - piece.position.z, -top, .3, 580, '#8f877a')
+  spall(piece, '-x', { u, v: 1.15 - top, w: .15, h: .46, seed: 581, tint: '#9a9284' }, .012)
+  spall(piece, '-x', { u, v: 2.25 - top, w: .13, h: .28, seed: 582, tint: '#9a9284' }, .01)
+  crack(piece, '-x', [u - .04, 1.95 - top], [u + .05, 1.42 - top], 583, .005)
+}
+
+// The painted bay covers this wall but for one strip, so only that gets modelled tiles.
+export function tiledStrip(piece: T.Mesh) {
+  const middle = piece.position.z
+  tiles(piece, '+x', [middle - 4.17, middle - 4.005], [-piece.position.y + .02, 2.56 - piece.position.y], 590, .165, .07)
+}
+
+// The wash place: glazed tiles to head height, more of them gone low down where pails knock.
+export function washedWear(piece: T.Mesh) {
+  const half = (piece.geometry as T.BoxGeometry).parameters.depth / 2, foot = -piece.position.y
+  tiles(piece, '-x', [-half + .004, half - .004], [foot + .004, foot + .454], 591, .15, .09)
+  tiles(piece, '-x', [-half + .004, half - .004], [foot + .454, foot + 2.254], 592, .15, .018)
+  crack(piece, '-x', [.34, foot + 3.2], [.2, foot + 2.27], 593, .007)
+  spall(piece, '-x', { u: -.45, v: foot + 2.72, w: .5, h: .36, seed: 594 }, .012)
 }

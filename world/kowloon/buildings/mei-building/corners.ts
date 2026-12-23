@@ -115,7 +115,5 @@ export function furnishCorner(g: T.Group, floor: number, y: number) {
   }
   build(place, room, at)
   place(bareBulb(.3), 1.14, 2.52, .9)
-  // Added after the floor's light was baked, so kept out of the bake and its mesh count.
-  room.traverse(o => { o.userData.excludeFromBake = true })
   about(g, 'home-walls', () => g.add(room))
 }

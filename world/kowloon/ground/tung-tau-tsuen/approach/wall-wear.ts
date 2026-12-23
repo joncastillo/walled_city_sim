@@ -10,8 +10,15 @@ function pictures() {
   if (shared) return shared
   const r = random(7411)
   const decal = (map: T.Texture) => new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
-  const damp = canvasMap(1024, 256, c => {
-    c.clearRect(0, 0, 1024, 256)
+  const damp = canvasMap(2048, 512, c => {
+    c.clearRect(0, 0, 2048, 512)
+    // Drawn on a 1024 by 256 plan at twice the size, so the grains stay round close up.
+    c.scale(2, 2)
+    const grain = (x: number, y: number, rx: number, ry: number) => {
+      c.beginPath()
+      c.ellipse(x, y, rx, ry, r() * 3, 0, 6.3)
+      c.fill()
+    }
     const edge: [number, number][] = []
     for (let x = 0; x <= 1024; x += 16) edge.push([x, 96 + 44 * Math.sin(x * .019) * Math.sin(x * .0067 + 2) + r() * 34])
     const fade = c.createLinearGradient(0, 60, 0, 256)
@@ -25,13 +32,21 @@ function pictures() {
     c.lineTo(1024, 256)
     c.fill()
     // White salt left along the tide line, and moss low down.
-    for (const [x, y] of edge) for (let i = 0; i < 16; i++) {
-      c.fillStyle = 'rgba(206,200,180,' + r() * .45 + ')'
-      c.fillRect(x + r() * 18 - 9, y - 9 + r() * 14, 1 + r() * 5, 1 + r() * 3)
+    // Salt blooms in soft patches with a scatter of crystals, thick in places and missing in others.
+    for (const [x, y] of edge) {
+      const heavy = .25 + .75 * Math.abs(Math.sin(x * .013 + 1) * Math.sin(x * .041))
+      for (let i = 0; i < 5; i++) {
+        c.fillStyle = 'rgba(190,186,168,' + r() * .08 * heavy + ')'
+        grain(x + r() * 26 - 13, y - 4 + r() * 16, 3 + r() * 9, 2 + r() * 5)
+      }
+      for (let i = 0; i < 34 * heavy; i++) {
+        c.fillStyle = 'rgba(206,200,180,' + (.15 + r() * .4) + ')'
+        grain(x + r() * 22 - 11, y - 9 + r() * r() * 24, .4 + r() * 1.5, .4 + r())
+      }
     }
-    for (let i = 0; i < 1400; i++) {
+    for (let i = 0; i < 2600; i++) {
       c.fillStyle = 'rgba(62,86,42,' + r() * .4 + ')'
-      c.fillRect(r() * 1024, 256 - r() ** 2.2 * 110, 2 + r() * 7, 1 + r() * 5)
+      grain(r() * 1024, 256 - r() ** 2.2 * 110, .6 + r() * 3.4, .5 + r() * 2)
     }
   })
   damp.wrapS = T.RepeatWrapping

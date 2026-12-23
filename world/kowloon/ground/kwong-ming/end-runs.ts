@@ -2,8 +2,9 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { coupling, flange, hanger, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
 import { junctionBox } from '../../../../components/electrical/junction-box'
-import { box, rod, wire, type XYZ } from '../../../../engine/objects'
+import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { laneEnd, laneStart } from '../../survey/map'
 
 export const waterRuns = [
@@ -32,22 +33,101 @@ export function pipeReturns(g:T.Group,i:number) {
 
   if(i!==1) return
   const lift = g.children.length
-  // A separate lift line climbs beside the blank strip between windows.
+  // A separate lift line climbs the blank strip between windows. It passes outside the ledge, then steps back
+  // to the wall (x = -1.56) where its stays can reach.
   const at=-10.48
   rod(g,[x,y,at-.06],[x,y,at+.06],.078,collar,14)
-  bore(g,[[x,y,at],[x,3.12,at],[-.723,3.29,at],[-.768,3.55,at]],.036,metal)
-  rod(g,[-.768,3.55,at],[-.768,8.94,at],.036,metal,14)
-  for(const height of [3.73,6.45,8.94]){
-    rod(g,[-.768,height,at],[-.93,height,at],.022,metal,10)
-    rod(g,[-.768,height-.042,at],[-.768,height+.042,at],.047,collar,12)
-    rod(g,[-.875,height,at],[-.904,height,at],.051,collar,12)
-  }
-  // A stopcock at the foot, flanged joints between lengths and saddles at each stay.
-  stopcock(g, [-.768, 3.82, at], 'y', .036, -Math.PI / 2 - .4)
-  for (const height of [4.3, 5.35, 7.5]) flange(g, [-.768, height, at], 'y', .036)
-  for (const height of [3.73, 6.45, 8.94]) saddle(g, [-.768, height, at], 'y', .036, Math.PI)
-  for (const height of [4.85, 8.1]) coupling(g, [-.768, height, at], 'y', .036)
+  liftLine(g,[[x,y,at],[x,3.12,at],[-.723,3.29,at],[-.768,3.55,at]],[-1.47,-11],-1.56)
   for (const part of g.children.slice(lift)) tag(part, 'lane-lift-line')
+}
+
+// The roof-tank lift pipe: up past the ledge from `foot`, back to the wall strip at [x, z], then straight up.
+function liftLine(g:T.Group,foot:XYZ[],[x,z]:[number,number],wall:number) {
+  const radius=.045, paint=riserPaint(), bent=aged('#465a4c'), collar=aged('#705840'), iron=aged('#4d463c')
+  const [,low,at]=foot[foot.length-1]
+  bore(g,foot,radius,bent)
+  bore(g,[[-.768,low,at],[-.775,low+.13,at],[-.87,low+.25,at-.04],[x+.13,low+.36,z+.11],[x+.015,low+.47,z+.015],[x,low+.62,z]],radius,bent)
+  coupling(g,[-.768,low,at],'y',radius)
+  rod(g,[x,low+.62,z],[x,8.94,z],radius,paint,18)
+  bore(g,[[x,8.94,z],[x-.012,8.99,z],[x-.04,9.015,z],[wall-.02,9.02,z]],radius,bent)
+  rod(g,[wall,9.02,z],[wall+.012,9.02,z],radius*2.1,iron,20)
+  stopcock(g,[x,4.42,z],'y',radius,-.35)
+  for(const height of [4.95,6.95]) flange(g,[x,height,z],'y',radius)
+  for(const height of [6.1,8.25]) coupling(g,[x,height,z],'y',radius)
+  // Flat-iron stays: a clip round the pipe, a strut and a bolted wall plate.
+  for(const height of [4.68,6.55,8.6]) {
+    saddle(g,[x,height,z],'y',radius,0)
+    for(const s of [-1,1]) rod(g,[x,height,z+s*radius],[wall+.008,height,z+s*radius],.008,iron,6)
+    box(g,[wall+.006,height,z],[.012,.07,.17],iron)
+    for(const s of [-1,1]) rod(g,[wall+.01,height,z+s*.066],[wall+.026,height,z+s*.066],.012,collar,6)
+  }
+  // Old rag lagging bound on with wire where the pipe sweats.
+  const cloth=lagging()
+  for(const [from,to] of [[5.3,5.85],[7.3,7.78]]) {
+    rod(g,[x,from,z],[x,to,z],radius*1.42,cloth,18)
+    for(let h=from+.03;h<to;h+=(to-from-.06)/3) {
+      const tie=new T.Mesh(new T.TorusGeometry(radius*1.46,.0032,6,24),iron)
+      tie.rotation.x=Math.PI/2; tie.position.set(x,h,z); g.add(tie)
+    }
+  }
+  // A pressure gauge on a short tee, turned to the lane.
+  rod(g,[x,5.12,z],[x+.11,5.12,z],.014,collar,10)
+  rod(g,[x+.1,5.12,z],[x+.14,5.12,z],.062,aged('#8d7a46'),24)
+  const dial=new T.Mesh(new T.CircleGeometry(.052,32),new T.MeshStandardMaterial({roughness:.25,map:canvasMap(128,128,c=>{
+    c.fillStyle='#d9d5c2'; c.fillRect(0,0,128,128); c.strokeStyle=c.fillStyle='#1e1c18'; c.lineWidth=3
+    for(let i=0;i<=10;i++){const a=Math.PI*(.75+i*.15); c.beginPath(); c.moveTo(64+44*Math.cos(a),64+44*Math.sin(a)); c.lineTo(64+55*Math.cos(a),64+55*Math.sin(a)); c.stroke()}
+    c.font='bold 13px Arial'; c.textAlign='center'; c.fillText('kg/cm\u00b2',64,92)
+    c.strokeStyle='#96200f'; c.lineWidth=4; c.beginPath(); c.moveTo(64,64); c.lineTo(92,38); c.stroke(); c.beginPath(); c.arc(64,64,5,0,7); c.fill()
+  })}))
+  dial.rotation.y=Math.PI/2; dial.position.set(x+.141,5.12,z); g.add(dial)
+  // Years of leaks have marked the wall behind each joint: rust running down, lime crusted at the top.
+  const stains=canvasMap(128,1024,c=>{
+    const r=random(52)
+    c.filter='blur(2.5px)'
+    for(const height of [8.6,8.25,6.95,6.55,6.1,4.95,4.68,4.42]) {
+      const top=(9.1-height)/5*1024
+      for(let i=0;i<26;i++) {
+        const sx=64+(r()<.5?-1:1)*(14+r()*r()*44), long=30+r()*r()*230, g2=c.createLinearGradient(0,top,0,top+long)
+        g2.addColorStop(0,'rgba(128,62,20,'+(.16+r()*.3)+')'); g2.addColorStop(1,'rgba(110,60,24,0)')
+        c.fillStyle=g2; c.fillRect(sx,top+r()*26,1+r()*4,long)
+      }
+      for(let i=0;i<60;i++) { c.fillStyle='rgba(206,204,184,'+r()*.22+')'; c.beginPath(); c.ellipse(64+(r()-.5)*60,top+r()*r()*90,1+r()*3,2+r()*9,0,0,7); c.fill() }
+    }
+  })
+  const marked=new T.Mesh(new T.PlaneGeometry(.46,5),new T.MeshStandardMaterial({map:stains,transparent:true,depthWrite:false,roughness:.85}))
+  marked.rotation.y=Math.PI/2; marked.position.set(wall+.014,6.6,z); g.add(marked)
+}
+
+// Thick green gloss, blistered through to rust.
+function riserPaint() {
+  const r=random(61)
+  const map=canvasMap(512,128,c=>{
+    c.fillStyle='#465a4c'; c.fillRect(0,0,512,128)
+    for(let i=0;i<260;i++) { c.fillStyle=i%2?'rgba(24,36,28,.3)':'rgba(150,170,150,.2)'; c.beginPath(); c.ellipse(r()*512,r()*128,3+r()*22,2+r()*9,0,0,7); c.fill() }
+    // Each failure is a ragged cluster of flakes, a few large and many pinpricks.
+    for(let k=0;k<34;k++) {
+      const px=r()*512, py=r()*128, big=2+r()**2*12
+      for(let i=0;i<34;i++) {
+        c.fillStyle=['#7a431f','#4d2a14','#9a6030'][i%3]
+        c.fillRect(px+(r()-.5)*r()*big*4,py+(r()-.5)*r()*big*3,1+r()*big*.45,1+r()*big*.35)
+      }
+    }
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping; map.repeat.set(3,1)
+  const turned=map.clone(); turned.center.set(.5,.5); turned.rotation=Math.PI/2; turned.repeat.set(3,1)
+  // Cylinders run their texture across; turn it so the blisters follow the pipe on every length.
+  return new T.MeshStandardMaterial({map:turned,bumpMap:turned,bumpScale:2,roughness:.4,metalness:.25,emissive:'#ffffff',emissiveMap:turned,emissiveIntensity:.05})
+}
+
+function lagging() {
+  const r=random(67)
+  const map=canvasMap(256,256,c=>{
+    c.fillStyle='#968a6c'; c.fillRect(0,0,256,256)
+    for(let i=0;i<2600;i++) { c.fillStyle=i%2?'rgba(60,50,32,.4)':'rgba(190,178,148,.35)'; c.fillRect(r()*256,r()*256,i%4<2?7:1.5,i%4<2?1.5:7) }
+    for(let i=0;i<9;i++) { c.strokeStyle='rgba(52,40,24,.7)'; c.lineWidth=3+r()*4; const h=r()*256; c.beginPath(); c.moveTo(0,h); c.lineTo(256,h+(r()-.5)*70); c.stroke() }
+    for(let i=0;i<50;i++) { c.fillStyle=i%2?'rgba(70,44,20,.35)':'rgba(214,208,186,.3)'; c.beginPath(); c.ellipse(r()*256,r()*256,4+r()*22,8+r()*30,0,0,7); c.fill() }
+  })
+  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:3,roughness:.95})
 }
 
 // A pipe bent through its points, round enough to stand under. wire() is for flex.

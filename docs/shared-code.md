@@ -23,6 +23,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | To do this | Use |
 | --- | --- |
 | Build boxes, rods, wires and lights or batch geometry | [objects.ts](../engine/objects.ts) |
+| Skin a lumpy solid as one mesh from a distance field | [surface-nets.ts](../engine/surface-nets.ts). Mesh once and share the geometry; see the [cat](../components/architecture/cage-balcony/cat.ts). |
 | Identify an object after picking or batching | [tag.ts](../engine/tag.ts) |
 | Keep a following camera clear of walls | [boom.ts](../engine/boom.ts). Supply your scene's clearance check. |
 | Skip hidden rooms before drawing or uploading | [batch-visibility.ts](../engine/batch-visibility.ts). Register opaque rooms and every opening. See the [porting guide](PORTING_guide_for_creating_similar_projects.txt). |

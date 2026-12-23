@@ -1,0 +1,220 @@
+"""Whole body clips from key poses with NVIDIA MotionBricks SOMA on the CPU.
+Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER PLAN.json OUT.json
+
+A plan is written in the game character's own space: feet at zero, facing -Z, the left hand on -X, metres.
+It gives the rig's measurements, whether contact must be exact ("contact": true), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
+The model makes every move between poses. The output holds 30 frames a second of
+[hips x y z, chest quaternion x y z w, head quaternion in the chest x y z w, left hand x y z, right hand x y z,
+ left ankle x y z, right ankle x y z] and where each step starts, so the game can lay contacts on top.
+"""
+import hashlib
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import onnxruntime as ort
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial.transform import Rotation, Slerp
+
+here = Path(__file__).parent
+spec = importlib.util.spec_from_file_location('walks', here / 'salon-walks.py')
+walks = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(walks)
+PARENT = walks.PARENT
+FLIP = np.diag([-1.0, 1.0, -1.0])  # game space to model space: half a turn about up
+
+
+def unit(v):
+    return v / max(1e-9, np.linalg.norm(v))
+
+
+def frame(along, toward):
+    x = unit(along)
+    z = unit(toward - x * (toward @ x))
+    return np.stack([x, np.cross(z, x), z], axis=1)
+
+
+def two_bone(start, target, a, b, pole):
+    """The middle joint and end of a limb reaching for target, bent towards pole."""
+    way = target - start
+    far = np.clip(np.linalg.norm(way), abs(a - b) + .02, (a + b) * .995)
+    way = unit(way)
+    along = (a * a - b * b + far * far) / (2 * far)
+    out = unit(pole - way * (pole @ way))
+    return start + way * along + out * np.sqrt(max(0, a * a - along * along)), start + way * far
+
+
+class Poser:
+    def __init__(self, body, rig):
+        self.rest, self.bind = body
+        rest = self.rest
+        self.floor = rest[:, 1].min()
+        self.scale = (rest[0, 1] - self.floor) / rig['hipHeight']
+        self.rig = rig
+
+    def pose(self, key):
+        rest, s = self.rest, self.scale
+        lean, turn = key.get('lean', 0), key.get('turn', 0)
+        nod, look, tilt = key.get('nod', 0), key.get('look', 0), key.get('tilt', 0)
+        rot = [np.eye(3) for _ in range(30)]
+        pos = np.zeros((30, 3))
+        r = lambda pitch, yaw, roll=0: Rotation.from_euler('YXZ', [yaw, pitch, roll]).as_matrix()
+        rot[0] = r(lean * .3, turn * .25, tilt * .3)
+        rot[1] = r(lean * .55, turn * .45, tilt * .4)
+        rot[2] = r(lean * .8, turn * .7, tilt * .5)
+        rot[3] = r(lean, turn, tilt * .6)
+        rot[4] = rot[3] @ r(nod * .2 - lean * .15, look * .2)
+        rot[5] = rot[3] @ r(nod * .45 - lean * .3, look * .5, tilt * .2)
+        rot[6] = rot[3] @ r(nod - lean * .5, look, tilt * .4)
+        for j in (7, 8, 9):
+            rot[j] = rot[6]
+        for j in (10, 16):
+            rot[j] = rot[3]
+        hips = np.array(key['hips'], float)
+        pos[0] = FLIP @ hips * s
+        place = lambda j: pos.__setitem__(j, pos[PARENT[j]] + rot[PARENT[j]] @ (rest[j] - rest[PARENT[j]]))
+        for j in list(range(1, 12)) + [16, 17]:
+            place(j)
+        # Arms: the hand targets are palms, so the wrist stops a little short of them.
+        for arm, side, name in ((11, 1, 'L'), (17, -1, 'R')):
+            target = FLIP @ np.array(key[name], float) * s
+            upper, fore = np.linalg.norm(rest[arm + 1] - rest[arm]), np.linalg.norm(rest[arm + 2] - rest[arm + 1])
+            pole = FLIP @ np.array(key.get('pole' + name, [(-.5 if name == 'L' else .5), -1, .35]), float)
+            elbow, wrist = two_bone(pos[arm], target, upper, fore + .07 * s, pole)
+            wrist = elbow + unit(wrist - elbow) * fore
+            rest_dir, back = np.array([side, 0, 0.0]), np.array([0, 0, -1.0])
+            bend = unit(elbow - pos[arm] - (wrist - pos[arm]) * ((elbow - pos[arm]) @ (wrist - pos[arm])) / max(1e-9, (wrist - pos[arm]) @ (wrist - pos[arm])))
+            rest_frame = frame(rest_dir, back)
+            rot[arm] = frame(elbow - pos[arm], bend) @ rest_frame.T
+            rot[arm + 1] = frame(wrist - elbow, bend) @ rest_frame.T
+            for j in (arm + 2, arm + 3, arm + 4):
+                rot[j] = rot[arm + 1]
+            for j in (arm + 1, arm + 2, arm + 3, arm + 4):
+                place(j)
+        # Legs: ankles stay where they are put, knees forward and out.
+        for leg, side, name in ((22, 1, 'footL'), (26, -1, 'footR')):
+            place(leg)
+            a, b = np.linalg.norm(rest[leg + 1] - rest[leg]), np.linalg.norm(rest[leg + 2] - rest[leg + 1])
+            target = FLIP @ np.array(key[name], float) * s
+            pole = np.array([side * key.get('splay', .2), 0, 1.0])
+            knee, ankle = two_bone(pos[leg], target, a, b, pole)
+            down, ahead = np.array([0, -1.0, 0]), np.array([0, 0, 1.0])
+            rest_frame = frame(down, ahead)
+            bent = unit(knee - (pos[leg] + ankle) / 2 + pole * 1e-3)
+            rot[leg] = frame(knee - pos[leg], bent) @ rest_frame.T
+            rot[leg + 1] = frame(ankle - knee, bent) @ rest_frame.T
+            rot[leg + 2] = r(0, side * .1)
+            rot[leg + 3] = rot[leg + 2]
+            for j in (leg + 1, leg + 2, leg + 3):
+                place(j)
+        return pos, np.stack(rot) @ self.bind
+
+    def table(self, joints, matrices):
+        """Model frames back to the game's space and measurements."""
+        s, unbind = self.scale, np.linalg.inv(self.bind)
+        world = matrices @ unbind
+        chest = FLIP @ world[:, 3] @ FLIP
+        head = np.swapaxes(world[:, 3], 1, 2) @ world[:, 6]
+        head = FLIP @ head @ FLIP
+        point = lambda j: joints[:, j] @ FLIP / s
+        hips = point(0)
+        # A palm is past the wrist, along the forearm.
+        palm = lambda elbow, hand: point(hand) + (point(hand) - point(elbow)) / np.linalg.norm(point(hand) - point(elbow), axis=1)[:, None] * .07
+        quats = lambda m: Rotation.from_matrix(m).as_quat()
+        q1, q2 = quats(chest), quats(head)
+        for q in (q1, q2):
+            for i in range(1, len(q)):
+                if q[i] @ q[i - 1] < 0:
+                    q[i] *= -1
+        return np.c_[hips, q1, q2, palm(12, 13), palm(18, 19), point(24), point(28)]
+
+
+def move(model, poser, joints, matrices, target, seconds):
+    """Append frames from the last four played to the target pose, taking about seconds."""
+    pos, rot = target
+    frames = max(8, int(round(seconds * 30)))
+    j, r = walks.segment(model, np.concatenate([joints[-4:], np.repeat(pos[None], 4, 0)]),
+                         np.concatenate([matrices[-4:], np.repeat(rot[None], 4, 0)]), frames)
+    # The model picks its own length within its tokens; stretch it to the asked time.
+    old, new = np.linspace(0, 1, len(j)), np.linspace(0, 1, frames + 1)[1:]
+    j = np.stack([np.interp(new, old, column) for column in j.reshape(len(j), -1).T], axis=1).reshape(frames, 30, 3)
+    r = np.stack([Slerp(old, Rotation.from_matrix(r[:, k] @ np.linalg.inv(poser.bind[k])))(new).as_matrix() @ poser.bind[k]
+                  for k in range(30)], axis=1)
+    # Ease what it misses at the far end in over the second half.
+    w = np.clip((np.arange(frames) + 1) / frames * 2 - 1, 0, 1)
+    w = w * w * (3 - 2 * w)
+    j = j + w[:, None, None] * (pos - j[-1])
+    for k in range(30):
+        miss = Rotation.from_matrix(rot[k] @ r[-1, k].T).as_rotvec()
+        r[:, k] = Rotation.from_rotvec(w[:, None] * miss).as_matrix() @ r[:, k]
+    return j, r
+
+
+def settle(table, beats, counts, goals):
+    """The model drifts between its targets. Keep its way of moving but land hips, palms and ankles
+    on the pose, so hands stay on tables and tools. A hold keeps a fifth of the model's own sway."""
+    cols = [0, 1, 2, *range(11, 23)]
+    model = table[:, cols]
+    out, at = table.copy(), 0
+    for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
+        goal, before = goals[beat['pose']][cols], goals[beats[i - 1]['pose']][cols]
+        s = np.arange(1, travel + 1) / max(1, travel)
+        s = (s * s * (3 - 2 * s))[:, None]
+        out[at:at + travel, cols] = model[at:at + travel] + (1 - s) * (before - model[at - 1]) + s * (goal - model[at + travel - 1])
+        at += travel
+        if hold:
+            sway = model[at:at + hold] - model[at:at + hold].mean(0)
+            out[at:at + hold, cols] = goal + .2 * sway
+            at += hold
+    return out
+
+
+def bake(model, body, plan):
+    poser = Poser(body, plan['rig'])
+    poses = {name: poser.pose({**plan['base'], **key}) for name, key in plan['poses'].items()}
+    loop = plan['loop']
+    first = poses[loop[-1][0]]
+    joints, matrices = np.repeat(first[0][None], 4, 0), np.repeat(first[1][None], 4, 0)
+    beats, counts, at = [], [], 0
+    for pose, travel, hold, name in loop:
+        beats.append({'name': name, 'pose': pose, 'start': round(at / 30, 3), 'travel': travel, 'hold': hold})
+        done, parts = 0, []
+        # A long move or hold is chained in pieces the model can make at once.
+        for part, seconds in (('travel', travel), ('hold', hold)):
+            before = done
+            while seconds > .2:
+                piece = seconds if seconds <= 1.8 else min(1.6, seconds / 2)
+                goal = poses[pose]
+                j, r = move(model, poser, joints, matrices, goal, piece)
+                joints, matrices = np.concatenate([joints, j]), np.concatenate([matrices, r])
+                seconds -= piece
+                done += len(j)
+            parts.append(done - before)
+        counts.append(parts)
+        at += done
+        print(name, done, 'frames', flush=True)
+    table = poser.table(joints[4:], matrices[4:])
+    if plan.get('contact'):
+        goals = {name: poser.table(pos[None], rot[None])[0] for name, (pos, rot) in poses.items()}
+        table = settle(table, beats, counts, goals)
+    table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
+    for a in (3, 7):
+        table[:, a:a + 4] /= np.linalg.norm(table[:, a:a + 4], axis=1)[:, None]
+    if not np.isfinite(table).all():
+        raise ValueError('Invalid motion')
+    return {'fps': 30, 'beats': beats, 'frames': np.round(table, 3).tolist()}
+
+
+if __name__ == '__main__':
+    path, kimodo, plan, out = map(Path, sys.argv[1:5])
+    with path.open('rb') as f:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != walks.MODEL:
+            raise ValueError('Use the MotionBricks SOMA v6 FP32 model')
+    options = ort.SessionOptions()
+    options.enable_cpu_mem_arena = False
+    model = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
+    result = bake(model, walks.skeleton(kimodo), json.loads(plan.read_text()))
+    out.write_text(json.dumps(result, separators=(',', ':')) + '\n')
+    print(len(result['frames']) / 30, 's', out.stat().st_size // 1024, 'kB')

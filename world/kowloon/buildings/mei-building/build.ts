@@ -28,10 +28,13 @@ import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } fro
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
 import { floorFittings } from './fittings'
+import { dressWash } from './toilet-wear'
+import { dampWell, dressUpper } from './stair-wear'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
+import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 
@@ -207,6 +210,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
+    dressWash(lifted, name, n)
     g.add(lifted)
     return true
   }
@@ -301,7 +305,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         piece.position.set(x, y, z)
         piece.rotation.y = yaw
         if (n <= 3) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
-        g.add(sinkGrout(piece))
+        const laid = sinkGrout(piece)
+        dressUpper(laid, 'treads', n)
+        g.add(laid)
       }
       const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05
       for (let i = 0; i < 8; i++) {
@@ -450,6 +456,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       washRooms(n, y, high)
     })
     about(g, 'home-core-steps', () => flights(n))
+    if (fitted.rooms && n === 1) about(g, 'home-walls', () => passageSurfaces(g, y, high))
     const needles = rooms.find(p => p.name === 'Acupuncture clinic' && p.room !== alcove)
     if (fitted.rooms && needles) about(g, 'home-walls', () => {
       const a = rect(needles), gate = doorway(needles), [eastWin, southWin] = needles.room.windows, wc = toilets[1]
@@ -490,6 +497,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   for (let n = 0; n <= top; n++) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
+  dampWell(g, 2, [inside, outer], floorY(2) - .2, floorY(3) - .2)
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))

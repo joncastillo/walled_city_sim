@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { salonDay } from '../../shops/barber'
-import type { NoodleDay } from '../../studies/shops/noodle-day'
+import { days, type Day } from '../../studies/shops/actor'
 import { building } from '../../buildings/mei-building'
 import { lightFromShops } from './probes'
 import { tag } from '../../../../engine/tag'
@@ -25,12 +25,10 @@ export function staff(scene:T.Scene,shade:T.Texture){
     model.add(shadow())
     scene.add(tag(client.model,'shop-customer'),tag(model,'shop-barber'),...extras)
   }
-  // The noodle workshop's three run their own day. Their shop may join the scene after this does.
-  let crew:T.Object3D|undefined
+  // The noodle workshop's people and the cycle mechanic run their own days.
   const at=new T.Vector3()
   function update(time:number,dt:number,pos:T.Vector3){
-    crew??=scene.getObjectByName('noodle-crew')
-    if(crew&&crew.getWorldPosition(at).distanceToSquared(pos)<225)(crew.userData.day as NoodleDay).update(time,dt,pos)
+    for(const crew of days)if(crew.getWorldPosition(at).distanceToSquared(pos)<225)(crew.userData.day as Day).update(time,dt,pos)
     if(!day)return
     const near=day.client.model.position.distanceToSquared(pos)<100
     day.model.visible=day.client.model.visible=near
