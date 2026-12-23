@@ -417,7 +417,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       const l = crew.worldToLocal(palmAt('helper', 'L')), r = crew.worldToLocal(palmAt('helper', 'R'))
       tray.position.copy(l).add(r).multiplyScalar(.5)
       // The wrists bend only so far, so the palms slope up to it: it sits down among the fingers.
-      tray.position.y -= .024
+      tray.position.y -= .014
       tray.rotation.set(0, Math.atan2(-(l.z - r.z), l.x - r.x), 0)
     } else {
       tray.position.copy(TRAY_HOME)
