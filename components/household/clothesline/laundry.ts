@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { random, rod, wire } from '../../../engine/objects'
-import { suspend } from './motion'
+import { suspend } from '../../../engine/cloth'
 import { lightGraphics } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 

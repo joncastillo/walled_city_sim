@@ -4,7 +4,8 @@ import { createServer } from 'vite'
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null } })
 try {
-  const { suspend, fabricMotion } = await vite.ssrLoadModule('/components/household/clothesline/motion.ts')
+  const { suspend, fabricMotion } = await vite.ssrLoadModule('/engine/cloth.ts')
+  globalThis.window = {}
   for (const low of [true, false]) {
     const scene = new T.Scene(), player = new T.Group()
     const cloth = new T.Mesh(new T.PlaneGeometry(.5, 1, 4, 4).translate(0, -.5, 0))
@@ -12,9 +13,10 @@ try {
     cloth.rotation.y = Math.PI / 2
     scene.add(cloth, player)
     suspend(cloth, .5, 1)
-    const step = fabricMotion(scene, player, low)
+    const step = fabricMotion(scene, player, player, low)
     const p = cloth.geometry.attributes.position
-    const hem = () => p.getZ(p.count - 1)
+    // The middle of the hem as modelled; refining adds points after it.
+    const hem = () => p.getZ(22)
     const run = t => {
       step(t)
       assert.equal(p.getZ(0), 0)
@@ -27,6 +29,13 @@ try {
     player.position.x = 1.06
     for (let t = .4; t < 1; t += .05) run(t)
     assert.ok(hem() < -.13)
+    // No point of the cloth below the rail's reach is left inside the body.
+    cloth.updateMatrixWorld()
+    const v = new T.Vector3()
+    for (let i = 0; i < cloth.geometry.attributes.position.count; i++) {
+      v.fromBufferAttribute(cloth.geometry.attributes.position, i).applyMatrix4(cloth.matrixWorld)
+      if (v.y < 1.3) assert.ok(Math.hypot(v.x - 1.06, v.z) > .165, 'cloth inside the body at ' + v.toArray())
+    }
     player.position.x = .94
     run(1.1)
     assert.ok(hem() < -.13)
