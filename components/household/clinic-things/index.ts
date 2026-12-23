@@ -100,6 +100,15 @@ function desk() {
   return g
 }
 
+// The examining table with leg rests is modelled in Blender (tools-project/blender/b1/theatre.py).
+function gynotable() {
+  const { g, box } = piece()
+  if (!b1Part(g, 'gyno-table')) box([0, .79, -.17], [.6, .08, 1.14], skin('#2c2b29', .6))
+  // The sheet is draped over the patient's pose, from the chest to below the knees.
+  b1Part(g, 'gyno-sheet')
+  return g
+}
+
 // A part of the room modelled in Blender, or the shared prop where it is not loaded.
 const modelled = (part: string, stand?: string) => () => {
   const { g } = piece()
@@ -131,6 +140,7 @@ function coat() {
   return roomProps.get('coat')?.clone() ?? g
 }
 export const clinicProps: Record<string, () => T.Object3D> = {
+  gynotable, trayforceps: modelled('tray-forceps'),
   clinicBits: bits, clinicCoat: coat,
   clinicStool: modelled('stool', 'stool'), clinicChair: modelled('swivelchair', 'swivelchair'), clinicWashstand: modelled('washstand', 'washstand'),
   clinicClock: modelled('wallclock', 'wallclock'), clinicFan: modelled('ceilfan', 'ceilfan'),

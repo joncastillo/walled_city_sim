@@ -20,3 +20,15 @@ interruption and replay. Record the same action before and after the edit.
   Replay uncertain moments slowly. Get another angle for hidden contact.
 - Record the verdict, timestamp and remaining faults. A saved video alone
   does not prove the action passed. Follow the [limits](_workflow_shared_run.md).
+
+## Refine a weak take
+
+1. Read the history of similar actions. List the faults found before.
+2. Have a separate judge watch the take, score it and name the three worst
+   faults.
+3. Fix them. Show the judge the new and previous takes, shuffled. Keep the
+   better one.
+4. Add each new kind of fault to the checklist.
+5. Stop after two rounds without gain, or at the
+   [limits](_workflow_shared_run.md). Keep the best take and list the faults
+   that remain.

@@ -93,6 +93,10 @@ export const portrait: Record<PersonName, Profile> = {
     detail: 0.4,
   },
   mei: { seed: 283, lid: 199, lip: 342, brow: 155, oil: 0.65, lines: [], reach: 14, pinch: 8, detail: 0.21 },
+  nurse: { seed: 521, lid: 200, lip: 344, brow: 153, oil: .85, lines: [], reach: 30, pinch: 12, detail: .4 },
+  patient: { seed: 614, lid: 201, lip: 344, brow: 154, oil: .9, lines: [], reach: 28, pinch: 11, detail: .34 },
+  surgeon: { seed: 259, lid: 201, lip: 345, brow: 157, oil: .9, lines: [160, 221], reach: 44, pinch: 14, detail: .46 },
+  boy: { seed: 902, lid: 204, lip: 347, brow: 158, oil: .8, lines: [], reach: 26, pinch: 9, detail: .25 },
 }
 
 // Green stores linear roughness. Red adds fine brow and lash strokes.

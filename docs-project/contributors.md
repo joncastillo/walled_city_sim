@@ -8,7 +8,7 @@ Nothing counts or appears until the owner accepts it. Chat is the one exception.
 | --- | --- | --- |
 | Lend AI tokens | Runs one script. Their own Claude Code or Codex does a task | 1 coin per 10,000 tokens |
 | Share photographs | Uploads a photo with a description. May mark it private | 50 coins |
-| Report a mistake or bug | Chooses Write feedback in the game, or uses the page | 20 coins |
+| Report a mistake or bug | Presses Feedback in the game's control panel, or uses the page | 20 coins |
 | Give money | Pays through one of the owner's payment methods | 100 coins per US dollar |
 
 ## The parts
@@ -18,7 +18,7 @@ flowchart LR
   subgraph Contributor
     script[contribute.py and their agent]
     page[Contributor page]
-    game[Game: Write feedback]
+    game[Game: Feedback button]
   end
   subgraph Cloudflare
     worker[Site Worker: api.js]
@@ -36,7 +36,8 @@ flowchart LR
 
 - The service is [api.js](../tools-project/contribute/api.js), inside the same Worker that serves the site.
 - Records live in a D1 database. Photos and patches live in an R2 bucket. Tables are in [schema.sql](../tools-project/contribute/schema.sql).
-- Contributors never get a password. Joining returns one long token, kept in their browser or by the script.
+- Contributors never get a password. Joining returns one long sign-in key, kept in their browser or by the script. The same key signs them in on another device or in the script (`--key`), so the page and the script share one account.
+- Every way to help needs that sign-in, so each record belongs to a known contributor. The giving section also stays closed until the person signs in.
 - The owner uses [owner.py](../tools-project/contribute/owner.py) with a secret key.
 
 ## Lending an agent
@@ -50,23 +51,44 @@ sequenceDiagram
   participant S as Service
   participant A as Claude Code or Codex
   participant O as Owner
-  C->>S: join (first run): name and weekly token cap
-  C->>S: claim a task
-  S-->>C: title and brief
+  C->>S: join or sign in (first run): name or key, weekly budget
+  C->>S: claim a task, with what this computer has
+  S-->>C: the oldest task this computer can do
   Note over C: The person reads the task and says yes
   C->>A: do the task in a private copy of the repository
-  A-->>C: summary and tokens used
+  A-->>C: summary, tokens used and their API price
+  Note over C: Merge the newest main. The agent settles conflicts
   C->>S: submit the changes as a patch
   O->>S: read the patch, then accept or reject
   S-->>C: accepted work shows on the boards and earns coins
 ```
 
 - The script is [contribute.py](../public/contribute.py), served at `/contribute.py`. It needs Python, git, and Claude Code or Codex.
-- The private copy holds text and code only (about 18 MB). Pictures, models and sound are left out.
-- Claude runs in restricted mode: it can read and edit files in that folder and cannot run commands. Codex runs in its workspace sandbox.
-- The weekly cap is checked before each task. One task can go past it.
+- **Plain errors.** `python contribute.py check` tests each need and says what is missing: git, Claude Code, Codex, a tool that is not signed in, the site, or the account.
+- **Choosing the AI.** The first run shows two checkboxes: Claude Sonnet (via Claude Code CLI) and GPT Astra (via Codex CLI). A box that is not ready explains why. `choose` asks again.
+- **A worker.** `python contribute.py work` keeps taking tasks from the queue until the budget is reached or the person stops it. With an empty queue it checks again every five minutes.
+- **Only work the computer can do.** Each claim reports memory, the largest NVIDIA card, free disk and whether Blender and Node are installed. A task can set minimums (see the owner commands), and it is offered only to a computer that meets them.
+- **Budget.** A weekly number of tokens, a weekly number of US dollars at API prices, or no limit. It is checked before each task, so one task can go past it. Claude Code reports its own price. For Codex the script uses the GPT Astra API prices.
+- **Kept up to date.** The private copy holds text and code only (about 18 MB). It fetches main before every task and again after it. When main moved, the script merges it in and asks the agent to settle any conflicts. If that fails, the work is sent as it is, with the commit it was made on.
+- **Sending work.** By default the changes go to the service as a patch. The owner commits it under their own name with `owner.py apply`. With `--send github` the script also pushes a branch named `contrib/NAME-TASKCODE` with the contributor's own GitHub login. GitHub accepts that only from people the owner added to the repository, so everyone else falls back to the patch.
+- Claude runs in restricted mode: it can read and edit files in that folder and cannot run commands. Codex runs in its workspace sandbox. So a task that must run Blender should set `--needs codex --programs blender`.
 - Token counts come from the tool's own report: input plus output, without cached reads.
 - A claimed task returns to the queue after six hours, or at once when the agent changes nothing.
+
+## Your contributions page
+
+[contributions.html](../progress/contributions.html) is the signed-in person's own page.
+`python contribute.py page` opens it signed in.
+
+- Everything they sent, in any state: waiting, accepted or not used.
+- For agent work: the task, the model, the tokens and their API price, and the before, result and finished pictures.
+- Token totals for today, this month, this year and all time, and a table by day. Days are UTC.
+- The weekly budget: tokens, US dollars or no limit.
+- The sign-in key, to copy to another device or to the script.
+
+Tokens are recorded per contribution with a UTC time, so a day's total is the sum of that date's rows.
+Accepted tokens are also kept per UTC day in the `totals` table for the boards.
+`owner.py daily` lists what every contributor sent on one day.
 
 ## Review
 
@@ -85,7 +107,10 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Job | Command |
 | --- | --- |
 | Queue an agent task | `python tools-project/contribute/owner.py task "Title" --brief "What to do"` |
+| Queue a task with minimums | add `--ram 32 --vram 12 --disk 50 --programs blender` (sizes in GB) |
 | See what waits | `python tools-project/contribute/owner.py pending` |
+| Commit a patch on its own branch | `python tools-project/contribute/owner.py apply ID` |
+| Tokens sent on one UTC day | `python tools-project/contribute/owner.py daily 2026-12-23` |
 | Download a photo or patch | `python tools-project/contribute/owner.py get FILE` |
 | Accept or reject | `python tools-project/contribute/owner.py accept ID` or `reject ID` |
 | Record a gift | `python tools-project/contribute/owner.py gift "Name" 25` |
@@ -93,8 +118,8 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Block or unblock a person | `python tools-project/contribute/owner.py block "Name"` |
 
 Treat every upload and patch as untrusted. Check a photo's rights and source
-before copying it into References. Read a patch, apply it on a branch with
-`git apply`, and run the usual checks before merging. A private photo is never
+before copying it into References. Read a patch, put it on a branch with
+`owner.py apply`, and run the usual checks before merging. A private photo is never
 served to the public, even after it is accepted.
 
 ## Boards, medals, coins and chat
@@ -138,6 +163,9 @@ Do this only when the Cloudflare account is new or the storage was deleted.
 
        npx wrangler d1 execute kowloon-contributors --remote --file tools-project/contribute/schema.sql
 
+   It does not add a new column to a table that already exists. For that, run
+   `alter table NAME add column ...` with the column as written in schema.sql.
+
 4. Choose an owner key, save it in `.local/contribute-admin-key.txt` in the main checkout, and give it to the Worker.
 
        npx wrangler secret put CONTRIBUTE_ADMIN_KEY
@@ -163,6 +191,5 @@ To try it on this computer instead, add `--local` in place of `--remote`, run
 - [ ] Add payment methods to `CONTRIBUTE_GIVE`.
 - [ ] Add a captcha to joining before inviting many people.
 - [ ] Move to the Workers paid plan when daily requests near the free limit.
-- [ ] Offer a percent cap where the tool reports a weekly percentage.
 - [ ] GPU help: check the computer, install ComfyUI headless and hand out model jobs.
-- [ ] Run one Codex task end to end. Only its output format was checked.
+- [ ] Let people without write access push to a fork and open a pull request from the script.

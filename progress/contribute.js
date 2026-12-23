@@ -1,34 +1,10 @@
 // The contributor page: join, send photos and reports, give, chat, shop and read the boards. See docs-project/contributors.md.
 import { SLOTS, items } from '../tools-project/contribute/shop.js'
 import { avatar, emblem, medal, readLook } from './avatar.js'
+import { $, art, call, count, key, make, money, named, post, row, signIn, signOut, store } from './contributor.js'
 
-const store = 'contribute-token', $ = id => document.getElementById(id)
-const make = (tag, classes, text) => Object.assign(document.createElement(tag), { className: classes || '', textContent: text ?? '' })
-// Drawings come only from the fixed tables in avatar.js.
-const art = (markup, classes) => Object.assign(make('span', classes || 'inline-flex'), { innerHTML: markup })
 const say = text => { $('status').textContent = text }
-const count = n => Number(n).toLocaleString('en')
-const money = cents => 'US$' + (cents / 100).toLocaleString('en', { minimumFractionDigits: 2 })
-let me = null
-
-async function call(path, options = {}) {
-  const token = localStorage.getItem(store)
-  const found = await fetch('/api/contribute/' + path, { ...options, headers: { ...(token && { authorization: 'Bearer ' + token }), ...options.headers } })
-  const data = await found.json()
-  if (!found.ok) throw new Error(data.error)
-  return data
-}
-const post = (path, body) => call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })
-
-function row(table, cells, tag = 'td') {
-  const line = make('tr')
-  for (const cell of cells) {
-    const box = make(tag)
-    box.append(cell)
-    line.append(box)
-  }
-  table.append(line)
-}
+let me = null, methods = null
 
 // Lifetime giving earns a badge. Tokens make a builder, money makes a patron.
 const TIERS = [['Jade', 1e9, 100000], ['Gold', 1e8, 25000], ['Silver', 1e7, 5000], ['Bronze', 1e6, 1000]]
@@ -113,19 +89,23 @@ async function person() {
 
 // The joined person's strip, coin count and the shop buttons all follow one read of the account.
 async function account() {
-  const name = localStorage.getItem('contribute-name')
-  $('join').hidden = Boolean(name)
+  const name = localStorage.getItem(named)
+  $('join').hidden = $('signin').hidden = Boolean(name)
   $('joined').hidden = !name
+  me = null
   for (const control of $('say').elements) control.disabled = !name
   $('say').elements.text.placeholder = name ? 'Write a message' : 'Join above to chat'
   if (name) {
     try { me = await call('me') } catch (error) { say(error.message) }
-    const link = make('a', 'link', 'Your page')
+    const mine = make('a', 'action', 'Your contributions'), link = make('a', 'link', 'Public page'), out = make('button', 'ghost', 'Sign out')
+    mine.href = './contributions.html'
     link.href = '#' + encodeURIComponent(name)
+    out.onclick = () => { signOut(); account() }
     $('joined').replaceChildren(art(avatar(me?.look, 48)), make('span', 'font-serif text-xl', name),
-      make('span', 'text-amber', me ? count(me.coins.left) + ' coins' : ''), link, make('span', 'text-sm text-muted', 'This browser keeps your token.'))
+      make('span', 'text-amber', me ? count(me.coins.left) + ' coins' : ''), mine, link, out)
   }
   shop()
+  give()
 }
 
 function shop() {
@@ -169,8 +149,11 @@ async function chat() {
 }
 
 // Amounts to choose, then each way to pay. A link carries the amount. An address is copied.
-function give(set) {
+function give(set = methods) {
+  methods = set
   if (!set) return
+  // A gift is recorded under a name, so the giver signs in first.
+  if (!key()) return void $('give-ways').replaceChildren('Join or sign in above first. Your gift is then recorded under your name.')
   const box = $('give-ways'), amounts = make('div', 'flex flex-wrap items-center gap-2'), ways = make('div', 'mt-3 flex flex-col gap-2')
   let amount = set.amounts?.[1] || set.amounts?.[0] || 10
   const custom = make('input', 'min-h-11 w-28 rounded border border-line bg-ink p-2 text-base')
@@ -209,12 +192,21 @@ $('join').onsubmit = async event => {
   try {
     const made = await post('join', { name: new FormData(event.target).get('name') })
     localStorage.setItem(store, made.token)
-    localStorage.setItem('contribute-name', made.name)
-    say('Welcome, ' + made.name + '.')
+    localStorage.setItem(named, made.name)
+    say('Welcome, ' + made.name + '. Your sign-in key is on Your contributions. Keep it to sign in on another device.')
     account()
   } catch (error) { say(error.message) }
 }
-const joined = () => localStorage.getItem(store) || (say('Pick a display name first.'), $('join-name').focus(), false)
+$('signin').onsubmit = async event => {
+  event.preventDefault()
+  try {
+    const found = await signIn(event.target.elements.key.value)
+    event.target.reset()
+    say('Signed in as ' + found.name + '.')
+    account()
+  } catch (error) { say(error.message) }
+}
+const joined = () => key() || (say('Pick a display name first.'), $('join-name').focus(), false)
 $('photo').onsubmit = async event => {
   event.preventDefault()
   if (!joined()) return

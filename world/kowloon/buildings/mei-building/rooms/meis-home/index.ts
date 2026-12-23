@@ -21,7 +21,6 @@ export const meisHome: Fitting = {
     // Stored under the ladder, at its high end.
     ['cartons', 0.36, -1.82, 'w', 0, 0],
     ['sacks', 0.36, -1.28, 'w', 0, 0],
-    ['mei-shopping', 0.3, -0.98, 'w', 0, 0],
     ['mei-washer', 1.82, 4.3, 'e', 0.56, 0.54],
     ['mei-table', 1.16, 2.2, 'n', 0.52, 0.86],
     ['mei-mum', 1.15, 3.35, 'n', 0.5, 0.5],
