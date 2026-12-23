@@ -55,10 +55,10 @@ function board(g: T.Group, z: number, text: string) {
 // Floor and linings of an open shop bay, inside the bay's own structural walls.
 export function roomShell(g: T.Group, seed: number, paint: string, hasCalendar: boolean, name = '') {
   box(g, [0, -.042, 1.9], [2.886, .084, 3.8], painted('redtile', '#ffffff', 1.15))
-  box(g, [0, 1.21, 3.76], [2.88, 2.43, .07], wallFinish('plaster', seed, paint))
+  box(g, [0, 1.23, 3.76], [2.88, 2.46, .07], wallFinish('plaster', seed, paint))
   const timber = reclaimed(1), side = wallFinish('plaster', seed + 1, paint)
   for (const x of [-1.437, 1.437]) {
-    box(g, [x, 1.21, 1.93], [.014, 2.424, 3.6], side)
+    box(g, [x, 1.228, 1.93], [.014, 2.458, 3.6], side)
     box(g, [x * .992, .05, 1.93], [.018, .1, 3.596], timber)
   }
   box(g, [0, .05, 3.71], [2.86, .096, .03], timber)
