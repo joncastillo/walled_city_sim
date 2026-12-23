@@ -45,7 +45,9 @@ Include group and title on new items. Photo paths are relative to the repo.
 
 Run `npm run review:progress -- --record .local/batch.json` after claims,
 captures and reviews. Keep the view name for matching cameras. Omit missing
-scores. Before work starts, post every object in scope as Pending, one
+scores. `max` is 5 when left out. Send `"max": 100` with a score out of 100,
+or the command stops with `Score outside scale`. Check that it succeeded.
+Before work starts, post every object in scope as Pending, one
 entry each. Use Pending for blocked work. Use Done only after the scoped
 check passes and the work is merged to origin main.
 The page checks for updates every 20 seconds. Keep the archive private.

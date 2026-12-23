@@ -26,6 +26,12 @@ when asked. Before work starts, post every object, door, lamp and corridor
 surface in scope as its own Pending entry. Name entries with the words the
 owner searches for, such as bottles or jars.
 
+Finish an object's texture before starting the next one. No object is Done
+while it shows a flat colour.
+
+Before starting the next floor, open every room on this one in the game and
+look. Fix placeholder shapes and flat surfaces first.
+
 1. Claim the cutout under its room. Check physical fit first. Search
    by image and text. Save the original, source ID, page, crop and camera.
    For the book use the [private reference index](../tools-project/city-book/README.md).
@@ -76,6 +82,7 @@ Shape and surface
 - Pits and peeling paint show relief. Model lifted flakes on the worst patches.
 - Sacks show a rough crisscross hessian weave.
 - Cloth hangs like cloth. Use the curtains as the target.
+- Hanging clothes read as garments, with shoulders, sleeves, waists and legs.
 - Water in bowls and pails is clear. A squat toilet shows no pool.
 
 Placement
@@ -85,6 +92,8 @@ Placement
 - Every door has a frame and hinges. Finished rooms stand open so the
   owner can walk in.
 - When a support changes, recheck everything resting on it.
+- There are two barbers: one in the main game and one in `?preview=block`.
+  Confirm which one the owner means before editing.
 
 Light
 
@@ -239,6 +248,20 @@ Only the coordinator closes an [independently verified review](textures/review.m
 For human feedback, open `node tools/visual-review/blind-page.mjs <folder>`.
 Read feedback with `node tools/visual-review/feedback.mjs <folder>` and acknowledge
 the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_automation/subtasks/_workflow_shared_checks.md#use-human-feedback).
+
+## Rented machines
+
+1. Agree a price cap with the owner before renting. On 2026-12-23 it was
+   USD 0.32 an hour for two RTX 3090 cards. Cheap hosts in China are fine.
+   Check the download, upload and storage prices too.
+2. Set the machine to destroy itself after 20 minutes idle.
+3. Run one Blender bake on each card. Two bakes on one card take about as
+   long as running them one after the other.
+4. From China, download models through `hf-mirror.com`.
+5. Queue the next batch before the current one ends. Workers pull jobs from
+   the queue. Check them regularly.
+6. Upload no keys, logins or private files. Confirm the machine is destroyed
+   when the work ends.
 
 ## Push and deploy
 

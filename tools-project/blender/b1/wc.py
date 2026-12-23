@@ -464,7 +464,8 @@ def drain(i, root):
 def seated(i, root):
     """A sit-on pan some households put in: pedestal and bowl, hinged seat with the lid up, low cistern, short flush bend."""
     cx = sum(ROOMS[i]) / 2
-    z = Z1 - .42
+    # Far enough out from the wall that the raised lid, 9 degrees past upright, stops short of the tank's face.
+    z = Z1 - .48
     ware, inner = mat('pan', rough=.1, image='pan'), mat('cistern', rough=.12, image='cistern')
     wood = mat('joinery-seat', '#2a1710', .22, 0.0)
     brassy, pale = mat('rust', '#5a3a26', .7, .3), mat('flushpaint', '#8d887c', .55, .15)

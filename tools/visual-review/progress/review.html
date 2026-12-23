@@ -23,19 +23,19 @@
 <div class="wrap">
   <section id="run" hidden>
     <div class="row"><h2 id="headline"></h2><nav id="quick"></nav></div>
-    <p id="activity"></p>
+    <details id="notes"><summary>Notes on work in progress</summary><p id="activity"></p></details>
     <details id="rounds"><summary>First floor / rounds 5 to 14</summary>
       <p>Choose a round to see every camera and score. A dash means no image was recorded. All scores use 0.0% to 100.0%. Earlier area grades are shared across their camera views.</p>
       <div id="matrix"></div>
     </details>
   </section>
   <div class="metrics">
-    <label>Order
-      <select id="order"><option value="new">Newest first</option><option value="place">By location</option></select>
-    </label>
+    <div class="choose">
+    <button type="button" id="order" aria-pressed="true">Sort by time</button>
     <label>Review stage
       <select id="mode"><option value="hunyuan">Hunyuan shapes</option><option value="cloud">Object history</option><option value="book">Book references</option><option value="status">Detail attempts</option><option value="placement">Placement checks</option></select>
     </label>
+    </div>
     <nav id="filters" aria-label="Review status"></nav>
   </div>
   <div class="layout">

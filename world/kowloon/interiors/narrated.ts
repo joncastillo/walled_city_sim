@@ -10,7 +10,7 @@ const same: Record<string, string[]> = {
   'thing-hung-bags': ['bags', 'acu-bags', 'brbags', 'mei-hungbags', 'mei-attic-bags'],
   'home-washer': ['washer'],
   'room-tubebunk': ['tubebunk2', 'acu-tubebunk'],
-  'room-crowd': ['crowd8', 'crowd10', 'crowd14', 'crowd18', 'crowd22', 'crowd26', 'acu-crowd8', 'acu-crowd18', 'acu-crowd22',
+  'room-crowd': ['crowd8up', 'crowd22up', 'crowd8', 'crowd10', 'crowd14', 'crowd18', 'crowd22', 'crowd26', 'acu-crowd8', 'acu-crowd18', 'acu-crowd22',
     'acu-crowd26', 'mei-crowd8', 'mei-crowd22', 'mei-crowd26', 'mei-attic-hung', 'hungwall'],
   'room-bedcurtain': ['acu-curtain'],
   'room-clothespole': ['acu-washing'],
