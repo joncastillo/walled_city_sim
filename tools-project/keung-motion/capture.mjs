@@ -1,4 +1,4 @@
-// Capture Uncle Keung's evening from a fixed camera at 30 fps and join it into a clip.
+// Capture Uncle Keung's evening from a fixed camera at 30 fps and join it into a clip. --piece sets the seconds per browser.
 // node tools-project/keung-motion/capture.mjs OUT --from 0 --to 20 [--view name] [--mei x,z] [--every 1] [--width 960]
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -26,15 +26,18 @@ const frames = path.join(out, 'frames')
 rmSync(frames, { recursive: true, force: true })
 mkdirSync(frames, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
-let browser
-try {
-  await server.listen()
+// A long take in one browser grows to many gigabytes, so it runs in pieces with a fresh browser each time.
+const piece = +get('piece', 20), log = [], errors = []
+let browser, n = 0
+async function shoot(first, last) {
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=d3d11'] })
   const page = await browser.newPage({ viewport: { width: +get('width', 960), height: Math.round(+get('width', 960) * .625) } })
-  const errors = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error' && !/404|decode/i.test(m.text())) errors.push(m.text()) })
   await page.addInitScript(() => {
+    // The same chance every time, so the pieces of a take join up.
+    let seed = 7
+    Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647
     window.requestAnimationFrame = callback => { window.frame = callback; return 1 }
   })
   if (args.includes('--captions')) await page.addInitScript(() => localStorage.setItem('subtitles', 'on'))
@@ -63,14 +66,17 @@ try {
     window.step(3, mei)
   }, { views, chosen, cuts, mei })
   // Run up to the start of the take without saving pictures.
-  for (let t = 0; t < from * 30; t += 30) await page.evaluate(([n, mei]) => window.step(n, mei), [Math.min(30, from * 30 - t), mei])
-  let n = 0
-  const log = []
-  for (let f = Math.round(from * 30); f < to * 30; f += every) {
+  for (let t = 0; t < first; t += 30) await page.evaluate(([n, mei]) => window.step(n, mei), [Math.min(30, first - t), mei])
+  for (let f = first; f < last; f += every) {
     const doing = await page.evaluate(([n, mei]) => window.step(n, mei), [every, mei])
     if (log.at(-1)?.[1] !== doing) log.push([n, doing])
     await page.screenshot({ path: path.join(frames, String(n++).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 88 })
   }
+  await browser.close()
+}
+try {
+  await server.listen()
+  for (let first = Math.round(from * 30); first < to * 30; first += piece * 30) await shoot(first, Math.min(to * 30, first + piece * 30))
   writeFileSync(path.join(out, 'log.json'), JSON.stringify({ from, every, log }))
   if (errors.length) console.log('ERRORS', errors.slice(0, 5).join(' | ').slice(0, 1500))
 } finally {

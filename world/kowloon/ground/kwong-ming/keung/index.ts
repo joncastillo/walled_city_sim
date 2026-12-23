@@ -411,7 +411,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   const named = (name: string, s: Step) => Object.assign(s, { name })
   const round = (): Step[] => [
     walk('toShelfA'), wait(.5, tinHome), named('tin', inspect(things.tin, tinHome, v(3.07, 1.24, .55), 0, .1, .045, false, v(3.02, 1.24, .78))), wait(2.4, v(3.5, 1.3, .2)),
-    walk('toShelfB'), wait(.4, sauceHome), named('sauce', inspect(things.sauce, sauceHome, v(3.98, 1.19, .55), .07, .27, .09, true, v(3.92, 1.19, .78))), wait(.8, v(4.2, 1.0, .2)),
+    walk('toShelfB'), wait(.4, sauceHome), named('sauce', inspect(things.sauce, sauceHome, v(3.98, 1.14, .51), .07, .27, .09, true, v(3.92, 1.19, .78))), wait(.8, v(4.2, 1.0, .2)),
     walk('toBack'), named('rest', rest()), wait(3 + Math.random() * 3, wick),
   ]
   let queue: Step[] = [], step: Step | undefined, returning: Step | undefined
@@ -518,7 +518,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       // A hand held in the air is never dead still: it rides his breath, both hands together.
       palm.addScaledVector(joint.set(.004 * Math.sin(time * 1.1) + .002 * Math.sin(time * 2.9), .005 * breath, .003 * Math.sin(time * .8 + 1)), now.live * amount)
       joint.copy(grip.centre(side)).applyQuaternion(turnTo).multiplyScalar(amount)
-      elbow.set(s * .42, -.7, .65).applyAxisAngle(T.Object3D.DEFAULT_UP, facing)
+      // Elbows stay wide of the chest, and turn with it.
+      elbow.set(s * (.42 + .4 * amount * now.live), -.7, .65 - .25 * amount * now.live).applyAxisAngle(T.Object3D.DEFAULT_UP, facing + now.twist)
       grip.place(side, palm, turnTo, amount, elbow)
       const g = h.g + .07 * Math.sin(time * .6 + s * 2) * Math.sin(time * 1.3 + s) * (1 - amount)
       self.close(side, g)
