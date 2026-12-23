@@ -277,15 +277,38 @@ export function landingGuard() {
   const z = divide - .08
   const h = (x: number) => first + .9 + (x - landing) * rise / tread
   const post = (i: number) => landing + (i + .5) * tread
-  // Narrow nested steel rectangles, fixed to the three existing uprights.
+
+  // P38 shows staggered diagonal returns between the straight uprights.
+  const infill = (steel as T.MeshStandardMaterial).clone()
+  infill.roughness = .6
+  infill.metalness = .24
+  infill.normalScale.set(.24, .24)
   for (const [a, b] of [[0, 3], [3, 7]]) {
     const left = post(a), right = post(b)
     rod(group, [left, h(left) - .64, z], [right, h(right) - .64, z], .009, steel, 6)
     for (let i = a; i < b; i++) {
-      const x = post(i) + .055, end = post(i + 1) - .055
-      rod(group, [x, h(x) - .64, z], [x, h(x) - .14, z], .008, steel, 6)
-      rod(group, [x, h(x) - .14, z], [end, h(end) - .14, z], .008, steel, 6)
-      rod(group, [end, h(end) - .14, z], [end, h(end) - .64, z], .008, steel, 6)
+      const x = post(i), end = post(i + 1), mid = (x + end) / 2
+      if (i !== a) {
+        const vertical = rod(group, [x, h(x) - .64, z], [x, h(x), z], .009, infill, 10)
+        const uv = vertical.geometry.attributes.uv
+        for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) * 2 + .137 * i, uv.getY(j) * 1.8 + .213 * i)
+      }
+      const at = (s: number, drop: number) => new T.Vector3(s, h(s) - drop, z)
+      const line = new T.CurvePath<T.Vector3>()
+      const lower = at(mid, .55), upper = at(mid, .14)
+      const corner = at(mid, .151), tip = at(mid + .01, .14)
+      const toe = at(mid - .01, .55), heel = at(mid, .539)
+      line.add(new T.LineCurve3(at(x, .55), toe))
+      line.add(new T.QuadraticBezierCurve3(toe, lower, heel))
+      line.add(new T.LineCurve3(heel, corner))
+      line.add(new T.QuadraticBezierCurve3(corner, upper, tip))
+      line.add(new T.LineCurve3(tip, at(end, .14)))
+      const bar = new T.TubeGeometry(line, tier === 'low' ? 32 : 80, .006, tier === 'low' ? 6 : 10)
+      const uv = bar.attributes.uv
+      for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) * 1.82 + .13 * i, uv.getY(j) * .135 + .257 * i)
+      const piece = new T.Mesh(bar, infill)
+      piece.name = 'Stair infill'
+      group.add(piece)
     }
   }
   // One polished grip over both flights. The bend wraps around the
