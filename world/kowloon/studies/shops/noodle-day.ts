@@ -12,6 +12,20 @@ import type { Toddler } from './noodle2-child'
 
 export const LOOP = 48
 const rows = takes as unknown as Record<'maker' | 'helper' | 'child', number[][]>
+// The child's take keeps its feet planted while it turns round to eat, which leaves them crossed. Wherever they cross
+// or nearly meet, they go under its hips instead, facing as it does, and lift a little on the way.
+for (const row of rows.child) {
+  const [x, z, yaw] = row, right = [Math.cos(yaw), -Math.sin(yaw)]
+  const apart = (row[13] - row[9]) * right[0] + (row[14] - row[10]) * right[1]
+  const w = Math.min(1, Math.max(0, (.14 - apart) / .1))
+  if (!w) continue
+  for (const [c, side] of [[9, -1], [13, 1]]) {
+    row[c] += (x + side * .09 * right[0] - row[c]) * w
+    row[c + 1] += (z + side * .09 * right[1] - row[c + 1]) * w
+    row[c + 2] += .025 * Math.sin(Math.PI * w)
+    row[c + 3] += Math.atan2(Math.sin(yaw - row[c + 3]), Math.cos(yaw - row[c + 3])) * w
+  }
+}
 
 export type Crew = { maker: Person, helper: Person, child: Toddler }
 
