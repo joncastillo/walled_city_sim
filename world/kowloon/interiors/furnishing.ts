@@ -5,6 +5,7 @@ import { hangPiece } from '../../../components/household/clothesline/pieces'
 import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
 import * as T from 'three'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { box, rod, paint } from '../../../engine/objects'
 import { bunkBed, sofa, tvSet, wardrobe, drawers, riceCooker, stoveCounter, sink, washing } from '../../../components/household/flat-furniture'
 import { desk, chair, cartons, sacks, metalBench } from '../../../components/props/workroom'
@@ -184,7 +185,7 @@ export type Piece = [string, number, number, 'n' | 's' | 'w' | 'e', number, numb
 const made = new Map<string, T.Object3D>()
 // Stands pieces on a floor at height y. 'wall' is the one a piece has its back to; 'up' lifts it.
 export function stand(parent: T.Object3D, y: number, items: Piece[]) {
-  for (const [name, x, z, wall, , , up = 0, look] of items) {
+  for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
     const prop = draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
     const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
@@ -214,6 +215,16 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
         shade.position.set((seat.min.x + seat.max.x) / 2, y + .006, (seat.min.z + seat.max.z) / 2)
         parent.add(shade)
       }
+    }
+    // Furniture standing on the floor darkens it a little round its foot.
+    piece.updateMatrixWorld(true)
+    const room = new T.Box3().setFromObject(piece), size = room.getSize(new T.Vector3()), mid = room.getCenter(new T.Vector3())
+    if (!up && room.min.y - piece.getWorldPosition(mid.clone()).y < .04 && size.y > .12 && size.x < 2.2 && size.z < 2.2 && (wide > 0 || size.x * size.z > .02)) {
+      const shade = contactShadow(size.x * 1.45 + .06, size.z * 1.45 + .06)
+      shade.position.set(mid.x, room.min.y + .022, mid.z)
+      parent.worldToLocal(shade.position)
+      shade.userData.excludeFromBake = true
+      parent.add(shade)
     }
   }
 }
