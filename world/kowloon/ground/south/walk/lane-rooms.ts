@@ -50,10 +50,11 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   bulb.add(glow)
   tag(bulb, 'shop-caged-bulb')
   // P14's dentist jamb and lamp box, on the plain west end wall beside the arrival passage.
-  const jamb = tag(jambSign(), 'lane-sign-ng')
+  const jamb = tag(jambSign(true), 'lane-sign-ng')
   jamb.position.set(street.west, 0, 5.33)
   jamb.rotation.y = Math.PI / 2
-  // A little under the study's size, so the tin awning above does not cut off the lamp box.
+  // The pier between the dentist's front wall and the arrival passage is under half a metre, so the narrow form is used.
+  // A little under full size, so the tin awning above does not cut off the lamp box.
   jamb.scale.setScalar(.92)
   root.add(bulb, laneGoods(), pavement, laneStudyGoods(), jamb, await studyShops(low))
   align(root)

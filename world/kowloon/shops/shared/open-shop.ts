@@ -4,6 +4,7 @@ import * as T from 'three'
 import { box, light, random, rod } from '../../../../engine/objects'
 import { roomShell } from './room-shell'
 import { shopEntry, type CounterShop } from './counter-plan'
+import { raisedShutter } from './raised-shutter'
 import { hungTube } from '../../../../components/household/hung-tube'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -37,22 +38,6 @@ function terrazzo() {
   return stone
 }
 
-function raisedShutter(g: T.Group, face: number, clinic: boolean) {
-  const track = aged(clinic ? '#53645e' : '#625546')
-  const w = shopEntry.halfWidth
-  const z = face + .071
-  box(g,[0,2.371,z+.064],[2*w+.18,.212,.251],track)
-  for (const s of [-1,1]) {
-    const x = s*(w+.047)
-    box(g,[x,1.129,z],[.094,2.258,.108],track)
-    box(g,[x,1.126,z-.056],[.027,2.235,.007],'#272923')
-  }
-  for (let i=0;i<3;i++)
-    box(g,[0,2.238-i*.051,z],[2*w,.05,.025],track)
-  box(g,[0,2.099,z],[2*w,.036,.064],track)
-  for (const depth of [-.033,.033])
-    box(g,[0,.004,z+depth],[2*w,.008,.022],track)
-}
 
 export function openShop(parent: T.Group, x: number, shop: CounterShop, face: number) {
   const g = new T.Group()

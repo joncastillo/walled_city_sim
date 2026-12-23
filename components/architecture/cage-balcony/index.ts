@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { brokenEdge, hungBag, sleepingCat } from './shapes'
+import { brokenEdge, hungBag } from './shapes'
+import { sleepingCat } from './cat'
 
 // Flat tenement fronts with their own doors and windows, and the cage balconies households welded on later
 // (P41, P42, P44). Everything is instanced, one mesh for each shape and tap name, so a whole street front costs a
@@ -14,7 +15,7 @@ const cloths = ['#dedbc8', '#e8e4da', '#c9372c', '#2f4a78', '#33465a', '#e2b33a'
 const boards = ['#8a6c48', '#a88a60', '#c6bfae', '#6c6a62', '#7a5638', '#9a9c96']
 const walls = ['#b9b09a', '#a9a48f', '#8fa095', '#c2b191', '#98958a']
 
-type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
+type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'elbow' | 'clamp' | 'cat' | 'bag' | 'line'
 
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
@@ -50,9 +51,17 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
         for (let i = 0; i < (low ? 4 : 18); i++) {
           // Along head and sill, then down both jambs, overlapping so the render reads as one torn edge.
           const jamb = i > 9, along = (r() - .5), tone = pick(['#77705f', '#9a9283', '#7d4a38', render])
-          const px = jamb ? (i % 2 ? 1 : -1) * (w / 2 + .085) + (r() - .5) * .04 : along * (w + .16)
-          const py = jamb ? sill + (along + .5) * h : sill + (i % 2 ? h + .065 : -.065) + (r() - .5) * .04
-          at('rubble', tone, dx + px, py, .012, jamb ? .08 + r() * .07 : .14 + r() * .2, jamb ? .14 + r() * .22 : .07 + r() * .08, .028, (r() - .5) * .4)
+          // Jamb lumps are spaced down each side so no length of the edge is left bare.
+          const down = (Math.floor((i - 10) / 2) + .5) / 4 - .5 + along * .14
+          const px = jamb ? (i % 2 ? 1 : -1) * (w / 2 + .1) + (r() - .5) * .04 : along * (w + .16)
+          const py = jamb ? sill + (down + .5) * h : sill + (i % 2 ? h + .065 : -.065) + (r() - .5) * .04
+          at('rubble', tone, dx + px, py, .018, jamb ? .08 + r() * .07 : .14 + r() * .2, jamb ? .14 + r() * .22 : .07 + r() * .08, .05, (r() - .5) * .4)
+        }
+        // the torn jambs show the mortar bed and brick ends behind the render
+        if (!low) for (const side of [-1, 1]) {
+          at('cut', '#857c6c', dx + side * (w / 2 + .09), sill + h / 2, .002, .12, h + .1, .004)
+          for (let k = 0; k * .075 < h - .02; k++)
+            at('cut', ['#8a4a36', '#7a3f30', '#94593f'][(k + side + 3) % 3], dx + side * (w / 2 + .072 + (k % 2) * .016), sill + .035 + k * .075, .007, .072 + (k % 2) * .03, .058, .014)
         }
         at('cut', '#8d8a80', dx + .03, sill + h + .09, .03, w + .26, .11, .06)
       }
@@ -61,6 +70,23 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       if (!low) for (let i = 1; i < Math.round(w / .28); i++) at(kind, frame, dx - w / 2 + i * w / Math.round(w / .28), sill + h / 2, .032, .03, h, .01)
       at(kind, frame, dx, sill + h * .68, .032, w, .03, .01)
       at(kind, '#8d877a', dx, sill - .05, .05, w + .14, .06, .1)
+      if (low) return
+      const fit = r()
+      if (fit < .4) {
+        // A tin hood on two stays, rusting from its lip.
+        const tin = pick(['#8d9088', '#6f7f78', '#8a6a50']), top = y + sill + h + .17
+        put('front', tin, x + dx, top, wall - .19, w + .24, .014, .38, -.42)
+        for (let k = -w / 2 - .09; k <= w / 2 + .1; k += .075) put('front', tin, x + dx + k, top + .012, wall - .19, .026, .014, .38, -.42)
+        for (const s of [-1, 1]) put('front', '#3a2c22', x + dx + s * (w / 2 + .06), top - .12, wall - .16, .018, .018, .36, .5)
+      }
+      if (fit > .68) {
+        // A window air conditioner on angle brackets, weeping down the wall.
+        const ax = dx + (r() - .5) * (w - .56), shell = pick(['#c4c1b2', '#a9a99c', '#b8ab8e'])
+        at('front', shell, ax, sill + .19, .2, .54, .34, .34)
+        for (let k = 0; k < 6; k++) at('front', '#55574f', ax, sill + .07 + k * .048, .373, .46, .014, .008)
+        for (const s of [-1, 1]) at('front', '#3a2c22', ax + s * .22, sill - .01, .18, .03, .035, .34)
+        for (let k = 0; k < 4; k++) { const long = .2 + r() * .6; at('front', pick(['#4a4038', '#6b4a30']), ax + (r() - .5) * .4, sill - .08 - long / 2, .003 + k * .001, .02 + r() * .04, long, .002) }
+      }
     }
     if (!door && r() < .7) {
       // A glazed band across the whole bay over a painted parapet panel, casements left open, washing below (P44).
@@ -188,28 +214,58 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
   }
 
   /** Pipes and cables run up one edge of a bay, the same places on every floor. */
-  function pipes(x: number, y: number, wall: number, height: number, seed: number) {
-    const { r, pick } = kit(seed)
-    for (let i = 0, n = low ? 2 : 3 + Math.floor(r() * 3); i < n; i++) {
-      const thick = i ? .018 + r() * .018 : .06
-      put('pipe', pick(['#4a4a42', '#6b4f3c', '#8a887c', '#2a2b28', '#5d6a63']), x + i * .055, y + height / 2, wall - .045 - (i % 2) * .02, thick, height, thick)
+  // The strip left clear of cages at a building's edge: a cast-iron stack and the thinner runs added beside it.
+  // Call once a floor with the same seed so the runs carry on up; `below` is the wall face of the floor beneath.
+  function pipes(x: number, y: number, wall: number, height: number, seed: number, below = wall) {
+    const { r, pick } = kit(seed), own = random(seed * 31 + Math.round(y * 100))
+    const run = (kind: Kind, c: string, px: number, py: number, out: number, thick: number, long: number, rz = 0, rx = 0) =>
+      put(kind, c, px, py, wall - out, thick, long, thick, rx, 0, rz)
+    const step = wall - below
+    const stack = pick(['#77786c', '#8a5a3e', '#4f6a62', '#9a968a']), stackX = x + .02
+    run('pipe', stack, stackX, y + height / 2, .1, .12, height)
+    for (const at of [.5, 1.9]) {
+      // A socket joint and the strap that holds it off the wall.
+      run('pipe', stack, stackX, y + at, .1, .155, .11)
+      run('pipe', '#4a3426', stackX, y + at - .075, .1, .135, .03)
+      put('clamp', '#3a2c22', stackX, y + at - .08, wall - .05, .2, .03, .09)
+      for (const e of [-.085, .085]) put('clamp', '#2a241e', stackX + e, y + at - .08, wall - .012, .024, .075, .016)
     }
-    put('pipe', '#35332c', x + .08, y + height * r(), wall - .06, .24, .06, .05)
+    if (step) {
+      // The wall steps in or out here; the stack is taken across with two bends.
+      put('pipe', stack, stackX, y, wall - .1 - step / 2, .12, Math.abs(step), .12, Math.PI / 2)
+      for (const z of [wall - .1, below - .1]) put('elbow', stack, stackX, y, z, .14, .14, .14)
+    }
+    for (let i = 0, n = low ? 1 : 2 + Math.floor(r() * 3); i < n; i++) {
+      const px = x + .13 + i * .052 + r() * .012, thick = .026 + r() * .03, out = .045 + r() * .06
+      const c = pick(['#a9a596', '#6b4f3c', '#8a8e86', '#3c3d39', '#5d7a70', '#94603c'])
+      run('pipe', c, px, y + height / 2, out, thick, height)
+      if (step) put('pipe', c, px, y, wall - out - step / 2, thick, Math.abs(step), thick, Math.PI / 2)
+      if (!low) for (const at of [.25, 1.45]) { run('pipe', '#4a3a2c', px, y + at + i * .11, out, thick * 1.5, .045); put('clamp', '#2a241e', px, y + at + i * .11, wall - out / 2, .018, .014, out) }
+    }
     if (low) return
-    // Clamps to the wall, a socket joint, a branch from the flat behind and a junction box.
-    for (const at of [.25, 1.55]) {
-      put('iron', '#3a2c22', x + .08, y + at, wall - .05, .25, .028, .075)
-      for (const e of [-.045, .205]) put('iron', '#2a241e', x + e, y + at, wall - .092, .02, .045, .012)
+    // Each flat tees off the stack and takes a branch along the wall into its own room.
+    const ay = y + .35 + own() * (height - .7), arm = .3 + own() * .2
+    run('pipe', stack, stackX, ay, .1, .155, .15)
+    run('pipe', stack, stackX + arm / 2, ay + arm * .1, .1, .075, Math.hypot(arm, arm * .2), -Math.atan2(arm, arm * .2))
+    put('elbow', stack, stackX + arm, ay + arm * .2, wall - .1, .095, .095, .095)
+    run('pipe', stack, stackX + arm, ay + arm * .2, .05, .075, .11, 0, Math.PI / 2)
+    // A thin water line that climbs crooked past the rest, and sometimes a meter box.
+    let px = x + .1 + own() * .2, py = y
+    for (let k = 1; k <= 4; k++) {
+      const nx = x + .08 + own() * .26, ny = y + height * k / 4
+      run('pipe', '#b0a890', (px + nx) / 2, (py + ny) / 2, .15, .02, Math.hypot(nx - px, ny - py), -Math.atan2(nx - px, ny - py))
+      put('elbow', '#8a7a5c', nx, ny, wall - .15, .032, .032, .032)
+      px = nx; py = ny
     }
-    put('pipe', '#5a4636', x, y + height * .42, wall - .045, .086, .1, .086)
-    const arm = .22 + r() * .3, ay = y + .5 + r() * (height - .9)
-    put('pipe', '#6b4f3c', x + arm / 2, ay, wall - .07, .034, arm, .034, 0, 0, Math.PI / 2)
-    put('pipe', '#6b4f3c', x + arm, ay, wall - .035, .034, .08, .034, Math.PI / 2)
-    put('pipe', '#4a3a2c', x, ay, wall - .05, .085, .07, .085)
-    if (r() < .45) {
-      const by = y + .4 + r() * 1.6
-      put('iron', '#7d8078', x + .24, by, wall - .045, .13, .17, .07)
-      put('iron', '#2a2b28', x + .24, by - .2, wall - .02, .012, .26, .012, 0, .25)
+    if (own() < .45) {
+      const by = y + .4 + own() * 1.6
+      put('clamp', '#8e928a', x + .22, by, wall - .14, .15, .2, .09)
+      put('clamp', '#23241f', x + .22, by + .02, wall - .188, .09, .09, .006)
+    }
+    // Rust and damp where the joints have wept down the wall.
+    for (let i = 0; i < 5; i++) {
+      const long = .15 + own() * .7
+      put('clamp', pick(['#5a3c28', '#6e4426', '#3a322b']), x + own() * .3, y + own() * (height - long) + long / 2, wall - .003 - own() * .002, .02 + own() * .045, long, .002)
     }
   }
 
@@ -362,7 +418,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       put('line', '#4a463c', at, floor + upper - drop / 2, wall - depth - .02, .01, drop, .01)
       put('bag', pick(['#c9c3b0', '#8a6c48', '#a8432f', '#3f5878', '#d8d4c4']), at, floor + upper - drop - size * .55, wall - depth - .02, size, size * 1.25, size * .8, r() * .4, r() * 3)
     }
-    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + .025, wall - depth + .09, seed + 41)
+    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + .025, wall - depth + .16, seed + 41)
     if (!low) {
       // Wire netting wired over a stretch of the upper bars, against cats and falling pegs.
       if (r() < .75) {
@@ -498,9 +554,11 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       stripe: [sheet, paint(stripes, { side: T.DoubleSide }), 'road-balcony-laundry'],
       pot: [pot, paint(grime, { vertexColors: true }), 'road-balcony-plants'],
       leaf: [sprig(), paint(null, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-plants'],
-      pipe: [new T.CylinderGeometry(.5, .5, 1, low ? 5 : 8), paint(grime, { metalness: .25 }), 'road-wall-pipes'],
+      pipe: [new T.CylinderGeometry(.5, .5, 1, low ? 5 : 10), paint(grime, { metalness: .25, roughness: .6 }), 'road-wall-pipes'],
+      elbow: [new T.SphereGeometry(.5, low ? 6 : 10, low ? 4 : 8), paint(grime, { metalness: .25, roughness: .6 }), 'road-wall-pipes'],
+      clamp: [cube, paint(grime, { metalness: .2 }), 'road-wall-pipes'],
       cat: [sleepingCat(low), paint(grime, { vertexColors: true, roughness: .95 }), 'road-ledge-cat'],
-      bag: [hungBag(low), paint(grime, { roughness: .42, side: T.DoubleSide }), 'road-hung-bags'],
+      bag: [hungBag(low), paint(grime, { roughness: .27, side: T.DoubleSide }), 'road-hung-bags'],
       line: [cube, paint(null), 'road-strung-washing'],
     }
     for (const [kind, list] of lists) {

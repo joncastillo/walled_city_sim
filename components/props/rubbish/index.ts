@@ -4,11 +4,13 @@ import { box, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
-import { brokenBrick, clothRag, crushedCan, leafBlade, newspapers, tornBoard } from './scraps'
+import { brokenBrick, clothRag, crushedCan, leafBlade, loosePage, newspapers, tornBoard } from './scraps'
+import { mattressRoll, mealBox, shoe, tieBag } from './castoffs'
+import { brokenTiles, mortarHeap, openTin, produce, spill, wovenBasket } from './spoil'
 import { rubble, stoneFinish } from '../worn-stone'
 import { carton as usedCarton } from '../carton'
 
-const tints = ['#d9d3cb', '#c9b9b2', '#e4e0d6', '#b7aaa4', '#c4552f', '#2b2a2c', '#b9c2c8']
+const tints = ['#d9d3cb', '#c9b9b2', '#e4e0d6', '#b7aaa4', '#c4552f', '#46444a', '#b9c2c8']
 let pieces: Map<string, T.Mesh> | undefined
 const films = new Map<string, T.Material>()
 
@@ -78,7 +80,7 @@ function litter(random: () => number) {
         const a = random() * 6.3, far = random() * 88, x = 128 + Math.cos(a) * far, y = 128 + Math.sin(a) * far
         const size = 10 + random() * 26
         const soft = c.createRadialGradient(x, y, 0, x, y, size)
-        soft.addColorStop(.55, '#ffffffd0')
+        soft.addColorStop(.2, '#ffffffb8')
         soft.addColorStop(1, '#ffffff00')
         c.fillStyle = soft
         c.fillRect(x - size, y - size, size * 2, size * 2)
@@ -104,8 +106,7 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     rod(g, [.085, .032, 0], [.125, .032, 0], .012, tone, 8)
   },
   foam(g, r) {
-    box(g, [0, .03, 0], [.2, .055, .14], '#d7d4c8')
-    box(g, [.02, .075, -.09], [.2, .012, .14], '#cfccbf').rotation.x = -.5 - r()
+    mealBox(g, r)
   },
   leaf(g, r) {
     for (let i = 0; i < 7; i++) {
@@ -123,24 +124,21 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     }
   },
   basket(g, r) {
-    const cane = new T.MeshLambertMaterial({ color: pick(['#8f6d36', '#a5874c'], r), side: T.DoubleSide })
-    const shell = new T.Mesh(new T.CylinderGeometry(.16, .11, .2, 18, 1, true), cane)
-    shell.position.y = .1
-    g.add(shell)
-    for (const [y, size] of [[.01, .112], [.1, .137], [.2, .163]]) {
-      const hoop = new T.Mesh(new T.TorusGeometry(size, .008, 5, 20), cane)
-      hoop.rotation.x = Math.PI / 2
-      hoop.position.y = y
-      g.add(hoop)
-    }
+    wovenBasket(g, r)
     g.rotation.z = (r() - .5) * 1.6
+  },
+  produce(g, r) {
+    produce(g, r)
+  },
+  tiles(g, r) {
+    brokenTiles(g, r)
   },
   brick(g, r) {
     brokenBrick(g, .09 + r() * .12, pick(['#8b4a35', '#9a5c43', '#8d8a80'], r), r)
   },
   chunk(g, r) {
     for (let i = 0; i < 6; i++) {
-      const lump = rubble(.02 + r() * .045, 1 + Math.floor(r() * 12), stoneFinish(pick(['#a9a394', '#8a857a', '#b9b2a2'], r), .9))
+      const lump = rubble(.02 + r() * .045, 1 + Math.floor(r() * 12), stoneFinish(pick(['#6c675c', '#57534b', '#7a6a58'], r), .95))
       lump.position.set((r() - .5) * .22, lump.userData.sink + r() * .02, (r() - .5) * .2)
       lump.rotation.set((r() - .5) * .8, r() * 6.3, (r() - .5) * .8)
       g.add(lump)
@@ -154,6 +152,9 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
   bundle(g, r) {
     newspapers(g, r)
   },
+  page(g, r) {
+    loosePage(g, r)
+  },
   flat(g, r) {
     tornBoard(g, .25 + r() * .3, .18 + r() * .2, cardboard(), r)
   },
@@ -161,22 +162,19 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     clothRag(g, pick(['#4a5566', '#6d3a34', '#77705f', '#3c4a3a', '#9a8f7c'], r), r)
   },
   shoe(g, r) {
-    const tone = pick(['#2a2624', '#6b4a30', '#35506e'], r)
-    box(g, [0, .012, 0], [.23, .022, .085], '#8a8378')
-    box(g, [-.02, .047, 0], [.14, .048, .08], tone)
-    box(g, [.075, .033, 0], [.065, .022, .076], tone)
+    shoe(g, pick(['#2a2624', '#5b402c', '#2c4058'], r), r)
   },
 }
 
 const mixes: Record<Refuse, { bags: number; tints: string[]; sacks: number; items: [string, number][] }> = {
-  household: { bags: 11, sacks: 0, tints: ['#2b2a2c', '#c4552f', '#3f5f8a', '#d9d3cb', '#6f7d5a', '#2b2a2c'],
+  household: { bags: 11, sacks: 0, tints: ['#46444a', '#c4552f', '#3f5f8a', '#d9d3cb', '#6f7d5a', '#46444a'],
     items: [['can', 5], ['bottle', 3], ['rag', 3], ['foam', 2], ['shoe', 1], ['flat', 2]] },
   market: { bags: 5, sacks: 1.2, tints: ['#c4552f', '#b9a58a', '#c9b9b2', '#8a2f2a'],
-    items: [['leaf', 9], ['peel', 6], ['basket', 2], ['foam', 3], ['flat', 2]] },
-  builder: { bags: 2, sacks: 2.2, tints: ['#8d8778', '#6d6a5c'],
-    items: [['brick', 9], ['chunk', 8], ['plank', 5], ['can', 2]] },
-  paper: { bags: 3, sacks: 0, tints: ['#8a6a48', '#2b2a2c', '#b7aaa4'],
-    items: [['flat', 9], ['bundle', 4], ['bottle', 2], ['rag', 1], ['foam', 1]] },
+    items: [['leaf', 9], ['peel', 6], ['basket', 2], ['foam', 3], ['flat', 2], ['produce', 6]] },
+  builder: { bags: .8, sacks: 1, tints: ['#8d8778', '#6d6a5c'],
+    items: [['brick', 9], ['chunk', 8], ['plank', 5], ['can', 2], ['tiles', 5]] },
+  paper: { bags: 3, sacks: 0, tints: ['#8a6a48', '#46444a', '#b7aaa4'],
+    items: [['flat', 9], ['bundle', 6], ['page', 8], ['bottle', 1], ['rag', 1], ['foam', 1]] },
 }
 
 // Larger cast-offs. Each pile takes the next one, so none appears twice.
@@ -198,9 +196,11 @@ const relics: ((g: T.Group, r: Rand) => void)[] = [
     g.rotation.z = .55
   },
   g => { // Buckled bicycle wheel.
-    const tyre = new T.Mesh(new T.TorusGeometry(.26, .02, 8, 36), new T.MeshLambertMaterial({ color: '#232220' }))
-    tyre.position.y = .25
-    g.add(tyre)
+    for (const [size, thick, tone, metal] of [[.26, .019, '#2a2927', 0], [.236, .008, '#8b8c86', .7]] as const) {
+      const ring = new T.Mesh(new T.TorusGeometry(size, thick, 10, 56), new T.MeshStandardMaterial({ color: tone, metalness: metal, roughness: metal ? .42 : .85 }))
+      ring.position.y = .25
+      g.add(ring)
+    }
     for (let i = 0; i < 14; i++) rod(g, [0, .25, 0], [Math.cos(i * .449) * .24, .25 + Math.sin(i * .449) * .24, (i % 3) * .008], .002, '#8d8d86', 4)
     rod(g, [0, .25, -.03], [0, .25, .03], .02, '#77756c', 10)
     g.rotation.x = -.35
@@ -222,13 +222,12 @@ const relics: ((g: T.Group, r: Rand) => void)[] = [
       rod(g, [x, 0, z], [x, high, z], .085, tone, 18)
       rod(g, [x, high, z], [x, high + .012, z], .09, '#6c6b66', 18)
       rod(g, [x, high * .35, z], [x, high * .65, z], .0865, '#3f6b5e', 18)
+      openTin(g, x, high + .012, z, tone)
     }
-    rod(g, [.1, .004, .19], [.1, .007, .19], .12, '#3f6b5e', 14)
+    spill(g, .1, .2, '#3f6b5e')
   },
-  g => { // Slashed mattress roll.
-    rod(g, [-.3, .13, 0], [.3, .13, 0], .13, '#b9ad94', 20)
-    for (const x of [-.18, .02, .2]) rod(g, [x, .13, 0], [x + .045, .13, 0], .132, '#7a5560', 20)
-    for (const s of [-1, 1]) rod(g, [s * .3, .13, 0], [s * .31, .13, 0], .1, '#d8d0bc', 16)
+  (g, r) => { // A rolled mattress.
+    mattressRoll(g, r)
     g.rotation.y = .4
   },
   g => { // Split wooden crate.
@@ -261,7 +260,7 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
   if (refuse === 'paper' || refuse === 'household') for (let i = 0; i < (refuse === 'paper' ? 3 : 1); i++) {
     const size = .22 + random() * .2, high = size * (.45 + random() * .5)
     // A used carton left with its flaps sprung.
-    const made = usedCarton(size, high, size * .8, Math.floor(random() * 40), { open: .9 + random() * 1.4, dirt: 2 })
+    const made = usedCarton(size, high, size * .8, Math.floor(random() * 40), { open: .9 + random() * 1.4, dirt: 1 })
     made.position.set(.16 + random() * depth * .4, random() * .06, spread() * .7)
     made.rotation.set((random() - .5) * .6, random() * 3, (random() - .5) * .6)
     g.add(made)
@@ -273,16 +272,26 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
     made.scale.set(size * (.75 + random() * .6), size * (.3 + random() * .85), size * (.75 + random() * .6))
     settle(made)
     made.rotation.set((random() - .5) * 1.1, random() * 6.3, (random() - .5) * 1.1)
+    // Full bags still stand with their necks tied; the slumped ones have burst.
+    if (made.scale.y > .55 && i % 3 !== 2) tieBag(g, made, random)
   }
   for (let i = 0; i < Math.round(length * mix.sacks); i++) {
     const full = bag(g, 'sack', pick(['#d8d3c6', '#b6a88a', '#98968a'], random))
-    full.scale.setScalar(.65 + random() * .6)
+    full.scale.setScalar(.55 + random() * .4)
     full.position.set(.18 + random() * .12, -.02, spread() * .85)
     full.rotation.set((random() - .5) * .3, random() * 6.3, random() < .3 ? 1.35 : (random() - .5) * .3)
     if (full.rotation.z > 1) full.position.y = .14
   }
+  if (refuse === 'builder') {
+    const spoil = new T.Group()
+    mortarHeap(spoil, Math.min(.24, depth * .5))
+    spoil.position.set(.24, 0, -length * .22)
+    g.add(spoil)
+  }
   const relic = new T.Group()
-  relics[next++ % relics.length](relic, random)
+  // A builder's tip is mostly spoil: its one large thing is always the paint tins.
+  const turn = next++
+  relics[refuse === 'builder' ? 4 : turn % relics.length](relic, random)
   const stand = new T.Group()
   stand.add(relic)
   stand.position.set(.22 + random() * .12, .01, spread() * .5)
@@ -291,7 +300,7 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
   // Each tip leans to its own few kinds of refuse.
   const items = mix.items.map(([name, n]) => [name, n * (.15 + random() * 1.9)] as const)
   const total = items.reduce((sum, [, n]) => sum + n, 0)
-  for (let i = 0; i < Math.round(length * total * .9); i++) {
+  for (let i = 0; i < Math.round(length * total * (refuse === 'builder' ? 1.4 : .9)); i++) {
     let at = random() * total
     const [name] = items.find(([, n]) => (at -= n) < 0) ?? items[0]
     const thing = new T.Group()

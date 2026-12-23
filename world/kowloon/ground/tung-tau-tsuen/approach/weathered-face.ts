@@ -38,8 +38,28 @@ function pictures() {
       c.fillRect(r() * 256, r() * 256, 1 + r() * 5, 1 + r() * 3)
     }
   })
+  // The slab edge is rough cast concrete: blotched, damp along its underside, broken and rusty in places.
+  const slab = canvasMap(1024, 32, c => {
+    c.fillStyle = '#57534a'
+    c.fillRect(0, 0, 1024, 32)
+    for (let i = 0; i < 1500; i++) {
+      c.fillStyle = r() < .6 ? 'rgba(20,17,13,' + r() * .45 + ')' : 'rgba(168,160,140,' + r() * .3 + ')'
+      c.fillRect(r() * 1024, r() * 32, 1 + r() * r() * 34, 1 + r() * r() * 12)
+    }
+    const damp = c.createLinearGradient(0, 12, 0, 32)
+    damp.addColorStop(0, '#14110c00')
+    damp.addColorStop(1, '#14110cc0')
+    c.fillStyle = damp
+    c.fillRect(0, 12, 1024, 20)
+    for (let i = 0; i < 26; i++) {
+      c.fillStyle = i % 3 ? '#2a251d' : '#6e4a30'
+      c.beginPath()
+      c.ellipse(r() * 1024, i % 2 ? 32 : r() * 32, 3 + r() * 20, 2 + r() * 9, 0, 0, 6.3)
+      c.fill()
+    }
+  })
   return shared = {
-    bands: new T.MeshLambertMaterial({ color: '#77736a' }),
+    bands: new T.MeshLambertMaterial({ map: slab }),
     runs: [run(), run(), run()],
     patches: [patch('168,162,146'), patch('74,70,62'), patch('128,108,88')],
   }
@@ -66,5 +86,9 @@ export function weatherFace(face: T.Object3D, length: number, height: number, pi
   if (!sills.length) return
   // Each floor slab shows as a slightly proud line under the next row of windows.
   const first = Math.min(...sills.map(s => s.y))
-  for (let y = first - .45; y < height - .3; y += pitch) box(face, [0, y, .009], [length, .085, .018], bands)
+  for (let y = first - .45; y < height - .3; y += pitch) {
+    // One picture covers six metres; each floor starts somewhere else along it.
+    const uv = box(face, [0, y, .009], [length, .085, .018], bands).geometry.attributes.uv, shift = r()
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * length / 6 + shift)
+  }
 }

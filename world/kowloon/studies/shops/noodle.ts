@@ -11,6 +11,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { grimy, floured } from './flour-wear'
 import { weave } from '../../../../components/household/cloth'
 import { doughTrough } from '../../../../components/props/dough-trough'
+import { gather, heap, nest } from './noodle-parts/strands'
 import { trayRack } from './noodle-parts/trays'
 import { parcel } from './noodle-parts/parcel'
 import { storeTin } from './noodle-parts/tin'
@@ -24,6 +25,7 @@ import { bag } from './crumple'
 import { bobbed } from './child'
 import { loadRotaryPhone, rotaryPhone } from './noodle2/rotary'
 import { loadMaker, marks, wear } from './noodle2/man'
+import { noodleDay } from './noodle-day'
 import { loadToddler, toddler, type Toddler } from './noodle2-child'
 import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
 import { wallFan } from '../../../../components/household/wall-fan'
@@ -121,70 +123,6 @@ function fold(g: T.Object3D, x: number, y: number, z: number, w: number, h: numb
   sheet.flatShading = true
   sheet.roughness = .26
   return place(g, new T.Mesh(shape, sheet), x, y, z)
-}
-
-// Loose yellow noodles lying in a heap: many short strands, thicker towards the middle.
-let strands: { geometry: T.BufferGeometry, material: T.Material } | undefined
-function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number) {
-  // One curled length, a loop and a tail, so a pile of them tangles like fresh noodles.
-  strands ??= { geometry: new T.TubeGeometry(new T.CatmullRomCurve3([[-.052, 0, -.004], [-.03, .004, .022], [-.004, .007, .012], [-.012, .003, -.014], [.008, -.001, -.022], [.022, .005, .004], [.036, .002, .02], [.052, 0, .006]].map(p => new T.Vector3(...p))), 18, .0019, 3), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }) }
-  const r = random(seed), mesh = new T.InstancedMesh(strands.geometry, strands.material, count)
-  const at = new T.Object3D(), tone = new T.Color()
-  for (let i = 0; i < count; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r())
-    at.position.set(Math.cos(a) * d * rx, .006 + r() * tall * (1 - d * d), Math.sin(a) * d * rz)
-    at.rotation.set((r() - .5) * .8, r() * Math.PI * 2, (r() - .5) * .8)
-    at.updateMatrix()
-    mesh.setMatrixAt(i, at.matrix)
-    mesh.setColorAt(i, tone.setHSL(.106 + r() * .014, .74, .46 + r() * .26))
-  }
-  mesh.name = 'heap'
-  // Instanced and moving parts stay out of the lane's geometry bake.
-  mesh.userData.live = true
-  place(g, mesh, x, y, z)
-}
-
-// A coiled nest of fresh noodles: curled loops of strand piled into a low dome.
-let loops: { geometry: T.BufferGeometry, material: T.Material } | undefined
-function nest(g: T.Object3D, x: number, y: number, z: number, radius: number, seed: number, strands = 1300) {
-  loops ??= { geometry: new T.TorusGeometry(.019, .0015, 3, 12, Math.PI * 1.5), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .65 }) }
-  const r = random(seed + 500), mesh = new T.InstancedMesh(loops.geometry, loops.material, strands), at = new T.Object3D(), tone = new T.Color()
-  for (let i = 0; i < mesh.count; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * radius * .85, top = radius * .95 * (1 - (d / radius) ** 2)
-    at.position.set(Math.cos(a) * d, .008 + r() * top, Math.sin(a) * d)
-    at.rotation.set(Math.PI / 2 + (r() - .5) * 1.2, (r() - .5) * 1.2, r() * Math.PI * 2)
-    at.scale.setScalar(.7 + r() * .6)
-    at.updateMatrix()
-    mesh.setMatrixAt(i, at.matrix)
-    mesh.setColorAt(i, tone.setHSL(.102 + r() * .012, .85, .4 + r() * .18))
-  }
-  mesh.userData.live = true
-  return place(g, mesh, x, y, z)
-}
-
-// All the loose heaps under one name become one instanced mesh, their strands taken in turn so that drawing only
-// the first half thins every heap alike.
-function gather(g: T.Object3D) {
-  const found = new Map<string, T.InstancedMesh[]>()
-  for (const child of g.children) if (child instanceof T.InstancedMesh && child.name === 'heap') {
-    const id = child.userData.doc ?? ''
-    found.set(id, [...found.get(id) ?? [], child])
-  }
-  const matrix = new T.Matrix4(), tone = new T.Color()
-  for (const [id, heaps] of found) {
-    const one = new T.InstancedMesh(heaps[0].geometry, heaps[0].material, heaps.reduce((n, h) => n + h.count, 0))
-    for (let i = 0, at = 0; at < one.count; i++) for (const part of heaps) {
-      if (i >= part.count) continue
-      part.getMatrixAt(i, matrix)
-      part.getColorAt(i, tone)
-      part.updateMatrix()
-      one.setMatrixAt(at, matrix.premultiply(part.matrix))
-      one.setColorAt(at++, tone)
-    }
-    one.userData = { live: true, doc: id }
-    g.add(one)
-    for (const part of heaps) g.remove(part)
-  }
 }
 
 // The sheeting roller: two cast side frames, steel rolls and guide bars, a gear train and a floured feed board.
@@ -286,7 +224,12 @@ function soil(model: T.Object3D, colour: string, seed: number) {
   })
 }
 
-function cast(g: T.Group) {
+function cast(shop: T.Group) {
+  // The three and what they handle move together, out of the room's bake.
+  const g = new T.Group()
+  g.name = 'noodle-crew'
+  g.userData.live = true
+  shop.add(g)
   const hand = new T.Vector3()
   const pose = (who: ReturnType<typeof person> | Toddler, x: number, z: number, yaw: number, lean: number, nod: number, hands: [number, number, number][]) => {
     who.model.position.set(x, 0, z)
@@ -313,8 +256,6 @@ function cast(g: T.Group) {
   maker.model.traverse(part => {
     if (part instanceof T.Mesh && part.morphTargetDictionary && 'blink' in part.morphTargetDictionary) part.morphTargetInfluences![part.morphTargetDictionary.blink] = .16
   })
-  const parcel = place(g, new T.Mesh(new RoundedBoxGeometry(.15, .1, .2, 4, .045), plaster('#a67f4e', 76, .5)), .76, .945, -2.1, .2)
-  tag(parcel, 'shop-noodle-packets')
   // A child helping at the back bench, about 1.2 m.
   const helper = helperWoman() as unknown as ReturnType<typeof person>
   tag(helper.model, 'shop-noodle-helper').userData.live = true
@@ -331,17 +272,26 @@ function cast(g: T.Group) {
   child.bones.armR.rotation.set(.06, 0, .14)
   child.bones.elbowR.rotation.set(.25, 0, 0)
 
-  // These three figures stay at the bench. One generous envelope per figure
-  // covers their reach and facial poses, including in reflection cameras.
-  for (const { model } of [maker, helper, child]) {
-    model.updateWorldMatrix(true, true)
-    const bounds = new T.Sphere(new T.Vector3(0, .9, 0), 1.65).applyMatrix4(model.matrixWorld)
-    model.traverse(part => {
-      if (!(part instanceof T.SkinnedMesh)) return
-      part.boundingSphere = bounds.clone().applyMatrix4(part.matrixWorld.clone().invert())
-      part.frustumCulled = true
-    })
-  }
+  const day = noodleDay(g, { maker, helper, child }, {
+    nest: () => {
+      const made = new T.Group()
+      nest(made, 0, 0, 0, .065, 11)
+      return made
+    },
+    paper: new T.MeshStandardMaterial({ color: '#a67f4e', roughness: .9, side: T.DoubleSide }),
+    twine: new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 }),
+    wood: reclaimed(2),
+  })
+  g.userData.day = day
+  // They stay about the table and the trough. One envelope covers everywhere each of them reaches,
+  // including in reflection cameras.
+  g.updateWorldMatrix(true, true)
+  const room = new T.Sphere(new T.Vector3(0, .9, -2.3), 2.7).applyMatrix4(g.matrixWorld)
+  for (const { model } of [maker, helper, child]) model.traverse(part => {
+    if (!(part instanceof T.SkinnedMesh)) return
+    part.boundingSphere = room.clone().applyMatrix4(part.matrixWorld.clone().invert())
+    part.frustumCulled = true
+  })
 }
 
 // A sleeve or trouser leg that bends smoothly through its joints and narrows towards the end.

@@ -194,6 +194,17 @@ to 23 ms, measured by switching it on and off inside one page while other jobs
 kept the computer busy. A later step the same day took that spot's view from
 about 1,200 draws to 770 and its reflection from 1,170 to 1,000.
 
+Hanging cloth is judged like any other mesh, on every graphics setting. Its
+points move, so the cloth code states a box that holds every place they can
+reach and marks the geometry with `userData.boxHoldsMotion`
+(`boxTheMotion` in `engine/cloth.ts`). A mesh whose shape is rewritten while
+the game runs (`geometry.userData.live`) and that states no such box is always
+drawn when Three has it in view, as cloth was before. Hidden cloth was 685 of
+2,262 draws a frame at the start of the street. On 2026-12-24 hiding it took
+13% off a frame's script time standing there and 15% walking, with no pixel
+changed. All 316 pieces were thrown to their limits: 97.7 million points
+checked, none outside its box.
+
 The build changes one habit of the Three.js renderer (`tools/three-patch.ts`,
 added in `vite.config.ts`). Three.js sends every lamp to a shader again each
 time drawing switches to that shader. The build makes it send them once per

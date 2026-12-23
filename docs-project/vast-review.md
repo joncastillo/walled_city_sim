@@ -112,3 +112,34 @@ No database login: every line below still needs its score, note and image record
 | --- | --- | --- |
 | road-grocer-tins | 80.0% | No change: printed tins and packets are crisp, rimmed, stacked and seated on the shelves; same-size stacks look very tidy |
 | road-grocer-walls | 78.0% | No change: peeling two-tone plaster, timber skirting, tiled floor and calendar hold up close; wall joints are very straight |
+| road-herbalist-counter | 80.0% | Flat white squares and box sticks replaced with creased, curled wrapping paper and a measure of twigs, root slices and berries |
+| road-herbalist-counter-jars | 79.0% | Pitted-looking lids replaced with painted tin lids; loose pieces break up the top of each fill; fill sides are still painted |
+| road-herbalist-jars | 81.0% | Faceted porcelain jars rounded, labels follow the belly, and boards and jars stop short of the drawer cabinet |
+| road-herbalist-walls | 76.0% | Linings now reach the ceiling, closing the gap along the top; a lighting step still shows in the back corner above the cabinet (not fixed) |
+| road-medicine-cabinet | 83.0% | Corrected three drawer slips (ge gen, gou qi, yuan zhi) and the huang qi jar label to traditional forms; drawers, holders and rings read well |
+| road-raised-shutter | 80.0% | No change: ribbed curtain, bottom rail, grips and guides hold up from below; no coiled drum is visible |
+| road-knocked-opening | 70.0% | Jambs now show mortar and brick ends with thicker, continuous torn render; lumps are still angular and the panes plain |
+| road-ledge-cat | 76.0% | Separate spheres replaced with one smooth skin with tabby bars, closed eyes, ears, paws and tail; set back clear of the cage bars |
+| road-hung-bags | 79.0% | Faceted lathe sack now has a smooth outline, film creases, rounder handles and more gloss |
+| road-kerb | 78.0% | No change: separate granite stones with rounded edges, settled slightly, with gutter silt; arrises show little chipping |
+| road-lamp-post | 80.0% | Base moved clear of the guard rail, paint laid by height, and the flat day-time glass is now a ribbed refractor bowl |
+| road-lane-markings | 74.0% | No change: dashes have chipped edges, cracks and asphalt showing through; extra wheel wear was tried and dropped as it did not show |
+| road-litter-bag | 79.0% | Removed the hard shading seam down the refuse sack |
+| road-litter-newsprint | 77.0% | Random grey blocks in the press photo replaced with a screened street picture |
+| road-litter-redbox | 80.0% | No change: crushed lid, printed face, open flap and crisp lettering on an invented brand |
+| road-litter-scraps | 73.0% | No change: creased, torn wrappers lie on the floor; torn edges are thin and saw-toothed up close |
+| road-loose-bricks | 77.0% | Even row broken into uneven heaps with half bricks, crumbs and thinner, darker mortar |
+| road-no-trespass | 80.0% | No change: torn-edged bilingual sheet with pins reads cleanly on the board |
+| road-notice-board | 82.0% | No change: peeling steel board, hood, screws and both sheets hold up close |
+| road-painted-number | 80.0% | No change: brushed number with runs and pitted paint, clear of the post |
+| road-passage-cables | 77.0% | No change: cable bundle on wall arms with strap, tape, connection box and spare coil holds up |
+| road-passage-crossbar | 79.0% | Flat rag cards replaced with frayed, folded strips thrown over the angle, woven and grimed |
+| road-passage-door | 84.0% | No change: welded sheet door in bolted angle frame with hinges, hasp, lock, mail box and sill |
+| road-passage-floor | 76.0% | No change: damp patches, gully and covers read well; the slab itself is very flat |
+| road-passage-ledge | 79.0% | No change: chipped ledge with drip nib, spalls, rusted bars and staining holds up |
+| road-passage-mouth | 74.0% | Oversized dark render flakes shrunk so the bonded brickwork at the foot reads |
+| road-passage-pipes | 81.0% | No change: rusted and galvanised runs with sockets, bends and hangers hold up close |
+| road-passage-post | 79.0% | No change: tube prop with foot plate, plug, clips and insulator reads well |
+| road-passage-riser | 76.0% | No change: riser with sockets, saddles and branches; seen mostly from far below |
+| road-passage-shutter | 79.0% | No change: slatted shutter in guides with drum box, handle and hasp |
+| road-passage-upper-walls | 77.0% | Flat pale floor-slab strips replaced with stained, damp, broken concrete edges |

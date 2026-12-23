@@ -703,7 +703,13 @@ export function scrap(kind: Scrap, seed: number) {
     rod(g, [.045, .032, 0], [.08, .032, 0], .021, glass, 12)
     rod(g, [.08, .032, 0], [.13, .032, 0], .011, glass, 10)
     rod(g, [-.06, .032, 0], [.01, .032, 0], .0328, one(s.wrapper), 14)
-  } else if (kind === 'stick') rod(g, [-.09 - r() * .12, .008, 0], [.09 + r() * .12, .008, (r() - .5) * .03], .005 + r() * .006, one(['#a8854e', '#c0b394', '#7d6a48']), 6)
+  } else if (kind === 'stick') {
+    // A thrown-away chopstick or a split sliver of bamboo, chopstick sized.
+    const half = .05 + r() * .06, thick = .0018 + r() * .0016, tone = one(['#8a6c40', '#948a70', '#5f5138'])
+    const bend = (r() - .5) * .012
+    rod(g, [-half, thick, 0], [0, thick, bend], thick, tone, 6)
+    rod(g, [0, thick, bend], [half, thick, bend * .4], thick * .75, tone, 6)
+  }
   else for (let i = 0; i < 16; i++) {
     const bit = new T.Mesh(new T.DodecahedronGeometry(.004 + r() * r() * .016), one([...s.paper, ...s.card]))
     bit.position.set((r() - .5) * .22, .006, (r() - .5) * .22); bit.rotation.set(r() * 3, r() * 3, r() * 3); bit.scale.y = .45

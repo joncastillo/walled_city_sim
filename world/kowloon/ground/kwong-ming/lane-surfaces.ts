@@ -1,6 +1,6 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
-import { wornSill, stoneFinish } from '../../../../components/props/worn-stone'
+import { rubble, wornSill, stoneFinish } from '../../../../components/props/worn-stone'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { weather } from '../../../../materials/weathering'
@@ -121,11 +121,41 @@ function threshold(o: T.Group) {
     c.strokeStyle = 'rgba(30,24,16,.8)'; c.lineWidth = 9; c.beginPath(); c.moveTo(w * .46, h * .17); c.lineTo(w * .99, h * .88); c.stroke()
   })
   // Broken mortar and grit lie at the foot, and loose stone against the wall.
-  const rubble = random(483)
-  for (let i = 0; i < 46; i++) { const k = rubble(); box(o, [-.34 + rubble() * .8, .02 + k * k * .09 * (i % 3 ? .3 : 1), .14 + rubble() * .1], [.02 + rubble() * .07, .012 + rubble() * .035, .02 + rubble() * .05], ['#4a4036', '#6b6055', '#37302a'][i % 3]).rotation.set(rubble(), rubble() * 3, rubble()) }
+  const spoil = random(483)
+  for (let i = 0; i < 40; i++) {
+    const k = spoil(), lump = rubble(.008 + spoil() * spoil() * .045, 1 + i % 12, stoneFinish(['#5c5245', '#6b6055', '#4a4238'][i % 3], .9))
+    lump.position.set(-.34 + spoil() * .8, lump.userData.sink + (i % 3 ? 0 : k * k * .03), .2 + spoil() * .09)
+    lump.rotation.set(spoil() * .5, spoil() * 6, spoil() * .5)
+    o.add(lump)
+  }
+  // Fragments of the old stone nosing still set in the treads, polished pale, fading into the dark.
+  for (let i = 0; i < 5; i++) {
+    const fit = 1.16 - i * .07, y = .13 * (i + 1), z = -.22 * i - .2, edge = random(520 + i)
+    const tone = new T.Color('#c4b69e').multiplyScalar(Math.max(.3, 1 - i * .13))
+    const stone = stoneFinish('#' + tone.getHexString(), .5)
+    for (let x = -.31; x < .27;) {
+      const long = .12 + edge() * .2, wide = Math.min(long, .31 - x) - .012
+      const nose = wornSill(wide * fit, .026, .07, i * 11 + Math.round(x * 40), stone)
+      nose.rotation.y = Math.PI
+      nose.position.set((x + wide / 2) * fit - .011 * i * i, y - .02 - edge() * .004, z + .04)
+      steps.add(nose)
+      x += long
+    }
+  }
+  // An iron pipe handrail on three cranked brackets follows the flight into the well.
+  const rail = new T.MeshStandardMaterial({ color: '#8a7a66', metalness: .6, roughness: .32 })
+  const foot: [number, number, number] = [.37, .8, .19], head: [number, number, number] = [.02, 1.62, .19]
+  rod(o, foot, head, .017, rail, 12)
+  for (const k of [.06, .5, .94]) {
+    const at = foot.map((v, j) => v + (head[j] - v) * k) as [number, number, number]
+    const wallAt: [number, number, number] = [at[0] + .045, at[1] - .045, .03]
+    rod(o, [at[0], at[1] - .012, at[2]], [wallAt[0], wallAt[1], at[2]], .007, rail, 8)
+    rod(o, [wallAt[0], wallAt[1], at[2]], wallAt, .007, rail, 8)
+    rod(o, wallAt, [wallAt[0], wallAt[1], .045], .025, rail, 12)
+  }
   rod(o, [-.46, 1.8, .2], [.16, 2.02, .12], .03, '#a9a28c')
   rod(o, [-.46, 1.87, .19], [.1, 2.05, .12], .011, '#77705e')
-  for (let i = 0; i < 26; i++) box(o, [-.12 + rubble() * .09, 1.92 + rubble() * .09 - (i % 4) * .02, .17 + rubble() * .04], [.012 + rubble() * .03, .006 + rubble() * .014, .006], ['#8c8170', '#6a2e20', '#3a332a'][i % 3]).rotation.z = rubble() * 3
+  for (let i = 0; i < 26; i++) box(o, [-.12 + spoil() * .09, 1.92 + spoil() * .09 - (i % 4) * .02, .17 + spoil() * .04], [.012 + spoil() * .03, .006 + spoil() * .014, .006], ['#8c8170', '#6a2e20', '#3a332a'][i % 3]).rotation.z = spoil() * 3
   for (const [x, len] of [[-.1, .2], [-.04, .13]]) wire(o, [[x, 1.93, .19], [x + .02, 1.93 - len * .5, .2], [x - .01, 1.93 - len, .19]], .003, '#5a5244')
   wire(o, [[-.3, 2.12, .1], [-.2, 1.9, .2], [-.27, 1.82, .2], [-.18, 1.73, .18]], .004, '#2a1c14')
   wire(o, [[-.46, 1.86, .2], [-.14, 1.94, .17], [.2, 2.08, .1]], .006, '#4a4034')
@@ -259,7 +289,12 @@ function lattice(o: T.Group) {
   o.add(screen)
   for (let i = 0; i < 34; i++) {
     const x = .15 + i * .011, top = 1.62 - i * .003 + r() * .09, z = .045 + (i % 2) * .012 + i * .004
-    wire(screen, [[x, .06 + r() * .05, z], [x + (r() - .5) * .025, .55, z + (r() - .5) * .016], [x + (r() - .5) * .028, 1.05, z], [x + (r() - .5) * .02, top, z]], .0038 + r() * .002, ['#3f3a2e', '#6f6854', '#26231d'][i % 3])
+    const radius = .0046 + r() * .0022, shade = ['#4a432f', '#7d7152', '#2d281d', '#665a3a'][i % 4]
+    const low: [number, number, number] = [x + (r() - .5) * .025, .4 + r() * .3, z + (r() - .5) * .016]
+    const high: [number, number, number] = [x + (r() - .5) * .028, .9 + r() * .35, z]
+    wire(screen, [[x, .06 + r() * .05, z], low, high, [x + (r() - .5) * .02, top, z]], radius, shade)
+    // Each split cane keeps the swollen rings of its joints.
+    for (const [nx, ny, nz] of [low, high]) rod(screen, [nx, ny - .006, nz], [nx, ny + .006, nz], radius * 1.5, '#8f825c', 7)
   }
   for (const [y, slope] of [[.36, .03], [.78, -.02], [1.2, .04], [1.46, -.03]]) {
     wire(screen, [[.14, y, .07], [.33, y + slope, .13], [.52, y + slope * .3, .2]], .0045, '#1f1d18')
@@ -303,6 +338,14 @@ function metalGate(o: T.Group) {
   })
   const pipe = new T.MeshStandardMaterial({ color: '#2c2e38', roughness: .35, metalness: .4 })
   for (const [from, to, radius] of [[.3, 2.3, .027], [.2, .52, .05], [.5, .55, .062]]) { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, to - from, 14), pipe); m.position.set(.2, (from + to) / 2, .025); post.add(m) }
+  // Galvanised clips and couplings hold the hose and pipe to the post.
+  const clip = new T.MeshStandardMaterial({ color: '#787d86', roughness: .38, metalness: .7 })
+  for (const [y, radius] of [[.34, .056], [.52, .066], [.82, .033], [1.38, .033], [1.96, .033]]) {
+    const band = new T.Mesh(new T.CylinderGeometry(radius, radius, .026, 14), clip)
+    band.position.set(.2, y, .025); post.add(band)
+    const lug = new T.Mesh(new T.BoxGeometry(.03, .02, .02), clip)
+    lug.position.set(.2 + radius, y, .025); post.add(lug)
+  }
   // Its own depth: the hoses keep their round and the silt heap stands a little way into the lane.
   post.scale.z = .5
   post.position.set(-.08, 0, .07)
@@ -334,6 +377,12 @@ function ironFrames(o: T.Group) {
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
+  }
+  // Sockets join the lengths and iron saddles hold the risers to the wall.
+  for (const x of [-.5, -.2, -.06]) for (const y of [1.02, 1.7, 2.3]) {
+    rod(o, [x, y - .028, .152], [x, y + .028, .152], .04, '#232b36', 12)
+    box(o, [x, y + .08, .135], [.11, .024, .06], '#3a302a')
+    for (const s of [-1, 1]) box(o, [x + s * .045, y + .08, .168], [.012, .012, .008], '#8a847a')
   }
   // Loose cable loops hang in the gaps and trail down the wall.
   for (let i = 0; i < 30; i++) {

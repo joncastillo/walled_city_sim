@@ -6,13 +6,13 @@ import { stage } from './open.mjs'
 
 const args = process.argv.slice(2), out = args.shift()
 const option = (name, value) => { const i = args.indexOf(name); return i < 0 ? value : args.splice(i, 2)[1] }
-const views = option('--views', 'body,hands').split(','), fps = +option('--fps', 15)
+const which = option('--stage', ''), views = option('--views', which ? 'front,table' : 'body,hands').split(','), fps = +option('--fps', 15)
 const spans = []
 for (let i = 0; i < args.length; i += 2) spans.push([+args[i], +args[i + 1]])
 const dir = out + '.frames'
 rmSync(dir, { recursive: true, force: true })
 mkdirSync(dir, { recursive: true })
-const { page, close } = await stage()
+const { page, close } = await stage('', which ? which + '-stage.html' : 'stage.html')
 try {
   let n = 0
   for (const [start, seconds] of spans) for (let k = 0; k < Math.round(seconds * fps); k++) {

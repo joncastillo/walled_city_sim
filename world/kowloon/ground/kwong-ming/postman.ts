@@ -1,4 +1,4 @@
-import { blockZ, westRecess } from './plan'
+import { westRecess } from './plan'
 import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
@@ -116,14 +116,15 @@ export function servicePassage(g:T.Group) {
   print.rotation.set(0,Math.PI/2,.02)
   g.add(tag(print, 'poster-new-year'))
   const bare=bareBlock(.55,.66,5)
-  bare.position.set(-.867,.74,blockZ)
+  // On the pier south of the door, under the print: the north pier is taken by a ribbed door.
+  bare.position.set(-.867,.74,westRecess.door+.79)
   bare.rotation.y=Math.PI/2
   g.add(tag(bare, 'lane-bare-block'))
   const cabinet = g.children.length
   // A distribution cabinet on legs projects past the return wall.
   box(g,[.764,1.38,-7.63],[.42,1.46,.71],cabinetFinish(.71,1.46,42))
-  cabinetStand(g,[.61,.91],-7.39,.06,.66,steel)
-  cabinetStand(g,[.61,.91],-7.89,.06,.66,steel)
+  cabinetStand(g,[.61,.91],-7.39,0,.66,steel)
+  cabinetStand(g,[.61,.91],-7.89,0,.66,steel)
   cabinetHardware(g,[.764,1.38,-7.63],{width:.42,height:1.46,depth:.71,door:.381},cabinetFinish(.39,.3,77),steel,rust)
   for(const x of [.61,.91]) {
     wire(g,[[x,2.05,-7.6],[x,2.28,-7.61],[1.24,2.68,-7.69]],.023)

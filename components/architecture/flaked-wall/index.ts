@@ -1,7 +1,10 @@
 import * as T from 'three'
+import { pastedPaper } from '../../signs/pasted-paper'
 import { random } from '../../../engine/objects'
 import { fuseBox } from '../../electrical/fuse-box'
 import { canvasMap } from '../../../materials/canvas-map'
+
+const print = '\u62db\u79df\u642c\u5c4b\u901a\u6e20\u88c1\u8863\u8a3a\u6240\u623f\u5c4b'
 
 // A stretch of wall whose pale paint is flaking over dark damp render, between a door post with its latch and a
 // run of drain pipe and fuse boxes (P34). It faces +z, 1 m wide and 1.45 m tall, centred on x = 0, y = 0.
@@ -57,12 +60,18 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     // Torn bills and the dark holes where fittings came away.
     const scrap = (x: number, y: number, w: number, h: number, tone: string) => {
       c.fillStyle = tone; c.beginPath()
-      for (let i = 0; i < 16; i++) {
-        const t = i / 16 * 4, side = Math.floor(t), u = t - side
-        const [px, py] = [[u, 0], [1, u], [1 - u, 1], [0, 1 - u]][side]
-        c.lineTo(x + px * w + (q() - .5) * 9, y + py * h + (q() - .5) * 9)
+      // A rounded, ragged break rather than a cut square.
+      const turn = q() * 7
+      for (let i = 0; i < 40; i++) {
+        const a = i / 40 * 6.283, far = .5 + .11 * Math.sin(a * 3 + turn) + .08 * Math.sin(a * 7 + turn * 2) + (q() - .5) * .16
+        c.lineTo(x + w / 2 + Math.cos(a) * w * far, y + h / 2 + Math.sin(a) * h * far)
       }
       c.fill()
+      // Grit in the render that the loss lays bare.
+      for (let i = 0; i < w * h / 26; i++) {
+        c.fillStyle = q() < .7 ? 'rgba(120,116,106,.5)' : 'rgba(8,8,7,.6)'
+        c.fillRect(x + w * (.2 + q() * .6), y + h * (.2 + q() * .6), 1 + q() * 2.5, 1 + q() * 2)
+      }
     }
     scrap(180, 196, 92, 26, '#d8d6cf'); scrap(272, 184, 46, 42, '#2b2a28'); scrap(246, 228, 40, 22, '#3a3936'); scrap(196, 320, 46, 70, '#31302d')
     scrap(236, 352, 30, 30, '#1f1e1c'); scrap(128, 500, 16, 96, '#2c2b29'); scrap(150, 560, 26, 50, '#d2d0c8'); scrap(330, 420, 34, 52, '#c9c7bf')
@@ -73,13 +82,28 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
       for (let k = 0; k < 6; k++) { c.save(); c.translate(x0 + cx * 22 + (q() - .5) * 12, y0 + cy * 20 + (q() - .5) * 13); c.rotate((q() - .5) * (k % 2 ? .4 : 2.7)); c.fillRect(-5, -1, 4 + q() * 9, 1.5 + q() * 2); c.restore() }
     }
     // Where the bills were ripped hardest the dark render shows in a broken cluster.
-    for (let i = 0; i < 46; i++) { const a = q() * 7, d = q() * q(), x = 250 + Math.cos(a) * d * 130, y = 290 + Math.sin(a) * d * 120; scrap(x, y, 8 + q() * q() * 46, 8 + q() * q() * 34, q() < .75 ? 'rgba(30,29,27,.92)' : 'rgba(96,94,88,.9)') }
+    for (let i = 0; i < 46; i++) { const a = q() * 7, d = q() * q(), x = 250 + Math.cos(a) * d * 130, y = 290 + Math.sin(a) * d * 120; scrap(x, y, 8 + q() * q() * 46, 8 + q() * q() * 34, q() < .75 ? 'rgba(52,49,44,.86)' : 'rgba(106,103,95,.82)') }
     // Splashes and rubbing have blackened the foot and the margins.
     for (let i = 0; i < 260; i++) { const x = q() * W, y = H - q() * q() * H * .42, R = 3 + q() * q() * 30, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(30,28,24,' + (.35 + q() * .45) + ')'); g.addColorStop(1, 'rgba(30,28,24,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     for (let i = 0; i < 700; i++) { c.fillStyle = q() < .7 ? 'rgba(24,22,20,.6)' : 'rgba(238,236,228,.6)'; c.fillRect(q() * W, q() * H, 1 + q() * 5, 1 + q() * 4) }
   })
   const wall = new T.Mesh(new T.PlaneGeometry(1, 1.45), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .92 }))
   o.add(wall)
+  // The newest bills still stand off the wall, buckled and torn.
+  const q = random(seed + 2)
+  for (const [x, y, w, h] of [[-.2, .3, .15, .19], [.04, .34, .17, .12], [-.06, -.2, .13, .2], [.12, -.02, .12, .16], [-.22, -.04, .11, .15], [.1, -.34, .1, .17]]) {
+    const v = 150 + q() * 55 | 0
+    const bill = pastedPaper(w, h, seed + Math.round(x * 90 + y * 70), 'rgb(' + v + ',' + v + ',' + (v - 8) + ')', c => {
+      c.fillStyle = 'rgba(30,28,26,.55)'
+      c.font = 'bold 96px KaiTi,serif'
+      c.textAlign = 'center'
+      for (let col = 0; col < 3; col++) for (let row = 0; row < 5; row++)
+        if (q() > .3) c.fillText(print[Math.floor(q() * print.length)], 130 + col * 125, 130 + row * 115)
+    })
+    bill.position.set(x, y, .003 + q() * .002)
+    bill.rotation.z = (q() - .5) * .16
+    o.add(bill)
+  }
   const mat = (color: string, rough = .75) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
@@ -89,6 +113,11 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   const bar = (x: number, radius: number, z: number, from: number, to: number, m: T.Material) => {
     const part = new T.Mesh(new T.CylinderGeometry(radius, radius, to - from, 12), m)
     part.position.set(x, (from + to) / 2, z)
+    o.add(part)
+  }
+  const stud = (x: number, y: number, z: number, radius: number, m: T.Material) => {
+    const part = new T.Mesh(new T.SphereGeometry(radius, 8, 6), m)
+    part.position.set(x, y, z)
     o.add(part)
   }
   const post = mat('#55534e'), dark = mat('#1d1c1a'), pale = mat('#b8b6ae', .5), pipe = mat('#6e6c66', .5)

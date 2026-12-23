@@ -7,6 +7,7 @@ import { laneWindow, type LaneWindow } from '../../../../components/architecture
 import { frostedCasement } from '../../../../components/architecture/frosted-casement'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush } from './lane-surfaces'
+import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
 import { weather } from '../../../../materials/weathering'
 
@@ -107,28 +108,9 @@ function doorColumn(o: T.Group) {
 }
 
 function casement(o: T.Group) {
-  const grimed = canvasMap(128, 128, c => {
-    const r = random(91)
-    c.fillStyle = '#383a31'; c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 40; i++) { const x = r() * 128, y = r() * 128, R = 6 + r() * 34, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(10,10,6,.5)' : 'rgba(132,130,108,.3)'); g.addColorStop(1, 'rgba(40,40,30,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(8,8,6,' + r() * .35 + ')'; c.fillRect(r() * 128, r() * 90, 1 + r() * 3, 12 + r() * 60) }
-    for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.45)' : 'rgba(190,190,170,.25)'; c.fillRect(r() * 128, r() * 128, 1.5, 1.5) }
-  })
   // The studied steel casement (P13): the lowest light runs wide under a leaf swung out into the lane.
   const set = new T.Group()
   frostedCasement(set, { height: 1.42 })
-  // In the lane the glass takes little light: the open leaf is dim and the steel nearly black.
-  set.traverse(part => {
-    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
-    if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
-    const dim = m.clone()
-    if (m.emissiveMap) { const leaf = m.emissiveIntensity < .2; dim.color.multiplyScalar(.46); dim.emissiveIntensity *= .24
-      // The open leaf is seen from its grimed side, smooth and muddy.
-      if (leaf) { dim.map = grimed; dim.emissiveMap = null; dim.color.set('#ffffff'); dim.emissive.set('#000000') }
-    } else if (m.metalness > .2) dim.color.set('#151a14')
-    else dim.color.multiplyScalar(.45)
-    mesh.material = dim
-  })
   set.position.set(.14, -.68, .024)
   set.scale.z = .6
   o.add(set)
@@ -380,17 +362,21 @@ const noTrespass = (o: T.Group) => { backing(o, .5, .52, 0, 0, 209); paper(o, .3
 }, -.068, .2)
   wire(o, [[.118, -.168, .011], [.142, -.19, .013], [.152, -.212, .012], [.166, -.217, .011], [.157, -.196, .013], [.13, -.178, .012]], .0026, new T.MeshStandardMaterial({ color: '#e4e6de', emissive: '#8a8c84', roughness: .9 })) }
 
-const shopPanel = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => {
+const panelFace = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => {
   const g = c.createRadialGradient(60, 300, 20, 150, 420, 560)
   g.addColorStop(0, '#ff9a22'); g.addColorStop(.42, '#b45514'); g.addColorStop(1, '#2e1006')
   c.fillStyle = g; c.fillRect(0, 0, W, H)
   const red = '#8c0d08'
-  ;[...'\u{8001}\u{9999}\u{9f4b}\u{58eb}\u{591a}'].forEach((t, i) => ink(c, t, 118, 90 + i * 190, 170, r, red, 9))
-  ;[...'\u{9999}\u{7159}\u{6c7d}\u{6c34}\u{5564}\u{9152}\u{9ebb}\u{96c0}\u{79df}\u{8cc3}'].forEach((t, i) => ink(c, t, 270, 70 + i * 82, 74, r, red, 3))
-  ;[...'\u{8def}\u{724c}'].forEach((t, i) => ink(c, t, 392, 560 + i * 130, 108, r, red, 5))
+  ;[...'\u{8001}\u{9999}\u{9f4b}\u{58eb}\u{591a}'].forEach((t, i) => ink(c, t, 106, 104 + i * 180, 148, r, red, 9))
+  ;[...'\u{9999}\u{7159}\u{6c7d}\u{6c34}\u{5564}\u{9152}\u{9ebb}\u{96c0}\u{79df}\u{8cc3}'].forEach((t, i) => ink(c, t, 241, 72 + i * 86, 72, r, red, 3))
+  ;[...'\u{8def}\u{724c}'].forEach((t, i) => ink(c, t, 330, 610 + i * 120, 88, r, red, 5))
   age(c, W, H, r, 200, 'rgba(50,22,6,.1)')
 }, .03, '#2a130a', 0, .3)
-
+// The lit panel in its steel case.
+function shopPanel(o: T.Group) {
+  panelFace(o)
+  lightboxCase(o, .44, 1.02, .05)
+}
 
 // Stencil-thin brush writing on a grimy wall, set out in the cutout's 615 by 655 pixels.
 const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => {
@@ -424,7 +410,7 @@ function letterBoxes(o: T.Group) {
     // Rubbed pale where shoulders brush past above the boxes.
     const rub = c.createRadialGradient(34, 190, 4, 34, 190, 110); rub.addColorStop(0, 'rgba(170,170,192,.45)'); rub.addColorStop(1, 'rgba(170,170,192,0)'); c.fillStyle = rub; c.fillRect(0, 70, 128, 240)
   })
-  const back = new T.Mesh(new T.BoxGeometry(.37, 1.7, .012), new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8 }))
+  const back = new T.Mesh(new T.BoxGeometry(.37, 1.7, .012), new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
   back.position.set(.03, 0, -.006); o.add(back)
   const set = new T.Group(); set.scale.x = 1.25; o.add(set)
   letterBoxParts(set, { label: '17\u{865f}' })
@@ -441,7 +427,7 @@ function letterBoxes(o: T.Group) {
 export const studySpots = {
   notice1: { side: -1, face: 1.5, y: 1.62, z: warningZ, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
-  shopPanel: { side: 1, face: .97, y: 1.7, z: -.3, build: shopPanel },
+  shopPanel: { side: 1, face: .97, y: 1.7, z: -.3, build: shopPanel, proud: .08 },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
   window1: { side: -1, face: 1.5, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), wall: true },

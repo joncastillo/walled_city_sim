@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, random, rod, wire } from '../../../engine/objects'
 import { corrugatedSheet } from '../corrugated-sheet'
 import { canvasMap } from '../../../materials/canvas-map'
+import { timberBoard } from '../../signs/timber-board'
 
 // A corrugated roller shutter with an expanding scissor gate drawn part way across it, and the shop's painted
 // boards above and beside it (P04). It faces +z, stands on y = 0 and is centred on x = 0.
@@ -135,7 +136,8 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   // Against a lane wall there is only room for the name board over the door and the tall one on the jamb.
   if (compact) {
     painted(o, sign, .76, .36, .17, height + .24, .12, '#c0201a', seed + 3, 0, 'sign')
-    painted(o, board, .14, 1.36, width / 2 + .15, 1.2, .08, '#181614', seed + 4, 0, 'board')
+    const jamb = timberBoard({ text: board, width: .15, height: 1.34, seed: seed + 4 })
+    jamb.name = 'board'; jamb.position.set(width / 2 + .15, 1.2, .08); o.add(jamb)
     painted(o, neighbour, .32, .38, left + .04, height + .24, .13, '#161514', seed + 6, .04)
     // A striped canvas flap hangs between the two boards, over a dark cloth knotted to the head of the shutter.
     const mid = -width / 2 - .02

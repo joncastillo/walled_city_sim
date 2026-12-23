@@ -1,0 +1,53 @@
+// Only the noodle workshop and its three people, for filming their motion (film.mjs --stage noodle).
+import * as T from 'three'
+import { noodleFigures, noodleWorks } from '../../world/kowloon/studies/shops/noodle'
+import { loadRubbish } from '../../components/props/rubbish'
+
+async function open() {
+  await noodleFigures()
+  await loadRubbish()
+  const scene = new T.Scene()
+  scene.background = new T.Color('#20180f')
+  const { group } = noodleWorks()
+  scene.add(group)
+  scene.add(new T.HemisphereLight('#fff1d8', '#3a2c20', 1.1))
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  renderer.setSize(400, 400)
+  document.body.append(renderer.domElement)
+  const camera = new T.PerspectiveCamera(50, 1, .05, 30)
+  const day = group.getObjectByName('noodle-crew')!.userData.day as { duration: number, seek(t: number): string } | undefined
+  // [from, to, lens] in the workshop's own metres: the open front faces +z.
+  const VIEWS = {
+    front: [[.05, 1.55, .55], [-.1, .85, -2.4], 50], table: [[-.55, 1.75, -.75], [.85, .95, -2.25], 46],
+    maker: [[.35, 1.5, -1.05], [.55, 1.15, -2.05], 46], helper: [[.15, 1.45, -2.45], [-1.1, .95, -3.55], 46],
+    child: [[1.0, 1.1, -.35], [.05, .8, -1.15], 46], side: [[-1.5, 1.5, -1.6], [.5, .9, -1.9], 55],
+    top: [[.02, 2.7, -1.2], [0, 0, -1.3], 50], give: [[-1.0, 1.35, -.9], [.15, .8, -1.45], 50],
+    bench: [[1.45, 1.75, -1.45], [.55, .92, -2.2], 46], hand: [[.9, 1.75, -1.7], [-.25, .9, -2.55], 52],
+  } as const
+  type View = keyof typeof VIEWS
+  function shot(time: number, view: View) {
+    day?.seek(time)
+    const [from, to, fov] = VIEWS[view]
+    camera.fov = fov
+    camera.position.set(...from)
+    camera.lookAt(...to)
+    camera.updateProjectionMatrix()
+    renderer.render(scene, camera)
+    return renderer.domElement
+  }
+  const sheet = document.createElement('canvas')
+  function pair(time: number, title: string, views: View[] = ['front', 'table']) {
+    sheet.width = 400 * views.length
+    sheet.height = 400
+    const c = sheet.getContext('2d')!
+    for (const [i, view] of views.entries()) c.drawImage(shot(time, view), i * 400, 0)
+    c.fillStyle = '#000a'
+    c.fillRect(0, 0, sheet.width, 24)
+    c.fillStyle = '#fff'
+    c.font = '15px sans-serif'
+    c.fillText(title, 8, 17)
+    return sheet.toDataURL('image/jpeg', .85)
+  }
+  Object.assign(window, { stage: { pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
+}
+open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })
