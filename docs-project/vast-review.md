@@ -99,3 +99,4 @@ No database login: every line below still needs its score, note and image record
 | shop-gas-cylinders | 80.0% | Turned bottles with foot ring, shoulder, guard collar and valve |
 | shop-water-drum | 80.0% | Open hooped blue drum with water in it |
 | shop-basins | 65.0% | No change: plain basins on floor and shelves, little wear |
+| shop-prep-table | 75.0% | Marbled raw cuts and a cleaver replace flat boxes; cuts still look alike |
