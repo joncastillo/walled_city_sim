@@ -2,10 +2,10 @@ import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 
-// The return exposes the short end of every tread to the lower flight.
+// Both flights expose the short ends of the treads toward the centre.
 // Keep the nosing and underside on the existing stair finish.
-export function returnTreads() {
-  const r = random(4862)
+export function flightTiles(ascending = false) {
+  const r = random(ascending ? 4906 : 4862)
   const map = canvasMap(768, 1024, c => {
     c.fillStyle = '#716c62'
     c.fillRect(0, 0, 768, 1024)
@@ -15,7 +15,7 @@ export function returnTreads() {
         const x = j * 16 + .4 + r() * .6, y = row + k * 16 + .4 + r() * .6
         const edge = Math.min(j, 33 - j, k + .6)
         const wear = Math.exp(-(((j - 16 - 2 * Math.sin(i)) / 8) ** 2))
-        const tone = 12 * wear + 163 + (r() - .5) * 24 - 55 * Math.exp(-edge / 2)
+        const tone = (ascending ? 21 : 12) * wear + 163 + (r() - .5) * 24 - 55 * Math.exp(-edge / 2)
         c.fillStyle = 'rgb(' + tone + ',' + (tone - 4) + ',' + (tone - 13) + ')'
         c.fillRect(x, y, 14.7, 14.7)
         c.fillStyle = '#f1e8cf65'
@@ -66,6 +66,19 @@ export function returnTreads() {
         c.fillStyle = dirt
         c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
       }
+      if (ascending && (i === 0 || i === 3 || i === 7)) {
+        const base = c.createRadialGradient(527, row + 64, 13, 527, row + 64, 41)
+        base.addColorStop(0, '#311f14bb')
+        base.addColorStop(.3, '#61301866')
+        base.addColorStop(1, '#63381900')
+        c.fillStyle = base
+        c.fillRect(480, row + 16, 64, 96)
+        for (let k = 2; k <= 5; k++) {
+          c.fillRect(494 + k, row + 16 * k, 44, 1.5)
+          c.fillRect(511, row + 16 * k, 1.8, 16)
+          c.fillRect(527, row + 16 * k, 1.7, 15)
+        }
+      }
       for (let k = 0; k < 8500; k++) {
         c.fillStyle = r() < .5 ? '#3a332724' : '#ece8d81c'
         c.fillRect(548 + r() * 220, row + r() * 128, .6 + r() * 2, .5 + r() * 2)
@@ -73,22 +86,23 @@ export function returnTreads() {
     }
   })
   const finish = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .53, roughness: .49 })
-  const riser = riserPaint()
+  const riser = ascending ? undefined : riserPaint()
   return (step: T.Mesh, i: number) => {
     const { position, normal } = step.geometry.attributes
     const { width, height, depth } = (step.geometry as T.BoxGeometry).parameters
     const indices = Array.from(step.geometry.index!.array)
-    const tread = (n: number) => normal.getY(n) > .5 || normal.getZ(n) < -.5
+    const tread = (n: number) => normal.getY(n) > .5 || (ascending ? normal.getZ(n) > .5 : normal.getZ(n) < -.5)
     const front = (n: number) => normal.getX(n) > .5
-    const panels = [indices.filter(tread), indices.filter(front)]
-    step.geometry.setIndex(indices.filter(n => !tread(n) && !front(n)))
+    const panels = [indices.filter(tread)]
+    if (riser) panels.push(indices.filter(front))
+    step.geometry.setIndex(indices.filter(n => !tread(n) && (!riser || !front(n))))
     step.geometry.clearGroups()
     for (const [kind, visible] of panels.entries()) {
       const corners = Array.from(new Set(visible))
       const surface = new T.BufferGeometry()
       const uv: number[] = []
       for (const n of corners) {
-        const x = .5 + position.getX(n) / width, y = .5 - position.getY(n) / height
+        const x = .5 + (ascending ? -1 : 1) * position.getX(n) / width, y = .5 - position.getY(n) / height
         const z = .5 + position.getZ(n) / depth, top = normal.getY(n) > .5
         if (kind) uv.push((1 + z * 542) / 544, 1 - (96 * i + 1 + 94 * y) / 768)
         else uv.push((top ? 1 + z * 542 : 560 + x * 164) / 768, 1 - (128 * i + 1 + 126 * (top ? x : y)) / 1024)
@@ -101,7 +115,7 @@ export function returnTreads() {
       surface.setIndex(visible.map(n => corners.indexOf(n)))
       const face = new T.Mesh(surface, kind ? riser : finish)
       face.position.copy(step.position)
-      face.name = (kind ? 'Return riser ' : 'Return tread ') + i
+      face.name = (ascending ? 'Ascending tread ' : kind ? 'Return riser ' : 'Return tread ') + i
       step.parent!.add(face)
     }
   }
