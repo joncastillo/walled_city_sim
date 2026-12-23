@@ -25,6 +25,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  tubelight: ({ add, rod, box, mid, size }) => {
+    const long = size.x >= size.z
+    for (const s of [-1, 1]) add(new T.BoxGeometry(long ? .035 : .07, .05, long ? .07 : .035), '#8f928a', mid.x + (long ? s * size.x / 2 : 0), mid.y, mid.z + (long ? 0 : s * size.z / 2), .5)
+    const x = mid.x + (long ? size.x * .42 : 0), z = mid.z + (long ? 0 : size.z * .42)
+    rod([[x, box.max.y - .01, z], [x + .07, box.max.y + .08, z + .02], [x + .02, box.max.y + .17, z + .07]], .006, '#1c1b19')
+    rod([[x, box.min.y, z], [x + .004, box.min.y - .3, z], [x, box.min.y - .46, z]], .0022, '#b8b09a')
+    add(new T.SphereGeometry(.013, 8, 6), '#8c3a2c', x, box.min.y - .47, z, .4)
+  },
   trayrack: ({ add, stain, box, mid, size }) => {
     const cloth = new T.PlaneGeometry(.24, .34, 8, 8), at = cloth.attributes.position
     for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) * 62) * .012 * (.6 - at.getY(i) * 2))
