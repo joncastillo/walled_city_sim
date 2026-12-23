@@ -32,6 +32,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'toilet-pan': [6, ({ add, rod, stain, floor }) => {
+    for (const t of toilets) {
+      const x = (t.west + t.east) / 2
+      rod([[x + .17, floor + 1.22, t.south - .15], [x + .172, floor + 1.1, t.south - .15]], .003, '#b9bcb6')
+      add(new T.CylinderGeometry(.016, .022, .09, 10), '#6e4a30', x + .172, floor + 1.06, t.south - .15, .6)
+      stain(x, floor + .007, t.south - .36, .78, .72, '#1c160c')
+    }
+  }],
   'toilet-drainpipe': [6, ({ add, stain, floor }) => {
     for (const h of [.35, 1.45, 2.4]) {
       add(new T.CylinderGeometry(.082, .082, .055, 16, 1, true), '#5a3218', stack.x, floor + h, stack.z, .7)
