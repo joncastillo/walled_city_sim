@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { living } from './live'
 import { dough, wood } from './things'
-import type { Clip } from '../people/clip'
+import { lookAt, type Clip } from '../people/clip'
 import type { PersonName } from '../people'
 import pinchL from './pinch-l-motion.json'
 import pinchR from './pinch-r-motion.json'
@@ -36,18 +36,26 @@ const ball = (r: number, material: T.Material, flat = 1) => {
   return m
 }
 
+// Everyone at the benches, so that two side by side can find each other. Which stretch of bench each is on also
+// sets when they run their part of the loop.
+const benches: { g: T.Object3D, head: T.Object3D }[] = []
+const stretchOf = (x: number) => Math.max(0, Math.floor((x - 2.5) / 1.1))
+
 // pace and offset keep neighbours from working as one.
 function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset: number) {
   return () => {
     const { g, self, motion, face, run } = living(who, { top }, clip)
     const { bones } = self
+    const me = { g, head: bones.head }
+    benches.push(me)
+    const other = new T.Vector3(), mine = new T.Vector3()
     const skin = ball(.042, dough, .22), filling = ball(.018, meat), parcel = ball(.03, dough, .8)
     const done = Array.from({ length: 6 }, () => ball(.028, dough, .75))
     g.add(skin, filling, parcel, ...done)
     const palm = handsOf(g, bones), L = new T.Vector3(), R = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
     run((clock, dt) => {
       // Each pair along the benches runs its own part of the loop, so they do not all stretch at once.
-      const time = clock + 17 * Math.max(0, Math.floor((g.position.x - 2.5) / 1.1))
+      const time = clock + 17 * stretchOf(g.position.x)
       let working = 0, u = 0, count = 0
       const now = motion.apply(time, (now, left, right) => {
         const t = now.t
@@ -72,7 +80,17 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
         }
       })
       const beat = now.beat, t = now.t
-      const talking = beat === 'chat' && t > 1.4 && t < 4.4
+      // The one who shares this stretch of bench.
+      const mate = benches.find(x => x !== me && x.g.parent === g.parent && stretchOf(x.g.position.x) === stretchOf(g.position.x) && x.g.position.distanceTo(g.position) < .8)
+      // They take it in turns to speak.
+      const first = !mate || g.position.x < mate.g.position.x
+      const talking = beat === 'chat' && t > (first ? 1.4 : 3.1) && t < (first ? 2.9 : 4.6)
+      const turned = beat === 'chat' && mate ? ease((t - .4) / .8) * ease((5.5 - t) / .7) : 0
+      if (turned) {
+        mate!.head.getWorldPosition(other)
+        const way = Math.sign(self.model.worldToLocal(mine.copy(other)).x)
+        bones.torso.rotateY(-.22 * way * turned)
+      }
       bones.torso.rotateX(.014 * Math.sin(time * 1.7 + offset))
       if (beat === 'chat' && !talking) bones.head.rotateX(-.08 * Math.max(0, Math.sin(t * 4.6)))
       // The head follows the hands from the bowl to the pinch.
@@ -80,6 +98,10 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
       self.close('L', working ? .42 : .25)
       self.close('R', working ? .45 + (u > 1.5 && u < 2.5 ? .2 * Math.abs(Math.sin((u - 1.5) * 19)) : 0) : .25)
       self.update(time, dt, beat === 'chat' ? .55 : .1)
+      if (turned) {
+        self.model.updateMatrixWorld(true)
+        lookAt(self, other, turned)
+      }
       if (talking) face({ aa: .3 * Math.max(0, Math.sin(time * 10)) * ease(Math.sin(time * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(time * 7)) })
       g.updateMatrixWorld(true)
       palm('L', L)
