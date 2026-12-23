@@ -349,6 +349,23 @@ def calendar(m):
     box((x, 1.79, .039), (.182, .016, .012), m['steel'], .003)
     for dx in (-.05, .05):
         rod((x + dx * 1.5, 1.79, .044), (x + dx * 1.5, 1.79, .049), .005, m['brass'], 10)
+    # A pencil hangs on its string from the clamp, for marking the days.
+    hang = [(x - .092, 1.792, .046), (x - .118, 1.74, .045), (x - .124, 1.66, .03), (x - .122, 1.585, .026), (x - .121, 1.55, .022)]
+    for a, b in zip(hang, hang[1:]):
+        rod(a, b, .0018, m['cord'], 6)
+    foot = hang[-1]
+    rod(foot, (x - .119, 1.456, .022), .0062, m['thermos'], 8)
+    rod((x - .119, 1.456, .022), (x - .1186, 1.436, .022), .0062, m['biscuit'], 8, .0016)
+    rod((x - .1186, 1.436, .022), (x - .1185, 1.429, .022), .0016, m['black'], 8, .0002)
+    rod((foot[0], foot[1] - .004, foot[2]), (foot[0], foot[1] + .008, foot[2]), .0068, m['steel'], 8)
+    # Yesterday's leaf, torn off and tucked behind the card.
+    for a, b, c, d in [((x + .088, 1.55, .006), (x + .158, 1.535, .012), (x + .172, 1.64, .02), (x + .098, 1.655, .006))]:
+        common.mesh('leaf', [a, b, c, d], [(0, 1, 2, 3)], finish=m['mount'])
+        for k in range(3):
+            t = .25 + k * .22
+            lerp = lambda p, q, f: tuple(p[n] + (q[n] - p[n]) * f for n in range(3))
+            left, right = lerp(a, d, t), lerp(b, c, t)
+            rod(tuple(v + (.0012 if n == 2 else 0) for n, v in enumerate(lerp(left, right, .2))), tuple(v + (.0012 if n == 2 else 0) for n, v in enumerate(lerp(left, right, .8 - k * .15))), .0022 if k == 1 else .0012, m['red' if k == 1 else 'black'], 5)
     rod((x - .05, 1.82, .006), (x, 1.87, .008), .0016, m['cord'])
     rod((x + .05, 1.82, .006), (x, 1.87, .008), .0016, m['cord'])
     rod((x, 1.87, .0), (x, 1.87, .02), .004, m['rust'])
