@@ -1,5 +1,7 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
+import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { tier } from '../../../engine/quality'
 import { estate, estateShops, road } from './road-plan'
 
@@ -299,7 +301,7 @@ function brush(c: CanvasRenderingContext2D, text: string, x: number, y: number, 
 // One podium shop front, 4 m by 3.2 m, after a photograph: its board as lettered there, and what stood in the opening.
 function copiedFront(which: (typeof estateShops)[number][1]) {
   const r = random(600 + which.length), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
-  return wide(512, 410, (c, k) => {
+  const map = wide(512, 410, (c, k) => {
     c.scale(k, k)
     const rect = (colour: string, x: number, y: number, w: number, h: number) => { c.fillStyle = colour; c.fillRect(x, y, w, h) }
     rect('#d8d2bf', 0, 0, 512, 410)
@@ -338,7 +340,55 @@ function copiedFront(which: (typeof estateShops)[number][1]) {
     rect('rgba(40,36,28,.3)', 30, 0, 2, 410); rect('rgba(40,36,28,.3)', 480, 0, 2, 410)
     rect('rgba(60,54,44,.35)', 0, 398, 512, 12)
     streak(c, r, 512, 410, 30)
+    // Sun and rain on the board: flecks lifted off the lettering, primer showing at the edges, rust under each screw.
+    for (let i = 0; i < 520; i++) rect(pick(['rgba(232,226,208,.5)', 'rgba(90,80,62,.25)']), 36 + r() * 438, 10 + r() * 73, 1 + r() * 2.4, 1 + r() * 1.6)
+    for (let i = 0; i < 46; i++) {
+      const x = 36 + r() * 440, y = r() < .5 ? 11 + r() * r() * 9 : 83 - r() * r() * 9
+      c.fillStyle = pick(['#8d877a', '#a39c8b', '#6e4a30'])
+      c.beginPath(); c.ellipse(x, y, 1 + r() * r() * 7, .8 + r() * 2.2, r() * .6, 0, 7); c.fill()
+    }
+    for (const [x, y] of screws) {
+      const drip = c.createLinearGradient(0, y, 0, y + 30)
+      drip.addColorStop(0, 'rgba(116,62,26,.7)'); drip.addColorStop(1, 'rgba(116,62,26,0)')
+      c.fillStyle = drip; c.fillRect(x - 1.6, y, 3.2, Math.min(30, 84 - y))
+    }
   })
+  // Brush strokes and grime of the painted surface, laid over the whole board once the picture arrives.
+  onceLoaded('signpaint', image => {
+    const canvas = map.image as HTMLCanvasElement, c = canvas.getContext('2d')!, k = canvas.width / 512
+    c.setTransform(k, 0, 0, k, 0, 0)
+    c.globalCompositeOperation = 'multiply'
+    c.drawImage(image, 0, 0, image.width, image.height * .3, 36, 10, 440, 74)
+    c.globalCompositeOperation = 'source-over'
+    map.needsUpdate = true
+  })
+  return map
+}
+
+// Where the screws of a board sit on its 512 by 410 picture.
+const screws = [46, 184, 328, 466].flatMap(x => [[x, 17], [x, 76]] as const)
+
+// The fixings of a copied front: a raised frame round the board on two brackets, screw heads, and the shutter's drum box.
+function boardFittings(x: number, z: number) {
+  const g = new T.Group()
+  const frame = new T.MeshLambertMaterial({ map: paintedMap('wornenamel', 'color'), color: '#8a8272' })
+  const steel = new T.MeshLambertMaterial({ color: '#3c352c' })
+  const add = (w: number, h: number, d: number, px: number, py: number, pz: number, m: T.Material) => {
+    const b = new T.Mesh(new RoundedBoxGeometry(w, h, d, 1, Math.min(w, h, d) * .25), m)
+    b.position.set(x + px, py, z + pz)
+    g.add(b)
+  }
+  const px = (u: number) => u * 4 / 512 - 2, py = (v: number) => 3.2 - v * 3.2 / 410
+  for (const v of [8, 86]) add(3.52, .05, .075, 0, py(v), .03, frame)
+  for (const u of [34, 478]) add(.05, .66, .07, px(u), py(47), .028, frame)
+  for (const [u, v] of screws) {
+    const head = new T.Mesh(new T.CylinderGeometry(.014, .017, .014, 8).rotateX(Math.PI / 2), steel)
+    head.position.set(x + px(u), py(v), z + .028)
+    g.add(head)
+  }
+  for (const s of [-1.3, 1.3]) add(.05, .1, .09, s, py(90), .045, steel)
+  add(3.58, .13, .14, 0, py(99), .06, frame)
+  return g
 }
 
 // The canvas awnings of two of those shops: red and white stripes, and a cream one lettered along its edge.
@@ -423,7 +473,7 @@ export function farSide(scene: T.Scene) {
   for (const [x, which] of estateShops) {
     const shop = new T.Mesh(new T.PlaneGeometry(bay, shopTop), lit(copiedFront(which)))
     shop.position.set(x, shopTop / 2, front + .02)
-    root.add(shop)
+    root.add(shop, boardFittings(x, front + .02))
     if (which !== 'parts' && which !== 'striped') continue
     const cloth = new T.Mesh(new T.BoxGeometry(bay - .6, .03, 1.1).rotateX(.4).translate(x, 2.36, front + .52), new T.MeshLambertMaterial({ map: copiedAwning(which, false), side: T.DoubleSide }))
     const valance = new T.Mesh(new T.PlaneGeometry(bay - .6, .34), new T.MeshLambertMaterial({ map: copiedAwning(which, true), side: T.DoubleSide }))
