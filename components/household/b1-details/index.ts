@@ -25,6 +25,15 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  tubshelf: ({ rod, stain, box, mid, size }) => {
+    const back = box.min.z + .012, y = box.min.y
+    for (const u of [-.36, .36]) {
+      const x = mid.x + size.x * u
+      rod([[x, y, back], [x, y - .2, back]], .008, '#3a342c')
+      rod([[x, y - .18, back], [x, y, back + size.z * .7]], .008, '#3a342c')
+    }
+    stain(mid.x + .06, y - .18, box.min.z + .004, size.x * 1.2, .4, '#0e0b07', true)
+  },
   tubelight: ({ add, rod, box, mid, size }) => {
     const long = size.x >= size.z
     for (const s of [-1, 1]) add(new T.BoxGeometry(long ? .035 : .07, .05, long ? .07 : .035), '#8f928a', mid.x + (long ? s * size.x / 2 : 0), mid.y, mid.z + (long ? 0 : s * size.z / 2), .5)
