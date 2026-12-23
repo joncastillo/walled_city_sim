@@ -368,6 +368,19 @@ export function riceStore(): Shop {
     }
     place(chest, glassCase(.48, .045, .38), 0, .5, 0)
     cartons(chest, wares.milk, -.2, .44, 0, 4, 1, [.085, .06, .3], 110)
+    // Sliding lid pulls, a dark door seal, the motor grille, rust where the enamel has chipped and four feet.
+    for (const e of [-.12, .12]) rod(chest, [e - .05, .553, .14], [e + .05, .553, .14], .008, '#3b3c38', 8)
+    box(chest, [0, .492, .201], [.5, .012, .004], '#4a4a44')
+    box(chest, [-.11, .12, .202], [.2, .14, .004], '#55564e')
+    for (let k = 0; k < 6; k++) box(chest, [-.11, .065 + k * .022, .205], [.18, .009, .004], '#1d1e1a')
+    box(chest, [.17, .38, .202], [.07, .035, .004], bright)
+    rod(chest, [.135, .38, .206], [.135, .38, .21], .006, '#8a2a1a', 8)
+    const rust = aged('#7a4a28'), q = random(Math.round(x * 100))
+    for (let k = 0; k < 16; k++) {
+      const chip = place(chest, new T.Mesh(new T.CircleGeometry(.005 + q() * .011, 7), rust), (q() - .5) * .48, .008 + q() ** 3 * .14, .2015)
+      chip.scale.y = .5 + q() * 1.4
+    }
+    for (const e of [-.21, .21]) for (const d of [-.16, .16]) rod(chest, [e, -.03, d], [e, .005, d], .018, '#2c2b27', 8)
   }
   said('lane-rice-freezer')
   // Goods hanging from a frame over the counter.
