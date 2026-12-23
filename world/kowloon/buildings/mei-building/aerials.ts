@@ -67,7 +67,7 @@ export function aerials(g: T.Group, height: number) {
     pole.position.set(across(x), head ? 1.56 : 0, along(z))
     pole.rotation.y = angle
     rack.add(tag(pole, 'home-aerials'))
-    rod(pole, [0, .85, 0], [0, top + .08, 0], .022, aged(i % 2 ? '#737975' : '#765440'))
+    rod(pole, [0, 0, 0], [0, top + .08, 0], .022, aged(i % 2 ? '#737975' : '#765440'))
     rod(pole, [0, .858, 0], [0, .92, 0], .066, collar)
     for (const h of [1.12, 2.4, top - .34])
       rod(pole, [0, h, 0], [0, h + .044, 0], .038, collar)

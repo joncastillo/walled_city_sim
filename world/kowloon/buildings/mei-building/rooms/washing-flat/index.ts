@@ -23,7 +23,7 @@ export const washingFlat: Fitting = {
     ['bottles', 3.0, 0, 'n', 0, 0],
     ['wallart', 0, 2.6, 'w', 0, 0],
     ['wallart', 3.35, 0.89, 'e', 0, 0],
-    ['mei-ceilingfan', 1.99, 2.12, 'n', 0, 0],
+    ['mei-ceilingfan', 1.99, 2.12, 'n', 0, 0, .12],
     ['fan', 2.85, 2.83, 'n', 0, 0],
     ['boxes', 0.29, 1.51, 'e', 0, 0],
     ['oven', 1.62, 2.73, 'n', 0, 0, 0.86],

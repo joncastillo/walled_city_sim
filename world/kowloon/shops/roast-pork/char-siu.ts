@@ -104,6 +104,7 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   said('shop-basins')
   box(g, [x, 2.42, face + 1.9], [1.24, .06, .11], iron)
   box(g, [x, 2.38, face + 1.9], [1.2, .025, .08], glow('#e8f4e2', .8))
+  for (const dx of [-.5, .5]) box(g, [x + dx, 2.475, face + 1.9], [.012, .05, .012], iron)
   light(scene, [x, 2.05, face + 1.9], '#ffb98a', 1.3, 3.4)
   said('shop-tube-light')
   roastKitchen(g, scene, x, face, back, staff)

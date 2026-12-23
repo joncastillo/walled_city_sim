@@ -21,5 +21,5 @@ export function restStudies(put: (piece: T.Object3D, id: string, x: number, y: n
   place(doctorBoard(), 'road-walled-city-block', bayX(2), 4.35, gate.z - .95, Math.PI)
   // Poles run out from the back wall into the court.
   place(bambooWash(), 'road-court-back-windows', gate.x - 9, 6.9, gate.z + 6, -Math.PI / 2)
-  place(sagLine(), 'lane-litter', 0, 7.4, -2.4)
+  place(sagLine(2.56), 'lane-litter', -.135, 7.4, -2.4)
 }
