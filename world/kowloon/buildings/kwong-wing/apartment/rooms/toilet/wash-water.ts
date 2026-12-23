@@ -10,21 +10,24 @@ function storedWater() {
   const map = canvasMap(192, 192, c => {
     const r = random(90)
     const gradient = c.createRadialGradient(96, 96, 20, 96, 96, 96)
-    gradient.addColorStop(0, '#697d72')
-    gradient.addColorStop(.86, '#49615f')
-    gradient.addColorStop(.96, '#385456')
-    gradient.addColorStop(1, '#a1ada3')
+    gradient.addColorStop(0, '#c8d3cf')
+    gradient.addColorStop(.86, '#a5babb')
+    gradient.addColorStop(.96, '#889d9c')
+    gradient.addColorStop(1, '#f0f1e8')
     c.fillStyle = gradient
     c.fillRect(0, 0, 192, 192)
-    for (let i = 0; i < 75; i++) {
-      c.strokeStyle = i % 2 ? '#d3d6ad6c' : '#38433f67'
+    for (let i = 0; i < 17; i++) {
+      c.strokeStyle = i % 2 ? '#e7ece92d' : '#52686b29'
       const a = r() * 6
       c.beginPath()
       c.arc(127, 86, 37 + r() ** 2 * 99, a, a + r() * .76)
       c.stroke()
     }
   })
-  return surface = new T.MeshPhongMaterial({ map, shininess: 36, specular: '#98a392' })
+  return surface = new T.MeshPhongMaterial({
+    map, transparent: true, opacity: .24, depthWrite: false,
+    shininess: 85, specular: '#dae4e8',
+  })
 }
 
 // Water meets the floating dipper at 21 mm up its sloping side. Leave the
