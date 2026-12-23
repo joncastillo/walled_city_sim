@@ -4,7 +4,7 @@ import { hoseSleeve } from '../../../../components/plumbing/hose-sleeve'
 import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { standpipePost } from './standpipe-post'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -119,10 +119,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const iron = aged('#8e8774')
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)
   // P26: a squared pale block with rounded shoulders stands between the taps.
-  const post = new T.Mesh(new RoundedBoxGeometry(.4,.74,.34,4,.07),wallFinish('cement', 93, '#e4ded0', 1.1))
-  post.position.set(0,.47,-.257)
-  g.add(tag(post, 'lane-standpipe-post'))
-  tag(box(g,[0,.052,-.25],[.49,.104,.486],cement), 'lane-standpipe-post')
+  g.add(tag(standpipePost(-.257), 'lane-standpipe-post'))
   const taps = g.children.length
   rod(g,[-.98,.765,-.26],[.99,.765,-.26],.028,iron,16)
   for (const x of [-.96,.98]) rod(g,[x,0,-.26],[x,.765,-.26],.024,iron)
@@ -194,7 +191,9 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   foot.rotation.x = -Math.PI/2; foot.position.set(-.6,.008,-.5)
   const lip = new T.Mesh(new T.TorusGeometry(.13,.007,6,32), enamelled)
   lip.rotation.x = Math.PI/2; lip.position.set(-.6,.21,-.5)
-  for (const part of [bucket,foot,lip]) g.add(tag(part, 'lane-standpipe-post'))
+  const water = new T.Mesh(new T.CircleGeometry(.122,24), new T.MeshStandardMaterial({ color: '#2c4448', transparent: true, opacity: .42, roughness: .03, depthWrite: false }))
+  water.rotation.x = -Math.PI/2; water.position.set(-.6,.165,-.5)
+  for (const part of [bucket,foot,lip,water]) g.add(tag(part, 'lane-standpipe-post'))
   const high = g.children.length
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
