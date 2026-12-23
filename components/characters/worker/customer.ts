@@ -66,6 +66,8 @@ function drapeOver(geometry:T.BufferGeometry,balls:{at:T.Vector3,r:number}[],ove
       const weight=1-T.MathUtils.smoothstep(off,r*.9,r*3.2)
       gain=Math.max(gain,(along+r+over-out)*weight)
     }
+    // A layer on top keeps further off where the cloth is pulled hard, or the one under shows through it.
+    if(over>.01&&gain>0) gain+=Math.min(.025,gain*.5)
     if(gain>0) at.setXYZ(i,x+ux*gain,y,z-.03+uz*gain)
   }
 }

@@ -774,10 +774,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
 
   // Beat, from, to, and where her right hand talks, in her own space.
   const gestures: [string, number, number, number, number, number][] = [
-    ['gossip with his customer', .2, 3.2, .2, 1.05, -.3],
-    ['gossip with his customer', 5.7, 7.6, .07, 1.14, -.3],
-    ['admire his work in the mirror', 2.9, 5.2, .22, 1.16, -.22],
-    ['fan himself and rest', 5.5, 7, .2, 1.04, -.3],
+    ['gossip with his customer', .2, 3.2, .17, .95, -.37],
+    ['gossip with his customer', 5.7, 7.6, .08, .97, -.38],
+    ['admire his work in the mirror', 2.9, 5.2, .2, .97, -.36],
+    ['fan himself and rest', 5.5, 7, .16, .94, -.37],
   ]
 
   // Head, shoulders and hands of the customer.

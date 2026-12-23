@@ -43,7 +43,7 @@ const script: Record<string, { looks: Cue[], lines?: Line[] }> = {
   'walk counter to home': { looks: [[0, null, 'read'], [1.6, 'mirror', 'mirror']], lines: [[.8, 2.8, 'him']] },
   'mist the rollers': { looks: [[0, 'face', 'mirror'], [.9, null, 'shut'], [6, 'mirror', 'mirror']], lines: [[.2, 1.3, 'him', 'ask']] },
   'lotion back, a sip of tea, comb up': {
-    looks: [[0, null, 'read'], [5.4, null, 'mirror'], [6.4, 'mirror', 'mirror'], [7, null, 'read']],
+    looks: [[0, null, 'read'], [2.6, null, 'self'], [4.4, null, 'mirror'], [6.4, 'mirror', 'mirror'], [7.8, null, 'read']],
     lines: [[4.6, 6.2, 'her', 'gasp'], [6.3, 7.6, 'him', 'smile']],
   },
   'take payment': {
@@ -56,10 +56,10 @@ const script: Record<string, { looks: Cue[], lines?: Line[] }> = {
   },
   'pocket the comb': { looks: [[0, null, 'mirror']], lines: [[.2, 1.8, 'him']] },
   'walk home to broom': { looks: [[0, null, 'face'], [1.6, null, 'read']], lines: [[.4, 1.8, 'her']] },
-  'take the broom': { looks: [[0, null, 'read']] },
-  'walk broom to sweep': { looks: [[0, null, 'read']], lines: [[1, 3, 'her', 'smile']] },
+  'take the broom': { looks: [[0, null, 'read'], [1.8, null, 'mirror'], [3, null, 'read']] },
+  'walk broom to sweep': { looks: [[0, null, 'read'], [.9, null, 'face'], [2.6, null, 'read']], lines: [[1, 3, 'her', 'smile']] },
   'sweep': {
-    looks: [[0, null, 'read'], [6.4, 'face', 'read'], [9, null, 'read']],
+    looks: [[0, null, 'read'], [2.2, null, 'face'], [3.9, null, 'read'], [6.4, 'face', 'read'], [7, 'face', 'face'], [9, null, 'read']],
     lines: [[3.8, 6, 'her', 'gasp'], [6.6, 8.6, 'him', 'ask']],
   },
   'walk sweep to broom': { looks: [[0, null, 'read']] },
@@ -281,7 +281,7 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
       if (tone === 'smile') Object.assign(wanted, { smile: .55 * amount, cheeks: .35 * amount })
       if (tone === 'ask') wanted.brows = .55 * amount
       if (tone === 'gasp') Object.assign(wanted, { brows: .8 * amount, worry: .2 * amount })
-      if (tone === 'laugh') Object.assign(wanted, { smile: .95 * amount, cheeks: .8 * amount, brows: .4 * amount, blink: .4 * amount })
+      if (tone === 'laugh') Object.assign(wanted, { smile: .95 * amount, cheeks: .8 * amount, brows: .4 * amount })
       if (said.speak > .01) {
         const [shape, open] = mouth(now.clock, who === 'him' ? 11 : 47)
         wanted[shape] = Math.max(wanted[shape] ?? 0, open * said.speak)
