@@ -12,8 +12,8 @@ export function doorPaint(colour: string) {
   const r = random(parseInt(colour.slice(1), 16))
   const map = canvasMap(512, 1024, c => {
     c.fillStyle = colour; c.fillRect(0, 0, 512, 1024)
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.08)' : 'rgba(255,245,225,.06)'; c.fillRect(r() * 512, r() * 1024, 1 + r() * 2, 12 + r() * 90) }
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.045)' : 'rgba(255,245,225,.03)'; c.fillRect(r() * 512, r() * 1024, 1 + r() * 2, 12 + r() * 90) }
+    for (let i = 0; i < 170; i++) {
       const edge = r() < .5, x = edge ? (r() < .5 ? r() * r() * 50 : 512 - r() * r() * 50) : r() * 512, y = edge ? r() * 1024 : 1024 - r() * r() * 190
       c.fillStyle = i % 3 ? '#8a7454' : '#3a2a1c'
       c.beginPath(); c.ellipse(x, y, 1 + r() * r() * 9, 1 + r() * r() * 18, r(), 0, 7); c.fill()
