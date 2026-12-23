@@ -50,7 +50,7 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
     if (hemmed) {
       for (let i = 0; i < 34500; i++) {
         const a = r() * 256, b = r() * 512
-        c.globalAlpha = .68 + .22 * Math.sin(a / 37 + Math.sin(b / 50)) + .10 * Math.cos(b / 13)
+        c.globalAlpha = (style === 1 ? .43 : .68) + .22 * Math.sin(a / 37 + Math.sin(b / 50)) + .10 * Math.cos(b / 13)
         c.fillStyle = i % 2 ? '#73513d1b' : '#fffce934'
         c.fillRect(a, b, 1.4, .8)
         c.fillRect(a + .35, b - .7, .65, 1.5)
