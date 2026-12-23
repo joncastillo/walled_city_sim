@@ -229,6 +229,17 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     }
     g.add(grate)
   }
+  // Cigarette ends, bottle caps and torn paper drift against both walls.
+  const bits = random(seed + 1201), kinds: T.BufferGeometry[][] = [[], [], []]
+  for (let i = 0; i < s * 9; i++) {
+    const at = bits() * (s - .1), p = pts[Math.min(pts.length - 1, Math.round(at / .05))], o = (bits() < .5 ? -1 : 1) * (width / 2 - .04 - bits() * bits() * .3)
+    const k = Math.floor(bits() * 3)
+    const bit = k === 0 ? new T.CylinderGeometry(.005, .005, .03 + bits() * .025, 5).rotateZ(Math.PI / 2)
+      : k === 1 ? new T.CylinderGeometry(.015, .016, .006, 10)
+      : new T.PlaneGeometry(.025 + bits() * .05, .02 + bits() * .04).rotateX(-Math.PI / 2)
+    kinds[k].push(bit.rotateY(bits() * 6).translate(p.x + p.nx * o, height(p.s, o) + .008, p.z + p.nz * o))
+  }
+  kinds.forEach((list, k) => { if (list.length) g.add(new T.Mesh(mergeGeometries(list)!, new T.MeshStandardMaterial({ color: ['#b8a888', '#8c8676', '#a9a492'][k], roughness: k === 1 ? .4 : .95, metalness: k === 1 ? .6 : 0, side: T.DoubleSide }))) })
   for (const p of pits) {
     if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .05)))

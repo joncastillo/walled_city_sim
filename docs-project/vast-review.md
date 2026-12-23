@@ -186,3 +186,4 @@ No database login: every line below still needs its score, note and image record
 | nb-cycle-room | 72.0% | switch, socket and conduit on the back wall, a low wooden stool |
 | nb-farside | 62.0% | drain pipes with hoppers and clips, roof aerials; facades remain flat painted tiles |
 | nb-fold-gates | 70.0% | newspaper and envelopes wedged in the gate leaves |
+| nb-ground | 70.0% | cigarette ends, bottle caps and paper scraps drifted along the walls |
