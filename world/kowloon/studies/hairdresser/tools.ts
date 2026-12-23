@@ -1,30 +1,16 @@
 import { sections } from '../../shops/shared/said'
 import * as T from 'three'
-import { box, rod, wire } from '../../../../engine/objects'
-import { clipper, comb, combFinish, handMirror, razor, strop } from '../../../../components/props/barber-tools'
+import { rod, wire } from '../../../../engine/objects'
+import { clipper, comb, combFinish, handMirror, razor, scissors, strop } from '../../../../components/props/barber-tools'
 
 // The barber's own kit, left where the last customer finished. All small, all loose.
 export function barberTools(room: T.Group, x: number, top: number, r: () => number) {
   const said = sections(room)
   const steel = new T.MeshStandardMaterial({ color: '#b9bcb6', roughness: .28, metalness: .9, envMapIntensity: .8 })
-  const black = new T.MeshStandardMaterial({ color: '#1c1b19', roughness: .45, metalness: 0 })
-  const red = new T.MeshStandardMaterial({ color: '#9b2a22', roughness: .45, metalness: 0 })
   const put = (g: T.Object3D, at: [number, number, number], yaw: number) => { g.position.set(...at); g.rotation.y = yaw; room.add(g); return g }
 
-  // Scissors lying half open, one ring red and one black.
-  const scissors = new T.Group()
-  for (const s of [-1, 1]) {
-    const blade = box(scissors, [.055, 0, s * .004], [.11, .0035, .011], steel)
-    blade.rotation.y = s * .11
-    const shank = box(scissors, [-.02, 0, s * .012], [.06, .004, .008], steel)
-    shank.rotation.y = -s * .16
-    const ring = new T.Mesh(new T.TorusGeometry(.017, .0045, 6, 18), s > 0 ? red : black)
-    ring.rotation.x = Math.PI / 2
-    ring.position.set(-.075, 0, s * .026)
-    scissors.add(ring)
-  }
-  rod(scissors, [.0, -.003, 0], [.0, .004, 0], .005, steel, 10)
-  put(scissors, [x + .02, top + .005, -.945], .55)
+  // Scissors lying half open, clear of the roller tray.
+  put(scissors(), [x + .035, top, -.972], .12)
 
   said('shop-scissors')
   // Two combs and a clipper with its cord.

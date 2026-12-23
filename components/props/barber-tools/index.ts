@@ -146,3 +146,31 @@ export function strop(length = .48) {
   }
   return g
 }
+
+/** A bent steel bar lying through points in the x, z plane. */
+function steelBar(g: T.Group, points: [number, number][], radius: number, material: T.Material) {
+  const path = new T.CatmullRomCurve3(points.map(([x, z]) => new T.Vector3(x, .0017, z)))
+  g.add(new T.Mesh(new T.TubeGeometry(path, 16, radius, 8), material))
+}
+
+/** Barber's scissors lying a little open, pivot at the origin and blades to +x. */
+export function scissors(open = .13) {
+  const g = new T.Group(), steel = toolSteel()
+  for (const s of [-1, 1]) {
+    const half = new T.Group(), y = s > 0 ? .0032 : 0
+    half.add(slab([[-.01, 0], [.1, 0], [.104, s * .0012], [.07, s * .0058], [.012, s * .0105], [-.008, s * .007]], .0032, steel, .0007))
+    // The shank runs back across the pivot to the finger ring on the other side.
+    steelBar(half, [[-.004, s * .002], [-.022, -s * .008], [-.042, -s * .018], [-.053, -s * .022]], .0032, steel)
+    const ring = new T.Mesh(new T.TorusGeometry(.0155, .0036, 10, 28), s > 0 ? combFinish('red') : bakelite())
+    ring.rotation.x = Math.PI / 2
+    ring.position.set(-.067, .0036, -s * .027)
+    half.add(ring)
+    // The little rest for the last finger.
+    if (s > 0) steelBar(half, [[-.076, -.040], [-.087, -.046], [-.092, -.040]], .0018, steel)
+    half.position.y = y
+    half.rotation.y = -s * open
+    g.add(half)
+  }
+  rod(g, [0, 0, 0], [0, .0075, 0], .0045, shopFinish('oldbrass', .3, .85), 16)
+  return g
+}
