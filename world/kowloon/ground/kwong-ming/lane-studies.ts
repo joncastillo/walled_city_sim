@@ -1,4 +1,4 @@
-import { loosen } from '../../../../components/signs/pasted-paper'
+import { dogEar, loosen } from '../../../../components/signs/pasted-paper'
 import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
