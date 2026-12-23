@@ -77,3 +77,4 @@ No database login: every line below still needs its score, note and image record
 | shop-cycle-calendar | 80.0% | Grid of black squares replaced with a March 1989 trade calendar |
 | shop-grease-tins | 74.0% | Plain cylinders replaced with lidded grease tins and a spouted oil can |
 | shop-rags | 70.0% | Flat slabs replaced with creased cloth; weave looks a little regular |
+| shop-spanners | 74.0% | Block spanners replaced with forged ring and open-end shapes |
