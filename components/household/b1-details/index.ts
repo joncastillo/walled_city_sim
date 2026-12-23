@@ -224,6 +224,16 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.TorusGeometry(.017, .0045, 6, 14), '#8f928a', mid.x, y - .045, z + .012, .35)
     add(new T.BoxGeometry(.044, .04, .018), '#9a7a34', mid.x, y - .075, z + .012, .35)
   },
+  cordcoil: ({ add, rod, stain, box, mid, size }) => {
+    // The coil hangs from a nail; its cut end trails below and it shades the wall behind.
+    const back = box.min.z
+    stain(mid.x + .04, mid.y - .06, back + .003, size.x * 1.35, size.y * 1.3, '#141008', true)
+    add(new T.CylinderGeometry(.008, .008, .08, 8).rotateX(Math.PI / 2), '#54402e', mid.x, box.max.y - .012, back + .04, .5)
+    add(new T.SphereGeometry(.014, 8, 6), '#54402e', mid.x, box.max.y - .012, back + .082, .4)
+    const z = box.max.z + .004
+    rod([[mid.x + size.x * .18, box.min.y + .04, z], [mid.x + size.x * .26, box.min.y - .1, z - .01], [mid.x + size.x * .2, box.min.y - .24, z - .02]], .006, '#c9b896')
+    add(new T.CylinderGeometry(.008, .012, .045, 8), '#d9caa2', mid.x + size.x * .2, box.min.y - .26, z - .02, .95)
+  },
   sacks: ({ add, rod, stain, box, mid }) => {
     const z = box.max.z + .06
     stain(mid.x, .006, z, .55, .26, '#8a8476')
