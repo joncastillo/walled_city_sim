@@ -11,7 +11,9 @@
     python tools-project/contribute/owner.py gift "Name" DOLLARS [--note TEXT]
     python tools-project/contribute/owner.py hide MESSAGE_ID
     python tools-project/contribute/owner.py block "Name"        or: unblock "Name"
-    python tools-project/contribute/owner.py working N --source NAME   say that NAME runs N agents now; repeat every 3 to 4 minutes, 0 clears it
+    python tools-project/contribute/owner.py working N --source NAME [--doing "TEXT"] [--done]
+                                                  say that NAME runs N agents now; repeat every 3 to 4 minutes, 0 clears it.
+                                                  --doing says what it is working on, --done that this is finished
 
 The key comes from CONTRIBUTE_ADMIN_KEY, or from .local/contribute-admin-key.txt in the main checkout.
 """
@@ -49,8 +51,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=['task', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
-    for flag in ('brief', 'brief-file', 'needs', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source'):
+    for flag in ('brief', 'brief-file', 'needs', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing'):
         parser.add_argument('--' + flag)
+    parser.add_argument('--done', action='store_true')
     args = parser.parse_args()
     first = args.words[0] if args.words else ''
     if args.command not in ('pending', 'daily') and not first:
@@ -106,7 +109,8 @@ if __name__ == '__main__':
     elif args.command == 'hide':
         print(call('POST', 'moderate', {'message': first}))
     elif args.command == 'working':
-        # The game shows the total as "N AI agents are hard at work". A report lapses after five minutes.
-        print(call('POST', 'working', {'source': args.source or 'owner', 'agents': int(first)}))
+        # The game shows the total as "N AI agents are hard at work", and what each source says it is doing, with the time.
+        # The count lapses after five minutes. The words stay listed for a day.
+        print(call('POST', 'working', {'source': args.source or 'owner', 'agents': int(first), 'doing': args.doing, 'done': args.done}))
     else:
         print(call('POST', 'moderate', {'name': first, 'unblock': args.command == 'unblock'}))
