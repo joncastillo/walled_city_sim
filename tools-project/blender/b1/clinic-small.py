@@ -516,6 +516,25 @@ def coat(m):
     x, y, z = surface(.42, .235, .02)
     rod((x, y - .03, z), (x - .003, y + .03, z), .005, m['navy'])
 
+    # A folded newspaper stands up out of the right-hand pocket.
+    def leaf(s0, s1, low, high, lift, lean):
+        a, b = surface(s0, low, lift), surface(s1, low, lift)
+        verts = [a, b, (b[0] + lean, b[1] + high, b[2] + .006), (a[0] + lean, a[1] + high * .93, a[2] + .006)]
+        common.mesh('paper', verts, [(0, 1, 2, 3)], finish=m['mount'])
+        for k in range(5):
+            f = .2 + k * .16
+            l = tuple(verts[0][n] + (verts[3][n] - verts[0][n]) * f + (.0012 if n == 2 else 0) for n in range(3))
+            r = tuple(verts[1][n] + (verts[2][n] - verts[1][n]) * f + (.0012 if n == 2 else 0) for n in range(3))
+            end = tuple(l[n] + (r[n] - l[n]) * (.88 if k % 2 else .7) for n in range(3))
+            rod(tuple(l[n] + (r[n] - l[n]) * .1 for n in range(3)), end, .0028 if k == 4 else .0011, m['black'], 4)
+    leaf(.33, .62, .66, .085, .008, .012)
+    leaf(.45, .72, .66, .06, .007, .024)
+    # Both pegs are screwed to a varnished rail on the wall, and the coat's hanging loop goes over its peg.
+    box((.015, 1.832, .009), (.52, .062, .018), m['wood'], .005)
+    for x in (-.225, -.08, .12, .255):
+        rod((x, 1.832, .018), (x, 1.832, .021), .0055, m['brass'], 12)
+    loop = [(-.2, peak - .01, .075), (-.192, 1.875, .078), (-.18, 1.884, .08), (-.168, 1.875, .078), (-.16, peak - .01, .075)]
+    seam(loop, .0035, m['linen'])
     # The pink towel on the second peg, folded over once.
     def towel(u, v, lift):
         fold = .013 * math.sin(u * 10 + 1.2 * math.sin(v * 4)) * (.25 + v) + .004 * math.sin(u * 23 + v * 9)
