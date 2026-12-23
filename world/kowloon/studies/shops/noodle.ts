@@ -12,6 +12,7 @@ import { grimy, floured } from './flour-wear'
 import { weave } from '../../../../components/household/cloth'
 import { doughTrough } from '../../../../components/props/dough-trough'
 import { trayRack } from './noodle-parts/trays'
+import { parcel } from './noodle-parts/parcel'
 import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
@@ -638,21 +639,9 @@ export function noodleWorks(): Shop {
   heap(g, 1.45, .878, -1.05, .2, .11, .025, 260, 9)
   said('shop-noodle-heap')
   // Parcels of crumpled brown paper tied with straw string, the ball of string and scissors.
-  const creased = plaster('#a67d46', 77, .5).clone(), twine = new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 })
-  for (const [x, z, w, h, d, turn] of [[.82, -1.15, .2, .12, .15, .25], [1.09, -1.11, .2, .12, .15, -.35], [1.38, -1.22, .24, .12, .18, .35], [1.34, -1.7, .22, .1, .17, .1]] as const) {
-    const shape = new T.BoxGeometry(w, h, d, 5, 3, 4), at = shape.attributes.position
-    for (let i = 0; i < at.count; i++) {
-      const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), edge = 1 - .16 * Math.max(0, Math.abs(px / w) + Math.abs(py / h) - .55) - .12 * Math.max(0, Math.abs(pz / d) + Math.abs(py / h) - .6), end = Math.abs(px / w) * 2, k = 1 + .11 * Math.abs(Math.sin(px * 53 + pz * 71 + py * 40)) - .05 + .06 * Math.sin(pz * 97 - px * 61) - .22 * end ** 5
-      at.setXYZ(i, px * (1 + (k - 1) * .5), py * k * edge, pz * k * edge)
-    }
-    shape.computeVertexNormals()
-    const packet = place(g, new T.Mesh(shape, creased), x, .878 + h / 2, z, turn)
-    for (const [axis, at2] of [['x', -.18], ['x', .2], ['z', 0]] as const) {
-      const a = axis === 'x' ? at2 * w : 0, hw = h / 2 + .009
-      wire(packet, axis === 'x' ? [[a, -hw * .7, -d / 2 - .004], [a, hw, -d * .3], [a, hw + .004, 0], [a, hw, d * .3], [a, -hw * .7, d / 2 + .004]] : [[-w / 2 - .004, -hw * .7, 0], [-w * .3, hw, 0], [0, hw + .006, 0], [w * .3, hw, 0], [w / 2 + .004, -hw * .7, 0]], .0035, '#e4c887')
-    }
-  }
-  creased.flatShading = true
+  const creased = plaster('#bd9660', 77, .5), twine = new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 })
+  for (const [i, [x, z, w, h, d, turn]] of ([[.82, -1.15, .2, .12, .15, .25], [1.09, -1.11, .2, .12, .15, -.35], [1.38, -1.22, .24, .12, .18, .35], [1.34, -1.7, .22, .1, .17, .1]] as const).entries())
+    place(g, parcel(w, h, d, creased, i), x, .878 + h / 2, z, turn)
   const winding = canvasMap(128, 128, c => {
     c.fillStyle = '#d29a3e'
     c.fillRect(0, 0, 128, 128)
