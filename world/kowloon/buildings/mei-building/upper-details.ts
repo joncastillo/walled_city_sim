@@ -32,6 +32,13 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'toilet-bucket': [6, ({ add, stain, floor }) => {
+    for (const t of toilets) {
+      const x = t.west + .2, z = t.south - .38
+      stain(x + .03, floor + .006, z, .52, .46, '#090a08')
+      for (let i = 0; i < 9; i++) add(new T.CircleGeometry(.007 + i % 3 * .006, 8).rotateX(-Math.PI / 2), '#2c3432', x + Math.cos(i * 2.4) * (.17 + i % 4 * .03), floor + .007 + i * .0001, z + Math.sin(i * 2.4) * (.15 + i % 3 * .03), .08)
+    }
+  }],
   'toilet-basin': [6, ({ add, stain, floor }) => {
     for (const t of toilets) {
       const z = t.north + .68, x = t.east - .065
