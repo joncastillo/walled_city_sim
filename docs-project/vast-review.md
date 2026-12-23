@@ -81,3 +81,4 @@ No database login: every line below still needs its score, note and image record
 | shop-spare-wheels | 76.0% | Bare hoops replaced with spoked wheels and tyres |
 | shop-tyres | 68.0% | Treaded flat tyre and spoked rim; dim light hides much of the tread |
 | shop-pumps | 72.0% | Wall pumps given grips, nozzles and clips; floor pump unchanged |
+| shop-inner-tubes | 72.0% | No change: tubes hang on pegs; plain smooth rings |
