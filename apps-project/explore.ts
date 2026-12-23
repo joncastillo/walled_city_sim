@@ -45,7 +45,6 @@ import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeA
 import { mei } from '../components/characters/mei'
 import { objectTap } from '../apps/object-tap'
 import { objectInspect } from './object-inspect'
-import { showActivity } from './activity'
 import { controls } from '../apps/controls'
 import { cameraBoom } from '../engine/boom'
 import { startAt } from '../world/kowloon/starts'
@@ -143,7 +142,6 @@ export async function explore(
     return objects.pick(ray)
   })
   objectInspect(canvas, camera, scene, objects.title, at => placeAt(at.x, at.z, at.y))
-  void showActivity(document.getElementById('panel')!)
   const scurry = vermin(scene, low)
 
   const shadow = new T.Mesh(
