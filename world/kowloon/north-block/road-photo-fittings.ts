@@ -186,7 +186,10 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
   group.add(washing(low))
   // P03: someone in a dark jacket carrying a red bag along the city pavement, and a man in a white shirt at the kerb.
   // The photograph shows a woman with the bag; the street figures loaded here are all men, so a man stands in.
-  const walkers: [string, number, number, number, PersonName, Clothes, boolean][] = [
+  // P06: a man squatting at the kerb beside the hydrant and another standing at a shop front in a white shirt.
+  const walkers: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
+    ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
+    ['road-man-at-shop', 27.4, road.kerb + 2.9, -Math.PI / 2 - .4, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
     ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'elder', { top: '#2f3138', bottom: '#3b3d44' }, true],
     ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true }, false],
   ]
@@ -194,10 +197,26 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
     const body = person(who, clothes), holder = new T.Group()
     holder.add(body.model)
     if (!stand(holder, name, x, z, .26, .26, turn)) continue
-    // Mid stride: one leg forward, the other back, arms swinging against them.
-    body.bones.hipL.rotation.x = -.32; body.bones.hipR.rotation.x = .26; body.bones.kneeR.rotation.x = .3
-    body.bones.armL.rotation.x = .22; body.bones.armR.rotation.x = -.2; body.bones.elbowL.rotation.x = .2; body.bones.elbowR.rotation.x = .25
-    if (bag) body.bones.handR.add(redBag())
+    const bones = body.bones
+    if (bag === 'squat') {
+      // Down on his heels, knees wide, forearms resting on them.
+      bones.hips.position.y -= .46
+      for (const side of ['L', 'R'] as const) {
+        bones[`hip${side}`].rotation.x = -1.85; bones[`hip${side}`].rotation.z = side === 'L' ? -.22 : .22
+        bones[`knee${side}`].rotation.x = 2.35
+        bones[`ankle${side}`].rotation.x = -.45
+        bones[`arm${side}`].rotation.x = -.95; bones[`elbow${side}`].rotation.x = .35
+      }
+      bones.torso.rotation.x = .3
+    } else if (bag === 'stand') {
+      // Weight on one leg, a hand on his hip.
+      bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.5; bones.elbowR.rotation.x = 1.5; bones.elbowL.rotation.x = .15
+    } else {
+      // Mid stride: one leg forward, the other back, arms swinging against them.
+      bones.hipL.rotation.x = -.32; bones.hipR.rotation.x = .26; bones.kneeR.rotation.x = .3
+      bones.armL.rotation.x = .22; bones.armR.rotation.x = -.2; bones.elbowL.rotation.x = .2; bones.elbowR.rotation.x = .25
+      if (bag) bones.handR.add(redBag())
+    }
     holder.updateMatrixWorld(true)
     body.update(0, .5)
   }

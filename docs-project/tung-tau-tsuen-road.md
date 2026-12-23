@@ -186,3 +186,12 @@ they are now 5 cm further out.
 
 Twelve road cutouts are recorded in the scene database as `north-block/road-*` with their photo and box. Grades are not in
 the database (it takes them only through a started run); they are in this file and on the review page.
+
+### Two men from P06 (2026-12-24)
+
+| Object | Score | Worst fault |
+| --- | --- | --- |
+| Man squatting at the kerb | 25 | arms hang stiffly behind the knees; vest sits on the body like a shell; nothing in his hands |
+| Man in a white shirt at a shop front | 46 | faces sideways with an open palm, the photo has his back turned; forearm seams |
+
+Both use the shared street figures with bones turned by hand. Positions are invented.
