@@ -6,7 +6,7 @@ import { canvasMap } from '../../../../../../../materials/canvas-map'
 // One continuous sheet runs up the back, around the rail and down the front.
 export function towel(g: T.Group, x: number, y: number, z: number, style: number, width: number, drop: number) {
   const small = style === 2 && width < .25
-  const hemmed = style === 0 || small
+  const hemmed = style !== 2 || small
   const dye = ['#9c3c31', '#357471', '#3a515e'][style]
   const map = canvasMap(256, 512, c => {
     const r = random(91 + style)
@@ -77,7 +77,7 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
     const angle = Math.PI * T.MathUtils.clamp((row - 12) / 4, 0, 1)
     const v = Math.max(0, Math.abs(row - 14) - 2) / 12
     if (hemmed) {
-      const crease = Math.sin(12 * u + .46 * v + (small ? 1.8 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
+      const crease = Math.sin(12 * u + .46 * v + (small ? 1.8 : style === 1 ? -.9 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
       const hang = drop * (row < 14 ? .78 : 1) + (small ? -.014 : .018) * u + .003 * crease
       pos.setXYZ(i, width * u * (1 - .085 * v) + .006 * v + (small ? .006 : .004) * Math.sin(7 * v + 6 * u) * v,
         .0135 * Math.sin(angle) - hang * v,
@@ -96,7 +96,7 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
     for (let i = 0; i < pos.count; i++) {
       const u = i % 49 / 48 - .5
       const v = Math.abs(Math.floor(i / 49) - 14) / 14
-      const fold = Math.sin(12 * u + .46 * v + (small ? 1.8 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
+      const fold = Math.sin(12 * u + .46 * v + (small ? 1.8 : style === 1 ? -.9 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
       const light = .96 - .19 * (1 - v) ** 5 - Math.max(0, -fold) * ((small ? .14 : .066) + .21 * v)
       colors.setXYZ(i, light, light, light)
     }
@@ -108,7 +108,7 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
   g.add(mesh)
   if (hemmed) {
     const point = (index: number) => new T.Vector3().fromBufferAttribute(pos, index)
-    const thread = new T.MeshLambertMaterial({ color: '#c8ba9d' })
+    const thread = new T.MeshLambertMaterial({ color: style === 1 ? '#899b82' : '#c8ba9d' })
     function hem(points: T.Vector3[], radius: number) {
       const seam = new T.TubeGeometry(new T.CatmullRomCurve3(points), points.length + 1, radius, 6)
       const band = new T.Mesh(seam, thread)
