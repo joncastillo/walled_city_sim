@@ -136,6 +136,11 @@ function streetStalls(g: T.Group) {
       table.add(stack)
     }
     if (i === 2) table.add(bananas(w / 2 - .22, 2.11, -.42, 3))
+    if (i === 3) {
+      const basin = coolingBasin(9)
+      basin.position.set(w * .27, 0, -.1)
+      table.add(basin)
+    }
     g.add(tag(table, 'road-stall-' + (i + 1)))
     const r = random(682 + i * 31)
     for (let j = 0; j < 4; j++) {
