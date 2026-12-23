@@ -44,7 +44,7 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
       add(new T.BoxGeometry(side === 'east' ? .09 : wide + .12, .045, side === 'east' ? wide + .12 : .09), '#7c776a', x, y - .022, z, .85)
       const face = side === 'east' ? '-x' : side === 'north' ? 'z' : '-z'
       const [u, v] = side === 'east' ? [inner.east - .008, mid] : [mid, side === 'north' ? inner.north + .008 : inner.south - .008]
-      stain(u, y - .3, v, wide * .9, .55, '#2a1808', face)
+      for (const s of [-1, 1]) stain(u + (side === 'east' ? 0 : s * wide * .4), y - .24, v + (side === 'east' ? s * wide * .4 : 0), .07, .4, '#2a1808', face)
     }
   }],
   'walls': [6, ({ rod, stain, floor }) => {
