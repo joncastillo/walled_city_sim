@@ -409,7 +409,7 @@ function booth(w: number, d: number, from: number, to: number, latticed: boolean
 }
 
 // How much of the rose light each surface of a Blender part gives back, and the lantern that shines of itself.
-const rose: Record<string, number> = { 'br-glow': 1.5, 'br-figure-glaze': .06, 'br-clock-face-paper': .05, 'br-fan-paint': .08, 'br-blade-paint': .08, 'br-blade-gloss': .06, 'br-clockshine': .5, 'br-iron': .2, 'br-steel-chrome': .025, 'br-glass': .09, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
+const rose: Record<string, number> = { 'br-glow': 1.5, 'br-figure-glaze': .06, 'br-clock-face-paper': .05, 'br-fan-paint': .08, 'br-blade-paint': .08, 'br-blade-gloss': .06, 'br-clockshine': .5, 'br-iron': .08, 'br-steel-chrome': .025, 'br-glass': .09, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
   'br-rosewood': .1, 'br-shadow': .1,
   'br-wool': .04, 'br-cuff': .04, 'br-china': .06, 'br-greensilk': .05, 'br-aluminium': .06 }
 const lit = new Set<T.Material>()
