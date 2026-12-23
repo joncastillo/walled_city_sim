@@ -36,17 +36,30 @@ function rod(radius: number, material: T.Material) {
 
 function seamstress() {
   const { g, self, motion, run } = living('clerk', { top: '#c4885a' }, sew as Clip)
-  // The piece being hemmed, hanging from the left hand over the bench.
-  const geometry = new T.PlaneGeometry(.34, .24, 10, 8).rotateX(-Math.PI / 2)
-  const at = geometry.getAttribute('position') as T.BufferAttribute
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), z = at.getZ(i)
-    at.setY(i, .012 * Math.sin(x * 38 + z * 11) - 1.3 * x * x - .9 * z * z)
-  }
-  geometry.computeVertexNormals()
+  // The piece being hemmed: a sheet hung from its held edge, the rest of it lying on the bench.
+  const geometry = new T.PlaneGeometry(1, 1, 12, 12)
+  // Rewritten every frame, so the batcher must leave it alone.
+  geometry.userData.live = true
   const cloth = new T.Mesh(geometry, linen), needle = rod(.0016, steel), line = rod(.0009, thread)
+  cloth.frustumCulled = false
+  const bench = .805
+  function hang(a: T.Vector3, b: T.Vector3) {
+    // The room copies every geometry as it stands the piece, so ask the mesh for its own.
+    const at = cloth.geometry.getAttribute('position') as T.BufferAttribute
+    for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) {
+      const u = i / 12, v = j / 12 * .24
+      const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u - .012 * Math.sin(Math.PI * u), z = a.z + (b.z - a.z) * u
+      // Falls from the edge until it meets the bench, then runs away from her across it.
+      const drop = Math.min(v, Math.max(0, y - bench)), run = v - drop
+      const fold = .007 * Math.sin(u * 19 + v * 40) * Math.min(1, v * 12)
+      at.setXYZ(j * 13 + i, x, Math.max(bench + .004 * Math.sin(u * 23) * Math.sin(v * 50) + .003, y - drop + fold), z + run + .25 * drop + fold)
+    }
+    at.needsUpdate = true
+    cloth.geometry.computeVertexNormals()
+  }
   g.add(cloth, needle.mesh, line.mesh)
   const palm = handsOf(g, self.bones), L = new T.Vector3(), R = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
+  const edgeA = new T.Vector3(), edgeB = new T.Vector3()
   run((time, dt) => {
     let stitching = 0, u = 0
     const now = motion.apply(time, (now, left, right) => {
@@ -56,11 +69,13 @@ function seamstress() {
         // In at the hem, out, and the thread drawn up and away; a pause every few stitches.
         u = (held / 1.5) % 1
         const draw = u < .35 ? 0 : Math.sin(Math.PI * ease((u - .35) / .65))
-        right.x += (-.05 + .13 * draw) * work
-        right.y += (.015 + .2 * draw) * work
-        right.z += (.03 * draw) * work
-        left.x += (.04 + .03 * Math.sin(held * .5)) * work
+        left.x += (.03 * Math.sin(held * .5)) * work
         left.y += .008 * Math.sin(u * Math.PI * 2) * work
+        // The needle goes in at the hem beside the left fingers, then the thread is drawn well away. Every
+        // fifth stitch they stop and run a thumb along the seam.
+        const along = Math.floor(held / 1.5) % 5
+        const stitch = along === 4 ? a.set(.03 + .08 * ease(u), 0, 0) : a.set(.035 + .008 * along + .12 * draw, .008 + .19 * draw * (1 - .12 * along), .02 * draw)
+        right.lerp(stitch.add(left), work)
       }
       if (now.beat === 'inspect') left.x -= .03 * Math.sin(held * 2) * work, right.x += .03 * Math.sin(held * 2) * work
       if (now.beat === 'bite') right.x += .07 * ease((held - .8) / .25), right.y -= .03 * ease((held - .8) / .25)
@@ -78,14 +93,15 @@ function seamstress() {
     g.updateMatrixWorld(true)
     palm('L', L)
     palm('R', R)
-    // Held by its hem while stitching, spread between both hands to look over, flat on the bench otherwise.
-    const holding = sewing ? beat === 'sew' ? 1 : ease(now.t / now.travel) : beat === 'bite' ? 1 : 0
-    const between = beat === 'inspect' ? ease(now.t / now.travel) * ease((now.travel + now.hold - now.t) / .5) : 0
-    cloth.position.set(-.02, .815, .38)
-    cloth.position.lerp(a.copy(L).add(b.set(-.13, -.02, .04)), holding)
-    cloth.position.lerp(a.lerpVectors(L, R, .5).add(b.set(0, -.11, .02)), between)
-    cloth.rotation.set(-1.3 * between, 0, -.18 * holding)
-    cloth.scale.x = 1 + .25 * between
+    // Held by its hem while stitching, spread between both hands to look over, lying on the bench otherwise.
+    // Stitching follows on from looking it over or biting the thread, so the edge is still in the fingers then.
+    const holding = beat === 'sew4' ? ease(now.t / now.travel) : sewing || beat === 'bite' || beat === 'inspect' ? 1 : 0
+    const spread = beat === 'inspect' ? ease(now.t / now.travel) * ease((now.travel + now.hold - now.t) / .6) : 0
+    // The edge from the left fingers towards the right of the work; it goes down with the hands.
+    const down = beat === 'rub' ? 1 - ease(now.t / 1) : beat === 'sew4' ? ease(now.t / now.travel) : holding
+    edgeA.set(.09, bench + .005, .34).lerp(b.copy(L).add(a.set(.015, -.012, .005)), down)
+    edgeB.set(-.11, bench + .005, .36).lerp(b.copy(L).add(a.set(-.17, -.04, .02)).lerp(R, spread), down)
+    hang(edgeA, edgeB)
     needle.mesh.visible = line.mesh.visible = sewing && stitching > .3 || beat === 'bite'
     a.copy(R).add(b.set(-.02, -.012, .012))
     needle.between(R, a)
