@@ -32,3 +32,4 @@ No database login: every line below still needs its score, note and image record
 | shop-wahsing-fridge | 76.0% | No change: glass doors, wire racks and card read well |
 | shop-wahsing-sign | 80.0% | No change: enamel board with rust at the fixings, lettering sharp |
 | shop-dried-squid | 73.0% | Verified, no change: pillowed packets on a line; thin seen edge-on |
+| shop-prawn-crackers | 73.0% | Verified, no change: pillowed packets; the strip crosses the poster and fan from here |
