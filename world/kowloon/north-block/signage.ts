@@ -155,7 +155,7 @@ over[1] = (x, colour, r) => {
 }
 
 // Scrawls written by hand, one character at a time: each leans, sits and swells on its own, unlike a typed line.
-const hand: Record<number, boolean> = { 3: true, 2: true, 1: true, 0: true,}
+const hand: Record<number, boolean> = { 4: true, 3: true, 2: true, 1: true, 0: true,}
 
 // Flecks thrown off the brush round the writing.
 function flecks(x: CanvasRenderingContext2D, colour: string, r: () => number) {
@@ -204,6 +204,7 @@ function scrawl(i: number, seed: number) {
   if (i % scrawls.length === 1) flecks(x, g.color, r)
   if (i % scrawls.length === 2) flecks(x, g.color, r)
   if (i % scrawls.length === 3) flecks(x, g.color, r)
+  if (i % scrawls.length === 4) flecks(x, g.color, r)
   // Dry bristles and the wall's pits break up the strokes.
   x.save(); x.globalCompositeOperation = 'destination-out'
   for (let k = 0; k < 90; k++) { x.strokeStyle = 'rgba(0,0,0,' + (.25 + r() * .5) + ')'; x.lineWidth = .6 + r(); const px = r() * 256, py = r() * 128; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + r() * 22, py - 2 - r() * 5); x.stroke() }
