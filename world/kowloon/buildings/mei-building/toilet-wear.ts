@@ -97,6 +97,18 @@ const handledDoor = (floor: number) => `
   if (hand > .4) wearRough = .25;
 `
 
+// The drain: the screed darkened and wet where water runs to it, with rust and scum round the iron, fading to
+// nothing before the edge of the patch so it has no outline.
+const wetDrain = `
+  float r = length(wearAt.xz - vec2(wearAt.x < -5. ? -5.27 : -3.97, 2.55)) + (wFbm(wearAt * 38.) - .5) * .04;
+  float wet = 1. - smoothstep(.065, .112, r);
+  float scum = smoothstep(.055, .072, r) * (1. - smoothstep(.078, .098, r)) * smoothstep(.35, .65, wFbm(wearAt * 75.));
+  diffuseColor.rgb *= 1. - .5 * wet;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .052, .016), scum * .8);
+  wearBump = -.004 * wet + .0007 * scum;
+  if (wet > .3) wearRough = .06 + .5 * scum;
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
@@ -104,6 +116,7 @@ const skins: Record<number, Record<string, Skin[]>> = {
     ceiling: [[/wc-ceil/, ceilingMould]],
     cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(5.6)]],
     door: [[/wc-door/, handledDoor(5.6)]],
+    drain: [[/wc-floor/, wetDrain], [/wc-iron/, limescale(5.6)]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }

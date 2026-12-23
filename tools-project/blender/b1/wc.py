@@ -455,7 +455,14 @@ def drain(i, root):
     edge = [.115 * (1 + .12 * math.sin(3 * a + ph) + .07 * math.sin(7 * a + ph * 2)) for a in [math.tau * k / n for k in range(n)]]
     ring = [(cx + math.cos(math.tau * k / n) * r, WET + h, cz + math.sin(math.tau * k / n) * r)
             for r_, h in ((None, .0004), (.095, .0025), (.078, .0012)) for k in range(n) for r in [edge[k] if r_ is None else r_]]
-    patch = ringed(root, 'collar', ring, n, 3, mat('floor', rough=.22, image='floor'), lambda r, k: (.3 + ring[r * n + k % n][0] - cx, .3 + ring[r * n + k % n][2] - cz))
+    # The very picture and mapping of the floor round it (floor()), or the patch reads as a pad laid on top.
+    screed = made.setdefault('floor', common.material('wc-floor', roughness=.22, image='tools-project/blender/b1/maps/wc-floor.png'))
+    x0 = ROOMS[i][0]
+
+    def laid(r, k):
+        x, _, z = ring[r * n + k % n]
+        return ((x1 - x if i else x - x0) / 1.2, (z - Z0) / 1.2)
+    patch = ringed(root, 'collar', ring, n, 3, screed, laid)
     lathe(root, 'flange', (cx, WET, cz), [(.078, .001), (.075, .007), (.064, .008), (.058, .002)], iron, 30)
     lathe(root, 'hole', (cx, WET + .001, cz), [(.059, 0), (.001, 0)], pit, 30)
     turn = .5 + i * 1.1
