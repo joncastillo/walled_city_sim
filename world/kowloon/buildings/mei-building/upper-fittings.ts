@@ -28,8 +28,6 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
       about(g, 'shop-shower', () => {
         box(g, [wall - .045, y + 1.32, t.south - .24], [.08, .012, .12], iron)
         box(g, [wall - .045, y + 1.34, t.south - .24], [.05, .028, .08], soap)
-        rod(g, [wall - .005, y + 1.62, t.south - .66], [wall - .05, y + 1.63, t.south - .66], .006, iron, 6)
-        box(g, [wall - .045, y + 1.45, t.south - .66], [.014, .36, .2], ['#8a9a94', '#b0877a', '#9c9a7c'][n % 3])
       })
       const bx = t.west + .2, by = t.south - .38
       about(g, 'washroom-bucket', () => {
@@ -106,7 +104,12 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
     // Patches of tar over cracks, grit, and the outlet by the drain stack.
     for (let i = 0; i < 7; i++) {
       const x = inner.west + .4 + rng() * (inner.east - inner.west - .8), z = -1.6 + rng() * 4
-      rod(g, [x, y, z], [x, y + .004 + i * .0002, z], .1 + rng() * .17, '#2b2a27', 9)
+      // Ragged strips, each a few overlapping dabs along the crack.
+      const turn = rng() * Math.PI
+      for (let k = -2; k <= 2; k++) {
+        const px = x + Math.cos(turn) * k * .07, pz = z + Math.sin(turn) * k * .07 + (rng() - .5) * .04
+        rod(g, [px, y, pz], [px, y + .002 + (i * 5 + k + 2) * .0001, pz], .03 + rng() * .035, '#4a4c4c', 7)
+      }
     }
     for (let i = 0; i < 110; i++) {
       const x = inner.west + rng() * (inner.east - inner.west), z = stair.south + .15 + rng() * (inner.south - stair.south - .2)
