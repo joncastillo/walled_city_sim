@@ -171,6 +171,7 @@ export function servicePassage(g:T.Group) {
     sheet.rotation.z=warning?.038:-.09
     sheet.scale.setScalar(warning?.76:.89)
     if (!warning) dogEar(sheet, (sheet.geometry as T.PlaneGeometry).parameters.width, (sheet.geometry as T.PlaneGeometry).parameters.height, 5)
+    if (warning) dogEar(sheet, (sheet.geometry as T.PlaneGeometry).parameters.width, (sheet.geometry as T.PlaneGeometry).parameters.height, 8)
     g.add(tag(sheet, warning ? 'poster-cabinet-ratbait' : 'poster-cabinet-private'))
   }
   const bundle = g.children.length
