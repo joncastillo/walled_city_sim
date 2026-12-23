@@ -8,6 +8,7 @@ import { steel } from './things'
 import type { Clip } from '../people/clip'
 import sew from './sew-motion.json'
 import sewPlan from './sew-plan.json'
+import { palmFan } from '../people/palm-fan'
 import wait from './wait-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
@@ -150,9 +151,17 @@ function seamstress() {
 function waiting() {
   const { g, self, motion, face, run } = living('elder', { top: '#b98a5a' }, wait as Clip)
   const { bones } = self
+  // A palm-leaf fan against the heat: worked while watching and resting, lying along the thigh otherwise.
+  const fan = palmFan(), lie = new T.Vector3(), turn = new T.Quaternion(), chest = new T.Vector3()
+  g.add(fan)
+  const fanning = (beat: string, t: number, travel: number, hold: number) =>
+    beat === 'watch' || beat === 'rest' ? ease((t - travel * .6) / .8) * ease((travel + hold - t) / .7) : 0
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t, held = t - now.travel, work = ease(held / .4) * ease((now.hold - held) / .4)
+      // Model space, where their right hand is towards +x and ahead is -z.
+      const fans = fanning(now.beat, t, now.travel, now.hold)
+      right.lerp(chest.set(.21 - .03 * Math.sin(t * 8.5), .9 + .015 * Math.sin(t * 8.5), -.3), fans)
       if (now.beat === 'greet') left.x += .07 * Math.sin(held * 9) * work * ease((2.4 - held) / .4)
       if (now.beat === 'knee') left.z += .045 * Math.sin(held * 4) * work
       if (now.beat === 'cough') right.z += .02 * Math.max(0, Math.sin(held * 11)) * work * ease((1.4 - held) / .3)
@@ -166,9 +175,17 @@ function waiting() {
     bones.torso.rotateX(.016 * Math.sin(time * 1.4) + .09 * cough + .05 * laugh * Math.sin(time * 12))
     bones.head.rotateX(-.1 * cough - .3 * doze)
     self.close('L', beat === 'greet' ? .08 : .3)
-    self.close('R', beat === 'cough' ? .75 : .3)
+    const fans = fanning(beat, t, now.travel, now.hold)
+    self.close('R', .75)
     self.update(time, dt, beat === 'greet' ? .8 : laugh)
     face({ blink: doze > .3 ? doze : 0, ...cough > .1 || laugh > .1 ? { aa: .5 * Math.max(cough, laugh) } : {} })
+    // Flat and pointing ahead at rest; upright and rocking towards the face while it is worked.
+    // Turned out to the side while that hand covers a cough.
+    const aside = beat === 'cough' ? ease(t / .6) * ease((now.travel + now.hold - t) / .5) : 0
+    fan.rotation.set(((1 - fans) * 1.35 + fans * (.15 + .65 * Math.sin(t * 8.5 - .8))) * (1 - aside), 0, fans * .25 + 1.7 * aside, 'YXZ')
+    g.updateMatrixWorld(true)
+    lie.set(0, 1, 0).applyQuaternion(fan.quaternion).applyQuaternion(g.getWorldQuaternion(turn))
+    g.worldToLocal(self.grip('R', lie, fan.position))
   })
   return g
 }

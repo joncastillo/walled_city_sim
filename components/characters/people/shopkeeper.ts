@@ -5,6 +5,7 @@
 import * as T from 'three'
 import { person } from '.'
 import { lookAt, player, type Clip } from './clip'
+import { palmFan } from './palm-fan'
 import motion from './shopkeeper-motion.json'
 import plan from './shopkeeper-plan.json'
 
@@ -26,17 +27,6 @@ function teacup() {
   part(g, new T.CircleGeometry(.024, 18).rotateX(-Math.PI / 2), china, 0, .003)
   part(g, new T.CircleGeometry(.03, 18).rotateX(-Math.PI / 2), solid('#6b3f1d', .2), 0, .046)
   part(g, new T.TorusGeometry(.0335, .0018, 6, 24).rotateX(Math.PI / 2), solid('#31598a', .35), 0, .05)
-  return g
-}
-
-// A round palm-leaf fan, its handle at the origin and the leaf along +Y.
-function palmFan() {
-  const g = new T.Group(), leaf = solid('#c8b071', .85), rib = solid('#8c7040', .8)
-  leaf.side = T.DoubleSide
-  part(g, new T.CircleGeometry(.105, 28), leaf, 0, .17)
-  part(g, new T.TorusGeometry(.105, .004, 6, 36), rib, 0, .17)
-  for (let i = -4; i <= 4; i++) part(g, new T.BoxGeometry(.003, .2, .004), rib, Math.sin(i * .2) * .095, .068 + Math.cos(i * .2) * .095).rotation.z = -i * .2
-  part(g, new T.CylinderGeometry(.008, .01, .12, 8), rib, 0, .02)
   return g
 }
 
