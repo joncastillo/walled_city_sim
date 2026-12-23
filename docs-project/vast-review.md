@@ -63,3 +63,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-equipment | 74.0% | No change: drill unit, spittoon stand and cylinder read well |
 | shop-dentist-lamp | 76.0% | No change: enamel shade, spring arm and joints are modelled |
 | shop-dentist-dial | 79.0% | No change: round clock with brass rim and clear numerals |
+| shop-dentist-name-board | 70.0% | No change: red lettered board is sharp; lamp arm hides part from the door side |
