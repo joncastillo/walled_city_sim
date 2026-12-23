@@ -240,7 +240,7 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
       }
       bones.torso.rotation.x = .3
       // Busy hands, as in P06: forearms drawn in over the knees, sorting something from an enamel bowl.
-      for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = .85 }
+      for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = -.85 }
       const bowl = new T.Mesh(new T.CylinderGeometry(.13, .085, .075, 20, 1, true), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .35, side: T.DoubleSide }))
       bowl.position.set(0, .04, -.42)
       holder.add(bowl)
