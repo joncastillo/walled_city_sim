@@ -195,11 +195,14 @@ function patient() {
     },
   }
   const g = figure(base)
-  const { bones, model, close, update } = g
+  const { bones, model, reach, close, update } = g
   patients.push({ g, bones })
   const faces: T.Mesh[] = []
   model.traverse(o => { if ((o as T.Mesh).morphTargetDictionary) faces.push(o as T.Mesh) })
   const length = surgeonMotion.frames.length / surgeonMotion.fps
+  // The free hand: from the table edge to the belly when it hurts, over the eyes while waiting, and back.
+  const edge = new T.Vector3(...base.hands[1]), belly = new T.Vector3(.1, 1.075, -.95), eyes = new T.Vector3(.06, 1.035, -1.37)
+  const hand = new T.Vector3(), elbow = new T.Vector3(), up = new T.Vector3(-1, -.35, -.55)
   onDraw(g, (time, dt) => {
     const at = time % length
     const now = [...nurseMotion.beats].reverse().find(b => b.start <= at)!
@@ -218,7 +221,19 @@ function patient() {
     bones.torso.scale.set(1 + .012 * breath, 1, 1 + .035 * breath)
     const grip = now.name === 'comfort' || now.name === 'pulse' ? Math.max(0, Math.sin(t * 1.9)) : 0
     close('R', .75 + .25 * grip)
-    close('L', .8 + .2 * Math.max(0, Math.sin(time * .8)))
+    // Each move takes a second and a bit, and ends back where it began.
+    const move = (from: number, to: number) => ease((at - from) / 1.3) * ease((to - at) / 1.3)
+    const hurt = move(of('pulse').start + .3, of('look').start + .6), hide = move(of('look').start + .5, of('stroke').start + 1.2)
+    hand.copy(edge).lerp(belly, hurt).lerp(eyes, hide)
+    // Lifted clear of the sheet on the way, and pressing while it rests on the belly.
+    hand.y += .1 * Math.sin(Math.PI * hurt) + .12 * Math.sin(Math.PI * hide) - .012 * hurt * Math.max(0, Math.sin(time * 2.6))
+    // Never quite still: it rubs round where it hurts, and draws across the brow.
+    hand.x += .035 * hurt * (1 - hide) * Math.cos(time * 1.7) + .04 * hide * Math.sin(time * 1.5)
+    hand.z += .045 * hurt * (1 - hide) * Math.sin(time * 1.7)
+    // The elbow swings out and up, clear of the mattress.
+    elbow.set(-.45, -1, .25).lerp(up, Math.min(1, 4 * Math.max(hurt, hide)))
+    reach('L', g.localToWorld(hand), elbow)
+    close('L', .8 - .45 * hide + .2 * Math.max(0, Math.sin(time * (hurt > .5 ? 2.6 : .8))))
     update(time, dt)
     // Eyes shut against it for a while, then open on the nurse.
     const shut = now.name === 'pulse' ? ease((t - 2) / .5) * ease((5 - t) / .5) : now.name === 'stroke' ? ease((t - 2.5) / .8) : now.name === 'hush' ? ease((3 - t) / .8) : 0
