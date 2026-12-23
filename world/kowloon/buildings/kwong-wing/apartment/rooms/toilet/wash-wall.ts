@@ -88,7 +88,7 @@ export function towelRail(g: T.Group, x: number, y: number, z: number, bay: numb
     for (const side of [-1, 1]) {
       const at = x + dx + side * .021
       rod(g, [at, y, z + .007], [at, y, z + .009], .0035, metal('#655a45'), 12)
-      soft(g, 'Bracket screw slot', [at, y, z + .0092], [.005, .0008, .0004], .0001, '#382d25')
+      soft(g, 'Bracket screw slot', [at, y, z + .0092], [.005, .0008, .0004], .0001, '#382d25').rotation.z = side * .74 + dx
     }
     rod(g, [x + dx, y, z + .013], [x + dx, y, z + .085], .011, finish, 20)
   }
