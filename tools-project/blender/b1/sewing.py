@@ -270,21 +270,62 @@ def boltshelf():
                     plank(tx, ty - .002, front + .0236, .022, .004, .001, plain('paper-inkmark', '#3a2a24', .9))
 
 
+def slack(foot, top, radius, finish, r, bow):
+    """A bolt stood on end a long while: it bends, the lower laps spread and wrinkle, the outer lap's edge spirals up
+    it and the wound layers show at the head."""
+    a, b = Vector(foot), Vector(top)
+    d = (b - a).normalized()
+    up = Vector((0, 0, 1))
+    up = (up - d * up.dot(d)).normalized()
+    side = d.cross(up)
+    phase = r.uniform(0, TAU)
+    centre = lambda t: a.lerp(b, t) - up * bow * math.sin(math.pi * t) + side * .009 * math.sin(t * 5 + phase)
+
+    def radial(t, ang, out=0.0):
+        rad = radius * (1 + .2 * max(0, 1 - t * 7) + .045 * math.sin(t * 13 + ang * 2 + phase) + .09 * noise.noise(Vector((math.cos(ang) * 1.5, t * 14, phase + math.sin(ang))))
+                        - .09 * max(0, math.sin(t * 46 + phase + ang)) ** 8 * max(0, 1 - abs(t - .45) * 3))
+        return tuple(centre(t) + (up * math.cos(ang) + side * math.sin(ang)) * (rad + out))
+    rows = [[radial(j / 40, TAU * k / 28) for k in range(28)] for j in range(41)]
+    sheet(rows, finish, closed=True)
+    # The last lap: a free edge wandering up the face, standing just off the cloth, with its own thickness.
+    lap = lambda t: -.5 + 1.5 * t + .16 * math.sin(t * 11 + phase)
+    sheet([[radial(t, lap(t) - .02, .0015), radial(t, lap(t) + .42 + .16 * math.sin(t * 7), .006 + .006 * math.sin(t * 9 + phase) ** 2)] for t in (j / 40 for j in range(41))], finish)
+    tube([radial(j / 40, lap(j / 40) + .42 + .16 * math.sin(j / 40 * 7), .006 + .006 * math.sin(j / 40 * 9 + phase) ** 2) for j in range(41)], .0022, finish, 5)
+    # The head: the card core standing out of a spiral of layers.
+    head = centre(1)
+    spiral = []
+    for k in range(121):
+        t = k / 120
+        rad = radius * (.97 - .66 * t)
+        ang = t * TAU * 4.3 + phase
+        spiral.append(head + (up * math.cos(ang) + side * math.sin(ang)) * rad + d * (.004 + .012 * t))
+    edge = plain('fold-shadow', '#3a332b', .95)
+    tube([p + d * .0015 for p in spiral], .0014, edge, 4)
+    for k in range(0, 112, 1):
+        a0, a1 = spiral[k], spiral[min(120, k + 28)]
+        common.mesh('lap', [tuple(a0), tuple(spiral[k + 1]), tuple(spiral[min(120, k + 29)]), tuple(a1)], [(0, 1, 2, 3)], [[(0, 0), (.05, 0), (.05, .05), (0, .05)]], finish, True)
+    tube([head - d * .01, head + d * .05], radius * .27, plain('card', '#a98a5c', .9), 14)
+    tube([head + d * .0502, head + d * .0512], radius * .15, plain('core-dark', '#1d160f', 1), 10)
+
+
 def leanbolts():
     r = random.Random(31)
-    for i, fabric in enumerate(('denim', 'white', 'floral', 'khaki')):
-        x = -.2 + i * .132
-        top = (x - .02, 1.62 + i % 2 * .2, .08)
-        roll((x + .05, .004 + .03, .3), top, .056, cloth(fabric), r, i % 2 == 1, .022 + .008 * i)
-        tube([top, (x - .024, top[1] + .06, .07)], .017, plain('card', '#a98a5c', .9), 10)
-    # A length pulled off the end roll and left lying on the floor.
+    for i, (fabric, radius, high) in enumerate((('denim', .06, 1.58), ('white', .045, 1.86), ('floral', .066, 1.44), ('khaki', .037, 1.71))):
+        x = -.2 + i * .135
+        slack((x + (.085, .03, .06, -.01)[i], .012, .3 + (.02, -.04, .045, -.01)[i]), (x - (.02, .05, .0, .045)[i], high, .085), radius, cloth(fabric), r, (.028, .065, .022, .075)[i])
+    # A length pulled off the end roll and left lying on the floor, rumpled into folds.
     rows = []
-    for j in range(14):
-        t = j / 13
-        y = .62 * (1 - t) ** 1.7 + .006
-        z = .2 + .08 * (1 - t) + .24 * t
-        rows.append([(.14 + .2 * (i / 8) + .03 * t * math.sin(i), y + .012 * math.sin(i * 1.9 + t * 7) * t + .004 * math.sin(i * 1.3), z + .014 * math.sin(i * 1.4 + t * 3)) for i in range(9)])
+    for j in range(34):
+        t = j / 33
+        y = .66 * max(0, 1 - t * 1.55) ** 1.7 + .008
+        z = .2 + .06 * min(1, t * 1.55) + .28 * max(0, t - .35)
+        low = min(1, t * 2.2)
+        rows.append([(.13 + .23 * (i / 12) + .05 * t * math.sin(t * 9 + i * .2),
+                      y + low * (.022 * max(0, math.sin(t * 24 + i * .55)) ** 2 + .012 * abs(math.sin(i * 1.1 + t * 5))),
+                      z + .016 * math.sin(i * 1.4 + t * 7)) for i in range(13)])
     sheet(rows, cloth('khaki'))
+    for edge in (rows[-1], [a[0] for a in rows], [a[-1] for a in rows]):
+        tube(edge, .0026, cloth('khaki'), 5)
 
 
 PARTS = {'sw-dresses': dresses, 'sw-rail': rail, 'sw-highstacks': highstacks, 'sw-stackshelf': stackshelf, 'sw-boltshelf': boltshelf, 'sw-leanbolts': leanbolts}
