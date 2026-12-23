@@ -6,10 +6,11 @@ import * as T from 'three'
 import { cageFronts } from '../../../../../components/architecture/cage-balcony'
 import { tier } from '../../../../../engine/quality'
 import { weather } from '../../../../../materials/weathering'
-import { box, glow, light, random, rod, wire } from '../../../../../engine/objects'
+import { box, light, random, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { canvasMap, worn } from '../../../../../materials/surfaces'
+import { hungTube } from '../../../../../components/household/hung-tube'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -58,7 +59,6 @@ export function frontage(g: T.Group) {
   const cement = wallFinish('cement', 61, '#a19b8c')
   const shutter = worn('shutter', 35)
   const metal = aged('#5e5849')
-  const tube = glow('#ffe2ae', 1.0)
   const sign = frontageSigns(g)
   const r = random(212)
   const low = tier === 'low'
@@ -76,8 +76,10 @@ export function frontage(g: T.Group) {
       const closed = !tenant && (i === 1 || i === 3 || i === 8)
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
       if (!closed && !tenant) {
-        about(g, 'road-shop-tube', () => { box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube)
-          for (const dx of [-.92, .28]) rod(g, [x + dx, 2.55, face + .43], [x + dx, 3.39, face + .43], .006, metal) })
+        const batten = hungTube(1.22, .55, 1.01)
+        batten.position.set(x - 0.32, 2.38, face + 0.43)
+        batten.rotation.y = Math.PI / 2
+        g.add(tag(batten, 'road-shop-tube'))
         if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 1.0, 2.1)
         else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)

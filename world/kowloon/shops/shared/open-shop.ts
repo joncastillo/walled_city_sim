@@ -1,9 +1,10 @@
-import { about } from '../../../../engine/tag'
+import { about, tag } from '../../../../engine/tag'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
-import { box, glow, light, random, rod } from '../../../../engine/objects'
+import { box, light, random, rod } from '../../../../engine/objects'
 import { roomShell } from './room-shell'
 import { shopEntry, type CounterShop } from './counter-plan'
+import { hungTube } from '../../../../components/household/hung-tube'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
 
@@ -63,9 +64,10 @@ export function openShop(parent: T.Group, x: number, shop: CounterShop, face: nu
   g.name = shop.id
   about(g, 'road-raised-shutter', () => { raisedShutter(g,face,clinic) })
   about(g, shop.tag + '-walls', () => { roomShell(g, shop.seed, clinic ? '#adbda6' : '#b5a487', shop.id === 'grocer', shop.id === 'herbs' ? '\u{767e}\u{8349}\u{5802}\u{85e5}\u{884c}' : '') })
-  about(g, 'road-shop-tube', () => { box(g,[0,2.39,1.6],[1.34,.081,.17],'#746b55')
-  rod(g,[-.61,2.32,1.6],[.61,2.32,1.6],.028,glow('#ffedcf',1.1))
-  for (const x of [-.45,.45]) rod(g,[x,2.43,1.6],[x,3.39,1.6],.006,'#2b2c29') })
+  const batten = hungTube(1.34, .7, 1.01)
+  batten.position.set(0, 2.38, 1.6)
+  batten.rotation.y = Math.PI / 2
+  g.add(tag(batten, 'road-shop-tube'))
   light(parent,[x,1.95,1.52],clinic ? '#edfff6' : '#ffe3b5',clinic ? 2.2 : 5,4)
   const r = random(shop.seed)
   about(g, shop.tag + '-counter', () => { box(g,[-1.11,.435,1.83],[.59,.69,2.49],wood)
