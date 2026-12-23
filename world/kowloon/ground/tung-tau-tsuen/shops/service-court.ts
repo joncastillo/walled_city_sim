@@ -50,10 +50,7 @@ export function serviceCourt(g:T.Group) {
     for(let k=0;k<Math.floor(w/2);k++)
       box(g,[x-w/2+1+k*2,h-1.32,z+d/2],[1.46,1.3,.08],'#242826')
   } })
-  about(g, 'road-court-pipes', () => { for(const z of [3,11,18]){
-    rod(g,[-27.61,.03,z],[-27.61,7.31,z],.085,iron)
-    for(const d of [-.18,.18]) wire(g,[[-27.61,7.16,z+d],[-23,6.06,z+.47+d],[-16.95,7.51,z+.92+d]],.031)
-  } })
+  about(g, 'road-court-pipes', () => { for(const z of [3,11,18]) courtRiser(g,z,iron,tin) })
 }
 
 // One kitchen or bedroom window on the court: timber casements, then whatever the household added.
@@ -135,5 +132,38 @@ function courtFloor(g:T.Group,iron:T.Material,cement:T.Material) {
     const x=(i%2?-27:-20.1)+(q()-.5)*.7, z=1+q()*24
     const bit=box(g,[x,top+.02,z],[.04+q()*.15,.015+q()*.04,.03+q()*.09],['#8a4a32','#77756a','#b8b09a','#54483a'][Math.floor(q()*4)])
     bit.rotation.y=q()*3
+  }
+}
+
+// A rusty water riser with its joints, clips and tap, and the cable bundle it shares a bracket with.
+function courtRiser(g:T.Group,z:number,iron:T.Material,tin:T.Material) {
+  const x=-27.61
+  rod(g,[x,.03,z],[x,7.31,z],.072,iron,14)
+  for(let y=.35;y<7.3;y+=1.72) {
+    rod(g,[x,y-.075,z],[x,y+.075,z],.093,iron,14)
+    for(const d of [-.064,.064]) rod(g,[x,y+d-.009,z],[x,y+d+.009,z],.102,tin,14)
+  }
+  for(let y=1.1;y<7;y+=1.45) {
+    rod(g,[x,y-.022,z],[x,y+.022,z],.082,tin,14)
+    // Each clip also holds the thin supply pipe off the riser.
+    box(g,[x-.012,y,z-.095],[.028,.03,.19],iron)
+  }
+  // The riser stands clear of the walls on a bolted foot.
+  box(g,[x,.008,z-.08],[.3,.05,.42],iron)
+  // A branch with a stop tap, and a thinner supply beside the riser.
+  wire(g,[[x,1.55,z],[x+.12,1.55,z+.04],[x+.16,1.55,z+.3],[x+.16,1.4,z+.62],[x+.16,.04,z+.66]],.031,iron)
+  rod(g,[x+.16,1.55,z+.34],[x+.16,1.69,z+.34],.014,tin,8)
+  const wheel=new T.Mesh(new T.TorusGeometry(.065,.012,6,18),iron)
+  wheel.rotation.x=Math.PI/2
+  wheel.position.set(x+.16,1.69,z+.34)
+  g.add(wheel)
+  rod(g,[x-.02,.03,z-.19],[x-.02,6.9,z-.19],.028,tin,8)
+  // A crossarm with white insulators carries the cables away, each hanging at its own slack.
+  box(g,[x,7.22,z],[.07,.055,.66],iron)
+  for(const [n,d] of [-.26,-.11,.11,.26].entries()) {
+    rod(g,[x,7.23,z+d],[x,7.33,z+d],.026,'#d8d4c4',10)
+    rod(g,[x,7.27,z+d],[x,7.29,z+d],.034,'#d8d4c4',10)
+    const slack=.22+n*.13+(z%5)*.04
+    wire(g,[[x,7.29,z+d],[-25.3,6.6-slack*.7,z+.3+d],[-23,6.34-slack,z+.47+d],[-20,6.6-slack*.6,z+.7+d],[-16.95,7.51-n*.09,z+.92+d]],.013)
   }
 }
