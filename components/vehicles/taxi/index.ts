@@ -73,5 +73,60 @@ export function taxi(bodyColor?: string, bare = false) {
   box(g, [2.234, 0.68, 0], [0.018, 0.199, 0.707], trim)
   for (let i = 0; i < 5; i++) box(g, [2.246, 0.6 + i * 0.04, 0], [0.011, 0.01, 0.69], chrome)
   // Private cars share the shape, each with its own paintings.
-  return bare ? g : drape(g, files, !bodyColor ? 'taxi' : bodyColor === '#40586c' ? 'blue' : 'beige')
+  if (bare) return g
+  const car = drape(g, files, !bodyColor ? 'taxi' : bodyColor === '#40586c' ? 'blue' : 'beige')
+  fittings(car, chrome, red, bodyColor)
+  return car
+}
+
+// Parts added over the painting, so the profile reads as a car and not a painted block.
+function fittings(g: T.Object3D, chrome: T.Material, body: T.Material, bodyColor?: string) {
+  const black = new T.MeshLambertMaterial({ color: '#1b1a17' })
+  for (const s of [-1, 1]) {
+    for (const x of [-1.42, 1.39]) {
+      // A rolled lip round each wheel arch, five wheel nuts and a flap behind the tyre.
+      const lip = new T.Mesh(new T.TorusGeometry(.387, .013, 5, 24, Math.PI), body)
+      lip.position.set(x, .31, s * .842)
+      g.add(lip)
+      for (let k = 0; k < 5; k++) {
+        const a = k * Math.PI * .4, at = (z: number): XYZ => [x + .058 * Math.cos(a), .31 + .058 * Math.sin(a), s * z]
+        rod(g, at(.918), at(.93), .012, chrome, 6)
+      }
+      box(g, [x - .44, .24, s * .74], [.025, .27, .2], black)
+    }
+    rod(g, [1.27, .925, s * .14], [1.0, 1.12, s * .5], .007, black, 5)
+    rod(g, [1.04, 1.085, s * .34], [.93, 1.175, s * .57], .011, black, 5)
+    // Gutters along the roof edge.
+    rod(g, [-1.17, 1.412, s * .7], [.66, 1.412, s * .7], .014, chrome, 6)
+  }
+  const plate = (ground: string, text: string) => new T.MeshLambertMaterial({ map: canvasMap(256, 56, c => {
+    c.fillStyle = ground
+    c.fillRect(0, 0, 256, 56)
+    c.strokeStyle = '#181713'
+    c.lineWidth = 3
+    c.strokeRect(2, 2, 252, 52)
+    c.fillStyle = '#181713'
+    c.font = 'bold 40px Arial'
+    c.textAlign = 'center'
+    c.fillText(text, 128, 43)
+  }) })
+  const number = !bodyColor ? 'CK 4127' : bodyColor === '#40586c' ? 'BX 2086' : 'DN 7543'
+  for (const [s, ground] of [[1, '#e9e6da'], [-1, '#dcae2b']] as const) {
+    const sign = new T.Mesh(new T.PlaneGeometry(.424, .11), plate(ground, number))
+    sign.position.set(s * 2.326, .4, 0)
+    sign.rotation.y = s * Math.PI / 2
+    g.add(sign)
+  }
+  rod(g, [-2.06, .27, -.52], [-2.36, .27, -.52], .033, chrome, 10)
+  rod(g, [-2.362, .27, -.52], [-2.355, .27, -.52], .022, black, 10)
+  // The blue saloon carries an aerial and a boot rack, the beige one a sun visor and a fog lamp pair.
+  if (bodyColor === '#40586c') {
+    rod(g, [-1.75, .93, .72], [-1.98, 1.66, .72], .006, chrome, 5)
+    for (const z of [-.45, 0, .45]) rod(g, [-2.12, .985, z], [-1.4, .985, z], .012, chrome, 6)
+    for (const x of [-2.05, -1.47]) for (const z of [-.45, .45]) rod(g, [x, .91, z], [x, .985, z], .012, chrome, 6)
+    for (const x of [-2.12, -1.4]) rod(g, [x, .985, -.45], [x, .985, .45], .012, chrome, 6)
+  } else if (bodyColor) {
+    box(g, [.8, 1.425, 0], [.24, .022, 1.34], black).rotation.z = -.16
+    for (const s of [-1, 1]) rod(g, [2.27, .3, s * .46], [2.34, .3, s * .46], .07, '#d9d3bc', 12)
+  }
 }
