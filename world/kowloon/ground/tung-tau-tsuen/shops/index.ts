@@ -13,6 +13,7 @@ import { parked, railings, road, stalls } from './plan'
 import { lampPost } from '../../../../../components/street/lamp-post'
 import { kerb } from '../../../../../components/street/kerb'
 import { laneDash } from '../../../../../components/street/kerb/lane-line'
+import { pavementWear } from '../../../../../components/street/pavement-wear'
 import { taxi } from '../../../../../components/vehicles/taxi'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { bottleTray, produceTray } from '../../../../../components/street/market-stall/wares'
@@ -51,6 +52,8 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   roadWear(g, curb, farCurb, run) })
   about(g, 'road-pavement', () => { box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
   box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
+  for (const [near, far, shop, seed] of [[curb + .16, 0, 0, 1], [farWalk, farCurb - .16, farWalk, 2]])
+    g.add(tag(pavementWear(-28.6, 29, near, far, shop, seed), 'road-pavement'))
   g.add(tag(kerb(-28.6, 29, curb + .078, -1), 'road-kerb'))
   g.add(tag(kerb(-28.6, 29, farCurb - .078, 1), 'road-kerb'))
   for (let n = 0, x = -27; x < 29; n++, x += 4.35) {
