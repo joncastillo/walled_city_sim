@@ -113,6 +113,7 @@ const bottles = [
 const looks = [
   { awning: { paint: '#75553f', stripe: '#8a3428' } },
   { skirt: '#2f5c46' },
+  { awning: { paint: '#5f7560', stripe: '#31556a' } },
 ]
 function streetStalls(g: T.Group, metal: T.Material) {
   for (const [i, stall] of stalls.entries()) {
