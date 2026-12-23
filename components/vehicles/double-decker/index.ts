@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { drape } from '../../../engine-project/drape'
 import { canvasMap } from '../../../materials/canvas-map'
 import { streetReflection } from '../../../materials/shop-reflection'
@@ -13,9 +12,9 @@ export function doubleDecker(bare = false) {
   const envMap = streetReflection()
   const glass = new T.MeshStandardMaterial({color:'#1c2c30',roughness:.1,metalness:.2,envMap,envMapIntensity:1})
   const skin = new T.MeshPhysicalMaterial({color:cream,roughness:.45,metalness:.1,clearcoat:.5,clearcoatRoughness:.2,envMap,envMapIntensity:.6})
-  const body = new T.Mesh(new RoundedBoxGeometry(10.3,4.08,2.43,3,.19),skin)
-  body.position.y=2.39
-  g.add(body)
+  g.add(new T.Mesh(shell(),skin))
+  // The dark wheel wells and floor pan seen under the arches.
+  box(g,[0,.62,0],[9.8,.3,1.9],'#161513')
   for(const s of [-1,1]){
     for(const x of [-3.12,3.31]){
       const hub = (a:number,b:number,r:number,finish:string) =>
@@ -72,6 +71,26 @@ export function doubleDecker(bare = false) {
   const bus = drape(g, files, 'bus')
   fittings(bus, rubber, red)
   return bus
+}
+
+// The side outline: skirts broken by two wheel arches, upright ends and a roof that rolls over at both.
+// It keeps the 10.3 by 4.08 by 2.43 envelope the paintings are projected on.
+function shell() {
+  const s = new T.Shape(), bevel = .1, floor = .42, r = .65, cy = .49
+  s.moveTo(-5.09, floor)
+  for (const x of [-3.12, 3.31]) {
+    const a = Math.asin((floor - cy) / r)
+    s.lineTo(x - Math.cos(a) * r, floor)
+    s.absarc(x, cy, r, Math.PI - a, a, true)
+  }
+  s.lineTo(5.09, floor)
+  s.lineTo(5.09, 3.98)
+  s.quadraticCurveTo(5.07, 4.37, 4.55, 4.37)
+  s.lineTo(-4.7, 4.37)
+  s.quadraticCurveTo(-5.09, 4.37, -5.09, 3.98)
+  s.closePath()
+  return new T.ExtrudeGeometry(s, { depth: 2.43 - bevel * 2, bevelThickness: bevel, bevelSize: .06, bevelSegments: 4,
+    curveSegments: 18 }).translate(0, 0, -1.215 + bevel)
 }
 
 // Parts added over the painting: wheel arches, mirrors, route blinds, wipers, roof hatches and grab rails.

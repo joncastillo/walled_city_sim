@@ -9,7 +9,7 @@ export const attic: Fitting = {
     ['mei-drawers', 1, 0.23, 'n', 0, 0],
     ['tvcabinet', 1.7, 0, 'n', 0, 0],
     ['table', 1.2, 1, 'n', 0.55, 0.55],
-    ['sitter2', 1.63, 1.15, 'e', 0.3, 0.3],
+    ['homesit2', 1.63, 1.15, 'e', 0.3, 0.3],
     ['stool', 1.3, 0.6, 'n', 0, 0],
     ['cookcorner', 0.82, 1.75, 's', 0, 0],
     ['mei-hungbed', 1.9, 1.05, 'n', 0, 0],

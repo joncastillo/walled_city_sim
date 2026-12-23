@@ -30,14 +30,18 @@ export type Look = {
   grout?: number,
   // A repainted picture that takes the scan's place; its mean brightness matches.
   picture?: string,
+  // Leaks from the floor above: brown tide rings, and plaster fallen away to the slab round rusting bars. 0 to 1.
+  leak?: number,
+  // Tiles that have cracked, lost a corner or been patched with cement, and a path walked pale.
+  broken?: number,
 }
 const peel = 'peeling_painted_wall', crumble = 'cracked_concrete_wall', planks = 'weathered_brown_planks'
 const looks: Record<string, Look> = {
   wall: { scan: peel, mean: .193, color: '#c08581', render: '#a99c86', dado: [1.1, '#74363a'], relief: 2.6, pocks: 1, damp: 1, smoke: 1, fill: .13, edge: .7, mottle: .5, peel: 3 },
   cwall: { scan: crumble, mean: .45, color: '#b4b1a0', contrast: .75, relief: 1.5, pocks: .7, damp: 1, smoke: .7, edge: .7, mottle: .25 },
-  floor: { scan: 'dirty_tiles', mean: .028, color: '#8d5645', contrast: 1, rough: .6, relief: 2.5, fill: .09, edge: 1, mottle: .7, grout: 5 },
+  floor: { scan: 'dirty_tiles', mean: .028, color: '#8d5645', contrast: 1, rough: .6, relief: 2.5, fill: .09, edge: 1, mottle: .7, grout: 5, broken: 1 },
   cfloor: { scan: 'concrete_floor_worn_001', picture: cornerFloor, mean: .093, color: '#85857a', contrast: 2.6, rough: .8, relief: 2.5, pocks: .4, edge: 1, mottle: .45 },
-  ceil: { scan: crumble, mean: .45, color: '#b7a78a', contrast: .35, relief: .7, pocks: .25, fill: .08, edge: .6, mottle: .6, smoke: .5 },
+  ceil: { scan: crumble, mean: .45, color: '#b7a78a', contrast: .35, relief: .7, pocks: .1, fill: .08, edge: .6, mottle: .6, smoke: .5, leak: 1 },
   cceil: { scan: crumble, mean: .45, color: '#9b988a', contrast: .45, relief: 1, pocks: .25, edge: .6, mottle: .5 },
   door: { scan: planks, mean: .084, color: '#6e2f29', contrast: .75, rough: .55, relief: 1.3, edge: .8, mottle: .7, pocks: .3, fill: .08 },
   // Frames, casings and skirting: the same old gloss over timber, brushed, chipped and grimed by hands.
@@ -57,7 +61,7 @@ const vec = (color: string) => `vec3(${new T.Color(color).toArray().map(v => v.t
 
 // The 3/F sewing workshop has the same shell, one floor up, in its own colours (sewing-finish.ts).
 export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint = 'vec3(1., .5, .55)') {
-  const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, dado, render } = look
+  const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, leak = 0, broken = 0, dado, render } = look
   // Walls show both sides of their lifted flakes.
   const m = new T.MeshStandardMaterial({ ...scan(look.scan, look.picture ? painted(look.picture) : undefined), color: look.color, roughness: rough, side: name.endsWith('wall') ? T.DoubleSide : T.FrontSide,
     normalScale: new T.Vector2(relief, relief) })
@@ -98,7 +102,8 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
       // The grout lines of dirty_tiles, ten tiles across the picture: 1 in the joint, 0 on the tile.
       float shGrout(vec2 uv) {
         vec2 d = abs(fract(uv * 10. - vec2(.956, .237) + .5) - .5) * .226;
-        return 1. - smoothstep(.0025, .0065, min(d.x, d.y) + (shNoise(uv * 700.) - .5) * .0025);
+        // The joint runs wide where the arris has crumbled and closes where dirt has packed it.
+        return 1. - smoothstep(.002, .0075, min(d.x, d.y) + (shNoise(uv * 700.) - .5) * .0012 + (shNoise(uv * 55.) - .5) * .006);
       }
       float shDepth(vec2 p, float cloud) {
         return clamp(shPit(p, .13, ${(.11 * pocks).toFixed(3)}) * (.7 + .3 * cloud) + shPit(p + 4.2, .047, ${(.022 * pocks).toFixed(3)})
@@ -139,12 +144,48 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
         ${grout ? `finish *= .8 + .4 * shHash(floor(vMapUv * 10. - vec2(.956, .237)) + 3.);
         finish = mix(finish, ${vec('#3b2c22')} * (.7 + .6 * shNoise(metres * 90.)), shGrout(vMapUv) * .85);
         finish *= 1. + .45 * (shGrout(vMapUv + vec2(0., .0022)) - shGrout(vMapUv - vec2(0., .0022)));` : ''}
+        ${broken ? `{
+          vec2 q = vMapUv * 10. - vec2(.956, .237), tile = floor(q), f = fract(q);
+          float pick = shHash(tile + 11.), jag = (shNoise(metres * 45.) - .5) * .12 + (shNoise(metres * 160.) - .5) * .04;
+          vec3 cement = ${vec('#6a5646')} * (.75 + .5 * shNoise(metres * 60.)) * (.85 + .3 * shNoise(metres * 11.));
+          // A tile lifted and the hole filled with mortar.
+          if (pick < .045) finish = mix(finish, cement, smoothstep(.02, .05, min(min(f.x, f.y), 1. - max(f.x, f.y)) + jag * .5));
+          // Cracks run edge to edge, forking off the straight.
+          float turn = 6.28 * shHash(tile + 2.), line = dot(f - .5, vec2(cos(turn), sin(turn))) - (shHash(tile + 4.) - .5) * .5 + jag;
+          float crack = (pick > .045 && pick < .24) ? 1. - smoothstep(.006, .022, abs(line)) : 0.;
+          finish = mix(finish, ${vec('#2a1c14')}, crack * .85);
+          if (pick > .045 && pick < .1) finish *= 1. + .16 * sign(line);
+          // Corners knocked off down to the bed.
+          vec2 near = min(f, 1. - f), corner = tile * 3. + step(.5, f);
+          float chip = shHash(corner + 31.) < .1 ? 1. - smoothstep(-.01, .015, near.x + near.y - .1 - .2 * shHash(corner + 5.) + jag) : 0.;
+          finish = mix(finish, cement * .55, chip);
+          // Feet have worn the glaze off a way through from the stair to the rooms.
+          float path = (1. - smoothstep(.15, .65, abs(roomPlan.y - .45 - .3 * sin(roomPlan.x * 1.3)))) * smoothstep(.3, .7, shNoise(metres * 2.6));
+          finish = mix(finish, finish * 1.3 + ${vec('#5a463a')} * .12, path * .55 * (1. - shGrout(vMapUv)));
+        }` : ''}
         finish = mix(finish, finish * vec3(.42, .34, .24), ${damp.toFixed(2)} * (1. - smoothstep(.05, .5, high)));
         finish = mix(finish, finish * vec3(.62, .48, .32), ${damp.toFixed(2)} * (1. - smoothstep(0., .07, abs(high - .52))) * .35 * smoothstep(.35, .65, shNoise(metres * 3.1)));
         float blotch = shNoise(metres * 1.7 + 11.) * .6 + shNoise(metres * 6.3) * .4;
         finish *= mix(vec3(1.), vec3(.62, .55, .47), ${mottle.toFixed(2)} * smoothstep(.45, .75, blotch));
         finish *= mix(vec3(1.), vec3(.38, .3, .22), ${edge.toFixed(2)} * shNook(roomPlan, roomHeight) * (.45 + .55 * shNoise(metres * 14.)));
         finish = mix(finish, finish * vec3(.66, .55, .38), ${smoke.toFixed(2)} * smoothstep(1.9, 2.55, high));
+        ${leak ? `{
+          vec2 wander = vec2(shNoise(metres * 7.), shNoise(metres * 7. + 9.)) * .22 + vec2(shNoise(metres * 29.), shNoise(metres * 29. + 4.)) * .045;
+          float wet = shNoise((metres + wander) * 1.35 + 3.7) * .8 + shNoise((metres + wander) * 4.1) * .2;
+          // Each drying leaves its own tide line inside the last.
+          finish *= mix(vec3(1.), vec3(.82, .68, .46), smoothstep(.6, .63, wet) * ${leak.toFixed(2)});
+          float tide = (1. - smoothstep(.004, .016, abs(wet - .612))) + .6 * (1. - smoothstep(.003, .012, abs(wet - .668)));
+          finish = mix(finish, ${vec('#4e321c')}, min(1., tide) * .6 * ${leak.toFixed(2)});
+          float fallen = shNoise((metres + wander * 1.6) * 1.9 + 17.) * .75 + shNoise((metres + wander) * 6.) * .25;
+          float open = smoothstep(.742, .748, fallen) * smoothstep(.45, .6, wet);
+          vec3 slab = ${vec('#6d675c')} * (.55 + .9 * shNoise(metres * 85.)) * (.8 + .4 * shNoise(metres * 19.));
+          // Reinforcing bars rusting through, and the shadow under the broken edge of the render.
+          float bar = 1. - smoothstep(.006, .009, abs(fract((metres.x + metres.y * .08) / .15) - .5) * .15);
+          slab = mix(slab, ${vec('#6a3318')} * (.6 + .8 * shNoise(metres * 160.)), bar);
+          slab = mix(slab, slab * .35 * vec3(1., .9, .8), 1. - smoothstep(.748, .764, fallen));
+          finish = mix(finish, slab, open);
+          finish *= 1. + .35 * (smoothstep(.728, .736, fallen) - smoothstep(.742, .748, fallen)) * smoothstep(.45, .6, wet);
+        }` : ''}
         diffuseColor.rgb = finish;
       `)
       // Soft light ignores a normal map; the clinic's chunk puts the tilt back.
@@ -239,19 +280,47 @@ function pressedGlass() {
   m.onBeforeCompile = (shader, renderer) => {
     ripple.call(m, shader, renderer)
     shader.fragmentShader = shader.fragmentShader.replace('diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);', `
-        vec2 cell = pane / .0115, at = floor(cell);
-        float near = 9.;
+        // Rolled cathedral glass: uneven dimples of two sizes with bright ridges between, none on a grid.
+        vec2 bent = pane + (vec2(gSoft(pane * 41.), gSoft(pane * 41. + 19.)) - .5) * .014;
+        vec2 cell = bent / .0165, at = floor(cell);
+        float near = 9., next = 9.; vec2 lean = vec2(0.);
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
           vec2 c = at + vec2(i, j);
-          near = min(near, length(cell - c - .15 - .7 * vec2(gHash(c), gHash(c + 17.3))));
+          vec2 away = cell - c - vec2(gHash(c), gHash(c + 17.3));
+          float d = length(away);
+          if (d < near) { next = near; near = d; lean = away; } else next = min(next, d);
         }
-        float press = .76 + .46 * smoothstep(.85, .15, near) + .3 * smoothstep(.3, .04, near);
-        press *= 1. - .6 * (1. - smoothstep(.008, .016, abs(fract(pane.x / .135) - .5) * .135));
-        float line = pane.y - (7.28 + (pane.x * .55 - floor(pane.x * .55)) * .5 + (gSoft(pane * 14.) - .5) * .05);
-        float crack = 1. - smoothstep(.0006, .0022, abs(line));
-        press = mix(press, 1.9, crack * .55);
+        float ridge = 1. - smoothstep(.02, .14, next - near);
+        float press = .82 + .34 * dot(lean, vec2(-.5, .8)) + .48 * ridge;
+        // The iron bars outside stand sharp enough to count, and one rail crosses them.
+        float bar = 1. - smoothstep(.0065, .0095, abs(fract(pane.x / .135 + (gSoft(pane * 30.) - .5) * .06) - .5) * .135);
+        bar = max(bar, 1. - smoothstep(.008, .011, abs(pane.y - 7.12 + (gSoft(pane * 30.) - .5) * .008)));
+        press *= 1. - .66 * bar;
+        // Blows that starred the glass: straight splits running from a crushed eye, joined by short chords.
+        float split = 0., eye = 0., tape = 0.;
+        for (int n = 0; n < 3; n++) {
+          vec2 hit = n == 0 ? vec2(.2, 7.34) : n == 1 ? vec2(-1.62, 7.5) : vec2(-.31, 6.92);
+          vec2 q = pane - hit; float far = length(q), turn = atan(q.y, q.x) / 6.2832 + .5;
+          float spoke = floor(turn * 9.), pick = gHash(vec2(spoke, float(n)));
+          float aim = (spoke + .2 + .6 * pick) / 9., off = abs(turn - aim) * 6.2832 * far + (gNoise(q * 90.) - .5) * .0022;
+          split = max(split, (1. - smoothstep(.0007, .0022, abs(off))) * (1. - smoothstep(.07 + .15 * pick, .1 + .18 * pick, far)));
+          float hoop = abs(far - .034 - .012 * pick);
+          split = max(split, (1. - smoothstep(.0003, .0013, hoop)) * step(.4, gHash(vec2(spoke, 7. + float(n)))));
+          eye = max(eye, 1. - smoothstep(.004, .012, far + (gNoise(q * 300.) - .5) * .008));
+          if (n == 0) {
+            vec2 strip = mat2(.83, -.55, .55, .83) * q;
+            tape = (1. - smoothstep(.017, .019, abs(strip.y + (gNoise(strip * 200.) - .5) * .003))) * (1. - smoothstep(.092, .096, abs(strip.x) + (gNoise(strip * 120.) - .5) * .01));
+          }
+        }
+        press = mix(press, 2.4, split * .9);
+        press *= 1. - .75 * eye;
+        // A pane or two replaced with a different glass.
+        press *= .86 + .28 * gHash(floor(vec2(pane.x / .405, pane.y / .52)));
         diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);`)
-      .replace('* (1. - .45 * dirt) * (1. - .3 * run);', '* (1. - .45 * dirt) * (1. - .3 * run) * press;')
+      .replace('* (1. - .45 * dirt) * (1. - .3 * run);', `* (1. - .45 * dirt) * (1. - .3 * run) * press;
+        // Yellowed paper tape holding the star together: it blocks the daylight and takes the room's own.
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .27, .14) * (.8 + .4 * gSoft(pane * 160.)), tape);
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(.05, .032, .016), tape);`)
   }
   m.customProgramCacheKey = () => 'sh2-pressed-glass'
   return m

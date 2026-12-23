@@ -159,3 +159,23 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-toilet-cistern | 80.0% | cast brackets added, scale at flush joints, rust bleeds and drip lines on the tank; DB record pending |
 | b1-2f-toilet-door | 72.0% | flaked to old green and timber, hand grime at the pull, scuffs and splashes at the foot; frame takes the same treatment; DB record pending |
 | b1-2f-toilet-drain | 80.0% | collar now shares the floor's picture and mapping, wet dish with rust ring; DB record pending |
+| b1-2f-toilet-floor | 70.0% | screed joints, pale foot patch, wet fall toward the drain with tide marks, dirty edges; the fall is read from water, not modelled; DB record pending |
+| b1-2f-toilet-pan | 76.0% | pan bedded in a raised cement step with arris, footrests on the step, flush pipe lifted to suit; DB record pending |
+| b1-2f-toilet-seated | 74.0% | varnished hardwood grain, worn patches to pale timber, fine scratches and gloss; DB record pending |
+| b1-2f-toilet-shower | 80.0% | red hand wheel, bib tap, wire soap tray with soap, green bloom and chalk on brass and pipe; DB record pending |
+| b1-2f-toilet-vent | 76.0% | one vent stopped with newspaper and a nailed tin patch, the other missing a louvre with cobweb; DB record pending |
+| b1-2f-toilet-walls | 78.0% | peeled patches now read sunk, with shadowed edges, curled pale lips and blisters; relief in shader, not geometry; DB record pending |
+| b1-3f-corner-bulb | 80.0% | crude ball replaced by the modelled holder, glass with coil and flex, with cleated lead and switch; DB record pending |
+| b1-3f-corner-ceiling | 80.0% | three leak rings with brown rims, mould at the walls, gloss patch gone; DB record pending |
+| b1-3f-corner-door | 82.0% | paint split to cream and timber, kicked foot with dents and heel marks, grime at the knob; painted chips removed; DB record pending |
+| b1-3f-corner-floor | 76.0% | screed bays with joints, walked path from the door to the shelves, grit and lint at the edges; DB record pending |
+| b1-3f-corner-walls | 82.0% | limewash, cement repairs, cracks and damp by world position break the scan repeat; noise hash fixed so no facets; DB record pending |
+| b1-3f-corner-window | 80.0% | deep plaster surround and board sill, crisp bars with lit edges and soot; rack and broom moved off the window; DB record pending |
+| b1-3f-sewing-awning | 82.0% | round bound scallops with a torn one, uneven sag, sewn widths, patch, tabs on the rod, wall plates; faded, water-ringed canvas; DB record pending |
+| b1-3f-sewing-boltshelf | 82.0% | rolls of unlike sizes nestled in each bay, two bays of flat bolts, mill-paper wraps and price tickets; DB record pending |
+| b1-3f-sewing-cartons | 83.0% | thick fluted flap edges, rubbed corners, creased walls, three different markings, one box strung; stained board with a damp skirt; DB record pending |
+| b1-3f-sewing-ceilfan | 82.0% | pitched, cambered, drooping blades with fly dirt and lint; yellowed, freckled paint; DB record pending |
+| b1-3f-sewing-ceiling | 82.0% | flaked limewash, leak rings, soot over lamps, spalled beams with rusted bars, surface conduit with junction boxes and saddles; DB record pending |
+| b1-3f-sewing-clothrail | 80.0% | seven deeper garments turned to the room (far rail mirrored), turned stitched hems, name tickets; DB record pending |
+| b1-3f-sewing-cupboard | 84.0% | cornice, dentils, scalloped apron and shelf paper, clear panes with one cracked and gummed, key, painted china, worn shellac; storage pieces split into their own module; DB record pending |
+| b1-3f-sewing-cuttingtable | 85.0% | uneven, askew hem with deeper folds; patterns with stitch lines, notches, darts, grain arrows and lettering; chalk lines, tape measure, pincushion and loose pins; DB record pending |

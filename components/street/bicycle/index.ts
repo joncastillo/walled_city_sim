@@ -90,3 +90,57 @@ export function bicycle(color: string, stepThrough: boolean) {
   rod(g, [-.862, .43, 0], [-.878, .428, 0], .024, '#9a2a20', 10)
   return g
 }
+
+// Fittings for a working bicycle, in the bicycle's own frame: a prop stand down on the near side, a chain run, and
+// either a slatted box on the rear carrier with a wire front basket, or a gas cylinder strapped on behind.
+export function bicycleLoad(g: T.Group, load: 'box' | 'cylinder' | 'none') {
+  const steel = bikeSteel(), rubber = bikeRubber()
+  for (const s of [-1, 1]) rod(g, [-.3, .31, s * .02], [-.37, .012, s * .2], .011, steel, 6)
+  for (const s of [-1, 1]) box(g, [-.37, .008, s * .2], [.05, .016, .035], rubber)
+  for (const y of [.085, -.085]) rod(g, [-.52, .34 + y * .55, .048], [-.08, .29 + y, .048], .004, rubber, 4)
+  if (load === 'box') {
+    const wood = new T.MeshStandardMaterial({ color: '#8b6a42', roughness: .92 })
+    for (let k = 0; k < 4; k++) {
+      const y = .755 + k * .075
+      for (const s of [-1, 1]) {
+        box(g, [-.55, y, s * .19], [.44, .056, .016], wood)
+        box(g, [-.55 + s * .212, y, 0], [.016, .056, .37], wood)
+      }
+    }
+    box(g, [-.55, .729, 0], [.44, .012, .39], wood)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, [-.55 + sx * .2, .868, sz * .17], [.028, .29, .028], wood)
+    for (const x of [-.66, -.45]) wire(g, [[x, .74, -.21], [x, 1.04, -.2], [x + .02, 1.045, .2], [x, .74, .21]], .008, rubber)
+    // The front basket hangs off the bars on two stays.
+    for (const y of [.8, .88, .96]) {
+      const half = .12 + (y - .8) * .25
+      wire(g, [[.47, y, -half], [.69, y, -half], [.69, y, half], [.47, y, half], [.47, y, -half]], .005, steel)
+    }
+    for (let k = 0; k <= 4; k++) for (const s of [-1, 1]) {
+      rod(g, [.47 + k * .055, .8, s * .12], [.47 + k * .055, .96, s * .16], .003, steel, 4)
+      rod(g, [s > 0 ? .69 : .47, .8, -.12 + k * .06], [s > 0 ? .69 : .47, .96, -.16 + k * .08], .003, steel, 4)
+    }
+    for (let k = 0; k <= 4; k++) rod(g, [.47, .8, -.12 + k * .06], [.69, .8, -.12 + k * .06], .003, steel, 4)
+    rod(g, [.58, .8, 0], [.52, .34, 0], .006, steel, 5)
+  }
+  if (load === 'cylinder') {
+    const shell = new T.MeshStandardMaterial({ color: '#7f8a86', roughness: .55, metalness: .45 })
+    rod(g, [-.55, .733, 0], [-.55, 1.15, 0], .15, shell, 20)
+    const dome = new T.Mesh(new T.SphereGeometry(.15, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), shell)
+    dome.position.set(-.55, 1.15, 0)
+    dome.scale.y = .5
+    g.add(dome)
+    const collar = new T.Mesh(new T.TorusGeometry(.07, .012, 6, 20), shell)
+    collar.position.set(-.55, 1.26, 0)
+    collar.rotation.x = Math.PI / 2
+    g.add(collar)
+    rod(g, [-.55, 1.21, 0], [-.55, 1.27, 0], .022, steel, 8)
+    for (const s of [-1, 1]) rod(g, [-.55 + s * .06, 1.19, 0], [-.55 + s * .07, 1.265, 0], .008, shell, 5)
+    for (const y of [.84, 1.06]) {
+      const strap = new T.Mesh(new T.TorusGeometry(.153, .009, 4, 24), rubber)
+      strap.position.set(-.55, y, 0)
+      strap.rotation.x = Math.PI / 2
+      g.add(strap)
+    }
+  }
+  return g
+}

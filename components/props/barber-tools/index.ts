@@ -1,0 +1,43 @@
+import * as T from 'three'
+import { rod, wire } from '../../../engine/objects'
+import { shopFinish } from '../../../materials/shop-finish'
+
+// The hand tools of a small salon. Each lies on y = 0 with its length along x.
+export const toolSteel = () => shopFinish('zinc', .24, .92, '#e4e2da', .25)
+export const bakelite = () => shopFinish('castiron', .3, .15, '#4c443e', .3)
+
+/** A flat or bevelled solid from an outline in the x, z plane, standing on y = 0. */
+function slab(outline: [number, number][], thick: number, material: T.Material, bevel = 0) {
+  const shape = new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))
+  const geometry = new T.ExtrudeGeometry(shape, { depth: thick - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 16 })
+  geometry.rotateX(-Math.PI / 2)
+  geometry.translate(0, bevel, 0)
+  return new T.Mesh(geometry, material)
+}
+
+/** An electric hair clipper: waisted bakelite body, steel comb blade, taper lever and flex. */
+export function clipper(flex: [number, number, number][] = []) {
+  const g = new T.Group(), steel = toolSteel(), body = bakelite()
+  g.add(slab([[-.07, -.015], [-.055, -.021], [-.02, -.019], [.015, -.024], [.055, -.026], [.063, -.022],
+    [.063, .022], [.055, .026], [.015, .024], [-.02, .019], [-.055, .021], [-.07, .015]], .044, body, .01))
+  const plate = slab([[.058, -.024], [.084, -.024], [.084, .024], [.058, .024]], .007, steel, .0012)
+  plate.position.y = .012
+  g.add(plate)
+  for (let i = 0; i < 19; i++) {
+    const z = -.0225 + i * .0025
+    const tooth = slab([[.083, z - .0008], [.097, z - .0002], [.097, z + .0002], [.083, z + .0008]], .0025, steel)
+    tooth.position.y = .013
+    g.add(tooth)
+  }
+  for (const z of [-.012, .012]) rod(g, [.069, .019, z], [.069, .0215, z], .0035, steel, 10)
+  // Name plate, switch and the taper lever on the side.
+  const badge = slab([[-.012, -.008], [.026, -.008], [.026, .008], [-.012, .008]], .0015, shopFinish('oldbrass', .35, .8), .0003)
+  badge.position.y = .0435
+  g.add(badge)
+  rod(g, [-.042, .042, 0], [-.042, .049, 0], .006, shopFinish('castiron', .4, .2, '#d0584a', .3), 12)
+  rod(g, [.03, .024, .024], [.03, .024, .031], .006, steel, 10)
+  rod(g, [.03, .024, .03], [-.004, .024, .037], .0028, steel, 8)
+  rod(g, [-.068, .022, 0], [-.092, .02, 0], .0075, body, 10)
+  if (flex.length) wire(g, [[-.09, .02, 0], ...flex], .0038, '#1c1b19')
+  return g
+}

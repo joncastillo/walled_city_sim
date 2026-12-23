@@ -217,12 +217,14 @@ function flatsTile(seed: number) {
   const r = random(seed), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   return wide(1024, 256, (c, k) => {
     c.scale(k, k)
-    c.fillStyle = '#d9cdaa'; c.fillRect(0, 0, 1024, 256)
+    // Bare grey concrete with the bays set back dark between the piers, as the podium shows in the 1980s photograph (P03).
+    c.fillStyle = '#b3afa0'; c.fillRect(0, 0, 1024, 256)
     for (let b = 0; b < 4; b++) {
       const x = b * 256
-      c.fillStyle = '#a9b59a'; c.fillRect(x + 40, 150, 176, 78)
-      c.fillStyle = '#ece6d2'; c.fillRect(x, 0, 30, 256); c.fillRect(x + 226, 0, 30, 256) // white piers between the bays
-      c.fillStyle = '#ece8d8'; c.fillRect(x + 40, 44, 176, 106)
+      c.fillStyle = '#4b4c47'; c.fillRect(x + 30, 30, 196, 200)
+      c.fillStyle = '#8f9084'; c.fillRect(x + 40, 150, 176, 78)
+      c.fillStyle = '#c2beb0'; c.fillRect(x, 0, 30, 256); c.fillRect(x + 226, 0, 30, 256) // concrete piers between the bays
+      c.fillStyle = '#6d6e66'; c.fillRect(x + 40, 44, 176, 106)
       for (let p = 0; p < 4; p++) { c.fillStyle = pick(['#23272a', '#3a4a50', '#6f8086', '#2a2a28', '#b7a878']); c.fillRect(x + 45 + p * 42, 49, 39, 96) }
       c.strokeStyle = 'rgba(210,205,190,.75)'; c.lineWidth = 1.5
       for (let y = 58; y < 146; y += 11) { c.beginPath(); c.moveTo(x + 44, y); c.lineTo(x + 212, y); c.stroke() }
@@ -287,7 +289,7 @@ function awningCloth() {
   })
 }
 
-const BRUSH = '900 SIZEpx "DFKai-SB", "KaiTi", serif'
+const BRUSH = '700 SIZEpx "SignBrushEstate", "DFKai-SB", "KaiTi", serif'
 function brush(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, ink: string, spread = 1.12) {
   c.fillStyle = ink; c.font = BRUSH.replace('SIZE', String(size)); c.textAlign = 'center'; c.textBaseline = 'middle'
   const chars = [...text]
@@ -317,11 +319,12 @@ function copiedFront(which: (typeof estateShops)[number][1]) {
       c.lineWidth = 4
       for (let i = 0; i < 4; i++) { const x = 70 + i * 105; c.strokeStyle = pick(['#7d1f1c', '#22382f', '#2d2f31', '#23508a']); c.beginPath(); c.moveTo(x, 360); c.lineTo(x + 40, 300); c.lineTo(x + 88, 300); c.lineTo(x + 50, 360); c.lineTo(x, 360); c.moveTo(x + 88, 300); c.lineTo(x + 100, 360); c.stroke(); c.strokeStyle = '#151515'; for (const wx of [x, x + 100]) { c.beginPath(); c.arc(wx, 362, 34, 0, 7); c.stroke() } }
     } else if (which === 'parts') {
-      rect('#cfc8b2', 36, 10, 440, 74)
+      rect('#e8c23a', 36, 10, 440, 74); brush(c, '\u{96f6}\u{4ef6}\u{90e8}', 256, 48, 60, '#1d1c1a', 1.6)
       stock(4, ['#23508a', '#b3261e', '#d9d2bd', '#e0b84a', '#2c2c30', '#3f6a58', '#c9c2a8'])
-      rect('#e8c23a', 150, 96, 212, 44); brush(c, '\u{96f6}\u{4ef6}\u{90e8}', 256, 119, 36, '#1d1c1a', 1.5)
     } else if (which === 'office') {
-      rect('#f2efe6', 36, 10, 440, 74); brush(c, '\u{623f}\u{5c4b}\u{7f72}\u{8fa6}\u{4e8b}\u{8655}', 226, 48, 44, '#1d1c1a'); brush(c, '\u{7f8e}\u{6771}\u{90a8}', 430, 48, 24, '#b3261e', 1.05)
+      rect('#f2efe6', 36, 10, 440, 74); brush(c, '\u{623f}\u{5c4b}\u{7f72}\u{8fa6}\u{4e8b}\u{8655}', 236, 38, 40, '#1d1c1a'); brush(c, '\u{7f8e}\u{6771}\u{90a8}', 432, 38, 22, '#b3261e', 1.05)
+      c.fillStyle = '#b3261e'; c.beginPath(); c.arc(70, 46, 22, 0, 7); c.fill(); rect('#f2efe6', 60, 42, 20, 8)
+      c.fillStyle = '#1d1c1a'; c.font = '600 15px sans-serif'; c.textAlign = 'center'; c.fillText('HOUSING DEPARTMENT ESTATE OFFICE  MEI TUNG ESTATE', 262, 72)
       rect('#e3ddc8', 32, 92, 448, 310)
       rect('#3d4a4f', 150, 130, 200, 272); rect('#6f8086', 158, 138, 88, 256); rect('#6f8086', 254, 138, 88, 256); rect('#c9c4b0', 246, 130, 8, 272)
       rect('#5a4a34', 372, 180, 92, 120); rect('#e9e4d2', 378, 186, 80, 108)

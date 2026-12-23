@@ -152,10 +152,11 @@ def move(model, poser, joints, matrices, target, seconds):
     return j, r
 
 
-def settle(table, beats, counts, goals):
+def settle(table, beats, counts, goals, keep, firm):
     """The model drifts between its targets. Keep its way of moving but land hips, palms and ankles
-    on the pose, so hands stay on tables and tools. A hold keeps a fifth of the model's own sway."""
-    cols = [0, 1, 2, *range(11, 23)]
+    on the pose, so hands stay on tables and tools. A hold keeps a share ("sway", .2) of the model's own.
+    With "firm" the chest and head are held to the pose too, for bows the model would cut short."""
+    cols = list(range(23)) if firm else [0, 1, 2, *range(11, 23)]
     model = table[:, cols]
     out, at = table.copy(), 0
     for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
@@ -166,7 +167,7 @@ def settle(table, beats, counts, goals):
         at += travel
         if hold:
             sway = model[at:at + hold] - model[at:at + hold].mean(0)
-            out[at:at + hold, cols] = goal + .2 * sway
+            out[at:at + hold, cols] = goal + keep * sway
             at += hold
     return out
 
@@ -198,7 +199,7 @@ def bake(model, body, plan):
     table = poser.table(joints[4:], matrices[4:])
     if plan.get('contact'):
         goals = {name: poser.table(pos[None], rot[None])[0] for name, (pos, rot) in poses.items()}
-        table = settle(table, beats, counts, goals)
+        table = settle(table, beats, counts, goals, plan.get('sway', .2), plan.get('firm', False))
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
     for a in (3, 7):
         table[:, a:a + 4] /= np.linalg.norm(table[:, a:a + 4], axis=1)[:, None]

@@ -104,7 +104,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }
   // The tray in the helper's hands, held out a little further as she hands it over.
   // Palms up under its two ends, fingers in and forward, so the tray rests on them.
-  const under_ = (side: Side, at: () => T.Vector3) => g(at, [side === 'L' ? .7 : -.7, .05, -.7], [0, 1, 0], .12)
+  const under_ = (side: Side, at: () => T.Vector3) => g(() => at().add(v(0, load(now), 0)), [side === 'L' ? .7 : -.7, .05, -.7], [0, 1, 0], .12)
   const carry = (side: Side, out = .17, y = .79) => under_(side, own('helper', side === 'L' ? -.148 : .148, y, -out))
 
   // Where the trays change hands: between the maker and the helper, with its long side across the line from her to him.
@@ -221,6 +221,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const hold = (side: Side) => under_(side, fixed(met(side === 'L' ? .148 : -.148, .012)))
   at('helper', 21.4, hold('L'), hold('R'))
   at('helper', 26.8, hold('L'), hold('R'))
+  // The tray rides up as the nests come off it and sinks under the parcels: how far above where she holds it.
+  const load = (t: number) => .035 * ease((t - 22.95) / .2) * ease((23.7 - t) / .5) - .06 * ease((t - 26.15) / .15) * ease((26.95 - t) / .55)
   at('helper', 27.8, carry('L'), carry('R'))
   at('helper', 31.2, carry('L'), carry('R'))
   at('helper', 32.6, atBench('L', .06), atBench('R', .06))
@@ -249,7 +251,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const clasp = (s: number) => g(kid(s * .025, .55, -.17), [-s * .7, -.3, -.7], [-s, 0, 0], .5)
   const clap = (s: number, wide: number) => g(kid(s * wide, .72, -.22), [-s * .2, .5, -.8], [-s, 0, 0], .1)
   const chin = () => crew.worldToLocal(child.bones.chin.getWorldPosition(v())).add(v(0, -.015, -.06).applyAxisAngle(UP, yawOf('child')))
-  const mouth = g(chin, [-.3, .7, -.3], [-.2, 0, 1], .7)
+  // The child's own reach stops short of the palm, so this aims on past the chin to bring the noodles to the lips.
+  const mouth = g(() => {
+    const lips = chin(), from = crew.worldToLocal(child.bones.armR.getWorldPosition(v()))
+    return lips.addScaledVector(lips.clone().sub(from).normalize(), .09).add(v(0, .045, 0))
+  }, [-.3, .7, -.3], [-.2, 0, 1], .7)
   const near = g(kid(.09, .76, -.2), [-.2, .1, -1], [-.2, 1, 0], .6)
   at('child', 0, null, null)
   // Down on the heels, poking at a scrap on the floor.
@@ -257,7 +263,18 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('child', 8, null, null)
   at('child', 9, behind(-1), behind(1))
   at('child', 13.5, behind(-1), behind(1))
+  // Two tiptoe peeks over at the noodles, hands clasped behind.
+  const paw = (s: number) => g(kid(s * .035, .56, .15), [-s, -.5, 0], [0, 0, 1], .6)
+  at('child', 12.9, null, null)
+  at('child', 13.4, paw(-1), paw(1)); at('child', 14.1, paw(-1), paw(1))
   at('child', 14.5, null, null)
+  at('child', 15.0, paw(-1), paw(1)); at('child', 15.6, paw(-1), paw(1))
+  at('child', 16.0, null, null)
+  // She sees the tray coming, bounces and waves at the helper with both hands.
+  const up = (s: number, out: boolean) => g(kid(s * (out ? .31 : .1), out ? .9 : 1.04, -.15), [s * (out ? .8 : -.1), 1, -.2], [0, 0, -1], .1)
+  at('child', 16.4, null, null)
+  for (let i = 0; i < 7; i++) at('child', 16.9 + i * .28, up(-1, i % 2 === 0), up(1, i % 2 === 1))
+  at('child', 19.4, null, null)
   at('child', 20.6, null, null)
   at('child', 21.4, clasp(-1), g(kid(.1, .84, -.3), [0, .25, -1], [-1, 0, 0], .2))
   // The pointing hand jabs at the noodles as the tray comes by.
@@ -268,7 +285,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   for (let i = 0; i < 9; i++) at('child', 28.2 + i * .26, clap(-1, i % 2 ? -.06 : .1), clap(1, i % 2 ? -.06 : .1))
   at('child', 31, null, null)
   // She pats the table edge while she waits to be noticed.
-  for (let i = 0; i <= 6; i++) at('child', 31.9 + i * .28, null, g(fixed(v(.33, i % 2 ? .95 : .875, -1.2)), [.6, i % 2 ? .5 : .1, -.7], [0, -1, 0], .2))
+  for (let i = 0; i <= 6; i++) at('child', 31.9 + i * .28, null, g(fixed(v(.33, i % 2 ? 1.06 : .875, i % 2 ? -1.14 : -1.2)), [.5, i % 2 ? 1 : 0, -.6], [0, -1, i % 2 ? -.6 : 0], .2))
   const offer = g(kid(.08, .86, -.3), [-.2, .5, -.8], [-.2, 1, 0], .2)
   at('child', 34.8, null, offer)
   at('child', 36.05, null, offer)
@@ -315,9 +332,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const { bones } = child
     const skip = during(t, 2.6, 7, .8) + during(t, 14.5, 19, .8)
     const hop = Math.abs(Math.sin(t * 5)) * (during(t, 28.1, 30.6, .3) + .6 * during(t, 41.2, 44.6, .5))
+    const jumps = during(t, 16.8, 18.8, .3), peek = during(t, 13.1, 14.3, .3) + during(t, 14.8, 15.8, .25)
+    bones.hips.position.y += .07 * peek
+    bones.head.rotation.z += .28 * during(t, 13.5, 14.3, .25) - .28 * during(t, 15.0, 15.8, .25)
+    bones.hips.position.y += .08 * Math.abs(Math.sin((t - 16.9) * Math.PI / .56)) * jumps
+    bones.head.rotation.z += .14 * Math.sin((t - 16.9) * Math.PI / .28) * jumps
     const shift = Math.sin(clock * .9) * (1 - during(t, 31, 41, .8))
     // Up on the toes to see over the table.
-    bones.hips.position.y += .03 * hop + .045 * during(t, 31.8, 34.2, .6)
+    bones.hips.position.y += .03 * hop + .045 * during(t, 31.8, 34.2, .6) + .02 * Math.abs(Math.sin((t - 31.9) * Math.PI / .56)) * during(t, 31.9, 33.6, .2)
     bones.hips.position.x = .018 * shift
     bones.torso.rotation.z += .08 * Math.sin(clock * 2.3) * skip - .05 * shift
   }
@@ -327,7 +349,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // greet: 0 to 1, how far they have looked up at someone passing, at their point in the workshop's metres.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
-    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? .11 * during(t, 4.7, 7.6, .6) : 0)
+    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? .11 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0)
     toddle(t, clock)
     child.bones.torso.rotation.x += .25 * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)
@@ -336,6 +358,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const free = during(t, 9.9, 12, .3) + during(t, 27.2, 31.2, .4) + during(t, 39.8, 47, .5)
     const wave = g(own('maker', .3, 1.42 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
     people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), { side: 'R', grasp: wave, weight: greet * Math.min(1, free) })
+    // Her knees give with it, and her chin follows.
+    const weight = load(t)
+    helper.bones.torso.rotation.x += 1.2 * weight
+    // Waiting with the empty tray, she shifts from one foot to the other and breathes out.
+    const waits = ease((t - 23.6) / .6) * ease((25.8 - t) / .6)
+    helper.bones.hips.position.x += .022 * Math.sin((t - 23.6) * 2.6) * waits
+    helper.bones.torso.rotation.z -= .09 * Math.sin((t - 23.6) * 2.6) * waits
+    crew.updateMatrixWorld(true)
     people.helper.arms(t, tracks.helper)
     people.child.arms(t, tracks.child, 0, undefined, true)
     // Who looks at what.
@@ -347,17 +377,28 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', STOCK[0], .7 * during(t, 23.6, 24.8, .4))
     gaze('maker', small.clone().setY(1.02), during(t, 32.6, 39.6))
     gaze('maker', small, .7 * during(t, 9.6, 12))
+    // As the child peeks, he looks round over his shoulder and nods.
+    gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
+    people.maker.who.bones.torso.rotation.y += -.45 * during(t, 13.4, 15.6, .6) - .28 * during(t, 17, 18.6, .5)
+    people.maker.who.bones.head.rotation.x -= .22 * (during(t, 14.4, 14.9, .25) + during(t, 17.7, 18.2, .25))
+    crew.updateMatrixWorld(true)
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
     gaze('helper', small, during(t, 8.6, 11) + during(t, 36.2, 40.4))
+    gaze('helper', small, during(t, 17.4, 19.6, .4))
     gaze('helper', him, during(t, 20.2, 22.4) + during(t, 26.4, 28.2))
-    gaze('helper', MEET, during(t, 22.4, 26.4))
+    gaze('helper', MEET, during(t, 22.4, 23.9) + during(t, 25.4, 26.4, .4))
+    // While he is at the bench she smiles down at the child.
+    gaze('helper', small, during(t, 23.7, 25.5, .4))
     gaze('child', PAPER, during(t, -1, 3) + during(t, 9, 13) + during(t, 40.6, 49))
     gaze('child', v(.0, .0, -1.15), during(t, 4.5, 7.4))
-    gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 13, 18) + during(t, 34, 40))
+    gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 14.3, 14.8) + during(t, 34, 40))
+    gaze('child', v(.45, .9, -1.0), during(t, 13.1, 14.3, .3) + during(t, 14.8, 15.8, .25))
+    gaze('child', her, during(t, 16.3, 19.2, .4))
     gaze('child', her, during(t, 19, 28))
     gaze('child', v(.45, .9, -1.0), during(t, 28.4, 33.8))
-    child.bones.head.rotation.x -= .25 * biting(t)
+    child.bones.head.rotation.x -= .4 * biting(t)
+    child.bones.torso.rotation.x += .14 * biting(t)
     // Under the pats she tips her head into his hand and wriggles.
     child.bones.head.rotation.z += during(t, 37.2, 39, .3) * (.2 + .05 * Math.sin(clock * 11))
     // She nods as she offers the tray, and again as she takes the parcels away.
@@ -376,7 +417,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       const l = crew.worldToLocal(palmAt('helper', 'L')), r = crew.worldToLocal(palmAt('helper', 'R'))
       tray.position.copy(l).add(r).multiplyScalar(.5)
       // The wrists bend only so far, so the palms slope up to it: it sits down among the fingers.
-      tray.position.y -= .024
+      tray.position.y -= .014
       tray.rotation.set(0, Math.atan2(-(l.z - r.z), l.x - r.x), 0)
     } else {
       tray.position.copy(TRAY_HOME)
@@ -403,8 +444,6 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
               thing.position.copy(crew.worldToLocal(b.getWorldPosition(v()).lerp(b.localToWorld(holdOf('R')), .45)))
             }
             thing.position.y -= .03
-            // Each bite brings it right up to the lips, and the head comes down to meet it.
-            if (who === 'child') thing.position.lerp(crew.worldToLocal(child.bones.chin.getWorldPosition(v())).add(v(0, -.01, -.035).applyAxisAngle(UP, yawOf('child'))), .9 * biting(t2))
             // It goes down a bite at a time.
             thing.scale.setScalar(who === 'child' ? 1 - .25 * ((t2 > 38 ? 1 : 0) + (t2 > 39.3 ? 1 : 0) + (t2 > 40.6 ? 1 : 0)) : 1)
             continue

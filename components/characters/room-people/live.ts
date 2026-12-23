@@ -4,6 +4,31 @@ import { person, type Clothes, type PersonName } from '../people'
 import { player, type Clip } from '../people/clip'
 import { describe } from '../../../engine/entities'
 
+// Runs tick, at most once a frame, whenever any skin under g is about to be drawn.
+export function onDraw(g: T.Object3D, tick: (time: number, dt: number) => void) {
+  const skins: T.SkinnedMesh[] = []
+  g.traverse(o => { if (o instanceof T.SkinnedMesh) skins.push(o) })
+  let last = -1
+  const step = (time: number) => {
+    if (Math.abs(time - last) < .008) return
+    const dt = last < 0 ? .5 : Math.min(.1, Math.abs(time - last))
+    last = time
+    g.updateWorldMatrix(true, true)
+    tick(time, dt)
+    g.updateMatrixWorld(true)
+  }
+  step(0)
+  last = -1
+  for (const skin of skins) {
+    skin.onBeforeRender = () => step(performance.now() / 1000)
+    skin.skeleton.update()
+    skin.computeBoundingSphere()
+    // Room for arms that reach further than in the first pose.
+    skin.boundingSphere!.radius += .35
+    skin.frustumCulled = true
+  }
+}
+
 // Faces +Z from its own origin, like figure(). tick runs at most once a frame.
 export function living(who: PersonName, clothes: Clothes, clip: Clip, y = 0) {
   const g = new T.Group()
@@ -15,36 +40,15 @@ export function living(who: PersonName, clothes: Clothes, clip: Clip, y = 0) {
   delete model.userData.live
   describe(g, 'person', who)
   const motion = player(self, clip)
-  const faces: T.Mesh[] = [], skins: T.SkinnedMesh[] = []
+  const faces: T.Mesh[] = []
   model.traverse(o => {
     if ((o as T.Mesh).morphTargetDictionary) faces.push(o as T.Mesh)
-    if (o instanceof T.SkinnedMesh) skins.push(o)
   })
   // Set face shapes over what speech and blinking left there.
   const face = (weights: Record<string, number>) => {
     for (const o of faces) for (const key in weights)
       if (key in o.morphTargetDictionary!) o.morphTargetInfluences![o.morphTargetDictionary![key]] = weights[key]
   }
-  function run(tick: (time: number, dt: number) => void) {
-    let last = -1
-    const step = (time: number) => {
-      if (Math.abs(time - last) < .008) return
-      const dt = last < 0 ? .5 : Math.min(.1, Math.abs(time - last))
-      last = time
-      g.updateWorldMatrix(true, true)
-      tick(time, dt)
-      g.updateMatrixWorld(true)
-    }
-    step(0)
-    last = -1
-    for (const skin of skins) {
-      skin.onBeforeRender = () => step(performance.now() / 1000)
-      skin.skeleton.update()
-      skin.computeBoundingSphere()
-      // Room for arms that reach further than in the first pose.
-      skin.boundingSphere!.radius += .35
-      skin.frustumCulled = true
-    }
-  }
+  const run = (tick: (time: number, dt: number) => void) => onDraw(g, tick)
   return { g, self, motion, face, run }
 }
