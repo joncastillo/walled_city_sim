@@ -3,6 +3,7 @@ import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { concreteFloor } from '../../../../materials/concrete'
+import { floorContact } from './contact'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
 import { art, artMaterial } from './art'
 import { bag } from './crumple'
@@ -528,5 +529,6 @@ export function riceStore(): Shop {
   glare(g, 1.05, 2.4, -.46, 1.2, .55)
   glare(g, .34, 2.14, -1.4, .5, .4)
   glare(g, -.72, 1.95, back - 1.32, .55, .75)
+  floorContact(g)
   return { group: g, footprint: { width: 3.3, depth: 3.97 }, solids: [[-1.65, -1.18, -1.8, 0], [-.1, 1.65, -2.2, -.08]] }
 }
