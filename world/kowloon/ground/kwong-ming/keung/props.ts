@@ -55,7 +55,7 @@ export function props(scene: T.Scene) {
   flame.center.set(.5, .2)
   const glow = new T.PointLight('#ff9c46', 0, 2.2, 1.6)
   const smoke = [0, 1, 2, 3, 4].map(() => {
-    const puff = sprite([[0, '#cfc8bd55'], [1, '#cfc8bd00']], T.NormalBlending)
+    const puff = sprite([[0, '#7d766b66'], [1, '#7d766b00']], T.NormalBlending)
     puff.visible = false
     return puff
   })
@@ -113,8 +113,8 @@ export function props(scene: T.Scene) {
           if (!puff.visible) return
           puff.position.y += dt * .09
           puff.position.x += dt * .014 * Math.sin(age * 5 + i)
-          puff.scale.setScalar(.012 + .05 * age)
-          puff.material.opacity = .8 * (1 - age / 1.5)
+          puff.scale.set(.008 + .028 * age, .016 + .055 * age, 1)
+          puff.material.opacity = .45 * Math.min(1, age * 4) * (1 - age / 1.5)
         })
         if (smoking > 2.6) smoking = -1
       }

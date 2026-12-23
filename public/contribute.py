@@ -8,7 +8,7 @@
     python contribute.py check        test that everything needed is installed and signed in
     python contribute.py choose       choose again which AI works, your weekly budget and how work is sent
     python contribute.py status       show your budget and what you gave this week
-    python contribute.py page         open your contributions page, signed in
+    python contribute.py page         open your contributions page
 
 The script is a worker. It takes one task from the project's queue, lets your own Claude Code or Codex
 do it in a private copy of the repository, and sends the changes back for the owner to review.
@@ -22,6 +22,7 @@ named contrib/your-name-taskcode with your own GitHub login, when the owner has 
 Your AI login and keys never leave this computer. Nothing is installed and no admin rights are needed.
 The agent may only read and edit files inside that private copy. You see each task before it starts.
 Needs Python 3.8 or newer, git, and Claude Code or Codex already signed in.
+It also needs a script key. Sign in on the website, open Your contributions and press Make a script key.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
 import argparse, json, os, platform, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
@@ -100,9 +101,9 @@ def call(method, path, token=None, body=None, files=None):
         except ValueError:
             answer = {'error': 'The site answered %s' % error.code}
         if error.code == 401 and token:
-            stop('Cannot sign in to %s: your saved sign-in key was not accepted.' % SITE,
-                 'Sign in again with: python contribute.py --key YOUR_KEY',
-                 'Your key is on your contributions page. To start a new account instead, delete %s' % SAVED)
+            stop('Cannot sign in to %s: the script key was not accepted.' % SITE,
+                 'Make a new key: sign in at %s/progress/contributions.html and press "Make a script key".' % SITE,
+                 'Then run: python contribute.py --key YOUR_KEY')
         if error.code == 403:
             stop('Cannot sign in to %s: %s.' % (SITE, answer.get('error', 'this account is blocked')))
         return error.code, answer
@@ -259,28 +260,20 @@ def save(me):
 
 
 def account(args):
-    """The saved account, made or signed in on first use. The sign-in key stays in your home folder."""
+    """The saved account. Its key is made on the website and stays in your home folder."""
     asking, budget = sys.stdin.isatty() and not args.yes, budget_from(args)
     if args.key or not SAVED.exists():
-        key = args.key or (input('\nSign-in key from the website (press Enter if you have none): ').strip() if asking and not args.name else '')
-        if key:
-            status, found = call('GET', 'me', key)
-            if status != 200:
-                stop('Cannot sign in: ' + found['error'])
-            me = save({'name': found['name'], 'token': key, 'site': SITE})
-            print('Signed in as %s.' % me['name'])
-        else:
-            if not args.name and not asking:
-                stop('First run: add --name "Your Name", or --key YOUR_KEY to use an account made on the website.')
-            name = args.name or input('Display name for the public board: ').strip()
-            if budget is None:
-                budget = ask_budget() if asking else {'weekly_cap': 1000000}
-            status, made = call('POST', 'join', body=dict(budget, name=name))
-            if status != 201:
-                stop('Cannot join: ' + made['error'])
-            me = save({'name': made['name'], 'token': made['token'], 'site': SITE})
-            print('Joined as %s.' % me['name'])
-            budget = None
+        steps = ['Sign in at %s/progress/contributions.html' % SITE, 'Press "Make a script key" there and copy the key.']
+        if not args.key and asking:
+            print('\nThe script needs a key from the website.\n  1. %s\n  2. %s' % tuple(steps))
+        key = args.key or (input('Paste the key here: ').strip() if asking else '')
+        if not key:
+            stop('The script needs a key from the website.', *steps, 'Then run: python contribute.py --key YOUR_KEY')
+        status, found = call('GET', 'me', key)
+        if status != 200:
+            stop('Cannot sign in: ' + found['error'])
+        me = save({'name': found['name'], 'token': key, 'site': SITE})
+        print('Signed in as %s. Weekly budget: %s.' % (me['name'], budget_words(found)))
     else:
         me = json.loads(SAVED.read_text())
     if budget is None and args.command == 'choose':
@@ -635,7 +628,7 @@ def check(args):
 
 def saved_account():
     if not SAVED.exists():
-        stop('Not joined yet. Run: python contribute.py')
+        stop('Not signed in yet. Run: python contribute.py')
     return json.loads(SAVED.read_text())
 
 
@@ -647,18 +640,16 @@ def status(args):
 
 
 def page(args):
-    # The key rides after the # sign, which a browser never sends to the server.
+    saved_account()
     address = '%s/progress/contributions.html' % SITE
     print('Opening %s' % address)
-    if not webbrowser.open(address + '#key=' + saved_account()['token']):
-        print('No browser opened. Go to that address and sign in with the key in %s' % SAVED)
-
+    if not webbrowser.open(address):
+        print('No browser opened. Go to that address and sign in with your account.')
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', nargs='?', default='run', choices=['run', 'work', 'check', 'choose', 'status', 'page'])
-    parser.add_argument('--name', help='display name for a new account, asked on first use')
-    parser.add_argument('--key', help='sign-in key of an account made on the website')
+    parser.add_argument('--key', help='script key, made on your contributions page on the website; needed on first use')
     parser.add_argument('--tool', action='append', choices=list(TOOLS), help='which AI may work; give it twice for both')
     parser.add_argument('--weekly-tokens', type=int, help='most tokens to give each week')
     parser.add_argument('--weekly-usd', type=float, help='most US dollars to give each week, counted at API prices')
@@ -676,4 +667,4 @@ if __name__ == '__main__':
     except KeyboardInterrupt:
         sys.exit('\nStopped. A task you held returns to the queue by itself after six hours.')
     except EOFError:
-        sys.exit('\nNo answer was typed. Add --yes, --tool and --name or --key to run without questions.')
+        sys.exit('\nNo answer was typed. Add --yes, --tool and --key to run without questions.')

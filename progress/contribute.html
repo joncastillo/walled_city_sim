@@ -25,9 +25,15 @@
       </svg>
       <h1 class="mt-4">Help rebuild the Walled City</h1>
       <p>The city came down in 1993. We are rebuilding it room by room, and four kinds of help move it forward. Pick one below. Everything you send is reviewed before it counts.</p>
+      <p id="working" class="text-[#9fe0b0]" hidden></p>
       <p id="status" role="status" class="text-amber"></p>
 
-      <div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" role="tablist" aria-label="Ways to help">
+      <section id="account" class="mt-4 rounded border border-line p-4">
+        <div id="signin"></div>
+        <div id="joined" class="flex flex-wrap items-center gap-3" hidden></div>
+      </section>
+
+      <div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5" role="tablist" aria-label="Ways to help">
         <button type="button" class="plate" style="--paint:#b3261e" role="tab" id="tab-tokens" aria-controls="tokens" aria-selected="true">
           <span lang="zh-Hant">&#25424;&#36104;&#31639;&#21147;</span><b>Lend your spare AI tokens</b>
         </button>
@@ -40,6 +46,9 @@
         <button type="button" class="plate" style="--paint:#3a2a1c" role="tab" id="tab-feedback" aria-controls="feedback" aria-selected="false">
           <span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Tell us what we got wrong</b>
         </button>
+        <button type="button" class="plate col-span-2 lg:col-span-1" style="--paint:#0f5f66" role="tab" id="tab-chat" aria-controls="chat" aria-selected="false">
+          <span lang="zh-Hant">&#34903;&#22346;&#20670;&#20552;</span><b>Contributor chat</b>
+        </button>
       </div>
 
       <section id="tokens" role="tabpanel" aria-labelledby="tab-tokens" class="card">
@@ -48,11 +57,12 @@
         <ol class="mt-3 max-w-[74ch] list-decimal space-y-2 pl-5 text-muted">
           <li><a class="link" href="/contribute.py" download>Download contribute.py</a>, or fetch it: <code>curl -O https://kowloon.joncastillo.dev/contribute.py</code></li>
           <li>Run <code>python contribute.py check</code>. It says plainly what is missing: git, Claude Code, Codex, or a sign-in.</li>
-          <li>Run <code>python contribute.py</code>. Tick which AI may work: Claude Sonnet (via Claude Code CLI), GPT Astra (via Codex CLI), or both. Then set a weekly budget in tokens or US dollars, or no limit.</li>
+          <li>Sign in on this page, open <a class="link" href="./contributions.html">Your contributions</a> and press <b class="text-ivory">Make a script key</b>.</li>
+          <li>Run <code>python contribute.py --key YOUR_KEY</code>. The key is needed only this first time. Tick which AI may work: Claude Sonnet (via Claude Code CLI), GPT Astra (via Codex CLI), or both. Then set a weekly budget in tokens or US dollars, or no limit.</li>
           <li>It shows you one task that fits your computer. Say yes and your agent does it in a private copy of the project, with access to that folder only.</li>
           <li>The result goes to the owner as a patch, or as a GitHub branch if you choose that. Once accepted, it shows as accepted on your contributions page.</li>
         </ol>
-        <p class="text-sm">Run <code>python contribute.py work</code> to keep taking tasks until your budget is reached. Joined on this page first? Add <code>--key</code> with your sign-in key so the script uses the same account. Check your provider's terms on using a subscription this way.</p>
+        <p class="text-sm">Run <code>python contribute.py work</code> to keep taking tasks until your budget is reached. Check your provider's terms on using a subscription this way.</p>
       </section>
       <section id="photos" role="tabpanel" aria-labelledby="tab-photos" class="card" hidden>
         <form id="photo" class="flex max-w-[640px] flex-col gap-2">
@@ -68,7 +78,7 @@
       </section>
       <section id="give" role="tabpanel" aria-labelledby="tab-give" class="card" hidden>
         <h2 class="font-serif text-2xl">Keep the servers running</h2>
-        <p>Servers and AI models cost money every month. Any amount helps. Sign in first, and put your display name in the payment note so the gift is recorded under your name.</p>
+        <p>Servers and AI models cost money every month. Any amount helps. Sign in first, and put your username in the payment note so the gift is recorded under your name.</p>
         <div id="give-ways" class="mt-3 text-muted">Giving opens soon.</div>
       </section>
       <section id="feedback" role="tabpanel" aria-labelledby="tab-feedback" class="card" hidden>
@@ -87,19 +97,14 @@
           <button class="ghost">Send report</button>
         </form>
       </section>
-
-      <section id="account" class="mt-6 rounded border border-line p-4">
-        <form id="join" class="flex flex-wrap items-center gap-2">
-          <label for="join-name" class="font-serif text-xl">Pick a display name to start</label>
-          <input id="join-name" name="name" required minlength="2" maxlength="30" placeholder="Display name" class="min-h-11 rounded border border-line bg-ink p-2 text-base min-w-0 flex-1" />
-          <button class="action">Join</button>
+      <section id="chat" role="tabpanel" aria-labelledby="tab-chat" class="card" hidden>
+        <h2 class="font-serif text-2xl">Contributor chat</h2>
+        <p class="text-sm">Talk with the other contributors. Be kind. Messages are public and the owner removes spam.</p>
+        <div id="messages" class="mt-3 flex max-h-96 flex-col gap-2 overflow-y-auto rounded border border-line p-3" aria-live="polite"></div>
+        <form id="say" class="mt-2 flex gap-2">
+          <input name="text" required maxlength="300" aria-label="Message" placeholder="Sign in to chat" disabled class="min-h-11 rounded border border-line bg-ink p-2 text-base min-w-0 flex-1" />
+          <button class="ghost" disabled>Send</button>
         </form>
-        <form id="signin" class="mt-3 flex flex-wrap items-center gap-2">
-          <label for="signin-key" class="text-sm text-muted">Already joined, here or with the script? Sign in with your key</label>
-          <input id="signin-key" name="key" type="password" required minlength="20" autocomplete="off" placeholder="Sign-in key" class="min-h-11 rounded border border-line bg-ink p-2 text-base min-w-0 flex-1" />
-          <button class="ghost">Sign in</button>
-        </form>
-        <div id="joined" class="flex flex-wrap items-center gap-3" hidden></div>
       </section>
 
       <!-- Leaderboards and the coin shop are hidden for now. Remove the two hidden attributes to show them again. -->
@@ -126,15 +131,6 @@
         <div id="goods" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7"></div>
       </section>
 
-      <section id="chat" class="mt-12 scroll-mt-4">
-        <h2 class="font-serif text-2xl">Contributor chat</h2>
-        <p class="text-sm">Talk with the other contributors. Be kind. Messages are public and the owner removes spam.</p>
-        <div id="messages" class="mt-3 flex max-h-96 flex-col gap-2 overflow-y-auto rounded border border-line p-3" aria-live="polite"></div>
-        <form id="say" class="mt-2 flex gap-2">
-          <input name="text" required maxlength="300" aria-label="Message" placeholder="Join above to chat" disabled class="min-h-11 rounded border border-line bg-ink p-2 text-base min-w-0 flex-1" />
-          <button class="ghost" disabled>Send</button>
-        </form>
-      </section>
 
       <section id="person" class="mt-12" hidden>
         <h2 id="who" class="flex flex-wrap items-center gap-2 font-serif text-2xl"></h2>

@@ -8,6 +8,7 @@ import { loadHomeProps } from '../components/household/home-props'
 import { loadTradeProps } from '../components/household/trade-props'
 import { exploreObjects } from './surroundings'
 import { feedback } from './feedback'
+import { working } from './working'
 import { staff } from '../world/kowloon/ground/kwong-ming/staff'
 import { clocks } from '../world/kowloon/ground/kwong-ming/clocks'
 import { powerCut } from '../world/kowloon/ground/kwong-ming/power-cut'
@@ -43,6 +44,8 @@ import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { objectTap } from '../apps/object-tap'
+import { objectInspect } from './object-inspect'
+import { showActivity } from './activity'
 import { controls } from '../apps/controls'
 import { cameraBoom } from '../engine/boom'
 import { startAt } from '../world/kowloon/starts'
@@ -115,6 +118,7 @@ export async function explore(
   scene.add(girl.model)
   // Loading modes choose the scene from where she stands.
   scene.userData.walker = girl.model
+  working()
   // A report carries the place name and the spot, so the owner can walk to it.
   feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
     facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }))
@@ -137,6 +141,8 @@ export async function explore(
     if (objects.busy) return
     return objects.pick(ray)
   })
+  objectInspect(canvas, camera, scene, objects.title, at => placeAt(at.x, at.z, at.y))
+  void showActivity(document.getElementById('panel')!)
   const scurry = vermin(scene, low)
 
   const shadow = new T.Mesh(

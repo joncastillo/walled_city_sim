@@ -1,4 +1,6 @@
 import { T, box, rod, plaster, tube, place, label, glassCase, random, canvasMap, light, glow, wire, type Shop } from './kit'
+import { sections } from '../../shops/shared/said'
+import { tag } from '../../../../engine/tag'
 import { wares, tinStack, cartons, jar, bottle, board, snackStrip } from './wares'
 import { art, artMaterial } from './art'
 import { grimy } from './flour-wear'
@@ -43,6 +45,7 @@ function wear(w: number, h: number) {
 
 export function redSign(): Shop {
   const g = new T.Group(), r = random(77), dark = grimy('#2c2a26', 11, { dirt: 1.2, flour: 0, smooth: true }), pale = grimy('#5f7c7a', 12, { dirt: 1.3, flour: 0, smooth: true })
+  const said = sections(tag(g, 'lane-heung-chai-wall'))
   const floor = concreteFloor()
   floor.color.set('#5e574c')
   box(g, [.15, -.04, -.7], [4.9, .08, 1.4], floor)
@@ -65,7 +68,7 @@ export function redSign(): Shop {
   // The painted panel on its pier, with a meter and a drain pipe over it.
   box(g, [.23, 1.35, -.18], [1.56, 2.7, .32], dark)
   // The paint stands narrower and lower than the pier, under the pipes.
-  const panel = place(g, new T.Group(), .23 * .14, -.13, 0)
+  const panel = tag(place(g, new T.Group(), .23 * .14, -.13, 0), 'lane-heung-chai-sign')
   panel.scale.set(.86, .88, 1)
   place(panel, art('sign-wall', 1.22, 1.72), .23, 1.2, -.012)
   // The painted ground runs on a little past the lettering on the left.
@@ -121,6 +124,7 @@ export function redSign(): Shop {
   box(g, [-.05, 1.45, .03], [.2, .36, .07], '#1c1a16')
   place(g, label('2338', .12, .05, '#1c1a16', '#d8d0b8', 322), -.05, 1.35, .067)
   rod(g, [-.05, 1.63, .05], [-.05, 1.82, .05], .006, '#0e0c0a', 5)
+  said('lane-heung-chai-wall')
   // Old paste patches and dark knobs on the paint.
   for (const [x, y, rx, ry, seed] of [[-.075, .23, .048, .056, 1], [.235, 1.42, .03, .05, 2]] as const) {
     const q = random(seed + 4400), shape = new T.Shape(Array.from({ length: 11 }, (_, i) => {
@@ -135,6 +139,7 @@ export function redSign(): Shop {
   for (const y of [1.5, 1.56]) rod(g, [.175, y, .05], [.175, y + .03, .05], .02, '#8a6a3a', 8)
   for (let i = 0; i < 7; i++) wire(g, [[-2.3, 2.62 - i * .02, .04 + i * .02], [-.6 + i * .12, 2.14 + r() * .24, .08], [.9, 2.42 - r() * .2, .06], [2.6, 2.56 - i * .03, .1]], .006 + (i % 3) * .004, '#14120f')
   light(g, [-.7, 1.45, .65], '#ff6a0c', 5.4, 2.4)
+  said('lane-heung-chai-sign')
   // A thick sleeve of pipes sags across the top of the sign and over the store mouth, with sacking above it.
   for (let i = 0; i < 9; i++) {
     const q = random(i + 3600), y = 2.02 + i * .045, z = .1 + (i % 3) * .08
@@ -152,7 +157,7 @@ export function redSign(): Shop {
       c.fill()
     }
   })
-  place(g, new T.Mesh(new T.PlaneGeometry(1.05, 1.5), new T.MeshStandardMaterial({ map: blot, transparent: true, depthWrite: false })), .23, .93, -.002)
+  tag(place(g, new T.Mesh(new T.PlaneGeometry(1.05, 1.5), new T.MeshStandardMaterial({ map: blot, transparent: true, depthWrite: false })), .23, .93, -.002), 'lane-heung-chai-sign')
   // Broken, gritty step edges and what has drifted onto them.
   for (let i = 0; i < 6; i++) for (let k = 0; k < 26; k++) {
     const q = random(i * 40 + k + 3100)
@@ -169,11 +174,12 @@ export function redSign(): Shop {
   }
 
   // Door post with the shop name cut into black lacquer.
-  box(g, [1.13, 1.08, -.1], [.38, 2.16, .2], '#1e2224')
+  tag(box(g, [1.13, 1.08, -.1], [.38, 2.16, .2], '#1e2224'), 'lane-heung-chai-post')
   const post = art('sign-post', .29, 1.62)
   post.traverse(o => { if (o instanceof T.Mesh) { o.material = (o.material as T.MeshStandardMaterial).clone(); (o.material as T.MeshStandardMaterial).color.multiplyScalar(.45) } })
   post.scale.set(1.22, 1, 1)
-  place(g, post, 1.14, 1.2, .002)
+  tag(place(g, post, 1.14, 1.2, .002), 'lane-heung-chai-post')
+  said('lane-heung-chai-wall')
   // Stock crowding the store floor and hanging strips over its mouth.
   for (let i = 0; i < 70; i++) {
     const q = random(i + 3800), x = 1.34 + q() * .36, y = .0 + q() * .55, z = -.12 - q() * .3
@@ -226,7 +232,7 @@ export function redSign(): Shop {
   }
   cartons(g, wares.chocolate, 1.76, .8, -.08, 2, 2, [.11, .035, .05], 341)
   box(g, [1.43, .32, -.05], [.22, .64, .22], '#5a1512')
-  place(g, art('cola-chest', .18, .23), 1.43, .36, .062)
+  tag(place(g, art('cola-chest', .18, .23), 1.43, .36, .062), 'lane-heung-chai-cola')
   box(g, [1.95, .006, .16], [1.1, .012, .34], '#1f4a78')
   // Snacks clipped to a hanging frame.
   const brass = '#d09a2c'
@@ -238,6 +244,7 @@ export function redSign(): Shop {
   for (const [i, y] of [.18, .46, .74, 1.0].entries()) for (let k = 0; k < 3; k++) cartons(g, stock[(k + i * 3) % stock.length], 2.6 + k * .12, y, -.24 - (i % 2) * .08, 1, 2, [.105, .13 + (k % 2) * .05, .16], 380 + i * 4 + k)
   for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i)
   tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
+  said('lane-heung-chai-store')
   // A striped plastic tarp slung over the front.
   const tarp = new T.PlaneGeometry(2.7, 1.0, 60, 8), at = tarp.attributes.position
   for (let i = 0; i < at.count; i++) {

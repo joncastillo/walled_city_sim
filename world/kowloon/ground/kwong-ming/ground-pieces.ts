@@ -357,6 +357,8 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   // Stained, pitted and wet in patches, with a purple grey cast where the sky slot falls on it (P24).
   const old = (ground.shopFloor(1, 1, 33, '#423f3d', .04, .9).children[0] as T.Mesh).material as T.MeshStandardMaterial
   old.bumpScale = 3
+  // Close to the tone of the paving round them: broken concrete, not black mats.
+  old.color.setRGB(2.1, 2.05, 1.95)
   old.envMap = sky
   old.envMapIntensity = .22
 

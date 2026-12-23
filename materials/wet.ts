@@ -40,7 +40,8 @@ function pitFloor(geo: T.PlaneGeometry, y0: number, y1: number) {
       if (d < r) drop += (1 - d / r) ** 1.6 * (.008 + hash(gy, gx) * .014)
     }
     for (const p of deep) { const d = Math.hypot(x - p.x, y - p.y) / p.r; if (d < 1) drop += (1 - d * d) ** 1.3 * p.depth }
-    pos.setZ(i, -Math.max(0, drop))
+    // Level out at both ends, so the joint with the next slab does not open into a straight dark line.
+    pos.setZ(i, -Math.max(0, drop) * Math.min(1, (y - y0) / .35, (y1 - y) / .35))
   }
   geo.computeVertexNormals()
 }

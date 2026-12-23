@@ -1,7 +1,8 @@
-// Public contributor service: join, send photos and notes, claim agent tasks, and read the boards.
+// Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Nothing counts until the owner accepts it. See docs-project/contributors.md.
 import { periods, periodOf, weekStart } from './periods.js'
 import { EARNED, SLOTS, items } from './shop.js'
+import { accounts, signedIn } from './accounts.js'
 
 const json = (body, status = 200, cache = 'no-store') => Response.json(body, { status, headers: { 'cache-control': cache } })
 const fail = (status, error) => { throw Object.assign(new Error(error), { status }) }
@@ -11,7 +12,7 @@ const sha = async data => hex(await crypto.subtle.digest('SHA-256', typeof data 
 const bearer = request => (request.headers.get('authorization') || '').replace(/^Bearer /, '')
 const mime = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', patch: 'text/plain; charset=utf-8' }
 const CATEGORIES = ['bug', 'scene', 'dialog'], BASES = ['lived', 'visited', 'researched']
-const LEASE_HOURS = 6
+const LEASE_HOURS = 6, WORKING_MINUTES = 5
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // A weekly budget in tokens, or in US dollars at API prices. Zero for both means no limit.
 const budget = body => [Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), Math.max(0, Math.min(1e6, Number(body.weekly_usd) || 0))]
@@ -19,7 +20,7 @@ const budget = body => [Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), M
 const gb = value => Math.max(0, Math.min(4096, Math.floor(Number(value) || 0)))
 const machine = from => ({ ram: gb(from?.ram), vram: gb(from?.vram), disk: gb(from?.disk), programs: PROGRAMS.filter(name => (from?.programs || []).includes(name)) })
 const fits = (needs, has) => needs.ram <= has.ram && needs.vram <= has.vram && needs.disk <= has.disk && needs.programs.every(name => has.programs.includes(name))
-const read = text => { try { return JSON.parse(text) } catch { return {} } }
+const read = text => { try { return JSON.parse(text) || {} } catch { return {} } }
 
 function imageType(bytes) {
   const b = new Uint8Array(bytes.slice(0, 12)), text = String.fromCharCode(...b)
@@ -53,10 +54,29 @@ async function count(env, key, most, message) {
   if (row.n > most) fail(429, message)
 }
 
-async function member(request, env) {
+// Who is asking: the script sends its key, a browser sends the session cookie of a shared account.
+// A person's contributor record is made the first time they arrive signed in. Returns nothing for a stranger.
+async function visitor(request, env, now) {
   const token = bearer(request)
-  const row = token && await env.DB.prepare('select * from contributors where token_hash=?').bind(await sha(token)).first()
-  if (!row) fail(401, 'Join first, then send your token')
+  if (token) return env.DB.prepare('select * from contributors where token_hash=?').bind(await sha(token)).first()
+  const user = await signedIn(request, env, now)
+  if (!user) return null
+  // A change made with the cookie must come from this site's own pages.
+  const origin = request.headers.get('origin')
+  if (request.method !== 'GET' && origin && origin !== new URL(request.url).origin) fail(403, 'Wrong origin')
+  const found = await env.DB.prepare('select * from contributors where user_id=?').bind(user.id).first()
+  if (found) return found
+  // Until the person makes a script key, the stored hash matches no key at all.
+  // A new person starts with a budget of a million tokens a week, which they can change.
+  const taken = await env.DB.prepare('select 1 from contributors where name=?').bind(user.username).first()
+  await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,created,user_id) values(?,?,?,1000000,?,?) on conflict do nothing')
+    .bind(crypto.randomUUID(), taken ? user.username + '-' + user.id : user.username, await sha(crypto.randomUUID() + crypto.randomUUID()), now, user.id).run()
+  return env.DB.prepare('select * from contributors where user_id=?').bind(user.id).first()
+}
+
+async function member(request, env, now) {
+  const row = await visitor(request, env, now)
+  if (!row) fail(401, bearer(request) ? 'That script key is not valid. Make a new one on your contributions page' : 'Sign in first')
   if (row.blocked) fail(403, 'This account is blocked')
   return row
 }
@@ -65,16 +85,12 @@ function owner(request, env) {
   if (!env.CONTRIBUTE_ADMIN_KEY || bearer(request) !== env.CONTRIBUTE_ADMIN_KEY) fail(401, 'Owner only')
 }
 
-async function join(request, env, now) {
-  const body = await request.json().catch(() => ({}))
-  const name = clean(body.name, 30)
-  if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{1,29}$/.test(name)) fail(400, 'Use 2 to 30 letters, digits, spaces, dashes or underscores')
-  await count(env, 'join:' + (request.headers.get('cf-connecting-ip') || 'local') + ':' + now.slice(0, 10), 20, 'Too many new accounts today')
-  if (await env.DB.prepare('select 1 from contributors where name=?').bind(name).first()) fail(409, 'That name is taken')
-  const token = crypto.randomUUID() + crypto.randomUUID(), id = crypto.randomUUID()
-  await env.DB.prepare('insert into contributors(id,name,token_hash,weekly_cap,weekly_usd,created) values(?,?,?,?,?,?)')
-    .bind(id, name, await sha(token), ...budget(body), now).run()
-  return json({ name, token, note: 'Keep this token. It is shown once.' }, 201)
+// The script cannot sign in with a password or Google, so the person makes it a key on their contributions page.
+// A new key replaces the old one.
+async function scriptKey(env, who) {
+  const key = crypto.randomUUID() + crypto.randomUUID()
+  await env.DB.prepare('update contributors set token_hash=? where id=?').bind(await sha(key), who.id).run()
+  return json({ name: who.name, key, note: 'Keep this key. It is shown once.' }, 201)
 }
 
 async function pending(env, who, now, kind, fields) {
@@ -214,6 +230,24 @@ async function submit(request, env, who, now) {
   return pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: clean(form.get('summary'), 2000), previous: task.previous, current })
 }
 
+// How many agents are building now: contributor tasks claimed within the last hour,
+// plus the agents the owner's own sessions reported in the last few minutes.
+async function working(env, now) {
+  const recent = new Date(Date.parse(now) + (LEASE_HOURS - 1) * 36e5).toISOString()
+  const found = await env.DB.prepare("select (select count(*) from tasks where state='claimed' and lease_until>?) + (select coalesce(sum(agents),0) from working where until>?) agents").bind(recent, now).first()
+  return json({ agents: found.agents }, 200, 'public, max-age=60')
+}
+
+// An owner session says how many agents it runs. The report lapses by itself, so a session that stops is not counted for long.
+async function report(request, env, now) {
+  const body = await request.json().catch(() => ({}))
+  const source = clean(body.source, 40) || 'owner', agents = Math.max(0, Math.min(500, Math.floor(Number(body.agents) || 0)))
+  if (agents) await env.DB.prepare('insert into working(source,agents,until) values(?,?,?) on conflict(source) do update set agents=excluded.agents, until=excluded.until')
+    .bind(source, agents, new Date(Date.parse(now) + WORKING_MINUTES * 6e4).toISOString()).run()
+  else await env.DB.prepare('delete from working where source=?').bind(source).run()
+  return json({ source, agents })
+}
+
 // Hand a claimed task back, for example when the agent changed nothing.
 async function release(request, env, who) {
   const body = await request.json().catch(() => ({}))
@@ -313,11 +347,11 @@ async function moderate(request, env) {
 }
 
 // Uploaded images stay private until the owner accepts them. Private photos and patches stay private for good.
-async function fileOf(name, request, env) {
+async function fileOf(name, request, env, now) {
   const open = await env.DB.prepare("select 1 from contributions where state='accepted' and private=0 and (image=? or current=?)").bind(name, name).first()
   // The sender may look at their own upload before it is accepted.
-  const token = bearer(request)
-  const sender = !open && token && await env.DB.prepare('select 1 from contributions x join contributors c on c.id=x.contributor where c.token_hash=? and c.blocked=0 and (x.image=? or x.current=?)').bind(await sha(token), name, name).first()
+  const who = !open && await visitor(request, env, now)
+  const sender = who && !who.blocked && await env.DB.prepare('select 1 from contributions where contributor=? and (image=? or current=?)').bind(who.id, name, name).first()
   if (!open && !sender) owner(request, env)
   const found = await env.FILES.get(name)
   if (!found) fail(404, 'No such file')
@@ -337,22 +371,27 @@ export async function contribute(request, env, now = new Date().toISOString()) {
   const url = new URL(request.url), path = url.pathname.replace('/api/contribute/', ''), route = request.method + ' ' + path
   try {
     if (!env.DB || !env.FILES) fail(503, 'Contributions are not open yet')
-    if (route === 'POST join') return await join(request, env, now)
+    const signing = await accounts(request, env, path, now)
+    if (signing) return signing
+    if (route === 'POST join') fail(410, 'Sign in on the website first. Then make a script key on your contributions page and give it to the script with --key')
     if (route === 'GET board') return await board(url, env, now)
     if (route === 'GET chat') return await chat(env)
     if (route === 'POST moderate') return owner(request, env), await moderate(request, env)
     if (request.method === 'GET' && path.startsWith('people/')) return await person(decodeURIComponent(path.slice(7)), env)
-    if (request.method === 'GET' && path.startsWith('file/')) return await fileOf(path.slice(5), request, env)
+    if (request.method === 'GET' && path.startsWith('file/')) return await fileOf(path.slice(5), request, env, now)
     if (route === 'POST tasks') return owner(request, env), await addTask(request, env, now)
-    if (route === 'GET info') return json({ give: give(env) }, 200, 'public, max-age=300')
+    if (route === 'GET info') return json({ give: give(env), google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) }, 200, 'public, max-age=300')
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
+    if (route === 'GET working') return await working(env, now)
+    if (route === 'POST working') return owner(request, env), await report(request, env, now)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)
     if (route === 'GET daily') return owner(request, env), await daily(url, env, now)
     if (route === 'GET pending') {
       owner(request, env)
       return json((await env.DB.prepare("select x.*, c.name, t.title from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where x.state='pending' order by x.at limit 100").all()).results)
     }
-    const who = await member(request, env)
+    const who = await member(request, env, now)
+    if (route === 'POST key') return await scriptKey(env, who)
     if (route === 'GET me') return json(await account(env, who, now))
     if (route === 'GET mine') return await mine(env, who, now)
     if (route === 'POST buy') return await buy(request, env, who, now)
