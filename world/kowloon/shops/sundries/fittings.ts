@@ -12,7 +12,9 @@ import { stockLabels } from '../shared/stock'
 
 // A framed and panelled timber counter. Origin on the floor at the middle; the top is at 0.97 m.
 export function panelCounter(width: number, depth: number) {
-  const g = new T.Group(), body = reclaimed(1), trim = reclaimed(3), top = reclaimed(0)
+  const g = new T.Group(), body = reclaimed(1), trim = reclaimed(3)
+  // Green marbled laminate, browned at the edges, on the working top.
+  const top = new T.MeshStandardMaterial({ map: paintedMap('marblelam', 'color'), color: '#c4cabc', roughness: .3 })
   box(g, [0, .055, 0], [width - .19, .11, depth - .18], reclaimed(2))
   box(g, [0, .5, 0], [width - .1, .79, depth - .1], body)
   const faces: [number, number, number][] = [[0, width - .06, depth / 2 - .045], [Math.PI, width - .06, depth / 2 - .045],
