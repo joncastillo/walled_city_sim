@@ -1,3 +1,4 @@
+import { landingFloor } from './common/stairs/landing-floor'
 import { entranceGate, stairServices } from './common/stairs/stair-services'
 import { headerTank } from './header-tank'
 import { roofStair } from './common/stairs/roof-stair'
@@ -22,7 +23,7 @@ import { passage } from './common/corridor/index'
 
 export function wingOn(parent: T.Group) {
   const kit = createKit(parent)
-  const { g, bare, concrete, outer, stairPaint, commonWall, inner, wood, iron, rail, tube, span, perimeter, solid, put, wallZ, front, washing, stairDetails, tileStep } = kit
+  const { g, bare, concrete, outer, stairPaint, commonWall, inner, wood, iron, rail, tube, span, perimeter, solid, put, wallZ, front, washing, stairDetails } = kit
   for (const list of solids) list.length = 0
   // Carry the entrance and stair down to the lane subgrade, leaving shop floors to their owners.
   about(g, 'wing-walls', () => {
@@ -59,7 +60,7 @@ export function wingOn(parent: T.Group) {
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
       perimeter(lot.west, lot.east, lot.north, stair.inner, y - .2, y, n === 1 ? passageFinish('floor') : concrete)
       const landing = perimeter(lot.west, stair.landing, stair.inner, lot.south, y - .2, y, concrete)
-      if (n === 1) tileStep(landing, 0)
+      if (n === 1) landingFloor(landing, kit.tileStep)
       span(stair.end, lot.east, stair.inner, lot.south, y - .2, y, concrete)
     })
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
