@@ -197,6 +197,18 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     for (let k = 0; k < 9; k++) add(g, new T.CylinderGeometry(.004, .004, .34, 5), skin('#a86a3a', .9), [.26 + (k % 3) * .009, .006 + Math.floor(k / 3) * .008, .04], [Math.PI / 2, 0, 0])
     box(g, [.04, .034, .05], skin('#a3241c', .8), [.269, .015, .04])
   },
+  almirah2(g) {
+    const b = extent(g), front = b.max.z, brass = skin('#8d7538', .4, .75)
+    for (const x of [-.05, .05]) {
+      box(g, [.022, .075, .008], brass, [x, 1.2, front - .038])
+      tube(g, [[x, 1.27, front - .034], [x, 1.28, front - .01], [x, 1.33, front - .01], [x, 1.34, front - .034]], .006, brass)
+      box(g, [.005, .016, .002], skin('#141210', .6), [x, 1.19, front - .033])
+    }
+    ring(g, .012, .003, brass, [.05, 1.175, front - .028], [0, 0, 0])
+    for (let k = 0; k < 5; k++) box(g, [.003, .075, .003], skin('#a3241c', .8), [.042 + k * .004, 1.125, front - .028], [0, 0, (k - 2) * .07])
+    box(g, [.36, .11, .26], skin('#a8895a', .95), [-.16, b.max.y + .055, 0], [0, .18, 0])
+    for (const [w, d] of [[.008, .27], [.37, .008]]) box(g, [w, .114, d], skin('#8a6a34', .9), [-.16, b.max.y + .056, 0], [0, .18, 0])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
