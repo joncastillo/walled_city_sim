@@ -10,6 +10,12 @@ export function paintGeometry(g: T.BufferGeometry, color: string, x: number, y: 
   for (let i = 0; i < colors.length; i += 3) colors.set(rgb, i)
   g.setAttribute('color', new T.BufferAttribute(colors, 3, true))
   g.computeBoundingBox()
+  // Dirt and shade gather towards the foot of each fitting: its colour deepens downward.
+  const { min, max } = g.boundingBox!, rise = max.y - min.y, at = g.attributes.position
+  if (rise > .06) for (let i = 0; i < at.count; i++) {
+    const shade = .72 + .28 * Math.sqrt(Math.max(0, (at.getY(i) - min.y) / rise))
+    for (let k = 0; k < 3; k++) colors[i * 3 + k] = Math.round(rgb[k] * shade)
+  }
   return g
 }
 
