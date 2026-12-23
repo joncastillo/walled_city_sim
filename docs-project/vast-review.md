@@ -152,3 +152,4 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-stair-soffit | 77.0% | uneven leak blooms with brown tide lines, black mould at the walls; DB record pending |
 | b1-2f-stair-treads | 76.0% | paler worn path, nosing arrises ground to aggregate, dust and dirt at ends; arris still straight in geometry; DB record pending |
 | b1-2f-stair-walls | 78.0% | rising damp follows the steps with a salt tide line and mould, blown plaster patches, shallow relief in light; left wall paint map still busy; DB record pending |
+| b1-2f-toilet-basin | 74.0% | enamel chips now pitted to black iron with a proud lip and rust bloom; a faint wedge in the bowl paint map remains; DB record pending |

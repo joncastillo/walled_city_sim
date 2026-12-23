@@ -28,6 +28,7 @@ import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } fro
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
 import { floorFittings } from './fittings'
+import { dressWash } from './toilet-wear'
 import { dampWell, dressUpper } from './stair-wear'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
@@ -208,6 +209,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
+    dressWash(lifted, name, n)
     g.add(lifted)
     return true
   }
