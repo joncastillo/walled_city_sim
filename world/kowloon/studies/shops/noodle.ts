@@ -13,6 +13,7 @@ import { weave } from '../../../../components/household/cloth'
 import { doughTrough } from '../../../../components/props/dough-trough'
 import { trayRack } from './noodle-parts/trays'
 import { parcel } from './noodle-parts/parcel'
+import { storeTin } from './noodle-parts/tin'
 import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
@@ -773,7 +774,15 @@ export function noodleWorks(): Shop {
   box(g, [-.16, .93, -3.34], [.74, .7, .4], enamelled)
   box(g, [-.29, .93, -3.136], [.44, .62, .008], stained(83))
   box(g, [.07, .93, -3.136], [.012, .66, .012], iron)
-  for (let i = 0; i < 4; i++) drum(g, -.4 + i * .15, 1.28, -3.3, .035, .05 + r() * .04, tin(['#c8c4b4', '#7a8a7a', '#9a5a3a'][i % 3]), iron)
+  for (let i = 0; i < 4; i++) place(g, storeTin(.048, .09 + r() * .06, ['#5f6e58', '#8a3b28', '#3f5560'][i % 3], i), -.4 + i * .15, 1.28, -3.3 + (i % 2) * .04)
+  // Cabinet doors: raised frames, hinges and a turn catch.
+  for (const x of [-.51, -.07]) box(g, [x, .93, -3.129], [.028, .64, .014], iron)
+  for (const y of [.625, 1.235]) box(g, [-.29, y, -3.129], [.47, .028, .014], iron)
+  for (const y of [.73, 1.13]) rod(g, [-.505, y - .035, -3.12], [-.505, y + .035, -3.12], .009, iron, 8)
+  rod(g, [-.11, .93, -3.125], [-.11, .93, -3.1], .014, iron, 10)
+  box(g, [-.11, .93, -3.097], [.012, .05, .008], iron)
+  box(g, [-.16, 1.29, -3.34], [.79, .024, .44], wood)
+  for (const x of [-.5, .18]) box(g, [x, .565, -3.17], [.06, .03, .06], iron)
   said('shop-noodle-stock')
   // Flour sacks on a raised board to the helper's left, with pale boards leaning on the wall beside them.
   box(g, [-1.58, .78, -2.82], [.72, .06, .48], wood)
