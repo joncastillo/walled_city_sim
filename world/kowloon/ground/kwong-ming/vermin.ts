@@ -2,6 +2,7 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { rat, swarm } from '../../../../components/animals/vermin'
+import { scraps } from '../../../../components/animals/vermin/scraps'
 import { laneHeight } from './grade'
 import { inAlley, wallFoot } from './plan'
 
@@ -41,8 +42,22 @@ export function vermin(scene: T.Scene, low: boolean) {
     const start = new T.Vector3(x + Math.cos(spread) * reach, 0, z + Math.sin(spread) * reach)
     return { home: new T.Vector3(x, 0, z), at: start, yaw: r() * 6.3, pace: 0, wait: r() * 3, hidden: 0 }
   })
-  const specks = Array.from({ length: flies.mesh.count }, (_, i) => ({
-    spot: food[i % food.length], phase: r() * 60, reach: .12 + r() * .3, rest: r() < .35 }))
+  // Waste dropped at the wall foot under three of the clouds. Flies settle on it and take off again.
+  const feeds = food.slice(1).map(([x, , z], i) => {
+    const at = new T.Vector3(Math.sign(x) * (wallFoot(Math.sign(x), z) - .2), 0, z)
+    at.y = laneHeight(at.x, at.z)
+    const waste = scraps(61 + i)
+    waste.position.copy(at)
+    scene.add(tag(waste, 'lane-fly'))
+    return at
+  })
+  const specks = Array.from({ length: flies.mesh.count }, (_, i) => {
+    // The first cloud is indoors, over the vegetable stock, and stays on the wing.
+    const k = i % food.length, ground = k ? feeds[k - 1] : undefined
+    return { spot: food[k], ground, phase: r() * 60, reach: .12 + r() * .3, sits: !!ground && r() < .75, down: 0,
+      wait: 3 + r() * 8, at: new T.Vector3((r() - .5) * .2, 0, (r() - .5) * .2), yaw: r() * 6.3 }
+  })
+  specks.forEach(s => { s.down = s.sits ? 1 : 0 })
 
   return (time: number, dt: number, visitor: T.Vector3) => {
     for (const one of rats) {
@@ -104,13 +119,29 @@ export function vermin(scene: T.Scene, low: boolean) {
       roaches.place(i, at.set(bug.at.x, laneHeight(bug.at.x, bug.at.z) + .002, bug.at.z), bug.yaw, bug.hidden <= 0)
     })
     roaches.commit()
-    specks.forEach(({ spot, phase, reach, rest }, i) => {
-      // All stay on the wing, in uneven loops. Some idle in tighter, slower ones.
-      const t = time * (rest ? .8 : 1.9) + phase
+    specks.forEach((fly, i) => {
+      const { spot, phase, reach, ground } = fly
+      // In the air, uneven loops. On the food, short runs between long stops.
+      const t = time * 1.9 + phase
       const x = Math.sin(t * 1.3) + .5 * Math.sin(t * 2.9 + phase), z = Math.cos(t * 1.1) + .5 * Math.sin(t * 3.7)
-      const wide = rest ? reach * .45 : reach
-      flies.place(i, at.set(spot[0] + x * wide, spot[1] + .1 + wide * .6 * (1 + Math.sin(t * 2.3)), spot[2] + z * wide),
-        -t * 1.3, true, Math.sin(t * 4.1) * .25)
+      at.set(spot[0] + x * reach, spot[1] + .1 + reach * .6 * (1 + Math.sin(t * 2.3)), spot[2] + z * reach)
+      if (ground) {
+        if (fly.sits && Math.hypot(ground.x - visitor.x, ground.z - visitor.z) < .9) { fly.sits = false; fly.wait = 2 + r() * 4 }
+        if ((fly.wait -= dt) < 0) { fly.sits = !fly.sits; fly.wait = fly.sits ? 3 + r() * 9 : 1.5 + r() * 4 }
+        fly.down = T.MathUtils.clamp(fly.down + (fly.sits ? dt : -dt * 2) * 1.8, 0, 1)
+        if (fly.down === 1 && Math.sin(time * .9 + phase * 3) > .75) {
+          fly.yaw += Math.sin(time * 2.3 + phase) * dt * 4
+          fly.at.x = T.MathUtils.clamp(fly.at.x - Math.sin(fly.yaw) * .025 * dt, -.12, .12)
+          fly.at.z = T.MathUtils.clamp(fly.at.z - Math.cos(fly.yaw) * .025 * dt, -.12, .12)
+        }
+        const e = fly.down * fly.down * (3 - 2 * fly.down)
+        // Six feet reach 3 mm below the body, and the food stands a little proud of the ground.
+        at.x = T.MathUtils.lerp(at.x, ground.x + fly.at.x, e)
+        at.y = T.MathUtils.lerp(at.y, ground.y + .012, e)
+        at.z = T.MathUtils.lerp(at.z, ground.z + fly.at.z, e)
+      }
+      const air = fly.down < 1
+      flies.place(i, at, air ? -t * 1.3 : fly.yaw, true, air ? Math.sin(t * 4.1) * .25 * (1 - fly.down) : 0, air)
     })
     flies.commit()
   }
