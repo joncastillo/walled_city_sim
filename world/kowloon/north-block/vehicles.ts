@@ -102,6 +102,24 @@ export function van(color = '#c9ccc2') {
   k.box(trim, .046, .86, 0, .012, .7, .012)
   fittings(k, 4.1, 0, 1.2)
   for (let i = 0; i < 6; i++) k.box(steel, -.6 - i * .5, 2.02, 0, .04, .04, 1.5)
+  // Screen seal and two parked wipers, laid on the slope of the windscreen.
+  const along = (t: number, proud: number, z: number) => new T.Vector3(-3.775 + .573 * t - .82 * proud, 1.5 + .82 * t + .573 * proud, z)
+  const run = (points: T.Vector3[], r: number, m: T.Material) => k.add(new T.TubeGeometry(new T.CatmullRomCurve3(points, false, 'catmullrom', .02), 24, r, 5), m)
+  run([along(-.34, .012, -.71), along(.34, .012, -.71), along(.34, .012, .71), along(-.34, .012, .71), along(-.34, .012, -.71)], .016, trim)
+  for (const z of [-.42, .18]) {
+    run([along(-.36, .035, z), along(-.2, .045, z + .28)], .008, trim)
+    run([along(-.25, .03, z + .04), along(-.19, .03, z + .5)], .011, rubber)
+  }
+  for (const s of [-1, 1]) {
+    // Roof gutter, the sliding door's track and a mud flap behind each rear wheel.
+    k.box(trim, -1.82, 1.9, s * .872, 3.0, .024, .03)
+    k.box(steel, -.9, 1.17, s * .884, 1.5, .03, .018)
+    k.box(rubber, -.36, .34, s * .76, .03, .32, .27)
+    for (const y of [.95, 1.6]) k.box(steel, .056, y, s * .66, .016, .09, .035)
+    k.box(steel, .062, 1.1, s * .07, .02, .035, .13)
+  }
+  k.add(new T.CylinderGeometry(.062, .062, .016, 18).rotateX(Math.PI / 2), steel, -.42, .95, .884)
+  k.add(new T.CylinderGeometry(.035, .035, .5, 10).rotateZ(Math.PI / 2), trim, -.2, .34, -.5)
   return k.g
 }
 
