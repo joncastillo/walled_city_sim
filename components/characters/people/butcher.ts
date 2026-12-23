@@ -84,7 +84,7 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
   const way = new T.Vector3(), grip = new T.Vector3(), palm = new T.Vector3()
   const chops = chopping.beats.filter(b => b.name.startsWith('chop'))
   // Strikes a second, and how much of the loop's chopping has been done by a time.
-  const rate = 1.5
+  const rate = 1.2
   const struck = (time: number) => chops.reduce((sum, b) => sum + Math.max(0, Math.min(time - b.start - b.travel, b.hold)) * rate, 0)
   const total = struck(round)
   const left = -.17, length = .24, least = .07
@@ -99,8 +99,10 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
       if (now.beat.startsWith('chop')) {
         chopHere = ease(t / now.travel) * ease((now.travel + now.hold - t) / .3 + .4)
         const u = (Math.max(0, held) * rate) % 1
-        lift = work * (u < .7 ? ease(u / .7) : 1 - ((u - .7) / .3) ** 2)
-        r.lerp(palm.set(end + .03, .73 + .23 * lift, -.3 + .04 * lift), chopHere)
+        // Raised by the ear, a moment's aim, then dropped hard.
+        lift = work * (u < .6 ? ease(u / .6) : u < .72 ? 1 : 1 - ((u - .72) / .28) ** 2)
+        stroke = Math.max(0, 1 - u / .12) * work
+        r.lerp(palm.set(end + .03 + .05 * lift, .72 + .42 * lift, -.3 + .1 * lift), chopHere)
         l.lerp(palm.set(Math.max(-.2, end - .13), .7, -.47), chopHere)
       }
       if (now.beat === 'turn') {
@@ -118,13 +120,15 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
         r.lerp(palm.set(.17, 1.0, -.28), work)
         l.lerp(palm.set(.08 - .14 * stroke, 1.0, -.36), work)
       }
-      if (now.beat === 'brow') l.x += .09 * Math.sin(held * 3) * work
+      if (now.beat === 'brow') l.x += .14 * Math.sin(held * 3.6) * work, l.y -= .08 * ease((held - .9) / .6) * work
       if (now.beat === 'call') l.y += .06 * Math.sin(held * 4.2) * work
     })
     const beat = now.beat, t = now.t
     const meet = beat === 'call' || beat === 'listen' ? ease(t / now.travel) : 0
     if (beat === 'listen') bones.head.rotateX(-.1 * Math.max(0, Math.sin((t - now.travel) * 5)) * meet)
-    bones.torso.rotateX(.015 * Math.sin(time * 1.6) - .05 * lift)
+    bones.torso.rotateX(.015 * Math.sin(time * 1.6) + (.13 * lift - .08 * stroke) * chopHere)
+    bones.torso.rotateY(-.14 * lift)
+    bones.head.rotateX(-.1 * lift * chopHere)
     model.updateMatrixWorld(true)
     if (meet && mates[1].head) lookAt(self, mates[1].head.getWorldPosition(way), meet)
     self.close('R', .95)
@@ -133,7 +137,7 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
     talk(beat === 'call' ? ease((t - now.travel * .6) / .3) * ease((3.6 - t) / .3) : 0, time)
     // The blade points ahead over the block, hangs while they stand, and lies across to be wiped.
     way.set(.05, -.55, -.83)
-    if (chopHere) way.lerp(v(-.1, -.12 + .6 * lift, -1), chopHere)
+    if (chopHere) way.lerp(v(-.1 + .1 * lift, -.12 + 1.15 * lift, -1 + .45 * lift), chopHere)
     if (beat === 'sweep') way.lerp(v(-.5, -.45, -.75), ease(t / .8))
     if (wiping) way.lerp(v(-.85, .1, -.5), wiping)
     way.normalize()
@@ -152,6 +156,7 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
       const lie = v(end + .04 + (i % 4) * .028, (i < 8 ? .631 : .665), -.53 + (i % 3) * .05)
       if (early) lie.x = left + length - (length - least) * born / total + .03 + (i % 3) * .02
       piece.position.copy(lie)
+      if (now.beat.startsWith('chop')) piece.position.y += .014 * stroke * (i % 3)
       piece.rotation.y = .5 * Math.sin(i * 5)
       if (early && cleared) {
         const gone = beat === 'sweep' ? ease(push * 1.6 - (i % 5) * .12) : 1
@@ -209,15 +214,16 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
 
   function update(time: number, dt: number) {
     const clock = time % round
-    let knot = 0, draw = 0, lifted = 0, place = 0
+    let knot = 0, draw = 0, lifted = 0, place = 0, stroke = 0
     const now = motion.apply(clock, (now, l, r) => {
       const t = now.t, held = t - now.travel, busy = ease(held / .4) * ease((now.hold - held) / .4)
       if (now.beat.startsWith('trim')) {
         // Long drawing strokes along the top of the cut, the other hand steadying it.
         draw = busy
         const u = (Math.max(0, held) / .9) % 1, back = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
-        r.lerp(palm.set(.1 + .02 * Math.sin(held * .7), .87 - .05 * Math.sin(Math.PI * Math.min(1, u / .65)), -.34 - .13 * back), busy)
+        r.lerp(palm.set(.13 - .07 * back + .02 * Math.sin(held * .7), .92 - .1 * Math.sin(Math.PI * Math.min(1, u / .65)), -.26 - .24 * back), busy)
         l.lerp(palm.set(-.11, .83, -.45), busy)
+        stroke = back * busy
       }
       if (now.beat === 'flip') {
         const up = Math.sin(Math.PI * ease(held / 1.6)) * busy
@@ -237,7 +243,7 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
       }
       if (now.beat === 'lay') place = ease(t / now.travel)
       if (now.beat === 'reply') r.y += .05 * Math.sin(held * 4.6) * busy, l.y += .03 * Math.sin(held * 3.1) * busy
-      if (now.beat === 'brow') r.x -= .08 * Math.sin(held * 3) * busy
+      if (now.beat === 'brow') r.x -= .14 * Math.sin(held * 3.6) * busy, r.y -= .08 * ease((held - .9) / .6) * busy
       if (now.beat === 'trim3') {
         // Draw the next one up to them.
         const reach = ease(held / .5) * ease((1.9 - held) / .7)
@@ -247,7 +253,8 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
     const beat = now.beat, t = now.t
     const meet = beat === 'hear' || beat === 'reply' ? ease(t / now.travel) : 0
     if (beat === 'hear') bones.head.rotateX(-.1 * Math.max(0, Math.sin((t - now.travel) * 4.3)) * meet)
-    bones.torso.rotateX(.015 * Math.sin(time * 1.4 + 2))
+    bones.torso.rotateX(.015 * Math.sin(time * 1.4 + 2) - .07 * stroke)
+    bones.torso.rotateY(.1 * stroke)
     model.updateMatrixWorld(true)
     if (meet && mates[0].head) lookAt(self, mates[0].head.getWorldPosition(way), meet)
     const armed = clock < tie.start + .4 || clock >= fresh.start + 2.4
