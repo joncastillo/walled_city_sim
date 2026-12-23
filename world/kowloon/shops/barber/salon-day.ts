@@ -399,27 +399,34 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const R = nape('R', az + .35, el - .06), L = nape('L', az - .35, el + .06)
     return { R: R.at, turnR: R.turn, L: L.at, turnL: L.turn }
   }
-  act('trim the nape', 'behind', 12, [
+  act('trim the nape', 'behind', 13, [
     [.9, { R: own(.19, 1.2, -.24), L: own(-.17, 1.2, -.24), lean: -.14, brows: .3, tilt: -.1 }],
     [1.8, { ...cut(.3), lean: -.38, nod: -.4, gripL: .65, gripR: .4, hip: .012, tilt: .14 }],
     [4.4, { ...cut(-.3) }],
     // Half way he straightens to tell her something: hand on his chest, the scissors held up and away, head on one side.
-    [5.4, { lean: -.02, nod: -.04, tilt: -.22, brows: .7, smile: .85, hip: .065, ...heart, R: own(.27, 1.27, -.2), turnR: mine('R', [.35, .7, -.6], [-.5, .1, -.8]), gripR: .45 }],
-    [6.4, { tilt: -.1, hip: .045 }],
-    [7.2, { ...cut(.5, -.3), lean: -.38, nod: -.4, tilt: .1, brows: .1, smile: .2, hip: .012 }],
-    [10.2, { ...cut(-.1, -.35) }],
-    [11.1, { R: own(.2, 1.2, -.24), L: own(-.18, 1.2, -.24), lean: -.12, nod: -.2, tilt: .15, smile: .6, hip: .045 }],
+    [5.3, { lean: -.02, nod: -.04, tilt: -.22, brows: .7, smile: .85, hip: .065, ...heart, R: own(.3, 1.27, -.2), turnR: mine('R', [.35, .7, -.6], [-.5, .1, -.8]), gripR: .45 }],
+    // Confides behind the back of his hand, hip the other way.
+    [6.3, { L: (() => bones.head.localToWorld(v(-.045, -.035, -.16))) as Spot, turnL: mine('L', [.45, .88, .05], [0, -.05, 1]), R: own(.3, 1.1, -.3), turnR: mine('R', [-.1, .1, -1], [-1, .3, .1]), lean: -.18, tilt: .24, hip: -.055, nod: -.12, brows: .4, smile: .6 }],
+    // Then throws it open, scissors high.
+    [6.75, { L: own(-.27, 1.27, -.33), turnL: mine('L', [-.2, .4, -.85], [.4, -.4, .7]) }],
+    [7.45, { L: own(-.36, 1.24, -.3), turnL: mine('L', [-.5, -.45, -.75], [.1, -.8, .55]), R: own(.36, 1.4, -.16), turnR: mine('R', [.4, .75, -.5], [-.6, .1, -.8]), lean: .05, tilt: -.26, hip: .085, nod: .08, brows: 1, smile: 1, gripL: .1 }],
+    [8.6, { ...cut(.5, -.3), lean: -.38, nod: -.4, tilt: .1, brows: .1, smile: .2, hip: .012 }],
+    [11.2, { ...cut(-.1, -.35) }],
+    [12.1, { R: own(.2, 1.2, -.24), L: own(-.18, 1.2, -.24), lean: -.12, nod: -.2, tilt: .15, smile: .6, hip: .045 }],
   ], {
     client: 'bow',
     wave(t, pose, w) {
       // Snips in bunches, stepping the two hands along the hair.
-      const busy = ease((t - 1.8) / .3) * ease((10.4 - t) / .3) * (t > 4.6 && t < 7 ? 0 : 1)
+      const busy = ease((t - 1.8) / .3) * ease((11.4 - t) / .3) * (t > 4.6 && t < 8.3 ? 0 : 1)
       const snip = Math.max(0, Math.sin(t * 11)) * (Math.sin(t * 2.3) > -.3 ? 1 : 0) * busy
       pose.gripR += .4 * snip
-      const telling = ease((t - 5) / .3) * ease((6.6 - t) / .3)
+      const telling = ease((t - 5) / .3) * ease((7.9 - t) / .3)
       pose.gasp += .55 * telling * Math.max(0, Math.sin(t * 12.5))
       pose.tilt += .07 * Math.sin(t * 4) * telling
-      shake('R', pose, 0, .03 * Math.sin(t * 6) * telling, 0)
+      shake('R', pose, .025 * Math.sin(t * 5.6) * telling, .03 * Math.cos(t * 5.6) * telling, 0)
+      rock('R', pose, .4 * Math.sin(t * 5.6) * telling)
+      // Shoulders that giggle behind the hand.
+      pose.lean += .03 * Math.sin(t * 17) * ease((t - 6.2) / .15) * ease((6.8 - t) / .15)
       shake('R', pose, .012 * Math.sin(t * 11) * busy * w, 0, 0)
       shake('L', pose, 0, .022 * Math.max(0, Math.sin(t * 2.3 + 2)) ** 2 * busy, 0)
     },
