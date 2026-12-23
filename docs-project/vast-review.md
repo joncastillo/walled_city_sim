@@ -120,3 +120,4 @@ No database login: every line below still needs its score, note and image record
 | road-raised-shutter | 80.0% | No change: ribbed curtain, bottom rail, grips and guides hold up from below; no coiled drum is visible |
 | road-knocked-opening | 70.0% | Jambs now show mortar and brick ends with thicker, continuous torn render; lumps are still angular and the panes plain |
 | road-ledge-cat | 76.0% | Separate spheres replaced with one smooth skin with tabby bars, closed eyes, ears, paws and tail; set back clear of the cage bars |
+| road-hung-bags | 79.0% | Faceted lathe sack now has a smooth outline, film creases, rounder handles and more gloss |

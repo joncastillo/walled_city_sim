@@ -509,7 +509,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       leaf: [sprig(), paint(null, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-plants'],
       pipe: [new T.CylinderGeometry(.5, .5, 1, low ? 5 : 8), paint(grime, { metalness: .25 }), 'road-wall-pipes'],
       cat: [sleepingCat(low), paint(grime, { vertexColors: true, roughness: .95 }), 'road-ledge-cat'],
-      bag: [hungBag(low), paint(grime, { roughness: .42, side: T.DoubleSide }), 'road-hung-bags'],
+      bag: [hungBag(low), paint(grime, { roughness: .27, side: T.DoubleSide }), 'road-hung-bags'],
       line: [cube, paint(null), 'road-strung-washing'],
     }
     for (const [kind, list] of lists) {
