@@ -234,7 +234,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 34.7, beside('L', fixed(LOW, .06, .05, .08), .5), beside('R', fixed(LOW, .06, .05, -.08), .5))
   at('helper', 35.6, null, null)
   // The helper steps out to watch the child and waves, a hand up by the face, then lays two fresh nests on the tray.
-  const wave = (x: number) => g(own('helper', .3 + 1.6 * x, 1.36, -.14), [x * 9, 1, -.1], [0, 0, -1], .1)
+  const wave = (x: number) => ({ ...g(own('helper', .3 + 1.6 * x, 1.36, -.14), [0, 1, -.1], [0, 0, -1], .1)!, get f() { return v(.7 * Math.sin((now - 37) * 12) + x * 3, 1, -.1) } })
   at('helper', 36.6, null, null)
   for (let k = 0; k < 4; k++) at('helper', 37.1 + k * .3, null, wave(k % 2 ? .08 : -.03))
   // Then both hands, out of step, as the child does it.
@@ -404,7 +404,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     body.head.rotation.z += .24 * rest * roll
     // A wide smile out from behind the cartons.
     const beam = during(t, 36.6, 39.8, .5)
-    faces[1]({ smile: beam, brows: .7 * beam, gasp: 0 })
+    faces[1]({ smile: .5 * beam, brows: beam, gasp: .25 * beam })
     // Hips and shoulders swing with the waving, up on the toes at each beat.
     helper.bones.head.rotation.z += .14 * beam * Math.cos((t - 37) * 5.2)
     helper.bones.torso.rotation.z += .13 * beam * Math.sin((t - 37) * 5.2)
@@ -436,6 +436,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     child.bones.torso.rotation.x += .14 * biting(t)
     // Under the pats she tips her head into his hand and wriggles.
     child.bones.head.rotation.z += during(t, 37.2, 39, .3) * (.2 + .05 * Math.sin(clock * 11))
+    // Chin up as she waves, so her eyes are seen. This goes after the gaze, which would overwrite it.
+    helper.bones.head.rotation.x += .3 * beam
     // She nods as she offers the tray, and again as she takes the parcels away.
     helper.bones.head.rotation.x -= .24 * (during(t, 21.6, 22.1, .25) + during(t, 26.9, 27.4, .25))
     if (passer) {
