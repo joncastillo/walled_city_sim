@@ -12,13 +12,13 @@ export const road = {
   lanes: [-4.1, -7.1, -10.1, -13.1],
 } as const
 
-// The slab across the road as three lengths with a stair core at each joint, after Ian Lambot's 1989 aerial:
-// [west x, east x, storeys above the open ground floor, set back from estateFront]. The storeys are counted on the
-// aerial: 8 in the west length and about 10 in the other two. The Housing Authority gives Mei Po House (1983) as 8
-// storeys and Mei Tung House (1974) as 12, which the aerial does not show on this face. Which joint divides the two
-// houses and where the east end stood are estimates: the plan is cut off there.
 // Where along the road the gated bays dressed as shops stand (road-shops.ts), in the order bakery, fruit, cafe,
 // grocer, hardware. These are the bays the stalls, carts and awnings leave free. Which trade stood where is invented.
 export const shopBays = [41.6, -42.9, 51, -53.7, 60.9]
 
+// Mei Tung House across the road: a two storey podium of shops with flats over them, and the slab set back on its deck
+// in three lengths. [west x, east x, storeys counting the two of the podium, how far that length sits back beyond the
+// deck]. Photographs of the block before it was cleared show 8 storeys over the podium, 10 in all; Ian Lambot's 1989
+// aerial shows the west length lower. Where the lengths join and where the east end stood are estimates: the plan is
+// cut off there.
 export const estate: [number, number, number, number][] = [[-100, -44, 8, 1.2], [-40, -4, 10, 0], [0, 28, 10, 1]]

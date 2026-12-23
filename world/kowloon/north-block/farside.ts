@@ -3,9 +3,9 @@ import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { estate, road } from './road-plan'
 
-// The far side of Tung Tau Tsuen Road: Tung Tau Estate, Housing Authority slab blocks rebuilt through the 1980s, set back
-// behind a fence and trees. The clinics and their signs were on the walled city's side, not here. Which blocks faced the
-// city and their exact shapes are estimates. Only seen from 25 m or more: a few merged boxes with painted facades.
+// The far side of Tung Tau Tsuen Road: Mei Tung House of Mei Tung Estate, a Housing Authority slab on a podium of shops,
+// with Tung Tau Estate's towers behind. The clinics and their signs were on the walled city's side, not here. Seen from
+// across the road: merged boxes with painted facades.
 const low = tier === 'low'
 
 function paint(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void) {
@@ -158,46 +158,200 @@ function crown() {
   return merge(list)
 }
 
+// A box whose facade tile starts at its own foot, so a storey of the picture meets a storey of the wall.
+function face(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tw: number, th: number) {
+  return slab(x0, x1, 0, y1 - y0, z0, z1, tw, th).translate(0, y0, 0)
+}
+
+function wide(w: number, h: number, draw: (c: CanvasRenderingContext2D, k: number) => void) {
+  const c = document.createElement('canvas'), k = low ? .5 : 1
+  c.width = w * k; c.height = h * k
+  draw(c.getContext('2d')!, k)
+  const t = new T.CanvasTexture(c)
+  t.wrapS = t.wrapT = T.RepeatWrapping
+  t.colorSpace = T.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+// Runs of rain dirt down a pale wall.
+function streak(c: CanvasRenderingContext2D, r: () => number, w: number, h: number, n: number) {
+  for (let i = 0; i < n; i++) { c.fillStyle = 'rgba(70,62,46,' + (.04 + r() * .09) + ')'; c.fillRect(r() * w, r() * h * .5, 1 + r() * 5, h * (.2 + r() * .7)) }
+}
+
+// Shop names for the podium boards. Invented: the real 1989 tenants are not recorded.
+const shopNames = ['\u{7c73}\u{8216}', '\u{85e5}\u{884c}', '\u{4e94}\u{91d1}', '\u{58eb}\u{591a}', '\u{7406}\u{9aee}', '\u{6d0b}\u{670d}', '\u{6587}\u{5177}', '\u{8336}\u{9910}\u{5ef3}', '\u{96dc}\u{8ca8}', '\u{9eb5}\u{98fd}']
+
+// Four podium shops, 4 m each: white piers, a painted name board, a roller shutter up or down.
+function shopTile(seed: number) {
+  const r = random(seed), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
+  return wide(1024, 256, (c, k) => {
+    c.scale(k, k)
+    c.fillStyle = '#d8d2bf'; c.fillRect(0, 0, 1024, 256)
+    for (let b = 0; b < 4; b++) {
+      const x = b * 256
+      const [ground, ink] = pick([['#e6e0cc', '#a5231c'], ['#1d1c1a', '#e3c25e'], ['#a5231c', '#f0e8d0'], ['#23508a', '#f0e8d0'], ['#e6e0cc', '#1d1c1a']])
+      c.fillStyle = ground; c.fillRect(x + 16, 8, 224, 50)
+      c.fillStyle = ink; c.font = '900 40px "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+      const name = [...shopNames[(seed + b * 3) % shopNames.length]]
+      name.forEach((ch, i) => c.fillText(ch, x + 128 + (i - (name.length - 1) / 2) * 62, 34))
+      const open = r() < .55, up = open ? 60 + r() * 60 : 0
+      // The shop behind a raised shutter: a dark room, shelves of stock, a strip light.
+      c.fillStyle = '#2a2722'; c.fillRect(x + 16, 62, 224, 188)
+      if (open) {
+        for (let s = 0; s < 3; s++) { c.fillStyle = '#6a5a42'; c.fillRect(x + 22, 120 + s * 40, 212, 4); for (let i = 0; i < 14; i++) { c.fillStyle = pick(['#b9a47a', '#8d3a30', '#3f6a80', '#c9c2a8', '#5d7a52', '#c9a040']); c.fillRect(x + 24 + i * 15, 120 + s * 40 - 8 - r() * 16, 11, 24) } }
+        c.fillStyle = '#e9e6d2'; c.fillRect(x + 60, 70 + up * .2, 130, 4)
+      }
+      c.fillStyle = pick(['#8f9290', '#9a9c96', '#7d8686', '#8a8f84'])
+      c.fillRect(x + 16, 62, 224, open ? up : 188)
+      for (let y = 62; y < 62 + (open ? up : 188); y += 6) { c.fillStyle = 'rgba(30,30,28,.28)'; c.fillRect(x + 16, y, 224, 1.5) }
+      c.fillStyle = '#e4dfcf'; c.fillRect(x, 0, 16, 256); c.fillRect(x + 240, 0, 16, 256)
+      c.fillStyle = 'rgba(40,36,28,.3)'; c.fillRect(x + 14, 0, 2, 256); c.fillRect(x + 240, 0, 2, 256)
+    }
+    c.fillStyle = 'rgba(60,54,44,.35)'; c.fillRect(0, 246, 1024, 10)
+    streak(c, r, 1024, 256, 50)
+  })
+}
+
+// The flats over the shops: a wide barred window per bay, a painted panel under it, washing on a pole here and there.
+function flatsTile(seed: number) {
+  const r = random(seed), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
+  return wide(1024, 256, (c, k) => {
+    c.scale(k, k)
+    c.fillStyle = '#d9cdaa'; c.fillRect(0, 0, 1024, 256)
+    for (let b = 0; b < 4; b++) {
+      const x = b * 256
+      c.fillStyle = '#a9b59a'; c.fillRect(x + 40, 150, 176, 78)
+      c.fillStyle = '#ece6d2'; c.fillRect(x, 0, 30, 256); c.fillRect(x + 226, 0, 30, 256) // white piers between the bays
+      c.fillStyle = '#ece8d8'; c.fillRect(x + 40, 44, 176, 106)
+      for (let p = 0; p < 4; p++) { c.fillStyle = pick(['#23272a', '#3a4a50', '#6f8086', '#2a2a28', '#b7a878']); c.fillRect(x + 45 + p * 42, 49, 39, 96) }
+      c.strokeStyle = 'rgba(210,205,190,.75)'; c.lineWidth = 1.5
+      for (let y = 58; y < 146; y += 11) { c.beginPath(); c.moveTo(x + 44, y); c.lineTo(x + 212, y); c.stroke() }
+      // Two iron brackets carry the washing pole.
+      c.fillStyle = '#7d7a6c'; c.fillRect(x + 60, 150, 3, 40); c.fillRect(x + 192, 150, 3, 40)
+      if (r() < .6) for (let n = 2 + Math.floor(r() * 5); n > 0; n--) { c.fillStyle = pick(['#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#7fa38a', '#d8c9c0']); c.fillRect(x + 64 + r() * 110, 156, 10 + r() * 16, 18 + r() * 30) }
+      if (r() < .3) { c.fillStyle = '#b9bab2'; c.fillRect(x + 8, 90, 28, 22); c.fillStyle = '#5d5f5a'; c.fillRect(x + 11, 94, 22, 13) }
+      c.fillStyle = 'rgba(40,36,28,.22)'; c.fillRect(x, 0, 3, 256)
+    }
+    streak(c, r, 1024, 256, 60)
+  })
+}
+
+// Four bays by four storeys of the slab: a living room window and a small louvred one per flat, punched in a plain wall.
+function towerTile(seed: number) {
+  const r = random(seed), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
+  return wide(1024, 1024, (c, k) => {
+    c.scale(k * 2, k * 2)
+    c.fillStyle = '#d9cdaa'; c.fillRect(0, 0, 512, 512)
+    for (let row = 0; row < 4; row++) {
+      // A band of slightly deeper paint runs through each line of windows.
+      c.fillStyle = '#cdbf9a'; c.fillRect(0, row * 128 + 30, 512, 58)
+      for (let col = 0; col < 4; col++) {
+        const x = col * 128, y = row * 128
+        c.fillStyle = '#cfb08c'; c.fillRect(x + 78, y + 30, 14, 58) // the painted panel between the two windows
+        c.fillStyle = '#ece8d8'; c.fillRect(x + 12, y + 28, 66, 62)
+        for (let p = 0; p < 3; p++) { c.fillStyle = pick(['#23272a', '#34464c', '#6f8086', '#2a2a28', '#b7a878', '#8d9aa0']); c.fillRect(x + 15 + p * 21, y + 31, 18, 56) }
+        c.fillStyle = '#ece8d8'; c.fillRect(x + 12, y + 50, 66, 2)
+        c.fillStyle = '#ece8d8'; c.fillRect(x + 92, y + 38, 26, 44)
+        c.fillStyle = '#3a3f40'; c.fillRect(x + 94, y + 40, 22, 40)
+        for (let l = 0; l < 6; l++) { c.fillStyle = '#9aa4a2'; c.fillRect(x + 94, y + 42 + l * 6.5, 22, 2.5) }
+        if (r() < .25) { c.fillStyle = '#b9bab2'; c.fillRect(x + 82, y + 86, 20, 15); c.fillStyle = '#5d5f5a'; c.fillRect(x + 84, y + 89, 16, 9) }
+        // Washing on a pole pushed out from the sill.
+        if (r() < .55) { c.fillStyle = '#6d6a5e'; c.fillRect(x + 12, y + 91, 68, 1.5); for (let n = 1 + Math.floor(r() * 5); n > 0; n--) { c.fillStyle = pick(['#e6e2d6', '#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#2c2c30', '#7fa38a']); c.fillRect(x + 14 + r() * 54, y + 93, 6 + r() * 9, 10 + r() * 18) } }
+        c.fillStyle = 'rgba(40,36,28,.3)'; c.fillRect(x, y + 126, 128, 2)
+      }
+    }
+    streak(c, r, 512, 512, 140)
+  })
+}
+
+// One storey of a blank end bay: cream wall with a panel of pierced screen blocks.
+function coreTile(seed: number) {
+  const r = random(seed)
+  return wide(128, 128, (c, k) => {
+    c.scale(k, k)
+    c.fillStyle = '#ddd2b2'; c.fillRect(0, 0, 128, 128)
+    c.fillStyle = '#7f8f7c'; c.fillRect(34, 14, 60, 100)
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++) { c.fillStyle = '#2c302c'; c.fillRect(37 + i * 10, 17 + j * 10, 5, 5) }
+    c.fillStyle = 'rgba(40,36,28,.3)'; c.fillRect(0, 126, 128, 2)
+    streak(c, r, 128, 128, 10)
+  })
+}
+
+function awningCloth() {
+  const r = random(525)
+  return wide(128, 64, (c, k) => {
+    c.scale(k, k)
+    c.fillStyle = '#cfc8b2'; c.fillRect(0, 0, 128, 64)
+    for (let y = 0; y < 64; y += 2) { c.fillStyle = 'rgba(40,36,28,.07)'; c.fillRect(0, y, 128, 1) }
+    streak(c, r, 128, 64, 14)
+  })
+}
+
 export function farSide(scene: T.Scene) {
   const root = new T.Group(), r = random(1982)
   root.name = 'far-side'
   const front = road.estateFront
-  const trim: T.BufferGeometry[] = []
-  const facade: T.BufferGeometry[][] = [[], [], []], ends: T.BufferGeometry[] = [], back: T.BufferGeometry[] = []
-  // Mei Tung House as in the 1989 aerial: one long slab with a flat roof in three lengths that step up to the east,
-  // cream washed, a dark stair core at each joint. It stands 5.9 m behind the far kerb (road-plan.ts).
-  let i = 0
-  for (const [x0, x1, floors, back0] of estate) {
-    const top = 3 + floors * 2.75, z = front - back0
-    facade[i % 3].push(slab(x0, x1, 3, top, z - 11, z, 12.8, 11))
-    // The ground floor stands well back behind its columns, under a projecting slab (U23-03).
-    ends.push(slab(x0, x1, 0, 3, z - 11, z - 2.8, 6.4, 6))
-    trim.push(slab(x0 - .3, x1 + .3, 2.85, 3.15, z - 1, z + 1.3, 6.4, 6))
-    for (let px = x0 + 1; px < x1; px += 5.4) ends.push(slab(px, px + .45, 0, 3, z - .5, z, 6.4, 6))
-    for (let px = x0 + 2.7; px < x1 - 4; px += 5.4) trim.push(slab(px, px + 3.2, .2, 2.3, z - 2.8, z - 2.74, 6.4, 6))
-    // Pale stair shafts at intervals, a roof parapet and the lift and tank houses on top.
-    for (let bx = x0 + 9; bx < x1 - 4; bx += 19) {
-      trim.push(slab(bx, bx + 2.2, 3, top + .6, z, z + .25, 6.4, 6))
-      for (let y = 4.4; y < top - 1; y += 2.75) ends.push(slab(bx + .6, bx + 1.6, y, y + .9, z + .25, z + .28, 6.4, 6))
-      trim.push(slab(bx - 1, bx + 3.2, top, top + 2.2, z - 7, z - 3, 6.4, 6))
-    }
-    trim.push(slab(x0, x1, top, top + .7, z - .25, z, 6.4, 6))
-    i++
+  // Mei Tung House, after photographs of the block taken before it was cleared (Wikimedia Commons, 2007 and March 2021,
+  // listed in docs-project/tung-tau-tsuen-road.md): a two storey podium on the road, shops below and flats above, with
+  // the housing slab set back on its roof deck. Its 1989 paint is not recorded: the cream of the 1989 aerial is kept and
+  // the later orange and green panels are shown in muted tones.
+  const podiumTop = 6.2, shopTop = 3.2, deckBack = 5, storey = 2.75, bay = 4
+  const west = estate[0][0], east = estate[estate.length - 1][1]
+  const trim: T.BufferGeometry[] = [], dark: T.BufferGeometry[] = [], back: T.BufferGeometry[] = []
+  const shopsFace = [face(west, east, 0, shopTop, front - 9, front, bay * 4, shopTop)]
+  const flatsFace = [face(west, east, shopTop + .1, podiumTop, front - 9, front, bay * 4, podiumTop - shopTop - .1)]
+  const towerFace: T.BufferGeometry[] = [], cores: T.BufferGeometry[] = [], awnings: T.BufferGeometry[] = []
+  // The thin canopy over the shops, the deck, its parapet and the rail along it.
+  trim.push(slab(west - .2, east + .2, shopTop, shopTop + .1, front - 9, front + .9, 6.4, 6))
+  // East of the last joint the podium carries a second floor of flats (Street View frames the owner supplied).
+  const step = estate[estate.length - 1][0], upper = podiumTop - shopTop - .1
+  flatsFace.push(face(step, east, podiumTop, podiumTop + upper, front - 9, front, bay * 4, upper))
+  for (const [x0, x1, deck] of [[west, step, podiumTop], [step, east, podiumTop + upper]]) {
+    trim.push(slab(x0, x1, deck - .01, deck + .03, front - 9.02, front, 6.4, 6))
+    trim.push(slab(x0, x1, deck, deck + .5, front - .2, front + .02, 6.4, 6))
+    dark.push(slab(x0, x1, deck + 1.0, deck + 1.05, front - .12, front - .07, 6.4, 6))
+    for (let px = x0; px <= x1; px += 2) dark.push(slab(px, px + .05, deck + .5, deck + 1.0, front - .12, front - .07, 6.4, 6))
   }
-  // The stair cores between the lengths: darker, windowless and a little proud of the roof line.
-  estate.slice(1).forEach(([x0, , floors], k) => ends.push(slab(estate[k][1], x0, 0, 3 + floors * 2.75 + 1.4, front - 9, front - 1.2, 6.4, 6)))
+  // Where two lengths meet, a covered passage runs through the podium to the stair, and a recessed core of screen
+  // blocks rises between the slabs.
+  estate.slice(1).forEach(([x0, , floors], k) => {
+    const from = estate[k][1], top = podiumTop + (floors - 2) * storey
+    dark.push(slab(from + .3, x0 - .3, 0, 2.9, front, front + .04, 6.4, 6))
+    cores.push(face(from, x0, podiumTop, top + .9, front - deckBack - 9, front - deckBack - 1.6, 2, storey))
+  })
+  // Canvas awnings over some of the shops, clear of the lamps on the pavement.
+  for (let k = 0, cx = west + bay / 2; cx < east; cx += bay, k++) if (k * 7 % 5 < 2)
+    awnings.push(new T.BoxGeometry(bay - .7, .03, 1).rotateX(.35).translate(cx, 2.28, front + .47))
+  for (const [x0, x1, floors, back0] of estate) {
+    const top = podiumTop + (floors - 2) * storey, z = front - deckBack - back0, end = 2.4
+    towerFace.push(face(x0 + end, x1 - end, podiumTop, top, z - 10, z, 12.8, storey * 4))
+    // A blank end bay at each end of a length, with a column of pierced screen blocks lighting the stair.
+    for (const ex of [x0, x1 - end]) cores.push(face(ex, ex + end, podiumTop, top + .9, z - 10.3, z + .3, end, storey))
+    trim.push(slab(x0 + end, x1 - end, top, top + .6, z - .2, z, 6.4, 6))
+    trim.push(slab(x0 + end, x1 - end, top - .01, top + .03, z - 10.02, z - .2, 6.4, 6))
+    // Lift and tank houses on the roof.
+    for (let bx = x0 + 12; bx < x1 - 8; bx += 22) trim.push(slab(bx, bx + 4, top, top + 2.4, z - 7, z - 3, 6.4, 6))
+  }
+  // The east end at Pui Man Street: blank painted end walls on the podium and the slab, and a stair core at the
+  // back that stands a storey proud of the roof.
+  {
+    const [, x1, floors, back0] = estate[estate.length - 1], top = podiumTop + (floors - 2) * storey, z = front - deckBack - back0
+    trim.push(slab(east, east + .06, 0, podiumTop + upper + .5, front - 9, front + .02, 6.4, 6))
+    trim.push(slab(x1, x1 + .06, podiumTop, top + .9, z - 10.3, z + .3, 6.4, 6))
+    trim.push(slab(x1 - 4, x1 + .06, 0, top + 3, z - 13.5, z - 10.3, 6.4, 6))
+  }
   // Tung Tau Estate's taller towers behind, toward the east end.
   for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
 
-  const colours = ['#d9caa4', '#decfab', '#d3c39b']
-  const mats = colours.map((w, k) => {
-    // A little of its own light, so the shaded face still reads pale as in the photographs.
-    const map = estateTile(300 + k, w)
-    return new T.MeshLambertMaterial({ map, emissive: '#ffe6c0', emissiveMap: map, emissiveIntensity: .14 })
-  })
-  facade.forEach((list, k) => { if (list.length) root.add(new T.Mesh(merge(list), mats[k])) })
-  root.add(new T.Mesh(merge(ends), new T.MeshLambertMaterial({ color: '#55554d' })))
-  root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#b3a88e' })))
+  // A little of its own light, so the shaded face still reads pale as in the photographs.
+  const lit = (map: T.Texture) => new T.MeshLambertMaterial({ map, emissive: '#ffe6c0', emissiveMap: map, emissiveIntensity: .14 })
+  root.add(new T.Mesh(merge(shopsFace), lit(shopTile(521))))
+  root.add(new T.Mesh(merge(flatsFace), lit(flatsTile(522))))
+  root.add(new T.Mesh(merge(towerFace), lit(towerTile(523))))
+  root.add(new T.Mesh(merge(cores), lit(coreTile(524))))
+  root.add(new T.Mesh(merge(awnings), new T.MeshLambertMaterial({ map: awningCloth(), side: T.DoubleSide })))
+  root.add(new T.Mesh(merge(dark), new T.MeshLambertMaterial({ color: '#55554d' })))
+  root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#c4b99c' })))
   root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#c9b49c') })))
 
   // The far pavement from the kerb to under the block, a kerb railing (U24) and a few street trees.
@@ -214,11 +368,11 @@ export function farSide(scene: T.Scene) {
   many(new T.BoxGeometry(.06, 1, .06), iron, Array.from({ length: 200 }, (_, k) => [-100 + k, .55, rail, 1]))
   for (const y of [.55, 1.05]) { const bar = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); bar.position.set(0, y, rail); root.add(bar) }
   // Trees stand midway between the lamps, so no crown swallows a globe.
-  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-84 + 12 * Math.floor(k * (low ? 3 : 1.5)) + (r() - .5) * 3, front + 2.6 + r() * .8, .6 + r() * .4])
+  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-84 + 12 * Math.floor(k * (low ? 3 : 1.5)) + (r() - .5) * 3, front + 3.4 + r() * .8, .6 + r() * .4])
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
   many(crown(), new T.MeshLambertMaterial({ map: leaves(), alphaTest: .5, side: T.DoubleSide, emissive: '#1a2614' }), trees.map(([px, pz, s]) => [px, 3.6 + s * .5, pz, s]))
   // The estate's yellow globe lamps along its pavement (U06).
-  const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, front + 1.1, 1])
+  const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, front + 1.7, 1])
   many(new T.CylinderGeometry(.06, .08, 3.6, 6).translate(0, 1.8, 0), new T.MeshLambertMaterial({ color: '#1d1f1d' }), lamps)
   many(new T.SphereGeometry(.3, 12, 8).translate(0, 3.85, 0), new T.MeshLambertMaterial({ color: '#e8a618', emissive: '#e8a618', emissiveIntensity: .55 }), lamps)
   // The hills north of the town, behind the estate in the aerial photographs (P20). Hazed by hand, since at this range

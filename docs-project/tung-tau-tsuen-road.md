@@ -17,9 +17,16 @@ The road along the north edge of the City, in front of the [north block](map-blo
 | U06 | Late 1980s | Estate facade: piers, balcony fronts, globe lamps | Exact block unverified |
 | City of Darkness pp. 83-85, 172, 178-179 (private library) | Before 1993 | South Garden restaurant, Chung Fat cafe, taxis at the kerb, night signs | Scans stay private |
 | Housing Authority, [Mei Tung Estate](https://www.housingauthority.gov.hk/en/about-us/publications-and-statistics/housing-dimensions/article/20170714/20170714_newmoves4.html) | 2017 | Mei Tung House 1974, 12 storeys. Mei Po House 1983, 8 storeys. Old Slab type | No dimensions |
-| [Wikipedia, Mei Tung Estate](https://en.wikipedia.org/wiki/Mei_Tung_Estate) | Read 2026-12-24 | Says both old houses were demolished by 2022 | Conflicts with the brief that the block still stands. Not checked on Street View |
+| [Wikipedia, Mei Tung Estate](https://en.wikipedia.org/wiki/Mei_Tung_Estate) | Read 2026-12-24 | Says both old houses were demolished by 2022 | The block is gone today but is well recorded before 2022 (rows below) |
+| Commons: [Mei Tung House west](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_Mei_Tung_House_west.jpg), [east](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_Mei_Tung_House_east.jpg) (Wrightbus, CC BY 3.0) | 2007-11-28 | Two storey podium of shops with flats over them; slab of 8 storeys set back on the deck; deck railing; screen-block end bays; three storey podium at the east end with the estate name | Paint (orange, green) is later than 1989 |
+| Commons: [Mei Tung Estate overview](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_Overview_201010.jpg) (Wing1990hk, CC BY 3.0) | 2010-10-04 | Whole block from above: long slab on a longer podium, low podium running on to the west | |
+| Commons: [2021 03 part1](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part1.jpg), [part3](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part3.jpg), [part4](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part4.jpg) (Qwer132477, CC BY-SA 4.0) | 2021-03-30 | Shop bays with roller shutters and name boards between white piers, thin canopy, windows with a painted panel under each, kerb railing, concrete road slabs | Shops already cleared; road surface is today's |
+| Google Street View history, frames supplied by the owner | 2019 to 2022 | Second floor of flats on the east podium, covered passage and stair entrance at the joints, recessed screen-block cores, blank east end walls at Pui Man Street with a taller core behind | Used for shape, floors and windows only. Not stored in the repository, not used in textures |
 
-Street View was not opened in this run. Today's appearance was not used. The slab follows the 1989 aerial.
+Street View would not render in the capture browser; the owner supplied frames from its history instead. The block's
+shape, floors and windows follow those frames and the Commons photographs. Its 1989 paint is not recorded: the cream
+of the 1989 aerial is kept and the later orange and green panels are shown in muted tones. The podium shop names are
+invented.
 
 ## Plan overlay, 2026-12-24
 
@@ -30,7 +37,7 @@ The game's road lines were drawn on the plan with the transform in `plan.ts`, an
 | Carriageway | 12 m kerb to kerb, four lanes (U24) | 28 m | 12 m |
 | City kerb | 2.6 m from the building line at the alley mouth, widening to about 5 m at the west end | 2.6 m, straight | Unchanged. Widening open |
 | Slab face | 5.9 m behind the far kerb | 21.6 m behind it | 5.9 m |
-| Slab | Three lengths, low one at the west, dark cores at the joints, east end near x 28 (estimate). The aerial shows 8 storeys in the west length and about 10 in the others; the Housing Authority figure of 12 is not seen on this face | One grey 9 storey slab, 140 m long | 8, 10 and 10 storeys with cores, washed cream |
+| Slab | A podium on the road (shops, one floor of flats over them, two at the east length) with the slab of 8 storeys set back 5 m on its deck; screen-block cores at the joints; blank east end (Commons 2007 to 2021, Street View history) | One grey 9 storey slab of balconies, 140 m long, 21.6 m back | Built as described, 10 storeys in all (8 at the west length), cream |
 | Far pavement | Kerb railing, few trees (U24, aerial) | Railing, 22 trees, park shelters | Railing, 11 trees, shelters removed (no evidence here) |
 | Road bend | The road turns about 20 degrees at x -44 | Straight | Open. The block west of x -44 is scenery |
 | Alley mouths | Blue arrows at x 0, about -20 and about -38; another near x 40 | Alley B at x 0 only | Open |
