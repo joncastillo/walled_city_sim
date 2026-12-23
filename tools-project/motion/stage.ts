@@ -129,8 +129,21 @@ async function open() {
     c.fillText(title, 8, 17)
     return both.toDataURL('image/jpeg', .85)
   }
+  // The game's own step, with the player standing at `at` (in the shop's metres): what he does when someone comes up. `away` metres towards the door.
+  function live(clock: number, dt: number, away: number, views: View[]) {
+    const towards = new T.Vector3(shop.x + 3.05, 0, shop.z + 2.2).sub(day.model.position).setY(0).normalize()
+    day.update(clock, dt, day.model.position.clone().addScaledVector(towards, away).setY(1.45))
+    both.width = 400 * views.length
+    const c = both.getContext('2d')!
+    for (const [i, view] of views.entries()) {
+      aim(view)
+      renderer.render(scene, camera)
+      c.drawImage(renderer.domElement, i * 400, 0)
+    }
+    return both.toDataURL('image/jpeg', .85)
+  }
   Object.assign(window, { stage: {
-    pair,
+    live, pair,
     duration: day.duration,
     beats: day.beats.map((b, i) => ({ name: b.name, start: day.starts[i], seconds: b.seconds, walk: !!b.to, client: b.client })),
     targets: Object.fromEntries(Object.entries(day.targets).map(([k, p]) => [k, room(p)])),

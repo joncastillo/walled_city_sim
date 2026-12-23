@@ -763,7 +763,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // Set the whole salon to one moment of the loop. talking and watching are 0 to 1.
   const read = { weight: 0, page: 0 }
   let clockNow = 0
-  function seek(time: number, talking = 0, watch: T.Vector3 | null = null, clock = time) {
+  function seek(time: number, talking = 0, watch: T.Vector3 | null = null, clock = time, hail = -1) {
     clockNow = clock
     const now = ((time % loop) + loop) % loop
     let i = beats.length - 1
@@ -824,6 +824,20 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       if (beat.holdR[0][1] === 'broom') Object.assign(mixed, { R: pose.R, L: pose.L, turnR: pose.turnR, turnL: pose.turnL, gripR: pose.gripR, gripL: pose.gripL })
       pose = mixed
     }
+    // Someone he knows: his free hand flies to his chest, then waves high with a loose wrist.
+    if (hail >= 0 && !clip && pick(beat.holdL, t) === null && pick(beat.holdR, t) !== 'broom') {
+      const weight = ease(hail / .4) * ease((2.6 - hail) / .6) * (1 - talking), wide = ease((hail - .75) / .45)
+      // He swings round to them as far as his waist allows, and his hands come round with him.
+      const to = watch ? model.worldToLocal(watch.clone()) : v(0, 0, -1)
+      const turn = T.MathUtils.clamp(Math.atan2(-to.x, -to.z), -2.2, 2.2)
+      const round = (x: number, y: number, z: number) => own(...v(x, y, z).applyAxisAngle(v(0, 1, 0), turn).toArray())
+      const faced = (side: 'L' | 'R', f: number[], p: number[]) => mine(side, v(...f).applyAxisAngle(v(0, 1, 0), turn).toArray(), v(...p).applyAxisAngle(v(0, 1, 0), turn).toArray())
+      const oh: Pose = { ...pose, L: heart.L, turnL: heart.turnL, gripL: heart.gripL, R: round(.27, 1.3, -.2), turnR: faced('R', [-.3, .7, -.6], [-1, -.2, 0]),
+        turn, lean: 0, nod: 0, smile: 1, brows: 1, tilt: .2, hip: .06 }
+      const wave: Pose = { ...oh, L: round(-.46, 1.45, -.24), turnL: faced('L', [-.3, .9, -.3], [0, -.1, -1]), gripL: .05, tilt: -.18, hip: -.04 }
+      pose = between(pose, between(oh, wave, wide), weight)
+      rock('L', pose, .55 * Math.sin(hail * 11) * wide * weight)
+    }
 
     const sink = clip ? sinkOf(beat.station + '-' + beat.to, clip, t) : need(a, b, yaw, ankleL, ankleR, 0)
     const quiet = low ? 0 : 1
@@ -836,8 +850,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     bones.hips.position.set(pose.hip + sway, hipHeight + bob + step - pose.crouch, -.16 * Math.min(0, pose.lean))
     bones.hips.position.y -= sink
     // A twist is shared between hips and chest so the waist is not wrung.
-    bones.hips.rotation.y = .35 * pose.turn
-    bones.torso.rotation.set(pose.lean + breath * .006, .65 * pose.turn, -1.3 * (pose.hip + sway) + .012 * Math.sin(clock * .37) * quiet)
+    const hipShare = .35 + .2 * T.MathUtils.clamp(Math.abs(pose.turn) - 1, 0, 1)
+    bones.hips.rotation.y = hipShare * pose.turn
+    bones.torso.rotation.set(pose.lean + breath * .006, (1 - hipShare) * pose.turn, -1.3 * (pose.hip + sway) + .012 * Math.sin(clock * .37) * quiet)
     if (row && clip) {
       // The trunk's own motion from the walk, measured from the stance it starts in.
       const [lean, roll, chest, hips, tip] = row.slice(22).map((x, c) => (x - clip[0][22 + c]) * stride)
@@ -928,7 +943,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (!watch) talkOf.him(moment, !!clip)
     // While he combs, the free hand draws a lock out after the comb; it falls back as the comb lifts away.
     // Only while his fingers have it: hanging loose it reads as a black wedge beside her head.
-    lock.mesh.visible = beat.name === 'comb' && (t >= 1.3 && t < 4.6 || t >= 9.3 && t < 10.7)
+    lock.mesh.visible = beat.name === 'comb' && (t >= 1.3 && t < 4.6 || t >= 9.3 && t < 10.7) && (hail < 0 || hail > 2.5)
     if (lock.mesh.visible) lock.set(lockRoot(), bones.handL.localToWorld(holdOf('L')))
     if (toolR === 'spray') {
       // However the wrist is turned, the bottle stays nearly upright with its nozzle on the work.
@@ -1318,7 +1333,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     greeting -= step
     talking = T.MathUtils.damp(talking, attending ? 1 : 0, 4, step)
     if (talking < .002) talking = 0
-    const state = seek(time, talking, attending || greeting > 0 ? eye : null, clock)
+    const hail = greeting > 0 ? 2.6 - greeting : -1
+    const state = seek(time, talking, attending || greeting > 0 ? eye : null, clock, hail)
     post[0] = model.position.x - origin.x
     post[1] = model.position.z - origin.z
     // He stops to talk once any walk is done, and waits while somebody stands where he is going.
@@ -1326,7 +1342,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (state.walking) {
       seek(time + .5, talking, null, clock)
       next.copy(model.position)
-      seek(time, talking, attending || greeting > 0 ? eye : null, clock)
+      seek(time, talking, attending || greeting > 0 ? eye : null, clock, hail)
       blocked = Math.hypot(next.x - eye.x, next.z - eye.z) < .42 && Math.abs(eye.y - 1.4) < .8
     }
     if (!blocked && !(attending && !state.walking)) time += step
