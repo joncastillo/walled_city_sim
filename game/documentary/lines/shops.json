@@ -586,7 +586,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 香茶, hoeng caa: fragrant tea.",
+   "yue": "寫住「香茶」。",
+   "tl": "Ang nakasulat ay 香茶: mabangong tsaa.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-biscuits",
@@ -670,7 +677,14 @@
     "yue": "綠豆沙清熱。",
     "source": "Cantonese folk belief"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 綠豆, luk dau: mung beans.",
+   "yue": "寫住「綠豆」。",
+   "tl": "Ang nakasulat ay 綠豆: munggo.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-potato-chips",
@@ -697,7 +711,14 @@
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The bags say 薯片, syu pin: potato chips.",
+   "yue": "包裝寫住「薯片」。",
+   "tl": "Ang nakasulat ay 薯片: potato chips.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-peanuts",
@@ -989,7 +1010,14 @@
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 洋燭, joeng zuk: foreign candles, the plain white wax ones.",
+   "yue": "寫住「洋燭」，即係白蠟燭。",
+   "tl": "Ang nakasulat ay 洋燭: mga puting kandila.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-soap",
@@ -1310,7 +1338,14 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The shelf labels list groceries: tinned sardines, preserved greens, dace with black beans, corn, lychees, condensed milk, pineapple, lunch meat, tea bags, needles and thread, matches, flour and toilet paper.",
+   "yue": "貨架寫住沙甸魚、欖菜、豆豉鯪魚、粟米、荔枝、煉奶、菠蘿、午餐肉、茶包、針線、火柴、麵粉同廁紙。",
+   "tl": "Nakalista sa mga istante: sardinas, inimbak na gulay, isdang may tausi, mais, lychee, kondensada, pinya, luncheon meat, tsaa, karayom at sinulid, posporo, harina at tisyu.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-ice-chest",
@@ -1769,7 +1804,14 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The crate says 獅王, Lion King.",
+   "yue": "個箱寫住「獅王」。",
+   "tl": "Ang nakasulat sa kahon ay 獅王: Haring Leon.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-soda-crate",
@@ -1804,7 +1846,14 @@
     "yue": "喉嚨痛就飲鹹檸七。",
     "source": "Hong Kong custom"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 汽水, hei seoi: soft drinks.",
+   "yue": "寫住「汽水」。",
+   "tl": "Ang nakasulat ay 汽水: softdrinks.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-brooms",
@@ -3965,7 +4014,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 永安髮廊, Wing On Hair Salon. Wing On means lasting peace.",
+   "yue": "招牌寫住「永安髮廊」。",
+   "tl": "Ang nakasulat ay 永安髮廊, Wing On Hair Salon. Ang Wing On ay pangmatagalang kapayapaan.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-salon-mirror",
@@ -4599,7 +4655,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "That packet says 洗衣粉, washing powder.",
+   "yue": "嗰包寫住「洗衣粉」。",
+   "tl": "Ang nakasulat sa pakete ay 洗衣粉: sabong panlaba.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-aircon",
@@ -4946,7 +5009,14 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Signs across the way: hardware and sundries, a Western doctor, a tea restaurant, a dentist, a Chinese herb shop, and a bone-setter.",
+   "yue": "對面啲招牌係五金雜貨、西醫診所、茶餐廳、牙科醫生、中醫藥行同國術跌打。",
+   "tl": "Mga karatula sa tapat: hardware, doktor, kainan ng tsaa, dentista, tindahan ng halamang-gamot, at manghihilot ng buto.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-south-paving",
@@ -6683,7 +6753,14 @@
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The tins and boxes are bicycle spares: grease, inner tubes, brakes, chains, bells, bearings and machine oil.",
+   "yue": "寫住黃油、內胎、刹車、車鏈、鈴、軸承同機油。",
+   "tl": "Mga piyesa ng bisikleta: grasa, interior, preno, kadena, kampanilya, bearing at langis.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-cycle-calendar",
@@ -9459,7 +9536,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The labels say 菊花, chrysanthemum, and 紙品, paper goods.",
+   "yue": "寫住「菊花」同「紙品」。",
+   "tl": "Nakasulat: 菊花, krisantemo, at 紙品, gamit na papel.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-piecework-table",
@@ -9486,7 +9570,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 蜜糖, mat tong: honey.",
+   "yue": "寫住「蜜糖」。",
+   "tl": "Ang nakasulat ay 蜜糖: pulot.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-radio-cassette",
@@ -10045,7 +10136,14 @@
     "tl": "Puno ng mantsa ang mga pader at magaspang sa harina ang sahig. May mga tubo sa pader, mga kasintaas ng baywang ko.",
     "source": "view"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Red papers: 福 means good fortune, and 平安 means peace and safety.",
+   "yue": "紅紙寫住「福」同「平安」。",
+   "tl": "Mga pulang papel: ang 福 ay suwerte, at ang 平安 ay kapayapaan at kaligtasan.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-noodle-heap",
@@ -10097,7 +10195,14 @@
     "tl": "May karton sa bawat estante at ilalim ng mesa, puno ng harina ang mga kanto. Walang itinatapon hangga't may paglalagyan pa.",
     "source": "view"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The cartons say 先施, Sin See, the name of an old department store, and 酒, wine.",
+   "yue": "啲紙箱寫住「先施」同「酒」。",
+   "tl": "Nakasulat sa mga karton ang 先施, pangalan ng lumang department store, at 酒, alak.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "shop-noodle-maker",
@@ -10134,6 +10239,66 @@
     "en": "A little one in a red and yellow jacket, waiting by the table. Grown ups work, so you stay where they can see you.",
     "yue": "一個細路著住紅黃色嘅外套，喺枱邊等緊。大人要做嘢，所以要企喺佢哋睇到嘅地方。",
     "tl": "Isang maliit na bata na naka-jacket na pula at dilaw, naghihintay sa tabi ng mesa. Nagtatrabaho ang matatanda, kaya doon ka lang kung saan ka nila nakikita.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "sign-house-notice",
+  "title": "Notice to residents",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says: residents, please note. Those above the third floor must not throw rubbish into the light well, or the drains will block and stink. Offenders are responsible. The building management committee.",
+   "yue": "寫住：各住戶注意事項，三樓以上住戶請勿亂拋垃圾入天井內，以免渠道淤塞發臭，違者自負一切責任。",
+   "tl": "Paalala sa mga residente: ang nasa itaas ng ikatlong palapag ay huwag magtapon ng basura sa lightwell, dahil babara at babaho ang kanal. Mananagot ang lalabag.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A yellowed notice pasted under the window.",
+    "yue": "窗下面貼住張黃晒嘅通告。",
+    "tl": "Naninilaw na paalala na nakadikit sa ilalim ng bintana.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-rice-sign",
+  "title": "Red-ink paper slips",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 貨真價實, genuine goods at a fair price, and 公道, fair dealing.",
+   "yue": "寫住「貨真價實公道」。",
+   "tl": "Ang nakasulat ay 貨真價實 at 公道: tunay na paninda at patas na presyo.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "fond and playful",
+    "en": "Every shopkeeper promises that. Grandmother still counts her change.",
+    "yue": "間間舖都係咁講。阿婆照樣數清楚啲散紙。",
+    "tl": "Ganyan ang pangako ng bawat tindero. Binibilang pa rin ni Lola ang sukli.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "shop-rice-blessing",
+  "title": "Blessing card",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 合家平安: may the whole family be safe and at peace.",
+   "yue": "寫住「合家平安」。",
+   "tl": "Ang nakasulat ay 合家平安: kapayapaan at kaligtasan sa buong pamilya.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Shops and homes hang that wish where everyone can see it.",
+    "yue": "舖頭同屋企都鍾意掛住呢句。",
+    "tl": "Isinasabit ng mga tindahan at bahay ang hiling na iyan kung saan kita ng lahat.",
     "source": "view"
    }
   ]

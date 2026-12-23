@@ -285,7 +285,14 @@
     "es": "Nunca lee las etiquetas. Su mano nomás se va al cajón correcto, como tocando el piano.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Each drawer is labelled with a herb, such as angelica root, ginseng, astragalus, liquorice and dried tangerine peel.",
+   "yue": "每個櫃桶寫住藥名，例如當歸、人參、黃芪、甘草同陳皮。",
+   "tl": "May pangalan ng halamang-gamot ang bawat kahon: angelica, ginseng, astragalus, anis-anisan at balat ng dalandan.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "room-medcab",
@@ -465,7 +472,14 @@
     "es": "Encontré el punto para el dolor de panza. Está en la pierna. Nadie me supo decir por qué.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The chart is headed 人體經絡穴位圖: the channels and pressure points of the body.",
+   "yue": "張圖寫住「人體經絡穴位圖」。",
+   "tl": "Ang pamagat ng tsart: mga daluyan at pressure point ng katawan.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "room-clinic-bits",
@@ -501,7 +515,14 @@
     "es": "Al que llega primero en la mañana le toca arrancar el día de ayer. Yo nunca he sido la primera.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The calendar there reads September, Monday.",
+   "yue": "嗰個月曆寫住九月、星期一。",
+   "tl": "Ang kalendaryo ay nagsasabing Setyembre, Lunes.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "room-coat",
@@ -1004,6 +1025,26 @@
     "fr": "Je n'ai pas le droit d'en prendre un. Je n'en veux qu'un. Il y en a des centaines.",
     "es": "No me dejan agarrar uno. Solo quiero uno. Hay cientos.",
     "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-herb-jars",
+  "title": "Medicine jars",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The paper labels name the herbs inside, like angelica root, ginseng and liquorice.",
+   "yue": "啲標籤寫住藥材名，例如當歸、人參、甘草。",
+   "tl": "Nakasulat sa mga etiketa ang halamang-gamot sa loob, gaya ng angelica, ginseng at anis-anisan.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Jars of dried roots and bark stand ready by the bed and the fridge.",
+    "yue": "一樽樽藥材就放喺手邊。",
+    "tl": "Mga garapon ng tuyong ugat at balat ng kahoy, abot-kamay.",
+    "source": "view"
    }
   ]
  }

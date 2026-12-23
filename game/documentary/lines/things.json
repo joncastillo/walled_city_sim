@@ -159,7 +159,14 @@
     "tl": "Sa itaas ng pader, malayo sa sahig ang mga gamit kapag pumasok ang tubig.",
     "source": "view"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Where a bag says 惠康, that is Wellcome, the supermarket.",
+   "yue": "寫住「惠康」嘅就係惠康超級市場嘅袋。",
+   "tl": "Ang supot na may 惠康 ay galing sa Wellcome supermarket.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "thing-hung-bed",
@@ -267,7 +274,14 @@
     "tl": "Kapag umiikot ito, umuuga ang buong hagdan. Kumakapit ako at nagkukunwaring may bagyo.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The box says 洗衣粉, sai ji fan: washing powder.",
+   "yue": "個盒寫住「洗衣粉」。",
+   "tl": "Ang nakasulat ay 洗衣粉, sai ji fan: sabong panlaba.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "home-balcony-door",
