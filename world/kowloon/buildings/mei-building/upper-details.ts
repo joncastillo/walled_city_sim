@@ -32,6 +32,15 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'stair-treads': [6, ({ add, floor }) => {
+    const rise = (floorY(7) - floor) / 16
+    for (let i = 0; i < 8; i++) for (let k = 0; k < 9; k++) {
+      const x = stair.entry - (i + .15 + (k * 37 % 10) / 14) * stair.tread, y = floor + (i + 1) * rise + .008
+      const z = k % 2 ? inner.north + .06 + (k * 13 % 7) * .016 : stair.mid - .12 - (k * 11 % 5) * .03
+      if (k === 1 && i % 2) add(new T.CylinderGeometry(.004, .004, .045, 6).rotateZ(Math.PI / 2), '#d8d2c0', x, y, z, .9).rotation.y = i + k
+      else add(new T.TetrahedronGeometry(.004 + k % 3 * .003).scale(1, .5, 1), k % 4 ? '#8d8678' : '#a8702c', x, y - .003, z, .95)
+    }
+  }],
   'stair-rail': [6, ({ add, rod }) => {
     add(new T.TorusKnotGeometry(.032, .013, 48, 6, 2, 3).rotateY(Math.PI / 2), '#8c3a2c', -4.32, 17.38, -3.17, .95)
     for (const [s, long] of [[-.012, .2], [.016, .15]]) rod([[-4.32 + s, 17.36, -3.2], [-4.32 + s * 2.4, 17.29, -3.225], [-4.32 + s * 3, 17.38 - long, -3.22]], .007, '#8c3a2c')
