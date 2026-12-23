@@ -139,8 +139,10 @@ export function cycleDay(room: T.Group) {
   }
   const onNut = g(() => CRANK.clone().add(v(.17 * Math.cos(swung(now)), .17 * Math.sin(swung(now)), .14)), [-.4, -.5, -1], [-.3, -1, .2], .85)
   // Three pulls, a look, three more.
-  key(26.6, brace(), onNut)
-  key(35.3, brace(), onNut)
+  // The free hand pushes off his thigh.
+  const leaning = g(own(-.19, .68, -.19), [.2, -1, -.4], [.3, 0, -1], .8)
+  key(26.6, leaning, onNut)
+  key(35.3, leaning, onNut)
   // The spanner passes to his left hand, to free the right for the pedal.
   key(35.8, brace(), g(at(CRANK, -.1, .12, .13), [-.3, -.5, -1], [-.3, -1, .2], .6))
   // He turns the right pedal by hand and watches the back wheel run.
@@ -204,11 +206,16 @@ export function cycleDay(room: T.Group) {
     // His weight goes into each pull on the spanner.
     const pull = t > 27 && t < 35 ? Math.max(0, Math.sin(((t - (t < 31.4 ? 27 : 31.4)) % 1.2) / 1.2 * Math.PI * 1.6)) : 0
     // Down and across with each one, trembling as the nut bites.
-    self.bones.torso.rotation.x -= .22 * pull
-    self.bones.torso.rotation.z += .14 * pull + .018 * Math.sin(t * 34) * pull ** 4
-    self.bones.torso.rotation.y += .16 * pull
-    self.bones.hips.position.y -= .035 * pull
-    self.bones.head.rotation.x -= .12 * pull
+    self.bones.torso.rotation.x -= .34 * pull
+    self.bones.torso.rotation.z += .2 * pull + .018 * Math.sin(t * 34) * pull ** 4
+    self.bones.torso.rotation.y += .28 * pull
+    self.bones.hips.position.y -= .055 * pull
+    self.bones.head.rotation.x -= .16 * pull
+    // Half way he eases up, rolls his back and puts his head on one side to judge the nut.
+    const check = during(t, 30.4, 31.7, .5)
+    self.bones.torso.rotation.x += .26 * check
+    self.bones.head.rotation.x -= .18 * check
+    self.bones.head.rotation.z += .28 * check
     self.bones.torso.rotation.x += .14 * during(t, 16.5, 18.1, .6)
     // He leans in to put his weight behind the swipe that sends the wheel round.
     // Then down to the rim to listen.
