@@ -3,7 +3,7 @@ import { tier as textureTier } from '../../../../../engine/quality'
 import * as T from 'three'
 import { box } from '../../../../../engine/objects'
 import { boardFrame, weatherBoard, type BoardStyle } from '../../../../../components/signs/shop-board'
-import { gourd } from '../../../../../components/signs/shop-emblems'
+import { gooseLamps, gourd } from '../../../../../components/signs/shop-emblems'
 import { canvasMap } from '../../../../../materials/surfaces'
 
 const names = [
@@ -42,7 +42,7 @@ const styles: Partial<Record<number, BoardStyle>> = {
 const brush = '"SignBrushShop", KaiTi, "Microsoft JhengHei", serif'
 // What each trade fixes to its board. No photograph records these boards, so all are inferred.
 const emblems: Partial<Record<number, (g: T.Group, width: number, height: number) => void>> = {
-  18: gourd,
+  9: gooseLamps, 18: gourd,
 }
 // Rotate upright boards into landscape slots so letters use the long axis.
 const columns = 4
