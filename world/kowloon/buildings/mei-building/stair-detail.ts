@@ -16,6 +16,7 @@ import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 import { photoParts, stairFinishes } from '../../../../components/architecture/b1-parts/photo'
 import { dressUpper } from './stair-wear'
+import { paint } from '../../../../components/architecture/b1-parts/paint-skin'
 
 const { tread, mid, turn, south } = stair
 type Point = [number, number]
@@ -260,12 +261,17 @@ function upperLandings(g: T.Group) {
     const floor = stairTread(wide, deep, .17, n === 2 ? 0 : 1)
     floor.position.set(stair.entry, floorY(n) + .001, inner.north + .004 + wide / 2)
     floor.rotation.y = -Math.PI / 2
-    landing.add(tag(sinkGrout(floor), 'home-stair-steps'))
+    const tiles = sinkGrout(floor)
+    paint(tiles, { picture: 'stairmosaic', span: .62, mix: .85, mode: 'colour', where: 'step(.5, wearUp.y)',
+      then: 'diffuseColor.rgb *= vec3(.8, .76, .7) * mix(.45, 1.05, smoothstep(.3, .62, wFbm(wearAt * 4.) * .7 + wFbm(wearAt * 17.) * .3));' })
+    landing.add(tag(tiles, 'home-stair-steps'))
     const hang = (name: string, y: number, finishes: Parameters<typeof photoParts>[1] = {}, doc = 'home-walls') => {
       const made = tag(new T.Group(), doc)
       if (!b1Part(made, name)) return
       photoParts(made, finishes)
       made.position.y = y
+      if (name === 'landing-pipes') paint(made, { picture: 'stairpipe', span: .7, mix: .85 }, m => /pipe-(paint|iron)/.test(m))
+      if (name === 'landing-frame') paint(made, { picture: 'layerpaint', span: .75, mix: .45 }, m => m === 'frame-paint')
       landing.add(made)
     }
     hang('landing-pipes', top, { ...stairFinishes, 'pipe-paint': ['rusty_metal_02', '#686f74', .9, .06] })
