@@ -2,7 +2,7 @@ import type { CounterShop } from '../shared/counter-plan'
 import { clinic } from './plan'
 import { about } from '../../../../engine/tag'
 import * as T from 'three'
-import { box, rod, wire } from '../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { medicineCabinet } from '../shared/fittings'
 
@@ -17,7 +17,7 @@ export const counter: CounterShop = {
     } })
     about(g, 'road-clinic-table', () => { box(g,[1.09,.756,1.8],[.65,.07,.72],wood)
     for(const s of [-1,1]) box(g,[1.09,.36,1.8+s*.296],[.54,.72,.048],wood) })
-    about(g, 'road-clinic-pulse-pillow', () => { rod(g,[.91,.862,1.8],[1.24,.862,1.8],.073,'#864632') })
+    about(g, 'road-clinic-pulse-pillow', () => { pulsePillow(g,1.075,.791,1.8) })
     about(g, 'road-clinic-books', () => { books(g, r) })
     medicineCabinet(kit)
   },
@@ -67,5 +67,54 @@ function books(parent: T.Object3D, r: () => number) {
       title.rotation.y = Math.PI
       book.add(title)
     }
+  }
+}
+
+// The wrist rest for taking a pulse: a stuffed cotton bolster that settles flat on the table, with piped ends.
+function pulsePillow(parent: T.Object3D, x: number, y: number, z: number) {
+  const r = random(41)
+  const cloth = new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(256, 256, c => {
+    c.fillStyle = '#8d3f2e'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 256; i += 3) {
+      c.fillStyle = i % 2 ? '#ffffff14' : '#00000020'
+      c.fillRect(i, 0, 1, 256)
+      c.fillRect(0, i, 256, 1)
+    }
+    c.strokeStyle = '#d6ac6060'
+    c.lineWidth = 2
+    for (let u = 16; u < 256; u += 42) for (let v = 20; v < 256; v += 44) {
+      c.beginPath()
+      for (let k = 0; k < 4; k++) c.ellipse(u + Math.cos(k * 1.571) * 6, v + Math.sin(k * 1.571) * 6, 6, 3, k * 1.571, 0, Math.PI * 2)
+      c.stroke()
+    }
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = '#e8c9a016'
+      c.fillRect(90 + r() * 80, r() * 256, 2 + r() * 20, 2 + r() * 6)
+    }
+  }) })
+  // Profile from one end centre to the other, turned about the long axis.
+  const profile = [[0, -.162], [.035, -.166], [.052, -.16], [.063, -.146], [.069, -.11], [.066, -.04], [.064, 0], [.066, .04], [.069, .11], [.063, .146], [.052, .16], [.035, .166], [0, .162]]
+  const body = new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 32)
+  body.rotateZ(Math.PI / 2)
+  const at = body.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const px = at.getX(i), py = at.getY(i), pz = at.getZ(i)
+    const angle = Math.atan2(py, pz), crease = 1 + .045 * Math.sin(angle * 9 + px * 30) * Math.max(0, Math.abs(px) / .162 - .55)
+    // Flattened where it rests, and pressed where many wrists have lain.
+    const dent = py > 0 ? .011 * Math.exp(-((px / .06) ** 2)) * (py / .065) : 0
+    at.setXYZ(i, px, Math.max(-.046, py * crease * .92) - dent, pz * crease * (py < -.02 ? 1.09 : 1))
+  }
+  body.computeVertexNormals()
+  const pillow = new T.Mesh(body, cloth)
+  pillow.position.set(x, y + .046, z)
+  parent.add(pillow)
+  for (const s of [-1, 1]) {
+    const piping = new T.Mesh(new T.TorusGeometry(.0625, .0035, 6, 32), new T.MeshLambertMaterial({ color: '#c99f55' }))
+    piping.rotation.y = Math.PI / 2
+    piping.scale.set(1.04, .8, 1)
+    piping.position.set(x + s * .146, y + .05, z)
+    parent.add(piping)
+    rod(parent, [x + s * .163, y + .046, z], [x + s * .171, y + .046, z], .009, '#c99f55', 10)
   }
 }
