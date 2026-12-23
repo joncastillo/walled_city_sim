@@ -47,7 +47,9 @@ export function brushTester() {
       }
       if (now.beat === 'shake') {
         shaking = work * ease(Math.sin(held * 3.6) * 2 + 1)
-        left.y += .05 * Math.sin(held * 21) * shaking
+        left.y += .085 * Math.sin(held * 14) * shaking
+        left.x += .05 * Math.sin(held * 7) * shaking
+        right.y -= .025 * Math.sin(held * 14) * shaking
       }
       if (now.beat === 'look') right.y += .02 * Math.sin(held * 2) * work
       if (now.beat === 'sight') {
@@ -119,6 +121,15 @@ export function brushTester() {
       if (swept > .5) bit.position.copy(home[i])
       bit.scale.setScalar(beat === 'show' ? Math.abs(1 - 2 * swept) : 1)
     })
+    // Halfway through the rest the free hand comes off the hip and draws the sleeve across the forehead.
+    const wipe = beat === 'rest' ? ease((held - 1.2) / .9) * ease((4.2 - held) / .9) : 0
+    if (wipe > 0) {
+      const across = Math.sin((held - 2.1) * 3.2)
+      g.worldToLocal(bones.head.localToWorld(q.set(.05 * across, .075, -.15)))
+      bones.handR.quaternion.identity()
+      self.reach('R', g.localToWorld(R.lerp(q, wipe)))
+      bones.head.rotateX(.1 * wipe)
+    }
     // Looking it over, the right hand leaves the handle to draw its fingers along the tufts and back.
     const testing = beat === 'look' ? ease(held / .6) * ease((now.hold - held) / .6) : 0
     if (testing > 0) {
