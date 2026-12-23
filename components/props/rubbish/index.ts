@@ -211,6 +211,12 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
       const long = .012 + r() * .035
       box(g, [s * (length / 2 + long / 2 - .002), .006 + r() * .012, (i / 3 - .5) * wide * .85], [long, .005 + r() * .005, wide * .16], '#a88a5e')
     }
+    // Bent nails left standing, and splinters and sawdust where it was wrenched off.
+    for (const x of [-.38, -.05, .41]) {
+      rod(g, [length * x, .02, wide * .2], [length * x + .006, .04, wide * .24], .0022, '#54402e', 5)
+      rod(g, [length * x + .006, .04, wide * .24], [length * x + .022, .043, wide * .3], .0022, '#54402e', 5)
+    }
+    for (let i = 0; i < 26; i++) box(g, [(r() - .5) * length * 1.15, .003, (r() < .5 ? -1 : 1) * (wide * .55 + r() * .06)], [.004 + r() * .022, .003, .003 + r() * .004], i % 2 ? '#b09468' : '#8a7048')
     contact(g, length * 1.18, wide * 2.4)
     rod(g, [length * .3, .012, 0], [length * .32, .055, .01], .003, '#6a5a4a', 5)
   },
