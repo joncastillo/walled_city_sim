@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { tag } from '../../../../../engine/tag'
 import { box, glow, random, rod, wire } from '../../../../../engine/objects'
+import { crossbar } from './crossbar'
 import { approachLots, centerAt, firstTurn, lastTurn, points } from './plan'
 
 type Corner = { x: number, z: number }
@@ -75,7 +76,7 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
         [b.x+x,y,b.z]], .014, dark), 'wires')
     }
     if (i<path.length-1)
-      tag(rod(shell,[b.x-2.5,2.73,b.z],[b.x+2.5,2.73,b.z],.027,metal,6),'road-passage-crossbar')
+      shell.add(tag(crossbar(b.z, i), 'road-passage-crossbar'))
   }
   const edge = (side: number) => path.map(({ x, z }) => ({ x: x + side * 6, z }))
   const floor = new T.ShapeGeometry(shape([...edge(-1), ...edge(1).reverse()]))
