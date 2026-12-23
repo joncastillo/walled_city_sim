@@ -123,7 +123,7 @@ export function roadKerbside(root: T.Group, blockers: Block[], low: boolean) {
     throw Error(name + ' has no clear place near x ' + x)
   }
   const kerb = road.kerb + .28
-  stand(hydrant(), 'road-hydrant', 26.4, kerb, .16, .16)
+  stand(hydrant(), 'road-hydrant', 29.4, kerb, .16, .16)
   stand(signal(0), 'road-signal-city', 37.6, kerb, .12, .12)
   stand(signal(0), 'road-signal-estate', 36.2, road.farKerb - .35, .12, .12, Math.PI)
   stand(kerbPost(), 'road-kerb-post', 38.4, kerb, .11, .11)
