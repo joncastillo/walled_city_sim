@@ -190,8 +190,13 @@ export function laneFloor(g: T.Group) {
   const stubs = g.children.length
 
   // A grey pipe end poking out of the broken edge, and a crumpled clear bag.
-  scrapPipe(g, [.07, .042, -1.4], [-.12, .02, -1.72], .03, { tone: '#7d7c74', seed: 21 })
-  scrapPipe(g, [-.62, .052, -1.3], [-.2, .03, -1.12], .022, { tone: '#8b8368', sag: .008, seed: 34 })
+  scrapPipe(g, [.07, .042, -1.4], [-.12, .02, -1.72], .03, { tone: '#77766e', seed: 21, scaled: true })
+  scrapPipe(g, [-.62, .052, -1.3], [-.2, .03, -1.12], .022, { tone: '#6c6e68', sag: .008, seed: 34, scaled: true })
+  // Silt and broken mortar banked over their buried ends.
+  for (const [x, z, i] of [[-.135, -1.74, 0], [-.63, -1.31, 1]]) {
+    lump(g, slab, x, z, .045, .022, .05, 2.7 + i)
+    for (let k = 0; k < 9; k++) lump(g, slab, x + (r() - .5) * .14, z + (r() - .5) * .12, .008 + r() * .012, .006 + r() * .008, .008 + r() * .012, k * 1.9 + i)
+  }
   for (const part of g.children.slice(stubs)) tag(part, 'lane-pipe-stub')
   const litter = g.children.length
   // It lies on top of the broken edge, which stands about 3 cm here.
