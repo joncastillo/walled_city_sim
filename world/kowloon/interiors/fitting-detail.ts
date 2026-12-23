@@ -243,6 +243,12 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.11, .065, .002], skin('#d9cfae', .9), [.2, .15, .213], [0, 0, -.08])
     box(g, [.085, .006, .001], skin('#3a3228', .9), [.2, .16, .215], [0, 0, -.08])
   },
+  ceilfan(g) {
+    add(g, new T.CylinderGeometry(.075, .095, .04, 20), skin('#6e6a5e', .5, .5), [0, 2.502, 0])
+    for (const o of [-.012, .012]) tube(g, [[o, 2.515, .05], [o * 2, 2.51, .25], [o, 2.515, .55]], .004, skin('#3a2a1a', .9))
+    add(g, new T.CylinderGeometry(.03, .03, .02, 14), skin('#d8d2bc', .5), [0, 2.508, .56])
+    ring(g, .1, .006, skin('#8d7538', .4, .75), [0, 2.245, 0])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
