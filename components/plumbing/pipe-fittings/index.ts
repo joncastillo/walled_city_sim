@@ -140,7 +140,7 @@ export function servicePaint(base: string, lift = .07) {
     const r = random(Math.round(new T.Color(base).getHex() % 9973))
     const map = canvasMap(256, 256, c => {
       c.fillStyle = base; c.fillRect(0, 0, 256, 256)
-      for (let i = 0; i < 200; i++) { c.fillStyle = i % 2 ? 'rgba(20,18,12,.28)' : 'rgba(235,232,215,.16)'; c.beginPath(); c.ellipse(r() * 256, r() * 256, 3 + r() * 16, 2 + r() * 7, 0, 0, 7); c.fill() }
+      for (let i = 0; i < 200; i++) { c.fillStyle = i % 2 ? 'rgba(20,18,12,.12)' : 'rgba(235,232,215,.06)'; c.beginPath(); c.ellipse(r() * 256, r() * 256, 3 + r() * 16, 2 + r() * 7, 0, 0, 7); c.fill() }
       for (let k = 0; k < 26; k++) {
         const x = r() * 256, y = r() * 256, big = 1.5 + r() ** 2 * 9
         for (let i = 0; i < 26; i++) { c.fillStyle = ['#7a431f', '#4d2a14', '#9a6030'][i % 3]; c.fillRect(x + (r() - .5) * r() * big * 4, y + (r() - .5) * r() * big * 4, 1 + r() * big * .5, 1 + r() * big * .4) }
