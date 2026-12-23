@@ -196,9 +196,11 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   const crossLine = crossLane.map(fromPlan)
   const crossSet: [number, keyof typeof fit, 1 | -1][] = [[9, 'tube', -1]]
   for (const [i, [k, kind, side]] of crossSet.entries()) lamp(crossLine, k, kind, side)
-  ;(await import('./farside')).farSide(scene)
-  ;await (await import('./streetlife')).streetLife(scene)
-  ;(await import('./furniture')).furniture(scene)
+  const far = (await import('./farside')).farSide(scene)
+  const life = await (await import('./streetlife')).streetLife(scene)
+  const kerbside = (await import('./furniture')).furniture(scene)
+  // The plan turns the road 5.6 degrees east of alley B; the straight road-side work is turned to match.
+  ;(await import('./road-bend')).bendRoad([block, far, life, kerbside], scene.userData.blockers ?? [])
   // The same test as the renderer's: phones and lower settings have no shadow or shading pass.
   if (tier === 'high' && !matchMedia('(pointer:coarse)').matches && new URLSearchParams(location.search).get('light') !== 'flat') {
     await shopsReady
