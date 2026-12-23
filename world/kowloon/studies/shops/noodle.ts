@@ -122,7 +122,8 @@ function fold(g: T.Object3D, x: number, y: number, z: number, w: number, h: numb
 // Loose yellow noodles lying in a heap: many short strands, thicker towards the middle.
 let strands: { geometry: T.BufferGeometry, material: T.Material } | undefined
 function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number) {
-  strands ??= { geometry: new T.TubeGeometry(new T.CatmullRomCurve3([[-.05, 0, 0], [-.025, .007, .018], [0, -.004, -.012], [.025, .008, .015], [.05, 0, -.006]].map(p => new T.Vector3(...p))), 4, .0021, 3), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }) }
+  // One curled length, a loop and a tail, so a pile of them tangles like fresh noodles.
+  strands ??= { geometry: new T.TubeGeometry(new T.CatmullRomCurve3([[-.052, 0, -.004], [-.03, .004, .022], [-.004, .007, .012], [-.012, .003, -.014], [.008, -.001, -.022], [.022, .005, .004], [.036, .002, .02], [.052, 0, .006]].map(p => new T.Vector3(...p))), 18, .0019, 3), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }) }
   const r = random(seed), mesh = new T.InstancedMesh(strands.geometry, strands.material, count)
   const at = new T.Object3D(), tone = new T.Color()
   for (let i = 0; i < count; i++) {
