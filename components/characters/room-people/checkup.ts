@@ -152,7 +152,7 @@ function doctor() {
     stick.visible = beat === 'throat' && t > now.travel * .5
     // From the fingers to the child's mouth.
     if (kid && stick.visible) {
-      at(kid.head, 0, .032, -.075, spot)
+      at(kid.head, 0, .014, -.08, spot)
       stick.position.copy(palm).lerp(spot, .55)
       stick.lookAt(g.localToWorld(q.copy(spot)))
       stick.scale.z = palm.distanceTo(spot) / .15 * 1.15
