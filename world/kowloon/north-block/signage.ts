@@ -154,6 +154,34 @@ over[1] = (x, colour, r) => {
   x.font = 'bold 26px sans-serif'; x.fillStyle = colour; x.fillText('3/F', 28, 30)
 }
 
+// Scrawls written by hand, one character at a time: each leans, sits and swells on its own, unlike a typed line.
+const hand: Record<number, boolean> = { 0: true,}
+
+// Flecks thrown off the brush round the writing.
+function flecks(x: CanvasRenderingContext2D, colour: string, r: () => number) {
+  x.fillStyle = colour
+  for (let k = 0; k < 90; k++) { x.beginPath(); x.arc(128 + (r() - .5) * 190 * (.5 + r() * .6), 64 + (r() - .5) * 110, .4 + r() ** 3 * 2.6, 0, 7); x.fill() }
+}
+
+function byHand(x: CanvasRenderingContext2D, text: string, size: number, r: () => number) {
+  const chars = [...text], wide = chars.map(ch => x.measureText(ch).width), total = wide.reduce((a, b) => a + b, 0)
+  const fit = Math.min(1, 208 / total)
+  let at = 128 - total * fit / 2
+  for (const [k, ch] of chars.entries()) {
+    x.save()
+    x.translate(at + wide[k] * fit / 2, 64 + (r() - .5) * size * .14)
+    x.rotate((r() - .5) * .2)
+    const swell = .9 + r() * .18
+    x.scale(fit * swell, swell)
+    // The loaded brush or nozzle dragged: the stroke laid several times along a short path.
+    x.lineWidth = size * .02; x.lineJoin = 'round'
+    for (let n = 0; n < 4; n++) { x.globalAlpha = n ? .5 : .9; x.strokeText(ch, n * .9, n * .5); x.fillText(ch, n * .9, n * .5) }
+    x.restore()
+    at += wide[k] * fit
+  }
+  x.globalAlpha = 1
+}
+
 function scrawl(i: number, seed: number) {
   const g = scrawls[i % scrawls.length], r = random(seed), c = document.createElement('canvas')
   c.width = 512; c.height = 256
@@ -165,12 +193,14 @@ function scrawl(i: number, seed: number) {
   const size = g.text.length > 3 ? 54 : g.text.length > 1 ? 82 : 100
   x.font = '900 ' + size + 'px ' + FONT
   // Two offset passes read as an uneven brush or spray line.
-  x.globalAlpha = .85; x.fillText(g.text, 128 + 1.5, 64 + 1); x.globalAlpha = .6; x.fillText(g.text, 128 - 1.5, 64 - 1)
+  if (hand[i % scrawls.length]) byHand(x, g.text, size, random(seed + 7))
+  else { x.globalAlpha = .85; x.fillText(g.text, 128 + 1.5, 64 + 1); x.globalAlpha = .6; x.fillText(g.text, 128 - 1.5, 64 - 1) }
   x.globalAlpha = 1
   if (g.circle) { x.lineWidth = 6; x.beginPath(); x.ellipse(128, 64, 52, 54, 0, 0, Math.PI * 2 * .94); x.stroke() }
   // Paint runs below the strokes.
   for (let k = 0; k < 6; k++) { const px = 40 + r() * 176; x.fillRect(px, 70 + r() * 20, 2 + r(), 12 + r() * 36) }
   over[i % scrawls.length]?.(x, g.color, r)
+  if (i % scrawls.length === 0) flecks(x, g.color, r)
   // Dry bristles and the wall's pits break up the strokes.
   x.save(); x.globalCompositeOperation = 'destination-out'
   for (let k = 0; k < 90; k++) { x.strokeStyle = 'rgba(0,0,0,' + (.25 + r() * .5) + ')'; x.lineWidth = .6 + r(); const px = r() * 256, py = r() * 128; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + r() * 22, py - 2 - r() * 5); x.stroke() }
