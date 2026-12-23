@@ -15,6 +15,7 @@ import { trayRack } from './noodle-parts/trays'
 import { parcel } from './noodle-parts/parcel'
 import { storeTin } from './noodle-parts/tin'
 import { benchFrame } from './noodle-parts/bench'
+import { doughSheet } from './noodle-parts/dough-sheet'
 import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
@@ -478,6 +479,7 @@ export function noodleWorks(): Shop {
   const line = place(g, new T.Group(), -1.05, 0, -1.55, .06)
   line.scale.y = .9
   roller(line)
+  doughSheet(line, grimy('#4e4738', 72, { flour: .45, dirt: 1.6, rust: true }))
   said('shop-noodle-roller')
 
   // The wrapping table: a steel rimmed top, deep in flour, on a heavy frame.
