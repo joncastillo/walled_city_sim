@@ -29,6 +29,21 @@ export function powerCut(scene: T.Scene) {
   }) }))
   scorch.position.set(.02, .1, -.012)
   fault.model.add(scorch)
+  // The failed wires have sprung clear of the meter: charred sleeves with the bare copper showing at the ends.
+  const sleeve = new T.MeshStandardMaterial({ color: '#141110', roughness: .8 }), copper = new T.MeshStandardMaterial({ color: '#b9703a', metalness: .8, roughness: .35 })
+  for (const [i, bend] of [[0, [[-.02, -.01, -.02], [-.035, .01, .03], [-.012, .004, .045]]], [1, [[.035, -.035, -.02], [.06, -.06, .025], [.038, -.085, .035]]]] as const) {
+    const path = new T.CatmullRomCurve3(bend.map(v => new T.Vector3(...v)))
+    fault.model.add(new T.Mesh(new T.TubeGeometry(path, 14, .0062, 7), sleeve))
+    const end = path.getPoint(1), along = path.getTangent(1)
+    for (let k = 0; k < 4; k++) {
+      const strand = new T.Vector3((k % 2 ? 1 : -1) * .35, (k < 2 ? 1 : -1) * .35, 0).add(along).normalize()
+      const wire = new T.Mesh(new T.CylinderGeometry(.0009, .0009, .022, 4), copper)
+      wire.position.copy(end).addScaledVector(strand, .01)
+      wire.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), strand)
+      wire.name = 'strand-' + i
+      fault.model.add(wire)
+    }
+  }
   const tag = nameTag('\u{5f37}\u{8a18}')
   tag.position.set(.02, -.17, .004)
   tag.rotation.z = -.08
