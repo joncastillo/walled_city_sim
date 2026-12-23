@@ -144,6 +144,16 @@ over[2] = (x, colour) => {
   x.beginPath(); x.moveTo(168, 115); x.lineTo(226, 112); x.moveTo(213, 104); x.lineTo(228, 112); x.lineTo(215, 122); x.stroke()
 }
 
+over[1] = (x, colour, r) => {
+  // The collector's note: an underline, the floor and a tally of months owing.
+  x.strokeStyle = colour; x.lineCap = 'round'; x.lineWidth = 5
+  x.beginPath(); x.moveTo(44, 108); x.quadraticCurveTo(128, 116, 206, 104); x.stroke()
+  x.lineWidth = 3
+  for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(216 + k * 7, 30 + r() * 4); x.lineTo(213 + k * 7, 58 + r() * 4); x.stroke() }
+  x.beginPath(); x.moveTo(209, 52); x.lineTo(242, 36); x.stroke()
+  x.font = 'bold 26px sans-serif'; x.fillStyle = colour; x.fillText('3/F', 28, 30)
+}
+
 function scrawl(i: number, seed: number) {
   const g = scrawls[i % scrawls.length], r = random(seed), c = document.createElement('canvas')
   c.width = 512; c.height = 256
