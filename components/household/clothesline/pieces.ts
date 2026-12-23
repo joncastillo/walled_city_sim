@@ -9,6 +9,8 @@ const cloth: Record<string, RegExp> = {
   'sw-dresses': /^sw-(floral|rose|frog|button)/, 'sw-rail': /^sw-(white|floral)/,
   'br-dresses': /^br-(robe|seam|pillow|greensilk|frog)/, 'br-partitions': /^br-(curtain|hem|sash)/,
   'sh2-window-east': /^sh2-cloth/, 'sh2-window-south': /^sh2-cloth/,
+  // The acupuncturist's home (tools-project/blender/b1/acu.py).
+  'acu-curtain': /^curtain/, 'acu-pole': /^sw-(?!steel|wood)/, 'acu-line': /^sw-(?!steel|wood)/,
 }
 
 export function hangPiece(piece: T.Object3D, name: string) {

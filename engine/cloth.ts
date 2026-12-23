@@ -21,7 +21,9 @@ export function suspend(root: T.Object3D, _width: number, _drop: number, pinned 
 export function drape(prop: T.Object3D, isCloth: (mesh: T.Mesh) => boolean, pinned = .05, breeze = .012) {
   prop.updateWorldMatrix(true, true)
   const found: T.Mesh[] = []
-  prop.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && isCloth(o)) found.push(o) })
+  // Cloth a part inside has already marked is left in its own group.
+  const marked = (o: T.Object3D) => { for (let p: T.Object3D | null = o; p && p !== prop; p = p.parent) if (p.userData.fabric) return true; return false }
+  prop.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && !marked(o) && isCloth(o)) found.push(o) })
   if (!found.length) return
   const cloth = new T.Group()
   cloth.name = 'hanging cloth'
@@ -96,7 +98,7 @@ type Piece = { centre: T.Vector3, across: T.Vector3, out: T.Vector3, top: number
   pinned: number, breeze: number, phase: number, mean: number, push: Float32Array, speed: Float32Array,
   ahead: Float32Array, behind: Float32Array, parts: Part[], side: Map<Actor, number>, last: number, root: T.Object3D,
   size: number, sphere: T.Sphere, bent: boolean }
-type Actor = { node: T.Object3D, radius: number, height: number, at: T.Vector3, shown: boolean }
+type Actor = { node: T.Object3D, radius: number, height: number, at: T.Vector3, shown: boolean, moved?: boolean }
 
 // Meshes under one root that hang apart (two curtains in one model) each get their own frame.
 function pieces(root: T.Object3D, { pinned, breeze }: Fabric, limit: number) {
@@ -306,10 +308,11 @@ function step(piece: Piece, time: number, dt: number, actors: Actor[]) {
   }
 }
 
-// Someone close enough to touch it, or still swinging from the last time.
+// Still swinging, or someone close enough to touch it is on the move. Cloth resting against a person who sits
+// still has settled and waits its turn like the rest.
 function stirred(piece: Piece, actors: Actor[]) {
-  if (piece.push.some((p, c) => Math.abs(p) > .004 || Math.abs(piece.speed[c]) > .02)) return true
-  return actors.some(a => a.shown && a.at.y < piece.top && a.at.y + a.height > piece.top - piece.drop &&
+  if (piece.speed.some(s => Math.abs(s) > .02)) return true
+  return actors.some(a => a.moved && a.shown && a.at.y < piece.top && a.at.y + a.height > piece.top - piece.drop &&
     Math.hypot(a.at.x - piece.centre.x, a.at.z - piece.centre.z) < piece.width / 2 + a.radius + .1)
 }
 
@@ -359,7 +362,9 @@ export function fabricMotion(scene: T.Scene, player: T.Object3D, viewer: T.Objec
     last = time
     const started = performance.now(), actors = [...known.values()]
     for (const actor of actors) {
+      const { x, y, z } = actor.at
       actor.node.getWorldPosition(actor.at)
+      actor.moved = Math.abs(actor.at.x - x) + Math.abs(actor.at.y - y) + Math.abs(actor.at.z - z) > .002
       // The player's model hides itself when the camera is inside it, and still pushes.
       actor.shown = actor.node === player || shown(actor.node)
     }
@@ -384,7 +389,8 @@ export function fabricMotion(scene: T.Scene, player: T.Object3D, viewer: T.Objec
     idle.sort((a, b) => a.last - b.last)
     let spent = 0
     for (const piece of idle) {
-      if (spent && spent + piece.size > budget) continue
+      // On a phone a very fine piece does not sway on its own; it still gives way when touched.
+      if (spent && spent + piece.size > budget || low && piece.size > 2 * budget && !piece.bent) continue
       spent += piece.size
       move(piece)
       // Once it has come to rest, its normals are made good.
