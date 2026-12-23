@@ -57,7 +57,7 @@ export function cycleDay(room: T.Group) {
   })
 
   const COUNTER_TOP = .856
-  const tool = spanner(.24), cloth = rag('#c2b394')
+  const tool = spanner(.31), cloth = rag('#c2b394')
   // The spoke key: a red grip that stands out of his fist while he trues.
   const spokeKey = new T.Mesh(new T.CylinderGeometry(.016, .013, .13, 8), new T.MeshStandardMaterial({ color: '#c93a2c', emissive: '#4a100a', roughness: .5 }))
   crew.add(tool, cloth, spokeKey)
@@ -120,10 +120,10 @@ export function cycleDay(room: T.Group) {
   key(21.9, null, over('R', at(TOOL_HOME, 0, .035), .8))
   // He holds it up to the light, turns it over, and slaps it twice into his other palm.
   const cup = (y: number) => g(own(-.07, y, -.3), [.7, .1, -.7], [0, 1, 0], .5)
-  const held = (y: number, roll: number) => g(own(.1, y, -.3), [-.5, .6, -.6], [-1, roll, 0], .85)
-  key(22.45, null, held(1.3, .2)); key(22.95, null, held(1.34, -.9))
-  key(23.4, cup(1.04), held(1.27, -.4)); key(23.65, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
-  key(23.95, cup(1.04), held(1.25, -.4)); key(24.2, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
+  const held = (y: number, roll: number) => g(own(.2, y, -.36), [-.5, .6, -.6], [-1, roll, 0], .85)
+  key(22.45, null, held(1.17, .2)); key(22.95, null, held(1.2, -.9))
+  key(23.4, cup(1.04), held(1.19, -.4)); key(23.65, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
+  key(23.95, cup(1.04), held(1.17, -.4)); key(24.2, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
   key(24.7, null, g(own(.18, 1.02, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Left hand on the frame; the right pulls the spanner round in strokes.
