@@ -1,13 +1,14 @@
 import * as T from 'three'
 import { rod } from '../../../engine/objects'
+import { shopFinish } from '../../../materials/shop-finish'
 
 // A pedestal or table fan, base at the origin, blowing towards +Z. Pass a pole height in metres:
 // about 1.05 for a pedestal fan and .22 for a table fan. Enamel is stoved paint, worn at the guard.
 export function standFan(pole = 1.05, color = '#8aa28c') {
   const g = new T.Group()
-  const enamel = new T.MeshStandardMaterial({ color, roughness: .5, metalness: .1, envMapIntensity: .5 })
-  const wire = new T.MeshStandardMaterial({ color: '#b3b5ad', roughness: .35, metalness: .85, envMapIntensity: .7 })
-  const black = new T.MeshStandardMaterial({ color: '#1f1e1b', roughness: .55, metalness: 0 })
+  const enamel = shopFinish('mouldplastic', .42, .1, color, .3)
+  const wire = shopFinish('zinc', .3, .85, '#e0ded4', .2)
+  const black = shopFinish('castiron', .5, .1, '#5a554e', .4)
   const blade = new T.MeshStandardMaterial({ color: '#c9c5b2', roughness: .6, metalness: 0, side: T.DoubleSide })
   const table = pole < .5
   rod(g, [0, 0, 0], [0, .03, 0], table ? .11 : .21, black, 28)

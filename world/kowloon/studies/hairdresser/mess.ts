@@ -52,7 +52,7 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   // A jar of combs and a tea glass with a saucer.
   const jar = new T.Mesh(new T.CylinderGeometry(.04, .036, .11, 20, 1, true), new T.MeshPhysicalMaterial({
     color: '#cfd8d2', transparent: true, opacity: .35, roughness: .08, side: T.DoubleSide }))
-  jar.position.set(x + .03, top + .055, 1.24)
+  jar.position.set(x + .09, top + .055, 1.38)
   room.add(jar)
   for (let i = 0; i < 6; i++) {
     const one = comb(combFinish((['black', 'tortoise', 'red'] as const)[i % 3]), .17, .03)
@@ -148,7 +148,7 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   pedestal.rotation.y = -2.1
   room.add(pedestal)
   const small = standFan(.2, '#d9d2bc')
-  small.position.set(x + .03, top, 1.0)
+  small.position.set(x + .01, top, 1.235)
   small.rotation.y = 1.9
   small.scale.setScalar(.8)
   room.add(small)
