@@ -221,3 +221,4 @@ No database login: every line below still needs its score, note and image record
 | shop-beer-crate | 79.0% | bottle labels brought in from an earlier round, seen through the slots; DB record pending |
 | shop-black-telephones | 76.0% | number card brought in from an earlier round, seen under the hung tray; DB record pending |
 | b1-3f-sewing-drawers | 84.0% | panelled fronts in shadow gaps, reeded corners, turned feet, drop pulls, paper labels, cloth trailing from the open drawer, worn shellac; DB record pending |
+| b1-3f-sewing-dresses | 82.0% | two cheongsams with full cap sleeves, stand collars, piped closing with knotted frogs and slits; turned hems; DB record pending |

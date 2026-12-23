@@ -19,9 +19,9 @@ def dresses():
         tube([(x, 1.84, 0), (x, 1.84, .1)], .01, plain('wood-bracket', '#5a3a22', .7), 6)
         tube([(x, 1.84, .001), (x, 1.84, .012)], .028, plain('wood-bracket', '#5a3a22', .7), 10)
     # Spread out, each half before the next, so none runs through another.
-    Garment(-.3, 1.84, .13, .2, 3).dress(cloth('floral'), .92)
-    Garment(.01, 1.84, .1, .14, 5).shirt(cloth('rose'), .56)
-    Garment(.31, 1.84, .13, .22, 8).dress(cloth('floralblue'), .84)
+    Garment(-.3, 1.84, .13, .2, 3, hem=.0075).qipao(cloth('floral'), .92, plain('silk-red', '#8d2f28', .45))
+    Garment(.01, 1.84, .1, .14, 5, hem=.007).shirt(cloth('rose'), .56)
+    Garment(.31, 1.84, .13, .22, 8, hem=.0075).qipao(cloth('floralblue'), .84, plain('silk-cream', '#e3d6ae', .45))
 
 
 def rail():
