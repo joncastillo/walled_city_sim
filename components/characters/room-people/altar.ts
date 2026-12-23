@@ -56,6 +56,8 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
           const shake = Math.max(0, Math.sin(held * 2 * Math.PI * 1.2)) * work * ease(Math.sin(held * 1.5 + late * 3) * 2 + .6) * (now.beat === 'offer' ? 1 : .4)
           for (const hand of [left, right]) hand.y += .05 * shake, hand.z -= .03 * shake
         }
+        // Palms right down on the floor in the deep bow.
+        if (!sticks && now.beat.startsWith('bow')) for (const hand of [left, right]) hand.y -= .07 * ease((t - now.travel * .6) / .5)
         // Swaying a little on the knees while the words are said.
         if (now.beat === 'up' || now.beat === 'up2' || now.beat === 'pray') for (const hand of [left, right]) hand.y += .022 * Math.sin(held * (2.3 + late)) * work
       })
