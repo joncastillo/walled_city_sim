@@ -843,6 +843,12 @@ def folding_screen():
                            z0 + (z1 - z0) * (.2 + .45 * u) + side * (.02 + .012 * v + .008 * math.sin(u * 23) * v)), 14, 10, pm)
 
 
+def soft(*args):
+    g = Garment(*args)
+    g.soft = 1
+    return g
+
+
 def shaded(build):
     """Shaped garments from the shared module, given the vertex colours every brothel mesh carries."""
     before = set(bpy.context.scene.collection.objects)
@@ -850,6 +856,27 @@ def shaded(build):
     for o in set(bpy.context.scene.collection.objects) - before:
         if o.type == 'MESH':
             shade(o)
+            creases(o)
+
+
+def creases(o):
+    """Darken where cloth turns in on itself: a vertex lying behind the mean of its neighbours."""
+    data = o.data
+    total = [Vector() for _ in data.vertices]
+    count = [0] * len(data.vertices)
+    for e in data.edges:
+        a, b = e.vertices
+        total[a] += data.vertices[b].co
+        total[b] += data.vertices[a].co
+        count[a] += 1
+        count[b] += 1
+    colour = data.color_attributes['Col']
+    for i, v in enumerate(data.vertices):
+        if count[i] < 4:
+            continue
+        inward = (total[i] / count[i] - v.co).dot(v.normal)
+        k = max(0, min(.45, inward * 260))
+        colour.data[i].color = (1 - .6 * k, 1 - .72 * k, 1 - .78 * k, 1)
 
 
 def dresses():
@@ -860,9 +887,9 @@ def dresses():
     for x in (-.43, .43):
         block((x, 1.84, .02), (.035, .07, .035), dark(), .004)
         tube([(x, 1.84, .0), (x, 1.84, .09)], .008, dark(), 6)
-    shaded(lambda: Garment(-.29, 1.84, .09, .3, 1, .012).dress(garments.cloth('floral'), .92))
-    shaded(lambda: Garment(.01, 1.84, .09, .36, 4, .012).vest(garments.cloth('rose'), .66))
-    shaded(lambda: Garment(.3, 1.84, .09, .28, 7, .012).dress(garments.cloth('ochre'), .86))
+    shaded(lambda: soft(-.29, 1.84, .09, .3, 1, .012).dress(garments.cloth('floral'), .92))
+    shaded(lambda: soft(.01, 1.84, .09, .36, 4, .012).vest(garments.cloth('rose'), .66))
+    shaded(lambda: soft(.3, 1.84, .09, .28, 7, .012).dress(garments.cloth('ochre'), .86))
 
 
 def coat():

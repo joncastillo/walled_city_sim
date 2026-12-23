@@ -64,6 +64,8 @@ class Garment:
     """One garment hung at (x, hook, z), turned about its hanger so a full rail shows fronts and sides."""
     def __init__(self, x, hook, z, turn, seed, bar=None):
         self.bar = bar
+        # Soft garments drape: deeper folds, sleeves that fall and a collar that stands. 0 keeps the flat cut.
+        self.soft = 0
         self.o = Vector((x, hook, z))
         self.c, self.s = math.cos(turn), math.sin(turn)
         self.r = random.Random(seed)
@@ -101,6 +103,11 @@ class Garment:
                 wander = noise.noise(Vector((c * 2.2, v * 3.5, phase)))
                 fold = (math.sin(c * folds * 1.9 + phase + v * 2.2 + wander * 3) * .019 * min(1, v * 1.6) * (.6 + .8 * abs(wander))
                         + noise.noise(Vector((c * 7 + v * 9, v * 6 - c * 3, phase + s))) * .009)
+                if self.soft:
+                    # Long falls from the shoulders and hips, drifting as they drop, and drag creases at the waist.
+                    hang = 1 - abs(math.sin(c * 7.5 + phase + wander * 2.2 + v * 1.3)) ** .6
+                    waist = math.exp(-((v - .34) / .09) ** 2)
+                    fold += self.soft * (-.016 * hang * min(1, v * 2.2) + .007 * waist * math.sin(v * 95 + c * 9 + wander * 5))
                 x = half * math.copysign(abs(c) ** .75, c) * (1 + .045 * math.sin(v * 9 + phase + c * 2) * v)
                 z = deep * math.copysign(abs(s) ** .8, s) + fold
                 y = top - v * long - abs(c) ** 2.2 * .048 * max(0, 1 - v * 7) + .012 * math.sin(c * 7 + phase) * max(0, v - .85) * 6
@@ -133,6 +140,34 @@ class Garment:
         sheet(rows, finish, closed=True)
         tube(rows[-1] + [rows[-1][0]], .0045, cuff or finish, 5)
 
+    def capsleeve(self, side, finish, band):
+        """A short sleeve with nothing in it: it leaves the shoulder and falls against the side."""
+        phase, rows = self.r.uniform(0, TAU), []
+        for i in range(13):
+            t = i / 12
+            row = []
+            for k in range(20):
+                a = TAU * k / 20
+                wide = (.02 - .006 * t) * (1 + .18 * math.sin(a * 3 + phase + t * 4))
+                deep = .024 - .008 * t + .004 * math.sin(a * 2 + t * 9)
+                cx = side * (.104 + .026 * math.sin(t * math.pi * .55) - .006 * t * t)
+                # The hem is cut on the slant, longer at the back of the arm.
+                cy = -.1 - t * (.086 + .016 * math.cos(a) * side) - (1 - t) * .016 * math.cos(a) * side
+                row.append(self.p(cx + math.cos(a) * wide, cy, .002 + math.sin(a) * deep))
+            rows.append(row)
+        sheet(rows, finish, closed=True)
+        tube(rows[-1] + [rows[-1][0]], .0032, band, 6)
+
+    def standing_collar(self, finish, band):
+        rows = []
+        for j in range(4):
+            v = j / 3
+            rows.append([self.p(math.sin(a) * (.047 - .008 * v), -.07 + .036 * v - .012 * max(0, math.cos(a)) ** 6 * v,
+                                math.cos(a) * (.027 - .006 * v)) for a in (math.radians(8 + 344 * i / 28) for i in range(29))])
+        sheet(rows, finish)
+        for row in (rows[0], rows[-1]):
+            tube(row, .0028, band, 6)
+
     def collar(self, finish, depth=.036):
         for s in (-1, 1):
             flap = [[self.p(0, -.066, depth * .5), self.p(s * .05, -.06, depth * .35)], [self.p(s * .012, -.098, depth + .012), self.p(s * .072, -.108, depth + .004)]]
@@ -164,8 +199,13 @@ class Garment:
     def dress(self, finish, long=.9, trim=None):
         self.hanger(.115, wire=True)
         self.body(finish, long, [(0, .042), (.06, .135), (.13, .14), (.2, .12), (.36, .092), (.52, .14), (.78, .13), (1, .14)], folds=7)
-        for s in (-1, 1):
-            self.sleeve(s, finish, .14, .1)
+        if self.soft:
+            for s in (-1, 1):
+                self.capsleeve(s, finish, trim or plain('frog', '#d8b45a', .5))
+            self.standing_collar(finish, trim or plain('frog', '#d8b45a', .5))
+        else:
+            for s in (-1, 1):
+                self.sleeve(s, finish, .14, .1)
         band = trim or plain('frog', '#d8b45a', .5)
         tube([self.p(-.04, -.064, .022), self.p(0, -.076, .03), self.p(.04, -.064, .022)], .005, band, 6)
         tube([self.p(0, -.09, .027), self.p(.045, -.14, .042), self.p(.095, -.2, .037)], .003, band, 5)
@@ -228,6 +268,8 @@ class Garment:
                     half = .112 + .03 * min(1, v * 2.6) + .006 * math.sin(v * 9 + phase)
                     y = top - v * (long + top + .078)
                     fold = (math.sin(s * 8 + phase + v * 2) * .012 + noise.noise(Vector((s * 4, v * 5, phase))) * .008) * min(1, v * 2)
+                    if self.soft:  # a few deep falls from under the straps, opening toward the hem
+                        fold -= self.soft * .02 * (1 - abs(math.sin(s * 5.2 + phase + noise.noise(Vector((s * 2, v * 2.5, phase))) * 2)) ** .6) * min(1, v * 1.6)
                     row.append(self.p(s * half, y, side * (.012 + .014 * (1 - s * s)) + fold))
                 rows.append(row)
             sheet([row[::-side] for row in rows], finish)  # each face looks away from the other
