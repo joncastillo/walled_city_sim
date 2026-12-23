@@ -93,3 +93,4 @@ No database login: every line below still needs its score, note and image record
 | shop-pig-carcass | 60.0% | Hung pair moved clear of the cold door; pale skin still looks smooth like plastic |
 | shop-butcher-chopper | 65.0% | No change: figure stands at the block; plain face and clothes, seen mostly from behind |
 | shop-butcher-trimmer | 70.0% | No change: figure works at the table; plain face and clothes |
+| shop-chopping-block | 75.0% | Modelled cleaver lies on the block; end grain is flat |
