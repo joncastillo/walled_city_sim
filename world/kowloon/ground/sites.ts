@@ -6,6 +6,9 @@ import { kwongWing } from '../buildings/kwong-wing'
 import { loadBarberProps, salonShop } from '../shops/barber'
 import { stand } from '../interiors/furnishing'
 import { applyMeiLight, loadMeiLight } from '../mei-light'
+import { detailHome } from '../buildings/mei-building/home-details'
+import { placeHome } from '../buildings/mei-building/home-places'
+import { wearHome } from '../buildings/mei-building/home-wear'
 import { meterBank } from './kwong-ming/electrical'
 import { defineSites } from '../../../engine/sites'
 
@@ -19,10 +22,21 @@ export const sites = defineSites([
     build(shell, scene, low) {
       const root = building.build(shell, scene)
       const salon = salonShop(scene, low, building.shop)
-      for (const { y, items } of building.floors()) stand(root, y, items)
+      const homes: [number, T.Object3D[], string][] = []
+      for (const { y, items } of building.floors()) {
+        const before = root.children.length
+        stand(root, y, items)
+        // The family home on 5/F and the dumpling works on 6/F.
+        const home = items.some(([name]) => name === 'homeplay') ? 'family' : items.some(([name]) => name === 'roller') ? 'dumplings' : ''
+        if (home) homes.push([y, root.children.slice(before), home])
+      }
+      // Before the baked light, so the night and day maps swap on the worn finishes too.
+      for (const [y, pieces] of homes) wearHome(root, y, pieces)
       applyMeiLight(root)
       // After the furniture stands, so it is lit and shaded with the room.
       applyAreaLight(litRooms(building.shop), root, salon)
+      for (const [, pieces] of homes) detailHome(pieces)
+      for (const [y, , home] of homes) if (home === 'family') placeHome(root, y)
       // The meter bank, one meter for each of the building's units.
       const meters = new T.Group()
       meterBank(meters, building.units)
