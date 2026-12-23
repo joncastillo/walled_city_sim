@@ -108,13 +108,18 @@ function packer(clothes: { top: string, bottom: string }, clip: Clip) {
       }
       if (now.beat === 'shake') left.y += .02 * Math.sin(t * 15) * work, right.y += .02 * Math.sin(t * 15) * work
       if (now.beat === 'press') right.x -= .04 * Math.abs(Math.sin(t * 4)) * work, left.x += .04 * Math.abs(Math.sin(t * 4)) * work
+      if (now.beat === 'brow') {
+        // The back of the wrist drawn across the forehead.
+        const sweep = ease(t / 1), head = self.bones.head
+        right.lerp(self.model.worldToLocal(head.localToWorld(mouth.set(.1 - .17 * sweep, .1, -.125))), ease((now.t - now.travel * .6) / .5) * ease((now.hold - t + .3) / .4))
+      }
       if (now.beat === 'talkL') left.y += .035 * Math.sin(t * 3.4) * work
       if (now.beat === 'talkR') right.y += .035 * Math.sin(t * 3.4) * work
     })
     const beat = now.beat, packing = beat === 'fill' || beat === 'shake' || beat === 'press' || beat === 'place' && now.t < now.travel
     const talking = beat.startsWith('talk')
     // Fingers ease out for a stretch.
-    const curl = talking ? .12 : beat === 'back' ? .6 - .5 * ease(now.t / now.travel) : .6
+    const curl = talking || beat === 'brow' ? .12 : beat === 'back' ? .6 - .5 * ease(now.t / now.travel) : .6
     settle(person, time, dt, curl, curl, talking)
     g.updateMatrixWorld(true)
     held.visible = packing
