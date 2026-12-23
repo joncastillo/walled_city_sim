@@ -102,7 +102,13 @@ export function cycleDay(room: T.Group) {
   // The spanner comes off the counter, and goes to the crank.
   key(21.5, null, over('R', at(TOOL_HOME, 0, .07), .4))
   key(21.9, null, over('R', at(TOOL_HOME, 0, .035), .8))
-  key(22.8, null, g(own(.18, 1.02, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
+  // He holds it up to the light, turns it over, and slaps it twice into his other palm.
+  const cup = (y: number) => g(own(-.07, y, -.3), [.7, .1, -.7], [0, 1, 0], .5)
+  const held = (y: number, roll: number) => g(own(.1, y, -.3), [-.5, .6, -.6], [-1, roll, 0], .85)
+  key(22.45, null, held(1.3, .2)); key(22.95, null, held(1.34, -.9))
+  key(23.4, cup(1.04), held(1.27, -.4)); key(23.65, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
+  key(23.95, cup(1.04), held(1.25, -.4)); key(24.2, cup(1.05), g(own(.01, 1.11, -.31), [-1, -.1, -.4], [0, -1, 0], .85))
+  key(24.7, null, g(own(.18, 1.02, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Left hand on the frame; the right pulls the spanner round in strokes.
   const brace = () => g(at(v(-.26, .9, 2.14)), [.2, -.5, -1], [0, -1, .1], .75) // on the front tyre
@@ -171,7 +177,7 @@ export function cycleDay(room: T.Group) {
     self.bones.torso.rotation.y += .16 * pull
     self.bones.hips.position.y -= .035 * pull
     self.bones.head.rotation.x -= .12 * pull
-    self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6)
+    self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6) + .2 * during(t, 36.6, 39.6, .5)
     self.model.updateMatrixWorld(true)
     const free = 1 - during(t, 20.6, 46.6, .5)
     const wave = g(own(.3, 1.45 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
@@ -190,8 +196,11 @@ export function cycleDay(room: T.Group) {
       mechanic.gaze(REAR, .8 * during(t, 3.2, 7))
       self.bones.head.rotation.z = .55 * during(t, 3.4, 6.8, .8)
     } else self.bones.head.rotation.z = 0
-    mechanic.gaze(TOOL_HOME, during(t, 20.4, 22.4) + during(t, 40.2, 42.2))
-    mechanic.gaze(CRANK, during(t, 25.6, 38.9))
+    mechanic.gaze(TOOL_HOME, during(t, 20.4, 22.2) + during(t, 40.2, 42.2))
+    mechanic.gaze(crew.worldToLocal(mechanic.palm('R')), during(t, 22.1, 24.6, .35), .02)
+    mechanic.gaze(CRANK, during(t, 25.6, 36.9))
+    mechanic.gaze(REAR, during(t, 36.6, 39.6, .35))
+    self.bones.head.rotation.z += .3 * during(t, 37, 39.4, .5)
     mechanic.gaze(crew.worldToLocal(mechanic.palm('R')), during(t, 42.4, 44.4, .4), -.1)
     if (passer) mechanic.gaze(passer, greet * .9)
     crew.updateMatrixWorld(true)
