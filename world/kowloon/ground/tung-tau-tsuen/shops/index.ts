@@ -79,7 +79,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
 }
 
 // A cast iron gully grating in its frame, silted and littered, with a throat cut into the kerb behind it.
-let castIron: T.Material | undefined
+let castIron: T.Material | undefined, wetPatch: T.Material | undefined
 function drain(g: T.Group, x: number, z: number) {
   castIron ??= new T.MeshStandardMaterial({ color: '#4a4740', roughness: .55, metalness: .6 })
   const q = random(Math.round(x * 10) + 700)
@@ -94,6 +94,21 @@ function drain(g: T.Group, x: number, z: number) {
   for (const s of [-1, 1]) for (const d of [-1, 1]) rod(g, [x + s * .256, .012, z + d * .134], [x + s * .256, .018, z + d * .134], .011, '#6a5138', 8)
   box(g, [x, .0125, z + .172], [.46, .025, .03], '#121210')
   box(g, [x, .029, z + .174], [.54, .009, .042], castIron)
+  // Grey water standing over the silted end, and the dark tide it leaves round the frame.
+  wetPatch ??= new T.MeshStandardMaterial({ color: '#14130f', roughness: .06, metalness: .3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    alphaMap: canvasMap(128, 128, c => {
+      c.fillStyle = '#000'; c.fillRect(0, 0, 128, 128)
+      const w = random(5)
+      for (let i = 0; i < 46; i++) {
+        const px = 64 + (w() - .5) * 74, py = 64 + (w() - .5) * 46, f = c.createRadialGradient(px, py, 0, px, py, 9 + w() * 22)
+        f.addColorStop(0, 'rgba(255,255,255,.5)'); f.addColorStop(1, 'rgba(255,255,255,0)')
+        c.fillStyle = f; c.fillRect(0, 0, 128, 128)
+      }
+    }) })
+  const water = new T.Mesh(new T.PlaneGeometry(1.15, .62), wetPatch)
+  water.rotation.set(-Math.PI / 2, 0, (q() - .5) * .3)
+  water.position.set(x - .12 + q() * .1, .016, z - .04)
+  g.add(water)
   for (let i = 0; i < 34; i++) {
     const bit = box(g, [x + (q() - .5) * .66, .015 + q() * .004, z + (q() - .5) * .3], [.008 + q() * .04, .003 + q() * .005, .006 + q() * .018],
       ['#6e5a34', '#3d3424', '#8d8062', '#4c5230', '#c9c2a8'][Math.floor(q() * q() * 5)])
