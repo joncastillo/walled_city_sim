@@ -205,7 +205,7 @@ export const boardSpaces = [
 // What fixes each board to its wall, keyed by painting name: plates and bolts where the iron enters, the shade the board
 // throws, and one more fitting of its own. Inferred, not copied from a photograph.
 type Fitting = 'stay' | 'cable' | 'lamp' | 'runs' | 'wedge'
-const fitted: Record<string, Fitting> = { 'sign-11tall': 'stay', 'sign-11flat': 'wedge', 'sign-10tall': 'runs', 'sign-10flat': 'lamp', 'sign-0tall': 'cable', 'sign-0flat': 'stay',}
+const fitted: Record<string, Fitting> = { 'sign-12flat': 'cable', 'sign-11tall': 'stay', 'sign-11flat': 'wedge', 'sign-10tall': 'runs', 'sign-10flat': 'lamp', 'sign-0tall': 'cable', 'sign-0flat': 'stay',}
 let soft: T.MeshBasicMaterial | undefined, rust: T.MeshBasicMaterial | undefined
 const decal = (draw: (c: CanvasRenderingContext2D) => void) => new T.MeshBasicMaterial({ map: canvasMap(64, 128, draw), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
 function fix(part: Part, name: string, x: number, y: number, z: number, w: number, h: number, flat: boolean, wall: number) {
