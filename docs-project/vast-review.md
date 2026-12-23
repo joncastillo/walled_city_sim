@@ -95,3 +95,4 @@ No database login: every line below still needs its score, note and image record
 | shop-butcher-trimmer | 70.0% | No change: figure works at the table; plain face and clothes |
 | shop-chopping-block | 75.0% | Modelled cleaver lies on the block; end grain is flat |
 | shop-cold-door | 75.0% | Framed steel door on the side wall, clear of the range and hung pork |
+| shop-drum-oven | 70.0% | Hooped drums with lids, grips and stoking hatches; dark and low in detail |
