@@ -12,6 +12,7 @@ import { wallFinish } from '../../../../../materials/wall-finish'
 import { canvasMap, worn } from '../../../../../materials/surfaces'
 import { hungTube } from '../../../../../components/household/hung-tube'
 import { shopBackwall, terrazzoFloor } from '../../../../../components/architecture/shop-recess'
+import { shopCounter } from '../../../../../components/retail/shop-counter'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -161,8 +162,9 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
     box(g, [x, .006, z + .01], [width - .16, .016, .1], aged('#6d6250')) })
   if (i === 5) return dentalWindow(g, x, z)
   if (i % 2 === 0) {
-    about(g, 'road-shop-counter', () => { box(g, [x - 0.51, 0.49, z + 0.30], [1.35, 0.98, 0.59], trim)
-    box(g, [x - 0.51, 1.0, z + 0.30], [1.42, 0.04, 0.66], '#ad9b7a') })
+    const counter = shopCounter(1.35, .56, i + 1)
+    counter.position.set(x - 0.51, 0, z + 0.30)
+    g.add(tag(counter, 'road-shop-counter'))
   }
   const r = random(551 + i * 29)
   about(g, 'road-shop-shelves', () => { for (const y of [0.68, 1.16, 1.62]) {
