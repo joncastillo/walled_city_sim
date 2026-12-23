@@ -88,6 +88,13 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     const dish = add(g, new T.TorusGeometry(.055, .014, 8, 20, Math.PI * 1.5), steel, [.14, .368, .02], [Math.PI / 2, 0, .4])
     dish.scale.set(1.4, 1, 1)
   },
+  tubelight(g) {
+    const cream = skin('#d8d2bc', .5), black = skin('#171614', .6)
+    for (const x of [-.53, .53]) box(g, [.03, .07, .05], cream, [x, 2.38, 0])
+    add(g, new T.CylinderGeometry(.016, .016, .045, 10), chrome(), [.3, 2.445, 0])
+    box(g, [.16, .045, .05], skin('#55564f', .5, .5), [-.18, 2.452, 0])
+    tube(g, [[-.55, 2.41, 0], [-.6, 2.46, .03], [-.58, 2.5, .02], [-.72, 2.515, 0]], .006, black)
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
