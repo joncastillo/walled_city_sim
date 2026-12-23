@@ -485,7 +485,7 @@ function letterBoxes(o: T.Group) {
   set.traverse(child => {
     const mesh = child as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
     if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
-    const dim = m.clone(); dim.color.multiplyScalar(.6); dim.color.b *= 1.06; mesh.material = dim
+    const dim = m.clone(); dim.color.multiplyScalar(.9); dim.color.b *= 1.04; mesh.material = dim
   })
 }
 
