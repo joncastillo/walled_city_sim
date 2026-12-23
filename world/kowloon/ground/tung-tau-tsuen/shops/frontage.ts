@@ -20,7 +20,7 @@ import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
-import { priceSlips } from './shop-bits'
+import { doorMat, priceSlips } from './shop-bits'
 import { siuBoard } from '../../../studies/shops/signboards'
 import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
@@ -169,7 +169,10 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   }
   if (shutter) return about(g, 'road-closed-shutter', () => { shutterFittings(g, x, z, width, shutter, i) })
   about(g, 'road-shop-floor', () => { box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], terrazzoFloor(width - 0.012, z + 0.83, i + 1))
-    box(g, [x, .006, z + .01], [width - .16, .016, .1], aged('#6d6250')) })
+    box(g, [x, .006, z + .01], [width - .16, .016, .1], aged('#6d6250'))
+    const mat = doorMat(i + 1)
+    mat.position.set(x + .2, .002, z + .25)
+    g.add(mat) })
   if (i === 5) return dentalWindow(g, x, z)
   if (i % 2 === 0) {
     const counter = shopCounter(1.35, .56, i + 1)
