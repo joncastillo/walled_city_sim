@@ -99,7 +99,7 @@ class Garment:
                 deep = depth * (.35 + .65 * min(1, v * 5)) * (1 - .15 * v)
                 # Pleats that wander and fork, and short slanting creases where the cloth has been handled.
                 wander = noise.noise(Vector((c * 2.2, v * 3.5, phase)))
-                fold = (math.sin(c * folds * 1.9 + phase + v * 2.2 + wander * 3) * .013 * min(1, v * 1.6) * (.6 + .8 * abs(wander))
+                fold = (math.sin(c * folds * 1.9 + phase + v * 2.2 + wander * 3) * .019 * min(1, v * 1.6) * (.6 + .8 * abs(wander))
                         + noise.noise(Vector((c * 7 + v * 9, v * 6 - c * 3, phase + s))) * .009)
                 x = half * math.copysign(abs(c) ** .75, c) * (1 + .045 * math.sin(v * 9 + phase + c * 2) * v)
                 z = deep * math.copysign(abs(s) ** .8, s) + fold
@@ -174,28 +174,40 @@ class Garment:
             z = .03 + .014 * min(1, k * 2)
             tube([self.p(x - .006, y - .006, z), self.p(x + .006, y + .006, z)], .0032, band, 6)
 
-    def trousers(self, finish):
+    def trousers(self, finish, long=.66):
+        """Clipped up by the waistband: the seat, the crotch and two legs hanging apart, each with its pressed crease
+        and turned hem."""
         self.hanger(.14, wire=True)
-        tube([self.p(-.14, -.125, 0), self.p(.14, -.125, 0)], .006, plain('steel', '#9a9c96', .35, .7), 6)
+        steel = plain('steel', '#9a9c96', .35, .7)
+        tube([self.p(-.135, -.122, 0), self.p(.135, -.122, 0)], .005, steel, 6)
+        for x in (-.1, .1):
+            tube([self.p(x, -.114, 0), self.p(x, -.152, 0)], .009, steel, 6)
         phase = self.r.uniform(0, TAU)
-        for leg, shift in ((0, -.07), (1, .07)):
-            rows = []
-            for j in range(41):
-                # Down the back, over the bar, down the front.
-                t = j / 40
-                if t < .45:
-                    y, z = -.6 + (t / .45) * .47, -.016 - .006 * (1 - t / .45)
-                elif t < .55:
-                    a = (t - .45) / .1 * math.pi
-                    y, z = -.125 + .014 * math.sin(a) - .005, -.016 * math.cos(a)
-                else:
-                    y, z = -.13 - (t - .55) / .45 * .52, .016 + .006 * (t - .55)
-                rows.append([self.p(shift * 1.25 + (i / 8 - .5) * .165 * (1 + .12 * abs(y)), y,
-                                    z + .007 * math.sin(i * 1.7 + phase + y * 9) * min(1, -y * 3 - .3) + (.008 if i == 4 else 0) * (1 if z > 0 else -1))
-                             for i in range(9)])
-            sheet(rows, finish)
-            for end in (rows[0], rows[-1]):
-                tube(end, .0035, finish, 5)
+        top, rise = -.14, .22
+
+        def ring(cx, y, wide, deep, v, n=28):
+            row = []
+            for k in range(n):
+                a = TAU * k / n
+                c, s = math.cos(a), math.sin(a)
+                fold = noise.noise(Vector((c * 3 + cx * 9, v * 7, s * 3 + phase))) * .009 * min(1, v * 3)
+                press = .005 * max(0, 1 - abs(c) * 5) * math.copysign(1, s)
+                row.append(self.p(cx + c * wide + fold * .6, y + fold * .4, math.copysign(abs(s) ** .8, s) * deep + fold + press))
+            return row
+        seat = [ring(0, top - rise * j / 8, .122 + .014 * math.sin(j / 8 * 2.4), .02 + .012 * math.sin(j / 8 * 3), j / 8 * .4, 40) for j in range(9)]
+        sheet(seat, finish, closed=True)
+        for row in (seat[0], seat[1]):
+            tube(row + [row[0]], .0038, finish, 5)
+        tube([self.p(0, top - .03, .024), self.p(0, top - .17, .033), self.p(.012, top - rise + .015, .03)], .0028, finish, 5)
+        for side in (-1, 1):
+            rows, sway = [], self.r.uniform(-.012, .02)
+            for j in range(23):
+                v = j / 22
+                cx = side * (.069 + .022 * v + sway * v * v)
+                rows.append(ring(cx, top - rise + .04 - v * (long - rise + .04), .067 - .02 * v, .026 - .012 * v, .35 + v))
+            sheet(rows, finish, closed=True)
+            for row in (rows[-1], rows[-3]):
+                tube(row + [row[0]], .0036, finish, 5)
 
 
     def vest(self, finish, long=.52):
@@ -218,7 +230,7 @@ class Garment:
                     fold = (math.sin(s * 8 + phase + v * 2) * .012 + noise.noise(Vector((s * 4, v * 5, phase))) * .008) * min(1, v * 2)
                     row.append(self.p(s * half, y, side * (.012 + .014 * (1 - s * s)) + fold))
                 rows.append(row)
-            sheet(rows, finish)
+            sheet([row[::-side] for row in rows], finish)  # each face looks away from the other
             for edge in (rows[0], rows[-1], [r[0] for r in rows], [r[-1] for r in rows]):
                 tube(edge, .0038, finish, 5)
 

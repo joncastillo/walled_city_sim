@@ -8,7 +8,7 @@ import { b1Part } from '../../../../components/architecture/b1-parts'
 import { texturise } from '../../../../components/architecture/b1-parts/materials'
 import { wallFinish } from './clinic-walls'
 import { tag } from '../../../../engine/tag'
-import { add, flat, jar, slab, turned } from '../../../../components/household/acupuncture-things'
+import { add, flat, grime, jar, printed, slab, turned } from '../../../../components/household/acupuncture-things'
 import { bakedMap, pbrFinish } from '../../../../materials/pbr/maps'
 import { painted } from '../../../../materials/painted'
 
@@ -209,6 +209,32 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   parent.add(g)
 }
 
+// A grocer's wall calendar: a picture head over one month of days, hung from a tin strip.
+function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
+  const print = printed('acu-calendar-print', 256, 384, (c, r) => {
+    c.fillStyle = '#d6ccb0'; c.fillRect(0, 0, 256, 384)
+    c.fillStyle = '#8f2a20'; c.fillRect(8, 8, 240, 150)
+    for (let i = 0; i < 6; i++) {
+      c.fillStyle = i % 2 ? '#e3b85c' : '#d6765a'
+      const fx = 40 + r() * 176, fy = 40 + r() * 80
+      for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse(fx + Math.cos(k) * 14, fy + Math.sin(k) * 14, 13, 8, k, 0, Math.PI * 2); c.fill() }
+    }
+    c.fillStyle = '#f0d79a'; c.font = 'bold 30px serif'; c.textAlign = 'center'; c.fillText('恭賀新禧', 128, 146)
+    c.fillStyle = '#2c2118'; c.font = 'bold 26px serif'; c.fillText('一九七九年 十二月', 128, 196)
+    c.font = '18px serif'
+    for (const [i, day] of [...'日一二三四五六'].entries()) c.fillText(day, 26 + i * 34, 228)
+    for (let d = 1; d <= 31; d++) {
+      const at = d + 5
+      c.fillStyle = at % 7 ? '#2c2118' : '#8f2a20'
+      c.fillText(String(d), 26 + (at % 7) * 34, 258 + Math.floor(at / 7) * 27)
+    }
+    grime(c, r, 256, 384, 1.2)
+  }, .85)
+  add(g, new T.PlaneGeometry(.27, .4, 8, 12).rotateY(-Math.PI / 2), print, [x - .004, y, z])
+  slab(g, [.008, .012, .28], [x - .006, y + .205, z], flat('acu-steel', '#77786f', .35, .8))
+  add(g, new T.TorusGeometry(.012, .0018, 5, 16).rotateY(Math.PI / 2), flat('acu-steel', '#77786f', .35, .8), [x - .006, y + .222, z])
+}
+
 // Above the set: a plank of flasks and tins, a calendar and a round basket on a nail.
 function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistShell['home']) {
   const wood = flat('stock-wood', '#5a3c22', .75, 0, 2), z = north + 2.55
@@ -219,9 +245,7 @@ function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistSh
   }
   jar(g, [east - .09, floor + 1.563, z + .14], .13, 4)
   slab(g, [.11, .09, .14], [east - .09, floor + 1.61, z + .28], flat('biscuit-tin', '#7d2a20', .4, .4), .01)
-  slab(g, [.006, .4, .27], [east - .012, floor + 1.99, z - .2], flat('acu-calendar', '#cfc7aa', .9))
-  slab(g, [.008, .12, .27], [east - .0135, floor + 2.13, z - .2], flat('stock-red', '#8c2c20', .8, 0, 2))
-  for (let i = 0; i < 30; i++) slab(g, [.003, .016, .018], [east - .017, floor + 1.99 - Math.floor(i / 6) * .037, z - .3 + (i % 6) * .038], flat('acu-flex', '#2b251d', .7))
+  calendar(g, [east - .012, floor + 1.99, z - .2])
   const basket = flat('stock-rattan', '#9a7b45', .9, 0, 2), at: [number, number, number] = [east - .05, floor + 1.94, z + .24]
   add(g, new T.CylinderGeometry(.14, .11, .07, 24, 1).rotateZ(Math.PI / 2), basket, at)
   for (const r of [.14, .1, .06]) add(g, new T.TorusGeometry(r, .008, 5, 28).rotateY(Math.PI / 2), basket, [at[0] - .036, at[1], at[2]])

@@ -90,3 +90,34 @@ for name, base, vein in (('leaf', (112, 108, 56), (166, 156, 98)), ('leaf-dry', 
 # Household cloth at a small size, so each prop file stays light.
 for name in ('floral', 'floralblue', 'check', 'stripe', 'denim', 'white', 'rose', 'sage', 'khaki', 'dots', 'ochre'):
     Image.open(os.path.join(HERE, 'sw-%s.png' % name)).convert('RGB').resize((256, 256), Image.LANCZOS).save(os.path.join(HERE, 'acu-cloth-%s.jpg' % name), quality=86)
+
+# Papers on the walls: a tear-off calendar, a red New Year charm and a faded family photograph.
+F = 'C:/Windows/Fonts/msjh.ttc'
+cal = Image.new('RGB', (256, 344), (222, 212, 186))
+d = ImageDraw.Draw(cal)
+d.rectangle((0, 0, 256, 86), fill=(150, 36, 28))
+d.text((128, 44), '一九七九年', font=ImageFont.truetype(F, 36), fill=(236, 206, 130), anchor='mm')
+d.text((128, 118), '十二月', font=ImageFont.truetype(F, 30), fill=(40, 30, 22), anchor='mm')
+d.text((128, 208), '23', font=ImageFont.truetype(F, 130), fill=(150, 36, 28), anchor='mm')
+small = ImageFont.truetype(F, 18)
+for i, c in enumerate('日一二三四五六'):
+    d.text((26 + i * 34, 292), c, font=small, fill=(60, 50, 40), anchor='mm')
+    d.text((26 + i * 34, 318), str(23 + i), font=small, fill=(60, 50, 40), anchor='mm')
+save(grain(cal, 12, 9), 'calendar')
+charm = Image.new('RGB', (256, 256), (164, 34, 28))
+d = ImageDraw.Draw(charm)
+d.polygon([(128, 8), (248, 128), (128, 248), (8, 128)], outline=(226, 178, 84), width=7)
+d.text((128, 128), '福', font=ImageFont.truetype(F, 120), fill=(232, 190, 92), anchor='mm')
+save(grain(blot(charm, 20, (120, 24, 20), .5, 16), 16, 11), 'charm')
+photo = Image.new('RGB', (256, 256), (196, 180, 148))
+d = ImageDraw.Draw(photo)
+d.rectangle((14, 14, 241, 241), fill=(150, 128, 96))
+for x, y, s in ((86, 108, 1.0), (170, 100, 1.08), (128, 150, .74)):
+    d.ellipse((x - 46 * s, y + 24 * s, x + 46 * s, y + 150 * s), fill=(58, 46, 34))
+    d.ellipse((x - 22 * s, y - 30 * s, x + 22 * s, y + 30 * s), fill=(190, 162, 124))
+    d.chord((x - 25 * s, y - 36 * s, x + 25 * s, y + 14 * s), 180, 360, fill=(46, 34, 24))
+    for e in (-8, 8):
+        d.ellipse((x + (e - 3) * s, y - 4 * s, x + (e + 3) * s, y), fill=(70, 52, 36))
+    d.line((x - 6 * s, y + 15 * s, x + 6 * s, y + 15 * s), fill=(110, 80, 58), width=3)
+d.rectangle((14, 222, 241, 241), fill=(90, 74, 52))
+save(grain(blot(photo.filter(ImageFilter.GaussianBlur(1.2)), 26, (170, 150, 112), .4, 20), 18, 13), 'photo')

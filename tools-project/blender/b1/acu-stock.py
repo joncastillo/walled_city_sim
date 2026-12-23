@@ -564,12 +564,33 @@ for b, (bx, drop, stems, fat) in enumerate(((.54, .09, 46, .075), (.69, .16, 30,
             berry(end + Vector((0, -.011, 0)), .0095, dried[1])
     for j in range(3):
         ring((x, knot.y + .004 - j * .011, knot.z), .016, .016, .0034, tie, 10)
+def root_slice(c, r, finish):
+    """A dried slice of root: a ragged, curled disc, thicker at its bark rim, threaded through the middle."""
+    n, seed = 28, rnd.random() * 9
+    turn = Matrix.Rotation(rnd.uniform(-.7, .7), 3, 'X') @ Matrix.Rotation(rnd.uniform(-.7, .7), 3, 'Z')
+    rings = ((.0, .0022), (.45, .003), (.82, .0042), (1.0, .0026), (1.0, -.0026), (.82, -.0042), (.45, -.003), (.0, -.0022))
+    verts, uvs_ = [], []
+    for k, thick in rings:
+        for i in range(n):
+            a = i / n * math.tau
+            edge = 1 + .32 * noise.noise(Vector((math.cos(a) * 1.7 + seed, math.sin(a) * 1.7, 0))) + .07 * math.sin(a * 7 + seed)
+            curl = .18 * r * k * k * math.sin(a * 2 + seed)
+            v = Vector((math.cos(a) * r * k * edge, thick + curl, math.sin(a) * r * k * edge * .82))
+            verts.append(tuple(Vector(c) + turn @ v))
+    faces = []
+    for j in range(len(rings) - 1):
+        for i in range(n):
+            q = (j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)
+            faces.append(q)
+            uvs_.append([(.3 + .4 * (verts[v][0] - c[0]) / .03, .5 + .4 * (verts[v][2] - c[2]) / .03) for v in q])
+    add(mesh('slice', verts, faces, uvs_, finish))
+
+
 # two strings of sliced root between the bunches
 for x, n in ((WEST + 1.17, 12), (WEST + .8, 8)):
     rod((x, pole, NORTH + .5), (x, pole - .05 - n * .028, NORTH + .5), .0015, tie)
     for i in range(n):
-        y = pole - .06 - i * .028
-        rod((x, y, NORTH + .5), (x + rnd.random() * .016 - .008, y - .006, NORTH + .5 + rnd.random() * .016 - .008), .016 + rnd.random() * .016, dried[0 if i % 3 else 3], n=7)
+        root_slice((x, pole - .06 - i * .028, NORTH + .5), .017 + rnd.random() * .014, dried[0 if i % 3 else 3])
 herbs = list(parts); parts.clear()
 
 

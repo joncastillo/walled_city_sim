@@ -2,7 +2,7 @@
 #   blender -b -t 4 --factory-startup --python tools-project/blender/b1/acu.py -- fridge
 # No photo shows this home: the pieces follow the household things in References study-6 and period analogues.
 import bpy, sys, os, math, random
-from mathutils import noise
+from mathutils import noise, Vector
 sys.path.insert(0, os.path.dirname(__file__))
 import common
 from common import reset, at, material, mesh, export
@@ -78,7 +78,7 @@ def lathe(c, profile, mat, sides=24, scale=(1, 1)):
 
 def pipe(points, r, mat, smooth=False):
     curve = bpy.data.curves.new('pipe', 'CURVE')
-    curve.dimensions, curve.bevel_depth, curve.bevel_resolution, curve.use_fill_caps = '3D', r, 2, True
+    curve.dimensions, curve.bevel_depth, curve.bevel_resolution, curve.use_fill_caps = '3D', r, 0 if r < .0045 else 1 if r < .011 else 2, True
     s = curve.splines.new('BEZIER' if smooth else 'POLY')
     pts = [at(p) for p in points]
     if smooth:
@@ -1002,10 +1002,10 @@ def pole():
         pipe([(lathe_x, 2.3, 0), (lathe_x + .014, 2.3, 0)], .0235, brown)
     for x in (-.78, .78):
         pipe([(x, 2.3, 0), (x, 2.52, 0)], .004, iron)
-    Garment(-.62, 2.3, 0, 1.02, 2, .019).vest(garments.cloth('white'), .5)
-    Garment(-.27, 2.3, 0, .9, 5, .019).shirt(garments.cloth('denim'), .58)
-    Garment(.1, 2.3, 0, 1.05, 4, .019).trousers(garments.cloth('khaki'))
-    Garment(.4, 2.3, 0, .95, 9, .019).dress(garments.cloth('floral'), .72)
+    Garment(-.63, 2.3, 0, .55, 2, .019).vest(garments.cloth('white'), .5)
+    Garment(-.31, 2.3, 0, .45, 5, .019).shirt(garments.cloth('denim'), .58)
+    Garment(.07, 2.3, 0, .4, 4, .019).trousers(garments.cloth('khaki'))
+    Garment(.39, 2.3, 0, .6, 9, .019).dress(garments.cloth('floral'), .72)
     over_line(.7, 2.311, 0, .2, .5, .3, garments.cloth('stripe'), 12, pegged=False)
     for x in (.59, .81):
         peg(x, 2.32, 0)
@@ -1019,7 +1019,7 @@ def line():
     y = 2.036
     over_line(-.6, y, 0, .22, .3, .17, garments.cloth('white'), 1)
     pinned(-.36, y, 0, .19, .34, garments.cloth('rose'), 4, 1.15, .42)
-    over_line(-.12, y, 0, .2, .24, .2, garments.cloth('check'), 2)
+    # nothing between -.22 and -.02: the curtain drawn across the bed crosses the line there
     pinned(.11, y, 0, .2, .46, garments.cloth('floralblue'), 7, 1.05)
     Garment(.39, y, 0, .5, 8, .004).vest(garments.cloth('sage'), .46)
     for i, (x, name, trim) in enumerate(((-.745, 'denim', 'white'), (-.705, 'denim', 'white'), (-.485, 'dots', 'rose'), (.245, 'ochre', 'khaki'),
@@ -1117,7 +1117,7 @@ def bedroll(c, long, r, print_, seed):
             row.append((x + u * long + .006 * math.sin(t * 17 + phase) * (abs(u) * 2) ** 6,
                         y + math.sin(a) * k * pinch * end * .92 + slump, z + math.cos(a) * k * pinch * end + slump * .5))
         rows.append(row)
-    garments.sheet(rows, print_, .3)
+    garments.sheet([row[::-1] for row in rows], print_, .3)  # wound so that the faces look outward, as the bake needs
     for u in (0, across):
         pipe([rows[i][u] for i in range(n + 1)], .0045, print_)
     pipe([rows[0][j] for j in range(across + 1)], .005, print_)
@@ -1143,7 +1143,7 @@ def folded(x, y, z, w, d, names, seed):
             u = j / 10 - .5
             sag = .004 * math.sin(u * 9 + i) - .012 * (abs(u) * 2) ** 6
             rows.append([(x + ox + u * half * 2, y + i * .034 + py + sag * (py / high), z + oz + pz + .003 * math.sin(u * 17 + i * 3 + py * 90)) for pz, py in profile])
-        garments.sheet(rows, mat, .25)
+        garments.sheet(rows[::-1], mat, .25)
         for row in (rows[0], rows[-1]):
             pipe(row, .0028, mat)
 
@@ -1204,6 +1204,89 @@ def pan(x, y, r=.095):
     pipe([(x + r * math.cos(a * math.tau / 30), y - .18 - r + r * math.sin(a * math.tau / 30), .073) for a in range(31)], .007, iron)
 
 
+def wall_print(c, w, h, name, frame):
+    """A printed paper on the wall in a moulded frame or under a bulldog clip."""
+    x, y, z = c
+    face = m('print-' + name, '#ffffff', .8, 0, name + '.jpg')
+    verts = [(x - w / 2, y - h / 2, z + .008), (x + w / 2, y - h / 2, z + .008), (x + w / 2, y + h / 2, z + .008), (x - w / 2, y + h / 2, z + .008)]
+    keep(mesh('print', verts, [(0, 1, 2, 3)], [[(0, 0), (1, 0), (1, 1), (0, 1)]], face, smooth=False))
+    box((x, y, z + .003), (w, h, .006), paper, 0)
+    if name == 'calendar':
+        pipe([(x - w / 2, y + h / 2, z + .012), (x + w / 2, y + h / 2, z + .012)], .005, iron)
+        pipe([(x - .02, y + h / 2, z + .012), (x, y + h / 2 + .028, z + .004), (x + .02, y + h / 2, z + .012)], .0015, iron)
+    else:
+        for a, b in (((-1, -1), (1, -1)), ((-1, 1), (1, 1)), ((-1, -1), (-1, 1)), ((1, -1), (1, 1))):
+            pipe([(x + a[0] * w / 2, y + a[1] * h / 2, z + .012), (x + b[0] * w / 2, y + b[1] * h / 2, z + .012)], .0075, frame)
+        pipe([(x - w * .25, y + h / 2, z + .008), (x, y + h / 2 + .035, z + .002), (x + w * .25, y + h / 2, z + .008)], .0012, iron)
+
+
+def garlic(at_, seed, n=7):
+    """A plait of garlic heads: each cloved bulb with its papery neck and root tuft."""
+    x, y, z = at_
+    r = random.Random(seed)
+    skin = m('garlic', '#bfae8c', .7)
+    pipe([(x + .006 * math.sin(i), y - i * .03, z) for i in range(10)], .006, cane_())
+    for i in range(n):
+        side = 1 if i % 2 else -1
+        cx, cy, cz = x + side * .013, y - .08 - i * .032, z + .008 + r.uniform(-.006, .008)
+        verts, faces = [], []
+        for j in range(9):
+            t = j / 8
+            rad = .024 * math.sin(math.pi * min(1, .06 + t * .94)) ** .8 * (1 - .55 * t ** 3) + .0016
+            for k in range(18):
+                a = k / 18 * math.tau
+                lobe = 1 + .13 * abs(math.sin(a * 3 + i)) * math.sin(math.pi * t)
+                verts.append((cx + math.cos(a) * rad * lobe + side * .012 * t * t, cy - .022 + t * .05, cz + math.sin(a) * rad * lobe))
+        faces = [(j * 18 + k, (j + 1) * 18 + k, (j + 1) * 18 + (k + 1) % 18, j * 18 + (k + 1) % 18) for j in range(8) for k in range(18)]
+        keep(mesh('garlic', verts, faces, None, skin))
+        for k in range(4):
+            pipe([(cx, cy - .022, cz), (cx + r.uniform(-.01, .01), cy - .034, cz + r.uniform(-.006, .008))], .0008, cane_())
+
+
+def chillies(at_, seed, n=16):
+    """Dried red chillies threaded on a string, each curved, wrinkled and capped."""
+    x, y, z = at_
+    r = random.Random(seed)
+    red_, stalk = m('chilli', '#8a2016', .45), m('stalk', '#5a5a28', .8)
+    pipe([(x, y, z), (x, y - .3, z)], .0022, cane_())
+    for i in range(n):
+        top = Vector((x, y - .05 - i * .015, z))
+        a = r.uniform(-.3, math.pi + .3)
+        out = Vector((math.cos(a), -1.1, math.sin(a) * .7)).normalized()
+        long, bend = r.uniform(.05, .08), r.uniform(-.02, .02)
+        pts = [tuple(top + out * long * (k / 6) + Vector((bend * math.sin(k / 6 * math.pi), -.01 * (k / 6) ** 2, 0))) for k in range(7)]
+        pipe(pts[:2], .0024, stalk)
+        for k in range(1, 6):
+            pipe([pts[k], pts[k + 1]], .0085 * (1 - (k - 1) / 6) * (1 + .18 * math.sin(k * 4 + i)), red_)
+
+
+def trinket(at_, drop, seed, colour):
+    """A small thing on a short string under a shelf: an enamel mug, a gourd, a tied sachet or a bunch of garlic."""
+    x, y, z = at_
+    k = seed % 4
+    low = y - drop
+    pipe([(x, y, z), (x, low, z)], .0018, cord())
+    if k == 0:
+        rim = m('mug-rim', '#1f3a66', .25)
+        pipe([(x + .02 * math.cos(a * math.pi / 8), low - .014 + .018 * math.sin(a * math.pi / 8), z) for a in range(17)], .0038, white, True)
+        lathe((x - .044, low - .068, z), [(0, 0), (.027, 0), (.031, .006), (.031, .064), (.027, .066), (.025, .01), (0, .01)], white, 24)
+        pipe([(x - .044 + .031 * math.cos(a * math.tau / 24), low - .002, z + .031 * math.sin(a * math.tau / 24)) for a in range(25)], .0022, rim)
+    elif k == 1:
+        gourd = m('gourd', '#b98c42', .4)
+        lathe((x, low - .118, z), [(0, 0), (.022, .004), (.037, .022), (.038, .04), (.024, .062), (.013, .072), (.021, .086), (.022, .096), (.012, .11), (.004, .118), (0, .118)], gourd, 28)
+        pipe([(x + .014 * math.cos(a * math.tau / 16), low - .046, z + .014 * math.sin(a * math.tau / 16)) for a in range(17)], .0028, red)
+        for e in (-1, 1):
+            pipe([(x + .014, low - .047, z + .004), (x + .02 + e * .006, low - .085, z + .012)], .0022, red)
+    elif k == 2:
+        bag(x, low, z, .034, .11, colour, seed, kind='pouch')
+    else:
+        garlic((x, low + .05, z), seed, 3)
+
+
+def cane_():
+    return m('string', '#8a7a55', .9)
+
+
 def stand(x, y, k, colours):
     """What stands on a shelf whose top is at y."""
     c = colours[rng.randrange(len(colours))]
@@ -1243,6 +1326,8 @@ def hang(x, y, k, colours, cane):
     c = colours[rng.randrange(len(colours))]
     disc((x, y, 0), .007, .06, iron)
     pipe([(x, y + .006, .058), (x - .022, y - .022, .05), (x, y - .045, .048), (x + .022, y - .022, .05), (x, y + .006, .058)], .0025, m('string', '#8a7a55', .9), True)
+    if k == 3 and y < 1.7:  # no room to hang a garment over the lower shelves
+        k = 2
     if k == 0:
         pan(x, y)
     elif k == 1:
@@ -1272,7 +1357,7 @@ def hang(x, y, k, colours, cane):
     elif k == 5:
         box((x, y - .17, .018), (.22, .27, .022), brown, .006)
         box((x, y - .17, .032), (.18, .23, .006), paper, .001)
-        box((x, y - .19, .037), (.07, .1, .002), c, .002)
+        keep(mesh('photo', [(x - .07, y - .26, .038), (x + .07, y - .26, .038), (x + .07, y - .1, .038), (x - .07, y - .1, .038)], [(0, 1, 2, 3)], [[(0, 0), (1, 0), (1, 1), (0, 1)]], m('print-photo', '#ffffff', .8, 0, 'photo.jpg'), smooth=False))
         pipe([(x - .1, y - .035, .02), (x, y, .03), (x + .1, y - .035, .02)], .0022, black)
     elif k == 6:
         box((x - .055, y - .09, .035), (.028, .18, .018), brown, .005)
@@ -1282,10 +1367,7 @@ def hang(x, y, k, colours, cane):
         pipe([(x + .065, y - .2, .035), (x + .065, y - .2, .042)], .07, cane)
         pipe([(x + .065, y - .26, .036), (x + .065, y - .34, .036)], .006, brown)
     else:
-        pipe([(x, y, .045), (x, y - .36, .045)], .003, cane)
-        for i in range(6):
-            lathe((x + (.026 if i % 2 else -.026), y - .1 - i * .055, .05), [(0, 0), (.022, .008), (.028, .028), (.012, .048), (.003, .062), (0, .062)],
-                  [paper, m('onion', '#a0653a', .6), m('chilli', '#8a2a1c', .5)][i % 3], 12)
+        (chillies if int(abs(x) * 31) % 2 else garlic)((x, y, .05), seed=int(abs(x) * 71))
 
 
 def crowd(width, seed, hole=None):
@@ -1334,25 +1416,22 @@ def crowd(width, seed, hole=None):
                 lathe((x, y - .045, .065), [(0, 0), (.028, 0), (.033, .06), (.029, .06), (.025, .006), (0, .006)], white, 16)
                 pipe([(x + .03, y, .065), (x + .055, y - .012, .065), (x + .03, y - .03, .065)], .004, white, True)
             elif k < .5:
-                box((x, y, .006), (.085, .11, .004), paper, 0)
-                box((x, y + .018, .0095), (.062, .04, .002), c, 0)
-                for i in range(3):
-                    box((x, y - .012 - i * .012, .0095), (.06, .003, .002), black, 0)
+                wall_print((x, y, 0), .1, .135, 'calendar', iron)
             elif k < .7:
-                box((x, y - .05, .04), (.14, .012, .08), wood, .002)
-                box((x - .035, y - .006, .045), (.048, .075, .045), c, .006)
-                lathe((x + .035, y - .044, .045), [(0, 0), (.026, 0), (.026, .058), (.02, .064), (0, .064)], alu, 16)
+                box((x, y - .05, .045), (.15, .012, .09), wood, .002)
+                for e in (-1, 1):
+                    pipe([(x + e * .06, y - .095, .006), (x + e * .06, y - .058, .07)], .0035, iron)
+                jar(x - .036, y - .044, .045, .085, c)
+                bottle(x + .04, y - .044, .045, .1, brown)
             elif k < .8:
-                box((x, y, .006), (.095, .095, .004), red, 0)
-                box((x, y, .0095), (.035, .045, .002), brass, 0)
+                wall_print((x, y, 0), .11, .11, 'charm' if int(abs(x) * 41) % 2 else 'photo', wood)
         x += .3
     shelf(left, right, 2.1)
     x = left + .15
     while x < right - .1:
         if rng.random() < .5:
-            d = .06 + rng.random() * .08
-            pipe([(x, 2.087, .2), (x, 2.087 - d, .2)], .0025, black)
-            lathe((x, 1.985 - d, .2), [(0, 0), (.022, .01), (.028, .05), (.012, .09), (.003, .102), (0, .102)], colours[rng.randrange(7)], 12, (1, .7))
+            d = .05 + rng.random() * .06
+            trinket((x, 2.087, .2), d, int(abs(x) * 53 + seed), colours[rng.randrange(7)])
         x += .21
     turn = seed
     x = left + .16

@@ -255,7 +255,7 @@ for bx0, bx1, sill, head, z, out in ((-7.5, -6.3, .9, 2.15, SOUTH, 1), (-7.45, -
 window(-7.5, -6.3, .9, 2.15, SOUTH, 1, .5)
 window(-7.45, -6.45, 1.2, 2.1, NORTH, -1, 0)
 # A half curtain on a wire across the left light of the south window, in soft uneven folds.
-x0, x1, y0, y1 = -7.54, -6.98, Y + 1.05, Y + 1.8
+x0, x1, y0, y1 = -7.43, -6.96, Y + 1.05, Y + 1.8
 verts, polys, uvs, n, m = [], [], [], 48, 10
 for j in range(m + 1):
     v = j / m
@@ -272,7 +272,7 @@ for j in range(m):
         uvs += [[a, b, c, d], [d, c, b, a]]
 cloth_mesh = mesh('c', verts, polys, uvs, cloth)
 parts.append(cloth_mesh)
-rod((-7.6, y1, SOUTH - .12), (-6.24, y1, SOUTH - .12), .004, steel, 6)
+rod((-7.45, y1, SOUTH - .12), (-6.24, y1, SOUTH - .12), .004, steel, 6)
 for i in range(8):
     x = x0 + .03 + i * .071
     rod((x, y1 - .012, SOUTH - .12), (x, y1 + .012, SOUTH - .12), .007, steel, 6)
