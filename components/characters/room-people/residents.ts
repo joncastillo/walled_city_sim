@@ -108,6 +108,10 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
     moves.push({ at: beat.start + beat.travel + i * each, from: next, to: gap })
     gap = next
   }
+  // Their tea, at the right hand, drunk while the other takes a turn.
+  const cup = mug(), saucer = new T.Vector3(-.28, .767, .37)
+  g.add(cup)
+  const waiting = (pose: string) => pose === 'watch' || pose === 'sit'
   const rack = Array.from({ length: 13 }, () => {
     const mesh = new T.Mesh(new T.BoxGeometry(.025, .044, .012), ivory)
     const under = new T.Mesh(new T.BoxGeometry(.026, .045, .008), back)
@@ -142,6 +146,15 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .4) * ease((now.hold - held) / .4)
+      if (waiting(now.pose)) {
+        const d = sipping(now)
+        // Model space faces the other way from the group. The wrist stays behind what the fingers hold.
+        right.lerp(spot.set(-saucer.x + .02, saucer.y + .03, -saucer.z + .075), d.reach)
+        self.model.worldToLocal(self.bones.head.localToWorld(spot.set(.055, .022, -.152)))
+        right.lerp(spot, d.lift)
+        self.bones.head.rotateX(.22 * d.tip)
+        self.model.updateMatrixWorld(true)
+      }
       // Tiles are squared up in the rack and the drawn one turned over in the fingers.
       if (now.beat === 'sort') left.x += .035 * Math.sin(held * 2.6) * work, right.x += .03 * Math.sin(held * 3.3 + 2) * work
       if (now.beat === 'see') right.x += .01 * Math.sin(held * 4) * work
@@ -176,9 +189,16 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
     const holding = beat === 'see' || beat === 'draw' && arrived || beat.startsWith('discard') && !arrived
     const laugh = beat === 'laugh' ? ease(now.t / .6) * ease((now.travel + now.hold - now.t) / .6) : 0
     self.close('L', beat === 'chat' || beat === 'laugh' || beat === 'wash' ? .08 : .3)
-    self.close('R', holding ? .65 : beat === 'wash' ? .08 : .25)
+    const sip = waiting(now.pose) ? sipping(now) : null
+    self.close('R', holding ? .65 : beat === 'wash' ? .08 : sip ? .25 + .5 * sip.reach : .25)
     breathe(person, time, dt, beat === 'chat' ? 'talk' : beat, laugh)
     g.updateMatrixWorld(true)
+    cup.position.copy(saucer)
+    cup.rotation.set(0, 0, 0)
+    if (sip?.held) {
+      handsOf(g, self.bones)('R', cup.position)
+      cup.rotation.x = -1 * sip.tip
+    }
     drawn.visible = holding || beat === 'draw'
     drawn.rotation.x = beat === 'see' ? -1.1 * ease(now.t / now.travel) : 0
     if (holding) {
