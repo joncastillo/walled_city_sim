@@ -48,7 +48,7 @@ export function provisionsKit(g: T.Group) {
   snacks(room, top)
 
   const altar = shrine()
-  altar.position.set(1.85, 1.15, 2.425)
+  altar.position.set(2.09, 1.93, 2.425)
   altar.rotation.y = Math.PI
   room.add(altar)
   said('shop-shrine')
