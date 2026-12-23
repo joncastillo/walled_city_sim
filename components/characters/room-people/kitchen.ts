@@ -49,8 +49,8 @@ function pincher(who: PersonName, top: string, clip: Clip, pace: number, offset:
     const me = { g, head: bones.head }
     benches.push(me)
     const other = new T.Vector3(), mine = new T.Vector3()
-    const skin = ball(.042, dough, .22), filling = ball(.018, meat), parcel = ball(.03, dough, .8)
-    const done = Array.from({ length: 6 }, () => ball(.028, dough, .75))
+    const skin = ball(.062, dough, .2), filling = ball(.026, meat), parcel = ball(.043, dough, .8)
+    const done = Array.from({ length: 6 }, () => ball(.031, dough, .75))
     g.add(skin, filling, parcel, ...done)
     const palm = handsOf(g, bones), L = new T.Vector3(), R = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
     run((clock, dt) => {
