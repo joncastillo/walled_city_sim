@@ -1,5 +1,6 @@
 // Wear and wiring for the 3/F sewing workshop's room, laid over the shell's finishes (sewing-finish.ts).
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
 import { scan } from '../../../../materials/scans'
 
@@ -144,7 +145,91 @@ function reveals(shell: T.Object3D) {
   }
 }
 
-const skins: Record<string, string> = { 'sh3-ceil': ceiling }
+// Twenty years of one trade on the tiles: a dull path walked from the landing door to every seat, black heel scuffs
+// under the treadles, and tiles cracked, chipped or lifted and made good in cement. Tile by tile off the scan's grid.
+const floor = `
+  vec2 p = wearAt.xz;
+  vec2 cell = vMapUv * 10. - vec2(.956, .237);
+  vec2 id = floor(cell), at = fract(cell);
+  float pick = wHash(vec3(id, 3.)), other = wHash(vec3(id, 11.));
+  float tile = smoothstep(.02, .035, min(min(at.x, 1. - at.x), min(at.y, 1. - at.y)));
+  float broad = wFbm(wearAt * 2.3 + 5.), fine = wFbm(wearAt * 29.);
+  diffuseColor.rgb *= mix(1., .72 + .56 * other, tile);
+  if (other > .9) diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .86, .64), tile);
+  // Made good in cement.
+  float patched = step(.962, pick) * tile;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .115, .1) * (.6 + .8 * fine), patched);
+  // Lifted and gone, down to the dirty screed.
+  float lost = step(pick, .014) * step(.18, at.x + .35 * (fine - .5) + .1) * step(.3, length(at - vec2(1.)) + .5 * (fine - .5));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .038, .026) * (.5 + wNoise(wearAt * 140.)), lost);
+  // Cracked across, and corners knocked off.
+  float slope = wHash(vec3(id, 7.)) * 1.4 - .7;
+  float line = abs(at.y - .5 - (at.x - .5) * slope + (wFbm(wearAt * 23.) - .5) * .28);
+  float crack = step(.86, wHash(vec3(id, 5.))) * (1. - smoothstep(.008, .022, line)) * tile;
+  float corner = step(.82, wHash(vec3(id, 9.))) * (1. - smoothstep(.13, .16, at.x + at.y + (fine - .5) * .3));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.028, .02, .013), max(crack * .85, corner * .8));
+  vec2 way[14];
+  way[0] = vec2(-2.2, -2.); way[1] = vec2(-2.9, -.7);
+  way[2] = vec2(-2.9, -.7); way[3] = vec2(-6.1, -.45);
+  way[4] = vec2(-6.1, -.45); way[5] = vec2(-7.2, -2.1);
+  way[6] = vec2(-6.1, -.45); way[7] = vec2(-7.3, 1.4);
+  way[8] = vec2(-2.9, -.7); way[9] = vec2(-3.5, .9);
+  way[10] = vec2(-4.4, -.55); way[11] = vec2(-4.4, 1.75);
+  way[12] = vec2(-5.1, -.5); way[13] = vec2(-5.6, 1.75);
+  float away = 9.;
+  for (int i = 0; i < 14; i += 2) {
+    vec2 a = way[i], b = way[i + 1];
+    away = min(away, length(p - a - (b - a) * clamp(dot(p - a, b - a) / dot(b - a, b - a), 0., 1.)));
+  }
+  float path = 1. - smoothstep(.12, .62, away + (broad - .5) * .5);
+  float side = min(min(p.x + 8.35, -1.6 - p.x), min(p.y + 2.03, 3.05 - p.y));
+  float bank = 1. - smoothstep(.05, .55, side + (broad - .5) * .5);
+  diffuseColor.rgb *= mix(.72, 1., smoothstep(.3, .7, broad));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.5, 1.42, 1.28) + .012, path * .75);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.06, .047, .03) * (.6 + .8 * fine), bank * .7);
+  vec2 seat[6];
+  seat[0] = vec2(-5.15, -1.3); seat[1] = vec2(-3.85, -1.1); seat[2] = vec2(-7.6, .97); seat[3] = vec2(-7.6, 2.07); seat[4] = vec2(-2.3, .2); seat[5] = vec2(-3.15, 1.6);
+  float scuffed = 0.;
+  for (int i = 0; i < 6; i++) scuffed = max(scuffed, 1. - smoothstep(.12, .48, length(p - seat[i]) + (broad - .5) * .4));
+  float heel = smoothstep(.6, .68, wNoise(wearAt * vec3(70., 1., 19.) + wFbm(wearAt * 6.) * 5.));
+  diffuseColor.rgb *= 1. - scuffed * (.28 + .5 * heel);
+  diffuseColor.rgb *= 1. - .55 * smoothstep(.69, .75, wFbm(wearAt * 13. + 41.));
+  wearBump = -.0035 * lost - .002 * max(crack, corner) + .0012 * patched * fine + .0007 * (other - .5) * tile;
+  wearRough = mix(.6 + .3 * broad, .38, path);
+  wearRough = max(wearRough, max(max(lost, patched), bank));
+`
+
+// Snipped ends, lengths of thread and a few dropped scraps round the machines and the cutting table.
+function litter(shell: T.Object3D) {
+  let seed = 83
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const colours = ['#8d2f28', '#2f4d78', '#d8d2c2', '#4c6a45', '#a8802f', '#1f1d1a', '#d8d2c2', '#b06d70']
+  const spots = [[-5.15, -1.3], [-3.85, -1.2], [-7.55, .97], [-7.55, 2.07], [-3.15, 1.25], [-2.3, .3], [-6, -1.6]]
+  const curl = new T.CatmullRomCurve3([[-.03, 0, 0], [-.012, 0, .009], [.004, 0, -.006], [.018, 0, .004], [.032, 0, -.002]].map(v => new T.Vector3(...v)))
+  const scrap = new T.BufferGeometry()
+  scrap.setAttribute('position', new T.Float32BufferAttribute([-.03, 0, -.012, .024, .002, -.018, .008, .004, .022], 3))
+  scrap.setIndex([0, 2, 1])
+  scrap.computeVertexNormals()
+  // Merged to one mesh a colour.
+  const finishes = colours.map(color => new T.MeshStandardMaterial({ color, roughness: .95, side: T.DoubleSide }))
+  const sorted: T.BufferGeometry[][] = colours.map(() => [])
+  for (const [shape, count, spread] of [[new T.TubeGeometry(curl, 10, .0022, 3), 520, .75], [scrap, 110, .55]] as const) {
+    shape.deleteAttribute('uv')
+    for (let i = 0; i < count; i++) {
+      const [x, z] = spots[i % spots.length], a = random() * 7, d = spread * random() ** .8, size = .6 + random() * .8
+      sorted[Math.floor(random() * colours.length)].push(shape.clone().scale(size, size, size).rotateY(random() * 7)
+        .translate(x + Math.cos(a) * d, 5.603 + random() * .001, Math.max(-1.98, z + Math.sin(a) * d)))
+    }
+  }
+  sorted.forEach((pieces, i) => {
+    const mesh = new T.Mesh(mergeGeometries(pieces), finishes[i])
+    mesh.userData.excludeFromBake = true
+    mesh.receiveShadow = true
+    shell.add(mesh)
+  })
+}
+
+const skins: Record<string, string> = { 'sh3-ceil': ceiling, 'sh3-floor': floor }
 
 export function wearWorkshop(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
@@ -154,4 +239,5 @@ export function wearWorkshop(shell: T.Object3D) {
     if (window) weather(window, 'sh3-bars-' + along, barred(along), name => name === 'sh3-glass')
   }
   reveals(shell)
+  litter(shell)
 }

@@ -243,3 +243,4 @@ No database login: every line below still needs its score, note and image record
 | b1-7f-pedsink | 71.0% | taps, plug chain and soap brought in from an earlier round; DB record pending |
 | shop-box-fan | 78.0% | red guard ribbons brought in from an earlier round; DB record pending |
 | b1-7f-stool | 72.0% | stretchers and worn seat rim brought in from an earlier round; DB record pending |
+| b1-3f-sewing-floor | 82.0% | tile-by-tile colour, cement repairs, lifted and cracked tiles, walked paths, heel scuffs at the treadles, grime banks, snipped threads and scraps; DB record pending |
