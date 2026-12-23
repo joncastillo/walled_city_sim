@@ -86,16 +86,15 @@ export function flightTiles(ascending = false) {
     }
   })
   const finish = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .53, roughness: .49 })
-  const riser = ascending ? undefined : riserPaint()
+  const riser = riserPaint(ascending)
   return (step: T.Mesh, i: number) => {
     const { position, normal } = step.geometry.attributes
     const { width, height, depth } = (step.geometry as T.BoxGeometry).parameters
     const indices = Array.from(step.geometry.index!.array)
     const tread = (n: number) => normal.getY(n) > .5 || (ascending ? normal.getZ(n) > .5 : normal.getZ(n) < -.5)
-    const front = (n: number) => normal.getX(n) > .5
-    const panels = [indices.filter(tread)]
-    if (riser) panels.push(indices.filter(front))
-    step.geometry.setIndex(indices.filter(n => !tread(n) && (!riser || !front(n))))
+    const front = (n: number) => ascending ? normal.getX(n) < -.5 : normal.getX(n) > .5
+    const panels = [indices.filter(tread), indices.filter(front)]
+    step.geometry.setIndex(indices.filter(n => !tread(n) && !front(n)))
     step.geometry.clearGroups()
     for (const [kind, visible] of panels.entries()) {
       const corners = Array.from(new Set(visible))
@@ -115,15 +114,15 @@ export function flightTiles(ascending = false) {
       surface.setIndex(visible.map(n => corners.indexOf(n)))
       const face = new T.Mesh(surface, kind ? riser : finish)
       face.position.copy(step.position)
-      face.name = (ascending ? 'Ascending tread ' : kind ? 'Return riser ' : 'Return tread ') + i
+      face.name = (ascending ? 'Ascending ' : 'Return ') + (kind ? 'riser ' : 'tread ') + i
       step.parent!.add(face)
     }
   }
 }
 
 // Vertical faces have their own grout, glaze and streaks under the lip.
-function riserPaint() {
-  const r = random(3167)
+function riserPaint(ascending: boolean) {
+  const r = random(ascending ? 7643 : 3167)
   const map = canvasMap(544, 768, c => {
     c.fillStyle = '#655f54'
     c.fillRect(0, 0, 544, 768)
@@ -168,5 +167,5 @@ function riserPaint() {
       c.fillRect(0, row, 544, 96)
     }
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .37 })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: ascending ? 2.2 : 1.6, roughness: ascending ? .32 : .37 })
 }
