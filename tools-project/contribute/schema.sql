@@ -23,12 +23,13 @@ CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT N
 -- at is UTC, so a day of tokens is every token row whose at starts with that date. cost is the API price of the tokens in US dollars.
 -- A patch applies on the commit in base. link is a pull request or a pushed contrib/ branch.
 -- image, current and patch are stored file names. A private photo is never shown.
+-- anonymize is the sender's wish for a photo: faces are hidden before it is shown, and no game character is modelled on the people in it.
 -- A note has a category: bug, scene or dialog. A scene note has a basis: lived, visited or researched.
 -- place is the name of the spot. x, y, z are metres in the game world and facing is degrees, from where Mei stood.
 CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT NOT NULL REFERENCES contributors,
   kind TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', at TEXT NOT NULL, task TEXT REFERENCES tasks,
   model TEXT, tokens INTEGER NOT NULL DEFAULT 0, cents INTEGER NOT NULL DEFAULT 0, text TEXT, place TEXT, basis TEXT, source TEXT, link TEXT,
-  image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, patch TEXT,
+  image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, anonymize INTEGER NOT NULL DEFAULT 0, patch TEXT,
   category TEXT, x REAL, y REAL, z REAL, facing REAL, cost REAL NOT NULL DEFAULT 0, base TEXT);
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);

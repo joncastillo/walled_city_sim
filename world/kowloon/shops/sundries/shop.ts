@@ -28,8 +28,8 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   box(g, [center, 3.16, face + depth / 2], [width, 0.12, depth], wall)
 
   said('shop-sundries')
-  const sign = enamel('\u96dc\u8ca8', 1.67, 0.4, '#d4c398', '#773923')
-  sign.position.set(center, 2.68, face - 0.024)
+  const sign = enamel('\u96dc\u8ca8', 1.67, 0.27, '#d4c398', '#773923')
+  sign.position.set(center, 2.615, face - 0.024) // Between the awning and the balcony bar above.
   sign.rotation.y = Math.PI
   g.add(sign)
   said('shop-zahuo-sign')

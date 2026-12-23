@@ -92,6 +92,7 @@ export const oldHome: Record<string, () => T.Object3D> = {
       // Posed every frame as she is drawn; the batch leaves live things as they are.
       let drawn = false, last = 0
       mum.model.userData.live = true
+      mum.model.userData.movedInDraw = true
       mum.model.traverse(o => {
         if (!(o instanceof T.Mesh) || drawn) return
         drawn = true

@@ -31,6 +31,8 @@ function approach(plane: T.Group) {
   }
   run.add(clock)
   run.userData.live = true
+  // The plane moves while the frame is drawn, so the game must not test where it stood before.
+  run.userData.movedInDraw = true
   return run
 }
 

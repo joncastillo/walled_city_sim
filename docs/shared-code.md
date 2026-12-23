@@ -26,9 +26,11 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Identify an object after picking or batching | [tag.ts](../engine/tag.ts) |
 | Keep a following camera clear of walls | [boom.ts](../engine/boom.ts). Supply your scene's clearance check. |
 | Skip hidden rooms before drawing or uploading | [batch-visibility.ts](../engine/batch-visibility.ts). Register opaque rooms and every opening. See the [porting guide](PORTING_guide_for_creating_similar_projects.txt). |
+| Leave out what walls hide, checked by the graphics card | [occlusion-cull.ts](../engine/occlusion-cull.ts). Hand the result of `enableOcclusion` to `useOcclusion`. Put parts that another object moves during drawing under a group with `userData.movedInDraw = true` |
 | Paint a texture in code without slowing start-up | [lazy-maps.ts](../engine/lazy-maps.ts). `paintedMaps` paints row by row; a game that calls `deferPaintedMaps` gets a small copy first and the full picture near the player. |
 | Unload storeys or distant parts and crossfade between scenes | [load-zones.ts](../engine/load-zones.ts) with the setting in [load-mode.ts](../engine/load-mode.ts). Supply zone boxes that stop inside the walls. |
 | Play a recorded voice or a short sound | [voice.ts](../engine/voice.ts) |
+| Make hanging cloth sway and give way to characters: garments, curtains, towels, sheets, valances | [cloth.ts](../engine/cloth.ts). Call `suspend` on cloth meshes, or `drape` on a prop with a filter for its cloth; the game calls `fabricMotion` once after batching. Modelled props are listed by material in [pieces.ts](../components/household/clothesline/pieces.ts). `?cloth=off` compares without it. |
 | Apply screen-space shading and exposure | [lens.ts](../engine/lens.ts) with its lens and occlusion shaders |
 | Switch lamps or fade daylight sources | [lamps.ts](../engine/lighting/lamps.ts) and [day-sources.ts](../engine/lighting/day-sources.ts) |
 | Apply bounced light or bake surface lighting | [probes.ts](../engine/lighting/probes.ts) for a light grid. For lightmaps, use [surface-bake.ts](../engine/lighting/surface-bake.ts), the [Blender baker](../engine/lighting/surface_bake.py) and the [map packer](../tools/pack_surfaces.py). |

@@ -20,7 +20,7 @@ function picture(label, value) {
 
 function card(item) {
   const box = make('article', 'rounded border border-line p-4'), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
-  const what = { token: item.title || 'Agent task', photo: item.private ? 'Private reference photo' : 'Reference photo',
+  const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? ', faces anonymized' : ''),
     note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
   const head = make('h3', 'flex flex-wrap items-baseline gap-x-3 text-amber', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'text-sm ' + tone, state))

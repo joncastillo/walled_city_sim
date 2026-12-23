@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { suspend } from './motion'
+import { suspend } from '../../../engine/cloth'
 import { random, wire, type XYZ } from '../../../engine/objects'
 
 // A short-sleeved cotton top on a wire hanger. Origin at the axis of

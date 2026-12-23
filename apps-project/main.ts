@@ -1,6 +1,6 @@
 import '../materials/grain'
 import { prepareView, warmShaders } from '../engine/phone-start'
-import { batchVisibility } from '../engine/batch-visibility'
+import { batchVisibility, useOcclusion } from '../engine/batch-visibility'
 import { entities } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
 import { configureTextures, startsLow, tier, lightGraphics, paintLimit } from '../engine/quality'
@@ -113,6 +113,10 @@ export async function start() {
   const { draw, warm } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
     : { draw: (world: T.Scene) => renderer.render(world, camera), warm: (world: T.Scene) => renderer.compileAsync(world, camera) }
+  // On High the game skips what walls hide. ?occlusion=off draws everything in view, to compare.
+  // ?occlusion=on tries it on any other graphics setting, where it is not yet proven.
+  const hide = query.get('occlusion')
+  if (hide === 'on' || (cinematic && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
     : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
