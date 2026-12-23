@@ -3,6 +3,7 @@
 # the origin of its furnishing item (x right, y up, z out from the wall).
 #   blender -b -t 8 --factory-startup --python tools-project/blender/b1/clinic-furniture.py [-- part ...]
 import os, sys, math, random, importlib
+from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 
@@ -15,7 +16,7 @@ M = 'tools-project/blender/b1/maps/'
 def mats():
     m = s.mats()
     for key, image, rough in (('rosewood', 'room-rosewood', .28), ('paint', 'room-paint', .55), ('face', 'room-clock', .35), ('pages', 'room-pages', .85),
-                              ('tin', 'small-enamel', .14), ('cloth', 'small-cotton', .93)):
+                              ('tin', 'small-enamel', .14), ('cloth', 'small-cotton', .93), ('handtowel', 'small-hand-towel', 1.0)):
         m[key] = common.material('room-' + key, roughness=rough, image=M + image + '.png')
     grime = common.material('room-grime', '#6d6654', roughness=.9)
     grime.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .22
@@ -199,6 +200,90 @@ def swivelchair(m):
     solid('rail', verts, faces, m['rosewood'], [[((v // 4) / n, (v % 4) / 3) for v in f] for f in faces])
 
 
+def bowl(x, y, z, profile, mat):
+    """A basin turned like lathe, but with its map laid from the middle outwards along the surface: wrapped round
+    instead, each chip in the enamel would be drawn out into a long wedge running to the centre."""
+    n, sides = len(profile), 64
+    along = [0.0]
+    for (r0, h0), (r1, h1) in zip(profile, profile[1:]):
+        along.append(along[-1] + math.hypot(r1 - r0, h1 - h0))
+    # Inside and outside are each measured from their own middle; they part under the rim.
+    top = max(range(n), key=lambda j: profile[j][0])
+    along = [s if j <= top else along[-1] - s for j, s in enumerate(along)]
+    verts = [(x + r * math.sin(k * TAU / sides), y + h, z + r * math.cos(k * TAU / sides)) for r, h in profile for k in range(sides)]
+    faces = [(j * sides + k, j * sides + (k + 1) % sides, (j + 1) * sides + (k + 1) % sides, (j + 1) * sides + k) for j in range(n - 1) for k in range(sides)]
+    uv = lambda v: (.5 + along[v // sides] * 1.25 * math.sin(v % sides * TAU / sides), .5 + along[v // sides] * 1.25 * math.cos(v % sides * TAU / sides))
+    common.mesh('bowl', verts, faces, [[uv(v) for v in f] for f in faces], mat)
+
+
+def hand_towel(m):
+    """Thrown over the front rail: round the bar, then hanging in folds that deepen downward, the front fall longer."""
+    wide, top, z, r, nu, nv = .26, 1.19, .06, .017, 40, 56
+    back, front = .19, .31
+    crown = math.pi * r
+    verts, uvs = [], []
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            u = i / nu
+            x = u - .5
+            # Each fall ends unevenly.
+            end_back = back + .006 * math.sin(u * 11)
+            end_front = front + .012 * math.sin(u * 4.3 + 1) - .016 * u
+            run = j / nv * (end_back + crown + end_front)
+            if run < end_back:
+                drop, side, a = end_back - run, -1, None
+            elif run <= end_back + crown:
+                drop, side, a = 0, 0, (run - end_back) / r
+            else:
+                drop, side, a = run - end_back - crown, 1, None
+            hang = min(1, drop / .14)
+            # One deep pleat off centre that opens downward, and shallow uneven ones beside it.
+            fold = (.022 * math.exp(-((u - .34 - drop * .18) / .09) ** 2) + .013 * math.exp(-((u - .8 + drop * .1) / .07) ** 2)
+                    + .004 * math.sin(u * 23 + drop * 9) + .003 * math.sin(u * 41 - drop * 17 + 2)) * hang
+            across = .05 + x * wide * (1 - .13 * hang + .06 * max(0, drop - .2) * 4) + .008 * math.sin(drop * 14 + u * 3) * hang
+            if a is None:
+                # Folds only stand out from the cloth's plane, so none cuts into the rail.
+                out = r + max(-.003, fold + .008 * hang) * (1 if side > 0 else .5)
+                verts.append((across, top - drop, z + side * out))
+            else:
+                ridge = .0015 * math.sin(u * 23)
+                verts.append((across, top + math.sin(a) * (r + ridge), z - math.cos(a) * (r + ridge)))
+            uvs.append((u, j / nv))
+    faces = [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(nv) for i in range(nu)]
+    o = common.mesh('towel', verts, faces, [[uvs[v] for v in f] for f in faces], m['handtowel'])
+    mod = o.modifiers.new('thick', 'SOLIDIFY')
+    mod.thickness, mod.offset = .009, 0
+    s.bpy.context.view_layer.objects.active = o
+    s.bpy.ops.object.modifier_apply(modifier=mod.name)
+    # A rolled hem all round, so no edge is a knife edge: fatter along the two ends, with loose loops of pile on it.
+    at = lambda i, j: j * (nu + 1) + i
+    edges = [([at(i, 0) for i in range(nu + 1)], .0085), ([at(i, nv) for i in range(nu + 1)], .0085),
+             ([at(0, j) for j in range(nv + 1)], .0058), ([at(nu, j) for j in range(nv + 1)], .0058)]
+    rand = random.Random(7)
+    for n, (line, radius) in enumerate(edges):
+        points = [Vector(verts[v]) for v in line]
+        ring, hv, hf, huv = 8, [], [], []
+        for k, p in enumerate(points):
+            along = (points[min(k + 1, len(points) - 1)] - points[max(k - 1, 0)]).normalized()
+            out = along.orthogonal().normalized()
+            other = along.cross(out)
+            for q in range(ring):
+                turn = math.tau * q / ring
+                fat = radius * (rand.uniform(.8, 1.2)) * (.7 if k in (0, len(points) - 1) else 1)
+                hv.append(tuple(p + (out * math.cos(turn) + other * math.sin(turn)) * fat))
+        for k in range(len(points) - 1):
+            for q in range(ring):
+                a, b = k * ring + q, k * ring + (q + 1) % ring
+                hf.append((a, b, b + ring, a + ring))
+                u0, v0 = uvs[line[k]]
+                u1, v1 = uvs[line[k + 1]]
+                du, dv = (.0, .012) if n < 2 else (.012, .0)
+                sign = -1 if (n in (1, 3)) else 1
+                huv.append([(u0 + sign * du * q / ring, v0 + sign * dv * q / ring), (u0 + sign * du * (q + 1) / ring, v0 + sign * dv * (q + 1) / ring),
+                            (u1 + sign * du * (q + 1) / ring, v1 + sign * dv * (q + 1) / ring), (u1 + sign * du * q / ring, v1 + sign * dv * q / ring)])
+        common.mesh('hem%d' % n, hv, hf, huv, m['handtowel'])
+
+
 def washstand(m):
     for x in (-.2, .2):
         for z in (.06, .34):
@@ -212,39 +297,31 @@ def washstand(m):
     rod((-.2, .22, .2), (.2, .22, .2), .009, m['rosewood'])
     rod((-.2, 1.19, .06), (.2, 1.19, .06), .012, m['rosewood'])
     # Enamel basin: white, with a red rolled rim, chips, and clear water.
-    lathe(0, .705, .2, [(.001, 0), (.12, 0), (.15, .012), (.19, .06), (.212, .092), (.205, .096), (.185, .068), (.14, .022), (.001, .016)], m['tin'], 48)
-    lathe(0, .705, .2, [(.212, .09), (.222, .097), (.212, .104), (.204, .096)], m['red'], 48)
-    lathe(0, .772, .2, [(.001, 0), (.184, 0)], common.water('small-water'), 48)
-    common.meniscus('small-meniscus', (0, .772, .2), .1855, 48)
+    bowl(0, .705, .236, [(.001, 0), (.12, 0), (.15, .012), (.19, .06), (.212, .092), (.205, .096), (.185, .068), (.14, .022), (.001, .016)], m['tin'])
+    lathe(0, .705, .236, [(.212, .09), (.222, .097), (.212, .104), (.204, .096)], m['red'], 48)
+    lathe(0, .772, .236, [(.001, 0), (.184, 0)], common.water('small-water'), 48)
+    common.meniscus('small-meniscus', (0, .772, .236), .1855, 48)
     random.seed(12)
     for k in range(9):
         a = random.uniform(0, TAU)
-        lathe(.2125 * math.sin(a), .8095, .2 + .2125 * math.cos(a), [(.007 if k % 2 else .0045, 0), (.001, .0004)], m['rust' if k % 3 else 'black'], 8)
-    # Towel folded over the rail.
-    n, rows = 14, [(.94, .02), (1.08, .019), (1.17, .016), (1.206, .0), (1.17, -.016), (1.02, -.019)]
-    verts = [(.05 + (k / n - .5) * .24 * (1 - .12 * max(0, 1.17 - y)), y + .014 * math.sin(k * .8) * (i in (0, 5)), .06 + dz + math.copysign(.011, dz or 1) * (1 + math.sin(k * 1.35)) * min(1, (1.206 - y) * 6)) for i, (y, dz) in enumerate(rows) for k in range(n + 1)]
-    faces = [(j * (n + 1) + k, j * (n + 1) + k + 1, (j + 1) * (n + 1) + k + 1, (j + 1) * (n + 1) + k) for j in range(len(rows) - 1) for k in range(n)]
-    o = common.mesh('towel', verts, faces, [[((v % (n + 1)) / n, (v // (n + 1)) / 5) for v in f] for f in faces], m['pink'])
-    mod = o.modifiers.new('thick', 'SOLIDIFY')
-    mod.thickness = .007
-    mod.offset = 0
-    s.bpy.context.view_layer.objects.active = o
-    s.bpy.ops.object.modifier_apply(modifier=mod.name)
-    for x in (.19, -.19):
+        lathe(.2125 * math.sin(a), .8095, .236 + .2125 * math.cos(a), [(.007 if k % 2 else .0045, 0), (.001, .0004)], m['rust' if k % 3 else 'black'], 8)
+    hand_towel(m)
+    for x in (.236, -.236):
+        rod((x * .85, .718, .34), (x * .93, .718, .362), .005, m['rust'], 6)
         for k in range(20):
             a, b = k * TAU / 20, (k + 1) * TAU / 20
-            rod((x + .038 * math.cos(a), .718, .34 + .038 * math.sin(a)), (x + .038 * math.cos(b), .718, .34 + .038 * math.sin(b)), .003, m['rust'], 5)
+            rod((x + .038 * math.cos(a), .718, .372 + .038 * math.sin(a)), (x + .038 * math.cos(b), .718, .372 + .038 * math.sin(b)), .003, m['rust'], 5)
     for k in range(6):
         a = k * TAU / 6
-        rod((.02 * math.cos(a), .7235, .2 + .02 * math.sin(a)), (.02 * math.cos(a), .7238, .2 + .02 * math.sin(a)), .013, m['red'], 10)
+        rod((.02 * math.cos(a), .7235, .236 + .02 * math.sin(a)), (.02 * math.cos(a), .7238, .236 + .02 * math.sin(a)), .013, m['red'], 10)
     # Soap in a dish on the front corner, mug and toothbrush on the other.
-    lathe(.19, .713, .34, [(.001, 0), (.032, 0), (.042, .014), (.038, .015)], m['tin'])
-    box((.19, .73, .34), (.052, .02, .034), m['mount'], .009, .4)
-    lathe(-.19, .712, .34, [(.001, .002), (.032, .002), (.035, .085), (.032, .086), (.03, .012)], m['navy'], 28)
-    rod((-.19, .73, .34), (-.165, .86, .33), .0042, m['green'], 8)
-    box((-.164, .865, .33), (.012, .026, .01), m['linen'], .002, 0)
+    lathe(.236, .713, .372, [(.001, 0), (.032, 0), (.042, .014), (.038, .015)], m['tin'])
+    box((.236, .73, .372), (.052, .02, .034), m['mount'], .009, .4)
+    lathe(-.236, .712, .372, [(.001, .002), (.032, .002), (.035, .085), (.032, .086), (.03, .012)], m['navy'], 28)
+    rod((-.236, .73, .372), (-.211, .86, .362), .0042, m['green'], 8)
+    box((-.21, .865, .362), (.012, .026, .01), m['linen'], .002, 0)
     turned((-.09, .262, .2), (.05, .268, .22), (.012, .026, .02, .028, .014), m['pink'])
-    lathe(-.02, .23, .2, [(.001, 0), (.11, 0), (.13, .07), (.138, .072), (.132, .078), (.12, .07), (.001, .014)], m['tin'], 36)
+    bowl(-.02, .23, .2, [(.001, 0), (.11, 0), (.13, .07), (.138, .072), (.132, .078), (.12, .07), (.001, .014)], m['tin'])
 
 
 def wallclock(m):
