@@ -5,6 +5,7 @@ import { brushing, calendar, hygiene, papers, tooth } from './print-art'
 // The exported clinic's charts, calendar and framed papers carried stand-in print. They are painted here instead.
 export function repaint(model: T.Object3D) {
   const sheets: [string, HTMLCanvasElement][] = [['chart0', hygiene()], ['chart1', tooth()], ['chart2', brushing()], ['calendar', calendar()]]
+  stems(model)
   const found: T.Mesh[] = []
   model.traverse(o => { if ((o as T.Mesh).isMesh) found.push(o as T.Mesh) })
   for (const mesh of found) {
@@ -15,6 +16,17 @@ export function repaint(model: T.Object3D) {
     else if (doc === 'shop-dentist-number') {
       standOff(mesh, .03)
     } else if (doc === 'shop-dentist-certificate' || doc === 'shop-dentist-price-list') frames(mesh, old, doc.endsWith('list'))
+  }
+}
+
+// The window plant's leaves stood in the air. A stalk runs from the pot to each (model frame, metres).
+function stems(model: T.Object3D) {
+  const green = new T.MeshStandardMaterial({ name: 'clinic_packet', color: '#3f6b3a', roughness: .8 })
+  const root = new T.Vector3(1.396, 1.15, -.078)
+  for (const [x, y, z] of [[1.381, 1.22, -.052], [1.382, 1.23, -.132], [1.391, 1.255, -.063], [1.396, 1.27, -.11], [1.38, 1.29, -.049], [1.385, 1.3, -.132], [1.405, 1.312, -.065]]) {
+    const tip = new T.Vector3(x, y, z), bend = root.clone().lerp(tip, .5).setY(root.y + (y - root.y) * .75)
+    const stalk = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(root, bend, tip), 10, .0022, 5), green)
+    model.add(stalk)
   }
 }
 

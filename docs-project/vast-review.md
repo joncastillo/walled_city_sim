@@ -55,3 +55,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-price-list | 78.0% | Repeated list replaced with fees, hours and denture prices |
 | shop-dentist-number | 76.0% | Number plate stands off the wall so the conduit no longer crosses it |
 | shop-dentist-certificate | 78.0% | Grey rule lines replaced with three invented certificates; tags fixed for both frame sets |
+| shop-dentist-packets | 76.0% | Window plant given stalks; tooth powder box reads well |
