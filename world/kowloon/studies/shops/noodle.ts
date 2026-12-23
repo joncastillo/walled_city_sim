@@ -506,10 +506,11 @@ export function noodleWorks(): Shop {
   box(g, [.02, .92, -4.3], [.66, .035, .48], iron)
   for (const [x, c, s] of [[-.18, '#c4607a', 31], [.08, '#cfd0c4', 32], [.26, '#d8d6cc', 33]] as const) bag(g, x, .94, -4.2, .09, .12, c, s)
   said('shop-noodle-stock')
-  // Where the helper works: a trough on a bench along the left wall.
-  box(g, [-1.42, .76, -3.55], [.62, .06, .9], wood)
-  for (const z of [-3.95, -3.15]) for (const x of [-1.68, -1.16]) box(g, [x, .37, z], [.06, .74, .06], iron)
-  const trough = place(g, doughTrough({ wood, flour: flour() }), -1.42, .79, -3.55)
+  // Where the helper works: a trough on a bench along the left wall, low enough for her to work at from the waist.
+  box(g, [-1.42, .58, -3.55], [.62, .06, .9], wood)
+  for (const z of [-3.95, -3.15]) for (const x of [-1.68, -1.16]) box(g, [x, .28, z], [.06, .56, .06], iron)
+  box(g, [-1.42, .405, -3.55], [.55, .025, .84], wood)
+  const trough = place(g, doughTrough({ wood, flour: flour() }), -1.42, .61, -3.55)
   trough.name = 'dough trough'
 
   said('shop-dough-trough')

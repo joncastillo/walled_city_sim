@@ -22,7 +22,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // ---- the things handled ----
   const TOP = .877
   const PAPER = v(.7, TOP, -2.07), STOCK = [v(.56, TOP, -1.8), v(.76, TOP, -1.76)], PILE = [v(.55, TOP, -2.5), v(.74, TOP, -2.52)]
-  const TRAY_HOME = v(-1.2, .9, -3.55), LOW = v(-1.45, .5, -3.95)
+  const TRAY_HOME = v(-1.2, .72, -3.55), LOW = v(-1.45, .42, -3.83)
   const nests = [0, 1, 2, 3].map(() => make(props.nest()))
   const treat = make(new T.Group().add(props.nest()))
   treat.children[0].scale.setScalar(.42)
@@ -200,13 +200,26 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('maker', LOOP, ...hover)
 
   // The helper: lifts and shakes strands at the trough, then takes up the tray.
-  const TROUGH = v(-1.42, .9, -3.55)
+  const TROUGH = v(-1.42, .72, -3.55)
   const strands = (side: Side, y: number, dz = 0) => g(fixed(TROUGH, .08, y, (side === 'L' ? 1 : -1) * .11 + dz), [side === 'L' ? .15 : -.15, -.5, -1], [side === 'L' ? .5 : -.5, -1, 0], y > .1 ? .6 : .25)
   const toss = (from: number, to: number) => {
     for (let t = from, k = 0; t < to; t += .6, k++) at('helper', t, strands('L', k % 2 ? .1 : .01, k % 4 > 1 ? .04 : -.02), strands('R', k % 2 ? .02 : .09, k % 3 ? -.04 : .02))
   }
-  toss(0, 5.2)
-  at('helper', 6.0, strands('L', .02, .06), strands('R', .02, -.06))
+  toss(0, 2.4)
+  // Then winds a nest, her hands going round each other, and sets it by for drying.
+  const WIND = TROUGH.clone().add(v(.04, 0, 0)), SPARE = v(-1.4, TROUGH.y + .02, -3.27)
+  const wind = (side: Side) => g(() => {
+    const a = now * 6 + (side === 'L' ? 0 : Math.PI)
+    return WIND.clone().add(v(.075 * Math.sin(a), .17 + .04 * Math.cos(a), .09 * Math.cos(a)))
+  }, [side === 'L' ? .3 : -.3, -.5, -1], [side === 'L' ? 1 : -1, -.6, 0], .5)
+  const UPTO = WIND.clone().add(v(.1, 0, 0))
+  const holdNest = (side: Side, y: number, spot = SPARE) => g(fixed(spot, 0, y, side === 'L' ? .065 : -.065), [side === 'L' ? .2 : -.2, -.45, -1], [side === 'L' ? 1 : -1, -.3, 0], .5)
+  at('helper', 2.8, wind('L'), wind('R'))
+  at('helper', 5.2, wind('L'), wind('R'))
+  // Holds it up to judge it before she puts it down.
+  at('helper', 5.6, holdNest('L', .23, UPTO), holdNest('R', .23, UPTO))
+  at('helper', 6.1, holdNest('L', .23, UPTO), holdNest('R', .23, UPTO))
+  at('helper', 6.8, holdNest('L', .04), holdNest('R', .04))
   at('helper', 7.4, strands('L', .02, -.06), strands('R', .02, .06))
   // Wipes her hands on her front and looks about.
   at('helper', 9.0, g(own('helper', -.05, .72, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .05, .72, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
@@ -307,6 +320,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('child', 44.4, null, null)
   at('child', LOOP, null, null)
   for (const name of ['maker', 'helper', 'child'] as const) for (const side of ['L', 'R'] as const) tracks[name][side].sort((a, b) => a[0] - b[0])
+
+  // The nest she winds, and the one already drying that it joins.
+  const wound = make(props.nest()), dried = make(props.nest())
+  dried.position.copy(SPARE)
 
   // ---- where each thing is ----
   type Where = [number, T.Vector3 | [Name, Side | 'both'] | null]
@@ -453,6 +470,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
     gaze('helper', small, during(t, 8.6, 11) + during(t, 36.2, 40.4))
+    gaze('helper', WIND.clone().setY(1.05), during(t, 5.4, 6.4, .3))
+    helper.bones.head.rotation.z += .2 * during(t, 5.6, 6.3, .25)
     gaze('helper', small, during(t, 17.4, 19.6, .4))
     gaze('helper', him, during(t, 20.2, 22.4) + during(t, 26.4, 28.2))
     gaze('helper', MEET, during(t, 22.4, 23.9) + during(t, 25.4, 26.4, .4))
@@ -569,6 +588,15 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       const bands = packet.children[0].children, since = t - (i ? 16.4 : 4.4)
       bands[1].visible = since > 1.2
       bands[2].visible = since > 2.3
+    }
+    wound.visible = t > 2.6 && t < 6.9
+    if (wound.visible) {
+      const held = crew.worldToLocal(palmAt('helper', 'L')).add(crew.worldToLocal(palmAt('helper', 'R'))).multiplyScalar(.5)
+      held.y -= .04
+      // It fattens as she winds, and comes to rest on the one below.
+      wound.position.copy(WIND).setY(TROUGH.y + .045).lerp(held, ease((t - 2.8) / .4)).lerp(held, ease((t - 5.2) / .6)).lerp(SPARE, ease((t - 6.6) / .25))
+      wound.scale.setScalar(.35 + .65 * ease((t - 2.6) / 2.4))
+      wound.rotation.y = 4 * Math.min(t, 5.2)
     }
     // Strands hang from her fingers while she works the trough.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
