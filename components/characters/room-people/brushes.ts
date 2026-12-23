@@ -49,7 +49,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       const now = motion.apply(time, (now, left, right) => {
         const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
         const clock = time + phase
-        const busy = now.beat === 'thread' || now.beat === 'work' || now.beat === 'tap' && role !== 'a'
+        const busy = now.beat === 'thread' || now.beat === 'work' || (now.beat === 'tap' || now.beat === 'ease') && role !== 'a'
         if (busy && role === 'a') {
           // Draw a tuft through: down to the hole, pull up and out.
           const u = (clock * .8) % 1, pull = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
@@ -103,21 +103,24 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
         passed.rotation.set(beat === 'inspect' && role === 'b' ? -1 * ease(t / 1.5) + .9 * Math.sin(t * 1.4) * ease((t - 1.5) / .5) : 0, 0, 0)
       }
       // Each one's own work, in the left hand or waiting on the bench.
-      const working = role !== 'a' && (beat === 'thread' || beat === 'chat' || beat === 'tap' || beat === 'work' || role === 'c' && beat !== 'ease')
+      // Taken up and set down over half a second, never jumping.
+      const during = (from: string, to: string) => ease((at - start(from) - .7) / .5) * ease((start(to) + .7 - at) / .6)
+      const atEnds = (to: string, from: string) => Math.max(ease((start(to) + .7 - at) / .6), ease((at - start(from) - .7) / .5))
+      // The one trimming holds their own head until the other is handed to them, and again once it has gone.
+      const working = role === 'b' ? atEnds('give', 'takeBack') : role === 'c' ? 1 : 0
       if (role !== 'a') {
-        own.position.copy(working ? L : q.set(.12, .77, .36))
-        if (working) own.position.y += .025
-        own.rotation.set(0, 0, working ? .25 * Math.sin((time + phase) * .9) : 0)
+        own.position.set(.12, .77, .36).lerp(q.copy(L).add(new T.Vector3(0, .025, 0)), working)
+        own.rotation.set(0, 0, .25 * Math.sin((time + phase) * .9) * working)
       } else own.visible = false
-      const cutting = role !== 'a' && (beat === 'thread' || beat === 'work' || beat === 'tap')
-      shears.position.copy(cutting ? R : q.set(-.14, .76, .3))
-      shears.rotation.set(0, cutting ? -.9 : .4, 0)
+      const cutting = role === 'b' ? working : role === 'c' ? 1 - during('inspect', 'tap') : 0
+      shears.position.set(-.14, .76, .3).lerp(R, cutting)
+      shears.rotation.set(0, .4 - 1.3 * cutting, 0)
       shears.children.forEach((arm, i) => { arm.rotation.y = (i ? 1 : -1) * (.05 + .22 * Math.abs(Math.sin((time + phase) * 9)) * snip) })
       shears.visible = role !== 'a'
-      const tapping = role === 'a' && (beat === 'tap' || beat === 'inspect' && t > now.travel * .9)
+      const tapping = role === 'a' ? during('inspect', 'ease') : 0
       bundle.visible = role === 'a'
-      bundle.position.copy(tapping ? q.lerpVectors(L, R, .5) : q.set(.1, .78, .36))
-      bundle.rotation.set(0, 0, tapping ? 0 : Math.PI / 2)
+      bundle.position.set(.1, .78, .36).lerp(q.lerpVectors(L, R, .5), tapping)
+      bundle.rotation.set(0, 0, Math.PI / 2 * (1 - tapping))
     })
     return g
   }
