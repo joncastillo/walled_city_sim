@@ -125,7 +125,7 @@ function reveals(shell: T.Object3D) {
   `
   const plaster = weathered(skin('#7d8a72', 1), 'reveal', aged), stone = weathered(skin('#6d695c', .9), 'reveal-sill', aged)
   const low = 6.5, high = 7.75, deep = .085, lip = .075
-  for (const [along, from, to] of [['z', -1.68, -.88], ['z', .47, 2.17], ['x', -7.5, -6.3], ['x', -3.75, -2.55]] as const) {
+  for (const [along, from, to] of [['z', -1.68, -.88], ['z', .47, 2.17], ['x', -7.5, -6.3], ['x', -3.747, -2.55]] as const) {
     const block = (a: number, b: number, y0: number, y1: number, out: number, finish: T.Material) => {
       const shape = new T.BoxGeometry(along === 'x' ? b - a : out, y1 - y0, along === 'x' ? out : b - a)
       const uv = shape.attributes.uv, at = shape.attributes.position
