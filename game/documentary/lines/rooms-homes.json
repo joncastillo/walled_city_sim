@@ -1162,6 +1162,114 @@
   ]
  },
  {
+  "id": "room-switch",
+  "title": "Light switch",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A light switch screwed on the wall, with its wire running up to the ceiling in a thin pipe.",
+    "yue": "牆上面裝咗個燈掣，條電線穿住條幼喉一路上到天花板。",
+    "tl": "Switch ng ilaw na nakaturnilyo sa dingding, na ang kawad ay paakyat sa kisame sa loob ng manipis na tubo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The wiring was added long after the walls, one job at a time. So it runs on top of the wall, not inside it.",
+    "yue": "啲電線係起好幅牆好耐之後先至逐次逐次加上去，所以行喺牆面，唔係藏喺牆入面。",
+    "tl": "Matagal nang nakatayo ang mga dingding bago ikinabit ang mga kawad, paisa-isang trabaho. Kaya nasa ibabaw ito ng dingding, hindi sa loob.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ma says dry hands only. Everything in this building is a little damp, even the switches.",
+    "yue": "阿媽話隻手要乾先好掂。呢棟樓樣樣都有啲濕，連啲燈掣都係。",
+    "tl": "Sabi ni Nanay, tuyong kamay lang. Medyo mamasa-masa ang lahat sa gusaling ito, pati mga switch.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-halfcurtain",
+  "title": "Half curtain",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A cotton curtain across the lower half of the window.",
+    "yue": "一幅棉布簾，遮住窗口下面嗰一半。",
+    "tl": "Kurtinang koton na tumatakip sa ibabang kalahati ng bintana.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The bottom half hides the room. The top half still lets in what daylight there is.",
+    "yue": "下面一半遮住間房，上面一半仍然透到少少日光入嚟。",
+    "tl": "Tinatakpan ng ibabang kalahati ang kuwarto. Pinapapasok pa rin ng itaas na kalahati ang kaunting liwanag ng araw.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "From the other side you only see the tops of heads. I can tell who it is by the hair.",
+    "yue": "喺另一邊望過嚟，淨係見到啲頭頂。我睇頭髮就認得係邊個。",
+    "tl": "Mula sa kabila, tuktok lang ng ulo ang makikita. Nakikilala ko kung sino sa buhok pa lang.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-floor",
+  "title": "Tiled floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Small square floor tiles, dark in the joints and worn where people walk.",
+    "yue": "地下鋪住細細塊嘅方形階磚，磚罅黑晒，行得多嘅位置都磨蝕咗。",
+    "tl": "Maliliit na parisukat na baldosa sa sahig, maitim ang mga dugtungan at gasgas kung saan dinadaanan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Floors in the City are seldom dry. Water drips from the pipes overhead, day and night.",
+    "yue": "城寨啲地下好少會乾。頭頂啲水喉日日夜夜都滴水。",
+    "tl": "Bihirang matuyo ang mga sahig sa City. Tumutulo ang tubig mula sa mga tubo sa itaas, araw at gabi.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I only step on the cracked ones. It takes me six hops to cross the room.",
+    "yue": "我淨係踩啲裂咗嘅磚。由呢邊跳去嗰邊要跳六下。",
+    "tl": "Sa mga basag lang ako tumatapak. Anim na lukso bago ko matawid ang kuwarto.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-ceiling",
+  "title": "Ceiling",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A low ceiling, stained brown by years of smoke and damp.",
+    "yue": "個天花板好矮，俾啲煙同濕氣燻到啡啡黃黃。",
+    "tl": "Mababang kisame, nangitim-kayumanggi sa ilang taon ng usok at halumigmig.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The buildings here went up as high as fourteen storeys, with no architect to draw them. My ceiling is somebody else's floor.",
+    "yue": "呢度啲樓起到成十四層高，一個則師都冇請過。我個天花板，就係人哋個地下。",
+    "tl": "Umabot sa labing-apat na palapag ang mga gusali rito, walang arkitektong gumuhit. Ang kisame ko ay sahig ng iba.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When the people upstairs drop something, we all look up and guess what it was.",
+    "yue": "樓上有人跌親嘢，我哋個個都擘大眼望上去，估吓係乜嘢。",
+    "tl": "Kapag may nahulog sa itaas, tumitingala kaming lahat at hinuhulaan kung ano iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "room-oven",
   "title": "Small oven",
   "lines": [

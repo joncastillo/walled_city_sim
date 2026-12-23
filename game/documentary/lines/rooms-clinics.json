@@ -876,6 +876,33 @@
   ]
  },
  {
+  "id": "room-trayforceps",
+  "title": "Tray of forceps",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A steel tray with long forceps laid side by side.",
+    "yue": "一個鋼盤，上面一支支長鉗排到齊一齊。",
+    "tl": "Bandehadong bakal na may mahahabang forceps na magkakatabi.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The handles are long so the surgeon's hands stay out of the way of the lamp.",
+    "yue": "啲鉗柄咁長，係等醫生對手唔會遮住盞燈啲光。",
+    "tl": "Mahaba ang mga hawakan para hindi maharangan ng kamay ng siruhano ang ilaw.",
+    "source": "view"
+   },
+   {
+    "expression": "hushed and serious",
+    "en": "I am not allowed past the door. I know the tray by its sound, steel on steel, very small.",
+    "yue": "阿媽唔准我入去。我淨係認得個盤啲聲，鋼掂鋼，好細聲。",
+    "tl": "Bawal akong lumampas sa pinto. Kilala ko ang bandehado sa tunog nito, bakal sa bakal, napakahina.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "room-screen",
   "title": "Folding screen",
   "lines": [
