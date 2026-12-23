@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { preserve } from './preserves'
 import { bakeliteTelephone } from '../../../../components/props/telephone/bakelite'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { wearMap } from '../../../../components/props/workshop-goods'
@@ -44,14 +45,11 @@ const merged = (to: T.Object3D, parts: T.BufferGeometry[], mat: T.Material) => a
 function jars(room: T.Group) {
   const glass = new T.MeshStandardMaterial({ color: '#cfdad4', roughness: .06, metalness: .1, transparent: true, opacity: .2, depthWrite: false })
   const lid = flat('#8e1a10', .38, .35)
-  for (const [x, z, r, h, fruit, name] of [[-.6, 1.93, .082, .2, '#5a2812', '話梅'], [-.79, 1.93, .082, .2, '#7a4a16', '陳皮'], [.38, 1.93, .056, .15, '#4d1c1a', '山楂']] as const) {
-    const y = .924, bits: T.BufferGeometry[] = []
-    for (let i = 0; i < 90; i++) {
-      const a = rnd() * 6.28, d = Math.sqrt(rnd()) * (r - .017)
-      bits.push(new T.IcosahedronGeometry(.012 + rnd() * .005, 0).scale(1, .7, 1).rotateY(rnd() * 3).translate(x + Math.cos(a) * d, y + .012 + i / 90 * h * .68 + rnd() * .006, z + Math.sin(a) * d))
-    }
-    const from = room.children.length
-    merged(room, bits, flat(fruit, .35))
+  for (const [x, z, r, h, kind, name] of [[-.6, 1.93, .082, .2, 'plum', '話梅'], [-.79, 1.93, .082, .2, 'peel', '陳皮'], [.38, 1.93, .056, .15, 'hawthorn', '山楂']] as const) {
+    const y = .924, from = room.children.length
+    const heap = preserve(kind, r - .004, h * .68, rnd)
+    heap.position.set(x, y, z)
+    room.add(heap)
     const body = [[0, 0], [r * .92, 0], [r, .015], [r, h * .84], [r * .72, h * .95], [r * .72, h]].map(([a, b]) => new T.Vector2(a, b))
     add(room, new T.LatheGeometry(body, 18), glass, x, y, z)
     const ribs: T.BufferGeometry[] = [new T.CylinderGeometry(r * .8, r * .8, .034, 20).translate(x, y + h + .014, z)]
@@ -62,7 +60,7 @@ function jars(room: T.Group) {
       words(g, name, 64, 50, 40, '#8c2014'); wear(g, 0, 0, 128, 96, 60)
     })
     add(room, new T.CylinderGeometry(r + .0015, r + .0015, h * .36, 12, 1, true, Math.PI - .65, 1.3), paint(label), x, y + h * .42, z)
-    for (const part of room.children.slice(from)) part.userData.doc = 'shop-jar-' + (name === '話梅' ? 'plum' : name === '陳皮' ? 'peel' : 'hawthorn')
+    for (const part of room.children.slice(from)) part.userData.doc = 'shop-jar-' + kind
   }
 }
 

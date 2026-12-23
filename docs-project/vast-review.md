@@ -9,3 +9,4 @@ No database login: every line below still needs its score, note and image record
 | shop-cigarette-cabinet | 75.0% | Verified, no change: six shelves of packs and header read well; glazing is faint |
 | shop-cold-drinks-card | 76.0% | No change: enamel card on the drinks cabinet is sharp and seated |
 | shop-wahsing-telephone | 80.0% | Replaced broken dial model with a modelled bakelite telephone (code committed in b5d005c) |
+| shop-jar-plum | 77.0% | Faceted gems replaced with heaped wrinkled salted plums |
