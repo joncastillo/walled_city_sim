@@ -32,6 +32,18 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'toilet-basin': [6, ({ add, stain, floor }) => {
+    for (const t of toilets) {
+      const z = t.north + .68, x = t.east - .065
+      add(new T.BoxGeometry(.012, .012, .03), '#54402e', x, floor + 1.28, z, .5)
+      const towel = new T.PlaneGeometry(.17, .34, 8, 8).rotateY(-Math.PI / 2), at = towel.attributes.position
+      for (let i = 0; i < at.count; i++) { const v = .17 - at.getY(i); at.setX(i, Math.sin(at.getZ(i) * 80) * .03 * v); at.setZ(i, at.getZ(i) * (.45 + v * 1.8)) }
+      towel.computeVertexNormals()
+      add(towel, '#c9b8a0', x - .012, floor + 1.11, z, .97)
+      add(new T.BoxGeometry(.05, .022, .075), '#c9a23c', t.east - .11, floor + .9, t.north + .16, .35)
+      stain(t.east - .054, floor + .55, t.north + .36, .3, .55, '#3a2e1c', '-x')
+    }
+  }],
   'stair-treads': [6, ({ add, floor }) => {
     const rise = (floorY(7) - floor) / 16
     for (let i = 0; i < 8; i++) for (let k = 0; k < 9; k++) {
