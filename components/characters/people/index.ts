@@ -95,6 +95,9 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
 }
 
 // Feet at the origin, facing -Z, in metres. Turn the bones to pose the body.
+const held = new T.Quaternion(), turn = new T.Quaternion(), above = new T.Quaternion(), none = new T.Quaternion()
+const knuckles = new T.Vector3(), along = new T.Vector3()
+
 export function person(name: PersonName, clothes: Clothes = {}) {
   if (!source) throw Error('Call loadPeople before adding a person')
   const original = source.getObjectByName(name)!
@@ -171,6 +174,28 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     aim,
     model, bones, curl, head: bones.chin as T.Object3D,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
+    // Turn the wrist so the fingers wrap a rod lying along axis (in the world), and give the point in the world
+    // the rod should pass through. Call after reach, with the matrices up to date.
+    grip(side: Side, axis: T.Vector3, out: T.Vector3) {
+      const hand = bones[`hand${side}`]
+      hand.rotation.set(0, 0, 0)
+      hand.updateWorldMatrix(true, false)
+      hand.getWorldQuaternion(held)
+      knuckles.copy(curl[side]).applyQuaternion(held).normalize()
+      along.copy(axis).normalize()
+      if (knuckles.dot(along) < 0) along.negate()
+      turn.setFromUnitVectors(knuckles, along)
+      // No wrist goes further than this.
+      const angle = 2 * Math.acos(Math.min(1, Math.abs(turn.w)))
+      if (angle > 1.7) turn.slerp(none, 1 - 1.7 / angle)
+      hand.parent!.getWorldQuaternion(above).invert()
+      hand.quaternion.copy(above).multiply(turn).multiply(held)
+      hand.updateWorldMatrix(false, true)
+      // Just past the knuckles, on the side the fingers close towards.
+      out.set(curl[side].z, 0, -curl[side].x).multiplyScalar(.022)
+      out.y -= .085
+      return hand.localToWorld(out)
+    },
     // Zero is an open hand and one is a fist.
     close(side: Side, amount: number) {
       bones[`grip${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.15)
