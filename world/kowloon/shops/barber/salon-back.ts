@@ -15,6 +15,7 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { broom } from '../../../../components/household/broom'
 import { bareBulb, campBed, enamelMug, flask, hungSmock, slippers, wallSheet } from '../../../../components/household/rest-corner'
 import { stool } from '../../../../components/props/stool'
+import { carton } from '../../../../components/household/storeroom'
 import calendar from './prints/calendar.webp'
 
 const solid = (color: string, roughness = .7) => new T.MeshStandardMaterial({ color, roughness })
@@ -145,8 +146,14 @@ export function salonBack(g: T.Group, x: number, z: number) {
       const at = sx + (r() - .5) * .14
       rod(g, [at, 1.565, z + 4 + i * .11], [at, 1.68 + r() * .09, z + 4 + i * .11], .035, shopFinish('tinplate', .34, .6, ['#5f8fca', '#c8594c', '#f9f2dc'][i % 3], .3), 16)
     }
-    for (const [dz, high] of [[2.95, .32], [3.5, .26], [4.45, .3]]) box(g, [sx, .47 + high / 2, z + dz], [.34, high, .42], shopFinish('greyboard', .85, 0, '#c8a070', .5))
-    for (const dz of [3.2, 4.3]) box(g, [sx, .17, z + dz], [.34, .3, .5], shopFinish('greyboard', .85, 0, '#b89060', .5))
+    // Tied cartons of supplies, marked in brush characters: towels, shampoo, sundries. A little askew.
+    for (const [dz, high, label, high0, deep, askew] of [[2.95, .32, '\u{6bdb}\u{5dfe}', .47, .42, .05], [3.5, .26, '\u{6d17}\u{982d}\u{6c34}', .47, .42, -.07], [4.45, .3, '\u{96dc}\u{7269}', .47, .42, .03], [3.2, .3, '\u{96dc}\u{7269}', .02, .5, -.04], [4.3, .3, '\u{6bdb}\u{5dfe}', .02, .5, .06]] as const) {
+      // The label faces the room, to the west.
+      const box0 = carton(deep, high, .34, label)
+      box0.position.set(sx, high0, z + dz)
+      box0.rotation.y = -Math.PI / 2 + askew
+      g.add(box0)
+    }
   })
   // The rest of the storage room is where someone from the salon lies down between customers: a folding cot
   // along the washroom partition, with their flask, mug, smocks and slippers. Inferred.
