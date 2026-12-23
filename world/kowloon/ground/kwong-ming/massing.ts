@@ -3,7 +3,7 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { litWindow } from '../../../../components/architecture/lit-window'
 import { box, rod } from '../../../../engine/objects'
-import { sill, upperStructure } from './upper-face'
+import { parapet, sill, upperStructure } from './upper-face'
 import trace from '../../survey/trace.json'
 import { register } from '../../buildings/kwong-wing/site'
 
@@ -69,6 +69,7 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
       edge.rotation.y = Math.atan2(-dz, dx)
       g.add(edge)
       tag(box(edge, [length / 2, height + .21, .07], [length, .42, .14], wall), 'lane-upper-wall')
+      parapet(edge, length, height, Math.abs(a.x) <= 2 && Math.abs(b.x) <= 2, index * 7 + i)
       // Only dress elevations facing the playable street and its two roofs.
       if ((-3 - a.x) * dz + (a.z + 5) * dx <= 0 || length < 1.6) continue
       const bays = Math.floor(length / 1.6)

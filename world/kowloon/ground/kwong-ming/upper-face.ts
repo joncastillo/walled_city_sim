@@ -54,3 +54,24 @@ export function sill(edge: T.Group, x: number, y: number, close: boolean) {
   stain.rotation.y = Math.PI
   edge.add(tag(stain, 'lane-upper-sill'))
 }
+
+// The roof parapet: a proud coping, scuppers that stain the wall below, and a pipe rail on stubby posts.
+export function parapet(edge: T.Group, length: number, height: number, close: boolean, seed: number) {
+  tag(box(edge, [length / 2, height + .455, .055], [length + .02, .075, .21], '#9a9484'), 'lane-upper-wall')
+  tag(box(edge, [length / 2, height + .01, -.012], [length, .05, .03], '#4b453a'), 'lane-upper-wall')
+  if (!close) return
+  const r = random(660 + seed)
+  for (let x = .9; x < length - .3; x += 2.2 + r()) {
+    tag(rod(edge, [x, height + .06, .02], [x, height + .02, -.19], .04, '#5d4a3a', 8), 'lane-upper-wall')
+    const stain = new T.Mesh(new T.PlaneGeometry(.34, 1.5), streaks())
+    stain.position.set(x, height - .76, -.068)
+    stain.rotation.y = Math.PI
+    edge.add(tag(stain, 'lane-upper-wall'))
+  }
+  const posts = Math.max(1, Math.round(length / 1.1))
+  for (let k = 0; k <= posts; k++) {
+    const x = .04 + (length - .08) * k / posts
+    tag(rod(edge, [x, height + .48, .06], [x, height + 1.12, .06], .017, '#4a3a2c', 8), 'lane-upper-wall')
+  }
+  for (const y of [.82, 1.12]) tag(rod(edge, [.02, height + y, .06], [length - .02, height + y, .06], .014, '#574436', 8), 'lane-upper-wall')
+}
