@@ -82,7 +82,7 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
       model.updateMatrixWorld(true)
     },
     // The hands go where their tracks say; flare adds to how far the elbows go out.
-    arms(t: number, tracks: Record<Side, Track>, flare = 0) {
+    arms(t: number, tracks: Record<Side, Track>, flare = 0, also?: { side: Side, grasp: Grasp, weight: number }) {
       const r = self.root, person = who as Person, yaw = r[2]
       crew.getWorldQuaternion(crewTurn)
       for (const [side, c] of [['L', 17], ['R', 20]] as const) {
@@ -107,7 +107,14 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
         from.lerp(to, s)
         // A hand that travels lifts over what is in the way.
         from.y += Math.min(.07, far * .14) * Math.sin(Math.PI * s)
-        turn.slerp(turnB, s).premultiply(crewTurn)
+        turn.slerp(turnB, s)
+        // Something on top of the day, such as a wave to a passer-by.
+        if (also?.side === side && also.weight > 0) {
+          place(also.grasp, to, turnB)
+          from.lerp(to, also.weight)
+          turn.slerp(turnB, also.weight)
+        }
+        turn.premultiply(crewTurn)
         // The elbow goes out as the hand comes up.
         const out = .55 + .35 * ease((from.y - 1.1) / .3) + flare
         hand(bones, side, toWorld(from), turn, out)

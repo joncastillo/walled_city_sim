@@ -1,0 +1,211 @@
+// The cycle mechanic's round, one 48 s loop: he spins the rear wheel and listens for the rub, trues a spoke, stretches,
+// fetches his spanner from the counter, tightens the crank, turns the pedals by hand and wipes up. The body is an NVIDIA
+// MotionBricks take (tools-project/motion/mechanic-takes.py). Positions are in the shop's own metres.
+import * as T from 'three'
+import { person } from '../../../../components/characters/people'
+import type { Side } from '../../../../components/characters/people/skeleton'
+import { spanner } from '../../../../components/props/cycle-shop'
+import { rag } from '../../../../components/props/cycle-shop/goods'
+import { ease } from '../barber/salon-pose'
+import { actor, g, over, v, type Grasp, type Track } from '../../studies/shops/actor'
+import takes from './mechanic-takes.json'
+
+export const LOOP = 48
+const table = (takes as unknown as { mechanic: number[][] }).mechanic
+
+// Where the upturned bicycle's parts are.
+const REAR = v(.56, .63, 2.12), CRANK = v(.12, .68, 2.12), RADIUS = .32, THROW = .148
+
+// A bicycle is built as loose pieces. Gather those of one turning part about its axle, in the bicycle's own space.
+function gather(bike: T.Object3D, axle: T.Vector3, is: (p: T.Vector3, o: T.Mesh) => boolean) {
+  const part = new T.Group()
+  part.position.copy(axle)
+  for (const o of [...bike.children] as T.Mesh[]) if (is(o.position, o)) {
+    o.position.sub(axle)
+    part.add(o)
+  }
+  bike.add(part)
+  return part
+}
+
+export function cycleDay(room: T.Group) {
+  const crew = new T.Group()
+  crew.name = 'cycle-crew'
+  crew.userData.live = true
+  room.add(crew)
+  const self = person('elder', { top: '#a9b4b9', bottom: '#6f7377' })
+  self.model.userData.live = true
+  crew.add(self.model)
+  const mechanic = actor(crew, self, table)
+
+  const bike = room.getObjectByName('cycle-repair')!
+  crew.add(bike)
+  // The wheels' tyres, rims, spokes and hubs turn; the mudguards, a little wider, stay with the frame.
+  const wheels = [-.52, .52].map(x => gather(bike, v(x, .34, 0), (p, o) =>
+    Math.hypot(p.x - x, p.y - .34) < .002 && !((o.geometry as T.TorusGeometry).parameters?.radius > .33)))
+  const cranks = gather(bike, v(-.08, .29, 0), p => Math.abs(p.x + .08) < .05 && Math.abs(p.y - .29) < .16)
+  // The pedals hang level however the cranks stand.
+  const pedals = [-1, 1].map(s => {
+    const pieces = gather(cranks, v(0, s * THROW, 0), p => Math.abs(p.y - s * THROW) < .012 && s * p.z > .06)
+    return pieces
+  })
+
+  const COUNTER_TOP = .856
+  const tool = spanner(.19), cloth = rag('#7d6a58')
+  crew.add(tool, cloth)
+  const TOOL_HOME = v(-.99, COUNTER_TOP, 2.18), CLOTH_HOME = v(-1.02, COUNTER_TOP, 2.36)
+
+  const at = (p: T.Vector3, x = 0, y = 0, z = 0) => () => p.clone().add(v(x, y, z))
+  const own = mechanic.own
+  const L: Track = [], R: Track = []
+  const key = (t: number, left: Grasp, right: Grasp) => { L.push([t, left]); R.push([t, right]) }
+  // The left hand holds the chain stay, out of the wheel's way.
+  const stay = () => g(at(REAR, -.2, .06, .07), [.3, -.5, -1], [0, -1, .2], .8)
+  // The rear wheel's top, where a hand sends it round or brakes it.
+  const top = (dx: number, grip = .3) => over('R', at(REAR, dx, RADIUS + .012, .02), grip)
+  key(0, stay(), top(.02))
+  key(1.3, stay(), top(.12))
+  key(1.75, stay(), top(-.16))
+  key(2.3, stay(), g(own(.2, .9, -.24), [-.2, -.4, -1], [-1, 0, 0], .3))
+  // Hand on knee, ear to the wheel.
+  const knee = g(own(.17, .62, -.2), [0, -.8, -.6], [-.3, -.5, -.8], .4)
+  key(3.6, stay(), knee)
+  key(6.4, stay(), knee)
+  key(7.1, stay(), top(.1))
+  key(7.8, stay(), top(.0, .7))
+  // Truing: the right hand gives the spoke key short turns, the left pinches the rim.
+  const pinch = g(at(REAR, -.22, .2, .06), [.5, -.2, -1], [1, -.3, 0], .8)
+  for (let i = 0; i <= 8; i++) {
+    const a = i % 2 ? .5 : -.4
+    key(8.6 + i * .5, pinch, g(at(REAR, -.03, .2, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85))
+  }
+  key(13.1, stay(), top(.12))
+  key(13.55, stay(), top(-.16))
+  key(14.2, stay(), knee)
+  key(15.2, stay(), knee)
+  // Up: a wipe of the brow with the forearm, then both hands to the small of the back.
+  const raising = g(own(.27, 1.18, -.26), [-.6, .3, -.7], [-.5, -1, -.2], .25)
+  key(15.65, null, raising)
+  key(16.05, null, g(own(.14, 1.44, -.22), [-.9, .35, -.2], [0, -1, -.4], .2))
+  key(16.6, null, g(own(-.02, 1.47, -.22), [-.9, .3, -.2], [0, -1, -.4], .2))
+  key(17.05, null, raising)
+  const hip = (s: number) => g(own(s * .2, .97, .02), [-s * .1, -.8, -.6], [-s, -.2, 0], .3)
+  key(17.5, hip(-1), hip(1))
+  key(18.2, hip(-1), hip(1))
+  key(19.0, null, null)
+  key(20.8, null, null)
+  // The spanner comes off the counter, and goes to the crank.
+  key(21.5, null, over('R', at(TOOL_HOME, 0, .07), .4))
+  key(21.9, null, over('R', at(TOOL_HOME, 0, .035), .8))
+  key(22.8, null, g(own(.18, 1.02, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
+  key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
+  // Left hand on the frame; the right pulls the spanner round in strokes.
+  const brace = () => g(at(CRANK, -.2, .1, .08), [.2, -.5, -1], [0, -1, .1], .75)
+  const onNut = (a: number) => g(at(CRANK, .1 * Math.cos(a), .1 * Math.sin(a), .13), [-.4, -.5, -1], [-.3, -1, .2], .85)
+  key(26.6, brace(), onNut(.9))
+  for (let t = 27.2, i = 0; t < 34.6; i++, t += i % 2 ? .9 : .55) key(t, brace(), onNut(i % 2 ? .9 : .1))
+  key(35.2, brace(), onNut(.9))
+  // He turns the right pedal by hand and watches the back wheel run.
+  const PEDAL = { from: 36.6, to: 38.8 }
+  const turned = (t: number) => Math.PI * 4 * ease((t - PEDAL.from) / (PEDAL.to - PEDAL.from))
+  // The crank angle, from straight up; the near pedal is the one that was at the top.
+  const pedalAt = (t: number) => CRANK.clone().add(v(Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
+  const onPedal = (t: number) => over('R', () => pedalAt(t).add(v(0, .025, 0)), .7)
+  for (let t = 36.2; t <= 39.0; t += .1) key(t, brace(), onPedal(t))
+  key(40.0, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
+  // Spanner back, rag up, and he wipes his hands looking out at the lane.
+  key(41.2, null, over('R', at(TOOL_HOME, 0, .035), .8))
+  key(41.6, over('L', at(CLOTH_HOME, 0, .08), .4), over('R', at(TOOL_HOME, 0, .08), .3))
+  key(42.0, over('L', at(CLOTH_HOME, 0, .04), .8), over('R', at(CLOTH_HOME, -.02, .1, -.1), .3))
+  const wipeL = (d: number) => g(own(-.05 + d, 1.06 + d * .5, -.3), [.9, -.1, -.6], [.2, 1, 0], .7)
+  const wipeR = (d: number) => g(own(.05 + d, 1.09 - d * .5, -.31), [-.9, -.1, -.6], [-.2, -1, 0], .6)
+  for (let i = 0; i <= 2; i++) key(42.8 + i * .34, wipeL(i % 2 ? .03 : -.02), wipeR(i % 2 ? -.04 : .03))
+  // The rag goes back on the counter before he sets off.
+  const low = (s: number) => g(own(s * .22, 1.02, -.27), [-s * .2, -.5, -1], [-s * .4, -1, 0], .4)
+  key(44.6, over('L', at(CLOTH_HOME, 0, .1), .8), low(1))
+  key(44.95, over('L', at(CLOTH_HOME, 0, .04), .8), low(1))
+  key(45.45, low(-1), low(1))
+  key(46.2, null, null)
+  key(47.0, null, null)
+  key(LOOP, stay(), top(.02))
+  const tracks: Record<Side, Track> = { L, R }
+
+  // How fast the wheels and cranks go: the rear wheel coasts from each push until a hand stops it.
+  const speed = (t: number) => {
+    const coast = (from: number, stop: number, v0: number) => t < from || t > stop + .25 ? 0 :
+      v0 * ease((t - from) / .35) * Math.exp(-Math.max(0, t - from - .35) / 9) * (1 - ease((t - stop) / .25))
+    return coast(1.35, 7.55, 9) + coast(13.15, 14.9, 6) + (t > PEDAL.from ? (turned(t + .01) - turned(t)) * 100 * 2.2 * (t < PEDAL.to ? 1 : 0) : 0)
+      + coast(PEDAL.to, 41, 5)
+  }
+  const rolled = [0]
+  for (let i = 1; i <= LOOP * 30; i++) rolled.push(rolled[i - 1] + speed(i / 30) / 30)
+
+  const hold = (side: Side) => crew.worldToLocal(mechanic.palm(side))
+  const during = (t: number, from: number, to: number, soft = .6) => ease((t - from) / soft) * ease((to - t) / soft)
+
+  // greet: 0 to 1, how far he has turned to someone passing, at their point in the shop's metres.
+  function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
+    const t = ((time % LOOP) + LOOP) % LOOP
+    mechanic.stand(t, clock)
+    const free = 1 - during(t, 20.6, 46.6, .5)
+    const wave = g(own(.3, 1.45 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
+    mechanic.arms(t, tracks, 0, { side: 'R', grasp: wave, weight: greet * free })
+    // The bicycle: the wheels go round with the top running towards the front of the bike.
+    const i = Math.min(LOOP * 30 - 1, Math.floor(t * 30)), roll = rolled[i] + (rolled[i + 1] - rolled[i]) * (t * 30 - i)
+    wheels[0].rotation.z = -roll
+    // Cranks stand still where the hand leaves them: two whole turns bring them home.
+    cranks.rotation.z = turned(t)
+    for (const pedal of pedals) pedal.rotation.z = -cranks.rotation.z
+
+    // Where he looks.
+    mechanic.gaze(REAR.clone().setY(.9), during(t, -1, 3.4) + during(t, 6.8, 15.4) + during(t, 46.6, 49) + during(t, 39, 39.8, .3), .02)
+    if (t > 3.2 && t < 7) {
+      // Ear down to the wheel: the head lies over on one side.
+      mechanic.gaze(REAR, .8 * during(t, 3.2, 7))
+      self.bones.head.rotation.z = .32 * during(t, 3.4, 6.8, .8)
+    } else self.bones.head.rotation.z = 0
+    mechanic.gaze(TOOL_HOME, during(t, 20.4, 22.4) + during(t, 40.2, 42.2))
+    mechanic.gaze(CRANK, during(t, 25.6, 38.9))
+    mechanic.gaze(v(-.3, 1.3, -.5), during(t, 43, 45))
+    if (passer) mechanic.gaze(passer, greet * .9)
+    crew.updateMatrixWorld(true)
+
+    // The spanner and the rag: in his hand or on the counter.
+    const tooled = t >= 21.9 && t < 41.2
+    if (tooled) {
+      tool.position.copy(hold('R'))
+      // Its jaw points along his fingers, on the nut towards the axle.
+      const nut = t > 26.4 && t < 35.4 ? CRANK.clone().add(v(0, 0, .09)) : null
+      const along = nut ? nut.sub(tool.position) : self.bones.handR.localToWorld(v(0, -.16, 0)).sub(self.bones.handR.getWorldPosition(v())).applyQuaternion(crew.getWorldQuaternion(new T.Quaternion()).invert())
+      tool.quaternion.setFromUnitVectors(v(1, 0, 0), along.normalize())
+      tool.position.addScaledVector(along, .06)
+    } else {
+      tool.position.copy(TOOL_HOME)
+      tool.rotation.set(0, -.4, 0)
+    }
+    const ragged = t >= 42 && t < 44.95
+    if (ragged) cloth.position.copy(hold('L')).add(hold('R')).multiplyScalar(.5).y -= .025
+    else cloth.position.copy(CLOTH_HOME)
+    cloth.scale.setScalar(ragged ? .6 : 1)
+  }
+
+  seek(0)
+  let time = 0, greet = 0, waited = 0
+  const eye = new T.Vector3()
+  crew.userData.day = {
+    duration: LOOP,
+    seek: (t: number) => { seek(t); return 'loop ' + (((t % LOOP) + LOOP) % LOOP).toFixed(1) },
+    // at is the player, in the world.
+    update(clock: number, dt: number, at: T.Vector3) {
+      crew.worldToLocal(eye.copy(at))
+      const near = Math.hypot(eye.x - mechanic.root[0], eye.z - mechanic.root[1]) < 2.4
+      waited = near ? waited + dt : 0
+      // A look up and a wave as they arrive, then back to work.
+      greet = T.MathUtils.damp(greet, near && waited < 2.2 ? 1 : 0, 6, dt)
+      time += Math.min(.1, dt)
+      self.update(clock, dt)
+      seek(time, clock, greet, eye.clone().setY(eye.y || 1.4))
+    },
+  }
+  return crew
+}
