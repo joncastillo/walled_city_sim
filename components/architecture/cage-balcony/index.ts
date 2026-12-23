@@ -93,6 +93,19 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
         for (let dx = -w / 2 - .08; dx < w / 2 + .08; dx += .055) { const len = .07 + r() * .09; at('front', pick(['#2a241f', '#3a3029', '#4a3626']), dx, sill + h + .12 - len / 2, .2, .045, len, .03) }
         at('front', '#1a1714', 0, sill + h + .03, .019, w + .1, .1, .006)
       }
+      if (!low) {
+        // Concrete jambs and a drip sill give the opening depth, and one casement hangs open on its stay.
+        for (const s of [-1, 1]) at('front', '#8d877a', s * (w / 2 + .055), sill + h / 2, .06, .07, h + .08, .12)
+        at('front', '#9a9486', 0, sill - .025, .12, w + .22, .05, .2)
+        for (let i = 0; i < 9; i++) { const sh = .08 + r() * r() * .3; at('front', pick(['#5a5347', '#6b4a30']), (r() - .5) * w, sill - .05 - sh / 2, .222, .012 + r() * .03, sh, .002) }
+        if (r() < .4) {
+          const side = r() < .5 ? -1 : 1, leaf = w / panes, open = .5 + r() * .5, hx = x + side * w / 2
+          const cx = hx - side * Math.cos(open) * leaf / 2, cz = wall - .06 - Math.sin(open) * leaf / 2
+          put('front', '#4d6068', cx, y + sill + h / 2, cz, leaf - .03, h - .06, .008, 0, -side * open)
+          for (const py of [.02, h / 2, h - .02]) put('front', frame, cx, y + sill + py, cz, leaf, .03, .028, 0, -side * open)
+          for (const e of [-1, 1]) put('front', frame, cx + e * Math.cos(open) * leaf / 2, y + sill + h / 2, cz + e * side * -side * Math.sin(open) * leaf / 2 * side, .028, h, .028, 0, -side * open)
+        }
+      }
       const panel = pick(['#93bdae', '#93bdae', '#93bdae', '#93bdae', '#a8603c', '#c2b7a0', '#8f9a92', '#b6a06a'])
       at('front', panel, 0, sill - .34, .05, w + .1, .56, .1)
       if (!low) {
