@@ -104,6 +104,6 @@ export function platedBell() {
       }
     }
   })
-  shell = new T.MeshPhongMaterial({ map, specular: '#c5bda8', shininess: 33 })
+  shell = new T.MeshPhongMaterial({ map, specular: '#928b79', shininess: 33 })
   return shell
 }
