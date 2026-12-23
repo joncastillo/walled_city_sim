@@ -68,7 +68,7 @@ def plank(x, y, z, w, h, d, finish):
     return common.mesh('plank', v, f, [[(v[i][0] + v[i][2], v[i][1] + v[i][2]) for i in q] for q in f], finish, False)
 
 
-def folded(x, y, back, front, w, h, finish, r, turn=0.0):
+def folded(x, y, back, front, w, h, finish, r, turn=0.0, rough=0.0):
     """A length folded in three: the front shows two rounded folds with the dark seam between, the sides show the leaves,
     and nothing lies quite square."""
     phase = r.uniform(0, TAU)
@@ -77,7 +77,7 @@ def folded(x, y, back, front, w, h, finish, r, turn=0.0):
     for base in (0.0, half):  # two bellies, one above the other
         side += [(front - h * .45 + math.sin(a) * h * .4 * (1 if base == 0 else .85), base + half * (1 - math.cos(a)) / 2) for a in (math.pi * k / 6 for k in range(1, 7))]
     side += [(back * .5 + front * .5, h + .004), (back, h)]
-    steps, rows = 10, []
+    steps, rows = 10 + int(rough * 18), []
     c, s = math.cos(turn), math.sin(turn)
     for j in range(steps + 1):
         u = j / steps - .5
@@ -86,7 +86,12 @@ def folded(x, y, back, front, w, h, finish, r, turn=0.0):
         for d, lift in side:
             wave = .0035 * math.sin(u * 9 + phase + d * 17) + .002 * math.sin(u * 23 + phase * 2 + lift * 90)
             px, pz = u * w * (1 + .02 * math.sin(lift * 120 + phase)), d - (back + front) / 2 + wave
-            row.append((x + px * c + pz * s, y + lift * droop + wave * .6 * (lift > 0), (back + front) / 2 - px * s + pz * c))
+            up = 0.0
+            if rough:  # a handled piece: the fold wanders, one corner has crept out and the top is rumpled
+                near = max(0, (d - back) / max(.001, front - back))
+                pz += rough * (.02 * noise.noise(Vector((u * 5, lift * 25, phase))) + .022 * max(0, u * math.cos(phase) * 2) ** 2) * near
+                up = rough * .012 * noise.noise(Vector((u * 7, d * 14, phase + 3))) * (lift / h) - rough * .011 * max(0, near - .8) * 5 * max(0, noise.noise(Vector((u * 3, 1, phase))))
+            row.append((x + px * c + pz * s, y + lift * droop + wave * .6 * (lift > 0) + up, (back + front) / 2 - px * s + pz * c))
         rows.append(row)
     sheet(rows, finish, closed=True)
     # The sides: the leaves seen edge-on.
@@ -180,10 +185,43 @@ def stackshelf():
     r = random.Random(19)
     for x in (-.42, 0, .42):
         plank(x, .95, .18, .028, 1.9, .34, timber())
-    for z in (.08, .42, .76, 1.1, 1.44, 1.78):
+    string, ticket = plain('cotton-string', '#8a7a58', .9), plain('paper-ticket', '#d9cfae', .9)
+    for k, z in enumerate((.08, .42, .76, 1.1, 1.44, 1.78)):
         plank(0, z, .18, .87, .022, .345, timber())
-        for x in (-.21, .21):
-            pile(x, z + .012, .035, .325, .355, r.randint(3, 6) if z < 1.7 else r.randint(1, 3), r, .042)
+        for side, x in enumerate((-.21, .21)):
+            y = z + .012
+            if (k, side) in ((1, 1), (4, 0)):  # short ends rolled and stuffed in
+                for i, (dx, up, rad) in enumerate(((-.12, 0, .062), (.01, 0, .048), (.115, 0, .056), (-.055, .095, .044), (.062, .082, .04))):
+                    roll((x + dx, y + rad + up, .03), (x + dx + r.uniform(-.03, .03), y + rad + up, r.uniform(.28, .35)), rad, cloth(r.choice(FABRICS)), r, i == 2)
+                continue
+            count = r.randint(3, 6) if z < 1.7 else r.randint(1, 3)
+            slide = r.uniform(-.008, .008)
+            for i in range(count):
+                h = .042 * r.uniform(.6, 1.45)
+                wide = .355 * r.uniform(.8, 1.0)
+                fabric = cloth(r.choice(FABRICS))
+                px = x + slide * i + r.uniform(-.016, .016) * (wide < .34)
+                front = .325 + r.uniform(-.055, .02)
+                if y + h > z + .32:
+                    break
+                folded(px, y, .035, front, wide, h, fabric, r, r.uniform(-.09, .09), r.uniform(.5, 1.4))
+                if (i == 0 and r.random() < .45) or (k, side, i) == (3, 0, 2):  # a layer come undone, over the lip
+                    tx, tw, drop = px + r.uniform(-.08, .05), r.uniform(.07, .14), r.uniform(.06, .17)
+                    lip = .357
+                    rows = []
+                    for j in range(13):
+                        t = j / 12
+                        pz = front - .05 + min(1, t * 2.4) * (lip - front + .05)
+                        py = y + h * .35 if pz < lip - .012 else y + h * .35 - max(0, t - .4) / .6 * drop - .004
+                        rows.append([(tx + tw * (m / 6 - .5) * (1 - .35 * t * t) + .014 * math.sin(t * 7 + m) * t, py + .006 * math.sin(m * 2 + t * 5), pz + .012 * math.sin(m * 1.7 + 1) * t) for m in range(7)])
+                    sheet(rows, fabric)
+                    tube(rows[-1], .0022, fabric, 5)
+                y += h + .001
+                if i == count - 1 and (k + side) % 3 == 0:  # a tied parcel of work, ticketed
+                    for dx in (-.07, .08):
+                        tube([(px + dx, z + .014, front + .004), (px + dx, y + .004, front + .002), (px + dx, y + .006, .05)], .0022, string, 4)
+                    tube([(px + .08, y, front + .004), (px + .1, y - .06, front + .024)], .001, string, 3)
+                    plank(px + .1, y - .085, front + .024, .036, .05, .002, ticket)
 
 
 def roll(a, b, radius, finish, r, tail=False, bow=0.0):

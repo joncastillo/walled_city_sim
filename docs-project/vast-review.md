@@ -231,3 +231,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-sacks | 85.0% | code-built slumped sacks, one tied with a tag and one open and overflowing, oversewn seams, spilled offcuts, dirty jute; replaces the untracked draft shape; DB record pending |
 | b1-3f-sewing-sewbench | 86.0% | tumbled ragged offcuts with strays on floor and shelf, rolled and looping tape measure with ticks, spools, scissors, worn top; DB record pending |
 | b1-3f-sewing-spoolrack | 86.0% | cones of unlike sizes and use, stacked reels, a fallen one and an empty peg, loose ends; boards stood off the curtain and hung on forged straps from coach screws; own module; DB record pending |
+| b1-3f-sewing-stackshelf | 85.0% | handled folds of unlike thickness with crept corners, two bays of rolled ends, layers trailing over the lips, tied and ticketed parcels; DB record pending |
