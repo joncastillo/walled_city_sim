@@ -453,8 +453,9 @@ const modelled = (name: string, draw: () => T.Object3D = () => new T.Group(), ro
     const own = (o.material as T.MeshStandardMaterial).clone()
     // Not in the light bake: a little of their own colour stands in for the passage lamps on the walls behind.
     own.emissive.set('#ffffff').multiplyScalar(.14)
-    if (!own.map) own.emissive.multiply(own.color)
-    own.emissiveMap = own.map
+    // As in light(): a library surface's picture only shades the part's own colour.
+    if (!own.map || own.userData.textured) own.emissive.multiply(own.color)
+    own.emissiveMap = own.userData.textured ? null : own.map
     o.material = own
   })
   return g

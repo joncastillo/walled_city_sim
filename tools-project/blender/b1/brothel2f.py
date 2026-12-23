@@ -704,7 +704,7 @@ def booth(w, d, door_from, door_to, latticed):
             fold = .022 * spread * math.sin((u - .5) * 34 + math.sin(down * 5)) ** 2
             return (hx + x, hy - down * .8 - .012 * math.sin(u * 17) * down, hz + .004 + fold + .012 * math.sin(math.pi * u))
         grid(cloth, 30, 22, robe, lambda u, v: (u * .8, v * 1.7))
-        tube([cloth(.5 + .1 * math.sin(i / 20 * math.pi), i / 20) for i in range(3, 19)], .012, mat('sash', '#e8c566', .8), 6)
+        tube([cloth(.5 + .1 * math.sin(i / 20 * math.pi), i / 20) for i in range(3, 19)], .012, mat('sash', '#a9742c', .8), 6)
 
 
 # ---------------------------------------------------------------- partitions, in room coordinates
@@ -727,7 +727,7 @@ def curtain(x, z, facing, width, left):
              .0022, brass(), 4, False)
     tie = [(x + s * (.012 + .062 + .066 * math.cos(k / 20 * TAU)), 1.02 + .012 * math.sin(k / 20 * TAU * 2), z + facing * (.014 + .034 * math.sin(k / 20 * TAU)))
            for k in range(21)]
-    tube(tie, .008, mat('sash', '#e8c566', .8), 6, False)
+    tube(tie, .008, mat('sash', '#a9742c', .8), 6, False)
     tube([at(i / 24, .02) for i in range(25)], .007, mat('hem', '#4e1826', .95), 5, False)
 
 
@@ -738,8 +738,14 @@ def partitions():
     for x0, x1, z0, z1, facing, left in doors:
         mid, deep = (z0 + z1) / 2, z1 - z0 + .034
         for x, s in ((x0, 1), (x1, -1)):
-            block((x + s * .016, head / 2, mid), (.032, head, deep), dark(), .006, grime=g)
-            block((x + s * .024, head / 2, mid), (.012, head, deep + .014), wood(), .004, grime=g)
+            block((x + s * .016, head / 2, mid), (.032, head, deep), dark(), .006, .3, grime=g)
+            block((x + s * .024, head / 2, mid), (.012, head, deep + .014), wood(), .004, .3, grime=g)
+            # Planted beads along both arrises and the nails that hold them, on the passage face.
+            proud = mid + facing * (deep / 2 + .009)
+            for off in (.004, .028):
+                tube([(x + s * off, .02, proud), (x + s * off, head - .045, proud)], .0042, wood(), 8, grime=g)
+            for k in range(7):
+                lathe((x + s * .016, .14 + k * .3 + .02 * math.sin(k * 2.3 + x), proud - .003), [(0, 0), (.0046, .002), (0, .005)], iron(), 8)
         block(((x0 + x1) / 2, head - .02, mid), (x1 - x0, .04, deep), dark(), .006, along='x')
         block(((x0 + x1) / 2, head + .012, mid), (x1 - x0 + .12, .045, deep + .012), wood(), .01, along='x')
         block(((x0 + x1) / 2, .006, mid), (x1 - x0 - .06, .012, deep - .02), dark(), .003, along='x')
