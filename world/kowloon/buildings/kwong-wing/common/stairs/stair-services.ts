@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../../../engine/objects'
 import { bikePaint, bikeSteel } from '../../../../../../materials/shop-metal'
 import { aged } from '../../../../../../materials/oxidation'
+import { tag } from '../../../../../../engine/tag'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { door, floorY, landingHood, lot, stair } from '../../plan'
@@ -163,7 +164,7 @@ function screen(g:T.Group, x:number, z:number, base:number, h:number) {
   const mesh = new T.MeshStandardMaterial({map:net,emissiveMap:net,emissive:'#ffe7aa',emissiveIntensity:.72})
   box(face,[0,top+.17,.026],[.89,.31,.02],mesh)
   box(face,[.226,top*.835,.026],[.423,top*.33,.02],mesh)
-  box(face,[.225,top*.505,.055],[.297,.19,.004],houseNotice()).rotation.z=.034
+  tag(box(face,[.225,top*.505,.055],[.297,.19,.004],houseNotice()),'wing-stair-notice').rotation.z=.034
 }
 
 function houseNotice() {

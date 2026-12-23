@@ -64,7 +64,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   model.updateMatrixWorld(true)
   const sole = bones.ankleL.getWorldPosition(v()).y + .012
   const hipWidth = Math.abs(bones.hipL.position.x), thighDrop = bones.hipL.position.y
-  const reachLeg = (bones.kneeL.position.length() + bones.ankleL.position.length()) * .985
+  const reachLeg = (bones.kneeL.position.length() + bones.ankleL.position.length()) * .968
 
   const client = customer()
   const seat = at(places.client[0], .008, places.client[1])
@@ -159,18 +159,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
 
   // 1. Take rollers from the tray at his side and wind them on, the comb waiting in the other hand.
   const together = { R: own(.04, 1.1, -.26), L: own(-.04, 1.1, -.26), nod: -.3 }
-  const take = { turn: -.8, lean: -.2, nod: -.35, look: -.25, R: nudge(fixed(tray), 0, .04, .03) }
+  const take = { turn: -.92, lean: -.2, nod: -.35, look: -.25, R: nudge(fixed(tray), 0, .04, .03) }
   const work = { turn: 0, lean: -.2, nod: -.3, look: 0, hip: .015, tilt: .12, wristR: -.15, wristL: -.2 }
   const crown = head(.03, .25, .05), side = head(.11, .17, .03)
   act('set curlers', 'home', 11.6, [
     [.8, together],
     [.95, { holdL: 'comb', holdR: null }],
-    [2.1, { ...take, L: ready.L, gripR: .7 }],
+    [2.1, { ...take, L: own(0, 1.1, -.27), gripR: .7 }],
     [2.35, { holdR: 'curler' }],
     [3.7, { ...work, R: side, L: crown, gripL: .6 }],
     [4.7, { R: nudge(side, 0, .03, 0), L: nudge(crown, 0, -.015, 0) }],
     [4.9, { holdR: null }],
-    [6.5, { ...take, L: ready.L }],
+    [6.5, { ...take, L: own(0, 1.1, -.27) }],
     [6.75, { holdR: 'curler' }],
     [8.1, { ...work, R: side, L: crown }],
     [9.1, { R: nudge(side, -.02, -.02, 0) }],
@@ -188,7 +188,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // Down through the lock, then gently back up.
       const u = (t * .55) % 1, here = pose.R
       const stroke = u < .66 ? ease(u / .66) : 1 - ease((u - .66) / .34)
-      pose.R = () => here().clone().add(v(0, (.02 - .11 * stroke) * w, .03 * Math.sin(stroke * Math.PI) * w))
+      pose.R = () => here().clone().add(v(0, (.04 - .15 * stroke) * w, .045 * Math.sin(stroke * Math.PI) * w))
     },
   })
   const chest = own(-.02, 1.27, -.19)
@@ -215,12 +215,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       R: own(.3, 1.34, -.2), L: own(-.02, 1.33, -.27), wristR: -.8, wristL: -.65 }],
     [2.8, { look: -.7, tilt: -.16, L: own(-.3, 1.3, -.2), wristL: .3, smile: .9 }],
     [4.2, { tilt: .08 }],
-  ])
+  ], {
+    wave(t, pose, w) {
+      // A pleased little nod, then another look from the other side.
+      pose.nod += .09 * Math.sin(t * 5.5) * w * ease(1 - Math.abs(t - 3.5) / .8)
+      pose.hip += .018 * Math.sin(t * 1.6) * w
+    },
+  })
   // 3. Round behind the chair to trim the hair at the nape.
   act('take the scissors', 'home', 3.6, [
     [.8, together],
     [.95, { holdL: 'comb', holdR: null }],
-    [2.2, { turn: -.75, lean: -.18, nod: -.35, R: nudge(fixed(tray), 0, .035, .02), L: ready.L, gripR: .65 }],
+    [2.2, { turn: -.92, lean: -.18, nod: -.35, R: nudge(fixed(tray), 0, .035, .02), L: own(0, 1.1, -.27), gripR: .65 }],
     [2.4, { holdR: 'scissors' }],
   ])
   walk('behind', 'bow')
@@ -237,13 +243,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // Snips in bunches, with the comb lifting the hair between them.
       const snip = Math.max(0, Math.sin(t * 9)) * (Math.sin(t * 1.9) > -.2 ? 1 : 0)
       const right = pose.R
-      pose.gripR = pose.gripR - .25 * snip * w
+      pose.gripR = pose.gripR - .4 * snip * w
+      const left = pose.L, lift = Math.max(0, Math.sin(t * 1.9 + 2)) ** 2
+      pose.L = () => left().clone().add(v(0, .035 * lift * w, .012 * lift * w))
       pose.R = () => right().clone().add(v(.012 * Math.sin(t * 9) * w, .007 * Math.sin(t * 1.9) * w, 0))
     },
   })
   walk('home', 'watch')
   act('put the scissors back', 'home', 3.6, [
-    [1.3, { turn: -.75, lean: -.18, nod: -.35, R: nudge(fixed(tray), 0, .035, .02), L: ready.L }],
+    [1.3, { turn: -.92, lean: -.18, nod: -.35, R: nudge(fixed(tray), 0, .035, .02), L: own(0, 1.1, -.27) }],
     [1.5, { holdR: null }],
     [2.6, together],
     [2.75, { holdR: 'comb', holdL: null }],
@@ -268,7 +276,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [1.4, { lean: -.1, nod: -.24, R: mist, L: own(-.19, 1.0, -.02), gripL: .15, gripR: .6, wristL: .2, hip: .06, tilt: -.13 }],
     [3.4, { R: nudge(mist, .0, .035, -.09) }],
     [5.4, { R: nudge(mist, .0, -.02, .09), tilt: .14, smile: .5 }],
-  ], { wave(t, pose) { pose.gripR = pose.gripR + .2 * Math.max(0, Math.sin(t * 6.5)) } })
+  ], {
+    wave(t, pose, w) {
+      // Squeeze in little bursts, playing the mist across the rollers.
+      const right = pose.R
+      pose.gripR = pose.gripR + .3 * Math.max(0, Math.sin(t * 6.5)) * w
+      pose.R = () => right().clone().add(v(.06 * Math.sin(t * 1.7) * w, .012 * Math.sin(t * 6.5) * w, 0))
+    },
+  })
   walk('counter', 'read')
   const cup = fixed(teaAt)
   act('lotion back, a sip of tea, comb up', 'counter', 9.6, [
@@ -287,14 +302,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   ], { client: 'read' })
   walk('home')
   act('fan himself and rest', 'home', 7, [
-    [1.2, { R: own(.2, 1.36, -.24), L: own(-.19, 1.0, -.02), lean: .04, nod: .05, hip: .065, tilt: .18, wristL: .2, wristR: -.2,
+    [1.2, { L: own(-.19, 1.36, -.24), R: own(.19, 1.0, -.02), lean: .04, nod: .05, hip: -.055, tilt: -.18, wristR: .2, wristL: -.2,
       look: .3, brows: .45, smile: .2, gripR: .2, gripL: .2 }],
     [4.6, { look: -.25, tilt: -.1 }],
-    [5.8, { R: own(.22, 1.12, -.2), wristR: -.6 }],
+    [5.8, { L: own(-.2, 1.1, -.2), wristL: -.6 }],
   ], {
     wave(t, pose) {
       // A loose wrist for a fan.
-      if (t > 1.2 && t < 4.6) pose.wristR += .65 * Math.sin(t * 11) * Math.min(1, (t - 1.2) * 3, (4.6 - t) * 3)
+      if (t > 1.2 && t < 4.6) pose.wristL += .65 * Math.sin(t * 11) * Math.min(1, (t - 1.2) * 3, (4.6 - t) * 3) * (.7 + .3 * Math.sin(t * 2.3))
     },
   })
   // 5. Put the comb in his pocket, fetch the broom and sweep the cuttings behind the chair.
@@ -318,7 +333,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const push = u < .68 ? ease(u / .68) : 1 - ease((u - .68) / .32)
     const lift = u < .68 ? 0 : .045 * Math.sin(Math.PI * (u - .68) / .32)
     const reach = [-.66, -.6, -.7, -.62, -.66][n % 5]
-    const foot = model.localToWorld(v(.2 - .38 * push, .004 + lift, reach + .06 * push))
+    const foot = model.localToWorld(v(.25 - .5 * push, .004 + lift, reach + .06 * push))
     const top = model.localToWorld(v(.1 - .08 * push, 1.08 + .01 * push, -.25))
     return { foot, top }
   }
@@ -327,7 +342,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     name: 'sweep', station: 'sweep', seconds: 12, client: 'read', holdR: [[0, 'broom']], holdL: [[0, null]], broom: sweeps,
     pose(t) {
       const w = ease(t / 1.2) * ease((12 - t) / 1.2), u = (t % 2.1) / 2.1
-      return { ...carry, ...grips(() => sweeps(t)), lean: -.04 - .2 * w, nod: -.1 - .3 * w,
+      return { ...carry, ...grips(() => sweeps(t)), gripR: 1, gripL: 1, hip: ready.hip + .05 * w * Math.sin(Math.PI * 2 * (t / 2.1 - .25)), lean: -.04 - .2 * w, nod: -.1 - .3 * w,
         turn: w * .22 * (u < .68 ? ease(u / .68) * 2 - 1 : 1 - ease((u - .68) / .32) * 2), look: 0, crouch: .025 * w }
     },
   })
@@ -426,6 +441,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     else {
       // Arms hang and swing against the legs, easing out of and back into the ready pose.
       const hang = { R: own(.22, .77, -.03 - .4 * left), L: own(-.22, .77, -.03 - .4 * right) }
+      const carry1 = own(.25, 1.07, -.15), float = own(-.25, 1.05, -.1 - .14 * left)
       // Hips sway over each step and one hand floats.
       const sway = (left - right) * stride
       pose = { ...ready, nod: .03, lean: -.02, gripR: beat.holdR[0][1] ? .7 : .25, gripL: beat.holdL[0][1] ? .7 : .2,
@@ -434,7 +450,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       for (const hand of ['R', 'L'] as const) {
         // A tool is carried high in the right hand.
         const up = ready[hand]
-        const down = hand === 'L' && !beat.holdL[0][1] ? own(-.26, 1.06, -.14 - .12 * left) : hand === 'R' && beat.holdR[0][1] ? own(.26, 1.15, -.16) : hang[hand]
+        const down = hand === 'L' && !beat.holdL[0][1] ? float : hand === 'R' && beat.holdR[0][1] ? carry1 : hang[hand]
         // A bottle is carried up in front, not swung.
         const keep = hand === 'R' && beat.holdR[0][1] === 'spray'
         if (!keep) pose[hand] = () => up().clone().lerp(down(), stride)
@@ -455,12 +471,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const breath = Math.sin(clock * 1.5) * quiet
     bones.hips.position.set(pose.hip, hipHeight + bob - pose.crouch, -.16 * Math.min(0, pose.lean))
     bones.hips.position.y -= sink
-    bones.torso.rotation.set(pose.lean + breath * .006, pose.turn, -1.3 * pose.hip + .012 * Math.sin(clock * .37) * quiet)
+    // A twist is shared between hips and chest so the waist is not wrung.
+    bones.hips.rotation.y = .35 * pose.turn
+    bones.torso.rotation.set(pose.lean + breath * .006, .65 * pose.turn, -1.3 * pose.hip + .012 * Math.sin(clock * .37) * quiet)
     model.updateMatrixWorld(true)
     plant(bones, 'L', ankleL, yaw)
     plant(bones, 'R', ankleR, yaw)
     // Looking at someone takes over from the work.
-    const soon = beat.pose ? beat.pose(Math.min(beat.seconds, t + .28)) : pose
+    // The lead grows from nothing at the start of an action, or the head would snap.
+    const soon = beat.pose ? beat.pose(Math.min(beat.seconds, t + .28 * ease(t / .45))) : pose
     let look = soon.look + .55 * (soon.turn - pose.turn), nod = soon.nod
     if (watch) {
       const to = model.worldToLocal(watch.clone())

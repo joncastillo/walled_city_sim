@@ -1,5 +1,11 @@
 import * as T from 'three'
 import { glossy } from './shop-reflection'
+import { readsGround } from '../engine/batch-visibility'
+
+// How far the film reads from the mirrored point, as a share of the reflection's picture. The waves add up
+// to at most 2.21 a side: .43 of three pulses of 1.36, .55 and .38 times that, plus .76 of chop up to 1.42.
+const push = [.013, .025]
+const filmSpread = new T.Vector2(2.21 * push[0], 2.21 * push[1])
 
 // Disturb reflected light, never draw the wave fronts themselves.
 // Distances are metres on the horizontal plane so puddle growth cannot stretch waves.
@@ -23,10 +29,13 @@ export function impactFilm(basin: boolean, clock: { value: number }) {
   mesh.rotation.x = -Math.PI / 2
   mesh.renderOrder = 1
   if (!basin) {
+    readsGround(mesh, filmSpread)
     // Reuse the existing ground reflection only in the main camera.
     const inverse = new T.Matrix4()
     mesh.onBeforeRender = (renderer, scene, camera) => {
       live.value = false
+      // Drawn inside the reflection itself, the film must not hold the picture that is being drawn.
+      pavement.value = null
       if (!camera.layers.isEnabled(1)) return
       const ground = scene.getObjectByName('pavement-reflection') as
         T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined
@@ -112,7 +121,7 @@ export function impactFilm(basin: boolean, clock: { value: number }) {
       outgoingLight /= 1. + 12.*max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
       if (live) {
         vec4 q = projection * vec4(pointOnFloor,1.);
-        vec2 coord = q.xy / max(.001,q.w) + wave * vec2(.013,.025);
+        vec2 coord = q.xy / max(.001,q.w) + wave * vec2(${push[0]},${push[1]});
         vec3 reflected = texture2D(pavement,clamp(coord,.002,.998)).rgb;
         outgoingLight = mix(outgoingLight,reflected,.32 + .62*grazing);
       }

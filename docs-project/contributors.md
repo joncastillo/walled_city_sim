@@ -160,7 +160,8 @@ Set the methods in `wrangler.jsonc` under `CONTRIBUTE_GIVE`, then release:
 
 A method with a `url` becomes a button. `{amount}` is filled in as dollars and `{cents}` as cents. The page also has a box for any other amount. A method
 with an `address` shows the address and a Copy button. With no methods the
-page says giving opens soon.
+giving plate stays greyed out and cannot be pressed. Buttons that do not work yet are greyed out, never explained with a note.
+Sign in with Google is greyed out the same way until its secrets are set.
 
 ## Set it up again from scratch
 

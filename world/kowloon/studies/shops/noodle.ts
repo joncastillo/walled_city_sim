@@ -571,7 +571,7 @@ export function noodleWorks(): Shop {
     const fold = box(g, [-.52 + (r() - .5) * .14, 1.48 + i * .032, -4.55 + (r() - .5) * .1], [.62 - i * .02, .034, .4], ['#4a4638', '#35332a', '#6a6250'][i % 3])
     fold.rotation.set((r() - .5) * .2, (r() - .5) * .5, (r() - .5) * .18)
   }
-  place(g, label('\u{798f}', .16, .2, '#8c2418', '#d8b060', 41), .55, 1.72, -5.195)
+  tag(place(g, label('\u{798f}', .16, .2, '#8c2418', '#d8b060', 41), .55, 1.72, -5.195), 'shop-noodle-fuk')
 
   said('shop-noodle-workroom')
   // The desk corner by the door: telephones on stacked account books, an abacus and a floured kettle.

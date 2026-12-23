@@ -175,7 +175,7 @@ def plant(track, contact, start, end):
         out[first:last + 1, :2] = at
     for a, b in zip(runs, runs[1:]):
         gap = b[0] - a[1]
-        lift = min(.06, .2 * np.linalg.norm(b[2] - a[2]))
+        lift = min(.045, .2 * np.linalg.norm(b[2] - a[2]))
         for f in range(a[1] + 1, b[0]):
             t = (f - a[1]) / gap
             # The shoe is off the floor before it travels and has stopped before it lands.
