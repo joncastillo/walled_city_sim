@@ -101,6 +101,7 @@ const pick = <V>(list: readonly V[], random: Rand) => list[Math.floor(random() *
 // Loose things, each dropped at a point on the heap.
 // A moulded bottle lying on its side: heel, shoulder, neck and lip, a paper label and often the crown cap still on.
 let flask: T.BufferGeometry | undefined
+let dregs: T.Material | undefined
 const glasses = new Map<string, T.Material>()
 function bottle(g: T.Group, tone: string, r: Rand) {
   flask ??= new T.LatheGeometry([[0, .012], [.022, .002], [.03, 0], [.032, .008], [.032, .14], [.029, .158], [.015, .186], [.012, .2], [.012, .222], [.0145, .224], [.0145, .232], [.009, .232]]
@@ -114,6 +115,17 @@ function bottle(g: T.Group, tone: string, r: Rand) {
   label.rotation.x = r() * 6.3
   g.add(label)
   if (r() < .6) rod(g, [.13, .032, 0], [.14, .032, 0], .016, '#9a8a55', 12)
+  // Raised rings at heel and shoulder catch the light, and the dregs have run out into a dark patch.
+  for (const x of [-.086, .034]) {
+    const ring = new T.Mesh(new T.TorusGeometry(.0322, .0016, 5, 20).rotateY(Math.PI / 2), glass)
+    ring.position.set(x, .032, 0)
+    g.add(ring)
+  }
+  dregs ??= new T.MeshStandardMaterial({ color: '#1c140b', roughness: .08, transparent: true, opacity: .55, depthWrite: false })
+  const spill = new T.Mesh(new T.CircleGeometry(.05, 14).rotateX(-Math.PI / 2), dregs)
+  spill.position.set(.13, .003, (r() - .5) * .04)
+  spill.scale.set(1.5, 1, .7 + r() * .4)
+  g.add(spill)
 }
 
 const things: Record<string, (g: T.Group, r: Rand) => void> = {
