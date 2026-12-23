@@ -1,3 +1,4 @@
+import { paintedMap } from '../../../../../materials/painted'
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
@@ -206,7 +207,7 @@ export function carrierBags() {
   }, 71)
   const cloth = (shape: T.BufferGeometry, material: T.Material, x: number, y: number, z: number, turn = 0) => { mesh(g, shape, material, x, y, z).rotation.z = turn }
   said('shop-bag-shelf')
-  cloth(sackShape(.58, .19, .28, 77), new T.MeshStandardMaterial({ map: check, roughness: .9 }), -.16, 1.96, .17, -.07)
+  cloth(sackShape(.58, .19, .28, 77), new T.MeshStandardMaterial({ map: paintedMap('stripecloth', 'color'), roughness: .9 }), -.16, 1.96, .17, -.07)
   box(g, [.13, 1.96, .06], [.13, .16, .03], '#8a6a34')
   said('shop-cloth-bundle')
   // What is crammed on the shelves behind the hung bags.
