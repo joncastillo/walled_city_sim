@@ -65,4 +65,4 @@ export function littleFingers(self: Person) {
   }
 }
 
-export { faceOf, type Face } from '../shared/pose'
+export { faceOf, type Face } from '../../../../components/characters/people/pose'
