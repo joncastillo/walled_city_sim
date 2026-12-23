@@ -5,6 +5,7 @@ import { box, glow, random, rod, wire } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { aged } from '../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../materials/surfaces'
+import { dentalDetails } from './dentist-details'
 
 export function dentalWindow(g: T.Group, x: number, z: number) {
   const frame = '#607976'
@@ -20,6 +21,7 @@ export function dentalWindow(g: T.Group, x: number, z: number) {
   glass.position.set(x + .48, 1.635, z + .029)
   g.add(glass)
   about(g, 'road-dentures', () => { dentures(g, x, z) })
+  dentalDetails(g, x, z)
 }
 
 // The wall behind the window: a tiled dado, distempered plaster, the dentist's papers and a shelf of bottles.
