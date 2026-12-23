@@ -76,6 +76,12 @@ export function openShop(parent: T.Group, x: number, shop: CounterShop, face: nu
   const top = clinic ? terrazzo() : wood
   box(g,[-1.11,.808,shopEntry.counterStart+1.27],[.676,.056,2.54],top)
   rod(g,[-.772,.808,shopEntry.counterStart],[-.772,.808,shopEntry.counterStart+2.54],.028,top,12)
+  // The provision counters wear a tacked brass strip on the nose and a tin kick rail at the foot.
+  if (!clinic) {
+    box(g,[-.742,.808,shopEntry.counterStart+1.27],[.006,.02,2.52],brass)
+    for (let z=shopEntry.counterStart+.08;z<shopEntry.counterStart+2.5;z+=.19) rod(g,[-.739,.808,z],[-.734,.808,z],.006,'#6d5530',8)
+    box(g,[-.8,.11,1.83],[.012,.085,2.47],aged('#7d776a'))
+  }
   for (const z of [.95,1.56,2.17,2.78]) {
     box(g,[-.809,.43,z],[.012,.642,.565],wood)
     for (const s of [-1,1]) {

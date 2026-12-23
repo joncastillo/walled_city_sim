@@ -74,7 +74,7 @@ function farRoad(g: T.Group, side: number, asphalt: T.Material, slabs: T.Materia
   box(g, [x, -.065, curb / 2], [28, .13, -curb], slabs)
   box(g, [x, -.062, (farCurb + farWalk) / 2], [28, .124, farCurb - farWalk], slabs)
   box(g, [x, -.07, (farWalk - 25) / 2], [28, .14, farWalk + 25], yard)
-  for (const z of [curb + .078, farCurb - .078]) for (let dx = -13.7; dx < 14; dx += .64)
+  for (const z of [curb + .078, farCurb - .078]) for (let dx = -13.6; dx < 13.6; dx += .64)
     box(g, [x + dx, .012, z], [.631, .024, .15], dx % 2 < .5 ? '#807d6b' : '#8b8574')
   for (let dx = -13; dx < 14; dx += 4.35) box(g, [x + dx, .0015, -7.05], [2, .003, .075], '#b7af96')
   // Yellow no-stopping lines along both gutters.
