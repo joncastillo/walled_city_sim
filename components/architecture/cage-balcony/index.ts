@@ -327,9 +327,10 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     // Basins and trays leant on the bars, things on shelves along the back and more hung overhead.
     if (!low) {
       for (let i = 0, n = Math.floor(r() * 4); i < n; i++) { const d = .26 + r() * .24; put('pot', pick(['#d0662c', '#b5332a', '#3d6ea0', '#c9c6b8', '#8c6a46']), mid + (r() - .5) * (w - d), floor + d / 2 + r() * .5, wall - front + .08, d, .05, d, Math.PI / 2, 0, (r() - .5) * .2) }
-      for (let i = 0, n = 5 + Math.floor(r() * 9); i < n; i++) { const bw = .12 + r() * .26, bh = .1 + r() * .3; iron((r() - .5) * (w - bw), (r() < .5 ? 0 : .9) + bh / 2 + r() * .1, .12 + r() * .12, bw, bh, .18, pick([...boards, ...cloths])) }
+      for (let i = 0, n = 5 + Math.floor(r() * 9); i < n; i++) { const bw = .12 + r() * .26, bh = .1 + r() * .3; // Each rests on the floor or the back shelf; the extra draw keeps the rest of the cage as it was.
+        iron((r() - .5) * (w - bw), (r() < .5 ? 0 : .892) + bh / 2 + r() * 0, .12 + r() * .12, bw, bh, .18, pick([...boards, ...cloths])) }
       iron(0, .88, .15, w - .1, .025, .24, '#5a4630')
-      for (let i = 0, n = 3 + Math.floor(r() * 5); i < n; i++) { const cw = .14 + r() * .2, ch = .2 + r() * .4; put('cloth', pick(cloths), mid + (r() - .5) * (w - cw), floor + tall - .1 - ch / 2, wall - depth * (.25 + r() * .6), cw, ch, 1, 0, (r() - .5) * .9) }
+      for (let i = 0, n = 3 + Math.floor(r() * 5); i < n; i++) { const cw = .14 + r() * .2, ch = .2 + r() * .4; put('cloth', pick(cloths), mid + (r() - .5) * (w - cw), floor + tall + .12 - ch / 2, wall - depth * (.25 + r() * .6), cw, ch, 1, 0, (r() - .5) * .9) }
     }
     if (r() < .35) put('pot', '#c02a22', mid + (r() - .5) * (w - .6), floor + .07, wall - depth * .55, .4, .14, .4)
     // Washing on a pole inside, and sometimes pushed out beyond the bars.
