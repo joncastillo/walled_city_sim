@@ -409,13 +409,13 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   ])
   walk('broom', 'read')
   const reaching = { ...grips(atRest), gripR: .15, gripL: .15, lean: -.22, nod: -.3 }
-  act('take the broom', 'broom', 3.6, [
-    [1.6, reaching],
-    [1.8, { holdR: 'broom' }],
-    [3.6, { ...grips(carried) }],
-  ], { client: 'read', broom: t => lerp(atRest(), carried(), ease((t - 1.8) / 1.6)) })
-  beats[beats.length - 1].pose = keyed([[0, {}], [1.6, reaching],
-    [1.85, { gripR: .95, gripL: .95 }], [3.6, { ...grips(carried), lean: -.04, nod: -.1 }]], ready)
+  act('take the broom', 'broom', 2.6, [
+    [.9, reaching],
+    [1.05, { holdR: 'broom' }],
+    [2.4, { ...grips(carried) }],
+  ], { client: 'read', broom: t => lerp(atRest(), carried(), ease((t - 1.05) / 1.35)) })
+  beats[beats.length - 1].pose = keyed([[0, {}], [.9, reaching],
+    [1.1, { gripR: .95, gripL: .95 }], [2.6, { ...grips(carried), lean: -.04, nod: -.1 }]], ready)
   const carry: Pose = { ...ready, ...grips(carried) }
   walk('sweep', 'read')
   // Head strokes from in front of him towards his left, then lift and set back. No two take the same time,
@@ -637,7 +637,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const puff = held.spray.getObjectByName('puff') as T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
     puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 1.4, 0, .4) : 0
     puff.visible = puff.material.opacity > .01
-    sweeping.visible = !!broomNow && (toolR === 'broom' || beat.name === 'take the broom' && t >= 1.8)
+    sweeping.visible = !!broomNow && (toolR === 'broom' || beat.name === 'take the broom' && t >= 1.05)
     stowed!.visible = !sweeping.visible
     if (broomNow && sweeping.visible) {
       sweeping.position.copy(broomNow.foot)
