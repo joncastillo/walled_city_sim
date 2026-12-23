@@ -20,7 +20,7 @@ import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
-import { doorMat, priceSlips } from './shop-bits'
+import { doorMat, priceSlips, tubeFittings, wallSwitch } from './shop-bits'
 import { siuBoard } from '../../../studies/shops/signboards'
 import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
@@ -88,6 +88,11 @@ export function frontage(g: T.Group) {
         batten.position.set(x - 0.32, 2.38, face + 0.43)
         batten.rotation.y = Math.PI / 2
         g.add(tag(batten, 'road-shop-tube'))
+        const flies = tubeFittings(i + 1)
+        flies.position.set(x + .5, 2.45, face + .34)
+        const toggle = wallSwitch(2.45)
+        toggle.position.set(x + bayWidth / 2 - .26, 0, face - .01)
+        g.add(tag(flies, 'road-shop-tube'), tag(toggle, 'road-shop-tube'))
         if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 1.0, 2.1)
         else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)

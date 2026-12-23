@@ -50,3 +50,35 @@ export function doorMat(seed: number) {
     ['#c9b98c', '#8a6a3a', '#4c5230', '#d8d2c0'][Math.floor(r() * 4)]).rotation.y = r() * 3
   return g
 }
+
+// Beside a hung tube: a sticky fly paper coiled from the ceiling, and the surface conduit down to a brown switch.
+let paper: T.Material | undefined
+export function tubeFittings(seed: number) {
+  const g = new T.Group(), r = random(seed * 23 + 3)
+  paper ??= new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .2, metalness: .1, map: canvasMap(32, 512, c => {
+    const q = random(5)
+    c.fillStyle = '#b08a2c'; c.fillRect(0, 0, 32, 512)
+    for (let i = 0; i < 150; i++) { c.fillStyle = '#1d1810'; c.beginPath(); c.ellipse(q() * 32, q() * 512, 1 + q() * 2, 1 + q() * 3, q() * 3, 0, 7); c.fill() }
+  }) })
+  const strip = new T.PlaneGeometry(.042, .52, 1, 60), p = strip.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const turn = (p.getY(i) + .26) * 17, x = p.getX(i)
+    p.setXYZ(i, x * Math.cos(turn), p.getY(i), x * Math.sin(turn))
+  }
+  strip.computeVertexNormals()
+  const coil = new T.Mesh(strip, paper)
+  coil.position.set(0, -.3 - r() * .06, 0)
+  g.add(coil)
+  box(g, [0, -.02, 0], [.028, .05, .028], '#8c2a1c')
+  wire(g, [[0, 0, 0], [0, .08, 0]], .0012, '#2a2620')
+  return g
+}
+
+export function wallSwitch(top: number) {
+  const g = new T.Group()
+  rod(g, [0, 1.42, 0], [0, top, 0], .008, '#8d8a7c', 6)
+  for (let y = 1.7; y < top; y += .34) box(g, [0, y, 0], [.03, .012, .02], '#55523f')
+  box(g, [0, 1.38, -.006], [.075, .11, .035], '#3d2416')
+  rod(g, [0, 1.38, -.022], [0, 1.395, -.045], .007, '#d9d2bc', 8)
+  return g
+}
