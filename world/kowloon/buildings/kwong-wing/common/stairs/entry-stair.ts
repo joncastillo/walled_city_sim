@@ -76,7 +76,7 @@ export function entryFinish(details: T.Group) {
   const tiles = mosaic()
   let edgeStone: T.MeshStandardMaterial | undefined, streetTiles: T.MeshStandardMaterial | undefined
   let bullnose: T.MeshStandardMaterial | undefined
-  const edge = new T.MeshStandardMaterial({ color: '#786b57', roughness: .61, vertexColors: true })
+  let returnEdge: T.MeshStandardMaterial | undefined
   return (step: T.Mesh, direction: -1 | 0 | 1, i = 0, street = false) => {
     const { position: p, normal, uv } = step.geometry.attributes
     const { width, height, depth } = (step.geometry as T.BoxGeometry).parameters
@@ -95,7 +95,9 @@ export function entryFinish(details: T.Group) {
     step.material = street ? (streetTiles ??= streetMosaic(tiles.map!)) : tiles
     if (direction) {
       const profile = street ? streetNosing(step.geometry as T.BoxGeometry, i) : nosing(depth, i, direction < 0)
-      const lip = new T.Mesh(profile, street ? (edgeStone ??= streetEdge()) : direction < 0 ? (bullnose ??= stoneLip()) : edge)
+      const finish = street ? (edgeStone ??= streetEdge())
+        : direction < 0 ? (bullnose ??= stoneLip()) : (returnEdge ??= stoneLip(9159))
+      const lip = new T.Mesh(profile, finish)
       lip.position.set(direction * width / 2, height / 2, 0)
       if (direction < 0) lip.rotation.y = Math.PI
       lip.position.add(step.position)
@@ -104,8 +106,8 @@ export function entryFinish(details: T.Group) {
   }
 }
 
-function stoneLip() {
-  const r = random(9154)
+function stoneLip(seed = 9154) {
+  const r = random(seed)
   const map = canvasMap(768, 256, c => {
     for (let i = 0; i < 8; i++) {
       const row = i * 32
@@ -125,6 +127,13 @@ function stoneLip() {
           c.fill()
           c.fillStyle = '#f3deb688'
           c.fillRect(x, y + 1, .7 + r() * 2.1, .9)
+        }
+      }
+      if (seed === 9159) {
+        for (let k = 0; k < 24; k++) {
+          const x = 157 + r() * 424
+          c.fillStyle = k % 3 ? '#3f302539' : '#eee1c74c'
+          c.fillRect(x, row + 4 + 11 * r(), 1 + r() * 19, .4 + r())
         }
       }
       for (let j = 0; j < 4700; j++) {
@@ -150,29 +159,29 @@ function stoneLip() {
     }
   })
   roughnessMap.colorSpace = T.NoColorSpace
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .21, roughnessMap, roughness: .62, vertexColors: true })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .21, roughnessMap, roughness: seed === 9159 ? .56 : .62, vertexColors: true })
 }
 
 // Round over the exposed tile lip. It butts against the riser and stays
 // below the tread plane. Worn edges expose lighter aggregate beneath.
 function nosing(width: number, seed: number, ascending: boolean) {
-  const r = random(7413 + seed * 67)
+  const r = random((ascending ? 7413 : 7469) + seed * 67)
   const points: number[] = [], colors: number[] = [], faces: number[] = []
   const tex: number[] = []
-  const cuts = tier === 'low' ? 8 : ascending ? 64 : 32
-  const profile = ascending ? Array.from({ length: 9 }, (_, j) => {
+  const cuts = tier === 'low' ? 8 : 64
+  const profile = Array.from({ length: 9 }, (_, j) => {
     const a = Math.PI * j / 8
     return [Math.sin(a), .009 * (Math.cos(a) - 1)]
-  }) : [[0, 0], [.8, -.002], [1, -.01], [.8, -.016], [0, -.018]]
+  })
   const stride = profile.length
   for (let i = 0; i <= cuts; i++) {
     const z = width * (i / cuts - .5), chip = r() < .18 ? r() : 0
-    const projection = .009 - chip * (ascending ? .0022 : .007)
-    const tone = .76 + r() * .34 + chip * (ascending ? .31 : .65)
+    const projection = .009 - chip * .0022
+    const tone = .76 + r() * .34 + chip * .31
     for (const [j, [u, v]] of profile.entries()) {
-      if (ascending) tex.push(i / cuts, 1 - (32 * seed + 1 + 30 * j / (stride - 1)) / 256)
+      tex.push(i / cuts, 1 - (32 * seed + 1 + 30 * j / (stride - 1)) / 256)
       points.push(projection * u, v, z)
-      const wear = ascending && v > -.011 ? Math.exp(-(((i / cuts - .5) / .29) ** 2)) : 0
+      const wear = v > -.011 ? Math.exp(-(((i / cuts - .5) / .29) ** 2)) : 0
       colors.push(tone + .09 * wear, tone + .12 * wear, tone + .18 * wear)
     }
     if (i) for (let k = i * stride; k < i * stride + stride - 1; k++) faces.push(k - stride, k, k + 1, k - stride, k + 1, k - stride + 1)
@@ -180,7 +189,7 @@ function nosing(width: number, seed: number, ascending: boolean) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  if (ascending) geo.setAttribute('uv', new T.Float32BufferAttribute(tex, 2))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(tex, 2))
   geo.setIndex(faces)
   geo.computeVertexNormals()
   return geo
