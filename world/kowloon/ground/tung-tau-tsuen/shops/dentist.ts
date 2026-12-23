@@ -11,10 +11,7 @@ export function dentalWindow(g: T.Group, x: number, z: number) {
   about(g, 'road-dentist-backroom', () => { backroom(g, x, z + .81) })
   about(g, 'road-dentist-cabinet', () => { cabinet(g, x + .48, z + .34, enamel) })
   about(g, 'road-dentist-door', () => { door(g, x - .82, z + .11, frame) })
-  about(g, 'road-dentist-window', () => { for (const offset of [-.33, .48, 1.29])
-    box(g, [x + offset, 1.23, z + .04], [.042, 2.46, .063], frame)
-  for (const y of [.86, 1.18, 1.51, 2.09, 2.39])
-    box(g, [x + .48, y, z + .24], [1.61, .033, .39], frame) })
+  about(g, 'road-dentist-window', () => { showcase(g, x, z, frame) })
   about(g, 'road-dentist-tube', () => { fitting(g, x + .48, z + .31) })
   const glass = new T.Mesh(new T.PlaneGeometry(1.62, 1.52),
     new T.MeshBasicMaterial({ color: '#c4e7e5', transparent: true, opacity: .14, depthWrite: false }))
@@ -181,4 +178,24 @@ function fitting(g: T.Group, x: number, z: number) {
   // The starter can and a tired flex running to the corner.
   rod(g, [x + .5, 2.354, z + .045], [x + .5, 2.31, z + .045], .014, '#b9bbb0', 10)
   wire(g, [[x + .77, 2.362, z], [x + .8, 2.33, z + .05], [x + .808, 2.2, z + .2], [x + .808, 2.36, z + .42]], .004, '#2a2822')
+}
+
+// The show window: painted timber mullions and rails with glazing beads, a sill board, glass shelves and a fascia.
+function showcase(g: T.Group, x: number, z: number, paint: string) {
+  const skin = wallFinish('paint', 60, paint), bead = '#8ba19a', chrome = aged('#a9aaa2')
+  for (const offset of [-.33, .48, 1.29]) {
+    box(g, [x + offset, 1.23, z + .04], [.046, 2.46, .066], skin)
+    rod(g, [x + offset, .9, z + .006], [x + offset, 2.4, z + .006], .009, bead, 8)
+  }
+  for (const y of [.875, 2.425]) {
+    box(g, [x + .48, y, z + .034], [1.57, .06, .05], skin)
+    rod(g, [x - .305, y, z + .008], [x + 1.265, y, z + .008], .009, bead, 8)
+  }
+  box(g, [x + .48, .862, z - .004], [1.7, .026, .075], skin)
+  // Thin shelves with a polished front edge, carried on pegs at each upright.
+  for (const y of [.86, 1.18, 1.51, 2.09, 2.39]) {
+    box(g, [x + .48, y, z + .25], [1.586, .018, .37], '#7f9891')
+    rod(g, [x - .313, y, z + .065], [x + 1.273, y, z + .065], .011, chrome, 8)
+    for (const offset of [-.3, .45, .51, 1.26]) box(g, [x + offset, y - .018, z + .1], [.016, .018, .05], chrome)
+  }
 }
