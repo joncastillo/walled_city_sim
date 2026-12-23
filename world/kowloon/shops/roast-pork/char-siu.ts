@@ -46,7 +46,7 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   said('shop-kam-kee-sign')
 
   // Split carcasses crowd the wet floor, waiting to be washed and cut.
-  for (const [name, dx, z, turn, size] of [['splayed-0', -.3, 1.02, .42, 1.22], ['splayed-1', .36, 1.9, -.5, 1.3], ['splayed-0', -.42, 2.72, 2.85, .9]] as const) {
+  for (const [name, dx, z, turn, size] of [['splayed-0', -.3, 1.02, .42, 1.22], ['splayed-1', .08, 2.04, -.5, 1.3], ['splayed-0', -.42, 2.72, 2.85, .9]] as const) {
     const pig = carcass(name)
     pig.position.set(x + dx, .004 + (z - 1) * .012, face + z)
     pig.rotation.y = turn
