@@ -19,6 +19,7 @@ import { balconyGrille } from '../../../../components/architecture/balcony-grill
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
 import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
 import { sheetDoor as ribbedDoor } from '../../../../components/architecture/sheet-door'
@@ -323,11 +324,11 @@ function ironFrames(o: T.Group) {
     wire(o, [[x, y + .1, z], [x + span * .5, y - drop, z + .04], [x + span, y + (r() - .3) * .2, z - .03]], .0028 + r() * .0035, i % 5 ? '#090b0f' : '#6a6f74')
   }
   // The plate the narration reads, fixed to the post.
-  about(o, 'lane-sign-keep-clear', () => slab(o, .15, .42, .012, .49, 1.45, door.scale.z * .2 + .02, '#1b252c', (c, w, h, r) => {
-    grime('#3b4a52', 462, 'rgba(10,10,14,.45)', 'rgba(150,80,60,.25)')(c, w, h, r)
-    words(c, 'TC2188', w / 2, h * .14, w * .24, '#d5d8d2', 0, false)
-    words(c, '\u{8acb}\u{52ff}\u{963b}\u{585e}', w / 2, h * .34, w * .34, '#b9bdb6', h * .17)
-  }))
+  about(o, 'lane-sign-keep-clear', () => {
+    const sign = enamelPlate({ text: '\u{8acb}\u{52ff}\u{963b}\u{585e}', number: 'TC2188', width: .15, height: .42, seed: 462 })
+    sign.position.set(.49, 1.45, door.scale.z * .2 + .016)
+    o.add(sign)
+  })
 }
 
 // Pale paint and torn bills flaking off a damp stretch between a door post and the fuse boxes (P34).
