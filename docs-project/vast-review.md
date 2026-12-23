@@ -13,3 +13,4 @@ No database login: every line below still needs its score, note and image record
 | shop-jar-peel | 75.0% | Heaped curled peel strips with orange skin and pale pith |
 | shop-jar-hawthorn | 75.0% | Stacked haw flakes replace faceted lumps; colour still a bit pink through the glass |
 | shop-switches | 78.0% | Plug moved off the bottom switch row, down its flex |
+| shop-thermos | 76.0% | Verified, no change: floral flask with ribbed collar and handle reads well |
