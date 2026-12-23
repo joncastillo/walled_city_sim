@@ -34,10 +34,35 @@ const oldPlastic = (foot: number) => `
   wearRough = clamp(.2 + .3 * fade + .45 * max(scuff, max(lime, grime)), 0., 1.);
 `
 
+// The closet ceiling: old limewash gone patchy, blistered and sagging, black mould thick in the corners and along
+// the angle with each wall, and a damp ring round a leak from the floor above.
+const ceilingMould = `
+  float room = step(-5., wearAt.x);
+  float edgeX = min(wearAt.x - mix(-6.2, -4.9, room), mix(-5.1, -3.8, room) - wearAt.x);
+  float edgeZ = min(wearAt.z - 1.85, 3.05 - wearAt.z);
+  float near = min(edgeX, edgeZ);
+  float corner = length(vec2(edgeX, edgeZ));
+  float broad = wFbm(wearAt * 3.3);
+  float lime = smoothstep(.5, .54, wFbm(wearAt * 5.5 + 21.) + (wNoise(wearAt * 46.) - .5) * .07);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .29, .2) * (.7 + .6 * broad), lime * .75);
+  float colony = wFbm(wearAt * 9. + 5.) * .55 + wFbm(wearAt * 38.) * .45;
+  float reach = max(1. - smoothstep(.0, .14 + .12 * broad, near), 1. - smoothstep(.04, .42, corner));
+  float mould = smoothstep(.62 - reach * .3, .7 - reach * .26, colony) * reach;
+  float speck = step(.72, wNoise(wearAt * 85.)) * smoothstep(.1, .8, reach);
+  diffuseColor.rgb *= 1. - .45 * reach * reach;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .016, .01), max(mould * .93, speck * .7));
+  vec2 leak = wearAt.xz - vec2(mix(-5.92, -4.05, room), 2.75);
+  float ring = length(leak) + (wFbm(wearAt * 8.) - .5) * .2;
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .5, .32), 1. - smoothstep(.19, .21, ring));
+  diffuseColor.rgb *= 1. - .5 * smoothstep(.17, .195, ring) * (1. - smoothstep(.2, .215, ring));
+  wearBump = .006 * broad + .004 * lime * wFbm(wearAt * 17.) + .0015 * mould * wNoise(wearAt * 90.) + .002 * wFbm(wearAt * 30.);
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
     basin: [[/wc-(enamel|blue)/, enamelChips]],
+    ceiling: [[/wc-ceil/, ceilingMould]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }
