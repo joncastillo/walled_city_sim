@@ -16,6 +16,7 @@ export function toothbrush(g: T.Group, cx: number, base: number, cz: number, sid
   if (teal) brush.rotation.y = .28
   const redB = bay === 1 && side < 0
   if (redB) brush.rotation.y = -.4
+  else if (bay === 1) brush.rotation.y = .32
   const map = bay === 0 && side < 0 ? redGrip() : canvasMap(256, 256, c => {
     const scratch = random(208 + bay + side)
     c.fillStyle = side < 0 ? '#934434' : '#266969'
@@ -44,11 +45,11 @@ export function toothbrush(g: T.Group, cx: number, base: number, cz: number, sid
   for (let row = 0; row < 9; row++) for (let col = -1; col <= 1; col++) {
     const length = .009 + r() * .001
     const start = new T.Vector3(-.0023, .155 + .003 * row, .003 * col + (redB ? .0002 * Math.sin(row * 4) : 0))
-    for (let i = 0; i < (low ? 4 : redB ? 22 : 16); i++) {
+    for (let i = 0; i < (low ? 4 : bay === 1 ? 22 : 16); i++) {
       const a = i * 2.4
       const offset = new T.Vector3(0, Math.sin(a), Math.cos(a)).multiplyScalar(Math.sqrt(i) * (low ? .00046 : .000255))
       const foot = start.clone().add(offset)
-      const tip = foot.clone().addScaledVector(offset, redB ? .62 : .83)
+      const tip = foot.clone().addScaledVector(offset, redB ? .62 : bay === 1 ? .74 + .14 * Math.sin(row) : .83)
       tip.x -= length + r() * .001
       tip.y += (row - 4) * .00015 + (r() - .5) * .0004
       tip.z += col * .00055 + (r() - .5) * .00045
