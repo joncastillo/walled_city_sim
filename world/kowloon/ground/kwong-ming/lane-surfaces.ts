@@ -303,6 +303,14 @@ function metalGate(o: T.Group) {
   })
   const pipe = new T.MeshStandardMaterial({ color: '#2c2e38', roughness: .35, metalness: .4 })
   for (const [from, to, radius] of [[.3, 2.3, .027], [.2, .52, .05], [.5, .55, .062]]) { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, to - from, 14), pipe); m.position.set(.2, (from + to) / 2, .025); post.add(m) }
+  // Galvanised clips and couplings hold the hose and pipe to the post.
+  const clip = new T.MeshStandardMaterial({ color: '#787d86', roughness: .38, metalness: .7 })
+  for (const [y, radius] of [[.34, .056], [.52, .066], [.82, .033], [1.38, .033], [1.96, .033]]) {
+    const band = new T.Mesh(new T.CylinderGeometry(radius, radius, .026, 14), clip)
+    band.position.set(.2, y, .025); post.add(band)
+    const lug = new T.Mesh(new T.BoxGeometry(.03, .02, .02), clip)
+    lug.position.set(.2 + radius, y, .025); post.add(lug)
+  }
   // Its own depth: the hoses keep their round and the silt heap stands a little way into the lane.
   post.scale.z = .5
   post.position.set(-.08, 0, .07)
