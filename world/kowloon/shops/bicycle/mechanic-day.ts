@@ -129,7 +129,7 @@ export function cycleDay(room: T.Group) {
   // He turns the right pedal by hand and watches the back wheel run.
   const PEDAL = { from: 36.4, to: 39.4 }
   const turned = (t: number) => Math.PI * 4 * Math.min(1, Math.max(0, (t - PEDAL.from) / (PEDAL.to - PEDAL.from))) 
-  // The crank angle, from straight up; the near pedal is the one that was at the top.
+  // Where the near pedal is: it rests at the top and goes round with the cranks.
   const pedalAt = (t: number) => CRANK.clone().add(v(-Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
   // The hand rides the pedal round.
   const onPedal = over('R', () => pedalAt(now).add(v(0, .025, 0)), .7)
@@ -187,7 +187,7 @@ export function cycleDay(room: T.Group) {
     const i = Math.min(LOOP * 30 - 1, Math.floor(t * 30)), roll = rolled[i] + (rolled[i + 1] - rolled[i]) * (t * 30 - i)
     wheels[0].rotation.z = -roll
     // Cranks stand still where the hand leaves them: two whole turns bring them home.
-    cranks.rotation.z = turned(t)
+    cranks.rotation.z = Math.PI + turned(t) // the near pedal rests at the top
     for (const pedal of pedals) pedal.rotation.z = -cranks.rotation.z
 
     // Where he looks.
