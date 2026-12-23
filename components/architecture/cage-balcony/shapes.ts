@@ -24,41 +24,6 @@ export function hungBag(low: boolean) {
   return mergeGeometries([sack, ...handles])!
 }
 
-// A cat curled asleep, head toward +X, resting on y = 0. Sized in metres. Vertex shades give tabby bars.
-export function sleepingCat(low: boolean) {
-  const round = (rx: number, ry: number, rz: number, x: number, y: number, z: number, bars = 0) => {
-    const g = new T.SphereGeometry(1, low ? 10 : 20, low ? 7 : 14)
-    g.scale(rx, ry, rz)
-    g.translate(x, y, z)
-    return shade(g, p => bars && Math.sin(p.x * bars) > .45 && p.y > y ? .55 : p.y < y - ry * .5 ? 1.25 : 1)
-  }
-  const ear = (z: number) => {
-    const g = new T.ConeGeometry(.026, .05, 4)
-    g.rotateZ(-.15)
-    g.translate(.145, .165, z)
-    return shade(g, () => .8)
-  }
-  const tail = new T.TubeGeometry(new T.CatmullRomCurve3([[-.14, .05, -.02], [-.17, .03, -.09], [-.07, .02, -.125], [.04, .018, -.12], [.1, .02, -.095]].map(p => new T.Vector3(...p))), low ? 8 : 20, .02, low ? 5 : 8)
-  const eyes = [-.03, .03].map(z => {
-    const g = new T.BoxGeometry(.008, .006, .022)
-    g.translate(.226, .112, z - .03)
-    return shade(g, () => .12)
-  })
-  return mergeGeometries([
-    round(.155, .085, .095, -.02, .083, 0, 85), round(.085, .08, .092, -.09, .082, -.005, 85),
-    round(.066, .058, .064, .165, .105, -.03), round(.028, .022, .032, .218, .088, -.03),
-    round(.055, .024, .026, .12, .022, -.07), round(.02, .02, .022, .258, .09, -.03),
-    ear(-.068), ear(.005), shade(tail, p => Math.sin(p.x * 120) > .5 ? .55 : 1), ...eyes,
-  ])!
-}
-
-function shade(g: T.BufferGeometry, value: (p: T.Vector3) => number) {
-  const at = g.attributes.position, color = new Float32Array(at.count * 3), p = new T.Vector3()
-  for (let i = 0; i < at.count; i++) color.fill(value(p.fromBufferAttribute(at, i)), i * 3, i * 3 + 3)
-  g.setAttribute('color', new T.BufferAttribute(color, 3))
-  return g
-}
-
 // A ragged lump of broken render or brick in a unit box, its front face pitted and uneven.
 export function brokenEdge(low: boolean) {
   const points = [[-.5, -.18], [-.34, -.46], [-.08, -.34], [.19, -.5], [.46, -.27], [.36, -.02], [.5, .24], [.24, .5], [.03, .31], [-.27, .47], [-.44, .2]]

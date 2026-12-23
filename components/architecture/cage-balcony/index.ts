@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { brokenEdge, hungBag, sleepingCat } from './shapes'
+import { brokenEdge, hungBag } from './shapes'
+import { sleepingCat } from './cat'
 
 // Flat tenement fronts with their own doors and windows, and the cage balconies households welded on later
 // (P41, P42, P44). Everything is instanced, one mesh for each shape and tap name, so a whole street front costs a
@@ -370,7 +371,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       put('line', '#4a463c', at, floor + upper - drop / 2, wall - depth - .02, .01, drop, .01)
       put('bag', pick(['#c9c3b0', '#8a6c48', '#a8432f', '#3f5878', '#d8d4c4']), at, floor + upper - drop - size * .55, wall - depth - .02, size, size * 1.25, size * .8, r() * .4, r() * 3)
     }
-    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + .025, wall - depth + .09, seed + 41)
+    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + .025, wall - depth + .16, seed + 41)
     if (!low) {
       // Wire netting wired over a stretch of the upper bars, against cats and falling pegs.
       if (r() < .75) {
