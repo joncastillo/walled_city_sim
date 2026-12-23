@@ -1,3 +1,4 @@
+import { paintedMap } from '../../../../materials/painted'
 import * as T from 'three'
 import { box, random, wire } from '../../../../engine/objects'
 import { shelfTag } from '../../../../components/retail/shelf-tag'
@@ -59,6 +60,10 @@ export function chipString(room: T.Group) {
     bag.position.set(x, sag - .075, .43)
     bag.rotation.set(0, (r() - .5) * .3, (r() - .5) * .16)
     string.add(bag)
+    // The printed front stands a hair proud of the foil.
+    const printedFace = new T.Mesh(new T.PlaneGeometry(.086, .108), new T.MeshPhongMaterial({ map: paintedMap('chipbag', 'color'), shininess: 70 }))
+    printedFace.position.z = .0172
+    bag.add(printedFace)
     box(string, [x, sag - .008, .432], [.012, .026, .008], '#8a7a58')
   }
   string.userData.doc = 'shop-potato-chips'

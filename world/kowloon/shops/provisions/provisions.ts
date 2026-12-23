@@ -4,6 +4,7 @@
 //<provisions-window
 //<tea
 //<provisions-shutter
+import { paintedMap } from '../../../../materials/painted'
 import { shelfTag } from '../../../../components/retail/shelf-tag'
 //provisions-shutter>
 import { teaBricks } from './tea-bricks'
@@ -59,6 +60,7 @@ const goodsIds = ['shop-tea','shop-biscuits','shop-mung-beans','shop-potato-chip
 export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   const wood = reclaimed(2)
   const printed = stockLabels()
+  ;(printed[3] as T.MeshLambertMaterial).map = paintedMap('chipbag', 'color')
   // Some labels have yellowed or rusted.
   const scuff = random(613), worn = printed.map(label => ['#cbb58f', '#9c7c5c'].map(tone => {
     const faded = label.clone() as T.MeshLambertMaterial
