@@ -5,6 +5,7 @@ import { boxLorry } from '../../../components/vehicles/box-lorry'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { doubleDecker } from '../../../components/vehicles/double-decker'
 import { minibus } from '../../../components/vehicles/minibus'
+import { saloon } from '../../../components/vehicles/saloon'
 
 // Vehicles standing at the near kerb of Tung Tau Tsuen Road, nose west as left-hand traffic parks. Models and
 // spots are inferred (U23, U24 show parked goods vehicles, not these). x is the middle; they stand on the asphalt.
@@ -20,6 +21,8 @@ export function parkedVehicles(root: T.Group, blockers: Block[], low: boolean) {
   }
   park(boxLorry(), 'ttt-box-lorry', -46, 6.1)
   park(minibus(), 'ttt-minibus', 32.5, 6.4)
+  park(saloon('#8b9296'), 'ttt-saloon', 13.8, 4.4)
+  park(saloon('#2f4a63', true, 'CH 9027'), 'ttt-saloon', 19.3, 3.9)
   if (!low) {
     // The bus stands on its own tyres, 7 cm below its origin.
     const bus = doubleDecker()
