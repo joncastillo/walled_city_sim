@@ -24,7 +24,7 @@ export function taxi(bodyColor?: string, bare = false, waiting = false) {
   g.add(shell(red))
   // Dark floor pan between the wheels, seen through the arches.
   box(g, [0, .43, 0], [3.9, .22, 1.02], new T.MeshStandardMaterial({ map: swatch('#141210'), roughness: .9 }))
-  cabin(g, new T.MeshStandardMaterial({ map: swatch('#b9bab4'), color: bodyColor ?? '#ffffff', roughness: .3, metalness: .6, envMap, envMapIntensity: .8 }), envMap, !waiting)
+  cabin(g, new T.MeshStandardMaterial({ map: swatch('#989a96'), color: bodyColor ?? '#ffffff', roughness: .42, metalness: .5, envMap, envMapIntensity: .55 }), envMap, !waiting)
   if (waiting) forHire(g)
   rounded([-0.245, 1.422, 0], [1.69, 0.075, 1.34], bodyColor ? red : chrome, .035)
   if (!bodyColor) {
@@ -56,7 +56,7 @@ export function taxi(bodyColor?: string, bare = false, waiting = false) {
     rounded([s * 2.22, 0.404, 0], [0.16, 0.125, 1.665], chrome)
     box(g, [s * 2.305, 0.411, 0], [0.015, 0.054, 1.59], trim)
     box(g, [s * 2.316, 0.4, 0], [0.012, 0.117, 0.428], s === 1 ? '#f2eee5' : '#e1b934')
-    box(g, [2.229, 0.68, s * 0.563], [0.047, 0.178, 0.369], glow('#ffedc6', 1.4))
+    box(g, [2.229, 0.68, s * 0.563], [0.047, 0.178, 0.369], waiting ? '#a9a79c' : glow('#ffedc6', 1.4))
     box(g, [-2.23, 0.69, s * 0.59], [0.039, 0.19, 0.371], '#74170e')
     rod(g, [0.96, 0.873, s * 0.738], [0.96, 0.961, s * 0.929], 0.024, trim)
     rounded([0.96, 0.99, s * 0.94], [0.13, 0.12, 0.19], chrome)
@@ -74,10 +74,12 @@ export function taxi(bodyColor?: string, bare = false, waiting = false) {
 // Parts added over the painting, so the profile reads as a car and not a painted block.
 function fittings(g: T.Object3D, chrome: T.Material, body: T.Material, bodyColor?: string) {
   const black = new T.MeshLambertMaterial({ color: '#1b1a17' })
+  // The arch lips sit in their own shadow; in body red they read as neon hoops.
+  const shaded = new T.MeshStandardMaterial({ color: (body as T.MeshStandardMaterial).color.clone().multiplyScalar(.45), roughness: .7 })
   for (const s of [-1, 1]) {
     for (const x of [-1.42, 1.39]) {
       // A rolled lip round each wheel arch, five wheel nuts and a flap behind the tyre.
-      const lip = new T.Mesh(new T.TorusGeometry(.387, .013, 5, 24, Math.PI), body)
+      const lip = new T.Mesh(new T.TorusGeometry(.387, .011, 5, 24, Math.PI), shaded)
       lip.position.set(x, .31, s * .842)
       g.add(lip)
       for (let k = 0; k < 5; k++) {

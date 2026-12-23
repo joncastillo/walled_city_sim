@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js'
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -26,7 +28,9 @@ export function shell(finish: T.Material) {
   s.closePath()
   const geometry = new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 4, curveSegments: 18 })
   geometry.translate(0, 0, -depth / 2)
-  const at = geometry.attributes.position
+  // Split the long triangles first, or the lean of the flanks shows as creases across the doors.
+  const fine = new TessellateModifier(.11, 12).modify(geometry)
+  const at = fine.attributes.position
   for (let i = 0; i < at.count; i++) {
     // The flanks lean in toward the windows and the corners draw in at the ends.
     const x = at.getX(i), y = at.getY(i)
@@ -34,8 +38,7 @@ export function shell(finish: T.Material) {
     const ends = 1 - T.MathUtils.smoothstep(Math.abs(x), 1.75, 2.25) * .05
     at.setZ(i, at.getZ(i) * lean * ends)
   }
-  geometry.computeVertexNormals()
-  return new T.Mesh(geometry, finish)
+  return new T.Mesh(toCreasedNormals(fine, Math.PI / 5), finish)
 }
 
 // A flat bar between two points of the cabin side, `wide` along the car.
