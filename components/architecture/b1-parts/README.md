@@ -61,3 +61,7 @@ For other rooms: world/kowloon/buildings/mei-building/clinic-walls.ts.
   cream coat and bare timber, mostly along edges. The box is unchanged, so the light bake still finds it.
 - reliefLight tilts soft and baked light by the normal map. Without it relief vanishes away from a lamp.
   The finishes edit shaders: copy a material with cloneFinish (engine/lighting/surface-bake.ts), not clone.
+
+brothel-small.glb (brothel-small.py, after brothel-small-maps.py) is the 2/F wall shrine, pedestal fan and clock.
+The shrine's figure is a Hunyuan shape draft textured from its own picture (draft_colour.py); put the draft
+folders under .local/drafts, or point B1_DRAFTS at them, before running it.
