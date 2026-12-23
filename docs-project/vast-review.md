@@ -249,3 +249,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-wall-east | 82.0% | clumped peeling with lifted lips, rain runs under both sills, cement repairs, grime packed in corners and under the slab; DB record pending |
 | b1-3f-sewing-wall-north | 84.0% | hand-brushed dado with slops and drips, unlike patches, fuse board with cotton-covered runs, calendar and order slips; DB record pending |
 | b1-3f-sewing-wall-south | 80.0% | rubbed and blackened door jambs, scuffed foot, two switches with cloth wire and greasy smear, water notice on the middle pier; the cream door frames are toilet parts and unchanged here; DB record pending |
+| b1-3f-sewing-wall-west | 80.0% | two-coat flakes with curled lit edges and tucked shadows, cracks of different lengths and weights; DB record pending |

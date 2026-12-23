@@ -306,6 +306,34 @@ const walls = `
     diffuseColor.rgb *= 1. - .6 * scuff;
     wearBump += -.004 * knocked;
   }
+  if (west > .5) {
+    // Flakes with thickness: a curled edge that catches light, a shadow tucked under its lower side, two coats deep.
+    #define FLAKE(p) (wFbm((p) * 4.1 + 47.) + (wFbm((p) * 19.) - .5) * .24)
+    float field = FLAKE(wearAt), under = FLAKE(wearAt + vec3(0., .016, 0.)), over = FLAKE(wearAt - vec3(0., .012, 0.));
+    float gone = smoothstep(.655, .66, field);
+    float deep = smoothstep(.715, .72, field);
+    float lip = smoothstep(.628, .652, field) * (1. - gone);
+    float shade = gone * (1. - smoothstep(.655, .66, under));
+    float glint = gone * (1. - smoothstep(.655, .66, over));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.25, .2, .12) * (.6 + .8 * fine), gone);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .115, .1) * (.6 + .9 * fine), deep);
+    diffuseColor.rgb *= 1. + .55 * lip + .4 * glint;
+    diffuseColor.rgb *= 1. - .7 * shade;
+    wearBump += .006 * lip - .004 * gone - .003 * deep;
+    // Cracks that start somewhere and die out: one long settlement crack, forks off it, and short ones by the hatch.
+    float along = wearAt.z + (wFbm(vec3(h * 3.1, wearAt.z * 2., 4.)) - .5) * .42 + (wNoise(vec3(h * 23., wearAt.z * 9., 1.)) - .5) * .035;
+    float crack = 0.;
+    vec4 cracks[6]; // start along, start height, slope, length
+    cracks[0] = vec4(-1.5, 2.45, .5, 2.2); cracks[1] = vec4(-1.05, 1.55, -.9, .7); cracks[2] = vec4(1.35, 2.4, -.18, .95);
+    cracks[3] = vec4(1.2, .95, .75, .55); cracks[4] = vec4(2.5, 1.9, .35, 1.5); cracks[5] = vec4(-.1, .75, -.4, .7);
+    for (int i = 0; i < 6; i++) {
+      float t = (cracks[i].y - h) / cracks[i].w;
+      float width = .0042 * (1. - t * .75) * (i == 0 || i == 4 ? 1.4 : .8);
+      if (t > 0. && t < 1.) crack = max(crack, 1. - smoothstep(width * .4, width, abs(along - cracks[i].x - cracks[i].z * (cracks[i].y - h))));
+    }
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.022, .017, .012), crack * .9);
+    wearBump -= .004 * crack;
+  }
 `
 
 // What has been fixed to the walls over the years, in the shell's 2/F frame (floor at 5.6).
