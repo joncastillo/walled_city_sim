@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { aged } from '../../../materials/oxidation'
-import { rod, type XYZ } from '../../../engine/objects'
+import { box, rod, type XYZ } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 
 // Joints, clips and valves for services, in metres. Each takes the pipe's centre, its axis and its radius.
 type Axis = 'x' | 'y' | 'z'
@@ -65,25 +66,68 @@ export function stopcock(o: T.Object3D, at: XYZ, axis: Axis, radius: number, ang
   return g
 }
 
-// A drop-rod hanger for a pipe along z: a clip round the pipe, threaded rod with lock nuts and a bolted plate on
-// the soffit. `at` is the pipe's centre; `top` is the soffit's height in the same frame.
+// Cut thread as fine light and dark rings, and the rust that weeps out round a soffit fixing.
+let cut: T.Material | undefined, weep: T.Material | undefined
+function thread() {
+  return cut ??= (() => {
+    const map = canvasMap(8, 64, c => {
+      c.fillStyle = '#7e7c70'; c.fillRect(0, 0, 8, 64)
+      for (let y = 0; y < 64; y += 8) { c.fillStyle = '#55483a'; c.fillRect(0, y, 8, 3); c.fillStyle = '#96968a'; c.fillRect(0, y + 4, 8, 2) }
+    })
+    map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.y = 11
+    return new T.MeshStandardMaterial({ map, bumpMap: map, roughness: .42, metalness: .55 })
+  })()
+}
+function stain() {
+  return weep ??= new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .9, map: canvasMap(128, 128, c => {
+    const g = c.createRadialGradient(64, 64, 12, 64, 64, 62)
+    g.addColorStop(0, 'rgba(126,62,22,.95)'); g.addColorStop(.55, 'rgba(120,66,28,.6)'); g.addColorStop(1, 'rgba(110,70,30,0)')
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128)
+  }) })
+}
+
+// A drop-rod hanger for a pipe along z: a split clamp on a rubber liner, bolted through both ears, a threaded rod
+// with a turnbuckle and lock nuts, and a four-bolt plate on the soffit. `at` is the pipe's centre; `top` is the
+// soffit's height in the same frame.
 export function hanger(o: T.Object3D, [x, y, z]: XYZ, radius: number, top: number) {
   const g = new T.Group()
   o.add(g)
-  const steel = zinc(), brown = rust()
-  const band = new T.Mesh(new T.TorusGeometry(radius * 1.04, Math.max(.005, radius * .1), 6, 28), steel)
-  band.position.set(x, y, z)
-  band.scale.z = 3
-  g.add(band)
-  rod(g, [x - .016, y + radius * 1.12, z], [x + .016, y + radius * 1.12, z], .007, steel, 6)
-  rod(g, [x, y + radius, z], [x, top, z], .0075, steel, 8)
-  for (const at of [y + radius * 1.12 + .014, top - .03]) rod(g, [x, at - .007, z], [x, at + .007, z], .016, brown, 6)
-  // Turns of thread show below the plate.
-  for (let k = 0; k < 6; k++) {
-    const turn = new T.Mesh(new T.TorusGeometry(.008, .0016, 4, 10), brown)
-    turn.rotation.x = Math.PI / 2; turn.position.set(x, top - .045 - k * .008, z); g.add(turn)
+  const steel = zinc(), brown = rust(), rubber = new T.MeshStandardMaterial({ color: '#171614', roughness: .9 })
+  const ring = (wide: number, r: number, material: T.Material) => {
+    const band = new T.Mesh(new T.CylinderGeometry(r, r, wide, 28, 1, true), material)
+    band.rotation.x = Math.PI / 2; band.position.set(x, y, z); g.add(band)
   }
-  rod(g, [x, top - .012, z], [x, top, z], .03, brown, 16)
-  for (const s of [-1, 1]) rod(g, [x + s * .02, top - .019, z], [x + s * .02, top - .012, z], .006, steel, 6)
+  const out = radius + .006
+  ring(.046, radius + .002, rubber)
+  ring(.032, out, steel)
+  for (const e of [-.016, .016]) {
+    const lip = new T.Mesh(new T.TorusGeometry(out, .0032, 6, 28), steel)
+    lip.position.set(x, y, z + e); g.add(lip)
+  }
+  // The two halves meet in ears at each side, drawn up with a bolt.
+  for (const s of [-1, 1]) {
+    for (const up of [-1, 1]) box(g, [x + s * (out + .012), y + up * .006, z], [.026, .006, .032], steel)
+    rod(g, [x + s * (out + .016), y - .02, z], [x + s * (out + .016), y + .022, z], .0045, brown, 8)
+    for (const up of [-.014, .013]) rod(g, [x + s * (out + .016), y + up - .004, z], [x + s * (out + .016), y + up + .004, z], .009, brown, 6)
+  }
+  const crown = y + out, mid = (crown + top) / 2
+  rod(g, [x, crown, z], [x, crown + .024, z], .015, steel, 6)
+  rod(g, [x, crown + .02, z], [x, top, z], .0095, thread(), 10)
+  // A turnbuckle sets the fall of the run: two end bosses joined by flat cheeks.
+  if (top - crown > .14) {
+    for (const e of [-1, 1]) {
+      rod(g, [x, mid + e * .038, z], [x, mid + e * .056, z], .017, steel, 6)
+      rod(g, [x + e * .016, mid - .046, z], [x + e * .016, mid + .046, z], .0055, steel, 8)
+      rod(g, [x, mid + e * .062, z], [x, mid + e * .072, z], .0165, brown, 6)
+    }
+  }
+  rod(g, [x, top - .034, z], [x, top - .022, z], .019, brown, 6)
+  box(g, [x, top - .006, z], [.1, .01, .1], brown)
+  for (const sx of [-.034, .034]) for (const sz of [-.034, .034]) {
+    rod(g, [x + sx, top - .02, z + sz], [x + sx, top - .01, z + sz], .0095, steel, 6)
+    rod(g, [x + sx, top - .032, z + sz], [x + sx, top - .02, z + sz], .0048, thread(), 8)
+  }
+  const mark = new T.Mesh(new T.PlaneGeometry(.24, .2), stain())
+  mark.rotation.x = Math.PI / 2; mark.position.set(x, top - .0015, z); g.add(mark)
   return g
 }
