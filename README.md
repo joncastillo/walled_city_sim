@@ -107,36 +107,32 @@ flowchart TD
 
 ### Refinement examples
 
-Each carousel shows every image in the published pass log, from the
-original to the installed result. Some images show several variants or
-include a reference crop. The scores are out of 100 and measure texture
-similarity to a reference scan.
+#### Cracked and peeling paint in Mei's building, 1/F
 
-#### Peeling stairwell paint
+These nine game renders show the acupuncture clinic at play distance,
+in close-up and under light grazing the wall. Look at the pale paint
+around the cabinet and the green layer underneath. The original has
+flat painted patches. The first revision makes the surface catch the
+light, and the second gives the edges of the peeling paint more relief
+and adds depth to the tile grout.
 
-The first slide shows the original paint texture on the left and the
-reference plaster scan on the right. Look for the shift from hard-edged
-peeling patches to vertical damp streaks. We installed the softer finish
-because it looked more convincing on the wall.
+![First-floor clinic wall carousel showing flat paint, surface relief and raised paint edges from three angles, with review scores below](docs-project/clinic-wall-refinement.gif)
 
-![Stairwell plaster carousel showing the original paint beside the reference, two revisions, and the installed texture](docs-project/stair-plaster-refinement.gif)
+The blind review went from **18.5/40** for the original to **28.5/40**
+for the latest revision shown. The intermediate revision has no recorded
+score. The score applies to the wall revision across its views.
 
 <details>
-<summary>Still images and scores</summary>
+<summary>All nine wall renders and scores</summary>
 
-| Original | Revision 1 | Revision 2 | Final texture |
-| --- | --- | --- | --- |
-| ![Original paint and reference](public/progress/textures/obj-stairplaster-p0.webp) | ![Hard-edged damp and peeling paint trials](public/progress/textures/obj-stairplaster-p1.webp) | ![Three damp-streak variants](public/progress/textures/obj-stairplaster-p2.webp) | ![Installed plaster texture](public/progress/textures/obj-stairplaster-p3.webp) |
-| 41.8 / 100 | 94.8 / 100 | 92.1 / 100 | 90 / 100 |
-
-The other two damp-streak variants in Revision 2 scored 87 and 84.5.
-[Surface study and credits](docs/reconstruction/surfaces.md#stair-plaster)
+![Three rows of clinic wall renders. Each row shows one revision from play distance, in close-up and under grazing light, with its review score below](docs-project/clinic-wall-refinement-stills.webp)
 
 </details>
 
 #### Paving slabs on Tung Tau Tsuen Road
 
-The first three slides compare close-ups of the slab textures. Look for
+The four slides cover every image in the published paving pass log. The
+first three compare close-ups of the slab textures. Look for
 lighter joints and more even color between slabs in Revision 2. Its
 purple panel is the normal map, which makes small surface details catch
 the light. The last slide shows the finished pavement under Mei's feet.
@@ -154,6 +150,27 @@ the light. The last slide shows the finished pavement under Mei's feet.
 [Surface study and credits](docs/reconstruction/surfaces.md#paving-slabs)
 
 </details>
+
+#### Image wrapping on the kettle and clinic stool
+
+The kettle sequence starts with the original in-game model and a rejected
+Hunyuan 3D draft. The Blender revisions refine the shape of the body,
+handle and spout. The last two panels show the P-H3-Image paint guides
+from three angles. Blender projects that paint onto the 3D mesh to give
+the metal its color and wear. The in-game reviews went from **47.5/100**
+to **77.5/100**. The two image guides were scored separately at **14/20**
+and **18/20**. [Blender texture projection script](tools-project/blender/wing_kettle_finish.py)
+
+![Kettle refinement from the original and Hunyuan draft through scored Blender revisions, ending with two scored P-H3-Image paint guides](docs-project/kettle-refinement.webp)
+
+The first-floor clinic stool shows the same step on a smaller object.
+Compare the unwrapped Blender mesh with the three image wraps. The
+first wrap raised the score from **52.5/100** to **57.5/100**, the next
+dropped back to **52.5/100**, and the retained wrap reached **62.5/100**.
+The stool was scored for plausibility because there was no reference
+photo for it.
+
+![Four clinic stool renders showing the unwrapped Blender mesh and three image wraps, with scores below](docs-project/clinic-stool-refinement.webp)
 
 ## Types of scene assets
 
