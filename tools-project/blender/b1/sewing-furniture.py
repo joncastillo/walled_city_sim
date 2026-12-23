@@ -413,16 +413,61 @@ def tvshelf():
     for k in range(8):
         block((.15, 1.66 - k * .011, .311), (.06, .004, .004), iron(), .001)
     block((.15, 1.562, .311), (.062, .016, .004), brass(), .002)  # the maker's badge
-    tube(smooth([(-.2, 1.65, .04), (-.27, 1.52, .12), (-.26, 1.3, .06), (-.3, 1.05, .012), (-.3, .8, .012)]), .0045, plain('black-rubber', '#1a1917', .7), 6)
+    rubber = plain('black-rubber', '#1a1917', .7)
+    bakelite, board = plain('paint-bakelite', '#2a1a12', .25), plain('wood-backing', '#6e4a2c', .6)
+    # Mains: over the back of the shelf, looped once and into a round-pin plug in a socket on its board.
+    tube(smooth([(-.16, 1.62, .035), (-.24, 1.56, .012), (-.29, 1.44, .012), (-.33, 1.22, .014), (-.27, 1.08, .02), (-.34, 1.02, .02),
+                 (-.4, 1.1, .018), (-.34, 1.17, .016), (-.3, 1.02, .02), (-.38, .9, .05), (-.43, .94, .054)]), .0052, rubber, 6)
+    block((-.45, .99, .009), (.13, .15, .018), board, .004)
+    tube([(-.45, .99, .018), (-.45, .99, .036)], lambda t: .046 - .008 * t, bakelite, 24)
+    tube([(-.437, .975, .036), (-.437, .975, .062)], lambda t: .024 - .006 * t, bakelite, 16)
+    tube([(-.437, .975, .058), (-.43, .945, .056)], .0085, bakelite, 10)
+    block((-.475, 1.018, .042), (.012, .026, .012), bakelite, .003)  # its switch
+    for x, y in ((-.497, 1.05), (-.403, .93)):
+        tube([(x, y, .018), (x, y, .023)], .007, brass(), 8)
+    # The aerial's flat twin lead, clipped up the wall to where it goes out over the window.
+    feed = plain('black-twinlead', '#4a3626', .6)
+    run = [(.16, 1.68, .035), (.26, 1.63, .012), (.31, 1.76, .008), (.33, 1.98, .008), (.34, 2.22, .008), (.4, 2.34, .008), (.62, 2.36, .008), (.72, 2.44, .008)]
+    for off in (-.0042, .0042):
+        tube(smooth([(x + off, y, z) for x, y, z in run]), .003, feed, 5)
+    for x, y in ((.311, 1.76), (.33, 1.98), (.34, 2.2), (.55, 2.355)):
+        block((x, y, .012), (.022, .014, .008), iron(), .002)
     for x in (-.17, .17):
         block((x, 1.536, .24), (.04, .012, .04), iron(), .003)
     for s in (-1, 1):
         tube([(s * .02, 1.85, .16), (s * .19, 2.13, .12)], .0032, steel(), 6)
         tube([(s * .19, 2.13, .12), (s * .193, 2.135, .12)], .007, steel(), 8)
     tube([(.0, 1.84, .16), (.0, 1.852, .16)], .035, iron(), 16)
-    tube([(.18, 1.6, .04), (.26, 1.52, .02), (.3, 1.3, .006), (.31, .9, .006)], .004, plain('black-rubber', '#1a1917', .7), 6)
-    doily = lambda u, v: (-.16 + u * .32, 1.842 if .12 < v < .88 else 1.842 - (.12 - min(v, 1 - v)) * .6, .06 + v * .25)
-    sheet(doily, 8, 16, cloth('white'))
+    # A crocheted cloth over the top, set cornerwise so a point hangs in front, and what gets left on it.
+    lace = plain('cotton-lace', '#d9d2bd', .95)
+
+    def over(a, c, lift=0.0):
+        x, z = (a - c) * .122, .2 + (a + c) * .082
+        fall = max(0, z - .292) + max(0, abs(x) - .2)
+        return (max(-.219, min(.219, x)), 1.8425 + lift - fall * .9 + .002 * math.sin(x * 60) * math.sin(z * 60), min(.3085 + .004 * math.sin(x * 40), max(.045, z)))
+    n = 10
+    for i in range(n + 1):
+        u = i / n * 2 - 1
+        for line in ([over(u, k / 24 - 1 + k / 24) for k in range(25)], [over(k / 24 - 1 + k / 24, u) for k in range(25)]):
+            tube(line, .0016 if abs(u) < .99 else .0038, lace, 4, False)
+        for c in (-1, 1):
+            tube([over(u, c), over(u * 1.0, c * 1.09), over(u + .1, c)], .0022, lace, 4, False)
+            tube([over(c, u), over(c * 1.09, u), over(c, u + .1)], .0022, lace, 4, False)
+    for i in range(n):
+        for j in range(n):
+            if (i * 3 + j * 5) % 4 == 0:
+                a, c = i / n * 2 - 1 + 1 / n, j / n * 2 - 1 + 1 / n
+                tube([over(a + math.cos(k * TAU / 8) * .07, c + math.sin(k * TAU / 8) * .07, .001) for k in range(9)], .0024, lace, 4, False)
+    tube([(-.13, 1.85, .13), (-.13, 1.93, .13), (-.13, 1.95, .13)], lambda t: (.032, .038, .016)[min(2, int(t * 2.99))], plain('paint-jar', '#9a7b3a', .25), 16)
+    for k in range(5):  # paper flowers in the jar
+        a = k * 1.4
+        top = (-.13 + math.cos(a) * .045, 2.02 + .018 * (k % 3), .13 + math.sin(a) * .035)
+        tube([(-.13, 1.94, .13), top], .0018, plain('cotton-stem', '#43603a', .9), 4)
+        colour = ('#a83a30', '#d8c8b0', '#b86a7a')[k % 3]
+        petal = plain('paper-flower%d' % (k % 3), colour, .9)
+        for j in range(5):
+            b_ = j * TAU / 5
+            tube([top, (top[0] + math.cos(b_) * .02, top[1] + .004, top[2] + math.sin(b_) * .02)], lambda t: .004 + .008 * math.sin(math.pi * t * .9), petal, 7)
 
 
 # ---------------------------------------------------------------- goods
