@@ -90,3 +90,61 @@ export function creamJar() {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) * 6 + .5, p.getZ(i) * 6 + .5 + p.getY(i))
   return g
 }
+
+let sprayPrint: T.MeshStandardMaterial | undefined
+function sprayLabel() {
+  if (sprayPrint) return sprayPrint
+  const map = canvasMap(768, 624, c => {
+    const blue = c.createLinearGradient(0, 0, 0, 624)
+    blue.addColorStop(0, '#163d8c')
+    blue.addColorStop(1, '#2a62b4')
+    c.fillStyle = blue
+    c.fillRect(0, 0, 768, 624)
+    c.fillStyle = '#d9c27a'
+    for (const y of [22, 40, 560, 578]) c.fillRect(0, y, 768, 6)
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    // The front of the can, printed twice round so one face always shows.
+    for (const x of [192, 576]) {
+      c.strokeStyle = '#d7e6f0'
+      c.lineWidth = 9
+      c.beginPath()
+      c.ellipse(x, 176, 96, 110, .32, 0, Math.PI * 2)
+      c.stroke()
+      // A profile of waved hair inside the oval.
+      c.lineWidth = 5
+      for (let i = 0; i < 6; i++) {
+        c.beginPath()
+        c.moveTo(x - 62 + i * 9, 118 + i * 6)
+        c.bezierCurveTo(x + 70 - i * 4, 80 + i * 18, x - 40 + i * 6, 190 + i * 12, x + 46 - i * 8, 250 + i * 3)
+        c.stroke()
+      }
+      c.fillStyle = '#f4efdc'
+      c.font = 'bold 116px "Noto Serif CJK TC", "KaiTi", serif'
+      c.fillText('\u9aee \u81a0', x, 372)
+      c.font = 'bold 44px Georgia, serif'
+      c.fillText('HAIR SPRAY', x, 462)
+      c.font = '30px Georgia, serif'
+      c.fillStyle = '#d9c27a'
+      c.fillText('NET 250 g', x, 522)
+    }
+    worn(c, 768, 624, 29)
+  })
+  sprayPrint = new T.MeshStandardMaterial({ map, roughness: .34, metalness: .25 })
+  return sprayPrint
+}
+
+/** An aerosol of hair lacquer with a printed body, domed tin shoulder and nozzle. It stands on y = 0. */
+export function hairSpray() {
+  const g = new T.Group(), tin = shopFinish('tinplate', .26, .85, '#dcd8ca', .3)
+  const button = new T.MeshStandardMaterial({ color: '#e9e2cd', roughness: .35 })
+  turned(g, sprayLabel(), [[.041, .006], [.041, .214]])
+  turned(g, tin, [[0, .004], [.036, .002], [.041, 0], [.043, .003], [.042, .007], [.041, .006]])
+  turned(g, tin, [[.041, .214], [.043, .216], [.043, .22], [.0405, .222], [.036, .229], [.026, .235], [.016, .236], [.015, .24], [.006, .24]])
+  turned(g, button, [[.006, .238], [.006, .246], [.011, .247], [.0115, .256], [.009, .259], [0, .259]], 20)
+  const nozzle = new T.Mesh(new T.CylinderGeometry(.0022, .0022, .004, 8), tin)
+  nozzle.rotation.x = Math.PI / 2
+  nozzle.position.set(0, .253, .0118)
+  g.add(nozzle)
+  return g
+}

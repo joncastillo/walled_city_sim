@@ -4,7 +4,7 @@ import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { nickel } from './chair'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
-import { creamJar } from '../../../../components/props/toiletries'
+import { creamJar, hairSpray } from '../../../../components/props/toiletries'
 
 export function supplies(g: T.Group, x: number) {
   const group = new T.Group()
@@ -32,7 +32,6 @@ export function supplies(g: T.Group, x: number) {
   const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 27, specular: 0x493e31 })
   const green = plastic('#639249')
   const yellow = plastic('#ffc623')
-  const blue = plastic('#ffffff')
   const black = plastic('#191812')
 
   function turn(p: T.Group, finish: T.Material, profile: number[][]) {
@@ -58,36 +57,10 @@ export function supplies(g: T.Group, x: number) {
   wire(spray,[[0,.214,.044],[0,.194,.052],[0,.173,.069],[0,.162,.084]],.006,black)
 
   said('shop-spray-bottle')
-  const can = new T.Group()
+  const can = hairSpray()
   can.position.set(-.051,0,-.395)
+  can.rotation.y = 3.05
   group.add(can)
-  // Approximate the pale print at 1 mm per texel without raised lettering.
-  blue.map = canvasMap(258,210,c=>{
-    const r = random(83)
-    c.fillStyle = '#19469d'
-    c.fillRect(0,0,258,210)
-    c.strokeStyle = '#c4d7e4'
-    c.lineWidth = 3
-    c.beginPath()
-    c.ellipse(86,106,29,43,.32,0,Math.PI*2)
-    c.stroke()
-    c.lineWidth = 1.5
-    c.beginPath()
-    c.ellipse(86,106,24,38,.32,.2,4.4)
-    c.stroke()
-    c.fillStyle = '#b2c6db'
-    for(const y of [18,28,165,172]) c.fillRect(53,y,66,2)
-    for(let y=41;y<173;y+=6) {
-      if(y%36===5) continue
-      c.fillRect(136,y,42+35*r(),2)
-    }
-    for(let i=0;i<90;i++) c.fillRect(r()*258,202+r()*8,1+r()*3,1)
-  })
-  turn(can,blue,[[.041,.005],[.041,.215]])
-  turn(can,nickel,[[0,0],[.041,0],[.042,.002],[.042,.005],[.041,.005]])
-  turn(can,nickel,[[.041,.215],[.043,.216],[.043,.22],[.041,.222],
-    [.035,.223],[.026,.231],[.018,.232],[.018,.236],[0,.236]])
-  rod(can,[0,.236,0],[0,.248,0],.011,'#ebe4ce',14)
 
   said('shop-hair-spray')
   const cup = new T.Group()
