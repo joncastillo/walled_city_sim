@@ -10,9 +10,7 @@ export function dentalWindow(g: T.Group, x: number, z: number) {
   const enamel = '#dfdfc8'
   about(g, 'road-dentist-backroom', () => { backroom(g, x, z + .81) })
   about(g, 'road-dentist-cabinet', () => { cabinet(g, x + .48, z + .34, enamel) })
-  about(g, 'road-dentist-door', () => { box(g, [x - .82, 1.16, z + .11], [.91, 2.32, .06], frame)
-  box(g, [x - .82, 1.51, z + .072], [.8, 1.45, .018], '#9cb7a9')
-  rod(g, [x - .48, .91, z + .043], [x - .48, 1.22, z + .043], .017, enamel) })
+  about(g, 'road-dentist-door', () => { door(g, x - .82, z + .11, frame) })
   about(g, 'road-dentist-window', () => { for (const offset of [-.33, .48, 1.29])
     box(g, [x + offset, 1.23, z + .04], [.042, 2.46, .063], frame)
   for (const y of [.86, 1.18, 1.51, 2.09, 2.39])
@@ -124,7 +122,7 @@ function cabinet(g: T.Group, x: number, z: number, enamel: string) {
     box(g, [at, .762, front - .008], [.775, .15, .016], enamel)
     rod(g, [at - .09, .762, front - .034], [at + .09, .762, front - .034], .009, chrome, 10)
     for (const d of [-.08, .08]) rod(g, [at + d, .762, front - .016], [at + d, .762, front - .034], .006, chrome, 8)
-    box(g, [at, .385, front - .004], [.775, .565, .008], shade)
+    box(g, [at, .385, front - .004], [.775, .557, .008], shade)
     for (const u of [-1, 1]) box(g, [at + u * .36, .385, front - .013], [.055, .571, .016], enamel)
     for (const v of [-1, 1]) box(g, [at, .385 + v * .255, front - .013], [.662, .055, .014], enamel)
     box(g, [at, .385, front - .012], [.56, .36, .008], enamel)
@@ -132,4 +130,41 @@ function cabinet(g: T.Group, x: number, z: number, enamel: string) {
     for (const v of [.34, .46]) rod(g, [x + s * .075, v, front - .016], [x + s * .075, v, front - .033], .006, chrome, 8)
     rod(g, [at + s * .25, .66, front - .012], [at + s * .25, .66, front - .022], .013, '#8d8f86', 12)
   }
+}
+
+// A half-glazed timber door in its frame: hinges, lever handle, letter slot, kick plate and gold lettering.
+function door(g: T.Group, x: number, z: number, paint: string) {
+  const skin = wallFinish('paint', 59, paint), jamb = '#465b58', brass = '#b59a58', face = z - .03
+  // Stiles and rails round a real opening for the glass.
+  for (const s of [-1, 1]) box(g, [x + s * .39, 1.16, z], [.13, 2.3, .06], skin)
+  for (const [y, h] of [[2.255, .11], [.71, .16], [.1, .18]]) box(g, [x, y, z], [.65, h, .06], skin)
+  box(g, [x, .41, z + .006], [.65, .44, .032], skin)
+  box(g, [x, .41, face + .004], [.5, .3, .012], skin)
+  box(g, [x, 1.495, z], [.65, 1.41, .012], '#9cb7a9')
+  for (const s of [-1, 1]) box(g, [x + s * .312, 1.495, face + .012], [.026, 1.41, .024], jamb)
+  for (const y of [.803, 2.187]) box(g, [x, y, face + .012], [.598, .026, .024], jamb)
+  for (const s of [-1, 1]) box(g, [x + s * .487, 1.175, z - .012], [.055, 2.35, .088], jamb)
+  box(g, [x, 2.367, z - .012], [1.03, .06, .088], jamb)
+  for (const y of [.35, 1.2, 2.05]) rod(g, [x - .456, y - .055, face - .006], [x - .456, y + .055, face - .006], .011, brass, 8)
+  // Handle on a long plate, with its keyhole.
+  box(g, [x + .39, 1.05, face - .006], [.048, .24, .012], brass)
+  rod(g, [x + .39, 1.09, face - .012], [x + .39, 1.09, face - .055], .012, brass, 10)
+  rod(g, [x + .39, 1.09, face - .055], [x + .29, 1.09, face - .055], .013, brass, 10)
+  rod(g, [x + .39, .985, face - .012], [x + .39, .985, face - .016], .01, '#1d1b16', 10)
+  box(g, [x, .71, face - .005], [.26, .05, .01], brass)
+  box(g, [x, .71, face - .012], [.2, .012, .004], '#1d1b16')
+  box(g, [x, .1, face - .005], [.84, .13, .01], aged('#8b8d84'))
+  const words = canvasMap(256, 512, c => {
+    c.fillStyle = '#8f1d16'
+    c.textAlign = 'center'
+    c.font = 'bold 92px "Noto Serif CJK TC", "Microsoft JhengHei", serif'
+    for (const [i, word] of ['\u7259', '\u79d1'].entries()) c.fillText(word, 128, 130 + i * 118)
+    c.font = 'bold 44px "Noto Serif CJK TC", "Microsoft JhengHei", serif'
+    c.fillText('\u88dc \u7259 \u93b6 \u7259', 128, 362)
+    c.fillText('\u8acb \u9032', 128, 440)
+  })
+  const sign = new T.Mesh(new T.PlaneGeometry(.46, .92), new T.MeshLambertMaterial({ map: words, transparent: true, depthWrite: false }))
+  sign.rotation.y = Math.PI
+  sign.position.set(x, 1.52, z - .008)
+  g.add(sign)
 }
