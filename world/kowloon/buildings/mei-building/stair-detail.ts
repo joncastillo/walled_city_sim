@@ -12,6 +12,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { sinkGrout } from '../../../../materials/grout'
+import { landingTiles } from './landing-floor'
 import { railGrip } from '../../../../components/architecture/rail-grip'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
@@ -336,7 +337,8 @@ export function stairServices(g: T.Group) {
     const floor = stairTread(wide, deep, .17, 2)
     floor.position.set(stair.entry, first + .001, inner.north + .004 + wide / 2)
     floor.rotation.y = -Math.PI / 2
-    g.add(sinkGrout(floor))
+    ;(floor.children[0] as T.Mesh).material = landingTiles(wide, deep)
+    g.add(floor)
   })
   about(g, 'home-walls', () => {
     const pipe = aged('#8f8a78'), iron = aged('#4a463c'), black = aged('#242220')
