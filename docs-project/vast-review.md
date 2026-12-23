@@ -147,3 +147,4 @@ No database login: every line below still needs its score, note and image record
 | road-passage-windows | 74.0% | Square blocks of dirt replaced with round grime at twice the resolution; the broken-light patch now reads as taped cardboard |
 | road-pavement | 74.0% | No change: flagstones with joints, gum, spills and covers; reads pale and even in full day |
 | road-pipe-rack | 80.0% | No change: angle brackets, stays and U-clips carry the pipe runs |
+| road-railing | 80.0% | No change: bars, caps and feet read well; lamp bases now stand clear of it |
