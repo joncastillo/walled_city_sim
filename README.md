@@ -86,6 +86,11 @@ metres and build the scene in stages.
    until the result meets the quality target or successive attempts stop
    improving it. We keep the best version. [Refinement workflow](ai_automation/05_WORKFLOW_REFINE.md)
 
+Reconstructing the city is a slow process. The project uses millions of AI
+tokens to describe references, write code and review results. Generating
+images and rendering each round of revisions also takes substantial
+computing power.
+
 ```mermaid
 flowchart TD
     setup[Setup: Agree on scope] --> research[Research: Gather references]
