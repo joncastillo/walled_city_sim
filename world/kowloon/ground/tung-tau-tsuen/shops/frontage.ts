@@ -11,8 +11,9 @@ import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { canvasMap, worn } from '../../../../../materials/surfaces'
 import { hungTube } from '../../../../../components/household/hung-tube'
-import { shopBackwall, terrazzoFloor } from '../../../../../components/architecture/shop-recess'
 import { shopCounter } from '../../../../../components/retail/shop-counter'
+import { plankShelf } from '../../../../../components/retail/plank-shelf'
+import { shopBackwall, terrazzoFloor } from '../../../../../components/architecture/shop-recess'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -166,18 +167,11 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
     counter.position.set(x - 0.51, 0, z + 0.30)
     g.add(tag(counter, 'road-shop-counter'))
   }
-  const r = random(551 + i * 29)
-  about(g, 'road-shop-shelves', () => { for (const y of [0.68, 1.16, 1.62]) {
-    box(g, [x + 0.10, y, z + 0.71], [width - 0.52, 0.048, 0.28], trim)
-    for (let j = 0; j < 8; j++) {
-      if (r() < 0.19) continue
-      const h = 0.10 + r() * 0.24
-      const xx = x - 0.99 + j * 0.266
-      const shade = ['#b39a60', '#8d5540', '#6c7a50', '#c6b487'][Math.floor(r() * 4)]
-      if ((j + i) % 3) box(g, [xx, y + 0.026 + h / 2, z + 0.66], [0.12 + r() * 0.1, h, 0.139], shade)
-      else rod(g, [xx, y + 0.025, z + 0.64], [xx, y + 0.025 + h, z + 0.64], 0.07, shade)
-    }
-  } })
+  const run = width - .52
+  const shelves = plankShelf(run, [{ y: .68, kind: 'paper', stack: 2 }, { y: 1.16, kind: 'tins', stack: 2 }, { y: 1.62, kind: i % 3 ? 'boxes' : 'flat', stack: 3 }], .25, i + 1)
+  shelves.position.set(x + 0.10 + run / 2, 0, z + 0.845)
+  shelves.rotation.y = Math.PI
+  g.add(tag(shelves, 'road-shop-shelves'))
 }
 
 function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: number) {
