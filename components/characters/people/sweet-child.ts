@@ -1,5 +1,5 @@
 // The child on the tobacco shop's freezer lid: takes a sweet from the jar, unwraps it over a knee, holds it up to
-// the light, eats it and chews while watching the street, yawns and starts on the paper again. The legs stay as
+// the light, eats it and chews while watching the street, waves to someone, yawns and starts on the paper again. The legs stay as
 // they were posed, since the shorts are built round them; sweet-motion.json (tools-project/motion/gestures.py)
 // moves the trunk, head and hands.
 import * as T from 'three'
@@ -44,6 +44,16 @@ export function sweetChild(child: Person) {
   // Rewritten every frame, so the batcher must leave it alone.
   ball.geometry.userData.live = twists[0].geometry.userData.live = twists[1].geometry.userData.live = true
   model.add(jar, sweet)
+  const spin = new T.Quaternion(), axis = new T.Vector3()
+  // A child cannot sit still: the free knee swings out and back about the line from hip to heel, so the foot
+  // stays where it is, and the toes tap in short runs.
+  const fidget = (time: number) => {
+    model.updateMatrixWorld(true)
+    bones.hips.worldToLocal(bones.ankleL.getWorldPosition(axis)).sub(bones.hipL.position).normalize()
+    bones.hipL.quaternion.premultiply(spin.setFromAxisAngle(axis, .3 * Math.sin(time * 4.6) * ease(Math.sin(time * .55) * 2 + .6)))
+    bones.ankleR.rotateX(.35 * Math.max(0, Math.sin(time * 7.5)) * ease(Math.sin(time * .7 + 2) * 2 - .4))
+    model.updateMatrixWorld(true)
+  }
   const part = new T.Vector3(), left = new T.Vector3(), right = new T.Vector3(), elbow = new T.Vector3()
   // The fingertips, a little beyond the wrist, in the model's space.
   const tips = (side: 'L' | 'R', out: T.Vector3) => {
@@ -57,6 +67,10 @@ export function sweetChild(child: Person) {
       for (const { bone, at, turn } of sat) bone.position.copy(at), bone.quaternion.copy(turn)
       model.updateMatrixWorld(true)
       const t = now.t - now.travel, work = ease(t / .4) * ease((now.hold - t) / .4)
+      fidget(time)
+      // Down into the jar and out again.
+      if (now.pose === 'take') other.y -= .075 * ease((t + .3) / .4) * ease((now.hold - t) / .4)
+      if (now.pose === 'wave') hand.x += .07 * Math.sin(t * 9) * work, hand.y += .012 * Math.cos(t * 18) * work
       // Picking at the paper: the fingers turn against each other in short bursts.
       if (now.pose === 'unwrap') {
         const busy = work * ease(Math.sin(t * 2.2) * 2 + 1)
@@ -76,21 +90,23 @@ export function sweetChild(child: Person) {
     child.close('R', beat === 'yawn' ? .1 : .65)
     child.update(time, dt, beat === 'show' ? .7 * ease(t / now.travel) : 0)
     const yawn = beat === 'yawn' ? ease((t - now.travel * .5) / .5) * ease((now.travel + now.hold - t) / .5) : 0
+    const shut = beat === 'yawn' ? yawn : 0
     const chew = beat === 'chew' ? .25 * Math.max(0, Math.sin(t * 8)) : 0
     const open = beat === 'eat' ? .6 * ease((t - now.travel * .5) / .3) * ease((now.travel + now.hold - t) / .3) : 0
     model.traverse(o => {
-      const mesh = o as T.Mesh, i = mesh.morphTargetDictionary?.aa
+      const mesh = o as T.Mesh, i = mesh.morphTargetDictionary?.aa, lids = mesh.morphTargetDictionary?.blink
       if (i !== undefined) mesh.morphTargetInfluences![i] = Math.max(yawn, chew, open)
+      if (lids !== undefined && shut) mesh.morphTargetInfluences![lids] = shut
     })
     model.updateMatrixWorld(true)
     tips('R', right)
     tips('L', left)
     // In the jar until the fingers reach it, then in them until it is in the mouth. The paper stays behind in
     // the left hand, to be smoothed out until the next one.
-    const taken = beat !== 'take' && beat !== 'chew' && beat !== 'yawn' || t > now.travel
-    const eaten = beat === 'chew' || beat === 'yawn' || beat === 'eat' && t > now.travel * 1.2
+    const taken = beat !== 'take' && beat !== 'chew' && beat !== 'wave' && beat !== 'yawn' || t > now.travel
+    const eaten = beat === 'chew' || beat === 'wave' || beat === 'yawn' || beat === 'eat' && t > now.travel * 1.2
     const bare = beat === 'show' || beat === 'eat'
-    const first = now.index < 2 || now.index > 7
+    const first = now.index < 2 || now.index > 8
     sweet.visible = taken && !eaten
     ball.visible = !first
     for (const end of twists) end.visible = !bare

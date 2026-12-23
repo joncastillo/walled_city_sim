@@ -78,7 +78,10 @@ function sitter(g: T.Group) {
   const at = (name: string) => g.worldToLocal(bones[name as 'head'].getWorldPosition(new T.Vector3()))
   for (const side of ['L', 'R']) {
     const hip = at(`hip${side}`), knee = at(`knee${side}`)
-    rod(g, hip.toArray(), hip.clone().lerp(knee, .92).toArray(), .06, cloth, 14)
+    // The shorts go with the thigh.
+    const leg = rod(g, hip.toArray(), hip.clone().lerp(knee, .92).toArray(), .06, cloth, 14)
+    g.updateMatrixWorld(true)
+    bones[`hip${side}` as 'head'].attach(leg)
     const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`)
     // The trim goes with the arm when it moves.
     bones[`arm${side}` as 'head'].attach(rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .033, '#d8a81e', 12))
