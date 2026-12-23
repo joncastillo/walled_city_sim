@@ -1,3 +1,4 @@
+import { basinTap } from './basin-tap'
 import { washBowl } from './wash-bowl'
 import { makerMark, outletGlaze, tankGlaze } from './tank-glaze'
 import { pailWater } from './wash-water'
@@ -73,13 +74,7 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
     const at = z + .055 * side
     rod(g, [wall, y + .54, at], [wall - .009, y + .54, at], .029, steel, 14)
   }
-  const brass = metal(['#9f7e46', '#8a673a', '#82765b'][bay])
-  rod(g, [wall, y + 1.02, z], [wall - .03, y + 1.02, z], .033, brass)
-  bend(g, 'Basin bib tap', [
-    [wall - .03, y + 1.02, z], [x + .015, y + 1.02, z], [x, y + .97, z],
-  ], .014, brass)
-  rod(g, [wall - .06, y + 1.02, z], [wall - .06, y + 1.07, z], .012, brass)
-  handwheel(g, wall - .06, y + 1.07, z, bay)
+  basinTap(g, wall, y + 1.02, z, bay)
   nozzle(g, x, y + .956, z)
   rod(g, [x, y + .671, z], [x, y + .705, z], .024, steel, 12)
   rod(g, [wall, y + .52, z], [wall - .013, y + .52, z], .032, steel, 16)
