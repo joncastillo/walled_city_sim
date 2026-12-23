@@ -145,16 +145,24 @@ export function cycleDay(room: T.Group) {
   // The hand goes round the nut on its arc, so the jaw stays on it.
   let now = 0
   const swung = (t: number) => {
-    const into = t - (t < 31.4 ? 27 : 31.4)
-    if (into < 0 || into >= 3.6) return 1.45
+    const into = t - (t < 32.9 ? 27 : 32.9)
+    if (into < 0 || into >= (t < 32.9 ? 3.6 : 2.4)) return 1.45
     const u = into % 1.2 / 1.2
     return 1.45 - 1.97 * (u < .62 ? ease(u / .62) : 1 - ease((u - .75) / .25))
   }
   const onNut = g(() => CRANK.clone().add(v(.17 * Math.cos(swung(now)), .17 * Math.sin(swung(now)), .14)), [-.4, -.5, -1], [-.3, -1, .2], .85)
-  // Three pulls, a look, three more.
+  // Three pulls, a cramp, two more.
   // The free hand pushes off his thigh.
   const leaning = g(own(-.19, .68, -.19), [.2, -1, -.4], [.3, 0, -1], .8)
   key(26.6, leaning, onNut)
+  // His braced hand has gone to sleep: he shakes it out hard, blows on it and plants it again.
+  const limp = (y: number) => g(own(-.34, y, -.34), [-.1, -1, -.3], [1, 0, 0], .12)
+  const blown = g(() => crew.worldToLocal(self.bones.head.localToWorld(v(-.03, -.09, -.19))), [.8, .55, -.2], [0, -.3, 1], .25)
+  key(30.6, leaning, onNut)
+  for (let i = 0; i < 6; i++) key(30.95 + i * .15, limp(i % 2 ? .96 : 1.2), onNut)
+  key(32.15, blown, onNut)
+  key(32.5, blown, onNut)
+  key(32.95, leaning, onNut)
   key(35.3, leaning, onNut)
   // The spanner passes to his left hand, to free the right for the pedal.
   // His left hand comes to the right one on the handle to take it.
@@ -225,7 +233,8 @@ export function cycleDay(room: T.Group) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
     mechanic.stand(t, clock, .15 * during(t, 36.1, 39.8, .5) + .24 * during(t, 3.3, 6.9, .7))
     // His weight goes into each pull on the spanner.
-    const pull = t > 27 && t < 35 ? Math.max(0, Math.sin(((t - (t < 31.4 ? 27 : 31.4)) % 1.2) / 1.2 * Math.PI * 1.6)) : 0
+    const into = t - (t < 32.9 ? 27 : 32.9)
+    const pull = into > 0 && into < (t < 32.9 ? 3.6 : 2.4) ? Math.max(0, Math.sin((into % 1.2) / 1.2 * Math.PI * 1.6)) : 0
     // Down and across with each one, trembling as the nut bites.
     self.bones.torso.rotation.x -= .34 * pull
     self.bones.torso.rotation.z += .2 * pull + .018 * Math.sin(t * 34) * pull ** 4
@@ -233,7 +242,7 @@ export function cycleDay(room: T.Group) {
     self.bones.hips.position.y -= .055 * pull
     self.bones.head.rotation.x -= .16 * pull
     // Half way he eases up, rolls his back and puts his head on one side to judge the nut.
-    const check = during(t, 30.4, 31.7, .5)
+    const check = during(t, 30.5, 32.7, .5)
     self.bones.torso.rotation.x += .26 * check
     self.bones.head.rotation.x -= .18 * check
     self.bones.head.rotation.z += .28 * check
