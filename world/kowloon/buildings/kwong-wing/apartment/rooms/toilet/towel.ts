@@ -8,7 +8,7 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
   const small = style === 2 && width < .25
   const phase = small ? 1.8 : [0, -.9, 1.1][style]
   const slope = small ? -.014 : [.018, -.022, .016][style]
-  const depth = small ? .14 : [.066, .105, .092][style]
+  const depth = small ? .14 : [.066, .105, .17][style]
   function foldAt(u: number, v: number) {
     return Math.sin(12 * u + .46 * v + phase) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
   }
