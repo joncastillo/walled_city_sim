@@ -1,3 +1,4 @@
+import { fixings } from '../../../components/props/workroom/fixings'
 import { conditionFor } from '../condition'
 import { narrated } from './narrated'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
@@ -224,6 +225,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
     }
     if (kind === 'wallclock') numerals(piece)
     dressB1(kind, piece)
+    fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
     piece.position.set(x, y + up, z)
     piece.rotation.y = turn[wall]
     parent.add(piece)
