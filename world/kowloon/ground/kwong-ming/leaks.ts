@@ -5,6 +5,7 @@ import { wire, random } from '../../../../engine/objects'
 import { dropGeometry, splash, waterFilm } from '../../../../components/weather/drip'
 import { canvasMap } from '../../../../materials/surfaces'
 import { waterRuns } from './end-runs'
+import { seep } from './seep'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 import { dripEdge } from './wiring'
 
@@ -69,26 +70,9 @@ export function leaks(scene: T.Scene) {
   // One worn coupling near the stair approach.
   const joint = waterRuns[2]
   source(joint.x, joint.y - 1.28 * joint.radius, -12 + couplingAt(7), 5)
-  function seep(side: number, z: number) {
-    const x = side * 1.496
-    const mark = new T.Mesh(new T.PlaneGeometry(0.39, 2.62), damp)
-    mark.position.set(x, 1.75, z)
-    mark.rotation.y = (-side * Math.PI) / 2
-    scene.add(tag(mark, 'lane-seep'))
-    tag(wire(
-      scene,
-      [
-        [x, 2.58, z],
-        [x, 2.17, z + 0.035],
-        [x, 1.72, z],
-        [side * 1.428, 1.69, z],
-      ],
-      0.009,
-      '#273834',
-    ), 'lane-seep')
-    source(side * 1.428, 1.68, z, 16, true)
-  }
-  seep(1, -1.32)
+  // On the bare stretch between the neighbours' door and the grille window.
+  seep(scene, 1, -13.05)
+  source(1.398, 2.49, -13.05, 2.4, true)
   // Heavy run-off along one side of the cable sheet: many quick drops, one long wet patch under them.
   const runoff = waterFilm(glass.clone())
   runoff.opacity = .34
