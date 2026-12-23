@@ -416,6 +416,31 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       (x, y) => y > .4 && Math.abs(x) < .13 ? .62 : Math.abs(x) < .02 ? .7 : Math.abs(Math.abs(x) - .25) < .025 && y < .3 ? .72 : y < -.42 ? .78 : 1)
     const trousers = garment([[-.3, .5], [.3, .5], [.36, -.5], [.11, -.5], [.02, .18], [-.1, -.46], [-.36, -.48]],
       (x, y) => y > .42 ? .64 : Math.abs(x) < .025 ? .7 : y < -.42 ? .76 : 1)
+    // A pot turned with a rolled rim and dark soil, and a sprig of bent leaves on stems.
+    const pot = new T.LatheGeometry([[0, -.5], [.34, -.5], [.37, -.46], [.45, .3], [.52, .34], [.53, .48], [.46, .5], [.42, .46], [.41, .34], [0, .36]].map(([x, y]) => new T.Vector2(x, y)), low ? 7 : 14)
+    const soil = new Float32Array(pot.attributes.position.count * 3).fill(1)
+    for (let i = 0; i < pot.attributes.position.count; i++) if (Math.hypot(pot.attributes.position.getX(i), pot.attributes.position.getZ(i)) < .415 && pot.attributes.position.getY(i) < .47) soil.set([.16, .12, .08], i * 3)
+    pot.setAttribute('color', new T.BufferAttribute(soil, 3))
+    const sprig = () => {
+      const r = random(31), points: number[] = [], shades: number[] = []
+      const tri = (shade: number, ...corners: T.Vector3[]) => { for (const c of corners) { points.push(c.x, c.y, c.z); shades.push(shade, shade, shade) } }
+      for (let i = 0; i < (low ? 5 : 16); i++) {
+        const turn = i * 2.4, lift = -.4 + .85 * (i / (low ? 5 : 16)) + r() * .15
+        const out = new T.Vector3(Math.cos(turn), 0, Math.sin(turn)), side = new T.Vector3(-out.z, 0, out.x)
+        const root = out.clone().multiplyScalar(.08).setY(lift)
+        const mid = out.clone().multiplyScalar(.36 + r() * .1).setY(lift + .12 + r() * .1)
+        const tip = out.clone().multiplyScalar(.62 + r() * .14).setY(lift + r() * .08 - .02)
+        const wide = .17 + r() * .06, left = mid.clone().addScaledVector(side, wide), right = mid.clone().addScaledVector(side, -wide)
+        const tone = .72 + r() * .28
+        tri(tone, root, left, tip)
+        tri(tone * .72, root, tip, right)
+        tri(tone * .5, new T.Vector3(0, -.55, 0), root.clone().addScaledVector(side, .025), root.clone().addScaledVector(side, -.025))
+      }
+      const leaves = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3))
+      leaves.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
+      leaves.computeVertexNormals()
+      return leaves
+    }
     const shapes: Record<Kind, [T.BufferGeometry, T.Material, string]> = {
       iron: [cube, paint(grime, { metalness: .2 }), 'road-balcony-cage'],
       bar: [new T.CylinderGeometry(.5, .5, 1, low ? 4 : 6), paint(grime, { metalness: .35, roughness: .6 }), 'road-balcony-cage'],
@@ -426,8 +451,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       shirt: [shirt, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
       trousers: [trousers, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
       stripe: [sheet, paint(stripes, { side: T.DoubleSide }), 'road-balcony-laundry'],
-      pot: [new T.CylinderGeometry(.5, .36, 1, low ? 7 : 12), paint(grime), 'road-balcony-plants'],
-      leaf: [new T.IcosahedronGeometry(.6, 0), paint(null), 'road-balcony-plants'],
+      pot: [pot, paint(grime, { vertexColors: true }), 'road-balcony-plants'],
+      leaf: [sprig(), paint(null, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-plants'],
       pipe: [new T.CylinderGeometry(.5, .5, 1, low ? 5 : 8), paint(grime, { metalness: .25 }), 'road-wall-pipes'],
       cat: [new T.IcosahedronGeometry(.5, 1), paint(grime), 'road-ledge-cat'],
       bag: [new T.IcosahedronGeometry(.6, 1), paint(grime), 'road-hung-bags'],
