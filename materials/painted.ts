@@ -48,6 +48,12 @@ export function mirroredMap(name: string) {
   return maps.get('mirrored ' + file)!
 }
 
+// A colour picture laid over an existing finish by materials/art-wash.ts.
+export function artMap(name: string) {
+  if (!maps.has(name)) maps.set(name, ready(new T.Texture(), name + '-color', true))
+  return maps.get(name)!
+}
+
 // Draw on a canvas once a painted picture arrives.
 export function onceLoaded(name: Surface, draw: (image: HTMLImageElement | HTMLCanvasElement) => void) {
   hold(picture(name + '-color').then(draw))
