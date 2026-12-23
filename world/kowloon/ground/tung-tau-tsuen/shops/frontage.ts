@@ -9,7 +9,7 @@ import { weather } from '../../../../../materials/weathering'
 import { box, glow, light, random, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
-import { worn } from '../../../../../materials/surfaces'
+import { canvasMap, worn } from '../../../../../materials/surfaces'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -20,9 +20,34 @@ import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
 
 const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
-const awningSheet = new T.MeshStandardMaterial({
-  vertexColors: true, side: T.DoubleSide, roughness: 0.68, metalness: 0.24,
-})
+let awningFinish: T.MeshStandardMaterial | undefined
+// Rust runs down the sheet from the fixing rows, with soot held at the wall and lip.
+function awningSheet() {
+  return awningFinish ??= new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.68, metalness: 0.24,
+    map: canvasMap(512, 256, c => {
+      const r = random(4471)
+      c.fillStyle = '#e9e6de'
+      c.fillRect(0, 0, 512, 256)
+      for (let i = 0; i < 150; i++) {
+        const x = r() * 512, y = [4, 118, 236][i % 3] + r() * 8, long = 12 + r() * 90, wide = 1 + r() * 5
+        const run = c.createLinearGradient(0, y, 0, y + long)
+        run.addColorStop(0, i % 4 ? '#8a4a22d0' : '#4a2a18e0')
+        run.addColorStop(1, '#8a4a2200')
+        c.fillStyle = run
+        c.fillRect(x, y, wide, long)
+      }
+      for (let i = 0; i < 2600; i++) {
+        c.fillStyle = r() < .6 ? '#2d281e50' : '#ffffff40'
+        c.fillRect(r() * 512, r() * 256, 1 + r() * 3, 1 + r() * 3)
+      }
+      for (const y of [0, 226]) {
+        c.fillStyle = '#2a241a55'
+        c.fillRect(0, y, 512, 30)
+      }
+      c.fillStyle = '#3b332a'
+      for (let x = 8; x < 512; x += 36) for (const y of [8, 122, 240]) c.fillRect(x, y, 5, 5)
+    }) })
+}
 
 // Floors above the ground floor: 10 to 14 storeys in all. No record gives each building, so these are inferred.
 
@@ -162,6 +187,8 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
   const positions: number[] = []
   const colors: number[] = []
   const indices: number[] = []
+  const uvs: number[] = []
+  const lip: [number, number, number][] = []
   const pitch = i % 2 ? 0.105 : 0.082
   const steps = Math.round(w / pitch) * 4
   const shade = new T.Color()
@@ -174,6 +201,8 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
     const edge = depth - 0.026 + 0.014 * Math.sin(xx * 6 + i) - r() * 0.018
     const drop = 0.08 + (i % 3) * 0.048 + 0.023 * Math.sin(xx * 4 - i) + r() * 0.013
     positions.push(xx, rib, 0, xx, rib, -edge, xx, rib - drop, -edge + 0.015)
+    uvs.push(xx / 1.6, 1, xx / 1.6, .12, xx / 1.6, 0)
+    if (j % 8 === 0) lip.push([xx, rib - .018, -edge + .05])
     shade.copy(paint).lerp(exposed, panelWear).multiplyScalar(0.91 + r() * 0.13)
     colors.push(shade.r, shade.g, shade.b)
     shade.lerp(exposed, 0.21)
@@ -188,11 +217,24 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
   const sheet = new T.BufferGeometry()
   sheet.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   sheet.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  sheet.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   sheet.setIndex(indices)
   sheet.computeVertexNormals()
-  awning.add(new T.Mesh(sheet, awningSheet))
-  for (const dx of [-w * 0.43, w * 0.43])
-    rod(g, [x + dx, y + 0.14, z + 0.01], [x + dx, y - 0.24, z - depth * 0.92], 0.022, '#665a49')
+  awning.add(new T.Mesh(sheet, awningSheet()))
+  // A welded frame under the sheet: wall angle, front rail, side arms and braced struts.
+  const iron = aged('#665a49')
+  box(awning, [0, .03, -.014], [w + .03, .055, .028], iron)
+  wire(awning, lip, .016, iron)
+  for (const dx of [-w * .46, -w * .16, w * .16, w * .46]) {
+    rod(awning, [dx, -.022, -.02], [dx, -.022, -depth + .09], .014, iron, 8)
+    box(awning, [dx, -.03, -.012], [.06, .09, .018], iron)
+  }
+  const tilt = awning.rotation.x
+  for (const dx of [-w * 0.46, w * 0.46]) {
+    const reach = depth * .82
+    rod(g, [x + dx, y - .34, z - .015], [x + dx, y + Math.sin(tilt) * reach - .03, z - Math.cos(tilt) * reach], .016, iron, 8)
+    box(g, [x + dx, y - .34, z - .012], [.07, .1, .022], iron)
+  }
 }
 
 function hung(g: T.Group, board: T.Group, id: string, x: number, y: number, z: number, yaw: number) {
