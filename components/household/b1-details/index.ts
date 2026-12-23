@@ -25,6 +25,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  cupboard: ({ add, rod, stain, box, mid, size }) => {
+    const z = box.max.z + .006, y = mid.y
+    for (const s of [-1, 1]) add(new T.SphereGeometry(.016, 10, 8), '#b08d57', mid.x + s * .045, y + .06, z + .008, .3)
+    add(new T.BoxGeometry(.11, .022, .006), '#54402e', mid.x, y, z, .5)
+    add(new T.TorusGeometry(.018, .0045, 6, 14), '#8f928a', mid.x, y - .022, z + .01, .35)
+    add(new T.BoxGeometry(.042, .038, .016), '#9a7a34', mid.x, y - .052, z + .01, .35)
+    stain(mid.x + .05, mid.y - .06, box.min.z + .003, size.x * 1.25, size.y * 1.15, '#171209', true)
+  },
   couch: ({ add, stain, box, mid, size }) => {
     stain(mid.x, .005, mid.z, size.x * 1.15, size.z * 1.35, '#0c0a08')
     const x = box.max.x - .36, y = box.min.y + size.y * .93
