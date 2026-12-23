@@ -5,6 +5,7 @@ import { tier } from '../../../engine/quality'
 import { tag } from '../../../engine/tag'
 import { wearPaint, wearSheet } from './paper-wear'
 import { claimed } from './wall-claims'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
 
 // Pasted posters and painted graffiti on lane and road faces, as small alpha-cut canvas decals (study-0, study-4, moma96,
 // blue5, city3). All text is made up. The Low tier gets fewer sheets and fewer variants, and every sheet is shared by material
@@ -312,6 +313,12 @@ export function streetDoor(seed: number) {
   for (const e of [-1, 1]) box(g, [e * (w / 2 + .04), (h + .08) / 2, -.005], [.08, h + .08, .07], frame)
   box(g, [0, h + .04, -.005], [w + .16, .08, .07], frame)
   box(g, [0, .03, .04], [w + .16, .06, .14], frame)
+  // A worn granite step before the door, its soft shade on the ground round it.
+  box(g, [0, .05, .17], [w + .26, .1, .2], new T.MeshLambertMaterial({ color: '#77736a' }))
+  box(g, [0, .102, .17], [w * .6, .004, .19], new T.MeshLambertMaterial({ color: '#8d887c' }))
+  const shade = contactShadow(w + .7, .55, .006)
+  shade.position.z = .24
+  g.add(shade)
   // Either two framed panels, or a louvred top over one panel. Mouldings stand proud of a field of the leaf's colour.
   const panel = (y: number, high: number) => {
     for (const e of [-1, 1]) {
