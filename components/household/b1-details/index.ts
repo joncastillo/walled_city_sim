@@ -25,6 +25,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  hatchwin: ({ add, rod, box, mid, size }) => {
+    const z = box.max.z + .02, top = box.max.y - .02, w = size.x * .5
+    const cloth = new T.PlaneGeometry(w, size.y * .78, 16, 6), at = cloth.attributes.position
+    for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) / w * 26) * .016)
+    cloth.computeVertexNormals()
+    add(cloth, '#7f9a8c', box.min.x + w / 2 + .02, top - size.y * .39, z, .95)
+    rod([[box.min.x, top, z], [mid.x, top - .012, z], [box.max.x, top, z]], .004, '#8f928a')
+  },
   gynotable: ({ add, rod, stain, box, mid, size }) => {
     const x = box.max.x - .08, z = box.max.z + .02
     add(new T.CylinderGeometry(.11, .085, .2, 20, 1, true), '#d8d6c8', x, .1, z, .3)
