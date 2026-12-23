@@ -61,6 +61,31 @@ export function sweetChild(child: Person) {
     model.worldToLocal(bones[`elbow${side}`].getWorldPosition(elbow))
     return out.addScaledVector(elbow.subVectors(out, elbow).normalize(), .065)
   }
+  // Where the lips are on this face, from the vertices that open them, kept in the head's own space.
+  const lips = new T.Vector3()
+  let found = false
+  const mouth = () => {
+    if (found) return lips
+    found = true
+    model.updateMatrixWorld(true)
+    model.traverse(o => {
+      const mesh = o as T.SkinnedMesh, i = mesh.morphTargetDictionary?.aa
+      if (i === undefined || !mesh.isSkinnedMesh) return
+      mesh.skeleton.update()
+      const moved = mesh.geometry.morphAttributes.position![i]!, sum = new T.Vector3()
+      let all = 0
+      for (let v = 0; v < moved.count; v++) {
+        const by = part.fromBufferAttribute(moved, v).length() ** 2
+        if (!by) continue
+        sum.addScaledVector(mesh.getVertexPosition(v, part).applyMatrix4(mesh.matrixWorld), by)
+        all += by
+      }
+      if (all) lips.copy(bones.head.worldToLocal(sum.divideScalar(all)))
+    })
+    return lips
+  }
+  // The wrist stays below and ahead of what the fingers carry.
+  const wristBack = new T.Vector3(.02, -.035, -.045)
   onDraw(model, (time, dt) => {
     const now = clip.apply(time, (now, hand, other) => {
       // apply() has just sat the body by the clip: put the legs back as built before the arms reach.
@@ -79,7 +104,7 @@ export function sweetChild(child: Person) {
         other.y += .014 * Math.sin(t * 9 + 1) * busy
       }
       // To the lips.
-      if (now.pose === 'eat') other.lerp(model.worldToLocal(bones.head.localToWorld(part.set(.035, 0, -.135))), ease(now.t / now.travel))
+      if (now.pose === 'eat') other.lerp(model.worldToLocal(bones.head.localToWorld(part.copy(mouth()))).add(wristBack), ease(now.t / now.travel))
     })
     const beat = now.pose, t = now.t
     // A foot's worth of fidget: the trunk rocks while waiting on the sweet to melt.
@@ -104,7 +129,7 @@ export function sweetChild(child: Person) {
     // In the jar until the fingers reach it, then in them until it is in the mouth. The paper stays behind in
     // the left hand, to be smoothed out until the next one.
     const taken = beat !== 'take' && beat !== 'chew' && beat !== 'wave' && beat !== 'yawn' || t > now.travel
-    const eaten = beat === 'chew' || beat === 'wave' || beat === 'yawn' || beat === 'eat' && t > now.travel * 1.2
+    const eaten = beat === 'chew' || beat === 'wave' || beat === 'yawn' || beat === 'eat' && t > now.travel * 1.3
     const bare = beat === 'show' || beat === 'eat'
     const first = now.index < 2 || now.index > 8
     sweet.visible = taken && !eaten
@@ -121,6 +146,8 @@ export function sweetChild(child: Person) {
     }
     if (beat === 'take' && t < now.travel) sweet.visible = false
     sweet.position.y += .012
+    // The last of the way is between the lips.
+    if (beat === 'eat' && !eaten) sweet.position.lerp(model.worldToLocal(bones.head.localToWorld(part.copy(mouth()))), (eaten ? 0 : ease((t - now.travel * .6) / .5)))
     sweet.rotation.set(0, beat === 'show' ? sweet.userData.turn ?? 0 : .5, beat === 'show' ? .3 : 0)
   })
 }

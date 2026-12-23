@@ -87,11 +87,12 @@ function sitter(g: T.Group) {
     bones[`arm${side}` as 'head'].attach(rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .033, '#d8a81e', 12))
   }
   place(g, new T.Mesh(new T.SphereGeometry(.082, 16, 10), cloth), ...at('hipL').lerp(at('hipR'), .5).toArray()).scale.set(1.2, .8, 1)
-  const neck = at('head')
-  const collar = place(g, new T.Mesh(new T.TorusGeometry(.038, .006, 8, 20), new T.MeshStandardMaterial({ color: '#d8a81e' })), neck.x, neck.y - .03, neck.z)
+  // Round the foot of the neck, where the vest ends, not up under the chin.
+  const neck = at('neck')
+  const collar = place(g, new T.Mesh(new T.TorusGeometry(.038, .006, 8, 20), new T.MeshStandardMaterial({ color: '#d8a81e' })), neck.x, neck.y + .004, neck.z)
   collar.rotation.x = Math.PI / 2
   g.updateMatrixWorld(true)
-  bones.neck.attach(collar)
+  bones.torso.attach(collar)
   sweetChild(child)
 }
 
