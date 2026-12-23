@@ -79,7 +79,7 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
   const stand = new T.Mesh(new T.BoxGeometry(.2, .575, .2), solid('#5b4126', .85))
   stand.position.y = -.313
   tray.add(pan, base, stand)
-  tray.position.set(.42, .6, -.4)
+  tray.position.set(.36, .6, -.4)
   model.add(blade, slab, ...pieces, rag, tray)
   const way = new T.Vector3(), grip = new T.Vector3(), palm = new T.Vector3()
   const chops = chopping.beats.filter(b => b.name.startsWith('chop'))
@@ -124,11 +124,13 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
       if (now.beat === 'call') l.y += .06 * Math.sin(held * 4.2) * work
     })
     const beat = now.beat, t = now.t
-    const meet = beat === 'call' || beat === 'listen' ? ease(t / now.travel) : 0
+    const meet = beat === 'call' ? ease(t / now.travel) : beat === 'listen' ? 1 : beat === 'wipe' ? 1 - ease(t / now.travel) : 0
     if (beat === 'listen') bones.head.rotateX(-.1 * Math.max(0, Math.sin((t - now.travel) * 5)) * meet)
     bones.torso.rotateX(.015 * Math.sin(time * 1.6) + (.13 * lift - .08 * stroke) * chopHere)
     bones.torso.rotateY(-.14 * lift)
     bones.head.rotateX(-.1 * lift * chopHere)
+    // The table is behind their right shoulder: the trunk comes round to talk.
+    bones.torso.rotateY(-.5 * meet)
     model.updateMatrixWorld(true)
     if (meet && mates[1].head) lookAt(self, mates[1].head.getWorldPosition(way), meet)
     self.close('R', .95)
@@ -160,7 +162,7 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
       piece.rotation.y = .5 * Math.sin(i * 5)
       if (early && cleared) {
         const gone = beat === 'sweep' ? ease(push * 1.6 - (i % 5) * .12) : 1
-        const home = v(.42 + .07 * Math.cos(i * 2.4) * Math.sqrt(i / 7), .577 + .012 * (i % 4), -.4 + .07 * Math.sin(i * 2.4) * Math.sqrt(i / 7))
+        const home = v(.36 + .07 * Math.cos(i * 2.4) * Math.sqrt(i / 7), .577 + .012 * (i % 4), -.4 + .07 * Math.sin(i * 2.4) * Math.sqrt(i / 7))
         piece.position.lerp(home, gone)
         piece.position.y += .09 * Math.sin(Math.PI * gone)
       }
@@ -310,11 +312,11 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
   return { group, self, update }
 }
 
-// Put both to work: the one at the block facing +x, the one at the table facing -x.
+// Put both to work: the one at the block turned towards the door, the one at the table facing -x.
 export function butchers(g: T.Group, block: [number, number], table: [number, number], said: (id: string) => void) {
   const mates: [Mate, Mate] = [{}, {}]
   for (const [make, at, yaw, id, name] of [
-    [chopper, [block[0] - .5, block[1]], -Math.PI / 2, 'shop-butcher-chopper', 'clerk'],
+    [chopper, [block[0] - .35, block[1] + .36], -Math.PI / 4, 'shop-butcher-chopper', 'clerk'],
     [trimmer, [table[0] + .63, table[1]], Math.PI / 2, 'shop-butcher-trimmer', 'porter'],
   ] as const) {
     const man = make(g, [at[0], at[1]], yaw, mates)
