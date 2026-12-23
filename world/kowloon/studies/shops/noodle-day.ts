@@ -660,7 +660,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // Strands hang from their fingers while they work the trough: they draw out of the dough as the hands lift, sag in
     // loose waves and swing, the lower ones lagging behind.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
-      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 40.9 && t < 42 || t > 45.2 && t < 47.4
+      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 40.9 && t < 42 || t > 45.2
       const hank = strandsIn[i]
       hank.visible = working && from.y > TROUGH.y + .02
       if (!hank.visible) continue
