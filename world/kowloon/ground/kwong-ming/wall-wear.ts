@@ -77,3 +77,21 @@ export function paintedWear(piece: T.Mesh) {
   crack(piece, '+x', [-.25, 3.13 - top], [-.55, 2.34 - top], 533, .008)
   crack(piece, '+x', [1.02, 2.5 - top], [1.12, 1.6 - top], 534, .006)
 }
+
+// The long patched wall: repairs of different ages in the bare stretches between doors and windows.
+export function patchedWear(piece: T.Mesh) {
+  const top = piece.position.y, middle = piece.position.z
+  // Face u on a wall looking -x grows toward +z.
+  const at = (z: number) => z - middle
+  const patch = (z: number, y: number, w: number, h: number, seed: number, tint: string) =>
+    repair(piece, '-x', { u: at(z), v: y - top, w, h, seed, tint })
+  patch(-15.42, 1.3, .42, .74, 540, '#77736a')
+  patch(-17.35, 1.2, .46, .62, 543, '#8a857a')
+  patch(-7.75, 2.55, .66, .36, 544, '#8a857a')
+  spall(piece, '-x', { u: at(-15.5), v: 2.3 - top, w: .44, h: .34, seed: 545, tint: '#8d867a' }, .014)
+  spall(piece, '-x', { u: at(-13.65), v: .5 - top, w: .3, h: .52, seed: 546, tint: '#8d867a' }, .014)
+  crack(piece, '-x', [at(-15.1), 3.3 - top], [at(-15.62), 1.9 - top], 547, .009)
+  crack(piece, '-x', [at(-17.2), 2.6 - top], [at(-17.6), 1.6 - top], 548, .008)
+  for (const [from, to, seed] of [[-15.95, -14.95, 549], [-13.85, -13.3, 550], [-17.8, -16.95, 551]])
+    plinth(piece, '-x', at(from), at(to), -top, .2, seed, '#8d867a')
+}
