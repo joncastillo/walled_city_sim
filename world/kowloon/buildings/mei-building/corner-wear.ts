@@ -26,7 +26,29 @@ const ceiling = `
   wearRough = .96;
 `
 
-const skins: Record<string, string> = { 'sh3-cceil': ceiling }
+// The boarded door: paint split along the grain to an old cream coat and bare timber, black grime round the knob,
+// and the foot kicked: dents, splintered paint and heel marks.
+const door = `
+  float h = wearAt.y - 8.32;
+  float grain = wNoise(wearAt * vec3(240., 6., 240.));
+  float low = 1. - smoothstep(.12, .48, h);
+  float field = wFbm(wearAt * vec3(17., 5., 17.)) + (wFbm(wearAt * vec3(70., 18., 70.)) - .5) * .22 + .11 * low;
+  float cream = smoothstep(.625, .638, field);
+  float wood = smoothstep(.675, .688, field);
+  float boot = smoothstep(.57, .62, wFbm(wearAt * vec3(22., 34., 16.) + 5.)) * low;
+  float heel = smoothstep(.66, .72, wNoise(vec3(wearAt.z * 24. + h * 30., h * 150. - wearAt.z * 40., wearAt.x * 10.))) * (1. - smoothstep(.2, .38, h));
+  float knob = length(vec2((wearAt.z + 2.88) * 1.3, h - .98)) + (wFbm(wearAt * 17.) - .5) * .22;
+  float hand = (1. - smoothstep(.04, .27, knob)) * smoothstep(.25, .7, wFbm(wearAt * 33.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .36, .22) * (.75 + .4 * grain), cream);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15, .08, .038) * (.5 + grain), max(wood, boot));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.025, .02, .014), max(heel * .85, hand * .75));
+  diffuseColor.rgb *= 1. - .45 * low * smoothstep(.3, .7, wFbm(wearAt * 12.));
+  wearBump = -.001 * cream - .001 * wood - .0045 * boot + .0006 * grain * max(wood, boot);
+  wearRough = mix(.5, .92, max(wood, boot));
+  if (hand > .4) wearRough = .24;
+`
+
+const skins: Record<string, string> = { 'sh3-cceil': ceiling, 'sh3-door': door }
 
 export function wearStore(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)

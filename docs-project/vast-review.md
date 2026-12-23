@@ -167,3 +167,4 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-toilet-walls | 78.0% | peeled patches now read sunk, with shadowed edges, curled pale lips and blisters; relief in shader, not geometry; DB record pending |
 | b1-3f-corner-bulb | 80.0% | crude ball replaced by the modelled holder, glass with coil and flex, with cleated lead and switch; DB record pending |
 | b1-3f-corner-ceiling | 80.0% | three leak rings with brown rims, mould at the walls, gloss patch gone; DB record pending |
+| b1-3f-corner-door | 82.0% | paint split to cream and timber, kicked foot with dents and heel marks, grime at the knob; painted chips removed; DB record pending |

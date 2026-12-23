@@ -18,7 +18,7 @@ const looks: Record<string, Look> = {
   cfloor: { scan: 'concrete_floor_worn_001', mean: .093, color: '#5c5a50', contrast: 2.6, rough: .8, relief: 2.5, pocks: .4, edge: 1, mottle: .9, fill: .01 },
   ceil: { scan: crumble, mean: .45, color: '#9d9580', contrast: .5, relief: .9, pocks: .35, fill: .03, edge: 1, mottle: .9, smoke: .6 },
   cceil: { scan: crumble, mean: .45, color: '#77746a', contrast: .6, relief: 1, pocks: .25, edge: .6, mottle: .8, fill: .01 },
-  door: { scan: planks, mean: .084, color: '#4c6b58', contrast: .75, rough: .55, relief: 1.3, edge: .8, mottle: .7, pocks: .3, fill: .02 },
+  door: { scan: planks, mean: .084, color: '#4c6b58', contrast: .75, rough: .55, relief: 1.3, edge: .8, mottle: .7, fill: .02 },
   paint: { scan: planks, mean: .084, color: '#48685a', contrast: .6, rough: .6, relief: 1.2, edge: .8, mottle: .7, pocks: .5, fill: .02 },
   cpaint: { scan: planks, mean: .084, color: '#43604f', contrast: .65, rough: .65, relief: 1.2, edge: .8, mottle: .65, pocks: .5 },
   switch: { scan: 'plastered_wall', mean: .4, color: '#c2b99c', contrast: 2.5, rough: .5 },
