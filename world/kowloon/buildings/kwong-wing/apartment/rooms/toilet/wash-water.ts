@@ -56,9 +56,13 @@ function storedWater() {
       float blue = 1.0 - smoothstep(-0.009, 0.008, min(cup, stick));
       float shine = smoothstep(0.986, 1.0, dot(ray, normalize(vec3(0.42, 1.0, -0.32))));
       shine *= 1.0 - blue;
+      float farEdge = 1.0 - smoothstep(0.001, 0.005, edge);
+      float glint = farEdge * smoothstep(0.05, 0.54, dot(lean, at) * 7.1)
+        * (0.64 + 0.36 * sin(155.0 * at.x + 7.0 * sin(42.0 * at.y)));
+      outgoingLight += vec3(0.68, 0.76, 0.78) * glint;
       outgoingLight += vec3(0.54, 0.63, 0.68) * (fresnel + shine * 0.23 + rim * 0.055);
       outgoingLight = mix(outgoingLight, vec3(0.028, 0.102, 0.176), 0.82 * blue);
-      diffuseColor.a = min(0.94, 0.086 + fresnel + shine * 0.16 + rim * 0.19 + blue * grazing * 0.33);
+      diffuseColor.a = min(0.94, 0.086 + fresnel + shine * 0.16 + rim * 0.19 + blue * grazing * 0.33 + glint * 0.35);
       #include <opaque_fragment>
     `)
   }
