@@ -25,6 +25,15 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  examtable: ({ add, stain, box, mid, size }) => {
+    const y = box.max.y + .004
+    const sheet = new T.PlaneGeometry(size.x * .62, size.z * 1.12, 10, 8).rotateX(-Math.PI / 2), at = sheet.attributes.position
+    for (let i = 0; i < at.count; i++) { const over = Math.max(0, Math.abs(at.getZ(i)) - size.z * .48); at.setY(i, Math.sin(at.getX(i) * 40 + at.getZ(i) * 23) * .004 - over * 1.6) }
+    sheet.computeVertexNormals()
+    add(sheet, '#ddd8c6', mid.x + size.x * .12, y + .004, mid.z, .9)
+    add(new T.SphereGeometry(.09, 16, 10).scale(.9, .42, 1.3), '#b9c2bc', box.min.x + .11, y + .035, mid.z, .95)
+    stain(mid.x, .005, mid.z, size.x * 1.2, size.z * 1.4, '#0c0a08')
+  },
   doctor: ({ add, rod, stain, box, mid }) => {
     stain(mid.x, .006, mid.z, .5, .42, '#0a0806')
     const x = box.max.x + .12, z = mid.z - .08
