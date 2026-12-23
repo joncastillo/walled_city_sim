@@ -129,6 +129,14 @@ over[3] = (x, colour, r) => {
   for (let k = 0; k < 260; k++) x.fillRect(20 + r() * 216, 20 + r() * 92, 1, 1)
 }
 
+under[0] = (x, _, r) => {
+  // An older scrawl limewashed out before the order to pull down was painted.
+  x.fillStyle = '#d8d2c0a8'; x.beginPath()
+  for (let k = 0; k < 14; k++) x.lineTo(128 + Math.cos(k / 14 * 6.28) * (68 + r() * 22), 64 + Math.sin(k / 14 * 6.28) * (48 + r() * 14))
+  x.fill()
+  x.fillStyle = '#4a443a40'; for (let k = 0; k < 5; k++) x.fillRect(78 + k * 22, 42 + r() * 30, 14, 5)
+}
+
 function scrawl(i: number, seed: number) {
   const g = scrawls[i % scrawls.length], r = random(seed), c = document.createElement('canvas')
   c.width = 512; c.height = 256
