@@ -85,8 +85,7 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
   mirror.name = 'Foxed glass'
   g.add(mirror)
   reflectBathroom(g, mirror, mirror.material.map!)
-  for (const dy of [-.21, .21]) for (const dz of [-.12, .12])
-    soft(g, 'Glass clip', [wall - .035, mid + dy, z + dz], [.006, .034, .019], .002, metal('#988e7c'))
+  mirrorClips(g, wall, mid, z)
   const cx = wall - .062, cz = z - .16, base = y + 1.254
   soft(g, 'Tumbler ledge', [wall - .055, base - .009, cz], [.11, .018, .135], .006, trim)
   turned(g, 'Enamel tumbler', [cx, base, cz], [
@@ -111,4 +110,46 @@ function railFinish() {
   map.wrapS = map.wrapT = T.RepeatWrapping
   rail = new T.MeshPhongMaterial({ map, shininess: 27, specular: '#908670' })
   return rail
+}
+
+function mirrorClips(g: T.Group, wall: number, mid: number, z: number) {
+  const clip = metal('#988e7c').clone() as T.MeshPhongMaterial
+  const finish = clip.map!.image
+  clip.map = canvasMap(256, 128, c => {
+    c.drawImage(finish, 0, 0)
+    const r = random(511)
+    for (let i = 0; i < 460; i++) {
+      const u = i < 250 ? r() * 256 : i % 2 ? r() ** 2 * 28 : 256 - r() ** 2 * 28
+      c.fillStyle = i % 3 ? '#59351b77' : '#bfe4c152'
+      c.fillRect(u, r() * 128, 1 + r() ** 3 * 5, .5 + r())
+    }
+  })
+  // Two raised halves leave a recess wide enough for a flat screwdriver.
+  const half = new T.Shape()
+  half.absarc(0, 0, .00355, .21, Math.PI - .21, false)
+  half.closePath()
+  const cap = new T.ExtrudeGeometry(half, {
+    depth: .0007, bevelSize: .00033, bevelThickness: .00033, bevelSegments: 3,
+  })
+  const uv = cap.getAttribute('uv')
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, .5 + uv.getX(i) * 115, .5 + uv.getY(i) * 115)
+  const brass = clip.clone()
+  brass.color.set('#ccbea4')
+  for (const side of [-1, 1]) for (const dz of [-.12, .12]) {
+    const cy = mid + side * .22, cz = z + dz
+    soft(g, 'Glass clip', [wall - .0345, mid + side * .211, cz], [.003, .032, .018], .0014, clip)
+    soft(g, 'Clip seat', [wall - .0325, cy, cz], [.001, .012, .014], .0004, '#66523e')
+    const screw = turned(g, 'Mirror screw', [wall - .036, cy, cz], [
+      [0, 0], [.004, 0], [.004, .0005], [0, .0005],
+    ], metal('#493721'), 24)
+    screw.rotation.z = Math.PI / 2
+    for (const angle of [0, Math.PI]) {
+      const head = new T.Mesh(cap, brass)
+      head.name = 'Slot head'
+      head.position.set(wall - .0368, cy, cz)
+      head.rotation.set(side * .7 + dz + angle, -Math.PI / 2, 0)
+      g.add(head)
+    }
+  }
 }
