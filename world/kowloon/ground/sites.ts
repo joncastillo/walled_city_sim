@@ -24,6 +24,7 @@ const dressed = new Set([
   'mei-hungbed',
   'paperdoor',
   'scrolls',
+  'settee',
 ])
 
 // The fixed things on 8/F given fittings.
