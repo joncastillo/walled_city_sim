@@ -249,7 +249,6 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const kid = (x: number, y: number, z: number) => own('child', x, y, z)
   const behind = (s: number) => g(kid(s * .06, .46, .1), [-s * .5, -.8, 0], [0, 0, -1], .4)
   const clasp = (s: number) => g(kid(s * .025, .55, -.17), [-s * .7, -.3, -.7], [-s, 0, 0], .5)
-  const clap = (s: number, wide: number) => g(kid(s * wide, .72, -.22), [-s * .2, .5, -.8], [-s, 0, 0], .1)
   const chin = () => crew.worldToLocal(child.bones.chin.getWorldPosition(v())).add(v(0, -.015, -.06).applyAxisAngle(UP, yawOf('child')))
   // The child's own reach stops short of the palm, so this aims on past the chin to bring the noodles to the lips.
   const mouth = g(() => {
@@ -282,7 +281,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('child', 23.2, clasp(-1), g(kid(.12, .88, -.3), [0, .35, -1], [-1, 0, 0], .2))
   at('child', 24, clasp(-1), clasp(1))
   at('child', 27.4, clasp(-1), clasp(1))
-  for (let i = 0; i < 9; i++) at('child', 28.2 + i * .26, clap(-1, i % 2 ? -.06 : .1), clap(1, i % 2 ? -.06 : .1))
+  // She waves the helper off, one arm high and the other still held.
+  for (let i = 0; i < 9; i++) at('child', 28.1 + i * .27, clasp(-1), up(1, i % 2 === 0))
   at('child', 31, null, null)
   // She pats the table edge while she waits to be noticed.
   for (let i = 0; i <= 6; i++) at('child', 31.9 + i * .28, null, g(fixed(v(.33, i % 2 ? 1.06 : .875, i % 2 ? -1.14 : -1.2)), [.5, i % 2 ? 1 : 0, -.6], [0, -1, i % 2 ? -.6 : 0], .2))
@@ -401,7 +401,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('child', v(.45, .9, -1.0), during(t, 13.1, 14.3, .3) + during(t, 14.8, 15.8, .25))
     gaze('child', her, during(t, 16.3, 19.2, .4))
     gaze('child', her, during(t, 19, 28))
-    gaze('child', v(.45, .9, -1.0), during(t, 28.4, 33.8))
+    gaze('child', her, during(t, 27.6, 30.8, .4))
+    gaze('child', v(.45, .9, -1.0), during(t, 30.8, 33.8, .4))
     child.bones.head.rotation.x -= .4 * biting(t)
     child.bones.torso.rotation.x += .14 * biting(t)
     // Under the pats she tips her head into his hand and wriggles.
