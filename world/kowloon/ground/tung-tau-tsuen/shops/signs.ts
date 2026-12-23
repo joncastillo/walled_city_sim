@@ -2,6 +2,7 @@ import { tag } from '../../../../../engine/tag'
 import { tier as textureTier } from '../../../../../engine/quality'
 import * as T from 'three'
 import { box } from '../../../../../engine/objects'
+import { boardFrame, weatherBoard, type BoardStyle } from '../../../../../components/signs/shop-board'
 import { canvasMap } from '../../../../../materials/surfaces'
 
 const names = [
@@ -24,6 +25,10 @@ const colors = [
   ['#dacbb0', '#342820'], ['#e5d9bb', '#772c22'], ['#d5b36a', '#3c3123'], ['#383e43', '#e2bc6a'],
   ['#c6b791', '#41352a'], ['#d7cfb7', '#29352a'], ['#8a2c23', '#e7c078'], ['#52666c', '#ead8af'],
 ]
+// How each board on this row was made. Materials and wear are inferred.
+const styles: Partial<Record<number, BoardStyle>> = {
+  6: { kind: 'plank', seed: 6, frame: '#6a3a26' },
+}
 // Rotate upright boards into landscape slots so letters use the long axis.
 const columns = 4
 const scale = textureTier !== 'high' ? 1 :
@@ -86,15 +91,22 @@ function signAtlas() {
       for (let j = 0; j < 38; j++) {
         c.fillRect(((53 * j + i * 17) % (w - 9)) + 4, (73 * j + i * 11) % h, 2 + j % 7, 1 + j % 4)
       }
+      const style = styles[i]
+      if (style) weatherBoard(c, w, h, style)
       c.restore()
     }
   })
-  const material = new T.MeshLambertMaterial({ map })
-  return material
+  return map
 }
 
 export function frontageSigns(g: T.Group) {
-  const material = signAtlas()
+  const map = signAtlas()
+  const flat = new T.MeshLambertMaterial({ map })
+  const finish = {
+    plank: new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .9, roughness: .72 }),
+    enamel: new T.MeshStandardMaterial({ map, roughness: .24, metalness: .15 }),
+    tin: new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .5, metalness: .3 }),
+  }
   function plane(index: number, sizeX: number, sizeY: number) {
     const geometry = new T.PlaneGeometry(sizeX, sizeY)
     const uv = geometry.attributes.uv
@@ -104,7 +116,7 @@ export function frontageSigns(g: T.Group) {
       uv.setXY(j, ((index%columns)*slotWidth+inset+x*(slotWidth-2*inset))/atlasWidth,
         1-(Math.floor(index/columns)*slotHeight+inset+y*(slotHeight-2*inset))/atlasHeight)
     }
-    return new T.Mesh(geometry, material)
+    return new T.Mesh(geometry, styles[index] ? finish[styles[index].kind] : flat)
   }
   return (index: number, x: number, y: number, z: number, scale: number, projecting: boolean) => {
     const from = g.children.length
@@ -115,7 +127,9 @@ export function frontageSigns(g: T.Group) {
     const w = (vertical(index) ? 0.69 : 1.8) * scale
     const h = (vertical(index) ? 1.96 : 0.66) * scale
     const frame = ['#625745', '#414844', '#705440'][index % 3]
-    box(sign, [0, 0, 0], [w + 0.034, h + 0.034, 0.052], frame)
+    const style = styles[index]
+    if (style) boardFrame(sign, w, h, style)
+    else box(sign, [0, 0, 0], [w + 0.034, h + 0.034, 0.052], frame)
     const front = plane(index, w, h)
     front.position.z = 0.028
     sign.add(front)
