@@ -186,7 +186,7 @@ export function cycleDay(room: T.Group) {
   // greet: 0 to 1, how far he has turned to someone passing, at their point in the shop's metres.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
-    mechanic.stand(t, clock, .15 * during(t, 36.1, 39.8, .5))
+    mechanic.stand(t, clock, .15 * during(t, 36.1, 39.8, .5) + .16 * during(t, 3.3, 6.9, .7))
     // His weight goes into each pull on the spanner.
     const pull = t > 27 && t < 35 ? Math.max(0, Math.sin(((t - (t < 31.4 ? 27 : 31.4)) % 1.2) / 1.2 * Math.PI * 1.6)) : 0
     // Down and across with each one, trembling as the nut bites.
@@ -197,6 +197,8 @@ export function cycleDay(room: T.Group) {
     self.bones.head.rotation.x -= .12 * pull
     self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6)
     // He leans in to put his weight behind the swipe that sends the wheel round.
+    // Then down to the rim to listen.
+    self.bones.torso.rotation.x -= .34 * during(t, 3.3, 6.9, .7)
     const swipe = during(t, .7, 2.2, .45)
     self.bones.torso.rotation.x -= .3 * swipe
     self.bones.torso.rotation.y += .2 * during(t, 1.3, 2.3, .35) - .14 * during(t, .5, 1.5, .4)
