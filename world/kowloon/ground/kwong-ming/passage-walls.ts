@@ -4,40 +4,18 @@ import * as T from 'three'
 import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { paintedMap } from '../../../../materials/painted'
+import { patch, type PatchKind } from './wall-patches'
 import { aged } from '../../../../materials/oxidation'
 import { halfWidth, laneStart } from '../../survey/map'
 
-type Kind = 'hollowblock' | 'iron' | 'oldhall' | 'stairplaster' | 'plaster' | 'lanefloor' | 'gate'
+type Kind = PatchKind | 'iron'
 let count = 0
 
-// A ragged area where the wall surface differs. No two share an outline.
-function scar(kind: Kind, width: number, height: number, seed: number, tint: string) {
+function tinSheet(width: number, height: number, seed: number, tint: string) {
   const r = random(seed)
-  const mask = canvasMap(256, 256, c => {
-    c.fillStyle = '#000'
-    c.fillRect(0, 0, 256, 256)
-    c.fillStyle = '#fff'
-    for (let k = 0; k < 4; k++) {
-      const x = 80 + r() * 96, y = 80 + r() * 96, size = 30 + r() * 46
-      c.beginPath()
-      for (let i = 0; i <= 26; i++) {
-        const a = i / 26 * 6.283, far = size * (.55 + r() * .75)
-        const px = x + Math.cos(a) * far, py = y + Math.sin(a) * far
-        if (i) c.lineTo(px, py)
-        else c.moveTo(px, py)
-      }
-      c.fill()
-    }
-  })
-  mask.colorSpace = T.NoColorSpace
-  mask.channel = 1
-  const shape = new T.PlaneGeometry(width, height)
-  const uv = shape.attributes.uv, dx = r(), dy = r()
-  shape.setAttribute('uv1', uv.clone())
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width / 1.1 + dx, uv.getY(i) * height / 1.1 + dy)
-  return new T.Mesh(shape, new T.MeshStandardMaterial({ map: paintedMap(kind, 'color'), normalMap: paintedMap(kind, 'normal'), roughnessMap: paintedMap(kind, 'rough'),
-    color: tint, roughness: 1, alphaMap: mask, alphaTest: .5 }))
+  const mesh = patch('gate', width, height, seed, tint)
+  mesh.rotation.z = (r() - .5) * .04
+  return mesh
 }
 
 // Handbills pasted over one another: trade, a line of detail and a telephone number. All are fictional.
@@ -156,7 +134,8 @@ export function passageWalls(g: T.Group) {
     [1, 8.4, .55, 'plaster', .7, .9, '#7e776a'],
   ]
   const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
-  scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(scar(kind, width, height, 31 + i * 17, tint),
+  scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(
+    kind === 'iron' ? tinSheet(width, height, 31 + i * 17, tint) : patch(kind, width, height, 31 + i * 17, tint),
     kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y))
   // [side, x, height, sheets] for each pasted cluster.
   const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
