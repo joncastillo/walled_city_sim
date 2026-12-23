@@ -241,6 +241,23 @@ function fitted(o: T.Group, w: number, h: number, proud: number, build: (g: T.Gr
   return g
 }
 
+// The dark where a wall fitting meets the paving: black against the wall, gone a hand's width out.
+function footShade(o: T.Group, wide: number, x: number, y: number, out: number, z = 0) {
+  const map = canvasMap(256, 64, c => {
+    const f = c.createLinearGradient(0, 0, 0, 64)
+    f.addColorStop(0, 'rgba(6,5,4,.9)'); f.addColorStop(.45, 'rgba(6,5,4,.5)'); f.addColorStop(1, 'rgba(6,5,4,0)')
+    c.fillStyle = f; c.fillRect(0, 0, 256, 64)
+    c.globalCompositeOperation = 'destination-in'
+    const ends = c.createLinearGradient(0, 0, 256, 0)
+    ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(.12, '#000'); ends.addColorStop(.88, '#000'); ends.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = ends; c.fillRect(0, 0, 256, 64)
+  })
+  const shade = new T.Mesh(new T.PlaneGeometry(wide, out), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+  shade.rotation.x = -Math.PI / 2
+  shade.position.set(x, y, z + out / 2)
+  o.add(shade)
+}
+
 // Names the parts a component calls 'sign' or 'board' for tap narration.
 function named(g: T.Object3D, ids: Record<string, string>) {
   g.traverse(part => { if (ids[part.name]) part.userData.doc = ids[part.name] })
@@ -362,6 +379,7 @@ function metalGate(o: T.Group) {
 
 function ironFrames(o: T.Group) {
   const door = fitted(o, 1.15, 2.5, .12, g => louvreDoor(g, { height: 2.2, door: .46, screen: .48 }))
+  footShade(o, 1.3, 0, .1, .26)
   // Pipes and slack wires knot together over the doorway.
   const r = random(463), sx = 1, rail = door.scale.z * .1
   for (let i = 0; i < 9; i++) {
@@ -373,7 +391,7 @@ function ironFrames(o: T.Group) {
     wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
   // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
-  for (const [x, radius, colour] of [[-.5, .026, '#161c26'], [-.2, .03, '#10151e'], [-.06, .018, '#3a2018']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, colour, 8)
+  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, colour, 8)
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
