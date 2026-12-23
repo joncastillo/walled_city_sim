@@ -27,6 +27,45 @@ function soil(c: CanvasRenderingContext2D, w: number, h: number, r: () => number
   }
 }
 
+// A press photograph of a street: sky, blocks of flats and people, screened into dots.
+function halftone(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: () => number) {
+  c.save()
+  c.beginPath()
+  c.rect(x, y, w, h)
+  c.clip()
+  const sky = c.createLinearGradient(0, y, 0, y + h)
+  sky.addColorStop(0, '#b4ae98')
+  sky.addColorStop(1, '#8b8570')
+  c.fillStyle = sky
+  c.fillRect(x, y, w, h)
+  for (let at = x; at < x + w;) {
+    const wide = 24 + r() * 34, top = y + 14 + r() * 48
+    c.fillStyle = ['#5a5749', '#6c685770', '#4a473c'][Math.floor(r() * 3)]
+    c.fillRect(at, top, wide - 2, h)
+    c.fillStyle = '#c4bea6'
+    for (let row = top + 6; row < y + h - 34; row += 10) for (let col = at + 4; col < at + wide - 8; col += 8) if (r() < .6) c.fillRect(col, row, 4, 5)
+    at += wide
+  }
+  c.fillStyle = '#948e77'
+  c.fillRect(x, y + h - 26, w, 26)
+  for (let i = 0; i < 9; i++) {
+    const px = x + 12 + r() * (w - 24), foot = y + h - 3 - r() * 14, tall = 30 + r() * 16
+    c.fillStyle = r() < .5 ? '#2c2a22' : '#48453a'
+    c.beginPath()
+    c.ellipse(px, foot - tall * .42, tall * .15, tall * .34, 0, 0, 6.3)
+    c.fill()
+    c.beginPath()
+    c.ellipse(px, foot - tall * .86, tall * .1, tall * .12, 0, 0, 6.3)
+    c.fill()
+    c.fillRect(px - tall * .09, foot - tall * .2, tall * .06, tall * .2)
+    c.fillRect(px + tall * .03, foot - tall * .2, tall * .06, tall * .2)
+  }
+  // The printing screen.
+  c.fillStyle = '#d3cbb355'
+  for (let row = y; row < y + h; row += 4) for (let col = x + (row % 8) / 2; col < x + w; col += 4) c.fillRect(col, row, 1.6, 1.6)
+  c.restore()
+}
+
 const sheet = (map: T.Texture) => new T.MeshLambertMaterial({ map, color: '#cfc9bd', side: T.DoubleSide, alphaTest: .5 })
 
 export function newsprint(n: number) {
@@ -44,12 +83,7 @@ export function newsprint(n: number) {
     c.font = 'bold 54px "Noto Serif CJK TC",serif'
     c.fillText(['\u{7c73}\u{50f9}\u{4eca}\u{8d77}\u{8abf}\u{5347}', '\u{5929}\u{6587}\u{53f0}\u{639b}\u{98a8}\u{7403}'][n % 2], 256, 130, 470)
     const photo = n % 2 ? 20 : 272
-    c.fillStyle = '#77735f'
-    c.fillRect(photo, 150, 220, 140)
-    for (let i = 0; i < 70; i++) {
-      c.fillStyle = r() < .5 ? '#3f3d33aa' : '#a9a48daa'
-      c.fillRect(photo + r() * 200, 150 + r() * 120, 3 + r() * 22, 3 + r() * 30)
-    }
+    halftone(c, photo, 150, 220, 140, r)
     // Columns set downwards, as strokes too small to read.
     for (let x = 486; x > 20; x -= 13) for (let y = 148; y < 430; y += 10) {
       if (x > photo - 6 && x < photo + 224 && y < 296) continue

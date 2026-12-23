@@ -125,3 +125,4 @@ No database login: every line below still needs its score, note and image record
 | road-lamp-post | 80.0% | Base moved clear of the guard rail, paint laid by height, and the flat day-time glass is now a ribbed refractor bowl |
 | road-lane-markings | 74.0% | No change: dashes have chipped edges, cracks and asphalt showing through; extra wheel wear was tried and dropped as it did not show |
 | road-litter-bag | 79.0% | Removed the hard shading seam down the refuse sack |
+| road-litter-newsprint | 77.0% | Random grey blocks in the press photo replaced with a screened street picture |
