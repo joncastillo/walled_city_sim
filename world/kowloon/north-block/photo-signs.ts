@@ -201,7 +201,7 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
   }) })
   const lit = (m: T.MeshLambertMaterial) => { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .12; return m }
   const pleated = lit(shut(false)), roller = lit(shut(true))
-  for (const [x, w, m] of [[-6.15, 2.1, pleated], [-3.7, 2.3, roller], [-18.7, 2.2, pleated]] as const)
+  for (const [x, w, m] of [[-6.15, 2.1, pleated], [-3.7, 2.3, roller]] as const)
   {
     const zl = wallAt(x - w / 2 + .3, 1.6) ?? wall, zr = wallAt(x + w / 2 - .3, 1.6) ?? wall
     const slope = Math.abs(zr - zl) < .5 ? (zr - zl) / (w - .6) : 0

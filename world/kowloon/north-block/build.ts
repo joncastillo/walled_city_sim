@@ -13,6 +13,7 @@ import { settle, shareMaterials } from '../shops/shared/settle'
 import { clearSpace, curveStretches, takeSpace } from './pipe-space'
 import { boardSpaces, streetBoards } from './signboards'
 import { photoSigns, throughBoard } from './photo-signs'
+import { alleyMouths } from './mouths'
 import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
@@ -726,6 +727,10 @@ export function northBlock(fittings: Promise<void>[]) {
   // The matched road front hangs on the walls just built.
   const signs = photoSigns(facadeDepth(root))
   root.add(streetBoards(facadeDepth(root, -50, 45)))
+  const mouths = alleyMouths(low)
+  shareMaterials(mouths)
+  batch(mouths)
+  root.add(mouths)
   shareMaterials(signs)
   batch(signs)
   root.add(signs)
