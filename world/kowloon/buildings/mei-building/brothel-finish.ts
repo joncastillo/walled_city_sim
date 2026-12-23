@@ -48,13 +48,7 @@ const plaster = 'plastered_wall', concrete = 'concrete_floor_worn_001'
 Object.assign(looks, {
   switch: { scan: plaster, mean: .4, color: '#c2b99c', contrast: 2.5, rough: .5 },
   sill: { scan: concrete, mean: .093, color: '#817c70', contrast: 3, fill: .08 },
-  // The bare render under lifted paint.
-  scar: { scan: plaster, mean: .4, color: '#4f3a30', contrast: 3, fill: .02 },
-  gap: { scan: concrete, mean: .093, color: '#241a12', contrast: 3 },
 } satisfies Record<string, Look>)
-// Lifted flakes: the wall's own finish a shade lighter.
-looks.flakewall = { ...looks.wall, color: '#d69d98', dado: [1.1, '#88424a'], fill: .15 }
-looks.flakecwall = { ...looks.cwall, color: '#cbc8b6', fill: .03 }
 
 const vec = (color: string) => `vec3(${new T.Color(color).toArray().map(v => v.toFixed(4)).join(',')})`
 
@@ -242,13 +236,13 @@ function pressedGlass() {
   m.onBeforeCompile = (shader, renderer) => {
     ripple.call(m, shader, renderer)
     shader.fragmentShader = shader.fragmentShader.replace('diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);', `
-        vec2 cell = pane / .017, at = floor(cell);
+        vec2 cell = pane / .0115, at = floor(cell);
         float near = 9.;
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
           vec2 c = at + vec2(i, j);
           near = min(near, length(cell - c - .15 - .7 * vec2(gHash(c), gHash(c + 17.3))));
         }
-        float press = .7 + .65 * smoothstep(.8, .05, near);
+        float press = .76 + .46 * smoothstep(.85, .15, near) + .3 * smoothstep(.3, .04, near);
         press *= 1. - .6 * (1. - smoothstep(.008, .016, abs(fract(pane.x / .135) - .5) * .135));
         float line = pane.y - (7.28 + (pane.x * .55 - floor(pane.x * .55)) * .5 + (gSoft(pane * 14.) - .5) * .05);
         float crack = 1. - smoothstep(.0006, .0022, abs(line));
