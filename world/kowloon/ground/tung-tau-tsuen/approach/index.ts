@@ -15,6 +15,7 @@ import { threshold } from './threshold'
 import { surfaceSpots } from '../../kwong-ming/lane-surfaces'
 import { northBox } from '../../kwong-ming/end-runs'
 import { cableFixings } from './cable-fixings'
+import { floorDrain } from './floor-drain'
 import { passageDoor, passageShutter } from './doorways'
 import { debris } from './debris'
 
@@ -29,6 +30,7 @@ export function approach(shell: T.Group) {
   const pipeRadii:number[]=[]
   const glass = glow('#f1ca8a', 0.55)
   tracedBlocks(shell, concrete, plaster, tiles)
+  shell.add(tag(floorDrain(), 'road-passage-floor'))
   for (const i of [1, points.length - 1]) {
     const a = points[i - 1], b = points[i]
     const length = a.z - b.z
