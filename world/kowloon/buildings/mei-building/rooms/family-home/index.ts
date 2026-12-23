@@ -23,7 +23,7 @@ export const familyHome: Fitting = {
     ['fan', 5.35, 1.1, 'n', 0.3, 0.3],
     ['studydesk', 1.35, 0.24, 'n', 0.66, 0.42],
     ['shelving', 0, 0.65, 'w', 0.36, 0.9],
-    ['shrine', 6.72, 1.7, 'e', 0, 0],
+    ['shrine', 6.749, 1.7, 'e', 0, 0],
     ['cage', 6.3, 2, 'n', 0, 0, .317],
     ['clothespole', 4.45, 3.05, 'e', 0, 0],
     ['clothespole', 5.4, 3.8, 'n', 0, 0],

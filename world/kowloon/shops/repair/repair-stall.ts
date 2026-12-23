@@ -136,7 +136,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   fan.rotation.y = Math.PI + .1
   loose.add(fan)
   const sign = enamel('\u{9418}\u{9336}\u{96fb}\u{5668}', .78, .21, '#e6dcc0', '#a22a1e', 0, 'RADIO TV CLOCKS')
-  sign.position.set(signX, 2.32, -3.53)
+  sign.position.set(signX + .031, 2.32, -3.53)
   sign.rotation.y = -Math.PI / 2
   tag(sign, 'repair')
   notice(parent,sign,'repair','Repairs / Clocks, radios and televisions',.78,.21)

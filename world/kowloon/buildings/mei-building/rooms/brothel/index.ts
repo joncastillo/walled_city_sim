@@ -33,7 +33,7 @@ export const brothel: Fitting = {
     ['coat', 0.45, 2.5, 'n', 0, 0, 0, 'brcoat'],
     ['table', 5.0, 4.3, 'n', 0.5, 0.5, 0, 'brtable'],
     ['fan', 1.75, 4.15, 'n', 0.3, 0.3],
-    ['shrine', 6.72, 1.6, 'e', 0, 0],
+    ['shrine', 6.749, 1.6, 'e', 0, 0],
     ['washstand', 5.2, 5.08, 's', 0.5, 0.8, 0, 'brwashstand'],
     ['wallclock', 0.4, 0, 'n', 0, 0],
     ['bags', 0, 4.4, 'w', 0, 0, 0, 'brbags'],
