@@ -1,0 +1,117 @@
+import * as T from 'three'
+import { box, random, rod } from '../../../../../engine/objects'
+import { canvasMap } from '../../../../../materials/surfaces'
+
+const BAYS = 8, STOREY = 2.65
+
+// One resettlement block seen from its front: every flat's window painted differently, with the fittings that
+// catch the light built out. No photograph fixes these blocks, so colours and households are inferred.
+export function estateBlock(g: T.Group, x: number, z: number, w: number, levels: number, seed: number) {
+  const height = levels * STOREY, bay = w / BAYS, front = z + 2.1
+  const q = random(4100 + seed * 97)
+  const wall = ['#c9bea0', '#b6bfae', '#c6ab94'][seed % 3], band = ['#8d5446', '#4f7368', '#5a6682'][seed % 3]
+  const paint = new T.MeshLambertMaterial({ map: facade(levels, seed, wall, band) })
+  const sides = new T.MeshLambertMaterial({ map: weathered(wall, 71 + seed) })
+  const block = new T.Mesh(new T.BoxGeometry(w, height, 4.2), sides)
+  block.position.set(x, height / 2, z)
+  const face = new T.Mesh(new T.PlaneGeometry(w, height), paint)
+  face.position.set(x, height / 2, front + .004)
+  g.add(block, face)
+  box(g, [x, height + .18, z + .22], [w + .26, .36, 4.1], '#828679')
+  // Party walls stand proud between flats, and a slab edge runs under each floor.
+  for (let j = 0; j <= BAYS; j++) box(g, [x - w / 2 + j * bay, height / 2, front + .09], [.13, height - .02, .18], '#aaa591')
+  for (let level = 1; level < levels; level++) box(g, [x, level * STOREY, front + .12], [w, .15, .25], '#97988a')
+  for (let level = 1; level < levels; level++) for (let j = 0; j < BAYS; j++) {
+    const xx = x + (j + .5) * bay - w / 2, y = level * STOREY, pick = q()
+    box(g, [xx, y + .72, front + .08], [bay * .76, .07, .16], '#a19d8c')
+    box(g, [xx, y + 2.17, front + .17], [bay * .8, .05, .34], '#8b8e82')
+    if (pick < .34) {
+      const at = xx + (q() < .5 ? -1 : 1) * bay * .22
+      box(g, [at, y + .96, front + .22], [.55, .4, .42], '#b9b8aa')
+      box(g, [at, y + .96, front + .436], [.45, .3, .012], '#4a4c44')
+      for (const s of [-1, 1]) rod(g, [at + s * .22, y + .5, front], [at + s * .22, y + .76, front + .34], .016, '#57503f', 5)
+    } else if (pick < .72) {
+      // Washing out on bamboo, the way every block dried it.
+      for (const s of [-.28, .28]) {
+        const px = xx + s * bay
+        rod(g, [px, y + 1.02, front], [px, y + .98, front + 1.05], .016, '#a89466', 6)
+        const high = .34 + q() * .42
+        box(g, [px, y + .99 - high / 2, front + .45 + q() * .4], [.012, high, .26 + q() * .24], ['#d8d4c4', '#9c3c30', '#3a5478', '#c6a24e', '#6f8c80', '#2f3238'][Math.floor(q() * 6)])
+      }
+    }
+  }
+  // Downpipes, the stair head, water tanks and aerials.
+  for (const s of [-.25, .25]) rod(g, [x + s * w + .14, 0, front + .24], [x + s * w + .14, height, front + .24], .07, '#6d6a5c', 8)
+  box(g, [x - w * .18, height + 1.2, z], [2.4, 1.7, 2.4], sides)
+  box(g, [x - w * .18, height + 2.12, z], [2.6, .14, 2.6], '#77796e')
+  for (const at of [.18, .34]) {
+    for (const s of [-.5, .5]) box(g, [x + w * at + s, height + .6, z], [.14, .48, 1.2], '#6a675a')
+    rod(g, [x + w * at, height + .84, z], [x + w * at, height + 1.9, z], .72, '#8f9a92', 16)
+  }
+  for (let i = 0; i < 9; i++) {
+    const at = x + (q() - .5) * (w - 1), tall = .9 + q() * 1.2
+    rod(g, [at, height + .3, z + 1.6], [at, height + .3 + tall, z + 1.6], .018, '#4a4a42', 5)
+    for (const k of [0, .18, .36]) rod(g, [at - .26, height + .3 + tall - k, z + 1.6], [at + .26, height + .3 + tall - k, z + 1.6], .01, '#4a4a42', 4)
+  }
+}
+
+function weathered(tone: string, seed: number) {
+  return canvasMap(256, 256, c => { c.fillStyle = tone; c.fillRect(0, 0, 256, 256); soil(c, 256, 256, random(seed)) })
+}
+
+// Rain streaks, soot and patched render.
+function soil(c: CanvasRenderingContext2D, w: number, h: number, r: () => number) {
+  for (let i = 0; i < w * h / 900; i++) {
+    const x = r() * w, y = r() * h, long = 8 + r() * r() * 90
+    const run = c.createLinearGradient(0, y, 0, y + long)
+    run.addColorStop(0, '#2a2a2030')
+    run.addColorStop(1, '#2a2a2000')
+    c.fillStyle = run
+    c.fillRect(x, y, 1 + r() * 5, long)
+    c.fillStyle = r() < .5 ? '#ffffff12' : '#00000012'
+    c.fillRect(r() * w, r() * h, 2 + r() * 14, 2 + r() * 8)
+  }
+}
+
+function facade(levels: number, seed: number, wall: string, band: string) {
+  const B = 192, H = 192
+  return canvasMap(B * BAYS, H * levels, c => {
+    const r = random(5200 + seed * 131)
+    const any = <V,>(list: V[]) => list[Math.floor(r() * list.length)]
+    c.fillStyle = wall
+    c.fillRect(0, 0, B * BAYS, H * levels)
+    for (let level = 0; level < levels; level++) for (let j = 0; j < BAYS; j++) {
+      // Canvas rows count down from the roof.
+      const left = j * B, top = (levels - 1 - level) * H
+      const rect = (x: number, y: number, w: number, h: number, fill: string) => { c.fillStyle = fill; c.fillRect(left + x, top + y, w, h) }
+      if (level === 0) {
+        // Ground floor: shuttered units with a painted name board over each.
+        rect(14, 40, B - 28, H - 40, '#6d7068')
+        for (let y = 46; y < H; y += 9) rect(14, y, B - 28, 3, '#4f524b')
+        rect(10, 10, B - 20, 30, any(['#8c3428', '#285a4a', '#2f466c', '#b08a3a']))
+        for (let k = 0; k < 4; k++) rect(32 + k * 34, 16, 20, 18, '#e8dcb4')
+        continue
+      }
+      if (r() < .25) rect(0, 0, B, H, any(['#d6ceb4', '#a8a48e', '#bda98a']))
+      rect(0, H - 50, B, 34, band)
+      // Window: frame, dark room, casements, curtain and grille.
+      const frame = any(['#4d6b60', '#d9d5c4', '#7a5236', '#5b6e84'])
+      rect(24, 34, 144, 108, frame)
+      rect(30, 40, 132, 96, any(['#222a2c', '#2c3436', '#1a1f20']))
+      const lit = r()
+      if (lit < .4) rect(30 + any([0, 44, 88]), 40, 44, 58 + r() * 38, any(['#a9685a', '#7e8f9c', '#c2ac7c', '#8b9678', '#d4ccb8']))
+      for (const x of [72, 117]) rect(x, 40, 5, 96, frame)
+      rect(30, 68, 132, 4, frame)
+      for (let k = 0; k < 3; k++) rect(34 + k * 45 + r() * 14, 44, 3 + r() * 8, 22, '#ffffff20')
+      if (r() < .6) {
+        c.strokeStyle = '#8b8a7c'
+        c.lineWidth = 2.5
+        for (let x = 30; x <= 162; x += 13) { c.beginPath(); c.moveTo(left + x, top + 38); c.lineTo(left + x, top + 138); c.stroke() }
+        rect(24, 88, 144, 3, '#8b8a7c')
+      }
+      rect(24, 142, 144, 6, '#00000040')
+      for (const x of [26, 160]) rect(x, 148, 6, 12 + r() * 22, '#3c3a2c40')
+    }
+    soil(c, B * BAYS, H * levels, r)
+  })
+}

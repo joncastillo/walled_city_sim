@@ -8,6 +8,7 @@ import { canvasMap } from '../../../../../materials/surfaces'
 import { frontage } from './frontage'
 import { distantStreet } from './distance'
 import { roadWear } from './roadwork'
+import { estateBlock } from './estate-block'
 import { parked, railings, road, stalls } from './plan'
 import { lampPost } from '../../../../../components/street/lamp-post'
 import { taxi } from '../../../../../components/vehicles/taxi'
@@ -145,17 +146,6 @@ function streetStalls(g: T.Group, metal: T.Material) {
 function estate(g: T.Group) {
   about(g, 'road-estate-ground', () => { box(g, [0, -0.09, -19.1], [58, 0.18, 11.8], '#777965') })
   about(g, 'road-estate-wall', () => { box(g, [0, 0.43, -14.7], [58, 0.86, 0.34], '#858373') })
-  about(g, 'road-estate', () => { for (const [x, z, w, levels] of [[-20.3, -24, 14, 6], [-3.1, -28.0, 16, 7], [16.3, -25.5, 17.6, 6]]) {
-    const height = levels * 2.65
-    box(g, [x, height / 2, z], [w, height, 4.2], '#a6a392')
-    box(g, [x, height + 0.18, z + 0.22], [w + 0.26, 0.36, 4.10], '#828679')
-    for (let level = 1; level < levels; level++) {
-      const y = level * 2.65
-      box(g, [x, y, z + 2.175], [w, 0.17, 0.15], '#858879')
-      for (let j = 0; j < 8; j++) {
-        const xx = x + w * ((j + 0.5) / 8 - 0.5)
-        box(g, [xx, y + 1.02, z + 2.14], [w / 13, 0.95, 0.082], j % 3 ? '#626b63' : '#797c6b')
-      }
-    }
-  } })
+  about(g, 'road-estate', () => { for (const [i, [x, z, w, levels]] of [[-20.3, -24, 14, 6], [-3.1, -28.0, 16, 7], [16.3, -25.5, 17.6, 6]].entries())
+    estateBlock(g, x, z, w, levels, i) })
 }
