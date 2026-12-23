@@ -359,6 +359,20 @@ def ceilfan(m):
         box((.1245 * math.cos(a), 2.233, .1245 * math.sin(a)), (.004, .024, .008), m['black'], 0, -a)
     lathe(0, 2.172, 0, [(.001, 0), (.028, .004), (.034, .018)], m['cream'], 24)
     lathe(0, 2.45, 0, [(.014, 0), (.04, .02), (.045, .045)], m['cream'], 24)
+    # A round wooden block under the rose, and the twisted flex clipped along the ceiling to the wall.
+    lathe(0, 2.497, 0, [(.001, 0), (.084, 0), (.09, .01), (.086, .023)], m['rosewood'], 40)
+    random.seed(77)
+    run = [(.06, 2.504, .05)] + [(.075 + random.uniform(-.006, .006), 2.508 - (.006 if k % 2 else 0), .06 + k * .122) for k in range(9)]
+    run.append((.076, 2.505, 1.03))
+    for a, b in zip(run, run[1:]):
+        for side, mat in ((-.0038, 'black'), (.0038, 'biscuit')):
+            rod((a[0] + side, a[1], a[2]), (b[0] + side, b[1], b[2]), .0042, m[mat], 8)
+    for k in range(1, 9, 2):
+        x, y, z = run[k + 1]
+        box((x, 2.51, z), (.036, .012, .014), m['cream'], .002)
+    # The motor's lower cap and its maker's badge.
+    lathe(0, 2.152, 0, [(.001, 0), (.012, .001), (.022, .01), (.028, .022)], m['brass'], 24)
+    lathe(0, 2.172, 0, [(.028, 0), (.052, .008), (.07, .018), (.084, .019)], m['cream'], 40)
     for h in (.012, .068):
         lathe(0, 2.19 + h, 0, [(.122, 0), (.127, .004), (.122, .008)], m['rust'], 40)
     for i in range(4):
@@ -372,6 +386,15 @@ def ceilfan(m):
         n = len(outline)
         faces = [tuple(range(n)), tuple(range(n, n * 2))] + [(k, (k + 1) % n, (k + 1) % n + n, k + n) for k in range(n)]
         solid('blade', verts, faces, m['rosewood'], [[(outline[v % n][0], outline[v % n][1] + .5) for v in f] for f in faces], False)
+        # A cane panel framed in each blade, browned and split.
+        cane = [(.275, -.034), (.43, -.038), (.462, -.022), (.462, .022), (.43, .038), (.275, .034)]
+        under = [at_(r, w, 2.2132 - (r - .17) * .045 + w * .2) for r, w in cane]
+        common.mesh('cane', under, [tuple(range(len(cane)))[::-1], tuple(range(len(cane)))], finish=m['cork'], smooth=False)
+        for p_, q_ in zip(under, under[1:] + under[:1]):
+            rod(p_, q_, .0035, m['biscuit'], 6)
+        for k in range(1, 6):
+            w = -.034 + k * .0113
+            rod(at_(.278, w, 2.2122 - .108 * .045 + w * .2), at_(.458, w * .9, 2.2122 - .288 * .045 + w * .2), .0011, m['wood'], 5)
         for r, w in ((.195, -.022), (.195, .022), (.23, 0), (.1, -.014), (.1, .014)):
             lathe(*at_(r, w, 2.199 + w * .2), [(.001, 0), (.0075, .0035)], m['steel'], 8)
         rod(at_(.24, -.056, 2.211), at_(.44, -.061, 2.202), .0022 + i * .0006, m['dust'], 6)
