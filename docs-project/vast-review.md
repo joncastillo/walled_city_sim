@@ -60,3 +60,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-casts | 76.0% | Verified, no change: heaped jaw casts read well; green tones look uniform |
 | shop-false-teeth-card | 78.0% | Verified, no change: mould cards stand in the window with readable print |
 | shop-dentist-chair | 76.0% | No change: pump base, padded seat, arms and headrest hold up |
+| shop-dentist-equipment | 74.0% | No change: drill unit, spittoon stand and cylinder read well |
