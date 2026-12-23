@@ -235,7 +235,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const teeth = (az: number, el: number): Turn => turned(neck, 'R', out(az, el).negate(), v(0, -1, 0))
   const combAt_ = (az: number, el: number, off = 0) => ({ R: scalp(az, el, .02 + off), turnR: teeth(az, el) })
   act('comb', 'home', 9, [
-    [1.3, { ...combAt_(1.35, .1, .03), L: scalp(.7, .2, .012), turnL: onHair('L', .7, .2, -.3), lean: -.38, nod: -.32, gripL: .6, gripR: .8 }],
+    [1.3, { ...combAt_(1.05, .1, .03), L: scalp(.35, .2, .012), turnL: onHair('L', .35, .2, -.3), lean: -.38, nod: -.32, gripL: .6, gripR: .8 }],
     [3.4, { tilt: -.08, brows: .3 }],
     [7.6, { tilt: .1, brows: .05 }],
   ], {
@@ -244,13 +244,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       const w = ease((t - 1.3) / .4) * ease((7.8 - t) / .5), u = ((t - 1.3) / 1.6) % 1
       if (w <= 0 || t < 1.3) return
       const through = u < .65, p = through ? ease(u / .65) : 1 - ease((u - .65) / .35)
-      const el = .18 - .8 * p, az = 1.4 - .55 * p
+      const long = [.8, .6, .92, .72, .86][Math.floor((t - 1.3) / 1.6) % 5]
+      const el = .18 - long * p, az = 1.1 - .6 * p
       const away = through ? .03 * Math.max(0, p - .7) / .3 : .03 + .05 * Math.sin(Math.PI * (u - .65) / .35) - .03 * (u - .65) / .35
       const from = pose.R, to = scalp(az, el, .02 + away), here = pose.turnR
       pose.R = () => from().clone().lerp(to(), w)
       pose.turnR = () => here().slerp(teeth(az, el)(), w)
       // The left hand draws the lock out after the comb and lets it fall.
-      const left = pose.L, lock = scalp(.75, .2 - .45 * p, .012 + .045 * (through ? p : Math.max(0, 1 - (u - .65) / .2)))
+      const left = pose.L, lock = scalp(.4, .2 - .45 * p, .012 + .045 * (through ? p : Math.max(0, 1 - (u - .65) / .2)))
       pose.L = () => left().clone().lerp(lock(), w)
       pose.gripL = .35 + .45 * (through ? 1 : 0)
     },
@@ -430,7 +431,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const push = u < .62 ? ease(u / .62) : 1 - ease((u - .62) / .38)
     const lift = u < .62 ? 0 : .06 * Math.sin(Math.PI * (u - .62) / .38)
     const reach = [-.68, -.58, -.74, -.62, -.7][n % 5]
-    const foot = model.localToWorld(v(.44 - .84 * push, .004 + lift, reach + .1 * Math.sin(Math.PI * push)))
+    const foot = model.localToWorld(v(.5 - 1.0 * push, .004 + lift, reach + .1 * Math.sin(Math.PI * push)))
     const top = model.localToWorld(v(.17 - .2 * push, 1.08 + .02 * push, -.25 - .03 * push))
     return { foot, top }
   }
@@ -551,7 +552,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     else if (carrying(beat)) pose = { ...carry }
     else {
       // The arms come from the walk clip below; the hands only wait here to blend out of and into it.
-      pose = { ...ready, nod: .03, lean: -.02, gripR: beat.holdR[0][1] ? .7 : .55, gripL: beat.holdL[0][1] ? .7 : .55,
+      pose = { ...ready, nod: .03, lean: -.02, gripR: beat.holdR[0][1] ? .7 : .3, gripL: beat.holdL[0][1] ? .7 : .3,
         hip: ready.hip * (1 - stride), tilt: ready.tilt * (1 - stride), smile: .3 }
     }
     if (talking > 0 && !clip) {
@@ -565,7 +566,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const breath = Math.sin(clock * 1.5) * quiet
     const step = stride * (.009 - .026 * Math.min(1, Math.abs(left - right) / .42))
     // Weight goes over the standing foot in a walk, and drifts from one leg to the other while he stands.
-    const sway = clip ? stride * (ankleL.y - ankleR.y) * .8 : .012 * Math.sin(clock * .83) * Math.sin(clock * .29 + 1) * quiet
+    const sway = clip ? stride * (ankleL.y - ankleR.y) * .55 : .012 * Math.sin(clock * .83) * Math.sin(clock * .29 + 1) * quiet
     bones.hips.position.set(pose.hip + sway, hipHeight + bob + step - pose.crouch, -.16 * Math.min(0, pose.lean))
     bones.hips.position.y -= sink
     // A twist is shared between hips and chest so the waist is not wrung.
