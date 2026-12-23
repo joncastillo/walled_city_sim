@@ -333,7 +333,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // His own mouth: the back of the hand to it, fingers up.
   const mouth: Spot = () => bones.head.localToWorld(v(-.045, -.035, -.16))
     act('gossip with his customer', 'home', 9.5, [
-    [1.1, { ...heart, R: own(.25, 1.16, -.22), turnR: mine('R', [.5, .5, -.7], [0, 1, .3]), lean: .06, hip: .065, tilt: .24, brows: .9, gasp: .7, nod: .04, turn: .14 }],
+    [1.1, { ...heart, R: own(.25, 1.25, -.19), turnR: mine('R', [.1, 1, -.35], [-1, .1, -.2]), lean: .06, hip: .065, tilt: .24, brows: .9, gasp: .7, nod: .04, turn: .14 }],
     [2.4, { brows: .7, gasp: .35, tilt: -.2, hip: -.04, turn: -.1 }],
     [3.3, { L: own(-.3, 1.2, -.3), turnL: mine('L', [-.3, .5, -.8], [.7, .2, -.6]), gasp: 0, smile: .65, lean: -.06, tilt: -.1, hip: .02, brows: .4, gripL: .2 }],
     [5.8, { L: mouth, turnL: mine('L', [.45, .88, .05], [0, -.05, 1]), smile: .95, brows: .5, lean: .06, tilt: .14, hip: .04, gripL: .15 }],
