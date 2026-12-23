@@ -105,6 +105,22 @@ flowchart TD
     optimize --> playtest[Playtest: Test the combined game]
 ```
 
+### Refinement example: peeling stairwell paint
+
+The original paint texture looked flat beside the reference scan. The
+first revision tried hard-edged patches of damp and peeling paint. Later
+passes softened those patches into vertical streaks. The team installed
+the softer finish because it looked more convincing on the wall.
+
+![Stairwell plaster carousel showing the original paint beside the reference, two revisions, and the installed texture](docs-project/stair-plaster-refinement.gif)
+
+| [Original](public/progress/textures/obj-stairplaster-p0.webp) | [Revision 1](public/progress/textures/obj-stairplaster-p1.webp) | [Revision 2](public/progress/textures/obj-stairplaster-p2.webp) | [Final texture](public/progress/textures/obj-stairplaster-p3.webp) |
+| --- | --- | --- | --- |
+| 41.8 / 100 | 94.8 / 100 | 92.1 / 100 | 90 / 100 |
+
+These scores measure similarity to a crop of the plaster scan used in
+the study. [Surface study and credits](docs/reconstruction/surfaces.md#stair-plaster)
+
 ## Types of scene assets
 
 1. **Blender models.** We shape objects in Blender, a 3D modeling tool,
