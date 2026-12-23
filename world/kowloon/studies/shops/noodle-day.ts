@@ -376,7 +376,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('child', 23.2, clasp(-1), g(kid(.12, .88, -.3), [0, .35, -1], [-1, 0, 0], .2))
   // As the fresh nests come off the tray it hops round to the lane and cheers, arms pumping.
   const cheers = (s: number, high: boolean) => g(kid(s * (high ? .32 : .2), high ? 1.02 : .72, -.1), [s * .4, 1, -.1], [0, 0, -1], high ? .1 : .7)
-  for (let i = 0; i < 9; i++) at('child', 23.7 + i * .3, cheers(-1, i % 2 === 0), cheers(1, i % 2 === 0))
+  for (let i = 0; i < 9; i++) at('child', 23.7 + i * .3, cheers(-1, i % 2 === 0), cheers(1, i % 2 === 1))
   at('child', 26.7, clasp(-1), clasp(1))
   at('child', 27.4, clasp(-1), clasp(1))
   // She waves the helper off, one arm high and the other still held.
@@ -495,6 +495,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const hopping = during(t, 9.3, 11.9, .25), air = Math.abs(Math.sin((t - 9.2) * Math.PI / .45))
     child.model.position.y += .11 * air * hopping
     child.bones.head.rotation.z += .14 * hopping * Math.sin((t - 9.2) * Math.PI / .45)
+    const cheering = during(t, 23.6, 26.5, .3), pump = Math.sin((t - 23.7) * Math.PI / .6)
+    child.bones.torso.rotation.z += .2 * cheering * pump
+    child.bones.head.rotation.z -= .12 * cheering * pump
     // The dance after its noodles: bouncing on the spot, body swinging one way and head the other.
     child.model.position.y += .07 * Math.abs(Math.sin((t - 45.7) * Math.PI / .34)) * during(t, 45.7, 47.1, .25)
     const dancing = during(t, 41.6, 44.1, .3), beat = Math.sin((t - 41.6) * Math.PI / .6)
@@ -608,6 +611,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     helper.bones.torso.rotation.z += .13 * beam * Math.sin((t - 37) * 5.2)
     helper.bones.hips.position.x -= .035 * beam * Math.sin((t - 37) * 5.2)
     helper.bones.hips.position.y += .03 * beam * Math.abs(Math.sin((t - 37) * 5.2))
+    // Over the tray she grins at its cheering and bobs her head to it.
+    const tickled = during(t, 23.8, 26.4, .4)
+    helper.bones.head.rotation.z += .2 * tickled * Math.sin((t - 23.7) * Math.PI / .6)
+    if (tickled > 0) faces[1]({ smile: tickled, brows: .8 * tickled, gasp: 0 })
     // Clapping, she sways with the child and grins.
     const joins = during(t, 40.2, 44.9, .4), lilt = Math.sin((t - 41.6) * Math.PI / .6)
     helper.bones.torso.rotation.z += .14 * joins * lilt
