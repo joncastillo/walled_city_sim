@@ -21,10 +21,16 @@ export function passageDoor(g: T.Object3D, x: number, z: number, side: number, w
   box(g, [x - side * .07, .006, z], [.14, .012, width + .12], painted('plaster', '#8f887a', .6))
 }
 
-// A rolled shutter pulled down.
+// A rolled shutter pulled down: interlocked slats in two side guides under a boxed drum.
 export function passageShutter(g: T.Object3D, x: number, z: number, side: number, width: number,
   skin: T.Material, guide: T.Material, iron: T.Material) {
-  box(g, [x - side * .025, 1, z], [.05, 2, width], skin)
-  for (const edge of [-1, 1]) box(g, [x - side * .05, 1.025, z + edge * width / 2], [.08, 2.05, .06], guide)
-  rod(g, [x, .96, z + .26], [x - side * .114, .96, z + .26], .032, iron)
+  box(g, [x - side * .012, 1, z], [.024, 2, width], skin)
+  for (let y = .09; y < 2; y += .075) rod(g, [x - side * .024, y, z - width / 2 + .02], [x - side * .024, y, z + width / 2 - .02], .014, skin, 8)
+  for (const edge of [-1, 1]) box(g, [x - side * .045, 1.025, z + edge * width / 2], [.075, 2.05, .055], guide)
+  box(g, [x - side * .07, 2.15, z], [.14, .22, width + .12], iron)
+  box(g, [x - side * .038, .045, z], [.04, .07, width - .02], guide)
+  // Lifting handle and hasp at the foot rail.
+  for (const dz of [-.06, .06]) rod(g, [x - side * .056, .05, z + dz], [x - side * .078, .05, z + dz], .006, iron, 6)
+  rod(g, [x - side * .078, .05, z - .066], [x - side * .078, .05, z + .066], .007, iron, 8)
+  box(g, [x - side * .064, .09, z + width * .28], [.016, .06, .05], '#8c7440')
 }
