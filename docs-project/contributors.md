@@ -23,6 +23,7 @@ flowchart LR
   subgraph Cloudflare
     worker[Site Worker: api.js]
     db[(D1: records)]
+    accounts[(D1: shared accounts)]
     files[(R2: photos and patches)]
   end
   owner[Owner: owner.py]
@@ -30,14 +31,19 @@ flowchart LR
   page --> worker
   game --> worker
   worker --> db
+  worker --> accounts
   worker --> files
   owner --> worker
 ```
 
 - The service is [api.js](../tools-project/contribute/api.js), inside the same Worker that serves the site.
 - Records live in a D1 database. Photos and patches live in an R2 bucket. Tables are in [schema.sql](../tools-project/contribute/schema.sql).
-- Contributors never get a password. Joining returns one long sign-in key, kept in their browser or by the script. The same key signs them in on another device or in the script (`--key`), so the page and the script share one account.
-- Every way to help needs that sign-in, so each record belongs to a known contributor. The giving section also stays closed until the person signs in.
+- Sign-in is in [accounts.js](../tools-project/contribute/accounts.js). It uses the accounts shared by the owner's other sites (D1 `shared-accounts`, the same one Anzan, MidSentence and Ayahuasca use): a username or email with a password, or Google. One account works on all of them.
+- The browser holds a session cookie named `kowloon_session`. Only its hash is stored. Passwords are kept the same way as on the other sites.
+- The script cannot use a password or Google, so the person presses Make a script key on their contributions page and gives it to the script once (`--key`). A new key replaces the old one.
+- A person's contributor record is made the first time they arrive signed in. It starts with a budget of a million tokens a week.
+- Every way to help needs that sign-in, so each record belongs to a known person. The giving section also stays closed until the person signs in.
+- Google sign-in shows only when the Worker has the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The Google client must list the redirect address `https://kowloon.joncastillo.dev/api/contribute/account/google/callback`. A new Google person then picks a username.
 - The owner uses [owner.py](../tools-project/contribute/owner.py) with a secret key.
 
 ## Lending an agent
@@ -51,7 +57,7 @@ sequenceDiagram
   participant S as Service
   participant A as Claude Code or Codex
   participant O as Owner
-  C->>S: join or sign in (first run): name or key, weekly budget
+  C->>S: sign in with the script key (first run)
   C->>S: claim a task, with what this computer has
   S-->>C: the oldest task this computer can do
   Note over C: The person reads the task and says yes
@@ -79,14 +85,14 @@ sequenceDiagram
 ## Your contributions page
 
 [contributions.html](../progress/contributions.html) is the signed-in person's own page.
-`python contribute.py page` opens it signed in.
+`python contribute.py page` opens it.
 
 - Everything they sent, in any state: waiting, accepted or not used.
 - For agent work: the task, the model, the tokens and their API price, and the before, result and finished pictures.
 - Token totals for today, this month, this year and all time, and a table by day. Days are UTC.
 - The weekly budget: tokens, US dollars or no limit.
 - How many agents work at once, or automatic.
-- The sign-in key, to copy to another device or to the script.
+- Make a script key, to give to the script.
 
 Tokens are recorded per contribution with a UTC time, so a day's total is the sum of that date's rows.
 Accepted tokens are also kept per UTC day in the `totals` table for the boards.
@@ -117,6 +123,7 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Accept or reject | `python tools-project/contribute/owner.py accept ID` or `reject ID` |
 | Record a gift | `python tools-project/contribute/owner.py gift "Name" 25` |
 | Hide a chat message | `python tools-project/contribute/owner.py hide MESSAGE_ID` |
+| Say how many agents a session runs | `python tools-project/contribute/owner.py working 3 --source b1-floor` |
 | Block or unblock a person | `python tools-project/contribute/owner.py block "Name"` |
 
 Treat every upload and patch as untrusted. Check a photo's rights and source
@@ -153,7 +160,8 @@ Set the methods in `wrangler.jsonc` under `CONTRIBUTE_GIVE`, then release:
 
 A method with a `url` becomes a button. `{amount}` is filled in as dollars and `{cents}` as cents. The page also has a box for any other amount. A method
 with an `address` shows the address and a Copy button. With no methods the
-page says giving opens soon.
+giving plate stays greyed out and cannot be pressed. Buttons that do not work yet are greyed out, never explained with a note.
+Sign in with Google is greyed out the same way until its secrets are set.
 
 ## Set it up again from scratch
 
@@ -165,6 +173,7 @@ Do this only when the Cloudflare account is new or the storage was deleted.
        npx wrangler r2 bucket create kowloon-contributions
 
 2. Put the new database ID in `wrangler.jsonc` under `d1_databases`. The bindings must be named `DB` and `FILES`.
+   `ACCOUNTS` points at the existing `shared-accounts` database, which the shared-accounts project owns. Do not create or change its tables from here.
 3. Create the tables. The command is safe to run again.
 
        npx wrangler d1 execute kowloon-contributors --remote --file tools-project/contribute/schema.sql
@@ -180,13 +189,14 @@ Do this only when the Cloudflare account is new or the storage was deleted.
 6. Check: `python tools-project/contribute/owner.py pending` prints nothing, and the page shows empty boards.
 
 To try it on this computer instead, add `--local` in place of `--remote`, run
-`npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
+`npx wrangler d1 execute shared-accounts --local --file tools-project/contribute/shared-accounts.sql`,
+then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 `CONTRIBUTE_URL` to the address it prints. Test changes to the service with
 `node --test tools-project/contribute/api.test.mjs`.
 
 ## Limits
 
-- Twenty new accounts per address per day. Forty submissions per person per day.
+- Twelve sign-in or new-account tries per address in ten minutes. Forty submissions per person per day.
 - Four chat messages a minute and one hundred a day per person.
 - Images are JPEG, PNG or WebP up to 8 MB. A patch is up to 20 MB.
 - Boards and people's pages cache for a minute.
@@ -195,7 +205,8 @@ To try it on this computer instead, add `--local` in place of `--remote`, run
 
 - [ ] Read the Anthropic and OpenAI terms on lending subscription usage.
 - [ ] Add payment methods to `CONTRIBUTE_GIVE`.
-- [ ] Add a captcha to joining before inviting many people.
+- [ ] Give the Worker the Google client ID and secret, and add the redirect address to the Google client.
+- [ ] Add a captcha to making an account before inviting many people.
 - [ ] Move to the Workers paid plan when daily requests near the free limit.
 - [ ] GPU help: check the computer, install ComfyUI headless and hand out model jobs.
 - [ ] Let people without write access push to a fork and open a pull request from the script.

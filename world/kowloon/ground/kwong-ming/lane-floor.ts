@@ -96,10 +96,13 @@ function wetCrust(g: T.Group) {
       * (x > .46 && x < .88 && z > -2.76 && z < -1.64 ? 0 : 1)
     // More crumbled toward the walls and the near broken edge.
     const rough = Math.min(1, T.MathUtils.smoothstep(Math.abs(x), .35, .8) + T.MathUtils.smoothstep(z, -2, -1.4))
-    const patch = T.MathUtils.smoothstep(fbm(x * 2.1 + 4, z * 1.4) + rough * .2, .3, .5) * clear
+    // The glaze thins out raggedly before its sheet ends, so no straight edge shows against the paving.
+    const inside = Math.min(.95 - Math.abs(x), -1 - z, z + 5.2)
+    const edge = T.MathUtils.smoothstep(inside - fbm(x * 3.1 + 9, z * 2.6 + 5) * .55, -.16, .14)
+    const patch = T.MathUtils.smoothstep(fbm(x * 2.1 + 4, z * 1.4) + rough * .2, .3, .5) * clear * edge
     const bumps = noise(x * 17, z * 17), crumbs = noise(x * 43 + 3, z * 43)
     const humps = T.MathUtils.smoothstep(noise(x * 7 + 11, z * 6), .42, .8)
-    p.setY(i, -.006 + patch * (.0115 + humps * (.012 + .016 * rough) + bumps * bumps * (.014 + .014 * rough) + crumbs * .006))
+    p.setY(i, -.006 - (1 - edge) * .14 + patch * (.0115 + humps * (.012 + .016 * rough) + bumps * bumps * (.014 + .014 * rough) + crumbs * .006))
     c.copy(dark).lerp(pale, T.MathUtils.smoothstep(fbm(x * 4.3, z * 2.7) * .8 + noise(x * 70, z * 70) * .25, .42, .72))
     colour.push(c.r, c.g, c.b)
   }
@@ -130,7 +133,7 @@ export function laneFloor(g: T.Group) {
   const channel = new T.MeshStandardMaterial({ color: '#080907', roughness: .08, metalness: .1 })
   const lip = new T.MeshStandardMaterial({ color: '#8b867a', roughness: .48,
     map: speckle('#8d887b', ['#5d574a', '#aaa596', '#3e3a30'], 31, 900) })
-  const slab = new T.MeshStandardMaterial({ color: '#6a675e', roughness: .24,
+  const slab = new T.MeshStandardMaterial({ color: '#b4b0a4', roughness: .55,
     bumpMap: grit(19), bumpScale: 1.4,
     map: speckle('#575349', ['#45423a', '#6b6658', '#3f3c34', '#605b4c'], 57, 5000) })
 
@@ -174,7 +177,7 @@ export function laneFloor(g: T.Group) {
   for (const part of g.children.slice(cover)) tag(part, 'lane-drain-cover')
   const broken = g.children.length
   const r = random(73)
-  const ledge = new T.MeshStandardMaterial({ color: '#6c675a', roughness: .24, metalness: .08, bumpMap: grit(29), bumpScale: 2.5,
+  const ledge = new T.MeshStandardMaterial({ color: '#b0ab9c', roughness: .5, metalness: .04, bumpMap: grit(29), bumpScale: 2.5,
     map: speckle('#6a655a', ['#47433a', '#857f70', '#35322b'], 67, 2600) })
   // Broken slab heaved up at the near edge and along the walls.
   lump(g, slab, -.62, -1.55, .27, .085, .2, 1.3)

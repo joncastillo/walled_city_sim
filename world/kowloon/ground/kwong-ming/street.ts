@@ -23,6 +23,7 @@ import { riser } from '../../../../components/plumbing/pipe/riser'
 import { wasteStack } from '../../../../components/plumbing/pipe/stack'
 import { laneHeight } from './grade'
 import { weatherGround, weatherWalls } from './lane-grime'
+import { joinGround } from './ground-join'
 import { pavingSteps } from './paving-steps'
 import { noodleFront } from '../../shops/noodle'
 import { overhangs } from './overhangs'
@@ -30,6 +31,7 @@ import { massing } from './massing'
 import { waterRuns, pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { tangles } from './tangles'
+import { heavyWiring } from './heavy-wiring'
 import { northServices } from './north-services'
 import { directions } from './directions'
 import { servicePassage } from './postman'
@@ -196,6 +198,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   const roots = mount('standing')
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
+  about(shell, 'wires', () => heavyWiring(shell))
   northServices(shell, scene, low)
   wallAdverts(shell)
   barriers(shell)
@@ -263,6 +266,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   for (const part of shell.children.slice(firstScrap)) tag(part, 'lane-litter')
   shopShadows(scene, low)
   junctions(shell, scene, wall)
+  joinGround(shell, floor, southEdge)
   approach(shell)
   const road = new T.Group()
   roadside(road, scene)

@@ -3,13 +3,12 @@
 import './feedback.css'
 
 const api = '/api/contribute/'
-const saved = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 
-async function send(path: string, body: object, token?: string | null) {
-  const found = await fetch(api + path, { method: 'POST', body: JSON.stringify(body),
-    headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) } })
+// The browser sends the session cookie of the signed-in person. See progress/contributor.js.
+async function send(path: string, body: object) {
+  const found = await fetch(api + path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })
   const data = await found.json()
-  if (!found.ok) throw Error(data.error)
+  if (!found.ok) throw Object.assign(Error(data.error), { status: found.status })
   return data
 }
 
@@ -42,9 +41,6 @@ export function feedback(where: () => Spot) {
     spot.textContent = here.place + ' / x ' + here.x + ', y ' + here.y + ', z ' + here.z
     ask()
     status.textContent = ''
-    // The same name and token as the contributor page, when this browser has joined there.
-    field('name').hidden = !!saved('contribute-token')
-    field('name').required = !saved('contribute-token')
     dialog.showModal()
   }
   dialog.querySelector<HTMLButtonElement>('button[value=cancel]')!.onclick = () => dialog.close()
@@ -54,19 +50,15 @@ export function feedback(where: () => Spot) {
     event.preventDefault()
     status.textContent = 'Sending...'
     try {
-      let token = saved('contribute-token')
-      if (!token) {
-        const made = await send('join', { name: field('name').value })
-        token = made.token as string
-        localStorage.setItem('contribute-token', token)
-        localStorage.setItem('contribute-name', made.name)
-      }
-      await send('notes', { ...here, category: category.value, text: text.value, basis: basis.value, source: source.hidden ? '' : source.value }, token)
+      await send('notes', { ...here, category: category.value, text: text.value, basis: basis.value, source: source.hidden ? '' : source.value })
       form.reset()
       status.textContent = 'Sent. Thank you. We check every report before using it.'
       setTimeout(() => dialog.close(), 1800)
     } catch (error) {
-      status.textContent = (error as Error).message
+      if ((error as { status?: number }).status !== 401) return void (status.textContent = (error as Error).message)
+      // What was typed stays here while the person signs in on the other tab.
+      const link = Object.assign(document.createElement('a'), { href: '/progress/contribute.html#account', target: '_blank', textContent: 'Sign in or make an account' })
+      status.replaceChildren('You need to be signed in. ', link, ', then press Send again.')
     }
   }
 }

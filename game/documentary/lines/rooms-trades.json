@@ -252,6 +252,398 @@
   ]
  },
  {
+  "id": "room-brcalendar",
+  "title": "Lucky calendar",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says gung hei faat coi. May you grow rich.",
+   "yue": "上面寫住「恭喜發財」。",
+   "tl": "Ang nakasulat ay gung hei faat coi. Nawa'y yumaman ka.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A calendar with pink peonies, hung on one nail. One corner has started to curl.",
+    "yue": "一個月曆，印住粉紅色牡丹，一口釘掛住，有隻角已經捲起咗。",
+    "tl": "Kalendaryong may kulay-rosas na peony, nakasabit sa iisang pako. Kumukulot na ang isang sulok.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The peony is the flower of riches and honour. That is why it is on calendars, quilts and teapots all over Hong Kong.",
+    "yue": "牡丹係富貴花，所以香港啲月曆、棉被同茶壺成日都見到佢。",
+    "tl": "Ang peony ang bulaklak ng yaman at dangal. Kaya makikita ito sa mga kalendaryo, kumot at tsarera sa buong Hong Kong.",
+    "source": "Chinese custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Nobody tears the month off. The aunties say the flowers are the only part worth keeping.",
+    "yue": "冇人會撕走個月份。啲阿姨話，淨係啲花先至值得留。",
+    "tl": "Walang pumupunit ng buwan. Sabi ng mga tita, ang mga bulaklak lang ang sulit itago.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brbill",
+  "title": "Torn bill: rooms to let",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says ziu zou fong gaan. Rooms to let.",
+   "yue": "上面寫住「招租房間」。",
+   "tl": "Ang nakasulat ay ziu zou fong gaan. May mga kuwartong paupahan.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "What is left of a handbill, pasted on the board wall. Two corners are torn away.",
+    "yue": "一張街招淨返咁多，貼喺板牆度，兩隻角都撕爛咗。",
+    "tl": "Ang natira sa isang paskil na idinikit sa dingding na tabla. Punit na ang dalawang sulok.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Old bills are not scraped off here. The next one is pasted over the top, and the wall gets a little thicker.",
+    "yue": "呢度啲舊街招冇人會鏟走。新嗰張就咁貼上去，幅牆又厚咗少少。",
+    "tl": "Hindi kinakayod dito ang mga lumang paskil. Idinidikit lang sa ibabaw ang bago, kaya kumakapal nang kaunti ang dingding.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ma says rooms on this floor are let by the month. An auntie says by the night. I think they are both right.",
+    "yue": "阿媽話呢層啲房係逐個月租。有個阿姨話係逐晚租。我諗佢哋兩個都啱。",
+    "tl": "Sabi ni Nanay, buwanan ang upa ng mga kuwarto sa palapag na ito. Sabi ng isang tita, gabi-gabi. Sa tingin ko, pareho silang tama.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brcurtain",
+  "title": "Doorway curtain",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A flowered curtain across the doorway of a little room, tied back to one side.",
+    "yue": "細房門口掛住幅花布簾，紮埋一邊。",
+    "tl": "Bulaklaking kurtina sa pintuan ng maliit na kuwarto, nakatali sa isang gilid.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A curtain is the cheapest door there is. It needs no hinges and no space to swing.",
+    "yue": "布簾係最平嘅門，唔使門鉸，又唔使留位俾佢開。",
+    "tl": "Kurtina ang pinakamurang pinto. Hindi kailangan ng bisagra o ng espasyong pagbubuksan.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Curtain shut means do not come in. It was the first rule I learned on this floor.",
+    "yue": "拉埋簾即係唔好入嚟。呢個係我喺呢層學識嘅第一條規矩。",
+    "tl": "Kapag sarado ang kurtina, bawal pumasok. Iyon ang unang patakarang natutunan ko sa palapag na ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brslippers",
+  "title": "Slippers on a mat",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A pair of slippers left on a woven mat beside the bed.",
+    "yue": "一對拖鞋，擺喺床邊張蓆上面。",
+    "tl": "Isang pares ng tsinelas na naiwan sa banig sa tabi ng kama.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In Hong Kong homes, shoes from the street come off at the door and slippers go on. The lane stays outside.",
+    "yue": "香港人返到屋企，街鞋喺門口除，換返對拖鞋。條街嘅污糟就留喺出面。",
+    "tl": "Sa mga bahay sa Hong Kong, hinuhubad sa pinto ang sapatos na galing sa kalye at tsinelas ang isinusuot. Naiiwan sa labas ang dumi ng eskinita.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You can tell who is in by counting slippers. I am quite good at it now.",
+    "yue": "數吓啲拖鞋就知邊個喺度。我而家數得好叻。",
+    "tl": "Malalaman mo kung sino ang nasa loob sa pagbilang ng tsinelas. Magaling na ako riyan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brflask",
+  "title": "Vacuum flask",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A red vacuum flask on the floor in the corner, with a steel cap.",
+    "yue": "一個紅色暖壺，擺喺牆角地下，個蓋係鋼造嘅。",
+    "tl": "Isang pulang termos sa sahig sa sulok, na bakal ang takip.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Guests here are given hot tea or hot water, not cold. Many people in Hong Kong believe cold drinks are hard on the stomach.",
+    "yue": "呢度招呼客人係斟熱茶或者熱水，唔會斟凍嘢。好多香港人都相信凍飲傷胃。",
+    "tl": "Mainit na tsaa o mainit na tubig ang inihahain sa bisita rito, hindi malamig. Maraming taga-Hong Kong ang naniniwalang masama sa tiyan ang malamig na inumin.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Every little room has its own flask. One auntie fills them all before it gets dark.",
+    "yue": "間間細房都有自己個暖壺。有個阿姨會喺天黑之前逐個斟滿。",
+    "tl": "May sariling termos ang bawat maliit na kuwarto. Pinupuno silang lahat ng isang tita bago dumilim.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brlitter",
+  "title": "Cigarette ends",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Cigarette ends and twists of paper on the floorboards by the bed.",
+    "yue": "床邊啲地板上面有煙頭同埋搓埋一嚿嘅紙。",
+    "tl": "Mga upos ng sigarilyo at nilamukos na papel sa sahig na tabla sa tabi ng kama.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Rooms this small hold on to smoke. You can smell who was here long after they have gone.",
+    "yue": "咁細間房，啲煙味好耐都唔散。人走咗好耐，仲聞得出邊個嚟過。",
+    "tl": "Kumakapit ang usok sa ganito kaliit na kuwarto. Naaamoy mo pa kung sino ang nanggaling dito kahit matagal na silang umalis.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I sweep this floor sometimes for twenty cents. The most ends I ever counted was forty-one.",
+    "yue": "我間中幫手掃呢度啲地，掃一次兩毫子。我數過最多一次有四十一個煙頭。",
+    "tl": "Minsan nagwawalis ako rito kapalit ng dalawampung sentimo. Apatnapu't isa ang pinakamaraming upos na nabilang ko.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brpane",
+  "title": "Papered window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A back window of small panes, with a sheet of newspaper taped over one of them.",
+    "yue": "後面有個細格玻璃窗，其中一格用膠紙貼住張報紙。",
+    "tl": "Bintana sa likod na may maliliit na salamin, at may diyaryong idinikit ng tape sa isa sa mga ito.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The window looks into the light well, and so does every other window. Paper is the cheap way to stay private.",
+    "yue": "個窗對住天井，人人個窗都對住天井。貼張紙就係最平嘅遮擋方法。",
+    "tl": "Nakaharap ang bintana sa siwang na daanan ng liwanag, at ganoon din ang lahat ng ibang bintana. Papel ang murang paraan para hindi masilip.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The newspaper is so old that the football scores on it are from before I was born.",
+    "yue": "張報紙舊到上面啲波賽賽果，係我未出世嗰陣嘅。",
+    "tl": "Sobrang luma ng diyaryo kaya ang mga iskor ng football doon ay mula pa noong hindi pa ako ipinapanganak.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brrobe",
+  "title": "Robe on a hook",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A flowered robe with a sash, hanging from a hook on the wall.",
+    "yue": "一件有腰帶嘅花袍，掛喺牆上個鈎度。",
+    "tl": "Bulaklaking bata na may sinturong tela, nakasabit sa kawit sa dingding.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Printed cotton like this came off Hong Kong's own looms. In the 1980s clothing was still the biggest thing the city sold abroad.",
+    "yue": "呢類印花棉布係香港自己啲廠織出嚟。八十年代，成衣仲係香港賣去外國最多嘅貨。",
+    "tl": "Galing sa sariling mga habihan ng Hong Kong ang ganitong telang may disenyo. Noong dekada 80, damit pa rin ang pinakamalaking iniluluwas ng lungsod.",
+    "source": "Wikipedia, Manufacturing in Hong Kong"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It is slippery and has no buttons at all. I do not know how it stays shut.",
+    "yue": "件袍滑潺潺，一粒鈕都冇。我都唔知佢點樣可以唔鬆開。",
+    "tl": "Madulas ito at wala ni isang butones. Hindi ko alam kung paano ito nananatiling sarado.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brtissues",
+  "title": "Box of tissues",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A pink box of tissues on the bedside stool, with one pulled half out.",
+    "yue": "床頭櫈上面有盒粉紅色紙巾，有一張抽咗一半出嚟。",
+    "tl": "Kulay-rosas na kahon ng tisyu sa bangkito sa tabi ng kama, may isang nakalabas nang kalahati.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Cheap cafes in Hong Kong give no napkins. Everybody carries their own tissues.",
+    "yue": "香港啲平價茶餐廳唔會俾餐巾，人人都自己帶紙巾。",
+    "tl": "Walang ibinibigay na serbilyeta sa mga murang kapihan sa Hong Kong. Lahat ay may dalang sariling tisyu.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The box is never empty. Somebody on this floor must buy them by the sack.",
+    "yue": "盒紙巾從來都唔會空。呢層實有人成袋成袋咁買返嚟。",
+    "tl": "Hindi nauubusan ang kahon. Siguradong may bumibili nito nang sako-sako sa palapag na ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brashtray",
+  "title": "Ashtray",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small ashtray with a few ends stubbed out in it.",
+    "yue": "一個細煙灰缸，入面有幾個撳熄咗嘅煙頭。",
+    "tl": "Maliit na ashtray na may ilang upos na pinatay rito.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Hong Kong passed its first law on smoking in 1982. It put a health warning on every packet.",
+    "yue": "香港喺一九八二年訂立第一條吸煙條例，規定每包煙都要印健康忠告。",
+    "tl": "Ipinasa ng Hong Kong ang unang batas nito tungkol sa paninigarilyo noong 1982. Nilagyan nito ng babala sa kalusugan ang bawat kaha.",
+    "source": "Wikipedia, Smoking in Hong Kong"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The aunties smoke the long thin kind. They say it is more ladylike. Ma says it is the same smoke.",
+    "yue": "啲阿姨食嗰隻又長又幼嘅煙，話咁樣斯文啲。阿媽話啲煙咪又係一樣。",
+    "tl": "Mahaba at payat na sigarilyo ang hinihithit ng mga tita. Mas pambabae raw. Sabi ni Nanay, pareho lang ang usok.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brteapot",
+  "title": "Teapot and cups",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A white china teapot and small cups on the folding table.",
+    "yue": "摺枱上面有個白瓷茶壺同幾隻細茶杯。",
+    "tl": "Puting tsarerang porselana at maliliit na tasa sa natitiklop na mesa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When someone pours your tea in Hong Kong, you tap two fingers on the table. It is a quiet way to say thank you.",
+    "yue": "喺香港，人哋幫你斟茶，你就用兩隻手指輕輕敲吓枱面，靜靜雞講聲多謝。",
+    "tl": "Kapag may nagsalin ng tsaa mo sa Hong Kong, tinatapik mo ng dalawang daliri ang mesa. Tahimik na paraan iyon ng pagpapasalamat.",
+    "source": "Cantonese custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The pot is never cold on this floor. I have checked it at all hours.",
+    "yue": "呢層個茶壺從來都唔會凍。我乜嘢時間都試過摸吓。",
+    "tl": "Hindi lumalamig ang tsarera sa palapag na ito. Sinubukan ko na sa lahat ng oras.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brseeds",
+  "title": "Melon seed husks",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Husks of melon seeds, cracked and left in a little heap on the table.",
+    "yue": "枱上面有一小堆瓜子殼，全部都係剝開咗嘅。",
+    "tl": "Mga balat ng butong pakwan, binasag at iniwang nakabunton sa mesa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "At New Year a tray of red and black melon seeds is put out for every visitor. The red ones are for luck.",
+    "yue": "過年嗰陣，家家戶戶都會擺盒紅瓜子黑瓜子招呼客人。紅瓜子係攞個好意頭。",
+    "tl": "Tuwing Bagong Taon, naglalabas ng bandehado ng pula at itim na butong pakwan para sa bawat bisita. Pampasuwerte ang pula.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I need three bites to crack one. The aunties do it in one and never look down.",
+    "yue": "我要咬三下先至剝到一粒。啲阿姨一下就搞掂，望都唔使望。",
+    "tl": "Tatlong kagat ang kailangan ko para mabasag ang isa. Isang kagat lang sa mga tita at hindi pa tumitingin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brbiscuits",
+  "title": "Biscuit tin",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A round red biscuit tin on the lower shelf of the stand.",
+    "yue": "架仔下面嗰層擺住個紅色圓形餅乾罐。",
+    "tl": "Bilog na pulang lata ng biskwit sa ibabang patungan ng istante.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A tin of biscuits is a usual New Year present in Hong Kong. Afterwards the empty tin holds needles and thread for years.",
+    "yue": "香港人過年成日送罐裝餅乾。食完之後，個空罐就用嚟裝針線，一用用好多年。",
+    "tl": "Karaniwang regalo tuwing Bagong Taon sa Hong Kong ang isang lata ng biskwit. Pagkatapos, ilang taon pang lalagyan ng karayom at sinulid ang basyong lata.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I shook it once. It did not sound like biscuits. It sounded like buttons.",
+    "yue": "我試過搖吓佢。入面唔似係餅乾聲，似係鈕聲。",
+    "tl": "Inalog ko ito minsan. Hindi tunog biskwit. Tunog butones.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brguanyu",
+  "title": "Figure of Gwaan Gung",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small figure of Gwaan Gung, the general, in the shrine with the offerings in front of him.",
+    "yue": "神龕入面有尊細細嘅關公像，前面擺滿供品。",
+    "tl": "Maliit na rebulto ni Gwaan Gung, ang heneral, sa dambana at may mga alay sa harapan niya.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Gwaan Gung stands for loyalty. In Hong Kong the police keep his shrine in their stations, and so do the gangs they chase.",
+    "yue": "關公代表忠義。香港啲差館會供奉關公，佢哋要捉嘅黑社會都一樣拜。",
+    "tl": "Katapatan ang sinasagisag ni Gwaan Gung. Sa Hong Kong, may dambana niya ang mga pulis sa kanilang mga himpilan, at ganoon din ang mga gang na hinahabol nila.",
+    "source": "Wikipedia, Guan Yu"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The aunties bow to him before the lamps go on. They ask for kind guests and no trouble.",
+    "yue": "啲阿姨開燈之前都會拜吓佢，求佢保佑啲客人好相與，平平安安。",
+    "tl": "Yumuyuko sa kanya ang mga tita bago sindihan ang mga ilaw. Hinihiling nila ang mababait na bisita at walang gulo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "room-stackshelf",
   "title": "Shelves of folded work",
   "lines": [

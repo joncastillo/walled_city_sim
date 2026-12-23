@@ -196,6 +196,87 @@
   ]
  },
  {
+  "id": "wing-stair-notice",
+  "title": "House notice",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Notice. Please keep the stairs clean. Do not pile things here. Thank you.",
+   "yue": "通告：請保持樓梯清潔，勿堆放雜物，多謝合作。",
+   "tl": "Paunawa. Pakiusap, panatilihing malinis ang hagdan. Huwag magtambak ng gamit. Salamat.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small paper notice fixed to the screen on the landing.",
+    "yue": "梯間塊屏風上面貼住張細細嘅通告。",
+    "tl": "Maliit na paunawang papel na nakakabit sa harang sa pasilyo ng hagdan.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Under the notice there is always a bucket, two stools and a bicycle wheel. They have read it too.",
+    "yue": "張通告下面永遠都擺住個水桶、兩張櫈同一個單車轆。佢哋都睇過張通告㗎。",
+    "tl": "Sa ilalim ng paunawa, laging may timba, dalawang bangkito at gulong ng bisikleta. Nabasa na rin nila iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-stair-paper",
+  "title": "Pasted house rules",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Residents, please note. Keep the stairs clean. Never pile things on the stairs. Do not drop rubbish. Shut the door behind you. Thank you all.",
+   "yue": "各位住戶請注意：請保持樓梯清潔，切勿在樓梯堆放雜物，請勿隨地丟棄垃圾，出入請隨手關門。多謝各位合作。",
+   "tl": "Sa lahat ng nakatira, pakitandaan. Panatilihing malinis ang hagdan. Huwag magtambak ng gamit sa hagdan. Huwag magkalat ng basura. Isara ang pinto paglabas at pagpasok. Salamat sa inyong lahat.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A handwritten sheet pasted over an older one, with one corner curling away.",
+    "yue": "一張手寫嘅紙，貼喺舊嗰張上面，有隻角捲咗起身。",
+    "tl": "Sulat-kamay na papel na idinikit sa ibabaw ng mas luma, kumukulot ang isang sulok.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Four rules and a thank you. Ma says the thank you is the only part people obey.",
+    "yue": "四條規矩加一句多謝。阿媽話啲人淨係肯聽最尾嗰句多謝。",
+    "tl": "Apat na patakaran at isang salamat. Sabi ni Nanay, ang salamat lang ang sinusunod ng mga tao.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-door-sign",
+  "title": "Kwong Wing Building sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Gwong Wing Lau. Kwong Wing Building. Kwong Wing means glory.",
+   "yue": "光榮樓。",
+   "tl": "Gwong Wing Lau. Gusaling Kwong Wing. Ang ibig sabihin ng Kwong Wing ay karangalan.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small enamel name plate, held over the street door by two iron straps.",
+    "yue": "街門上面用兩條鐵帶箍住一塊細細嘅搪瓷名牌。",
+    "tl": "Maliit na karatulang enamel na may pangalan, hawak ng dalawang bakal na tirante sa ibabaw ng pinto sa kalye.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Every building here has a grand name. The grander the name, the narrower the stairs.",
+    "yue": "呢度每棟樓都有個好威嘅名。個名越威，條樓梯就越窄。",
+    "tl": "May magarang pangalan ang bawat gusali rito. Habang mas magara ang pangalan, mas makitid ang hagdan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "wing-pole",
   "title": "Drying pole",
   "lines": [

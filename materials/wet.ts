@@ -5,6 +5,11 @@ import { depressions, rainOnConcrete, rainFilm } from './pools'
 import { concreteFloor } from './concrete'
 import { reflectGround } from '../engine/batch-visibility'
 
+// How far the water's shader reads from the mirrored point, as a share of the reflection's picture:
+// the relief bends the ray by up to half of 'bend' times 1.15, and the blur adds up to 1.24 times 'soften'.
+const bend = [.045, .16], soften = [.0018, .006]
+export const filmSpread = new T.Vector2(bend[0] * .5 * 1.15 + soften[0] * 1.24, bend[1] * .5 * 1.15 + soften[1] * 1.24)
+
 // Poured floor worn into shallow pits and slow dips, as in the alley photographs (study-0, moma96).
 // Only ever lowers the surface, so the reflection film above stays clear of it.
 const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) }
@@ -40,7 +45,8 @@ function pitFloor(geo: T.PlaneGeometry, y0: number, y1: number) {
       if (d < r) drop += (1 - d / r) ** 1.6 * (.008 + hash(gy, gx) * .014)
     }
     for (const p of deep) { const d = Math.hypot(x - p.x, y - p.y) / p.r; if (d < 1) drop += (1 - d * d) ** 1.3 * p.depth }
-    pos.setZ(i, -Math.max(0, drop))
+    // Level out at both ends, so the joint with the next slab does not open into a straight dark line.
+    pos.setZ(i, -Math.max(0, drop) * Math.min(1, (y - y0) / .35, (y1 - y) / .35))
   }
   geo.computeVertexNormals()
 }
@@ -66,7 +72,7 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   mirror.layers.set(1)
   mirror.position.set(0, 0.003, floor.position.z)
   mirror.name='pavement-reflection'
-  reflectGround(mirror as typeof mirror & { camera: T.Camera })
+  reflectGround(mirror as typeof mirror & { camera: T.Camera }, 26, .45, filmSpread)
   scene.add(mirror)
   const before = scene.onBeforeRender
   scene.onBeforeRender = function (...args) {
@@ -102,9 +108,9 @@ export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number,
      float pool=smoothstep(.545,.60,hollow)*rainFilm;
      vec4 ref=vUv;
      vec2 relief=texture2D(detail,tile).rg-.5;
-     ref.xy+=relief*vec2(.045,.16)*ref.w*(1.15-pool*.83);
+     ref.xy+=relief*vec2(${bend[0]},${bend[1]})*ref.w*(1.15-pool*.83);
      vec2 coord=ref.xy/ref.w;
-     vec2 blur=vec2(.0018,.006)*(.24+1.-pool);
+     vec2 blur=vec2(${soften[0]},${soften[1]})*(.24+1.-pool);
      vec3 reflected=.4*texture2D(tDiffuse,coord).rgb
        +.15*(texture2D(tDiffuse,coord+blur).rgb+texture2D(tDiffuse,coord-blur).rgb
        +texture2D(tDiffuse,coord+vec2(blur.x,-blur.y)).rgb

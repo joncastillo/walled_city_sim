@@ -160,6 +160,6 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     if (button.hidden === !!label) button.hidden = !label
     if (label && button.textContent!==label) button.textContent = label
   }
-  return {update,pick, stop:discover.stop, get photoOpen(){return discover.open}, get busy(){return !!active?.touch},
+  return {update,pick, title:narration.title, stop:discover.stop, get photoOpen(){return discover.open}, get busy(){return !!active?.touch},
     laundry:()=>narration.inspect('laundry')}
 }

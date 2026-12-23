@@ -10146,6 +10146,33 @@
   }
  },
  {
+  "id": "shop-noodle-fuk",
+  "title": "Lucky paper",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "One word. Fuk. Good fortune.",
+   "yue": "一個字：「福」。",
+   "tl": "Isang salita. Fuk. Suwerte.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A red square of paper with one gold word, pasted on the workshop wall.",
+    "yue": "一張四方紅紙，上面一個金字，貼喺工場牆度。",
+    "tl": "Parisukat na pulang papel na may isang gintong salita, idinikit sa pader ng pagawaan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "At New Year people paste this word on doors, walls and rice bins. It stays up all year, getting paler.",
+    "yue": "過年嗰陣，啲人會將「福」字貼喺門口、牆上同米缸度，一貼就貼足成年，啲色慢慢褪。",
+    "tl": "Tuwing Bagong Taon, idinidikit ang salitang ito sa mga pinto, pader at lalagyan ng bigas. Buong taon itong nakadikit habang kumukupas.",
+    "source": "Chinese custom"
+   }
+  ]
+ },
+ {
   "id": "shop-noodle-heap",
   "title": "Fresh noodles on the table",
   "lines": [
@@ -10260,6 +10287,20 @@
     "yue": "窗下面貼住張黃晒嘅通告。",
     "tl": "Naninilaw na paalala na nakadikit sa ilalim ng bintana.",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In the City's old temple yard a wire net was stretched overhead to catch the rubbish thrown from the flats above.",
+    "yue": "城寨入面間舊廟個院仔，頭頂要拉張鐵絲網，接住樓上掉落嚟嘅垃圾。",
+    "tl": "Sa bakuran ng lumang templo sa City, may lambat na alambreng nakaunat sa itaas para saluhin ang basurang itinatapon mula sa mga bahay sa taas.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It says offenders bear all responsibility. Nobody knows what that means, so everybody is a bit careful.",
+    "yue": "通告話「違者自負一切責任」。冇人知即係點，所以個個都小心少少。",
+    "tl": "Sabi nito, pananagutan ng lalabag ang lahat. Walang nakakaalam kung ano iyon, kaya medyo nag-iingat ang lahat.",
+    "source": "story; Mei is fictional"
    }
   ]
  },

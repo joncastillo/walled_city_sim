@@ -11,6 +11,7 @@
     python tools-project/contribute/owner.py gift "Name" DOLLARS [--note TEXT]
     python tools-project/contribute/owner.py hide MESSAGE_ID
     python tools-project/contribute/owner.py block "Name"        or: unblock "Name"
+    python tools-project/contribute/owner.py working N --source NAME   say that NAME runs N agents now; repeat every 3 to 4 minutes, 0 clears it
 
 The key comes from CONTRIBUTE_ADMIN_KEY, or from .local/contribute-admin-key.txt in the main checkout.
 """
@@ -46,9 +47,9 @@ def call(method, path, body=None, raw=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['task', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock'])
+    parser.add_argument('command', choices=['task', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
-    for flag in ('brief', 'brief-file', 'needs', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs'):
+    for flag in ('brief', 'brief-file', 'needs', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source'):
         parser.add_argument('--' + flag)
     args = parser.parse_args()
     first = args.words[0] if args.words else ''
@@ -104,5 +105,8 @@ if __name__ == '__main__':
         print(call('POST', 'gifts', {'name': first, 'cents': round(float(args.words[1]) * 100), 'note': args.note}))
     elif args.command == 'hide':
         print(call('POST', 'moderate', {'message': first}))
+    elif args.command == 'working':
+        # The game shows the total as "N AI agents are hard at work". A report lapses after five minutes.
+        print(call('POST', 'working', {'source': args.source or 'owner', 'agents': int(first)}))
     else:
         print(call('POST', 'moderate', {'name': first, 'unblock': args.command == 'unblock'}))

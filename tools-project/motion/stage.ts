@@ -88,7 +88,22 @@ async function open() {
     }
     return sheet.toDataURL('image/jpeg', .86)
   }
+  // One frame of a review clip: two views side by side.
+  const both = document.createElement('canvas')
+  both.width = 800
+  both.height = 400
+  function pair(time: number, title: string) {
+    const c = both.getContext('2d')!
+    for (const [i, view] of (['mirror', 'back'] as const).entries()) c.drawImage(shot(time, view), i * 400, 0)
+    c.font = '15px sans-serif'
+    c.fillStyle = '#000a'
+    c.fillRect(0, 0, 800, 24)
+    c.fillStyle = '#fff'
+    c.fillText(title, 8, 17)
+    return both.toDataURL('image/jpeg', .85)
+  }
   Object.assign(window, { stage: {
+    pair,
     duration: day.duration,
     beats: day.beats.map((b, i) => ({ name: b.name, start: day.starts[i], seconds: b.seconds, walk: !!b.to, client: b.client })),
     targets: Object.fromEntries(Object.entries(day.targets).map(([k, p]) => [k, room(p)])),
