@@ -13,6 +13,8 @@ import { parked, railings, road, stalls } from './plan'
 import { lampPost } from '../../../../../components/street/lamp-post'
 import { kerb } from '../../../../../components/street/kerb'
 import { laneDash } from '../../../../../components/street/kerb/lane-line'
+import { pavementWear } from '../../../../../components/street/pavement-wear'
+import { guardRail } from '../../../../../components/street/guard-rail'
 import { taxi } from '../../../../../components/vehicles/taxi'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { bottleTray, produceTray } from '../../../../../components/street/market-stall/wares'
@@ -51,6 +53,8 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   roadWear(g, curb, farCurb, run) })
   about(g, 'road-pavement', () => { box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
   box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
+  for (const [near, far, shop, seed] of [[curb + .16, 0, 0, 1], [farWalk, farCurb - .16, farWalk, 2]])
+    g.add(tag(pavementWear(-28.6, 29, near, far, shop, seed), 'road-pavement'))
   g.add(tag(kerb(-28.6, 29, curb + .078, -1), 'road-kerb'))
   g.add(tag(kerb(-28.6, 29, farCurb - .078, 1), 'road-kerb'))
   for (let n = 0, x = -27; x < 29; n++, x += 4.35) {
@@ -59,17 +63,8 @@ export function roadside(g: T.Group, _scene: T.Scene) {
     g.add(tag(dash, 'road-lane-markings'))
   }
   about(g, 'road-drain', () => { for (const x of [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]) drain(g, x, curb - 0.16) })
-  about(g, 'road-railing', () => { for (const fence of railings) {
-    const z = (fence.north + fence.south) / 2
-    const length = fence.east - fence.west
-    const segments = Math.ceil(length / 1.75)
-    for (let i = 0; i <= segments; i++) {
-      const x = fence.west + length * i / segments
-      rod(g, [x, 0.025, z], [x, 0.98, z], 0.034, metal)
-    }
-    for (const y of [0.40, 0.86])
-      rod(g, [fence.west, y, z], [fence.east, y, z], 0.023, metal)
-  } })
+  for (const [i, fence] of railings.entries())
+    g.add(tag(guardRail(fence.west, fence.east, (fence.north + fence.south) / 2, i), 'road-railing'))
   frontage(g)
   streetStalls(g)
   estate(g)

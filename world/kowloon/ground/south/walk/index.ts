@@ -19,6 +19,9 @@ import { laneShops } from './lane-shops'
 import { studyBays } from './study-bays'
 import { concreteFloor } from '../../../../../materials/concrete'
 import { wallFinish } from '../../../../../materials/wall-finish'
+import { drainGrate } from '../../../../../components/street/drain-grate'
+import { downpipe } from '../../../../../components/plumbing/downpipe'
+import { scrap } from '../../../../../components/street/litter'
 
 export function outdoor(g: T.Group, scene: T.Scene) {
   const { west, east, north, south } = street
@@ -109,9 +112,9 @@ export function outdoor(g: T.Group, scene: T.Scene) {
       if (i % 2 === 0 && !doorway && !inShop) {
         const drainZ = z + facing * 0.06
         const pipeX = x + step * 0.41
-        rod(g, [pipeX, 0.14, drainZ], [pipeX, 3.05, drainZ], 0.035, iron)
-        for (const y of [0.63, 1.7, 2.61])
-          box(g, [pipeX, y, drainZ], [0.106, 0.035, 0.094], '#765841')
+        const pipe = downpipe(2.91, .036, -facing)
+        pipe.position.set(pipeX, .14, drainZ)
+        g.add(pipe)
         said('shop-drainpipe')
       }
     }
@@ -243,17 +246,21 @@ function dressing(g: T.Group, iron: T.Material) {
 
   said('shop-bins')
   for (const [x, z] of [[10.45, 6.02], [14.16, street.south-1.21], [18.74, 5.81], [22.78, street.south-.82]]) {
-    box(g, [x, 0.003, z], [0.47, 0.006, 0.24], '#30372f')
-    for (let i = 0; i < 6; i++) box(g, [x - 0.17 + i * 0.068, 0.01, z], [0.043, 0.009, 0.194], '#737364')
+    const grate = drainGrate()
+    grate.position.set(x, 0, z)
+    g.add(grate)
   }
   said('shop-drain-grate')
   const r = random(422)
   for (let i = 0; i < 29; i++) {
     const x = street.west + 0.4 + r() * (street.east - street.west - 0.8)
     const z = i % 2 ? street.north + 0.32 + r() ** 2 * 1.4 : street.south - 0.32 - r() ** 2 * 1.4
-    const scrap = box(g, [x, 0.006, z], [0.025 + r() * 0.11, 0.01, 0.03 + r() * 0.08],
-      i % 4 === 0 ? '#8d8167' : '#605b49')
-    scrap.rotation.y = r() * Math.PI
+    r(); r() // Keeps each piece where it lay before.
+    const piece = scrap(i)
+    // The dentist's forecourt stands 6 cm over the street.
+    piece.position.set(x, x > 11.9 && x < 18.3 && z < 7.36 ? .062 : .009, z)
+    piece.rotation.y = r() * Math.PI
+    g.add(piece)
   }
   said('shop-litter')
 }

@@ -1,3 +1,4 @@
+import { doorFurniture } from './door-furniture'
 import { shutterPaper } from './shutter-paper'
 import * as T from 'three'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -105,4 +106,5 @@ export function barredDoor(g: T.Group, side: number, z: number, width: number, i
     }
   }
   rod(g, [side * 1.311, 1.055, lock], [side * 1.282, 1.055, lock], 0.018, frame, 12)
+  doorFurniture(g, side, z, width, lock, index)
 }
