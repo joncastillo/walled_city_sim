@@ -80,18 +80,53 @@ def shade(x, y, drop, foot, seed):
     return (k, k * (.95 - .08 * (1 - k)), k * (.88 - .18 * (1 - k)), 1)
 
 
+def fallen(seed, x0, x1):
+    """Where the render has dropped off: (x, height as a share of the face, half length, half height)."""
+    rnd = random.Random(seed * 13 + 5)
+    out = []
+    span = x1 - x0
+    for i in range(4):
+        x = x0 + span * (i + rnd.uniform(.2, .8)) / 4
+        out.append((x, rnd.choice((rnd.uniform(.82, 1.02), rnd.uniform(.25, .6))), rnd.uniform(.07, .17), rnd.uniform(.04, .085)))
+    return out
+
+
+def damage(patches, x, y, top, bottom, seed):
+    """Below 1 inside a fallen patch, 1 on its ragged edge."""
+    best = 9.0
+    for px, share, wide, high in patches:
+        py = bottom + (top - bottom) * share
+        d = math.hypot((x - px) / wide, (y - py) / high)
+        d += .42 * fbm(x * 23 + seed, y * 23, 2) + .2 * fbm(x * 71, y * 71, seed)
+        best = min(best, d)
+    return best
+
+
+def brick(x, y, seed):
+    """The brickwork behind: courses 62 mm high, dusty mortar between, no two bricks one colour."""
+    course = math.floor(y / .062)
+    along = (x + (course % 2) * .1) / .2
+    mortar = (y / .062) % 1 < .17 or along % 1 < .05
+    grit = 1 + .3 * fbm(x * 90, y * 90, seed)
+    if mortar:
+        return (.5 * grit, .45 * grit, .36 * grit, 1), .013
+    k = grit * (.8 + .45 * random.Random(int(math.floor(along)) * 131 + course * 7 + seed).random())
+    return (.5 * k, .21 * k, .12 * k, 1), .017 + .003 * fbm(x * 40, y * 40, 4)
+
+
 def cheek(b, flight, z0, z1, top_of, bottom_of, x0, x1, seed, cover=None):
     rnd = random.Random(seed)
     edges = [x0, x1] + [flight[0] + flight[1] * i * TREAD for i in range(9)]
     xs = []
     cuts = sorted(set(round(e, 4) for e in edges if x0 - 1e-4 <= e <= x1 + 1e-4))
     for a, c in zip(cuts, cuts[1:]):
-        n = max(2, int((c - a) / .022))
+        n = max(2, int((c - a) / .0115))
         for i in range(n + 1):
             xs.append(a + (c - a) * min(max(i / n, .0015), .9985))
-    rows = 22
+    rows = 36
     sides = []
     for z, out in ((z0, -1), (z1, 1)):
+        patches = fallen(seed + out * 3, x0, x1)
         grid = []
         for r in range(rows + 1):
             line = []
@@ -106,7 +141,23 @@ def cheek(b, flight, z0, z1, top_of, bottom_of, x0, x1, seed, cover=None):
                 # Past the last step the half landing's slab ends on the middle line; stand just proud of its face.
                 if cover is not None and out > 0 and x < cover + .01:
                     at = MID + .006
-                line.append(b.add((x, y - (.004 if r == rows else 0), at), shade(x, y, top - y, y - bottom, seed)))
+                tone = shade(x, y, top - y, y - bottom, seed)
+                d = damage(patches, x, y, top, bottom, seed)
+                if cover is not None and out > 0 and x < cover + .01:
+                    d = 9
+                if d < 1:
+                    # The render's broken wall slopes back fast to the brick face.
+                    edge = min(1, (1 - d) * 4)
+                    face, deep = brick(x, y, seed)
+                    shadow = .55 + .45 * min(1, (1 - d) * 2.2)
+                    tone = tuple(c * shadow for c in face[:3]) + (1,) if edge > .5 else (.62, .57, .47, 1)
+                    at = z - out * deep * edge
+                elif d < 1.16:
+                    # The lip left round a fall stands a little proud and shows clean, pale plaster.
+                    lift = 1 - (d - 1) / .16
+                    at += out * .0028 * lift
+                    tone = tuple(min(1, c * (1 + .5 * lift)) for c in tone[:3]) + (1,)
+                line.append(b.add((x, y - (.004 if r == rows else 0), at), tone))
             grid.append(line)
         sides.append(grid)
         b.grid(grid, out < 0)
@@ -169,7 +220,9 @@ def storey(n):
                 s = rnd.uniform(.004, .013)
                 block(b, x0 + way * rnd.uniform(0, TREAD), y - rnd.random() * .02, face + side * .002, s, s * rnd.uniform(.5, 1.4), .005,
                       (.55, .5, .42, 1), .8, rnd)
-    o = common.mesh('cheek%d' % n, b.verts, b.faces, b.uvs, plaster, smooth=False)
+    o = common.mesh('cheek%d' % n, b.verts, b.faces, b.uvs, plaster)
+    # Smooth with the arrises kept sharp: flat faces would store every corner four times over.
+    o.data.set_sharp_from_angle(angle=math.radians(38))
     layer = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
     for i, c in enumerate(b.colors):
         layer.data[i].color = c
