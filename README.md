@@ -61,7 +61,22 @@ such as tiles and grout. These are called procedural textures. When the code
 cannot capture a distinctive detail, such as the artwork on a carton, the
 agent uses P-H3-Image to paint it.
 
-![Scene workflow: collect photo cutouts, lay out the scene, reuse or build objects, and refine them against the photo. Then add motion and voices and test in game.](docs-project/scene-workflow.png)
+Start a new scene with Setup. When you resume, pick a stage whose inputs
+are ready.
+
+```mermaid
+flowchart TD
+    setup[Setup: Agree on scope] --> research[Research: Gather references]
+    research --> layout[Layout: Build ground, shells and rooms]
+    layout --> cutouts[Cutouts: Extract photo details and check access]
+    cutouts --> refine[Refine: Reuse or build objects and check against photos]
+    refine --> characters[Characters: Build faces, bodies and rigs]
+    characters --> motion[Motion: Animate characters]
+    motion --> audio[Audio: Add speech and sound]
+    audio --> lighting[Lighting: Light the scene]
+    lighting --> optimize[Optimize: Measure and improve performance]
+    optimize --> playtest[Playtest: Test the combined game]
+```
 
 ## Tools for building scenes
 
