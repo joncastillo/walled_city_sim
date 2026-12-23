@@ -6,6 +6,7 @@ import * as T from 'three'
 import { person } from '.'
 import { lookAt, player, type Clip } from './clip'
 import motion from './shopkeeper-motion.json'
+import plan from './shopkeeper-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const top = .922
@@ -39,6 +40,25 @@ function palmFan() {
   return g
 }
 
+// The right-hand page of the newspaper, hinged on the fold at its origin, for turning over.
+function newsPage() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 96
+  canvas.height = 144
+  const c = canvas.getContext('2d')!
+  c.fillStyle = '#d9d5c8'
+  c.fillRect(0, 0, 96, 144)
+  c.fillStyle = '#4c4a46'
+  c.fillRect(8, 8, 80, 12)
+  for (let x = 8; x < 88; x += 28) for (let y = 28; y < 136; y += 5) c.fillRect(x, y, 24, 2)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const page = new T.PlaneGeometry(.13, .12, 8, 1).rotateX(-Math.PI / 2).translate(.065, 0, 0)
+  const g = new T.Group()
+  part(g, page, new T.MeshStandardMaterial({ map, roughness: .9, side: T.DoubleSide }))
+  return g
+}
+
 function fountainPen() {
   const g = new T.Group()
   part(g, new T.CylinderGeometry(.0048, .0048, .11, 8), solid('#1b3037', .3), 0, .015)
@@ -55,8 +75,11 @@ export function wahSingKeeper() {
   gold.metalness = .6
   const disc = new T.CylinderGeometry(.013, .013, .0036, 16)
   const coins = Array.from({ length: 9 }, () => part(self.model, disc, gold))
-  self.model.add(cup, fan, pen)
-  const clip = player(self, motion as Clip)
+  const page = newsPage()
+  self.model.add(cup, fan, pen, page)
+  // Where the fold of the newspaper lies on the counter.
+  const fold = new T.Vector3(.16, top + .006, -.6)
+  const clip = player(self, motion as Clip, plan)
   const beats = motion.beats
   const at = (name: string) => beats.findIndex(x => x.name === name)
   // Loose coins lie in a heap; counted ones make a short stack to the left of it.
@@ -65,6 +88,9 @@ export function wahSingKeeper() {
   const cupAt = new T.Vector3(.055, top, -.405), fanAt = new T.Vector3(-.01, top + .006, -.5), penAt = new T.Vector3(-.2, top + .014, -.47)
   const p = new T.Vector3(), q = new T.Vector3(), right = new T.Vector3()
   let attention = 0
+  // How far over the page is, at so many seconds into the reading.
+  const turning = 1.6
+  const turned = (held: number) => ease((held - (beats[at('paper')].hold - turning)) / 1.1)
 
   const lie = new T.Vector3(), facing = new T.Quaternion()
   // Close the right hand round a thing's upright axis and set the thing there, gripped this far up it.
@@ -72,6 +98,17 @@ export function wahSingKeeper() {
     lie.set(0, 1, 0).applyQuaternion(thing.quaternion).applyQuaternion(self.model.getWorldQuaternion(facing))
     self.model.worldToLocal(self.grip('R', lie, thing.position))
     thing.position.addScaledVector(lie.set(0, 1, 0).applyQuaternion(thing.quaternion), -height)
+  }
+
+  // The tall sweet jar stands by the right hand: carry the hand up and over it where the forearm would cross it.
+  const jar = new T.Vector3(.2, 1.12, -.46), elbow = new T.Vector3(), near = new T.Vector3(), arm = new T.Line3()
+  function overJar(hand: T.Vector3) {
+    // The elbow is where the last frame left it; fingers reach a little past the palm.
+    self.model.worldToLocal(self.bones.elbowR.getWorldPosition(elbow))
+    arm.start.set(elbow.x, jar.y, elbow.z)
+    arm.end.set(hand.x, jar.y, hand.z - .03)
+    const off = arm.closestPointToPoint(jar, true, near).distanceTo(jar)
+    hand.y += Math.max(0, jar.y + .14 - hand.y) * ease((.16 - off) / .06)
   }
 
   function update(time: number, dt: number, watcher: T.Vector3) {
@@ -114,16 +151,22 @@ export function wahSingKeeper() {
       if (now.pose === 'abacus') {
         // Flick a few beads, move along a rod, stop to read the sum.
         const busy = work * ease(Math.sin(held * 1.9) * 2 + 1.1)
-        hand.x += (.07 * Math.sin(held * 1.15) + .012 * Math.sin(t * 9) * busy) * work
+        hand.x += (.045 * Math.sin(held * 1.15) + .012 * Math.sin(t * 9) * busy) * work
         hand.z += .022 * Math.sin(t * 12) * busy
         hand.y += .014 * Math.abs(Math.sin(t * 6)) * busy
         grip = .45
       }
       if (now.pose === 'paper') {
-        // A finger under each line of the news.
-        const line = (Math.max(0, held) / 2.1) % 1, n = Math.floor(Math.max(0, held) / 2.1)
-        hand.x += (.1 * (ease(line / .85) - ease((line - .85) / .15)) - .01) * work
-        hand.z += .03 * Math.min(n, 2) * work
+        // A finger under each line of the news, then the page is taken by its edge and turned over.
+        const reading = now.hold - turning, line = (Math.min(Math.max(0, held), reading) / 2.1) % 1
+        const n = Math.floor(Math.min(Math.max(0, held), reading) / 2.1)
+        const rest = 1 - ease((held - reading + .5) / .5)
+        hand.x += (.08 * (ease(line / .85) - ease((line - .85) / .15)) - .02) * work * rest
+        hand.z += .02 * Math.min(n, 2) * work * rest
+        // Out to the page's edge, over in an arc with it, and back to reading.
+        const go = ease((held - reading + .5) / .5) * (1 - ease((held - now.hold + .5) / .5))
+        const over = turned(held)
+        hand.lerp(q.set(fold.x + .12 * Math.cos(over * Math.PI), top + .045 + .1 * Math.sin(over * Math.PI), fold.z + .01), go)
         grip = .5
       }
       if (now.pose === 'think') {
@@ -145,8 +188,21 @@ export function wahSingKeeper() {
         on(hand, bones.head, .2, .42, -.04, settled)
         leftGrip = grip = .35
       }
+      overJar(hand)
     })
     const i = now.index, t = now.t
+    // The head runs along each line with the finger, and follows the page across.
+    if (now.pose === 'paper') {
+      const held = t - now.travel, reading = now.hold - turning, line = (Math.max(0, held) / 2.1) % 1
+      const work = ease(held / .4) * ease((now.travel + now.hold - t) / .4)
+      const yaw = held < reading ? .09 - .18 * (ease(line / .85) - ease((line - .85) / .15)) : -.14 + .34 * turned(held)
+      self.bones.head.rotateY(yaw * work)
+      self.bones.head.rotateX(-.04 * ease(Math.sin(held * 3) * 3) * work)
+    }
+    const flip = now.pose === 'paper' ? turned(t - now.travel) : 0
+    page.visible = flip > 0 && flip < 1
+    page.position.copy(fold).y += .004 * Math.sin(flip * Math.PI)
+    page.rotation.set(0, 0, flip * Math.PI)
     // Where the right palm really is, for whatever it is holding.
     self.bones.handR.getWorldPosition(p)
     self.bones.elbowR.getWorldPosition(q)
