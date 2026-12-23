@@ -1,3 +1,4 @@
+import { loosen } from '../../../../components/signs/pasted-paper'
 import { westRecess } from './plan'
 import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
@@ -119,6 +120,11 @@ export function servicePassage(g:T.Group) {
   })}))
   print.position.set(-.866,1.5,westRecess.door+.79)
   print.rotation.set(0,Math.PI/2,.02)
+  // The red sheet takes a little of its own colour so the four characters read in the dim passage.
+  const red=print.material as T.MeshLambertMaterial
+  red.emissiveMap=red.map
+  red.emissive.set('#3a3430')
+  loosen(print, 19, .022)
   g.add(tag(print, 'poster-new-year'))
   const bare=bareBlock(.55,.66,5)
   // On the pier south of the door, under the print: the north pier is taken by a ribbed door.

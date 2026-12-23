@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/surfaces'
+import { sheetShadow } from '../pasted-paper'
 import { aged } from '../../../materials/oxidation'
 
 // Damp rings, paste marks, rust bleeding from pin heads and a torn corner.
@@ -82,6 +83,7 @@ export function paper(warning: boolean) {
   const plane = warning ? new T.PlaneGeometry(0.46, 0.28, 16, 10) : new T.PlaneGeometry(0.29, 0.346, 14, 16)
   lift(plane, warning ? -1 : 1)
   const sheet = new T.Mesh(plane, new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: .5 }))
+  sheetShadow(sheet, plane.parameters.width, plane.parameters.height, -.0032)
   if (!warning) return sheet
   // Rusted tacks at the top and two yellowed strips of tape still holding the foot.
   for (const x of [-.213, .213]) rod(sheet, [x, .124, .003], [x, .124, .009], .0075, aged('#6e4a30'), 9)
