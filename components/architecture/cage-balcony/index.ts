@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { brokenEdge, hungBag, sleepingCat } from './shapes'
+import { brokenEdge, hungBag } from './shapes'
+import { sleepingCat } from './cat'
 
 // Flat tenement fronts with their own doors and windows, and the cage balconies households welded on later
 // (P41, P42, P44). Everything is instanced, one mesh for each shape and tap name, so a whole street front costs a
@@ -50,9 +51,17 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
         for (let i = 0; i < (low ? 4 : 18); i++) {
           // Along head and sill, then down both jambs, overlapping so the render reads as one torn edge.
           const jamb = i > 9, along = (r() - .5), tone = pick(['#77705f', '#9a9283', '#7d4a38', render])
-          const px = jamb ? (i % 2 ? 1 : -1) * (w / 2 + .085) + (r() - .5) * .04 : along * (w + .16)
-          const py = jamb ? sill + (along + .5) * h : sill + (i % 2 ? h + .065 : -.065) + (r() - .5) * .04
-          at('rubble', tone, dx + px, py, .012, jamb ? .08 + r() * .07 : .14 + r() * .2, jamb ? .14 + r() * .22 : .07 + r() * .08, .028, (r() - .5) * .4)
+          // Jamb lumps are spaced down each side so no length of the edge is left bare.
+          const down = (Math.floor((i - 10) / 2) + .5) / 4 - .5 + along * .14
+          const px = jamb ? (i % 2 ? 1 : -1) * (w / 2 + .1) + (r() - .5) * .04 : along * (w + .16)
+          const py = jamb ? sill + (down + .5) * h : sill + (i % 2 ? h + .065 : -.065) + (r() - .5) * .04
+          at('rubble', tone, dx + px, py, .018, jamb ? .08 + r() * .07 : .14 + r() * .2, jamb ? .14 + r() * .22 : .07 + r() * .08, .05, (r() - .5) * .4)
+        }
+        // the torn jambs show the mortar bed and brick ends behind the render
+        if (!low) for (const side of [-1, 1]) {
+          at('cut', '#857c6c', dx + side * (w / 2 + .09), sill + h / 2, .002, .12, h + .1, .004)
+          for (let k = 0; k * .075 < h - .02; k++)
+            at('cut', ['#8a4a36', '#7a3f30', '#94593f'][(k + side + 3) % 3], dx + side * (w / 2 + .072 + (k % 2) * .016), sill + .035 + k * .075, .007, .072 + (k % 2) * .03, .058, .014)
         }
         at('cut', '#8d8a80', dx + .03, sill + h + .09, .03, w + .26, .11, .06)
       }
@@ -362,7 +371,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       put('line', '#4a463c', at, floor + upper - drop / 2, wall - depth - .02, .01, drop, .01)
       put('bag', pick(['#c9c3b0', '#8a6c48', '#a8432f', '#3f5878', '#d8d4c4']), at, floor + upper - drop - size * .55, wall - depth - .02, size, size * 1.25, size * .8, r() * .4, r() * 3)
     }
-    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + .025, wall - depth + .09, seed + 41)
+    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + .025, wall - depth + .16, seed + 41)
     if (!low) {
       // Wire netting wired over a stretch of the upper bars, against cats and falling pegs.
       if (r() < .75) {
@@ -500,7 +509,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       leaf: [sprig(), paint(null, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-plants'],
       pipe: [new T.CylinderGeometry(.5, .5, 1, low ? 5 : 8), paint(grime, { metalness: .25 }), 'road-wall-pipes'],
       cat: [sleepingCat(low), paint(grime, { vertexColors: true, roughness: .95 }), 'road-ledge-cat'],
-      bag: [hungBag(low), paint(grime, { roughness: .42, side: T.DoubleSide }), 'road-hung-bags'],
+      bag: [hungBag(low), paint(grime, { roughness: .27, side: T.DoubleSide }), 'road-hung-bags'],
       line: [cube, paint(null), 'road-strung-washing'],
     }
     for (const [kind, list] of lists) {

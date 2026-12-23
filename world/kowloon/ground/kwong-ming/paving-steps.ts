@@ -26,7 +26,7 @@ export function pavingSteps(g: T.Group) {
         const h = laneHeight(x,z)
         const gutter = Math.exp(-((x-.18+.05*Math.sin(5*d))**2)/(.006+.018*rng()))
         const wall = T.MathUtils.smoothstep(Math.abs(x),.43,.83)
-        const tone = (.73+.31*rng())*(1-.69*gutter-.63*wall) * (riser ? .46 : edge ? 1.21 : 1)
+        const tone = (.73+.31*rng())*(1-.69*gutter-.63*wall) * (riser ? .34 : edge ? 1.3 : 1)
         positions.push(x, h > .01 ? h-chip+.009*(rng()-.5) : -.003,
           z + (edge ? -.8*chip : 0))
         colors.push(tone,tone*.94,tone*.84)
@@ -55,29 +55,28 @@ export function pavingSteps(g: T.Group) {
   for (const part of g.children.slice(grate)) tag(part, 'lane-drain-grate')
 }
 
-// Rusted angle iron set in the lip of each step, broken into lengths, with grit and mortar lost into the corners.
+// Worn granite edging along each step, set in uneven lengths, with grit lost into the corners.
+// The pale polished arris is what tells a walker where the step is.
 function nosings(g: T.Group) {
   const r = random(91)
-  const iron = new T.MeshStandardMaterial({ color: '#33241a', metalness: .3, roughness: .65 })
-  const worn = new T.MeshStandardMaterial({ color: '#3b332a', metalness: .35, roughness: .48 })
+  const stones = [stoneFinish('#4a473f', .55), stoneFinish('#3d3b35', .62), stoneFinish('#545046', .5)]
   for (const i of [2,5,8]) {
-    const [d,y] = profile[i], z = firstRiser-d
-    for (let x = -.78; x < .74;) {
-      const long = .16+r()*.3, gap = r() < .3 ? .03+r()*.09 : .006
-      const end = Math.min(.78,x+long), mid = (x+end)/2
-      // Follow the paving: short pieces let into the lip, just proud of it.
-      for (let at = x; at < end-.001; at += .04) {
-        const to = Math.min(end,at+.04), cx = (at+to)/2, h = laneHeight(cx,z)
-        const top = h > .01 ? h : -.003
-        box(g,[cx,top-.002,z-.009],[to-at+.001,.006,.018],Math.abs(cx)<.3 ? worn : iron)
-        box(g,[cx,top-.011,z+.001],[to-at+.001,.02,.004],iron)
-      }
-      for (const sx of [x+.025,end-.025]) rod(g,[sx,laneHeight(sx,z)-.001,z-.009],[sx,laneHeight(sx,z)+.0025,z-.009],.005,worn,8)
-      x = end+gap
+    const [d] = profile[i], z = firstRiser-d
+    for (let x = -.82, n = i; x < .8; n++) {
+      const end = x+.26+r()*.22 > .66 ? .82 : x+.26+r()*.22
+      const wide = end-x-.008, cx = (x+end)/2
+      // The sill's worn front faces -Z, so turn it towards the walker coming up the step (+Z).
+      const stone = wornSill(wide,.05,.105,n*7+i,stones[n%3])
+      stone.rotation.y = Math.PI
+      const low = laneHeight(x+.02,z), mid = laneHeight(cx,z), high = laneHeight(end-.02,z)
+      stone.position.set(cx,mid-.041,z-.04)
+      stone.rotation.z = -Math.atan2(high-low,wide-.04)
+      g.add(stone)
+      x = end
     }
     for (let k=0;k<22;k++) {
-      const side = k%2 ? 1 : -1, x = side*(.44+r()*.34), at = z-.03-r()*.05
-      const grit = rubble(.007+r()*.017, 1+(k%9))
+      const side = k%2 ? 1 : -1, x = side*(.44+r()*.34), at = z+.018+r()*.04
+      const grit = rubble(.007+r()*.013, 1+(k%9), stoneFinish('#3f3b32', .9))
       grit.position.set(x,laneHeight(x,at)+grit.userData.sink,at)
       grit.rotation.y = r()*6
       g.add(grit)

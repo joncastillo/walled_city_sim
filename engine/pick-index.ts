@@ -1,217 +1,302 @@
 import * as T from 'three'
 
-// Broad phase for the regular inspection ray. Only index baked world-space
-// leaves. Moving items still use Three's current transforms and raycast.
-// Every hit is found by Three's own triangle test, so the answers are Three's; this only skips work that
-// cannot produce a hit.
+// Finds what a ray hits among many meshes, with the answers Three's Raycaster.intersectObjects gives.
+// Every hit comes from Three's own triangle test. This file only leaves out work that cannot give a hit:
+//
+// 1. Meshes that never move are sorted into a tree of boxes once, so a ray looks only at the ones near it.
+// 2. A fixed mesh with many triangles gets a tree of its own triangles, so a ray does not test them all.
+// 3. A loose mesh or a person too far away for the ray is left out before Three does any work on it.
+//
+// Use: const cast = pickIndex(meshes), then cast(raycaster) for each ray.
 
-// A fixed mesh with many triangles gets an index of its triangles' boxes the first time a ray reaches it.
-// Three would test every triangle of the mesh for every ray that crosses its box.
-const large = 1500, leaf = 24
-type Tree = { geometry: T.BufferGeometry, version: number, indexed: number, at: Float64Array, box: number[], a: number[], b: number[], order: Uint32Array }
-const trees = new WeakMap<T.Mesh, Tree | null>()
-const corner = new T.Vector3()
-// Changes when the mesh's corners or their order are written again.
-function stamp(g: T.BufferGeometry) {
-  const p = g.attributes.position as (T.BufferAttribute & { data?: { version: number } }) | undefined
-  return (p ? p.data?.version ?? p.version ?? 0 : 0) + (g.index?.version ?? 0)
+// Three's own triangle test for a plain mesh. Only meshes tested this way take the short cuts in 2 and 3.
+const threeRaycast = T.Mesh.prototype.raycast
+
+// ---- 1. A tree of the meshes that never move ----
+
+type FixedMesh = { mesh: T.Mesh, bounds: T.Box3 }
+type Visit = (ray: T.Ray, far: number, found: T.Mesh[]) => void
+const entry = new T.Vector3()
+
+// The static batcher has frozen such a mesh in place, so its box in the world is final.
+const neverMoves = (mesh: T.Mesh) => !mesh.matrixWorldAutoUpdate && mesh.userData.partsOwner === mesh.uuid &&
+  !mesh.geometry.userData.live && !(mesh instanceof T.InstancedMesh) && !(mesh instanceof T.SkinnedMesh)
+
+// True when the ray gets into the box before its end. Three's ray.intersectsBox follows the ray's whole
+// line, however far along, and Three would then test every triangle of a mesh the ray never reaches.
+function boxWithinReach(ray: T.Ray, bounds: T.Box3, far: number) {
+  if (far === Infinity) return ray.intersectsBox(bounds)
+  if (bounds.containsPoint(ray.origin)) return true
+  return !!ray.intersectBox(bounds, entry) && entry.distanceToSquared(ray.origin) <= far * far
 }
 
-function grow(mesh: T.Mesh): Tree | null {
-  const g = mesh.geometry, position = g.attributes.position as T.BufferAttribute | undefined, index = g.index
-  const units = index ? index.count : position?.count ?? 0, count = Math.floor(units / 3)
-  // Leave odd geometry to Three: shapes that morph, and groups or ranges that do not start on a triangle.
-  if (!position || count < large || g.morphAttributes.position || g.drawRange.start % 3 || g.groups.some(group => group.start % 3)) return null
-  const lo = new Float64Array(count * 3), hi = new Float64Array(count * 3), e = mesh.matrixWorld
-  for (let t = 0; t < count; t++) {
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
-    for (let k = 0; k < 3; k++) {
-      const v = index ? index.getX(t * 3 + k) : t * 3 + k
-      corner.fromBufferAttribute(position, v).applyMatrix4(e)
-      if (corner.x < x0) x0 = corner.x
-      if (corner.y < y0) y0 = corner.y
-      if (corner.z < z0) z0 = corner.z
-      if (corner.x > x1) x1 = corner.x
-      if (corner.y > y1) y1 = corner.y
-      if (corner.z > z1) z1 = corner.z
-    }
-    // A little slack, since Three tests the triangle in the mesh's own space.
-    lo[t * 3] = x0 - 1e-4; lo[t * 3 + 1] = y0 - 1e-4; lo[t * 3 + 2] = z0 - 1e-4
-    hi[t * 3] = x1 + 1e-4; hi[t * 3 + 1] = y1 + 1e-4; hi[t * 3 + 2] = z1 + 1e-4
+// Halves the meshes along the longest side of their common box, again and again, down to groups of 12.
+// The result is a function that adds the meshes whose boxes a ray reaches to 'found'.
+function groupFixedMeshes(items: FixedMesh[]): Visit {
+  const all = new T.Box3()
+  for (const item of items) all.union(item.bounds)
+  if (items.length <= 12) return (ray, far, found) => {
+    if (!boxWithinReach(ray, all, far)) return
+    for (const item of items) if (boxWithinReach(ray, item.bounds, far)) found.push(item.mesh)
   }
-  const order = new Uint32Array(count), box: number[] = [], a: number[] = [], b: number[] = []
-  for (let t = 0; t < count; t++) order[t] = t
-  // Each node: its box, then either two children (b >= 0) or a run of 'order' (b = -count).
-  const todo: [number, number, number][] = [[0, count, 0]]
-  box.length = 6; a.push(0); b.push(0)
-  while (todo.length) {
-    const [from, to, node] = todo.pop()!
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
-    let cx0 = Infinity, cy0 = Infinity, cz0 = Infinity, cx1 = -Infinity, cy1 = -Infinity, cz1 = -Infinity
-    for (let i = from; i < to; i++) {
-      const t = order[i] * 3
-      if (lo[t] < x0) x0 = lo[t]
-      if (lo[t + 1] < y0) y0 = lo[t + 1]
-      if (lo[t + 2] < z0) z0 = lo[t + 2]
-      if (hi[t] > x1) x1 = hi[t]
-      if (hi[t + 1] > y1) y1 = hi[t + 1]
-      if (hi[t + 2] > z1) z1 = hi[t + 2]
-      const mx = lo[t] + hi[t], my = lo[t + 1] + hi[t + 1], mz = lo[t + 2] + hi[t + 2]
-      if (mx < cx0) cx0 = mx
-      if (my < cy0) cy0 = my
-      if (mz < cz0) cz0 = mz
-      if (mx > cx1) cx1 = mx
-      if (my > cy1) cy1 = my
-      if (mz > cz1) cz1 = mz
+  const size = all.getSize(new T.Vector3())
+  const axis = size.x > size.y && size.x > size.z ? 'x' : size.y > size.z ? 'y' : 'z'
+  const middle = (box: T.Box3) => box.min[axis] + box.max[axis]
+  items.sort((a, b) => middle(a.bounds) - middle(b.bounds))
+  const half = items.length >> 1
+  const lower = groupFixedMeshes(items.slice(0, half)), upper = groupFixedMeshes(items.slice(half))
+  return (ray, far, found) => {
+    if (!boxWithinReach(ray, all, far)) return
+    lower(ray, far, found)
+    upper(ray, far, found)
+  }
+}
+
+// ---- 2. A tree of one large mesh's triangles ----
+
+// A mesh needs this many triangles to be worth a tree. A leaf of the tree holds up to 'leafSize' of them.
+const worthATree = 1500, leafSize = 24
+// Triangle boxes are this much larger, in metres. Three tests a triangle in the mesh's own space, where the
+// last digits can differ from the world-space numbers used here.
+const slack = 1e-4
+// Triangles this close together in the mesh's list go to Three in one run.
+const oneRun = 16
+
+type TriangleTree = {
+  // What the tree was built from, to notice when the mesh has changed since.
+  geometry: T.BufferGeometry, stamp: number, cornerCount: number, placedAt: Float64Array,
+  // Node n has its box in bounds[n * 6] to bounds[n * 6 + 5]: lowest x, y, z, then highest x, y, z.
+  bounds: number[],
+  // A leaf has count[n] triangles, listed in 'triangles' from place first[n] on.
+  // Any other node has count[n] = 0 and two smaller nodes, numbered first[n] and first[n] + 1.
+  first: number[], count: number[],
+  triangles: Uint32Array,
+}
+// Null: the mesh was looked at and gets no tree.
+const trees = new WeakMap<T.Mesh, TriangleTree | null>()
+const corner = new T.Vector3()
+
+const cornerCount = (geometry: T.BufferGeometry) =>
+  geometry.index ? geometry.index.count : geometry.attributes.position?.count ?? 0
+
+// A number that changes when the mesh's corners or their order are written again.
+function geometryStamp(geometry: T.BufferGeometry) {
+  const position = geometry.attributes.position as (T.BufferAttribute & { data?: { version: number } }) | undefined
+  const corners = position ? position.data?.version ?? position.version ?? 0 : 0
+  return corners + (geometry.index?.version ?? 0)
+}
+
+// The box of every triangle, in the world. Triangle t has its lowest x, y, z in lows[t * 3] to lows[t * 3 + 2]
+// and its highest in highs.
+function triangleBoxes(mesh: T.Mesh, triangleCount: number) {
+  const position = mesh.geometry.attributes.position as T.BufferAttribute, index = mesh.geometry.index
+  const lows = new Float64Array(triangleCount * 3).fill(Infinity)
+  const highs = new Float64Array(triangleCount * 3).fill(-Infinity)
+  for (let t = 0; t < triangleCount; t++) {
+    for (let k = 0; k < 3; k++) {
+      const vertex = index ? index.getX(t * 3 + k) : t * 3 + k
+      corner.fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld)
+      lows[t * 3] = Math.min(lows[t * 3], corner.x - slack)
+      lows[t * 3 + 1] = Math.min(lows[t * 3 + 1], corner.y - slack)
+      lows[t * 3 + 2] = Math.min(lows[t * 3 + 2], corner.z - slack)
+      highs[t * 3] = Math.max(highs[t * 3], corner.x + slack)
+      highs[t * 3 + 1] = Math.max(highs[t * 3 + 1], corner.y + slack)
+      highs[t * 3 + 2] = Math.max(highs[t * 3 + 2], corner.z + slack)
     }
-    box[node * 6] = x0; box[node * 6 + 1] = y0; box[node * 6 + 2] = z0; box[node * 6 + 3] = x1; box[node * 6 + 4] = y1; box[node * 6 + 5] = z1
-    const sx = cx1 - cx0, sy = cy1 - cy0, sz = cz1 - cz0, axis = sx >= sy && sx >= sz ? 0 : sy >= sz ? 1 : 2
-    const cut = axis === 0 ? cx0 + cx1 : axis === 1 ? cy0 + cy1 : cz0 + cz1
-    let mid = from
-    if (to - from > leaf) {
-      // Triangles whose middle lies below the middle of the spread go first.
-      for (let i = from; i < to; i++) {
-        const t = order[i] * 3 + axis
-        if ((lo[t] + hi[t]) * 2 < cut) { const keep = order[mid]; order[mid++] = order[i]; order[i] = keep }
+  }
+  return { lows, highs }
+}
+
+function buildTree(mesh: T.Mesh): TriangleTree | null {
+  const geometry = mesh.geometry, triangleCount = Math.floor(cornerCount(geometry) / 3)
+  // Leave unusual shapes to Three: ones that morph, and draw ranges or groups that do not start on a triangle.
+  const unusual = !geometry.attributes.position || !!geometry.morphAttributes.position ||
+    geometry.drawRange.start % 3 !== 0 || geometry.groups.some(group => group.start % 3 !== 0)
+  if (unusual || triangleCount < worthATree) return null
+  const { lows, highs } = triangleBoxes(mesh, triangleCount)
+  // Twice the middle of triangle t along an axis. Only compared with each other, so the half is left out.
+  const middle = (t: number, axis: number) => lows[t * 3 + axis] + highs[t * 3 + axis]
+
+  const triangles = new Uint32Array(triangleCount)
+  for (let t = 0; t < triangleCount; t++) triangles[t] = t
+  const bounds: number[] = [], first: number[] = [], count: number[] = []
+  const newNode = () => { bounds.push(0, 0, 0, 0, 0, 0); first.push(0); count.push(0); return first.length - 1 }
+
+  // Each piece of work: the triangles listed from 'from' up to 'to' belong under 'node'.
+  const todo = [{ node: newNode(), from: 0, to: triangleCount }]
+  while (todo.length) {
+    const { node, from, to } = todo.pop()!
+    // The node's box holds all its triangles. Also note how far their middles spread along each axis.
+    const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
+    const middleLow = [Infinity, Infinity, Infinity], middleHigh = [-Infinity, -Infinity, -Infinity]
+    for (let i = from; i < to; i++) {
+      const t = triangles[i]
+      for (let axis = 0; axis < 3; axis++) {
+        low[axis] = Math.min(low[axis], lows[t * 3 + axis])
+        high[axis] = Math.max(high[axis], highs[t * 3 + axis])
+        middleLow[axis] = Math.min(middleLow[axis], middle(t, axis))
+        middleHigh[axis] = Math.max(middleHigh[axis], middle(t, axis))
       }
     }
-    if (mid === from || mid === to) { a[node] = from; b[node] = from - to; continue }
-    const left = a.length
-    a.push(0, 0); b.push(0, 0); box.length += 12
-    a[node] = left; b[node] = left + 1
-    todo.push([from, mid, left], [mid, to, left + 1])
+    for (let axis = 0; axis < 3; axis++) { bounds[node * 6 + axis] = low[axis]; bounds[node * 6 + 3 + axis] = high[axis] }
+
+    // Split along the axis where the middles spread widest: those in the lower half of the spread go first.
+    const spread = [middleHigh[0] - middleLow[0], middleHigh[1] - middleLow[1], middleHigh[2] - middleLow[2]]
+    const axis = spread[0] >= spread[1] && spread[0] >= spread[2] ? 0 : spread[1] >= spread[2] ? 1 : 2
+    const halfway = (middleLow[axis] + middleHigh[axis]) / 2
+    let split = from
+    if (to - from > leafSize) for (let i = from; i < to; i++) {
+      if (middle(triangles[i], axis) >= halfway) continue
+      const other = triangles[split]
+      triangles[split++] = triangles[i]
+      triangles[i] = other
+    }
+    // Few enough triangles, or none of them fell on one side: this node is a leaf.
+    if (split === from || split === to) { first[node] = from; count[node] = to - from; continue }
+    const lower = newNode(), upper = newNode()
+    first[node] = lower
+    todo.push({ node: lower, from, to: split }, { node: upper, from: split, to })
   }
-  return { geometry: g, version: stamp(g), indexed: units, at: Float64Array.from(e.elements), box, a, b, order }
+  return { geometry, stamp: geometryStamp(geometry), cornerCount: cornerCount(geometry),
+    placedAt: Float64Array.from(mesh.matrixWorld.elements), bounds, first, count, triangles }
 }
-function treeOf(mesh: T.Mesh) {
+
+// False once the mesh has another shape, or stands somewhere else, than when its tree was built.
+function stillFits(tree: TriangleTree, mesh: T.Mesh) {
+  const geometry = mesh.geometry
+  const sameShape = tree.geometry === geometry && tree.stamp === geometryStamp(geometry) && tree.cornerCount === cornerCount(geometry)
+  if (!sameShape) return false
+  const placed = mesh.matrixWorld.elements
+  for (let i = 0; i < 16; i++) if (placed[i] !== tree.placedAt[i]) return false
+  return true
+}
+
+// The mesh's tree, built the first time a ray reaches the mesh and again if the mesh has changed.
+function treeFor(mesh: T.Mesh) {
   let tree = trees.get(mesh)
-  if (tree) {
-    // The mesh was given another shape or put somewhere else since: index it again.
-    const g = mesh.geometry, e = mesh.matrixWorld.elements
-    let same = tree.geometry === g && tree.version === stamp(g) &&
-      tree.indexed === (g.index ? g.index.count : g.attributes.position?.count ?? 0)
-    for (let i = 0; same && i < 16; i++) same = e[i] === tree.at[i]
-    if (!same) tree = undefined
-  }
-  if (tree === undefined) trees.set(mesh, tree = grow(mesh))
+  if (tree && !stillFits(tree, mesh)) tree = undefined
+  if (tree === undefined) trees.set(mesh, tree = buildTree(mesh))
   return tree
 }
-const found: number[] = [], stack: number[] = [], plain = T.Mesh.prototype.raycast
-// Runs Three's test on the triangles whose boxes the ray crosses before its end, in Three's order.
-function castTree(mesh: T.Mesh, tree: Tree, caster: T.Raycaster, results: T.Intersection[]) {
-  const o = caster.ray.origin, d = caster.ray.direction, far = caster.far, { box, a, b, order } = tree
-  const ix = 1 / d.x, iy = 1 / d.y, iz = 1 / d.z
-  found.length = 0
-  stack.length = 0
-  stack.push(0)
-  while (stack.length) {
-    const node = stack.pop()!, n = node * 6
-    let t0 = (box[n] - o.x) * ix, t1 = (box[n + 3] - o.x) * ix, near = Math.min(t0, t1), end = Math.max(t0, t1)
-    t0 = (box[n + 1] - o.y) * iy; t1 = (box[n + 4] - o.y) * iy
-    near = Math.max(near, Math.min(t0, t1)); end = Math.min(end, Math.max(t0, t1))
-    t0 = (box[n + 2] - o.z) * iz; t1 = (box[n + 5] - o.z) * iz
-    near = Math.max(near, Math.min(t0, t1)); end = Math.min(end, Math.max(t0, t1))
-    // A ray along a face of the box gives NaN here: keep the node then.
-    if (end < Math.max(near, 0) || near > far) continue
-    if (b[node] < 0) for (let i = a[node], to = a[node] - b[node]; i < to; i++) found.push(order[i])
-    else stack.push(a[node], b[node])
+
+// Lists, in 'nearRay', the triangles in every leaf whose box the ray crosses before its end.
+const nearRay: number[] = [], toVisit: number[] = []
+function collectTrianglesNearRay(tree: TriangleTree, ray: T.Ray, far: number) {
+  const { origin, direction } = ray, { bounds, first, count, triangles } = tree
+  // One over the direction, so each box needs only multiplications.
+  const perX = 1 / direction.x, perY = 1 / direction.y, perZ = 1 / direction.z
+  nearRay.length = 0
+  toVisit.length = 0
+  toVisit.push(0)
+  while (toVisit.length) {
+    const node = toVisit.pop()!, b = node * 6
+    // Along each axis the ray is between the box's two faces from one distance to another. It is inside the
+    // box from the latest of the three entries to the earliest of the three exits.
+    let one = (bounds[b] - origin.x) * perX, other = (bounds[b + 3] - origin.x) * perX
+    let enters = Math.min(one, other), leaves = Math.max(one, other)
+    one = (bounds[b + 1] - origin.y) * perY; other = (bounds[b + 4] - origin.y) * perY
+    enters = Math.max(enters, Math.min(one, other)); leaves = Math.min(leaves, Math.max(one, other))
+    one = (bounds[b + 2] - origin.z) * perZ; other = (bounds[b + 5] - origin.z) * perZ
+    enters = Math.max(enters, Math.min(one, other)); leaves = Math.min(leaves, Math.max(one, other))
+    // A ray that runs exactly along a face gives "not a number" here. Both tests are then false and the
+    // node is kept, which is the safe side.
+    const misses = leaves < Math.max(enters, 0), pastTheEnd = enters > far
+    if (misses || pastTheEnd) continue
+    if (count[node]) for (let i = first[node], end = i + count[node]; i < end; i++) nearRay.push(triangles[i])
+    else toVisit.push(first[node], first[node] + 1)
   }
-  if (!found.length) return
-  found.sort((p, q) => p - q)
-  const range = mesh.geometry.drawRange, start = range.start, count = range.count
+}
+
+// Lets Three test only the triangles near the ray. Three gets one run of neighbouring triangles at a time,
+// through the mesh's draw range, lowest first, so its hits come out in the order it would have found them.
+function castThroughTree(mesh: T.Mesh, tree: TriangleTree, caster: T.Raycaster, hits: T.Intersection[]) {
+  collectTrianglesNearRay(tree, caster.ray, caster.far)
+  if (!nearRay.length) return
+  nearRay.sort((a, b) => a - b)
+  const range = mesh.geometry.drawRange, wholeStart = range.start, wholeCount = range.count
   try {
-    for (let i = 0; i < found.length;) {
-      // Neighbours go in one call; a few triangles in between are tested too, as Three would have.
-      let j = i
-      while (j + 1 < found.length && found[j + 1] - found[j] <= 16) j++
-      const from = Math.max(start, found[i] * 3), to = Math.min(start + count, found[j] * 3 + 3)
+    for (let i = 0; i < nearRay.length;) {
+      // Testing a few triangles in between costs less than another call.
+      let last = i
+      while (last + 1 < nearRay.length && nearRay[last + 1] - nearRay[last] <= oneRun) last++
+      const from = Math.max(wholeStart, nearRay[i] * 3), to = Math.min(wholeStart + wholeCount, nearRay[last] * 3 + 3)
       if (to > from) {
         range.start = from
         range.count = to - from
-        plain.call(mesh, caster, results)
+        threeRaycast.call(mesh, caster, hits)
       }
-      i = j + 1
+      i = last + 1
     }
   } finally {
-    range.start = start
-    range.count = count
+    range.start = wholeStart
+    range.count = wholeCount
   }
 }
 
+// A mesh with several materials is tested group by group, so its order is left to Three.
+const mayUseTree = (mesh: T.Mesh) => mesh.raycast === threeRaycast && !Array.isArray(mesh.material)
+
+// ---- 3. Meshes too far away for the ray ----
+
+const ball = new T.Sphere(), box = new T.Box3(), point = new T.Vector3()
+
+// Three tests every triangle of a person whose rough ball the ray's line crosses, and places each corner by
+// its bones first. Leave out people past the end of the ray or outside its path.
+function personWithinReach(person: T.SkinnedMesh, caster: T.Raycaster) {
+  if (!person.boundingSphere) person.computeBoundingSphere()
+  if (!person.boundingBox) person.computeBoundingBox()
+  ball.copy(person.boundingSphere!).applyMatrix4(person.matrixWorld)
+  if (ball.center.distanceTo(caster.ray.origin) - ball.radius > caster.far) return false
+  box.copy(person.boundingBox!).applyMatrix4(person.matrixWorld)
+  if (!caster.ray.intersectBox(box, point)) return false
+  return box.containsPoint(caster.ray.origin) || point.distanceTo(caster.ray.origin) <= caster.far
+}
+
+// For a plain mesh Three first works out the mesh's ball in the world, and says no when the ray cannot reach
+// it. A mesh whose own origin is farther away than the ray's length plus the most its ball can stick out is
+// out for certain, and finding that needs no ball. With thousands of loose meshes this is most of the saving.
+function looseMeshWithinReach(mesh: T.Mesh, caster: T.Raycaster) {
+  // Only for a ray with an end, and a mesh that Three tests its own way and has measured before.
+  const round = mesh.raycast === threeRaycast ? mesh.geometry.boundingSphere : null
+  if (!round || caster.far === Infinity) return true
+  const m = mesh.matrixWorld.elements, origin = caster.ray.origin
+  const dx = m[12] - origin.x, dy = m[13] - origin.y, dz = m[14] - origin.z
+  // The mesh's matrix stretches no direction by more than this.
+  const largestStretch = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2] + m[4] * m[4] + m[5] * m[5] + m[6] * m[6] +
+    m[8] * m[8] + m[9] * m[9] + m[10] * m[10])
+  const reach = caster.far + largestStretch * (round.radius + round.center.length()) + 1e-3
+  return !(dx * dx + dy * dy + dz * dz > reach * reach)
+}
+
+// ---- All together ----
+
 export function pickIndex(meshes: T.Mesh[]) {
-  const fixed: {mesh:T.Mesh, bounds:T.Box3}[] = [], moving: T.Mesh[] = []
+  const fixed: FixedMesh[] = [], loose: T.Mesh[] = []
   for (const mesh of meshes) {
-    if (mesh.matrixWorldAutoUpdate || mesh.userData.partsOwner !== mesh.uuid ||
-        mesh.geometry.userData.live || mesh instanceof T.InstancedMesh || mesh instanceof T.SkinnedMesh) {
-      moving.push(mesh)
-      continue
-    }
+    if (!neverMoves(mesh)) { loose.push(mesh); continue }
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-    fixed.push({mesh,bounds:mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(.002)})
+    fixed.push({ mesh, bounds: mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(.002) })
   }
-  const hits: T.Mesh[] = [], near: T.Mesh[] = []
-  const ball = new T.Sphere(), box = new T.Box3(), at = new T.Vector3()
-  // Three tests every triangle of a person whose rough ball the ray crosses, and places each corner by
-  // its bones first. Leave out people past the end of the ray or outside its path.
-  function reached(mesh: T.Mesh, caster: T.Raycaster) {
-    if (!(mesh instanceof T.SkinnedMesh)) {
-      // Three works out each mesh's ball in the world before it can say no. For a ray with an end, a mesh
-      // whose own origin is farther away than the ray's length plus the most its ball can reach says no sooner.
-      // Only for a plain mesh that Three tests its own way: there Three says no to the same ball anyway.
-      const round = mesh.raycast === plain ? mesh.geometry.boundingSphere : null
-      if (!round || caster.far === Infinity) return true
-      const e = mesh.matrixWorld.elements, o = caster.ray.origin, x = e[12] - o.x, y = e[13] - o.y, z = e[14] - o.z
-      const stretch = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2] + e[4] * e[4] + e[5] * e[5] + e[6] * e[6] + e[8] * e[8] + e[9] * e[9] + e[10] * e[10])
-      const reach = caster.far + stretch * (round.radius + round.center.length()) + 1e-3
-      return !(x * x + y * y + z * z > reach * reach)
-    }
-    if (!mesh.boundingSphere) mesh.computeBoundingSphere()
-    if (!mesh.boundingBox) mesh.computeBoundingBox()
-    ball.copy(mesh.boundingSphere!).applyMatrix4(mesh.matrixWorld)
-    if (ball.center.distanceTo(caster.ray.origin) - ball.radius > caster.far) return false
-    return !!caster.ray.intersectBox(box.copy(mesh.boundingBox!).applyMatrix4(mesh.matrixWorld), at) &&
-      (box.containsPoint(caster.ray.origin) || at.distanceTo(caster.ray.origin) <= caster.far)
-  }
-  type Visit = (ray:T.Ray, far:number) => void
-  // Three tests every triangle of a mesh whose box the ray's whole line crosses, however far along.
-  // A box the ray enters only past its end cannot hold a hit, so leave it out.
-  function reaches(ray: T.Ray, bounds: T.Box3, far: number) {
-    if (far === Infinity) return ray.intersectsBox(bounds)
-    if (bounds.containsPoint(ray.origin)) return true
-    return !!ray.intersectBox(bounds, at) && at.distanceToSquared(ray.origin) <= far * far
-  }
-  function split(items: typeof fixed): Visit {
-    const box = new T.Box3()
-    for (const item of items) box.union(item.bounds)
-    if (items.length <= 12) return (ray, far) => {
-      if (reaches(ray, box, far)) for (const item of items)
-        if (reaches(ray, item.bounds, far)) hits.push(item.mesh)
-    }
-    const s = box.getSize(new T.Vector3())
-    const axis = s.x > s.y && s.x > s.z ? 'x' : s.y > s.z ? 'y' : 'z'
-    items.sort(({bounds:a},{bounds:b}) => (a.min[axis]+a.max[axis]) - (b.min[axis]+b.max[axis]))
-    const mid = items.length >> 1
-    const left = split(items.slice(0,mid)), right = split(items.slice(mid))
-    return (ray, far) => {
-      if (reaches(ray, box, far)) { left(ray, far); right(ray, far) }
-    }
-  }
-  const visit = split(fixed)
+  const visitFixed = groupFixedMeshes(fixed)
+  const fixedNearRay: T.Mesh[] = [], looseInReach: T.Mesh[] = []
   return (caster: T.Raycaster) => {
-    hits.length = 0
-    visit(caster.ray, caster.far)
-    near.length = 0
-    for (const mesh of moving) if (reached(mesh, caster)) near.push(mesh)
-    const results = caster.intersectObjects(near,false)
-    if (!hits.length) return results
-    // What Three's intersectObjects does, mesh by mesh, with the large ones narrowed down first.
-    for (const mesh of hits) {
-      if (!mesh.layers.test(caster.layers)) continue
-      // A mesh with several materials is tested group by group, so leave its order to Three.
-      const tree = mesh.raycast === plain && !Array.isArray(mesh.material) ? treeOf(mesh) : null
-      if (tree) castTree(mesh, tree, caster, results)
-      else mesh.raycast(caster, results)
+    looseInReach.length = 0
+    for (const mesh of loose) {
+      const inReach = mesh instanceof T.SkinnedMesh ? personWithinReach(mesh, caster) : looseMeshWithinReach(mesh, caster)
+      if (inReach) looseInReach.push(mesh)
     }
-    return results.sort((p, q) => p.distance - q.distance)
+    const hits = caster.intersectObjects(looseInReach, false)
+    fixedNearRay.length = 0
+    visitFixed(caster.ray, caster.far, fixedNearRay)
+    if (!fixedNearRay.length) return hits
+    // From here on this is what Three's intersectObjects does, mesh by mesh, except that a large mesh is
+    // narrowed down to the triangles near the ray first.
+    for (const mesh of fixedNearRay) {
+      if (!mesh.layers.test(caster.layers)) continue
+      const tree = mayUseTree(mesh) ? treeFor(mesh) : null
+      if (tree) castThroughTree(mesh, tree, caster, hits)
+      else mesh.raycast(caster, hits)
+    }
+    return hits.sort((a, b) => a.distance - b.distance)
   }
 }

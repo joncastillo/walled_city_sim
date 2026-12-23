@@ -34,8 +34,13 @@ export function littleFingers(self: Person) {
       mesh.bind(new T.Skeleton([...skeleton.bones, bone], [...skeleton.boneInverses, skeleton.boneInverses[grip].clone()]), mesh.bindMatrix)
     }
   }
-  // lift is 0 for a finger that rests with the others and 1 for one cocked well out.
-  return (side: Side, lift: number) => out[side].quaternion.setFromAxisAngle(curl[side], -.55 * lift)
+  // lift is 0 for a finger that rests with the others and 1 for one cocked well out, back and away from them.
+  const splay = new T.Quaternion()
+  return (side: Side, lift: number) => {
+    const away = bones[`thumb${side}`].position.clone().setY(0).normalize().negate()
+    out[side].quaternion.setFromAxisAngle(curl[side], -.95 * lift)
+      .premultiply(splay.setFromAxisAngle(away.cross(new T.Vector3(0, 1, 0)).normalize(), .3 * lift))
+  }
 }
 
 export type Face = { smile: number, brows: number, gasp: number }

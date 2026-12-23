@@ -3,6 +3,7 @@ import * as T from 'three'
 import { angleRail } from '../../../../components/plumbing/canopy'
 import { aged } from '../../../../materials/oxidation'
 import { box } from '../../../../engine/objects'
+import { canopySlab } from '../../../../components/architecture/canopy-slab'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 import { northEdge, southEdge } from '../../survey/map'
 import { skyGaps } from './sky-gaps'
@@ -27,9 +28,10 @@ export function overhangs(g: T.Group, concrete: T.Material) {
   for (const gap of skyGaps) {
     for (const side of [-1, 1]) {
       const x = side < 0 ? gap.west : gap.east
-      const depth = 1.65 - Math.abs(x)
-      tag(box(g, [x + side * depth / 2, 3.415, (gap.north + gap.south) / 2],
-        [depth, .17, gap.south - gap.north], concrete), 'lane-overhang')
+      const slab = canopySlab(1.65 - Math.abs(x), gap.south - gap.north, concrete, Math.round((gap.south + 20) * 3) + side)
+      slab.position.set(x, 3.415, (gap.north + gap.south) / 2)
+      if (side < 0) slab.rotation.y = Math.PI
+      g.add(tag(slab, 'lane-overhang'))
     }
   }
 }

@@ -90,6 +90,11 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   box(g, [x0 - side * .004, height - .255, z], [.04, .022, span + .02], dark)
   box(g, [x0, .026, z], [.046, .052, width - .04], dark)
   for (const e of [-1, 1]) box(g, [x0 + side * .012, height / 2, z + e * (width / 2 - .02)], [.072, height, .04], dark)
+  // Rivet heads fix the frame: down both jambs and along the head and foot.
+  const rivet = new T.SphereGeometry(.0085, 8, 6)
+  const fix = (y: number, zz: number, x: number) => { const head = new T.Mesh(rivet, steel); head.position.set(x, y, zz); g.add(head) }
+  for (const e of [-1, 1]) for (let y = .16; y < height - .1; y += .23) fix(y, z + e * (width / 2 - .02), x0 - side * .025)
+  for (let k = 0; k <= 6; k++) for (const [y, out] of [[height - .04, .03], [.026, .024]]) fix(y, z - width / 2 + .06 + (width - .12) * k / 6, x0 - side * out)
   // Rollers on the head rail and a latch bar at the leading edge.
   for (let k = 0; k < 4; k++) rod(g, [x0, height - .04, z - span / 2 + folded * (k + .5) / 4], [x0 + side * .01, height - .04, z - span / 2 + folded * (k + .5) / 4], .012, steel, 10)
   const edge = z - span / 2 + folded
@@ -102,6 +107,18 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
     // Knobs and the hasp are rubbed bright by hands.
     for (const [y, len] of [[1.25, .1], [.88, .06], [.55, .05]]) rod(g, [x - side * .03, y, zz - len / 2], [x - side * .03, y, zz + len / 2], .009, bright, 8)
     box(g, [x - side * .012, 1.2, zz + .02], [.022, .06, .045], '#55534a')
+    // A brass padlock hangs through the hasp.
+    const brass = new T.MeshStandardMaterial({ color: '#8d7538', roughness: .42, metalness: .75 })
+    const shackle = new T.Mesh(new T.TorusGeometry(.019, .0045, 8, 16, Math.PI), bright)
+    shackle.position.set(x - side * .034, 1.135, zz + .02)
+    shackle.rotation.y = Math.PI / 2
+    g.add(shackle)
+    for (const dz of [-.019, .019]) rod(g, [x - side * .034, 1.105, zz + .02 + dz], [x - side * .034, 1.137, zz + .02 + dz], .0045, bright, 8)
+    box(g, [x - side * .034, 1.078, zz + .02], [.022, .058, .056], brass)
+    // Each leaf is rolled round at its outer fold, so it catches a line of light.
+    const roll = new T.MeshStandardMaterial({ color: '#4c5058', roughness: .4, metalness: .6 })
+    for (let i = 1; i < count; i += 2) for (const [from, to] of [[lo, hi - .44], [hi - .004, hi]])
+      rod(g, [x0 - side * swing, from, z - span / 2 + folded * i / count], [x0 - side * swing, to, z - span / 2 + folded * i / count], .009, roll, 8)
     // Narrow flat leaves: a shadowed joint down every second fold.
     for (let i = 1; i < count; i += 2) box(g, [x0 - side * (swing + .004), (lo + hi) / 2, z - span / 2 + folded * i / count], [.006, hi - lo, .011], '#14161a')
   }

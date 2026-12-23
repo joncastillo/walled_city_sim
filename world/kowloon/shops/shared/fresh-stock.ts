@@ -7,6 +7,7 @@ import { good } from '../../../../components/retail/goods'
 import { fine } from '../../../../materials/fine'
 import { enamel } from '../../../../components/signs/enamel'
 import { tag } from '../../../../engine/tag'
+import { wallSocket } from '../../../../components/electrical/wall-socket'
 
 const crop={potato:'shop-potatoes',apple:'shop-apples',pear:'shop-pears',lychee:'shop-lychees',onion:'shop-onions'} as const
 
@@ -19,9 +20,16 @@ export function freshStock(g:T.Group,wood:T.Material){
     unit.position.set(6.39,0,z)
     unit.rotation.y=-Math.PI/2
     g.add(unit)
-    wire(g,[[6.68,.19,z],[6.71,.14,z],[6.704,.31,z],[6.69,1.12,.858],[6.68,1.39,z*.17+.81]],.009,'#302d27')
+    wire(g,[[6.68,.19,z],[6.71,.14,z],[6.704,.31,z],[6.69,1.12,.858],[6.674,1.32,z*.2+.78],[6.674,1.378,z*.2+.78]],.009,'#302d27')
   }
-  box(g,[6.714,1.39,.96],[.056,.126,.24],'#ccbfa8')
+  // Surface-mounted box with a socket for each cold unit.
+  box(g,[6.721,1.43,.96],[.042,.126,.24],'#ccbfa8')
+  for(const z of [.515,1.255]){
+    const socket=wallSocket()
+    socket.position.set(6.7,1.43,z*.2+.78)
+    socket.rotation.y=-Math.PI/2
+    g.add(socket)
+  }
   said('shop-power-cables')
   // Two barrels take the first places.
   for(let i=2;i<4;i++){

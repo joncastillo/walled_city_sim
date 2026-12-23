@@ -1,6 +1,7 @@
 import { tag } from '../../../../engine/tag'
 import { hose } from '../../../../components/plumbing/rubber-hose'
 import { hoseSleeve } from '../../../../components/plumbing/hose-sleeve'
+import { standpipeWear } from './wall-wear'
 import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
@@ -109,12 +110,12 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   g.position.z = z
   shell.add(g)
   const wall = wallFinish('cement', 87, '#ada693', 1.16)
-  box(g,[0,1.59,.99],[4.14,3.18,.2],wall)
+  const back=box(g,[0,1.59,.99],[4.14,3.18,.2],wall)
   box(g,[0,-.063,.45],[4.14,.126,.9],wall)
-  for(const side of [-1,1])
-    box(g,[side*2.008,1.59,.46],[.126,3.175,.884],wall)
+  const sides=[-1,1].map(side => box(g,[side*2.008,1.59,.46],[.126,3.175,.884],wall))
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
+  standpipeWear(back,sides)
   // P26: the Urban Services warning in red on the plaster beside the taps.
   const notice = new T.Mesh(new T.PlaneGeometry(.5,.77), new T.MeshStandardMaterial({ map: warning(), transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
   notice.position.set(1.665,1.7,.875)

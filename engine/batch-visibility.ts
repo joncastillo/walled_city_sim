@@ -244,6 +244,8 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
   const fixed = new Map<T.Mesh, T.Box3>()
   const actors: T.SkinnedMesh[] = []
   const batches: T.Mesh[] = [], hidden: T.Mesh[] = []
+  // Hanging cloth. A reflection has always shown it whole, however small or far, and still does.
+  const cloth = new Set<T.Mesh>()
   // Where each object's answer sits when the graphics card reports what cannot show. -1: never asked.
   const cull = hiddenCheck, actorSlots: number[] = [], batchSlots: number[] = []
   // Drawn over everything, so no wall hides it.
@@ -266,11 +268,16 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
       actorSlots.push(cull && !onTop(o) && !live(o) ? cull.add(o, () => o.boundingSphere) : NaN)
     }
     if (!(o instanceof T.Mesh) || o.children.length || o.morphTargetInfluences || o.onBeforeRender !== T.Object3D.prototype.onBeforeRender ||
-        !o.frustumCulled || o.geometry.userData.live || o instanceof T.SkinnedMesh) return
+        !o.frustumCulled || o instanceof T.SkinnedMesh) return
     const g = o.geometry
+    // A shape that is rewritten while the game runs can only be judged when its box is known to hold all of
+    // its motion. Hanging cloth says so (engine/cloth.ts). Such a mesh is never treated as still, or as cover.
+    const rewritten = !!g.userData.live
+    if (rewritten && !g.userData.boxHoldsMotion) return
+    if (rewritten) cloth.add(o)
     if (o instanceof T.InstancedMesh && !o.boundingBox) o.computeBoundingBox()
     if (!g.boundingBox) g.computeBoundingBox()
-    if (!o.matrixWorldAutoUpdate && o.userData.partsOwner === o.uuid && !(o instanceof T.InstancedMesh))
+    if (!rewritten && !o.matrixWorldAutoUpdate && o.userData.partsOwner === o.uuid && !(o instanceof T.InstancedMesh))
       fixed.set(o, g.boundingBox!.clone().applyMatrix4(o.matrixWorld).expandByScalar(.02))
     batches.push(o)
     const asked = !!cull && !onTop(o) && !live(o), still = fixed.get(o)
@@ -455,7 +462,7 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
         } else if (!inside && !ground) continue
         else {
           cull!.box(slot, box)
-          if (!room.outside(box) && !lost(box)) continue
+          if (!room.outside(box) && !(lost(box) && !cloth.has(mesh))) continue
         }
         mesh.visible = false
         hidden.push(mesh)
@@ -468,7 +475,8 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
         const local = mesh instanceof T.InstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox
         if (!local) continue
         box.copy(local).applyMatrix4(mesh.matrixWorld).expandByScalar(.02)
-        shown = view.intersectsBox(box) && !room.outside(box) && !reflection.outside(box) && !walls.blocked(box) && !lost(box)
+        shown = view.intersectsBox(box) && !room.outside(box) && !reflection.outside(box) && !walls.blocked(box) &&
+          !(lost(box) && !cloth.has(mesh))
       }
       if (shown) continue
       mesh.visible = false

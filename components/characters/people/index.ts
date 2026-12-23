@@ -11,6 +11,7 @@ import mum from './mum.glb?url'
 import crowd from './crowd.glb?url'
 import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
+import { closableLids } from './lids'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
@@ -146,6 +147,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       bones.head.add(mesh)
     }
     mesh.name = part.name
+    const blink = part.morphTargetDictionary?.blink
+    const skinned = mesh.material as T.MeshPhysicalMaterial
+    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink)
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
       mesh.morphTargetInfluences = part.morphTargetInfluences!.map(() => 0)
@@ -161,7 +165,10 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   const gesture = speechGesture(bones, name)
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
+  const aim = new T.Vector2()
   return {
+    // Where the eyes are turned, in iris texture units on top of their own small darts.
+    aim,
     model, bones, curl, head: bones.chin as T.Object3D,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
     // Zero is an open hand and one is a fist.
@@ -196,6 +203,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
       now.blink = glance(name, time, gaze)
+      gaze?.add(aim)
       wrinkle?.(now)
       for (const face of faces) for (const key in face.morphTargetDictionary)
         face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]

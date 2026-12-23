@@ -4,6 +4,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { coupling, saddle } from '../../../../../components/plumbing/pipe-fittings'
 import { tag } from '../../../../../engine/tag'
 import { corners, turn } from '../../../survey/south'
+import { turnWear } from './turn-wear'
 
 export function passageTurn(g: T.Group, paving: T.Material, wall: T.Material) {
   const outline = new T.Shape(corners.map(p => new T.Vector2(p.x,-p.z)))
@@ -29,6 +30,7 @@ export function passageTurn(g: T.Group, paving: T.Material, wall: T.Material) {
         for (let x = -length/2+.14; x < length/2-.05; x += .85) saddle(face,[x,y,out],'x',.035,side*Math.PI/2)
         for (const part of face.children.slice(from)) tag(part,'lane-passage-pipes')
       }
+      turnWear(face, length, -side, 7 + i * 2 + (side > 0 ? 1 : 0))
     }
     tag(rod(g,[path[1].x,0,path[1].z],[path[1].x,3.18,path[1].z],.065,'#634739',10),'pipe')
   }
