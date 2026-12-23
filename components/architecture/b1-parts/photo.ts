@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { scanCatalog, type ScanId } from '../../../materials/scan-catalog'
 import { scan } from '../../../materials/scans'
+import { artWash } from '../../../materials/art-wash'
 import { fine, fineSpan, type FineKind } from '../../../materials/fine'
 
 /** Scan or fine texture, tint, roughness and metalness for a part material of a given name. */
@@ -50,6 +51,8 @@ export function photoParts(group: T.Object3D, finishes: Record<string, PhotoFini
     if (!finish) {
       finish = new T.MeshStandardMaterial({ ...(id in fineSpan ? { map: fine(id as FineKind) } : scan(id as ScanId)), color: tint, roughness, metalness, vertexColors: !!geo.attributes.color })
       finish.name = name
+      // Rust runs down the paint and iron of the stair's pipes (materials/art-wash.ts).
+      if (name === 'pipe-paint' || name === 'pipe-iron') artWash(finish, { name: 'stpipe', tile: .7, mean: [.695, .631, .594], amount: .8 })
       made.set(key, finish)
     }
     o.material = finish

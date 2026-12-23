@@ -1,3 +1,4 @@
+import { artWash } from '../../../../materials/art-wash'
 // The street stair up to the first floor, after P38: a rendered cheek closing each flight's open side, a smooth
 // soffit, a red painted rail on bent steel infill, tiled landing, and the pipes and wiring of the well.
 // P38 is another building's stair, so its colours, runs and lettering here are inferred.
@@ -339,6 +340,29 @@ export function stairServices(g: T.Group) {
       }
       if (hasB1Part('landing-wiring')) part(g.children.slice(bare), 'landing-wiring', top)
     }
+    // A stop valve on the riser, its red wheel rubbed to iron, and a coil of spare flex left on a nail.
+    const valve = new T.Group()
+    valve.position.set(-3.05, first + 1.15, inner.north + .05)
+    const wheel = new T.MeshStandardMaterial({ color: '#8e2a1e', roughness: .55, metalness: .3 }), body = new T.MeshStandardMaterial({ color: '#8a6a3a', roughness: .45, metalness: .7 })
+    valve.add(new T.Mesh(new T.CylinderGeometry(.036, .036, .09, 12), body))
+    for (const y of [-.052, .052]) { const nut = new T.Mesh(new T.CylinderGeometry(.042, .042, .022, 6), body); nut.position.y = y; valve.add(nut) }
+    const stem = new T.Mesh(new T.CylinderGeometry(.009, .009, .075, 8), body)
+    stem.rotation.x = Math.PI / 2
+    stem.position.z = .055
+    const rim = new T.Mesh(new T.TorusGeometry(.052, .008, 8, 24), wheel)
+    rim.position.z = .09
+    valve.add(stem, rim)
+    for (const turnBy of [0, Math.PI / 2]) { const spoke = new T.Mesh(new T.BoxGeometry(.1, .009, .007), wheel); spoke.position.z = .09; spoke.rotation.z = turnBy + .3; valve.add(spoke) }
+    const flex = new T.MeshStandardMaterial({ color: '#1b1917', roughness: .6 })
+    for (let k = 0; k < 4; k++) {
+      const loop = new T.Mesh(new T.TorusGeometry(.085 - k * .004, .0055, 6, 30), flex)
+      loop.position.set(.34 + k * .006, .28 - k * .012, -.034 + k * .007)
+      loop.rotation.z = k * .4
+      loop.scale.y = 1.25
+      valve.add(loop)
+    }
+    valve.userData.excludeFromBake = true
+    g.add(valve)
     const drops = g.children.length
     // A grey conduit drops down the wall past the half landing to a junction box (P38).
     rod(g, [stair.west + .06, ceiling, -3.45], [stair.west + .06, first - 1.35, -3.45], .019, pipe, 8)
@@ -389,6 +413,7 @@ export function stairServices(g: T.Group) {
       // The skin itself wears the same stained render as the walls, so it reads as their paint.
       const skin = withRelief(wallFinish('plaster', 58, '#b9b6aa', .9))
       const older = withRelief(wallFinish('plaster', 59, '#a9a492', .9))
+      artWash(skin, { name: 'stsoffit', tile: 1.3, mean: [.678, .605, .421], amount: .75 })
       peel.traverse(o => {
         if (!(o instanceof T.Mesh)) return
         const name = (o.material as T.Material).name
