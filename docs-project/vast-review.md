@@ -216,3 +216,4 @@ No database login: every line below still needs its score, note and image record
 | shop-bench | 84.0% | folded newspaper and palm leaf fan left on the seat |
 | shop-kam-kee-sign | 84.0% | painted lacquer and raised gold face on both sides; DB record pending |
 | shop-milk | 68.0% | printed condensed milk labels on the pyramid; DB record pending |
+| shop-potatoes | 66.0% | plain speckled skin projected through each potato replaces the misfit picture; DB record pending |
