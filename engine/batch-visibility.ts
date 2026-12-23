@@ -248,8 +248,8 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
   const cull = hiddenCheck, actorSlots: number[] = [], batchSlots: number[] = []
   // Drawn over everything, so no wall hides it.
   const onTop = (o: T.Mesh) => [o.material].flat().some(m => !m || !m.depthTest)
-  // A live part may be moved while the view is being drawn, after the question was asked. Never ask about it.
-  const live = (o: T.Object3D) => { for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return true; return false }
+  // A part moved while the view is being drawn has left its place after the question was asked. Never ask about it.
+  const live = (o: T.Object3D) => { for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.movedInDraw) return true; return false }
   let unasked = 0
   scene.traverse(o => {
     if (o.userData.updateDetail) detail.push(o.userData.updateDetail)
