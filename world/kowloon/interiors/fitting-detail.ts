@@ -123,6 +123,17 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.0025, .14, .002], skin('#a3241c', .5), [-.022, 1.973, .065], [0, 0, -.68])
     ball(g, .009, skin('#9a7b35', .35, .8), [0, 2.0, .065])
   },
+  wallframes(g) {
+    const cord = skin('#3a2a1a', .9), nail = chrome()
+    for (const [x, top, half] of [[-.08, 1.76, .04], [.08, 1.76, .04], [.4, 2.02, .08]]) {
+      tube(g, [[x - half, top, .012], [x, top + .07, .008], [x + half, top, .012]], .0022, cord)
+      ball(g, .008, nail, [x, top + .072, .008])
+    }
+    const ink = skin('#3f372b', .9)
+    add(g, new T.CircleGeometry(.033, 16), ink, [.4, 1.925, .0295])
+    add(g, new T.CircleGeometry(.055, 16, 0, Math.PI), ink, [.4, 1.83, .0295])
+    for (const x of [-.08, .08]) for (let k = 0; k < 9; k++) box(g, [.03 - (k % 3) * .006, .012, .001], ink, [x + (k % 2 ? .006 : -.004), 1.69 - k * .033, .029])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
