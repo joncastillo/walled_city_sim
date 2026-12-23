@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
+import { canvasMap } from '../../../../materials/canvas-map'
 
 // What stands proud of an added storey, in an edge's frame: x along the face, -z out, y from the first floor.
 // close: the face stands over the lane, so it gets the fine parts as well.
@@ -24,4 +25,32 @@ export function upperStructure(edge: T.Group, length: number, height: number, ba
       tag(box(edge, [x, y + .055, -.05], [fat * 2 + .07, .035, .1], '#3d362c'), 'lane-upper-block')
     }
   }
+}
+
+// Dirt washed off each end of a sill runs down the render. One map shared by every window.
+let wash: T.MeshStandardMaterial | undefined
+function streaks() {
+  return wash ??= new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1, map: canvasMap(128, 128, c => {
+    const r = random(640)
+    for (let i = 0; i < 90; i++) {
+      const end = i % 3 ? (r() < .5 ? r() * r() * 26 : 128 - r() * r() * 26) : r() * 128, long = 20 + r() * 108
+      const g = c.createLinearGradient(0, 0, 0, long)
+      g.addColorStop(0, 'rgba(46,36,22,' + (.18 + r() * .3) + ')')
+      g.addColorStop(1, 'rgba(46,36,22,0)')
+      c.fillStyle = g
+      c.fillRect(end, 0, 1 + r() * 5, long)
+    }
+  }) })
+}
+
+// A concrete sill on two corbels with its wash below, and a drip hood over the head.
+export function sill(edge: T.Group, x: number, y: number, close: boolean) {
+  tag(box(edge, [x, y - .615, -.078], [1.17, .08, .156], '#777667'), 'lane-upper-sill')
+  if (!close) return
+  for (const s of [-.46, .46]) tag(box(edge, [x + s, y - .69, -.045], [.09, .07, .09], '#5f5c50'), 'lane-upper-sill')
+  tag(box(edge, [x, y + .64, -.09], [1.24, .07, .18], '#8a8677'), 'lane-upper-sill')
+  const stain = new T.Mesh(new T.PlaneGeometry(1.14, .8), streaks())
+  stain.position.set(x, y - 1.055, -.004)
+  stain.rotation.y = Math.PI
+  edge.add(tag(stain, 'lane-upper-sill'))
 }
