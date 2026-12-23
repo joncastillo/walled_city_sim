@@ -37,6 +37,21 @@ export function provisionsKit(g: T.Group) {
   room.add(scale)
 
   said('shop-balance')
+  // An opened biscuit tin at the counter's front edge, its lid laid by and the biscuits in rows.
+  const tin = new T.MeshStandardMaterial({ color: '#8f2f22', roughness: .35, metalness: .55 }), bake = new T.MeshStandardMaterial({ color: '#c49250', roughness: .85 })
+  const open = new T.Group()
+  box(open, [0, .004, 0], [.17, .008, .12], tin)
+  for (const [x, z, w, d] of [[-.085, 0, .006, .12], [.085, 0, .006, .12], [0, -.06, .17, .006], [0, .06, .17, .006]]) box(open, [x, .035, z], [w, .07, d], tin)
+  for (let row = 0; row < 3; row++) for (let k = 0; k < 9; k++) {
+    const biscuit = new T.Mesh(new T.CylinderGeometry(.019, .019, .007, 14), bake)
+    biscuit.position.set(-.064 + k * .016, .05 + ((k * 3 + row) % 4) * .002, -.038 + row * .038)
+    biscuit.rotation.z = Math.PI / 2 - .25
+    open.add(biscuit)
+  }
+  box(open, [.155, .005, .01], [.12, .01, .175], tin).rotation.y = .25
+  open.position.set(4.0, top, 1.54)
+  room.add(open)
+  said('shop-biscuits')
   // A small one, to fit the strip between the account slips and the counter's edge.
   const counting = abacus(11, 11)
   counting.scale.setScalar(.7)
