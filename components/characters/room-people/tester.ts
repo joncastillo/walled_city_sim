@@ -5,6 +5,7 @@ import { living } from './live'
 import { brushHead, wood } from './things'
 import type { Clip } from '../people/clip'
 import motionData from './tester-motion.json'
+import plan from './tester-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 // How far up the handle from the head the left hand holds, in each step.
@@ -12,7 +13,7 @@ const grips: Record<string, number> = { sight: .72, sweep: .72, look: .2, shake:
 const length = 1.35
 
 export function brushTester() {
-  const { g, self, motion, face, run } = living('porter', { top: '#c4885a' }, motionData as Clip)
+  const { g, self, motion, face, run } = living('porter', { top: '#c4885a' }, motionData as Clip, 0, plan)
   const { bones } = self
   const handle = new T.Mesh(new T.CylinderGeometry(.013, .013, length, 8), wood), head = brushHead()
   head.scale.setScalar(1.5)
