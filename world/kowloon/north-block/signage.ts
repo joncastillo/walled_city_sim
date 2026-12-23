@@ -76,6 +76,40 @@ function mat(c: HTMLCanvasElement) {
   return new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
 }
 
+// The paste brushed past the sheet's edges: a damp, yellow-brown stain on the wall round it.
+function pasteStain() {
+  const r = random(77), c = document.createElement('canvas')
+  c.width = 128; c.height = 192
+  const x = c.getContext('2d')!
+  x.filter = 'blur(5px)'
+  x.fillStyle = 'rgba(54,42,22,.42)'
+  x.fillRect(13, 15, 102, 162)
+  // Brush strokes running out from the edges, and drips below.
+  for (let i = 0; i < 46; i++) {
+    const side = i % 4, a = r()
+    x.fillStyle = 'rgba(62,48,24,' + (.12 + r() * .25) + ')'
+    x.beginPath()
+    x.ellipse(side < 2 ? 14 + a * 100 : side === 2 ? 14 : 114, side === 0 ? 16 : side === 1 ? 176 : 16 + a * 160, 3 + r() * 8, 3 + r() * 10, 0, 0, Math.PI * 2)
+    x.fill()
+  }
+  for (let i = 0; i < 5; i++) x.fillRect(18 + r() * 90, 170, 3, 8 + r() * 14)
+  return mat(c)
+}
+
+// A pasted sheet is never flat: it ripples where the paste is thick and one corner has come away from the wall.
+function sheetShape(w: number, h: number, seed: number) {
+  const g = new T.PlaneGeometry(w, h, low ? 4 : 8, low ? 6 : 12), p = g.attributes.position, r = random(seed)
+  const cx = r() < .5 ? -1 : 1, cy = r() < .7 ? -1 : 1, lift = .02 + r() * .045, phase = r() * 6
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / w * 2, v = p.getY(i) / h * 2
+    const corner = Math.max(0, (u * cx + v * cy - .9) / 1.1)
+    p.setZ(i, lift * corner * corner + .0022 * (1 + Math.sin(u * 7 + v * 3 + phase) * Math.sin(v * 9 - u * 2 + phase)))
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+let stain: T.MeshLambertMaterial | null = null
 let posters: T.MeshLambertMaterial[] | null = null, scrawls2: T.MeshLambertMaterial[] | null = null
 function stock() {
   posters ??= Array.from({ length: low ? 4 : 8 }, (_, i) => poster(i, 300 + i * 17))
@@ -89,7 +123,8 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
   const r = random(8800 + face.seed * 13), { L } = face
   const clear = (u: number) => face.opening !== undefined && Math.abs(u) < face.opening / 2 + .3
   const put = (list: T.MeshLambertMaterial[], ids: string[], i: number, u: number, y: number, w: number, h: number, out: number, tilt = 0) => {
-    const d = tag(new T.Mesh(new T.PlaneGeometry(w, h), list[i]), ids[i])
+    const sheet = list === posters
+    const d = tag(new T.Mesh(sheet ? sheetShape(w, h, Math.round(u * 997 + y * 131) + face.seed) : new T.PlaneGeometry(w, h), list[i]), ids[i])
     // Not across a door or window already built there.
     const ends = [-w / 2, w / 2].map((v, k) => { const [ex, ez] = face.at(u + v, out); return new T.Vector3(ex, y + (k ? h : -h) / 2, ez) })
     if (claimed(new T.Box3().setFromPoints(ends).expandByScalar(-.1))) return
@@ -98,6 +133,11 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
     d.rotation.set(0, face.yaw, tilt)
     d.userData.paper = true
     decals.push(d)
+    if (!sheet) return
+    const [bx, bz] = face.at(u, out - .007), under = new T.Mesh(new T.PlaneGeometry(w * 1.2, h * 1.16), stain ??= pasteStain())
+    under.position.set(bx, y - h * .01, bz)
+    under.rotation.copy(d.rotation)
+    decals.push(under)
   }
   const area = Math.max(0, L - 1.6)
   const nPoster = Math.min(low ? 2 : 4, Math.floor(area / (low ? 5 : 2.8) * (.6 + r() * .8) + .5))
