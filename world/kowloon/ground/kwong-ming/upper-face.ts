@@ -75,3 +75,32 @@ export function parapet(edge: T.Group, length: number, height: number, close: bo
   }
   for (const y of [.82, 1.12]) tag(rod(edge, [.02, height + y, .06], [length - .02, height + y, .06], .014, '#574436', 8), 'lane-upper-wall')
 }
+
+const cloths = ['#8f6a55', '#6d7d70', '#a39a7c', '#596a80', '#8a4a40', '#b0a488']
+
+// Timber sashes over the glass, each household its own: curtains, a top light, one casement swung out.
+export function sashes(edge: T.Group, x: number, y: number, seed: number) {
+  const r = random(Math.floor(Math.abs(Math.sin(seed * 12.9898 + 4.1)) * 1e6))
+  r(); r()
+  const paint = ['#5b6b58', '#6d4a38', '#8b8778', '#46545c'][Math.floor(r() * 4)]
+  const bar = (u: number, v: number, w: number, h: number, out = -.044, colour = paint) =>
+    tag(box(edge, [x + u, y + v, out], [w, h, .016], colour), 'lane-upper-window')
+  for (const u of [-.49, 0, .49]) bar(u, 0, .05, 1.15)
+  for (const v of [-.55, .22, .55]) bar(0, v, 1.03, .045)
+  if (r() < .65) {
+    const colour = cloths[Math.floor(r() * cloths.length)], side = r() < .5 ? -1 : 1
+    const wide = .24 + r() * .22, drop = .5 + r() * .5
+    for (let k = 0; k < 5; k++)
+      tag(box(edge, [x + side * (.47 - (k + .5) * wide / 5), y + .2 - drop / 2, -.043 - (k % 2) * .006],
+        [wide / 5, drop - (k % 3) * .03, .004], colour), 'lane-upper-window')
+  }
+  if (r() < .28) {
+    // One leaf stands open into the lane, hinged on the outer jamb.
+    const leaf = new T.Group(), side = r() < .5 ? -1 : 1
+    leaf.position.set(x + side * .49, y - .17, -.07)
+    leaf.rotation.y = side * (.45 + r() * .7)
+    edge.add(leaf)
+    for (const u of [.012, .23, .45]) tag(box(leaf, [-side * u, 0, 0], [.032, .74, .024], paint), 'lane-upper-window')
+    for (const v of [-.36, 0, .36]) tag(box(leaf, [-side * .23, v, 0], [.46, .032, .024], paint), 'lane-upper-window')
+  }
+}

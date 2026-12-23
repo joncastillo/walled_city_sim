@@ -3,7 +3,7 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { litWindow } from '../../../../components/architecture/lit-window'
 import { box, rod } from '../../../../engine/objects'
-import { parapet, sill, upperStructure } from './upper-face'
+import { parapet, sashes, sill, upperStructure } from './upper-face'
 import trace from '../../survey/trace.json'
 import { register } from '../../buildings/kwong-wing/site'
 
@@ -92,6 +92,7 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
             edge.add(tag(window, 'lane-lit-window'))
           } else tag(box(edge, [x, y, -.018], [1.03, 1.15, .036], glass), 'lane-upper-window')
           sill(edge, x, y, close)
+          if (close) sashes(edge, x, y, index * 97 + k * 11 + level)
           if (Math.abs(a.x + dx * x / length) > 2) continue
           windowCage(edge, x, y, level * 7 + k * 5 + index * 3)
         }
