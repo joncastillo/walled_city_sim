@@ -7,7 +7,7 @@ import type { Side } from '../../../../components/characters/people/skeleton'
 import { spanner } from '../../../../components/props/cycle-shop'
 import { rag } from '../../../../components/props/cycle-shop/goods'
 import { ease } from '../barber/salon-pose'
-import { actor, g, over, v, type Grasp, type Track } from '../../studies/shops/actor'
+import { actor, g, over, runsDay, v, type Grasp, type Track } from '../../studies/shops/actor'
 import takes from './mechanic-takes.json'
 
 export const LOOP = 48
@@ -205,7 +205,7 @@ export function cycleDay(room: T.Group) {
   seek(0)
   let time = 0, greet = 0, waited = 0
   const eye = new T.Vector3()
-  crew.userData.day = {
+  runsDay(crew, {
     duration: LOOP,
     seek: (t: number) => { seek(t); return 'loop ' + (((t % LOOP) + LOOP) % LOOP).toFixed(1) },
     // at is the player, in the world.
@@ -219,6 +219,6 @@ export function cycleDay(room: T.Group) {
       self.update(clock, dt)
       seek(time, clock, greet, eye.clone().setY(eye.y || 1.4))
     },
-  }
+  })
   return crew
 }

@@ -10,6 +10,14 @@ import type { Toddler } from './noodle2-child'
 export const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 export const UP = v(0, 1, 0)
 
+// Every crew with a day of its own, for the game to run once a frame.
+export type Day = { duration: number, seek(t: number): string, update(clock: number, dt: number, at: T.Vector3): void }
+export const days: T.Object3D[] = []
+export function runsDay(crew: T.Object3D, day: Day) {
+  crew.userData.day = day
+  days.push(crew)
+}
+
 // Where a hand works: a point, the way its fingers and palm face as the person sees them, and how closed it is.
 // A null is a hand left to the take.
 export type Grasp = { at: () => T.Vector3, f: T.Vector3, p: T.Vector3, grip: number } | null

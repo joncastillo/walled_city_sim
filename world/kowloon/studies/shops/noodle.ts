@@ -27,6 +27,7 @@ import { bobbed } from './child'
 import { loadRotaryPhone, rotaryPhone } from './noodle2/rotary'
 import { loadMaker, marks, wear } from './noodle2/man'
 import { noodleDay } from './noodle-day'
+import { runsDay } from './actor'
 import { loadToddler, toddler, type Toddler } from './noodle2-child'
 import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
 import { wallFan } from '../../../../components/household/wall-fan'
@@ -283,7 +284,7 @@ function cast(shop: T.Group) {
     twine: new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 }),
     wood: reclaimed(2),
   })
-  g.userData.day = day
+  runsDay(g, day)
   // They stay about the table and the trough. One envelope covers everywhere each of them reaches,
   // including in reflection cameras.
   g.updateWorldMatrix(true, true)
