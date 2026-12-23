@@ -48,7 +48,7 @@ function nameStack() {
 // One 2 m length of kerb railing, as P03 shows at the junction. On the city side: dark green paint, square posts, a
 // top and a middle rail, and on some lengths a white board filling the lower half. Under the estate: a lighter, thinner
 // rail of grey tube.
-function railing(city: boolean, boarded: boolean) {
+function railing(city: boolean, boarded: boolean, turnedEnd = false) {
   const g = new T.Group(), k = kit(g)
   const coat = new T.MeshStandardMaterial({ roughness: .6, map: drawn(64, 128, c => {
     c.fillStyle = city ? '#2d4a3d' : '#8c918f'; c.fillRect(0, 0, 64, 128)
@@ -57,7 +57,7 @@ function railing(city: boolean, boarded: boolean) {
     c.fillStyle = 'rgba(96,48,22,.55)'; c.fillRect(0, 112, 64, 16)
   }) })
   const post = city ? .05 : .034, rails = city ? [.52, 1.0] : [.5, .95]
-  for (const x of [-.96, .96]) {
+  for (const x of [-.96, 0, .96]) {
     if (city) k.box(coat, x, .52, 0, post, 1.04, post); else k.tube(coat, x, .5, 0, post / 2, post / 2, 1)
     k.box(coat, x, .012, 0, .12, .024, .12)
   }
@@ -65,7 +65,17 @@ function railing(city: boolean, boarded: boolean) {
     if (city) k.box(coat, 0, y, 0, 1.92, .045, .045)
     else { const rail = k.tube(coat, 0, y, 0, .017, .017, 1.92); rail.rotation.z = Math.PI / 2 }
   }
-  if (boarded) k.box(tone('#dedbd0', .85, 3), 0, .29, 0, 1.84, .44, .018)
+  // The board is painted sheet, off white, dirty along its foot.
+  if (boarded) k.box(new T.MeshStandardMaterial({ roughness: .85, map: drawn(128, 64, c => {
+    c.fillStyle = '#dcd9ce'; c.fillRect(0, 0, 128, 64)
+    const dirt = c.createLinearGradient(0, 64, 0, 30); dirt.addColorStop(0, 'rgba(70,62,50,.45)'); dirt.addColorStop(1, 'rgba(70,62,50,0)'); c.fillStyle = dirt; c.fillRect(0, 30, 128, 34)
+    for (let i = 0; i < 6; i++) { c.fillStyle = 'rgba(90,80,64,.18)'; c.fillRect(8 + i * 21, 0, 2, 64) }
+  }) }), 0, .29, 0, 1.84, .44, .018)
+  if (turnedEnd) {
+    // The run ends by turning in toward the pavement on a quarter bend, as at the corner in P03.
+    for (const y of rails) { const bend = k.add(new T.TorusGeometry(.4, city ? .024 : .017, 6, 10, Math.PI / 2), coat, .96, y, .4); bend.rotation.x = Math.PI / 2; bend.rotation.z = -Math.PI / 2 }
+    if (city) k.box(coat, 1.36, .52, .4, post, 1.04, post); else k.tube(coat, 1.36, .5, .4, post / 2, post / 2, 1)
+  }
   return g
 }
 
@@ -169,8 +179,9 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
   // Railings: three lengths on the city kerb west of the junction signals and three under the estate. Each length is
   // its own object so the run follows the road's turn. The gaps the stand rule leaves are where people cross.
   for (let i = 0; i < (low ? 2 : 3); i++) {
-    stand(railing(true, i > 0), 'road-railing-city-' + i, 31.4 + i * 2, road.kerb + .16, .98, .04)
-    stand(railing(false, false), 'road-railing-estate-' + i, 28 + i * 2, road.farKerb - .16, .98, .04)
+    const last = i === (low ? 1 : 2)
+    stand(railing(true, i > 0, last), 'road-railing-city-' + i, 31.4 + i * 1.92, road.kerb + .16, .95, .04)
+    stand(railing(false, false, last), 'road-railing-estate-' + i, 28 + i * 1.92, road.farKerb - .16, .95, .04)
   }
   group.add(washing(low))
   // P03: someone in a dark jacket carrying a red bag along the city pavement, and a man in a white shirt at the kerb.

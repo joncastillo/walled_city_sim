@@ -17,15 +17,29 @@ function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
   return map
 }
 
+// The swan-neck pillar hydrant of P06: a flared foot, a collar, a tapering barrel and a fat head bent over to one
+// side, ending in a flanged, capped outlet. Its mouth points along -x.
 function hydrant() {
-  const g = new T.Group(), k = kit(g), red = tone('#b02a20', .55, 2), cap = tone('#8f2219', .5)
-  k.tube(red, 0, .02, 0, .16, .17, .04)
-  k.tube(red, 0, .3, 0, .105, .115, .52)
-  k.tube(cap, 0, .57, 0, .13, .13, .04)
-  k.add(new T.SphereGeometry(.115, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, .59, 0)
-  k.tube(cap, 0, .72, 0, .03, .03, .05)
-  for (const s of [-1, 1]) { const outlet = k.tube(cap, s * .14, .42, 0, .055, .055, .1); outlet.rotation.z = Math.PI / 2 }
-  const front = k.tube(cap, 0, .36, -.13, .07, .07, .08); front.rotation.x = Math.PI / 2
+  const g = new T.Group(), k = kit(g)
+  const red = new T.MeshStandardMaterial({ roughness: .5, map: drawn(128, 128, c => {
+    c.fillStyle = '#b8391f'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 80; i++) { c.fillStyle = i % 3 ? 'rgba(70,16,8,.2)' : 'rgba(255,170,130,.16)'; c.fillRect((i * 43) % 128, (i * 71) % 128, 1 + i % 4, 2 + i % 11) }
+    // Chips to bare iron and a dusty foot.
+    for (let i = 0; i < 10; i++) { c.fillStyle = 'rgba(58,44,38,.75)'; c.fillRect((i * 59) % 122, (i * 37) % 122, 2 + i % 5, 2 + i % 3) }
+    const dust = c.createLinearGradient(0, 128, 0, 100); dust.addColorStop(0, 'rgba(150,140,120,.45)'); dust.addColorStop(1, 'rgba(150,140,120,0)'); c.fillStyle = dust; c.fillRect(0, 100, 128, 28)
+  }) })
+  const profile: [number, number][] = [[0, 0], [.175, 0], [.17, .03], [.13, .13], [.118, .16], [.135, .165], [.135, .2], [.112, .205], [.1, .3], [.094, .48]]
+  k.add(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 20), red, 0, 0, 0)
+  // The bent head: a quarter turn from upright to level.
+  const turn = new T.QuadraticBezierCurve3(new T.Vector3(0, .46, 0), new T.Vector3(0, .64, 0), new T.Vector3(-.17, .64, 0))
+  k.add(new T.TubeGeometry(turn, 10, .105, 14), red, 0, 0, 0)
+  const crown = k.add(new T.SphereGeometry(.118, 14, 10), red, -.02, .63, 0); crown.scale.set(1.15, .95, 1)
+  const flange = k.tube(red, -.18, .64, 0, .128, .128, .03); flange.rotation.z = Math.PI / 2
+  const cap = k.tube(red, -.215, .64, 0, .085, .095, .05); cap.rotation.z = Math.PI / 2
+  const nut = k.box(red, -.25, .64, 0, .03, .045, .045); nut.rotation.x = .6
+  // A lug on the barrel for the chain and the small valve boss on the back of the head.
+  k.box(red, 0, .36, -.1, .05, .06, .04)
+  const boss = k.tube(red, .06, .66, 0, .04, .04, .06); boss.rotation.z = Math.PI / 2
   return g
 }
 

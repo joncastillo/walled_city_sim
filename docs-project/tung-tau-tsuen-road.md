@@ -176,3 +176,13 @@ they are now 5 cm further out.
 | Walker with a red bag | 35 | 52 | still a man for the photo's woman; bag too stiff |
 | Kerb railings | 45 | 45 | reads as short separate panels; the photo's is one long run with a curved end |
 | Red pillar hydrant | 22 | 32 | photo has a swan-neck head and a flared foot; ours is a plain dome |
+
+### Refinement round 4 (2026-12-24)
+
+| Object | Before | Now | Worst fault left |
+| --- | --- | --- | --- |
+| Red pillar hydrant | 32 | 66 | outlet cap too big; foot is a tall bell, not a thin wide flange |
+| Kerb railings | 45 | 52 | end still square (the curved return does not show); board too clean |
+
+Twelve road cutouts are recorded in the scene database as `north-block/road-*` with their photo and box. Grades are not in
+the database (it takes them only through a started run); they are in this file and on the review page.
