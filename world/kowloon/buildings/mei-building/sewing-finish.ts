@@ -22,8 +22,13 @@ const looks: Record<string, Look> = {
   cpaint: { scan: planks, mean: .084, color: '#43604f', contrast: .65, rough: .65, relief: 1.2, edge: .8, mottle: .65, pocks: .5 },
   switch: { scan: 'plastered_wall', mean: .4, color: '#c2b99c', contrast: 2.5, rough: .5 },
   sill: { scan: 'concrete_floor_worn_001', mean: .093, color: '#817c70', contrast: 3, fill: .02 },
+  scar: { scan: 'plastered_wall', mean: .4, color: '#3a342a', contrast: 3 },
   gap: { scan: 'concrete_floor_worn_001', mean: .093, color: '#241a12', contrast: 3 },
 }
+
+// Lifted flakes: the wall's own finish a shade lighter.
+looks.flakewall = { ...looks.wall, color: '#adb79c', dado: [1.1, '#567561'], fill: .035 }
+looks.flakecwall = { ...looks.cwall, color: '#99947f' }
 
 // The workshop's panes are older: the security bars and the block across the lane show dimly through the pressed
 // pattern, with soot thrown up the foot of each light and dried runs down it.
