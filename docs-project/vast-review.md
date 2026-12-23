@@ -138,3 +138,4 @@ No database login: every line below still needs its score, note and image record
 | road-passage-floor | 76.0% | No change: damp patches, gully and covers read well; the slab itself is very flat |
 | road-passage-ledge | 79.0% | No change: chipped ledge with drip nib, spalls, rusted bars and staining holds up |
 | road-passage-mouth | 74.0% | Oversized dark render flakes shrunk so the bonded brickwork at the foot reads |
+| road-passage-pipes | 81.0% | No change: rusted and galvanised runs with sockets, bends and hangers hold up close |
