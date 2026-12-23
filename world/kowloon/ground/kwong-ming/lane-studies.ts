@@ -439,7 +439,7 @@ export const studySpots = {
   notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
   chalk: { side: -1, face: 1.396, y: .5, z: 5.0, build: chalkNumber },
   // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer.
-  calendar: { side: 1, face: 6.88, y: 1.92, z: -2.3, build: calendar },
+  calendar: { side: 1, face: 6.88, y: 1.98, z: -1.99, build: calendar },
   column: { side: -1, face: .87, y: 1.65, z: westRecess.door - .81, build: doorColumn },
   shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: wallShrine, proud: .09 },
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement, proud: .2 },
