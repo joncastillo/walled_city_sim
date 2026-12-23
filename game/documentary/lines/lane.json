@@ -6782,5 +6782,16 @@
     "source": "view"
    }
   ]
+ },
+ {
+  "id": "lane-dangling-wires",
+  "title": "Dangling wires",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Those little strings tied the wires up out of the way. When a string rots, the wires come down to say hello.",
+    "source": "view"
+   }
+  ]
  }
 ]
