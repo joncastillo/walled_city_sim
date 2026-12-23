@@ -148,6 +148,50 @@ for i, (w, h, d, x, z, y, yaw) in enumerate(CARTONS):
                 cord([k, k + across * e * .012 + deep * .03 - up * .004, k + across * e * .03 + deep * .055 - up * .009], .0022, twine)
 join('acu-bits-cartons', before)
 
+def cut_out(name, image):
+    m = common.material(name, '#808080', .95, 0, MAPS + image)
+    node = next(n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE')
+    m.node_tree.links.new(node.outputs['Alpha'], m.node_tree.nodes['Principled BSDF'].inputs['Alpha'])
+    return m
+
+
+# ---------------------------------------------------------------- the drying pole
+before = set(bpy.context.scene.collection.objects)
+tags = common.material('acu-bits-tags', '#808080', .9, 0, MAPS + 'acu-tags.png')
+dry = common.material('acu-bits-leaf', '#808080', .95, 0, MAPS + 'acu-leaf-dry.jpg')
+web = common.material('acu-bits-web', '#b9b6ac', .9)
+pole = Y + 2.3
+for i, (bx, drop, fat) in enumerate(((.54, .09, .075), (.69, .16, .05), (.9, .07, .085), (1.04, .22, .055), (1.3, .1, .07),
+                                     (1.48, .05, .09), (1.63, .18, .045), (1.86, .08, .075))):
+    knot = Vector((WEST + bx, pole - drop, NORTH + .5))
+    # A red edged tag on a thread, swung a little out in front of its bunch.
+    turn = rnd.uniform(-.5, .5)
+    side = Vector((math.cos(turn), rnd.uniform(-.15, .15), math.sin(turn))).normalized()
+    top = knot + Vector((rnd.uniform(-.03, .03), -.07 - rnd.random() * .05, fat + .018))
+    cord([knot, knot.lerp(top, .5) + Vector((0, 0, .03)), top], .0008, twine, 3)
+    down = Vector((0, -.085, rnd.uniform(-.008, .008)))
+    quad = [top - side * .017 + down, top + side * .017 + down, top + side * .017, top - side * .017]
+    mesh('tag', [tuple(p) for p in quad], [(0, 1, 2, 3)], [[(i / 8, 0), ((i + 1) / 8, 0), ((i + 1) / 8, 1), (i / 8, 1)]], tags, smooth=False)
+# Old cobwebs between the pole, its hangers and the wall.
+for hub, spokes in ((Vector((WEST + .46, pole + .13, NORTH + .5)), [Vector((WEST + .46, Y + 2.515, NORTH + .5)), Vector((WEST + .7, pole + .02, NORTH + .5)),
+                     Vector((WEST + .26, pole + .03, NORTH + .42)), Vector((WEST + .34, Y + 2.515, NORTH + .3))]),
+                    (Vector((WEST + 1.96, pole + .12, NORTH + .5)), [Vector((WEST + 1.96, Y + 2.515, NORTH + .5)), Vector((WEST + 1.72, pole + .02, NORTH + .5)),
+                     Vector((WEST + 2.16, pole + .08, NORTH + .4)), Vector((WEST + 2.05, Y + 2.515, NORTH + .34))])):
+    for p in spokes:
+        cord([hub, hub.lerp(p, .5) + Vector((0, -.012, 0)), p], .00035, web, 3)
+    for ring_at in (.3, .48, .7, .9):
+        for a, b in zip(spokes, spokes[1:] + spokes[:1]):
+            p, q = hub.lerp(a, ring_at), hub.lerp(b, ring_at)
+            cord([p, p.lerp(q, .5) + Vector((0, -.012 * ring_at, 0)), q], .0003, web, 3)
+# Leaves and crumbs that have dropped from the bunches.
+for i in range(150):
+    c = Vector((WEST + .5 + rnd.random() * 1.45, Y + .006 + rnd.random() * .004, NORTH + .5 + rnd.gauss(0, .13)))
+    a = rnd.random() * math.tau
+    d, side, long = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a))), .012 + rnd.random() * .026
+    pts = [c - d * long, c + side * long * .42 + Vector((0, rnd.random() * .006, 0)), c + d * long, c - side * long * .42]
+    mesh('fallen', [tuple(p) for p in pts], [(0, 3, 2, 1)], [[(.5, 0), (1, .5), (.5, 1), (0, .5)]], dry, smooth=False)
+join('acu-bits-herbs', before)
+
 for o in list(built.values()):
     bpy.data.objects.remove(o)
 common.export('acu-stock-bits')

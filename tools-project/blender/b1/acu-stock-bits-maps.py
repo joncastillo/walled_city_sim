@@ -93,3 +93,29 @@ cell(3, arrows)
 cell(4, tide)
 cell(5, torn)
 sheet.save(MAPS + 'acu-slips.png', optimize=True)
+
+# Paper tags tied to the drying bunches, eight names in a row.
+tags = Image.new('RGBA', (512, 160), (206, 190, 152, 255))
+d = ImageDraw.Draw(tags)
+for i, name in enumerate(('艾葉', '薄荷', '紫蘇', '淮山', '夏枯', '益母', '魚腥', '金銀')):
+    x = i * 64
+    d.rectangle((x + 4, 4, x + 59, 155), outline=(146, 44, 32, 255), width=3)
+    d.ellipse((x + 27, 10, x + 37, 20), fill=(60, 42, 26, 255))
+    for j, c in enumerate(name):
+        d.text((x + 32, 58 + j * 56), c, font=font(44), fill=(34, 24, 16, 255), anchor='mm')
+for _ in range(90):
+    x, y, s = r.random() * 512, r.random() * 160, 1 + r.random() ** 3 * 9
+    d.ellipse((x - s, y - s * .7, x + s, y + s * .7), fill=(150, 112, 70, 255))
+tags.save(MAPS + 'acu-tags.png', optimize=True)
+
+# A sack mark brushed through a zinc stencil, its ink soaked thin into the weave.
+mark = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+d = ImageDraw.Draw(mark)
+ink = (58, 22, 16, 215)
+d.ellipse((18, 18, 238, 238), outline=ink, width=9)
+d.text((128, 100), '廣安', font=font(74), fill=ink, anchor='mm')
+d.text((128, 174), '淮山 50斤', font=font(34), fill=ink, anchor='mm')
+for _ in range(1500):
+    x, y = r.random() * 256, r.random() * 256
+    d.rectangle((x, y, x + r.random() * 5, y + r.random() * 3), fill=(0, 0, 0, 0))
+mark.save(MAPS + 'acu-sackmark.png', optimize=True)
