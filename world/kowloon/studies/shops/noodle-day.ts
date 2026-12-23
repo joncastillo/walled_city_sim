@@ -304,7 +304,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const knee = g(kid(-.1, .27, -.16), [.3, -.7, -.6], [.3, -1, .2], .3)
   for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, knee, g(kid(.25, i % 2 ? .47 : .24, -.26), [-.2, i % 2 ? .1 : -.45, -1], [0, -1, i % 2 ? .1 : .45], .1))
   at('child', 8, null, null)
-  at('child', 9, behind(-1), behind(1))
+  // Waiting is dull: it has a run of little hops, its arms flapping, while the maker looks its way.
+  const HOPS = [9.2, 11.9] as const, hopAt = () => Math.abs(Math.sin((now - HOPS[0]) * Math.PI / .45))
+  const wings = (s: number) => g(() => kid(s * (.24 + .07 * hopAt()), .52 + .42 * hopAt(), -.06)(), [s, .35, -.2], [0, -1, 0], .2)
+  at('child', HOPS[0] + .15, wings(-1), wings(1))
+  at('child', HOPS[1] - .15, wings(-1), wings(1))
+  at('child', 12.4, behind(-1), behind(1))
   at('child', 13.5, behind(-1), behind(1))
   // Two tiptoe peeks over at the noodles, hands clasped behind.
   const paw = (s: number) => g(kid(s * .035, .56, .15), [-s, -.5, 0], [0, 0, 1], .6)
@@ -409,7 +414,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const wrapping = during(t, .3, 8.6, .6) + during(t, 12.3, 20.4, .6), rock = Math.sin((t % 12) * 2.2)
     // And he sets himself back as he pulls the twine tight.
     const tug = during(t, 7.2, 8.0, .3) + during(t, 19.1, 19.9, .3)
-    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'maker' ? .025 * wrapping * Math.abs(rock) + .03 * tug : name === 'child' ? (0.24 - .022 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0, name === 'maker' ? .05 * wrapping * rock : 0)
+    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'maker' ? .025 * wrapping * Math.abs(rock) + .03 * tug : name === 'child' ? (0.24 - .022 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6) + .06 * (1 - Math.abs(Math.sin((t - 9.2) * Math.PI / .45))) * during(t, 9.3, 11.9, .25) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0, name === 'maker' ? .05 * wrapping * rock : 0)
     maker.bones.torso.rotation.y += .12 * wrapping * rock
     maker.bones.torso.rotation.z -= .08 * wrapping * rock
     maker.bones.torso.rotation.x += .22 * tug
@@ -418,6 +423,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     maker.bones.head.rotation.x += .12 * shake
     maker.bones.head.rotation.z += .08 * wrapping * rock
     toddle(t, clock)
+    // Off the floor at the top of each hop, knees giving as it lands.
+    const hopping = during(t, 9.3, 11.9, .25), air = Math.abs(Math.sin((t - 9.2) * Math.PI / .45))
+    child.model.position.y += .11 * air * hopping
+    child.bones.head.rotation.z += .14 * hopping * Math.sin((t - 9.2) * Math.PI / .45)
     child.bones.torso.rotation.x += (0.75 - .07 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
@@ -533,7 +542,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('helper', MEET, during(t, 22.4, 23.9) + during(t, 25.4, 26.4, .4))
     // While he is at the bench she smiles down at the child.
     gaze('helper', small, during(t, 23.7, 25.5, .4))
-    gaze('child', PAPER, during(t, -1, 3) + during(t, 9, 13) + during(t, 44.2, 49))
+    gaze('child', PAPER, during(t, -1, 3) + during(t, 11.8, 13) + during(t, 44.2, 49))
+    gaze('child', him, during(t, 9.1, 11.9, .3))
     // Full, she rubs her tummy and beams out at the lane.
     gaze('child', v(-.6, .8, 0), during(t, 41.2, 44.2, .5))
     child.bones.head.rotation.z += .16 * Math.sin(clock * 5) * during(t, 41.6, 44, .5)
