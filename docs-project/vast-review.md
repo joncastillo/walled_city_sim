@@ -68,3 +68,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-sign | 79.0% | No change: framed shop board with brushed characters and rust |
 | shop-dentist-side-sign | 78.0% | No change: upright board is framed and legible |
 | shop-dentist-window | 75.0% | No change apart from the plant: mullions, shelves and stock read well |
+| shop-dentist-doorstep | 72.0% | No change: raised steps and sunk washing trough; paving is flat |
