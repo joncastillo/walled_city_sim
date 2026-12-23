@@ -129,7 +129,7 @@ function nosing(width: number, seed: number) {
 
 // Make a continuous enamel grip with a smooth crown polished by hands.
 // The straight lengths and bends share a tangent, including the wall returns.
-export function grip(group: T.Group, points: number[][]) {
+export function grip(group: T.Group, points: number[][], bend = false) {
   const curve = new T.CatmullRomCurve3(points.map(([x,y,z]) => new T.Vector3(x,y,z)))
   const geo = new T.TubeGeometry(curve, points.length * (tier === 'low' ? 4 : 8), .023, tier === 'low' ? 8 : 16)
   const { normal, uv } = geo.attributes
@@ -148,6 +148,58 @@ export function grip(group: T.Group, points: number[][]) {
   paint.vertexColors = true
   paint.roughness = .51
   paint.metalness = .18
+  if (bend) {
+    // Keep the straight runs and their original end rings. Add samples
+    // only around the tight turn above the first floor landing.
+    const { tubularSegments: count, radialSegments: sides } = geo.parameters
+    const start = Math.floor(count * .29), end = Math.ceil(count * .46)
+    const subdivisions = 5
+    const stride = sides + 1, steps = (end - start) * subdivisions
+    const elbow = new T.BufferGeometry()
+    const positions: number[] = [], normals: number[] = [], colors: number[] = []
+    const coords: number[] = [], faces: number[] = []
+    for (let ring = 0; ring <= steps; ring++) {
+      const sample = start + ring / subdivisions, base = Math.floor(sample)
+      const t = sample / count, centre = curve.getPointAt(t), tangent = curve.getTangentAt(t)
+      for (let j = 0; j < stride; j++) {
+        const i = base * stride + j, f = sample - base
+        const n = new T.Vector3().fromBufferAttribute(normal, i)
+        const pos = new T.Vector3().fromBufferAttribute(geo.attributes.position, i)
+        const c = new T.Vector3().fromBufferAttribute(color, i)
+        if (f) {
+          n.lerp(new T.Vector3().fromBufferAttribute(normal, i + stride), f)
+          n.projectOnPlane(tangent).normalize()
+          pos.copy(centre).addScaledVector(n, .023)
+          c.lerp(new T.Vector3().fromBufferAttribute(color, i + stride), f)
+        }
+        positions.push(pos.x, pos.y, pos.z)
+        normals.push(n.x, n.y, n.z)
+        const fade = Math.sin(Math.PI * ring / steps) ** 2
+        const wear = fade * Math.max(0, n.y + .12) ** 3 * (.6 + .27 * Math.sin(42 * t) + .26 * Math.cos(416 * t))
+        colors.push(c.x + .16 * wear, c.y + 1.18 * wear, c.z + .91 * wear)
+        coords.push(t * length / .77, T.MathUtils.lerp(uv.getY(i), .1 + n.y * .072, fade))
+        if (ring && j) {
+          const d = ring * stride + j, b = d - stride
+          faces.push(b - 1, d - 1, b, d - 1, d, b)
+        }
+      }
+    }
+    elbow.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+    elbow.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+    elbow.setAttribute('uv', new T.Float32BufferAttribute(coords, 2))
+    elbow.setIndex(faces)
+    const tint = new T.Float32BufferAttribute(colors, 3)
+    elbow.setAttribute('color', tint)
+    const indices = Array.from(geo.index!.array)
+    indices.splice(start * sides * 6, (end - start) * sides * 6)
+    geo.setIndex(indices)
+    const finish = paint.clone()
+    finish.roughness = .6
+    finish.normalScale.set(.064, .064)
+    const mesh = new T.Mesh(elbow, finish)
+    mesh.name = 'Landing grip'
+    group.add(mesh)
+  }
   group.add(new T.Mesh(geo, paint))
 }
 
@@ -232,7 +284,7 @@ export function landingGuard() {
     [stair.foot-.071,.92,down-.012],
     [stair.foot-.06,.88,divide+.046],
   ]
-  grip(group,points)
+  grip(group, points, true)
   for (let i=0;i<16;i+=2) {
     const x=landing+(i+.5)*entryGoing
     const y=first*(16-i)/16
