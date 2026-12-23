@@ -126,3 +126,4 @@ No database login: every line below still needs its score, note and image record
 | road-lane-markings | 74.0% | No change: dashes have chipped edges, cracks and asphalt showing through; extra wheel wear was tried and dropped as it did not show |
 | road-litter-bag | 79.0% | Removed the hard shading seam down the refuse sack |
 | road-litter-newsprint | 77.0% | Random grey blocks in the press photo replaced with a screened street picture |
+| road-litter-redbox | 80.0% | No change: crushed lid, printed face, open flap and crisp lettering on an invented brand |
