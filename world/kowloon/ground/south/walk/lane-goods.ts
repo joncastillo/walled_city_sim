@@ -253,15 +253,21 @@ export function carrierBags() {
   mesh(g, new T.PlaneGeometry(.055, .082), new T.MeshStandardMaterial({ map: slip, roughness: .9, side: T.DoubleSide }), -.015, 1.09, .522).rotation.z = .12
   said('shop-bag-wing-lok')
   // The ribbed wool cap hung over them.
-  const knit = map(64, 64, c => {
-    c.fillStyle = '#3a4152'
-    c.fillRect(0, 0, 64, 64)
-    c.fillStyle = '#1d2230'
-    for (let i = 0; i < 64; i += 5) c.fillRect(0, i, 64, 2)
-  }, 2)
-  const cap = mesh(g, new T.SphereGeometry(.1, 24, 16), new T.MeshStandardMaterial({ map: knit, bumpMap: knit, bumpScale: 4, roughness: 1 }), -.21, 1.45, .45)
-  cap.scale.set(1.05, 1.15, .65)
-  cap.rotation.z = -.75
+  // A crown with a turned-up cuff, ribbed all round and slouched a little on its hook.
+  const profile = [[.088, .002], [.103, .006], [.107, .03], [.104, .052], [.093, .054], [.095, .08], [.086, .108], [.064, .132], [.034, .147], [0, .152]]
+  const beanie = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 96)
+  const at = beanie.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i), z = at.getZ(i), rib = 1 + .028 * Math.sin(Math.atan2(x, z) * 32)
+    at.setXYZ(i, x * rib + y * y * .9, y + .005 * Math.sin(Math.atan2(x, z) * 3) * (y / .152), z * rib * (1 - y * 1.6))
+  }
+  beanie.computeVertexNormals()
+  const uv = beanie.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 1.6)
+  const knit = paintedMap('woolknit', 'color')
+  const cap = mesh(g, beanie, new T.MeshStandardMaterial({ map: knit, bumpMap: knit, bumpScale: 2, color: '#c4cde0', roughness: 1, side: T.DoubleSide }), -.25, 1.45, .47)
+  cap.scale.z = .75
+  cap.rotation.z = -.7
   wire(g, [[-.13, 1.56, .44], [-.11, 1.7, .36], [-.1, 1.845, .3]], .004, steel)
   said('shop-wool-cap')
   // The old wall fan box at the top right.
