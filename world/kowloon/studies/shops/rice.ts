@@ -214,6 +214,11 @@ export function riceStore(): Shop {
       const pack = new T.Mesh(new T.CylinderGeometry(.062, .062, .2, 14), wrapper())
       pack.rotation.x = Math.PI / 2 + (r() - .5) * .2
       place(g, pack, left + .24 + s * .02, 1.38 - i * .12, -.72 - s * .2 + (r() - .5) * .03)
+      // Twisted, tied ends to each pack.
+      for (const e of [-1, 1]) {
+        place(pack, new T.Mesh(new T.ConeGeometry(.045, .03, 14, 1, true), glossy({ color: '#d8d2c2' }, .2)), 0, e * .114, 0).rotation.x = e < 0 ? Math.PI : 0
+        place(pack, new T.Mesh(new T.TorusGeometry(.012, .004, 5, 12), aged('#8a2a1e')), 0, e * .128, 0).rotation.x = Math.PI / 2
+      }
     }
     rod(g, [left + .24, 1.54, -.72 - s * .2], [left + .24, .96, -.72 - s * .2], .003, '#cfc8b4', 4)
     bag(g, left + .24, .92, -.72 - s * .2, .06, .1, '#cfd0c4', s + 3)
@@ -292,6 +297,11 @@ export function riceStore(): Shop {
     const card = place(g, new T.Group(), x, y, -1.2 - i * .1, -.2 + i * .15)
     box(card, [0, .11, 0], [w, .22, .26], '#a8855a')
     if (i < 2) place(card, art(['shekwan', 'lucozade'][i], w * .92, [.19, .12][i]), 0, .11, .132)
+    // The flaps are folded back and the packets show inside the dark mouth.
+    box(card, [0, .221, 0], [w - .02, .002, .24], '#3a2c1a')
+    for (const e of [-1, 1]) box(card, [e * (w / 2 + .034), .222, 0], [.085, .006, .26], '#b4925f').rotation.z = -e * .62
+    box(card, [0, .246, -.158], [w, .085, .006], '#96764a').rotation.x = -.35
+    cartons(card, [wares.soap, wares.milk, wares.candy][i], -w / 2 + .02, .2, 0, Math.floor((w - .03) / .068), 1, [.06, .07, .2], 60 + i)
   }
   box(g, [1.42, .5, -1.25], [.42, 1.0, .4], wood)
 
@@ -333,6 +343,23 @@ export function riceStore(): Shop {
     }
   }
   for (let i = 0; i < 260; i++) box(g, [.14 + r() * 1.02, .692, -.93 - r() * .02], [.004 + r() * .008, .004, .004], '#cfc7ad')
+  // A turned-handle tin scoop left in the front tray, and rice spilt along the frame.
+  const tin = glossy({ color: '#9a9c94' }, .5)
+  const scoop = place(g, new T.Group(), .34, .775, -.95, .7)
+  scoop.rotation.z = .2
+  place(scoop, new T.Mesh(new T.CylinderGeometry(.038, .034, .1, 16, 1, true, Math.PI, Math.PI), tin), 0, 0, 0).rotation.z = Math.PI / 2
+  place(scoop, new T.Mesh(new T.CircleGeometry(.036, 16, Math.PI, Math.PI), tin), -.05, 0, 0, -Math.PI / 2)
+  rod(scoop, [-.05, -.008, 0], [-.14, .012, 0], .011, '#6b4a2a', 10)
+  rod(scoop, [-.14, .012, 0], [-.152, .015, 0], .015, '#6b4a2a', 10)
+  const corn = new T.InstancedMesh(new T.SphereGeometry(.004, 5, 4), new T.MeshStandardMaterial({ color: '#e2dcc4', roughness: .8 }), 420), spot = new T.Object3D(), q = random(622)
+  for (let i = 0; i < 420; i++) {
+    spot.position.set(.12 + q() * 1.04, .683 + q() * .003, -.955 + q() * q() * .05)
+    spot.scale.set(1.5, .7, .8)
+    spot.rotation.y = q() * 6.3
+    spot.updateMatrix()
+    corn.setMatrixAt(i, spot.matrix)
+  }
+  g.add(corn)
   said('lane-rice-trays')
   // Big glass jars of dried goods behind the trays.
   for (const [i, x] of [.72, .92, 1.1].entries()) jar(g, x, .86, -1.5, .085, .2, ['#8a5a28', '#b0843c', '#6a3a20'][i], '#8d8c84', 10 + i)
@@ -353,7 +380,14 @@ export function riceStore(): Shop {
     const sacking = riceBag(i), filled = new T.BoxGeometry(.34, .1, .22, 8, 3, 6), at = filled.attributes.position
     for (let j = 0; j < at.count; j++) at.setY(j, at.getY(j) * (1 - .6 * (Math.abs(at.getX(j) / .135) ** 4 + Math.abs(at.getZ(j) / .095) ** 4) / 2) + .014 * Math.sin(at.getX(j) * 70 + i) * Math.sin(at.getZ(j) * 90 + i * 2))
     filled.computeVertexNormals()
-    place(g, new T.Mesh(filled, sacking), x, y + .09, z + .02, (i % 3 - 1) * .16).rotation.x = .3
+    const sackful = place(g, new T.Mesh(filled, sacking), x, y + .09, z + .02, (i % 3 - 1) * .16)
+    sackful.rotation.x = .3
+    // Each mouth is turned over and sewn shut, with the twine's tail left loose.
+    for (const e of [-1, 1]) {
+      box(sackful, [e * .172, .004, 0], [.022, .012, .19], '#d6d0bc')
+      for (let k = 0; k < 9; k++) rod(sackful, [e * .166, .012, -.084 + k * .021], [e * .18, .012, -.074 + k * .021], .0022, '#7a2a1e', 4)
+    }
+    wire(sackful, [[.174, .012, .09], [.19, .002, .112], [.182, -.03, .12]], .0022, '#7a2a1e')
   }
   said('lane-rice-sacks')
   // Chest freezers across the front right.
