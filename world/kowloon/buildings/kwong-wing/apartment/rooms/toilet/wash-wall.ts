@@ -1,3 +1,4 @@
+import { cupShelf } from './cup-shelf'
 import { surround } from './surround'
 import { reflectBathroom } from './basin-mirror'
 import { towel } from './towel'
@@ -87,7 +88,7 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
   reflectBathroom(g, mirror, mirror.material.map!)
   mirrorClips(g, wall, mid, z)
   const cx = wall - .062, cz = z - .16, base = y + 1.254
-  soft(g, 'Tumbler ledge', [wall - .055, base - .009, cz], [.11, .018, .135], .006, trim)
+  cupShelf(g, wall, base, cz, trim, bay)
   turned(g, 'Enamel tumbler', [cx, base, cz], [
     [0, 0], [.033, 0], [.041, .093], [.038, .093], [.03, .006], [0, .006],
   ], '#d3ceb4')
