@@ -56,6 +56,40 @@ function garment() {
   return { mesh, shape }
 }
 
+// Foam worked up round the hands and water running off the washing, so each job can be told from across the street.
+function water() {
+  const foam = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: '#f4f3ee', emissive: '#55534e', roughness: .5 }), 48)
+  const drops = new T.InstancedMesh(new T.SphereGeometry(1, 6, 4), new T.MeshStandardMaterial({ color: '#cfe0e6', emissive: '#4a5a60', roughness: .15, transparent: true, opacity: .85 }), 40)
+  foam.frustumCulled = drops.frustumCulled = false
+  // Rewritten every frame, so the batcher must leave them alone.
+  foam.userData.live = drops.userData.live = true
+  const at = new T.Matrix4(), place = new T.Vector3(), size = new T.Vector3(), none = new T.Quaternion()
+  // suds and drip: how much of each, 0 to 1. a and b: the hands.
+  function run(time: number, a: T.Vector3, b: T.Vector3, suds: number, drip: number, surface: number) {
+    for (let i = 0; i < foam.count; i++) {
+      // Each bubble swells and bursts in its own time.
+      const life = (time * (.5 + .4 * (i % 5) / 5) + i * .618) % 1, spread = .03 + .07 * ((i * .37) % 1)
+      place.copy(a).lerp(b, (i * .754) % 1)
+      place.x += spread * Math.cos(i * 2.4)
+      place.z += spread * Math.sin(i * 2.4)
+      place.y = Math.max(surface, place.y - .045 + .03 * ((i * .29) % 1))
+      const r = (.008 + .013 * ((i * .53) % 1)) * suds * Math.sin(Math.PI * life)
+      foam.setMatrixAt(i, at.compose(place, none, size.setScalar(r)))
+    }
+    for (let i = 0; i < drops.count; i++) {
+      const life = (time * 2.1 + i * .618) % 1
+      place.copy(a).lerp(b, .1 + .8 * ((i * .754) % 1))
+      place.x += .025 * Math.cos(i * 2.4) * (1 + life)
+      place.z += .025 * Math.sin(i * 2.4) * (1 + life)
+      place.y -= .03 + .55 * life * life
+      const on = i < drops.count * drip && place.y > surface - .03
+      drops.setMatrixAt(i, at.compose(place, none, size.set(.0045, .013, .0045).multiplyScalar(on ? 1 : 0)))
+    }
+    foam.instanceMatrix.needsUpdate = drops.instanceMatrix.needsUpdate = true
+  }
+  return { foam, drops, run }
+}
+
 function stool() {
   const g = new T.Group(), wood = new T.MeshStandardMaterial({ color: '#6b4128', roughness: .8 })
   const seat = new T.Mesh(new T.CylinderGeometry(.14, .13, .035, 20), wood)
@@ -77,14 +111,15 @@ export function washerWoman() {
   group.add(self.model)
   // The stool and cloth share her space.
   const cloth = garment()
-  self.model.add(cloth.mesh, stool())
+  const splash = water()
+  self.model.add(cloth.mesh, stool(), splash.foam, splash.drops)
   const clip = player(self, motion as Clip, plan)
   const holds = (beat: { pose: string, name: string }) => ['scrub', 'dunk', 'wring', 'shake', 'tap', 'rinse'].includes(beat.pose) || beat.name === 'pick' ||
     // Held on the way from the basin up to the tap and back down.
     beat === motion.beats[motion.beats.findIndex(x => x.name === 'pick') + 1] || beat === motion.beats[motion.beats.findIndex(x => x.name === 'rinse') + 1]
   const part = new T.Vector3()
   const a = new T.Vector3(), b = new T.Vector3(), eye = new T.Vector3(), basin = new T.Vector3(0, .36, -.5)
-  let attention = 0
+  let attention = 0, lather = 0
 
   function update(time: number, dt: number, watcher: T.Vector3) {
     self.model.updateMatrixWorld(true)
@@ -188,6 +223,11 @@ export function washerWoman() {
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
       rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
       held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05)
+    // Foam builds as they scrub and lasts a little; water streams off whatever is lifted out or squeezed.
+    const working = ease((t - now.travel * .7) / .5) * ease((now.travel + now.hold - t) / .4)
+    lather = T.MathUtils.damp(lather, now.pose === 'scrub' ? 1 : now.pose === 'dunk' ? .6 : 0, now.pose === 'scrub' ? 2.5 : .7, dt)
+    const drip = now.pose === 'wring' || now.pose === 'shake' ? working : now.pose === 'rinse' ? .3 * working + .7 * squeezed(t - now.travel) : now.pose === 'tap' ? .5 * held : 0
+    splash.run(time, a, b, lather, drip, basin.y - .005)
     // Fingers close on the cloth, and open to rest.
     self.close('L', .25 + .7 * held)
     self.close('R', .25 + .7 * held)
