@@ -271,9 +271,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('child', 15.0, paw(-1), paw(1)); at('child', 15.6, paw(-1), paw(1))
   at('child', 16.0, null, null)
   // She sees the tray coming, bounces and waves at the helper with both hands.
-  const up = (s: number, wide: number) => g(kid(s * wide, .98, -.16), [s * .3, 1, -.2], [0, 0, -1], .1)
+  const up = (s: number, out: boolean) => g(kid(s * (out ? .31 : .1), out ? .9 : 1.04, -.15), [s * (out ? .8 : -.1), 1, -.2], [0, 0, -1], .1)
   at('child', 16.4, null, null)
-  for (let i = 0; i < 7; i++) at('child', 16.9 + i * .28, up(-1, i % 2 ? .24 : .13), up(1, i % 2 ? .24 : .13))
+  for (let i = 0; i < 7; i++) at('child', 16.9 + i * .28, up(-1, i % 2 === 0), up(1, i % 2 === 1))
   at('child', 19.4, null, null)
   at('child', 20.6, null, null)
   at('child', 21.4, clasp(-1), g(kid(.1, .84, -.3), [0, .25, -1], [-1, 0, 0], .2))
@@ -335,7 +335,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const jumps = during(t, 16.8, 18.8, .3), peek = during(t, 13.1, 14.3, .3) + during(t, 14.8, 15.8, .25)
     bones.hips.position.y += .07 * peek
     bones.head.rotation.z += .28 * during(t, 13.5, 14.3, .25) - .28 * during(t, 15.0, 15.8, .25)
-    bones.hips.position.y += .05 * Math.abs(Math.sin((t - 16.8) * 7)) * jumps
+    bones.hips.position.y += .08 * Math.abs(Math.sin((t - 16.9) * Math.PI / .56)) * jumps
+    bones.head.rotation.z += .14 * Math.sin((t - 16.9) * Math.PI / .28) * jumps
     const shift = Math.sin(clock * .9) * (1 - during(t, 31, 41, .8))
     // Up on the toes to see over the table.
     bones.hips.position.y += .03 * hop + .045 * during(t, 31.8, 34.2, .6) + .02 * Math.abs(Math.sin((t - 31.9) * Math.PI / .56)) * during(t, 31.9, 33.6, .2)
