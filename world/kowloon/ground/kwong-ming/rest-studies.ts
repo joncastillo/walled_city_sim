@@ -17,7 +17,7 @@ export function restStudies(put: (piece: T.Object3D, id: string, x: number, y: n
   roof(roofGarden(), 1, 3)
   roof(parasolTable(), 8, 3.1)
   place(cageRack(), 'road-roof-shed', bayX(0) + .6, roofTop(0), gate.z + 3, Math.PI)
-  place(barredWindowBand(), 'road-court-back-windows', gate.x - 12.4, 1.55, gate.z + 5.82)
+  place(barredWindowBand(), 'road-court-back-windows', gate.x - 12.4, 1.55, gate.z + 5.775)
   place(doctorBoard(), 'road-walled-city-block', bayX(2), 4.35, gate.z - .95, Math.PI)
   // Poles run out from the back wall into the court.
   place(bambooWash(), 'road-court-back-windows', gate.x - 9, 6.9, gate.z + 6, -Math.PI / 2)

@@ -246,12 +246,14 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   }
   for (const part of shell.children.slice(firstCrate)) tag(part, 'lane-crates')
   const firstScrap = shell.children.length
+  // Measured spots where the paving lies below laneHeight, so a scrap there would hang above it.
+  const dips = [[-.91, 6.44], [-.72, -5.25], [.81, .25], [.98, -10.98]]
   for (let i = 0; i < 88; i++) {
     const x = (r() > 0.5 ? 1 : -1) * (0.48 + r() * 0.85)
     const z = r() * 19 - 11
     const scrap = box(
       shell,
-      [x, laneHeight(x,z) + .012, z],
+      [x, laneHeight(x,z) + .012 - (dips.some(([a, b]) => Math.hypot(x - a, z - b) < .12) ? .024 : 0), z],
       [0.03 + r() * 0.106, 0.009, 0.02 + r() * 0.088],
       ['#908469', rust, iron, '#626451'][i % 4],
     )

@@ -37,7 +37,7 @@ export function snacks(room: T.Group, top: number) {
   const shelfY = 1.18, wood = new T.MeshStandardMaterial({ color: '#4a3020', roughness: .85 })
   box(room, [4.98, shelfY, .26], [.74, .035, .3], wood)
   for (const x of [4.66, 5.3]) rod(room, [x, shelfY - .24, .12], [x, shelfY - .02, .37], .012, wood, 8)
-  for (const [n, [x, up]] of [[4.82, 0], [5.15, 0], [4.82, .07]].entries()) {
+  for (const [n, [x, up]] of [[4.82, 0], [5.15, 0], [4.82, .035]].entries()) {
     const frame = new T.Object3D()
     frame.position.set(x, shelfY + up, .26)
     frame.rotation.y = .04 * (n - 1)

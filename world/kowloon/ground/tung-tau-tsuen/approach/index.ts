@@ -148,9 +148,9 @@ export function approach(shell: T.Group) {
         c.fillText('\u2191', 63, 126)
       })
       const sign = new T.Mesh(new T.PlaneGeometry(1.57, 0.367), new T.MeshBasicMaterial({ map: lettering }))
-      sign.position.set(0, 2.733, 0.104)
+      sign.position.set(0, 2.733, 0.059)
       g.add(tag(sign, 'road-sign-tung-tau-tsuen-road'))
-      tag(box(g, [0, 2.733, 0.073], [1.605, 0.397, 0.052], steel), 'road-sign-tung-tau-tsuen-road')
+      tag(box(g, [0, 2.733, 0.028], [1.605, 0.397, 0.052], steel), 'road-sign-tung-tau-tsuen-road')
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)
       // The board is a backing, two sheets (the warning above the trespass notice) and four screws.

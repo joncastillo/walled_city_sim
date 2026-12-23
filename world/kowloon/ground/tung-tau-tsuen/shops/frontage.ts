@@ -86,7 +86,7 @@ export function frontage(g: T.Group) {
       about(g, 'road-roof-shed', () => { box(g, [x - bayWidth * 0.18, roof + 0.20, face + 0.31],
         [1.03 + r() * 0.48, 0.4, 1.02], wallColors[i % 5]) })
       if (i % 3 !== 2) {
-        about(g, 'road-roof-aerial', () => { rod(g, [x + 0.48, roof + 0.03, face + 0.44], [x + 0.48, roof + 1.18, face + 0.44], 0.027, metal)
+        about(g, 'road-roof-aerial', () => { rod(g, [x + 0.48, roof, face + 0.44], [x + 0.48, roof + 1.18, face + 0.44], 0.027, metal)
         rod(g, [x - 0.13, roof + 1.16, face + 0.44], [x + 1.06, roof + 1.16, face + 0.44], 0.018, metal) })
       }
       about(g, 'road-drainpipe', () => { rod(g, [x + bayWidth * 0.47, 0.14, face - 0.04], [x + bayWidth * 0.47, beam + 4.4, face - 0.04],
@@ -95,7 +95,10 @@ export function frontage(g: T.Group) {
         // Slung above the fan cage where it stands, so the line does not cross its front.
         const lift = i >= 6 && i <= 8 ? .8 : 0
         about(g, 'road-front-wires', () => { wire(g, [[x, beam + 1.84 + lift, face - 0.68], [x + side * 1.35, beam + 1.4 + lift, face - 0.90],
-          [x + side * bayWidth, beam + 1.92 + lift, face - 0.60]], 0.018, '#282821') })
+          [x + side * bayWidth, beam + 1.92 + lift, face - 0.60]], 0.018, '#282821')
+          // A bracket carries each end of the line back to the wall.
+          rod(g, [x, beam + 1.84 + lift, face - 0.68], [x, beam + 1.84 + lift, face], 0.014, metal)
+          rod(g, [x + side * bayWidth, beam + 1.92 + lift, face - 0.60], [x + side * bayWidth, beam + 1.92 + lift, face], 0.014, metal) })
       }
       for (const part of g.children.slice(bayStart)) part.userData.doc ??= 'road-walled-city-block'
     }
