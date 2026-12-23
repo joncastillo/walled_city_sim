@@ -430,10 +430,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const handover = fixed(at(1.5, 1.0, .64))
   act('take payment', 'home', 9.6, [
     [1.4, {}],
-    [3, { L: handover, lean: -.2, nod: -.25, turn: 0, gripL: .3, wristL: -.1, smile: .5 }],
+    [3, { L: handover, lean: -.2, nod: -.25, turn: 0, gripL: .3, smile: .5 }],
     [3.7, { gripL: .75 }],
     [4.6, { L: own(-.17, 1.12, -.26), lean: -.03, brows: .3 }],
-    [5.8, { L: own(-.17, .9, -.09), nod: -.3, wristL: -.2 }],
+    [5.8, { L: own(-.17, .9, -.09), nod: -.3 }],
     [6.5, {}],
   ])
   act('fan himself and rest', 'home', 7, [
