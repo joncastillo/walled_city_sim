@@ -25,6 +25,15 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  patient: ({ add, stain, box, mid }) => {
+    const x = box.max.x + .2, z = mid.z + .1
+    for (const [i, dx] of [0, .11].entries()) {
+      add(new T.CapsuleGeometry(.042, .14, 3, 10).rotateX(Math.PI / 2).scale(1, .62, 1), '#26242a', x + dx, .03, z + i * .04, .9).rotation.y = i * .35 - .1
+      add(new T.TorusGeometry(.03, .006, 5, 14).rotateX(Math.PI / 2), '#8c3a2c', x + dx, .056, z - .035 + i * .04, .7)
+    }
+    stain(x + .05, .005, z, .34, .28, '#0a0806')
+    for (let i = 0; i < 3; i++) add(new T.BoxGeometry(.2 - i * .012, .018, .13), i % 2 ? '#c9d2c8' : '#dcd8c8', x, .012 + i * .018, z - .34, .95)
+  },
   oplamp: ({ add, rod, box, mid }) => {
     rod([[mid.x, box.max.y - .02, mid.z], [mid.x + .07, box.max.y + .06, mid.z - .05], [mid.x + .03, box.max.y + .02, box.min.z + .06], [mid.x + .05, box.max.y + .2, box.min.z + .015]], .006, '#1c1b19')
     add(new T.CylinderGeometry(.038, .045, .03, 16).rotateX(Math.PI / 2), '#d8d2bc', mid.x + .05, box.max.y + .2, box.min.z + .015, .4)
