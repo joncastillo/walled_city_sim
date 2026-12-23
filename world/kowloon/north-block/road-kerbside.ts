@@ -1,0 +1,138 @@
+import * as T from 'three'
+import { road } from './road-plan'
+import { kit, tone } from './road-shops'
+
+// Kerbside things copied from two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): a red pillar
+// hydrant, traffic signals with a banded kerb post and an orange litter bin beside them, the KENT box sign of a
+// tobacco store on its own post, and buckets, cartons and a red bag left at the kerb. Sizes are judged by eye against
+// people in the photographs. Where each one stands along the road is invented.
+type Block = { x: number, z: number, hw: number, hd: number }
+
+function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w; canvas.height = h
+  draw(canvas.getContext('2d')!)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8
+  return map
+}
+
+function hydrant() {
+  const g = new T.Group(), k = kit(g), red = tone('#b02a20', .55, 2), cap = tone('#8f2219', .5)
+  k.tube(red, 0, .02, 0, .16, .17, .04)
+  k.tube(red, 0, .3, 0, .105, .115, .52)
+  k.tube(cap, 0, .57, 0, .13, .13, .04)
+  k.add(new T.SphereGeometry(.115, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, .59, 0)
+  k.tube(cap, 0, .72, 0, .03, .03, .05)
+  for (const s of [-1, 1]) { const outlet = k.tube(cap, s * .14, .42, 0, .055, .055, .1); outlet.rotation.z = Math.PI / 2 }
+  const front = k.tube(cap, 0, .36, -.13, .07, .07, .08); front.rotation.x = Math.PI / 2
+  return g
+}
+
+// A three-light signal head on a plain post, facing -x.
+function signal(lit: 0 | 1 | 2) {
+  const g = new T.Group(), k = kit(g), post = tone('#3b3f3e', .6), black = tone('#151616', .7)
+  k.tube(post, 0, 1.6, 0, .055, .065, 3.2)
+  k.tube(post, 0, .08, 0, .1, .12, .16)
+  k.box(black, -.1, 2.75, 0, .2, .95, .32)
+  const colours = [['#e33a2a', '#4a1512'], ['#e8a22a', '#4a3410'], ['#3fc26a', '#123a1f']]
+  for (let i = 0; i < 3; i++) {
+    const on = i === lit, lens = new T.Mesh(new T.CircleGeometry(.095, 20), new T.MeshBasicMaterial({ color: colours[i][on ? 0 : 1] }))
+    lens.position.set(-.203, 3.05 - i * .3, 0); lens.rotation.y = -Math.PI / 2
+    g.add(lens)
+    const hood = k.add(new T.CylinderGeometry(.11, .11, .14, 14, 1, true, Math.PI / 2, Math.PI), black, -.27, 3.05 - i * .3, 0)
+    hood.rotation.z = Math.PI / 2
+    ;(hood.material as T.Material).side = T.DoubleSide
+  }
+  return g
+}
+
+// The short post at the corner of the pavement: white above, yellow below.
+function kerbPost() {
+  const g = new T.Group(), k = kit(g)
+  k.tube(tone('#d6a726', .7, 2), 0, .3, 0, .095, .1, .6)
+  k.tube(tone('#e4e1d6', .7, 2), 0, .82, 0, .095, .095, .44)
+  k.add(new T.SphereGeometry(.095, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), tone('#e4e1d6', .7), 0, 1.04, 0)
+  return g
+}
+
+function litterBin() {
+  const g = new T.Group(), k = kit(g), orange = tone('#d2611f', .6, 2)
+  k.box(orange, 0, .5, 0, .46, .8, .36)
+  k.box(tone('#b9521a', .6), 0, .93, 0, .5, .08, .4)
+  k.box(tone('#1b1a18', .9), 0, .72, -.181, .32, .1, .01)
+  k.box(tone('#ece7d6', .8), 0, .45, -.181, .3, .14, .008)
+  for (const s of [-1, 1]) k.box(tone('#3a3a38', .7), s * .16, .05, 0, .06, .1, .3)
+  return g
+}
+
+// The store's lit box sign: a red band with the store's name over the KENT mark, as lettered in the photograph.
+function kentSign() {
+  const g = new T.Group(), k = kit(g), iron = tone('#4a4c4a', .6)
+  const face = () => new T.MeshStandardMaterial({ roughness: .5, emissive: '#2a2824', map: drawn(512, 410, c => {
+    c.fillStyle = '#ece9df'; c.fillRect(0, 0, 512, 410)
+    c.fillStyle = '#b3261e'; c.fillRect(0, 0, 512, 96)
+    c.fillStyle = '#f4efe2'; c.font = '700 64px "SignBrushEstate", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    ;[...'\u{69ae}\u{767c}\u{58eb}\u{591a}'].forEach((ch, i) => c.fillText(ch, 86 + i * 113, 50))
+    // The crest: a small gold and blue castle mark over the name.
+    c.fillStyle = '#23356a'; c.fillRect(226, 122, 60, 62)
+    c.fillStyle = '#c9a040'; c.fillRect(234, 130, 44, 46); c.fillStyle = '#23356a'; c.fillRect(244, 142, 24, 26)
+    c.fillStyle = '#1b1a18'; c.font = '700 132px "Arial", "Helvetica", sans-serif'
+    ;[...'KENT'].forEach((ch, i) => c.fillText(ch, 94 + i * 108, 290))
+    c.strokeStyle = '#8f8c82'; c.lineWidth = 6; c.strokeRect(3, 3, 506, 404)
+  }) })
+  k.tube(iron, 0, 2.5, 0, .05, .06, 5)
+  const box = new T.Mesh(new T.BoxGeometry(.18, 1.2, 1.5), [face(), face(), iron, iron, iron, iron])
+  box.position.set(0, 4.1, .92)
+  g.add(box)
+  for (const y of [3.62, 4.58]) k.box(iron, 0, y, .1, .04, .04, .2)
+  const stay = k.box(iron, 0, 4.86, .5, .02, .02, 1.05); stay.rotation.x = -.32
+  return g
+}
+
+// What the store left at the kerb: buckets, cartons, a foam box and a red carrier bag.
+function clutter() {
+  const g = new T.Group(), k = kit(g), card = tone('#a8885a', 1, 3)
+  for (const [x, colour] of [[-.55, '#2f5f9a'], [-.2, '#b3261e']] as const) {
+    const side = k.tube(tone(colour, .5), x, .15, 0, .15, .12, .3, true)
+    ;(side.material as T.Material).side = T.DoubleSide
+    k.tube(tone(colour, .5), x, .01, 0, .12, .12, .02)
+  }
+  k.box(card, .2, .14, .02, .4, .28, .3); k.box(card, .2, .4, .0, .36, .24, .28)
+  k.box(tone('#e9e7de', .9, 2), .62, .11, -.01, .34, .22, .26)
+  const bag = k.add(new T.SphereGeometry(.14, 12, 8), tone('#c22a22', .4), .95, .1, .02)
+  bag.scale.set(1, .75, .9)
+  return g
+}
+
+export function roadKerbside(root: T.Group, blockers: Block[], low: boolean) {
+  const group = new T.Group()
+  group.name = 'road-kerbside'
+  // Stand a thing at the first clear spot from x eastward, clear of the alley mouth, or stop the build.
+  const stand = (model: T.Object3D, name: string, x: number, z: number, hw: number, hd: number, yaw = 0) => {
+    for (let step = 0; step < 10; step++) {
+      const px = x + step * .6
+      if (Math.abs(px) < 3.2 || blockers.some(b => Math.abs(b.x - px) < b.hw + hw + .05 && Math.abs(b.z - z) < b.hd + hd + .05)) continue
+      blockers.push({ x: px, z, hw, hd })
+      model.position.set(px, z > road.kerb && z < 0 || z < road.farKerb ? .09 : 0, z)
+      model.rotation.y = yaw
+      model.name = name
+      group.add(model)
+      return
+    }
+    throw Error(name + ' has no clear place near x ' + x)
+  }
+  const kerb = road.kerb + .28
+  stand(hydrant(), 'road-hydrant', 29.4, kerb, .16, .16)
+  stand(signal(0), 'road-signal-city', 37.6, kerb, .12, .12)
+  stand(signal(0), 'road-signal-estate', 36.2, road.farKerb - .35, .12, .12, Math.PI)
+  stand(kerbPost(), 'road-kerb-post', 38.4, kerb, .11, .11)
+  stand(kentSign(), 'road-kent-sign', 28.2, kerb, .09, .09)
+  if (!low) {
+    stand(litterBin(), 'road-litter-bin', 36.4, kerb + .02, .26, .2)
+    stand(clutter(), 'road-kerb-clutter', 46.9, road.kerb - .28, 1.1, .2)
+    stand(hydrant(), 'road-hydrant-estate', -31, road.farKerb - .3, .16, .16, Math.PI)
+    stand(litterBin(), 'road-litter-bin-estate', -1.5 - 3, road.farKerb - .34, .26, .2, Math.PI)
+  }
+  root.add(group)
+}

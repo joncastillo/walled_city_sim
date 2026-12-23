@@ -1,0 +1,141 @@
+// Prayers before the shrine. The attendant strikes the bowl and the worshippers answer: palms together, three
+// bows to the floor, incense raised, a look to a neighbour and a rest. All share one timing; each worshipper is
+// a moment behind or ahead, as people are.
+import * as T from 'three'
+import { living } from './live'
+import { steel, wood } from './things'
+import type { Clip } from '../people/clip'
+import type { PersonName } from '../people'
+import incense from './altar-incense-motion.json'
+import palms from './altar-palms-motion.json'
+import attending from './altar-attendant-motion.json'
+
+const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
+const brass = new T.MeshStandardMaterial({ color: '#b08a3e', metalness: .65, roughness: .35, side: T.DoubleSide })
+const ember = new T.MeshBasicMaterial({ color: '#ff8a3c' })
+const red = new T.MeshStandardMaterial({ color: '#8f2f26', roughness: .8 })
+
+function joss() {
+  const g = new T.Group()
+  for (const i of [-1, 0, 1]) {
+    const stick = new T.Group()
+    for (const [material, y, length, r] of [[red, .02, .12, .0032], [wood, .17, .18, .002], [ember, .263, .008, .0034]] as const) {
+      const part = new T.Mesh(new T.CylinderGeometry(r, r, length, 5), material)
+      part.position.y = y
+      stick.add(part)
+    }
+    stick.rotation.z = i * .07
+    g.add(stick)
+  }
+  return g
+}
+
+function palmsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones']) {
+  const q = new T.Vector3()
+  return (side: 'L' | 'R', out: T.Vector3) => {
+    g.worldToLocal(bones[`hand${side}`].getWorldPosition(out))
+    g.worldToLocal(bones[`elbow${side}`].getWorldPosition(q))
+    return out.addScaledVector(q.subVectors(out, q).normalize(), .07)
+  }
+}
+
+function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
+  return () => {
+    const { g, self, motion, run } = living(who, { top }, clip)
+    const { bones } = self
+    self.model.scale.setScalar(.88)
+    const sticks = clip === incense ? joss() : null
+    if (sticks) g.add(sticks)
+    const palm = palmsOf(g, bones), L = new T.Vector3(), R = new T.Vector3()
+    run((clock, dt) => {
+      const time = clock + late
+      const now = motion.apply(time, (now, left, right) => {
+        const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
+        // Three small shakes of the joined hands, a pause, three more.
+        if (now.beat === 'offer' || now.beat === 'pray') {
+          const shake = Math.max(0, Math.sin(held * 2 * Math.PI * 1.2)) * work * ease(Math.sin(held * 1.5 + late * 3) * 2 + .6) * (now.beat === 'offer' ? 1 : .4)
+          for (const hand of [left, right]) hand.y += .05 * shake, hand.z -= .03 * shake
+        }
+        // Palms right down on the floor in the deep bow.
+        if (!sticks && now.beat.startsWith('bow')) for (const hand of [left, right]) hand.y -= .07 * ease((t - now.travel * .6) / .5)
+        // Swaying a little on the knees while the words are said.
+        if (now.beat === 'up' || now.beat === 'up2' || now.beat === 'pray') for (const hand of [left, right]) hand.y += .022 * Math.sin(held * (2.3 + late)) * work
+      })
+      const beat = now.beat, t = now.t
+      bones.torso.rotateX(.022 * Math.sin(time * 1.5 + late * 7))
+      bones.torso.rotateZ(.025 * Math.sin(time * .7 + late * 11))
+      // Flat on the floor in the deep bow, and lying down the thighs at rest.
+      const floor = !sticks && beat.startsWith('bow') ? ease((t - now.travel * .6) / .5) : 0
+      const lap = beat === 'rest' || beat === 'look' ? ease(t / now.travel) : 0
+      for (const side of ['L', 'R'] as const) bones[`hand${side}`].rotation.set(.95 * floor - .55 * lap, (side === 'L' ? -1.45 : 1.45) * floor, 0, 'XYZ')
+      const joined = beat !== 'look' && beat !== 'rest' && !beat.startsWith('bow')
+      self.close('L', joined ? .06 : .12)
+      self.close('R', joined ? .06 : .12)
+      self.update(time, dt, beat === 'look' ? .7 * ease(t / 1.4) : 0)
+      if (sticks) {
+        g.updateMatrixWorld(true)
+        palm('L', L)
+        palm('R', R)
+        // Between both palms while praying; in the right hand alone when the left goes to the knee.
+        const alone = beat === 'look' ? ease(t / .6) : beat === 'rest' ? 1 : beat === 'pray' ? 1 - ease(t / .8) : 0
+        sticks.position.lerpVectors(L, R, .5 + .5 * alone)
+        // Held upright; laid before them while they bow.
+        const down = .3 * (beat.startsWith('bow') ? ease(t / now.travel) : beat.startsWith('up') || beat === 'rise' ? 1 - ease(t / now.travel) : 0)
+        sticks.position.y -= .03
+        sticks.rotation.set(-.15 + 1.6 * down, 0, 0)
+        self.close('R', .06 + .7 * alone)
+      }
+    })
+    return g
+  }
+}
+
+function attendant() {
+  const { g, self, motion, run } = living('porter', { top: '#a86a48' }, attending as Clip)
+  const { bones } = self
+  const bowl = new T.Mesh(new T.SphereGeometry(.065, 20, 8, 0, Math.PI * 2, Math.PI * .55, Math.PI * .45), brass)
+  const rod = new T.Mesh(new T.CylinderGeometry(.008, .008, .2, 8), wood)
+  g.add(bowl, rod)
+  const palm = palmsOf(g, bones), L = new T.Vector3(), R = new T.Vector3(), tip = new T.Vector3(), up = new T.Vector3(0, 1, 0)
+  const axis = new T.Vector3(), q = new T.Vector3()
+  run((time, dt) => {
+    let swing = 0
+    const now = motion.apply(time, (now, left, right) => {
+      const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
+      if (now.beat === 'pray' || now.beat === 'up' || now.beat === 'up2' || now.beat === 'offer') {
+        // Draw back and strike.
+        const u = (Math.max(0, held) % 2.4) / 2.4
+        swing = work * (u < .5 ? ease(u / .5) : 1 - ease((u - .5) / .12))
+        right.y += .09 * swing
+        right.x += .04 * swing
+      }
+    })
+    const beat = now.beat, t = now.t
+    // Palm up under the bowl.
+    bones.handL.rotation.set(0, 1.45, 0)
+    self.close('L', .35)
+    self.close('R', .9)
+    self.update(time, dt, beat === 'look' ? .6 * ease(t / 1.3) : 0)
+    g.updateMatrixWorld(true)
+    palm('L', L)
+    palm('R', R)
+    bowl.position.copy(L)
+    bowl.position.y += .088
+    // The striker's head meets the rim when the stroke lands.
+    tip.copy(L).add(new T.Vector3(.0, .04, .0)).sub(R).normalize()
+    // The fist closes round the striker.
+    axis.subVectors(g.localToWorld(axis.copy(R).add(tip)), g.localToWorld(q.copy(R)))
+    g.worldToLocal(self.grip('R', axis, R))
+    tip.copy(L).add(q.set(0, .04, 0)).sub(R).normalize()
+    rod.position.copy(R).addScaledVector(tip, .06)
+    rod.quaternion.setFromUnitVectors(up, tip)
+  })
+  return g
+}
+
+export const altar: Record<string, () => T.Object3D> = {
+  worshipper1: worshipper('elder', '#b8774c', incense as Clip, .25),
+  worshipper2: worshipper('clerk', '#8a6a52', palms as Clip, -1.15),
+  worshipper3: worshipper('porter', '#c49a6a', palms as Clip, -.55),
+  attendant,
+}

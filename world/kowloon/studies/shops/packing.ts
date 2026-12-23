@@ -5,7 +5,8 @@ import { grimy } from './flour-wear'
 import { concreteFloor } from '../../../../materials/concrete'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { person, loadPeople, loadCrowd, type Person } from '../../../../components/characters/people'
+import { loadPeople, loadCrowd } from '../../../../components/characters/people'
+import { packingCrew } from '../../../../components/characters/people/packers'
 
 // Women packing food at a table along the lane, under rigged plastic, after P36.
 export async function packingFigures() {
@@ -70,48 +71,6 @@ function sheet(g: T.Object3D, w: number, d: number, sag: number, seed: number, m
   for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) + .018 * Math.sin(at.getX(i) * 43 + at.getY(i) * 29 + seed) * Math.sin(at.getY(i) * 61 - at.getX(i) * 17) + (r() - .5) * .014)
   geometry.computeVertexNormals()
   return mesh
-}
-
-// Sit a figure on a low stool at (x, z), turned by yaw, both hands working at table height.
-function seat(g: T.Group, who: Person, x: number, z: number, yaw: number, hands: [number, number, number][], sleeve: string, lean = -.2) {
-  who.model.position.set(x, -.4, z)
-  who.model.rotation.y = yaw
-  g.add(who.model)
-  const { bones } = who
-  bones.hipL.rotation.x = 1.5; bones.hipR.rotation.x = 1.45
-  bones.kneeL.rotation.x = -1.5; bones.kneeR.rotation.x = -1.4
-  bones.torso.rotation.x = lean
-  bones.head.rotation.x = -.22
-  who.model.updateMatrixWorld(true)
-  for (const [i, side] of (['L', 'R'] as const).entries()) {
-    who.reach(side, g.localToWorld(new T.Vector3(...hands[i])))
-    who.close(side, .5)
-  }
-  who.update(0, .5)
-  who.model.updateMatrixWorld(true)
-  // The shared woman wears a sleeveless top; knitted sleeves go over the posed arms, as the photograph shows.
-  const at = (bone: 'armL' | 'armR' | 'elbowL' | 'elbowR' | 'handL' | 'handR'): [number, number, number] => g.worldToLocal(bones[bone].getWorldPosition(new T.Vector3())).toArray()
-  const wool = matte(sleeve)
-  for (const side of ['L', 'R'] as const) {
-    // One sleeve from shoulder to wrist, rumpled, gathered at the elbow and cuff.
-    const points = [at(`arm${side}`), at(`elbow${side}`), at(`hand${side}`)].map(p => new T.Vector3(...p))
-    const path = new T.CatmullRomCurve3(points, false, 'catmullrom', .25)
-    const shape = new T.TubeGeometry(path, 30, 1, 14), v = shape.attributes.position, p = new T.Vector3()
-    for (let j = 0; j <= 30; j++) {
-      const u = j / 30, centre = path.getPointAt(u)
-      for (let k = 0; k <= 14; k++) {
-        const i = j * 15 + k
-        p.fromBufferAttribute(v, i).sub(centre).multiplyScalar((.064 - .026 * u) * (1 + .16 * Math.sin(u * 47 + k * 1.4) * Math.sin(k * 2.3 + u * 19))).add(centre)
-        v.setXYZ(i, p.x, p.y, p.z)
-      }
-    }
-    shape.computeVertexNormals()
-    g.add(new T.Mesh(shape, wool))
-    place(g, new T.Mesh(new T.SphereGeometry(.064, 12, 8), wool), ...at(`arm${side}`))
-    place(g, new T.Mesh(new T.TorusGeometry(.031, .009, 6, 14), wool), ...at(`hand${side}`))
-  }
-  box(g, [x, .2, z], [.28, .05, .24], '#5a3a20')
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rod(g, [x + a * .11, 0, z + b * .09], [x + a * .1, .19, z + b * .08], .016, '#4a3018', 6)
 }
 
 export function packing(): Shop {
@@ -277,23 +236,7 @@ export function packing(): Shop {
 
   said('lane-packing')
   // Three at the table and two men talking by the ladder.
-  seat(g, person('mum', { top: '#8f989c', bottom: '#23252a' }), -.38, -1.55, -1.95, [[.08, .76, -1.44], [.12, .76, -1.72]], '#8f989c', -.3)
-  seat(g, person('mum', { top: '#3d2436', bottom: '#1d1d22' }), -.17, -2.2, -1.75, [[.14, .76, -2.06], [.18, .76, -2.34]], '#3d2436', -.22)
-  const standing = person('keeper', { top: '#dcdcd4', bottom: '#8a8676' })
-  standing.model.position.set(.02, 0, -3.3)
-  standing.model.rotation.y = .12
-  g.add(standing.model)
-  standing.bones.torso.rotation.x = -.85
-  standing.bones.head.rotation.x = .1
-  standing.update(0, .5)
-  for (const [i, [who, top, x, z, yaw]] of ([['porter', '#1c1c22', -.82, -3.3, -2.5], ['elder', '#a89678', -.56, -3.55, -2.9]] as const).entries()) {
-    const man = person(who, { top, bottom: '#23211e' })
-    man.model.position.set(x, 0, z)
-    man.model.rotation.y = yaw
-    man.bones.head.rotation.x = i ? .12 : -.1
-    g.add(man.model)
-    man.update(0, .5)
-  }
+  g.add(...packingCrew())
   said('lane-packing-people')
   return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
 }

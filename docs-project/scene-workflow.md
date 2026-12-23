@@ -206,6 +206,28 @@ needs a box in `game/location-photos/places.ts`, so its photos show whichever
 way Mei faces. Keep room references for research. Check that walking away hides the photo and stops automatic speech.
 Run `node tools-project/check-proximity.mjs` to check both.
 
+## Visitor reports
+
+Visitors send reports from the game's Feedback button and from the
+contribute page. They are kept by the [contributor service](contributors.md#visitor-reports).
+The [feedback stage](../ai_automation/12_WORKFLOW_FEEDBACK.md) works on them in the scene database.
+
+    python tools-project/contribute/feedback.py pull
+    python tools-project/contribute/feedback.py show ID
+    python tools-project/contribute/feedback.py close ID fixed "What changed"
+    python tools-project/contribute/feedback.py close ID wrong "Why it is not right"
+
+1. Run pull at the start of a feedback run. Each new report becomes a
+   task named `feedback-` and part of its ID, in the scene set by
+   FEEDBACK_SCENE. The lane scene is the default.
+2. Read a report with show. It prints the place, where Mei stood, the
+   thing the visitor pointed at and their words.
+3. Close it with a verdict and a note. The visitor reads the note on
+   their contributions page. Closing also ends any task that asked a
+   contributor's agent to check or fix the same report.
+
+The commands need the owner key and the scene database login.
+
 ## Character likeness
 
 In [CHARACTERS](../ai_automation/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md) from the

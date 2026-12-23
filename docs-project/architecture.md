@@ -14,6 +14,8 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `tools-project/contribute/` serves [outside contributors](contributors.md): accounts, photos,
   reports, agent tasks, boards, coins and chat. `progress/contribute.html` is its page,
   `public/contribute.py` lends an agent and `apps-project/feedback.ts` reports from inside the game.
+  `board.py` sends the work board from the TX2, and `feedback.py` files visitor reports as
+  scene database tasks for the feedback stage.
 - `engine/` provides shared rendering and simulation code.
 - `engine-project/` holds Kowloon's lighting settings, painted model wraps
   and performance reporting. `tools-project/` holds its builds, captures,
@@ -149,6 +151,11 @@ A phone closes a page that grows too large and shows no error. After a build,
 `node tools-project/measure-phone-memory.mjs` reports the page's memory while the
 phone profile loads and what holds it afterwards. On 2026-12-23 the page peaked
 at 1,627 MB and settled at 1,508 MB. Do not let a change raise these.
+By 2026-12-24 new scenery had raised them to 2,578 MB and 2,014 MB, and an
+iPhone 14 no longer loaded the game. The cloth motion kept a full copy of a
+mesh's points for every separate strand; one copy for each mesh took the settled
+figure to 1,766 MB. The peak, about 2,400 MB, comes while the whole street is
+built and grouped in one go, and is still too high for that phone.
 The game frees the Building 1 model files once the building stands
 (`releaseB1Parts`), so a part must be placed while the street is built.
 
@@ -178,6 +185,37 @@ mesh too far for the ray is left out early. Every hit still comes from Three's
 own triangle test, so the answers are the same. Standing in the rain on
 2026-12-23 the check ran ten times a second for about 24 ms each time, a tenth
 of the frame. It now takes about 2 ms.
+
+On a walk on 2026-12-24 the check still paused the game at fixed places. The
+index for the stair steps (502,272 triangles) took 207 ms to build when a ray
+first reached it, and thousands of loose meshes were tried for every ray. So a
+large loose mesh that has stayed put for a second now gets an index too, and
+the early no for a loose mesh uses the true place of its ball. On a computer
+the indexes for large meshes within 9 m of the walker are built ahead, 1.5 ms
+a frame (`buildAhead`, called from `apps-project/discovery.ts`). Phones do
+not build ahead, to save memory. On the same walk, with other work keeping the
+processor busy, rays over 5 ms fell from 184 to between 26 and 49 and the
+usual check from 23 ms to between 12 and 18 ms.
+
+A check that takes 15 ms in one frame is still a stutter three times a second.
+So a check now comes in steps, one a frame: the candidates and two sight lines,
+then two more each frame (`lookInSteps` in `engine/nearby.ts`). Within a step
+nothing moves, so the place and size of every loose mesh is measured once for
+all its rays (`still` in `engine/pick-index.ts`). On the same walk the most
+one frame paid fell from 15 ms to about 3 ms, and steps over 16 ms from 42 of
+91 checks to 2 of 244 steps. The answer arrives up to three frames later.
+
+A picture, a mesh or a shader goes to the graphics card the first time it
+comes into view, and that frame waits for it. On the same walk that was 192 MB
+of pictures and 187 MB of mesh numbers. On a computer at High with full
+loading the loading screen now sends the scene ahead, nearest the start first
+(`engine/send-all.ts`, called from `apps-project/main.ts`): it draws frames
+with one more group of objects kept in whatever the view. It stops after 12 s,
+because a card busy with other work takes minutes; the rest goes during play
+as before. With no limit (`?card=all`) 19,742 meshes and 3,699 pictures were
+on the card before play, against 7,565 and 1,558. `?card=later` is the old
+way. The time on a free card was not measured: the card was at 100% with
+another program on 2026-12-24.
 
 On High graphics on a computer the graphics card itself says what is hidden
 (`engine/occlusion-cull.ts`, switched on in `apps-project/main.ts`). Before a

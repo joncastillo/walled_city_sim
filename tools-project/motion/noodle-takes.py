@@ -67,6 +67,7 @@ T_, D = (-1.02, -3.55), (-.21, -2.50)  # D shows the helper past the maker from 
 VIA = (-.55, -3.0)  # between the carton stack and the yellow cabinet
 TROUGH = facing(T_, (-1.42, -3.55))
 GIVE = facing(D, M)
+PEEK = facing(VIA, (.06, -1.14))
 helper = [
     (0.0, T_, TROUGH, B(.32, 0, .25)), (2.0, T_, TROUGH, B(.46, .2, .35, .02)), (4.0, T_, TROUGH, B(.18, -.2, .1)),
     (6.0, T_, TROUGH, B(.46, -.15, .35, .02)), (8.0, T_, TROUGH, B(.2, .25, .2)), (10.0, T_, TROUGH, B(.04, .3, -.1)),
@@ -74,8 +75,9 @@ helper = [
     (16.8, T_, facing(T_, VIA), B(.06)), (18.4, VIA, facing(T_, D), B(.06)), (19.6, D, facing(VIA, D), B(.06)), (20.8, D, GIVE, B(.06, 0, -.05)),
     (22.0, D, GIVE, B(.12, 0, .1)), (24.0, D, GIVE, B(.1, 0, 0)), (26.0, D, GIVE, B(.12, 0, .1)),
     (27.0, D, GIVE, B(.04, 0, -.1)), (28.2, D, facing(D, VIA), B(.06)), (29.6, VIA, facing(D, T_), B(.06)), (31.0, T_, facing(VIA, T_), B(.06)),
-    (32.4, T_, TROUGH, B(.1)), (33.8, T_, TROUGH, B(.36, -.3, .3, .03)), (35.6, T_, TROUGH, B(.2, 0, .2)),
-    (37.0, T_, TROUGH, B(.05, .7, -.1)), (39.4, T_, TROUGH, B(.04, .75, -.05)), (40.8, T_, TROUGH, B(.2, .1, .2)),
+    (32.4, T_, TROUGH, B(.1)), (33.8, T_, TROUGH, B(.36, -.3, .3, .03)), (35.6, T_, facing(T_, VIA), B(.1, 0, .1)),
+    # Steps out past the cartons, where the lane can see them, to watch the child eat and wave.
+    (37.0, VIA, PEEK, B(.1, 0, .1)), (38.2, VIA, PEEK, B(.16, -.1, .15)), (39.4, VIA, PEEK, B(.06, .1, 0)), (40.8, T_, TROUGH, B(.2, .1, .2)),
     (43.0, T_, TROUGH, B(.34, .2, .35, .02)), (45.6, T_, TROUGH, B(.2, -.15, .2)), (LOOP, T_, TROUGH, B(.22, 0, .25)),
 ]
 
@@ -83,16 +85,19 @@ helper = [
 C, NEAR = (-.06, -.93), (.06, -1.14)
 WATCH = (-.16, -1.52)  # up by the maker, to see the trays change hands
 TABLE, UP = facing(C, (.5, -1.3)), facing(C, M)
+LANE = facing(NEAR, (-.5, 0))  # turned to the front to eat, where it can be seen
+PLAY = facing(C, (-.45, -.2))  # half turned to the lane, so the squat and the poking finger are seen
+CLEAR = (-.17, -.9)  # a step back from the trough, so the squat clears it
 child = [
     (0.0, C, TABLE, B(.04, 0, .1)), (3.0, C, UP, B(0, 0, -.15)),
     # Squats to poke at something on the floor, then stands again.
-    (4.3, C, TABLE, B(.1, 0, .2)), (5.2, C, TABLE, B(.45, 0, .45, .16)), (7.0, C, TABLE, B(.42, .1, .4, .16)), (8.0, C, UP, B(0, 0, -.1)),
+    (4.3, CLEAR, PLAY, B(.1, 0, .2)), (5.2, CLEAR, PLAY, B(.4, 0, .4, .16)), (7.0, CLEAR, PLAY, B(.38, .1, .35, .16)), (8.0, C, UP, B(0, 0, -.1)),
     (9.0, C, TABLE, B(.1, -.1, .2)), (13.0, C, UP, B(0, 0, -.2)), (17.0, C, facing(C, WATCH), B(.04, 0, .1)),
     (19.8, WATCH, facing(WATCH, D), B(.02, 0, -.05)), (25.4, WATCH, facing(WATCH, D), B(.08, .2, -.05)),
     (26.4, WATCH, facing(WATCH, C), B(.06)), (28.2, C, UP, B(.02, 0, -.15)),
     (29.6, C, TABLE, B(.08, 0, .2)), (31.0, NEAR, TABLE, B(.14, 0, .1)), (33.0, NEAR, TABLE, B(.16, .15, .15)),
-    (34.6, NEAR, UP, B(-.04, 0, -.35)), (37.6, NEAR, UP, B(.0, .1, -.3)), (39.2, NEAR, UP, B(.02, 0, -.2)),
-    (41.0, C, TABLE, B(.1, 0, .25)), (44.0, C, TABLE, B(.04, -.2, .1)), (LOOP, C, TABLE, B(.04, 0, .1)),
+    (34.6, NEAR, UP, B(-.04, 0, -.35)), (37.6, NEAR, LANE, B(.0, .1, -.3)), (39.2, NEAR, LANE, B(.02, 0, -.2)),
+    (41.0, C, facing(C, (-.5, 0)), B(0, 0, -.1)), (43.8, C, facing(C, (-.5, 0)), B(.06, -.2, .15)), (LOOP, C, TABLE, B(.04, 0, .1)),
 ]
 
 

@@ -125,6 +125,8 @@ test('large fixed meshes and loose meshes give the hits Three.js gives, in its o
     ray.far = n % 5 === 0 ? Infinity : .2 + rand() * 9
     const want = told(ray.intersectObjects(all, false)), got = told(pick(ray))
     assert.deepEqual(got, want, 'ray ' + n)
+    // The same when the loose meshes are measured once for several rays.
+    assert.deepEqual(pick.still(() => told(pick(ray))), want, 'ray ' + n + ', measured once')
     hits += want.length
     onLarge += want.filter(([mesh]) => mesh < 3).length
   }
@@ -138,6 +140,84 @@ test('large fixed meshes and loose meshes give the hits Three.js gives, in its o
   assert.deepEqual(told(moved(ray)), told(ray.intersectObjects(all, false)))
   knot.geometry = new T.TorusKnotGeometry(2.4, .5, 200, 20)
   assert.deepEqual(told(moved(ray)), told(ray.intersectObjects(all, false)))
+})
+
+test('a triangle index built ahead in steps, or for a loose mesh at rest, gives the hits Three.js gives', () => {
+  const fix = m => { m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false; m.userData.partsOwner = m.uuid; return m }
+  // Counts the casts that went through a triangle index: only those narrow the mesh's draw range.
+  const watch = mesh => { const range = mesh.geometry.drawRange, seen = { narrowed: 0 }; let start = range.start
+    Object.defineProperty(range, 'start', { get: () => start, set: v => { start = v; seen.narrowed++ } }); return seen }
+  const told = (all, results) => results.map(({ object, faceIndex, distance }) => [all.indexOf(object), faceIndex, distance])
+  const rays = (all, pick, label) => { const ray = new T.Raycaster(); let hits = 0
+    for (let n = 0; n < 60; n++) {
+      ray.set(new T.Vector3(Math.sin(n) * 6, Math.cos(n * 1.3) * 2, Math.sin(n * .7) * 6), new T.Vector3(-Math.sin(n), -Math.cos(n * 1.3) * .3, -Math.sin(n * .7)).normalize())
+      ray.far = n % 4 === 0 ? Infinity : 3 + n % 9
+      const want = told(all, ray.intersectObjects(all, false))
+      assert.deepEqual(told(all, pick(ray)), want, label + ', ray ' + n)
+      hits += want.length
+    }
+    return hits }
+
+  // Built ahead: the clock moves on with every reading, so each call has time for one step only.
+  let now = 0
+  const large = fix(new T.Mesh(new T.TorusKnotGeometry(2, .6, 300, 40))), far = fix(new T.Mesh(new T.TorusKnotGeometry(2, .6, 300, 40)))
+  far.matrixWorld.makeTranslation(60, 0, 0)
+  const used = watch(large), all = [large, far], ahead = pickIndex(all, () => now += 10)
+  const here = new T.Vector3()
+  assert.equal(ahead.buildAhead(here, 1), true)
+  assert.equal(ahead.buildAhead(here, 1), true)
+  // A ray that arrives while the index is half built finishes it and gets the right hits.
+  rays(all, ahead, 'half built')
+  assert.ok(used.narrowed > 0)
+  // The mesh 60 m away is not built ahead from here, and is from beside it.
+  assert.equal(ahead.buildAhead(here, 1), false)
+  now += 1000
+  let calls = 0
+  while (ahead.buildAhead(new T.Vector3(60, 0, 0), 1)) calls++
+  assert.ok(calls > 20, 'the work is spread over many calls: ' + calls)
+  rays(all, ahead, 'built ahead')
+
+  // A loose mesh: no index at first, one after it has stayed put for a second, none again once it moves.
+  now = 0
+  const loose = new T.Mesh(new T.TorusKnotGeometry(2, .6, 160, 24))
+  loose.updateMatrixWorld(true)
+  const seen = watch(loose), group = [loose], pick = pickIndex(group, () => now)
+  rays(group, pick, 'loose, first sight')
+  assert.equal(seen.narrowed, 0)
+  now = 1500
+  rays(group, pick, 'loose, at rest')
+  const whenAtRest = seen.narrowed
+  assert.ok(whenAtRest > 0)
+  loose.position.set(.5, .2, 0); loose.rotation.set(.3, 0, .1); loose.updateMatrixWorld(true)
+  now = 1600
+  rays(group, pick, 'loose, just moved')
+  assert.equal(seen.narrowed, whenAtRest)
+  now = 2700
+  rays(group, pick, 'loose, at rest again')
+  assert.ok(seen.narrowed > whenAtRest)
+  // A change of shape counts as moving too.
+  loose.geometry.attributes.position.setX(0, 9); loose.geometry.attributes.position.needsUpdate = true
+  loose.geometry.computeBoundingSphere(); loose.geometry.computeBoundingBox()
+  const beforeChange = seen.narrowed
+  now = 2800
+  rays(group, pick, 'loose, reshaped')
+  assert.equal(seen.narrowed, beforeChange)
+  // The same answers when the loose meshes are measured once for many rays.
+  pick.still(() => rays(group, pick, 'loose, measured once'))
+
+  // A person is left out by the ball in the list, then by the box, and never wrongly.
+  const body = new T.CylinderGeometry(.5, .5, 1.7, 12, 6), corners = body.attributes.position.count
+  body.setAttribute('skinIndex', new T.Uint16BufferAttribute(new Uint16Array(corners * 4), 4))
+  body.setAttribute('skinWeight', new T.Float32BufferAttribute(Float32Array.from({ length: corners * 4 }, (_, i) => i % 4 ? 0 : 1), 4))
+  const person = new T.SkinnedMesh(body, new T.MeshBasicMaterial()), bone = new T.Bone()
+  person.add(bone)
+  person.bind(new T.Skeleton([bone]))
+  person.position.set(.6, .2, -.5); person.scale.set(1, 1.3, .8); person.rotation.y = .7
+  person.updateMatrixWorld(true)
+  person.skeleton.update()
+  const crowd = [person], look = pickIndex(crowd, () => now)
+  assert.ok(rays(crowd, look, 'a person') > 10)
+  look.still(() => rays(crowd, look, 'a person, measured once'))
 })
 
 test('GPU measurements wait for completion and reject disjoint intervals', () => {

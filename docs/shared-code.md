@@ -30,6 +30,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Leave out what walls hide, checked by the graphics card | [occlusion-cull.ts](../engine/occlusion-cull.ts). Hand the result of `enableOcclusion` to `useOcclusion`. Put parts that another object moves during drawing under a group with `userData.movedInDraw = true` |
 | Send the lamps to each shader once per pass, not on every switch | [three-patch.ts](../tools/three-patch.ts). A build step for `vite.config.ts`; the picture does not change. |
 | Paint a texture in code without slowing start-up | [lazy-maps.ts](../engine/lazy-maps.ts). `paintedMaps` paints row by row; a game that calls `deferPaintedMaps` gets a small copy first and the full picture near the player. |
+| Send pictures, meshes and shaders to the graphics card on the loading screen, not at first sight | [send-all.ts](../engine/send-all.ts). `sendToCard` draws frames with one more group of objects kept in, nearest first, within a time limit. Code that hides meshes must leave them in while `scene.userData.nothingHidden` is set. |
 | Unload storeys or distant parts and crossfade between scenes | [load-zones.ts](../engine/load-zones.ts) with the setting in [load-mode.ts](../engine/load-mode.ts). Supply zone boxes that stop inside the walls. |
 | Play a recorded voice or a short sound | [voice.ts](../engine/voice.ts) |
 | Make hanging cloth sway and give way to characters: garments, curtains, towels, sheets, valances | [cloth.ts](../engine/cloth.ts). Call `suspend` on cloth meshes, or `drape` on a prop with a filter for its cloth; the game calls `fabricMotion` once after batching. Modelled props are listed by material in [pieces.ts](../components/household/clothesline/pieces.ts). `?cloth=off` compares without it. Each cloth mesh gets a box that holds all its motion (`geometry.userData.boxHoldsMotion`), so it is hidden behind walls like still meshes. If you change how far cloth can swing, keep `boxTheMotion` true to it. |
@@ -39,6 +40,8 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Apply bounced light or bake surface lighting | [probes.ts](../engine/lighting/probes.ts) for a light grid. For lightmaps, use [surface-bake.ts](../engine/lighting/surface-bake.ts), the [Blender baker](../engine/lighting/surface_bake.py) and the [map packer](../tools/pack_surfaces.py). |
 | Set quality and reduce graphics memory use | [quality.ts](../engine/quality.ts), [phone-textures.ts](../engine/phone-textures.ts) and [mobile-lights.ts](../engine/mobile-lights.ts) |
 | Diagnose a graphics crash | [crash-log.ts](../engine/crash-log.ts) |
+| Break, repair, crack or tile a box wall | [wall-decay](../components/architecture/wall-decay/README.md) |
+| Keep a window or front readable in deep shade | [self-light](../components/architecture/self-light/index.ts). `selfLight` gives solid parts a little emissive light. |
 
 ## Street and shop fittings
 
@@ -46,9 +49,12 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | --- | --- |
 | Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
 | Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
-| Fit out a shop: counter, rear wall and terrazzo floor | [shop-counter](../components/retail/shop-counter/index.ts) and [shop-recess](../components/architecture/shop-recess/index.ts) |
+| Dress a shop: painted rear wall with fittings, and a terrazzo floor | [shop-recess](../components/architecture/shop-recess/index.ts) |
+| Add hoods, lamps, gilding or hung goods round a shop name board | [shop-emblems](../components/signs/shop-emblems/index.ts) |
+| Add a balance, lamp, stool, crates, bananas or a cooling basin to a stall | [fittings.ts](../components/street/market-stall/fittings.ts) and [extras.ts](../components/street/market-stall/extras.ts) |
+| Drop torn cables or hang them under shelves | [fallen-wires](../components/electrical/fallen-wires/index.ts), [dangling-wires](../components/electrical/dangling-wires/index.ts) and [cable-kit](../components/electrical/cable-kit/index.ts) |
+| Lay a fallen corrugated sheet | [fallen-sheet](../components/architecture/fallen-sheet/index.ts) |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
-| Put a tin store room or a television aerial on a roof | [tin-shed](../components/architecture/tin-shed/index.ts) and [yagi-aerial](../components/electrical/yagi-aerial/index.ts) |
 | Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
 
 ## Props worth reusing
@@ -77,6 +83,7 @@ Use [scene.py](../tools/workflow/scene.py) for runs, scores, asset dependencies 
 | Record a legacy JSON attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
 | Review two versions anonymously | Run [blind-page.mjs](../tools/visual-review/blind-page.mjs) with the review folder. It starts the server and viewer. Read or acknowledge comments with [feedback.mjs](../tools/visual-review/feedback.mjs). |
 | Summarize local model usage | Run [usage.py](../tools/usage.py). It also reads Claude sessions through [claude_usage.py](../tools/claude_usage.py). |
+| Check and fix what visitors report | [Feedback guide](12_FEEDBACK_how_to_run.txt). The host project supplies the command that pulls reports. |
 | Run the host project's publication hook | [publish.mjs](../tools/publish.mjs) delegates to `tools-project/publish.mjs` when supplied. |
 
 Use `tools/visual-review/check-feedback.mjs` and `tools/claude_usage_test.py`

@@ -17,9 +17,17 @@ The road along the north edge of the City, in front of the [north block](map-blo
 | U06 | Late 1980s | Estate facade: piers, balcony fronts, globe lamps | Exact block unverified |
 | City of Darkness pp. 83-85, 172, 178-179 (private library) | Before 1993 | South Garden restaurant, Chung Fat cafe, taxis at the kerb, night signs | Scans stay private |
 | Housing Authority, [Mei Tung Estate](https://www.housingauthority.gov.hk/en/about-us/publications-and-statistics/housing-dimensions/article/20170714/20170714_newmoves4.html) | 2017 | Mei Tung House 1974, 12 storeys. Mei Po House 1983, 8 storeys. Old Slab type | No dimensions |
-| [Wikipedia, Mei Tung Estate](https://en.wikipedia.org/wiki/Mei_Tung_Estate) | Read 2026-12-24 | Says both old houses were demolished by 2022 | Conflicts with the brief that the block still stands. Not checked on Street View |
+| [Wikipedia, Mei Tung Estate](https://en.wikipedia.org/wiki/Mei_Tung_Estate) | Read 2026-12-24 | Says both old houses were demolished by 2022 | The block is gone today but is well recorded before 2022 (rows below) |
+| Commons: [Mei Tung House west](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_Mei_Tung_House_west.jpg), [east](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_Mei_Tung_House_east.jpg) (Wrightbus, CC BY 3.0) | 2007-11-28 | Two storey podium of shops with flats over them; slab of 8 storeys set back on the deck; deck railing; screen-block end bays; three storey podium at the east end with the estate name | Paint (orange, green) is later than 1989 |
+| Commons: [Mei Tung Estate overview](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_Overview_201010.jpg) (Wing1990hk, CC BY 3.0) | 2010-10-04 | Whole block from above: long slab on a longer podium, low podium running on to the west | |
+| Commons: [2021 03 part1](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part1.jpg), [part3](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part3.jpg), [part4](https://commons.wikimedia.org/wiki/File:Mei_Tung_Estate_2021_03_part4.jpg) (Qwer132477, CC BY-SA 4.0) | 2021-03-30 | Shop bays with roller shutters and name boards between white piers, thin canopy, windows with a painted panel under each, kerb railing, concrete road slabs | Shops already cleared; road surface is today's |
+| Google Street View history, frames supplied by the owner | 2019 to 2022 | Second floor of flats on the east podium, covered passage and stair entrance at the joints, recessed screen-block cores, blank east end walls at Pui Man Street with a taller core behind | Used for shape, floors and windows only. Not stored in the repository, not used in textures |
+| Period aerial of the city from the south-west, supplied by the owner | About 1989 | The slab starts near the city's west corner, runs about seven tenths of the north side and steps up to the east in three near-equal lengths | Traced by eye against the city's corners; good to about 10 percent |
 
-Street View was not opened in this run. Today's appearance was not used. The slab follows the 1989 aerial.
+Street View would not render in the capture browser; the owner supplied frames from its history instead. The block's
+shape, floors and windows follow those frames and the Commons photographs. Its 1989 paint is not recorded: the cream
+of the 1989 aerial is kept and the later orange and green panels are shown in muted tones. The podium shop names are
+invented.
 
 ## Plan overlay, 2026-12-24
 
@@ -30,12 +38,29 @@ The game's road lines were drawn on the plan with the transform in `plan.ts`, an
 | Carriageway | 12 m kerb to kerb, four lanes (U24) | 28 m | 12 m |
 | City kerb | 2.6 m from the building line at the alley mouth, widening to about 5 m at the west end | 2.6 m, straight | Unchanged. Widening open |
 | Slab face | 5.9 m behind the far kerb | 21.6 m behind it | 5.9 m |
-| Slab | Three lengths, low one at the west, dark cores at the joints, east end near x 28 (estimate). The aerial shows 8 storeys in the west length and about 10 in the others; the Housing Authority figure of 12 is not seen on this face | One grey 9 storey slab, 140 m long | 8, 10 and 10 storeys with cores, washed cream |
+| Slab | A podium on the road (shops, one floor of flats over them, two at the east length) with the slab of 8 storeys set back 5 m on its deck; screen-block cores at the joints; blank east end (Commons 2007 to 2021, Street View history) | One grey 9 storey slab of balconies, 140 m long, 21.6 m back | Built as described, 10 storeys in all (8 at the west length), cream |
 | Far pavement | Kerb railing, few trees (U24, aerial) | Railing, 22 trees, park shelters | Railing, 11 trees, shelters removed (no evidence here) |
 | Road bend | The road turns about 20 degrees at x -44 | Straight | Open. The block west of x -44 is scenery |
 | Alley mouths | Blue arrows at x 0, about -20 and about -38; another near x 40 | Alley B at x 0 only | Open |
 | Slab porches | Two stair porches on the south face | None | Open |
 | Building line | Steps forward about 1 m at units 19A and 24 | From the traced lots | Not rechecked lot by lot |
+
+### Second overlay, same day
+
+The plan was warped onto a top-down capture taken from 1,500 m (0.107 m a pixel) and the plan's lines were measured
+along the road. Private working images: `.local/ttt/blend-*.png`. Roofs lean up to 1.3 m at the edges of that view.
+
+| Item | Plan | Game before | Now |
+| --- | --- | --- | --- |
+| Road east of alley B | Turns 5.6 degrees north: city kerb 2.8 m off the axis at x 2, 4.1 at x 15, 6.0 at x 35, 8.0 at x 55 | Straight, so up to 5.4 m out at x 55 | Turned (`road-bend.ts`): ground, kerbs, railings, lamps, vehicles, stalls, people, passing traffic and the walk limits |
+| Lot fronts east of x 12 | Step forward with the road, 2.4 m at x 16 and 4 m at x 40 | Straight | Fronts of the regular row turn with the road; their backs stay |
+| Far kerb | 15.5 m off the axis at x 0, 18.7 at x 39 | 14.6, straight | Turned |
+| Estate face | 19.8 m at x -35, 21.5 at x -3, 24 at x 21 | 20.5, straight | 22 m at the alley, turned east of it |
+| Estate stair halls | Two, in the south face, at x -51 to -35 and x -3 to 7 | Joints at x -73 and -27 | Joints at x -43 and 2 |
+| Alley mouths | x -43.5, -19.5, 0, about 40.5 and 60 | Alley B only | Open. The regular plots have boundaries near -38.7, -19.5 and 38 but no gaps |
+| Lot boundaries on the front | -61, -55, -50, -44, -40, -32.5, -29, -20, -11, 0, 11.6, 16.5, 22, 27.3, 31, 37.5, 46, 53, 60, 66 | Random widths of 5 to 11 m outside the traced lots | Open |
+| City kerb west of the alley | 2.4 m of pavement (kerb 0.5 m off the axis, fronts 1.9 m inside it) | 3.9 m of pavement | Open |
+| Road west of x -44 | Turns about 20 degrees the other way | Straight scenery | Open |
 
 ## Shops and vehicles, 2026-12-24
 
@@ -65,6 +90,43 @@ goal needs modelled and photo-textured pieces (Hunyuan3D then Blender); that is 
 Still open: pavement dining tables (U22), alley mouths at x -20, -38 and 40, the city kerb widening, the road bend,
 slab porches, lane markings, a lot by lot check of the building line and floor levels, and women and seated people
 among the keepers.
+
+## Estate market, 2026-12-24
+
+The owner asked for the estate side as a busy market with the boards copied from the photographs.
+
+| Bay (x) | Board as read | Source | In the game |
+| --- | --- | --- | --- |
+| -12 | 公利食品公司, red on white | Street View history frame | Board, shelves, cartons and oil tins at the door. The first character is hard to read |
+| -8 | 美東單車行, red brush on cream | Street View history frame | Board, wheels and frames in the opening, two bicycles outside. The third character is hard to read |
+| -4 | Cream awning lettered 美東 ... 零件部, yellow board 零件部 | Street View frame, Commons 2021 part3 | Awning with a lettered edge, stock racks, tyres outside. The small blue lettering between is not legible and is left out |
+| 4 | 房屋署辦事處 美東邨 | Commons 2021 part3 | Board, glass doors, notice board |
+| 8 | Red and white striped awning over a shut shutter | Street View frame | As seen |
+
+A fifth board (four characters, red on white, over a shop hung with posters) could not be read with confidence and is
+not copied. Every other podium board is invented. The boards are from 2007 to 2022; the 1989 tenants are not recorded.
+Three produce stalls, eight people and where each thing stands are invented. `estate-market.ts` refuses to build if
+anything overlaps a tree, a lamp or another object.
+
+## Kerbside cutouts, 2026-12-24
+
+From two 1980s photographs in the scene database (P03, the junction with Tung Tsing Road, and P06, the road front).
+Scores are from a separate checker (Sonnet 5.6) against those photographs.
+
+| Object | Source | Score | Worst fault |
+| --- | --- | --- | --- |
+| KENT store box sign | P06 | 58 | Crest too small and plain; hangs on a post, not braced to the building |
+| Kerb post, white over yellow | P03 | 55 | Too thin and smooth |
+| Traffic signal | P03 | 42 | Dim lenses read as lit; plain box head |
+| Red lorry with headboard | P06 | 40 | Blocky cab; headboard characters are invented (not legible in the photo) |
+| Fire hydrant | P06 | 22 | Scored while hidden behind a stall; since moved to x 29.4, not rescored |
+| Orange litter bin | P03 | 18 | Plain box, no opening or mount |
+| Kerb clutter (buckets, cartons, bag) | P06 | not scored | Too small in the capture |
+| Estate podium, grey concrete as in P03 | P03 | 35 | Flat repeated tile, blank end wall |
+| Estate slab | Commons 2007 to 2021 | 44 | No depth, bays repeat |
+| Copied boards | Street View frames, Commons | 52 | Clean lettering, no paint texture or fixings |
+| Market stalls | invented | 30 | Sparse, identical tables |
+| Market people | invented | 27 | Stiff, arms down |
 
 ## Invention
 

@@ -2,6 +2,8 @@
 """Lend spare Claude Code or Codex usage to the Kowloon Walled City project.
 
     python contribute.py              set up on first use, then do one task
+    python contribute.py start        be a helper that your contributions page steers: no questions, it takes tasks by
+                                      itself or only the ones you pick there, and pauses when you press Pause
     python contribute.py work         keep taking tasks until your budget is reached or you press Ctrl+C,
                                       with as many agents side by side as this computer suits (or --agents N)
     python contribute.py --tasks 3    do up to three tasks
@@ -28,7 +30,7 @@ It also needs a key that links it to your account. Sign in on the website, open 
 Connect this computer. Copy the line it shows and run it.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
-import argparse, difflib, fnmatch, hashlib, json, os, platform, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+import argparse, difflib, fnmatch, hashlib, json, os, platform, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
 from pathlib import Path
 from typing import NoReturn
 
@@ -57,6 +59,10 @@ TOOLS = {
 # fresh input, cached input, output. Claude Code reports its own price.
 ASTRA = (8, .40, 40)
 WAIT = 300
+# How often a helper that is paused, or waits for a pick, asks the page again.
+ASK = 60
+# The last waiting message shown, so the same line is not printed every minute.
+SAID = ''
 TURN = 0
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
@@ -89,7 +95,7 @@ def call(method, path, token=None, body=None, files=None):
     headers, data = {'user-agent': 'kowloon-contribute/2'}, None
     if token:
         headers['authorization'] = 'Bearer ' + token
-    if files:
+    if files is not None:
         edge, parts = uuid.uuid4().hex, []
         for key, value in (body or {}).items():
             parts.append(('--%s\r\ncontent-disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (edge, key, value)).encode())
@@ -212,8 +218,8 @@ def tick(found, chosen):
 
 
 def ask_budget():
-    """No limit, a number of tokens, or a number of US dollars at API prices, each week."""
-    print('\nHow much may the project use each week?\n  1  No limit\n  2  A number of tokens\n  3  A number of US dollars, counted at API prices')
+    """No limit, a number of tokens, or a number of US dollars at list prices, each week."""
+    print('\nHow much may the project use each week?\n  1  No limit\n  2  A number of tokens\n  3  A number of US dollars, counted at list prices')
     while True:
         kind = input('Choose 1, 2 or 3 [2]: ').strip() or '2'
         if kind == '1':
@@ -296,7 +302,7 @@ def account(args):
     if budget is not None:
         call('POST', 'cap', me['token'], budget)
     if args.send or 'send' not in me or args.command == 'choose':
-        me = save(dict(me, send=args.send or (ask_send() if asking else 'direct')))
+        me = save(dict(me, send=args.send or (ask_send() if asking and args.command != 'start' else 'direct')))
     return me
 
 
@@ -320,6 +326,9 @@ def choose(args, me):
         return {name: found[name][0] for name in before if name in ready}
     elif not ready:
         stop(*[found[name][1] for name in TOOLS])
+    elif args.command == 'start':
+        # The helper asks nothing: every AI that is ready may work.
+        chosen = ready
     elif args.yes or not sys.stdin.isatty():
         stop('Say which AI may work: add --tool claude or --tool codex.', *[found[name][1] for name in TOOLS if found[name][1]])
     else:
@@ -657,15 +666,23 @@ def one(args, me, have, has):
     """Take one task and do it. Returns done, none (nothing to take), declined or failed."""
     status, mine = call('GET', 'me', me['token'])
     left = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if status == 200 and mine.get('weekly_usd') else 0
-    status, task = call('POST', 'claim', me['token'], {'tools': list(have), 'hardware': has, 'slot': SLOT})
+    # The task the person picked from the list is asked for once. After it, tasks come in order.
+    status, task = call('POST', 'claim', me['token'], {'tools': list(have), 'hardware': has, 'slot': SLOT, 'task': args.task})
+    args.task = ''
+    global SAID
     if status == 404:
-        print('\n' + task.get('error', 'No task is waiting right now') + '.')
-        return 'none'
+        waiting = task.get('error', 'No task is waiting right now') + '.'
+        if waiting != SAID:
+            print('\n' + waiting)
+        SAID = waiting
+        # The page can ask the helper to wait: it is paused, or the person has not picked a task yet.
+        return 'wait' if task.get('wait') else 'none'
     if status == 409:
         print('\n%s. Thank you. Change it with: python contribute.py choose' % task['error'])
         return 'full'
     if status != 200:
         stop('Cannot take a task: ' + task['error'])
+    SAID = ''
     # With both chosen they take turns: from task to task, and from one agent to the next when several work at once.
     global TURN
     name = task['needs'] if task.get('needs') in have else list(have)[(SLOT + TURN) % len(have)]
@@ -687,6 +704,13 @@ def one(args, me, have, has):
     else:
         stage()
         patch = git('diff', '--cached', '--binary', 'HEAD')
+    # A task that checks a visitor's report ends with the agent's verdict. Only the verdict fixed carries changes.
+    checking, verdict, reason = bool(task.get('note')), '', ''
+    found = checking and list(re.finditer(r'^\W*VERDICT:\s*(fixed|right|wrong|unsure)\b', said, re.I | re.M))
+    if found:
+        verdict, reason = found[-1].group(1).lower(), said[found[-1].start():][:1200]
+        if verdict != 'fixed':
+            patch = b''
     if ok and patch.strip() and not direct:
         # The commit carries the person's own git name when they have one.
         signed = ['-c', 'user.name=' + (git('config', 'user.name', check=False).decode(errors='replace').strip() or me['name']),
@@ -696,9 +720,10 @@ def one(args, me, have, has):
         base, more, price = update(base, signed, lambda prompt: agent(name, have[name], prompt, model, args.minutes, left))
         tokens, cost = tokens + more, cost + price
         patch = git('diff', '--binary', base, 'HEAD')
-    if not ok or not patch.strip() or len(patch) > 20 * 2 ** 20:
-        call('POST', 'release', me['token'], {'task': task['id']})
-        why = 'The agent did not finish' if not ok else 'The agent changed nothing' if not patch.strip() else 'The patch is over 20 MB'
+    lacking = not patch.strip() if not checking or verdict == 'fixed' else not verdict
+    if not ok or lacking or len(patch) > 20 * 2 ** 20:
+        call('POST', 'release', me['token'], {'task': task['id'], 'failed': True})
+        why = 'The agent did not finish' if not ok else 'The agent gave no verdict' if checking and not verdict else 'The agent changed nothing' if lacking else 'The patch is over 20 MB'
         print('%s, so the task was handed back.\n%s' % (why, said[:600]))
         print('The full output is in %s' % LOG)
         if tokens:
@@ -707,14 +732,16 @@ def one(args, me, have, has):
     # A tool that reports no count is credited a rough one: four characters a token.
     fields = {'task': task['id'], 'model': used, 'tokens': tokens or max(1, len(said + patch.decode(errors='replace')) // 4), 'cost': '%.4f' % cost,
               'base': base, 'summary': said[:2000]}
+    if checking:
+        fields.update(verdict=verdict, reason=reason)
     tell(me, task, 'send')
-    link = push(branch) if not direct else ''
+    link = push(branch) if not direct and patch.strip() else ''
     if link:
         fields['link'] = link
-    status, sent = call('POST', 'submit', me['token'], fields, {'patch': ('work.patch', patch)})
+    status, sent = call('POST', 'submit', me['token'], fields, {'patch': ('work.patch', patch)} if patch.strip() else {})
     if status != 201:
         stop('The work could not be sent: ' + sent['error'])
-    print('Sent for review: %s tokens from %s, about US$%.2f at API prices. Thank you.' % (format(fields['tokens'], ','), used, cost))
+    print('%s: %s tokens from %s, about US$%.2f at list prices. Thank you.' % ('Verdict sent (%s)' % verdict if checking else 'Sent for review', format(fields['tokens'], ','), used, cost))
     return 'done'
 
 
@@ -723,7 +750,7 @@ def crew(args, count):
     import threading
     command = [sys.executable, '-u', os.path.abspath(__file__), 'work', '--yes', '--minutes', str(args.minutes)]
     command += (['--model', args.model] if args.model else []) + (['--stop-when-empty'] if args.stop_when_empty else [])
-    workers = [subprocess.Popen(command, env=dict(os.environ, CONTRIBUTE_SLOT=str(slot), CONTRIBUTE_HOME=str(HOME), PYTHONIOENCODING='utf-8'),
+    workers = [subprocess.Popen(command + (['--task', args.task] if args.task and slot == 1 else []), env=dict(os.environ, CONTRIBUTE_SLOT=str(slot), CONTRIBUTE_HOME=str(HOME), PYTHONIOENCODING='utf-8'),
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for slot in range(1, count + 1)]
 
     def relay(slot, worker):
@@ -742,6 +769,49 @@ def crew(args, count):
         for worker in workers:
             worker.terminate()
         raise
+
+
+def obey(args, me, have, has):
+    """Work the way the person's contributions page says, until this window is closed.
+
+    The page has the switches: take tasks by itself or only the picked ones, and pause. This loop asks for a task,
+    does it, and asks again. When the page says wait, it asks again a minute later.
+    """
+    page = '%s/progress/contributions.html' % SITE
+    print('\nThis computer is now a helper for the project. Leave this window open.'
+          '\nChoose what it does on your page: %s\nTo stop, close this window or press Ctrl+C.' % page)
+    webbrowser.open(page)
+    args.yes, failed = True, 0
+    while True:
+        result = one(args, me, have, has)
+        if result == 'done':
+            failed = 0
+        elif result == 'failed':
+            # After three failures in a row the AI has likely reached its own usage limit, so the helper rests.
+            failed += 1
+            if failed % 3 == 0:
+                print('Three tasks in a row did not work out. Your AI may have reached its own usage limit. Trying again in 60 minutes.')
+                time.sleep(3600)
+        elif result == 'full':
+            print('It starts again when the new week begins, on Monday.')
+            time.sleep(3600)
+        else:
+            time.sleep(ASK if result == 'wait' else WAIT)
+
+
+def pick(me, have, has):
+    """List the waiting tasks that suit this computer and let the person pick the first one. Returns its ID, or nothing."""
+    status, found = call('POST', 'choices', me['token'], {'tools': list(have), 'hardware': has})
+    tasks, more = (found['tasks'], int(found['waiting']) - len(found['tasks'])) if status == 200 else ([], 0)
+    if len(tasks) < 2:
+        return ''
+    print('\nTasks waiting that suit this computer:')
+    for number, task in enumerate(tasks, 1):
+        print('  %s. %s' % (number, task['title']))
+    if more > 0:
+        print('  and %s more' % more)
+    typed = input('Type a number to pick one, or press Enter to take the first: ').strip()
+    return tasks[int(typed) - 1]['id'] if typed.isdigit() and 0 < int(typed) <= len(tasks) else ''
 
 
 def run(args):
@@ -764,6 +834,18 @@ def run(args):
     if args.command == 'choose':
         print('Saved. Start working with: python contribute.py')
         return
+    if args.command == 'start':
+        return obey(args, me, have, has)
+    if sys.stdin.isatty() and not args.yes and not SLOT:
+        if not args.task:
+            args.task = pick(me, have, has)
+        if not forever and args.tasks == 1:
+            print('\nHow long should it help?\n  1. One task, then stop'
+                  '\n  2. Keep going, one task after another, until your weekly budget is used or you stop it')
+            if input('Type 1 or 2 [1]: ').strip() == '2':
+                forever = args.yes = True
+                args.command = 'work'
+                print('Tasks now start one after another without asking. To stop, press Ctrl+C or close this window.')
     team = 1
     if forever and not SLOT:
         # The number set on the command line or the website wins. Left on automatic, the script uses what the computer suits.
@@ -776,16 +858,25 @@ def run(args):
         args.yes = True
     if team > 1:
         return crew(args, team)
-    count = 0
+    count = failed = 0
     while forever or count < args.tasks:
         result = one(args, me, have, has)
-        if result == 'none' and forever and not args.stop_when_empty:
+        if result in ('none', 'wait') and forever and not args.stop_when_empty:
             print('Checking again in %s minutes. Press Ctrl+C to stop.' % (WAIT // 60))
             time.sleep(WAIT)
             continue
+        if result == 'failed' and forever:
+            # One task that did not work out does not end a long run. After three in a row the AI has likely
+            # reached its own usage limit, so the script rests for an hour and tries again.
+            failed += 1
+            if failed % 3 == 0:
+                print('Three tasks in a row did not work out. Your AI may have reached its own usage limit.'
+                      '\nTrying again in 60 minutes. Press Ctrl+C to stop.')
+                time.sleep(3600)
+            continue
         if result != 'done':
             break
-        count += 1
+        count, failed = count + 1, 0
     if count:
         print('\nSee what you gave: python contribute.py page')
 
@@ -840,14 +931,15 @@ def page(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', nargs='?', default='run', choices=['run', 'work', 'check', 'choose', 'status', 'page'])
+    parser.add_argument('command', nargs='?', default='run', choices=['run', 'start', 'work', 'check', 'choose', 'status', 'page'])
     parser.add_argument('--key', help='the key that links this computer to your account, from Connect this computer on your contributions page; needed on first use')
     parser.add_argument('--tool', action='append', choices=list(TOOLS), help='which AI may work; give it twice for both')
     parser.add_argument('--weekly-tokens', type=int, help='most tokens to give each week')
-    parser.add_argument('--weekly-usd', type=float, help='most US dollars to give each week, counted at API prices')
+    parser.add_argument('--weekly-usd', type=float, help='most US dollars to give each week, counted at list prices')
     parser.add_argument('--no-limit', action='store_true', help='no weekly budget')
     parser.add_argument('--send', choices=['direct', 'git'], help='direct: no git needed, files are downloaded and work goes to the project server; git: keep a git copy and also push a branch')
     parser.add_argument('--tasks', type=int, default=1, help='how many tasks to do in this run')
+    parser.add_argument('--task', default='', help='the ID of the task to start with; the list the script shows sets this for you')
     parser.add_argument('--agents', type=int, help='with work: how many agents work side by side; 0 lets the script decide from this computer')
     parser.add_argument('--stop-when-empty', action='store_true', help='with work: stop when no task is waiting, instead of checking again')
     parser.add_argument('--model', help='model for the agent, in place of Claude Sonnet or GPT Astra')

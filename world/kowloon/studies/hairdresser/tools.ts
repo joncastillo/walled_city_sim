@@ -1,6 +1,7 @@
 import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
+import { clipper, comb, combFinish, handMirror } from '../../../../components/props/barber-tools'
 
 // The barber's own kit, left where the last customer finished. All small, all loose.
 export function barberTools(room: T.Group, x: number, top: number, r: () => number) {
@@ -24,33 +25,23 @@ export function barberTools(room: T.Group, x: number, top: number, r: () => numb
     scissors.add(ring)
   }
   rod(scissors, [.0, -.003, 0], [.0, .004, 0], .005, steel, 10)
-  put(scissors, [x + .02, top + .005, -.98], .55)
+  put(scissors, [x + .02, top + .005, -.945], .55)
 
   said('shop-scissors')
   // Two combs and a clipper with its cord.
-  for (const [i, z] of [[0, .24], [1, .29]] as const) {
-    const comb = new T.Group()
-    box(comb, [0, 0, 0], [.14, .004, .03], black)
-    for (let k = 0; k < 24; k++) box(comb, [-.066 + k * .0056, 0, -.0225], [.0016, .003, .014], black)
-    if (!i) comb.name = 'salon-comb'
-    put(comb, [x + .03 - i * .03, top + .003, z], .3 + i * .5)
+  for (const [i, z] of [[0, .52], [1, .585]] as const) {
+    const one = comb(combFinish(i ? 'tortoise' : 'black'), .175 - i * .02, .032 + i * .006)
+    if (!i) one.name = 'salon-comb'
+    put(one, [x + .02 - i * .02, top, z], .12 - i * .3)
   }
   said('shop-combs')
-  const clipper = new T.Group()
-  box(clipper, [0, .022, 0], [.13, .042, .05], black)
-  box(clipper, [.08, .02, 0], [.035, .03, .048], steel)
-  for (let k = 0; k < 9; k++) box(clipper, [.1, .019, -.02 + k * .005], [.004, .012, .002], black)
-  rod(clipper, [-.065, .03, 0], [-.07, .03, 0], .006, red, 10)
-  wire(clipper, [[-.07, .03, 0], [-.14, .008, .04], [-.2, .004, .02], [-.26, .004, .07], [-.3, .004, .05]], .004, '#1c1b19')
-  put(clipper, [x - .01, .606, -1.08], 2.6)
+  // It lies between the radio and the scissors, its flex hanging over the front edge.
+  put(clipper(), [x + .09, top, -1.068], 3.25)
+  wire(room, [[x + .179, top + .02, -1.078], [x + .19, top - .03, -1.08], [x + .178, top - .2, -1.072], [x + .172, top - .32, -1.04]], .0038, '#1c1b19')
 
   said('shop-clippers')
   // A hand mirror face down and a cut-throat razor beside its strop.
-  const hand = new T.Group()
-  rod(hand, [0, 0, 0], [0, .007, 0], .062, steel, 28)
-  rod(hand, [0, .007, 0], [0, .0085, 0], .056, black, 28)
-  box(hand, [0, .003, .105], [.022, .008, .09], wood)
-  put(hand, [x + .02, .606 + .004, .46], -.3)
+  put(handMirror(), [x - .035, top, .79], Math.PI / 2 - .25)
   said('shop-hand-mirror')
   const razor = new T.Group()
   box(razor, [0, .006, 0], [.085, .012, .012], wood)

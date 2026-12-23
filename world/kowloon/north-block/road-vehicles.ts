@@ -3,7 +3,7 @@ import { carton } from '../../../components/props/carton'
 import { doubleDecker } from '../../../components/vehicles/double-decker'
 import { taxi } from '../../../components/vehicles/taxi'
 import { canvasMap } from '../../../materials/canvas-map'
-import { motorbike } from './furniture'
+import { motorbike } from '../../../components/vehicles/motorbike'
 import { weather } from './road-grime'
 import { road } from './road-plan'
 import { fittings, glass, kit, lorry, paint, rubber, sill, std, steel, trim, van } from './vehicles'
@@ -98,6 +98,18 @@ export function boxLorry(color = '#c7cdd0') {
   k.box(trim, -4.16, 1.3, 0, .05, 1.8, 1.8)
   fittings(k, 5.84, 0, 1.5)
   return k.g
+}
+
+// The red lorry of the 1980s road photograph (P06): a board across the cab roof with two white characters. The
+// characters in the photograph cannot be read, so these two are invented.
+export function redLorry() {
+  const g = boxLorry('#b3352a')
+  const board = lettered(512, 160, '#b3352a', c => { c.fillStyle = '#f2ede0'; c.font = '700 124px "SignBrushEstate", "KaiTi", serif'; c.textAlign = 'center'; c.fillText('\u{9806}', 140, 124); c.fillText('\u{767c}', 372, 124) }, 57)
+  const head = new T.Mesh(new T.BoxGeometry(.05, .5, 1.6), board)
+  head.position.set(-4.95, 2.56, 0)
+  g.add(head)
+  for (const s of [-1, 1]) { const stay = new T.Mesh(new T.BoxGeometry(.04, .14, .04), steel); stay.position.set(-4.9, 2.36, s * .7); g.add(stay) }
+  return g
 }
 
 // The drop-side lorry with timber stakes and a tarpaulin tilt over its load, as parked beside the pavement tables.
@@ -216,6 +228,7 @@ export function roadVehicles(root: T.Group, blockers: Block[], low: boolean) {
     park(car('#b9b29c'), 'road-saloon-beige', 30, 3, 4.4, 1.7)
     park(van('#d7d9d2'), 'road-van-far', 39.5, 3, 4.1, 1.8)
     park(car('#7a2a22', true), 'road-hatchback-red', -6, 3, 3.7, 1.7)
+    park(redLorry(), 'road-red-lorry', 21.5, 3, 5.9, 2.1)
   }
   const stop = busStop()
   stop.position.set(-16, .09, road.farKerb - .7)

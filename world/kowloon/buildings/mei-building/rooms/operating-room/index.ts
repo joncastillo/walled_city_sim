@@ -24,7 +24,7 @@ export const operatingRoom: Fitting = {
     ['tubelight', 1.8, 1.5, 'n', 0, 0],
     ['tubelight', 1.8, 4.2, 'n', 0, 0],
     ['surgeon', 0.68, 3.0, 'w', 0.4, 0.4],
-    ['nurse', 0.68, 2.15, 'w', 0.4, 0.4],
+    ['nurse', 0.82, 2.45, 'w', 0.4, 0.4],
     ['patient', 1.35, 3.79, 'n', 0, 0],
   ],
 }

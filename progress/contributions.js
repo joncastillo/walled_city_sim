@@ -3,6 +3,7 @@
 import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
 import { FACES, portrait, square, stored } from './portrait.js'
+import { dashboard } from './dashboard.js'
 
 // Messages show at the top of the page, and inside the settings card while it is open.
 const say = text => { $('status').textContent = $('settings-status').textContent = text }
@@ -20,6 +21,10 @@ function picture(label, value) {
   return figure
 }
 
+// What the agent that checked a report found.
+const CHECKED = { fixed: 'An AI agent checked this and sent a fix. The fix waits for review.', right: 'An AI agent checked this and found it right. The work is queued.',
+  wrong: 'An AI agent checked this against the project sources and found it mistaken.', unsure: 'An AI agent could not tell. A person will look at it.' }
+
 // One line for each thing sent. A click opens it to show the details and pictures.
 function card(item) {
   const box = Object.assign(make('details', 'rounded border border-line'), { id: 'sent-' + item.id }), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
@@ -30,6 +35,9 @@ function card(item) {
   if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' tokens'))
   const body = make('div', 'border-t border-line p-4')
   if (item.kind === 'token') body.append(make('p', 'mt-0 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
+  // A fix that was accepted is in the game. The agent's own words follow when it left any.
+  const checked = item.triage === 'fixed' && item.state === 'accepted' ? 'An AI agent checked this and fixed it.' : CHECKED[item.triage]
+  if (checked) body.append(make('p', 'mt-0 text-sm text-muted', checked + (item.triage_note ? ' It said: ' + item.triage_note : '')))
   if (item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
   const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
   if (shots.length) {
@@ -84,12 +92,15 @@ function draw(data) {
     : 'The helper notes what your computer has when it takes its first task. Tasks that need more are not handed to you.'
 }
 
+let started = false
 async function load() {
   let data = null
   try { data = await call('mine') } catch (error) { if (error.status !== 401) say(error.message) }
   $('signin').hidden = Boolean(data)
   $('mine').hidden = !data
   if (data) draw(data)
+  // The dashboard starts once, the first time the person is known to be signed in.
+  if (data && !started) { started = true; dashboard(say) }
   // A link that ends in #settings opens the card once.
   if (data && location.hash === '#settings') {
     history.replaceState(null, '', location.pathname)
@@ -124,7 +135,7 @@ $('make-key').onclick = async () => {
   try {
     const made = await post('key', {})
     // The whole line, ready to paste, so nobody has to put the pieces together.
-    $('shown-key').value = 'python contribute.py --key ' + made.key
+    $('shown-key').value = 'python contribute.py start --key ' + made.key
     $('shown-key').hidden = $('copy-key').hidden = false
     say('Copy the line now and paste it where you run the helper. It is not shown again.')
   } catch (error) { say(error.message) }

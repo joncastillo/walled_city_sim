@@ -14,6 +14,9 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
   const nearby = nearbyObjects(scene, camera, mei, s => !!(s.id && narration.near(s.id)) || references(s).some(photos.has), 2.3,
     s => !!(s.id && narration.reads(s.id)))
   let delay = 0
+  // Milliseconds a frame for indexing large meshes near Mei ahead of her sight lines. Phones skip it: the
+  // indexes take memory, and there they are built only for meshes a sight line really reaches.
+  const aheadMs = matchMedia('(pointer:coarse)').matches ? 0 : 1.5
   return {
     narration, intersections: nearby.intersections,
     get open() { return photos.open },
@@ -24,11 +27,14 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
     },
     update(dt: number, busy = false) {
       narration.update(dt)
-      if (busy) { photos.update([]); delay = 0; return }
-      if ((delay -= dt) > 0) return
-      delay = .3
+      if (aheadMs) nearby.prepareAhead(aheadMs)
+      if (busy) { photos.update([]); delay = 0; nearby.forget(); return }
+      // A look around starts every .3 s and takes a few frames. Its answer comes on the frame it ends.
+      const due = (delay -= dt) <= 0
+      if (due) delay = .3
       camera.updateMatrixWorld()
-      const subjects = nearby.around()
+      const subjects = nearby.around(due)
+      if (!subjects) return
       photos.update([...standing(mei.position), ...subjects.flatMap(references)])
       // Mei's introduction comes before anything nearby. Like every near line it is heard once; ?fresh repeats it.
       narration.approach(['intro-demolition', ...subjects.flatMap(s => s.id ? [s.id] : [])])

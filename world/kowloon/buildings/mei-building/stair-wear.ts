@@ -1,6 +1,7 @@
 // The wear that sets the 2/F and 3/F stair apart from the 1/F flight whose parts they share.
 import * as T from 'three'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
+import { paint, type Painting } from '../../../../components/architecture/b1-parts/paint-skin'
 
 // Red enamel rubbed through on the crown where hands slide: brown primer round dark polished steel, chips on the
 // shoulders, and a dull film of hand grime that breaks up the gloss.
@@ -80,12 +81,26 @@ const wall = (low: number) => `
   }
 `
 
+// The cheek's render broken through to brick in a few ragged patches.
+const broken: Painting = { picture: 'stairrender', span: .55, mix: 1, mode: 'colour',
+  where: 'smoothstep(.565, .575, wFbm(wearAt * 4.3 + 17.) + (wFbm(wearAt * 23.) - .5) * .09)' }
+// Pictures laid on the stair parts of 2/F and 3/F.
+const pictures: Record<string, Painting> = {
+  cheek: broken,
+  treads: { picture: 'stairtread', span: 1.1, mix: .8 },
+  soffit: { picture: 'stairsoffit', span: 1.7, mix: .6, mode: 'shade' },
+}
+
 // Per floor, the parts given wear.
-const skins: Record<number, Record<string, string>> = { 2: { rail, soffit, treads: treads(5.6), wall: wall(5.6) } }
+const skins: Record<number, Record<string, string>> = {
+  2: { rail, soffit, treads: treads(5.6), wall: wall(5.6) },
+  3: { rail, soffit, treads: treads(8.32), wall: wall(8.32) },
+}
 
 export function dressUpper(part: T.Object3D, name: string, n: number) {
   const skin = skins[n]?.[name]
-  if (skin) weather(part, name, skin)
+  if (skin) weather(part, name + n, skin)
+  if (skins[n] && pictures[name]) paint(part, pictures[name])
 }
 
 /** Weathers the finishes of the walls that close the stair well on floor n. */

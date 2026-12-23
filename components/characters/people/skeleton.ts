@@ -68,7 +68,7 @@ const aim = new T.Vector3(), hand = new T.Vector3(), elbow = new T.Vector3(), po
 const twist = new T.Quaternion()
 
 // Place a palm at a point in the torso's parent space by bending the shoulder and elbow.
-export function reach(bones: Bones, side: Side, target: T.Vector3) {
+export function reach(bones: Bones, side: Side, target: T.Vector3, out?: T.Vector3) {
   const arm = bones[`arm${side}`], fore = bones[`elbow${side}`]
   const a = fore.position.length(), b = bones[`hand${side}`].position.length() + .07
   arm.parent!.worldToLocal(aim.copy(target)).sub(arm.position)
@@ -77,9 +77,11 @@ export function reach(bones: Bones, side: Side, target: T.Vector3) {
   aim.normalize()
   hand.set(0, -a - b * Math.cos(bend), -b * Math.sin(bend)).normalize()
   arm.quaternion.setFromUnitVectors(hand, aim)
-  // Let the elbow hang low and slightly outside.
+  // Let the elbow hang low and slightly outside, unless the pose says where it goes.
   elbow.copy(down).applyQuaternion(arm.quaternion).projectOnPlane(aim).normalize()
-  pole.set(side === 'L' ? -.45 : .45, -1, .25).projectOnPlane(aim).normalize()
+  if (out) pole.copy(out)
+  else pole.set(side === 'L' ? -.45 : .45, -1, .25)
+  pole.projectOnPlane(aim).normalize()
   const angle = Math.atan2(axis.crossVectors(elbow, pole).dot(aim), elbow.dot(pole))
   arm.quaternion.premultiply(twist.setFromAxisAngle(aim, angle))
   fore.rotation.set(bend, 0, 0)

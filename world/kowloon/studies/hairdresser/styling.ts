@@ -5,6 +5,7 @@ import { layout } from './layout'
 import cardsUrl from './style-cards.webp?url'
 import { nickel } from './chair'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { hairCurler } from '../../../../components/props/hair-curler'
 
 function rollers(g: T.Group) {
   const x = -layout.depth + .19
@@ -21,13 +22,11 @@ function rollers(g: T.Group) {
     const radius = upper ? .077 : .085
     const cx = x + radius * Math.cos(a), cz = z + radius * Math.sin(a)
     const skew = a + .46 * (rng() - .5)
-    const dx = -.035 * Math.sin(skew), dz = .035 * Math.cos(skew)
     const y = upper ? .952 : .915
-    const lift = upper ? .002 + .004 * rng() : .001
-    rod(g, [cx - dx, y - lift, cz - dz], [cx + dx, y + lift, cz + dz],
-      .019, ['#aa251a', '#c68b65', '#502822'][i % 3], 12)
-    rod(g, [cx - dx * 1.02, y - lift * 1.02, cz - dz * 1.02],
-      [cx + dx * 1.02, y + lift * 1.02, cz + dz * 1.02], .013, '#37201a', 12)
+    const curler = hairCurler(['#aa251a', '#c68b65', '#8a4a3c'][i % 3], .072, upper ? .017 : .019)
+    curler.position.set(cx, y, cz)
+    curler.rotation.set(0, Math.PI / 2 - skew + Math.PI / 2, (rng() - .5) * (upper ? .16 : .05))
+    g.add(curler)
   }
 }
 

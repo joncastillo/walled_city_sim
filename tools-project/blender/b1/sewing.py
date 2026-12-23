@@ -34,17 +34,24 @@ def rail():
         tube([(x, 2.495, .24), (x, 2.52, .24)], .034, rust, 10)
         tube([(x - .02, 2.05, .24), (x + .02, 2.05, .24)], .022, rust, 10)
     r = random.Random(41)
-    work = [('shirt', 'white', .62), ('shirt', 'stripe', .6), ('dress', 'floral', .86), ('trousers', 'khaki', 0), ('shirt', 'check', .64),
-            ('dress', 'sage', .8), ('trousers', 'denim', 0), ('shirt', 'ochre', .58), ('dress', 'floralblue', .9)]
+    # Fewer pieces with more air between them, so each shows its front and not only a narrow edge.
+    work = [('shirt', 'white', .62), ('dress', 'floral', .9), ('shirt', 'check', .66), ('trousers', 'denim', .7),
+            ('dress', 'sage', .76), ('shirt', 'stripe', .56), ('dress', 'floralblue', .86)]
     for i, (kind, fabric, long) in enumerate(work):
-        x = -.64 + i * .16 + r.uniform(-.015, .015)
-        g = Garment(x, 2.05, .24, .72 + r.uniform(-.1, .1), 20 + i)
+        x = -.63 + i * .208 + r.uniform(-.014, .014)
+        # Swung towards the room's middle; the rail at the far end is mirrored (components/household/sewing).
+        g = Garment(x, 2.05, .24, -.55 + r.uniform(-.08, .09), 20 + i, full=1.3, hem=.0085)
         if kind == 'shirt':
             g.shirt(cloth(fabric), long, pocket=i % 2 == 0)
         elif kind == 'dress':
             g.dress(cloth(fabric), long)
         else:
-            g.trousers(cloth(fabric))
+            g.trousers(cloth(fabric), long)
+        if i in (1, 4):  # a ticket with the customer's name, tied at the neck
+            ticket = plain('paper-ticket', '#d9cfae', .9)
+            top, low = g.p(.02, -.075, .05), g.p(.05, -.19, .085)
+            tube([top, low], .0012, plain('cotton-string', '#8a7a58', .9), 4)
+            sheet([[g.p(.03, -.19, .085), g.p(.075, -.19, .085)], [g.p(.032, -.255, .09), g.p(.077, -.255, .09)]], ticket)
 
 
 # ---- Folded and rolled cloth ----
@@ -151,25 +158,65 @@ def roll(a, b, radius, finish, r, tail=False, bow=0.0):
         sheet([low, [(p[0], p[1] - .06, p[2] + .012) for p in low], [(p[0] + .008, p[1] - r.uniform(.1, .17), p[2] + .004) for p in low]], finish)
 
 
+def stock(x0, z, r):
+    """One bay's rolls: a floor row of unlike sizes, then others nestling in the gaps. Returns (x, y, radius)."""
+    big = r.choice((.085, .06, .043))
+    row, x = [], x0 - .205
+    while True:
+        s = big * r.uniform(.6, 1.08)
+        if x + 2 * s > x0 + .21:
+            break
+        row.append((x + s, z + s, s))
+        x += 2 * s + r.uniform(.001, .008)
+    done = list(row)
+    for level in range(2 if big < .06 else 1):
+        above = []
+        for (ax, ay, ar), (bx, by, br) in zip(row, row[1:]):
+            s = big * r.uniform(.55, .9)
+            p, q, d = ar + s, br + s, math.hypot(bx - ax, by - ay)
+            if d >= p + q or r.random() < .22:
+                continue
+            along = (p * p - q * q + d * d) / (2 * d)
+            off = math.sqrt(max(0, p * p - along * along))
+            cx = ax + (bx - ax) / d * along - (by - ay) / d * off
+            cy = ay + (by - ay) / d * along + (bx - ax) / d * off
+            if cy + s < z + .43 and all(math.hypot(cx - u, cy - v) > s + w - .006 for u, v, w in done + above):
+                above.append((cx, cy, s))
+        done += above
+        row = above
+    return done
+
+
 def boltshelf():
     r = random.Random(23)
     for x in (-.45, 0, .45):
         plank(x, .98, .2, .028, 1.96, .4, timber('wood-dark', '#432c1c'))
+    twine = plain('cotton-string', '#8a7a58', .9)
     for k, z in enumerate((.05, .52, .99, 1.46, 1.94)):
         plank(0, z, .2, .93, .024, .4, timber())
         if k == 4:
             break
-        for x0 in (-.225, .225):
-            y, rad = z + .012, .06
-            for layer in range(r.randint(2, 3)):
-                count = 3 if layer % 2 == 0 else 2
-                for i in range(count):
-                    if layer and r.random() < .15:
-                        continue
-                    x = x0 + (i - (count - 1) / 2) * .128 + r.uniform(-.004, .004)
-                    s = rad * r.uniform(.9, 1.03)
-                    roll((x, y + s, .025), (x + r.uniform(-.008, .008), y + s, r.uniform(.36, .42)), s, cloth(r.choice(FABRICS)), r, layer == 0 and r.random() < .18)
-                y += rad * 1.78
+        for side, x0 in enumerate((-.225, .225)):
+            if (k, side) in ((1, 0), (2, 1)):  # bolts wound flat on boards, laid unevenly
+                y = z + .012
+                for i in range(r.randint(5, 7)):
+                    h = r.uniform(.032, .056)
+                    folded(x0 + r.uniform(-.02, .02), y, .02, r.uniform(.34, .44), r.uniform(.3, .39), h, cloth(r.choice(FABRICS)), r, r.uniform(-.09, .09))
+                    y += h + .002
+                continue
+            for i, (x, y, s) in enumerate(stock(x0, z + .012, r)):
+                front = r.uniform(.34, .455)
+                wrapped = (k, side, i) in ((0, 1, 0), (3, 0, 1))  # still in the mill's brown paper
+                roll((x, y, .025), (x + r.uniform(-.014, .014), y, front), s, plain('paper-wrap', '#8c6f4a', .9) if wrapped else cloth(r.choice(FABRICS)), r,
+                     y < z + .012 + s * 1.05 and r.random() < .2)
+                if wrapped:
+                    for t in (.3, .72):
+                        tube([(x + math.cos(TAU * j / 16) * s * 1.07, y + math.sin(TAU * j / 16) * s * 1.07, front * t) for j in range(17)], .002, twine, 4)
+                elif r.random() < .16:  # a price ticket hung from the card tube
+                    tx, ty = x + r.uniform(-.02, .02), y - s - r.uniform(.01, .04)
+                    tube([(x, y, front + .008), (tx, ty + .03, front + .022)], .0009, twine, 3)
+                    plank(tx, ty, front + .022, .034, .05, .002, plain('paper-ticket', '#d9cfae', .9))
+                    plank(tx, ty - .002, front + .0236, .022, .004, .001, plain('paper-inkmark', '#3a2a24', .9))
 
 
 def leanbolts():

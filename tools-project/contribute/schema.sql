@@ -6,20 +6,27 @@
 -- nick is the name others see. It is not the username, and the person changes it in their settings.
 -- avatar is the picture others see: face:SEED for a chosen cartoon, a stored file name for the person's own picture,
 -- or empty for the cartoon made from their record. avatar_new is an uploaded picture that waits for the owner.
+-- mode says how the helper takes tasks: auto, or manual for only the tasks picked on the page. paused stops it.
+-- seen is when the helper last asked for a task or reported a step.
 CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
   token_hash TEXT NOT NULL UNIQUE, weekly_cap INTEGER NOT NULL DEFAULT 0, tools TEXT NOT NULL DEFAULT '',
   blocked INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}',
   weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT, agents INTEGER NOT NULL DEFAULT 0, user_id INTEGER,
-  nick TEXT, avatar TEXT NOT NULL DEFAULT '', avatar_new TEXT);
+  nick TEXT, avatar TEXT NOT NULL DEFAULT '', avatar_new TEXT,
+  mode TEXT NOT NULL DEFAULT 'auto', paused INTEGER NOT NULL DEFAULT 0, seen TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
 -- previous is an image address from before the work. needs is any, claude or codex.
 -- step is what the contributor's computer is doing with the task now (see STEPS in api.js), and step_at when that began.
+-- wanted is the contributor who picked the task on their page, at wanted_at. The pick lapses after half an hour.
+-- note is the visitor's report this task checks, and fixes is the report this task repairs. tries counts the agents that handed it back as failed. After three it is stuck.
 -- requires holds the least a computer must have: {"ram":16,"vram":8,"disk":20,"programs":["blender"]}, sizes in gigabytes.
 CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief TEXT NOT NULL,
   needs TEXT NOT NULL DEFAULT 'any', previous TEXT, state TEXT NOT NULL DEFAULT 'open',
   contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL,
-  requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0, step TEXT, step_at TEXT);
+  requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0, step TEXT, step_at TEXT,
+  note TEXT, tries INTEGER NOT NULL DEFAULT 0, wanted TEXT, wanted_at TEXT, fixes TEXT);
+CREATE INDEX IF NOT EXISTS tasks_note ON tasks(note) WHERE note IS NOT NULL;
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
 -- Agents the owner runs outside the queue report in here every few minutes, so the game can say how many are at work.
 -- doing is what the source says it is working on, done whether that is finished, and at when that last changed.
@@ -34,12 +41,14 @@ CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT N
 -- A note has a category: bug, scene or dialog. A scene note has a basis: lived, visited or researched.
 -- place is the name of the spot. x, y, z are metres in the game world and facing is degrees, from where Mei stood.
 -- tx, ty, tz is the point the person clicked to show the thing they mean, and target is that thing's name.
+-- triage is the verdict of the agent that checked a note: fixed, right, wrong or unsure. triage_note is its reason.
+-- filed is the report's task in the project's scene database, and filed_state is open or done.
 CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT NOT NULL REFERENCES contributors,
   kind TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', at TEXT NOT NULL, task TEXT REFERENCES tasks,
   model TEXT, tokens INTEGER NOT NULL DEFAULT 0, cents INTEGER NOT NULL DEFAULT 0, text TEXT, place TEXT, basis TEXT, source TEXT, link TEXT,
   image TEXT, previous TEXT, current TEXT, completed TEXT, reviewed TEXT, private INTEGER NOT NULL DEFAULT 0, anonymize INTEGER NOT NULL DEFAULT 0, patch TEXT,
   category TEXT, x REAL, y REAL, z REAL, facing REAL, cost REAL NOT NULL DEFAULT 0, base TEXT,
-  tx REAL, ty REAL, tz REAL, target TEXT);
+  tx REAL, ty REAL, tz REAL, target TEXT, triage TEXT, triage_note TEXT, triage_at TEXT, filed TEXT, filed_state TEXT);
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);
 
@@ -54,6 +63,11 @@ CREATE TABLE IF NOT EXISTS limits(key TEXT PRIMARY KEY, n INTEGER NOT NULL);
 -- What a contributor bought with coins. look on the contributor says what is worn. See shop.js.
 CREATE TABLE IF NOT EXISTS owned(contributor TEXT NOT NULL REFERENCES contributors, item TEXT NOT NULL, price INTEGER NOT NULL,
   at TEXT NOT NULL, PRIMARY KEY(contributor, item));
+
+-- Pictures on the work board that a person marked as a bad generation. shot is the picture's content name
+-- and what says which object and try it shows.
+CREATE TABLE IF NOT EXISTS flags(shot TEXT NOT NULL, contributor TEXT NOT NULL REFERENCES contributors, at TEXT NOT NULL, what TEXT,
+  PRIMARY KEY(shot, contributor));
 
 -- Messages between contributors. The owner hides a message by setting hidden.
 CREATE TABLE IF NOT EXISTS chat(id TEXT PRIMARY KEY, contributor TEXT NOT NULL REFERENCES contributors, at TEXT NOT NULL,

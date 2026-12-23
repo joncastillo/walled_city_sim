@@ -476,7 +476,10 @@ def lantern():
         th = .34 + (math.pi - .68) * (1 - j / 20)
         prof.append((r * math.sin(th), r * .86 * math.cos(th)))
     # Each panel of silk bellies out between its two ribs.
-    lathe((0, y, 0), prof, silk, 96, ribs=lambda a: .965 + .05 * abs(math.sin(a * 8)) ** .7)
+    # The bulb inside burns brightest round the middle: the silk deepens toward both caps and beside every rib.
+    mats.setdefault('lampsilk', common.material('br-lampsilk', '#808080', .75, 0, picture('silk')))
+    lathe((0, y, 0), prof, mats['lampsilk'], 96, ribs=lambda a: .965 + .05 * abs(math.sin(a * 8)) ** .7,
+          grime=lambda p: .62 * min(1, abs(p[1] - y + .02) / (r * .86)) ** 1.7 + .3 * (1 - abs(math.sin(math.atan2(-p[2], p[0]) * 8))) ** 3)
     for i in range(16):
         a = math.pi * i / 8
         tube([(p * .968 * math.cos(a), y + h, -p * .968 * math.sin(a)) for p, h in prof], .0032, mat('rib', '#8a1210', .7), 5)
@@ -486,10 +489,14 @@ def lantern():
         lathe((0, base, 0), [(.084, -.024), (.092, -.022), (.092, -.017), (.0855, -.015), (.0855, .015), (.092, .017), (.092, .022), (.084, .024)], gilt, 64)
         for h in (-.0195, .0195):  # beaded rims
             tube([(.0925 * math.cos(i / 48 * TAU), base + h, .0925 * math.sin(i / 48 * TAU)) for i in range(49)], .0028, gilt, 8, False)
-        for i in range(28):  # pierced fretwork round the band
-            a, b = i / 28 * TAU, (i + 1) / 28 * TAU
-            at = lambda t, h: (.0868 * math.cos(t), base + h, .0868 * math.sin(t))
-            tube([at(a, -.013), at((a + b) / 2, .013), at(b, -.013)], .0016, gilt, 5, False)
+        for i in range(36):  # pierced fretwork: crossed strips with a stud where they meet
+            a = i / 36 * TAU
+            at = lambda t, h, q=.0868: (q * math.cos(t), base + h, q * math.sin(t))
+            for way in (1, -1):
+                tube([at(a, -.013), at(a + way * .5 / 36 * TAU, 0), at(a + way / 36 * TAU, .013)], .0009, gilt, 4, False)
+            lathe(at(a, 0, .0872), [(0, -.0028), (.0026, 0), (0, .0028)], gilt, 6)
+        for h in (-.0135, .0135):
+            tube([(.0868 * math.cos(i / 48 * TAU), base + h, .0868 * math.sin(i / 48 * TAU)) for i in range(49)], .0012, gilt, 5, False)
         lathe((0, base + s * .024, 0), [(0, -.001), (.082, -.001), (.082, .001), (0, .001)], mat('capin', '#4a1410', .8), 24)
     cord = mat('cord', '#3a1c14', .9)
     for k in (0, math.pi):
@@ -502,17 +509,23 @@ def lantern():
     lathe((0, y - .265, 0), [(0, 0), (.014, .004), (.026, .022), (.016, .04), (.008, .05), (.012, .062), (0, .07)], gilt, 16)
     lathe((0, y - .295, 0), [(.025, 0), (.022, .02), (.012, .032)], mat('knot', '#a5101c', .8), 16)
     thread, rnd = mat('thread', rough=.7, image=True), random.Random(61)
-    for i in range(190):
+    for i in range(280):
         a = i * 2.39996
-        q = .025 * math.sqrt((i + .5) / 190)
-        end = y - .46 - rnd.random() * .075 + q * .6
-        wave, phase = rnd.uniform(.002, .006), rnd.random() * TAU
+        q = .027 * math.sqrt((i + .5) / 280)
+        # Locks cling together and end in steps, the odd long thread trailing below.
+        lock = math.floor((a % TAU) / TAU * 9)
+        end = y - .46 - .022 * (1 + math.sin(lock * 2.7)) - rnd.random() * .025 - (.03 if rnd.random() < .05 else 0) + q * .6
+        wave, phase = rnd.uniform(.0015, .0045), lock * 1.9 + rnd.random() * .8
         pts = []
-        for k in range(7):
-            t = k / 6
-            out = q * (1 + .85 * math.sin(t * math.pi * .62))
+        for k in range(8):
+            t = k / 7
+            out = q * (1 + .95 * math.sin(t * math.pi * .62))
             pts.append((out * math.cos(a) + wave * math.sin(t * 7 + phase) * t, y - .29 + (end - y + .29) * t, out * math.sin(a) + wave * math.cos(t * 6 + phase) * t))
-        tube(pts, lambda t: .00125 * (1 - .5 * t), thread, 4, False)
+        deep = .6 * (1 - math.sqrt((i + .5) / 280)) + (.35 if (lock + i) % 4 == 0 else 0)
+        tube(pts, lambda t: .0012 * (1 - .45 * t), thread, 4, False,
+             grime=lambda p: deep + .3 * max(0, 1 - (y - .29 - p[1]) / .05))
+    for h in (-.3, -.3045, -.309):  # the binding wound round the head of the tassel
+        tube([(.028 * math.cos(i / 32 * TAU), y + h, .028 * math.sin(i / 32 * TAU)) for i in range(33)], .0022, gilt, 5, False)
     lathe((0, y - .308, 0), [(.027, 0), (.0285, .006), (.026, .012)], gilt, 32)
 
 
@@ -704,7 +717,7 @@ def booth(w, d, door_from, door_to, latticed):
             fold = .022 * spread * math.sin((u - .5) * 34 + math.sin(down * 5)) ** 2
             return (hx + x, hy - down * .8 - .012 * math.sin(u * 17) * down, hz + .004 + fold + .012 * math.sin(math.pi * u))
         grid(cloth, 30, 22, robe, lambda u, v: (u * .8, v * 1.7))
-        tube([cloth(.5 + .1 * math.sin(i / 20 * math.pi), i / 20) for i in range(3, 19)], .012, mat('sash', '#e8c566', .8), 6)
+        tube([cloth(.5 + .1 * math.sin(i / 20 * math.pi), i / 20) for i in range(3, 19)], .012, mat('sash', '#a9742c', .8), 6)
 
 
 # ---------------------------------------------------------------- partitions, in room coordinates
@@ -727,7 +740,7 @@ def curtain(x, z, facing, width, left):
              .0022, brass(), 4, False)
     tie = [(x + s * (.012 + .062 + .066 * math.cos(k / 20 * TAU)), 1.02 + .012 * math.sin(k / 20 * TAU * 2), z + facing * (.014 + .034 * math.sin(k / 20 * TAU)))
            for k in range(21)]
-    tube(tie, .008, mat('sash', '#e8c566', .8), 6, False)
+    tube(tie, .008, mat('sash', '#a9742c', .8), 6, False)
     tube([at(i / 24, .02) for i in range(25)], .007, mat('hem', '#4e1826', .95), 5, False)
 
 
@@ -738,8 +751,14 @@ def partitions():
     for x0, x1, z0, z1, facing, left in doors:
         mid, deep = (z0 + z1) / 2, z1 - z0 + .034
         for x, s in ((x0, 1), (x1, -1)):
-            block((x + s * .016, head / 2, mid), (.032, head, deep), dark(), .006, grime=g)
-            block((x + s * .024, head / 2, mid), (.012, head, deep + .014), wood(), .004, grime=g)
+            block((x + s * .016, head / 2, mid), (.032, head, deep), dark(), .006, .3, grime=g)
+            block((x + s * .024, head / 2, mid), (.012, head, deep + .014), wood(), .004, .3, grime=g)
+            # Planted beads along both arrises and the nails that hold them, on the passage face.
+            proud = mid + facing * (deep / 2 + .009)
+            for off in (.004, .028):
+                tube([(x + s * off, .02, proud), (x + s * off, head - .045, proud)], .0042, wood(), 8, grime=g)
+            for k in range(7):
+                lathe((x + s * .016, .14 + k * .3 + .02 * math.sin(k * 2.3 + x), proud - .003), [(0, 0), (.0046, .002), (0, .005)], iron(), 8)
         block(((x0 + x1) / 2, head - .02, mid), (x1 - x0, .04, deep), dark(), .006, along='x')
         block(((x0 + x1) / 2, head + .012, mid), (x1 - x0 + .12, .045, deep + .012), wood(), .01, along='x')
         block(((x0 + x1) / 2, .006, mid), (x1 - x0 - .06, .012, deep - .02), dark(), .003, along='x')
@@ -843,6 +862,12 @@ def folding_screen():
                            z0 + (z1 - z0) * (.2 + .45 * u) + side * (.02 + .012 * v + .008 * math.sin(u * 23) * v)), 14, 10, pm)
 
 
+def soft(*args):
+    g = Garment(*args)
+    g.soft = 1
+    return g
+
+
 def shaded(build):
     """Shaped garments from the shared module, given the vertex colours every brothel mesh carries."""
     before = set(bpy.context.scene.collection.objects)
@@ -850,6 +875,27 @@ def shaded(build):
     for o in set(bpy.context.scene.collection.objects) - before:
         if o.type == 'MESH':
             shade(o)
+            creases(o)
+
+
+def creases(o):
+    """Darken where cloth turns in on itself: a vertex lying behind the mean of its neighbours."""
+    data = o.data
+    total = [Vector() for _ in data.vertices]
+    count = [0] * len(data.vertices)
+    for e in data.edges:
+        a, b = e.vertices
+        total[a] += data.vertices[b].co
+        total[b] += data.vertices[a].co
+        count[a] += 1
+        count[b] += 1
+    colour = data.color_attributes['Col']
+    for i, v in enumerate(data.vertices):
+        if count[i] < 4:
+            continue
+        inward = (total[i] / count[i] - v.co).dot(v.normal)
+        k = max(0, min(.45, inward * 260))
+        colour.data[i].color = (1 - .6 * k, 1 - .72 * k, 1 - .78 * k, 1)
 
 
 def dresses():
@@ -860,9 +906,9 @@ def dresses():
     for x in (-.43, .43):
         block((x, 1.84, .02), (.035, .07, .035), dark(), .004)
         tube([(x, 1.84, .0), (x, 1.84, .09)], .008, dark(), 6)
-    shaded(lambda: Garment(-.29, 1.84, .09, .3, 1, .012).dress(garments.cloth('floral'), .92))
-    shaded(lambda: Garment(.01, 1.84, .09, .36, 4, .012).vest(garments.cloth('rose'), .66))
-    shaded(lambda: Garment(.3, 1.84, .09, .28, 7, .012).dress(garments.cloth('ochre'), .86))
+    shaded(lambda: soft(-.29, 1.84, .09, .3, 1, .012).dress(garments.cloth('floral'), .92))
+    shaded(lambda: soft(.01, 1.84, .09, .36, 4, .012).vest(garments.cloth('rose'), .66))
+    shaded(lambda: soft(.3, 1.84, .09, .28, 7, .012).dress(garments.cloth('ochre'), .86))
 
 
 def coat():
@@ -894,10 +940,28 @@ def washstand():
     towel = mat('towel', rough=1, image=True)
 
     def hang(u, v):
+        # Measured along the cloth from the crown of the rail: half a turn round it, then straight down, the
+        # weight drawing the sides into two soft folds.
         s = v * 2 - 1
-        drop = abs(s) * (.34 if s > 0 else .22)
-        return (-.15 + u * .2 + .005 * math.sin(drop * 17), .911 - max(0, drop - .012), .09 + math.copysign(min(.012, abs(s) * .12), s) + .006 * math.sin(u * 19) * min(1, drop * 8))
-    grid(hang, 16, 40, towel, lambda u, v: (u * .6, v * 1.4))
+        along = abs(s) * (.34 if s > 0 else .22)
+        r, side = .0122, 1 if s > 0 else -1
+        arc = r * math.pi / 2
+        out, y = (r * math.sin(along / r), .9 + r * math.cos(along / r)) if along < arc else (r, .9 - (along - arc))
+        slack = min(1, max(0, along - arc) * 9)
+        fold = slack * (.009 * math.sin(u * 13 + side) + .004 * math.sin(u * 29 + along * 11))
+        x = -.15 + u * .2 + (u - .5) * -.026 * slack + .006 * math.sin(along * 17) * slack
+        return (x, y, .09 + side * out + fold)
+    grid(hang, 24, 60, towel, lambda u, v: (u * .6, v * 1.4), thick=.003)
+    for side, long in ((1, .34), (-1, .22)):  # a woven band above each hem and the fringe below it
+        v = lambda d: .5 + side * d / long / 2
+        for d in (long - .036, long - .026):
+            tube([hang(i / 24, v(d)) for i in range(25)], .0022, mat('rim'), 5, False)
+        for i in range(34):
+            x, y, z = hang(i / 33, v(long))
+            tube([(x, y, z), (x + .003 * math.sin(i * 2.3), y - .019 - .006 * math.sin(i * 1.7), z + .003 * math.sin(i * 3.1))], .0009, towel, 3, False)
+    for x in (-.22, .22):  # collars where the rail is let into the posts
+        for y in (.9, .69, .3):
+            lathe((x, y - .014, .092 + (.93 - y) * .0107), [(.0175, 0), (.0225, .006), (.0225, .022), (.0175, .028)], wood(), 12)
     lathe((-.08, .309, .24), [(0, 0), (.06, 0), (.085, .05), (.08, .14), (.045, .19), (.05, .23), (.042, .23), (.038, .19), (0, .15)], enamel, 24)
     tube([(.0, .46, .24), (.045, .45, .24), (.04, .38, .24), (-.005, .37, .24)], .008, mat('rim'), 6)
 
@@ -987,12 +1051,45 @@ def hung_bags():
         tube([(x + .008 * math.cos(i / 12 * TAU), 1.366 + .008 * math.sin(i / 12 * TAU), .09) for i in range(13)], .0018, gilt, 6, False)
     lathe((-.24, 1.281, .104), [(0, 0), (.011, .002), (.009, .006), (0, .008)], gilt, 20)
     block((-.24, 1.281, .114), (.006, .02, .006), gilt, .002)
-    # a cloth bundle knotted over its nail
-    lathe((.02, 1.34, .085), [(0, 0), (.07, .012), (.11, .06), (.105, .13), (.065, .19), (.022, .24), (.016, .262)], canvas, 20,
-          ribs=lambda a: 1 + .07 * math.sin(a * 5) + .04 * math.sin(a * 9))
-    lathe((.02, 1.585, .085), [(0, 0), (.022, .006), (.028, .022), (.018, .04), (0, .046)], canvas, 12, ribs=lambda a: 1 + .2 * math.sin(a * 3))
+    # a cloth bundle knotted over its nail: the things inside push it out unevenly, it sags to the low side,
+    # lies flat against the wall behind and gathers into deep creases that run up into the knot
+    ring = [(.0, 0), (.008, .05), (.03, .087), (.07, .113), (.12, .108), (.17, .083), (.212, .048), (.245, .022), (.262, .015)]
+
+    def shape(v):
+        k = min(len(ring) - 2, int(v * (len(ring) - 1)))
+        t = v * (len(ring) - 1) - k
+        p0, p1, p2, p3 = (ring[max(0, min(len(ring) - 1, k + i))] for i in (-1, 0, 1, 2))
+        return [.5 * (2 * p1[n] + (p2[n] - p0[n]) * t + (2 * p0[n] - 5 * p1[n] + 4 * p2[n] - p3[n]) * t * t
+                      + (3 * p1[n] - p0[n] - 3 * p2[n] + p3[n]) * t ** 3) for n in (0, 1)]
+
+    def crease(a, v):
+        # sharp valleys, broad backs; the gathers deepen toward the neck
+        wave = 1 - 2 * abs(math.sin(a * 4.5 + 1.7 * math.sin(a * 2 + v * 3) + v * 1.4)) ** .5
+        return wave * (.075 + .24 * max(0, min(1, v)) ** 2.2)
+
+    def bundle(u, v):
+        a = math.pi + TAU * u
+        h, r = shape(v)
+        lump = noise.noise(Vector((math.sin(a) * 1.7, math.cos(a) * 1.7, v * 3.3))) * .34 + noise.noise(Vector((math.sin(a) * 5, math.cos(a) * 5, v * 11))) * .09
+        r = max(0, r) * (1 + lump * math.sin(math.pi * v) ** .6 - crease(a, v))
+        x = .02 + r * math.sin(a) * 1.03 - .016 * math.sin(math.pi * v) * (1 - v)
+        z = .08 + r * math.cos(a) * (.74 if math.cos(a) > 0 else .6)
+        sag = -.012 * math.sin(a - .9) * (1 - v) ** 2
+        return (x, 1.34 + h + sag, max(.006, z))
+    grid(bundle, 96, 40, canvas, grime=lambda q: max(0, -crease(math.atan2(q[0] - .02, (q[2] - .08) / .7), (q[1] - 1.34) / .26)) * 4.5 + .35 * max(0, 1 - (q[1] - 1.34) / .08))
+    lathe((.02, 1.588, .08), [(0, 0), (.02, .004), (.031, .018), (.024, .036), (.01, .046), (0, .047)], canvas, 32,
+          ribs=lambda a: 1 + .22 * math.sin(a * 2 + .6) + .08 * math.sin(a * 5))
     for s in (-1, 1):
-        tube([(.02, 1.6, .085), (.02 + s * .035, 1.66, .05), (.02, 1.71, .035)], lambda t: .014 - .007 * t, canvas, 8)
+        # the loop over the nail, then a loose corner of the cloth flopping out of the knot
+        tube([(.02, 1.62, .08), (.02 + s * .03, 1.655, .055), (.02 + s * .022, 1.695, .038), (.02, 1.712, .034)], lambda t: .013 - .006 * t, canvas, 10)
+        long, out = (.1, .07) if s < 0 else (.066, .082)
+
+        def ear(u, v):
+            wide = .034 * math.sin(math.pi * min(1, v * .85 + .12)) * (1 - v) ** .35
+            x = .02 + s * (.012 + out * math.sin(v * 1.9)) + (u - .5) * wide * .8 * s
+            y = 1.61 + .026 * math.sin(math.pi * v) - long * v * v - (u - .5) * wide * 1.3
+            return (x, y, .112 + .016 * math.sin(math.pi * v) + .007 * math.sin(u * 7 + v * 4))
+        grid(ear, 8, 14, canvas, thick=.003)
     # a knotted string bag of oranges
     centres = [(.242, 1.255, .08), (.302, 1.262, .092), (.27, 1.312, .07)]
     for i in range(10):

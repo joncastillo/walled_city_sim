@@ -5,6 +5,7 @@ import { entities } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
 import { configureTextures, startsLow, tier, lightGraphics, paintLimit } from '../engine/quality'
 import { releaseGeometry } from '../engine/release-geometry'
+import { sendToCard } from '../engine/send-all'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
@@ -186,8 +187,19 @@ export async function start() {
   }
   stream()
   if (query.has('stats')) Object.assign(window, { kowloonLoading: streaming?.info, kowloonPainted: paintedMapsInfo })
+  // A computer at High with full loading sends the scene to the graphics card on the loading screen, nearest
+  // first, so no frame of play waits for a picture, a mesh or a shader the first time it comes into view.
+  // It stops after 12 s: a card busy with other work would take minutes, and what is left goes during play
+  // as before. ?card=all takes all the time it needs and ?card=later is the old way, to compare.
+  const sendFirst = cinematic && !mode && loadMode === 'full' && !query.has('studyCapture') && query.get('card') !== 'later'
+  if (sendFirst) {
+    progress(97, 'Sending the street to the graphics card...')
+    await new Promise(resolve => setTimeout(resolve, 16))
+    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, draw, warm)
+    if (query.has('stats')) Object.assign(window, { kowloonSent: sent })
+  }
   // On phones compile the visible scene first to avoid a startup spike.
-  if (!safe && !mobile) await warm(scene)
+  else if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) {
     await prepareView(renderer, scene, camera, progress, fallback ? 48 : 72,
       () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit)
