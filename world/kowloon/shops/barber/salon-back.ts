@@ -1,7 +1,10 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { asCloth } from '../../../../materials/grain'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { topLoader } from '../../../../components/household/top-loader'
 import { sink } from '../../../../components/household/flat-furniture'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { washBucket } from '../../interiors/washroom'
@@ -36,17 +39,27 @@ export function powder(g: T.Group, x: number, y: number, z: number) {
 
 // Folded towels in a stack.
 export function folded(g: T.Group, x: number, y: number, z: number, n: number) {
-  for (let i = 0; i < n; i++)
-    box(g, [x, y + .02 + i * .042, z], [.28, .038, .2], solid(i % 2 ? '#d6d0bd' : '#8fa4c0', 1))
+  // Each towel is folded in half, so it shows a soft rolled edge and the split between its two leaves.
+  const cloth = [asCloth(solid('#8fa4c0', 1)), asCloth(solid('#d6d0bd', 1))]
+  for (let i = 0; i < n; i++) {
+    const at = y + .02 + i * .042, skew = .008 * Math.sin(i * 2.7 + x * 9)
+    for (const [dy, depth] of [[-.01, .2], [.009, .193]] as const) {
+      const leaf = new T.Mesh(new RoundedBoxGeometry(.28, .02, depth, 3, .0095), cloth[i % 2])
+      leaf.position.set(x + skew, at + dy, z + (dy > 0 ? .002 : 0))
+      leaf.rotation.y = skew * 4
+      g.add(leaf)
+    }
+    rod(g, [x + skew - .13, at, z + .093], [x + skew + .13, at, z + .093], .019, cloth[i % 2], 12)
+  }
 }
 
+// The twin of the flat's top loader, its control panel against the wall on -X.
 export function washer(g: T.Group, x: number, y: number, z: number) {
-  const iron = solid('#55514a', .5)
-  box(g, [x, y + .44, z], [.56, .8, .56], solid('#d9dad4', .4))
-  box(g, [x - .22, y + .91, z], [.12, .14, .56], '#c4c6c0')
-  box(g, [x + .05, y + .85, z], [.34, .02, .44], '#8d9a9c')
-  for (const dz of [-.12, .04]) rod(g, [x - .16, y + .92, z + dz], [x - .14, y + .92, z + dz], .022, '#55565a', 10)
-  for (const dx of [-.23, .23]) for (const dz of [-.23, .23]) rod(g, [x + dx, y, z + dz], [x + dx, y + .04, z + dz], .03, iron, 8)
+  const machine = new T.Group()
+  topLoader(machine)
+  machine.position.set(x, y, z)
+  machine.rotation.y = Math.PI / 2
+  g.add(machine)
   wire(g, [[x, y + .2, z + .28], [x + .08, y + .04, z + .4], [x + .28, y + .02, z + .46]], .022, '#8b8d86')
 }
 

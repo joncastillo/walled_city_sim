@@ -126,6 +126,10 @@ served to the public, even after it is accepted.
 
 ## Boards, medals, coins and chat
 
+The leaderboards and the coin shop are hidden on the page for now. The records are still kept.
+To show them again, remove the two `hidden` attributes in [contribute.html](../progress/contribute.html).
+The four ways to help are tabs there, and each tab shows its own card.
+
 - **Boards.** Tokens, money, and photos with reports. Each can show today, this week, this month, this year or all time. Weeks are ISO weeks in UTC.
 - **Medals.** Gold, silver and bronze go to the top three of each board.
 - **Badges.** Lifetime giving earns Bronze, Silver, Gold, then Jade: at 1, 10, 100 and 1,000 million tokens, or at 10, 50, 250 and 1,000 US dollars.

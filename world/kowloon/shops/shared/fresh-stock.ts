@@ -1,9 +1,10 @@
 import { sections } from './said'
 import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
-import { box, paint, random, rod, wire } from '../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../engine/objects'
 import { heap } from '../../../../components/retail/produce'
 import { good } from '../../../../components/retail/goods'
+import { fine } from '../../../../materials/fine'
 import { enamel } from '../../../../components/signs/enamel'
 import { tag } from '../../../../engine/tag'
 
@@ -38,7 +39,9 @@ export function freshStock(g:T.Group,wood:T.Material){
   g.add(price)
   said('shop-rice-price')
   const r=random(239)
-  const greens=['#80a650','#426d37'].map(color=>paint(color))
+  // Veined leaves; the modelled creases come from the shape's own relief map.
+  const greens=['#8fb45c','#4f7c40'].map(color=>new T.MeshLambertMaterial({color,map:fine('leaf')}))
+  const stalk=new T.MeshLambertMaterial({color:'#dbe3bb',map:fine('paper')})
   const trays=['potato','choi','apple','pear','lychee','onion'] as const
   for(let tier=0;tier<3;tier++){
     const y=.19+tier*.32, z=1.47+tier*.018
@@ -56,7 +59,7 @@ export function freshStock(g:T.Group,wood:T.Material){
         said('shop-ginger')
       } else for(let k=0;k<12;k++){
         const bunch=good(g,'choi',[5.25+i*.405+.072*(k%5),y+.05+.05*Math.floor(k/5),z+.1-.02*r()],0,
-          {Leaf:greens[k%2]},[.72,1.15,.72])
+          {Leaf:greens[k%2],Stalk:stalk},[.72,1.15,.72])
         bunch.rotation.set(-1.35+.16*r(),.3*(r()-.5),r()*6,'YXZ')
         bunch.userData.doc='shop-choy-sum'
       }
