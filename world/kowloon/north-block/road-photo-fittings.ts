@@ -99,7 +99,7 @@ function railing(city: boolean, boarded: boolean, turnedEnd = false) {
 // Washing poles out of the estate's windows, as P03 shows on every upper floor: a bamboo pole from the sill with a
 // few garments threaded on it. One mesh for the poles and one for the cloth.
 function washing(low: boolean) {
-  const r = random(8907), g = new T.Group(), poles: T.Matrix4[] = [], cloth: number[] = [], uv: number[] = [], tint: number[] = []
+  const r = random(8907), g = new T.Group(), poles: T.Matrix4[] = [], cloth: number[] = [], tops: number[] = [], uv: number[] = [], tint: number[] = []
   const podiumTop = 6.2, storey = 2.75, bay = 3.2, deckBack = 5, colours = ['#e8e4d8', '#c9d3dc', '#d9b8ae', '#8f9aa6', '#e3d9a8', '#b9c4a6', '#6f6a78', '#d7d2c8', '#a94f45', '#5d7391']
   const hue = new T.Color(), m = new T.Matrix4(), tilt = new T.Quaternion(), one = new T.Vector3(1, 1, 1)
   for (const [x0, x1, floors, back] of estate) {
@@ -116,16 +116,22 @@ function washing(low: boolean) {
         const top = y - droop * at - .015, turn = (r() - .5) * .9, u0 = kind / 4, u1 = u0 + .25
         const dx = Math.sin(turn) * wide / 2, dz = Math.cos(turn) * wide / 2, cz = z + at
         hue.set(colours[Math.floor(r() * colours.length)]).multiplyScalar(.82 + r() * .18)
-        cloth.push(px - dx, top, cz - dz, px + dx, top, cz + dz, px + dx, top - drop, cz + dz, px - dx, top, cz - dz, px + dx, top - drop, cz + dz, px - dx, top - drop, cz - dz)
-        uv.push(u0, 1, u1, 1, u1, 0, u0, 1, u1, 0, u0, 0)
-        for (let v = 0; v < 6; v++) tint.push(hue.r, hue.g, hue.b)
+        // Hung damp, each garment falls in a few folds that deepen towards a hem swung slightly by the wind.
+        tops.push(px - dx, top, cz - dz, px + dx, top, cz + dz)
+        const swing = Math.sin(px * 13 + at * 7) * .08, phase = (px * 17 + at * 29) % 6, nx = dz / wide * 2, nz = -dx / wide * 2
+        const point = (i: number, j: number) => {
+          const u = i / 4, v = j / 3, out = (Math.sin(u * 11 + phase) * .045 + swing) * v
+          cloth.push(px - dx + 2 * dx * u + nx * out, top - drop * v - Math.sin(u * 7 + phase) * .025 * v, cz - dz + 2 * dz * u + nz * out)
+          uv.push(u0 + (u1 - u0) * u, 1 - v); tint.push(hue.r, hue.g, hue.b)
+        }
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) point(i + a, j + b)
       }
     }
   }
   // Wooden pegs on the top edge of each garment, and the iron ring at the sill that each pole is seated in.
-  const pegs = new T.InstancedMesh(new T.BoxGeometry(.022, .075, .018), tone('#c9a86a', .8, 2), cloth.length / 9)
-  for (let i = 0, n = 0; i < cloth.length; i += 18) for (const k of [.16, .84])
-    pegs.setMatrixAt(n++, m.makeTranslation(cloth[i] + (cloth[i + 3] - cloth[i]) * k, cloth[i + 1], cloth[i + 2] + (cloth[i + 5] - cloth[i + 2]) * k))
+  const pegs = new T.InstancedMesh(new T.BoxGeometry(.022, .075, .018), tone('#c9a86a', .8, 2), tops.length / 3)
+  for (let i = 0, n = 0; i < tops.length; i += 6) for (const k of [.16, .84])
+    pegs.setMatrixAt(n++, m.makeTranslation(tops[i] + (tops[i + 3] - tops[i]) * k, tops[i + 1], tops[i + 2] + (tops[i + 5] - tops[i + 2]) * k))
   const rings = new T.InstancedMesh(new T.TorusGeometry(.04, .011, 5, 10), tone('#4a3f34', .6, 2), poles.length)
   const centre = new T.Vector3(), axis = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3()
   poles.forEach((p, i) => {
