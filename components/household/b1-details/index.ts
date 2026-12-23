@@ -25,6 +25,11 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  couch: ({ add, stain, box, mid, size }) => {
+    stain(mid.x, .005, mid.z, size.x * 1.15, size.z * 1.35, '#0c0a08')
+    const x = box.max.x - .36, y = box.min.y + size.y * .93
+    for (const [i, color] of ['#6d3a34', '#8c4a3c', '#6d3a34'].entries()) add(new T.CylinderGeometry(.028, .028, .4 - i * .03, 10).rotateX(Math.PI / 2).scale(4 - i * .4, 1, 1), color, x + i * .012, y + i * .042, mid.z, .96)
+  },
   consultdesk: ({ add, rod, stain, box, mid, size }) => {
     // The desk top, not the tallest thing standing on it.
     const y = Math.min(box.max.y, .76), x = mid.x, z = mid.z + size.z * .22
