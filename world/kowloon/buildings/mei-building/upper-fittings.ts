@@ -1,0 +1,143 @@
+import * as T from 'three'
+import { box, random, rod, wire } from '../../../../engine/objects'
+import { about } from '../../../../engine/tag'
+import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
+
+// Small fittings and wear for the brush workshop floor, the wash rooms above the modelled ones and the roof. All are
+// invented. Appended after the building so the mesh order the light bakes rely on is unchanged up to here.
+type Sill = { side: 'north' | 'south' | 'east', from: number, to: number, sill: number }
+
+export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof toilets[number]) => boolean, sills: Sill[]) {
+  const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', soap = '#c9b27a', damp = '#4b473e', wood = '#5b4330'
+  const storey = (n: number) => {
+    const g = new T.Group()
+    g.userData.storey = n
+    parent.add(g)
+    return g
+  }
+  for (let n = 5; n < top; n++) {
+    const g = storey(n), y = floorY(n)
+    for (const t of toilets) {
+      const x = (t.west + t.east) / 2, wall = t.east - .05, bz = t.north + .36, mid = x
+      about(g, 'washroom-basin', () => {
+        for (const s of [-1, 1]) rod(g, [wall, y + .58, bz + s * .09], [wall - .2, y + .718, bz + s * .09], .008, rust, 6)
+        rod(g, [wall - .13, y + .5, bz], [wall - .13, y + .58, bz], .03, iron, 10)
+        box(g, [wall - .05, y + .836, bz + .08], [.05, .022, .075], soap)
+        box(g, [wall - .001, y + .52, bz - .02], [.002, .36, .03], damp)
+      })
+      about(g, 'shop-shower', () => {
+        box(g, [wall - .045, y + 1.32, t.south - .24], [.08, .012, .12], iron)
+        box(g, [wall - .045, y + 1.34, t.south - .24], [.05, .028, .08], soap)
+        rod(g, [wall - .005, y + 1.62, t.south - .66], [wall - .05, y + 1.63, t.south - .66], .006, iron, 6)
+        box(g, [wall - .045, y + 1.45, t.south - .66], [.014, .36, .2], ['#8a9a94', '#b0877a', '#9c9a7c'][n % 3])
+      })
+      const bx = t.west + .2, by = t.south - .38
+      about(g, 'washroom-bucket', () => {
+        const bail = new T.Mesh(new T.TorusGeometry(.162, .004, 5, 24, Math.PI), new T.MeshLambertMaterial({ color: '#77756c' }))
+        bail.position.set(bx, y + .28, by)
+        bail.rotation.x = -.9
+        g.add(bail)
+        rod(g, [bx + .06, y, by - .05], [bx + .06, y + .002, by - .05], .21, damp, 18)
+      })
+      // The door's hinges and its hook.
+      about(g, 'shop-washroom', () => {
+        for (const h of [.35, 1.65]) rod(g, [mid - toiletDoor / 2 + .006, y + h, t.north - .006], [mid - toiletDoor / 2 + .006, y + h + .09, t.north - .006], .009, iron, 8)
+        rod(g, [mid + toiletDoor / 2 + .03, y + 1.12, t.north], [mid + toiletDoor / 2 + .03, y + 1.12, t.north - .02], .007, iron, 6)
+        wire(g, [[mid + toiletDoor / 2 + .03, y + 1.12, t.north - .018], [mid + toiletDoor / 2 + .02, y + 1.075, t.north - .02], [mid + toiletDoor / 2 - .005, y + 1.05, t.north - .016]], .003, brass)
+      })
+      if (seated(y, t)) about(g, 'home-seated-toilet', () => {
+        for (const s of [-1, 1]) rod(g, [x + s * .085, y, t.south - .36], [x + s * .085, y + .016, t.south - .36], .012, brass, 8)
+        rod(g, [x - .14, y + .62, t.south - .08], [x - .14, y + .42, t.south - .012], .006, iron, 6)
+      })
+      else about(g, 'shop-squat-pan', () => {
+        wire(g, [[x + .17, y + 1.2, t.south - .15], [x + .172, y + 1.1, t.south - .15]], .002, iron)
+        rod(g, [x + .172, y + 1.03, t.south - .15], [x + .172, y + 1.1, t.south - .15], .012, wood, 8)
+        for (const s of [-1, 1]) box(g, [x + s * .15, y + .064, t.south - .36], [.075, .008, .22], '#8d8a80')
+      })
+    }
+  }
+  // The brush floor: brass nosings on the stair, a skirting and a surface conduit on the west wall, window sills.
+  {
+    const n = 9, g = storey(n), y = floorY(n), h = floorY(n + 1) - y, rise = h / 16
+    about(g, 'home-core-steps', () => {
+      for (let i = 0; i < 8; i++) {
+        box(g, [stair.entry - i * stair.tread - .012, y + (i + 1) * rise + .022, (inner.north + stair.mid - .05) / 2], [.026, .008, stair.mid - .15 - inner.north], brass)
+        box(g, [stair.turn + i * stair.tread + .012, y + h / 2 + (i + 1) * rise + .022, (stair.mid + .05 + stair.south) / 2], [.026, .008, stair.south - stair.mid - .15], brass)
+      }
+    })
+    about(g, 'home-core-rail', () => {
+      for (const [x, at, z] of [[stair.entry, y + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid + .09], [stair.entry, y + h + .9, stair.mid + .09]])
+        rod(g, [x, at - .028, z], [x, at + .028, z], .034, iron, 10)
+    })
+    about(g, 'home-walls', () => {
+      box(g, [inner.west + .006, y + .055, (stair.south + inner.south) / 2], [.012, .11, inner.south - stair.south], wood)
+      rod(g, [inner.west + .012, y + 2.25, stair.south + .1], [inner.west + .012, y + 2.25, inner.south - .1], .011, '#77756c', 8)
+      for (let z = stair.south + .4; z < inner.south - .2; z += .9) box(g, [inner.west + .012, y + 2.25, z], [.026, .032, .018], iron)
+      rod(g, [inner.west + .012, y + 1.35, stair.south + 1.2], [inner.west + .012, y + 2.25, stair.south + 1.2], .009, '#77756c', 8)
+      box(g, [inner.west + .022, y + 1.31, stair.south + 1.2], [.044, .11, .085], '#3b2c22')
+      box(g, [inner.west + .048, y + 1.31, stair.south + 1.2], [.012, .04, .016], '#c9c2ae')
+    })
+    about(g, 'home-window-flat', () => {
+      for (const { side, from, to, sill } of sills) {
+        if (sill <= 0) continue
+        const mid = (from + to) / 2, long = to - from + .1, at = y + sill + .016
+        if (side === 'east') box(g, [inner.east - .045, at, mid], [.11, .032, long], wood)
+        else box(g, [mid, at, side === 'north' ? inner.north + .045 : inner.south - .045], [long, .032, .11], wood)
+      }
+    })
+  }
+  // The roof.
+  const g = storey(top), y = floorY(top), rng = random(311)
+  about(g, 'home-roof-parapet', () => {
+    // Coping stones with open joints, a few knocked out of line.
+    const run = (a: number, b: number, at: number, alongX: boolean, wide: number) => {
+      const count = Math.ceil((b - a) / .62), step = (b - a) / count
+      for (let i = 0; i < count; i++) {
+        const c = a + (i + .5) * step, skew = (rng() - .5) * .012
+        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.028, c], alongX ? [step - .012, .056, wide] : [wide, .056, step - .012], i % 4 === 1 ? '#8a867a' : '#9b978b')
+      }
+    }
+    run(lot.west, inner.east, (lot.north + inner.north) / 2, true, .2)
+    run(lot.west, inner.east, (lot.south + inner.south) / 2, true, .2)
+    run(inner.north, inner.south, (lot.west + inner.west) / 2, false, .2)
+    run(lot.north, lot.south, (inner.east + lot.east) / 2, false, .2)
+  })
+  about(g, 'home-roof-floor', () => {
+    // Patches of tar over cracks, grit, and the outlet by the drain stack.
+    for (let i = 0; i < 7; i++) {
+      const x = inner.west + .4 + rng() * (inner.east - inner.west - .8), z = -1.6 + rng() * 4
+      rod(g, [x, y, z], [x, y + .004 + i * .0002, z], .1 + rng() * .17, '#2b2a27', 9)
+    }
+    for (let i = 0; i < 110; i++) {
+      const x = inner.west + rng() * (inner.east - inner.west), z = stair.south + .15 + rng() * (inner.south - stair.south - .2)
+      box(g, [x, y + .006, z], [.01 + rng() * .025, .012, .01 + rng() * .025], i % 3 ? '#77736a' : '#8d5f45')
+    }
+    rod(g, [stack.x, y, inner.south - .16], [stack.x, y + .008, inner.south - .16], .09, iron, 16)
+    for (let i = -2; i <= 2; i++) box(g, [stack.x + i * .03, y + .011, inner.south - .16], [.012, .006, .14], rust)
+  })
+  about(g, 'shop-drainpipe', () => {
+    // Wall straps up the parapet and a cowl on the open vent.
+    for (const h of [y - .3, y + .5]) box(g, [stack.x, h, stack.z - .03], [.2, .045, .1], rust)
+    const end = y + 1.5
+    for (const s of [-1, 1]) rod(g, [stack.x + s * .05, end - .02, stack.z], [stack.x + s * .05, end + .1, stack.z], .006, iron, 6)
+    const cowl = new T.Mesh(new T.ConeGeometry(.12, .07, 14), new T.MeshLambertMaterial({ color: '#4d4a45' }))
+    cowl.position.set(stack.x, end + .13, stack.z)
+    g.add(cowl)
+  })
+  about(g, 'home-pigeon-loft', () => {
+    // A water tin, spilt grain and droppings before the loft.
+    rod(g, [-6.45, y, -2.7], [-6.45, y + .07, -2.7], .09, '#8b8c84', 14)
+    rod(g, [-6.45, y + .068, -2.7], [-6.45, y + .072, -2.7], .08, '#5d7074', 14)
+    for (let i = 0; i < 90; i++) {
+      const x = -7.9 + rng() * 1.6, z = -2.85 + rng() * .55
+      box(g, [x, y + .003, z], [.008 + rng() * .014, .006, .008], i % 3 ? '#a98f55' : '#cfccc0')
+    }
+  })
+  // The stair head's roof gets a drip edge.
+  about(g, 'home-walls', () => {
+    const a = stair.west - .12, b = inner.east, c = inner.north, d = stair.south + .12, at = y + 2.445
+    box(g, [(a + b) / 2, at, d + .02], [b - a + .08, .05, .05], '#77736a')
+    box(g, [a - .02, at, (c + d) / 2], [.05, .05, d - c], '#77736a')
+    for (let i = 0; i < 6; i++) box(g, [a + .2 + rng() * (b - a - .4), y + 2.22 - i % 3 * .05, d + .002], [.02 + rng() * .03, .36 + i % 3 * .1, .003], '#5d5a50')
+  })
+}
