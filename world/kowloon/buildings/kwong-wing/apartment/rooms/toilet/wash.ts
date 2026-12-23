@@ -1,3 +1,4 @@
+import { showerPipe } from './shower-pipe'
 import { platedBell, sprayPlate } from './spray-plate'
 export { washPail } from './pail-finish'
 import { basinTap } from './basin-tap'
@@ -91,14 +92,8 @@ export function showerRose(g: T.Group, wall: number, y: number, z: number) {
   const steel = metal('#827f70')
   const pipe = wall - .023
   sprayPlate(g, pipe - .221, y + 1.92, z)
-  for (const h of [1.05, 1.135, 1.85])
-    rod(g, [pipe, y + h, z], [pipe, y + h + .019, z], .018, metal('#756748'), 8)
   rod(g, [pipe - .041, y + 1.105, z], [pipe - .03, y + 1.105, z], .023, metal('#96734a'), 6)
-  for (const h of [.95, 1.91]) rod(g, [wall, y + h, z], [pipe, y + h, z], .02, steel)
-  bend(g, 'Shower riser', [
-    [pipe, y + .95, z], [pipe, y + 1.85, z], [pipe, y + 1.97, z], [pipe - .042, y + 2.014, z],
-    [pipe - .2, y + 2.014, z], [pipe - .221, y + 1.982, z],
-  ], .013, steel)
+  showerPipe(g, pipe, y, z)
   rod(g, [pipe, y + 1.105, z], [pipe - .057, y + 1.105, z], .018, steel)
   const stop = new T.Group()
   handwheel(stop, 0, 0, 0, 1)
