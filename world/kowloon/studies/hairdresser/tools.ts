@@ -1,6 +1,7 @@
 import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
+import { clipper } from '../../../../components/props/barber-tools'
 
 // The barber's own kit, left where the last customer finished. All small, all loose.
 export function barberTools(room: T.Group, x: number, top: number, r: () => number) {
@@ -24,7 +25,7 @@ export function barberTools(room: T.Group, x: number, top: number, r: () => numb
     scissors.add(ring)
   }
   rod(scissors, [.0, -.003, 0], [.0, .004, 0], .005, steel, 10)
-  put(scissors, [x + .02, top + .005, -.98], .55)
+  put(scissors, [x + .02, top + .005, -.945], .55)
 
   said('shop-scissors')
   // Two combs and a clipper with its cord.
@@ -36,13 +37,9 @@ export function barberTools(room: T.Group, x: number, top: number, r: () => numb
     put(comb, [x + .03 - i * .03, top + .003, z], .3 + i * .5)
   }
   said('shop-combs')
-  const clipper = new T.Group()
-  box(clipper, [0, .022, 0], [.13, .042, .05], black)
-  box(clipper, [.08, .02, 0], [.035, .03, .048], steel)
-  for (let k = 0; k < 9; k++) box(clipper, [.1, .019, -.02 + k * .005], [.004, .012, .002], black)
-  rod(clipper, [-.065, .03, 0], [-.07, .03, 0], .006, red, 10)
-  wire(clipper, [[-.07, .03, 0], [-.14, .008, .04], [-.2, .004, .02], [-.26, .004, .07], [-.3, .004, .05]], .004, '#1c1b19')
-  put(clipper, [x - .01, .606, -1.08], 2.6)
+  // It lies between the radio and the scissors, its flex hanging over the front edge.
+  put(clipper(), [x + .09, top, -1.068], 3.25)
+  wire(room, [[x + .179, top + .02, -1.078], [x + .19, top - .03, -1.08], [x + .178, top - .2, -1.072], [x + .172, top - .32, -1.04]], .0038, '#1c1b19')
 
   said('shop-clippers')
   // A hand mirror face down and a cut-throat razor beside its strop.
