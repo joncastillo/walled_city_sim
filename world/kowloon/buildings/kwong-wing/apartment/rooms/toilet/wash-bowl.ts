@@ -46,7 +46,12 @@ export function washBowl(g: T.Group, x: number, y: number, z: number, bay: numbe
   const first = g.children.length
   rolledBasin(g, x, y, z, false, bay)
   const bowl = g.children[first] as T.Mesh<T.LatheGeometry>
-  const { points, segments } = bowl.geometry.parameters
+  const { points: original, segments } = bowl.geometry.parameters
+  // The pressed curve starts outside the support shoes, tangent to
+  // the bottom and the near-vertical wall at the rolled lip.
+  const shoulder = new T.CubicBezierCurve(original[1], new T.Vector2(.128, -.139),
+    new T.Vector2(.136, -.085), original[4])
+  const points = [original[0], ...shoulder.getPoints(10), ...original.slice(5)]
   const profile = new T.LatheGeometry(points, segments * 2)
   const lengths = [0]
   for (let i = 1; i < points.length; i++)
