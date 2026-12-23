@@ -576,16 +576,24 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     return { foot, top }
   }
   // Half way he stops, the broom upright in one hand, to tell her something with the other on his chest.
-  const swept = (t: number) => Math.max(0, Math.min(t, 5.6) - 1.2) + Math.max(0, t - 8.6)
+  // Further on he cannot help himself: the broom is his partner for a few bars of a waltz.
+  const DANCE = [10, 13.8], SWEEP = 16
+  const swept = (t: number) => Math.max(0, Math.min(t, 5.6) - 1.2) + Math.max(0, Math.min(t, DANCE[0]) - 8.6) + Math.max(0, t - DANCE[1])
+  const dancing = (t: number) => ease((t - DANCE[0]) / .6) * ease((DANCE[1] - t) / .6)
+  const bar = (t: number) => Math.sin((t - DANCE[0] - .3) * Math.PI / .85)
+  // It leans as he leans, its head on the floor.
+  const partner = (t: number): Broom => ({
+    foot: model.localToWorld(v(-.02 - .08 * bar(t), .004, -.5)), top: model.localToWorld(v(.02 + .2 * bar(t), 1.12, -.29)),
+  })
   const resting = (t: number) => ease((t - 5.6) / .7) * ease((8.9 - t) / .6)
   const sweeps = (t: number) => {
-    const stroking = lerp(carried(), stroke(swept(t)), ease(t / 1.2) * ease((12 - t) / 1.2))
-    return lerp(stroking, carried(), resting(t))
+    const stroking = lerp(carried(), stroke(swept(t)), ease(t / 1.2) * ease((SWEEP - t) / 1.2))
+    return lerp(lerp(stroking, carried(), resting(t)), partner(t), dancing(t))
   }
   beats.push({
-    name: 'sweep', station: 'sweep', seconds: 12, client: 'read', holdR: [[0, 'broom']], holdL: [[0, null]], broom: sweeps,
+    name: 'sweep', station: 'sweep', seconds: SWEEP, client: 'read', holdR: [[0, 'broom']], holdL: [[0, null]], broom: sweeps,
     pose(t) {
-      const r = resting(t), w = ease(t / 1.2) * ease((12 - t) / 1.2) * (1 - r), { n, u } = strokeAt(swept(t))
+      const r = resting(t), d = dancing(t), w = ease(t / 1.2) * ease((SWEEP - t) / 1.2) * (1 - r) * (1 - d), { n, u } = strokeAt(swept(t))
       const look = n % STROKES.length === 2 ? ease(1 - Math.abs(t - 4.8) / .8) : 0
       const side = u < .62 ? ease(u / .62) * 2 - 1 : 1 - ease((u - .62) / .38) * 2
       const held = grips(() => sweeps(t))
@@ -609,6 +617,23 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         pose.tilt += -.45 * fling + .1 * shy
         pose.lean += .1 * fling - .08 * shy + .03 * shy * Math.sin(t * 17)
         pose.nod += .12 * fling - .1 * shy
+      }
+      if (d > 0) {
+        // Hips one way, head and shoulders the other, chin up.
+        const sway = bar(t)
+        // One hand is enough for this partner: the other goes to his heart.
+        const holding = held.L, holdingTurn = held.turnL
+        pose.L = () => holding().clone().lerp(heart.L(), d)
+        pose.turnL = () => holdingTurn().slerp(heart.turnL(), d)
+        pose.gripL = held.gripL + (heart.gripL - held.gripL) * d
+        pose.hip += .12 * d * sway
+        pose.tilt += .5 * d * sway
+        pose.turn = (pose.turn ?? 0) - .3 * d * sway
+        pose.lean += .05 * d
+        pose.nod += .1 * d
+        pose.crouch = (pose.crouch ?? 0) + .05 * d * (1 - Math.abs(sway))
+        pose.smile = .2 + .8 * d
+        pose.brows = .05 + .7 * d
       }
       return pose
     },
@@ -711,6 +736,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         a -= Math.sin(yaw) * .07 * out
         b -= Math.cos(yaw) * .07 * out
       }
+      // Light steps in time, the free foot coming up on its toes.
+      const d = dancing(t)
+      ankleL.y += .05 * d * Math.max(0, bar(t))
+      ankleR.y += .05 * d * Math.max(0, -bar(t))
     }
     model.position.copy(at(a, 0, b))
     model.rotation.y = yaw
