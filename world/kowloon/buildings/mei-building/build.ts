@@ -34,6 +34,7 @@ import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
+import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 
@@ -455,6 +456,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       washRooms(n, y, high)
     })
     about(g, 'home-core-steps', () => flights(n))
+    if (fitted.rooms && n === 1) about(g, 'home-walls', () => passageSurfaces(g, y, high))
     const needles = rooms.find(p => p.name === 'Acupuncture clinic' && p.room !== alcove)
     if (fitted.rooms && needles) about(g, 'home-walls', () => {
       const a = rect(needles), gate = doorway(needles), [eastWin, southWin] = needles.room.windows, wc = toilets[1]
