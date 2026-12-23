@@ -70,6 +70,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   middle.rotation.x = -Math.PI / 2
   sheet.add(middle)
   const flaps = [flap(-1), flap(1)]
+  const stack = make(new T.Group())
+  for (let i = 0; i < 7; i++) {
+    const page = new T.Mesh(new T.BoxGeometry(.27, .003, .19), props.paper)
+    page.position.y = i * .0032
+    page.rotation.y = .05 * Math.sin(i * 2.3)
+    stack.add(page)
+  }
   // The twine from his right hand to the parcel, and the strands she lifts out of the trough.
   const thread = (r: number, of: T.Material) => make(new T.Mesh(new T.CylinderGeometry(r, r, 1, 4).translate(0, .5, 0), of))
   const run = (line: T.Object3D, from: T.Vector3, to: T.Vector3) => {
@@ -139,7 +146,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     return [beside('L', fixed(thing, -across.x, y, -across.z), grip), beside('R', fixed(thing, across.x, y, across.z), grip)]
   }
   // The tray in the helper's hands, held out a little further as she hands it over.
-  const carry = (side: Side, out = .27, y = .96) => g(own('helper', side === 'L' ? -.175 : .175, y, -out), [0, -.2, -1], [side === 'L' ? 1 : -1, .5, 0], .7)
+  const carry = (side: Side, out = .21, y = .86) => g(own('helper', side === 'L' ? -.175 : .175, y, -out), [0, -.2, -1], [side === 'L' ? 1 : -1, .5, 0], .7)
 
   const tracks: Record<Name, Record<Side, Track>> = { maker: { L: [], R: [] }, helper: { L: [], R: [] }, child: { L: [], R: [] } }
   const M = tracks.maker, H = tracks.helper
@@ -347,7 +354,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       from.y += Math.min(.07, far * .14) * Math.sin(Math.PI * s)
       turn.slerp(turnB, s).premultiply(crewTurn)
       // The elbow goes out as the hand comes up.
-      hand(bones, side, toWorld(from), turn, .55 + .35 * ease((from.y - 1.1) / .3))
+      hand(bones, side, toWorld(from), turn, .55 + .35 * ease((from.y - 1.1) / .3) + (name === 'maker' ? .45 * during(t, 34, 37.6) : 0))
       who.close(side, gripA + (gripB - gripA) * s)
       const thumb = bones[`thumb${side}`], rest = v(0, -.8, -.6).normalize()
       const meet = holdOf(side).add(v(0, 0, -.012)).sub(thumb.position).normalize()
@@ -377,6 +384,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const up = .25 * during(t, 31.4, 34.4, 1), meet = during(t, 34.6, 37.2, .8), take = during(t, 36.6, 39.4, .7), skip = during(t, 2.6, 7, .8) + during(t, 19.6, 26, .8)
     const hop = Math.abs(Math.sin(t * 4.2)) * during(t, 38.2, 40.6, .5)
     bones.hips.position.y += .025 * hop
+    const shift = Math.sin(clock * .9) * (1 - up - meet - take)
+    bones.hips.position.x = .018 * shift
+    bones.torso.rotation.z += -.05 * shift
     bones.torso.rotation.z += .05 * Math.sin(clock * 2.1) * skip + .07 * Math.sin(t * 5) * during(t, 38.4, 46, 1)
     bones.armL.rotation.set(.3 + .2 * Math.sin(clock * 2.6) * skip, 0, -.5 + .15 * hop)
     bones.elbowL.rotation.set(.45 + .9 * take, 0, 0)
@@ -443,7 +453,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
           thing.position.copy(crew.worldToLocal(palmAt(who, 'L'))).add(crew.worldToLocal(palmAt(who, 'R'))).multiplyScalar(.5)
         } else {
           thing.position.copy(crew.worldToLocal(palmAt(who, side)))
-          if (thing === treat) { thing.position.y -= .02; continue }
+          if (thing === treat) {
+            if (who === 'child') {
+              const b = child.bones.handR
+              thing.position.copy(crew.worldToLocal(b.getWorldPosition(v()).lerp(b.localToWorld(holdOf('R')), .45)))
+            }
+            thing.position.y -= .03
+            continue
+          }
           // A thing in one hand hangs beside the palm, towards the middle.
           thing.position.add(v((side === 'L' ? .05 : -.05) * (nests.includes(thing) ? 0 : 1), 0, 0).applyAxisAngle(UP, yawOf(who)))
         }
@@ -461,7 +478,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     sheet.visible = !tied
     const fresh = t >= 8.3 && t < 12 || t >= 20.2
     sheet.position.copy(PAPER).setY(PAPER.y + .002)
-    if (fresh) sheet.position.z += -.25 * (1 - ease((t - (t < 12 ? 8.6 : 20.6)) / .7))
+    stack.position.copy(PAPER).add(v(0, .002, -.23))
+    stack.rotation.y = frame('maker', 0)[2]
+    if (fresh) {
+      const drawn = ease((t - (t < 12 ? 8.6 : 20.6)) / .8)
+      sheet.position.lerpVectors(stack.position, sheet.position.clone(), drawn)
+      sheet.position.y = PAPER.y + .002 + .022 * (1 - drawn) + .02 * Math.sin(Math.PI * drawn)
+    }
     sheet.rotation.y = frame('maker', 0)[2]
     flaps.forEach(([hinge, lid], i) => {
       const f = fresh ? 0 : i ? second : first, way = i ? 1 : -1
