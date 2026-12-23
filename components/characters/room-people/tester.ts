@@ -56,6 +56,12 @@ export function brushTester() {
     })
     const beat = now.beat, t = now.t, held = t - now.travel
     bones.torso.rotateX(.012 * Math.sin(time * 1.5))
+    // The trunk swings into each stroke of the sweep and carries the broom through a wide arc.
+    if (beat === 'sweep' && held > 0) {
+      const work = ease(held / .6) * ease((now.hold - held) / .6)
+      bones.torso.rotateY(.3 * Math.sin(held * 3.8 - .5) * work)
+      bones.torso.rotateX(-.06 * Math.max(0, Math.cos(held * 3.8)) * work)
+    }
     if (beat === 'show' && held > 1) bones.head.rotateX(-.09 * Math.max(0, Math.sin(held * 4)))
     self.close('L', beat === 'look' ? .45 : .8)
     // The right hand leaves the handle to rest on the hip.
