@@ -53,6 +53,12 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   const candles = stands.map(([x, y, z, height], i) => {
     const one = candle(height, i + 1, [1.5, 1.1, .7][i])
     one.model.position.set(x, y, z)
+    // A chipped enamel saucer under each, to catch the wax.
+    const dish = new T.Mesh(new T.LatheGeometry([[0, 0], [.04, 0], [.062, .012], [.066, .016], [.058, .013], [.038, .004], [0, .004]].map(([r, h]) => new T.Vector2(r, h)), 24), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .22, side: T.DoubleSide }))
+    const rim = new T.Mesh(new T.TorusGeometry(.064, .0025, 6, 28).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#2c4a63', roughness: .3 }))
+    dish.position.set(x, y - .002, z)
+    rim.position.set(x, y + .0135, z)
+    room.add(dish, rim)
     room.add(one.model)
     return one
   })
