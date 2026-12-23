@@ -673,6 +673,8 @@ export function noodleWorks(): Shop {
   place(g, new T.Mesh(new T.TorusGeometry(.105, .008, 8, 30, Math.PI), new T.MeshStandardMaterial({ color: '#9a7a3a', roughness: .5 })), 1.7, 1.2, -2.34, -.05)
   said('shop-noodle-stock')
   // Cartons behind the child, a printed one on top carrying a tray of bags and a bottle.
+  // They stand left of where the helper meets the maker, so neither walks through them.
+  const aside = g.children.length
   const printed = grimy('#a4875a', 78, { carton: true, flour: .25, dirt: .7 })
   box(g, [-.5, .145, -2.6], [.4, .29, .34], grimy('#8a6c46', 79, { carton: true, flour: .25, dirt: .9 }))
   box(g, [-.07, .145, -2.62], [.3, .29, .3], printed)
@@ -717,6 +719,7 @@ export function noodleWorks(): Shop {
     const s = random(i + 3100), at = (): [number, number, number] => [-.4 + s() * .24, .765 + s() * .13, -2.5 + s() * .08]
     wire(g, [at(), at(), at(), at()], .0035, i % 5 === 4 ? '#1c241c' : '#2f8a44')
   }
+  for (const o of g.children.slice(aside)) o.position.x -= .6
   said('shop-noodle-cartons')
   // The tall stained yellow cabinet, on cartons.
   const stained = (seed: number) => new T.MeshStandardMaterial({ roughness: .7, map: canvasMap(256, 256, c => {
@@ -970,5 +973,5 @@ export function noodleWorks(): Shop {
   light(g, [.55, 1.72, -1.2], '#ffd39a', 2.9, 3)
   light(g, [-.35, 1.5, -.55], '#ffc590', 2, 2.8)
   light(g, [-.3, 2.0, -4.0], '#d8e0c8', .5, 3)
-  return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.6, -2.1, -1.0], [.5, 2, -3.55, -1.55], [.3, 2, -1.6, -.83], [-2, -1.3, -4.0, -3.1], [-2, -1.2, -3.1, -2.55], [-.72, .2, -2.8, -2.4], [-.55, .25, -3.55, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -.9, 0], [.02, .3, -1.82, -1.5]] }
+  return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.6, -2.1, -1.0], [.5, 2, -3.55, -1.55], [.3, 2, -1.6, -.83], [-2, -1.3, -4.0, -3.1], [-2, -1.2, -3.1, -2.55], [-1.32, -.5, -2.8, -2.4], [-.55, .25, -3.55, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -.9, 0], [.02, .3, -1.82, -1.5]] }
 }

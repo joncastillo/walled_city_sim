@@ -105,6 +105,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // The tray in the helper's hands, held out a little further as she hands it over.
   const carry = (side: Side, out = .21, y = .86) => g(own('helper', side === 'L' ? -.175 : .175, y, -out), [0, -.2, -1], [side === 'L' ? 1 : -1, .5, 0], .7)
 
+  // Where the trays change hands: between the maker and the helper, with its long side across the line from her to him.
+  const MEET = v(-.06, .96, -2.34), toHim = v(.687, 0, .726), across = v(toHim.z, 0, -toHim.x)
+  const met = (side: number, y = 0, back = 0) => MEET.clone().addScaledVector(across, side).addScaledVector(toHim, back).add(v(0, y, 0))
+
   const tracks: Record<Name, Record<Side, Track>> = { maker: { L: [], R: [] }, helper: { L: [], R: [] }, child: { L: [], R: [] } }
   const M = tracks.maker, H = tracks.helper
   const at = (name: Name, t: number, L: Grasp, R: Grasp) => { tracks[name].L.push([t, L]); tracks[name].R.push([t, R]) }
@@ -152,10 +156,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   tie(16.3, PILE[1])
   at('maker', 21.6, null, null)
   // He takes a nest from her tray in each hand and sets them on the stock.
-  const trayAt = v(.115, .96, -2.43)
-  const sideOfTray = v(.085, 0, -.028)
-  at('maker', 22.6, over('L', fixed(trayAt, -sideOfTray.x, .08, -sideOfTray.z)), over('R', fixed(trayAt, sideOfTray.x, .08, sideOfTray.z)))
-  at('maker', 22.95, over('L', fixed(trayAt, -sideOfTray.x, .055, -sideOfTray.z), .6), over('R', fixed(trayAt, sideOfTray.x, .055, sideOfTray.z), .6))
+  at('maker', 22.6, over('L', fixed(met(-.09, .08))), over('R', fixed(met(.09, .08))))
+  at('maker', 22.95, over('L', fixed(met(-.09, .055)), .6), over('R', fixed(met(.09, .055)), .6))
   // Held in close while he turns to the bench.
   const close_ = (side: Side) => over(side, own('maker', side === 'L' ? -.16 : .16, 1.1, -.29), .6)
   at('maker', 23.45, close_('L'), close_('R'))
@@ -164,8 +166,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // Then lays the two parcels on the empty tray.
   at('maker', 25.0, beside('L', fixed(PILE[0], -.06, .06, -.04)), beside('R', fixed(PILE[1], .06, .06, .04)))
   at('maker', 25.25, beside('L', fixed(PILE[0], -.05, .05, -.035), .55), beside('R', fixed(PILE[1], .05, .05, .035), .55))
-  at('maker', 26.2, beside('L', fixed(trayAt, -.14, .06, .03), .55), beside('R', fixed(trayAt, .14, .06, -.03), .55))
-  at('maker', 26.5, beside('L', fixed(trayAt, -.18, .08, .04), .2), beside('R', fixed(trayAt, .18, .08, -.04), .2))
+  at('maker', 26.2, beside('L', fixed(met(-.145, .06)), .55), beside('R', fixed(met(.145, .06)), .55))
+  at('maker', 26.5, beside('L', fixed(met(-.185, .08)), .2), beside('R', fixed(met(.185, .08)), .2))
   at('maker', 27.4, null, null)
   // A moment's tidying of the twine, then he turns to the child, bends, talks and offers a noodle.
   at('maker', 28.8, over('L', fixed(PAPER, -.02, .06, -.08)), over('R', fixed(PAPER, 0, .06, .1)))
@@ -211,7 +213,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 16.4, carry('L'), carry('R'))
   at('helper', 19.8, carry('L'), carry('R'))
   // Holds it out to him at the height of the table, steady while he takes and loads it.
-  const hold = (side: Side) => g(fixed(trayAt, side === 'L' ? -.166 : .166, 0, side === 'L' ? .056 : -.056), [-.3, -.15, -.95], [side === 'L' ? 1 : -1, .5, 0], .7)
+  const hold = (side: Side) => g(fixed(met(side === 'L' ? -.175 : .175)), [-.3, -.15, -.95], [side === 'L' ? 1 : -1, .5, 0], .7)
   at('helper', 21.4, hold('L'), hold('R'))
   at('helper', 26.8, hold('L'), hold('R'))
   at('helper', 27.8, carry('L'), carry('R'))
@@ -332,7 +334,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 32.4, 39.8), during(t, 42, 45.4))
     gaze('maker', paper, .7 * working, -.06)
     gaze('maker', her, during(t, 20.4, 22.4) + during(t, 26.2, 28))
-    gaze('maker', trayAt, during(t, 22.2, 23.4) + during(t, 25.7, 26.8, .4))
+    gaze('maker', MEET, during(t, 22.2, 23.4) + during(t, 25.7, 26.8, .4))
     gaze('maker', STOCK[0], .7 * during(t, 23.6, 24.8, .4))
     gaze('maker', small.clone().setY(.85), during(t, 32.6, 39.6))
     gaze('maker', small, .7 * during(t, 9.6, 12))
@@ -340,12 +342,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
     gaze('helper', small, during(t, 8.6, 11) + during(t, 36.2, 40.4))
     gaze('helper', him, during(t, 20.2, 22.4) + during(t, 26.4, 28.2))
-    gaze('helper', trayAt, during(t, 22.4, 26.4))
+    gaze('helper', MEET, during(t, 22.4, 26.4))
     gaze('child', PAPER, during(t, -1, 3) + during(t, 9, 13) + during(t, 40.6, 49))
     gaze('child', him, during(t, 3, 9) + during(t, 13, 18) + during(t, 34, 40))
     gaze('child', her, during(t, 19, 28))
     gaze('child', v(.45, .9, -1.0), during(t, 28.4, 33.8))
     child.bones.head.rotation.x -= .25 * biting(t)
+    // She nods as she offers the tray, and again as she takes the parcels away.
+    helper.bones.head.rotation.x -= .24 * (during(t, 21.6, 22.1, .25) + during(t, 26.9, 27.4, .25))
     if (passer) {
       gaze('maker', passer, greet * .85)
       gaze('helper', passer, greet * .7)

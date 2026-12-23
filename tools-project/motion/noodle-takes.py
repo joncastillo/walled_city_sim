@@ -62,16 +62,17 @@ maker = [
 ]
 
 # The helper works at the trough, carries fresh nests over and takes the finished parcels back.
-T_, D = (-1.02, -3.55), (.02, -2.72)
+T_, D = (-1.02, -3.55), (-.27, -2.56)  # D shows the helper past the maker from the front
+VIA = (-.55, -3.0)  # between the carton stack and the yellow cabinet
 TROUGH = facing(T_, (-1.42, -3.55))
 GIVE = facing(D, M)
 helper = [
     (0.0, T_, TROUGH, B(.32, 0, .25)), (2.0, T_, TROUGH, B(.46, .2, .35, .02)), (4.0, T_, TROUGH, B(.18, -.2, .1)),
     (6.0, T_, TROUGH, B(.46, -.15, .35, .02)), (8.0, T_, TROUGH, B(.2, .25, .2)), (10.0, T_, TROUGH, B(.04, .3, -.1)),
     (12.0, T_, TROUGH, B(.42, .1, .3)), (14.0, T_, TROUGH, B(.42, -.1, .3)), (15.6, T_, TROUGH, B(.1, 0, .1)),
-    (16.8, T_, facing(T_, D), B(.06)), (19.6, D, facing(T_, D), B(.06)), (20.8, D, GIVE, B(.06, 0, -.05)),
+    (16.8, T_, facing(T_, VIA), B(.06)), (18.4, VIA, facing(T_, D), B(.06)), (19.6, D, facing(VIA, D), B(.06)), (20.8, D, GIVE, B(.06, 0, -.05)),
     (22.0, D, GIVE, B(.12, 0, .1)), (24.0, D, GIVE, B(.1, 0, 0)), (26.0, D, GIVE, B(.12, 0, .1)),
-    (27.0, D, GIVE, B(.04, 0, -.1)), (28.2, D, facing(D, T_), B(.06)), (31.0, T_, facing(D, T_), B(.06)),
+    (27.0, D, GIVE, B(.04, 0, -.1)), (28.2, D, facing(D, VIA), B(.06)), (29.6, VIA, facing(D, T_), B(.06)), (31.0, T_, facing(VIA, T_), B(.06)),
     (32.4, T_, TROUGH, B(.1)), (33.8, T_, TROUGH, B(.36, -.3, .3, .03)), (35.6, T_, TROUGH, B(.2, 0, .2)),
     (37.0, T_, TROUGH, B(.05, .7, -.1)), (39.4, T_, TROUGH, B(.04, .75, -.05)), (40.8, T_, TROUGH, B(.2, .1, .2)),
     (43.0, T_, TROUGH, B(.34, .2, .35, .02)), (45.6, T_, TROUGH, B(.2, -.15, .2)), (LOOP, T_, TROUGH, B(.22, 0, .25)),
