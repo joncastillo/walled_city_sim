@@ -2,6 +2,7 @@ import type * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
+import { tiles } from '../../../../components/architecture/wall-decay/tiles'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -103,4 +104,10 @@ export function stainedWear(piece: T.Mesh) {
   spall(piece, '-x', { u, v: 1.15 - top, w: .15, h: .46, seed: 581, tint: '#9a9284' }, .012)
   spall(piece, '-x', { u, v: 2.25 - top, w: .13, h: .28, seed: 582, tint: '#9a9284' }, .01)
   crack(piece, '-x', [u - .04, 1.95 - top], [u + .05, 1.42 - top], 583, .005)
+}
+
+// The painted bay covers this wall but for one strip, so only that gets modelled tiles.
+export function tiledStrip(piece: T.Mesh) {
+  const middle = piece.position.z
+  tiles(piece, '+x', [middle - 4.17, middle - 4.005], [-piece.position.y + .02, 2.56 - piece.position.y], 590, .165, .07)
 }
