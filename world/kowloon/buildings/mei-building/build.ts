@@ -196,14 +196,24 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     rod(g, [x + .14, floor + .62, back - .06], [x + .14, floor + .14, back - .06], .011, iron, 6)
   }
 
-  // The first floor toilets are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
+  // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
+  function washPart(n: number, name: string) {
+    if (n < 1 || n > 3) return false
+    const lifted = new T.Group()
+    if (!b1Part(lifted, name)) return false
+    lifted.position.y = floorY(n) - floorY(1)
+    g.add(lifted)
+    return true
+  }
+
+  // The toilets on the first three floors are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
   // built so the floor's light bake, matched by mesh count, stays valid, and is hidden once the part is in.
   function modelled(n: number, t: typeof toilets[number], name: string, standIn: () => void) {
     const at = g.children.length
     standIn()
     const drawn = g.children.slice(at)
     // Static batching joins meshes by finish whatever their own visibility, so the finish is what is hidden.
-    if (n === 1 && b1Part(g, name + toilets.indexOf(t))) for (const o of drawn) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
+    if (washPart(n, name + toilets.indexOf(t))) for (const o of drawn) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
   }
 
   // The toilets on a floor: a squat pan with its cistern up on the wall, or a seated one, and the drain out.
@@ -211,7 +221,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     for (const t of fittings) {
       const x = (t.west + t.east) / 2, sits = seated(floor, t)
       about(g, sits ? 'home-seated-toilet' : 'shop-squat-pan', () => {
-        if (sits) seatedToilet(x, t.south, floor)
+        if (sits) modelled(n, t, 'seated', () => seatedToilet(x, t.south, floor))
         else {
           modelled(n, t, 'pan', () => {
             span(x - .2, x + .2, t.south - .62, t.south - .1, floor, floor + .06, porcelain)
@@ -245,7 +255,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38)))
-        if (n === 1) for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) b1Part(g, part + i)
+        for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
       }
     })
   }

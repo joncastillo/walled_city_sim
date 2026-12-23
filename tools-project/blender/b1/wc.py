@@ -172,6 +172,14 @@ def pan(i, root):
     throat = verts[last * n:] + [(cx + x, WET - .085, PAN_Z + z) for x, z in outline(.085, .115, n)]
     ringed(root, 'throat', throat, n, 2, mat('pit', '#14100b', .4), lambda r, k: (2 * k / n, r))
     mesh(root, 'outfall', throat[n:], [tuple(range(n - 1, -1, -1))], [[(.5, .5)] * n], mat('pit', '#14100b', .4))
+    # A ribbed cement footrest each side of the pan, its edges knocked round by years of use.
+    stone = mat('footrest', '#7d776a', .8)
+    for side in (-1, 1):
+        x = cx + side * .245
+        box(root, 'footrest', (x - .062, WET - .004, PAN_Z - .15), (x + .062, WET + .034, PAN_Z + .13), stone, .012)
+        for k in range(6):
+            zz = PAN_Z - .118 + k * .04
+            tube(root, 'rib', [(x - .045, WET + .035, zz), (x + .045, WET + .035, zz)], .006, stone, 8)
 
 
 def cistern(i, root):
@@ -232,6 +240,16 @@ def vent(i, root):
         for k in range(1, 7):
             x = x0 + d + (x1 - x0 - 2 * d) * k / 7
             tube(root, 'wire', [(x, y0 + d, z - .001), (x, y1 - d * 1.5, z - .001)], .001, grime, 4, False)
+        # Slanted cement louvres, chipped unevenly, and two rusted bars set in front of them.
+        slat, rust = mat('louvre', '#77705f', .9), mat('rust', '#5a3a26', .7, .3)
+        for k in range(4):
+            y = y0 + .012 + (y1 - y0 - .03) * k / 4
+            sag = (random.random() - .5) * .005
+            mesh(root, 'louvre', [(x0 + .008, y, z - .022), (x1 - .008, y + sag, z - .022), (x1 - .008, y + .024 + sag, z - .003), (x0 + .008, y + .024, z - .003),
+                                  (x0 + .008, y + .008, z - .022), (x1 - .008, y + .008 + sag, z - .022)],
+                 [(0, 1, 2, 3), (4, 5, 1, 0)], [[(0, 0), (.2, 0), (.2, .03), (0, .03)]] * 2, slat)
+        for x in (x0 + (x1 - x0) * .32, x0 + (x1 - x0) * .7):
+            tube(root, 'bar', [(x, y0 + .002, z - .026), (x + .003, y1 - .004, z - .026)], .0042, rust, 6)
         # Dust lying on the sill and broken plaster along the edge.
         for k in range(14):
             px = x0 + random.random() * (x1 - x0 - .016)
@@ -318,6 +336,12 @@ def door(i, root):
     # The leaf stands open inside, hung on the right (-x) jamb.
     x, z0, wide = a + .045, Z0 + .03, .63
     random.seed(3 + i)
+    # A tongue inside the joints, so no slit shows between the boards, and a rusted tin sheet nailed over the foot.
+    box(root, 'tongue', (x - .006, WET + .016, z0 + .004), (x + .006, F + 1.998, z0 + wide - .004), paint, 0, .9)
+    tin = mat('rust', '#5a3a26', .7, .3)
+    box(root, 'kick', (x + .0158, WET + .02, z0 + .025), (x + .019, WET + .2 + random.random() * .03, z0 + wide - .025), tin, .001)
+    for k in range(6):
+        box(root, 'nail', (x + .019, WET + .185, z0 + .05 + k * .105), (x + .022, WET + .193, z0 + .058 + k * .105), iron, .001)
     for k in range(4):
         z = z0 + wide * k / 4
         box(root, 'board', (x - .016, WET + .015, z + .0008), (x + .016, F + 2.0, z + wide / 4 - .0008), paint, .002, .9)
@@ -437,8 +461,65 @@ def drain(i, root):
         tube(root, 'hair', [(x, WET + .006, z), (x + random.random() * .03 - .015, WET + .0065, z + random.random() * .03 - .015)], .0008, pit, 4)
 
 
+def seated(i, root):
+    """A sit-on pan some households put in: pedestal and bowl, hinged seat with the lid up, low cistern, short flush bend."""
+    cx = sum(ROOMS[i]) / 2
+    z = Z1 - .42
+    ware, inner = mat('pan', rough=.1, image='pan'), mat('cistern', rough=.12, image='cistern')
+    wood = mat('joinery-seat', '#2a1710', .22, 0.0)
+    brassy, pale = mat('rust', '#5a3a26', .7, .3), mat('flushpaint', '#8d887c', .55, .15)
+    # The old squat pan's hole made good with a low cement plinth.
+    plinth = [(cx + x, WET + h, PAN_Z + pz) for s, h in ((1.16, -.012), (1.12, .012), (1.02, .016), (.001, .016)) for x, pz in outline(s, 0, 56)]
+    ringed(root, 'plinth', plinth, 56, 4, mat('floor', rough=.5, image='floor'), lambda r, k: (.3 + plinth[r * 56 + k % 56][0] - cx, .3 + plinth[r * 56 + k % 56][2] - PAN_Z))
+    # Foot, waist and bowl in one turning, over the rim and down inside to the water.
+    lathe(root, 'bowl', (cx, WET, z), [(.118, 0), (.122, .018), (.098, .045), (.078, .11), (.082, .17), (.118, .23), (.158, .29), (.175, .34),
+                                        (.178, .372), (.17, .384), (.15, .386), (.134, .374), (.126, .345), (.105, .28), (.07, .215), (.052, .2)],
+          inner, 48, 1.18, (.4, .16))
+    lathe(root, 'still', (cx, WET, z), [(.085, .247), (.001, .247)], common.water('wc-seatwater'), 48, 1.18)
+    lathe(root, 'throat', (cx, WET, z), [(.052, .2), (.001, .17)], mat('pit', '#14100b', .4), 32, 1.18)
+    # The back of the pan, a ledge that takes the seat hinges and the flush.
+    ledge = box(root, 'ledge', (cx - .12, WET + .3, z + .16), (cx + .12, WET + .384, Z1 - .13), inner, .024, .5)
+    for loop in ledge.data.uv_layers[0].data:
+        loop.uv = (.3 + loop.uv[0] * .2, .15 + loop.uv[1] * .1)
+    for side in (-1, 1):
+        lathe(root, 'bolt', (cx + side * .095, WET, z + .03), [(.016, 0), (.016, .012), (.009, .02), (.001, .022)], brassy, 14)
+    # The seat: a rounded wooden ring lying on the rim, and its lid stood open against the tank.
+    lathe(root, 'seat', (cx, WET + .386, z), [(.128, .004), (.134, .022), (.15, .028), (.174, .025), (.184, .012), (.18, .002), (.128, .004)],
+          wood, 56, 1.18, (4, 1))
+    for side in (-1, 1):
+        tube(root, 'hinge', [(cx + side * .07, WET + .4, z + .2), (cx + side * .07, WET + .42, z + .232)], .012, brassy, 10)
+    tube(root, 'pin', [(cx - .095, WET + .42, z + .232), (cx + .095, WET + .42, z + .232)], .006, brassy, 8)
+    n = 48
+    lean = math.radians(9)
+    lid = []
+    for r, deep in ((.001, -.012), (.12, -.012), (.165, -.008), (.176, .004), (.165, .012), (.001, .012)):
+        for k in range(n):
+            a = math.tau * k / n
+            up = .21 + math.sin(a) * r * 1.16
+            lid.append((cx + math.cos(a) * r, WET + .42 + up * math.cos(lean) - deep * math.sin(lean), z + .222 + up * math.sin(lean) + deep * math.cos(lean)))
+    ringed(root, 'lid', lid, n, 6, wood, lambda r, k: (3 * k / n, r / 5))
+    # The low tank with its overhanging lid and side lever, and the bend that feeds the pan.
+    y0, y1 = WET + .64, WET + .95
+    tank = box(root, 'tank', (cx - .23, y0, Z1 - .175), (cx + .23, y1, Z1 - .012), inner, .03, .46, .016)
+    uv = tank.data.uv_layers[0].data
+    for poly in tank.data.polygons:
+        for li in poly.loop_indices:
+            v = tank.data.vertices[tank.data.loops[li].vertex_index].co
+            uv[li].uv = ((cx + .23 - v.x) / .46, (v.z - y0) / (y1 - y0))
+    top = box(root, 'tanklid', (cx - .246, y1 - .002, Z1 - .19), (cx + .246, y1 + .032, Z1 - .008), inner, .012, .5)
+    for loop in top.data.uv_layers[0].data:
+        loop.uv = (.3 + loop.uv[0] * .2, .15 + loop.uv[1] * .1)
+    tube(root, 'lever', [(cx - .15, y1 - .07, Z1 - .176), (cx - .15, y1 - .07, Z1 - .2), (cx - .085, y1 - .082, Z1 - .202)], .008, pale, 10)
+    tube(root, 'bend', bend([(cx, y0 + .01, Z1 - .09), (cx, WET + .34, Z1 - .09), (cx, WET + .34, Z1 - .17)], .06), .024, pale, 14)
+    lathe(root, 'collar', (cx, y0 - .045, Z1 - .09), [(.026, 0), (.034, .004), (.034, .042), (.026, .046)], brassy, 16)
+    grey = mat('greyiron', '#3b3833', .55, .45)
+    tube(root, 'supply', bend([(cx - .2, y0 + .02, Z1 - .08), (cx - .2, y0 - .1, Z1 - .08), (cx - .29, y0 - .1, Z1 - .03), (cx - .29, CEIL, Z1 - .03)], .03), .012, grey)
+    lathe(root, 'tap', (cx - .29, y0 + .08, Z1 - .03), [(.012, 0), (.025, .006), (.025, .05), (.012, .056)], brassy, 14)
+    tube(root, 'taphandle', [(cx - .29, y0 + .105, Z1 - .03), (cx - .335, y0 + .105, Z1 - .045)], .006, brassy, 8)
+
+
 OUT = common.OUT
-PARTS = {'pan': pan, 'cistern': cistern, 'vent': vent, 'walls': walls, 'floor': floor, 'ceiling': ceiling, 'door': door,
+PARTS = {'seated': seated, 'pan': pan, 'cistern': cistern, 'vent': vent, 'walls': walls, 'floor': floor, 'ceiling': ceiling, 'door': door,
          'basin': basin, 'shower': shower, 'bucket': bucket, 'drain': drain}
 
 # 'name' builds the part as it ships. 'name:flat' and 'name:h3' build one side of the comparison into .local/wc/.
