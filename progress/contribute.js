@@ -70,7 +70,7 @@ async function person() {
     $('work').replaceChildren()
     for (const item of data.work) {
       const card = make('article', 'rounded border border-line p-4')
-      const what = { token: count(item.tokens) + ' tokens, ' + item.model, photo: item.private ? 'Private reference photo' : 'Reference photo',
+      const what = { token: count(item.tokens) + ' tokens, ' + item.model, photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? ', faces anonymized' : ''),
         note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
       card.append(make('h3', 'text-amber', item.at.slice(0, 10) + ' - ' + what))
       if (item.text) card.append(make('p', 'whitespace-pre-wrap break-words', item.text))
