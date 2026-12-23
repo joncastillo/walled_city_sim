@@ -68,5 +68,53 @@ export function doubleDecker(bare = false) {
       box(g,[-5.161,1.58+j*.075,s*.537],[.022,.043,.882],'#4e4a3e')
   }
   box(g,[-5.185,.733,0],[.032,.154,.518],'#e5b859')
-  return bare ? g : drape(g, files, 'bus')
+  if (bare) return g
+  const bus = drape(g, files, 'bus')
+  fittings(bus, rubber, red)
+  return bus
+}
+
+// Parts added over the painting: wheel arches, mirrors, route blinds, wipers, roof hatches and grab rails.
+function fittings(g: T.Object3D, rubber: string, red: string) {
+  const flare = new T.MeshLambertMaterial({ color: '#2a2723' })
+  const chrome = new T.MeshStandardMaterial({ color: '#b9b7ae', roughness: .3, metalness: .9 })
+  for (const s of [-1, 1]) for (const x of [-3.12, 3.31]) {
+    const arch = new T.Mesh(new T.TorusGeometry(.63, .055, 6, 24, Math.PI), flare)
+    arch.position.set(x, .49, s * 1.23)
+    g.add(arch)
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4
+      rod(g, [x + .22 * Math.cos(a), .49 + .22 * Math.sin(a), s * 1.3], [x + .22 * Math.cos(a), .49 + .22 * Math.sin(a), s * 1.325], .028, chrome, 6)
+    }
+    // A mud flap hangs behind each wheel.
+    box(g, [x - .68, .34, s * 1.14], [.035, .42, .24], rubber)
+  }
+  const blind = (route: string, place: string) => new T.MeshBasicMaterial({ map: canvasMap(512, 112, c => {
+    c.fillStyle = '#141310'
+    c.fillRect(0, 0, 512, 112)
+    c.fillStyle = '#efe9d2'
+    c.font = 'bold 76px sans-serif'
+    c.textBaseline = 'middle'
+    c.fillText(route, 18, 60)
+    c.font = 'bold 52px "Microsoft JhengHei", sans-serif'
+    c.fillText(place, 168, 58)
+  }), color: '#b9b4a4' })
+  const destination = blind('1A', '\u5c16\u6c99\u5480\u78bc\u982d')
+  for (const s of [-1, 1]) {
+    const sign = new T.Mesh(new T.PlaneGeometry(1.75, .38), destination)
+    sign.rotation.y = s * Math.PI / 2
+    sign.position.set(s * 5.215, 4.05, 0)
+    g.add(sign)
+    box(g, [s * 5.19, 4.05, 0], [.035, .46, 1.84], rubber)
+    // Mirrors stand out from the front corners, on bent arms.
+    rod(g, [5.08, 2.3, s * 1.2], [5.43, 2.18, s * 1.34], .016, chrome, 6)
+    box(g, [5.45, 2.0, s * 1.36], [.07, .4, .17], rubber)
+    rod(g, [5.2, 1.3, s * .12], [5.2, 1.72, s * .52], .009, rubber, 5)
+    rod(g, [5.19, 1.0, s * 1.13], [5.19, 2.3, s * 1.13], .018, chrome, 8)
+  }
+  for (const x of [-3, -.2, 2.6]) {
+    box(g, [x, 4.45, 0], [.82, .07, .7], '#cfc6a2')
+    box(g, [x, 4.492, 0], [.68, .025, .56], '#a9a184')
+  }
+  for (const s of [-1, 1]) box(g, [0, .66, s * 1.222], [3.6, .045, .014], red)
 }

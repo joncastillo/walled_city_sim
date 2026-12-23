@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { reclaimed } from '../../../materials/reclaimed'
+import { onceLoaded } from '../../../materials/painted'
 
 // Clear sheeting nailed under a batten, with brittle tape at the top and over its tears.
 // Origin at the middle of the top edge, front faces +Z. Scale the returned sheet in Y to roll it up.
@@ -27,7 +28,15 @@ export function plasticSheet(width: number, height: number, seed = 7) {
       c.fillStyle = i % 4 ? '#ddefec57' : '#4854523c'
       c.fillRect(r() * 384, r() * 256, .4 + r(), .6 + r() ** 9 * 16)
     }
-    for (const [x, y, turn] of [[92, 118, .5], [104, 139, -.35], [287, 74, 1.25]]) tape(c, x, y, 30, 8, turn)
+    const mends = () => { for (const [x, y, turn] of [[92, 118, .5], [104, 139, -.35], [287, 74, 1.25]]) tape(c, x, y, 30, 8, turn) }
+    mends()
+    // The weathered film itself: creases, water marks and dirt along the hem.
+    onceLoaded('polythene', film => {
+      c.clearRect(0, 0, 384, 256)
+      c.drawImage(film, 0, 0, 384, 256)
+      mends()
+      map.needsUpdate = true
+    })
   })
   box(model, [0, -.004, .018], [width + .05, .034, .016], reclaimed(1))
   const nails = Math.round(width / .3)
@@ -48,7 +57,10 @@ export function plasticSheet(width: number, height: number, seed = 7) {
     p.setXYZ(i, u, v + .012 * Math.cos(u * 15), .019 * Math.sin(29 * u + v) + .012 * Math.sin(57 * u - v))
   }
   cloth.computeVertexNormals()
-  const sheet = new T.Mesh(cloth, new T.MeshPhongMaterial({ map, transparent: true, side: T.DoubleSide, depthWrite: false, shininess: 53, specular: 0x58584e }))
+  const sheet = new T.Mesh(cloth, new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: 1.2, transparent: true, side: T.DoubleSide, depthWrite: false, shininess: 53, specular: 0x58584e }))
   model.add(sheet)
+  // A lath rolled into the hem holds it down; it rides up with the sheet.
+  const hem = rod(sheet, [-width / 2, -height + .012, .004], [width / 2, -height + .012, .004], .009, reclaimed(1), 8)
+  hem.name = 'rain-sheet-hem'
   return { model, sheet }
 }

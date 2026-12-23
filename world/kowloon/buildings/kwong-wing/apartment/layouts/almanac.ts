@@ -20,19 +20,19 @@ function paper() {
     c.fillText('1989', 136, 50)
     c.fillStyle = red
     c.font = 'bold 35px serif'
-    c.fillText('\u4e5d\u6708', 136, 120)
+    c.fillText('\u4e09\u6708', 136, 120)
     c.font = 'bold 155px serif'
     c.fillStyle = ink
-    c.fillText('25', 136, 262)
+    c.fillText('17', 136, 262)
     c.fillStyle = red
     c.font = 'bold 24px serif'
-    c.fillText('\u661f\u671f\u4e00', 136, 306)
+    c.fillText('\u661f\u671f\u4e94', 136, 306)
     c.fillRect(18, 323, 236, 2)
     c.fillRect(18, 371, 236, 2)
     c.font = 'bold 17px serif'
     for (let i = 0; i < 7; i++) {
       c.fillStyle = i === 0 ? red : ink
-      c.fillText(String(24 + i), 35 + 34 * i, 355)
+      c.fillText(String(12 + i), 35 + 34 * i, 355)
     }
     for (let i = 0; i < 8000; i++) {
       c.fillStyle = i % 2 ? '#87503316' : '#fffed22c'

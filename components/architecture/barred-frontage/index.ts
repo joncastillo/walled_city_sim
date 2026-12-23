@@ -86,15 +86,37 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
   }
   // The door: a grey-green leaf in a painted frame, its name written down it.
   const leaf = sheet(.34, 1.5, (c, W, H, q) => {
-    c.fillStyle = compact ? '#656858' : '#76796a'; c.fillRect(0, 0, W, H)
+    c.fillStyle = compact ? '#8b9180' : '#96998a'; c.fillRect(0, 0, W, H)
     for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(40,40,30,.14)'; c.fillRect(q() * W, q() * H, 2 + q() * 9, 20 + q() * 90) }
     c.strokeStyle = 'rgba(36,34,26,.6)'; c.lineWidth = 3; c.strokeRect(12, 16, W - 24, H * .5); c.strokeRect(12, H * .57, W - 24, H * .39)
-    c.fillStyle = '#35241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 40px ' + han
+    // The welcome is brushed on a strip of red paper, faded and torn at the foot.
+    const strip = door.length * 46 + 24
+    c.fillStyle = '#b4534a'; c.fillRect(W * .24, H * .1 - 34, W * .52, strip)
+    for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(214,190,160,.35)'; c.fillRect(W * .24 + q() * W * .46, H * .1 - 34 + q() * strip, 3 + q() * 12, 2 + q() * 22) }
+    c.fillStyle = '#1c120e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 42px ' + han
     ;[...door].forEach((t, i) => c.fillText(t, W / 2, H * .1 + i * 46))
   }, seed + 12)
+  // A little of its own light, so the lettering reads in the shaded lane.
+  Object.assign(leaf, { emissive: new T.Color('#ffffff'), emissiveMap: leaf.map, emissiveIntensity: .035 })
   const first = o.children.length
   slab(.77 + shift, .75, -.008, .32, 1.5, .02, leaf)
   for (const at of [.59, .95]) slab(at + shift, .78, .01, .045, 1.56, .05, flat('#8a8a76'))
   slab(.77 + shift, 1.56, .01, .41, .05, .05, flat('#8a8a76'))
+  // Beading round two panels, three hinges, a knob over its keyplate and a vent above the head.
+  const cx = .77 + shift, bead = flat('#5a5f50'), iron = flat('#4a372a'), brass = new T.MeshStandardMaterial({ color: '#b08c48', metalness: .7, roughness: .38 })
+  for (const [y0, y1] of [[.08, .6], [.67, 1.44]]) {
+    for (const u of [-.13, .13]) slab(cx + u, (y0 + y1) / 2, .006, .014, y1 - y0, .012, bead)
+    for (const y of [y0, y1]) slab(cx, y, .006, .274, .014, .012, bead)
+  }
+  for (const y of [.2, .76, 1.34]) {
+    rod(o, [cx - .158, y - .05, .012], [cx - .158, y + .05, .012], .009, '#4a372a', 10); (o.children.at(-1) as T.Mesh).material = iron
+  }
+  slab(cx + .11, .78, .005, .036, .11, .006, brass)
+  rod(o, [cx + .11, .81, .006], [cx + .11, .81, .045], .011, '#b08c48', 12); (o.children.at(-1) as T.Mesh).material = brass
+  rod(o, [cx + .11, .81, .04], [cx + .11, .81, .064], .024, '#b08c48', 18); (o.children.at(-1) as T.Mesh).material = brass
+  slab(cx + .11, .745, .0085, .006, .018, .002, iron)
+  slab(cx, 1.69, -.012, .32, .2, .012, flat('#1d1a15'))
+  for (let k = 0; k < 6; k++) slab(cx - .125 + k * .05, 1.69, .004, .012, .2, .012, bead)
+  for (const y of [1.595, 1.8]) slab(cx, y, .012, .36, .026, .04, flat('#6e6e5e'))
   for (const part of o.children.slice(first)) part.name = 'door'
 }

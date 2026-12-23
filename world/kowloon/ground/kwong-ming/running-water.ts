@@ -1,6 +1,6 @@
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
-import { rod } from '../../../../engine/objects'
+import { crossHead } from '../../../../components/plumbing/bib-tap'
 import { impactFilm } from '../../../../materials/impact-film'
 import { glossy } from '../../../../materials/shop-reflection'
 
@@ -40,8 +40,7 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
   const handle = new T.Group()
   handle.position.copy(at)
   scene.add(tag(handle, name))
-  rod(handle,[-.052,0,0],[.052,0,0],.012,'#a58955',16)
-  rod(handle,[0,-.012,0],[0,.012,0],.015,'#bc8755',16)
+  crossHead(handle)
   const height = end.y - floor
   const { mesh: stream, clock } = fallingWater(height)
   stream.position.copy(end)

@@ -1,10 +1,12 @@
 import type { CounterShop } from '../shared/counter-plan'
 import { grocer } from './plan'
-import { stockShelves } from '../shared/fittings'
+import { counterJars } from '../shared/fittings'
+import { shelfStock } from './shelf-stock'
 
 export const counter: CounterShop = {
   ...grocer, seed: 234, tag: 'road-grocer', coolLight: false,
   fit(kit) {
-    stockShelves(kit, 'road-grocer-tins', 'road-grocer-counter-jars')
+    shelfStock(kit, 'road-grocer-tins')
+    counterJars(kit, 'road-grocer-counter-jars')
   },
 }

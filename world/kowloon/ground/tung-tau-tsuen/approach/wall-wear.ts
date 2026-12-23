@@ -1,0 +1,71 @@
+import * as T from 'three'
+import { random } from '../../../../../engine/objects'
+import { canvasMap } from '../../../../../materials/canvas-map'
+
+// What happens to a passage wall within reach: damp wicking up from the floor, green at the bottom and
+// crusted with salt at its edge, and small bills pasted where there is bare render. Text is invented.
+let shared: { damp: T.Material, bills: T.Material[] } | undefined
+
+function pictures() {
+  if (shared) return shared
+  const r = random(7411)
+  const decal = (map: T.Texture) => new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  const damp = canvasMap(1024, 256, c => {
+    c.clearRect(0, 0, 1024, 256)
+    const edge: [number, number][] = []
+    for (let x = 0; x <= 1024; x += 16) edge.push([x, 96 + 44 * Math.sin(x * .019) * Math.sin(x * .0067 + 2) + r() * 34])
+    const fade = c.createLinearGradient(0, 60, 0, 256)
+    fade.addColorStop(0, 'rgba(34,32,22,.34)')
+    fade.addColorStop(.6, 'rgba(24,28,18,.62)')
+    fade.addColorStop(1, 'rgba(12,14,9,.86)')
+    c.fillStyle = fade
+    c.beginPath()
+    c.moveTo(0, 256)
+    for (const [x, y] of edge) c.lineTo(x, y)
+    c.lineTo(1024, 256)
+    c.fill()
+    // White salt left along the tide line, and moss low down.
+    for (const [x, y] of edge) for (let i = 0; i < 16; i++) {
+      c.fillStyle = 'rgba(206,200,180,' + r() * .45 + ')'
+      c.fillRect(x + r() * 18 - 9, y - 9 + r() * 14, 1 + r() * 5, 1 + r() * 3)
+    }
+    for (let i = 0; i < 1400; i++) {
+      c.fillStyle = 'rgba(62,86,42,' + r() * .4 + ')'
+      c.fillRect(r() * 1024, 256 - r() ** 2.2 * 110, 2 + r() * 7, 1 + r() * 5)
+    }
+  })
+  damp.wrapS = T.RepeatWrapping
+  const bills = [['\u{901a}\u{6e20}', '\u{5feb}\u{6377}\u{514d}\u{62c6}', '#e8dfc4', '#a3271d'], ['\u{62db}\u{79df}', '\u{5e8a}\u{4f4d}\u{51fa}\u{79df}', '#c9453a', '#1c140e'], ['\u{8dcc}\u{6253}', '\u{99c1}\u{9aa8}\u{91ab}\u{9928}', '#d9c265', '#27221a']]
+    .map(([head, line, paper, ink], n) => decal(canvasMap(160, 256, c => {
+      const s = random(91 + n)
+      c.fillStyle = paper
+      c.fillRect(0, 0, 160, 256)
+      c.fillStyle = ink
+      c.textAlign = 'center'
+      c.font = 'bold 66px "KaiTi","Noto Serif CJK TC",serif'
+      c.fillText(head, 80, 84, 150)
+      c.font = 'bold 30px "KaiTi","Noto Serif CJK TC",serif'
+      c.fillText(line, 80, 140, 150)
+      c.font = 'bold 22px Arial'
+      c.fillText('3-' + (821940 + n * 1377), 80, 214)
+      c.globalCompositeOperation = 'destination-out'
+      for (let i = 0; i < 90; i++) c.fillRect(s() * 160, s() < .5 ? s() * 26 : 256 - s() * 46, 2 + s() * 16, 2 + s() * 10)
+    })))
+  return shared = { damp: decal(damp), bills }
+}
+
+// `face` looks along its own +Z with the wall's middle at its origin and its foot at y = 0.
+export function wallWear(face: T.Object3D, length: number, bills: number[], seed: number) {
+  const { damp, bills: paper } = pictures(), r = random(7507 + seed)
+  const foot = new T.PlaneGeometry(length, .78), uv = foot.attributes.uv, shift = r()
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * length / 3.2 + shift)
+  const tide = new T.Mesh(foot, damp)
+  tide.position.set(0, .39, .003)
+  face.add(tide)
+  for (const u of bills) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
+    const bill = new T.Mesh(new T.PlaneGeometry(.14, .224), paper[Math.floor(r() * 3)])
+    bill.position.set(u + (i - (n - 1) / 2) * .15, 1.42 + (r() - .5) * .22, .005 + i * .0005)
+    bill.rotation.z = (r() - .5) * .14
+    face.add(bill)
+  }
+}

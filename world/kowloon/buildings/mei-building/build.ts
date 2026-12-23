@@ -33,6 +33,7 @@ import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
 import { treadParts } from './stair-treads'
+import { downpipe } from '../../../../components/plumbing/downpipe'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -292,7 +293,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     if (head > stair.turn) span(stair.turn, head, inner.north + .004, stair.mid, low + h / 2 - .18, low + h / 2, concrete)
     // Small square tiles with grooved nosings on every step (P38), and the mosaic landing inside the street
     // door (P22).
-    about(g, 'home-stair-steps', () => {
+    about(g, n === 10 ? 'home-roof-steps' : 'home-stair-steps', () => {
       if (n === 10) return plankSteps(g, low, rise)
       if (n === 9) plankSteps(g, low, rise, true)
       const step = (x: number, y: number, z: number, wide: number, yaw: number, variant: number) => {
@@ -439,7 +440,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     const high = floorY(n + 1) - .2, rooms = floorPlan(n)
     if (fitted.rooms && atticFrom.includes(n)) ladderUp(n)
     if (fitted.rooms) furnishCorner(g, n, y)
-    about(g, 'home-walls', () => {
+    // 10/F is the tenants' own storey on the old roof; Mei tells its story instead of the plain wall lines.
+    about(g, n === 10 ? 'home-roof-extension' : 'home-walls', () => {
       shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
       well(y, high, y)
       partitions(y, high, y, rooms)
@@ -492,7 +494,12 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
   // The drain stack, from the lane up past the roof where it vents.
-  about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
+  about(g, 'shop-drainpipe', () => {
+    const pipe = downpipe(floorY(top) + 1.5, .065)
+    pipe.position.set(stack.x, 0, stack.z)
+    pipe.userData.excludeFromBake = true
+    g.add(pipe)
+  })
   // Close the gaps to the neighbouring lane walls.
   about(g, 'lane-wall-return', () => {
     span(-1.7, -1.5, -6, lot.north - .002, 2.564, 3.4, outer)

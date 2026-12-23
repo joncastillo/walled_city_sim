@@ -1,34 +1,109 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, paint, rod, wire } from '../../../engine/objects'
+import { box, rod, wire } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 
+// Polished black bakelite, a little lifted from black so its shoulders catch the light.
+let bakelite: T.Material, chrome: T.Material, dialCard: T.Material
+function finishes() {
+  bakelite ??= new T.MeshStandardMaterial({ color: '#2c302c', roughness: .2, metalness: .15, envMapIntensity: .7 })
+  chrome ??= new T.MeshStandardMaterial({ color: '#b9b6a8', roughness: .3, metalness: .8 })
+  dialCard ??= new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(256, 256, c => {
+    c.fillStyle = '#d9cfae'
+    c.fillRect(0, 0, 256, 256)
+    c.fillStyle = '#211c14'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = 'bold 26px sans-serif'
+    for (let i = 0; i < 10; i++) {
+      const a = .35 + i * .5
+      c.fillText(String((i + 1) % 10), 128 + Math.cos(a) * 95, 128 + Math.sin(a) * 95)
+    }
+    c.strokeStyle = '#7a2418'
+    c.lineWidth = 3
+    c.beginPath(); c.arc(128, 128, 46, 0, 7); c.stroke()
+    c.font = '20px sans-serif'
+    c.fillText('3-821', 128, 118)
+    c.fillText('457', 128, 142)
+  }) })
+}
+
+// Origin on the surface under the middle of the body. About 0.22 x 0.17 x 0.22 m.
 export function telephone(g: T.Group, x: number, y: number, z: number, keypad=false) {
+  finishes()
   const base = new T.Group()
   g.add(base)
   base.position.set(x, y, z)
   base.rotation.y = Math.PI - .42
-  const bakelite = '#242622'
-  const shell = new T.Mesh(new RoundedBoxGeometry(.205, .099, .209, 2, .024), paint(bakelite))
-  shell.position.y = .05
-  base.add(shell)
-  if(keypad) {
-    box(base,[0,.101,-.024],[.11,.01,.132],'#53524a')
-    for(let i=0;i<12;i++)
-      box(base,[(i%3-1)*.029,.11,Math.floor(i/3)*.03-.07],[.022,.01,.022],'#e2d8b7')
+  const add = (geometry: T.BufferGeometry, material: T.Material, px: number, py: number, pz: number) => {
+    const mesh = new T.Mesh(geometry, material)
+    mesh.position.set(px, py, pz)
+    base.add(mesh)
+    return mesh
+  }
+  // The body narrows towards the top and its front slopes down to the dial.
+  const shell = new RoundedBoxGeometry(.205, .09, .209, 5, .026), at = shell.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const up = at.getY(i) / .09 + .5, pz = at.getZ(i)
+    const front = Math.max(0, -pz / .1045)
+    at.setXYZ(i, at.getX(i) * (1 - .17 * up), at.getY(i) - up * front * .026, pz * (1 - .1 * up))
+  }
+  shell.computeVertexNormals()
+  add(shell, bakelite, 0, .052, 0)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod(base, [sx * .08, 0, sz * .082], [sx * .08, .008, sz * .082], .011, '#171512', 10)
+  const face = new T.Group()
+  face.position.set(0, .0855, -.03)
+  face.rotation.x = -.27
+  base.add(face)
+  if (keypad) {
+    box(face, [0, .004, 0], [.11, .008, .12], chrome)
+    for (let i = 0; i < 12; i++) {
+      const key = new T.Mesh(new RoundedBoxGeometry(.022, .012, .02, 2, .004), dialCard)
+      key.position.set((i % 3 - 1) * .029, .012, Math.floor(i / 3) * .027 - .04)
+      face.add(key)
+    }
   } else {
-  rod(base, [0, .098, -.024], [0, .105, -.024], .073, '#aeaa8b', 24)
-  rod(base, [0, .105, -.024], [0, .106, -.024], .031, '#e2d5ad', 16)
-  for (let i = 0; i < 10; i++) {
-    const a = i * .51 + .22
-    const dx = Math.cos(a) * .054, dz = Math.sin(a) * .054 - .024
-    rod(base, [dx, .105, dz], [dx, .107, dz], .011, bakelite, 8)
+    rod(face, [0, 0, 0], [0, .006, 0], .072, chrome, 40)
+    const card = new T.Mesh(new T.CircleGeometry(.067, 40).rotateX(-Math.PI / 2), dialCard)
+    card.position.y = .0068
+    face.add(card)
+    // The finger wheel is a ring with ten holes, so the figures show through.
+    const wheel = new T.Shape().absarc(0, 0, .064, 0, Math.PI * 2, false)
+    wheel.holes.push(new T.Path().absarc(0, 0, .033, 0, Math.PI * 2, true))
+    for (let i = 0; i < 10; i++) {
+      const a = .35 + i * .5
+      wheel.holes.push(new T.Path().absarc(Math.cos(a) * .049, -Math.sin(a) * .049, .0105, 0, Math.PI * 2, true))
+    }
+    const plate = new T.ExtrudeGeometry(wheel, { depth: .004, bevelEnabled: true, bevelSize: .0012, bevelThickness: .0012, curveSegments: 14 }).rotateX(-Math.PI / 2)
+    const finger = new T.Mesh(plate, chrome)
+    finger.position.y = .0095
+    face.add(finger)
+    rod(face, [.058, .013, .033], [.038, .016, .022], .0028, chrome, 8)
   }
+  // Two forked rests carry the handset, whose cups hang over them.
+  for (const s of [-1, 1]) {
+    for (const k of [-1, 1]) rod(base, [s * .055, .09, .06 + k * .016], [s * .062, .135, .06 + k * .025], .008, bakelite, 10)
+    const cup = new T.LatheGeometry([[0, 0], [.036, .001], [.04, .008], [.037, .018], [.024, .03], [.018, .046], [0, .05]].map(([a, b]) => new T.Vector2(a, b)), 28)
+    add(cup, bakelite, s * .1, .118, .066).rotation.z = s * .22
+    add(new T.TorusGeometry(.026, .0022, 6, 28).rotateX(Math.PI / 2), chrome, s * .1, .119, .066)
   }
-  for (const s of [-1, 1])
-    rod(base, [s * .099, .098, .066], [s * .107, .156, .066], .035, bakelite, 14)
-  wire(base, [[-.11, .145, .066], [0, .161, .066], [.11, .145, .066]], .021, bakelite)
-  wire(base, [[.137, .137, .066], [.174, .016, .1], [.114, .005, .159],
-    [.05, .008, .147], [.067, .054, .094]], .004, '#231e1a')
+  const bar = new T.CatmullRomCurve3([[-.102, .158, .066], [-.07, .182, .066], [0, .19, .066], [.07, .182, .066], [.102, .158, .066]].map(p => new T.Vector3(...p as [number, number, number])))
+  add(new T.TubeGeometry(bar, 30, .018, 14), bakelite, 0, 0, 0)
+  for (const s of [-1, 1]) add(new T.SphereGeometry(.0195, 14, 10), bakelite, s * .102, .158, .066)
+  // Coiled handset cord, lying in a loop beside the body.
+  const path = new T.CatmullRomCurve3([[.112, .14, .07], [.155, .07, .085], [.165, .012, .11], [.12, .009, .158], [.06, .009, .148], [.045, .03, .11]]
+    .map(p => new T.Vector3(...p as [number, number, number])))
+  const coil: [number, number, number][] = []
+  const turns = 46, steps = turns * 8
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps, p = path.getPointAt(u), t = path.getTangentAt(u), a = u * turns * Math.PI * 2
+    const side = new T.Vector3(0, 1, 0).cross(t).normalize(), up = t.clone().cross(side)
+    const r = .0075 * Math.min(1, Math.min(u, 1 - u) * 14 + .25)
+    p.addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r)
+    coil.push([p.x, Math.max(.003, p.y), p.z])
+  }
+  const cord = new T.TubeGeometry(new T.CatmullRomCurve3(coil.map(p => new T.Vector3(...p))), steps, .0021, 5)
+  add(cord, bakelite, 0, 0, 0)
+  wire(base, [[0, .03, .1], [-.02, .006, .14], [-.07, .004, .15]], .0035, '#231e1a')
   return base
 }
-

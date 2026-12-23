@@ -1,3 +1,4 @@
+import { bareBulb } from '../../../../components/electrical/bare-bulb'
 import { northEdge } from '../../buildings/kwong-wing/site'
 import { floorY, lot } from '../../buildings/kwong-wing/site'
 import { tag } from '../../../../engine/tag'
@@ -11,6 +12,7 @@ import { rubbishPile } from '../../../../components/props/rubbish'
 import { concreteFloor } from '../../../../materials/concrete'
 import { crossings, halfWidth, laneStart, wallDepth } from '../../survey/map'
 import { align, slope } from '../../survey/south'
+import { soffit } from './arrival-ceiling'
 import { passageTurn } from '../south/walk/passage-turn'
 import { outdoor } from '../south/walk'
 import { cycleShop } from '../../shops/bicycle'
@@ -48,6 +50,10 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       tag(box(arrival,[x,-.04,at.z],[right-straight,.08,2*halfWidth],slab.material),'lane-arrival-floor')
       tag(box(arrival,[x,3.25,at.z],[right-straight,.14,2*halfWidth],wall),'lane-arrival-ceiling')
       passageTurn(shell,slab.material,skin)
+      // The sheared group slides these along with the slab above them.
+      const bare = soffit(straight, right, at.z, halfWidth)
+      bare.traverse(o => { o.userData.doc = 'lane-arrival-ceiling' })
+      arrival.add(bare)
     }
     const wallId = south ? 'lane-arrival-wall' : 'lane-side-wall'
     for (const end of [left, right]) {
@@ -95,9 +101,17 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       // A single weak bulb over the taps. Its position is inferred.
       const bulb: [number, number, number] = [.05, 2.42, far - .3]
       const lamp = shell.children.length
-      wire(shell, [[bulb[0] + .1, 3.2, far - .03], [bulb[0] + .02, 2.9, far - .22], bulb], .006, '#1c1a17')
-      rod(shell, [bulb[0], 2.38, bulb[2]], [bulb[0], 2.45, bulb[2]], .022, '#2a2520', 12)
-      rod(shell, [bulb[0], 2.32, bulb[2]], [bulb[0], 2.38, bulb[2]], .028, glow('#ffcf8a', 2), 12)
+      // Twisted twin flex from the slab, fixed with a ceiling rose.
+      const drop: [number, number, number][] = [[bulb[0] + .1, 3.19, far - .03], [bulb[0] + .02, 2.9, far - .22], [bulb[0], bulb[1] + .012, bulb[2]]]
+      for (const turn of [0, Math.PI]) {
+        const path = new T.CatmullRomCurve3(drop.map(v => new T.Vector3(...v)))
+        wire(shell, Array.from({ length: 61 }, (_, i) => {
+          const at = path.getPointAt(i / 60), a = turn + i * .7
+          return [at.x + Math.cos(a) * .0042, at.y, at.z + Math.sin(a) * .0042] as [number, number, number]
+        }), .0036, '#3a2c22')
+      }
+      rod(shell, [drop[0][0], 3.175, drop[0][2]], [drop[0][0], 3.2, drop[0][2]], .034, '#cfc6ae', 20)
+      bareBulb(shell, bulb)
       for (const part of shell.children.slice(lamp)) tag(part, 'lane-bulb')
       light(scene, [bulb[0], 2.24, bulb[2] - .08], '#ffbe74', 2.1, 3.6)
       const shops = new T.Group()

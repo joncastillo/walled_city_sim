@@ -105,3 +105,10 @@ No database login: every line below still needs its score, note and image record
 | shop-roast-duck | 82.0% | Modelled roast ducks on hooks replace shrunken pig carcasses |
 | shop-roast-pork | 75.0% | Char siu strips and crackling belly slabs on hooks replace lumpy carcasses; glaze is uniform |
 | shop-sundries-shelves | 80.0% | No change: stocked shelves with labelled goods read well |
+
+## Tung Tau Tsuen Road objects
+
+| Object | Score | Note |
+| --- | --- | --- |
+| road-grocer-tins | 80.0% | No change: printed tins and packets are crisp, rimmed, stacked and seated on the shelves; same-size stacks look very tidy |
+| road-grocer-walls | 78.0% | No change: peeling two-tone plaster, timber skirting, tiled floor and calendar hold up close; wall joints are very straight |

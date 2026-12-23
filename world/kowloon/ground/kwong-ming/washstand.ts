@@ -4,6 +4,7 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/surfaces'
+import { swanTap } from '../../../../components/plumbing/bib-tap'
 
 function ceramic() {
   const map = canvasMap(384, 192, (c) => {
@@ -108,11 +109,7 @@ export function washstand(g: T.Group, scene:T.Scene) {
   rod(g, [1.43, 0.411, 3.52], [1.486, 0.411, 3.52], 0.032, iron)
 
   const tapZ = 3.69
-  rod(g, [1.43, 0.815, tapZ], [1.43, 0.854, tapZ], 0.04, brass, 16)
-  rod(g, [1.43, 0.851, tapZ], [1.43, 1.006, tapZ], 0.025, brass, 12)
-  wire(g, [[1.43, 0.935, tapZ], [1.386, 0.966, tapZ], [1.295, 0.973, tapZ],
-    [1.223, 0.944, tapZ], [1.204, 0.912, tapZ]], 0.015, brass)
-  rod(g, [1.204, 0.904, tapZ], [1.204, 0.928, tapZ], 0.020, brass, 12)
+  swanTap(g, [1.43, .815, tapZ])
   runningWater(scene,new T.Vector3(1.43,1.006,tapZ),new T.Vector3(1.204,.904,tapZ),.692,false)
   rod(g, [1.449, 0.083, tapZ], [1.449, 0.812, tapZ], 0.013, iron)
   said('sink')

@@ -158,5 +158,45 @@
         "en": "A postman on his rounds. Many lanes and blocks had no proper names or numbers, so postmen painted their own numbers on the doors. Learning the maze could take three months. Mr Lui, sent here in nineteen seventy-six, used stairs and rooftops to get from block to block. Also, read that notice: rat poison!"
       }
     ]
+  },
+  {
+    "with": "city2",
+    "lines": [
+      {
+        "by": "mei",
+        "expression": "warm and curious",
+        "en": "This table is in the lane itself, under the sign for Sai Shing Second Lane. Women sit on wooden stools wrapping sweets, with a box heaped with purple papers beside them. Piecework like this needed little more than a stool and a corner, so a lane could be a workshop all day."
+      }
+    ]
+  },
+  {
+    "with": "fish-ball-factory",
+    "lines": [
+      {
+        "by": "mei",
+        "expression": "warm and curious",
+        "en": "Fish balls! Count the big wicker baskets, all full of little white rounds. The floor is wet, the wall is black behind the cooking pans, and a clock and a hanging scale watch over it all. Most of the City's fishball makers had their small factories off Kwong Ming Street."
+      }
+    ]
+  },
+  {
+    "with": "barbecue-meat-factory",
+    "lines": [
+      {
+        "by": "mei",
+        "expression": "warm and curious",
+        "en": "Here is a roast meat workshop. Pale birds hang in a row by tall black drum ovens, sides of pork dangle from hooks, and gas cylinders stand along the wall. One man crouches over a red basin of meat. It must have been terribly hot in there."
+      }
+    ]
+  },
+  {
+    "with": "blue3",
+    "lines": [
+      {
+        "by": "mei",
+        "expression": "warm and curious",
+        "en": "A cafe counter on Tung Tau Tsuen Road, so look at what a small business keeps within reach. A black telephone, a glass cabinet, shelves of cigarette packets, a clock, and a tear-off calendar showing Friday the tenth of March."
+      }
+    ]
   }
 ]
