@@ -6,7 +6,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // A bare fluorescent batten hung on two wires: a folded steel channel, two lampholders, a tube blackened at its ends,
 // a starter, flex and a dangling switch cord. Long axis along Z, centre at the origin, tube below the channel.
 // Metres. glow 0 is off; up to about .4 is a weak flicker of light.
-let maps: { enamel: T.Texture, glass: T.Texture } | undefined
+let maps: { enamel: T.Texture, glass: T.Texture } | undefined, web: T.Material | undefined
 function painted() {
   const r = random(131)
   const enamel = canvasMap(512, 64, c => {
@@ -60,5 +60,22 @@ export function hungTube(length = 1.2, glow = 0, drop = .35) {
   pull.scale.y = 1.5
   pull.position.set(.03, -.21, length * .3)
   g.add(pull)
+  // Old cobweb strung between the hanging wires and the channel.
+  web ??= new T.MeshBasicMaterial({ color: '#8d8a80', transparent: true, opacity: .34, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 128, c => {
+    c.strokeStyle = '#fff'; c.lineWidth = 1
+    const spoke = (i: number) => [Math.cos(i / 6 * Math.PI / 2), Math.sin(i / 6 * Math.PI / 2)]
+    for (let i = 0; i <= 6; i++) { const [x, y] = spoke(i); c.beginPath(); c.moveTo(0, 0); c.lineTo(x * 122, y * 122); c.stroke() }
+    for (let ring = 20; ring < 118; ring += 13) for (let i = 0; i < 6; i++) {
+      const [x, y] = spoke(i), [u, v] = spoke(i + 1)
+      c.beginPath(); c.moveTo(x * ring, y * ring); c.quadraticCurveTo((x + u) * ring * .42, (y + v) * ring * .42, u * ring, v * ring); c.stroke()
+    }
+  }) })
+  const reach = Math.min(.15, drop * .6)
+  for (const s of [-1, 1]) {
+    const net = new T.Mesh(new T.PlaneGeometry(reach, reach), web)
+    net.position.set(.002, .018 + reach / 2, s * (length * .36 - reach / 2))
+    net.rotation.y = s * Math.PI / 2
+    g.add(net)
+  }
   return g
 }
