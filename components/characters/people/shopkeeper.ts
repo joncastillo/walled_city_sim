@@ -65,6 +65,11 @@ export function wahSingKeeper() {
   gold.metalness = .6
   const disc = new T.CylinderGeometry(.013, .013, .0036, 16)
   const coins = Array.from({ length: 9 }, () => part(self.model, disc, gold))
+  // The takings, counted through once a round.
+  const tints = [solid('#b9605a', .85), solid('#8fa58a', .85)]
+  const slip = new T.BoxGeometry(.15, .0025, .078)
+  const notes = Array.from({ length: 10 }, (_, i) => part(self.model, slip, tints[i % 2]))
+  const wad = new T.Vector3(-.1, top + .15, -.37), pile = new T.Vector3(.055, top + .035, -.44)
   const page = newsPage()
   self.model.add(cup, fan, pen, page)
   // Where the fold of the newspaper lies on the counter.
@@ -72,12 +77,13 @@ export function wahSingKeeper() {
   const clip = player(self, motion as Clip, plan)
   const beats = motion.beats
   const at = (name: string) => beats.findIndex(x => x.name === name)
-  // Loose coins lie in a heap; counted ones make a short stack to the left of it.
+  // A little loose change lies in a heap.
   const heap = coins.map((_, i) => new T.Vector3(.012 + .022 * Math.cos(i * 2.4) * Math.sqrt(i / 3), top + .002 + (i % 3) * .002, -.415 + .022 * Math.sin(i * 2.4) * Math.sqrt(i / 3)))
-  const stack = coins.map((_, i) => new T.Vector3(-.085 + .002 * Math.sin(i * 5), top + .002 + i * .0037, -.385))
   const cupAt = new T.Vector3(.055, top, -.405), fanAt = new T.Vector3(-.01, top + .006, -.5), penAt = new T.Vector3(-.2, top + .014, -.47)
   const p = new T.Vector3(), q = new T.Vector3(), right = new T.Vector3()
+  coins.forEach((coin, i) => coin.position.copy(heap[i]))
   let attention = 0
+  const each = (beats[at('count')].hold - 1.4) / notes.length
   // How far over the page is, at so many seconds into the reading.
   const turning = 1.6
   const turned = (held: number) => ease((held - (beats[at('paper')].hold - turning)) / 1.1)
@@ -106,7 +112,7 @@ export function wahSingKeeper() {
     self.model.worldToLocal(p.copy(watcher))
     const near = Math.hypot(p.x, p.z) < 2.8 && p.z < -.3
     attention = T.MathUtils.damp(attention, near ? 1 : 0, 3, dt)
-    let grip = .2, leftGrip = .1, carried = -1
+    let grip = .2, leftGrip = .1
     const now = clip.apply(time, (now, left, hand) => {
       const t = now.t, held = t - now.travel, { bones } = self
       // How fully this step's work is under way.
@@ -123,20 +129,15 @@ export function wahSingKeeper() {
         grip = .75
       }
       if (now.pose === 'count') {
-        // One coin at a time from the heap to the stack, then the stack is swept back.
-        const each = (now.hold - 1.4) / coins.length, n = Math.floor(Math.max(0, held) / each), u = (Math.max(0, held) / each) % 1
-        if (n < coins.length) {
-          const go = ease((u - .25) / .5)
-          p.copy(heap[coins.length - 1 - n]).lerp(stack[n], held < 0 ? 0 : go)
-          p.y += .035 * Math.sin(Math.PI * go)
-          const reach = ease(t / now.travel)
-          hand.lerp(q.copy(p).add(right.set(.025, .03, .018)), reach)
-          if (held >= 0 && u > .2 && u < .82) carried = n
-        } else {
-          const sweep = ease((held - each * coins.length) / 1.1)
-          hand.set(-.075 + .11 * sweep, top + .035, -.38 - .02 * sweep)
-        }
-        grip = .55
+        // Notes dealt one at a time off the wad in the left hand on to a pile, then gathered up again.
+        const reach = ease(t / now.travel), u = (Math.max(0, held) / each) % 1
+        const go = held < 0 || held > each * notes.length ? 0 : Math.sin(Math.PI * ease(u))
+        left.lerp(wad, reach)
+        const back = ease((held - each * notes.length) / .7)
+        hand.lerp(q.copy(wad).add(right.set(.055, .02, 0)).lerp(pile, go).lerp(pile, Math.sin(Math.PI * back)), reach)
+        hand.y += .035 * Math.sin(Math.PI * go)
+        leftGrip = .5
+        grip = .45
       }
       if (now.pose === 'abacus') {
         // Flick a few beads, move along a rod, stop to read the sum.
@@ -224,16 +225,24 @@ export function wahSingKeeper() {
     if (writing) grip = .75
     if (cupOn) grip = .55
     if (fanOn) grip = .85
-    const counting = i === at('count'), each = (beats[at('count')].hold - 1.4) / coins.length
-    const held = t - now.travel, done = counting ? Math.floor(Math.max(0, held) / each) : 0
-    const swept = counting ? ease((held - each * coins.length) / 1.1) : 0
-    coins.forEach((coin, n) => {
-      const from = heap[coins.length - 1 - n]
-      if (!counting) return coin.position.copy(from)
-      if (n < done) coin.position.copy(stack[n]).lerp(from, swept)
-      else if (n === carried) coin.position.copy(right).add(q.set(-.022, -.028, -.016))
-      else if (n === done && held >= 0 && (held / each) % 1 >= .75) coin.position.copy(stack[n])
-      else coin.position.copy(from)
+    // Notes: in the left hand, riding under the right fingers, or lying on the pile.
+    const counting = i === at('count'), held = t - now.travel
+    const done = Math.floor(Math.max(0, held) / each), swept = ease((held - each * notes.length - .35) / .6)
+    self.model.worldToLocal(self.bones.handL.getWorldPosition(q))
+    lie.set(q.x + .045, q.y + .012, q.z - .035)
+    // Taken up off the counter as the count begins, and put down again as the hands move to the abacus.
+    const taken = counting ? ease((t - now.travel * .65) / .4) : i === at('count') + 1 ? 1 - ease(t / .6) : 0
+    notes.forEach((note, n) => {
+      const u = (Math.max(0, held) / each) % 1
+      facing.identity()
+      note.position.copy(lie).y += (notes.length - 1 - n) * .0024
+      if (n < done) note.position.set(pile.x + .006 * Math.sin(n * 5), top + .002 + n * .0024, pile.z + .005 * Math.cos(n * 3)).lerp(p.copy(lie), swept)
+      else if (n === done && held >= 0 && u > .3) note.position.copy(right).add(p.set(-.035, -.02, -.02))
+      note.rotation.set(0, n < done ? .12 * Math.sin(n * 2.3) * (1 - swept) : -.2, 0)
+      if (taken < 1) {
+        note.position.lerp(p.set(pile.x, top + .002 + n * .0024, pile.z), 1 - taken)
+        note.rotation.y *= taken
+      }
     })
     self.close('L', leftGrip)
     self.close('R', grip)
