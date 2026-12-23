@@ -25,6 +25,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  medcab: ({ add, rod, stain, box, mid, size }) => {
+    const z = box.max.z + .006
+    add(new T.CylinderGeometry(.012, .012, .006, 12).rotateX(Math.PI / 2), '#b08d57', mid.x + .03, mid.y, z, .3)
+    rod([[mid.x + .03, mid.y, z], [mid.x + .03, mid.y, z + .035]], .0035, '#b08d57')
+    rod([[mid.x + .03, mid.y, z + .03], [mid.x + .05, mid.y - .08, z + .025], [mid.x + .035, mid.y - .11, z + .02]], .0022, '#a83a2c')
+    add(new T.PlaneGeometry(.035, .055), '#d8cfb4', mid.x + .035, mid.y - .14, z + .018, .9)
+    stain(mid.x + .05, box.min.y - .08, box.min.z + .003, size.x * 1.15, .3, '#141008', true)
+  },
   ivstand: ({ add, rod, stain, box, mid }) => {
     const x = mid.x + .05, y = box.max.y - .2
     rod([[x, y, mid.z], [x + .02, y - .35, mid.z + .05], [x + .11, y - .72, mid.z + .06], [x + .02, y - .8, mid.z + .03], [mid.x + .02, y - .62, mid.z + .02]], .004, '#c9a86a')
