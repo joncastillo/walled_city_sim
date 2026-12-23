@@ -7,7 +7,7 @@ import { kit, tone } from './road-shops'
 // The pavement under Mei Tung House as a working market: goods set out at the copied shop fronts (road-plan.ts),
 // produce stalls toward the kerb, keepers and shoppers. Photographs of 2007 to 2022 show the shops and their trades;
 // the stalls, the people and where each thing stands are invented.
-import { pose, type Pose } from './market-life'
+import { dressStall, pose, type Pose } from './market-life'
 
 type Block = { x: number, z: number, hw: number, hd: number }
 type Post = { x: number, z: number, r: number }
@@ -63,6 +63,7 @@ export function estateMarket(scene: T.Scene, root: T.Group, blockers: Block[], l
     const x = fit('stall', x0, 2.65, 1.35, .9), z = front + 2.65, s = stall(i)
     s.position.set(x, .09, z)
     s.rotation.y = Math.PI + (i % 2 ? .04 : -.03) // its front to the shops, where people walk
+    dressStall(s, 90 + i)
     group.add(s)
   }
   // [x, metres out from the wall, which way they face (0 is toward the shops), who, clothes, what they are doing]
