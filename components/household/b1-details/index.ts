@@ -13,7 +13,7 @@ const finish = (color: string, roughness: number) => {
 }
 // A soft, ragged patch: contact shade, a spill or a stain.
 const soft = (color: string) => {
-  if (!made.has('soft' + color)) made.set('soft' + color, new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(64, 64, c => {
+  if (!made.has('soft' + color)) made.set('soft' + color, new T.MeshLambertMaterial({ color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(64, 64, c => {
     for (let i = 0; i < 26; i++) {
       const x = 32 + Math.sin(i * 2.4) * (i % 9) * 1.6, y = 32 + Math.cos(i * 2.4) * (i % 7) * 1.9, r = 8 + i % 5 * 2
       const g = c.createRadialGradient(x, y, 0, x, y, r)
