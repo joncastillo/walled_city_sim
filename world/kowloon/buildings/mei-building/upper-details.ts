@@ -48,9 +48,9 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
     }
   }],
   'walls': [6, ({ rod, stain, floor }) => {
-    for (let z = inner.north + .9; z < inner.south - .3; z += .55) {
-      stain(inner.west + .006, floor + .14 + Math.sin(z * 9) * .04, z, .8, .42, '#0e0b07', 'x')
-      stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .04, z, .8, .42, '#0e0b07', '-x')
+    for (let z = inner.north + .9; z < inner.south - 1; z += .4) {
+      stain(inner.west + .006, floor + .14 + Math.sin(z * 9) * .02, z, 2.2, .34, '#0e0b07', 'x')
+      stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .02, z, 2.2, .34, '#0e0b07', '-x')
     }
     const x = inner.west + .016
     rod([[x, floor + 2.38, -2], [x, floor + 2.34, -.6], [x, floor + 2.39, .8], [x, floor + 2.33, 2.2]], .007, '#1c1b19')
