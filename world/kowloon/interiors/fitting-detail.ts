@@ -271,6 +271,18 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     tube(g, [[.33, 1.34, back + .05], [.33, 1.12, back + .06]], .006, chrome())
     add(g, new T.SphereGeometry(.035, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), chrome(), [.33, 1.115, back + .06])
   },
+  hungbed(g) {
+    const b = extent(g), iron = skin('#3a3a34', .5, .6)
+    for (const x of [b.min.x + .03, b.max.x - .03]) for (const z of [b.min.z + .03, .3]) {
+      box(g, [.07, .012, .07], iron, [x, 2.512, z])
+      ring(g, .02, .005, iron, [x, 2.485, z], [0, 0, 0])
+    }
+    for (const x of [-.09, .04]) {
+      const sole = box(g, [.095, .02, .24], skin('#5a2a22', .8), [x, .012, .2], [0, x * 1.5, 0])
+      void sole
+      tube(g, [[x - .047, .022, .22], [x, .062, .24], [x + .047, .022, .22]], .012, skin('#2c4a63', .7))
+    }
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
