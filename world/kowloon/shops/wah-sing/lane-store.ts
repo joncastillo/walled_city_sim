@@ -116,10 +116,35 @@ function telephone(store: T.Group) {
   return phone
 }
 
+// The model's plug sits on the bottom row of switches. It is moved down the flex, clear of the switch plate.
+function plug(store: T.Group) {
+  const toStore = store.matrixWorld.clone().invert(), at = new T.Vector3(), done = new Set<T.BufferAttribute>()
+  store.updateWorldMatrix(true, true)
+  toStore.copy(store.matrixWorld).invert()
+  store.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh || (mesh.material as T.Material).name !== 'shop_vcol') return
+    const place = mesh.geometry.getAttribute('position') as T.BufferAttribute
+    if (done.has(place)) return
+    done.add(place)
+    const toRoom = toStore.clone().multiply(mesh.matrixWorld), back = toRoom.clone().invert()
+    for (let i = 0; i < place.count; i++) {
+      at.fromBufferAttribute(place, i).applyMatrix4(toRoom)
+      if (Math.hypot(at.x + .52, at.y - 1.37) > .04 || at.z < 3.66 || at.z > 3.74) continue
+      at.y -= .13
+      at.applyMatrix4(back)
+      place.setXYZ(i, at.x, at.y, at.z)
+    }
+    place.needsUpdate = true
+    mesh.geometry.computeBoundingSphere()
+  })
+}
+
 export function laneStore(store: T.Group) {
   seed = 71
   const stock = new T.Group()
   stock.add(telephone(store))
+  plug(store)
   jars(stock); rack(stock)
   return stock
 }
