@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, glow } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { crossLane, fromPlan, type Plan } from './plan'
@@ -80,6 +81,19 @@ export function crossLights(root: T.Group, low: boolean) {
       for (const x of [-.47, .47]) box(g, [x, 1.05, .04], [.09, 2.14, .09], '#4a3b2c')
       box(g, [0, 2.12, .04], [1.03, .09, .09], '#4a3b2c')
       box(g, [-.29, 1.02, .07], [.26, 2, .03], '#3f4a42') // the door leaf, part open
+      // A worn stone sill, and strings of a bead curtain hanging short of it, a few pushed aside.
+      box(g, [0, .04, .1], [1.05, .08, .2], '#6d685d')
+      const beads = ['#8a3a2e', '#c9b27a', '#3f6a5a'].map(color => new T.MeshStandardMaterial({ color, roughness: .3, metalness: .2 }))
+      // One merged mesh a colour, so a curtain costs three draws.
+      const strung: T.BufferGeometry[][] = [[], [], []]
+      for (let k = 0; k < 13; k++) {
+        const x = -.13 + k * .042, long = 24 + k * 7 % 9
+        for (let n = 0; n < long; n++) {
+          const down = n / long, sway = k > 8 ? (k - 8) * .012 * down : Math.sin(k * 2.1) * .006 * down
+          strung[(n + k * 2) % 11 < 6 ? 1 : (n + k) % 3].push(new T.SphereGeometry(.011, 6, 5).scale(1, 1.7, 1).translate(x + sway, 2.05 - n * .045, .07))
+        }
+      }
+      strung.forEach((list, i) => g.add(new T.Mesh(mergeGeometries(list)!, beads[i])))
     } else {
       box(g, [0, 2.42, .05], [.8, .06, .06], '#4a4a44')
       box(g, [0, 2.37, .1], [.72, .035, .035], glow('#e6eefc', 1.3))
