@@ -2,6 +2,36 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
+const shades = new WeakMap<T.Texture, T.MeshBasicMaterial>()
+
+/** The shade a lifted sheet throws on the surface behind it, so it sits on the wall instead of floating. It takes
+ *  the sheet's own torn outline from its picture. */
+export function sheetShadow(sheet: T.Mesh, width: number, height: number, behind = -.0015) {
+  const map = (sheet.material as T.MeshStandardMaterial).map!
+  let material = shades.get(map)
+  if (!material) shades.set(map, material = new T.MeshBasicMaterial({ map, color: '#000000', transparent: true, opacity: .42, alphaTest: .15, depthWrite: false }))
+  const shade = new T.Mesh(new T.PlaneGeometry(width * 1.02, height * 1.01), material)
+  shade.position.set(.006, -.009, behind)
+  shade.raycast = () => {}
+  sheet.add(shade)
+}
+
+/** Swaps a flat sheet's plane for one with cockled paper and a lifted corner or two, and shades it. */
+export function loosen(mesh: T.Mesh, seed: number, curl = .014) {
+  const { width, height } = (mesh.geometry as T.PlaneGeometry).parameters, r = random(seed)
+  const side = r() < .5 ? -1 : 1, up = r() < .3 ? 1 : -1, phase = r() * 6
+  const geometry = new T.PlaneGeometry(width, height, 14, 18), at = geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i) / width, v = at.getY(i) / height
+    const corner = Math.max(0, u * side + v * up - .55) / .45
+    at.setZ(i, corner * corner * curl + .0011 * (1 + Math.sin(u * 17 + v * 7 + phase)) + .0007 * (1 + Math.sin(v * 29 + u * 11)))
+  }
+  geometry.computeVertexNormals()
+  mesh.geometry.dispose()
+  mesh.geometry = geometry
+  sheetShadow(mesh, width, height)
+}
+
 // A sheet brushed onto a wall with paste. Width and height in metres, front on +Z.
 // The back stays at or in front of z = 0, so it can sit a millimetre off the wall.
 export function pastedPaper(width: number, height: number, seed: number, base: string,
@@ -81,5 +111,6 @@ export function pastedPaper(width: number, height: number, seed: number, base: s
   const sheet = new T.Mesh(geometry, new T.MeshStandardMaterial({
     map, bumpMap: map, bumpScale: 1.4, roughness: .86, alphaTest: .48, side: T.DoubleSide }))
   sheet.userData.lift = lift
+  sheetShadow(sheet, width, height, .0002)
   return sheet
 }

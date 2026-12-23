@@ -1,3 +1,4 @@
+import { loosen } from '../../../../components/signs/pasted-paper'
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
@@ -104,6 +105,7 @@ function bill(seed: number) {
 
   const sheet = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
   sheet.name = translation
+  loosen(sheet, seed)
   tag(sheet, 'poster-bill-' + ['drains', 'flat', 'bonesetter', 'buyer', 'tailor', 'movers', 'tutor', 'repairs', 'domestic', 'dentist'][trade])
   return sheet
 }
@@ -132,6 +134,20 @@ export function passageWalls(g: T.Group) {
   scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(
     kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : kind === 'hollowblock' ? bareBlock(width * .8, height * .8, 31 + i) : patch(kind, width, height, 31 + i * 17, tint),
     kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y))
+  // Plaster that has dropped off lies crumbled along the foot of the wall under its patch.
+  scars.forEach(([side, x, , kind, width, , tint], i) => {
+    if (kind === 'iron' || kind === 'hollowblock' || !clear(side, x)) return
+    const bits = random(511 + i * 13), crumbs = new T.MeshStandardMaterial({ color: tint, roughness: .97, flatShading: true })
+    const stone = new T.DodecahedronGeometry(1, 0)
+    for (let k = 0; k < 16; k++) {
+      const size = k < 3 ? .022 + bits() * .022 : .005 + bits() * .012
+      const crumb = new T.Mesh(stone, crumbs)
+      crumb.scale.set(size * (1 + bits()), size * .45, size * (.7 + bits()))
+      crumb.position.set(x + (bits() - .5) * width * .8, size * .3, side < 0 ? north + .012 + bits() ** 2 * .11 : south - .012 - bits() ** 2 * .11)
+      crumb.rotation.set((bits() - .5) * .5, bits() * 3, (bits() - .5) * .5)
+      g.add(tag(crumb, 'lane-patch-plaster'))
+    }
+  })
   // [side, x, height, sheets] for each pasted cluster.
   const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
   let sheet = 0

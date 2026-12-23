@@ -52,6 +52,24 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   edge.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   mesh.add(new T.Mesh(edge, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })))
   mesh.add(new T.Mesh(flat(shadow), new T.MeshBasicMaterial({ color: '#0d0a07', transparent: true, opacity: .45, depthWrite: false })))
+  // Hairline cracks run in from the broken edge, forking as they thin.
+  const lines: number[] = []
+  const crack = (x: number, y: number, angle: number, length: number, thick: number) => {
+    for (let i = 0; i < 7; i++) {
+      angle += (r() - .5) * 1.1
+      const nx = x + Math.cos(angle) * length / 7, ny = y + Math.sin(angle) * length / 7
+      if (Math.hypot(nx / width, ny / height) > .4) break
+      const w = thick * (1 - i / 8), ox = -Math.sin(angle) * w, oy = Math.cos(angle) * w, z = proud + .0006
+      lines.push(x - ox, y - oy, z, nx - ox, ny - oy, z, nx + ox, ny + oy, z, x - ox, y - oy, z, nx + ox, ny + oy, z, x + ox, y + oy, z)
+      x = nx; y = ny
+      if (i === 3 && thick > .0016) crack(x, y, angle + (r() < .5 ? .9 : -.9), length * .45, thick * .55)
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = points[Math.floor(r() * points.length)]
+    crack(a.x * .78, a.y * .78, Math.atan2(-a.y, -a.x) + (r() - .5), Math.min(width, height) * (.3 + r() * .4), .0024)
+  }
+  mesh.add(new T.Mesh(flat(lines), new T.MeshBasicMaterial({ color: '#1b150e', transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide })))
   return mesh
 }
 
