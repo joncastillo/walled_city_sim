@@ -1,3 +1,9 @@
+//<caged-bulb
+import { cagedBulb } from '../../../../../components/electrical/caged-bulb'
+//caged-bulb>
+//<standpipe
+import { standpipeFittings } from './standpipe-fittings'
+//standpipe>
 import * as T from 'three'
 import { hungTube } from '../../../../../components/household/hung-tube'
 import { originalShop } from '../../../shops/shared/original-shops'
@@ -44,7 +50,10 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   // One weak caged bulb at the closed east end of South Street; its short range stays clear of the lane.
   const bulb = new T.Group()
   bulb.position.set(23.95, 2.75, mid)
-  bulb.add(new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({ color: '#ffe2ae' })))
+  //<caged-bulb
+  bulb.add(cagedBulb(.3))
+  //caged-bulb>
+  //!caged-bulb bulb.add(new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({ color: '#ffe2ae' })))
   const glow = new T.PointLight('#ffd7a0', 5, 7, 1.6)
   glow.position.set(-.45, -.05, 0)
   bulb.add(glow)
@@ -59,6 +68,10 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   root.add(bulb, laneGoods(), pavement, laneStudyGoods(), jamb, await studyShops(low))
   ;(root.userData.tickers ??= []).push(...pavement.userData.tickers ?? [])
   align(root)
+  //<standpipe
+  root.updateMatrixWorld(true)
+  root.attach(standpipeFittings())
+  //standpipe>
   root.updateMatrixWorld(true)
   if (import.meta.env.DEV) lookCamera(scene)
   return root

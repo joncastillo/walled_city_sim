@@ -1,3 +1,6 @@
+//<dried-shrimp
+import { shrimpScoop } from './shrimp-scoop'
+//dried-shrimp>
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { box, paint, random, rod } from '../../../../engine/objects'
@@ -105,14 +108,49 @@ const shrimp=new T.MeshStandardMaterial({roughness:.87,map:canvasMap(256,256,c=>
   }
 })})
 
-const cards=['\u8766\u7c73','\u91d1\u9264','\u8766\u4e7e'].map(text=>
-  new T.MeshLambertMaterial({map:canvasMap(192,96,c=>{
+//<card-gamngau
+// Brush-written cards, each with its price by the catty.
+const cards=([['\u8766\u7c73','$8'],['\u91d1\u9264','$14'],['\u8766\u4e7e','$11']] as const).map(([text,price],i)=>
+  new T.MeshLambertMaterial({side:T.DoubleSide,emissive:'#24201a',map:canvasMap(384,192,c=>{
     c.fillStyle='#eadfbe'
-    c.fillRect(0,0,192,96)
-    c.fillStyle='#9d2f20'
-    c.font='bold 70px "KaiTi",serif'
-    c.fillText(text,23,73)
+    c.fillRect(0,0,384,192)
+    for(let k=0;k<420;k++){
+      c.fillStyle=k%2?'#8a6a3426':'#fff6da33'
+      c.fillRect((k*97+i*31)%384,(k*53)%192,2+k%7,1+k%2)
+    }
+    c.strokeStyle='#9d2f20'
+    c.lineWidth=6
+    c.strokeRect(8,8,368,176)
+    c.textAlign='center'
+    c.fillStyle='#8f2416'
+    c.font='bold 104px "KaiTi","Noto Serif CJK TC",serif'
+    c.fillText(text,192,108)
+    c.fillStyle='#1d140c'
+    c.font='bold 48px "Comic Sans MS",cursive'
+    c.fillText(price+' \u65a4',192,170)
+    //<card-haamai
+    if(i===0){
+      // The keeper's red seal for the good grade.
+      c.strokeStyle=c.fillStyle='#b3271e'
+      c.lineWidth=5
+      c.beginPath();c.arc(334,142,28,0,7);c.stroke()
+      c.font='bold 34px "KaiTi","Noto Serif CJK TC",serif'
+      c.fillText('\u975a',334,154)
+    }
+    //card-haamai>
+    //<card-hagon
+    if(i===2){
+      // A strip of red paper pasted over one corner: just in.
+      c.save();c.translate(52,40);c.rotate(-.62)
+      c.fillStyle='#b3271e';c.fillRect(-66,-18,132,36)
+      c.fillStyle='#f4e3ae';c.font='bold 30px "KaiTi","Noto Serif CJK TC",serif'
+      c.fillText('\u65b0\u5230',0,11)
+      c.restore()
+    }
+    //card-hagon>
   })}))
+//card-gamngau>
+//!card-gamngau const cards=['\u8766\u7c73','\u91d1\u9264','\u8766\u4e7e'].map(text=> new T.MeshLambertMaterial({map:canvasMap(192,96,c=>{ c.fillStyle='#eadfbe' c.fillRect(0,0,192,96) c.fillStyle='#9d2f20' c.font='bold 70px "KaiTi",serif' c.fillText(text,23,73) })}))
 
 export function dryGoods(g:T.Group,y:number,seed:number) {
   for(let i=0;i<3;i++){
@@ -137,6 +175,9 @@ export function dryGoods(g:T.Group,y:number,seed:number) {
     card.rotateZ(.115*Math.sin(i+seed))
     g.add(tag(card, ['shop-card-haamai','shop-card-gamngau','shop-card-hagon'][i]))
   }
+  //<dried-shrimp
+  shrimpScoop(g,y)
+  //dried-shrimp>
 }
 
 const sauces=[

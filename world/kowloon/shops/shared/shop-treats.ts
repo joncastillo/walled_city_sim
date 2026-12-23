@@ -1,3 +1,9 @@
+//<money-tin
+//<net-balls
+import { ballTags } from './ball-tags'
+//net-balls>
+import { moneyPulley } from './money-pulley'
+//money-tin>
 import { sections } from './said'
 import * as T from 'three'
 import { beerCrate, riceBarrel } from '../../../../components/retail/bulk'
@@ -14,10 +20,16 @@ export function shopTreats(g: T.Group) {
   rod(g, [2.2, 2.5, 1.52], [4.4, 2.5, 1.52], .008, '#8b6a41', 6)
   put(netBalls(3, 2), 2.66, 2.5, 1.52)
   put(netBalls(2, 5), 3.98, 2.5, 1.54)
+  //<net-balls
+  ballTags(g)
+  //net-balls>
   said('shop-net-balls')
   put(pinwheels(), 3.6, 2.5, 1.5, Math.PI)
   said('shop-pinwheels')
   put(moneyTin(.28), 3.04, 2.5, 1.5)
+  //<money-tin
+  moneyPulley(g)
+  //money-tin>
   said('shop-money-tin')
   put(lollipops(), 3.02, .888, 1.63)
   said('shop-lollipops')

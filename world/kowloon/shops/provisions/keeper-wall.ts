@@ -1,3 +1,6 @@
+//<longjing
+import { teaScoop } from './tea-scoop'
+//longjing>
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { boxFan } from '../../../../components/household/box-fan'
@@ -8,6 +11,9 @@ import { enamel } from '../../../../components/signs/enamel'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { iceChest } from './ice-chest'
+//<cigarettes
+import { looseSmokes } from './loose-smokes'
+//cigarettes>
 import { enamelMug } from '../../../../components/props/enamel-mug'
 import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 
@@ -31,6 +37,9 @@ export function keeperWall(g: T.Group) {
   const cigarettes = cigaretteCase()
   cigarettes.position.set(2.09, .888, 2.434)
   cigarettes.rotation.y = Math.PI
+  //<cigarettes
+  looseSmokes(cigarettes)
+  //cigarettes>
   g.add(cigarettes)
   said('shop-cigarettes')
   const crate = [4.23, 2.21]
@@ -77,6 +86,9 @@ export function counterClutter(g: T.Group) {
   tea.position.set(2.83, top + .1, 1.508)
   tea.rotation.y = Math.PI
   g.add(tea)
+  //<longjing
+  teaScoop(g, top)
+  //longjing>
   said('shop-longjing')
   const mug = enamelMug()
   mug.position.set(3.19, top, 1.6)

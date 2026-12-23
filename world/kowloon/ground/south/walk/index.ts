@@ -2,6 +2,12 @@ import { canvasMap } from '../../../../../materials/canvas-map'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { sections } from '../../../shops/shared/said'
 import { delivery } from './delivery'
+//<bins
+import { laneBin } from './lane-bins'
+//bins>
+//<end-shutter
+import { rollShutter } from '../../../shops/shared/roll-shutter'
+//end-shutter>
 import { exitElevation } from './exit-front'
 import * as T from 'three'
 import { balcony } from '../../../../../components/architecture/balcony'
@@ -133,6 +139,14 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   for (const [a, b] of [[north, studyBays.east.north], [studyBays.east.south, south]])
     box(g, [east + 0.10, 1.58, (a + b) / 2], [0.2, 3.16, b - a], lime)
   box(g, [east + 0.10, 3.09, (studyBays.east.north + studyBays.east.south) / 2], [0.2, 0.14, studyBays.east.south - studyBays.east.north], lime)
+  //<end-shutter
+  // The steel shutter rolled up over the end opening, with its guides down both jambs.
+  const gate = rollShutter(studyBays.east.south - studyBays.east.north, 3.03)
+  gate.position.set(east - .1, 0, (studyBays.east.north + studyBays.east.south) / 2)
+  gate.rotation.y = Math.PI / 2
+  gate.userData.excludeFromBake = true
+  g.add(gate)
+  //end-shutter>
   said('shop-end-shutter')
   sundries(g, scene, tile, insideFloor)
   said('shop-sundries')
@@ -282,13 +296,11 @@ function dressing(g: T.Group, iron: T.Material) {
   slatBench(g, bench, iron)
   said('shop-bench')
   delivery(g, crates.west, crates.north)
-  for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) {
-    const z = (bins.north + bins.south) / 2
-    rod(g, [x, 0, z], [x, h, z], 0.17, iron, 16)
-    rod(g, [x, h, z], [x, h + 0.055, z], 0.185, '#7d826e', 16)
-    box(g, [x, h + 0.065, z], [0.09, 0.04, 0.035], '#4b5348')
-  }
-
+  //<bins
+  laneBin(g, bins.west + .23, (bins.north + bins.south) / 2, .65, 61)
+  laneBin(g, bins.east - .18, (bins.north + bins.south) / 2, .47, 62, .42)
+  //bins>
+  //!bins for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) { const z = (bins.north + bins.south) / 2 rod(g, [x, 0, z], [x, h, z], 0.17, iron, 16) rod(g, [x, h, z], [x, h + 0.055, z], 0.185, '#7d826e', 16) box(g, [x, h + 0.065, z], [0.09, 0.04, 0.035], '#4b5348') }
   said('shop-bins')
   for (const [x, z] of [[10.45, 6.02], [14.16, street.south-1.21], [18.74, 5.81], [22.78, street.south-.82]]) {
     const grate = drainGrate()

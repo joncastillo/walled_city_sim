@@ -1,3 +1,6 @@
+//<kam-kee-sign
+import { kamKeeBoard } from './kam-kee-board'
+//kam-kee-sign>
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { drumOven, gasCylinder, waterDrum } from '../../../../components/props/drum'
@@ -36,6 +39,10 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   }
   sign.rotation.y = Math.PI
   g.add(sign)
+  //<kam-kee-sign
+  sign.material.side = T.FrontSide
+  kamKeeBoard(g, sign, x, 2.8, face - .98)
+  //kam-kee-sign>
   said('shop-kam-kee-sign')
 
   // Split carcasses crowd the wet floor, waiting to be washed and cut.

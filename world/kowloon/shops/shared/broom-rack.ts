@@ -31,6 +31,20 @@ export function broomRack(g: T.Group) {
     c.font = 'bold 58px Georgia,serif'
     c.fillText('$6', 128, 142)
   }) }))
+  //<broom-price
+  // Tied to the drum with twine; a little of its own colour so it reads in the dim corner.
+  const face = card.material as T.MeshLambertMaterial
+  face.emissive.set('#ffffff'); face.emissiveMap = face.map; face.emissiveIntensity = .22
+  const twine = new T.Mesh(new T.TorusGeometry(.1465, .0032, 6, 40), new T.MeshLambertMaterial({ color: '#c9ab72' }))
+  twine.rotation.x = Math.PI / 2
+  twine.position.y = .292
+  rack.add(tag(twine, 'shop-broom-price'))
+  for (const s of [-1, 1]) {
+    const knot = new T.Mesh(new T.TorusGeometry(.009, .0028, 6, 12), twine.material)
+    knot.position.set(.02 + s * .072, .292, -.15)
+    rack.add(tag(knot, 'shop-broom-price'))
+  }
+  //broom-price>
   card.position.set(.02, .24, -.146)
   card.rotation.set(-.04, Math.PI, 0)
   rack.add(tag(card, 'shop-broom-price'))

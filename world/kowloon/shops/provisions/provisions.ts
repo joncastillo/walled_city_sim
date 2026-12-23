@@ -1,5 +1,37 @@
+//<shelf-tags
+//<milk
+//<shelves
+//<provisions-window
+//<tea
+//<provisions-shutter
+import { shelfTag } from '../../../../components/retail/shelf-tag'
+//provisions-shutter>
+import { teaBricks } from './tea-bricks'
+//tea>
+import { windowStickers } from '../shared/counter-goods'
+//provisions-window>
+import { shelfPaper } from '../shared/counter-goods'
+//shelves>
+import { milkPyramid } from './milk-pyramid'
+//milk>
+import { shelfPrice } from './shelf-prices'
+//shelf-tags>
+//<peanuts
+import { nutCones } from './shelf-prices'
+//peanuts>
+//<potato-chips
+import { chipString } from './shelf-prices'
+//potato-chips>
+//<mung-beans
+//mung-beans>
 import { sections } from '../shared/said'
 import { hungRail } from './hung-rail'
+//<coil-boxes
+import { openedCoils } from './opened-coils'
+//coil-boxes>
+//<biscuits
+import { biscuitTins } from './biscuit-tins'
+//biscuits>
 import { pulseBag } from '../../../../components/props/pulse-bag'
 import { sundries, storyTin } from '../shared/sundries'
 import { keeperCounter } from '../shared/counter-stock'
@@ -82,6 +114,9 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(front,[1.585,2.224,.625],[.224,.21,1],frame)
   for(const z of [.15,1.094])
     box(front,[1.448,1.06,z],[.07,2.12,.046],frame)
+  //<provisions-window
+  windowStickers(front)
+  //provisions-window>
   pane('shop-provisions-window')
   for(let i=0;i<5;i++){
     const y=2.11-i*.054
@@ -91,6 +126,17 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(front,[1.445,1.838,.622],[.057,.052,.916],'#554f46')
   for(const z of [.55,.69]) rod(front,[1.44,1.84,z],[1.37,1.84,z],.01,frame)
   rod(front,[1.37,1.84,.55],[1.37,1.84,.69],.01,frame)
+  //<provisions-shutter
+  // A padlock on the hasp, rust under the louvres and a hand-written closing hour.
+  rod(front,[1.424,1.838,.95],[1.424,1.79,.95],.004,'#8a8478',8)
+  box(front,[1.424,1.776,.95],[.018,.038,.042],'#8a7440')
+  const streak=random(905)
+  for(let i=0;i<26;i++){const h=.012+streak()*.05;box(front,[1.4255,1.812-h/2,.19+streak()*.86],[.002,h,.003+streak()*.009],i%3?'#7a4020':'#9a5a2a')}
+  const hours=shelfTag('\u665a\u5341\u4e00\u9ede\u6536','OPEN 7 - 11',.24)
+  hours.position.set(1.418,1.985,.62)
+  hours.rotation.y=-Math.PI/2
+  front.add(hours)
+  //provisions-shutter>
   pane('shop-provisions-shutter')
   said('shop-provisions-walls')
   hungRail(g,3.22,2.45,.61,1.99,2.63)
@@ -116,9 +162,15 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     box(g,[0,height-.02,0],[.36,.04,.81],wood)
     const lids=[paint('#b98b3e'),paint('#8e3a28')]
     stocked('shop-shelves')
+    //<shelf-tags
+    const priced=new Set<string>()
+    //shelf-tags>
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
+      //<shelves
+      shelfPaper(g,y)
+      //shelves>
       stocked('shop-shelves')
       if(seed===2 && row===3){
         sundries(g,y+.0195)
@@ -137,6 +189,9 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
           tin.rotation.y=-Math.PI/2+.07*(rng()-.5)
           g.add(tin)
         }
+        //<coil-boxes
+        openedCoils(g,y+.0195)
+        //coil-boxes>
         stocked('shop-coil-boxes')
         for(let i=0;i<10;i++) {
           const pack=candlePack()
@@ -173,11 +228,38 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         }
         else good(g,'carton',[front,y+.02,z],turn,face,[1,h/.2,.82])
         stocked(pack==='mung' ? 'shop-mung-beans' : goodsIds[kind])
+        //<shelf-tags
+        if(pack!=='mung') shelfPrice(g,goodsIds[kind],y,z,priced)
+        //shelf-tags>
+        //<mung-beans
+        if(pack==='mung') shelfPrice(g,'shop-mung-beans',y,z,priced)
+        //mung-beans>
       }
     }
   }
   cabinet(4.86,1.86,0,0,5,2)
   for(let i=0;i<3;i++) cabinet(2.16+i*.94,.171,Math.PI/2,0,6,i+1)
+  //<biscuits
+  g.add(biscuitTins())
+  //biscuits>
+  //<milk
+  g.add(milkPyramid())
+  //milk>
+  //<peanuts
+  const cones=new T.Group()
+  cones.userData.excludeFromBake=true
+  g.add(cones)
+  nutCones(cones)
+  //peanuts>
+  //<potato-chips
+  const hanging=new T.Group()
+  hanging.userData.excludeFromBake=true
+  g.add(hanging)
+  chipString(hanging)
+  //potato-chips>
+  //<tea
+  g.add(teaBricks())
+  //tea>
   keeperWall(g)
   counterClutter(g)
   shopTreats(g)

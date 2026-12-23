@@ -1,4 +1,7 @@
 import { setback } from './plan'
+//<crates
+import { crateDetails, crateStraw } from './crate-details'
+//crates>
 import { tag } from '../../../../../engine/tag'
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
@@ -81,6 +84,10 @@ export function delivery(g: T.Group, west: number, north: number) {
   crate(g,west+.25,.003,north+.285,.064)
   crate(g,west+.746,.003,north+.29,-.098)
   crate(g,west+.25,.291,north+.285,-.046)
+  //<crates
+  g.children.slice(-3).forEach((c,i)=>crateDetails(c as T.Group,i))
+  crateStraw(g.children.at(-1) as T.Group)
+  //crates>
   said('shop-crates')
   const cart = new T.Group()
   cart.position.set(14.42,0,11.44-setback)

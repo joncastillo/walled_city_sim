@@ -1,3 +1,15 @@
+//<fishball-basket
+//<phone-desk
+//<piecework-table
+//<radio-cassette
+import { looseTapes } from './desk-wear'
+//radio-cassette>
+import { pieceExtras } from './desk-wear'
+//piecework-table>
+import { grime, deskExtras } from './desk-wear'
+//phone-desk>
+import { fishballLadle } from './fishball-ladle'
+//fishball-basket>
 import { setback } from './plan'
 import sweetsPacket from '/.local/street-detail/sweets.bin?url'
 import drumPacket from '/.local/street-detail/drum.bin?url'
@@ -111,6 +123,9 @@ function fishBalls() {
   mesh(g, lathe([[0, 0], [.15, .01], [.19, .2], [.17, .34], [.13, .36], [0, .36]]), worn('#2b2620', 16, .45), .42, 0, -.08)
   const cloth = mesh(g, sackShape(.34, .14, .2, 17), worn('#8e2418', 17, .9), -.34, .07, -.24)
   cloth.rotation.y = .7
+  //<fishball-basket
+  fishballLadle(g, top, rim)
+  //fishball-basket>
   return g
 }
 
@@ -453,6 +468,15 @@ export function laneStudyGoods() {
     [pieceTable, 21.3, 11.56, Math.PI, 'shop-piecework-table'], [radio, 23.24, 11.6, Math.PI, 'shop-radio-cassette'],
   ] as const) {
     const g = tag(make(), id)
+    //<phone-desk
+    if (id === 'shop-phone-desk') { grime(g, 307); deskExtras(g) }
+    //phone-desk>
+    //<piecework-table
+    if (id === 'shop-piecework-table') { grime(g, 409); pieceExtras(g) }
+    //piecework-table>
+    //<radio-cassette
+    if (id === 'shop-radio-cassette') { grime(g, 512); looseTapes(g) }
+    //radio-cassette>
     settle(g)
     g.position.set(x, 0, z - (turn ? setback : 0))
     g.rotation.y = turn

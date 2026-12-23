@@ -1,3 +1,6 @@
+//<ginger
+import { cutGinger } from './cut-ginger'
+//ginger>
 import type * as T from 'three'
 import { heap, type Produce } from '../../../../components/retail/produce'
 import { priceCard } from '../../../../components/retail/price-card'
@@ -45,6 +48,9 @@ export function gingerSieve(g: T.Group, x: number, y: number, z: number, random:
     rod(g, [x - half, y - .002, z + i * .021], [x + half, y - .002, z + i * .021], .0045, '#9a7a42', 5)
   }
   heap(g, 'ginger', [x, y + .006, z], [.16, .16], 2, random, .8)
+  //<ginger
+  cutGinger(g, x, y, z)
+  //ginger>
   const card = priceCard('\u8591', '$3 \u65a4', .08, .085)
   card.position.set(x - .06, y, z - .112)
   card.rotation.set(-.1, Math.PI, 0)

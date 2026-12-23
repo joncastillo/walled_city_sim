@@ -1,3 +1,6 @@
+//<jerry-can
+import { jerryWear } from './jerry-wear'
+//jerry-can>
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -95,6 +98,9 @@ export function jerryCan() {
   mesh(can, new T.CircleGeometry(.028, 20), new T.MeshStandardMaterial({ color: '#1d0806', roughness: .6 }), .045, .452, .02).rotation.x = -Math.PI / 2
   mesh(can, new T.CylinderGeometry(.03, .033, .055, 16), red, -.045, .435, -.02)
   mesh(can, new T.SphereGeometry(.032, 16, 8, 0, 7, 0, 1.4), red, -.045, .46, -.02).scale.y = .6
+  //<jerry-can
+  jerryWear(can)
+  //jerry-can>
   g.add(can)
   can.userData.doc = 'shop-jerry-can'
   const said = sections(g)

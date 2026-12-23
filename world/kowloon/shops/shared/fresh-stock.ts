@@ -1,3 +1,18 @@
+//<lychees
+//<onions
+//<rice-sacks
+//<rice-price
+//<pears
+import { pearLeaves } from './pear-leaves'
+//pears>
+import { riceSpill } from './counter-goods'
+//rice-price>
+import { sackStencils } from './counter-goods'
+//rice-sacks>
+import { onionString } from './onion-string'
+//onions>
+import { lycheeStalks } from './lychee-bunches'
+//lychees>
 import { sections } from './said'
 import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
@@ -39,6 +54,9 @@ export function freshStock(g:T.Group,wood:T.Material){
     const h=.36+.04*(i%3)
     good(g,'sack',[x,0,z],i*Math.PI+i*.06,{},[1,h/.4,1])
   }
+  //<rice-sacks
+  sackStencils(g)
+  //rice-sacks>
   said('shop-rice-sacks')
   const price=enamel('\u767d\u7c73',.275,.13,'#e5d094','#692e1a',0)
   price.position.set(5.26,.824,.41)
@@ -46,6 +64,9 @@ export function freshStock(g:T.Group,wood:T.Material){
   price.rotation.z=.09
   rod(g,[5.24,.34,.39],[5.24,.83,.39],.008,wood)
   g.add(price)
+  //<rice-price
+  riceSpill(g)
+  //rice-price>
   said('shop-rice-price')
   const r=random(239)
   // Veined leaves; the modelled creases come from the shape's own relief map.
@@ -66,6 +87,15 @@ export function freshStock(g:T.Group,wood:T.Material){
         heap(g,kind,[x,y+.018,z],[.375,.3],kind==='lychee'?3:2,r)
         // A separate draw sequence, so dressing one tray does not reshuffle the next.
         fruitDress(g,kind,[x,y+.018,z],g.children.slice(from),random(tier*2+i+811))
+        //<lychees
+        if(kind==='lychee') lycheeStalks(g,x,y+.018,z)
+        //lychees>
+        //<onions
+        if(kind==='onion') onionString(g,6.0,y+.3,z-.19)
+        //onions>
+        //<pears
+        if(kind==='pear') pearLeaves(g,x,y+.018,z)
+        //pears>
         said(crop[kind])
         if(kind==='potato') gingerSieve(g,x+.09,y+.108,z-.03,random(877))
         said('shop-ginger')

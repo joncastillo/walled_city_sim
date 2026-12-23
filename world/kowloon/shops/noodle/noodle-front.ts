@@ -1,3 +1,6 @@
+//<repair-shutter
+import { shutterWear } from './shutter-wear'
+//repair-shutter>
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { repairDoor, workshop } from '../shared/workshop-plan'
@@ -128,5 +131,8 @@ function shutterUp(g:T.Group) {
   for(let i=0;i<3;i++) box(g,[x-.055,1.93-i*.052,z],[.016,.044,half*2-.08],iron)
   box(g,[x-.055,1.8,z],[.036,.026,half*2-.06],steelBar)
   rod(g,[x-.08,1.79,z],[x-.08,1.71,z],.007,steelBar,8)
+  //<repair-shutter
+  shutterWear(g,x,z,half)
+  //repair-shutter>
 }
 const steelBar='#4a4740'

@@ -1,5 +1,8 @@
 import { paintedMap } from '../../../../materials/painted'
 // noodle_shop_2: the workshop as it was before the 2026-12-21 run, kept apart for benchmarking. Change only this copy.
+//<black-telephones
+import { phoneMat } from '../../shops/shared/phone-mats'
+//black-telephones>
 import { tag } from '../../../../engine/tag'
 import { sections } from '../../shops/shared/said'
 import { T, box, rod, plaster, place, label, random, shell, glow, light, wire, tube, drum, type Shop } from './kit'
@@ -559,11 +562,17 @@ export function noodleWorks(): Shop {
   box(g, [dx, .74, dz], [.56, .04, .86], wood)
   for (const z of [-.38, .38]) for (const x of [-.23, .23]) box(g, [dx + x, .36, dz + z], [.05, .72, .05], wood)
   const rotary = rotaryPhone()
+  //<black-telephones
+  const deskTops: number[] = []
+  //black-telephones>
   for (const [z, n] of [[-.2, 6], [.1, 5]] as const) {
     const pile = ledgers(n, z < 0 ? 4 : 17, .26, .24, .03)
     pile.position.set(dx + .08, .76, dz + z)
     g.add(pile)
     const top = .76 + pile.userData.height
+    //<black-telephones
+    deskTops.push(top)
+    //black-telephones>
     said('shop-account-books')
     if (z < 0) {
       telephone(g, dx + .06, top, dz + z, true)
@@ -574,6 +583,10 @@ export function noodleWorks(): Shop {
       g.add(tag(rotary, 'shop-black-telephones'))
     }
   }
+  //<black-telephones
+  // A crocheted mat under each telephone, hanging over the front of its books.
+  for (const [z, top] of [[dz - .2, deskTops[0]], [dz + .1, deskTops[1]]] as const) phoneMat(g, dx + .07, top + .004, z)
+  //black-telephones>
   const counting = abacus(13, 31)
   counting.position.set(dx - .17, .76, dz)
   counting.rotation.y = Math.PI / 2
