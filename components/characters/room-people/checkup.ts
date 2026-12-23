@@ -131,7 +131,8 @@ function doctor() {
     hand('L', other)
 
     // The stethoscope: the piece is in their fingers while they listen and hangs on their chest otherwise.
-    at(bones.neck, 0, -.17, -.13, join)
+    // Where the two ear tubes meet, clear of the shirt front.
+    at(bones.torso, 0, .34, -.128, join)
     const listening = beat.startsWith('listen') || beat === 'breathe'
     const before = motion.at(time - t - .05).beat
     const wasListening = before.startsWith('listen') || before === 'breathe'
@@ -145,8 +146,11 @@ function doctor() {
     piece.position.copy(end)
     piece.rotation.set(Math.PI / 2, 0, 0)
     sag.copy(join).lerp(end, .5).y -= .11
+    // The slack hangs in front of the body, not through it.
+    bones.torso.worldToLocal(g.localToWorld(sag)).z = Math.min(sag.z, -.17)
+    g.worldToLocal(bones.torso.localToWorld(sag))
     line(join, sag, end)
-    for (const [i, side] of [-1, 1].entries()) ears[i](at(bones.neck, side * .07, .02, .02, neck).lerp(at(bones.head, side * .072, .075, -.015, q.clone()), holding), at(bones.neck, side * .08, -.06, -.08, other.clone()), join)
+    for (const [i, side] of [-1, 1].entries()) ears[i](at(bones.neck, side * .07, .02, .02, neck).lerp(at(bones.head, side * .072, .075, -.015, q.clone()), holding), at(bones.torso, side * .068, .45, -.085, other.clone()), join)
     hand('L', other)
 
     stick.visible = beat === 'throat' && t > now.travel * .5
