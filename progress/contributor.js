@@ -39,7 +39,10 @@ export function signInBox(box, done, say) {
   const form = make('form', 'flex flex-wrap items-center gap-2')
   const login = input('login', 'text', 'Username or email', 'username'), password = input('password', 'password', 'Password', 'current-password')
   const create = Object.assign(make('button', 'ghost', 'Create account'), { type: 'button' })
-  const google = Object.assign(make('a', 'ghost inline-flex items-center', 'Sign in with Google'), { href: '/api/contribute/account/google', hidden: true })
+  // Greyed out until the owner has connected Google.
+  const off = ['cursor-not-allowed', 'opacity-40'], google = make('a', 'ghost inline-flex items-center', 'Sign in with Google')
+  google.classList.add(...off)
+  google.ariaDisabled = 'true'
   form.append(make('h2', 'w-full font-serif text-xl sm:w-auto sm:pr-2', 'Sign in to contribute'), login, password, make('button', 'action', 'Sign in'), create, google,
     make('p', 'mt-0 w-full text-sm', "One account works here and on the owner's other sites, such as Anzan and MidSentence. A new account needs a username of 3 to 20 letters, digits, - or _ and a password of at least 8 characters."))
   const send = async (path, body, words) => {
@@ -52,7 +55,12 @@ export function signInBox(box, done, say) {
   }
   form.onsubmit = event => { event.preventDefault(); send('account/login', { login: login.value, password: password.value }, 'Signed in as ') }
   create.onclick = () => send('account/signup', { username: login.value.trim(), password: password.value }, 'Welcome, ')
-  call('info').then(info => { google.hidden = !info.google }).catch(() => {})
+  call('info').then(info => {
+    if (!info.google) return
+    google.classList.remove(...off)
+    google.removeAttribute('aria-disabled')
+    google.href = '/api/contribute/account/google'
+  }).catch(() => {})
   box.replaceChildren(form)
 }
 
