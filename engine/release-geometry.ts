@@ -41,7 +41,9 @@ function smaller(name: string, from: Attribute, compact: boolean): Attribute {
   return from
 }
 
-export function releaseGeometry(scene: T.Object3D, compact = false) {
+// 'keep' leaves the page's copy in place, for a game that takes meshes off the graphics card again
+// (meshResidency in engine/phone-start.ts) and so has to be able to send them back.
+export function releaseGeometry(scene: T.Object3D, compact = false, keep = false) {
   const made = new Map<Attribute, Attribute>()
   scene.traverse(object => {
     const mesh = object as T.Mesh
@@ -52,7 +54,7 @@ export function releaseGeometry(scene: T.Object3D, compact = false) {
       if (!to) {
         to = smaller(name, from, compact)
         // Skinned ray picking reads weights even after the first draw.
-        if (name !== 'skinWeight') to.onUpload(drop)
+        if (name !== 'skinWeight' && !keep) to.onUpload(drop)
         if (from !== to) made.set(from, to)
       }
       if (to !== from) mesh.geometry.setAttribute(name, to)

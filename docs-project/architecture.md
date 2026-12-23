@@ -150,6 +150,14 @@ at 1,627 MB and settled at 1,508 MB. Do not let a change raise these.
 The game frees the Building 1 model files once the building stands
 (`releaseB1Parts`), so a part must be placed while the street is built.
 
+A phone also loses its graphics ("graphics interrupted") when too many meshes sit
+on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
+more than its numbers, and one look around the street put 4,800 on the card. On
+lighter graphics `meshResidency` in `engine/phone-start.ts` keeps at most 1,400
+(1,100 after a crash) and takes the ones out of view longest off again. The page
+keeps their numbers so they can go back, so `releaseGeometry` is called with
+`keep` there. `?meshLimit=N` tries another limit.
+
 The wet street draws the scene a second time from below. That pass leaves out
 small and distant things and whatever a wall hides (`reflectGround` in
 `engine/batch-visibility.ts`), and stops a storey above the street. On

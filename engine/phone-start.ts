@@ -2,10 +2,11 @@ import * as T from 'three'
 
 // Spread first-use uploads across frames. Keep the largest surfaces first,
 // including walls that hid other parts of the street during visibility tests.
-export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, playBudget?: () => number) {
-  const retire = textureResidency()
+export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, playBudget?: () => number, meshLimit = 0) {
   const admit = uploadBudget()
   const seen = new WeakSet<T.Mesh>()
+  // A mesh taken off the graphics card waits its turn again when it comes back into view.
+  const retire = textureResidency(meshLimit ? meshResidency(meshLimit, mesh => seen.delete(mesh)) : undefined)
   const pending: T.Mesh[] = []
   const masks: number[] = []
   const view = new T.Frustum()
@@ -27,7 +28,7 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
       if (o instanceof T.Mesh && !seen.has(o) && o.layers.test(camera.layers) &&
           (!o.frustumCulled || view.intersectsObject(o))) pending.push(o)
     })
-    if (typeof HTMLImageElement !== 'undefined') retire(scene,camera,view,performance.now())
+    if (typeof HTMLImageElement !== 'undefined') retire(scene,camera,view,performance.now(),args[0])
     // After startup avoid submitting an entire block of new meshes on a turn.
     const count = Math.min(budget, playBudget?.() ?? budget)
     if (pending.length > 1) pending.sort((a,b) => radius(b) - radius(a))
@@ -51,9 +52,9 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
 
 // Keep startup covered until the entire initial view has been submitted.
 export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
-  progress: (percent: number, stage: string) => void, budget = 96, playBudget?: () => number) {
+  progress: (percent: number, stage: string) => void, budget = 96, playBudget?: () => number, meshLimit = 0) {
   let ready = false
-  limitUploads(scene, camera, budget, () => ready && playBudget ? playBudget() : budget)
+  limitUploads(scene, camera, budget, () => ready && playBudget ? playBudget() : budget, meshLimit)
   const scissor = renderer.getScissor(new T.Vector4())
   const enabled = renderer.getScissorTest()
   let pass = 0
@@ -72,19 +73,75 @@ export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, cam
   }
 }
 
+// Every mesh on the graphics card costs a phone far more than its numbers: about 130 KB each was
+// measured in Safari's engine on 2026-12-23, and one look around the street put 4,800 of them there.
+// Past 'limit' meshes, the ones out of view longest come off the card. The page must still hold
+// their numbers (releaseGeometry with 'keep') so that they can go back when the player turns round.
+export function meshResidency(limit: number, forget: (mesh: T.Mesh) => void = () => {}) {
+  const held = new Map<T.BufferGeometry, { last: number, meshes: Set<T.Mesh> }>()
+  // Two meshes can share one list of numbers. Taking it off the card for one would break the other.
+  const sharers = new Map<T.BufferAttribute, number>(), known = new WeakSet<T.BufferGeometry>()
+  const lists = (g: T.BufferGeometry) => [g.index, ...Object.values(g.attributes)].filter(a => a) as T.BufferAttribute[]
+  function learn(g: T.BufferGeometry) {
+    if (known.has(g)) return
+    known.add(g)
+    for (const a of lists(g)) sharers.set(a, (sharers.get(a) ?? 0) + 1)
+  }
+  // Only take off what Three can send again from the page's copy.
+  const reusable = (g: T.BufferGeometry) => !g.userData.live && !Object.keys(g.morphAttributes).length &&
+    lists(g).every(a => a instanceof T.BufferAttribute && a.array.length > 0 && sharers.get(a) === 1)
+  let learned = false
+  return {
+    saw(mesh: T.Mesh, now: number) {
+      if (mesh instanceof T.SkinnedMesh || mesh instanceof T.InstancedMesh) return
+      let entry = held.get(mesh.geometry)
+      if (!entry) {
+        learn(mesh.geometry)
+        held.set(mesh.geometry, entry = { last: now, meshes: new Set() })
+      }
+      entry.last = now
+      entry.meshes.add(mesh)
+    },
+    sweep(scene: T.Scene, now: number, renderer?: T.WebGLRenderer) {
+      if (!learned) {
+        learned = true
+        scene.traverse(o => { if ((o as T.Mesh).geometry) learn((o as T.Mesh).geometry) })
+      }
+      let over = held.size - limit, freed = 0
+      if (over > 0) {
+        const idle = [...held].filter(([, entry]) => now - entry.last > 3000).sort((a, b) => a[1].last - b[1].last)
+        for (const [geometry, entry] of idle) {
+          if (freed >= over) break
+          if (!reusable(geometry)) continue
+          geometry.dispose()
+          held.delete(geometry)
+          freed++
+          for (const mesh of entry.meshes) forget(mesh)
+        }
+      }
+      // Three sends a mesh at most once a frame, by frame number. Move the number on, or a mesh taken
+      // off here and drawn again before the count changes (a shadow pass) would be drawn with nothing.
+      if (freed && renderer) renderer.info.render.frame++
+      scene.userData.heldMeshes = held.size
+      return freed
+    },
+  }
+}
+
 // A walk can leave several rooms' textures on the GPU. Retire only maps
 // with intact sources that Three can upload again without another download.
-export function textureResidency() {
+export function textureResidency(meshes?: ReturnType<typeof meshResidency>) {
   const used = new Map<T.Texture, number>()
   const visited = new Set<T.Material>()
   let next = 0
-  return (scene: T.Scene, camera: T.Camera, view: T.Frustum, now: number) => {
+  return (scene: T.Scene, camera: T.Camera, view: T.Frustum, now: number, renderer?: T.WebGLRenderer) => {
     if (now < next) return
     next = now + 750
     visited.clear()
     scene.traverseVisible(mesh => {
       if (!(mesh instanceof T.Mesh) || !mesh.layers.test(camera.layers) ||
           (mesh.frustumCulled && !view.intersectsObject(mesh))) return
+      meshes?.saw(mesh, now)
       for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         if (visited.has(m)) continue
         visited.add(m)
@@ -102,6 +159,7 @@ export function textureResidency() {
       used.delete(t)
       if (t.image?.width && !t.onUpdate) t.dispose()
     }
+    meshes?.sweep(scene, now, renderer)
   }
 }
 

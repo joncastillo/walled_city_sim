@@ -121,7 +121,7 @@ async function batchNamed(shell: T.Group, low: boolean) {
       last = performance.now()
     }
     batch(part, true, section)
-    if (low && tier === 'low') releaseGeometry(part, lightGraphics)
+    if (low && tier === 'low') releaseGeometry(part, lightGraphics, lightGraphics)
     shell.add(part)
   }
 }
