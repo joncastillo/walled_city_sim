@@ -99,6 +99,23 @@ def part(name, build, turn=0):
                 o.data.transform(Matrix.Rotation(math.radians(turn), 4, 'Z'))
 
 
+def kept(file, name):
+    """One named mesh brought back from a built parts file."""
+    before, old = set(bpy.data.objects), set(bpy.data.materials)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(common.OUT, file + '.glb'))
+    for o in set(bpy.data.objects) - before:
+        if o.name.split('.')[0] == name:
+            found = o
+        else:
+            bpy.data.objects.remove(o)
+    found.parent = None
+    found.matrix_world.identity()
+    found.name = name
+    # Its own material stays; the rest would take the names that the parts built here need.
+    for m in set(bpy.data.materials) - old - set(found.data.materials):
+        bpy.data.materials.remove(m)
+
+
 def shrine():
     wood, dark, brass = mat('rosewood', '#5a2e1c', .42), mat('shadow-wood', '#331a10', .5), mat('brass', '#b08a44', .35, .7)
     china, red = mat('china', '#d8d2c0', .22), mat('red-paint', '#8e2318', .4)
@@ -110,6 +127,25 @@ def shrine():
         box((x, 1.42, .007), (.04, .16, .012), dark)
         box((x, 1.482, .09), (.03, .014, .17), dark)
     box((0, 1.712, .008), (.3, .4, .012), dark)
+    # A gilt fillet along the lip, a bead under it, and a scalloped apron cut between the brackets.
+    tube([(-.262, 1.497, .205), (.262, 1.497, .205)], .0022, brass, 8)
+    tube([(-.262, 1.479, .2), (.262, 1.479, .2)], .0045, wood, 8)
+    edge = [(-.182 + i * .364 / 48, 1.45 - .022 * abs(math.sin(math.pi * i / 16)) - .014 * math.exp(-((i - 24) / 5) ** 2)) for i in range(49)]
+    mesh([(x, y, .184) for x, y in edge] + [(x, 1.477, .184) for x, y in edge], [(i, i + 1, i + 50, i + 49) for i in range(48)], wood)
+    tube([(x, y, .185) for x, y in edge], .0032, wood, 6)
+    tube([(x, y + .009, .1855) for x, y in edge], .0012, brass, 4)
+    ring((0, 1.462, .186), .0085, .0018, brass, 20)
+    # Mouldings round the backing board, turned finials at its corners and a carved crest.
+    frame = [(-.147, 1.53, .016), (-.147, 1.91, .016), (.147, 1.91, .016), (.147, 1.53, .016)]
+    for a, b in zip(frame, frame[1:]):
+        tube([a, b], .0065, wood, 8)
+        tube([(a[0] * .92, min(1.9, max(1.53, a[1])), .0172), (b[0] * .92, min(1.9, max(1.53, b[1])), .0172)], .0016, brass, 5)
+    for x in (-.147, .147):
+        lathe((x, 1.91, .016), [(.008, -.004), (.011, .004), (.005, .012), (.0085, .022), (.0001, .032)], brass, 14)
+    crest = [(-.11 + i * .22 / 40, 1.917 + .03 * math.sin(math.pi * i / 40) ** 2 + .009 * abs(math.sin(math.pi * i / 8))) for i in range(41)]
+    mesh([(x, 1.912, .014) for x, y in crest] + [(x, y, .014) for x, y in crest], [(i, i + 1, i + 42, i + 41) for i in range(40)], wood)
+    tube([(x, y, .015) for x, y in crest], .003, brass, 6)
+    lathe((0, 1.931, .015), [(.0001, .009), (.007, .006), (.011, 0)], red, 16, 'z')
     w, low, high = .13, 1.53, 1.9
     mesh([(-w, low, .0155), (w, low, .0155), (w, high, .0155), (-w, high, .0155)], [(0, 1, 2, 3)], mat('shrine-red-paper', '#ffffff', .85, 0, 'small-shrine-paper'),
          [[(0, 0), (1, 0), (1, 1), (0, 1)]], False)
@@ -117,16 +153,21 @@ def shrine():
         lathe((x, y, .015), [(.0001, .006), (.004, .005), (.005, 0)], brass, 8, 'z')
     # The figure on a low stepped stand.
     box((0, 1.519, .08), (.2, .016, .12), dark)
-    figure = draft_colour.load(os.path.join(DRAFTS, 'b1-2f-brothel-shrine', 'mesh.glb'), 30000)
-    # The same places picked on the draft seen from the front and on the picture it was made from.
-    marks = [((.003, .992), (461, 30)), ((.01, .788), (505, 228)), ((-.13, .60), (390, 420)), ((.21, .335), (712, 640)),
-             ((-.21, .315), (405, 722)), ((-.17, .045), (442, 975)), ((.027, .42), (553, 588)), ((-.088, .91), (364, 112)),
-             ((.008, .70), (489, 298))]
-    camera = draft_colour.fit_view(figure, marks)
-    draft_colour.project(figure, camera, (1024, 1024), mat('figure-glaze', '#ffffff', .2, 0, 'small-guanyu'), (335, 560))
-    for v in figure.data.vertices:
-        v.co = (v.co.x * .235, v.co.y * .235 - .078, v.co.z * .235 + 1.527)
-    figure.name = 'guanyu'
+    draft = os.path.join(DRAFTS, 'b1-2f-brothel-shrine', 'mesh.glb')
+    if not os.path.exists(draft):
+        # Drafts are not committed: keep the coloured figure already in the built file.
+        kept('brothel-small', 'guanyu')
+    else:
+        figure = draft_colour.load(draft, 30000)
+        # The same places picked on the draft seen from the front and on the picture it was made from.
+        marks = [((.003, .992), (461, 30)), ((.01, .788), (505, 228)), ((-.13, .60), (390, 420)), ((.21, .335), (712, 640)),
+                 ((-.21, .315), (405, 722)), ((-.17, .045), (442, 975)), ((.027, .42), (553, 588)), ((-.088, .91), (364, 112)),
+                 ((.008, .70), (489, 298))]
+        camera = draft_colour.fit_view(figure, marks)
+        draft_colour.project(figure, camera, (1024, 1024), mat('figure-glaze', '#ffffff', .2, 0, 'small-guanyu'), (335, 560))
+        for v in figure.data.vertices:
+            v.co = (v.co.x * .235, v.co.y * .235 - .078, v.co.z * .235 + 1.527)
+        figure.name = 'guanyu'
     # Incense: a three legged brass pot full of ash, sticks of different lengths burnt to different heights.
     z = .172
     ring_at = 1.5455
@@ -158,7 +199,13 @@ def shrine():
         lathe((x, 1.512, .07), [(.034, 0), (.03, .008), (.01, .014), (.008, .03), (.016, .036), (.0001, .036)], brass)
         lathe((x, 1.548, .07), [(.011, 0), (.011, .11), (.0135, .114), (.009, .122), (.0001, .122)], red, 20)
         flame = [(.0138 * math.sin(math.pi * (.16 + .84 * i / 16)) ** .9 * (1 - .35 * i / 16) + .0001, .056 * i / 16) for i in range(17)]
-        lathe((x, 1.67, .07), flame, glow, 24)
+        lit = lathe((x, 1.67, .07), flame, glow, 24)
+        # Hottest round the filament, cooling to a deep orange at the tip and the foot of the glass.
+        colour = lit.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+        for i, v in enumerate(lit.data.vertices):
+            h = (v.co.z - 1.67) / .056
+            k = min(1, abs(h - .3) / .55) ** 1.4
+            colour.data[i].color = (1 - .12 * k, .92 - .7 * k, .72 - .66 * k, 1)
         # Old wax runs down the stems and pools in the holders, and the filament shows in the bulb.
         wax = mat('wax-paint', '#b5473a', .3)
         for a, long in ((1.2, .06), (2.3, .032), (.5, .045), (1.9, .02)):
@@ -214,10 +261,14 @@ def fan():
     for i in range(3):
         base = math.tau * i / 3 + .5
         verts, faces = [], []
-        nu, nv = 10, 8
+        nu, nv = 24, 22
         for j in range(nv + 1):
-            r = .03 + .135 * j / nv
-            chord = .5 + 1.05 * math.sin(math.pi * min(.93, j / nv * .86 + .07))
+            # A broad paddle: narrow where it leaves the hub, fullest past the middle, the tip struck round.
+            t = j / nv
+            r = .03 + .14 * t
+            chord = .48 + .98 * math.sin(math.pi * .5 * min(1, t / .68))
+            if t > .68:
+                chord *= max(.04, 1 - ((t - .68) / .32) ** 2) ** .5
             for k in range(nu + 1):
                 s = k / nu - .5
                 a = base + s * chord + .22 * j / nv
@@ -245,6 +296,17 @@ def fan():
             tube([(r * c, 1.3 + r * s, z) for r, z in line], .0015, wire, 4)
     lathe(head, [(.0001, .136), (.044, .133), (.054, .124), (.05, .12)], enamel, 32, 'z')
     lathe(head, [(.0001, .138), (.026, .137), (.028, .135)], mat('badge-red-paint', '#8e2318', .3), 24, 'z')
+    # The badge: chrome rims round the enamel, a struck gilt star and its boss, held by three screws.
+    for z, r, g in ((.1385, .028, .0024), (.135, .047, .0022)):
+        ring((0, 1.3, z), r, g, wire)
+    gilt = mat('brass', '#b08a44', .35, .7)
+    for i in range(5):
+        a = math.tau * i / 5 + math.pi / 2
+        tube([(0, 1.3, .1405), (.02 * math.cos(a), 1.3 + .02 * math.sin(a), .1395)], .0022, gilt, 6)
+    lathe(head, [(.0001, .146), (.006, .144), (.0075, .139)], gilt, 20, 'z')
+    for i in range(3):
+        a = math.tau * i / 3 + .3
+        lathe((.038 * math.cos(a), 1.3 + .038 * math.sin(a), 0), [(.0001, .1405), (.0034, .1385), (.0042, .134)], wire, 10, 'z')
     # The flex, curling across the floor to a two pin plug.
     path = [(0, .025, -.19), (.03, .006, -.245), (.11, .006, -.245), (.19, .006, -.19), (.2, .006, -.1), (.165, .006, -.03), (.19, .006, .045), (.27, .006, .05), (.33, .006, -.02), (.34, .006, -.1)]
     pts = [Vector(path[0])] + [Vector(p) for p in path] + [Vector(path[-1])]

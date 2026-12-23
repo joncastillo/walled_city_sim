@@ -13,6 +13,9 @@ import { settle, shareMaterials } from '../shops/shared/settle'
 import { clearSpace, curveStretches, takeSpace } from './pipe-space'
 import { boardSpaces, streetBoards } from './signboards'
 import { photoSigns, throughBoard } from './photo-signs'
+import { alleyMouths } from './mouths'
+import { buildingLine } from './building-line'
+import { floorEdges } from './floor-edges'
 import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
@@ -269,6 +272,7 @@ export function northBlock(fittings: Promise<void>[]) {
       }
       // Bills go up after the doors and windows, so none is pasted across one.
       wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: shopHere ? L : street ? Math.min(L - .8, 3.4) : undefined })
+      if (street) floorEdges(soup, at, yaw, L, lit, shopHere ? GH : 0, li * 37 + i, low)
       // Upper floors: barred windows every 2.4 m, rails along the road side, an air conditioner here and there.
       for (let f = 1; f < lit; f++) {
         for (let u = -L / 2 + 1.2; u < L / 2 - .5; u += 2.4) {
@@ -726,6 +730,14 @@ export function northBlock(fittings: Promise<void>[]) {
   // The matched road front hangs on the walls just built.
   const signs = photoSigns(facadeDepth(root))
   root.add(streetBoards(facadeDepth(root, -50, 45)))
+  const line = buildingLine(low)
+  shareMaterials(line)
+  batch(line)
+  root.add(line)
+  const mouths = alleyMouths(low)
+  shareMaterials(mouths)
+  batch(mouths)
+  root.add(mouths)
   shareMaterials(signs)
   batch(signs)
   root.add(signs)

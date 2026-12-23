@@ -250,7 +250,7 @@ function meiShelf() {
     for (let x = -.86; x <= .87; x += .215) stick(g, [x, 1.63, .03], [x, 1.63, .5], .007, iron, 6)
     for (const x of [-.82, .82]) { stick(g, [x, 1.62, .5], [x, 1.36, .02], .011, iron); stick(g, [x, 1.36, .02], [x, 1.66, .02], .011, iron) }
     slab(g, [.66, .46, .014], [.46, 1.88, .035], plain('#a8843c', .8), .004).rotation.z = -.07
-    slab(g, [.5, .2, .38], [.55, 1.74, .25], plain('#94713f', .8), .008).rotation.y = .08
+    slab(g, [.5, .2, .38], [.34, 1.74, .25], plain('#94713f', .8), .008).rotation.y = .08
   })
   about(g, 'home-stored-quilt', () => {
     // One bulky quilt on its side, with its cover pulled over it and hanging past the front of the rack.

@@ -2,6 +2,9 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { shops } from './shops'
 import { lorry } from './vehicles'
+import { parkedVehicles } from './parked'
+import { diningTable } from '../../../components/street/dining-table'
+import { tag } from '../../../engine/tag'
 
 // Small things that stand about on the pavement, all merged into one mesh: folding tables with bowls and stools
 // (U22-04), stacked plastic crates (U16-03), tied sacks (U13-01), a bank of letter boxes (U28-02) and a drum for
@@ -29,16 +32,11 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     blockers.push({ x, z, hw, hd })
   }
 
-  const table = (x: number, z: number) => put(x, z, .75, .55, () => {
-    tube('#8a5a3a', x, floor + .66, z, .42, .42, .04)
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .6; box('#4a3a2c', x + Math.cos(a) * .25, floor + .32, z + Math.sin(a) * .25, .04, .64, .04) }
-    for (let k = 0; k < 4; k++) { const a = r() * 6, d = r() * .28; tube('#d9d5c8', x + Math.cos(a) * d, floor + .71, z + Math.sin(a) * d, .07, .045, .06) }
-    tube('#7d8a86', x + .05, floor + .78, z - .08, .06, .08, .2)
-    for (let k = 0; k < 3; k++) {
-      const a = k * 2.2 + r(), sx = x + Math.cos(a) * .66, sz = z + Math.sin(a) * .5
-      tube(['#b23a30', '#2f6d8c', '#8a7a52'][k], sx, floor + .41, sz, .15, .15, .04)
-      for (let l = 0; l < 3; l++) box('#3b3430', sx + Math.cos(l * 2.1) * .1, floor + .2, sz + Math.sin(l * 2.1) * .1, .03, .4, .03)
-    }
+  const table = (x: number, z: number) => put(x, z, .95, .78, () => {
+    const set = diningTable(Math.abs(Math.round(x)))
+    set.position.set(x, floor, z)
+    set.rotation.y = x < 0 ? .06 : -.08
+    root.add(tag(set, 'ttt-pavement-dining'))
   })
   const crates = (x: number, z: number) => put(x, z, .5, .3, () => {
     for (let c = 0; c < 2; c++) for (let k = 0, n = 2 + Math.floor(r() * 3); k < n; k++) {
@@ -131,8 +129,9 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     root.add(truck)
     blockers.push({ x, z, hw: 2.15, hd: .9 })
   }
+  parkedVehicles(root, blockers, low)
   parkedLorry(-31, '#4a6a7c')
-  if (!low) parkedLorry(33, '#8a4a38')
+
 
   bakery(24.8, 1.15); basins(-10, 1.15)
   if (!low) { bakery(-37, 1.15); basins(36, 1.15) }

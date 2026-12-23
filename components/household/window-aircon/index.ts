@@ -4,6 +4,9 @@ import { random } from '../../../engine/objects'
 import { conditions, markCondition, type Condition } from '../../../materials/condition'
 import { damage, weather } from './weather'
 import { canvasMap } from '../../../materials/canvas-map'
+import { box, rod } from '../../../engine/objects'
+import { tier } from '../../../engine/quality'
+import { shopFinish } from '../../../materials/shop-finish'
 
 // Rear grilles facing the street. Four pressed-steel cases share an atlas.
 // Draw the closely spaced fins and seams here instead of adding hundreds of bars per window.
@@ -106,4 +109,26 @@ export function windowAircons(low: boolean) {
     unit.userData.doc = 'shop-aircon'
     return unit
   }
+}
+
+let single: ReturnType<typeof windowAircons> | undefined
+
+/**
+ * The street side of one window unit on a doorway: a weathered case on two rusty angle brackets.
+ * It faces +z, with the wall at z = 0 and the case centred on x = 0, y = 0.
+ */
+export function doorUnit(seed: number) {
+  single ??= windowAircons(tier === 'low')
+  const g = new T.Group()
+  const unit = single(seed, 'dirty')
+  unit.scale.set(.8, .8, .45)
+  unit.position.z = .09
+  g.add(unit)
+  const iron = shopFinish('castiron', .75, .4, '#96705a', 1)
+  box(g, [0, -.212, .1], [.68, .016, .2], iron)
+  for (const x of [-.26, .26]) {
+    box(g, [x, -.3, .008], [.026, .16, .016], iron)
+    rod(g, [x, -.37, .014], [x, -.222, .18], .008, iron, 8)
+  }
+  return g
 }

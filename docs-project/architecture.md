@@ -14,6 +14,8 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `tools-project/contribute/` serves [outside contributors](contributors.md): accounts, photos,
   reports, agent tasks, boards, coins and chat. `progress/contribute.html` is its page,
   `public/contribute.py` lends an agent and `apps-project/feedback.ts` reports from inside the game.
+  `board.py` sends the work board from the TX2, and `feedback.py` files visitor reports as
+  scene database tasks for the feedback stage.
 - `engine/` provides shared rendering and simulation code.
 - `engine-project/` holds Kowloon's lighting settings, painted model wraps
   and performance reporting. `tools-project/` holds its builds, captures,
