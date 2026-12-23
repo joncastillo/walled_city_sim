@@ -1,5 +1,6 @@
 import { estateMarket } from './estate-market'
 import { roadKerbside } from './road-kerbside'
+import { roadPhotoFittings } from './road-photo-fittings'
 import { roadShops } from './road-shops'
 import { roadVehicles } from './road-vehicles'
 import { streetProps } from './street-props'
@@ -142,6 +143,7 @@ export async function streetLife(scene: T.Scene) {
   roadVehicles(root, blockers, low)
   roadShops(scene, root, blockers, free, low)
   roadKerbside(root, blockers, low)
+  roadPhotoFittings(root, blockers, low)
   const marketProduce: Produce[][] = [['apple', 'pear', 'lime'], ['potato', 'onion', 'ginger'], ['lychee', 'apple', 'pear']]
   estateMarket(scene, root, blockers, low, i => stall(marketProduce[i % 3], 60 + i, 2))
   scene.add(root)

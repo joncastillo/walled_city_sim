@@ -93,7 +93,8 @@ export function boxLorry(color = '#c7cdd0') {
     k.box(rubber, -.55, .5, s * .86, .03, .44, .3)
   }
   k.box(trim, -2.9, .58, .62, .7, .3, .34)
-  const screen = k.box(glass, -5.76, 1.78, 0, .02, .74, 1.62)
+  // Just proud of the bevelled cab front, which stands about 5 cm outside the drawn outline.
+  const screen = k.box(glass, -5.815, 1.78, 0, .02, .74, 1.62)
   screen.rotation.z = -.2
   k.box(trim, -4.16, 1.3, 0, .05, 1.8, 1.8)
   fittings(k, 5.84, 0, 1.5)
@@ -104,11 +105,23 @@ export function boxLorry(color = '#c7cdd0') {
 // characters in the photograph cannot be read, so these two are invented.
 export function redLorry() {
   const g = boxLorry('#b3352a')
-  const board = lettered(512, 160, '#b3352a', c => { c.fillStyle = '#f2ede0'; c.font = '700 124px "SignBrushEstate", "KaiTi", serif'; c.textAlign = 'center'; c.fillText('\u{9806}', 140, 124); c.fillText('\u{767c}', 372, 124) }, 57)
-  const head = new T.Mesh(new T.BoxGeometry(.05, .5, 1.6), board)
-  head.position.set(-4.95, 2.56, 0)
-  g.add(head)
-  for (const s of [-1, 1]) { const stay = new T.Mesh(new T.BoxGeometry(.04, .14, .04), steel); stay.position.set(-4.9, 2.36, s * .7); g.add(stay) }
+  // The two white brush characters are read by eye from a small photograph (P06) and may be wrong.
+  const board = lettered(512, 160, '#b3352a', c => { c.fillStyle = '#f2ede0'; c.font = '700 124px "SignBrushEstate", "KaiTi", serif'; c.textAlign = 'center'; c.fillText('\u{904b}', 140, 124); c.fillText('\u{6cf0}', 372, 124) }, 57)
+  // A rounded red hood over the cab roof, as wide as the cab: a bowed face with the top edge rolled back.
+  const red = paint('#b3352a'), bow = new T.Shape(), half = .93, deep = .34
+  bow.moveTo(0, -half)
+  bow.quadraticCurveTo(-deep, -half, -deep, -half + .3); bow.lineTo(-deep, half - .3); bow.quadraticCurveTo(-deep, half, 0, half)
+  bow.lineTo(.5, half); bow.lineTo(.5, -half)
+  const hood = new T.Mesh(new T.ExtrudeGeometry(bow, { depth: .5, bevelEnabled: true, bevelSize: .07, bevelThickness: .09, bevelSegments: 4, curveSegments: 10 }).rotateX(-Math.PI / 2), red)
+  hood.position.set(-5.2, 2.3, 0)
+  const head = new T.Mesh(new T.PlaneGeometry(1.25, .42), board)
+  head.rotation.y = -Math.PI / 2
+  head.position.set(-5.2 - deep - .075, 2.58, 0)
+  g.add(hood, head)
+  const band = lettered(512, 64, '#141516', c => { c.fillStyle = '#e8e6df'; c.font = '700 40px sans-serif'; c.textAlign = 'center'; c.fillText('MITSUBISHI', 256, 46) }, 58)
+  const grille = new T.Mesh(new T.BoxGeometry(.02, .2, 1.5), band)
+  grille.position.set(-5.91, 1.04, 0)
+  g.add(grille)
   return g
 }
 
