@@ -164,6 +164,18 @@ const varnish = (floor: number) => `
   wearBump = .00025 * grain - .0005 * worn;
 `
 
+// Wet brass and pipe: green bloom in the angles, chalk where drops dry, and dull patches breaking the shine.
+const tarnish = `
+  float green = smoothstep(.55, .72, wFbm(wearAt * 45.)) * (1. - smoothstep(-.2, .8, wearUp.y));
+  float chalk = smoothstep(.6, .75, wFbm(wearAt * 63. + 5.));
+  float dull = wFbm(wearAt * 19. + 2.);
+  diffuseColor.rgb *= .6 + .75 * dull;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09, .2, .15), green * .75);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55, .53, .45), chalk * .65);
+  wearRough = clamp(.2 + dull * .45 + .4 * max(green, chalk), 0., 1.);
+  wearBump = .0008 * chalk * wNoise(wearAt * 170.);
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
@@ -175,6 +187,7 @@ const skins: Record<number, Record<string, Skin[]>> = {
     floor: [[/wc-(floor|fillet)/, screed]],
     pan: [[/wc-plinth/, step(5.65)]],
     seated: [[/wc-joinery-seat/, varnish(5.65)]],
+    shower: [[/wc-(brass|galv|tapred)/, tarnish]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }

@@ -431,6 +431,21 @@ def shower(i, root):
         tube(root, 'strap', bend([(x1 - .004, y, z - .042), (x1 - .006, y, z - .019), (x - .014, y, z - .018), (x - .02, y, z), (x - .014, y, z + .018), (x1 - .006, y, z + .019), (x1 - .004, y, z + .042)], .008, 3), .006, iron, 8)
         for s in (-.036, .036):
             tube(root, 'screw', [(x1 - .016, y, z + s), (x1 - .004, y, z + s)], .008, brass, 6)
+    # The hand wheel is painted red, or was; a bib tap below it fills the pail, and a wire tray holds the soap.
+    red = mat('tapred', '#7a2318', .45, .2)
+    tube(root, 'redwheel', [(hand - .007, F + 1.036 + math.sin(a) * .047, z + math.cos(a) * .047) for a in [math.tau * k / 24 for k in range(25)]], .0085, red, 8, False)
+    for a in (math.pi / 4, math.pi * 3 / 4):
+        tube(root, 'redspoke', [(hand - .007, F + 1.036 - math.sin(a) * .047, z - math.cos(a) * .047), (hand - .007, F + 1.036 + math.sin(a) * .047, z + math.cos(a) * .047)], .0048, red, 6)
+    tube(root, 'redboss', [(hand - .002, F + 1.036, z), (hand - .02, F + 1.036, z)], .012, brass, 8)
+    tube(root, 'bib', bend([(x, F + .915, z), (x - .07, F + .915, z), (x - .085, F + .862, z)], .022), .0115, brass, 10)
+    tube(root, 'bibkey', [(x - .045, F + .92, z), (x - .045, F + .952, z)], .0055, brass, 8)
+    tube(root, 'bibcross', [(x - .045, F + .952, z - .024), (x - .045, F + .952, z + .024)], .0055, red, 8)
+    ty, tz = F + 1.2, z - .17
+    for dx in (0, .035, .07):
+        tube(root, 'trayrail', [(x1 - .008 - dx, ty, tz - .062), (x1 - .008 - dx, ty, tz + .062)], .0028, iron, 6)
+    for dz in (-.062, -.02, .02, .062):
+        tube(root, 'traybar', bend([(x1 - .004, ty + .03, tz + dz), (x1 - .006, ty - .002, tz + dz), (x1 - .083, ty - .002, tz + dz), (x1 - .085, ty + .018, tz + dz)], .008, 3), .0026, iron, 6)
+    box(root, 'soap', (x1 - .07, ty + .001, tz - .035), (x1 - .022, ty + .027, tz + .038), mat('soap', '#c79a4a', .35), .01)
     top = (x - .2, F + 1.93, z)
     lathe(root, 'rose', top, [(.001, .0), (.058, .0), (.066, .006), (.062, .014), (.04, .026), (.018, .048), (.02, .056), (.013, .072)], iron, 24)
     for r, m in ((.0, 1), (.02, 8), (.042, 14)):
