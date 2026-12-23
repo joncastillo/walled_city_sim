@@ -127,3 +127,4 @@ No database login: every line below still needs its score, note and image record
 | road-litter-bag | 79.0% | Removed the hard shading seam down the refuse sack |
 | road-litter-newsprint | 77.0% | Random grey blocks in the press photo replaced with a screened street picture |
 | road-litter-redbox | 80.0% | No change: crushed lid, printed face, open flap and crisp lettering on an invented brand |
+| road-litter-scraps | 73.0% | No change: creased, torn wrappers lie on the floor; torn edges are thin and saw-toothed up close |
