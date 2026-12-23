@@ -79,7 +79,7 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
       rod([[x - .02, floor + .78, z - .09], [x + .045, floor + .7, z - .07], [x + .045, floor + .7, z + .07], [x - .02, floor + .78, z + .09]], .004, '#8f928a')
       add(new T.CylinderGeometry(.052, .052, .1, 18).rotateX(Math.PI / 2), '#ddd5c2', x + .045, floor + .7, z, .95)
       add(new T.PlaneGeometry(.1, .11).rotateY(Math.PI / 2), '#ddd5c2', x + .098, floor + .645, z, .95)
-      stain((t.west + t.east) / 2 + .1, floor + .008, t.south - .6, .4, .3, '#2a2010')
+      stain((t.west + t.east) / 2, floor + .008, t.south - .42, .56, .52, '#2a2010')
     }
   }],
   'toilet-pan': [6, ({ add, rod, stain, floor }) => {
