@@ -25,6 +25,9 @@ function tube(to: T.Object3D, points: V[], r: number, material: T.Material) {
   return add(to, new T.TubeGeometry(curve, points.length * 8, r, 6), material, [0, 0, 0])
 }
 
+// The piece's own extent, for things set on or around it.
+const extent = (g: T.Object3D) => new T.Box3().setFromObject(g)
+
 const fittings: Record<string, (g: T.Object3D) => void> = {
   pedsink(g) {
     for (const x of [-.14, .14]) {
@@ -153,6 +156,12 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
       box(g, [.06, .03, .02], chrome(), [x, 1.825, .072])
     }
     tube(g, [[.33, 1.36, .03], [.36, 1.1, .015], [.33, .7, .012], [.38, .3, .012]], .006, skin('#171614', .6))
+  },
+  surgeon(g) {
+    add(g, new T.CylinderGeometry(.11, .09, .2, 18, 1, true), skin('#d8d6c8', .25), [.3, .1, -.12])
+    ring(g, .11, .006, skin('#2c4a63', .3), [.3, .2, -.12])
+    add(g, new T.CircleGeometry(.09, 16), skin('#8a8a80', .6), [.3, .012, -.12], [-Math.PI / 2, 0, 0])
+    for (let k = 0; k < 6; k++) add(g, new T.IcosahedronGeometry(.035, 0), skin(k % 3 ? '#d9d5c6' : '#8a3a30', .95), [.3 + Math.cos(k * 2.3) * .045, .15 + (k % 2) * .025, -.12 + Math.sin(k * 2.3) * .045])
   },
 }
 
