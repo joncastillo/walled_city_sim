@@ -16,9 +16,23 @@ const canvas = `
   wearRough = .96;
 `
 
+// Carton board that has been used over and over: soft brown patches, a damp skirt off the floor, hand grime, scuffs.
+const board = `
+  float blot = wFbm(wearAt * 7. + 3.);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .55, .4), smoothstep(.5, .66, blot) * .8);
+  float tide = 8.41 + .07 * wFbm(wearAt * vec3(6., 0., 6.));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .44, .32), smoothstep(tide, tide - .03, wearAt.y));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.45, .34, .22), smoothstep(.012, 0., abs(wearAt.y - tide)) * .6);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .36, .2), smoothstep(.68, .74, wFbm(wearAt * vec3(30., 55., 30.))) * .55);
+  diffuseColor.rgb *= 1. - .3 * smoothstep(.45, .75, wFbm(wearAt * 19. + 9.));
+  wearRough = .95;
+  wearBump = .0022 * wFbm(wearAt * 22.);
+`
+
 type Layer = [name: RegExp, key: string, glsl: string]
 const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
+  'sw-cartons': [[/sw-cardboard/, 'board', board]],
 }
 
 export function wearPart(root: T.Object3D, part: string) {

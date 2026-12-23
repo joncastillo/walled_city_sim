@@ -173,3 +173,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-corner-window | 80.0% | deep plaster surround and board sill, crisp bars with lit edges and soot; rack and broom moved off the window; DB record pending |
 | b1-3f-sewing-awning | 82.0% | round bound scallops with a torn one, uneven sag, sewn widths, patch, tabs on the rod, wall plates; faded, water-ringed canvas; DB record pending |
 | b1-3f-sewing-boltshelf | 82.0% | rolls of unlike sizes nestled in each bay, two bays of flat bolts, mill-paper wraps and price tickets; DB record pending |
+| b1-3f-sewing-cartons | 83.0% | thick fluted flap edges, rubbed corners, creased walls, three different markings, one box strung; stained board with a damp skirt; DB record pending |

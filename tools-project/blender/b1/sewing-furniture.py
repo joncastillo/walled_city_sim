@@ -470,7 +470,7 @@ def tvshelf():
 
 
 # ---------------------------------------------------------------- goods
-def carton(c, w, h, d, turn, r, open_top=False):
+def carton(c, w, h, d, turn, r, open_top=False, mark=0):
     x, y, z = c
     ct, st = math.cos(turn), math.sin(turn)
     at = lambda a, b, e: (x + a * ct + e * st, y + b, z - a * st + e * ct)
@@ -481,7 +481,8 @@ def carton(c, w, h, d, turn, r, open_top=False):
             a, b = 2 * u - 1, v
             half_w, half_d = (w / 2, d / 2) if face % 2 == 0 else (d / 2, w / 2)
             n = noise.noise((a * 2.3 + seed + face * 7, b * 3.1, face))
-            out = half_d + .012 * (1 - a * a) * math.sin(math.pi * b) + .009 * n * (1 - a * a)
+            out = half_d + .014 * (1 - a * a) * math.sin(math.pi * b) + .009 * n * (1 - a * a)
+            out -= .016 * max(0, 1 - abs(noise.noise((a * 1.3 + seed, b * 1.9 + face * 3, 5.5))) * 7) * (1 - a * a) * math.sin(math.pi * b)
             crush = max(0, abs(a) - .8) * max(0, b - .75) * 4 * (1 if noise.noise((seed + face + (a > 0), 1.5, 2.5)) > 0 else .15)
             px, pz = a * half_w * (1 - crush * .12), out - crush * .02
             px, pz = ((px, pz), (pz, -px), (-px, -pz), (-pz, px))[face]
@@ -492,42 +493,73 @@ def carton(c, w, h, d, turn, r, open_top=False):
     inside = plain('paper-inside', '#3b2e1f', .95)
     block(at(0, h - .022, 0), (w - .01, .004, d - .01), inside, 0, turn)
     tape = plain('paper-packtape', '#9a7438', .18)
+    flute, scuff = plain('paper-flute', '#5d4327', .95), plain('paper-scuff', '#b79a6c', .95)
+    # Board has thickness: the fluted cut edge shows round the rim, and the folded corners are rubbed pale.
+    for a0, b0 in ((-1, 1), (1, 1), (1, -1), (-1, -1)):
+        high = r.uniform(.5, 1)
+        tube([at(a0 * w / 2 * .997, h * (.01 + (1 - high) * k / 6 + high * 0), b0 * d / 2 * .997) for k in range(7)], lambda t: .0016 + .0022 * math.sin(t * math.pi) ** 2, scuff, 5, False)
+        tube([at(a0 * w / 2 * .99, h * .995, b0 * d / 2 * .99), at(a0 * w / 2 * .99, h * (.995 - r.uniform(.08, .5)), b0 * d / 2 * .99)], .0022, scuff, 4, False)
+    for p, q in (((-1, 1), (1, 1)), ((1, 1), (1, -1)), ((1, -1), (-1, -1)), ((-1, -1), (-1, 1))):
+        tube([at((p[0] + (q[0] - p[0]) * k / 8) * w / 2, h + .0015 * math.sin(k * 2.3), (p[1] + (q[1] - p[1]) * k / 8) * d / 2) for k in range(9)], .0042, flute, 6, False)
     if open_top:
         for s in (-1, 1):
-            block(at(s * (w / 2 + .048), h - .022, 0), (.115, .006, d * .97), board, .001, turn, -s * .6)
-            block(at(0, h + .03, s * (d / 2 + .028)), (w * .96, .075, .006), board, .001, turn)
+            for fold, out, lean in ((0, .048, -s * (.6 if s > 0 else 1.15)), (1, .028, 0)):
+                if fold == 0:
+                    block(at(s * (w / 2 + out), h - .022 - (.035 if s < 0 else 0), 0), (.115, .011, d * .97), board, .003, turn, lean)
+                else:
+                    block(at(0, h + .03, s * (d / 2 + out)), (w * .96, .075, .011), board, .003, turn)
+                    block(at(0, h + .0685, s * (d / 2 + out)), (w * .95, .003, .007), flute, .001, turn)
         folds(x, y + h - .09, z, w * .78, d * .78, 3, r)
     else:
         for s in (-1, 1):  # two flaps that never quite meet or lie flat
             def flap(u, v, s=s):
-                a = s * (.004 + (1 - u) * (w / 2 - .004))
-                lift = .007 * (1 - u) ** 2 * (1.6 if s > 0 else .5)
-                return at(a, h + .001 + lift, (v - .5) * d)
+                a = s * (.005 + (1 - u) * (w / 2 - .005))
+                lift = .013 * (1 - u) ** 2 * (1.7 if s > 0 else .4)
+                return at(a, h + .006 + lift, (v - .5) * d)
             sheet(flap, 8, 8, board)
-        sheet(lambda u, v: at((u - .5) * w * 1.01, h + .009 + .002 * math.sin(u * 21), (v - .5) * .055 + .003 * math.sin(u * 13)), 18, 2, tape)
+            tube([flap(1, k / 8) for k in range(9)], .0038, flute, 5, False)
+        sheet(lambda u, v: at((u - .5) * w * .9, h + .019 + .003 * math.sin(u * 21) - .006 * abs(u - .5), (v - .5) * .055 + .003 * math.sin(u * 13)), 18, 2, tape)
         for s in (-1, 1):
-            sheet(lambda u, v, s=s: at(s * (w / 2 + .014), h + .006 - u * (.08 + .025 * abs(math.sin(v * 9 + s))), (v - .5) * .055), 6, 6, tape)
-    lx = r.uniform(-.06, .06)
-    block(at(lx, h * .5, d / 2 + .015), (.13, .085, .0015), plain('paper-label', '#d8d0ba', .9), 0, turn, r.uniform(-.06, .06))
-    ink, red = plain('paper-ink', '#2c2a26', .9), plain('paper-chop', '#a2342a', .9)
-    for k in range(4):
-        wide = r.uniform(.05, .1)
-        for i in range(int(wide / .011)):
-            block(at(lx - .052 + i * .011 + .004, h * .5 + .026 - k * .017, d / 2 + .0164), (r.uniform(.004, .009), r.uniform(.006, .01), .0006), ink, 0, turn)
-    for i in range(20):
-        ring_a = TAU * i / 20
-        block(at(lx + .042 + math.cos(ring_a) * .017, h * .5 - .018 + math.sin(ring_a) * .017, d / 2 + .017), (.006, .0035, .0006), red, 0, turn, ring_a + math.pi / 2)
-    for k in (0, 1):  # this way up
+            sheet(lambda u, v, s=s: at(s * (w / 2 + .014), h + .008 - u * (.08 + .025 * abs(math.sin(v * 9 + s))), (v - .5) * .055), 6, 6, tape)
+    ink, red, blue = plain('paper-ink', '#2c2a26', .9), plain('paper-chop', '#a2342a', .9), plain('paper-marker', '#2a3556', .7)
+    face = d / 2 + .015
+    paper = plain('paper-label', '#d8d0ba', .9)
+    if mark == 0:  # the mill's printed label
+        lx = r.uniform(-.06, .02)
+        block(at(lx, h * .52, face), (.13, .085, .0015), paper, 0, turn, r.uniform(-.09, .09))
+        for k in range(4):
+            wide = r.uniform(.05, .1)
+            for i in range(int(wide / .011)):
+                block(at(lx - .052 + i * .011 + .004, h * .52 + .026 - k * .017, face + .0014), (r.uniform(.004, .009), r.uniform(.006, .01), .0006), ink, 0, turn)
+        for i in range(20):
+            ring_a = TAU * i / 20
+            block(at(lx + .042 + math.cos(ring_a) * .017, h * .52 - .018 + math.sin(ring_a) * .017, face + .002), (.006, .0035, .0006), red, 0, turn, ring_a + math.pi / 2)
+    elif mark == 1:  # characters daubed with a brush, and this way up
+        for col in range(3):
+            cx = -.07 + col * .07
+            for k in range(7):
+                flat = k % 2 == 0
+                block(at(cx + r.uniform(-.012, .012), h * .55 + r.uniform(-.022, .022), face + k * .0001), (r.uniform(.018, .042), .0055, .0006) if flat else (.0055, r.uniform(.016, .036), .0006), blue, 0, turn, r.uniform(-.3, .3))
+        for k in (0, 1):
+            for s in (-1, 1):
+                block(at(w * .26 + k * .035 + s * .007, h * .24 + .035, face), (.022, .005, .0006), ink, 0, turn, -s * .8)
+            block(at(w * .26 + k * .035, h * .24 + .018, face), (.005, .042, .0006), ink, 0, turn)
+    else:  # an old label torn off, and tied up with string to be used again
+        for k in range(9):
+            block(at(-.03 + r.uniform(-.035, .035), h * .6 + r.uniform(-.018, .018), face + k * .0001), (r.uniform(.015, .045), r.uniform(.006, .02), .001), paper, 0, turn, r.uniform(-.8, .8))
+        twine = plain('cotton-twine', '#8a7a58', .9)
+        ex, ez = w / 2 + .016, d / 2 + .018
+        tube([at(-ex, h * .34, -ez), at(-ex, h * .34, ez), at(0, h * .33, ez + .006), at(ex, h * .34, ez), at(ex, h * .34, -ez), at(-ex, h * .34, -ez)], .0028, twine, 5, False)
+        tube([at(.03, 0, ez), at(.03, h * .34, ez + .008), at(.03, h + .022, ez), at(.03, h + .022, -ez)], .0028, twine, 5, False)
         for s in (-1, 1):
-            block(at(-w * .3 + k * .035 + s * .007, h * .24 + .035, d / 2 + .013), (.022, .005, .0006), ink, 0, turn, -s * .8)
-        block(at(-w * .3 + k * .035, h * .24 + .018, d / 2 + .013), (.005, .042, .0006), ink, 0, turn)
+            tube([at(.03, h * .34, ez + .01), at(.03 + s * .025, h * .34 - .02, ez + .014), at(.03 + s * .03, h * .34 - .065, ez + .012)], .002, twine, 4)
 
 
 def cartons():
     r = random.Random(29)
-    carton((-.2, 0, .02), .38, .28, .4, .06, r)
-    carton((.22, 0, -.03), .36, .3, .34, -.09, r)
-    carton((.0, .304, -.02), .34, .26, .32, .16, r, True)
+    carton((-.2, 0, .02), .38, .28, .4, .06, r, mark=2)
+    carton((.22, 0, -.03), .36, .3, .34, -.09, r, mark=1)
+    carton((.0, .304, -.02), .34, .24, .32, .16, r, True)
 
 
 def kept():
