@@ -72,3 +72,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-cloths | 70.0% | No change: cloths hang over the post; folds are stiff |
 | shop-dentist-fittings | 68.0% | No change: cabinets and screens read well; the yellow waiting chair is flat colour |
 | shop-dentist-front | 76.0% | No change: tiled plinth, joinery and open door with frame |
+| shop-bike-cartons | 76.0% | Flat tan boxes replaced with taped, printed cardboard cartons |

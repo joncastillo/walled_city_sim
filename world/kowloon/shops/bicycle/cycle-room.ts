@@ -1,9 +1,8 @@
 import * as T from 'three'
 import { settle } from '../shared/settle'
 import { box, glow, light, random, rod } from '../../../../engine/objects'
+import { wallCalendar } from '../../../../components/props/cycle-shop/goods'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { tearCalendar } from '../../../../components/props/workshop-goods'
-import calendarPage from '../shared/prints/cycle-calendar.webp'
 
 // Fitted once for both the south passage and north-block preview.
 export function cycleRoom(room: T.Group, low: boolean) {
@@ -31,16 +30,7 @@ export function cycleRoom(room: T.Group, low: boolean) {
       run.addColorStop(0, 'rgba(86,64,36,.22)'); run.addColorStop(1, 'rgba(86,64,36,0)')
       c.fillStyle = run; c.fillRect(x, 0, 3 + r() * 10, 350)
     }
-    // Chips knocked out of the dado: ragged patches of bare plaster with a shadowed upper lip.
-    for (let i = 0; i < 26; i++) {
-      const x = r() * 512, y = 340 + r() * 165, s = 2 + r() * r() * 11
-      const ring = Array.from({ length: 9 }, (_, k) => { const a = k / 9 * 6.283, d = s * (.45 + r() * .7); return [Math.cos(a) * d * 1.3, Math.sin(a) * d * .8] })
-      for (const [ink, lift] of [['#3c4b41', -1.6], ['#968b73', 0]] as const) {
-        c.fillStyle = ink; c.beginPath()
-        ring.forEach(([dx, dy], k) => k ? c.lineTo(x + dx, y + dy + lift) : c.moveTo(x + dx, y + dy + lift))
-        c.fill()
-      }
-    }
+    for (let i = 0; i < 90; i++) { c.fillStyle = r() < .5 ? '#a59c86' : '#6e6a5e'; c.fillRect(r() * 512, 300 + r() * 210, 1 + r() * 5, 1 + r() * 3) }
   })
   // A little of its own colour stands in for bounce light, so the walls still read from the road on Low.
   const wall = new T.MeshStandardMaterial({ map: paint, emissive: '#ffffff', emissiveMap: paint, emissiveIntensity: .05, roughness: .9 })
@@ -101,8 +91,8 @@ export function cycleRoom(room: T.Group, low: boolean) {
   }
   settle(stock)
   room.add(stock)
-  const calendar = tearCalendar(calendarPage)
-  calendar.position.set(.95, 2.46, 3.715)
+  const calendar = wallCalendar()
+  calendar.position.set(.95, 2.2, 3.71)
   calendar.rotation.y = Math.PI
   room.add(calendar)
   // A fascia closes the gap over the gate head, behind the name board.
