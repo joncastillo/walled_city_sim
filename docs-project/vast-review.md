@@ -49,3 +49,4 @@ No database login: every line below still needs its score, note and image record
 | shop-orange-soda | 73.0% | Bottles seen after rounding through the fridge door |
 | shop-drink-prices | 78.0% | No change: price card is crisp on the fridge glass |
 | shop-chart-brushing | 78.0% | Placeholder icon grid replaced with six painted brushing steps |
+| shop-chart-tooth | 80.0% | Placeholder icon grid replaced with a labelled tooth section |
