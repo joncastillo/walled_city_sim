@@ -4,7 +4,8 @@ import { box, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
-import { newspapers, tornBoard } from './scraps'
+import { brokenBrick, newspapers, tornBoard } from './scraps'
+import { rubble, stoneFinish } from '../worn-stone'
 import { carton as usedCarton } from '../carton'
 
 const tints = ['#d9d3cb', '#c9b9b2', '#e4e0d6', '#b7aaa4', '#c4552f', '#2b2a2c', '#b9c2c8']
@@ -135,13 +136,13 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     g.rotation.z = (r() - .5) * 1.6
   },
   brick(g, r) {
-    box(g, [0, .033, 0], [.09 + r() * .12, .062, .095], pick(['#8b4a35', '#9a5c43', '#8d8a80'], r))
+    brokenBrick(g, .09 + r() * .12, pick(['#8b4a35', '#9a5c43', '#8d8a80'], r), r)
   },
   chunk(g, r) {
     for (let i = 0; i < 6; i++) {
-      const lump = new T.Mesh(new T.DodecahedronGeometry(.02 + r() * .05), new T.MeshLambertMaterial({ color: pick(['#a9a394', '#8a857a', '#c3bdac'], r), flatShading: true }))
-      lump.position.set((r() - .5) * .22, .02 + r() * .03, (r() - .5) * .2)
-      lump.rotation.set(r() * 3, r() * 3, r() * 3)
+      const lump = rubble(.02 + r() * .045, 1 + Math.floor(r() * 12), stoneFinish(pick(['#a9a394', '#8a857a', '#b9b2a2'], r), .9))
+      lump.position.set((r() - .5) * .22, lump.userData.sink + r() * .02, (r() - .5) * .2)
+      lump.rotation.set((r() - .5) * .8, r() * 6.3, (r() - .5) * .8)
       g.add(lump)
     }
   },
