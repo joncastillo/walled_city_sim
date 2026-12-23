@@ -9,6 +9,7 @@ import { wallFinish } from '../../../../../materials/wall-finish'
 import { road } from './plan'
 import { textureURL } from '../../../../../engine/quality'
 import { serviceCourt } from './service-court'
+import { tenementRoof } from './tenement-roof'
 import { facadeRelief, type Relief } from '../../../../../components/architecture/facade-relief'
 import { hold } from '../../../../../materials/painted'
 
@@ -33,7 +34,16 @@ function dress(block: T.Mesh, kind: number, yaw: number, floors: number) {
   relief.rotation.y = yaw
   relief.position.set(Math.sin(yaw) * size.width / 2, -size.height / 2, Math.cos(yaw) * size.depth / 2)
   block.add(relief)
+  if (roofed.has(kind)) {
+    const roof = tenementRoof(kind, size.width, size.depth, spec.render)
+    roof.position.y = size.height / 2
+    roof.rotation.y = Math.abs(yaw) < 2 ? 0 : Math.PI
+    block.add(roof)
+  }
 }
+
+// The paintings whose blocks have had their roofs furnished.
+const roofed = new Set([0])
 
 // Each painting shows eight storeys. Shorter blocks keep its lower floors and ground shops.
 function tenement(seed: number, floors: number) {
