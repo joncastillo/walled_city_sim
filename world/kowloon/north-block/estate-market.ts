@@ -7,6 +7,8 @@ import { kit, tone } from './road-shops'
 // The pavement under Mei Tung House as a working market: goods set out at the copied shop fronts (road-plan.ts),
 // produce stalls toward the kerb, keepers and shoppers. Photographs of 2007 to 2022 show the shops and their trades;
 // the stalls, the people and where each thing stands are invented.
+import { pose, type Pose } from './market-life'
+
 type Block = { x: number, z: number, hw: number, hd: number }
 type Post = { x: number, z: number, r: number }
 
@@ -63,35 +65,33 @@ export function estateMarket(scene: T.Scene, root: T.Group, blockers: Block[], l
     s.rotation.y = Math.PI + (i % 2 ? .04 : -.03) // its front to the shops, where people walk
     group.add(s)
   }
-  // [x, metres out from the wall, which way they face (0 is toward the shops), who, clothes, right forearm raised]
-  const people: [number, number, number, PersonName, Clothes, boolean][] = [
-    [at('food') + .9, .95, Math.PI - .3, 'keeper', { top: '#e3ded0', bottom: '#3a3a40', vest: 'trousers' }, false],
-    [at('bicycles') + .1, 1.25, .2, 'porter', { top: '#6f8b80', bottom: '#3d3b3a', rolled: true }, false],
-    [at('parts') + .9, .95, Math.PI + .4, 'barber', { top: '#5f6f86', bottom: '#34343a', rolled: true }, false],
-    [at('office') + .2, 1.05, -.15, 'clerk', { top: '#d9d6cc', bottom: '#2f3138' }, false],
-    [-8.6, 3.85, .1, 'elder', { top: '#8a8f7a', bottom: '#3a3632' }, true],
-    [4.9, 3.8, -.3, 'porter', { top: '#b98c6a', bottom: '#40382f', vest: 'shorts' }, true],
-    [8.4, 3.95, .25, 'clerk', { top: '#7f8fa0', bottom: '#33353a', rolled: true }, false],
-    [-15.4, 3.95, -.1, 'keeper', { top: '#c9c2b0', bottom: '#3b3a36', vest: 'trousers' }, true],
-    [14.8, 3.95, .15, 'elder', { top: '#6d7468', bottom: '#2f2e2b' }, false],
-    [-21.3, 3.95, -.2, 'porter', { top: '#a8663f', bottom: '#3a3530', vest: 'shorts' }, false],
-    [-14.2, 1.5, Math.PI + .2, 'clerk', { top: '#b9a9a0', bottom: '#34343a', rolled: true }, true],
-    [-6.2, 1.55, Math.PI - .5, 'elder', { top: '#9a8f7c', bottom: '#3d3a34' }, false],
-    [1.2, 1.45, Math.PI / 2, 'barber', { top: '#d2cdbf', bottom: '#2c2d33' }, false],
-    [2.2, 1.5, -Math.PI / 2, 'keeper', { top: '#7b8f9a', bottom: '#3a3a40', rolled: true }, true],
-    [12.6, 1.4, Math.PI + .3, 'porter', { top: '#c7b08a', bottom: '#40382f', rolled: true }, false],
-    [-18.4, 1.5, Math.PI / 2 + .2, 'clerk', { top: '#e0dccf', bottom: '#2f3138' }, false],
-    [9.2, 1.55, Math.PI, 'keeper', { top: '#d8d2c0', bottom: '#4a4a3f', vest: 'shorts' }, true],
+  // [x, metres out from the wall, which way they face (0 is toward the shops), who, clothes, what they are doing]
+  const people: [number, number, number, PersonName, Clothes, Pose][] = [
+    [at('food') + .9, .95, Math.PI - .3, 'keeper', { top: '#e3ded0', bottom: '#3a3a40', vest: 'trousers' }, 'carry'],
+    [at('bicycles') + .1, 1.25, .2, 'porter', { top: '#6f8b80', bottom: '#3d3b3a' }, 'hips'],
+    [at('parts') + .9, .95, Math.PI + .4, 'barber', { top: '#5f6f86', bottom: '#34343a' }, 'sit'],
+    [at('office') + .2, 1.05, -.15, 'clerk', { top: '#d9d6cc', bottom: '#2f3138' }, 'bag'],
+    [-8.6, 3.85, .1, 'elder', { top: '#8a8f7a', bottom: '#3a3632' }, 'sit'],
+    [4.9, 3.8, -.3, 'porter', { top: '#b98c6a', bottom: '#40382f', vest: 'shorts' }, 'reach'],
+    [8.4, 3.95, .25, 'clerk', { top: '#7f8fa0', bottom: '#33353a' }, 'sit'],
+    [-15.4, 3.95, -.1, 'keeper', { top: '#c9c2b0', bottom: '#3b3a36', vest: 'trousers' }, 'reach'],
+    [14.8, 3.95, .15, 'elder', { top: '#6d7468', bottom: '#2f2e2b' }, 'sit'],
+    [-21.3, 3.95, -.2, 'porter', { top: '#a8663f', bottom: '#3a3530', vest: 'shorts' }, 'hips'],
+    [-14.2, 1.5, Math.PI + .2, 'clerk', { top: '#b9a9a0', bottom: '#34343a' }, 'bag'],
+    [-6.2, 1.55, Math.PI - .5, 'elder', { top: '#9a8f7c', bottom: '#3d3a34' }, 'back'],
+    [1.2, 1.45, Math.PI / 2, 'barber', { top: '#d2cdbf', bottom: '#2c2d33' }, 'reach'],
+    [2.2, 1.5, -Math.PI / 2, 'keeper', { top: '#7b8f9a', bottom: '#3a3a40' }, 'bag'],
+    [12.6, 1.4, Math.PI + .3, 'porter', { top: '#c7b08a', bottom: '#40382f' }, 'carry'],
+    [-18.4, 1.5, Math.PI / 2 + .2, 'clerk', { top: '#e0dccf', bottom: '#2f3138' }, 'bag'],
+    [9.2, 1.55, Math.PI, 'keeper', { top: '#d8d2c0', bottom: '#4a4a3f', vest: 'shorts' }, 'bag'],
   ]
-  for (const [i, [x0, out, turn, who, clothes, raised]] of people.entries()) {
+  for (const [i, [x0, out, turn, who, clothes, doing]] of people.entries()) {
     if (low && i > 2) continue
     const x = fit('person', x0, out, .26, .26), z = front + out, man = person(who, clothes)
     man.model.position.set(x, .09, z)
     man.model.rotation.y = turn
-    man.bones.elbowL.rotation.x = .25
-    if (raised) { man.bones.armR.rotation.x = .45; man.bones.elbowR.rotation.x = 1.35 } else man.bones.elbowR.rotation.x = .15
     group.add(man.model)
-    man.model.updateMatrixWorld(true)
+    pose(man, doing, i)
     man.update(0, .5)
   }
   root.add(group)
