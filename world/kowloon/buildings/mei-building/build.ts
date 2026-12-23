@@ -295,7 +295,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const piece = stairTread(wide, stair.tread, rise, variant % 3)
         piece.position.set(x, y, z)
         piece.rotation.y = yaw
-        if (n <= 1) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
+        if (n <= 3) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
         g.add(sinkGrout(piece))
       }
       const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05
@@ -312,21 +312,27 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       // The worn dark sill behind the mosaic.
       span(entry, entry + .05, inner.north + .004, inner.north + .004 + up, 0, .045, wallFinish('cement', 91, '#5a574a', .3))
     })
-    // Up to the first floor the stair has its cheek, rail and soffit after P38.
-    if (n <= 1) stairDetail(g, n, entry)
+    // Up to 3/F the stair has its cheek, rail and soffit after P38.
+    const detail = g.children.length
+    if (n <= 3) stairDetail(g, n, entry)
+    // Added after 2/F and 3/F were baked, so lit live there.
+    if (n > 1) for (const part of g.children.slice(detail)) part.traverse(o => { o.userData.excludeFromBake = true })
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
       g.add(flightLitter(95 + n, entry, low, rise, inner.north))
+      // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
+      const blocks = g.children.length
       for (let i = 0; n > 1 && i < 8; i++) {
         const front = entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
         box(g, [front - stair.tread / 2 - .012, y + .035, z], [stair.tread - .025, .07, .13], render)
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
+      if (n <= 3) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
-    if (n > 1) about(g, 'home-core-rail', () => {
+    if (n > 3) about(g, 'home-core-rail', () => {
       rod(g, [entry, low + .9, stair.mid - .09], [n ? stair.turn : head, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       if (!n) rod(g, [head, low + h / 2 + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)

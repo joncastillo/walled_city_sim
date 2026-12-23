@@ -154,9 +154,11 @@ for tag, floor, half, seed in (('g', SECOND, 1.44, 21), ('1', THIRD, 4.24, 31)):
 
 # One root node by the part's name, which is how the game asks for it.
 import bpy
-root = bpy.data.objects.new('stair-peel', None)
-bpy.context.scene.collection.objects.link(root)
-for o in list(bpy.context.scene.collection.objects):
-    if o != root:
-        o.parent = root
+# The 1/F storey's skins go under a second root, so the game can repeat them on 2/F and 3/F.
+parts = list(bpy.context.scene.collection.objects)
+roots = {name: bpy.data.objects.new(name, None) for name in ('stair-peel', 'stair-peel-1')}
+for root in roots.values():
+    bpy.context.scene.collection.objects.link(root)
+for o in parts:
+    o.parent = roots['stair-peel-1' if '1' in o.name.split('.')[0].split('-') else 'stair-peel']
 common.export('stair-peel')
