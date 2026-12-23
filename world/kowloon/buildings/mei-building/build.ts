@@ -166,6 +166,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       const along = part(i), off = .02 + part(i + 300) ** 2 * .3, edge = i % 3
       const x = edge === 2 ? inner.west + off : inner.west + along * (inner.east - inner.west)
       const z = edge === 0 ? inner.north + off : edge === 1 ? inner.south - off : inner.north + along * (inner.south - inner.north)
+      // Nothing lies over the stair well.
+      if (x > stair.west - .15 && x < stair.entry + .15 && z < stair.south + .15) continue
       lie(blot, dirt, x, floor + .004 + i * .000004, z, part(i + 7) * 6)
       g.children[g.children.length - 1].scale.set(.05 + part(i + 11) * .1, .03 + part(i + 13) * .06, 1)
       if (i % 3) continue
