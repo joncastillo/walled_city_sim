@@ -1,3 +1,4 @@
+import { contact } from './contact'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rod, wire } from '../../../engine/objects'
@@ -25,6 +26,9 @@ export function tieBag(g: T.Group, bag: T.Mesh, r: Rand) {
   for (let i = 0; i < at.count; i++) if (p.fromBufferAttribute(at, i).applyMatrix4(bag.matrix).y > top.y) top.copy(p)
   const knot = new T.Group()
   knot.position.copy(top).y -= .012
+  // The loaded bag presses a dark seat into the heap under it.
+  const size = bag.scale.x * .42
+  contact(g, size, size, .009).position.set(bag.position.x, .009, bag.position.z)
   knot.rotation.set((r() - .5) * .7, r() * 6.3, (r() - .5) * .7)
   g.add(knot)
   const neck = new T.CylinderGeometry(.011, .03, .045, 14, 4, true), v = neck.attributes.position
