@@ -102,3 +102,4 @@ No database login: every line below still needs its score, note and image record
 | shop-prep-table | 75.0% | Marbled raw cuts and a cleaver replace flat boxes; cuts still look alike |
 | shop-range | 70.0% | Iron-framed fireboxes with embers replace flat bright panels |
 | shop-range-hood | 70.0% | Sloped sheet canopy with a lip replaces a box; very dark |
+| shop-roast-duck | 82.0% | Modelled roast ducks on hooks replace shrunken pig carcasses |
