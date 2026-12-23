@@ -81,16 +81,17 @@ export function roadWear(g: T.Group, curb: number, farCurb: number, run: number)
       c.fillRect(x - size, y - size, size * 2, size * 2)
     }
   })
-  const grit = canvasMap(512, 64, c => {
-    const shade = c.createLinearGradient(0, 0, 0, 64)
-    shade.addColorStop(0, '#1a150db0')
+  const grit = canvasMap(1024, 128, c => {
+    const shade = c.createLinearGradient(0, 0, 0, 128)
+    shade.addColorStop(0, '#1a150da0')
     shade.addColorStop(1, '#1a150d00')
     c.fillStyle = shade
-    c.fillRect(0, 0, 512, 64)
-    for (let i = 0; i < 900; i++) {
-      const y = 64 * r() ** 2.4
-      c.fillStyle = ['#8f846a', '#3a3327', '#a39878', '#574a33'][i % 4]
-      c.fillRect(r() * 512, y, 1 + r() * 3, 1 + r() * 2)
+    c.fillRect(0, 0, 1024, 128)
+    for (let i = 0; i < 5200; i++) {
+      c.fillStyle = ['#6d645090', '#2c261cb0', '#80765e70', '#453a28a0'][i % 4]
+      c.beginPath()
+      c.arc(r() * 1024, 128 * r() ** 2.4, .6 + r() * r() * 2.2, 0, Math.PI * 2)
+      c.fill()
     }
   })
   for (const [x, z, w, d] of [[-21, -5.1, 3.4, 1.15], [-8.4, -8.6, 2.1, 1.5], [1.8, -5.6, 5.2, .72], [13.5, -9.1, 2.6, 1.3], [22.5, -6, 1.6, 1.1]])

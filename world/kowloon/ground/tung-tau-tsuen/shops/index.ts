@@ -68,10 +68,27 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   estate(g)
 }
 
+// A cast iron gully grating in its frame, silted and littered, with a throat cut into the kerb behind it.
+let castIron: T.Material | undefined
 function drain(g: T.Group, x: number, z: number) {
-  box(g, [x, 0.003, z], [0.43, 0.006, 0.24], '#30332d')
-  for (let i = 0; i < 7; i++)
-    box(g, [x - 0.174 + i * 0.058, 0.007, z], [0.029, 0.008, 0.195], '#5d5e52')
+  castIron ??= new T.MeshStandardMaterial({ color: '#4a4740', roughness: .55, metalness: .6 })
+  const q = random(Math.round(x * 10) + 700)
+  box(g, [x, .0016, z], [.52, .003, .29], '#0d0d0b')
+  for (const s of [-1, 1]) {
+    box(g, [x, .007, z + s * .134], [.54, .014, .028], castIron)
+    box(g, [x + s * .256, .007, z], [.028, .013, .24], castIron)
+  }
+  box(g, [x, .006, z], [.484, .011, .018], castIron)
+  for (let i = 0; i < 8; i++) for (const s of [-1, 1])
+    rod(g, [x - .208 + i * .059 - s * .012, .008, z + .008 * s], [x - .208 + i * .059 + s * .012, .008, z + .122 * s], .0085, castIron, 8)
+  for (const s of [-1, 1]) for (const d of [-1, 1]) rod(g, [x + s * .256, .012, z + d * .134], [x + s * .256, .018, z + d * .134], .011, '#6a5138', 8)
+  box(g, [x, .0125, z + .172], [.46, .025, .03], '#121210')
+  box(g, [x, .029, z + .174], [.54, .009, .042], castIron)
+  for (let i = 0; i < 34; i++) {
+    const bit = box(g, [x + (q() - .5) * .66, .015 + q() * .004, z + (q() - .5) * .3], [.008 + q() * .04, .003 + q() * .005, .006 + q() * .018],
+      ['#6e5a34', '#3d3424', '#8d8062', '#4c5230', '#c9c2a8'][Math.floor(q() * q() * 5)])
+    bit.rotation.y = q() * 3
+  }
 }
 
 function streetStalls(g: T.Group, metal: T.Material) {
