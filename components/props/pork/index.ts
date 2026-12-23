@@ -2,6 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { paintedMap } from '../../../materials/painted'
 import url from './pork.glb?url'
+import { glaze } from '../workshop-goods'
 
 export type Carcass = 'splayed-0' | 'splayed-1' | 'hanging'
 export type Finish = 'raw' | 'roast'
@@ -15,6 +16,8 @@ export async function loadPork() {
 }
 
 function surface(slot: string, finish: Finish) {
+  // Roasted flesh and skin carry the lacquer; the ribs stay paler.
+  if (finish === 'roast' && slot !== 'Bone') return glaze()
   const key = slot + finish
   if (!skins.has(key)) {
     const roast = finish === 'roast'

@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { box, rod, paint } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { aged } from '../../../materials/oxidation'
+import { toolSteel, wrench } from '../workshop-goods'
 
 const steel = '#8d8a80', rubber = '#1e1f1d', oil = '#2b2a27'
 
@@ -29,12 +31,8 @@ export function priceTag(price: string) {
 
 // Open-ended spanner lying flat, pointing along +X. Length about 0.2 m.
 export function spanner(length = .2) {
-  const g = new T.Group(), metal = paint(steel)
-  box(g, [0, 0, 0], [length, .008, .018], metal)
-  for (const s of [-1, 1]) {
-    box(g, [s * length / 2, 0, .012], [.028, .008, .012], metal)
-    box(g, [s * length / 2, 0, -.012], [.028, .008, .012], metal)
-  }
+  const g = wrench(length)
+  g.position.y = 0
   return g
 }
 
@@ -69,10 +67,13 @@ export function floorPump(color = '#a6342a') {
 
 // A frame-mounted hand pump with a rubber head, 0.45 m long along X.
 export function handPump() {
-  const g = new T.Group()
-  rod(g, [-.22, 0, 0], [.2, 0, 0], .012, '#bfb9a6')
-  rod(g, [.2, 0, 0], [.23, 0, 0], .016, '#1e1f1d')
-  rod(g, [-.24, 0, 0], [-.22, 0, 0], .018, '#1e1f1d')
+  const g = new T.Group(), barrel = toolSteel('#9d9a8e')
+  rod(g, [-.22, 0, 0], [.12, 0, 0], .014, barrel, 16)
+  rod(g, [.12, 0, 0], [.2, 0, 0], .0075, barrel, 12)
+  for (const x of [-.19, -.02, .12]) rod(g, [x, 0, 0], [x + .016, 0, 0], .0165, toolSteel('#57554c'), 16)
+  rod(g, [-.13, 0, 0], [-.05, 0, 0], .0148, aged('#8a2b22'), 16)
+  rod(g, [.2, 0, 0], [.23, 0, 0], .016, rubber)
+  rod(g, [-.24, 0, 0], [-.22, 0, 0], .018, rubber)
   return g
 }
 

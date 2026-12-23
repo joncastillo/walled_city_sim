@@ -68,6 +68,9 @@ photo-match score and exact placement open until direct evidence appears.
 | Doors | Both: code for the leaf, P-H3-Image for printed or painted marks |
 | Not sure | Make both. A fresh checker picks blind. Do not ask the owner. |
 
+For each P-H3-Image surface, paint three seeds, try each on the object in the
+game and keep the one that looks best close up.
+
 Start from an existing project material with colour, relief and shine.
 Draw a new map only when none fits. See the [material guide](textures/common.md#choose-the-tool).
 
@@ -207,6 +210,7 @@ Run `node tools-project/check-proximity.mjs` to check both.
 In [CHARACTERS](../ai_automation/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md) from the
 cast identity and photo references. Try Blender first and use P-H3-Image
 only where the skin needs more detail. Keep the existing expression channels.
+A contributor photo marked [anonymize](contributors.md#review) is never a likeness reference: do not model a character on a person in it.
 
 ## Character motion
 
