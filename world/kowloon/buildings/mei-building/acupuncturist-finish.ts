@@ -224,6 +224,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   // Waybills, tags, sack marks, cobwebs and what has dropped, laid onto them, by tools-project/blender/b1/acu-stock-bits.py.
   part(g, 'acu-bits-cartons', 'room-cartons')
   part(g, 'acu-bits-herbs', 'room-herb-trays')
+  part(g, 'acu-bits-sacks', 'room-sacks')
   // Tins, flasks, plank and basket above the set, and anything else still plain.
   texturise(g)
   g.traverse(o => { o.userData.excludeFromBake = true })

@@ -34,7 +34,7 @@ def hit(t, origin, way):
     return Vector((point.x, point.z, -point.y)), Vector((normal.x, normal.z, -normal.y))
 
 
-def decal(t, centre, across, up, way, wide, high, finish, cell=(0, 0, 1, 1), lift=.0016, n=8, ragged=0.0):
+def decal(t, centre, across, up, way, wide, high, finish, cell=(0, 0, 1, 1), lift=.0016, n=8, ragged=0.0, reach=.07):
     """A printed slip pressed onto whatever lies along 'way' from in front of 'centre'; it follows the surface."""
     c, a, b, d = Vector(centre), Vector(across).normalized(), Vector(up).normalized(), Vector(way).normalized()
     verts, ok = [], []
@@ -46,7 +46,7 @@ def decal(t, centre, across, up, way, wide, high, finish, cell=(0, 0, 1, 1), lif
             if edge and ragged:
                 p += a * (rnd.random() - .5) * ragged + b * (rnd.random() - .5) * ragged
             found = hit(t, p - d * .15, d)
-            ok.append(found is not None and (found[0] - p).length < .07)
+            ok.append(found is not None and (found[0] - p).length < reach)
             verts.append(tuple(found[0] + found[1] * lift) if ok[-1] else (0, 0, 0))
     faces, uvs = [], []
     for j in range(n):
@@ -191,6 +191,23 @@ for i in range(150):
     pts = [c - d * long, c + side * long * .42 + Vector((0, rnd.random() * .006, 0)), c + d * long, c - side * long * .42]
     mesh('fallen', [tuple(p) for p in pts], [(0, 3, 2, 1)], [[(.5, 0), (1, .5), (.5, 1), (0, .5)]], dry, smooth=False)
 join('acu-bits-herbs', before)
+
+# ---------------------------------------------------------------- the sacks
+before = set(bpy.context.scene.collection.objects)
+mark = cut_out('acu-slips-mark', 'acu-sackmark.png')
+sacks = tree(built['acu-corner-sacks'])
+grains = [common.material('acu-bits-grain%d' % i, c, .95) for i, c in enumerate(('#c9b07a', '#8a3c24', '#d8cba4'))]
+for x, y, wide in ((.56, .36, .26), (.9, .22, .24), (1.21, .2, .2)):
+    decal(sacks, Vector((WEST + x, Y + y, NORTH + .62)), (1, 0, 0), (0, 1, 0), (0, 0, -1), wide, wide, mark, lift=.003, n=14, reach=.45)
+# What has spilled from the open sack.
+for i in range(420):
+    far = abs(rnd.gauss(0, .12))
+    a = rnd.uniform(-.3, 1.9)
+    c = Vector((WEST + 1.28 + math.cos(a) * (.14 + far), Y + .006 + max(0, .02 - far * .12) * rnd.random(), NORTH + .44 + math.sin(a) * (.14 + far)))
+    q = rnd.random() * math.tau
+    d = Vector((math.cos(q), rnd.uniform(-.1, .1), math.sin(q))) * (.006 + rnd.random() * .01)
+    cord([c - d, c + d], .0022 + rnd.random() * .0024, grains[rnd.randrange(3)], 4)
+join('acu-bits-sacks', before)
 
 for o in list(built.values()):
     bpy.data.objects.remove(o)
