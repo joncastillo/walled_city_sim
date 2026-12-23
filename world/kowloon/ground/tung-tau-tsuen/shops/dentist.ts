@@ -1,6 +1,6 @@
 import { about } from '../../../../../engine/tag'
 import * as T from 'three'
-import { box, glow, rod } from '../../../../../engine/objects'
+import { box, glow, rod, wire } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { aged } from '../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../materials/surfaces'
@@ -15,7 +15,7 @@ export function dentalWindow(g: T.Group, x: number, z: number) {
     box(g, [x + offset, 1.23, z + .04], [.042, 2.46, .063], frame)
   for (const y of [.86, 1.18, 1.51, 2.09, 2.39])
     box(g, [x + .48, y, z + .24], [1.61, .033, .39], frame) })
-  about(g, 'road-dentist-tube', () => { box(g, [x + .48, 2.344, z + .31], [1.53, .052, .085], glow('#dffff7', 2)) })
+  about(g, 'road-dentist-tube', () => { fitting(g, x + .48, z + .31) })
   const glass = new T.Mesh(new T.PlaneGeometry(1.62, 1.52),
     new T.MeshBasicMaterial({ color: '#c4e7e5', transparent: true, opacity: .14, depthWrite: false }))
   glass.rotation.y = Math.PI
@@ -144,7 +144,7 @@ function door(g: T.Group, x: number, z: number, paint: string) {
   for (const s of [-1, 1]) box(g, [x + s * .312, 1.495, face + .012], [.026, 1.41, .024], jamb)
   for (const y of [.803, 2.187]) box(g, [x, y, face + .012], [.598, .026, .024], jamb)
   for (const s of [-1, 1]) box(g, [x + s * .487, 1.175, z - .012], [.055, 2.35, .088], jamb)
-  box(g, [x, 2.367, z - .012], [1.03, .06, .088], jamb)
+  box(g, [x, 2.367, z - .012], [1.03, .06, .094], jamb)
   for (const y of [.35, 1.2, 2.05]) rod(g, [x - .456, y - .055, face - .006], [x - .456, y + .055, face - .006], .011, brass, 8)
   // Handle on a long plate, with its keyhole.
   box(g, [x + .39, 1.05, face - .006], [.048, .24, .012], brass)
@@ -167,4 +167,18 @@ function door(g: T.Group, x: number, z: number, paint: string) {
   sign.rotation.y = Math.PI
   sign.position.set(x, 1.52, z - .008)
   g.add(sign)
+}
+
+// A bare fluorescent batten: a folded tin body under the top shelf, two end holders and the glass tube.
+function fitting(g: T.Group, x: number, z: number) {
+  const body = '#cfd0c2', tube = glow('#dffff7', 2)
+  box(g, [x, 2.366, z], [1.56, .024, .105], body)
+  for (const s of [-1, 1]) {
+    box(g, [x + s * .745, 2.33, z], [.05, .048, .06], body)
+    rod(g, [x + s * .72, 2.326, z], [x + s * .693, 2.326, z], .02, aged('#8c8d84'), 16)
+  }
+  rod(g, [x - .694, 2.326, z], [x + .694, 2.326, z], .017, tube, 14)
+  // The starter can and a tired flex running to the corner.
+  rod(g, [x + .5, 2.354, z + .045], [x + .5, 2.31, z + .045], .014, '#b9bbb0', 10)
+  wire(g, [[x + .77, 2.362, z], [x + .8, 2.33, z + .05], [x + .808, 2.2, z + .2], [x + .808, 2.36, z + .42]], .004, '#2a2822')
 }
