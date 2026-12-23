@@ -58,3 +58,18 @@ function shade(g: T.BufferGeometry, value: (p: T.Vector3) => number) {
   g.setAttribute('color', new T.BufferAttribute(color, 3))
   return g
 }
+
+// A ragged lump of broken render or brick in a unit box, its front face pitted and uneven.
+export function brokenEdge(low: boolean) {
+  const points = [[-.5, -.18], [-.34, -.46], [-.08, -.34], [.19, -.5], [.46, -.27], [.36, -.02], [.5, .24], [.24, .5], [.03, .31], [-.27, .47], [-.44, .2]]
+  const g = new T.ExtrudeGeometry(new T.Shape(points.map(([x, y]) => new T.Vector2(x, y))),
+    { depth: .8, bevelEnabled: !low, bevelSize: .025, bevelThickness: .15, bevelSegments: 1 })
+  g.translate(0, 0, -.4)
+  const at = g.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i)
+    at.setZ(i, at.getZ(i) * (1 + .25 * Math.sin(x * 19 + y * 7) * Math.sin(y * 23)))
+  }
+  g.computeVertexNormals()
+  return g
+}

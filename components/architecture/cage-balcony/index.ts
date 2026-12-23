@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { hungBag, sleepingCat } from './shapes'
+import { brokenEdge, hungBag, sleepingCat } from './shapes'
 
 // Flat tenement fronts with their own doors and windows, and the cage balconies households welded on later
 // (P41, P42, P44). Everything is instanced, one mesh for each shape and tap name, so a whole street front costs a
@@ -14,7 +14,7 @@ const cloths = ['#dedbc8', '#e8e4da', '#c9372c', '#2f4a78', '#33465a', '#e2b33a'
 const boards = ['#8a6c48', '#a88a60', '#c6bfae', '#6c6a62', '#7a5638', '#9a9c96']
 const walls = ['#b9b09a', '#a9a48f', '#8fa095', '#c2b191', '#98958a']
 
-type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
+type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
 
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
@@ -47,7 +47,13 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       const kind: Kind = later ? 'cut' : 'front'
       if (later) {
         // broken render round a hole knocked through, and its bare lintel
-        for (let i = 0; i < (low ? 4 : 10); i++) at('cut', pick(['#8f877a', '#c4bba8', '#6f675c']), dx + (r() - .5) * (w + .16), sill + (i % 2 ? h + .02 : -.02) + (r() - .5) * .08, .008, .1 + r() * .18, .05 + r() * .09, .012, (r() - .5) * .5)
+        for (let i = 0; i < (low ? 4 : 18); i++) {
+          // Along head and sill, then down both jambs, overlapping so the render reads as one torn edge.
+          const jamb = i > 9, along = (r() - .5), tone = pick(['#77705f', '#9a9283', '#7d4a38', render])
+          const px = jamb ? (i % 2 ? 1 : -1) * (w / 2 + .085) + (r() - .5) * .04 : along * (w + .16)
+          const py = jamb ? sill + (along + .5) * h : sill + (i % 2 ? h + .065 : -.065) + (r() - .5) * .04
+          at('rubble', tone, dx + px, py, .012, jamb ? .08 + r() * .07 : .14 + r() * .2, jamb ? .14 + r() * .22 : .07 + r() * .08, .028, (r() - .5) * .4)
+        }
         at('cut', '#8d8a80', dx + .03, sill + h + .09, .03, w + .26, .11, .06)
       }
       at(kind, frame, dx, sill + h / 2, .012, w + .08, h + .08, .024)
@@ -120,7 +126,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const type = pick(['panel', 'panel', 'open', 'open', 'gate', 'board'])
     const kind: Kind = cut ? 'cut' : 'front'
     if (cut) {
-      for (let i = 0; i < (low ? 6 : 14); i++) at('cut', pick(['#8f877a', '#c4bba8', '#6f675c', render]), dx + (i % 2 ? 1 : -1) * (dw / 2 + .06) + (r() - .5) * .08, floor + r() * dh, .008, .07 + r() * .13, .1 + r() * .2, .012, (r() - .5) * .4)
+      for (let i = 0; i < (low ? 6 : 14); i++) at('rubble', pick(['#77705f', '#9a9283', '#7d4a38', render]), dx + (i % 2 ? 1 : -1) * (dw / 2 + .06) + (r() - .5) * .08, floor + r() * dh, .014, .1 + r() * .14, .14 + r() * .22, .03, (r() - .5) * .4)
       at('cut', '#8d8a80', dx - .04, floor + dh + .1, .03, dw + .32, .13, .06)
     }
     const trim = cut ? pick(['#8c5a3c', '#c6bfae', '#4a6a58']) : '#8a8672'
@@ -451,6 +457,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       scroll: [curl, paint(null, { metalness: .2, side: T.DoubleSide }), 'road-balcony-cage'],
       front: [cube, paint(grime), 'road-upper-windows'],
       cut: [cube, paint(grime), 'road-knocked-opening'],
+      rubble: [brokenEdge(low), paint(grime), 'road-knocked-opening'],
       cloth: [sheet, paint(grime, { side: T.DoubleSide }), 'road-balcony-laundry'],
       shirt: [shirt, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
       trousers: [trousers, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
