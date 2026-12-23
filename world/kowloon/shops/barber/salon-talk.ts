@@ -187,12 +187,12 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
     // A slower agreeing nod part way through a long speech.
     const listen = said.hear * (.03 * Math.sin(now.clock * 2.2) - .09 * Math.max(0, Math.sin(now.clock * 2.9)) ** 6)
     // Every ten seconds or so she settles herself another way in the chair.
-    const seat = (k: number) => hash(Math.floor(now.clock / 11) + k) - .5
-    const moved = ease((now.clock % 11) / 1.8)
-    const settle = (k: number) => hash(Math.floor(now.clock / 11) - 1 + k) - .5 + (seat(k) - (hash(Math.floor(now.clock / 11) - 1 + k) - .5)) * moved
+    const seat = (k: number) => hash(Math.floor(now.clock / 8.5) + k) - .5
+    const moved = ease((now.clock % 8.5) / 1.8)
+    const settle = (k: number) => hash(Math.floor(now.clock / 8.5) - 1 + k) - .5 + (seat(k) - (hash(Math.floor(now.clock / 8.5) - 1 + k) - .5)) * moved
     const breath = Math.sin(now.clock * 1.6)
     // A deeper breath and a shrug as she shifts.
-    const shrug = Math.sin(Math.min(1, (now.clock % 11) / 1.8) * Math.PI)
+    const shrug = Math.sin(Math.min(1, (now.clock % 8.5) / 1.8) * Math.PI)
     // Reading: the eyes run along the lines, the head follows a little, and now and then something amuses or
     // surprises. Each page takes about 6.5 s.
     const reading = from[2] === 'read' && to[2] === 'read' ? 1 : to[2] === 'read' ? s : from[2] === 'read' ? 1 - s : 0
@@ -217,10 +217,11 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
       yaw: reach + work.yaw + said.speak * .05 * Math.sin(now.clock * 2.3),
       pitch: -.03 + T.MathUtils.clamp(pitch, -.36, .18) + talking + nod + listen + work.pitch + .12 * laughing,
       roll: work.roll + .1 * (said.mood === 'gasp' ? said.speak : 0) - .07 * said.hear * Math.sin(now.clock * .8) + .11 * found,
-      breath: 4.5 * breath,
-      lift: work.lift + .028 * laughing * Math.abs(Math.sin(now.clock * 9)) + .014 * said.speak * Math.max(0, Math.sin(now.clock * 2.7)) + .026 * shrug,
-      sway: (.1 * settle(3) - .028 * T.MathUtils.clamp(yaw, -.5, .5)) * (1 - work.held),
-      lean: (.06 * settle(7) - .025 - .05 * said.speak - .045 * laughing) * (1 - work.held),
+      breath: 6 * breath,
+      knees: .045 * settle(17),
+      lift: work.lift + .011 * breath + .028 * laughing * Math.abs(Math.sin(now.clock * 9)) + .014 * said.speak * Math.max(0, Math.sin(now.clock * 2.7)) + .026 * shrug,
+      sway: (.13 * settle(3) - .028 * T.MathUtils.clamp(yaw, -.5, .5)) * (1 - work.held),
+      lean: (.09 * settle(7) + .01 * breath - .025 - .05 * said.speak - .045 * laughing) * (1 - work.held),
       // The shoulders follow the head part of the way round.
       twist: (T.MathUtils.clamp(yaw, -1, 1) * .24 + .12 * settle(11)) * (1 - work.held),
     })

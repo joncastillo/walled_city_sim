@@ -800,13 +800,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const work = { pitch: 0, roll: 0, yaw: 0, shut: 0, held: 0, lift: 0 }
     if (beat.name === 'set curlers') {
       const wind = during(3.4, 5) + during(7.8, 9.4)
-      work.roll = -.22 * wind
-      work.pitch = .08 * Math.sin(t * 7.5) * wind
+      // Each roller tugs, and her head gives and comes back.
+      const tug = Math.max(0, Math.sin(t * 5.2)) ** 3
+      work.roll = -(.22 + .12 * tug) * wind
+      work.pitch = (.08 * Math.sin(t * 7.5) + .13 * tug) * wind
+      work.shut = .7 * during(8.3, 8.9)
       work.held = wind
     }
     if (beat.name === 'comb') {
       const draw = during(1, 6)
-      work.pitch = .15 * Math.sin(t * .55 * Math.PI * 2 - .6) * draw
+      work.pitch = .21 * Math.sin(t * .55 * Math.PI * 2 - .6) * draw
       work.roll = -.11 * draw
       work.held = draw
     }
@@ -912,7 +915,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     }
     client.model.add(book)
     // The leaf in the air while a page is turned.
-    const turning = new T.Mesh(new T.PlaneGeometry(.128, .188).translate(.065, 0, 0), paper)
+    const leafPaper = new T.MeshLambertMaterial({ color: '#d8c7a4', emissive: '#574f40', side: T.DoubleSide })
+    const turning = new T.Mesh(new T.PlaneGeometry(.128, .188).translate(.065, 0, 0), leafPaper)
     book.add(turning)
     const lap = v(0, .845, -.31)
     return {
