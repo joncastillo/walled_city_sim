@@ -8,6 +8,7 @@ import { scan } from '../../../../materials/scans'
 import { frosted, scanned, type Look } from './brothel-finish'
 import { shell2fParts, tagShell } from './brothel-finish'
 import { floorY } from './plan'
+import { wearStore } from './corner-wear'
 
 const peel = 'peeling_painted_wall', crumble = 'cracked_concrete_wall', planks = 'weathered_brown_planks'
 const looks: Record<string, Look> = {
@@ -69,5 +70,6 @@ export function sewingSurfaces(parent: T.Object3D) {
     o.userData.excludeFromBake = true
     if (o instanceof T.Mesh) o.material = finishes().get((o.material as T.Material).name) ?? o.material
   })
+  wearStore(g)
   parent.add(g)
 }

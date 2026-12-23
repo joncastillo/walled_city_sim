@@ -165,3 +165,5 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-toilet-shower | 80.0% | red hand wheel, bib tap, wire soap tray with soap, green bloom and chalk on brass and pipe; DB record pending |
 | b1-2f-toilet-vent | 76.0% | one vent stopped with newspaper and a nailed tin patch, the other missing a louvre with cobweb; DB record pending |
 | b1-2f-toilet-walls | 78.0% | peeled patches now read sunk, with shadowed edges, curled pale lips and blisters; relief in shader, not geometry; DB record pending |
+| b1-3f-corner-bulb | 80.0% | crude ball replaced by the modelled holder, glass with coil and flex, with cleated lead and switch; DB record pending |
+| b1-3f-corner-ceiling | 80.0% | three leak rings with brown rims, mould at the walls, gloss patch gone; DB record pending |
