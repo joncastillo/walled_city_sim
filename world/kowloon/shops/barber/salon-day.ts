@@ -551,19 +551,22 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // The glass stands a little above and beside the pinch.
   const cup = fixed(teaAt.clone().add(v(.03, -.028, 0)))
   const holdCup = room('R', [0, -.1, -1], [-1, 0, 0])
-  act('lotion back, a sip of tea, comb up', 'counter', 9.6, [
+  act('lotion back, a sip of tea, comb up', 'counter', 11.6, [
     [1.2, { ...heart, R: fixed(sprayAt), turnR: bottle, lean: -.26, nod: -.42, turn: .05 }],
     [1.35, { holdR: null }],
     [2.3, { ...heart, R: cup, turnR: holdCup, gripR: .7, turn: -.2, lean: -.27, tilt: .14, brows: .4 }],
     [2.45, { holdR: 'tea' }],
     [3.7, { ...sip, L: own(-.19, 1.0, -.02), lean: .02, nod: .06, turn: 0, hip: .045, tilt: .1 }],
     [4.6, { nod: .2, smile: 0 }],
-    [5.4, { nod: -.02, smile: .7, brows: .55, tilt: -.12 }],
-    [6.6, { R: cup, turnR: holdCup, L: ready.L, lean: -.27, nod: -.4, turn: -.2, hip: .025 }],
-    [6.75, { holdR: null }],
-    [7.8, { R: fixed(combAt), turnR: room('R', [0, -.55, -.8], [0, -1, .3]), gripR: .72, turn: -.12, lean: -.26 }],
-    [7.95, { holdR: 'comb' }],
-    [8.6, { ...heart, R: nudge(fixed(combAt), 0, .1, .1), lean: -.1, tilt: -.14 }],
+    // Ah, that is good: the glass lowered, a hand to his chest with his eyes up, then flung wide as he says so.
+    [5.6, { ...heart, R: own(.27, 1.1, -.29), turnR: holdCup, nod: .2, smile: 1, brows: .9, tilt: -.22, hip: .06 }],
+    [6.7, { L: own(-.42, 1.32, -.24), turnL: mine('L', [-.6, .6, -.5], [.1, .6, -.8]), gripL: .05, nod: .06, tilt: .2, hip: -.05, turn: -.15 }],
+    [7.5, { ...heart, nod: .02, tilt: .1, hip: .03, smile: .6, brows: .3 }],
+    [8.6, { R: cup, turnR: holdCup, L: ready.L, turnL: ready.turnL, lean: -.27, nod: -.4, turn: -.2, hip: .025, smile: .3 }],
+    [8.75, { holdR: null }],
+    [9.8, { R: fixed(combAt), turnR: room('R', [0, -.55, -.8], [0, -1, .3]), gripR: .72, turn: -.12, lean: -.26 }],
+    [9.95, { holdR: 'comb' }],
+    [10.6, { ...heart, R: nudge(fixed(combAt), 0, .1, .1), lean: -.1, tilt: -.14 }],
   ], { client: 'read' })
   walk('home')
   // She pays while the set dries: the note comes out from under the cape into his left hand.
