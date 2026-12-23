@@ -15,7 +15,7 @@ import stoopPlan from './stoop-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const film = new T.MeshStandardMaterial({ color: '#e4ddd2', roughness: .25, transparent: true, opacity: .8 })
-const filled = new T.MeshStandardMaterial({ color: '#d9c9a4', roughness: .5 })
+const filled = new T.MeshStandardMaterial({ color: '#b8452a', roughness: .6 })
 const seatWood = new T.MeshStandardMaterial({ color: '#6a4a2c', roughness: .85 })
 
 type Living = ReturnType<typeof living>
@@ -68,12 +68,26 @@ function packer(clothes: { top: string, bottom: string }, clip: Clip) {
     bag.position.set(-.26, .80, .42 - i * .055)
     return bag
   })
-  g.add(seat, held, ...done)
+  // A handful taken up from the tray and let fall into the bag.
+  const piece = new T.IcosahedronGeometry(.018, 0)
+  const handful = Array.from({ length: 6 }, () => new T.Mesh(piece, filled))
+  g.add(seat, held, ...done, ...handful)
+  // How far into the filling, and where in one trip to the tray and back (seconds).
+  const trip = 1.25
+  let filling = 0, at = 0
+  const mouth = new T.Vector3(), from = new T.Vector3()
   const palm = handsOf(g, self.bones), L = new T.Vector3(), R = new T.Vector3()
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t - now.travel, work = ease(t / .3) * ease((now.hold - t) / .3)
-      if (now.beat === 'fill') right.y += .05 * Math.max(0, Math.sin(t * 5)) * work, right.x -= .03 * Math.max(0, Math.sin(t * 5)) * work
+      filling = now.beat === 'fill' ? ease(t / .3 + .5) * ease((now.hold - t) / .3) : 0
+      at = Math.max(0, t) / trip % 1
+      if (filling) {
+        // The left holds the bag up; the right goes down to the tray and back over its mouth.
+        const down = Math.sin(Math.PI * ease(at)) ** 2
+        left.lerp(from.set(-.06, .885, -.33), filling)
+        right.lerp(from.set(.02, .975, -.33).lerp(mouth.set(.09, .79, -.47), down), filling)
+      }
       if (now.beat === 'shake') left.y += .02 * Math.sin(t * 15) * work, right.y += .02 * Math.sin(t * 15) * work
       if (now.beat === 'press') right.x -= .04 * Math.abs(Math.sin(t * 4)) * work, left.x += .04 * Math.abs(Math.sin(t * 4)) * work
       if (now.beat === 'talkL') left.y += .035 * Math.sin(t * 3.4) * work
@@ -88,9 +102,20 @@ function packer(clothes: { top: string, bottom: string }, clip: Clip) {
       palm('L', L)
       palm('R', R)
       // Between the two hands, and in the right one as it is carried to the row.
+      mouth.copy(L).add(from.set(-.035, .02, .01))
       held.position.copy(beat === 'place' ? R : L.add(R).multiplyScalar(.5))
       held.position.y += beat === 'place' ? .02 : .025
+      held.position.lerp(mouth, filling)
     }
+    // Carried under the right fingers on the way up, then dropping out into the bag.
+    handful.forEach((bit, i) => {
+      const fall = (at - .015 * i) / .18
+      bit.visible = filling > .9 && (at > .5 || fall >= 0 && fall < 1)
+      if (!bit.visible) return
+      const carried = at > .5
+      bit.position.copy(R).add(from.set(.016 * Math.cos(i * 2.4), -.022 + .006 * (i % 3), .016 * Math.sin(i * 2.4)))
+      if (!carried) bit.position.lerp(from.copy(held.position).setY(held.position.y - .02), ease(fall))
+    })
     grain.scale.y = beat === 'fill' ? .2 + .8 * ease((now.t - now.travel) / now.hold) : 1
     grain.position.y = -.04 * (1 - grain.scale.y)
     const clock = time % motion.duration
