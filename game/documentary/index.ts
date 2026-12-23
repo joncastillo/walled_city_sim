@@ -78,8 +78,8 @@ export function documentary(parent:HTMLElement) {
     play(entry.id, index)
   }
   // The first unheard thought or remark about any of these, nearest first. A pause follows any speech.
+  // A line that has started is heard to the end, even if Mei walks away.
   function approach(ids:string[]) {
-    if (current && String(current.index).startsWith('near') && !ids.includes(current.id)) stop()
     if (current || quiet > 0) return false
     for (const id of ids) {
       const entry = find(id)
