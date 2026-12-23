@@ -75,3 +75,22 @@ export function player(person: Person, clip: Clip) {
   }
   return { duration, at, apply }
 }
+
+const want = new T.Quaternion(), parent = new T.Quaternion(), facing = new T.Quaternion(), part = new T.Quaternion()
+const from = new T.Vector3(), seen = new T.Vector3()
+
+// Turn neck and head from the clip's pose towards a point in the world, by weight from 0 to 1.
+export function lookAt(person: Person, point: T.Vector3, weight: number) {
+  if (weight < .01) return
+  const { bones, model } = person
+  model.worldToLocal(seen.copy(point))
+  model.worldToLocal(bones.head.getWorldPosition(from))
+  seen.sub(from)
+  const yaw = T.MathUtils.clamp(Math.atan2(-seen.x, -seen.z), -1, 1)
+  const pitch = T.MathUtils.clamp(Math.atan2(seen.y, Math.hypot(seen.x, seen.z)), -.3, .45)
+  want.setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ'))
+  bones.neck.parent!.getWorldQuaternion(parent).invert()
+  want.premultiply(parent.multiply(model.getWorldQuaternion(facing)))
+  bones.neck.quaternion.slerp(part.identity().slerp(want, .4), weight)
+  bones.head.quaternion.slerp(part.identity().slerp(want, .6), weight)
+}

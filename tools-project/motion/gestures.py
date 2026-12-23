@@ -2,7 +2,7 @@
 Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER PLAN.json OUT.json
 
 A plan is written in the game character's own space: feet at zero, facing -Z, the left hand on -X, metres.
-It gives the rig's measurements, named poses and a loop of steps [pose, seconds to get there, seconds held, name].
+It gives the rig's measurements, whether contact must be exact ("contact": true), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
 The model makes every move between poses. The output holds 30 frames a second of
 [hips x y z, chest quaternion x y z w, head quaternion in the chest x y z w, left hand x y z, right hand x y z,
  left ankle x y z, right ankle x y z] and where each step starts, so the game can lay contacts on top.
@@ -152,18 +152,38 @@ def move(model, poser, joints, matrices, target, seconds):
     return j, r
 
 
+def settle(table, beats, counts, goals):
+    """The model drifts between its targets. Keep its way of moving but land hips, palms and ankles
+    on the pose, so hands stay on tables and tools. A hold keeps a fifth of the model's own sway."""
+    cols = [0, 1, 2, *range(11, 23)]
+    model = table[:, cols]
+    out, at = table.copy(), 0
+    for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
+        goal, before = goals[beat['pose']][cols], goals[beats[i - 1]['pose']][cols]
+        s = np.arange(1, travel + 1) / max(1, travel)
+        s = (s * s * (3 - 2 * s))[:, None]
+        out[at:at + travel, cols] = model[at:at + travel] + (1 - s) * (before - model[at - 1]) + s * (goal - model[at + travel - 1])
+        at += travel
+        if hold:
+            sway = model[at:at + hold] - model[at:at + hold].mean(0)
+            out[at:at + hold, cols] = goal + .2 * sway
+            at += hold
+    return out
+
+
 def bake(model, body, plan):
     poser = Poser(body, plan['rig'])
     poses = {name: poser.pose({**plan['base'], **key}) for name, key in plan['poses'].items()}
     loop = plan['loop']
     first = poses[loop[-1][0]]
     joints, matrices = np.repeat(first[0][None], 4, 0), np.repeat(first[1][None], 4, 0)
-    beats, at = [], 0
+    beats, counts, at = [], [], 0
     for pose, travel, hold, name in loop:
         beats.append({'name': name, 'pose': pose, 'start': round(at / 30, 3), 'travel': travel, 'hold': hold})
-        done = 0
+        done, parts = 0, []
         # A long move or hold is chained in pieces the model can make at once.
         for part, seconds in (('travel', travel), ('hold', hold)):
+            before = done
             while seconds > .2:
                 piece = seconds if seconds <= 1.8 else min(1.6, seconds / 2)
                 goal = poses[pose]
@@ -171,9 +191,14 @@ def bake(model, body, plan):
                 joints, matrices = np.concatenate([joints, j]), np.concatenate([matrices, r])
                 seconds -= piece
                 done += len(j)
+            parts.append(done - before)
+        counts.append(parts)
         at += done
         print(name, done, 'frames', flush=True)
     table = poser.table(joints[4:], matrices[4:])
+    if plan.get('contact'):
+        goals = {name: poser.table(pos[None], rot[None])[0] for name, (pos, rot) in poses.items()}
+        table = settle(table, beats, counts, goals)
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
     for a in (3, 7):
         table[:, a:a + 4] /= np.linalg.norm(table[:, a:a + 4], axis=1)[:, None]

@@ -3,7 +3,7 @@
 // (tools-project/motion/gestures.py); the strokes, the cloth and the greeting are laid over it here.
 import * as T from 'three'
 import { person } from '.'
-import { player, type Clip } from './clip'
+import { lookAt, player, type Clip } from './clip'
 import motion from './washer-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
@@ -177,17 +177,7 @@ export function washerWoman() {
     self.close('L', .25 + .7 * held)
     self.close('R', .25 + .7 * held)
     // Somebody stopping by: lift the head to them and smile, hands still busy.
-    if (attention > .01) {
-      self.model.worldToLocal(eye.copy(watcher))
-      const head = self.model.worldToLocal(self.bones.head.getWorldPosition(new T.Vector3()))
-      const yaw = T.MathUtils.clamp(Math.atan2(-(eye.x - head.x), -(eye.z - head.z)), -1, 1)
-      const pitch = T.MathUtils.clamp(Math.atan2(eye.y - head.y, Math.hypot(eye.x - head.x, eye.z - head.z)), -.3, .45)
-      const want = new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ'))
-      const parent = self.bones.neck.parent!.getWorldQuaternion(new T.Quaternion()).invert()
-      want.premultiply(parent.multiply(self.model.getWorldQuaternion(new T.Quaternion())))
-      self.bones.neck.quaternion.slerp(new T.Quaternion().slerp(want, .4), attention)
-      self.bones.head.quaternion.slerp(new T.Quaternion().slerp(want, .6), attention)
-    }
+    lookAt(self, watcher, attention)
     // A smile at the look up the street and at a visitor; effort while wringing.
     self.update(time, dt, Math.max(attention * .6, now.pose === 'look' ? .55 * ease(t / now.travel) : 0))
   }
