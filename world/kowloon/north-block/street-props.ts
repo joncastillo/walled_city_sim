@@ -134,7 +134,7 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   }
   parkedVehicles(root, blockers, low)
   parkedLorry(-31, '#4a6a7c')
-  if (!low) parkedLorry(33, '#8a4a38')
+
 
   bakery(24.8, 1.15); basins(-10, 1.15)
   if (!low) { bakery(-37, 1.15); basins(36, 1.15) }
