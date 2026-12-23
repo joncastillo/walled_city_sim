@@ -1,3 +1,4 @@
+import { roadVehicles } from './road-vehicles'
 import { streetProps } from './street-props'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
@@ -134,6 +135,7 @@ export async function streetLife(scene: T.Scene) {
     root.add(c)
   })
   streetProps(root, blockers, free, low)
+  roadVehicles(root, blockers, low)
   scene.add(root)
   return root
 }

@@ -4,7 +4,7 @@ import { weather } from './road-grime'
 
 // A 1980s light van and small drop-side lorry with worn paint. Metres; rear at x 0, nose toward -x, wheels on y 0.
 const paints = new Map<string, T.MeshStandardMaterial>()
-function paint(color: string) {
+export function paint(color: string) {
   let m = paints.get(color)
   if (!m) paints.set(color, m = new T.MeshStandardMaterial({ roughness: .55, metalness: .2, map: canvasMap(1024, 512, c => {
     c.fillStyle = color; c.fillRect(0, 0, 1024, 512)
@@ -12,9 +12,9 @@ function paint(color: string) {
   }) }))
   return m
 }
-const std = (color: string, roughness: number, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
-const rubber = std('#1b1b1c', .9), steel = std('#8d908a', .4, .7), glass = Object.assign(std('#41525a', .12, .6), { side: T.DoubleSide }), trim = std('#2a2b2a', .7)
-const lampWhite = std('#d9d8c6', .2, .3), lampRed = std('#8e1f17', .3), amber = std('#b8701c', .3), plate = std('#c9b23c', .6)
+export const std = (color: string, roughness: number, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
+export const rubber = std('#1b1b1c', .9), steel = std('#8d908a', .4, .7), glass = Object.assign(std('#41525a', .12, .6), { side: T.DoubleSide }), trim = std('#2a2b2a', .7)
+export const lampWhite = std('#d9d8c6', .2, .3), lampRed = std('#8e1f17', .3), amber = std('#b8701c', .3), plate = std('#c9b23c', .6)
 
 // Side-on texture coordinates, so road dirt sits low on every panel.
 function uvSide(g: T.BufferGeometry) {
@@ -24,7 +24,7 @@ function uvSide(g: T.BufferGeometry) {
   return g
 }
 
-function kit() {
+export function kit() {
   const g = new T.Group()
   const add = (geo: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0) => {
     const mesh = new T.Mesh(geo, m)
@@ -55,14 +55,14 @@ function kit() {
 }
 
 // The lower edge of a side profile with its wheel arches, from the rear to the nose.
-function sill(shape: T.Shape, axles: number[], length: number) {
+export function sill(shape: T.Shape, axles: number[], length: number) {
   shape.moveTo(0, .42)
   for (const u of axles) { shape.lineTo(-u + .39, .42); shape.absarc(-u, .32, .39, .26, Math.PI - .26, false) }
   shape.lineTo(-length, .42)
 }
 
 // Head lamps, grille, bumpers, mirrors and plates shared by both.
-function fittings(k: ReturnType<typeof kit>, nose: number, rear: number, mirrorY: number) {
+export function fittings(k: ReturnType<typeof kit>, nose: number, rear: number, mirrorY: number) {
   k.box(trim, -nose - .07, .48, 0, .14, .16, 1.74)
   k.box(trim, rear + .06, .46, 0, .12, .14, 1.7)
   for (let i = 0; i < 4; i++) k.box(trim, -nose - .055, .66 + i * .05, 0, .02, .022, .8)
