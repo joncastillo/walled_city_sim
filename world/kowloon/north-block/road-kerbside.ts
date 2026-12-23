@@ -96,26 +96,23 @@ function kerbPost() {
 // The orange street bin of P03: a boxy body with rounded corners, a hooded top with a dark mouth on the road side and
 // on the pavement side, on a steel post. The white panel's lettering cannot be read in the photograph and is left off.
 function litterBin() {
-  const g = new T.Group(), k = kit(g), orange = new T.MeshStandardMaterial({ roughness: .55, map: drawn(128, 128, c => {
-    c.fillStyle = '#d4601c'; c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 60; i++) { c.fillStyle = i % 2 ? 'rgba(60,24,8,.14)' : 'rgba(255,214,170,.12)'; c.fillRect((i * 47) % 128, (i * 29) % 128, 1 + i % 3, 6 + i % 20) }
-    // Sun-bleached shoulders and a grimy lower edge.
-    const fade = c.createLinearGradient(0, 0, 0, 128); fade.addColorStop(0, 'rgba(255,220,180,.2)'); fade.addColorStop(.3, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(40,20,8,.35)'); c.fillStyle = fade; c.fillRect(0, 0, 128, 128)
+  const g = new T.Group(), k = kit(g), orange = enamel('#e0691f'), dark = tone('#171614', .95), iron = enamel('#4a4a46', .6)
+  k.add(new RoundedBoxGeometry(.46, .66, .36, 3, .09), orange, 0, .49, 0)
+  // The throat: a dark gap under a domed lid carried on four short stays.
+  k.box(dark, 0, .87, 0, .36, .12, .28)
+  for (const x of [-.19, .19]) for (const z of [-.14, .14]) k.box(orange, x, .87, z, .035, .13, .035)
+  k.add(new RoundedBoxGeometry(.5, .11, .4, 3, .05), orange, 0, .975, 0)
+  k.box(orange, 0, .805, 0, .47, .035, .37)
+  const label = new T.MeshStandardMaterial({ roughness: .6, map: drawn(256, 160, c => {
+    c.fillStyle = '#e9e3d0'; c.fillRect(0, 0, 256, 160)
+    c.fillStyle = '#23201c'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.font = '900 58px "DFKai-SB", "KaiTi", serif'; c.fillText('\u{4fdd}\u{6301}\u{6e05}\u{6f54}', 128, 56)
+    c.font = '700 26px Arial, sans-serif'; c.fillText('KEEP CLEAN', 128, 120)
+    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(80,50,24,.25)'; c.fillRect((i * 97) % 256, (i * 53) % 160, 2 + i % 5, 2) }
   }) })
-  const dark = tone('#141312', .95), steel = tone('#4a4c4a', .6, 2)
-  k.tube(steel, 0, .2, .12, .03, .03, .4)
-  k.tube(steel, 0, .01, .12, .09, .09, .02)
-  k.add(column(.44, .36, .07, .56), orange, 0, .2, 0)
-  // The hood: a short wall with the mouths, then a rounded cap.
-  k.add(column(.46, .38, .08, .16), orange, 0, .76, 0)
-  const cap = k.add(new T.CylinderGeometry(.19, .19, .46, 16, 1, false, 0, Math.PI), orange, 0, .92, 0)
-  cap.rotation.z = Math.PI / 2; cap.rotation.y = Math.PI / 2; cap.scale.set(1, 1, .55)
-  for (const s of [-1, 1]) {
-    k.box(dark, 0, .84, s * .186, .3, .1, .012)
-    k.box(orange, 0, .9, s * .2, .34, .02, .05) // a lip over each mouth
-  }
-  k.box(tone('#ece7d6', .8, 2), 0, .5, -.183, .26, .16, .008)
-  k.box(tone('#b9521a', .6), 0, .21, 0, .46, .03, .38)
+  k.add(new T.PlaneGeometry(.3, .19), label, 0, .52, -.1815).rotation.y = Math.PI
+  k.box(iron, 0, .15, 0, .4, .03, .3)
+  for (const s of [-1, 1]) { k.box(iron, s * .16, .08, 0, .05, .14, .05); k.box(iron, s * .16, .012, 0, .09, .024, .26) }
   return g
 }
 
