@@ -90,6 +90,38 @@ def skin(name, corner, along, across, normal, seed, bare=.11, cell=.024, lies=.0
         skin(name + '-under', tuple(corner), tuple(along), tuple(across), tuple(normal), seed + 5, bare + .14, cell * 1.8, .0022, undercoat)
 
 
+def flaps(name, corner, along, across, down, seed, count):
+    """Tongues of paint still holding by one end, each its own size, hanging and curling back under their weight."""
+    corner, along, across, down = Vector(corner), Vector(along), Vector(across), Vector(down).normalized()
+    rand = random.Random(seed)
+    verts, faces = [], []
+    for _ in range(count):
+        # Most are small; a few big sheets hang a hand's length down.
+        long, wide = .03 + .15 * rand.random() ** 2.2, .018 + .07 * rand.random() ** 1.6
+        root = corner + along * rand.uniform(.08, .92) + across * rand.uniform(.08, .92) + down * .006
+        t = rand.uniform(0, math.tau)
+        out = (along.normalized() * math.cos(t) + across.normalized() * math.sin(t))
+        side = out.cross(down)
+        sag, curl, twist = rand.uniform(.35, 1.45), rand.uniform(-1.3, 1.1), rand.uniform(-.7, .7)
+        base, rows, at, angle = len(verts), 9, root.copy(), sag * .25
+        for i in range(rows):
+            f = i / (rows - 1)
+            half = wide / 2 * (1 - f ** 2.5 * .8) * rand.uniform(.65, 1.2)
+            lean = side * math.cos(twist * f) + down * math.sin(twist * f)
+            for j in (-1, -.33, .33, 1):
+                verts.append(tuple(at + lean * half * j + down * half * .35 * j * j * f))
+            angle = max(-.1, sag * f + curl * f * f * 1.6)
+            at = at + (out * math.cos(angle) + down * math.sin(angle)) * long / (rows - 1)
+        for i in range(rows - 1):
+            for j in range(3):
+                k = base + i * 4 + j
+                faces.append([k, k + 1, k + 5, k + 4])
+    uvs = [[(verts[v][0], verts[v][2]) for v in f] for f in faces]
+    o = common.mesh(name, verts, faces, uvs, paint)
+    mod = o.modifiers.new('thick', 'SOLIDIFY')
+    mod.thickness, mod.offset = .0016, 0
+
+
 def lip(name, a, b, down, seed, deep=.045, proud=.06):
     """The slab's open edge from a to b: a concrete band standing a little below the soffit, its arris broken."""
     a, b, down = Vector(a), Vector(b), Vector(down).normalized()
@@ -149,6 +181,9 @@ for tag, floor, half, seed in (('g', SECOND, 1.44, 21), ('1', THIRD, 4.24, 31)):
     # The ceiling under the landing above, and the lip of that slab over the well.
     y = floor - .2
     skin('ceiling-' + tag, (ENTRY, y, NORTH), (EAST - ENTRY, 0, 0), (0, 0, SOUTH - NORTH), (0, -1, 0), seed, bare=.07)
+    # Where both coats have gone, the slab's own concrete shows, not a flat hole.
+    skin('bare-' + tag, (ENTRY, y, NORTH), (EAST - ENTRY, 0, 0), (0, 0, SOUTH - NORTH), (0, -1, 0), seed, bare=9, cell=.3, lies=.0012, finish=edge)
+    flaps('flaps-' + tag, (ENTRY, y, NORTH), (EAST - ENTRY, 0, 0), (0, 0, SOUTH - NORTH), (0, -1, 0), seed + 9, 46)
     lip('ceiling-edge-' + tag, (ENTRY + .018, y, NORTH), (ENTRY + .018, y, SOUTH), (0, -1, 0), seed + 1, proud=.045)
     skin('half-' + tag, (WEST, half - .18, NORTH), (TURN - WEST, 0, 0), (0, 0, SOUTH - NORTH), (0, -1, 0), seed + 2, bare=.05)
 
