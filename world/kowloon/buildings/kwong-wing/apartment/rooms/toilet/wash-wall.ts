@@ -69,12 +69,30 @@ function towel(g: T.Group, x: number, y: number, z: number, style: number, width
 }
 
 export function towelRail(g: T.Group, x: number, y: number, z: number, bay: number) {
-  const finish = metal('#766958')
+  const finish = railFinish()
   for (const dx of [-.31, .31]) {
-    rod(g, [x + dx, y, z], [x + dx, y, z + .008], .029, finish, 16)
-    rod(g, [x + dx, y, z + .008], [x + dx, y, z + .085], .011, finish)
+    const socket = turned(g, 'Towel rail socket', [x + dx, y, z + .085], [
+      [.012, -.014], [.014, -.014], [.016, -.012], [.016, .012],
+      [.014, .014], [.012, .014],
+    ], finish, 24)
+    socket.rotation.z = Math.PI / 2
+    const cap = turned(g, 'Rounded rail end', [x + Math.sign(dx) * .33, y, z + .085], [
+      [.012, -.004], [.013, -.004], [.013, 0], [.012, .002], [.009, .004], [0, .005],
+    ], finish, 24)
+    cap.rotation.z = -Math.sign(dx) * Math.PI / 2
+    const foot = turned(g, 'Rail bracket', [x + dx, y, z], [
+      [0, 0], [.029, 0], [.029, .004], [.028, .006], [.025, .007],
+      [.016, .007], [.014, .009], [.013, .013], [.011, .014], [0, .014],
+    ], finish, 32)
+    foot.rotation.x = Math.PI / 2
+    for (const side of [-1, 1]) {
+      const at = x + dx + side * .021
+      rod(g, [at, y, z + .007], [at, y, z + .009], .0035, metal('#655a45'), 12)
+      soft(g, 'Bracket screw slot', [at, y, z + .0092], [.005, .0008, .0004], .0001, '#382d25')
+    }
+    rod(g, [x + dx, y, z + .013], [x + dx, y, z + .085], .011, finish, 20)
   }
-  rod(g, [x - .33, y, z + .085], [x + .33, y, z + .085], .012, finish)
+  rod(g, [x - .33, y, z + .085], [x + .33, y, z + .085], .012, finish, 24)
   if (bay === 0) {
     towel(g, x - .144, y, z + .085, 0, .25, .48)
     towel(g, x + .123, y, z + .085, 2, .21, .35)
@@ -125,4 +143,30 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
     soft(g, 'Toothbrush head', [cx, base + .175, cz + .043 * side], [.009, .03, .011], .004, colour)
     soft(g, 'Bristles', [cx - .009, base + .175, cz + .043 * side], [.01, .027, .009], .001, '#d5c796')
   }
+}
+
+let rail: T.Material
+function railFinish() {
+  if (rail) return rail
+  const map = canvasMap(128, 512, c => {
+    const r = random(259)
+    const metal = c.createLinearGradient(0, 0, 128, 0)
+    for (const [i, shade] of ['#8c806f', '#b4ab98', '#928574', '#c4bca6',
+      '#857969', '#a8a18e', '#8c806f'].entries()) metal.addColorStop(i / 6, shade)
+    c.fillStyle = metal
+    c.fillRect(0, 0, 128, 512)
+    for (let i = 0; i < 3500; i++) {
+      c.fillStyle = i % 2 ? '#63463330' : '#fffee429'
+      c.fillRect(r() * 128, r() * 512, 1, 1 + r() ** 3 * 10)
+    }
+    for (let i = 0; i < 175; i++) {
+      const x = r() * 128, y = i < 85 ? 25 + r() ** 2 * 35 : 487 - r() ** 2 * 35
+      for (let j = 0; j < 12; j++) {
+        c.fillStyle = j % 4 ? '#7041217c' : '#4f655273'
+        c.fillRect(x + r() * 6, y + r() * 4, 1, 1)
+      }
+    }
+  })
+  rail = new T.MeshPhongMaterial({ map, shininess: 27, specular: '#908670' })
+  return rail
 }
