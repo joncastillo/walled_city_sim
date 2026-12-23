@@ -1,5 +1,6 @@
 import { T, box, rod, random } from '../kit'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { trayDressing } from './tray-dressing'
 
 // A drying rack: rounded posts on blocks, runners, and slide-out bamboo trays of coiled noodle nests.
 // Origin on the floor under the middle; 0.5 m wide on X and 0.74 m deep on Z. nest() lays one coil.
@@ -33,8 +34,9 @@ export function trayRack(wood: T.Material, nest: (g: T.Object3D, x: number, y: n
     for (let i = 0; i < 6; i++) {
       // Rack coils are seen at arm's length, so they take fewer, flatter loops than the table's.
       const coil = nest(g, slide + (i % 2 ? .085 : -.085) + (r() - .5) * .016, y, -.23 + Math.floor(i / 2) * .23 + (r() - .5) * .016, .074, 40 + level * 7 + i, 190)
-      coil.scale.set(1, .55, 1)
+      coil.scale.set(.88 + r() * .24, .6 + r() * .3, .88 + r() * .24)
     }
   }
+  trayDressing(g, [1, 2, 3, 4, 5].map(level => .214 + level * .3), 1.84)
   return g
 }
