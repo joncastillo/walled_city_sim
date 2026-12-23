@@ -151,9 +151,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('maker', 9.75, both(PILE[0], .12, .11, .2)[0], g(own('maker', .25, 1.02, -.22), [-.2, -.6, -.8], [-1, -.2, 0], .2))
   // He wipes his brow with the back of a wrist.
   at('maker', 10.25, null, g(own('maker', .26, 1.24, -.26), [-.6, .3, -.7], [-.5, -1, -.2], .2))
-  at('maker', 10.65, null, g(own('maker', .14, 1.49, -.22), [-.9, .4, -.2], [0, -1, -.4], .25))
-  at('maker', 11.0, null, g(own('maker', -.01, 1.51, -.22), [-.9, .2, -.2], [0, -1, -.4], .25))
-  at('maker', 11.35, null, g(own('maker', .12, 1.49, -.22), [-.9, .3, -.2], [0, -1, -.4], .25))
+  // From one temple to the other, the fingers hanging loose and the back of the wrist against him.
+  const browWipe = (x: number, z: number) => g(own('maker', x, 1.45, z), [-1, -.25, .1], [.1, -.3, -1], .55)
+  at('maker', 10.65, null, browWipe(.19, -.18))
+  at('maker', 11.3, null, browWipe(-.06, -.23))
   wrap(12, STOCK[1], PILE[1], [null, null])
   tie(16.3, PILE[1])
   at('maker', 21.6, null, null)
@@ -386,6 +387,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
     people.maker.who.bones.torso.rotation.y += -.45 * during(t, 13.4, 15.6, .6) - .28 * during(t, 17, 18.6, .5)
     people.maker.who.bones.head.rotation.x -= .22 * (during(t, 14.4, 14.9, .25) + during(t, 17.7, 18.2, .25))
+    // He rolls his head under the wrist, against the way it goes.
+    people.maker.who.bones.head.rotation.y += (-.3 + .6 * ease((t - 10.6) / .7)) * during(t, 10.3, 11.6, .3)
     crew.updateMatrixWorld(true)
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
