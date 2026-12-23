@@ -84,8 +84,27 @@ export function run(g: T.Object3D, points: XYZ[], radius: number, color: string,
 // Steel joists let into both walls, for hanging pieces where there is no slab overhead. Undersides at y = 0.
 export function joists(width: number, from: number, to: number, spacing = .45) {
   const g = new T.Group(), steel = iron()
-  for (let z = from; z >= to - .001; z -= spacing) box(g, [0, .025, z], [width, .05, .045], steel)
+  for (let z = from; z >= to - .001; z -= spacing) angleRail(g, [0, .025, z], width, .05, .045, steel)
   return g
+}
+
+// An angle iron spanning along x between two walls: a bolted end plate and a knee brace at each end, and the
+// bolts that hang things from it. `height` and `depth` are the two legs of the angle.
+export function angleRail(g: T.Object3D, [x, y, z]: [number, number, number], width: number, height: number, depth: number, steel: T.Material) {
+  const rust = aged('#7a4b2c')
+  box(g, [x, y - height / 2 + .004, z], [width, .008, depth], steel)
+  box(g, [x, y, z - depth / 2 + .004], [width, height, .008], steel)
+  for (const s of [-1, 1]) {
+    const end = x + s * (width / 2 - .006)
+    box(g, [end, y - .03, z], [.012, height + .09, depth + .05], rust)
+    for (const dy of [-.062, .012]) for (const dz of [-1, 1])
+      rod(g, [end - s * .016, y + dy - .005, z + dz * (depth / 2 + .012)], [end, y + dy - .005, z + dz * (depth / 2 + .012)], .009, steel, 6)
+    rod(g, [end - s * .006, y - height - .03, z], [end - s * .17, y - height / 2, z], .008, steel, 6)
+  }
+  for (let at = -width / 2 + .35; at < width / 2 - .2; at += .44) {
+    rod(g, [x + at, y - height / 2 - .01, z + depth * .2], [x + at, y - height / 2, z + depth * .2], .008, rust, 6)
+    rod(g, [x + at, y - height / 2 - .022, z + depth * .2], [x + at, y - height / 2 - .01, z + depth * .2], .0045, rust, 8)
+  }
 }
 
 // Tiers of small pipes on angle brackets. The wall is the plane x = 0, the pipes run along z.
