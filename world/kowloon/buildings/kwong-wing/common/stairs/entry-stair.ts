@@ -192,7 +192,29 @@ export function grip(group: T.Group, points: number[][], bend = false) {
     elbow.setAttribute('color', tint)
     const indices = Array.from(geo.index!.array)
     indices.splice(start * sides * 6, (end - start) * sides * 6)
+    // The upper run ends at the first ring of the landing bend.
+    const run = new T.BufferGeometry()
+    for (const [name, attr] of Object.entries(geo.attributes)) {
+      run.setAttribute(name, new T.BufferAttribute(attr.array.slice(0, (start + 1) * stride * attr.itemSize), attr.itemSize))
+    }
+    run.setIndex(indices.splice(0, start * sides * 6))
     geo.setIndex(indices)
+    const surface = run.attributes
+    for (let i = 0; i < surface.position.count; i++) {
+      const u = Math.floor(i / stride) / start, fade = Math.sin(Math.PI * u)
+      const top = Math.max(0, surface.normal.getY(i))
+      const polish = fade * top ** 3 * (.7 + .3 * Math.sin(27 * u) + .17 * Math.cos(51 * u))
+      const old = surface.uv.getY(i)
+      surface.uv.setY(i, old + fade * (.64 * u + .05 * Math.sin(32 * u) + old * 1.27))
+      const c = surface.color
+      c.setXYZ(i, c.getX(i) + .21 * polish, c.getY(i) + .95 * polish, c.getZ(i) + .81 * polish)
+    }
+    const enamel = paint.clone()
+    enamel.roughness = .59
+    enamel.normalScale.set(.063, .063)
+    const rail = new T.Mesh(run, enamel)
+    rail.name = 'Ascending grip'
+    group.add(rail)
     const finish = paint.clone()
     finish.roughness = .6
     finish.normalScale.set(.064, .064)
@@ -284,6 +306,17 @@ export function landingGuard() {
     [stair.foot-.071,.92,down-.012],
     [stair.foot-.06,.88,divide+.046],
   ]
+  // Saddle weld around each upright where it meets the sloping pipe.
+  for (const i of [0, 3, 7]) {
+    const x = post(i)
+    const line = Array.from({ length: 16 }, (_, j) => {
+      const a = j * Math.PI / 8, dx = .018 * Math.cos(a), dz = .018 * Math.sin(a)
+      const depth = Math.sqrt(.023 ** 2 - dz ** 2) * Math.hypot(1, rise / tread)
+      return new T.Vector3(x + dx, h(x + dx) - depth, z + dz)
+    })
+    const seam = new T.CatmullRomCurve3(line, true)
+    group.add(new T.Mesh(new T.TubeGeometry(seam, 16, .0038, 6, true), steel))
+  }
   grip(group, points, true)
   for (let i=0;i<16;i+=2) {
     const x=landing+(i+.5)*entryGoing
