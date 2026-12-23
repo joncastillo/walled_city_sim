@@ -76,6 +76,18 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     }
     ring(g, .174, .006, skin('#8d7538', .4, .75), [0, .475, 0])
   },
+  trolley(g) {
+    const steel = chrome()
+    for (const z of [-.19, .19]) tube(g, [[-.27, .9, z], [.27, .9, z]], .006, steel)
+    tube(g, [[.27, .86, -.17], [.34, .9, -.17], [.34, .9, .17], [.27, .86, .17]], .011, steel)
+    for (const [x, z, h] of [[-.19, -.06, .13], [-.11, .07, .1], [-.21, .09, .08]]) {
+      add(g, new T.CylinderGeometry(.03, .03, h, 12), skin('#5a3212', .15, .2), [x, .36 + h / 2, z])
+      add(g, new T.CylinderGeometry(.015, .015, .03, 10), skin('#d8d4c4', .5), [x, .375 + h, z])
+      add(g, new T.CylinderGeometry(.0305, .0305, h * .45, 12, 1, true), skin('#d9cfae', .9), [x, .36 + h * .45, z])
+    }
+    const dish = add(g, new T.TorusGeometry(.055, .014, 8, 20, Math.PI * 1.5), steel, [.14, .368, .02], [Math.PI / 2, 0, .4])
+    dish.scale.set(1.4, 1, 1)
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
