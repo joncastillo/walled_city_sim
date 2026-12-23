@@ -3312,6 +3312,575 @@
   ]
  },
  {
+  "id": "lane-tobacco-shop",
+  "title": "Tobacco and tinned goods shop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A shop one room deep. The back corner is rounded, and the shelves bend round with it.",
+    "yue": "呢間舖得一間房咁深。後面個牆角係圓嘅，啲層架跟住佢彎埋去。",
+    "tl": "Tindahang isang silid lang ang lalim. Pabilog ang sulok sa likod, at sumusunod sa kurba ang mga istante.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Many small shops and workshops like this one do business inside the City, with no licence on the wall.",
+    "yue": "城寨入面有好多咁樣嘅細舖同工場，牆上面唔使掛牌照。",
+    "tl": "Maraming maliliit na tindahan at pagawaan na ganito sa loob ng City, walang lisensiyang nakasabit sa pader.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ma sends me here for matches. I am not allowed to come back with sweets instead.",
+    "yue": "阿媽叫我嚟呢度買火柴。唔准我買咗糖返去當數。",
+    "tl": "Dito ako inuutusan ni Nanay bumili ng posporo. Bawal akong umuwing kendi ang dala.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-tobacco-shelves",
+  "title": "Shelves of tins and packets",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Tins of fish, tins of Ovaltine, soup boxes and paper rolls, stacked as tight as bricks.",
+    "yue": "一罐罐魚、一罐罐阿華田、雞湯盒同紙卷，疊到好似砌磚咁密。",
+    "tl": "Mga lata ng isda, lata ng Ovaltine, kahon ng sabaw at rolyo ng papel, patong-patong na parang ladrilyo.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The butter cookie tin on top has been there since before I could reach the counter. I think it is only for show.",
+    "yue": "最頂嗰罐牛油曲奇，我未夠高掂到櫃枱嗰陣已經喺度。我估係擺嚟睇嘅。",
+    "tl": "Ang lata ng butter cookies sa tuktok, naroon na bago ko pa maabot ang mostrador. Sa tingin ko, pandispley lang iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-tobacco-kent",
+  "title": "Kent cigarette cabinet",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "New on the market. American Kent, extra mild. A taste in a class of its own.",
+   "yue": "新上市。美國特醇健牌，品味自成一派。",
+   "tl": "Bago sa merkado. American Kent, extra mild. Lasang walang katulad.",
+   "source": "view; translated from the printed header"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A white cabinet with sliding glass, every row a different brand: Kent, Marlboro, Winston, Salem.",
+    "yue": "一個白色玻璃趟門櫃，每行一隻牌子：健牌、萬寶路、雲絲頓、沙龍。",
+    "tl": "Puting kabinet na may salaming dumudulas, iba-ibang tatak bawat hanay: Kent, Marlboro, Winston, Salem.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The picture is roller skates. I asked what skates have to do with smoking, and nobody could tell me.",
+    "yue": "幅畫畫住對雪屐。我問雪屐同食煙有咩關係，冇人答到我。",
+    "tl": "Roller skates ang nasa larawan. Tinanong ko kung ano ang kinalaman ng skates sa paninigarilyo, at walang makasagot.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-tobacco-scrawl",
+  "title": "Numbers on the wall",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Just numbers, in thick black pen. Telephone numbers and sums, I think.",
+   "yue": "全部都係數字，用粗黑筆寫嘅。我估係電話號碼同埋計數。",
+   "tl": "Puro numero, sulat ng makapal na itim na panulat. Mga numero ng telepono at kuwenta, sa tingin ko.",
+   "source": "view; the handwriting is only partly legible"
+  },
+  "lines": [
+   {
+    "expression": "fond and playful",
+    "en": "The keeper writes on the wall because paper gets lost and the wall never does.",
+    "yue": "老闆寫喺牆度，因為紙會唔見，幅牆就唔會。",
+    "tl": "Sa pader nagsusulat ang may-ari kasi nawawala ang papel, ang pader hindi.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-tobacco-freezer",
+  "title": "Chest freezer",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A chest freezer with sliding glass lids, and frosted packets showing underneath.",
+    "yue": "一個玻璃趟蓋嘅雪櫃，望落去見到入面啲結晒霜嘅包裝。",
+    "tl": "Freezer na may salaming takip na dumudulas, at kita sa ilalim ang mga paketeng may yelo.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "On hot days I slide the lid open slowly, so the cold comes out on my face before the keeper notices.",
+    "yue": "熱嘅日子我會慢慢趟開個蓋，等啲冷氣吹到塊面度，趁老闆未發覺。",
+    "tl": "Kapag mainit, dahan-dahan kong binubuksan ang takip para tumama sa mukha ko ang lamig bago mapansin ng may-ari.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-tobacco-counter",
+  "title": "Ice cream chest and sweet jars",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The counter is an ice cream chest with a board across it for sweets, gum and two brown jars of preserves.",
+    "yue": "個櫃枱其實係個雪糕櫃，上面打橫擺塊板，放糖、香口膠同兩樽啡色嘅涼果。",
+    "tl": "Ang mostrador ay freezer ng sorbetes na may tablang nakapatong para sa kendi, chewing gum at dalawang kayumangging garapon ng minatamis.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Preserved plums are salty, sour and sweet all at once. One lasts me the whole way to school.",
+    "yue": "話梅又鹹又酸又甜。一粒就夠我由屋企食到返學。",
+    "tl": "Ang kiamoy ay maalat, maasim at matamis nang sabay-sabay. Isa lang, abot na hanggang paaralan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-tobacco-fan",
+  "title": "Box fan",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "An old box fan on a crate, its casing gone brown.",
+    "yue": "一把舊嘅箱型風扇擺喺個木箱上面，個殼都變晒啡色。",
+    "tl": "Lumang box fan sa ibabaw ng kahon, kayumanggi na ang balat.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "No wind finds its way down here, so every shop makes its own.",
+    "yue": "啲風吹唔入嚟呢度，所以間間舖都要自己整風。",
+    "tl": "Walang hanging nakakarating dito, kaya bawat tindahan ay gumagawa ng sarili niyang hangin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-tobacco-child",
+  "title": "Child on the freezer",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A child sits up on the freezer lid in a vest and striped shorts, bent over something small.",
+    "yue": "有個細路著住背心同間條短褲，坐喺雪櫃蓋上面，低頭玩緊啲細細件嘅嘢。",
+    "tl": "May batang nakaupo sa takip ng freezer, nakasando at guhit-guhit na shorts, nakayuko sa isang maliit na bagay.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "That is the coolest seat in the lane. I know because I have asked to swap.",
+    "yue": "嗰個係成條巷最涼嘅位。我知㗎，因為我問過佢可唔可以調位。",
+    "tl": "Iyan ang pinakamalamig na upuan sa eskinita. Alam ko kasi nakiusap na akong makipagpalit.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-heung-chai-wall",
+  "title": "Stair and pipes by the store",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Six steps go up beside the store to a landing under one lamp. A fat bundle of pipes sags across the wall above.",
+    "yue": "士多隔籬有六級樓梯，上到去個平台得一盞燈。牆上面有一大紮水喉墜晒落嚟。",
+    "tl": "May anim na baitang sa tabi ng tindahan paakyat sa isang palapag na may iisang ilaw. Sa itaas ng pader, lumalaylay ang makapal na bungkos ng mga tubo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Only eight government water pipes come into the whole City. The rest are pipes people ran themselves, and they hang in bundles like this.",
+    "yue": "成個城寨得八條政府水喉。其餘嘅水喉都係啲人自己駁嘅，一紮紮咁吊喺度。",
+    "tl": "Walong tubo lang ng gobyerno ang pumapasok sa buong City. Ang iba, mga tubong ikinabit ng mga tao mismo, nakabitin nang bungkos-bungkos na ganito.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The plastic sheet over the front is there for the drips. It never rains in here, and it never stops dripping.",
+    "yue": "舖頭前面張膠布係用嚟擋滴水嘅。呢度從來唔落雨，但係日日都滴水。",
+    "tl": "Ang plastik sa harapan ay para sa mga tulo. Hindi umuulan dito kahit kailan, pero hindi rin tumitigil ang tulo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-heung-chai-sign",
+  "title": "Painted wall sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Lo Heung Chai si do. The Lo Heung Chai store. Cigarettes, soft drinks, beer, mahjong sets for hire. Number 31, Sai Shing Road.",
+   "yue": "老香齋士多。香煙、汽水、啤酒、麻雀租賃。西城路三十一號。",
+   "tl": "Lo Heung Chai si do. Ang tindahang Lo Heung Chai. Sigarilyo, softdrinks, serbesa, paupahang mahjong. Numero 31, Sai Shing Road.",
+   "source": "view; translated from the lettering painted on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Red characters brushed by hand straight onto the cream wall, the shop's name on the left and its address on the right.",
+    "yue": "啲紅字係用手一筆筆寫喺米色牆上面，左邊係舖名，右邊係地址。",
+    "tl": "Mga pulang titik na ipininta ng kamay sa mismong kremang pader, pangalan ng tindahan sa kaliwa at tirahan sa kanan.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Sai Shing means west city. A painted address is how the postman finds a door in here.",
+    "yue": "西城即係城寨西邊。喺呢度，郵差就係靠牆上寫嘅地址搵門口。",
+    "tl": "Ang ibig sabihin ng Sai Shing ay kanlurang lungsod. Sa nakapintang tirahan nahahanap ng kartero ang pinto rito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-heung-chai-post",
+  "title": "Door post",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Lo Heung Chai. The shop's name again.",
+   "yue": "老香齋。",
+   "tl": "Lo Heung Chai. Ang pangalan ulit ng tindahan.",
+   "source": "view; translated from the lettering cut into it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The name is cut into black lacquer and filled with red, one character above the next.",
+    "yue": "啲字係刻喺黑漆上面再填紅色，一個字疊一個字。",
+    "tl": "Nakaukit ang pangalan sa itim na barnis at kinulayan ng pula, isang titik sa ibabaw ng isa.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-heung-chai-store",
+  "title": "Lo Heung Chai store",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A narrow store lit by one tube: white shelves, a glass counter, and snacks clipped to a frame overhead.",
+    "yue": "一間窄窄嘅士多，得一支光管照住：白色層架、玻璃櫃枱，頭頂個架仔夾滿零食。",
+    "tl": "Makitid na tindahang iisang fluorescent ang ilaw: puting istante, salaming mostrador, at mga sitsiryang nakaipit sa balangkas sa itaas.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "There is a tower of Yakult on the counter. I am allowed one bottle, and it is gone in two swallows.",
+    "yue": "櫃枱上面疊住一座益力多塔。我淨係可以飲一樽，兩啖就飲完。",
+    "tl": "May tore ng Yakult sa mostrador. Isang bote lang ang puwede sa akin, at dalawang lagok lang iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-heung-chai-cola",
+  "title": "Coca-Cola chest",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Ho hau ho lok. Coca-Cola. The Chinese name means tasty and fun.",
+   "yue": "可口可樂。",
+   "tl": "Ho hau ho lok. Coca-Cola. Ang ibig sabihin ng pangalang Tsino ay masarap at masaya.",
+   "source": "view; translated from the lettering on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A dark chest for cold bottles, with the name in white Chinese characters.",
+    "yue": "一個深色嘅凍櫃，用嚟雪汽水，上面有白色中文字。",
+    "tl": "Madilim na kahong palamigan ng mga bote, may pangalan sa puting titik na Tsino.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-store",
+  "title": "Rice and bottle store",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A store that sells rice by the scoop and drinks by the bottle, with goods on every wall and more hanging from the ceiling.",
+    "yue": "呢間舖啲米係逐殼賣，汽水係逐樽賣，四面牆都擺滿貨，天花板仲吊住好多。",
+    "tl": "Tindahang nagbebenta ng bigas na tinatakal at inuming bote-bote, puno ng paninda ang bawat pader at may nakabitin pa sa kisame.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ma buys rice here a little at a time. A whole sack would take up half our floor.",
+    "yue": "阿媽喺呢度買米，每次買少少。成包米擺喺屋企會霸咗半個地下。",
+    "tl": "Dito bumibili si Nanay ng bigas, paunti-unti. Ang isang buong sako, sasakupin ang kalahati ng sahig namin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-passage",
+  "title": "Passage beside the rice store",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A passage runs on past the store, under the back of a staircase, to two doors and a lamp. The floor is always wet.",
+    "yue": "士多側邊有條通道，喺樓梯底下穿過，去到盡頭有兩度門同一盞燈。地下永遠都係濕嘅。",
+    "tl": "May pasilyong tumutuloy sa tabi ng tindahan, sa ilalim ng hagdan, hanggang sa dalawang pinto at isang ilaw. Laging basa ang sahig.",
+    "source": "view"
+   },
+   {
+    "expression": "hushed and amused",
+    "en": "I walk in the middle here. The edges are where the water collects, and other things.",
+    "yue": "行呢度我會行中間。兩邊會積水，仲有其他嘢。",
+    "tl": "Sa gitna ako naglalakad dito. Sa mga gilid naiipon ang tubig, at iba pang bagay.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-rolls",
+  "title": "Hanging paper rolls",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Packs of toilet paper hang on a cord down the pale wall, above a narrow glass cabinet and low cases.",
+    "yue": "一包包廁紙用繩吊喺淺色嗰幅牆度，下面有個窄窄嘅玻璃櫃同幾個矮櫃。",
+    "tl": "Mga pakete ng tisyu na nakabitin sa lubid sa maputlang pader, sa itaas ng makitid na salaming kabinet at mabababang eskaparate.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Light things go up high on string. Heavy things stay on the floor. That is all the shop planning there is.",
+    "yue": "輕嘅嘢用繩吊高，重嘅嘢擺地下。成間舖嘅設計就係咁多。",
+    "tl": "Ang magagaan, isinasabit sa tali. Ang mabibigat, sa sahig. Iyon lang ang buong plano ng tindahan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-bottles",
+  "title": "Bottle shelves",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Coca-Cola.",
+   "yue": "Coca-Cola，即係可口可樂。",
+   "tl": "Coca-Cola.",
+   "source": "view; read from the board"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Shelves of bottles under a red Coca-Cola board, with bags of salt hung on the post beside them.",
+    "yue": "一個個層架擺滿樽，上面有塊紅色可口可樂牌，隔籬條柱吊住幾包鹽。",
+    "tl": "Mga istante ng bote sa ilalim ng pulang karatulang Coca-Cola, at mga supot ng asin na nakasabit sa poste sa tabi.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You pay a little extra for the bottle and get it back when you bring the bottle home again. I am very good at bringing bottles back.",
+    "yue": "買汽水要俾多少少按樽錢，攞返個樽嚟就有得退。我好叻攞樽返嚟㗎。",
+    "tl": "May kaunting dagdag na bayad para sa bote, at ibinabalik iyon kapag isinauli mo ang bote. Magaling akong magsauli ng bote.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-goods",
+  "title": "Wall of tins and cartons",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Tins, cartons and packets climb the wall to the ceiling, with big glass jars of dried goods lower down.",
+    "yue": "罐頭、紙箱同一包包嘢疊到上天花板，下面仲有幾個大玻璃樽裝住乾貨。",
+    "tl": "Mga lata, karton at pakete na umaabot sa kisame, at malalaking garapong may tuyong paninda sa ibaba.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The keeper knows where everything is. If you ask for something at the top, he sighs first and then fetches the pole.",
+    "yue": "老闆樣樣嘢擺喺邊都記得。你要最頂嗰啲，佢會嘆啖氣先，然後去攞支叉。",
+    "tl": "Alam ng may-ari kung nasaan ang lahat. Kapag ang nasa tuktok ang hiningi mo, bubuntong-hininga muna siya bago kunin ang panungkit.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-trays",
+  "title": "Rice trays and price slats",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Golden Phoenix fragrant rice. Top grade Golden Crown silk-bud rice. Heaven brand silk-bud rice. Silver Thread fine white rice.",
+   "yue": "金鳳香米。特級金冠絲苗。天字絲苗。銀絲靚白米。",
+   "tl": "Golden Phoenix na mabangong bigas. Golden Crown silk-bud na bigas, pinakamataas na uri. Tatak Heaven na silk-bud na bigas. Silver Thread na pinong puting bigas.",
+   "source": "view; translated from the lettering on the slats"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Plank trays tipped towards the buyer, each with a heap of rice and a slat standing in it to say which kind.",
+    "yue": "一個個木盤斜斜咁向住客人，每盤一堆米，中間插塊牌仔寫明係邊隻米。",
+    "tl": "Mga bandehang tabla na nakakiling sa mamimili, bawat isa may bunton ng bigas at patpat na nagsasabi kung anong uri.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Silk-bud rice, si miu, is the long thin grain Cantonese families like best for everyday meals.",
+    "yue": "絲苗米粒粒又長又幼，廣東人屋企日日食飯最鍾意用佢。",
+    "tl": "Ang silk-bud na bigas, si miu, ay mahaba at payat na butil na paborito ng mga pamilyang Cantonese sa araw-araw na kainan.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I like to push my hand into the rice up to the wrist. It is cool inside. I am not supposed to.",
+    "yue": "我鍾意將隻手插入啲米度，插到去手腕。入面涼涼哋。其實係唔准嘅。",
+    "tl": "Gusto kong ibaon ang kamay ko sa bigas hanggang pulso. Malamig sa loob. Bawal iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-sacks",
+  "title": "Rice sacks and printed bags",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Brown sacks stacked at the bottom, and white printed rice bags with a red panel piled on top.",
+    "yue": "下面疊住啡色麻包袋，上面再堆白色嘅印花米袋，每個都有一格紅色。",
+    "tl": "Mga kayumangging sako sa ilalim, at mga puting sako ng bigas na may pulang tatak na nakapatong sa ibabaw.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "A full bag weighs more than I do. The delivery man carries two.",
+    "yue": "一包滿嘅米重過我。送貨嗰個叔叔一次過孭兩包。",
+    "tl": "Mas mabigat pa sa akin ang isang punong sako. Dalawa ang buhat ng tagahatid.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-freezer",
+  "title": "Chest freezers",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Chest freezers stand across the front of the store, with more goods stacked behind them.",
+    "yue": "舖頭前面打橫擺住幾個雪櫃，後面仲疊住好多貨。",
+    "tl": "Mga freezer na nakahanay sa harapan ng tindahan, may mga paninda pang nakasalansan sa likod.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When the current fails, the keeper will not open the lids for anyone, to keep the cold in.",
+    "yue": "一停電，老闆就唔肯再開個蓋，等啲冷氣唔好走。邊個嚟買都唔開。",
+    "tl": "Kapag nawalan ng kuryente, ayaw nang buksan ng may-ari ang takip para hindi lumabas ang lamig. Kahit sino pa ang bumili.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-rice-hanging",
+  "title": "Goods hanging over the counter",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A frame over the counter is hung with packets and bags, and a dial scale sits ready by the rice.",
+    "yue": "櫃枱上面個架吊滿一包包、一袋袋嘅貨，米隔籬擺住個有針嘅磅。",
+    "tl": "Balangkas sa ibabaw ng mostrador na puno ng nakasabit na pakete at supot, at timbangang may orasan na nakahanda sa tabi ng bigas.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I watch the needle on the scale. Ma says a good keeper lets it settle before he names the price.",
+    "yue": "我會望實個磅支針。阿媽話好嘅老闆會等支針停咗先至開價。",
+    "tl": "Binabantayan ko ang karayom ng timbangan. Sabi ni Nanay, ang mabuting may-ari ay hinihintay munang tumigil iyon bago magsabi ng presyo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-packing",
+  "title": "Packing corner of the lane",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A stretch of lane used as a workroom: limewash on one wall, dark patched boards on the other, and a ladder left leaning.",
+    "yue": "呢段巷仔當咗做工場用：一邊牆掃咗灰水，另一邊係補過嘅深色木板，仲有把梯挨住牆。",
+    "tl": "Bahagi ng eskinitang ginawang pagawaan: pinturang apog sa isang pader, maitim na tagpi-tagping tabla sa kabila, at hagdang nakasandal.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Small food factories work all through the City, and most of what they make is eaten outside it.",
+    "yue": "城寨入面到處都有細細間嘅食品工場，做出嚟嘅嘢多數都係賣出去外面食。",
+    "tl": "May maliliit na pagawaan ng pagkain sa buong City, at karamihan ng ginagawa nila ay kinakain sa labas nito.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   }
+  ]
+ },
+ {
+  "id": "lane-packing-table",
+  "title": "Packing tables",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two folding tables end to end, with enamel trays of dark red pieces waiting to go into little clear packets.",
+    "yue": "兩張摺枱頭貼頭擺埋一齊，搪瓷盤入面堆住一件件深紅色嘅食物，等住入落啲透明袋仔度。",
+    "tl": "Dalawang mesang natitiklop na magkadugtong, may mga bandehang enamel ng maitim-pulang piraso na ilalagay sa maliliit na malinaw na supot.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I do not know what the red pieces are. They smell sweet, and nobody has offered me one.",
+    "yue": "我唔知嗰啲紅色嘅係乜嘢。聞落甜甜哋，不過冇人請過我食。",
+    "tl": "Hindi ko alam kung ano ang mga pulang piraso. Matamis ang amoy, pero wala pang nag-alok sa akin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-packing-plastic",
+  "title": "Plastic sheets overhead",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Plastic sheets and sacking are tied overhead on cords and poles to catch the drips before they reach the food.",
+    "yue": "頭頂用繩同竹篙綁住啲膠布同麻包袋，接住啲滴水，唔好滴落啲食物度。",
+    "tl": "Mga plastik at sako na itinali sa itaas gamit ang lubid at tukod para saluhin ang tulo bago umabot sa pagkain.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Water drips from the pipes overhead all day, so people in the lanes walk under umbrellas even in dry weather.",
+    "yue": "頭頂啲水喉成日滴水，所以就算好天，啲人喺巷仔行都要擔遮。",
+    "tl": "Buong araw tumutulo ang mga tubo sa itaas, kaya nagpapayong ang mga tao sa eskinita kahit hindi umuulan.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   }
+  ]
+ },
+ {
+  "id": "lane-packing-people",
+  "title": "People packing",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Three people work at the tables, two of them on low stools, while two men talk by the ladder.",
+    "yue": "有三個人喺枱邊做嘢，其中兩個坐喺矮櫈度，另外有兩個男人喺梯隔籬傾偈。",
+    "tl": "Tatlong tao ang nagtatrabaho sa mga mesa, dalawa sa kanila sa mababang bangkito, habang dalawang lalaki ang nag-uusap sa tabi ng hagdan.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The aunties can pack and talk at the same time, and they never look down. I have tried it. I dropped everything.",
+    "yue": "啲阿姨可以一路包一路傾偈，眼都唔使望。我試過，結果成手嘢跌晒。",
+    "tl": "Kaya ng mga tita na magbalot habang nagkukuwentuhan, hindi man lang tumitingin. Sinubukan ko. Nahulog lahat.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "lane-black-box",
   "title": "Black box and cables",
   "lines": [

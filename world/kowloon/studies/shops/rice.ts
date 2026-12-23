@@ -1,4 +1,6 @@
 import { T, box, rod, plaster, tube, place, label, glassCase, random, glow, light, wire, drum, type Shop } from './kit'
+import { sections } from '../../shops/shared/said'
+import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { concreteFloor } from '../../../../materials/concrete'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
@@ -178,7 +180,9 @@ export const riceFigures = () => loadRubbish()
 // Rice and bottle store beside a passage, after P39.
 export function riceStore(): Shop {
   const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15, end = back - 1.7
+  const said = sections(tag(g, 'lane-rice-store'))
   room(g, back)
+  said('lane-rice-store')
   passage(g, back)
   // The stair over the passage, seen from underneath: it climbs from the store post up to the left, with its
   // two strings, the backs of the steps and the pipes that follow it up.
@@ -196,6 +200,7 @@ export function riceStore(): Shop {
     const [x, y] = up(.1 + r() * .7, .12)
     wire(g, [[x, y, back + .3 + r() * .3], [x + (r() - .5) * .16, y - .28 - r() * .2, back + .2], [x + .1 + r() * .2, y - .1, back + .14]], .005, '#15130f')
   }
+  said('lane-rice-passage')
   // A small barred window high on the left wall.
   box(g, [-1.642, 2.02, -1.12], [.016, .62, .44], '#14130f')
   for (const [y, z, h, w] of [[2.34, -1.12, .04, .5], [1.7, -1.12, .04, .5], [2.02, -.88, .68, .035], [2.02, -1.36, .68, .035], [2.02, -1.12, .62, .022]] as const) box(g, [-1.63, y, z], [.024, h, w], '#6a675a')
@@ -225,6 +230,7 @@ export function riceStore(): Shop {
     for (let j = 0; j < 7; j++) bag(g, left + .29 + r() * .18, .48, z - .2 + r() * .4, .045 + r() * .03, .05 + r() * .06, ['#b9b4a2', '#9a9486', '#d4cfbe'][j % 3], j + i * 11)
   }
 
+  said('lane-rice-rolls')
   // Black damp patches climbing the left wall and lost paint under the window.
   const damp = canvasMap(256, 256, c => {
     const s = random(77)
@@ -244,6 +250,7 @@ export function riceStore(): Shop {
   for (let i = 0; i < 4; i++) place(g, new T.Mesh(new T.TorusGeometry(.07 - i * .006, .012, 6, 24), grimy('#8a744c', 204, { dirt: 1 })), -1.44, .04 + i * .022, -.2).rotation.x = Math.PI / 2
   for (const [x, y, z, w, h] of [[-1.5, 1.45, -1.56, .26, .16], [1.5, .0, -.05, .24, .22]] as const) box(g, [x, y + h / 2, z], [w, h, .24], grimy('#97774c', Math.round(w * 700), { carton: true, dirt: 1 })).rotation.y = (r() - .5) * .3
 
+  said('lane-rice-store')
   // Post between the passage and the store front.
   box(g, [-.07, 1.3, -.95], [.07, 2.6, .07], '#2a241c')
 
@@ -269,6 +276,7 @@ export function riceStore(): Shop {
   }
   tube(g, .34, 2.14, shelfZ + .28, .5, 1.5)
 
+  said('lane-rice-bottles')
   // Right wall of goods: tins, cartons and packets up to the ceiling.
   for (const [row, y] of [.9, 1.28, 1.64, 1.98].entries()) {
     board(g, .7, 1.64, y, back + .14, .28)
@@ -286,6 +294,7 @@ export function riceStore(): Shop {
   }
   box(g, [1.42, .5, -1.25], [.42, 1.0, .4], wood)
 
+  said('lane-rice-goods')
   // Sloped rice trays with heaps and upright price slats.
   box(g, [.62, .34, -1.18], [1.02, .68, .44], wood)
   const grain = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 256, c => {
@@ -323,6 +332,7 @@ export function riceStore(): Shop {
     }
   }
   for (let i = 0; i < 260; i++) box(g, [.14 + r() * 1.02, .692, -.93 - r() * .02], [.004 + r() * .008, .004, .004], '#cfc7ad')
+  said('lane-rice-trays')
   // Big glass jars of dried goods behind the trays.
   for (const [i, x] of [.72, .92, 1.1].entries()) jar(g, x, .86, -1.5, .085, .2, ['#8a5a28', '#b0843c', '#6a3a20'][i], '#8d8c84', 10 + i)
   box(g, [.92, .43, -1.5], [.66, .86, .2], wood)
@@ -333,6 +343,7 @@ export function riceStore(): Shop {
     cartons(g, wares.cigarette, x - w / 2 + .03, y + .01, z, Math.floor((w - .05) / .07), 3, [.062, h * .14, .09], Math.round(x * 90 + y * 50))
     cartons(g, wares.candy, x - w / 2 + .04, y + h * .49, z, Math.floor((w - .06) / .09), 2, [.08, h * .14, .1], Math.round(x * 40 + 7))
   }
+  said('lane-rice-goods')
   // Stacked rice sacks.
   for (const [i, [x, y, z]] of ([[.84, .12, -.78], [1.2, .11, -.82], [1.0, .34, -.8], [.86, .55, -.86], [1.22, .52, -.84]] as const).entries())
     sack(g, [x, y + .02, z], [.15, .22, .12], [Math.PI / 2, 0, Math.PI / 2 + (r() - .5) * .25], i + 1)
@@ -343,6 +354,7 @@ export function riceStore(): Shop {
     filled.computeVertexNormals()
     place(g, new T.Mesh(filled, sacking), x, y + .09, z + .02, (i % 3 - 1) * .16).rotation.x = .3
   }
+  said('lane-rice-sacks')
   // Chest freezers across the front right.
   const bright = glossy({ color: '#b8bab2' }, .4)
   for (const [x, z, yaw] of [[.86, -.2, .1], [1.38, -.42, -.34]]) {
@@ -356,6 +368,7 @@ export function riceStore(): Shop {
     place(chest, glassCase(.48, .045, .38), 0, .5, 0)
     cartons(chest, wares.milk, -.2, .44, 0, 4, 1, [.085, .06, .3], 110)
   }
+  said('lane-rice-freezer')
   // Goods hanging from a frame over the counter.
   const iron = aged('#3a342a')
   for (const z of [-.75, -1.25]) rod(g, [.1, 2.02, z], [1.6, 2.02, z], .012, iron)
@@ -394,6 +407,7 @@ export function riceStore(): Shop {
   }
   box(g, [.56, 1.462, -1.6], [.26, .2, .18], '#a8a494')
   for (let i = 0; i < 4; i++) box(g, [.56, 1.405 + i * .038, -1.507], [.22, .008, .004], '#4a4a42')
+  said('lane-rice-hanging')
   // A dark lantern box with a pale label hangs low in the middle of the goods.
   box(g, [.78, 1.62, -.46], [.14, .18, .1], '#5a5446')
   box(g, [.78, 1.63, -.408], [.11, .12, .004], '#2a261e')
@@ -467,6 +481,7 @@ export function riceStore(): Shop {
   carrierBag.position.set(.3, 1.56, -.46)
   rod(g, [.3, 1.68, -.46], [.32, 2.02, -.7], .002, iron, 3)
   bag(g, .66, 1.3, -.45, .11, .3, '#dcd8c8', 640)
+  said('lane-rice-goods')
   // Wet litter and seepage down the passage floor, and a drain hose along the left case.
   for (let i = 0; i < 46; i++) {
     const q = random(i + 2400)
@@ -507,6 +522,7 @@ export function riceStore(): Shop {
     for (const e of [-.235, .235]) box(g, [x + e, h * .6, z + .05], [.05, .62, .002], '#8a4030')
     box(g, [x, h + .15, z + .05], [.2, .1, .004], '#8a4030')
   }
+  said('lane-rice-passage')
   overhead(g)
   glare(g, .66, 2.02, -.86, .6, .85)
   glare(g, 1.05, 2.4, -.46, 1.2, .55)

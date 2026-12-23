@@ -3943,6 +3943,13 @@
  {
   "id": "shop-salon-front",
   "title": "Salon front",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Wing On Faat Long. Wing On Hair Salon. Wing On means lasting peace.",
+   "yue": "永安髮廊。",
+   "tl": "Wing On Faat Long. Wing On Hair Salon. Ang ibig sabihin ng Wing On ay kapayapaang panghabambuhay.",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -10044,6 +10051,33 @@
     "yue": "幅牆污糟晒，地下有好多麵粉。水喉喺牆邊，去到我腰咁高。",
     "tl": "Puno ng mantsa ang mga pader at magaspang sa harina ang sahig. May mga tubo sa pader, mga kasintaas ng baywang ko.",
     "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-noodle-fuk",
+  "title": "Lucky paper",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "One word. Fuk. Good fortune.",
+   "yue": "一個字：「福」。",
+   "tl": "Isang salita. Fuk. Suwerte.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A red square of paper with one gold word, pasted on the workshop wall.",
+    "yue": "一張四方紅紙，上面一個金字，貼喺工場牆度。",
+    "tl": "Parisukat na pulang papel na may isang gintong salita, idinikit sa pader ng pagawaan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "At New Year people paste this word on doors, walls and rice bins. It stays up all year, getting paler.",
+    "yue": "過年嗰陣，啲人會將「福」字貼喺門口、牆上同米缸度，一貼就貼足成年，啲色慢慢褪。",
+    "tl": "Tuwing Bagong Taon, idinidikit ang salitang ito sa mga pinto, pader at lalagyan ng bigas. Buong taon itong nakadikit habang kumukupas.",
+    "source": "Chinese custom"
    }
   ]
  },

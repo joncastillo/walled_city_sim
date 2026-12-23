@@ -10,7 +10,8 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D) {
   const narration = documentary(document.querySelector('main')!)
   const photos = locationPhotos(narration.stop)
   const references = ({id, references}: Subject) => references?.length ? [...references, ...photosFor(id)] : photosFor(id)
-  const nearby = nearbyObjects(scene, camera, mei, s => !!(s.id && narration.near(s.id)) || references(s).some(photos.has))
+  const nearby = nearbyObjects(scene, camera, mei, s => !!(s.id && narration.near(s.id)) || references(s).some(photos.has), 2.3,
+    s => !!(s.id && narration.reads(s.id)))
   let delay = 0
   return {
     narration, intersections: nearby.intersections,

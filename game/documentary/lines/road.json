@@ -1345,6 +1345,287 @@
   ]
  },
  {
+  "id": "road-sign-yeung-dentist",
+  "title": "Yeung Wing Kwong Dentist",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Yeung Wing Kwong, dentist.",
+   "yue": "楊永光牙科。",
+   "tl": "Yeung Wing Kwong, dentista.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two boards for one dentist: a tall one to be seen along the road and a wide one lower down.",
+    "yue": "同一個牙醫掛兩塊招牌：一塊直嘅俾成條街望到，一塊橫嘅掛低啲。",
+    "tl": "Dalawang karatula para sa iisang dentista: isang mataas na tanaw sa buong kalsada at isang malapad na mas mababa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The row of dentists faces Tung Tau Tsuen Road, so patients from outside never need to go into the City itself.",
+    "yue": "成排牙醫都向住東頭村道，街外嘅病人唔使行入城寨入面都搵到。",
+    "tl": "Nakaharap sa Tung Tau Tsuen Road ang hanay ng mga dentista, kaya hindi na kailangang pumasok sa City ang mga pasyenteng taga-labas.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-hui-dentist",
+  "title": "Hui Chi Cheong Dentist",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Hui Chi Cheong, dentist.",
+   "yue": "許熾昌牙科。",
+   "tl": "Hui Chi Cheong, dentista.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The wide board reads from right to left, the old way. The tall one reads from the top down.",
+    "yue": "橫嗰塊招牌係由右讀去左，舊式寫法。直嗰塊就由上讀落下。",
+    "tl": "Binabasa mula kanan pakaliwa ang malapad na karatula, sa lumang paraan. Mula itaas pababa naman ang mataas.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I learned to read from these boards. That is why I can write dentist and not much else.",
+    "yue": "我係睇住呢啲招牌學識字嘅，所以我識寫「牙科」，其他就唔多識。",
+    "tl": "Sa mga karatulang ito ako natutong bumasa. Kaya kaya kong isulat ang dentista at kaunti pang iba.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-yeung-store",
+  "title": "Yeung Tai Cheong Store",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Yeung Tai Cheong si do. Yeung Tai Cheong Store. Si do is how Cantonese says the English word store.",
+   "yue": "楊泰昌士多。",
+   "tl": "Yeung Tai Cheong si do. Tindahang Yeung Tai Cheong. Si do ang bigkas ng Cantonese sa salitang Ingles na store.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A si do sells soft drinks, cigarettes, sweets and whatever else fits on the shelves.",
+    "yue": "士多賣汽水、香煙、糖果，總之個架擺得落嘅都有得賣。",
+    "tl": "Nagbebenta ang si do ng softdrinks, sigarilyo, kendi at anumang kasya sa mga istante.",
+    "source": "Hong Kong custom"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-couple",
+  "title": "Husband and wife sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says fu fu, dei haa. Husband and wife, ground floor.",
+   "yue": "夫婦，地下。",
+   "tl": "Ang nakasulat ay fu fu, dei haa. Mag-asawa, sa silong.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A narrow red board with four words: a husband and wife who work on the ground floor. It does not say at what.",
+    "yue": "一塊窄窄嘅紅招牌，寫住四個字：喺地下開工嗰對夫婦。冇寫佢哋做邊行。",
+    "tl": "Makitid na pulang karatula na may apat na salita: mag-asawang nagtatrabaho sa silong. Hindi sinasabi kung ano ang trabaho.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-clinic",
+  "title": "Clinic sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Can so. Clinic.",
+   "yue": "診所。",
+   "tl": "Can so. Klinika.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A red board with two pale gold words. It does not say whose clinic. On this road it does not need to.",
+    "yue": "紅底淺金字，得兩個字，冇寫係邊個嘅診所。喺呢條街，唔使寫。",
+    "tl": "Pulang karatula na may dalawang maputlang gintong salita. Hindi sinasabi kung kaninong klinika. Sa kalsadang ito, hindi na kailangan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-clinic-general",
+  "title": "General clinic sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Clinic. Medicine and surgery. Women's medicine.",
+   "yue": "診所。內外科，婦科。",
+   "tl": "Klinika. Medisina at operasyon. Medisina para sa kababaihan.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Doctors with papers from China could not practise in Hong Kong. Inside the City nobody checked, and the fees were low.",
+    "yue": "喺大陸攞牌嘅醫生，香港唔俾佢哋執業。城寨入面冇人查，收費又平。",
+    "tl": "Hindi puwedeng manggamot sa Hong Kong ang mga doktor na may papeles mula sa China. Sa loob ng City, walang nagsusuri, at mura ang singil.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-ice-room",
+  "title": "Ice room sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Hei seoi, bing sat. Soft drinks. Ice room.",
+   "yue": "汽水，冰室。",
+   "tl": "Hei seoi, bing sat. Softdrinks. Ice room.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "An ice room is a small cafe for cold drinks, red bean ice and toast. It was the cool place to sit before homes had fridges.",
+    "yue": "冰室係一間細細嘅餐室，賣凍飲、紅豆冰同多士。以前屋企未有雪櫃，啲人就去冰室嘆吓涼。",
+    "tl": "Ang ice room ay maliit na kapihan para sa malalamig na inumin, red bean ice at tostadong tinapay. Doon nagpapalamig ang mga tao noong wala pang ref sa mga bahay.",
+    "source": "Wikipedia, Bing sutt"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Red bean ice is my favourite. I eat the beans first so nobody can ask for a share.",
+    "yue": "我最鍾意食紅豆冰。我會食咗啲紅豆先，咁就冇人可以問我分。",
+    "tl": "Paborito ko ang red bean ice. Inuuna ko ang beans para walang makahingi.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-doctor-chan",
+  "title": "Doctor Chan sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Sai ji Can. Western doctor Chan.",
+   "yue": "西醫陳。",
+   "tl": "Sai ji Can. Doktor Chan, medisinang Kanluranin.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Western doctor means pills and injections. The other kind, a Chinese doctor, gives you herbs to boil.",
+    "yue": "西醫即係食藥丸同打針。另一種係中醫，會執中藥俾你返去煲。",
+    "tl": "Ang doktor na Kanluranin ay para sa tableta at iniksiyon. Ang isa pang uri, ang doktor na Tsino, ay nagbibigay ng halamang gamot na pakukuluan.",
+    "source": "Hong Kong custom"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-chan-wing-lan",
+  "title": "Doctor Chan Wing Lan board",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Sai ji Can Wing Laan. Western doctor Chan Wing Lan.",
+   "yue": "西醫陳詠蘭。",
+   "tl": "Sai ji Can Wing Laan. Doktor Chan Wing Lan, medisinang Kanluranin.",
+   "source": "view; translated from the lettering drawn on it"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A long pale board with five brushed characters, fixed high on the front of the City.",
+    "yue": "一塊長長嘅淺色招牌，上面五個毛筆字，高高咁掛喺城寨外牆。",
+    "tl": "Mahabang maputlang karatula na may limang titik na ipininta ng brotsa, nakakabit nang mataas sa harapan ng City.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-chinese-clinic",
+  "title": "Chinese medicine clinic sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Zung ji can so. Chinese medicine clinic.",
+   "yue": "中醫診所。",
+   "tl": "Zung ji can so. Klinika ng medisinang Tsino.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A Chinese doctor feels the pulse at both wrists and looks at your tongue before he writes anything down.",
+    "yue": "中醫會幫你兩隻手把脈，再睇吓條脷，然後先至落筆開藥。",
+    "tl": "Dinadama ng doktor na Tsino ang pulso sa dalawang kamay at tinitingnan ang dila bago siya sumulat ng reseta.",
+    "source": "Hong Kong custom"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-yuet-sai",
+  "title": "Cantonese and Western sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Jyut, sai. Cantonese and Western.",
+   "yue": "粵、西。",
+   "tl": "Jyut, sai. Cantonese at Kanluranin.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two big words on a wide board: Cantonese and Western. It does not say whether that means the food or the medicine.",
+    "yue": "一塊闊招牌上面兩個大字：粵、西。冇講係指食嘅定係指醫嘅。",
+    "tl": "Dalawang malaking salita sa malapad na karatula: Cantonese at Kanluranin. Hindi sinasabi kung pagkain o gamot ang tinutukoy.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-dentist",
+  "title": "Dentist sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Ngaa fo. Dentist.",
+   "yue": "牙科。",
+   "tl": "Ngaa fo. Dentista.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Dentists crowd this edge of the City. Most trained in China and have no Hong Kong licence.",
+    "yue": "城寨呢邊開滿牙醫，大部分都係喺大陸學師，冇香港牌照。",
+    "tl": "Siksikan ang mga dentista sa gilid na ito ng City. Karamihan ay nag-aral sa China at walang lisensiya sa Hong Kong.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-pharmacy",
+  "title": "Pharmacy sign",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Daai joek fong. Big medicine shop.",
+   "yue": "大藥房。",
+   "tl": "Daai joek fong. Malaking botika.",
+   "source": "City of Darkness (Girard and Lambot, 1993), p. 178; translated from the sign"
+  },
+  "lines": [
+   {
+    "expression": "fond and playful",
+    "en": "Every pharmacy here calls itself big. I have never seen a sign for a small one.",
+    "yue": "呢度間間藥房都話自己係「大」藥房。我未見過有招牌寫細藥房。",
+    "tl": "Lahat ng botika rito, malaki raw. Wala pa akong nakitang karatula ng maliit na botika.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "road-bus",
   "title": "Double-decker bus",
   "read": {
@@ -6534,6 +6815,74 @@
     "es": "El gobierno dice que todas estas se van a tirar. Yo le doy unos golpecitos a una para pedirle perdón.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
+   }
+  ]
+ },
+ {
+  "id": "home-landing-writing",
+  "title": "Red writing on the landing",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Rooftop. Please do not pile things here. Third floor, clothes mended. And a telephone number.",
+   "yue": "天台。請勿堆物。三樓補衣。仲有個電話號碼。",
+   "tl": "Bubungan. Pakiusap, huwag magtambak ng gamit. Ikatlong palapag, nagtatagpi ng damit. At isang numero ng telepono.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Red words brushed straight on the wall by hand, some bigger than others.",
+    "yue": "啲紅字係用掃直接寫上幅牆度，有啲大有啲細。",
+    "tl": "Mga pulang salitang ipininta ng kamay sa mismong pader, may malaki at may maliit.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A stair wall is the cheapest notice board. An advert and an order can share the same tin of paint.",
+    "yue": "樓梯幅牆就係最平嘅告示板。廣告同警告都可以用同一罐油。",
+    "tl": "Pader ng hagdan ang pinakamurang paskilan. Puwedeng iisang lata ng pintura ang gamit ng anunsiyo at ng utos.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The mending lady on the third floor did not pay for a sign. She paid for a brush.",
+    "yue": "三樓補衫嗰個姨姨冇俾錢整招牌，佢淨係買咗枝掃。",
+    "tl": "Hindi nagbayad ng karatula ang mananahi sa ikatlong palapag. Brotsa ang binili niya.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "home-well-notice",
+  "title": "Notice about the light well",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Notice to all residents. Third floor and above, do not throw rubbish into the light well, or the drains will block and stink. Signed, the building committee.",
+   "yue": "各住戶注意事項：三樓以上住戶請勿亂拋垃圾入天井內，以免渠道淤塞發臭。違者自負一切責任。樓宇管理委員會啟。",
+   "tl": "Paunawa sa lahat ng nakatira. Mula ikatlong palapag pataas, huwag magtapon ng basura sa siwang ng liwanag, para hindi bumara at bumaho ang kanal. Lagda, ang komite ng gusali.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A printed notice on the stair, yellowed and still easy to read.",
+    "yue": "樓梯度貼住張印刷通告，黃咗，不過仲睇得好清楚。",
+    "tl": "Nakalimbag na paunawa sa hagdan, nanilaw na pero madali pa ring basahin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In the City's old temple yard a wire net was stretched overhead to catch the rubbish thrown from the flats above.",
+    "yue": "城寨入面間舊廟個院仔，頭頂要拉張鐵絲網，接住樓上掉落嚟嘅垃圾。",
+    "tl": "Sa bakuran ng lumang templo sa City, may lambat na alambreng nakaunat sa itaas para saluhin ang basurang itinatapon mula sa mga bahay sa taas.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It says offenders bear all responsibility. Nobody knows what that means, so everybody is a bit careful.",
+    "yue": "通告話「違者自負一切責任」。冇人知即係點，所以個個都小心少少。",
+    "tl": "Sabi nito, pananagutan ng lalabag ang lahat. Walang nakakaalam kung ano iyon, kaya medyo nag-iingat ang lahat.",
+    "source": "story; Mei is fictional"
    }
   ]
  },
