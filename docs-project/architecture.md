@@ -149,6 +149,11 @@ A phone closes a page that grows too large and shows no error. After a build,
 `node tools-project/measure-phone-memory.mjs` reports the page's memory while the
 phone profile loads and what holds it afterwards. On 2026-12-23 the page peaked
 at 1,627 MB and settled at 1,508 MB. Do not let a change raise these.
+By 2026-12-24 new scenery had raised them to 2,578 MB and 2,014 MB, and an
+iPhone 14 no longer loaded the game. The cloth motion kept a full copy of a
+mesh's points for every separate strand; one copy for each mesh took the settled
+figure to 1,766 MB. The peak, about 2,400 MB, comes while the whole street is
+built and grouped in one go, and is still too high for that phone.
 The game frees the Building 1 model files once the building stands
 (`releaseB1Parts`), so a part must be placed while the street is built.
 
