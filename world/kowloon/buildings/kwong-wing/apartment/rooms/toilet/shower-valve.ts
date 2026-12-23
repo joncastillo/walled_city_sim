@@ -58,6 +58,6 @@ function enamel() {
       }
     }
   })
-  green = new T.MeshPhongMaterial({ map, specular: '#738c7c', shininess: 29 })
+  green = new T.MeshPhongMaterial({ map, specular: '#738c7c', shininess: 18 })
   return green
 }
