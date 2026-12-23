@@ -78,6 +78,11 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
       const drain = .11-length/2
       rod(face,[drain,.04,.065],[drain,lot.height,.065],.052,metal,7)
       for (const part of face.children) tag(part,'road-passage-windows')
+      // Slab edges stand out at every floor, so the height of the wall can be counted.
+      for (let y = 2.55; y < lot.height - .4; y += 2.74) {
+        tag(box(face, [0, y, .045], [length - .02, .11, .09], '#8f887a'), 'road-passage-upper-walls')
+        tag(box(face, [0, y - .065, .08], [length - .02, .022, .022], '#6f685c'), 'road-passage-upper-walls')
+      }
       // Ground level: a cement plinth between the shutters and a lamp at every other bay.
       for (let j = 0; j <= count; j++) {
         const from = j ? (j - .5) * span - length / 2 + .8 : -length / 2

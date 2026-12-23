@@ -60,6 +60,9 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
       about(g, 'road-passage-riser', () => { passageRiser(g, x, s, z-.84, height+2.6, iron, run*40+i*2+(s+1)/2) })
     }
   }
+  // Slab edges stand out at every upper floor.
+  for (const s of [-1, 1]) for (let floor=1; floor<9 + ((run*2+s+3)%5); floor++)
+    about(g, 'road-passage-upper-walls', () => { box(g, [s*(half-.045), 2.84+floor*2.7, -length/2], [.09, .11, length-.04], '#8f887a') })
   for (let z=-1.1; z>-length; z-=3.45)
     about(g, 'road-passage-crossbar', () => { box(g,[0,2.524,z],[half*2,.056,.058],iron) })
 }
