@@ -11,7 +11,9 @@ common.reset()
 rnd = random.Random(22)
 # Surface materials carry only a name; brothel-finish.ts gives them the project's scanned maps (public/surfaces), so
 # no picture travels in the GLB. SPAN is the width in metres one copy of each scan covers: the UVs are divided by it.
-SPAN = dict(wall=1.8, cwall=2.2, floor=2.26, cfloor=1.4, ceil=2.4, cceil=2.4, door=1.8, paint=1.8, cpaint=1.8, glass=.6, cloth=.3)
+# Joinery and ironmongery are 'library' materials instead (components/architecture/b1-parts/materials.ts): a colour,
+# and UVs in metres with u along each piece.
+SPAN = dict(door=1.8, paint=1.8, cpaint=1.8, wall=1.8, cwall=2.2, floor=2.26, cfloor=1.4, ceil=2.4, cceil=2.4, glass=.6, cloth=.3)
 
 
 def tex(name):
@@ -19,7 +21,13 @@ def tex(name):
 
 
 def span(finish):
-    return SPAN.get(finish.name[4:], .6)
+    return SPAN.get(finish.name[4:], 1.0)
+
+
+def library(name, color, rough=.6, metal=0.0):
+    m = common.material('sh2-' + name, color, rough, metal)
+    m['library'] = 1
+    return m
 
 
 wall, cwall = tex('wall'), tex('cwall')
@@ -27,10 +35,10 @@ floor, cfloor = tex('floor'), tex('cfloor')
 ceil, cceil = tex('ceil'), tex('cceil')
 door, paint, cpaint = tex('door'), tex('paint'), tex('cpaint')
 glass, cloth = tex('glass'), tex('cloth')
-steel = common.material('sh2-steel', '#6f6a60', .4, .75)
-brass = common.material('sh2-brass', '#8c7038', .34, .8)
-iron = common.material('sh2-iron', '#4a2e22', .62, .5)
-pipe = common.material('sh2-conduit', '#7a786c', .55, .3)
+steel = library('steel', '#77736a', .5, .6)
+brass = library('brass', '#97793c', .45, .7)
+iron = library('rust', '#54372a', .8, .3)
+pipe = library('tin', '#7f7d70', .6, .3)
 bakelite = common.material('sh2-switch', '#c2b99c', .5)
 stone = common.material('sh2-sill', '#7d786c', .85)
 dark = common.material('sh2-gap', '#1c130c', .9)
@@ -267,7 +275,8 @@ def casement_window(along, a0, a1, sill, head, face_at, out, finish, curtain, li
             for i in range(n + 1):
                 t, k = i / n, j / 8
                 x = a0 + .03 + t * (w - .06) * (1 - .03 * k)
-                fold = .026 * math.sin(t * 36 + math.sin(t * 9) * 2.2 + k * 1.3) * (.3 + .7 * k ** .6) + .003 * math.sin(t * 91 + k * 5)
+                fold = (.026 * math.sin(t * 36 + math.sin(t * 9) * 2.2 + math.sin(t * 23 + k * 2) * 1.4 + k * 1.3)
+                        * (.65 + .35 * math.sin(t * 13 + 2 + k)) * (.3 + .7 * k ** .6) + .005 * math.sin(t * 91 + k * 5) * math.sin(t * 29))
                 sag = (.02 * math.sin(t * 17) + .012 * math.sin(t * 37 + 1)) * k + .016 * math.sin(t * math.pi * 7) ** 2 * (1 - k)
                 verts.append(at(x, up - (up - low) * k - sag, -.03 + fold))
         flip = (along == 'x') == (out > 0)

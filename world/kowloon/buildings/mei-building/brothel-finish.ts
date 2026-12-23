@@ -6,6 +6,7 @@ import * as T from 'three'
 import { b1Part } from '../../../../components/architecture/b1-parts'
 import { scan } from '../../../../materials/scans'
 import type { ScanId } from '../../../../materials/scan-catalog'
+import { reliefLight } from './clinic-walls'
 import { floorY } from './plan'
 
 export const shell2fParts = ['wall-north', 'wall-south', 'wall-west', 'wall-east', 'floor', 'ceiling', 'window-east',
@@ -34,18 +35,16 @@ const looks: Record<string, Look> = {
   cfloor: { scan: 'concrete_floor_worn_001', mean: .093, color: '#85857a', contrast: 2.6, rough: .8, relief: 2.5, pocks: .4, edge: 1, mottle: .45 },
   ceil: { scan: crumble, mean: .45, color: '#b7a78a', contrast: .35, relief: .7, pocks: .25, fill: .08, edge: .6, mottle: .6, smoke: .5 },
   cceil: { scan: crumble, mean: .45, color: '#9b988a', contrast: .45, relief: 1, pocks: .25, edge: .6, mottle: .5 },
-  door: { scan: planks, mean: .084, color: '#6e2f29', contrast: .65, rough: .55, relief: 1, edge: .8, mottle: .6 },
-  paint: { scan: planks, mean: .084, color: '#672a26', contrast: .5, rough: .55, relief: 1, fill: .08, mottle: .5 },
-  cpaint: { scan: planks, mean: .084, color: '#557868', contrast: .8, rough: .6, relief: 1, mottle: .6 },
+  door: { scan: planks, mean: .084, color: '#6e2f29', contrast: .75, rough: .55, relief: 1.3, edge: .8, mottle: .7, pocks: .3, fill: .08 },
+  // Frames, casings and skirting: the same old gloss over timber, brushed, chipped and grimed by hands.
+  paint: { scan: planks, mean: .084, color: '#672a26', contrast: .6, rough: .6, relief: 1.2, edge: .8, mottle: .7, pocks: .5, fill: .09 },
+  cpaint: { scan: planks, mean: .084, color: '#557868', contrast: .65, rough: .65, relief: 1.2, edge: .8, mottle: .65, pocks: .5 },
 }
 
-// Ironmongery, switches, stone and shadow gaps: scans too, so nothing is one flat colour up close.
-const rust = 'rusty_metal_02', plaster = 'plastered_wall', concrete = 'concrete_floor_worn_001'
+// Switches, stone and shadow gaps: scans too, so nothing is one flat colour up close. Joinery and ironmongery come
+// from the shared part library (components/architecture/b1-parts/materials.ts).
+const plaster = 'plastered_wall', concrete = 'concrete_floor_worn_001'
 Object.assign(looks, {
-  steel: { scan: rust, mean: .31, color: '#77736a', contrast: .7, rough: .55 },
-  brass: { scan: rust, mean: .31, color: '#97793c', contrast: .8, rough: .45 },
-  iron: { scan: rust, mean: .31, color: '#54372a', rough: .8 },
-  conduit: { scan: rust, mean: .31, color: '#7f7d70', contrast: .45, rough: .65 },
   switch: { scan: plaster, mean: .4, color: '#c2b99c', contrast: 2.5, rough: .5 },
   sill: { scan: concrete, mean: .093, color: '#817c70', contrast: 3, fill: .08 },
   gap: { scan: concrete, mean: .093, color: '#241a12', contrast: 3 },
@@ -79,15 +78,18 @@ function scanned(name: string, look: Look) {
         vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
         return mix(mix(shHash(i), shHash(i + vec2(1, 0)), f.x), mix(shHash(i + vec2(0, 1)), shHash(i + 1.), f.x), f.y);
       }
-      // Ragged pits, one to a cell at most: depth 0 to 1.
+      // Chips, one to a cell at most: a ragged, stretched outline, a flat floor 1 deep and a lip of paint (below 0)
+      // standing round it.
       float shPit(vec2 p, float cell, float share) {
         vec2 q = p / cell, i = floor(q), f = fract(q) - .5;
         float pick = shHash(i + 7.3);
         if (pick > share) return 0.;
-        float r = .1 + .3 * shHash(i + 3.1) * shHash(i + 9.7);
-        vec2 at = f - (vec2(shHash(i), shHash(i + 1.7)) - .5) * (1. - 2. * r);
-        r *= .7 + .6 * shNoise(p * 260.);
-        return smoothstep(1., .25, length(at) / r);
+        float r = .09 + .17 * shHash(i + 3.1), turn = 6.28 * shHash(i + 5.9);
+        vec2 at = f - (vec2(shHash(i), shHash(i + 1.7)) - .5) * .3;
+        at = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * at * vec2(1., 1.5 + shHash(i + 2.2));
+        at += (vec2(shNoise(p * 55.), shNoise(p * 55. + 5.)) - .5) * r * 2. + (shNoise(p * 170.) - .5) * r * .7;
+        float d = length(at) / r;
+        return smoothstep(1.04, .84, d) * (.75 + .25 * shNoise(p * 310.)) - .3 * smoothstep(.98, 1.08, d) * smoothstep(1.4, 1.1, d);
       }
       // The grout lines of dirty_tiles, ten tiles across the picture: 1 in the joint, 0 on the tile.
       float shGrout(vec2 uv) {
@@ -95,8 +97,8 @@ function scanned(name: string, look: Look) {
         return 1. - smoothstep(.0025, .0065, min(d.x, d.y) + (shNoise(uv * 700.) - .5) * .0025);
       }
       float shDepth(vec2 p, float cloud) {
-        return max(max(shPit(p, .085, ${(.07 * pocks).toFixed(3)}) * (.6 + .4 * cloud), shPit(p + 4.2, .031, ${(.05 * pocks).toFixed(3)})),
-          shPit(p + 9.6, .21, ${(.09 * pocks).toFixed(3)}));
+        return clamp(shPit(p, .13, ${(.11 * pocks).toFixed(3)}) * (.7 + .3 * cloud) + shPit(p + 4.2, .047, ${(.022 * pocks).toFixed(3)})
+          + shPit(p + 9.6, .29, ${(.14 * pocks).toFixed(3)}), -.3, 1.);
       }
       ` + shader.fragmentShader
       .replace('#include <map_fragment>', `
@@ -113,7 +115,10 @@ function scanned(name: string, look: Look) {
         ${render ? `finish = mix(finish, ${vec(render)} * 1.25, 1. - smoothstep(.03, .09, pigment.r - pigment.g));` : ''}
         finish *= tone * (.86 + .28 * cloud);
         finish = mix(finish, ${vec('#8d7d66')} * (.6 + .8 * shNoise(metres * 300.)), smoothstep(.05, .35, pit) * .85);
-        finish *= 1. - .35 * smoothstep(.5, 1., pit);
+        finish *= (1. - .22 * smoothstep(.5, 1., pit)) * (1. + .7 * max(0., -pit));
+        // Brush marks in the paint, along the run, and uneven fading a hand or two across.
+        float brush = shNoise(metres * vec2(9., 240.) + shNoise(metres * 4.) * 3.), wash = shNoise(metres * 4.3 + 21.) * .6 + shNoise(metres * 17.) * .4;
+        finish *= (.91 + .18 * brush) * mix(vec3(.86, .84, .8), vec3(1.14, 1.12, 1.12), smoothstep(.25, .75, wash));
         finish *= clamp(1. + .9 * (shDepth(metres + vec2(0., .005), cloud) - shDepth(metres - vec2(0., .005), cloud)), .45, 1.5);
         ${peel ? `{
           vec3 over = texture2D(map, vMapUv + vec2(0., .0025)).rgb, under = texture2D(map, vMapUv - vec2(0., .0025)).rgb;
@@ -131,6 +136,8 @@ function scanned(name: string, look: Look) {
         finish = mix(finish, finish * vec3(.66, .55, .38), ${smoke.toFixed(2)} * smoothstep(1.9, 2.55, high));
         diffuseColor.rgb = finish;
       `)
+      // Soft light ignores a normal map; the clinic's chunk puts the tilt back.
+      .replace('#include <lights_fragment_maps>', reliefLight)
       // A little of the surface's own colour, rose in the brothel.
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .5, .55) * ${fill.toFixed(3)};`)
@@ -186,8 +193,8 @@ function flowered() {
 
 // Frosted panes: pressed ripples that catch the lamps, a dim uneven glow from outside, run marks and grime.
 function frosted() {
-  const m = new T.MeshStandardMaterial({ color: '#6f8580', roughness: .12, normalMap: scan(plaster).normalMap,
-    normalScale: new T.Vector2(2.5, 2.5) })
+  const m = new T.MeshStandardMaterial({ color: '#6f8580', roughness: .07, normalMap: scan(plaster).normalMap,
+    normalScale: new T.Vector2(.9, .9) })
   m.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 paneAt;\n' + shader.vertexShader.replace('#include <project_vertex>',
       `#include <project_vertex>
@@ -197,13 +204,18 @@ function frosted() {
       float gNoise(vec2 p) {
         vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
         return mix(mix(gHash(i), gHash(i + vec2(1, 0)), f.x), mix(gHash(i + vec2(0, 1)), gHash(i + 1.), f.x), f.y);
+      }
+      // Octaves turned against each other so the lattice never shows.
+      float gSoft(vec2 p) {
+        mat2 turn = mat2(.8, -.6, .6, .8);
+        return gNoise(turn * p) * .55 + gNoise(turn * turn * p * 2.1 + 7.) * .3 + gNoise(turn * turn * turn * p * 4.3 + 13.) * .15;
       }\n` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec2 pane = vec2(paneAt.x + paneAt.z, paneAt.y);
-        float sky = gNoise(pane * 3.) * .7 + gNoise(pane * 11.) * .3, ripple = gNoise(pane * 140.);
+        float sky = gSoft(pane * 3.2), ripple = gSoft(pane * 55.);
         float run = smoothstep(.55, .8, gNoise(vec2(pane.x * 45., pane.y * 3.)));
-        float dirt = smoothstep(.45, .8, gNoise(pane * 8.) * .6 + gNoise(pane * 30.) * .4);
+        float dirt = smoothstep(.45, .8, gSoft(pane * 8.));
         diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), dirt * .8);
-        totalEmissiveRadiance += vec3(.05, .085, .095) * (.35 + 1.3 * sky) * (.8 + .4 * ripple) * (1. - .45 * dirt) * (1. - .3 * run);`)
+        totalEmissiveRadiance += vec3(.05, .085, .095) * (.35 + 1.3 * sky) * (.88 + .24 * ripple) * (1. - .45 * dirt) * (1. - .3 * run);`)
   }
   m.customProgramCacheKey = () => 'sh2-glass'
   return m
@@ -217,9 +229,6 @@ function finishes() {
   made.set('sh2-cloth', new T.MeshStandardMaterial({ map: cotton, normalMap: scan('plastered_wall').normalMap, roughness: .95, side: T.DoubleSide,
     emissive: '#6a5055', emissiveMap: cotton }))
   made.set('sh2-glass', frosted())
-  // Metal takes some shine, as the plain finishes did.
-  for (const [name, metalness] of [['steel', .55], ['brass', .7], ['iron', .3], ['conduit', .25]] as const)
-    (made.get('sh2-' + name) as T.MeshStandardMaterial).metalness = metalness
   return made
 }
 
