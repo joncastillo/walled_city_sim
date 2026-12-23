@@ -20,7 +20,11 @@ The pictures in painted/ are fictional surfaces made with a local Krea 2 model. 
 
 ## Shop fittings
 
-The `painted-rosewood` and `painted-oldbrass` colour maps in materials/painted are fictional surfaces painted with P-H3-Image from text (seed 1 of three). They are not evidence.
+These colour maps in materials/painted are fictional surfaces painted with P-H3-Image from text, the best of three seeds: castiron, granite, greyboard, hessian, ledgercloth, magcovers (three invented portraits in one strip), manila, mouldplastic, mugenamel, newsprint, oilstain, oldbrass, orangepeel, pageedges, pinkplaster, polythene, redpaper, rosewood, sweetwrap, tinart, tinplate and zinc.
+
+`painted-soapbox` is seed 1 of a supplied, previously unused picture of an invented washing powder box. Its garbled small print was painted out and reset in Noto Sans CJK.
+
+None of these are evidence.
 
 ## Sign lettering
 
