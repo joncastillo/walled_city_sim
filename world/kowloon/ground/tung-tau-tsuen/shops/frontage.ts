@@ -115,8 +115,7 @@ export function frontage(g: T.Group) {
         about(g, 'road-roof-aerial', () => { rod(g, [x + 0.48, roof, face + 0.44], [x + 0.48, roof + 1.18, face + 0.44], 0.027, metal)
         rod(g, [x - 0.13, roof + 1.16, face + 0.44], [x + 1.06, roof + 1.16, face + 0.44], 0.018, metal) })
       }
-      about(g, 'road-drainpipe', () => { rod(g, [x + bayWidth * 0.47, 0.14, face - 0.04], [x + bayWidth * 0.47, beam + 4.4, face - 0.04],
-        0.036, metal) })
+      about(g, 'road-drainpipe', () => { downpipe(g, x + bayWidth * 0.47, beam + 4.4, face - 0.042, i) })
       if (bay < 4) {
         // Slung above the fan cage where it stands, so the line does not cross its front.
         const lift = i >= 6 && i <= 8 ? .8 : 0
@@ -344,4 +343,23 @@ function shutterFittings(g: T.Group, x: number, z: number, w: number, steel: T.M
   paper.position.set(x - .42 + (i % 3) * .35, 1.45, face - .017)
   paper.rotation.set(0, Math.PI, (i % 2 ? 1 : -1) * .025)
   g.add(paper)
+}
+
+// Cast lengths socketed into each other, eared to the wall, from a hopper head down to a shoe over the pavement.
+function downpipe(g: T.Group, x: number, top: number, z: number, i: number) {
+  const iron = aged(['#5e5849', '#52605a', '#6a5446'][i % 3]), dark = aged('#423c32')
+  rod(g, [x, .24, z], [x, top, z], .034, iron, 14)
+  for (let y = .55; y < top - .3; y += 1.22) {
+    rod(g, [x, y, z], [x, y + .12, z], .044, iron, 14)
+    rod(g, [x, y + .11, z], [x, y + .135, z], .049, dark, 14)
+    // Two ears nailed back to the render below each socket.
+    box(g, [x, y + .03, z + .024], [.15, .034, .014], dark)
+    for (const s of [-1, 1]) rod(g, [x + s * .06, y + .03, z + .02], [x + s * .06, y + .03, z + .006], .009, dark, 6)
+  }
+  wire(g, [[x, .26, z], [x, .17, z - .012], [x, .12, z - .07], [x, .1, z - .12]], .033, iron)
+  rod(g, [x, top - .02, z], [x, top + .05, z], .048, iron, 14)
+  box(g, [x, top + .14, z - .012], [.17, .18, .108], iron)
+  box(g, [x, top + .24, z - .014], [.2, .028, .13], dark)
+  // The stain where it has leaked for years.
+  box(g, [x - .006, .07, z + .0405], [.13, .14, .002], '#35342a')
 }
