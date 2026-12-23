@@ -3,8 +3,10 @@
 // (public/references/study-6.jpg, photo U15), and the medicine stock is inferred from the family's trade.
 // Every mesh stays out of the floor's light bake, which is matched by mesh count.
 import * as T from 'three'
-import { fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
+import { fbm, hash, mix, sheet, smooth } from './rooms/meis-home/surfaces'
 import { b1Part } from '../../../../components/architecture/b1-parts'
+import { texturise } from '../../../../components/architecture/b1-parts/materials'
+import { wallFinish } from './clinic-walls'
 import { tag } from '../../../../engine/tag'
 import { add, flat, jar, slab, turned } from '../../../../components/household/acupuncture-things'
 import { bakedMap, pbrFinish } from '../../../../materials/pbr/maps'
@@ -38,7 +40,7 @@ const dressed = new Map<T.Material, T.Material>()
 function dress(material: T.MeshStandardMaterial) {
   if (material.name === 'acu-sacking') return pbrFinish(jute, 'prop-jute-sack', { color: '#c9b898', normal: 1.3, key: 'stock', envMapIntensity: .15, vertexColors: true })
   const relief = reliefs[material.name]
-  if (!relief) return material
+  if (!relief || material.userData.textured) return material
   if (!dressed.has(material)) {
     const made = material.clone(), [normal, rough, strength] = relief()
     Object.assign(made, { normalMap: normal, roughnessMap: rough, roughness: 1, normalScale: new T.Vector2(strength, strength) })
@@ -69,16 +71,16 @@ export type AcupuncturistShell = {
 // in a blind comparison.
 function procedural() {
   // 3.84 m along by 2.56 m up: distemper over a faded green oil dado, rubbed at chair height and damp at the foot.
-  const wall = paint(1536, 1024, (u, v) => {
+  const wall = wallFinish((u, v) => {
     const x = u * 3.84, y = v * 2.56, grain = fbm(u, v, 240, 160, 37, 3), cloud = fbm(u, v, 9, 6, 41, 5), edge = fbm(u, v, 60, 40, 43, 4)
     const top = 1.1 + (fbm(u, v, 70, 5, 65, 3) - .5) * .035, dado = y < top
     let color = dado ? mix([84, 118, 98], [108, 138, 114], cloud) : mix([164, 158, 136], [188, 182, 158], cloud)
-    let h = .6 + (grain - .5) * .12 + (fbm(u, v, 30, 20, 45, 4) - .5) * .1, rough = dado ? .48 : .88
+    let h = .6 + (grain - .5) * .015 + (fbm(u, v, 30, 20, 45, 4) - .5) * .06, rough = dado ? .48 : .88
     const low = 1 - smooth(.35, .9, y)
     // The paint flakes off where it is damp or knocked: round the foot, under the ceiling and in a few patches.
     const patch = fbm(u, v, 7, 5, 67, 5) * .75 + fbm(u, v, 40, 27, 69, 3) * .25 + (1 - smooth(0, .55, y)) * .09 + smooth(2.2, 2.56, y) * .06
-    const under = smooth(.635, .645, patch), bare = smooth(.665, .672, patch), lip = smooth(.622, .636, patch) * (1 - under)
-    const chip = smooth(.665, .675, fbm(u, v, 34, 23, 47, 5) * .8 + edge * .2 + low * .05)
+    const under = smooth(.645, .67, patch), bare = smooth(.68, .7, patch), lip = smooth(.625, .645, patch) * (1 - under)
+    const chip = smooth(.69, .72, fbm(u, v, 34, 23, 47, 5) * .8 + edge * .2 + low * .05)
     color = mix(color, mix([150, 140, 118], [180, 170, 146], grain), chip); h -= chip * .14; rough += chip * .35
     color = mix(color, dado ? [150, 148, 112] : [176, 156, 116], under); color = mix(color, mix([128, 112, 90], [160, 144, 118], grain), bare)
     h += lip * .25 - under * .14 - bare * .16; rough += bare * .4
@@ -96,9 +98,9 @@ function procedural() {
     const line = 1 - smooth(.008, .016, Math.abs(y - 1.1 + (edge - .5) * .006))
     color = mix(color, [106, 66, 50], line * (1 - chip))
     return { color: color.map(c => c * (.94 + grain * .12 + (x % 1.9 < .5 && dado ? .012 : 0))), height: h, rough }
-  })
+  }, 3.84, 2.56, 0, 1536, .12, .3)
   // 10 cm ceramic tiles, muted buff and grey, sunk grout, chips, and a dull path walked in from the door.
-  const floor = paint(1024, 1024, (u, v) => {
+  const floor = wallFinish((u, v) => {
     const x = u * 16, y = v * 16, i = Math.floor(x), j = Math.floor(y), grain = fbm(u, v, 180, 180, 71, 3)
     const face = smooth(.03, .08, Math.min(x - i, i + 1 - x, y - j, j + 1 - y) + (fbm(u, v, 90, 90, 73, 2) - .5) * .05)
     let color = (i + j) % 2 ? mix([122, 102, 84], [142, 120, 98], hash(i, j, 79)) : mix([142, 138, 120], [164, 156, 134], hash(i, j, 83))
@@ -108,10 +110,10 @@ function procedural() {
     const crack = hash(i, j, 103) > .9 ? 1 - smooth(.004, .012, Math.abs(fbm(u, v, 14, 14, 107, 5) - .5)) : 0
     color = mix(color, [58, 48, 36], crack)
     color = mix([66, 56, 42], color, face)
-    return { color: color.map(c => c * (.93 + grain * .14)), height: face * .8 - crack * .2 + hash(i, j, 109) * .08, rough: face > .5 ? .34 + smooth(.4, .7, fbm(u, v, 6, 6, 113, 4)) * .45 : .92 }
-  })
+    return { color: color.map(c => c * (.93 + grain * .14)), height: face * .3 - crack * .08 + hash(i, j, 109) * .03, rough: face > .5 ? .34 + smooth(.4, .7, fbm(u, v, 6, 6, 113, 4)) * .45 : .92 }
+  }, 1.6, 1.6, 0, 1024, .12, .35)
   // A painted concrete slab, 2.4 m a picture: board marks, hairline cracks, pale tide marks and thin soot.
-  const ceiling = paint(768, 768, (u, v) => {
+  const ceiling = wallFinish((u, v) => {
     const grain = fbm(u, v, 140, 140, 121, 3), cloud = fbm(u, v, 5, 5, 127, 5), board = v * 12, at = Math.floor(board)
     let color = mix([152, 149, 134], [170, 166, 150], cloud)
     const joint = 1 - smooth(.012, .04, Math.min(board - at, at + 1 - board) + (grain - .5) * .03)
@@ -120,13 +122,13 @@ function procedural() {
     const leak = fbm(u, v, 3, 3, 137, 6)
     color = mix(color, [134, 114, 80], smooth(.62, .66, leak) * .35 + smooth(.6, .62, leak) * (1 - smooth(.62, .635, leak)) * .5)
     color = mix(color, [108, 100, 82], smooth(.5, .78, fbm(u, v, 4, 4, 139, 4)) * .45)
-    const flake = smooth(.7, .71, fbm(u, v, 22, 22, 149, 5))
+    const flake = smooth(.71, .74, fbm(u, v, 22, 22, 149, 5))
     color = mix(color, [126, 122, 110], flake)
     const crack = (1 - smooth(.0008, .003, Math.abs(fbm(u, v, 4, 4, 151, 6) - .5))) * smooth(.5, .62, fbm(u, v, 3, 3, 157))
     color = mix(color, [80, 74, 62], crack)
-    return { color: color.map(c => c * (.95 + grain * .1)), height: .6 + (grain - .5) * .2 - flake * .2 - joint * .1 - crack * .1, rough: .94 }
-  })
-  return { wall: material(wall, .6), floor: material(floor, .5), ceiling: material(ceiling, .5) }
+    return { color: color.map(c => c * (.95 + grain * .1)), height: .6 + (grain - .5) * .025 - flake * .2 - joint * .1 - crack * .1, rough: .94 }
+  }, 2.4, 2.4, 0, 768, .12, .3)
+  return { wall, floor, ceiling }
 }
 
 let made: Record<'floor' | 'dado' | 'ceiling', T.MeshStandardMaterial> | undefined
@@ -201,6 +203,8 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
   const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
   for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
+  // Tins, flasks, plank and basket above the set, and anything else still plain.
+  texturise(g)
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }
