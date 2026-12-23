@@ -1,4 +1,6 @@
 import { T, box, rod, plaster, place, shell, light, glow, wire, bag, basket, drum, random, type Shop } from './kit'
+import { sections } from '../../shops/shared/said'
+import { tag } from '../../../../engine/tag'
 import { grimy } from './flour-wear'
 import { concreteFloor } from '../../../../materials/concrete'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -122,6 +124,7 @@ export function packing(): Shop {
       c.fillRect(s() * 256, s() * 256, 1 + s() * 3, 20 + s() * 110)
     }
   }), roughness: .45 }), dark = matte('#2a2118')
+  const said = sections(tag(g, 'lane-packing'))
   const right = .7, left = -1.45, far = -4.6
   // Pale limewash on the right, a dark patched wall on the left, and the lane running on to a shut door.
   const pale = grimy('#aaa595', 36, { dirt: .9, flour: 0, rust: true }), black = grimy('#3a3126', 37, { dirt: 1.5, flour: 0, rust: true }), floor = concreteFloor()
@@ -138,6 +141,7 @@ export function packing(): Shop {
   for (const z of [-2.55, -2.95]) rod(g, [-.98, 0, z], [-1.36, 2.15, z], .028, '#5a4026', 8)
   for (let i = 1; i < 7; i++) box(g, [-.98 - .38 * i * .31 / 2.15, i * .31, -2.75], [.07, .032, .46], '#6a4c2e')
 
+  said('lane-packing')
   // Two folding tables end to end along the right wall.
   for (const [z, len] of [[-1.62, .94], [-2.6, .94]] as const) {
     box(g, [.35, .7, z], [.66, .04, len], timber)
@@ -157,6 +161,7 @@ export function packing(): Shop {
   place(g, honeyCarton(), .5, .875, -1.82, -.45)
   bag(g, .52, 1.03, -1.85, .11, .16, '#c4c2b6', 41)
 
+  said('lane-packing-table')
   // Basket and blue basin on the floor, and litter and matting along the lane.
   drum(g, .5, .32, -1.02, .15, .13, matte('#2f3f8a', .3), matte('#22306a', .3))
   place(g, basket(.2, .3), -1.15, 0, -3.5)
@@ -184,6 +189,7 @@ export function packing(): Shop {
   drape.rotation.set(0, -Math.PI / 2 + .25, .12)
   drape.position.set(.66, 1.72, -1.15)
 
+  said('lane-packing')
   // Plastic and sacking rigged overhead to catch the drips, on cords and poles, with a timber box beam.
   const brown = new T.MeshStandardMaterial({ color: '#4a3220', roughness: .55, transparent: true, opacity: .84, side: T.DoubleSide, depthWrite: false })
   const clear = new T.MeshStandardMaterial({ color: '#8f8a78', roughness: .5, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })
@@ -198,6 +204,7 @@ export function packing(): Shop {
   box(g, [.08, 2.08, -3.0], [.8, .2, .5], wood)
   box(g, [.42, 2.0, -2.75], [.56, .1, .4], matte('#8a6030', .6)).rotation.z = -.35
   box(g, [(left + right) / 2, 2.62, far / 2 + .3], [right - left + .2, .06, -far + .8], plaster('#1c1a14', 39, 2))
+  said('lane-packing-plastic')
   // A pale pipe and door frame on the right, further down, and cartons stacked at the far end.
   box(g, [.62, 1.45, -3.35], [.09, 1.9, .09], matte('#c2bfb0'))
   for (let i = 0; i < 9; i++) box(g, [.28 + (i % 3) * .14, .14 + Math.floor(i / 3) * .27, -3.75 - r() * .3], [.3, .26, .3], ['#9a7a4a', '#b09068', '#6a5434'][i % 3]).rotation.y = (r() - .5) * .5
@@ -268,6 +275,7 @@ export function packing(): Shop {
   for (const [x, z] of [[-.92, -1.95], [-.72, -2.3], [-1.05, -2.55]] as const) wire(g, [[x, 2.0, z], [x + .06, 2.5, z]], .006, '#17130e')
   for (const [x, z, turn] of [[.13, -1.28, .3], [.17, -1.36, -.5]] as const) box(g, [x, .73, z], [.11, .012, .15], matte('#d2cfc2', .9)).rotation.y = turn
 
+  said('lane-packing')
   // Three at the table and two men talking by the ladder.
   seat(g, person('mum', { top: '#8f989c', bottom: '#23252a' }), -.38, -1.55, -1.95, [[.08, .76, -1.44], [.12, .76, -1.72]], '#8f989c', -.3)
   seat(g, person('mum', { top: '#3d2436', bottom: '#1d1d22' }), -.17, -2.2, -1.75, [[.14, .76, -2.06], [.18, .76, -2.34]], '#3d2436', -.22)
@@ -286,5 +294,6 @@ export function packing(): Shop {
     g.add(man.model)
     man.update(0, .5)
   }
+  said('lane-packing-people')
   return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
 }

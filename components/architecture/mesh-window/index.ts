@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { tag } from '../../../engine/tag'
 
 // A green steel stairwell window: meshed upper lights over solid panels, a pasted notice, a drain pipe beside it
 // and a slack cable under the sill (P38). It faces +z. The window's foot is at y = 0 and it is centred on x = 0.
@@ -72,7 +73,9 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61 }
     c.fillStyle = '#3c3a30'; c.textAlign = 'center'; c.font = 'bold 27px "KaiTi", "DFKai-SB", serif'
     ;['各住戶注意事項', '三樓以上住戶請勿', '亂拋垃圾入天井內', '以免渠道淤塞發臭', '電話三八六二四一', '違者自負一切責任', '樓宇管理委員會啟'].forEach((line, i) => c.fillText(line, 160, 42 + i * 42))
   })
-  slab(left + width * .36, mid - .13, .042, width * .46, .235, .004, notice).rotation.z = -.015
+  const pasted = slab(left + width * .36, mid - .13, .042, width * .46, .235, .004, notice)
+  pasted.rotation.z = -.015
+  tag(pasted, 'sign-house-notice')
   // The pipe: in from the head, cranked past the window and down to the floor.
   const px = left - .17
   tube([[px - .1, height + .3, .05], [px + .07, height + .08, .07], [px + .08, height - .12, .07], [px + .07, height * .62, .06], [px, height * .42, .05], [px - .005, -.3, .05]], .017, '#b7b6aa')

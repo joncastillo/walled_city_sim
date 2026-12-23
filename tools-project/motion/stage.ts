@@ -1,0 +1,114 @@
+// Only the ground floor salon and its two people, for scoring their motion. Driven by score.mjs.
+import * as T from 'three'
+import { loadPeople } from '../../components/characters/people'
+import { loadCushions } from '../../world/kowloon/studies/hairdresser/cushions'
+import { loadBarberProps, salonDay, salonShop } from '../../world/kowloon/shops/barber'
+import { loadPainted } from '../../materials/painted'
+import { building } from '../../world/kowloon/buildings/mei-building'
+
+const BONES = ['hips', 'torso', 'neck', 'head', 'armL', 'elbowL', 'handL', 'armR', 'elbowR', 'handR',
+  'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'] as const
+
+async function open() {
+  await Promise.all([loadCushions(), loadBarberProps(), loadPainted()])
+  await loadPeople(true)
+  const scene = new T.Scene()
+  scene.background = new T.Color('#20180f')
+  const shop = building.shop, low = new URLSearchParams(location.search).has('low')
+  const salon = salonShop(scene, low, shop)
+  const day = salonDay(shop, salon, low, [0, 0, .185])
+  scene.add(day.client.model, day.model, ...day.extras)
+  scene.add(new T.HemisphereLight('#fff1d8', '#3a2c20', 1.7))
+  const sun = new T.DirectionalLight('#fff6e4', 1.2)
+  sun.position.set(shop.x + 3, 3, shop.z + 2.4)
+  sun.target.position.set(shop.x + 1, .8, shop.z + .8)
+  scene.add(sun, sun.target)
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  renderer.setSize(400, 400)
+  document.body.append(renderer.domElement)
+  const camera = new T.PerspectiveCamera(50, 1, .05, 30)
+  const room = (p: T.Vector3) => [+(p.x - shop.x).toFixed(4), +p.y.toFixed(4), +(p.z - shop.z).toFixed(4)]
+  const at = (o: T.Object3D, x = 0, y = 0, z = 0) => room(o.localToWorld(new T.Vector3(x, y, z)))
+  const { bones } = day.person
+  const eye = new T.Vector3()
+
+  // attend: seconds into the loop when somebody comes to talk, to check the interruption.
+  function sample(time: number) {
+    const state = day.seek(time, 0, null, time)
+    scene.updateMatrixWorld(true)
+    const joints = Object.fromEntries(BONES.map(name => [name, at(bones[name])]))
+    const neck = day.client.person.bones.head, chin = day.client.person.bones.chin
+    const broom = day.extras[1]
+    return {
+      beat: state.index, t: state.t, walking: state.walking, toolR: state.toolR, toolL: state.toolL,
+      joints,
+      yaw: day.model.rotation.y,
+      angles: {
+        elbowL: bones.elbowL.rotation.x, elbowR: bones.elbowR.rotation.x, kneeL: -bones.kneeL.rotation.x, kneeR: -bones.kneeR.rotation.x,
+        wristL: bones.handL.rotation.x, wristR: bones.handR.rotation.x, lean: bones.torso.rotation.x, twist: bones.torso.rotation.y, neck: bones.neck.rotation.y + bones.head.rotation.y,
+      },
+      // The working point of each hand and where it was meant to be.
+      grip: { R: at(bones.handR, 0, -.07, 0), L: at(bones.handL, 0, -.07, 0) },
+      aim: { R: room(state.pose.R()), L: room(state.pose.L()) },
+      client: { head: at(neck, chin.position.x, chin.position.y + .11, chin.position.z) },
+      broom: broom.visible ? [at(broom), at(broom, .076, 1.15, 0), at(broom, .079 * (1.4 - .187), 1.4, 0)] : null,
+      spray: day.held.spray.visible ? at(day.held.spray) : null,
+    }
+  }
+
+  const VIEWS = { door: [[3.05, 1.65, 2.2], [1.2, .95, 1.1]], back: [[.35, 1.95, 2.35], [1.45, .85, .95]], mirror: [[2.55, 1.75, .45], [1.0, .95, 1.35]] } as const
+  function shot(time: number, view: keyof typeof VIEWS) {
+    const state = day.seek(time, 0, null, time)
+    day.person.update(time, .5)
+    day.face(state.pose)
+    day.client.person.update(time, .5)
+    const [from, to] = VIEWS[view]
+    camera.position.set(shop.x + from[0], from[1], shop.z + from[2])
+    camera.lookAt(shop.x + to[0], to[1], shop.z + to[2])
+    renderer.render(scene, camera)
+    return renderer.domElement
+  }
+  // Frames of one stretch of the loop, two views, in time order left to right.
+  function strip(start: number, seconds: number, title: string, views: (keyof typeof VIEWS)[] = ['mirror', 'back'], count = 7) {
+    const cell = 320, sheet = document.createElement('canvas')
+    sheet.width = cell * count
+    sheet.height = cell * views.length + 26
+    const c = sheet.getContext('2d')!
+    c.fillStyle = '#111'
+    c.fillRect(0, 0, sheet.width, sheet.height)
+    c.font = '16px sans-serif'
+    c.fillStyle = '#fff'
+    c.fillText(title, 8, 19)
+    for (let i = 0; i < count; i++) {
+      const t = seconds * (i + .5) / count
+      for (const [row, view] of views.entries()) {
+        c.drawImage(shot(start + t, view), i * cell, 26 + row * cell, cell, cell)
+        c.fillText(t.toFixed(1) + 's ' + view, i * cell + 6, 44 + row * cell)
+      }
+    }
+    return sheet.toDataURL('image/jpeg', .86)
+  }
+  // One frame of a review clip: two views side by side.
+  const both = document.createElement('canvas')
+  both.width = 800
+  both.height = 400
+  function pair(time: number, title: string) {
+    const c = both.getContext('2d')!
+    for (const [i, view] of (['mirror', 'back'] as const).entries()) c.drawImage(shot(time, view), i * 400, 0)
+    c.font = '15px sans-serif'
+    c.fillStyle = '#000a'
+    c.fillRect(0, 0, 800, 24)
+    c.fillStyle = '#fff'
+    c.fillText(title, 8, 17)
+    return both.toDataURL('image/jpeg', .85)
+  }
+  Object.assign(window, { stage: {
+    pair,
+    duration: day.duration,
+    beats: day.beats.map((b, i) => ({ name: b.name, start: day.starts[i], seconds: b.seconds, walk: !!b.to, client: b.client })),
+    targets: Object.fromEntries(Object.entries(day.targets).map(([k, p]) => [k, room(p)])),
+    sample, strip, shot: (t: number, view: keyof typeof VIEWS) => shot(t, view).toDataURL('image/jpeg', .9),
+    eye,
+  } })
+}
+open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })

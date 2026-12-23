@@ -68,11 +68,11 @@ export function jar(g: T.Object3D, at: XYZ, size: number, kind: number) {
 // The herb cabinet: a tall case of small labelled drawers with brass ring pulls, jars along the top.
 function herbCabinet() {
   const g = new T.Group(), wood = flat('herb-wood', '#4a2a17', .55), brass = flat('brass', '#9c7a35', .35, .8)
-  slab(g, [.78, 1.42, .34], [0, .79, -.03], wood, .006)
-  slab(g, [.84, .05, .4], [0, 1.52, -.02], wood, .01)
-  slab(g, [.8, .08, .36], [0, .04, -.03], flat('herb-plinth', '#2f1a0e', .7))
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) {
-    const x = -.3 + i * .15, y = .19 + j * .187, k = (i * 7 + j * 3) % herbs.length
+  slab(g, [.48, 1.42, .34], [0, .79, -.03], wood, .006)
+  slab(g, [.54, .05, .4], [0, 1.52, -.02], wood, .01)
+  slab(g, [.5, .08, .36], [0, .04, -.03], flat('herb-plinth', '#2f1a0e', .7))
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) {
+    const x = -.15 + i * .15, y = .19 + j * .187, k = (i * 7 + j * 3) % herbs.length
     const front = printed('drawer-' + k, 128, 160, (c, r) => {
       c.fillStyle = '#6a3e20'; c.fillRect(0, 0, 128, 160)
       for (let n = 0; n < 40; n++) { c.fillStyle = n % 2 ? 'rgba(40,18,6,.35)' : 'rgba(150,100,55,.25)'; c.fillRect(0, r() * 160, 128, 1 + r() * 2) }
@@ -86,7 +86,7 @@ function herbCabinet() {
     slab(g, [.138, .172, .02], [x, y, .145 + out], front, .003)
     add(g, new T.TorusGeometry(.015, .0032, 5, 12), brass, [x, y - .048, .159 + out])
   }
-  for (let i = 0; i < 4; i++) jar(g, [-.3 + i * .19, 1.545, -.02], .17 - (i % 2) * .03, i * 5 + 1)
+  for (let i = 0; i < 3; i++) jar(g, [-.17 + i * .17, 1.545, -.02], .17 - (i % 2) * .03, i * 5 + 1)
   return g
 }
 

@@ -94,10 +94,7 @@ export function plateDoor() {
   })
   stains(o, [0, 1.16, .0262], .9, 2.26, 4104, ['70,44,28', '10,8,8', '110,104,96'], 70, .4)
   stains(o, [0, .3, .0465], .94, .56, 4105, ['18,14,10', '96,74,50'], 90, .5)
-  // Fluorescent tube housing over the head.
-  box(o, [.05, 2.52, .06], [.72, .1, .1], painted('grimycream', '#9a9a90', .6))
-  rod(o, [-.26, 2.455, .085], [.36, 2.455, .085], .02, new T.MeshStandardMaterial({ color: '#dfe6e2', emissive: '#cfe0e0', emissiveIntensity: .7 }))
-  wire(o, [[.4, 2.54, .06], [.52, 2.66, .09], [.55, 2.9, .03]], .009)
+  // No tube of its own: the barber's, next door, lights this step.
   const step = painted('barecement', '#8a857c', .8)
   box(o, [.02, .045, .075], [1.16, .09, .15], step)
   const r = random(4106)

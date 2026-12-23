@@ -6,9 +6,12 @@ import { patina } from '../../../../materials/patina'
 // climb the walls. Rooms off the lane keep their own finish. From the P22, P23, P24 and P34 photographs.
 const bounds = 'float lane = step(abs(lanePoint.x), 1.62) * step(-11.6, lanePoint.z) * step(lanePoint.z, 6.9) * step(lanePoint.y, 3.3);'
 
+// The floor fades out past the junctions instead of stopping on a line.
+const floorBounds = 'float lane = (1. - smoothstep(1.3, 1.85, abs(lanePoint.x))) * smoothstep(-14., -11., lanePoint.z) * (1. - smoothstep(7., 10.5, lanePoint.z)) * step(lanePoint.y, 3.3);'
+
 const ground = `
   {
-    ${bounds}
+    ${floorBounds}
     vec2 p = lanePoint.xz;
     float broad = texture2D(grimeNoise, p * .23).r;
     float mid = texture2D(grimeNoise, p * .71 + .31).r;

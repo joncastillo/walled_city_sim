@@ -19,6 +19,9 @@ export function hangPipe(pipe: T.Group, radius: number, ceiling: number) {
 
 const span = 20 / 8
 
+// The west edge of the big sheet by the stair approach, in the world, where its water runs off. Filled by wiring().
+export const dripEdge: XYZ[] = []
+
 export function feeds(g: T.Group, side: number, z: number, x: number) {
   const bracket = 8 - span * Math.round((8 - z) / span)
   for (const delta of [-0.012, 0.012]) {
@@ -42,6 +45,7 @@ export function wiring(g: T.Group, r: () => number) {
   // Scrap roofing sheets hang from the rails as rough shelves for the cables.
   const shelves: { x: number, y: number, from: number, to: number }[] = []
   const shelfEnd = -10.6
+  dripEdge.length = 0
   for (let z = 7.1; z > -11.2;) {
     const full = 1.15 + r() * 1.05, width = .55 + r() * .3
     // The sheets stop short of the hung pipes and cables, which they hid from below. The photographs of
@@ -52,6 +56,13 @@ export function wiring(g: T.Group, r: () => number) {
     sheet.position.set(x, y, mid)
     sheet.rotation.set((r() - .5) * .07, (r() - .5) * .3, (r() - .5) * .17)
     if (kept) g.add(tag(sheet, 'lane-cable-shelf'))
+    if (kept && !dripEdge.length && mid > -2.5 && mid < -.5) {
+      sheet.updateMatrix()
+      const at = sheet.geometry.attributes.position
+      // The first column of the plane is its west edge; take every row of it.
+      for (let i = 0; i < at.count; i++) if (sheet.geometry.attributes.uv.getX(i) < -width / 1.8 + 1e-3)
+        dripEdge.push(new T.Vector3().fromBufferAttribute(at, i).applyMatrix4(sheet.matrix).toArray())
+    }
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
       const at = mid + end * length * (.3 + r() * .12), edge = x + side * width * .44
       const tie = tag(wire(g, [[edge, y - .02, at], [edge + side * .02, y + .1, at], [edge + (r() - .5) * .1, 3.32, at + (r() - .5) * .16]], .004, jute), 'lane-cable-shelf')

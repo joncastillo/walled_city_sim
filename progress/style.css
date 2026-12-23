@@ -39,29 +39,21 @@
   .scroll { @apply overflow-auto; }
   code { @apply rounded bg-panel px-1.5 py-0.5 text-[0.9em] break-all text-ivory; }
 
-  /* The contributor page. A help card glows like a street sign and shows its explanation on hover or focus. */
-  .stamp { @apply -rotate-3 text-[#e5322d]; filter: drop-shadow(0 0 10px #e5322d66); }
-  .help { @apply relative flex min-h-48 flex-col gap-2 overflow-hidden rounded-xl border p-5 transition duration-200;
-    border-color: var(--glow); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--glow) 18%, transparent), transparent 70%), var(--color-panel);
-    box-shadow: 0 0 22px -8px var(--glow), inset 0 0 18px -12px var(--glow); }
-  .help:hover, .help:focus-visible { @apply -translate-y-1; box-shadow: 0 0 40px -6px var(--glow), inset 0 0 22px -10px var(--glow); }
-  .help svg { @apply size-20 rounded-full p-3; color: var(--glow); filter: drop-shadow(0 0 8px var(--glow));
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 34%, transparent), transparent);
-    animation: neon 4s linear infinite, bob 3.4s ease-in-out infinite; }
-  .help:nth-child(2) svg { animation-delay: -1.3s; }
-  .help:nth-child(3) svg { animation-delay: -2.1s; }
-  .help:nth-child(4) svg { animation-delay: -3.2s; }
-  .help b { @apply font-serif text-xl leading-snug font-normal text-ivory; }
-  .help .more { @apply text-sm leading-relaxed text-muted; }
-  .help .go { @apply mt-auto text-xs font-semibold tracking-[0.14em] uppercase; color: var(--glow); }
-  @media (hover: hover) and (min-width: 40rem) {
-    .help .more { @apply absolute inset-0 flex items-center p-5 text-ivory opacity-0 transition duration-200;
-      background: color-mix(in srgb, var(--glow) 14%, var(--color-ink) 96%); }
-    .help:hover .more, .help:focus-visible .more { @apply opacity-100; }
-  }
-  @keyframes bob { 50% { transform: translateY(-5px) scale(1.05); } }
-  @keyframes neon { 0%, 61%, 65%, 69%, 100% { opacity: 1; } 63% { opacity: .45; } 67% { opacity: .7; } }
-  @media (prefers-reduced-motion: reduce) { .help, .help .more { transition: none; } .help svg { animation: none; } }
+  /* The contributor page. Each way to help is a tab painted like a Hong Kong shop sign: a flat plate, two screws,
+     Chinese over English. The chosen plate is filled with its paint, and its card shows below. */
+  .stamp { @apply -rotate-3 text-[#e5322d]; }
+  .plate { @apply flex min-h-24 flex-col items-start justify-between gap-2 rounded-[3px] border-2 px-4 pt-5 pb-3 text-left;
+    border-color: var(--paint); color: var(--paint); box-shadow: 3px 3px 0 #0009;
+    background: radial-gradient(circle at 9px 9px, #0006 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 9px) 9px, #0006 2px, transparent 2.6px), #efe4c6; }
+  .plate span { @apply text-2xl leading-none font-bold tracking-[0.14em] sm:text-3xl; font-family: "Noto Serif TC", "Songti TC", PMingLiU, MingLiU, serif; }
+  .plate b { @apply text-xs leading-snug font-semibold tracking-[0.08em] text-[#2b2620] uppercase sm:text-sm; }
+  .plate:hover { background-color: #f8f0d8; }
+  /* A way to help that does not work yet stays in place, greyed out. */
+  .plate:disabled { @apply cursor-not-allowed opacity-40 grayscale; box-shadow: none; background-color: #efe4c6; }
+  .plate[aria-selected="true"] { border-color: #efe4c6; color: #efe4c6; box-shadow: none; transform: translate(2px, 2px);
+    background: radial-gradient(circle at 9px 9px, #0007 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 9px) 9px, #0007 2px, transparent 2.6px), var(--paint); }
+  .plate[aria-selected="true"] b { @apply text-[#efe4c6]; }
+  .card { @apply mt-4 scroll-mt-4 rounded border border-line p-5; }
 
   .tier { @apply rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold tracking-wide whitespace-nowrap uppercase; }
   .tier-bronze { @apply border-[#cd8a4b] text-[#e6a56a]; }

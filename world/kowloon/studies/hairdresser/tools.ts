@@ -32,6 +32,7 @@ export function barberTools(room: T.Group, x: number, top: number, r: () => numb
     const comb = new T.Group()
     box(comb, [0, 0, 0], [.14, .004, .03], black)
     for (let k = 0; k < 24; k++) box(comb, [-.066 + k * .0056, 0, -.0225], [.0016, .003, .014], black)
+    if (!i) comb.name = 'salon-comb'
     put(comb, [x + .03 - i * .03, top + .003, z], .3 + i * .5)
   }
   said('shop-combs')

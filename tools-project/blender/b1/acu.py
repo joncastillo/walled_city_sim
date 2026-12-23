@@ -291,7 +291,7 @@ def chest():
     box((0, .43, -.01), (.58, .8, .4), wood, .008, .7)
     box((0, .84, 0), (.62, .026, .44), wood, .006, .7)
     front = m('wood-flat', '#5c3820', .5, 0, 'wood-flat.jpg')
-    box((0, .45, .187), (.55, .72, .006), black, 0)
+    box((0, .45, .1895), (.55, .72, .006), black, 0)  # clear of the body's front face, or the two flicker
     for i, (y, h) in enumerate(((.73, .15), (.555, .17), (.37, .17), (.18, .18))):
         out = .03 if i == 1 else 0
         for x, w in (((-.14, .265), (.14, .265)) if i == 0 else ((0, .545),)):
@@ -332,27 +332,27 @@ def chest():
 def herbs():
     wood = m('wood', '#4a2a17', .5, 0, 'wood.jpg')
     front = m('drawers', '#6a3e20', .5, 0, 'drawers.jpg')
-    box((0, .79, -.03), (.79, 1.42, .34), wood, .006, .7)
-    box((0, 1.52, -.02), (.85, .05, .4), wood, .012, .7)
-    box((0, .065, -.02), (.82, .03, .39), wood, .006, .7)
-    for x in (-.37, .37):
+    # Three drawers wide, so it stands clear of the corner door's frame.
+    box((0, .79, -.03), (.49, 1.42, .34), wood, .006, .7)
+    box((0, 1.52, -.02), (.55, .05, .4), wood, .012, .7)
+    box((0, .065, -.02), (.52, .03, .39), wood, .006, .7)
+    for x in (-.22, .22):
         for z in (-.17, .13):
             box((x, .025, z), (.06, .05, .06), wood, .006)
-    for x in (-.386, .386):
+    for x in (-.236, .236):
         box((x, .79, .146), (.022, 1.42, .02), wood, .004, .7)
-    for i in range(5):
+    for i in range(3):
         for j in range(7):
-            x, y = -.3 + i * .15, .19 + j * .187
+            x, y = -.15 + i * .15, .19 + j * .187
             out = .045 if (i * 5 + j) % 17 == 4 else 0
             box((x, y, .146 + out), (.14, .176, .022), front, .005, .7, (i / 5, 1 - (6 - j + 1) / 7, (i + 1) / 5, 1 - (6 - j) / 7))
             disc((x, y - .05, .157 + out), .007, .006, brass)
             pipe([(x + .016 * math.cos(a * math.tau / 12), y - .062 + .016 * math.sin(a * math.tau / 12), .165 + out) for a in range(13)], .0028, brass)
             if out:
                 box((x, y - .006, .14), (.128, .14, .05), wood, .003)
-    jar(-.29, 1.545, -.03, .19, blue)
-    jar(-.09, 1.545, -.01, .15, brown)
-    jar(.1, 1.545, -.03, .18, white)
-    jar(.29, 1.545, -.02, .14, blue)
+    jar(-.17, 1.545, -.03, .19, blue)
+    jar(.01, 1.545, -.01, .15, brown)
+    jar(.17, 1.545, -.03, .16, white)
 
 
 def sheet_of(nu, nv, point, mat, tile=.6, thick=.004):
@@ -594,11 +594,11 @@ def desk():
     box((0, .645, .172), (.375, .1, .004), black, 0)
     disc((0, .665, .185), .012, .014, brass)
     # Glass over a timetable and photos, and a satchel hung on the side.
-    box((.11, .7355, .06), (.13, .001, .17), m('timetable', '#b9b49c', .25), 0)
+    box((.11, .7348, .06), (.13, .001, .17), m('timetable', '#b9b49c', .25), 0)
     for k in range(6):
-        box((.11, .7364, -.01 + k * .028), (.12, .0005, .0018), blue, 0)
+        box((.11, .737, -.01 + k * .028), (.12, .0005, .0018), blue, 0)
     for k in range(5):
-        box((.055 + k * .028, .7365, .06), (.0018, .0005, .16), blue, 0)
+        box((.055 + k * .028, .737, .06), (.0018, .0005, .16), blue, 0)
     box((-.34, .45, .02), (.07, .24, .26), m('satchel', '#5a3a26', .55), .02)
     box((-.378, .52, .02), (.008, .11, .24), mats['satchel'], .003)
     pipe([(-.335, .57, -.08), (-.31, .72, -.04), (-.31, .72, .08), (-.335, .57, .12)], .008, mats['satchel'], True)

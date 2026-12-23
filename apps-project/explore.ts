@@ -8,15 +8,17 @@ import { loadHomeProps } from '../components/household/home-props'
 import { loadTradeProps } from '../components/household/trade-props'
 import { exploreObjects } from './surroundings'
 import { feedback } from './feedback'
+import { working } from './working'
 import { staff } from '../world/kowloon/ground/kwong-ming/staff'
 import { clocks } from '../world/kowloon/ground/kwong-ming/clocks'
 import { powerCut } from '../world/kowloon/ground/kwong-ming/power-cut'
+import { keung } from '../world/kowloon/ground/kwong-ming/keung'
 import { coils } from '../world/kowloon/ground/kwong-ming/coils'
 import { stairTubes } from '../world/kowloon/ground/kwong-ming/stair-tubes'
 import { lightFromShops } from '../world/kowloon/ground/kwong-ming/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/ground/kwong-ming/vermin'
-import { loadCrowd, loadPeople } from '../components/characters/people'
+import { loadClinicCast, loadCrowd, loadPeople } from '../components/characters/people'
 import { crew, work } from '../components/characters/laborer'
 import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
@@ -42,6 +44,8 @@ import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { objectTap } from '../apps/object-tap'
+import { objectInspect } from './object-inspect'
+import { showActivity } from './activity'
 import { controls } from '../apps/controls'
 import { cameraBoom } from '../engine/boom'
 import { startAt } from '../world/kowloon/starts'
@@ -82,6 +86,7 @@ export async function explore(
   } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   await loadCrowd()
+  await loadClinicCast()
   progress(65, 'Building the street...')
   if (lightGraphics) await new Promise(resolve => setTimeout(resolve, 0))
   const conflicts = await street(scene, low, progress)
@@ -113,9 +118,10 @@ export async function explore(
   scene.add(girl.model)
   // Loading modes choose the scene from where she stands.
   scene.userData.walker = girl.model
+  working()
   // A report carries the place name and the spot, so the owner can walk to it.
-  feedback(() => ({ place: label.textContent || 'Kwong Ming Street',
-    at: 'x=' + pos.x.toFixed(2) + ' y=' + pos.y.toFixed(2) + ' z=' + pos.z.toFixed(2) + ' facing=' + Math.round(girl.model.rotation.y * 180 / Math.PI) }))
+  feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
+    facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }))
   const objects = exploreObjects(scene,camera,girl.model)
   lightFromShops(girl.model)
   const shade = canvasMap(128, 128, (c) => {
@@ -128,12 +134,15 @@ export async function explore(
   const { update: attend } = staff(scene,shade)
   clocks(scene)
   const blackout = powerCut(scene)
+  const keeper = keung(scene, shade, () => girl, blackout.dead)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
   objectTap(canvas, camera, ray => {
     if (objects.busy) return
     return objects.pick(ray)
   })
+  objectInspect(canvas, camera, scene, objects.title, at => placeAt(at.x, at.z, at.y))
+  void showActivity(document.getElementById('panel')!)
   const scurry = vermin(scene, low)
 
   const shadow = new T.Mesh(
@@ -164,6 +173,7 @@ export async function explore(
     work(time, dt, pos)
     scurry(time,dt,pos)
     blackout(time)
+    keeper.update(dt)
     smoulder(time)
     stutter(time, pos)
     drive.update(dt,pos)
@@ -190,8 +200,8 @@ export async function explore(
     const pace = climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z)) pos.z += step.z
+    if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z) && keeper.clear(pos.x+step.x,pos.z)) pos.x += step.x
+    if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z) && keeper.clear(pos.x,pos.z+step.z)) pos.z += step.z
     const speed = dt ? pos.distanceTo(last) / dt : 0
     pos.y = walkingHeight(pos.x, pos.z, pos.y)
     if (speed > 0.01) {

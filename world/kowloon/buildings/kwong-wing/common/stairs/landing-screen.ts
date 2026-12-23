@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, grime, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
+import { tag } from '../../../../../../engine/tag'
 import { scan } from '../../../../../../materials/scans'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { landingHood } from '../../plan'
@@ -36,7 +37,7 @@ export function landingScreen(clearance: number, notice: T.Material) {
     for (const y of [sill + rail / 2, sill + height * .25, mid])
       cover([x, y, .037], [width, rail, .026])
   }
-  box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice).rotation.z = -.028
+  tag(box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice), 'wing-stair-notice').rotation.z = -.028
   topHood(g, head, transom)
   pastedPaper(g, mid)
   return g
@@ -103,7 +104,7 @@ function pastedPaper(g: T.Group, mid: number) {
   const sheet = new T.Mesh(shape, new T.MeshStandardMaterial({ map: paper, roughness: .94, side: T.DoubleSide }))
   sheet.position.set(-.196, mid - .128, .024)
   sheet.rotation.z = .029
-  g.add(sheet)
+  g.add(tag(sheet, 'wing-stair-paper'))
 }
 
 // The lit backing is recessed behind the mullions. Wires sit in front

@@ -4,6 +4,7 @@
 // drawn here. Every mesh stays out of the floor's light bake, which is matched by mesh count.
 import * as T from 'three'
 import { b1Part } from '../../../../components/architecture/b1-parts'
+import { tag } from '../../../../engine/tag'
 import { scan } from '../../../../materials/scans'
 import type { ScanId } from '../../../../materials/scan-catalog'
 import { reliefLight } from './clinic-walls'
@@ -233,9 +234,23 @@ function finishes() {
   return made
 }
 
+// What a tap on a part of the shell is narrated as, where it is not plain wall. Call before the finishes replace
+// the modelled materials, whose names it reads.
+export function tagShell(g: T.Object3D) {
+  for (const part of g.children) part.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    const material = (o.material as T.Material).name, name = part.name
+    const doc = material === 'sh2-cloth' ? 'room-halfcurtain' : material === 'sh2-switch' ? 'room-switch'
+      : name.includes('window') ? 'room-window' : name.endsWith('floor') ? 'room-floor' : name.endsWith('ceiling') ? 'room-ceiling'
+      : name.endsWith('door') ? 'home-doorframe' : undefined
+    if (doc) tag(o, doc)
+  })
+}
+
 export function brothelSurfaces(parent: T.Object3D) {
   const g = new T.Group()
   for (const part of shell2fParts) b1Part(g, 'sh2-' + part)
+  tagShell(g)
   g.traverse(o => {
     o.userData.excludeFromBake = true
     if (o instanceof T.Mesh) o.material = finishes().get((o.material as T.Material).name) ?? o.material

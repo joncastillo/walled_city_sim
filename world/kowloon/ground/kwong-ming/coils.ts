@@ -5,7 +5,7 @@ import { tag } from '../../../../engine/tag'
 
 // Floor spots for burning coils: by Uncle Keung's counter and in the corner beyond the barber's chair.
 export function coils(scene: T.Scene) {
-  const spots = [[2.62, 1.72]]
+  const spots = [[2.62, 2.3]]
   if (salon.enabled && !salon.closed) spots.push([salon.x - 1.68, salon.z + 1.24])
   const burning = spots.map(([x, z]) => {
     const coil = mosquitoCoil()

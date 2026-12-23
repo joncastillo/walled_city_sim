@@ -9,6 +9,8 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { flourFloor } from '../../../../components/props/flour-bag'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { grimy, floured } from './flour-wear'
+import { weave } from '../../../../components/household/cloth'
+import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
 import { loadRubbish } from '../../../../components/props/rubbish'
 import { bag } from './crumple'
@@ -41,7 +43,9 @@ const tin = (color: string) => tins.get(color) ?? tins.set(color, glossy({ color
 
 // White cloth sacks lying flat on one another, sagging and dusty; the photograph shows no print on them.
 function sackStack(levels: number, seed: number, w: number, d: number) {
-  const g = new T.Group(), r = random(seed * 31 + 7), cloth = grimy('#e6d6cb', seed + 40, { grain: true, flour: .3, dirt: .3 })
+  // Plain weave cotton: the stains sit in the colour and the threads in the relief.
+  const g = new T.Group(), r = random(seed * 31 + 7), cloth = weave(grimy('#e6d6cb', seed + 40, { grain: true, flour: .3, dirt: .3 }).clone(), w * 2.2, d * 1.9)
+  const thread = grimy('#8a7458', seed + 41, { flour: .2, dirt: .5 })
   for (let i = 0; i < levels; i++) {
     // A filled cloth sack: a soft pillow, pinched at the ends, settled where the one above presses on it.
     const h = .15, shape = new T.SphereGeometry(1, 40, 24), at = shape.attributes.position
@@ -49,7 +53,8 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
     for (let k = 0; k < at.count; k++) {
       const u = at.getX(k), v = at.getY(k), s = at.getZ(k), x = soft(u, .42) * long, z = soft(s, .55) * wide * (1 - pinch * Math.abs(u) ** 6 + (pinch + .2) * Math.abs(u) ** 16)
       const belly = 1 - .5 * Math.abs(u) ** 4
-      const fold = .013 * Math.sin(x * 19 + i * 2) * Math.sin(z * 23 + i) + .007 * Math.sin(x * 47 + z * 41 + i) + .004 * Math.sin(z * 90 - x * 30)
+      // Broad slumps in the middle and short creases that run in from the sewn ends.
+      const fold = .007 * Math.sin(x * 19 + i * 2) * Math.sin(z * 23 + i) + .009 * Math.max(0, Math.abs(u) - .45) * Math.sin(z / wide * 17 + i + u * 3) / .55
       // The corners of the sewn ends stand out as flat ears, and a seam ridge runs round the middle.
       const ear = Math.max(0, Math.abs(u) - .72) / .28 * Math.abs(s) ** .5, seam = 1 + .06 * Math.exp(-((v / .09) ** 2))
       at.setXYZ(k, x * (1 + .2 * ear) * seam, soft(v, .65) * h * .64 * belly * (1 - .55 * ear) + fold * (.4 + Math.abs(v)) - .02 * u * u * (i % 2 ? 1 : .3), (z * (1 + .18 * ear) + .007 * Math.sin(v * 9 + x * 19)) * seam)
@@ -57,6 +62,16 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
     shape.computeVertexNormals()
     const sack = place(g, new T.Mesh(shape, cloth), (r() - .5) * .16, h * (i * .9 + .5), (r() - .5) * .08, (r() - .5) * .5)
     sack.rotation.z = (r() - .5) * .14
+    // Each end is closed by a turned hem, laced with coarse twine.
+    for (const end of [-1, 1]) {
+      const hem: T.Vector3[] = [], stitches = 18
+      for (let k = 0; k <= stitches; k++) {
+        const t = (k / stitches - .5) * 2 * wide * .92
+        hem.push(new T.Vector3(end * long * (1.19 - .06 * (1 - (t / wide) ** 2)), .006 * Math.sin(k * 2.1 + i), t))
+      }
+      sack.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hem), 48, .0055, 6), cloth))
+      sack.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hem.map((p, k) => p.clone().add(new T.Vector3(-end * (k % 2 ? .02 : .003), k % 2 ? .011 : .002, 0)))), 72, .0017, 5), thread))
+    }
   }
   return g
 }
@@ -556,7 +571,7 @@ export function noodleWorks(): Shop {
     const fold = box(g, [-.52 + (r() - .5) * .14, 1.48 + i * .032, -4.55 + (r() - .5) * .1], [.62 - i * .02, .034, .4], ['#4a4638', '#35332a', '#6a6250'][i % 3])
     fold.rotation.set((r() - .5) * .2, (r() - .5) * .5, (r() - .5) * .18)
   }
-  place(g, label('\u{798f}', .16, .2, '#8c2418', '#d8b060', 41), .55, 1.72, -5.195)
+  tag(place(g, label('\u{798f}', .16, .2, '#8c2418', '#d8b060', 41), .55, 1.72, -5.195), 'shop-noodle-fuk')
 
   said('shop-noodle-workroom')
   // The desk corner by the door: telephones on stacked account books, an abacus and a floured kettle.
@@ -584,11 +599,8 @@ export function noodleWorks(): Shop {
     for (const x of [-.21, -.18, -.15, -.125]) drum(g, dx + x, .783, dz - .16 + i * .032, .011, .014, wood, wood)
   }
   said('shop-abacus')
-  const dust = plaster('#7a4a30', 85, 2)
-  const kettle = place(g, new T.Mesh(new T.SphereGeometry(.11, 24, 16), dust), dx + .08, .85, dz + .34)
-  kettle.scale.y = .72
-  place(g, new T.Mesh(new T.TorusGeometry(.07, .008, 8, 24, Math.PI), iron), dx + .08, .91, dz + .34, Math.PI / 2)
-
+  // Flour has greyed the metal.
+  place(g, kettle('#b9b3a2'), dx + .08, .788, dz + .34, .9)
   said('shop-teapot')
   // Pale flour film on the low walls, and pipes at waist height and overhead.
   for (const [y, radius] of [[1.02, .02], [2.42, .03], [2.52, .018]] as const) rod(g, [-1.77, y, -.05], [-1.77, y, -5.15], radius, iron, 8)
