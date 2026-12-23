@@ -30,6 +30,30 @@ function joss() {
   return g
 }
 
+// Thin threads of smoke off the three glowing tips: faint puffs that rise, spread and thin out.
+const smoke = new T.MeshBasicMaterial({ color: '#d8d4cc', transparent: true, opacity: .09, depthWrite: false })
+function fumes() {
+  const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), smoke, 120)
+  mesh.frustumCulled = false
+  // Rewritten every frame, so the batcher must leave it alone.
+  mesh.userData.live = true
+  const at = new T.Matrix4(), place = new T.Vector3(), size = new T.Vector3(), none = new T.Quaternion()
+  function rise(time: number, sticks: T.Object3D) {
+    sticks.updateMatrix()
+    for (let i = 0; i < mesh.count; i++) {
+      const stick = i % 3 - 1, life = (time * .45 + i / mesh.count * 3 + stick * .21 + 1) % 1
+      // From the tip of this stick, then straight up and wavering more the higher it gets.
+      place.set(-.265 * Math.sin(stick * .07), .268, 0).applyMatrix4(sticks.matrix)
+      place.x += .03 * life * Math.sin(time * 1.7 + life * 7 + stick)
+      place.z += .025 * life * Math.cos(time * 1.3 + life * 6 + stick * 2)
+      place.y += .34 * life
+      mesh.setMatrixAt(i, at.compose(place, none, size.set(1, 4.5, 1).multiplyScalar((.0025 + .007 * life) * Math.min(1, life * 8) * (1 - life * life))))
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }
+  return { mesh, rise }
+}
+
 function palmsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones']) {
   const q = new T.Vector3()
   return (side: 'L' | 'R', out: T.Vector3) => {
@@ -45,7 +69,8 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
     const { bones } = self
     self.model.scale.setScalar(.88)
     const sticks = clip === incense ? joss() : null
-    if (sticks) g.add(sticks)
+    const haze = sticks && fumes()
+    if (sticks) g.add(sticks, haze!.mesh)
     const palm = palmsOf(g, bones), L = new T.Vector3(), R = new T.Vector3()
     run((clock, dt) => {
       const time = clock + late
@@ -83,6 +108,7 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
         const down = .3 * (beat.startsWith('bow') ? ease(t / now.travel) : beat.startsWith('up') || beat === 'rise' ? 1 - ease(t / now.travel) : 0)
         sticks.position.y -= .03
         sticks.rotation.set(-.15 + 1.6 * down, 0, 0)
+        haze!.rise(time, sticks)
         self.close('R', .06 + .7 * alone)
       }
     })
