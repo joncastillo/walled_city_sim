@@ -1,0 +1,121 @@
+// The small corner room behind the stair, on the floors where the business or home that shares it left it bare.
+// What each holds follows the trade on that floor. No photograph shows these rooms: the contents are inferred.
+import * as T from 'three'
+import { about } from '../../../../engine/tag'
+import { flourStack } from '../../../../components/props/flour-bag'
+import { sack } from '../../../../components/props/sack'
+import { steamer } from '../../../../components/props/steamer'
+import { stool } from '../../../../components/props/stool'
+import { broom } from '../../../../components/household/broom'
+import { bareBulb, campBed, enamelMug, flask, hungSmock, slippers } from '../../../../components/household/rest-corner'
+import { bolt, bristles, canes, carton, enamelBasin, jar, rack, rolledMat, timber, towel } from '../../../../components/household/storeroom'
+import { inner } from './plan'
+
+type Place = (o: T.Object3D, x: number, y: number, z: number, turn?: number) => T.Object3D
+
+// Room coordinates: x east from the west wall (2.28 wide), z south from the north wall (2 deep). The door is in the
+// south wall from x .7 to 1.55 and its leaf stands open along x .72, so goods keep to the west and east walls.
+const contents: Record<number, (place: Place, g: T.Group, at: (x: number, z: number) => [number, number]) => void> = {
+  // Brothel: where the women wash and lie down.
+  2: place => {
+    place(campBed(.52, 1.72), 1.99, 0, .98)
+    place(stool(timber(), .5, .17), .26, 0, .5)
+    place(enamelBasin(.17), .26, .5, .5)
+    place(stool(timber(), .36, .15), .24, 0, 1.02)
+    place(flask(), .2, .365, .98, 1)
+    place(enamelMug(), .32, .365, 1.08, 2)
+    const rail = new T.Group(), steel = new T.MeshStandardMaterial({ color: '#8c8d84', roughness: .4, metalness: .7 })
+    const bar = new T.Mesh(new T.CylinderGeometry(.008, .008, .66, 10), steel)
+    bar.rotation.x = Math.PI / 2
+    rail.add(bar, towel('#c2685c', 5, .24, .42), towel('#7f98a8', 9, .22, .36))
+    rail.children[1].position.z = -.15
+    rail.children[2].position.z = .16
+    place(rail, .07, 1.32, .72)
+    place(hungSmock('#b4707a', 21), .012, 1.72, 1.45, Math.PI / 2)
+    place(slippers('#b0485a'), 1.55, 0, 1.45, .3)
+  },
+  // Sewing workshop: the cloth store.
+  3: (place, g, at) => {
+    place(rack(1.8, .42), 2.05, 0, .96)
+    const cloths = [['#8f2f2a', '#e0cf9c'], ['#2f4c6e', '#c9d4dc'], ['#c9bfa6', '#6d5a44'], ['#566b4a', '#d8cda0'], ['#7a5470', '#e4c7cc'], ['#3b3a38', '#8d887c']]
+    for (const [row, y] of [.12, .62, 1.12].entries()) for (let i = 0; i < 9; i++) {
+      const [ground, print] = cloths[(i + row * 2) % cloths.length]
+      if ((i * 7 + row) % 11 === 5) continue
+      place(bolt(ground, print, i + row * 3, .38 + .03 * ((i + row) % 3), .062 + .008 * (i % 2)), 2.04, y, .2 + i * .19)
+    }
+    for (const [i, z] of [.35, .95, 1.5].entries()) place(carton(.36, .24 + i * .03, .42, '\u{88fd}\u{8863}'), 2.05, 1.62, z, .04 * (i - 1))
+    place(carton(.45, .32, .36, '\u{5e03}\u{5339}'), .27, 0, .25, .06)
+    place(carton(.4, .28, .34, '\u{9215}\u{6263}'), .25, .32, .24, -.1)
+    const [x, z] = at(.3, 1.05)
+    sack(g, [x, g.userData.floor + .25, z], [.23, .3, .25], [0, .6, 0], 2)
+    for (let i = 0; i < 4; i++) place(bolt(cloths[i][0], cloths[i][1], i + 20, .95, .045), .17 + i * .07, .47, 1.55 + .02 * i, Math.PI / 2).rotation.set(0, Math.PI / 2, 1.32, 'ZYX')
+    place(hungSmock('#6c7f9a', 33), .012, 1.72, .95, Math.PI / 2)
+    place(broom(37), 1.1, 0, .09, Math.PI / 2)
+  },
+  // Dumpling works: flour, spare steamers and oil.
+  6: place => {
+    place(rack(1.8, .42, [.1, .66, 1.22]), 2.05, 0, .96)
+    for (const [y, levels] of [[.1, 3], [.66, 2]]) for (const [i, z] of [.34, .96, 1.58].entries())
+      place(flourStack(levels - (i === 2 ? 1 : 0), i + levels, .52, .32), 2.05, y, z, -Math.PI / 2)
+    for (let i = 0; i < 3; i++) place(enamelBasin(.15), 2.04, 1.22 + i * .045, .36)
+    place(jar(.3, .12), 2.04, 1.22, .95, -Math.PI / 2)
+    place(jar(.3, .12), 2.04, 1.22, 1.25, -Math.PI / 2)
+    place(steamer(5, 4), 1.35, 0, .28)
+    place(jar(.52, .2), .26, 0, .28, Math.PI / 2)
+    place(jar(.4, .17), .24, 0, .74, Math.PI / 2 + .3)
+    for (const [dx, dz] of [[-.17, 0], [0, 0], [.17, 0]]) {
+      const board = new T.Mesh(new T.BoxGeometry(.11, .04, .62), timber())
+      place(board, .3 + dx, .02, 1.36 + dz)
+    }
+    place(flourStack(4, 9, .54, .34), .3, .04, 1.36, Math.PI / 2)
+    place(hungSmock('#d8d2c0', 41), .012, 1.75, .5, Math.PI / 2)
+    place(broom(43), .1, 0, 1.82, Math.PI)
+  },
+  // Brush workshop: bristle and cane. The way through to the next building stays clear along the west side.
+  9: place => {
+    place(rack(1.8, .42, [.14, .66, 1.18, 1.7]), 2.05, 0, .96)
+    for (const [row, y] of [.66, 1.18].entries()) for (let i = 0; i < 14; i++)
+      place(bristles(i * 3 + row * 5 + 1, .15 + .02 * (i % 3), .042), 1.96 + (i % 2) * .15, y, .16 + i * .122)
+    for (const [i, z] of [.34, .96, 1.56].entries()) place(carton(.36, .34, .48, ['\u{8c6c}\u{9b03}', '\u{5237}\u{628a}', '\u{9285}\u{7d72}'][i]), 2.05, .14, z)
+    for (let i = 0; i < 3; i++) place(carton(.34, .2, .4, '\u{6bdb}\u{5237}'), 2.05, 1.7, .35 + i * .55, .05 * (i - 1))
+    place(canes(5), 1.45, 0, .16)
+    place(canes(8, 1.15, 26), 1.2, 0, .13)
+    place(canes(13, 1.45), .14, 0, 1.3)
+    place(carton(.34, .3, .42, '\u{8c6c}\u{9b03}'), .2, 0, 1.68, .1)
+    for (let i = 0; i < 5; i++) place(bristles(i + 2, .15, .045), .12 + (i % 2) * .13, .3, 1.54 + i * .065)
+    place(hungSmock('#5e6a52', 55), 2.268, 1.95, 1.75, -Math.PI / 2)
+  },
+  // The flats on the roof: what the household has no other room for.
+  10: (place, g, at) => {
+    place(campBed(.52, 1.72), 1.99, 0, .98, Math.PI)
+    place(rolledMat(1.3), .14, 0, .16)
+    place(rolledMat(1.15, .07), .32, 0, .13)
+    place(carton(.46, .34, .42, '\u{8863}\u{7269}'), .28, 0, .62, -.05)
+    place(carton(.4, .3, .36, '\u{68c9}\u{88ab}'), .27, .34, .61, .12)
+    place(jar(.36, .15), .24, 0, 1.12, Math.PI / 2)
+    const [x, z] = at(.3, 1.55)
+    sack(g, [x, g.userData.floor + .24, z], [.22, .28, .23], [0, 1.4, 0], 4)
+    place(hungSmock('#7d8a96', 61), .012, 1.75, .9, Math.PI / 2)
+    place(hungSmock('#9a6a4e', 67), .012, 1.68, 1.45, Math.PI / 2)
+    place(broom(71, 'twig'), 1.15, 0, .09, Math.PI / 2)
+  },
+}
+
+export function furnishCorner(g: T.Group, floor: number, y: number) {
+  const build = contents[floor]
+  if (!build) return
+  const room = new T.Group()
+  room.userData.floor = y
+  const at = (x: number, z: number): [number, number] => [inner.west + x, inner.north + z]
+  const place: Place = (o, x, high, z, turn = 0) => {
+    o.position.set(inner.west + x, y + high, inner.north + z)
+    o.rotation.y = turn
+    room.add(o)
+    return o
+  }
+  build(place, room, at)
+  place(bareBulb(.3), 1.14, 2.52, .9)
+  // Added after the floor's light was baked, so kept out of the bake and its mesh count.
+  room.traverse(o => { o.userData.excludeFromBake = true })
+  about(g, 'home-walls', () => g.add(room))
+}
