@@ -125,6 +125,23 @@ function ceilingPaint() {
     c.fillRect(0, 0, 512, 512)
     for (const [cells, alpha] of [[7, .28], [24, .18], [96, .14]]) mottle(c, 512, r, cells, alpha)
     for (let i = 0; i < 40; i++) stain(c, r() * 512, r() * 512, 14 + r() * 80, 10 + r() * 50, r() < .7 ? '40,32,22' : '130,138,122', .22)
+    // Water rings from the floor above, patches where the paint has fallen to bare plaster, and hair cracks.
+    for (let i = 0; i < 4; i++) {
+      const x = r() * 512, y = r() * 512, wide = 24 + r() * 50
+      stain(c, x, y, wide, wide * .7, '120,86,40', .35)
+      c.strokeStyle = 'rgba(92,64,28,.45)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, wide * .7, wide * .48, r() * 3, 0, Math.PI * 2); c.stroke()
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = r() * 512, y = r() * 512
+      for (let k = 0; k < 26; k++) patch(c, r, x + (r() - .5) * 44, y + (r() - .5) * 30, 2 + r() * 7, `rgb(${150 + r() * 24},${142 + r() * 20},${122 + r() * 18})`)
+    }
+    c.strokeStyle = 'rgba(20,16,10,.55)'; c.lineWidth = 1.2
+    for (let i = 0; i < 8; i++) {
+      let x = r() * 512, y = r() * 512
+      c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 14; k++) { x += (r() - .35) * 16; y += (r() - .5) * 14; c.lineTo(x, y) }
+      c.stroke()
+    }
     speckle(c, 512, 512, r, 9000, .2, .08)
   })
 }
@@ -139,6 +156,10 @@ function mosaic() {
       c.fillStyle = warm ? `rgb(${132 + v},${108 + v},${86 + v})` : `rgb(${110 + v},${119 + v},${104 + v})`
       c.fillRect(i * s + 2, j * s + 2, s - 4, s - 4)
     }
+    // A few tiles cracked across or lost, patched with grey cement.
+    for (let i = 0; i < 3; i++) { const x = Math.floor(r() * 10) * s, y = Math.floor(r() * 10) * s; c.fillStyle = '#77736a'; c.fillRect(x + 1, y + 1, s - 2, s - 2) }
+    c.strokeStyle = 'rgba(30,24,16,.7)'; c.lineWidth = 1.5
+    for (let i = 0; i < 9; i++) { const x = r() * 512, y = r() * 512; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 14 + r() * 26, y + (r() - .5) * 30); c.stroke() }
     mottle(c, 512, r, 12, .3)
     for (let i = 0; i < 30; i++) stain(c, r() * 512, r() * 512, 20 + r() * 70, 14 + r() * 50, '46,32,18', .32)
     speckle(c, 512, 512, r, 7000, .25, .1)
