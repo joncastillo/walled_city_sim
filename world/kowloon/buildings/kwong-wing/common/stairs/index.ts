@@ -1,3 +1,4 @@
+import { landingFloor } from './landing-floor'
 import * as T from 'three'
 import { stringers } from '../../extension'
 import { reclaimed } from '../../../../../../materials/reclaimed'
@@ -31,7 +32,7 @@ export function flights(kit: WingKit, n: number) {
   if (patched) stringers(g, low, h, iron)
   else concreteFlight(g, low, h, n===1 ? soffit : concrete)
   const half = span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, patched ? reclaimed(1) : concrete)
-  if (n === 1) tileStep(half, 0)
+  if (n === 1) landingFloor(half, tileStep, true)
   about(g, 'wing-stair', () => {
     landingRails(g, low, h, n === 1, patched)
     // Each post starts on a tread and ends at the sloping handrail.
