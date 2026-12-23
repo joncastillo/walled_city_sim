@@ -25,6 +25,13 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  coil: ({ add, stain, box, mid }) => {
+    const y = box.min.y - .004
+    add(new T.CylinderGeometry(.095, .07, .014, 24), '#d8d6c8', mid.x, y, mid.z, .3)
+    add(new T.TorusGeometry(.095, .005, 6, 28).rotateX(Math.PI / 2), '#2f4a73', mid.x, y + .007, mid.z, .35)
+    for (let i = 0; i < 18; i++) add(new T.TetrahedronGeometry(.003 + i % 3 * .002), '#a7a49a', mid.x + Math.sin(i * 2.4) * .06, y + .011, mid.z + Math.cos(i * 1.9) * .05, 1)
+    stain(mid.x, y + .009, mid.z, .12, .1, '#2a241c')
+  },
   coat: ({ add, stain, box, mid, size }) => {
     stain(mid.x + .08, mid.y - .06, box.min.z + .002, size.x * 1.4, size.y * 1.1, '#141008', true)
     for (const x of [mid.x, box.max.x + .16]) add(new T.CylinderGeometry(.011, .011, .08, 8).rotateX(Math.PI / 2), '#6e4a30', x, box.max.y - .02, box.min.z + .04, .6)
