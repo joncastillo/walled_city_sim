@@ -1,4 +1,4 @@
-import { sprayPlate } from './spray-plate'
+import { platedBell, sprayPlate } from './spray-plate'
 export { washPail } from './pail-finish'
 import { basinTap } from './basin-tap'
 import { washBowl } from './wash-bowl'
@@ -111,7 +111,7 @@ export function showerRose(g: T.Group, wall: number, y: number, z: number) {
     [.067, -.001], [.068, .001], [.068, .006], [.067, .008], [.065, .009],
     [.064, .009], [.064, .011], [.066, .012], [.065, .016], [.061, .022],
     [.055, .028], [.028, .045], [.022, .05], [.02, .054], [.02, .057], [0, .057],
-  ], steel, 56)
+  ], platedBell(), 56)
   const head = pipe - .221
   rod(g, [head, y + 1.977, z], [head, y + 1.99, z], .021, metal('#78664a'), 6)
   rod(g, [head, y + 1.99, z], [head, y + 1.992, z], .016, steel, 24)

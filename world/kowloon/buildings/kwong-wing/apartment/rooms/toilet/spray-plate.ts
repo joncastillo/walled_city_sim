@@ -52,7 +52,7 @@ function sprayFace() {
         const y = Math.sin(a) * radius * 192 / .118
         const lime = c.createRadialGradient(x, y, 2, x, y, 4 + r() * 5)
         lime.addColorStop(0, '#745331')
-        lime.addColorStop(.32, '#fffbdbbc')
+        lime.addColorStop(.32, 'rgba(255,251,219,' + (.08 + r() ** 2 * .85) + ')')
         lime.addColorStop(1, '#e0dcc300')
         c.fillStyle = lime
         c.fillRect(x - 9, y - 9, 18, 18)
@@ -79,4 +79,31 @@ export function sprayPlate(g: T.Group, x: number, y: number, z: number) {
   g.add(face)
   rod(g, [x, y - .00035, z], [x, y, z], .058, '#201d17', 32)
   rod(g, [x, y - .005, z], [x, y - .0015, z], .007, metal('#6b624e'), 6)
+}
+
+let shell: T.Material
+export function platedBell() {
+  if (shell) return shell
+  const map = canvasMap(384, 192, c => {
+    const r = random(176)
+    const sheen = c.createLinearGradient(0, 0, 384, 0)
+    for (const [i, tint] of ['#817969', '#aba698', '#8e856d', '#d5d1c3', '#918b7d',
+      '#858070', '#b8b3a5', '#ada28d', '#817969'].entries()) sheen.addColorStop(i / 8, tint)
+    c.fillStyle = sheen
+    c.fillRect(0, 0, 384, 192)
+    for (let i = 0; i < 3100; i++) {
+      c.fillStyle = i % 2 ? '#5047351d' : '#fff8dd1e'
+      c.fillRect(r() * 384, r() * 192, r() ** 4 * 32 + 1, .75)
+    }
+    // Plating breaks through around the lower rolled edge.
+    for (let i = 0; i < 120; i++) {
+      const x = r() * 384, y = 108 + r() * 52
+      for (let j = 0; j < 17; j++) {
+        c.fillStyle = j % 3 ? '#73503366' : '#eee8d278'
+        c.fillRect(x + r() * 8, y + r() * 5, 1, 1)
+      }
+    }
+  })
+  shell = new T.MeshPhongMaterial({ map, specular: '#c5bda8', shininess: 33 })
+  return shell
 }
