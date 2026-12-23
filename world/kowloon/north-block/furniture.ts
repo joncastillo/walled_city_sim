@@ -78,7 +78,10 @@ export function furniture(scene: T.Scene) {
     const bike = tag(motorbike(color, !i, i ? 'BD 7316' : 'AM 2740'), 'ttt-motorbike')
     bike.position.set(x, .09, .8)
     bike.rotation.y = i ? .08 : -.1
-    root.add(bike)
+    const shade = contactShadow(2, .6)
+    shade.position.set(x, .094, .8)
+    shade.rotation.z = bike.rotation.y
+    root.add(shade, bike)
     blockers.push({ x, z: .85, hw: .95, hd: .32 })
   }
   scene.add(root)
