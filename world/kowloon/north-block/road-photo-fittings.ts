@@ -71,6 +71,20 @@ function railing(city: boolean, boarded: boolean, turnedEnd = false) {
     const dirt = c.createLinearGradient(0, 64, 0, 30); dirt.addColorStop(0, 'rgba(70,62,50,.45)'); dirt.addColorStop(1, 'rgba(70,62,50,0)'); c.fillStyle = dirt; c.fillRect(0, 30, 128, 34)
     for (let i = 0; i < 6; i++) { c.fillStyle = 'rgba(90,80,64,.18)'; c.fillRect(8 + i * 21, 0, 2, 64) }
   }) }), 0, .29, 0, 1.84, .44, .018)
+  if (city) {
+    // As on P03: a capping strip along the top, domed post caps, bolt heads at the joints and a grimed gutter edge.
+    const worn = tone('#6f8578', .45, 2), bolt = tone('#6b4a32', .7, 2)
+    k.box(worn, 0, 1.03, 0, 1.94, .016, .07)
+    for (const x of [-.96, 0, .96]) {
+      k.add(new T.SphereGeometry(.036, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), worn, x, 1.042, 0)
+      for (const y of rails) for (const s of [-1, 1]) k.add(new T.SphereGeometry(.009, 6, 4), bolt, x, y, s * .028)
+    }
+  }
+  if (boarded) {
+    const edge = tone('#8d897c', .6, 2)
+    for (const y of [.075, .505]) k.box(edge, 0, y, 0, 1.86, .018, .03)
+    for (const x of [-.88, -.3, .3, .88]) for (const y of [.12, .46]) for (const s of [-1, 1]) k.add(new T.SphereGeometry(.008, 6, 4), edge, x, y, s * .011)
+  }
   if (turnedEnd) {
     // The run ends by turning in toward the pavement on a quarter bend, as at the corner in P03.
     for (const y of rails) { const bend = k.add(new T.TorusGeometry(.4, city ? .024 : .017, 6, 10, Math.PI / 2), coat, .96, y, .4); bend.rotation.x = Math.PI / 2; bend.rotation.z = -Math.PI / 2 }
