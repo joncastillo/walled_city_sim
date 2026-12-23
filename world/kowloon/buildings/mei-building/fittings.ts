@@ -10,7 +10,7 @@ import { floorPlan, rect } from './layout'
 import { floorY } from './plan'
 import { lampGirth, lampGlassFor } from './switching'
 
-const lampFinishes: Record<string, PhotoFinish> = {
+export const lampFinishes: Record<string, PhotoFinish> = {
   'lamp-flex': ['braid', '#453b2d', .85], 'lamp-holder-white': ['china', '#d4cdb6', .35], 'lamp-brass': ['rusty_metal_02', '#d0a85c', .45, .7],
 }
 

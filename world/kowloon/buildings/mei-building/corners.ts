@@ -14,6 +14,7 @@ import { squareTin } from '../../../../components/props/biscuit-tin'
 import { umbrella } from '../../../../components/household/umbrella'
 import { bottle, calendar, mirror, pail, paperStack, quilt, seat, trunk, wallShelf, washboard } from './corner-goods'
 import { inner } from './plan'
+import { cornerBulb } from './corner-bulb'
 
 // Signs of use: lengths, spills and offcuts, scattered with a fixed seed.
 function litter(place: Place, seed: number, count: number, size: [number, number, number], colours: string[], x: number, high: number, z: number, wide: number, deep: number) {
@@ -183,6 +184,8 @@ export function furnishCorner(g: T.Group, floor: number, y: number) {
     room.add(shade)
   }
   seat(room, y)
-  place(bareBulb(.3), 1.14, 2.52, .9)
+  // The sewing store has the modelled fitting, clear of the tube over the middle of the room.
+  if (floor === 3) room.add(cornerBulb([inner.west + 1.3, y + 2.17, inner.north + 1.4], y + 2.52, inner.north + 2, inner.west + 1.72))
+  else place(bareBulb(.3), 1.14, 2.52, .9)
   about(g, 'home-walls', () => g.add(room))
 }
