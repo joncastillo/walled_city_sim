@@ -148,3 +148,23 @@ export function pastedPaper(width: number, height: number, seed: number, base: s
   sheetShadow(sheet, width, height, .0002)
   return sheet
 }
+
+const backs = new T.MeshLambertMaterial({ color: '#c9bc9a', side: T.DoubleSide })
+const under = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .35, depthWrite: false, side: T.DoubleSide })
+
+/** A top corner that has let go and folded forward, showing the plain back of the paper and its shadow. */
+export function dogEar(sheet: T.Mesh, width: number, height: number, seed: number, z = .017) {
+  const r = random(seed * 7 + 3), side = r() < .5 ? -1 : 1, size = width * (.22 + r() * .14)
+  const x = side * width / 2, y = height / 2
+  const flap = (dx: number, dy: number, lift: number, material: T.Material) => {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute([
+      x - side * size + dx, y + dy, z, x + dx, y - size + dy, z, x - side * size * .82 + dx, y - size * .9 + dy, z + lift], 3))
+    g.computeVertexNormals()
+    const mesh = new T.Mesh(g, material)
+    mesh.raycast = () => {}
+    sheet.add(mesh)
+  }
+  flap(.005, -.008, 0, under)
+  flap(0, 0, .012, backs)
+}

@@ -1,4 +1,4 @@
-import { loosen, pasteSmear } from '../../../../components/signs/pasted-paper'
+import { loosen, dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
@@ -107,6 +107,7 @@ function bill(seed: number) {
   sheet.name = translation
   loosen(sheet, seed)
   pasteSmear(sheet, .24, .34, seed)
+  if (([3] as number[]).includes(trade)) dogEar(sheet, .24, .34, seed)
   tag(sheet, 'poster-bill-' + ['drains', 'flat', 'bonesetter', 'buyer', 'tailor', 'movers', 'tutor', 'repairs', 'domestic', 'dentist'][trade])
   return sheet
 }

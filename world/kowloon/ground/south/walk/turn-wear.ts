@@ -3,7 +3,7 @@ import { box, rod, wire, random } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { skirting } from '../../../../../components/architecture/skirting'
-import { pasteSmear, pastedPaper } from '../../../../../components/signs/pasted-paper'
+import { dogEar, pasteSmear, pastedPaper } from '../../../../../components/signs/pasted-paper'
 
 // One straight stretch of the turning passage, in the wall's own frame: x along it, the wall face at z = 0
 // and the passage toward +z * out. A cement skirting, pipe saddles, a feed box and old bills. Inferred.
@@ -44,6 +44,7 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
     bill.rotation.set(0, out > 0 ? 0 : Math.PI, (r() - .5) * .25)
     // The paper's relief must stand off the wall, whichever way it faces.
     pasteSmear(bill, .19, .28, seed + i)
+    if (([] as number[]).includes((i + seed) % 3)) dogEar(bill, .19, .28, seed + i, .03)
     face.add(tag(bill, 'poster-bill-' + ['movers', 'drains', 'tailor'][(i + seed) % 3]))
   }
 }
