@@ -14,6 +14,7 @@ import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
 import { surfaceSpots } from '../../kwong-ming/lane-surfaces'
 import { northBox } from '../../kwong-ming/end-runs'
+import { cableFixings } from './cable-fixings'
 import { debris } from './debris'
 
 export function approach(shell: T.Group) {
@@ -103,6 +104,7 @@ export function approach(shell: T.Group) {
       }
       wire(g,route,.009+.002*(j%3),j%2?'#352b23':'#1e2120')
     } })
+    about(g, 'road-passage-cables', () => cableFixings(g, length, i))
     for (const side of [-1, 1]) {
       const count = i===1 ? 5 : Math.ceil(length / (2.1 + r()))
       const span = length / count
