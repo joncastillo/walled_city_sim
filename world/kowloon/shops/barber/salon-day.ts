@@ -280,12 +280,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [4.4, { tilt: .1, hip: .05 }],
     // Half way he lets the lock drop and straightens to catch her eye in the mirror, comb aloft, a hand on his chest.
     [5.3, { ...heart, R: own(.38, 1.32, -.16), turnR: mine('R', [.35, .75, -.55], [-.6, .1, -.7]), gripR: .5, lean: .02, nod: .02, turn: -.22, look: -.45, tilt: -.24, hip: .065, brows: .85, smile: .9 }],
-    // Then leans in, confiding, and flicks the comb to make the point.
-    [6.5, { R: own(.3, 1.2, -.34), turnR: mine('R', [-.1, .35, -.93], [-1, .1, .1]), lean: -.16, turn: -.1, look: -.2, tilt: .2, hip: -.03, brows: .5 }],
-    [7.5, { R: own(.34, 1.3, -.2), turnR: mine('R', [.4, .7, -.55], [-.6, .1, -.7]), lean: .03, turn: -.18, look: -.4, tilt: -.16, hip: .06, smile: .95, brows: .8 }],
+    // Leans in, confiding, the back of his hand to his mouth.
+    [6.3, { L: (() => bones.head.localToWorld(v(-.045, -.035, -.16))) as Spot, turnL: mine('L', [.45, .88, .05], [0, -.05, 1]), R: own(.3, 1.1, -.3), turnR: mine('R', [-.1, .1, -1], [-1, .3, .1]), lean: -.2, turn: .05, look: -.05, tilt: .24, hip: -.055, nod: -.12, brows: .4, smile: .6 }],
+    [6.75, { L: own(-.27, 1.27, -.33), turnL: mine('L', [-.2, .4, -.85], [.4, -.4, .7]) }],
+    // And throws it open: comb up, free hand flung out with the wrist soft, hip the other way.
+    [7.45, { L: own(-.36, 1.24, -.3), turnL: mine('L', [-.5, -.45, -.75], [.1, -.8, .55]), R: own(.36, 1.4, -.16), turnR: mine('R', [.4, .75, -.5], [-.6, .1, -.8]), lean: .07, turn: -.26, look: -.45, tilt: -.26, hip: .085, nod: .08, brows: 1, smile: 1, gripL: .1 }],
     // The free hand comes back round under her ear, not through her head.
-    [8.35, { L: nudge(lockEnd, -.02, -.07, 0), turnL: combing.turnL, R: scalp(LOCK.az, LOCK.el + .3, .1), turnR: combing.turnR, gripL: .4, lean: -.18, turn: 0, look: 0 }],
-    [9.2, { ...combing, tilt: .14, brows: .05, smile: .35, hip: .02 }],
+    [8.65, { L: nudge(lockEnd, -.02, -.07, 0), turnL: combing.turnL, R: scalp(LOCK.az, LOCK.el + .3, .1), turnR: combing.turnR, gripL: .4, lean: -.18, turn: 0, look: 0 }],
+    [9.6, { ...combing, tilt: .14, brows: .05, smile: .35, hip: .02 }],
     [10.8, {}],
   ], {
     wave(t, pose) {
@@ -296,16 +298,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         pose.tilt += .08 * Math.sin(t * 4.4) * tell
         pose.hip += .016 * Math.sin(t * 4.4 + 1) * tell
         pose.nod += .1 * Math.max(0, Math.sin(t * 3.7)) ** 4 * tell
-        shake('R', pose, .025 * Math.sin(t * 5.6) * tell, .022 * Math.cos(t * 5.6) * tell, 0)
+        shake('R', pose, .03 * Math.sin(t * 5.6) * tell, .028 * Math.cos(t * 5.6) * tell, 0)
+        // Shoulders that giggle behind the hand.
+        pose.lean += .03 * Math.sin(t * 17) * ease((t - 6.2) / .15) * ease((6.8 - t) / .15)
         rock('R', pose, .5 * Math.sin(t * 5.6) * tell)
         // Two pats on the chest.
-        const pat = Math.max(0, Math.sin((t - 6) * 9)) * ease((t - 6) / .15) * ease((6.7 - t) / .15)
+        const pat = Math.max(0, Math.sin((t - 5.4) * 11)) * ease((t - 5.4) / .1) * ease((5.95 - t) / .1)
         const fwd = v(0, 0, -.035 * pat).applyQuaternion(model.quaternion)
         shake('L', pose, fwd.x, 0, fwd.z)
       }
       // In at the root, along to the end, then lifted over and back. No strokes while he talks.
-      const w = ease((t - 1.3) / .4) * ease((10.9 - t) / .5) * (1 - ease((t - 4.4) / .4) * ease((9.1 - t) / .4))
-      const u = ((t < 6.5 ? t - 1.3 : t - 9 + 1.6) / 1.6) % 1
+      const w = ease((t - 1.3) / .4) * ease((10.9 - t) / .5) * (1 - ease((t - 4.4) / .4) * ease((9.4 - t) / .4))
+      const u = ((t < 6.5 ? t - 1.3 : t - 9.3 + 1.6) / 1.6) % 1
       if (w <= 0 || t < 1.3) return
       const through = u < .65, p = through ? ease(u / .65) : 1 - ease((u - .65) / .35)
       // The comb lifts high with a flourish at the end of each stroke.
@@ -785,7 +789,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (!watch) talkOf.him(moment, !!clip)
     // While he combs, the free hand draws a lock out after the comb; it falls back as the comb lifts away.
     // Only while his fingers have it: hanging loose it reads as a black wedge beside her head.
-    lock.mesh.visible = beat.name === 'comb' && (t >= 1.3 && t < 4.6 || t >= 9 && t < 10.7)
+    lock.mesh.visible = beat.name === 'comb' && (t >= 1.3 && t < 4.6 || t >= 9.3 && t < 10.7)
     if (lock.mesh.visible) lock.set(lockRoot(), bones.handL.localToWorld(holdOf('L')))
     if (toolR === 'spray') {
       // However the wrist is turned, the bottle stays nearly upright with its nozzle on the work.
