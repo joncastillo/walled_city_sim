@@ -1,3 +1,4 @@
+import { toothbrush } from './toothbrush'
 import { tumbler } from './tumbler'
 import { cupShelf } from './cup-shelf'
 import { surround } from './surround'
@@ -93,10 +94,7 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
   cupShelf(g, wall, base, cz, trim, bay)
   tumbler(g, cx, base, cz, trim, bay)
   for (const side of bay === 2 ? [-1] : [-1, 1]) {
-    const colour = side < 0 ? '#934434' : '#266969'
-    rod(g, [cx, base + .006, cz + .013 * side], [cx, base + .182, cz + .044 * side], .005, colour)
-    soft(g, 'Toothbrush head', [cx, base + .175, cz + .043 * side], [.009, .03, .011], .004, colour)
-    soft(g, 'Bristles', [cx - .009, base + .175, cz + .043 * side], [.01, .027, .009], .001, '#d5c796')
+    toothbrush(g, cx, base, cz, side, bay)
   }
 }
 
