@@ -97,7 +97,7 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
       const u = i % 49 / 48 - .5
       const v = Math.abs(Math.floor(i / 49) - 14) / 14
       const fold = Math.sin(12 * u + .46 * v + (small ? 1.8 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
-      const light = .96 - .19 * (1 - v) ** 5 - Math.max(0, -fold) * (.066 + .21 * v)
+      const light = .96 - .19 * (1 - v) ** 5 - Math.max(0, -fold) * ((small ? .14 : .066) + .21 * v)
       colors.setXYZ(i, light, light, light)
     }
     cloth.setAttribute('color', colors)
