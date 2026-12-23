@@ -55,3 +55,15 @@ export function standpipeWear(back: T.Mesh, sides: T.Mesh[]) {
     crack(piece, inward, [.2 * flip, 1.3], [-.02 * flip, .55], 516 + i, .007)
   }
 }
+
+// The long cement wall north of the stair door. The sheet door, notices and cable drop keep their places.
+export function cementWear(piece: T.Mesh, at: (z: number) => number) {
+  const tint = '#8d867a'
+  plinth(piece, '+x', at(-11.45), at(-12.4), -piece.position.y, .26, 520, tint)
+  plinth(piece, '+x', at(-12.6), at(-13.95), -piece.position.y, .22, 521, tint)
+  spall(piece, '+x', { u: at(-12.55), v: -.85, w: .5, h: .4, seed: 522, tint }, .014)
+  spall(piece, '+x', { u: at(-13.35), v: .25, w: .62, h: .5, seed: 523, tint }, .014)
+  repair(piece, '+x', { u: at(-13.4), v: -.9, w: .46, h: .34, seed: 524, tint })
+  crack(piece, '+x', [at(-12.95), piece.position.y - .05], [at(-13.2), .12], 525, .008)
+  crack(piece, '+x', [at(-12.3), .9], [at(-11.95), .55], 526, .005)
+}

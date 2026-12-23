@@ -14,6 +14,7 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
+import { cementWear } from './wall-wear'
 import { washstand } from './washstand'
 import { wellEntry, door, fascia, floorY, frontReturn, lot } from '../../buildings/kwong-wing/site'
 import { barredDoor, rollerShutter } from './metalwork'
@@ -51,7 +52,8 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   about(g, 'lane-wall-cement', () => {
     const x = lot.east + fascia.depth / 2, high = floorY(1)
     box(g, [x, high / 2, (door.to + lot.south) / 2], [fascia.depth, high, lot.south - door.to], crateWall)
-    box(g, [x, high / 2, (frontReturn + door.from) / 2], [fascia.depth, high, door.from - frontReturn], crateWall)
+    const north = box(g, [x, high / 2, (frontReturn + door.from) / 2], [fascia.depth, high, door.from - frontReturn], crateWall)
+    cementWear(north, z => north.position.z - z)
     box(g, [x, (high + fascia.head) / 2, (door.from + door.to) / 2],
       [fascia.depth, high - fascia.head, door.to - door.from], crateWall)
   })
