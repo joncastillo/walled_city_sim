@@ -1,3 +1,4 @@
+import { canvasMap } from '../../../../materials/canvas-map'
 import { sections } from '../shared/said'
 import { mixer, cutter } from '../../../../components/props/noodle-machines'
 import { accounts } from '../shared/accounts'
@@ -80,9 +81,13 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
   said('shop-account-books')
   for (const [i, levels] of [8, 9, 7].entries()) {
     const bags = flourStack(levels, i + 2)
-    bags.position.set(2.55 + i * .6, 0, stallWall + .24)
+    bags.position.set(2.55 + i * .6, .07, stallWall + .24)
     group.add(bags)
+    // A duckboard keeps the bottom sack off the wet floor.
+    for (const dz of [-.13, 0, .13]) box(group, [2.55 + i * .6, .056, stallWall + .24 + dz], [.56, .022, .1], wood)
+    for (const dx of [-.24, 0, .24]) box(group, [2.55 + i * .6 + dx, .023, stallWall + .24], [.05, .044, .36], wood)
   }
+  spilt(group, stallWall)
   said('shop-flour-bags')
   const steam = steamer(5)
   steam.position.set(4.34, 0, stallWall + .29)
@@ -101,6 +106,22 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
   box(group, [3.3, 2.57, -2.02], [1.24, 0.035, 0.1], glow('#fff2c9', tube))
   said('shop-tube-light')
   if (lamp) light(scene, [3.2, 2.12, -2.05], '#ffcd88', lamp, 3.9)
+}
+
+// Flour trodden and leaked round the foot of the stacks.
+function spilt(group: T.Group, wall: number) {
+  const map = canvasMap(256, 128, c => {
+    const r = random(517)
+    for (let i = 0; i < 900; i++) {
+      const x = 128 + (r() + r() + r() - 1.5) * 80, y = 24 + r() * r() * 92, d = 1 + r() * r() * 9, g = c.createRadialGradient(x, y, 0, x, y, d)
+      g.addColorStop(0, 'rgba(232,222,196,' + (.1 + r() * .35) + ')'); g.addColorStop(1, 'rgba(232,222,196,0)')
+      c.fillStyle = g; c.fillRect(x - d, y - d, d * 2, d * 2)
+    }
+  })
+  const dust = new T.Mesh(new T.PlaneGeometry(2.1, .9), new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+  dust.rotation.x = -Math.PI / 2
+  dust.position.set(3.15, .004, wall + .62)
+  group.add(dust)
 }
 
 // Fresh noodles dry over bamboo poles above the machines.
