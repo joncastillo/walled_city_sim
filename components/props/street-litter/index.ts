@@ -117,7 +117,7 @@ export function looseBrick(seed: number, clay: T.Material, mortar: T.Material) {
   g.add(brick)
   for (let i = 0; i < 3; i++) {
     const lump = new T.Mesh(new T.DodecahedronGeometry(.012 + r() * .012), mortar)
-    lump.scale.set(1.6, .4, 1)
+    lump.scale.set(1.9, .22, 1.2)
     lump.position.set((r() - .5) * .17, .068, (r() - .5) * .07)
     lump.rotation.y = r() * 3
     g.add(lump)
