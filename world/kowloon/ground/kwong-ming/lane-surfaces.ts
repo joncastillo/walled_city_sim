@@ -273,14 +273,16 @@ function panelDoor(o: T.Group) {
 
 function lattice(o: T.Group) {
   // P40: a dark iron leaf under a slanting brace, and beside it a screen of split bamboo bound with wire.
-  roomGlow(o, .62, 1.4, { x: -.2, y: .7, z: .002, seed: 421, tone: [96, 90, 80], lampAt: [.8, .62], floor: 1 })
+  roomGlow(o, .62, 1.4, { x: -.2, y: .7, z: .002, seed: 421, tone: [235, 190, 125], lampAt: [.6, .34], floor: .8 })
   const leaf = fitted(o, .66, 1.75, .09, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5 }))
   leaf.position.x -= .19
-  o.traverse(part => {
-    const m = (part as T.Mesh).material as T.MeshStandardMaterial | undefined
-    if (m?.isMeshStandardMaterial && !m.map) { const lit = m.clone(); lit.color.set('#3c3933'); lit.metalness = .45; lit.roughness = .4; (part as T.Mesh).material = lit }
-    else if (m?.isMeshStandardMaterial && m.map) { const dim = m.clone(); dim.color.multiplyScalar(.36); (part as T.Mesh).material = dim }
+  // Old brown iron, rubbed pale where hands draw the leaf across; each tone of the casting keeps its own shade.
+  leaf.traverse(part => {
+    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
+    if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
+    const lit = m.clone(); lit.color.multiply(new T.Color(1.15, 1.02, .9)); lit.metalness = .55; lit.roughness = .36; mesh.material = lit
   })
+  latticeSurround(o)
   const r = random(422)
   // Twisted wire ties, rubbed bright, knot the bars in staggered rows.
   for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
@@ -421,6 +423,35 @@ function gateIronwork(o: T.Group) {
     box(o, [from + .02, y - .09, .008], [.007, .15, .001], rust)
   }
   footShade(o, 1.5, -.05, .012, .34, .04)
+}
+
+// The broken render doorcase round the lattice: a concrete head, a jamb that the leaf hangs from on two pintles,
+// a sill, and a padlock hasped to the frame.
+function latticeSurround(o: T.Group) {
+  const iron = new T.MeshStandardMaterial({ color: '#7d6c58', roughness: .4, metalness: .6 })
+  const rust = new T.MeshStandardMaterial({ color: '#8a5434', roughness: .7, metalness: .3 })
+  const stone = stoneFinish('#8c8576', .85)
+  const head = wornSill(.9, .13, .16, 41, stone)
+  head.position.set(-.17, 1.61, .06)
+  head.rotation.z = .02
+  o.add(head)
+  const jamb = wornSill(1.56, .1, .14, 43, stone)
+  jamb.rotation.set(0, 0, Math.PI / 2)
+  jamb.position.set(-.51, .84, .06)
+  o.add(jamb)
+  const sill = wornSill(.74, .09, .2, 47, stoneFinish('#7d776b', .6))
+  sill.rotation.y = Math.PI
+  sill.position.set(-.18, .02, .1)
+  o.add(sill)
+  for (const y of [.34, 1.3]) {
+    rod(o, [-.515, y - .045, .14], [-.515, y + .045, .14], .019, rust)
+    box(o, [-.485, y, .14], [.07, .03, .012], iron)
+  }
+  box(o, [.115, .86, .15], [.1, .032, .012], iron)
+  const shackle = new T.Mesh(new T.TorusGeometry(.024, .0065, 8, 16, Math.PI), iron)
+  shackle.position.set(.125, .835, .162)
+  o.add(shackle)
+  box(o, [.125, .795, .162], [.066, .074, .028], new T.MeshStandardMaterial({ color: '#c09a54', roughness: .34, metalness: .7 }))
 }
 
 function ironFrames(o: T.Group) {
