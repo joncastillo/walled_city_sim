@@ -112,3 +112,4 @@ No database login: every line below still needs its score, note and image record
 | --- | --- | --- |
 | road-grocer-tins | 80.0% | No change: printed tins and packets are crisp, rimmed, stacked and seated on the shelves; same-size stacks look very tidy |
 | road-grocer-walls | 78.0% | No change: peeling two-tone plaster, timber skirting, tiled floor and calendar hold up close; wall joints are very straight |
+| road-herbalist-counter | 80.0% | Flat white squares and box sticks replaced with creased, curled wrapping paper and a measure of twigs, root slices and berries |

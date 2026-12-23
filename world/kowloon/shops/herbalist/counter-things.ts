@@ -3,6 +3,7 @@ import { about } from '../../../../engine/tag'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
+import { herbMeasure } from '../../../../components/retail/herb-measure'
 import type { CounterKit } from '../shared/counter-plan'
 
 // What a herb shop keeps at the front of its counter: an abacus, squares of wrapping paper with a weighed
@@ -10,15 +11,11 @@ import type { CounterKit } from '../shared/counter-plan'
 export function counterThings({ g }: CounterKit) {
   about(g, 'road-herbalist-counter', () => {
     const r = random(61), top = .837, frame = reclaimed(3), brass = aged('#96742f')
-    const paper = new T.MeshLambertMaterial({ color: '#d8c796', side: T.DoubleSide })
-    for (const z of [.74, 1.02, 1.3]) {
-      const sheet = box(g, [-.87, top + .003, z], [.17, .003, .17], paper)
-      sheet.rotation.y = (r() - .5) * .5
-      for (let i = 0; i < 46; i++) {
-        const a = r() * 6.3, d = r() ** .6 * .052
-        const twig = box(g, [-.87 + Math.cos(a) * d, top + .008 + r() * .016 * (1 - d / .052), z + Math.sin(a) * d], [.006 + r() * .024, .004, .006], ['#6b4a26', '#8a6a35', '#4d3a20', '#9b7c46'][i % 4])
-        twig.rotation.set(r() - .5, r() * 3, r() - .5)
-      }
+    for (const [i, z] of [.74, 1.02, 1.3].entries()) {
+      const measure = herbMeasure(611 + i)
+      measure.position.set(-.87, top + .001, z)
+      measure.rotation.y = (r() - .5) * .5
+      g.add(measure)
     }
     // The abacus lies along the counter.
     const x = -.87, z = 1.85, w = .15, long = .42
