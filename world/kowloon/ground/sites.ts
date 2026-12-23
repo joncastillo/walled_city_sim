@@ -4,6 +4,7 @@ import { building, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-bu
 import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
 import { kwongWing } from '../buildings/kwong-wing'
 import { loadBarberProps, salonShop } from '../shops/barber'
+import { loadTradeDrafts } from '../../../components/household/trade-drafts'
 import { stand } from '../interiors/furnishing'
 import { applyMeiLight, loadMeiLight } from '../mei-light'
 import { detailHome } from '../buildings/mei-building/home-details'
@@ -18,7 +19,7 @@ export const sites = defineSites([
   { ...kwongWing, id: 'kwong-wing', lotId: '3-1', phase: 'standing' },
   {
     ...building, id: 'meis-building', lotId: '3A-4A', phase: 'cleared',
-    load: [loadMeiFloors, loadMeiLight, () => loadAreaLight(litRooms(building.shop), litFiles()), loadBarberProps],
+    load: [loadMeiFloors, loadMeiLight, () => loadAreaLight(litRooms(building.shop), litFiles()), loadBarberProps, loadTradeDrafts],
     build(shell, scene, low) {
       const root = building.build(shell, scene)
       const salon = salonShop(scene, low, building.shop)

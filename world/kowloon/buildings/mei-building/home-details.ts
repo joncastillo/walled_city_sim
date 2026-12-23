@@ -3,6 +3,7 @@
 // Each is placed from the bounds of the piece it belongs to, or against the surface found by a ray.
 import * as T from 'three'
 import { box, rod, paint, random, type XYZ } from '../../../../engine/objects'
+import { tradeDrafts } from '../../../../components/household/trade-drafts'
 
 const steel = '#66675f', iron = '#2e2b26', wood = '#5c3f29', paper = '#b9ae90', enamel = '#b8b6aa'
 const red = '#7e2c24', blue = '#3c5670', flour = '#cfc9b8', dough = '#c9bb95', rubber = '#24221f'
@@ -73,6 +74,17 @@ function mug(g: T.Object3D, x: number, y: number, z: number) {
   ring(g, [x + .046, y + .044, z], .024, .006, enamel, false)
 }
 
+// A drafted shape, standing with its foot at the point given. Shared geometry is cloned per use.
+function draft(g: T.Object3D, name: string, at: XYZ, turn = 0) {
+  const made = tradeDrafts.get(name)!.clone()
+  made.traverse(o => { if (o instanceof T.Mesh) o.geometry = o.geometry.clone() })
+  made.position.set(...at)
+  made.rotation.y = turn
+  g.add(made)
+  return made
+}
+
+const unseen = new T.MeshBasicMaterial({ visible: false })
 type Bounds = T.Box3
 type Dress = (g: T.Group, b: Bounds, top: (x: number, z: number) => number, seed: number) => void
 
@@ -116,6 +128,9 @@ const byKind: Record<string, Dress> = {
     slab(g, [b.max.x - .06, top(b.max.x - .06, b.max.z - .05) + .018, b.max.z - .05], [.085, .032, .055], '#a99a52', .2)
     towel(g, [-.04, top(-.04, b.max.z - .02) + .006, b.max.z + .004], .17, .25, '#7d857a')
     patch(g, .03, 0, b.max.z + .06, .17, '#2b2b27', 5)
+    // An enamel basin hung on its nail above, hollow side out.
+    draft(g, 'washbasin', [-.02, b.max.y + .34, b.min.z + .012]).rotation.x = Math.PI / 2
+    bar(g, [-.02, b.max.y + .49, b.min.z], [-.02, b.max.y + .49, b.min.z + .045], .007, iron)
   },
   studydesk: (g, b) => {
     // A school satchel against a leg, a timetable pinned above and paper on the floor.
@@ -227,6 +242,8 @@ const byKind: Record<string, Dress> = {
     slab(g, [-.2, .1, b.max.z + .006], [.11, .075, .004], enamel).rotation.z = -.05
     for (let i = 0; i < 3; i++) slab(g, [-.2, .12 - i * .02, b.max.z + .009], [.08 - i * .012, .004, .002], iron)
     patch(g, .05, 0, b.max.z + .08, .12, '#8a7c5e', 29)
+    // An empty slatted crate on the taller stack.
+    draft(g, 'cratebasket', [-.195, .3, -.085], .06)
   },
   hood: (g, b) => {
     const y = b.min.y
@@ -238,12 +255,10 @@ const byKind: Record<string, Dress> = {
     ring(g, [0, b.max.y - .12, (b.min.z + b.max.z) * .3], .11, .008, iron)
   },
   gasbottle: (g, b) => {
+    // The drafted cylinder, with its shoulder and valve, stands where the plain one was.
     const y = b.max.y
-    bar(g, [0, y - .02, 0], [0, y + .045, 0], .022, iron)
-    bar(g, [-.04, y + .03, 0], [.04, y + .03, 0], .016, red)
-    ring(g, [0, y + .02, 0], .075, .008, steel)
-    for (const s of [-1, 1]) bar(g, [s * .075, y + .02, 0], [s * .08, y - .08, 0], .007, steel)
-    run(g, [[.04, y + .03, 0], [.13, y + .05, .03], [.19, y - .2, .06], [.17, .05, .1], [.3, .015, .12]], .012, '#7a3a20')
+    draft(g, 'gasbottle', [0, 0, 0]).scale.setScalar(y / .66)
+    run(g, [[.02, y - .04, 0], [.13, y - .01, .03], [.19, y - .22, .06], [.17, .05, .1], [.3, .015, .12]], .012, '#7a3a20')
     ring(g, [0, .005, 0], Math.max(.1, b.max.x * .8), .006, '#4a2c16')
   },
   cupboard: (g, b, _, seed) => {
@@ -275,14 +290,17 @@ const byKind: Record<string, Dress> = {
     for (let i = 0; i < 8; i++) bar(g, [wx, wy + i * .007, z], [wx + .003, wy + i * .007 + .005, z], .05, i % 2 ? dough : '#bfae84')
     patch(g, 0, 0, b.max.z - .05, .26, '#77725f', seed)
     patch(g, -.2, 0, -.05, .15, '#807a69', seed + 2)
+    const fx = b.max.x - .15, fz = b.min.z + .13
+    draft(g, 'dumplingbowl', [fx, top(fx, fz), fz], seed)
   },
   kneading: (g, b, top) => {
     const x = 0, z = b.max.z - .2, y = top(x, z)
-    patch(g, x, y, z, .16, flour, 31)
+    draft(g, 'doughtray', [x, y, z])
+    patch(g, x, y + .012, z, .14, flour, 31)
     for (let i = 0; i < 3; i++) {
       const lump = new T.Mesh(new T.SphereGeometry(.07 - i * .012, 14, 10), paint(dough))
       lump.scale.y = .6
-      lump.position.set(x - .14 + i * .15, y + .035, z + (i % 2) * .05)
+      lump.position.set(x - .12 + i * .12, y + .048, z + (i % 2) * .05)
       g.add(lump)
     }
     bar(g, [-.2, y + .03, z + .12], [.18, y + .03, z + .13], .024, '#8a6440')
@@ -342,6 +360,8 @@ export function detailHome(pieces: T.Object3D[]) {
     const b = new T.Box3().setFromObject(piece), solid: T.Object3D[] = []
     piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) solid.push(o) })
     const g = new T.Group()
+    // Hidden by material: the meshes stay, in their order, for the bakes.
+    if (piece.userData.furnishing === 'gasbottle') for (const o of solid) (o as T.Mesh).material = unseen
     dress(g, b, (x, z) => {
       ray.set(new T.Vector3(x, b.max.y + .1, z), new T.Vector3(0, -1, 0))
       return ray.intersectObjects(solid, false)[0]?.point.y ?? b.max.y
