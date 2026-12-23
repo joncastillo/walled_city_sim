@@ -151,3 +151,4 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-stair-rail | 80.0% | crown rubbed through to primer and dark steel, chips and hand grime; no close photo of this rail; DB record pending |
 | b1-2f-stair-soffit | 77.0% | uneven leak blooms with brown tide lines, black mould at the walls; DB record pending |
 | b1-2f-stair-treads | 76.0% | paler worn path, nosing arrises ground to aggregate, dust and dirt at ends; arris still straight in geometry; DB record pending |
+| b1-2f-stair-walls | 78.0% | rising damp follows the steps with a salt tide line and mould, blown plaster patches, shallow relief in light; left wall paint map still busy; DB record pending |

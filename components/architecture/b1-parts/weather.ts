@@ -1,6 +1,7 @@
 // Wear laid over any finish by world position, so two floors sharing one Blender part are never marked alike.
 // The GLSL given runs after the colour is known. It may read wearAt (metres), wearUp (the world normal) and the
-// noise functions, change diffuseColor, and set wearRough or wearMetal (left below zero to keep the finish's own).
+// noise functions, change diffuseColor, set wearRough or wearMetal (left below zero to keep the finish's own) and
+// set wearBump, a height in metres that tilts the light.
 import * as T from 'three'
 import { cloneFinish } from '../../../engine/lighting/surface-bake'
 
@@ -11,7 +12,15 @@ const noise = `
     return mix(mix(mix(wHash(i), wHash(i + vec3(1,0,0)), f.x), mix(wHash(i + vec3(0,1,0)), wHash(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(wHash(i + vec3(0,0,1)), wHash(i + vec3(1,0,1)), f.x), mix(wHash(i + vec3(0,1,1)), wHash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
-  float wFbm(vec3 p) { return wNoise(p) * .55 + wNoise(p * 2.7) * .3 + wNoise(p * 7.1) * .15; }
+  // Each octave is turned, so thresholds do not break along the noise's own grid.
+  float wFbm(vec3 p) {
+    const mat3 turn = mat3(0., .8, .6, -.8, .36, -.48, -.6, -.48, .64);
+    p = turn * p;
+    float sum = wNoise(p) * .5;
+    p = turn * p * 2.3; sum += wNoise(p) * .27;
+    p = turn * p * 2.4; sum += wNoise(p) * .15;
+    p = turn * p * 2.2; return sum + wNoise(p) * .08;
+  }
 `
 
 const made = new Map<string, T.Material>()
@@ -28,7 +37,7 @@ export function weathered<M extends T.Material>(source: M, key: string, glsl: st
     shader.vertexShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       wearAt = (modelMatrix * vec4(transformed, 1.)).xyz;
       wearNormal = mat3(modelMatrix) * objectNormal;`)
-    shader.fragmentShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\nfloat wearRough = -1.;\nfloat wearMetal = -1.;\n' + noise + shader.fragmentShader
+    shader.fragmentShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\nfloat wearRough = -1.;\nfloat wearMetal = -1.;\nfloat wearBump = 0.;\n' + noise + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec3 wearUp = normalize(wearNormal);
@@ -36,6 +45,12 @@ export function weathered<M extends T.Material>(source: M, key: string, glsl: st
       }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       if (wearRough >= 0.) roughnessFactor = wearRough;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), rx = cross(sy, normal), ry = cross(normal, sx);
+        float det = dot(sx, rx) * faceDirection;
+        normal = normalize(abs(det) * normal - sign(det) * (dFdx(wearBump) * rx + dFdy(wearBump) * ry));
+      }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       if (wearMetal >= 0.) metalnessFactor = wearMetal;`)
   }
