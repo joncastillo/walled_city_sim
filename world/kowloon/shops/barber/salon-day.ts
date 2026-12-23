@@ -585,17 +585,19 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // The comb hand stays on his hip while the other makes the most of the pause.
   const perched = { R: own(.2, .92, -.04), turnR: mine('R', [-.3, -.9, -.3], [-1, 0, .2]), gripR: .35 }
   const throat: Spot = () => bones.head.localToWorld(v(-.085, -.13, -.075))
-  act('fan himself and rest', 'home', 7, [
+  act('fan himself and rest', 'home', 7.4, [
     // Fans himself, chin up to the breeze.
     [.9, { ...perched, L: own(-.155, 1.43, -.235), turnL: mine('L', [.55, .8, -.1], [.4, -.1, 1]), lean: .07, nod: .14, hip: -.07, tilt: -.16, look: .15, brows: .6, smile: .55, gripL: .12 }],
     [2.6, { tilt: .12, hip: -.05, nod: .18 }],
     // Dabs the side of his neck, head laid over, hip the other way.
     [3.35, { L: throat, turnL: mine('L', [.3, .9, .3], [1, -.3, .2]), tilt: .36, hip: .08, look: -.3, nod: .02, lean: 0, brows: .3, smile: .3 }],
     [4.15, {}],
-    // And holds his nails out to judge them.
-    [4.9, { L: own(-.075, 1.29, -.25), turnL: mine('L', [.7, .65, -.3], [0, .35, -.95]), tilt: -.24, look: .22, nod: -.3, hip: .06, brows: .8, smile: .4 }],
-    [5.9, { L: own(-.065, 1.31, -.25), tilt: -.14, smile: .8 }],
-    [6.5, { L: own(-.2, 1.02, -.2), turnL: ready.turnL, look: 0, nod: -.05 }],
+    // Blows on his nails, then holds them out at arm's length to admire, very pleased with them.
+    [4.65, { L: (() => bones.head.localToWorld(v(-.06, -.07, -.17))) as Spot, turnL: mine('L', [.8, .55, 0], [0, -.2, 1]), tilt: .1, look: 0, nod: -.08, hip: .05, brows: .5, smile: .1, gasp: .45 }],
+    [5.05, {}],
+    [5.7, { L: own(-.17, 1.27, -.37), turnL: mine('L', [-.1, .95, -.3], [0, -.3, -.95]), tilt: -.3, look: .18, nod: .06, hip: -.07, brows: .9, smile: .9, gasp: 0, gripL: .05 }],
+    [6.0, { L: own(-.16, 1.28, -.37), tilt: -.2, smile: 1 }],
+    [6.85, { L: own(-.2, 1.02, -.2), turnL: ready.turnL, look: 0, nod: -.05 }],
   ], {
     wave(t, pose) {
       // A loose wrist for a fan, in three quick bursts.
@@ -605,7 +607,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // Two dabs, then a turn of the hand to see the other side of the nails.
       const dab = ease((t - 3.35) / .15) * ease((4.15 - t) / .15)
       shake('L', pose, -.018 * Math.max(0, Math.sin((t - 3.35) * 11)) * dab, 0, 0)
-      rock('L', pose, .7 * ease((t - 5.15) / .5) * ease((6.2 - t) / .5))
+      rock('L', pose, .7 * ease((t - 5.7) / .15) * ease((6.35 - t) / .2) * Math.sin((t - 5.7) * 11))
     },
   })
   // 5. Put the comb in his pocket, fetch the broom and sweep the cuttings behind the chair.
