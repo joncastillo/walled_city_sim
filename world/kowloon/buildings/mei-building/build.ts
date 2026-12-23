@@ -295,7 +295,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       }
       if (n) return
       // The mosaic runs wall to wall across the entrance.
-      const hall = stair.south - inner.north - .008, landing = stairLanding(hall, .68, .01, false)
+      const hall = stair.south - inner.north - .008, landing = stairLanding(hall, .68, .01, false, true)
       landing.position.set(entry + .7, 0, inner.north + .004 + hall / 2)
       landing.rotation.y = Math.PI
       g.add(sinkGrout(landing))
