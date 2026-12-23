@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { rod, wire, random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+let mark: T.Material | undefined
 
 // Plastic bags of things hung on nails along a batten, against a wall facing +Z. Origin at the middle of the
 // batten. Bags of one colour share a material.
@@ -48,6 +51,17 @@ export function hungBags(count = 3, seed = 3) {
     }
     for (const side of [-1, 1]) wire(g, [[x + side * .012, neck - .015, .012 + width * .55], [x + side * .034, neck / 2, .04], [x, .004, .026]], .004, material)
     rod(g, [x, 0, 0], [x, .006, .035], .004, '#55524a', 5)
+    // A shop's printed mark on the front of every other bag.
+    if (i % 2 === 0) {
+      mark ??= new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .35, map: canvasMap(128, 96, c => {
+        c.fillStyle = '#7c1d18'; c.textAlign = 'center'; c.font = 'bold 40px "Microsoft JhengHei", serif'
+        c.fillText('\u{8CB7}\u{83DC}', 64, 46); c.font = 'bold 17px sans-serif'; c.fillText('THANK YOU', 64, 76)
+        c.strokeStyle = '#7c1d18'; c.lineWidth = 3; c.strokeRect(8, 6, 112, 84)
+      }) })
+      const stamp = new T.Mesh(new T.PlaneGeometry(width * 1.1, width * .8), mark)
+      stamp.position.set(x, neck - drop * .68, .012 + width * 1.06)
+      g.add(stamp)
+    }
   }
   return g
 }
