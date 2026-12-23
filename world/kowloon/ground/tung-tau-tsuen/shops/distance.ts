@@ -1,6 +1,11 @@
 import { sceneImage } from '../../../../../engine/scene-image'
-import { tag } from '../../../../../engine/tag'
+import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
+import { box, rod } from '../../../../../engine/objects'
+import { paintedAsphalt, paintedPaving } from '../../../../../materials/street'
+import { aged } from '../../../../../materials/oxidation'
+import { wallFinish } from '../../../../../materials/wall-finish'
+import { road } from './plan'
 import { textureURL } from '../../../../../engine/quality'
 import { serviceCourt } from './service-court'
 import { hold } from '../../../../../materials/painted'
@@ -35,6 +40,7 @@ function tenement(seed: number, floors: number) {
 
 export function distantStreet(g: T.Group) {
   serviceCourt(g)
+  const asphalt = paintedAsphalt(), slabs = paintedPaving(), yard = wallFinish('cement', 74, '#77756a')
   for (const side of [-1, 1]) {
     for (const [i, floors] of [8, 6, 9, 5].entries()) {
       if (side<0 && i===0) continue
@@ -57,9 +63,28 @@ export function distantStreet(g: T.Group) {
       end.rotation.y = -.12
     }
     g.add(tag(end, 'road-tenement-' + (68 + side) % 4))
-    const road = new T.Mesh(new T.PlaneGeometry(28, 25), new T.MeshLambertMaterial({ color: '#585650' }))
-    road.rotation.x = -Math.PI / 2
-    road.position.set(43 * side, 0, -12.5)
-    g.add(tag(road, 'road-far-road'))
+    about(g, 'road-far-road', () => { farRoad(g, side, asphalt, slabs, yard) })
+  }
+}
+
+// The carriageway runs on round the bend with its kerbs, pavements, centre line, gratings and patches.
+function farRoad(g: T.Group, side: number, asphalt: T.Material, slabs: T.Material, yard: T.Material) {
+  const x = 43 * side, { curb, farCurb, farWalk } = road
+  box(g, [x, -.07, (curb + farCurb) / 2], [28, .14, curb - farCurb], asphalt)
+  box(g, [x, -.065, curb / 2], [28, .13, -curb], slabs)
+  box(g, [x, -.062, (farCurb + farWalk) / 2], [28, .124, farCurb - farWalk], slabs)
+  box(g, [x, -.07, (farWalk - 25) / 2], [28, .14, farWalk + 25], yard)
+  for (const z of [curb + .078, farCurb - .078]) for (let dx = -13.7; dx < 14; dx += .64)
+    box(g, [x + dx, .012, z], [.631, .024, .15], dx % 2 < .5 ? '#807d6b' : '#8b8574')
+  for (let dx = -13; dx < 14; dx += 4.35) box(g, [x + dx, .0015, -7.05], [2, .003, .075], '#b7af96')
+  // Yellow no-stopping lines along both gutters.
+  for (const z of [curb - .3, farCurb + .3]) box(g, [x, .0014, z], [28, .0028, .09], '#a98a2c')
+  for (const dx of [-9, 0, 9]) {
+    box(g, [x + dx, .004, curb - .14], [.46, .008, .24], '#171713')
+    for (let i = -3; i <= 3; i++) box(g, [x + dx + i * .06, .01, curb - .14], [.026, .006, .21], '#57534a')
+    const lid = -5.4 - (dx & 1) * 3
+    rod(g, [x + dx + 4, 0, lid], [x + dx + 4, .002, lid], .35, '#1d1c18', 28)
+    rod(g, [x + dx + 4, 0, lid], [x + dx + 4, .004, lid], .31, aged('#5b564a'), 28)
+    for (let k = -4; k <= 4; k++) box(g, [x + dx + 4, .005, lid + k * .058], [2 * Math.sqrt(.07 - (k * .058) ** 2) - .06, .002, .018], '#2c2a24')
   }
 }
