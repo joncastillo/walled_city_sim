@@ -206,8 +206,15 @@ export function washerWoman() {
         self.model.updateMatrixWorld(true)
       }
       if (now.pose === 'push') {
-        on(left, bones.kneeL, 0, .045, -.02, ease(t / .5))
-        on(right, bones.kneeR, 0, .045, -.02, ease(t / .5))
+        if (holds(motion.beats[now.index])) {
+          // Carrying the washing: hands together, so it hangs in a bunch between them.
+          const near = ease(t / .6)
+          left.x += (-.08 - left.x) * near
+          right.x += (.08 - right.x) * near
+        } else {
+          on(left, bones.kneeL, 0, .045, -.02, ease(t / .5))
+          on(right, bones.kneeR, 0, .045, -.02, ease(t / .5))
+        }
       }
       if (now.pose === 'rinse') {
         // Swill it from side to side and up through the water, wring it, swill it again.
@@ -258,7 +265,8 @@ export function washerWoman() {
     const up = held === 1 ? ease((t - now.travel * .5) / .5) : 0
     const rolled = now.pose === 'wring' ? Math.max(up, had && before.pose === 'wring' ? 1 : 0)
       : now.pose === 'rinse' ? squeezed(t - now.travel) : 0
-    const hanging = now.pose === 'shake' ? .3 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : 0
+    const carried = now.pose === 'push' && holding ? held : 0
+    const hanging = now.pose === 'shake' ? .3 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : .2 * carried
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
       rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
       held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05, dt)
