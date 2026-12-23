@@ -211,7 +211,24 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       [x-.34,bottom+.2,depth],[x-.23,2.18+rng()*.52,depth],
       [x*.4,2.57+rng()*.38,-.75],[-1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5],{ joint: i%4===1 ? .2 : 0 })
   }
+  // A batten holds the curtain of hose off the floor, each run lashed to it with wire and rag.
+  rod(g,[-1.86,2.12,-.3],[-.95,2.16,-.3],.018,'#5a4632',8)
+  for (let i=0;i<9;i++) {
+    const x=-1.8+i*.098+(i%3)*.012
+    const tie=new T.Mesh(new T.TorusGeometry(.026,.006,6,16),new T.MeshStandardMaterial({color:['#a29a84','#8a3a2a','#6a6a62'][i%3],roughness:.9}))
+    tie.position.set(x,2.125+i*.004,-.295)
+    tie.rotation.y=Math.PI/2
+    g.add(tie)
+    wire(g,[[x,2.1,-.29],[x+.012,2.04,-.285],[x-.004,1.98,-.29]],.004,'#8d8772')
+  }
   for (const part of g.children.slice(loops)) tag(part, 'lane-hoses')
+  // Rag and wire wound round the hose mouth at the sleeve.
+  for (let k=0;k<5;k++) {
+    const lash=new T.Mesh(new T.TorusGeometry(.078+(k%2)*.008,.011,6,22),new T.MeshStandardMaterial({color:k%2?'#8d8264':'#a29a84',roughness:1}))
+    lash.position.set(-1.27,2.9+k*.022,-1.13)
+    lash.rotation.x=Math.PI/2+(k-2)*.08
+    g.add(tag(lash,'lane-hose-sleeve'))
+  }
   for (const [i,id] of ['A','B','C'].entries()) {
     const can = waterCan(['#99382a','#847348','#3d736c'][i])
     can.name = 'can-'+id

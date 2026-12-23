@@ -9,6 +9,7 @@ import { selfLight } from '../../../../components/architecture/self-light'
 import { frostedCasement } from '../../../../components/architecture/frosted-casement'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush } from './lane-surfaces'
+import { laneDetails } from './lane-details'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
 import { weather } from '../../../../materials/weathering'
@@ -469,6 +470,7 @@ const studyIds: Record<keyof typeof studySpots, string> = {
 }
 
 export function laneStudies(g: T.Group, scene: T.Scene) {
+  laneDetails(g)
   for (const [name, s] of Object.entries(studySpots)) {
     const relief = new T.Group()
     if ('wall' in s) {

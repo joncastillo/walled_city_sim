@@ -44,6 +44,13 @@ function windowCage(edge: T.Group, x: number, y: number, seed: number) {
   for (let i = 0; i < 3; i++) box(edge, [x, low - .004, -.03 - i * (deep - .04) / 2], [w * 2, .008, .028], iron)
   // A lifted corner brace on some.
   if (seed % 5 < 2) rod(edge, [x - w, low, front - .012], [x + w, y - .18, front - .012], .008, iron, 5)
+  // What ends up on the slats: a pot with something green, or washing tied to the lowest rail.
+  if (seed % 4 === 1) for (const at of [-.3, .06]) {
+    rod(edge, [x + at, low, front / 2], [x + at, low + .14, front / 2], .062, '#8a4a30', 10)
+    for (let k = 0; k < 7; k++) rod(edge, [x + at, low + .13, front / 2], [x + at + Math.sin(k * 2.4 + seed) * .13, low + .24 + (k % 3) * .06, front / 2 + Math.cos(k * 2.4) * .08], .011, k % 2 ? '#3f5a2c' : '#56743a', 4)
+  }
+  if (seed % 5 === 3) for (let k = 0; k < 5; k++)
+    box(edge, [x - .34 + k * .085, low - .2 + (k % 2) * .03, front - .012 - (k % 2) * .014], [.09, .4 - (k % 3) * .05, .006], ['#8a5a4a', '#5a6a80', '#b0a890', '#6d7d70'][seed % 4])
   for (const part of edge.children.slice(from)) tag(part, 'lane-upper-grating')
 }
 
