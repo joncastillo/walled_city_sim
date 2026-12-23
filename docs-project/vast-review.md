@@ -190,3 +190,4 @@ No database login: every line below still needs its score, note and image record
 | nb-hung-tubes | 70.0% | curled flypaper with caught flies hangs off the channel |
 | nb-keung-candles | 74.0% | blue-rimmed enamel saucer under each candle |
 | nb-keung-shop | 81.0% | strings of dried sausage hang at both jambs of the back doorway |
+| nb-lamp-posts | 69.0% | scraped bills pasted round the column |

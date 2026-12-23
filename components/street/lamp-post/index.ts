@@ -61,6 +61,19 @@ function mast(g: T.Group, steel: T.Material, height: number) {
   }
   box(g, [0, .36, .119], [.115, .36, .018], steel)
   for (const y of [.22, .5]) rod(g, [0, y, .125], [0, y, .134], .009, '#1f1d19', 8)
+  // Layers of bills pasted round the column and half scraped off again.
+  const bills = canvasMap(256, 128, c => {
+    c.clearRect(0, 0, 256, 128)
+    for (const [x, y, w, h, ink] of [[10, 14, 70, 96, '#c9bc97'], [96, 30, 60, 74, '#a9584a'], [176, 8, 66, 88, '#bdb8a6']] as const) {
+      c.fillStyle = ink; c.fillRect(x, y, w, h)
+      c.fillStyle = 'rgba(30,24,16,.7)'
+      for (let k = 0; k < 7; k++) c.fillRect(x + 8, y + 10 + k * (h - 18) / 7, (w - 16) * (k % 3 ? .9 : .55), k ? 3 : 8)
+    }
+    for (let i = 0; i < 260; i++) c.clearRect(i * 97 % 256, i * 53 % 128, 2 + i % 9, 1 + i % 5)
+  })
+  const wrap = new T.Mesh(new T.CylinderGeometry(.1125, .117, .28, 20, 1, true, .7, 4.6), new T.MeshLambertMaterial({ map: bills, alphaTest: .5 }))
+  wrap.position.y = .96
+  g.add(wrap)
   const plate = new T.Mesh(new T.CylinderGeometry(.087, .087, .2, 12, 1, true, -.7, 1.4), new T.MeshLambertMaterial({ map: canvasMap(128, 160, c => {
     c.fillStyle = '#ded8c4'
     c.fillRect(0, 0, 128, 160)
