@@ -7,14 +7,14 @@
     "expression": "warm and curious",
     "en": "The fan goes round and round. It only moves the warm air about, but that still helps.",
     "yue": "把吊扇轉吓轉吓。雖然淨係攪吓啲熱風，都好過冇。",
-    "tl": "Paikot-ikot ang electric fan. Pinapagalaw lang nito ang mainit na hangin, pero nakakatulong pa rin iyon.",
+    "tl": "Paikot-ikot ang bentilador. Pinagagalaw lang nito ang mainit na hangin, pero nakakatulong pa rin iyon.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "With windows so close to the next wall, a fan does the breeze's job.",
     "yue": "啲窗同隔籬牆咁近，風入唔到，就靠把扇。",
-    "tl": "Dahil sobrang lapit ng mga bintana sa katabing pader, electric fan ang gumagawa ng trabaho ng hangin.",
+    "tl": "Dahil sobrang lapit ng mga bintana sa katabing pader, bentilador ang gumagawa ng trabaho ng hangin.",
     "source": "view"
    },
    {
@@ -41,7 +41,7 @@
     "expression": "warm and curious",
     "en": "Sewing is work you can do in a small room, one piece after another.",
     "yue": "車衣喺細房都做得，一件接一件。",
-    "tl": "Trabahong kayang gawin sa maliit na kuwarto ang pananahi, paisa-isang piraso.",
+    "tl": "Ang pananahi ay trabahong magagawa mo sa maliit na kuwarto, sunod-sunod ang piraso.",
     "source": "view"
    },
    {
@@ -61,7 +61,7 @@
     "expression": "warm and curious",
     "en": "A little bird in a bamboo cage, hung up where the air moves.",
     "yue": "竹籠入面有隻雀仔，掛喺通風嘅地方。",
-    "tl": "Isang maliit na ibon sa hawlang kawayan, nakasabit kung saan may dumadaang hangin.",
+    "tl": "Isang maliit na ibon sa hawlang kawayan, nakasabit kung saan gumagalaw ang hangin.",
     "source": "view"
    },
    {
@@ -115,7 +115,7 @@
     "expression": "warm and curious",
     "en": "Eat, fold it up, and the floor is yours again.",
     "yue": "食完飯摺埋張檯，地方又返嚟。",
-    "tl": "Kain, tiklop, tapos sa iyo na ulit ang sahig.",
+    "tl": "Kumain, itiklop ito, at sa iyo na ulit ang sahig.",
     "source": "view"
    },
    {
@@ -264,7 +264,7 @@
     "expression": "warm and curious",
     "en": "A washing machine needs water on demand, and water here comes when the pump is on. So you wash when the tap says so.",
     "yue": "洗衣機要隨時有水，但係呢度要開泵先有水。所以幾時洗衫由個水喉話事。",
-    "tl": "Kailangan ng washing machine ng tubig kahit kailan mo gusto, pero dito, may tubig lang kapag bukas ang bomba. Kaya naglalaba ka kapag sinabi ng gripo.",
+    "tl": "Kailangan ng washing machine ng tubig kahit kailan mo gusto, at ang tubig dito ay dumarating lang kapag bukas ang bomba. Kaya naglalaba ka kapag sinabi ng gripo.",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -279,7 +279,7 @@
    "expression": "reading aloud, clear",
    "en": "The box says 洗衣粉, sai ji fan: washing powder.",
    "yue": "個盒寫住「洗衣粉」。",
-   "tl": "Ang nakasulat, 洗衣粉, sai ji fan: sabong panlaba.",
+   "tl": "Ang nakasulat ay 洗衣粉, sai ji fan: sabong panlaba.",
    "source": "view; translated from the lettering drawn on it"
   }
  },
