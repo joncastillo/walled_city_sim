@@ -1,6 +1,6 @@
 // The brush makers along their bench. Each pair shares one timing: one threads bristles while the other trims,
 // they talk, a brush head is passed along and looked over, bristles are tapped level, a back or a brow is eased,
-// and it goes back again. The one at the end works to the same time on their own.
+// and it goes back again. The second pair run part of a loop behind the first, and the one at the end further still.
 import * as T from 'three'
 import { living } from './live'
 import { brushHead, steel, fibre } from './things'
@@ -14,7 +14,8 @@ const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * 
 const motions = { a, b, c }
 
 // phase shifts the small strokes, so no two work in step.
-function maker(who: PersonName, top: string, role: keyof typeof motions, phase: number) {
+// late keeps a pair out of step with the next; phase the small strokes of one person.
+function maker(who: PersonName, top: string, role: keyof typeof motions, phase: number, late = 0) {
   return () => {
     const { g, self, motion, face, run } = living(who, { top }, motions[role] as Clip)
     const { bones } = self
@@ -43,37 +44,38 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
     const beats = motions[role].beats
     const start = (name: string) => beats.find(x => x.name === name)!.start
 
-    run((time, dt) => {
+    run((clock, dt) => {
+      const time = clock + late
       const length = motion.duration, at = time % length
       let snip = 0
       const now = motion.apply(time, (now, left, right) => {
         const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
-        const clock = time + phase
+        const beatTime = time + phase
         const busy = now.beat === 'thread' || now.beat === 'work' || (now.beat === 'tap' || now.beat === 'ease') && role !== 'a'
         if (busy && role === 'a') {
           // Draw a tuft through: down to the hole, pull up and out.
-          const u = (clock * .8) % 1, pull = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
+          const u = (beatTime * .8) % 1, pull = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
           right.y += .1 * pull * work
           right.x += .07 * pull * work
-          left.x += .008 * Math.sin(clock * 5) * work
+          left.x += .008 * Math.sin(beatTime * 5) * work
         } else if (busy) {
           // Snip along the tips, then turn the head.
-          snip = work * ease(Math.sin(clock * 1.7) * 2 + 1)
-          right.x += .05 * Math.sin(clock * 1.3) * work
-          right.y += .006 * Math.sin(clock * 13) * snip
+          snip = work * ease(Math.sin(beatTime * 1.7) * 2 + 1)
+          right.x += .05 * Math.sin(beatTime * 1.3) * work
+          right.y += .006 * Math.sin(beatTime * 13) * snip
         }
         if (now.beat === 'tap' && role === 'a') {
-          const hit = Math.abs(Math.sin(clock * 6)) * work * ease(Math.sin(clock * 1.9) * 2 + 1)
+          const hit = Math.abs(Math.sin(beatTime * 6)) * work * ease(Math.sin(beatTime * 1.9) * 2 + 1)
           left.y += .05 * hit
           right.y += .05 * hit
         }
         if (now.beat === 'chat') {
-          right.y += .05 * Math.max(0, Math.sin(clock * 3)) * work
-          right.x += .03 * Math.sin(clock * 2) * work
+          right.y += .05 * Math.max(0, Math.sin(beatTime * 3)) * work
+          right.x += .03 * Math.sin(beatTime * 2) * work
         }
         if (now.beat === 'ease') {
-          right.x += .03 * Math.sin(clock * 4) * work
-          right.y += .012 * Math.cos(clock * 4) * work
+          right.x += .03 * Math.sin(beatTime * 4) * work
+          right.y += .012 * Math.cos(beatTime * 4) * work
         }
       })
       const beat = now.beat, t = now.t
@@ -129,7 +131,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
 export const brushmakers: Record<string, () => T.Object3D> = {
   brushmaker1: maker('clerk', '#b8774c', 'a', 0),
   brushmaker2: maker('elder', '#c49a6a', 'b', 1.3),
-  brushmaker3: maker('porter', '#a86a48', 'a', 2.9),
-  brushmaker4: maker('clerk', '#c8a070', 'b', 4.1),
-  brushmaker5: maker('porter', '#b08058', 'c', 5.6),
+  brushmaker3: maker('porter', '#a86a48', 'a', 2.9, 17),
+  brushmaker4: maker('clerk', '#c8a070', 'b', 4.1, 17),
+  brushmaker5: maker('porter', '#b08058', 'c', 5.6, 31),
 }
