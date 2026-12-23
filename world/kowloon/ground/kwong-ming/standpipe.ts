@@ -1,4 +1,5 @@
 import { tag } from '../../../../engine/tag'
+import { hose } from '../../../../components/plumbing/rubber-hose'
 import { hoseSleeve } from '../../../../components/plumbing/hose-sleeve'
 import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
@@ -112,8 +113,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     rod(g,[x,.765,-.36],[x,.855,-.36],.009,iron)
     if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),0,true)
     else rod(g,[x-.047,.854,-.36],[x+.047,.854,-.36],.011,iron)
-    if (i !== 1) tag(wire(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
-      [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#384840'), 'lane-hoses')
+    if (i !== 1) for (const part of hose(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
+      [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
   }
   for (const part of g.children.slice(taps)) tag(part, 'tap')
   const sleeve = g.children.length
@@ -126,9 +127,9 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     const x = -.87 - rng()*.73
     const bottom = .04 + rng()**2*1.19
     const depth = -.06 - rng()*.21
-    wire(g,[[x,3.18,depth],[x-.06,bottom+.21,depth],[x-.21,bottom,depth],
+    hose(g,[[x,3.18,depth],[x-.06,bottom+.21,depth],[x-.21,bottom,depth],
       [x-.34,bottom+.2,depth],[x-.23,2.18+rng()*.52,depth],
-      [x*.4,2.57+rng()*.38,-.75],[-1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5])
+      [x*.4,2.57+rng()*.38,-.75],[-1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5],{ joint: i%4===1 ? .2 : 0 })
   }
   for (const part of g.children.slice(loops)) tag(part, 'lane-hoses')
   for (const [i,id] of ['A','B','C'].entries()) {
@@ -148,23 +149,24 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const part of g.children.slice(stones)) tag(part, 'lane-stones')
   // P26: a curtain of hoses and flex falls behind the taps and lies looped about the floor, with a bucket among them.
   const curtain = g.children.length
-  const jackets = ['#171513','#1f1b18','#141210','#6d5a3e','#8a7556','#7c2a26','#2f3d38','#a8233a']
+  const jackets = ['#2a2724','#35302b','#24211e','#6d5a3e','#8a7556','#7c2a26','#2f3d38','#a8233a']
   const flex = random(261)
   for (let i=0;i<46;i++) {
     const x = -.5 - flex()*.62, depth = .08 + flex()*.55, foot = -.3 - flex()*.9, sway = (flex()-.5)*.3
     const radius = .006 + flex()**2*.016, colour = jackets[Math.floor(flex()*flex()*8)]
-    wire(g,[[x+(flex()-.5)*.25,3.15,depth],[x+sway,2.1+flex()*.3,depth-.04],[x-sway*.7,1.15+flex()*.3,depth-.1],
-      [x+sway*.4,.42+flex()*.25,depth+foot*.25],[x+(flex()-.5)*.35,radius+.012,depth+foot*.5],[x+(flex()-.5)*.6,radius+.006,foot*.55]],radius,colour)
+    hose(g,[[x+(flex()-.5)*.25,3.15,depth],[x+sway,2.1+flex()*.3,depth-.04],[x-sway*.7,1.15+flex()*.3,depth-.1],
+      [x+sway*.4,.42+flex()*.25,depth+foot*.25],[x+(flex()-.5)*.35,radius+.012,depth+foot*.5],[x+(flex()-.5)*.6,radius+.006,foot*.55]],radius,colour,
+      { joint: i%7===3 ? .66 : 0 })
   }
   for (let i=0;i<9;i++) {
     const x = -.62 + (flex()-.5)*.5, z0 = -.12 + (flex()-.5)*.3, round = .12 + flex()*.16, lift = .012 + flex()*.05
-    wire(g,[0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number]),.009+flex()*.008,jackets[i%5])
+    hose(g,[0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number]),.009+flex()*.008,jackets[i%5])
   }
   for (const part of g.children.slice(curtain)) tag(part, 'lane-hoses')
   for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.52,.028,-.44],[-.9,.028,-.62]],
     [[.98,.7,-.3],[1.02,.2,-.42],[.8,.028,-.6],[.4,.028,-.72],[.1,.028,-.64],[-.3,.028,-.8]],
     [[-.36,.68,-.43],[-.3,.2,-.5],[-.42,.028,-.66],[-.8,.028,-.56],[-1.2,.028,-.7]]] as [number,number,number][][])
-    g.add(tag(wire(g,path,.022,'#121110'), 'lane-hoses'))
+    for (const part of hose(g,path,.022,'#26231f',{ joint: .45 })) tag(part, 'lane-hoses')
   const enamelled = new T.MeshStandardMaterial({ map: blueEnamel(), roughness: .45, side: T.DoubleSide })
   const bucket = new T.Mesh(new T.CylinderGeometry(.13,.105,.21,24,1,true), enamelled)
   bucket.position.set(-.6,.105,-.5)
