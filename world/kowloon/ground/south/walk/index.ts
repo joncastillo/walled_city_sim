@@ -19,6 +19,7 @@ import { laneShops } from './lane-shops'
 import { studyBays } from './study-bays'
 import { concreteFloor } from '../../../../../materials/concrete'
 import { wallFinish } from '../../../../../materials/wall-finish'
+import { drainGrate } from '../../../../../components/street/drain-grate'
 
 export function outdoor(g: T.Group, scene: T.Scene) {
   const { west, east, north, south } = street
@@ -243,8 +244,9 @@ function dressing(g: T.Group, iron: T.Material) {
 
   said('shop-bins')
   for (const [x, z] of [[10.45, 6.02], [14.16, street.south-1.21], [18.74, 5.81], [22.78, street.south-.82]]) {
-    box(g, [x, 0.003, z], [0.47, 0.006, 0.24], '#30372f')
-    for (let i = 0; i < 6; i++) box(g, [x - 0.17 + i * 0.068, 0.01, z], [0.043, 0.009, 0.194], '#737364')
+    const grate = drainGrate()
+    grate.position.set(x, 0, z)
+    g.add(grate)
   }
   said('shop-drain-grate')
   const r = random(422)
