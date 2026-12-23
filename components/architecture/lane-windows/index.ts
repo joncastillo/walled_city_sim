@@ -107,6 +107,10 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
       const sheet = new T.Mesh(new T.ShapeGeometry(torn), m)
       sheet.position.set(x * w / .4, y * h / 1.06, .086); sheet.rotation.z = turn; o.add(sheet)
     }
+    // A rusted iron guard stands proud of the hole, leaded into the broken plaster.
+    const guard = worn('#46342a')
+    for (const x of [-.31, -.04, .24]) bar([x * w, -h * .52, .128], [x * w + (r() - .5) * .012, h * .5, .128], .0065, guard)
+    for (const y of [-h * .42, -h * .08, h * .27]) at(0, y, .13, w + .09, .018, .007, guard).rotation.z = (r() - .5) * .025
     for (const s of [-1, 1]) wire(o, [[-w / 2 - .12, h / 2 + .12 + s * .03, .14], [0, h / 2 - .02 + s * .05, .16], [w / 2 + .12, h / 2 - .14 + s * .04, .13]], .0045, '#15110e')
   } else if (kind === 'grille') {
     // P33: a fine close mesh in a thin iron frame, rough stone to one side and a drain pipe with a rusty box to the other.
@@ -176,6 +180,15 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
       c.fillStyle = g; c.fillRect(0, 0, 64, 96)
       for (const [x, y] of [[50, 30], [12, 50]]) { const d = c.createRadialGradient(x, y, 0, x, y, 22); d.addColorStop(0, 'rgba(10,8,13,.8)'); d.addColorStop(1, 'rgba(10,8,13,0)'); c.fillStyle = d; c.fillRect(0, 0, 64, 96) }
     }) }))
+    // Shards left in two broken panes, and an iron stay hooked across the foot.
+    const glass = new T.MeshStandardMaterial({ color: '#8c8794', roughness: .18, metalness: .35, side: T.DoubleSide })
+    for (const [x, y, sx, sy] of [[-.32, .26, .09, .1], [-.2, .47, -.06, -.07], [.2, .46, .1, -.09], [.44, .25, -.08, .12]]) {
+      const shard = new T.Shape(); shard.moveTo(0, 0); shard.lineTo(sx, 0); shard.lineTo(sx * .2, sy * .55); shard.lineTo(0, sy)
+      const m = new T.Mesh(new T.ShapeGeometry(shard), glass); m.position.set(x * w, y * h, .062); o.add(m)
+    }
+    const stay = worn('#3f2c22')
+    bar([-w * .42, -h * .4, .082], [w * .3, -h * .33, .082], .006, stay)
+    for (const x of [-.42, .3]) at(x * w, -h * (x < 0 ? .4 : .33), .08, .026, .03, .012, stay)
     // A coil of dark wire and a rag hang at the upper left.
     const loop = new T.Mesh(new T.TorusGeometry(.045, .008, 6, 18), worn('#1c1a1e')); loop.position.set(-w / 2 - .06, h * .47, .14); o.add(loop)
     wire(o, [[-w / 2 - .06, h / 2 + .14, .13], [-w / 2 - .09, h * .3, .14], [-w / 2 - .05, h * .12, .135]], .006, '#1c1a1e')
@@ -194,7 +207,16 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     const plate = new T.Mesh(new T.ExtrudeGeometry(skin, { depth: .045, bevelEnabled: false }), new T.MeshStandardMaterial({ map: field, roughness: .95 }))
     o.add(plate)
     at(0, 0, .02, w, h, .01, flat('#181216'))
-    for (let y = -h / 2 + .03; y < h / 2 - .02; y += .034) at(0, y, .034, w - .04, .022, .006, slat).rotation.x = -.2
+    // Each slat's lower lip is rubbed to a paler edge, and two rusty butt hinges hang the leaf.
+    const lip = flat('#6a5f68'), hinge = flat('#6b4a38')
+    for (let y = -h / 2 + .03; y < h / 2 - .02; y += .034) {
+      at(0, y, .034, w - .04, .022, .006, slat).rotation.x = -.2
+      at(0, y - .01, .041, w - .05, .004, .004, lip)
+    }
+    for (const y of [-h * .3, h * .3]) {
+      at(-w / 2 + .03, y, .063, .05, .026, .006, hinge)
+      bar([-w / 2 + .004, y - .03, .066], [-w / 2 + .004, y + .03, .066], .007, hinge)
+    }
     for (const x of [-w / 2 + .01, 0, w / 2 - .01]) at(x, 0, .052, .018, h, .012, x ? frame : slat)
     for (const y of [-h / 2 + .012, -h * .2, h / 2 - .012]) at(0, y, .054, w, .016, .012, slat)
     // The pier that stands out to the right.

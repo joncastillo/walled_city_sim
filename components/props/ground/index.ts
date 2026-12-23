@@ -185,9 +185,23 @@ export function gutter(long: number, seed: number, sway = .012) {
 // Round cast iron cover: two raised rims and rings of studs rubbed bright on top.
 export function ironCover(radius = .24) {
   const g = new T.Group()
-  const iron = new T.MeshStandardMaterial({ color: '#35363a', roughness: .24, metalness: .75, bumpMap: grit(7, 3), bumpScale: 2 })
-  // The rubbed lugs take the cover's own iron: a paler finish read as white eggs, not as reflections.
-  const worn = iron
+  // Rusted cast iron: brown bloom and silt over dark metal. Only the tops of the lugs are rubbed back to it.
+  const rusted = canvasMap(512, 512, c => {
+    const r = random(29)
+    c.fillStyle = '#46423e'
+    c.fillRect(0, 0, 512, 512)
+    for (const [n, size, tones] of [[260, 34, ['112,66,36', '80,46,28', '42,36,32']], [2600, 6, ['150,86,42', '96,58,34', '22,20,18', '128,112,90']]] as const)
+      for (let i = 0; i < n; i++) {
+        const x = r() * 512, y = r() * 512, far = 2 + r() * r() * size, spot = c.createRadialGradient(x, y, 0, x, y, far)
+        const tone = tones[Math.floor(r() * tones.length)]
+        spot.addColorStop(0, `rgba(${tone},${.35 + r() * .55})`)
+        spot.addColorStop(1, `rgba(${tone},0)`)
+        c.fillStyle = spot
+        c.fillRect(x - far, y - far, far * 2, far * 2)
+      }
+  })
+  const iron = new T.MeshStandardMaterial({ map: rusted, color: '#c4bcb4', roughness: .42, metalness: .55, bumpMap: grit(7, 3), bumpScale: 2.5 })
+  const worn = new T.MeshStandardMaterial({ color: '#4c4742', roughness: .3, metalness: .7, bumpMap: grit(7, 3), bumpScale: 1 })
   const k = radius / .235
   const add = (geo: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
     const m = new T.Mesh(geo, material); m.position.set(x, y, z); g.add(m); return m
@@ -223,7 +237,7 @@ export function ironCover(radius = .24) {
   for (let i = 0; i < 150; i++) {
     const a = r() * Math.PI * 2, far = radius + .002 + r() * r() * .05 - (i % 7 === 0 ? .03 : 0), size = .004 + r() * r() * .017
     const crumb = lump(size, size * .7, size, 300 + i, i % 5 ? bed : pale)
-    crumb.position.set(Math.cos(a) * far, -.001, Math.sin(a) * far)
+    crumb.position.set(Math.cos(a) * far, .0015, Math.sin(a) * far)
     g.add(crumb)
   }
   // Bigger broken stones heaped wet along the near-left of the rim.
@@ -233,11 +247,20 @@ export function ironCover(radius = .24) {
     rock.position.set(Math.cos(a) * far, -.006, Math.sin(a) * far)
     g.add(rock)
   }
-  // Two pry slots in the flange and the chips knocked out of it.
-  for (const a of [.5, .5 + Math.PI]) add(new T.BoxGeometry(.045 * k, .008, .016 * k), worn, Math.cos(a) * radius * .94, .016, Math.sin(a) * radius * .94).rotation.y = -a + Math.PI / 2
+  // The seating frame the lid drops into, a silted joint between them.
+  add(new T.TorusGeometry((radius + .024 * k), .0075 * k, 6, 72), iron, 0, .003, 0).rotation.x = Math.PI / 2
+  add(new T.RingGeometry(radius + .002, radius + .02 * k, 72), new T.MeshStandardMaterial({ color: '#2a2218', roughness: .9 }), 0, .0045, 0).rotation.x = -Math.PI / 2
+  // Two lifting slots in the flange: black holes with a bar across each, packed with mud.
+  const hole = new T.MeshStandardMaterial({ color: '#060504', roughness: 1 })
+  for (const a of [.5, .5 + Math.PI]) {
+    const x = Math.cos(a) * radius * .9, z = Math.sin(a) * radius * .9, turn = -a + Math.PI / 2
+    add(new T.BoxGeometry(.05 * k, .004, .022 * k), hole, x, .0142, z).rotation.y = turn
+    add(new T.BoxGeometry(.006 * k, .006, .022 * k), worn, x, .0165, z).rotation.y = turn
+    for (const end of [-1, 1]) add(new T.BoxGeometry(.007 * k, .007, .03 * k), iron, x + Math.cos(turn) * end * .028 * k, .015, z - Math.sin(turn) * end * .028 * k).rotation.y = turn
+  }
   for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2; add(new T.SphereGeometry((.004 + r() * .006) * k, 5, 4), worn, Math.cos(a) * radius * .97, .017, Math.sin(a) * radius * .97).scale.set(1.6, .35, .8) }
   // Water lies between the ridges.
-  const film = water(); film.opacity = .35
+  const film = water(); film.opacity = .22; film.color.set('#3a2c1c')
   add(new T.CircleGeometry(radius * .84, 40), film, 0, .0092, 0).rotation.x = -Math.PI / 2
   return g
 }

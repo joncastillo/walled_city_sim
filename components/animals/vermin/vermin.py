@@ -231,6 +231,18 @@ for s in (-1, 1):
     membranes.append(finish(blade, 'blade', lambda p, n: (.32, .33, .36)))
     for line in (points + [points[0]], [root, points[3]], [root, points[5]], [root, points[6]]):
         bits.append(finish(strand([tuple(v) for v in line], [.00007] * len(line), 3), 'vein', dark))
+# Bristles on the back and belly, and the two knobbed balancers behind the wings.
+rng = random.Random(9)
+for centre, size, count in (((0, 0, 0), (.0018, .0024, .0017), 70), ((0, -.0041, -.0003), (.0021, .0029, .0017), 80)):
+    for _ in range(count):
+        u, v = rng.uniform(-1.4, 1.4), rng.uniform(-1, 1)
+        n = Vector((math.sin(u) * math.cos(v), math.sin(v), math.cos(u) * math.cos(v)))
+        root = Vector(centre) + Vector((n.x * size[0], n.y * size[1], n.z * size[2]))
+        tip = root + (n * .6 + Vector((0, -.8, 0))).normalized() * rng.uniform(.0006, .0012)
+        bits.append(finish(strand([tuple(root), tuple(tip)], (.00006, .00002), 2), 'bristle', dark))
+for s in (-1, 1):
+    bits.append(finish(strand([(s * .0015, -.0014, .0006), (s * .0027, -.0023, .001)], (.00008, .00008), 3), 'stalk', dark))
+    bits.append(finish(ball((s * .0028, -.0024, .001), (.0003,) * 3, segments=6), 'halter', lambda p, n: (.3, .24, .1)))
 bits.append(finish(strand([(0, .0036, -.0007), (0, .0044, -.0022)], (.00035, .00025), 4), 'proboscis', dark))
 fly = join(bits)
 fly.name = 'fly'

@@ -72,7 +72,7 @@ function goldFlower(o: T.Group, at: XYZ, side: number, gilt: T.Material, cloth: 
 }
 
 export function wallShrine(o: T.Group) {
-  const lacquer = std('#5e0d0a', .35), dark = std('#2c0806', .5), gilt = std('#a8802c', .34, .75)
+  const lacquer = std('#5e0d0a', .35), dark = std('#2c0806', .5), gilt = std('#d8a838', .24, .7, { emissive: '#3c2804' })
   const cloth = std('#86120e', .8, 0, { side: T.DoubleSide })
   slab(o, [0, .02, .004], [.32, .46, .008], dark)
   paper(o)
@@ -130,6 +130,48 @@ export function wallShrine(o: T.Group) {
     add(o, new T.TorusGeometry(.0136, .0012, 4, 20).rotateX(Math.PI / 2), band, [at[0], at[1] + .022, at[2]])
     add(o, new T.CircleGeometry(.012, 16).rotateX(-Math.PI / 2), std('#4a2a0c', .15), [at[0], at[1] + .024, at[2]])
   }
+  // Years of incense have blackened the plaster above, and the two lamps throw a red pool on it either side.
+  const wash = (w: number, h: number, at: XYZ, draw: (c: CanvasRenderingContext2D) => void, additive = false) => {
+    const map = canvasMap(256, 256, draw)
+    const material = additive ? new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending })
+      : new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 1 })
+    add(o, new T.PlaneGeometry(w, h), material, at)
+  }
+  wash(.46, .5, [0, .47, -.0015], c => {
+    const s = random(61)
+    for (let i = 0; i < 260; i++) {
+      const up = s() ** 1.4, x = 128 + (s() - .5) * (70 + up * 150), y = 246 - up * 215, far = 8 + s() * 24
+      const dab = c.createRadialGradient(x, y, 0, x, y, far)
+      dab.addColorStop(0, `rgba(18,11,6,${.2 * (1 - up)})`)
+      dab.addColorStop(1, 'rgba(18,11,6,0)')
+      c.fillStyle = dab
+      c.fillRect(x - far, y - far, far * 2, far * 2)
+    }
+  })
+  for (const x of [-.2, .2]) wash(.3, .36, [x, -.08, -.001], c => {
+    const glow = c.createRadialGradient(128, 128, 0, 128, 128, 126)
+    glow.addColorStop(0, 'rgba(120,30,10,.34)')
+    glow.addColorStop(1, 'rgba(120,30,10,0)')
+    c.fillStyle = glow
+    c.fillRect(0, 0, 256, 256)
+  }, true)
+  // Thin smoke drawn up from each stick.
+  const smoke = new T.MeshBasicMaterial({ color: '#c8c2b8', transparent: true, opacity: .07, depthWrite: false })
+  for (const [x, y, sway] of [[-.029, -.02, -1], [.003, .001, 1], [.033, -.034, .6]]) {
+    const path = new T.CatmullRomCurve3(Array.from({ length: 5 }, (_, i) => new T.Vector3(x + Math.sin(i * 1.3 + x * 90) * .0025 * i * sway, y + i * .03, .066 + i * .002)))
+    add(o, new T.TubeGeometry(path, 40, .0009, 4), smoke, [0, 0, 0])
+  }
+  // Wax run down the holders, fallen ash on the shelf and two folded red paper offerings.
+  const wax = std('#8c150f', .3)
+  for (const x of [-.13, .13]) for (let i = 0; i < 5; i++) {
+    const a = i * 2.3, drop = add(o, new T.SphereGeometry(.0028, 6, 5), wax, [x + Math.cos(a) * .0062, -.128 + (i % 3) * .012, .05 + Math.sin(a) * .0062])
+    drop.scale.y = 2.2
+  }
+  for (let i = 0; i < 90; i++) {
+    const a = r() * 7, far = .03 + r() * r() * .08
+    add(o, new T.CircleGeometry(.0008 + r() * .0017, 5).rotateX(-Math.PI / 2), std('#9a948a', 1), [Math.cos(a) * far, -.1785, .06 + Math.sin(a) * far * .35])
+  }
+  for (const [x, turn] of [[-.036, .5], [.034, -.3]]) add(o, new T.BoxGeometry(.022, .0035, .016), std('#c0261a', .8), [x, -.177, .084]).rotation.y = turn
   const peel = std('#c8640f', .55)
   for (const [x, y, z] of [[.087, -.161, .066], [.116, -.163, .05]]) {
     add(o, new T.SphereGeometry(.0175, 16, 12), peel, [x, y, z]).scale.y = .88

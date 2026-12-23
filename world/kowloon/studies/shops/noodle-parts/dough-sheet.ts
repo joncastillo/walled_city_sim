@@ -1,4 +1,5 @@
 import { T, box, rod, wire, random } from '../kit'
+import { heap } from './strands'
 
 // What makes the sheeting roller read as running: the sheet of dough fed down between the rolls, the strands
 // leaving the cutters, and the belt drive from a motor behind. Same frame as the roller.
@@ -14,11 +15,19 @@ export function doughSheet(g: T.Object3D, cast: T.Material) {
   }
   ribbon.computeVertexNormals()
   g.add(new T.Mesh(ribbon, dough))
-  // Cut strands fall from the grooved rolls in a curtain.
-  for (let i = 0; i < 58; i++) {
-    const x = -.34 + i * .012 + r() * .004
-    wire(g, [[x, .665, .23], [x + (r() - .5) * .01, .56, .27 + r() * .012], [x + (r() - .5) * .016, .465, .33 + r() * .02], [x + (r() - .5) * .03, .452, .43 + r() * .05]], .0026, dough)
+  // Cut strands leave the grooved rolls, slide over the ledge and hang past the front into a catching tray.
+  for (let i = 0; i < 110; i++) {
+    const x = -.36 + i * .0066 + r() * .004, sway = () => (r() - .5) * .022
+    wire(g, [[x, .665, .23], [x + sway() / 2, .56, .28 + r() * .012], [x + sway(), .475, .36 + r() * .02], [x + sway(), .462, .47 + r() * .04],
+      [x + sway(), .4, .545 + r() * .02], [x + sway(), .26 + r() * .05, .6 + r() * .03], [x + sway() * 2, .1 + r() * .05, .66 + r() * .12]], .0022, dough)
   }
+  const timber = new T.MeshStandardMaterial({ color: '#4a2f1a', roughness: .6 })
+  box(g, [-.02, .05, .72], [.86, .018, .34], timber)
+  for (const s of [-1, 1]) {
+    box(g, [-.02, .085, .72 + s * .17], [.88, .07, .02], timber)
+    box(g, [-.02 + s * .43, .085, .72], [.02, .07, .34], timber)
+  }
+  heap(g, -.02, .058, .72, .38, .13, .06, 1100, 41)
   // Motor on a timber block behind, and a flat belt up to the pulley on the roll shaft.
   const belt = new T.MeshStandardMaterial({ color: '#2b2118', roughness: .75 })
   const iron = new T.MeshStandardMaterial({ color: '#3b423a', metalness: .55, roughness: .45 })

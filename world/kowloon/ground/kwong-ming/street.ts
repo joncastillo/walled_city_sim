@@ -268,11 +268,13 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     down.set(from.set(x, 1, z), straight)
     return Math.max(.003, down.intersectObject(floor, false)[0]?.point.y ?? 0) + .0015
   }
+  // Nothing is left lying over the gully at the foot of the steps.
+  const clear = (x: number, z: number) => Math.hypot(x - .88, z + 6.81) < .42 ? z + .8 : z
   for (let i = 0; i < 88; i++) {
     const x = (r() > 0.5 ? 1 : -1) * (0.48 + r() * 0.85)
     const z = r() * 19 - 11
     const scrap = litterScrap(
-      shell, i, [x, rest(x, z), z],
+      shell, i, [x, rest(x, z), clear(x, z)],
       [0.05 + r() * 0.12, 0.035 + r() * 0.1],
       ['#908469', rust, iron, '#626451'][i % 4],
     )
@@ -284,7 +286,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   for (let k = 0; k < 22; k++) {
     const side = k % 2 ? 1 : -1, cz = -6.6 + k * .6 + drift() * .5, cx = side * (.62 + drift() * .4)
     for (let n = 0; n < 6; n++) {
-      const x = cx + (drift() - .5) * .22, z = cz + (drift() - .5) * .34
+      const x = cx + (drift() - .5) * .22, z = clear(x, cz + (drift() - .5) * .34)
       const scrap = litterScrap(shell, k * 6 + n + 100, [x, rest(x, z) + n * .0006, z], [.035 + drift() * .08, .025 + drift() * .065], '')
       scrap.rotation.y = drift() * 6
     }

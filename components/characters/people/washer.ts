@@ -1,0 +1,185 @@
+// The woman washing at the South Street standpipe: squats on a low stool to scrub and wring, rises to stretch
+// and rinse under the tap, and looks up at whoever stops. The body comes from washer-motion.json
+// (tools-project/motion/gestures.py); the strokes, the cloth and the greeting are laid over it here.
+import * as T from 'three'
+import { person } from '.'
+import { lookAt, player, type Clip } from './clip'
+import motion from './washer-motion.json'
+
+const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
+
+// A wet garment hanging between two points, twisted as it is wrung.
+function garment() {
+  const along = 18, round = 10
+  const geometry = new T.PlaneGeometry(1, 1, along, round)
+  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#c9c3b4', emissive: '#3b372f', roughness: .65, side: T.DoubleSide }))
+  mesh.frustumCulled = false
+  // Rewritten every frame, so the batcher must leave it alone.
+  geometry.userData.live = true
+  const at = geometry.getAttribute('position') as T.BufferAttribute
+  const span = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(0, 1, 0), p = new T.Vector3()
+  // sag: metres the middle hangs. wide: its width lying flat. drop: how far it hangs below the hands.
+  // roll: 0 is a sheet, 1 a wrung roll with twist turns along it.
+  function shape(a: T.Vector3, b: T.Vector3, sag: number, wide: number, drop: number, roll: number, twist: number, ripple: number, floor: number) {
+    span.copy(b).sub(a)
+    side.crossVectors(span, up).normalize()
+    for (let i = 0; i <= along; i++) {
+      const u = i / along, hang = Math.sin(Math.PI * u)
+      for (let j = 0; j <= round; j++) {
+        const v = j / round - .5, around = 2 * Math.PI * (j / round + twist * u)
+        p.copy(a).addScaledVector(span, u)
+        p.y -= sag * hang
+        // A sheet: folds across it, its lower part hanging from the two pinched corners.
+        const fold = Math.sin(19 * u + 4 * v + ripple) * .014
+        p.addScaledVector(side, ((1 - roll) * (v * wide * (1 - drop * 2) + fold * (1 + 2 * drop))))
+        p.y -= (1 - roll) * (v + .5) * drop * (.75 + .25 * hang + .06 * Math.sin(13 * u + ripple))
+        // A roll: thick in the middle, ridged by the twist.
+        const radius = roll * (.026 + .016 * hang) * (1 + .22 * Math.sin(3 * around))
+        p.addScaledVector(side, radius * Math.cos(around))
+        p.y += radius * Math.sin(around)
+        // What would go below the water bunches on it.
+        if (p.y < floor) p.y = floor + .004 * Math.sin(29 * u + 11 * v)
+        at.setXYZ(i * (round + 1) + j, p.x, p.y, p.z)
+      }
+    }
+    at.needsUpdate = true
+    geometry.computeVertexNormals()
+  }
+  geometry.setIndex(Array.from({ length: along * round * 6 }, (_, k) => {
+    const cell = Math.floor(k / 6), i = Math.floor(cell / round), j = cell % round
+    const a = i * (round + 1) + j, b = a + round + 1
+    return [a, b, a + 1, a + 1, b, b + 1][k % 6]
+  }))
+  return { mesh, shape }
+}
+
+function stool() {
+  const g = new T.Group(), wood = new T.MeshStandardMaterial({ color: '#6b4128', roughness: .8 })
+  const seat = new T.Mesh(new T.CylinderGeometry(.14, .13, .035, 20), wood)
+  seat.position.y = .245
+  g.add(seat)
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const leg = new T.Mesh(new T.CylinderGeometry(.014, .018, .24, 8), wood)
+    leg.position.set(x * .085, .12, z * .085)
+    leg.rotation.set(-z * .12, 0, x * .12)
+    g.add(leg)
+  }
+  g.position.set(0, 0, .11)
+  return g
+}
+
+export function washerWoman() {
+  const self = person('mum', { top: '#3f6f9f', bottom: '#35363d' })
+  const group = new T.Group()
+  group.add(self.model)
+  // The stool and cloth share her space.
+  const cloth = garment()
+  self.model.add(cloth.mesh, stool())
+  const clip = player(self, motion as Clip)
+  const holds = (beat: { pose: string, name: string }) => ['scrub', 'dunk', 'wring', 'shake', 'tap', 'rinse'].includes(beat.pose) || beat.name === 'pick' ||
+    // Held on the way from the basin up to the tap and back down.
+    beat === motion.beats[motion.beats.findIndex(x => x.name === 'pick') + 1] || beat === motion.beats[motion.beats.findIndex(x => x.name === 'rinse') + 1]
+  const part = new T.Vector3()
+  const a = new T.Vector3(), b = new T.Vector3(), eye = new T.Vector3(), basin = new T.Vector3(0, .36, -.5)
+  let attention = 0
+
+  function update(time: number, dt: number, watcher: T.Vector3) {
+    self.model.updateMatrixWorld(true)
+    self.model.worldToLocal(eye.copy(watcher))
+    const near = Math.hypot(eye.x, eye.z) < 2.4 && eye.z < .5
+    attention = T.MathUtils.damp(attention, near ? 1 : 0, 3, dt)
+    const now = clip.apply(time, (now, left, right) => {
+      // How fully this step's work is under way.
+      const work = ease((now.t - now.travel * .7) / .5) * ease((now.travel + now.hold - now.t) / .4)
+      const t = now.t, { bones } = self
+      const rock = (angle: number) => {
+        bones.torso.rotateX(angle)
+        self.model.updateMatrixWorld(true)
+      }
+      // Rest a hand on a part of herself, wherever the body has got to.
+      const on = (hand: T.Vector3, bone: T.Object3D, x: number, y: number, z: number, weight: number) =>
+        hand.lerp(self.model.worldToLocal(bone.localToWorld(part.set(x, y, z))), weight)
+      const settled = ease((t - now.travel * .5) / .6) * ease((now.travel + now.hold - t + .3) / .5)
+      if (now.pose === 'scrub') {
+        // Knead with each hand in turn, the back going with it, and pause now and then to look.
+        const busy = work * (.25 + .75 * ease(Math.sin(t * 1.3) * 2 + 1.2))
+        left.z += .085 * Math.sin(t * 7) * busy
+        right.z -= .085 * Math.sin(t * 7) * busy
+        left.y += .025 * Math.abs(Math.cos(t * 7)) * busy
+        right.y += .025 * Math.abs(Math.sin(t * 7)) * busy
+        rock(.06 * Math.sin(t * 7) * busy)
+      }
+      if (now.pose === 'dunk') {
+        const dip = .06 * Math.sin(t * 5) * work
+        left.y += dip
+        right.y += dip
+        rock(.04 * Math.sin(t * 5) * work)
+      }
+      if (now.pose === 'wring') {
+        // Twist, ease off, twist again.
+        const squeeze = Math.sin(t * 3.4) * work
+        left.y += .035 * squeeze
+        right.y -= .035 * squeeze
+        left.z += .025 * Math.cos(t * 3.4) * work
+        right.z -= .025 * Math.cos(t * 3.4) * work
+        rock(.035 * squeeze)
+      }
+      if (now.pose === 'shake') {
+        // Two sharp flicks, then hold it up to see.
+        const flap = .09 * Math.sin(t * 13) * work * ease((now.travel + 1 - t) / .3)
+        left.y += flap
+        right.y += flap
+      }
+      if (now.pose === 'brow') {
+        // The back of the wrist across the forehead.
+        const sweep = ease((t - now.travel) / 1.1)
+        on(right, bones.head, .09 - .15 * sweep, .1, -.13, settled)
+      }
+      if (now.pose === 'rest' || now.pose === 'look') {
+        on(left, bones.kneeL, 0, .045, -.03, settled)
+        on(right, bones.kneeR, 0, .045, -.03, settled)
+      }
+      if (now.pose === 'push') {
+        on(left, bones.kneeL, 0, .045, -.02, ease(t / .5))
+        on(right, bones.kneeR, 0, .045, -.02, ease(t / .5))
+      }
+      if (now.pose === 'rinse') {
+        const swill = Math.sin(t * 4.5) * work
+        left.x += .04 * swill
+        right.x += .04 * swill
+        left.y += .06 * Math.sin(t * 2.3) * work
+        right.y += .06 * Math.sin(t * 2.3) * work
+      }
+      a.copy(left)
+      b.copy(right)
+    })
+    const t = now.t
+    // The cloth is in her hands from the step that lifts it from the basin until the step that leaves it there.
+    const before = motion.beats[(now.index + motion.beats.length - 1) % motion.beats.length]
+    const holding = holds(motion.beats[now.index]), had = holds(before)
+    // She takes it once her hands are down, and it falls when they let go.
+    const held = holding ? had ? 1 : ease((t - now.travel * .9) / .25) : had ? 1 - ease(t / .35) : 0
+    if (!holding && had) {
+      // Fall from where the hands were.
+      const row = motion.frames[Math.round(before.start * motion.fps + (before.travel + before.hold) * motion.fps) % motion.frames.length]
+      a.set(row[11], row[12], row[13])
+      b.set(row[14], row[15], row[16])
+    }
+    a.lerp(part.set(basin.x - .1, basin.y, basin.z + .03), 1 - held)
+    b.lerp(part.set(basin.x + .1, basin.y, basin.z - .03), 1 - held)
+    const up = held === 1 ? ease((t - now.travel * .5) / .5) : 0
+    const rolled = now.pose === 'wring' ? Math.max(up, had && before.pose === 'wring' ? 1 : 0) : 0
+    const hanging = now.pose === 'shake' ? .3 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : 0
+    cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
+      rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
+      held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05)
+    // Fingers close on the cloth, and open to rest.
+    self.close('L', .25 + .7 * held)
+    self.close('R', .25 + .7 * held)
+    // Somebody stopping by: lift the head to them and smile, hands still busy.
+    lookAt(self, watcher, attention)
+    // A smile at the look up the street and at a visitor; effort while wringing.
+    self.update(time, dt, Math.max(attention * .6, now.pose === 'look' ? .55 * ease(t / now.travel) : 0))
+  }
+  return { model: group, person: self, update }
+}

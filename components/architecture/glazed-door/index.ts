@@ -1,3 +1,4 @@
+import { signFixings } from '../../signs/fixings'
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -67,6 +68,12 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
   if (compact) {
     const board = shopFascia({ name: sign, side: '即影即有', latin: 'LEE MAN  PHOTO', width: 1.12, height: .73, seed: seed + 9 })
     board.position.set(mid - .06, 2.87, .2); board.rotation.x = .2; o.add(board)
+    signFixings(board, { w: 1.06, h: .67, z: .0242, frame: 0, seed: seed + 3, screws: [[-.88, 1], [0, 1], [.88, 1], [-.88, -1], [0, -1], [.88, -1]] })
+    // The tube's lead comes down the wall and loops into a junction box beside the board.
+    box(o, [.56, 2.98, .03], [.085, .11, .045], flat('#4a3a2a', .5))
+    for (const points of [[[-.13, 3.3, .25], [.1, 3.36, .2], [.38, 3.2, .12], [.55, 3.04, .05]], [[.56, 2.93, .04], [.62, 2.76, .06], [.54, 2.6, .045], [.6, 2.47, .13]]]) {
+      for (let i = 1; i < points.length; i++) rod(o, points[i - 1] as [number, number, number], points[i] as [number, number, number], .006, flat('#181818', .6), 6)
+    }
     for (const x of [-.52, .42]) rod(o, [x, 3.22, -.02], [x, 3.18, .24], .008, flat('#2c2c2c'), 6)
     for (let i = 0; i < 9; i++) box(o, [-.56 + i * .13 + r() * .04, 2.52 - r() * .04, .14], [.03 + r() * .07, .02 + r() * .05, .004], lintel).rotation.z = (r() - .5)
   }

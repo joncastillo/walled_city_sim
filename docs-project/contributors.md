@@ -92,8 +92,7 @@ sequenceDiagram
 - Everything they sent, in any state: waiting, accepted or not used.
 - For agent work: the task, the model, the tokens and their API price, and the before, result and finished pictures.
 - Token totals for today, this month, this year and all time, and a table by day. Days are UTC.
-- The weekly budget: tokens, US dollars or no limit.
-- How many agents work at once, or automatic.
+- The weekly budget and the number of agents at once are not on this page. The script asks for the budget on its first run and with `python contribute.py choose`, and picks the number of agents itself unless `--agents N` is given.
 - Connect this computer: makes the key that links the script to the account, shown as one line to copy and run.
 - Your settings: a nickname and a picture.
 
