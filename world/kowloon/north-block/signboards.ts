@@ -4,6 +4,7 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
+import { boardFrames } from './board-frames'
 
 // The road face of the walled city was crowded with the boards of its unlicensed dentists and doctors (Girard's photos of
 // the Tung Tau Tsuen Road front). Every name here is invented. Sheets share materials, so the detail group merges them.
@@ -217,6 +218,7 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     if (!art.has(key)) art.set(key, sheet(text, tall))
     return art.get(key)!
   }
+  const frames = boardFrames()
   for (const [x, y, w, h, text] of flats) {
     const wall = wallAt(x, y)
     if (wall === null) continue
@@ -224,6 +226,7 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     const z = Math.min(wall, wallAt(x - w / 2, y) ?? wall, wallAt(x + w / 2, y) ?? wall) - .36 // Clear of the sills and hoods.
     part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
     part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
+    frames.add(w, h, x, y, z - .045, Math.PI)
     hang(part, rim, x, y, z, w, h, true, z + .36)
     // The clinic's iron also carries two older boards close behind it, peeping over and under (U26).
     if (text === 8) for (const [dx, dy, bw, bh, t] of [[.02, .5, 1.75, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {
@@ -236,9 +239,13 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     if (wall === null) continue
     const z = wall - .3 - d / 2
     part(new T.BoxGeometry(.08, h, d), rim, x, y, z)
-    for (const s of [-1, 1]) part(new T.PlaneGeometry(d - .03, h - .03), face(text, true), x + s * .045, y, z, s * Math.PI / 2)
+    for (const s of [-1, 1]) {
+      part(new T.PlaneGeometry(d - .03, h - .03), face(text, true), x + s * .045, y, z, s * Math.PI / 2)
+      frames.add(d, h, x + s * .045, y, z, s * Math.PI / 2)
+    }
     part(new T.BoxGeometry(.035, .035, .34), rim, x, y - h / 2 + .08, wall - .15)
     hang(part, rim, x, y, z, d, h, false, wall)
   }
+  g.add(frames.done())
   return g
 }
