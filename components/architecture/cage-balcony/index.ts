@@ -195,6 +195,22 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       put('pipe', pick(['#4a4a42', '#6b4f3c', '#8a887c', '#2a2b28', '#5d6a63']), x + i * .055, y + height / 2, wall - .045 - (i % 2) * .02, thick, height, thick)
     }
     put('pipe', '#35332c', x + .08, y + height * r(), wall - .06, .24, .06, .05)
+    if (low) return
+    // Clamps to the wall, a socket joint, a branch from the flat behind and a junction box.
+    for (const at of [.25, 1.55]) {
+      put('iron', '#3a2c22', x + .08, y + at, wall - .05, .25, .028, .075)
+      for (const e of [-.045, .205]) put('iron', '#2a241e', x + e, y + at, wall - .092, .02, .045, .012)
+    }
+    put('pipe', '#5a4636', x, y + height * .42, wall - .045, .086, .1, .086)
+    const arm = .22 + r() * .3, ay = y + .5 + r() * (height - .9)
+    put('pipe', '#6b4f3c', x + arm / 2, ay, wall - .07, .034, arm, .034, 0, 0, Math.PI / 2)
+    put('pipe', '#6b4f3c', x + arm, ay, wall - .035, .034, .08, .034, Math.PI / 2)
+    put('pipe', '#4a3a2c', x, ay, wall - .05, .085, .07, .085)
+    if (r() < .45) {
+      const by = y + .4 + r() * 1.6
+      put('iron', '#7d8078', x + .24, by, wall - .045, .13, .17, .07)
+      put('iron', '#2a2b28', x + .24, by - .2, wall - .02, .012, .26, .012, 0, .25)
+    }
   }
 
   /** A sagging line across a narrow gap, with what somebody pegged on it. */
