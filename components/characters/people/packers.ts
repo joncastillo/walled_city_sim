@@ -16,6 +16,7 @@ import stoopPlan from './stoop-plan.json'
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const film = new T.MeshStandardMaterial({ color: '#e4ddd2', roughness: .25, transparent: true, opacity: .8 })
 const filled = new T.MeshStandardMaterial({ color: '#b8452a', roughness: .6 })
+const card = new T.MeshStandardMaterial({ color: '#f2e6c4', roughness: .85 }), print = new T.MeshStandardMaterial({ color: '#8f1f16', roughness: .8 })
 const seatWood = new T.MeshStandardMaterial({ color: '#6a4a2c', roughness: .85 })
 
 type Living = ReturnType<typeof living>
@@ -58,13 +59,30 @@ function packer(clothes: { top: string, bottom: string }, clip: Clip) {
     seat.add(leg)
   }
   const packet = () => new T.Mesh(new T.BoxGeometry(.09, .11, .04), film)
+  // The printed card folded over a bag's mouth to close it.
+  const header = () => {
+    const fold = new T.Mesh(new T.BoxGeometry(.104, .042, .048), card)
+    fold.add(new T.Mesh(new T.BoxGeometry(.106, .014, .05), print))
+    fold.position.y = .066
+    return fold
+  }
   const held = packet(), grain = new T.Mesh(new T.BoxGeometry(.074, .08, .03), filled)
-  held.add(grain)
+  const closing = header()
+  // The two sides of the mouth, standing apart until the card goes on.
+  const lips = [-1, 1].map(side => {
+    const lip = new T.Group(), sheet = new T.Mesh(new T.BoxGeometry(.09, .045, .003), film)
+    sheet.position.y = .022
+    lip.add(sheet)
+    lip.position.set(0, .055, side * .02)
+    lip.userData.side = side
+    return lip
+  })
+  held.add(grain, closing, ...lips)
   // The finished ones stand in a row on their right.
   const places = clip.beats.filter(beat => beat.pose === 'place')
   const done = places.map((_, i) => {
     const bag = packet()
-    bag.add(new T.Mesh(grain.geometry, filled))
+    bag.add(new T.Mesh(grain.geometry, filled), header())
     bag.position.set(-.26, .80, .42 - i * .055)
     return bag
   })
@@ -118,6 +136,14 @@ function packer(clothes: { top: string, bottom: string }, clip: Clip) {
     })
     grain.scale.y = beat === 'fill' ? .2 + .8 * ease((now.t - now.travel) / now.hold) : 1
     grain.position.y = -.04 * (1 - grain.scale.y)
+    // Held open while filling and shaking; the press brings the card down over the mouth.
+    const shut = beat === 'press' ? ease((now.t - now.travel) / .7) : beat === 'place' ? 1 : 0
+    for (const lip of lips) {
+      lip.visible = shut < .9
+      lip.rotation.x = lip.userData.side * .55 * (1 - shut)
+    }
+    closing.visible = shut > 0
+    closing.position.y = .066 + .07 * (1 - shut)
     const clock = time % motion.duration
     places.forEach((beat, i) => done[i].visible = clock >= beat.start + beat.travel)
   })
