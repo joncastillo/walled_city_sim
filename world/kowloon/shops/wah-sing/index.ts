@@ -17,5 +17,5 @@ export function fitWahSing(store: T.Group) {
     store.add(bar)
   }
   nameWahSing(store)
-  store.add(laneStore())
+  store.add(laneStore(store))
 }

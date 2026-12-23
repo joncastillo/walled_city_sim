@@ -1,0 +1,8 @@
+# Object review, rented machine run
+
+Scores are self-assessed by the maker (no independent checker, no reference photos here).
+No database login: every line below still needs its score, note and image recorded in the scene database.
+
+| Object | Score | Note |
+| --- | --- | --- |
+| shop-blessing-scroll | 76.0% | Verified, no change: couplet reads cleanly with rods; paper is flat |

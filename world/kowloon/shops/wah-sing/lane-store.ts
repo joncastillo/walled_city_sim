@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bakeliteTelephone } from '../../../../components/props/telephone/bakelite'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { wearMap } from '../../../../components/props/workshop-goods'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -104,9 +105,23 @@ function rack(room: T.Group) {
   add(group, new T.PlaneGeometry(.39, .61).rotateY(Math.PI), pane, 0, .31, -.047)
 }
 
-export function laneStore() {
+// The exported model's telephone had a broken dial; the shared bakelite one stands in its place.
+function telephone(store: T.Group) {
+  const old: T.Object3D[] = []
+  store.traverse(o => { if (o.userData.doc === 'shop-wahsing-telephone') old.push(o) })
+  for (const o of old) o.removeFromParent()
+  const phone = bakeliteTelephone()
+  phone.position.set(.22, .924, 2.04)
+  // Turned to the customer: shop telephones were lent out for calls.
+  phone.rotation.y = Math.PI - .45
+  phone.userData.doc = 'shop-wahsing-telephone'
+  return phone
+}
+
+export function laneStore(store: T.Group) {
   seed = 71
   const stock = new T.Group()
+  stock.add(telephone(store))
   jars(stock); rack(stock)
   return stock
 }

@@ -96,6 +96,8 @@ export function nameWahSing(room: T.Group) {
   for (const { mesh, name } of meshes(room)) {
     if (/atlas/.test(name)) split(room, mesh, (_, u, v) => cell(u, v))
     else if (name === 'shop_vcol') split(room, mesh, loose)
+    // The telephone's steel dial was joined to the fridge's steel.
+    else if (/steel/.test(name)) split(room, mesh, at => at.y > .9 && at.y < 1.15 && Math.hypot(at.x - .22, at.z - 2.03) < .17 ? 'shop-wahsing-telephone' : 'shop-wahsing-fridge')
     else tag(mesh, byMaterial.find(([like]) => like.test(name))?.[1] ?? 'shop-wahsing-odds')
   }
   poster(room, 'shop-poster-carp', 1.575, 1.68, 1.44, -Math.PI / 2)
