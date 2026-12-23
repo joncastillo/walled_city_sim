@@ -141,3 +141,4 @@ No database login: every line below still needs its score, note and image record
 | road-passage-pipes | 81.0% | No change: rusted and galvanised runs with sockets, bends and hangers hold up close |
 | road-passage-post | 79.0% | No change: tube prop with foot plate, plug, clips and insulator reads well |
 | road-passage-riser | 76.0% | No change: riser with sockets, saddles and branches; seen mostly from far below |
+| road-passage-shutter | 79.0% | No change: slatted shutter in guides with drum box, handle and hasp |
