@@ -378,7 +378,12 @@ class Hung:
         self.waistband(half, y0, body, body, .046, False)
         top = y0 - .042
 
-        def ring(v, n=pleats * 7):
+        # No two pleats hang alike: each has its own depth, and some have opened more than others in the wash.
+        vary = random.Random(self.seed * 7)
+        deeps = [vary.uniform(.7, 1.3) for _ in range(pleats)]
+        drops = [vary.uniform(-.006, .006) for _ in range(pleats)]
+
+        def ring(v, n=pleats * 14):
             w = half + .002 + (hem - half) * (v ** .8) * (1 + .05 * math.sin(v * 3))
             deep = .016 + .05 * v ** 1.1
             row = []
@@ -386,21 +391,27 @@ class Hung:
                 a = TAU * k / n
                 c, s = math.cos(a), math.sin(a)
                 # Knife pleats: each rises slowly and folds sharply back, deeper toward the hem.
-                q = (a / TAU * pleats + .12 * math.sin(a * 3 + self.phase)) % 1
-                pleat = (q / .78 if q < .78 else (1 - q) / .22) - .5
-                grow = .12 + .88 * min(1, v * 2.2)
-                x = w * math.copysign(abs(c) ** .85, c) + c * pleat * .016 * grow
-                z = deep * math.copysign(abs(s) ** .8, s) + math.copysign(1, s) * pleat * (.007 + .036 * grow * v ** .4) * min(1, abs(s) * 2.2)
-                y = top - v * (long - .046) + .012 * math.sin(a * 2 + self.phase) * v ** 3 - .006 * pleat * v
+                at = a / TAU * pleats + .12 * math.sin(a * 3 + self.phase) + .1 * v * self.n(a * 2, v)
+                i, q = int(math.floor(at)) % pleats, at % 1
+                pleat = (q / .8 if q < .8 else (1 - q) / .2) - .5
+                grow = (.12 + .88 * min(1, v * 2.2)) * (1 + (deeps[i] - 1) * min(1, v * 1.5))
+                x = w * math.copysign(abs(c) ** .85, c) + c * pleat * .018 * grow
+                z = deep * math.copysign(abs(s) ** .8, s) + math.copysign(1, s) * pleat * (.007 + .038 * grow * v ** .4) * min(1, abs(s) * 2.2)
+                z += .009 * math.sin(a * 5 + self.phase * 2) * v ** 2 * abs(s)
+                # The hem rolls gently, lower at the sides where the clips do not hold it.
+                sway = math.sin(q * math.pi)
+                y = (top - v * (long - .046) + .012 * math.sin(a * 2 + self.phase) * v ** 3
+                     + (drops[i] * sway - .004 * pleat - .012 * c * c) * v ** 4)
                 row.append(self.p(x, y, z))
             return row
-        rows = [ring(j / 18) for j in range(19)]
+        rows = [ring(j / 36) for j in range(37)]
         garments.sheet(rows, body, UV, closed=True)
-        garments.tube(rows[-1] + [rows[-1][0]], .0038, body, 3, UV)
-        garments.tube(rows[-3] + [rows[-3][0]], .0018, body, 3, UV)
+        garments.tube(rows[-1] + [rows[-1][0]], .0036, body, 3, UV)
+        garments.tube(rows[-4] + [rows[-4][0]], .0016, body, 3, UV)
         garments.tube(rows[0] + [rows[0][0]], .0028, body, 3, UV)
-        for k in range(0, len(rows[0]), 7):        # the fold of every pleat, stitched down at the top
-            garments.tube([rows[j][(k + 5) % len(rows[0])] for j in range(0, 19, 2)], lambda t: .0024 * (1 - .7 * t), body, 3, UV)
+        for k in range(0, len(rows[0]), 14):       # the fold of every pleat, stitched down at the top
+            garments.tube([rows[j][(k + 11) % len(rows[0])] for j in range(0, 21, 2)], lambda t: .0022 * (1 - .7 * t), body, 3, UV)
+        mei_details.skirt(self, body, rows, y0, half)
 
     # ------------------------------------------------------------------ towel folded over the pole
     def towel(self, body, stripe, wide=.24, front=.56, back=.42, thick=False):
@@ -483,7 +494,8 @@ def first():
 
 def second():
     h = Hung(-.09, .2, 21)
-    shaded(h, lambda: h.skirt(cloth('plaid', '#7a3b36'), long=.49), foot=-.63, half=.24)
+    shaded(h, lambda: h.skirt(cloth('plaid', '#7a3b36'), long=.49), foot=-.63, half=.24,
+           fade=.14, damp=.2, soil=.08)
     h = Hung(-.49, -.2, 23)
     shaded(h, lambda: h.shirt(cloth('white', '#d8d3c4'), cloth('collar', '#d4cbb4'), long=.54, sleeve=.45, half=.176, waist=.15, neck=.044), foot=-.65)
     h = Hung(.3, .16, 27)

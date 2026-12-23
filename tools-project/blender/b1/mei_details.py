@@ -54,3 +54,23 @@ def fly(hung, front, body):
         return x + .024 * u * (1 - v ** 4 * .8), y, z + .0042 + .0012 * u
     hung.grid(flap, 4, 14, body, True)
     hung.line([flap(1, i / 14) for i in range(15)], body, .0026)
+
+
+def skirt(hung, body, rows, y0, half):
+    """The side placket with its two buttons, and the two rows of stitching of a deep hem."""
+    n = len(rows[0])
+    for j in (-2, -3):
+        hung_ring = rows[j] + [rows[j][0]]
+        garments.tube(hung_ring, .0009, body, 3, .3)
+    # The placket follows the pleat it is sewn to, a hair in front of it.
+    for face in (1, -1):
+        k = round(face * 48 / 360 * n) % n
+        lift = garments.Vector((0, 0, 0))
+        out = garments.Vector(hung.p(0, 0, face * .0032)) - garments.Vector(hung.p(0, 0, 0))
+        strip = [[tuple(garments.Vector(rows[j][(k + d) % n]) + out) for d in (-3, -1, 1, 3)] for j in range(11)]
+        garments.sheet(strip, body, .3)
+        for edge in ([r[0] for r in strip], [r[-1] for r in strip], strip[-1]):
+            garments.tube(edge, .0017, body, 3, .3)
+        for j in (1, 6):
+            x, y, z = hung.local(garments.common.at(strip[j][1]))
+            hung.button(x, y, z + face * .002, .0048, face)
