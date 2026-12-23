@@ -3,6 +3,7 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
 import { jerryCan, sacks } from './lane-stock'
+import { mirroredMap } from '../../../../../materials/painted'
 import { shopFinish } from '../../../../../materials/shop-finish'
 
 // Goods along South Street, after cutouts goods-3 (hung carrier bags), goods-4 (stacked sacks)
@@ -224,7 +225,8 @@ export function carrierBags() {
     hook(x + .008, neck + .085, z)
     wire(g, [[x + .008, neck + .115, z], [x + .008, 1.845, .3]], .0035, steel)
   }
-  bag(.2, 1.66, .31, .32, .5, plastic({ map: print('#7a1c30', '', '', 3), transparent: true, opacity: .8, roughness: .22 }), 5)
+  const film = mirroredMap('redfilm')
+  bag(.2, 1.66, .31, .32, .5, plastic({ map: film, bumpMap: film, bumpScale: 3, color: '#9a5a6a', transparent: true, opacity: .84, roughness: .22 }), 5)
   oranges(g, .2, 1.183, .31)
   said('shop-bag-red')
   bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9) }), 12)
