@@ -863,13 +863,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     client.model.add(hands.model)
     // Narrower in the shoulder than his, so the elbows stay inside the cape.
     for (const side of ['L', 'R'] as const) hands.bones[`arm${side}`].position.x *= .65
-    const cloth = new T.MeshStandardMaterial({ color: '#b68c8a', roughness: .9, side: T.DoubleSide })
+    // The cape drapes over the arms; a short cuff closes it round each wrist.
+    const cloth = new T.MeshLambertMaterial({ color: '#b68c8a', side: T.DoubleSide })
     for (const side of ['L', 'R'] as const) {
       const long = hands.bones[`hand${side}`].position.length()
-      const sleeve = new T.Mesh(new T.CylinderGeometry(.092, .041, long * .98, 16, 1, true), cloth)
-      sleeve.position.y = -long * .44
-      hands.bones[`elbow${side}`].add(sleeve)
+      const cuff = new T.Mesh(new T.CylinderGeometry(.046, .034, long * .3, 16, 1, true), cloth)
+      cuff.position.y = -long * .73
+      hands.bones[`elbow${side}`].add(cuff)
     }
+    const arms = (['L', 'R'] as const).map(side => ({
+      bones: [hands.bones[`arm${side}`], hands.bones[`elbow${side}`], hands.bones[`hand${side}`]],
+      at: [v(), v(), v()] as [T.Vector3, T.Vector3, T.Vector3],
+    }))
     const book = new T.Group()
     const paper = new T.MeshLambertMaterial({ color: '#d8c7a4', side: T.DoubleSide })
     const ink = new T.MeshLambertMaterial({ color: '#8d3829', side: T.DoubleSide })
@@ -897,6 +902,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
           hands.reach(side, grip)
           hands.close(side, .55)
         }
+        client.model.updateMatrixWorld(true)
+        for (const arm of arms) for (const [k, bone] of arm.bones.entries()) client.model.worldToLocal(bone.getWorldPosition(arm.at[k]))
+        client.drape(arms.map(arm => arm.at))
       },
     }
   }

@@ -118,6 +118,16 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
     return { from: before, to: list[i], age: now.t - list[i][0] }
   }
 
+  // Every cue of the beat before and this one so far, timed from this beat's start.
+  function trail(now: Moment) {
+    const index = order.findIndex(beat => beat.name === now.beat)
+    const last = order[(index + order.length - 1) % order.length]
+    return [
+      ...(script[last.name]?.looks ?? []).map(([from, him, her]): Cue => [from - last.seconds, him, her]),
+      ...(script[now.beat]?.looks ?? [[0, null, 'mirror'] as Cue]).filter(cue => cue[0] <= now.t),
+    ]
+  }
+
   function line(now: Moment, who: 'him' | 'her') {
     let speak = 0, hear = 0, heard = 99, mood: Mood = 'plain', theirs: Mood = 'plain'
     for (const [from, to, speaker, tone = 'plain'] of script[now.beat]?.lines ?? []) {
@@ -154,8 +164,16 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
       return toward(herEyes, look === 'mirror' ? reflected(target) : target, heading)
     }
     const { from, to, age } = looks(now)
-    const a = angles(from[2]), b = angles(to[2]), s = ease(age / 1.3)
-    let yaw = a.yaw + (b.yaw - a.yaw) * s, pitch = a.pitch + (b.pitch - a.pitch) * s
+    const s = ease(age / 1.3)
+    // Each turn starts from wherever the head had got to, even part way through the one before.
+    const cues = trail(now)
+    let { yaw, pitch } = angles(cues[0][2])
+    for (const [k, cue] of cues.entries()) {
+      if (!k) continue
+      const to = angles(cue[2]), way = ease(((cues[k + 1]?.[0] ?? now.t) - cue[0]) / 1.3)
+      yaw += (to.yaw - yaw) * way
+      pitch += (to.pitch - pitch) * way
+    }
     if (watch) {
       local.copy(watch)
       client.model.worldToLocal(local)
