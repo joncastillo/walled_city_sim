@@ -3,7 +3,7 @@ import { iceSignFixings } from './counter-goods'
 //sign-ice-cold>
 import { sections } from './said'
 //<counter
-import { freezerFittings } from '../provisions/counter-wear'
+import { freezerFittings } from './counter-wear'
 //counter>
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'

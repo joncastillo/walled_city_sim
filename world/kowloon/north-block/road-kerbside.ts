@@ -45,27 +45,18 @@ function hydrant() {
 
 // A three-light signal head on a plain post, facing -x.
 function signal(lit: 0 | 1 | 2) {
-  const g = new T.Group(), k = kit(g), post = enamel('#6a706e', .55), black = enamel('#232524', .55)
+  const g = new T.Group(), k = kit(g), post = tone('#3b3f3e', .6), black = tone('#151616', .7)
   k.tube(post, 0, 1.6, 0, .055, .065, 3.2)
-  k.add(turned([[0, 0], [.13, 0], [.125, .06], [.085, .09], [.08, .42], [.066, .47]]), post, 0, 0, 0)
-  k.box(black, -.08, .26, 0, .012, .24, .07)
-  k.tube(post, 0, 3.22, 0, .068, .068, .05)
-  // The case in three stacked sections, on two brackets, with the cable run into its foot.
-  for (let i = 0; i < 3; i++) k.add(new RoundedBoxGeometry(.2, .29, .32, 2, .035), black, -.14, 3.05 - i * .3, 0)
-  k.box(black, -.14, 3.215, 0, .16, .04, .26)
-  for (const y of [3.0, 2.5]) k.box(post, -.03, y, 0, .1, .05, .09)
-  k.add(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.055, 2.0, .02), new T.Vector3(.07, 2.3, .04), new T.Vector3(-.02, 2.3, .09), new T.Vector3(-.12, 2.34, .05)]), 20, .011, 6), black, 0, 0, 0)
-  const colours = ['#e33a2a', '#e8a22a', '#3fc26a']
+  k.tube(post, 0, .08, 0, .1, .12, .16)
+  k.box(black, -.1, 2.75, 0, .2, .95, .32)
+  const colours = [['#e33a2a', '#4a1512'], ['#e8a22a', '#4a3410'], ['#3fc26a', '#123a1f']]
   for (let i = 0; i < 3; i++) {
-    const on = i === lit, y = 3.05 - i * .3
-    // Ribbed glass: dark and glossy unless lit.
-    const lens = k.add(new T.SphereGeometry(.096, 20, 8, 0, Math.PI * 2, 0, .9), new T.MeshStandardMaterial({ color: on ? colours[i] : new T.Color(colours[i]).multiplyScalar(.09), roughness: .15, metalness: .1, emissive: colours[i], emissiveIntensity: on ? 1.4 : 0 }), -.21, y, 0)
-    lens.rotation.z = Math.PI / 2
-    lens.scale.y = .55
-    k.add(new T.TorusGeometry(.1, .012, 6, 24).rotateY(Math.PI / 2), black, -.243, y, 0)
-    // A long visor over the top half, lower at its tip.
-    const hood = k.add(new T.CylinderGeometry(.112, .125, .2, 18, 1, true, -.25, Math.PI + .5), new T.MeshStandardMaterial({ color: '#141514', roughness: .7, side: T.DoubleSide }), -.34, y - .004, 0)
+    const on = i === lit, lens = new T.Mesh(new T.CircleGeometry(.095, 20), new T.MeshBasicMaterial({ color: colours[i][on ? 0 : 1] }))
+    lens.position.set(-.203, 3.05 - i * .3, 0); lens.rotation.y = -Math.PI / 2
+    g.add(lens)
+    const hood = k.add(new T.CylinderGeometry(.11, .11, .14, 14, 1, true, Math.PI / 2, Math.PI), black, -.27, 3.05 - i * .3, 0)
     hood.rotation.z = Math.PI / 2
+    ;(hood.material as T.Material).side = T.DoubleSide
   }
   return g
 }

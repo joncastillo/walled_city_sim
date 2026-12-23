@@ -6,7 +6,6 @@ import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
-import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { box, rod, paint } from '../../../engine/objects'
 import { bunkBed, sofa, tvSet, wardrobe, drawers, riceCooker, stoveCounter, sink, washing } from '../../../components/household/flat-furniture'
 import { desk, chair, cartons, sacks, metalBench } from '../../../components/props/workroom'
