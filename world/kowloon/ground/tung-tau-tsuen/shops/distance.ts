@@ -8,11 +8,28 @@ import { wallFinish } from '../../../../../materials/wall-finish'
 import { road } from './plan'
 import { textureURL } from '../../../../../engine/quality'
 import { serviceCourt } from './service-court'
+import { facadeRelief, type Relief } from '../../../../../components/architecture/facade-relief'
 import { hold } from '../../../../../materials/painted'
 
 // Past the walking boundary, one painted facade per block limits geometry on phones.
 const files = import.meta.glob<string>('../../../../../materials/facades/*.webp', { eager: true, query: '?url', import: 'default' })
 const paintings = new Map<number, T.Texture>()
+
+// Relief colours for each painting.
+const reliefs: Record<number, Omit<Relief, 'seed'>> = {
+  0: { render: '#8f7d66', trim: '#a8987f' },
+}
+
+// Stand the relief on one face of a painted block, its wall turned by yaw.
+function dress(block: T.Mesh, kind: number, yaw: number, floors: number) {
+  const size = (block.geometry as T.BoxGeometry).parameters, spec = reliefs[kind]
+  if (!spec) return
+  const across = Math.abs(Math.sin(yaw)) > .5
+  const relief = facadeRelief(across ? size.depth : size.width, size.height, floors, { ...spec, seed: kind * 31 + floors })
+  relief.rotation.y = yaw
+  relief.position.set(Math.sin(yaw) * size.width / 2, -size.height / 2, Math.cos(yaw) * size.depth / 2)
+  block.add(relief)
+}
 
 // Each painting shows eight storeys. Shorter blocks keep its lower floors and ground shops.
 function tenement(seed: number, floors: number) {
@@ -47,10 +64,12 @@ export function distantStreet(g: T.Group) {
       const h = floors * 2.78
       const block = new T.Mesh(new T.BoxGeometry(12.4, h, 11), tenement(40 + side * 5 + i, floors))
       block.position.set(side * (23.46 + 12.4 * i), h / 2, 5.8 + i * 0.63)
+      dress(block, (40 + side * 5 + i) % 4, Math.PI, floors)
       g.add(tag(block, 'road-tenement-' + (40 + side * 5 + i) % 4))
     }
     const corner = new T.Mesh(new T.BoxGeometry(21,16.8,12),tenement(85+side,6))
     corner.position.set(side*37.6,8.4,-19.6)
+    dress(corner, (85 + side) % 4, 0, 6)
     g.add(tag(corner, 'road-tenement-' + (85 + side) % 4))
     const end = new T.Mesh(new T.BoxGeometry(13, 20.8, 26), tenement(68 + side, 7))
     end.position.set(side * 52, 10.4, -11)
@@ -62,6 +81,7 @@ export function distantStreet(g: T.Group) {
       end.scale.set(.87,1.5,.76)
       end.rotation.y = -.12
     }
+    dress(end, (68 + side) % 4, -side * Math.PI / 2, 7)
     g.add(tag(end, 'road-tenement-' + (68 + side) % 4))
     about(g, 'road-far-road', () => { farRoad(g, side, asphalt, slabs, yard) })
   }
