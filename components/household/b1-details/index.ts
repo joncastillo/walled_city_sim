@@ -25,6 +25,11 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  oplamp: ({ add, rod, box, mid }) => {
+    rod([[mid.x, box.max.y - .02, mid.z], [mid.x + .07, box.max.y + .06, mid.z - .05], [mid.x + .03, box.max.y + .02, box.min.z + .06], [mid.x + .05, box.max.y + .2, box.min.z + .015]], .006, '#1c1b19')
+    add(new T.CylinderGeometry(.038, .045, .03, 16).rotateX(Math.PI / 2), '#d8d2bc', mid.x + .05, box.max.y + .2, box.min.z + .015, .4)
+    add(new T.TorusGeometry(.04, .006, 6, 18), '#54402e', mid.x, mid.y, box.max.z + .004, .5)
+  },
   nurse: ({ add, rod, stain, box, mid }) => {
     stain(mid.x, .006, mid.z, .5, .42, '#0a0806')
     const x = box.min.x - .14, z = mid.z
