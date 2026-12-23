@@ -9,7 +9,7 @@ import plan from './tester-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 // How far up the handle from the head the left hand holds, in each step.
-const grips: Record<string, number> = { sight: .55, sweep: .72, look: .2, shake: .62, sight2: .9, show: .42, rest: 1.08, lift: .6 }
+const grips: Record<string, number> = { sight: .55, sweep: .72, look: .2, shake: .42, sight2: .9, show: .42, rest: 1.08, lift: .6 }
 const length = 1.35
 
 export function brushTester() {
