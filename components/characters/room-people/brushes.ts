@@ -1,0 +1,132 @@
+// The brush makers along their bench. Each pair shares one timing: one threads bristles while the other trims,
+// they talk, a brush head is passed along and looked over, bristles are tapped level, a back or a brow is eased,
+// and it goes back again. The one at the end works to the same time on their own.
+import * as T from 'three'
+import { living } from './live'
+import { brushHead, steel, fibre } from './things'
+import type { Clip } from '../people/clip'
+import type { PersonName } from '../people'
+import a from './brush-a-motion.json'
+import b from './brush-b-motion.json'
+import c from './brush-c-motion.json'
+
+const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
+const motions = { a, b, c }
+
+// phase shifts the small strokes, so no two work in step.
+function maker(who: PersonName, top: string, role: keyof typeof motions, phase: number) {
+  return () => {
+    const { g, self, motion, face, run } = living(who, { top }, motions[role] as Clip)
+    const { bones } = self
+    const passed = brushHead(), own = brushHead()
+    const shears = new T.Group()
+    for (const side of [-1, 1]) {
+      const blade = new T.Mesh(new T.BoxGeometry(.008, .004, .11), steel)
+      blade.position.set(0, side * .002, .04)
+      const arm = new T.Group()
+      arm.add(blade)
+      shears.add(arm)
+    }
+    const bundle = new T.Group()
+    for (let i = 0; i < 12; i++) {
+      const stem = new T.Mesh(new T.CylinderGeometry(.004, .004, .13, 5), fibre)
+      stem.position.set(Math.cos(i * 2.4) * .004 * Math.sqrt(i), .03, Math.sin(i * 2.4) * .004 * Math.sqrt(i))
+      bundle.add(stem)
+    }
+    g.add(passed, own, shears, bundle)
+    const L = new T.Vector3(), R = new T.Vector3(), q = new T.Vector3()
+    const palm = (side: 'L' | 'R', out: T.Vector3) => {
+      g.worldToLocal(bones[`hand${side}`].getWorldPosition(out))
+      g.worldToLocal(bones[`elbow${side}`].getWorldPosition(q))
+      return out.addScaledVector(q.subVectors(out, q).normalize(), .07)
+    }
+    const beats = motions[role].beats
+    const start = (name: string) => beats.find(x => x.name === name)!.start
+
+    run((time, dt) => {
+      const length = motion.duration, at = time % length
+      let snip = 0
+      const now = motion.apply(time, (now, left, right) => {
+        const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
+        const clock = time + phase
+        const busy = now.beat === 'thread' || now.beat === 'work' || now.beat === 'tap' && role !== 'a'
+        if (busy && role === 'a') {
+          // Draw a tuft through: down to the hole, pull up and out.
+          const u = (clock * .8) % 1, pull = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
+          right.y += .1 * pull * work
+          right.x += .07 * pull * work
+          left.x += .008 * Math.sin(clock * 5) * work
+        } else if (busy) {
+          // Snip along the tips, then turn the head.
+          snip = work * ease(Math.sin(clock * 1.7) * 2 + 1)
+          right.x += .05 * Math.sin(clock * 1.3) * work
+          right.y += .006 * Math.sin(clock * 13) * snip
+        }
+        if (now.beat === 'tap' && role === 'a') {
+          const hit = Math.abs(Math.sin(clock * 6)) * work * ease(Math.sin(clock * 1.9) * 2 + 1)
+          left.y += .05 * hit
+          right.y += .05 * hit
+        }
+        if (now.beat === 'chat') {
+          right.y += .05 * Math.max(0, Math.sin(clock * 3)) * work
+          right.x += .03 * Math.sin(clock * 2) * work
+        }
+        if (now.beat === 'ease') {
+          right.x += .03 * Math.sin(clock * 4) * work
+          right.y += .012 * Math.cos(clock * 4) * work
+        }
+      })
+      const beat = now.beat, t = now.t
+      // Talk, then a laugh that rocks them back.
+      const talking = beat === 'chat' && (role === 'a' ? t < 3.2 : t > 2.4)
+      const laugh = beat === 'chat' ? ease((t - 3.6) / .4) * ease((5.1 - t) / .5) : 0
+      bones.torso.rotateX(.05 * laugh * (1 + Math.sin(time * 13 + phase)) + .012 * Math.sin(time * 1.6 + phase))
+      if (beat === 'chat' && !talking) bones.head.rotateX(-.09 * Math.max(0, Math.sin(t * 4.3)))
+      self.close('L', .6)
+      self.close('R', beat === 'chat' || beat === 'ease' ? .25 : .7)
+      self.update(time, dt, Math.max(laugh, beat === 'give' || beat === 'giveBack' ? .5 : .12))
+      if (talking) face({ aa: .3 * Math.max(0, Math.sin(time * 10)) * ease(Math.sin(time * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(time * 7)) })
+      if (laugh > .1) face({ aa: .4 * laugh })
+      g.updateMatrixWorld(true)
+      palm('L', L)
+      palm('R', R)
+
+      // The passed head: with A until B's fingers meet theirs, with B until it goes back.
+      const gets = start('give') + 1.3, returns = start('giveBack') + 1.3
+      const mine = role === 'a' ? at < gets || at >= returns : role === 'b' ? at >= gets && at < returns : false
+      passed.visible = mine
+      if (mine) {
+        // B lays it on the bench between looking it over and giving it back.
+        const down = role === 'b' ? ease((at - start('tap')) / .8) * ease((start('giveBack') + .7 - at) / .6) : 0
+        passed.position.copy(role === 'a' ? L : R).add(q.set(role === 'a' ? -.02 : .02, .03, .02))
+        passed.position.lerp(q.set(-.24, .79, .34), down)
+        passed.rotation.set(beat === 'inspect' && role === 'b' ? -1 * ease(t / 1.5) + .9 * Math.sin(t * 1.4) * ease((t - 1.5) / .5) : 0, 0, 0)
+      }
+      // Each one's own work, in the left hand or waiting on the bench.
+      const working = role !== 'a' && (beat === 'thread' || beat === 'chat' || beat === 'tap' || beat === 'work' || role === 'c' && beat !== 'ease')
+      if (role !== 'a') {
+        own.position.copy(working ? L : q.set(.12, .77, .36))
+        if (working) own.position.y += .025
+        own.rotation.set(0, 0, working ? .25 * Math.sin((time + phase) * .9) : 0)
+      } else own.visible = false
+      const cutting = role !== 'a' && (beat === 'thread' || beat === 'work' || beat === 'tap')
+      shears.position.copy(cutting ? R : q.set(-.14, .76, .3))
+      shears.rotation.set(0, cutting ? -.9 : .4, 0)
+      shears.children.forEach((arm, i) => { arm.rotation.y = (i ? 1 : -1) * (.05 + .22 * Math.abs(Math.sin((time + phase) * 9)) * snip) })
+      shears.visible = role !== 'a'
+      const tapping = role === 'a' && (beat === 'tap' || beat === 'inspect' && t > now.travel * .9)
+      bundle.visible = role === 'a'
+      bundle.position.copy(tapping ? q.lerpVectors(L, R, .5) : q.set(.1, .78, .36))
+      bundle.rotation.set(0, 0, tapping ? 0 : Math.PI / 2)
+    })
+    return g
+  }
+}
+
+export const brushmakers: Record<string, () => T.Object3D> = {
+  brushmaker1: maker('clerk', '#b8774c', 'a', 0),
+  brushmaker2: maker('elder', '#c49a6a', 'b', 1.3),
+  brushmaker3: maker('porter', '#a86a48', 'a', 2.9),
+  brushmaker4: maker('clerk', '#c8a070', 'b', 4.1),
+  brushmaker5: maker('porter', '#b08058', 'c', 5.6),
+}

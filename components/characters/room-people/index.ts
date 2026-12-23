@@ -6,6 +6,8 @@ import { person, type PersonName } from '../people'
 import type { Bones } from '../people/skeleton'
 import { operating } from './operating'
 import { checkup } from './checkup'
+import { brushmakers } from './brushes'
+import { brushHead, dough, steel, wood } from './things'
 
 type At = [number, number, number]
 type Pose = {
@@ -24,24 +26,6 @@ type Pose = {
   face?: Record<string, number>
   // How far the hands close: zero is open.
   closed?: number
-}
-
-const wood = new T.MeshStandardMaterial({ color: '#7a4a2a', roughness: .8 })
-const dough = new T.MeshStandardMaterial({ color: '#e6dcc0', roughness: .9 })
-const fibre = new T.MeshStandardMaterial({ color: '#c9a35c', roughness: .95 })
-const steel = new T.MeshStandardMaterial({ color: '#c9ccc6', metalness: .6, roughness: .3 })
-
-// A wooden back with tufts of pale fibre standing out of it.
-function brushHead() {
-  const g = new T.Group()
-  g.add(new T.Mesh(new T.BoxGeometry(.17, .035, .065), wood))
-  for (let i = 0; i < 14; i++) {
-    const tuft = new T.Mesh(new T.CylinderGeometry(.014, .006, .075, 5), fibre)
-    tuft.position.set(-.07 + (i % 7) * .023, .05, i < 7 ? -.016 : .016)
-    tuft.rotation.set((i < 7 ? -.2 : .2), 0, (i % 7 - 3) * -.08)
-    g.add(tuft)
-  }
-  return g
 }
 
 export function figure(p: Pose) {
@@ -121,11 +105,7 @@ const worker = (who: PersonName, top: string, more: Partial<Pose> = {}) => () =>
   figure({ who, top, sit: true, lean: .18, nod: .2, hands: [[-.13, .84, .36], [.13, .84, .36]], ...more })
 
 export const roomPeople: Record<string, () => T.Object3D> = {
-  brushmaker1: worker('clerk', '#b8774c', { held: 'brush' }),
-  brushmaker2: worker('elder', '#c49a6a', { held: 'brush', hands: [[-.1, .9, .34], [.14, .98, .32]] }),
-  brushmaker3: worker('porter', '#a86a48', { held: 'brush', nod: .3 }),
-  brushmaker4: worker('clerk', '#c8a070', { held: 'brush', hands: [[-.14, 1.0, .32], [.1, .86, .36]] }),
-  brushmaker5: worker('porter', '#b08058', { held: 'brush' }),
+  ...brushmakers,
   // The one on their feet, holding a new broom head up to look along it.
   brushtester: () => figure({ who: 'porter', top: '#c4885a', nod: -.15, hands: [[-.02, 1.2, .3], [.3, 1.45, .22]], pole: [1.05, 1.68, .3] }),
   // The 7 / F operating room (operating.ts) and clinic (checkup.ts).
