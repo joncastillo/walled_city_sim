@@ -42,3 +42,4 @@ No database login: every line below still needs its score, note and image record
 | shop-newspaper | 76.0% | No change: folded paper with readable headline on the counter |
 | shop-receipts | 70.0% | No change: loose slips lie flat on the counter, with little curl |
 | shop-peanut-oil | 75.0% | Tins seen after rounding: smooth, labels legible |
+| shop-golden-cup | 76.0% | Cartons read well; the one clipping the Royal stack is gone |
