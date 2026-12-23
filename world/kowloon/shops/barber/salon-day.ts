@@ -635,7 +635,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const { n, u } = strokeAt(t)
     const push = u < .62 ? ease(u / .62) : 1 - ease((u - .62) / .38)
     const lift = u < .62 ? 0 : .06 * Math.sin(Math.PI * (u - .62) / .38)
-    const reach = [-.68, -.58, -.74, -.62, -.7][n % 5]
+    // Each stroke reaches its own distance; the lifted head moves across to the next one on the way back.
+    const reaches = [-.68, -.58, -.74, -.62, -.7]
+    const reach = T.MathUtils.lerp(reaches[n % 5], reaches[(n + 1) % 5], u < .62 ? 0 : ease((u - .62) / .38))
     const foot = model.localToWorld(v(.5 - 1.0 * push, .004 + lift, reach + .1 * Math.sin(Math.PI * push)))
     const top = model.localToWorld(v(.17 - .2 * push, 1.08 + .02 * push, -.27 - .03 * push))
     return { foot, top }
