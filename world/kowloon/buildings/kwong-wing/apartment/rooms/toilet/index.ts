@@ -5,7 +5,7 @@ import { aged } from '../../../../../../../materials/oxidation'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../../../../components/plumbing/wet-kit'
 import { bays, corridor, toiletEnd, toiletSide, top } from '../../../plan'
 import { cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
-import { soft } from '../../../../../../../components/household/fittings'
+import { bend, soft } from '../../../../../../../components/household/fittings'
 import { squatPan } from '../../../../../interiors/washroom'
 import type { Room } from '../../module'
 
@@ -55,14 +55,26 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     else span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
     rod(g, [west + .08, y + .05, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
     rod(g, [west + .08, y + .05, north + .4], [west + .2, y + .05, north + .4], .018, iron, 6)
-    // The flush chain and its handle, hanging from the high cistern.
-    rod(g, [west + .2, y + 1.92, north + .57], [west + .24, y + 1.92, north + .57], .008, iron, 6)
-    const pull = west + .24, chain = north + .57
-    for (let i = 0; i < 24; i++) {
-      const at = y + 1.92 - i * .032
-      rod(g, [pull, at, chain + i % 2 * .004], [pull, at - .032, chain + (i + 1) % 2 * .004], .006, '#8b8d86', 5)
+    // U15 shows a thin pull cord hanging from a high side lever.
+    const cord = n === 1
+    const pull = west + (cord ? .137 : .24), chain = north + (cord ? .13 : .57)
+    const height = cord ? 2.023 : 1.92
+    if (cord) {
+      bend(g, 'Flush lever', [
+        [pull, y + 2.018, north + .198], [pull, y + 2.03, north + .16],
+        [pull, y + 2.03, north + .136], [pull, y + height, chain],
+      ], .006, iron)
+    } else {
+      rod(g, [west + .2, y + height, chain], [pull, y + height, chain], .008, iron, 6)
     }
-    rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], .016, wood, 8)
+    const step = (height - 1.152) / 24
+    const offset = (i: number) => cord ? .002 * Math.sin(i * Math.PI / 12) : i % 2 * .004
+    for (let i = 0; i < 24; i++) {
+      const at = y + height - i * step
+      rod(g, [pull, at, chain + offset(i)], [pull, at - step, chain + offset(i + 1)],
+        cord ? .0018 : .006, cord ? '#675c4c' : '#8b8d86', 5)
+    }
+    rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], cord ? .009 : .016, wood, 8)
     solid(n, west, west + .75, north, north + .75)
     const wall = toiletEnd - .03
     if (n === 1) porcelainBasin(g, wall, y, north + .85, bay)

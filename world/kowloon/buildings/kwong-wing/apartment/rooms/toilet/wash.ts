@@ -20,24 +20,24 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
   for (let i = 0; i < pos.count; i++)
     pos.setZ(i, pos.getZ(i) * (.92 + .6 * pos.getY(i)))
   tank.geometry.computeVertexNormals()
-  rod(g, [x + .19, y + 1.92, z + .17], [x + .21, y + 1.92, z + .17], .015, steel)
+  rod(g, [x + .137, y + 2.018, z - .184], [x + .137, y + 2.018, z - .202], .015, steel)
   soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .012, '#c8c4ae')
   rod(g, [x + .08, y + 1.76, z], [x + .08, y + 1.8, z], .032, glaze, 14)
   for (const h of [.14, .96, 1.74]) {
     rod(g, [x + .08, y + h, z], [x + .08, y + h + .02, z], .024, steel, 12)
   }
-  rod(g, [x + .068, y + 2.015, z + .235], [x + .068, ceiling, z + .235], .011, steel)
-  rod(g, [x + .068, y + 2.015, z + .18], [x + .068, y + 2.015, z + .235], .011, steel)
+  rod(g, [x + .068, y + 2.015, z - .235], [x + .068, ceiling, z - .235], .011, steel)
+  rod(g, [x + .068, y + 2.015, z - .18], [x + .068, y + 2.015, z - .235], .011, steel)
   // Service shutoff on the high level inlet, clear of both vents.
-  const supply = x + .068, at = z + .235
+  const supply = x + .068, at = z - .235
   rod(g, [supply, y + 2.218, at], [supply, y + 2.274, at], .021, steel, 8)
   rod(g, [supply, y + 2.246, at], [supply + .042, y + 2.246, at], .011, steel)
   rod(g, [supply + .042, y + 2.246, at - .036], [supply + .042, y + 2.246, at + .036], .007, metal("#825344"))
   for (const h of [.96, 1.74])
     rod(g, [x + (h < 1.6 ? .012 : 0), y + h + .01, z], [x + .061, y + h + .01, z], .009, steel)
-  soft(g, "Cistern badge", [x + .201, y + 2.001, z - .112], [.002, .016, .045], .001, "#964638")
+  soft(g, "Cistern badge", [x + .201, y + 2.001, z + .112], [.002, .016, .045], .001, "#964638")
   for (const h of [2.135, 2.43]) {
-    rod(g, [x, y + h, z + .235], [x + .068, y + h, z + .235], .013, steel)
+    rod(g, [x, y + h, z - .235], [x + .068, y + h, z - .235], .013, steel)
   }
 }
 
