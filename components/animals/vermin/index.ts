@@ -72,11 +72,29 @@ export function rat() {
   }
 }
 
+const haze = new T.MeshBasicMaterial({ color: '#c9ccd2', transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide })
+const none = new T.Matrix4().makeScale(0, 0, 0)
+// The space a fly's wings sweep, as two shallow fans from the shoulders.
+function fans() {
+  const at: number[] = []
+  for (const side of [-1, 1]) for (let i = 0; i < 8; i++) {
+    const point = (k: number) => {
+      const a = -.7 + k * .175
+      return [side * (.0012 + Math.cos(a) * .0078), .0018 + Math.sin(a) * .0062, .0006]
+    }
+    at.push(side * .0012, .0018, -.0004, ...point(i), ...point(i + 1))
+  }
+  return new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(at, 3))
+}
+
 // Small insects drawn together. Set each place, then call commit.
 export function swarm(kind: 'roach' | 'fly', count: number, size = 1) {
   const mesh = new T.InstancedMesh(shape(kind), finish, count)
   describe(mesh, 'animal', kind)
   mesh.frustumCulled = false
+  // Beating wings are only a faint fan each side, on flies that are in the air.
+  const blur = kind === 'fly' ? new T.InstancedMesh(fans(), haze, count) : undefined
+  if (blur) { blur.frustumCulled = false; mesh.add(blur) }
   if (kind === 'fly') {
     // Clear membranes follow the same places as the bodies.
     const wings = new T.InstancedMesh(shape('fly-wing'), membrane, count)
@@ -87,9 +105,13 @@ export function swarm(kind: 'roach' | 'fly', count: number, size = 1) {
   const matrix = new T.Matrix4(), turn = new T.Quaternion(), euler = new T.Euler(), scale = new T.Vector3()
   return {
     mesh,
-    place(i: number, at: T.Vector3, yaw: number, shown = true, pitch = 0) {
+    place(i: number, at: T.Vector3, yaw: number, shown = true, pitch = 0, flying = false) {
       mesh.setMatrixAt(i, matrix.compose(at, turn.setFromEuler(euler.set(pitch, yaw, 0, 'YXZ')), scale.setScalar(shown ? size : 0)))
+      blur?.setMatrixAt(i, shown && flying ? matrix : none)
     },
-    commit() { mesh.instanceMatrix.needsUpdate = true },
+    commit() {
+      mesh.instanceMatrix.needsUpdate = true
+      if (blur) blur.instanceMatrix.needsUpdate = true
+    },
   }
 }

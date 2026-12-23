@@ -40,37 +40,40 @@ def B(lean=.06, turn=0.0, head=0.0, crouch=0.0):
 
 # The maker stands at the wrapping table; he turns on the spot to the helper behind him and to the child in front.
 M = (.26, -2.0)
-OUT = (.12, -1.62)  # a step out past the end of the table, to the child
+OUT = (.15, -1.7)  # a step out past the end of the table, to the child
+IN = (.1, -1.5)  # half a step closer, to reach the top of its head
 WORK = facing(M, (.72, -2.1))
 HELPER = facing(M, (.02, -2.72))
 CHILD = facing(M, (.0, -.95))
 STOCK = facing(M, (.66, -1.9))
+PILE = facing(M, (.45, -2.5))  # he turns to it rather than wringing at the waist
 maker = [
     (0.0, M, WORK, B(.2, -.15, .25)), (1.0, M, WORK, B(.34, -.4, .3, .02)), (2.3, M, WORK, B(.24, 0, .3)),
-    (4.4, M, WORK, B(.3, .05, .35)), (7.2, M, WORK, B(.26, -.05, .35)), (8.6, M, WORK, B(.3, .45, .2, .02)),
-    (9.8, M, WORK, B(.12, 0, .2)), (11.0, M, WORK, B(-.08, -.2, -.15)), (12.0, M, WORK, B(.0, -.35, 0)),
+    (4.4, M, WORK, B(.3, .05, .35)), (7.2, M, WORK, B(.26, -.05, .35)), (8.6, M, PILE, B(.3, 0, .2, .02)),
+    (9.8, M, WORK, B(.12, 0, .2)), (11.0, M, WORK, B(.1, -.2, .2)), (12.0, M, WORK, B(.0, -.35, 0)),
     (13.0, M, WORK, B(.34, -.4, .3, .02)), (14.3, M, WORK, B(.24, 0, .3)), (16.2, M, WORK, B(.3, .05, .35)),
-    (18.0, M, WORK, B(.26, -.05, .3)), (19.2, M, WORK, B(.28, .45, .2, .02)), (20.0, M, WORK, B(.08, .1, -.1)),
-    (21.2, M, HELPER, B(.08, 0, 0)), (22.2, M, HELPER, B(.2, 0, .2)), (23.2, M, HELPER, B(.2, .55, .15, .02)),
-    (24.3, M, STOCK, B(.28, .2, .25, .02)), (25.2, M, WORK, B(.24, .4, .2, .02)), (26.2, M, HELPER, B(.18, 0, .2)),
+    (18.0, M, WORK, B(.26, -.05, .3)), (19.2, M, PILE, B(.28, 0, .2, .02)), (20.2, M, PILE, B(.2, 0, .1)),
+    (21.3, M, PILE, B(.08, 0, 0)), (22.2, M, HELPER, B(.2, 0, .2)),  # the parcel is down before he turns (23.2, M, HELPER, B(.2, .55, .15, .02)),
+    (24.3, M, STOCK, B(.28, .2, .25, .02)), (25.2, M, PILE, B(.24, 0, .2, .02)), (26.2, M, HELPER, B(.18, 0, .2)),
     (27.0, M, HELPER, B(.04, 0, -.05)),
     (28.4, M, WORK, B(.2, 0, .3)), (30.0, M, WORK, B(.22, .1, .35)), (31.6, M, WORK, B(.06, .35, 0)),
-    (33.0, M, CHILD, B(.14, 0, .2)), (34.8, OUT, CHILD, B(.5, 0, .3, .14)), (37.6, OUT, CHILD, B(.48, .1, .25, .14)),
+    (33.0, M, CHILD, B(.14, 0, .2)), (34.8, OUT, CHILD, B(.42, 0, .12, .2)), (36.2, OUT, CHILD, B(.4, .05, .1, .2)), (37.3, IN, CHILD, B(.42, .1, .08, .2)), (38.7, IN, CHILD, B(.4, .1, .08, .2)),
     (39.4, M, CHILD, B(.1, 0, 0)), (41.0, M, WORK, B(.08, 0, .1)), (42.6, M, WORK, B(-.1, .2, -.25)),
     (44.4, M, WORK, B(.05, -.2, 0)), (46.4, M, WORK, B(.2, -.15, .25)), (LOOP, M, WORK, B(.2, -.15, .25)),
 ]
 
 # The helper works at the trough, carries fresh nests over and takes the finished parcels back.
-T_, D = (-1.02, -3.55), (.02, -2.72)
+T_, D = (-1.02, -3.55), (-.21, -2.50)  # D shows the helper past the maker from the front
+VIA = (-.55, -3.0)  # between the carton stack and the yellow cabinet
 TROUGH = facing(T_, (-1.42, -3.55))
 GIVE = facing(D, M)
 helper = [
     (0.0, T_, TROUGH, B(.32, 0, .25)), (2.0, T_, TROUGH, B(.46, .2, .35, .02)), (4.0, T_, TROUGH, B(.18, -.2, .1)),
     (6.0, T_, TROUGH, B(.46, -.15, .35, .02)), (8.0, T_, TROUGH, B(.2, .25, .2)), (10.0, T_, TROUGH, B(.04, .3, -.1)),
     (12.0, T_, TROUGH, B(.42, .1, .3)), (14.0, T_, TROUGH, B(.42, -.1, .3)), (15.6, T_, TROUGH, B(.1, 0, .1)),
-    (16.8, T_, facing(T_, D), B(.06)), (19.6, D, facing(T_, D), B(.06)), (20.8, D, GIVE, B(.06, 0, -.05)),
+    (16.8, T_, facing(T_, VIA), B(.06)), (18.4, VIA, facing(T_, D), B(.06)), (19.6, D, facing(VIA, D), B(.06)), (20.8, D, GIVE, B(.06, 0, -.05)),
     (22.0, D, GIVE, B(.12, 0, .1)), (24.0, D, GIVE, B(.1, 0, 0)), (26.0, D, GIVE, B(.12, 0, .1)),
-    (27.0, D, GIVE, B(.04, 0, -.1)), (28.2, D, facing(D, T_), B(.06)), (31.0, T_, facing(D, T_), B(.06)),
+    (27.0, D, GIVE, B(.04, 0, -.1)), (28.2, D, facing(D, VIA), B(.06)), (29.6, VIA, facing(D, T_), B(.06)), (31.0, T_, facing(VIA, T_), B(.06)),
     (32.4, T_, TROUGH, B(.1)), (33.8, T_, TROUGH, B(.36, -.3, .3, .03)), (35.6, T_, TROUGH, B(.2, 0, .2)),
     (37.0, T_, TROUGH, B(.05, .7, -.1)), (39.4, T_, TROUGH, B(.04, .75, -.05)), (40.8, T_, TROUGH, B(.2, .1, .2)),
     (43.0, T_, TROUGH, B(.34, .2, .35, .02)), (45.6, T_, TROUGH, B(.2, -.15, .2)), (LOOP, T_, TROUGH, B(.22, 0, .25)),
@@ -78,11 +81,15 @@ helper = [
 
 # The child keeps to the corner of the front table and edges up to it for a noodle.
 C, NEAR = (-.06, -.93), (.06, -1.14)
+WATCH = (-.16, -1.52)  # up by the maker, to see the trays change hands
 TABLE, UP = facing(C, (.5, -1.3)), facing(C, M)
 child = [
-    (0.0, C, TABLE, B(.04, 0, .1)), (3.0, C, UP, B(0, 0, -.15)), (6.0, C, UP, B(.06, .25, -.1)),
-    (9.0, C, TABLE, B(.1, -.1, .2)), (13.0, C, UP, B(0, 0, -.2)), (17.0, C, facing(C, (-.4, -1.6)), B(.04, 0, .1)),
-    (20.0, C, facing(C, D), B(.02, 0, -.05)), (25.0, C, facing(C, D), B(.02, .2, -.05)), (28.0, C, TABLE, B(.06, 0, .15)),
+    (0.0, C, TABLE, B(.04, 0, .1)), (3.0, C, UP, B(0, 0, -.15)),
+    # Squats to poke at something on the floor, then stands again.
+    (4.3, C, TABLE, B(.1, 0, .2)), (5.2, C, TABLE, B(.45, 0, .45, .16)), (7.0, C, TABLE, B(.42, .1, .4, .16)), (8.0, C, UP, B(0, 0, -.1)),
+    (9.0, C, TABLE, B(.1, -.1, .2)), (13.0, C, UP, B(0, 0, -.2)), (17.0, C, facing(C, WATCH), B(.04, 0, .1)),
+    (19.8, WATCH, facing(WATCH, D), B(.02, 0, -.05)), (25.4, WATCH, facing(WATCH, D), B(.08, .2, -.05)),
+    (26.4, WATCH, facing(WATCH, C), B(.06)), (28.2, C, UP, B(.02, 0, -.15)),
     (29.6, C, TABLE, B(.08, 0, .2)), (31.0, NEAR, TABLE, B(.14, 0, .1)), (33.0, NEAR, TABLE, B(.16, .15, .15)),
     (34.6, NEAR, UP, B(-.04, 0, -.35)), (37.6, NEAR, UP, B(.0, .1, -.3)), (39.2, NEAR, UP, B(.02, 0, -.2)),
     (41.0, C, TABLE, B(.1, 0, .25)), (44.0, C, TABLE, B(.04, -.2, .1)), (LOOP, C, TABLE, B(.04, 0, .1)),

@@ -11,8 +11,14 @@ let dark: T.Material[] | undefined, lit: T.Material[] | undefined
 
 function paint(dress: PaneDress, seed: number, on: boolean) {
   const r = random(4099 + seed)
-  return canvasMap(384, 384, c => {
-    c.scale(1.5, 1.5)
+  return canvasMap(768, 768, c => {
+    c.scale(3, 3)
+    // Dirt is drawn as soft round spots; squares show as blocks from the next window.
+    const spot = (x: number, y: number, rx: number, ry: number) => {
+      c.beginPath()
+      c.ellipse(x, y, rx, ry, 0, 0, 6.3)
+      c.fill()
+    }
     const glass = c.createLinearGradient(0, 0, 90, 256)
     glass.addColorStop(0, on ? '#e8c788' : '#56676d')
     glass.addColorStop(.45, on ? '#c99a56' : '#27363b')
@@ -52,11 +58,21 @@ function paint(dress: PaneDress, seed: number, on: boolean) {
         c.fillRect(x, 84, 34 + r() * 10, 60 + r() * 70)
       }
     } else if (dress === 'patched') {
+      // A square of carton taped over a broken light: ragged, water-marked, the tape yellowed and creased.
       c.fillStyle = '#8a6f4c'
-      c.fillRect(138, 80, 100, 90)
-      c.fillStyle = 'rgba(214,200,160,.8)'
-      c.fillRect(132, 92, 112, 12)
-      c.fillRect(132, 150, 112, 12)
+      c.beginPath()
+      for (const [x, y] of [[138, 80], [172, 83], [204, 79], [238, 81], [236, 126], [239, 170], [190, 167], [137, 171], [140, 122]]) c.lineTo(x, y)
+      c.fill()
+      for (let x = 141; x < 235; x += 4) { c.fillStyle = 'rgba(60,42,22,.13)'; c.fillRect(x, 82, 1.2, 86) }
+      for (let i = 0; i < 24; i++) { c.fillStyle = 'rgba(62,42,20,' + r() * .14 + ')'; spot(146 + r() * 84, 90 + r() * r() * 72, 3 + r() * 9, 2 + r() * 7) }
+      for (const y of [92, 150]) {
+        c.fillStyle = 'rgba(214,200,160,.78)'
+        c.beginPath()
+        for (const [x, dy] of [[132, 1], [168, 0], [209, 2], [244, -1], [242, 11], [206, 13], [170, 11], [133, 12]]) c.lineTo(x, y + dy)
+        c.fill()
+        c.fillStyle = 'rgba(120,96,58,.35)'
+        for (let i = 0; i < 9; i++) c.fillRect(136 + r() * 102, y + 2, .8, 4 + r() * 6)
+      }
     }
     // Sky caught in the glass, then grime settled against the lower frame.
     c.fillStyle = 'rgba(190,210,220,' + (on ? .05 : .13) + ')'
@@ -68,13 +84,13 @@ function paint(dress: PaneDress, seed: number, on: boolean) {
     c.fill()
     for (let i = 0; i < 900; i++) {
       c.fillStyle = 'rgba(70,62,46,' + r() * .3 + ')'
-      c.fillRect(r() * 256, 256 - r() ** 2.4 * 200, 1 + r() * 5, 1 + r() * 7)
+      spot(r() * 256, 256 - r() ** 2.4 * 200, .4 + r() * 2.2, .5 + r() * 3)
     }
     c.fillStyle = frames[seed % frames.length]
     for (const [x, y, w, h] of [[0, 0, 256, 12], [0, 242, 256, 14], [0, 0, 12, 256], [244, 0, 12, 256], [121, 0, 14, 256], [0, 60, 256, 10]]) c.fillRect(x, y, w, h)
     for (let i = 0; i < 260; i++) {
       c.fillStyle = r() < .5 ? 'rgba(30,22,14,.5)' : 'rgba(128,70,36,.55)'
-      c.fillRect([0, 121, 244][i % 3] + r() * 11, r() * 256, 1 + r() * 2.5, 1 + r() * 4)
+      spot([1, 122, 245][i % 3] + r() * 10, r() * 256, .5 + r(), .7 + r() * 2)
     }
   })
 }

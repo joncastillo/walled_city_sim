@@ -24,13 +24,32 @@ export function waterFilm(material: T.MeshBasicMaterial) {
   return material
 }
 
+// Beads of water strung under a wet lip, unevenly sized and spaced, between successive points of the edge.
+export function wetLip(edge: T.Vector3Tuple[], bead: T.BufferGeometry, material: T.Material, random: () => number) {
+  const at: T.Vector3[] = []
+  for (let i = 1; i < edge.length; i++) {
+    const a = new T.Vector3(...edge[i - 1]), b = new T.Vector3(...edge[i])
+    for (let t = random() * .03; t < a.distanceTo(b); t += .022 + random() * .05) at.push(a.clone().lerp(b, t / a.distanceTo(b)))
+  }
+  const beads = new T.InstancedMesh(bead, material, at.length), pose = new T.Object3D()
+  at.forEach((p, i) => {
+    const size = .35 + random() ** 2 * .85
+    pose.position.set(p.x, p.y - .006 - size * .008, p.z)
+    pose.scale.set(size, size * (.8 + random() * .7), size)
+    pose.updateMatrix()
+    beads.setMatrixAt(i, pose.matrix)
+  })
+  beads.computeBoundingSphere()
+  return beads
+}
+
 // The crown thrown up where a drop lands: a few beads on short arcs. Call with the seconds since impact.
 export function splash(at: T.Vector3, bead: T.BufferGeometry, material: T.Material, random: () => number) {
-  const beads = Array.from({ length: 6 }, (_, i) => {
+  const beads = Array.from({ length: 9 }, (_, i) => {
     const mesh = new T.Mesh(bead, material)
-    mesh.scale.setScalar(.22 + random() * .16)
+    mesh.scale.setScalar(.32 + random() * .24)
     mesh.visible = false
-    return { mesh, angle: i * 1.05 + random(), out: .09 + random() * .14, up: .35 + random() * .45 }
+    return { mesh, angle: i * .7 + random(), out: .12 + random() * .2, up: .45 + random() * .65 }
   })
   return {
     meshes: beads.map(b => b.mesh),

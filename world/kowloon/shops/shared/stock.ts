@@ -33,6 +33,10 @@ export function noodleTray(g:T.Group) {
     for(const t of [-1,1]) for(const y of [.028,.052])
       rod(tray,[.337*s,y,.222*t],[.34*s,y,.222*t],.0035,'#3a3028',6)
   }
+  // A split bamboo mat lines the floor, dusted with the flour shaken off the nests.
+  const mat=new T.Mesh(new T.PlaneGeometry(.644,.458).rotateX(-Math.PI/2),matting)
+  mat.position.y=.0188
+  tray.add(mat)
   const r=random(357)
   const noodle=['#e1bf77','#ead090','#d3ab62'].map(color=>new T.MeshStandardMaterial({color,roughness:.78}))
   // Each nest is one long hank wound by hand: several thin strands that wander and cross, with loose ends.
@@ -67,6 +71,25 @@ export function noodleTray(g:T.Group) {
     tray.add(nest)
   }
 }
+
+const matting=new T.MeshStandardMaterial({roughness:.85,map:canvasMap(512,360,c=>{
+  const r=random(358)
+  c.fillStyle='#4a3718'
+  c.fillRect(0,0,512,360)
+  // Over and under weave: short lengths of split cane, alternating across and along.
+  for(let x=0;x<512;x+=16) for(let y=0;y<360;y+=16){
+    const across=(x/16+y/16)%2===0
+    for(let k=1;k<16;k+=5){
+      c.fillStyle=['#b69458','#a5834a','#c6a768','#94733d'][Math.floor(r()*4)]
+      if(across) c.fillRect(x,y+k,15,3.6)
+      else c.fillRect(x+k,y,3.6,15)
+    }
+  }
+  for(let i=0;i<5200;i++){
+    c.fillStyle=`rgba(238,230,208,${.2+r()*.6})`
+    c.fillRect(r()*512,r()*360,1+r()*2.4,1+r()*2)
+  }
+})})
 
 const shrimp=new T.MeshStandardMaterial({roughness:.87,map:canvasMap(256,256,c=>{
   const r=random(159)

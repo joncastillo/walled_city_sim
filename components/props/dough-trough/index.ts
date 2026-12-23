@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
+import { doughSkin, scoop, spilt } from './dressing'
 
 // A hollow timber dusting trough with splayed sides, raised end handles, a flour bed, resting dough,
 // a short rolling pin and a bench scraper. Metres; origin under the middle of the bottom board, length on Z.
@@ -47,7 +48,7 @@ export function doughTrough({ width = .56, length = .76, height = .15, wood, flo
   bed.computeVertexNormals()
   add(bed, flour, 0, .058, 0)
   // Dough resting under its own weight: flat below, a soft uneven dome above.
-  const dough = new T.MeshStandardMaterial({ color: '#e2cc94', roughness: .62 })
+  const dough = doughSkin(seed)
   const lump = (x: number, z: number, rx: number, ry: number, rz: number, turn: number) => {
     const shape = new T.SphereGeometry(1, 40, 24), p = shape.attributes.position, a = r() * 6
     for (let i = 0; i < p.count; i++) {
@@ -76,5 +77,7 @@ export function doughTrough({ width = .56, length = .76, height = .15, wood, flo
     c.scale.setScalar(.003 + r() * .006)
     c.rotation.set(r() * 3, r() * 3, r() * 3)
   }
+  scoop(g, floorW * .27, .066, -floorL * .34, seed)
+  spilt(g, width, length, height, seed)
   return g
 }

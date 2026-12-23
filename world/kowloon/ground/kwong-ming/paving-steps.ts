@@ -86,8 +86,9 @@ function nosings(g: T.Group) {
 
 // A cast iron gully: a stone surround, a lipped frame, rounded bars over a black sump, rust and two lifting holes.
 function drainGrate(g: T.Group, x: number, z: number) {
-  const iron = new T.MeshStandardMaterial({ color: '#57534a', metalness: .6, roughness: .46 })
-  const rust = new T.MeshStandardMaterial({ color: '#6a3d22', metalness: .25, roughness: .8 })
+  const iron = new T.MeshStandardMaterial({ color: '#6b665b', metalness: .65, roughness: .4 })
+  const trodden = new T.MeshStandardMaterial({ color: '#a19b8c', metalness: .8, roughness: .26 })
+  const rust = new T.MeshStandardMaterial({ color: '#4a3424', metalness: .25, roughness: .8 })
   box(g,[x,.004,z],[.39,.006,.2],new T.MeshBasicMaterial({color:'#030302'}))
   for (const s of [-1,1]) {
     box(g,[x,.018,z+s*.108],[.45,.022,.026],iron)
@@ -104,6 +105,8 @@ function drainGrate(g: T.Group, x: number, z: number) {
   for (let i=0;i<9;i++) {
     const bx = x-.176+i*.044
     rod(g,[bx,.022,z-.097],[bx,.022,z+.097],.0095,i%4===2 ? rust : iron,10)
+    // Soles have polished the crown of each bar.
+    if (i%4!==2) box(g,[bx,.032,z],[.008,.002,.17],trodden)
   }
   rod(g,[x-.2,.016,z],[x+.2,.016,z],.008,iron,8)
   for (const s of [-1,1]) for (const t of [-1,1]) {

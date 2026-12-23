@@ -1,0 +1,126 @@
+// Each floor's own wear on the toilet parts, which all three floors load from the same files.
+import * as T from 'three'
+import { weather } from '../../../../components/architecture/b1-parts/weather'
+
+type Skin = [materials: RegExp, glsl: string]
+
+// Enamel knocked through to black iron: each chip is a shallow pit with a proud glassy lip and a rust bloom round it.
+const enamelChips = `
+  float field = wFbm(wearAt * 30.) + (wNoise(wearAt * 140.) - .5) * .09;
+  float core = smoothstep(.7, .715, field);
+  float lip = smoothstep(.665, .695, field) * (1. - core);
+  float bloom = smoothstep(.6, .7, field) * (1. - core);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.78, .56, .34), bloom * .7);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.025, .02, .018) + vec3(.09, .03, .006) * wFbm(wearAt * 90.), core);
+  diffuseColor.rgb *= 1. + lip * .25;
+  wearBump = .0016 * lip - .0022 * core + .0006 * wNoise(wearAt * 110.) * core;
+  if (core > .5) { wearRough = .75; wearMetal = .25; }
+`
+
+// A red pail long in use: moulded hoops catching the light, pale stress and scuffs round the foot and lip, scratches,
+// a chalky lime ring inside and out where water has stood, and grime in soft streaks.
+const oldPlastic = (foot: number) => `
+  float h = wearAt.y - ${foot.toFixed(3)};
+  float scuff = smoothstep(.55, .75, wFbm(wearAt * vec3(16., 34., 16.))) * (1. - smoothstep(.02, .11, h) * (1. - smoothstep(.27, .31, h)));
+  float scratch = smoothstep(.79, .86, wNoise(vec3(wearAt.x * 34. + wearAt.y * 90., wearAt.y * 260. - wearAt.x * 80., wearAt.z * 34.)));
+  float lime = (1. - smoothstep(.004, .022, abs(h - .225 + (wFbm(wearAt * 30.) - .5) * .03))) * smoothstep(.25, .65, wFbm(wearAt * 55.));
+  float grime = smoothstep(.45, .75, wFbm(wearAt * vec3(26., 6., 26.) + 2.)) * (1. - smoothstep(.04, .24, h));
+  float fade = wFbm(wearAt * 7.);
+  diffuseColor.rgb *= mix(vec3(.74, .7, .7), vec3(1.18, 1.1, 1.05), fade);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + vec3(.09, .06, .05), max(scuff * .8, scratch * .7));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .47, .4), lime * .55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.07, .045, .025), grime * .7);
+  wearBump = .0035 * (smoothstep(.006, .0, abs(h - .088)) + smoothstep(.006, .0, abs(h - .202))) - .0002 * scratch + .0004 * wFbm(wearAt * 45.);
+  wearRough = clamp(.2 + .3 * fade + .45 * max(scuff, max(lime, grime)), 0., 1.);
+`
+
+// The closet ceiling: old limewash gone patchy, blistered and sagging, black mould thick in the corners and along
+// the angle with each wall, and a damp ring round a leak from the floor above.
+const ceilingMould = `
+  float room = step(-5., wearAt.x);
+  float edgeX = min(wearAt.x - mix(-6.2, -4.9, room), mix(-5.1, -3.8, room) - wearAt.x);
+  float edgeZ = min(wearAt.z - 1.85, 3.05 - wearAt.z);
+  float near = min(edgeX, edgeZ);
+  float corner = length(vec2(edgeX, edgeZ));
+  float broad = wFbm(wearAt * 3.3);
+  float lime = smoothstep(.5, .54, wFbm(wearAt * 5.5 + 21.) + (wNoise(wearAt * 46.) - .5) * .07);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .29, .2) * (.7 + .6 * broad), lime * .75);
+  float colony = wFbm(wearAt * 9. + 5.) * .55 + wFbm(wearAt * 38.) * .45;
+  float reach = max(1. - smoothstep(.0, .14 + .12 * broad, near), 1. - smoothstep(.04, .42, corner));
+  float mould = smoothstep(.62 - reach * .3, .7 - reach * .26, colony) * reach;
+  float speck = step(.72, wNoise(wearAt * 85.)) * smoothstep(.1, .8, reach);
+  diffuseColor.rgb *= 1. - .45 * reach * reach;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .016, .01), max(mould * .93, speck * .7));
+  vec2 leak = wearAt.xz - vec2(mix(-5.92, -4.05, room), 2.75);
+  float ring = length(leak) + (wFbm(wearAt * 8.) - .5) * .2;
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .5, .32), 1. - smoothstep(.19, .21, ring));
+  diffuseColor.rgb *= 1. - .5 * smoothstep(.17, .195, ring) * (1. - smoothstep(.2, .215, ring));
+  wearBump = .006 * broad + .004 * lime * wFbm(wearAt * 17.) + .0015 * mould * wNoise(wearAt * 90.) + .002 * wFbm(wearAt * 30.);
+`
+
+// The high cistern weeps: chalky scale crusts each joint of the flush pipe and runs down below it, rust bleeds at
+// the joints, and the tank's foot and lid seam carry brown drip lines.
+const limescale = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float run = wFbm(wearAt * vec3(75., 9., 75.));
+  float crust = 0.;
+  crust = max(crust, smoothstep(.34, .5, h) * (1. - smoothstep(.6, .66, h)) * smoothstep(.42, .62, run + (h - .5) * 1.1));
+  crust = max(crust, smoothstep(.98, 1.14, h) * (1. - smoothstep(1.23, 1.29, h)) * smoothstep(.4, .6, run));
+  float rust = smoothstep(.5, .7, wFbm(wearAt * 40. + 3.)) * max(1. - smoothstep(.015, .05, abs(h - .62)), 1. - smoothstep(.02, .06, abs(h - 1.245)));
+  float tank = step(1.26, h);
+  float drip = tank * smoothstep(.56, .68, run) * max(1. - smoothstep(1.28, 1.4, h), smoothstep(1.47, 1.575, h) * (1. - smoothstep(1.58, 1.6, h)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .43, .22), drip * .85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .57, .46) * (.75 + .5 * wNoise(wearAt * 130.)), crust);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19, .075, .022), rust * .85);
+  wearBump = .0018 * crust * wFbm(wearAt * 110.) + .0008 * rust * wNoise(wearAt * 160.);
+  if (crust + rust > .4) wearRough = .92;
+`
+
+// The boarded door: paint flaked in patches to an old green coat and bare timber, black hand grime round the pull
+// and the free edge, shoe scuffs and splashes rising from the wet floor.
+const handledDoor = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float grain = wNoise(wearAt * vec3(220., 7., 220.));
+  float field = wFbm(wearAt * vec3(11., 7., 11.)) + (wFbm(wearAt * 34.) - .5) * .12 + (grain - .5) * .02 + .1 * (1. - smoothstep(.1, .55, h));
+  float green = smoothstep(.635, .65, field);
+  float wood = smoothstep(.69, .705, field);
+  float pull = length(vec2((wearAt.z - 2.45) * 1.5, h - 1.02)) + (wFbm(wearAt * 19.) - .5) * .2;
+  float hand = (1. - smoothstep(.05, .3, pull)) * smoothstep(.2, .7, wFbm(wearAt * 31.));
+  float splash = 1. - smoothstep(.1, .5, h + (wFbm(wearAt * 13.) - .5) * .35);
+  float kick = smoothstep(.63, .7, wFbm(wearAt * vec3(30., 75., 12.) + 7.)) * (1. - smoothstep(.2, .45, h));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .55, .42), smoothstep(.4, .75, wFbm(wearAt * vec3(16., 2.5, 16.))) * .75);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.14, .2, .16) * (.8 + .4 * grain), green);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .085, .04) * (.55 + .9 * grain), wood);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .038, .022), max(hand * .8, max(splash * .65, kick * .9)));
+  wearBump = -.0009 * green - .0009 * wood + .0005 * grain * wood + .0003 * wFbm(wearAt * vec3(90., 14., 90.));
+  wearRough = mix(.5, .9, max(wood, splash));
+  if (hand > .4) wearRough = .25;
+`
+
+// The drain: the screed darkened and wet where water runs to it, with rust and scum round the iron, fading to
+// nothing before the edge of the patch so it has no outline.
+const wetDrain = `
+  float r = length(wearAt.xz - vec2(wearAt.x < -5. ? -5.27 : -3.97, 2.55)) + (wFbm(wearAt * 38.) - .5) * .04;
+  float wet = 1. - smoothstep(.065, .112, r);
+  float scum = smoothstep(.055, .072, r) * (1. - smoothstep(.078, .098, r)) * smoothstep(.35, .65, wFbm(wearAt * 75.));
+  diffuseColor.rgb *= 1. - .5 * wet;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .052, .016), scum * .8);
+  wearBump = -.004 * wet + .0007 * scum;
+  if (wet > .3) wearRough = .06 + .5 * scum;
+`
+
+// Per floor and part.
+const skins: Record<number, Record<string, Skin[]>> = {
+  2: {
+    basin: [[/wc-(enamel|blue)/, enamelChips]],
+    ceiling: [[/wc-ceil/, ceilingMould]],
+    cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(5.6)]],
+    door: [[/wc-door/, handledDoor(5.6)]],
+    drain: [[/wc-floor/, wetDrain], [/wc-iron/, limescale(5.6)]],
+    bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
+  },
+}
+
+export function dressWash(group: T.Object3D, name: string, n: number) {
+  for (const [materials, glsl] of skins[n]?.[name.replace(/\d$/, '')] ?? []) weather(group, name.replace(/\d$/, '') + n + materials.source, glsl, m => materials.test(m))
+}
