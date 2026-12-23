@@ -5,6 +5,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { floorContact } from '../../studies/shops/contact'
 import { medicineCabinet } from '../shared/medicine-cabinet'
 
 export const counter: CounterShop = {
@@ -17,6 +18,7 @@ export const counter: CounterShop = {
     about(g, 'road-clinic-books', () => { books(g, r) })
     about(g, 'road-clinic-walls', () => { hangings(g) })
     medicineCabinet(kit)
+    floorContact(g)
   },
 }
 
