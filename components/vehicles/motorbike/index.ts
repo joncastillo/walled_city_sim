@@ -75,13 +75,13 @@ export function motorbike(color = '#7d1f1c', step = true, number = 'AM 2740') {
   lid.position.set(-.8, .81, 0)
   lid.scale.set(1.1, .95, .95)
   lid.rotation.z = .12
-  const trim = new T.Mesh(new T.TorusGeometry(.123, .008, 6, 28).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#191816', roughness: .7 }))
-  trim.position.set(0, -.023, 0)
+  const brim = new T.Mesh(new T.TorusGeometry(.123, .008, 6, 28).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#191816', roughness: .7 }))
+  brim.position.set(0, -.023, 0)
   const stripe = new T.Mesh(new T.TorusGeometry(.126, .009, 5, 24, Math.PI), new T.MeshStandardMaterial({ color: '#7a241c', roughness: .35 }))
-  const strap = new T.Mesh(new T.TorusGeometry(.055, .006, 5, 16, Math.PI), trim.material)
+  const strap = new T.Mesh(new T.TorusGeometry(.055, .006, 5, 16, Math.PI), brim.material)
   strap.position.set(.02, -.03, .115)
   strap.rotation.z = Math.PI
-  lid.add(trim, stripe, strap)
+  lid.add(brim, stripe, strap)
   body.add(lid)
   out.add(body, stand.done(1.9, .55))
   return out
