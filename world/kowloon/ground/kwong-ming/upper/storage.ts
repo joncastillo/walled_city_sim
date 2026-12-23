@@ -11,7 +11,12 @@ function shoppingBag(g: T.Group, x: number, y: number, z: number, color: string,
     const u = p.getX(i), v = p.getY(i), w = p.getZ(i)
     const fold = Math.sin(15 * Math.atan2(w, u) + 2 * v) + 0.42 * Math.sin(21 * v + w * 8)
     const taper = (1 - 0.44 * v) * (1 + 0.095 * fold)
-    p.setXYZ(i, u * 0.094 * taper, v * 0.19, w * 0.129 * taper)
+    // Goods bulge the foot, and the film is drawn up into a gathered neck.
+    const lump = v < .2 ? 1 + .13 * Math.sin(5 * u + 3 * w) * Math.sin(4 * v - 6 * w) : 1
+    const neck = 1 - .5 * Math.max(0, (v - .55) / .45)
+    const crinkle = 1 + .045 * Math.sin(31 * u + 17 * v) * Math.sin(27 * w - 23 * v)
+    const k = taper * lump * neck * crinkle
+    p.setXYZ(i, u * 0.094 * k, Math.max(v, -.86) * 0.19, w * 0.129 * k)
   }
   geo.computeVertexNormals()
   const plastic = new T.MeshPhongMaterial({ color, shininess: 19, specular: '#635354' })
@@ -19,6 +24,17 @@ function shoppingBag(g: T.Group, x: number, y: number, z: number, color: string,
   bag.scale.setScalar(size)
   bag.position.set(x, y - size * 0.31, z)
   g.add(bag)
+  // The knot and its two loose ears.
+  const knot = new T.Mesh(new T.IcosahedronGeometry(.022 * size, 1), plastic)
+  knot.position.set(x, y - size * .118, z)
+  knot.scale.set(.9, .8, 1.2)
+  g.add(knot)
+  for (const sign of [-1, 1]) {
+    const ear = new T.Mesh(new T.ConeGeometry(.02 * size, .075 * size, 5), plastic)
+    ear.position.set(x, y - size * .085, z + sign * .03 * size)
+    ear.rotation.x = sign * .9
+    g.add(ear)
+  }
   for (const sign of [-1, 1]) {
     wire(g, [[x - 0.05, y - 0.21 * size, z + sign * 0.064], [x, y, z],
       [x + 0.06, y - 0.215 * size, z + sign * 0.043]], 0.011, plastic)
