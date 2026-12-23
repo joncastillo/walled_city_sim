@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { shops } from './shops'
 import { lorry } from './vehicles'
+import { parkedVehicles } from './parked'
 
 // Small things that stand about on the pavement, all merged into one mesh: folding tables with bowls and stools
 // (U22-04), stacked plastic crates (U16-03), tied sacks (U13-01), a bank of letter boxes (U28-02) and a drum for
@@ -131,6 +132,7 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     root.add(truck)
     blockers.push({ x, z, hw: 2.15, hd: .9 })
   }
+  parkedVehicles(root, blockers, low)
   parkedLorry(-31, '#4a6a7c')
   if (!low) parkedLorry(33, '#8a4a38')
 
