@@ -5,6 +5,8 @@ import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
 import { standpipePost } from './standpipe-post'
+import { rubble } from '../../../../components/props/worn-stone'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -158,10 +160,17 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const stones = g.children.length
   for(let i=0;i<8;i++){
     const x=-1.72+rng()*.61
-    const stone=new T.Mesh(new T.DodecahedronGeometry(.052+.08*rng()),cement)
-    stone.position.set(x,.042,rng()*.33-.18)
-    stone.rotation.set(rng(),rng(),rng())
+    const radius=.052+.08*rng(), stone=rubble(radius,i+1)
+    stone.position.set(x,stone.userData.sink,rng()*.33-.18)
+    stone.rotation.set((rng()-.5)*.3,rng()*6,(rng()-.5)*.3)
     g.add(stone)
+    // Chips broken off lie round each lump.
+    for(let k=0;k<3;k++){
+      const chip=rubble(.012+.014*((i+k)%3)/2,i*5+k+20)
+      chip.position.set(x+(k-1)*radius*1.1,chip.userData.sink,stone.position.z+(k%2?1:-1)*radius)
+      chip.rotation.y=i+k*2
+      g.add(chip)
+    }
   }
   for (const part of g.children.slice(stones)) tag(part, 'lane-stones')
   // P26: a curtain of hoses and flex falls behind the taps and lies looped about the floor, with a bucket among them.
