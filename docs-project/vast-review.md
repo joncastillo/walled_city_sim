@@ -101,3 +101,4 @@ No database login: every line below still needs its score, note and image record
 | shop-basins | 65.0% | No change: plain basins on floor and shelves, little wear |
 | shop-prep-table | 75.0% | Marbled raw cuts and a cleaver replace flat boxes; cuts still look alike |
 | shop-range | 70.0% | Iron-framed fireboxes with embers replace flat bright panels |
+| shop-range-hood | 70.0% | Sloped sheet canopy with a lip replaces a box; very dark |
