@@ -1,6 +1,7 @@
 import { about } from '../../../../../engine/tag'
 import * as T from 'three'
-import { box, glow, rod, wire } from '../../../../../engine/objects'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { box, glow, random, rod, wire } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { aged } from '../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../materials/surfaces'
@@ -18,17 +19,7 @@ export function dentalWindow(g: T.Group, x: number, z: number) {
   glass.rotation.y = Math.PI
   glass.position.set(x + .48, 1.635, z + .029)
   g.add(glass)
-  about(g, 'road-dentures', () => { for (const y of [.878, 1.198, 1.528]) {
-    for (const dx of [-.133, .208, .738, 1.085]) {
-      const cx = x + dx
-      box(g, [cx, y + .027, z + .22], [.177, .054, .139], enamel)
-      for (const s of [-1, 1])
-        box(g, [cx, y + .087 + .034 * s, z + .203], [.144, .029, .108], '#c98176')
-      for (let j = -4; j <= 4; j++)
-        box(g, [cx + j * .015, y + .087, z + .134 + j*j*.0021],
-          [.014, .041, .034], '#fff6d8').rotation.y = -.21 * j
-    }
-  } })
+  about(g, 'road-dentures', () => { dentures(g, x, z) })
 }
 
 // The wall behind the window: a tiled dado, distempered plaster, the dentist's papers and a shelf of bottles.
@@ -112,7 +103,7 @@ function cabinet(g: T.Group, x: number, z: number, enamel: string) {
   const front = z - .32, chrome = aged('#a9aaa2'), shade = '#c7c8b4'
   box(g, [x, .475, z], [1.63, .77, .64], enamel)
   box(g, [x, .045, z + .02], [1.57, .09, .58], '#3c4a47')
-  box(g, [x, .874, z], [1.63, .028, .64], chrome)
+  box(g, [x, .874, z], [1.63, .028, .64], "#aab2aa")
   for (const s of [-1, 1]) {
     const at = x + s * .405
     // Drawer front, then the door with a raised rim and a sunk panel.
@@ -197,5 +188,53 @@ function showcase(g: T.Group, x: number, z: number, paint: string) {
     box(g, [x + .48, y, z + .25], [1.586, .018, .37], '#7f9891')
     rod(g, [x - .313, y, z + .065], [x + 1.273, y, z + .065], .011, chrome, 8)
     for (const offset of [-.3, .45, .51, 1.26]) box(g, [x + offset, y - .018, z + .1], [.016, .018, .05], chrome)
+  }
+}
+
+// Sample sets on plaster bases: two horseshoes of rounded teeth in wax-pink gum, some shown a little open.
+function dentures(g: T.Group, x: number, z: number) {
+  const q = random(1789)
+  const enamel = ['#efe6cc', '#f7f1dc', '#e4d6b0'].map(color => new T.MeshPhongMaterial({ color, shininess: 70, specular: '#8a8678' }))
+  const gum = new T.MeshPhongMaterial({ color: '#b9605c', shininess: 55, specular: '#6a4440' })
+  const gold = new T.MeshPhongMaterial({ color: '#c59a3e', shininess: 110, specular: '#fff0b0' })
+  const plaster = new T.MeshLambertMaterial({ color: '#d9d3c2' })
+  // The arch in plan: u from -1 to 1 runs round the horseshoe, its front toward the street.
+  const arch = (u: number) => new T.Vector3(.072 * Math.sin(u * 1.45), 0, -.062 * Math.cos(u * 1.45) + .022)
+  const ridge = new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => arch(i / 6 - 1))), 20, .0135, 8)
+  const cap = new T.SphereGeometry(.0135, 8, 6)
+  const crown = new T.SphereGeometry(1, 8, 6)
+  const base = new RoundedBoxGeometry(.182, .024, .14, 2, .008)
+  for (const y of [.87, 1.19, 1.52]) for (const dx of [-.133, .208, .738, 1.085]) {
+    const set = new T.Group()
+    set.position.set(x + dx, y, z + .2)
+    set.rotation.y = (q() - .5) * .3
+    g.add(set)
+    const add = (parent: T.Object3D, geometry: T.BufferGeometry, finish: T.Material, at: T.Vector3) => {
+      const mesh = new T.Mesh(geometry, finish)
+      mesh.position.copy(at)
+      parent.add(mesh)
+      return mesh
+    }
+    add(set, base, plaster, new T.Vector3(0, .012, 0))
+    const gilt = q() < .3 ? Math.floor(q() * 8) + 2 : -1
+    for (const upper of [false, true]) {
+      // The upper jaw hinges at the back.
+      const jaw = new T.Group()
+      jaw.position.set(0, upper ? .074 : .037, .03)
+      jaw.rotation.x = upper && q() < .5 ? .2 + q() * .15 : 0
+      set.add(jaw)
+      add(jaw, ridge, gum, new T.Vector3(0, 0, -.03))
+      for (const u of [-1, 1]) add(jaw, cap, gum, arch(u).setZ(arch(u).z - .03))
+      for (let j = 0; j < 12; j++) {
+        const u = (j + .5) / 6 - 1, at = arch(u), back = Math.abs(u)
+        at.y = upper ? -.0165 : .0165
+        at.z -= .03
+        const tooth = add(jaw, crown, upper && j === gilt ? gold : enamel[Math.floor(q() * 3)], at)
+        tooth.scale.set(back > .55 ? .0085 : .0068, back > .55 ? .0085 : .0115 - back * .003, back > .55 ? .0085 : .0052)
+        tooth.rotation.y = -u * 1.3
+      }
+    }
+    // A little written price card in front of the base.
+    box(set, [0, .012, -.0725], [.06, .017, .003], '#efe4bc')
   }
 }
