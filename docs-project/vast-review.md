@@ -17,3 +17,4 @@ No database login: every line below still needs its score, note and image record
 | shop-wahsing-calendar | 79.0% | Verified, no change: day sheet and header are crisp; no curl on the page |
 | shop-cracker-carton | 78.0% | Label repainted; scroll print no longer covers it. Also fixes the scroll tag |
 | shop-jasmine-tea | 76.0% | Seen after rounding: smooth tins, labels legible |
+| shop-royal-joss | 76.0% | Stray Golden Cup carton removed from inside the Royal stack |
