@@ -31,3 +31,4 @@ No database login: every line below still needs its score, note and image record
 | shop-wahsing-shelves | 76.0% | No change: wall shelves on brackets, stock seated |
 | shop-wahsing-fridge | 76.0% | No change: glass doors, wire racks and card read well |
 | shop-wahsing-sign | 80.0% | No change: enamel board with rust at the fixings, lettering sharp |
+| shop-dried-squid | 73.0% | Verified, no change: pillowed packets on a line; thin seen edge-on |
