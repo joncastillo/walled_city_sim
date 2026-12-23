@@ -1,5 +1,6 @@
 import { conditionFor } from '../condition'
 import { narrated } from './narrated'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { hangPiece } from '../../../components/household/clothesline/pieces'
 import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
@@ -183,5 +184,14 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
     piece.rotation.y = turn[wall]
     parent.add(piece)
     hangPiece(piece, kind)
+    // A soft patch of shade where a standing piece or person meets the floor, under the lamps that cast no shadow.
+    if (!up) {
+      const seat = new T.Box3().setFromObject(piece), size = seat.getSize(new T.Vector3())
+      if (seat.min.y - y < .06 && size.y > .2 && Math.max(size.x, size.z) < 2.4) {
+        const shade = contactShadow(size.x * 1.25, size.z * 1.25, .006)
+        shade.position.set((seat.min.x + seat.max.x) / 2, y + .006, (seat.min.z + seat.max.z) / 2)
+        parent.add(shade)
+      }
+    }
   }
 }
