@@ -267,8 +267,13 @@ export function archedCage() {
   box(o, [.68, .92, .08], [.44, .9, .012], new T.MeshStandardMaterial({ map: check, emissive: '#ffffff', emissiveMap: check, emissiveIntensity: .12 }))
   for (let i = 0; i < 70; i++) {
     const x = i % 2 ? -1.45 + r() * .7 : -.6 + r() * 1.1, color = ['#7a5038', '#8c806a', '#54301e', '#384c58', '#6a5c40'][i % 5]
-    box(o, [x, .68 + r() * (i % 2 ? .7 : .3), .1 + r() * .2], [.03 + r() * .1, .03 + r() * .12, .04 + r() * .08], color).rotation.z = (r() - .5) * .7
+    // Everything stands on one of two shelves. The last draw keeps the rest of the piece as it was.
+    const shelf = r() * (i % 2 ? 1 : .5) < .5 ? .68 : 1.02, z0 = .1 + r() * .2
+    const size: XYZ = [.03 + r() * .1, .03 + r() * .12, .04 + r() * .08]
+    box(o, [x, shelf + size[1] / 2, z0], size, color)
+    r()
   }
+  for (const y of [.67, 1.01]) box(o, [-.45, y, .2], [2.1, .02, .26], '#4a3a2c')
   // Floor slab, rusty drip edge and a low hood.
   box(o, [0, -.02, D / 2 + .02], [W + .14, .12, D + .06], painted('barecement', '#4a4438', 1))
   box(o, [0, -.065, D + .056], [W + .12, .035, .012], rusty)
