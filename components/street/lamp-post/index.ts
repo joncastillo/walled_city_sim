@@ -14,7 +14,7 @@ function follow(material: T.MeshBasicMaterial, dayColor: number) {
     shader.uniforms.lamp = lampLevel
     shader.uniforms.poolGain = poolGain
     shader.fragmentShader = 'uniform float lamp; uniform float poolGain;\n' + shader.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n diffuseColor.rgb = mix(vec3(' + dayColor + '), diffuseColor.rgb, lamp);\n' + (material.transparent ? ' diffuseColor.a *= lamp * poolGain;\n' : ''))
+      '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb * float(' + dayColor + '), diffuseColor.rgb, lamp);\n' + (material.transparent ? ' diffuseColor.a *= lamp * poolGain;\n' : ''))
   }
   return material
 }
@@ -28,11 +28,28 @@ const poolMap = () => canvasMap(128, 128, c => {
   c.fillRect(0, 0, 128, 128)
 })
 
+// A pressed refractor bowl: rings and ribs, with grime and dead insects settled in the bottom.
+const refractor = () => canvasMap(256, 128, c => {
+  c.fillStyle = '#d8d4c6'
+  c.fillRect(0, 0, 256, 128)
+  for (let x = 0; x < 256; x += 8) { c.fillStyle = '#8f8a7a'; c.fillRect(x, 0, 2, 128); c.fillStyle = '#f4f1e6'; c.fillRect(x + 3, 0, 2, 128) }
+  for (let y = 10; y < 128; y += 14) { c.fillStyle = '#9b9584'; c.fillRect(0, y, 256, 2) }
+  // The bottom of the picture is the lowest point of the bowl.
+  for (let i = 0; i < 240; i++) {
+    c.fillStyle = i % 3 ? '#5a513c70' : '#241f16b0'
+    c.fillRect(i * 97 % 256, 128 - (i * 53 % 61) * (i * 29 % 61) / 110, 1 + i % 4, 1 + i % 3)
+  }
+})
+
 // A column in two diameters on a flanged base, with its service door, bolts and painted number.
 function mast(g: T.Group, steel: T.Material, height: number) {
   const profile = [[.19, 0], [.19, .025], [.125, .04], [.12, .62], [.135, .645], [.135, .69], [.09, .74], [.078, height * .45],
     [.092, height * .45 + .03], [.092, height * .45 + .09], [.064, height * .45 + .13], [.052, height - .14], [.064, height - .11], [.064, height - .04], [0, height]]
-  g.add(new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 20), steel))
+  const column = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 20)
+  // Lay the paint by height in metres, or one picture stretches up the whole column.
+  const at = column.attributes.position, uv = column.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setY(i, at.getY(i) * 1.6)
+  g.add(new T.Mesh(column, steel))
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * .158, z = Math.sin(a) * .158
     rod(g, [x, .025, z], [x, .058, z], .014, steel, 6)
@@ -73,7 +90,7 @@ export function lampPost(reach = 1.5, height = 7.2) {
   lip.scale.set(.2, .035, .41)
   lip.position.set(0, height + .06, reach)
   rod(g, [0, height + .17, reach - .46], [0, height + .12, reach - .3], .065, steel, 12)
-  const glass = follow(new T.MeshBasicMaterial({ color: '#ffd9a0' }), .55)
+  const glass = follow(new T.MeshBasicMaterial({ color: '#ffd9a0', map: refractor() }), .42)
   const bowl = new T.Mesh(new T.SphereGeometry(1, 24, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), glass)
   bowl.scale.set(.155, .1, .31)
   bowl.position.set(0, height + .045, reach + .02)

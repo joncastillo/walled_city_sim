@@ -122,3 +122,4 @@ No database login: every line below still needs its score, note and image record
 | road-ledge-cat | 76.0% | Separate spheres replaced with one smooth skin with tabby bars, closed eyes, ears, paws and tail; set back clear of the cage bars |
 | road-hung-bags | 79.0% | Faceted lathe sack now has a smooth outline, film creases, rounder handles and more gloss |
 | road-kerb | 78.0% | No change: separate granite stones with rounded edges, settled slightly, with gutter silt; arrises show little chipping |
+| road-lamp-post | 80.0% | Base moved clear of the guard rail, paint laid by height, and the flat day-time glass is now a ribbed refractor bowl |
