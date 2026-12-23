@@ -612,7 +612,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Elbows come out to clear the chest as the hands come up to her head, and stay in when they are low.
     for (const side of ['R', 'L'] as const) {
       const at = clear(pose[side]())
-      hand(bones, side, at, pose[`turn${side}`](), .3 + (broomNow ? 0 : .55 * ease((at.y - 1.08) / .24)))
+      hand(bones, side, at, pose[`turn${side}`](), .3 + (broomNow ? 0 : (toolR === 'spray' && side === 'R' ? .15 : .55) * ease((at.y - 1.08) / .24)))
     }
     // Walking with a free hand or a small tool, the arms are MotionBricks'. A broom or bottle stays held.
     if (row && !carrying(beat)) {
@@ -634,6 +634,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         .multiply(new T.Quaternion().setFromAxisAngle(v(0, 1, 0), level))
     }
     for (const blade of held.scissors.children) blade.rotation.z = Math.sign(blade.rotation.z || 1) * (.04 + 1.5 * Math.max(0, pose.gripR - .35))
+    wound.visible = i > windBeat || i === windBeat && t >= 5.9
     const puff = held.spray.getObjectByName('puff') as T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
     puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 1.4, 0, .4) : 0
     puff.visible = puff.material.opacity > .01
@@ -779,6 +780,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   for (const object of Object.values(held)) object.visible = false
+  // The roller he winds stays in her hair until the loop starts again.
+  const windBeat = beats.findIndex(beat => beat.name === 'wind the roller')
+  const wound = make.curler()
+  {
+    const az = 1.3, el = .8, n = v(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az))
+    wound.position.set(chin.position.x + n.x * .112, chin.position.y + .15 + n.y * .122, chin.position.z + .005 + n.z * .114)
+    wound.quaternion.setFromUnitVectors(v(1, 0, 0), v(-Math.cos(az), 0, Math.sin(az)))
+    neck.add(wound)
+  }
 
   let time = 0, talking = 0, attending = false, since = 0, greeting = 0, close = false
   const eye = v(), next = v()
