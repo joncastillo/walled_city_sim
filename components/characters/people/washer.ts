@@ -248,6 +248,8 @@ export function washerWoman() {
       mouth.addScaledVector(elbow.subVectors(mouth, elbow).normalize(), .075)
       cup.mug.position.copy(mouth)
       cup.mug.rotation.x = 1.0 * sip.tip
+      // Raised, it sits in from the palm so the fingers lie beside it.
+      cup.mug.position.x -= .048 * sip.lift
     }
     // The cloth is in her hands from the step that lifts it from the basin until the step that leaves it there.
     const before = motion.beats[(now.index + motion.beats.length - 1) % motion.beats.length]

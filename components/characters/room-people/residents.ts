@@ -198,6 +198,8 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
     if (sip?.held) {
       handsOf(g, self.bones)('R', cup.position)
       cup.rotation.x = -1 * sip.tip
+      // Raised, it sits in from the palm so the fingers lie beside it.
+      cup.position.x += .048 * sip.lift
     }
     drawn.visible = holding || beat === 'draw'
     drawn.rotation.x = beat === 'see' ? -1.1 * ease(now.t / now.travel) : 0
@@ -484,6 +486,8 @@ function folder() {
     if (sip?.held) {
       palm('R', cup.position)
       cup.rotation.x = -sip.tip
+      // Raised, it sits in from the palm so the fingers lie beside it.
+      cup.position.x += .048 * sip.lift
     }
     heap.forEach((lump, i) => lump.visible = i >= picked)
     pile.forEach((piece, i) => piece.visible = i < done)

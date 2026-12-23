@@ -158,6 +158,8 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       if (sip?.held) {
         palm('R', cup.position)
         cup.rotation.x = -1 * sip.tip
+        // Raised, it sits in from the palm so the fingers lie beside it.
+        cup.position.x += .048 * sip.lift
       }
 
       // The passed head: with A until B's fingers meet theirs, with B until it goes back.

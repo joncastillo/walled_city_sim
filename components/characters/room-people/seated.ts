@@ -133,6 +133,8 @@ function seamstress() {
     if (sip?.held) {
       cup.position.copy(R)
       cup.rotation.x = -1 * sip.tip
+      // Raised, it sits in from the palm so the fingers lie beside it.
+      cup.position.x += .048 * sip.lift
     }
     // Held by its hem while stitching, spread between both hands to look over, lying on the bench otherwise.
     // Stitching follows on from looking it over or biting the thread, so the edge is still in the fingers then.
