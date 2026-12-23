@@ -4,6 +4,7 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { laneWindow, type LaneWindow } from '../../../../components/architecture/lane-windows'
+import { selfLight } from '../../../../components/architecture/self-light'
 import { frostedCasement } from '../../../../components/architecture/frosted-casement'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush } from './lane-surfaces'
@@ -253,23 +254,6 @@ function wallBehind(g: T.Group, side: number, y: number, z: number) {
   }
 }
 
-// Under the thickest of the overhead tangle a window reads as a black hole: its solid parts carry a little light.
-function lift(o: T.Object3D, amount: number, wall: T.Material) {
-  o.traverse(part => {
-    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial
-    if (!mesh.isMesh || m === wall || !m.isMeshStandardMaterial || m.transparent) return
-    const lit = m.clone()
-    lit.onBeforeCompile = m.onBeforeCompile
-    lit.customProgramCacheKey = m.customProgramCacheKey
-    // The broken lip is a tinted copy of the wall: it takes a warm light, or it turns blue.
-    const lip = m.map === (wall as T.MeshStandardMaterial).map
-    lit.emissive = lip ? new T.Color('#9a7a54') : m.map ? new T.Color('#ffffff') : m.color.clone()
-    lit.emissiveMap = m.map
-    lit.emissiveIntensity = lip ? amount * 5 : amount
-    mesh.material = lit
-  })
-}
-
 // The head-height windows of the lane studies (windows-1, 3, 4 and 5), in the wall's own finish.
 function alleyWindow(kind: LaneWindow, seed: number) {
   return (o: T.Group, wall?: T.Material) => laneWindow(o, kind, { wall: wall!, seed })
@@ -448,7 +432,7 @@ export const studySpots = {
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
   window1: { side: -1, face: 1.5, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), wall: true, lift: .12 },
-  window3: { side: 1, face: 1.5, y: 1.52, z: -14.2, build: alleyWindow('grille', 13), wall: true },
+  window3: { side: 1, face: 1.5, y: 1.52, z: -14.2, build: alleyWindow('grille', 13), wall: true, lift: .14 },
   window4: { side: 1, face: 1.5, y: 1.5, z: -16.4, build: alleyWindow('timber', 14), wall: true },
   window5: { side: -1, face: 1.5, y: 1.55, z: -15.6, build: alleyWindow('shutter', 15), wall: true, lift: .08 },
   notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
@@ -476,7 +460,7 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
       if (!wall || Array.isArray(wall)) continue
       s.build(relief, wall)
       weather(relief, { grime: .8, wet: .4, keep: wall })
-      if ('lift' in s) lift(relief, s.lift, wall)
+      if ('lift' in s) selfLight(relief, s.lift, wall)
     } else {
       s.build(relief)
       flush(relief, 'proud' in s ? s.proud : undefined)
