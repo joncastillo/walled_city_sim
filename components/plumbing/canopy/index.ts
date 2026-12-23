@@ -93,7 +93,7 @@ export function joists(width: number, from: number, to: number, spacing = .45) {
 export function angleRail(g: T.Object3D, [x, y, z]: [number, number, number], width: number, height: number, depth: number, steel: T.Material) {
   const rust = aged('#7a4b2c')
   box(g, [x, y - height / 2 + .004, z], [width, .008, depth], steel)
-  box(g, [x, y, z - depth / 2 + .004], [width, height, .008], steel)
+  box(g, [x, y + .004, z - depth / 2 + .004], [width - .002, height - .008, .008], steel)
   for (const s of [-1, 1]) {
     const end = x + s * (width / 2 - .006)
     box(g, [end, y - .03, z], [.012, height + .09, depth + .05], rust)
