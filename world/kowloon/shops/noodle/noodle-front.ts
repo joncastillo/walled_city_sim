@@ -67,13 +67,13 @@ export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:stri
 // foot shoes on the floor rail, the pull handle's hasp and a padlock hung on it.
 function gateIron(g:T.Group,gate:T.Material,steel:string) {
   const bright='#9a9488', dark='#2e2a25', brass='#8d7436'
-  for(const y of [2.052,.034]) for(const dx of [-.02,.02]) box(g,[.917+dx,y,-2.56],[.007,.03,1],gate)
+  for(const y of [2.052,.034]) for(const dx of [-.02,.02]) box(g,[.917+dx,y,-2.56],[.007,.03,.998],gate)
   for(let i=0;i<=5;i++){
     const z=-3.02+i*.024
     rod(g,[.903,2.046,z],[.931,2.046,z],.012,dark,12)
     box(g,[.917,.04,z],[.044,.026,.017],dark)
     // Each upright is a pressed channel: two lips stand proud of its face.
-    for(const dz of [-.006,.006]) box(g,[.907,1.035,z+dz],[.008,1.98,.003],steel)
+    for(const dz of [-.006,.006]) box(g,[.907,1.035,z+dz],[.008,1.98,.0024],steel)
     if(!i) continue
     for(let j=0;j<5;j++){
       const h=.243+j*.396

@@ -23,7 +23,7 @@ export function crossbar(z: number, seed: number) {
   const [west, east] = wallsAt(z), span = east - west, mid = (west + east) / 2
   const steel = aged('#6a5846'), rust = aged('#7c4a30'), y = 2.73
   box(g, [mid, y, z], [span, .008, .05], steel)
-  box(g, [mid, y - .021, z + .021], [span, .046, .008], steel)
+  box(g, [mid, y - .021, z + .0205], [span - .004, .046, .008], steel)
   for (const [x, inward] of [[west, 1], [east, -1]]) {
     box(g, [x + inward * .006, y - .015, z], [.012, .14, .13], rust)
     for (const dy of [-.062, .032]) for (const dz of [-.043, .043])

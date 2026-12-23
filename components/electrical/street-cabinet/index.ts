@@ -74,7 +74,7 @@ export function cabinetHardware(p: T.Object3D, at: [number, number, number], siz
 export function cabinetStand(p: T.Object3D, xs: number[], z: number, foot: number, top: number, steel: T.Material) {
   for (const x of xs) {
     slab(p, [x, (foot + top) / 2, z], [.042, top - foot, .009], steel, .002)
-    slab(p, [x - .017, (foot + top) / 2, z - .02], [.009, top - foot, .046], steel, .002)
+    slab(p, [x - .017, (foot + top) / 2, z - .02], [.009, top - foot - .004, .046], steel, .002)
     slab(p, [x, foot - .005, z - .012], [.11, .012, .11], steel, .003)
   }
   rod(p, [xs[0], foot + .2, z], [xs[xs.length - 1], foot + .2, z], .012, steel, 8)

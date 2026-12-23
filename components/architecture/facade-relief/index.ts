@@ -44,7 +44,7 @@ export function facadeRelief(width: number, height: number, floors: number, { re
   }
   // The canopy over the pavement shops, on tie rods.
   box(g, [0, storey * .93, .55], [width, .1, 1.1], slab)
-  box(g, [0, storey * .93 - .1, 1.08], [width, .16, .05], sill)
+  box(g, [0, storey * .93 - .1, 1.08], [width - .004, .16, .05], sill)
   for (let i = 0; i <= 4; i++) {
     const x = -width / 2 + i * bay * .999 + (i === 0 ? .08 : i === 4 ? -.08 : 0)
     rod(g, [x, storey * 1.3, .02], [x, storey * .95, 1], .014, iron, 5)

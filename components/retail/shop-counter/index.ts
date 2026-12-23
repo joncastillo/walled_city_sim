@@ -15,15 +15,15 @@ export function shopCounter(width = 1.35, depth = .59, seed = 1) {
   box(g, [0, .045, .015], [width - .06, .09, depth - .08], reclaimed(3))
   box(g, [0, .535, .02], [width - .05, .89, depth - .09], panel)
   // Rails and stiles stand proud of the panels.
-  for (const [y, h] of [[.125, .08], [.93, .1]]) box(g, [0, y, front + .025], [width, h, .022], frame)
+  for (const [y, h] of [[.125, .08], [.93, .1]]) box(g, [0, y, front + .025], [width - .002, h, .022], frame)
   const bays = 3
-  for (let i = 0; i <= bays; i++) box(g, [-width / 2 + .03 + i * (width - .06) / bays, .525, front + .025], [.06, .72, .022], frame)
+  for (let i = 0; i <= bays; i++) box(g, [-width / 2 + .03 + i * (width - .06) / bays, .525, front + .025], [.06, .72, .02], frame)
   for (let i = 0; i < bays; i++) {
     const x = -width / 2 + .03 + (i + .5) * (width - .06) / bays, w = (width - .06) / bays - .11
     box(g, [x, .525, front + .031], [w, .6, .012], frame)
     box(g, [x, .525, front + .024], [w - .05, .55, .016], panel)
   }
-  for (const s of [-1, 1]) for (const y of [.13, .52, .92]) box(g, [s * (width / 2 - .012), y, .01], [.024, .07, depth - .05], frame)
+  for (const s of [-1, 1]) for (const y of [.13, .52, .92]) box(g, [s * (width / 2 - .0135), y, .01], [.024, .066, depth - .05], frame)
   const lino = canvasMap(512, 256, c => {
     c.fillStyle = '#76644a'
     c.fillRect(0, 0, 512, 256)

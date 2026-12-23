@@ -39,7 +39,7 @@ export function hungTube(length = 1.2, glow = 0, drop = .35) {
   const tube = new T.MeshStandardMaterial({ map: maps.glass, roughness: .25, emissive: '#dfe8d8', emissiveMap: maps.glass, emissiveIntensity: glow, userData: { lamp: true } })
   box(g, [0, .004, 0], [.05, .028, length], steel)
   // Folded lips run down both sides of the channel.
-  for (const s of [-1, 1]) box(g, [s * .03, -.012, 0], [.012, .006, length], steel)
+  for (const s of [-1, 1]) box(g, [s * .03, -.012, 0], [.012, .006, length - .002], steel)
   box(g, [0, .0195, 0], [.044, .003, length - .02], grime)
   rod(g, [0, -.038, -length / 2 + .03], [0, -.038, length / 2 - .03], .0185, tube, 16)
   for (const s of [-1, 1]) {

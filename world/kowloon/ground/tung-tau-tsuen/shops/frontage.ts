@@ -106,7 +106,7 @@ export function frontage(g: T.Group) {
         const y = beam + level * 2.72
         const z = face + (level > 2 ? 0.24 : 0) + 0.06 - (i === 2 || i === 3 ? .34 : 0)
         about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : renders[(i + (level > 7 ? 2 : 0)) % 5])
-          box(g, [x, y + .04, z - .03], [bayWidth - .03, .12, .06], cement)
+          box(g, [x, y + .04, z - .03], [bayWidth - .03, .12, .066], cement)
           box(g, [x, y - .032, z - .016], [bayWidth - .05, .024, .034], '#2c2a25') })
         cells.push({ x, y, z, bay: i, level })
       }
@@ -319,7 +319,7 @@ function shutterFittings(g: T.Group, x: number, z: number, w: number, steel: T.M
     box(g, [x + s * (w / 2 - .045), 1.2, face - .025], [.07, 2.4, .07], iron)
     for (let y = .25; y < 2.3; y += .5) rod(g, [x + s * (w / 2 - .045), y, face - .06], [x + s * (w / 2 - .045), y, face - .068], .011, iron, 8)
   }
-  box(g, [x, 2.385, face - .06], [w + .02, .19, .15], iron)
+  box(g, [x, 2.385, face - .06], [w + .02, .186, .15], iron)
   rod(g, [x - w / 2, 2.3, face - .1], [x + w / 2, 2.3, face - .1], .028, iron, 10)
   // The stiff bottom bar with its two lift handles, hasps and padlock.
   box(g, [x, .12, face - .018], [w - .12, .115, .05], iron)

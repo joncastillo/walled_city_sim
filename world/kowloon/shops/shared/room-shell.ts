@@ -57,11 +57,11 @@ export function roomShell(g: T.Group, seed: number, paint: string, hasCalendar: 
   box(g, [0, -.042, 1.9], [2.89, .084, 3.8], painted('redtile', '#ffffff', 1.15))
   box(g, [0, 1.21, 3.76], [2.88, 2.43, .07], wallFinish('plaster', seed, paint))
   const timber = reclaimed(1), side = wallFinish('plaster', seed + 1, paint)
-  for (const x of [-1.438, 1.438]) {
-    box(g, [x, 1.21, 1.93], [.014, 2.43, 3.6], side)
-    box(g, [x * .992, .05, 1.93], [.018, .1, 3.6], timber)
+  for (const x of [-1.437, 1.437]) {
+    box(g, [x, 1.21, 1.93], [.014, 2.424, 3.6], side)
+    box(g, [x * .992, .05, 1.93], [.018, .1, 3.596], timber)
   }
-  box(g, [0, .05, 3.71], [2.86, .1, .03], timber)
+  box(g, [0, .05, 3.71], [2.86, .096, .03], timber)
   // A worn timber sill where the tiles stop at the pavement.
   box(g, [0, -.03, .05], [2.6, .07, .1], timber)
   if (name) board(g, 3.34, name)

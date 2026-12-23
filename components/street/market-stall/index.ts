@@ -24,13 +24,13 @@ export function marketStall({ width: w, depth: d, seed, skirt, awning }: Stall) 
   }
   for (const s of [-1, 1]) {
     box(g, [0, .798, s * (d / 2 - .05)], [w - .12, .062, .022], reclaimed(seed + 2))
-    box(g, [s * (w / 2 - .07), .798, 0], [.022, .062, d - .12], reclaimed(seed + 1))
+    box(g, [s * (w / 2 - .07), .798, 0], [.022, .056, d - .12], reclaimed(seed + 1))
   }
   const lx = w / 2 - .09, lz = d / 2 - .065
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     // Two thin flanges make the angle section.
     box(g, [sx * lx, .416, sz * (lz + .019)], [.042, .83, .005], iron)
-    box(g, [sx * (lx + .019), .416, sz * lz], [.005, .83, .042], iron)
+    box(g, [sx * (lx + .019), .416, sz * lz], [.005, .822, .042], iron)
     box(g, [sx * lx, .005, sz * lz], [.07, .01, .07], rust)
   }
   for (const sx of [-1, 1]) {

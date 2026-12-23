@@ -49,7 +49,7 @@ export function medicineCabinet({ g, wood }: CounterKit) {
     box(g, [0, 2.095, 3.52], [2.76, .034, .41], wood)
     box(g, [0, .085, 3.358], [2.72, .1, .046], wood)
     for (let i = 0; i <= columns; i++) box(g, [(i - columns / 2) * .33, 1.1, 3.362], [.011, 1.94, .026], wood)
-    for (let j = 0; j <= rows; j++) box(g, [0, .19 + j * .26, 3.362], [2.65, .012, .026], wood)
+    for (let j = 0; j <= rows; j++) box(g, [0, .19 + j * .26, 3.362], [2.65, .012, .022], wood)
     for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
       // Drawers are left a finger's width proud here and there.
       const u = (i - 3.5) * .33, v = .32 + j * .26, out = r() < .1 ? .012 + r() * .03 : r() * .003
