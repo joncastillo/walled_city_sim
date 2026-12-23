@@ -86,10 +86,10 @@ export function cycleDay(room: T.Group) {
   key(2.35, stay(), g(own(.18, .72, -.18), [-.2, -1, -.4], [-.3, 0, -1], .7))
   // Hand on knee, ear to the wheel.
   const knee = g(own(.17, .62, -.2), [0, -.8, -.6], [-.3, -.5, -.8], .4)
-  // Listening, the hand is braced lower, on the knee he has bent.
-  const braced = g(own(.2, .48, -.24), [-.1, -.7, -.7], [-.2, -.6, .8], .6)
-  key(3.6, stay(), braced)
-  key(6.4, stay(), braced)
+  // To hear the rub he cups a hand behind the ear that is nearest the wheel.
+  const cupped = g(() => crew.worldToLocal(self.bones.head.localToWorld(v(.13, .06, .02))), [-.15, 1, .2], [0, 0, -1], .25)
+  key(3.6, stay(), cupped)
+  key(6.4, stay(), cupped)
   key(7.1, stay(), top(.1))
   key(7.8, stay(), top(.0, .7))
   // Truing: the right hand gives the spoke key short turns, the left pinches the rim.
@@ -282,6 +282,12 @@ export function cycleDay(room: T.Group) {
       self.bones.torso.rotation.x = T.MathUtils.lerp(self.bones.torso.rotation.x, .03, greet)
       self.bones.torso.rotation.y += (turn - self.bones.torso.rotation.y) * greet
     }
+    if (t > 3.2 && t < 7) {
+      // Ear down to the wheel: the head lies over on one side.
+      // His eyes go off the wheel and his face turns aside, to put an ear to it.
+      self.bones.head.rotation.y += .85 * during(t, 3.6, 6.7, .7)
+      self.bones.head.rotation.z = .55 * during(t, 3.4, 6.8, .8) + .12 * during(t, 4.9, 5.6, .3)
+    } else self.bones.head.rotation.z = 0
     self.model.updateMatrixWorld(true)
     // The left hand waves, open and empty, unless it has the spanner or the rag.
     const free = 1 - during(t, 35.6, 40, .5) - during(t, 41.4, 45.3, .5)
@@ -297,12 +303,6 @@ export function cycleDay(room: T.Group) {
 
     // Where he looks.
     mechanic.gaze(REAR.clone().setY(.9), during(t, -1, 3.4) + during(t, 6.8, 15.4) + during(t, 46.6, 49) + during(t, 39, 39.8, .3), .02)
-    if (t > 3.2 && t < 7) {
-      // Ear down to the wheel: the head lies over on one side.
-      // His eyes go off the wheel and his face turns aside, to put an ear to it.
-      self.bones.head.rotation.y += .85 * during(t, 3.6, 6.7, .7)
-      self.bones.head.rotation.z = .55 * during(t, 3.4, 6.8, .8) + .12 * during(t, 4.9, 5.6, .3)
-    } else self.bones.head.rotation.z = 0
     mechanic.gaze(TOOL_HOME, during(t, 20.4, 22.2) + during(t, 40.2, 42.2))
     mechanic.gaze(crew.worldToLocal(mechanic.palm('R')), during(t, 22.1, 24.6, .35), .02)
     mechanic.gaze(CRANK, during(t, 25.6, 36.9))
