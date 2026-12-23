@@ -25,6 +25,11 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  tools: ({ add, rod, stain, box, mid, size }) => {
+    stain(mid.x + .05, mid.y - .05, box.min.z + .003, size.x * 1.25, size.y * 1.35, '#171209', true)
+    for (const u of [-.42, -.14, .14, .42]) add(new T.CylinderGeometry(.006, .006, .04, 6).rotateX(Math.PI / 2), '#54402e', mid.x + size.x * u, box.max.y + .02, box.min.z + .02, .5)
+    rod([[mid.x + size.x * .42, box.max.y + .02, box.min.z + .035], [mid.x + size.x * .46, box.max.y - .12, box.min.z + .03], [mid.x + size.x * .39, box.max.y - .2, box.min.z + .03], [mid.x + size.x * .42, box.max.y + .02, box.min.z + .035]], .004, '#8a7440')
+  },
   stove: ({ rod, stain, box, mid, size }) => {
     const z = box.max.z + .004
     for (const [u, long] of [[-.28, .34], [.02, .22], [.25, .42]]) stain(mid.x + size.x * u, box.max.y * .82 - long / 2, z, .07, long, '#3a2208', true)
