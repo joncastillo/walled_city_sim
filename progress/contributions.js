@@ -29,13 +29,6 @@ function card(item) {
   const box = Object.assign(make('details', 'rounded border border-line'), { id: 'sent-' + item.id }), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
   const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? ', faces anonymized' : ''),
     note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
-<<<<<<< HEAD
-  const head = make('h3', 'flex flex-wrap items-baseline gap-x-3 text-amber', item.at.slice(0, 10) + ' - ' + what)
-  head.append(make('span', 'text-sm ' + tone, state))
-  box.append(head)
-  if (item.kind === 'token') box.append(make('p', 'mt-1 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
-  if (item.text) box.append(make('p', 'whitespace-pre-wrap break-words', item.text))
-=======
   const head = make('summary', 'cursor-pointer px-4 py-3 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'ml-3 text-sm ' + tone, state))
   if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' tokens'))
@@ -43,7 +36,6 @@ function card(item) {
   if (item.kind === 'token') body.append(make('p', 'mt-0 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
   if (CHECKED[item.triage]) body.append(make('p', 'mt-0 text-sm text-muted', CHECKED[item.triage]))
   if (item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
->>>>>>> origin/main
   const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
   if (shots.length) {
     const grid = make('div', 'mt-3 grid gap-3 sm:grid-cols-3')
