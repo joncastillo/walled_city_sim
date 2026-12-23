@@ -75,8 +75,13 @@ export function cycleDay(room: T.Group) {
   // The rear wheel's upper tyre, where a hand sends it round or brakes it: dx along it, on its curve.
   const top = (dx: number, grip = .3) => over('R', at(REAR, dx, Math.sqrt((RADIUS + .02) ** 2 - dx * dx) + .008, .02), grip)
   key(0, stay(), top(.02))
-  key(1.3, stay(), top(.16))
-  key(1.75, stay(), top(-.22))
+  // He winds right up, the hand back by his ear, and sweeps it across the tyre and on past.
+  const cocked = g(own(.36, 1.22, -.1), [-.1, .9, -.4], [-.8, 0, -.6], .15)
+  key(.85, stay(), cocked)
+  key(1.02, stay(), cocked)
+  key(1.3, stay(), top(.18))
+  key(1.55, stay(), top(-.24))
+  key(1.85, stay(), g(own(-.24, 1.08, -.36), [-.9, -.2, -.4], [0, -1, 0], .15))
   key(2.3, stay(), g(own(.2, .9, -.24), [-.2, -.4, -1], [-1, 0, 0], .3))
   // Hand on knee, ear to the wheel.
   const knee = g(own(.17, .62, -.2), [0, -.8, -.6], [-.3, -.5, -.8], .4)
@@ -262,7 +267,7 @@ export function cycleDay(room: T.Group) {
     self.bones.head.rotation.x -= .18 * truing
     const swipe = during(t, .7, 2.2, .45)
     self.bones.torso.rotation.x -= .3 * swipe
-    self.bones.torso.rotation.y += .2 * during(t, 1.3, 2.3, .35) - .14 * during(t, .5, 1.5, .4)
+    self.bones.torso.rotation.y += .42 * during(t, 1.3, 2.3, .3) - .42 * during(t, .45, 1.3, .3)
     // He bows his head into his wrist as it goes across.
     self.bones.head.rotation.x -= .2 * during(t, 15.7, 16.7, .3)
     // and rolls his head under it, the other way from the hand.
