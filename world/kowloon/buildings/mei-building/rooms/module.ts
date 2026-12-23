@@ -22,8 +22,7 @@ export type Room = {
 // height, what to draw instead]. The building keeps Mei out of the blocks; the game draws the kinds.
 export type Item = [string, number, number, 'n' | 's' | 'w' | 'e', number, number, number?, string?]
 // 'walls' and 'doors' are a business's own partitions, as in a Room.
-// 'corner' furnishes the home's room behind the stair, placed from that room's own north-west corner.
-export type Fitting = { name: string, items: Item[], corner?: Item[], walls?: number[][], doors?: number[][] }
+export type Fitting = { name: string, items: Item[], walls?: number[][], doors?: number[][] }
 
 // Shared code a room may use for pictures painted in code.
 export { paintedMaps } from '../../../../../engine/lazy-maps'
