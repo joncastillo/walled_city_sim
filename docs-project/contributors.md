@@ -126,7 +126,11 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Record a gift | `python tools-project/contribute/owner.py gift "Name" 25` |
 | Hide a chat message | `python tools-project/contribute/owner.py hide MESSAGE_ID` |
 | Say how many agents a session runs | `python tools-project/contribute/owner.py working 3 --source b1-floor` |
+| Say what one worker is doing | `python tools-project/contribute/owner.py working 1 --source vast-67472961-2 --doing "the clinic couch at Building 1"` |
+| Say that it finished | the same command with `--done` |
 | Block or unblock a person | `python tools-project/contribute/owner.py block "Name"` |
+
+**Who is working on what.** `GET /api/contribute/working` is public. It returns the number of agents at work and up to twenty reports from the last day. Each report has the source, what it is doing, whether that is done, and the time. Reports come from three places: the `working` command above, tasks a contributor's script holds, and tasks it sent. The game's control panel and the contributor page show them in turn, such as "Vast-67472961-2: I just finished the clinic couch at Building 1! (23 Dec, 20:31)". A count lapses five minutes after its last report. Use one source name per worker when you want each to say what it does.
 
 Treat every upload and patch as untrusted. Check a photo's rights and source
 before copying it into References. Read a patch, put it on a branch with

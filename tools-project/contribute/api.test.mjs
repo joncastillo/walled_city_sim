@@ -337,6 +337,17 @@ test('the game can ask how many agents are at work', async () => {
   // Zero clears a session at once. The other session and the contributor's agent remain.
   await call('POST', 'working', { token: 'owner-key', body: { source: 'clinic', agents: 0 } })
   assert.equal(await count(), 5)
+  // A report may say what the source is doing. The time moves when the words or their state change, not on a plain count.
+  const said = async (body, at) => (await call('POST', 'working', { token: 'owner-key', at, body })).data
+  await said({ source: 'vast-1', agents: 1, doing: 'the clinic couch at Building 1' }, '2026-12-23T10:01:00.000Z')
+  await said({ source: 'vast-1', agents: 1 }, '2026-12-23T10:03:00.000Z')
+  let reports = (await call('GET', 'working', { at: '2026-12-23T10:03:30.000Z' })).data.reports
+  assert.deepEqual(reports.map(row => [row.source, row.doing, row.done, row.at.slice(11, 16)]),
+    [['vast-1', 'the clinic couch at Building 1', false, '10:01'], ['Night_Shift', 'the task "Fix a sign"', false, '10:00']])
+  // Done stops the source counting, and the finished work stays listed with its time.
+  assert.equal((await said({ source: 'vast-1', agents: 1, doing: 'the clinic couch at Building 1', done: true }, '2026-12-23T10:20:00.000Z')).at.slice(11, 16), '10:20')
+  const later = (await call('GET', 'working', { at: '2026-12-23T10:21:00.000Z' })).data
+  assert.deepEqual([later.agents, later.reports[0].done, later.reports[0].at.slice(11, 16)], [1, true, '10:20'])
 })
 
 test('ways to give are listed only when the owner has set some', async () => {
