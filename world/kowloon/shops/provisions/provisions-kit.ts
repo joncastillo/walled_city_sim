@@ -54,7 +54,7 @@ export function provisionsKit(g: T.Group) {
   said('shop-shrine')
 
   const fan = standFan(.2, '#7f9a86')
-  fan.position.set(3.94, top, 1.38)
+  fan.position.set(3.79, top, 1.52)
   fan.rotation.y = -1.9
   fan.scale.setScalar(.85)
   room.add(fan)
