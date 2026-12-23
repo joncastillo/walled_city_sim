@@ -53,8 +53,8 @@ metres and build the scene in stages.
 1. **Prepare and index references.** Gather reference photos and crop
    individual details into cutouts. AI writes descriptions of the photos
    and cutouts. A vector database indexes those descriptions so a search
-   like "equipment in a noodle factory" can find relevant cutouts by
-   meaning. [Reference search](tools/reference-search/README.md)
+   like "equipment in a noodle factory" can find relevant cutouts.
+   [Reference search](tools/reference-search/README.md)
 2. **Prepare the area.** Lay out the ground and streets, and reserve a
    footprint for each building. The street code gives road surfaces and
    features their own IDs. For example, `road-asphalt` identifies the
