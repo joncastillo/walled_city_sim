@@ -48,4 +48,14 @@ export function broomRack(g: T.Group) {
   card.position.set(.02, .24, -.146)
   card.rotation.set(-.04, Math.PI, 0)
   rack.add(tag(card, 'shop-broom-price'))
+  // The card has thickness, and two strings run from its punched corners up to the twine round the drum.
+  const backing = new T.Mesh(new T.BoxGeometry(.2, .13, .004), new T.MeshLambertMaterial({ color: '#b49c6c' }))
+  backing.position.set(.02, .24, -.143)
+  backing.rotation.x = .04
+  rack.add(tag(backing, 'shop-broom-price'))
+  for (const s of [-1, 1]) {
+    const string = new T.Mesh(new T.CylinderGeometry(.0016, .0016, .044, 5), twine.material)
+    string.position.set(.02 + s * .072, .29, -.147)
+    rack.add(tag(string, 'shop-broom-price'))
+  }
 }
