@@ -10,7 +10,7 @@ import { canvasMap } from '../../../../../materials/canvas-map'
 export function threshold(group: T.Group) {
   const metal = aged('#7a6b5d')
   const r = random(94)
-  about(group, 'road-pipe-rack', () => { for (const z of [-0.38, -2.32, -5.19]) pipeRack(group, z) })
+  about(group, 'road-pipe-rack', () => { for (const z of [-0.38, -2.32, -5.19]) pipeRack(group, z); rackFittings(group) })
   // A surveyor's number brushed on the render: thick strokes, a few runs, and paint lost to the pits.
   const paint = canvasMap(336, 768, (c) => {
     const s = random(311)
@@ -67,4 +67,27 @@ export function threshold(group: T.Group) {
       group.add(piece)
     }
   })
+}
+
+// On the rack: a coil of hose over a peg, a stop valve with its wheel and rags lagging two joints.
+function rackFittings(g: T.Group) {
+  const hose = new T.MeshStandardMaterial({ color: '#3c4a3a', roughness: .7 }), red = new T.MeshStandardMaterial({ color: '#8f2b20', roughness: .5, metalness: .3 })
+  const rag = new T.MeshStandardMaterial({ color: '#8d8266', roughness: 1 }), brass = new T.MeshStandardMaterial({ color: '#8a6c34', roughness: .4, metalness: .7 })
+  for (let i = 0; i < 4; i++) {
+    const loop = new T.Mesh(new T.TorusGeometry(.17 - i * .006, .014, 8, 32), hose)
+    loop.position.set(-1.1 + i * .022, 1.98 - i * .012, -2.3 + i * .01)
+    loop.rotation.set(.04 * i, Math.PI / 2, 0)
+    g.add(loop)
+  }
+  rod(g, [-1.16, 2.14, -2.3], [-1.0, 2.15, -2.3], .014, brass, 8)
+  rod(g, [-1.16, 2.2, -3.6], [-1.02, 2.2, -3.6], .022, brass, 10)
+  const wheel = new T.Mesh(new T.TorusGeometry(.06, .009, 8, 24), red)
+  wheel.position.set(-1.0, 2.2, -3.6)
+  wheel.rotation.y = Math.PI / 2
+  g.add(wheel)
+  for (const a of [0, 1.05, 2.1]) rod(g, [-1.0, 2.2 + Math.sin(a) * .058, -3.6 + Math.cos(a) * .058], [-1.0, 2.2 - Math.sin(a) * .058, -3.6 - Math.cos(a) * .058], .005, red, 5)
+  for (const z of [-1.3, -4.3]) {
+    rod(g, [-1.1, 2.19, z], [-1.1, 2.19, z + .16], .05, rag, 10)
+    for (const e of [.02, .13]) rod(g, [-1.1, 2.19, z + e], [-1.1, 2.19, z + e + .018], .056, hose, 10)
+  }
 }
