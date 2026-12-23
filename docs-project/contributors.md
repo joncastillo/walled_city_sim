@@ -67,6 +67,7 @@ sequenceDiagram
 - **Plain errors.** `python contribute.py check` tests each need and says what is missing: git, Claude Code, Codex, a tool that is not signed in, the site, or the account.
 - **Choosing the AI.** The first run shows two checkboxes: Claude Sonnet (via Claude Code CLI) and GPT Astra (via Codex CLI). A box that is not ready explains why. `choose` asks again.
 - **A worker.** `python contribute.py work` keeps taking tasks from the queue until the budget is reached or the person stops it. With an empty queue it checks again every five minutes.
+- **Agents at once.** `work` can run several agents side by side, each on its own task and in its own copy. The person sets the number on their contributions page or with `--agents N`. Left on automatic, the script picks it: one agent for every 4 processor cores, every 4 GB of free memory and every 2 GB of free disk, up to 8. A number above what the computer suits is allowed with a warning.
 - **Only work the computer can do.** Each claim reports memory, the largest NVIDIA card, free disk and whether Blender and Node are installed. A task can set minimums (see the owner commands), and it is offered only to a computer that meets them.
 - **Budget.** A weekly number of tokens, a weekly number of US dollars at API prices, or no limit. It is checked before each task, so one task can go past it. Claude Code reports its own price. For Codex the script uses the GPT Astra API prices.
 - **Kept up to date.** The private copy holds text and code only (about 18 MB). It fetches main before every task and again after it. When main moved, the script merges it in and asks the agent to settle any conflicts. If that fails, the work is sent as it is, with the commit it was made on.
@@ -84,6 +85,7 @@ sequenceDiagram
 - For agent work: the task, the model, the tokens and their API price, and the before, result and finished pictures.
 - Token totals for today, this month, this year and all time, and a table by day. Days are UTC.
 - The weekly budget: tokens, US dollars or no limit.
+- How many agents work at once, or automatic.
 - The sign-in key, to copy to another device or to the script.
 
 Tokens are recorded per contribution with a UTC time, so a day's total is the sum of that date's rows.
@@ -124,6 +126,10 @@ served to the public, even after it is accepted.
 
 ## Boards, medals, coins and chat
 
+The leaderboards and the coin shop are hidden on the page for now. The records are still kept.
+To show them again, remove the two `hidden` attributes in [contribute.html](../progress/contribute.html).
+The four ways to help are tabs there, and each tab shows its own card.
+
 - **Boards.** Tokens, money, and photos with reports. Each can show today, this week, this month, this year or all time. Weeks are ISO weeks in UTC.
 - **Medals.** Gold, silver and bronze go to the top three of each board.
 - **Badges.** Lifetime giving earns Bronze, Silver, Gold, then Jade: at 1, 10, 100 and 1,000 million tokens, or at 10, 50, 250 and 1,000 US dollars.
@@ -138,14 +144,14 @@ methods, and the owner records each gift by hand after the money arrives.
 
 Set the methods in `wrangler.jsonc` under `CONTRIBUTE_GIVE`, then release:
 
-    "CONTRIBUTE_GIVE": { "currency": "USD", "amounts": [5, 10, 25, 50, 100], "methods": [
+    "CONTRIBUTE_GIVE": { "currency": "USD", "amounts": [1, 5, 10, 25, 50, 100], "methods": [
       { "label": "PayPal", "url": "https://paypal.me/NAME/{amount}USD" },
       { "label": "Card", "url": "https://buy.stripe.com/LINK" },
       { "label": "Bitcoin", "address": "ADDRESS" },
       { "label": "PayID", "address": "ADDRESS", "note": "Australian banks" }
     ] }
 
-A method with a `url` becomes a button and `{amount}` is filled in. A method
+A method with a `url` becomes a button. `{amount}` is filled in as dollars and `{cents}` as cents. The page also has a box for any other amount. A method
 with an `address` shows the address and a Copy button. With no methods the
 page says giving opens soon.
 

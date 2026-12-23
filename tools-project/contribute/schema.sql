@@ -1,17 +1,18 @@
 -- Contributor records for the public site. Apply with wrangler d1 execute (see docs-project/contributors.md).
 -- A weekly budget is weekly_cap in tokens or weekly_usd in US dollars at API prices. Zero for both means no limit.
--- hardware is what the contributor's computer reported at its last claim.
+-- hardware is what the contributor's computer reported at its last claim, with the number of agents it suits.
+-- agents is how many may work side by side. Zero lets the script decide. Each agent claims under its own slot number.
 CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
   token_hash TEXT NOT NULL UNIQUE, weekly_cap INTEGER NOT NULL DEFAULT 0, tools TEXT NOT NULL DEFAULT '',
   blocked INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}',
-  weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT);
+  weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT, agents INTEGER NOT NULL DEFAULT 0);
 
 -- previous is an image address from before the work. needs is any, claude or codex.
 -- requires holds the least a computer must have: {"ram":16,"vram":8,"disk":20,"programs":["blender"]}, sizes in gigabytes.
 CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief TEXT NOT NULL,
   needs TEXT NOT NULL DEFAULT 'any', previous TEXT, state TEXT NOT NULL DEFAULT 'open',
   contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL,
-  requires TEXT NOT NULL DEFAULT '{}');
+  requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
 
 -- kind is token, photo, note or money. Only accepted rows count. cents is a gift toward server costs in US cents.

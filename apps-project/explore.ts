@@ -11,6 +11,7 @@ import { feedback } from './feedback'
 import { staff } from '../world/kowloon/ground/kwong-ming/staff'
 import { clocks } from '../world/kowloon/ground/kwong-ming/clocks'
 import { powerCut } from '../world/kowloon/ground/kwong-ming/power-cut'
+import { keung } from '../world/kowloon/ground/kwong-ming/keung'
 import { coils } from '../world/kowloon/ground/kwong-ming/coils'
 import { stairTubes } from '../world/kowloon/ground/kwong-ming/stair-tubes'
 import { lightFromShops } from '../world/kowloon/ground/kwong-ming/probes'
@@ -129,6 +130,7 @@ export async function explore(
   const { update: attend } = staff(scene,shade)
   clocks(scene)
   const blackout = powerCut(scene)
+  const keeper = keung(scene, shade, () => girl, blackout.dead)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
   objectTap(canvas, camera, ray => {
@@ -165,6 +167,7 @@ export async function explore(
     work(time, dt, pos)
     scurry(time,dt,pos)
     blackout(time)
+    keeper.update(dt)
     smoulder(time)
     stutter(time, pos)
     drive.update(dt,pos)
@@ -191,8 +194,8 @@ export async function explore(
     const pace = climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z)) pos.z += step.z
+    if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z) && keeper.clear(pos.x+step.x,pos.z)) pos.x += step.x
+    if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z) && keeper.clear(pos.x,pos.z+step.z)) pos.z += step.z
     const speed = dt ? pos.distanceTo(last) / dt : 0
     pos.y = walkingHeight(pos.x, pos.z, pos.y)
     if (speed > 0.01) {

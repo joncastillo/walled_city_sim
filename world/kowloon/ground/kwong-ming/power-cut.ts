@@ -40,8 +40,10 @@ export function powerCut(scene: T.Scene) {
   tag.rotation.z = -.08
   fault.model.add(narrated(tag, 'shop-meter-tag'))
   scene.add(fault.model)
-  return (time: number) => {
+  // Uncle Keung's main candle has gone out. keung/ lights it again.
+  candles[0].burning(0)
+  return Object.assign((time: number) => {
     for (const one of candles) one.flicker(time)
     return fault.update(time)
-  }
+  }, { dead: candles[0] })
 }

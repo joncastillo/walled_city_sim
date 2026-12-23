@@ -1,0 +1,72 @@
+[
+ {
+  "who": "keeper",
+  "expression": "muttering, concerned",
+  "en": "Come on now. Stay lit this time.",
+  "yue": "嚟啦，今次唔好再熄。",
+  "tl": "Sige na. Huwag ka nang mamatay ngayon.",
+  "de": "Na komm. Diesmal bleibst du an.",
+  "fr": "Allez. Cette fois, reste allumée.",
+  "es": "Venga. Esta vez no te apagues."
+ },
+ {
+  "who": "mei",
+  "expression": "curious, asking",
+  "en": "Uncle Keung, why is your shop so dark?",
+  "yue": "強叔，點解你間舖咁黑㗎？",
+  "tl": "Tito Keung, bakit ang dilim ng tindahan mo?",
+  "de": "Onkel Keung, warum ist es bei dir so dunkel?",
+  "fr": "Oncle Keung, pourquoi il fait si noir dans ta boutique ?",
+  "es": "Tío Keung, ¿por qué está tan oscura tu tienda?"
+ },
+ {
+  "who": "keeper",
+  "expression": "concerned",
+  "en": "The meter by the sink burnt out. No power since supper.",
+  "yue": "水槽隔離個電錶燒咗。食飯到而家都冇電。",
+  "tl": "Nasunog ang metro sa tabi ng lababo. Wala nang kuryente mula pa noong hapunan.",
+  "de": "Der Zähler am Becken ist durchgebrannt. Seit dem Abendessen kein Strom.",
+  "fr": "Le compteur près de l’évier a grillé. Plus de courant depuis le souper.",
+  "es": "Se quemó el contador junto al fregadero. No hay luz desde la cena."
+ },
+ {
+  "who": "mei",
+  "expression": "curious, asking",
+  "en": "Will it come back tonight?",
+  "yue": "今晚會唔會有返電呀？",
+  "tl": "Babalik ba ang kuryente ngayong gabi?",
+  "de": "Kommt der Strom heute Abend wieder?",
+  "fr": "Ça va revenir ce soir ?",
+  "es": "¿Volverá esta noche?"
+ },
+ {
+  "who": "keeper",
+  "expression": "warm, amused",
+  "en": "Who knows? The electrician comes when he comes.",
+  "yue": "邊個知呀？電燈佬幾時得閒幾時嚟。",
+  "tl": "Sino ang makapagsasabi? Darating ang elektrisyan kung kailan niya gusto.",
+  "de": "Wer weiß? Der Elektriker kommt, wann er kommt.",
+  "fr": "Qui sait ? L’électricien vient quand il vient.",
+  "es": "¿Quién sabe? El electricista viene cuando viene."
+ },
+ {
+  "who": "mei",
+  "expression": "caution",
+  "en": "Mum says to be careful with candles.",
+  "yue": "阿媽話點蠟燭要小心。",
+  "tl": "Sabi ni Nanay, mag-ingat daw sa kandila.",
+  "de": "Mama sagt, bei Kerzen muss man aufpassen.",
+  "fr": "Maman dit qu’il faut faire attention aux bougies.",
+  "es": "Mamá dice que hay que tener cuidado con las velas."
+ },
+ {
+  "who": "keeper",
+  "expression": "warm, reassuring",
+  "en": "Your mum is right. So I keep my eye on every one.",
+  "yue": "你阿媽講得啱。所以我支支都睇住。",
+  "tl": "Tama ang nanay mo. Kaya binabantayan ko ang bawat isa.",
+  "de": "Deine Mama hat recht. Darum behalte ich jede im Auge.",
+  "fr": "Ta maman a raison. Alors je les surveille toutes.",
+  "es": "Tu mamá tiene razón. Por eso no les quito el ojo."
+ }
+]
