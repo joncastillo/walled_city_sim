@@ -47,7 +47,7 @@ function pailFinish() {
       }
     }
   })
-  plastic = new T.MeshPhongMaterial({ map, specular: '#624e43', shininess: 24 })
+  plastic = new T.MeshPhongMaterial({ map, specular: '#ad8e78', shininess: 9 })
   return plastic
 }
 
