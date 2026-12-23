@@ -9,6 +9,7 @@ import { checkup } from './checkup'
 import { brushmakers } from './brushes'
 import { altar } from './altar'
 import { kitchen } from './kitchen'
+import { seated } from './seated'
 import { brushHead, dough, steel, wood } from './things'
 
 type At = [number, number, number]
@@ -102,21 +103,16 @@ function finish(g: T.Group, model: T.Group, p: Pose) {
   return g
 }
 
-// A sitter with both hands on work just past a table edge.
-const worker = (who: PersonName, top: string, more: Partial<Pose> = {}) => () =>
-  figure({ who, top, sit: true, lean: .18, nod: .2, hands: [[-.13, .84, .36], [.13, .84, .36]], ...more })
-
 export const roomPeople: Record<string, () => T.Object3D> = {
   ...brushmakers,
   // The one on their feet, holding a new broom head up to look along it.
   brushtester: () => figure({ who: 'porter', top: '#c4885a', nod: -.15, hands: [[-.02, 1.2, .3], [.3, 1.45, .22]], pole: [1.05, 1.68, .3] }),
   // The 7 / F operating room (operating.ts) and clinic (checkup.ts).
   ...operating, ...checkup,
-  waiting: () => figure({ who: 'elder', top: '#b98a5a', sit: true, lean: .08, hands: [[-.1, .66, .3], [.1, .66, .3]] }),
   // The altar room (altar.ts).
   ...altar,
-  // Sits up on the bench, as drawn, with cloth in her lap.
-  seamstress: worker('clerk', '#c4885a', { lean: .22, nod: .25, hands: [[-.13, .84, .34], [.1, .84, .36]] }),
+  // The seamstress and the one waiting at the clinic (seated.ts).
+  ...seated,
   // The dumpling works (kitchen.ts).
   ...kitchen,
 }
