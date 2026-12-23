@@ -238,8 +238,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     at('maker', 42.2 + k * .6, clap(-1, .17), clap(1, .17))
     at('maker', 42.5 + k * .6, clap(-1, 0), clap(1, 0))
   }
+  // Holds still for the bow, then claps the finish.
   at('maker', 44.6, clap(-1, .12), clap(1, .12))
-  at('maker', 45.2, null, null)
+  at('maker', 45.6, clap(-1, .12), clap(1, .12))
+  for (let k = 0; k < 4; k++) {
+    at('maker', 45.85 + k * .34, clap(-1, 0), clap(1, 0))
+    at('maker', 46.02 + k * .34, clap(-1, .17), clap(1, .17))
+  }
+  at('maker', 47.6, null, null)
   at('maker', LOOP, ...hover)
 
   // The helper: lifts and shakes strands at the trough, then takes up the tray.
@@ -393,8 +399,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const ta = (s: number) => g(kid(s * .3, 1.0, -.06), [s * .6, 1, -.1], [0, 0, -1], .05)
   at('child', 44.3, null, null)
   at('child', 44.9, swept(-1), swept(1))
-  at('child', 45.6, swept(-1), swept(1))
-  at('child', 46.1, ta(-1), ta(1))
+  at('child', 45.2, swept(-1), swept(1))
+  at('child', 45.7, ta(-1), ta(1))
   at('child', 46.8, ta(-1), ta(1))
   at('child', 47.4, null, null)
   at('child', LOOP, null, null)
@@ -482,6 +488,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     child.model.position.y += .11 * air * hopping
     child.bones.head.rotation.z += .14 * hopping * Math.sin((t - 9.2) * Math.PI / .45)
     // The dance after its noodles: bouncing on the spot, body swinging one way and head the other.
+    child.model.position.y += .07 * Math.abs(Math.sin((t - 45.7) * Math.PI / .34)) * during(t, 45.7, 47.1, .25)
     const dancing = during(t, 41.6, 44.1, .3), beat = Math.sin((t - 41.6) * Math.PI / .6)
     child.model.position.y += .11 * Math.abs(beat) * dancing
     child.bones.torso.rotation.z += .34 * beat * dancing
@@ -580,7 +587,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // He rolls his head under the wrist, against the way it goes.
     people.maker.who.bones.head.rotation.y += (-.3 + .6 * ease((t - 10.6) / .7)) * during(t, 10.3, 11.6, .3)
     // Clapping for the child, he rocks from side to side with it and grins.
-    const along = during(t, 42, 44.8, .4), sway = Math.sin((t - 41.6) * Math.PI / .6)
+    const along = during(t, 42, 47.4, .4), sway = Math.sin((t - 41.6) * Math.PI / .6)
     const body = people.maker.who.bones
     body.torso.rotation.z += .11 * sway * along
     body.head.rotation.z += .16 * sway * along
@@ -625,10 +632,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('child', her, during(t, 27.6, 30.8, .4))
     gaze('child', v(.45, .9, -1.0), during(t, 30.8, 33.8, .4))
     gaze('child', her, during(t, 37.9, 39.4, .35))
-    child.bones.torso.rotation.x -= .75 * during(t, 44.4, 45.95, .45)
-    child.bones.head.rotation.x -= .25 * during(t, 44.4, 45.95, .45)
+    child.bones.torso.rotation.x -= .75 * during(t, 44.4, 45.5, .4)
+    child.bones.head.rotation.x -= .25 * during(t, 44.4, 45.5, .4)
     // The maker answers the bow with a nod.
-    maker.bones.head.rotation.x -= .26 * during(t, 45.7, 46.3, .25)
+    maker.bones.head.rotation.x -= .26 * during(t, 45.25, 45.85, .25)
     child.bones.torso.rotation.z += .14 * during(t, 37.9, 39.5, .35) * Math.sin((t - 37.9) * 5.5)
     child.bones.head.rotation.x -= .4 * biting(t)
     child.bones.torso.rotation.x += .14 * biting(t)
