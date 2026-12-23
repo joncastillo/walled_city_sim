@@ -243,13 +243,13 @@ call('info').then(({ give: set }) => {
 // How many agents work now, and what each last reported: what it is doing, whether that is done, and when.
 const time = at => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 call('working?2').then(({ agents, reports = [] }) => {
-  $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!' : count(agents) + ' AI agents are hard at work, building the Walled City!'
-  $('working').hidden = !(agents > 0)
-  $('doing').replaceChildren(...reports.slice(0, 8).map(item => {
+  $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!'
+    : agents > 0 ? count(agents) + ' AI agents are hard at work, building the Walled City!' : 'No agent is at work right now. This is what they did last.'
+  $('crew').hidden = !(agents > 0) && !reports.length
+  $('doing').replaceChildren(...reports.map(item => {
     const line = make('li', 'flex items-start gap-2' + (item.done ? '' : ' text-ivory'))
-    line.append(portrait(item.pic || item.source.toLowerCase(), 22), make('span', '', item.source.charAt(0).toUpperCase() + item.source.slice(1) +
+    line.append(portrait(item.pic || item.source.toLowerCase(), 28), make('span', '', item.source.charAt(0).toUpperCase() + item.source.slice(1) +
       (item.done ? ': I just finished ' + item.doing + '! (' + time(item.at) + ')' : ': I am working on ' + item.doing + '. (since ' + time(item.at) + ')')))
     return line
   }))
-  $('doing').hidden = !reports.length
 }).catch(() => {})
