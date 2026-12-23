@@ -193,7 +193,14 @@ export function riceStore(): Shop {
     const [x, y] = up((i + .5) / 9)
     box(g, [x, y + .05, back + .36], [.2, .035, .6], plaster('#4a453a', 40 + i % 4, 2.4))
     box(g, [x + .09, y, back + .36], [.025, .1, .6], '#2a2620')
+    // A rusted angle iron bolted along each nosing, its ends bent down on to the string.
+    box(g, [x + .103, y + .066, back + .36], [.012, .012, .62], aged('#6a4228'))
+    for (const d of [.1, .62]) rod(g, [x + .104, y - .02, back + d], [x + .112, y - .02, back + d], .012, aged('#7a5030'), 8)
   }
+  // The handrail: a greasy pipe on flat stays up the open side of the stair.
+  const [rx, ry] = up(0, -.62), [tx, ty] = up(.92, -.62)
+  rod(g, [rx, ry, back + .68], [tx, ty, back + .68], .022, glossy({ color: '#6a5a44' }, .35), 12)
+  for (const t of [.08, .48, .88]) rod(g, [...up(t, .02), back + .66], [...up(t, -.62), back + .68], .009, aged('#4a3a2c'), 6)
   for (const z of [back + .08, back + .64]) rod(g, [...up(0, .03), z], [...up(1, .03), z], .035, '#2e2a22', 8)
   for (const [i, drop] of [.11, .17, .25, .36, .41].entries()) rod(g, [...up(0, drop), back + .1 + i * .07], [...up(1, drop), back + .14 + i * .09], .011 + (i % 3) * .007, ['#1c1a15', '#4c463a', '#2a2620'][i % 3], 8)
   for (const y of [1.56, 1.66]) rod(g, [-1.0, y + .12, back + .1], [.0, y, back + .2], .014, '#3b362c', 7)
@@ -236,6 +243,23 @@ export function riceStore(): Shop {
     for (let j = 0; j < 7; j++) bag(g, left + .29 + r() * .18, .48, z - .2 + r() * .4, .045 + r() * .03, .05 + r() * .06, ['#b9b4a2', '#9a9486', '#d4cfbe'][j % 3], j + i * 11)
   }
 
+  // The shopkeeper's abacus and a spike of old chits on the front case.
+  const abacus = place(g, new T.Group(), left + .38, .755, -.3, 1.35), dark = '#3a2416'
+  for (const e of [-1, 1]) {
+    box(abacus, [0, 0, e * .07], [.34, .022, .016], dark)
+    box(abacus, [e * .17, 0, 0], [.016, .022, .156], dark)
+  }
+  box(abacus, [0, .002, -.028], [.34, .016, .008], dark)
+  const bead = new T.SphereGeometry(.0095, 10, 8), horn = glossy({ color: '#8a5a2c' }, .4)
+  for (let i = 0; i < 13; i++) {
+    const x = -.15 + i * .025
+    rod(abacus, [x, 0, -.066], [x, 0, .066], .0018, '#b8a070', 5)
+    for (const z of [-.056, -.042, -.012, .004, .02, .046, .06]) place(abacus, new T.Mesh(bead, horn), x, 0, z + (r() - .5) * .003).scale.z = .65
+  }
+  const chits = place(g, new T.Group(), left + .46, .745, -.12)
+  rod(chits, [0, 0, 0], [0, .012, 0], .035, '#5a4a32', 14)
+  rod(chits, [0, .012, 0], [0, .13, 0], .0025, '#8a8a80', 6)
+  for (let i = 0; i < 9; i++) box(chits, [0, .018 + i * .006, 0], [.07, .0015, .05], ['#e2ddc8', '#d8c8a0', '#cfcabb'][i % 3]).rotation.y = r() * 1.2
   said('lane-rice-rolls')
   // Black damp patches climbing the left wall and lost paint under the window.
   const damp = canvasMap(256, 256, c => {
