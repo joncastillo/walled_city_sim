@@ -25,6 +25,17 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  sink: ({ add, stain, box, mid, size }) => {
+    const z = box.max.z, top = box.max.y * .93
+    add(new T.BoxGeometry(.11, .008, .06), '#8a8f86', box.min.x + .11, box.max.y * .9, z + .012, .95)
+    const hang = new T.PlaneGeometry(.11, .19, 6, 6), at = hang.attributes.position
+    for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) * 90) * .007 * (.5 - at.getY(i) * 3))
+    hang.computeVertexNormals()
+    add(hang, '#8a8f86', box.min.x + .11, box.max.y * .9 - .095, z + .02, .95)
+    add(new T.BoxGeometry(.075, .028, .048), '#c9a23c', box.max.x - .09, box.max.y * .92, z - .05, .35)
+    stain(mid.x, .006, z - .03, size.x * 1.2, .4, '#2a241c')
+    stain(mid.x, top * .45, z + .004, .12, top * .6, '#4a3c28', true)
+  },
   sacks: ({ add, rod, stain, box, mid }) => {
     const z = box.max.z + .06
     stain(mid.x, .006, z, .55, .26, '#d8d2c0')
