@@ -363,6 +363,27 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       const flap = ease((t - 6.7) / .2) * ease((7.4 - t) / .2)
       rock('L', pose, .5 * Math.sin((t - 6.7) * 13) * flap)
       if (t > 5.8 && t < 7.4) pose.lean += .024 * Math.sin(t * 15) * Math.sin(Math.PI * (t - 5.8) / 1.6)
+      // The best part is for one ear only: down he stoops to it, a hand beside his mouth, then rears back delighted.
+      const hush = ease((t - 3.1) / .8) * ease((5.5 - t) / .6)
+      if (hush > 0) {
+        const ear = model.worldToLocal(scalp(1.57, 0)()), round = T.MathUtils.clamp(Math.atan2(-ear.x, -ear.z), -1, 1)
+        const from = pose.L, turned = pose.turnL, cupped = mine('L', [.15, 1, -.15], [1, 0, .25])
+        pose.L = () => from().clone().lerp(bones.head.localToWorld(v(-.085, -.05, -.15)), hush)
+        pose.turnL = () => turned().slerp(cupped(), hush)
+        pose.lean -= .32 * hush
+        pose.crouch += .02 * hush
+        pose.turn += (.6 * round - pose.turn) * hush
+        pose.look += (round - pose.look) * hush
+        pose.nod -= .2 * hush
+        pose.tilt += .12 * hush
+        pose.hip -= .01 * hush
+        pose.gripL += (.1 - pose.gripL) * hush
+        pose.smile += .25 * hush
+        pose.gasp *= 1 - .5 * hush
+      }
+      const crow = ease((t - 5.4) / .35) * ease((7.2 - t) / .7)
+      pose.lean += .14 * crow
+      pose.nod += .14 * crow
     },
   })
   act('admire his work in the mirror', 'home', 5.5, [
