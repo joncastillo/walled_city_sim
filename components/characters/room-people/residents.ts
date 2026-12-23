@@ -277,16 +277,25 @@ function folder() {
     return piece
   })
   g.add(cloth, stand(.52), stand(-.52), ...heap, ...pile)
-  function hang(a: T.Vector3, b: T.Vector3, long: number, swing: number) {
+  // Where the middle of the held edge was, so the hem can trail behind the hands.
+  const mid = new T.Vector3(), last = new T.Vector3(), trail = new T.Vector3(), moved = new T.Vector3()
+  function hang(a: T.Vector3, b: T.Vector3, long: number, swing: number, dt: number) {
+    mid.addVectors(a, b).multiplyScalar(.5)
+    moved.subVectors(last, mid).multiplyScalar(dt > 0 ? .12 / dt : 0).clampLength(0, .14)
+    if (last.distanceTo(mid) > .3) moved.set(0, 0, 0)
+    last.copy(mid)
+    trail.lerp(moved, Math.min(1, dt * 8))
     // The room copies every geometry as it stands the piece, so ask the mesh for its own.
     const at = cloth.geometry.getAttribute('position') as T.BufferAttribute
     for (let i = 0; i <= 12; i++) for (let j = 0; j <= 10; j++) {
       const u = i / 12, v = j / 10
-      const fold = .012 * Math.sin(u * 17 + v * 3) * v
+      // Soft gathers that deepen down the piece, a slack top edge, sides drawn in and corners that droop.
+      const fold = .032 * Math.sin(u * 13 + v * 2.5) * Math.sqrt(v)
+      const drawn = (u - .5) * .22 * Math.sin(Math.PI * Math.min(1, v * 1.2) * .8)
       at.setXYZ(j * 13 + i,
-        a.x + (b.x - a.x) * u,
-        a.y + (b.y - a.y) * u - .025 * Math.sin(Math.PI * u) - long * v,
-        a.z + (b.z - a.z) * u + .02 + fold + swing * v)
+        a.x + (b.x - a.x) * (u - drawn) + trail.x * v * v,
+        a.y + (b.y - a.y) * u - .06 * Math.sin(Math.PI * u) * (1 - .5 * v) - long * v * (1 + .05 * Math.sin(u * 6 + 1) * v) + trail.y * v * v,
+        a.z + (b.z - a.z) * u + .02 + fold + swing * v + trail.z * v * v)
     }
     at.needsUpdate = true
     cloth.geometry.computeVertexNormals()
@@ -320,7 +329,7 @@ function folder() {
     const halved = now.beat === 'press' ? ease(now.t / now.travel) : now.beat === 'place' ? 1 : 0
     // The hem swings out as it is snapped and settles again.
     const swing = now.beat === 'snap' ? .12 * Math.sin(now.t * 11) * Math.exp(-now.t * 3) : .008 * Math.sin(time * 1.7)
-    hang(L, R, (.12 + .3 * opening) * (1 - .55 * halved), swing)
+    hang(L, R, (.12 + .3 * opening) * (1 - .55 * halved), swing, dt)
   })
   return g
 }
