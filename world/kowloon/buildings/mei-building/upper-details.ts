@@ -49,8 +49,8 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
   }],
   'walls': [6, ({ rod, stain, floor }) => {
     for (let z = inner.north + .9; z < inner.south - 1; z += .4) {
-      stain(inner.west + .006, floor + .14 + Math.sin(z * 9) * .02, z, 2.2, .34, '#0e0b07', 'x')
-      stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .02, z, 2.2, .34, '#0e0b07', '-x')
+      stain(inner.west + .006, floor + .14 + Math.sin(z * 9) * .02, z, 2.2, .24, '#3a342a', 'x')
+      stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .02, z, 2.2, .24, '#3a342a', '-x')
     }
     const x = inner.west + .016
     rod([[x, floor + 2.38, -2], [x, floor + 2.34, -.6], [x, floor + 2.39, .8], [x, floor + 2.33, 2.2]], .007, '#1c1b19')
@@ -58,11 +58,11 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
   'toilet-walls': [6, ({ add, rod, stain, floor }) => {
     for (const t of toilets) {
       const mid = (t.west + t.east) / 2
-      for (const s of [-1, 1]) stain(mid + s * .48, floor + .2, t.north - .006, .3, .5, '#120e08', '-z')
+      // A cement skirting patched on where mop water has rotted the render.
+    for (const s of [-1, 1]) add(new T.BoxGeometry(.17, .13, .012), '#5c574b', mid + s * .46, floor + .065, t.north - .006, .9)
       rod([[mid + .37, floor + 1.45, t.north - .012], [mid + .41, floor + 1.45, t.north - .02], [mid + .45, floor + 1.4, t.north - .012]], .004, '#54402e')
       add(new T.TorusGeometry(.012, .003, 5, 12), '#54402e', mid + .37, floor + 1.45, t.north - .008, .5)
-      stain(mid, floor + 2.28, t.north - .006, .9, .36, '#241c0e', '-z')
-    }
+      }
   }],
   'toilet-shower': [6, ({ add, rod, stain, floor }) => {
     for (const t of toilets) {
@@ -122,7 +122,7 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
       const x = stair.entry - (i + .15 + (k * 37 % 10) / 14) * stair.tread, y = floor + (i + 1) * rise + .008
       const z = k % 2 ? inner.north + .06 + (k * 13 % 7) * .016 : stair.mid - .12 - (k * 11 % 5) * .03
       if (k === 1 && i % 2) add(new T.CylinderGeometry(.004, .004, .045, 6).rotateZ(Math.PI / 2), '#d8d2c0', x, y, z, .9).rotation.y = i + k
-      else add(new T.TetrahedronGeometry(.004 + k % 3 * .003).scale(1, .5, 1), k % 4 ? '#8d8678' : '#a8702c', x, y - .003, z, .95)
+      else add(new T.TetrahedronGeometry(.004 + k % 3 * .002).scale(1, .3, 1), k % 4 ? '#8d8678' : '#a8702c', x, y - .003, z, .95)
     }
   }],
   'stair-rail': [6, ({ add, rod }) => {
