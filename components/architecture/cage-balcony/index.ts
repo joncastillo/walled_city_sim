@@ -70,6 +70,23 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       if (!low) for (let i = 1; i < Math.round(w / .28); i++) at(kind, frame, dx - w / 2 + i * w / Math.round(w / .28), sill + h / 2, .032, .03, h, .01)
       at(kind, frame, dx, sill + h * .68, .032, w, .03, .01)
       at(kind, '#8d877a', dx, sill - .05, .05, w + .14, .06, .1)
+      if (low) return
+      const fit = r()
+      if (fit < .4) {
+        // A tin hood on two stays, rusting from its lip.
+        const tin = pick(['#8d9088', '#6f7f78', '#8a6a50']), top = y + sill + h + .17
+        put('front', tin, x + dx, top, wall - .19, w + .24, .014, .38, -.42)
+        for (let k = -w / 2 - .09; k <= w / 2 + .1; k += .075) put('front', tin, x + dx + k, top + .012, wall - .19, .026, .014, .38, -.42)
+        for (const s of [-1, 1]) put('front', '#3a2c22', x + dx + s * (w / 2 + .06), top - .12, wall - .16, .018, .018, .36, .5)
+      }
+      if (fit > .68) {
+        // A window air conditioner on angle brackets, weeping down the wall.
+        const ax = dx + (r() - .5) * (w - .56), shell = pick(['#c4c1b2', '#a9a99c', '#b8ab8e'])
+        at('front', shell, ax, sill + .19, .2, .54, .34, .34)
+        for (let k = 0; k < 6; k++) at('front', '#55574f', ax, sill + .07 + k * .048, .373, .46, .014, .008)
+        for (const s of [-1, 1]) at('front', '#3a2c22', ax + s * .22, sill - .01, .18, .03, .035, .34)
+        for (let k = 0; k < 4; k++) { const long = .2 + r() * .6; at('front', pick(['#4a4038', '#6b4a30']), ax + (r() - .5) * .4, sill - .08 - long / 2, .003 + k * .001, .02 + r() * .04, long, .002) }
+      }
     }
     if (!door && r() < .7) {
       // A glazed band across the whole bay over a painted parapet panel, casements left open, washing below (P44).
