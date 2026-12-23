@@ -122,8 +122,8 @@ export function servicePassage(g:T.Group) {
   const cabinet = g.children.length
   // A distribution cabinet on legs projects past the return wall.
   box(g,[.764,1.38,-7.63],[.42,1.46,.71],cabinetFinish(.71,1.46,42))
-  cabinetStand(g,[.61,.91],-7.39,.06,.66,steel)
-  cabinetStand(g,[.61,.91],-7.89,.06,.66,steel)
+  cabinetStand(g,[.61,.91],-7.39,0,.66,steel)
+  cabinetStand(g,[.61,.91],-7.89,0,.66,steel)
   cabinetHardware(g,[.764,1.38,-7.63],{width:.42,height:1.46,depth:.71,door:.381},cabinetFinish(.39,.3,77),steel,rust)
   for(const x of [.61,.91]) {
     wire(g,[[x,2.05,-7.6],[x,2.28,-7.61],[1.24,2.68,-7.69]],.023)
