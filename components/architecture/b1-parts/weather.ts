@@ -6,7 +6,8 @@ import * as T from 'three'
 import { cloneFinish } from '../../../engine/lighting/surface-bake'
 
 const noise = `
-  float wHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  // No sine: its error differs between two corners' sums on some cards, and the noise broke into facets.
+  float wHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float wNoise(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(mix(wHash(i), wHash(i + vec3(1,0,0)), f.x), mix(wHash(i + vec3(0,1,0)), wHash(i + vec3(1,1,0)), f.x), f.y),

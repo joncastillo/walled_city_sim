@@ -71,7 +71,29 @@ const floor = `
   wearRough = mix(.92, .48, path);
 `
 
-const skins: Record<string, string> = { 'sh3-cceil': ceiling, 'sh3-door': door, 'sh3-cfloor': floor }
+// The bare plaster walls: no two stretches alike. Broad old limewash fading unevenly, trowelled cement repairs of
+// different sizes, soot high up, damp at the foot, and long settlement cracks. All by world position, so the
+// scan's repeat is broken up.
+const walls = `
+  float along = wearAt.x + wearAt.z * 1.37, h = wearAt.y - 8.32;
+  vec2 q = vec2(along, h);
+  float huge = wFbm(wearAt * 1.3 + 4.), mid = wFbm(wearAt * 3.1 + 17.);
+  diffuseColor.rgb *= mix(.62, 1.3, smoothstep(.28, .72, huge));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(1.12, .92, .66), smoothstep(.48, .66, mid));
+  float wash = smoothstep(.54, .555, wFbm(wearAt * 2.2 + 31.) + (wFbm(wearAt * 21.) - .5) * .16);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .41, .34) * (.75 + .5 * wFbm(wearAt * 13.)), wash * .72);
+  float patching = smoothstep(.645, .655, wFbm(wearAt * 1.9 + 53.) + (wNoise(wearAt * 38.) - .5) * .05);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13, .125, .11) * (.7 + .6 * wFbm(wearAt * 46.)), patching);
+  float bend = along + (wFbm(vec3(h * 4., along * .7, 2.)) - .5) * .55 + h * .3;
+  float crack = (1. - smoothstep(.0012, .004, abs(fract(bend / 1.13) - .5) * 1.13)) * step(.46, wFbm(wearAt * 1.7 + 8.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.025, .02, .015), crack * .85);
+  float damp = 1. - smoothstep(.22, .34, h - (mid - .5) * .6);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .46, .36), damp);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .55, .45), smoothstep(1.8, 2.5, h + (mid - .5) * .8));
+  wearBump = .004 * patching + .0016 * wash - .003 * crack + .003 * wFbm(wearAt * 9.);
+`
+
+const skins: Record<string, string> = { 'sh3-cceil': ceiling, 'sh3-door': door, 'sh3-cfloor': floor, 'sh3-cwall': walls }
 
 export function wearStore(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
