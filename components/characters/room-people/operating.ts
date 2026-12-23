@@ -1,13 +1,13 @@
 import * as T from 'three'
 import { figure } from '.'
 import { living, onDraw } from './live'
-import type { Clip } from '../people/clip'
+import { lookAt, type Clip } from '../people/clip'
 import { b1Part } from '../../architecture/b1-parts'
 import surgeonMotion from './surgeon-motion.json'
 import nurseMotion from './nurse-motion.json'
 
 // The wait before the operation. The doctor looks over and wipes the forceps and glances at the clock; the nurse
-// holds the patient's hand, wipes their brow, takes their pulse and strokes their hair; the patient breathes
+// holds the patient's hand, wrings out a cloth from a basin to wipe their brow, takes their pulse and strokes their hair; the patient breathes
 // unevenly, turns their head to the nurse and away and grips back. The two clips share one timing.
 const linen = new T.MeshStandardMaterial({ color: '#e9e6dc', roughness: .95 })
 
@@ -84,7 +84,31 @@ function nurse() {
   if (b1Part(bones.head, 'nurse-cap')) bones.head.children[bones.head.children.length - 1].position.y = .152
   const cloth = new T.Mesh(new T.BoxGeometry(.07, .018, .09), linen)
   g.add(cloth)
-  const q = new T.Vector3(), held = new T.Vector3()
+  // An enamel basin of water on the table by the pillow, where the cloth lies between uses.
+  const enamel = new T.MeshStandardMaterial({ color: '#f1f0ea', roughness: .35, side: T.DoubleSide })
+  const water = new T.MeshStandardMaterial({ color: '#8fb4bd', roughness: .15, transparent: true, opacity: .8 })
+  const basin = new T.Group()
+  basin.position.set(.36, .832, .29)
+  const wall = new T.Mesh(new T.CylinderGeometry(.092, .068, .058, 24, 1, true), enamel)
+  wall.position.y = .029
+  const rim = new T.Mesh(new T.TorusGeometry(.092, .006, 6, 24).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#2f4a6a', roughness: .4 }))
+  rim.position.y = .058
+  const floor = new T.Mesh(new T.CircleGeometry(.068, 24).rotateX(-Math.PI / 2), enamel)
+  floor.position.y = .003
+  const top = new T.Mesh(new T.CircleGeometry(.083, 24).rotateX(-Math.PI / 2), water)
+  top.position.y = .036
+  basin.add(wall, rim, floor, top)
+  const drips = [0, 1, 2].map(() => new T.Mesh(new T.SphereGeometry(.006, 6, 4), water))
+  g.add(basin, ...drips)
+  const q = new T.Vector3(), held = new T.Vector3(), lying = new T.Vector3(.36, .875, .29)
+  // While dabbing the brow: the hand goes to the basin (.2 to 1.2 s), squeezes the cloth out, takes it to the
+  // patient (from 2.4 s), and puts it back before the beat ends.
+  const fetch = (t: number) => ({
+    basin: ease((t - .2) / 1) * (1 - ease((t - 5.9) / .5)),
+    squeeze: ease((t - 1.35) / .25) * ease((2.4 - t) / .25),
+    brow: ease((t - 2.4) / .8) * (1 - ease((t - 4.9) / .8)),
+    held: ease((t - 1.15) / .25) * (1 - ease((t - 5.75) / .25)),
+  })
   run((time, dt) => {
     const kid = patients.find(c => c.g.parent === g.parent)
     let wrist = 0
@@ -106,10 +130,13 @@ function nurse() {
         left.y += .012 * Math.max(0, Math.sin(after * 2.4)) * touch
       }
       if (now.beat === 'brow') {
+        const f = fetch(t)
+        left.lerp(q.set(-.33, .95 + .09 * f.squeeze, -.24), f.basin)
+        left.y += .012 * Math.sin(t * 16) * f.squeeze
         // Dab, then a long stroke across.
-        const sweep = Math.sin(after * 2.2), lift = Math.max(0, Math.sin(after * 4.4 + 1.2))
-        on(left, kid.bones.head, .035 * sweep, .11, -.095, touch, -.01, .025 + .02 * lift, 0)
-        wrist = -.5 * touch
+        const sweep = Math.sin((t - 3.2) * 2.2), lift = Math.max(0, Math.sin((t - 3.2) * 4.4 + 1.2))
+        on(left, kid.bones.head, .035 * sweep, .11, -.095, f.brow, -.01, .025 + .02 * lift, 0)
+        wrist = -.5 * f.brow
       }
       if (now.beat === 'talk') {
         on(left, theirs, 0, -.02, 0, touch, -.01, .045 + .014 * Math.sin(after * 3), 0)
@@ -131,13 +158,23 @@ function nurse() {
     if (beat === 'look') bones.head.rotateX(-.12 * Math.max(0, Math.sin((t - now.travel) * 4)) * ease((t - now.travel) / .4) * ease((now.travel + 2 - t) / .4))
     bones.handL.rotation.set(wrist, 0, 0)
     self.close('R', .55 + (beat === 'comfort' ? .15 * Math.max(0, Math.sin(t * 2.4)) : 0))
-    self.close('L', beat === 'brow' ? .45 : .2)
+    const f = beat === 'brow' ? fetch(t) : null
+    // Watch the basin while taking the cloth up and putting it back.
+    if (f) lookAt(self, basin.getWorldPosition(q), .85 * f.basin * (1 - f.brow))
+    self.close('L', f ? .2 + .45 * f.held + .35 * f.squeeze : .2)
     self.update(time, dt, beat === 'talk' || beat === 'hush' ? .35 : 0)
     if (beat === 'talk' && t > now.travel) face({ aa: .2 * Math.max(0, Math.sin(t * 9)) * ease(Math.sin(t * 2) + .9), pp: .2 * Math.max(0, Math.sin(t * 6.3)) })
     g.updateMatrixWorld(true)
     palm(g, bones, 'L', held)
-    cloth.visible = beat === 'brow' && t > now.travel * .3
-    cloth.position.copy(held).y -= .012
+    const taken = f?.held ?? 0
+    held.y -= .012
+    cloth.position.lerpVectors(lying, held, taken)
+    cloth.scale.set(1 - .35 * (f?.squeeze ?? 0), 1 + 1.2 * (f?.squeeze ?? 0), 1 - .3 * (f?.squeeze ?? 0))
+    drips.forEach((drip, i) => {
+      const fall = (time * 2.6 + i / 3) % 1
+      drip.visible = (f?.squeeze ?? 0) > .6
+      drip.position.set(cloth.position.x + .012 * (i - 1), cloth.position.y - .02 - (cloth.position.y - .9) * fall * fall, cloth.position.z)
+    })
   })
   return g
 }
