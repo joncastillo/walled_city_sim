@@ -33,7 +33,7 @@ export function alleyMouth(g: T.Group) {
   g.add(lip)
   box(g, [0, .002, -.11], [half * 2 - .08, .006, .11], dark)
   for (let x = -half + .08; x < half - .06; x += .045) box(g, [x, .009, -.11], [.014, .008, .1], iron)
-  for (const z of [-.163, -.057]) box(g, [0, .009, z], [half * 2 - .08, .01, .014], iron)
+  for (const z of [-.163, -.057]) box(g, [0, .009, z], [half * 2 - .084, .01, .014], iron)
   for (const s of [-1, 1]) {
     // A rounded guard stone, scarred by wheel hubs.
     const profile = [[0, 0], [.135, 0], [.13, .05], [.105, .09], [.096, .34], [.082, .42], [.05, .475], [0, .49]]

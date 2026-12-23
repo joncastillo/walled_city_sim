@@ -44,7 +44,7 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
   rod(g, [sx + .08, sy + .11, south - .07], [sx + .08, sy + .116, south - .07], .041, blue, 16)
   rod(g, [sx + .07, sy + .03, south - .07], [sx + .12, sy + .2, south - .06], .006, seed % 2 ? '#b8443a' : '#3f7a5c', 6)
   // A thin towel over a rail on the west wall.
-  const rz = north + deep * .5, ry = floor + 1.62, rx = west + .075
+  const rz = north + deep * .5, ry = floor + 1.62, rx = west + .072
   rod(g, [rx, ry, rz - .2], [rx, ry, rz + .2], .009, brass, 8)
   for (const s of [-1, 1]) rod(g, [west, ry, rz + s * .2], [rx, ry, rz + s * .2], .008, brass, 6)
   for (const [off, long] of [[.014, .52], [-.014, .4]]) {
