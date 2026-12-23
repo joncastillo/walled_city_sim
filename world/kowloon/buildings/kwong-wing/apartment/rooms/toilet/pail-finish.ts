@@ -33,7 +33,7 @@ function pailFinish() {
       c.lineWidth = .16 + r() ** 3 * .73
       c.beginPath()
       c.moveTo(x, y)
-      c.lineTo(x + 1 + 13 * r() ** 5, y + (r() - .5) * (i < 420 ? 4 : 14))
+      c.quadraticCurveTo(x + 2, y - .7, x + 1 + 13 * r() ** 5, y + (r() - .5) * (i < 420 ? 4 : 14))
       c.stroke()
     }
     // Small abrasions where the wire turns against the pivot.
