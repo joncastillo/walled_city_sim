@@ -34,7 +34,13 @@ function plant(person: Person, side: Side, target: T.Vector3) {
   foot.quaternion.copy(level).multiply(model.getWorldQuaternion(twist))
 }
 
-export function player(person: Person, clip: Clip) {
+// The key poses a clip was made from. The clip keeps only where the hands go, so the way each elbow points is
+// read from here.
+export type Plan = { base: object, poses: Record<string, object> }
+type Poles = { poleL?: number[], poleR?: number[] }
+const low = { L: [-.45, -1, .25], R: [.45, -1, .25] }
+
+export function player(person: Person, clip: Clip, plan?: Plan) {
   const duration = clip.frames.length / clip.fps
   const row = new Array<number>(clip.frames[0].length)
   const left = new T.Vector3(), right = new T.Vector3(), foot = new T.Vector3()
@@ -49,6 +55,14 @@ export function player(person: Person, clip: Clip) {
     for (let k = 0; k < row.length; k++) row[k] = clip.frames[a][k] + (clip.frames[b][k] - clip.frames[a][k]) * s
     const beat = clip.beats[i]
     return { index: i, beat: beat.name, pose: beat.pose, t: now - beat.start, travel: beat.travel, hold: beat.hold, row }
+  }
+  const elbowL = new T.Vector3(), elbowR = new T.Vector3(), was = new T.Vector3()
+  // Eases from the last beat's elbow to this one's while the body travels between the two poses.
+  function elbow(out: T.Vector3, side: Side, now: ReturnType<typeof at>) {
+    const of = (pose: string) => ({ ...plan!.base, ...plan!.poses[pose] } as Poles)[`pole${side}`] ?? low[side]
+    const s = Math.min(1, now.t / Math.max(.01, now.travel))
+    was.fromArray(of(clip.beats[(now.index + clip.beats.length - 1) % clip.beats.length].pose)).normalize()
+    return out.fromArray(of(now.pose)).normalize().lerp(was, 1 - s * s * (3 - 2 * s))
   }
   // Pose the body. change may alter the hand targets (in model space) before the arms reach for them.
   function apply(time: number, change?: (now: ReturnType<typeof at>, left: T.Vector3, right: T.Vector3) => void) {
@@ -71,8 +85,8 @@ export function player(person: Person, clip: Clip) {
     // Wrists start straight each frame; a grip or the caller may turn them afterwards.
     bones.handL.quaternion.identity()
     bones.handR.quaternion.identity()
-    person.reach('L', model.localToWorld(left))
-    person.reach('R', model.localToWorld(right))
+    person.reach('L', model.localToWorld(left), plan && elbow(elbowL, 'L', now))
+    person.reach('R', model.localToWorld(right), plan && elbow(elbowR, 'R', now))
     model.updateMatrixWorld(true)
     return now
   }

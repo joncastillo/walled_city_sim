@@ -173,7 +173,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     // Where the eyes are turned, in iris texture units on top of their own small darts.
     aim,
     model, bones, curl, head: bones.chin as T.Object3D,
-    reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
+    reach: (side: Side, target: T.Vector3, elbow?: T.Vector3) => reach(bones, side, target, elbow),
     // Turn the wrist so the fingers wrap a rod lying along axis (in the world), and give the point in the world
     // the rod should pass through. Call after reach, with the matrices up to date.
     grip(side: Side, axis: T.Vector3, out: T.Vector3) {

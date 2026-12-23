@@ -1,7 +1,7 @@
 // A person in a room who goes on moving: posed just before they are drawn, so nobody out of sight costs anything.
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../people'
-import { player, type Clip } from '../people/clip'
+import { player, type Clip, type Plan } from '../people/clip'
 import { describe } from '../../../engine/entities'
 
 // Runs tick, at most once a frame, whenever any skin under g is about to be drawn.
@@ -30,7 +30,7 @@ export function onDraw(g: T.Object3D, tick: (time: number, dt: number) => void) 
 }
 
 // Faces +Z from its own origin, like figure(). tick runs at most once a frame.
-export function living(who: PersonName, clothes: Clothes, clip: Clip, y = 0) {
+export function living(who: PersonName, clothes: Clothes, clip: Clip, y = 0, plan?: Plan) {
   const g = new T.Group()
   const self = person(who, clothes), { model } = self
   model.position.y = y
@@ -39,7 +39,7 @@ export function living(who: PersonName, clothes: Clothes, clip: Clip, y = 0) {
   delete model.userData.entity
   delete model.userData.live
   describe(g, 'person', who)
-  const motion = player(self, clip)
+  const motion = player(self, clip, plan)
   const faces: T.Mesh[] = []
   model.traverse(o => {
     if ((o as T.Mesh).morphTargetDictionary) faces.push(o as T.Mesh)

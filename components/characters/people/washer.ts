@@ -5,6 +5,7 @@ import * as T from 'three'
 import { person } from '.'
 import { lookAt, player, type Clip } from './clip'
 import motion from './washer-motion.json'
+import plan from './washer-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 
@@ -75,7 +76,7 @@ export function washerWoman() {
   // The stool and cloth share her space.
   const cloth = garment()
   self.model.add(cloth.mesh, stool())
-  const clip = player(self, motion as Clip)
+  const clip = player(self, motion as Clip, plan)
   const holds = (beat: { pose: string, name: string }) => ['scrub', 'dunk', 'wring', 'shake', 'tap', 'rinse'].includes(beat.pose) || beat.name === 'pick' ||
     // Held on the way from the basin up to the tap and back down.
     beat === motion.beats[motion.beats.findIndex(x => x.name === 'pick') + 1] || beat === motion.beats[motion.beats.findIndex(x => x.name === 'rinse') + 1]
