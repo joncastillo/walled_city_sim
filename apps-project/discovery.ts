@@ -14,6 +14,9 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
   const nearby = nearbyObjects(scene, camera, mei, s => !!(s.id && narration.near(s.id)) || references(s).some(photos.has), 2.3,
     s => !!(s.id && narration.reads(s.id)))
   let delay = 0
+  // Milliseconds a frame for indexing large meshes near Mei ahead of her sight lines. Phones skip it: the
+  // indexes take memory, and there they are built only for meshes a sight line really reaches.
+  const aheadMs = matchMedia('(pointer:coarse)').matches ? 0 : 1.5
   return {
     narration, intersections: nearby.intersections,
     get open() { return photos.open },
@@ -24,6 +27,7 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
     },
     update(dt: number, busy = false) {
       narration.update(dt)
+      if (aheadMs) nearby.prepareAhead(aheadMs)
       if (busy) { photos.update([]); delay = 0; return }
       if ((delay -= dt) > 0) return
       delay = .3

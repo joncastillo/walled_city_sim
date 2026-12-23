@@ -6,6 +6,7 @@ import { docParts, subjectAt, subjectOf, type Subject } from './tag'
 // Both the camera and the walker must have a clear view in third person.
 export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object3D,
   eligible: (subject: Subject) => boolean, reach = 2.3, lettered?: (subject: Subject) => boolean, sight = 8) {
+  const feet = new T.Vector3()
   let meshes: T.Mesh[] = [], listed = -Infinity, cast = pickIndex([])
   const anchors: { mesh: T.Mesh, local: T.Vector3, key: string }[] = []
   function refresh() {
@@ -113,5 +114,10 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
     }
     return visible.sort((a,b) => a.distance - b.distance)
   }
-  return { around, intersections, pick(ray: T.Raycaster) { prepare(); return seen(ray) } }
+  // Call every frame with a few milliseconds to spare. Large meshes near the walker get their triangle index
+  // ahead of time, so the first sight line to reach one does not pause the game to build it.
+  function prepareAhead(forMs: number) {
+    cast.buildAhead(feet.setFromMatrixPosition(walker.matrixWorld), forMs)
+  }
+  return { around, intersections, prepareAhead, pick(ray: T.Raycaster) { prepare(); return seen(ray) } }
 }
