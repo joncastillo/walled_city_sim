@@ -34,17 +34,24 @@ def rail():
         tube([(x, 2.495, .24), (x, 2.52, .24)], .034, rust, 10)
         tube([(x - .02, 2.05, .24), (x + .02, 2.05, .24)], .022, rust, 10)
     r = random.Random(41)
-    work = [('shirt', 'white', .62), ('shirt', 'stripe', .6), ('dress', 'floral', .86), ('trousers', 'khaki', 0), ('shirt', 'check', .64),
-            ('dress', 'sage', .8), ('trousers', 'denim', 0), ('shirt', 'ochre', .58), ('dress', 'floralblue', .9)]
+    # Fewer pieces with more air between them, so each shows its front and not only a narrow edge.
+    work = [('shirt', 'white', .62), ('dress', 'floral', .9), ('shirt', 'check', .66), ('trousers', 'denim', .7),
+            ('dress', 'sage', .76), ('shirt', 'stripe', .56), ('dress', 'floralblue', .86)]
     for i, (kind, fabric, long) in enumerate(work):
-        x = -.64 + i * .16 + r.uniform(-.015, .015)
-        g = Garment(x, 2.05, .24, .72 + r.uniform(-.1, .1), 20 + i)
+        x = -.63 + i * .208 + r.uniform(-.014, .014)
+        # Swung towards the room's middle; the rail at the far end is mirrored (components/household/sewing).
+        g = Garment(x, 2.05, .24, -.55 + r.uniform(-.08, .09), 20 + i, full=1.3, hem=.0085)
         if kind == 'shirt':
             g.shirt(cloth(fabric), long, pocket=i % 2 == 0)
         elif kind == 'dress':
             g.dress(cloth(fabric), long)
         else:
-            g.trousers(cloth(fabric))
+            g.trousers(cloth(fabric), long)
+        if i in (1, 4):  # a ticket with the customer's name, tied at the neck
+            ticket = plain('paper-ticket', '#d9cfae', .9)
+            top, low = g.p(.02, -.075, .05), g.p(.05, -.19, .085)
+            tube([top, low], .0012, plain('cotton-string', '#8a7a58', .9), 4)
+            sheet([[g.p(.03, -.19, .085), g.p(.075, -.19, .085)], [g.p(.032, -.255, .09), g.p(.077, -.255, .09)]], ticket)
 
 
 # ---- Folded and rolled cloth ----

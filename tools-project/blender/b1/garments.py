@@ -62,8 +62,8 @@ def along(profile, v):
 
 class Garment:
     """One garment hung at (x, hook, z), turned about its hanger so a full rail shows fronts and sides."""
-    def __init__(self, x, hook, z, turn, seed, bar=None):
-        self.bar = bar
+    def __init__(self, x, hook, z, turn, seed, bar=None, full=1.0, hem=0.0):
+        self.bar, self.full, self.hem = bar, full, hem  # full deepens the body; hem is a turned band's radius
         # Soft garments drape: deeper folds, sleeves that fall and a collar that stands. 0 keeps the flat cut.
         self.soft = 0
         self.o = Vector((x, hook, z))
@@ -98,7 +98,7 @@ class Garment:
                 c, s = math.cos(a), math.sin(a)
                 # Flat as hung cloth is: nearly a slab at the shoulders, falling into deeper pleats toward the hem.
                 half = along(widths, v)
-                deep = depth * (.35 + .65 * min(1, v * 5)) * (1 - .15 * v)
+                deep = depth * self.full * (.35 + .65 * min(1, v * 5)) * (1 - .15 * v)
                 # Pleats that wander and fork, and short slanting creases where the cloth has been handled.
                 wander = noise.noise(Vector((c * 2.2, v * 3.5, phase)))
                 fold = (math.sin(c * folds * 1.9 + phase + v * 2.2 + wander * 3) * .019 * min(1, v * 1.6) * (.6 + .8 * abs(wander))
@@ -114,7 +114,12 @@ class Garment:
                 row.append(self.p(x, y, z))
             rows.append(row)
         sheet(rows, finish, closed=True)
-        tube(rows[-1] + [rows[-1][0]], .0055, finish, 6)
+        tube(rows[-1] + [rows[-1][0]], self.hem or .0055, finish, 6)
+        if self.hem:  # the turned-up band, stood a little proud, with its line of stitching
+            for row, out in ((rows[-2], .0045), (rows[-3], .0025)):
+                middle = sum((Vector(p) for p in row), Vector()) / len(row)
+                proud = [tuple(Vector(p) + (Vector(p) - middle).normalized() * out) for p in row]
+                tube(proud + proud[:1], .0022 if out < .003 else .004, finish if out > .003 else plain('stitch', '#6d6250', .9), 5)
         return phase
 
     def sleeve(self, side, finish, shoulder, long, cuff=None):

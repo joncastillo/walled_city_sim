@@ -61,7 +61,7 @@ const same: Record<string, string[]> = {
   'room-boltshelf': ['leanbolts', 'swleanbolts', 'swboltshelf'],
   // The sewing workshop's modelled parts, each after the drawn prop it stands in for (components/household/sewing).
   'room-dresses': ['swdresses'],
-  'room-clothrail': ['swrail'],
+  'room-clothrail': ['swrail', 'swrailfar'],
   'room-spoolrack': ['swspoolrack'],
   'room-patternladder': ['swpatternladder'],
   'room-awning': ['swawning'],
