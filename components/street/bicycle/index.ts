@@ -88,6 +88,19 @@ export function bicycle(color: string, stepThrough: boolean) {
   rod(g, [.45, .84, 0], [.458, .84, 0], .029, '#e8e2c4', 14)
   rod(g, [.356, .817, 0], [.385, .84, 0], .007, steel, 6)
   rod(g, [-.862, .43, 0], [-.878, .428, 0], .024, '#9a2a20', 10)
+  // The things an owner adds: a ring lock round the rear rim and a cleaning rag knotted to the carrier.
+  const lock = new T.Mesh(new T.TorusGeometry(.055, .008, 6, 16, Math.PI * 1.6), steel)
+  lock.position.set(-.43, .625, 0)
+  lock.rotation.set(0, Math.PI / 2, 2.2)
+  g.add(lock)
+  box(g, [-.425, .66, .05], [.035, .06, .025], rubber)
+  const rag = new T.Mesh(new T.PlaneGeometry(.085, .17, 3, 5), new T.MeshLambertMaterial({ color: '#8d7f6c', side: T.DoubleSide }))
+  const cloth = rag.geometry.attributes.position
+  for (let i = 0; i < cloth.count; i++) cloth.setZ(i, Math.sin(cloth.getX(i) * 90) * .012 * (.085 - cloth.getY(i)) / .17)
+  rag.geometry.computeVertexNormals()
+  rag.position.set(-.69, .63, .082)
+  g.add(rag)
+  rod(g, [-.69, .726, .078], [-.69, .705, .082], .012, '#8d7f6c', 6)
   return g
 }
 
