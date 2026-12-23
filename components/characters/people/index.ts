@@ -11,6 +11,7 @@ import mum from './mum.glb?url'
 import crowd from './crowd.glb?url'
 import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
+import { closableLids } from './lids'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
@@ -146,6 +147,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       bones.head.add(mesh)
     }
     mesh.name = part.name
+    const blink = part.morphTargetDictionary?.blink
+    const skinned = mesh.material as T.MeshPhysicalMaterial
+    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink)
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
       mesh.morphTargetInfluences = part.morphTargetInfluences!.map(() => 0)
