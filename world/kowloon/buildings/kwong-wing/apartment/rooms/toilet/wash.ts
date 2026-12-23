@@ -137,20 +137,21 @@ export function floorPan(g: T.Group) {
   base.lineTo(-.27, .26)
   base.closePath()
   const hole = new T.Path()
-  hole.absellipse(.09, 0, .078, .052, 0, Math.PI * 2, true)
+  hole.absellipse(.015, 0, .185, .098, 0, Math.PI * 2, true)
   base.holes.push(hole)
   const slab = new T.ExtrudeGeometry(base, {
-    depth: .006, bevelSize: .004, bevelThickness: .004, bevelSegments: 3,
+    depth: .02, bevelSize: .004, bevelThickness: .004, bevelSegments: 3,
   })
   slab.rotateX(-Math.PI / 2)
   const plate = new T.Mesh(slab, shell)
   plate.name = 'Ceramic base'
   plate.position.y = .004
   g.add(plate)
-  const pan = turned(g, 'Squat pan', [0, .014, 0], [
+  const deck = .028
+  const pan = turned(g, 'Squat pan', [0, deck, 0], [
     [.225, 0], [.222, .017], [.215, .024], [.203, .026], [.191, .024], [.177, .019],
-    [.146, .014], [.105, .009], [.074, .006], [.065, .003], [.064, .001],
-  ], shell, 36)
+    [.153, .008], [.134, 0], [.105, -.008], [.074, -.012], [.064, -.016],
+  ], shell, 64)
   const p = pan.geometry.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i)
@@ -158,24 +159,24 @@ export function floorPan(g: T.Group) {
     p.setXYZ(i, x + shift, p.getY(i), z * (.52 + .096 * Math.sin(17 * x)))
   }
   pan.geometry.computeVertexNormals()
-  const throat = turned(g, 'Dry trap', [0, .014, 0], [
-    [.064, .001], [.059, -.006], [.05, -.012], [.04, -.0135], [0, -.0135],
-  ], new T.MeshLambertMaterial({ vertexColors: true }), 36)
+  const throat = turned(g, 'Dry trap', [0, deck, 0], [
+    [.064, -.016], [.059, -.021], [.05, -.025], [.04, -.027], [0, -.027],
+  ], new T.MeshLambertMaterial({ vertexColors: true }), 64)
   const vertices = throat.geometry.attributes.position
   const colors = new T.BufferAttribute(new Float32Array(vertices.count * 3), 3)
   for (let i = 0; i < vertices.count; i++) {
     const x = vertices.getX(i), z = vertices.getZ(i)
     vertices.setXYZ(i, x + .116 * .78, vertices.getY(i), z * (.52 + .096 * Math.sin(17 * x)))
-    const value = .006 + .14 * Math.max(0, (vertices.getY(i) + .012) / .013) ** 2
+    const value = .006 + .14 * Math.max(0, (vertices.getY(i) + .025) / .009) ** 2
     colors.setXYZ(i, value, value * .85, value * .64)
   }
   throat.geometry.setAttribute('color', colors)
   throat.geometry.computeVertexNormals()
   for (const side of [-1, 1]) {
     const z = side * .196
-    soft(g, 'Raised footrest', [0, .021, z], [.432, .014, .126], .006, shell)
+    soft(g, 'Raised footrest', [0, deck + .007, z], [.432, .014, .126], .006, shell)
     for (let i = -5; i <= 5; i++)
-      soft(g, 'Anti-slip ridge', [i * .035, .03, z], [.011, .004, .093], .002, shell)
+      soft(g, 'Anti-slip ridge', [i * .035, deck + .016, z], [.011, .004, .093], .002, shell)
   }
   glazePan(g)
 }

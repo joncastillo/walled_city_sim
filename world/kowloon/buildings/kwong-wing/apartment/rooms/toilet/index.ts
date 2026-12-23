@@ -37,7 +37,7 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     span(west, west + .012, north, side - .03, y, y + 1.6, lining)
     span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, lining)
     // U15: a raised pan, ribbed foot rests and two high vent grilles.
-    const plinth = n === 1 ? .023 : .072
+    const plinth = n === 1 ? .009 : .072
     span(west + .2, west + .75, north + .17, north + .73, y, y + plinth, tiles)
     const pan = new T.Group()
     if (n === 1) floorPan(pan)
