@@ -8,7 +8,7 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { bareBlock } from '../../../../components/architecture/bare-block'
 import { steelDoor } from '../../../../components/architecture/steel-door'
 import { cabinetHardware, cabinetStand } from '../../../../components/electrical/street-cabinet'
-import { coupling, flange, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
+import { coupling, flange, saddle, stopcock, pipeBand, servicePaint } from '../../../../components/plumbing/pipe-fittings'
 import { paper } from '../../../../components/signs/notice'
 import { box,random,rod,wire } from '../../../../engine/objects'
 
@@ -144,23 +144,39 @@ export function servicePassage(g:T.Group) {
     g.add(tag(sheet, warning ? 'poster-cabinet-ratbait' : 'poster-cabinet-private'))
   }
   const bundle = g.children.length
+  // Angle iron brackets: a horizontal arm, a stay under it, both bolted to a wall plate.
+  const stay=servicePaint('#57493a',.08)
   for (const z of [westRecess.end-.09,westRecess.door+.55,westRecess.door-.55,-10.53]) {
-    box(g,[-.66,2.285,z],[.47,.038,.052],rust)
-    rod(g,[-.88,2.1,z],[-.45,2.285,z],.018,rust)
+    box(g,[-.66,2.29,z],[.47,.008,.052],stay)
+    box(g,[-.66,2.272,z-.022],[.47,.034,.008],stay)
+    rod(g,[-.88,2.1,z],[-.45,2.27,z],.012,stay)
+    box(g,[-.884,2.2,z],[.012,.26,.07],stay)
+    for (const y of [2.09,2.29]) for (const dz of [-.022,.022]) rod(g,[-.88,y,z+dz],[-.866,y,z+dz],.008,rust,6)
   }
+  // Five services, each painted by whoever laid it: fresh water, flushing water, gas and two spares.
+  const coats=['#5d7a66','#4a6684','#b08a34','#8d8f86','#8c4534']
   for(let i=0;i<5;i++){
-    const x=-.8+i*.076, y=2.343+(i%2)*.085
-    rod(g,[x,y,-10.69],[x,y,westRecess.end],.032,i%2?rust:steel,16)
+    const x=-.8+i*.076, y=2.343+(i%2)*.085, finish=servicePaint(coats[i])
+    rod(g,[x,y,-10.69],[x,y,westRecess.end],.032,finish,18)
     for (const z of [-9.85+r()*.42,-7.55+r()*.31])
       coupling(g,[x,y,Math.min(z,westRecess.end-.066)+.033],'z',.032)
     for(const z of [-10.69,westRecess.end])
-      rod(g,[x,y,z],[-.814+(i%3)*.197,2.85+.16*((i%3)%2),z],.032,steel,16)
+      rod(g,[x,y,z],[-.814+(i%3)*.197,2.85+.16*((i%3)%2),z],.032,finish,18)
     // An elbow collar at each turn up, and a clip where the pipe crosses each bracket.
     for (const z of [-10.69,westRecess.end]) coupling(g,[x,y,z],'z',.026)
     for (const z of [westRecess.end-.09,westRecess.door+.55,westRecess.door-.55,-10.53]) saddle(g,[x,y,z],'z',.032,i%2?0:Math.PI)
+    for (const z of [-10.2+i*.09,-8.72-i*.07]) pipeBand(g,[x,y,z],.032,['#d8d4c0','#d8d4c0','#d9b02e','#c9c4b0','#b83a26'][i],i%2?-1:1)
   }
   flange(g,[-.8+.076*2,2.343,-8.9],'z',.032)
+  stopcock(g,[-.8+.076*4,2.343,-9.55],'z',.032,0)
   stopcock(g,[-.8,2.343,-8.45],'z',.032,Math.PI)
+  // A brass tag wired on by the water meter man, lettered with the flat it feeds.
+  const disc=new T.Mesh(new T.PlaneGeometry(.085,.058),new T.MeshStandardMaterial({side:T.DoubleSide,metalness:.5,roughness:.4,map:canvasMap(128,88,c=>{
+    c.fillStyle='#b9974c'; c.fillRect(0,0,128,88); c.fillStyle='#231a0c'; c.textAlign='center'; c.font='bold 40px "KaiTi",serif'; c.fillText('\u4e09\u6a13 A',64,58)
+    c.beginPath(); c.arc(64,11,5,0,7); c.fill()
+  })}))
+  disc.position.set(-.496,2.262,-9.05); disc.rotation.y=Math.PI/2; g.add(disc)
+  wire(g,[[-.496,2.343,-9.05],[-.492,2.32,-9.05],[-.496,2.288,-9.05]],.0022,'#8d877a')
   // Rag and wire binding a weeping joint.
   for (let k=0;k<7;k++) wire(g,[[-.76,2.475,-9.6+k*.012],[-.724,2.428,-9.595+k*.012],[-.688,2.47,-9.6+k*.012],[-.724,2.47,-9.605+k*.012]],.006,'#8d8268')
   for (const part of g.children.slice(bundle)) tag(part, 'lane-pipe-bundle')

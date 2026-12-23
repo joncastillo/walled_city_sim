@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { aged } from '../../../materials/oxidation'
-import { box, rod, type XYZ } from '../../../engine/objects'
+import { box, random, rod, type XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // Joints, clips and valves for services, in metres. Each takes the pipe's centre, its axis and its radius.
@@ -130,4 +130,45 @@ export function hanger(o: T.Object3D, [x, y, z]: XYZ, radius: number, top: numbe
   const mark = new T.Mesh(new T.PlaneGeometry(.24, .2), stain())
   mark.rotation.x = Math.PI / 2; mark.position.set(x, top - .0015, z); g.add(mark)
   return g
+}
+
+const paints = new Map<string, T.Material>()
+// Gloss paint chipped to rust, with a little self-light so the colour survives in a shaded passage.
+export function servicePaint(base: string, lift = .07) {
+  const key = base + lift
+  if (!paints.has(key)) {
+    const r = random(Math.round(new T.Color(base).getHex() % 9973))
+    const map = canvasMap(256, 256, c => {
+      c.fillStyle = base; c.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 200; i++) { c.fillStyle = i % 2 ? 'rgba(20,18,12,.28)' : 'rgba(235,232,215,.16)'; c.beginPath(); c.ellipse(r() * 256, r() * 256, 3 + r() * 16, 2 + r() * 7, 0, 0, 7); c.fill() }
+      for (let k = 0; k < 26; k++) {
+        const x = r() * 256, y = r() * 256, big = 1.5 + r() ** 2 * 9
+        for (let i = 0; i < 26; i++) { c.fillStyle = ['#7a431f', '#4d2a14', '#9a6030'][i % 3]; c.fillRect(x + (r() - .5) * r() * big * 4, y + (r() - .5) * r() * big * 4, 1 + r() * big * .5, 1 + r() * big * .4) }
+      }
+    })
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    const made = new T.MeshStandardMaterial({ map, bumpMap: map, roughness: .42, metalness: .25, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: lift })
+    made.userData.grain = .4
+    paints.set(key, made)
+  }
+  return paints.get(key)!
+}
+
+// A painted identification band round a pipe along z, with a flow arrow facing +x and below.
+export function pipeBand(o: T.Object3D, [x, y, z]: XYZ, radius: number, color: string, way = 1) {
+  const map = canvasMap(256, 64, c => {
+    c.fillStyle = color; c.fillRect(0, 0, 256, 64)
+    c.fillStyle = '#191712'
+    // Two arrows round the band, so one shows from most places below.
+    for (const u of [32, 96, 160, 224]) {
+      c.save(); c.translate(u, 32); c.rotate(way * Math.PI / 2)
+      c.fillRect(-20, -4, 26, 8); c.beginPath(); c.moveTo(4, -13); c.lineTo(22, 0); c.lineTo(4, 13); c.fill()
+      c.restore()
+    }
+    c.fillStyle = 'rgba(70,44,20,.4)'
+    for (let i = 0; i < 180; i++) c.fillRect((i * 97) % 256, (i * 53) % 64, 2 + i % 4, 1 + i % 3)
+  })
+  const band = new T.Mesh(new T.CylinderGeometry(radius * 1.05, radius * 1.05, radius * 3.6, 20, 1, true),
+    new T.MeshStandardMaterial({ map, roughness: .5, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .05 }))
+  band.rotation.x = Math.PI / 2; band.position.set(x, y, z); o.add(band)
 }
