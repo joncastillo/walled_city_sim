@@ -264,6 +264,9 @@ function meiShelf() {
     })
     add(g, drape, checked(), [-.3, 1.83, .27]).rotation.y = .035
     add(g, cushion(.46, .15, .3, 8), plain('#d8d5ca'), [-.05, 2.02, .24]).rotation.set(.05, .3, .09)
+    // Raffia cord ties the bundle so it can be lifted down whole.
+    const raffia = solid('#b8a26a', .9)
+    for (const x of [-.62, .02]) tube(g, [[x, 1.66, -.01], [x, 1.99, .06], [x, 2.035, .27], [x, 1.99, .48], [x, 1.66, .545]], .006, raffia, .35)
   })
   return g
 }
