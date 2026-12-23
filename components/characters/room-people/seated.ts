@@ -79,7 +79,16 @@ function seamstress() {
         const stitch = along === 4 ? a.set(.075 + .08 * ease(u), 0, 0) : a.set(.085 + .008 * along + .1 * draw, .008 + .19 * draw * (1 - .12 * along), .02 * draw)
         right.lerp(stitch.add(left), work)
       }
-      if (now.beat === 'inspect') left.x -= .03 * Math.sin(held * 2) * work, right.x += .03 * Math.sin(held * 2) * work
+      if (now.beat === 'inspect') {
+        // Pull it taut, then tip it one way and the other to sight along the seam, drawing it closer in turn.
+        const taut = .035 * Math.sin(held * 2) * work, tip = .085 * Math.sin(held * 2.4) * work
+        left.x -= taut
+        right.x += taut
+        left.y += tip
+        right.y -= tip
+        left.z += .05 * Math.max(0, Math.sin(held * 2.4)) * work
+        right.z += .05 * Math.max(0, -Math.sin(held * 2.4)) * work
+      }
       if (now.beat === 'bite') right.x += .07 * ease((held - .8) / .25), right.y -= .03 * ease((held - .8) / .25)
       if (now.beat === 'rub') right.x += .035 * Math.sin(held * 4) * work, right.y += .02 * Math.cos(held * 4) * work
       if (now.beat === 'smooth') {
@@ -90,7 +99,7 @@ function seamstress() {
     })
     const beat = now.beat, sewing = beat.startsWith('sew')
     self.close('L', sewing || beat === 'inspect' || beat === 'bite' ? .7 : .15)
-    self.close('R', sewing || beat === 'bite' ? .85 : .2)
+    self.close('R', sewing || beat === 'bite' ? .85 : beat === 'inspect' ? .7 : .2)
     self.update(time, dt)
     g.updateMatrixWorld(true)
     palm('L', L)
