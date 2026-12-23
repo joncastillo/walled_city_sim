@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, random, rod } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
 import { shopFinish } from '../../../../../materials/shop-finish'
+import { oldBoards } from './lane-boards'
 import { squareTin } from '../../../../../components/props/biscuit-tin'
 
 // Cutouts goods-4 (stacked sacks, leaning slabs, tin, tube lamp) and goods-10 (red jerry can on wet tiles).
@@ -54,17 +55,7 @@ export function sacks() {
     y += h * .68
   }
   said('shop-sacks')
-  // Old boards and a zinc sheet leaning against the wall, and one laid across in front.
-  const slab = (base: string, seed: number) => {
-    const m = grime(base, '#4a3c2a', 80, seed)
-    return new T.MeshStandardMaterial({ map: m, bumpMap: m, bumpScale: 2, roughness: .9 })
-  }
-  const lean = mesh(g, new RoundedBoxGeometry(.4, .52, .03, 2, .006), slab('#9a9c96', 7), -.58, .46, -.1)
-  lean.rotation.set(-.14, .06, -.16)
-  const flat = mesh(g, new RoundedBoxGeometry(.56, .3, .04, 2, .008), slab('#a39a88', 8), -.52, .24, .14)
-  flat.rotation.set(-.55, .1, .08)
-  mesh(g, new RoundedBoxGeometry(.66, .065, .09, 2, .008), slab('#564430', 9), -.45, .09, .3).rotation.z = .09
-  mesh(g, new RoundedBoxGeometry(.3, .16, .2, 2, .008), slab('#57493a', 10), .28, .08, .24)
+  oldBoards(g)
   said('shop-old-boards')
   // The old biscuit tin, lid on, leaning on the stack.
   const tin = squareTin()
