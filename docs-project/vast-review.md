@@ -148,3 +148,4 @@ No database login: every line below still needs its score, note and image record
 | road-pavement | 74.0% | No change: flagstones with joints, gum, spills and covers; reads pale and even in full day |
 | road-pipe-rack | 80.0% | No change: angle brackets, stays and U-clips carry the pipe runs |
 | road-railing | 80.0% | No change: bars, caps and feet read well; lamp bases now stand clear of it |
+| b1-2f-stair-rail | 80.0% | crown rubbed through to primer and dark steel, chips and hand grime; no close photo of this rail; DB record pending |

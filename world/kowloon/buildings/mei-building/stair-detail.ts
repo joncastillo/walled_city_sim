@@ -15,6 +15,7 @@ import { railGrip } from '../../../../components/architecture/rail-grip'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 import { photoParts, stairFinishes } from '../../../../components/architecture/b1-parts/photo'
+import { dressUpper } from './stair-wear'
 
 const { tread, mid, turn, south } = stair
 type Point = [number, number]
@@ -31,6 +32,7 @@ function flightPart(g: T.Group, name: string, n: number) {
   const lifted = new T.Group()
   if (!b1Part(lifted, name + Math.min(n, 1))) return false
   lifted.position.y = n > 1 ? floorY(n) - floorY(1) : 0
+  dressUpper(lifted, name, n)
   g.add(lifted)
   return true
 }
