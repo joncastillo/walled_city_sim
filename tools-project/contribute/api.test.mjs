@@ -302,6 +302,28 @@ test('contributors chat, and the owner can hide a message or block a person', as
   assert.equal((await call('POST', 'chat', { token: a, body: { text: 'back' }, at: '2026-12-23T11:00:00.000Z' })).status, 403)
 })
 
+test('the game can ask how many agents are at work', async () => {
+  const { call, join } = site()
+  const count = async at => (await call('GET', 'working', { at })).data.agents
+  assert.equal(await count(), 0)
+  assert.equal((await call('POST', 'working', { body: { source: 'b1', agents: 3 } })).status, 401)
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'b1', agents: 3 } })
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'clinic', agents: 2 } })
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'b1', agents: 4 } })
+  assert.equal(await count(), 6)
+  // A contributor's agent counts for the hour after it takes a task.
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Fix a sign', brief: 'Correct the lettering on the tea shop sign.' } })
+  assert.equal((await call('POST', 'claim', { token: await join('Night_Shift'), body: { tools: ['claude'] } })).status, 200)
+  assert.equal(await count(), 7)
+  assert.equal(await count('2026-12-23T10:04:00.000Z'), 7)
+  assert.equal(await count('2026-12-23T10:06:00.000Z'), 1)
+  assert.equal(await count('2026-12-23T11:01:00.000Z'), 0)
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'clinic', agents: 2 } })
+  // Zero clears a session at once. The other session and the contributor's agent remain.
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'clinic', agents: 0 } })
+  assert.equal(await count(), 5)
+})
+
 test('ways to give are listed only when the owner has set some', async () => {
   const closed = site()
   assert.equal((await closed.call('GET', 'info')).data.give, null)

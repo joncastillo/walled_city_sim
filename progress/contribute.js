@@ -233,3 +233,7 @@ if (!$('boards').hidden) boards()
 opened()
 chat()
 call('info').then(({ give: set }) => give(set)).catch(() => {})
+call('working').then(({ agents }) => {
+  $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!' : count(agents) + ' AI agents are hard at work, building the Walled City!'
+  $('working').hidden = !(agents > 0)
+}).catch(() => {})

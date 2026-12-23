@@ -123,6 +123,7 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Accept or reject | `python tools-project/contribute/owner.py accept ID` or `reject ID` |
 | Record a gift | `python tools-project/contribute/owner.py gift "Name" 25` |
 | Hide a chat message | `python tools-project/contribute/owner.py hide MESSAGE_ID` |
+| Say how many agents a session runs | `python tools-project/contribute/owner.py working 3 --source b1-floor` |
 | Block or unblock a person | `python tools-project/contribute/owner.py block "Name"` |
 
 Treat every upload and patch as untrusted. Check a photo's rights and source

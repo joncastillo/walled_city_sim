@@ -12,7 +12,7 @@ const sha = async data => hex(await crypto.subtle.digest('SHA-256', typeof data 
 const bearer = request => (request.headers.get('authorization') || '').replace(/^Bearer /, '')
 const mime = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', patch: 'text/plain; charset=utf-8' }
 const CATEGORIES = ['bug', 'scene', 'dialog'], BASES = ['lived', 'visited', 'researched']
-const LEASE_HOURS = 6
+const LEASE_HOURS = 6, WORKING_MINUTES = 5
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // A weekly budget in tokens, or in US dollars at API prices. Zero for both means no limit.
 const budget = body => [Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), Math.max(0, Math.min(1e6, Number(body.weekly_usd) || 0))]
@@ -230,6 +230,24 @@ async function submit(request, env, who, now) {
   return pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: clean(form.get('summary'), 2000), previous: task.previous, current })
 }
 
+// How many agents are building now: contributor tasks claimed within the last hour,
+// plus the agents the owner's own sessions reported in the last few minutes.
+async function working(env, now) {
+  const recent = new Date(Date.parse(now) + (LEASE_HOURS - 1) * 36e5).toISOString()
+  const found = await env.DB.prepare("select (select count(*) from tasks where state='claimed' and lease_until>?) + (select coalesce(sum(agents),0) from working where until>?) agents").bind(recent, now).first()
+  return json({ agents: found.agents }, 200, 'public, max-age=60')
+}
+
+// An owner session says how many agents it runs. The report lapses by itself, so a session that stops is not counted for long.
+async function report(request, env, now) {
+  const body = await request.json().catch(() => ({}))
+  const source = clean(body.source, 40) || 'owner', agents = Math.max(0, Math.min(500, Math.floor(Number(body.agents) || 0)))
+  if (agents) await env.DB.prepare('insert into working(source,agents,until) values(?,?,?) on conflict(source) do update set agents=excluded.agents, until=excluded.until')
+    .bind(source, agents, new Date(Date.parse(now) + WORKING_MINUTES * 6e4).toISOString()).run()
+  else await env.DB.prepare('delete from working where source=?').bind(source).run()
+  return json({ source, agents })
+}
+
 // Hand a claimed task back, for example when the agent changed nothing.
 async function release(request, env, who) {
   const body = await request.json().catch(() => ({}))
@@ -364,6 +382,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST tasks') return owner(request, env), await addTask(request, env, now)
     if (route === 'GET info') return json({ give: give(env), google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) }, 200, 'public, max-age=300')
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
+    if (route === 'GET working') return await working(env, now)
+    if (route === 'POST working') return owner(request, env), await report(request, env, now)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)
     if (route === 'GET daily') return owner(request, env), await daily(url, env, now)
     if (route === 'GET pending') {
