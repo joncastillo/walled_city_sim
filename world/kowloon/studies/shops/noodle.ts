@@ -10,6 +10,7 @@ import { flourFloor } from '../../../../components/props/flour-bag'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { grimy, floured } from './flour-wear'
 import { weave } from '../../../../components/household/cloth'
+import { doughTrough } from '../../../../components/props/dough-trough'
 import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
 import { loadRubbish } from '../../../../components/props/rubbish'
@@ -542,9 +543,8 @@ export function noodleWorks(): Shop {
   // Where the helper works: a trough on a bench along the left wall.
   box(g, [-1.42, .76, -3.55], [.62, .06, .9], wood)
   for (const z of [-3.95, -3.15]) for (const x of [-1.68, -1.16]) box(g, [x, .37, z], [.06, .74, .06], iron)
-  box(g, [-1.42, .82, -3.55], [.52, .07, .74], iron)
-  box(g, [-1.42, .856, -3.55], [.46, .012, .68], flour())
-  heap(g, -1.42, .865, -3.55, .18, .26, .06, 500, 4)
+  const trough = place(g, doughTrough({ wood, flour: flour() }), -1.42, .79, -3.55)
+  trough.name = 'dough trough'
 
   said('shop-dough-trough')
   // A rack of slatted trays along the left wall, noodles coiled in nests to dry.
