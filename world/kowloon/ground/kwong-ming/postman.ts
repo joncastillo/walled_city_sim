@@ -13,7 +13,7 @@ import { paper } from '../../../../components/signs/notice'
 import { box,random,rod,wire } from '../../../../engine/objects'
 
 function cabinetFinish(width:number,height:number,seed:number) {
-  const pixelsPerMetre=256
+  const pixelsPerMetre=512
   const columns=Math.round(width*pixelsPerMetre)
   const rows=Math.round(height*pixelsPerMetre)
   const grain=random(seed)
@@ -46,9 +46,12 @@ function cabinetFinish(width:number,height:number,seed:number) {
         const seam=13*Math.exp(-Math.min(edge,bottom)/.016)
         const variation=21*(clouds-.5)+12*(streak-.5)+5*grit-seam
         const offset=(row*columns+col)*4
-        paint.data[offset]=80+variation+oxide*(34+35*(chips-.5))
-        paint.data[offset+1]=98+variation-oxide*40
-        paint.data[offset+2]=112+variation-oxide*72
+        // Rust runs from deep brown to tawny, pitted; a thin pale edge is where the paint has lifted.
+        const pit=sample(260*x,240*bottom)-.5
+        const lifted=oxide>.05&&oxide<.35?26:0
+        paint.data[offset]=80+variation+lifted+oxide*(10+40*(chips-.5)+70*pit)
+        paint.data[offset+1]=98+variation+lifted-oxide*(46-44*pit)
+        paint.data[offset+2]=112+variation+lifted-oxide*(78-26*pit)
         paint.data[offset+3]=255
         const sheen=(151+72*clouds+24*streak)*(1-.83*oxide)+oxide*(chips-.5)*44
         response[offset]=sheen
@@ -68,6 +71,8 @@ function cabinetFinish(width:number,height:number,seed:number) {
   for(const texture of [map,relief]) texture.wrapS=texture.wrapT=T.ClampToEdgeWrapping
   return new T.MeshPhongMaterial({
     map,bumpMap:relief,bumpScale:.002,specularMap:relief,specular:0x505050,shininess:30,
+    // The recess takes so little light that the door and carcass went black.
+    emissive:0xffffff,emissiveMap:map,emissiveIntensity:.11,
   })
 }
 
