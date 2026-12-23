@@ -95,7 +95,7 @@ function sign() {
 }
 
 // A small step-through motorbike of the period, facing +X with its origin on the ground.
-function motorbike(color: string) {
+export function motorbike(color: string) {
   const g = new T.Group()
   const paint = new T.MeshStandardMaterial({ color, roughness: .35, metalness: .3 })
   const rubber = new T.MeshStandardMaterial({ color: '#161616', roughness: .9 })

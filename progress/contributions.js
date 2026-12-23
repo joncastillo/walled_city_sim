@@ -4,7 +4,8 @@ import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
 import { FACES, portrait, square, stored } from './portrait.js'
 
-const say = text => { $('status').textContent = text }
+// Messages show at the top of the page, and inside the settings card while it is open.
+const say = text => { $('status').textContent = $('settings-status').textContent = text }
 const dollars = usd => 'US$' + Number(usd).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const STATES = { pending: ['Waiting for review', 'text-amber'], accepted: ['Accepted', 'text-ivory'], rejected: ['Not used', 'text-muted'] }
 const PERIODS = [['day', 'Today'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']]
@@ -19,21 +20,25 @@ function picture(label, value) {
   return figure
 }
 
+// One line for each thing sent. A click opens it to show the details and pictures.
 function card(item) {
-  const box = make('article', 'rounded border border-line p-4'), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
+  const box = Object.assign(make('details', 'rounded border border-line'), { id: 'sent-' + item.id }), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
   const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? ', faces anonymized' : ''),
     note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
-  const head = make('h3', 'flex flex-wrap items-baseline gap-x-3 text-amber', item.at.slice(0, 10) + ' - ' + what)
-  head.append(make('span', 'text-sm ' + tone, state))
-  box.append(head)
-  if (item.kind === 'token') box.append(make('p', 'mt-1 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
-  if (item.text) box.append(make('p', 'whitespace-pre-wrap break-words', item.text))
+  const head = make('summary', 'cursor-pointer px-4 py-3 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
+  head.append(make('span', 'ml-3 text-sm ' + tone, state))
+  if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' tokens'))
+  const body = make('div', 'border-t border-line p-4')
+  if (item.kind === 'token') body.append(make('p', 'mt-0 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
+  if (item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
   const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
   if (shots.length) {
     const grid = make('div', 'mt-3 grid gap-3 sm:grid-cols-3')
     grid.append(...shots.map(pair => picture(...pair)))
-    box.append(grid)
+    body.append(grid)
   }
+  if (!body.children.length) body.append(make('p', 'mt-0 text-sm text-muted', 'Nothing more to show.'))
+  box.append(head, body)
   return box
 }
 
@@ -68,7 +73,9 @@ function draw(data) {
   for (const day of data.days) row($('days'), [day.day, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
   if (!data.days.length) row($('days'), ['No tokens yet. Start with the steps on the Ways to help page.'])
 
-  $('work').replaceChildren(...data.work.map(card))
+  // A line the person opened stays open when the page reads its data again.
+  const opened = new Set([...$('work').children].filter(box => box.open).map(box => box.id))
+  $('work').replaceChildren(...data.work.map(item => Object.assign(card(item), { open: opened.has('sent-' + item.id) })))
   if (!data.work.length) $('work').append(make('p', '', 'Nothing sent yet.'))
 
   const has = data.hardware
@@ -83,9 +90,16 @@ async function load() {
   $('signin').hidden = Boolean(data)
   $('mine').hidden = !data
   if (data) draw(data)
+  // A link that ends in #settings opens the card once.
+  if (data && location.hash === '#settings') {
+    history.replaceState(null, '', location.pathname)
+    $('settings').showModal()
+  }
   else if (!afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
 }
 
+$('open-settings').onclick = () => { say(''); $('settings').showModal() }
+$('close-settings').onclick = () => $('settings').close()
 $('profile').onsubmit = async event => {
   event.preventDefault()
   try {

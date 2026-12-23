@@ -9,6 +9,7 @@ import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
 import { laneFloorAt } from './ground'
 import { traffic } from '../ground/tung-tau-tsuen/shops/traffic'
+import { road as roadPlan } from './road-plan'
 import { walkGrids, type Grid } from './collision'
 import { lots } from './lots'
 import { alleyBMetres, crossLane, fromPlan, type Plan } from './plan'
@@ -82,7 +83,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   scene.add(girl.model)
   const objects = discovery(scene, camera, girl.model)
   // Cars and a double-decker pass along the road. Mei waits for them before stepping out (G64).
-  const road = traffic(scene, tier === 'low', { x: 0, z: 0 }, [-12.6, -8.2], true)
+  const road = traffic(scene, tier === 'low', { x: 0, z: 0 }, [roadPlan.lanes[2], roadPlan.lanes[1]], true)
   const boom = cameraBoom((x, z) => openAt(x, z, .05, pos.y))
   const behind = new T.Vector3()
   let ground = pos.y

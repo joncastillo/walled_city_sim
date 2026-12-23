@@ -36,6 +36,7 @@ import { openShop } from '../shops/shared/open-shop'
 import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
 import { bayRoom } from './road-grime'
+import { road, shopBays } from './road-plan'
 import { foldGate } from '../ground/kwong-ming/fold-gate'
 import { conditionFor } from '../condition'
 import { windowAircons } from '../../../components/household/window-aircon'
@@ -92,6 +93,9 @@ function inside(p: Plan, poly: Plan[]) {
 }
 
 // Blotches of black and green mould with brown water streaks, drawn once and shared.
+// The gated openings on the road, as built: middle of the opening on the wall, its width, the way it faces.
+export const roadBays: { x: number, z: number, w: number, yaw: number, nx: number, nz: number }[] = []
+
 export function mouldTextures() {
   return [11, 29, 47].map(seed => {
     const r = random(seed), c = document.createElement('canvas')
@@ -208,6 +212,8 @@ export function northBlock(fittings: Promise<void>[]) {
       if (shopHere) { /* the shop builds its own front */ } else if (street) {
         const w = Math.min(L - .8, 3.4)
         const [x, z] = at(0, .03)
+        // Noted for the shop fronts dressed onto the road bays (road-shops.ts).
+        { const [ox, oz] = at(0, 1); roadBays.push({ x, z, w, yaw, nx: ox - at(0, 0)[0], nz: oz - at(0, 0)[1] }) }
         soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
         const [sx, sz] = at(0, .08)
         soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)
@@ -215,7 +221,9 @@ export function northBlock(fittings: Promise<void>[]) {
           // A pleated steel gate pushed sideways along a head rail with a cut band along the top (study-4, study-14), and a
           // bare tube hung over the door, mostly dark (city2, study-1).
           const gate = new T.Group()
-          foldGate(gate, -1, 0, 2.4, w - .1, .3 + r() * .45, ['#5f6c64', '#6b6a5a', '#56605f', '#6a5f52'][(li + id) % 4])
+          // A bay that trades onto the pavement has its gate pushed right back.
+          const pushed = .3 + r() * .45
+          foldGate(gate, -1, 0, 2.4, w - .1, shopBays.some(sx => Math.abs(sx - x) < 1) && Math.abs(z) < 3 ? 1 : pushed, ['#5f6c64', '#6b6a5a', '#56605f', '#6a5f52'][(li + id) % 4])
           const [gx, gz] = at(0, .16 - 1.43) // in front of the lit room, so the pleats show
           gate.position.set(gx, 0, gz)
           gate.rotation.y = yaw + Math.PI / 2
@@ -730,7 +738,7 @@ export function northBlock(fittings: Promise<void>[]) {
   const asphalt = paintedAsphalt(), slabs = paintedPaving()
   asphalt.color.set('#8a8a86')
   slabs.color.set('#8b877f')
-  box(root, [0, -.11, -9.4], [300, .14, 14], asphalt)
+  box(root, [0, -.11, (road.kerb + road.farKerb) / 2 + .1], [300, .14, road.kerb - road.farKerb + .2], asphalt)
   box(root, [0, .02, -.7], [300, .14, 3.8], slabs)
   return root
 }
