@@ -13,6 +13,7 @@ import { roofMast } from '../../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../../components/architecture/pigeon-loft'
 import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
+import { stairLeaves } from './stair-litter'
 import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts } from '../../../../components/architecture/b1-parts/photo'
 import { furnishCorner } from './corners'
@@ -339,6 +340,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
       g.add(flightLitter(95 + n, entry, low, rise, inner.north, n === 2 || n === 3))
+      if (n <= 1) g.add(stairLeaves(n, entry))
       // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
       const blocks = g.children.length
       for (let i = 0; n > 1 && i < 8; i++) {
