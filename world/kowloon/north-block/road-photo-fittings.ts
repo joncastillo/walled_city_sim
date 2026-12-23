@@ -105,6 +105,19 @@ function washing(low: boolean) {
       }
     }
   }
+  // Wooden pegs on the top edge of each garment, and the iron ring at the sill that each pole is seated in.
+  const pegs = new T.InstancedMesh(new T.BoxGeometry(.022, .075, .018), tone('#c9a86a', .8, 2), cloth.length / 9)
+  for (let i = 0, n = 0; i < cloth.length; i += 18) for (const k of [.16, .84])
+    pegs.setMatrixAt(n++, m.makeTranslation(cloth[i] + (cloth[i + 3] - cloth[i]) * k, cloth[i + 1], cloth[i + 2] + (cloth[i + 5] - cloth[i + 2]) * k))
+  const rings = new T.InstancedMesh(new T.TorusGeometry(.04, .011, 5, 10), tone('#4a3f34', .6, 2), poles.length)
+  const centre = new T.Vector3(), axis = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3()
+  poles.forEach((p, i) => {
+    p.decompose(centre, turn, size)
+    axis.set(0, 1, 0).applyQuaternion(turn)
+    centre.addScaledVector(axis, -size.y / 2 + .05)
+    rings.setMatrixAt(i, m.compose(centre, turn.setFromUnitVectors(new T.Vector3(0, 0, 1), axis), one))
+  })
+  g.add(pegs, rings)
   const bamboo = new T.InstancedMesh(new T.CylinderGeometry(.016, .02, 1, 6), tone('#b89a5a', .7, 2), poles.length)
   poles.forEach((p, i) => bamboo.setMatrixAt(i, p))
   bamboo.name = 'estate-washing-poles'
