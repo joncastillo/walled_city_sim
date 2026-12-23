@@ -51,3 +51,4 @@ No database login: every line below still needs its score, note and image record
 | shop-chart-brushing | 78.0% | Placeholder icon grid replaced with six painted brushing steps |
 | shop-chart-tooth | 80.0% | Placeholder icon grid replaced with a labelled tooth section |
 | shop-chart-hygiene | 78.0% | Placeholder icon grid replaced with a painted hygiene poster |
+| shop-dentist-calendar | 80.0% | Wrong weekday fixed: now Friday 10 March 1989, matching Wah Sing |
