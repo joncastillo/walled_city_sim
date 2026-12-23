@@ -54,6 +54,7 @@ import { worn } from '../../../../materials/surfaces'
 import { northEdge, southEdge } from '../../survey/map'
 import { paving } from '../../../../materials/wet'
 import { noodleShop } from '../../shops/noodle'
+import { crateDetail } from './crate-detail'
 import { repairShift } from './plan'
 import { repairStall } from '../../shops/repair'
 import { westCrate } from './plan'
@@ -251,6 +252,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
       }
     }
   }
+  crateDetail(shell, westCrate, .68)
   for (const part of shell.children.slice(firstCrate)) tag(part, 'lane-crates')
   const firstScrap = shell.children.length
   // Measured spots where the paving lies below laneHeight, so a scrap there would hang above it.
