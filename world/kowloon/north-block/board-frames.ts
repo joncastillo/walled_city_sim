@@ -13,6 +13,7 @@ export const fitted = new Set<string>([
   'nb-sign-6tall',
   'nb-sign-7flat',
   'nb-sign-7tall',
+  'nb-sign-8tall',
 ])
 
 // Moulded frames, screw heads, rain hoods and straps for the road boards. One group holds them all so that they
