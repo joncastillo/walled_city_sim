@@ -38,6 +38,9 @@ pause and let you choose whether to try again.
 
 ## How the scene takes shape
 
+We based most of the scene on a limited set of reference photos. Fictional
+elements fill gaps in the available references.
+
 [Reconstructing Kowloon Walled City](docs/reconstruction/) follows the
 work from a resident's street plan to a walkable building. Explore the
 [map and cutaways](docs/reconstruction/kwong-wing/),
