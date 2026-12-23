@@ -58,3 +58,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-packets | 76.0% | Window plant given stalks; tooth powder box reads well |
 | shop-dentist-papers | 70.0% | Verified, no change: crumpled wrapping on the casts; smooth and plain up close |
 | shop-dentist-casts | 76.0% | Verified, no change: heaped jaw casts read well; green tones look uniform |
+| shop-false-teeth-card | 78.0% | Verified, no change: mould cards stand in the window with readable print |
