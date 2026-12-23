@@ -92,14 +92,15 @@ function doorColumn(o: T.Group) {
       ;[...text].forEach((t, i) => ink(c, t, x + (r() - .5) * size * .24, y - size * .35 + i * step + (r() - .5) * size * .2, size * (.82 + r() * .34), r, 'rgba(24,18,22,.9)', size > 60 ? 2 : .6, .13, .7 + r() * .3))
     }
     // Brushed twice, a finger apart, so the strokes stand as heavy as P24's.
-    for (const dx of [0, 4]) column('\u{5149}\u{660e}\u{8857}13\u{865f}', 96 + dx, 176, 140, 116)
+    for (const dx of [0, 4]) column('\u{5149}\u{660e}\u{8857}13\u{865f}', 90 + dx, 106, 100, 118)
     column('\u{5167}\u{9032}\u{8d70}\u{5eca}\u{8f49}\u{5de6}', 190, 130, 56, 62)
     column('\u{6536}\u{6578}\u{8acb}\u{6309}\u{9418}', 196, 490, 30, 34)
     column('\u{4e09}\u{6a13}\u{674e}\u{5b85}\u{7531}\u{6b64}\u{4e0a}', 222, 90, 24, 29)
     for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(104,98,90,.75)'; c.fillRect(r() * 256, r() * 760, 2 + r() * 14, 2 + r() * 6) }
     for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(92 + r() * 110, 700 + r() * 30, 4 + r() * 8, 0, 7); c.fill() }
   })
-  sheet(o, map, .34, 1.01, 0, 0, .006)
+  // A little of its own light: the recess is too deep in shade to read the number otherwise.
+  sheet(o, map, .34, 1.01, 0, 0, .006, .045)
   for (const x of [-.192, .192]) box(o, [x, 0, .018], [.045, 1.05, .036], '#232033')
   rod(o, [-.155, .52, .02], [-.16, -.52, .02], .007, '#17161a')
   for (const y of [.3, -.22]) box(o, [-.158, y, .024], [.034, .018, .022], '#77766c')
