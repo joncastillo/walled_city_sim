@@ -7,6 +7,7 @@ import { living } from './live'
 import { steel } from './things'
 import type { Clip } from '../people/clip'
 import sew from './sew-motion.json'
+import sewPlan from './sew-plan.json'
 import wait from './wait-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
@@ -35,7 +36,7 @@ export function rod(radius: number, material: T.Material) {
 }
 
 function seamstress() {
-  const { g, self, motion, run } = living('clerk', { top: '#c4885a' }, sew as Clip)
+  const { g, self, motion, run } = living('clerk', { top: '#c4885a' }, sew as Clip, 0, sewPlan)
   // The piece being hemmed: a sheet hung from its held edge, the rest of it lying on the bench.
   const geometry = new T.PlaneGeometry(1, 1, 12, 12)
   // Rewritten every frame, so the batcher must leave it alone.
