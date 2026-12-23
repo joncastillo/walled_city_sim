@@ -391,18 +391,25 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       pose.nod += .14 * crow
     },
   })
+  // His hand to his own cheek, the fingers up.
+  const cheek: Spot = () => bones.head.localToWorld(v(-.092, -.06, -.11))
   act('admire his work in the mirror', 'home', 5.5, [
-    [1.3, { turn: -.4, look: -.55, nod: .02, lean: .02, tilt: .15, hip: .05, smile: .7, brows: .45,
+    // Lifts the set from underneath to see how it falls.
+    [1.1, { turn: -.4, look: -.55, nod: .02, lean: .02, tilt: .15, hip: .05, smile: .7, brows: .45,
       R: own(.24, 1.12, -.24), turnR: mine('R', [-.4, .4, -.8], [-1, .3, .3]), L: scalp(.7, .25, .08), turnL: onHair('L', .7, .25, -.5), gripL: .2 }],
-    [2.1, {}],
-    [2.8, { ...heart, look: -.7, tilt: -.2, hip: -.055, brows: .7, smile: .85 }],
-    [3.6, { tilt: -.14 }],
-    [4.3, { L: scalp(.7, .25, .07), turnL: onHair('L', .7, .25, -.5), gripL: .2, tilt: .1, hip: .05 }],
+    [1.6, {}],
+    // Delighted: a hand to his cheek, the comb held up and out, all his weight on one hip.
+    [2.25, { L: cheek, turnL: mine('L', [.25, .95, .1], [1, -.25, .1]), R: own(.34, 1.16, -.2), turnR: mine('R', [.6, .55, -.55], [-.5, .8, -.2]), look: -.6, turn: -.2, tilt: -.36, hip: -.09, lean: .04, brows: .9, smile: 1, gasp: .5 }],
+    [2.65, { gasp: 0 }],
+    // Presents it to her, both arms thrown open.
+    [3.65, { L: own(-.38, 1.24, -.32), turnL: mine('L', [-.55, .1, -.8], [.1, .95, .2]), R: own(.44, 1.38, -.22), turnR: mine('R', [.5, .75, -.4], [-.5, .1, -.85]), turn: -.45, look: -.3, tilt: .3, hip: .09, lean: .08, nod: .1, brows: .7 }],
+    [3.95, {}],
+    [4.7, { ...heart, look: -.7, tilt: -.2, hip: -.055, smile: .85, turn: -.25, lean: 0, nod: -.05, R: own(.24, 1.08, -.24), turnR: ready.turnR }],
   ], {
     wave(t, pose, w) {
-      // A pleased little nod, then a pat to lift the hair.
-      pose.nod += .09 * Math.sin(t * 5.5) * w * ease(1 - Math.abs(t - 3.5) / .8)
-      shake('L', pose, 0, .012 * Math.max(0, Math.sin((t - 1.6) * 6)) * w * ease(1 - Math.abs(t - 2.4) / 1), 0)
+      // Pats to lift the hair, and a pleased little nod at the end.
+      pose.nod += .09 * Math.sin(t * 7) * w * ease(1 - Math.abs(t - 4.8) / .6)
+      shake('L', pose, 0, .02 * Math.max(0, Math.sin((t - .8) * 9)) * w * ease(1 - Math.abs(t - 1.35) / .5), 0)
     },
   })
   // 3. Round behind the chair to trim the hair at the nape.
