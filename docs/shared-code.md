@@ -39,6 +39,17 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Set quality and reduce graphics memory use | [quality.ts](../engine/quality.ts), [phone-textures.ts](../engine/phone-textures.ts) and [mobile-lights.ts](../engine/mobile-lights.ts) |
 | Diagnose a graphics crash | [crash-log.ts](../engine/crash-log.ts) |
 
+## Street and shop fittings
+
+| To do this | Use |
+| --- | --- |
+| Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
+| Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| Fit out a shop: counter, rear wall and terrazzo floor | [shop-counter](../components/retail/shop-counter/index.ts) and [shop-recess](../components/architecture/shop-recess/index.ts) |
+| Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
+| Put a tin store room or a television aerial on a roof | [tin-shed](../components/architecture/tin-shed/index.ts) and [yagi-aerial](../components/electrical/yagi-aerial/index.ts) |
+| Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
+
 ## Tools to run
 
 [Run one stage](00_WORKFLOW_how_to_run.txt) or [configure the workers](SETTINGS_how_to_configure.txt).
