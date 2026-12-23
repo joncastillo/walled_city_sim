@@ -34,3 +34,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dried-squid | 73.0% | Verified, no change: pillowed packets on a line; thin seen edge-on |
 | shop-prawn-crackers | 73.0% | Verified, no change: pillowed packets; the strip crosses the poster and fan from here |
 | shop-preserved-plum | 74.0% | Verified, no change: printed packets hang evenly on the line |
+| shop-roast-peanuts | 74.0% | Verified, no change: printed packets hang evenly on the line |
