@@ -33,7 +33,7 @@ function nameStack() {
       for (let s = 0; s < 9; s++) { c.fillStyle = 'rgba(70,62,50,' + (.05 + (s * 7 + i * 3) % 5 * .025) + ')'; c.fillRect((s * 37 + i * 19) % 124, 0, 3, 30 + (s * 53 + i * 11) % 80) }
       c.fillStyle = 'rgba(120,70,40,.35)'; c.fillRect(0, 56, 9, 12)
       c.strokeStyle = '#3a3a38'; c.lineWidth = 5; c.strokeRect(2, 2, 124, 124)
-      c.fillStyle = '#17171a'; c.font = '700 90px "SignBrushEstate", "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+      c.fillStyle = '#17171a'; c.font = '500 86px "SignBrushEstate", "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
       c.fillText(sign, 64, 68)
     }) })
     const y = first + (5 - i) * side + side / 2
@@ -41,6 +41,9 @@ function nameStack() {
     const board = k.box(face, 0, y, -.3, .025, side - .02, side - .02)
     board.name = 'square-' + i
     k.box(steel, 0, y, -.05, .02, .03, .1)
+    // Tied back to the shop front: a flat strap from the post to the wall behind each square.
+    k.box(steel, 0, y + side * .4, .17, .025, .018, .34)
+    k.box(steel, 0, y + side * .4, .34, .07, .05, .012)
   }
   return g
 }
@@ -202,7 +205,8 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
     left.push(name + ' near x ' + x)
     return false
   }
-  stand(nameStack(), 'road-dentist-name-stack', 24.8, road.kerb + .5, .06, .3)
+  // Tight to the buildings, as in P06.
+  stand(nameStack(), 'road-dentist-name-stack', 24.8, -.42, .06, .3)
   // Railings: three lengths on the city kerb west of the junction signals and three under the estate. Each length is
   // its own object so the run follows the road's turn. The gaps the stand rule leaves are where people cross.
   for (let i = 0; i < (low ? 2 : 3); i++) {
