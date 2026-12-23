@@ -419,9 +419,10 @@ function light(m: T.MeshStandardMaterial) {
     m.emissive.set('#777777')
   } else {
     m.emissive.set('#ff3f66').multiplyScalar(rose[m.name] ?? .14)
-    if (!m.map) m.emissive.multiply(m.color)
+    // A library surface's picture only shades the part's own colour, so the glow takes the colour, not the picture.
+    if (!m.map || m.userData.textured) m.emissive.multiply(m.color)
   }
-  m.emissiveMap = m.map
+  m.emissiveMap = m.userData.textured ? null : m.map
 }
 // A part modelled by tools-project/blender/b1/brothel2f.py. The code shape stands in until the parts have loaded.
 const modelled = (name: string, draw: () => T.Object3D = () => new T.Group(), rosy = true) => () => {

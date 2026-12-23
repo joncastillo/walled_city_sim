@@ -43,8 +43,8 @@ export async function loadB1Parts() {
         const map = (o.material as T.MeshStandardMaterial).map
         if (part.name === 'clinic-door' && map) map.anisotropy = 8
       })
-      // The acupuncturist's parts were exported with plain colours.
-      if (part.name.startsWith('acu-')) texturise(part)
+      // The acupuncturist's and the brothel's parts were exported with plain colours.
+      if (/^(acu|br)-/.test(part.name)) texturise(part)
       parts.set(part.name, part)
     }
   }
