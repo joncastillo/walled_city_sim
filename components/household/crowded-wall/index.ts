@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint, random } from '../../../engine/objects'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { bagShape } from '../hung-bags'
 
 // The back wall of a home as the section drawings (P60, P65) fill it: shelves of stacked things up under the ceiling,
 // pans, brushes, bags and clothes on nails below, then a lower shelf. Metres, origin on the floor at the wall, back
@@ -24,7 +26,18 @@ export function group(parts: Parts) {
 }
 export const block = (w: number, h: number, d: number) => new T.BoxGeometry(w, h, d)
 export const tube = (r: number, h: number, sides = 10, foot = r) => new T.CylinderGeometry(r, foot, h, sides)
-const ball = (w: number, h: number, d: number) => new T.SphereGeometry(.5, 10, 7).scale(w, h, d)
+const ball = (w: number, h: number, d: number) => new T.SphereGeometry(.5, 14, 10).scale(w, h, d)
+// Cloth, boxes and rolls with soft corners.
+const soft = (w: number, h: number, d: number, r = .012) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, h * .45))
+// A turned pot or jar standing with its foot at y 0: belly, shoulder, neck and rolled lip.
+const turned = (r: number, h: number) => new T.LatheGeometry([[0, 0], [r * .72, 0], [r, h * .18], [r * .98, h * .62], [r * .62, h * .84], [r * .6, h * .92], [r * .72, h * .95], [r * .7, h], [0, h]].map(([x, y]) => new T.Vector2(x, y)), 16)
+// A shirt as it hangs: shoulders, short sleeves and a slightly flared body, hung from y 0.
+function shirtShape(lean: number) {
+  const s = new T.Shape()
+  const points = [[-.035, 0], [-.11, -.025], [-.175, -.115], [-.13, -.15], [-.095, -.105], [-.092, -.22], [-.108, -.375], [-.02, -.365], [.05, -.38], [.104, -.37], [.09, -.22], [.095, -.105], [.13, -.15], [.175, -.115], [.11, -.025], [.035, 0], [0, -.028]]
+  points.forEach(([x, y], i) => i ? s.lineTo(x + lean * y, y) : s.moveTo(x, y))
+  return new T.ExtrudeGeometry(s, { depth: .02, bevelThickness: .009, bevelSize: .007, bevelSegments: 2 })
+}
 
 // shirt, when given, takes the place of the boxed shirt on its nail at (x, y).
 export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all', shirt?: (x: number, y: number) => void) {
@@ -37,16 +50,24 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
 
   // What stands on a shelf, from x and no wider than w.
   const stands: ((x: number, y: number) => void)[] = [
-    (x, y) => { for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) at(colour(), block(.19 - r() * .03, .036, .17), x, y + .02 + i * .038, .11) },
+    (x, y) => { for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) at(colour(), soft(.19 - r() * .03, .036, .17), x + (r() - .5) * .012, y + .02 + i * .037, .11) },
     (x, y) => { for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) at(i % 2 ? enamel : cream, tube(.075, .03, 12, .045), x, y + .016 + i * .028, .11) },
-    (x, y) => { const c = colour(); at(c, tube(.055, .17), x - .055, y + .085, .1); at(tin, tube(.057, .02), x - .055, y + .178, .1); at(colour(), tube(.045, .12), x + .065, y + .06, .1) },
-    (x, y) => { const c = any(['#7c3f30', '#4d6470', '#8a7448']); at(c, block(.22, .13, .17), x, y + .065, .11); for (const s of [-.06, .06]) at(cream, block(.022, .134, .174), x + s, y + .065, .11) },
-    (x, y) => { at(enamel, tube(.085, .11, 14), x, y + .055, .11); at(dark, tube(.09, .016, 14), x, y + .118, .11); at(dark, ball(.035, .03, .035), x, y + .14, .11) },
-    (x, y) => { at(colour(), tube(.062, .21, 12), x, y + .063, .11, Math.PI / 2); at(colour(), tube(.05, .19, 12), x + .005, y + .165, .11, Math.PI / 2) },
+    (x, y) => { const c = colour(); at(c, tube(.055, .17, 18), x - .055, y + .085, .1); at(cream, tube(.0562, .07, 18), x - .055, y + .08, .1)
+      for (const h of [.008, .165]) at(tin, new T.TorusGeometry(.055, .004, 6, 18).rotateX(Math.PI / 2), x - .055, y + h, .1)
+      at(tin, tube(.052, .012, 18), x - .055, y + .176, .1); at(colour(), turned(.05, .13), x + .065, y, .1) },
+    (x, y) => { const c = any(['#7c3f30', '#4d6470', '#8a7448']); at(c, soft(.22, .13, .17), x, y + .065, .11); for (const s of [-.06, .06]) at(cream, soft(.022, .134, .174, .008), x + s, y + .065, .11); at(dark, block(.06, .012, .006), x, y + .095, .197) },
+    (x, y) => { at(enamel, turned(.088, .12), x, y, .11); at(dark, new T.TorusGeometry(.064, .004, 6, 20).rotateX(Math.PI / 2), x, y + .12, .11); at(enamel, ball(.12, .035, .12), x, y + .12, .11); at(dark, ball(.03, .026, .03), x, y + .145, .11)
+      for (const s of [-1, 1]) at(dark, new T.TorusGeometry(.018, .005, 6, 10), x + s * .092, y + .08, .11) },
+    (x, y) => { for (const [rad, long, dx, up] of [[.062, .21, 0, .063], [.05, .19, .005, .165]]) { at(colour(), tube(rad, long, 18), x + dx, y + up, .11, Math.PI / 2)
+      for (const s of [-.055, .055]) at(dark, new T.TorusGeometry(rad, .0045, 5, 18).rotateY(Math.PI / 2), x + dx + s, y + up, .11) } },
   ]
   function shelf(x0: number, x1: number, y: number, full = .94) {
-    at(wood, block(x1 - x0, .028, .22), (x0 + x1) / 2, y, .11)
-    for (const x of [x0 + .05, x1 - .05]) at(dark, block(.018, .15, .02), x, y - .07, .02)
+    at(wood, soft(x1 - x0, .028, .22, .006), (x0 + x1) / 2, y, .11)
+    at(dark, block(x1 - x0 - .02, .012, .008), (x0 + x1) / 2, y - .02, .212)
+    for (const x of [x0 + .05, x1 - .05]) {
+      at(dark, block(.018, .16, .012), x, y - .09, .008); at(dark, block(.018, .012, .18), x, y - .022, .095)
+      at(dark, block(.014, .012, .2).rotateX(.78), x, y - .088, .078) // the strut
+    }
     for (let x = x0 + .13; x < x1 - .1; x += .245) if (r() < full) any(stands)(x + (r() - .5) * .02, y + .016)
   }
 
@@ -57,14 +78,14 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
     // Ladle and spatula.
     (x, y) => { for (const [dx, long] of [[-.05, .26], [.05, .21]]) { at(steel, block(.012, long, .012), x + dx, y - long / 2, .045); at(steel, ball(.062, .08, .03), x + dx, y - long - .03, .045) } },
     // Two tied bags.
-    (x, y) => { for (const dx of [-.055, .06]) { const low = .16 + r() * .08; cord(x + dx, y, low); at(colour(), ball(.095, .17, .09), x + dx, y - low - .07, .06); at(dark, ball(.03, .03, .03), x + dx, y - low + .02, .06) } },
+    (x, y) => { for (const dx of [-.055, .06]) { const low = .16 + r() * .08; const c = colour(); cord(x + dx, y, low); at(c, bagShape(r() * 6).scale(.052, .09, .045), x + dx, y - low - .072, .06); at(c, ball(.026, .024, .026), x + dx, y - low + .018, .06) } },
     // A shirt on a hanger.
     (x, y) => { const c = colour()
       if (shirt) return shirt(x, y)
       at(wood, block(.24, .016, .016), x, y - .06, .06); cord(x, y, .06)
-      at(c, block(.19, .34, .035), x, y - .24, .06)
-      for (const s of [-1, 1]) at(c, block(.07, .2, .03), x + s * .12, y - .16, .06, s * .45)
-      at(cream, block(.07, .03, .04), x, y - .075, .062) },
+      at(c, shirtShape((r() - .5) * .08), x, y - .06, .05)
+      at(cream, block(.012, .2, .004), x, y - .19, .081)
+      for (const s of [-1, 1]) at(cream, block(.05, .018, .008), x + s * .026, y - .08, .08, -s * .5) },
     // A straw hat.
     (x, y) => { at(straw, new T.CylinderGeometry(.135, .135, .018, 18).rotateX(Math.PI / 2), x, y - .16, .035); at(straw, ball(.14, .14, .09), x, y - .16, .06); at(dark, new T.TorusGeometry(.068, .007, 5, 18), x, y - .16, .07) },
     // A framed picture. No clocks here: a home with several panels would show one on each.
@@ -80,8 +101,8 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
   at(dark, block(width, .045, .07), 0, 2.4, .035)
   for (let x = left + .14; x < right - .1; x += .27) {
     const k = r()
-    if (k < .35) at(colour(), tube(.045, .2), x, 2.46, .08, Math.PI / 2)
-    else if (k < .65) at(colour(), block(.2, .055, .13), x, 2.45, .07)
+    if (k < .35) { at(colour(), tube(.045, .2, 16), x, 2.46, .08, Math.PI / 2); for (const s of [-.06, .06]) at(dark, new T.TorusGeometry(.046, .004, 5, 16).rotateY(Math.PI / 2), x + s, 2.46, .08) }
+    else if (k < .65) { at(colour(), soft(.2, .055, .13), x, 2.45, .07); at(cream, block(.012, .058, .134), x + .03, 2.45, .07) }
     else if (k < .85) at(enamel, tube(.05, .07, 10, .035), x, 2.455, .07)
     else { cord(x, 2.38, .06); at(tin, tube(.035, .06), x, 2.29, .045) }
   }
