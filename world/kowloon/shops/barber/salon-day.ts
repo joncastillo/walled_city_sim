@@ -607,9 +607,20 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   })
   // 5. Put the comb in his pocket, fetch the broom and sweep the cuttings behind the chair.
   const pocket = { R: own(.17, .86, -.08), turnR: mine('R', [-.2, -1, -.1], [-1, .2, 0]), nod: -.25 }
-  act('pocket the comb', 'home', 2.4, [
-    [1.1, pocket],
-    [1.25, { holdR: null }],
+  // Not just put away: a flick of it up beside his face, the other hand on his chest and his hip out, then tucked
+  // into the pocket and given two little pats.
+  const aloft = { ...heart, R: own(.29, 1.45, -.24), turnR: mine('R', [.25, .95, -.2], [-.8, .2, -.55]), hip: -.09, tilt: -.32, turn: -.14, lean: .04, nod: .06, smile: .85, brows: .7 }
+  const patted = { ...pocket, hip: .08, tilt: .16, smile: .5 }
+  act('pocket the comb', 'home', 3.4, [
+    [.65, aloft],
+    [.95, { ...aloft, R: own(.34, 1.38, -.34), turnR: mine('R', [.55, .25, -.8], [-.4, -.85, -.55]) }],
+    [1.15, aloft],
+    [2.05, patted],
+    [2.2, { holdR: null }],
+    [2.4, { ...patted, R: own(.23, .88, -.13) }],
+    [2.58, patted],
+    [2.76, { ...patted, R: own(.23, .88, -.13) }],
+    [2.9, patted],
   ])
   walk('broom', 'read')
   // He turns his left shoulder in, or that hand stops short of the handle.
