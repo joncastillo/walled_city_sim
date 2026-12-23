@@ -4,6 +4,7 @@ import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
+import { carton as carton_ } from '../../../../../components/props/carton'
 import { canvasMap } from '../../../../../materials/canvas-map'
 
 function crate(g: T.Group, x: number, y: number, z: number, angle: number) {
@@ -55,9 +56,9 @@ export function delivery(g: T.Group, west: number, north: number) {
     carton.position.set(i*.026,h,0)
     carton.rotation.y = i*.062
     cart.add(tag(carton, 'shop-cartons'))
-    box(carton,[0,.16,0],[.58,.32,.419],i?'#b39560':'#a68150')
-    box(carton,[0,.321,0],[.577,.002,.051],'#c3a776')
-    for (const x of [-.203,.203]) box(carton,[x,.161,0],[.012,.324,.422],'#dfd4aa')
-    box(carton,[.04,.182,-.211],[.17,.083,.002],new T.MeshLambertMaterial({map:label}))
+    carton.add(carton_(.58,.32,.419,i ? 5 : 12,{tone:i?2:0,mark:i?3:2}))
+    // Tied round both ways with flat cord, as goods are for the walk in.
+    for (const x of [-.17,.17]) wire(carton,[[x,.012,-.214],[x,.305,-.215],[x,.336,-.19],[x,.34,0],[x,.336,.19],[x,.305,.215],[x,.012,.214]],.004,'#cdbb8a')
+    box(carton,[.185,.262,-.217],[.13,.064,.002],new T.MeshLambertMaterial({map:label}))
   }
 }
