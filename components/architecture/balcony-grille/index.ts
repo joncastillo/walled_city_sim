@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
+import { shelf } from './shelf'
 import { pots } from './pots'
 import { hood } from './hood'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -96,12 +97,10 @@ export function balconyGrille(o: T.Object3D, { seed = 8, squash = 1 } = {}) {
   at(0, 196, 14, 338, dark, -.17, .03)
   for (let py = 210; py < 338; py += 26) at(0, py, 14, py + 3, green, -.14, .03)
   // Pot shelf on its wire rack.
-  for (let px = 80; px <= 444; px += 9) rod(o, [X(px), Y(322), 0], [X(px), Y(318), .3], .006, dark, 4)
-  for (const [py, z] of [[318, .3], [338, .32], [290, .3]]) rod(o, [X(78), Y(py), z], [X(445), Y(py), z], .016, dark, 6)
-  for (let px = 80; px <= 444; px += 26) rod(o, [X(px), Y(290), .3], [X(px), Y(340), .32], .008, dark, 4)
+  shelf(o, X(78), X(445), Y(318), .76)
   // White enamel pots on the left of the rack, the planted ones to the right.
   pots(o, ([[108, 24, '#d6d4cc'], [140, 36, '#d6d4cc'], [172, 22, '#c9c5b6'], [244, 46, '#c48884'], [290, 46, '#b87872'], [362, 26, '#3a6a48'], [388, 46, '#cc8a8a']] as const)
-    .map(([px, w, tone]) => [X(px + w / 2), Y(318) + .015, .3, w / 215, w > 30 ? .32 : .2, tone]), squash)
+    .map(([px, w, tone]) => [X(px + w / 2), Y(318) + .015, .42, w / 215, w > 30 ? .32 : .2, tone]), squash)
   // A red basin, a long hose and the slanting line that crosses the whole front.
   const basin = new T.Mesh(new T.CylinderGeometry(.28, .2, .16, 18), flat('#c02a22', .5)); basin.position.set(X(520), Y(448), -.15); o.add(basin)
   o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[440, 270], [430, 330], [400, 420], [385, 430]].map(([px, py]) => new T.Vector3(X(px), Y(py), -.1))), 24, .022, 6), flat('#a83a30', .6)))

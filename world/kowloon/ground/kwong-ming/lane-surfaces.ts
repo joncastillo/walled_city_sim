@@ -176,7 +176,7 @@ function balconyGrilles(o: T.Group) {
     const id = kind === 'PlaneGeometry' ? 'lane-balcony-washing'
       : mesh.name === 'hood' ? 'lane-balcony-hood'
         : mesh.name === 'pots' ? 'lane-balcony-pots'
-          : z > .1 && y > 1.1 && y <= 1.4 && x < .4 ? 'lane-balcony-shelf' : ''
+          : mesh.name === 'shelf' ? 'lane-balcony-shelf' : ''
     if (id) tag(mesh, id)
   }
 }
