@@ -14,6 +14,7 @@ import { lampPost } from '../../../../../components/street/lamp-post'
 import { kerb } from '../../../../../components/street/kerb'
 import { laneDash } from '../../../../../components/street/kerb/lane-line'
 import { taxi } from '../../../../../components/vehicles/taxi'
+import { slatCrate } from '../../../../../components/props/slat-crate'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
   distantStreet(g)
@@ -142,7 +143,10 @@ function streetStalls(g: T.Group, metal: T.Material) {
       }
     }
     for (const part of g.children.slice(goods)) tag(part, i % 2 ? 'road-stall-bottles' : 'road-stall-produce')
-    tag(box(g, [x - 0.31, 0.14, z + 0.065], [0.41, 0.28, 0.43], i % 2 ? '#675944' : '#5e6854'), 'road-stall-crate')
+    const crate = slatCrate(.41, .28, .43, i + 1)
+    crate.position.set(x - 0.31, 0, z + 0.065)
+    crate.rotation.y = (r() - .5) * .3
+    g.add(tag(crate, 'road-stall-crate'))
   }
 }
 
