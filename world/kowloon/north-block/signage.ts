@@ -183,6 +183,23 @@ function byHand(x: CanvasRenderingContext2D, text: string, size: number, r: () =
   x.globalAlpha = 1
 }
 
+// Runs that hang from the foot of a painted stroke, thinning on the way down to a bead where the paint stopped.
+const dripping = new Set([0])
+function drips(x: CanvasRenderingContext2D, colour: string, r: () => number) {
+  const paint = x.getImageData(0, 0, 512, 256).data
+  x.fillStyle = colour
+  for (let k = 0, run = 0; k < 40 && run < 7; k++) {
+    const px = 36 + r() * 184
+    let foot = 108
+    while (foot > 30 && paint[(Math.floor(foot * 2) * 512 + Math.floor(px * 2)) * 4 + 3] < 180) foot--
+    if (foot <= 30) continue
+    run++
+    const wide = 1 + r() * 1.3, long = 7 + r() ** 2 * 30
+    x.beginPath(); x.moveTo(px - wide, foot - 2); x.lineTo(px + wide, foot - 2); x.lineTo(px + wide * .35, foot + long); x.lineTo(px - wide * .35, foot + long); x.fill()
+    x.beginPath(); x.arc(px, foot + long, wide * .75, 0, 7); x.fill()
+  }
+}
+
 function scrawl(i: number, seed: number) {
   const g = scrawls[i % scrawls.length], r = random(seed), c = document.createElement('canvas')
   c.width = 512; c.height = 256
@@ -199,7 +216,8 @@ function scrawl(i: number, seed: number) {
   x.globalAlpha = 1
   if (g.circle) { x.lineWidth = 6; x.beginPath(); x.ellipse(128, 64, 52, 54, 0, 0, Math.PI * 2 * .94); x.stroke() }
   // Paint runs below the strokes.
-  for (let k = 0; k < 6; k++) { const px = 40 + r() * 176; x.fillRect(px, 70 + r() * 20, 2 + r(), 12 + r() * 36) }
+  if (dripping.has(i % scrawls.length)) drips(x, g.color, r)
+  else for (let k = 0; k < 6; k++) { const px = 40 + r() * 176; x.fillRect(px, 70 + r() * 20, 2 + r(), 12 + r() * 36) }
   over[i % scrawls.length]?.(x, g.color, r)
   if (i % scrawls.length === 0) flecks(x, g.color, r)
   if (i % scrawls.length === 1) flecks(x, g.color, r)
