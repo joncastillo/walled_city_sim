@@ -2,8 +2,8 @@
 // Added after the baked light, so the baked meshes and their order stay as they are.
 // Each is placed from the bounds of the piece it belongs to, or against the surface found by a ray.
 import * as T from 'three'
-import { box, rod, paint, random, type XYZ } from '../../../../engine/objects'
-import { tradeDrafts } from '../../../../components/household/trade-drafts'
+import { box, rod, paint, random, type XYZ } from '../../engine/objects'
+import { tradeDrafts } from '../household/trade-drafts'
 
 const steel = '#66675f', iron = '#2e2b26', wood = '#5c3f29', paper = '#b9ae90', enamel = '#b8b6aa'
 const red = '#7e2c24', blue = '#3c5670', flour = '#cfc9b8', dough = '#c9bb95', rubber = '#24221f'
