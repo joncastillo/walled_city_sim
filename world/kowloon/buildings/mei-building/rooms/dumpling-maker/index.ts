@@ -23,7 +23,7 @@ export const dumplingMaker: Fitting = {
     ['tubstack', 0.28, 1.08, 'w', 0.5, 0.95],
     ['bags', 2.2, 0, 'n', 0, 0],
     ['gasbottle', 5.15, 0.3, 'n', 0, 0],
-    ['counter', 2.3, 0.28, 'n', 0.76, 0.56],
+    ['counter', 2.16, 0.28, 'n', 0.76, 0.56],
     ['basinshelf', 3.55, 0, 'n', 0, 0],
     ['kneading', 6.75, 4.4, 'e', 1.3, 1.4],
     ['trayrack', 0.35, 0, 'n', 0.75, 0.9],
