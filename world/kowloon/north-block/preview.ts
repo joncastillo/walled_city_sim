@@ -163,6 +163,10 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     } else if (kind === 'bulb') {
       part(new T.BoxGeometry(.02, .02, .24), bracket, .11, f.y + .06) // out from the wall to the bulb
       part(new T.BoxGeometry(.14, .2, .04), bracket, .0, f.y + .06) // wall plate
+      // The flex runs up the wall from the plate, held by two clips, with a loose loop where it was joined.
+      for (const [dx, dy, h] of [[.028, .42, .5], [.028, .93, .4]] as const) part(new T.CylinderGeometry(.006, .006, h, 5), bracket, dx, f.y + dy)
+      part(new T.TorusGeometry(.045, .006, 4, 14), bracket, .035, f.y + .69)
+      for (const dy of [.3, .98]) part(new T.BoxGeometry(.02, .016, .04), bracket, .02, f.y + dy)
       part(new T.ConeGeometry(.11, .07, 12, 1, true), bracket, .22, f.y + .075) // tin shade
       part(new T.CylinderGeometry(.022, .022, .05, 8), bracket, .22, f.y + .045) // holder
       part(new T.SphereGeometry(.04, 8, 6), glow('#fff0c8'), .22, f.y)
