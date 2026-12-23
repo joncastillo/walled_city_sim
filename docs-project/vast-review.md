@@ -97,3 +97,4 @@ No database login: every line below still needs its score, note and image record
 | shop-cold-door | 75.0% | Framed steel door on the side wall, clear of the range and hung pork |
 | shop-drum-oven | 70.0% | Hooped drums with lids, grips and stoking hatches; dark and low in detail |
 | shop-gas-cylinders | 80.0% | Turned bottles with foot ring, shoulder, guard collar and valve |
+| shop-water-drum | 80.0% | Open hooped blue drum with water in it |
