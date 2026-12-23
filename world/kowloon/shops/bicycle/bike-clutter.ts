@@ -124,7 +124,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   old.rotation.set(.12, Math.PI / 2, 0, 'YXZ') // Turned first, then leaned sideways: the wheels stay on the floor.
   g.add(old)
   said('bicycle')
-  for (const [x, z, w, d, h, turn] of [[-.7, 1.9, .4, .5, .3, .2], [-.72, 2.5, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [1.0, 3.3, .4, .4, .45, .4]] as const)
+  for (const [x, z, w, d, h, turn] of [[-.7, 1.9, .4, .5, .3, .2], [-.72, 2.5, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [.58, 3.36, .36, .36, .45, .4]] as const)
     box(g, [x, h / 2, z], [w, h, d], '#9b8260').rotation.y = turn
   said('shop-bike-cartons')
   for (const [x, z] of [[-.3, 1.45], [-.1, 3.1], [.65, 1.85], [.95, 2.2]] as const) {

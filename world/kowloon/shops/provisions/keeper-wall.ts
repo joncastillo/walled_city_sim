@@ -11,11 +11,12 @@ import { iceChest } from './ice-chest'
 
 // The wall behind the keeper follows a store photographed by Greg Girard.
 export function keeperWall(g: T.Group) {
-  const shelves = plankShelf(2.55, [
+  // It stops short of the side shelves in the corner.
+  const shelves = plankShelf(2.1, [
     { y: 1.24, kind: 'flat', stack: 4 }, { y: 1.52, kind: 'tins', stack: 2 },
     { y: 1.83, kind: 'boxes', stack: 3 }, { y: 2.12, kind: 'paper', stack: 2 },
   ], .21, 4)
-  shelves.position.set(5.08, 0, 2.438)
+  shelves.position.set(4.63, 0, 2.438)
   shelves.rotation.y = Math.PI
   const said = sections(g)
   g.add(shelves)
