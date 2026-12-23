@@ -343,6 +343,12 @@ function ironFrames(o: T.Group) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
   }
+  // Sockets join the lengths and iron saddles hold the risers to the wall.
+  for (const x of [-.5, -.2, -.06]) for (const y of [1.02, 1.7, 2.3]) {
+    rod(o, [x, y - .028, .152], [x, y + .028, .152], .04, '#232b36', 12)
+    box(o, [x, y + .08, .135], [.11, .024, .06], '#3a302a')
+    for (const s of [-1, 1]) box(o, [x + s * .045, y + .08, .168], [.012, .012, .008], '#8a847a')
+  }
   // Loose cable loops hang in the gaps and trail down the wall.
   for (let i = 0; i < 30; i++) {
     const x = -.66 + r() * 1.3, y = 2.34 + r() * .5, z = .12 + r() * .2, drop = .08 + r() * r() * .5, span = (r() - .5) * .5
