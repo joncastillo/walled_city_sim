@@ -394,6 +394,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     people.maker.who.bones.head.rotation.x -= .22 * (during(t, 14.4, 14.9, .25) + during(t, 17.7, 18.2, .25))
     // He rolls his head under the wrist, against the way it goes.
     people.maker.who.bones.head.rotation.y += (-.3 + .6 * ease((t - 10.6) / .7)) * during(t, 10.3, 11.6, .3)
+    // Resting with hands on hips, the maker eases a stiff back: arches and looks up, then rolls it over to each side.
+    const rest = during(t, 42.7, 45.1, .45), roll = Math.sin((t - 42.9) * 3.4)
+    const body = people.maker.who.bones
+    body.torso.rotation.x += .3 * rest * Math.cos((t - 42.9) * 3.4)
+    body.torso.rotation.z += .24 * rest * roll
+    body.hips.position.x -= .06 * rest * roll
+    body.head.rotation.x += .3 * rest * Math.max(0, Math.cos((t - 42.9) * 3.4))
+    body.head.rotation.z += .24 * rest * roll
     // A wide smile out from behind the cartons.
     const beam = during(t, 36.6, 39.8, .5)
     faces[1]({ smile: beam, brows: .7 * beam, gasp: 0 })
