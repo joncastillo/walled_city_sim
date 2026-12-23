@@ -4,6 +4,7 @@ import { artWash } from '../../../../../materials/art-wash'
 import { box, rod, wire, random } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { aged } from '../../../../../materials/oxidation'
+import { riserWet, sillThings, yardThings } from './court-details'
 import { road } from './plan'
 import { decal } from './roadwork'
 import { canvasMap } from '../../../../../materials/surfaces'
@@ -25,7 +26,7 @@ export function serviceCourt(g:T.Group) {
   about(g, 'road-court-floor', () => { box(g,[-23.4,-.072,13.19],[12.36,.111,26.38],yard)
   for (const x of [-27.86,-19.24])
     box(g,[x,.027,12.58],[1.21,.082,25.16],cement)
-  courtFloor(g,iron,cement) })
+  courtFloor(g,iron,cement); yardThings(g) })
   about(g, 'road-court-side-windows', () => { const q=random(1409); for(const z of [1.58,4.67]) {
     rod(g,[west-.09,0,z+1.24],[west-.09,17.38,z+1.24],.066,iron)
     for(let y=.9;y<17;y+=2.72) box(g,[west-.05,y,z+1.24],[.1,.07,.2],iron)
@@ -62,7 +63,7 @@ export function serviceCourt(g:T.Group) {
       box(g,[x-w/2+1+k*2,h-1.32,z+d/2],[1.46,1.3,.08],'#242826')
     shedFittings(g,x,z,w,d,h,rusted,patched,sheds,junk)
   } })
-  about(g, 'road-court-pipes', () => { for(const z of [3,11,18]) courtRiser(g,z,rusted,patched) })
+  about(g, 'road-court-pipes', () => { for(const z of [3,11,18]) courtRiser(g,z,rusted,patched); for(const z of [3,11,18]) riserWet(g,z) })
 }
 
 // One kitchen or bedroom window on the court: timber casements, then whatever the household added.
@@ -86,6 +87,7 @@ function backWindow(g:T.Group,x:number,y:number,z:number,r:()=>number,q:()=>numb
   box(g,[x,y+.755,z+.045],[2.27,.075,.13],cement)
   for(const s of [-1,1]) box(g,[x+s*1.105,y,z+.035],[.07,1.5,.1],cement)
   box(g,[x,y-.77,z+.04],[2.29,.083,.38],cement)
+  sillThings(g,x,y,z)
   // Damp streaks fall from both ends of the sill.
   for(const s of [-1,1]) box(g,[x+s*(.95+q()*.1),y-1.05-q()*.2,z-.066],[.06+q()*.07,.55+q()*.4,.004],'#34352e')
   const pick=q()
@@ -218,6 +220,12 @@ function shedFittings(g:T.Group,x:number,z:number,w:number,d:number,h:number,iro
       if(Math.abs(u-door)>.82) box(face,[u,high/2,.006],[.57,high,.008],'#57554a')
     }
   }
+  // An old tyre and a flattened carton weigh the roof down.
+  const tyre=new T.Mesh(new T.TorusGeometry(.24,.07,8,20),new T.MeshLambertMaterial({color:'#1d1c1a'}))
+  tyre.rotation.x=Math.PI/2
+  tyre.position.set(x-w*.22,h+.15,z+d*.3)
+  g.add(tyre)
+  box(g,[x+w*.18,h+.1,z-d*.32],[Math.min(.9,w*.5),.04,.7],'#9a7a4c').rotation.y=.4
   // Coping bricks, a galvanised tank on bearers and a few things put up out of the way.
   for(const s of [-1,1]) {
     box(g,[x+s*(w/2-.07),h+.16,z],[.14,.2,d-.28],cement)
