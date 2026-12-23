@@ -1,6 +1,7 @@
-import { about } from '../../../../../engine/tag'
+import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, glow } from '../../../../../engine/objects'
+import { weatherFace, type Sill } from './weathered-face'
 import { passageRiser } from './riser'
 import { passageLedge } from './ledge'
 import { gateHalfWidth as half } from '../shops/plan'
@@ -17,6 +18,13 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
     about(g, 'road-passage-upper-walls', () => { box(g, [x+s*.08, 2.6+height/2, -length/2], [.16, height, length], wall)
     // Rooms behind this wall show above the lower shops when seen from the road.
     box(g, [x+s*1.83, 3.2+height/2, -length/2], [3.34, height-1.24, length-.03], wall) })
+    const age = new T.Group(), sills: Sill[] = []
+    age.position.set(x, 0, -length/2)
+    age.rotation.y = -s * Math.PI/2
+    for (let i=0; i<count; i++) for (let floor=0; floor<storeys; floor++)
+      sills.push({ u: s*(-(i+.5)*width+length/2), y: 3.36+floor*2.7, width: 1.36 })
+    weatherFace(age, length, height+2.6, 2.7, sills, run*10+s+1)
+    g.add(tag(age, 'road-passage-upper-walls'))
     for (let i=0; i<count; i++) {
       const z = -(i+.5)*width
       about(g, 'road-passage-ledge', () => { const lip = .23 + ((run+i+s)%3)*.11

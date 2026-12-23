@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { tag } from '../../../../../engine/tag'
 import { box, glow, random, rod, wire } from '../../../../../engine/objects'
+import { weatherFace, type Sill } from './weathered-face'
 import { crossbar } from './crossbar'
 import { approachLots, centerAt, firstTurn, lastTurn, points } from './plan'
 
@@ -47,6 +48,7 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
       face.position.set(x,0,z)
       face.rotation.y = Math.atan2(-dz,dx) + (dz*across > 0 ? Math.PI : 0)
       const count = Math.ceil(length/3.65), span = length/count
+      const sills: Sill[] = []
       for (let j=0; j<count; j++) {
         const u = (j+.5)*span-length/2
         const w = Math.min(span-.32, .85+r()*.72)
@@ -56,6 +58,7 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
           for (let y=.25; y<2; y+=.24) box(face,[u,y,.052],[w,.018,.016],dark)
         }
         for (let y=3.84; y<lot.height-.8; y+=2.74) {
+          sills.push({ u, y: y-.66, width: w })
           box(face,[u,y,.025],[w,1.18,.05],r() < .13 ? dim : dark)
           box(face,[u,y-.63,.09],[w+.11,.08,.18],metal)
           if (y < 10) box(face,[u,y,.06],[.04,1.18,.024],metal)
@@ -64,6 +67,9 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
       const drain = .11-length/2
       rod(face,[drain,.04,.065],[drain,lot.height,.065],.052,metal,7)
       for (const part of face.children) tag(part,'road-passage-windows')
+      const age = new T.Group()
+      weatherFace(age, length, lot.height, 2.74, sills, index * 50 + i)
+      for (const part of [...age.children]) face.add(tag(part, 'road-passage-upper-walls'))
       shell.add(face)
     }
   }
