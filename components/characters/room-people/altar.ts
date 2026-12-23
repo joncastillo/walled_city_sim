@@ -63,6 +63,47 @@ function palmsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones'
   }
 }
 
+// Stand both hands up flat against each other: fingers up and a little forward, thumbs towards the chest. The
+// clip brings the palms to one point, so the arms reach again until the wrists sit just below and beside it.
+function prayingHands(self: ReturnType<typeof living>['self']) {
+  const { bones, model, curl } = self
+  const basis = (finger: T.Vector3, palm: T.Vector3) => new T.Quaternion().setFromRotationMatrix(
+    new T.Matrix4().makeBasis(finger, palm, new T.Vector3().crossVectors(finger, palm)))
+  const local = {} as Record<'L' | 'R', T.Quaternion>
+  for (const side of ['L', 'R'] as const) {
+    // Fingers fold towards the palm, which gives its direction.
+    const finger = bones[`grip${side}`].position.clone().normalize()
+    local[side] = basis(finger, new T.Vector3().crossVectors(curl[side], finger).normalize()).invert()
+  }
+  const want = new T.Vector3(), wrist = new T.Vector3(), aim = new T.Vector3(), turn = new T.Quaternion(), parent = new T.Quaternion()
+  const fingers = new T.Vector3(0, .9, -.44).normalize()
+  return (targets: Record<'L' | 'R', T.Vector3>, weight: number) => {
+    for (const side of ['L', 'R'] as const) {
+      const out = side === 'L' ? -1 : 1, hand = bones[`hand${side}`], free = bones[`arm${side}`].quaternion.clone()
+      const fore = bones[`elbow${side}`].quaternion.clone()
+      want.copy(targets[side])
+      want.x = out * .014
+      want.y -= .045
+      aim.copy(want)
+      for (let pass = 0; pass < 3; pass++) {
+        self.reach(side, model.localToWorld(wrist.copy(aim)))
+        model.updateMatrixWorld(true)
+        aim.add(want).sub(model.worldToLocal(hand.getWorldPosition(wrist)))
+      }
+      bones[`arm${side}`].quaternion.slerp(free, 1 - weight)
+      bones[`elbow${side}`].quaternion.slerp(fore, 1 - weight)
+      model.updateMatrixWorld(true)
+      model.getWorldQuaternion(turn).multiply(basis(fingers, aim.set(-out, 0, 0).projectOnPlane(fingers).normalize())).multiply(local[side])
+      hand.parent!.getWorldQuaternion(parent).invert()
+      hand.quaternion.slerp(parent.multiply(turn), weight)
+    }
+    model.updateMatrixWorld(true)
+  }
+}
+
+// Whether the palms are together in a beat of the prayer.
+const together = (beat: string) => beat !== 'look' && beat !== 'rest' && !beat.startsWith('bow')
+
 function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
   return () => {
     const { g, self, motion, run } = living(who, { top }, clip)
@@ -72,6 +113,8 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
     const haze = sticks && fumes()
     if (sticks) g.add(sticks, haze!.mesh)
     const palm = palmsOf(g, bones), L = new T.Vector3(), R = new T.Vector3()
+    const pray = prayingHands(self), targets = { L: new T.Vector3(), R: new T.Vector3() }
+    const beats = clip.beats, fingers = new T.Vector3()
     run((clock, dt) => {
       const time = clock + late
       const now = motion.apply(time, (now, left, right) => {
@@ -85,6 +128,8 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
         if (!sticks && now.beat.startsWith('bow')) for (const hand of [left, right]) hand.y -= .07 * ease((t - now.travel * .6) / .5)
         // Swaying a little on the knees while the words are said.
         if (now.beat === 'up' || now.beat === 'up2' || now.beat === 'pray') for (const hand of [left, right]) hand.y += .022 * Math.sin(held * (2.3 + late)) * work
+        targets.L.copy(left)
+        targets.R.copy(right)
       })
       const beat = now.beat, t = now.t
       bones.torso.rotateX(.022 * Math.sin(time * 1.5 + late * 7))
@@ -93,7 +138,10 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
       const floor = !sticks && beat.startsWith('bow') ? ease((t - now.travel * .6) / .5) : 0
       const lap = beat === 'rest' || beat === 'look' ? ease(t / now.travel) : 0
       for (const side of ['L', 'R'] as const) bones[`hand${side}`].rotation.set(.95 * floor - .55 * lap, (side === 'L' ? -1.45 : 1.45) * floor, 0, 'XYZ')
-      const joined = beat !== 'look' && beat !== 'rest' && !beat.startsWith('bow')
+      const joined = together(beat), before = together(beats[(now.index + beats.length - 1) % beats.length].pose)
+      const s = ease(t / now.travel)
+      const flat = (before ? 1 - s : 0) + (joined ? s : 0)
+      if (flat > 0) pray(targets, flat)
       self.close('L', joined ? .06 : .12)
       self.close('R', joined ? .06 : .12)
       self.update(time, dt, beat === 'look' ? .7 * ease(t / 1.4) : 0)
@@ -101,6 +149,9 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
         g.updateMatrixWorld(true)
         palm('L', L)
         palm('R', R)
+        // Joined hands stand upright, so the sticks go between the knuckles.
+        for (const [side, out] of [['L', L], ['R', R]] as const)
+          out.lerp(g.worldToLocal(bones[`grip${side}`].getWorldPosition(fingers)), flat)
         // Between both palms while praying; in the right hand alone when the left goes to the knee.
         const alone = beat === 'look' ? ease(t / .6) : beat === 'rest' ? 1 : beat === 'pray' ? 1 - ease(t / .8) : 0
         sticks.position.lerpVectors(L, R, .5 + .5 * alone)
