@@ -982,6 +982,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       hand(bones, 'R', model.localToWorld(v(.27 + .04 * flap, 1.24, -.34)), mine('R', [.2 + .35 * flap, .35, -.9], [-.2, -1, -.3])(), .5)
       arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - dismay))
     }
+    // Coming round the chair he cannot walk with idle scissors: up by his shoulder they go, snipping at the air.
+    const brandish = beat.name === 'walk home to behind' ? ease((t - .2) / .5) * ease((1.75 - t) / .55) : 0
+    if (brandish > 0) {
+      const arm = [bones.armR, bones.elbowR, bones.handR], swung = arm.map(b => b.quaternion.clone())
+      bones.head.rotation.z += .2 * brandish
+      model.updateMatrixWorld(true)
+      hand(bones, 'R', model.localToWorld(v(.21, 1.32 + .02 * Math.sin(t * 7), -.29)), mine('R', [.2, .95, -.2], [-.7, 0, -.7])(), .6)
+      arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - brandish))
+    }
     model.updateMatrixWorld(true)
     fingers('R', pose.gripR, toolR)
     fingers('L', pose.gripL, toolL)
@@ -1004,7 +1013,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       held.spray.quaternion.copy(palm.getWorldQuaternion(new T.Quaternion()).invert())
         .multiply(new T.Quaternion().setFromAxisAngle(v(0, 1, 0), level))
     }
-    for (const blade of held.scissors.children) blade.rotation.z = Math.sign(blade.rotation.z || 1) * (.04 + (beat.name === 'trim the nape' ? 1.5 * Math.max(0, pose.gripR - .4) : 0))
+    for (const blade of held.scissors.children) blade.rotation.z = Math.sign(blade.rotation.z || 1) * (.04 + (beat.name === 'trim the nape' ? 1.5 * Math.max(0, pose.gripR - .4) : brandish * .5 * Math.max(0, Math.sin(t * 13))))
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
     wound.visible = i > windBeat || i === windBeat && t >= 5.9
     const puff = held.spray.getObjectByName('puff') as T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
