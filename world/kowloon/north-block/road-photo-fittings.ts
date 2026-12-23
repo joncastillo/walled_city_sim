@@ -256,6 +256,16 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
       bones.armL.rotation.x = .22; bones.armR.rotation.x = -.2; bones.elbowL.rotation.x = .2; bones.elbowR.rotation.x = .25
       if (bag) bones.handR.add(redBag())
     }
+    // A steel watch and a matched pair of dark leather soles under the white-shirted man's shoes.
+    if (name === 'road-man-white-shirt') {
+      const band = new T.Mesh(new T.TorusGeometry(.033, .008, 6, 18).rotateX(Math.PI / 2), tone('#9a9d9a', .3, 2))
+      bones.handL.add(band)
+      for (const x of [-.11, .11]) {
+        const sole = new T.Mesh(new T.CapsuleGeometry(.055, .15, 3, 10).rotateX(Math.PI / 2).scale(1, .25, 1), tone('#1c1611', .5, 2))
+        sole.position.set(x, .012, .05)
+        holder.add(sole)
+      }
+    }
     holder.updateMatrixWorld(true)
     body.update(0, .5)
   }
