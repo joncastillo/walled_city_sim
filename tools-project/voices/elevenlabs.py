@@ -1,4 +1,5 @@
 """Record the Tagalog narration with ElevenLabs v4 and the clone of Mei's voice. Needs APIKEY_ELEVENLABS and ffmpeg.
+Set ELEVENLABS_VOICE when the key belongs to an account with its own copy of the clone.
 Run from the repository root: python tools-project/voices/elevenlabs.py <file or id> [...]. A name such as lane
 records every line in game/documentary/lines/lane.json; anything else is taken as an entry id.
 Only lines whose words changed since the last ElevenLabs take are recorded. It stops when the credits run out."""
@@ -13,7 +14,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-VOICE = 'XMqOQkcqhZwy9YZt0gIV'  # "Mei narration", cloned from the Fish voice in documentary.py
+TAKE = 'XMqOQkcqhZwy9YZt0gIV'  # names the take in the stamps; the first clone of Mei, from the Fish voice in documentary.py
+VOICE = os.environ.get('ELEVENLABS_VOICE', TAKE)  # the same clone on another account has its own id
 MODEL = 'eleven_v4'
 RESERVE = 60  # fewer credits than this cannot pay for a line
 API = 'https://api.elevenlabs.io'
@@ -53,7 +55,7 @@ def record(job):
     global stop
     name, text = job
     out, stamp = clips / (name + '.mp3'), work / (name + '.sha256')
-    digest = hashlib.sha256((VOICE + MODEL + text).encode()).hexdigest()
+    digest = hashlib.sha256((TAKE + MODEL + text).encode()).hexdigest()
     if stop or (out.exists() and stamp.exists() and stamp.read_text() == digest):
         return 0
     try:
@@ -88,12 +90,13 @@ for path in sorted(home.glob('*.json')):
             spoken.insert(0, ('read', entry['read']))
         jobs += [(f"{entry['id']}-{i}-tl", line['tl']) for i, line in spoken if line.get('tl') and line.get('by', 'mei') == 'mei']
 print(len(jobs), 'lines,', credits(), 'credits', flush=True)
-done = 0
+done, fresh = 0, 1
 with ThreadPoolExecutor(3) as pool:
     for start in range(0, len(jobs), 6):
-        if stop or credits() < RESERVE:
+        if stop or (fresh and credits() < RESERVE):
             stop = True
             print('Stopped: credits ran out.', flush=True)
             break
-        done += sum(pool.map(record, jobs[start:start + 6]))
+        fresh = sum(pool.map(record, jobs[start:start + 6]))  # nothing spent, nothing to ask about
+        done += fresh
 print('recorded', done, 'of', len(jobs), 'lines,', credits(), 'credits left', flush=True)
