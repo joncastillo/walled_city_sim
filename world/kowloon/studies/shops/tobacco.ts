@@ -3,6 +3,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, bend, drum, type Shop } from './kit'
+import { floorContact } from './contact'
 import { wares, tinStack, cartons, bottle, board, preserveJar } from './wares'
 import { art, artMaterial } from './art'
 import { boxFan } from '../../../../components/household/box-fan'
@@ -351,5 +352,6 @@ export function tobacco(): Shop {
   light(g, [.7, 1.5, .1], '#ff8a32', 1.9, 3)
   light(g, [.15, 1.45, .35], '#ffe2bc', 2.3, 2.3)
   light(g, [-.5, 1.1, .2], '#ffb060', .5, 2)
+  floorContact(g)
   return { group: g, footprint: { width: 2.6, depth: 1.8 }, solids: [[-.95, .85, -1.25, -.48], [-1.3, 1.3, -1.8, -1.45]] }
 }
