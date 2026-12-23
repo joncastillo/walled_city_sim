@@ -9,6 +9,7 @@ import { pbrFinish } from '../../../../materials/pbr/maps'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { porkShop, street } from '../shared/south-plan'
 import { roastKitchen } from './char-siu-back'
+import { cleaver, gasCylinder, waterDrum } from '../../../../components/props/workshop-goods'
 
 // A char siu workshop, after City of Darkness. Its placement and trade name are inferred.
 export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
@@ -83,17 +84,22 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   basin(x - 1.05, .1, face + 2.7, .29, '#3f6b4c')
   basin(x + 1.17, 0, face + .6, .19, '#a8281c')
   said('shop-basins')
-  rod(g, [x - 1.14, 0, back - 0.4], [x - 1.14, .86, back - 0.4], .24, '#2f4f78', 24)
+  const drum = waterDrum(.24, .86)
+  drum.position.set(x - 1.14, 0, back - 0.4)
+  g.add(drum)
   said('shop-water-drum')
-  rod(g, [x - .62, 0, back - 0.24], [x - .62, .62, back - 0.24], .13, '#8e9690', 20)
-  rod(g, [x - .62, .62, back - 0.24], [x - .62, .72, back - 0.24], .05, iron, 12)
+  const bottle = gasCylinder(.13, .72)
+  bottle.position.set(x - .62, 0, back - 0.24)
+  g.add(bottle)
   wire(g, [[x - .62, .72, back - 0.24], [x, .5, back - 0.18], [x + .7, .12, back - 0.35], [oven[0] - .3, .14, oven[1]]], .012, '#7c3524')
   said('shop-gas-cylinders')
   const block: [number, number] = [x + 1.1, face + 1.45]
   rod(g, [block[0], 0, block[1]], [block[0], .62, block[1]], .2, reclaimed(1), 22)
   rod(g, [block[0], .62, block[1]], [block[0], .63, block[1]], .202, '#8a6a48', 22)
-  box(g, [block[0] + .02, .642, block[1]], [.19, .008, .1], steel).rotation.y = .5
-  rod(g, [block[0] + .1, .645, block[1] - .045], [block[0] + .19, .645, block[1] - .095], .016, '#4a2c17', 8)
+  const knife = cleaver()
+  knife.position.set(block[0] - .03, .63, block[1] + .02)
+  knife.rotation.y = .5
+  g.add(knife)
   said('shop-chopping-block')
   // Buckets on a high shelf.
   box(g, [x + 1.33, 1.37, face + 2.3], [.22, .035, .9], reclaimed(3))

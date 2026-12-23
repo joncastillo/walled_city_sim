@@ -5,6 +5,7 @@ import { bicycle } from '../../../../components/street/bicycle'
 import { flatTyre, floorPump, handPump, priceTag, spanner, stain } from '../../../../components/props/cycle-shop'
 import { flowerGate, jambStrip } from '../../../../components/architecture/flower-gate'
 import { hire } from '../../../../components/characters/laborer'
+import { carton, oiler, partsTray, rag as cloth, tin } from '../../../../components/props/workshop-goods'
 
 // Inside the cycle shop: x across (counter on the left), z from the street to the back wall.
 // Placement and prices are inferred from photographs of Hong Kong bicycle repair stalls.
@@ -12,7 +13,12 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   const said = sections(g)
   if (withMechanic) cycleMechanic(g)
   said('shop-bike-mechanic')
-  const iron = '#3a3834', rag = ['#a9a28f', '#6d7f84', '#b6a27a']
+  const iron = '#3a3834', rags = ['#a9a28f', '#6d7f84', '#b6a27a']
+  const put = (item: T.Object3D, x: number, y: number, z: number, turn = 0) => {
+    item.position.set(x, y, z)
+    item.rotation.y = turn
+    g.add(item)
+  }
   // Folding flower gates, bunched at the left jamb and half drawn on the right.
   const stack = flowerGate(1.2, 2.2, .22)
   stack.position.set(-1.28, 0, .16)
@@ -90,18 +96,11 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   said('shop-inner-tubes')
   // The counter: tools, a grease tin, an oil can, rags and a tray of loose parts.
   const top = .85
-  const tin = new T.Mesh(new T.CylinderGeometry(.045, .045, .055, 14), paint('#b5922c'))
-  tin.position.set(-1.12, top + .028, 1.0)
-  g.add(tin)
-  const can = new T.Mesh(new T.CylinderGeometry(.03, .03, .09, 12), paint('#8a2b22'))
-  can.position.set(-1.08, top + .045, 1.9)
-  g.add(can)
-  rod(g, [-1.08, top + .09, 1.9], [-1.0, top + .13, 1.9], .006, '#bfb9a6', 5)
+  put(tin(.048, .062, '\u{9EC3}\u{6CB9}', 'GREASE'), -1.12, top, 1.0, -2)
+  put(tin(.036, .045, '\u{819E}\u{6C34}', 'SOLUTION', '#35536b', '#e8e0c4'), -1.19, top, 1.12, 2)
+  put(oiler(), -1.08, top, 1.9, .5)
   said('shop-grease-tins')
-  for (const [i, z] of [1.3, 2.35, 2.7].entries()) {
-    const cloth = box(g, [-1.1 + i * .03, top + .008, z], [.2, .016, .16], rag[i])
-    cloth.rotation.y = i
-  }
+  for (const [i, z] of [1.3, 2.35, 2.7].entries()) put(cloth(.22, .17, rags[i], 80 + i), -1.1 + i * .03, top, z, i * 1.1)
   said('shop-rags')
   for (const [x, z, turn] of [[-1.0, 1.55, .3], [-1.18, 2.05, -.4], [-1.05, 2.9, 1.2]] as const) {
     const w = spanner(.18)
@@ -110,12 +109,12 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
     g.add(w)
   }
   said('shop-spanners')
-  box(g, [-1.05, top + .02, 2.5], [.3, .04, .2], '#4a4640')
-  for (let i = 0; i < 14; i++) rod(g, [-1.15 + (i % 5) * .05, top + .042, 2.42 + Math.floor(i / 5) * .06], [-1.15 + (i % 5) * .05, top + .052, 2.42 + Math.floor(i / 5) * .06], .012, '#a4a18f', 6)
+  put(partsTray(.3, .2), -1.05, top, 2.5, .06)
   said('shop-bike-parts')
   // Cartons of spares stacked in the back corner, against the counter.
-  for (const [x, y, z, w, d, h] of [[-1.05, 0, 3.35, .5, .4, .32], [-.95, .32, 3.35, .42, .36, .27], [-.3, 0, 3.45, .4, .3, .26]] as const)
-    box(g, [x, y + h / 2, z], [w, h, d], '#a98c60').rotation.y = x * .1
+  const goods = [['\u{5167}\u{80CE}', 'TUBES'], ['\u{5916}\u{80CE}', 'TYRES 26'], ['\u{8ECA}\u{93C8}', 'CHAIN'], ['\u{8EF8}\u{627F}', 'BEARINGS']] as const
+  for (const [i, [x, y, z, w, d, h]] of ([[-1.05, 0, 3.35, .5, .4, .32], [-.95, .32, 3.35, .42, .36, .27], [-.3, 0, 3.45, .4, .3, .26]] as const).entries())
+    put(carton(w, h, d, goods[i][0], goods[i][1], 70 + i), x, y, z, Math.PI + x * .1)
   said('shop-bike-cartons')
   // One old frame by the door. Each bicycle has its own floor: the sale pair end to end on the right, the repair
   // in the middle.
@@ -124,8 +123,8 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   old.rotation.set(.12, Math.PI / 2, 0, 'YXZ') // Turned first, then leaned sideways: the wheels stay on the floor.
   g.add(old)
   said('bicycle')
-  for (const [x, z, w, d, h, turn] of [[-.7, 1.9, .4, .5, .3, .2], [-.72, 2.5, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [1.0, 3.3, .4, .4, .45, .4]] as const)
-    box(g, [x, h / 2, z], [w, h, d], '#9b8260').rotation.y = turn
+  for (const [i, [x, z, w, d, h, turn]] of ([[-.7, 1.9, .4, .5, .3, .2], [-.72, 2.5, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [1.0, 3.3, .4, .4, .45, .4]] as const).entries())
+    put(carton(w, h, d, goods[(i + 1) % 4][0], goods[(i + 1) % 4][1], 74 + i), x, 0, z, Math.PI + turn)
   said('shop-bike-cartons')
   for (const [x, z] of [[-.3, 1.45], [-.1, 3.1], [.65, 1.85], [.95, 2.2]] as const) {
     const spill = stain(.45)
