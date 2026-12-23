@@ -91,7 +91,8 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
   const live: T.Object3D[] = []
   function collect(parent: T.Object3D) {
     for (const child of parent.children) {
-      if (child.userData.live) live.push(child)
+      // Merging would keep only the one base shape of an instanced mesh and lose where its copies go.
+      if (child.userData.live || (child as T.InstancedMesh).isInstancedMesh) live.push(child)
       else collect(child)
     }
   }
