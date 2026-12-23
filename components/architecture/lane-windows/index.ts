@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, random, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { paintedMap } from '../../../materials/painted'
 import { roomGlow, wallShade } from '../opening-light'
 
 // The studied windows resized to the four openings the lane's wall windows use now, so they can be swapped in.
@@ -195,7 +196,8 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
   } else {
     // U14: a closed dark louvre set flush in plaster, a conduit bent over it and leads slung across its foot.
     const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .95 })
-    const slat = flat('#1f191e'), frame = flat('#1b1519'), lead = worn('#2a2428')
+    const old = (color: string) => new T.MeshStandardMaterial({ bumpMap: paintedMap('wornenamel', 'color'), color, roughness: .8 })
+    const slat = old('#1f191e'), frame = old('#1b1519'), lead = worn('#2a2428')
     const skin = new T.Shape()
     skin.moveTo(-w / 2 - .27, -h / 2 - .25); skin.lineTo(w / 2 + .1, -h / 2 - .23); skin.lineTo(w / 2 + .1, h / 2 + .28); skin.lineTo(-w / 2 - .25, h / 2 + .26)
     const hole = new T.Path(); hole.setFromPoints([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => new T.Vector2(x * w / 2, y * h / 2))); skin.holes.push(hole)
@@ -219,6 +221,11 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     }
     for (const x of [-w / 2 + .01, 0, w / 2 - .01]) at(x, 0, .052, .018, h, .012, x ? frame : slat)
     for (const y of [-h / 2 + .012, -h * .2, h / 2 - .012]) at(0, y, .054, w, .016, .012, slat)
+    // Screw heads at the joints, a ring pull and the sill that sheds the rain.
+    const screw = old('#8a6248')
+    for (const y of [-h / 2 + .012, -h * .2, h / 2 - .012]) for (const x of [-w / 2 + .012, 0, w / 2 - .012]) bar([x, y, .058], [x, y, .067], .0055, screw)
+    const ring = new T.Mesh(new T.TorusGeometry(.022, .004, 6, 18), screw); ring.position.set(w * .16, -h * .06, .064); o.add(ring)
+    at(0, -h / 2 - .03, .075, w + .09, .026, .07, old('#4a424a')).rotation.x = .12
     // The pier that stands out to the right.
     at(w / 2 + .17, -.02, .07, .2, h + .5, .12, new T.MeshStandardMaterial({ map: field, color: '#c9c3e6', roughness: .95 }))
     wire(o, [[-w / 2 - .09, h * .28, .13], [-w / 2 - .06, h / 2 + .1, .14], [-w / 2 + .02, h / 2 + .15, .14], [w * .2, h / 2 + .16, .13]], .012, '#1d181c')
