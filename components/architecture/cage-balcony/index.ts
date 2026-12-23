@@ -373,16 +373,49 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const stripes = canvasMap(128, 64, c => { c.fillStyle = '#e8e6de'; c.fillRect(0, 0, 128, 64); c.fillStyle = 'rgba(60,88,130,.55)'; for (let x = 0; x < 128; x += 16) c.fillRect(x, 0, 7, 64) })
     const paint = (map: T.Texture | null, extra: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ map, roughness: .82, ...extra })
     const cube = new T.BoxGeometry(1, 1, 1)
-    const sheet = new T.PlaneGeometry(1, 1, low ? 4 : 8, 4)
+    // Washing gathers at the pegs and falls in deeper folds toward a ragged hem.
+    const drape = (x: number, y: number) => {
+      const fall = .5 - y
+      return Math.sin(x * 13 + Math.sin(y * 5) * 1.2) * (.008 + fall * .03) + Math.sin(x * 29 - y * 9) * .004 + fall * fall * .025
+    }
+    const sheet = new T.PlaneGeometry(1, 1, low ? 4 : 12, low ? 4 : 6)
     const p = sheet.attributes.position
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 22) * .035 + Math.sin(p.getY(i) * 9 + p.getX(i) * 7) * .02)
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), fall = .5 - y
+      p.setXYZ(i, x * (1 - .14 * Math.sin(Math.min(1, fall * 2.4) * Math.PI)), y - (y > .49 ? Math.abs(Math.sin(x * Math.PI * 2)) * .035 : 0) + (y < -.49 ? Math.sin(x * 13) * .025 : 0), drape(x, y))
+    }
     sheet.computeVertexNormals()
     // Half a heart: down the middle, out and round into a curl, in a unit box.
     const curl = new T.TubeGeometry(new T.CatmullRomCurve3([[0, -.5], [.08, -.2], [.42, .1], [.6, .34], [.44, .48], [.2, .4], [.24, .24], [.36, .3]].map(([a, b]) => new T.Vector3(a, b, 0))), 18, .042, low ? 3 : 6)
     // Shirts with sleeves and trousers with two legs, in the same unit box as a cloth.
-    const garment = (outline: [number, number][]) => new T.ShapeGeometry(new T.Shape(outline.map(([a, b]) => new T.Vector2(a, b))))
-    const shirt = garment([[-.16, .5], [.16, .5], [.5, .32], [.42, .12], [.25, .2], [.28, -.5], [-.26, -.46], [-.25, .2], [-.42, .12], [-.5, .32]])
-    const trousers = garment([[-.3, .5], [.3, .5], [.36, -.5], [.11, -.5], [.02, .18], [-.1, -.46], [-.36, -.48]])
+    // Each outline is cut into small faces so it can fold, with its seams and collar shaded in.
+    const garment = (outline: [number, number][], seams: (x: number, y: number) => number) => {
+      let flat: T.BufferGeometry = new T.ShapeGeometry(new T.Shape(outline.map(([a, b]) => new T.Vector2(a, b)))).toNonIndexed()
+      for (let pass = 0; pass < (low ? 0 : 3); pass++) {
+        const from = flat.attributes.position, points: number[] = []
+        for (let i = 0; i < from.count; i += 3) {
+          const [a, b, c] = [0, 1, 2].map(k => new T.Vector3().fromBufferAttribute(from, i + k))
+          const ab = a.clone().lerp(b, .5), bc = b.clone().lerp(c, .5), ca = c.clone().lerp(a, .5)
+          for (const v of [a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]) points.push(v.x, v.y, v.z)
+        }
+        flat = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3))
+      }
+      const at = flat.attributes.position, shades: number[] = [], uvs: number[] = []
+      for (let i = 0; i < at.count; i++) {
+        const x = at.getX(i), y = at.getY(i), shade = seams(x, y)
+        at.setZ(i, drape(x, y))
+        shades.push(shade, shade, shade)
+        uvs.push(x + .5, y + .5)
+      }
+      flat.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
+      flat.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+      flat.computeVertexNormals()
+      return flat
+    }
+    const shirt = garment([[-.16, .5], [-.08, .5], [0, .42], [.08, .5], [.16, .5], [.5, .32], [.42, .12], [.25, .2], [.28, -.5], [-.26, -.46], [-.25, .2], [-.42, .12], [-.5, .32]],
+      (x, y) => y > .4 && Math.abs(x) < .13 ? .62 : Math.abs(x) < .02 ? .7 : Math.abs(Math.abs(x) - .25) < .025 && y < .3 ? .72 : y < -.42 ? .78 : 1)
+    const trousers = garment([[-.3, .5], [.3, .5], [.36, -.5], [.11, -.5], [.02, .18], [-.1, -.46], [-.36, -.48]],
+      (x, y) => y > .42 ? .64 : Math.abs(x) < .025 ? .7 : y < -.42 ? .76 : 1)
     const shapes: Record<Kind, [T.BufferGeometry, T.Material, string]> = {
       iron: [cube, paint(grime, { metalness: .2 }), 'road-balcony-cage'],
       bar: [new T.CylinderGeometry(.5, .5, 1, low ? 4 : 6), paint(grime, { metalness: .35, roughness: .6 }), 'road-balcony-cage'],
@@ -390,8 +423,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       front: [cube, paint(grime), 'road-upper-windows'],
       cut: [cube, paint(grime), 'road-knocked-opening'],
       cloth: [sheet, paint(grime, { side: T.DoubleSide }), 'road-balcony-laundry'],
-      shirt: [shirt, paint(null, { side: T.DoubleSide }), 'road-balcony-laundry'],
-      trousers: [trousers, paint(null, { side: T.DoubleSide }), 'road-balcony-laundry'],
+      shirt: [shirt, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
+      trousers: [trousers, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
       stripe: [sheet, paint(stripes, { side: T.DoubleSide }), 'road-balcony-laundry'],
       pot: [new T.CylinderGeometry(.5, .36, 1, low ? 7 : 12), paint(grime), 'road-balcony-plants'],
       leaf: [new T.IcosahedronGeometry(.6, 0), paint(null), 'road-balcony-plants'],
