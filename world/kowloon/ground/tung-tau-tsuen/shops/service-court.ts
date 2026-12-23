@@ -49,6 +49,7 @@ export function serviceCourt(g:T.Group) {
       box(g,[x-w/2+.08+j*.21,h+.063,z],[.027,.04,d+.18],iron).rotation.x=.038
     for(let k=0;k<Math.floor(w/2);k++)
       box(g,[x-w/2+1+k*2,h-1.32,z+d/2],[1.46,1.3,.08],'#242826')
+    shedFittings(g,x,z,w,d,h,iron,tin,cement)
   } })
   about(g, 'road-court-pipes', () => { for(const z of [3,11,18]) courtRiser(g,z,iron,tin) })
 }
@@ -165,5 +166,62 @@ function courtRiser(g:T.Group,z:number,iron:T.Material,tin:T.Material) {
     rod(g,[x,7.27,z+d],[x,7.29,z+d],.034,'#d8d4c4',10)
     const slack=.22+n*.13+(z%5)*.04
     wire(g,[[x,7.29,z+d],[-25.3,6.6-slack*.7,z+.3+d],[-23,6.34-slack,z+.47+d],[-20,6.6-slack*.6,z+.7+d],[-16.95,7.51-n*.09,z+.92+d]],.013)
+  }
+}
+
+// What a lived-in outbuilding carries: doors, barred windows, a coping, downpipes, a water tank and roof junk.
+function shedFittings(g:T.Group,x:number,z:number,w:number,d:number,h:number,iron:T.Material,tin:T.Material,cement:T.Material) {
+  const q=random(Math.round(w*71+d*13+h*7))
+  const wood=['#5d6f62','#6e4c34','#4f6470','#7a3f30']
+  // Work in the frame of one face at a time: u runs along it, out stands off it.
+  for(const [nx,nz,span,half] of [[-1,0,d,w/2],[1,0,d,w/2],[0,-1,w,d/2]] as const) {
+    const face=new T.Group()
+    face.position.set(x+nx*half,0,z+nz*half)
+    face.rotation.y=Math.atan2(nx,nz)
+    g.add(face)
+    const door=(q()-.5)*Math.max(0,span-1.6)
+    box(face,[door,1.02,.012],[1.02,2.12,.024],'#262520')
+    box(face,[door,1,.034],[.88,1.98,.028],wood[Math.floor(q()*4)])
+    for(const v of [.45,1.45]) box(face,[door,v,.052],[.68,.72,.012],wood[Math.floor(q()*4)])
+    box(face,[door+.33,1.02,.072],[.035,.15,.035],'#b39a5a')
+    box(face,[door,2.14,.09],[1.3,.07,.22],cement)
+    for(let y=1.55;y+.6<h;y+=2.3) for(let u=-span/2+.85;u<=span/2-.8;u+=1.85) {
+      if(y<2.4 && Math.abs(u-door)<1.15) continue
+      if(q()<.2) continue
+      box(face,[u,y,.012],[1.02,.92,.024],'#1f2524')
+      for(const s of [-1,0,1]) box(face,[u+s*.47,y,.038],[.055,.9,.026],wood[0])
+      for(const s of [-1,0,1]) box(face,[u,y+s*.445,.044],[1.02,.045,.034],wood[0])
+      for(let b=-.4;b<.45;b+=.13) rod(face,[u+b,y-.46,.11],[u+b,y+.46,.11],.009,iron,6)
+      for(const s of [-.42,.42]) rod(face,[u-.5,y+s,.11],[u+.5,y+s,.11],.012,iron,6)
+      for(const s of [-.48,.48]) for(const t of [-.42,.42]) rod(face,[u+s,y+t,0],[u+s,y+t,.11],.01,iron,6)
+      box(face,[u,y-.52,.07],[1.16,.07,.14],cement)
+      box(face,[u,y+.6,.19],[1.24,.028,.42],tin).rotation.x=.34
+      box(face,[u+(q()-.5)*.4,y-.95,.004],[.1+q()*.14,.7,.006],'#4c4a40')
+    }
+    const pipe=span/2-.16
+    rod(face,[pipe,.05,.075],[pipe,h,.075],.045,iron,10)
+    for(let y=.6;y<h;y+=1.3) box(face,[pipe,y,.035],[.14,.045,.07],iron)
+    // A painted damp course along the foot.
+    for(let u=-span/2+.3;u<span/2-.3;u+=.6) {
+      const high=.18+q()*.3
+      if(Math.abs(u-door)>.82) box(face,[u,high/2,.006],[.57,high,.008],'#57554a')
+    }
+  }
+  // Coping bricks, a galvanised tank on bearers and a few things put up out of the way.
+  for(const s of [-1,1]) {
+    box(g,[x+s*(w/2-.07),h+.16,z],[.14,.2,d-.28],cement)
+    box(g,[x,h+.16,z+s*(d/2-.07)],[w,.2,.14],cement)
+  }
+  const tx=x+(q()-.5)*(w-1.1)*.5, tz=z+(q()-.5)*d*.5, big=Math.min(.52,w*.3)
+  for(const s of [-.3,.3]) box(g,[tx+s,h+.2,tz],[.1,.26,big*2],iron)
+  rod(g,[tx,h+.33,tz],[tx,h+1.29,tz],big,tin,20)
+  for(const y of [.45,.8,1.17]) rod(g,[tx,h+y,tz],[tx,h+y+.035,tz],big+.012,iron,20)
+  rod(g,[tx,h+1.29,tz],[tx,h+1.34,tz],big*.45,iron,14)
+  wire(g,[[tx+big,h+.5,tz],[tx+big+.25,h+.3,tz],[x+w/2+.08,h+.25,tz+.1],[x+w/2+.08,.1,tz+.1]],.022,iron)
+  for(let i=0;i<9;i++) {
+    const px=x+(q()-.5)*(w-.6), pz=z+(q()-.5)*(d-.6)
+    if(Math.hypot(px-tx,pz-tz)<big+.35) continue
+    const tall=.08+q()*.3
+    box(g,[px,h+.08+tall/2,pz],[.15+q()*.45,tall,.12+q()*.4],['#8a7b58','#5c6a62','#8d5238','#a7a290'][i%4]).rotation.y=q()*3
   }
 }
