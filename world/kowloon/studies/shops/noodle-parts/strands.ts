@@ -2,15 +2,20 @@ import { T, place, random } from '../kit'
 
 // Loose yellow noodles lying in a heap: many short strands, thicker towards the middle.
 let strands: { geometry: T.BufferGeometry, material: T.Material } | undefined
-export function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number) {
+let sticks: { geometry: T.BufferGeometry, material: T.Material } | undefined
+// `cut` lays the heap in short, nearly straight lengths, as noodles chopped off the rollers lie.
+export function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number, cut = false) {
   // One curled length, a loop and a tail, so a pile of them tangles like fresh noodles.
   strands ??= { geometry: new T.TubeGeometry(new T.CatmullRomCurve3([[-.052, 0, -.004], [-.03, .004, .022], [-.004, .007, .012], [-.012, .003, -.014], [.008, -.001, -.022], [.022, .005, .004], [.036, .002, .02], [.052, 0, .006]].map(p => new T.Vector3(...p))), 18, .0019, 3), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }) }
-  const r = random(seed), mesh = new T.InstancedMesh(strands.geometry, strands.material, count)
+  sticks ??= { geometry: new T.TubeGeometry(new T.CatmullRomCurve3([[-.045, 0, 0], [-.015, .002, .0025], [.016, .001, .001], [.045, 0, -.002]].map(p => new T.Vector3(...p))), 4, .0019, 3), material: strands.material }
+  const lengths = cut ? sticks : strands, r = random(seed), mesh = new T.InstancedMesh(lengths.geometry, lengths.material, count)
   const at = new T.Object3D(), tone = new T.Color()
   for (let i = 0; i < count; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r())
     at.position.set(Math.cos(a) * d * rx, .006 + r() * tall * (1 - d * d), Math.sin(a) * d * rz)
     at.rotation.set((r() - .5) * .8, r() * Math.PI * 2, (r() - .5) * .8)
+    // Cut lengths fall in loose bundles that run roughly the same way.
+    if (cut) at.rotation.set((r() - .5) * .25, Math.sin(at.position.x * 31) * .9 + Math.sin(at.position.z * 47) * .6 + (r() - .5) * .7, (r() - .5) * .35)
     at.updateMatrix()
     mesh.setMatrixAt(i, at.matrix)
     mesh.setColorAt(i, tone.setHSL(.106 + r() * .014, .74, .46 + r() * .26))

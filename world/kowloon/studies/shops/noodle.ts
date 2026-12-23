@@ -632,9 +632,9 @@ export function noodleWorks(): Shop {
   said('shop-noodle-bench')
   // Noodles piled in one long mound at the front left.
   for (const [x, z, rad, seed] of [[.45, -.99, .085, 1], [.59, -.97, .1, 2], [.53, -1.14, .09, 3]] as const) nest(g, x, .878, z, rad, seed)
-  heap(g, .62, .878, -1.0, .2, .11, .05, 900, 1)
-  heap(g, .78, .878, -.96, .11, .08, .03, 300, 7)
-  heap(g, 1.45, .878, -1.05, .2, .11, .025, 260, 9)
+  heap(g, .62, .878, -1.0, .2, .11, .05, 900, 1, true)
+  heap(g, .78, .878, -.96, .11, .08, .03, 300, 7, true)
+  heap(g, 1.45, .878, -1.05, .2, .11, .025, 260, 9, true)
   said('shop-noodle-heap')
   // Parcels of crumpled brown paper tied with straw string, the ball of string and scissors.
   const creased = plaster('#bd9660', 77, .5), twine = new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 })
