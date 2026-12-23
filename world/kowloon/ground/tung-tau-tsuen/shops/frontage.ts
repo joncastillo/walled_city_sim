@@ -119,11 +119,7 @@ export function frontage(g: T.Group) {
       if (bay < 4) {
         // Slung above the fan cage where it stands, so the line does not cross its front.
         const lift = i >= 6 && i <= 8 ? .8 : 0
-        about(g, 'road-front-wires', () => { wire(g, [[x, beam + 1.84 + lift, face - 0.68], [x + side * 1.35, beam + 1.4 + lift, face - 0.90],
-          [x + side * bayWidth, beam + 1.92 + lift, face - 0.60]], 0.018, '#282821')
-          // A bracket carries each end of the line back to the wall.
-          rod(g, [x, beam + 1.84 + lift, face - 0.68], [x, beam + 1.84 + lift, face], 0.014, metal)
-          rod(g, [x + side * bayWidth, beam + 1.92 + lift, face - 0.60], [x + side * bayWidth, beam + 1.92 + lift, face], 0.014, metal) })
+        about(g, 'road-front-wires', () => { frontWires(g, x, side, beam + 1.84 + lift, face, i, metal) })
       }
       for (const part of g.children.slice(bayStart)) part.userData.doc ??= 'road-walled-city-block'
     }
@@ -362,4 +358,31 @@ function downpipe(g: T.Group, x: number, top: number, z: number, i: number) {
   box(g, [x, top + .24, z - .014], [.2, .028, .13], dark)
   // The stain where it has leaked for years.
   box(g, [x - .006, .07, z + .0405], [.13, .14, .002], '#35342a')
+}
+
+// A tangle of supply and telephone lines from bay to bay, tied to brackets through porcelain bobbins.
+function frontWires(g: T.Group, x: number, side: number, y: number, face: number, i: number, metal: T.Material) {
+  const r = random(1600 + i * 41), far = x + side * bayWidth
+  for (const [n, rise] of [-.09, .03, .13].entries()) {
+    const out = face - .68 + n * .075, sag = .34 + r() * .2, thick = n === 0 ? .016 : .008
+    wire(g, [[x, y + rise, out], [x + side * bayWidth * .25, y + rise - sag * .72, out - .14 - r() * .08], [x + side * bayWidth * .55, y + rise - sag, out - .2],
+      [x + side * bayWidth * .8, y + rise - sag * .6, out - .08], [far, y + rise + .08, out + .08]], thick, n === 2 ? '#3a3a34' : '#1f1f1b')
+  }
+  for (const [at, end] of [[x, y], [far, y + .08]]) {
+    const drop = at === x ? 0 : .08
+    rod(g, [at, end - .09, face - .7 + drop], [at, end - .09, face], .014, metal)
+    rod(g, [at, end - .34, face], [at, end - .09, face - .42 + drop], .01, metal)
+    rod(g, [at, end - .13, face - .605 + drop], [at, end + .17, face - .605 + drop], .012, metal)
+    for (const [n, rise] of [-.09, .03, .13].entries()) {
+      const out = face - .68 + n * .075 + drop
+      rod(g, [at, end + rise - .025, out], [at, end + rise + .025, out], .024, '#d9d5c6', 10)
+    }
+  }
+  // A spare coil left hanging and a taped joint where someone made good.
+  if (i % 3 === 0) for (let k = 0; k < 3; k++) {
+    const coil = new T.Mesh(new T.TorusGeometry(.13 + k * .012, .006, 5, 24), new T.MeshLambertMaterial({ color: '#1f1f1b' }))
+    coil.position.set(x + side * .1, y - .2 - k * .008, face - .66 - k * .014)
+    g.add(coil)
+  }
+  if (i % 4 === 1) rod(g, [x + side * bayWidth * .52, y - .47, face - .87], [x + side * bayWidth * .58, y - .465, face - .87], .03, '#4a3f2c', 8)
 }
