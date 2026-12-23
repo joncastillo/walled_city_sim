@@ -4,8 +4,9 @@ import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { onceLoaded } from '../../../../materials/painted'
 import { nickel } from './chair'
+import { shopFinish } from '../../../../materials/shop-finish'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
-import { creamJar, hairSpray, sprayBottle } from '../../../../components/props/toiletries'
+import { creamJar, hairSpray, sprayBottle, turned } from '../../../../components/props/toiletries'
 
 export function supplies(g: T.Group, x: number) {
   const group = new T.Group()
@@ -31,7 +32,7 @@ export function supplies(g: T.Group, x: number) {
   contacts.position.y = .0006
   group.add(contacts)
   const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 27, specular: 0x493e31 })
-  const yellow = plastic('#ffc623')
+  const yellow = shopFinish('mouldplastic', .2, 0, '#ffc623', .12)
 
   function turn(p: T.Group, finish: T.Material, profile: number[][]) {
     const path = profile.map(([r,y]) => new T.Vector2(r,y))
@@ -57,10 +58,10 @@ export function supplies(g: T.Group, x: number) {
   group.add(cup)
   cup.position.set(.05,0,-.18)
   cup.rotation.y = -.64
-  turn(cup,yellow,[[0,0],[.036,0],[.04,.003],[.043,.016],[.051,.09],
-    [.052,.094],[.051,.096],[.048,.096],[.047,.093],[.038,.014],[.034,.008],[0,.008]])
-  wire(cup,[[0,.078,-.047],[0,.08,-.079],[0,.054,-.088],
-    [0,.031,-.074],[0,.021,-.041]],.008,yellow)
+  turned(cup,yellow,[[0,0],[.036,0],[.04,.003],[.043,.016],[.051,.09],
+    [.052,.094],[.051,.096],[.048,.096],[.047,.093],[.038,.014],[.034,.008],[0,.008]],56)
+  const loop = new T.CatmullRomCurve3([[0,.078,-.047],[0,.082,-.072],[0,.066,-.087],[0,.04,-.085],[0,.024,-.064],[0,.02,-.041]].map(([x,y,z])=>new T.Vector3(x,y,z)))
+  cup.add(new T.Mesh(new T.TubeGeometry(loop,32,.0068,12),yellow))
   said('shop-yellow-cup')
   const jar = creamJar()
   jar.position.set(-.02,0,-.292)

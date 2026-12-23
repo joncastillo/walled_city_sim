@@ -70,13 +70,21 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   said('shop-tea-glass')
   // A hand towel dropped over the shelf edge, lumpy where it folded.
   const cloth = plastic('#d8d3c4', 1)
-  weave(cloth, .4, .3)
-  const towel = new T.Mesh(new T.PlaneGeometry(.34, .5, 14, 18), cloth)
-  const p = towel.geometry.attributes.position
-  for (let i = 0; i < p.count; i++) p.setZ(i, (Math.sin(p.getX(i) * 31 + 1) + Math.sin(p.getY(i) * 23)) * .008 + Math.max(0, -p.getY(i)) * .1 * (1 + r() * .2))
-  towel.geometry.computeVertexNormals()
-  towel.rotation.set(-Math.PI / 2 + .12, 0, .16)
-  towel.position.set(x + .1, top + .012, .02)
+  weave(cloth, .34, .25)
+  const linen = new T.PlaneGeometry(.34, .25, 34, 18)
+  linen.rotateX(-Math.PI / 2)
+  linen.rotateY(.1)
+  const p = linen.attributes.position, edge = .098
+  for (let i = 0; i < p.count; i++) {
+    const across = p.getX(i), along = p.getZ(i), over = Math.max(0, across - edge)
+    // Creases only ever lift it off the wood; past the front edge it hangs.
+    const crease = (2 + Math.sin(across * 31 + 1) + Math.sin(along * 37)) * .003
+    p.setXYZ(i, Math.min(across, edge + .004 * Math.min(1, over * 40)), over ? Math.max(-over, -.09) : crease * Math.min(1, (edge - across) * 25), along)
+  }
+  linen.computeVertexNormals()
+  const towel = new T.Mesh(linen, cloth)
+  cloth.side = T.DoubleSide
+  towel.position.set(x + .07, top + .002, .125)
   room.add(towel)
 
   said('shop-folded-towels')
