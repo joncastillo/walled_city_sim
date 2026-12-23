@@ -5,6 +5,7 @@ import { hang, painted } from './signboards'
 import { boardFrames } from './board-frames'
 import { van } from './vehicles'
 import { weather } from './road-grime'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
 
 // The road boards west of the alley mouth, matched to Ian Lambot's night view of Tung Tau Tsuen Road looking west
 // (research photo P02, about nos. 15 to 19). Names and order are from the photo; the plan places no. 18 beside the mouth.
@@ -189,7 +190,14 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
   for (let x = -30; x < -2.4; x += 2.2) {
     if (Math.abs(x + 13.4) < 1.2) continue // a gap to cross by
     for (const y of [.55, .98]) part(new T.BoxGeometry(2.2, .05, .05), iron, x + 1.1, y, -2.55)
-    for (let k = 0; k < 4; k++) part(new T.BoxGeometry(.045, 1, .045), iron, x + k * .55, .5, -2.55)
+    for (let k = 0; k < 4; k++) {
+      part(new T.BoxGeometry(.045, 1, .045), iron, x + k * .55, .5, -2.55)
+      // A foot flange and its shade seat each post on the paving.
+      part(new T.CylinderGeometry(.045, .055, .03, 8), iron, x + k * .55, .105, -2.55)
+      const shade = contactShadow(.3, .3, .095)
+      shade.position.x = x + k * .55; shade.position.z = -2.55
+      g.add(shade)
+    }
   }
   // Shut fronts as in the photograph: pleated steel gates with paper slips, and a corrugated roller shutter.
   const shut = (roller: boolean) => new T.MeshLambertMaterial({ map: canvasMap(512, 512, c => {
@@ -288,6 +296,9 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
   const parked = van()
   parked.position.set(-19.4, 0, -3.77)
   g.add(parked)
+  const under = contactShadow(4.9, 2.3, .012)
+  under.position.x = -21.45; under.position.z = -3.77
+  g.add(under)
 
   // The City's own frontage carrying on west, beyond the model. The aerial photographs (P20, P21) show thin buildings
   // packed side by side, each its own height and colour, hung with cages and crowded with huts and aerials on top.
