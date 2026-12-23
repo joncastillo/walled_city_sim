@@ -59,6 +59,23 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     }
     if (head > turn + .001) a.push([turn, half + lip])
     const end = turn + 8 * tread
+    // Feet have polished a pale, ragged path up the middle of every tread and rubbed its edge.
+    const trodden = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .42, map: canvasMap(128, 64, c => {
+      const s = random(904)
+      for (let i = 0; i < 240; i++) {
+        c.fillStyle = 'rgba(178,170,150,' + (.04 + s() * .1) + ')'
+        c.beginPath()
+        c.ellipse(64 + (s() - .5) * s() * 130, 32 + (s() - .5) * 44, 3 + s() * 14, 1 + s() * 5, 0, 0, 7)
+        c.fill()
+      }
+      for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(206,196,170,.3)'; c.fillRect(28 + s() * 66, 1 + s() * 4, 2 + s() * 12, 1 + s() * 2) }
+    }) })
+    for (let i = 0; i < 8; i++) for (const [x, y, z, way] of [[entry - (i + .5) * tread, low + (i + 1) * rise + .0035, (inner.north + mid - .06) / 2, 1], [turn + (i + .5) * tread, half + (i + 1) * rise + .0035, (mid + .06 + south) / 2, -1]] as const) {
+      const worn = new T.Mesh(new T.PlaneGeometry(.62, tread * .96), trodden)
+      worn.rotation.set(-Math.PI / 2, 0, way * Math.PI / 2)
+      worn.position.set(x, y, z + ((i * 7) % 5 - 2) * .012)
+      g.add(worn)
+    }
     // The street flight stands on the ground, so its cheek is solid to the floor.
     const modelled = flightPart(g, 'cheek', n)
     if (!modelled) slab(g, [...a, [turn, n ? downA(turn) : 0], [entry, n ? downA(entry) : 0]], mid - .05, .049, render)
@@ -95,7 +112,17 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (!n) points.push([end + .07, top + .005, mid], [end - .02, top, za], [end - .16, top + .06, za])
     else points.push([end + .02, top, zb])
     // The broad red capping of P38, wider than a pipe rail.
+    const red = g.children.length
     if (!flightPart(g, 'rail', n)) railGrip(g, points, .032)
+    // Years of hands: the red is chipped and grimed, and cast collars show where the lengths join.
+    for (const part of g.children.slice(red)) part.traverse(o => {
+      if (o instanceof T.Mesh) for (const m of [o.material].flat() as T.Material[]) artWash(m, { name: 'courtstain', tile: .45, mean: [.416, .413, .377], amount: .85, grey: true })
+    })
+    const collar = aged('#5a3a2a')
+    for (const [from, to, z, at] of [[entry - .55, head + .3, za, hA], [turn + .42, end - .32, zb, hB]] as const) for (let k = 0; k < 3; k++) {
+      const x = from + (to - from) * k / 2, a = x - .016, b = x + .016
+      rod(g, [a, at(a), z], [b, at(b), z], .037, collar, 14)
+    }
     const steel = aged('#4b5546')
     // Uprights two steps apart, with stepped frames of flat bar hung between them (P38).
     const run = (from: number, step: number, z: number, at: (x: number) => number, foot: (x: number) => number) => {
@@ -163,6 +190,20 @@ function writing(lines: string[], size: number, seed = 38) {
           // A loaded brush spreads the stroke unevenly past the letter's outline.
           if (!k) { c.strokeStyle = c.fillStyle; c.lineWidth = .5 + r() * 1.6; c.lineCap = 'round'; c.setLineDash([9 + r() * 14, 7 + r() * 9]); c.strokeText(mark, 0, 0); c.setLineDash([]) }
         }
+        // Where the brush landed and lifted: heavy blobs, flicked tails and a run or two below.
+        for (let k = 0; k < 5; k++) {
+          const bx = (r() - .5) * big * .8, by = -r() * big * .75
+          c.fillStyle = 'rgba(178,40,32,' + (.55 + r() * .4) + ')'
+          c.beginPath()
+          c.ellipse(bx, by, 1 + r() * 3.2, .8 + r() * 2, r() * 3, 0, 7)
+          c.fill()
+          c.beginPath()
+          c.moveTo(bx, by - 1.4)
+          c.lineTo(bx + 5 + r() * 11, by - 4 - r() * 8)
+          c.lineTo(bx, by + 1.4)
+          c.fill()
+        }
+        if (r() < .4) c.fillRect((r() - .5) * big * .5, 2, 1.2 + r(), 10 + r() * 26)
         x += c.measureText(mark).width * stretch * (1.04 + r() * .1) + 4
         c.restore()
       }
@@ -363,6 +404,65 @@ export function stairServices(g: T.Group) {
     }
     valve.userData.excludeFromBake = true
     g.add(valve)
+    // Branches leave the ceiling runs and drop down the wall through elbows, one lagged with tied rag.
+    const galv = aged('#8a8c80'), sack = new T.MeshStandardMaterial({ color: '#8d8264', roughness: 1 })
+    for (const [x, fat, to] of [[-2.55, .019, first + 1.55], [-4.3, .014, first + .6]] as const) {
+      const z = inner.north + .05, y = ceiling - .15
+      rod(g, [x, y, z], [x, to, z], fat, galv, 10)
+      rod(g, [x, to, z], [x - .34, to, z], fat, galv, 10)
+      for (const [px, py] of [[x, y], [x, to], [x - .34, to]]) {
+        const joint = new T.Mesh(new T.SphereGeometry(fat * 1.5, 12, 8), iron)
+        joint.position.set(px, py, z)
+        g.add(joint)
+      }
+      for (let cy = to + .25; cy < y; cy += .5) box(g, [x, cy, z - .025], [fat * 4.4, .022, .05], iron)
+      for (let k = 0; k < 7; k++) rod(g, [x, to + .3 + k * .03, z], [x, to + .327 + k * .03, z], fat + .009 + (k % 3) * .002, sack, 10)
+    }
+    // China knob insulators, a cut-out with its cover hanging off and a small round box: no two fittings alike.
+    const china = new T.MeshStandardMaterial({ color: '#d8d2be', roughness: .25 }), bakelite = new T.MeshStandardMaterial({ color: '#3a1e14', roughness: .35 })
+    for (let k = 0; k < 6; k++) {
+      const x = -4.0 + k * .36, z = inner.north + .02
+      rod(g, [x, ceiling - .31 - (k % 2) * .03, z], [x, ceiling - .31 - (k % 2) * .03, z + .035], .016, china, 10)
+    }
+    box(g, [-3.45, ceiling - .5, inner.north + .03], [.13, .18, .05], bakelite)
+    for (const x of [-3.48, -3.42]) box(g, [x, ceiling - .5, inner.north + .062], [.028, .075, .02], china)
+    box(g, [-3.35, ceiling - .58, inner.north + .05], [.11, .15, .012], bakelite).rotation.z = -.9
+    for (const [x, colour] of [[-3.48, '#8a2a1e'], [-3.42, '#1a1816']] as const) wire(g, [[x, ceiling - .41, inner.north + .04], [x + .02, ceiling - .34, inner.north + .07], [-3.3, ceiling - .3, inner.north + .05]], .005, colour)
+    rod(g, [-4.15, ceiling - .46, inner.north], [-4.15, ceiling - .46, inner.north + .05], .065, bakelite, 20)
+    wire(g, [[-4.15, ceiling - .4, inner.north + .045], [-4.05, ceiling - .32, inner.north + .05], [-3.9, ceiling - .34, inner.north + .03]], .005, '#85857c')
+    // Old webs, heavy with soot, across the ceiling corners.
+    const web = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, opacity: .6, map: canvasMap(256, 256, c => {
+      const s = random(411)
+      c.strokeStyle = 'rgba(190,184,168,.7)'
+      c.lineWidth = .8
+      const ends = Array.from({ length: 9 }, (_, i) => [Math.cos(i * .196) * (150 + s() * 100), Math.sin(i * .196) * (150 + s() * 100)])
+      for (const [x, y] of ends) { c.beginPath(); c.moveTo(0, 0); c.lineTo(x, y); c.stroke() }
+      for (let ring = .12; ring < .9; ring += .075) {
+        c.beginPath()
+        for (const [i, [x, y]] of ends.entries()) i ? c.quadraticCurveTo(x * ring * .9, y * ring * .9, x * ring, y * ring) : c.moveTo(x * ring, y * ring)
+        c.stroke()
+      }
+    }) })
+    for (const [x, z, spin] of [[stair.entry + .02, inner.north + .02, 0], [inner.east - .02, south - .02, Math.PI], [stair.west + .03, inner.north + .03, 0]] as const) {
+      const net = new T.Mesh(new T.PlaneGeometry(.42, .42), web)
+      net.position.set(x + Math.cos(spin) * .15, ceiling - .22, z + (spin ? -.15 : .15))
+      net.rotation.set(0, spin ? 3 * Math.PI / 4 : -Math.PI / 4, -Math.PI / 2)
+      g.add(net)
+    }
+    // A hook and eye on the mesh window, and a floorcloth wrung out and hung below it.
+    const sill = (first + floorY(2)) / 2 + .62, face = stair.west + .085
+    wire(g, [[face, sill + .04, -3.62], [face + .012, sill - .03, -3.6], [face + .004, sill - .07, -3.62]], .004, '#7a6a3a')
+    const damp = new T.MeshStandardMaterial({ color: '#7d7a68', roughness: 1, side: T.DoubleSide })
+    const rag = new T.PlaneGeometry(.2, .34, 10, 12), folds = rag.attributes.position
+    for (let i = 0; i < folds.count; i++) {
+      const u = folds.getX(i), v = .17 - folds.getY(i)
+      folds.setXYZ(i, u * (.4 + v * 2), folds.getY(i), Math.sin(u * 75 + v * 6) * .016 * Math.min(1, v * 6))
+    }
+    rag.computeVertexNormals()
+    const cloth = new T.Mesh(rag, damp)
+    cloth.position.set(face + .02, sill - .55, -3.36)
+    cloth.rotation.y = Math.PI / 2
+    g.add(cloth)
     const drops = g.children.length
     // A grey conduit drops down the wall past the half landing to a junction box (P38).
     rod(g, [stair.west + .06, ceiling, -3.45], [stair.west + .06, first - 1.35, -3.45], .019, pipe, 8)
