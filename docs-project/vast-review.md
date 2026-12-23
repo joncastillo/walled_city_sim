@@ -130,3 +130,4 @@ No database login: every line below still needs its score, note and image record
 | road-litter-scraps | 73.0% | No change: creased, torn wrappers lie on the floor; torn edges are thin and saw-toothed up close |
 | road-loose-bricks | 77.0% | Even row broken into uneven heaps with half bricks, crumbs and thinner, darker mortar |
 | road-no-trespass | 80.0% | No change: torn-edged bilingual sheet with pins reads cleanly on the board |
+| road-notice-board | 82.0% | No change: peeling steel board, hood, screws and both sheets hold up close |
