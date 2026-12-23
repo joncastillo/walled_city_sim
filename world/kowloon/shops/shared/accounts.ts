@@ -2,6 +2,7 @@ import { sections } from './said'
 import * as T from 'three'
 import { kettle } from '../../../../components/props/kettle'
 import { box, rod, wire } from '../../../../engine/objects'
+import { ledgers } from '../../../../components/props/ledger'
 import { abacus } from '../../../../components/props/abacus'
 import { telephone } from '../../../../components/props/telephone'
 
@@ -13,11 +14,9 @@ export function accounts(parent:T.Group) {
   const said=sections(g)
   for(const side of [-1,1]){
     const x=side*.179
-    for(let i=0;i<4;i++){
-      const book=box(g,[x,.029+i*.058,-.062],[.338,.056,.265],i%2?'#866848':'#73553c')
-      book.rotation.y=.07*Math.sin(i+side)
-      box(g,[x,.056+i*.058,-.062],[.34,.004,.278],'#514332')
-    }
+    const pile=ledgers(4,side+6,.338,.265,.055)
+    pile.position.set(x,0,-.062)
+    g.add(pile)
     said('shop-account-books')
     const phone=telephone(g,x,.232,-.066,side<0)
     phone.rotation.y=Math.PI+(side<0 ? -.04 : .2)

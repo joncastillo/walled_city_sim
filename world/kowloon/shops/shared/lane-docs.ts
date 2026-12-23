@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { tag } from '../../../../engine/tag'
+import { ledger } from '../../../../components/props/ledger'
 import { abacus } from '../../../../components/props/abacus'
 
 // Narration names for the two fitted shop models. They arrive merged by material, so one mesh can hold many things.
@@ -129,6 +130,9 @@ export function nameWahSing(room: T.Group) {
     else tag(mesh, byMaterial.find(([like]) => like.test(name))?.[1] ?? 'shop-wahsing-odds')
   }
   swap(room, 'shop-abacus', -.16, 1.91, [.39, .05, .172], abacus(13, 43))
+  const book = ledger(.165, .215, .024, 3)
+  book.rotation.y = -.1 + Math.PI / 2
+  swap(room, 'shop-account-books', -.55, 2.18, [.235, .03, .18], book)
   poster(room, 'shop-poster-carp', 1.575, 1.68, 1.44, -Math.PI / 2)
   poster(room, 'shop-poster-orange', -1.575, 1.66, .84, Math.PI / 2)
 }

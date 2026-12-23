@@ -22,6 +22,7 @@ import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
 import { wallFan } from '../../../../components/household/wall-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
+import { ledgers } from '../../../../components/props/ledger'
 import { abacus } from '../../../../components/props/abacus'
 
 // A family noodle workshop, after study-8 (also P29), with the desk corner of study-7.
@@ -579,17 +580,18 @@ export function noodleWorks(): Shop {
   const dx = 1.48, dz = -.45
   box(g, [dx, .74, dz], [.56, .04, .86], wood)
   for (const z of [-.38, .38]) for (const x of [-.23, .23]) box(g, [dx + x, .36, dz + z], [.05, .72, .05], wood)
-  const books = plaster('#8a6e48', 84, 1.6)
   const rotary = rotaryPhone()
   for (const [z, n] of [[-.2, 6], [.1, 5]] as const) {
-    for (let i = 0; i < n; i++) box(g, [dx + .08 + (r() - .5) * .02, .777 + i * .034, dz + z], [.26, .03, .24], books).rotation.y = (r() - .5) * .16
+    const pile = ledgers(n, z < 0 ? 4 : 17, .26, .24, .03)
+    pile.position.set(dx + .08, .76, dz + z)
+    g.add(pile)
+    const top = .76 + pile.userData.height
     said('shop-account-books')
     if (z < 0) {
-      telephone(g, dx + .06, .762 + n * .034, dz + z, true)
+      telephone(g, dx + .06, top, dz + z, true)
       said('shop-black-telephones')
     } else {
-      const ledgerTop = .777 + (n - 1) * .034 + .015
-      rotary.position.set(dx + .08, ledgerTop, dz + z)
+      rotary.position.set(dx + .08, top, dz + z)
       rotary.rotation.y = -.21
       g.add(tag(rotary, 'shop-black-telephones'))
     }
