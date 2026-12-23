@@ -178,9 +178,9 @@ function redBag() {
     for (let i = 0; i < 22; i++) { c.fillStyle = i % 2 ? 'rgba(255,190,180,.2)' : 'rgba(70,10,8,.25)'; c.fillRect((i * 19) % 62, 0, 1 + i % 3, 64) }
   }) })
   // Turned profile, then flattened front to back and pushed out of true so it does not read as a ball.
-  const sack = new T.LatheGeometry([[.0, -.36], [.11, -.35], [.14, -.27], [.13, -.17], [.085, -.09], [.04, -.05], [.03, -.03]].map(([x, y]) => new T.Vector2(x, y)), 12)
+  const sack = new T.LatheGeometry([[.0, -.36], [.11, -.35], [.14, -.27], [.13, -.17], [.085, -.09], [.04, -.05], [.03, -.03]].map(([x, y]) => new T.Vector2(x, y)), 28)
   const at = sack.getAttribute('position')
-  for (let i = 0; i < at.count; i++) { const y = at.getY(i), lump = 1 + .14 * Math.sin(at.getX(i) * 40 + y * 23); at.setXYZ(i, at.getX(i) * lump, y, at.getZ(i) * .55 * lump) }
+  for (let i = 0; i < at.count; i++) { const y = at.getY(i), lump = 1 + .07 * Math.sin(at.getX(i) * 31 + y * 23) + .05 * Math.sin(at.getZ(i) * 52 - y * 47); at.setXYZ(i, at.getX(i) * lump, y, at.getZ(i) * .55 * lump) }
   sack.computeVertexNormals()
   k.add(sack, red, 0, 0, 0)
   for (const s of [-1, 1]) { const loop = k.add(new T.TorusGeometry(.035, .006, 5, 10, Math.PI), red, s * .02, -.03, 0); loop.rotation.y = Math.PI / 2 }
@@ -220,8 +220,8 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
   // P06: a man squatting at the kerb beside the hydrant and another standing at a shop front in a white shirt.
   const walkers: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
     ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
-    ['road-man-at-shop', 27.4, road.kerb + 2.9, .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
-    ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'elder', { top: '#2f3138', bottom: '#3b3d44' }, true],
+    ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
+    ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#3b3d44' }, true],
     ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true }, false],
   ]
   for (const [name, x, z, turn, who, clothes, bag] of low ? [] : walkers) {
