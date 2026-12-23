@@ -4,7 +4,7 @@ import { box, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
-import { brokenBrick, leafBlade, newspapers, tornBoard } from './scraps'
+import { brokenBrick, clothRag, crushedCan, leafBlade, newspapers, tornBoard } from './scraps'
 import { rubble, stoneFinish } from '../worn-stone'
 import { carton as usedCarton } from '../carton'
 
@@ -95,8 +95,7 @@ const pick = <V>(list: readonly V[], random: Rand) => list[Math.floor(random() *
 const things: Record<string, (g: T.Group, r: Rand) => void> = {
   can(g, r) {
     const tone = pick(['#8f2a20', '#b9bcb6', '#2f5c44', '#c29a2c', '#6d5138'], r)
-    rod(g, [-.055, .033, 0], [.055, .033, 0], .033, tone, 12)
-    for (const s of [-1, 1]) rod(g, [s * .055, .033, 0], [s * .062, .033, 0], .031, '#8d8f88', 12)
+    crushedCan(g, tone, r)
   },
   bottle(g, r) {
     const tone = pick(['#24503a', '#5b3b1d', '#9fb3ab'], r)
@@ -159,8 +158,7 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     tornBoard(g, .25 + r() * .3, .18 + r() * .2, cardboard(), r)
   },
   rag(g, r) {
-    const tone = pick(['#4a5566', '#6d3a34', '#77705f', '#3c4a3a', '#9a8f7c'], r)
-    for (let i = 0; i < 3; i++) wire(g, [[-.14, .012, (r() - .5) * .1], [-.03, .03 + r() * .03, (r() - .5) * .12], [.05, .012, (r() - .5) * .12], [.16, .012, (r() - .5) * .1]], .012 + r() * .008, tone)
+    clothRag(g, pick(['#4a5566', '#6d3a34', '#77705f', '#3c4a3a', '#9a8f7c'], r), r)
   },
   shoe(g, r) {
     const tone = pick(['#2a2624', '#6b4a30', '#35506e'], r)
