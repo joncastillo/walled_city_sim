@@ -5,6 +5,9 @@ import { gatePaint } from '../../../../materials/shop-metal'
 import { aged } from '../../../../materials/oxidation'
 import { box, rod, wire } from '../../../../engine/objects'
 
+// The folding gate stands drawn a little way out: the gap between its uprights and the lead post's place.
+const fold=.052, lead=-3.02+5*fold+.03
+
 // The lane front of the noodle workshop: a barred window each side of its one doorway.
 export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:string) {
   const {north,south,partition,front}=workshop
@@ -38,20 +41,20 @@ export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:stri
   box(g,[.917,2.081,-2.56],[.094,.068,1],gate)
   box(g,[.936,.021,-2.56],[.056,.016,.99],steel)
   for(let i=0;i<=5;i++){
-    const z=-3.02+i*.024
+    const z=-3.02+i*fold
     box(g,[.937,1.035,z],[.056,2.01,.014],gate)
     if(!i) continue
     for(let j=0;j<5;j++) for(const sign of [-1,1]){
       const h=.243+j*.396
       const x=.936+sign*.037
-      rod(g,[x,h-sign*.197,z-.024],[x,h+sign*.197,z],.008,'#b7a88b',6)
+      rod(g,[x,h-sign*.197,z-fold],[x,h+sign*.197,z],.0075,sign>0?'#8f8672':'#6f6858',6)
     }
   }
-  box(g,[.938,1.033,-2.87],[.079,2.01,.051],gate)
+  box(g,[.938,1.033,lead],[.079,2.01,.051],gate)
   for(let j=0;j<5;j++)
-    rod(g,[.884,.243+j*.396,-2.87],[.9,.243+j*.396,-2.87],.012,steel,8)
-  rod(g,[.877,.94,-2.865],[.877,1.16,-2.865],.014,steel)
-  for(const y of [.94,1.16]) rod(g,[.877,y,-2.865],[.94,y,-2.865],.012,steel)
+    rod(g,[.884,.243+j*.396,lead],[.9,.243+j*.396,lead],.012,steel,8)
+  rod(g,[.877,.94,lead+.005],[.877,1.16,lead+.005],.014,steel)
+  for(const y of [.94,1.16]) rod(g,[.877,y,lead+.005],[.94,y,lead+.005],.012,steel)
   gateIron(g,gate,steel)
   said('shop-noodle-gate')
   const pane=new T.MeshPhongMaterial({color:'#b6c5ab',opacity:.16,transparent:true,depthWrite:false})
@@ -70,7 +73,7 @@ function gateIron(g:T.Group,gate:T.Material,steel:string) {
   // Both tracks sit clear of the head and floor rails, a little short of their ends.
   for(const y of [2.031,.045]) for(const dx of [-.02,.02]) box(g,[.917+dx,y,-2.56],[.007,.028,.984],gate)
   for(let i=0;i<=5;i++){
-    const z=-3.02+i*.024
+    const z=-3.02+i*fold
     rod(g,[.903,2.028,z],[.931,2.028,z],.012,dark,12)
     box(g,[.917,.04,z],[.044,.026,.017],dark)
     // Each upright is a pressed channel: two lips stand proud of its face.
@@ -79,15 +82,15 @@ function gateIron(g:T.Group,gate:T.Material,steel:string) {
     if(!i) continue
     for(let j=0;j<5;j++){
       const h=.243+j*.396
-      rod(g,[.89,h,z-.012],[.897,h,z-.012],.0065,bright,8)
+      rod(g,[.89,h,z-fold/2],[.897,h,z-fold/2],.0065,bright,8)
       for(const end of [-.19,.19]) rod(g,[.891,h+end,z],[.898,h+end,z],.0055,bright,8)
     }
   }
-  box(g,[.893,1.24,-2.872],[.012,.085,.035],gate)
-  wire(g,[[.887,1.245,-2.872],[.862,1.245,-2.872],[.862,1.222,-2.872],[.887,1.222,-2.872]],.0035,bright)
-  wire(g,[[.866,1.228,-2.886],[.866,1.246,-2.882],[.866,1.246,-2.862],[.866,1.228,-2.858]],.0045,bright)
-  box(g,[.866,1.204,-2.872],[.02,.048,.042],brass)
-  box(g,[.855,1.2,-2.872],[.003,.015,.006],dark)
+  box(g,[.893,1.24,lead-.002],[.012,.085,.035],gate)
+  wire(g,[[.887,1.245,lead-.002],[.862,1.245,lead-.002],[.862,1.222,lead-.002],[.887,1.222,lead-.002]],.0035,bright)
+  wire(g,[[.866,1.228,lead-.016],[.866,1.246,lead-.012],[.866,1.246,lead+.008],[.866,1.228,lead+.012]],.0045,bright)
+  box(g,[.866,1.204,lead-.002],[.02,.048,.042],brass)
+  box(g,[.855,1.2,lead-.002],[.003,.015,.006],dark)
 }
 
 // What makes the windows read as joinery: a bullnosed sill and drip rail, a middle rail through the bars,
