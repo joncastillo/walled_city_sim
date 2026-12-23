@@ -174,7 +174,7 @@ function balconyGrilles(o: T.Group) {
     if (!mesh.isMesh) continue
     const { x, y, z } = mesh.position, kind = mesh.geometry.type
     const id = kind === 'PlaneGeometry' ? 'lane-balcony-washing'
-      : y > 3.7 && y < 4.1 && z > -.4 ? 'lane-balcony-hood'
+      : mesh.name === 'hood' ? 'lane-balcony-hood'
         : z > .1 && y > 1.4 && y < 2 && x < .4 ? 'lane-balcony-pots'
           : z > .1 && y > 1.1 && y <= 1.4 && x < .4 ? 'lane-balcony-shelf' : ''
     if (id) tag(mesh, id)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
+import { hood } from './hood'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // A caged balcony seen from the street: green bars with heart scrolls, a corrugated lip,
@@ -71,9 +72,8 @@ export function balconyGrille(o: T.Object3D, { seed = 8 } = {}) {
     tip.position.set(X(px), Y(-23.5), .05)
     o.add(tip)
   }
-  // Corrugated lip over the cage and the slabs above and below.
-  const tin = flat('#8a8478', .6, .4)
-  for (let px = 72; px < 752; px += 11) rod(o, [X(px), Y(62), -.3], [X(px), Y(82), .22], .034, px % 33 ? tin : flat('#7a6a58', .7, .3), 8)
+  // Corrugated lip over the cage, and the slabs above and below.
+  hood(o, X(72), X(752), Y(52), .3)
   const slab = new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(1024, 128, c => {
     c.fillStyle = '#b4a890'; c.fillRect(0, 0, 1024, 128)
     for (let i = 0; i < 700; i++) { c.fillStyle = i % 3 ? 'rgba(52,40,28,.28)' : 'rgba(224,216,196,.3)'; c.beginPath(); c.arc(r() * 1024, r() * 128, 1 + r() * r() * 16, 0, 7); c.fill() }
