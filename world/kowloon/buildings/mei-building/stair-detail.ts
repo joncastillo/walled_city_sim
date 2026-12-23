@@ -62,12 +62,14 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (!modelled) slab(g, [...a, [turn, n ? downA(turn) : 0], [entry, n ? downA(entry) : 0]], mid - .05, .049, render)
     if (!modelled) slab(g, [...b, [end, downB(end)], [turn, downB(turn)]], mid + .001, .049, render)
     // The flights sit on a raking concrete waist, not on a row of blocks.
+    const raking = g.children.length
     slab(g, [...soffit, [end, downB(end)], [turn, downB(turn)]], mid + .052, south - mid - .058, under)
     if (n) {
       const back: Point[] = []
       for (let i = 0; i < 8; i++) back.push([entry - i * tread, low + (i + 1) * rise - .198], [entry - (i + 1) * tread, low + (i + 1) * rise - .198])
       slab(g, [...back, [turn, downA(turn)], [entry, downA(entry)]], inner.north + .006, mid - .057 - inner.north, under)
     }
+    for (const part of g.children.slice(raking)) dressUpper(part, 'soffit', n)
     // Chipped arrises along the cheek's steps.
     const chip = wallFinish('cement', 95, '#8d8570', .2)
     for (let i = 0; !modelled && i < 8; i++) for (let k = 0; k < 2; k++) {
@@ -377,6 +379,7 @@ export function stairServices(g: T.Group) {
         if (b1Part(upper, 'stair-peel-1')) { upper.position.y = floorY(storey) - floorY(1); photoParts(upper, peelEdge); peel.add(upper) }
       }
       photoParts(peel, peelEdge)
+      const storeys = peel.children.slice(-2)
       // The skin itself wears the same stained render as the walls, so it reads as their paint.
       const skin = withRelief(wallFinish('plaster', 58, '#b9b6aa', .9))
       const older = withRelief(wallFinish('plaster', 59, '#a9a492', .9))
@@ -386,6 +389,7 @@ export function stairServices(g: T.Group) {
         if (name === 'peel-paint') o.material = skin
         if (name === 'peel-under') o.material = older
       })
+      for (const [k, part] of storeys.entries()) dressUpper(part, 'soffit', k + 2)
       // Leak rings and rust creeping out from the walls, soaked through every coat.
       for (const [k, floor] of [second, third].entries()) {
         const stain = new T.Mesh(new T.PlaneGeometry(inner.east - stair.entry, south - inner.north), stains(71 + k))
