@@ -66,3 +66,4 @@ No database login: every line below still needs its score, note and image record
 | shop-dentist-name-board | 70.0% | No change: red lettered board is sharp; lamp arm hides part from the door side |
 | shop-dentist-mirror | 70.0% | No change: wall mirrors with rails; reflection is a painted streak |
 | shop-dentist-sign | 79.0% | No change: framed shop board with brushed characters and rust |
+| shop-dentist-side-sign | 78.0% | No change: upright board is framed and legible |
