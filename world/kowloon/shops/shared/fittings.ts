@@ -4,6 +4,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { about } from '../../../../engine/tag'
 import { box, random, rod } from '../../../../engine/objects'
 import { reclaimed } from '../../../../materials/reclaimed'
+import { glassJar, herbs, type Fill } from '../../../../components/retail/herb-jar'
 import { shopEntry, type CounterKit } from './counter-plan'
 
 export function medicineCabinet({ g, wood, brass }: CounterKit) {
@@ -38,11 +39,20 @@ export function stockShelves(kit: CounterKit, stock: string, jars: string) {
     }
   } })
   wallShelves(kit, stock)
-  counterJars(kit, jars)
+  counterJars(kit, jars, herbs)
 }
 
-export function counterJars({ g }: CounterKit, jars: string) {
-  about(g, jars, () => { for(let i=0;i<7;i++) sweetJar(g,-1.1,.836,.83+i*.32,i) })
+// With fills the shared glass jar stands on the counter; without, the grocer's sweet jars.
+export function counterJars({ g }: CounterKit, jars: string, fills?: Fill[]) {
+  about(g, jars, () => { for(let i=0;i<7;i++){
+    const z=.83+i*.32
+    if(!fills){ sweetJar(g,-1.1,.836,z,i); continue }
+    const jar = glassJar(.118, i%3 ? .33 : .29, fills[i % fills.length], .6 + (i*37%23)/90)
+    jar.position.set(-1.12,.836,z)
+    // Labels turn to the aisle, each set down a little differently.
+    jar.rotation.y = Math.PI/2 + ((i*53%11)-5)*.05
+    g.add(jar)
+  } })
 }
 
 // A counter jar of thick glass with a shoulder, a red tin screw lid and a paper label, a third to near full.
