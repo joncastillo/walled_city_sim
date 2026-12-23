@@ -44,13 +44,13 @@ export function openGutter(o: T.Object3D, points: [number, number][], { width = 
     c.fillStyle = base; c.fillRect(0, 0, 256, 256)
     for (let i = 0; i < count; i++) {
       c.fillStyle = spots[i % spots.length]
-      c.beginPath(); c.arc(r() * 256, r() * 256, .6 + r() ** 3 * 9, 0, 7); c.fill()
+      c.beginPath(); c.arc(r() * 256, r() * 256, .5 + r() ** 4 * 4, 0, 7); c.fill()
     }
   })
   const tile = (map: T.Texture) => { map.wrapS = map.wrapT = T.RepeatWrapping; return map }
-  const siltMap = tile(mottled('#1f1e17', ['#100f0b', '#333022', '#171b11', '#413c2c'], 2600))
+  const siltMap = tile(mottled('#1f1e17', ['#100f0b', '#333022', '#171b11', '#413c2c'], 5200))
   const silt = new T.MeshStandardMaterial({ map: siltMap, bumpMap: siltMap, bumpScale: 2, roughness: .38 })
-  const cementMap = tile(mottled('#5b574e', ['#3f3c35', '#75716a', '#2b2a24', '#4d4838'], 3400))
+  const cementMap = tile(mottled('#5b574e', ['#3f3c35', '#75716a', '#2b2a24', '#4d4838'], 7000))
   const cement = new T.MeshStandardMaterial({ map: cementMap, bumpMap: cementMap, bumpScale: 3, roughness: .62 })
   const water = new T.MeshStandardMaterial({ color: '#16190f', roughness: .03, metalness: .35, transparent: true, opacity: .82, depthWrite: false })
 

@@ -1,5 +1,6 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { scrapPipe } from '../../../../components/plumbing/scrap-pipe'
 import { openGutter } from '../../../../components/plumbing/open-gutter'
 import { lightGraphics } from '../../../../engine/quality'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -141,7 +142,8 @@ export function laneFloor(g: T.Group) {
   const gutter = g.children.length
   openGutter(g, Array.from({ length: 13 }, (_, i) => [-.2 + .016 * Math.sin(i * 1.3) + i * .005, -1.45 - i * .28] as [number, number]))
   for (const part of g.children.slice(gutter)) tag(part, 'lane-gutter')
-  tag(rod(g, [-.19, .012, -1.8], [-.17, .006, -2.6], .017, new T.MeshStandardMaterial({ color: '#545a58', roughness: .3 })), 'lane-gutter-pipe')
+  // A length of old supply pipe left lying in the drain.
+  tag(scrapPipe(g, [-.19, .021, -1.8], [-.17, .019, -2.6], .017, { sag: .014, seed: 11 }), 'lane-gutter-pipe')
 
   const cover = g.children.length
   // Round cover with rings of raised studs, rubbed bright on top.
