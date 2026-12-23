@@ -3,14 +3,31 @@ import * as T from 'three'
 import { wornSill } from '../../../../components/props/worn-stone'
 import { doorHardware, doorPaint } from './house-door'
 import { box, rod } from '../../../../engine/objects'
+import { skirting } from '../../../../components/architecture/skirting'
 import { wallFinish } from '../../../../materials/wall-finish'
 
 export function residentialFront(g: T.Group, left: number, right: number, z: number, west: boolean, finish?: T.Material) {
   const plaster = finish ?? wallFinish('paint', west ? 34 : 69, west ? '#a6bdb2' : '#d8c496', west ? .38 : .59)
   const wood = west ? '#4d5648' : '#663e2c'
   const trim = '#49352b'
+  const cement = wallFinish('cement', 95, '#b4ad9c', .5)
   function wall(a: number, b: number, low: number, high: number) {
-    tag(box(g, [(a+b)/2, (low+high)/2, z+.085], [b-a, high-low, .17], plaster), 'lane-house-wall')
+    const piece = box(g, [(a+b)/2, (low+high)/2, z+.085], [b-a, high-low, .17], plaster)
+    // The pieces round each doorway are one rendered face: map them together so no join shows,
+    // at one repeat taller than the storey so the stains do not come round twice.
+    const tile: number | undefined = plaster.userData.grain && 3.3
+    if (tile) {
+      const { position, normal, uv } = piece.geometry.attributes
+      for (let i = 0; i < uv.count; i++) if (Math.abs(normal.getZ(i)) > .5)
+        uv.setXY(i, (piece.position.x + position.getX(i)) / tile, (piece.position.y + position.getY(i)) / tile)
+    }
+    tag(piece, 'lane-house-wall')
+    if (low > 0) return
+    // A cement skirting stands proud of the foot of the wall, on the lane side.
+    const plinth = skirting(b - a, cement, Math.round(a * 10))
+    plinth.position.set((a+b)/2, 0, z)
+    plinth.rotation.y = Math.PI
+    g.add(tag(plinth, 'lane-house-wall'))
   }
 
   const count = west ? 1 : 2

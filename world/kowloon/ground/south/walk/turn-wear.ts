@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, rod, wire, random } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../../materials/wall-finish'
+import { skirting } from '../../../../../components/architecture/skirting'
 import { pastedPaper } from '../../../../../components/signs/pasted-paper'
 
 // One straight stretch of the turning passage, in the wall's own frame: x along it, the wall face at z = 0
@@ -10,14 +11,9 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
   const r = random(seed)
   const cement = wallFinish('cement', 95, '#a59e90', 1.35)
   const half = length / 2 - .04
-  // The skirting was trowelled on by hand and has broken away along its top.
-  const top: T.Vector2[] = []
-  for (let x = -half; x < half; x += .045 + r() * .05) top.push(new T.Vector2(x, .28 + .035 * Math.sin(x * 3 + seed) + (r() > .93 ? -.06 : 0) + .014 * r()))
-  const shape = new T.Shape([new T.Vector2(-half, 0), ...top, new T.Vector2(half, .3), new T.Vector2(half, 0)])
-  const skirting = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .016, bevelEnabled: true, bevelThickness: .005, bevelSize: .006,
-    bevelOffset: -.006, bevelSegments: 2 }), cement)
-  skirting.position.z = out > 0 ? 0 : -.016
-  face.add(tag(skirting, 'lane-arrival-wall'))
+  const plinth = skirting(half * 2, cement, seed)
+  plinth.position.z = out > 0 ? 0 : -.016
+  face.add(tag(plinth, 'lane-arrival-wall'))
   const iron = new T.MeshStandardMaterial({ color: '#3f2c22', roughness: .6, metalness: .5 })
   for (let x = -half + .25; x < half; x += .72) for (const y of [2.4, 2.52]) {
     tag(box(face, [x, y, out * .048], [.03, .09, .078], iron), 'lane-passage-pipes')
