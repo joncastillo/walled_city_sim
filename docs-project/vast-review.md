@@ -175,3 +175,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-boltshelf | 82.0% | rolls of unlike sizes nestled in each bay, two bays of flat bolts, mill-paper wraps and price tickets; DB record pending |
 | b1-3f-sewing-cartons | 83.0% | thick fluted flap edges, rubbed corners, creased walls, three different markings, one box strung; stained board with a damp skirt; DB record pending |
 | b1-3f-sewing-ceilfan | 82.0% | pitched, cambered, drooping blades with fly dirt and lint; yellowed, freckled paint; DB record pending |
+| b1-3f-sewing-ceiling | 82.0% | flaked limewash, leak rings, soot over lamps, spalled beams with rusted bars, surface conduit with junction boxes and saddles; DB record pending |
