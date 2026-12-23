@@ -78,7 +78,7 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
     const v = Math.max(0, Math.abs(row - 14) - 2) / 12
     if (hemmed) {
       const crease = Math.sin(12 * u + .46 * v + (small ? 1.8 : style === 1 ? -.9 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
-      const hang = drop * (row < 14 ? .78 : 1) + (small ? -.014 : .018) * u + .003 * crease
+      const hang = drop * (row < 14 ? .78 : 1) + (small ? -.014 : style === 1 ? -.022 : .018) * u + .003 * crease
       pos.setXYZ(i, width * u * (1 - .085 * v) + .006 * v + (small ? .006 : .004) * Math.sin(7 * v + 6 * u) * v,
         .0135 * Math.sin(angle) - hang * v,
         -.0135 * Math.cos(angle) + v * (.014 * crease + .006))
@@ -97,7 +97,7 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
       const u = i % 49 / 48 - .5
       const v = Math.abs(Math.floor(i / 49) - 14) / 14
       const fold = Math.sin(12 * u + .46 * v + (small ? 1.8 : style === 1 ? -.9 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
-      const light = .96 - .19 * (1 - v) ** 5 - Math.max(0, -fold) * ((small ? .14 : .066) + .21 * v)
+      const light = .96 - .19 * (1 - v) ** 5 - Math.max(0, -fold) * ((small ? .14 : style === 1 ? .105 : .066) + .21 * v)
       colors.setXYZ(i, light, light, light)
     }
     cloth.setAttribute('color', colors)
