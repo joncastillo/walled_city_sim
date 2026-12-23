@@ -107,6 +107,23 @@ function stall(kind: Produce[], seed: number, width = 1.8) {
     card.rotation.set(-.2, (r() - .5) * .3, (r() - .5) * .16)
     g.add(card)
   }
+  // A steelyard scale hangs from the canopy pole: brass beam, pan on three cords and an iron counterweight.
+  const sx = width / 2 - .12, sz = d / 2 - .02
+  bx(g, iron, sx + .085, 1.68, sz, .18, .012, .012)
+  bx(g, iron, sx, 1.62, sz, .006, .11, .006)
+  bx(g, crate, sx - .05, 1.56, sz, .34, .014, .014)
+  bx(g, iron, sx - .19, 1.5, sz, .004, .11, .004)
+  bx(g, iron, sx - .19, 1.43, sz, .045, .055, .045)
+  const pan = new T.Mesh(new T.CylinderGeometry(.11, .08, .025, 18), iron)
+  pan.position.set(sx + .09, 1.3, sz)
+  g.add(pan)
+  for (let k = 0; k < 3; k++) {
+    const a = k * 2.09, foot = new T.Vector3(sx + .09 + Math.cos(a) * .1, 1.31, sz + Math.sin(a) * .1), head = new T.Vector3(sx + .09, 1.555, sz), way = head.clone().sub(foot)
+    const cord = new T.Mesh(new T.CylinderGeometry(.002, .002, way.length(), 4), iron)
+    cord.position.copy(foot).addScaledVector(way, .5)
+    cord.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize())
+    g.add(cord)
+  }
   const shade = contactShadow(width + .5, d + .45)
   g.add(shade)
   // A slatted crate and a tied sack under the table, clear of the kerb.

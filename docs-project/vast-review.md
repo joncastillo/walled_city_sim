@@ -193,3 +193,4 @@ No database login: every line below still needs its score, note and image record
 | nb-lamp-posts | 69.0% | scraped bills pasted round the column |
 | nb-lane-lamps | 68.0% | tube lamps gain a channel, end caps and stays |
 | nb-lorry | 81.0% | spare wheel under the bed, exhaust pipe, strapped jerrycan |
+| nb-market-stalls | 77.0% | hanging steelyard scale with pan and weight on each stall |
