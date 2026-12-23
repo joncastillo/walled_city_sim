@@ -827,7 +827,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     let hailed = 0
     // Someone he knows: his free hand flies to his chest, then waves high with a loose wrist.
     if (hail >= 0 && !clip && pick(beat.holdL, t) === null && pick(beat.holdR, t) !== 'broom') {
-      const weight = ease(hail / .4) * ease((2.6 - hail) / .6) * (1 - talking), wide = ease((hail - .75) / .45)
+      const weight = ease(hail / .4) * ease((3.5 - hail) / .8) * (1 - talking), wide = ease((hail - .75) / .45) * ease((2.9 - hail) / .5)
       hailed = weight
       // He swings round to them as far as his waist allows, and his hands come round with him.
       const to = watch ? model.worldToLocal(watch.clone()) : v(0, 0, -1)
@@ -951,7 +951,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (!watch) talkOf.him(moment, !!clip)
     // While he combs, the free hand draws a lock out after the comb; it falls back as the comb lifts away.
     // Only while his fingers have it: hanging loose it reads as a black wedge beside her head.
-    lock.mesh.visible = beat.name === 'comb' && (t >= 1.3 && t < 4.6 || t >= 9.3 && t < 10.7) && (hail < 0 || hail > 2.5)
+    lock.mesh.visible = beat.name === 'comb' && (t >= 1.3 && t < 4.6 || t >= 9.3 && t < 10.7) && (hail < 0 || hail > 3.4)
     if (lock.mesh.visible) lock.set(lockRoot(), bones.handL.localToWorld(holdOf('L')))
     if (toolR === 'spray') {
       // However the wrist is turned, the bottle stays nearly upright with its nozzle on the work.
@@ -1336,12 +1336,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     since = 0
     eye.copy(eyeAt)
     const near = eye.distanceToSquared(model.position) < 1.9 ** 2
-    if (near && !close) greeting = 2.6
+    if (near && !close) greeting = 3.5
     close = near
     greeting -= step
     talking = T.MathUtils.damp(talking, attending ? 1 : 0, 4, step)
     if (talking < .002) talking = 0
-    const hail = greeting > 0 ? 2.6 - greeting : -1
+    const hail = greeting > 0 ? 3.5 - greeting : -1
     const state = seek(time, talking, attending || greeting > 0 ? eye : null, clock, hail)
     post[0] = model.position.x - origin.x
     post[1] = model.position.z - origin.z
