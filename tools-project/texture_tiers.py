@@ -20,6 +20,7 @@ patterns = [
     'components/household/wing-props/wing-*.glb',
     'components/characters/people/people.glb', 'components/characters/people/mum.glb',
     'components/characters/people/crowd.glb',
+    'components/characters/people/clinic.glb',
     'components/retail/goods/goods.glb', 'components/retail/produce/produce.glb',
     'world/kowloon/shops/shared/original/dentist.glb', 'world/kowloon/shops/shared/original/sundry.glb',
     'world/kowloon/studies/shops/noodle2/*.glb', 'world/kowloon/studies/shops/noodle2-child/child.glb',
@@ -37,7 +38,7 @@ def resize(raw, limit):
         return out.getvalue()
 
 
-PORTRAITS = {name + 'head' for name in 'keeper barber customer mei mum porter clerk elder'.split()}
+PORTRAITS = {name + 'head' for name in 'keeper barber customer mei mum porter clerk elder patient nurse boy surgeon'.split()}
 
 def model(raw, limit):
     magic, version, size, length, kind = struct.unpack_from('<4sIIII', raw)

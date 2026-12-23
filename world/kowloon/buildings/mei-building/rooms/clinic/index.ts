@@ -23,7 +23,7 @@ export const clinic: Fitting = {
     ['xray', 0, 0.95, 'w', 0, 0],    ['ceilfan', 2.1, 1.1, 'n', 0, 0],
     ['tubelight', 2.4, 2.4, 'n', 0, 0],
     ['doctor', 1.5, 1.15, 'w', 0.4, 0.4],
-    ['childpatient', 2.02, 1.2, 'e', 0, 0],
+    ['childpatient', 2.12, 1.2, 'e', 0, 0],
     ['waiting', 2.98, 0.78, 's', 0.4, 0.4],
   ],
 }

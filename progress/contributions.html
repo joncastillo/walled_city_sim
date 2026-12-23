@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101716" />
+    <meta name="robots" content="noindex" />
+    <title>Your contributions | Kowloon Walled City</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="bg-ink text-ivory antialiased">
+    <header class="border-b border-line">
+      <div class="mx-auto flex max-w-[1100px] items-center gap-3 px-4 py-4 sm:px-8">
+        <a href="./" class="font-serif text-lg sm:text-2xl">Kowloon Walled City</a>
+        <a href="./contribute.html" class="link ml-auto">Ways to help</a>
+        <a href="/" class="action">Play &gt;</a>
+      </div>
+    </header>
+    <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
+      <h1>Your contributions</h1>
+      <p id="status" role="status" class="text-amber"></p>
+
+      <form id="signin" class="mt-6 flex max-w-[640px] flex-col gap-2 rounded border border-line p-4" hidden>
+        <label for="signin-key" class="font-serif text-xl">Sign in with your key</label>
+        <p class="mt-0 text-sm">The key was made when you joined. The script keeps it too: <code>python contribute.py page</code> opens this page signed in.</p>
+        <input id="signin-key" name="key" type="password" required minlength="20" autocomplete="off" placeholder="Sign-in key" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+        <button class="action self-start">Sign in</button>
+        <p class="mt-0 text-sm">No account yet? <a href="./contribute.html#account">Pick a display name</a>.</p>
+      </form>
+
+      <div id="mine" hidden>
+        <section class="mt-6 rounded border border-line p-4">
+          <div id="who" class="flex flex-wrap items-center gap-3"></div>
+          <div id="keep" class="mt-3 flex flex-wrap items-center gap-2" hidden>
+            <input id="shown-key" readonly aria-label="Your sign-in key" class="min-h-11 rounded border border-line bg-ink p-2 font-mono text-sm min-w-0 flex-1" />
+            <button id="copy-key" type="button" class="ghost">Copy</button>
+            <p class="mt-0 w-full text-sm">Anyone with this key can act as you. Use it to sign in on another device, or with the script: <code>python contribute.py --key YOUR_KEY</code></p>
+          </div>
+        </section>
+
+        <section class="mt-10">
+          <h2 class="font-serif text-2xl">Tokens you gave</h2>
+          <div id="sums" class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
+          <p class="text-sm">Days, months and years follow UTC. Tokens count once sent, and count on the boards once accepted. The dollar figure is what the same tokens cost at API prices.</p>
+        </section>
+
+        <section class="mt-10 rounded border border-line p-4">
+          <h2 class="font-serif text-2xl">Weekly budget</h2>
+          <p id="spent" class="mt-1 text-sm"></p>
+          <form id="budget" class="mt-3 flex flex-col gap-2">
+            <label class="flex items-center gap-2"><input type="radio" name="kind" value="none" /> No limit</label>
+            <label class="flex flex-wrap items-center gap-2"><input type="radio" name="kind" value="tokens" /> Tokens each week
+              <input name="tokens" type="number" min="1" step="1" inputmode="numeric" aria-label="Tokens each week" class="min-h-11 w-40 rounded border border-line bg-ink p-2 text-base" /></label>
+            <label class="flex flex-wrap items-center gap-2"><input type="radio" name="kind" value="usd" /> US dollars each week, at API prices
+              <input name="usd" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="US dollars each week" class="min-h-11 w-32 rounded border border-line bg-ink p-2 text-base" /></label>
+            <button class="ghost self-start">Save budget</button>
+          </form>
+          <p class="text-sm">The script checks the budget before each task, so one task can pass it. A week starts on Monday, UTC.</p>
+        </section>
+
+        <section class="mt-10 rounded border border-line p-4">
+          <h2 class="font-serif text-2xl">Agents at once</h2>
+          <p id="suits" class="mt-1 text-sm"></p>
+          <form id="agents" class="mt-3 flex flex-wrap items-center gap-2">
+            <select name="agents" aria-label="Agents at once" class="min-h-11 rounded border border-line bg-ink p-2 text-base"></select>
+            <button class="ghost">Save</button>
+          </form>
+          <p class="text-sm">This is how many agents <code>python contribute.py work</code> runs side by side, each on its own task. On automatic the script counts your processor cores, free memory and free disk and picks the number itself.</p>
+        </section>
+
+        <section class="mt-10">
+          <h2 class="font-serif text-2xl">Tokens by day</h2>
+          <div class="scroll"><table id="days" class="mt-3"></table></div>
+        </section>
+
+        <section class="mt-10">
+          <h2 class="font-serif text-2xl">What you sent</h2>
+          <div id="work" class="mt-4 grid gap-6"></div>
+        </section>
+
+        <section class="mt-10">
+          <h2 class="font-serif text-2xl">Your computer</h2>
+          <p id="computer" class="text-sm"></p>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./contributions.js"></script>
+  </body>
+</html>

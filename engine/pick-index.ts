@@ -13,7 +13,19 @@ export function pickIndex(meshes: T.Mesh[]) {
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
     fixed.push({mesh,bounds:mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(.002)})
   }
-  const hits: T.Mesh[] = []
+  const hits: T.Mesh[] = [], near: T.Mesh[] = []
+  const ball = new T.Sphere(), box = new T.Box3(), at = new T.Vector3()
+  // Three tests every triangle of a person whose rough ball the ray crosses, and places each corner by
+  // its bones first. Leave out people past the end of the ray or outside its path.
+  function reached(mesh: T.Mesh, caster: T.Raycaster) {
+    if (!(mesh instanceof T.SkinnedMesh)) return true
+    if (!mesh.boundingSphere) mesh.computeBoundingSphere()
+    if (!mesh.boundingBox) mesh.computeBoundingBox()
+    ball.copy(mesh.boundingSphere!).applyMatrix4(mesh.matrixWorld)
+    if (ball.center.distanceTo(caster.ray.origin) - ball.radius > caster.far) return false
+    return !!caster.ray.intersectBox(box.copy(mesh.boundingBox!).applyMatrix4(mesh.matrixWorld), at) &&
+      (box.containsPoint(caster.ray.origin) || at.distanceTo(caster.ray.origin) <= caster.far)
+  }
   type Visit = (ray:T.Ray) => void
   function split(items: typeof fixed): Visit {
     const box = new T.Box3()
@@ -35,7 +47,9 @@ export function pickIndex(meshes: T.Mesh[]) {
   return (caster: T.Raycaster) => {
     hits.length = 0
     visit(caster.ray)
-    const results = caster.intersectObjects(moving,false)
+    near.length = 0
+    for (const mesh of moving) if (reached(mesh, caster)) near.push(mesh)
+    const results = caster.intersectObjects(near,false)
     return hits.length ? caster.intersectObjects(hits,false,results) : results
   }
 }

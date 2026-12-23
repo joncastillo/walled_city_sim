@@ -48,6 +48,8 @@ const kinds: Record<string, () => T.Object3D> = {
   sacks: () => sacks(2), machine: () => sewingMachine(), mahjong: () => mahjongTable([[0, -.5], [0, .5], [-.5, 0], [.5, 0]]),
   fan: () => standFan(), radio: () => radio(), bench: () => metalBench(),
   // Panels of the drawings' crowded wall, named by their width in tenths of a metre.
+  // Over a bunk or bed, only the high shelf of the same wall.
+  crowd8up: () => crowdedWall(.8, 11, 'upper'), crowd22up: () => crowdedWall(2.2, 53, 'upper'),
   crowd8: () => crowdedWall(.8, 11), crowd10: () => crowdedWall(1, 23), crowd14: () => crowdedWall(1.4, 37),
   crowd18: () => crowdedWall(1.8, 41), crowd22: () => crowdedWall(2.2, 53), crowd26: () => crowdedWall(2.6, 67),
   tvchest: () => tvChest(),
