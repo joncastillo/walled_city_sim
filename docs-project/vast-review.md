@@ -203,3 +203,4 @@ No database login: every line below still needs its score, note and image record
 | nb-paper-hiring | 72.0% | ruled table of vacancies under the hiring headline |
 | nb-paper-appliances | 72.0% | drawn television and electric fan beside the headline |
 | nb-paper-tonic | 72.0% | drawn labelled tonic bottle beside the headline |
+| nb-paper-no-bills | 72.0% | red prohibition ring and a cheeky bill pasted across the corner |
