@@ -320,7 +320,7 @@ export function farSide(scene: T.Scene) {
     cores.push(face(from, x0, podiumTop, top + .9, front - deckBack - 9, front - deckBack - 1.6, 2, storey))
   })
   // Canvas awnings over some of the shops, clear of the lamps on the pavement.
-  for (let k = 0, cx = west + bay / 2; cx < east; cx += bay, k++) if (k * 7 % 5 < 2)
+  for (let k = 0, cx = west + bay / 2; cx + bay / 2 <= east; cx += bay, k++) if (k * 7 % 5 < 2)
     awnings.push(new T.BoxGeometry(bay - .7, .03, 1).rotateX(.35).translate(cx, 2.28, front + .47))
   for (const [x0, x1, floors, back0] of estate) {
     const top = podiumTop + (floors - 2) * storey, z = front - deckBack - back0, end = 2.4
