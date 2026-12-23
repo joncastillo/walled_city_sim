@@ -64,7 +64,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }
   const twine = [thread(.0025, props.twine), thread(.0025, props.twine)]
   const dough = new T.MeshStandardMaterial({ color: '#e9c352', roughness: .7, emissive: '#3a2a08' })
-  const strandsIn = (['L', 'R'] as const).map(() => Array.from({ length: 16 }, () => thread(.0038, dough)))
+  // Each hand's hank is one instanced mesh: STRANDS strands, each a chain of LINKS short lengths.
+  const STRANDS = 16, LINKS = 6, link = new T.Object3D()
+  const strandsIn = (['L', 'R'] as const).map(() => {
+    const hank = make(new T.InstancedMesh(new T.CylinderGeometry(.0034, .0034, 1, 4).translate(0, .5, 0), dough, STRANDS * LINKS))
+    hank.frustumCulled = false
+    return hank
+  })
   const parcel = () => {
     const g = new T.Group()
     const body = new T.BoxGeometry(.15, .085, .17, 4, 3, 4), at = body.attributes.position
@@ -632,15 +638,30 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const bounced = BALL.y + Math.max(0, paw.y - .06 - BALL.y) * Math.sin(flight * Math.PI / 2)
     ball.position.copy(BALL).lerp(v(paw.x, bounced, paw.z), play)
     ball.rotation.set(.3 + 2 * play * Math.sin(t * 5), t > 5.1 ? 3 * ease((t - 5.1) / 2.3) : 0, .5)
-    // Strands hang from her fingers while she works the trough.
+    // Strands hang from their fingers while they work the trough: they draw out of the dough as the hands lift, sag in
+    // loose waves and swing, the lower ones lagging behind.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
       const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 40.9 && t < 42 || t > 45.2 && t < 47.4
-      strandsIn[i].forEach((line, k) => {
-        line.visible = working && from.y > TROUGH.y + .03
-        if (!line.visible) return
-        const a = k * 2.4, swing = .035 * Math.sin(t * 9 - k * .35), end = v(from.x + Math.cos(a) * .05 + swing * .5, TROUGH.y - .01, from.z + Math.sin(a) * .05 + swing)
-        run(line, from, end.lerp(from, Math.max(0, 1 - .3 / Math.max(.01, from.y - end.y))))
-      })
+      const hank = strandsIn[i]
+      hank.visible = working && from.y > TROUGH.y + .02
+      if (!hank.visible) continue
+      for (let k = 0; k < STRANDS; k++) {
+        const a = k * 2.4, wide = .012 + .012 * (k % 3), top = v(from.x + Math.cos(a) * wide, from.y, from.z + Math.sin(a) * wide * 1.6)
+        // The longest reach back into the trough; a few ends already hang clear of it.
+        const long = Math.min(from.y - TROUGH.y + .01, .24 + .09 * ((k * .618) % 1))
+        const point = (s: number) => {
+          const lag = .032 * s * s * Math.sin(t * 9 - s * 3 - i), wave = .016 * Math.sin(s * 8 + a * 3) * Math.sin(Math.PI * Math.min(1, s * 1.3))
+          return v(top.x + Math.cos(a) * .03 * s + wave + lag * .5, top.y - long * s, top.z + Math.sin(a) * .05 * s + wave * .7 + lag)
+        }
+        for (let n = 0, p = point(0); n < LINKS; n++) {
+          const q = point((n + 1) / LINKS)
+          run(link, p, q)
+          link.updateMatrix()
+          hank.setMatrixAt(k * LINKS + n, link.matrix)
+          p = q
+        }
+      }
+      hank.instanceMatrix.needsUpdate = true
     }
   }
 
