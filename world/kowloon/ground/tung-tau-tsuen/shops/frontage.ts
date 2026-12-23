@@ -266,7 +266,8 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
-    let spans: [number, number][] = [[x - bayWidth / 2 + .05, x + bayWidth / 2 - .05]]
+    // The left edge is left to the pipes.
+    let spans: [number, number][] = [[x - bayWidth / 2 + .46, x + bayWidth / 2 - .05]]
     const depth = level < 3 ? .66 : .8
     for (const s of signs) {
       if (s.max.y < y - .45 || s.min.y > y + 2.66 || s.max.z < z - depth - .28 || s.min.z > z) continue
@@ -289,7 +290,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   for (const side of [-1, 1]) for (let bay = 0; bay < 5; bay++) {
     const i = bay + (side === 1 ? 5 : 0), x = side * (gateHalfWidth + (bay + .5) * bayWidth)
     const own = cells.filter(c => c.bay === i)
-    for (const c of own) fronts.pipes(c.x - bayWidth / 2 + .09, c.y, c.z, 2.72, i * 53 + 7)
+    own.forEach((c, n) => fronts.pipes(c.x - bayWidth / 2 + .09, c.y, c.z, 2.72, i * 53 + 7, own[n - 1]?.z))
     const top = own[own.length - 1]
     fronts.roof(x, top.y + 2.72, top.z, bayWidth - .06, i * 61 + 13)
   }
