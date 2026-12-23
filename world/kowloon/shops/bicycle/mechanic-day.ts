@@ -74,7 +74,7 @@ export function cycleDay(room: T.Group) {
   key(7.1, stay(), top(.1))
   key(7.8, stay(), top(.0, .7))
   // Truing: the right hand gives the spoke key short turns, the left pinches the rim.
-  const pinch = g(at(REAR, -.22, .2, .06), [.5, -.2, -1], [1, -.3, 0], .8)
+  const pinch = g(at(REAR, -.22, .2, .025), [.5, -.2, -1], [1, -.3, 0], .8)
   const spoke = (a: number) => g(at(REAR, -.03 + a * .025, .2 - a * .02, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85)
   // Twice he sends the wheel a few spokes on with the flat of his hand, then goes back to the key.
   for (const from of [8.6, 10.9]) {
@@ -105,7 +105,7 @@ export function cycleDay(room: T.Group) {
   key(22.8, null, g(own(.18, 1.02, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Left hand on the frame; the right pulls the spanner round in strokes.
-  const brace = () => g(at(CRANK, -.2, .1, .08), [.2, -.5, -1], [0, -1, .1], .75)
+  const brace = () => g(at(v(-.26, .9, 2.14)), [.2, -.5, -1], [0, -1, .1], .75) // on the front tyre
   const onNut = (a: number) => g(at(CRANK, .17 * Math.cos(a), .17 * Math.sin(a), .14), [-.4, -.5, -1], [-.3, -1, .2], .85)
   key(26.6, brace(), onNut(1.45))
   // Three pulls, a look, three more.
@@ -129,8 +129,8 @@ export function cycleDay(room: T.Group) {
   key(41.2, null, over('R', at(TOOL_HOME, 0, .035), .8))
   key(41.6, over('L', at(CLOTH_HOME, 0, .08), .4), over('R', at(TOOL_HOME, 0, .08), .3))
   key(42.0, over('L', at(CLOTH_HOME, 0, .04), .8), over('R', at(CLOTH_HOME, -.02, .1, -.1), .3))
-  const wipeL = (d: number) => g(own(-.05 + 1.5 * d, 1.08 + d, -.3), [.9, -.1, -.6], [.2, 1, 0], .7)
-  const wipeR = (d: number) => g(own(.05 + 1.5 * d, 1.11 - d, -.31), [-.9, -.1, -.6], [-.2, -1, 0], .6)
+  const wipeL = (d: number) => g(own(-.045 + 1.5 * d, .99 + d, -.27), [.9, -.1, -.6], [.2, 1, 0], .7)
+  const wipeR = (d: number) => g(own(.045 + 1.5 * d, 1.02 - d, -.28), [-.9, -.1, -.6], [-.2, -1, 0], .6)
   for (let i = 0; i <= 4; i++) key(42.6 + i * .34, wipeL(i % 2 ? .06 : -.05), wipeR(i % 2 ? -.07 : .06))
   // The rag goes back on the counter before he sets off.
   const low = (s: number) => g(own(s * .22, 1.02, -.27), [-s * .2, -.5, -1], [-s * .4, -1, 0], .4)
@@ -183,7 +183,7 @@ export function cycleDay(room: T.Group) {
     if (t > 3.2 && t < 7) {
       // Ear down to the wheel: the head lies over on one side.
       mechanic.gaze(REAR, .8 * during(t, 3.2, 7))
-      self.bones.head.rotation.z = .32 * during(t, 3.4, 6.8, .8)
+      self.bones.head.rotation.z = .55 * during(t, 3.4, 6.8, .8)
     } else self.bones.head.rotation.z = 0
     mechanic.gaze(TOOL_HOME, during(t, 20.4, 22.4) + during(t, 40.2, 42.2))
     mechanic.gaze(CRANK, during(t, 25.6, 38.9))
@@ -207,7 +207,10 @@ export function cycleDay(room: T.Group) {
     const ragged = t >= 42 && t < 44.95
     if (ragged) cloth.position.copy(hold('L')).add(hold('R')).multiplyScalar(.5).y -= .025
     else cloth.position.copy(CLOTH_HOME)
-    cloth.scale.setScalar(ragged ? 1.35 : 1)
+    // It crumples and turns between his hands as they rub.
+    const rub = ragged ? Math.sin((t - 42.6) * Math.PI / .34) : 0
+    cloth.scale.set(1 + .25 * rub, 1 - .3 * rub, 1).multiplyScalar(ragged ? 1.2 : 1)
+    cloth.rotation.set(.5 * rub, 0, .35 * rub)
   }
 
   seek(0)
