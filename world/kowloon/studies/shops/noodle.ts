@@ -14,6 +14,7 @@ import { doughTrough } from '../../../../components/props/dough-trough'
 import { trayRack } from './noodle-parts/trays'
 import { parcel } from './noodle-parts/parcel'
 import { storeTin } from './noodle-parts/tin'
+import { benchFrame } from './noodle-parts/bench'
 import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
@@ -488,6 +489,7 @@ export function noodleWorks(): Shop {
     box(g, [tx + s * (tw / 2 - .012), .89, tz], [.025, .045, td], iron)
   }
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, [tx + x * (tw / 2 - .05), .42, tz + z * (td / 2 - .05)], [.07, .84, .07], iron)
+  benchFrame(g, tx, tz, tw, td, .82, wood, iron)
   box(g, [tx, .3, tz], [tw - .12, .035, td - .12], wood)
   said('shop-noodle-bench')
   said('shop-noodle-heap')
@@ -628,6 +630,12 @@ export function noodleWorks(): Shop {
   box(g, [.33, .815, -1.24], [.04, .13, .76], rim)
   box(g, [.33, .886, -1.24], [.055, .02, .76], edge)
   for (const x of [.36, 1.93]) box(g, [x, .4, -.9], [.065, .8, .065], rim)
+  for (const x of [.36, 1.93]) {
+    box(g, [x, .017, -.9], [.09, .034, .09], iron)
+    box(g, [x, .74, -.862], [.13, .06, .006], iron)
+    for (const k of [-.04, .04]) rod(g, [x + k, .74, -.86], [x + k, .74, -.852], .008, edge, 6)
+  }
+  box(g, [1.16, .14, -.9], [1.55, .045, .045], rim)
   box(g, [1.16, .5, -1.32], [1.55, .55, .02], grimy('#221b12', 104, { dirt: 1.5, flour: .15 }))
   rod(g, [.37, .76, -.9], [.62, .18, -1.2], .016, iron, 8)
   box(g, [1.16, .22, -1.2], [1.5, .03, .5], wood)
