@@ -102,4 +102,13 @@ finish(solid((66, 86, 114)), 'denim', twill=True, slub=1.6)
 finish(solid((190, 134, 128)), 'rose')
 finish(solid((110, 138, 112)), 'sage')
 finish(solid((176, 144, 82)), 'ochre')
+finish(solid((132, 106, 72)), 'burlap', slub=2.6)
+card = solid((138, 108, 74)) + ((noise(64, 4) - .5) * 14)[..., None] + ((noise(200, 200) - .5) * 22)[..., None]
+card *= (.86 + noise(4, 4) * .2 + noise(13, 13) * .08)[..., None]
+damp = np.clip(noise(3, 5) * noise(9, 9) * 3 - 1.1, 0, 1)
+card = card * (1 - .4 * damp[..., None]) + np.array((80, 58, 36)) * .4 * damp[..., None]
+Image.fromarray(np.clip(card, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'sw-cardboard.png'))
+a = solid((206, 200, 186))
+a[:, (x % 256) < 128] = (62, 96, 130)
+finish(a, 'awning', slub=1.3)
 print('ok')

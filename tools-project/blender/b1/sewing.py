@@ -315,7 +315,7 @@ def stackshelf():
             pile(x, z + .012, .035, .325, .355, r.randint(3, 6) if z < 1.7 else r.randint(1, 3), r, .042)
 
 
-def roll(a, b, radius, finish, r, tail=False):
+def roll(a, b, radius, finish, r, tail=False, bow=0.0):
     """Cloth wound on a card tube: the layers step in at the end, the card shows in the middle."""
     a, b = Vector(a), Vector(b)
     d = (b - a).normalized()
@@ -323,7 +323,7 @@ def roll(a, b, radius, finish, r, tail=False):
     side = d.cross(up)
     phase = r.uniform(0, TAU)
     def ring(t, rad):
-        return [tuple(a.lerp(b, t) + (up * math.cos(TAU * k / 20) + side * math.sin(TAU * k / 20)) * rad * (1 + .045 * math.sin(k * .9 + phase + t * 5) + (.05 if k == 3 else 0))) for k in range(20)]
+        return [tuple(a.lerp(b, t) + Vector((0, 0, -bow * math.sin(math.pi * min(1, max(0, t))))) + (up * math.cos(TAU * k / 20) + side * math.sin(TAU * k / 20)) * rad * (1 + .045 * math.sin(k * .9 + phase + t * 5) + (.05 if k == 3 else 0))) for k in range(20)]
     length = (b - a).length
     rows = [ring(0, radius * .93)] + [ring(t, radius * (1 + .03 * math.sin(t * 17 + phase))) for t in (.04, .2, .4, .6, .8, .96)] + [ring(1, radius * .93)]
     sheet(rows, finish, closed=True)
@@ -364,7 +364,7 @@ def leanbolts():
     for i, fabric in enumerate(('denim', 'white', 'floral', 'khaki')):
         x = -.2 + i * .132
         top = (x - .02, 1.62 + i % 2 * .2, .08)
-        roll((x + .05, .004 + .03, .3), top, .056, cloth(fabric), r)
+        roll((x + .05, .004 + .03, .3), top, .056, cloth(fabric), r, i % 2 == 1, .022 + .008 * i)
         tube([top, (x - .024, top[1] + .06, .07)], .017, plain('card', '#a98a5c', .9), 10)
     # A length pulled off the end roll and left lying on the floor.
     rows = []
