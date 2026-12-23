@@ -1,5 +1,5 @@
 import { shadeLift } from '../../../../components/architecture/self-light'
-import { pasteSmear, dogEar, loosen } from '../../../../components/signs/pasted-paper'
+import { dogEar, loosen } from '../../../../components/signs/pasted-paper'
 import { westRecess } from './plan'
 import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
@@ -148,7 +148,6 @@ export function servicePassage(g:T.Group) {
   red.emissiveMap=red.map
   red.emissive.set('#3a3430')
   loosen(print, 19, .022)
-  pasteSmear(print, (print.geometry as T.PlaneGeometry).parameters.width, (print.geometry as T.PlaneGeometry).parameters.height, 2)
   g.add(tag(print, 'poster-new-year'))
   const bare=bareBlock(.55,.66,5)
   // On the pier south of the door, under the print: the north pier is taken by a ribbed door.
