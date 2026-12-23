@@ -126,7 +126,7 @@ input {
   display: grid;
   gap: 6px;
   width: min(300px, 100%);
-  margin-bottom: 12px;
+  margin-top: 12px;
   font: 12px/1.35 system-ui;
   text-shadow: none;
 }
@@ -207,7 +207,7 @@ input {
 @keyframes bubble-in { from { opacity: 0; transform: translateY(-10px) } }
 @media (prefers-reduced-motion: reduce) { .bubble { animation: none; transition: none } }
 @media (pointer: coarse), (max-width: 600px) {
-  #working { font-size: 11px; margin-bottom: 8px }
+  #working { font-size: 11px; margin-top: 8px }
   .bubble .face { width: 28px; height: 28px }
 }
 aside button {
