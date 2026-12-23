@@ -2,7 +2,7 @@
 // node tools-project/keung-motion/capture.mjs OUT --from 0 --to 20 [--view name] [--mei x,z] [--every 1] [--width 960]
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 
@@ -29,7 +29,27 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: f
 // A long take in one browser grows to many gigabytes, so it runs in pieces with a fresh browser each time.
 const piece = +get('piece', 20), log = [], errors = []
 let browser, n = 0
+// This PC runs out of memory: a game browser needs one of two slots that all agents share.
+let slot
+function free() {
+  if (slot) rmSync(slot, { recursive: true, force: true })
+  slot = undefined
+}
+process.on('exit', free)
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1))
+async function take() {
+  mkdirSync('D:/dev/tmp', { recursive: true })
+  for (;; await new Promise(done => setTimeout(done, 5000))) {
+    for (const name of ['D:/dev/tmp/capture-slot-1', 'D:/dev/tmp/capture-slot-2']) {
+      try {
+        if (Date.now() - statSync(name).mtimeMs > 600000) rmSync(name, { recursive: true, force: true })
+      } catch {}
+      try { mkdirSync(name); slot = name; return } catch {}
+    }
+  }
+}
 async function shoot(first, last) {
+  await take()
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=d3d11'] })
   const page = await browser.newPage({ viewport: { width: +get('width', 960), height: Math.round(+get('width', 960) * .625) } })
   page.on('pageerror', e => errors.push(e.message))
@@ -73,6 +93,7 @@ async function shoot(first, last) {
     await page.screenshot({ path: path.join(frames, String(n++).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 88 })
   }
   await browser.close()
+  free()
 }
 try {
   await server.listen()
@@ -81,6 +102,7 @@ try {
   if (errors.length) console.log('ERRORS', errors.slice(0, 5).join(' | ').slice(0, 1500))
 } finally {
   await browser?.close()
+  free()
   await server.close()
 }
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(30 / every), '-i', path.join(frames, '%05d.jpg'),
