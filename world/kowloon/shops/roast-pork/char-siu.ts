@@ -126,7 +126,8 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   const knife = cleaver()
   knife.position.set(block[0] + .03, .63, block[1] - .02)
   knife.rotation.y = .5
-  g.add(knife)
+  // At work, the cook has it in their hand.
+  if (!staff) g.add(knife)
   said('shop-chopping-block')
   // Buckets on a high shelf.
   box(g, [x + 1.33, 1.37, face + 2.3], [.22, .035, .9], reclaimed(3))
