@@ -5,36 +5,13 @@
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
-import { ease, hand, handTurn, holdOf, plant } from '../../../../components/characters/people/pose'
+import { ease, holdOf } from '../../../../components/characters/people/pose'
+import { actor, over, beside, g, UP, v, type Grasp, type Track } from './actor'
 import takes from './noodle-takes.json'
 import type { Toddler } from './noodle2-child'
 
 export const LOOP = 48
 const rows = takes as unknown as Record<'maker' | 'helper' | 'child', number[][]>
-const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
-const UP = v(0, 1, 0)
-
-// One frame of a take: see tools-project/keung-motion/bake.py for the columns.
-function frame(name: keyof typeof rows, t: number) {
-  const table = rows[name], f = Math.min(table.length - 2, Math.floor(t * 30)), s = Math.min(1, t * 30 - f)
-  return table[f].map((x, c) => {
-    const to = table[f + 1][c]
-    // Headings wrap round.
-    return c === 2 || c === 12 || c === 16 ? x + Math.atan2(Math.sin(to - x), Math.cos(to - x)) * s : x + (to - x) * s
-  })
-}
-
-// Where a hand works: a point, the way its fingers and palm face as the person sees them, and how closed it is.
-// A null is a hand left to the take.
-type Grasp = { at: () => T.Vector3, f: T.Vector3, p: T.Vector3, grip: number } | null
-type Track = [number, Grasp][]
-
-function follow(track: Track, t: number) {
-  let i = 0
-  while (i < track.length - 2 && t >= track[i + 1][0]) i++
-  const [t0, a] = track[i], [t1, b] = track[i + 1]
-  return { a, b, s: ease((t - t0) / Math.max(1e-3, t1 - t0)) }
-}
 
 export type Crew = { maker: Person, helper: Person, child: Toddler }
 
@@ -112,37 +89,17 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   }
 
   // ---- the people ----
-  type Body = Person | Toddler
-  const rig = (who: Body) => {
-    const { bones, model } = who
-    model.position.set(0, 0, 0)
-    model.rotation.set(0, 0, 0)
-    bones.hips.rotation.set(0, 0, 0)
-    bones.torso.rotation.set(0, 0, 0)
-    crew.updateMatrixWorld(true)
-    const at = (b: T.Object3D) => model.worldToLocal(b.getWorldPosition(v()))
-    const scale = model.getWorldScale(v()).y
-    return {
-      who, hips: bones.hips.position.y - .012, sole: at(bones.ankleL).y * scale + .012, thigh: bones.hipL.position.y,
-      width: Math.abs(bones.hipL.position.x) * scale, reach: (bones.kneeL.position.length() + bones.ankleL.position.length()) * .99,
-      arm: bones.elbowL.position.length() + bones.handL.position.length(), scale,
-    }
+  type Name = 'maker' | 'helper' | 'child'
+  const people = {
+    maker: actor(crew, maker, rows.maker), helper: actor(crew, helper, rows.helper), child: actor(crew, child, rows.child),
   }
-  const people = { maker: rig(maker), helper: rig(helper), child: rig(child) }
-  type Name = keyof typeof people
-  const root = { maker: frame('maker', 0), helper: frame('helper', 0), child: frame('child', 0) }
-  const yawOf = (name: Name) => root[name][2]
-  // A point beside, above and ahead of someone where they stand now: (their right, up, ahead of them as -z).
-  const own = (name: Name, x: number, y: number, z: number) => () => v(x, y, z).applyAxisAngle(UP, yawOf(name)).add(v(root[name][0], 0, root[name][1]))
+  const yawOf = (name: Name) => people[name].root[2]
+  const own = (name: Name, x: number, y: number, z: number) => people[name].own(x, y, z)
   const fixed = (p: T.Vector3, x = 0, y = 0, z = 0) => () => p.clone().add(v(x, y, z))
 
-  const g = (at: () => T.Vector3, f: number[], p: number[], grip = .4): Grasp => ({ at, f: v(...f), p: v(...p), grip })
-  // Palm down over a thing, and palm in against the side of it.
-  const over = (side: Side, at: () => T.Vector3, grip = .35) => g(at, [side === 'L' ? .25 : -.25, -.45, -1], [0, -1, .2], grip)
-  const beside = (side: Side, at: () => T.Vector3, grip = .45) => g(at, [side === 'L' ? .2 : -.2, -.35, -1], [side === 'L' ? 1 : -1, -.2, 0], grip)
+  // Either side of a thing on the table, as the maker sees it.
   const both = (thing: T.Vector3, y: number, half: number, grip = .45): [Grasp, Grasp] => {
-    // Either side of a thing on the table, as the maker sees it.
-    const across = v(half, 0, 0).applyAxisAngle(UP, frame('maker', 0)[2])
+    const across = v(half, 0, 0).applyAxisAngle(UP, people.maker.pose(0)[2])
     return [beside('L', fixed(thing, -across.x, y, -across.z), grip), beside('R', fixed(thing, across.x, y, across.z), grip)]
   }
   // The tray in the helper's hands, held out a little further as she hands it over.
@@ -297,86 +254,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // How far the paper's sides are folded over, and whether a sheet is out.
   const folds = (t: number, from: number) => [ease((t - from - 2.75) / .7), ease((t - from - 3.55) / .7)]
 
-  const palmAt = (name: Name, side: Side) => people[name].who.bones[`hand${side}`].localToWorld(holdOf(side))
+  const palmAt = (name: Name, side: Side) => people[name].palm(side)
   const childPalm = () => crew.worldToLocal(palmAt('child', 'R'))
-  const tmp = v(), turn = new T.Quaternion(), turnB = new T.Quaternion(), crewTurn = new T.Quaternion()
-  const toWorld = (p: T.Vector3) => crew.localToWorld(p)
 
-  function stand(name: 'maker' | 'helper' | 'child', t: number, clock: number) {
-    const r = root[name], { who, hips, sole, thigh, width, reach, scale } = people[name], { bones, model } = who
-    const [x, z, yaw, bob, lean, twist, roll, nod, look] = r
-    // The child is short of the take's grown man: only the trunk and feet carry over.
-    model.position.set(x, 0, z)
-    model.rotation.set(0, yaw, 0)
-    const left = tmp.set(r[9], sole + r[11], r[10]).clone(), right = v(r[13], sole + r[15], r[14])
-    let drop = 0
-    for (const [ankle, s] of [[left, -1], [right, 1]] as const) {
-      const flat = (x + s * width * Math.cos(yaw) - ankle.x) ** 2 + (z - s * width * Math.sin(yaw) - ankle.z) ** 2
-      drop = Math.max(drop, (hips + bob + thigh) * scale - ankle.y - Math.sqrt(Math.max(.05, (reach * scale) ** 2 - flat)))
-    }
-    const breath = .006 * Math.sin(clock * 1.5 + x * 7)
-    bones.hips.position.y = hips + bob - Math.max(0, drop) / scale
-    bones.hips.position.z = -.14 * Math.min(0, lean)
-    bones.torso.rotation.set(lean + breath, twist, roll)
-    bones.neck.rotation.set(nod * .4, look * .4, 0)
-    bones.head.rotation.set(nod * .6 - lean * .35, look * .6, 0)
-    model.updateMatrixWorld(true)
-    plant(bones, 'L', toWorld(left), r[12] + crewYaw())
-    plant(bones, 'R', toWorld(right), r[16] + crewYaw())
-    model.updateMatrixWorld(true)
-  }
-  const crewYaw = () => { const e = new T.Euler().setFromQuaternion(crew.getWorldQuaternion(crewTurn), 'YXZ'); return e.y }
-
-  function arms(name: 'maker' | 'helper', t: number) {
-    const r = root[name], { who, arm, scale } = people[name], { bones } = who as Person, yaw = r[2]
-    crew.getWorldQuaternion(crewTurn)
-    for (const [side, c] of [['L', 17], ['R', 20]] as const) {
-      // Left to the take: the hand hangs where the generated wrist is, brought in to this person's arm length.
-      const hung = v(r[c], r[c + 1], r[c + 2])
-      hung.multiplyScalar(Math.min(1, arm * .97 / Math.max(.01, hung.length())))
-      const shoulder = crew.worldToLocal(bones[`arm${side}`].getWorldPosition(v()))
-      const fingers = hung.clone().normalize().lerp(v(0, -1, -.25), .4).normalize()
-      const idle = hung.applyAxisAngle(UP, yaw).multiplyScalar(scale).add(shoulder)
-      idle.add(fingers.clone().applyAxisAngle(UP, yaw).multiplyScalar(.08 * scale))
-      const palm = v(side === 'L' ? 1 : -1, 0, .25)
-      const pose = (grasp: Grasp, at: T.Vector3, q: T.Quaternion) => {
-        if (grasp) { at.copy(grasp.at()); q.copy(handTurn(side, grasp.f, grasp.p)) }
-        else { at.copy(idle); q.copy(handTurn(side, fingers, palm)) }
-        q.premultiply(turnAbout.setFromAxisAngle(UP, yaw))
-        return grasp ? grasp.grip : .25
-      }
-      const { a, b, s } = follow(tracks[name][side], t)
-      const from = v(), to = v()
-      const gripA = pose(a, from, turn), gripB = pose(b, to, turnB)
-      const far = from.distanceTo(to)
-      from.lerp(to, s)
-      // A hand that travels lifts over what is in the way.
-      from.y += Math.min(.07, far * .14) * Math.sin(Math.PI * s)
-      turn.slerp(turnB, s).premultiply(crewTurn)
-      // The elbow goes out as the hand comes up.
-      hand(bones, side, toWorld(from), turn, .55 + .35 * ease((from.y - 1.1) / .3) + (name === 'maker' ? .45 * during(t, 34, 37.6) : 0))
-      who.close(side, gripA + (gripB - gripA) * s)
-      const thumb = bones[`thumb${side}`], rest = v(0, -.8, -.6).normalize()
-      const meet = holdOf(side).add(v(0, 0, -.012)).sub(thumb.position).normalize()
-      thumb.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(rest, meet), Math.max(0, gripA + (gripB - gripA) * s - .2))
-    }
-    bones.hips.updateMatrixWorld(true)
-  }
-  const turnAbout = new T.Quaternion()
-
-  // Head turns to a thing or a person, over what the take does.
-  function gaze(name: Name, target: T.Vector3, weight: number, down = 0) {
-    const r = root[name], { bones } = people[name].who
-    const dx = target.x - r[0], dz = target.z - r[1]
-    const off = Math.atan2(-dx, -dz) - r[2] - bones.torso.rotation.y
-    const yaw = T.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.1, 1.1) * weight
-    const eyes = bones.head.getWorldPosition(v()), flat = Math.hypot(dx, dz)
-    const pitch = T.MathUtils.clamp(Math.atan2(target.y - crew.worldToLocal(eyes).y, flat), -.7, .5) * weight + down
-    bones.neck.rotation.set(bones.neck.rotation.x * (1 - weight) + pitch * .4, bones.neck.rotation.y * (1 - weight) + yaw * .4, 0)
-    bones.head.rotation.set(bones.head.rotation.x * (1 - weight) + pitch * .6, bones.head.rotation.y * (1 - weight) + yaw * .6, bones.head.rotation.z)
-  }
+  const gaze = (name: Name, target: T.Vector3, weight: number, down = 0) => people[name].gaze(target, weight, down)
   const during = (t: number, from: number, to: number, soft = .6) => ease((t - from) / soft) * ease((to - t) / soft)
-  const headOf = (name: Name) => v(root[name][0], name === 'child' ? 1.0 : name === 'helper' ? 1.15 : 1.5, root[name][1])
+  const headOf = (name: Name) => v(people[name].root[0], name === 'child' ? 1.0 : name === 'helper' ? 1.15 : 1.5, people[name].root[1])
 
   // The child's arms are short and padded, so they are swung by hand.
   function toddle(t: number, clock: number) {
@@ -398,14 +281,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   let now = 0
   function seek(time: number, clock = time) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
-    for (const name of ['maker', 'helper', 'child'] as const) {
-      root[name] = frame(name, t)
-      stand(name, t, clock)
-    }
+    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock)
     toddle(t, clock)
     crew.updateMatrixWorld(true)
-    arms('maker', t)
-    arms('helper', t)
+    // His elbow goes out while he offers the noodles down to the child.
+    people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6))
+    people.helper.arms(t, tracks.helper)
     // Who looks at what.
     const paper = PAPER.clone(), her = headOf('helper'), him = headOf('maker'), small = headOf('child')
     const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 32.4, 39.8), during(t, 42, 45.4))
@@ -468,7 +349,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
         thing.rotation.y = yawOf(who)
       } else {
         thing.position.copy(where)
-        thing.rotation.y = frame('maker', 0)[2]
+        thing.rotation.y = people.maker.pose(0)[2]
       }
     }
     // The sheet on the table: out until it becomes a parcel, then a fresh one is drawn over.
@@ -479,13 +360,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const fresh = t >= 8.3 && t < 12 || t >= 20.2
     sheet.position.copy(PAPER).setY(PAPER.y + .002)
     stack.position.copy(PAPER).add(v(0, .002, -.23))
-    stack.rotation.y = frame('maker', 0)[2]
+    stack.rotation.y = people.maker.pose(0)[2]
     if (fresh) {
       const drawn = ease((t - (t < 12 ? 8.6 : 20.6)) / .8)
       sheet.position.lerpVectors(stack.position, sheet.position.clone(), drawn)
       sheet.position.y = PAPER.y + .002 + .022 * (1 - drawn) + .02 * Math.sin(Math.PI * drawn)
     }
-    sheet.rotation.y = frame('maker', 0)[2]
+    sheet.rotation.y = people.maker.pose(0)[2]
     flaps.forEach(([hinge, lid], i) => {
       const f = fresh ? 0 : i ? second : first, way = i ? 1 : -1
       hinge.rotation.z = way * Math.PI / 2 * Math.min(1, f * 2)
@@ -523,7 +404,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     duration: LOOP, seek: (t: number) => { seek(t); return 'loop ' + now.toFixed(1) },
     // eye is the player, in the world: the helper waits while somebody stands where she is going.
     update(clock: number, dt: number, eye: T.Vector3) {
-      const next = frame('helper', (time + .7) % LOOP), here = frame('helper', time % LOOP)
+      const next = people.helper.pose((time + .7) % LOOP), here = people.helper.pose(time % LOOP)
       const walking = Math.hypot(next[0] - here[0], next[1] - here[1]) > .15
       const to = crew.worldToLocal(eye.clone())
       if (!(walking && Math.hypot(to.x - next[0], to.z - next[1]) < .45)) time += Math.min(.1, dt)
