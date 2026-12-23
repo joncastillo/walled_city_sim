@@ -1002,6 +1002,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       hand(bones, 'R', model.localToWorld(v(.27 + .07 * tune, 1.28, -.25)), mine('R', [.2 + .5 * tune, .9, -.3], [-.6, 0, -.8])(), .6)
       arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - jaunty))
     }
+    // Done with the nape, he shows off his work on the way round: tools flung wide, chin up, head on one side.
+    const voila = beat.name === 'walk behind to home' ? ease((t - .35) / .55) * ease((2.7 - t) / .6) : 0
+    if (voila > 0) {
+      const arm = [bones.armL, bones.elbowL, bones.handL, bones.armR, bones.elbowR, bones.handR], swung = arm.map(b => b.quaternion.clone())
+      const lift = .025 * Math.sin((t - .35) * 5)
+      bones.head.rotation.z -= .22 * voila
+      bones.head.rotation.x += .1 * voila
+      model.updateMatrixWorld(true)
+      hand(bones, 'L', model.localToWorld(v(-.42, 1.22 + lift, -.2)), mine('L', [-.55, .65, -.5], [.1, .55, -.85])(), .8)
+      hand(bones, 'R', model.localToWorld(v(.36, 1.34 - lift, -.24)), mine('R', [.4, .75, -.5], [-.6, .1, -.8])(), .6)
+      arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - voila))
+    }
     model.updateMatrixWorld(true)
     fingers('R', pose.gripR, toolR)
     fingers('L', pose.gripL, toolL)
