@@ -43,6 +43,12 @@ export function cycleDay(room: T.Group) {
   // The wheels' tyres, rims, spokes and hubs turn; the mudguards, a little wider, stay with the frame.
   const wheels = [-.52, .52].map(x => gather(bike, v(x, .34, 0), (p, o) =>
     Math.hypot(p.x - x, p.y - .34) < .002 && !((o.geometry as T.TorusGeometry).parameters?.radius > .33)))
+  // An amber spoke reflector on each: one mark for the eye to follow round, where even spokes seem to stand still.
+  for (const wheel of wheels) {
+    const lamp = new T.Mesh(new T.BoxGeometry(.075, .03, .034), new T.MeshStandardMaterial({ color: '#d9801c', emissive: '#4a2602', roughness: .3 }))
+    lamp.position.set(0, .22, 0)
+    wheel.add(lamp)
+  }
   const cranks = gather(bike, v(-.08, .29, 0), p => Math.abs(p.x + .08) < .05 && Math.abs(p.y - .29) < .16)
   // The pedals hang level however the cranks stand.
   const pedals = [-1, 1].map(s => {
