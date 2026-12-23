@@ -422,7 +422,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const full = during(t, 8.2, 9.5, .3) + during(t, 20.1, 21.4, .3) + during(t, 25.1, 26.5, .3)
       + during(t, 1.1, 2.6, .3) + during(t, 13.1, 14.6, .3) + during(t, 22.9, 24.5, .3)
     const freed = Math.max(0, 1 - full)
-    const turned = { maker: 0, helper: 0, child: 0 }
+    const turned = { maker: 0, helper: 0, child: 0 }, glance = { maker: 0, helper: 0, child: 0 }
     if (greet > 0 && passer) for (const [name, who, most] of [['maker', maker, .85], ['helper', helper, .7], ['child', child, 1.3]] as const) {
       const r = people[name].root, off = Math.atan2(r[0] - passer.x, r[1] - passer.z) - r[2]
       const turn = T.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)), -most, most)
@@ -430,6 +430,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       who.bones.torso.rotation.x = T.MathUtils.lerp(who.bones.torso.rotation.x, .02, by)
       who.bones.torso.rotation.y += (turn - who.bones.torso.rotation.y) * by
       turned[name] = turn * by
+      // How much further the head has to come round than the chest.
+      glance[name] = T.MathUtils.clamp(Math.atan2(Math.sin(off - turn), Math.cos(off - turn)), -1.1, 1.1)
     }
     crew.updateMatrixWorld(true)
     const hello = greet * ease((2.8 - since) / .4), swing = Math.sin(clock * 8)
@@ -460,7 +462,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     crew.updateMatrixWorld(true)
     // Her hands are on the tray from the bench to the trough and back.
     people.helper.arms(t, tracks.helper, 0, { side: near('helper'), grasp: waving('helper', 1.2), weight: hello * (1 - during(t, 15, 33.2, .4)) })
-    const childs = g(round('child', .32 + .07 * Math.sin(clock * 9), .95, -.05), [.5 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .1)
+    // Its palm stays close beside its face, which comes round further than its chest, so the short arm bends at the
+    // elbow: held out straight it reads as pointing.
+    const beside = new T.Vector3(.2 + .05 * Math.sin(clock * 9), 0, -.02).applyAxisAngle(UP, glance.child)
+    const childs = g(round('child', beside.x, .87, beside.z), [.55 * Math.sin(clock * 9), 1, -.2], [-Math.sin(glance.child), 0, -Math.cos(glance.child)], .1)
     // The child answers the helper's wave, holding the noodles up and jiggling them.
     const show = g(round('child', .34 + .08 * Math.sin((t - 37.9) * 11), 1.04, -.04), [.4 * Math.sin((t - 37.9) * 11), 1, -.2], [0, 0, -1], .6)
     people.child.arms(t, tracks.child, 0, [{ side: 'R', grasp: childs, weight: hello }, { side: 'R', grasp: show, weight: during(t, 37.9, 39.5, .35) * (1 - hello) }], true)
