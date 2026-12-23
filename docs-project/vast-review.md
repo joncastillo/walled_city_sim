@@ -168,3 +168,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-corner-bulb | 80.0% | crude ball replaced by the modelled holder, glass with coil and flex, with cleated lead and switch; DB record pending |
 | b1-3f-corner-ceiling | 80.0% | three leak rings with brown rims, mould at the walls, gloss patch gone; DB record pending |
 | b1-3f-corner-door | 82.0% | paint split to cream and timber, kicked foot with dents and heel marks, grime at the knob; painted chips removed; DB record pending |
+| b1-3f-corner-floor | 76.0% | screed bays with joints, walked path from the door to the shelves, grit and lint at the edges; DB record pending |

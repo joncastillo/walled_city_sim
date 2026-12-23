@@ -48,7 +48,30 @@ const door = `
   if (hand > .4) wearRough = .24;
 `
 
-const skins: Record<string, string> = { 'sh3-cceil': ceiling, 'sh3-door': door }
+// The bare concrete floor: laid in bays with dirty joints, a path walked pale and smooth from the door to the
+// shelves and the window, grit and lint banked where no one treads.
+const floor = `
+  vec2 p = wearAt.xz;
+  float broad = wFbm(wearAt * 3.7 + 7.), fine = wFbm(wearAt * 31.);
+  float jitter = (wFbm(wearAt * 17.) - .5) * .016;
+  float joint = min(abs(p.x + 7.22 + jitter), abs(p.y + 3.2 - jitter));
+  float cut = 1. - smoothstep(.003, .009, joint);
+  vec2 a = vec2(-7.22, -2.15), b = vec2(-7.15, -3.05), c = vec2(-6.6, -3.5);
+  float t1 = clamp(dot(p - a, b - a) / dot(b - a, b - a), 0., 1.), t2 = clamp(dot(p - b, c - b) / dot(c - b, c - b), 0., 1.);
+  float away = min(length(p - a - (b - a) * t1), length(p - b - (c - b) * t2)) + (broad - .5) * .3;
+  float path = 1. - smoothstep(.1, .4, away);
+  float side = min(min(p.x + 8.35, -6.07 - p.x), min(p.y + 4.15, -2.15 - p.y));
+  float bank = (1. - smoothstep(.1, .6, side + (broad - .5) * .4));
+  diffuseColor.rgb *= mix(.38, .62, broad) * mix(1., 2.1, path);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.07, .055, .037) * (.6 + .8 * fine), bank * .75);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018, .014, .01), cut * .85);
+  float lint = step(.8, wNoise(wearAt * vec3(160., 1., 45.))) * step(.62, wNoise(wearAt * 19.)) * bank;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .28, .22), lint * .7);
+  wearBump = -.004 * cut + .0012 * fine * (1. - path) + .001 * bank * wNoise(wearAt * 120.);
+  wearRough = mix(.92, .48, path);
+`
+
+const skins: Record<string, string> = { 'sh3-cceil': ceiling, 'sh3-door': door, 'sh3-cfloor': floor }
 
 export function wearStore(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
