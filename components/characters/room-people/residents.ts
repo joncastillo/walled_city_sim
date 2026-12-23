@@ -280,6 +280,14 @@ function cook(who: PersonName, clothes: Clothes) {
     })
     const beat = now.beat
     const clock = time % motion.duration
+    // The trunk goes round with the ladle, leans back for a toss.
+    const held = now.t - now.travel
+    if (beat === 'stir' && held > 0) {
+      const work = ease(held / .6) * ease((now.hold - held) / .6)
+      self.bones.torso.rotateY(.13 * Math.sin(held * 3.4) * work)
+      self.bones.torso.rotateX(-.04 * Math.cos(held * 3.4) * work + .06 * toss(beat, held, now.hold))
+      self.bones.head.rotateY(-.08 * Math.sin(held * 3.4) * work)
+    }
     const carried = clock >= when('pick') && clock < when('put') || clock >= when('lift') && clock < when('down')
     if (carried) self.bones.handL.rotation.set(0, 1.3, 0)
     self.close('L', carried ? .1 : beat === 'season' ? .65 : beat === 'brow' ? .15 : .35)
@@ -321,8 +329,16 @@ function cook(who: PersonName, clothes: Clothes) {
       // Back out a ladleful at a time.
       const ladle = Math.floor(share * 3), u = (clock - when('serve')) / scoopTime - ladle
       if (clock >= when('lift') || clock < when('pick')) {
-        if (u > .78 || clock >= when('down') || clock < when('pick')) bit.position.copy(inBowl)
-        else if (u > .25) bit.position.copy(tip).add(q.set(.018 * Math.cos(i * 2.4), .006 * (i % 3), .018 * Math.sin(i * 2.4)))
+        if (clock >= when('down') || clock < when('pick')) bit.position.copy(inBowl)
+        else if (u > .12) {
+          q.copy(tip).add(way.set(.018 * Math.cos(i * 2.4), .006 * (i % 3), .018 * Math.sin(i * 2.4)))
+          // Up into the scoop from the pan, carried over, and poured off it a few pieces at a time.
+          const pour = (u - .55 - .016 * (i % 8)) / .14
+          if (u < .26) bit.position.lerp(q, ease((u - .12) / .14))
+          else if (pour <= 0) bit.position.copy(q)
+          else if (pour < 1) bit.position.lerpVectors(q, inBowl, pour * pour)
+          else bit.position.copy(inBowl)
+        }
       }
     })
   })
