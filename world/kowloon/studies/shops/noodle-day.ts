@@ -237,10 +237,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 6.1, holdNest('L', .23, UPTO), holdNest('R', .23, UPTO))
   at('helper', 6.8, holdNest('L', .04), holdNest('R', .04))
   at('helper', 7.4, strands('L', .02, -.06), strands('R', .02, .06))
-  // Wipes her hands on her front and looks about.
-  at('helper', 9.0, g(own('helper', -.05, .72, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .05, .72, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
-  at('helper', 9.6, g(own('helper', -.07, .62, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .03, .78, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
-  at('helper', 10.3, g(own('helper', -.03, .74, -.17), [.5, -1, -.1], [0, 0, 1], .2), g(own('helper', .07, .64, -.17), [-.5, -1, -.1], [0, 0, 1], .2))
+  // A great stretch after all that winding: elbows out, then both arms right up over the stacked cartons.
+  const overhead = (s: number, out: number, y: number) => g(own('helper', s * out, y, -.06), [s * .2, 1, 0], [s * .3, 0, -1], .2)
+  const gathered = (s: number) => g(own('helper', s * .26, 1.0, -.14), [-s * .6, .7, -.3], [-s, 0, -.4], .5)
+  at('helper', 8.7, gathered(-1), gathered(1))
+  at('helper', 9.5, overhead(-1, .2, 1.56), overhead(1, .2, 1.56))
+  at('helper', 10.3, overhead(-1, .34, 1.5), overhead(1, .34, 1.5))
   // A good long hank pulled up high and shaken out, twice.
   const hoist = (from: number) => {
     at('helper', from, strands('L', .02), strands('R', .02))
@@ -459,7 +461,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       : [{ side: near('maker'), grasp: waving('maker', 1.42), weight: waved }, { side: near('maker') === 'L' ? 'R' : 'L', grasp: null, weight: waved }])
     // Her knees give with it, and her chin follows.
     const weight = load(t)
-    helper.bones.torso.rotation.x += 1.2 * weight
+    helper.bones.torso.rotation.x += 1.2 * weight + .24 * during(t, 8.9, 10.9, .6)
     // A small bow with the parcels handed over, before she turns away.
     helper.bones.torso.rotation.x -= .26 * during(t, 26.8, 27.9, .45)
     // Waiting with the empty tray, she shifts from one foot to the other and breathes out.
@@ -493,6 +495,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     people.maker.who.bones.head.rotation.x -= .24 * during(t, 39.7, 40.2, .25)
     // As the child peeks, he looks round over his shoulder and nods.
     gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
+    // She arches into her stretch, chin up.
+    const stretch = during(t, 8.9, 10.9, .6)
+    people.helper.who.bones.head.rotation.x += .3 * stretch
+    people.helper.who.bones.head.rotation.z += .14 * stretch * Math.sin((t - 8.9) * 3)
     // Head back to blow the smoke up.
     people.maker.who.bones.head.rotation.x += .36 * during(t, 41.0, 42.7, .5)
     people.maker.who.bones.neck.rotation.x += .16 * during(t, 41.0, 42.7, .5)
