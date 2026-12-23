@@ -1,4 +1,5 @@
 import { alleyMouth } from './alley-mouth'
+import { pavementThings } from './pavement-things'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
@@ -60,6 +61,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
   for (const [near, far, shop, seed] of [[curb + .16, 0, 0, 1], [farWalk, farCurb - .16, farWalk, 2]])
     g.add(tag(pavementWear(-28.6, 29, near, far, shop, seed), 'road-pavement'))
+  about(g, 'road-pavement', () => pavementThings(g, curb))
   g.add(tag(kerb(-28.6, 29, curb + .078, -1), 'road-kerb'))
   g.add(tag(kerb(-28.6, 29, farCurb - .078, 1), 'road-kerb'))
   for (let n = 0, x = -27; x < 29; n++, x += 4.35) {
