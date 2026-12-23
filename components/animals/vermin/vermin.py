@@ -119,14 +119,38 @@ for name, thick, foot in (('rat-fore', .0062, .011), ('rat-hind', .0095, .019)):
                 finish(ball((0, foot * .5, -.0285), (.0036, foot * .62, .0022)), 'foot', pink)])
     leg.name = name
 
-# Cockroach, 35 mm of body.
-shell = lambda p, n: tuple(c * (.75 + .5 * max(0, n.z)) for c in ((.075, .022, .008) if p.y < .0095 else (.12, .05, .018)))
-bits = [finish(ball((0, -.002, .0045), (.0064, .0155, .0028), segments=14), 'wings', shell),
-        finish(ball((0, .0115, .0046), (.0058, .0048, .0026)), 'shield', shell), finish(ball((0, .0165, .0036), (.0028, .0024, .002)), 'head', black)]
+# Cockroach, 35 mm of body: a long flat oval under folded wings, a broad shield with a pale rim, thin jointed
+# spiny legs tucked close, and feelers longer than the body.
+def shell(p, n):
+    lit = .7 + .55 * max(0, n.z)
+    seam = .45 if abs(p.x) < .00045 and p.y < .006 else 1
+    vein = 1 + .35 * math.sin(abs(p.x) * 5200 - p.y * 900) * (p.y < .006)
+    return tuple(c * lit * seam * vein for c in (.052, .016, .006))
+
+
+def shield(p, n):
+    out = math.hypot(p.x / .0058, (p.y - .0112) / .0046)
+    return (.17, .085, .025) if out > .72 else tuple(c * (.7 + .5 * max(0, n.z)) for c in (.035, .011, .005))
+
+
+limb = lambda p, n: (.045, .016, .007)
+bits = [finish(ball((0, -.0045, .0042), (.0056, .0138, .0022), segments=28), 'wings', shell),
+        finish(ball((0, -.009, .0036), (.0048, .0108, .0019), segments=20), 'belly', limb),
+        finish(ball((0, .0112, .0045), (.0058, .0046, .002), segments=24), 'shield', shield),
+        finish(ball((0, .0164, .0034), (.0025, .0022, .0018)), 'head', black)]
 for s in (-1, 1):
-    bits.append(finish(strand([(s * .001, .018, .004), (s * .008, .029, .007), (s * .018, .038, .003)], (.0003, .0002, .0001), 3), 'feeler', shell))
-    for y, forward in ((.008, .009), (.001, -.004), (-.005, -.014)):
-        bits.append(finish(strand([(s * .004, y, .004), (s * .0105, y + forward * .4, .0058), (s * .0165, y + forward, .0003)], (.0009, .0007, .0003), 3), 'leg', shell))
+    bits.append(finish(ball((s * .0022, .0167, .0041), (.0008, .0009, .0007), segments=8), 'eye', black))
+    bits.append(finish(strand([(s * .001, .018, .004), (s * .005, .027, .0072), (s * .011, .034, .0076), (s * .019, .037, .0055),
+                               (s * .027, .036, .0028)], (.00022, .00018, .00015, .0001, .00006), 3), 'feeler', limb))
+    bits.append(finish(strand([(s * .0022, -.0162, .0035), (s * .0045, -.022, .0022)], (.0005, .00012), 3), 'cercus', limb))
+    for y, knee, foot in ((.0085, (.0098, .0115), (.0112, .0185)), (.001, (.0115, -.001), (.0158, -.0062)),
+                          (-.005, (.0105, -.0125), (.0138, -.0235))):
+        joints = [(s * .0035, y, .0036), (s * knee[0], knee[1], .0052), (s * (knee[0] + foot[0]) / 2, (knee[1] + foot[1]) / 2, .0014),
+                  (s * foot[0], foot[1], .0003)]
+        bits.append(finish(strand(joints, (.00075, .0005, .00028, .00012), 4), 'leg', limb))
+        for t in (.3, .55, .8):
+            at = Vector(joints[1]).lerp(Vector(joints[2]), t)
+            bits.append(finish(strand([tuple(at), (at.x + s * .0012, at.y - .0007, at.z + .0002)], (.00014, .00004), 3), 'spine', limb))
 roach = join(bits)
 roach.name = 'roach'
 

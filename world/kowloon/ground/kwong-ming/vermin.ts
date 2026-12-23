@@ -36,7 +36,10 @@ export function vermin(scene: T.Scene, low: boolean) {
   scene.add(tag(roaches.mesh, 'lane-cockroach'), tag(flies.mesh, 'lane-fly'))
   const bugs = Array.from({ length: roaches.mesh.count }, (_, i) => {
     const [x, z] = haunts[i % haunts.length]
-    return { home: new T.Vector3(x, 0, z), at: new T.Vector3(x, 0, z), yaw: r() * 6.3, pace: 0, wait: r() * 3, hidden: 0 }
+    // Those sharing a haunt start apart, not stacked on one another.
+    const spread = i * 2.4, reach = .05 + .05 * Math.floor(i / haunts.length)
+    const start = new T.Vector3(x + Math.cos(spread) * reach, 0, z + Math.sin(spread) * reach)
+    return { home: new T.Vector3(x, 0, z), at: start, yaw: r() * 6.3, pace: 0, wait: r() * 3, hidden: 0 }
   })
   const specks = Array.from({ length: flies.mesh.count }, (_, i) => ({
     spot: food[i % food.length], phase: r() * 60, reach: .12 + r() * .3, rest: r() < .35 }))
