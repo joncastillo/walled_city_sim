@@ -105,6 +105,31 @@ function stool() {
   return g
 }
 
+// An enamel mug of tea on an upturned crate beside the stool, for the rest between loads.
+function tea() {
+  const enamel = new T.MeshStandardMaterial({ color: '#efeee8', emissive: '#33322e', roughness: .35, side: T.DoubleSide })
+  const blue = new T.MeshStandardMaterial({ color: '#2f4a7a', roughness: .4 })
+  const crate = new T.Mesh(new T.BoxGeometry(.2, .3, .2), new T.MeshStandardMaterial({ color: '#8a6238', roughness: .9 }))
+  crate.position.set(.4, .15, -.08)
+  const mug = new T.Group()
+  const wall = new T.Mesh(new T.CylinderGeometry(.042, .038, .09, 16, 1, true), enamel)
+  const base = new T.Mesh(new T.CircleGeometry(.038, 16).rotateX(Math.PI / 2), enamel)
+  base.position.y = -.045
+  const rim = new T.Mesh(new T.TorusGeometry(.042, .005, 6, 16).rotateX(Math.PI / 2), blue)
+  rim.position.y = .045
+  const ear = new T.Mesh(new T.TorusGeometry(.026, .006, 6, 14), enamel)
+  ear.position.x = .05
+  mug.add(wall, base, rim, ear)
+  return { crate, mug, place: new T.Vector3(.4, .347, -.08) }
+}
+// Seconds into the rest: the hand goes to the mug, lifts it, tips it to the mouth, and sets it back.
+const drinking = (t: number) => ({
+  reach: ease((t - .1) / .8) * ease((4.4 - t) / .5),
+  lift: ease((t - 1) / .9) * ease((3.7 - t) / .8),
+  tip: ease((t - 1.8) / .4) * ease((3 - t) / .4),
+  held: t > .95 && t < 3.72,
+})
+
 export function washerWoman() {
   const self = person('mum', { top: '#3f6f9f', bottom: '#35363d' })
   const group = new T.Group()
@@ -112,7 +137,9 @@ export function washerWoman() {
   // The stool and cloth share her space.
   const cloth = garment()
   const splash = water()
-  self.model.add(cloth.mesh, stool(), splash.foam, splash.drops)
+  const cup = tea()
+  self.model.add(cloth.mesh, stool(), splash.foam, splash.drops, cup.crate, cup.mug)
+  const elbow = new T.Vector3(), mouth = new T.Vector3()
   const clip = player(self, motion as Clip, plan)
   const holds = (beat: { pose: string, name: string }) => ['scrub', 'dunk', 'wring', 'shake', 'tap', 'rinse'].includes(beat.pose) || beat.name === 'pick' ||
     // Held on the way from the basin up to the tap and back down.
@@ -177,6 +204,14 @@ export function washerWoman() {
         on(left, bones.kneeL, 0, .045, -.03, settled)
         on(right, bones.kneeR, 0, .045, -.03, settled)
       }
+      if (now.pose === 'rest') {
+        const d = drinking(t)
+        // The wrist stays a little behind and outside what the fingers hold.
+        right.lerp(part.set(cup.place.x + .02, cup.place.y + .03, cup.place.z + .075), d.reach)
+        on(right, bones.head, .055, .022, -.152, d.lift)
+        bones.head.rotateX(.22 * d.tip)
+        self.model.updateMatrixWorld(true)
+      }
       if (now.pose === 'push') {
         on(left, bones.kneeL, 0, .045, -.02, ease(t / .5))
         on(right, bones.kneeR, 0, .045, -.02, ease(t / .5))
@@ -203,6 +238,17 @@ export function washerWoman() {
       b.copy(right)
     })
     const t = now.t
+    const sip = now.pose === 'rest' ? drinking(t) : null
+    cup.mug.position.copy(cup.place)
+    cup.mug.rotation.set(0, 0, 0)
+    if (sip?.held) {
+      self.model.updateMatrixWorld(true)
+      self.model.worldToLocal(self.bones.handR.getWorldPosition(mouth))
+      self.model.worldToLocal(self.bones.elbowR.getWorldPosition(elbow))
+      mouth.addScaledVector(elbow.subVectors(mouth, elbow).normalize(), .075)
+      cup.mug.position.copy(mouth)
+      cup.mug.rotation.x = 1.0 * sip.tip
+    }
     // The cloth is in her hands from the step that lifts it from the basin until the step that leaves it there.
     const before = motion.beats[(now.index + motion.beats.length - 1) % motion.beats.length]
     const holding = holds(motion.beats[now.index]), had = holds(before)
@@ -230,7 +276,7 @@ export function washerWoman() {
     splash.run(time, a, b, lather, drip, basin.y - .005)
     // Fingers close on the cloth, and open to rest.
     self.close('L', .25 + .7 * held)
-    self.close('R', .25 + .7 * held)
+    self.close('R', Math.max(.25 + .7 * held, sip ? .75 * sip.reach : 0))
     // Somebody stopping by: lift the head to them and smile, hands still busy.
     lookAt(self, watcher, attention)
     // A smile at the look up the street and at a visitor; effort while wringing.
