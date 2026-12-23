@@ -10,6 +10,14 @@ import { flourFloor } from '../../../../components/props/flour-bag'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { grimy, floured } from './flour-wear'
 import { weave } from '../../../../components/household/cloth'
+import { doughTrough } from '../../../../components/props/dough-trough'
+import { gather, heap, nest } from './noodle-parts/strands'
+import { trayRack } from './noodle-parts/trays'
+import { parcel } from './noodle-parts/parcel'
+import { storeTin } from './noodle-parts/tin'
+import { benchFrame } from './noodle-parts/bench'
+import { doughSheet } from './noodle-parts/dough-sheet'
+import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
 import { flourDust } from '../../shops/shared/flour-dust'
 import { loadRubbish } from '../../../../components/props/rubbish'
@@ -22,6 +30,8 @@ import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
 import { wallFan } from '../../../../components/household/wall-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
+import { ledgers } from '../../../../components/props/ledger'
+import { abacus } from '../../../../components/props/abacus'
 
 // A family noodle workshop, after study-8 (also P29), with the desk corner of study-7.
 // Sizes are read from the man at the table, about 1.65 m: table top .9 m, roller bars at chest height,
@@ -112,69 +122,6 @@ function fold(g: T.Object3D, x: number, y: number, z: number, w: number, h: numb
   sheet.flatShading = true
   sheet.roughness = .26
   return place(g, new T.Mesh(shape, sheet), x, y, z)
-}
-
-// Loose yellow noodles lying in a heap: many short strands, thicker towards the middle.
-let strands: { geometry: T.BufferGeometry, material: T.Material } | undefined
-function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number) {
-  strands ??= { geometry: new T.TubeGeometry(new T.CatmullRomCurve3([[-.05, 0, 0], [-.025, .007, .018], [0, -.004, -.012], [.025, .008, .015], [.05, 0, -.006]].map(p => new T.Vector3(...p))), 4, .0021, 3), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }) }
-  const r = random(seed), mesh = new T.InstancedMesh(strands.geometry, strands.material, count)
-  const at = new T.Object3D(), tone = new T.Color()
-  for (let i = 0; i < count; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r())
-    at.position.set(Math.cos(a) * d * rx, .006 + r() * tall * (1 - d * d), Math.sin(a) * d * rz)
-    at.rotation.set((r() - .5) * .8, r() * Math.PI * 2, (r() - .5) * .8)
-    at.updateMatrix()
-    mesh.setMatrixAt(i, at.matrix)
-    mesh.setColorAt(i, tone.setHSL(.106 + r() * .014, .74, .46 + r() * .26))
-  }
-  mesh.name = 'heap'
-  // Instanced and moving parts stay out of the lane's geometry bake.
-  mesh.userData.live = true
-  place(g, mesh, x, y, z)
-}
-
-// A coiled nest of fresh noodles: curled loops of strand piled into a low dome.
-let loops: { geometry: T.BufferGeometry, material: T.Material } | undefined
-function nest(g: T.Object3D, x: number, y: number, z: number, radius: number, seed: number) {
-  loops ??= { geometry: new T.TorusGeometry(.019, .0015, 3, 12, Math.PI * 1.5), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .65 }) }
-  const r = random(seed + 500), mesh = new T.InstancedMesh(loops.geometry, loops.material, 1300), at = new T.Object3D(), tone = new T.Color()
-  for (let i = 0; i < mesh.count; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * radius * .85, top = radius * .95 * (1 - (d / radius) ** 2)
-    at.position.set(Math.cos(a) * d, .008 + r() * top, Math.sin(a) * d)
-    at.rotation.set(Math.PI / 2 + (r() - .5) * 1.2, (r() - .5) * 1.2, r() * Math.PI * 2)
-    at.scale.setScalar(.7 + r() * .6)
-    at.updateMatrix()
-    mesh.setMatrixAt(i, at.matrix)
-    mesh.setColorAt(i, tone.setHSL(.102 + r() * .012, .85, .4 + r() * .18))
-  }
-  mesh.userData.live = true
-  place(g, mesh, x, y, z)
-}
-
-// All the loose heaps under one name become one instanced mesh, their strands taken in turn so that drawing only
-// the first half thins every heap alike.
-function gather(g: T.Object3D) {
-  const found = new Map<string, T.InstancedMesh[]>()
-  for (const child of g.children) if (child instanceof T.InstancedMesh && child.name === 'heap') {
-    const id = child.userData.doc ?? ''
-    found.set(id, [...found.get(id) ?? [], child])
-  }
-  const matrix = new T.Matrix4(), tone = new T.Color()
-  for (const [id, heaps] of found) {
-    const one = new T.InstancedMesh(heaps[0].geometry, heaps[0].material, heaps.reduce((n, h) => n + h.count, 0))
-    for (let i = 0, at = 0; at < one.count; i++) for (const part of heaps) {
-      if (i >= part.count) continue
-      part.getMatrixAt(i, matrix)
-      part.getColorAt(i, tone)
-      part.updateMatrix()
-      one.setMatrixAt(at, matrix.premultiply(part.matrix))
-      one.setColorAt(at++, tone)
-    }
-    one.userData = { live: true, doc: id }
-    g.add(one)
-    for (const part of heaps) g.remove(part)
-  }
 }
 
 // The sheeting roller: two cast side frames, steel rolls and guide bars, a gear train and a floured feed board.
@@ -469,6 +416,7 @@ export function noodleWorks(): Shop {
   const line = place(g, new T.Group(), -1.05, 0, -1.55, .06)
   line.scale.y = .9
   roller(line)
+  doughSheet(line, grimy('#4e4738', 72, { flour: .45, dirt: 1.6, rust: true }))
   said('shop-noodle-roller')
 
   // The wrapping table: a steel rimmed top, deep in flour, on a heavy frame.
@@ -480,6 +428,7 @@ export function noodleWorks(): Shop {
     box(g, [tx + s * (tw / 2 - .012), .89, tz], [.025, .045, td], iron)
   }
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, [tx + x * (tw / 2 - .05), .42, tz + z * (td / 2 - .05)], [.07, .84, .07], iron)
+  benchFrame(g, tx, tz, tw, td, .82, wood, iron)
   box(g, [tx, .3, tz], [tw - .12, .035, td - .12], wood)
   said('shop-noodle-bench')
   said('shop-noodle-heap')
@@ -506,12 +455,13 @@ export function noodleWorks(): Shop {
   // Cartons, sacking and a yellow bag heaped against the right wall behind the table.
   const card = [grimy('#8a6c46', 78, { carton: true, flour: .55, dirt: .8 }), grimy('#6e5434', 79, { carton: true, flour: .35, dirt: 1 }), grimy('#9c8460', 80, { carton: true, flour: .7, dirt: .6 })]
   for (const [x, y, z, w, h, d] of [[1.55, .0, -2.85, .46, .55, .4], [1.55, .55, -2.82, .42, .5, .36], [1.2, .0, -2.9, .26, .42, .3], [1.6, .0, -3.35, .36, .7, .4]] as const)
-    box(g, [x, y + h / 2, z], [w, h, d], card[Math.round(x * 7 + y * 3) % 3]).rotation.y = (r() - .5) * .2
+    place(g, carton(w, h, d, Math.round(x * 7 + y * 3 + 20)), x, y, z, (r() - .5) * .2)
   // Rubbish, rags and boxed stock packed to the ceiling along the right wall.
   for (const shelf of [1.52, 2.07]) {
     for (let z = -3.0; z > -4.7;) {
       const w = .16 + r() * .3, h = .1 + r() * .22, c = card[Math.floor(r() * 3)]
-      box(g, [1.66, shelf + h / 2, z - w / 2], [.2 + r() * .08, h, w], c).rotation.y = (r() - .5) * .16
+      const deep = .2 + r() * .08
+      place(g, carton(w, h, deep, Math.floor(r() * 24)), 1.66, shelf, z - w / 2, Math.PI / 2 + (r() - .5) * .16)
       if (r() < .5) box(g, [1.67, shelf + h + .03 + r() * .02, z - w / 2], [.2, .05 + r() * .08, w * .8], r() < .5 ? c : grimy('#6a6250', 87, { dirt: 1, flour: .4 })).rotation.set((r() - .5) * .2, (r() - .5) * .4, (r() - .5) * .14)
       z -= w + .02 + r() * .05
     }
@@ -519,7 +469,7 @@ export function noodleWorks(): Shop {
   for (const y of [1.5, 2.05]) box(g, [1.66, y, -3.9], [.28, .035, 1.9], wood)
   // Tins, bottles, sacking and a second stack of cartons across the back.
   for (const [x, y, w, h] of [[.82, 0, .46, .5], [.84, .5, .4, .36], [.8, .86, .34, .3], [-.62, 0, .46, .44], [-.6, .44, .36, .34]] as const)
-    box(g, [x, y + h / 2, -4.85], [w, h, .4], card[Math.round(x * 5 + y * 7 + 9) % 3]).rotation.y = (r() - .5) * .16
+    place(g, carton(w, h, .4, Math.round(x * 5 + y * 7 + 9)), x, y, -4.85, (r() - .5) * .16)
   // A plank on two wall brackets carries them.
   box(g, [.32, 1.518, -4.9], [1.08, .03, .24], '#6e5236')
   for (const x of [-.15, .79]) rod(g, [x, 1.36, -5], [x, 1.51, -4.82], .012, iron, 8)
@@ -533,34 +483,27 @@ export function noodleWorks(): Shop {
 
   said('shop-noodle-cartons')
   // The back bench, stacked cartons with plastic bags and the enamelled yellow cabinet.
-  for (const [x, y, w, h] of [[-.05, .0, .5, .48], [-.02, .48, .46, .42], [.45, .0, .4, .62]] as const) box(g, [x, y + h / 2, -4.3], [w, h, .42], card[Math.round(x * 11 + y * 5 + 6) % 3])
+  for (const [x, y, w, h] of [[-.05, .0, .5, .48], [-.02, .48, .46, .42], [.45, .0, .4, .62]] as const) place(g, carton(w, h, .42, Math.round(x * 11 + y * 5 + 6)), x, y, -4.3)
   box(g, [.02, .92, -4.3], [.66, .035, .48], iron)
   for (const [x, c, s] of [[-.18, '#c4607a', 31], [.08, '#cfd0c4', 32], [.26, '#d8d6cc', 33]] as const) bag(g, x, .94, -4.2, .09, .12, c, s)
   said('shop-noodle-stock')
   // Where the helper works: a trough on a bench along the left wall.
   box(g, [-1.42, .76, -3.55], [.62, .06, .9], wood)
   for (const z of [-3.95, -3.15]) for (const x of [-1.68, -1.16]) box(g, [x, .37, z], [.06, .74, .06], iron)
-  box(g, [-1.42, .82, -3.55], [.52, .07, .74], iron)
-  box(g, [-1.42, .856, -3.55], [.46, .012, .68], flour())
-  heap(g, -1.42, .865, -3.55, .18, .26, .06, 500, 4)
+  const trough = place(g, doughTrough({ wood, flour: flour() }), -1.42, .79, -3.55)
+  trough.name = 'dough trough'
 
   said('shop-dough-trough')
   // A rack of slatted trays along the left wall, noodles coiled in nests to dry.
   const rz = -4.4
-  for (const x of [-1.77, -1.32]) for (const z of [rz - .34, rz + .34]) box(g, [x, .92, z], [.035, 1.84, .035], wood)
-  for (let level = 0; level < 6; level++) {
-    const y = .22 + level * .3
-    for (const x of [-1.76, -1.33]) box(g, [x, y + .02, rz], [.025, .06, .72], wood)
-    for (let i = 0; i < 9; i++) box(g, [-1.545, y, rz - .32 + i * .08], [.43, .012, .028], wood)
-    if (level > 0) for (let i = 0; i < 3; i++) heap(g, -1.53 + (r() - .5) * .04, y + .008, rz - .22 + i * .22, .1, .095, .05, 110, 40 + level * 3 + i)
-  }
+  place(g, trayRack(wood, nest), -1.545, 0, rz)
   said('shop-noodle-trays')
   // A timber loft over the back left, carrying more cartons.
   box(g, [-.88, 2.2, -3.9], [1.8, .05, 2.5], wood)
   for (const z of [-2.65, -3.5, -4.35]) box(g, [-.88, 2.13, z], [1.84, .09, .09], wood)
   box(g, [.02, 2.12, -3.9], [.08, .12, 2.5], wood)
   for (const [x, z, w, h] of [[-.3, -2.85, .46, .3], [-.85, -2.95, .4, .24], [-1.45, -3.1, .5, .34], [-.4, -3.7, .5, .3]] as const)
-    box(g, [x, 2.23 + h / 2, z], [w, h, .42], card[Math.round(-x * 9) % 3]).rotation.y = (r() - .5) * .3
+    place(g, carton(w, h, .42, Math.round(-x * 9) + 2, { open: x < -1 ? .5 : 0 }), x, 2.225, z, (r() - .5) * .3)
 
   said('shop-noodle-cartons')
   // The wall fan on the loft post, folded sacking, hanging cloths and pinned red paper.
@@ -578,26 +521,26 @@ export function noodleWorks(): Shop {
   const dx = 1.48, dz = -.45
   box(g, [dx, .74, dz], [.56, .04, .86], wood)
   for (const z of [-.38, .38]) for (const x of [-.23, .23]) box(g, [dx + x, .36, dz + z], [.05, .72, .05], wood)
-  const books = plaster('#8a6e48', 84, 1.6)
   const rotary = rotaryPhone()
   for (const [z, n] of [[-.2, 6], [.1, 5]] as const) {
-    for (let i = 0; i < n; i++) box(g, [dx + .08 + (r() - .5) * .02, .777 + i * .034, dz + z], [.26, .03, .24], books).rotation.y = (r() - .5) * .16
+    const pile = ledgers(n, z < 0 ? 4 : 17, .26, .24, .03)
+    pile.position.set(dx + .08, .76, dz + z)
+    g.add(pile)
+    const top = .76 + pile.userData.height
     said('shop-account-books')
     if (z < 0) {
-      telephone(g, dx + .06, .762 + n * .034, dz + z, true)
+      telephone(g, dx + .06, top, dz + z, true)
       said('shop-black-telephones')
     } else {
-      const ledgerTop = .777 + (n - 1) * .034 + .015
-      rotary.position.set(dx + .08, ledgerTop, dz + z)
+      rotary.position.set(dx + .08, top, dz + z)
       rotary.rotation.y = -.21
       g.add(tag(rotary, 'shop-black-telephones'))
     }
   }
-  box(g, [dx - .17, .775, dz], [.14, .025, .4], '#241a10')
-  for (let i = 0; i < 11; i++) {
-    rod(g, [dx - .23, .79, dz - .16 + i * .032], [dx - .11, .79, dz - .16 + i * .032], .002, '#8a6a3a', 5)
-    for (const x of [-.21, -.18, -.15, -.125]) drum(g, dx + x, .783, dz - .16 + i * .032, .011, .014, wood, wood)
-  }
+  const counting = abacus(13, 31)
+  counting.position.set(dx - .17, .76, dz)
+  counting.rotation.y = Math.PI / 2
+  g.add(counting)
   said('shop-abacus')
   // Flour has greyed the metal.
   place(g, kettle('#b9b3a2'), dx + .08, .788, dz + .34, .9)
@@ -626,6 +569,12 @@ export function noodleWorks(): Shop {
   box(g, [.33, .815, -1.24], [.04, .13, .76], rim)
   box(g, [.33, .886, -1.24], [.055, .02, .76], edge)
   for (const x of [.36, 1.93]) box(g, [x, .4, -.9], [.065, .8, .065], rim)
+  for (const x of [.36, 1.93]) {
+    box(g, [x, .017, -.9], [.09, .034, .09], iron)
+    box(g, [x, .74, -.862], [.13, .06, .006], iron)
+    for (const k of [-.04, .04]) rod(g, [x + k, .74, -.86], [x + k, .74, -.852], .008, edge, 6)
+  }
+  box(g, [1.16, .14, -.9], [1.55, .045, .045], rim)
   box(g, [1.16, .5, -1.32], [1.55, .55, .02], grimy('#221b12', 104, { dirt: 1.5, flour: .15 }))
   rod(g, [.37, .76, -.9], [.62, .18, -1.2], .016, iron, 8)
   box(g, [1.16, .22, -1.2], [1.5, .03, .5], wood)
@@ -638,21 +587,9 @@ export function noodleWorks(): Shop {
   heap(g, 1.45, .878, -1.05, .2, .11, .025, 260, 9)
   said('shop-noodle-heap')
   // Parcels of crumpled brown paper tied with straw string, the ball of string and scissors.
-  const creased = plaster('#a67d46', 77, .5).clone(), twine = new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 })
-  for (const [x, z, w, h, d, turn] of [[.82, -1.15, .2, .12, .15, .25], [1.09, -1.11, .2, .12, .15, -.35], [1.38, -1.22, .24, .12, .18, .35], [1.34, -1.7, .22, .1, .17, .1]] as const) {
-    const shape = new T.BoxGeometry(w, h, d, 5, 3, 4), at = shape.attributes.position
-    for (let i = 0; i < at.count; i++) {
-      const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), edge = 1 - .16 * Math.max(0, Math.abs(px / w) + Math.abs(py / h) - .55) - .12 * Math.max(0, Math.abs(pz / d) + Math.abs(py / h) - .6), end = Math.abs(px / w) * 2, k = 1 + .11 * Math.abs(Math.sin(px * 53 + pz * 71 + py * 40)) - .05 + .06 * Math.sin(pz * 97 - px * 61) - .22 * end ** 5
-      at.setXYZ(i, px * (1 + (k - 1) * .5), py * k * edge, pz * k * edge)
-    }
-    shape.computeVertexNormals()
-    const packet = place(g, new T.Mesh(shape, creased), x, .878 + h / 2, z, turn)
-    for (const [axis, at2] of [['x', -.18], ['x', .2], ['z', 0]] as const) {
-      const a = axis === 'x' ? at2 * w : 0, hw = h / 2 + .009
-      wire(packet, axis === 'x' ? [[a, -hw * .7, -d / 2 - .004], [a, hw, -d * .3], [a, hw + .004, 0], [a, hw, d * .3], [a, -hw * .7, d / 2 + .004]] : [[-w / 2 - .004, -hw * .7, 0], [-w * .3, hw, 0], [0, hw + .006, 0], [w * .3, hw, 0], [w / 2 + .004, -hw * .7, 0]], .0035, '#e4c887')
-    }
-  }
-  creased.flatShading = true
+  const creased = plaster('#bd9660', 77, .5), twine = new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 })
+  for (const [i, [x, z, w, h, d, turn]] of ([[.82, -1.15, .2, .12, .15, .25], [1.09, -1.11, .2, .12, .15, -.35], [1.38, -1.22, .24, .12, .18, .35], [1.34, -1.7, .22, .1, .17, .1]] as const).entries())
+    place(g, parcel(w, h, d, creased, i), x, .878 + h / 2, z, turn)
   const winding = canvasMap(128, 128, c => {
     c.fillStyle = '#d29a3e'
     c.fillRect(0, 0, 128, 128)
@@ -754,7 +691,7 @@ export function noodleWorks(): Shop {
     const up = seed === 7 ? 0 : .11, deep = seed === 7 ? -2.54 : -2.64
     slump(g, x, .76 + up, deep, .105, .1, .09, skin, seed)
     slump(g, x + .02, .93 + up, deep, .022, .026, .02, skin, seed + 1)
-    if (up) box(g, [x, .815, deep], [.16, .11, .14], grimy('#8a6c46', 112, { carton: true, flour: .3, dirt: .9 }))
+    if (up) place(g, carton(.16, .11, .14, seed), x, .76, deep)
   }
   for (const [x, c] of [[-.47, '#d4587a'], [-.1, '#e4e0d4']] as const) for (const k of [-1, 1]) wire(g, [[x, .9, -2.6], [x + k * .03, .94, -2.6], [x + k * .055, .925, -2.59]], .008, c)
   for (let i = 0; i < 10; i++) {
@@ -780,11 +717,19 @@ export function noodleWorks(): Shop {
     }
   }) })
   const enamelled = stained(82)
-  box(g, [-.16, .29, -3.34], [.66, .58, .38], grimy('#6e5434', 79, { carton: true, flour: .35, dirt: 1 }))
+  place(g, carton(.66, .58, .38, 13), -.16, 0, -3.34)
   box(g, [-.16, .93, -3.34], [.74, .7, .4], enamelled)
   box(g, [-.29, .93, -3.136], [.44, .62, .008], stained(83))
   box(g, [.07, .93, -3.136], [.012, .66, .012], iron)
-  for (let i = 0; i < 4; i++) drum(g, -.4 + i * .15, 1.28, -3.3, .035, .05 + r() * .04, tin(['#c8c4b4', '#7a8a7a', '#9a5a3a'][i % 3]), iron)
+  for (let i = 0; i < 4; i++) place(g, storeTin(.048, .09 + r() * .06, ['#5f6e58', '#8a3b28', '#3f5560'][i % 3], i), -.4 + i * .15, 1.28, -3.3 + (i % 2) * .04)
+  // Cabinet doors: raised frames, hinges and a turn catch.
+  for (const x of [-.51, -.07]) box(g, [x, .93, -3.129], [.028, .64, .014], iron)
+  for (const y of [.625, 1.235]) box(g, [-.29, y, -3.129], [.47, .028, .014], iron)
+  for (const y of [.73, 1.13]) rod(g, [-.505, y - .035, -3.12], [-.505, y + .035, -3.12], .009, iron, 8)
+  rod(g, [-.11, .93, -3.125], [-.11, .93, -3.1], .014, iron, 10)
+  box(g, [-.11, .93, -3.097], [.012, .05, .008], iron)
+  box(g, [-.16, 1.29, -3.34], [.79, .024, .44], wood)
+  for (const x of [-.5, .18]) box(g, [x, .565, -3.17], [.06, .03, .06], iron)
   said('shop-noodle-stock')
   // Flour sacks on a raised board to the helper's left, with pale boards leaning on the wall beside them.
   box(g, [-1.58, .78, -2.82], [.72, .06, .48], wood)
@@ -821,7 +766,7 @@ export function noodleWorks(): Shop {
     rag.computeVertexNormals()
     place(g, new T.Mesh(rag, cloth), x, 2.19, z, turn)
   }
-  box(g, [-.74, 2.27, -2.0], [.3, .2, .26], card[2]).rotation.y = -.3
+  place(g, carton(.3, .2, .26, 14), -.74, 2.17, -2.0, -.3)
   slump(g, -.66, 2.14, -2.62, .12, .06, .1, cloth, 21)
   box(g, [-.47, 1.985, -3.3], [.36, .03, .34], timber)
   box(g, [-.45, 2.2, -3.3], [.38, .4, .28], printed0).rotation.y = -.15
@@ -836,9 +781,9 @@ export function noodleWorks(): Shop {
   wire(g, [[-.8, 2.0, -2.1], [-.62, 1.9, -2.7], [-.55, 1.97, -3.1], [-.4, 1.72, -3.8], [-.36, 2.0, -4.3]], .007, '#15120f')
   wire(g, [[-.74, 2.02, -2.3], [-.5, 1.82, -3.3], [-.34, 1.95, -4.2]], .005, '#8a2c20')
   box(g, [-.5, 2.02, -2.4], [.6, .045, .36], timber)
-  box(g, [-.34, 2.17, -2.42], [.3, .26, .3], card[2]).rotation.y = .15
+  place(g, carton(.3, .26, .3, 15, { mark: 3 }), -.34, 2.042, -2.42, .15)
   place(g, label('\u{9152}', .12, .12, '#c0a070', '#8a2418', 91), -.34, 2.17, -2.255, .15)
-  for (const [x, z, w, h] of [[-.72, -2.75, .3, .26], [-.56, -3.5, .34, .3]] as const) box(g, [x, 2.135 + h / 2, z], [w, h, .34], card[w > .31 ? 0 : 2]).rotation.y = -.2
+  for (const [x, z, w, h] of [[-.72, -2.75, .3, .26], [-.56, -3.5, .34, .3]] as const) place(g, carton(w, h, .34, w > .31 ? 16 : 17), x, 2.135, z, -.2)
   said('shop-noodle-cartons')
 
   // Hoses, sacking and cans crowding the dark upper wall behind the maker.
@@ -971,7 +916,7 @@ export function noodleWorks(): Shop {
   }
   const sacking = ['#3a382c', '#6a6450', '#2c3440', '#8a7a40'].map(color => new T.MeshStandardMaterial({ color, roughness: .6 }))
   box(g, [1.74, 1.535, -2.62], [.4, .035, .7], wood)
-  for (const [x, y, z, w, h] of [[1.74, 1.68, -2.82, .3, .26], [1.78, 1.66, -2.45, .26, .22]] as const) box(g, [x, y, z], [w, h, .28], grimy('#7a6242', 109, { carton: true, flour: .3, dirt: 1 })).rotation.y = z * .4
+  for (const [x, y, z, w, h] of [[1.74, 1.68, -2.82, .3, .26], [1.78, 1.66, -2.45, .26, .22]] as const) place(g, carton(w, h, .28, Math.round(x * 100)), x, y - h / 2, z, z * .4)
   for (const [i, [x, y, z, rad]] of ([[1.74, 1.79, -2.8, .13], [1.8, 1.76, -2.5, .12], [1.68, 1.54, -2.55, .1], [1.82, 1.95, -2.7, .12], [1.78, 2.1, -2.45, .14]] as const).entries()) slump(g, x, y, z, rad, rad * .8, rad, sacking[i % 4], i + 50)
   rod(g, [1.86, 0, -4.9], [1.86, 2.7, -4.9], .035, new T.MeshStandardMaterial({ color: '#4a4636', metalness: .5, roughness: .6 }), 12)
   for (const [i, sag] of [.35, .55, .25].entries()) wire(g, [[-.2 + i * .3, 2.6, -5.14], [.5 + i * .3, 2.55 - sag, -5.1], [1.3 + i * .15, 2.5 - sag * .4, -5.12], [1.86, 2.2 - i * .2, -4.9]], .007, ['#15120f', '#5a2a1c', '#22201a'][i])

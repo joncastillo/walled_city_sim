@@ -1,4 +1,6 @@
 import { discovery } from './discovery'
+import { placePhotos, southStreetPlaces } from '../game/location-photos/places'
+import { streetLocal } from '../world/kowloon/survey/south'
 import * as T from 'three'
 import { insertArm } from '../components/characters/people/insert-arm'
 import { surroundings, type Interest } from '../world/kowloon/ground/kwong-ming/surroundings'
@@ -7,7 +9,11 @@ import { knock } from '../engine/voice'
 export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Object3D) {
   const world = surroundings(scene)
   const main = document.querySelector('main')!
-  const discover = discovery(scene, camera, mei)
+  const discover = discovery(scene, camera, mei, at => {
+    if (Math.abs(at.y) > .5) return []
+    const spot = streetLocal(at.x, at.z)
+    return placePhotos(southStreetPlaces, spot.x, spot.z)
+  })
   const { narration, intersections, seen } = discover
   const fill = new T.AmbientLight(0xfff1da,0)
   scene.add(fill)

@@ -1,5 +1,10 @@
 import * as T from 'three'
 import { tag } from '../../../../engine/tag'
+import { ledger } from '../../../../components/props/ledger'
+import { tinLid } from '../../../../components/props/biscuit-tin'
+import { enamelMug } from '../../../../components/props/enamel-mug'
+import { sweetJar } from '../../../../components/props/sweet-jar'
+import { abacus } from '../../../../components/props/abacus'
 
 // Narration names for the two fitted shop models. They arrive merged by material, so one mesh can hold many things.
 // split() cuts such a mesh into one mesh per thing, sharing the same vertices.
@@ -45,6 +50,65 @@ function meshes(room: T.Group) {
     if (mesh.isMesh && !(mesh as T.SkinnedMesh).isSkinnedMesh) found.push({ mesh, name: (mesh.material as T.Material).name })
   })
   return found
+}
+
+// Cut a thing modelled into Wah Sing's merged meshes out of a box standing on the counter, and stand the shared
+// component there instead. Positions are from tools-project/blender/wah-sing/build.py, turned into the room.
+const counterTop = .922
+function swap(room: T.Group, id: string, x: number, z: number, size: [number, number, number], made: T.Object3D) {
+  const box = new T.Box3(new T.Vector3(x - size[0] / 2, counterTop - .0015, z - size[2] / 2),
+    new T.Vector3(x + size[0] / 2, counterTop + size[1], z + size[2] / 2))
+  const at = new T.Vector3(), corner = new T.Vector3()
+  for (const { mesh } of meshes(room)) {
+    const source = mesh.geometry, place = source.getAttribute('position'), index = source.index?.array
+    if (!index) continue
+    const toRoom = room.matrixWorld.clone().invert().multiply(mesh.matrixWorld), keep: number[] = []
+    for (let i = 0; i < index.length; i += 3) {
+      at.set(0, 0, 0)
+      for (let k = 0; k < 3; k++) at.add(corner.fromBufferAttribute(place, index[i + k]))
+      if (!box.containsPoint(at.divideScalar(3).applyMatrix4(toRoom))) keep.push(index[i], index[i + 1], index[i + 2])
+    }
+    if (keep.length === index.length) continue
+    mesh.geometry = new T.BufferGeometry()
+    for (const [name, attribute] of Object.entries(source.attributes)) mesh.geometry.setAttribute(name, attribute)
+    mesh.geometry.setIndex(keep)
+  }
+  made.position.set(x, counterTop, z)
+  room.add(tag(made, id))
+}
+
+// The model's round tins are open drums with flat grey ends. Press a lid on each, found from its label.
+function lidTins(room: T.Group, id: string) {
+  room.updateWorldMatrix(true, true)
+  const toRoom = room.matrixWorld.clone().invert(), links = new Map<string, string>(), points = new Map<string, T.Vector3>()
+  // Corners that share a triangle belong to one label.
+  const root = (key: string): string => links.get(key) === key ? key : root(links.get(key)!)
+  room.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh || mesh.userData.doc !== id || !mesh.geometry.index) return
+    const place = mesh.geometry.getAttribute('position'), matrix = toRoom.clone().multiply(mesh.matrixWorld), index = mesh.geometry.index.array
+    for (let i = 0; i < index.length; i += 3) {
+      const keys = [0, 1, 2].map(k => {
+        const at = new T.Vector3().fromBufferAttribute(place, index[i + k]).applyMatrix4(matrix), key = at.toArray().map(v => v.toFixed(3)).join()
+        if (!links.has(key)) { links.set(key, key); points.set(key, at) }
+        return key
+      })
+      for (const key of keys.slice(1)) links.set(root(key), root(keys[0]))
+    }
+  })
+  const tins = new Map<string, T.Box3>()
+  for (const [key, at] of points) {
+    const top = root(key)
+    if (!tins.has(top)) tins.set(top, new T.Box3())
+    tins.get(top)!.expandByPoint(at)
+  }
+  for (const box of tins.values()) {
+    const size = box.getSize(new T.Vector3()), radius = Math.max(size.x, size.z) / 2 - .0012
+    if (radius < .02 || radius > .1 || size.y < .03) continue
+    const lid = tinLid(radius), centre = box.getCenter(new T.Vector3())
+    lid.position.set(centre.x, centre.y + size.y / .76 / 2, centre.z)
+    room.add(tag(lid, id))
+  }
 }
 
 // Pixel boxes in Wah Sing's 2048 atlas, laid out by tools-project/blender/wah-sing/labels.py.
@@ -102,6 +166,15 @@ export function nameWahSing(room: T.Group) {
     else if (/steel/.test(name)) split(room, mesh, at => at.y > .9 && at.y < 1.15 && Math.hypot(at.x - .22, at.z - 2.03) < .17 ? 'shop-wahsing-telephone' : 'shop-wahsing-fridge')
     else tag(mesh, byMaterial.find(([like]) => like.test(name))?.[1] ?? 'shop-wahsing-odds')
   }
+  swap(room, 'shop-abacus', -.16, 1.91, [.39, .05, .172], abacus(13, 43))
+  const book = ledger(.165, .215, .024, 3)
+  book.rotation.y = -.1 + Math.PI / 2
+  swap(room, 'shop-account-books', -.55, 2.18, [.235, .03, .18], book)
+  lidTins(room, 'shop-biscuit-tin')
+  const mug = enamelMug()
+  mug.rotation.y = 2.9
+  swap(room, 'shop-enamel-mug', -.435, 1.88, [.135, .11, .1], mug)
+  swap(room, 'shop-sweet-jar', -.1, 2.22, [.16, .225, .16], sweetJar(3))
   poster(room, 'shop-poster-carp', 1.575, 1.68, 1.44, -Math.PI / 2)
   poster(room, 'shop-poster-orange', -1.575, 1.66, .84, Math.PI / 2)
 }

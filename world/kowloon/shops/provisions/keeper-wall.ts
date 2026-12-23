@@ -8,6 +8,8 @@ import { enamel } from '../../../../components/signs/enamel'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { iceChest } from './ice-chest'
+import { enamelMug } from '../../../../components/props/enamel-mug'
+import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 
 // The wall behind the keeper follows a store photographed by Greg Girard.
 export function keeperWall(g: T.Group) {
@@ -39,7 +41,17 @@ export function keeperWall(g: T.Group) {
   fan.rotation.y = Math.PI
   g.add(fan)
   said('shop-box-fan')
-  wire(g, [[4.3, .6, 2.34], [4.44, .3, 2.4], [4.5, .02, 2.3], [4.62, .9, 2.42]], .004, '#2c2822')
+  wire(g, [[4.3, .6, 2.34], [4.44, .3, 2.4], [4.5, .02, 2.3], [4.6, .3, 2.425], [4.626, .7, 2.428], [4.626, .848, 2.414]], .0045, '#2c2822')
+  const socket = wallSocket()
+  socket.position.set(4.62, .9, 2.44)
+  socket.rotation.y = Math.PI
+  g.add(socket)
+  for (const [x, y] of [[4.6, .3], [4.626, .66]]) {
+    const clip = cableClip(.0045)
+    clip.position.set(x, y, 2.437)
+    clip.rotation.set(0, Math.PI, Math.PI / 2)
+    g.add(clip)
+  }
   said('shop-power-cables')
 }
 
@@ -66,7 +78,9 @@ export function counterClutter(g: T.Group) {
   tea.rotation.y = Math.PI
   g.add(tea)
   said('shop-longjing')
-  rod(g, [3.19, top, 1.6], [3.19, top + .085, 1.6], .036, '#4fa6a0', 20)
-  wire(g, [[3.226, top + .07, 1.6], [3.256, top + .062, 1.6], [3.252, top + .025, 1.6], [3.224, top + .016, 1.6]], .005, '#4fa6a0')
+  const mug = enamelMug()
+  mug.position.set(3.19, top, 1.6)
+  mug.rotation.y = -2.5
+  g.add(mug)
   said('shop-enamel-mug')
 }

@@ -30,7 +30,10 @@ export function checkSeams(shell: T.Group, paving: T.Mesh) {
     if (m[1] || m[2] || m[4] || m[6] || m[8] || m[9]) return
     const { width, height, depth } = obj.geometry.parameters
     if (Math.max(width, height, depth) < 0.5) return
-    bounds.push(new T.Box3().setFromObject(obj))
+    // The mesh alone: attached children are checked as meshes of their own.
+    if (obj instanceof T.InstancedMesh) return void bounds.push(new T.Box3().setFromObject(obj))
+    obj.geometry.computeBoundingBox()
+    bounds.push(obj.geometry.boundingBox!.clone().applyMatrix4(obj.matrixWorld))
   })
   for (const [i, a] of bounds.entries()) {
     for (const b of bounds.slice(i + 1)) {

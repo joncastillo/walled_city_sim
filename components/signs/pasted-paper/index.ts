@@ -1,0 +1,85 @@
+import * as T from 'three'
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// A sheet brushed onto a wall with paste. Width and height in metres, front on +Z.
+// The back stays at or in front of z = 0, so it can sit a millimetre off the wall.
+export function pastedPaper(width: number, height: number, seed: number, base: string,
+  draw: (c: CanvasRenderingContext2D) => void) {
+  const w = 512, h = Math.round(512 * height / width), r = random(seed)
+  const creases = Array.from({ length: 9 }, () => ({ y: r(), tilt: r() * .7 - .35, phase: r() * 6 }))
+  const lift = (u: number, v: number) => {
+    const corner = Math.max(0, 1 - Math.hypot((1 - u) * width, v * height) / (.4 * width))
+    const top = Math.max(0, 1 - Math.hypot(u * width, (1 - v) * height) / (.25 * width))
+    let wrinkle = 0
+    for (const c of creases) wrinkle += Math.max(0, 1 - Math.abs(v - c.y - c.tilt * (u - .5)) * 28) * Math.sin(u * 7 + c.phase)
+    return .0012 + Math.abs(wrinkle) * .0022 + corner * corner * .024 + top * top * .009
+  }
+  const geometry = new T.PlaneGeometry(width, height, 28, 40)
+  const { position, uv } = geometry.attributes
+  for (let i = 0; i < position.count; i++) position.setZ(i, lift(uv.getX(i), uv.getY(i)))
+  geometry.computeVertexNormals()
+
+  const map = canvasMap(w, h, c => {
+    c.fillStyle = base
+    c.fillRect(0, 0, w, h)
+    // Paste soaks through where the brush went and dries darker.
+    for (let i = 0; i < 26; i++) {
+      const x = r() * w, y = r() * h, size = 30 + r() * 110
+      const stain = c.createRadialGradient(x, y, 0, x, y, size)
+      stain.addColorStop(0, i % 4 ? '#8a6a3018' : '#fff6da30')
+      stain.addColorStop(.8, i % 4 ? '#8a6a3022' : '#fff6da10')
+      stain.addColorStop(1, '#8a6a3000')
+      c.fillStyle = stain
+      c.fillRect(x - size, y - size, 2 * size, 2 * size)
+    }
+    c.save()
+    draw(c)
+    c.restore()
+    for (let i = 0; i < 9000; i++) {
+      c.fillStyle = i % 3 ? '#39210d1c' : '#f4e8c830'
+      c.fillRect(r() * w, r() * h, 1 + 2 * r(), i % 7 ? 1 + 2 * r() : 10 * r())
+    }
+    for (const crease of creases) {
+      c.lineWidth = 4
+      for (const [offset, colour] of [[0, '#fff4d412'], [3, '#4a351c0e']] as const) {
+        c.strokeStyle = colour
+        c.beginPath()
+        for (let x = 0; x <= w; x += 32)
+          c.lineTo(x, h * (1 - crease.y - crease.tilt * (x / w - .5)) + offset + 3 * r())
+        c.stroke()
+      }
+    }
+    // Damp rises from the foot and leaves a tide line.
+    c.fillStyle = '#6a4a1c1c'
+    c.beginPath()
+    c.moveTo(0, h)
+    for (let x = 0; x <= w; x += 24) c.lineTo(x, h * (.86 + .012 * r() + .025 * Math.sin(x / 60 + seed) - .06 * x / w))
+    c.lineTo(w, h)
+    c.fill()
+    c.strokeStyle = '#5a3a1428'
+    c.stroke()
+    // Torn, ragged edges and a missing corner.
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = '#000'
+    for (const [length, turn] of [[w, 0], [h, 1], [w, 2], [h, 3]]) {
+      c.save()
+      if (turn === 1) { c.translate(w, 0); c.rotate(Math.PI / 2) }
+      if (turn === 2) { c.translate(w, h); c.rotate(Math.PI) }
+      if (turn === 3) { c.translate(0, h); c.rotate(-Math.PI / 2) }
+      c.beginPath()
+      c.moveTo(0, -2)
+      for (let x = 0; x <= length; x += 11) c.lineTo(x, 1 + 8 * r() * r())
+      c.lineTo(length, -2)
+      c.fill()
+      c.restore()
+    }
+    c.beginPath()
+    c.moveTo(0, 0); c.lineTo(58, 0); c.lineTo(31, 19); c.lineTo(17, 17); c.lineTo(0, 49)
+    c.fill()
+  })
+  const sheet = new T.Mesh(geometry, new T.MeshStandardMaterial({
+    map, bumpMap: map, bumpScale: 1.4, roughness: .86, alphaTest: .48, side: T.DoubleSide }))
+  sheet.userData.lift = lift
+  return sheet
+}

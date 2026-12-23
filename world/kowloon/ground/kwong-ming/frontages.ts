@@ -14,6 +14,7 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
+import { cementWear, paintedWear } from './wall-wear'
 import { washstand } from './washstand'
 import { wellEntry, door, fascia, floorY, frontReturn, lot } from '../../buildings/kwong-wing/site'
 import { barredDoor, rollerShutter } from './metalwork'
@@ -51,7 +52,8 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   about(g, 'lane-wall-cement', () => {
     const x = lot.east + fascia.depth / 2, high = floorY(1)
     box(g, [x, high / 2, (door.to + lot.south) / 2], [fascia.depth, high, lot.south - door.to], crateWall)
-    box(g, [x, high / 2, (frontReturn + door.from) / 2], [fascia.depth, high, door.from - frontReturn], crateWall)
+    const north = box(g, [x, high / 2, (frontReturn + door.from) / 2], [fascia.depth, high, door.from - frontReturn], crateWall)
+    cementWear(north, z => north.position.z - z)
     box(g, [x, (high + fascia.head) / 2, (door.from + door.to) / 2],
       [fascia.depth, high - fascia.head, door.to - door.from], crateWall)
   })
@@ -77,7 +79,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
       box(g,[x,head/2,z],[length,head,jamb],washed)
     box(g,[x,head+lintel/2,wellZ],[length,lintel,width],stained)
     box(g,[x,-.052,wellZ],[length,.112,width-2*jamb],patched)
-    box(g,[east-.07,2.983,wellZ],[.14,.834,width],stained)
+    box(g,[east-.07,2.983,wellZ],[.14,.83,width],stained)
     // Return the southern jamb to the squared wall of Mei's lot.
     box(g,[x,1.282,(south+cleared.north)/2],[length,2.564,cleared.north-south],patched)
   })
@@ -99,7 +101,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   projections.forEach(({side,z,width,depth,height},i)=>{
     // The bay just north of the south junction is flush: a blank stretch of lane wall that carries the painted sign.
     if(i===0) {
-      about(g, 'lane-wall-painted', () => box(g,[side*1.45,1.57,z],[.1,3.14,width+.124],returnWall))
+      paintedWear(about(g, 'lane-wall-painted', () => box(g,[side*1.45,1.57,z],[.1,3.14,width+.124],returnWall)))
       return
     }
     const bay = new T.Group()

@@ -1,6 +1,9 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../engine/objects'
+import { corrugatedSheet } from '../corrugated-sheet'
 import { canvasMap } from '../../../materials/canvas-map'
+import { timberBoard } from '../../signs/timber-board'
 
 // A corrugated roller shutter with an expanding scissor gate drawn part way across it, and the shop's painted
 // boards above and beside it (P04). It faces +z, stands on y = 0 and is centred on x = 0.
@@ -24,20 +27,61 @@ function grime(seed: number, base: string, w: number, h: number, heavy = 1) {
   })
 }
 
-// A painted board: characters spread along its long side, then weathered.
+// A painted board: characters spread along its long side, then weathered, in a nailed timber surround.
 function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y: number, z: number, color: string, seed: number, tilt = 0, name = '') {
-  const down = h > w, px = 420
-  const map = grime(seed, '#f4f1e6', Math.round(w * px), Math.round(h * px), .5)
+  const down = h > w, px = 640, r = random(seed + 40)
+  const map = grime(seed, '#e9e4d2', Math.round(w * px), Math.round(h * px), .7)
   const c = (map.image as HTMLCanvasElement).getContext('2d')!, cw = c.canvas.width, ch = c.canvas.height
-  const step = (down ? ch : cw) / text.length, size = Math.min(step * .96, (down ? cw : ch) * .84)
-  c.fillStyle = c.strokeStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + size + 'px ' + han; c.lineWidth = size * .04
-  ;[...text].forEach((t, i) => { const at = step * (i + .5); const u = down ? cw / 2 : at, v = down ? at : ch / 2; c.fillText(t, u, v); c.strokeText(t, u, v) })
+  const step = (down ? ch : cw) / text.length, size = Math.min(step * .93, (down ? cw : ch) * .8)
+  c.fillStyle = c.strokeStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + size + 'px ' + han; c.lineWidth = size * .035
+  ;[...text].forEach((t, i) => {
+    const at = step * (i + .5), u = (down ? cw / 2 : at) + (r() - .5) * size * .05, v = (down ? at : ch / 2) + (r() - .5) * size * .06
+    c.fillText(t, u, v); c.strokeText(t, u, v)
+  })
+  // Sun and rain lift the paint in flecks and craze it along the grain of the boards.
+  for (let i = 0; i < cw * ch / 260; i++) {
+    c.fillStyle = i % 4 ? 'rgba(233,228,210,.75)' : 'rgba(92,68,44,.6)'
+    c.fillRect(r() * cw, r() * ch, 1 + r() * r() * 5, 1 + r() * r() * (i % 9 ? 3 : 16))
+  }
+  for (let k = 1; k < 4; k++) {
+    c.fillStyle = 'rgba(70,54,36,.34)'
+    if (down) c.fillRect(cw * k / 4 + (r() - .5) * 6, 0, 2, ch); else c.fillRect(0, ch * k / 4 + (r() - .5) * 6, cw, 2)
+  }
   map.needsUpdate = true
   const part = new T.Group(); part.name = name; part.position.set(x, y, z); part.rotation.z = tilt; o.add(part)
-  box(part, [0, 0, 0], [w, h, .03], '#b0a995')
-  const face = new T.Mesh(new T.PlaneGeometry(w - .012, h - .012), new T.MeshStandardMaterial({ map, roughness: .8 }))
+  box(part, [0, 0, 0], [w, h, .03], '#8a806a')
+  const face = new T.Mesh(new T.PlaneGeometry(w - .024, h - .024), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .4, roughness: .72 }))
   face.position.z = .017
   part.add(face)
+  const timber = new T.MeshStandardMaterial({ color: '#5d4a36', roughness: .85 })
+  const nail = new T.MeshStandardMaterial({ color: '#3a302a', roughness: .5, metalness: .5 })
+  for (const s of [-1, 1]) {
+    const rail = new T.Mesh(new RoundedBoxGeometry(w + .006, .018, .022, 2, .005), timber)
+    rail.position.set(0, s * (h / 2 - .007), .023)
+    const stile = new T.Mesh(new RoundedBoxGeometry(.018, h - .02, .022, 2, .005), timber)
+    stile.position.set(s * (w / 2 - .007), 0, .022)
+    part.add(rail, stile)
+    for (const t of [-1, 1]) rod(part, [s * (w / 2 - .008), t * (h / 2 - .008), .03], [s * (w / 2 - .008), t * (h / 2 - .008), .038], .005, nail, 8)
+  }
+}
+
+// A dark cloth knotted to the head of the shutter, hanging in folds.
+function knottedRag(o: T.Object3D, x: number, y: number, z: number) {
+  const g = new T.PlaneGeometry(.11, .34, 16, 20)
+  const p = g.attributes.position, uv = g.attributes.uv
+  for (let i = 0; i < p.count; i++) {
+    const u = uv.getX(i) - .5, drop = 1 - uv.getY(i)
+    const spread = .3 + .7 * Math.sin(Math.min(1, drop * 1.5) * Math.PI / 2) - .35 * drop * drop
+    p.setXYZ(i, u * .11 * spread + .018 * drop * drop, -drop * (.34 - .09 * Math.abs(Math.sin(u * 8 + 1))), .012 * spread * Math.sin(u * 24 + drop * 3))
+  }
+  g.computeVertexNormals()
+  const cloth = new T.MeshStandardMaterial({ map: grime(91, '#2b2926', 128, 256), roughness: 1, side: T.DoubleSide })
+  const hung = new T.Mesh(g, cloth)
+  hung.position.set(x, y, z)
+  const knot = new T.Mesh(new T.IcosahedronGeometry(.022, 1), cloth)
+  knot.scale.set(1.1, .8, .8)
+  knot.position.set(x, y, z)
+  o.add(hung, knot)
 }
 
 // A plain painted block. The shared colour finish of box() is too dark for pale street paint.
@@ -91,9 +135,10 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   box(o, [left + span + .012, height * .45, .09], [.022, .09, .03], '#3c3a34')
   // Against a lane wall there is only room for the name board over the door and the tall one on the jamb.
   if (compact) {
-    painted(o, sign, .76, .38, .17, height + .28, .12, '#c0201a', seed + 3, 0, 'sign')
-    painted(o, board, .14, 1.36, width / 2 + .15, 1.2, .08, '#181614', seed + 4, 0, 'board')
-    painted(o, neighbour, .32, .4, left + .04, height + .3, .13, '#161514', seed + 6, .04)
+    painted(o, sign, .76, .36, .17, height + .24, .12, '#c0201a', seed + 3, 0, 'sign')
+    const jamb = timberBoard({ text: board, width: .15, height: 1.34, seed: seed + 4 })
+    jamb.name = 'board'; jamb.position.set(width / 2 + .15, 1.2, .08); o.add(jamb)
+    painted(o, neighbour, .32, .38, left + .04, height + .24, .13, '#161514', seed + 6, .04)
     // A striped canvas flap hangs between the two boards, over a dark cloth knotted to the head of the shutter.
     const mid = -width / 2 - .02
     const stripes = canvasMap(128, 160, c => {
@@ -102,19 +147,25 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
       for (let x = -160; x < 140; x += 26) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 110, 160); c.stroke() }
     })
     const flap = new T.Mesh(new T.PlaneGeometry(.13, .4), new T.MeshStandardMaterial({ map: stripes, roughness: .85 }))
-    flap.position.set(left + .25, height + .28, .148); o.add(flap)
-    const rag = new T.Shape()
-    ;[[-.05, 0], [.07, .02], [.04, -.09], [.07, -.16], [.02, -.3], [.005, -.14], [-.03, -.2], [-.06, -.08]].forEach(([x, y], i) => rag[i ? 'lineTo' : 'moveTo'](x, y))
-    const cloth = new T.Mesh(new T.ShapeGeometry(rag), new T.MeshStandardMaterial({ color: '#141312', roughness: 1, side: T.DoubleSide }))
-    cloth.position.set(-.04, height + .18, .17); o.add(cloth)
-    // Deep shadow under each slat.
-    for (let i = 1; i < n; i++) box(o, [0, i * pitch, .016], [width, .009, .004], '#2e2c28')
+    flap.position.set(left + .25, height + .25, .148); o.add(flap)
+    knottedRag(o, -width / 2 - .02, height + .04, .13)
+    // A fine shadow under each slat.
+    for (let i = 1; i < n; i++) box(o, [0, i * pitch, .016], [width, .004, .004], '#57534a')
+    ironmongery(o, width, height, seed)
+    // Pivot rivets where the flats of the gate cross.
+    const rivet = new T.MeshStandardMaterial({ color: '#4d463c', roughness: .45, metalness: .7 })
+    for (let i = 0; i < bays; i++) for (let y = .1; y < top - .3; y += .27) {
+      const stud = new T.Mesh(new T.SphereGeometry(.009, 8, 6), rivet)
+      stud.position.set(left + (i + .5) / bays * span, y + .135, .106)
+      o.add(stud)
+    }
     // Loose wire curls off the gate head, and the pull and hasp show dark on the bars.
     wire(o, [[left + .2, height + .12, .13], [left + .28, height - .06, .14], [left + .25, height - .24, .14], [left + .3, height - .34, .135], [left + .25, height - .4, .14]], .004, '#2b2a27')
     box(o, [left + gate + .02, height * .48, .12], [.05, .11, .03], '#22211e')
     rod(o, [left + gate - .02, height * .5, .14], [left + gate + .06, height * .5, .14], .009, '#22211e')
     // Corrugated sheet roofs the frontage.
-    for (let i = 0; i < 34; i++) rod(o, [-.6 + i * .036, height + .5, .03], [-.6 + i * .036, height + .46, .2], .012, i % 2 ? '#4a4842' : '#77746a')
+    o.add(corrugatedSheet(-.62, .62, height + .5, .02, .22, .05,
+      new T.MeshStandardMaterial({ map: grime(seed + 8, '#77736a', 512, 128, 2.4), roughness: .55, metalness: .45 }), { seed: seed + 8 }))
     return
   }
   // Boards: the name over the door, a neighbour's at the left, a striped one between and a tall one on the jamb.
@@ -124,6 +175,43 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   for (let i = 0; i < 9; i++) slab(o, [-width / 2 - .18, height + .42 + i * .1, .09], [.55, .04, .02], i % 2 ? '#e2ded0' : '#2b2a27').rotation.z = .5
   painted(o, board, .2, height * .68, width / 2 + .17, height * .6, .1, '#181614', seed + 4)
   box(o, [width / 2 + .17, height / 2, -.01], [.26, height, .06], grimeMaterial(seed + 5, '#a5a294'))
+}
+
+// The bottom rail with its lift handles and floor hasp, the screwed guides and rust weeping down the curtain.
+function ironmongery(o: T.Object3D, width: number, height: number, seed: number) {
+  const r = random(seed + 30)
+  const iron = new T.MeshStandardMaterial({ color: '#4a4238', roughness: .5, metalness: .65 })
+  const brass = new T.MeshStandardMaterial({ color: '#8f7038', roughness: .4, metalness: .85 })
+  const rail = new T.Mesh(new RoundedBoxGeometry(width, .085, .03, 2, .008), new T.MeshStandardMaterial({ map: grime(seed + 31, '#777368', 512, 64, 2), roughness: .55, metalness: .5 }))
+  rail.position.set(0, .1, .022)
+  o.add(rail)
+  for (const x of [-.18, .18]) {
+    const grip = new T.Mesh(new T.TorusGeometry(.04, .007, 8, 20, Math.PI), iron)
+    grip.position.set(x, .11, .05)
+    grip.rotation.x = Math.PI * .65
+    o.add(grip)
+    for (const dx of [-.04, .04]) rod(o, [x + dx, .112, .03], [x + dx, .112, .052], .011, iron, 8)
+  }
+  rod(o, [0, .085, .037], [0, .085, .05], .012, iron, 8)
+  const shackle = new T.Mesh(new T.TorusGeometry(.019, .0055, 8, 16), iron)
+  shackle.position.set(0, .07, .054)
+  o.add(shackle)
+  box(o, [0, .036, .056], [.052, .048, .024], brass)
+  for (const s of [-1, 1]) for (let y = .12; y < height; y += .29) {
+    const x = s * (width / 2 + .03)
+    rod(o, [x, y, .048], [x, y, .058], .01, iron, 8)
+  }
+  const runs = canvasMap(256, 512, c => {
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 256, y = r() < .5 ? 0 : r() * 420, length = 30 + r() * r() * 260
+      const run = c.createLinearGradient(0, y, 0, y + length)
+      run.addColorStop(0, 'rgba(116,58,22,.55)'); run.addColorStop(1, 'rgba(116,58,22,0)')
+      c.fillStyle = run; c.fillRect(x, y, 1 + r() * 4, length)
+    }
+  })
+  const rust = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))
+  rust.position.set(0, height / 2, .022)
+  o.add(rust)
 }
 
 function grimeMaterial(seed: number, tone: string) {

@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { brokenEdge, hungBag } from './shapes'
+import { sleepingCat } from './cat'
 
 // Flat tenement fronts with their own doors and windows, and the cage balconies households welded on later
 // (P41, P42, P44). Everything is instanced, one mesh for each shape and tap name, so a whole street front costs a
@@ -13,7 +15,7 @@ const cloths = ['#dedbc8', '#e8e4da', '#c9372c', '#2f4a78', '#33465a', '#e2b33a'
 const boards = ['#8a6c48', '#a88a60', '#c6bfae', '#6c6a62', '#7a5638', '#9a9c96']
 const walls = ['#b9b09a', '#a9a48f', '#8fa095', '#c2b191', '#98958a']
 
-type Kind = 'iron' | 'front' | 'cut' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
+type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
 
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
@@ -46,7 +48,21 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       const kind: Kind = later ? 'cut' : 'front'
       if (later) {
         // broken render round a hole knocked through, and its bare lintel
-        for (let i = 0; i < (low ? 4 : 10); i++) at('cut', pick(['#8f877a', '#c4bba8', '#6f675c']), dx + (r() - .5) * (w + .16), sill + (i % 2 ? h + .02 : -.02) + (r() - .5) * .08, .008, .1 + r() * .18, .05 + r() * .09, .012, (r() - .5) * .5)
+        for (let i = 0; i < (low ? 4 : 18); i++) {
+          // Along head and sill, then down both jambs, overlapping so the render reads as one torn edge.
+          const jamb = i > 9, along = (r() - .5), tone = pick(['#77705f', '#9a9283', '#7d4a38', render])
+          // Jamb lumps are spaced down each side so no length of the edge is left bare.
+          const down = (Math.floor((i - 10) / 2) + .5) / 4 - .5 + along * .14
+          const px = jamb ? (i % 2 ? 1 : -1) * (w / 2 + .1) + (r() - .5) * .04 : along * (w + .16)
+          const py = jamb ? sill + (down + .5) * h : sill + (i % 2 ? h + .065 : -.065) + (r() - .5) * .04
+          at('rubble', tone, dx + px, py, .018, jamb ? .08 + r() * .07 : .14 + r() * .2, jamb ? .14 + r() * .22 : .07 + r() * .08, .05, (r() - .5) * .4)
+        }
+        // the torn jambs show the mortar bed and brick ends behind the render
+        if (!low) for (const side of [-1, 1]) {
+          at('cut', '#857c6c', dx + side * (w / 2 + .09), sill + h / 2, .002, .12, h + .1, .004)
+          for (let k = 0; k * .075 < h - .02; k++)
+            at('cut', ['#8a4a36', '#7a3f30', '#94593f'][(k + side + 3) % 3], dx + side * (w / 2 + .072 + (k % 2) * .016), sill + .035 + k * .075, .007, .072 + (k % 2) * .03, .058, .014)
+        }
         at('cut', '#8d8a80', dx + .03, sill + h + .09, .03, w + .26, .11, .06)
       }
       at(kind, frame, dx, sill + h / 2, .012, w + .08, h + .08, .024)
@@ -86,6 +102,19 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
         for (let dx = -w / 2 - .08; dx < w / 2 + .08; dx += .055) { const len = .07 + r() * .09; at('front', pick(['#2a241f', '#3a3029', '#4a3626']), dx, sill + h + .12 - len / 2, .2, .045, len, .03) }
         at('front', '#1a1714', 0, sill + h + .03, .019, w + .1, .1, .006)
       }
+      if (!low) {
+        // Concrete jambs and a drip sill give the opening depth, and one casement hangs open on its stay.
+        for (const s of [-1, 1]) at('front', '#8d877a', s * (w / 2 + .055), sill + h / 2, .06, .07, h + .08, .12)
+        at('front', '#9a9486', 0, sill - .025, .12, w + .22, .05, .2)
+        for (let i = 0; i < 9; i++) { const sh = .08 + r() * r() * .3; at('front', pick(['#5a5347', '#6b4a30']), (r() - .5) * w, sill - .05 - sh / 2, .222, .012 + r() * .03, sh, .002) }
+        if (r() < .4) {
+          const side = r() < .5 ? -1 : 1, leaf = w / panes, open = .5 + r() * .5, hx = x + side * w / 2
+          const cx = hx - side * Math.cos(open) * leaf / 2, cz = wall - .06 - Math.sin(open) * leaf / 2
+          put('front', '#4d6068', cx, y + sill + h / 2, cz, leaf - .03, h - .06, .008, 0, -side * open)
+          for (const py of [.02, h / 2, h - .02]) put('front', frame, cx, y + sill + py, cz, leaf, .03, .028, 0, -side * open)
+          for (const e of [-1, 1]) put('front', frame, cx + e * Math.cos(open) * leaf / 2, y + sill + h / 2, cz + e * side * -side * Math.sin(open) * leaf / 2 * side, .028, h, .028, 0, -side * open)
+        }
+      }
       const panel = pick(['#93bdae', '#93bdae', '#93bdae', '#93bdae', '#a8603c', '#c2b7a0', '#8f9a92', '#b6a06a'])
       at('front', panel, 0, sill - .34, .05, w + .1, .56, .1)
       if (!low) {
@@ -119,7 +148,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const type = pick(['panel', 'panel', 'open', 'open', 'gate', 'board'])
     const kind: Kind = cut ? 'cut' : 'front'
     if (cut) {
-      for (let i = 0; i < (low ? 6 : 14); i++) at('cut', pick(['#8f877a', '#c4bba8', '#6f675c', render]), dx + (i % 2 ? 1 : -1) * (dw / 2 + .06) + (r() - .5) * .08, floor + r() * dh, .008, .07 + r() * .13, .1 + r() * .2, .012, (r() - .5) * .4)
+      for (let i = 0; i < (low ? 6 : 14); i++) at('rubble', pick(['#77705f', '#9a9283', '#7d4a38', render]), dx + (i % 2 ? 1 : -1) * (dw / 2 + .06) + (r() - .5) * .08, floor + r() * dh, .014, .1 + r() * .14, .14 + r() * .22, .03, (r() - .5) * .4)
       at('cut', '#8d8a80', dx - .04, floor + dh + .1, .03, dw + .32, .13, .06)
     }
     const trim = cut ? pick(['#8c5a3c', '#c6bfae', '#4a6a58']) : '#8a8672'
@@ -157,11 +186,14 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
   /** A cat asleep on a ledge, seen along the front. */
   function cat(x: number, y: number, z: number, seed: number) {
     const { r, pick } = kit(seed)
-    const coat = pick(['#c98d4e', '#3a3733', '#8d877c', '#d8d2c4']), way = r() < .5 ? -1 : 1
-    put('cat', coat, x, y + .08, z, .3, .15, .16)
-    put('cat', coat, x + way * .15, y + .15, z - .02, .13, .12, .12)
-    for (const e of [-.03, .03]) put('cat', coat, x + way * .15 + e, y + .23, z - .02, .025, .06, .02)
-    put('line', coat, x - way * .19, y + .025, z - .05, .16, .032, .032, 0, way * .3)
+    const coat = pick(['#c98d4e', '#4a4540', '#8d877c', '#d8d2c4']), way = r() < .5 ? -1 : 1
+    // Clear the heaped tins (.14 deep) from where the cat lies, so none stands through or in front of it.
+    const spot = new T.Vector3(x, y, z).applyMatrix4(turned), at = new T.Vector3(), deep = new T.Vector3()
+    lists.set('iron', (lists.get('iron') ?? []).filter(({ matrix }) => {
+      at.setFromMatrixPosition(matrix).sub(spot)
+      return Math.abs(deep.setFromMatrixColumn(matrix, 2).length() - .14) > .001 || Math.hypot(at.x, at.z) > .36 || Math.abs(at.y) > .4
+    }))
+    put('cat', coat, x, y + .005, z, 1, 1, 1, 0, way * .2)
   }
 
   /** Pipes and cables run up one edge of a bay, the same places on every floor. */
@@ -172,6 +204,22 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       put('pipe', pick(['#4a4a42', '#6b4f3c', '#8a887c', '#2a2b28', '#5d6a63']), x + i * .055, y + height / 2, wall - .045 - (i % 2) * .02, thick, height, thick)
     }
     put('pipe', '#35332c', x + .08, y + height * r(), wall - .06, .24, .06, .05)
+    if (low) return
+    // Clamps to the wall, a socket joint, a branch from the flat behind and a junction box.
+    for (const at of [.25, 1.55]) {
+      put('iron', '#3a2c22', x + .08, y + at, wall - .05, .25, .028, .075)
+      for (const e of [-.045, .205]) put('iron', '#2a241e', x + e, y + at, wall - .092, .02, .045, .012)
+    }
+    put('pipe', '#5a4636', x, y + height * .42, wall - .045, .086, .1, .086)
+    const arm = .22 + r() * .3, ay = y + .5 + r() * (height - .9)
+    put('pipe', '#6b4f3c', x + arm / 2, ay, wall - .07, .034, arm, .034, 0, 0, Math.PI / 2)
+    put('pipe', '#6b4f3c', x + arm, ay, wall - .035, .034, .08, .034, Math.PI / 2)
+    put('pipe', '#4a3a2c', x, ay, wall - .05, .085, .07, .085)
+    if (r() < .45) {
+      const by = y + .4 + r() * 1.6
+      put('iron', '#7d8078', x + .24, by, wall - .045, .13, .17, .07)
+      put('iron', '#2a2b28', x + .24, by - .2, wall - .02, .012, .26, .012, 0, .25)
+    }
   }
 
   /** A sagging line across a narrow gap, with what somebody pegged on it. */
@@ -179,8 +227,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const { r, pick } = kit(seed)
     const across = Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0]) ? Math.PI / 2 : 0
     const point = (t: number) => new T.Vector3(...a).lerp(new T.Vector3(...b), t).setY(a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * .22)
-    for (let i = 0; i < 6; i++) {
-      const from = point(i / 6), to = point((i + 1) / 6)
+    for (let i = 0; i < 12; i++) {
+      const from = point(i / 12), to = point((i + 1) / 12)
       dummy.position.copy(from).add(to).multiplyScalar(.5); dummy.scale.set(.012, .012, from.distanceTo(to)); dummy.lookAt(to); dummy.updateMatrix()
       let list = lists.get('line')
       if (!list) lists.set('line', list = [])
@@ -189,7 +237,10 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     for (let t = .2; !bare && t < .85; t += .16 + r() * .14) {
       if (r() < .3) continue
       const p = point(t), h = .28 + r() * .4
-      put('cloth', pick(cloths), p.x, p.y - h / 2, p.z, .2 + r() * .2, h, 1, 0, across + (r() - .5) * .25)
+      const cw = .26 + r() * .2, turn = across + (r() - .5) * .25
+      const cut = low ? 'cloth' : pick(['cloth', 'shirt', 'shirt', 'trousers'] as const)
+      put(cut, pick(cloths), p.x, p.y - h / 2 - .012, p.z, cw, h, 1, 0, turn)
+      if (!low) for (const e of [-.14, .14]) put('iron', '#b59860', p.x + Math.cos(turn) * e * cw, p.y - .012, p.z - Math.sin(turn) * e * cw, .014, .055, .022, 0, turn)
     }
   }
 
@@ -201,7 +252,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     put('iron', '#4a3a2c', x + way * reach * .3, y - .16, z, reach * .7, .02, .02, 0, 0, way * .5)
     for (let d = .1; d < reach - .08; d += .2 + r() * .1) {
       const h = .26 + r() * .4
-      put('cloth', pick(cloths), x + way * d, y - h / 2, z, .17, h, 1, 0, (r() - .5) * .3)
+      put(low ? 'cloth' : pick(['cloth', 'shirt', 'trousers'] as const), pick(cloths), x + way * d, y - h / 2 - .01, z, .2, h, 1, 0, (r() - .5) * .3)
+      if (!low) put('iron', '#b59860', x + way * d, y - .008, z, .014, .05, .022)
     }
   }
 
@@ -247,14 +299,19 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       iron(dx, -.14, depth / 2, .05, .05, depth - .02, '#2c2520')
       iron(dx, -.34, depth * .42, .035, .035, Math.hypot(depth * .8, .42), '#2c2520', Math.atan2(.42, depth * .8))
     }
+    const bar = (dx: number, dy: number, out: number, size: number, high: number, c: T.Color | string = tone()) => put('bar', c, mid + dx, floor + dy, wall - out, size, high, size)
     // Front and ends: posts, rails and upright bars.
     const gap = (low ? .27 : .135) * (.9 + r() * .3), front = depth - .015
-    for (let i = 0, n = Math.round(w / gap); i <= n; i++) iron(-w / 2 + i * w / n, tall / 2, front, .017, tall, .017)
+    for (let i = 0, n = Math.round(w / gap); i <= n; i++) bar(-w / 2 + i * w / n, tall / 2, front, .019, tall)
     for (let i = 0, n = Math.max(1, Math.round(w / .95)); i <= n; i++) iron(-w / 2 + i * w / n, tall / 2, front + .006, .042, tall, .042)
     const lower = Math.min(.58 + r() * .2, tall * .42), upper = tall - .5
-    for (const at of [.02, lower, upper, tall]) iron(0, at, front + .008, w + .04, .04, .03)
+    for (const at of [.02, lower, upper, tall]) {
+      iron(0, at, front + .008, w + .04, .04, .03)
+      // Weld beads and rust where the rails meet the uprights.
+      if (!low) for (let i = 0, n = Math.round(w / gap); i <= n; i++) put('bar', '#5a3820', mid - w / 2 + i * w / n, floor + at, wall - front - .024, .022, .012, .022, Math.PI / 2)
+    }
     for (const s of [-1, 1]) {
-      for (let j = 1; j <= (low ? 1 : 3); j++) iron(s * w / 2, tall / 2, j * front / (low ? 2 : 4), .017, tall, .017)
+      for (let j = 1; j <= (low ? 1 : 3); j++) bar(s * w / 2, tall / 2, j * front / (low ? 2 : 4), .019, tall)
       for (const at of [.02, lower, upper, tall]) iron(s * w / 2, at, front / 2, .03, .035, front)
     }
     // Hearts and scrolls in the lower and upper bands.
@@ -279,9 +336,10 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     // Basins and trays leant on the bars, things on shelves along the back and more hung overhead.
     if (!low) {
       for (let i = 0, n = Math.floor(r() * 4); i < n; i++) { const d = .26 + r() * .24; put('pot', pick(['#d0662c', '#b5332a', '#3d6ea0', '#c9c6b8', '#8c6a46']), mid + (r() - .5) * (w - d), floor + d / 2 + r() * .5, wall - front + .08, d, .05, d, Math.PI / 2, 0, (r() - .5) * .2) }
-      for (let i = 0, n = 5 + Math.floor(r() * 9); i < n; i++) { const bw = .12 + r() * .26, bh = .1 + r() * .3; iron((r() - .5) * (w - bw), (r() < .5 ? 0 : .9) + bh / 2 + r() * .1, .12 + r() * .12, bw, bh, .18, pick([...boards, ...cloths])) }
+      for (let i = 0, n = 5 + Math.floor(r() * 9); i < n; i++) { const bw = .12 + r() * .26, bh = .1 + r() * .3; // Each rests on the floor or the back shelf; the extra draw keeps the rest of the cage as it was.
+        iron((r() - .5) * (w - bw), (r() < .5 ? 0 : .892) + bh / 2 + r() * 0, .12 + r() * .12, bw, bh, .18, pick([...boards, ...cloths])) }
       iron(0, .88, .15, w - .1, .025, .24, '#5a4630')
-      for (let i = 0, n = 3 + Math.floor(r() * 5); i < n; i++) { const cw = .14 + r() * .2, ch = .2 + r() * .4; put('cloth', pick(cloths), mid + (r() - .5) * (w - cw), floor + tall - .1 - ch / 2, wall - depth * (.25 + r() * .6), cw, ch, 1, 0, (r() - .5) * .9) }
+      for (let i = 0, n = 3 + Math.floor(r() * 5); i < n; i++) { const cw = .14 + r() * .2, ch = .2 + r() * .4; put('cloth', pick(cloths), mid + (r() - .5) * (w - cw), floor + tall + .12 - ch / 2, wall - depth * (.25 + r() * .6), cw, ch, 1, 0, (r() - .5) * .9) }
     }
     if (r() < .35) put('pot', '#c02a22', mid + (r() - .5) * (w - .6), floor + .07, wall - depth * .55, .4, .14, .4)
     // Washing on a pole inside, and sometimes pushed out beyond the bars.
@@ -313,7 +371,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       put('line', '#4a463c', at, floor + upper - drop / 2, wall - depth - .02, .01, drop, .01)
       put('bag', pick(['#c9c3b0', '#8a6c48', '#a8432f', '#3f5878', '#d8d4c4']), at, floor + upper - drop - size * .55, wall - depth - .02, size, size * 1.25, size * .8, r() * .4, r() * 3)
     }
-    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + tall + .19, wall - depth * .5, seed + 41)
+    if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + .025, wall - depth + .16, seed + 41)
     if (!low) {
       // Wire netting wired over a stretch of the upper bars, against cats and falling pegs.
       if (r() < .75) {
@@ -368,30 +426,90 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const stripes = canvasMap(128, 64, c => { c.fillStyle = '#e8e6de'; c.fillRect(0, 0, 128, 64); c.fillStyle = 'rgba(60,88,130,.55)'; for (let x = 0; x < 128; x += 16) c.fillRect(x, 0, 7, 64) })
     const paint = (map: T.Texture | null, extra: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ map, roughness: .82, ...extra })
     const cube = new T.BoxGeometry(1, 1, 1)
-    const sheet = new T.PlaneGeometry(1, 1, low ? 4 : 8, 4)
+    // Washing gathers at the pegs and falls in deeper folds toward a ragged hem.
+    const drape = (x: number, y: number) => {
+      const fall = .5 - y
+      return Math.sin(x * 13 + Math.sin(y * 5) * 1.2) * (.008 + fall * .03) + Math.sin(x * 29 - y * 9) * .004 + fall * fall * .025
+    }
+    const sheet = new T.PlaneGeometry(1, 1, low ? 4 : 12, low ? 4 : 6)
     const p = sheet.attributes.position
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 22) * .035 + Math.sin(p.getY(i) * 9 + p.getX(i) * 7) * .02)
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), fall = .5 - y
+      p.setXYZ(i, x * (1 - .14 * Math.sin(Math.min(1, fall * 2.4) * Math.PI)), y - (y > .49 ? Math.abs(Math.sin(x * Math.PI * 2)) * .035 : 0) + (y < -.49 ? Math.sin(x * 13) * .025 : 0), drape(x, y))
+    }
     sheet.computeVertexNormals()
     // Half a heart: down the middle, out and round into a curl, in a unit box.
-    const curl = new T.TubeGeometry(new T.CatmullRomCurve3([[0, -.5], [.08, -.2], [.42, .1], [.6, .34], [.44, .48], [.2, .4], [.24, .24], [.36, .3]].map(([a, b]) => new T.Vector3(a, b, 0))), 14, .045, 3)
+    const curl = new T.TubeGeometry(new T.CatmullRomCurve3([[0, -.5], [.08, -.2], [.42, .1], [.6, .34], [.44, .48], [.2, .4], [.24, .24], [.36, .3]].map(([a, b]) => new T.Vector3(a, b, 0))), 18, .042, low ? 3 : 6)
     // Shirts with sleeves and trousers with two legs, in the same unit box as a cloth.
-    const garment = (outline: [number, number][]) => new T.ShapeGeometry(new T.Shape(outline.map(([a, b]) => new T.Vector2(a, b))))
-    const shirt = garment([[-.16, .5], [.16, .5], [.5, .32], [.42, .12], [.25, .2], [.28, -.5], [-.26, -.46], [-.25, .2], [-.42, .12], [-.5, .32]])
-    const trousers = garment([[-.3, .5], [.3, .5], [.36, -.5], [.11, -.5], [.02, .18], [-.1, -.46], [-.36, -.48]])
+    // Each outline is cut into small faces so it can fold, with its seams and collar shaded in.
+    const garment = (outline: [number, number][], seams: (x: number, y: number) => number) => {
+      let flat: T.BufferGeometry = new T.ShapeGeometry(new T.Shape(outline.map(([a, b]) => new T.Vector2(a, b)))).toNonIndexed()
+      for (let pass = 0; pass < (low ? 0 : 3); pass++) {
+        const from = flat.attributes.position, points: number[] = []
+        for (let i = 0; i < from.count; i += 3) {
+          const [a, b, c] = [0, 1, 2].map(k => new T.Vector3().fromBufferAttribute(from, i + k))
+          const ab = a.clone().lerp(b, .5), bc = b.clone().lerp(c, .5), ca = c.clone().lerp(a, .5)
+          for (const v of [a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]) points.push(v.x, v.y, v.z)
+        }
+        flat = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3))
+      }
+      const at = flat.attributes.position, shades: number[] = [], uvs: number[] = []
+      for (let i = 0; i < at.count; i++) {
+        const x = at.getX(i), y = at.getY(i), shade = seams(x, y)
+        at.setZ(i, drape(x, y))
+        shades.push(shade, shade, shade)
+        uvs.push(x + .5, y + .5)
+      }
+      flat.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
+      flat.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
+      flat.computeVertexNormals()
+      return flat
+    }
+    const shirt = garment([[-.16, .5], [-.08, .5], [0, .42], [.08, .5], [.16, .5], [.5, .32], [.42, .12], [.25, .2], [.28, -.5], [-.26, -.46], [-.25, .2], [-.42, .12], [-.5, .32]],
+      (x, y) => y > .4 && Math.abs(x) < .13 ? .62 : Math.abs(x) < .02 ? .7 : Math.abs(Math.abs(x) - .25) < .025 && y < .3 ? .72 : y < -.42 ? .78 : 1)
+    const trousers = garment([[-.3, .5], [.3, .5], [.36, -.5], [.11, -.5], [.02, .18], [-.1, -.46], [-.36, -.48]],
+      (x, y) => y > .42 ? .64 : Math.abs(x) < .025 ? .7 : y < -.42 ? .76 : 1)
+    // A pot turned with a rolled rim and dark soil, and a sprig of bent leaves on stems.
+    const pot = new T.LatheGeometry([[0, -.5], [.34, -.5], [.37, -.46], [.45, .3], [.52, .34], [.53, .48], [.46, .5], [.42, .46], [.41, .34], [0, .36]].map(([x, y]) => new T.Vector2(x, y)), low ? 7 : 14)
+    const soil = new Float32Array(pot.attributes.position.count * 3).fill(1)
+    for (let i = 0; i < pot.attributes.position.count; i++) if (Math.hypot(pot.attributes.position.getX(i), pot.attributes.position.getZ(i)) < .415 && pot.attributes.position.getY(i) < .47) soil.set([.16, .12, .08], i * 3)
+    pot.setAttribute('color', new T.BufferAttribute(soil, 3))
+    const sprig = () => {
+      const r = random(31), points: number[] = [], shades: number[] = []
+      const tri = (shade: number, ...corners: T.Vector3[]) => { for (const c of corners) { points.push(c.x, c.y, c.z); shades.push(shade, shade, shade) } }
+      for (let i = 0; i < (low ? 5 : 16); i++) {
+        const turn = i * 2.4, lift = -.4 + .85 * (i / (low ? 5 : 16)) + r() * .15
+        const out = new T.Vector3(Math.cos(turn), 0, Math.sin(turn)), side = new T.Vector3(-out.z, 0, out.x)
+        const root = out.clone().multiplyScalar(.08).setY(lift)
+        const mid = out.clone().multiplyScalar(.36 + r() * .1).setY(lift + .12 + r() * .1)
+        const tip = out.clone().multiplyScalar(.62 + r() * .14).setY(lift + r() * .08 - .02)
+        const wide = .17 + r() * .06, left = mid.clone().addScaledVector(side, wide), right = mid.clone().addScaledVector(side, -wide)
+        const tone = .72 + r() * .28
+        tri(tone, root, left, tip)
+        tri(tone * .72, root, tip, right)
+        tri(tone * .5, new T.Vector3(0, -.55, 0), root.clone().addScaledVector(side, .025), root.clone().addScaledVector(side, -.025))
+      }
+      const leaves = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3))
+      leaves.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
+      leaves.computeVertexNormals()
+      return leaves
+    }
     const shapes: Record<Kind, [T.BufferGeometry, T.Material, string]> = {
       iron: [cube, paint(grime, { metalness: .2 }), 'road-balcony-cage'],
+      bar: [new T.CylinderGeometry(.5, .5, 1, low ? 4 : 6), paint(grime, { metalness: .35, roughness: .6 }), 'road-balcony-cage'],
       scroll: [curl, paint(null, { metalness: .2, side: T.DoubleSide }), 'road-balcony-cage'],
       front: [cube, paint(grime), 'road-upper-windows'],
       cut: [cube, paint(grime), 'road-knocked-opening'],
+      rubble: [brokenEdge(low), paint(grime), 'road-knocked-opening'],
       cloth: [sheet, paint(grime, { side: T.DoubleSide }), 'road-balcony-laundry'],
-      shirt: [shirt, paint(null, { side: T.DoubleSide }), 'road-balcony-laundry'],
-      trousers: [trousers, paint(null, { side: T.DoubleSide }), 'road-balcony-laundry'],
+      shirt: [shirt, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
+      trousers: [trousers, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-laundry'],
       stripe: [sheet, paint(stripes, { side: T.DoubleSide }), 'road-balcony-laundry'],
-      pot: [new T.CylinderGeometry(.5, .36, 1, low ? 7 : 12), paint(grime), 'road-balcony-plants'],
-      leaf: [new T.IcosahedronGeometry(.6, 0), paint(null), 'road-balcony-plants'],
+      pot: [pot, paint(grime, { vertexColors: true }), 'road-balcony-plants'],
+      leaf: [sprig(), paint(null, { side: T.DoubleSide, vertexColors: true }), 'road-balcony-plants'],
       pipe: [new T.CylinderGeometry(.5, .5, 1, low ? 5 : 8), paint(grime, { metalness: .25 }), 'road-wall-pipes'],
-      cat: [new T.IcosahedronGeometry(.5, 1), paint(grime), 'road-ledge-cat'],
-      bag: [new T.IcosahedronGeometry(.6, 1), paint(grime), 'road-hung-bags'],
+      cat: [sleepingCat(low), paint(grime, { vertexColors: true, roughness: .95 }), 'road-ledge-cat'],
+      bag: [hungBag(low), paint(grime, { roughness: .27, side: T.DoubleSide }), 'road-hung-bags'],
       line: [cube, paint(null), 'road-strung-washing'],
     }
     for (const [kind, list] of lists) {
@@ -401,7 +519,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       mesh.computeBoundingSphere()
       mesh.userData.doc = doc
       mesh.userData.live = true
-      mesh.castShadow = kind === 'iron' && !low
+      mesh.castShadow = (kind === 'iron' || kind === 'bar') && !low
       mesh.receiveShadow = !low
       group.add(mesh)
     }

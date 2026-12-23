@@ -6,7 +6,8 @@ import { photosFor } from '../game/location-photos/subjects'
 import { locationPhotos } from './location-photos'
 import './surroundings.css'
 
-export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D) {
+// standing: photos that belong to the spot itself, listed ahead of those on nearby objects.
+export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, standing: (at: T.Vector3) => string[] = () => []) {
   const narration = documentary(document.querySelector('main')!)
   const photos = locationPhotos(narration.stop)
   const references = ({id, references}: Subject) => references?.length ? [...references, ...photosFor(id)] : photosFor(id)
@@ -28,7 +29,7 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D) {
       delay = .3
       camera.updateMatrixWorld()
       const subjects = nearby.around()
-      photos.update(subjects.flatMap(references))
+      photos.update([...standing(mei.position), ...subjects.flatMap(references)])
       // Mei's introduction comes before anything nearby. Like every near line it is heard once; ?fresh repeats it.
       narration.approach(['intro-demolition', ...subjects.flatMap(s => s.id ? [s.id] : [])])
     },

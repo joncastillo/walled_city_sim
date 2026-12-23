@@ -6760,5 +6760,38 @@
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
   ]
+ },
+ {
+  "id": "lane-fallen-wires",
+  "title": "Fallen wires",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A whole bunch of wires has come down. I step round it, because you never know which one is still live.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-fallen-sheet",
+  "title": "Fallen sheet",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "That tin was holding up the wires yesterday. Now it is lying by the wall, waiting for somebody to need a roof.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-dangling-wires",
+  "title": "Dangling wires",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Those little strings tied the wires up out of the way. When a string rots, the wires come down to say hello.",
+    "source": "view"
+   }
+  ]
  }
 ]
