@@ -1459,8 +1459,8 @@ def crowd(width, seed):
                 fit(carton, (x, 2.455, .062), (.19, .062, .11), int(abs(x) * 29))
         elif k < .85:
             fit(bowl, x, 2.423, .06, .05)
-        else:
-            fit(pan, x, 2.38, .06)
+        else:  # a pan hung here would reach down through the top shelf
+            fit(bowl, x, 2.423, .06, .062)
         x += .27
     def small(x, y, k, c):
         if k < .25:
