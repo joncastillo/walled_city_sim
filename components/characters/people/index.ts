@@ -153,7 +153,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
   return {
-    model, bones, head: bones.chin as T.Object3D,
+    model, bones, curl, head: bones.chin as T.Object3D,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
     // Zero is an open hand and one is a fist.
     close(side: Side, amount: number) {

@@ -148,7 +148,7 @@ def footsteps(ankles):
             if last - first < 3 and first > 0 and last < len(down) - 1:
                 down[first:last + 1] = False
         for first, last in list(runs(down, False)):
-            short = 10 - (last - first + 1)
+            short = 13 - (last - first + 1)
             if short > 0:
                 down[max(1, first - (short + 1) // 2):min(len(down) - 1, last + 1 + short // 2)] = False
         contact.append(down)
@@ -178,8 +178,10 @@ def plant(track, contact, start, end):
         lift = min(.06, .2 * np.linalg.norm(b[2] - a[2]))
         for f in range(a[1] + 1, b[0]):
             t = (f - a[1]) / gap
-            out[f, :2] = a[2] + (b[2] - a[2]) * t * t * (3 - 2 * t)
-            out[f, 2] = lift * np.sin(np.pi * t)
+            # The shoe is off the floor before it travels and has stopped before it lands.
+            u = np.clip((t - .05) / .9, 0, 1)
+            out[f, :2] = a[2] + (b[2] - a[2]) * u * u * (3 - 2 * u)
+            out[f, 2] = lift * np.sin(np.pi * t) ** 1.5
     return out
 
 

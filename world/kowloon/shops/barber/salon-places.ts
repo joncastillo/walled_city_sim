@@ -6,5 +6,7 @@ export const salonPlaces = {
   // The customer in the first chair.
   client: [1.036, .928] as [number, number],
   // The top of the barber's rolling tray (a, height, b). The stand itself is placed from here in salon-shop.ts.
-  tray: [1.95, 1.015, .8] as [number, number, number],
+  // His glass of tea on the counter (a, height, b).
+  tea: [1.73, .955, .2] as [number, number, number],
+  tray: [2.02, 1.015, .8] as [number, number, number],
 }

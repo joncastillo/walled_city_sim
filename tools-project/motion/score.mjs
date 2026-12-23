@@ -27,6 +27,7 @@ try {
   const total = Math.round(duration * 30), frames = []
   for (let from = 0; from < total; from += 600) frames.push(...await page.evaluate(([from, to]) =>
     Array.from({ length: to - from }, (_, i) => window.stage.sample((from + i) / 30)), [from, Math.min(total, from + 600)]))
+  if (flags.includes('--dump')) writeFileSync(out + '/frames.json', JSON.stringify(frames))
   const result = { duration, beats, ...score({ frames, beats, targets }) }
   writeFileSync(out + '/score.json', JSON.stringify(result, null, 1))
   console.log('loop', duration.toFixed(1), 's,', beats.length, 'actions,', result.faults.length, 'faults, seam', result.seam, 'm')

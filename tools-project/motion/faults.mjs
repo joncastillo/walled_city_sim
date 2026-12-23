@@ -23,7 +23,7 @@ const BOXES = [
 // [a, b, radius, y0, y1]
 const POSTS = [
   ['chair base', [1.036, .928, .2, 0, .42]], ['chair base', [2.651, .928, .2, 0, .42]],
-  ['tray', [1.95, .8, .17, .93, 1.01]], ['tray pole', [1.95, .8, .025, 0, .93]], ['fan', [.32, 1.71, .17, 0, 1.3]],
+  ['tray', [2.02, .8, .17, .93, 1.01]], ['tray pole', [2.02, .8, .025, 0, .93]], ['fan', [.32, 1.71, .17, 0, 1.3]],
   ['waiting chair', [1.92, 2.25, .24, 0, .8]], ['customer', [1.036, .87, .2, .55, 1.14]],
 ]
 // How deep a sphere is inside a solid.
@@ -91,6 +91,7 @@ export function score({ frames, beats, targets }) {
     for (const s of ['L', 'R']) {
       note('elbow past its limit (rad)', a['elbow' + s], 2.55, i, s)
       note('knee past its limit (rad)', a['knee' + s], 2.3, i, s)
+      note('wrist bent past its limit (rad)', Math.abs(a['wrist' + s]), 1.25, i, s)
       const upper = sub(j['elbow' + s], j['arm' + s]), ahead = [-Math.sin(f.yaw), 0, -Math.cos(f.yaw)]
       note('upper arm wrenched behind the back', -dot(upper, ahead) / len(upper), .8, i, s)
     }
@@ -127,8 +128,8 @@ export function score({ frames, beats, targets }) {
       const tool = f[key] ?? p[key]
       const other = side === 'R' ? 'toolL' : 'toolR'
       const passed = f[other] === tool || p[other] === tool
-      const where = passed ? f.grip[side === 'R' ? 'L' : 'R'] : { spray: targets.spray, scissors: targets.tray, curler: f[key] ? targets.tray : f.client.head,
-        broom: targets.stowedGrip, comb: beats[f.beat].name.includes('lotion') || beats[f.beat].name.includes('comb down') ? targets.comb : null }[tool]
+      const where = passed ? f.grip[side === 'R' ? 'L' : 'R'] : { spray: targets.spray, tea: targets.tea, scissors: targets.tray, curler: f[key] ? targets.tray : f.client.head,
+        broom: targets.stowedGrip, comb: /lotion|comb down/.test(beats[f.beat].name) ? targets.comb : null }[tool]
       if (where) note('grab or release away from the thing (m)', len(sub(f.grip[side], where)), tool === 'curler' && !f[key] ? .2 : .09, i, tool + (f[key] ? ' taken' : ' let go'))
     }
   }

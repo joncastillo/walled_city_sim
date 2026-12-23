@@ -45,7 +45,7 @@ async function open() {
       yaw: day.model.rotation.y,
       angles: {
         elbowL: bones.elbowL.rotation.x, elbowR: bones.elbowR.rotation.x, kneeL: -bones.kneeL.rotation.x, kneeR: -bones.kneeR.rotation.x,
-        lean: bones.torso.rotation.x, twist: bones.torso.rotation.y, neck: bones.neck.rotation.y + bones.head.rotation.y,
+        wristL: bones.handL.rotation.x, wristR: bones.handR.rotation.x, lean: bones.torso.rotation.x, twist: bones.torso.rotation.y, neck: bones.neck.rotation.y + bones.head.rotation.y,
       },
       // The working point of each hand and where it was meant to be.
       grip: { R: at(bones.handR, 0, -.07, 0), L: at(bones.handL, 0, -.07, 0) },
@@ -58,7 +58,10 @@ async function open() {
 
   const VIEWS = { door: [[3.05, 1.65, 2.2], [1.2, .95, 1.1]], back: [[.35, 1.95, 2.35], [1.45, .85, .95]], mirror: [[2.55, 1.75, .45], [1.0, .95, 1.35]] } as const
   function shot(time: number, view: keyof typeof VIEWS) {
-    day.seek(time, 0, null, time)
+    const state = day.seek(time, 0, null, time)
+    day.person.update(time, .5)
+    day.face(state.pose)
+    day.client.person.update(time, .5)
     const [from, to] = VIEWS[view]
     camera.position.set(shop.x + from[0], from[1], shop.z + from[2])
     camera.lookAt(shop.x + to[0], to[1], shop.z + to[2])
@@ -66,7 +69,7 @@ async function open() {
     return renderer.domElement
   }
   // Frames of one stretch of the loop, two views, in time order left to right.
-  function strip(start: number, seconds: number, title: string, views: (keyof typeof VIEWS)[] = ['door', 'back'], count = 7) {
+  function strip(start: number, seconds: number, title: string, views: (keyof typeof VIEWS)[] = ['mirror', 'back'], count = 7) {
     const cell = 320, sheet = document.createElement('canvas')
     sheet.width = cell * count
     sheet.height = cell * views.length + 26

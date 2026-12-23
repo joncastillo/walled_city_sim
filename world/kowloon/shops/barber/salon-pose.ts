@@ -29,14 +29,16 @@ export const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); retu
 
 // Where a hand is to be, worked out when it is needed so it follows the prop or head it is on.
 export type Spot = () => T.Vector3
-export type Tool = 'comb' | 'scissors' | 'spray' | 'curler' | 'broom' | null
+export type Tool = 'comb' | 'scissors' | 'spray' | 'curler' | 'broom' | 'tea' | null
 export type Pose = {
   R: Spot, L: Spot, lean: number, turn: number, nod: number, look: number, crouch: number,
   gripR: number, gripL: number,
+  // Wrists (below zero droops), hips to one side (metres), head tilt, and the face.
+  wristR: number, wristL: number, hip: number, tilt: number, smile: number, brows: number, gasp: number,
 }
 export type Key = [number, Partial<Pose> & { holdR?: Tool, holdL?: Tool }]
 
-const numbers = ['lean', 'turn', 'nod', 'look', 'crouch', 'gripR', 'gripL'] as const
+const numbers = ['lean', 'turn', 'nod', 'look', 'crouch', 'gripR', 'gripL', 'wristR', 'wristL', 'hip', 'tilt', 'smile', 'brows', 'gasp'] as const
 
 // Ease from one key to the next. A key only names what it changes.
 export function keyed(keys: Key[], rest: Pose) {
