@@ -14,6 +14,7 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
 import { bobbed } from './child'
 import { person, loadPeople } from '../../../../components/characters/people'
+import { sweetChild } from '../../../../components/characters/people/sweet-child'
 
 export const tobaccoFigures = () => loadPeople()
 
@@ -79,11 +80,16 @@ function sitter(g: T.Group) {
     const hip = at(`hip${side}`), knee = at(`knee${side}`)
     rod(g, hip.toArray(), hip.clone().lerp(knee, .92).toArray(), .06, cloth, 14)
     const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`)
-    rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .033, '#d8a81e', 12)
+    // The trim goes with the arm when it moves.
+    bones[`arm${side}` as 'head'].attach(rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .033, '#d8a81e', 12))
   }
   place(g, new T.Mesh(new T.SphereGeometry(.082, 16, 10), cloth), ...at('hipL').lerp(at('hipR'), .5).toArray()).scale.set(1.2, .8, 1)
   const neck = at('head')
-  place(g, new T.Mesh(new T.TorusGeometry(.038, .006, 8, 20), new T.MeshStandardMaterial({ color: '#d8a81e' })), neck.x, neck.y - .03, neck.z).rotation.x = Math.PI / 2
+  const collar = place(g, new T.Mesh(new T.TorusGeometry(.038, .006, 8, 20), new T.MeshStandardMaterial({ color: '#d8a81e' })), neck.x, neck.y - .03, neck.z)
+  collar.rotation.x = Math.PI / 2
+  g.updateMatrixWorld(true)
+  bones.neck.attach(collar)
+  sweetChild(child)
 }
 
 // Pack art names for each shelf of the cabinet, top to bottom. null leaves a gap or an unreadable brand.
