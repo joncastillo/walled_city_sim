@@ -311,6 +311,18 @@ function cardboard() {
 // A tip against a wall. Origin at the wall foot, +X into the lane, length along Z in metres.
 export function rubbishPile(length: number, depth: number, random: Rand, refuse: Refuse = pick(kinds, random)) {
   const g = new T.Group(), mix = mixes[refuse]
+  // Grit, grains and torn crumbs kicked out past the heap's edge, so it does not stop short on the paving.
+  let seed = length * 7919 + depth * 104729
+  const own = () => (seed = (seed * 9301 + 49297) % 233280) / 233280
+  const crumbs = ['#4b443a', '#8d8678', '#6d4a33', '#b3ab98'].map(color => new T.MeshLambertMaterial({ color }))
+  const crumb = new T.TetrahedronGeometry(1)
+  for (let i = 0; i < Math.round(length * 90); i++) {
+    const bit = new T.Mesh(crumb, crumbs[i % crumbs.length]), size = .003 + own() ** 3 * .013
+    bit.scale.set(size * (1 + own()), size * .45, size)
+    bit.position.set(.04 + own() ** .7 * depth * 1.6, .008, (own() - .5) * length * 1.5)
+    bit.rotation.set(own(), own() * 6, own())
+    g.add(bit)
+  }
   const spread = () => (random() - .5) * length
   const carpet = new T.Mesh(new T.PlaneGeometry(depth * 1.9, length * 1.5), litter(random))
   carpet.rotation.x = -Math.PI / 2
