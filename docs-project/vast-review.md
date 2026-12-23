@@ -164,3 +164,4 @@ No database login: every line below still needs its score, note and image record
 | b1-2f-toilet-seated | 74.0% | varnished hardwood grain, worn patches to pale timber, fine scratches and gloss; DB record pending |
 | b1-2f-toilet-shower | 80.0% | red hand wheel, bib tap, wire soap tray with soap, green bloom and chalk on brass and pipe; DB record pending |
 | b1-2f-toilet-vent | 76.0% | one vent stopped with newspaper and a nailed tin patch, the other missing a louvre with cobweb; DB record pending |
+| b1-2f-toilet-walls | 78.0% | peeled patches now read sunk, with shadowed edges, curled pale lips and blisters; relief in shader, not geometry; DB record pending |

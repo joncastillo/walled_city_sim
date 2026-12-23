@@ -185,6 +185,27 @@ const sooted = `
   wearBump = .0012 * wFbm(wearAt * 80.) + .0004 * grit;
 `
 
+// Peeling walls given depth. Where the picture shows bare patches the paint round them stands proud: it throws a
+// shadow into the patch below its edge, its curled lip catches the light, and grit shows in the old plaster.
+const flaking = `
+  #ifdef USE_MAP
+  {
+    vec3 luma = vec3(.2126, .7152, .0722);
+    float here = dot(texture2D(map, vMapUv).rgb, luma);
+    float up = dot(texture2D(map, vMapUv + vec2(0., .0042)).rgb, luma);
+    float down = dot(texture2D(map, vMapUv - vec2(0., .003)).rgb, luma);
+    float paint = smoothstep(.13, .3, here);
+    float shadow = (1. - paint) * smoothstep(.14, .32, up);
+    float lip = paint * (1. - smoothstep(.1, .27, down));
+    float blister = wFbm(wearAt * 11.);
+    diffuseColor.rgb *= 1. - .6 * shadow;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .69, .58), lip * .75);
+    diffuseColor.rgb *= 1. + (1. - paint) * (wNoise(wearAt * 120.) - .5) * .5;
+    wearBump = .0035 * paint + .0016 * lip + .003 * smoothstep(.55, .8, blister) * paint + (1. - paint) * .0012 * wFbm(wearAt * 75.);
+  }
+  #endif
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
@@ -198,6 +219,7 @@ const skins: Record<number, Record<string, Skin[]>> = {
     seated: [[/wc-joinery-seat/, varnish(5.65)]],
     shower: [[/wc-(brass|galv|tapred)/, tarnish]],
     vent: [[/wc-(louvre|mortar|reveal\d|newswad|tinpatch)/, sooted]],
+    walls: [[/wc-wall/, flaking]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }
