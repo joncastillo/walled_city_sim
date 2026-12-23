@@ -178,6 +178,12 @@ export function mattressRoll(g: T.Object3D, r: Rand) {
     tuft.rotation.set(r(), r() * 6, r())
   }
   contact(g, .72, .4)
+  // The end that stood in the gutter has drunk brown water, and a loop of spare twine lies by it.
+  const soak = new T.MeshStandardMaterial({ color: '#3a2a16', roughness: .5, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  const stain = add(g, new T.CylinderGeometry(1, 1, .13, 30, 1, true, Math.PI * 1.05, Math.PI * .9).rotateZ(Math.PI / 2), soak)
+  stain.scale.set(1, .114, .139)
+  stain.position.set(.22, .106, 0)
+  wire(g, [[-.17, .03, .14], [-.25, .006, .2], [-.34, .006, .16], [-.3, .006, .24], [-.2, .006, .27]], .0035, '#6a5636')
   for (const x of [-.17, .17]) {
     const tie = add(g, new T.TorusGeometry(1, .03, 5, 40).rotateY(Math.PI / 2), finish('#6a5636', .9))
     tie.scale.set(.14, .091, .12)
