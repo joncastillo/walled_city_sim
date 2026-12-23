@@ -264,7 +264,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   function washPart(n: number, name: string) {
     // 10/F is the one upper floor walked into. It has no light bake for the painted walls and door, which glare, so it
     // takes the fittings only.
-    if (n < 1 || (n > 4 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
+    if (n < 1 || (n > 4 && n !== 7 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)

@@ -232,7 +232,7 @@ const own = (floor: number): Record<string, Skin[]> => ({
   walls: [[/wc-wall/, flaking]],
   bucket: [[/wc-(plastic|scoop)/, oldPlastic(floor + .05)]],
 })
-const floors: Record<number, number> = { 2: 5.6, 3: 8.32, 4: 11.04, 5: 13.76 }
+const floors: Record<number, number> = { 2: 5.6, 3: 8.32, 4: 11.04, 5: 13.76, 7: 19.2 }
 const skins: Record<number, Record<string, Skin[]>> = Object.fromEntries(Object.entries(floors).map(([n, y]) => [n, own(y)]))
 
 export function dressWash(group: T.Object3D, name: string, n: number) {
