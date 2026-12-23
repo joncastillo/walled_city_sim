@@ -10,7 +10,7 @@ main #inspect {
   border: 1px solid #f5d59988;
   font: 600 14px/1.4 system-ui;
 }
-#thought {
+#thought, #talk {
   position: absolute;
   left: 50%;
   bottom: 18%;
@@ -28,5 +28,5 @@ main #inspect {
 }
 @media (max-width:600px),(pointer:coarse) {
   main #inspect {bottom:var(--bottom);right:var(--right);max-width:52vw}
-  #thought {bottom:29%;font-size:14px}
+  #thought, #talk {bottom:29%;font-size:14px}
 }
