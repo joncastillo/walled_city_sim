@@ -126,6 +126,7 @@ const cornerBlocks: Placed['blocks'] = [
 // coordinates: Mei walks round them. On 9 / F the way through to the next building stays clear.
 function cornerGoods(floor: number): [number, number, number, number][] | undefined {
   if (![2, 3, 6, 9, 10].includes(floor)) return
+  if (floor === 10) return [[1.72, 2.28, 0, 1.88], [0, .52, 0, 1.75], [.8, 1.42, 0, .34]]
   return floor === 9 ? [[1.82, 2.28, 0, 2], [0, .34, 1.15, 2], [1.1, 1.82, 0, .24]] : [[1.72, 2.28, 0, 1.88], [0, .52, 0, 1.75]]
 }
 

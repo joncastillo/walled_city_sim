@@ -10,6 +10,9 @@ import { broom } from '../../../../components/household/broom'
 import { bareBulb, campBed, enamelMug, flask, hungSmock, slippers } from '../../../../components/household/rest-corner'
 import { bolt, bristles, canes, carton, enamelBasin, jar, rack, rolledMat, timber, towel } from '../../../../components/household/storeroom'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
+import { squareTin } from '../../../../components/props/biscuit-tin'
+import { umbrella } from '../../../../components/household/umbrella'
+import { calendar, quilt, seat, trunk, wallShelf } from './corner-goods'
 import { inner } from './plan'
 
 // Signs of use: lengths, spills and offcuts, scattered with a fixed seed.
@@ -131,6 +134,20 @@ const contents: Record<number, (place: Place, g: T.Group, at: (x: number, z: num
     place(hungSmock('#7d8a96', 61), .012, 1.75, .9, Math.PI / 2)
     place(hungSmock('#9a6a4e', 67), .012, 1.68, 1.45, Math.PI / 2)
     place(broom(71, 'twig'), 1.15, 0, .09, Math.PI / 2)
+    // Cases under the bed, the trunk under the window, and a shelf for what must stay dry.
+    place(trunk(.56, .17, .34, '#5b4630'), 1.98, 0, .62, -Math.PI / 2)
+    place(trunk(.46, .15, .32, '#38493f'), 2, 0, 1.36, -Math.PI / 2 + .07)
+    place(trunk(.6, .3, .3, '#6d2b22'), 1.1, 0, .17)
+    place(quilt('#8a3a34', '#d7b879', .26, .52), 1.1, .3, .17, Math.PI / 2)
+    place(wallShelf(1.5), 2.28, 1.34, .92)
+    place(quilt('#3f5570', '#c9c3ae'), 2.16, 1.34, .37)
+    place(squareTin(.2, .24, .12), 2.16, 1.46, .72, -Math.PI / 2)
+    place(squareTin(.16, .17, .11), 2.17, 1.425, .95, -Math.PI / 2 + .25)
+    place(flask(), 2.15, 1.34, 1.19, 2)
+    place(enamelMug(), 2.15, 1.34, 1.42, 1)
+    place(enamelBasin(.15), 2.14, 1.34, 1.57)
+    place(calendar('\u{6c38}\u{5b89}\u{7c73}\u{92ea}'), .012, 1.86, .36, Math.PI / 2)
+    place(umbrella('#23252b', .8, 1), .05, 1.6, 1.18, Math.PI / 2)
   },
 }
 
@@ -155,6 +172,7 @@ export function furnishCorner(g: T.Group, floor: number, y: number) {
     shade.position.set((seat.min.x + seat.max.x) / 2, y + .006, (seat.min.z + seat.max.z) / 2)
     room.add(shade)
   }
+  seat(room, y)
   place(bareBulb(.3), 1.14, 2.52, .9)
   about(g, 'home-walls', () => g.add(room))
 }
