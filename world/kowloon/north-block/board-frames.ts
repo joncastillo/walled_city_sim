@@ -8,6 +8,7 @@ import { aged } from '../../../materials/oxidation'
 export const fitted = new Set<string>([
   'nb-sign-4tall',
   'nb-sign-5flat',
+  'nb-sign-5tall',
 ])
 
 // Moulded frames, screw heads, rain hoods and straps for the road boards. One group holds them all so that they
