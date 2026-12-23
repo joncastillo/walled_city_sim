@@ -12,17 +12,21 @@ export function toothbrush(g: T.Group, cx: number, base: number, cz: number, sid
   brush.position.set(cx, base + .006, cz + side * .013)
   brush.rotation.x = side * Math.atan(.232)
   g.add(brush)
+  const teal = bay === 0 && side > 0
+  if (teal) brush.rotation.y = .28
   const map = bay === 0 && side < 0 ? redGrip() : canvasMap(256, 256, c => {
     const scratch = random(208 + bay + side)
     c.fillStyle = side < 0 ? '#934434' : '#266969'
     c.fillRect(0, 0, 256, 256)
     for (let i = 0; i < 560; i++) {
       c.fillStyle = i % 4 ? '#e5c79e42' : '#3023155c'
-      c.fillRect(scratch() * 256, scratch() * 256, .3 + scratch(), 1 + scratch() ** 4 * 18)
+      const x = scratch() * 256
+      const y = teal && i < 260 ? 36 + scratch() * 57 : scratch() * 256
+      c.fillRect(x, y, .3 + scratch(), 1 + scratch() ** 4 * (teal ? 6 : 18))
     }
   })
   const plastic = new T.MeshPhongMaterial({
-    map, shininess: 26, specular: '#736753',
+    map, shininess: 26, specular: teal ? '#9c937f' : '#736753',
   })
   const grip = turned(brush, 'Brush handle', [0, 0, 0], [
     [0, 0], [.002, .0005], [.004, .002], [.005, .006], [.0055, .035],
