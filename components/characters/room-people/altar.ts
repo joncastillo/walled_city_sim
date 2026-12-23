@@ -65,7 +65,7 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
       // Flat on the floor in the deep bow, and lying down the thighs at rest.
       const floor = !sticks && beat.startsWith('bow') ? ease((t - now.travel * .6) / .5) : 0
       const lap = beat === 'rest' || beat === 'look' ? ease(t / now.travel) : 0
-      for (const side of ['L', 'R'] as const) bones[`hand${side}`].rotation.set(.95 * floor - .55 * lap, 0, 0)
+      for (const side of ['L', 'R'] as const) bones[`hand${side}`].rotation.set(.95 * floor - .55 * lap, (side === 'L' ? -1.45 : 1.45) * floor, 0, 'XYZ')
       const joined = beat !== 'look' && beat !== 'rest' && !beat.startsWith('bow')
       self.close('L', joined ? .06 : .12)
       self.close('R', joined ? .06 : .12)
