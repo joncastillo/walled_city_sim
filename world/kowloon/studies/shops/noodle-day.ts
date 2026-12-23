@@ -5,7 +5,7 @@
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
-import { ease, holdOf } from '../../../../components/characters/people/pose'
+import { ease, faceOf, holdOf } from '../../../../components/characters/people/pose'
 import { actor, over, beside, g, UP, v, type Grasp, type Track } from './actor'
 import takes from './noodle-takes.json'
 import type { Toddler } from './noodle2-child'
@@ -352,21 +352,50 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
 
   const biting = (t: number) => Math.max(...[37.8, 39.1, 40.4].map(at => during(t, at - .35, at + .7, .35)))
   let now = 0
-  // greet: 0 to 1, how far they have looked up at someone passing, at their point in the workshop's metres.
-  function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
+  const faces = [maker, helper].map(person => faceOf(person.model))
+  // greet: 0 to 1, how far they have looked up at someone passing, at their point in the workshop's metres;
+  // since: how long that someone has been there.
+  function seek(time: number, clock = time, greet = 0, passer?: T.Vector3, since = 0) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
     for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? .11 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0)
     toddle(t, clock)
     child.bones.torso.rotation.x += .25 * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
-    // He lifts a hand to them when both of his are free of work.
-    const free = during(t, 9.9, 12, .3) + during(t, 27.2, 31.2, .4) + during(t, 39.8, 47, .5)
-    const wave = g(own('maker', .3, 1.42 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
     // As she turns to go he lifts a hand in thanks.
     const thanks = during(t, 26.9, 28.2, .45)
     const lifted = g(own('maker', .34, 1.5, -.2), [.1, 1, -.2], [0, 0, -1], .15)
-    people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), thanks > greet ? { side: 'R', grasp: lifted, weight: thanks } : { side: 'R', grasp: wave, weight: greet * Math.min(1, free) })
+    // Someone at the front: the grown ones come up out of their work and turn their chests to them, the child twists
+    // round, and each waves a hand that has nothing in it.
+    // The maker does not turn or wave while he has a parcel in his hands.
+    const full = during(t, 8.2, 9.5, .3) + during(t, 20.1, 21.4, .3) + during(t, 25.1, 26.5, .3)
+    const freed = Math.max(0, 1 - full)
+    const turned = { maker: 0, helper: 0, child: 0 }
+    if (greet > 0 && passer) for (const [name, who, most] of [['maker', maker, .85], ['helper', helper, .7], ['child', child, 1.3]] as const) {
+      const r = people[name].root, off = Math.atan2(r[0] - passer.x, r[1] - passer.z) - r[2]
+      const turn = T.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)), -most, most)
+      const by = name === 'maker' ? greet * freed : greet
+      who.bones.torso.rotation.x = T.MathUtils.lerp(who.bones.torso.rotation.x, .02, by)
+      who.bones.torso.rotation.y += (turn - who.bones.torso.rotation.y) * by
+      turned[name] = turn * by
+    }
+    crew.updateMatrixWorld(true)
+    const hello = greet * ease((2.8 - since) / .4), swing = Math.sin(clock * 8)
+    // The hand goes round with the chest, or it would wave behind them.
+    const round = (name: Name, x: number, y: number, z: number) => () => {
+      const r = people[name].root
+      return v(x, y, z).applyAxisAngle(UP, r[2] + turned[name]).add(v(r[0], 0, r[1]))
+    }
+    // With the hand on the side they have turned to.
+    const near = (name: 'maker' | 'helper') => turned[name] > 0 ? 'L' : 'R'
+    const waving = (name: 'maker' | 'helper', y: number) => {
+      const s = near(name) === 'L' ? -1 : 1
+      return g(round(name, s * (.46 + .1 * swing), y, -.14), [s * .45 * swing, 1, -.15], [0, 0, -1], .1)
+    }
+    const waved = hello * freed
+    people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), thanks > waved ? { side: 'R', grasp: lifted, weight: thanks }
+      // The other hand lets go of the work, or the arm would be drawn through him as he turns.
+      : [{ side: near('maker'), grasp: waving('maker', 1.42), weight: waved }, { side: near('maker') === 'L' ? 'R' : 'L', grasp: null, weight: waved }])
     // Her knees give with it, and her chin follows.
     const weight = load(t)
     helper.bones.torso.rotation.x += 1.2 * weight
@@ -377,8 +406,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     helper.bones.hips.position.x += .01 * Math.sin((t - 23.6) * 2.6) * waits
     helper.bones.torso.rotation.z -= .04 * Math.sin((t - 23.6) * 2.6) * waits
     crew.updateMatrixWorld(true)
-    people.helper.arms(t, tracks.helper)
-    people.child.arms(t, tracks.child, 0, undefined, true)
+    // Her hands are on the tray from the bench to the trough and back.
+    people.helper.arms(t, tracks.helper, 0, { side: near('helper'), grasp: waving('helper', 1.2), weight: hello * (1 - during(t, 15, 33.2, .4)) })
+    const childs = g(round('child', .32 + .07 * Math.sin(clock * 9), .95, -.05), [.5 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .1)
+    people.child.arms(t, tracks.child, 0, { side: 'R', grasp: childs, weight: hello }, true)
     // Who looks at what.
     const paper = PAPER.clone(), her = headOf('helper'), him = headOf('maker'), small = headOf('child')
     const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 32.4, 39.8), during(t, 42, 45.4))
@@ -558,7 +589,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       maker.update(clock, dt)
       helper.update(clock, dt)
       child.update(clock)
-      seek(time, clock, greet, to.clone())
+      seek(time, clock, greet, to.clone(), waited)
+      if (greet > .02) for (const face of faces) face({ smile: greet, brows: greet * during(waited, .2, 1.4, .3), gasp: 0 })
     },
   }
 }

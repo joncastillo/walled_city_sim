@@ -27,6 +27,9 @@ export const g = (at: () => T.Vector3, f: number[], p: number[], grip = .4): Gra
 export const over = (side: Side, at: () => T.Vector3, grip = .35) => g(at, [side === 'L' ? .25 : -.25, -.45, -1], [0, -1, .2], grip)
 export const beside = (side: Side, at: () => T.Vector3, grip = .45) => g(at, [side === 'L' ? .2 : -.2, -.35, -1], [side === 'L' ? 1 : -1, -.2, 0], grip)
 
+// Something a hand does on top of its track, by weight; a null grasp lets it hang.
+export type Extra = { side: Side, grasp: Grasp, weight: number }
+
 function follow(track: Track, t: number) {
   let i = 0
   while (i < track.length - 2 && t >= track[i + 1][0]) i++
@@ -93,7 +96,7 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
       model.updateMatrixWorld(true)
     },
     // The hands go where their tracks say; flare adds to how far the elbows go out.
-    arms(t: number, tracks: Record<Side, Track>, flare = 0, also?: { side: Side, grasp: Grasp, weight: number }, toddler = false) {
+    arms(t: number, tracks: Record<Side, Track>, flare = 0, also?: Extra | Extra[], toddler = false) {
       const r = self.root, person = who as Person, yaw = r[2]
       const child = toddler ? who as Toddler : null
       crew.getWorldQuaternion(crewTurn)
@@ -121,10 +124,10 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
         from.y += Math.min(.07, far * .14) * Math.sin(Math.PI * s)
         turn.slerp(turnB, s)
         // Something on top of the day, such as a wave to a passer-by.
-        if (also?.side === side && also.weight > 0) {
-          place(also.grasp, to, turnB)
-          from.lerp(to, also.weight)
-          turn.slerp(turnB, also.weight)
+        for (const extra of [also ?? []].flat()) if (extra.side === side && extra.weight > 0) {
+          place(extra.grasp, to, turnB)
+          from.lerp(to, extra.weight)
+          turn.slerp(turnB, extra.weight)
         }
         turn.premultiply(crewTurn)
         // The elbow goes out as the hand comes up.

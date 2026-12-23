@@ -153,3 +153,19 @@ export function keyed(keys: Key[], rest: Pose) {
     return pose
   }
 }
+
+export type Face = { smile: number, brows: number, gasp: number }
+
+// Laid over the blinks and speech the person already makes.
+export function faceOf(model: T.Object3D) {
+  const faces: T.Mesh[] = []
+  model.traverse(o => { if ((o as T.Mesh).morphTargetDictionary) faces.push(o as T.Mesh) })
+  return ({ smile, brows, gasp }: Face) => {
+    // This face moves little at full strength, so his smiles and brows are pushed past it.
+    const wanted = { smile: smile * 1.5, cheeks: smile * 1.1, brows: brows * 1.5, aa: gasp * .7, o: gasp * .4 }
+    for (const face of faces) for (const [key, value] of Object.entries(wanted)) {
+      const i = face.morphTargetDictionary![key]
+      if (i !== undefined) face.morphTargetInfluences![i] = Math.max(face.morphTargetInfluences![i], value)
+    }
+  }
+}

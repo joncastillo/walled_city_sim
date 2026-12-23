@@ -6,9 +6,8 @@ import { person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
 import { spanner } from '../../../../components/props/cycle-shop'
 import { rag } from '../../../../components/props/cycle-shop/goods'
-import { ease } from '../../../../components/characters/people/pose'
+import { ease, faceOf } from '../../../../components/characters/people/pose'
 import { actor, g, over, runsDay, v, type Grasp, type Track } from '../../studies/shops/actor'
-import { faceOf } from '../barber/salon-manner'
 import takes from './mechanic-takes.json'
 
 export const LOOP = 48
