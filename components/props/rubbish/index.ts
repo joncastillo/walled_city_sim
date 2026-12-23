@@ -287,6 +287,16 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
   // Bags differ in size, fill and colour. Some are slumped nearly flat.
   for (let i = 0; i < Math.round(length * mix.bags); i++) {
     const made = bag(g, pick(['bag-0', 'bag-1', 'bag-2'] as const, random), pick(mix.tints, random))
+    // Tied at the neck: a twisted stub and two loose ears of film.
+    made.geometry.computeBoundingBox()
+    const crown = made.geometry.boundingBox!.max.y
+    for (const [x, y, lean, long, thick] of [[0, -.01, .1, .05, .022], [-.025, .025, .9, .07, .016], [.028, .02, -1, .065, .015]] as const) {
+      const ear = new T.Mesh(new T.ConeGeometry(thick, long, 6, 1, true), made.material)
+      ear.position.set(x, crown + y, 0)
+      ear.rotation.z = lean + Math.PI * (x ? 0 : 0)
+      ear.scale.z = x ? .35 : 1
+      made.add(ear)
+    }
     const size = .5 + random() ** 2 * 1.1
     made.scale.set(size * (.75 + random() * .6), size * (.3 + random() * .85), size * (.75 + random() * .6))
     settle(made)
