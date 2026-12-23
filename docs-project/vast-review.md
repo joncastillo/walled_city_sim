@@ -7,3 +7,4 @@ No database login: every line below still needs its score, note and image record
 | --- | --- | --- |
 | shop-blessing-scroll | 76.0% | Verified, no change: couplet reads cleanly with rods; paper is flat |
 | shop-cigarette-cabinet | 75.0% | Verified, no change: six shelves of packs and header read well; glazing is faint |
+| shop-cold-drinks-card | 76.0% | No change: enamel card on the drinks cabinet is sharp and seated |
