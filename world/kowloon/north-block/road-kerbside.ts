@@ -84,17 +84,12 @@ function column(side: number, deep: number, round: number, height: number) {
 // The fat kerb marker of P03: a square concrete post a third of a metre wide, yellow below and white above, scuffed
 // where bumpers have caught it.
 function kerbPost() {
-  const g = new T.Group(), k = kit(g), side = .3
-  const paint = (colour: string, seed: number) => new T.MeshStandardMaterial({ roughness: .85, map: drawn(128, 128, c => {
-    c.fillStyle = colour; c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 70; i++) { const u = (i * 53 + seed * 17) % 128, v = (i * 31 + seed * 7) % 128; c.fillStyle = i % 3 ? 'rgba(40,34,26,.16)' : 'rgba(255,255,245,.14)'; c.fillRect(u, v, 2 + i % 9, 1 + i % 3) }
-    // Chips down to the grey concrete and a dirty foot.
-    for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(120,116,108,.8)'; c.fillRect((i * 41 + seed * 29) % 120, (i * 67 + seed) % 120, 3 + i % 6, 2 + i % 4) }
-    const foot = c.createLinearGradient(0, 128, 0, 96); foot.addColorStop(0, 'rgba(30,26,20,.5)'); foot.addColorStop(1, 'rgba(30,26,20,0)'); c.fillStyle = foot; c.fillRect(0, 96, 128, 32)
-  }) })
-  k.add(column(side, side, .05, .58), paint('#cf9c22', 3), 0, 0, 0)
-  k.add(column(side, side, .05, .46), paint('#e2dfd4', 5), 0, .58, 0)
-  k.add(column(side - .04, side - .04, .06, .03), paint('#d6d3c8', 7), 0, 1.04, 0)
+  const g = new T.Group(), k = kit(g), yellow = enamel('#d9a520'), white = enamel('#ddd9cb')
+  k.add(turned([[0, 0], [.17, 0], [.155, .035], [.128, .06]]), tone('#57534a', 1, 3), 0, 0, 0)
+  k.add(turned([[.128, .06], [.122, .09], [.118, .6]]), yellow, 0, 0, 0)
+  k.add(turned([[.118, .6], [.116, .95], [.128, .96], [.128, 1.0], [.112, 1.015], [.1, 1.065], [.065, 1.105], [0, 1.12]]), white, 0, 0, 0)
+  // Road splash and boot marks round the foot.
+  k.add(new T.CylinderGeometry(.1235, .126, .14, 24, 1, true), new T.MeshStandardMaterial({ color: '#2c261c', transparent: true, opacity: .45, roughness: 1 }), 0, .13, 0)
   return g
 }
 
