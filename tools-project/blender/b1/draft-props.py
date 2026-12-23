@@ -12,6 +12,8 @@ COLOURS = {'home-red': (.3, .08, .045), 'home-slate': (.12, .13, .11), 'home-woo
            'home-cream': (.6, .52, .33), 'home-steel': (.3, .32, .32), 'draft-zinc': (.3, .34, .36), 'draft-cement': (.3, .29, .26),
            'draft-brick': (.3, .08, .045), 'draft-screen': (.06, .1, .11), 'draft-wet': (.12, .13, .11)}
 
+COLOURS.update({'draft-steel': (.35, .36, .36), 'draft-rust': (.09, .04, .025), 'draft-cast': (.05, .06, .065), 'draft-cream': (.55, .45, .25), 'draft-wood': (.16, .05, .025)})
+
 def material(name):
     m = bpy.data.materials.get(name)
     if not m:
@@ -109,49 +111,63 @@ def legs(o, w, d, h, t, name):
 
 front = lambda n: n.y < -.2
 
-make('almirah', 'b1-10f-almirah', (.9, .48, 1.9), 2600,
-     lambda u, v, w, n: 'home-glass' if front(n) and .12 < u < .68 and .36 < w < .88 else
-     'home-darkwood' if w < .1 or w > .955 or abs(u) > .93 and front(n) else
-     'home-ochre' if front(n) and abs(u) < .14 and .5 < w < .56 else 'home-wood', edges=((.12, .68, -.14, .14), (.36, .88, .1, .955, .5, .56)))
-make('studydesk', 'b1-10f-studydesk', (.72, .46, .765), 2200,
-     lambda u, v, w, n: 'home-wood' if w > .93 else 'home-darkwood', cut=.69)
-make('shoerack', 'b1-10f-shoerack', (.76, .3, .4), 5000,
-     lambda u, v, w, n: 'home-bamboo' if abs(u) > .84 or w < .27 or .5 < w < .62 else
-     ['home-brown', 'home-brown', 'home-black', 'home-black'][min(3, int((u + 1) * 2))] if w > .62 else
-     ['home-white', 'home-brown', 'home-black', 'home-brown'][min(3, int((u + 1) * 2))])
-make('xstool', 'b1-10f-stool', (.32, .28, .43), 1400,
-     lambda u, v, w, n: 'home-wood' if w > .86 else 'home-darkwood')
-o = make('washtub', 'b1-10f-washtub', (.6, .38, .27), 3500,
-         lambda u, v, w, n: 'home-wood' if w > .72 and -.1 < u < .75 and abs(v) < .7 else
-         'home-darkwood' if abs(u) > .9 and w > .7 else 'home-steel', lift=.3)
-legs(o, .46, .3, .3, .035, 'home-darkwood')
-make('oven', 'b1-10f-oven', (.46, .34, .3), 2600,
-     lambda u, v, w, n: 'home-black' if w < .09 else
-     'home-glass' if n.y < -.05 and v < -.6 and -.82 < u < .34 and .2 < w < .7 else
-     'home-steel' if front(n) and -.82 < u < .34 and .72 < w < .84 else
-     'home-black' if front(n) and u > .55 and w < .86 and v < -.93 else 'home-cream', back=True, edges=((-.82, .34, .55), (.09, .2, .7, .72, .84)))
-make('tv', 'b1-10f-tv', (.46, .26, .36), 2600,
-     lambda u, v, w, n: 'draft-screen' if n.y < -.05 and -.82 < u < .34 and .16 < w < .84 else
-     'home-steel' if front(n) and u > .48 and v < -.9 and (w > .5) else
-     'home-black' if front(n) and u > .42 or w < .05 else 'home-darkwood', edges=((-.82, .34, .42, .48), (.05, .16, .84)), base=.08)
+def home():
+    make('almirah', 'b1-10f-almirah', (.9, .48, 1.9), 2600,
+         lambda u, v, w, n: 'home-glass' if front(n) and .12 < u < .68 and .36 < w < .88 else
+         'home-darkwood' if w < .1 or w > .955 or abs(u) > .93 and front(n) else
+         'home-ochre' if front(n) and abs(u) < .14 and .5 < w < .56 else 'home-wood', edges=((.12, .68, -.14, .14), (.36, .88, .1, .955, .5, .56)))
+    make('studydesk', 'b1-10f-studydesk', (.72, .46, .765), 2200,
+         lambda u, v, w, n: 'home-wood' if w > .93 else 'home-darkwood', cut=.69)
+    make('shoerack', 'b1-10f-shoerack', (.76, .3, .4), 5000,
+         lambda u, v, w, n: 'home-bamboo' if abs(u) > .84 or w < .27 or .5 < w < .62 else
+         ['home-brown', 'home-brown', 'home-black', 'home-black'][min(3, int((u + 1) * 2))] if w > .62 else
+         ['home-white', 'home-brown', 'home-black', 'home-brown'][min(3, int((u + 1) * 2))])
+    make('xstool', 'b1-10f-stool', (.32, .28, .43), 1400,
+         lambda u, v, w, n: 'home-wood' if w > .86 else 'home-darkwood')
+    o = make('washtub', 'b1-10f-washtub', (.6, .38, .27), 3500,
+             lambda u, v, w, n: 'home-wood' if w > .72 and -.1 < u < .75 and abs(v) < .7 else
+             'home-darkwood' if abs(u) > .9 and w > .7 else 'home-steel', lift=.3)
+    legs(o, .46, .3, .3, .035, 'home-darkwood')
+    make('oven', 'b1-10f-oven', (.46, .34, .3), 2600,
+         lambda u, v, w, n: 'home-black' if w < .09 else
+         'home-glass' if n.y < -.05 and v < -.6 and -.82 < u < .34 and .2 < w < .7 else
+         'home-steel' if front(n) and -.82 < u < .34 and .72 < w < .84 else
+         'home-black' if front(n) and u > .55 and w < .86 and v < -.93 else 'home-cream', back=True, edges=((-.82, .34, .55), (.09, .2, .7, .72, .84)))
+    make('tv', 'b1-10f-tv', (.46, .26, .36), 2600,
+         lambda u, v, w, n: 'draft-screen' if n.y < -.05 and -.82 < u < .34 and .16 < w < .84 else
+         'home-steel' if front(n) and u > .48 and v < -.9 and (w > .5) else
+         'home-black' if front(n) and u > .42 or w < .05 else 'home-darkwood', edges=((-.82, .34, .42, .48), (.05, .16, .84)), base=.08)
 
-# rabbit ears, which the draft did not have
-tv = bpy.data.objects['tv']
-bm = bmesh.new(); bm.from_mesh(tv.data)
-steel = len(tv.data.materials); tv.data.materials.append(material('home-steel'))
-for side in (-1, 1):
-    a, b = Vector((side * .02, 0, .35)), Vector((side * .19, .02, .66))
-    r = bmesh.ops.create_cone(bm, segments=5, radius1=.004, radius2=.003, depth=(b - a).length, cap_ends=True)
-    turn = Vector((0, 0, 1)).rotation_difference((b - a).normalized())
-    for v in r['verts']: v.co = turn @ v.co + (a + b) / 2
-    for f in {f for v in r['verts'] for f in v.link_faces}: f.material_index = steel
-bm.to_mesh(tv.data); bm.free()
+    # rabbit ears, which the draft did not have
+    tv = bpy.data.objects['tv']
+    bm = bmesh.new(); bm.from_mesh(tv.data)
+    steel = len(tv.data.materials); tv.data.materials.append(material('home-steel'))
+    for side in (-1, 1):
+        a, b = Vector((side * .02, 0, .35)), Vector((side * .19, .02, .66))
+        r = bmesh.ops.create_cone(bm, segments=5, radius1=.004, radius2=.003, depth=(b - a).length, cap_ends=True)
+        turn = Vector((0, 0, 1)).rotation_difference((b - a).normalized())
+        for v in r['verts']: v.co = turn @ v.co + (a + b) / 2
+        for f in {f for v in r['verts'] for f in v.link_faces}: f.material_index = steel
+    bm.to_mesh(tv.data); bm.free()
 
-def brick(u, v, w, n):
-    if w > .8: return 'home-steel'
-    if w < .42: return 'home-red'
-    if n.z > .6 and w < .66 and abs(u) < .8: return 'home-slate'
-    return 'home-white'
-make('sink', 'b1-10f-sink', (.52, .44, .98), 2600, brick)
+    def brick(u, v, w, n):
+        if w > .8: return 'home-steel'
+        if w < .42: return 'home-red'
+        if n.z > .6 and w < .66 and abs(u) < .8: return 'home-slate'
+        return 'home-white'
+    make('sink', 'b1-10f-sink', (.52, .44, .98), 2600, brick)
+
+
+def noodle():
+    # the noodle works' machines (block preview); names match the materials handed to mixer() and cutter()
+    make('mixer', 'shop-noodle-mixer', (.42, .5, .69), 4500,
+         lambda u, v, w, n: 'draft-steel' if v < -.05 and w < .56 and u < .4 and w > .16 else
+         'draft-rust' if u > .55 and w > .3 else 'draft-steel' if w > .93 else 'draft-cast')
+    make('cutter', 'shop-noodle-cutter', (.34, .3, .36), 4500,
+         lambda u, v, w, n: 'draft-wood' if u > .8 and w > .72 else
+         ('draft-cream' if .2 < w < .42 or .64 < w < .84 else 'draft-steel') if abs(u) < .5 and abs(v) < .72 and .2 < w < .84 else 'draft-cast',
+         edges=((-.5, .5), (.2, .42, .64, .84)))
+
+(noodle if 'noodle' in out else home)()
 
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_materials='EXPORT', export_normals=True, export_texcoords=True)
