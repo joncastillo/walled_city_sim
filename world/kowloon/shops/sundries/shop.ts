@@ -4,6 +4,7 @@ import { box, glow, light } from '../../../../engine/objects'
 import { telephone, dispenser } from './counter'
 import { dialScale, panelCounter, stockedShelves } from './fittings'
 import { sundriesFront } from './front'
+import { awning } from './awning'
 import { enamel } from '../../../../components/signs/enamel'
 import { shop, shopCounter, street } from '../shared/south-plan'
 
@@ -35,12 +36,7 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   sign.rotation.y = Math.PI
   g.add(sign)
   said('shop-zahuo-sign')
-  for (let i = 0; i < 12; i++) {
-    const hood = box(g, [center - 1.04 + i * 0.189, 2.48, face - 0.35], [0.187, 0.045, 0.75],
-      i % 3 ? '#526758' : '#475e50')
-    hood.rotation.x = 0.15
-  }
-
+  awning(g, center, face)
   said('shop-sundries-awning')
   const counterX = (shopCounter.west + shopCounter.east) / 2
   const counterZ = (shopCounter.north + shopCounter.south) / 2
