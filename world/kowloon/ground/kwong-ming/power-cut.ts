@@ -44,6 +44,19 @@ export function powerCut(scene: T.Scene) {
       fault.model.add(wire)
     }
   }
+  // An ember still glows in each burnt end, and beads of melted metal have run down below the fault.
+  const ember = new T.MeshBasicMaterial({ color: '#ff6a1a' }), bead = new T.MeshStandardMaterial({ color: '#8a8478', metalness: .9, roughness: .3 })
+  for (const at of [[-.012, .004, .048], [.038, -.085, .038]] as const) {
+    const glow = new T.Mesh(new T.SphereGeometry(.0042, 8, 6), ember)
+    glow.position.set(at[0], at[1], at[2])
+    fault.model.add(glow)
+  }
+  for (const [x, y, size] of [[.012, -.07, .0045], [.016, -.098, .0032], [.008, -.116, .0055], [-.006, -.09, .0025]]) {
+    const drop = new T.Mesh(new T.SphereGeometry(size, 8, 6), bead)
+    drop.position.set(x, y, .006)
+    drop.scale.set(1, 1.5, .7)
+    fault.model.add(drop)
+  }
   const tag = nameTag('\u{5f37}\u{8a18}')
   tag.position.set(.02, -.17, .004)
   tag.rotation.z = -.08

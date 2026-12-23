@@ -1,3 +1,4 @@
+import { shadeLift } from '../../../../components/architecture/self-light'
 import { loosen } from '../../../../components/signs/pasted-paper'
 import { westRecess } from './plan'
 import { recessLintel, recessWear } from './wall-wear'
@@ -87,6 +88,7 @@ export function servicePassage(g:T.Group) {
     for(const [i,[l,h]] of [[a,door-.46],[door+.46,b]].entries()) {
       const piece=tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
       recessWear(g,piece,side,h-l,i)
+      shadeLift(piece,.09)
     }
     recessLintel(g,side*(1.5-depth),side,door)
     tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
@@ -101,6 +103,7 @@ export function servicePassage(g:T.Group) {
     // Solid lining behind the door keeps the recess closed.
     box(g,[side*1.21,1.26,door],[.05,2.11,.91],dark)
     for (const part of g.children.slice(frame)) tag(part, 'lane-steel-door')
+    for (const part of [gate, ...g.children.slice(frame)]) shadeLift(part,.12)
   }
   // A New Year print pasted beside the door, as on the photographed alley doors.
   const print=new T.Mesh(new T.PlaneGeometry(.36,.62),new T.MeshLambertMaterial({map:canvasMap(288,496,c=>{

@@ -1,3 +1,4 @@
+import { shadeLift } from '../../../../components/architecture/self-light'
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
 import { rubble, wornSill, stoneFinish } from '../../../../components/props/worn-stone'
@@ -84,7 +85,7 @@ const words = (c: CanvasRenderingContext2D, text: string, x: number, y: number, 
 
 
 function barredWindow(o: T.Group) {
-  named(fitted(o, 1.4, 2.2, .1, g => barredFrontage(g, { compact: true })), { door: 'lane-sign-neighbours-door' })
+  named(fitted(o, 1.4, 2.2, .1, g => { barredFrontage(g, { compact: true }); shadeLift(g, .1) }), { door: 'lane-sign-neighbours-door' })
 }
 
 function threshold(o: T.Group) {
@@ -587,6 +588,8 @@ export function laneSurfaces(g: T.Group) {
     // The fitted components set their own depth.
     if (!('fitted' in s)) flush(relief)
     weather(relief, { grime: .8, wet: .4 })
+    // The stair grille stands in the deepest shade of the lane.
+    if (name === 'stairGrille') shadeLift(relief, .12)
     o.add(relief)
     // The approach leaves its plain door out behind each relief, so this sits on the wall itself.
     o.position.set(s.wall.x + out * .004, 0, s.z)

@@ -16,3 +16,28 @@ export function selfLight(o: T.Object3D, amount: number, wall?: T.Material) {
     mesh.material = lit
   })
 }
+
+const shaded = new Map<string, T.Material>()
+
+/** As selfLight, for parts that share materials across the lane: each material is copied once per strength, so
+ *  batching still joins them. Works on standard, Lambert and Phong finishes. */
+export function shadeLift(o: T.Object3D, amount: number) {
+  o.traverse(part => {
+    const mesh = part as T.Mesh
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return
+    const m = mesh.material as T.MeshStandardMaterial
+    if (!m.emissive || m.transparent || m.emissive.getHex() && m.emissiveIntensity > 0) return
+    const key = m.uuid + amount
+    let lit = shaded.get(key) as T.MeshStandardMaterial | undefined
+    if (!lit) {
+      lit = m.clone()
+      lit.onBeforeCompile = m.onBeforeCompile
+      lit.customProgramCacheKey = m.customProgramCacheKey
+      lit.emissive = m.map ? new T.Color('#ffffff') : m.color.clone()
+      lit.emissiveMap = m.map
+      lit.emissiveIntensity = amount
+      shaded.set(key, lit)
+    }
+    mesh.material = lit
+  })
+}

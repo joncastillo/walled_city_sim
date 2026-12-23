@@ -1,3 +1,4 @@
+import { shadeLift } from '../../../../components/architecture/self-light'
 import { dampStone } from './stone-damp'
 import { tag } from '../../../../engine/tag'
 import { hose } from '../../../../components/plumbing/rubber-hose'
@@ -117,6 +118,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
   standpipeWear(back,sides)
+  for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   // P26: the Urban Services warning in red on the plaster beside the taps.
   const notice = new T.Mesh(new T.PlaneGeometry(.5,.77), new T.MeshStandardMaterial({ map: warning(), transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
   notice.position.set(1.665,1.7,.875)

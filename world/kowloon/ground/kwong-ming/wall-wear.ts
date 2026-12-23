@@ -1,3 +1,4 @@
+import { shadeLift } from '../../../../components/architecture/self-light'
 import type * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -24,9 +25,10 @@ export function recessWear(g: T.Group, piece: T.Mesh, side: number, length: numb
 
 export function recessLintel(g: T.Group, face: number, side: number, door: number) {
   const cast = wallFinish('cement', 95, '#847e72', 1.3)
-  tag(box(g, [face - side * .014, 2.375, door], [.028, .15, 1.08], cast), 'lane-recess-wall')
+  const head = tag(box(g, [face - side * .014, 2.375, door], [.028, .15, 1.08], cast), 'lane-recess-wall')
+  shadeLift(head, .11)
   for (const z of [-.49, .49])
-    tag(box(g, [face - side * .008, 1.16, door + z], [.016, 2.29, .07], cast), 'lane-recess-wall')
+    shadeLift(tag(box(g, [face - side * .008, 1.16, door + z], [.016, 2.29, .07], cast), 'lane-recess-wall'), .11)
 }
 
 // The blind east end of the north junction, faced straight on from the lane.
