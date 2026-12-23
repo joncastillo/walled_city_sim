@@ -45,7 +45,7 @@ export function cycleDay(room: T.Group) {
     Math.hypot(p.x - x, p.y - .34) < .002 && !((o.geometry as T.TorusGeometry).parameters?.radius > .33)))
   // An amber spoke reflector on each: one mark for the eye to follow round, where even spokes seem to stand still.
   for (const wheel of wheels) {
-    const lamp = new T.Mesh(new T.BoxGeometry(.075, .03, .034), new T.MeshStandardMaterial({ color: '#d9801c', emissive: '#4a2602', roughness: .3 }))
+    const lamp = new T.Mesh(new T.BoxGeometry(.06, .024, .03), new T.MeshStandardMaterial({ color: '#d9801c', emissive: '#4a2602', roughness: .3 }))
     lamp.position.set(0, .22, 0)
     wheel.add(lamp)
   }
@@ -134,7 +134,11 @@ export function cycleDay(room: T.Group) {
   key(35.8, brace(), g(at(CRANK, -.1, .12, .13), [-.3, -.5, -1], [-.3, -1, .2], .6))
   // He turns the right pedal by hand and watches the back wheel run.
   const PEDAL = { from: 36.4, to: 39.4 }
-  const turned = (t: number) => Math.PI * 4 * Math.min(1, Math.max(0, (t - PEDAL.from) / (PEDAL.to - PEDAL.from))) 
+  // Two turns, easing into the first and out of the last.
+  const turned = (t: number) => {
+    const u = Math.min(1, Math.max(0, (t - PEDAL.from) / (PEDAL.to - PEDAL.from)))
+    return Math.PI * 4 * (u - .5 * Math.sin(2 * Math.PI * u) / (2 * Math.PI))
+  }
   // Where the near pedal is: it rests at the top and goes round with the cranks.
   const pedalAt = (t: number) => CRANK.clone().add(v(-Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
   // The hand rides the pedal round.
@@ -161,15 +165,20 @@ export function cycleDay(room: T.Group) {
   key(LOOP, stay(), top(.02))
   const tracks: Record<Side, Track> = { L, R }
 
+  // Geared up from the pedals: it gathers speed with them, then runs on by itself and dies away.
+  const driven = (t: number) => t < PEDAL.from ? 0 :
+    10 * ease((t - PEDAL.from) / .9) * Math.exp(-Math.max(0, t - PEDAL.to) / 3) * (1 - ease((t - 45) / 1.5))
   // How fast the wheels and cranks go: the rear wheel coasts from each push until a hand stops it.
   const speed = (t: number) => {
     const coast = (from: number, stop: number, v0: number) => t < from || t > stop + .25 ? 0 :
       v0 * ease((t - from) / .35) * Math.exp(-Math.max(0, t - from - .35) / 9) * (1 - ease((t - stop) / .25))
-    return coast(1.35, 7.55, 9) + coast(10.1, 10.65, 3) + coast(12.4, 12.95, 3) + coast(13.15, 14.9, 6) + (t > PEDAL.from ? (turned(t + .01) - turned(t)) * 100 * 2.2 * (t < PEDAL.to ? 1 : 0) : 0)
-      + coast(PEDAL.to, 41, 5)
+    return coast(1.35, 7.55, 9) + coast(10.1, 10.65, 3) + coast(12.4, 12.95, 3) + coast(13.15, 14.9, 6)
+      + driven(t)
   }
   const rolled = [0]
   for (let i = 1; i <= LOOP * 30; i++) rolled.push(rolled[i - 1] + speed(i / 30) / 30)
+  // Scaled to end on whole turns, so the reflector does not jump as the loop comes round.
+  const whole = Math.round(rolled[LOOP * 30] / (2 * Math.PI)) * 2 * Math.PI / rolled[LOOP * 30]
 
   const hold = (side: Side) => crew.worldToLocal(mechanic.palm(side))
   const during = (t: number, from: number, to: number, soft = .6) => ease((t - from) / soft) * ease((to - t) / soft)
@@ -194,7 +203,7 @@ export function cycleDay(room: T.Group) {
     mechanic.arms(t, tracks, 0, { side: 'R', grasp: wave, weight: greet * free })
     // The bicycle: the wheels go round with the top running towards the front of the bike.
     const i = Math.min(LOOP * 30 - 1, Math.floor(t * 30)), roll = rolled[i] + (rolled[i + 1] - rolled[i]) * (t * 30 - i)
-    wheels[0].rotation.z = -roll
+    wheels[0].rotation.z = -roll * whole
     // Cranks stand still where the hand leaves them: two whole turns bring them home.
     cranks.rotation.z = Math.PI + turned(t) // the near pedal rests at the top
     for (const pedal of pedals) pedal.rotation.z = -cranks.rotation.z
