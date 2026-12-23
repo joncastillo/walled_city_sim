@@ -116,7 +116,7 @@ async function used(env, who, now) {
 
 async function account(env, who, now) {
   const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
-  return { name: who.name, look: who.look, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins }
+  return { name: who.name, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins }
 }
 
 // Everything the signed-in person sent, in any state, with their tokens by UTC day.
@@ -180,17 +180,19 @@ async function claim(request, env, who, now) {
   const spent = await used(env, who, now)
   if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
   if (who.weekly_usd && spent.usd >= who.weekly_usd) fail(409, 'Your weekly dollar budget is reached')
-  const held = await env.DB.prepare("select id,title,brief,needs,previous,lease_until from tasks where contributor=? and state='claimed' and lease_until>?").bind(who.id, now).first()
+  // Agents working side by side each claim under their own slot, so each holds its own task.
+  const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
+  const held = await env.DB.prepare("select id,title,brief,needs,previous,lease_until from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
   if (held) return json(held)
   const has = machine(body.hardware)
-  await env.DB.prepare('update contributors set hardware=? where id=?').bind(JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores) }), who.id).run()
+  await env.DB.prepare('update contributors set hardware=? where id=?').bind(JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), who.id).run()
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const free = "(state='open' or (state='claimed' and lease_until<=?))"
   const { results } = await env.DB.prepare('select id, requires from tasks where ' + free + " and needs in ('any'" + ',?'.repeat(tools.length) + ') order by created limit 200').bind(now, ...tools).all()
   // The oldest task this computer can do. Another worker may take it first, so the next one is tried.
   for (const row of results.filter(row => fits(machine(read(row.requires)), has))) {
-    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=? where id=? and " + free + ' returning id,title,brief,needs,previous,lease_until')
-      .bind(who.id, until, row.id, now).first()
+    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=? where id=? and " + free + ' returning id,title,brief,needs,previous,lease_until')
+      .bind(who.id, until, slot, row.id, now).first()
     if (task) return json(task)
   }
   return json({ error: results.length ? 'Tasks are waiting, but none fits this computer' : 'No task is waiting right now', waiting: results.length }, 404)
@@ -361,6 +363,11 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST submit') return await submit(request, env, who, now)
     if (route === 'POST release') return await release(request, env, who)
     if (route === 'POST chat') return await speak(request, env, who, now)
+    if (route === 'POST agents') {
+      const agents = Math.max(0, Math.min(16, Math.floor(Number((await request.json().catch(() => ({}))).agents) || 0)))
+      await env.DB.prepare('update contributors set agents=? where id=?').bind(agents, who.id).run()
+      return json({ name: who.name, agents })
+    }
     if (route === 'POST cap') {
       const [cap, usd] = budget(await request.json().catch(() => ({})))
       await env.DB.prepare('update contributors set weekly_cap=?, weekly_usd=? where id=?').bind(cap, usd, who.id).run()

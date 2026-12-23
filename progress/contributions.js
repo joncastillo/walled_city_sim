@@ -61,6 +61,13 @@ function draw(data) {
   $('spent').textContent = 'Used this week: ' + count(data.used_this_week) + ' tokens, about ' + dollars(data.usd_this_week) + ' at API prices. ' +
     (data.weekly_usd ? 'Your budget is ' + dollars(data.weekly_usd) + ' a week.' : data.weekly_cap ? 'Your budget is ' + count(data.weekly_cap) + ' tokens a week.' : 'You set no limit.')
 
+  const suits = data.hardware.agents || 0, pick = $('agents').elements.agents
+  pick.replaceChildren(...[0, 1, 2, 3, 4, 5, 6, 8, 12, 16].map(n => Object.assign(make('option', '', n ? String(n) : 'Automatic' + (suits ? ' (' + suits + ' on your computer)' : '')), { value: n })))
+  if (![...pick.options].some(option => Number(option.value) === data.agents)) pick.append(Object.assign(make('option', '', String(data.agents)), { value: data.agents }))
+  pick.value = data.agents
+  $('suits').textContent = (suits ? 'The script found that your computer suits ' + suits + (suits === 1 ? ' agent' : ' agents') + ' at once. ' : 'The script works out what your computer suits the first time it runs. ') +
+    (data.agents > suits && suits ? 'You chose more than that, so the computer may slow down.' : '')
+
   $('days').replaceChildren()
   if (data.days.length) row($('days'), ['Day (UTC)', 'Tokens', 'Accepted', 'API price', 'Tasks'], 'th')
   for (const day of data.days) row($('days'), [day.day, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
@@ -103,6 +110,14 @@ $('budget').onsubmit = async event => {
   try {
     await post('cap', kind === 'usd' ? { weekly_usd: amount } : kind === 'tokens' ? { weekly_cap: amount } : {})
     say('Budget saved.')
+    load()
+  } catch (error) { say(error.message) }
+}
+$('agents').onsubmit = async event => {
+  event.preventDefault()
+  try {
+    await post('agents', { agents: Number(event.target.elements.agents.value) })
+    say('Saved. The script uses it the next time it starts.')
     load()
   } catch (error) { say(error.message) }
 }

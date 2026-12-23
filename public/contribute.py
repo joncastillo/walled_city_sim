@@ -2,7 +2,8 @@
 """Lend spare Claude Code or Codex usage to the Kowloon Walled City project.
 
     python contribute.py              set up on first use, then do one task
-    python contribute.py work         keep taking tasks until your budget is reached or you press Ctrl+C
+    python contribute.py work         keep taking tasks until your budget is reached or you press Ctrl+C,
+                                      with as many agents side by side as this computer suits (or --agents N)
     python contribute.py --tasks 3    do up to three tasks
     python contribute.py check        test that everything needed is installed and signed in
     python contribute.py choose       choose again which AI works, your weekly budget and how work is sent
@@ -30,7 +31,10 @@ from typing import NoReturn
 SITE = os.environ.get('CONTRIBUTE_URL', 'https://kowloon.joncastillo.dev').rstrip('/')
 REPO = os.environ.get('CONTRIBUTE_REPO', 'https://github.com/joncastillo/walled_city_sim.git')
 HOME = Path(os.environ.get('CONTRIBUTE_HOME') or Path.home() / '.kowloon-contribute').expanduser().resolve()
-SAVED, COPY = HOME / 'account.json', HOME / 'walled_city_sim'
+# Several agents can work side by side. Each is its own run of this script with a slot number and its own copy.
+SLOT = int(os.environ.get('CONTRIBUTE_SLOT') or 0)
+SAVED, COPY = HOME / 'account.json', HOME / ('walled_city_sim' if SLOT < 2 else 'walled_city_sim-%s' % SLOT)
+MOST = 8
 # Pictures, models and sound stay out of the copy. Agent tasks change text and code.
 HEAVY = 'glb png webp jpg jpeg mp3 mp4 bin hdr exr ktx2 blend woff2 pdf zip'.split()
 # The two choices: the label shown, the model asked for, where to get the tool and how to sign in.
@@ -44,6 +48,7 @@ TOOLS = {
 # fresh input, cached input, output. Claude Code reports its own price.
 ASTRA = (8, .40, 40)
 WAIT = 300
+LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 PROMPT = """You are helping the open Kowloon Walled City project, in this repository, as an outside volunteer.
 Do the task below and nothing else. Follow AGENTS.md. Read and change files only inside this folder.
 Pictures, models and sound files are not in this copy, so do not look for them.
@@ -128,7 +133,7 @@ def probe(name):
 
 def hardware():
     """What this computer has, so the queue only hands over work it can do. Sizes are whole gigabytes."""
-    ram = 0
+    ram = free = 0
     try:
         if os.name == 'nt':
             import ctypes
@@ -138,11 +143,11 @@ def hardware():
             memory = Memory()
             memory.size = ctypes.sizeof(Memory)
             ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memory))
-            ram = memory.total
+            ram, free = memory.total, memory.free
         elif sys.platform == 'darwin':
             ram = int(subprocess.run(['sysctl', '-n', 'hw.memsize'], capture_output=True, timeout=20).stdout or 0)
         else:
-            ram = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')
+            ram, free = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES'), os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_AVPHYS_PAGES')
     except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
         pass
     gpu, vram, smi = '', 0, shutil.which('nvidia-smi')
@@ -157,13 +162,18 @@ def hardware():
         except (OSError, ValueError, subprocess.TimeoutExpired):
             pass
     HOME.mkdir(parents=True, exist_ok=True)
-    return {'os': platform.system(), 'cores': os.cpu_count() or 0, 'ram': round(ram / 2 ** 30), 'gpu': gpu, 'vram': round(vram / 1024),
-            'disk': shutil.disk_usage(str(HOME)).free // 2 ** 30, 'programs': [name for name in ('blender', 'node', 'python', 'git') if name == 'python' or shutil.which(name)]}
+    has = {'os': platform.system(), 'cores': os.cpu_count() or 0, 'ram': round(ram / 2 ** 30), 'free': (free or ram // 2) // 2 ** 30, 'gpu': gpu, 'vram': round(vram / 1024),
+           'disk': shutil.disk_usage(str(HOME)).free // 2 ** 30, 'programs': [name for name in ('blender', 'node', 'python', 'git') if name == 'python' or shutil.which(name)]}
+    # An agent thinks in the cloud, but its tool, its copy of the project and the commands it runs live here.
+    # So: one agent for every 4 processor cores, every 4 GB of free memory and every 2 GB of free disk. More than 8 only meets the AI provider's rate limits.
+    has['agents'] = max(1, min(has['cores'] // 4, has['free'] // 4, has['disk'] // 2, MOST))
+    return has
 
 
 def describe(has):
     card = '%s with %s GB' % (has['gpu'], has['vram']) if has['gpu'] else 'no NVIDIA graphics card'
-    return '%s, %s cores, %s GB memory, %s, %s GB free disk, programs: %s' % (has['os'], has['cores'], has['ram'], card, has['disk'], ', '.join(has['programs']))
+    return '%s, %s cores, %s GB memory (%s GB free), %s, %s GB free disk, programs: %s. Suits %s at once.' % (
+        has['os'], has['cores'], has['ram'], has['free'], card, has['disk'], ', '.join(has['programs']), '1 agent' if has['agents'] == 1 else '%s agents' % has['agents'])
 
 
 def tick(found, chosen):
@@ -427,7 +437,7 @@ def agent(name, path, prompt, model, minutes, dollars):
     except OSError as error:
         return False, 'Cannot start %s: %s' % (TOOLS[name]['program'], error), model, 0, 0
     out, problems = done.stdout.decode(errors='replace'), done.stderr.decode(errors='replace')
-    (HOME / 'last-run.txt').write_text(out + '\n' + problems, encoding='utf-8')
+    LOG.write_text(out + '\n' + problems, encoding='utf-8')
     ok, said, used, tokens, cost = read_claude(out) if name == 'claude' else read_codex(out)
     ok = ok and done.returncode == 0
     if not ok:
@@ -476,7 +486,7 @@ def one(args, me, have, has):
     """Take one task and do it. Returns done, none (nothing to take), declined or failed."""
     status, mine = call('GET', 'me', me['token'])
     left = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if status == 200 and mine.get('weekly_usd') else 0
-    status, task = call('POST', 'claim', me['token'], {'tools': list(have), 'hardware': has})
+    status, task = call('POST', 'claim', me['token'], {'tools': list(have), 'hardware': has, 'slot': SLOT})
     if status == 404:
         print('\n' + task.get('error', 'No task is waiting right now') + '.')
         return 'none'
@@ -510,7 +520,7 @@ def one(args, me, have, has):
         call('POST', 'release', me['token'], {'task': task['id']})
         why = 'The agent did not finish' if not ok else 'The agent changed nothing' if not patch.strip() else 'The patch is over 20 MB'
         print('%s, so the task was handed back.\n%s' % (why, said[:600]))
-        print('The full output is in %s' % (HOME / 'last-run.txt'))
+        print('The full output is in %s' % LOG)
         if tokens:
             print('About %s tokens were used. They are not counted.' % format(tokens, ','))
         return 'failed'
@@ -527,24 +537,64 @@ def one(args, me, have, has):
     return 'done'
 
 
+def crew(args, count):
+    """Run several agents side by side, each in its own copy of the repository, and show what each one says."""
+    import threading
+    command = [sys.executable, '-u', os.path.abspath(__file__), 'work', '--yes', '--minutes', str(args.minutes)]
+    command += (['--model', args.model] if args.model else []) + (['--stop-when-empty'] if args.stop_when_empty else [])
+    workers = [subprocess.Popen(command, env=dict(os.environ, CONTRIBUTE_SLOT=str(slot), CONTRIBUTE_HOME=str(HOME), PYTHONIOENCODING='utf-8'),
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for slot in range(1, count + 1)]
+
+    def relay(slot, worker):
+        for line in worker.stdout:
+            if line.strip():
+                print('[agent %s] %s' % (slot, line.decode(errors='replace').rstrip()), flush=True)
+    listeners = [threading.Thread(target=relay, args=pair, daemon=True) for pair in enumerate(workers, 1)]
+    for listener in listeners:
+        listener.start()
+    try:
+        for worker in workers:
+            worker.wait()
+        for listener in listeners:
+            listener.join(5)
+    except KeyboardInterrupt:
+        for worker in workers:
+            worker.terminate()
+        raise
+
+
 def run(args):
     if not shutil.which('git'):
         stop('Cannot find git on this computer. Install it from https://git-scm.com/downloads and run this script again.')
     me = account(args)
     have, has = choose(args, me), hardware()
-    print('This computer: ' + describe(has))
+    forever = args.command == 'work'
+    if not SLOT:
+        print('This computer: ' + describe(has))
+    if args.command == 'choose' and sys.stdin.isatty() and args.agents is None:
+        typed = input('\nHow many agents may work at once? Press Enter to let the script decide (this computer suits %s): ' % has['agents']).strip()
+        args.agents = int(typed) if typed.isdigit() else 0
+    if args.agents is not None:
+        call('POST', 'agents', me['token'], {'agents': args.agents})
     if args.command == 'choose':
         print('Saved. Start working with: python contribute.py')
         return
-    forever = args.command == 'work'
+    team = 1
+    if forever and not SLOT:
+        # The number set on the command line or the website wins. Left on automatic, the script uses what the computer suits.
+        status, mine = call('GET', 'me', me['token'])
+        team = max(1, min(16, int(args.agents or (mine.get('agents') if status == 200 else 0) or has['agents'])))
+        print('Agents at once: %s%s' % (team, '' if team <= has['agents'] else '. That is more than this computer suits (%s), so it may slow down' % has['agents']))
     if forever and not args.yes:
         if input('\nTasks will start one after another without asking. Continue? [y/N] ').strip().lower() not in ('y', 'yes'):
             return
         args.yes = True
+    if team > 1:
+        return crew(args, team)
     count = 0
     while forever or count < args.tasks:
         result = one(args, me, have, has)
-        if result == 'none' and forever:
+        if result == 'none' and forever and not args.stop_when_empty:
             print('Checking again in %s minutes. Press Ctrl+C to stop.' % (WAIT // 60))
             time.sleep(WAIT)
             continue
@@ -593,7 +643,7 @@ def status(args):
     code, me = call('GET', 'me', saved_account()['token'])
     if code != 200:
         stop(me['error'])
-    print('%s: %s.' % (me['name'], budget_words(me)))
+    print('%s: %s. Agents at once: %s.' % (me['name'], budget_words(me), me.get('agents') or 'automatic'))
 
 
 def page(args):
@@ -615,6 +665,8 @@ if __name__ == '__main__':
     parser.add_argument('--no-limit', action='store_true', help='no weekly budget')
     parser.add_argument('--send', choices=['patch', 'github'], help='send work as a patch to the project, or also push a branch with your GitHub login')
     parser.add_argument('--tasks', type=int, default=1, help='how many tasks to do in this run')
+    parser.add_argument('--agents', type=int, help='with work: how many agents work side by side; 0 lets the script decide from this computer')
+    parser.add_argument('--stop-when-empty', action='store_true', help='with work: stop when no task is waiting, instead of checking again')
     parser.add_argument('--model', help='model for the agent, in place of Claude Sonnet or GPT Astra')
     parser.add_argument('--minutes', type=int, default=45, help='stop a task after this long')
     parser.add_argument('--yes', action='store_true', help='ask nothing: start each task at once and take the setup answers from the other flags')
