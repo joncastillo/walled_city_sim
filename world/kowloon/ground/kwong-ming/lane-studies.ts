@@ -1,4 +1,4 @@
-import { dogEar, loosen } from '../../../../components/signs/pasted-paper'
+import { loosen } from '../../../../components/signs/pasted-paper'
 import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
@@ -492,7 +492,6 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
       const top = part.children.filter(o => (o as T.Mesh).geometry?.type === 'PlaneGeometry').pop() as T.Mesh | undefined
       if (top) loosen(top, name.length * 7, .012)
       if (top && name === 'notice2') dogEar(top, (top.geometry as T.PlaneGeometry).parameters.width, (top.geometry as T.PlaneGeometry).parameters.height, 21, .02)
-      if (top && name === 'notice1') dogEar(top, (top.geometry as T.PlaneGeometry).parameters.width, (top.geometry as T.PlaneGeometry).parameters.height, 21, .02)
     }
     hang(g, s.side, s.face, s.y, s.z).add(tag(relief, studyIds[name as keyof typeof studySpots]))
   }
