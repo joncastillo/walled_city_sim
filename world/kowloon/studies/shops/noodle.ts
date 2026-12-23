@@ -619,7 +619,7 @@ export function noodleWorks(): Shop {
       c.stroke()
     }
   })
-  const twined = glossy({ map: winding }, .12)
+  const twined = new T.MeshStandardMaterial({ map: winding, bumpMap: winding, bumpScale: 1.4, roughness: .92 })
   // A ball of straw string, wound tall, with a small dark hollow.
   const barrel = new T.LatheGeometry([[.001, -.064], [.05, -.063], [.064, -.052], [.067, -.02], [.067, .03], [.062, .055], [.048, .065], [.016, .068], [.012, .052]].map(([x, y]) => new T.Vector2(x, y)), 40), coil = barrel.attributes.position
   for (let i = 0; i < coil.count; i++) {
