@@ -89,6 +89,23 @@ export function cycleRoom(room: T.Group, low: boolean) {
     put(new T.BoxGeometry(.018, long, .008), steel, x, 2.06 - long / 2, 3.682)
     for (const end of [2.07, 2.05 - long]) put(new T.TorusGeometry(.022, .009, 5, 12, Math.PI * 1.5), steel, x, end, 3.682).rotation.z = end > 2 ? -Math.PI / 4 : Math.PI * .75
   }
+  // A bare frame waiting for its owner hangs on the back wall, still in its red lead, and a length of chain beside it.
+  const lead = new T.MeshStandardMaterial({ color: '#8a3a28', roughness: .6, metalness: .2 })
+  const tube = (a: number[], b: number[], m: T.Material, thick: number) => {
+    const from = new T.Vector3(a[0], a[1], 3.66), to = new T.Vector3(b[0], b[1], 3.66), way = to.clone().sub(from)
+    const part = put(new T.CylinderGeometry(thick, thick, way.length(), 8), m, ...from.clone().addScaledVector(way, .5).toArray())
+    part.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize())
+  }
+  const bracket = [-.62, 1.92], seatTop = [-.45, 2.34], head = [-1.04, 2.34], headLow = [-1.08, 2.18], axle = [-.19, 1.94]
+  for (const [a, b] of [[bracket, seatTop], [seatTop, head], [headLow, bracket], [head, headLow], [bracket, axle], [seatTop, axle]]) tube(a, b, lead, .016)
+  tube(head, [-1.02, 2.43], steel, .01)
+  tube(headLow, [-1.17, 1.9], lead, .012)
+  tube([-.75, 2.34], [-.75, 2.4], steel, .006)
+  for (let k = 0; k < 16; k++) for (const x of [-.05, -.01]) {
+    const link = put(new T.TorusGeometry(.012, .0032, 4, 8), steel, x, 2.36 - k * .019 - (x < -.02 ? 0 : .01), 3.685)
+    link.rotation.y = k % 2 ? .9 : 0
+    if (x > -.02 && k > 11) stock.remove(link)
+  }
   settle(stock)
   room.add(stock)
   const calendar = wallCalendar()
