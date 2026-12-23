@@ -32,6 +32,17 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
+  'windows': [6, ({ add, stain, floor, windows }) => {
+    for (const side of ['north', 'south', 'east'] as const) for (const { from, to, sill } of windows[side]) {
+      if (sill <= 0 || sill > 1.6) continue
+      const mid = (from + to) / 2, wide = to - from, y = floor + sill
+      const [x, z] = side === 'east' ? [inner.east - .03, mid] : [mid, side === 'north' ? inner.north + .03 : inner.south - .03]
+      add(new T.BoxGeometry(side === 'east' ? .09 : wide + .12, .045, side === 'east' ? wide + .12 : .09), '#7c776a', x, y - .022, z, .85)
+      const face = side === 'east' ? '-x' : side === 'north' ? 'z' : '-z'
+      const [u, v] = side === 'east' ? [inner.east - .008, mid] : [mid, side === 'north' ? inner.north + .008 : inner.south - .008]
+      stain(u, y - .3, v, wide * .9, .55, '#2a1808', face)
+    }
+  }],
   'walls': [6, ({ rod, stain, floor }) => {
     for (let z = inner.north + .9; z < inner.south - .3; z += .55) {
       stain(inner.west + .006, floor + .14 + Math.sin(z * 9) * .04, z, .8, .42, '#0e0b07', 'x')
