@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { shopFascia } from '../../signs/shop-fascia'
 
 // A narrow clinic front: half glazed, half tiled door, a painted couplet on the far jamb,
 // a folded scissor gate on the near side and a painted board above. The door is centred
@@ -52,19 +53,19 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
   // Lintel, signboard and the old tube fitting over it.
   const wide = compact ? 1.02 : 1.34, mid = compact ? .02 : -.12, from = o.children.length
   box(o, [mid, 2.45, .06], [wide, .12, .24], lintel)
-  box(o, [mid, 2.82, .14], [wide, .62, .08], painted(1024, 480, '#b4b4b4', c => {
+  if (!compact) box(o, [mid, 2.82, .14], [wide, .62, .08], painted(1024, 480, '#b4b4b4', c => {
     c.fillStyle = 'rgba(22,22,22,.9)'; c.textAlign = 'center'; c.textBaseline = 'middle'
     const step = Math.min(200, 780 / sign.length), size = Math.round(step * .98)
     c.font = 'bold ' + size + 'px "DFKai-SB", "KaiTi", serif'; c.lineWidth = 11; c.strokeStyle = c.fillStyle
     for (const [i, ch] of [...sign].entries()) { c.fillText(ch, 190 + (i + .5) * step, 215); c.strokeText(ch, 190 + (i + .5) * step, 215) }
     c.fillStyle = 'rgba(30,30,30,.75)'; c.fillRect(40, 130, 110, 260)
-    down(c, compact ? '即影即有' : '註冊牙醫', 95, 165, 62, 46)
-    c.font = 'bold 38px sans-serif'; c.fillStyle = 'rgba(30,30,30,.7)'; c.fillText(compact ? 'LEE MAN  PHOTO' : 'DENTAL', compact ? 560 : 330, 395)
+    down(c, '註冊牙醫', 95, 165, 62, 46)
+    c.font = 'bold 38px sans-serif'; c.fillStyle = 'rgba(30,30,30,.7)'; c.fillText('DENTAL', 330, 395)
   }))
   // The compact board is taller, leans out over the lane on two iron stays and has a torn lower lip.
   if (compact) {
-    const board = o.children[o.children.length - 1]
-    board.scale.set(1.1, 1.18, 1); board.position.set(mid - .06, 2.87, .2); board.rotation.x = .2
+    const board = shopFascia({ name: sign, side: '即影即有', latin: 'LEE MAN  PHOTO', width: 1.12, height: .73, seed: seed + 9 })
+    board.position.set(mid - .06, 2.87, .2); board.rotation.x = .2; o.add(board)
     for (const x of [-.52, .42]) rod(o, [x, 3.22, -.02], [x, 3.18, .24], .008, flat('#2c2c2c'), 6)
     for (let i = 0; i < 9; i++) box(o, [-.56 + i * .13 + r() * .04, 2.52 - r() * .04, .14], [.03 + r() * .07, .02 + r() * .05, .004], lintel).rotation.z = (r() - .5)
   }
