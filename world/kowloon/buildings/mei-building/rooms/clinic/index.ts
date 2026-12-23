@@ -18,7 +18,7 @@ export const clinic: Fitting = {
     ['swivelchair', 2.25, 0.75, 'n', 0.34, 0.34],
     ['wallframes', 0, 1.3, 'w', 0, 0],
     ['wallbasin', 0, 1.25, 'w', 0, 0],
-    ['hatchwin', 0.75, 0, 'n', 0, 0],
+    ['hatchwin', 0.55, 0, 'n', 0, 0],
     ['coil', 0, 0.35, 'w', 0, 0],
     ['xray', 0, 0.95, 'w', 0, 0],    ['ceilfan', 2.1, 1.1, 'n', 0, 0],
     ['tubelight', 2.4, 2.4, 'n', 0, 0],
