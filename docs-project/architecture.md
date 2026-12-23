@@ -12,7 +12,8 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
   the views. `scoring.js` groups generations by ID. See the
   [progress guide](progress/README.md#update-the-progress-page).
 - `tools-project/contribute/` serves [outside contributors](contributors.md): accounts, photos,
-  notes, agent tasks and the boards. `progress/contribute.html` is its page.
+  reports, agent tasks, boards, coins and chat. `progress/contribute.html` is its page,
+  `public/contribute.py` lends an agent and `apps-project/feedback.ts` reports from inside the game.
 - `engine/` provides shared rendering and simulation code.
 - `engine-project/` holds Kowloon's lighting settings, painted model wraps
   and performance reporting. `tools-project/` holds its builds, captures,
