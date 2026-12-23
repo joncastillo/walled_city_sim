@@ -4,6 +4,7 @@ import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { nickel } from './chair'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
+import { creamJar } from '../../../../components/props/toiletries'
 
 export function supplies(g: T.Group, x: number) {
   const group = new T.Group()
@@ -98,13 +99,10 @@ export function supplies(g: T.Group, x: number) {
   wire(cup,[[0,.078,-.047],[0,.08,-.079],[0,.054,-.088],
     [0,.031,-.074],[0,.021,-.041]],.008,yellow)
   said('shop-yellow-cup')
-  const jar = new T.Group()
+  const jar = creamJar()
   jar.position.set(-.02,0,-.292)
+  jar.rotation.y = 2.87
   group.add(jar)
-  turn(jar,yellow,[[0,0],[.047,0],[.054,.006],[.054,.013]])
-  turn(jar,plastic('#43594a'),[[.054,.013],[.054,.038]])
-  turn(jar,yellow,[[.054,.038],[.054,.069],[.052,.076]])
-  turn(jar,plastic('#eee9d7'),[[.052,.076],[.056,.078],[.056,.096],[.053,.099],[0,.099]])
   said('shop-cream-jar')
   // A broad amber comb and a red one, left by the jar.
   for(const [tint,x,z,yaw,length,width] of [['amber',.02,.455,.06,.193,.043],['red',.017,-.574,Math.PI/2+.19,.186,.026]] as const){
