@@ -210,6 +210,20 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.BoxGeometry(.075, .028, .048), '#c9a23c', box.max.x - .09, box.max.y * .92, z - .05, .35)
     stain(mid.x, .006, z - .03, size.x * 1.2, .4, '#2a241c')
       },
+  chest: ({ add, stain, box, mid, size }) => {
+    stain(mid.x, .005, mid.z, size.x * 1.35, size.z * 1.35, '#0c0a08')
+    // Iron corner straps, the lid seam, and a hasp with its padlock on the front.
+    const z = box.max.z + .004, y = box.min.y + size.y * .68
+    add(new T.BoxGeometry(size.x * 1.004, .012, .006), '#2a2019', mid.x, y, z, .8)
+    for (const s of [-1, 1]) {
+      const x = mid.x + s * (size.x / 2 - .025)
+      for (const at of [box.min.y + .04, box.max.y - .04]) add(new T.BoxGeometry(.05, .075, .006), '#4a4d46', x, at, z, .45)
+      for (const at of [box.min.y + .02, box.min.y + .06, box.max.y - .02, box.max.y - .06]) add(new T.SphereGeometry(.007, 8, 6), '#8f928a', x, at, z + .004, .35)
+    }
+    add(new T.BoxGeometry(.04, .09, .006), '#4a4d46', mid.x, y, z + .004, .45)
+    add(new T.TorusGeometry(.017, .0045, 6, 14), '#8f928a', mid.x, y - .045, z + .012, .35)
+    add(new T.BoxGeometry(.044, .04, .018), '#9a7a34', mid.x, y - .075, z + .012, .35)
+  },
   sacks: ({ add, rod, stain, box, mid }) => {
     const z = box.max.z + .06
     stain(mid.x, .006, z, .55, .26, '#8a8476')
