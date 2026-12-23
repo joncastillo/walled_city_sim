@@ -365,7 +365,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const piece = stairTread(wide, stair.tread, rise, variant % 3)
         piece.position.set(x, y, z)
         piece.rotation.y = yaw
-        if (n <= 3) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
+        if (n <= 3 || n === 7) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
         const laid = sinkGrout(piece)
         dressUpper(laid, 'treads', n)
         g.add(laid)
@@ -393,7 +393,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
-      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n >= 2 && n <= 4))
+      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n >= 2 && n <= 4 || n === 7))
       if (n <= 1) g.add(stairLeaves(n, entry))
       // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
       const blocks = g.children.length
