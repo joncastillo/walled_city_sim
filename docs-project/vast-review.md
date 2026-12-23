@@ -172,3 +172,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-corner-walls | 82.0% | limewash, cement repairs, cracks and damp by world position break the scan repeat; noise hash fixed so no facets; DB record pending |
 | b1-3f-corner-window | 80.0% | deep plaster surround and board sill, crisp bars with lit edges and soot; rack and broom moved off the window; DB record pending |
 | b1-3f-sewing-awning | 82.0% | round bound scallops with a torn one, uneven sag, sewn widths, patch, tabs on the rod, wall plates; faded, water-ringed canvas; DB record pending |
+| b1-3f-sewing-boltshelf | 82.0% | rolls of unlike sizes nestled in each bay, two bays of flat bolts, mill-paper wraps and price tickets; DB record pending |
