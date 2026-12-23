@@ -1,5 +1,6 @@
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { laneEnd, laneStart } from '../../survey/map'
@@ -58,10 +59,11 @@ export function cableEnds(g:T.Group) {
   }
   const boxes = g.children.length
   for(const z of [northBox,southBox]){
-    box(g,[-.568,2.644,z],[.554,.167,.174],steel)
-    box(g,[-.568,2.555,z],[.53,.015,.155],jacket)
-    for(const dx of [-.786,-.352])
-      rod(g,[dx,2.548,z],[dx,2.564,z],.013,steel,8)
+    // The screwed cover looks down at whoever walks under it.
+    const joint = junctionBox(.554, .174, .167, { seed: z < 0 ? 2 : 5, tails: 3 })
+    joint.position.set(-.568, 2.644, z)
+    joint.rotation.x = Math.PI / 2
+    g.add(joint)
   }
   for (const part of g.children.slice(boxes)) tag(part, 'lane-junction-box')
   const hangers = g.children.length
@@ -70,7 +72,10 @@ export function cableEnds(g:T.Group) {
     rod(g,[run.x,run.y,laneEnd+.24],[run.x,3.13,laneEnd+.24],.011,steel)
   for (const part of g.children.slice(hangers)) tag(part, 'lane-pipe-hanger')
   rod(g,[-1.54,2.66,northBox],[-.83,2.66,northBox],.043,jacket)
-  tag(box(g,[-1.464,2.66,northBox],[.105,.263,.253],steel), 'lane-junction-box')
+  const wallBox = junctionBox(.253, .263, .105, { seed: 7 })
+  wallBox.position.set(-1.464, 2.66, northBox)
+  wallBox.rotation.y = Math.PI / 2
+  g.add(tag(wallBox, 'lane-junction-box'))
   wire(g,[[x,2.72,southBox],[x,2.848,southBox],[x,3.23,southBox]],.037,jacket)
   rod(g,[x,3.136,southBox],[x,3.2,southBox],.064,steel,12)
 }

@@ -1,6 +1,7 @@
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
+import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { paintedMap } from '../../../../materials/painted'
@@ -174,8 +175,12 @@ export function passageWalls(g: T.Group) {
   }
   for (const part of g.children.slice(pipes)) tag(part, 'lane-passage-pipes')
   const boxes = g.children.length
-  box(g, [7.55, 2.3, north + .045], [.24, .3, .09], '#5a5e52')
-  box(g, [2.3, 2.45, south - .04], [.18, .22, .08], '#6b5b45')
+  const feed = junctionBox(.24, .3, .09, { seed: 6, tails: 4 })
+  feed.position.set(7.55, 2.3, north + .048)
+  const spare = junctionBox(.18, .22, .08, { tone: '#6b5b45', seed: 9, tails: 2 })
+  spare.position.set(2.3, 2.45, south - .043)
+  spare.rotation.y = Math.PI
+  g.add(feed, spare)
   for (const part of g.children.slice(boxes)) tag(part, 'lane-junction-box')
   const flex = g.children.length
   for (let i = 0; i < 6; i++) {
