@@ -92,6 +92,17 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
     rim.position.set(px, y + size * .55, z)
     g.add(rim)
     rod(g, [px, y + .004, z], [px, y + .014, z], size * .72, tone, 26)
+    // Enamel knocked off the rolled rim to black iron, and a greasy tide ring inside.
+    const chip = new T.MeshStandardMaterial({ color: '#17120e', roughness: .55, metalness: .5 })
+    for (let k = 0; k < 6; k++) {
+      const arc = new T.Mesh(new T.TorusGeometry(size, .0135, 5, 6, .06 + (k % 3) * .07), chip)
+      arc.rotation.set(Math.PI / 2, 0, k * 1.13 + px * 7)
+      arc.position.set(px, y + size * .55, z)
+      g.add(arc)
+    }
+    const tide = new T.Mesh(new T.TorusGeometry(size * .83, .004, 4, 30).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#6b5132', roughness: .25, transparent: true, opacity: .8 }))
+    tide.position.set(px, y + size * .22, z)
+    g.add(tide)
   }
   basin(x - 1.05, 0, face + 2.7, .27, '#c4561f')
   basin(x - 1.05, .1, face + 2.7, .29, '#3f6b4c')

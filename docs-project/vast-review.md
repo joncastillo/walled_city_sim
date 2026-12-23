@@ -210,3 +210,4 @@ No database login: every line below still needs its score, note and image record
 | nb-rubbish-bags | 75.0% | bags tied off with a twisted neck and two loose ears |
 | nb-rubbish-bottles | 70.0% | ridged glass bottles with spilt dregs at the neck |
 | shop-balance | 76.0% | taller post and set back so the pans clear the candle and cashbox |
+| shop-basins | 72.0% | chipped black patches on the rims and a greasy tide ring inside |
