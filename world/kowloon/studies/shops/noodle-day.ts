@@ -306,13 +306,15 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   for (let k = 0; k < 5; k++) at('helper', 38.45 + k * .3, other(k % 2 ? .1 : -.03, k % 2 ? 1.34 : 1.2), wave(k % 2 ? -.05 : .08))
   at('helper', 39.9, null, null)
   // She claps along with the child's dance, on its beat and up beside her face where the lane can see it.
-  const cheer = (side: number, apart: number) => g(own('helper', side * (apart - .025), 1.06 + apart * .6, -.27), [-side * .3, .7, -.7], [-side, 0, 0], .1)
-  at('helper', 41.0, null, null)
-  for (let k = 0; k < 5; k++) {
+  const cheer = (side: number, apart: number) => g(own('helper', side * (apart - .025), .96 + apart * .5, -.28), [-side * .3, .7, -.7], [-side, 0, 0], .1)
+  // Straight from waving to clapping.
+  for (let k = -2; k < 5; k++) {
     at('helper', 41.6 + k * .6, cheer(-1, .16), cheer(1, .16))
     at('helper', 41.9 + k * .6, cheer(-1, 0), cheer(1, 0))
   }
-  at('helper', 44.6, cheer(-1, .1), cheer(1, .1))
+  at('helper', 44.4, cheer(-1, .1), cheer(1, .1))
+  at('helper', 44.9, null, null)
+  at('helper', 45.7, null, null)
   const laying = (side: Side, y: number, spot: T.Vector3) => over(side, fixed(spot, 0, y, 0), y < .08 ? .25 : .6)
   const onTray = [v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z + .09), v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z - .09)]
   at('helper', 46.2, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
@@ -584,7 +586,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     helper.bones.hips.position.x -= .035 * beam * Math.sin((t - 37) * 5.2)
     helper.bones.hips.position.y += .03 * beam * Math.abs(Math.sin((t - 37) * 5.2))
     // Clapping, she sways with the child and grins.
-    const joins = during(t, 41.2, 45, .4), lilt = Math.sin((t - 41.6) * Math.PI / .6)
+    const joins = during(t, 40.2, 44.9, .4), lilt = Math.sin((t - 41.6) * Math.PI / .6)
     helper.bones.torso.rotation.z += .14 * joins * lilt
     helper.bones.head.rotation.z += .16 * joins * lilt
     helper.bones.hips.position.y += .025 * joins * Math.abs(lilt)
