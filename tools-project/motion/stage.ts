@@ -3,6 +3,7 @@ import * as T from 'three'
 import { loadPeople } from '../../components/characters/people'
 import { loadCushions } from '../../world/kowloon/studies/hairdresser/cushions'
 import { loadBarberProps, salonDay, salonShop } from '../../world/kowloon/shops/barber'
+import { holdOf } from '../../world/kowloon/shops/barber/salon-pose'
 import { loadPainted } from '../../materials/painted'
 import { building } from '../../world/kowloon/buildings/mei-building'
 
@@ -48,7 +49,7 @@ async function open() {
         wristL: bones.handL.rotation.x, wristR: bones.handR.rotation.x, lean: bones.torso.rotation.x, twist: bones.torso.rotation.y, neck: bones.neck.rotation.y + bones.head.rotation.y,
       },
       // The working point of each hand and where it was meant to be.
-      grip: { R: at(bones.handR, 0, -.07, 0), L: at(bones.handL, 0, -.07, 0) },
+      grip: { R: at(bones.handR, ...holdOf('R').toArray()), L: at(bones.handL, ...holdOf('L').toArray()) },
       aim: { R: room(state.pose.R()), L: room(state.pose.L()) },
       client: { head: at(neck, chin.position.x, chin.position.y + .11, chin.position.z) },
       broom: broom.visible ? [at(broom), at(broom, .076, 1.15, 0), at(broom, .079 * (1.4 - .187), 1.4, 0)] : null,
@@ -133,7 +134,7 @@ async function open() {
     targets: Object.fromEntries(Object.entries(day.targets).map(([k, p]) => [k, room(p)])),
     name: (t: number) => day.seek(t, 0, null, t).beat,
     sample, strip, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9),
-    eye,
+    eye, day,
   } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })

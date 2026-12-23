@@ -170,6 +170,8 @@ def plant(track, contact, start, end):
         runs.insert(0, [0, 3, None])
     if runs[-1][1] < n - 1:
         runs.append([n - 4, n - 1, None])
+    if len(runs) < 2:  # a foot that never lifted still has to move from one stance to the other
+        runs = [[0, 3, None], [n - 4, n - 1, None]]
     runs[0][2], runs[-1][2] = np.array(start), np.array(end)
     out = np.zeros((n, 3))
     for first, last, at in runs:

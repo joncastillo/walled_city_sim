@@ -1,4 +1,5 @@
-// Small pieces for the salon's motion: a two bone leg solve and eased key poses.
+// The barber's body: a two bone leg solve, hands that are placed by their grip and turned as a person turns them,
+// the generated arm swing and eased key poses.
 import * as T from 'three'
 import type { Bones, Side } from '../../../../components/characters/people/skeleton'
 
@@ -25,54 +26,131 @@ export function plant(bones: Bones, side: Side, target: T.Vector3, yaw: number) 
   foot.quaternion.copy(shin.getWorldQuaternion(level).invert()).multiply(twist.setFromAxisAngle(up, yaw))
 }
 
+// The palm faces this way in the hand bone's own space, with the fingers along -Y. Both hang palm to the thigh.
+export const palmOf = (side: Side) => new T.Vector3(side === 'L' ? .955 : -.955, 0, .3).normalize()
+// Where a held thing sits: just under the knuckles, on the palm side.
+export const holdOf = (side: Side) => palmOf(side).multiplyScalar(.022).setY(-.082)
+
+const basis = (fingers: T.Vector3, palm: T.Vector3) => {
+  const y = fingers.clone().normalize().negate(), x = palm.clone().projectOnPlane(y).normalize()
+  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, x.clone().cross(y)))
+}
+const rest = { L: basis(down, palmOf('L')).invert(), R: basis(down, palmOf('R')).invert() }
+// The turn of a hand whose fingers point one way and whose palm faces another.
+export const handTurn = (side: Side, fingers: T.Vector3, palm: T.Vector3) => basis(fingers, palm).multiply(rest[side])
+// The palm of a hand closed round something that runs towards the thumb.
+export const palmRound = (side: Side, fingers: T.Vector3, thumb: T.Vector3) =>
+  fingers.clone().cross(thumb).multiplyScalar(side === 'L' ? 1 : -1)
+
+const wrist = new T.Vector3(), bendAxis = new T.Vector3(1, 0, 0), along = new T.Vector3(), elbowPole = new T.Vector3(), sag = new T.Vector3()
+const want = new T.Quaternion(), got = new T.Quaternion(), local = new T.Quaternion(), roll = new T.Quaternion(), swung = new T.Quaternion(), still = new T.Quaternion()
+
+function twoBone(bones: Bones, side: Side, target: T.Vector3) {
+  const arm = bones[`arm${side}`], fore = bones[`elbow${side}`]
+  const a = fore.position.length(), b = bones[`hand${side}`].position.length()
+  arm.parent!.updateWorldMatrix(true, false)
+  arm.parent!.worldToLocal(along.copy(target)).sub(arm.position)
+  const far = T.MathUtils.clamp(along.length(), Math.abs(a - b) + .06, (a + b) * .99)
+  const bend = Math.PI - Math.acos(T.MathUtils.clamp((a * a + b * b - far * far) / (2 * a * b), -1, 1))
+  along.normalize()
+  end.set(0, -a - b * Math.cos(bend), -b * Math.sin(bend)).normalize()
+  arm.quaternion.setFromUnitVectors(end, along)
+  // The elbow hangs below the hand, a little out and back.
+  sag.copy(down).applyQuaternion(arm.quaternion).projectOnPlane(along).normalize()
+  elbowPole.set(side === 'L' ? -.35 : .35, -1, .3).projectOnPlane(along).normalize()
+  arm.quaternion.premultiply(twist.setFromAxisAngle(along, Math.atan2(axis.crossVectors(sag, elbowPole).dot(along), sag.dot(elbowPole))))
+  fore.quaternion.setFromAxisAngle(bendAxis, bend)
+}
+
+// Put the grip of a hand on a world point, turned to `turn` (world). The forearm takes most of any roll,
+// as it does in a real arm, and the wrist bends no further than a wrist can.
+export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion) {
+  const fore = bones[`elbow${side}`], palm = bones[`hand${side}`], grip = holdOf(side)
+  want.copy(turn)
+  for (let pass = 0; pass < 4; pass++) {
+    wrist.copy(grip).applyQuaternion(want).negate().add(at)
+    twoBone(bones, side, wrist)
+    fore.updateWorldMatrix(true, false)
+    local.copy(fore.getWorldQuaternion(got)).invert().multiply(want)
+    if (local.w < 0) local.set(-local.x, -local.y, -local.z, -local.w)
+    let angle = 2 * Math.atan2(local.y, local.w)
+    angle = T.MathUtils.clamp(angle, -2, 2)
+    roll.setFromAxisAngle(up, angle)
+    swung.copy(local).multiply(level.copy(roll).invert())
+    const bent = still.identity().angleTo(swung)
+    if (bent > 1.05) swung.slerp(still, 1 - 1.05 / bent)
+    fore.quaternion.multiply(roll.setFromAxisAngle(up, angle * .75))
+    palm.quaternion.setFromAxisAngle(up, angle * .25).premultiply(swung)
+    fore.updateWorldMatrix(false, true)
+    want.copy(palm.getWorldQuaternion(got))
+  }
+}
+
 const upper = new T.Vector3(), fore = new T.Vector3(), hinge = new T.Vector3(), back = new T.Vector3()
-const frame = new T.Matrix4(), want = new T.Quaternion(), flex = new T.Quaternion(), body = new T.Quaternion()
-const across = new T.Vector3(1, 0, 0)
+const frame = new T.Matrix4(), target = new T.Quaternion(), flex = new T.Quaternion(), body = new T.Quaternion()
 
 // Blend an arm towards the directions of a generated upper arm and forearm, given in the model's space.
 export function swing(model: T.Object3D, bones: Bones, side: Side, row: number[], at: number, weight: number) {
   const arm = bones[`arm${side}`], elbow = bones[`elbow${side}`]
   arm.parent!.updateWorldMatrix(true, false)
-  arm.parent!.getWorldQuaternion(body).invert().multiply(model.getWorldQuaternion(want))
+  arm.parent!.getWorldQuaternion(body).invert().multiply(model.getWorldQuaternion(target))
   upper.fromArray(row, at).normalize().applyQuaternion(body)
   fore.fromArray(row, at + 3).normalize().applyQuaternion(body)
   // The elbow hinge lies square to both bones. A straight arm leans on the body's own side-to-side axis.
-  hinge.crossVectors(upper, fore).addScaledVector(across, .12).projectOnPlane(upper).normalize()
+  hinge.crossVectors(upper, fore).addScaledVector(bendAxis, .12).projectOnPlane(upper).normalize()
   upper.negate()
-  want.setFromRotationMatrix(frame.makeBasis(hinge, upper, back.crossVectors(hinge, upper)))
-  arm.quaternion.slerp(want, weight)
-  elbow.quaternion.slerp(flex.setFromAxisAngle(across, Math.acos(T.MathUtils.clamp(-upper.dot(fore), -1, 1))), weight)
+  target.setFromRotationMatrix(frame.makeBasis(hinge, upper, back.crossVectors(hinge, upper)))
+  arm.quaternion.slerp(target, weight)
+  elbow.quaternion.slerp(flex.setFromAxisAngle(bendAxis, Math.acos(T.MathUtils.clamp(-upper.dot(fore), -1, 1))), weight)
+  bones[`hand${side}`].quaternion.slerp(still.identity(), weight)
 }
 
 export const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * c * (c * (c * 6 - 15) + 10) }
 
-// Where a hand is to be, worked out when it is needed so it follows the prop or head it is on.
+// Where a hand is to be and how it is turned, worked out when needed so it follows the prop or head it is on.
 export type Spot = () => T.Vector3
+export type Turn = () => T.Quaternion
 export type Tool = 'comb' | 'scissors' | 'spray' | 'curler' | 'broom' | 'tea' | null
 export type Pose = {
-  R: Spot, L: Spot, lean: number, turn: number, nod: number, look: number, crouch: number,
+  R: Spot, L: Spot, turnR: Turn, turnL: Turn, lean: number, turn: number, nod: number, look: number, crouch: number,
   gripR: number, gripL: number,
-  // Wrists (below zero droops), hips to one side (metres), head tilt, and the face.
-  wristR: number, wristL: number, hip: number, tilt: number, smile: number, brows: number, gasp: number,
+  // Hips to one side (metres), head tilt, and the face.
+  hip: number, tilt: number, smile: number, brows: number, gasp: number,
 }
 export type Key = [number, Partial<Pose> & { holdR?: Tool, holdL?: Tool }]
 
-const numbers = ['lean', 'turn', 'nod', 'look', 'crouch', 'gripR', 'gripL', 'wristR', 'wristL', 'hip', 'tilt', 'smile', 'brows', 'gasp'] as const
+const numbers = ['lean', 'turn', 'nod', 'look', 'crouch', 'gripR', 'gripL', 'hip', 'tilt', 'smile', 'brows', 'gasp'] as const
 
-// Ease from one key to the next. A key only names what it changes.
+// Ease between two hand places. A long move arcs up a little, as a free hand does.
+export function between(a: Pose, b: Pose, s: number): Pose {
+  const out = { ...b }
+  for (const n of numbers) out[n] = a[n] + (b[n] - a[n]) * s
+  for (const side of ['R', 'L'] as const) {
+    out[side] = () => {
+      const from = a[side]().clone(), to = b[side](), far = from.distanceTo(to)
+      return from.lerp(to, s).setY(from.y + Math.min(.05, far * .12) * Math.sin(Math.PI * s))
+    }
+    out[`turn${side}`] = () => a[`turn${side}`]().slerp(b[`turn${side}`](), s)
+  }
+  return out
+}
+
+// Ease from one key to the next. A key only names what it changes. The trunk leads the hands a little.
 export function keyed(keys: Key[], rest: Pose) {
   const full: [number, Pose][] = []
   let last = rest
   for (const [at, change] of keys) full.push([at, last = { ...last, ...change }])
-  const from = new T.Vector3()
-  return (t: number): Pose => {
+  const at = (t: number): Pose => {
     let i = 0
     while (i < full.length - 2 && t >= full[i + 1][0]) i++
     const [t0, a] = full[i], [t1, b] = full[i + 1]
-    const s = ease((t - t0) / (t1 - t0))
-    const out = { ...b }
-    for (const n of numbers) out[n] = a[n] + (b[n] - a[n]) * s
-    for (const side of ['R', 'L'] as const) out[side] = () => from.copy(a[side]()).lerp(b[side](), s).clone()
-    return out
+    return between(a, b, ease((t - t0) / (t1 - t0)))
+  }
+  const end = full[full.length - 1][0]
+  return (t: number): Pose => {
+    const pose = at(t), lead = at(Math.min(end, t + .16 * ease(t / .5)))
+    pose.lean = lead.lean
+    pose.turn = lead.turn
+    return pose
   }
 }
