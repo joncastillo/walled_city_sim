@@ -8,13 +8,13 @@ export function jerryWear(can: T.Group) {
   const enamel = canvasMap(256, 256, c => {
     c.fillStyle = '#a82a1c'
     c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 700; i++) {
-      c.fillStyle = r() < .6 ? '#3a0e0830' : '#ff8a6a22'
-      c.beginPath(); c.arc(r() * 256, r() * 256, 1 + r() ** 2 * 16, 0, 7); c.fill()
+    for (let i = 0; i < 70; i++) {
+      c.fillStyle = r() < .6 ? '#3a0e0820' : '#ff8a6a14'
+      c.beginPath(); c.arc(r() * 256, r() * 256, 4 + r() ** 2 * 30, 0, 7); c.fill()
     }
     // Chips down to primer and rust, thickest along the foot.
-    for (let i = 0; i < 190; i++) {
-      const x = r() * 256, y = i % 2 ? 256 - r() ** 2 * 90 : r() * 256, s = 1 + r() ** 3 * 8
+    for (let i = 0; i < 55; i++) {
+      const x = r() * 256, y = i % 4 ? 256 - r() ** 2 * 60 : r() * 256, s = 1 + r() ** 3 * 8
       c.fillStyle = '#c9b7a0aa'; c.fillRect(x - 1, y - 1, s + 2, s + 2)
       c.fillStyle = r() < .7 ? '#5a2a10' : '#2a1a12'; c.fillRect(x, y, s, s)
     }
@@ -24,7 +24,7 @@ export function jerryWear(can: T.Group) {
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + r() * 40 - 20, y + r() * 16 - 8); c.stroke()
     }
   })
-  const red = new T.MeshStandardMaterial({ map: enamel, roughness: .42, metalness: .25 })
+  const red = new T.MeshStandardMaterial({ map: enamel, roughness: .3, metalness: .2 })
   can.traverse(o => {
     const m = o as T.Mesh
     if (!m.isMesh) return
