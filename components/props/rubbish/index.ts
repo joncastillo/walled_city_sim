@@ -180,7 +180,16 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
   },
   plank(g, r) {
     const length = .45 + r() * .55, tone = pick(['#6c5034', '#87704f', '#4c3b2a'], r)
-    box(g, [0, .012, 0], [length, .018, .06 + r() * .04], tone)
+    const wide = .06 + r() * .04
+    box(g, [0, .012, 0], [length, .018, wide], tone)
+    // Grain along the top, a band of old paint and split ends.
+    for (let i = 0; i < 5; i++) box(g, [(r() - .5) * length * .3, .0214, (r() - .5) * wide * .8], [length * (.35 + r() * .5), .0006, .0025], '#2f2115')
+    box(g, [length * (r() - .5) * .5, .0218, 0], [.07 + r() * .08, .0006, wide * .96], pick(['#5d7a6a', '#8a3a2c', '#b9ad92'], r))
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const long = .012 + r() * .035
+      box(g, [s * (length / 2 + long / 2 - .002), .006 + r() * .012, (i / 3 - .5) * wide * .85], [long, .005 + r() * .005, wide * .16], '#a88a5e')
+    }
+    contact(g, length * 1.18, wide * 2.4)
     rod(g, [length * .3, .012, 0], [length * .32, .055, .01], .003, '#6a5a4a', 5)
   },
   bundle(g, r) {
