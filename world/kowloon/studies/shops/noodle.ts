@@ -16,6 +16,7 @@ import { trayRack } from './noodle-parts/trays'
 import { parcel } from './noodle-parts/parcel'
 import { storeTin } from './noodle-parts/tin'
 import { benchFrame } from './noodle-parts/bench'
+import { benchKit } from './noodle-parts/bench-kit'
 import { doughSheet } from './noodle-parts/dough-sheet'
 import { carton } from '../../../../components/props/carton'
 import { kettle } from '../../../../components/props/kettle'
@@ -443,6 +444,7 @@ export function noodleWorks(): Shop {
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, [tx + x * (tw / 2 - .05), .42, tz + z * (td / 2 - .05)], [.07, .84, .07], iron)
   benchFrame(g, tx, tz, tw, td, .82, wood, iron)
   box(g, [tx, .3, tz], [tw - .12, .035, td - .12], wood)
+  benchKit(g, tx, tz, .877, .318, plaster('#bd9660', 77, .5))
   said('shop-noodle-bench')
   said('shop-noodle-heap')
   box(g, [tx - tw / 2 - .005, .79, tz], [.03, .11, td], iron)
