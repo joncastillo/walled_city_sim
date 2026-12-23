@@ -1,3 +1,4 @@
+import { surround } from './surround'
 import { reflectBathroom } from './basin-mirror'
 import { towel } from './towel'
 import railMap from './rail-metal.webp'
@@ -77,7 +78,7 @@ function oldGlass() {
 export function washStand(g: T.Group, wall: number, y: number, z: number, bay: number) {
   const trim = ['#5c776e', '#6d3929', '#c2ac78'][bay]
   const mid = y + 1.57
-  soft(g, 'Mirror surround', [wall - .016, mid, z], [.032, .466, .375], .012, trim)
+  surround(g, wall, mid, z, trim)
   const mirror = new T.Mesh(new T.PlaneGeometry(.337, .425), oldGlass())
   mirror.rotation.y = -Math.PI / 2
   mirror.position.set(wall - .0325, mid, z)
