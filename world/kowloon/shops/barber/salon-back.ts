@@ -5,7 +5,7 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { topLoader } from '../../../../components/household/top-loader'
-import { sink } from '../../../../components/household/flat-furniture'
+import { washBasin } from '../../../../components/household/wash-basin'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { washBucket } from '../../interiors/washroom'
 import { bucketAndScoop, shower } from '../../../../components/plumbing/wet-kit'
@@ -77,7 +77,7 @@ export function salonBack(g: T.Group, x: number, z: number) {
 
   // The toilet and wash area: a sink, the washing machine, a bucket and a basket of used towels.
   about(g, 'shop-basin', () => {
-    const basin = sink()
+    const basin = washBasin()
     basin.rotation.y = Math.PI / 2
     basin.position.set(x + .19, 0, z + 2.93)
     g.add(basin)

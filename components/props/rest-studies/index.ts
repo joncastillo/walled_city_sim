@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { suspend } from '../../../engine/cloth'
 import { box, rod, wire, random, type XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
@@ -198,6 +199,7 @@ export function sagLine(span = 2) {
     const u = i < 9 ? .09 + i * .102 : [.345, .65, .755][i - 9], cloth = garment(cut, wide * 1.25, long * 1.42, fabric(color, 60 + i), i * 1.7)
     cloth.position.set((u - .5) * span, at(u) - .035, i < 9 ? .004 : .05)
     cloth.rotation.z = (at(u + .03) - at(u - .03)) / (.06 * span) * .35
+    suspend(cloth, wide, long, .02, .015)
     g.add(cloth)
     const x0 = (u - .5) * span, y0 = at(u)
     wire(g, [[x0 - wide * .36, y0 - .035, .03], [x0, y0 + .012, .012], [x0 + wide * .36, y0 - .035, .03], [x0 - wide * .36, y0 - .035, .03]], .0045, '#2a2722')
@@ -322,6 +324,8 @@ export function bambooWash() {
   const hang = (cut: Cut, x: number, wide: number, long: number, color: string, seed: number) => {
     const cloth = garment(cut, wide, long, fabric(color, seed), seed)
     cloth.position.set(x, .012, .1)
+    // The big sheet has its creases wired on, so it stays still.
+    if (cut !== 'towel') suspend(cloth, wide, long, .02, .015)
     g.add(cloth)
   }
   hang('shorts', .16, .25, .2, '#d6d0c0', 1)

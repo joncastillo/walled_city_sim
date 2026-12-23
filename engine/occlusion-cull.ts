@@ -56,8 +56,8 @@ const testVertex = 'precision highp float; precision highp sampler2D;\n' +
   // Two pixels wider all round, for edges that fall between the samples of a pixel.
   ' vec2 from=clamp((a*.5+.5)*screen-2.,vec2(0.),screen-1.), to=clamp((b*.5+.5)*screen+2.,vec2(0.),screen-1.);\n' +
   ' ivec2 i0=ivec2(from)/4, i1=ivec2(to)/4; int l=0;\n' +
-  ' for(int s=0;s<' + (levels - 1) + ';s++){ if(max(i1.x-i0.x,i1.y-i0.y)<4) break; i0/=4; i1/=4; l++; }\n' +
-  ' for(int y=0;y<4;y++){ if(i0.y+y>i1.y) break; for(int x=0;x<4;x++){ if(i0.x+x>i1.x) break;\n' +
+  ' for(int s=0;s<' + (levels - 1) + ';s++){ if(max(i1.x-i0.x,i1.y-i0.y)<16) break; i0/=4; i1/=4; l++; }\n' +
+  ' for(int y=0;y<16;y++){ if(i0.y+y>i1.y) break; for(int x=0;x<16;x++){ if(i0.x+x>i1.x) break;\n' +
   '  if(fetch(l,i0+ivec2(x,y))>=depth) return; } }\n' +
   ' gone=1.;\n' +
   '}'
@@ -75,7 +75,11 @@ type View = { scene: T.Scene, shape: T.BufferGeometry, index: T.BufferAttribute,
 
 export type Occlusion = ReturnType<typeof create>
 let active: Occlusion | null = null
-export function enableOcclusion(renderer: T.WebGLRenderer) { return active ??= create(renderer) }
+// Null where the graphics card cannot draw into the number pictures the test needs.
+export function enableOcclusion(renderer: T.WebGLRenderer) {
+  if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has('EXT_color_buffer_float')) return null
+  return active ??= create(renderer)
+}
 
 const solid = (m: T.Material) => m.visible && !m.transparent && m.opacity >= 1 && !m.alphaTest && !m.alphaToCoverage && m.depthWrite && m.depthTest && m.colorWrite
 

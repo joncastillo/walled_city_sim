@@ -1,14 +1,14 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, type XYZ } from '../../../engine/objects'
-import { aged } from '../../../materials/oxidation'
+import { glossEnamel } from '../../../materials/enamel'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // The flat drawing places a washer beneath the loft. The lid, dial layout
 // and finish are inferred. Keep every fitting inside the existing footprint.
 export function topLoader(g: T.Object3D) {
   g.clear()
-  const enamel = aged('#c3c6b4'), edge = aged('#78938a')
+  const enamel = glossEnamel('#d3d5c6'), edge = glossEnamel('#7f9c92')
   const gasket = new T.MeshStandardMaterial({color:'#303833', roughness:.78})
   const trim = new T.MeshStandardMaterial({color:'#ddd6b9', roughness:.37})
   const mould = (at: XYZ, size: XYZ, radius: number, material: T.Material) => {
@@ -43,8 +43,32 @@ export function topLoader(g: T.Object3D) {
     rod(g,[x,.927,-.144],[x,.927,-.108],.031,trim,20)
     box(g,[x,.927,-.107],[.006,.044,.006],gasket).rotation.z = x*6+.3
   }
-  for(const [y,r,mat] of [[.844,.19,gasket],[.852,.181,trim],[.86,.157,edge]] as const)
-    rod(g,[0,y-.003,.058],[0,y+.007,.058],r,mat,40)
+  // A clear lid in a painted rim, the steel drum and a twist of washing showing through it.
+  const steel = new T.MeshStandardMaterial({color:'#9aa09c', roughness:.32, metalness:.75})
+  rod(g,[0,.838,.058],[0,.845,.058],.19,gasket,40)
+  for (const [radius,thick,y,mat] of [[.172,.016,.858,trim],[.14,.007,.85,steel]] as const) {
+    const ring = new T.Mesh(new T.TorusGeometry(radius,thick,8,48), mat)
+    ring.rotation.x = Math.PI/2
+    ring.position.set(0,y,.058)
+    g.add(ring)
+  }
+  for (const [x,z,color] of [[-.045,.03,'#8fa4c0'],[.05,.085,'#c9c2b0'],[.01,.01,'#8a5348']] as const) {
+    // A soft crumpled lump, pressed flat under the lid.
+    const lump = new T.IcosahedronGeometry(.065,3), p = lump.attributes.position
+    for (let i=0;i<p.count;i++) {
+      const a = p.getX(i), b = p.getY(i), c = p.getZ(i), k = .8+.28*Math.sin(a*97+b*41)*Math.sin(c*83+a*29)+.12*Math.sin((a+c)*190)
+      p.setXYZ(i, a*k*1.25, b*k*.16, c*k*.85)
+    }
+    lump.computeVertexNormals()
+    const cloth = new T.Mesh(lump, new T.MeshStandardMaterial({color, roughness:1}))
+    cloth.rotation.y = x*40
+    cloth.position.set(x,.849,z)
+    g.add(cloth)
+  }
+  const glass = new T.Mesh(new T.CylinderGeometry(.16,.16,.006,48),
+    new T.MeshStandardMaterial({color:'#b9d0c8', roughness:.06, metalness:.15, transparent:true, opacity:.28, depthWrite:false}))
+  glass.position.set(0,.869,.058)
+  g.add(glass)
   mould([0,.874,.16],[.13,.025,.031],.009,trim)
   for(const side of [-1,1]) {
     mould([side*.275,.67,0],[.009,.05,.17],.004,edge)
