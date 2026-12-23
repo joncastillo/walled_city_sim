@@ -88,3 +88,4 @@ No database login: every line below still needs its score, note and image record
 | shop-cycle-shutter | 78.0% | No change: ribbed shutter, drum and guides read well |
 | shop-price-480 | 76.0% | No change: price card hangs from the handlebar |
 | shop-price-560 | 76.0% | No change: price card hangs from the handlebar |
+| shop-kam-kee | 75.0% | Lifted the black bake and dark walls so the shop reads; still a dim room |
