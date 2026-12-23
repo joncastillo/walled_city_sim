@@ -343,7 +343,7 @@ function shutter(o: T.Group) {
 // The folding gate and the post with its drain pipe, side by side as in the photo.
 function metalGate(o: T.Group) {
   const post = new T.Group()
-  const leaves = new T.Group(); leaves.position.x = -.34; leaves.scale.z = .5; post.add(leaves)
+  const leaves = new T.Group(); leaves.position.x = -.34; post.add(leaves)
   foldingGate(leaves, { width: .4, height: 2.24, leaves: 4, seed: 19, band: true })
   gatePost(post, { height: 2.3, wall: .48 })
   // The steel of the leaves is painted pale, and whiter where it has been rubbed.
@@ -367,6 +367,7 @@ function metalGate(o: T.Group) {
   post.scale.z = .5
   post.position.set(-.08, 0, .07)
   o.add(post)
+  gateIronwork(o)
   // The hose cables are too dark to read against this wall.
   post.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshPhysicalMaterial
@@ -375,6 +376,51 @@ function metalGate(o: T.Group) {
     lit.color.set('#16121a')
     mesh.material = lit
   })
+}
+
+// What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain through the leaves,
+// iron saddles over the hoses, and rust bled down from the fixings.
+function gateIronwork(o: T.Group) {
+  const r = random(431)
+  const iron = new T.MeshStandardMaterial({ color: '#5a564e', roughness: .45, metalness: .6 })
+  const rust = new T.MeshStandardMaterial({ color: '#7a4a2e', roughness: .75, metalness: .25 })
+  const steel = new T.MeshStandardMaterial({ color: '#b4b6b4', roughness: .3, metalness: .75 })
+  const brass = new T.MeshStandardMaterial({ color: '#b8904a', roughness: .35, metalness: .7 })
+  const lintel = wornSill(.86, .13, .17, 29, stoneFinish('#8f887a', .85))
+  lintel.position.set(-.38, 2.36, .06)
+  o.add(lintel)
+  box(o, [-.4, 2.305, .11], [.66, .1, .07], iron)
+  rod(o, [-.73, 2.255, .145], [-.07, 2.255, .145], .012, rust)
+  for (let x = -.69; x < -.08; x += .115) {
+    rod(o, [x, 2.32, .145], [x, 2.32, .154], .009, steel, 8)
+    box(o, [x + (r() - .5) * .02, 2.3 - .04 * r(), .1462], [.005, .03 + r() * .05, .001], rust)
+  }
+  // A heavy chain is looped twice through the leaves and closed with a padlock.
+  const link = new T.TorusGeometry(.017, .0048, 6, 12)
+  link.scale(1.35, 1, 1)
+  const chain = new T.CatmullRomCurve3([[-.55, 1.13, .11], [-.47, 1.05, .14], [-.38, 1.01, .15], [-.29, 1.06, .14], [-.23, 1.14, .11]].map(v => new T.Vector3(...v)))
+  for (let i = 0; i <= 17; i++) {
+    const m = new T.Mesh(link, i % 5 ? steel : rust), tangent = chain.getTangent(i / 17)
+    m.position.copy(chain.getPoint(i / 17))
+    m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), tangent)
+    m.rotateX(i % 2 ? Math.PI / 2 : 0)
+    o.add(m)
+  }
+  const shackle = new T.Mesh(new T.TorusGeometry(.026, .007, 8, 16, Math.PI), steel)
+  shackle.position.set(-.38, .965, .157)
+  o.add(shackle)
+  box(o, [-.38, .925, .157], [.072, .08, .03], brass)
+  box(o, [-.38, .925, .1735], [.008, .024, .002], '#1c160e')
+  // Two flat saddles strap the hoses to the wall, each with a screw at either end.
+  for (const [y, from, to, z] of [[1.55, .26, .66, .09], [.8, .17, .54, .14]]) {
+    box(o, [(from + to) / 2, y, z], [to - from, .032, .012], iron)
+    for (const x of [from + .025, to - .025]) {
+      box(o, [x, y, z / 2], [.02, .032, z], iron)
+      rod(o, [x, y, z + .006], [x, y, z + .014], .01, steel, 8)
+    }
+    box(o, [from + .02, y - .09, .008], [.007, .15, .001], rust)
+  }
+  footShade(o, 1.5, -.05, .012, .34, .04)
 }
 
 function ironFrames(o: T.Group) {
