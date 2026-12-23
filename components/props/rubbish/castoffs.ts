@@ -77,6 +77,16 @@ export function shoe(g: T.Object3D, tone: string, r: Rand) {
     wire(g, [[x, y - .012, -.02], [x + .006, y, 0], [x, y - .012, .02]], .0019, '#b8b09a')
   }
   wire(g, [[.006, .074, 0], [-.01, .06, .045], [.02, .008, .07 + r() * .03]], .0019, '#b8b09a')
+  // A rubbed toe cap, a heel stay and the stitched welt that joins upper to sole.
+  const cap = add(g, new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), finish('#8d8676', .7))
+  cap.scale.set(.028, .03, .036)
+  cap.position.set(.096, .019, 0)
+  add(g, new T.BoxGeometry(.006, .045, .022), finish('#6b5a44', .85)).position.set(-.118, .046, 0)
+  for (let i = 0; i < 22; i++) for (const s of [-1, 1]) {
+    const x = -.095 + i * .0085
+    add(g, new T.BoxGeometry(.004, .0016, .0016), finish('#c4bba4', .9)).position.set(x, .0215, s * (.0395 + .006 * Math.max(0, x * 9)))
+  }
+  contact(g, .34, .15)
 }
 
 // A foam meal box left gaping, with rice stuck in the bottom and a pair of chopsticks.
