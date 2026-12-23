@@ -285,6 +285,8 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
   carpet.rotation.x = -Math.PI / 2
   carpet.position.set(depth * .78, .006, 0)
   g.add(carpet)
+  // Damp dark seam where the heap meets the wall.
+  contact(g, depth * .9, length * 1.25, .009).position.x = .1
   // Where something lands: higher near the wall and the middle of the heap.
   const settle = (thing: T.Object3D, out = 1) => {
     const far = random() * out, along = spread()
