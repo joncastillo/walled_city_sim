@@ -21,7 +21,7 @@ export function estateBlock(g: T.Group, x: number, z: number, w: number, levels:
   box(g, [x, height + .18, z + .22], [w + .26, .36, 4.1], '#828679')
   // Party walls stand proud between flats, and a slab edge runs under each floor.
   for (let j = 0; j <= BAYS; j++) box(g, [x - w / 2 + j * bay, height / 2, front + .09], [.13, height - .02, .18], '#aaa591')
-  for (let level = 1; level < levels; level++) box(g, [x, level * STOREY, front + .12], [w, .15, .25], '#97988a')
+  for (let level = 1; level < levels; level++) box(g, [x, level * STOREY, front + .12], [w - .02, .15, .25], '#97988a')
   for (let level = 1; level < levels; level++) for (let j = 0; j < BAYS; j++) {
     const xx = x + (j + .5) * bay - w / 2, y = level * STOREY, pick = q()
     box(g, [xx, y + .72, front + .08], [bay * .76, .07, .16], '#a19d8c')
