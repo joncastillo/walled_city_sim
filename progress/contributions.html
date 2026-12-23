@@ -24,8 +24,22 @@
       <section id="signin" class="mt-6 max-w-[680px] rounded border border-line p-4" hidden></section>
 
       <div id="mine" hidden>
-        <section class="mt-6 rounded border border-line p-4">
+        <section id="settings" class="mt-6 rounded border border-line p-4">
           <div id="who" class="flex flex-wrap items-center gap-3"></div>
+          <h2 class="mt-4 border-t border-line pt-4 font-serif text-2xl">Your settings</h2>
+          <form id="profile" class="mt-2 flex flex-wrap items-center gap-2">
+            <label for="nick">Nickname</label>
+            <input id="nick" name="nick" maxlength="24" autocomplete="nickname" class="min-h-11 min-w-0 flex-1 basis-44 rounded border border-line bg-ink p-2 text-base sm:max-w-xs" />
+            <button class="ghost">Save nickname</button>
+            <p class="mt-0 w-full text-sm">Your nickname is the name others see: over your speech bubble in the game, in chat and beside your work. It is not the username you sign in with, and you can change it any time. Use 2 to 24 letters, digits, spaces or . _ - '. Leave it empty to show your username.</p>
+          </form>
+          <h3 class="mt-4 text-amber">Your picture</h3>
+          <div id="faces" class="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose a picture"></div>
+          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <label class="ghost inline-flex cursor-pointer items-center">Upload your own picture<input id="own-picture" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" /></label>
+            <span id="own-state" class="flex items-center gap-2 text-sm"></span>
+          </div>
+          <p class="text-sm">The picture shows beside your nickname in the game, when your computer takes a task, works on it and finishes it. Your own picture is cut to a small square. Others see it once the owner has checked it, and your chosen cartoon shows until then.</p>
           <div id="keep" class="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
             <button id="make-key" type="button" class="ghost">Make a script key</button>
             <input id="shown-key" readonly hidden aria-label="Your script key" class="min-h-11 rounded border border-line bg-ink p-2 font-mono text-sm min-w-0 flex-1" />
