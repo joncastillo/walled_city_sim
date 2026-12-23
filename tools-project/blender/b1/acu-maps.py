@@ -48,7 +48,9 @@ for y0, y1 in ((110, 540), (700, 1180)):
 edge = Image.new('L', door.size, 255)
 ImageDraw.Draw(edge).rectangle([26, 26, 485, 1253], fill=0)
 edge = edge.filter(ImageFilter.GaussianBlur(14))
-wear = ImageChops.multiply(edge, fractal(door.size, 36, 11).point(lambda v: 255 if v > 132 else 0))
+# Fine ragged noise in the edge of each chip and a soft ramp, so that up close it is paint and not square blocks.
+wear = Image.blend(fractal(door.size, 36, 11), noise(door.size, 3, 71), .18).point(lambda v: max(0, min(230, (v - 134) * 14)))
+wear = ImageChops.multiply(edge, wear.filter(ImageFilter.GaussianBlur(.9)))
 door.paste(Image.new('RGB', door.size, (150, 114, 78)), (0, 0), wear)
 hand = Image.new('L', door.size, 0)
 ImageDraw.Draw(hand).ellipse([370, 560, 520, 760], fill=150)
