@@ -45,6 +45,16 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     ring(g, r * .7, .009, wood, [mid.x, bounds.min.y + size.y * .3, mid.z])
     for (const a of [Math.PI / 4, -Math.PI / 4]) box(g, [r * 1.35, .018, .018], wood, [mid.x, bounds.min.y + size.y * .48, mid.z], [0, a, 0])
   },
+  screen(g) {
+    const cloth = skin('#c9c3ac', .9), brass = skin('#8d7538', .4, .75)
+    for (let i = 0; i < 3; i++) {
+      const x = -.44 + i * .44, z = [0, .06, 0][i], turn = [-.28, .28, -.28][i]
+      for (let k = -4; k <= 4; k++) add(g, new T.CylinderGeometry(.011, .015, 1.31, 6), cloth, [x + Math.cos(turn) * k * .044, 1.0, z - Math.sin(turn) * k * .044])
+      if (i) for (const y of [.45, 1.0, 1.55]) add(g, new T.CylinderGeometry(.011, .011, .07, 8), brass, [-.66 + i * .44, y, .03])
+    }
+    box(g, [.19, .46, .012], skin('#b8b4a6', .95), [.38, 1.48, .045], [0, -.28, .03])
+    box(g, [.19, .03, .004], skin('#8a2f28', .9), [.38, 1.3, .054], [0, -.28, .03])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
