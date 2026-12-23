@@ -19,10 +19,10 @@ export function provisionsKit(g: T.Group) {
   // A balance with two brass pans on chains.
   const scale = new T.Group()
   box(scale, [0, .008, 0], [.12, .016, .07], dark)
-  rod(scale, [0, .016, 0], [0, .27, 0], .008, brass, 10)
-  box(scale, [0, .27, 0], [.4, .008, .01], brass)
+  rod(scale, [0, .016, 0], [0, .38, 0], .008, brass, 10)
+  box(scale, [0, .38, 0], [.4, .008, .01], brass)
   for (const s of [-1, 1]) {
-    const x = s * .19, y = .27
+    const x = s * .19, y = .38
     wire(scale, [[x, y, 0], [x - .06, y - .14, .0], [x, y - .17, 0]], .0015, '#b08d3f')
     wire(scale, [[x, y, 0], [x + .06, y - .14, .0], [x, y - .17, 0]], .0015, '#b08d3f')
     const pan = new T.Mesh(new T.SphereGeometry(.085, 20, 8, 0, 6.3, 0, 1.0), brass)
@@ -31,8 +31,8 @@ export function provisionsKit(g: T.Group) {
     pan.position.set(x, y - .19, 0)
     scale.add(pan)
   }
-  box(scale, [.19, .095, 0], [.02, .03, .02], dark)
-  scale.position.set(3.48, top, 1.34)
+  box(scale, [.19, .2, 0], [.02, .03, .02], dark)
+  scale.position.set(3.5, top, 1.27)
   scale.rotation.y = .35
   room.add(scale)
 

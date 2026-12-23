@@ -209,3 +209,4 @@ No database login: every line below still needs its score, note and image record
 | nb-roll-shutters | 74.0% | faded red lucky strip pasted on the coil housing |
 | nb-rubbish-bags | 75.0% | bags tied off with a twisted neck and two loose ears |
 | nb-rubbish-bottles | 70.0% | ridged glass bottles with spilt dregs at the neck |
+| shop-balance | 76.0% | taller post and set back so the pans clear the candle and cashbox |
