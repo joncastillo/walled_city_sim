@@ -271,6 +271,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     wave(t, pose) {
       // A hand that talks with him, then shoulders that shake as he laughs.
       const say = ease((t - 3.3) / .4) * ease((4.9 - t) / .4)
+      // The comb hand marks the points of the story too, out of step with the other.
+      const beat = ease((t - .6) / .5) * ease((8.2 - t) / .6) * Math.max(0, Math.sin(t * 2.9)) ** 2
+      shake('R', pose, .02 * beat, .05 * beat, -.025 * beat)
+      rock('R', pose, .5 * beat)
+      pose.nod += .07 * Math.max(0, Math.sin(t * 3.7 + 1)) ** 4 * ease((t - 1) / .4) * ease((8 - t) / .4)
       shake('L', pose, 0, .022 * Math.sin((t - 3.3) * 7.5) * say, .012 * Math.sin((t - 3.3) * 5) * say)
       rock('L', pose, .35 * Math.sin((t - 3.3) * 7.5) * say)
       if (t > 5.8 && t < 7.4) pose.lean += .024 * Math.sin(t * 15) * Math.sin(Math.PI * (t - 5.8) / 1.6)
@@ -299,7 +304,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   walk('behind', 'bow')
   // The comb lifts a little hair at the nape and the scissors cut along it, from behind.
   const nape = (side: 'L' | 'R', az: number, el: number) => ({
-    at: scalp(az, el, side === 'L' ? .028 : .045),
+    at: scalp(az, el, side === 'L' ? .042 : .062),
     turn: turned(neck, side, v(side === 'L' ? .75 : -.75, .45, -.5), v(side === 'L' ? .2 : -.2, -.5, -.85)),
   })
   const cut = (az: number, el = -.45) => {
@@ -412,9 +417,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [1.85, { gripR: .95, gripL: .95 }], [3.6, { ...grips(carried), lean: -.04, nod: -.1 }]], ready)
   const carry: Pose = { ...ready, ...grips(carried) }
   walk('sweep', 'read')
-  // Head strokes from in front of him towards his left, then lift and set back.
+  // Head strokes from in front of him towards his left, then lift and set back. No two take the same time,
+  // and after the third he stops a moment to look at the pile.
+  const STROKES = [1.7, 1.5, 2.6, 1.6, 1.8, 2.2]
+  const strokeAt = (t: number) => {
+    let n = 0
+    while (t >= STROKES[n % STROKES.length]) t -= STROKES[n++ % STROKES.length]
+    return { n, u: Math.max(0, Math.min(1, n % STROKES.length === 2 ? (t - .8) / 1.8 : t / STROKES[n % STROKES.length])) }
+  }
   const stroke = (t: number): Broom => {
-    const each = 1.8, n = Math.floor(t / each), u = t / each - n
+    const { n, u } = strokeAt(t)
     const push = u < .62 ? ease(u / .62) : 1 - ease((u - .62) / .38)
     const lift = u < .62 ? 0 : .06 * Math.sin(Math.PI * (u - .62) / .38)
     const reach = [-.68, -.58, -.74, -.62, -.7][n % 5]
@@ -426,9 +438,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   beats.push({
     name: 'sweep', station: 'sweep', seconds: 12, client: 'read', holdR: [[0, 'broom']], holdL: [[0, null]], broom: sweeps,
     pose(t) {
-      const w = ease(t / 1.2) * ease((12 - t) / 1.2), u = (Math.max(0, t - 1.2) % 1.8) / 1.8
+      const w = ease(t / 1.2) * ease((12 - t) / 1.2), { n, u } = strokeAt(Math.max(0, t - 1.2))
+      const look = n % STROKES.length === 2 ? ease(1 - Math.abs(t - 4.8) / .8) : 0
       const side = u < .62 ? ease(u / .62) * 2 - 1 : 1 - ease((u - .62) / .38) * 2
-      return { ...carry, ...grips(() => sweeps(t)), hip: ready.hip - .07 * w * side, lean: -.04 - .26 * w, nod: -.1 - .3 * w,
+      return { ...carry, ...grips(() => sweeps(t)), hip: ready.hip - .07 * w * side, lean: -.04 - .26 * w + .14 * look, nod: -.1 - .3 * w - .12 * look,
         turn: w * .48 * side, look: 0, crouch: .045 * w }
     },
   })
@@ -516,6 +529,19 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       ankleL.copy(at(a - .11 * cos, sole, b + .11 * sin))
       ankleR.copy(at(a + .11 * cos, sole, b - .11 * sin))
     }
+    if (beat.name === 'sweep') {
+      // Twice he steps the left foot out after the cuttings and brings it back.
+      for (const from of [3.6, 7.4]) {
+        const out = ease((t - from) / .55) - ease((t - from - 2.2) / .55)
+        const lift = (s: number) => s > 0 && s < .55 ? Math.sin(Math.PI * s / .55) : 0
+        const up = lift(t - from) + lift(t - from - 2.2)
+        ankleL.x += -Math.sin(yaw) * .2 * out
+        ankleL.z += -Math.cos(yaw) * .2 * out
+        ankleL.y += .045 * up
+        a -= Math.sin(yaw) * .07 * out
+        b -= Math.cos(yaw) * .07 * out
+      }
+    }
     model.position.copy(at(a, 0, b))
     model.rotation.y = yaw
     model.updateMatrixWorld(true)
@@ -538,11 +564,13 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const quiet = low ? 0 : 1
     const breath = Math.sin(clock * 1.5) * quiet
     const step = stride * (.009 - .026 * Math.min(1, Math.abs(left - right) / .42))
-    bones.hips.position.set(pose.hip, hipHeight + bob + step - pose.crouch, -.16 * Math.min(0, pose.lean))
+    // Weight goes over the standing foot in a walk, and drifts from one leg to the other while he stands.
+    const sway = clip ? stride * (ankleL.y - ankleR.y) * .8 : .012 * Math.sin(clock * .83) * Math.sin(clock * .29 + 1) * quiet
+    bones.hips.position.set(pose.hip + sway, hipHeight + bob + step - pose.crouch, -.16 * Math.min(0, pose.lean))
     bones.hips.position.y -= sink
     // A twist is shared between hips and chest so the waist is not wrung.
     bones.hips.rotation.y = .35 * pose.turn
-    bones.torso.rotation.set(pose.lean + breath * .006, .65 * pose.turn, -1.3 * pose.hip + .012 * Math.sin(clock * .37) * quiet)
+    bones.torso.rotation.set(pose.lean + breath * .006, .65 * pose.turn, -1.3 * (pose.hip + sway) + .012 * Math.sin(clock * .37) * quiet)
     if (row && clip) {
       // The trunk's own motion from the walk, measured from the stance it starts in.
       const [lean, roll, chest, hips, tip] = row.slice(22).map((x, c) => (x - clip[0][22 + c]) * stride)
@@ -580,8 +608,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const toolR = pick(beat.holdR, t), toolL = pick(beat.holdL, t)
     broomNow = beat.broom ? beat.broom(t) : toolR === 'broom' ? carried() : null
     model.updateMatrixWorld(true)
-    hand(bones, 'R', clear(pose.R()), pose.turnR())
-    hand(bones, 'L', clear(pose.L()), pose.turnL())
+    // Elbows come out to clear the chest as the hands come up to her head, and stay in when they are low.
+    for (const side of ['R', 'L'] as const) {
+      const at = clear(pose[side]())
+      hand(bones, side, at, pose[`turn${side}`](), .3 + (broomNow ? 0 : .55 * ease((at.y - 1.08) / .24)))
+    }
     // Walking with a free hand or a small tool, the arms are MotionBricks'. A broom or bottle stays held.
     if (row && !carrying(beat)) {
       if (toolR !== 'spray') swing(model, bones, 'R', row, 16, stride)

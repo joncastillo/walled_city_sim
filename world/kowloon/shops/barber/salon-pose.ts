@@ -45,7 +45,7 @@ export const palmRound = (side: Side, fingers: T.Vector3, thumb: T.Vector3) =>
 const wrist = new T.Vector3(), bendAxis = new T.Vector3(1, 0, 0), along = new T.Vector3(), elbowPole = new T.Vector3(), sag = new T.Vector3(), missed = new T.Vector3()
 const got = new T.Quaternion(), local = new T.Quaternion(), roll = new T.Quaternion(), swung = new T.Quaternion(), still = new T.Quaternion()
 
-function twoBone(bones: Bones, side: Side, target: T.Vector3) {
+function twoBone(bones: Bones, side: Side, target: T.Vector3, flare: number) {
   const arm = bones[`arm${side}`], fore = bones[`elbow${side}`]
   const a = fore.position.length(), b = bones[`hand${side}`].position.length()
   arm.parent!.updateWorldMatrix(true, false)
@@ -57,19 +57,19 @@ function twoBone(bones: Bones, side: Side, target: T.Vector3) {
   arm.quaternion.setFromUnitVectors(end, along)
   // The elbow hangs below the hand, a little out and back.
   sag.copy(down).applyQuaternion(arm.quaternion).projectOnPlane(along).normalize()
-  elbowPole.set(side === 'L' ? -.35 : .35, -1, .3).projectOnPlane(along).normalize()
+  elbowPole.set(side === 'L' ? -flare : flare, -1, .05 + .3 * (1 - flare)).projectOnPlane(along).normalize()
   arm.quaternion.premultiply(twist.setFromAxisAngle(along, Math.atan2(axis.crossVectors(sag, elbowPole).dot(along), sag.dot(elbowPole))))
   fore.quaternion.setFromAxisAngle(bendAxis, bend)
 }
 
 // Put the grip of a hand on a world point, turned to `turn` (world). The forearm takes most of any roll,
 // as it does in a real arm, and the wrist bends no further than a wrist can.
-export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion) {
+export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion, flare = .85) {
   const fore = bones[`elbow${side}`], palm = bones[`hand${side}`], grip = holdOf(side)
   wrist.copy(grip).applyQuaternion(turn).negate().add(at)
   // Solve the arm, then move the wrist by whatever the grip still misses once the wrist has had its limit.
   for (let pass = 0; pass < 5; pass++) {
-    twoBone(bones, side, wrist)
+    twoBone(bones, side, wrist, flare)
     fore.updateWorldMatrix(true, false)
     local.copy(fore.getWorldQuaternion(got)).invert().multiply(turn)
     if (local.w < 0) local.set(-local.x, -local.y, -local.z, -local.w)
