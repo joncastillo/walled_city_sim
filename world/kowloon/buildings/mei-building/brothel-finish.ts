@@ -12,7 +12,7 @@ import { floorY } from './plan'
 export const shell2fParts = ['wall-north', 'wall-south', 'wall-west', 'wall-east', 'floor', 'ceiling', 'window-east',
   'window-south', 'corner-walls', 'corner-floor', 'corner-ceiling', 'corner-window', 'corner-door']
 
-type Look = {
+export type Look = {
   scan: ScanId, color: string,
   // The scan's mean linear brightness, so 'color' is what the surface averages, and how much of its contrast to keep.
   mean: number, contrast?: number, rough?: number, relief?: number,
@@ -52,17 +52,18 @@ Object.assign(looks, {
 
 const vec = (color: string) => `vec3(${new T.Color(color).toArray().map(v => v.toFixed(4)).join(',')})`
 
-function scanned(name: string, look: Look) {
+// The 3/F sewing workshop has the same shell, one floor up, in its own colours (sewing-finish.ts).
+export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint = 'vec3(1., .5, .55)') {
   const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, dado, render } = look
   // Walls show both sides of their lifted flakes.
   const m = new T.MeshStandardMaterial({ ...scan(look.scan), color: look.color, roughness: rough, side: name.endsWith('wall') ? T.DoubleSide : T.FrontSide,
     normalScale: new T.Vector2(relief, relief) })
-  m.name = 'sh2-' + name
+  m.name = key + '-' + name
   m.onBeforeCompile = shader => {
     shader.vertexShader = 'varying float roomHeight; varying vec2 roomPlan;\n' + shader.vertexShader.replace('#include <project_vertex>',
       `#include <project_vertex>
       vec4 roomPoint = modelMatrix * vec4(transformed, 1.);
-      roomHeight = roomPoint.y - ${floorY(2).toFixed(3)};
+      roomHeight = roomPoint.y - ${floorY(floor).toFixed(3)};
       roomPlan = roomPoint.xz;`)
     shader.fragmentShader = `varying float roomHeight; varying vec2 roomPlan;
       // How near the point is to where two faces of the brothel or the corner room meet, 0 to 1.
@@ -140,7 +141,7 @@ function scanned(name: string, look: Look) {
       .replace('#include <lights_fragment_maps>', reliefLight)
       // A little of the surface's own colour, rose in the brothel.
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .5, .55) * ${fill.toFixed(3)};`)
+        totalEmissiveRadiance += diffuseColor.rgb * ${tint} * ${fill.toFixed(3)};`)
       // The pits are bent into the light from the same field that colours them, about 4 mm deep. The slope is read
       // from the field itself, so it stays smooth up close.
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -161,7 +162,7 @@ function scanned(name: string, look: Look) {
           normal = normalize(normal - slope.x * east - slope.y * up);
         }`)
   }
-  m.customProgramCacheKey = () => 'sh2-' + name
+  m.customProgramCacheKey = () => key + floor + name
   return m
 }
 
@@ -192,7 +193,7 @@ function flowered() {
 }
 
 // Frosted panes: pressed ripples that catch the lamps, a dim uneven glow from outside, run marks and grime.
-function frosted() {
+export function frosted() {
   const m = new T.MeshStandardMaterial({ color: '#6f8580', roughness: .07, normalMap: scan(plaster).normalMap,
     normalScale: new T.Vector2(.9, .9) })
   m.onBeforeCompile = shader => {
