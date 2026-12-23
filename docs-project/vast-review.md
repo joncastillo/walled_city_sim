@@ -143,3 +143,19 @@ No database login: every line below still needs its score, note and image record
 | road-passage-riser | 76.0% | No change: riser with sockets, saddles and branches; seen mostly from far below |
 | road-passage-shutter | 79.0% | No change: slatted shutter in guides with drum box, handle and hasp |
 | road-passage-upper-walls | 77.0% | Flat pale floor-slab strips replaced with stained, damp, broken concrete edges |
+| road-passage-walls | 76.0% | Blocky salt squares on the damp line replaced with soft blooms and round grains at twice the resolution |
+| road-passage-windows | 74.0% | Square blocks of dirt replaced with round grime at twice the resolution; the broken-light patch now reads as taped cardboard |
+| road-pavement | 74.0% | No change: flagstones with joints, gum, spills and covers; reads pale and even in full day |
+| road-pipe-rack | 80.0% | No change: angle brackets, stays and U-clips carry the pipe runs |
+| road-railing | 80.0% | No change: bars, caps and feet read well; lamp bases now stand clear of it |
+| b1-2f-stair-rail | 80.0% | crown rubbed through to primer and dark steel, chips and hand grime; no close photo of this rail; DB record pending |
+| b1-2f-stair-soffit | 77.0% | uneven leak blooms with brown tide lines, black mould at the walls; DB record pending |
+| b1-2f-stair-treads | 76.0% | paler worn path, nosing arrises ground to aggregate, dust and dirt at ends; arris still straight in geometry; DB record pending |
+| b1-2f-stair-walls | 78.0% | rising damp follows the steps with a salt tide line and mould, blown plaster patches, shallow relief in light; left wall paint map still busy; DB record pending |
+| b1-2f-toilet-basin | 74.0% | enamel chips now pitted to black iron with a proud lip and rust bloom; a faint wedge in the bowl paint map remains; DB record pending |
+| b1-2f-toilet-bucket | 74.0% | moulded hoops, scuffed foot and lip, scratches, lime ring and grime; water still very clear; DB record pending |
+| b1-2f-toilet-bulb | 72.0% | glass now rounded with limb darkening, stem, lead wires and hot coil; no bloom round it; DB record pending |
+| b1-2f-toilet-ceiling | 70.0% | mould in corners and angles, leak patch with tide ring, limewash and relief; flat slab outline remains; DB record pending |
+| b1-2f-toilet-cistern | 80.0% | cast brackets added, scale at flush joints, rust bleeds and drip lines on the tank; DB record pending |
+| b1-2f-toilet-door | 72.0% | flaked to old green and timber, hand grime at the pull, scuffs and splashes at the foot; frame takes the same treatment; DB record pending |
+| b1-2f-toilet-drain | 80.0% | collar now shares the floor's picture and mapping, wet dish with rust ring; DB record pending |

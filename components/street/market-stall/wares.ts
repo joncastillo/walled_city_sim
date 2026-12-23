@@ -27,7 +27,7 @@ function card(g: T.Group, text: string, price: string, x: number, y: number, z: 
   sign.position.set(x, y, z)
   sign.rotation.set(-.12, 0, lean)
   rod(sign, [0, -.09, .004], [0, .05, .004], .003, '#a08750', 5)
-  const face = new T.Mesh(new T.PlaneGeometry(.105, .07), new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
+  const face = new T.Mesh(new T.PlaneGeometry(.132, .088), new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
   face.position.y = .055
   face.rotation.y = Math.PI
   sign.add(face)
@@ -54,7 +54,7 @@ export function produceTray(kind: Produce, name: string, price: string, seed: nu
     for (let i = 0; i < 20; i++) c.fillRect(r() * 256, r() * 256, 10 + r() * 30, 8 + r() * 30)
   }) })
   box(g, [0, .016, 0], [w - .03, .006, d - .03], news)
-  heap(g, kind, [0, .019, 0], [w - .045, d - .045], 2, r)
+  heap(g, kind, [0, .019, 0], [w - .045, d - .045], 3, r, kind === 'pear' || kind === 'potato' ? .74 : 1)
   card(g, name, price, (r() - .5) * .15, .12, .08, (r() - .5) * .14)
   return g
 }

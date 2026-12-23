@@ -80,6 +80,19 @@ def batten(f):
         uvs.append([(.02 + section[i][0], section[i][1] * 4) for i in order])
     o = common.mesh('lamp-tube-batten-tin', verts, faces, uvs, f['enamel'], False)
     o.parent = g
+    # The inside of the channel, catching the tube's light: it takes the tube's finish, at the dim foot of its picture,
+    # so it lights and darkens with the lamp.
+    inside = [(-.045, .0185), (-.034, .0612), (.034, .0612), (.045, .0185)]
+    for i, (a, b) in enumerate(zip(inside, inside[1:])):
+        lit = common.mesh('lamp-tube-batten-lit%d' % i, [(x, y, z) for x in (-.49, .49) for z, y in (a, b)], [(0, 1, 3, 2)],
+                          [[(0, .02 + .06 * i), (0, .08 + .06 * i), (2, .08 + .06 * i), (2, .02 + .06 * i)]], f['tube'], False)
+        lit.parent = g
+    # Rolled lips along both lower edges, and the pressed stiffening bead down the back.
+    for side in (-1, 1):
+        turned(g, 'lip%d' % (side + 1), [(0, -.502), (.0028, -.502), (.0028, .502), (0, .502)], f['enamel'], 'x', 8, (0, .0165, side * .047))
+        turned(g, 'bead%d' % (side + 1), [(0, -.47), (.0022, -.47), (.0022, .47), (0, .47)], f['enamel'], 'x', 8, (0, .0655, side * .019))
+    # The cord grip where the lead comes in, on the back.
+    turned(g, 'gland', [(0, 0), (.009, 0), (.009, .006), (.006, .012), (0, .012)], f['flex'], 'y', 12, (.34, .064, 0))
     # The starter canister stands out of one side.
     turned(g, 'starter', [(0, 0), (.0105, 0), (.0105, .022), (.009, .025), (0, .025)], f['white'], 'y', 16, (.22, .06, 0))
     # The screws that hold the gear cover, on both sloping sides.

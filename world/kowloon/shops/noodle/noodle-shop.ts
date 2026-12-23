@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { noodleWorks } from '../../studies/shops/noodle'
-import { box, rod } from '../../../../engine/objects'
+import { box } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { noodleTray } from '../shared/stock'
+import { hangTray } from './tray-cords'
 import { noodleBay, repairShift, workshop } from '../shared/workshop-plan'
 
 // The noodle workshop study set into the lane, its open front at workshop.front and its room running east, and the
@@ -74,7 +75,7 @@ export function noodleShop(g: T.Group, scene: T.Scene, low: boolean) {
   noodleTray(tray)
   tray.position.set(-.46, .415, .1)
   // The tray hangs over the desk on four wires.
-  for (const x of [-.31, .31]) for (const z of [-.22, .22]) rod(tray.children[0], [x, .03, z], [x, 1.7, z], .004, '#4a4038', 6)
+  hangTray(tray.children[0])
   scene.add(tag(tray, 'shop-noodle-nests'))
 
   // The repair stall: ceiling, back and north walls, and the upper strip above the workshop's lower side wall.

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { paintedMap } from '../../../materials/painted'
 
 const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 60, specular: '#555555' })
 let striped: T.Material | undefined
@@ -89,60 +90,18 @@ export function lollipops(seed = 1) {
   return g
 }
 
-const covers: [string, string, string, string][] = [['\u{98db}\u{4fe0}', '#d9a52c', '#b3231b', '#1d3c73'], ['\u{6b66}\u{9928}', '#b8322a', '#f0d27a', '#1b1512'], ['\u{795e}\u{63a2}', '#2d6b86', '#f2dc9b', '#a82a20'], ['\u{5c0f}\u{9f8d}', '#4b7d3e', '#f4e3b0', '#8c1f1a']]
 let comicLooks: T.Material[] | undefined
 
 // Comic books pegged on a string along X, covers towards +Z.
 export function comicLine(length: number, seed = 1) {
   const g = new T.Group(), r = random(seed * 61 + 5)
-  comicLooks ??= covers.map(([name, ground, ink, figure], at) => new T.MeshLambertMaterial({ map: canvasMap(192, 256, c => {
-    const s = random(at * 19 + 3)
-    c.fillStyle = ground
-    c.fillRect(0, 0, 192, 256)
-    c.fillStyle = ink
-    for (let i = 0; i < 18; i++) {
-      c.beginPath()
-      c.moveTo(96, 160)
-      c.arc(96, 160, 210, i * Math.PI / 9, (i + .42) * Math.PI / 9)
-      c.globalAlpha = .4
-      c.fill()
-    }
-    c.globalAlpha = 1
-    // A leaping fighter in flat colour.
-    c.fillStyle = figure
-    c.strokeStyle = figure
-    c.lineCap = 'round'
-    c.lineWidth = 24
-    c.beginPath()
-    c.moveTo(96, 128); c.lineTo(88, 176); c.lineTo(46 + s() * 20, 214)
-    c.moveTo(88, 176); c.lineTo(140, 190); c.lineTo(168, 164 + s() * 30)
-    c.stroke()
-    c.lineWidth = 15
-    c.beginPath()
-    c.moveTo(96, 134); c.lineTo(48, 122 + s() * 24); c.lineTo(26, 94)
-    c.moveTo(96, 134); c.lineTo(150, 124)
-    c.stroke()
-    c.fillStyle = '#e3b184'
-    c.beginPath()
-    c.arc(100, 102, 19, 0, 7)
-    c.fill()
-    c.fillStyle = '#17110e'
-    c.beginPath()
-    c.arc(100, 95, 20, Math.PI, 0)
-    c.fill()
-    c.textAlign = 'center'
-    c.font = '900 64px "Microsoft JhengHei",sans-serif'
-    c.lineWidth = 8
-    c.strokeStyle = '#17110e'
-    c.strokeText(name, 96, 64)
-    c.fillStyle = ink
-    c.fillText(name, 96, 64)
-  }) }))
+  // Covers painted with P-H3-Image.
+  comicLooks ??= (['comic1', 'comic2', 'comic3'] as const).map(name => new T.MeshLambertMaterial({ map: paintedMap(name, 'color') }))
   wire(g, [[0, 0, 0], [length / 2, -.018, .006], [length, 0, 0]], .0014, '#a89a78')
   const n = Math.floor(length / .145)
   for (let i = 0; i < n; i++) {
     const x = (i + .5) * length / n, y = -.016 * Math.sin(Math.PI * x / length)
-    const book = box(g, [x, y - .094, .004 + (i % 2) * .006], [.13, .18, .005], comicLooks[Math.floor(r() * 4)])
+    const book = box(g, [x, y - .094, .004 + (i % 2) * .006], [.13, .18, .005], comicLooks[Math.floor(r() * 3)])
     book.rotation.z = (r() - .5) * .07
     box(g, [x, y - .004, .014], [.009, .042, .011], '#c9a46a')
   }

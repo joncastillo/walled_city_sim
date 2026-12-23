@@ -1,3 +1,4 @@
+import { dampStone } from './stone-damp'
 import { tag } from '../../../../engine/tag'
 import { hose } from '../../../../components/plumbing/rubber-hose'
 import { hoseSleeve } from '../../../../components/plumbing/hose-sleeve'
@@ -188,10 +189,13 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     stone.position.set(x,stone.userData.sink,rng()*.33-.18)
     stone.rotation.set((rng()-.5)*.3,rng()*6,(rng()-.5)*.3)
     g.add(stone)
+    // Three have rolled clear of the hoses, out where the splash reaches them.
+    if(i%3===0) stone.position.set(-1.72+i*.07,stone.userData.sink,-.34-i*.025)
+    dampStone(g,stone,radius,i+1)
     // Chips broken off lie round each lump.
     for(let k=0;k<3;k++){
       const chip=rubble(.012+.014*((i+k)%3)/2,i*5+k+20)
-      chip.position.set(x+(k-1)*radius*1.1,chip.userData.sink,stone.position.z+(k%2?1:-1)*radius)
+      chip.position.set(stone.position.x+(k-1)*radius*1.1,chip.userData.sink,stone.position.z+(k%2?1:-1)*radius)
       chip.rotation.y=i+k*2
       g.add(chip)
     }

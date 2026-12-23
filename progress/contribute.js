@@ -137,9 +137,15 @@ async function chat() {
     if (last === heard && $('messages').childElementCount) return
     heard = last
     $('messages').replaceChildren(...messages.map(item => {
-      const line = make('div', 'flex flex-wrap items-baseline gap-x-2')
-      line.append(face(item, 22), make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })),
-        make('span', 'w-full break-words text-muted sm:w-auto', item.text))
+      // One message: the picture, then a bubble with the nickname, the date and time, and the words.
+      const line = make('div', 'flex max-w-full items-start gap-2'), bubble = make('div', 'min-w-0 rounded-2xl rounded-tl-sm bg-panel px-3 py-2')
+      const head = make('div', 'flex flex-wrap items-baseline gap-x-2'), name = make('a', 'link text-sm font-semibold', item.shown || item.name)
+      name.href = '#' + encodeURIComponent(item.name)
+      head.append(name, make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })))
+      const sign = emblem(readLook(item.look).emblem)
+      if (sign) head.append(art(sign))
+      bubble.append(head, make('p', 'mt-1 break-words text-ivory', item.text))
+      line.append(portrait(item.pic, 34), bubble)
       return line
     }))
     if (!messages.length) $('messages').append(make('p', 'mt-0', 'Nobody has said anything yet.'))
@@ -243,13 +249,13 @@ call('info').then(({ give: set }) => {
 // How many agents work now, and what each last reported: what it is doing, whether that is done, and when.
 const time = at => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 call('working?2').then(({ agents, reports = [] }) => {
-  $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!' : count(agents) + ' AI agents are hard at work, building the Walled City!'
-  $('working').hidden = !(agents > 0)
-  $('doing').replaceChildren(...reports.slice(0, 8).map(item => {
+  $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!'
+    : agents > 0 ? count(agents) + ' AI agents are hard at work, building the Walled City!' : 'No agent is at work right now. This is what they did last.'
+  $('crew').hidden = !(agents > 0) && !reports.length
+  $('doing').replaceChildren(...reports.map(item => {
     const line = make('li', 'flex items-start gap-2' + (item.done ? '' : ' text-ivory'))
-    line.append(portrait(item.pic || item.source.toLowerCase(), 22), make('span', '', item.source.charAt(0).toUpperCase() + item.source.slice(1) +
+    line.append(portrait(item.pic || item.source.toLowerCase(), 28), make('span', '', item.source.charAt(0).toUpperCase() + item.source.slice(1) +
       (item.done ? ': I just finished ' + item.doing + '! (' + time(item.at) + ')' : ': I am working on ' + item.doing + '. (since ' + time(item.at) + ')')))
     return line
   }))
-  $('doing').hidden = !reports.length
 }).catch(() => {})

@@ -259,7 +259,7 @@ export function groundPieces(shell: T.Group) {
     if (!made) { grimed.set(o.material, made = o.material.clone()); made.color.multiply(new T.Color('#85807a')); made.roughness = Math.max(made.roughness, .55) }
     o.material = made
   }), piece)
-  for (const [i, [side, x, z]] of [[-1, .68, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -6.3], ].entries())
+  for (const [i, [side, x, z]] of [[-1, .68, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
 {
     const drift = ground.litterDrift(.34, 1.15, 48, 11 + i), r = random(400 + i)
     for (const scrap of drift.children) scrap.scale.setScalar(1.25)

@@ -5,6 +5,7 @@ import { exhaustFan } from '../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box, rod, wire, light } from '../../../engine/objects'
 import { homeY } from '../ground/kwong-ming/upper/plan'
+import { squatPanFitting } from '../../../components/plumbing/squat-pan'
 import { wallFinish } from '../../../materials/wall-finish'
 
 export function washroom(parent: T.Group, scene: T.Scene) {
@@ -48,24 +49,10 @@ export function washroom(parent: T.Group, scene: T.Scene) {
 
 export function squatPan(g: T.Group,x: number,z: number) {
   const said = sections(g)
-  const ceramic = '#cdc6ad'
-  const porcelain = new T.MeshLambertMaterial({ color: ceramic })
-  box(g, [x, 0.009, z], [.56, .018, .55], ceramic)
-  const rim = new T.Mesh(new T.TorusGeometry(0.158, 0.019, 10, 32), porcelain)
-  rim.position.set(x, 0.025, z)
-  rim.scale.set(1.28, 0.7, 1)
-  rim.rotation.x = -Math.PI / 2
-  g.add(rim)
-  const drain = new T.Mesh(new T.CircleGeometry(0.153, 32), new T.MeshLambertMaterial({ color: '#383a32' }))
-  drain.position.set(x, 0.019, z)
-  drain.rotation.x = -Math.PI / 2
-  drain.scale.set(1.27, 0.69, 1)
-  g.add(drain)
-  for (const dz of [-0.205, 0.205])
-    for (let i = -5; i <= 5; i++)
-      box(g, [x + i * 0.035, 0.022, z + dz], [0.014, 0.01, 0.101], '#8c856f')
+  const pan = squatPanFitting()
+  pan.position.set(x, 0, z)
+  g.add(pan)
   said('shop-squat-pan')
-
 }
 
 export function washBucket(g:T.Group,x:number,y:number,z:number) {

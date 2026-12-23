@@ -3,7 +3,7 @@ import * as T from 'three'
 import { textureURL } from '../../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { settle, shareMaterials } from './settle'
-import { worker } from '../../../../components/characters/worker'
+import { wahSingKeeper } from '../../../../components/characters/people/shopkeeper'
 import { loadCrowd } from '../../../../components/characters/people'
 import sundry from './original/sundry.glb?url'
 import dentist from './original/dentist.glb?url'
@@ -55,13 +55,15 @@ async function reprint(model: T.Group, kind: keyof typeof files) {
 // The Wah Sing keeper sits behind the counter over the accounts and looks up when someone comes in.
 function shopkeeper(room: T.Group) {
   loadCrowd().then(() => {
-    const keeper = worker(true, undefined, 'clerk'), root = room.parent!, at = new T.Vector3()
+    const keeper = wahSingKeeper(), root = room.parent!, at = new T.Vector3()
     keeper.model.position.set(-.3, 0, 2.68)
+    keeper.model.userData.live = true
     room.add(keeper.model)
     ;(root.userData.tickers ??= []).push((time: number, dt: number, eye: T.Vector3) => {
       keeper.model.visible = room.getWorldPosition(at).distanceToSquared(eye) < 100
       if (keeper.model.visible) keeper.update(time, dt, eye)
     })
+    keeper.update(0, 0, at.set(0, 100, 0))
   })
 }
 

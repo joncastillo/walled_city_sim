@@ -98,6 +98,15 @@ export function boardFrame(g: T.Group, width: number, height: number, { kind, se
       rod(g, [x, y, .046], [x, y, .052], .009, iron, 8)
     }
   }
+  // A strip of roofing tin nailed over the top edge to shed the drips from above, on two small stays.
+  const tin = aged(kind === 'enamel' ? '#77776c' : '#6c6256')
+  const hood = new T.Group()
+  hood.position.set(0, height / 2 + .1, .09)
+  hood.rotation.x = .34
+  box(hood, [0, 0, 0], [width + .13, .008, .2], tin)
+  for (let x = -width / 2 - .04; x <= width / 2 + .05; x += .076) rod(hood, [x, .006, -.1], [x, .006, .103 + r() * .012], .009, tin, 6)
+  g.add(hood)
+  for (const s of [-1, 1]) box(g, [s * (width / 2 + .045), height / 2 + .062, .05], [.014, .055, .1], iron)
   for (const s of [-1, 1]) {
     const x = s * width * (.32 + r() * .06)
     box(g, [x, height / 2 + .03, .05], [.028, .085, .006], iron)

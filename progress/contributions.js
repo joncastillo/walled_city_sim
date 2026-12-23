@@ -1,10 +1,11 @@
-// The signed-in person's own page: what they sent, pictures of the improvement, tokens by UTC day and the weekly budget.
+// The signed-in person's own page: what they sent, pictures of the improvement, and tokens by UTC day.
 // See docs-project/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
 import { FACES, portrait, square, stored } from './portrait.js'
 
-const say = text => { $('status').textContent = text }
+// Messages show at the top of the page, and inside the settings card while it is open.
+const say = text => { $('status').textContent = $('settings-status').textContent = text }
 const dollars = usd => 'US$' + Number(usd).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const STATES = { pending: ['Waiting for review', 'text-amber'], accepted: ['Accepted', 'text-ivory'], rejected: ['Not used', 'text-muted'] }
 const PERIODS = [['day', 'Today'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']]
@@ -23,22 +24,34 @@ function picture(label, value) {
 const CHECKED = { fixed: 'An AI agent checked this and sent a fix. The fix waits for review.', right: 'An AI agent checked this and found it right. The work is queued.',
   wrong: 'An AI agent checked this against the project sources and found it mistaken.', unsure: 'An AI agent could not tell. A person will look at it.' }
 
+// One line for each thing sent. A click opens it to show the details and pictures.
 function card(item) {
-  const box = make('article', 'rounded border border-line p-4'), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
+  const box = Object.assign(make('details', 'rounded border border-line'), { id: 'sent-' + item.id }), [state, tone] = STATES[item.state] || [item.state, 'text-muted']
   const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? ', faces anonymized' : ''),
     note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
+<<<<<<< HEAD
   const head = make('h3', 'flex flex-wrap items-baseline gap-x-3 text-amber', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'text-sm ' + tone, state))
   box.append(head)
   if (item.kind === 'token') box.append(make('p', 'mt-1 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
-  if (CHECKED[item.triage]) box.append(make('p', 'mt-1 text-sm text-muted', CHECKED[item.triage]))
   if (item.text) box.append(make('p', 'whitespace-pre-wrap break-words', item.text))
+=======
+  const head = make('summary', 'cursor-pointer px-4 py-3 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
+  head.append(make('span', 'ml-3 text-sm ' + tone, state))
+  if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' tokens'))
+  const body = make('div', 'border-t border-line p-4')
+  if (item.kind === 'token') body.append(make('p', 'mt-0 text-sm', count(item.tokens) + ' tokens with ' + item.model + (item.cost ? ', about ' + dollars(item.cost) + ' at list prices' : '')))
+  if (CHECKED[item.triage]) body.append(make('p', 'mt-0 text-sm text-muted', CHECKED[item.triage]))
+  if (item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
+>>>>>>> origin/main
   const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
   if (shots.length) {
     const grid = make('div', 'mt-3 grid gap-3 sm:grid-cols-3')
     grid.append(...shots.map(pair => picture(...pair)))
-    box.append(grid)
+    body.append(grid)
   }
+  if (!body.children.length) body.append(make('p', 'mt-0 text-sm text-muted', 'Nothing more to show.'))
+  box.append(head, body)
   return box
 }
 
@@ -68,26 +81,14 @@ function draw(data) {
     return tile
   }))
 
-  const form = $('budget').elements
-  form.kind.value = data.weekly_usd ? 'usd' : data.weekly_cap ? 'tokens' : 'none'
-  form.tokens.value = data.weekly_cap || ''
-  form.usd.value = data.weekly_usd || ''
-  $('spent').textContent = 'Used this week: ' + count(data.used_this_week) + ' tokens, about ' + dollars(data.usd_this_week) + ' at list prices. ' +
-    (data.weekly_usd ? 'Your budget is ' + dollars(data.weekly_usd) + ' a week.' : data.weekly_cap ? 'Your budget is ' + count(data.weekly_cap) + ' tokens a week.' : 'You set no limit.')
-
-  const suits = data.hardware.agents || 0, pick = $('agents').elements.agents
-  pick.replaceChildren(...[0, 1, 2, 3, 4, 5, 6, 8, 12, 16].map(n => Object.assign(make('option', '', n ? String(n) : 'Automatic' + (suits ? ' (' + suits + ' on your computer)' : '')), { value: n })))
-  if (![...pick.options].some(option => Number(option.value) === data.agents)) pick.append(Object.assign(make('option', '', String(data.agents)), { value: data.agents }))
-  pick.value = data.agents
-  $('suits').textContent = (suits ? 'The helper found that your computer suits ' + suits + (suits === 1 ? ' agent' : ' agents') + ' at once. ' : 'The helper works out what your computer suits the first time it runs. ') +
-    (data.agents > suits && suits ? 'You chose more than that, so the computer may slow down.' : '')
-
   $('days').replaceChildren()
   if (data.days.length) row($('days'), ['Day (UTC)', 'Tokens', 'Accepted', 'List price', 'Tasks'], 'th')
   for (const day of data.days) row($('days'), [day.day, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
   if (!data.days.length) row($('days'), ['No tokens yet. Start with the steps on the Ways to help page.'])
 
-  $('work').replaceChildren(...data.work.map(card))
+  // A line the person opened stays open when the page reads its data again.
+  const opened = new Set([...$('work').children].filter(box => box.open).map(box => box.id))
+  $('work').replaceChildren(...data.work.map(item => Object.assign(card(item), { open: opened.has('sent-' + item.id) })))
   if (!data.work.length) $('work').append(make('p', '', 'Nothing sent yet.'))
 
   const has = data.hardware
@@ -102,27 +103,16 @@ async function load() {
   $('signin').hidden = Boolean(data)
   $('mine').hidden = !data
   if (data) draw(data)
+  // A link that ends in #settings opens the card once.
+  if (data && location.hash === '#settings') {
+    history.replaceState(null, '', location.pathname)
+    $('settings').showModal()
+  }
   else if (!afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
 }
 
-$('budget').onsubmit = async event => {
-  event.preventDefault()
-  const form = event.target.elements, kind = form.kind.value, amount = Number(kind === 'usd' ? form.usd.value : form.tokens.value)
-  if (kind !== 'none' && !(amount > 0)) return say('Type an amount above zero, or choose No limit.')
-  try {
-    await post('cap', kind === 'usd' ? { weekly_usd: amount } : kind === 'tokens' ? { weekly_cap: amount } : {})
-    say('Budget saved.')
-    load()
-  } catch (error) { say(error.message) }
-}
-$('agents').onsubmit = async event => {
-  event.preventDefault()
-  try {
-    await post('agents', { agents: Number(event.target.elements.agents.value) })
-    say('Saved. The helper uses it the next time it starts.')
-    load()
-  } catch (error) { say(error.message) }
-}
+$('open-settings').onclick = () => { say(''); $('settings').showModal() }
+$('close-settings').onclick = () => $('settings').close()
 $('profile').onsubmit = async event => {
   event.preventDefault()
   try {

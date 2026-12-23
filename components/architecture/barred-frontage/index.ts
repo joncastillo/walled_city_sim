@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { roomGlow, wallShade } from '../opening-light'
+import { selfLight } from '../self-light'
 
 // A tiled frontage with a wide barred window, its name painted over it, pasted notices below and a narrow
 // panelled door (P48, left). It faces +z, stands on y = 0; the whole front is 2 m wide and centred on x = 0.
@@ -119,4 +120,6 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
   for (let k = 0; k < 6; k++) slab(cx - .125 + k * .05, 1.69, .004, .012, .2, .012, bead)
   for (const y of [1.595, 1.8]) slab(cx, y, .012, .36, .026, .04, flat('#6e6e5e'))
   for (const part of o.children.slice(first)) part.name = 'door'
+  // The compact front stands in deep shade: it carries a little light so it does not read as a hole.
+  if (compact) selfLight(o, .045)
 }

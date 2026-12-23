@@ -69,10 +69,7 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
     m.position.set(i % 4 ? left + r() * width : [left, split, width / 2][i % 3] + (r() - .5) * .04, i % 4 ? rail + .016 + r() * .006 : r() * mid, .035)
     o.add(m)
   }
-  const notice = paint(seed + 4, '#c9ae78', 320, 320, 1.1, c => {
-    c.fillStyle = '#3c3a30'; c.textAlign = 'center'; c.font = 'bold 27px "KaiTi", "DFKai-SB", serif'
-    ;['各住戶注意事項', '三樓以上住戶請勿', '亂拋垃圾入天井內', '以免渠道淤塞發臭', '電話三八六二四一', '違者自負一切責任', '樓宇管理委員會啟'].forEach((line, i) => c.fillText(line, 160, 42 + i * 42))
-  })
+  const notice = paint(seed + 4, '#c9ae78', 448, 320, 1.1, printNotice)
   const pasted = slab(left + width * .36, mid - .13, .042, width * .46, .235, .004, notice)
   pasted.rotation.z = -.015
   // Opt in: extra boxes would change the key of a baked room that already uses this window.
@@ -92,6 +89,49 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   const stone = paint(seed + 5, '#cfccbd', 256, 64)
   slab(0, -.035, .01, width + .1, .05, .05, stone)
   slab(left - .035, height / 2, .004, .04, height + .05, .035, stone)
+}
+
+// The house committee's printed notice: red heading and ruled border, brush lettering, the committee's red seal,
+// rain stains creeping down from the top and one corner torn away.
+function printNotice(c: CanvasRenderingContext2D) {
+  c.textAlign = 'center'
+  c.strokeStyle = '#8c2a1c'
+  c.lineWidth = 5
+  c.strokeRect(14, 12, 420, 296)
+  c.lineWidth = 1.5
+  c.strokeRect(22, 20, 404, 280)
+  c.fillStyle = '#8c2a1c'
+  c.font = 'bold 40px "KaiTi", "DFKai-SB", serif'
+  c.fillText('\u5404\u4f4f\u6236\u6ce8\u610f\u4e8b\u9805', 224, 58)
+  c.fillRect(40, 68, 368, 2.5)
+  c.fillStyle = '#28261e'
+  c.font = 'bold 31px "KaiTi", "DFKai-SB", serif'
+  ;['\u4e09\u6a13\u4ee5\u4e0a\u4f4f\u6236\u8acb\u52ff', '\u4e82\u62cb\u5783\u573e\u5165\u5929\u4e95\u5167', '\u4ee5\u514d\u6e20\u9053\u6de4\u585e\u767c\u81ed', '\u96fb\u8a71\u4e09\u516b\u516d\u4e8c\u56db\u4e00', '\u9055\u8005\u81ea\u8ca0\u4e00\u5207\u8cac\u4efb']
+    .forEach((line, i) => c.fillText(line, 224, 104 + i * 37))
+  c.font = 'bold 24px "KaiTi", "DFKai-SB", serif'
+  c.fillText('\u6a13\u5b87\u7ba1\u7406\u59d4\u54e1\u6703\u555f', 190, 290)
+  c.save()
+  c.translate(352, 268)
+  c.rotate(-.12)
+  c.strokeStyle = c.fillStyle = 'rgba(170,38,24,.78)'
+  c.lineWidth = 4
+  c.strokeRect(-27, -27, 54, 54)
+  c.font = 'bold 22px "KaiTi", serif'
+  for (const [i, ch] of [...'\u7ba1\u59d4\u4e4b\u5370'].entries()) c.fillText(ch, i < 2 ? 12 : -12, i % 2 ? 19 : -5)
+  c.restore()
+  for (const [x, len, wide] of [[64, 190, 30], [300, 120, 18], [398, 230, 24]]) {
+    const run = c.createLinearGradient(0, 0, 0, len)
+    run.addColorStop(0, 'rgba(92,58,24,.42)')
+    run.addColorStop(.85, 'rgba(92,58,24,.2)')
+    run.addColorStop(1, 'rgba(92,58,24,0)')
+    c.fillStyle = run
+    c.fillRect(x - wide / 2, 0, wide, len)
+  }
+  // Torn corner, showing the dark tin behind.
+  c.fillStyle = '#4d473a'
+  c.beginPath()
+  for (const [i, [x, y]] of [[448, 320], [448, 262], [437, 271], [431, 290], [414, 296], [405, 320]].entries()) i ? c.lineTo(x, y) : c.moveTo(x, y)
+  c.fill()
 }
 
 // The notice is pinned on a tin backing: a folded rim, a rusty screw at each corner and a rust run below each.

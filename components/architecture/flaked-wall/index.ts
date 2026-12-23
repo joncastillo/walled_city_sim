@@ -158,4 +158,14 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   for (const x of [-.44, -.3, -.165]) slab(x, .57, .022, .018, .27, .022, post)
   for (const y of [.442, .58, .7]) slab(-.3, y, .024, .295, .018, .024, post)
   slab(-.37, .64, .01, .115, .09, .004, mat('#4a4a46', .3))
+  // Tilted timber louvres behind the bars, a sheet-iron hood over the head and a sill that drips.
+  const slat = mat('#8b8272'), tin = mat('#6f5a48', .55)
+  for (let y = .465; y < .69; y += .038) {
+    slab(-.3, y, .018, .255, .026, .008, slat)
+    ;(o.children.at(-1) as T.Mesh).rotation.x = .65
+  }
+  slab(-.3, .735, .062, .34, .012, .11, tin)
+  ;(o.children.at(-1) as T.Mesh).rotation.x = .38
+  for (const x of [-.455, -.145]) slab(x, .7, .045, .012, .05, .07, tin)
+  slab(-.3, .425, .04, .32, .022, .06, pale)
 }

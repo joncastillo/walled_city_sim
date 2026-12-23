@@ -112,6 +112,9 @@ function pieces(root: T.Object3D, { pinned, breeze }: Fabric, limit: number) {
   root.updateWorldMatrix(true, true)
   type Island = { box: T.Box3, mesh: T.Mesh, ids: number[] }
   const islands: Island[] = [], v = new T.Vector3()
+  // Where a mesh's points lie before any motion: one copy for the whole mesh, shared by its parts and only
+  // read. A bead curtain is hundreds of parts, and a copy for each part held 186 MB on a phone (2026-12-24).
+  const restPlaces = new Map<T.BufferGeometry, Float32Array>()
   root.traverse(o => {
     if (!(o instanceof T.Mesh) || o instanceof T.SkinnedMesh || o instanceof T.InstancedMesh) return
     // Cloned props can share the original geometry.
@@ -162,7 +165,8 @@ function pieces(root: T.Object3D, { pinned, breeze }: Fabric, limit: number) {
     let mean = 0
     const parts: Part[] = members.map(m => {
       const geometry = m.mesh.geometry, p = geometry.getAttribute('position') as T.BufferAttribute
-      const rest = p.array.slice() as Float32Array
+      let rest = restPlaces.get(geometry)
+      if (!rest) restPlaces.set(geometry, rest = p.array.slice() as Float32Array)
       const u = new Float32Array(m.ids.length), n = new Float32Array(m.ids.length), d = new Float32Array(m.ids.length)
       m.ids.forEach((id, k) => {
         v.fromBufferAttribute(p, id).applyMatrix4(m.mesh.matrixWorld).sub(centre)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { person } from '../../../../components/characters/people'
+import { washerWoman } from '../../../../components/characters/people/washer'
 import { random } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { washOut } from './plan'
@@ -40,17 +40,11 @@ function casts() {
 }
 
 function washer() {
-  const { model, bones } = person('mum', { top: '#3f6f9f', bottom: '#35363d', rolled: true })
-  // The rig faces -z and bends forward with positive arm angles; turn it to face the street.
-  bones.torso.rotation.x = -.22
-  for (const side of ['L', 'R'] as const) {
-    bones[`arm${side}`].rotation.x = .75
-    bones[`elbow${side}`].rotation.x = .7
-  }
-  bones.head.rotation.x = -.2
-  model.position.set(16.28, 0, 5.5 + washOut)
-  model.rotation.y = Math.PI
-  return model
+  const woman = washerWoman()
+  woman.model.position.set(16.28, 0, 5.5 + washOut)
+  woman.model.rotation.y = Math.PI
+  woman.model.userData.live = true
+  return woman
 }
 
 // The pavement and the sunk washing trough, after P05: cracked raised concrete running out from the clinic's step,
@@ -82,6 +76,12 @@ function pavement() {
 export function laneClinic() {
   const g = new T.Group()
   g.add(tag(pavement(), 'shop-dentist-doorstep'))
-  g.add(tag(casts(), 'shop-dentist-casts'), tag(washer(), 'shop-washer-woman'))
+  const woman = washer(), at = new T.Vector3()
+  g.add(tag(casts(), 'shop-dentist-casts'), tag(woman.model, 'shop-washer-woman'))
+  g.userData.tickers = [(time: number, dt: number, eye: T.Vector3) => {
+    if (woman.model.getWorldPosition(at).distanceToSquared(eye) < 100) woman.update(time, dt, eye)
+  }]
+  // Posed once before anyone is near, so she is never seen standing to attention.
+  woman.update(0, .5, at.set(0, -100, 0))
   return g
 }

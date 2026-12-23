@@ -1,10 +1,11 @@
 import * as T from 'three'
 import { aged } from '../../../materials/oxidation'
 import { random, type XYZ } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 
 // A loose length of old pipe in metres, hollow at both ends: a socket at the first end and a ragged,
 // hand sawn second end. An optional slight bend keeps it from reading as a rule.
-export function scrapPipe(o: T.Object3D, from: XYZ, to: XYZ, radius: number, { tone = '#6c6a60', sag = 0, seed = 3 } = {}) {
+export function scrapPipe(o: T.Object3D, from: XYZ, to: XYZ, radius: number, { tone = '#6c6a60', sag = 0, seed = 3, scaled = false } = {}) {
   const r = random(seed), a = new T.Vector3(...from), b = new T.Vector3(...to), length = a.distanceTo(b)
   const g = new T.Group()
   g.position.copy(a)
@@ -28,7 +29,22 @@ export function scrapPipe(o: T.Object3D, from: XYZ, to: XYZ, radius: number, { t
   const barrel = new T.CylinderGeometry(radius, radius, length, 24, 16, true).translate(0, length / 2, 0)
   const at = barrel.attributes.position
   for (let i = 0; i < at.count; i++) if (at.getY(i) > length - 1e-4) at.setY(i, length - r() * radius * .5)
-  add(bend(barrel, 0), metal)
+  // A pipe long in the wet: its galvanising gone in blisters of rust, silt dried along one side.
+  add(bend(barrel, 0), scaled ? new T.MeshStandardMaterial({ roughness: .5, metalness: .5, map: canvasMap(256, 512, c => {
+    const s = random(seed * 13)
+    c.fillStyle = tone
+    c.fillRect(0, 0, 256, 512)
+    for (let i = 0; i < 1100; i++) {
+      c.fillStyle = `rgba(${s() < .7 ? '116,58,24' : s() < .5 ? '46,30,18' : '190,190,180'},${.2 + s() * .6})`
+      c.beginPath()
+      c.ellipse(s() * 256, s() * 512, 1 + s() * s() * 16, 1 + s() * s() * 9, s() * 3, 0, 7)
+      c.fill()
+    }
+    const silt = c.createLinearGradient(0, 0, 256, 0)
+    for (const [at, a] of [[0, 0], [.55, 0], [.75, .8], [.95, 0]]) silt.addColorStop(at, `rgba(74,66,48,${a})`)
+    c.fillStyle = silt
+    c.fillRect(0, 0, 256, 512)
+  }) }) : metal)
   add(bend(new T.CylinderGeometry(radius - wall, radius - wall, length * .98, 20, 16, true).translate(0, length / 2, 0), 0), bore)
   // The cut lips, bright with rust.
   for (const [y, inner, outer] of [[0, radius - wall, radius * 1.3], [length - radius * .3, radius - wall, radius]])
