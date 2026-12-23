@@ -8,6 +8,7 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { bareBlock } from '../../../../components/architecture/bare-block'
 import { steelDoor } from '../../../../components/architecture/steel-door'
 import { cabinetHardware, cabinetStand } from '../../../../components/electrical/street-cabinet'
+import { coupling, flange, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
 import { paper } from '../../../../components/signs/notice'
 import { box,random,rod,wire } from '../../../../engine/objects'
 
@@ -143,12 +144,19 @@ export function servicePassage(g:T.Group) {
   }
   for(let i=0;i<5;i++){
     const x=-.8+i*.076, y=2.343+(i%2)*.085
-    rod(g,[x,y,-10.69],[x,y,westRecess.end],.032,i%2?rust:steel)
-    for(const z of [-9.85+r()*.42,-7.55+r()*.31])
-      rod(g,[x,y,Math.min(z,westRecess.end-.066)],[x,y,Math.min(z,westRecess.end-.066)+.066],.047,rust)
+    rod(g,[x,y,-10.69],[x,y,westRecess.end],.032,i%2?rust:steel,16)
+    for (const z of [-9.85+r()*.42,-7.55+r()*.31])
+      coupling(g,[x,y,Math.min(z,westRecess.end-.066)+.033],'z',.032)
     for(const z of [-10.69,westRecess.end])
-      rod(g,[x,y,z],[-.814+(i%3)*.197,2.85+.16*((i%3)%2),z],.032,steel)
+      rod(g,[x,y,z],[-.814+(i%3)*.197,2.85+.16*((i%3)%2),z],.032,steel,16)
+    // An elbow collar at each turn up, and a clip where the pipe crosses each bracket.
+    for (const z of [-10.69,westRecess.end]) coupling(g,[x,y,z],'z',.026)
+    for (const z of [westRecess.end-.09,westRecess.door+.55,westRecess.door-.55,-10.53]) saddle(g,[x,y,z],'z',.032,i%2?0:Math.PI)
   }
+  flange(g,[-.8+.076*2,2.343,-8.9],'z',.032)
+  stopcock(g,[-.8,2.343,-8.45],'z',.032,Math.PI)
+  // Rag and wire binding a weeping joint.
+  for (let k=0;k<7;k++) wire(g,[[-.76,2.475,-9.6+k*.012],[-.724,2.428,-9.595+k*.012],[-.688,2.47,-9.6+k*.012],[-.724,2.47,-9.605+k*.012]],.006,'#8d8268')
   for (const part of g.children.slice(bundle)) tag(part, 'lane-pipe-bundle')
   const flex = g.children.length
   for(let i=0;i<9;i++){
