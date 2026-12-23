@@ -78,11 +78,13 @@ helper = [
 
 # The child keeps to the corner of the front table and edges up to it for a noodle.
 C, NEAR = (-.06, -.93), (.06, -1.14)
+WATCH = (-.16, -1.52)  # up by the maker, to see the trays change hands
 TABLE, UP = facing(C, (.5, -1.3)), facing(C, M)
 child = [
     (0.0, C, TABLE, B(.04, 0, .1)), (3.0, C, UP, B(0, 0, -.15)), (6.0, C, UP, B(.06, .25, -.1)),
-    (9.0, C, TABLE, B(.1, -.1, .2)), (13.0, C, UP, B(0, 0, -.2)), (17.0, C, facing(C, (-.4, -1.6)), B(.04, 0, .1)),
-    (20.0, C, facing(C, D), B(.02, 0, -.05)), (25.0, C, facing(C, D), B(.02, .2, -.05)), (28.0, C, TABLE, B(.06, 0, .15)),
+    (9.0, C, TABLE, B(.1, -.1, .2)), (13.0, C, UP, B(0, 0, -.2)), (17.0, C, facing(C, WATCH), B(.04, 0, .1)),
+    (19.8, WATCH, facing(WATCH, D), B(.02, 0, -.05)), (25.4, WATCH, facing(WATCH, D), B(.08, .2, -.05)),
+    (26.4, WATCH, facing(WATCH, C), B(.06)), (28.2, C, UP, B(.02, 0, -.15)),
     (29.6, C, TABLE, B(.08, 0, .2)), (31.0, NEAR, TABLE, B(.14, 0, .1)), (33.0, NEAR, TABLE, B(.16, .15, .15)),
     (34.6, NEAR, UP, B(-.04, 0, -.35)), (37.6, NEAR, UP, B(.0, .1, -.3)), (39.2, NEAR, UP, B(.02, 0, -.2)),
     (41.0, C, TABLE, B(.1, 0, .25)), (44.0, C, TABLE, B(.04, -.2, .1)), (LOOP, C, TABLE, B(.04, 0, .1)),

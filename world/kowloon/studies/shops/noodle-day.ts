@@ -234,7 +234,45 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 44.6, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
   toss(45.6, 47)
   at('helper', LOOP, strands('L', .01, -.02), strands('R', .09, .02))
-  for (const name of ['maker', 'helper'] as const) for (const side of ['L', 'R'] as const) tracks[name][side].sort((a, b) => a[0] - b[0])
+  // The child: waits with hands behind, points at the tray, claps, peeks over the table, takes the noodles and
+  // nibbles them away.
+  const kid = (x: number, y: number, z: number) => own('child', x, y, z)
+  const behind = (s: number) => g(kid(s * .06, .46, .1), [-s * .5, -.8, 0], [0, 0, -1], .4)
+  const clasp = (s: number) => g(kid(s * .025, .55, -.17), [-s * .7, -.3, -.7], [-s, 0, 0], .5)
+  const clap = (s: number, wide: number) => g(kid(s * wide, .7, -.2), [-s * .2, .5, -.8], [-s, 0, 0], .1)
+  const chin = () => crew.worldToLocal(child.bones.chin.getWorldPosition(v())).add(v(0, -.015, -.06).applyAxisAngle(UP, yawOf('child')))
+  const mouth = g(chin, [-.3, .7, -.3], [-.2, 0, 1], .7)
+  const near = g(kid(.09, .76, -.2), [-.2, .1, -1], [-.2, 1, 0], .6)
+  at('child', 0, null, null)
+  at('child', 8, null, null)
+  at('child', 9, behind(-1), behind(1))
+  at('child', 13.5, behind(-1), behind(1))
+  at('child', 14.5, null, null)
+  at('child', 20.6, null, null)
+  at('child', 21.4, clasp(-1), g(kid(.1, .84, -.3), [0, .25, -1], [-1, 0, 0], .2))
+  at('child', 23.2, clasp(-1), g(kid(.12, .88, -.3), [0, .35, -1], [-1, 0, 0], .2))
+  at('child', 24, clasp(-1), clasp(1))
+  at('child', 27.4, clasp(-1), clasp(1))
+  for (let i = 0; i < 9; i++) at('child', 28.2 + i * .26, clap(-1, i % 2 ? .025 : .11), clap(1, i % 2 ? .025 : .11))
+  at('child', 31, null, null)
+  const peek = g(fixed(v(.33, .88, -1.2)), [.6, .2, -.7], [0, -1, 0], .2)
+  at('child', 32, null, peek)
+  at('child', 33.6, null, peek)
+  const offer = g(kid(.08, .86, -.3), [-.2, .5, -.8], [-.2, 1, 0], .2)
+  at('child', 34.8, null, offer)
+  at('child', 36.3, null, offer)
+  at('child', 36.9, g(kid(-.02, .74, -.22), [.6, 0, -.8], [0, 1, 0], .3), near)
+  // Three bites.
+  for (const [i, t] of [37.8, 39.1, 40.4].entries()) {
+    at('child', t, null, mouth)
+    at('child', t + .35, null, mouth)
+    if (i < 2) at('child', t + .85, null, near)
+  }
+  const tummy = (a: number) => g(kid(-.02 + .04 * Math.cos(a), .52 + .04 * Math.sin(a), -.15), [.8, -.4, -.4], [0, 0, 1], .1)
+  for (let i = 0; i <= 6; i++) at('child', 41.6 + i * .3, tummy(i * 1.6), null)
+  at('child', 44.4, null, null)
+  at('child', LOOP, null, null)
+  for (const name of ['maker', 'helper', 'child'] as const) for (const side of ['L', 'R'] as const) tracks[name][side].sort((a, b) => a[0] - b[0])
 
   // ---- where each thing is ----
   type Where = [number, T.Vector3 | [Name, Side | 'both'] | null]
@@ -248,7 +286,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     [parcels[0], [[0, null], [4.4, PAPER], [8.3, ['maker', 'both']], [9.3, PILE[0]], [25.25, ['maker', 'L']], [26.3, slot(-.09)], [33.4, ['helper', 'L']], [34.7, lift(LOW, 0).add(v(0, 0, .09))], [40, null]]],
     [parcels[1], [[0, null], [16.4, PAPER], [20.2, ['maker', 'both']], [21.2, PILE[1]], [25.25, ['maker', 'R']], [26.3, slot(.09)], [33.4, ['helper', 'R']], [34.7, lift(LOW, 0).add(v(0, 0, -.09))], [40, null]]],
   ]
-  plans.push([treat, [[0, null], [31.7, ['maker', 'R']], [36.5, ['child', 'R']], [39.2, null]]])
+  plans.push([treat, [[0, null], [31.7, ['maker', 'R']], [36.5, ['child', 'R']], [40.9, null]]])
   // Nests 2 and 3 come back onto the tray as she lays them there.
   for (const i of [2, 3]) plans[i][1].push([44, slot(i === 2 ? -.09 : .09)])
   // How far the paper's sides are folded over, and whether a sheet is out.
@@ -261,23 +299,19 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const during = (t: number, from: number, to: number, soft = .6) => ease((t - from) / soft) * ease((to - t) / soft)
   const headOf = (name: Name) => v(people[name].root[0], name === 'child' ? 1.0 : name === 'helper' ? 1.15 : 1.5, people[name].root[1])
 
-  // The child's arms are short and padded, so they are swung by hand.
+  // Hops and sways on top of the take.
   function toddle(t: number, clock: number) {
     const { bones } = child
-    const up = .25 * during(t, 31.4, 34.4, 1), meet = during(t, 34.6, 37.2, .8), take = during(t, 36.6, 39.4, .7), skip = during(t, 2.6, 7, .8) + during(t, 19.6, 26, .8)
-    const hop = Math.abs(Math.sin(t * 4.2)) * during(t, 38.2, 40.6, .5)
-    bones.hips.position.y += .025 * hop
-    const shift = Math.sin(clock * .9) * (1 - up - meet - take)
+    const skip = during(t, 2.6, 7, .8) + during(t, 14.5, 19, .8)
+    const hop = Math.abs(Math.sin(t * 5)) * (during(t, 28.1, 30.6, .3) + .6 * during(t, 41.2, 44.6, .5))
+    const shift = Math.sin(clock * .9) * (1 - during(t, 31, 41, .8))
+    // Up on the toes to see over the table.
+    bones.hips.position.y += .03 * hop + .045 * during(t, 31.8, 34.2, .6)
     bones.hips.position.x = .018 * shift
-    bones.torso.rotation.z += -.05 * shift
-    bones.torso.rotation.z += .05 * Math.sin(clock * 2.1) * skip + .07 * Math.sin(t * 5) * during(t, 38.4, 46, 1)
-    bones.armL.rotation.set(.3 + .2 * Math.sin(clock * 2.6) * skip, 0, -.5 + .15 * hop)
-    bones.elbowL.rotation.set(.45 + .9 * take, 0, 0)
-    bones.armR.rotation.set(.06 + 2.45 * up + 2.45 * meet + .9 * take, 0, .14 + .1 * up)
-    bones.elbowR.rotation.set(.25 + .2 * up * (1 + Math.sin(t * 7)) + 1.7 * take, 0, 0)
-    child.close('R', .3 + .5 * take)
+    bones.torso.rotation.z += .08 * Math.sin(clock * 2.3) * skip - .05 * shift
   }
 
+  const biting = (t: number) => Math.max(...[37.8, 39.1, 40.4].map(at => during(t, at - .35, at + .7, .35)))
   let now = 0
   // greet: 0 to 1, how far they have looked up at someone passing, at their point in the workshop's metres.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
@@ -291,6 +325,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const wave = g(own('maker', .3, 1.42 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
     people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), { side: 'R', grasp: wave, weight: greet * Math.min(1, free) })
     people.helper.arms(t, tracks.helper)
+    people.child.arms(t, tracks.child, 0, undefined, true)
     // Who looks at what.
     const paper = PAPER.clone(), her = headOf('helper'), him = headOf('maker'), small = headOf('child')
     const working = 1 - Math.max(during(t, 9.8, 12), during(t, 20.6, 27), during(t, 32.4, 39.8), during(t, 42, 45.4))
@@ -309,6 +344,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('child', him, during(t, 3, 9) + during(t, 13, 18) + during(t, 34, 40))
     gaze('child', her, during(t, 19, 28))
     gaze('child', v(.45, .9, -1.0), during(t, 28.4, 33.8))
+    child.bones.head.rotation.x -= .25 * biting(t)
     if (passer) {
       gaze('maker', passer, greet * .85)
       gaze('helper', passer, greet * .7)
@@ -349,6 +385,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
               thing.position.copy(crew.worldToLocal(b.getWorldPosition(v()).lerp(b.localToWorld(holdOf('R')), .45)))
             }
             thing.position.y -= .03
+            // Each bite brings it right up to the lips, and the head comes down to meet it.
+            if (who === 'child') thing.position.lerp(crew.worldToLocal(child.bones.chin.getWorldPosition(v())).add(v(0, -.01, -.035).applyAxisAngle(UP, yawOf('child'))), .9 * biting(t2))
+            // It goes down a bite at a time.
+            thing.scale.setScalar(who === 'child' ? 1 - .25 * ((t2 > 38 ? 1 : 0) + (t2 > 39.3 ? 1 : 0) + (t2 > 40.6 ? 1 : 0)) : 1)
             continue
           }
           // A thing in one hand hangs beside the palm, towards the middle.

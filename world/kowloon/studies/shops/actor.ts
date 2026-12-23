@@ -90,8 +90,9 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
       model.updateMatrixWorld(true)
     },
     // The hands go where their tracks say; flare adds to how far the elbows go out.
-    arms(t: number, tracks: Record<Side, Track>, flare = 0, also?: { side: Side, grasp: Grasp, weight: number }) {
+    arms(t: number, tracks: Record<Side, Track>, flare = 0, also?: { side: Side, grasp: Grasp, weight: number }, toddler = false) {
       const r = self.root, person = who as Person, yaw = r[2]
+      const child = toddler ? who as Toddler : null
       crew.getWorldQuaternion(crewTurn)
       for (const [side, c] of [['L', 17], ['R', 20]] as const) {
         // Left to the take: the hand hangs where the generated wrist is, brought in to this person's arm length.
@@ -125,6 +126,14 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
         turn.premultiply(crewTurn)
         // The elbow goes out as the hand comes up.
         const out = .55 + .35 * ease((from.y - 1.1) / .3) + flare
+        if (child) {
+          // The toddler's short arms take their own reach, wrist straight, aiming just short of the palm.
+          bones[`hand${side}`].quaternion.identity()
+          const at = toWorld(from), root = bones[`arm${side}`].getWorldPosition(v())
+          child.reach(side, at.addScaledVector(root.sub(at).normalize(), .06))
+          child.close(side, grip)
+          continue
+        }
         hand(bones, side, toWorld(from), turn, out)
         person.close(side, grip)
         const thumb = bones[`thumb${side}`], rest = v(0, -.8, -.6).normalize()
