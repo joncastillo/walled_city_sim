@@ -80,6 +80,50 @@ def machine():
         a = i * TAU / 5
         tube([(.262, .93, 0), (.262, .93 + math.sin(a) * .064, math.cos(a) * .064)], .006, black, 6)
     tube([(.25, .93, 0), (.285, .93, 0)], .016, steel(), 12)
+    nickel = plain('steel-nickel', '#c3c1b6', .22, .9)
+    gilt = brass()
+    # The face plate on the needle end, screwed on, with the take-up lever working in its slot.
+    block((-.222, .9, .002), (.008, .118, .06), nickel, .003)
+    for y in (.855, .945):
+        tube([(-.228, y, .002), (-.222, y, .002)], .0055, iron(), 10)
+    block((-.19, .925, .0405), (.008, .05, .002), iron(), 0)
+    tube([(-.19, .93, .04), (-.19, .928, .06), (-.186, .945, .068)], .0035, nickel, 6)
+    ring((-.186, .949, .068), .0045, .0018, nickel, 'xy', 10)
+    # Thread tension: a spring between two dished discs on a stud.
+    for z, rad in ((.052, .02), (.059, .019)):
+        tube([(-.145, .918, z), (-.145, .918, z + .004)], rad, nickel, 18)
+    tube([(-.145 + .0085 * math.cos(a * 1.4), .918 + .0085 * math.sin(a * 1.4), .063 + a * .00045) for a in range(30)], .0014, nickel, 4)
+    tube([(-.145, .918, .064), (-.145, .918, .08)], .0045, nickel, 8)
+    # Presser-foot screw and spring on top of the head.
+    tube([(-.19, .955, 0), (-.19, .99, 0)], .0055, nickel, 8)
+    for k in range(4):
+        ring((-.19, .96 + k * .006, 0), .008, .002, nickel, 'xz', 12)
+    tube([(-.19, .99, 0), (-.19, 1.002, 0)], .013, nickel, 16)
+    # Stitch regulator on the pillar, in its numbered plate, and the bobbin winder by the wheel.
+    block((.152, .852, .052), (.038, .07, .004), nickel, .003)
+    for k in range(6):
+        block((.142, .828 + k * .01, .0548), (.008 if k % 2 else .012, .0016, .0006), iron(), 0)
+    tube([(.158, .86, .055), (.162, .866, .082)], .004, nickel, 8)
+    tube([(.162, .866, .08), (.163, .868, .092)], .0075, black, 12)
+    tube([(.21, .835, .075), (.23, .835, .075)], .014, nickel, 14)
+    tube([(.19, .835, .075), (.212, .835, .075)], .004, nickel, 8)
+    block((.19, .81, .07), (.012, .05, .012), black, .003)
+    # Two slide plates and their screws in the bed.
+    for x, w in ((-.195, .06), (-.115, .06)):
+        block((x, .7895, .02), (w, .0025, .072), nickel, .0008)
+        tube([(x, .79, .045), (x, .7925, .045)], .004, iron(), 8)
+    for x in (-.23, .0, .2):
+        tube([(x, .789, -.065), (x, .7925, -.065)], .0045, iron(), 8)
+    # Transfers: fine gold lines round the arm, sprays of leaves and dots on the pillar and bed.
+    for off in (.028, -.026):
+        tube(smooth([(x, y + off, .048) for x, y in ((-.15, .944), (-.08, .951), (0, .953), (.07, .948), (.11, .938))]), .0009, gilt, 4)
+    for cx, cy, cz, spread in ((.155, .905, .05, 1), (-.05, .7905, .066, 0), (.11, .7905, .066, 0), (-.19, .867, .042, 1)):
+        for k in range(14):
+            a = k * 2.4
+            d = .006 + .017 * math.sqrt(k / 14)
+            p = Vector((cx + math.cos(a) * d * 1.3, cy + math.sin(a) * d * spread, cz + math.sin(a) * d * (1 - spread) * .7))
+            q = p + Vector((math.cos(a + .9) * .008, math.sin(a + .9) * .008 * spread, math.sin(a + .9) * .006 * (1 - spread)))
+            tube([p, p.lerp(q, .5), q], lambda t: .0006 + .0016 * math.sin(math.pi * t), gilt if k % 4 else plain('paint-decalred', '#8d2f28', .3), 4)
     tube([(.02, .98, 0), (.02, 1.045, 0)], .003, steel(), 6)
     thread = plain('cotton-red', '#8d2f28', .75)
     tube([(.02, .985, 0), (.02, .99, 0), (.02, 1.03, 0), (.02, 1.035, 0)], lambda t: .024 if t in (0, 1) else .019, thread, 16)

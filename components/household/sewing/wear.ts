@@ -60,11 +60,26 @@ const gloss = `
   wearRough = mix(.4, .9, max(step(.63, field), step(.7, wearUp.y)));
 `
 
+// Black japan rubbed through to brown primer and bare iron where cloth and hands pass, filmed with oil and lint.
+const japan = `
+  float field = wFbm(wearAt * vec3(34., 48., 34.) + 3.);
+  float flat_ = smoothstep(.5, .9, wearUp.y);
+  float brown = smoothstep(.645, .7, field + .02 * flat_);
+  float bare = smoothstep(.715, .735, field + .02 * flat_);
+  diffuseColor.rgb = mix(diffuseColor.rgb + .006, vec3(.085, .042, .02), brown * .85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19, .17, .14), bare);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.14, .12, .09), smoothstep(.58, .8, wFbm(wearAt * 11.)) * flat_ * .2);
+  wearRough = mix(.14, .5, smoothstep(.48, .72, wFbm(wearAt * 23.)));
+  wearMetal = mix(.3, .8, bare);
+  wearBump = .00025 * wFbm(wearAt * 160.) - .00012 * brown;
+`
+
 type Layer = [name: RegExp, key: string, glsl: string]
 const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
   'sw-ceilfan': [[/sw-paint-(fan|blade)/, 'fan', fanPaint]],
   'sw-drawers': [[/sw-wood-/, 'shellac', shellac]],
+  'sw-machine': [[/sw-black-japan/, 'japan', japan], [/sw-wood-/, 'shellac', shellac]],
   'sw-hatchwin': [[/sw-paint-(frame|reveal)/, 'gloss', gloss], [/sw-wood-/, 'shellac', shellac]],
   'sw-cupboard': [[/sw-wood-/, 'shellac', shellac]],
   'sw-cartons': [[/sw-cardboard/, 'board', board]],
