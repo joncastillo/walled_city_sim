@@ -4,7 +4,7 @@
 #   blender -b --factory-startup --python tools-project/blender/home-props.py
 # Each prop is one object. Its back is on the XZ plane and it stands out towards -Y (the game's +Z); floor pieces are
 # centred on the origin, wall pieces have their height built in.
-import bpy, math, random, os
+import bpy, bmesh, math, random, os
 from mathutils import Vector, Matrix
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'components', 'household', 'home-props', 'home-props.glb')
@@ -69,12 +69,35 @@ def ring(x, d, z, r, thick, colour, upright=True):
     location=(x, -d, z), rotation=(math.pi / 2 if upright else 0, 0, 0))
   return keep(bpy.context.object, colour)
 
-# A flat shape cut out of cloth: points are (x, z), d its distance out, thick its thickness.
+# A shape cut out of cloth: points are (x, z), d its distance out, thick its thickness. The face is divided finely and
+# hung in folds that deepen towards the hem, with the body filled out and the edges drawn thin.
 def cut(points, d, thick, colour):
-  n = len(points)
-  verts = [(x, -(d - thick / 2), z) for x, z in points] + [(x, -(d + thick / 2), z) for x, z in points]
-  faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
+  bm = bmesh.new()
+  face = bm.faces.new([bm.verts.new((x, 0, z)) for x, z in points])
+  bmesh.ops.triangulate(bm, faces=[face])
+  bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=4, use_grid_fill=True)
+  bm.verts.index_update()
+  xs = [x for x, _ in points]; zs = [z for _, z in points]
+  mid, half, top, drop = (max(xs) + min(xs)) / 2, (max(xs) - min(xs)) / 2, max(zs), max(zs) - min(zs)
+  edge = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
+  phase = mid * 40 + top * 17
+  def fold(x, z):
+    down = (top - z) / drop
+    return (.25 + down) * (.024 * math.sin((x - mid) / half * 8.5 + phase + down * 2.2) + .009 * math.sin((x - mid) / half * 19 - down * 7 + phase))
+  co = [v.co.copy() for v in bm.verts]; tris = [[v.index for v in f.verts] for f in bm.faces]
+  rim = [[v.index for v in e.verts] for e in bm.edges if e.is_boundary]
+  bm.free()
+  n = len(co)
+  verts = []
+  for side in (1, -1):
+    for i, c in enumerate(co):
+      swell = .004 if i in edge else thick / 2 + .006 * max(0, 1 - ((c.x - mid) / half * 1.6) ** 2)
+      verts.append((c.x, -(d + fold(c.x, c.z) + side * swell), c.z))
+  faces = [tuple(t) for t in tris] + [tuple(i + n for i in reversed(t)) for t in tris] + [(a, a + n, b + n, b) for a, b in rim]
   me = bpy.data.meshes.new('c'); me.from_pydata(verts, [], faces)
+  bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+  for poly in me.polygons: poly.use_smooth = True
+  me.set_sharp_from_angle(angle=math.radians(55))
   o = bpy.data.objects.new('c', me); bpy.context.collection.objects.link(o)
   return keep(o, colour)
 
@@ -99,11 +122,13 @@ def shirt(x, d, z, s, colour):  # z is the hanger's height
   cut([(x - .05 * s, z), (x - w, z - .06 * s), (x - w - .05 * s, z - .24 * s), (x - w + .02, z - .26 * s), (x - .11 * s, z - .13 * s),
        (x - .12 * s, z - h), (x + .12 * s, z - h), (x + .11 * s, z - .13 * s), (x + w - .02, z - .26 * s), (x + w + .05 * s, z - .24 * s),
        (x + w, z - .06 * s), (x + .05 * s, z), (x, z - .05 * s)], d, .03, colour)
+  path([(x - .052 * s, d + .024, z - .004), (x, d + .03, z - .052 * s), (x + .052 * s, d + .024, z - .004)], .006, 'cream' if colour != 'cream' else 'slate')
 
 def trousers(x, d, z, s, colour):
   path([(x - .1 * s, d, z + .03), (x + .1 * s, d, z + .03)], .008, 'wood')
   cut([(x - .11 * s, z + .02), (x + .11 * s, z + .02), (x + .13 * s, z - .62 * s), (x + .03 * s, z - .62 * s), (x, z - .2 * s),
        (x - .03 * s, z - .62 * s), (x - .13 * s, z - .62 * s)], d, .03, colour)
+  box(x, d, z - .005, .226 * s, .05, .034 * s, 'darkwood' if colour != 'darkwood' else 'black', .006)
 
 def frock(x, d, z, s, colour):
   path([(x, d, z + .06 * s), (x, d, z + .02)], .004, 'iron')
