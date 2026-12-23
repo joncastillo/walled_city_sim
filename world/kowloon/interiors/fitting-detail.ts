@@ -134,6 +134,17 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     add(g, new T.CircleGeometry(.055, 16, 0, Math.PI), ink, [.4, 1.83, .0295])
     for (const x of [-.08, .08]) for (let k = 0; k < 9; k++) box(g, [.03 - (k % 3) * .006, .012, .001], ink, [x + (k % 2 ? .006 : -.004), 1.69 - k * .033, .029])
   },
+  washstand(g) {
+    const enamel = skin('#d8d6c8', .25), blue = skin('#2c4a63', .3)
+    add(g, new T.CylinderGeometry(.032, .03, .07, 16, 1, true), enamel, [.19, .86, .33])
+    ring(g, .033, .003, blue, [.19, .895, .33])
+    tube(g, [[.18, .84, .32], [.215, .95, .35]], .005, skin('#a3453a', .5))
+    box(g, [.4, .014, .34], skin('#5c3a22', .6), [0, .3, .2])
+    add(g, new T.CylinderGeometry(.045, .045, .17, 14), skin('#24503a', .15, .3), [-.1, .395, .2])
+    add(g, new T.CylinderGeometry(.015, .02, .05, 10), skin('#24503a', .15, .3), [-.1, .505, .2])
+    box(g, [.11, .02, .075], chrome(), [.08, .318, .2])
+    box(g, [.075, .025, .048], skin('#c9a860', .35), [.08, .34, .2], [0, .25, 0])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
