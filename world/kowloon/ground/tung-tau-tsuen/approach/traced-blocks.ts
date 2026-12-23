@@ -5,7 +5,7 @@ import { windowPane } from '../../../../../components/architecture/window-pane'
 import { wallWear } from './wall-wear'
 import { weatherFace, type Sill } from './weathered-face'
 import { crossbar } from './crossbar'
-import { windowFittings } from './window-fittings'
+import { passageLamp, windowFittings } from './window-fittings'
 import { approachLots, centerAt, firstTurn, lastTurn, points } from './plan'
 
 type Corner = { x: number, z: number }
@@ -78,6 +78,17 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
       const drain = .11-length/2
       rod(face,[drain,.04,.065],[drain,lot.height,.065],.052,metal,7)
       for (const part of face.children) tag(part,'road-passage-windows')
+      // Ground level: a cement plinth between the shutters and a lamp at every other bay.
+      for (let j = 0; j <= count; j++) {
+        const from = j ? (j - .5) * span - length / 2 + .8 : -length / 2
+        const to = j < count ? (j + .5) * span - length / 2 - .8 : length / 2
+        if (to - from > .1) tag(box(face, [(from + to) / 2, .15, .035], [to - from, .3, .07], '#7d776a'), 'road-passage-walls')
+      }
+      for (let j = 1; j < count; j += 2) {
+        const lamp = passageLamp(face)
+        lamp.position.set(j * span - length / 2, 2.34, .01)
+        tag(lamp, 'road-passage-walls')
+      }
       const age = new T.Group()
       weatherFace(age, length, lot.height, 2.74, sills, index * 50 + i)
       for (const part of [...age.children]) face.add(tag(part, 'road-passage-upper-walls'))
