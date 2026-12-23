@@ -241,3 +241,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-wall-west | 80.0% | two-coat flakes with curled lit edges and tucked shadows, cracks of different lengths and weights; DB record pending |
 | b1-3f-sewing-wallclock | 85.0% | hard glints softened to a broken sheen, dust settled in the glass, chipped and dusty red case (workshop copy only); DB record pending |
 | b1-7f-pedsink | 71.0% | taps, plug chain and soap brought in from an earlier round; DB record pending |
+| shop-box-fan | 78.0% | red guard ribbons brought in from an earlier round; DB record pending |

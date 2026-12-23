@@ -62,6 +62,15 @@ export function keeperWall(g: T.Group) {
   fan.position.set(crate[0], .52, crate[1])
   fan.rotation.y = Math.PI
   g.add(fan)
+  // Red ribbons tied to the guard, to show whether it is turning.
+  for (const [dx, long] of [[-.07, .2], [.02, .26], [.09, .17]]) {
+    const strip = new T.PlaneGeometry(.016, long, 1, 10), at = strip.attributes.position
+    for (let i = 0; i < at.count; i++) { const down = .5 - at.getY(i) / long; at.setZ(i, -.035 * down * down + Math.sin(down * 9 + dx * 40) * .008) }
+    strip.computeVertexNormals()
+    const ribbon = new T.Mesh(strip, new T.MeshStandardMaterial({ color: '#a3241c', roughness: .7, side: T.DoubleSide }))
+    ribbon.position.set(crate[0] + dx, .83 - long / 2, crate[1] - .09)
+    g.add(ribbon)
+  }
   said('shop-box-fan')
   wire(g, [[4.3, .6, 2.34], [4.44, .3, 2.4], [4.5, .02, 2.3], [4.6, .3, 2.425], [4.626, .7, 2.428], [4.626, .848, 2.414]], .0045, '#2c2822')
   const socket = wallSocket()
