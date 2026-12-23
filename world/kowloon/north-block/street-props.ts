@@ -50,11 +50,18 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   const sacks = (x: number, z: number) => put(x, z, .55, .35, () => {
     for (let k = 0; k < 5; k++) {
       const sx = x + (k % 3 - 1) * .33 + (r() - .5) * .08, y = floor + (k > 2 ? .56 : .2)
-      // A slumped hessian sack: wide at the foot, drawn in to a tied neck.
-      const h = .26 + r() * .08, at = z + (r() - .5) * .1
-      tube(['#75674b', '#665b45', '#837457'][k % 3], sx, y - .2 + h / 2, at, .19, .25, h)
-      tube(['#75674b', '#665b45', '#837457'][k % 3], sx, y - .2 + h + .04, at, .06, .19, .08)
-      tube('#3a3226', sx, y - .2 + h + .1, at, .065, .045, .05)
+      // A slumped hessian sack: a creased, bellied skin, flat where it rests, drawn in to a neck tied with cord.
+      const h = .28 + r() * .08, at = z + (r() - .5) * .1, tone = ['#75674b', '#665b45', '#837457'][k % 3], foot = y - .2
+      const skin = new T.LatheGeometry([[0, 0], [.17, .005], [.235, .07], [.24, .22], [.215, .48], [.17, .72], [.105, .9], [.058, .97], [.055, 1.03], [.085, 1.14], [.02, 1.11]].map(([u, v]) => new T.Vector2(u, v * h)), 20)
+      const p = skin.attributes.position, turn = r() * 6
+      for (let i = 0; i < p.count; i++) {
+        const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), a = Math.atan2(pz, px), up = py / h
+        const crease = 1 + .09 * Math.sin(3 * a + turn + up * 4) * Math.sin(up * Math.PI) + .06 * Math.sin(7 * a - turn) * up
+        p.setXYZ(i, px * crease, py + .012 * Math.sin(5 * a + turn) * up, pz * crease * .82)
+      }
+      skin.computeVertexNormals()
+      add(skin, tone, sx, foot, at, (r() - .5) * .8)
+      add(new T.TorusGeometry(.058, .01, 4, 12).rotateX(Math.PI / 2), '#3a3226', sx, foot + h, at)
     }
   })
   const mail = (x: number) => put(x, 1.56, .5, .08, () => {
