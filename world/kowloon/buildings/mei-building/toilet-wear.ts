@@ -147,6 +147,23 @@ const step = (floor: number) => `
   wearRough = .8;
 `
 
+// The varnished seat and lid: figured hardwood under a hard gloss, rubbed through to pale timber where thighs and
+// hands go, with fine scratches that break the highlight.
+const varnish = (floor: number) => `
+  float h = wearAt.y - ${floor.toFixed(3)};
+  float ring = 1. - step(.45, h);
+  float grain = wFbm(wearAt * vec3(95., 95., 7.) + 2.5 * wFbm(wearAt * vec3(7., 7., 3.)));
+  float pore = wNoise(wearAt * vec3(900., 900., 90.));
+  diffuseColor.rgb *= .3 + 1.25 * grain + .2 * pore;
+  float worn = smoothstep(.5, .64, wFbm(wearAt * 15. + 4.) + (wFbm(wearAt * 70.) - .5) * .12) * ring * smoothstep(.4, .9, wearUp.y)
+    * (1. - smoothstep(2.6, 2.66, wearAt.z) * .6);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .11, .05) * (.7 + .6 * grain), worn * .85);
+  float scratch = smoothstep(.77, .86, wNoise(vec3(wearAt.x * 60. + wearAt.z * 190., wearAt.y * 50., wearAt.z * 45. - wearAt.x * 150.)));
+  diffuseColor.rgb *= 1. + scratch * .5;
+  wearRough = .09 + worn * .5 + scratch * .25;
+  wearBump = .00025 * grain - .0005 * worn;
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
@@ -157,6 +174,7 @@ const skins: Record<number, Record<string, Skin[]>> = {
     drain: [[/wc-floor/, screed + '{' + wetDrain + '}'], [/wc-iron/, limescale(5.6)]],
     floor: [[/wc-(floor|fillet)/, screed]],
     pan: [[/wc-plinth/, step(5.65)]],
+    seated: [[/wc-joinery-seat/, varnish(5.65)]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }
