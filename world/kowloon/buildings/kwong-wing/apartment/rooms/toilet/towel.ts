@@ -6,7 +6,12 @@ import { canvasMap } from '../../../../../../../materials/canvas-map'
 // One continuous sheet runs up the back, around the rail and down the front.
 export function towel(g: T.Group, x: number, y: number, z: number, style: number, width: number, drop: number) {
   const small = style === 2 && width < .25
-  const hemmed = style !== 2 || small
+  const phase = small ? 1.8 : [0, -.9, 1.1][style]
+  const slope = small ? -.014 : [.018, -.022, .016][style]
+  const depth = small ? .14 : [.066, .105, .092][style]
+  function foldAt(u: number, v: number) {
+    return Math.sin(12 * u + .46 * v + phase) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
+  }
   const dye = ['#9c3c31', '#357471', '#3a515e'][style]
   const map = canvasMap(256, 512, c => {
     const r = random(91 + style)
@@ -47,77 +52,60 @@ export function towel(g: T.Group, x: number, y: number, z: number, style: number
       c.fillStyle = i % 2 ? '#47341c22' : '#fffee536'
       c.fillRect(r() * 256, r() * 512, 1, 2)
     }
-    if (hemmed) {
-      for (let i = 0; i < 34500; i++) {
-        const a = r() * 256, b = r() * 512
-        c.globalAlpha = (style === 1 ? .43 : .68) + .22 * Math.sin(a / 37 + Math.sin(b / 50)) + .10 * Math.cos(b / 13)
-        c.fillStyle = i % 2 ? '#73513d1b' : '#fffce934'
-        c.fillRect(a, b, 1.4, .8)
-        c.fillRect(a + .35, b - .7, .65, 1.5)
-      }
-      c.globalAlpha = 1
-      for (let i = 0; i < 512; i += 2) {
-        c.fillStyle = '#77665713'
-        c.fillRect(0, i, 256, 1)
-      }
-      for (let i = 0; i < 256; i += 3) {
-        c.fillStyle = '#8e7452ae'
-        c.fillRect(i, 4, 2, 1)
-        c.fillRect(i, 507, 2, 1)
-      }
-      return
+    for (let i = 0; i < 34500; i++) {
+      const a = r() * 256, b = r() * 512
+      c.globalAlpha = (style === 1 || (style === 2 && !small) ? .43 : .68) + .22 * Math.sin(a / 37 + Math.sin(b / 50)) + .10 * Math.cos(b / 13)
+      c.fillStyle = i % 2 ? '#73513d1b' : '#fffce934'
+      c.fillRect(a, b, 1.4, .8)
+      c.fillRect(a + .35, b - .7, .65, 1.5)
     }
-    c.fillStyle = '#321e102d'
-    for (let j = 1; j < 256; j += 3) c.fillRect(j, 0, 1, 512)
+    c.globalAlpha = 1
+    for (let i = 0; i < 512; i += 2) {
+      c.fillStyle = '#77665713'
+      c.fillRect(0, i, 256, 1)
+    }
+    for (let i = 0; i < 256; i += 3) {
+      c.fillStyle = '#8e7452ae'
+      c.fillRect(i, 4, 2, 1)
+      c.fillRect(i, 507, 2, 1)
+    }
   })
-  const cloth = new T.PlaneGeometry(1, 1, hemmed ? 48 : 26, 28)
+  const cloth = new T.PlaneGeometry(1, 1, 48, 28)
   const pos = cloth.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i), row = 14 - pos.getY(i) * 28
     const angle = Math.PI * T.MathUtils.clamp((row - 12) / 4, 0, 1)
     const v = Math.max(0, Math.abs(row - 14) - 2) / 12
-    if (hemmed) {
-      const crease = Math.sin(12 * u + .46 * v + (small ? 1.8 : style === 1 ? -.9 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
-      const hang = drop * (row < 14 ? .78 : 1) + (small ? -.014 : style === 1 ? -.022 : .018) * u + .003 * crease
-      pos.setXYZ(i, width * u * (1 - .085 * v) + .006 * v + (small ? .006 : .004) * Math.sin(7 * v + 6 * u) * v,
-        .0135 * Math.sin(angle) - hang * v,
-        -.0135 * Math.cos(angle) + v * (.014 * crease + .006))
-      continue
-    }
-    const fold = Math.sin(16 * u + style + v) + .4 * Math.cos(34 * u - 2 * v)
-    const length = drop * (row < 14 ? .78 : 1) + .039 * u + .012 * fold
-    pos.setXYZ(i, width * u * (1 - .08 * v) + .022 * v,
-      .013 * Math.sin(angle) - length * v,
-      -.013 * Math.cos(angle) + v * (.021 * fold + .012))
+    const crease = foldAt(u, v)
+    const hang = drop * (row < 14 ? .78 : 1) + slope * u + .003 * crease
+    pos.setXYZ(i, width * u * (1 - .085 * v) + .006 * v + (small ? .006 : .004) * Math.sin(7 * v + 6 * u) * v,
+      .0135 * Math.sin(angle) - hang * v,
+      -.0135 * Math.cos(angle) + v * (.014 * crease + .006))
   }
   cloth.computeVertexNormals()
-  if (hemmed) {
-    const colors = new T.BufferAttribute(new Float32Array(pos.count * 3), 3)
-    for (let i = 0; i < pos.count; i++) {
-      const u = i % 49 / 48 - .5
-      const v = Math.abs(Math.floor(i / 49) - 14) / 14
-      const fold = Math.sin(12 * u + .46 * v + (small ? 1.8 : style === 1 ? -.9 : 0)) + .34 * Math.cos(23 * u - .81 * v + (small ? 1 : 0))
-      const light = .96 - .19 * (1 - v) ** 5 - Math.max(0, -fold) * ((small ? .14 : style === 1 ? .105 : .066) + .21 * v)
-      colors.setXYZ(i, light, light, light)
-    }
-    cloth.setAttribute('color', colors)
+  const colors = new T.BufferAttribute(new Float32Array(pos.count * 3), 3)
+  for (let i = 0; i < pos.count; i++) {
+    const u = i % 49 / 48 - .5
+    const v = Math.abs(Math.floor(i / 49) - 14) / 14
+    const fold = foldAt(u, v)
+    const light = .96 - .19 * (1 - v) ** 5 - Math.max(0, -fold) * (depth + .21 * v)
+    colors.setXYZ(i, light, light, light)
   }
-  const mesh = new T.Mesh(cloth, new T.MeshLambertMaterial({ map, side: T.DoubleSide, vertexColors: hemmed }))
+  cloth.setAttribute('color', colors)
+  const mesh = new T.Mesh(cloth, new T.MeshLambertMaterial({ map, side: T.DoubleSide, vertexColors: true }))
   mesh.position.set(x, y, z)
   mesh.name = 'Woven face towel'
   g.add(mesh)
-  if (hemmed) {
-    const point = (index: number) => new T.Vector3().fromBufferAttribute(pos, index)
-    const thread = new T.MeshLambertMaterial({ color: style === 1 ? '#899b82' : '#c8ba9d' })
-    function hem(points: T.Vector3[], radius: number) {
-      const seam = new T.TubeGeometry(new T.CatmullRomCurve3(points), points.length + 1, radius, 6)
-      const band = new T.Mesh(seam, thread)
-      band.name = 'Folded hem'
-      mesh.add(band)
-    }
-    for (const start of [0, 28 * 49])
-      hem(Array.from({ length: 49 }, (_, i) => point(start + i)), .0022)
-    for (const edge of [0, 48])
-      hem(Array.from({ length: 29 }, (_, i) => point(edge + i * 49)), .0014)
+  const point = (index: number) => new T.Vector3().fromBufferAttribute(pos, index)
+  const thread = new T.MeshLambertMaterial({ color: style === 1 ? '#899b82' : '#c8ba9d' })
+  function hem(points: T.Vector3[], radius: number) {
+    const seam = new T.TubeGeometry(new T.CatmullRomCurve3(points), points.length + 1, radius, 6)
+    const band = new T.Mesh(seam, thread)
+    band.name = 'Folded hem'
+    mesh.add(band)
   }
+  for (const start of [0, 28 * 49])
+    hem(Array.from({ length: 49 }, (_, i) => point(start + i)), .0022)
+  for (const edge of [0, 48])
+    hem(Array.from({ length: 29 }, (_, i) => point(edge + i * 49)), .0014)
 }
