@@ -1,4 +1,5 @@
 //<kam-kee-sign
+import { repaint } from '../../../../materials/painted'
 import { kamKeeBoard } from './kam-kee-board'
 //kam-kee-sign>
 import { sections } from '../shared/said'
@@ -41,6 +42,8 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   g.add(sign)
   //<kam-kee-sign
   sign.material.side = T.FrontSide
+  // Raised gold characters on red lacquer, painted as one board.
+  repaint(sign, 'kamkee')
   kamKeeBoard(g, sign, x, 2.8, face - .98)
   //kam-kee-sign>
   said('shop-kam-kee-sign')

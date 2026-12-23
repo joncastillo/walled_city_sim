@@ -6,7 +6,9 @@ import { grime } from '../engine/objects'
 import { lightGraphics, textureURL } from '../engine/quality'
 
 const files = import.meta.glob<string>('./painted/*.webp', { eager: true, query: '?url', import: 'default' })
-type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock' | 'papersack' | 'flourfloor' | 'litter' | 'sacking' | 'filmwrap' | 'carton' | 'grimycream' | 'lanefloor' | 'porkflesh' | 'pigskin' | 'redtile' | 'barecement' | 'patchwork' | 'comic1' | 'comic2' | 'comic3' | 'eggshell' | ShopSurface
+type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock' | 'papersack' | 'flourfloor' | 'litter' | 'sacking' | 'filmwrap' | 'carton' | 'grimycream' | 'lanefloor' | 'porkflesh' | 'pigskin' | 'redtile' | 'barecement' | 'patchwork' | 'comic1' | 'comic2' | 'comic3' | 'eggshell' | ShopSurface | ArtSurface
+// Printed faces and skins from single painted pictures, colour maps only.
+type ArtSurface = 'appleskin' | 'bagwinglok' | 'biscuitlid' | 'cardhaamai' | 'cigsign' | 'milklabel' | 'crackers' | 'fruitcrate' | 'galvtin' | 'gingerskin' | 'kamkee' | 'longjing' | 'onionskin' | 'peanutbag' | 'pearskin' | 'chipbag' | 'ricecard' | 'soapwrap' | 'stripecloth' | 'circuit'
 // Small shop fittings and goods, colour maps only.
 type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'magcovers' | 'mouldplastic' | 'flourprint' | 'wornbrass' | 'zahuosign' | 'chippedenamel' | 'marblelam' | 'soapbox' | 'signpaint' | 'estateconcrete' | 'wornenamel' | 'fruitcrate' | 'galvtin' | 'stripecloth' | 'chipbag' | 'peanutbag' | 'crackers' | 'circuit' | 'ricecard' | 'kamkee' | 'onionskin' | 'cardhaamai' | 'soapwrap' | 'woolknit'
 const loading: Promise<void>[] = []
@@ -60,6 +62,15 @@ export function onceLoaded(name: Surface, draw: (image: HTMLImageElement | HTMLC
 }
 
 // The same finish with a painted picture in place of its map.
+export function repaint(mesh: T.Object3D, name: Surface) {
+  const part = mesh as T.Mesh, made = (part.material as T.MeshStandardMaterial).clone()
+  if (made.emissiveMap) made.emissiveMap = paintedMap(name, 'color')
+  made.map = paintedMap(name, 'color')
+  made.color.set('#ffffff')
+  part.material = made
+}
+
+// Give one mesh its own copy of its material with a painted picture as the print.
 export function repaint(mesh: T.Object3D, name: Surface) {
   const part = mesh as T.Mesh, made = (part.material as T.MeshStandardMaterial).clone()
   if (made.emissiveMap) made.emissiveMap = paintedMap(name, 'color')
