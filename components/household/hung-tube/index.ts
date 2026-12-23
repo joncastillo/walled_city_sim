@@ -60,6 +60,21 @@ export function hungTube(length = 1.2, glow = 0, drop = .35) {
   pull.scale.y = 1.5
   pull.position.set(.03, -.21, length * .3)
   g.add(pull)
+  // A curl of old flypaper hangs from one end of the channel, black with what it caught.
+  const paper = canvasMap(32, 256, c => {
+    const r = random(137)
+    c.fillStyle = '#a98a36'; c.fillRect(0, 0, 32, 256)
+    for (let i = 0; i < 150; i++) { c.fillStyle = 'rgba(20,14,8,.85)'; c.beginPath(); c.ellipse(r() * 32, r() * 256, 1 + r() * 2, .8 + r() * 1.4, r() * 3, 0, 7); c.fill() }
+  })
+  const curl = new T.PlaneGeometry(.028, .27, 1, 24), at = curl.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const down = .5 - at.getY(i) / .27, turn = down * 7, x = at.getX(i)
+    at.setXYZ(i, x * Math.cos(turn), at.getY(i), x * Math.sin(turn))
+  }
+  curl.computeVertexNormals()
+  const fly = new T.Mesh(curl, new T.MeshStandardMaterial({ map: paper, roughness: .2, side: T.DoubleSide }))
+  fly.position.set(-.034, -.155, -length * .4)
+  g.add(fly)
   // Old cobweb strung between the hanging wires and the channel.
   web ??= new T.MeshBasicMaterial({ color: '#8d8a80', transparent: true, opacity: .34, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 128, c => {
     c.strokeStyle = '#fff'; c.lineWidth = 1

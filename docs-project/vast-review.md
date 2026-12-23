@@ -187,3 +187,4 @@ No database login: every line below still needs its score, note and image record
 | nb-farside | 62.0% | drain pipes with hoppers and clips, roof aerials; facades remain flat painted tiles |
 | nb-fold-gates | 70.0% | newspaper and envelopes wedged in the gate leaves |
 | nb-ground | 70.0% | cigarette ends, bottle caps and paper scraps drifted along the walls |
+| nb-hung-tubes | 70.0% | curled flypaper with caught flies hangs off the channel |
