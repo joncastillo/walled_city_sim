@@ -5,6 +5,8 @@ import { reclaimed } from '../../../materials/reclaimed'
 import { aged } from '../../../materials/oxidation'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossy } from '../../../materials/shop-reflection'
+import { enamelMug } from '../../props/enamel-mug'
+import { ledgers } from '../../props/ledger'
 
 // A panelled timber shop counter with a worn linoleum top, a balance and an abacus.
 // Metres. Origin at the centre of its footprint on the floor, customers at -Z. Top at y = 1.
@@ -48,6 +50,18 @@ export function shopCounter(width = 1.35, depth = .59, seed = 1) {
   }
   abacus(g, width * .2, 1.006, -.02, seed)
   balance(g, -width * .28, 1.006, .03)
+  // The keeper's account books and mug, within reach behind the balance and beads.
+  const books = ledgers(3, seed + 5, .15, .2, .018)
+  books.position.set(-width * .04, 1.005, .13)
+  books.rotation.y = .2 - r() * .4
+  const mug = enamelMug(.5)
+  mug.position.set(width * .43, 1.005, .1)
+  mug.rotation.y = -1.2
+  g.add(books, mug)
+  // A spike of paid slips.
+  rod(g, [width * .1, 1.005, .17], [width * .1, 1.14, .17], .002, brass, 6)
+  rod(g, [width * .1, 1.005, .17], [width * .1, 1.014, .17], .028, brass, 12)
+  for (let i = 0; i < 6; i++) box(g, [width * .1, 1.022 + i * .006, .17], [.07, .0015, .09], i % 2 ? '#d9d2bc' : '#c8b89a').rotation.y = r() * 3
   return g
 }
 
