@@ -31,6 +31,7 @@ import { massing } from './massing'
 import { waterRuns, pipeReturns, waterValves } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { tangles } from './tangles'
+import { fallenServices } from './fallen-services'
 import { heavyWiring } from './heavy-wiring'
 import { northServices } from './north-services'
 import { directions } from './directions'
@@ -200,6 +201,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   const roots = mount('standing')
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
+  fallenServices(shell)
   about(shell, 'wires', () => heavyWiring(shell))
   northServices(shell, scene, low)
   wallAdverts(shell)
