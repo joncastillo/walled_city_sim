@@ -1,6 +1,6 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
-import { wornSill, stoneFinish } from '../../../../components/props/worn-stone'
+import { rubble, wornSill, stoneFinish } from '../../../../components/props/worn-stone'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { weather } from '../../../../materials/weathering'
@@ -121,11 +121,41 @@ function threshold(o: T.Group) {
     c.strokeStyle = 'rgba(30,24,16,.8)'; c.lineWidth = 9; c.beginPath(); c.moveTo(w * .46, h * .17); c.lineTo(w * .99, h * .88); c.stroke()
   })
   // Broken mortar and grit lie at the foot, and loose stone against the wall.
-  const rubble = random(483)
-  for (let i = 0; i < 46; i++) { const k = rubble(); box(o, [-.34 + rubble() * .8, .02 + k * k * .09 * (i % 3 ? .3 : 1), .14 + rubble() * .1], [.02 + rubble() * .07, .012 + rubble() * .035, .02 + rubble() * .05], ['#4a4036', '#6b6055', '#37302a'][i % 3]).rotation.set(rubble(), rubble() * 3, rubble()) }
+  const spoil = random(483)
+  for (let i = 0; i < 40; i++) {
+    const k = spoil(), lump = rubble(.008 + spoil() * spoil() * .045, 1 + i % 12, stoneFinish(['#5c5245', '#6b6055', '#4a4238'][i % 3], .9))
+    lump.position.set(-.34 + spoil() * .8, lump.userData.sink + (i % 3 ? 0 : k * k * .03), .2 + spoil() * .09)
+    lump.rotation.set(spoil() * .5, spoil() * 6, spoil() * .5)
+    o.add(lump)
+  }
+  // Fragments of the old stone nosing still set in the treads, polished pale, fading into the dark.
+  for (let i = 0; i < 5; i++) {
+    const fit = 1.16 - i * .07, y = .13 * (i + 1), z = -.22 * i - .2, edge = random(520 + i)
+    const tone = new T.Color('#c4b69e').multiplyScalar(Math.max(.3, 1 - i * .13))
+    const stone = stoneFinish('#' + tone.getHexString(), .5)
+    for (let x = -.31; x < .27;) {
+      const long = .12 + edge() * .2, wide = Math.min(long, .31 - x) - .012
+      const nose = wornSill(wide * fit, .026, .07, i * 11 + Math.round(x * 40), stone)
+      nose.rotation.y = Math.PI
+      nose.position.set((x + wide / 2) * fit - .011 * i * i, y - .02 - edge() * .004, z + .04)
+      steps.add(nose)
+      x += long
+    }
+  }
+  // An iron pipe handrail on three cranked brackets follows the flight into the well.
+  const rail = new T.MeshStandardMaterial({ color: '#8a7a66', metalness: .6, roughness: .32 })
+  const foot: [number, number, number] = [.37, .8, .19], head: [number, number, number] = [.02, 1.62, .19]
+  rod(o, foot, head, .017, rail, 12)
+  for (const k of [.06, .5, .94]) {
+    const at = foot.map((v, j) => v + (head[j] - v) * k) as [number, number, number]
+    const wallAt: [number, number, number] = [at[0] + .045, at[1] - .045, .03]
+    rod(o, [at[0], at[1] - .012, at[2]], [wallAt[0], wallAt[1], at[2]], .007, rail, 8)
+    rod(o, [wallAt[0], wallAt[1], at[2]], wallAt, .007, rail, 8)
+    rod(o, wallAt, [wallAt[0], wallAt[1], .045], .025, rail, 12)
+  }
   rod(o, [-.46, 1.8, .2], [.16, 2.02, .12], .03, '#a9a28c')
   rod(o, [-.46, 1.87, .19], [.1, 2.05, .12], .011, '#77705e')
-  for (let i = 0; i < 26; i++) box(o, [-.12 + rubble() * .09, 1.92 + rubble() * .09 - (i % 4) * .02, .17 + rubble() * .04], [.012 + rubble() * .03, .006 + rubble() * .014, .006], ['#8c8170', '#6a2e20', '#3a332a'][i % 3]).rotation.z = rubble() * 3
+  for (let i = 0; i < 26; i++) box(o, [-.12 + spoil() * .09, 1.92 + spoil() * .09 - (i % 4) * .02, .17 + spoil() * .04], [.012 + spoil() * .03, .006 + spoil() * .014, .006], ['#8c8170', '#6a2e20', '#3a332a'][i % 3]).rotation.z = spoil() * 3
   for (const [x, len] of [[-.1, .2], [-.04, .13]]) wire(o, [[x, 1.93, .19], [x + .02, 1.93 - len * .5, .2], [x - .01, 1.93 - len, .19]], .003, '#5a5244')
   wire(o, [[-.3, 2.12, .1], [-.2, 1.9, .2], [-.27, 1.82, .2], [-.18, 1.73, .18]], .004, '#2a1c14')
   wire(o, [[-.46, 1.86, .2], [-.14, 1.94, .17], [.2, 2.08, .1]], .006, '#4a4034')
