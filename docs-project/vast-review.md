@@ -103,3 +103,4 @@ No database login: every line below still needs its score, note and image record
 | shop-range | 70.0% | Iron-framed fireboxes with embers replace flat bright panels |
 | shop-range-hood | 70.0% | Sloped sheet canopy with a lip replaces a box; very dark |
 | shop-roast-duck | 82.0% | Modelled roast ducks on hooks replace shrunken pig carcasses |
+| shop-roast-pork | 75.0% | Char siu strips and crackling belly slabs on hooks replace lumpy carcasses; glaze is uniform |
