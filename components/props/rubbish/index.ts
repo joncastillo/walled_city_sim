@@ -52,7 +52,11 @@ export function bag(parent: T.Object3D, kind: 'bag-0' | 'bag-1' | 'bag-2' | 'sac
     const film = (source.material as T.MeshStandardMaterial).clone()
     film.color.set(tint)
     film.map = paintedMap(kind === 'sack' ? 'sacking' : 'filmwrap', 'color')
-    film.roughness = kind === 'sack' ? .8 : .34
+    // The creases of the film or the weave of the sack, so light breaks up over the lumps.
+    film.normalMap = paintedMap(kind === 'sack' ? 'sacking' : 'filmwrap', 'normal')
+    film.normalScale.set(1.4, 1.4)
+    film.roughnessMap = paintedMap(kind === 'sack' ? 'sacking' : 'filmwrap', 'rough')
+    film.roughness = kind === 'sack' ? 1 : .7
     films.set(key, film)
   }
   const made = new T.Mesh(dent(source.geometry), films.get(key)!)
@@ -94,6 +98,23 @@ type Rand = () => number
 const pick = <V>(list: readonly V[], random: Rand) => list[Math.floor(random() * list.length)]
 
 // Loose things, each dropped at a point on the heap.
+// A moulded bottle lying on its side: heel, shoulder, neck and lip, a paper label and often the crown cap still on.
+let flask: T.BufferGeometry | undefined
+const glasses = new Map<string, T.Material>()
+function bottle(g: T.Group, tone: string, r: Rand) {
+  flask ??= new T.LatheGeometry([[0, .012], [.022, .002], [.03, 0], [.032, .008], [.032, .14], [.029, .158], [.015, .186], [.012, .2], [.012, .222], [.0145, .224], [.0145, .232], [.009, .232]]
+    .map(([x, y]) => new T.Vector2(x, y)), 18).rotateZ(-Math.PI / 2).translate(-.1, .032, 0)
+  let glass = glasses.get(tone)
+  if (!glass) glasses.set(tone, glass = new T.MeshStandardMaterial({ color: tone, roughness: .14, metalness: .35 }))
+  g.add(new T.Mesh(flask, glass))
+  const label = new T.Mesh(new T.CylinderGeometry(.0328, .0328, .062, 18, 1, true).rotateZ(Math.PI / 2),
+    new T.MeshLambertMaterial({ color: pick(['#d8cfb4', '#b9a878', '#a3453a'], r) }))
+  label.position.set(-.025, .032, 0)
+  label.rotation.x = r() * 6.3
+  g.add(label)
+  if (r() < .6) rod(g, [.13, .032, 0], [.14, .032, 0], .016, '#9a8a55', 12)
+}
+
 const things: Record<string, (g: T.Group, r: Rand) => void> = {
   can(g, r) {
     const tone = pick(['#8f2a20', '#b9bcb6', '#2f5c44', '#c29a2c', '#6d5138'], r)
@@ -101,9 +122,7 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
   },
   bottle(g, r) {
     const tone = pick(['#24503a', '#5b3b1d', '#9fb3ab'], r)
-    rod(g, [-.1, .032, 0], [.05, .032, 0], .032, tone, 12)
-    rod(g, [.05, .032, 0], [.085, .032, 0], .022, tone, 10)
-    rod(g, [.085, .032, 0], [.125, .032, 0], .012, tone, 8)
+    bottle(g, tone, r)
   },
   foam(g, r) {
     mealBox(g, r)
