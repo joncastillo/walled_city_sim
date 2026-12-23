@@ -24,7 +24,7 @@ function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
 // characters are read by eye from a small photograph as a Lee family dental clinic and may be wrong.
 const stackName = '\u{674e}\u{6c0f}\u{7259}\u{79d1}\u{8a3a}\u{6240}'
 function nameStack() {
-  const g = new T.Group(), k = kit(g), steel = tone('#6f7473', .5, 2), side = .44, first = 3.1
+  const g = new T.Group(), k = kit(g), steel = tone('#6f7473', .5, 2), side = .42, first = 3.1
   k.tube(steel, 0, (first + side * 6 + .3) / 2, 0, .035, .04, first + side * 6 + .3)
   for (const [i, sign] of [...stackName].entries()) {
     const face = new T.MeshStandardMaterial({ roughness: .7, map: drawn(128, 128, c => {
@@ -33,23 +33,39 @@ function nameStack() {
       for (let s = 0; s < 9; s++) { c.fillStyle = 'rgba(70,62,50,' + (.05 + (s * 7 + i * 3) % 5 * .025) + ')'; c.fillRect((s * 37 + i * 19) % 124, 0, 3, 30 + (s * 53 + i * 11) % 80) }
       c.fillStyle = 'rgba(120,70,40,.35)'; c.fillRect(0, 56, 9, 12)
       c.strokeStyle = '#3a3a38'; c.lineWidth = 5; c.strokeRect(2, 2, 124, 124)
-      c.fillStyle = '#17171a'; c.font = '500 78px "SignBrushEstate", "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-      c.fillText(sign, 64, 67)
+      c.fillStyle = '#17171a'; c.font = '700 90px "SignBrushEstate", "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+      c.fillText(sign, 64, 68)
     }) })
     const y = first + (5 - i) * side + side / 2
     // The squares face along the road, both ways, and hang off the post on a short strap.
-    const board = k.box(face, 0, y, -.3, .025, side - .1, side - .1)
+    const board = k.box(face, 0, y, -.3, .025, side - .02, side - .02)
     board.name = 'square-' + i
     k.box(steel, 0, y, -.05, .02, .03, .1)
   }
   return g
 }
 
-// One 2 m length of the grey tubular railing that keeps people off the junction (P03): two posts and three rails.
-function railing() {
-  const g = new T.Group(), k = kit(g), zinc = tone('#8d9291', .45, 2)
-  for (const x of [-.96, .96]) { k.tube(zinc, x, .52, 0, .028, .028, 1.04); k.tube(zinc, x, .02, 0, .06, .06, .04) }
-  for (const y of [.34, .68, 1.02]) { const rail = k.tube(zinc, 0, y, 0, .022, .022, 1.92); rail.rotation.z = Math.PI / 2 }
+// One 2 m length of kerb railing, as P03 shows at the junction. On the city side: dark green paint, square posts, a
+// top and a middle rail, and on some lengths a white board filling the lower half. Under the estate: a lighter, thinner
+// rail of grey tube.
+function railing(city: boolean, boarded: boolean) {
+  const g = new T.Group(), k = kit(g)
+  const coat = new T.MeshStandardMaterial({ roughness: .6, map: drawn(64, 128, c => {
+    c.fillStyle = city ? '#2d4a3d' : '#8c918f'; c.fillRect(0, 0, 64, 128)
+    // Rust breaking through at the joints and feet, and paint worn pale on the top.
+    for (let i = 0; i < 26; i++) { c.fillStyle = i % 3 ? 'rgba(122,62,28,.5)' : 'rgba(215,220,210,.25)'; c.fillRect((i * 23) % 62, (i * 37) % 126, 2 + i % 5, 1 + i % 4) }
+    c.fillStyle = 'rgba(96,48,22,.55)'; c.fillRect(0, 112, 64, 16)
+  }) })
+  const post = city ? .05 : .034, rails = city ? [.52, 1.0] : [.5, .95]
+  for (const x of [-.96, .96]) {
+    if (city) k.box(coat, x, .52, 0, post, 1.04, post); else k.tube(coat, x, .5, 0, post / 2, post / 2, 1)
+    k.box(coat, x, .012, 0, .12, .024, .12)
+  }
+  for (const y of rails) {
+    if (city) k.box(coat, 0, y, 0, 1.92, .045, .045)
+    else { const rail = k.tube(coat, 0, y, 0, .017, .017, 1.92); rail.rotation.z = Math.PI / 2 }
+  }
+  if (boarded) k.box(tone('#dedbd0', .85, 3), 0, .29, 0, 1.84, .44, .018)
   return g
 }
 
@@ -114,12 +130,20 @@ function washing(low: boolean) {
   return g
 }
 
-// A shopping bag of thin red plastic, held by its handles.
+// A carrier bag of thin red plastic, held by its handles: a full, creased sack gathered to a narrow neck.
 function redBag() {
-  const g = new T.Group(), k = kit(g), red = tone('#b8322b', .5, 2)
-  const sack = k.add(new T.SphereGeometry(.13, 10, 8), red, 0, -.2, 0)
-  sack.scale.set(1, 1.25, .6)
-  for (const s of [-1, 1]) { const strap = k.box(red, s * .05, -.03, 0, .012, .1, .02); strap.rotation.z = s * -.3 }
+  const g = new T.Group(), k = kit(g)
+  const red = new T.MeshStandardMaterial({ roughness: .45, side: T.DoubleSide, map: drawn(64, 64, c => {
+    c.fillStyle = '#b8322b'; c.fillRect(0, 0, 64, 64)
+    for (let i = 0; i < 22; i++) { c.fillStyle = i % 2 ? 'rgba(255,190,180,.2)' : 'rgba(70,10,8,.25)'; c.fillRect((i * 19) % 62, 0, 1 + i % 3, 64) }
+  }) })
+  // Turned profile, then flattened front to back and pushed out of true so it does not read as a ball.
+  const sack = new T.LatheGeometry([[.0, -.36], [.11, -.35], [.14, -.27], [.13, -.17], [.085, -.09], [.04, -.05], [.03, -.03]].map(([x, y]) => new T.Vector2(x, y)), 12)
+  const at = sack.getAttribute('position')
+  for (let i = 0; i < at.count; i++) { const y = at.getY(i), lump = 1 + .14 * Math.sin(at.getX(i) * 40 + y * 23); at.setXYZ(i, at.getX(i) * lump, y, at.getZ(i) * .55 * lump) }
+  sack.computeVertexNormals()
+  k.add(sack, red, 0, 0, 0)
+  for (const s of [-1, 1]) { const loop = k.add(new T.TorusGeometry(.035, .006, 5, 10, Math.PI), red, s * .02, -.03, 0); loop.rotation.y = Math.PI / 2 }
   return g
 }
 
@@ -145,8 +169,8 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
   // Railings: three lengths on the city kerb west of the junction signals and three under the estate. Each length is
   // its own object so the run follows the road's turn. The gaps the stand rule leaves are where people cross.
   for (let i = 0; i < (low ? 2 : 3); i++) {
-    stand(railing(), 'road-railing-city-' + i, 31.4 + i * 2, road.kerb + .16, .98, .04)
-    stand(railing(), 'road-railing-estate-' + i, 28 + i * 2, road.farKerb - .16, .98, .04)
+    stand(railing(true, i > 0), 'road-railing-city-' + i, 31.4 + i * 2, road.kerb + .16, .98, .04)
+    stand(railing(false, false), 'road-railing-estate-' + i, 28 + i * 2, road.farKerb - .16, .98, .04)
   }
   group.add(washing(low))
   // P03: someone in a dark jacket carrying a red bag along the city pavement, and a man in a white shirt at the kerb.
