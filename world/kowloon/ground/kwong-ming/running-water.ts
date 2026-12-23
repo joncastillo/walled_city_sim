@@ -49,6 +49,20 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
   puddle.position.set(end.x,floor+.003,end.z)
   scene.add(tag(puddle, name))
   const basin = floor > .1
+  if (!basin) {
+    // Years of splashing leave a dark, mossy stain with a ragged edge round the foot of the tap.
+    for (const [wide, long, colour, opacity, lift] of [[.3, .36, '#141712', .5, .002], [.14, .17, '#222a14', .65, .0025]] as const) {
+      const points = Array.from({ length: 22 }, (_, i) => {
+        const a = i / 22 * Math.PI * 2, d = 1 + .22 * Math.sin(i * 2.7) + .12 * Math.cos(i * 5.3)
+        return new T.Vector2(Math.cos(a) * wide * d, Math.sin(a) * long * d)
+      })
+      const stain = new T.Mesh(new T.ShapeGeometry(new T.Shape(points)),
+        new T.MeshStandardMaterial({ color: colour, roughness: .25, transparent: true, opacity, depthWrite: false }))
+      stain.rotation.x = -Math.PI / 2
+      stain.position.set(end.x, floor + lift, end.z)
+      scene.add(tag(stain, name))
+    }
+  }
   const { mesh: pool, impact } = impactFilm(basin, clock)
   puddle.add(pool)
   const spray = glossy({color:'#e4f2f4',transparent:true,depthWrite:false,opacity:.34},.3)
