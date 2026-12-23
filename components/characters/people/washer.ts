@@ -86,7 +86,7 @@ function garment() {
 
 // Foam worked up round the hands and water running off the washing, so each job can be told from across the street.
 function water() {
-  const foam = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: '#f4f3ee', emissive: '#55534e', roughness: .5 }), 48)
+  const foam = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: '#f4f3ee', emissive: '#66645e', roughness: .9, transparent: true, opacity: .8, depthWrite: false }), 220)
   const drops = new T.InstancedMesh(new T.SphereGeometry(1, 6, 4), new T.MeshStandardMaterial({ color: '#cfe0e6', emissive: '#4a5a60', roughness: .15, transparent: true, opacity: .85 }), 40)
   foam.frustumCulled = drops.frustumCulled = false
   // Rewritten every frame, so the batcher must leave them alone.
@@ -101,8 +101,9 @@ function water() {
       place.x += spread * Math.cos(i * 2.4)
       place.z += spread * Math.sin(i * 2.4)
       place.y = Math.max(surface, place.y - .045 + .03 * ((i * .29) % 1))
-      const r = (.008 + .013 * ((i * .53) % 1)) * suds * Math.sin(Math.PI * life)
-      foam.setMatrixAt(i, at.compose(place, none, size.setScalar(r)))
+      // Mostly fine froth, with a few larger bubbles riding on it.
+      const r = (.0065 + .012 * ((i * .53) % 1) ** 3) * suds * Math.sin(Math.PI * life)
+      foam.setMatrixAt(i, at.compose(place, none, size.set(r, r * .65, r)))
     }
     for (let i = 0; i < drops.count; i++) {
       const life = (time * 2.1 + i * .618) % 1
