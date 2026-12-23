@@ -39,7 +39,7 @@ import { roadHint } from '../world/kowloon/ground/tung-tau-tsuen/approach/direct
 import { leaks } from '../world/kowloon/ground/kwong-ming/leaks'
 import * as T from 'three'
 import { street } from '../world/kowloon/ground/kwong-ming/street'
-import { fabricMotion } from '../components/household/clothesline/motion'
+import { fabricMotion } from '../engine/cloth'
 import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
@@ -69,7 +69,7 @@ export async function explore(
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
   const drive = traffic(scene, low)
-  const swayTowels = hangTowels(scene)
+  hangTowels(scene)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
   async function loadGroup(loaders: (() => Promise<unknown>)[]) {
     const width = lightGraphics ? 1 : low ? 2 : loaders.length
@@ -162,7 +162,7 @@ export async function explore(
   girl.model.add(shadow)
   const orbit = frontage(scene, camera, canvas)
   const behind = new T.Vector3()
-  const fabric = fabricMotion(scene, girl.model, low)
+  const fabric = fabricMotion(scene, girl.model, camera, low)
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
@@ -177,9 +177,9 @@ export async function explore(
     smoulder(time)
     stutter(time, pos)
     drive.update(dt,pos)
-    swayTowels(time,dt)
     if (orbit(dt)) {
       objects.stop()
+      fabric(time)
       updateLeaks(dt, updateWeather(time, camera.position))
       const fog = scene.fog as T.FogExp2
       fog.density *= .34

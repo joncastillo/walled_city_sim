@@ -14,18 +14,20 @@ The script is a worker. It takes one task from the project's queue, lets your ow
 do it in a private copy of the repository, and sends the changes back for the owner to review.
 It reports what this computer has (memory, graphics card, free disk, Blender) so it is only handed work it can do.
 
-The private copy is brought up to date with the project's main branch before every task and again after it.
-When main changed in the meantime, it is merged in and the agent settles any conflicts.
-Finished work goes to the project's server as a patch. With --send github it is also pushed as a branch
-named contrib/your-name-taskcode with your own GitHub login, when the owner has given you write access.
+There are two ways to fetch the project and send your work. Choose with --send, or when the script asks:
+  direct   Nothing else to install. The script downloads the project's text and code before every task
+           and sends the finished work straight to the project's server.
+  git      For people who use git. The script keeps a git copy in step with the project's main branch,
+           lets the agent settle conflicts, and also pushes a branch named contrib/your-name-taskcode
+           with your own GitHub login when the owner has given you write access.
 
 Your AI login and keys never leave this computer. Nothing is installed and no admin rights are needed.
 The agent may only read and edit files inside that private copy. You see each task before it starts.
-Needs Python 3.8 or newer, git, and Claude Code or Codex already signed in.
+Needs Python 3.8 or newer and Claude Code or Codex already signed in. Git is needed only for --send git.
 It also needs a script key. Sign in on the website, open Your contributions and press Make a script key.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
-import argparse, json, os, platform, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+import argparse, difflib, fnmatch, hashlib, json, os, platform, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
 from pathlib import Path
 from typing import NoReturn
 
@@ -35,6 +37,11 @@ HOME = Path(os.environ.get('CONTRIBUTE_HOME') or Path.home() / '.kowloon-contrib
 # Several agents can work side by side. Each is its own run of this script with a slot number and its own copy.
 SLOT = int(os.environ.get('CONTRIBUTE_SLOT') or 0)
 SAVED, COPY = HOME / 'account.json', HOME / ('walled_city_sim' if SLOT < 2 else 'walled_city_sim-%s' % SLOT)
+# Without git, the script keeps the project's files as downloaded in KEPT and lets the agent work in COPY.
+KEPT = HOME / ('files-as-sent' if SLOT < 2 else 'files-as-sent-%s' % SLOT)
+GITHUB = 'https://github.com/'
+# Folders an agent may fill that are never part of the work.
+SKIP = ['.git', 'node_modules', '__pycache__', 'dist', '.local', '.wrangler', '.venv', '.claude', '.codex']
 MOST = 8
 # Pictures, models and sound stay out of the copy. Agent tasks change text and code.
 HEAVY = 'glb png webp jpg jpeg mp3 mp4 bin hdr exr ktx2 blend woff2 pdf zip'.split()
@@ -50,10 +57,10 @@ TOOLS = {
 ASTRA = (8, .40, 40)
 WAIT = 300
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
-PROMPT = """You are helping the open Kowloon Walled City project, in this repository, as an outside volunteer.
+PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
 Do the task below and nothing else. Follow AGENTS.md. Read and change files only inside this folder.
 Pictures, models and sound files are not in this copy, so do not look for them.
-Do not commit, push or open a pull request. Your changes are collected as a patch for the owner to review.
+Do not use git, commit, push or open a pull request. Your changes are collected as a patch for the owner to review.
 When you finish, reply with a short summary of what you changed and anything you could not check.
 
 Task: {title}
@@ -222,12 +229,13 @@ def ask_budget():
 
 
 def ask_send():
-    print('\nHow should finished work be sent?\n  1  As a patch to the project\'s server. No GitHub account is needed'
-          '\n  2  Also as a branch pushed with your own GitHub login. Needs write access from the owner')
+    print('\nHow should the script fetch the project and send your work?'
+          '\n  1  Direct. Nothing else to install. It downloads the project\'s text and code and sends your work to the project\'s server'
+          '\n  2  With git. For people who use git and GitHub. It also pushes a branch when the owner has given you write access')
     while True:
         kind = input('Choose 1 or 2 [1]: ').strip() or '1'
         if kind in ('1', '2'):
-            return 'patch' if kind == '1' else 'github'
+            return 'direct' if kind == '1' else 'git'
 
 
 def budget_from(args):
@@ -276,12 +284,15 @@ def account(args):
         print('Signed in as %s. Weekly budget: %s.' % (me['name'], budget_words(found)))
     else:
         me = json.loads(SAVED.read_text())
+        # Earlier versions called the two ways patch and github.
+        if me.get('send') in ('patch', 'github'):
+            me['send'] = 'direct' if me['send'] == 'patch' else 'git'
     if budget is None and args.command == 'choose':
         budget = ask_budget()
     if budget is not None:
         call('POST', 'cap', me['token'], budget)
     if args.send or 'send' not in me or args.command == 'choose':
-        me = save(dict(me, send=args.send or (ask_send() if asking else 'patch')))
+        me = save(dict(me, send=args.send or (ask_send() if asking else 'direct')))
     return me
 
 
@@ -317,6 +328,158 @@ def git(*args, cwd=None, check=True):
     if check and done.returncode:
         stop('git %s failed:' % args[0], done.stderr.decode(errors='replace').strip(), 'If the private copy is damaged, delete %s and run again.' % COPY)
     return done.stdout
+
+
+def fetch(address, wants=None):
+    """Read one web address. Says plainly when GitHub cannot be reached or asks to slow down."""
+    request = urllib.request.Request(address, headers={'user-agent': 'kowloon-contribute', **({'accept': wants} if wants else {})})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as found:
+                return found.read()
+        except urllib.error.HTTPError as error:
+            if error.code in (403, 429):
+                stop('GitHub asked this computer to slow down. Wait an hour and run again.',
+                     'People who use git can avoid this limit with: python contribute.py --send git')
+            if attempt == 2:
+                stop('Cannot download the project from GitHub: it answered %s for %s' % (error.code, address))
+        except (urllib.error.URLError, OSError) as error:
+            if attempt == 2:
+                stop('Cannot reach GitHub to download the project: %s' % getattr(error, 'reason', error), 'Check the internet connection and run again.')
+        time.sleep(2 + attempt * 4)
+    return b''
+
+
+def listing(place):
+    """What GitHub holds at the tip of main: the commit, and every text and code file with its content hash."""
+    refs = fetch(GITHUB + place + '.git/info/refs?service=git-upload-pack')
+    at = refs.find(b' refs/heads/main\n')
+    if at < 40:
+        stop('Cannot find the main branch of %s' % REPO)
+    commit = refs[at - 40:at].decode()
+    # Agents working side by side share one listing for the same commit.
+    saved = HOME / 'listing.json'
+    try:
+        kept = json.loads(saved.read_text(encoding='utf-8'))
+        if kept['commit'] == commit:
+            return commit, kept['files']
+    except (OSError, ValueError, KeyError):
+        pass
+    tree = json.loads(fetch('https://api.github.com/repos/%s/git/trees/%s?recursive=1' % (place, commit), 'application/vnd.github+json'))
+    if tree.get('truncated'):
+        stop('The project has grown too large to download without git.', 'Install git from https://git-scm.com/downloads and run: python contribute.py --send git')
+    files = {item['path']: item['sha'] for item in tree['tree']
+             if item['type'] == 'blob' and item['mode'] != '120000' and item['path'].rsplit('.', 1)[-1].lower() not in HEAVY}
+    part = saved.with_name('listing-%s.part' % os.getpid())
+    part.write_text(json.dumps({'commit': commit, 'files': files}), encoding='utf-8')
+    os.replace(str(part), str(saved))
+    return commit, files
+
+
+def download():
+    """Bring the downloaded copy up to date without git and give the agent a clean folder. Returns the commit it holds."""
+    from concurrent.futures import ThreadPoolExecutor
+    if not REPO.startswith(GITHUB):
+        stop('Downloading without git works only for a GitHub address. Run: python contribute.py --send git')
+    place = REPO[len(GITHUB):].rstrip('/')
+    place = place[:-4] if place.endswith('.git') else place
+    commit, files = listing(place)
+    index = KEPT / '.listing.json'
+    try:
+        held = json.loads(index.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        held = {}
+    # Only files that changed since the last task are fetched. A file's hash is the one git gives its content.
+    wanted = [name for name, sha in files.items() if held.get(name) != sha or not (KEPT / name).is_file()]
+    if wanted:
+        print('Downloading %s of the project\'s %s text and code files%s...' % (len(wanted), len(files), '. The first time takes a minute or two' if not held else ''))
+
+    def get(name):
+        data = fetch('https://raw.githubusercontent.com/%s/%s/%s' % (place, commit, urllib.parse.quote(name)))
+        if hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest() != files[name]:
+            return name
+        target = KEPT / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        return ''
+    with ThreadPoolExecutor(8) as pool:
+        broken = [name for name in pool.map(get, wanted) if name]
+    if broken:
+        stop('These files did not arrive whole: %s' % ', '.join(broken[:5]), 'Run the script again.')
+    for name in held:
+        if name not in files:
+            try:
+                (KEPT / name).unlink()
+            except OSError:
+                pass
+    KEPT.mkdir(parents=True, exist_ok=True)
+    index.write_text(json.dumps(files), encoding='utf-8')
+    shutil.rmtree(str(COPY), ignore_errors=True)
+    shutil.copytree(str(KEPT), str(COPY), ignore=shutil.ignore_patterns('.listing.json'))
+    return commit
+
+
+def ignored(name, rules):
+    """Is this new file one the project never keeps, such as a build folder?"""
+    parts = name.split('/')
+    if any(part in SKIP for part in parts[:-1]) or name.rsplit('.', 1)[-1].lower() in HEAVY:
+        return True
+    for rule in rules:
+        if '/' in rule.strip('/'):
+            if fnmatch.fnmatch(name, rule.strip('/')) or name.startswith(rule.strip('/') + '/'):
+                return True
+        elif any(fnmatch.fnmatch(part, rule.strip('/')) for part in (parts if not rule.endswith('/') else parts[:-1])):
+            return True
+    return False
+
+
+def text_of(path):
+    """A file's lines, or None when it is missing, too large or not text."""
+    try:
+        data = path.read_bytes()
+        if len(data) > 2 ** 21 or b'\0' in data:
+            return None
+        # Only a line feed ends a line, as in git. Python's own line splitting also breaks on other marks.
+        parts = data.decode('utf-8').split('\n')
+        return [part + '\n' for part in parts[:-1]] + ([parts[-1]] if parts[-1] else [])
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def compare():
+    """What the agent changed, as a patch git can apply: the working folder set against the files as downloaded."""
+    held = json.loads((KEPT / '.listing.json').read_text(encoding='utf-8'))
+    rules = [line.strip() for line in (text_of(KEPT / '.gitignore') or []) if line.strip() and not line.startswith(('#', '!'))]
+    now = set()
+    for folder, folders, names in os.walk(str(COPY)):
+        folders[:] = [name for name in folders if name not in SKIP]
+        for name in names:
+            now.add(os.path.relpath(os.path.join(folder, name), str(COPY)).replace(os.sep, '/'))
+    out, left = [], []
+    for name in sorted(now | set(held)):
+        old, new = KEPT / name, COPY / name
+        if name in held and name in now and old.read_bytes() == new.read_bytes():
+            continue
+        if name not in held and ignored(name, rules):
+            continue
+        before, after = text_of(old) if name in held else [], text_of(new) if name in now else []
+        if before is None or after is None:
+            left.append(name)
+            continue
+        # A name with a space ends in a tab, as git writes it.
+        shown = name + ('\t' if ' ' in name else '')
+        lines = ['diff --git a/%s b/%s\n' % (name, name)]
+        lines += ['new file mode 100644\n'] if name not in held else ['deleted file mode 100644\n'] if name not in now else []
+        # An empty file has no lines to show, so git is told its empty content by hash.
+        if not before and not after:
+            lines.append('index 0000000..e69de29\n' if name not in held else 'index e69de29..0000000\n')
+        for line in difflib.unified_diff(before, after, 'a/' + shown if name in held else '/dev/null', 'b/' + shown if name in now else '/dev/null'):
+            lines.append(line if line.endswith('\n') else line + '\n\\ No newline at end of file\n')
+        if len(lines) > 1:
+            out += lines
+    if left:
+        print('Left out of the work, because they are not text or are over 2 MB: ' + ', '.join(left[:8]))
+    return ''.join(out).encode('utf-8')
 
 
 def fresh(branch):
@@ -495,13 +658,16 @@ def one(args, me, have, has):
         call('POST', 'release', me['token'], {'task': task['id']})
         print('Task handed back. Nothing was run.')
         return 'declined'
-    branch = 'contrib/%s-%s' % (slug(me['name']), task['id'][:8])
-    base = fresh(branch)
+    branch, direct = 'contrib/%s-%s' % (slug(me['name']), task['id'][:8]), me.get('send') != 'git'
+    base = download() if direct else fresh(branch)
     print('%s is working. This can take a while...' % label)
     ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, left)
-    stage()
-    patch = git('diff', '--cached', '--binary', 'HEAD')
-    if ok and patch.strip():
+    if direct:
+        patch = compare()
+    else:
+        stage()
+        patch = git('diff', '--cached', '--binary', 'HEAD')
+    if ok and patch.strip() and not direct:
         # The commit carries the person's own git name when they have one.
         signed = ['-c', 'user.name=' + (git('config', 'user.name', check=False).decode(errors='replace').strip() or me['name']),
                   '-c', 'user.email=' + (git('config', 'user.email', check=False).decode(errors='replace').strip() or slug(me['name']) + '@contributor.invalid')]
@@ -520,7 +686,7 @@ def one(args, me, have, has):
     # A tool that reports no count is credited a rough one: four characters a token.
     fields = {'task': task['id'], 'model': used, 'tokens': tokens or max(1, len(said + patch.decode(errors='replace')) // 4), 'cost': '%.4f' % cost,
               'base': base, 'summary': said[:2000]}
-    link = push(branch) if me.get('send') == 'github' else ''
+    link = push(branch) if not direct else ''
     if link:
         fields['link'] = link
     status, sent = call('POST', 'submit', me['token'], fields, {'patch': ('work.patch', patch)})
@@ -557,9 +723,13 @@ def crew(args, count):
 
 
 def run(args):
-    if not shutil.which('git'):
-        stop('Cannot find git on this computer. Install it from https://git-scm.com/downloads and run this script again.')
+    global COPY
     me = account(args)
+    if me.get('send') != 'git':
+        COPY = HOME / ('files' if SLOT < 2 else 'files-%s' % SLOT)
+    elif not shutil.which('git'):
+        stop('You chose to work with git, but git is not on this computer.',
+             'Install it from https://git-scm.com/downloads, or work without it: python contribute.py --send direct')
     have, has = choose(args, me), hardware()
     forever = args.command == 'work'
     if not SLOT:
@@ -601,10 +771,10 @@ def run(args):
 def check(args):
     """Test each thing the script needs and say plainly what is missing."""
     problems = 0
-    for name, path, fix in [('Python', sys.version_info >= (3, 8), 'Install Python 3.8 or newer from https://www.python.org/downloads'),
-                            ('git', shutil.which('git'), 'Install it from https://git-scm.com/downloads')]:
-        print('%-12s %s' % (name, 'ok' if path else 'MISSING. ' + fix))
-        problems += not path
+    recent = sys.version_info >= (3, 8)
+    print('%-12s %s' % ('Python', 'ok' if recent else 'MISSING. Install Python 3.8 or newer from https://www.python.org/downloads'))
+    problems += not recent
+    print('%-12s %s' % ('git', 'ok' if shutil.which('git') else 'not installed, and not needed. The script works without it (--send direct)'))
     ready = 0
     for name in TOOLS:
         why = probe(name)[1]
@@ -654,7 +824,7 @@ if __name__ == '__main__':
     parser.add_argument('--weekly-tokens', type=int, help='most tokens to give each week')
     parser.add_argument('--weekly-usd', type=float, help='most US dollars to give each week, counted at API prices')
     parser.add_argument('--no-limit', action='store_true', help='no weekly budget')
-    parser.add_argument('--send', choices=['patch', 'github'], help='send work as a patch to the project, or also push a branch with your GitHub login')
+    parser.add_argument('--send', choices=['direct', 'git'], help='direct: no git needed, files are downloaded and work goes to the project server; git: keep a git copy and also push a branch')
     parser.add_argument('--tasks', type=int, default=1, help='how many tasks to do in this run')
     parser.add_argument('--agents', type=int, help='with work: how many agents work side by side; 0 lets the script decide from this computer')
     parser.add_argument('--stop-when-empty', action='store_true', help='with work: stop when no task is waiting, instead of checking again')

@@ -20,6 +20,7 @@ import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { groundOutline, abreast, barberSide, groundHeight, shopGate, shops, rowLot } from './shops'
 import { originalShop } from '../shops/shared/original-shops'
+import { repaint } from '../shops/dentist'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { paintedAsphalt, paintedPaving } from '../../../materials/street'
 import { keungShop, billboards } from './keung-shop'
@@ -677,7 +678,7 @@ export function northBlock(fittings: Promise<void>[]) {
     root.add(room)
     ;(root.userData.rooms ??= []).push(room)
     if (s.kind === 'barber') barberSalon(root, room, { ...s, side: barberSide(s), claim: claimOpening })
-    if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low))
+    if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low, repaint))
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
     if (s.kind === 'stair') {

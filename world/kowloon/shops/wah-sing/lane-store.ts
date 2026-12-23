@@ -1,5 +1,10 @@
 import * as T from 'three'
+import { mendStore } from './mends'
+import { preserve } from './preserves'
+import { bakeliteTelephone } from '../../../../components/props/telephone/bakelite'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { wearMap } from '../../../../components/props/workshop-goods'
+import { reclaimed } from '../../../../materials/reclaimed'
 
 // Extra stock on Wah Sing's counter, after cutouts goods-1 (preserve jars) and goods-2 (cigarette cabinet), P15.
 // Room frame: the street is at -z and +x is on the viewer's left. Brands are invented.
@@ -28,7 +33,7 @@ function words(g: CanvasRenderingContext2D, text: string, x: number, y: number, 
 }
 // Printed things carry a little of their own colour, as the shop's model does, standing in for bounce light.
 const paint = (map: T.Texture, roughness = .7) => new T.MeshStandardMaterial({ map, roughness, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .08 })
-const flat = (color: string, roughness = .6, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
+const flat = (color: string, roughness = .6, metalness = 0) => new T.MeshStandardMaterial({ color, map: wearMap(), roughness, metalness })
 
 function add(to: T.Object3D, geo: T.BufferGeometry, mat: T.Material | T.Material[], x = 0, y = 0, z = 0) {
   const mesh = new T.Mesh(geo, mat)
@@ -41,14 +46,11 @@ const merged = (to: T.Object3D, parts: T.BufferGeometry[], mat: T.Material) => a
 function jars(room: T.Group) {
   const glass = new T.MeshStandardMaterial({ color: '#cfdad4', roughness: .06, metalness: .1, transparent: true, opacity: .2, depthWrite: false })
   const lid = flat('#8e1a10', .38, .35)
-  for (const [x, z, r, h, fruit, name] of [[-.6, 1.93, .082, .2, '#5a2812', '話梅'], [-.79, 1.93, .082, .2, '#7a4a16', '陳皮'], [.38, 1.93, .056, .15, '#4d1c1a', '山楂']] as const) {
-    const y = .924, bits: T.BufferGeometry[] = []
-    for (let i = 0; i < 90; i++) {
-      const a = rnd() * 6.28, d = Math.sqrt(rnd()) * (r - .017)
-      bits.push(new T.IcosahedronGeometry(.012 + rnd() * .005, 0).scale(1, .7, 1).rotateY(rnd() * 3).translate(x + Math.cos(a) * d, y + .012 + i / 90 * h * .68 + rnd() * .006, z + Math.sin(a) * d))
-    }
-    const from = room.children.length
-    merged(room, bits, flat(fruit, .35))
+  for (const [x, z, r, h, kind, name] of [[-.6, 1.93, .082, .2, 'plum', '\u{8a71}\u{6885}'], [-.79, 1.93, .082, .2, 'peel', '\u{9673}\u{76ae}'], [.38, 1.93, .056, .15, 'hawthorn', '\u{5c71}\u{6942}']] as const) {
+    const y = .924, from = room.children.length
+    const heap = preserve(kind, r - .004, h * .68, rnd)
+    heap.position.set(x, y, z)
+    room.add(heap)
     const body = [[0, 0], [r * .92, 0], [r, .015], [r, h * .84], [r * .72, h * .95], [r * .72, h]].map(([a, b]) => new T.Vector2(a, b))
     add(room, new T.LatheGeometry(body, 18), glass, x, y, z)
     const ribs: T.BufferGeometry[] = [new T.CylinderGeometry(r * .8, r * .8, .034, 20).translate(x, y + h + .014, z)]
@@ -59,13 +61,13 @@ function jars(room: T.Group) {
       words(g, name, 64, 50, 40, '#8c2014'); wear(g, 0, 0, 128, 96, 60)
     })
     add(room, new T.CylinderGeometry(r + .0015, r + .0015, h * .36, 12, 1, true, Math.PI - .65, 1.3), paint(label), x, y + h * .42, z)
-    for (const part of room.children.slice(from)) part.userData.doc = 'shop-jar-' + (name === '話梅' ? 'plum' : name === '陳皮' ? 'peel' : 'hawthorn')
+    for (const part of room.children.slice(from)) part.userData.doc = 'shop-jar-' + kind
   }
 }
 
 // P15: the glazed cigarette cabinet on the counter, six shelves of packs under a painted header.
 function rack(room: T.Group) {
-  const brands = [['金龍', '#8f1d17', '#e8c66a'], ['海灣', '#e6e2d4', '#1d4a78'], ['松鶴', '#2f5c3e', '#e9e2c8'], ['好運', '#d9b04a', '#7c160f'], ['銀星', '#b9bdc0', '#232a55']]
+  const brands = [['\u{91d1}\u{9f8d}', '#8f1d17', '#e8c66a'], ['\u{6d77}\u{7063}', '#e6e2d4', '#1d4a78'], ['\u{677e}\u{9db4}', '#2f5c3e', '#e9e2c8'], ['\u{597d}\u{904b}', '#d9b04a', '#7c160f'], ['\u{9280}\u{661f}', '#b9bdc0', '#232a55']]
   const atlas = canvas(512, 128, g => brands.forEach(([name, back, ink], i) => {
     const x = i * 102.4
     g.fillStyle = back; g.fillRect(x, 0, 102, 128); g.fillStyle = ink; g.fillRect(x, 92, 102, 10); g.fillRect(x, 108, 102, 4)
@@ -92,19 +94,34 @@ function rack(room: T.Group) {
   }
   const head = canvas(512, 96, g => {
     g.fillStyle = '#d8ceae'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#8f1d17'; g.fillRect(0, 76, 512, 20)
-    words(g, '各國香煙', 256, 40, 56, '#8f1d17'); wear(g, 0, 0, 512, 96, 140)
+    words(g, '\u{5404}\u{570b}\u{9999}\u{7159}', 256, 40, 56, '#8f1d17'); wear(g, 0, 0, 512, 96, 140)
   })
   add(group, new T.PlaneGeometry(.414, .078).rotateY(Math.PI), paint(head, .45), 0, .665, -.05)
   wood.push(new T.BoxGeometry(.42, .09, .09).translate(0, .665, -.004))
-  merged(group, wood, flat('#4a2c1a', .55))
+  merged(group, wood, reclaimed(3))
   merged(group, packs, paint(atlas, .4))
   const pane = new T.MeshStandardMaterial({ color: '#d8e4e0', roughness: .05, transparent: true, opacity: .1, depthWrite: false })
   add(group, new T.PlaneGeometry(.39, .61).rotateY(Math.PI), pane, 0, .31, -.047)
 }
 
-export function laneStore() {
+// The exported model's telephone had a broken dial; the shared bakelite one stands in its place.
+function telephone(store: T.Group) {
+  const old: T.Object3D[] = []
+  store.traverse(o => { if (o.userData.doc === 'shop-wahsing-telephone') old.push(o) })
+  for (const o of old) o.removeFromParent()
+  const phone = bakeliteTelephone()
+  phone.position.set(.22, .924, 2.04)
+  // Turned to the customer: shop telephones were lent out for calls.
+  phone.rotation.y = Math.PI - .45
+  phone.userData.doc = 'shop-wahsing-telephone'
+  return phone
+}
+
+export function laneStore(store: T.Group) {
   seed = 71
   const stock = new T.Group()
+  stock.add(telephone(store))
+  mendStore(store)
   jars(stock); rack(stock)
   return stock
 }

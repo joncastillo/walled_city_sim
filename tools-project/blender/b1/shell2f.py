@@ -100,7 +100,10 @@ def rod(a, b, r, finish, n=8):
     s = d.orthogonal().normalized(); t = d.cross(s)
     verts = [tuple(p + (s * math.cos(i / n * math.tau) + t * math.sin(i / n * math.tau)) * r) for p in (a, b) for i in range(n)]
     polys = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
-    uvs = [[(i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1), (i / n, 1)] for i in range(n)] + [[(.5, .5)] * n, [(.5, .5)] * n]
+    uvs = [[(i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1), (i / n, 1)] for i in range(n)]
+    # The ends need a real spread of picture too: the finishes read their relief from how it changes across the face.
+    disc = [(.5 + math.cos(i / n * math.tau) * .03, .5 + math.sin(i / n * math.tau) * .03) for i in range(n)]
+    uvs += [disc[::-1], disc]
     parts.append(mesh('r', verts, polys, uvs, finish))
 
 
@@ -142,21 +145,6 @@ def face(a, b, finish, holes=(), shift=0.0, skirt=None):
             x, _, z = at((f + t) / 2, 0, .012)
             box(size, (x, Y + .035, z), skirt, bevel=.003)
 
-    # Flakes lifted off the worst patches: ragged slivers of paint, one edge standing 4 to 9 mm proud.
-    for _ in range(int(length * 3.5) if finish in (wall, cwall) else 0):
-        s, y, r = rnd.uniform(.08, length - .08), rnd.uniform(.12, 1.06), rnd.uniform(.014, .04)
-        if any(f - .08 < s < t + .08 for f, t, _, _ in holes):
-            continue
-        hinge, stand = rnd.uniform(0, math.tau), rnd.uniform(.004, .009)
-        ring = []
-        for k in range(9):
-            ang, q = k / 9 * math.tau, r * rnd.uniform(.55, 1)
-            u, v = math.cos(ang) * q, math.sin(ang) * q * 1.35
-            lift = stand * max(0, math.cos(ang - hinge)) ** 1.5
-            ring.append((s + u, y + v, LIFT + .0006 + lift))
-        parts.append(mesh('f', [at(su, yy, out) for su, yy, out in ring][::-1], [tuple(range(9))],
-                          [[(su / span(finish) + shift, yy / span(finish)) for su, yy, _ in ring][::-1]], finish, smooth=False))
-
     start = foot = 0
     for f, t, sill, head in sorted(holes):
         piece(start, f, 0, high)
@@ -186,8 +174,16 @@ def run(points, r, finish):
 face((E, N), (W, N), wall, [(E - STAIR_DOOR[1], E - STAIR_DOOR[0], 0, 2.05), (E - CORNER_DOOR[1], E - CORNER_DOOR[0], 0, 2.05)], .13, paint)
 high = TOP - .14
 run([(E - .06, high, N + .02), (CORNER_DOOR[0] - .12, high, N + .02), (CORNER_DOOR[0] - .12, Y + 1.36, N + .02)], .011, pipe)
-box((.08, .09, .035), (CORNER_DOOR[0] - .12, Y + 1.31, N + .022), bakelite, bevel=.008)
-box((.014, .03, .012), (CORNER_DOOR[0] - .12, Y + 1.31, N + .045), dark, bevel=.002)
+# An old tumbler switch: wooden block, domed bakelite cover with a collar, brass lever and fixing screws.
+sx, sy = CORNER_DOOR[0] - .12, Y + 1.31
+box((.096, .112, .018), (sx, sy, N + .013), paint, bevel=.004)
+for r_, z0, z1 in ((.037, .022, .029), (.033, .029, .037), (.025, .037, .044), (.011, .044, .049)):
+    rod((sx, sy, N + z0), (sx, sy, N + z1), r_, bakelite, 24)
+rod((sx, sy, N + .049), (sx, sy + .016, N + .066), .0042, brass, 10)
+rod((sx, sy + .0145, N + .0645), (sx, sy + .0185, N + .0685), .0064, brass, 12)
+for dy in (-.047, .047):
+    rod((sx, sy + dy, N + .022), (sx, sy + dy, N + .025), .0052, steel, 12)
+    box((.008, .0014, .001), (sx, sy + dy, N + .0255), dark, bevel=0)
 for x in (-2.1, -3.6, -5.1, -6.6):
     box((.018, .034, .02), (x, high, N + .02), steel, bevel=.002)
 node('sh2-wall-north')
@@ -287,9 +283,22 @@ def casement_window(along, a0, a1, sill, head, face_at, out, finish, curtain, li
                 faces.append(q)
                 uvs.append([((v % (n + 1)) / n * w / .3, 1 - (v // (n + 1)) / 8 * (up - low) / .3) for v in q])
         parts.append(mesh('c', verts, faces, uvs, curtain))
-        rod(at(a0, up + .008, -.028), at(a1, up + .008, -.028), .0035, steel, 6)
-        for x in (a0 + .004, a1 - .004):
-            part(.012, .02, .045, x, up + .008, -.012, brass, bevel=.002)
+        rod(at(a0 + .014, up + .008, -.028), at(a1 - .014, up + .008, -.028), .0035, steel, 6)
+        # Screwed eye brackets at the ends and the loops the cloth hangs by.
+        axis = lambda x, y, d: at(x, y, d)
+        def loop(x, y, d, r, thick, finish_):
+            pts = [axis(x, y + math.cos(i / 10 * math.tau) * r, d + math.sin(i / 10 * math.tau) * r) for i in range(11)]
+            run(pts, thick, finish_)
+        for x in (a0 + .02, a1 - .02):
+            # Clear of the wall face, which stands LIFT proud of the opening line.
+            rod(at(x, up + .008, -.0046), at(x, up + .008, -.0086), .0125, brass, 18)
+            rod(at(x, up + .008, -.008), at(x, up + .008, -.022), .0045, brass, 10)
+            loop(x, up + .008, -.028, .0085, .0028, brass)
+            for dy in (-.01, .01):
+                rod(at(x, up + .008 + dy, -.0084), at(x, up + .008 + dy, -.0102), .0028, steel, 8)
+        # One ring over each high point of the gathered top edge, so every ring holds cloth.
+        for k in range(8):
+            loop(a0 + .03 + min(.98, max(.02, k / 7)) * (w - .06), up + .004, -.029, .0092, .0016, steel)
 
 
 for a, b in EAST_WINDOWS:

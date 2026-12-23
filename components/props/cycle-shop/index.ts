@@ -27,31 +27,57 @@ export function priceTag(price: string) {
   return g
 }
 
-// Open-ended spanner lying flat, pointing along +X. Length about 0.2 m.
+// Open-ended and ring spanner lying flat, pointing along +X. Length about 0.2 m.
 export function spanner(length = .2) {
-  const g = new T.Group(), metal = paint(steel)
-  box(g, [0, 0, 0], [length, .008, .018], metal)
-  for (const s of [-1, 1]) {
-    box(g, [s * length / 2, 0, .012], [.028, .008, .012], metal)
-    box(g, [s * length / 2, 0, -.012], [.028, .008, .012], metal)
-  }
+  const half = length / 2, jaw = new T.Shape()
+  // The open jaw at +X, the waisted shank and the ring at -X, as one forging.
+  jaw.moveTo(half - .026, .006)
+  jaw.quadraticCurveTo(half - .012, .02, half + .008, .015)
+  jaw.lineTo(half + .006, .007)
+  jaw.lineTo(half - .01, .006)
+  jaw.lineTo(half - .01, -.006)
+  jaw.lineTo(half + .006, -.007)
+  jaw.lineTo(half + .008, -.015)
+  jaw.quadraticCurveTo(half - .012, -.02, half - .026, -.006)
+  jaw.quadraticCurveTo(0, -.0045, -half + .013, -.0065)
+  jaw.absarc(-half, 0, .0145, -.47, .47 - Math.PI * 2, true)
+  jaw.quadraticCurveTo(0, .0045, half - .026, .006)
+  jaw.holes.push(new T.Path().absarc(-half, 0, .0078, 0, Math.PI * 2, true))
+  const g = new T.Group()
+  const shape = new T.ExtrudeGeometry(jaw, { depth: .005, bevelThickness: .0015, bevelSize: .0012, bevelSegments: 2 })
+  const m = new T.Mesh(shape.rotateX(-Math.PI / 2).translate(0, -.0025, 0), forged)
+  m.castShadow = true
+  g.add(m)
   return g
 }
+const forged = new T.MeshStandardMaterial({ color: '#90928f', roughness: .4, metalness: .8 })
 
 // A flat, deflated tyre lying on the floor with the tube spilling out of it.
 export function flatTyre() {
   const g = new T.Group()
-  const tyre = new T.Mesh(new T.TorusGeometry(.31, .02, 8, 40), paint(rubber))
-  tyre.rotation.x = Math.PI / 2
-  tyre.scale.z = .45
-  tyre.position.y = .009
-  g.add(tyre)
-  const tube = new T.Mesh(new T.TorusGeometry(.29, .009, 6, 32, Math.PI * 1.3), paint('#2c2c2a'))
-  tube.rotation.x = Math.PI / 2
+  const black = new T.MeshStandardMaterial({ color: '#1a1a1b', roughness: .9 })
+  const add = (geometry: T.BufferGeometry, y: number) => {
+    const m = new T.Mesh(geometry, black)
+    m.rotation.x = Math.PI / 2
+    m.position.y = y
+    m.castShadow = m.receiveShadow = true
+    g.add(m)
+    return m
+  }
+  add(new T.TorusGeometry(.31, .024, 10, 64), .012).scale.z = .5
+  // Tread blocks round the crown, and the raised bead lines beside them.
+  const block = new T.BoxGeometry(.012, .012, .005)
+  for (let i = 0; i < 90; i++) {
+    const a = i / 90 * Math.PI * 2, m = new T.Mesh(block, black)
+    m.position.set(Math.cos(a) * (.31 + (i % 2 ? .007 : -.007)), .025, Math.sin(a) * (.31 + (i % 2 ? .007 : -.007)))
+    m.rotation.y = -a + (i % 2 ? .5 : -.5)
+    g.add(m)
+  }
+  add(new T.TorusGeometry(.291, .004, 6, 64), .018)
+  const tube = add(new T.TorusGeometry(.28, .01, 8, 48, Math.PI * 1.3), .012)
   tube.rotation.z = .8
-  tube.position.set(.02, .018, .01)
-  g.add(tube)
-  rod(g, [.17, .014, .24], [.26, .012, .33], .012, '#b9b5a8', 6)
+  tube.position.x = .03
+  rod(g, [.17, .014, .24], [.2, .012, .29], .004, '#b9b5a8', 8)
   return g
 }
 
@@ -73,6 +99,15 @@ export function handPump() {
   rod(g, [-.22, 0, 0], [.2, 0, 0], .012, '#bfb9a6')
   rod(g, [.2, 0, 0], [.23, 0, 0], .016, '#1e1f1d')
   rod(g, [-.24, 0, 0], [-.22, 0, 0], .018, '#1e1f1d')
+  rod(g, [-.262, 0, 0], [-.24, 0, 0], .006, '#bfb9a6')
+  rod(g, [-.27, 0, -.035], [-.27, 0, .035], .012, '#2b2118')
+  // Two spring clips that hold it to the wall.
+  for (const x of [-.14, .13]) {
+    const clip = new T.Mesh(new T.TorusGeometry(.015, .004, 6, 16), paint('#1e1f1d'))
+    clip.rotation.y = Math.PI / 2
+    clip.position.x = x
+    g.add(clip)
+  }
   return g
 }
 

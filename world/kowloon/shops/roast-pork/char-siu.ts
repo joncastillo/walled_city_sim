@@ -1,5 +1,7 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
+import { drumOven, gasCylinder, waterDrum } from '../../../../components/props/drum'
+import { cleaver } from '../../../../components/props/pork/cuts'
 import { carcass } from '../../../../components/props/pork'
 import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
@@ -15,7 +17,7 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   const maps = import.meta.glob<string>('../../../../components/props/pork/textures/*.webp', { eager: true, query: '?url', import: 'default' })
   const { x, west, east } = porkShop, face = street.south, deep = 3.5, back = face + 3.8 + deep, r = random(77)
   const said = sections(g)
-  const floor = pbrFinish(maps, 'prop-butcher-floor', { envMapIntensity: .9 }), wall = painted('oldhall', '#3b3a33', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
+  const floor = pbrFinish(maps, 'prop-butcher-floor', { envMapIntensity: .9 }), wall = painted('oldhall', '#8d8672', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
   floor.userData.grain = 3
   box(g, [x, -.042, face + 1.9 + deep / 2], [2.89, .084, 3.8 + deep], floor)
   box(g, [x, 1.25, back + .05], [east - west, 2.5, .1], wall)
@@ -45,27 +47,32 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
     g.add(pig)
   }
   said('shop-pig-carcass')
-  // A pale pair hangs in front of the steel door.
-  box(g, [x - .1, 1.05, back - .012], [1.04, 2.02, .03], aged('#77807c'))
-  for (const s of [-.53, .53]) box(g, [x - .1 + s * .98, 1.05, back - .034], [.05, 2.06, .025], iron)
-  box(g, [x + .3, 1.06, back - .045], [.05, .2, .04], iron)
+  // The cold-room door in the right wall, clear of the range, with a pale pair hung beside it.
+  const jamb = x + 1.43, mid = face + 3.7
+  box(g, [jamb, 1.05, mid], [.03, 2.02, .96], aged('#77807c'))
+  for (const s of [-.5, .5]) box(g, [jamb - .022, 1.05, mid + s], [.025, 2.06, .05], iron)
+  box(g, [jamb - .022, 2.1, mid], [.025, .05, 1.05], iron)
+  box(g, [jamb - .035, 1.06, mid - .3], [.04, .2, .05], iron)
+  for (const y of [.3, 1.05, 1.8]) rod(g, [jamb - .03, y - .06, mid + .47], [jamb - .03, y + .06, mid + .47], .016, steel, 8)
   said('shop-cold-door')
-  rod(g, [x - .8, 2.2, back - 0.5], [x + .7, 2.2, back - 0.5], .022, steel, 8)
-  for (const [dx, size] of [[-.06, 1], [.1, .95]]) {
+  const hang = x + 1.02, beside = face + 2.68
+  rod(g, [hang, 2.2, beside - .32], [hang, 2.2, beside + .32], .022, steel, 8)
+  for (const dz of [-.28, .28]) rod(g, [hang, 2.2, beside + dz], [hang, 2.5, beside + dz], .008, steel, 6)
+  for (const [dz, size] of [[-.13, .9], [.15, .85]]) {
     const pig = carcass('hanging')
-    pig.position.set(x + dx, 2.08, back - 0.5)
-    pig.rotation.y = Math.PI + (r() - .5) * .5
+    pig.position.set(hang, 2.08, beside + dz)
+    pig.rotation.y = Math.PI / 2 + (r() - .5) * .3
     pig.scale.setScalar(size)
     g.add(pig)
-    wire(g, [[x + dx, 2.2, back - 0.5], [x + dx, 2.07, back - 0.5]], .006, dark)
+    wire(g, [[hang, 2.2, beside + dz], [hang, 2.07, beside + dz]], .006, dark)
   }
   said('shop-pig-carcass')
   // Drum roasting oven with its lid and pipe.
   const oven: [number, number] = [x + 1.05, back - 0.6]
-  rod(g, [oven[0], 0, oven[1]], [oven[0], 1.15, oven[1]], .34, aged('#6d685a'), 28)
-  for (const y of [.1, .6, 1.12]) rod(g, [oven[0], y, oven[1]], [oven[0], y + .03, oven[1]], .352, iron, 28)
-  rod(g, [oven[0], 1.15, oven[1]], [oven[0], 1.2, oven[1]], .3, iron, 28)
-  rod(g, [oven[0], 1.2, oven[1]], [oven[0], 1.25, oven[1]], .04, dark, 10)
+  const roaster = drumOven(.34, 1.15, '#6d685a')
+  roaster.position.set(oven[0], 0, oven[1])
+  roaster.rotation.y = Math.PI + .5
+  g.add(roaster)
   said('shop-drum-oven')
   // Basins, a blue water drum, gas and the chopping block.
   function basin(px: number, y: number, z: number, size: number, tone: string) {
@@ -83,17 +90,25 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   basin(x - 1.05, .1, face + 2.7, .29, '#3f6b4c')
   basin(x + 1.17, 0, face + .6, .19, '#a8281c')
   said('shop-basins')
-  rod(g, [x - 1.14, 0, back - 0.4], [x - 1.14, .86, back - 0.4], .24, '#2f4f78', 24)
+  const water = waterDrum(.24, .86)
+  water.position.set(x - 1.18, 0, face + 4.5)
+  g.add(water)
   said('shop-water-drum')
-  rod(g, [x - .62, 0, back - 0.24], [x - .62, .62, back - 0.24], .13, '#8e9690', 20)
-  rod(g, [x - .62, .62, back - 0.24], [x - .62, .72, back - 0.24], .05, iron, 12)
-  wire(g, [[x - .62, .72, back - 0.24], [x, .5, back - 0.18], [x + .7, .12, back - 0.35], [oven[0] - .3, .14, oven[1]]], .012, '#7c3524')
+  // The range's cylinder stands in the corner before it, its hose run to the firebox front.
+  const gas = face + 5.72, firebox = back - 1.27
+  const bottle = gasCylinder(.13, .62)
+  bottle.position.set(x - 1.28, 0, gas)
+  bottle.rotation.y = 1.9
+  g.add(bottle)
+  wire(g, [[x - 1.28, .72, gas], [x - 1.22, .5, gas + .18], [x - 1.05, .12, firebox - .05], [x - .95, .2, firebox]], .012, '#7c3524')
   said('shop-gas-cylinders')
   const block: [number, number] = [x + 1.1, face + 1.45]
   rod(g, [block[0], 0, block[1]], [block[0], .62, block[1]], .2, reclaimed(1), 22)
   rod(g, [block[0], .62, block[1]], [block[0], .63, block[1]], .202, '#8a6a48', 22)
-  box(g, [block[0] + .02, .642, block[1]], [.19, .008, .1], steel).rotation.y = .5
-  rod(g, [block[0] + .1, .645, block[1] - .045], [block[0] + .19, .645, block[1] - .095], .016, '#4a2c17', 8)
+  const knife = cleaver()
+  knife.position.set(block[0] + .03, .63, block[1] - .02)
+  knife.rotation.y = .5
+  g.add(knife)
   said('shop-chopping-block')
   // Buckets on a high shelf.
   box(g, [x + 1.33, 1.37, face + 2.3], [.22, .035, .9], reclaimed(3))

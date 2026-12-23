@@ -7,7 +7,7 @@ Nothing counts or appears until the owner accepts it. Chat is the one exception.
 | Way to help | What the person does | What they earn |
 | --- | --- | --- |
 | Lend AI tokens | Runs one script. Their own Claude Code or Codex does a task | 1 coin per 10,000 tokens |
-| Share photographs | Uploads a photo with a description. May mark it private | 50 coins |
+| Share photographs | Uploads a photo with a description. May mark it private. May ask that faces are anonymized | 50 coins |
 | Report a mistake or bug | Presses Feedback in the game's control panel, or uses the page | 20 coins |
 | Give money | Pays through one of the owner's payment methods | 100 coins per US dollar |
 
@@ -69,15 +69,17 @@ sequenceDiagram
   S-->>C: accepted work shows on the boards and earns coins
 ```
 
-- The script is [contribute.py](../public/contribute.py), served at `/contribute.py`. It needs Python, git, and Claude Code or Codex.
-- **Plain errors.** `python contribute.py check` tests each need and says what is missing: git, Claude Code, Codex, a tool that is not signed in, the site, or the account.
+- The script is [contribute.py](../public/contribute.py), served at `/contribute.py`. It needs Python and Claude Code or Codex. Git is needed only for the git way of working below.
+- **Plain errors.** `python contribute.py check` tests each need and says what is missing: Claude Code, Codex, a tool that is not signed in, the site, or the account.
 - **Choosing the AI.** The first run shows two checkboxes: Claude Sonnet (via Claude Code CLI) and GPT Astra (via Codex CLI). A box that is not ready explains why. `choose` asks again.
 - **A worker.** `python contribute.py work` keeps taking tasks from the queue until the budget is reached or the person stops it. With an empty queue it checks again every five minutes.
 - **Agents at once.** `work` can run several agents side by side, each on its own task and in its own copy. The person sets the number on their contributions page or with `--agents N`. Left on automatic, the script picks it: one agent for every 4 processor cores, every 4 GB of free memory and every 2 GB of free disk, up to 8. A number above what the computer suits is allowed with a warning.
 - **Only work the computer can do.** Each claim reports memory, the largest NVIDIA card, free disk and whether Blender and Node are installed. A task can set minimums (see the owner commands), and it is offered only to a computer that meets them.
 - **Budget.** A weekly number of tokens, a weekly number of US dollars at API prices, or no limit. It is checked before each task, so one task can go past it. Claude Code reports its own price. For Codex the script uses the GPT Astra API prices.
-- **Kept up to date.** The private copy holds text and code only (about 18 MB). It fetches main before every task and again after it. When main moved, the script merges it in and asks the agent to settle any conflicts. If that fails, the work is sent as it is, with the commit it was made on.
-- **Sending work.** By default the changes go to the service as a patch. The owner commits it under their own name with `owner.py apply`. With `--send github` the script also pushes a branch named `contrib/NAME-TASKCODE` with the contributor's own GitHub login. GitHub accepts that only from people the owner added to the repository, so everyone else falls back to the patch.
+- **Two ways to fetch the project and send work.** The person picks one on the first run, with `choose`, or with `--send`. Both hold text and code only (about 15 MB), and both send the changes to the service as a patch with the commit it was made on. The owner commits it under their own name with `owner.py apply`.
+  - `direct` (the default): no git. Before every task the script asks GitHub for the list of files at the tip of main and downloads only the files that changed since last time. After the task it compares the agent's folder with the files as downloaded and writes the patch itself. New build folders, files the project ignores, pictures and other non-text files are left out. It does not merge a newer main, so the owner does that when applying.
+  - `git`: for people who use git. The script keeps a git copy, fetches main before every task and again after it, merges it in and asks the agent to settle any conflicts. If that fails, the work is sent as it is. It also pushes a branch named `contrib/NAME-TASKCODE` with the contributor's own GitHub login. GitHub accepts that only from people the owner added to the repository, so everyone else falls back to the patch.
+  - The direct way makes one unsigned request to the GitHub API per new commit of main. GitHub allows 60 an hour per address. Past that the script says to wait or to use git.
 - Claude runs in restricted mode: it can read and edit files in that folder and cannot run commands. Codex runs in its workspace sandbox. So a task that must run Blender should set `--needs codex --programs blender`.
 - Token counts come from the tool's own report: input plus output, without cached reads.
 - A claimed task returns to the queue after six hours, or at once when the agent changes nothing.
@@ -124,12 +126,22 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Record a gift | `python tools-project/contribute/owner.py gift "Name" 25` |
 | Hide a chat message | `python tools-project/contribute/owner.py hide MESSAGE_ID` |
 | Say how many agents a session runs | `python tools-project/contribute/owner.py working 3 --source b1-floor` |
+| Say what one worker is doing | `python tools-project/contribute/owner.py working 1 --source vast-67472961-2 --doing "the clinic couch at Building 1"` |
+| Say that it finished | the same command with `--done` |
 | Block or unblock a person | `python tools-project/contribute/owner.py block "Name"` |
+
+**Who is working on what.** `GET /api/contribute/working` is public. It returns the number of agents at work and up to twenty reports from the last day. Each report has the source, what it is doing, whether that is done, and the time. Reports come from three places: the `working` command above, tasks a contributor's script holds, and tasks it sent. The game's control panel and the contributor page show them in turn, such as "Vast-67472961-2: I just finished the clinic couch at Building 1! (23 Dec, 20:31)". A count lapses five minutes after its last report. Use one source name per worker when you want each to say what it does.
 
 Treat every upload and patch as untrusted. Check a photo's rights and source
 before copying it into References. Read a patch, put it on a branch with
 `owner.py apply`, and run the usual checks before merging. A private photo is never
 served to the public, even after it is accepted.
+
+**Anonymize faces.** The photo form has this box, ticked by default. `owner.py pending` shows it as `"anonymize": 1`. For such a photo:
+
+- Do not build, paint or generate a character, face or portrait that resembles a person in it. Use it for the place, objects, clothing and light only.
+- The upload is never served to the public, because it shows the faces. To show it in References, save a copy with every face blurred or covered first.
+- Do not pass it to an image or 3D model as a face or identity reference.
 
 ## Boards, medals, coins and chat
 

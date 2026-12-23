@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { settle } from '../shared/settle'
 import { box, glow, light, random, rod } from '../../../../engine/objects'
+import { wallCalendar } from '../../../../components/props/cycle-shop/goods'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 // Fitted once for both the south passage and north-block preview.
@@ -90,9 +91,10 @@ export function cycleRoom(room: T.Group, low: boolean) {
   }
   settle(stock)
   room.add(stock)
-  box(room, [.95, 2.2, 3.7], [.36, .52, .012], '#d8d0b8')
-  box(room, [.95, 2.4, 3.69], [.36, .12, .012], '#a02d22')
-  for (let i = 0; i < 20; i++) box(room, [.82 + (i % 5) * .065, 2.26 - Math.floor(i / 5) * .075, 3.69], [.03, .035, .008], '#4a463c')
+  const calendar = wallCalendar()
+  calendar.position.set(.95, 2.2, 3.71)
+  calendar.rotation.y = Math.PI
+  room.add(calendar)
   // A fascia closes the gap over the gate head, behind the name board.
   box(room, [0, 2.79, .03], [3.36, .42, .04], '#34362f')
   box(room, [0, 2.66, 1.05], [1.24, .05, .1], '#5a5c56')

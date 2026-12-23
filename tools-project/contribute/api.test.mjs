@@ -115,6 +115,21 @@ test('a private photo counts but is never shown', async () => {
   assert.equal((await call('GET', 'board?period=all&by=photos')).data.rows[0].photos, 1)
 })
 
+test('a photo marked anonymize keeps its faces from the public', async () => {
+  const { call, join } = site(), token = await join('Careful_Giver')
+  await call('POST', 'photos', { token, form: fields({ description: 'Neighbours playing mahjong on the landing in 1987', source: 'My own camera', anonymize: '1', image: png }) })
+  // The same picture sent again without the mark must not open it.
+  await call('POST', 'photos', { token: await join('Second_Sender'), form: fields({ description: 'A landing in the walled city, from a friend', source: 'A copy from a friend', image: png }) })
+  const rows = (await call('GET', 'pending', { token: 'owner-key' })).data, marked = rows.find(row => row.anonymize)
+  for (const row of rows) await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })
+  // The upload shows the faces, so only its sender and the owner may read it. The description stays public.
+  assert.equal((await call('GET', 'file/' + marked.image)).status, 401)
+  assert.deepEqual([(await call('GET', 'file/' + marked.image, { token })).status, (await call('GET', 'file/' + marked.image, { token: 'owner-key' })).status], [200, 200])
+  const shown = (await call('GET', 'people/Careful_Giver')).data.work.find(row => row.anonymize)
+  assert.deepEqual([shown.image, shown.text], [null, 'Neighbours playing mahjong on the landing in 1987'])
+  assert.equal((await call('GET', 'mine', { token })).data.work.filter(row => row.anonymize).length, 1)
+})
+
 test('a note states how the writer knows the place', async () => {
   const { call, join } = site(), token = await join('Resident')
   const note = { place: 'Mei building 2F', text: 'The stair landing had a shared tap on the left wall.', source: 'Lived on 3F from 1979 to 1986' }
@@ -322,6 +337,17 @@ test('the game can ask how many agents are at work', async () => {
   // Zero clears a session at once. The other session and the contributor's agent remain.
   await call('POST', 'working', { token: 'owner-key', body: { source: 'clinic', agents: 0 } })
   assert.equal(await count(), 5)
+  // A report may say what the source is doing. The time moves when the words or their state change, not on a plain count.
+  const said = async (body, at) => (await call('POST', 'working', { token: 'owner-key', at, body })).data
+  await said({ source: 'vast-1', agents: 1, doing: 'the clinic couch at Building 1' }, '2026-12-23T10:01:00.000Z')
+  await said({ source: 'vast-1', agents: 1 }, '2026-12-23T10:03:00.000Z')
+  let reports = (await call('GET', 'working', { at: '2026-12-23T10:03:30.000Z' })).data.reports
+  assert.deepEqual(reports.map(row => [row.source, row.doing, row.done, row.at.slice(11, 16)]),
+    [['vast-1', 'the clinic couch at Building 1', false, '10:01'], ['Night_Shift', 'the task "Fix a sign"', false, '10:00']])
+  // Done stops the source counting, and the finished work stays listed with its time.
+  assert.equal((await said({ source: 'vast-1', agents: 1, doing: 'the clinic couch at Building 1', done: true }, '2026-12-23T10:20:00.000Z')).at.slice(11, 16), '10:20')
+  const later = (await call('GET', 'working', { at: '2026-12-23T10:21:00.000Z' })).data
+  assert.deepEqual([later.agents, later.reports[0].done, later.reports[0].at.slice(11, 16)], [1, true, '10:20'])
 })
 
 test('ways to give are listed only when the owner has set some', async () => {

@@ -176,13 +176,18 @@ picture, and one draw tests the box of every object against it. The answer is
 read back in the same frame, so nothing appears late. Objects wholly behind
 those faces or off the picture are left out. The reflection also leaves out
 what no wet ground in sight can show, and is not drawn when no wet ground is in
-sight. `?occlusion=off` draws everything in view, to compare. On 2026-12-23 a
-slow turn at the street's busiest spot fell from about 2,100 draws a frame to
-about 600 with the same picture. Script time fell by about a tenth, measured
-while other jobs kept the computer busy.
+sight. `?occlusion=off` draws everything in view, to compare, and
+`?occlusion=on` tries it on another graphics setting, where it is not proven.
+On 2026-12-23, standing at the street's busiest spot, a frame's script time
+fell from 66 ms to 37 ms with the same picture, and in a slow turn from 27 ms
+to 23 ms, measured by switching it on and off inside one page while other jobs
+kept the computer busy. A later step the same day took that spot's view from
+about 1,200 draws to 770 and its reflection from 1,170 to 1,000.
 
-A part that moves while the frame is drawn (inside an `onBeforeRender`) must sit
-under a group with `userData.live = true`. Such parts are never tested. A
+A part that another object moves while the frame is drawn (inside an
+`onBeforeRender`) must sit under a group with `userData.movedInDraw = true`.
+Such parts are never tested. The airliner and the reading mother are the two
+so far. People and other parts animated before the frame is drawn need no mark. A
 material that reads the wet street's reflection must call `readsGround`
 (`engine/batch-visibility.ts`) with how far it reads sideways.
 

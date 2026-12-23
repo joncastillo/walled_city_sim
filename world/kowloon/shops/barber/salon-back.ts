@@ -5,10 +5,15 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { topLoader } from '../../../../components/household/top-loader'
-import { sink } from '../../../../components/household/flat-furniture'
+import { washBasin } from '../../../../components/household/wash-basin'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { washBucket } from '../../interiors/washroom'
 import { bucketAndScoop, shower } from '../../../../components/plumbing/wet-kit'
+import { wallFinish } from '../../../../materials/wall-finish'
+import { broom } from '../../../../components/household/broom'
+import { bareBulb, campBed, enamelMug, flask, hungSmock, slippers, wallSheet } from '../../../../components/household/rest-corner'
+import { stool } from '../../../../components/props/stool'
+import calendar from './prints/calendar.webp'
 
 const solid = (color: string, roughness = .7) => new T.MeshStandardMaterial({ color, roughness })
 
@@ -77,7 +82,7 @@ export function salonBack(g: T.Group, x: number, z: number) {
 
   // The toilet and wash area: a sink, the washing machine, a bucket and a basket of used towels.
   about(g, 'shop-basin', () => {
-    const basin = sink()
+    const basin = washBasin()
     basin.rotation.y = Math.PI / 2
     basin.position.set(x + .19, 0, z + 2.93)
     g.add(basin)
@@ -119,5 +124,27 @@ export function salonBack(g: T.Group, x: number, z: number) {
     }
     for (const [dz, high] of [[2.95, .32], [3.5, .26], [4.45, .3]]) box(g, [sx, .47 + high / 2, z + dz], [.34, high, .42], '#8a6c49')
     for (const dz of [3.2, 4.3]) box(g, [sx, .17, z + dz], [.34, .3, .5], '#7d6142')
+  })
+  // The rest of the storage room is where someone from the salon lies down between customers: a folding cot
+  // along the washroom partition, with their flask, mug, smocks and slippers. Inferred.
+  about(g, 'shop-shelf-odds', () => {
+    const place = (o: T.Object3D, dx: number, high: number, dz: number, turn = 0) => {
+      o.position.set(x + dx, high, z + dz)
+      o.rotation.y = turn
+      g.add(o)
+    }
+    place(campBed(), 2.35, y, 4.08)
+    place(stool(solid('#5c3f27', .6), .42, .16), 2.22, y, 2.9)
+    place(flask(), 2.17, y + .425, 2.88, 2.2)
+    place(enamelMug(), 2.31, y + .425, 2.96, .7)
+    place(slippers(), 2.83, y, 3.55, -.15)
+    place(wallSheet(calendar), 2.004, 1.66, 3.45, Math.PI / 2)
+    place(hungSmock('#6f8f8a', 5), 2.32, 1.72, 5.075, Math.PI)
+    place(hungSmock('#b9b3a0', 11), 2.86, 1.66, 5.075, Math.PI)
+    place(broom(91), 3.14, y, 4.98, -Math.PI / 2)
+    place(bareBulb(), 2.65, 2.675, 3.7)
+    // Old limewash on the far wall, green to the same height as the sides.
+    box(g, [x + 2.875, 1.95, z + 5.072], [1.75, 1.45, .012], wallFinish('paint', 83, '#9a9b93', .34))
+    box(g, [x + 2.875, .615, z + 5.072], [1.75, 1.22, .012], wallFinish('paint', 84, '#566b5e', .34))
   })
 }
