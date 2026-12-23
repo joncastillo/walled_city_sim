@@ -49,7 +49,7 @@ import { demolish } from './demolish'
 import * as T from 'three'
 import { batch, box, light, random } from '../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
-import { enamel } from '../../../../components/signs/enamel'
+import { enamel, pressed } from '../../../../components/signs/enamel'
 import { worn } from '../../../../materials/surfaces'
 import { northEdge, southEdge } from '../../survey/map'
 import { paving } from '../../../../materials/wet'
@@ -205,12 +205,16 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
 
   servicePassage(shell)
   directions(shell,salon.enabled)
-  const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', .8, 0.26, '#d6cdb5', '#251e18', 0)
-  header.position.set(.882, 2.32, -2.47)
-  header.rotation.y = -Math.PI / 2
-  for (const z of [-2.47, -3.53]) about(shell, 'lane-sign-sang-kee', () => box(shell,[.928,2.33,z],[.059,.3,.84],rust))
+  // The second plate's wording is inferred: the workshop sells wholesale and retail.
+  const [header, trade] = ([['\u751f\u8a18\u88fd\u9eb5\u5ee0', -2.47], ['\u6279\u767c\u96f6\u552e', -3.53]] as const).map(([text, z], i) => {
+    const plate = pressed(enamel(text, .8, 0.26, '#d6cdb5', i ? '#7a2318' : '#251e18', 0), .02, 5 + i)
+    plate.position.set(.878, 2.32, z)
+    plate.rotation.y = -Math.PI / 2
+    about(shell, 'lane-sign-sang-kee', () => box(shell,[.928,2.33,z],[.059,.3,.84],rust))
+    return plate
+  })
   notice(shell,header,'lane-sign-sang-kee','Sang Kee Noodle Factory',.8,.26)
-  shell.add(tag(header, 'lane-sign-sang-kee'))
+  shell.add(tag(header, 'lane-sign-sang-kee'), tag(trade, 'lane-sign-sang-kee'))
   const [a, b, c, d] = westCrate
   const crateWidth = b - a
   const crateLength = d - c
