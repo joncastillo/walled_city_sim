@@ -136,7 +136,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   // His free hand flies to his chest: the spot is on the chest itself, so it leans and turns with him.
-  const onChest = bones.torso.worldToLocal(model.localToWorld(v(-.045, 1.19, -.138)))
+  const onChest = bones.torso.worldToLocal(model.localToWorld(v(-.045, 1.19, -.125)))
   const heart = {
     L: (() => bones.torso.localToWorld(onChest.clone())) as Spot,
     turnL: (() => bones.torso.getWorldQuaternion(new T.Quaternion()).multiply(model.getWorldQuaternion(new T.Quaternion()).invert()).multiply(mine('L', [.85, .5, .1], [0, -.1, 1])())) as Turn,
