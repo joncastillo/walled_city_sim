@@ -232,9 +232,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('maker', 40.95, null, drag)
   // Stretches his back with both hands at the small of it.
   at('maker', 42.0, null, null)
-  const onHips: [Grasp, Grasp] = [g(own('maker', -.21, .99, .02), [.1, -.8, -.6], [1, -.2, 0], .3), g(own('maker', .21, .99, .02), [-.1, -.8, -.6], [-1, -.2, 0], .3)]
-  at('maker', 42.9, ...onHips)
-  at('maker', 44.0, ...onHips)
+  // The child dances, and he claps along on its beat.
+  const clap = (s: number, apart: number) => g(own('maker', s * (.04 + apart), 1.22 + apart * .2, -.36), [-s * .3, .4, -1], [-s, 0, 0], .1)
+  for (let k = 0; k < 4; k++) {
+    at('maker', 42.2 + k * .6, clap(-1, .17), clap(1, .17))
+    at('maker', 42.5 + k * .6, clap(-1, 0), clap(1, 0))
+  }
+  at('maker', 44.6, clap(-1, .12), clap(1, .12))
   at('maker', 45.2, null, null)
   at('maker', LOOP, ...hover)
 
@@ -541,6 +545,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', small, .7 * during(t, 9.6, 12))
     // Straightening from the pat, the maker finds the helper waving and nods.
     gaze('maker', her, during(t, 39.2, 40.6, .4))
+    gaze('maker', small.clone().setY(.9), during(t, 42.1, 44.8, .5))
     people.maker.who.bones.head.rotation.x -= .24 * during(t, 39.7, 40.2, .25)
     // As the child peeks, he looks round over his shoulder and nods.
     gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
@@ -559,14 +564,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     people.maker.who.bones.head.rotation.x -= .22 * (during(t, 14.4, 14.9, .25) + during(t, 17.7, 18.2, .25))
     // He rolls his head under the wrist, against the way it goes.
     people.maker.who.bones.head.rotation.y += (-.3 + .6 * ease((t - 10.6) / .7)) * during(t, 10.3, 11.6, .3)
-    // Resting with hands on hips, the maker eases a stiff back: arches and looks up, then rolls it over to each side.
-    const rest = during(t, 42.7, 45.1, .45), roll = Math.sin((t - 42.9) * 3.4)
+    // Clapping for the child, he rocks from side to side with it and grins.
+    const along = during(t, 42, 44.8, .4), sway = Math.sin((t - 41.6) * Math.PI / .6)
     const body = people.maker.who.bones
-    body.torso.rotation.x += .3 * rest * Math.cos((t - 42.9) * 3.4)
-    body.torso.rotation.z += .24 * rest * roll
-    body.hips.position.x -= .06 * rest * roll
-    body.head.rotation.x += .3 * rest * Math.max(0, Math.cos((t - 42.9) * 3.4))
-    body.head.rotation.z += .24 * rest * roll
+    body.torso.rotation.z += .11 * sway * along
+    body.head.rotation.z += .16 * sway * along
+    if (along > 0) faces[0]({ smile: along, brows: .7 * along, gasp: 0 })
     // A wide smile out from behind the cartons.
     const beam = during(t, 36.6, 39.8, .5)
     faces[1]({ smile: .5 * beam, brows: beam, gasp: .25 * beam })
