@@ -59,6 +59,18 @@ function seamstress() {
     cloth.geometry.computeVertexNormals()
   }
   g.add(cloth, needle.mesh, line.mesh)
+  // The row of stitches lengthening along the hem, one for every draw of the needle.
+  const white = new T.MeshStandardMaterial({ color: '#f4efe0', emissive: '#56524a', roughness: .8 })
+  const stitches = Array.from({ length: 22 }, () => new T.Mesh(new T.BoxGeometry(.008, .0045, .0045), white))
+  g.add(...stitches)
+  const draws = (sew as Clip).beats.filter(x => x.name.startsWith('sew'))
+  const length = (sew as Clip).frames.length / (sew as Clip).fps
+  const from = new T.Vector3(), to = new T.Vector3()
+  // A point on the cloth, a way along the hem (i) and in from it (j).
+  const onCloth = (i: number, j: number, out: T.Vector3) => {
+    const at = cloth.geometry.getAttribute('position') as T.BufferAttribute, k = Math.min(11, Math.floor(i))
+    return out.fromBufferAttribute(at, j * 13 + k).lerp(from.fromBufferAttribute(at, j * 13 + k + 1), i - k)
+  }
   const palm = handsOf(g, self.bones), L = new T.Vector3(), R = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
   const edgeA = new T.Vector3(), edgeB = new T.Vector3()
   run((time, dt) => {
@@ -115,6 +127,18 @@ function seamstress() {
     const slack = beat === 'bite' ? ease(now.t / now.travel) * ease((now.travel + now.hold - now.t) / .5) : 0
     edgeB.set(-.19, bench + .005, .36).lerp(b.copy(L).add(a.set(-.25 + .17 * slack, -.03 - .16 * slack, .02 + .07 * slack)).lerp(R, spread), down)
     hang(edgeA, edgeB)
+    // Counted over the whole loop; the row starts again with the next piece, after the last is smoothed out.
+    const clock = time % length
+    const sewn = draws.reduce((n, x) => n + Math.floor(Math.max(0, Math.min(x.hold, clock - x.start - x.travel)) / 1.5), 0)
+    stitches.forEach((stitch, k) => {
+      stitch.visible = k < sewn
+      if (!stitch.visible) return
+      onCloth(.3 + k * .5, 1, stitch.position)
+      onCloth(.3 + k * .5 + .3, 1, to)
+      stitch.quaternion.setFromUnitVectors(from.set(1, 0, 0), to.sub(stitch.position).normalize())
+      // Proud of both faces.
+      stitch.position.y += .002
+    })
     needle.mesh.visible = line.mesh.visible = sewing && stitching > .3 || beat === 'bite'
     a.copy(R).add(b.set(.055, -.012, .012))
     needle.between(R, a)
