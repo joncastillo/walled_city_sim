@@ -20,6 +20,7 @@ const reliefs: Record<number, Omit<Relief, 'seed'>> = {
   0: { render: '#8f7d66', trim: '#a8987f' },
   1: { render: '#93948c', trim: '#aaaaa0' },
   2: { render: '#76826a', trim: '#939c84' },
+  3: { render: '#7f776d', trim: '#9b9286' },
 }
 
 // Stand the relief on one face of a painted block, its wall turned by yaw.
