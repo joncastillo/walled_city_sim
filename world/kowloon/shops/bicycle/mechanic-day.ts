@@ -75,9 +75,12 @@ export function cycleDay(room: T.Group) {
   key(7.8, stay(), top(.0, .7))
   // Truing: the right hand gives the spoke key short turns, the left pinches the rim.
   const pinch = g(at(REAR, -.22, .2, .06), [.5, -.2, -1], [1, -.3, 0], .8)
-  for (let i = 0; i <= 8; i++) {
-    const a = i % 2 ? .9 : -.7
-    key(8.6 + i * .5, pinch, g(at(REAR, -.03 + a * .025, .2 - a * .02, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85))
+  const spoke = (a: number) => g(at(REAR, -.03 + a * .025, .2 - a * .02, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85)
+  // Twice he sends the wheel a few spokes on with the flat of his hand, then goes back to the key.
+  for (const from of [8.6, 10.9]) {
+    for (let i = 0; i < 4; i++) key(from + i * .33, pinch, spoke(i % 2 ? .9 : -.7))
+    key(from + 1.45, stay(), top(.1))
+    key(from + 1.85, stay(), top(-.1))
   }
   key(13.1, stay(), top(.12))
   key(13.55, stay(), top(-.16))
@@ -104,11 +107,12 @@ export function cycleDay(room: T.Group) {
   // Left hand on the frame; the right pulls the spanner round in strokes.
   const brace = () => g(at(CRANK, -.2, .1, .08), [.2, -.5, -1], [0, -1, .1], .75)
   const onNut = (a: number) => g(at(CRANK, .17 * Math.cos(a), .17 * Math.sin(a), .14), [-.4, -.5, -1], [-.3, -1, .2], .85)
-  key(26.6, brace(), onNut(1.2))
+  key(26.6, brace(), onNut(1.45))
   // Three pulls, a look, three more.
   for (const from of [27.0, 31.4]) for (let i = 0; i < 3; i++) {
-    key(from + i * 1.2, brace(), onNut(1.2))
-    key(from + i * 1.2 + .75, brace(), onNut(-.3))
+    key(from + i * 1.2, brace(), onNut(1.45))
+    key(from + i * 1.2 + .72, brace(), onNut(-.5))
+    key(from + i * 1.2 + .9, brace(), onNut(-.55))
   }
   key(35.3, brace(), onNut(.9))
   // The spanner passes to his left hand, to free the right for the pedal.
@@ -125,8 +129,8 @@ export function cycleDay(room: T.Group) {
   key(41.2, null, over('R', at(TOOL_HOME, 0, .035), .8))
   key(41.6, over('L', at(CLOTH_HOME, 0, .08), .4), over('R', at(TOOL_HOME, 0, .08), .3))
   key(42.0, over('L', at(CLOTH_HOME, 0, .04), .8), over('R', at(CLOTH_HOME, -.02, .1, -.1), .3))
-  const wipeL = (d: number) => g(own(-.05 + d, 1.06 + d * .5, -.3), [.9, -.1, -.6], [.2, 1, 0], .7)
-  const wipeR = (d: number) => g(own(.05 + d, 1.09 - d * .5, -.31), [-.9, -.1, -.6], [-.2, -1, 0], .6)
+  const wipeL = (d: number) => g(own(-.05 + 1.5 * d, 1.08 + d, -.3), [.9, -.1, -.6], [.2, 1, 0], .7)
+  const wipeR = (d: number) => g(own(.05 + 1.5 * d, 1.11 - d, -.31), [-.9, -.1, -.6], [-.2, -1, 0], .6)
   for (let i = 0; i <= 4; i++) key(42.6 + i * .34, wipeL(i % 2 ? .06 : -.05), wipeR(i % 2 ? -.07 : .06))
   // The rag goes back on the counter before he sets off.
   const low = (s: number) => g(own(s * .22, 1.02, -.27), [-s * .2, -.5, -1], [-s * .4, -1, 0], .4)
@@ -141,7 +145,7 @@ export function cycleDay(room: T.Group) {
   const speed = (t: number) => {
     const coast = (from: number, stop: number, v0: number) => t < from || t > stop + .25 ? 0 :
       v0 * ease((t - from) / .35) * Math.exp(-Math.max(0, t - from - .35) / 9) * (1 - ease((t - stop) / .25))
-    return coast(1.35, 7.55, 9) + coast(13.15, 14.9, 6) + (t > PEDAL.from ? (turned(t + .01) - turned(t)) * 100 * 2.2 * (t < PEDAL.to ? 1 : 0) : 0)
+    return coast(1.35, 7.55, 9) + coast(10.1, 10.65, 3) + coast(12.4, 12.95, 3) + coast(13.15, 14.9, 6) + (t > PEDAL.from ? (turned(t + .01) - turned(t)) * 100 * 2.2 * (t < PEDAL.to ? 1 : 0) : 0)
       + coast(PEDAL.to, 41, 5)
   }
   const rolled = [0]
@@ -156,8 +160,12 @@ export function cycleDay(room: T.Group) {
     mechanic.stand(t, clock)
     // His weight goes into each pull on the spanner.
     const pull = t > 27 && t < 35 ? Math.max(0, Math.sin(((t - (t < 31.4 ? 27 : 31.4)) % 1.2) / 1.2 * Math.PI * 1.6)) : 0
-    self.bones.torso.rotation.x -= .09 * pull
-    self.bones.torso.rotation.z += .07 * pull
+    // Down and across with each one, trembling as the nut bites.
+    self.bones.torso.rotation.x -= .22 * pull
+    self.bones.torso.rotation.z += .14 * pull + .018 * Math.sin(t * 34) * pull ** 4
+    self.bones.torso.rotation.y += .16 * pull
+    self.bones.hips.position.y -= .035 * pull
+    self.bones.head.rotation.x -= .12 * pull
     self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6)
     self.model.updateMatrixWorld(true)
     const free = 1 - during(t, 20.6, 46.6, .5)
@@ -199,7 +207,7 @@ export function cycleDay(room: T.Group) {
     const ragged = t >= 42 && t < 44.95
     if (ragged) cloth.position.copy(hold('L')).add(hold('R')).multiplyScalar(.5).y -= .025
     else cloth.position.copy(CLOTH_HOME)
-    cloth.scale.setScalar(ragged ? .95 : 1)
+    cloth.scale.setScalar(ragged ? 1.35 : 1)
   }
 
   seek(0)
