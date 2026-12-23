@@ -109,6 +109,32 @@ const wetDrain = `
   if (wet > .3) wearRough = .06 + .5 * scum;
 `
 
+// The closet floor: a grey cement screed, worn pale where feet go, cut into bays by dirty joints, with its fall to
+// the drain read from the water lying round it and the tide marks it dries to.
+const screed = `
+  float room = step(-5., wearAt.x);
+  float left = mix(-6.2, -4.9, room);
+  vec2 drain = vec2(mix(-5.27, -3.97, room), 2.55);
+  float grit = wNoise(wearAt * 130.), broad = wFbm(wearAt * 4.3 + 2.);
+  diffuseColor.rgb = diffuseColor.rgb * .7 + vec3(.042, .037, .028) * (.4 + .9 * broad + .7 * grit);
+  diffuseColor.rgb *= 1. - .5 * smoothstep(.48, .68, wFbm(wearAt * 7.7 + 13.));
+  float feet = 1. - smoothstep(.1, .45, length((wearAt.xz - vec2(left + .55, 2.2)) * vec2(1.3, .8)) + (broad - .5) * .4);
+  diffuseColor.rgb *= 1. + .35 * feet * smoothstep(.3, .7, wFbm(wearAt * 19.));
+  float jitter = (wFbm(wearAt * 23.) - .5) * .012;
+  float joint = min(abs(wearAt.z - 2.36 + jitter), abs(wearAt.x - left - .55 - jitter) + step(2.36, wearAt.z));
+  float cut = 1. - smoothstep(.003, .008, joint);
+  float away = length(wearAt.xz - drain) + (wFbm(wearAt * 6.5) - .5) * .3;
+  float water = 1. - smoothstep(.25, .36, away);
+  float mark = smoothstep(.39, .41, away) * (1. - smoothstep(.42, .47, away));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.36, .34, .28), water);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .065, .035), mark * .55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .017, .012), cut * .85);
+  float edge = min(min(wearAt.x - left, left + 1.1 - wearAt.x), min(wearAt.z - 1.85, 3.05 - wearAt.z));
+  diffuseColor.rgb *= mix(.3, 1., smoothstep(.02, .17, edge + (broad - .5) * .08));
+  wearBump = -.004 * cut + .0014 * wFbm(wearAt * 34.) + .0005 * grit - .003 * water;
+  wearRough = mix(.82, .08, water);
+`
+
 // Per floor and part.
 const skins: Record<number, Record<string, Skin[]>> = {
   2: {
@@ -116,7 +142,8 @@ const skins: Record<number, Record<string, Skin[]>> = {
     ceiling: [[/wc-ceil/, ceilingMould]],
     cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(5.6)]],
     door: [[/wc-door/, handledDoor(5.6)]],
-    drain: [[/wc-floor/, wetDrain], [/wc-iron/, limescale(5.6)]],
+    drain: [[/wc-floor/, screed + '{' + wetDrain + '}'], [/wc-iron/, limescale(5.6)]],
+    floor: [[/wc-(floor|fillet)/, screed]],
     bucket: [[/wc-(plastic|scoop)/, oldPlastic(5.65)]],
   },
 }
