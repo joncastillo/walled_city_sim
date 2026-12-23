@@ -64,7 +64,8 @@ export function beerCrate(color: string, name: string, filled = true) {
     c.font = 'bold 62px "KaiTi",serif'
     c.fillText(name, 128, 68)
   }) }))
-  sign.position.set(0, .066, d / 2 + .001)
+  // Clear of the middle rib, whose face was level with the lettering and cut through it.
+  sign.position.set(0, .066, d / 2 + .0028)
   g.add(sign)
   beer ??= glossy({ color: '#3a1d0c' }, .16)
   if (filled) for (let i = 0; i < 24; i++) {
