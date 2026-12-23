@@ -103,6 +103,12 @@ function newsRoll(g: T.Group, x: number, y: number, z: number) {
   const roll = mesh(g, new T.CylinderGeometry(.027, .02, .16, 14, 1, true), new T.MeshStandardMaterial({ map: print, roughness: .9, side: T.DoubleSide }), x, y, z)
   roll.rotation.z = -.42
 }
+// Oranges showing through the thin red bag.
+function oranges(g: T.Group, x: number, y: number, z: number) {
+  const peel = new T.MeshStandardMaterial({ color: '#c9701a', roughness: .55, emissive: '#3a1c04' })
+  for (const [dx, dy, dz] of [[-.07, .02, .01], [0, .005, .035], [.068, .028, -.005], [-.035, .075, .035], [.036, .08, .025], [.002, .14, .03]])
+    mesh(g, new T.SphereGeometry(.037, 16, 12), peel, x + dx, y + dy, z + dz)
+}
 
 export function carrierBags() {
   const g = new T.Group()
@@ -173,6 +179,7 @@ export function carrierBags() {
     wire(g, [[x + .008, neck + .115, z], [x + .008, 1.845, .3]], .0035, steel)
   }
   bag(.2, 1.66, .31, .32, .5, plastic({ map: print('#7a1c30', '', '', 3), transparent: true, opacity: .8, roughness: .22 }), 5)
+  oranges(g, .2, 1.183, .31)
   said('shop-bag-red')
   bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9) }), 12)
   scallions(g, -.115, 1.43, .35, 5)
