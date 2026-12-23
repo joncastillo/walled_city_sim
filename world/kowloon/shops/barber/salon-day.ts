@@ -612,7 +612,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Elbows come out to clear the chest as the hands come up to her head, and stay in when they are low.
     for (const side of ['R', 'L'] as const) {
       const at = clear(pose[side]())
-      hand(bones, side, at, pose[`turn${side}`](), .3 + (broomNow ? 0 : (toolR === 'spray' && side === 'R' ? .15 : .55) * ease((at.y - 1.08) / .24)))
+      hand(bones, side, at, pose[`turn${side}`](), .3 + (broomNow ? 0 : .55 * ease((at.y - 1.08) / .24)))
     }
     // Walking with a free hand or a small tool, the arms are MotionBricks'. A broom or bottle stays held.
     if (row && !carrying(beat)) {
