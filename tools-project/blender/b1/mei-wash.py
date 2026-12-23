@@ -7,6 +7,7 @@ import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 import garments
+import mei_shade
 from garments import along, TAU
 import bpy
 from mathutils import Vector, noise
@@ -14,6 +15,19 @@ from mathutils import Vector, noise
 UV = .3
 HIGH, BAR = 2.2, .014   # the pole, as meis-things.ts draws it
 SEAM = .0016
+
+
+def made():
+    return set(o for o in bpy.context.scene.collection.objects if o.type == 'MESH')
+
+
+def shaded(hung, build, **worn):
+    """Build one garment, then bake the shade of its folds and its wear into it."""
+    before = made()
+    build()
+    own = sorted(made() - before, key=lambda o: o.name)
+    half, foot = worn.pop('half', .2), worn.pop('foot')
+    mei_shade.bake(own, hung.local, mei_shade.wear(hung.seed, -.07, foot, half, **worn))
 
 
 def cloth(name, colour):
@@ -31,6 +45,11 @@ class Hung:
 
     def p(self, x, y, z):
         return (self.o.x + x * self.c + z * self.s, self.o.y + y, self.o.z - x * self.s + z * self.c)
+
+    def local(self, p):
+        """A Blender point back in the garment's own frame."""
+        dx, dy, dz = p.x - self.o.x, p.z - self.o.y, -p.y - self.o.z
+        return dx * self.c - dz * self.s, dy, dx * self.s + dz * self.c
 
     def n(self, a, b, k=0):
         return noise.noise(Vector((a, b, self.phase + k * 3.7)))
@@ -79,7 +98,7 @@ class Hung:
         self.hook(neck_y - .006)
 
     # ------------------------------------------------------------------ shirt and blouse
-    def shirt(self, body, trim, long=.64, sleeve=.5, half=.185, waist=.158, collar=True, pocket=True, tail=.035, neck=.052, folds=1.0):
+    def shirt(self, body, trim, long=.64, sleeve=.5, half=.185, waist=.158, collar=True, pocket=True, tail=.035, neck=.052, folds=1.0, band_neck=False, drag=1.0):
         top, shoulder = -.075, .085   # neck height; half neck width; fall of the shoulder
         self.hanger(half - .036, top + .002, shoulder - .006)
 
@@ -103,13 +122,20 @@ class Hung:
                 fold = (math.sin(s * 7.5 + self.phase + v * 1.6 + self.n(s * 1.5, v * 2) * 2.2) * .014 * fall
                         + self.n(s * 4 + v * 5, v * 7 - s * 2, 1) * .006
                         + math.sin(v * 26 + s * 6) * .0035 * max(0, abs(s) - .45) * math.exp(-((v - .45) / .2) ** 2))
+                # Creases dragged down and inward from the two ends of the hanger.
+                for end in (-1, 1):
+                    dx, dy = -end * (x - end * (half - .04)), (top - shoulder) - y
+                    far = math.hypot(dx, dy)
+                    fan = math.atan2(dx, dy + .02)
+                    fold += (.0075 * drag * math.sin(fan * 13 + self.phase + end * 2) * math.exp(-((far - .13) / .085) ** 2)
+                             * mei_shade.smooth(-.5, .1, fan))
                 if side > 0:
                     full -= .02 * math.exp(-(s / .34) ** 2) * math.exp(-(v / .07) ** 2)   # open neck
                 return x + .004 * self.n(v * 6, s, 2) * fall, y + .006 * self.n(s * 3, v * 4, 3) * v, fold * folds * (1 if side > 0 else .8) + side * full
             return f
         front, back = panel(1), panel(-1)
-        self.grid(front, 22, 26, body, True)
-        self.grid(back, 22, 26, body)
+        self.grid(front, 44, 52, body, True)
+        self.grid(back, 44, 52, body)
         for s in (-1, 1):
             self.seam(front, s * .995, 0, 1, body, .0028, 0, 26)                         # side seam
             self.seam(front, lambda k: s * (neck + (half - neck) * k) / half, 0, 0, body) if False else None
@@ -165,6 +191,24 @@ class Hung:
                 self.line([flap(i / 4 - 1, 1) for i in range(9)], trim, .0028)
                 self.line([flap(-1, i / 4) for i in range(5)], trim, .0028)
             self.line([(x, top + .004 - .012 * (1 - abs(x) / neck), -.012 * (1 - (x / neck) ** 2) - .006) for x in [neck * (i / 6 - 1) for i in range(13)]], trim, .007, 6)
+        elif band_neck:
+            # A grandad collar: a low stand round the neck, open at the front, its two ends rounded.
+            def stand(u, v):
+                a = math.pi * u * .94
+                c, s_ = math.cos(a), math.sin(a)
+                x = neck * 1.06 * s_
+                y = top + .004 - .03 * max(0, c) ** 1.6
+                z = .019 * c if c > 0 else .013 * c
+                rise = .022 * (1 - .55 * max(0, abs(u) - .8) / .2)
+                return x * (1 - .06 * v), y + rise * v, z * (1 - .2 * v) + .004
+            self.grid(stand, 40, 4, trim, True)
+            for v in (0, .82, 1):
+                self.line([stand(i / 20 - 1, v) for i in range(41)], trim, .0024 if v != .82 else .0012)
+            for u in (-1, 1):
+                self.line([stand(u, i / 4) for i in range(5)], trim, .0024)
+            # The woven label inside the back of the neck, seen through the opening.
+            label = garments.plain('mg-collar', '#d4cbb4', .9)
+            self.grid(lambda u, v: (u * .013, top - .004 - .016 * v, -.0085), 4, 2, label, True)
         else:
             self.line([(neck * 1.15 * math.sin(a), top + .002 - .052 * math.cos(a) ** 1.0, .006 + .016 * math.cos(a)) for a in [math.pi * (i / 12 - .5) for i in range(13)]], trim, .0042, 6)
 
@@ -396,17 +440,28 @@ def finish_set(name, items):
 
 def first():
     stripe, white = cloth('stripe', '#8ea6b8'), cloth('white', '#d8d3c4')
-    Hung(-.19, .26, 3).shirt(stripe, stripe, long=.55, sleeve=.47)
-    Hung(-.5, 0, 5).towel(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c'), front=.46, back=.34, thick=True)
-    Hung(.17, .2, 8).trousers(cloth('navy', '#33415c'), long=.62)
-    Hung(.565, -.34, 11).shirt(cloth('floral', '#a86a62'), cloth('collar', '#d4cbb4'), long=.48, sleeve=.17, half=.162, waist=.13, pocket=False, tail=.012)
+    h = Hung(-.19, .26, 3)
+    shaded(h, lambda: h.shirt(stripe, stripe, long=.55, sleeve=.47), foot=-.66)
+    h = Hung(-.5, 0, 5)
+    shaded(h, lambda: h.towel(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c'), front=.46, back=.34, thick=True), foot=-.46, half=.12)
+    h = Hung(.17, .2, 8)
+    shaded(h, lambda: h.trousers(cloth('navy', '#33415c'), long=.62), foot=-.62, half=.14)
+    h = Hung(.565, -.34, 11)
+    shaded(h, lambda: h.shirt(cloth('floral', '#a86a62'), cloth('collar', '#d4cbb4'), long=.48, sleeve=.17, half=.162, waist=.13,
+                              pocket=False, tail=.012), foot=-.55)
 
 
 def second():
-    Hung(-.09, .2, 21).skirt(cloth('plaid', '#7a3b36'), long=.49)
-    Hung(-.49, -.2, 23).shirt(cloth('white', '#d8d3c4'), cloth('collar', '#d4cbb4'), long=.54, sleeve=.45, half=.176, waist=.15, neck=.044)
-    Hung(.3, .16, 27).trousers(cloth('khaki', '#8a7a58'), long=.6, half=.126)
-    Hung(.64, -.3, 29).shirt(cloth('green', '#6f8272'), cloth('green', '#6f8272'), long=.5, sleeve=.18, half=.17, waist=.148, collar=False, pocket=False, tail=.0)
+    h = Hung(-.09, .2, 21)
+    shaded(h, lambda: h.skirt(cloth('plaid', '#7a3b36'), long=.49), foot=-.63, half=.24)
+    h = Hung(-.49, -.2, 23)
+    shaded(h, lambda: h.shirt(cloth('white', '#d8d3c4'), cloth('collar', '#d4cbb4'), long=.54, sleeve=.45, half=.176, waist=.15, neck=.044), foot=-.65)
+    h = Hung(.3, .16, 27)
+    shaded(h, lambda: h.trousers(cloth('khaki', '#8a7a58'), long=.6, half=.126), foot=-.6, half=.13)
+    h = Hung(.64, -.3, 29)
+    shaded(h, lambda: h.shirt(cloth('green', '#6f8272'), cloth('green', '#6f8272'), long=.5, sleeve=.2, half=.17, waist=.146,
+                              collar=False, pocket=True, tail=.028, neck=.047, band_neck=True, drag=1.0),
+           foot=-.58, fade=.16, damp=.2, soil=.16, collar=(-.075, .052))
 
 
 def cage():
@@ -415,7 +470,7 @@ def cage():
             (-.94, .0, 'red', '#a45347', .31, .5, .24, 41), (-.56, .0, 'towel', '#d6cdb4', .3, .34, .22, 43),
             (.99, .0, 'blue', '#5e8991', .31, .6, .2, 47)):
         h = Hung(x, turn, seed, 1.94, -.48)
-        h.towel(cloth(name, colour), cloth('towelstripe', '#a5503c'), wide, front, back)
+        shaded(h, lambda: h.towel(cloth(name, colour), cloth('towelstripe', '#a5503c'), wide, front, back), foot=-front, half=wide / 2)
         for dx in (-.11, .11):
             garments.peg(x + dx, 1.94 + .006, -.48)
 
@@ -423,12 +478,14 @@ def cage():
 def nail():
     """Mei's own small shirt on a hanger, on a nail in the crowded wall. The origin is the nail."""
     garments.tube([(0, 0, -.06), (0, 0, .004), (0, .009, .009)], .0048, garments.plain('steel', '#9a9c96', .35, .7), 8, UV)
-    Hung(0, math.pi + .24, 51, 0, 0, .004).shirt(cloth('floral', '#a86a62'), cloth('collar', '#d4cbb4'), long=.31, sleeve=.13,
-                                                half=.118, waist=.108, pocket=True, tail=.016, neck=.036, folds=1.7)
+    h = Hung(0, math.pi + .24, 51, 0, 0, .004)
+    shaded(h, lambda: h.shirt(cloth('floral', '#a86a62'), cloth('collar', '#d4cbb4'), long=.31, sleeve=.13, half=.118, waist=.108,
+                              pocket=True, tail=.016, neck=.036, folds=1.7), foot=-.4, half=.12)
 
 
 def rag():
-    Hung(0, 0, 53, 0, -.016, .004).rag(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c'))
+    h = Hung(0, 0, 53, 0, -.016, .004)
+    shaded(h, lambda: h.rag(cloth('towel', '#d6cdb4'), cloth('towelstripe', '#a5503c')), foot=-.27, half=.078)
 
 
 finish_set('mei-wash-cage', cage)

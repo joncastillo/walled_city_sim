@@ -12,9 +12,18 @@ const print = (key: string, ground: string, draw?: Draw) => cloth('wash-' + key,
 }, .3)
 // Light comes through thin cotton: without a little of its own colour, a garment hung before the lamp goes black.
 function lit(material: T.MeshStandardMaterial) {
+  // The models carry the shade of their folds and their wear as vertex colours (mei_shade.py); the glow takes it too.
+  material.vertexColors = true
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      #ifdef USE_COLOR
+      totalEmissiveRadiance *= vColor.rgb;
+      #endif`)
+  }
+  material.customProgramCacheKey = () => 'wash-shade'
   material.emissive.set('#ffffff')
   material.emissiveMap = material.map
-  material.emissiveIntensity = .09
+  material.emissiveIntensity = .11
   return material
 }
 const bars = (c: CanvasRenderingContext2D, across: boolean, every: number, list: [number, number, string][]) => {
@@ -41,7 +50,12 @@ const washPrints: Record<string, () => T.MeshStandardMaterial> = {
   towelstripe: () => print('towelstripe', '#a5503c', c => bars(c, true, 16, [[0, 3, '#d9c7a4']])),
   navy: () => print('navy', '#3a4a6b', twill),
   khaki: () => print('khaki', '#98855c', twill),
-  green: () => print('green', '#6f8a72', c => bars(c, true, 10, [[0, 2, 'rgba(230,226,200,.35)']])),
+  // Slubbed green cotton: uneven woven bands, and streaks where the yarn took the dye thickly.
+  green: () => print('green', '#6c876f', (c, r) => {
+    for (let x = 0; x < 256; x += 2) { c.fillStyle = r() < .5 ? `rgba(214,222,190,${r() * .09})` : `rgba(20,40,30,${r() * .1})`; c.fillRect(x, 0, 2, 256) }
+    bars(c, true, 22, [[0, 2, 'rgba(232,226,196,.46)'], [4, 1, 'rgba(232,226,196,.25)'], [13, 1, 'rgba(34,58,48,.42)']])
+    for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(228,232,208,.2)' : 'rgba(24,44,34,.2)'; c.fillRect(r() * 256, r() * 256, 4 + r() * 16, 1) }
+  }),
   plaid: () => print('plaid', '#85362f', c => {
     for (const across of [false, true]) bars(c, across, 64, [[0, 22, 'rgba(34,40,62,.55)'], [30, 3, 'rgba(232,214,170,.75)'], [40, 8, 'rgba(36,66,48,.5)']])
     twill(c)
