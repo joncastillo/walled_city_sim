@@ -25,6 +25,10 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  blankshelf: ({ add, stain, box, mid, size }) => {
+    stain(mid.x, mid.y - .05, box.min.z + .003, size.x * 1.2, size.y * 1.15, '#171209', true)
+    for (let i = 0; i < 6; i++) add(new T.PlaneGeometry(.055, .035), i % 3 ? '#d8cfb4' : '#c9907c', mid.x + size.x * ((i % 3) - 1) * .3 + i * .012, box.min.y + size.y * (.22 + .28 * (i % 3)), box.max.z + .004, .9).rotation.z = Math.sin(i * 5) * .15
+  },
   wallclock: ({ add, rod, stain, box, mid, size }) => {
     stain(mid.x + .045, mid.y - .06, box.min.z + .002, size.x * 1.45, size.y * 1.35, '#141008', true)
     add(new T.SphereGeometry(.012, 8, 6), '#54402e', mid.x, box.max.y + .06, box.min.z + .012, .4)
