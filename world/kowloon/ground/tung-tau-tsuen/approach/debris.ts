@@ -1,7 +1,7 @@
-import { about, tag } from '../../../../../engine/tag'
+import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
-import { box, random, rod } from '../../../../../engine/objects'
-import { refuseSack } from '../../../../../components/props/street-litter'
+import { random } from '../../../../../engine/objects'
+import { emptyCarton, refuseSack } from '../../../../../components/props/street-litter'
 import { newsprint, wrapper } from '../../../../../components/props/street-litter/paper'
 
 export function debris(g: T.Group, length: number, seed: number) {
@@ -29,7 +29,10 @@ export function debris(g: T.Group, length: number, seed: number) {
     }
   }
   if (seed !== 1) return
-  about(g, 'road-litter-redbox', () => { box(g, [-0.83, 0.053, -5.41], [0.21, 0.106, 0.13], '#813f2b').rotation.y = -0.21 })
+  const carton = emptyCarton()
+  carton.position.set(-0.7, 0, -5.24)
+  carton.rotation.y = -0.21
+  g.add(tag(carton, 'road-litter-redbox'))
   const bag = refuseSack(seed)
   bag.position.set(-0.86, 0, -5.68)
   bag.rotation.y = 0.5
