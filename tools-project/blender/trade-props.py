@@ -98,11 +98,37 @@ def brush(x, d, z, turn=0):
   box(x, d, z - .06, .155, .072, .075, rng.choice(('bristle', 'bamboo', 'black')), 0, turn=turn)
 
 # ---- Ceiling and walls, used by several trades ----
-# A four-blade ceiling fan on its drop rod.
-rod((0, 0, 2.52), (0, 0, 2.28), .014, 'iron', 6); rod((0, 0, 2.28), (0, 0, 2.2), .08, 'cream', 12)
+# A four-blade ceiling fan on its drop rod: a ceiling rose, a domed motor, iron blade arms screwed to rounded,
+# pitched paddles, and the pull chain.
+def paddle(turn):
+  outline = [(.16, -.035), (.24, -.052), (.42, -.063), (.56, -.064), (.603, -.052), (.625, -.028), (.63, 0),
+             (.625, .028), (.603, .052), (.56, .064), (.42, .063), (.24, .052), (.16, .035)]
+  n, c, sn = len(outline), math.cos(turn), math.sin(turn)
+  verts = [(x * c - y * sn, x * sn + y * c, 2.222 + y * .17 - (x - .16) * .012 + z) for z in (-.004, .004) for x, y in outline]
+  faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+  data = bpy.data.meshes.new('paddle'); data.from_pydata(verts, [], faces); data.update()
+  o = bpy.data.objects.new('paddle', data); bpy.context.collection.objects.link(o)
+  keep(o, 'wood')
+
+def turned(z0, z1, r0, r1, colour='cream', sides=20): rod((0, 0, z0), (0, 0, z1), r0, colour, sides, r1)
+
+turned(2.52, 2.505, .068, .068); turned(2.505, 2.47, .06, .022)
+rod((0, 0, 2.47), (0, 0, 2.31), .013, 'iron', 8)
+turned(2.33, 2.29, .02, .036); turned(2.29, 2.266, .05, .1); turned(2.266, 2.214, .105, .105)
+turned(2.214, 2.19, .098, .062); turned(2.19, 2.178, .045, .02)
+turned(2.247, 2.239, .108, .108, 'iron')
 for i in range(4):
   a = i * math.pi / 2 + .4
-  box(math.cos(a) * .34, math.sin(a) * .34, 2.225, .5, .11, .008, 'darkwood', 0, turn=-a)
+  c, sn = math.cos(a), math.sin(a)
+  rod((c * .09, sn * -.09, 2.224), (c * .2, sn * -.2, 2.214), .009, 'iron', 6)
+  box(c * .185, -sn * .185, 2.215, .075, .062, .006, 'iron', 0, turn=a)
+  paddle(a)
+  for side in (-.018, .018):
+    x, y = c * .197 - sn * side, sn * .197 + c * side
+    rod((x, -y, 2.21), (x, -y, 2.205), .007, 'iron', 6)
+rod((.05, 0, 2.2), (.05, 0, 1.98), .0022, 'iron', 4)
+for k in range(8): rod((.05, 0, 2.17 - k * .026), (.05, 0, 2.162 - k * .026), .0045, 'iron', 5)
+rod((.05, 0, 1.98), (.05, 0, 1.945), .006, 'darkwood', 8, .011)
 done('ceilfan')
 
 # A bare fluorescent tube in its tin tray.

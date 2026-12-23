@@ -13,6 +13,8 @@ import { tiles } from '../../studies/hairdresser/tiles'
 import { salonRoom as plan } from './plan'
 import { prop } from './props'
 import { paint, render } from './room-shell'
+import { doorUnit } from '../../../../components/household/window-aircon'
+import { galvanised } from '../../../../components/plumbing/wet-kit'
 
 // The salon's name in red down a cream board on the tiled pier. The name is fictional.
 export function nameBoard() {
@@ -98,13 +100,14 @@ export function salonFront(length: number, low: boolean) {
   // The window unit over the door, set above the tube: rusty case, louvred front and a drain run down the wall.
   about(g, 'shop-aircon', () => {
     const d = (from + to) / 2 - .06
-    box(g, [-d, 2.52, -.08], [.62, .4, .18], '#7d776a')
-    box(g, [-d, 2.52, -.172], [.56, .34, .012], '#3a3128')
-    for (let k = 0; k < 7; k++) box(g, [-d, 2.4 + k * .04, -.182], [.52, .012, .012], '#a39a84')
-    box(g, [-d, 2.305, -.085], [.68, .03, .22], '#4b443a')
-    rod(g, [-d + .26, 2.3, -.11], [-d + .26, 2.27, -.02], .011, '#b9b5a4')
-    rod(g, [-d + .26, 2.27, -.02], [-(from - .06), 2.26, -.02], .011, '#b9b5a4')
-    rod(g, [-(from - .06), 2.26, -.02], [-(from - .06), .05, -.02], .011, '#b9b5a4')
+    const unit = doorUnit(4)
+    unit.position.set(-d, 2.52, 0)
+    unit.rotation.y = Math.PI
+    g.add(unit)
+    const pipe = galvanised()
+    rod(g, [-d + .26, 2.31, -.11], [-d + .26, 2.27, -.02], .011, pipe)
+    rod(g, [-d + .26, 2.27, -.02], [-(from - .06), 2.26, -.02], .011, pipe)
+    rod(g, [-(from - .06), 2.26, -.02], [-(from - .06), .05, -.02], .011, pipe)
   })
   // Its inner case hangs over the doorway (study-9), on the room side of the face.
   about(g, 'shop-aircon', () => {

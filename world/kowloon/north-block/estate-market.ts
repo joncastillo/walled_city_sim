@@ -22,6 +22,16 @@ export function estateMarket(scene: T.Scene, root: T.Group, blockers: Block[], l
     blockers.push({ x, z, hw, hd })
     return z
   }
+  // The same, but moved east in short steps until it is clear. Returns where it ended up.
+  const fit = (what: string, x: number, out: number, hw: number, hd: number) => {
+    for (let step = 0; step < 8; step++) {
+      const px = x + step * .6, z = front + out
+      if (blockers.some(b => Math.abs(b.x - px) < b.hw + hw && Math.abs(b.z - z) < b.hd + hd) || posts.some(p => Math.abs(p.x - px) < p.r + hw && Math.abs(p.z - z) < p.r + hd)) continue
+      blockers.push({ x: px, z, hw, hd })
+      return px
+    }
+    throw Error('Estate market: no clear place for ' + what + ' near x ' + x)
+  }
   const at = (which: string) => estateShops.find(([, w]) => w === which)![0]
   const k = kit(group), carton = tone('#a8885a', 1, 3), tin = tone('#c9a040', .5), rubber = tone('#1b1b1b', .9, 2)
 
@@ -46,9 +56,9 @@ export function estateMarket(scene: T.Scene, root: T.Group, blockers: Block[], l
     for (const [dx, high] of [[-.4, 5], [.35, 3]]) for (let i = 0; i < high; i++) k.add(new T.TorusGeometry(.22, .09, 8, 20).rotateX(Math.PI / 2), rubber, x + dx, .09 + .09 + i * .17, z)
   }
   // Produce stalls in a row toward the kerb.
-  for (const [i, x] of [-8.6, 3.6, 9.5].entries()) {
+  for (const [i, x0] of [-8.6, 3.6, 8.2, -15.6, 14.6, -21.5].entries()) {
     if (low && i) continue
-    const z = claim('stall', x, 2.65, 1.1, .75), s = stall(i)
+    const x = fit('stall', x0, 2.65, 1.35, .9), z = front + 2.65, s = stall(i)
     s.position.set(x, .09, z)
     s.rotation.y = Math.PI + (i % 2 ? .04 : -.03) // its front to the shops, where people walk
     group.add(s)
@@ -61,12 +71,21 @@ export function estateMarket(scene: T.Scene, root: T.Group, blockers: Block[], l
     [at('office') + .2, 1.05, -.15, 'clerk', { top: '#d9d6cc', bottom: '#2f3138' }, false],
     [-8.6, 3.85, .1, 'elder', { top: '#8a8f7a', bottom: '#3a3632' }, true],
     [4.9, 3.8, -.3, 'porter', { top: '#b98c6a', bottom: '#40382f', vest: 'shorts' }, true],
-    [9.9, 3.85, .25, 'clerk', { top: '#7f8fa0', bottom: '#33353a', rolled: true }, false],
+    [8.4, 3.95, .25, 'clerk', { top: '#7f8fa0', bottom: '#33353a', rolled: true }, false],
+    [-15.4, 3.95, -.1, 'keeper', { top: '#c9c2b0', bottom: '#3b3a36', vest: 'trousers' }, true],
+    [14.8, 3.95, .15, 'elder', { top: '#6d7468', bottom: '#2f2e2b' }, false],
+    [-21.3, 3.95, -.2, 'porter', { top: '#a8663f', bottom: '#3a3530', vest: 'shorts' }, false],
+    [-14.2, 1.5, Math.PI + .2, 'clerk', { top: '#b9a9a0', bottom: '#34343a', rolled: true }, true],
+    [-6.2, 1.55, Math.PI - .5, 'elder', { top: '#9a8f7c', bottom: '#3d3a34' }, false],
+    [1.2, 1.45, Math.PI / 2, 'barber', { top: '#d2cdbf', bottom: '#2c2d33' }, false],
+    [2.2, 1.5, -Math.PI / 2, 'keeper', { top: '#7b8f9a', bottom: '#3a3a40', rolled: true }, true],
+    [12.6, 1.4, Math.PI + .3, 'porter', { top: '#c7b08a', bottom: '#40382f', rolled: true }, false],
+    [-18.4, 1.5, Math.PI / 2 + .2, 'clerk', { top: '#e0dccf', bottom: '#2f3138' }, false],
     [9.2, 1.55, Math.PI, 'keeper', { top: '#d8d2c0', bottom: '#4a4a3f', vest: 'shorts' }, true],
   ]
-  for (const [i, [x, out, turn, who, clothes, raised]] of people.entries()) {
+  for (const [i, [x0, out, turn, who, clothes, raised]] of people.entries()) {
     if (low && i > 2) continue
-    const z = claim('person', x, out, .26, .26), man = person(who, clothes)
+    const x = fit('person', x0, out, .26, .26), z = front + out, man = person(who, clothes)
     man.model.position.set(x, .09, z)
     man.model.rotation.y = turn
     man.bones.elbowL.rotation.x = .25

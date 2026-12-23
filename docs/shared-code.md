@@ -40,6 +40,8 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Apply bounced light or bake surface lighting | [probes.ts](../engine/lighting/probes.ts) for a light grid. For lightmaps, use [surface-bake.ts](../engine/lighting/surface-bake.ts), the [Blender baker](../engine/lighting/surface_bake.py) and the [map packer](../tools/pack_surfaces.py). |
 | Set quality and reduce graphics memory use | [quality.ts](../engine/quality.ts), [phone-textures.ts](../engine/phone-textures.ts) and [mobile-lights.ts](../engine/mobile-lights.ts) |
 | Diagnose a graphics crash | [crash-log.ts](../engine/crash-log.ts) |
+| Break, repair, crack or tile a box wall | [wall-decay](../components/architecture/wall-decay/README.md) |
+| Keep a window or front readable in deep shade | [self-light](../components/architecture/self-light/index.ts). `selfLight` gives solid parts a little emissive light. |
 
 ## Street and shop fittings
 
@@ -47,9 +49,12 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | --- | --- |
 | Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
 | Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
-| Fit out a shop: counter, rear wall and terrazzo floor | [shop-counter](../components/retail/shop-counter/index.ts) and [shop-recess](../components/architecture/shop-recess/index.ts) |
+| Dress a shop: painted rear wall with fittings, and a terrazzo floor | [shop-recess](../components/architecture/shop-recess/index.ts) |
+| Add hoods, lamps, gilding or hung goods round a shop name board | [shop-emblems](../components/signs/shop-emblems/index.ts) |
+| Add a balance, lamp, stool, crates, bananas or a cooling basin to a stall | [fittings.ts](../components/street/market-stall/fittings.ts) and [extras.ts](../components/street/market-stall/extras.ts) |
+| Drop torn cables or hang them under shelves | [fallen-wires](../components/electrical/fallen-wires/index.ts), [dangling-wires](../components/electrical/dangling-wires/index.ts) and [cable-kit](../components/electrical/cable-kit/index.ts) |
+| Lay a fallen corrugated sheet | [fallen-sheet](../components/architecture/fallen-sheet/index.ts) |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
-| Put a tin store room or a television aerial on a roof | [tin-shed](../components/architecture/tin-shed/index.ts) and [yagi-aerial](../components/electrical/yagi-aerial/index.ts) |
 | Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
 
 ## Props worth reusing
@@ -78,6 +83,7 @@ Use [scene.py](../tools/workflow/scene.py) for runs, scores, asset dependencies 
 | Record a legacy JSON attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
 | Review two versions anonymously | Run [blind-page.mjs](../tools/visual-review/blind-page.mjs) with the review folder. It starts the server and viewer. Read or acknowledge comments with [feedback.mjs](../tools/visual-review/feedback.mjs). |
 | Summarize local model usage | Run [usage.py](../tools/usage.py). It also reads Claude sessions through [claude_usage.py](../tools/claude_usage.py). |
+| Check and fix what visitors report | [Feedback guide](12_FEEDBACK_how_to_run.txt). The host project supplies the command that pulls reports. |
 | Run the host project's publication hook | [publish.mjs](../tools/publish.mjs) delegates to `tools-project/publish.mjs` when supplied. |
 
 Use `tools/visual-review/check-feedback.mjs` and `tools/claude_usage_test.py`

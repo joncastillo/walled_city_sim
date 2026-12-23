@@ -5,141 +5,12 @@
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common, draft_colour
+from sewing_casework import drawers, cupboard
 import bpy, bmesh
 from mathutils import Vector, noise
 
-TAU = math.tau
-mats = {}
+from sewing_kit import TAU, mats, plain, cloth, wood, pale, dark, iron, rust, brass, steel, enamel, card, mesh, block, tube, smooth, ring, sheet, folds, shears
 DRAFTS = os.environ.get('B1_DRAFTS') or os.path.join(common.ROOT, '.local', 'drafts')
-
-
-def plain(name, color, rough=.8, metal=0.0):
-    if name not in mats:
-        mats[name] = common.material('sw-' + name, color, rough, metal)
-    return mats[name]
-
-
-def cloth(name, rough=.93):
-    if name not in mats:
-        mats[name] = common.material('sw-' + name, '#ffffff', rough, image='tools-project/blender/b1/maps/sw-%s.png' % name)
-    return mats[name]
-
-
-# Names pick the run-time library surface: 'wood' grain, 'rust' pitted metal, 'paper', 'brass'.
-def wood(): return plain('wood-red', '#6e4228', .55)
-def pale(): return plain('wood-pale', '#8d6a44', .6)
-def dark(): return plain('wood-dark', '#3d2819', .55)
-def iron(): return plain('iron-black', '#1c1b1a', .45, .5)
-def rust(): return plain('rust', '#5e4434', .8, .4)
-def brass(): return plain('brass', '#a8853c', .4, .8)
-def steel(): return plain('steel', '#9b9d97', .35, .75)
-def enamel(): return plain('paint-cream', '#cfc7ac', .4)
-def card(): return plain('paper-pattern', '#c9b48a', .9)
-
-
-def mesh(name, verts, faces, finish, smooth=False, uv=.3):
-    uvs = []
-    for f in faces:
-        a, b, c = (Vector(verts[i]) for i in f[:3])
-        n = (b - a).cross(c - a)
-        axis = max(range(3), key=lambda i: abs(n[i]))
-        keep = [i for i in range(3) if i != axis]
-        uvs.append([(verts[i][keep[0]] / uv, verts[i][keep[1]] / uv) for i in f])
-    return common.mesh(name, verts, faces, uvs, finish, smooth)
-
-
-def block(c, size, finish, bevel=.006, turn=0.0, lean=0.0, uv=.3):
-    """A box with rounded arrises. turn about the vertical, lean about the depth axis."""
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1)
-    for v in bm.verts:
-        v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
-    b = min(bevel, min(size) * .3)
-    if b > .001:
-        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=b, segments=2, affect='EDGES', profile=.7)
-    bm.verts.ensure_lookup_table()
-    verts = []
-    ct, st, cl, sl = math.cos(turn), math.sin(turn), math.cos(lean), math.sin(lean)
-    for v in bm.verts:
-        x, y, z = v.co
-        x, y = x * cl - y * sl, x * sl + y * cl
-        x, z = x * ct + z * st, -x * st + z * ct
-        verts.append((c[0] + x, c[1] + y, c[2] + z))
-    bm.verts.index_update()
-    faces = [[v.index for v in f.verts] for f in bm.faces]
-    bm.free()
-    return mesh('block', verts, faces, finish, False, uv)
-
-
-def tube(points, radius, finish, sides=8, caps=True):
-    pts = [Vector(p) for p in points]
-    verts, faces, up = [], [], None
-    for i, p in enumerate(pts):
-        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-        up = d.orthogonal().normalized() if up is None else (up - d * up.dot(d)).normalized()
-        side = d.cross(up)
-        r = radius(i / (len(pts) - 1)) if callable(radius) else radius
-        verts += [tuple(p + up * math.cos(TAU * k / sides) * r + side * math.sin(TAU * k / sides) * r) for k in range(sides)]
-    for i in range(len(pts) - 1):
-        for k in range(sides):
-            a, b = i * sides + k, i * sides + (k + 1) % sides
-            faces.append((a, b, b + sides, a + sides))
-    if caps:
-        faces += [list(range(sides))[::-1], [(len(pts) - 1) * sides + k for k in range(sides)]]
-    return mesh('tube', verts, faces, finish, sides > 5)
-
-
-def smooth(points, steps=5):
-    """A Catmull-Rom curve through the points."""
-    pts = [Vector(p) for p in points]
-    out = []
-    for i in range(len(pts) - 1):
-        a, b, c, d = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
-        for k in range(steps):
-            t = k / steps
-            out.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t)))
-    return out + [tuple(pts[-1])]
-
-
-def ring(c, radius, thick, finish, plane='xy', sides=40):
-    pts = []
-    for i in range(sides + 1):
-        a, b = TAU * i / sides, (math.cos(TAU * i / sides) * radius, math.sin(TAU * i / sides) * radius)
-        pts.append({'xy': (c[0] + b[0], c[1] + b[1], c[2]), 'zy': (c[0], c[1] + b[1], c[2] + b[0]), 'xz': (c[0] + b[0], c[1], c[2] + b[1])}[plane])
-    tube(pts, thick, finish, 8, False)
-
-
-def sheet(fn, nu, nv, finish, uv=.3, both=0.0):
-    """fn(u, v) gives a point; UVs are u and v in metres."""
-    verts = [fn(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]
-    wide = sum((Vector(verts[i + 1]) - Vector(verts[i])).length for i in range(nu))
-    high = sum((Vector(verts[(j + 1) * (nu + 1)]) - Vector(verts[j * (nu + 1)])).length for j in range(nv))
-    faces, uvs = [], []
-    for j in range(nv):
-        for i in range(nu):
-            a = j * (nu + 1) + i
-            faces.append((a, a + 1, a + nu + 2, a + nu + 1))
-            uvs.append([(i / nu * wide / uv, j / nv * high / uv), ((i + 1) / nu * wide / uv, j / nv * high / uv),
-                        ((i + 1) / nu * wide / uv, (j + 1) / nv * high / uv), (i / nu * wide / uv, (j + 1) / nv * high / uv)])
-    return common.mesh('sheet', verts, faces, uvs, finish)
-
-
-def folds(x, y, z, w, d, layers, r, fabrics=('white', 'khaki', 'denim', 'rose', 'floral', 'sage', 'check', 'stripe', 'ochre')):
-    for i in range(layers):
-        h = r.uniform(.022, .034)
-        block((x + r.uniform(-.012, .012), y + h / 2, z + r.uniform(-.01, .01)), (w * r.uniform(.9, 1.03), h, d * r.uniform(.9, 1.02)), cloth(r.choice(fabrics)), h * .42, r.uniform(-.09, .09))
-        y += h + .0008
-    return y
-
-
-def shears(x, y, z, turn):
-    c, s = math.cos(turn), math.sin(turn)
-    at = lambda a, b, h=0.0: (x + a * c - b * s, y + h, z + a * s + b * c)
-    for side in (-1, 1):
-        tube([at(-.02, side * .006), at(.14, -side * .012)], lambda t: .007 * (1 - .8 * t), steel(), 6)
-        tube([at(-.02, side * .006), at(-.085, side * .032)], .005, iron(), 8)
-        ring(at(-.11, side * .042), .026, .006, iron(), 'xz', 18)
-    tube([at(0, 0, -.006), at(0, 0, .01)], .006, brass(), 10)
 
 
 # ---------------------------------------------------------------- machine and stool
@@ -265,20 +136,68 @@ def cuttingtable():
     # The length being cut: lies on the boards, creased, and hangs over the front.
     def laid(u, v):
         x = -.57 + u * .9
-        run = v * 1.02
+        hang = .2 + .17 * u ** 1.6 + .025 * math.sin(u * 7.3) + .012 * math.sin(u * 19)  # cut askew: one end hangs low
+        run = v * (.72 + hang)
         ripple = .0045 * abs(math.sin(u * 13 + v * 5)) + .003 * abs(math.sin(u * 29 - v * 17))
+        ripple += .016 * max(0, 1 - abs((u - .12) * 2.6 - (v - .2)) * 9) * math.sin(math.pi * min(1, v * 2.5))  # a ridge left unsmoothed
         if run < .72:
             return (x, .8 + ripple, -.33 + run)
         fall = run - .72
-        return (x + .01 * math.sin(fall * 30), .8 - fall + ripple * .3, .39 + .012 * math.sin(u * 21) * min(1, fall * 8) + .006)
-    sheet(laid, 30, 34, cloth('denim'))
-    for x, z, w, d, turn in ((-.3, -.03, .3, .42, .2), (.02, .1, .2, .24, -.35)):  # paper patterns, pinned
+        grow = min(1, fall * 7)
+        fold = (.026 * math.sin(u * 14 + 1.3 + u * u * 9) + .011 * math.sin(u * 37)) * grow
+        x += .01 * math.sin(fall * 30) - .05 * (u - .5) * grow * fall * 4
+        return (x, .8 - fall + ripple * .3, .392 + max(-.008, fold) + .006)
+    sheet(laid, 60, 44, cloth('denim'))
+    tube([laid(k / 60, 1) for k in range(61)], .0026, plain('cotton-selvedge', '#c4c8cc', .9), 4, False)
+    ink, chalk, red = plain('paper-ink', '#2c2a26', .9), plain('paper-chalk', '#e9ecf0', .95), plain('cotton-red', '#8d2f28', .75)
+    y = .8102
+    for n, (x, z, w, d, turn) in enumerate(((-.3, -.03, .3, .42, .2), (.02, .1, .2, .24, -.35))):  # paper patterns, pinned
         c, s = math.cos(turn), math.sin(turn)
+        at = lambda a, b, lift=0.0: (x + a * w * c - b * d * s, .8095 + n * .0004 + lift, z + a * w * s + b * d * c)
         outline = [(-.5, -.5), (.1, -.5), (.18, -.24), (.5, -.14), (.42, .5), (-.44, .5)]
-        pts = [(x + a * w * c - b * d * s, .8095, z + a * w * s + b * d * c) for a, b in outline]
+        pts = [at(a, b) for a, b in outline]
         mesh('pattern', pts, [list(range(len(pts)))[::-1]], card())
+        for k in range(len(outline)):  # the sewing line, dashed, inside the cut edge, and notches to match
+            a0, b0 = Vector(outline[k]) * .84, Vector(outline[(k + 1) % len(outline)]) * .84
+            for j in range(6):
+                tube([at(*a0.lerp(b0, j / 6 + .02), .0008), at(*a0.lerp(b0, j / 6 + .11), .0008)], .0011, ink, 3, False)
+            mid = (Vector(outline[k]) + Vector(outline[(k + 1) % len(outline)])) / 2
+            tube([at(*mid, .0008), at(*(mid * .9), .0008)], .0016, ink, 3, False)
+        tube([at(-.04, -.32, .0008), at(-.04, .34, .0008)], .0011, red, 3, False)  # grain line
+        for e in (-.32, .34):
+            for side in (-1, 1):
+                tube([at(-.04, e, .0008), at(-.04 + side * .045, e - math.copysign(.05, e), .0008)], .0011, red, 3, False)
+        tube([at(-.3, -.12, .0008), at(-.14, .02, .0008), at(-.3, .14, .0008)], .0012, ink, 3, False)  # a dart
+        for row in range(3):
+            at_x = .08
+            for k in range(9 - row * 2):
+                block(at(at_x, .02 + row * .07, .0006), (.008, .001, .012 - row * .002), ink, 0, turn)
+                at_x += .034 if k % 4 != 3 else .055
         for p in pts:
-            tube([(p[0] * .96 + x * .04, .81, p[2] * .96 + z * .04), (p[0] * .96 + x * .04, .818, p[2] * .96 + z * .04)], .004, plain('cotton-red', '#8d2f28', .75), 8)
+            tube([(p[0] * .96 + x * .04, .81, p[2] * .96 + z * .04), (p[0] * .96 + x * .04, .818, p[2] * .96 + z * .04)], .004, red, 8)
+    # Chalk lines struck on the cloth for the next piece, and a tape measure left where it fell.
+    for run in (((-.52, -.27), (-.47, -.05), (-.5, .2), (-.44, .34)), ((.12, -.29), (.27, -.24), (.29, -.02), (.19, .03), (.12, -.29)), ((-.44, .34), (-.2, .36), (.03, .31))):
+        for k in range(len(run) - 1):
+            a0, b0 = Vector(run[k]), Vector(run[k + 1])
+            for j in range(3):
+                p, q = a0.lerp(b0, j / 3), a0.lerp(b0, j / 3 + .29)
+                tube([(p.x, .8065, p.y), (q.x, .8065, q.y)], .0018, chalk, 3, False)
+    tape = smooth([(.12, .808, .3), (.02, .808, .22), (-.1, .809, .31), (-.2, .812, .27), (-.22, .81, .4), (-.215, .7, .425), (-.2, .56, .42)], 8)
+    sheet(lambda u, v: (tape[round(u * (len(tape) - 1))][0] + v * .016, tape[round(u * (len(tape) - 1))][1] + .0012, tape[round(u * (len(tape) - 1))][2] + v * .006), len(tape) - 1, 1, plain('paper-tape', '#d5bc62', .7))
+    for k in range(2, len(tape) - 1, 2):
+        p = Vector(tape[k])
+        tube([(p.x, p.y + .002, p.z), (p.x + .008, p.y + .0022, p.z + .003)], .0009, ink, 3, False)
+    # A pincushion, and pins dropped loose.
+    tube([(.26, .804 + k * .008, .26) for k in range(6)], lambda t: .038 * math.sqrt(max(.04, 1 - (t * .95) ** 2)), plain('cotton-cushion', '#a3342c', .9), 18)
+    for k in range(17):
+        a, lean = k * 2.4, .018 * math.sqrt(k / 17)
+        base = Vector((.26 + math.cos(a) * lean, .83, .26 + math.sin(a) * lean))
+        tip = base + Vector((math.cos(a) * lean, .025, math.sin(a) * lean))
+        tube([base, tip], .0009, steel(), 3, False)
+        tube([tip, tip + Vector((0, .006, 0))], .0036, plain('paint-pin%d' % (k % 3), ('#d8d2c2', '#2f4d78', '#c9a63a')[k % 3], .3), 6)
+    for k in range(12):
+        x, z, a = r.uniform(-.55, .35), r.uniform(-.3, .33), r.uniform(0, TAU)
+        tube([(x, .807, z), (x + math.cos(a) * .028, .807, z + math.sin(a) * .028)], .0008, steel(), 3, False)
     shears(.33, .815, -.12, 2.6)
     block((-.5, .812, .24), (.05, .014, .035), plain('paint-blue', '#6c8fb0', .5), .006, .4)  # tailor's chalk
     block((.02, .807, -.26), (.5, .006, .035), pale(), .001, -.08)  # the yardstick
@@ -355,89 +274,6 @@ def sewbench():
     sheet(lambda u, v: (.34 + .1 * math.sin(u * 9) * u, .778 + .001 * u if u < .75 else .778 - (u - .75) * 1.6, .03 + u * .34 + v * .016), 30, 1, tape)
 
 
-def drawers():
-    r = random.Random(21)
-    block((0, .39, -.008), (.8, .69, .384), wood(), .006)
-    block((0, .742, 0), (.835, .028, .425), dark(), .008)
-    block((0, .055, .006), (.81, .035, .395), dark(), .006)
-    for x in (-.36, .36):
-        for z in (-.15, .15):
-            block((x, .02, z), (.055, .04, .055), dark(), .008)
-    for i in range(3):
-        for s in (-1, 1):
-            y, pull = .185 + i * .197, .0 if (i, s) != (1, 1) else .045
-            block((s * .2, y, .19 + pull), (.372, .178, .022), pale() if (i + s) % 3 == 0 else wood(), .007)
-            if pull:
-                block((s * .2, y - .03, .165), (.35, .1, .06), dark(), .003)
-                def stuffed(u, v, y=y, s=s):
-                    return (s * .2 - .15 + u * .3, y + .075 + .022 * math.sin(u * 8) * math.sin(v * 5 + 1) - .09 * max(0, v - .75) * 3, .19 + v * .058)
-                sheet(stuffed, 12, 8, cloth('rose'))
-            # A brass plate, a drop handle and a keyhole.
-            block((s * .2, y, .203 + pull), (.11, .032, .003), brass(), .001)
-            for e in (-1, 1):
-                tube([(s * .2 + e * .035, y, .204 + pull), (s * .2 + e * .035, y, .218 + pull)], .006, brass(), 8)
-            tube([(s * .2 - .035, y, .218 + pull), (s * .2 - .02, y - .022, .22 + pull), (s * .2 + .02, y - .022, .22 + pull), (s * .2 + .035, y, .218 + pull)], .0042, brass(), 8)
-            tube([(s * .2, y + .045, .201 + pull), (s * .2, y + .045, .204 + pull)], .007, iron(), 10)
-    folds(-.2, .758, 0, .28, .3, 3, r)
-    tube([(.2, .756, -.05), (.2, .86, -.05), (.2, .885, -.05), (.2, .9, -.05)], lambda t: (.05, .055, .03, .032)[min(3, int(t * 3.99))], plain('paint-tin', '#8a3b2c', .4, .3), 20)
-    block((.29, .77, .09), (.12, .03, .085), plain('paint-tinblue', '#3f5f74', .4, .3), .006, .3)
-
-
-def cupboard():
-    r = random.Random(25)
-    y = 1.72
-    block((0, y, .006), (.72, .42, .012), pale(), .003)  # an open carcass, so the china shows through the panes
-    for x in (-.351, 0, .351):
-        block((x, y, .14), (.018, .42, .28), wood(), .004)
-    for h in (-.201, 0, .201):
-        block((0, y + h, .14), (.72, .018, .278), wood(), .004)
-    block((0, y + .218, .15), (.75, .022, .3), dark(), .006)
-    glass = common.material('sw-glass', '#8fa3a8', .08)
-    glass.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .13
-    glass.blend_method = 'BLEND'
-    for s in (-1, 1):
-        x = s * .178
-        for a, b, w, h in ((0, .166, .34, .042), (0, -.166, .34, .042), (-.149, 0, .042, .29), (.149, 0, .042, .29)):
-            block((x + a, y + b, .292), (w, h, .018), dark(), .004)
-        block((x, y, .29), (.012, .29, .008), dark(), .002)
-        block((x, y, .282), (.29, .29, .002), glass, 0)
-        china, blue = plain('paint-china', '#dcd9cc', .15), plain('paint-chinablue', '#33547e', .25)
-        base = y + .009
-        if s < 0:  # a teapot with its cups above, rice bowls and plates below
-            body = lambda t: (.028, .05, .055, .045, .024)[min(4, int(t * 4.99))]
-            tube([(x - .05, base + k * .022, .17) for k in range(5)], body, china, 18)
-            tube([(x - .05, base + .089, .17), (x - .05, base + .105, .17)], .012, blue, 12)
-            tube(smooth([(x - .005, base + .03, .17), (x + .025, base + .055, .17), (x + .04, base + .085, .17)]), .007, china, 8)
-            ring((x - .11, base + .05, .17), .022, .006, china, 'xy', 16)
-            for cx in (x + .07, x + .12):
-                tube([(cx, base, .2), (cx, base + .042, .2)], lambda t: .015 + .01 * t, china, 16)
-                ring((cx, base + .03, .2), .022, .0022, blue, 'xz', 18)
-            for k in range(5):
-                tube([(x - .08, y - .192 + k * .011, .18), (x - .08, y - .185 + k * .011, .18)], lambda t: .045 + .022 * t, china, 22)
-                ring((x - .08, y - .185 + k * .011, .18), .067, .0018, blue, 'xz', 24)
-            for k in range(3):
-                tube([(x + .07, y - .19 + k * .025, .17), (x + .07, y - .15 + k * .025, .17)], lambda t: .025 + .02 * t, china, 18)
-                ring((x + .07, y - .15 + k * .025, .17), .045, .0022, blue, 'xz', 20)
-        else:  # biscuit tins, jars of buttons and a tall flask
-            block((x - .06, base + .045, .17), (.1, .09, .09), plain('paint-tin', '#8a3b2c', .4, .3), .008, .2)
-            block((x - .06, base + .045, .218), (.06, .045, .002), card(), 0, .2)
-            tube([(x + .07, base, .18), (x + .07, base + .115, .18), (x + .07, base + .15, .18)], lambda t: (.036, .036, .02)[min(2, int(t * 2.99))], plain('paint-flask', '#3d6a55', .2, .2), 18)
-            tube([(x + .07, base + .15, .18), (x + .07, base + .17, .18)], .024, steel(), 14)
-            for i, cx in enumerate((x - .09, x - .01, x + .08)):
-                tall = (.07, .1, .055)[i]
-                tube([(cx, y - .192, .19), (cx, y - .192 + tall, .19)], .032, plain(('paint-jar', 'paint-tinblue', 'paint-jar')[i], ('#9a7b3a', '#3f5f74', '#6c3f52')[i], .25), 16)
-                tube([(cx, y - .192 + tall, .19), (cx, y - .192 + tall + .014, .19)], .034, rust(), 16)
-        tube([(x - s * .128, y, .3), (x - s * .128, y, .318)], .01, brass(), 10)
-        for h in (-.13, .13):
-            block((x + s * .168, y + h, .303), (.012, .05, .006), rust(), .001)
-    for x in (-.3, .3):
-        tube([(x, 1.36, .004), (x, 1.5, .24)], .008, iron(), 6)
-        tube([(x, 1.36, .004), (x, 1.505, .004)], .008, iron(), 6)
-    folds(-.18, y + .23, .15, .29, .23, 5, r)
-    folds(.14, y + .23, .15, .25, .22, 3, r)
-    block((.14, y + .365, .15), (.19, .08, .18), cloth('cardboard'), .008, .2)
-
-
 def tvshelf():
     block((0, 1.52, .17), (.56, .03, .34), dark(), .006)
     for x in (-.22, .22):
@@ -470,7 +306,7 @@ def tvshelf():
 
 
 # ---------------------------------------------------------------- goods
-def carton(c, w, h, d, turn, r, open_top=False):
+def carton(c, w, h, d, turn, r, open_top=False, mark=0):
     x, y, z = c
     ct, st = math.cos(turn), math.sin(turn)
     at = lambda a, b, e: (x + a * ct + e * st, y + b, z - a * st + e * ct)
@@ -481,7 +317,8 @@ def carton(c, w, h, d, turn, r, open_top=False):
             a, b = 2 * u - 1, v
             half_w, half_d = (w / 2, d / 2) if face % 2 == 0 else (d / 2, w / 2)
             n = noise.noise((a * 2.3 + seed + face * 7, b * 3.1, face))
-            out = half_d + .012 * (1 - a * a) * math.sin(math.pi * b) + .009 * n * (1 - a * a)
+            out = half_d + .014 * (1 - a * a) * math.sin(math.pi * b) + .009 * n * (1 - a * a)
+            out -= .016 * max(0, 1 - abs(noise.noise((a * 1.3 + seed, b * 1.9 + face * 3, 5.5))) * 7) * (1 - a * a) * math.sin(math.pi * b)
             crush = max(0, abs(a) - .8) * max(0, b - .75) * 4 * (1 if noise.noise((seed + face + (a > 0), 1.5, 2.5)) > 0 else .15)
             px, pz = a * half_w * (1 - crush * .12), out - crush * .02
             px, pz = ((px, pz), (pz, -px), (-px, -pz), (-pz, px))[face]
@@ -492,46 +329,97 @@ def carton(c, w, h, d, turn, r, open_top=False):
     inside = plain('paper-inside', '#3b2e1f', .95)
     block(at(0, h - .022, 0), (w - .01, .004, d - .01), inside, 0, turn)
     tape = plain('paper-packtape', '#9a7438', .18)
+    flute, scuff = plain('paper-flute', '#5d4327', .95), plain('paper-scuff', '#b79a6c', .95)
+    # Board has thickness: the fluted cut edge shows round the rim, and the folded corners are rubbed pale.
+    for a0, b0 in ((-1, 1), (1, 1), (1, -1), (-1, -1)):
+        high = r.uniform(.5, 1)
+        tube([at(a0 * w / 2 * .997, h * (.01 + (1 - high) * k / 6 + high * 0), b0 * d / 2 * .997) for k in range(7)], lambda t: .0016 + .0022 * math.sin(t * math.pi) ** 2, scuff, 5, False)
+        tube([at(a0 * w / 2 * .99, h * .995, b0 * d / 2 * .99), at(a0 * w / 2 * .99, h * (.995 - r.uniform(.08, .5)), b0 * d / 2 * .99)], .0022, scuff, 4, False)
+    for p, q in (((-1, 1), (1, 1)), ((1, 1), (1, -1)), ((1, -1), (-1, -1)), ((-1, -1), (-1, 1))):
+        tube([at((p[0] + (q[0] - p[0]) * k / 8) * w / 2, h + .0015 * math.sin(k * 2.3), (p[1] + (q[1] - p[1]) * k / 8) * d / 2) for k in range(9)], .0042, flute, 6, False)
     if open_top:
         for s in (-1, 1):
-            block(at(s * (w / 2 + .048), h - .022, 0), (.115, .006, d * .97), board, .001, turn, -s * .6)
-            block(at(0, h + .03, s * (d / 2 + .028)), (w * .96, .075, .006), board, .001, turn)
+            for fold, out, lean in ((0, .048, -s * (.6 if s > 0 else 1.15)), (1, .028, 0)):
+                if fold == 0:
+                    block(at(s * (w / 2 + out), h - .022 - (.035 if s < 0 else 0), 0), (.115, .011, d * .97), board, .003, turn, lean)
+                else:
+                    block(at(0, h + .03, s * (d / 2 + out)), (w * .96, .075, .011), board, .003, turn)
+                    block(at(0, h + .0685, s * (d / 2 + out)), (w * .95, .003, .007), flute, .001, turn)
         folds(x, y + h - .09, z, w * .78, d * .78, 3, r)
     else:
         for s in (-1, 1):  # two flaps that never quite meet or lie flat
             def flap(u, v, s=s):
-                a = s * (.004 + (1 - u) * (w / 2 - .004))
-                lift = .007 * (1 - u) ** 2 * (1.6 if s > 0 else .5)
-                return at(a, h + .001 + lift, (v - .5) * d)
+                a = s * (.005 + (1 - u) * (w / 2 - .005))
+                lift = .013 * (1 - u) ** 2 * (1.7 if s > 0 else .4)
+                return at(a, h + .006 + lift, (v - .5) * d)
             sheet(flap, 8, 8, board)
-        sheet(lambda u, v: at((u - .5) * w * 1.01, h + .009 + .002 * math.sin(u * 21), (v - .5) * .055 + .003 * math.sin(u * 13)), 18, 2, tape)
+            tube([flap(1, k / 8) for k in range(9)], .0038, flute, 5, False)
+        sheet(lambda u, v: at((u - .5) * w * .9, h + .019 + .003 * math.sin(u * 21) - .006 * abs(u - .5), (v - .5) * .055 + .003 * math.sin(u * 13)), 18, 2, tape)
         for s in (-1, 1):
-            sheet(lambda u, v, s=s: at(s * (w / 2 + .014), h + .006 - u * (.08 + .025 * abs(math.sin(v * 9 + s))), (v - .5) * .055), 6, 6, tape)
-    lx = r.uniform(-.06, .06)
-    block(at(lx, h * .5, d / 2 + .015), (.13, .085, .0015), plain('paper-label', '#d8d0ba', .9), 0, turn, r.uniform(-.06, .06))
-    ink, red = plain('paper-ink', '#2c2a26', .9), plain('paper-chop', '#a2342a', .9)
-    for k in range(4):
-        wide = r.uniform(.05, .1)
-        for i in range(int(wide / .011)):
-            block(at(lx - .052 + i * .011 + .004, h * .5 + .026 - k * .017, d / 2 + .0164), (r.uniform(.004, .009), r.uniform(.006, .01), .0006), ink, 0, turn)
-    for i in range(20):
-        ring_a = TAU * i / 20
-        block(at(lx + .042 + math.cos(ring_a) * .017, h * .5 - .018 + math.sin(ring_a) * .017, d / 2 + .017), (.006, .0035, .0006), red, 0, turn, ring_a + math.pi / 2)
-    for k in (0, 1):  # this way up
+            sheet(lambda u, v, s=s: at(s * (w / 2 + .014), h + .008 - u * (.08 + .025 * abs(math.sin(v * 9 + s))), (v - .5) * .055), 6, 6, tape)
+    ink, red, blue = plain('paper-ink', '#2c2a26', .9), plain('paper-chop', '#a2342a', .9), plain('paper-marker', '#2a3556', .7)
+    face = d / 2 + .015
+    paper = plain('paper-label', '#d8d0ba', .9)
+    if mark == 0:  # the mill's printed label
+        lx = r.uniform(-.06, .02)
+        block(at(lx, h * .52, face), (.13, .085, .0015), paper, 0, turn, r.uniform(-.09, .09))
+        for k in range(4):
+            wide = r.uniform(.05, .1)
+            for i in range(int(wide / .011)):
+                block(at(lx - .052 + i * .011 + .004, h * .52 + .026 - k * .017, face + .0014), (r.uniform(.004, .009), r.uniform(.006, .01), .0006), ink, 0, turn)
+        for i in range(20):
+            ring_a = TAU * i / 20
+            block(at(lx + .042 + math.cos(ring_a) * .017, h * .52 - .018 + math.sin(ring_a) * .017, face + .002), (.006, .0035, .0006), red, 0, turn, ring_a + math.pi / 2)
+    elif mark == 1:  # characters daubed with a brush, and this way up
+        for col in range(3):
+            cx = -.07 + col * .07
+            for k in range(7):
+                flat = k % 2 == 0
+                block(at(cx + r.uniform(-.012, .012), h * .55 + r.uniform(-.022, .022), face + k * .0001), (r.uniform(.018, .042), .0055, .0006) if flat else (.0055, r.uniform(.016, .036), .0006), blue, 0, turn, r.uniform(-.3, .3))
+        for k in (0, 1):
+            for s in (-1, 1):
+                block(at(w * .26 + k * .035 + s * .007, h * .24 + .035, face), (.022, .005, .0006), ink, 0, turn, -s * .8)
+            block(at(w * .26 + k * .035, h * .24 + .018, face), (.005, .042, .0006), ink, 0, turn)
+    else:  # an old label torn off, and tied up with string to be used again
+        for k in range(9):
+            block(at(-.03 + r.uniform(-.035, .035), h * .6 + r.uniform(-.018, .018), face + k * .0001), (r.uniform(.015, .045), r.uniform(.006, .02), .001), paper, 0, turn, r.uniform(-.8, .8))
+        twine = plain('cotton-twine', '#8a7a58', .9)
+        ex, ez = w / 2 + .016, d / 2 + .018
+        tube([at(-ex, h * .34, -ez), at(-ex, h * .34, ez), at(0, h * .33, ez + .006), at(ex, h * .34, ez), at(ex, h * .34, -ez), at(-ex, h * .34, -ez)], .0028, twine, 5, False)
+        tube([at(.03, 0, ez), at(.03, h * .34, ez + .008), at(.03, h + .022, ez), at(.03, h + .022, -ez)], .0028, twine, 5, False)
         for s in (-1, 1):
-            block(at(-w * .3 + k * .035 + s * .007, h * .24 + .035, d / 2 + .013), (.022, .005, .0006), ink, 0, turn, -s * .8)
-        block(at(-w * .3 + k * .035, h * .24 + .018, d / 2 + .013), (.005, .042, .0006), ink, 0, turn)
+            tube([at(.03, h * .34, ez + .01), at(.03 + s * .025, h * .34 - .02, ez + .014), at(.03 + s * .03, h * .34 - .065, ez + .012)], .002, twine, 4)
 
 
 def cartons():
     r = random.Random(29)
-    carton((-.2, 0, .02), .38, .28, .4, .06, r)
-    carton((.22, 0, -.03), .36, .3, .34, -.09, r)
-    carton((.0, .304, -.02), .34, .26, .32, .16, r, True)
+    carton((-.2, 0, .02), .38, .28, .4, .06, r, mark=2)
+    carton((.22, 0, -.03), .36, .3, .34, -.09, r, mark=1)
+    carton((.0, .304, -.02), .34, .24, .32, .16, r, True)
+
+
+def kept():
+    """The sacks already in the built file, for a checkout without the untracked draft. Call right after reset."""
+    if os.path.exists(os.path.join(DRAFTS, 'b1-3f-sewing-sacks', 'mesh.glb')):
+        return None
+    bpy.ops.import_scene.gltf(filepath=os.path.join(common.ROOT, 'components/architecture/b1-parts/sewing-furniture.glb'))
+    data = bpy.data.objects['sw-sacks'].data.copy()
+    data.transform(bpy.data.objects['sw-sacks'].matrix_world)
+    data.materials.clear()
+    for group in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):
+        for item in list(group):
+            if item != data:
+                group.remove(item)
+    return data
 
 
 def sacks():
     """The Hunyuan draft of two tied sacks (shape only), woven jute laid over it in metres."""
+    if KEPT:
+        o = bpy.data.objects.new('draft', KEPT)
+        bpy.context.scene.collection.objects.link(o)
+        KEPT.materials.append(cloth('burlap'))
+        return
     o = draft_colour.load(os.path.join(DRAFTS, 'b1-3f-sewing-sacks', 'mesh.glb'), 7000)
     high = .58
     bm = bmesh.new()  # drop the doubled faces the draft carries, then thin it again
@@ -572,24 +460,62 @@ def sacks():
 # ---------------------------------------------------------------- on the walls and overhead
 def awning():
     r = random.Random(33)
+    sags = (.018, .044, .026, .034)  # each panel has stretched by its own amount
+    def droop(u, v):
+        k = min(3, int(u * 4))
+        t = u * 4 - k
+        crease = .005 * math.sin(u * 40 + v * 9) + .004 * math.sin(u * 97 - v * 31) * v
+        return sags[k] * math.sin(math.pi * t) * math.sin(math.pi * v * .9) - crease
     def canopy(u, v):
-        x = -.73 + u * 1.46
-        sag = .022 * math.sin(math.pi * ((u * 4) % 1)) * math.sin(math.pi * v * .9)
-        return (x, 1.99 - .06 * v - sag + .004 * math.sin(u * 40 + v * 9), .004 + v * .42)
-    sheet(canopy, 72, 14, cloth('awning'), .3)
-    def valance(u, v):
-        x = -.73 + u * 1.46
-        scallop = .03 * abs(math.sin(u * math.pi * 12))
-        sag = .022 * math.sin(math.pi * ((u * 4) % 1)) * math.sin(math.pi * .9)
-        return (x, 1.93 - sag - v * (.1 + scallop), .424 + .012 * math.sin(u * 60 + 1) * v)
-    sheet(valance, 96, 4, cloth('awning'), .3)
+        return (-.73 + u * 1.46, 1.99 - .06 * v - droop(u, v), .004 + v * .42)
+    sheet(canopy, 96, 18, cloth('awning'), .3)
+    def lip(u):  # the lower edge: round scallops, one torn away and ragged
+        i, t = int(min(11.999, u * 12)), (u * 12) % 1
+        if u >= 1:
+            i, t = 11, 1.0
+        deep = .1 + .042 * math.sqrt(max(0, 1 - (2 * t - 1) ** 2)) * (1 - .15 * ((i * 7) % 3 == 0))
+        if i == 8:
+            deep = .085 + .018 * t + .012 * math.sin(t * 23) * math.sin(t * 7)
+        return deep
+    def hang(u, v):
+        drop = droop(u, 1)
+        belly = (.014 * math.sin(u * 60 + 1) + .009 * math.sin(u * 23)) * v
+        return (-.73 + u * 1.46, 1.93 - drop + .004 - v * lip(u), .424 + belly)
+    sheet(hang, 192, 6, cloth('awning'), .3)
+    binding = plain('cotton-binding', '#2c4260', .9)
+    tube([hang(k / 192, 1) for k in range(193) if not 8 / 12 < k / 192 < 9 / 12][:128], .0032, binding, 5, False)
+    tube([hang(k / 192, 1) for k in range(144, 193)], .0032, binding, 5, False)
+    tube([hang(k / 96, 0) for k in range(97)], .0045, binding, 5, False)
+    for u in (.25, .5, .75):  # the sewn joins between widths
+        for side in (-.006, .006):
+            tube([(canopy(u, j / 12)[0] + side, canopy(u, j / 12)[1] - .0015, canopy(u, j / 12)[2]) for j in range(13)], .0011, binding, 3, False)
+    for k in range(40):  # a loose thread or two where the scallop tore
+        u = 8 / 12 + r.random() / 12
+        x, y, z = hang(u, 1)
+        if k < 7:
+            tube([(x, y, z), (x + r.uniform(-.008, .008), y - r.uniform(.015, .06), z + .004)], .0008, binding, 3, False)
+    patch = lambda a, b: (canopy(.3 + a * .1, .42 + b * .34)[0], canopy(.3 + a * .1, .42 + b * .34)[1] - .004, canopy(.3 + a * .1, .42 + b * .34)[2])
+    sheet(patch, 8, 6, cloth('khaki'), .3)
+    for edge in ([patch(k / 8, 0) for k in range(9)], [patch(k / 8, 1) for k in range(9)], [patch(0, k / 6) for k in range(7)], [patch(1, k / 6) for k in range(7)]):
+        tube([(x, y - .001, z) for x, y, z in edge], .0014, plain('cotton-twine', '#8a7a58', .9), 3, False)
     bamboo = plain('wood-bamboo', '#a8874e', .55)
-    tube([(-.75, 1.92, .424), (.75, 1.92, .424)], .011, bamboo, 10)
-    for x in (-.74, .74):
+    tube([(-.77, 1.92, .424), (.77, 1.92, .424)], .012, bamboo, 10)
+    twine = plain('cotton-twine', '#8a7a58', .9)
+    for i in range(9):  # canvas tabs round the rod
+        x = -.7 + i * .175
+        ring((x, 1.922, .424), .0165, .0055, cloth('awning'), 'zy', 16)
+    for x in (-.55, 0, .55):  # nodes of the bamboo
+        tube([(x + .03 - .006, 1.92, .424), (x + .03 + .006, 1.92, .424)], .0145, plain('wood-node', '#6e4c24', .6), 10)
+    for x in (-.75, .75):
         tube([(x, 1.76, .004), (x, 1.92, .42)], .012, bamboo, 8)
-        tube([(x, 1.99, .004), (x, 1.99, .02)], .022, rust(), 10)
+        block((x, 1.76, .006), (.05, .08, .012), rust(), .002)
+        block((x, 1.99, .006), (.05, .05, .012), rust(), .002)
+        tube([(x, 1.99, .006), (x, 1.99, .03)], .012, rust(), 10)
         for y in (1.79, 1.9):
-            ring((x, y, .004 + (y - 1.76) * 2.6), .016, .004, plain('cotton-twine', '#8a7a58', .9), 'xy', 12)
+            ring((x, y, .004 + (y - 1.76) * 2.6), .016, .004, twine, 'xy', 12)
+        for k in range(4):  # lashing at the rod end, with a tail hanging
+            ring((x - .012 + k * .006, 1.92, .422), .016, .0022, twine, 'zy', 14)
+        tube(smooth([(x, 1.905, .43), (x + .012, 1.86, .44), (x + .004, 1.81, .437)]), .0018, twine, 4)
 
 
 def spoolrack():
@@ -736,16 +662,28 @@ def ceilfan():
         c, s = math.cos(a), math.sin(a)
         at = lambda along, across, h: (c * along - s * across, h, -(s * along + c * across))
         tube([at(.08, 0, 2.228), at(.17, 0, 2.224)], .014, rust(), 8)
-        outline = [(.14, -.03), (.22, -.055), (.42, -.075), (.57, -.07), (.63, -.035), (.63, .03), (.59, .062), (.45, .068), (.22, .048), (.14, .03)]
-        for h, flip in ((2.222, False), (2.229, True)):
-            pts = [at(x, y, h + y * .14) for x, y in outline]
-            mesh('blade', pts, [list(range(len(pts)))[::-1] if flip else list(range(len(pts)))], blade, uv=.4)
-        edge = [at(x, y, 2.2255 + y * .14) for x, y in outline + outline[:1]]
-        tube(edge, .0042, blade, 6, False)
-        for k in range(16):  # grease and dust, thickest along the leading edge
-            along, across = r.uniform(.2, .6), r.uniform(-.055, .055) if k % 2 else r.uniform(-.064, -.045)
-            dot = [at(along + math.cos(j * TAU / 6) * r.uniform(.006, .016), across + math.sin(j * TAU / 6) * r.uniform(.001, .003), 2.2212 + across * .14) for j in range(6)]
-            mesh('dust', dot, [list(range(6))], plain('paint-grime', '#7d7660', .8))
+        sag = (.018, .034, .01)[i]  # no two blades have drooped the same
+        half = lambda x: (.028 + .05 * min(1, (x - .14) / .24)) * (1 if x < .54 else math.sqrt(max(.02, 1 - ((x - .54) / .095) ** 2)))
+        def height(x, y, thick=0.0):
+            t = (x - .14) / .49
+            return 2.224 + y * .26 - sag * t * t + .012 * max(0, 1 - (y / .078) ** 2) * min(1, t * 4) + thick
+        for thick in (0.0, .006):
+            def skin(u, v, thick=thick):
+                x = .14 + .495 * (u if thick else 1 - u)
+                y = half(x) * (2 * v - 1)
+                return at(x, y, height(x, y, thick))
+            sheet(skin, 24, 8, blade, .4)
+        rim = [(x, half(x)) for x in (.14 + .495 * k / 24 for k in range(25))]
+        rim = rim + [(x, -y) for x, y in rim[::-1]] + rim[:1]
+        tube([at(x, y, height(x, y, .003)) for x, y in rim], .0042, blade, 6, False)
+        for k in range(26):  # fly dirt and greasy dust under the blade, thickest along the leading edge
+            along, across = r.uniform(.2, .6), r.uniform(-.05, .05) if k % 2 else r.uniform(-.066, -.045)
+            dot = [(along + math.cos(j * TAU / 6) * r.uniform(.004, .014), across + math.sin(j * TAU / 6) * r.uniform(.001, .004)) for j in range(6)]
+            mesh('dust', [at(x, y, height(x, y, -.0012)) for x, y in dot], [list(range(6))], plain('paint-grime', '#6b6248', .85))
+        for k in range(22):  # a fur of lint hanging off the leading edge
+            x = r.uniform(.24, .6)
+            y = -half(x)
+            tube([at(x, y, height(x, y)), at(x + r.uniform(-.006, .006), y - .003, height(x, y) - r.uniform(.004, .016))], .0009, plain('cotton-lint', '#8b8471', .95), 3, False)
         for k in (-.02, .02):
             tube([at(.17, k, 2.216 + k * .14), at(.17, k, 2.236 + k * .14)], .006, brass(), 8)
     tube([(0.03, 2.19, .03), (.03, 2.08, .03), (.032, 1.99, .03)], .0012, steel(), 4)
@@ -795,6 +733,7 @@ def build(name, make):
 
 
 common.reset()
+KEPT = kept()
 for name, make in PARTS.items():
     build(name, make)
 common.export('sewing-furniture', textured=True)

@@ -36,7 +36,7 @@ const contents: Record<number, (place: Place, g: T.Group, at: (x: number, z: num
   },
   // Sewing workshop: the cloth store.
   3: (place, g, at) => {
-    place(rack(1.8, .42), 2.05, 0, .96)
+    place(rack(1.8, .34), 2.09, 0, 1)
     const cloths = [['#8f2f2a', '#e0cf9c'], ['#2f4c6e', '#c9d4dc'], ['#c9bfa6', '#6d5a44'], ['#566b4a', '#d8cda0'], ['#7a5470', '#e4c7cc'], ['#3b3a38', '#8d887c']]
     for (const [row, y] of [.12, .62, 1.12].entries()) for (let i = 0; i < 9; i++) {
       const [ground, print] = cloths[(i + row * 2) % cloths.length]
@@ -50,7 +50,7 @@ const contents: Record<number, (place: Place, g: T.Group, at: (x: number, z: num
     sack(g, [x, g.userData.floor + .25, z], [.23, .3, .25], [0, .6, 0], 2)
     for (let i = 0; i < 4; i++) place(bolt(cloths[i][0], cloths[i][1], i + 20, .95, .045), .17 + i * .07, .47, 1.55 + .02 * i, Math.PI / 2).rotation.set(0, Math.PI / 2, 1.32, 'ZYX')
     place(hungSmock('#6c7f9a', 33), .012, 1.72, .95, Math.PI / 2)
-    place(broom(37), 1.1, 0, .09, Math.PI / 2)
+    place(broom(37), .62, 0, .09, Math.PI / 2)
   },
   // Dumpling works: flour, spare steamers and oil.
   6: place => {

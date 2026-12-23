@@ -409,14 +409,23 @@ function booth(w: number, d: number, from: number, to: number, latticed: boolean
 }
 
 // How much of the rose light each surface of a Blender part gives back, and the lantern that shines of itself.
-const rose: Record<string, number> = { 'br-glow': 1.5, 'br-figure-glaze': .06, 'br-clock-face-paper': .05, 'br-fan-paint': .08, 'br-blade-paint': .08, 'br-blade-gloss': .06, 'br-clockshine': .5, 'br-iron': .2, 'br-glass': .09, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
-  'br-rosewood': .1, 'br-shadow': .1,
+const rose: Record<string, number> = { 'br-glow': 1.5, 'br-figure-glaze': .06, 'br-clock-face-paper': .05, 'br-fan-paint': .08, 'br-blade-paint': .08, 'br-blade-gloss': .06, 'br-clockshine': .5, 'br-iron': .08, 'br-steel-chrome': .025, 'br-glass': .09, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
+  'br-brass': .025, 'br-rosewood': .1, 'br-shadow': .1,
   'br-wool': .04, 'br-cuff': .04, 'br-china': .06, 'br-greensilk': .05, 'br-aluminium': .06 }
 const lit = new Set<T.Material>()
 function light(m: T.MeshStandardMaterial) {
   if (lit.has(m)) return
   lit.add(m)
-  if (m.name === 'br-silk') {
+  if (m.name === 'br-lampsilk' || m.name === 'br-glow' && m.vertexColors) {
+    // The glow follows the shading modelled into the part, so the lamp and the candle flames have a hot heart.
+    if (m.name === 'br-glow') m.emissive.set('#ffc070').multiplyScalar(1.15)
+    else m.emissive.set('#a8a8a8')
+    m.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance *= vColor.rgb * vColor.rgb;`)
+    }
+    m.customProgramCacheKey = () => 'br-heart'
+  } else if (m.name === 'br-silk') {
     m.emissive.set('#777777')
   } else {
     m.emissive.set('#ff3f66').multiplyScalar(rose[m.name] ?? .14)
@@ -453,8 +462,9 @@ const modelled = (name: string, draw: () => T.Object3D = () => new T.Group(), ro
     const own = (o.material as T.MeshStandardMaterial).clone()
     // Not in the light bake: a little of their own colour stands in for the passage lamps on the walls behind.
     own.emissive.set('#ffffff').multiplyScalar(.14)
-    if (!own.map) own.emissive.multiply(own.color)
-    own.emissiveMap = own.map
+    // As in light(): a library surface's picture only shades the part's own colour.
+    if (!own.map || own.userData.textured) own.emissive.multiply(own.color)
+    own.emissiveMap = own.userData.textured ? null : own.map
     o.material = own
   })
   return g

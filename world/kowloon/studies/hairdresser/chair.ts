@@ -2,6 +2,7 @@ import * as T from 'three'
 import { cushions } from './cushions'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { shopFinish } from '../../../../materials/shop-finish'
 
 function upholstery() {
   const rng = random(99)
@@ -25,7 +26,8 @@ function upholstery() {
 }
 
 export const nickel = new T.MeshPhongMaterial({ color: '#8b8b83', specular: 0xe6e0d2, shininess: 79 })
-const enamel = new T.MeshPhongMaterial({ color: '#635546', specular: 0x615848, shininess: 28 })
+// Chipped brown paint on the cast parts.
+const enamel = shopFinish('castiron', .42, .35, '#b09a80', .8)
 
 export function chair(group: T.Group, x: number, z: number, leather: T.Material) {
   const g = new T.Group()
@@ -41,7 +43,7 @@ export function chair(group: T.Group, x: number, z: number, leather: T.Material)
   rod(g, [0, 0.424, 0], [0, 0.466, 0], 0.108, enamel, 24)
   box(g, [0.018, 0.449, 0], [0.43, 0.053, 0.49], enamel)
   rod(g, [0.063, 0.169, 0.043], [0.229, 0.119, 0.164], 0.016, nickel)
-  box(g, [0.252, 0.113, 0.169], [0.102, 0.028, 0.064], '#433a2e')
+  box(g, [0.252, 0.113, 0.169], [0.102, 0.028, 0.064], enamel)
 
   cushions(g, leather)
   for (const side of [-.065,.065]) {
@@ -52,7 +54,7 @@ export function chair(group: T.Group, x: number, z: number, leather: T.Material)
   for (const side of [-.047,.047])
     rod(g,[.342,1.181,side],[.347,1.181,side],.006,nickel)
   rod(g,[.341,1.181,0],[.354,1.181,0],.011,nickel)
-  rod(g,[.351,1.181,0],[.367,1.181,0],.017,'#342922',16)
+  rod(g,[.351,1.181,0],[.367,1.181,0],.017,enamel,16)
   rod(g,[.366,1.181,0],[.369,1.181,0],.007,nickel,12)
   for (const s of [-1, 1]) {
     const side = s * 0.286
@@ -71,7 +73,7 @@ export function chair(group: T.Group, x: number, z: number, leather: T.Material)
   const footplate = box(g, [-0.436, 0.203, 0], [0.143, 0.03, 0.356], nickel)
   footplate.rotation.z = 0.16
   for (const dz of [-0.132, -0.088, -0.044, 0, 0.044, 0.088, 0.132])
-    box(g, [-0.437, 0.221, dz], [0.105, 0.008, 0.014], '#554c41').rotation.z = 0.16
+    box(g, [-0.437, 0.221, dz], [0.105, 0.008, 0.014], enamel).rotation.z = 0.16
 }
 
 export const chairLeather = upholstery

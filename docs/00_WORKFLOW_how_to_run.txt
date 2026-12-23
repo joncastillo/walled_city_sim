@@ -31,6 +31,7 @@ For one stage, open its run guide in docs/ and follow the linked goal.
   09_LIGHTING_how_to_run.txt    Verify lights and bakes
   10_OPTIMIZE_how_to_run.txt    Improve desktop and mobile frame times
   11_PLAYTEST_how_to_run.txt    Test the integrated game
+  12_FEEDBACK_how_to_run.txt    Check and fix what visitors report
 
 Use CAPTURE_how_to_run.txt for matched crops and SCORING_how_to_review.txt
 for checker grades. Reserve full gameplay tests for behaviour, movement,

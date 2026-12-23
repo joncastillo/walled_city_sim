@@ -77,6 +77,58 @@ def pinkiron():
     return wear(im, 5, 1.2)
 
 
+def wornpink():
+    """The bed frames' enamel, a tube's girth to a quarter of the width: yellowed paint, rust breaking out in clusters
+    that bleed and run, and patches gone to bare iron. Clean stretches lie between, so it never reads as a sprinkle."""
+    r = random.Random(41)
+    im = Image.new('RGB', (S, S), '#b98d86')
+
+    def soft(colour, alpha, x, y, rx, ry, d):
+        wrap(d, lambda d, x, y: d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=(*colour, alpha)), x, y, max(rx, ry))
+
+    def layer(draw, blur=0):
+        over = Image.new('RGBA', im.size, (0, 0, 0, 0))
+        draw(ImageDraw.Draw(over))
+        if blur:
+            over = over.filter(ImageFilter.GaussianBlur(blur))
+        return Image.alpha_composite(im.convert('RGBA'), over).convert('RGB')
+
+    def blot(d, x, y, s, colour):
+        pts = [(math.cos(k / 14 * math.tau) * s * (.45 + r.random()), math.sin(k / 14 * math.tau) * s * (.45 + r.random())) for k in range(14)]
+        wrap(d, lambda d, x, y: d.polygon([(x + a, y + b) for a, b in pts], fill=colour), x, y, s * 2)
+
+    def tone(d):
+        for i in range(70):
+            soft(r.choice([(214, 190, 150), (128, 84, 60), (160, 108, 92), (222, 196, 186)]), r.randint(50, 120),
+                 r.random() * S, r.random() * S, 30 + r.random() * 110, 30 + r.random() * 150, d)
+    im = layer(tone, 30)
+    seats = [(r.random() * S, i * S / 13 + r.random() * 60, 12 + r.random() ** 2 * 62) for i in range(13)]
+    im = layer(lambda d: [soft((150, 78, 30), 150, x, y + s * .5, s * 1.7, s * 2.2, d) for x, y, s in seats], 16)
+
+    def runs(d):
+        for x, y, s in seats:
+            for i in range(int(3 + s / 8)):
+                px, long, wide = x + (r.random() - .5) * s * 1.6, 40 + r.random() * s * 6, 1.5 + r.random() * 5
+                for k in range(10):
+                    soft((128, 62, 22), int(150 * (1 - k / 10)), px, y + long * k / 10, wide * (1 - k / 14), long / 14, d)
+    im = layer(runs, 2)
+
+    def rust(d):
+        for x, y, s in seats:
+            # The paint lifts in a pale lip before it breaks.
+            lip = r.randint(0, 9999)
+            r.seed(lip); blot(d, x, y - 3, s * .86, (224, 200, 180, 255))
+            r.seed(lip); blot(d, x, y, s * .76, (116, 56, 26, 255))
+            blot(d, x, y + s * .1, s * .42, (58, 30, 20, 255))
+            for i in range(int(s * 1.6)):
+                a, far = r.random() * math.tau, s * (.6 + r.random() ** 2 * 1.5)
+                blot(d, x + math.cos(a) * far, y + math.sin(a) * far, 1 + r.random() ** 3 * 8, r.choice([(122, 60, 26, 255), (166, 92, 38, 235), (62, 34, 24, 255)]))
+            for i in range(int(s * 3)):
+                soft((r.randint(100, 180), r.randint(52, 100), 24), 255, x + r.gauss(0, s * .35), y + r.gauss(0, s * .35), 2, 2, d)
+    im = layer(rust, .6)
+    return wear(im, 41, .9, (70, 40, 24))
+
+
 def ticking():
     im = Image.new('RGB', (S, S), '#b3a48f')
     d = ImageDraw.Draw(im)
@@ -278,7 +330,7 @@ def plain(seed, base, amount=1.0):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    made = dict(rosewood=timber(91, '#6d2c28'), shadow=timber(92, '#401714'), iron=pinkiron(), ticking=ticking(),
+    made = dict(rosewood=timber(91, '#6d2c28'), shadow=timber(92, '#401714'), iron=pinkiron(), iron_worn=wornpink(), ticking=ticking(),
                 sheeta=cloth(11, '#d9a0a4', '#a8485a', '#e9c9b0', 18), sheetb=cloth(13, '#cfa6a8', '#8a4a6a', '#f0d9d0', 22),
                 quilta=cloth(17, '#8f1f33', '#d9786a', '#e6b34a', 27, '#3f6a55'), quiltb=cloth(19, '#a83a2c', '#e0a0a0', '#3f6a55', 25, '#35543f'),
                 pillow=cloth(29, '#e8d3c4', '#b5485a', '#e6b34a', 13, '#7a8c62'), towel=cloth(47, '#d6c6b8', '#a8485a', '#d6c6b8', 14),

@@ -2,6 +2,8 @@
 """Lend spare Claude Code or Codex usage to the Kowloon Walled City project.
 
     python contribute.py              set up on first use, then do one task
+    python contribute.py start        be a helper that your contributions page steers: no questions, it takes tasks by
+                                      itself or only the ones you pick there, and pauses when you press Pause
     python contribute.py work         keep taking tasks until your budget is reached or you press Ctrl+C,
                                       with as many agents side by side as this computer suits (or --agents N)
     python contribute.py --tasks 3    do up to three tasks
@@ -57,6 +59,10 @@ TOOLS = {
 # fresh input, cached input, output. Claude Code reports its own price.
 ASTRA = (8, .40, 40)
 WAIT = 300
+# How often a helper that is paused, or waits for a pick, asks the page again.
+ASK = 60
+# The last waiting message shown, so the same line is not printed every minute.
+SAID = ''
 TURN = 0
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
@@ -296,7 +302,7 @@ def account(args):
     if budget is not None:
         call('POST', 'cap', me['token'], budget)
     if args.send or 'send' not in me or args.command == 'choose':
-        me = save(dict(me, send=args.send or (ask_send() if asking else 'direct')))
+        me = save(dict(me, send=args.send or (ask_send() if asking and args.command != 'start' else 'direct')))
     return me
 
 
@@ -320,6 +326,9 @@ def choose(args, me):
         return {name: found[name][0] for name in before if name in ready}
     elif not ready:
         stop(*[found[name][1] for name in TOOLS])
+    elif args.command == 'start':
+        # The helper asks nothing: every AI that is ready may work.
+        chosen = ready
     elif args.yes or not sys.stdin.isatty():
         stop('Say which AI may work: add --tool claude or --tool codex.', *[found[name][1] for name in TOOLS if found[name][1]])
     else:
@@ -660,14 +669,20 @@ def one(args, me, have, has):
     # The task the person picked from the list is asked for once. After it, tasks come in order.
     status, task = call('POST', 'claim', me['token'], {'tools': list(have), 'hardware': has, 'slot': SLOT, 'task': args.task})
     args.task = ''
+    global SAID
     if status == 404:
-        print('\n' + task.get('error', 'No task is waiting right now') + '.')
-        return 'none'
+        waiting = task.get('error', 'No task is waiting right now') + '.'
+        if waiting != SAID:
+            print('\n' + waiting)
+        SAID = waiting
+        # The page can ask the helper to wait: it is paused, or the person has not picked a task yet.
+        return 'wait' if task.get('wait') else 'none'
     if status == 409:
         print('\n%s. Thank you. Change it with: python contribute.py choose' % task['error'])
         return 'full'
     if status != 200:
         stop('Cannot take a task: ' + task['error'])
+    SAID = ''
     # With both chosen they take turns: from task to task, and from one agent to the next when several work at once.
     global TURN
     name = task['needs'] if task.get('needs') in have else list(have)[(SLOT + TURN) % len(have)]
@@ -756,6 +771,34 @@ def crew(args, count):
         raise
 
 
+def obey(args, me, have, has):
+    """Work the way the person's contributions page says, until this window is closed.
+
+    The page has the switches: take tasks by itself or only the picked ones, and pause. This loop asks for a task,
+    does it, and asks again. When the page says wait, it asks again a minute later.
+    """
+    page = '%s/progress/contributions.html' % SITE
+    print('\nThis computer is now a helper for the project. Leave this window open.'
+          '\nChoose what it does on your page: %s\nTo stop, close this window or press Ctrl+C.' % page)
+    webbrowser.open(page)
+    args.yes, failed = True, 0
+    while True:
+        result = one(args, me, have, has)
+        if result == 'done':
+            failed = 0
+        elif result == 'failed':
+            # After three failures in a row the AI has likely reached its own usage limit, so the helper rests.
+            failed += 1
+            if failed % 3 == 0:
+                print('Three tasks in a row did not work out. Your AI may have reached its own usage limit. Trying again in 60 minutes.')
+                time.sleep(3600)
+        elif result == 'full':
+            print('It starts again when the new week begins, on Monday.')
+            time.sleep(3600)
+        else:
+            time.sleep(ASK if result == 'wait' else WAIT)
+
+
 def pick(me, have, has):
     """List the waiting tasks that suit this computer and let the person pick the first one. Returns its ID, or nothing."""
     status, found = call('POST', 'choices', me['token'], {'tools': list(have), 'hardware': has})
@@ -791,6 +834,8 @@ def run(args):
     if args.command == 'choose':
         print('Saved. Start working with: python contribute.py')
         return
+    if args.command == 'start':
+        return obey(args, me, have, has)
     if sys.stdin.isatty() and not args.yes and not SLOT:
         if not args.task:
             args.task = pick(me, have, has)
@@ -816,7 +861,7 @@ def run(args):
     count = failed = 0
     while forever or count < args.tasks:
         result = one(args, me, have, has)
-        if result == 'none' and forever and not args.stop_when_empty:
+        if result in ('none', 'wait') and forever and not args.stop_when_empty:
             print('Checking again in %s minutes. Press Ctrl+C to stop.' % (WAIT // 60))
             time.sleep(WAIT)
             continue
@@ -886,7 +931,7 @@ def page(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', nargs='?', default='run', choices=['run', 'work', 'check', 'choose', 'status', 'page'])
+    parser.add_argument('command', nargs='?', default='run', choices=['run', 'start', 'work', 'check', 'choose', 'status', 'page'])
     parser.add_argument('--key', help='the key that links this computer to your account, from Connect this computer on your contributions page; needed on first use')
     parser.add_argument('--tool', action='append', choices=list(TOOLS), help='which AI may work; give it twice for both')
     parser.add_argument('--weekly-tokens', type=int, help='most tokens to give each week')

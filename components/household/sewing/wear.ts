@@ -1,0 +1,61 @@
+// Age laid over the sewing workshop's parts by world position (weather.ts), so copies of a part do not match.
+import type * as T from 'three'
+import { weather } from '../../architecture/b1-parts/weather'
+
+// Canvas that has hung for years: sun-bleached on top, water-stained with a tide ring, streaked and grey at the hem.
+const canvas = `
+  float fade = smoothstep(.3, .75, wFbm(wearAt * 2.6));
+  float grey = dot(diffuseColor.rgb, vec3(.3, .55, .15));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(grey), vec3(.55, .48, .34), .45), .2 + fade * .35);
+  float spill = wFbm(wearAt * vec3(5.5, 9., 6.5) + 11.);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .62, .44), smoothstep(.55, .62, spill) * .75);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .42, .28), smoothstep(.04, 0., abs(spill - .565)) * .7);
+  float run = smoothstep(.52, .75, wFbm(wearAt * vec3(34., 4., 34.)));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .53, .42), run * .7 * (1. - smoothstep(.4, .9, abs(wearUp.y))));
+  diffuseColor.rgb *= 1. - .25 * smoothstep(.45, .7, wFbm(wearAt * 17.));
+  wearRough = .96;
+`
+
+// Carton board that has been used over and over: soft brown patches, a damp skirt off the floor, hand grime, scuffs.
+const board = `
+  float blot = wFbm(wearAt * 7. + 3.);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .55, .4), smoothstep(.5, .66, blot) * .8);
+  float tide = 8.41 + .07 * wFbm(wearAt * vec3(6., 0., 6.));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .44, .32), smoothstep(tide, tide - .03, wearAt.y));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.45, .34, .22), smoothstep(.012, 0., abs(wearAt.y - tide)) * .6);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .36, .2), smoothstep(.68, .74, wFbm(wearAt * vec3(30., 55., 30.))) * .55);
+  diffuseColor.rgb *= 1. - .3 * smoothstep(.45, .75, wFbm(wearAt * 19. + 9.));
+  wearRough = .95;
+  wearBump = .0022 * wFbm(wearAt * 22.);
+`
+
+// Fan paint yellowed by years of smoke, clouded with cooking grease and dust, rusting through in freckles.
+const fanPaint = `
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.82, .7, .46), .3 + .5 * smoothstep(.35, .7, wFbm(wearAt * 5.)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09, .065, .04), smoothstep(.46, .72, wFbm(wearAt * vec3(17., 34., 17.) + 5.)) * .7);
+  float rust = smoothstep(.68, .72, wFbm(wearAt * 40. + 2.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.14, .055, .02), rust);
+  wearRough = .5 + .4 * wFbm(wearAt * 14.);
+`
+
+// Old shellac: worn through to pale wood on the edges people catch, darkened and tacky lower down, fly-specked.
+const shellac = `
+  float worn = smoothstep(.6, .7, wFbm(wearAt * vec3(11., 26., 11.) + 7.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 2.1 + vec3(.025, .012, .003), worn * .65);
+  diffuseColor.rgb *= 1. - .45 * smoothstep(.45, .7, wFbm(wearAt * 7. + 19.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.28, .24, .18), smoothstep(.72, .76, wFbm(wearAt * 61.)) * .5);
+  wearRough = mix(.38, .85, max(worn, smoothstep(.4, .65, wFbm(wearAt * 13.))));
+  wearBump = .0005 * wNoise(wearAt * vec3(30., 400., 30.));
+`
+
+type Layer = [name: RegExp, key: string, glsl: string]
+const layers: Record<string, Layer[]> = {
+  'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
+  'sw-ceilfan': [[/sw-paint-(fan|blade)/, 'fan', fanPaint]],
+  'sw-cupboard': [[/sw-wood-/, 'shellac', shellac]],
+  'sw-cartons': [[/sw-cardboard/, 'board', board]],
+}
+
+export function wearPart(root: T.Object3D, part: string) {
+  for (const [name, key, glsl] of layers[part] ?? []) weather(root, key, glsl, m => name.test(m))
+}

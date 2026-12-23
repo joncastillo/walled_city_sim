@@ -152,7 +152,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   type Broom = { foot: T.Vector3, top: T.Vector3 }
   const lerp = (a: Broom, b: Broom, t: number): Broom => ({ foot: a.foot.clone().lerp(b.foot, t), top: a.top.clone().lerp(b.top, t) })
   const atRest = (): Broom => ({ foot: stowedBase.clone(), top: stowedGrip.clone() })
-  const carried = (): Broom => ({ foot: model.localToWorld(v(.11, .06, -.4)), top: model.localToWorld(v(.07, 1.1, -.24)) })
+  const carried = (): Broom => ({ foot: model.localToWorld(v(.11, .06, -.4)), top: model.localToWorld(v(.07, 1.1, -.29)) })
   // Both fists closed round the handle, thumbs up it, fingers coming round from each side.
   const round = (side: 'L' | 'R', now: () => Broom): Turn => () => {
     const { foot, top } = now(), thumb = top.clone().sub(foot).normalize()
@@ -161,7 +161,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
   const grips = (now: () => Broom) => ({
     R: (() => now().top) as Spot,
-    L: (() => { const { foot, top } = now(), length = top.distanceTo(foot); return top.clone().lerp(foot, Math.min(.5, .25 / length)) }) as Spot,
+    L: (() => { const { foot, top } = now(), length = top.distanceTo(foot); return top.clone().lerp(foot, Math.min(.5, .19 / length)) }) as Spot,
     turnR: round('R', now), turnL: round('L', now), gripR: .95, gripL: .95,
   })
   let broomNow: Broom | null = null
@@ -416,7 +416,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   act('mist the rollers', 'home', 8, [
     [1.4, { ...mist(1.7), L: own(-.16, 1.04, -.24), turnL: mine('L', [.5, .1, -.85], [1, .1, .3]), lean: -.14, nod: -.24, gripL: .1, gripR: .6, hip: .03, tilt: -.1 }],
     [3.4, { ...mist(1.0) }],
-    [5.2, { ...mist(.5), tilt: .12, smile: .45 }],
+    [5.2, { ...mist(.8), tilt: .12, smile: .45 }],
     [6.6, { ...mist(1.3) }],
   ], {
     wave(t, pose, w) {
@@ -473,7 +473,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [1.25, { holdR: null }],
   ])
   walk('broom', 'read')
-  const reaching = { ...grips(atRest), gripR: .15, gripL: .15, lean: -.22, nod: -.3 }
+  // He turns his left shoulder in, or that hand stops short of the handle.
+  const reaching = { ...grips(atRest), gripR: .15, gripL: .15, lean: -.36, nod: -.3, turn: -.14 }
   act('take the broom', 'broom', 2.6, [
     [.9, reaching],
     [1.05, { holdR: 'broom' }],
@@ -497,7 +498,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const lift = u < .62 ? 0 : .06 * Math.sin(Math.PI * (u - .62) / .38)
     const reach = [-.68, -.58, -.74, -.62, -.7][n % 5]
     const foot = model.localToWorld(v(.5 - 1.0 * push, .004 + lift, reach + .1 * Math.sin(Math.PI * push)))
-    const top = model.localToWorld(v(.17 - .2 * push, 1.08 + .02 * push, -.25 - .03 * push))
+    const top = model.localToWorld(v(.17 - .2 * push, 1.08 + .02 * push, -.27 - .03 * push))
     return { foot, top }
   }
   const sweeps = (t: number) => lerp(carried(), stroke(Math.max(0, t - 1.2)), ease(t / 1.2) * ease((12 - t) / 1.2))
@@ -515,7 +516,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   act('stand the broom up', 'broom', 3.6, [], { client: 'read' })
   Object.assign(beats[beats.length - 1], {
     holdR: [[0, 'broom'], [2, null]], broom: (t: number) => lerp(carried(), atRest(), ease(t / 1.8)),
-    pose: keyed([[0, grips(carried)], [1.8, { ...grips(atRest), lean: -.22, nod: -.3 }], [2.15, { gripR: .15, gripL: .15 }], [3.6, ready]], ready),
+    pose: keyed([[0, grips(carried)], [1.8, { ...grips(atRest), lean: -.36, nod: -.3, turn: -.14 }], [2.15, { gripR: .15, gripL: .15 }], [3.6, ready]], ready),
   })
   holdR = null
   walk('home', 'watch')

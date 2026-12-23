@@ -72,6 +72,7 @@ sequenceDiagram
 - The script is [contribute.py](../public/contribute.py), served at `/contribute.py`. It needs Python and Claude Code or Codex. Git is needed only for the git way of working below.
 - **Plain errors.** `python contribute.py check` tests each need and says what is missing: Claude Code, Codex, a tool that is not signed in, the site, or the account.
 - **Choosing the AI.** The first run looks for Claude Code and Codex. With one ready it uses that one and says why the other cannot work. With both ready it asks: Claude Sonnet (via Claude Code CLI), GPT Astra (via Codex CLI), or both. With both they take turns, from task to task and from one agent to the next. `choose` asks again.
+- **Steered from the page.** `python contribute.py start` asks nothing. It uses every AI that is ready, sends work the direct way and then obeys the person's contributions page: take tasks by itself, take only the picked ones, or pause. It asks the service again every minute while it waits. On Windows the starter [kowloon-helper.bat](../public/kowloon-helper.bat) runs it with a double-click. The other commands below still work for people who like the terminal.
 - **Picking a task.** The script lists up to eight waiting tasks that suit the computer (`POST choices`). The person types a number or presses Enter for the first. The pick is only the first task of the run.
 - **How long.** It then asks: one task, or keep going. Keep going is the same as `python contribute.py work`: task after task until the weekly budget is reached or the person stops it. With no limit as the budget it gives everything. With an empty queue it checks again every five minutes. A failed task does not end the run. After three failures in a row the AI has likely reached its own usage limit, so the script rests an hour and tries again.
 - **A task no agent can do.** A task handed back as failed three times becomes `stuck`. It leaves the queue and shows in `owner.py tasks`.
@@ -95,7 +96,11 @@ sequenceDiagram
 - For agent work: the task, the model, the tokens and their API price, and the before, result and finished pictures.
 - Token totals for today, this month, this year and all time, and a table by day. Days are UTC.
 - The weekly budget and the number of agents at once are not on this page. The script asks for the budget on its first run and with `python contribute.py choose`, and picks the number of agents itself unless `--agents N` is given.
-- Connect this computer: makes the key that links the script to the account, shown as one line to copy and run.
+- **Your helper.** A light shows whether the helper runs, and one line says what it is doing. Two big buttons choose how it takes tasks: by itself, or only the ones the person picks. Pause stops it after the task in hand. The steps to start it on a computer, with Connect this computer, fold away once a helper runs.
+- **Tasks waiting.** Every open task, with its words behind a click. "Do this one" picks it. In manual mode the helper does only picked tasks. In automatic mode a picked task goes first. A pick keeps the task from other people for half an hour.
+- **Being worked on now.** Who holds which task and the step their computer is on.
+- **Work board.** Every object the project's own agents make, in three lists: being made, waiting and done. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. See [the work board](#the-work-board).
+- "Tries without a better score before a picture is kept" is shown greyed out. It opens when contributors' helpers make pictures.
 - Your settings: a nickname and a picture, in a card that opens from the gear button or from a link ending in `#settings`.
 - What you sent is one line per item. A click opens it.
 
@@ -132,6 +137,25 @@ stateDiagram-v2
 | `unsure` | The report stays pending and shows in `owner.py feedback`. |
 
 `owner.py feedback` also lists reports whose check is stuck, reports past the limit of five checks per person and day, and what agents decided lately. Your own `accept ID` or `reject ID` on a report ends its check. Rejecting the work of a check runs the check again.
+
+### Visitor reports
+
+The project's own agents also work on reports, as the [feedback stage](../ai_automation/12_WORKFLOW_FEEDBACK.md) of the scene workflow. `feedback.py pull` files each report as a task in the [scene database](scene-database.md), and `feedback.py close` settles it with a note the visitor can read. The commands are in [the scene settings](scene-workflow.md#visitor-reports).
+
+- A report is filed once. The service remembers its task in `filed` and whether that task is open in `filed_state`.
+- A report whose fix from a contributor already waits for you is not filed. One you rejected is not filed either, and pull closes its task if it had one.
+- Closing a report from the feedback stage also closes the open tasks that asked a contributor's agent to check or fix it.
+
+### The work board
+
+The TX2 keeps the private review board. [board.py](../tools-project/contribute/board.py) reads it there and sends the list and the small pictures to the service, which shows them to signed-in people only.
+
+- Only renders of the game are sent. Left out: every picture listed as a reference, every photo, photo cutout and library picture in the scene records, the source and masked pictures of a model draft, and any picture whose label names a source, a book or a study. When in doubt a picture is left out.
+- `python3 board.py --dry` sends nothing and prints how many pictures would be shown and how many are left out.
+- A picture that may no longer be shown is taken off the website on the next run.
+- It uses the key in `~/kowloon-offsite/key`, the same one as the off-site copies. To run it every ten minutes, copy board.py to `~/kowloon-offsite/` and add this line with `crontab -e`:
+
+      */10 * * * * python3 $HOME/kowloon-offsite/board.py >> $HOME/kowloon-offsite/board-log.txt 2>&1
 
 Run these from the repository. The key is read from `CONTRIBUTE_ADMIN_KEY`, or
 from `.local/contribute-admin-key.txt` in the main checkout.
@@ -238,6 +262,7 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 - Four chat messages a minute and one hundred a day per person.
 - Images are JPEG, PNG or WebP up to 8 MB. A patch is up to 20 MB. An own picture is up to 512 KB, six a day.
 - Thirty nickname or picture changes per person per day.
+- Three hundred bad-picture marks per person per day. A small picture on the work board is a JPEG under 200 KB.
 - Boards and people's pages cache for a minute. The answer about who is working is shared by everyone for a minute.
 
 ## To do
@@ -247,5 +272,7 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 - [ ] Give the Worker the Google client ID and secret, and add the redirect address to the Google client.
 - [ ] Add a captcha to making an account before inviting many people.
 - [ ] Move to the Workers paid plan when daily requests near the free limit.
+- [ ] Let a person raise the tries before a picture is kept, once contributors' helpers make pictures.
+- [ ] Feed bad-picture marks back to the checker of that object.
 - [ ] GPU help: check the computer, install ComfyUI headless and hand out model jobs.
 - [ ] Let people without write access push to a fork and open a pull request from the script.

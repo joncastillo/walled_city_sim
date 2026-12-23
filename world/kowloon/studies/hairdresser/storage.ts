@@ -5,6 +5,7 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { nickel } from './chair'
 import { layout } from './layout'
+import { barberBrush } from '../../../../components/props/barber-brush'
 
 function foldedTowels(g: T.Group) {
   const r = random(391)
@@ -67,9 +68,10 @@ export function storage(room:T.Group, wood:T.Material) {
   for (let i=0;i<3;i++){
     const x=-.28+.095*i
     wire(g,[[x,1.11,-.05],[x,1.15,-.06],[x,1.13,-.086],[x,.96,-.088]],.005,nickel)
-    rod(g,[x,.954,-.088],[x,.842,-.088],.018,'#472b21')
-    rod(g,[x,.961,-.088],[x,.934,-.088],.029,nickel)
-    rod(g,[x,.939,-.088],[x,.866,-.088],.034,'#28201d')
+    const brush=barberBrush(nickel,i+3)
+    brush.position.set(x,.958,-.088)
+    brush.rotation.y=i*.9
+    g.add(brush)
   }
   said('shop-brushes')
 }

@@ -10,7 +10,7 @@ Start new scenes with Setup. Otherwise choose any stage with ready inputs.
 - [Setup](01_WORKFLOW_SETUP.md) / [Research](02_WORKFLOW_RESEARCH.md) / [Layout](03_WORKFLOW_LAYOUT.md) / [Cutouts](04_WORKFLOW_CUTOUTS.md)
 - [Refine](05_WORKFLOW_REFINE.md) / [Characters](06_WORKFLOW_CHARACTERS.md)
 - [Motion](07_WORKFLOW_MOTION.md) / [Audio](08_WORKFLOW_AUDIO.md) / [Lighting](09_WORKFLOW_LIGHTING.md)
-- [Optimize](10_WORKFLOW_OPTIMIZE.md) / [Playtest](11_WORKFLOW_PLAYTEST.md)
+- [Optimize](10_WORKFLOW_OPTIMIZE.md) / [Playtest](11_WORKFLOW_PLAYTEST.md) / [Feedback](12_WORKFLOW_FEEDBACK.md)
 
 On every start or resume, share the [private progress page](../docs/PROGRESS_how_to_report.txt).
 Update it after each batch and include the link at handoff.
