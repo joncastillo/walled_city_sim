@@ -205,3 +205,4 @@ No database login: every line below still needs its score, note and image record
 | nb-paper-tonic | 72.0% | drawn labelled tonic bottle beside the headline |
 | nb-paper-no-bills | 72.0% | red prohibition ring and a cheeky bill pasted across the corner |
 | nb-paper-missing | 72.0% | boxed portrait sketch on the missing-person bill |
+| nb-produce-carts | 74.0% | bamboo hat with cane rings hung on the lamp stick |

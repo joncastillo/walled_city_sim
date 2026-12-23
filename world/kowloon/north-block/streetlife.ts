@@ -147,6 +147,18 @@ function cart(kind: Produce, seed: number) {
   bx(g, iron, -.58, 1.15, .25, .025, 1.0, .025)
   bulb(g, -.5, 1.55, .15)
   g.add(contactShadow(1.9, .85))
+  // The hawker's bamboo hat hung on the lamp stick, its brim ringed with cane.
+  const straw = new T.MeshStandardMaterial({ color: '#b89a5c', roughness: .85, side: T.DoubleSide })
+  const hat = new T.Group()
+  hat.add(new T.Mesh(new T.ConeGeometry(.19, .09, 28, 1, true), straw))
+  for (const [rad, y] of [[.188, -.044], [.12, -.011], [.055, .019]]) {
+    const ring = new T.Mesh(new T.TorusGeometry(rad, .004, 5, 32).rotateX(Math.PI / 2), crate)
+    ring.position.y = y
+    hat.add(ring)
+  }
+  hat.position.set(-.6, 1.18, .31)
+  hat.rotation.set(1.3, 0, .15)
+  g.add(hat)
   if (!low) heap(g, kind, [-.1, .68, 0], [.95, .44], 2, r)
   else for (const [i, [x, y, z]] of [[-.42, .82, -.06], [.04, .81, .07], [.44, .82, -.05], [-.16, 1.0, .01]].entries()) {
     const bag = new T.Mesh(new T.SphereGeometry(.24, 14, 10), jute)
