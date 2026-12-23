@@ -104,6 +104,71 @@ export function calendar(shop: string) {
   return g
 }
 
+const lathe = (g: T.Object3D, profile: [number, number][], material: T.Material, x = 0, y = 0, z = 0) =>
+  put(g, new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 24), material, x, y, z)
+
+// A galvanised pail with its rolled rim and wire bail, standing open with dark water in it. Base at 0.
+export function pail(radius = .14) {
+  const g = new T.Group(), h = radius * 1.7
+  const zinc = new T.MeshStandardMaterial({ color: '#8f958f', roughness: .5, metalness: .7, side: T.DoubleSide })
+  lathe(g, [[0, .006], [radius * .8, 0], [radius, h]], zinc)
+  for (const [y, r] of [[h, radius], [h * .45, radius * .9]])
+    put(g, new T.TorusGeometry(r, .006, 6, 28), zinc, 0, y, 0).rotation.x = Math.PI / 2
+  const water = put(g, new T.CircleGeometry(radius * .93, 28), new T.MeshStandardMaterial({ color: '#1d2624', roughness: .08, metalness: .4 }), 0, h * .7, 0)
+  water.rotation.x = -Math.PI / 2
+  const bail = put(g, new T.TorusGeometry(radius, .004, 6, 24, Math.PI), zinc, 0, h, 0)
+  bail.rotation.x = 1.15
+  return g
+}
+
+// A wooden washboard with a ribbed zinc face, facing +Z. Base at 0; lean it on a wall.
+export function washboard() {
+  const g = new T.Group(), wood = timber()
+  const zinc = new T.MeshStandardMaterial({ color: '#9aa09a', roughness: .42, metalness: .75 })
+  for (const x of [-.11, .11]) put(g, new T.BoxGeometry(.03, .54, .028), wood, x, .27, 0)
+  put(g, new T.BoxGeometry(.25, .09, .032), wood, 0, .47, 0)
+  put(g, new T.BoxGeometry(.19, .29, .006), zinc, 0, .28, 0)
+  for (let i = 0; i < 11; i++) put(g, new T.CylinderGeometry(.007, .007, .19, 8), zinc, 0, .155 + i * .025, .004).rotation.z = Math.PI / 2
+  return g
+}
+
+// A corked or capped bottle of hair oil, rosewater or tonic. Base at 0.
+export function bottle(colour: string, height = .17, radius = .03) {
+  const g = new T.Group()
+  const glass = new T.MeshStandardMaterial({ color: colour, roughness: .1, metalness: .2, transparent: true, opacity: .85 })
+  lathe(g, [[0, 0], [radius, 0], [radius, height * .62], [radius * .35, height * .78], [radius * .35, height * .92]], glass)
+  put(g, new T.CylinderGeometry(radius * .45, radius * .45, height * .1, 12), brass, 0, height * .95, 0)
+  put(g, new T.CylinderGeometry(radius * 1.02, radius * 1.02, height * .26, 24, 1, true),
+    new T.MeshStandardMaterial({ color: '#d8c9a2', roughness: .9 }), 0, height * .33, 0)
+  return g
+}
+
+// An oval wall mirror in a lacquered frame, facing +Z. Origin at its middle. No reflection pass: a dim sheen.
+export function mirror(w = .26, h = .36) {
+  const g = new T.Group()
+  const silver = new T.MeshStandardMaterial({ roughness: .08, metalness: .45, map: canvasMap(128, 128, c => {
+    const sheen = c.createLinearGradient(0, 0, 128, 128)
+    for (const [at, tone] of [[0, '#c3cdc8'], [.4, '#7f8c88'], [.55, '#b4beb9'], [1, '#56605d']] as const) sheen.addColorStop(at, tone)
+    c.fillStyle = sheen
+    c.fillRect(0, 0, 128, 128)
+  }) })
+  const face = put(g, new T.CircleGeometry(.5, 40), silver, 0, 0, .008)
+  face.scale.set(w, h, 1)
+  const rim = put(g, new T.TorusGeometry(.5, .045, 10, 48), new T.MeshStandardMaterial({ color: '#5e1f18', roughness: .35 }), 0, 0, .01)
+  rim.scale.set(w, h, .4)
+  put(g, new T.TorusGeometry(.012, .003, 6, 12), brass, 0, h / 2 + .025, .006)
+  return g
+}
+
+// A sheaf of coarse paper squares, a little askew. Base at 0.
+export function paperStack(count = 14, seed = 3) {
+  const g = new T.Group(), r = random(seed)
+  const sheet = new T.MeshStandardMaterial({ color: '#c9b98e', roughness: 1 })
+  for (let i = 0; i < count; i++)
+    put(g, new T.BoxGeometry(.14, .0035, .17), sheet, (r() - .5) * .008, .002 + i * .004, 0).rotation.y = (r() - .5) * .12
+  return g
+}
+
 // Seats whatever touches the floor, since these rooms are filled after the floor's light was baked.
 export function seat(room: T.Group, floor: number) {
   const box = new T.Box3(), size = new T.Vector3(), middle = new T.Vector3()

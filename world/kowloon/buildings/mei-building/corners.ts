@@ -12,7 +12,7 @@ import { bolt, bristles, canes, carton, enamelBasin, jar, rack, rolledMat, timbe
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { squareTin } from '../../../../components/props/biscuit-tin'
 import { umbrella } from '../../../../components/household/umbrella'
-import { calendar, quilt, seat, trunk, wallShelf } from './corner-goods'
+import { bottle, calendar, mirror, pail, paperStack, quilt, seat, trunk, wallShelf, washboard } from './corner-goods'
 import { inner } from './plan'
 
 // Signs of use: lengths, spills and offcuts, scattered with a fixed seed.
@@ -64,6 +64,16 @@ const contents: Record<number, (place: Place, g: T.Group, at: (x: number, z: num
     place(rail, .07, 1.32, .72)
     place(hungSmock('#b4707a', 21), .012, 1.72, 1.45, Math.PI / 2)
     place(slippers('#b0485a'), 1.55, 0, 1.45, .3)
+    // By the bed: a shelf of oil, powder and paper under a mirror. By the door: the wash things.
+    place(wallShelf(1.1, .18), 2.28, 1.12, .92)
+    for (const [i, c] of ['#3f7256', '#8a4a20', '#b9c4c0', '#6b2230'].entries())
+      place(bottle(c, .15 + .025 * (i % 3), .028 + .004 * (i % 2)), 2.18, 1.12, .48 + i * .085)
+    place(squareTin(.15, .11, .1), 2.18, 1.175, .9, -Math.PI / 2 - .2)
+    place(paperStack(), 2.18, 1.12, 1.12, .1)
+    place(flask(), 2.17, 1.12, 1.36, 2.6)
+    place(mirror(), 2.268, 1.5, .82, -Math.PI / 2)
+    place(pail(), .27, 0, 1.5)
+    place(washboard(), .09, 0, 1.78).rotation.set(-.16, Math.PI / 2, 0, 'YXZ')
   },
   // Sewing workshop: the cloth store.
   3: (place, g, at) => {
