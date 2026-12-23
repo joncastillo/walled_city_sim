@@ -1,3 +1,4 @@
+import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
@@ -133,6 +134,7 @@ export async function explore(
   })
   const { update: attend } = staff(scene,shade)
   clocks(scene)
+  scene.add(objectWear())
   const blackout = powerCut(scene)
   const keeper = keung(scene, shade, () => girl, blackout.dead)
   const smoulder = coils(scene)

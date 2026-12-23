@@ -1,0 +1,68 @@
+import * as T from 'three'
+import { random } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
+
+// Small decals that seat one object each: contact shade under and behind it, runs below it, wet at its foot
+// and crumbs around it. Every entry is keyed by the object's tag. Placement is measured in the game; the wear is inferred.
+type Kind = 'floor' | 'wall' | 'runs' | 'wet' | 'bits' | 'hair'
+// [kind, x, y, z, width, height or depth, yaw of the face that wall pictures look along]
+export type Mark = [Kind, number, number, number, number, number, number?]
+export const objectMarks: Record<string, Mark[]> = {
+  'lane-fold-gate': [['bits', 0.55, 0.01, -5.07, 0.3, 1.25], ['floor', 0.66, 0.009, -5.07, 0.3, 1.3]],
+}
+
+const made = new Map<string, T.Material>()
+export function markMaterial(kind: Kind) {
+  const look: Kind = kind === 'wall' ? 'floor' : kind
+  let found = made.get(look)
+  if (found) return found
+  const r = random(look.length * 977 + look.charCodeAt(0))
+  const map = canvasMap(256, 256, c => {
+    if (look === 'floor') {
+      // Dense under the body, soft past its edge.
+      c.filter = 'blur(22px)'; c.fillStyle = '#000000e0'; c.fillRect(48, 48, 160, 160)
+      c.filter = 'blur(8px)'; c.fillStyle = '#00000090'; c.fillRect(62, 62, 132, 132)
+    } else if (look === 'runs') for (let i = 0; i < 34; i++) {
+      const x = 12 + r() * 232, long = 40 + r() ** 1.5 * 216, wide = 2 + r() * 8
+      const fall = c.createLinearGradient(0, 0, 0, long)
+      const tone = i % 3 ? '38,26,14' : '112,52,18'
+      fall.addColorStop(0, `rgba(${tone},.82)`); fall.addColorStop(1, `rgba(${tone},0)`)
+      c.fillStyle = fall; c.fillRect(x, 0, wide, long)
+    } else if (look === 'wet') for (let i = 0; i < 26; i++) {
+      c.fillStyle = `rgba(12,14,12,${.3 + r() * .4})`
+      c.beginPath(); c.ellipse(128 + (r() - .5) * 150, 128 + (r() - .5) * 150, 8 + r() * 42, 6 + r() * 30, r() * 3, 0, 7); c.fill()
+    } else if (look === 'hair') for (let i = 0; i < 260; i++) {
+      // Snipped locks, short curved strokes where the barber stood.
+      const a = r() * 6.3, d = r() * 118, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, turn = r() * 6.3
+      c.strokeStyle = i % 9 ? '#0e0a08' : '#6b6560'; c.lineWidth = 1.6
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(turn) * 9, y + Math.sin(turn) * 9, x + Math.cos(turn + .9) * 17, y + Math.sin(turn + .9) * 17); c.stroke()
+    } else for (let i = 0; i < 170; i++) {
+      // Scraps of paper, peel, ash and grit, thickest near the middle.
+      const a = r() * 6.3, d = r() ** .8 * 120
+      c.fillStyle = ['#cfc3a0', '#a8722c', '#5d6b34', '#2a231a', '#8a3a28', '#8c8678'][i % 6]
+      c.save(); c.translate(128 + Math.cos(a) * d, 128 + Math.sin(a) * d); c.rotate(r() * 6)
+      c.fillRect(-4, -2, 2 + r() * 9, 1 + r() * 4); c.restore()
+    }
+  })
+  const settings = { map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
+  found = look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
+    : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 }) : new T.MeshBasicMaterial(settings)
+  made.set(look, found)
+  return found
+}
+
+export function objectWear() {
+  const root = new T.Group()
+  const plane = new T.PlaneGeometry(1, 1)
+  for (const [id, marks] of Object.entries(objectMarks)) for (const [kind, x, y, z, w, h, yaw = 0] of marks) {
+    const mark = new T.Mesh(plane, markMaterial(kind))
+    mark.position.set(x, y, z)
+    if (kind === 'wall' || kind === 'runs') mark.rotation.y = yaw
+    else mark.rotation.set(-Math.PI / 2, 0, yaw)
+    mark.scale.set(w, h, 1)
+    mark.userData.doc = id
+    mark.userData.excludeFromBake = true
+    root.add(mark)
+  }
+  return root
+}
