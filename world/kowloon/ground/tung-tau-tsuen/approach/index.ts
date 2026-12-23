@@ -15,6 +15,7 @@ import { threshold } from './threshold'
 import { surfaceSpots } from '../../kwong-ming/lane-surfaces'
 import { northBox } from '../../kwong-ming/end-runs'
 import { cableFixings } from './cable-fixings'
+import { passageDoor, passageShutter } from './doorways'
 import { debris } from './debris'
 
 export function approach(shell: T.Group) {
@@ -116,17 +117,12 @@ export function approach(shell: T.Group) {
         // A studied door or window takes this bay: the plain one is still drawn, but left out.
         const covered = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + z - s.z) < door / 2 + .6)
         const into = covered ? new T.Group() : g
-        if (r() < 0.76) {
-          const rolled = r() > 0.55
-          const from = into.children.length
-          box(into, [x - side * 0.025, 1, z], [0.05, 2, door], rolled ? shutter : steel)
-          for (const edge of [-1, 1])
-            box(into, [x - side * 0.05, 1.025, z + edge * door / 2], [0.08, 2.05, 0.06], rust)
-          rod(into, [x, 0.96, z + 0.26], [x - side * 0.114, 0.96, z + 0.26], 0.032, steel)
-          for (const part of into.children.slice(from)) tag(part, rolled ? 'road-passage-shutter' : 'road-passage-door')
-        } else {
-          tag(box(into, [x - side * 0.025, 1, z], [0.05, 2, door], steel), 'road-passage-door')
-        }
+        // Three in four draws once chose between a roller shutter and a plate door; the rest were plain plates.
+        const framed = r() < 0.76, rolled = framed && r() > 0.55
+        const from = into.children.length
+        if (rolled) passageShutter(into, x, z, side, door, shutter, rust, steel)
+        else passageDoor(into, x, z, side, door, j)
+        for (const part of into.children.slice(from)) tag(part, rolled ? 'road-passage-shutter' : 'road-passage-door')
         const p = z + span * 0.4
         if (side>0 && j%3!==2) continue
         const clear = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + p - s.z) < .55)
