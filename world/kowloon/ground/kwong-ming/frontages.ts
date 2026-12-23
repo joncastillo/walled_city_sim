@@ -15,6 +15,7 @@ import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { cementWear, paintedWear, patchedWear } from './wall-wear'
+import { repairFrame } from './door-frame'
 import { washstand } from './washstand'
 import { wellEntry, door, fascia, floorY, frontReturn, lot } from '../../buildings/kwong-wing/site'
 import { barredDoor, rollerShutter } from './metalwork'
@@ -67,6 +68,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], wall)
     box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], wall)
     box(g, [1.6, .039, (from + to) / 2], [.2, .078, to - from], patched)
+    repairFrame(g, from, to)
   })
 
   // Return each changed building line to the next facade, leaving the alley open.
