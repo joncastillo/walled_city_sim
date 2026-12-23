@@ -4,7 +4,7 @@
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
-import { ease, hand, handTurn, holdOf, plant } from '../../shops/barber/salon-pose'
+import { ease, hand, handTurn, holdOf, plant } from '../../../../components/characters/people/pose'
 import type { Toddler } from './noodle2-child'
 
 export const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
