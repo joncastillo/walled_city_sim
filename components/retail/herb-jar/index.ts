@@ -145,8 +145,14 @@ const glaze = (colour: string) => once('glaze' + colour, () => {
 
 export function porcelainJar(radius: number, height: number, name: string, colour = '#d9ded3') {
   const g = new T.Group(), r = radius, h = height, skin = glaze(colour)
-  g.add(lathe([[0, 0], [r * .62, 0], [r * .68, .012], [r * .94, h * .22], [r, h * .48], [r * .95, h * .68], [r * .7, h * .8], [r * .48, h * .84], [r * .48, h * .88], [0, h * .88]], skin))
-  g.add(lathe([[r * .56, h * .86], [r * .58, h * .9], [r * .46, h * .955], [r * .16, h * .975], [r * .13, h * .985], [r * .17, h], [0, h * 1.01]], skin))
-  paperLabel(g, r * 1.008, h * .46, name)
+  const belly = new T.SplineCurve([[.66, .012], [.82, .09], [.95, .24], [1, .46], [.96, .64], [.82, .76], [.6, .82], [.48, .845]]
+    .map(([x, y]) => new T.Vector2(r * x, h * y)))
+  const body = [[0, 0], [r * .62, 0], ...belly.getPoints(28).map(p => [p.x, p.y]), [r * .48, h * .88], [0, h * .88]]
+  g.add(lathe(body, skin, 48))
+  g.add(lathe([[r * .56, h * .86], [r * .58, h * .9], [r * .46, h * .955], [r * .16, h * .975], [r * .13, h * .985], [r * .17, h], [0, h * 1.01]], skin, 48))
+  // The paper is pasted to the belly, so it takes the same curve.
+  const pasted = belly.getPoints(120).filter(p => p.y > h * .21 && p.y < h * .71)
+  const arc = 1.15
+  g.add(new T.Mesh(new T.LatheGeometry(pasted.map(p => new T.Vector2(p.x + .0012, p.y)), 14, -arc / 2, arc), label(name)))
   return g
 }

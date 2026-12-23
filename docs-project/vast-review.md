@@ -114,3 +114,4 @@ No database login: every line below still needs its score, note and image record
 | road-grocer-walls | 78.0% | No change: peeling two-tone plaster, timber skirting, tiled floor and calendar hold up close; wall joints are very straight |
 | road-herbalist-counter | 80.0% | Flat white squares and box sticks replaced with creased, curled wrapping paper and a measure of twigs, root slices and berries |
 | road-herbalist-counter-jars | 79.0% | Pitted-looking lids replaced with painted tin lids; loose pieces break up the top of each fill; fill sides are still painted |
+| road-herbalist-jars | 81.0% | Faceted porcelain jars rounded, labels follow the belly, and boards and jars stop short of the drawer cabinet |
