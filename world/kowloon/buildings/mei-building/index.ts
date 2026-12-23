@@ -40,6 +40,8 @@ export const building = {
   floors: () => fitted.rooms ? Array.from({ length: top - 1 }, (_, i) => ({ y: floorY(i + 1), items: furniture(i + 1) })) : [],
   // The shop's inside north-west corner and size, for the game to furnish.
   shop: { x: inner.east - salon.width, z: stair.south + .12, width: salon.width, depth: salon.depth },
+  // The barber's place among the room's posts, which the game moves with him.
+  shopPost: salon.posts![salon.posts!.length - 1],
   // Where the meter bank hangs: on the south side wall inside the foot of the stair, facing north.
   meterWall: { x: -2.17, z: stair.south - .02, facing: Math.PI },
   lot,

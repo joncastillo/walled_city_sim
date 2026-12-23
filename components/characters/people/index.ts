@@ -136,6 +136,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       mesh.position.copy(rest.get('head')!).negate()
       bones.head.add(mesh)
     }
+    mesh.name = part.name
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
       mesh.morphTargetInfluences = part.morphTargetInfluences!.map(() => 0)

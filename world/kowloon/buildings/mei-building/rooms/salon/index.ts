@@ -19,8 +19,8 @@ export const salon: Room = {
     // The shut storage door, and the open leaf of the street door.
     [2.4, 3.2, 2.47, 2.6], [2.95, 3.75, .48, .53]],
   // Two barber chairs, the curler stand, the fan, two waiting chairs, the towel basket and the bucket.
-  posts: [[1.03, .92, .37], [2.65, .92, .37], [1.5, 1.2, .17], [.32, 1.7, .16], [1.92, 2.25, .26], [3.45, 2.25, .26],
+  posts: [[1.03, .92, .37], [2.65, .92, .37], [1.95, .8, .17], [.32, 1.7, .16], [1.92, 2.25, .26], [3.45, 2.25, .26],
     [1.62, 2.95, .2], [.28, 4.75, .2],
-    // The barber on his feet between the chairs.
-    [1.856, 1.025, .185]],
+    // The barber on his feet. It stays last: salon-day.ts moves it with him.
+    [1.6, 1.05, .185]],
 }

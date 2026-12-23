@@ -1,0 +1,119 @@
+{
+ "note": "Metres from the salon's inside north-west corner: a east, b south. face is the direction the barber looks.",
+ "stations": {
+  "home": {
+   "at": [
+    1.6,
+    1.05
+   ],
+   "face": [
+    -0.544,
+    -0.22
+   ]
+  },
+  "behind": {
+   "at": [
+    1.1,
+    1.47
+   ],
+   "face": [
+    -0.064,
+    -0.64
+   ]
+  },
+  "counter": {
+   "at": [
+    1.56,
+    0.56
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  "broom": {
+   "at": [
+    0.52,
+    2.22
+   ],
+   "face": [
+    -0.45,
+    0.2
+   ]
+  },
+  "sweep": {
+   "at": [
+    1.5,
+    1.76
+   ],
+   "face": [
+    -1,
+    0
+   ]
+  }
+ },
+ "routes": {
+  "home-behind": {
+   "via": [
+    [
+     1.58,
+     1.46
+    ]
+   ]
+  },
+  "behind-home": {
+   "via": [
+    [
+     1.58,
+     1.46
+    ]
+   ]
+  },
+  "home-counter": {
+   "via": []
+  },
+  "counter-home": {
+   "via": []
+  },
+  "home-broom": {
+   "via": [
+    [
+     1.55,
+     1.5
+    ],
+    [
+     0.98,
+     1.75
+    ]
+   ]
+  },
+  "broom-sweep": {
+   "via": [
+    [
+     0.92,
+     1.95
+    ]
+   ]
+  },
+  "sweep-broom": {
+   "via": [
+    [
+     0.92,
+     1.95
+    ]
+   ]
+  },
+  "broom-home": {
+   "via": [
+    [
+     0.98,
+     1.75
+    ],
+    [
+     1.55,
+     1.5
+    ]
+   ]
+  }
+ }
+}

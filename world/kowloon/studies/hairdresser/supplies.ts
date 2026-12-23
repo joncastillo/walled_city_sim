@@ -40,6 +40,8 @@ export function supplies(g: T.Group, x: number) {
 
   said('shop-salon-counter')
   const spray = new T.Group()
+  // The barber picks this one up (shops/barber/salon-day.ts).
+  spray.name = 'salon-spray'
   group.add(spray)
   spray.position.set(.062, 0, .34)
   spray.rotation.y = -.49

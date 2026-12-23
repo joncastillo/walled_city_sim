@@ -14,6 +14,8 @@ export const layout = {
   entryEnd: 1.54,
   // The curler tray beside the barber and the pedestal fan inside the doorway.
   stand: { x: -.95, z: .36, r: .17 },
+  // In the ground floor shop the tray stands where the barber can reach it without walking through it.
+  fittedStand: { x: -1.363, z: -.072 },
   fan: { x: -.45, z: 1.48, r: .16 },
 }
 
