@@ -30,6 +30,7 @@ const dressed = new Set([
   'stool',
   'table',
   'tubebunk',
+  'tubelight',
 ])
 
 // The fixed things on 8/F given fittings.
