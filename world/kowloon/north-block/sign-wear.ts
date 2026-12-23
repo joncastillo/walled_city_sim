@@ -4,6 +4,7 @@ import { random } from '../../../engine/objects'
 // Pictures are keyed by the board's painting name. All of it is inferred, not copied from a photograph.
 export type Wear = 'peel' | 'rust' | 'damp' | 'bleach' | 'bill' | 'soot' | 'split' | 'patch'
 export const signWear: Record<string, [Wear, number][]> = {
+  'sign-2tall': [['soot', 131], ['bill', 132]],
   'sign-2flat': [['damp', 121], ['split', 122]],
   'sign-1flat': [['rust', 111], ['bleach', 112]],
   'sign-13tall': [['patch', 101], ['peel', 102]],
