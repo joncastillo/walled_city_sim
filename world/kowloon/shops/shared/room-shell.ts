@@ -32,13 +32,38 @@ function calendar(g: T.Group, x: number, y: number, z: number) {
   rod(g, [x, y + .19, z - .006], [x, y + .25, z - .006], .0025, '#2a241c', 5)
 }
 
-// Floor and back wall of an open shop bay. The bay's own side walls close the sides.
-export function roomShell(g: T.Group, seed: number, paint: string, hasCalendar: boolean) {
+// A carved name board over the herb drawers.
+function board(g: T.Group, z: number, text: string) {
+  const map = canvasMap(512, 96, c => {
+    c.fillStyle = '#2a140c'
+    c.fillRect(0, 0, 512, 96)
+    c.strokeStyle = '#b8913f'
+    c.lineWidth = 6
+    c.strokeRect(8, 8, 496, 80)
+    c.fillStyle = '#d9b45a'
+    c.textAlign = 'center'
+    c.font = 'bold 62px "KaiTi","Noto Serif CJK TC",serif'
+    c.fillText(text, 256, 70, 450)
+  })
+  box(g, [0, 2.245, z + .012], [1.35, .27, .024], reclaimed(3))
+  const face = new T.Mesh(new T.PlaneGeometry(1.3, .244), new T.MeshLambertMaterial({ map }))
+  face.position.set(0, 2.245, z - .002)
+  face.rotation.y = Math.PI
+  g.add(face)
+}
+
+// Floor and linings of an open shop bay, inside the bay's own structural walls.
+export function roomShell(g: T.Group, seed: number, paint: string, hasCalendar: boolean, name = '') {
   box(g, [0, -.042, 1.9], [2.89, .084, 3.8], painted('redtile', '#ffffff', 1.15))
   box(g, [0, 1.21, 3.76], [2.88, 2.43, .07], wallFinish('plaster', seed, paint))
-  const timber = reclaimed(1)
+  const timber = reclaimed(1), side = wallFinish('plaster', seed + 1, paint)
+  for (const x of [-1.438, 1.438]) {
+    box(g, [x, 1.21, 1.93], [.014, 2.43, 3.6], side)
+    box(g, [x * .992, .05, 1.93], [.018, .1, 3.6], timber)
+  }
   box(g, [0, .05, 3.71], [2.86, .1, .03], timber)
   // A worn timber sill where the tiles stop at the pavement.
   box(g, [0, -.03, .05], [2.6, .07, .1], timber)
+  if (name) board(g, 3.34, name)
   if (hasCalendar) calendar(g, .62, 1.56, 3.725)
 }

@@ -62,7 +62,7 @@ export function openShop(parent: T.Group, x: number, shop: CounterShop, face: nu
   const clinic = shop.coolLight
   g.name = shop.id
   about(g, 'road-raised-shutter', () => { raisedShutter(g,face,clinic) })
-  about(g, shop.tag + '-walls', () => { roomShell(g, shop.seed, clinic ? '#adbda6' : '#b5a487', shop.id === 'grocer') })
+  about(g, shop.tag + '-walls', () => { roomShell(g, shop.seed, clinic ? '#adbda6' : '#b5a487', shop.id === 'grocer', shop.id === 'herbs' ? '\u{767e}\u{8349}\u{5802}\u{85e5}\u{884c}' : '') })
   about(g, 'road-shop-tube', () => { box(g,[0,2.39,1.6],[1.34,.081,.17],'#746b55')
   rod(g,[-.61,2.32,1.6],[.61,2.32,1.6],.028,glow('#ffedcf',1.1))
   for (const x of [-.45,.45]) rod(g,[x,2.43,1.6],[x,3.39,1.6],.006,'#2b2c29') })
