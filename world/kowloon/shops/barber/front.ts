@@ -86,6 +86,21 @@ function poleFittings(g: T.Group, pole: T.Object3D) {
     box(g, [at.x, y, -.01], [.09, .05, .012], '#34332f')
     rod(g, [at.x - radius * .7, y - .07, -.006], [at.x, y, at.z + radius + .01], .007, '#34332f', 6)
   }
+  // Plated collars grip the glass at each end; a domed finial caps the head and a drip boss hangs below.
+  const chrome = new T.MeshStandardMaterial({ color: '#b9bcb8', roughness: .28, metalness: .85, emissive: '#2a2b29' })
+  for (const y of [bounds.min.y - .004, bounds.max.y + .004]) {
+    const collar = new T.Mesh(new T.TorusGeometry(radius + .014, .011, 8, 32).rotateX(Math.PI / 2), chrome)
+    collar.position.set(at.x, y, at.z)
+    g.add(collar)
+  }
+  const whole = new T.Box3().setFromObject(pole)
+  for (const [y, up] of [[whole.max.y, 1], [whole.min.y, -1]] as const) {
+    const dome = new T.Mesh(new T.LatheGeometry([[0, .062], [.012, .058], [.009, .045], [.026, .034], [radius * .55, .022], [radius * .8, 0]].map(([x, h]) => new T.Vector2(x, h)), 24), chrome)
+    dome.position.set(at.x, y - up * .004, at.z)
+    dome.scale.y = up
+    if (up < 0) dome.material = new T.MeshStandardMaterial({ color: '#8f928e', roughness: .35, metalness: .8, side: T.DoubleSide })
+    g.add(dome)
+  }
   const top = bounds.max.y + .05
   const flex = new T.CatmullRomCurve3([[at.x + .02, top, at.z + radius * .6], [at.x + .07, top + .08, -.04], [at.x + .09, top + .2, -.012], [at.x + .085, top + .5, -.012]].map(p => new T.Vector3(...p as [number, number, number])))
   g.add(new T.Mesh(new T.TubeGeometry(flex, 20, .006, 6), new T.MeshLambertMaterial({ color: '#1c1b19' })))
