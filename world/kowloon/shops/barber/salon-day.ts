@@ -5,6 +5,7 @@ import trunk from './trunk.json'
 import * as T from 'three'
 import { person } from '../../../../components/characters/people'
 import { customer } from '../../../../components/characters/worker/customer'
+import { teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
 import { box, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
@@ -51,12 +52,11 @@ function tools() {
   puff.rotation.z = Math.PI / 2  // the tip at the nozzle, opening forward
   puff.position.set(.125, .1, 0)
   const curler = () => make(g => rod(g, [-.03, 0, 0], [.03, 0, 0], .02, '#792a21', 10))
+  // The hand holds it by the middle.
   const tea = () => make(g => {
-    const glass = new T.MeshStandardMaterial({ color: '#c98a3a', transparent: true, opacity: .7, roughness: .15, side: T.DoubleSide })
-    g.add(new T.Mesh(new T.CylinderGeometry(.033, .028, .085, 16, 1, true), glass))
-    const brew = new T.Mesh(new T.CylinderGeometry(.029, .027, .05, 16), paint('#7a4a18'))
-    brew.position.y = -.015
-    g.add(brew)
+    const glass = teaGlass()
+    glass.position.y = -.046
+    g.add(glass)
   })
   return { comb, scissors, spray, curler, tea }
 }

@@ -12,6 +12,7 @@ import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
 import { tinLid } from '../../../../components/props/biscuit-tin'
 import { shopFinish } from '../../../../materials/shop-finish'
+import { saucer, teaGlass } from '../../../../components/props/toiletries'
 import { pail } from '../../../../components/household/pail'
 import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
@@ -60,11 +61,11 @@ export function mess(g: T.Group, advance: number, fitted = false) {
     room.add(one)
   }
   said('shop-combs')
-  rod(room, [x - .02, top, 1.47], [x - .02, top + .006, 1.47], .055, '#d8d2c2', 24)
-  const glass = new T.Mesh(new T.CylinderGeometry(.034, .029, .085, 18, 1, true), new T.MeshPhysicalMaterial({
-    color: '#c98a3a', transparent: true, opacity: .55, roughness: .1, side: T.DoubleSide }))
-  glass.position.set(x - .02, top + .05, 1.47)
-  room.add(glass)
+  const dish = saucer()
+  dish.position.set(x - .02, top, 1.47)
+  const glass = teaGlass()
+  glass.position.set(x - .02, top + .004, 1.47)
+  room.add(dish, glass)
 
   said('shop-tea-glass')
   // A hand towel dropped over the shelf edge, lumpy where it folded.
