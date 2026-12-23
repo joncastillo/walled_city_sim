@@ -126,8 +126,24 @@ function procedural() {
     color = mix(color, [126, 122, 110], flake)
     const crack = (1 - smooth(.0008, .003, Math.abs(fbm(u, v, 4, 4, 151, 6) - .5))) * smooth(.5, .62, fbm(u, v, 3, 3, 157))
     color = mix(color, [80, 74, 62], crack)
-    return { color: color.map(c => c * (.95 + grain * .1)), height: .6 + (grain - .5) * .025 - flake * .2 - joint * .1 - crack * .1, rough: .94 }
-  }, 2.4, 2.4, 0, 768, .12, .3)
+    // Where the flat above leaks: tide rings one inside another, brown at the rim, and black mould spotting the wet.
+    const wet = fbm(u, v, 3, 2, 163, 5) + (fbm(u, v, 30, 30, 167, 3) - .5) * .05
+    const soaked = smooth(.56, .575, wet)
+    color = mix(color, [146, 126, 90], soaked * .32)
+    for (const [at, strength] of [[.566, .55], [.605, .32], [.65, .22]]) color = mix(color, [98, 70, 40], (1 - smooth(.002, .009, Math.abs(wet - at))) * strength)
+    const spot = smooth(.68, .76, fbm(u, v, 190, 190, 173, 3)) * smooth(.58, .68, wet)
+    color = mix(color, [66, 68, 52], spot * .6)
+    // The wettest concrete has spalled away from its bars, which rust and stain what is round them.
+    const gone = fbm(u, v, 9, 9, 179, 4) * .7 + wet * .3 + (fbm(u, v, 50, 50, 181, 3) - .5) * .1
+    const hole = smooth(.625, .635, gone), edge = smooth(.605, .625, gone) * (1 - hole)
+    const rib = 1 - smooth(.07, .12, Math.abs(((u * 16 + v * .9) % 1) - .5))
+    color = mix(color, [182, 176, 158], edge * .55)
+    color = mix(color, mix([92, 84, 70], [134, 124, 104], fbm(u, v, 120, 120, 191, 2)), hole)
+    color = mix(color, mix([96, 48, 22], [150, 84, 38], grain), hole * rib)
+    color = mix(color, [52, 44, 32], hole * (1 - smooth(.635, .655, gone)) * .75)
+    const height = .6 + (grain - .5) * .025 - flake * .2 - joint * .1 - crack * .1 + edge * .15 - hole * .45 + hole * rib * .3
+    return { color: color.map(c => c * (.95 + grain * .1)), height, rough: .94 }
+  }, 2.4, 2.4, 0, 1024, .2, .3)
   return { wall, floor, ceiling }
 }
 
