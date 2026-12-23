@@ -26,13 +26,13 @@ export function group(parts: Parts) {
 }
 export const block = (w: number, h: number, d: number) => new T.BoxGeometry(w, h, d)
 export const tube = (r: number, h: number, sides = 10, foot = r) => new T.CylinderGeometry(r, foot, h, sides)
-const ball = (w: number, h: number, d: number) => new T.SphereGeometry(.5, 14, 10).scale(w, h, d)
+export const ball = (w: number, h: number, d: number) => new T.SphereGeometry(.5, 14, 10).scale(w, h, d)
 // Cloth, boxes and rolls with soft corners.
-const soft = (w: number, h: number, d: number, r = .012) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, h * .45))
+export const soft = (w: number, h: number, d: number, r = .012) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, h * .45))
 // A turned pot or jar standing with its foot at y 0: belly, shoulder, neck and rolled lip.
-const turned = (r: number, h: number) => new T.LatheGeometry([[0, 0], [r * .72, 0], [r, h * .18], [r * .98, h * .62], [r * .62, h * .84], [r * .6, h * .92], [r * .72, h * .95], [r * .7, h], [0, h]].map(([x, y]) => new T.Vector2(x, y)), 16)
+export const turned = (r: number, h: number) => new T.LatheGeometry([[0, 0], [r * .72, 0], [r, h * .18], [r * .98, h * .62], [r * .62, h * .84], [r * .6, h * .92], [r * .72, h * .95], [r * .7, h], [0, h]].map(([x, y]) => new T.Vector2(x, y)), 16)
 // A shirt as it hangs: shoulders, short sleeves and a slightly flared body, hung from y 0.
-function shirtShape(lean: number) {
+export function shirtShape(lean: number) {
   const s = new T.Shape()
   const points = [[-.035, 0], [-.11, -.025], [-.175, -.115], [-.13, -.15], [-.095, -.105], [-.092, -.22], [-.108, -.375], [-.02, -.365], [.05, -.38], [.104, -.37], [.09, -.22], [.095, -.105], [.13, -.15], [.175, -.115], [.11, -.025], [.035, 0], [0, -.028]]
   points.forEach(([x, y], i) => i ? s.lineTo(x + lean * y, y) : s.moveTo(x, y))
