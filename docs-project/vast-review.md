@@ -27,3 +27,4 @@ No database login: every line below still needs its score, note and image record
 | shop-harbour | 74.0% | No change: cartons on the side shelves read at play distance |
 | shop-poster-orange | 76.0% | Verified, no change: print is crisp; a hanging snack strip crosses it from some angles |
 | shop-poster-carp | 78.0% | No change: print is crisp and flat on the wall |
+| shop-wahsing-counter | 76.0% | No change: stone top and panelled front read well; counter stock seated |
