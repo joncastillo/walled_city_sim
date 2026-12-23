@@ -48,6 +48,18 @@ export function candle(height = .13, seed = 1, power = .52) {
     const a = r() * 6.3, drop = .02 + r() * .05
     rod(g, [Math.cos(a) * .0118, height - .003, Math.sin(a) * .0118], [Math.cos(a) * .0135, height - drop, Math.sin(a) * .0135], .0028, lit, 6)
   }
+  // Spilt wax has run over the lid in an uneven skin and set, with a few fat drops beyond it.
+  const spill = new T.Shape(Array.from({ length: 14 }, (_, i) => {
+    const a = i / 14 * Math.PI * 2, reach = .028 + r() * r() * .03
+    return new T.Vector2(Math.cos(a) * reach, Math.sin(a) * reach)
+  }))
+  const pool = new T.Mesh(new T.ExtrudeGeometry(spill, { depth: .002, bevelSize: .002, bevelThickness: .0015, bevelSegments: 2 }).rotateX(-Math.PI / 2), lit)
+  pool.position.y = .0065
+  g.add(pool)
+  for (let i = 0; i < 4; i++) {
+    const a = r() * 6.3, far = .03 + r() * .025
+    rod(g, [Math.cos(a) * far, .001, Math.sin(a) * far], [Math.cos(a) * far, .0035 + r() * .002, Math.sin(a) * far], .003 + r() * .004, tallow, 8)
+  }
   rod(g, [0, height - .006, 0], [.0015, height + .009, 0], .0011, '#1a1310', 5)
   const [flameMap, haloMap] = looks()
   const flame = new T.Sprite(flameMap.clone()), halo = new T.Sprite(haloMap.clone())
