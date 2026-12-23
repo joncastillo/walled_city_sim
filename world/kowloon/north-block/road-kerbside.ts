@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { paintedMap } from '../../../materials/painted'
+import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { road } from './road-plan'
 import { kit, tone } from './road-shops'
 
@@ -126,25 +126,48 @@ function litterBin() {
 
 // The store's lit box sign: a red band with the store's name over the KENT mark, as lettered in the photograph.
 function kentSign() {
-  const g = new T.Group(), k = kit(g), iron = tone('#4a4c4a', .6)
-  const face = () => new T.MeshStandardMaterial({ roughness: .5, emissive: '#2a2824', map: drawn(512, 410, c => {
+  const g = new T.Group(), k = kit(g), iron = enamel('#55585a', .6), rim = enamel('#b9b6ac')
+  const map = drawn(512, 410, c => {
     c.fillStyle = '#ece9df'; c.fillRect(0, 0, 512, 410)
-    c.fillStyle = '#b3261e'; c.fillRect(0, 0, 512, 96)
+    c.fillStyle = '#b3261e'; c.fillRect(0, 0, 512, 92)
     c.fillStyle = '#f4efe2'; c.font = '700 64px "SignBrushEstate", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    ;[...'\u{69ae}\u{767c}\u{58eb}\u{591a}'].forEach((ch, i) => c.fillText(ch, 86 + i * 113, 50))
-    // The crest: a small gold and blue castle mark over the name.
-    c.fillStyle = '#23356a'; c.fillRect(226, 122, 60, 62)
-    c.fillStyle = '#c9a040'; c.fillRect(234, 130, 44, 46); c.fillStyle = '#23356a'; c.fillRect(244, 142, 24, 26)
-    c.fillStyle = '#1b1a18'; c.font = '700 132px "Arial", "Helvetica", sans-serif'
-    ;[...'KENT'].forEach((ch, i) => c.fillText(ch, 94 + i * 108, 290))
-    c.strokeStyle = '#8f8c82'; c.lineWidth = 6; c.strokeRect(3, 3, 506, 404)
-  }) })
-  k.tube(iron, 0, 2.5, 0, .05, .06, 5)
-  const box = new T.Mesh(new T.BoxGeometry(.18, 1.2, 1.5), [face(), face(), iron, iron, iron, iron])
-  box.position.set(0, 4.1, .92)
-  g.add(box)
-  for (const y of [3.62, 4.58]) k.box(iron, 0, y, .1, .04, .04, .2)
-  const stay = k.box(iron, 0, 4.86, .5, .02, .02, 1.05); stay.rotation.x = -.32
+    ;[...'\u{69ae}\u{767c}\u{58eb}\u{591a}'].forEach((ch, i) => c.fillText(ch, 86 + i * 113, 48))
+    // The crest: a crowned shield with a castle, a supporter each side and a ribbon below.
+    const fill = (color: string, points: number[]) => { c.fillStyle = color; c.beginPath(); c.moveTo(points[0], points[1]); for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]); c.closePath(); c.fill() }
+    fill('#c49a38', [218, 130, 214, 104, 236, 118, 256, 100, 276, 118, 298, 104, 294, 130])
+    fill('#c49a38', [204, 134, 308, 134, 304, 200, 256, 236, 208, 200])
+    fill('#23356a', [212, 142, 300, 142, 297, 196, 256, 227, 215, 196])
+    fill('#e8d9a0', [230, 200, 230, 164, 238, 164, 238, 172, 248, 172, 248, 158, 264, 158, 264, 172, 274, 172, 274, 164, 282, 164, 282, 200])
+    for (const s of [-1, 1]) fill('#c49a38', [256 + s * 58, 142, 256 + s * 96, 158, 256 + s * 78, 168, 256 + s * 100, 196, 256 + s * 70, 188, 256 + s * 76, 222, 256 + s * 54, 200])
+    fill('#b3261e', [160, 226, 352, 226, 338, 242, 352, 256, 160, 256, 174, 242])
+    c.fillStyle = '#1b1a18'; c.font = '700 128px "Arial", "Helvetica", sans-serif'
+    ;[...'KENT'].forEach((ch, i) => c.fillText(ch, 94 + i * 108, 330))
+    for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(76,60,34,' + (.04 + (i % 7) * .012) + ')'; c.fillRect((i * 193) % 512, 96 + (i * 71) % 200, 2 + i % 4, 20 + (i * 37) % 90) }
+  })
+  onceLoaded('signpaint', image => {
+    const canvas = map.image as HTMLCanvasElement, c = canvas.getContext('2d')!
+    c.globalCompositeOperation = 'multiply'; c.drawImage(image, 0, 0, canvas.width, canvas.height); c.globalCompositeOperation = 'source-over'
+    map.needsUpdate = true
+  })
+  const face = new T.MeshStandardMaterial({ roughness: .4, emissive: '#2a2824', map })
+  k.tube(iron, 0, 2.5, 0, .05, .065, 5)
+  k.add(turned([[0, 0], [.13, 0], [.11, .09], [.066, .12]]), iron, 0, 0, 0)
+  const panel = new T.Mesh(new T.BoxGeometry(.16, 1.2, 1.5), [face, face, iron, iron, iron, iron])
+  panel.position.set(0, 4.1, .92)
+  g.add(panel)
+  // The case: a pressed metal rim round both faces, lamp conduit underneath.
+  for (const y of [3.485, 4.715]) k.add(new RoundedBoxGeometry(.22, .05, 1.58, 1, .02), rim, 0, y, .92)
+  for (const z of [.155, 1.685]) k.add(new RoundedBoxGeometry(.22, 1.24, .05, 1, .02), rim, 0, 4.1, z)
+  for (const y of [3.62, 4.58]) { k.box(iron, 0, y, .09, .045, .045, .14); k.tube(iron, 0, y, 0, .068, .068, .08) }
+  k.add(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.06, 2.2, 0), new T.Vector3(.065, 3.3, .03), new T.Vector3(.02, 3.42, .2), new T.Vector3(0, 3.46, .5)]), 24, .012, 6), tone('#1d1c1a', .8), 0, 0, 0)
+  // Braced back to the building: two level struts and a tie from higher up, on bolted wall plates.
+  const run = (from: [number, number], to: [number, number], r: number) => {
+    const a = new T.Vector3(0, ...from), b = new T.Vector3(0, ...to), d = b.clone().sub(a)
+    const bar = k.add(new T.CylinderGeometry(r, r, d.length(), 8), iron, 0, (a.y + b.y) / 2, (a.z + b.z) / 2)
+    bar.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())
+  }
+  run([3.62, 1.69], [3.62, 2.3], .022); run([4.58, 1.69], [4.58, 2.3], .022); run([4.72, 1.66], [5.45, 2.3], .009); run([3.62, 1.69], [4.58, 2.3], .009)
+  for (const y of [3.62, 4.58, 5.45]) { k.box(iron, 0, y, 2.305, .14, .16, .03); for (const x of [-.045, .045]) k.add(new T.SphereGeometry(.012, 8, 6), rim, x, y, 2.285) }
   return g
 }
 
