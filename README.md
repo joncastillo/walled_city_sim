@@ -97,14 +97,14 @@ flowchart TD
 
 ## How the parts fit together
 
-The street contains Mei's building, the building contains the acupuncture
-clinic, and the clinic has a door. The [building layout](world/kowloon/buildings/mei-building/layout.ts)
-assigns the clinic a place on its floor. In [build.ts](world/kowloon/buildings/mei-building/build.ts#L117),
-`partitions()` reads that layout to build the walls and find the doorway.
-It places the Blender-made [door model](components/architecture/b1-parts/clinic-door.glb)
-there. The [site list](world/kowloon/ground/sites.ts) tells the street where
-Mei's building belongs. The code and model files together define what
-belongs where.
+Follow the framed acupuncture chart from the street to the clinic wall.
+The [street's site list](world/kowloon/ground/sites.ts) puts Mei's building
+on its lot. The [building layout](world/kowloon/buildings/mei-building/layout.ts)
+places the acupuncture clinic on its floor. The [clinic's `index.ts`](world/kowloon/buildings/mei-building/rooms/acupuncture-clinic/index.ts#L14)
+lists the chart as `bodychart` and gives its position and orientation in
+the room. The [Blender model](components/architecture/b1-parts/bodychart.glb)
+supplies the frame and printed sheet. The clinic file determines where
+the chart hangs.
 
 ## Tools for building scenes
 
