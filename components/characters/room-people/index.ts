@@ -9,6 +9,7 @@ import { checkup } from './checkup'
 import { brushmakers } from './brushes'
 import { altar } from './altar'
 import { kitchen } from './kitchen'
+import { residents } from './residents'
 import { seated } from './seated'
 import { brushTester } from './tester'
 
@@ -76,4 +77,6 @@ export const roomPeople: Record<string, () => T.Object3D> = {
   ...seated,
   // The dumpling works (kitchen.ts).
   ...kitchen,
+  // The neighbours at home in Mei's building (residents.ts).
+  ...residents,
 }

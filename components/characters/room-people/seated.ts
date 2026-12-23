@@ -14,7 +14,7 @@ const linen = new T.MeshStandardMaterial({ color: '#5f7f9c', roughness: .95, sid
 const thread = new T.MeshStandardMaterial({ color: '#e8e2d2', roughness: .8 })
 const up = new T.Vector3(0, 1, 0)
 
-function handsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones']) {
+export function handsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones']) {
   const q = new T.Vector3()
   return (side: 'L' | 'R', out: T.Vector3) => {
     g.worldToLocal(bones[`hand${side}`].getWorldPosition(out))
@@ -23,7 +23,7 @@ function handsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones'
   }
 }
 
-function rod(radius: number, material: T.Material) {
+export function rod(radius: number, material: T.Material) {
   const mesh = new T.Mesh(new T.CylinderGeometry(radius, radius, 1, 5), material)
   const way = new T.Vector3()
   return { mesh, between(a: T.Vector3, b: T.Vector3) {
