@@ -13,7 +13,7 @@ const cloths = ['#dedbc8', '#e8e4da', '#c9372c', '#2f4a78', '#33465a', '#e2b33a'
 const boards = ['#8a6c48', '#a88a60', '#c6bfae', '#6c6a62', '#7a5638', '#9a9c96']
 const walls = ['#b9b09a', '#a9a48f', '#8fa095', '#c2b191', '#98958a']
 
-type Kind = 'iron' | 'front' | 'cut' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
+type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
 
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
@@ -247,14 +247,19 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       iron(dx, -.14, depth / 2, .05, .05, depth - .02, '#2c2520')
       iron(dx, -.34, depth * .42, .035, .035, Math.hypot(depth * .8, .42), '#2c2520', Math.atan2(.42, depth * .8))
     }
+    const bar = (dx: number, dy: number, out: number, size: number, high: number, c: T.Color | string = tone()) => put('bar', c, mid + dx, floor + dy, wall - out, size, high, size)
     // Front and ends: posts, rails and upright bars.
     const gap = (low ? .27 : .135) * (.9 + r() * .3), front = depth - .015
-    for (let i = 0, n = Math.round(w / gap); i <= n; i++) iron(-w / 2 + i * w / n, tall / 2, front, .017, tall, .017)
+    for (let i = 0, n = Math.round(w / gap); i <= n; i++) bar(-w / 2 + i * w / n, tall / 2, front, .019, tall)
     for (let i = 0, n = Math.max(1, Math.round(w / .95)); i <= n; i++) iron(-w / 2 + i * w / n, tall / 2, front + .006, .042, tall, .042)
     const lower = Math.min(.58 + r() * .2, tall * .42), upper = tall - .5
-    for (const at of [.02, lower, upper, tall]) iron(0, at, front + .008, w + .04, .04, .03)
+    for (const at of [.02, lower, upper, tall]) {
+      iron(0, at, front + .008, w + .04, .04, .03)
+      // Weld beads and rust where the rails meet the uprights.
+      if (!low) for (let i = 0, n = Math.round(w / gap); i <= n; i++) put('bar', '#5a3820', mid - w / 2 + i * w / n, floor + at, wall - front - .024, .022, .012, .022, Math.PI / 2)
+    }
     for (const s of [-1, 1]) {
-      for (let j = 1; j <= (low ? 1 : 3); j++) iron(s * w / 2, tall / 2, j * front / (low ? 2 : 4), .017, tall, .017)
+      for (let j = 1; j <= (low ? 1 : 3); j++) bar(s * w / 2, tall / 2, j * front / (low ? 2 : 4), .019, tall)
       for (const at of [.02, lower, upper, tall]) iron(s * w / 2, at, front / 2, .03, .035, front)
     }
     // Hearts and scrolls in the lower and upper bands.
@@ -373,13 +378,14 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 22) * .035 + Math.sin(p.getY(i) * 9 + p.getX(i) * 7) * .02)
     sheet.computeVertexNormals()
     // Half a heart: down the middle, out and round into a curl, in a unit box.
-    const curl = new T.TubeGeometry(new T.CatmullRomCurve3([[0, -.5], [.08, -.2], [.42, .1], [.6, .34], [.44, .48], [.2, .4], [.24, .24], [.36, .3]].map(([a, b]) => new T.Vector3(a, b, 0))), 14, .045, 3)
+    const curl = new T.TubeGeometry(new T.CatmullRomCurve3([[0, -.5], [.08, -.2], [.42, .1], [.6, .34], [.44, .48], [.2, .4], [.24, .24], [.36, .3]].map(([a, b]) => new T.Vector3(a, b, 0))), 18, .042, low ? 3 : 6)
     // Shirts with sleeves and trousers with two legs, in the same unit box as a cloth.
     const garment = (outline: [number, number][]) => new T.ShapeGeometry(new T.Shape(outline.map(([a, b]) => new T.Vector2(a, b))))
     const shirt = garment([[-.16, .5], [.16, .5], [.5, .32], [.42, .12], [.25, .2], [.28, -.5], [-.26, -.46], [-.25, .2], [-.42, .12], [-.5, .32]])
     const trousers = garment([[-.3, .5], [.3, .5], [.36, -.5], [.11, -.5], [.02, .18], [-.1, -.46], [-.36, -.48]])
     const shapes: Record<Kind, [T.BufferGeometry, T.Material, string]> = {
       iron: [cube, paint(grime, { metalness: .2 }), 'road-balcony-cage'],
+      bar: [new T.CylinderGeometry(.5, .5, 1, low ? 4 : 6), paint(grime, { metalness: .35, roughness: .6 }), 'road-balcony-cage'],
       scroll: [curl, paint(null, { metalness: .2, side: T.DoubleSide }), 'road-balcony-cage'],
       front: [cube, paint(grime), 'road-upper-windows'],
       cut: [cube, paint(grime), 'road-knocked-opening'],
@@ -401,7 +407,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       mesh.computeBoundingSphere()
       mesh.userData.doc = doc
       mesh.userData.live = true
-      mesh.castShadow = kind === 'iron' && !low
+      mesh.castShadow = (kind === 'iron' || kind === 'bar') && !low
       mesh.receiveShadow = !low
       group.add(mesh)
     }
