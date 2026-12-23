@@ -12,20 +12,29 @@ const room = .7, shared = .45, off = .17
 type Box = { x: [number, number], y: [number, number], z: [number, number] }
 type Zone = { key: string, level: number, boxes: Box[], lit: number }
 
+// How far each box reaches past the room it holds. A flat face lying exactly on the edge of a box is inside it at
+// some pixels and outside at others, by rounding, and flickers between two light levels as the view moves. Wall
+// faces lie on the room's edge, window frames sit .02 into the wall and a washroom door stands .025 proud. Parts
+// are placed on whole millimetres, so the reach is a length that ends between them.
+const past = .0213
 const storey = (n: number): [number, number] => [floorY(n) - .03, floorY(n + 1) - .17]
+// The dimmed floors end inside the 3/F slab. One stair tread lies exactly .17 below that floor, so the top is
+// set a little above it.
+const dimmedTop = floorY(3) - .17 + past
 const zones: Zone[] = []
 function zone(key: string, level: number, x: [number, number], z: [number, number]) {
   let found = zones.find(one => one.key === key)
   if (!found) zones.push(found = { key, level, boxes: [], lit: 0 })
-  found.boxes.push({ x: [x[0] - .02, x[1] + .02], y: storey(level), z: [z[0] - .02, z[1] + .02] })
+  found.boxes.push({ x: [x[0] - past, x[1] + past], y: storey(level), z: [z[0] - past, z[1] + past] })
 }
 const box3 = (x: [number, number], y: [number, number], z: [number, number]) =>
   new T.Box3(new T.Vector3(x[0], y[0], z[0]), new T.Vector3(x[1], y[1], z[1]))
 // The stair hall behind the salon and the well above it, then the landings.
-const stairs = [box3([stair.west - .1, inner.east + .02], [-.05, floorY(3) - .17], [inner.north - .02, stair.south])]
+// The wall between the stair hall and the salon has its hall face exactly at stair.south.
+const stairs = [box3([stair.west - .1, inner.east + past], [-.05, dimmedTop], [inner.north - past, stair.south + past])]
 for (const level of [1, 2]) for (const p of floorPlan(level)) {
   const a = rect(p)
-  if (p.name === 'Landing') stairs.push(box3([a.west - .02, a.east + .02], storey(level), [a.north - .12, a.south + .02]))
+  if (p.name === 'Landing') stairs.push(box3([a.west - past, a.east + past], storey(level), [a.north - .12, a.south + past]))
   else zone(level + ' ' + p.name, level, [a.west, a.east], [a.north, a.south])
 }
 // The washrooms on 1/F have bulbs of their own. They come after the rooms they stand in, so they win.
@@ -62,10 +71,11 @@ const uniforms = {
 }
 // The stair hall behind the salon, and everything inside the walls of 1/F and 2/F.
 const indoors = [
-  box3([inner.west - .02, inner.east + .02], [-.05, floorY(1) - .15], [inner.north - .02, stair.south]),
-  box3([inner.west - .02, inner.east + .02], [floorY(1) - .15, floorY(3) - .17], [inner.north - .02, inner.south + .02]),
+  box3([inner.west - past, inner.east + past], [-.05, floorY(1) - .15], [inner.north - past, stair.south + past]),
+  box3([inner.west - past, inner.east + past], [floorY(1) - .15, dimmedTop], [inner.north - past, inner.south + past]),
 ]
-const vec = (v: T.Vector3) => 'vec3(' + [v.x, v.y, v.z].map(n => n.toFixed(3)).join(',') + ')'
+// Four decimals, so the part of 'past' below a millimetre reaches the shader.
+const vec = (v: T.Vector3) => 'vec3(' + [v.x, v.y, v.z].map(n => n.toFixed(4)).join(',') + ')'
 const test = (b: T.Box3) => 'all(greaterThan(vRoomPos,' + vec(b.min) + '))&&all(lessThan(vRoomPos,' + vec(b.max) + '))'
 
 // People keep their full light in a lit room, so the lamps still shine on them; they darken with the room.
