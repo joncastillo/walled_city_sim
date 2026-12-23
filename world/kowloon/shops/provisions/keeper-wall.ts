@@ -14,6 +14,7 @@ import { iceChest } from './ice-chest'
 //<cigarettes
 import { looseSmokes } from './loose-smokes'
 //cigarettes>
+import { canvasMap } from '../../../../materials/canvas-map'
 import { enamelMug } from '../../../../components/props/enamel-mug'
 import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 
@@ -28,6 +29,18 @@ export function keeperWall(g: T.Group) {
   shelves.rotation.y = Math.PI
   const said = sections(g)
   g.add(shelves)
+  // Prices brushed on slips of card and tucked over the shelf edges, none quite straight.
+  const tags=random(88), slips=['$3.5','$2','$1.2','$4.8'].map(price=>new T.MeshLambertMaterial({map:canvasMap(64,48,c=>{
+    c.fillStyle='#ddd2ae'; c.fillRect(0,0,64,48)
+    c.fillStyle='#8f2219'; c.font='bold 26px KaiTi,serif'; c.textAlign='center'; c.fillText(price,32,33)
+    c.fillStyle='#5a4a32'; c.fillRect(6,40,52,2)
+  }),side:T.DoubleSide}))
+  for(const y of [1.24,1.52,1.83]) for(let x=2.75+tags()*.3;x<4.45;x+=.45+tags()*.4){
+    const card=new T.Mesh(new T.PlaneGeometry(.085,.058),slips[Math.floor(tags()*4)])
+    card.position.set(x,y-.055,2.214)
+    card.rotation.set(.08,Math.PI,(tags()-.5)*.22)
+    g.add(card)
+  }
   said('shop-back-shelves')
   // An old ice chest carries the cigarettes.
   const chest = iceChest()
