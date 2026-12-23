@@ -54,30 +54,6 @@
           <p class="text-sm">Tokens are the units that AI use is measured in. They show here as soon as your work is sent, and count as accepted once we have checked it. The dollar figure is what that much AI use would cost at the AI company's list prices. Days, months and years are counted in UTC, the world clock, not your local time.</p>
         </section>
 
-        <section class="mt-10 rounded border border-line p-4">
-          <h2 class="font-serif text-2xl">Weekly budget</h2>
-          <p id="spent" class="mt-1 text-sm"></p>
-          <form id="budget" class="mt-3 flex flex-col gap-2">
-            <label class="flex items-center gap-2"><input type="radio" name="kind" value="none" /> No limit</label>
-            <label class="flex flex-wrap items-center gap-2"><input type="radio" name="kind" value="tokens" /> Tokens each week
-              <input name="tokens" type="number" min="1" step="1" inputmode="numeric" aria-label="Tokens each week" class="min-h-11 w-40 rounded border border-line bg-ink p-2 text-base" /></label>
-            <label class="flex flex-wrap items-center gap-2"><input type="radio" name="kind" value="usd" /> US dollars each week, at list prices
-              <input name="usd" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="US dollars each week" class="min-h-11 w-32 rounded border border-line bg-ink p-2 text-base" /></label>
-            <button class="ghost self-start">Save budget</button>
-          </form>
-          <p class="text-sm">The helper checks your budget before it starts each task, so the last task can go a little over. A week starts on Monday, UTC.</p>
-        </section>
-
-        <section class="mt-10 rounded border border-line p-4">
-          <h2 class="font-serif text-2xl">Agents at once</h2>
-          <p id="suits" class="mt-1 text-sm"></p>
-          <form id="agents" class="mt-3 flex flex-wrap items-center gap-2">
-            <select name="agents" aria-label="Agents at once" class="min-h-11 rounded border border-line bg-ink p-2 text-base"></select>
-            <button class="ghost">Save</button>
-          </form>
-          <p class="text-sm">This is how many tasks your computer works on at the same time. On automatic, the helper looks at your computer's processor, memory and free disk and picks a number that will not slow it down.</p>
-        </section>
-
         <section class="mt-10">
           <h2 class="font-serif text-2xl">Tokens by day</h2>
           <div class="scroll"><table id="days" class="mt-3"></table></div>
