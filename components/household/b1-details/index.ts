@@ -25,6 +25,15 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  nurse: ({ add, rod, stain, box, mid }) => {
+    stain(mid.x, .006, mid.z, .5, .42, '#0a0806')
+    const x = box.min.x - .14, z = mid.z
+    rod([[x, 0, z], [x, .78, z]], .012, '#8f928a')
+    for (const a of [0, 2.1, 4.2]) rod([[x, .08, z], [x + Math.cos(a) * .15, .012, z + Math.sin(a) * .15]], .009, '#8f928a')
+    add(new T.CylinderGeometry(.1, .08, .035, 22, 1, true).scale(1.35, 1, .8), '#d8d6c8', x, .8, z, .3)
+    add(new T.CylinderGeometry(.08, .08, .006, 22).scale(1.35, 1, .8), '#b9bcb4', x, .785, z, .3)
+    for (const s of [-.02, .025]) rod([[x - .07, .796, z + s], [x + .08, .8, z + s * .4]], .004, '#b9bcb6')
+  },
   medcab: ({ add, rod, stain, box, mid, size }) => {
     const z = box.max.z + .006
     add(new T.CylinderGeometry(.012, .012, .006, 12).rotateX(Math.PI / 2), '#b08d57', mid.x + .03, mid.y, z, .3)
