@@ -15,6 +15,7 @@ import { shopCounter } from '../../../../../components/retail/shop-counter'
 import { plankShelf } from '../../../../../components/retail/plank-shelf'
 import { shopBackwall, terrazzoFloor } from '../../../../../components/architecture/shop-recess'
 import { tinShed } from '../../../../../components/architecture/tin-shed'
+import { yagiAerial } from '../../../../../components/electrical/yagi-aerial'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -119,8 +120,9 @@ export function frontage(g: T.Group) {
       shed.position.set(x - bayWidth * 0.18, roof, face + 0.95)
       g.add(tag(shed, 'road-roof-shed'))
       if (i % 3 !== 2) {
-        about(g, 'road-roof-aerial', () => { rod(g, [x + 0.48, roof, face + 0.44], [x + 0.48, roof + 1.18, face + 0.44], 0.027, metal)
-        rod(g, [x - 0.13, roof + 1.16, face + 0.44], [x + 1.06, roof + 1.16, face + 0.44], 0.018, metal) })
+        const aerial = yagiAerial(1.6 + (i % 4) * .2, i + 1)
+        aerial.position.set(x + 0.62, roof, face + 0.5)
+        g.add(tag(aerial, 'road-roof-aerial'))
       }
       about(g, 'road-drainpipe', () => { downpipe(g, x + bayWidth * 0.47, beam + 4.4, face - 0.042, i) })
       if (bay < 4) {
