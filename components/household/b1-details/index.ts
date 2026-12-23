@@ -25,6 +25,11 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  wallclock: ({ add, rod, stain, box, mid, size }) => {
+    stain(mid.x + .045, mid.y - .06, box.min.z + .002, size.x * 1.45, size.y * 1.35, '#141008', true)
+    add(new T.SphereGeometry(.012, 8, 6), '#54402e', mid.x, box.max.y + .06, box.min.z + .012, .4)
+    rod([[mid.x - size.x * .2, box.max.y - .01, box.min.z + .01], [mid.x, box.max.y + .06, box.min.z + .012], [mid.x + size.x * .2, box.max.y - .01, box.min.z + .01]], .003, '#54402e')
+  },
   tubstack: ({ add, stain, box, mid, size }) => {
     stain(mid.x, .005, mid.z + .04, size.x * 1.35, size.z * 1.35, '#141008')
     const cloth = new T.TorusKnotGeometry(.05, .017, 48, 6, 2, 3).rotateX(Math.PI / 2).scale(1.4, .55, 1)
