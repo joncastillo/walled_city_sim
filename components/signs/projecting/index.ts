@@ -104,9 +104,18 @@ export function projecting(board:Board, wall:number) {
   // A knee brace under the lower arm and the supply cable sagging to the wall.
   rod(g,[0,-h*.37,w/2+(back-w/2)*.55],[0,-h*.37-Math.min(.42,back*.3),back-.02],.014,metal,6)
   wire(g,[[.02,h/2+.02,w*.25],[.03,h/2+.14,w/2+.1],[.04,h*.37+.02,(back+w/2)/2],[.05,h*.37+.09,back-.05],[.05,h*.37+.3,back-.02]],.008,'#1d1b18')
-  const top=h*.37
-  for(const dx of [-.054,.054])
-    rod(g,[dx,top-.04,w*.5],[dx,top+Math.min(.75,back*.38),back],.016,metal,6)
+  const top=h*.37, rise=Math.min(.75,back*.38)
+  for(const dx of [-.054,.054]){
+    rod(g,[dx,top-.04,w*.5],[dx,top+rise,back],.016,metal,6)
+    // A turnbuckle to take up the stay, and the eye bolt it is hooked to.
+    const along=(t:number):[number,number,number]=>[dx,top-.04+(rise+.04)*t,w*.5+(back-w*.5)*t]
+    rod(g,along(.42),along(.58),.027,trim,8)
+    for(const t of [.4,.6])rod(g,along(t-.012),along(t+.012),.033,metal,6)
+    box(g,[dx,top+rise,back-.012],[.06,.075,.022],trim)
+  }
+  // The cable is drawn over a porcelain bobbin before it enters the wall, and rust weeps below the plates.
+  rod(g,[.05,h*.37+.3,back-.05],[.05,h*.37+.3,back-.008],.026,'#d9d5c6',10)
+  for(const v of [-1,1])box(g,[0,v*h*.37-.16,back-.0015],[.055,.17,.002],'#5a3a22')
   return g
 }
 
