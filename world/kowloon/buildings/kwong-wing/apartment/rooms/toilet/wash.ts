@@ -129,10 +129,27 @@ export function showerRose(g: T.Group, wall: number, y: number, z: number) {
 // pulling the trap towards the back and flaring the flush end like U15.
 export function floorPan(g: T.Group) {
   const shell = new T.MeshPhongMaterial({ color: '#c7bd9f', specular: '#95866a', shininess: 20 })
-  soft(g, 'Ceramic base', [0, .007, 0], [.549, .014, .535], .006, shell)
+  // Cut through the base below the throat so no flat cap shows in the drain.
+  const base = new T.Shape()
+  base.moveTo(-.27, -.26)
+  base.lineTo(.27, -.26)
+  base.lineTo(.27, .26)
+  base.lineTo(-.27, .26)
+  base.closePath()
+  const hole = new T.Path()
+  hole.absellipse(.09, 0, .078, .052, 0, Math.PI * 2, true)
+  base.holes.push(hole)
+  const slab = new T.ExtrudeGeometry(base, {
+    depth: .006, bevelSize: .004, bevelThickness: .004, bevelSegments: 3,
+  })
+  slab.rotateX(-Math.PI / 2)
+  const plate = new T.Mesh(slab, shell)
+  plate.name = 'Ceramic base'
+  plate.position.y = .004
+  g.add(plate)
   const pan = turned(g, 'Squat pan', [0, .014, 0], [
     [.225, 0], [.218, .04], [.211, .049], [.198, .05], [.19, .046], [.177, .03],
-    [.146, .019], [.105, .012], [.074, .008], [.065, .003], [.064, 0],
+    [.146, .019], [.105, .012], [.074, .008], [.065, .003], [.064, .001],
   ], shell, 36)
   const p = pan.geometry.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -141,8 +158,19 @@ export function floorPan(g: T.Group) {
     p.setXYZ(i, x + shift, p.getY(i), z * (.509 + .12 * Math.sin(19 * x)))
   }
   pan.geometry.computeVertexNormals()
-  const pool = turned(g, 'Trap water', [.09, .015, 0], [[.068, 0], [0, 0]], metal('#3c3d34'), 28)
-  pool.scale.z = .63
+  const throat = turned(g, 'Dry trap', [0, .014, 0], [
+    [.064, .001], [.059, -.006], [.05, -.012], [.04, -.0135], [0, -.0135],
+  ], new T.MeshLambertMaterial({ vertexColors: true }), 36)
+  const vertices = throat.geometry.attributes.position
+  const colors = new T.BufferAttribute(new Float32Array(vertices.count * 3), 3)
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i), z = vertices.getZ(i)
+    vertices.setXYZ(i, x + .116 * .78, vertices.getY(i), z * (.509 + .12 * Math.sin(19 * x)))
+    const value = .006 + .14 * Math.max(0, (vertices.getY(i) + .012) / .013) ** 2
+    colors.setXYZ(i, value, value * .85, value * .64)
+  }
+  throat.geometry.setAttribute('color', colors)
+  throat.geometry.computeVertexNormals()
   for (const side of [-1, 1]) {
     const z = side * .196
     soft(g, 'Raised footrest', [0, .031, z], [.432, .034, .126], .016, shell)

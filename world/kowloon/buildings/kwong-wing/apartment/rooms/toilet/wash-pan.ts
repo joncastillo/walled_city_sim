@@ -48,7 +48,7 @@ function porcelain() {
 
 export function glazePan(g: T.Group) {
   for (const part of g.children) {
-    if (!(part instanceof T.Mesh) || part.name === 'Trap water' || part.name === 'Anti-slip ridge') continue
+    if (!(part instanceof T.Mesh) || part.name === 'Dry trap' || part.name === 'Anti-slip ridge') continue
     const { position, uv } = part.geometry.attributes
     for (let i = 0; i < position.count; i++) {
       uv.setXY(i, .5 + (position.getX(i) + part.position.x) / .56,
