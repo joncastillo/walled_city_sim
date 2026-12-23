@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../../../engine/objects'
+import { box, paint, random, rod } from '../../../../../engine/objects'
+import { wallFinish } from '../../../../../materials/wall-finish'
 import { canvasMap } from '../../../../../materials/surfaces'
 
 const BAYS = 8, STOREY = 2.65
@@ -115,3 +116,54 @@ function facade(levels: number, seed: number, wall: string, band: string) {
     soil(c, B * BAYS, H * levels, r)
   })
 }
+
+// The ground between the wall and the blocks: a jointed concrete yard, planted beds, small trees and benches.
+export function estateYard(g: T.Group) {
+  const q = random(6133)
+  const concrete = wallFinish('cement', 71, '#9b9886')
+  box(g, [0, -.09, -26.6], [58, .18, 26.8], concrete)
+  for (let z = -15.6; z > -40; z -= 2.4) box(g, [0, .001, z], [57.9, .002, .035], '#57564a')
+  for (let x = -27; x < 29; x += 2.4) box(g, [x, .0014, -26.6], [.035, .002, 26.7], '#57564a')
+  for (let x = -25.5; x < 27; x += 8.5) {
+    // A kerbed bed of soil and clipped shrubs, with a young tree at one end.
+    box(g, [x, .1, -17.6], [4.2, .2, 1.5], '#8d8a7a')
+    box(g, [x, .205, -17.6], [3.96, .02, 1.26], '#3d3022')
+    for (let i = 0; i < 46; i++) leaves(g, x + (q() - .5) * 3.6, .3 + q() * .16, -17.6 + (q() - .5) * 1, .16 + q() * .13, q)
+    const tx = x + 1.3
+    rod(g, [tx, .2, -17.6], [tx + .08, 2.3, -17.6], .075, '#5a4a38', 9)
+    for (const [dx, dy, dz] of [[-.55, 2.95, .2], [.6, 2.85, -.15], [.1, 3.4, 0]]) {
+      rod(g, [tx + .05, 1.9, -17.6], [tx + dx * .8, dy - .2, -17.6 + dz], .03, '#5a4a38', 6)
+      for (let i = 0; i < 34; i++) leaves(g, tx + dx + (q() - .5) * 1, dy + (q() - .5) * .65, -17.6 + dz + (q() - .5) * .9, .2 + q() * .12, q)
+    }
+    const bx = x + 4.2
+    for (const s of [-.6, .6]) box(g, [bx + s, .2, -16.4], [.14, .4, .42], '#77756a')
+    for (const dz of [-.14, 0, .14]) box(g, [bx, .43, -16.4 + dz], [1.6, .05, .11], '#4f6a54')
+  }
+}
+
+const greens = ['#4d6638', '#5f7a41', '#3b5230', '#718a4a']
+function leaves(g: T.Object3D, x: number, y: number, z: number, size: number, q: () => number) {
+  const clump = new T.Mesh(sprig, paint(greens[Math.floor(q() * 4)]))
+  clump.position.set(x, y, z)
+  clump.scale.setScalar(size)
+  clump.rotation.set(q() * 3, q() * 3, q() * 3)
+  g.add(clump)
+}
+
+// Twelve small crossed leaves, shared by every clump.
+const sprig = (() => {
+  const r = random(17), points: number[] = [], uv: number[] = []
+  for (let i = 0; i < 12; i++) {
+    const at = new T.Vector3(r() - .5, r() - .5, r() - .5)
+    const a = new T.Vector3(r() - .5, r() - .5, r() - .5).normalize().multiplyScalar(.45)
+    const b = new T.Vector3(r() - .5, r() - .5, r() - .5).cross(a).normalize().multiplyScalar(.2)
+    for (const s of [1, -1]) for (const v of [at.clone().add(a), at.clone().addScaledVector(b, s), at.clone().sub(a)]) {
+      points.push(v.x, v.y, v.z)
+      uv.push(v.x, v.y)
+    }
+  }
+  const geometry = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.computeVertexNormals()
+  return geometry
+})()
