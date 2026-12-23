@@ -6,6 +6,10 @@ import { aged } from '../../../materials/oxidation'
 export type Board = {
   x:number, y:number, z:number, width:number, height:number,
   lines:string[], ink?:string, paper?:string, light?:number,
+  // A wide black frame that slopes in from the case to the acrylic face.
+  tapered?:boolean,
+  // A CSS font stack for the lettering. It must be loaded before the board is built.
+  font?:string,
 }
 
 // A two-sided light box. The supplied position is the centre of the
@@ -13,7 +17,7 @@ export type Board = {
 export function projecting(board:Board, wall:number) {
   const {x,y,z,width:w,height:h,lines,ink='#281918',paper='#f3d9ae'}=board
   const portrait=h>w
-  const W=portrait?160:512, H=Math.round(W*h/w)
+  const W=portrait?(board.tapered?256:160):512, H=Math.round(W*h/w)
   const texture=canvasMap(W,H,c=>{
     c.fillStyle=paper
     c.fillRect(0,0,W,H)
@@ -26,14 +30,34 @@ export function projecting(board:Board, wall:number) {
     c.textBaseline='middle'
     c.textAlign='center'
     const draw=(s:string,size:number,at:number)=>{
-      c.font='bold '+size+'px "Kaiti TC",KaiTi,"Noto Serif CJK TC",serif'
+      c.font='bold '+size+'px '+(board.font??'"Kaiti TC",KaiTi,"Noto Serif CJK TC",serif')
       c.fillText(s,W/2,at,.93*W)
+      // Sign painters filled these strokes heavier than the type face draws them.
+      if(board.tapered){ c.strokeStyle=ink; c.lineWidth=size*.028; c.strokeText(s,W/2,at,.93*W) }
     }
     if(portrait){
       const chars=Array.from(lines[0])
       const step=H*.94/chars.length
       chars.forEach((ch,i)=>draw(ch,Math.min(.85*W,step*.91),H*.03+(i+.5)*step))
     }else lines.forEach((line,i)=>draw(line,H*.83/lines.length,H*(i+.5)/lines.length))
+    if(board.tapered){
+      // Two tubes behind the acrylic, and dirt that has settled along the lower edge.
+      for(const at of [.3,.7]){
+        const tube=c.createLinearGradient(W*(at-.2),0,W*(at+.2),0)
+        tube.addColorStop(0,'#fffbe800'); tube.addColorStop(.5,'#fffbe838'); tube.addColorStop(1,'#fffbe800')
+        c.globalCompositeOperation='lighter'; c.fillStyle=tube; c.fillRect(0,0,W,H); c.globalCompositeOperation='source-over'
+      }
+      const dirt=c.createLinearGradient(0,H-W*.45,0,H)
+      dirt.addColorStop(0,'#4a321800'); dirt.addColorStop(1,'#4a321866')
+      c.fillStyle=dirt; c.fillRect(0,H-W*.45,W,W*.45)
+      const run=random(Math.round(37*(y+x)))
+      for(let i=0;i<14;i++){
+        const sx=run()*W, len=H*(.03+run()*.16)
+        const streak=c.createLinearGradient(0,0,0,len)
+        streak.addColorStop(0,'#5a3a1c4d'); streak.addColorStop(1,'#5a3a1c00')
+        c.fillStyle=streak; c.fillRect(sx,0,1+run()*3,len)
+      }
+    }
     const rng=random(Math.round(100*x))
     c.fillStyle='#57281432'
     for(let i=0;i<200;i++)c.fillRect(rng()*W,rng()*H,1+rng()*2,1+rng()*5)
@@ -55,6 +79,13 @@ export function projecting(board:Board, wall:number) {
   // Rolled angle edging round both faces, a rain hood and the screws that hold them.
   const trim=aged('#3a2a20')
   for(const side of [-1,1]){
+    if(board.tapered){
+      g.add(taperedFrame(w,h,side,metal))
+      // Screws on the flat lip.
+      for(const u of [-.44,0,.44])for(const f of [-1,1])
+        rod(g,[side*.086,u*h,f*(w/2+.008)],[side*.094,u*h,f*(w/2+.008)],.006,trim,8)
+      continue
+    }
     for(const e of [-1,1]){
       box(g,[side*.068,e*(h/2+.012),0],[.016,.024,w+.052],trim)
       box(g,[side*.068,0,e*(w/2+.012)],[.016,h,.024],trim)
@@ -77,4 +108,26 @@ export function projecting(board:Board, wall:number) {
   for(const dx of [-.054,.054])
     rod(g,[dx,top-.04,w*.5],[dx,top+Math.min(.75,back*.38),back],.016,metal,6)
   return g
+}
+
+// One mitred ring round a face: a flat lip beside the acrylic, a slope out to
+// the case edge and a short return onto the case.
+function taperedFrame(w:number,h:number,side:number,material:T.Material) {
+  // [distance outward from the face edge, distance from the box centre]
+  const profile=[[-.004,.066],[-.004,.088],[.018,.088],[.06,.064],[.06,.05]]
+  const corner=(out:number,depth:number,k:number)=>{
+    const [u,v]=[[-1,-1],[1,-1],[1,1],[-1,1]][k%4]
+    return [side*depth,v*(h/2+out),-side*u*(w/2+out)]
+  }
+  const points:number[]=[], uvs:number[]=[]
+  for(let i=0;i+1<profile.length;i++)for(let k=0;k<4;k++){
+    const quad=[corner(profile[i][0],profile[i][1],k),corner(profile[i][0],profile[i][1],k+1),
+      corner(profile[i+1][0],profile[i+1][1],k+1),corner(profile[i+1][0],profile[i+1][1],k)]
+    for(const n of [0,2,1,0,3,2]){ points.push(...quad[n]); uvs.push(quad[n][2],quad[n][1]) }
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
+  geometry.computeVertexNormals()
+  return new T.Mesh(geometry,material)
 }

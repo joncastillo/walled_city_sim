@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
+import { aged } from '../../../../../materials/oxidation'
+import { coupling, saddle } from '../../../../../components/plumbing/pipe-fittings'
 import { tag } from '../../../../../engine/tag'
 import { corners, turn } from '../../../survey/south'
+import { turnWear } from './turn-wear'
 
 export function passageTurn(g: T.Group, paving: T.Material, wall: T.Material) {
   const outline = new T.Shape(corners.map(p => new T.Vector2(p.x,-p.z)))
@@ -20,8 +23,14 @@ export function passageTurn(g: T.Group, paving: T.Material, wall: T.Material) {
       face.rotation.y = -Math.atan2(dz,dx)
       g.add(face)
       tag(box(face,[0,1.6,side*.1],[length+.018,3.2,.2],wall),'lane-arrival-wall')
-      for (const y of [2.4,2.52])
-        tag(rod(face,[-length/2,y,-side*.048],[length/2,y,-side*.048],.035,'#564333',8),'lane-passage-pipes')
+      for (const [y,tone] of [[2.4,'#6b4a35'],[2.52,'#5d665c']] as const) {
+        const material = aged(tone), out = -side*.048, from = face.children.length
+        rod(face,[-length/2,y,out],[length/2,y,out],.035,material,16)
+        coupling(face,[(y-2.46)*length*3,y,out],'x',.035,material)
+        for (let x = -length/2+.14; x < length/2-.05; x += .85) saddle(face,[x,y,out],'x',.035,side*Math.PI/2)
+        for (const part of face.children.slice(from)) tag(part,'lane-passage-pipes')
+      }
+      turnWear(face, length, -side, 7 + i * 2 + (side > 0 ? 1 : 0))
     }
     tag(rod(g,[path[1].x,0,path[1].z],[path[1].x,3.18,path[1].z],.065,'#634739',10),'pipe')
   }

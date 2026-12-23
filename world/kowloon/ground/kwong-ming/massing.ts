@@ -1,7 +1,9 @@
 import { checkWing } from '../../../../tools-project/check-wing'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { litWindow } from '../../../../components/architecture/lit-window'
 import { box, rod } from '../../../../engine/objects'
+import { parapet, sashes, sill, upperStructure } from './upper-face'
 import trace from '../../survey/trace.json'
 import { register } from '../../buildings/kwong-wing/site'
 
@@ -46,7 +48,7 @@ function windowCage(edge: T.Group, x: number, y: number, seed: number) {
 }
 
 export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string, T.Group>) {
-  const glass = new T.MeshLambertMaterial({ color: '#1d272c' }), lit = new T.MeshBasicMaterial({ color: '#6d6650' })
+  const glass = new T.MeshLambertMaterial({ color: '#1d272c' })
   for (const [index, { id, ring, floors }] of blocks.entries()) {
     const height = (floors - 1) * storey
     const shape = new T.Shape(ring.map(p => new T.Vector2(p.x, -p.z)))
@@ -67,9 +69,12 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
       edge.rotation.y = Math.atan2(-dz, dx)
       g.add(edge)
       tag(box(edge, [length / 2, height + .21, .07], [length, .42, .14], wall), 'lane-upper-wall')
+      parapet(edge, length, height, Math.abs(a.x) <= 2 && Math.abs(b.x) <= 2, index * 7 + i)
       // Only dress elevations facing the playable street and its two roofs.
       if ((-3 - a.x) * dz + (a.z + 5) * dx <= 0 || length < 1.6) continue
       const bays = Math.floor(length / 1.6)
+      const close = Math.abs(a.x) <= 2 && Math.abs(b.x) <= 2
+      upperStructure(edge, length, height, bays, storey, close, index * 7 + i)
       for (let k = 0; k < bays; k++) {
         const x = (k + .5) * length / bays
         for (let level = 0; level < floors - 1; level++) {
@@ -81,9 +86,13 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
           })
           if (against) continue
           const lamp = (level * 5 + k * 3 + index) % 13 === 0
-          tag(box(edge, [x, y, -.018], [1.03, 1.15, .036], lamp ? lit : glass),
-            lamp ? 'lane-lit-window' : 'lane-upper-window')
-          tag(box(edge, [x, y - .615, -.078], [1.17, .08, .156], '#777667'), 'lane-upper-sill')
+          if (lamp) {
+            const window = litWindow(1.03, 1.15, level + k + index)
+            window.position.set(x, y, 0)
+            edge.add(tag(window, 'lane-lit-window'))
+          } else tag(box(edge, [x, y, -.018], [1.03, 1.15, .036], glass), 'lane-upper-window')
+          sill(edge, x, y, close)
+          if (close) sashes(edge, x, y, index * 97 + k * 11 + level)
           if (Math.abs(a.x + dx * x / length) > 2) continue
           windowCage(edge, x, y, level * 7 + k * 5 + index * 3)
         }

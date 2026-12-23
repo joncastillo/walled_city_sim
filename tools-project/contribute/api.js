@@ -258,6 +258,20 @@ async function working(env, now) {
   return json({ agents: count.agents, reports }, 200, 'public, max-age=60')
 }
 
+// One shared answer a minute. Cloudflare keeps the answer at its edge, so the database is read about once a minute
+// however many open games ask. Without that store (tests, a workers.dev address) every ask is worked out afresh.
+async function shared(request, make) {
+  const store = globalThis.caches?.default
+  if (!store) return make()
+  const key = new Request(new URL(request.url).origin + '/api/contribute/working')
+  const kept = await store.match(key)
+  // The store rewrites how long a browser may keep its copy (four hours on this site), so the minute is set again.
+  if (kept) return new Response(kept.body, { status: kept.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } })
+  const made = await make()
+  if (made.ok) await store.put(key, made.clone())
+  return made
+}
+
 // An owner session says how many agents it runs and, when it wants, what it is doing and whether that is done.
 // The count lapses by itself, so a session that stops is not counted for long. The words stay listed for a day.
 async function report(request, env, now) {
@@ -478,7 +492,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST tasks') return owner(request, env), await addTask(request, env, now)
     if (route === 'GET info') return json({ give: give(env), google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) }, 200, 'public, max-age=300')
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
-    if (route === 'GET working') return await working(env, now)
+    if (route === 'GET working') return await shared(request, () => working(env, now))
     if (route === 'POST working') return owner(request, env), await report(request, env, now)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)
     if (route === 'GET tasks') return owner(request, env), await queue(env)

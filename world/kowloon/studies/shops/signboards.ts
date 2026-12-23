@@ -1,5 +1,6 @@
 import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
+import { lightboxCase } from '../../../../components/signs/lightbox-case'
 
 // Painted name boards following P47 (road front, 1987), P14 (inner lane dentist).
 // Lettering is drawn on canvas; no photograph ships.
@@ -225,9 +226,12 @@ export function uprightStudy(): Shop {
 
 // P14: the name painted down a door jamb, repeated on a lit box above, with the lamp trough between them.
 // Origin on the wall at pavement level under the jamb; nothing stands more than 0.36 m out.
-export function jambSign() {
+// narrow stacks board, lamp and lit box in one column 0.5 m wide, for a slim pier.
+export function jambSign(narrow = false) {
   const g = new T.Group()
-  const slab = painted(.27, 1.72, 220, (c, w, h) => {
+  const tall = narrow ? 1.45 : 1.72, boardAt = narrow ? [0, .79] as const : [-.29, .98] as const
+  const boxWide = narrow ? .4 : .82
+  const slab = painted(.27, tall, 220, (c, w, h) => {
     c.fillStyle = '#b9b6aa'
     c.fillRect(0, 0, w, h)
     const r = random(9)
@@ -243,31 +247,33 @@ export function jambSign() {
     c.fillStyle = '#1b1a17'
     for (const [i, ch] of [...'\u5433\u7d39\u660e\u7259\u79d1'].entries()) glyph(c, ch, w / 2, h * .098 + i * h * .172, w * .72, h * .13)
   }, 77)
-  box(g, [-.29, .98, .022], [.3, 1.76, .044], '#8d897d')
-  slab.position.set(-.29, .98, .0455)
+  box(g, [boardAt[0], boardAt[1], .022], [.3, tall + .04, .044], '#8d897d')
+  slab.position.set(boardAt[0], boardAt[1], .0455)
   g.add(slab)
   const top = new T.Group()
-  top.position.set(.12, 2.43, .1)
+  top.position.set(narrow ? 0 : .12, 2.43, .1)
   g.add(top)
-  const face = canvasMap(620, 300, c => {
+  const [fw, fh] = narrow ? [400, 395] : [620, 300]
+  const face = canvasMap(fw, fh, c => {
     c.fillStyle = '#e4e1d2'
-    c.fillRect(0, 0, 620, 300)
+    c.fillRect(0, 0, fw, fh)
     c.fillStyle = '#191714'
-    for (const [i, ch] of [...'\u660e\u7d39\u5433'].entries()) glyph(c, ch, 130 + i * 180, 112, 128, 130)
-    for (const [i, ch] of [...'\u79d1\u7259'].entries()) glyph(c, ch, 265 + i * 90, 232, 66, 72)
-    weather(c, 620, 300, 23, .9)
+    for (const [i, ch] of [...'\u660e\u7d39\u5433'].entries()) glyph(c, ch, narrow ? 70 + i * 130 : 130 + i * 180, narrow ? 140 : 112, narrow ? 116 : 128, 130)
+    for (const [i, ch] of [...'\u79d1\u7259'].entries()) glyph(c, ch, narrow ? 155 + i * 90 : 265 + i * 90, narrow ? 300 : 232, 66, 72)
+    weather(c, fw, fh, 23, .9)
   })
-  box(top, [0, 0, 0], [.86, .43, .12], '#8f8b7e')
+  box(top, [0, 0, 0], [boxWide + .04, .43, .12], '#8f8b7e')
   const lit = new T.MeshStandardMaterial({ map: face, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .42, roughness: .4 })
-  const panel = new T.Mesh(new T.PlaneGeometry(.82, .395), lit)
+  const panel = new T.Mesh(new T.PlaneGeometry(boxWide, .395), lit)
   panel.position.z = .0615
   top.add(panel)
-  box(top, [0, -.23, .005], [.89, .03, .14], '#4e4a41')
+  if (narrow) lightboxCase(top, boxWide, .395, .062)
+  else box(top, [0, -.23, .005], [.89, .03, .14], '#4e4a41')
   // Water hangs off the box in threads.
   const drop = new T.MeshPhongMaterial({ color: '#c9d4d2', transparent: true, opacity: .65, emissive: '#5a6462', shininess: 90 })
   const r = random(31)
   for (let i = 0; i < 16; i++) {
-    const x = -.3 + r() * .6, len = .05 + r() ** 2 * .4
+    const x = (-.3 + r() * .6) * (narrow ? .46 : 1), len = .05 + r() ** 2 * .4
     rod(top, [x * 1.25, -.22, .06], [x * 1.25, -.22 - len, .06], .0022, drop, 4)
   }
   // The lamp trough: a tapered white hood that leans out over the door.
@@ -276,15 +282,21 @@ export function jambSign() {
     c.fillRect(0, 0, 128, 256)
     weather(c, 128, 256, 5, .6)
   })
-  const hood = new T.CylinderGeometry(.25, .18, .72, 4, 1)
+  const hood = new T.CylinderGeometry(.25, .18, narrow ? .42 : .72, 4, 1)
   hood.rotateY(Math.PI / 4)
   const white = new T.MeshStandardMaterial({ color: '#d8d6c8', emissive: '#d8d6c8', emissiveIntensity: .16, roughness: .5, map: marbled })
   const trough = new T.Mesh(hood, white)
   trough.scale.set(1, 1, .8)
-  trough.position.set(.07, 1.66, .14)
+  trough.position.set(narrow ? 0 : .07, narrow ? 1.77 : 1.66, .14)
   g.add(trough)
-  box(g, [.07, 2.1, .09], [.52, .16, .18], new T.MeshStandardMaterial({ color: '#98958a', roughness: .95, map: marbled }))
-  // A knot of loose flex hanging beside the lamp.
+  box(g, [narrow ? 0 : .07, 2.1, .09], [narrow ? .4 : .52, .16, .18], new T.MeshStandardMaterial({ color: '#98958a', roughness: .95, map: marbled }))
+  // A knot of loose flex hanging beside the lamp. The narrow pier keeps only one short lead.
+  if (narrow) wire(g, [[-.18, 2.22, .05], [-.21, 2.0, .09], [-.19, 1.7, .05], [-.16, 1.52, .05]], .005)
+  else looseFlex(g)
+  return g
+}
+
+function looseFlex(g: T.Group) {
   const knot = random(88)
   for (let i = 0; i < 14; i++) {
     const x = .55 + knot() * .22, y = 2.2 - knot() * .5
@@ -292,7 +304,6 @@ export function jambSign() {
   }
   wire(g, [[-.26, 2.7, .05], [-.08, 2.64, .2], [.16, 2.68, .13], [.34, 2.45, .09], [.3, 2.23, .12]], .007)
   wire(g, [[-.3, 2.78, .04], [0, 2.68, .12], [.45, 2.74, .04]], .005)
-  return g
 }
 
 export function jambStudy(): Shop {

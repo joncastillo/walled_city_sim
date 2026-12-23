@@ -10,6 +10,7 @@ import { enamel } from '../../../../components/signs/enamel'
 import { shrine } from '../../../../components/household/shrine'
 import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
+import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 
 const depthX = () => layout.depth - .02
 
@@ -125,7 +126,16 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   room.add(lip)
   said('shop-salon-bucket')
   const back = -layout.depth + .012
-  wire(room, [[back, 2.2, .9], [back, 2.12, .7], [back, 1.98, .85], [back, 2.02, 1.1], [back, 1.75, 1.2], [back, 1.2, 1.28], [back, 1.05, 1.5]], .006, '#2a2723')
-  box(room, [back, 1.04, 1.5], [.012, .09, .06], '#d6d0c0')
+  wire(room, [[back, 2.2, .9], [back, 2.07, .85], [back, 1.975, .76], [back, 1.975, .66], [back + .016, 2.028, .614]], .006, '#2a2723')
+  const socket = wallSocket()
+  socket.position.set(back - .01, 2.08, .62)
+  socket.rotation.y = Math.PI / 2
+  room.add(socket)
+  for (const [y, z] of [[2.07, .85], [1.975, .72]]) {
+    const clip = cableClip(.006)
+    clip.position.set(back - .004, y, z)
+    clip.rotation.set(0, Math.PI / 2, Math.PI / 2)
+    room.add(clip)
+  }
   said('shop-power-cables')
 }

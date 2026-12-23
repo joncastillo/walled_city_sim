@@ -7,12 +7,13 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { glassJar, type Fill } from '../../../../components/retail/herb-jar'
 import { shopEntry, type CounterKit } from './counter-plan'
 
-// Three boards on two posts along the right hand wall. Returns the top of each board.
-export function wallShelves({ g, wood }: CounterKit, tag: string) {
+// Three boards on two posts along the right hand wall, ending at `end`. Returns the top of each board.
+export function wallShelves({ g, wood }: CounterKit, tag: string, end = shopEntry.counterStart + 2.89) {
+  const length = end - shopEntry.counterStart
   const tiers = [.88, 1.29, 1.70]
   about(g, tag, () => {
-    for (const y of tiers) box(g,[1.16,y,shopEntry.counterStart+1.445],[.54,.045,2.89],wood)
-    for (const z of [.61,3.42]) box(g,[1.36,.91,z],[.066,1.82,.073],wood)
+    for (const y of tiers) box(g,[1.16,y,shopEntry.counterStart+length/2],[.54,.045,length],wood)
+    for (const z of [.61,end-.04]) box(g,[1.36,.91,z],[.066,1.82,.073],wood)
   })
   return tiers.map(y => y + .0225)
 }

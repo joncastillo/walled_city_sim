@@ -32,5 +32,15 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
   box(g, [-.07, height * .61, .058], [.25, .17, .062], aged('#a9aaa0'))
   box(g, [-.07, height * .61 + .052, .0905], [.17, .014, .004], '#15120f')
   rod(g, [0, height * .755, .016], [0, height * .755, .026], .012, brass, 12)
+  // Rivet heads pin the sheet to its angles; a rusted kick plate and a barred vent finish the leaf.
+  const stud = aged('#57504a')
+  for (const y of [.026, height * .36, height * .7, height - .026])
+    for (let x = -width / 2 + .085; x < width / 2 - .06; x += .1) rod(g, [x, y, .03], [x, y, .036], .0062, stud, 8)
+  for (const s of [-1, 1]) for (let y = .12; y < height - .08; y += .16) rod(g, [s * (width / 2 - .021), y, .03], [s * (width / 2 - .021), y, .04], .0055, stud, 8)
+  box(g, [0, height * .14, .021], [width - .09, height * .17, .006], aged('#3a2a20'))
+  const vent = height * .87
+  box(g, [0, vent, .019], [width * .5, .13, .004], '#0f0d0b')
+  for (let k = -4; k <= 4; k++) rod(g, [k * width * .052, vent - .065, .03], [k * width * .052, vent + .065, .03], .0055, stud, 8)
+  for (const s of [-1, 1]) box(g, [0, vent + s * .072, .03], [width * .54, .016, .018], iron)
   return g
 }

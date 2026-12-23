@@ -71,6 +71,20 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
     // Rivets on the fold at three heights.
     for (const v of [.18, .52, .83]) box(o, [x + pitch * .62, height * v, fold / 2 + .006], [.012, .012, .008], '#8b8f9c')
   }
+  // Hinge straps pin neighbouring leaves together across every other fold, with a stud at each end.
+  const strap = new T.MeshStandardMaterial({ color: '#5d626d', roughness: .42, metalness: .6 })
+  const stud = new T.SphereGeometry(.009, 8, 6)
+  for (let i = 1; i < leaves; i += 2) for (const v of [.09, .44, .66, .93]) {
+    const x = -width / 2 + i * pitch, y = height * v + (r() - .5) * .012
+    const plate = new T.Mesh(new T.BoxGeometry(pitch * .66, .028, .007), strap)
+    plate.position.set(x, y, fold / 2 + .007)
+    o.add(plate)
+    for (const s of [-1, 1]) {
+      const head = new T.Mesh(stud, strap)
+      head.position.set(x + s * pitch * .26, y, fold / 2 + .012)
+      o.add(head)
+    }
+  }
   // Some gates carry a dense band of punched holes right across the head.
   if (band) {
     const holes = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, map: canvasMap(512, 256, c => {

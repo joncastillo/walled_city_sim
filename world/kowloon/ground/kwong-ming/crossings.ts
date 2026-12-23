@@ -13,6 +13,7 @@ import { concreteFloor } from '../../../../materials/concrete'
 import { crossings, halfWidth, laneStart, wallDepth } from '../../survey/map'
 import { align, slope } from '../../survey/south'
 import { soffit } from './arrival-ceiling'
+import { endWallWear } from './wall-wear'
 import { passageTurn } from '../south/walk/passage-turn'
 import { outdoor } from '../south/walk'
 import { cycleShop } from '../../shops/bicycle'
@@ -85,7 +86,8 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       }
       if (!south || s < 0) {
         const a = at.z - halfWidth, b = !south && s < 0 ? northEdge(end) : at.z + halfWidth
-        tag(box(shell, [end + s * 0.07, 1.6, (a + b) / 2], [0.14, 3.2, b - a], skin), wallId)
+        const cap = tag(box(shell, [end + s * 0.07, 1.6, (a + b) / 2], [0.14, 3.2, b - a], skin), wallId)
+        if (!south && s > 0) endWallWear(cap)
       }
     }
     if (south) {

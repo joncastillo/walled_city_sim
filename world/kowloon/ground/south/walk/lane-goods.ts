@@ -3,6 +3,7 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
 import { jerryCan, sacks } from './lane-stock'
+import { shopFinish } from '../../../../../materials/shop-finish'
 
 // Goods along South Street, after cutouts goods-3 (hung carrier bags), goods-4 (stacked sacks)
 // and goods-10 (red jerry can). All shapes and maps are made here. Each group stands on y = 0 and faces +z.
@@ -84,17 +85,12 @@ export function carrierBags() {
   creases.colorSpace = T.NoColorSpace
   const plastic = (p: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial({ roughness: .4, bumpMap: creases, bumpScale: 5, ...p })
   const said = sections(g)
-  // Painted pink plaster behind, grubby at the foot.
-  const wall = map(256, 384, (c, r) => {
-    c.fillStyle = '#b97f7c'
-    c.fillRect(0, 0, 256, 384)
-    for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? '#5a302c22' : '#e0b0a822'; c.fillRect(r() * 256, 384 * Math.sqrt(r()), 1 + r() * 5, 1 + r() * 9) }
-  }, 58)
-  const back = mesh(g, new T.PlaneGeometry(1.0, 1.45), new T.MeshStandardMaterial({ map: wall, roughness: .92 }), 0, 1.45, .008)
+  // Painted pink plaster behind, flaking and grubby at the foot. It stands proud of the clinic panel behind.
+  const back = mesh(g, new T.PlaneGeometry(1.0, 1.45), shopFinish('pinkplaster', .92, 0, '#c9aaa2', 1.2), 0, 1.45, .062)
   back.castShadow = false
   said('shop-pink-wall')
   // Slotted-angle shelving: the dark recess, two shelves, the upright and the brace.
-  box(g, [-.14, 1.5, .02], [.56, .7, .016], '#241d17')
+  box(g, [-.14, 1.5, .066], [.56, .7, .008], '#241d17')
   for (const [y, z] of [[1.86, .16], [1.27, .14]] as const) {
     box(g, [-.12, y, z], [.6, .025, .26], '#3b342b')
     box(g, [-.12, y - .014, z + .13], [.6, .045, .012], iron)

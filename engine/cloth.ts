@@ -10,6 +10,13 @@ import { entities } from './entities'
 
 type Fabric = { pinned: number, breeze: number }
 
+// How far a point of cloth can swing out of its plane: never more than 'mostSway' metres, and never more than
+// 'swayShare' of its free length below the pinned edge.
+const mostSway = .5, swayShare = .9
+// Swinging out by 'bend' lifts a point by free - sqrt(free^2 - bend^2). With the two limits above that is at
+// most this share of the room the piece has to swing in.
+const liftShare = 1 / swayShare - Math.sqrt(1 / swayShare ** 2 - 1)
+
 // Marks every mesh under root as one hanging piece. pinned is the height in metres below the top that stays put.
 export function suspend(root: T.Object3D, _width: number, _drop: number, pinned = .035, breeze = .02) {
   root.userData.fabric = { pinned, breeze } satisfies Fabric
@@ -171,7 +178,7 @@ function pieces(root: T.Object3D, { pinned, breeze }: Fabric, limit: number) {
       size: members.reduce((sum, m) => sum + m.ids.length, 0), sphere, bent: false,
       phase: centre.x * 2.2 + centre.z * 1.7, side: new Map(), last: -1,
       push: new Float32Array(columns), speed: new Float32Array(columns),
-      ahead: new Float32Array(columns).fill(.5), behind: new Float32Array(columns).fill(.5) }
+      ahead: new Float32Array(columns).fill(mostSway), behind: new Float32Array(columns).fill(mostSway) }
   })
 }
 
@@ -180,7 +187,7 @@ const shown = (o: T.Object3D) => { for (let p: T.Object3D | null = o; p; p = p.p
 
 // Finds how far each column may swing before it meets something still: a wall, a cupboard, a bed end.
 function clearances(scene: T.Scene, all: Piece[]) {
-  const reach = .5
+  const reach = mostSway
   const spaces = all.map(piece => new T.Box3().setFromCenterAndSize(
     new T.Vector3(piece.centre.x, piece.top - piece.drop / 2, piece.centre.z),
     new T.Vector3(piece.width + 2 * reach, piece.drop, piece.width + 2 * reach)))
@@ -295,7 +302,8 @@ function step(piece: Piece, time: number, dt: number, actors: Actor[]) {
           if (want > 0 && t.side * bend < want) bend = t.side * want
         }
         const f1 = f < .5 ? c : c + 1
-        bend = T.MathUtils.clamp(bend, -Math.min(behind[f1], free * .9), Math.min(ahead[f1], free * .9))
+        // boxTheMotion() below relies on this limit.
+        bend = T.MathUtils.clamp(bend, -Math.min(behind[f1], free * swayShare), Math.min(ahead[f1], free * swayShare))
         const lift = free - Math.sqrt(free * free - bend * bend)
         const wx = out.x * bend, wz = out.z * bend
         x = e[0] * wx + e[3] * lift + e[6] * wz
@@ -305,6 +313,39 @@ function step(piece: Piece, time: number, dt: number, actors: Actor[]) {
       array[i] = rest[i] + x; array[i + 1] = rest[i + 1] + y; array[i + 2] = rest[i + 2] + z
     }
     p.needsUpdate = true
+  }
+}
+
+// Makes each cloth mesh's box hold every place step() can put its points, and says so on the geometry with
+// userData.boxHoldsMotion. A mesh whose box cannot show in a picture can then be left out of it, like any
+// still mesh. Without this, cloth is drawn whenever it is roughly in view, also behind walls.
+//
+// step() moves a point from its rest place by 'bend' along the piece's 'out' direction, either way, and by
+// 'lift' straight up. bend never exceeds the room the piece has on either side, and lift never exceeds
+// liftShare of that. Call this while the points are at rest and the room to swing is known.
+function boxTheMotion(all: Piece[]) {
+  const outward = new T.Vector3(), upward = new T.Vector3(), grow = new T.Vector3()
+  const growth = new Map<T.BufferGeometry, T.Vector3>()
+  for (const piece of all) {
+    const sway = Math.max(...piece.ahead, ...piece.behind), lift = sway * liftShare
+    for (const part of piece.parts) {
+      // The two directions in the mesh's own frame, turned the same way step() turns them.
+      outward.copy(piece.out).applyMatrix3(part.back)
+      upward.set(0, 1, 0).applyMatrix3(part.back)
+      grow.set(Math.abs(outward.x) * sway + Math.abs(upward.x) * lift,
+        Math.abs(outward.y) * sway + Math.abs(upward.y) * lift,
+        Math.abs(outward.z) * sway + Math.abs(upward.z) * lift)
+      // A mesh with two pieces of cloth takes the larger growth of the two.
+      const most = growth.get(part.geometry)
+      if (most) most.max(grow)
+      else growth.set(part.geometry, grow.clone())
+    }
+  }
+  for (const [geometry, most] of growth) {
+    geometry.computeBoundingBox()
+    // A millimetre more, for rounding where the points are stored.
+    geometry.boundingBox!.expandByVector(most.addScalar(.001))
+    geometry.userData.boxHoldsMotion = true
   }
 }
 
@@ -333,6 +374,7 @@ export function fabricMotion(scene: T.Scene, player: T.Object3D, viewer: T.Objec
   const framed = performance.now()
   clearances(scene, all)
   const cleared = performance.now()
+  boxTheMotion(all)
   const geometries = new Set(all.flatMap(piece => piece.parts.map(part => part.geometry)))
   for (const g of geometries) {
     (g.getAttribute('position') as T.BufferAttribute).setUsage(T.DynamicDrawUsage)

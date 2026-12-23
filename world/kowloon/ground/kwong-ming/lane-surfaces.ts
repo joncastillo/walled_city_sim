@@ -17,8 +17,10 @@ import { gatePost } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
+import { patch } from './wall-patches'
 import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
 import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
 import { sheetDoor as ribbedDoor } from '../../../../components/architecture/sheet-door'
@@ -138,7 +140,7 @@ function stairWindow(o: T.Group) {
   })
   // The studied window of P38, pressed close to the wall, its pipe running to the floor.
   const window = new T.Group()
-  meshWindow(window, { width: .72, height: 1.18 })
+  meshWindow(window, { width: .72, height: 1.18, fixings: true })
   window.position.set(.22, .68, .032); window.scale.z = .6
   o.add(window)
   window.traverse(part => {
@@ -149,6 +151,19 @@ function stairWindow(o: T.Group) {
   plate(o, .17, 2.1, -.485, 1.2, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
   rod(o, [-.4, .15, .012], [-.4, 2.25, .012], .006, '#8d8a7c')
   rod(o, [-.43, 2.24, .07], [-.19, 1.99, .06], .019, '#c3c1b4')
+  // Saddle clips pin the conduit, each with two screw heads.
+  for (const y of [.32, .74, 1.86, 2.14]) {
+    box(o, [-.4, y, .016], [.05, .018, .012], '#6b6658')
+    for (const s of [-1, 1]) rod(o, [-.4 + s * .018, y, .018], [-.4 + s * .018, y, .026], .0042, '#3a352c', 8)
+  }
+  // Below the sill the limewash has dropped off the wet foot of the wall, showing grey render.
+  for (const [x, y, wide, tall, seed] of [[.16, .4, .36, .24, 507], [.43, .24, .17, .2, 508], [.47, 2.06, .14, .11, 509]]) {
+    const fallen = patch('stairplaster', wide, tall, seed, '#8d8474')
+    fallen.position.set(x, y, .006)
+    o.add(fallen)
+  }
+  // Rusty runs weep from the sill fixings.
+  for (const [x, long] of [[-.04, .14], [.5, .09]]) box(o, [x, .62 - long / 2, .0062], [.005, long, .001], '#8a6a4c')
   // Coarse sacking and a mustard cloth, bunched over a red hook and hanging in deep folds.
   const hung = o.children.length
   hungRags(o, [
@@ -157,13 +172,16 @@ function stairWindow(o: T.Group) {
     { x: -.47, y: 1.08, wide: .2, tall: .74, tone: '#b79a5c', z: .096, phase: 4 },
     { x: -.35, y: .68, wide: .15, tall: .46, tone: '#a97d30', z: .11, phase: 1, hessian: true }])
   wire(o, [[-.56, 1.42, .08], [-.46, 1.55, .11], [-.36, 1.46, .1], [-.31, 1.36, .09]], .016, '#8a3226')
+  // The hook hangs on a bent nail driven into the render.
+  rod(o, [-.46, 1.59, .004], [-.46, 1.574, .122], .006, '#4b3a2c', 8)
+  rod(o, [-.46, 1.574, .122], [-.46, 1.605, .134], .006, '#4b3a2c', 8)
   for (const part of o.children.slice(hung)) tag(part, 'lane-hung-cloth')
 }
 
 function balconyGrilles(o: T.Group) {
   // The studied cage (P41), drawn down to the lane wall with its depth pressed nearly flat.
   const cage = new T.Group()
-  balconyGrille(cage)
+  balconyGrille(cage, { squash: .27 / .16 })
   cage.scale.set(.27, .27, .16)
   cage.position.set(0, .82, .156)
   o.add(cage)
@@ -172,10 +190,10 @@ function balconyGrilles(o: T.Group) {
     const mesh = part as T.Mesh
     if (!mesh.isMesh) continue
     const { x, y, z } = mesh.position, kind = mesh.geometry.type
-    const id = kind === 'PlaneGeometry' ? 'lane-balcony-washing'
-      : y > 3.7 && y < 4.1 && z > -.4 ? 'lane-balcony-hood'
-        : z > .1 && y > 1.4 && y < 2 && x < .4 ? 'lane-balcony-pots'
-          : z > .1 && y > 1.1 && y <= 1.4 && x < .4 ? 'lane-balcony-shelf' : ''
+    const id = mesh.name === 'washing' || kind === 'PlaneGeometry' ? 'lane-balcony-washing'
+      : mesh.name === 'hood' ? 'lane-balcony-hood'
+        : mesh.name === 'pots' ? 'lane-balcony-pots'
+          : mesh.name === 'shelf' ? 'lane-balcony-shelf' : ''
     if (id) tag(mesh, id)
   }
 }
@@ -241,7 +259,12 @@ function lattice(o: T.Group) {
   o.add(screen)
   for (let i = 0; i < 34; i++) {
     const x = .15 + i * .011, top = 1.62 - i * .003 + r() * .09, z = .045 + (i % 2) * .012 + i * .004
-    wire(screen, [[x, .06 + r() * .05, z], [x + (r() - .5) * .025, .55, z + (r() - .5) * .016], [x + (r() - .5) * .028, 1.05, z], [x + (r() - .5) * .02, top, z]], .0038 + r() * .002, ['#3f3a2e', '#6f6854', '#26231d'][i % 3])
+    const radius = .0046 + r() * .0022, shade = ['#4a432f', '#7d7152', '#2d281d', '#665a3a'][i % 4]
+    const low: [number, number, number] = [x + (r() - .5) * .025, .4 + r() * .3, z + (r() - .5) * .016]
+    const high: [number, number, number] = [x + (r() - .5) * .028, .9 + r() * .35, z]
+    wire(screen, [[x, .06 + r() * .05, z], low, high, [x + (r() - .5) * .02, top, z]], radius, shade)
+    // Each split cane keeps the swollen rings of its joints.
+    for (const [nx, ny, nz] of [low, high]) rod(screen, [nx, ny - .006, nz], [nx, ny + .006, nz], radius * 1.5, '#8f825c', 7)
   }
   for (const [y, slope] of [[.36, .03], [.78, -.02], [1.2, .04], [1.46, -.03]]) {
     wire(screen, [[.14, y, .07], [.33, y + slope, .13], [.52, y + slope * .3, .2]], .0045, '#1f1d18')
@@ -285,6 +308,14 @@ function metalGate(o: T.Group) {
   })
   const pipe = new T.MeshStandardMaterial({ color: '#2c2e38', roughness: .35, metalness: .4 })
   for (const [from, to, radius] of [[.3, 2.3, .027], [.2, .52, .05], [.5, .55, .062]]) { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, to - from, 14), pipe); m.position.set(.2, (from + to) / 2, .025); post.add(m) }
+  // Galvanised clips and couplings hold the hose and pipe to the post.
+  const clip = new T.MeshStandardMaterial({ color: '#787d86', roughness: .38, metalness: .7 })
+  for (const [y, radius] of [[.34, .056], [.52, .066], [.82, .033], [1.38, .033], [1.96, .033]]) {
+    const band = new T.Mesh(new T.CylinderGeometry(radius, radius, .026, 14), clip)
+    band.position.set(.2, y, .025); post.add(band)
+    const lug = new T.Mesh(new T.BoxGeometry(.03, .02, .02), clip)
+    lug.position.set(.2 + radius, y, .025); post.add(lug)
+  }
   // Its own depth: the hoses keep their round and the silt heap stands a little way into the lane.
   post.scale.z = .5
   post.position.set(-.08, 0, .07)
@@ -317,17 +348,23 @@ function ironFrames(o: T.Group) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
   }
+  // Sockets join the lengths and iron saddles hold the risers to the wall.
+  for (const x of [-.5, -.2, -.06]) for (const y of [1.02, 1.7, 2.3]) {
+    rod(o, [x, y - .028, .152], [x, y + .028, .152], .04, '#232b36', 12)
+    box(o, [x, y + .08, .135], [.11, .024, .06], '#3a302a')
+    for (const s of [-1, 1]) box(o, [x + s * .045, y + .08, .168], [.012, .012, .008], '#8a847a')
+  }
   // Loose cable loops hang in the gaps and trail down the wall.
   for (let i = 0; i < 30; i++) {
     const x = -.66 + r() * 1.3, y = 2.34 + r() * .5, z = .12 + r() * .2, drop = .08 + r() * r() * .5, span = (r() - .5) * .5
     wire(o, [[x, y + .1, z], [x + span * .5, y - drop, z + .04], [x + span, y + (r() - .3) * .2, z - .03]], .0028 + r() * .0035, i % 5 ? '#090b0f' : '#6a6f74')
   }
   // The plate the narration reads, fixed to the post.
-  about(o, 'lane-sign-keep-clear', () => slab(o, .15, .42, .012, .49, 1.45, door.scale.z * .2 + .02, '#1b252c', (c, w, h, r) => {
-    grime('#3b4a52', 462, 'rgba(10,10,14,.45)', 'rgba(150,80,60,.25)')(c, w, h, r)
-    words(c, 'TC2188', w / 2, h * .14, w * .24, '#d5d8d2', 0, false)
-    words(c, '\u{8acb}\u{52ff}\u{963b}\u{585e}', w / 2, h * .34, w * .34, '#b9bdb6', h * .17)
-  }))
+  about(o, 'lane-sign-keep-clear', () => {
+    const sign = enamelPlate({ text: '\u{8acb}\u{52ff}\u{963b}\u{585e}', number: 'TC2188', width: .15, height: .42, seed: 462 })
+    sign.position.set(.49, 1.45, door.scale.z * .2 + .016)
+    o.add(sign)
+  })
 }
 
 // Pale paint and torn bills flaking off a damp stretch between a door post and the fuse boxes (P34).
@@ -383,7 +420,7 @@ const passage = (side: number, z: number) => ({ x: centerAt(z) + side * gateHalf
 const flat = (x: number) => ({ x, yaw: 0 })
 
 export const surfaceSpots = {
-  sheetDoor: { side: -1, z: -10.4, wall: flat(-.87), build: sheetDoor, fitted: true },
+  sheetDoor: { side: -1, z: -11.02, wall: flat(-1.5), build: sheetDoor, fitted: true },
   panelDoor: { side: 1, z: northExit - 5, wall: passage(1, northExit - 5), build: panelDoor, fitted: true },
   shutter: { side: -1, z: -14.45, wall: flat(-1.5), build: shutter, fitted: true },
   barredWindow: { side: 1, z: -12, wall: flat(1.5), build: barredWindow, fitted: true },

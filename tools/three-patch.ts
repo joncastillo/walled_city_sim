@@ -5,23 +5,56 @@
 // turns over a thousand draws, that was about a tenth of a frame. Here a shader gets the lamps, and the
 // shadow matrices that go with them, once per pass. A pass counts anew whenever the lamps are worked out.
 //
+// How it works: a counter goes up each time Three.js works out the lamps. Each shader remembers the count
+// it was last given lamps at. A shader whose count is still the current one already holds these lamps.
+//
 // To compare in a running game, set globalThis.__lampsEverySwitch = true: the stock behaviour comes back.
 // The build fails if the Three.js text no longer matches, so an upgrade cannot drop the change silently.
 import type { Plugin } from 'vite'
 
-const edits: [string, string][] = [
-  ['function WebGLLights( extensions ) {\n', 'let _lampStamp = 0;\n\nfunction WebGLLights( extensions ) {\n'],
-  ['function setup( lights ) {\n\n\t\tlet r = 0, g = 0, b = 0;',
-    'function setup( lights ) {\n\n\t\tstate.stamp = ++ _lampStamp;\n\t\tlet r = 0, g = 0, b = 0;'],
-  ['function setupView( lights, camera ) {\n\n\t\tlet directionalLength = 0;',
-    'function setupView( lights, camera ) {\n\n\t\tstate.stamp = ++ _lampStamp;\n\t\tlet directionalLength = 0;'],
-  ['if ( state.useProgram( program.program ) ) {\n\n\t\t\t\trefreshProgram = true;\n\t\t\t\trefreshMaterial = true;\n\t\t\t\trefreshLights = true;\n',
-    'if ( state.useProgram( program.program ) ) {\n\n\t\t\t\trefreshProgram = true;\n\t\t\t\trefreshMaterial = true;\n\t\t\t\trefreshLights = program.lampStamp !== lights.state.stamp || globalThis.__lampsEverySwitch === true;\n'],
-  ['currentRenderState.state.transmissionRenderTarget[ camera.id ] );\n\n\t\t\t\tWebGLUniforms.upload( _gl, getUniformList( materialProperties ), m_uniforms, textures );\n',
-    'currentRenderState.state.transmissionRenderTarget[ camera.id ] );\n\n\t\t\t\tWebGLUniforms.upload( _gl, getUniformList( materialProperties ), m_uniforms, textures );\n\t\t\t\tif ( materialProperties.needsLights && refreshLights ) program.lampStamp = lights.state.stamp;\n'],
-  ['\t\t\tuniforms.hemisphereLights.needsUpdate = value;\n',
-    '\t\t\tuniforms.hemisphereLights.needsUpdate = value;\n\t\t\tconst matrices = value || globalThis.__lampsEverySwitch === true;\n\t\t\tif ( uniforms.directionalShadowMatrix ) uniforms.directionalShadowMatrix.needsUpdate = matrices;\n\t\t\tif ( uniforms.spotLightMatrix ) uniforms.spotLightMatrix.needsUpdate = matrices;\n\t\t\tif ( uniforms.pointShadowMatrix ) uniforms.pointShadowMatrix.needsUpdate = matrices;\n'],
+// One change to the Three.js text: the exact text to find, and what replaces it.
+type Edit = { why: string, find: string, put: string }
+const addBefore = (why: string, anchor: string, added: string): Edit => ({ why, find: anchor, put: added + anchor })
+const addAfter = (why: string, anchor: string, added: string): Edit => ({ why, find: anchor, put: anchor + added })
+const replace = (why: string, find: string, put: string): Edit => ({ why, find, put })
+
+// Three.js indents with tabs. These are the indents of the places changed below.
+const tabs = (count: number) => '\t'.repeat(count)
+const compare = 'globalThis.__lampsEverySwitch === true'
+
+const edits: Edit[] = [
+  addBefore('The counter.',
+    'function WebGLLights( extensions ) {\n',
+    'let _lampStamp = 0;\n\n'),
+
+  replace('Working out the lamps of a scene starts a new count.',
+    'function setup( lights ) {\n\n' + tabs(2) + 'let r = 0, g = 0, b = 0;',
+    'function setup( lights ) {\n\n' + tabs(2) + 'state.stamp = ++ _lampStamp;\n' + tabs(2) + 'let r = 0, g = 0, b = 0;'),
+
+  replace('So does placing the lamps for a camera.',
+    'function setupView( lights, camera ) {\n\n' + tabs(2) + 'let directionalLength = 0;',
+    'function setupView( lights, camera ) {\n\n' + tabs(2) + 'state.stamp = ++ _lampStamp;\n' + tabs(2) + 'let directionalLength = 0;'),
+
+  replace('On a switch to a shader, send the lamps only if it was not given these ones already.',
+    'if ( state.useProgram( program.program ) ) {\n\n' + tabs(4) + 'refreshProgram = true;\n' + tabs(4) + 'refreshMaterial = true;\n' +
+      tabs(4) + 'refreshLights = true;\n',
+    'if ( state.useProgram( program.program ) ) {\n\n' + tabs(4) + 'refreshProgram = true;\n' + tabs(4) + 'refreshMaterial = true;\n' +
+      tabs(4) + 'refreshLights = program.lampStamp !== lights.state.stamp || ' + compare + ';\n'),
+
+  addAfter('Once the lamps have gone to a shader, it remembers the count.',
+    'currentRenderState.state.transmissionRenderTarget[ camera.id ] );\n\n' + tabs(4) +
+      'WebGLUniforms.upload( _gl, getUniformList( materialProperties ), m_uniforms, textures );\n',
+    tabs(4) + 'if ( materialProperties.needsLights && refreshLights ) program.lampStamp = lights.state.stamp;\n'),
+
+  addAfter('The shadow matrices go with the lamps: Three.js would send them on every material change.',
+    tabs(3) + 'uniforms.hemisphereLights.needsUpdate = value;\n',
+    tabs(3) + 'const matrices = value || ' + compare + ';\n' +
+      tabs(3) + 'if ( uniforms.directionalShadowMatrix ) uniforms.directionalShadowMatrix.needsUpdate = matrices;\n' +
+      tabs(3) + 'if ( uniforms.spotLightMatrix ) uniforms.spotLightMatrix.needsUpdate = matrices;\n' +
+      tabs(3) + 'if ( uniforms.pointShadowMatrix ) uniforms.pointShadowMatrix.needsUpdate = matrices;\n'),
 ]
+
+const isThreeJs = (id: string) => /[\\/]three[\\/]build[\\/]three\.module\.js$/.test(id.split('?')[0])
 
 export function lampsOnce(): Plugin {
   return {
@@ -29,10 +62,11 @@ export function lampsOnce(): Plugin {
     apply: 'build',
     enforce: 'pre',
     transform(code, id) {
-      if (!/[\\/]three[\\/]build[\\/]three\.module\.js$/.test(id.split('?')[0])) return
-      for (const [find, put] of edits) {
+      if (!isThreeJs(id)) return
+      for (const { why, find, put } of edits) {
         const parts = code.split(find)
-        if (parts.length !== 2) throw Error('lamps-once: Three.js changed. Found ' + (parts.length - 1) + ' of: ' + find.trim().slice(0, 60))
+        // Each text must be there exactly once, or this is not the Three.js the edits were written for.
+        if (parts.length !== 2) throw Error('lamps-once: Three.js changed. Found ' + (parts.length - 1) + ' places for: ' + why)
         code = parts.join(put)
       }
       return { code, map: null }

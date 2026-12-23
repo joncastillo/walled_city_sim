@@ -201,8 +201,9 @@ Test both paths in play. Walking into the room alone should keep Mei quiet.
 Approaching the tagged object in view or tapping it should play its line.
 
 Link a thumbnail to the object's tag in `game/location-photos/subjects.ts`
-or give the object a photo ID with `describe`. Keep room references for
-research. Check that walking away hides the photo and stops automatic speech.
+or give the object a photo ID with `describe`. A shop on South Street also
+needs a box in `game/location-photos/places.ts`, so its photos show whichever
+way Mei faces. Keep room references for research. Check that walking away hides the photo and stops automatic speech.
 Run `node tools-project/check-proximity.mjs` to check both.
 
 ## Character likeness

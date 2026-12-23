@@ -7,6 +7,8 @@ import { laneWindow, type LaneWindow } from '../../../../components/architecture
 import { frostedCasement } from '../../../../components/architecture/frosted-casement'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush } from './lane-surfaces'
+import { lightboxCase } from '../../../../components/signs/lightbox-case'
+import { wallShrine } from '../../../../components/household/shrine/wall'
 import { weather } from '../../../../materials/weathering'
 
 // Objects studied from reference cutouts (studies-windows, -boards and -posters.json).
@@ -91,70 +93,18 @@ function doorColumn(o: T.Group) {
       ;[...text].forEach((t, i) => ink(c, t, x + (r() - .5) * size * .24, y - size * .35 + i * step + (r() - .5) * size * .2, size * (.82 + r() * .34), r, 'rgba(24,18,22,.9)', size > 60 ? 2 : .6, .13, .7 + r() * .3))
     }
     // Brushed twice, a finger apart, so the strokes stand as heavy as P24's.
-    for (const dx of [0, 4]) column('\u{5149}\u{660e}\u{8857}13\u{865f}', 96 + dx, 176, 140, 116)
+    for (const dx of [0, 4]) column('\u{5149}\u{660e}\u{8857}13\u{865f}', 90 + dx, 106, 100, 118)
     column('\u{5167}\u{9032}\u{8d70}\u{5eca}\u{8f49}\u{5de6}', 190, 130, 56, 62)
     column('\u{6536}\u{6578}\u{8acb}\u{6309}\u{9418}', 196, 490, 30, 34)
     column('\u{4e09}\u{6a13}\u{674e}\u{5b85}\u{7531}\u{6b64}\u{4e0a}', 222, 90, 24, 29)
     for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(104,98,90,.75)'; c.fillRect(r() * 256, r() * 760, 2 + r() * 14, 2 + r() * 6) }
     for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(92 + r() * 110, 700 + r() * 30, 4 + r() * 8, 0, 7); c.fill() }
   })
-  sheet(o, map, .34, 1.01, 0, 0, .006)
+  // A little of its own light: the recess is too deep in shade to read the number otherwise.
+  sheet(o, map, .34, 1.01, 0, 0, .006, .045)
   for (const x of [-.192, .192]) box(o, [x, 0, .018], [.045, 1.05, .036], '#232033')
   rod(o, [-.155, .52, .02], [-.16, -.52, .02], .007, '#17161a')
   for (const y of [.3, -.22]) box(o, [-.158, y, .024], [.034, .018, .022], '#77766c')
-}
-
-function shrine(o: T.Group) {
-  const red = '#48090a', gilt = '#6d551f'
-  const bloom = new T.MeshStandardMaterial({ color: '#8c2014', roughness: .9 })
-  const leaf = new T.MeshStandardMaterial({ color: '#16321f', roughness: .9 })
-  const back = canvasMap(256, 320, c => {
-    c.fillStyle = '#1c0d0a'; c.fillRect(0, 0, 256, 320)
-    c.fillStyle = '#7a2a16'; c.fillRect(56, 76, 144, 210)
-    c.fillStyle = '#d2a847'; c.textAlign = 'center'; c.font = 'bold 30px ' + han
-    ;[...'\u{9580}\u{53e3}\u{571f}\u{5730}\u{8ca1}\u{795e}'].forEach((t, i) => c.fillText(t, 140, 110 + i * 32))
-    ;[...'\u{4e94}\u{65b9}\u{4e94}\u{571f}'].forEach((t, i) => c.fillText(t, 92, 150 + i * 32))
-    speckle(c, 256, 320, 500, 17, 'rgba(10,4,2,.5)')
-  })
-  sheet(o, back, .25, .34, 0, .035, .008, .12)
-  // Frame of red painted boards with a red cloth swag over the top.
-  for (const x of [-.147, .147]) box(o, [x, .02, .045], [.05, .42, .09], red)
-  box(o, [0, .235, .05], [.34, .056, .1], red)
-  // Cloth gathered over the top and falling down both sides.
-  for (const s of [-1, 1]) {
-    rod(o, [0, .272, .1], [s * .175, .215, .1], .022, '#5c0d0c')
-    rod(o, [s * .175, .215, .1], [s * .168, -.13, .095], .016, '#4c0a0a')
-  }
-  box(o, [0, -.19, .06], [.36, .03, .12], red)
-  box(o, [0, -.235, .05], [.34, .062, .1], '#5a0f0c')
-  for (let i = 0; i < 7; i++) box(o, [-.132 + i * .044, -.236, .102], [.026, .012, .004], gilt)
-  box(o, [0, .272, .05], [.07, .03, .08], red)
-  const r = random(29)
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 16; i++) {
-      const t = i / 15
-      const bit = box(o, [s * (.015 + t * .1), .215 - t * t * .1 + r() * .012, .04 + r() * .02],
-        [.014 + r() * .012, .014 + r() * .012, .012], i % 3 ? '#8a1d18' : gilt)
-      bit.rotation.z = r() * 3
-    }
-    for (let i = 0; i < 26; i++) {
-      const top = i < 11
-      const bit = new T.Mesh(new T.IcosahedronGeometry(top ? .014 : .011, 0), top ? bloom : leaf)
-      bit.position.set(s * (.09 + (r() - .5) * .046), (top ? .072 : -.035) + (r() - .5) * (top ? .055 : .09), .035 + r() * .02)
-      bit.scale.set(1, top ? 1 : 1.7, .6); bit.rotation.z = r() * 3
-      o.add(bit)
-    }
-  }
-  for (let i = 0; i < 4; i++) {
-    const x = -.085 + i * .057
-    const cup = new T.Mesh(new T.CylinderGeometry(.021, .017, .048, 10),
-      new T.MeshStandardMaterial({ color: '#c9c6ba', roughness: .4 }))
-    cup.position.set(x, -.151, .092); o.add(cup)
-    box(o, [x, -.151, .114], [.015, .016, .003], '#8e2b22')
-  }
-  for (let i = 0; i < 3; i++) rod(o, [-.012 + i * .012, -.175, .07], [-.03 + i * .03, -.03, .065], .002, '#9c3b25')
-  const lamp = new T.Mesh(new T.SphereGeometry(.009, 8, 6), new T.MeshBasicMaterial({ color: '#ff5a2a' }))
-  lamp.position.set(0, .06, .045); o.add(lamp)
 }
 
 function casement(o: T.Group) {
@@ -431,17 +381,21 @@ const noTrespass = (o: T.Group) => { backing(o, .5, .52, 0, 0, 209); paper(o, .3
 }, -.068, .2)
   wire(o, [[.118, -.168, .011], [.142, -.19, .013], [.152, -.212, .012], [.166, -.217, .011], [.157, -.196, .013], [.13, -.178, .012]], .0026, new T.MeshStandardMaterial({ color: '#e4e6de', emissive: '#8a8c84', roughness: .9 })) }
 
-const shopPanel = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => {
+const panelFace = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => {
   const g = c.createRadialGradient(60, 300, 20, 150, 420, 560)
   g.addColorStop(0, '#ff9a22'); g.addColorStop(.42, '#b45514'); g.addColorStop(1, '#2e1006')
   c.fillStyle = g; c.fillRect(0, 0, W, H)
   const red = '#8c0d08'
-  ;[...'\u{8001}\u{9999}\u{9f4b}\u{58eb}\u{591a}'].forEach((t, i) => ink(c, t, 118, 90 + i * 190, 170, r, red, 9))
-  ;[...'\u{9999}\u{7159}\u{6c7d}\u{6c34}\u{5564}\u{9152}\u{9ebb}\u{96c0}\u{79df}\u{8cc3}'].forEach((t, i) => ink(c, t, 270, 70 + i * 82, 74, r, red, 3))
-  ;[...'\u{8def}\u{724c}'].forEach((t, i) => ink(c, t, 392, 560 + i * 130, 108, r, red, 5))
+  ;[...'\u{8001}\u{9999}\u{9f4b}\u{58eb}\u{591a}'].forEach((t, i) => ink(c, t, 106, 104 + i * 180, 148, r, red, 9))
+  ;[...'\u{9999}\u{7159}\u{6c7d}\u{6c34}\u{5564}\u{9152}\u{9ebb}\u{96c0}\u{79df}\u{8cc3}'].forEach((t, i) => ink(c, t, 241, 72 + i * 86, 72, r, red, 3))
+  ;[...'\u{8def}\u{724c}'].forEach((t, i) => ink(c, t, 330, 610 + i * 120, 88, r, red, 5))
   age(c, W, H, r, 200, 'rgba(50,22,6,.1)')
 }, .03, '#2a130a', 0, .3)
-
+// The lit panel in its steel case.
+function shopPanel(o: T.Group) {
+  panelFace(o)
+  lightboxCase(o, .44, 1.02, .05)
+}
 
 // Stencil-thin brush writing on a grimy wall, set out in the cutout's 615 by 655 pixels.
 const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => {
@@ -485,14 +439,14 @@ function letterBoxes(o: T.Group) {
   set.traverse(child => {
     const mesh = child as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
     if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
-    const dim = m.clone(); dim.color.multiplyScalar(.6); dim.color.b *= 1.06; mesh.material = dim
+    const dim = m.clone(); dim.color.multiplyScalar(.9); dim.color.b *= 1.04; mesh.material = dim
   })
 }
 
 export const studySpots = {
   notice1: { side: -1, face: 1.5, y: 1.62, z: warningZ, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
-  shopPanel: { side: 1, face: .97, y: 1.7, z: -.3, build: shopPanel },
+  shopPanel: { side: 1, face: .97, y: 1.7, z: -.3, build: shopPanel, proud: .08 },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
   window1: { side: -1, face: 1.5, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), wall: true },
@@ -504,7 +458,7 @@ export const studySpots = {
   // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer.
   calendar: { side: 1, face: 6.88, y: 1.92, z: -2.3, build: calendar },
   column: { side: -1, face: .87, y: 1.65, z: westRecess.door - .81, build: doorColumn },
-  shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: shrine },
+  shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: wallShrine, proud: .09 },
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement, proud: .2 },
 }
 

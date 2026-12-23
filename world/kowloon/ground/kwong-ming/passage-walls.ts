@@ -1,6 +1,8 @@
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
+import { bareBlock } from '../../../../components/architecture/bare-block'
+import { coupling, flange, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
 import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -110,7 +112,7 @@ function bill(seed: number) {
 export function passageWalls(g: T.Group) {
   const r = random(907), iron = aged('#56554a'), rust = aged('#6e4730')
   const north = laneStart - halfWidth, south = laneStart + halfWidth
-  function hang(mesh: T.Mesh, side: number, x: number, y: number, turn = 0) {
+  function hang(mesh: T.Object3D, side: number, x: number, y: number, turn = 0) {
     // side -1 is the north wall, facing +Z.
     const out = .003 + (count++ % 40) * .00035
     mesh.position.set(x, y, side < 0 ? north + out : south - out)
@@ -128,7 +130,7 @@ export function passageWalls(g: T.Group) {
   ]
   const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
   scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(
-    kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : patch(kind, width, height, 31 + i * 17, tint),
+    kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : kind === 'hollowblock' ? bareBlock(width * .8, height * .8, 31 + i) : patch(kind, width, height, 31 + i * 17, tint),
     kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y))
   // [side, x, height, sheets] for each pasted cluster.
   const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
@@ -142,8 +144,15 @@ export function passageWalls(g: T.Group) {
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
   const pipes = g.children.length
   for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [7.45, .03, rust]] as const) {
-    rod(g, [x, 0, north + .08], [x, 3.18, north + .08], radius, finish, 12)
-    for (const y of [.5 + r() * .4, 1.8 + r() * .5]) box(g, [x, y, north + .045], [radius * 2 + .06, .03, .09], '#3c3a32')
+    const z = north + .08
+    rod(g, [x, 0, z], [x, 3.18, z], radius, finish, 20)
+    for (const y of [.5 + r() * .4, 1.8 + r() * .5]) {
+      box(g, [x, y, north + .02], [radius * 2 + .06, .05, .04], '#3c3a32')
+      saddle(g, [x, y, z], 'y', radius)
+    }
+    coupling(g, [x, 1.22 + x % .3, z], 'y', radius, finish)
+    flange(g, [x, 2.72, z], 'y', radius)
+    if (radius > .035) stopcock(g, [x, .92 + x % .2, z], 'y', radius, -Math.PI / 2)
   }
   for (const part of g.children.slice(pipes)) tag(part, 'lane-passage-pipes')
   const boxes = g.children.length
