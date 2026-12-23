@@ -171,6 +171,7 @@ input {
   border: 1px solid #ffe9cc48;
 }
 .bubble svg { display: block; width: 100%; height: 100% }
+.bubble .face img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover }
 .bubble .speech {
   position: relative;
   min-width: 0;

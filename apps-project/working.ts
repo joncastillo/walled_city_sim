@@ -4,7 +4,8 @@ import { face } from './faces'
 // report: what one is doing, whether that is done, and when. A message appears only when it is new, at
 // the top, pushing older ones down until they fade. The whole feed can be hidden.
 // See docs-project/contributors.md.
-interface Report { source: string, doing: string, done: boolean, at: string }
+// pic is a contributor's picture: face:SEED for a cartoon they chose, or the stored name of their own picture.
+interface Report { source: string, doing: string, done: boolean, at: string, pic?: string }
 
 const time = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -25,10 +26,12 @@ const make = (tag: string, name: string, text = '') => {
 
 function bubble(report: Report) {
   const actor = report.source.charAt(0).toUpperCase() + report.source.slice(1)
-  const { colour, svg } = face(report.source)
+  const pic = report.pic ?? ''
+  const { colour, svg } = face(pic.startsWith('face:') ? pic.slice(5) : report.source)
   const row = make('div', 'bubble')
   const portrait = make('span', 'face')
-  portrait.innerHTML = svg
+  if (/^[0-9a-f]{32}\.(jpg|png|webp)$/.test(pic)) portrait.append(Object.assign(new Image(), { src: '/api/contribute/file/' + pic, alt: '' }))
+  else portrait.innerHTML = svg
   const speech = make('div', 'speech')
   const title = make('strong', 'actor', actor)
   title.style.color = colour
