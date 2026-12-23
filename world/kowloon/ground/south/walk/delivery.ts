@@ -96,6 +96,20 @@ export function delivery(g: T.Group, west: number, north: number) {
     c.fillText('12 x 24',18,63)
     for (const y of [79,98]) c.fillRect(16,y,211,4)
   })
+  // The delivery slip pasted on top, written by brush and stamped with the shop's chop.
+  const docket = new T.MeshLambertMaterial({map:canvasMap(256,192,c=>{
+    c.fillStyle='#d9d2bb'
+    c.fillRect(0,0,256,192)
+    c.fillStyle='#27231c'
+    c.font='bold 40px "KaiTi","Noto Serif CJK TC",serif'
+    c.fillText('\u9001\u8ca8\u55ae',66,44)
+    c.font='28px "KaiTi","Noto Serif CJK TC",serif'
+    for (const [i,line] of ['\u5ee3\u660c\u8857 \u4e8c\u865f','\u6c7d\u6c34\u3000\u5169\u7bb1','\u7f50\u982d\u3000\u4e00\u7bb1'].entries()) c.fillText(line,20,88+i*36)
+    c.strokeStyle='#8a3a30'
+    for (const y of [56,98,134,170]) c.strokeRect(14,y,228,.6)
+    c.lineWidth=5; c.strokeRect(178,118,56,56)
+    c.fillStyle='#a32f24'; c.fillText('\u6536',192,156)
+  })})
   for (const [i,h] of [.203,.526].entries()) {
     const carton = new T.Group()
     carton.position.set(i*.026,h,0)
@@ -105,5 +119,11 @@ export function delivery(g: T.Group, west: number, north: number) {
     // Tied round both ways with flat cord, as goods are for the walk in.
     for (const x of [-.17,.17]) wire(carton,[[x,.012,-.214],[x,.305,-.215],[x,.336,-.19],[x,.34,0],[x,.336,.19],[x,.305,.215],[x,.012,.214]],.004,'#cdbb8a')
     box(carton,[.185,.262,-.217],[.13,.064,.002],new T.MeshLambertMaterial({map:label}))
+    if (i) {
+      const slip = new T.Mesh(new T.PlaneGeometry(.16,.12).rotateX(-Math.PI/2),docket)
+      slip.position.set(.035,.3375,-.035)
+      slip.rotation.y = -Math.PI/2+.12
+      carton.add(slip)
+    }
   }
 }
