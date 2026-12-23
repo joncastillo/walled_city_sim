@@ -78,7 +78,14 @@ function atTable(who: PersonName, clothes: Clothes, clip: Clip) {
 // Each turn a tile is drawn from the wall, looked at and put out in the middle, where it stays for the round.
 function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
   const person = living(who, clothes, clip), { g, self, motion, run } = person
-  const tile = () => new T.Mesh(new T.BoxGeometry(.028, .018, .038), ivory)
+  const back = new T.MeshStandardMaterial({ color: '#2f7a52', roughness: .5 })
+  // Ivory faces on a green back, a little over size so a turn can be followed from across the room.
+  const tile = () => {
+    const mesh = new T.Mesh(new T.BoxGeometry(.034, .016, .046), ivory)
+    const under = new T.Mesh(new T.BoxGeometry(.035, .008, .047), back)
+    under.position.y = -.011
+    return mesh.add(under)
+  }
   const drawn = tile(), out = clip.beats.filter(beat => beat.pose.startsWith('discard'))
   const discards = out.map((_, i) => {
     const mesh = tile()
@@ -86,7 +93,7 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
     return mesh
   })
   g.add(stool(), drawn, ...discards)
-  const palm = handsOf(g, self.bones), at = new T.Vector3()
+  const at = new T.Vector3()
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .4) * ease((now.hold - held) / .4)
@@ -104,9 +111,11 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip) {
     breathe(person, time, dt, beat === 'chat' ? 'talk' : beat, laugh)
     g.updateMatrixWorld(true)
     drawn.visible = holding || beat === 'draw'
+    drawn.rotation.x = beat === 'see' ? -1.1 * ease(now.t / now.travel) : 0
     if (holding) {
-      palm('R', at)
-      drawn.position.set(at.x, at.y - .025, at.z + .035)
+      // Between the fingertips, tipped towards their own eyes while they look at it.
+      g.worldToLocal(self.bones.tipsR.getWorldPosition(at))
+      drawn.position.set(at.x + .008, at.y - .014, at.z + .012)
     } else drawn.position.set(-.12, .77, .5)
     const clock = time % motion.duration
     out.forEach((beat, i) => discards[i].visible = clock >= beat.start + beat.travel)
