@@ -128,8 +128,14 @@ export function hungPackets(g: T.Group, width: number, height: number) {
     const x = width * (.11 + i * .085), n = 3 + Math.floor(r() * 3), ink = Math.floor(r() * 5)
     wire(g, [[x, y, .07], [x, y - .05 - n * .085, .075]], .0022, cord)
     for (let k = 0; k < n; k++) {
-      const packet = new T.Mesh(new T.SphereGeometry(.04, 10, 8), prints[(ink + (r() < .2 ? 1 : 0)) % 5])
-      packet.scale.set(.9 + r() * .3, 1, .42)
+      // A pillow of printed cellophane, pinched flat at its two sealed edges.
+      const pillow = new T.BoxGeometry(.066 + r() * .012, .072, .022, 4, 6, 1), at = pillow.attributes.position
+      for (let v = 0; v < at.count; v++) {
+        const u = at.getX(v) / .04, h = at.getY(v) / .036
+        at.setZ(v, at.getZ(v) * Math.max(.12, (1 - h ** 4) * (1 - .5 * u * u)) + .0016 * Math.sin(u * 9 + h * 7))
+      }
+      pillow.computeVertexNormals()
+      const packet = new T.Mesh(pillow, prints[(ink + (r() < .2 ? 1 : 0)) % 5])
       packet.position.set(x + (r() - .5) * .016, y - .07 - k * .082, .078)
       packet.rotation.set((r() - .5) * .3, (r() - .5) * .7, (r() - .5) * .5)
       g.add(packet)
