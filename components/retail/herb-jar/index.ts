@@ -60,6 +60,37 @@ const label = (name: string) => once('label' + name, () => new T.MeshLambertMate
   }
 }), side: T.DoubleSide }))
 
+// Painted tin, rubbed bright in places. The rust map used on street metal reads as pitting at this size.
+const tin = (paint: string) => once('tin' + paint, () => {
+  const r = random(17)
+  const map = canvasMap(256, 64, c => {
+    c.fillStyle = paint
+    c.fillRect(0, 0, 256, 64)
+    for (let i = 0; i < 150; i++) {
+      c.fillStyle = i % 5 ? '#f3d9b01c' : '#2a100840'
+      c.fillRect(r() * 256, r() * 64, 2 + r() * 16, 1)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .42, metalness: .3, envMapIntensity: .5 })
+})
+
+// Loose pieces over the top of the heap, so it breaks up into things and not a painted cone.
+const chip = new T.IcosahedronGeometry(.5, 0)
+function heapTop(g: T.Group, radius: number, top: number, fill: Fill) {
+  const r = random(fill.name.charCodeAt(0) + Math.round(top * 1000))
+  for (let i = 0; i < 64; i++) {
+    const colour = fill.pieces[i % fill.pieces.length]
+    const piece = new T.Mesh(chip, once('chip' + colour, () => new T.MeshLambertMaterial({ color: colour, flatShading: true })))
+    const a = r() * 6.3, d = Math.sqrt(r()) * radius * .84
+    // Follow the cone of the fill underneath: flat to .6 of the radius at the rim, peaked in the middle.
+    const rise = top + (d < radius * .6 ? radius * (.2 - .1 * d / radius) : radius * .14 * (.93 * radius - d) / (.33 * radius))
+    piece.position.set(Math.cos(a) * d, rise + r() * .004, Math.sin(a) * d)
+    piece.scale.set(fill.long * .00085, fill.wide * .00055, fill.wide * .0008)
+    piece.rotation.set((r() - .5) * .9, r() * 6.3, (r() - .5) * .9)
+    g.add(piece)
+  }
+}
+
 const glass = () => once('glass', () => glossy({ color: '#cfe4dc', transparent: true, opacity: .2, depthWrite: false, side: T.FrontSide }, .5))
 const lathe = (profile: number[][], material: T.Material, sides = 28) =>
   new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), sides), material)
@@ -77,8 +108,9 @@ export function glassJar(radius: number, height: number, fill: Fill, level = .72
   const top = h * level
   g.add(lathe([[0, .006], [r * .9, .006], [r * .93, .02], [r * .93, top], [r * .6, top + r * .14], [0, top + r * .2]], contents(fill)))
   g.add(lathe([[r * .8, 0], [r * .96, .004], [r, .022], [r, h * .8], [r * .96, h * .86], [r * .74, h * .93], [r * .72, h]], glass()))
+  heapTop(g, r, top, fill)
   paperLabel(g, r * 1.006, h * .42, fill.name)
-  const cap = jarLid(r * .76, .032, lid)
+  const cap = jarLid(r * .76, .032, tin(lid))
   cap.position.y = h - .006
   g.add(cap)
   return g
