@@ -19,3 +19,4 @@ No database login: every line below still needs its score, note and image record
 | shop-jasmine-tea | 76.0% | Seen after rounding: smooth tins, labels legible |
 | shop-royal-joss | 76.0% | Stray Golden Cup carton removed from inside the Royal stack |
 | shop-kenso | 77.0% | No change: printed cartons crisp, stacked and seated on the shelf |
+| shop-lucky-soap | 77.0% | No change: printed cartons crisp, stacked and seated on the shelf |
