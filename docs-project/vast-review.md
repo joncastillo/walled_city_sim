@@ -76,3 +76,4 @@ No database login: every line below still needs its score, note and image record
 | shop-bike-parts | 74.0% | Peg block replaced with a rimmed tray of bearings, nuts, washers and a chain wheel |
 | shop-cycle-calendar | 80.0% | Grid of black squares replaced with a March 1989 trade calendar |
 | shop-grease-tins | 74.0% | Plain cylinders replaced with lidded grease tins and a spouted oil can |
+| shop-rags | 70.0% | Flat slabs replaced with creased cloth; weave looks a little regular |
