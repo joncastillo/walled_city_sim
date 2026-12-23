@@ -4,7 +4,7 @@ import { box, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
-import { brokenBrick, newspapers, tornBoard } from './scraps'
+import { brokenBrick, leafBlade, newspapers, tornBoard } from './scraps'
 import { rubble, stoneFinish } from '../worn-stone'
 import { carton as usedCarton } from '../carton'
 
@@ -110,8 +110,9 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
   },
   leaf(g, r) {
     for (let i = 0; i < 7; i++) {
-      const blade = box(g, [(r() - .5) * .14, .01 + r() * .04, (r() - .5) * .12], [.09 + r() * .07, .004, .035 + r() * .04], pick(['#5f7a35', '#8a9a4c', '#42592c', '#a8a466', '#6e6a2f'], r))
-      blade.rotation.set(r() - .5, r() * 6.3, r() - .5)
+      const blade = leafBlade(g, .09 + r() * .08, .045 + r() * .05, pick(['#5f7a35', '#8a9a4c', '#42592c', '#a8a466', '#6e6a2f'], r), r)
+      blade.position.set((r() - .5) * .14, .008 + r() * .035, (r() - .5) * .12)
+      blade.rotation.set((r() - .5) * .7, r() * 6.3, (r() - .5) * .7)
     }
   },
   peel(g, r) {
