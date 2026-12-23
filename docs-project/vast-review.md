@@ -123,3 +123,4 @@ No database login: every line below still needs its score, note and image record
 | road-hung-bags | 79.0% | Faceted lathe sack now has a smooth outline, film creases, rounder handles and more gloss |
 | road-kerb | 78.0% | No change: separate granite stones with rounded edges, settled slightly, with gutter silt; arrises show little chipping |
 | road-lamp-post | 80.0% | Base moved clear of the guard rail, paint laid by height, and the flat day-time glass is now a ribbed refractor bowl |
+| road-lane-markings | 74.0% | No change: dashes have chipped edges, cracks and asphalt showing through; extra wheel wear was tried and dropped as it did not show |
