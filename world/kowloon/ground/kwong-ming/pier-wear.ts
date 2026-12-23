@@ -31,7 +31,7 @@ export function returnWear(g: T.Group, piece: T.Mesh, side: number, end: number,
   const put = (at: [number, number, number], size: [number, number, number]) =>
     tag(box(g, at, size, rust), 'lane-wall-return')
   put([front - side * .004, .83, outer - end * .022], [.008, 1.5, .052])
-  put([front + side * .022, .83, outer + end * .004], [.052, 1.5, .008])
+  put([front + side * .022, .83, outer + end * .004], [.052, 1.496, .008])
   for (const y of [.2, .62, 1.04, 1.5])
     tag(rod(g, [front + side * .03, y, outer + end * .006], [front + side * .03, y, outer + end * .016], .009, rust, 8), 'lane-wall-return')
   const flank = end > 0 ? '+z' : '-z', wide = depth - .09, r = random(seed)
