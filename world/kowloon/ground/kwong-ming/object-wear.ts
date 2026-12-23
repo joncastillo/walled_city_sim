@@ -69,6 +69,26 @@ export function markMaterial(kind: Kind) {
   return found
 }
 
+// Solid pieces added where a flat mark was not enough. Each is tagged with the object it belongs to.
+type Extra = (put: (geo: T.BufferGeometry, color: string, x: number, y: number, z: number) => T.Mesh) => void
+const extras: Record<string, Extra> = {
+  'lane-upper-window': put => {
+    // A face cloth and a sock left to dry on the window bars.
+    for (const [dz, wide, drop, color] of [[-.26, .2, .42, '#9fb0b4'], [.16, .08, .27, '#8c4a3c']] as const) {
+      const cloth = new T.PlaneGeometry(wide, drop, 8, 10).rotateY(Math.PI / 2), at = cloth.attributes.position
+      for (let i = 0; i < at.count; i++) at.setX(i, Math.sin(at.getZ(i) * 55) * .018 * (.6 - at.getY(i) / drop))
+      cloth.computeVertexNormals()
+      put(cloth, color, -1.23, 20.3 - drop / 2, -3.1 + dz)
+      put(new T.CylinderGeometry(.013, .013, wide + .02, 8).rotateX(Math.PI / 2), color, -1.23, 20.3, -3.1 + dz)
+    }
+  },
+}
+const coats = new Map<string, T.Material>()
+const coat = (color: string) => {
+  if (!coats.has(color)) coats.set(color, new T.MeshStandardMaterial({ color, roughness: .92, side: T.DoubleSide }))
+  return coats.get(color)!
+}
+
 export function objectWear() {
   const root = new T.Group()
   const plane = new T.PlaneGeometry(1, 1)
@@ -82,5 +102,13 @@ export function objectWear() {
     mark.userData.excludeFromBake = true
     root.add(mark)
   }
+  for (const [id, build] of Object.entries(extras)) build((geo, color, x, y, z) => {
+    const mesh = new T.Mesh(geo, coat(color))
+    mesh.position.set(x, y, z)
+    mesh.userData.doc = id
+    mesh.userData.excludeFromBake = true
+    root.add(mesh)
+    return mesh
+  })
   return root
 }
