@@ -374,7 +374,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // The pointing hand jabs at the noodles as the tray comes by.
   for (const [t, up] of [[21.9, .9], [22.25, .83], [22.6, .91], [22.95, .84]]) at('child', t, clasp(-1), g(kid(.11, up, -.3), [0, .3, -1], [-1, 0, 0], .2))
   at('child', 23.2, clasp(-1), g(kid(.12, .88, -.3), [0, .35, -1], [-1, 0, 0], .2))
-  at('child', 24, clasp(-1), clasp(1))
+  // As the fresh nests come off the tray it hops round to the lane and cheers, arms pumping.
+  const cheers = (s: number, high: boolean) => g(kid(s * (high ? .32 : .2), high ? 1.02 : .72, -.1), [s * .4, 1, -.1], [0, 0, -1], high ? .1 : .7)
+  for (let i = 0; i < 9; i++) at('child', 23.7 + i * .3, cheers(-1, i % 2 === 0), cheers(1, i % 2 === 0))
+  at('child', 26.7, clasp(-1), clasp(1))
   at('child', 27.4, clasp(-1), clasp(1))
   // She waves the helper off, one arm high and the other still held.
   for (let i = 0; i < 9; i++) at('child', 28.1 + i * .27, clasp(-1), up(1, i % 2 === 0))
@@ -483,6 +486,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     people.child.root[2] += spin
     child.model.rotation.y += spin
     child.model.position.y += .035 * Math.abs(Math.sin((t - 1.35) * Math.PI / .22)) * during(t, 1.35, 3.1, .25)
+    // Round to face the lane to share the good news, and back again.
+    const round_ = during(t, 23.2, 27.2, .55), away = Math.atan2(Math.sin(Math.PI - people.child.root[2]), Math.cos(Math.PI - people.child.root[2])) * round_
+    people.child.root[2] += away
+    child.model.rotation.y += away
+    child.model.position.y += .08 * Math.abs(Math.sin((t - 23.7) * Math.PI / .6)) * during(t, 23.3, 26.5, .3)
     // Off the floor at the top of each hop, knees giving as it lands.
     const hopping = during(t, 9.3, 11.9, .25), air = Math.abs(Math.sin((t - 9.2) * Math.PI / .45))
     child.model.position.y += .11 * air * hopping
@@ -628,7 +636,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('child', v(-.6, .95, 0), during(t, 37.4, 41.2, .4))
     gaze('child', v(.45, .9, -1.0), during(t, 13.1, 14.3, .3) + during(t, 14.8, 15.8, .25))
     gaze('child', her, during(t, 16.3, 19.2, .4))
-    gaze('child', her, during(t, 19, 28))
+    gaze('child', her, during(t, 19, 23.4, .5) + during(t, 26.8, 28))
+    gaze('child', v(-.3, 1.0, .5), during(t, 23.3, 26.9, .5))
     gaze('child', her, during(t, 27.6, 30.8, .4))
     gaze('child', v(.45, .9, -1.0), during(t, 30.8, 33.8, .4))
     gaze('child', her, during(t, 37.9, 39.4, .35))
@@ -756,7 +765,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       wound.rotation.y = 4 * Math.min(t, 5.2)
     }
     // Its face: delight at its games and its food, the mouth wide for each bite and working as it chews.
-    const joy = Math.min(1, during(t, 1.3, 3.3, .4) + during(t, 9.3, 12, .4) + during(t, 37.5, 42, .4))
+    const joy = Math.min(1, during(t, 1.3, 3.3, .4) + during(t, 9.3, 12, .4) + during(t, 23.4, 26.9, .4) + during(t, 37.5, 42, .4))
     const wide = during(t, 37.6, 38.1, .2) + during(t, 38.9, 39.4, .2) + during(t, 40.2, 40.7, .2)
     const jaw = (during(t, 38.15, 38.95, .2) + during(t, 39.45, 40.25, .2) + during(t, 40.75, 41.5, .2)) * Math.abs(Math.sin(t * 11))
     for (const face of childFaces) {
