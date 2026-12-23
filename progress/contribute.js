@@ -137,9 +137,15 @@ async function chat() {
     if (last === heard && $('messages').childElementCount) return
     heard = last
     $('messages').replaceChildren(...messages.map(item => {
-      const line = make('div', 'flex flex-wrap items-baseline gap-x-2')
-      line.append(face(item, 22), make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })),
-        make('span', 'w-full break-words text-muted sm:w-auto', item.text))
+      // One message: the picture, then a bubble with the nickname, the date and time, and the words.
+      const line = make('div', 'flex max-w-full items-start gap-2'), bubble = make('div', 'min-w-0 rounded-2xl rounded-tl-sm bg-panel px-3 py-2')
+      const head = make('div', 'flex flex-wrap items-baseline gap-x-2'), name = make('a', 'link text-sm font-semibold', item.shown || item.name)
+      name.href = '#' + encodeURIComponent(item.name)
+      head.append(name, make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })))
+      const sign = emblem(readLook(item.look).emblem)
+      if (sign) head.append(art(sign))
+      bubble.append(head, make('p', 'mt-1 break-words text-ivory', item.text))
+      line.append(portrait(item.pic, 34), bubble)
       return line
     }))
     if (!messages.length) $('messages').append(make('p', 'mt-0', 'Nobody has said anything yet.'))
