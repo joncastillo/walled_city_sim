@@ -5,7 +5,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { onceLoaded } from '../../../../materials/painted'
 import { nickel } from './chair'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
-import { creamJar, hairSpray } from '../../../../components/props/toiletries'
+import { creamJar, hairSpray, sprayBottle } from '../../../../components/props/toiletries'
 
 export function supplies(g: T.Group, x: number) {
   const group = new T.Group()
@@ -31,9 +31,7 @@ export function supplies(g: T.Group, x: number) {
   contacts.position.y = .0006
   group.add(contacts)
   const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 27, specular: 0x493e31 })
-  const green = plastic('#639249')
   const yellow = plastic('#ffc623')
-  const black = plastic('#191812')
 
   function turn(p: T.Group, finish: T.Material, profile: number[][]) {
     const path = profile.map(([r,y]) => new T.Vector2(r,y))
@@ -41,21 +39,12 @@ export function supplies(g: T.Group, x: number) {
   }
 
   said('shop-salon-counter')
-  const spray = new T.Group()
+  const spray = sprayBottle()
   // The barber picks this one up (shops/barber/salon-day.ts).
   spray.name = 'salon-spray'
   group.add(spray)
   spray.position.set(.062, 0, .34)
   spray.rotation.y = -.49
-  green.specular.setHex(0x25291d)
-  turn(spray, green, [[0,0],[.046,0],[.056,.004],[.062,.014],[.063,.027],
-    [.06,.044],[.052,.067],[.035,.102],[.027,.126],[.025,.145],[.025,.163],
-    [.023,.167],[.019,.168],[.019,.177],[0,.177]])
-  turn(spray,black,[[.021,.169],[.022,.172],[.022,.193],[.018,.196],
-    [.013,.196],[.013,.218],[0,.218]])
-  box(spray,[0,.225,.014],[.034,.028,.089],black).rotation.x = .07
-  rod(spray,[0,.222,.056],[0,.222,.079],.014,black,12)
-  wire(spray,[[0,.214,.044],[0,.194,.052],[0,.173,.069],[0,.162,.084]],.006,black)
 
   said('shop-spray-bottle')
   const can = hairSpray()
