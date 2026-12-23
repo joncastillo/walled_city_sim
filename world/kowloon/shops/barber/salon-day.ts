@@ -501,15 +501,29 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const top = model.localToWorld(v(.17 - .2 * push, 1.08 + .02 * push, -.27 - .03 * push))
     return { foot, top }
   }
-  const sweeps = (t: number) => lerp(carried(), stroke(Math.max(0, t - 1.2)), ease(t / 1.2) * ease((12 - t) / 1.2))
+  // Half way he stops, the broom upright in one hand, to tell her something with the other on his chest.
+  const swept = (t: number) => Math.max(0, Math.min(t, 5.6) - 1.2) + Math.max(0, t - 8.6)
+  const resting = (t: number) => ease((t - 5.6) / .7) * ease((8.9 - t) / .6)
+  const sweeps = (t: number) => {
+    const stroking = lerp(carried(), stroke(swept(t)), ease(t / 1.2) * ease((12 - t) / 1.2))
+    return lerp(stroking, carried(), resting(t))
+  }
   beats.push({
     name: 'sweep', station: 'sweep', seconds: 12, client: 'read', holdR: [[0, 'broom']], holdL: [[0, null]], broom: sweeps,
     pose(t) {
-      const w = ease(t / 1.2) * ease((12 - t) / 1.2), { n, u } = strokeAt(Math.max(0, t - 1.2))
+      const r = resting(t), w = ease(t / 1.2) * ease((12 - t) / 1.2) * (1 - r), { n, u } = strokeAt(swept(t))
       const look = n % STROKES.length === 2 ? ease(1 - Math.abs(t - 4.8) / .8) : 0
       const side = u < .62 ? ease(u / .62) * 2 - 1 : 1 - ease((u - .62) / .38) * 2
-      return { ...carry, ...grips(() => sweeps(t)), hip: ready.hip - .07 * w * side, lean: -.04 - .26 * w + .14 * look, nod: -.1 - .3 * w - .12 * look,
-        turn: w * .48 * side, look: 0, crouch: .045 * w }
+      const held = grips(() => sweeps(t))
+      const pose = { ...carry, ...held, hip: ready.hip - .07 * w * side + .06 * r, lean: -.04 - .16 * w + .14 * look, nod: -.1 - .3 * w - .12 * look,
+        turn: w * .48 * side, look: 0, crouch: .045 * w, tilt: .22 * r, smile: .2 + .7 * r, brows: .05 + .6 * r }
+      if (r > 0) {
+        pose.L = () => held.L().clone().lerp(heart.L(), r)
+        pose.turnL = () => held.turnL().slerp(heart.turnL(), r)
+        pose.gripL = held.gripL + (heart.gripL - held.gripL) * r
+        pose.gasp = .5 * r * Math.max(0, Math.sin(t * 12)) * (t > 6.4 && t < 8 ? 1 : 0)
+      }
+      return pose
     },
   })
   walk('broom', 'read')
