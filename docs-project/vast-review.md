@@ -135,3 +135,4 @@ No database login: every line below still needs its score, note and image record
 | road-passage-cables | 77.0% | No change: cable bundle on wall arms with strap, tape, connection box and spare coil holds up |
 | road-passage-crossbar | 79.0% | Flat rag cards replaced with frayed, folded strips thrown over the angle, woven and grimed |
 | road-passage-door | 84.0% | No change: welded sheet door in bolted angle frame with hinges, hasp, lock, mail box and sill |
+| road-passage-floor | 76.0% | No change: damp patches, gully and covers read well; the slab itself is very flat |
