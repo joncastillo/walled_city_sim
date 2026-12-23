@@ -149,8 +149,11 @@ Both disks are in one place, so the TX2 also sends a copy off site every
 hour, to the private R2 bucket `kowloon-db-backup` on Cloudflare.
 [offsite.py](../tools/workflow/database/offsite.py) does it from cron.
 
-- Records: it copies `scenes.sqlite` while no writer can change it, checks
-  the copy, zips it and sends it as `db/scenes-YYYYMMDD.sqlite.gz`. A later
+- Records: it asks the `kowloon-db` container for a fresh copy of
+  `scenes.sqlite`, safe to take while the database is in use. The TX2's
+  own SQLite is too old to read the records. If that fails it uses the
+  newest daily copy. It zips the copy and sends it as
+  `db/scenes-YYYYMMDD.sqlite.gz`. A later
   hour replaces the same day's copy, so the bucket holds the newest copy
   of each day. The bucket deletes copies older than 30 days.
 - Files: it sends only names the bucket does not have yet, as
