@@ -1,5 +1,7 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
+import { fine } from '../../../../materials/fine'
+import { jarLid } from '../../../../components/retail/jar-lid'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, rod, wire } from '../../../../engine/objects'
 
@@ -64,10 +66,12 @@ export function snacks(room: T.Group, top: number) {
     const a = i * 2.4, r = Math.sqrt((i * 37 % 90) / 90) * .06
     candy.push({ at: [Math.cos(a) * r, .03 + Math.floor(i / 22) * .033, Math.sin(a) * r], scale: [1, .7, 1], color: colours[i % 4] })
   }
-  scatter(room, new T.SphereGeometry(.014, 6, 5), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .25 }), jar, candy)
+  scatter(room, new T.SphereGeometry(.014, 14, 10), new T.MeshStandardMaterial({ color: '#ffffff', map: fine('china'), roughness: .25 }), jar, candy)
   const glass = new T.MeshPhongMaterial({ color: '#d8e0d6', transparent: true, opacity: .22, depthWrite: false, shininess: 80 })
   rod(room, [3.33, top, 1.6], [3.33, top + .17, 1.6], .075, glass, 20)
-  rod(room, [3.33, top + .17, 1.6], [3.33, top + .195, 1.6], .07, new T.MeshStandardMaterial({ color: '#b3261f', roughness: .45 }), 20)
+  const lid = jarLid(.072, .028)
+  lid.position.set(3.33, top + .168, 1.6)
+  room.add(lid)
 
   said('shop-sweet-jar')
   // Snack packets clipped to a rail on S hooks, hung high on the north wall.

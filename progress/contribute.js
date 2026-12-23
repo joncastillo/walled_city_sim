@@ -101,8 +101,7 @@ async function account() {
     mine.href = './contributions.html'
     link.href = '#' + encodeURIComponent(name)
     out.onclick = () => { signOut(); account() }
-    $('joined').replaceChildren(art(avatar(me?.look, 48)), make('span', 'font-serif text-xl', name),
-      make('span', 'text-amber', me ? count(me.coins.left) + ' coins' : ''), mine, link, out)
+    $('joined').replaceChildren(art(avatar(me?.look, 48)), make('span', 'font-serif text-xl', name), mine, link, out)
   }
   shop()
   give()
@@ -121,7 +120,7 @@ function shop() {
         if (!owned.includes(name)) await post('buy', { item: name })
         else await post('wear', Object.fromEntries(SLOTS.map(slot => [slot, slot === item.slot ? (worn ? '' : name) : look[slot] || ''])))
         await account()
-        boards()
+        if (!$('boards').hidden) boards()
       } catch (error) { say(error.message) }
     }
     card.append(button)
@@ -233,13 +232,24 @@ $('say').onsubmit = async event => {
     chat()
   } catch (error) { say(error.message) }
 }
+// The four ways to help are tabs. Each shows its own card, and the address remembers which one.
+const TABS = ['tokens', 'photos', 'give', 'feedback']
+function tab(name) {
+  if (!TABS.includes(name)) return
+  for (const id of TABS) {
+    $(id).hidden = id !== name
+    $('tab-' + id).setAttribute('aria-selected', String(id === name))
+  }
+}
+for (const id of TABS) $('tab-' + id).onclick = () => { history.replaceState(null, '', '#' + id); tab(id); person() }
+const opened = () => { tab(decodeURIComponent(location.hash.slice(1))); person() }
 $('period').onchange = boards
-addEventListener('hashchange', person)
+addEventListener('hashchange', opened)
 document.addEventListener('visibilitychange', chat)
 setInterval(chat, 20000)
 
 account()
-boards()
-person()
+if (!$('boards').hidden) boards()
+opened()
 chat()
 call('info').then(({ give: set }) => give(set)).catch(() => {})

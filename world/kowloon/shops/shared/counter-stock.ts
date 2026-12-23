@@ -1,6 +1,7 @@
 import { sections } from './said'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
+import { stool } from '../../../../components/props/stool'
 import { enamel } from '../../../../components/signs/enamel'
 import { aged } from '../../../../materials/oxidation'
 import { good } from '../../../../components/retail/goods'
@@ -21,9 +22,9 @@ export function keeperCounter(g:T.Group,wood:T.Material) {
   said('shop-sign-ice-cold')
   box(g,[3.29,.865,1.47],[1.18,.046,.44],reclaimed(3))
   said('shop-counter')
-  for(const x of [3.12,3.4]) for(const z of [1.91,2.19])
-    rod(g,[x,.01,z],[x,.51,z],.022,wood)
-  rod(g,[3.26,.5,2.05],[3.26,.55,2.05],.215,'#8a4031',24)
+  const seat=stool(wood,.55,.21)
+  seat.position.set(3.26,0,2.05)
+  g.add(seat)
   said('shop-keeper-stool')
   good(g,'cashbox',[3.58,.888,1.47],-.06,{Print:glossy({color:'#495347',shininess:18,specular:'#2c2e28'},.03)},[1.12,1,1.12])
   said('shop-cashbox')

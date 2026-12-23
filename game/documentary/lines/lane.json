@@ -653,7 +653,14 @@
     "es": "Casi todos mis amigos usan los callejones laterales y las escaleras como atajos. Un mapa solo nos haría ir más lento.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says 富豐生油, Fu Fung peanut oil.",
+   "yue": "寫住「富豐生油」。",
+   "tl": "Ang nakasulat ay 富豐生油: langis ng mani, tatak Fu Fung.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "lane-side-wall",
@@ -3925,7 +3932,14 @@
     "es": "La gente cruza desde afuera para arreglarse los dientes aquí, porque cuesta menos.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The painted characters say 療所, the end of 醫療所: a clinic.",
+   "yue": "寫住「療所」，即係醫療所。",
+   "tl": "Ang nakapinta ay 療所, dulo ng salitang klinika.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "lane-sign-lee-man",
@@ -4227,7 +4241,14 @@
     "es": "Por las rejas abiertas oyes a toda la Ciudad a la hora de la cena: radios, regaños y cuchillos picando.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Lee Man photocopy and printing: neighbourhood prices, open from seven in the morning.",
+   "yue": "寫住利民影衣、街坊價錢、晨早七時。",
+   "tl": "Lee Man: kopyahan at imprenta, presyong pang-kapitbahay, bukas mula alas-siyete ng umaga.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "lane-stair-window",
