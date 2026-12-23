@@ -1,5 +1,6 @@
 import { about } from '../../../../../engine/tag'
 import * as T from 'three'
+import { artWash } from '../../../../../materials/art-wash'
 import { box, rod, wire, random } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { aged } from '../../../../../materials/oxidation'
@@ -14,7 +15,14 @@ export function serviceCourt(g:T.Group) {
   const cement=wallFinish('exterior',39,'#aea493',.78)
   const tar=wallFinish('cement',51,'#676359')
   const west=road.west-.18
-  about(g, 'road-court-floor', () => { box(g,[-23.4,-.072,13.19],[12.36,.111,26.38],tar)
+  // Own copies for the court, weathered with painted rust, cracks and runs (materials/art-wash.ts).
+  const own=(source:T.Material)=>{ const made=source.clone(); made.onBeforeCompile=source.onBeforeCompile; made.customProgramCacheKey=source.customProgramCacheKey; return made }
+  const yard=own(tar), sheds=own(cement), rusted=own(iron), patched=own(tin)
+  artWash(yard,{name:'wcfloor',tile:3.2,mean:[.484,.484,.474],amount:1})
+  artWash(sheds,{name:'courtstain',tile:[5,7],mean:[.416,.413,.377],amount:.42,grey:true})
+  for(const metal of [rusted,patched]) artWash(metal,{name:'rustiron',tile:1.3,mean:[0.427, 0.169, 0.079],amount:.5,grey:true,paint:.16})
+  const junk=['#8a7b58','#5c6a62','#8d5238','#a7a290'].map(color=>{ const made=new T.MeshStandardMaterial({color,roughness:.82}); artWash(made,{name:'rustiron',tile:.7,mean:[0.427, 0.169, 0.079],amount:.6,grey:true}); return made })
+  about(g, 'road-court-floor', () => { box(g,[-23.4,-.072,13.19],[12.36,.111,26.38],yard)
   for (const x of [-27.86,-19.24])
     box(g,[x,.027,12.58],[1.21,.082,25.16],cement)
   courtFloor(g,iron,cement) })
@@ -45,16 +53,16 @@ export function serviceCourt(g:T.Group) {
   } })
   about(g, 'road-court-sheds', () => { for(const [x,z,w,d,h] of [[-28.88,7,1.49,12,3.32],[-26.85,17,4.1,7.23,6.63],
     [-17.54,12.02,6.13,9,7.14],[-16.31,21.09,9.31,8.9,11.24],[-24.2,23.85,6.22,4.15,5.57]]) {
-    box(g,[x,h/2,z],[w,h,d],cement)
-    const cover=box(g,[x,h+.03,z],[w+.21,.052,d+.21],r()<.48?tin:iron)
+    box(g,[x,h/2,z],[w,h,d],sheds)
+    const cover=box(g,[x,h+.03,z],[w+.21,.052,d+.21],r()<.48?patched:rusted)
     cover.rotation.x=.038
     for(let j=0;j<w/.21;j++)
       box(g,[x-w/2+.08+j*.21,h+.063,z],[.027,.04,d+.18],iron).rotation.x=.038
     for(let k=0;k<Math.floor(w/2);k++)
       box(g,[x-w/2+1+k*2,h-1.32,z+d/2],[1.46,1.3,.08],'#242826')
-    shedFittings(g,x,z,w,d,h,iron,tin,cement)
+    shedFittings(g,x,z,w,d,h,rusted,patched,sheds,junk)
   } })
-  about(g, 'road-court-pipes', () => { for(const z of [3,11,18]) courtRiser(g,z,iron,tin) })
+  about(g, 'road-court-pipes', () => { for(const z of [3,11,18]) courtRiser(g,z,rusted,patched) })
 }
 
 // One kitchen or bedroom window on the court: timber casements, then whatever the household added.
@@ -173,7 +181,7 @@ function courtRiser(g:T.Group,z:number,iron:T.Material,tin:T.Material) {
 }
 
 // What a lived-in outbuilding carries: doors, barred windows, a coping, downpipes, a water tank and roof junk.
-function shedFittings(g:T.Group,x:number,z:number,w:number,d:number,h:number,iron:T.Material,tin:T.Material,cement:T.Material) {
+function shedFittings(g:T.Group,x:number,z:number,w:number,d:number,h:number,iron:T.Material,tin:T.Material,cement:T.Material,junk:T.Material[]) {
   const q=random(Math.round(w*71+d*13+h*7))
   const wood=['#5d6f62','#6e4c34','#4f6470','#7a3f30']
   // Work in the frame of one face at a time: u runs along it, out stands off it.
@@ -225,6 +233,6 @@ function shedFittings(g:T.Group,x:number,z:number,w:number,d:number,h:number,iro
     const px=x+(q()-.5)*(w-.6), pz=z+(q()-.5)*(d-.6)
     if(Math.hypot(px-tx,pz-tz)<big+.35) continue
     const tall=.08+q()*.3
-    box(g,[px,h+.08+tall/2,pz],[.15+q()*.45,tall,.12+q()*.4],['#8a7b58','#5c6a62','#8d5238','#a7a290'][i%4]).rotation.y=q()*3
+    box(g,[px,h+.08+tall/2,pz],[.15+q()*.45,tall,.12+q()*.4],junk[i%4]).rotation.y=q()*3
   }
 }
