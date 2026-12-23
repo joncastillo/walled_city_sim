@@ -5,7 +5,7 @@ import * as T from 'three'
 import { living } from './live'
 import { rod } from './seated'
 import { brushHead, steel, fibre } from './things'
-import type { Clip } from '../people/clip'
+import { lookAt, type Clip } from '../people/clip'
 import { drinking, mug } from '../people/mug'
 import type { PersonName } from '../people'
 import a from './brush-a-motion.json'
@@ -18,12 +18,18 @@ const motions = { a, b, c }
 const twine = new T.MeshStandardMaterial({ color: '#f2ead2', emissive: '#4a463a', roughness: .8 })
 const painted = new T.MeshStandardMaterial({ color: '#a8321f', roughness: .5 })
 
+// The makers along the bench, so that two who work as a pair can find each other.
+const makers: { g: T.Object3D, head: T.Object3D, role: string, late: number }[] = []
+
 // phase shifts the small strokes, so no two work in step.
 // late keeps a pair out of step with the next; phase the small strokes of one person.
 function maker(who: PersonName, top: string, role: keyof typeof motions, phase: number, late = 0) {
   return () => {
     const { g, self, motion, face, run } = living(who, { top }, motions[role] as Clip)
     const { bones } = self
+    const me = { g, head: bones.head, role, late }
+    makers.push(me)
+    const other = new T.Vector3(), seen = new T.Vector3()
     const passed = brushHead(), own = brushHead()
     const shears = new T.Group()
     for (const side of [-1, 1]) {
@@ -122,10 +128,21 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       const talking = beat === 'chat' && (role === 'a' ? t < 3.2 : t > 2.4)
       const laugh = beat === 'chat' ? ease((t - 3.6) / .4) * ease((5.1 - t) / .5) : 0
       bones.torso.rotateX(.05 * laugh * (1 + Math.sin(time * 13 + phase)) + .012 * Math.sin(time * 1.6 + phase))
+      // Round to each other to talk.
+      const mate = makers.find(x => x !== me && x.role !== role && x.late === late && x.g.parent === g.parent)
+      const turned = beat === 'chat' && mate ? ease((t - .3) / .8) * ease((now.travel + now.hold - t) / .7) : 0
+      if (turned) {
+        mate!.head.getWorldPosition(other)
+        bones.torso.rotateY(-.2 * Math.sign(self.model.worldToLocal(seen.copy(other)).x) * turned)
+      }
       if (beat === 'chat' && !talking) bones.head.rotateX(-.09 * Math.max(0, Math.sin(t * 4.3)))
       self.close('L', .6)
       self.close('R', beat === 'ease' && role === 'a' ? .25 + .5 * drinking(t).reach : beat === 'chat' || beat === 'ease' ? .25 : .7)
       self.update(time, dt, Math.max(laugh, beat === 'give' || beat === 'giveBack' ? .5 : .12))
+      if (turned) {
+        self.model.updateMatrixWorld(true)
+        lookAt(self, other, turned)
+      }
       if (talking) face({ aa: .3 * Math.max(0, Math.sin(time * 10)) * ease(Math.sin(time * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(time * 7)) })
       if (laugh > .1) face({ aa: .4 * laugh })
       g.updateMatrixWorld(true)
