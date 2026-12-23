@@ -5,6 +5,7 @@ import { hangPiece } from '../../../components/household/clothesline/pieces'
 import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
 import * as T from 'three'
+import { canvasMap } from '../../../materials/canvas-map'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { box, rod, paint } from '../../../engine/objects'
 import { bunkBed, sofa, tvSet, wardrobe, drawers, riceCooker, stoveCounter, sink, washing } from '../../../components/household/flat-furniture'
@@ -184,6 +185,24 @@ export type Piece = [string, number, number, 'n' | 's' | 'w' | 'e', number, numb
 
 const made = new Map<string, T.Object3D>()
 // Stands pieces on a floor at height y. 'wall' is the one a piece has its back to; 'up' lifts it.
+// The plain wall clock's dial is blank: print its figures and minute marks just in front of the face.
+let figures: T.Material | undefined
+function numerals(piece: T.Object3D) {
+  piece.updateMatrixWorld(true)
+  const box = new T.Box3().setFromObject(piece), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3())
+  figures ??= new T.MeshStandardMaterial({ roughness: .5, alphaTest: .4, map: canvasMap(256, 256, c => {
+    c.translate(128, 128)
+    c.fillStyle = '#231b14'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 30px Arial, sans-serif'
+    for (let i = 0; i < 60; i++) { c.save(); c.rotate(i * Math.PI / 30); c.fillRect(i % 5 ? -1 : -2.5, -120, i % 5 ? 2 : 5, i % 5 ? 7 : 12); c.restore() }
+    for (let h = 1; h <= 12; h++) c.fillText(String(h), Math.sin(h * Math.PI / 6) * 90, -Math.cos(h * Math.PI / 6) * 90 + 2)
+    c.fillStyle = '#8c2a1c'; c.font = '13px Arial'; c.fillText('QUARTZ', 0, 42)
+  }) })
+  const radius = Math.min(size.x, size.y) / 2 * .8, face = new T.Mesh(new T.CircleGeometry(radius, 32), figures)
+  face.position.set(mid.x, mid.y, box.max.z + .0015)
+  face.userData.excludeFromBake = true
+  piece.add(face)
+}
+
 export function stand(parent: T.Object3D, y: number, items: Piece[]) {
   for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
@@ -203,6 +222,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
       const seed = Math.abs(Math.round(y * 37 + x * 11 + z * 19))
       styleCabinet(piece, seed, conditionFor(seed, 'home'))
     }
+    if (kind === 'wallclock') numerals(piece)
     piece.position.set(x, y + up, z)
     piece.rotation.y = turn[wall]
     parent.add(piece)
