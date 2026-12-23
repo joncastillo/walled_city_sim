@@ -16,9 +16,19 @@ export function medicineCabinet({ g, wood, brass }: CounterKit) {
   } })
 }
 
-export function stockShelves({ g, wood, brass, r }: CounterKit, stock: string, jars: string) {
+// Three boards on two posts along the right hand wall. Returns the top of each board.
+export function wallShelves({ g, wood }: CounterKit, tag: string) {
+  const tiers = [.88, 1.29, 1.70]
+  about(g, tag, () => {
+    for (const y of tiers) box(g,[1.16,y,shopEntry.counterStart+1.445],[.54,.045,2.89],wood)
+    for (const z of [.61,3.42]) box(g,[1.36,.91,z],[.066,1.82,.073],wood)
+  })
+  return tiers.map(y => y + .0225)
+}
+
+export function stockShelves(kit: CounterKit, stock: string, jars: string) {
+  const { g, brass, r } = kit
   about(g, stock, () => { for(const y of [.88,1.29,1.70]) {
-    box(g,[1.16,y,shopEntry.counterStart+1.445],[.54,.045,2.89],wood)
     for(let i=0;i<10;i++){
       const z=.78+i*.27, h=.16+r()*.15
       const finish=['#97854a','#935235','#a69267','#737952'][Math.floor(r()*4)]
@@ -27,7 +37,11 @@ export function stockShelves({ g, wood, brass, r }: CounterKit, stock: string, j
       rod(g,[1.09,y+.077,z],[1.09,y+.14,z],.095,'#dfd3ad')
     }
   } })
-  about(g, stock, () => { for(const z of [.61,3.42]) box(g,[1.36,.91,z],[.066,1.82,.073],wood) })
+  wallShelves(kit, stock)
+  counterJars(kit, jars)
+}
+
+export function counterJars({ g }: CounterKit, jars: string) {
   about(g, jars, () => { for(let i=0;i<7;i++) sweetJar(g,-1.1,.836,.83+i*.32,i) })
 }
 
