@@ -323,6 +323,34 @@ def desk_bottles(m):
         a = random.uniform(-1.6, 1.6)
         r = .0448
         rod((x + r * math.sin(a), top + .097, z + r * math.cos(a)), (x + r * math.sin(a + .09), top + .0955, z + r * math.cos(a + .09)), .0022, m['black'], 6)
+    # A jar of medicinal wine with roots and berries steeping in it, stoppered with a cloth-tied cork.
+    x, z = -.125, -.175
+    def veil(name, colour, alpha):
+        v = common.material(name, colour, roughness=.06)
+        v.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = alpha
+        v.surface_render_method = 'BLENDED'
+        return v
+    wine, glass = veil('small-wine', '#e8941c', .6), veil('small-wineglass', '#d8e0d4', .16)
+    lathe(x, top, z, [(.001, .006), (.05, .006), (.053, .016), (.053, .128), (.001, .128)], wine, 36)
+    lathe(x, top, z, [(.001, .002), (.052, .002), (.057, .014), (.057, .15), (.05, .172), (.032, .186), (.03, .205), (.035, .21)], glass, 40)
+    lathe(x, top + .205, z, [(.034, 0), (.036, .006), (.034, .012)], m['gleam'], 32)
+    random.seed(44)
+    # The root: a knotted body with trailing whiskers, standing in the wine.
+    spine = [(x + .004, top + .025, z), (x - .006, top + .055, z + .006), (x + .008, top + .085, z), (x, top + .112, z - .004)]
+    for k, (a, b) in enumerate(zip(spine, spine[1:])):
+        rod(a, b, .014 - k * .002, m['biscuit'], 10, .012 - k * .002)
+    for k in range(16):
+        a = spine[k % 3]
+        mid = (a[0] + random.uniform(-.03, .03), a[1] + random.uniform(-.022, .01), a[2] + random.uniform(-.03, .03))
+        rod(a, mid, .0034, m['biscuit'], 6, .002)
+        rod(mid, (mid[0] + random.uniform(-.012, .012), max(top + .01, mid[1] - random.uniform(.008, .03)), mid[2] + random.uniform(-.012, .012)), .002, m['cork'], 5, .0006)
+    for k in range(26):
+        a, r = random.uniform(0, TAU), random.uniform(.018, .044)
+        lathe(x + r * math.cos(a), top + .009 + random.uniform(0, .02), z + r * math.sin(a), [(.001, 0), (.0062, .004), (.001, .009)], m['red' if k % 3 else 'rouge'], 8)
+    lathe(x, top + .206, z, [(.001, 0), (.03, 0), (.033, .026), (.001, .028)], m['cork'], 24)
+    lathe(x, top + .214, z, [(.038, -.012), (.035, .014), (.022, .024), (.001, .025)], m['red'], 24)
+    lathe(x, top + .207, z, [(.0365, 0), (.0395, .004), (.0365, .008)], m['cord'], 24)
+    band(x, top, z, .0578, .052, .118, m['bottles'], .27, .48, span=1.5)
     # Three physic bottles of amber and clear glass, their liquid showing.
     for x, z, r, h, u, body, cap in ((-.41, .02, .028, .13, .25, 'amber', 'white'), (-.39, .12, .022, .085, .5, 'glass', 'red'), (.4, -.14, .03, .15, 0, 'amber', 'rubber')):
         lathe(x, top, z, [(.001, .002), (r * .9, .002), (r, .01), (r, h * .7), (r * .8, h * .78), (r * .42, h * .84), (r * .42, h)], m[body], 32)
