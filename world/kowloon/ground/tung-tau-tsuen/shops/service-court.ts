@@ -26,17 +26,16 @@ export function serviceCourt(g:T.Group) {
       if (r()<.42) box(g,[west-.2,y+.79,z],[.72,.055,2.1],tin).rotation.z=.11
     }
   } })
-  about(g, 'road-court-back-windows', () => { for (let i=0;i<5;i++) {
+  about(g, 'road-court-back-windows', () => { const q=random(1131); for (let i=0;i<5;i++) {
     const x=-15.61+i*3.214, z=5.72-i*.13
     const levels=[4,5,4,4,4][i]
     for(let k=1;k<=levels;k++) {
       const y=k*2.72+1.5
       box(g,[x,y,z],[2.15,1.48,.14],'#222624')
-      for(let j=-1;j<2;j++)
-        box(g,[x+.69*j,y,z+.09],[.65,1.4,.07],r()<.23?'#795e42':'#39403b')
-      box(g,[x,y-.77,z+.11],[2.29,.083,.38],cement)
+      backWindow(g,x,y,z+.07,r,q,tin,iron,cement)
     }
     rod(g,[x-1.36,.01,z+.08],[x-1.36,levels*2.72+2.56,z+.08],.071,iron)
+    for(let k=1;k<=levels;k++) box(g,[x-1.36,k*2.72,z+.05],[.22,.07,.14],iron)
   } })
   about(g, 'road-court-sheds', () => { for(const [x,z,w,d,h] of [[-28.88,7,1.49,12,3.32],[-26.85,17,4.1,7.23,6.63],
     [-17.54,12.02,6.13,9,7.14],[-16.31,21.09,9.31,8.9,11.24],[-24.2,23.85,6.22,4.15,5.57]]) {
@@ -52,4 +51,51 @@ export function serviceCourt(g:T.Group) {
     rod(g,[-27.61,.03,z],[-27.61,7.31,z],.085,iron)
     for(const d of [-.18,.18]) wire(g,[[-27.61,7.16,z+d],[-23,6.06,z+.47+d],[-16.95,7.51,z+.92+d]],.031)
   } })
+}
+
+// One kitchen or bedroom window on the court: timber casements, then whatever the household added.
+function backWindow(g:T.Group,x:number,y:number,z:number,r:()=>number,q:()=>number,tin:T.Material,iron:T.Material,cement:T.Material) {
+  const frame=['#7d8a74','#9a8a6a','#5f7470','#8c6a50'][Math.floor(q()*4)]
+  const curtain=['#8a5a4a','#6d7a86','#a89870','#77806a']
+  for(let j=-1;j<2;j++) {
+    const xx=x+.69*j, pane=r()<.23?'#795e42':'#39403b'
+    // One casement in five stands open on the dark room behind.
+    const open=q()<.2
+    const leaf=new T.Group()
+    leaf.position.set(xx-.325,y,z+.025)
+    leaf.rotation.y=open?-.75:0
+    g.add(leaf)
+    box(leaf,[.325,0,0],[.6,1.34,.012],pane)
+    for(const sx of [.025,.625]) box(leaf,[sx,0,.012],[.05,1.414,.035],frame)
+    for(const sy of [-.675,-.22,.23,.675]) box(leaf,[.325,sy,.012],[.63,.05,.029],frame)
+    box(leaf,[.325,0,.009],[.028,1.32,.017],frame)
+    if(!open && q()<.4) box(g,[xx+(q()-.5)*.2,y+.1,z+.033],[.22+q()*.2,.95,.006],curtain[Math.floor(q()*4)])
+  }
+  box(g,[x,y+.755,z+.045],[2.27,.075,.13],cement)
+  for(const s of [-1,1]) box(g,[x+s*1.105,y,z+.035],[.07,1.5,.1],cement)
+  box(g,[x,y-.77,z+.04],[2.29,.083,.38],cement)
+  // Damp streaks fall from both ends of the sill.
+  for(const s of [-1,1]) box(g,[x+s*(.95+q()*.1),y-1.05-q()*.2,z-.066],[.06+q()*.07,.55+q()*.4,.004],'#34352e')
+  const pick=q()
+  if(pick<.3) {
+    for(let bar=-1.05;bar<=1.06;bar+=.15) rod(g,[x+bar,y-.73,z+.2],[x+bar,y+.62,z+.2],.009,iron,6)
+    for(const sy of [-.73,-.1,.62]) {
+      rod(g,[x-1.07,y+sy,z+.2],[x+1.07,y+sy,z+.2],.014,iron,6)
+      for(const s of [-1,1]) rod(g,[x+s*1.07,y+sy,z],[x+s*1.07,y+sy,z+.2],.012,iron,6)
+    }
+  } else if(pick<.55) {
+    const at=x+(q()<.5?-.62:.62)
+    box(g,[at,y-.5,z+.21],[.66,.41,.34],'#9d9b8c')
+    for(let n=0;n<6;n++) box(g,[at-.08,y-.64+n*.056,z+.383],[.42,.018,.008],'#3f413a')
+    for(const s of [-1,1]) rod(g,[at+s*.27,y-.72,z+.02],[at+s*.27,y-.72,z+.36],.012,iron,6)
+  } else if(pick<.8) {
+    rod(g,[x-1,y-.42,z+.34],[x+1,y-.42,z+.34],.012,'#a89466',6)
+    for(const s of [-1,1]) rod(g,[x+s*.96,y-.42,z],[x+s*.96,y-.42,z+.34],.012,iron,6)
+    for(let n=0;n<4;n++) {
+      const h=.3+q()*.38
+      const cloth=box(g,[x-.7+n*.46+q()*.1,y-.43-h/2,z+.34],[.22+q()*.14,h,.012],['#d9d5c4','#a8392c','#35507a','#c9a54a','#6f8a80'][Math.floor(q()*5)])
+      cloth.rotation.z=(q()-.5)*.12
+    }
+  }
+  if(q()<.35) box(g,[x,y+.86,z+.2],[2.36,.035,.5],tin).rotation.x=.3
 }
