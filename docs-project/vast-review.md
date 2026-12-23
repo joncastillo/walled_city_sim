@@ -45,3 +45,4 @@ No database login: every line below still needs its score, note and image record
 | shop-golden-cup | 76.0% | Cartons read well; the one clipping the Royal stack is gone |
 | shop-malt-drink | 75.0% | Tins seen after rounding: smooth, labels legible |
 | shop-condensed-milk | 74.0% | Tins seen after rounding on the side shelves; small at play distance |
+| shop-fried-dace | 74.0% | Tins seen after rounding on the side shelves; small at play distance |
