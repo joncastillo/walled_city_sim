@@ -3,7 +3,7 @@ import * as T from 'three'
 import { repairDoor, workshop } from '../shared/workshop-plan'
 import { gatePaint } from '../../../../materials/shop-metal'
 import { aged } from '../../../../materials/oxidation'
-import { box, rod } from '../../../../engine/objects'
+import { box, rod, wire } from '../../../../engine/objects'
 
 // The lane front of the noodle workshop: a barred window each side of its one doorway.
 export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:string) {
@@ -52,13 +52,64 @@ export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:stri
     rod(g,[.884,.243+j*.396,-2.87],[.9,.243+j*.396,-2.87],.012,steel,8)
   rod(g,[.877,.94,-2.865],[.877,1.16,-2.865],.014,steel)
   for(const y of [.94,1.16]) rod(g,[.877,y,-2.865],[.94,y,-2.865],.012,steel)
+  gateIron(g,gate,steel)
   said('shop-noodle-gate')
   const pane=new T.MeshPhongMaterial({color:'#b6c5ab',opacity:.16,transparent:true,depthWrite:false})
   box(g,[1.03,1.53,-1.3],[.008,1.22,1.414],pane)
   box(g,[1.03,1.53,-3.53],[.008,1.22,.84],pane)
+  joinery(g,steel)
   said('shop-noodle-front')
   shutterUp(g)
   said('shop-repair-shutter')
+}
+
+// Running gear of the folding gate, gathered open: rollers in the head track, rivets through every crossing,
+// foot shoes on the floor rail, the pull handle's hasp and a padlock hung on it.
+function gateIron(g:T.Group,gate:T.Material,steel:string) {
+  const bright='#9a9488', dark='#2e2a25', brass='#8d7436'
+  for(const y of [2.052,.034]) for(const dx of [-.02,.02]) box(g,[.917+dx,y,-2.56],[.007,.03,.998],gate)
+  for(let i=0;i<=5;i++){
+    const z=-3.02+i*.024
+    rod(g,[.903,2.046,z],[.931,2.046,z],.012,dark,12)
+    box(g,[.917,.04,z],[.044,.026,.017],dark)
+    // Each upright is a pressed channel: two lips stand proud of its face.
+    for(const dz of [-.006,.006]) box(g,[.907,1.035,z+dz],[.008,1.98,.0024],steel)
+    if(!i) continue
+    for(let j=0;j<5;j++){
+      const h=.243+j*.396
+      rod(g,[.89,h,z-.012],[.897,h,z-.012],.0065,bright,8)
+      for(const end of [-.19,.19]) rod(g,[.891,h+end,z],[.898,h+end,z],.0055,bright,8)
+    }
+  }
+  box(g,[.893,1.24,-2.872],[.012,.085,.035],gate)
+  wire(g,[[.887,1.245,-2.872],[.862,1.245,-2.872],[.862,1.222,-2.872],[.887,1.222,-2.872]],.0035,bright)
+  wire(g,[[.866,1.228,-2.886],[.866,1.246,-2.882],[.866,1.246,-2.862],[.866,1.228,-2.858]],.0045,bright)
+  box(g,[.866,1.204,-2.872],[.02,.048,.042],brass)
+  box(g,[.855,1.2,-2.872],[.003,.015,.006],dark)
+}
+
+// What makes the windows read as joinery: a bullnosed sill and drip rail, a middle rail through the bars,
+// iron corner straps, coach screws and the latches that once held the casements.
+function joinery(g:T.Group,steel:string) {
+  const iron='#3a332c', head='#8b8272'
+  for(const [z,length] of [[-1.06,2.08],[-3.53,.9]]){
+    rod(g,[.9,.892,z-length/2],[.9,.892,z+length/2],.019,steel,14)
+    box(g,[.93,.858,z],[.03,.014,length-.04],iron)
+    rod(g,[.956,1.42,z-length/2+.04],[.956,1.42,z+length/2-.04],.011,iron,8)
+    box(g,[.955,2.186,z],[.05,.03,length+.02],steel)
+  }
+  for(const [z,side] of [[-2.06,1],[-.065,-1],[-3.96,1],[-3.1,-1]]){
+    for(const [y,up] of [[.945,1],[1.826,-1]]){
+      box(g,[.906,y,z+side*.07],[.006,.026,.15],iron)
+      box(g,[.906,y+up*.06,z+side*.008],[.006,.14,.026],iron)
+      for(const [dy,dz] of [[0,.008],[0,.12],[.11,.008]]) rod(g,[.897,y+up*dy,z+side*dz],[.904,y+up*dy,z+side*dz],.0075,head,8)
+    }
+    for(const y of [.3,.62]) rod(g,[.9,y+1,z],[.9,y+1.075,z],.01,iron,8)
+  }
+  for(const z of [-1.33,-3.53]){
+    box(g,[.938,1.42,z],[.012,.028,.075],head)
+    rod(g,[.93,1.42,z-.02],[.915,1.37,z-.02],.006,head,8)
+  }
 }
 
 // The repair stall has a roller shutter wound up above its own opening, at the back of the bay.

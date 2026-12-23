@@ -23,8 +23,10 @@ function stairWall(seed: number) {
     foot.addColorStop(0, 'rgba(34,24,46,0)'); foot.addColorStop(1, 'rgba(34,24,46,.85)')
     c.fillStyle = foot; c.fillRect(0, 300, 256, 340)
   })
-  return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .22 })
+  return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .07 })
 }
+
+const steel = new T.MeshStandardMaterial({ color: '#8a8780', metalness: .6, roughness: .42 })
 
 export function stairGrille(o: T.Object3D, seed: number) {
   const { w, h } = grilleOpening, r = random(seed), inner = w + .5
@@ -40,7 +42,7 @@ export function stairGrille(o: T.Object3D, seed: number) {
   for (let i = 0; i < 5; i++) {
     const x = inner / 2 - (i + .5) * going - .04, top = (i + 1) * rise
     box(o, [x, top / 2, -.45], [going, top, .46], '#77738a')
-    box(o, [x, top + .006, -.23], [going, .016, .03], '#8d8c9a')
+    box(o, [x, top + .008, -.215], [going + .012, .024, .04], '#b9b4ae')
   }
   // The handrail falls to the right, on two stanchions.
   const foot: [number, number, number] = [w / 2 + .1, .68, -.3], head: [number, number, number] = [-w / 2 - .1, 1.34, -.3]
@@ -56,6 +58,26 @@ export function stairGrille(o: T.Object3D, seed: number) {
   box(o, [w / 2 - .055, h / 2, -.02], [.11, h, .06], '#2a2130')
   box(o, [-w / 2 + .01, h / 2, -.02], [.02, h, .05], '#2a2130')
   box(o, [0, h - .02, -.02], [w, .04, .06], '#2a2130')
+  // Thin round bars between the uprights, threaded through two flat rails and bedded in a sill.
+  for (let x = -w / 2 + .075; x < w / 2 - .14; x += .082) {
+    if (Math.abs(x + .02) < .04) continue
+    rod(o, [x, .03, -.026], [x + (r() - .5) * .008, h - .1, -.026], .0065, '#3a2c2a', 8)
+    for (const y of [.55, 1.14]) box(o, [x, y, -.019], [.02, .03, .012], '#54302a')
+  }
+  for (const y of [.55, 1.14]) box(o, [-.02, y, -.02], [w - .1, .026, .01], '#2e2328')
+  box(o, [-.02, .025, -.005], [w - .08, .05, .06], '#57505a')
+  // A chain round the meeting bars, shut with a brass padlock.
+  for (let i = 0; i < 11; i++) {
+    const t = i / 10, link = new T.Mesh(new T.TorusGeometry(.016, .0042, 6, 12), steel)
+    link.position.set(-.085 + t * .13, 1.02 - Math.sin(Math.PI * t) * .075, .004)
+    link.rotation.set(i % 2 ? Math.PI / 2.4 : 0, 0, (t - .5) * -2.2)
+    link.scale.x = 1.35
+    o.add(link)
+  }
+  box(o, [-.02, .9, .006], [.05, .045, .022], '#a8833c')
+  const shackle = new T.Mesh(new T.TorusGeometry(.017, .0045, 6, 14, Math.PI), steel)
+  shackle.position.set(-.02, .924, .006)
+  o.add(shackle)
   // Rust at the joints.
   for (const x of [-w / 2 + .02, -.02, w / 2 - .12]) for (const y of [1.62, h - .1]) box(o, [x, y, -.006], [.03, .05, .006], '#4a2a26')
 }

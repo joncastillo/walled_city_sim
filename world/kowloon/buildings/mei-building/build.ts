@@ -33,6 +33,7 @@ import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
 import { treadParts } from './stair-treads'
+import { downpipe } from '../../../../components/plumbing/downpipe'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -493,7 +494,12 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
   // The drain stack, from the lane up past the roof where it vents.
-  about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
+  about(g, 'shop-drainpipe', () => {
+    const pipe = downpipe(floorY(top) + 1.5, .065)
+    pipe.position.set(stack.x, 0, stack.z)
+    pipe.userData.excludeFromBake = true
+    g.add(pipe)
+  })
   // Close the gaps to the neighbouring lane walls.
   about(g, 'lane-wall-return', () => {
     span(-1.7, -1.5, -6, lot.north - .002, 2.564, 3.4, outer)

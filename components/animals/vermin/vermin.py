@@ -1,5 +1,6 @@
 """Model a rat, a cockroach and a housefly. Run: blender -b -P vermin.py -- [preview.png]"""
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -101,6 +102,36 @@ def coat(p, n):
 
 
 finish(body, 'rat-body', coat)
+
+
+def pelt(source, count, seed):
+    """Guard hairs lying back over the coat, so its outline is ragged and not a smooth balloon."""
+    rng, verts, faces, tints = random.Random(seed), [], [], []
+    mesh = source.data
+    for v in rng.sample(list(mesh.vertices), min(count, len(mesh.vertices))):
+        root, out = v.co.copy(), v.normal.copy()
+        if root.y > .088:
+            continue
+        lie = (Vector((0, -1, 0)) + out * (.35 + rng.random() * .4)).normalized()
+        side = lie.cross(out).normalized() * (.00055 + rng.random() * .00035)
+        tip = root + lie * (.0035 + rng.random() * .004)
+        base = len(verts)
+        verts += [root - side - out * .0005, root + side - out * .0005, tip]
+        faces.append((base, base + 1, base + 2))
+        tone = coat(root, out)
+        tints += [tone, tone, tuple(c * (1.05 + rng.random() * .5) for c in tone)]
+    data = bpy.data.meshes.new('pelt')
+    data.from_pydata(verts, [], faces)
+    made = bpy.data.objects.new('pelt', data)
+    bpy.context.collection.objects.link(made)
+    layer = data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
+    for c, tone in zip(layer.data, tints):
+        c.color = (*tone, 1)
+    data.color_attributes.active_color = layer
+    data.materials.append(fur)
+    return made
+
+
 pink = lambda p, n: (.23, .115, .09)
 black = lambda p, n: (.004, .004, .004)
 bits = [finish(ball((s * .0155, .064, .0655), (.0105, .0028, .012), (-.35, 0, s * -.5)), 'ear', pink) for s in (-1, 1)]
@@ -110,34 +141,92 @@ for s in (-1, 1):
     for k in range(3):
         bits.append(finish(strand([(s * .005, .106, .042), (s * .018, .104 - k * .004, .043 + k * .004), (s * .032, .095 - k * .007, .041 + k * .007)],
                                   (.0003, .00025, .0001), 3), 'whisker', lambda p, n: (.2, .19, .17)))
-finish_body = join([body] + bits)
+finish_body = join([body, pelt(body, 1100, 5)] + bits)
 finish_body.name = 'rat-body'
 tail = strand([(0, -i * .0175, -.018 * min(1, i / 4) + .0008 * i) for i in range(11)], [.0046 * (1 - i / 11) + .0007 for i in range(11)], 8)
-finish(tail, 'rat-tail', lambda p, n: (.19 + .03 * math.sin(p.y * 1900), .105, .088))
+finish(tail, 'rat-tail', lambda p, n: tuple(c * (.72 + .28 * (math.sin(p.y * 1500) > -.3)) for c in (.2, .11, .09)))
 for name, thick, foot in (('rat-fore', .0062, .011), ('rat-hind', .0095, .019)):
     leg = join([finish(strand([(0, 0, 0), (0, -.005, -.013), (0, .001, -.027)], (thick, thick * .75, .0032), 8), 'leg', coat),
-                finish(ball((0, foot * .5, -.0285), (.0036, foot * .62, .0022)), 'foot', pink)])
+                finish(ball((0, foot * .5, -.0285), (.0036, foot * .62, .0022)), 'foot', pink)] +
+               [finish(strand([(k * .0016, foot * .8, -.029), (k * .0034, foot * 1.12 + .002 - abs(k) * .0016, -.0302)],
+                              (.00095, .00035), 3), 'toe', pink) for k in (-1.5, -.5, .5, 1.5)])
     leg.name = name
 
-# Cockroach, 35 mm of body.
-shell = lambda p, n: tuple(c * (.75 + .5 * max(0, n.z)) for c in ((.075, .022, .008) if p.y < .0095 else (.12, .05, .018)))
-bits = [finish(ball((0, -.002, .0045), (.0064, .0155, .0028), segments=14), 'wings', shell),
-        finish(ball((0, .0115, .0046), (.0058, .0048, .0026)), 'shield', shell), finish(ball((0, .0165, .0036), (.0028, .0024, .002)), 'head', black)]
+# Cockroach, 35 mm of body: a long flat oval under folded wings, a broad shield with a pale rim, thin jointed
+# spiny legs tucked close, and feelers longer than the body.
+def shell(p, n):
+    lit = .7 + .55 * max(0, n.z)
+    seam = .45 if abs(p.x) < .00045 and p.y < .006 else 1
+    vein = 1 + .35 * math.sin(abs(p.x) * 5200 - p.y * 900) * (p.y < .006)
+    return tuple(c * lit * seam * vein for c in (.052, .016, .006))
+
+
+def shield(p, n):
+    out = math.hypot(p.x / .0058, (p.y - .0112) / .0046)
+    return (.17, .085, .025) if out > .72 else tuple(c * (.7 + .5 * max(0, n.z)) for c in (.035, .011, .005))
+
+
+limb = lambda p, n: (.045, .016, .007)
+bits = [finish(ball((0, -.0045, .0042), (.0056, .0138, .0022), segments=28), 'wings', shell),
+        finish(ball((0, -.009, .0036), (.0048, .0108, .0019), segments=20), 'belly', limb),
+        finish(ball((0, .0112, .0045), (.0058, .0046, .002), segments=24), 'shield', shield),
+        finish(ball((0, .0164, .0034), (.0025, .0022, .0018)), 'head', black)]
 for s in (-1, 1):
-    bits.append(finish(strand([(s * .001, .018, .004), (s * .008, .029, .007), (s * .018, .038, .003)], (.0003, .0002, .0001), 3), 'feeler', shell))
-    for y, forward in ((.008, .009), (.001, -.004), (-.005, -.014)):
-        bits.append(finish(strand([(s * .004, y, .004), (s * .0105, y + forward * .4, .0058), (s * .0165, y + forward, .0003)], (.0009, .0007, .0003), 3), 'leg', shell))
+    bits.append(finish(ball((s * .0022, .0167, .0041), (.0008, .0009, .0007), segments=8), 'eye', black))
+    bits.append(finish(strand([(s * .001, .018, .004), (s * .005, .027, .0072), (s * .011, .034, .0076), (s * .019, .037, .0055),
+                               (s * .027, .036, .0028)], (.00022, .00018, .00015, .0001, .00006), 3), 'feeler', limb))
+    bits.append(finish(strand([(s * .0022, -.0162, .0035), (s * .0045, -.022, .0022)], (.0005, .00012), 3), 'cercus', limb))
+    for y, knee, foot in ((.0085, (.0098, .0115), (.0112, .0185)), (.001, (.0115, -.001), (.0158, -.0062)),
+                          (-.005, (.0105, -.0125), (.0138, -.0235))):
+        joints = [(s * .0035, y, .0036), (s * knee[0], knee[1], .0052), (s * (knee[0] + foot[0]) / 2, (knee[1] + foot[1]) / 2, .0014),
+                  (s * foot[0], foot[1], .0003)]
+        bits.append(finish(strand(joints, (.00075, .0005, .00028, .00012), 4), 'leg', limb))
+        for t in (.3, .55, .8):
+            at = Vector(joints[1]).lerp(Vector(joints[2]), t)
+            bits.append(finish(strand([tuple(at), (at.x + s * .0012, at.y - .0007, at.z + .0002)], (.00014, .00004), 3), 'spine', limb))
 roach = join(bits)
 roach.name = 'roach'
 
-# Housefly, slightly oversized so that it reads on screen.
-bits = [finish(ball((0, 0, 0), (.0019, .0026, .0019), segments=8), 'thorax', lambda p, n: (.02, .022, .024)),
-        finish(ball((0, -.0038, -.0003), (.002, .003, .0018), segments=8), 'abdomen', lambda p, n: (.03, .028, .022)),
-        finish(ball((0, .003, 0), (.0017, .0012, .0014), segments=8), 'eyes', lambda p, n: (.1, .015, .01))]
+# Housefly, slightly oversized so that it reads on screen. The wing membranes are a mesh of their own, so
+# the game can draw them clear; their veins stay with the body.
+def thorax_tint(p, n):
+    stripe = n.z > .35 and math.sin(p.x * 5200) > .2
+    return (.003, .003, .003) if stripe else (.02, .019, .017)
+
+
+def abdomen_tint(p, n):
+    patch = noise.noise(p * 1500)
+    band = math.sin(p.y * 3600) > .72
+    return (.003, .003, .002) if band else (.018 + .03 * max(0, patch), .015 + .02 * max(0, patch), .008)
+
+
+dark = lambda p, n: (.008, .007, .006)
+bits = [finish(ball((0, 0, 0), (.0018, .0024, .0017), segments=14), 'thorax', thorax_tint),
+        finish(ball((0, -.0041, -.0003), (.0021, .0029, .0017), (.12, 0, 0), 14), 'abdomen', abdomen_tint),
+        finish(ball((0, .003, -.0001), (.0012, .0009, .001), segments=10), 'head', dark)]
+membranes = []
 for s in (-1, 1):
-    bits.append(finish(ball((s * .0032, -.0035, .0014), (.0019, .0048, .0002), (0, s * .2, s * -.5), 8), 'wing', lambda p, n: (.2, .21, .22)))
+    bits.append(finish(ball((s * .0011, .0033, .0002), (.00095, .001, .0011), segments=12), 'eye', lambda p, n: (.07, .008, .004)))
+    bits.append(finish(strand([(s * .0004, .0041, .0005), (s * .0009, .005, .0009), (s * .0016, .0053, .0006)], (.00018, .00014, .00005), 4), 'feeler', dark))
+    for y, knee, foot in ((.0014, .0028, .0052), (.0001, .0001, -.0006), (-.0012, -.0036, -.0068)):
+        bits.append(finish(strand([(s * .001, y, -.001), (s * .0036, knee, -.0004), (s * .0047, (knee + foot) / 2, -.0028), (s * .0058, foot, -.003)],
+                                  (.00032, .00026, .00018, .0001), 4), 'leg', dark))
+    # Swept back over the abdomen: a rounded blade from the shoulder, a little raised.
+    rim = [(0, 0), (.12, .00095), (.35, .0018), (.62, .0022), (.86, .0017), (1, .0004), (.9, -.0009), (.62, -.0012), (.3, -.0008)]
+    root, along, across = Vector((s * .0012, .0004, .0017)), Vector((s * .0046, -.0072, .0012)), Vector((s * .84, .54, 0))
+    points = [root + along * t + across * w for t, w in rim]
+    mesh = bpy.data.meshes.new('blade')
+    mesh.from_pydata(points, [], [list(range(len(points)))])
+    blade = bpy.data.objects.new('blade', mesh)
+    bpy.context.collection.objects.link(blade)
+    membranes.append(finish(blade, 'blade', lambda p, n: (.32, .33, .36)))
+    for line in (points + [points[0]], [root, points[3]], [root, points[5]], [root, points[6]]):
+        bits.append(finish(strand([tuple(v) for v in line], [.00007] * len(line), 3), 'vein', dark))
+bits.append(finish(strand([(0, .0036, -.0007), (0, .0044, -.0022)], (.00035, .00025), 4), 'proboscis', dark))
 fly = join(bits)
 fly.name = 'fly'
+wings = join(membranes)
+wings.name = 'fly-wing'
 
 bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')), export_format='GLB', export_yup=True,
                           export_vertex_color='ACTIVE', export_animations=False)
@@ -153,6 +242,7 @@ if args:
         bpy.context.collection.objects.link(copy)
     bpy.data.objects['rat-fore'].hide_render = bpy.data.objects['rat-hind'].hide_render = True
     roach.location, fly.location = (.1, .06, 0), (.1, 0, .01)
+    wings.location = fly.location
     bpy.ops.mesh.primitive_plane_add(size=3)
     for at, power in (((.5, .5, .7), 9), ((-.6, .2, .4), 3)):
         bpy.ops.object.light_add(type='AREA', location=at)

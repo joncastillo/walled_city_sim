@@ -12,7 +12,13 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
     if (performance.now() - listed < 4000) return
     listed = performance.now()
     const current: T.Mesh[] = []
-    scene.traverse(o => { if (o instanceof T.Mesh) current.push(o) })
+    // A hit on the walker never counts, here or in the callers, so her meshes are not worth a ray.
+    const gather = (o: T.Object3D) => {
+      if (o === walker) return
+      if (o instanceof T.Mesh) current.push(o)
+      for (const child of o.children) gather(child)
+    }
+    gather(scene)
     if (current.length === meshes.length && current.every((o,i) => o === meshes[i])) return
     meshes = current
     cast = pickIndex(meshes)

@@ -3,6 +3,9 @@ import * as T from 'three'
 import { box, glow, light } from '../../../../engine/objects'
 import { telephone, dispenser } from './counter'
 import { dialScale, panelCounter, stockedShelves } from './fittings'
+import { sundriesFront } from './front'
+import { awning } from './awning'
+import { signBoard } from './sign-board'
 import { enamel } from '../../../../components/signs/enamel'
 import { shop, shopCounter, street } from '../shared/south-plan'
 
@@ -27,18 +30,15 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   box(g, [center, -0.04, face + depth / 2], [width, 0.08, depth], floor)
   box(g, [center, 3.16, face + depth / 2], [width, 0.12, depth], wall)
 
+  sundriesFront(g, shop.west, shop.doorLeft, shop.doorRight, shop.east, face)
   said('shop-sundries')
   const sign = enamel('\u96dc\u8ca8', 1.67, 0.27, '#d4c398', '#773923')
   sign.position.set(center, 2.615, face - 0.024) // Between the awning and the balcony bar above.
   sign.rotation.y = Math.PI
   g.add(sign)
+  signBoard(g, center, 2.615, face, 1.67, .27)
   said('shop-zahuo-sign')
-  for (let i = 0; i < 12; i++) {
-    const hood = box(g, [center - 1.04 + i * 0.189, 2.48, face - 0.35], [0.187, 0.045, 0.75],
-      i % 3 ? '#526758' : '#475e50')
-    hood.rotation.x = 0.15
-  }
-
+  awning(g, center, face)
   said('shop-sundries-awning')
   const counterX = (shopCounter.west + shopCounter.east) / 2
   const counterZ = (shopCounter.north + shopCounter.south) / 2

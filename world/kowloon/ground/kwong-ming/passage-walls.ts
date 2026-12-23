@@ -1,43 +1,16 @@
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
+import { coupling, flange, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
+import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { paintedMap } from '../../../../materials/painted'
+import { patch, tinSheet, type PatchKind } from './wall-patches'
 import { aged } from '../../../../materials/oxidation'
 import { halfWidth, laneStart } from '../../survey/map'
 
-type Kind = 'hollowblock' | 'iron' | 'oldhall' | 'stairplaster' | 'plaster' | 'lanefloor' | 'gate'
+type Kind = PatchKind | 'iron'
 let count = 0
-
-// A ragged area where the wall surface differs. No two share an outline.
-function scar(kind: Kind, width: number, height: number, seed: number, tint: string) {
-  const r = random(seed)
-  const mask = canvasMap(256, 256, c => {
-    c.fillStyle = '#000'
-    c.fillRect(0, 0, 256, 256)
-    c.fillStyle = '#fff'
-    for (let k = 0; k < 4; k++) {
-      const x = 80 + r() * 96, y = 80 + r() * 96, size = 30 + r() * 46
-      c.beginPath()
-      for (let i = 0; i <= 26; i++) {
-        const a = i / 26 * 6.283, far = size * (.55 + r() * .75)
-        const px = x + Math.cos(a) * far, py = y + Math.sin(a) * far
-        if (i) c.lineTo(px, py)
-        else c.moveTo(px, py)
-      }
-      c.fill()
-    }
-  })
-  mask.colorSpace = T.NoColorSpace
-  mask.channel = 1
-  const shape = new T.PlaneGeometry(width, height)
-  const uv = shape.attributes.uv, dx = r(), dy = r()
-  shape.setAttribute('uv1', uv.clone())
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width / 1.1 + dx, uv.getY(i) * height / 1.1 + dy)
-  return new T.Mesh(shape, new T.MeshStandardMaterial({ map: paintedMap(kind, 'color'), normalMap: paintedMap(kind, 'normal'), roughnessMap: paintedMap(kind, 'rough'),
-    color: tint, roughness: 1, alphaMap: mask, alphaTest: .5 }))
-}
 
 // Handbills pasted over one another: trade, a line of detail and a telephone number. All are fictional.
 const trades = [['\u{901a}\u{6e20}', '\u{5ec1}\u{6240}\u{5eda}\u{623f} \u{5373}\u{53eb}\u{5373}\u{5230}'], ['\u{62db}\u{79df}', '\u{4e8c}\u{6a13}\u{55ae}\u{4f4d} \u{5305}\u{6c34}\u{96fb}'], ['\u{8dcc}\u{6253}', '\u{9673}\u{5e2b}\u{5085} \u{98a8}\u{6fd5}\u{9aa8}\u{75db}'], ['\u{6536}\u{8cb7}', '\u{820a}\u{96fb}\u{5668} \u{50a2}\u{4fec}'],
@@ -142,7 +115,7 @@ export function passageWalls(g: T.Group) {
     // side -1 is the north wall, facing +Z.
     const out = .003 + (count++ % 40) * .00035
     mesh.position.set(x, y, side < 0 ? north + out : south - out)
-    mesh.rotation.set(0, side < 0 ? 0 : Math.PI, turn)
+    mesh.rotation.set(0, side < 0 ? 0 : Math.PI, turn || mesh.rotation.z)
     g.add(mesh)
   }
   const scars: [number, number, number, Kind, number, number, string][] = [
@@ -155,7 +128,8 @@ export function passageWalls(g: T.Group) {
     [1, 8.4, .55, 'plaster', .7, .9, '#7e776a'],
   ]
   const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
-  scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(scar(kind, width, height, 31 + i * 17, tint),
+  scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(
+    kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : patch(kind, width, height, 31 + i * 17, tint),
     kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y))
   // [side, x, height, sheets] for each pasted cluster.
   const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
@@ -169,13 +143,24 @@ export function passageWalls(g: T.Group) {
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
   const pipes = g.children.length
   for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [7.45, .03, rust]] as const) {
-    rod(g, [x, 0, north + .08], [x, 3.18, north + .08], radius, finish, 12)
-    for (const y of [.5 + r() * .4, 1.8 + r() * .5]) box(g, [x, y, north + .045], [radius * 2 + .06, .03, .09], '#3c3a32')
+    const z = north + .08
+    rod(g, [x, 0, z], [x, 3.18, z], radius, finish, 20)
+    for (const y of [.5 + r() * .4, 1.8 + r() * .5]) {
+      box(g, [x, y, north + .02], [radius * 2 + .06, .05, .04], '#3c3a32')
+      saddle(g, [x, y, z], 'y', radius)
+    }
+    coupling(g, [x, 1.22 + x % .3, z], 'y', radius, finish)
+    flange(g, [x, 2.72, z], 'y', radius)
+    if (radius > .035) stopcock(g, [x, .92 + x % .2, z], 'y', radius, -Math.PI / 2)
   }
   for (const part of g.children.slice(pipes)) tag(part, 'lane-passage-pipes')
   const boxes = g.children.length
-  box(g, [7.55, 2.3, north + .045], [.24, .3, .09], '#5a5e52')
-  box(g, [2.3, 2.45, south - .04], [.18, .22, .08], '#6b5b45')
+  const feed = junctionBox(.24, .3, .09, { seed: 6, tails: 4 })
+  feed.position.set(7.55, 2.3, north + .048)
+  const spare = junctionBox(.18, .22, .08, { tone: '#6b5b45', seed: 9, tails: 2 })
+  spare.position.set(2.3, 2.45, south - .043)
+  spare.rotation.y = Math.PI
+  g.add(feed, spare)
   for (const part of g.children.slice(boxes)) tag(part, 'lane-junction-box')
   const flex = g.children.length
   for (let i = 0; i < 6; i++) {

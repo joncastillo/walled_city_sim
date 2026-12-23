@@ -16,7 +16,7 @@ const server = await createServer({ cacheDir: '.local/tmp/vite', server: { host:
 let browser
 try {
   await server.listen()
-  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
+  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome', args: ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] })
   const page = await browser.newPage({ viewport: { width: 400, height: 400 } })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))

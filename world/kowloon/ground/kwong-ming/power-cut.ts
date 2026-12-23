@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { candle } from '../../../../components/household/candle'
 import { sparks } from '../../../../components/electrical/sparks'
+import { nameTag } from '../../../../components/signs/name-tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { tag as narrated } from '../../../../engine/tag'
 
@@ -28,14 +29,7 @@ export function powerCut(scene: T.Scene) {
   }) }))
   scorch.position.set(.02, .1, -.012)
   fault.model.add(scorch)
-  const tag = new T.Mesh(new T.PlaneGeometry(.1, .06), new T.MeshLambertMaterial({ map: canvasMap(128, 76, c => {
-    c.fillStyle = '#d8c48f'
-    c.fillRect(0, 0, 128, 76)
-    c.fillStyle = '#8e1f17'
-    c.textAlign = 'center'
-    c.font = 'bold 50px "KaiTi",serif'
-    c.fillText('\u{5f37}\u{8a18}', 64, 56)
-  }) }))
+  const tag = nameTag('\u{5f37}\u{8a18}')
   tag.position.set(.02, -.17, .004)
   tag.rotation.z = -.08
   fault.model.add(narrated(tag, 'shop-meter-tag'))

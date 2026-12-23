@@ -16,6 +16,7 @@ import { familyWardrobe } from '../ground/kwong-ming/upper/family'
 import { flatDetails } from '../ground/kwong-ming/upper/flat-details'
 import { storage } from '../ground/kwong-ming/upper/storage'
 import { meisThings, meisTableTop, meisPantry } from './meis-things'
+import { washing } from '../../../components/household/washing'
 import { tableSetting } from '../ground/kwong-ming/upper/dining'
 import { kitchenCounter } from '../ground/kwong-ming/upper/kitchen'
 import { phoneStand, posters } from '../ground/kwong-ming/upper/joined-home'
@@ -34,6 +35,19 @@ function cut(x: number, y: number, z: number, yaw: number, build: (g: T.Group) =
   const piece = new T.Group()
   outer.scale.setScalar(scale)
   piece.add(outer)
+  return piece
+}
+// The cage with Mei's towels modelled and pegged, in place of the flat ones.
+function meiCage() {
+  const piece = cut(-9.28, homeY, flat[2] - partition, 0, homeCage)
+  const towels = new T.Group(), old: T.Mesh[] = []
+  if (washing(towels, 'mei-wash-cage')) {
+    piece.traverse(o => { if (o instanceof T.Mesh && o.userData.doc === 'home-towels') old.push(o) })
+    // Batching merges hidden meshes back in, so it is their material that is switched off.
+    const unseen = new T.MeshBasicMaterial({ visible: false })
+    for (const o of old) o.material = unseen
+    piece.add(tag(towels, 'home-towels'))
+  }
   return piece
 }
 // Adds only those parts of a builder whose narration tag passes.
@@ -76,7 +90,7 @@ export const oldHome: Record<string, () => T.Object3D> = {
   // The paper blind that hung in the window.
   'mei-shade': () => cut(-9.005, 0, -5.71, 0, g => only(g, doc => doc === 'home-window-shade', inner => flatDetails(inner, 0))),
   // The caged balcony outside the window: its back is the outer face of the wall.
-  'mei-cage': () => cut(-9.28, homeY, flat[2] - partition, 0, homeCage),
+  'mei-cage': meiCage,
   'mei-chair': loose(() => plasticChair('#56766c'), 'home-chairs'),
   // Mei's mother with her book, on her chair. She turns to Mei as she comes near.
   'mei-mum': () => {

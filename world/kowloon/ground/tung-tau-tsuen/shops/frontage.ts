@@ -6,10 +6,16 @@ import * as T from 'three'
 import { cageFronts } from '../../../../../components/architecture/cage-balcony'
 import { tier } from '../../../../../engine/quality'
 import { weather } from '../../../../../materials/weathering'
-import { box, glow, light, random, rod, wire } from '../../../../../engine/objects'
+import { box, light, random, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
-import { worn } from '../../../../../materials/surfaces'
+import { canvasMap, worn } from '../../../../../materials/surfaces'
+import { hungTube } from '../../../../../components/household/hung-tube'
+import { shopCounter } from '../../../../../components/retail/shop-counter'
+import { plankShelf } from '../../../../../components/retail/plank-shelf'
+import { shopBackwall, terrazzoFloor } from '../../../../../components/architecture/shop-recess'
+import { tinShed } from '../../../../../components/architecture/tin-shed'
+import { yagiAerial } from '../../../../../components/electrical/yagi-aerial'
 import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
@@ -20,9 +26,34 @@ import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
 
 const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
-const awningSheet = new T.MeshStandardMaterial({
-  vertexColors: true, side: T.DoubleSide, roughness: 0.68, metalness: 0.24,
-})
+let awningFinish: T.MeshStandardMaterial | undefined
+// Rust runs down the sheet from the fixing rows, with soot held at the wall and lip.
+function awningSheet() {
+  return awningFinish ??= new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.68, metalness: 0.24,
+    map: canvasMap(512, 256, c => {
+      const r = random(4471)
+      c.fillStyle = '#e9e6de'
+      c.fillRect(0, 0, 512, 256)
+      for (let i = 0; i < 150; i++) {
+        const x = r() * 512, y = [4, 118, 236][i % 3] + r() * 8, long = 12 + r() * 90, wide = 1 + r() * 5
+        const run = c.createLinearGradient(0, y, 0, y + long)
+        run.addColorStop(0, i % 4 ? '#8a4a22d0' : '#4a2a18e0')
+        run.addColorStop(1, '#8a4a2200')
+        c.fillStyle = run
+        c.fillRect(x, y, wide, long)
+      }
+      for (let i = 0; i < 2600; i++) {
+        c.fillStyle = r() < .6 ? '#2d281e50' : '#ffffff40'
+        c.fillRect(r() * 512, r() * 256, 1 + r() * 3, 1 + r() * 3)
+      }
+      for (const y of [0, 226]) {
+        c.fillStyle = '#2a241a55'
+        c.fillRect(0, y, 512, 30)
+      }
+      c.fillStyle = '#3b332a'
+      for (let x = 8; x < 512; x += 36) for (const y of [8, 122, 240]) c.fillRect(x, y, 5, 5)
+    }) })
+}
 
 // Floors above the ground floor: 10 to 14 storeys in all. No record gives each building, so these are inferred.
 
@@ -33,7 +64,7 @@ export function frontage(g: T.Group) {
   const cement = wallFinish('cement', 61, '#a19b8c')
   const shutter = worn('shutter', 35)
   const metal = aged('#5e5849')
-  const tube = glow('#ffe2ae', 1.0)
+  const renders = wallColors.map((tint, i) => wallFinish(i % 2 ? 'cement' : 'exterior', 80 + i * 7, tint))
   const sign = frontageSigns(g)
   const r = random(212)
   const low = tier === 'low'
@@ -51,8 +82,10 @@ export function frontage(g: T.Group) {
       const closed = !tenant && (i === 1 || i === 3 || i === 8)
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
       if (!closed && !tenant) {
-        about(g, 'road-shop-tube', () => { box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube)
-          for (const dx of [-.92, .28]) rod(g, [x + dx, 2.55, face + .43], [x + dx, 3.39, face + .43], .006, metal) })
+        const batten = hungTube(1.22, .55, 1.01)
+        batten.position.set(x - 0.32, 2.38, face + 0.43)
+        batten.rotation.y = Math.PI / 2
+        g.add(tag(batten, 'road-shop-tube'))
         if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 1.0, 2.1)
         else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
@@ -72,7 +105,9 @@ export function frontage(g: T.Group) {
       for (let level = 0; level < storeys; level++) {
         const y = beam + level * 2.72
         const z = face + (level > 2 ? 0.24 : 0) + 0.06 - (i === 2 || i === 3 ? .34 : 0)
-        about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : wallColors[(i + (level > 7 ? 2 : 0)) % 5]) })
+        about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : renders[(i + (level > 7 ? 2 : 0)) % 5])
+          box(g, [x, y + .04, z - .03], [bayWidth - .03, .12, .066], cement)
+          box(g, [x, y - .032, z - .016], [bayWidth - .05, .024, .034], '#2c2a25') })
         cells.push({ x, y, z, bay: i, level })
       }
       const roof = roofTop(i)
@@ -84,22 +119,19 @@ export function frontage(g: T.Group) {
       for (const s of [-1, 1])
         box(g, [x + s * (bayWidth / 2 - .083), 1.24, 2.23], [.157, 2.494, 4.32], finish)
       box(g, [x, 1.24, 3.92], [bayWidth - .034, 2.5, .24], finish)
-      about(g, 'road-roof-shed', () => { box(g, [x - bayWidth * 0.18, roof + 0.20, face + 0.31],
-        [1.03 + r() * 0.48, 0.4, 1.02], wallColors[i % 5]) })
+      const shed = tinShed(1.03 + r() * 0.48, .9, .95, i + 3)
+      shed.position.set(x - bayWidth * 0.18, roof, face + 0.95)
+      g.add(tag(shed, 'road-roof-shed'))
       if (i % 3 !== 2) {
-        about(g, 'road-roof-aerial', () => { rod(g, [x + 0.48, roof, face + 0.44], [x + 0.48, roof + 1.18, face + 0.44], 0.027, metal)
-        rod(g, [x - 0.13, roof + 1.16, face + 0.44], [x + 1.06, roof + 1.16, face + 0.44], 0.018, metal) })
+        const aerial = yagiAerial(1.6 + (i % 4) * .2, i + 1)
+        aerial.position.set(x + 0.62, roof, face + 0.5)
+        g.add(tag(aerial, 'road-roof-aerial'))
       }
-      about(g, 'road-drainpipe', () => { rod(g, [x + bayWidth * 0.47, 0.14, face - 0.04], [x + bayWidth * 0.47, beam + 4.4, face - 0.04],
-        0.036, metal) })
+      about(g, 'road-drainpipe', () => { downpipe(g, x + bayWidth * 0.47, beam + 4.4, face - 0.042, i) })
       if (bay < 4) {
         // Slung above the fan cage where it stands, so the line does not cross its front.
         const lift = i >= 6 && i <= 8 ? .8 : 0
-        about(g, 'road-front-wires', () => { wire(g, [[x, beam + 1.84 + lift, face - 0.68], [x + side * 1.35, beam + 1.4 + lift, face - 0.90],
-          [x + side * bayWidth, beam + 1.92 + lift, face - 0.60]], 0.018, '#282821')
-          // A bracket carries each end of the line back to the wall.
-          rod(g, [x, beam + 1.84 + lift, face - 0.68], [x, beam + 1.84 + lift, face], 0.014, metal)
-          rod(g, [x + side * bayWidth, beam + 1.92 + lift, face - 0.60], [x + side * bayWidth, beam + 1.92 + lift, face], 0.014, metal) })
+        about(g, 'road-front-wires', () => { frontWires(g, x, side, beam + 1.84 + lift, face, i, metal) })
       }
       for (const part of g.children.slice(bayStart)) part.userData.doc ??= 'road-walled-city-block'
     }
@@ -127,27 +159,26 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   }
   const tenant = businesses.find(b => b.bay === i)
   if (tenant) return openShop(g, x, counters[tenant.id], z)
-  tag(box(g, [x, 1.24, z + (shutter ? 0.105 : 0.91)], [width - 0.06, 2.46, 0.12],
-    shutter ?? '#383a30'), shutter ? 'road-closed-shutter' : 'road-shop-backwall')
-  if (shutter) return
-  about(g, 'road-shop-floor', () => { box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], '#77745b') })
+  if (shutter) tag(box(g, [x, 1.24, z + 0.105], [width - 0.06, 2.46, 0.12], shutter), 'road-closed-shutter')
+  else {
+    const rear = shopBackwall(width - .06, i)
+    rear.position.set(x, 0, z + .85)
+    g.add(tag(rear, 'road-shop-backwall'))
+  }
+  if (shutter) return about(g, 'road-closed-shutter', () => { shutterFittings(g, x, z, width, shutter, i) })
+  about(g, 'road-shop-floor', () => { box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], terrazzoFloor(width - 0.012, z + 0.83, i + 1))
+    box(g, [x, .006, z + .01], [width - .16, .016, .1], aged('#6d6250')) })
   if (i === 5) return dentalWindow(g, x, z)
   if (i % 2 === 0) {
-    about(g, 'road-shop-counter', () => { box(g, [x - 0.51, 0.49, z + 0.30], [1.35, 0.98, 0.59], trim)
-    box(g, [x - 0.51, 1.0, z + 0.30], [1.42, 0.04, 0.66], '#ad9b7a') })
+    const counter = shopCounter(1.35, .56, i + 1)
+    counter.position.set(x - 0.51, 0, z + 0.30)
+    g.add(tag(counter, 'road-shop-counter'))
   }
-  const r = random(551 + i * 29)
-  about(g, 'road-shop-shelves', () => { for (const y of [0.68, 1.16, 1.62]) {
-    box(g, [x + 0.10, y, z + 0.71], [width - 0.52, 0.048, 0.28], trim)
-    for (let j = 0; j < 8; j++) {
-      if (r() < 0.19) continue
-      const h = 0.10 + r() * 0.24
-      const xx = x - 0.99 + j * 0.266
-      const shade = ['#b39a60', '#8d5540', '#6c7a50', '#c6b487'][Math.floor(r() * 4)]
-      if ((j + i) % 3) box(g, [xx, y + 0.026 + h / 2, z + 0.66], [0.12 + r() * 0.1, h, 0.139], shade)
-      else rod(g, [xx, y + 0.025, z + 0.64], [xx, y + 0.025 + h, z + 0.64], 0.07, shade)
-    }
-  } })
+  const run = width - .52
+  const shelves = plankShelf(run, [{ y: .68, kind: 'paper', stack: 2 }, { y: 1.16, kind: 'tins', stack: 2 }, { y: 1.62, kind: i % 3 ? 'boxes' : 'flat', stack: 3 }], .25, i + 1)
+  shelves.position.set(x + 0.10 + run / 2, 0, z + 0.845)
+  shelves.rotation.y = Math.PI
+  g.add(tag(shelves, 'road-shop-shelves'))
 }
 
 function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: number) {
@@ -162,6 +193,8 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
   const positions: number[] = []
   const colors: number[] = []
   const indices: number[] = []
+  const uvs: number[] = []
+  const lip: [number, number, number][] = []
   const pitch = i % 2 ? 0.105 : 0.082
   const steps = Math.round(w / pitch) * 4
   const shade = new T.Color()
@@ -174,6 +207,8 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
     const edge = depth - 0.026 + 0.014 * Math.sin(xx * 6 + i) - r() * 0.018
     const drop = 0.08 + (i % 3) * 0.048 + 0.023 * Math.sin(xx * 4 - i) + r() * 0.013
     positions.push(xx, rib, 0, xx, rib, -edge, xx, rib - drop, -edge + 0.015)
+    uvs.push(xx / 1.6, 1, xx / 1.6, .12, xx / 1.6, 0)
+    if (j % 8 === 0) lip.push([xx, rib - .018, -edge + .05])
     shade.copy(paint).lerp(exposed, panelWear).multiplyScalar(0.91 + r() * 0.13)
     colors.push(shade.r, shade.g, shade.b)
     shade.lerp(exposed, 0.21)
@@ -188,11 +223,24 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
   const sheet = new T.BufferGeometry()
   sheet.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   sheet.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  sheet.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   sheet.setIndex(indices)
   sheet.computeVertexNormals()
-  awning.add(new T.Mesh(sheet, awningSheet))
-  for (const dx of [-w * 0.43, w * 0.43])
-    rod(g, [x + dx, y + 0.14, z + 0.01], [x + dx, y - 0.24, z - depth * 0.92], 0.022, '#665a49')
+  awning.add(new T.Mesh(sheet, awningSheet()))
+  // A welded frame under the sheet: wall angle, front rail, side arms and braced struts.
+  const iron = aged('#665a49')
+  box(awning, [0, .03, -.014], [w + .03, .055, .028], iron)
+  wire(awning, lip, .016, iron)
+  for (const dx of [-w * .46, -w * .16, w * .16, w * .46]) {
+    rod(awning, [dx, -.022, -.02], [dx, -.022, -depth + .09], .014, iron, 8)
+    box(awning, [dx, -.03, -.012], [.06, .09, .018], iron)
+  }
+  const tilt = awning.rotation.x
+  for (const dx of [-w * 0.46, w * 0.46]) {
+    const reach = depth * .82
+    rod(g, [x + dx, y - .34, z - .015], [x + dx, y + Math.sin(tilt) * reach - .03, z - Math.cos(tilt) * reach], .016, iron, 8)
+    box(g, [x + dx, y - .34, z - .012], [.07, .1, .022], iron)
+  }
 }
 
 function hung(g: T.Group, board: T.Group, id: string, x: number, y: number, z: number, yaw: number) {
@@ -261,4 +309,91 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   const group = fronts.build()
   if (!low) weather(group, { grime: .85, wet: .3 })
   g.add(group)
+}
+
+// Rolled steel slats in side guides under a hood, pulled down and padlocked to a floor staple.
+function shutterFittings(g: T.Group, x: number, z: number, w: number, steel: T.Material, i: number) {
+  const iron = aged('#565349'), face = z + .045
+  for (let y = .2; y < 2.3; y += .074) rod(g, [x - w / 2 + .06, y, face + .006], [x + w / 2 - .06, y, face + .006], .019, steel, 8)
+  for (const s of [-1, 1]) {
+    box(g, [x + s * (w / 2 - .045), 1.2, face - .025], [.07, 2.4, .07], iron)
+    for (let y = .25; y < 2.3; y += .5) rod(g, [x + s * (w / 2 - .045), y, face - .06], [x + s * (w / 2 - .045), y, face - .068], .011, iron, 8)
+  }
+  box(g, [x, 2.385, face - .06], [w + .02, .186, .15], iron)
+  rod(g, [x - w / 2, 2.3, face - .1], [x + w / 2, 2.3, face - .1], .028, iron, 10)
+  // The stiff bottom bar with its two lift handles, hasps and padlock.
+  box(g, [x, .12, face - .018], [w - .12, .115, .05], iron)
+  box(g, [x, .03, face - .012], [w - .14, .06, .03], '#22211c')
+  for (const s of [-1, 1]) {
+    wire(g, [[x + s * .5 - .07, .14, face - .045], [x + s * .5 - .05, .14, face - .085], [x + s * .5 + .05, .14, face - .085], [x + s * .5 + .07, .14, face - .045]], .009, iron)
+    box(g, [x + s * (w / 2 - .17), .11, face - .048], [.11, .045, .012], iron)
+  }
+  box(g, [x + w / 2 - .19, .058, face - .07], [.075, .085, .035], '#a8863f')
+  wire(g, [[x + w / 2 - .215, .095, face - .07], [x + w / 2 - .21, .135, face - .065], [x + w / 2 - .17, .135, face - .065], [x + w / 2 - .165, .095, face - .07]], .008, '#8c8a80')
+  // A paper notice pasted on: to let, or closed for the day.
+  const words = i === 1 ? '\u65fa\u92ea\u62db\u79df' : i === 3 ? '\u4f11\u606f\u4e00\u5929' : '\u5167\u9032\u88dd\u4fee'
+  const map = canvasMap(128, 384, c => {
+    const r = random(97 + i)
+    c.fillStyle = i === 1 ? '#b32f22' : '#d8cdac'
+    c.fillRect(0, 0, 128, 384)
+    c.fillStyle = i === 1 ? '#17100a' : '#6e1c12'
+    c.font = 'bold 72px "Noto Serif CJK TC", "Microsoft JhengHei", serif'
+    c.textAlign = 'center'
+    for (let k = 0; k < 4; k++) c.fillText(words[k], 64, 90 + k * 82)
+    for (let k = 0; k < 500; k++) {
+      c.fillStyle = k % 2 ? '#3a2c1822' : '#f4ecd430'
+      c.fillRect(r() * 128, r() * 384, 1 + r() * 9, 1 + r() * 9)
+    }
+    for (let k = 0; k < 4; k++) c.clearRect(k % 2 ? 112 + r() * 8 : 0, k < 2 ? 0 : 364 + r() * 6, 10 + r() * 10, 10 + r() * 14)
+  })
+  const paper = new T.Mesh(new T.PlaneGeometry(.2, .6), new T.MeshLambertMaterial({ map, alphaTest: .5 }))
+  paper.position.set(x - .42 + (i % 3) * .35, 1.45, face - .017)
+  paper.rotation.set(0, Math.PI, (i % 2 ? 1 : -1) * .025)
+  g.add(paper)
+}
+
+// Cast lengths socketed into each other, eared to the wall, from a hopper head down to a shoe over the pavement.
+function downpipe(g: T.Group, x: number, top: number, z: number, i: number) {
+  const iron = aged(['#5e5849', '#52605a', '#6a5446'][i % 3]), dark = aged('#423c32')
+  rod(g, [x, .24, z], [x, top, z], .034, iron, 14)
+  for (let y = .55; y < top - .3; y += 1.22) {
+    rod(g, [x, y, z], [x, y + .12, z], .044, iron, 14)
+    rod(g, [x, y + .11, z], [x, y + .135, z], .049, dark, 14)
+    // Two ears nailed back to the render below each socket.
+    box(g, [x, y + .03, z + .024], [.15, .034, .014], dark)
+    for (const s of [-1, 1]) rod(g, [x + s * .06, y + .03, z + .02], [x + s * .06, y + .03, z + .006], .009, dark, 6)
+  }
+  wire(g, [[x, .26, z], [x, .17, z - .012], [x, .12, z - .07], [x, .1, z - .12]], .033, iron)
+  rod(g, [x, top - .02, z], [x, top + .05, z], .048, iron, 14)
+  box(g, [x, top + .14, z - .012], [.17, .18, .108], iron)
+  box(g, [x, top + .24, z - .014], [.2, .028, .13], dark)
+  // The stain where it has leaked for years.
+  box(g, [x - .006, .07, z + .0405], [.13, .14, .002], '#35342a')
+}
+
+// A tangle of supply and telephone lines from bay to bay, tied to brackets through porcelain bobbins.
+function frontWires(g: T.Group, x: number, side: number, y: number, face: number, i: number, metal: T.Material) {
+  const r = random(1600 + i * 41), far = x + side * bayWidth
+  for (const [n, rise] of [-.09, .03, .13].entries()) {
+    const out = face - .68 + n * .075, sag = .34 + r() * .2, thick = n === 0 ? .016 : .008
+    wire(g, [[x, y + rise, out], [x + side * bayWidth * .25, y + rise - sag * .72, out - .14 - r() * .08], [x + side * bayWidth * .55, y + rise - sag, out - .2],
+      [x + side * bayWidth * .8, y + rise - sag * .6, out - .08], [far, y + rise + .08, out + .08]], thick, n === 2 ? '#3a3a34' : '#1f1f1b')
+  }
+  for (const [at, end] of [[x, y], [far, y + .08]]) {
+    const drop = at === x ? 0 : .08
+    rod(g, [at, end - .09, face - .7 + drop], [at, end - .09, face], .014, metal)
+    rod(g, [at, end - .34, face], [at, end - .09, face - .42 + drop], .01, metal)
+    rod(g, [at, end - .13, face - .605 + drop], [at, end + .17, face - .605 + drop], .012, metal)
+    for (const [n, rise] of [-.09, .03, .13].entries()) {
+      const out = face - .68 + n * .075 + drop
+      rod(g, [at, end + rise - .025, out], [at, end + rise + .025, out], .024, '#d9d5c6', 10)
+    }
+  }
+  // A spare coil left hanging and a taped joint where someone made good.
+  if (i % 3 === 0) for (let k = 0; k < 3; k++) {
+    const coil = new T.Mesh(new T.TorusGeometry(.13 + k * .012, .006, 5, 24), new T.MeshLambertMaterial({ color: '#1f1f1b' }))
+    coil.position.set(x + side * .1, y - .2 - k * .008, face - .66 - k * .014)
+    g.add(coil)
+  }
+  if (i % 4 === 1) rod(g, [x + side * bayWidth * .52, y - .47, face - .87], [x + side * bayWidth * .58, y - .465, face - .87], .03, '#4a3f2c', 8)
 }

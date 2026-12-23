@@ -52,6 +52,42 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     for (const x of [98, 158]) { for (const [dx, dy] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) { c.beginPath(); c.arc(x + dx, 258 + dy, 14, 0, 7); c.fill() } c.fillStyle = '#8b8ea6'; c.beginPath(); c.arc(x, 258, 8, 0, 7); c.fill(); c.fillStyle = '#0d0c14' }
     c.fillStyle = 'rgba(30,28,70,.8)'; c.textAlign = 'center'; c.font = 'bold 62px "KaiTi", "DFKai-SB", serif'; c.fillText(label, 130, 346)
   }))
+  // Posting slots under riveted brass plates with their sprung flaps.
+  const brassed = new T.MeshStandardMaterial({ color: '#9a7d45', roughness: .34, metalness: .75 })
+  const slot = (x: number, y: number, w: number) => {
+    slab(x, y, .0965, w, .032, .005, brassed)
+    slab(x, y + .002, .0995, w - .018, .009, .002, dark)
+    const flap = slab(x, y + .011, .103, w - .014, .013, .003, brassed)
+    flap.rotation.x = -.5
+    for (const s of [-1, 1]) { const rivet = new T.Mesh(new T.SphereGeometry(.0042, 8, 6), bright); rivet.position.set(x + s * (w / 2 - .005), y, .099); o.add(rivet) }
+  }
+  slot(0, .325, .122)
+  slot(.038, -.108, .08)
+  // A letter and a folded bill left half posted.
+  const paper = (c: string) => new T.MeshStandardMaterial({ roughness: .8, map: canvasMap(128, 64, g => {
+    g.fillStyle = c; g.fillRect(0, 0, 128, 64)
+    g.fillStyle = 'rgba(60,40,30,.55)'
+    for (let i = 0; i < 4; i++) g.fillRect(14, 12 + i * 11, 40 + r() * 60, 2)
+    g.fillStyle = '#8a3b30'; g.fillRect(100, 8, 18, 22)
+  }) })
+  slab(-.012, .298, .107, .085, .05, .0015, paper('#d9d2bc')).rotation.set(.28, 0, -.09)
+  slab(.047, -.132, .108, .042, .046, .0015, paper('#b9c4c2')).rotation.set(.3, 0, .14)
+  // Card holder for the tenant's flat number, a keyhole, and the hinges of each door.
+  slab(0, .205, .0965, .09, .048, .004, brassed)
+  const card = new T.Mesh(new T.PlaneGeometry(.076, .036), new T.MeshStandardMaterial({ roughness: .7, map: canvasMap(152, 72, g => {
+    g.fillStyle = '#d5ccae'; g.fillRect(0, 0, 152, 72)
+    g.fillStyle = '#26210f'; g.textAlign = 'center'; g.font = 'bold 40px "KaiTi", "Noto Serif CJK TC", serif'; g.fillText('\u4e8c\u6a13 B', 76, 50)
+  }) }))
+  card.position.set(0, .205, .0992); o.add(card)
+  for (const [x, y] of [[.045, .14], [-.05, -.3]]) {
+    const escutcheon = new T.Mesh(new T.CylinderGeometry(.012, .013, .006, 16).rotateX(Math.PI / 2), brassed)
+    escutcheon.position.set(x, y, .097); o.add(escutcheon)
+    slab(x, y - .002, .1005, .003, .011, .001, dark)
+  }
+  for (const y of [.15, .34, -.13, -.31]) {
+    const knuckle = new T.Mesh(new T.CylinderGeometry(.0055, .0055, .045, 8), bright)
+    knuckle.position.set(-.082, y, .096); o.add(knuckle)
+  }
   // Hasp, chain and padlock.
   slab(-.004, -.07, .1, .05, .03, .012, dark)
   for (let i = 0; i < 9; i++) {

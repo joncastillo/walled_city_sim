@@ -36,7 +36,10 @@ export function vermin(scene: T.Scene, low: boolean) {
   scene.add(tag(roaches.mesh, 'lane-cockroach'), tag(flies.mesh, 'lane-fly'))
   const bugs = Array.from({ length: roaches.mesh.count }, (_, i) => {
     const [x, z] = haunts[i % haunts.length]
-    return { home: new T.Vector3(x, 0, z), at: new T.Vector3(x, 0, z), yaw: r() * 6.3, pace: 0, wait: r() * 3, hidden: 0 }
+    // Those sharing a haunt start apart, not stacked on one another.
+    const spread = i * 2.4, reach = .05 + .05 * Math.floor(i / haunts.length)
+    const start = new T.Vector3(x + Math.cos(spread) * reach, 0, z + Math.sin(spread) * reach)
+    return { home: new T.Vector3(x, 0, z), at: start, yaw: r() * 6.3, pace: 0, wait: r() * 3, hidden: 0 }
   })
   const specks = Array.from({ length: flies.mesh.count }, (_, i) => ({
     spot: food[i % food.length], phase: r() * 60, reach: .12 + r() * .3, rest: r() < .35 }))
@@ -102,11 +105,12 @@ export function vermin(scene: T.Scene, low: boolean) {
     })
     roaches.commit()
     specks.forEach(({ spot, phase, reach, rest }, i) => {
-      // Settled flies shift now and then. The rest circle in uneven loops.
-      const t = rest ? Math.floor(time * .4 + phase) * 1.7 + phase : time * 1.9 + phase
+      // All stay on the wing, in uneven loops. Some idle in tighter, slower ones.
+      const t = time * (rest ? .8 : 1.9) + phase
       const x = Math.sin(t * 1.3) + .5 * Math.sin(t * 2.9 + phase), z = Math.cos(t * 1.1) + .5 * Math.sin(t * 3.7)
-      flies.place(i, at.set(spot[0] + x * reach, spot[1] + (rest ? 0 : .12 + reach * .6 * (1 + Math.sin(t * 2.3))), spot[2] + z * reach),
-        rest ? t : -t * 1.3, true, 0)
+      const wide = rest ? reach * .45 : reach
+      flies.place(i, at.set(spot[0] + x * wide, spot[1] + .1 + wide * .6 * (1 + Math.sin(t * 2.3)), spot[2] + z * wide),
+        -t * 1.3, true, Math.sin(t * 4.1) * .25)
     })
     flies.commit()
   }

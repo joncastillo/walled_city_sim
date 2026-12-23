@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, paint } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { paintedMap } from '../../../materials/painted'
 
 const steel = '#8d8a80', rubber = '#1e1f1d', oil = '#2b2a27'
 
@@ -113,16 +114,11 @@ export function handPump() {
 
 // A spill of grease and oil on the floor.
 export function stain(size: number, y = .004) {
-  const map = canvasMap(64, 64, c => {
-    const g = c.createRadialGradient(32, 32, 2, 32, 32, 30)
-    g.addColorStop(0, '#120f0cd8')
-    g.addColorStop(.6, '#1a1612a0')
-    g.addColorStop(1, '#1a161200')
-    c.fillStyle = g
-    c.fillRect(0, 0, 64, 64)
-  })
-  const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
-  m.rotation.x = -Math.PI / 2
+  // Old oil: splashed, soaked into the floor and still glossy.
+  const map = paintedMap('oilstain', 'color')
+  const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshStandardMaterial({ map, transparent: true,
+    depthWrite: false, roughness: .16, metalness: 0, envMapIntensity: .9 }))
+  m.rotation.set(-Math.PI / 2, 0, size * 37)
   m.position.y = y
   return m
 }

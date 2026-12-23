@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
+import { fuseBox } from '../../electrical/fuse-box'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // A stretch of wall whose pale paint is flaking over dark damp render, between a door post with its latch and a
@@ -99,9 +100,12 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   // Pipes, fuse boxes and the panel at the right.
   bar(.245, .022, .03, -.75, .22, pipe); bar(.29, .012, .02, -.75, .75, dark)
   slab(.36, .34, .012, .12, .3, .024, dark); for (const x of [.33, .36, .39]) bar(x, .004, .03, .2, .48, post)
-  for (const [x, y, w, h] of [[.28, .1, .075, .14], [.36, .08, .07, .13], [.29, -.07, .08, .14], [.38, -.11, .05, .09]]) {
-    slab(x, y, .045, w, h, .07, post); slab(x, y + h / 2 + .01, .05, w + .014, .018, .085, dark); slab(x, y - .02, .083, w * .5, h * .3, .01, pale)
-    bar(x, .004, .06, y - h / 2 - .1 - r() * .16, y - h / 2, dark)
+  // A tarred timber board carries the four boxes.
+  slab(.33, 0, .008, .19, .36, .014, mat('#2e241b', .85))
+  for (const [i, [x, y, w, h]] of [[.28, .1, .075, .14], [.36, .08, .07, .13], [.29, -.07, .08, .14], [.38, -.11, .05, .09]].entries()) {
+    const fuses = fuseBox(w, h, seed + i, i === 2)
+    fuses.position.set(x, y, .05)
+    o.add(fuses)
   }
   slab(.47, 0, .016, .08, 1.5, .032, mat('#8c8a82'))
   // A second window at the head of the right-hand side, and rivets down the panel below.
@@ -112,7 +116,11 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   // Cloth and tins hang from nails beside the boxes, in two dark bunches.
   for (const [cx, cy, n] of [[.4, .28, 9], [.37, -.24, 12]] as const) {
     { for (let i = 0; i < 3; i++) bar(cx - .05 + i * .05, .004, .08, cy - .02, cy + .13, dark) }
-    for (let i = 0; i < n; i++) slab(cx + (r() - .5) * .13, cy - r() * r() * .2, .075 + r() * .02, .025 + r() * .045, .04 + r() * .11, .02, i % 4 ? dark : post)
+    for (let i = 0; i < n; i++) {
+      const x = cx + (r() - .5) * .1, y = cy - r() * r() * .12, z = .08 + r() * .016, wide = .012 + r() * .024, long = .04 + r() * .11
+      const loop = new T.CatmullRomCurve3([[0, .02], [-wide, -long * .5], [-wide * .2, -long], [wide, -long * .6], [wide * .2, .015]].map(([u, v]) => new T.Vector3(x + u, y + v, z + u * .2)))
+      o.add(new T.Mesh(new T.TubeGeometry(loop, 24, .0028 + (i % 3) * .0009, 6), i % 4 ? dark : post))
+    }
   }
   // The vent high in the wall.
   slab(-.3, .57, .004, .26, .24, .008, dark)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -70,6 +71,36 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     m.scale.y = 1 + r() * 3
     o.add(m)
   }
+  // Screwed straps across head, waist and foot hold the facing to the leaf; butt hinges hang it from the jamb.
+  const strap = finish(seed + 7, '#55534b', 256, 32, (c, q) => {
+    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(118,62,26,.55)'; c.fillRect(q() * 256, q() * 32, 2 + q() * 10, 1 + q() * 6) }
+  })
+  const zinc = new T.MeshStandardMaterial({ color: '#a9a89c', roughness: .42, metalness: .75 })
+  const brass = new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .38, metalness: .85 })
+  const part = (w: number, h: number, d: number, x: number, y: number, z: number, m: T.Material) => {
+    const mesh = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * .3), m)
+    mesh.position.set(x, y, z)
+    o.add(mesh)
+  }
+  const screw = (x: number, y: number, z: number) => { rod(o, [x, y, z], [x, y, z + .007], .006, '#8b877a', 8) }
+  for (const y of [.09, 1.02, height - .12]) {
+    part(.205, .065, .016, .19, y, .016, strap)
+    for (let x = .105; x < .29; x += .042) screw(x, y, .022)
+  }
+  for (const y of [.3, 1.18, height - .3]) {
+    part(.05, .11, .008, -.02, y, .02, zinc)
+    rod(o, [.008, y - .065, .03], [.008, y + .065, .03], .011, '#6d6a60', 10)
+    for (const dy of [-.035, 0, .035]) screw(-.028, y + dy, .023)
+  }
+  // Hasp, staple and padlock at the free edge, with a turned pull below them.
+  part(.085, .03, .008, .268, 1.14, .024, zinc)
+  for (const x of [.238, .262]) screw(x, 1.14, .028)
+  const shackle = new T.Mesh(new T.TorusGeometry(.017, .0045, 8, 16), zinc)
+  shackle.position.set(.296, 1.128, .032)
+  o.add(shackle)
+  part(.042, .048, .022, .296, 1.092, .036, brass)
+  for (const y of [.93, 1.01]) rod(o, [.265, y, .012], [.265, y, .046], .006, '#77746a', 8)
+  rod(o, [.265, .915, .046], [.265, 1.025, .046], .009, '#8b877a', 10)
   // The frame has settled out of true.
   for (const part of o.children) part.position.x += (part.position.y - height / 2) * -.012
   for (const part of o.children) part.rotation.z += .012
