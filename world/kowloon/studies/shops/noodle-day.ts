@@ -378,9 +378,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', small.clone().setY(1.02), during(t, 32.6, 39.6))
     gaze('maker', small, .7 * during(t, 9.6, 12))
     // As the child peeks, he looks round over his shoulder and nods.
-    gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5))
-    people.maker.who.bones.torso.rotation.y += -.45 * during(t, 13.4, 15.6, .6)
-    people.maker.who.bones.head.rotation.x -= .22 * during(t, 14.4, 14.9, .25)
+    gaze('maker', small.clone().setY(.95), .75 * during(t, 13.5, 15.5, .5) + .6 * during(t, 17.1, 18.5, .4))
+    people.maker.who.bones.torso.rotation.y += -.45 * during(t, 13.4, 15.6, .6) - .28 * during(t, 17, 18.6, .5)
+    people.maker.who.bones.head.rotation.x -= .22 * (during(t, 14.4, 14.9, .25) + during(t, 17.7, 18.2, .25))
     crew.updateMatrixWorld(true)
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
