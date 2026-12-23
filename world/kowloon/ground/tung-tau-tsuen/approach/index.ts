@@ -196,8 +196,8 @@ export function approach(shell: T.Group) {
       g.add(tag(board, 'road-notice-board'))
       // The wire cage trap the warning is about, left on the floor under it.
       const trap = ratTrap()
-      trap.position.set(noticeAt.x - .13, 0, noticeAt.z)
-      trap.rotation.y = Math.PI / 2 + .12
+      trap.position.set(noticeAt.x, 0, noticeAt.z + .11)
+      trap.rotation.y = .14
       g.add(tag(trap, 'road-rat-warning'))
     }
     for (const part of g.children.slice(first)) part.userData.doc ??= 'road-passage-walls'
