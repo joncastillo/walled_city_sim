@@ -35,6 +35,16 @@ export function keungStock() {
     stock.add(half)
   }
   box(stock, [5.13, 2.15, .92], [.012, .012, 1.68], '#8b7c5e')
+  // Strings of dried sausage hang from the same cord at both jambs.
+  const meat = [new T.MeshStandardMaterial({ color: '#6e2a1e', roughness: .35 }), new T.MeshStandardMaterial({ color: '#4a1d16', roughness: .4 })]
+  for (const [at, n] of [[.2, 7], [1.64, 6]]) for (let k = 0; k < n; k++) {
+    const z = at + (k - n / 2) * .028, long = .24 + (k * 5 % 3) * .025, x = 5.075 - (k % 2) * .022
+    box(stock, [x, 2.085, z], [.004, .13, .004], '#b5a272')
+    const link = new T.Mesh(new T.CapsuleGeometry(.012, long, 3, 8), meat[(k * 3) % 2])
+    link.position.set(x, 2.02 - long / 2, z)
+    link.rotation.x = ((k * 7 % 5) - 2) * .025
+    stock.add(link)
+  }
   return stock
 }
 
