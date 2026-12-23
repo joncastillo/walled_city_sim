@@ -1,5 +1,6 @@
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { coupling, flange, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
 import { junctionBox } from '../../../../components/electrical/junction-box'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -41,6 +42,11 @@ export function pipeReturns(g:T.Group,i:number) {
     rod(g,[-.768,height-.042,at],[-.768,height+.042,at],.047,collar,12)
     rod(g,[-.875,height,at],[-.904,height,at],.051,collar,12)
   }
+  // A stopcock at the foot, flanged joints between lengths and saddles at each stay.
+  stopcock(g, [-.768, 3.82, at], 'y', .036, -Math.PI / 2 - .4)
+  for (const height of [4.3, 5.35, 7.5]) flange(g, [-.768, height, at], 'y', .036)
+  for (const height of [3.73, 6.45, 8.94]) saddle(g, [-.768, height, at], 'y', .036, Math.PI)
+  for (const height of [4.85, 8.1]) coupling(g, [-.768, height, at], 'y', .036)
   for (const part of g.children.slice(lift)) tag(part, 'lane-lift-line')
 }
 
