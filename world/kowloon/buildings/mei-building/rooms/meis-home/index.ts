@@ -40,7 +40,7 @@ export const meisHome: Fitting = {
     ['studydesk', 1.17, 4.86, 's', 0.66, 0.42],
     ['cage', 1.8, 1.2, 'n', 0, 0, .317],
     ['mei-washing', 1, 1.45, 'n', 0, 0],
-    ['mei-washing', 1, 3.55, 'n', 0, 0],
+    ['mei-washing2', 1, 3.55, 'n', 0, 0],
     ['wallbits', 2, 5.08, 's', 0, 0, 0, 'clinicBits'],
     ['mei-crowd22rail', 0, 3.95, 'w', 0, 0],
     ['mei-crowd8', 1.8, -2.12, 'n', 0, 0],
