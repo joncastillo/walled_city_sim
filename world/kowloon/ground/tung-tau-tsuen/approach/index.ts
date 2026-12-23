@@ -151,11 +151,22 @@ export function approach(shell: T.Group) {
         c.fillText('TUNG TAU TSUEN ROAD', 436, 150)
         c.font = 'bold 120px Arial'
         c.fillText('\u2191', 63, 126)
+        weatherPlate(c, 768, 180)
       })
-      const sign = new T.Mesh(new T.PlaneGeometry(1.57, 0.367), new T.MeshBasicMaterial({ map: lettering }))
+      const sign = new T.Mesh(new T.PlaneGeometry(1.57, 0.367),
+        new T.MeshStandardMaterial({ map: lettering, emissiveMap: lettering, emissive: '#6a6a6a', roughness: .28, metalness: .1 }))
       sign.position.set(0, 2.733, 0.059)
       g.add(tag(sign, 'road-sign-tung-tau-tsuen-road'))
       tag(box(g, [0, 2.733, 0.028], [1.605, 0.397, 0.052], steel), 'road-sign-tung-tau-tsuen-road')
+      // A rolled rim, four coach screws and the two straps it hangs by.
+      about(g, 'road-sign-tung-tau-tsuen-road', () => {
+        for (const e of [-1, 1]) {
+          box(g, [0, 2.733 + e * .19, .063], [1.62, .016, .016], rust)
+          box(g, [e * .797, 2.733, .063], [.016, .366, .016], rust)
+          for (const f of [-1, 1]) rod(g, [e * .745, 2.733 + f * .14, .058], [e * .745, 2.733 + f * .14, .074], .015, rust, 8)
+          box(g, [e * .6, 2.98, .03], [.04, .12, .012], rust)
+        }
+      })
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)
       // The board is a backing, two sheets (the warning above the trespass notice) and four screws.
@@ -165,5 +176,32 @@ export function approach(shell: T.Group) {
       g.add(tag(board, 'road-notice-board'))
     }
     for (const part of g.children.slice(first)) part.userData.doc ??= 'road-passage-walls'
+  }
+}
+
+// Chips, rust and grime on the enamel street plate.
+function weatherPlate(c: CanvasRenderingContext2D, w: number, h: number) {
+  const r = random(1989)
+  for (let i = 0; i < 60; i++) {
+    const x = r() * w, y = r() * h, reach = 6 + r() * r() * 80
+    const stain = c.createRadialGradient(x, y, 0, x, y, reach)
+    stain.addColorStop(0, '#20180c40')
+    stain.addColorStop(1, '#20180c00')
+    c.fillStyle = stain
+    c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+  }
+  for (let i = 0; i < 46; i++) {
+    const x = i < 30 && r() < .5 ? (r() < .5 ? r() * 14 : w - r() * 14) : r() * w, y = i < 30 ? (r() < .5 ? r() * 12 : h - r() * 12) : r() * h
+    const size = 1 + r() ** 3 * 9
+    c.fillStyle = '#8a481ccc'
+    c.beginPath()
+    c.ellipse(x, y, size * 1.7, size * 1.3, r() * 3, 0, 6.3)
+    c.fill()
+    c.fillStyle = '#1c130c'
+    c.beginPath()
+    c.ellipse(x, y, size, size * .7, r() * 3, 0, 6.3)
+    c.fill()
+    c.fillStyle = '#7a3c1650'
+    c.fillRect(x - 1, y, 2, 10 + r() * 40)
   }
 }
