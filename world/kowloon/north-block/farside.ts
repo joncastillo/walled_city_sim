@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
+import { estate, road } from './road-plan'
 
 // The far side of Tung Tau Tsuen Road: Tung Tau Estate, Housing Authority slab blocks rebuilt through the 1980s, set back
 // behind a fence and trees. The clinics and their signs were on the walled city's side, not here. Which blocks faced the
@@ -160,13 +161,13 @@ function crown() {
 export function farSide(scene: T.Scene) {
   const root = new T.Group(), r = random(1982)
   root.name = 'far-side'
-  const front = -38
+  const front = road.estateFront
   const trim: T.BufferGeometry[] = []
   const facade: T.BufferGeometry[][] = [[], [], []], ends: T.BufferGeometry[] = [], back: T.BufferGeometry[] = []
-  // Mei Tung Estate as in the 1989 aerial: one long, continuous slab of about nine storeys with a flat roof, in three
-  // lengths that step a little, cream washed. Nothing stands west of it: that end is Carpenter Road.
+  // Mei Tung House as in the 1989 aerial: one long slab with a flat roof in three lengths that step up to the east,
+  // cream washed, a dark stair core at each joint. It stands 5.9 m behind the far kerb (road-plan.ts).
   let i = 0
-  for (const [x0, x1, floors, back0] of [[-40, 4, 9, 0], [4, 52, 9, 2.2], [52, 100, 8, 0]] as const) {
+  for (const [x0, x1, floors, back0] of estate) {
     const top = 3 + floors * 2.75, z = front - back0
     facade[i % 3].push(slab(x0, x1, 3, top, z - 11, z, 12.8, 11))
     // The ground floor stands well back behind its columns, under a projecting slab (U23-03).
@@ -183,8 +184,10 @@ export function farSide(scene: T.Scene) {
     trim.push(slab(x0, x1, top, top + .7, z - .25, z, 6.4, 6))
     i++
   }
+  // The stair cores between the lengths: darker, windowless and a little proud of the roof line.
+  estate.slice(1).forEach(([x0, , floors], k) => ends.push(slab(estate[k][1], x0, 0, 3 + floors * 2.75 + 1.4, front - 9, front - 1.2, 6.4, 6)))
   // Tung Tau Estate's taller towers behind, toward the east end.
-  for (let bx = 24; bx < 110; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 40 + r() * 8, -92, -80, 6.4, 5.5))
+  for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
 
   const colours = ['#d3c4a2', '#d8cbab', '#cdbd9a']
   const mats = colours.map((w, k) => {
@@ -197,12 +200,10 @@ export function farSide(scene: T.Scene) {
   root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#b3a88e' })))
   root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#c9b49c') })))
 
-  // Road surface past the existing plane (it stops at z -16.4), a far pavement, a railing and a row of street trees.
-  const ground = new T.Mesh(new T.PlaneGeometry(300, 14), new T.MeshLambertMaterial({ color: '#3d3d3b' }))
-  ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.04, -23.4)
-  root.add(ground)
-  const pave = new T.Mesh(new T.BoxGeometry(300, .14, 9), new T.MeshLambertMaterial({ color: '#77746c' }))
-  pave.position.set(0, .02, -33.8)
+  // The far pavement from the kerb to under the block, a kerb railing (U24) and a few street trees.
+  const deep = 14, rail = road.farKerb - .3
+  const pave = new T.Mesh(new T.BoxGeometry(300, .14, deep), new T.MeshLambertMaterial({ color: '#77746c' }))
+  pave.position.set(0, .02, road.farKerb - deep / 2)
   root.add(pave)
   const iron = new T.MeshLambertMaterial({ color: '#3d4a42' }), d = new T.Object3D()
   const many = (geo: T.BufferGeometry, m: T.Material, at: [number, number, number, number][]) => {
@@ -210,24 +211,13 @@ export function farSide(scene: T.Scene) {
     at.forEach(([px, py, pz, scale], k) => { d.position.set(px, py, pz); d.scale.setScalar(scale); d.updateMatrix(); mesh.setMatrixAt(k, d.matrix) })
     root.add(mesh)
   }
-  many(new T.BoxGeometry(.06, 1, .06), iron, Array.from({ length: 200 }, (_, k) => [-100 + k, .55, -31, 1]))
-  for (const y of [.55, 1.05]) { const rail = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); rail.position.set(0, y, -31); root.add(rail) }
-  const trees = Array.from({ length: low ? 10 : 22 }, (_, k) => [-95 + k * (low ? 19 : 8.6) + r() * 3, -33 - r() * 2, .8 + r() * .6])
+  many(new T.BoxGeometry(.06, 1, .06), iron, Array.from({ length: 200 }, (_, k) => [-100 + k, .55, rail, 1]))
+  for (const y of [.55, 1.05]) { const bar = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); bar.position.set(0, y, rail); root.add(bar) }
+  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-95 + k * (low ? 34 : 18) + r() * 5, front + 2.6 + r() * .8, .6 + r() * .4])
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
   many(crown(), new T.MeshLambertMaterial({ map: leaves(), alphaTest: .5, side: T.DoubleSide, emissive: '#1a2614' }), trees.map(([px, pz, s]) => [px, 3.6 + s * .5, pz, s]))
-  // Small park shelters under the trees: four posts and a shallow tiled roof with a bench (U29-03).
-  const posts: [number, number, number, number][] = [], roofs: [number, number, number, number][] = [], seats: [number, number, number, number][] = []
-  for (const px of low ? [-20, 34] : [-58, -20, 9, 34, 61]) {
-    for (const dx of [-1.1, 1.1]) for (const dz of [-.8, .8]) posts.push([px + dx, 1.3, -35.6 + dz, 1])
-    roofs.push([px, 2.75, -35.6, 1])
-    seats.push([px, .55, -35.9, 1])
-  }
-  many(new T.BoxGeometry(.1, 2.6, .1), iron, posts)
-  many(new T.ConeGeometry(2, .65, 4).rotateY(Math.PI / 4), new T.MeshLambertMaterial({ color: '#4f7a68', flatShading: true }), roofs)
-  many(new T.BoxGeometry(1.7, .09, .4), new T.MeshLambertMaterial({ color: '#8a6a48' }), seats)
-  many(new T.BoxGeometry(.08, .52, .34), iron, seats.flatMap(([px, , pz]) => [-.7, .7].map((dx): [number, number, number, number] => [px + dx, .26, pz, 1])))
   // The estate's yellow globe lamps along its pavement (U06).
-  const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, -30.2, 1])
+  const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, front + 1.1, 1])
   many(new T.CylinderGeometry(.06, .08, 3.6, 6).translate(0, 1.8, 0), new T.MeshLambertMaterial({ color: '#1d1f1d' }), lamps)
   many(new T.SphereGeometry(.3, 12, 8).translate(0, 3.85, 0), new T.MeshLambertMaterial({ color: '#e8a618', emissive: '#e8a618', emissiveIntensity: .55 }), lamps)
   // The hills north of the town, behind the estate in the aerial photographs (P20). Hazed by hand, since at this range

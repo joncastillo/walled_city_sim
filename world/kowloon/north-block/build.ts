@@ -36,6 +36,7 @@ import { openShop } from '../shops/shared/open-shop'
 import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
 import { bayRoom } from './road-grime'
+import { road } from './road-plan'
 import { foldGate } from '../ground/kwong-ming/fold-gate'
 import { conditionFor } from '../condition'
 import { windowAircons } from '../../../components/household/window-aircon'
@@ -730,7 +731,7 @@ export function northBlock(fittings: Promise<void>[]) {
   const asphalt = paintedAsphalt(), slabs = paintedPaving()
   asphalt.color.set('#8a8a86')
   slabs.color.set('#8b877f')
-  box(root, [0, -.11, -9.4], [300, .14, 14], asphalt)
+  box(root, [0, -.11, (road.kerb + road.farKerb) / 2 + .1], [300, .14, road.kerb - road.farKerb + .2], asphalt)
   box(root, [0, .02, -.7], [300, .14, 3.8], slabs)
   return root
 }
