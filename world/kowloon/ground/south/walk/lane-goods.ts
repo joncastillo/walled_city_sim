@@ -210,6 +210,14 @@ export function carrierBags() {
   cloth(sackShape(.58, .19, .28, 77), new T.MeshStandardMaterial({ map: paintedMap('stripecloth', 'color'), roughness: .9 }), -.16, 1.96, .17, -.07)
   box(g, [.13, 1.96, .06], [.13, .16, .03], '#8a6a34')
   said('shop-cloth-bundle')
+  // A feather duster hangs by its loop from the shelf rail.
+  rod(g, [-.27, 1.8, .3], [-.29, 1.5, .31], .009, '#8a6a34', 8)
+  const feather = new T.MeshStandardMaterial({ color: '#5a3a22', roughness: .95 }), tip = new T.MeshStandardMaterial({ color: '#a87a3c', roughness: .95 })
+  for (let k = 0; k < 46; k++) {
+    const a = k * 2.4, down = (k % 9) / 9, m = mesh(g, new T.ConeGeometry(.012, .13, 4), k % 4 ? feather : tip, -.29 + Math.cos(a) * (.012 + down * .035), 1.47 - down * .1, .31 + Math.sin(a) * (.012 + down * .035))
+    m.rotation.set(Math.sin(a) * .42, 0, Math.PI - Math.cos(a) * .42)
+  }
+  said('shop-bag-shelf')
   // What is crammed on the shelves behind the hung bags.
   const soft = (w: number, h: number, color: string, x: number, y: number, z: number, seed: number) =>
     cloth(sackShape(w, h, .16, seed), new T.MeshStandardMaterial({ color, roughness: .6, bumpMap: creases, bumpScale: 4 }), x, y, z, (seed % 5 - 2) * .06)
