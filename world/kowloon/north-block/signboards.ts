@@ -1,3 +1,4 @@
+import { wearBoard } from './sign-wear'
 import { describe } from '../../../engine/entities'
 import { textureURL } from '../../../engine/quality'
 import * as T from 'three'
@@ -162,6 +163,7 @@ export function painted(map: T.CanvasTexture, name: string) {
   art.onload = () => {
     const canvas = map.image as HTMLCanvasElement
     canvas.getContext('2d')!.drawImage(art, 0, 0, canvas.width, canvas.height)
+    wearBoard(canvas, name)
     map.needsUpdate = true
   }
   art.src = textureURL(name + '.webp', '/signs/' + name + '.webp')
