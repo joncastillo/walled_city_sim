@@ -177,3 +177,4 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-ceilfan | 82.0% | pitched, cambered, drooping blades with fly dirt and lint; yellowed, freckled paint; DB record pending |
 | b1-3f-sewing-ceiling | 82.0% | flaked limewash, leak rings, soot over lamps, spalled beams with rusted bars, surface conduit with junction boxes and saddles; DB record pending |
 | b1-3f-sewing-clothrail | 80.0% | seven deeper garments turned to the room (far rail mirrored), turned stitched hems, name tickets; DB record pending |
+| b1-3f-sewing-cupboard | 84.0% | cornice, dentils, scalloped apron and shelf paper, clear panes with one cracked and gummed, key, painted china, worn shellac; storage pieces split into their own module; DB record pending |

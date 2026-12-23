@@ -38,10 +38,21 @@ const fanPaint = `
   wearRough = .5 + .4 * wFbm(wearAt * 14.);
 `
 
+// Old shellac: worn through to pale wood on the edges people catch, darkened and tacky lower down, fly-specked.
+const shellac = `
+  float worn = smoothstep(.6, .7, wFbm(wearAt * vec3(11., 26., 11.) + 7.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 2.1 + vec3(.025, .012, .003), worn * .65);
+  diffuseColor.rgb *= 1. - .45 * smoothstep(.45, .7, wFbm(wearAt * 7. + 19.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.28, .24, .18), smoothstep(.72, .76, wFbm(wearAt * 61.)) * .5);
+  wearRough = mix(.38, .85, max(worn, smoothstep(.4, .65, wFbm(wearAt * 13.))));
+  wearBump = .0005 * wNoise(wearAt * vec3(30., 400., 30.));
+`
+
 type Layer = [name: RegExp, key: string, glsl: string]
 const layers: Record<string, Layer[]> = {
   'sw-awning': [[/sw-(awning|khaki|cotton-binding)/, 'canvas', canvas]],
   'sw-ceilfan': [[/sw-paint-(fan|blade)/, 'fan', fanPaint]],
+  'sw-cupboard': [[/sw-wood-/, 'shellac', shellac]],
   'sw-cartons': [[/sw-cardboard/, 'board', board]],
 }
 
