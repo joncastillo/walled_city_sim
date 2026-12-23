@@ -1,3 +1,4 @@
+import { about } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, bend, drum, type Shop } from './kit'
 import { wares, tinStack, cartons, bottle, board, preserveJar } from './wares'
@@ -208,10 +209,10 @@ export function tobacco(): Shop {
   box(g, [.33, .774, -.49], [1.02, .014, .02], bright)
   place(g, art('mountain-cream', .4, .08), .14, .69, -.508)
   // The two preserve jars are old brown plastic, much darker than new glass.
-  preserveJar(g, .33, .77, -.7, .15, .265, '話梅', 71, .06)
+  about(g, 'shop-jar-plum', () => preserveJar(g, .33, .77, -.7, .15, .265, '話梅', 71, .06))
   // The counter's worn steel nosing runs under the jars.
   box(g, [.43, .764, -.6], [.46, .016, .02], new T.MeshStandardMaterial({ color: '#8c9094', metalness: .75, roughness: .32 })).rotation.z = -.02
-  preserveJar(g, .515, .77, -.69, .145, .245, '陳皮', 72, -.1)
+  about(g, 'shop-jar-peel', () => preserveJar(g, .515, .77, -.69, .145, .245, '陳皮', 72, -.1))
   const mug = new T.MeshStandardMaterial({ color: '#2f9aa8', roughness: .35 })
   rod(g, [.655, .77, -.6], [.655, .855, -.6], .038, mug, 18)
   place(g, new T.Mesh(new T.TorusGeometry(.021, .007, 8, 16), mug), .614, .815, -.592)

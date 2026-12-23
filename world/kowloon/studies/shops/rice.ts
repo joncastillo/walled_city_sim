@@ -1,4 +1,5 @@
 import { T, box, rod, plaster, tube, place, label, glassCase, random, glow, light, wire, drum, type Shop } from './kit'
+import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { concreteFloor } from '../../../../materials/concrete'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
@@ -127,10 +128,10 @@ function passage(g: T.Group, back: number) {
     c.fillRect(0, 0, 128, 256)
     c.fillStyle = '#2a241c'
     c.font = '34px "DFKai-SB", "KaiTi", serif'
-    for (let i = 0; i < 6; i++) c.fillText(String.fromCharCode(0x4e00 + Math.floor(s() * 400)), 30 + (i % 2) * 40, 50 + Math.floor(i / 2) * 52)
+    for (let i = 0; i < 6; i++) c.fillText('貨真價實公道'[i], 30 + (i % 2) * 40, 50 + Math.floor(i / 2) * 52)
     for (let i = 0; i < 900; i++) { c.fillStyle = s() < .5 ? '#3a2e1e22' : '#e8e0c81c'; c.fillRect(s() * 128, s() * 256, 2 + s() * 9, 2 + s() * 6) }
   }) })
-  for (const [z, y, seed] of [[back - .2, 1.36, 41], [back - .86, 1.2, 43], [back - 1.3, 1.42, 47]]) place(g, new T.Mesh(new T.PlaneGeometry(.14, .28), scrawl(seed)), -.045, y, z, -Math.PI / 2)
+  for (const [z, y, seed] of [[back - .2, 1.36, 41], [back - .86, 1.2, 43], [back - 1.3, 1.42, 47]]) tag(place(g, new T.Mesh(new T.PlaneGeometry(.14, .28), scrawl(seed)), -.045, y, z, -Math.PI / 2), 'shop-rice-sign')
   for (const [y, z] of [[.55, -.3], [.3, -.9]]) rod(g, [-.93, y, back + z], [-.93, y + .9, back + z - .5], .022, '#2a271f', 8)
   for (let i = 0; i < 4; i++) rod(g, [-.93, 1.2 + i * .06, back], [-.93, 1.5 + i * .07, end], .008, '#24221c', 5)
   // Paint lost in patches, a sleeve of pipes, a meter box and water lying on the floor.
@@ -411,7 +412,7 @@ export function riceStore(): Shop {
   // Loose cartons and tins crowding the back of the counter.
   for (let i = 0; i < 6; i++) cartons(g, [wares.soap, wares.milk, wares.candy, wares.sardine][i % 4], .7 + (i % 3) * .31, .86 + Math.floor(i / 3) * .14, -1.66, 2, 2, [.12, .065, .1], 120 + i)
   // A framed calendar card hung in front of the goods, and the rail it hangs from.
-  const card = place(g, new T.Group(), 1.02, 1.9, -.8, -.08)
+  const card = tag(place(g, new T.Group(), 1.02, 1.9, -.8, -.08), 'shop-rice-blessing')
   box(card, [0, 0, 0], [.2, .26, .014], '#1d1a14')
   place(card, new T.Mesh(new T.PlaneGeometry(.17, .23), print(wares.sardine)), 0, 0, .008).material = new T.MeshStandardMaterial({ roughness: .6, map: canvasMap(128, 176, c => {
     const s = random(2231)

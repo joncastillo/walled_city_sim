@@ -5,6 +5,7 @@ import { wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/surfaces'
 import { waterRuns } from './end-runs'
 import { couplingAt } from '../../../../components/plumbing/pipe'
+import { dripEdge } from './wiring'
 
 export function leaks(scene: T.Scene) {
   const r = random(730)
@@ -21,8 +22,8 @@ export function leaks(scene: T.Scene) {
   })
   const damp = new T.MeshBasicMaterial({ map: stain, color:0, fog:false, opacity:.38, transparent: true, depthWrite: false })
   const updates: Array<(dt: number, rain: number) => void> = []
-  function source(x: number, y: number, z: number, interval: number, wall = false) {
-    const drop = new T.Mesh(bead, glass)
+  function source(x: number, y: number, z: number, interval: number, wall = false, heavy?: T.MeshBasicMaterial) {
+    const drop = new T.Mesh(bead, heavy ?? glass)
     const ripple = new T.Mesh(
       ring,
       new T.MeshBasicMaterial({
@@ -36,7 +37,10 @@ export function leaks(scene: T.Scene) {
     ripple.rotation.x = puddle.rotation.x = -Math.PI / 2
     ripple.position.set(x, 0.01, z)
     puddle.position.set(x, 0.007, z)
-    scene.add(tag(drop, 'lane-drip'), tag(ripple, 'lane-drip'), tag(puddle, 'lane-damp-patch'))
+    scene.add(tag(drop, 'lane-drip'), tag(ripple, 'lane-drip'))
+    // Run-off shares one long patch; a patch for each drop would pile up black.
+    if (heavy) drop.scale.x = drop.scale.z = .5
+    else scene.add(tag(puddle, 'lane-damp-patch'))
     let age = -interval * r()
     const fall = Math.sqrt((2 * y) / 9.81)
     updates.push((dt, rain) => {
@@ -49,9 +53,9 @@ export function leaks(scene: T.Scene) {
       age += dt
       const impact = age - fall
       if (impact > 0.38) age = (-interval * (0.46 + r())) / (wall ? 1 + rain * 3 : 1)
-      drop.visible = age > -0.32 && age < fall
+      drop.visible = age > (heavy ? -0.06 : -0.32) && age < fall
       drop.position.set(x, y - 4.905 * Math.max(0, age) ** 2, z)
-      drop.scale.y = age < 0 ? Math.max(0.1, 1 + age * 3) : 1.15 + age * 4
+      drop.scale.y = age < 0 ? Math.max(0.1, 1 + age * 3) : (1.15 + age * 4) * (heavy ? 2.6 : 1)
       ripple.visible = impact >= 0
       ripple.scale.setScalar(0.01 + Math.max(0, impact) * (wall ? 0.22 : 0.45))
       ripple.material.opacity = Math.max(0, .21 - impact * .56)
@@ -80,9 +84,21 @@ export function leaks(scene: T.Scene) {
     source(side * 1.428, 1.68, z, 16, true)
   }
   seep(1, -1.32)
+  // Heavy run-off along one side of the cable sheet: many quick drops, one long wet patch under them.
+  const runoff = glass.clone()
+  runoff.opacity = .34
+  dripEdge.forEach(([x, y, z]) => { for (const along of [-.04, .05]) source(x, y - .015, z + along, .1 + r() * .25, false, runoff) })
+  if (dripEdge.length) {
+    const [first, last] = [dripEdge[0], dripEdge[dripEdge.length - 1]]
+    const wet = new T.Mesh(new T.PlaneGeometry(.5, Math.abs(last[2] - first[2]) + .4), damp)
+    wet.rotation.x = -Math.PI / 2
+    wet.position.set((first[0] + last[0]) / 2, .008, (first[2] + last[2]) / 2)
+    scene.add(tag(wet, 'lane-damp-patch'))
+  }
   const tint = glass.color.clone()
   return (dt: number, rain: number) => {
     glass.color.copy(tint).multiplyScalar(Math.min(.25, .06 + rainLight.value))
+    runoff.color.copy(tint).multiplyScalar(Math.min(.4, .14 + rainLight.value))
     updates.forEach((update) => update(dt, rain))
   }
 }

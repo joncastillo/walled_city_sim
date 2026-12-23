@@ -105,7 +105,14 @@
     "tl": "Trabaho ko ang pumunit ng lumang pahina. Hindi ko nalilimutan.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The calendar says September, and Monday.",
+   "yue": "月曆寫住九月、星期一。",
+   "tl": "Nakasulat sa kalendaryo: Setyembre, at Lunes.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "washroom-basin",
