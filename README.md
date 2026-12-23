@@ -191,11 +191,3 @@ and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 [Daily Progress](docs/PROGRESS_how_to_report.txt) shows each day's tasks,
 blockers and reference images. [Port the template](docs/PORTING_guide_for_creating_similar_projects.txt)
 to reuse it in another scene.
-
-Use [batch capture](docs/CAPTURE_how_to_run.txt) for static studies.
-Save a camera once and send the checker just the reference and game crop.
-Unchanged frames can be reused without opening Chrome. See
-[scoring and completion](docs/SCORING_how_to_review.txt) for the retry rule.
-
-[Coordinate all stages](ai_automation/WORKFLOW.md) or
-[port the workflow to another project](docs/PORTING_guide_for_creating_similar_projects.txt).
