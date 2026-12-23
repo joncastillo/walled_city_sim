@@ -16,6 +16,11 @@ export function paintGeometry(g: T.BufferGeometry, color: string, x: number, y: 
     const shade = .72 + .28 * Math.sqrt(Math.max(0, (at.getY(i) - min.y) / rise))
     for (let k = 0; k < 3; k++) colors[i * 3 + k] = Math.round(rgb[k] * shade)
   }
+  // Uneven weathering: patches of darker grime and rust tinge vary along each fitting.
+  for (let i = 0; i < at.count; i++) {
+    const n = Math.sin(at.getX(i) * 7.3 + at.getZ(i) * 5.1) * Math.sin(at.getY(i) * 3.9 + at.getX(i) * 2.2)
+    if (n > .25) for (let k = 0; k < 3; k++) colors[i * 3 + k] = Math.round(colors[i * 3 + k] * (1 - (n - .25) * [.22, .36, .48][k]))
+  }
   return g
 }
 

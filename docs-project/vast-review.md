@@ -195,3 +195,4 @@ No database login: every line below still needs its score, note and image record
 | nb-lorry | 81.0% | spare wheel under the bed, exhaust pipe, strapped jerrycan |
 | nb-market-stalls | 77.0% | hanging steelyard scale with pan and weight on each stall |
 | nb-noodle-factory | 73.0% | trays of noodle nests stacked on the front counter |
+| nb-painted-facades | 60.0% | rusty grime patches vary the painted fittings; hard to see from the far view |
