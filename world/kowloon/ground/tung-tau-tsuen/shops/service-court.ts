@@ -36,15 +36,15 @@ export function serviceCourt(g:T.Group) {
         box(g,[x+.69*j,y,z+.09],[.65,1.4,.07],r()<.23?'#795e42':'#39403b')
       box(g,[x,y-.77,z+.11],[2.29,.083,.38],cement)
     }
-    rod(g,[x-1.36,.01,z+.23],[x-1.36,levels*2.72+2.56,z+.23],.071,iron)
+    rod(g,[x-1.36,.01,z+.08],[x-1.36,levels*2.72+2.56,z+.08],.071,iron)
   } })
   about(g, 'road-court-sheds', () => { for(const [x,z,w,d,h] of [[-28.88,7,1.49,12,3.32],[-26.85,17,4.1,7.23,6.63],
     [-17.54,12.02,6.13,9,7.14],[-16.31,21.09,9.31,8.9,11.24],[-24.2,23.85,6.22,4.15,5.57]]) {
     box(g,[x,h/2,z],[w,h,d],cement)
-    const cover=box(g,[x,h+.29,z],[w+.21,.052,d+.21],r()<.48?tin:iron)
+    const cover=box(g,[x,h+.03,z],[w+.21,.052,d+.21],r()<.48?tin:iron)
     cover.rotation.x=.038
     for(let j=0;j<w/.21;j++)
-      box(g,[x-w/2+.08+j*.21,h+.323,z],[.027,.04,d+.18],iron).rotation.x=.038
+      box(g,[x-w/2+.08+j*.21,h+.063,z],[.027,.04,d+.18],iron).rotation.x=.038
     for(let k=0;k<Math.floor(w/2);k++)
       box(g,[x-w/2+1+k*2,h-1.32,z+d/2],[1.46,1.3,.08],'#242826')
   } })

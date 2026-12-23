@@ -75,7 +75,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   g.add(pump)
   for (const [y, z] of [[1.45, 1.95], [1.45, 2.25], [1.28, 2.6]] as const) {
     const hand = handPump()
-    hand.position.set(1.4, y, z)
+    hand.position.set(1.65, y, z)
     hand.rotation.z = Math.PI / 2 + .08
     g.add(hand)
   }

@@ -33,12 +33,14 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   light(scene, [x, 2.15, face + 5.3], '#ffd9a6', 1.4, 3.6)
   box(g, [x, 2.45, face + 5.3], [1.1, .05, .1], '#4a463c')
   box(g, [x, 2.42, face + 5.3], [1.06, .02, .07], glow('#fff0d6', .8))
+  for (const dx of [-.45, .45]) box(g, [x + dx, 2.49, face + 5.3], [.012, .03, .012], '#4a463c')
   said('shop-tube-light')
   // Roast pork across the room on a rail.
   rod(g, [x - 1.3, 2.18, face + 4.4], [x + .3, 2.18, face + 4.4], .02, steel, 8)
+  for (const dx of [-1.28, .28]) rod(g, [x + dx, 2.18, face + 4.4], [x + dx, 2.5, face + 4.4], .008, steel, 6)
   for (const [i, dx] of [-1, -.55, -.1, .25].entries()) {
     const pig = carcass('hanging', 'roast')
-    pig.position.set(x + dx, 2.1, face + 4.4)
+    pig.position.set(x + dx, 2.165, face + 4.4)
     pig.rotation.y = Math.PI / 2 + (i % 2 ? .3 : -.2)
     pig.scale.setScalar(.82 + (i % 3) * .06)
     g.add(pig)
@@ -70,6 +72,7 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
     g.add(duck)
   }
   rod(g, [x - 1.4, 2.12, face + 3.3], [x - 1.4, 2.12, face + 4.7], .015, steel, 6)
+  for (const dz of [3.32, 4.68]) rod(g, [x - 1.4, 2.12, face + dz], [x - 1.4, 2.5, face + dz], .007, steel, 6)
   // Two workers. One chops at the block by the door, one trims at the table.
   said('shop-roast-duck')
   if (!staff) return

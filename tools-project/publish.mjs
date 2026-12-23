@@ -60,14 +60,14 @@ const partArt = git('ls-files', 'components/architecture/b1-parts/').split('\n')
 const partBuilt = new RegExp('^assets/(?:' + partArt.join('|') + ')-[a-zA-Z0-9_-]{8}\\.glb$')
 
 const narration = new Set(git('ls-files', 'public/narration/').split('\n')
-  .filter(name => /^public\/narration\/[a-z0-9-]+-(\d+|near\d+|read)-(en|yue|tl)\.mp3$/.test(name))
+  .filter(name => /^public\/narration\/[a-z0-9-]+-(\d+|near\d+|read)-(en|yue|tl|de|fr|es)\.mp3$/.test(name))
   .map(name => name.slice('public/'.length)))
 
 // Reject unexpected files, including local reports accidentally copied into public.
 for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
-  const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props|wing-(?:cistern|kettle|crt)|maker|helper-woman|child|noodle-phone|barber-props)-[a-zA-Z0-9_-]+\.glb|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z]+(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/(?:clinic|home|salon|alley[0-9]*)-light(?:-1024)?-[a-zA-Z0-9_-]+\.(?:webp|bin)|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
+  const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props|wing-(?:cistern|kettle|crt)|maker|helper-woman|child|noodle-phone|barber-props)-[a-zA-Z0-9_-]+\.glb|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z]+(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/(?:clinic|home|salon|landing|alley[0-9]*)-light(?:-1024)?-[a-zA-Z0-9_-]+\.(?:webp|bin)|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
   const report =
     /^progress\/(index\.html|compare\.html|material-study\.html|contribute\.html|scene-counts\.json|daily-(lane-20261220|north-block)\.json|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001(?:\/4k)?|plastered_wall(?:\/2k)?|brown_leather|wood_table_001)\/(Diffuse|nor_gl|Rough)\.jpg$/

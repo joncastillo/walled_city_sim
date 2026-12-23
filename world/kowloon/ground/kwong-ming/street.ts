@@ -16,6 +16,8 @@ import { groundPieces, wetLane } from './ground-pieces'
 import { tips } from './plan'
 import { lightFromShops } from './probes'
 import { pavementLight } from './indirect'
+import { laneAreas } from './areas'
+import { applyAreaLight } from '../../../../engine/lighting/area-light'
 import { salonKey } from '../../studies/hairdresser/indirect'
 import { riser } from '../../../../components/plumbing/pipe/riser'
 import { wasteStack } from '../../../../components/plumbing/pipe/stack'
@@ -286,6 +288,8 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   for (const site of sites) site.register?.(scene)
   rememberWalls(scene, shell)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
+  // Before the meshes are merged; the lane's lamps still hang in the scene and the shell.
+  applyAreaLight(laneAreas(), shell, ...scene.children)
   if (!(import.meta.env.DEV && (window as any).__noBake)) await batchNamed(shell, low)
   if (!low) lightFromShops(shell)
   if (!low) {

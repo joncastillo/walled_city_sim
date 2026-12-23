@@ -13,7 +13,7 @@ export const attic: Fitting = {
     ['stool', 1.3, 0.6, 'n', 0, 0],
     ['cookcorner', 1.2, 1.75, 's', 0, 0],
     ['mei-hungbed', 1.9, 1.05, 'n', 0, 0],
-    ['cage', 0.5, 0.4, 'n', 0, 0],
+    ['cage', 0.5, 0.4, 'n', 0, 0, .377],
     ['stool', 1.55, 1.4, 'n', 0, 0],
     ['clothespole', 1.73, 0.85, 'e', 0, 0],
     ['bags', 0.35, 0, 'n', 0, 0],

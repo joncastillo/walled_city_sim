@@ -81,6 +81,8 @@ export function sacks() {
   said('shop-biscuit-tin')
   // A fluorescent tube on its batten, high on the left.
   box(g, [-.55, 1.12, -.12], [.36, .055, .05], '#6a675c')
+  // It stands on a length of pipe.
+  rod(g, [-.55, 0, -.12], [-.55, 1.1, -.12], .012, new T.MeshStandardMaterial({ color: '#4a4640', metalness: .6, roughness: .5 }), 8)
   rod(g, [-.71, .945, -.09], [-.39, .945, -.09], .02, new T.MeshBasicMaterial({ color: '#eef6dc' }), 10)
   const glow = new T.PointLight('#e8f4dc', .5, 2, 2)
   glow.position.set(-.55, .93, .05)

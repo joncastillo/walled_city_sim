@@ -16,7 +16,8 @@ from mathutils.bvhtree import BVHTree
 
 source, image_path, uv_path = (Path(p) for p in sys.argv[-5:-2])
 size, samples = int(sys.argv[-2]), int(sys.argv[-1])
-room = json.loads(source.read_text())
+place = json.loads(source.read_text())
+room = place['parts']
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
@@ -43,8 +44,18 @@ cycles.max_bounces = cycles.diffuse_bounces = 10
 cycles.sample_clamp_indirect = 10
 scene.world = bpy.data.worlds.new('Outside')
 scene.world.use_nodes = True
-# A little night sky and lane glow, which only the windows and door let in.
-scene.world.node_tree.nodes['Background'].inputs[0].default_value = (.05, .065, .09, 1)
+# A little night sky and lane glow: what comes in at windows and doors, or down the gap above a lane.
+scene.world.node_tree.nodes['Background'].inputs[0].default_value = (*place['sky'], 1)
+# The game's lamps, as strong here as they are live: three.js gives power / distance^2, Blender power / (4 pi distance^2).
+for lamp in place['lamps']:
+    light = bpy.data.lights.new('Lamp', 'POINT')
+    light.energy = 4 * np.pi * lamp['power']
+    light.color = lamp['colour']
+    light.shadow_soft_size = .05
+    obj = bpy.data.objects.new('Lamp', light)
+    x, y, z = lamp['at']
+    obj.location = (x, -z, y)
+    scene.collection.objects.link(obj)
 
 image = bpy.data.images.new('Light', size, size, float_buffer=True, is_data=True)
 materials = {}
@@ -52,7 +63,8 @@ materials = {}
 
 def material(item):
     colour = tuple(round(min(.85, max(0, c)), 3) for c in item['colour'])
-    key = (colour, item['metal'], round(item['rough'], 1), item['shines'], item['receives'])
+    glow = tuple(round(v, 3) for v in item.get('glow') or ())
+    key = (colour, item['metal'], round(item['rough'], 1), glow, item['receives'])
     if key in materials:
         return materials[key]
     made = materials[key] = bpy.data.materials.new('Finish')
@@ -62,10 +74,9 @@ def material(item):
     inputs['Base Color'].default_value = (*colour, 1)
     inputs['Roughness'].default_value = max(.25, min(1, item['rough']))
     inputs['Metallic'].default_value = .85 if item['metal'] else 0
-    if item['shines']:
-        # The tube itself, at its own size and place: its length is what softens the shadows.
-        inputs['Emission Color'].default_value = (1, .87, .66, 1)
-        inputs['Emission Strength'].default_value = 60
+    if glow:
+        inputs['Emission Color'].default_value = (*glow[:3], 1)
+        inputs['Emission Strength'].default_value = glow[3]
     if item['receives']:
         node = tree.nodes.new('ShaderNodeTexImage')
         node.image = image
@@ -106,16 +117,24 @@ work.normal_update()
 tree = BVHTree.FromBMesh(work)
 
 
-def openness(face, side):
+def openness(face, side, at):
     normal = face.normal * side
     across = normal.orthogonal().normalized()
     other = normal.cross(across)
-    centre = face.calc_center_median() + normal * .0006
+    centre = at + normal * .0006
     reach = [normal, normal + across, normal - across, normal + other, normal - other]
     return sum(tree.ray_cast(centre, ray.normalized(), .02)[0] is None for ray in reach)
 
 
-turned = [face for face in work.faces if openness(face, 1) == 0 and openness(face, -1) >= 3]
+def shut_in(face):
+    # A large face can be covered in one place, by a door hung on a wall, and open everywhere else: look at its
+    # middle and near each corner.
+    middle = face.calc_center_median()
+    spots = [middle] + [middle.lerp(v.co, .8) for v in face.verts]
+    return all(openness(face, 1, at) == 0 for at in spots) and openness(face, -1, middle) >= 3
+
+
+turned = [face for face in work.faces if shut_in(face)]
 for face in turned:
     face.normal_flip()
 print('turned', len(turned), 'faces')

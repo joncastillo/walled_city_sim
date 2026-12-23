@@ -17,7 +17,7 @@ export const oldResidentsRoom: Fitting = {
     ['cookcorner', 3.05, 1.75, 'e', 0.5, 0.68],
     ['drawers', 3.08, 2.55, 'e', 0.42, 0.75],
     ['radio', 3.08, 2.55, 'e', 0, 0, 0.76],
-    ['cage', 1.9, 1.2, 'n', 0, 0],
+    ['cage', 1.9, 1.2, 'n', 0, 0, .317],
     ['shrine', 3.3, 3.6, 'e', 0, 0],
     ['bedcurtain', 0.88, 4.4, 'w', 0, 0],
     ['clothespole', 1.55, 3.6, 'n', 0, 0],
