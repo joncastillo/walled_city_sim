@@ -24,7 +24,7 @@ TO_COUNTER, BACK = facing(CRANK, COUNTER), facing(COUNTER, CRANK)
 
 mechanic = [
     (0.0, WHEEL, AT_WHEEL, B(.42, 0, .3, .1)), (2.0, WHEEL, AT_WHEEL, B(.36, -.15, .25, .08)),
-    (4.0, WHEEL, AT_WHEEL, B(.5, .1, .15, .14)), (6.6, WHEEL, AT_WHEEL, B(.52, .15, .15, .15)),
+    (3.8, WHEEL, AT_WHEEL, B(.68, .2, .1, .22)), (6.6, WHEEL, AT_WHEEL, B(.7, .24, .1, .23)),
     (8.4, WHEEL, AT_WHEEL, B(.45, 0, .35, .12)), (10.4, WHEEL, AT_WHEEL, B(.52, -.1, .4, .14)),
     (12.6, WHEEL, AT_WHEEL, B(.46, .05, .35, .12)), (14.6, WHEEL, AT_WHEEL, B(.34, .1, .25, .08)),
     (16.0, WHEEL, AT_WHEEL, B(-.04, 0, -.1)), (17.4, WHEEL, AT_WHEEL, B(-.14, .15, -.25)),
@@ -37,8 +37,8 @@ mechanic = [
     (38.8, CRANK, AT_CRANK, B(.42, .15, .1, .14)), (39.8, CRANK, TO_COUNTER, B(.08)),
     (41.4, COUNTER, AT_COUNTER, B(.4, 0, .3, .05)), (42.6, COUNTER, facing(COUNTER, (-.2, 0)), B(.03, 0, -.05)),
     (43.8, COUNTER, facing(COUNTER, (-.2, 0)), B(.05, .15, 0)), (44.7, COUNTER, AT_COUNTER, B(.3, 0, .25)),
-    (45.5, COUNTER, BACK, B(.06)),
-    (47.0, WHEEL, AT_WHEEL, B(.2, 0, .2)), (LOOP, WHEEL, AT_WHEEL, B(.42, 0, .3, .1)),
+    (45.3, COUNTER, BACK, B(.06)),
+    (47.3, WHEEL, AT_WHEEL, B(.2, 0, .2)), (LOOP, WHEEL, AT_WHEEL, B(.42, 0, .3, .1)),
 ]
 
 if __name__ == '__main__':

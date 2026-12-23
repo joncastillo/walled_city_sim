@@ -51,7 +51,7 @@ export function cycleDay(room: T.Group) {
   })
 
   const COUNTER_TOP = .856
-  const tool = spanner(.19), cloth = rag('#c2b394')
+  const tool = spanner(.24), cloth = rag('#c2b394')
   crew.add(tool, cloth)
   const TOOL_HOME = v(-.99, COUNTER_TOP, 2.46), CLOTH_HOME = v(-1.02, COUNTER_TOP, 2.66)
 
@@ -76,8 +76,8 @@ export function cycleDay(room: T.Group) {
   // Truing: the right hand gives the spoke key short turns, the left pinches the rim.
   const pinch = g(at(REAR, -.22, .2, .06), [.5, -.2, -1], [1, -.3, 0], .8)
   for (let i = 0; i <= 8; i++) {
-    const a = i % 2 ? .5 : -.4
-    key(8.6 + i * .5, pinch, g(at(REAR, -.03, .2, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85))
+    const a = i % 2 ? .9 : -.7
+    key(8.6 + i * .5, pinch, g(at(REAR, -.03 + a * .025, .2 - a * .02, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85))
   }
   key(13.1, stay(), top(.12))
   key(13.55, stay(), top(-.16))
@@ -103,7 +103,7 @@ export function cycleDay(room: T.Group) {
   key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Left hand on the frame; the right pulls the spanner round in strokes.
   const brace = () => g(at(CRANK, -.2, .1, .08), [.2, -.5, -1], [0, -1, .1], .75)
-  const onNut = (a: number) => g(at(CRANK, .14 * Math.cos(a), .14 * Math.sin(a), .13), [-.4, -.5, -1], [-.3, -1, .2], .85)
+  const onNut = (a: number) => g(at(CRANK, .17 * Math.cos(a), .17 * Math.sin(a), .14), [-.4, -.5, -1], [-.3, -1, .2], .85)
   key(26.6, brace(), onNut(1.2))
   // Three pulls, a look, three more.
   for (const from of [27.0, 31.4]) for (let i = 0; i < 3; i++) {
@@ -127,13 +127,12 @@ export function cycleDay(room: T.Group) {
   key(42.0, over('L', at(CLOTH_HOME, 0, .04), .8), over('R', at(CLOTH_HOME, -.02, .1, -.1), .3))
   const wipeL = (d: number) => g(own(-.05 + d, 1.06 + d * .5, -.3), [.9, -.1, -.6], [.2, 1, 0], .7)
   const wipeR = (d: number) => g(own(.05 + d, 1.09 - d * .5, -.31), [-.9, -.1, -.6], [-.2, -1, 0], .6)
-  for (let i = 0; i <= 2; i++) key(42.8 + i * .34, wipeL(i % 2 ? .03 : -.02), wipeR(i % 2 ? -.04 : .03))
+  for (let i = 0; i <= 4; i++) key(42.6 + i * .34, wipeL(i % 2 ? .06 : -.05), wipeR(i % 2 ? -.07 : .06))
   // The rag goes back on the counter before he sets off.
   const low = (s: number) => g(own(s * .22, 1.02, -.27), [-s * .2, -.5, -1], [-s * .4, -1, 0], .4)
   key(44.6, over('L', at(CLOTH_HOME, 0, .1), .8), low(1))
   key(44.95, over('L', at(CLOTH_HOME, 0, .04), .8), low(1))
-  key(45.45, low(-1), low(1))
-  key(46.2, null, null)
+  key(45.6, null, null)
   key(47.0, null, null)
   key(LOOP, stay(), top(.02))
   const tracks: Record<Side, Track> = { L, R }
@@ -180,7 +179,7 @@ export function cycleDay(room: T.Group) {
     } else self.bones.head.rotation.z = 0
     mechanic.gaze(TOOL_HOME, during(t, 20.4, 22.4) + during(t, 40.2, 42.2))
     mechanic.gaze(CRANK, during(t, 25.6, 38.9))
-    mechanic.gaze(v(-.3, 1.3, -.5), during(t, 43, 45))
+    mechanic.gaze(crew.worldToLocal(mechanic.palm('R')), during(t, 42.4, 44.4, .4), -.1)
     if (passer) mechanic.gaze(passer, greet * .9)
     crew.updateMatrixWorld(true)
 
@@ -190,7 +189,7 @@ export function cycleDay(room: T.Group) {
       tool.position.copy(hold(swapped ? 'L' : 'R'))
       // Its jaw points along his fingers, on the nut towards the axle.
       const nut = t > 26.4 && t < 35.4 ? CRANK.clone().add(v(0, 0, .09)) : null
-      const along = nut ? nut.sub(tool.position) : self.bones.handR.localToWorld(v(0, -.16, 0)).sub(self.bones.handR.getWorldPosition(v())).applyQuaternion(crew.getWorldQuaternion(new T.Quaternion()).invert())
+      const along = swapped ? v(.15, -1, .1) : nut ? nut.sub(tool.position) : self.bones.handR.localToWorld(v(0, -.16, 0)).sub(self.bones.handR.getWorldPosition(v())).applyQuaternion(crew.getWorldQuaternion(new T.Quaternion()).invert())
       tool.quaternion.setFromUnitVectors(v(1, 0, 0), along.normalize())
       tool.position.addScaledVector(along, .06)
     } else {
