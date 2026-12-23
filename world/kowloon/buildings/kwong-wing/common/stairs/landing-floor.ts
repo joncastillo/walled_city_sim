@@ -6,18 +6,22 @@ import { canvasMap } from '../../../../../../materials/canvas-map'
 // two top triangles without adding another surface to the walking plane.
 export function landingFloor(slab: T.Mesh, tileStep: (step: T.Mesh, direction: 0) => void) {
   const shell = slab.clone()
-  shell.geometry = slab.geometry.clone()
+  const { uv, normal, position } = shell.geometry.attributes
+  const indices = Array.from(shell.geometry.index!.array)
+  const top = indices.filter(i => normal.getY(i) > .5)
+  const corners = Array.from(new Set(top))
+  const face = new T.BufferGeometry()
+  face.setAttribute('position', new T.Float32BufferAttribute(corners.flatMap(i =>
+    [position.getX(i), position.getY(i), position.getZ(i)]), 3))
+  face.setAttribute('normal', new T.Float32BufferAttribute(corners.flatMap(() => [0, 1, 0]), 3))
+  face.setAttribute('uv', new T.Float32BufferAttribute(corners.flatMap(i =>
+    [uv.getX(i), 1 - (1 - uv.getY(i)) * 990 / 1024]), 2))
+  face.setIndex(top.map(i => corners.indexOf(i)))
+  slab.geometry = face
   tileStep(shell, 0)
-  const { uv, normal } = slab.geometry.attributes
-  const indices = Array.from(slab.geometry.index!.array)
-  slab.geometry.setIndex(indices.filter(i => normal.getY(i) > .5))
   shell.geometry.setIndex(indices.filter(i => normal.getY(i) <= .5))
-  slab.geometry.clearGroups()
   shell.geometry.clearGroups()
   slab.parent!.add(shell)
-  for (let i = 0; i < uv.count; i++) {
-    if (normal.getY(i) > .5) uv.setY(i, 1 - (1 - uv.getY(i)) * 990 / 1024)
-  }
   const r = random(1916)
   const map = canvasMap(768, 1024, c => {
     c.fillStyle = '#746d61'
