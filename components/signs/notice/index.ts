@@ -81,7 +81,18 @@ export function paper(warning: boolean) {
   })
   const plane = warning ? new T.PlaneGeometry(0.46, 0.28, 16, 10) : new T.PlaneGeometry(0.29, 0.346, 14, 16)
   lift(plane, warning ? -1 : 1)
-  return new T.Mesh(plane, new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: .5 }))
+  const sheet = new T.Mesh(plane, new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: .5 }))
+  if (!warning) return sheet
+  // Rusted tacks at the top and two yellowed strips of tape still holding the foot.
+  for (const x of [-.213, .213]) rod(sheet, [x, .124, .003], [x, .124, .009], .0075, aged('#6e4a30'), 9)
+  const tape = new T.MeshStandardMaterial({ color: '#b9985a', roughness: .3, transparent: true, opacity: .6, depthWrite: false })
+  for (const x of [-.22, .22]) {
+    const strip = new T.Mesh(new T.PlaneGeometry(.075, .026), tape)
+    strip.position.set(x, -.132, .012)
+    strip.rotation.z = x > 0 ? .75 : -.75
+    sheet.add(strip)
+  }
+  return sheet
 }
 
 export function notice() {
