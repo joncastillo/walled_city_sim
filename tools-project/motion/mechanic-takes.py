@@ -15,10 +15,10 @@ takes = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(takes)
 B, facing, LOOP = takes.B, takes.facing, takes.LOOP
 
-WHEEL, CRANK, COUNTER = (.4, 2.66), (.02, 2.68), (-.45, 2.22)
+WHEEL, CRANK, COUNTER = (.4, 2.66), (.02, 2.68), (-.45, 2.52)
 AT_WHEEL = facing(WHEEL, (.52, 2.12))
 AT_CRANK = facing(CRANK, (.12, 2.12))
-AT_COUNTER = facing(COUNTER, (-1.0, 2.2))
+AT_COUNTER = facing(COUNTER, (-1.0, 2.5))
 OUT = facing(CRANK, (-.1, 0))
 TO_COUNTER, BACK = facing(CRANK, COUNTER), facing(COUNTER, CRANK)
 

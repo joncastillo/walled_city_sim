@@ -51,9 +51,9 @@ export function cycleDay(room: T.Group) {
   })
 
   const COUNTER_TOP = .856
-  const tool = spanner(.19), cloth = rag('#7d6a58')
+  const tool = spanner(.19), cloth = rag('#c2b394')
   crew.add(tool, cloth)
-  const TOOL_HOME = v(-.99, COUNTER_TOP, 2.18), CLOTH_HOME = v(-1.02, COUNTER_TOP, 2.36)
+  const TOOL_HOME = v(-.99, COUNTER_TOP, 2.46), CLOTH_HOME = v(-1.02, COUNTER_TOP, 2.66)
 
   const at = (p: T.Vector3, x = 0, y = 0, z = 0) => () => p.clone().add(v(x, y, z))
   const own = mechanic.own
@@ -88,11 +88,13 @@ export function cycleDay(room: T.Group) {
   key(15.65, null, raising)
   key(16.05, null, g(own(.14, 1.44, -.22), [-.9, .35, -.2], [0, -1, -.4], .2))
   key(16.6, null, g(own(-.02, 1.47, -.22), [-.9, .3, -.2], [0, -1, -.4], .2))
-  key(17.05, null, raising)
-  const hip = (s: number) => g(own(s * .2, .97, .02), [-s * .1, -.8, -.6], [-s, -.2, 0], .3)
-  key(17.5, hip(-1), hip(1))
-  key(18.2, hip(-1), hip(1))
-  key(19.0, null, null)
+  const reach = (s: number, y: number) => g(own(s * .2, y, -.02), [-s * .15, 1, .1], [-s * .4, 0, -1], .15)
+  const halfway = (s: number) => g(own(s * .27, 1.36, -.22), [-s * .2, .5, -.8], [-s, 0, -.3], .2)
+  key(17.15, halfway(-1), halfway(1))
+  key(17.7, reach(-1, 1.86), reach(1, 1.86))
+  key(18.25, reach(-1, 1.9), reach(1, 1.9))
+  key(18.75, halfway(-1), halfway(1))
+  key(19.3, null, null)
   key(20.8, null, null)
   // The spanner comes off the counter, and goes to the crank.
   key(21.5, null, over('R', at(TOOL_HOME, 0, .07), .4))
@@ -101,17 +103,23 @@ export function cycleDay(room: T.Group) {
   key(25.4, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Left hand on the frame; the right pulls the spanner round in strokes.
   const brace = () => g(at(CRANK, -.2, .1, .08), [.2, -.5, -1], [0, -1, .1], .75)
-  const onNut = (a: number) => g(at(CRANK, .1 * Math.cos(a), .1 * Math.sin(a), .13), [-.4, -.5, -1], [-.3, -1, .2], .85)
-  key(26.6, brace(), onNut(.9))
-  for (let t = 27.2, i = 0; t < 34.6; i++, t += i % 2 ? .9 : .55) key(t, brace(), onNut(i % 2 ? .9 : .1))
-  key(35.2, brace(), onNut(.9))
+  const onNut = (a: number) => g(at(CRANK, .14 * Math.cos(a), .14 * Math.sin(a), .13), [-.4, -.5, -1], [-.3, -1, .2], .85)
+  key(26.6, brace(), onNut(1.2))
+  // Three pulls, a look, three more.
+  for (const from of [27.0, 31.4]) for (let i = 0; i < 3; i++) {
+    key(from + i * 1.2, brace(), onNut(1.2))
+    key(from + i * 1.2 + .75, brace(), onNut(-.3))
+  }
+  key(35.3, brace(), onNut(.9))
+  // The spanner passes to his left hand, to free the right for the pedal.
+  key(35.8, brace(), g(at(CRANK, -.1, .12, .13), [-.3, -.5, -1], [-.3, -1, .2], .6))
   // He turns the right pedal by hand and watches the back wheel run.
-  const PEDAL = { from: 36.6, to: 38.8 }
-  const turned = (t: number) => Math.PI * 4 * ease((t - PEDAL.from) / (PEDAL.to - PEDAL.from))
+  const PEDAL = { from: 36.4, to: 39.4 }
+  const turned = (t: number) => Math.PI * 4 * Math.min(1, Math.max(0, (t - PEDAL.from) / (PEDAL.to - PEDAL.from))) 
   // The crank angle, from straight up; the near pedal is the one that was at the top.
   const pedalAt = (t: number) => CRANK.clone().add(v(Math.sin(turned(t)) * THROW, Math.cos(turned(t)) * THROW, .12))
   const onPedal = (t: number) => over('R', () => pedalAt(t).add(v(0, .025, 0)), .7)
-  for (let t = 36.2; t <= 39.0; t += .1) key(t, brace(), onPedal(t))
+  for (let t = 36.2; t <= 39.6; t += .1) key(t, brace(), onPedal(t))
   key(40.0, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Spanner back, rag up, and he wipes his hands looking out at the lane.
   key(41.2, null, over('R', at(TOOL_HOME, 0, .035), .8))
@@ -147,6 +155,12 @@ export function cycleDay(room: T.Group) {
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3) {
     const t = ((time % LOOP) + LOOP) % LOOP
     mechanic.stand(t, clock)
+    // His weight goes into each pull on the spanner.
+    const pull = t > 27 && t < 35 ? Math.max(0, Math.sin(((t - (t < 31.4 ? 27 : 31.4)) % 1.2) / 1.2 * Math.PI * 1.6)) : 0
+    self.bones.torso.rotation.x -= .09 * pull
+    self.bones.torso.rotation.z += .07 * pull
+    self.bones.torso.rotation.x += .14 * during(t, 16.9, 18.7, .6)
+    self.model.updateMatrixWorld(true)
     const free = 1 - during(t, 20.6, 46.6, .5)
     const wave = g(own(.3, 1.45 + .02 * Math.sin(clock * 9), -.22), [.25 * Math.sin(clock * 9), 1, -.2], [0, 0, -1], .15)
     mechanic.arms(t, tracks, 0, { side: 'R', grasp: wave, weight: greet * free })
@@ -171,9 +185,9 @@ export function cycleDay(room: T.Group) {
     crew.updateMatrixWorld(true)
 
     // The spanner and the rag: in his hand or on the counter.
-    const tooled = t >= 21.9 && t < 41.2
+    const tooled = t >= 21.9 && t < 41.2, swapped = t >= 35.8 && t < 39.8
     if (tooled) {
-      tool.position.copy(hold('R'))
+      tool.position.copy(hold(swapped ? 'L' : 'R'))
       // Its jaw points along his fingers, on the nut towards the axle.
       const nut = t > 26.4 && t < 35.4 ? CRANK.clone().add(v(0, 0, .09)) : null
       const along = nut ? nut.sub(tool.position) : self.bones.handR.localToWorld(v(0, -.16, 0)).sub(self.bones.handR.getWorldPosition(v())).applyQuaternion(crew.getWorldQuaternion(new T.Quaternion()).invert())
@@ -186,7 +200,7 @@ export function cycleDay(room: T.Group) {
     const ragged = t >= 42 && t < 44.95
     if (ragged) cloth.position.copy(hold('L')).add(hold('R')).multiplyScalar(.5).y -= .025
     else cloth.position.copy(CLOTH_HOME)
-    cloth.scale.setScalar(ragged ? .6 : 1)
+    cloth.scale.setScalar(ragged ? .95 : 1)
   }
 
   seek(0)
