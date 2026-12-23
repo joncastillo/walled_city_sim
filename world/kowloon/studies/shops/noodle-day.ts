@@ -296,7 +296,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // The child's own reach stops short of the palm, so this aims on past the chin to bring the noodles to the lips.
   const mouth = g(() => {
     const lips = chin(), from = crew.worldToLocal(child.bones.armR.getWorldPosition(v()))
-    return lips.addScaledVector(lips.clone().sub(from).normalize(), .09).add(v(0, .045, 0))
+    return lips.addScaledVector(lips.clone().sub(from).normalize(), .09).add(v(0, -.012, 0))
   }, [-.3, .7, -.3], [-.2, 0, 1], .7)
   const near = g(kid(.09, .76, -.2), [-.2, .1, -1], [-.2, 1, 0], .6)
   at('child', 0, null, null)
@@ -519,6 +519,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const stretch = during(t, 8.9, 10.9, .6)
     people.helper.who.bones.head.rotation.x += .3 * stretch
     people.helper.who.bones.head.rotation.z += .14 * stretch * Math.sin((t - 8.9) * 3)
+    // It chews each mouthful, head bobbing.
+    const chewing = during(t, 38.15, 38.95, .2) + during(t, 39.45, 40.25, .2) + during(t, 40.75, 41.5, .2)
+    people.child.who.bones.head.rotation.x += .13 * chewing * Math.sin(t * 17)
+    people.child.who.bones.head.rotation.z += .09 * chewing * Math.sin(t * 8.5)
     // Head back to blow the smoke up.
     people.maker.who.bones.head.rotation.x += .36 * during(t, 41.0, 42.7, .5)
     people.maker.who.bones.neck.rotation.x += .16 * during(t, 41.0, 42.7, .5)
@@ -687,6 +691,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       wound.scale.setScalar(.35 + .65 * ease((t - 2.6) / 2.4))
       wound.rotation.y = 4 * Math.min(t, 5.2)
     }
+    // Each bite takes a mouthful out of what it holds.
+    const bitten = [38.05, 39.35, 40.65].filter(at => t >= at).length
+    treat.children[0].scale.setScalar(.5 - .12 * bitten)
     // Under their hand it dribbles: it rides the palm at the top of each stroke, is pushed to the floor and comes back up.
     const play = during(t, 5.1, 7.4, .3)
     const paw = crew.worldToLocal(palmAt('child', 'R'))
