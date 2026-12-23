@@ -10,6 +10,7 @@ import { enamel } from '../../../../components/signs/enamel'
 import { shrine } from '../../../../components/household/shrine'
 import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
+import { pail } from '../../../../components/household/pail'
 import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
 import { hairCurler } from '../../../../components/props/hair-curler'
@@ -119,15 +120,11 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   room.add(small)
   said('shop-salon-fan')
   // A bucket leaning in the back corner and a cord looped along the wall to a socket.
-  const bucket = new T.Mesh(new T.CylinderGeometry(.16, .12, .27, 24, 1, true), plastic('#3f6b4c', .45))
-  bucket.material.side = T.DoubleSide
-  bucket.position.set(-layout.depth + .21, .14, -layout.width / 2 + .2)
-  bucket.rotation.z = .12
+  const bucket = pail('#4f8a68')
+  // In the fitted shop the open street door covers the corner, so it stands under the counter.
+  bucket.position.set(-layout.depth + .19, .001, fitted ? .3 : -layout.width / 2 + .2)
+  bucket.rotation.y = .7
   room.add(bucket)
-  const lip = new T.Mesh(new T.TorusGeometry(.16, .011, 6, 28), bucket.material)
-  lip.rotation.x = Math.PI / 2
-  lip.position.set(bucket.position.x - .017, .27, bucket.position.z)
-  room.add(lip)
   said('shop-salon-bucket')
   const back = -layout.depth + .012
   wire(room, [[back, 2.2, .9], [back, 2.07, .85], [back, 1.975, .76], [back, 1.975, .66], [back + .016, 2.028, .614]], .006, '#2a2723')
