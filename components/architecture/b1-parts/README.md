@@ -65,3 +65,6 @@ For other rooms: world/kowloon/buildings/mei-building/clinic-walls.ts.
 brothel-small.glb (brothel-small.py, after brothel-small-maps.py) is the 2/F wall shrine, pedestal fan and clock.
 The shrine's figure is a Hunyuan shape draft textured from its own picture (draft_colour.py); put the draft
 folders under .local/drafts, or point B1_DRAFTS at them, before running it.
+
+sewing.glb (tools-project/blender/b1/sewing.py, fabrics from sewing-maps.py) holds the 3/F sewing workshop's hung
+clothes. components/household/sewing/index.ts stands each part in for the drawn prop of the same name.
