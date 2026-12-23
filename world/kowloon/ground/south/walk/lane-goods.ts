@@ -109,6 +109,30 @@ function oranges(g: T.Group, x: number, y: number, z: number) {
   for (const [dx, dy, dz] of [[-.07, .02, .01], [0, .005, .035], [.068, .028, -.005], [-.035, .075, .035], [.036, .08, .025], [.002, .14, .03]])
     mesh(g, new T.SphereGeometry(.037, 16, 12), peel, x + dx, y + dy, z + dz)
 }
+// Leaf vegetables with their heads over the mouth of the bag.
+function greens(g: T.Group, x: number, y: number, z: number) {
+  const r = random(61)
+  const leaf = map(64, 128, c => {
+    c.fillStyle = '#47702c'
+    c.fillRect(0, 0, 64, 128)
+    c.strokeStyle = '#d5dfb0'
+    c.lineWidth = 6
+    c.beginPath(); c.moveTo(32, 128); c.lineTo(32, 20); c.stroke()
+    c.lineWidth = 2
+    for (let y = 30; y < 110; y += 16) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(32, y + 18); c.lineTo(32 + s * 28, y - 6); c.stroke() }
+  }, 4)
+  const skin = new T.MeshStandardMaterial({ map: leaf, roughness: .7, side: T.DoubleSide })
+  for (let i = 0; i < 9; i++) {
+    const blade = new T.SphereGeometry(.5, 10, 8), p = blade.attributes.position
+    for (let v = 0; v < p.count; v++) {
+      const u = p.getY(v) + .5
+      p.setXYZ(v, p.getX(v) * .06 * (.25 + u), u * (.13 + .002 * i), p.getZ(v) * .008 + .018 * u * u + .004 * Math.sin(p.getX(v) * 30) * u)
+    }
+    blade.computeVertexNormals()
+    const piece = mesh(g, blade, skin, x + .035 + (r() - .5) * .07, y - .05, z + (r() - .3) * .045)
+    piece.rotation.set((r() - .3) * .5, r() * 1.2 - .6, -.25 - r() * .75)
+  }
+}
 // Folded cloth, paper parcels and tins pushed onto the shelves behind the bags.
 function shelfStock(g: T.Group, creases: T.Texture) {
   const r = random(73)
@@ -208,6 +232,7 @@ export function carrierBags() {
   newsRoll(g, -.04, 1.42, .34)
   said('shop-bag-lee-man')
   bag(-.12, 1.22, .33, .42, .31, plastic({ map: print('#c2ae68', '', 'WING LOK', 15), transparent: true, opacity: .95 }), 21)
+  greens(g, -.235, 1.205, .39)
   said('shop-bag-wing-lok')
   // The ribbed wool cap hung over them.
   const knit = map(64, 64, c => {
