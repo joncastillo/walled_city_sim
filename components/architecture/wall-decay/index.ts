@@ -6,33 +6,35 @@ import { bare, broken, dark, mortar } from './finishes'
 // Damage modelled on box walls. u, v: metres from the middle of the face. See face.ts.
 export type Patch = { u: number, v: number, w: number, h: number, seed: number, tint?: string }
 
-function outline({ u, v, w, h, seed }: Patch) {
+// square: a trowelled patch keeps straight sides; a fall of render does not.
+function outline({ u, v, w, h, seed }: Patch, square = false) {
   const r = random(seed), n = 34
   let drift = 1
   return Array.from({ length: n }, (_, i) => {
     const a = i / n * Math.PI * 2
     drift = Math.max(.62, Math.min(1.2, drift + (r() - .5) * .28))
-    const far = drift * (.9 + .2 * r())
+    const boxed = Math.pow(Math.abs(Math.cos(a)) ** 8 + Math.abs(Math.sin(a)) ** 8, -1 / 8)
+    const far = square ? boxed * (.97 + .06 * r()) : drift * (.9 + .2 * r())
     return { du: Math.cos(a) * w / 2 * far, dv: Math.sin(a) * h / 2 * far, u, v, lift: r() }
   })
 }
 
 // A ring from flush with the wall up to a broken edge, the edge's thickness, and what it surrounds.
 function blister(wall: T.Mesh, side: Side, patch: Patch, rise: number, floor: number,
-  ring: T.Material, edge: T.Material, fill: T.Material) {
-  const f = face(wall, side), loop = outline(patch), n = loop.length
+  ring: T.Material, edge: T.Material, fill: T.Material, square = false) {
+  const f = face(wall, side), loop = outline(patch, square), n = loop.length
   const rings: number[] = [], edges: number[] = [], edgeShade: number[] = [], inner: number[] = [], shade: number[] = []
   const put = (list: number[], ...points: Point[]) => points.forEach(p => list.push(...p))
   const at = (i: number, k: number, out: number): Point => {
     const p = loop[i % n]
     return [p.u + p.du * k, p.v + p.dv * k, out]
   }
-  const lip = (i: number) => rise * (.35 + loop[i % n].lift ** 2)
+  const lip = (i: number) => square ? rise : rise * (.35 + loop[i % n].lift ** 2)
   // The lifted coat throws a shadow onto what lies under its upper edge.
   const tone = (i: number) => 1 - .68 * Math.max(0, Math.sin(i / n * Math.PI * 2))
   const middle: Point = [patch.u, patch.v, floor]
   for (let i = 0; i < n; i++) {
-    const wide = 1.22
+    const wide = square ? 1.05 : 1.22
     put(rings, at(i, wide, .0006), at(i + 1, wide, .0006), at(i + 1, 1, lip(i + 1)))
     put(rings, at(i, wide, .0006), at(i + 1, 1, lip(i + 1)), at(i, 1, lip(i)))
     put(edges, at(i, 1, lip(i)), at(i + 1, 1, lip(i + 1)), at(i + 1, .97, floor))
@@ -57,7 +59,7 @@ export function spall(wall: T.Mesh, side: Side, patch: Patch, rise = .008) {
 
 // A later repair: new mortar trowelled proud of the old coat.
 export function repair(wall: T.Mesh, side: Side, patch: Patch) {
-  blister(wall, side, patch, .007, .009, mortar(patch.tint), mortar(patch.tint), mortar(patch.tint))
+  blister(wall, side, patch, .005, .006, mortar(patch.tint), mortar(patch.tint), mortar(patch.tint), true)
 }
 
 // A settlement crack wandering from one point to another, widest in the middle.

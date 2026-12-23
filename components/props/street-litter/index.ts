@@ -21,6 +21,12 @@ export function refuseSack(seed = 1) {
     at.setXYZ(i, x * k, y + (y > .02 ? .018 * Math.sin(a * 5 + phase) * Math.sin(y * 29) : 0), z * k * 1.08)
   }
   body.computeVertexNormals()
+  // The lathe repeats its first column; share the normals or the join shows as a hard line.
+  const normal = body.attributes.normal, last = 48 * profile.length, n = new T.Vector3()
+  for (let j = 0; j < profile.length; j++) {
+    n.fromBufferAttribute(normal, j).add(new T.Vector3().fromBufferAttribute(normal, last + j)).normalize()
+    for (const i of [j, last + j]) normal.setXYZ(i, n.x, n.y, n.z)
+  }
   const ears = [-1, 1].map(side => {
     const ear = new T.ConeGeometry(.045, .13, 7, 3, true)
     ear.scale(1, 1, .35)
@@ -111,7 +117,7 @@ export function looseBrick(seed: number, clay: T.Material, mortar: T.Material) {
   g.add(brick)
   for (let i = 0; i < 3; i++) {
     const lump = new T.Mesh(new T.DodecahedronGeometry(.012 + r() * .012), mortar)
-    lump.scale.set(1.6, .4, 1)
+    lump.scale.set(1.9, .22, 1.2)
     lump.position.set((r() - .5) * .17, .068, (r() - .5) * .07)
     lump.rotation.y = r() * 3
     g.add(lump)

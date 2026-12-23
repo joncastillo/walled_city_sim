@@ -108,28 +108,9 @@ function doorColumn(o: T.Group) {
 }
 
 function casement(o: T.Group) {
-  const grimed = canvasMap(128, 128, c => {
-    const r = random(91)
-    c.fillStyle = '#383a31'; c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 40; i++) { const x = r() * 128, y = r() * 128, R = 6 + r() * 34, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(10,10,6,.5)' : 'rgba(132,130,108,.3)'); g.addColorStop(1, 'rgba(40,40,30,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(8,8,6,' + r() * .35 + ')'; c.fillRect(r() * 128, r() * 90, 1 + r() * 3, 12 + r() * 60) }
-    for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.45)' : 'rgba(190,190,170,.25)'; c.fillRect(r() * 128, r() * 128, 1.5, 1.5) }
-  })
   // The studied steel casement (P13): the lowest light runs wide under a leaf swung out into the lane.
   const set = new T.Group()
   frostedCasement(set, { height: 1.42 })
-  // In the lane the glass takes little light: the open leaf is dim and the steel nearly black.
-  set.traverse(part => {
-    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
-    if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
-    const dim = m.clone()
-    if (m.emissiveMap) { const leaf = m.emissiveIntensity < .2; dim.color.multiplyScalar(.46); dim.emissiveIntensity *= .24
-      // The open leaf is seen from its grimed side, smooth and muddy.
-      if (leaf) { dim.map = grimed; dim.emissiveMap = null; dim.color.set('#ffffff'); dim.emissive.set('#000000') }
-    } else if (m.metalness > .2) dim.color.set('#151a14')
-    else dim.color.multiplyScalar(.45)
-    mesh.material = dim
-  })
   set.position.set(.14, -.68, .024)
   set.scale.z = .6
   o.add(set)
@@ -429,7 +410,7 @@ function letterBoxes(o: T.Group) {
     // Rubbed pale where shoulders brush past above the boxes.
     const rub = c.createRadialGradient(34, 190, 4, 34, 190, 110); rub.addColorStop(0, 'rgba(170,170,192,.45)'); rub.addColorStop(1, 'rgba(170,170,192,0)'); c.fillStyle = rub; c.fillRect(0, 70, 128, 240)
   })
-  const back = new T.Mesh(new T.BoxGeometry(.37, 1.7, .012), new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8 }))
+  const back = new T.Mesh(new T.BoxGeometry(.37, 1.7, .012), new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
   back.position.set(.03, 0, -.006); o.add(back)
   const set = new T.Group(); set.scale.x = 1.25; o.add(set)
   letterBoxParts(set, { label: '17\u{865f}' })

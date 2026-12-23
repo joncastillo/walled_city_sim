@@ -28,8 +28,8 @@ export function mouthWear(g: T.Group, outer: number, render: T.Material) {
       // The torn edge of the render stands proud over the end of each course.
       for (let k = 0; k < 2; k++) {
         const flake = new T.Mesh(edge, render)
-        flake.position.set(side * (outer + .05 + reach + (r() - .4) * .05), y + (k - .5) * .03, .011)
-        flake.scale.set(.08 + r() * .09, .05 + r() * .06, .022)
+        flake.position.set(side * (outer + .05 + reach + (r() - .4) * .05), y + (k - .5) * .03, .006)
+        flake.scale.set(.05 + r() * .06, .045 + r() * .045, .012)
         flake.rotation.z = r() * 6
         g.add(flake)
       }

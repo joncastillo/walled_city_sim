@@ -25,6 +25,7 @@ import { bag } from './crumple'
 import { bobbed } from './child'
 import { loadRotaryPhone, rotaryPhone } from './noodle2/rotary'
 import { loadMaker, marks, wear } from './noodle2/man'
+import { noodleDay } from './noodle-day'
 import { loadToddler, toddler, type Toddler } from './noodle2-child'
 import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
 import { wallFan } from '../../../../components/household/wall-fan'
@@ -223,7 +224,12 @@ function soil(model: T.Object3D, colour: string, seed: number) {
   })
 }
 
-function cast(g: T.Group) {
+function cast(shop: T.Group) {
+  // The three and what they handle move together, out of the room's bake.
+  const g = new T.Group()
+  g.name = 'noodle-crew'
+  g.userData.live = true
+  shop.add(g)
   const hand = new T.Vector3()
   const pose = (who: ReturnType<typeof person> | Toddler, x: number, z: number, yaw: number, lean: number, nod: number, hands: [number, number, number][]) => {
     who.model.position.set(x, 0, z)
@@ -250,8 +256,6 @@ function cast(g: T.Group) {
   maker.model.traverse(part => {
     if (part instanceof T.Mesh && part.morphTargetDictionary && 'blink' in part.morphTargetDictionary) part.morphTargetInfluences![part.morphTargetDictionary.blink] = .16
   })
-  const parcel = place(g, new T.Mesh(new RoundedBoxGeometry(.15, .1, .2, 4, .045), plaster('#a67f4e', 76, .5)), .76, .945, -2.1, .2)
-  tag(parcel, 'shop-noodle-packets')
   // A child helping at the back bench, about 1.2 m.
   const helper = helperWoman() as unknown as ReturnType<typeof person>
   tag(helper.model, 'shop-noodle-helper').userData.live = true
@@ -268,17 +272,26 @@ function cast(g: T.Group) {
   child.bones.armR.rotation.set(.06, 0, .14)
   child.bones.elbowR.rotation.set(.25, 0, 0)
 
-  // These three figures stay at the bench. One generous envelope per figure
-  // covers their reach and facial poses, including in reflection cameras.
-  for (const { model } of [maker, helper, child]) {
-    model.updateWorldMatrix(true, true)
-    const bounds = new T.Sphere(new T.Vector3(0, .9, 0), 1.65).applyMatrix4(model.matrixWorld)
-    model.traverse(part => {
-      if (!(part instanceof T.SkinnedMesh)) return
-      part.boundingSphere = bounds.clone().applyMatrix4(part.matrixWorld.clone().invert())
-      part.frustumCulled = true
-    })
-  }
+  const day = noodleDay(g, { maker, helper, child }, {
+    nest: () => {
+      const made = new T.Group()
+      nest(made, 0, 0, 0, .065, 11)
+      return made
+    },
+    paper: new T.MeshStandardMaterial({ color: '#a67f4e', roughness: .9, side: T.DoubleSide }),
+    twine: new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 }),
+    wood: reclaimed(2),
+  })
+  g.userData.day = day
+  // They stay about the table and the trough. One envelope covers everywhere each of them reaches,
+  // including in reflection cameras.
+  g.updateWorldMatrix(true, true)
+  const room = new T.Sphere(new T.Vector3(0, .9, -2.3), 2.7).applyMatrix4(g.matrixWorld)
+  for (const { model } of [maker, helper, child]) model.traverse(part => {
+    if (!(part instanceof T.SkinnedMesh)) return
+    part.boundingSphere = room.clone().applyMatrix4(part.matrixWorld.clone().invert())
+    part.frustumCulled = true
+  })
 }
 
 // A sleeve or trouser leg that bends smoothly through its joints and narrows towards the end.
