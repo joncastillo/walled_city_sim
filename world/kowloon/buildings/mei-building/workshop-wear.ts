@@ -288,6 +288,24 @@ const walls = `
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .16, .14) * (.65 + .7 * fine), cement);
     wearBump += .004 * cement + .0015 * chalk;
   }
+  if (south > .5) {
+    // The two door posts are caught with shoulders, buckets and wet hands: rubbed to old coats and blackened.
+    float post = 9.;
+    float jamb[4];
+    jamb[0] = -6.14; jamb[1] = -5.22; jamb[2] = -4.78; jamb[3] = -3.82;
+    for (int i = 0; i < 4; i++) post = min(post, abs(wearAt.x - jamb[i]));
+    float near = 1. - smoothstep(.02, .2, post + (wFbm(wearAt * vec3(13., 6., 13.)) - .5) * .2);
+    float hands = near * smoothstep(.55, .85, h) * (1. - smoothstep(1.45, 1.75, h));
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.36, .29, .2), hands * smoothstep(.25, .7, wFbm(wearAt * 19.)));
+    float knocked = step(.56, wFbm(wearAt * vec3(30., 17., 30.) + 13.)) * (1. - smoothstep(.01, .07, post + ragged * .2)) * (1. - smoothstep(1.3, 2.1, h));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .22, .14) * (.6 + .8 * fine), knocked);
+    // A greasy smear round each switch on the middle pier.
+    float smear = 1. - smoothstep(.03, .2, length(vec2(wearAt.x + 5., (h - 1.27) * .7)) + ragged * .5);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.4, .32, .22), smear * .85);
+    float scuff = (1. - smoothstep(.05, .34, h + (broad - .5) * .3)) * smoothstep(.45, .6, wNoise(wearAt * vec3(16., 55., 16.)));
+    diffuseColor.rgb *= 1. - .6 * scuff;
+    wearBump += -.004 * knocked;
+  }
 `
 
 // What has been fixed to the walls over the years, in the shell's 2/F frame (floor at 5.6).
@@ -328,6 +346,21 @@ function fixtures(shell: T.Object3D) {
   for (let i = 0; i < 4; i++) box(.075, .105, .002, slips[i], -4.14 - i * .012, 6.99 - i * .024, n + .004 + i * .0022, .95, (i - 1.5) * .09)
   for (let k = 0; k < 4; k++) box(.042, .004, .001, '#2c2a26', -4.175, 6.945 - k * .016, n + .0125, .9, .13)
   add(new T.SphereGeometry(.009, 8, 6), '#5e4434', -4.155, 7.02, n + .016)
+
+  // South wall: the two lavatory switches on their block on the middle pier, fed down from the beam, a notice about
+  // the water above them, and a nail with a duster.
+  const f = 1.8
+  box(.085, .15, .016, '#4a2f1c', -5, 6.87, f - .009)
+  for (const [y, tip] of [[6.905, .5], [6.835, -.45]]) {
+    add(new T.CylinderGeometry(.026, .03, .02, 16).rotateX(Math.PI / 2), '#231a14', -5, y, f - .027, .35)
+    add(new T.SphereGeometry(.008, 8, 6), '#9a7a3a', -5, y, f - .039, .35)
+    box(.007, .032, .007, '#9a7a3a', -5, y + tip * .02, f - .046, .35, tip)
+  }
+  wire('#1f1d1a', .006, [[-5, 6.945, f - .012], [-5.004, 7.3, f - .007], [-4.996, 7.7, f - .007], [-5, 8.05, f - .01]])
+  for (const y of [7.1, 7.45, 7.8]) box(.028, .012, .008, '#3a332b', -5, y, f - .01)
+  box(.12, .17, .002, '#d9cfae', -5.01, 7.19, f - .012, .95, .03)
+  box(.07, .012, .001, '#8d2f28', -5.012, 7.245, f - .0135, .9, .03)
+  for (let k = 0; k < 5; k++) box(.078 - (k % 2) * .02, .006, .001, '#2c2a26', -5.008 - k * .001, 7.21 - k * .019, f - .0135, .9, .03)
 }
 
 const skins: Record<string, string> = { 'sh3-ceil': ceiling + tubes, 'sh3-floor': floor + tubes, 'sh3-wall': walls + tubes }
