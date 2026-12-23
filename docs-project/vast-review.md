@@ -201,3 +201,4 @@ No database login: every line below still needs its score, note and image record
 | nb-paper-to-let | 74.0% | tear-off number strips along the foot, some already taken |
 | nb-paper-new-film | 72.0% | two drawn lead figures and film strips on the cinema bill |
 | nb-paper-hiring | 72.0% | ruled table of vacancies under the hiring headline |
+| nb-paper-appliances | 72.0% | drawn television and electric fan beside the headline |
