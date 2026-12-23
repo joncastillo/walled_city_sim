@@ -10,11 +10,7 @@ export const counter: CounterShop = {
   ...clinic, seed: 702, tag: 'road-clinic', coolLight: true,
   fit(kit) {
     const { g, wood, r } = kit
-    about(g, 'road-clinic-stools', () => { for (const z of [1.1,2.52]) {
-      rod(g,[.989,.424,z],[.989,.483,z],.224,wood)
-      for (const s of [-1,1]) for (const d of [-1,1])
-        rod(g,[.989+s*.15,0,z+d*.15],[.989+s*.11,.43,z+d*.11],.024,wood)
-    } })
+    about(g, 'road-clinic-stools', () => { for (const z of [1.1,2.52]) stool(g,wood,.989,z) })
     about(g, 'road-clinic-table', () => { box(g,[1.09,.756,1.8],[.65,.07,.72],wood)
     for(const s of [-1,1]) box(g,[1.09,.36,1.8+s*.296],[.54,.72,.048],wood) })
     about(g, 'road-clinic-pulse-pillow', () => { pulsePillow(g,1.075,.791,1.8) })
@@ -116,5 +112,27 @@ function pulsePillow(parent: T.Object3D, x: number, y: number, z: number) {
     piping.position.set(x + s * .146, y + .05, z)
     parent.add(piping)
     rod(parent, [x + s * .163, y + .046, z], [x + s * .171, y + .046, z], .009, '#c99f55', 10)
+  }
+}
+
+// A round wooden stool: a dished seat with a rounded edge, splayed turned legs through it and two tiers of rails.
+function stool(parent: T.Object3D, wood: T.Material, x: number, z: number) {
+  const outline = [[0, .428], [.19, .428], [.212, .431], [.224, .441], [.229, .456], [.224, .471], [.212, .481], [.19, .484], [.12, .478], [0, .475]]
+  const seat = new T.Mesh(new T.LatheGeometry(outline.map(([a, b]) => new T.Vector2(a, b)), 40), wood)
+  seat.position.set(x, 0, z)
+  parent.add(seat)
+  const foot = .158, head = .105
+  for (const s of [-1, 1]) for (const d of [-1, 1]) {
+    const at = (y: number): [number, number, number] => [x + s * (foot - (foot - head) * y / .43), y, z + d * (foot - (foot - head) * y / .43)]
+    rod(parent, at(0), at(.09), .0205, wood, 14)
+    rod(parent, at(.09), at(.3), .025, wood, 14)
+    rod(parent, at(.3), at(.43), .021, wood, 14)
+    for (const y of [.09, .3]) rod(parent, at(y - .006), at(y + .006), .0275, wood, 14)
+    // The end of each leg shows through the seat, wedged.
+    rod(parent, [x + s * head, .476, z + d * head], [x + s * head, .4815, z + d * head], .016, '#3a2718', 10)
+  }
+  for (const [y, along] of [[.13, true], [.2, false]] as const) {
+    const out = foot - (foot - head) * y / .43
+    for (const s of [-1, 1]) rod(parent, along ? [x - out, y, z + s * out] : [x + s * out, y, z - out], along ? [x + out, y, z + s * out] : [x + s * out, y, z + out], .0125, wood, 10)
   }
 }
