@@ -5,7 +5,7 @@ import { bicycle } from '../../../../components/street/bicycle'
 import { flatTyre, floorPump, handPump, priceTag, spanner, stain } from '../../../../components/props/cycle-shop'
 import { flowerGate, jambStrip } from '../../../../components/architecture/flower-gate'
 import { carton, greaseTin, oilCan, partsTray, rag, spokedWheel } from '../../../../components/props/cycle-shop/goods'
-import { hire } from '../../../../components/characters/laborer'
+import { cycleDay } from './mechanic-day'
 
 // Inside the cycle shop: x across (counter on the left), z from the street to the back wall.
 // Placement and prices are inferred from photographs of Hong Kong bicycle repair stalls.
@@ -45,17 +45,19 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   const repair = bicycle('#2d2f31', false)
   repair.position.set(.04, .97, 2.12)
   repair.rotation.set(0, 0, Math.PI)
+  repair.name = 'cycle-repair'
+  repair.userData.live = true
   g.add(repair)
   said('bicycle')
   // On the floor around him.
   const tyre = flatTyre()
-  tyre.position.set(-.5, 0, 2.7)
+  tyre.position.set(-.08, 0, 3.06)
   tyre.rotation.y = .5
   g.add(tyre)
   // A bare rim beside it.
   const rim = spokedWheel(.31, false)
   rim.rotation.x = Math.PI / 2
-  rim.position.set(.1, .024, 2.9)
+  rim.position.set(.62, .024, 2.86)
   g.add(rim)
   said('shop-tyres')
   for (const [x, z, turn] of [[.05, 2.1, .4], [-.55, 1.75, 1.9], [-.2, 2.72, -.5]] as const) {
@@ -103,14 +105,15 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   can.rotation.y = -.6
   g.add(can)
   said('shop-grease-tins')
-  for (const [i, z] of [1.3, 2.35, 2.7].entries()) {
+  for (const [i, z] of [1.3, 2.7].entries()) {
     const cloth = rag(cloths[i])
     cloth.position.set(-1.1 + i * .03, top, z)
     cloth.rotation.y = i
     g.add(cloth)
   }
   said('shop-rags')
-  for (const [x, z, turn] of [[-1.0, 1.55, .3], [-1.18, 2.05, -.4], [-1.05, 2.9, 1.2]] as const) {
+  // The mechanic's own spanner and rag lie between these: see mechanic-day.ts.
+  for (const [x, z, turn] of [[-1.0, 1.55, .3], [-1.05, 2.9, 1.2]] as const) {
     const w = spanner(.18)
     w.position.set(x, top + .006, z)
     w.rotation.y = turn
@@ -141,7 +144,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   old.rotation.set(.12, Math.PI / 2, 0, 'YXZ') // Turned first, then leaned sideways: the wheels stay on the floor.
   g.add(old)
   said('bicycle')
-  for (const [i, [x, z, w, d, h, turn]] of ([[-.7, 1.9, .4, .5, .3, .2], [-.72, 2.5, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [.58, 3.36, .36, .36, .45, .4]] as const).entries())
+  for (const [i, [x, z, w, d, h, turn]] of ([[-.7, 1.6, .4, .4, .3, .2], [-.68, 3.05, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [.58, 3.36, .36, .36, .45, .4]] as const).entries())
     spares(x, 0, z, w, h, d, Math.PI + turn, i + 1)
   said('shop-bike-cartons')
   for (const [x, z] of [[-.3, 1.45], [-.1, 3.1], [.65, 1.85], [.95, 2.2]] as const) {
@@ -160,6 +163,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   said('shop-spare-wheels')
 }
 
+// Call after cycleClutter: he works on its upturned bicycle.
 export function cycleMechanic(g: T.Group) {
-  hire(g, 'elder', 'mechanic', { top: '#a9b4b9', bottom: '#6f7377' }, [-.1, 2.72], 0)
+  cycleDay(g)
 }

@@ -193,6 +193,15 @@ def cistern(i, root):
         for li in poly.loop_indices:
             v = body.data.vertices[body.data.loops[li].vertex_index].co
             uv[li].uv = ((cx + .25 - v.x) / .5, (v.z - y0) / (y1 - y0))
+    # Two cast iron brackets carry the tank: a leg screwed to the wall, an arm under the bottom and a curved strut.
+    for side in (-1, 1):
+        x = cx + side * .175
+        box(root, 'bracketleg', (x - .014, y0 - .17, Z1 - .016), (x + .014, y0 + .02, Z1 - .004), iron, .003)
+        box(root, 'bracketarm', (x - .012, y0 - .016, front + .03), (x + .012, y0 - .001, Z1 - .012), iron, .003)
+        box(root, 'bracketlip', (x - .012, y0 - .016, front + .014), (x + .012, y0 + .02, front + .03), iron, .003)
+        tube(root, 'bracketstrut', bend([(x, y0 - .155, Z1 - .012), (x, y0 - .06, Z1 - .04), (x, y0 - .016, front + .05)], .07), .007, iron, 8)
+        for h in (y0 - .14, y0 - .045):
+            tube(root, 'bracketscrew', [(x, h, Z1 - .024), (x, h, Z1 - .016)], .007, mat('rust', '#5a3a26', .7, .3), 8)
     lid = box(root, 'lid', (cx - .252, y1 - .002, front - .005), (cx + .252, y1 + .02, back), ware, .009)
     for k, loop in enumerate(lid.data.uv_layers[0].data):
         loop.uv = (.3 + loop.uv[0] * .2, .15 + loop.uv[1] * .1)
@@ -446,7 +455,14 @@ def drain(i, root):
     edge = [.115 * (1 + .12 * math.sin(3 * a + ph) + .07 * math.sin(7 * a + ph * 2)) for a in [math.tau * k / n for k in range(n)]]
     ring = [(cx + math.cos(math.tau * k / n) * r, WET + h, cz + math.sin(math.tau * k / n) * r)
             for r_, h in ((None, .0004), (.095, .0025), (.078, .0012)) for k in range(n) for r in [edge[k] if r_ is None else r_]]
-    patch = ringed(root, 'collar', ring, n, 3, mat('floor', rough=.22, image='floor'), lambda r, k: (.3 + ring[r * n + k % n][0] - cx, .3 + ring[r * n + k % n][2] - cz))
+    # The very picture and mapping of the floor round it (floor()), or the patch reads as a pad laid on top.
+    screed = made.setdefault('floor', common.material('wc-floor', roughness=.22, image='tools-project/blender/b1/maps/wc-floor.png'))
+    x0 = ROOMS[i][0]
+
+    def laid(r, k):
+        x, _, z = ring[r * n + k % n]
+        return ((x1 - x if i else x - x0) / 1.2, (z - Z0) / 1.2)
+    patch = ringed(root, 'collar', ring, n, 3, screed, laid)
     lathe(root, 'flange', (cx, WET, cz), [(.078, .001), (.075, .007), (.064, .008), (.058, .002)], iron, 30)
     lathe(root, 'hole', (cx, WET + .001, cz), [(.059, 0), (.001, 0)], pit, 30)
     turn = .5 + i * 1.1

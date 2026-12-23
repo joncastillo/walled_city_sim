@@ -57,6 +57,7 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   // A little under full size, so the tin awning above does not cut off the lamp box.
   jamb.scale.setScalar(.92)
   root.add(bulb, laneGoods(), pavement, laneStudyGoods(), jamb, await studyShops(low))
+  ;(root.userData.tickers ??= []).push(...pavement.userData.tickers ?? [])
   align(root)
   root.updateMatrixWorld(true)
   if (import.meta.env.DEV) lookCamera(scene)

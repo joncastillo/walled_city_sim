@@ -1,4 +1,5 @@
 import { T, random, wire } from '../kit'
+import { label } from './parcel-label'
 
 // Noodles wrapped in brown paper: soft corners, a fold down the back, envelope flaps on both ends,
 // and thin straw string crossed and knotted on top. Origin at the middle of the parcel.
@@ -26,7 +27,12 @@ export function parcel(w: number, h: number, d: number, paper: T.Material, seed:
     flap.computeVertexNormals()
     g.add(new T.Mesh(flap, paper))
   }
-  const y = h / 2 + .0025, hd = d / 2, hw = w / 2, t = '#ead59a'
+  // The maker's printed slip lies on top, caught under the string.
+  const slip = label(Math.min(w * .5, .1), d * .7, seed)
+  slip.position.set(w * .02, h / 2 + .0016, 0)
+  slip.rotation.y = (r() - .5) * .07
+  g.add(slip)
+  const y = h / 2 + .0032, hd = d / 2, hw = w / 2, t = '#ead59a'
   const x = w * .02
   wire(g, [[x, -y * .8, -hd * 1.02], [x, y * .62, -hd * 1.02], [x, y * .93, -hd * .55], [x, y * .96, 0], [x, y * .93, hd * .55], [x, y * .62, hd * 1.02], [x, -y * .8, hd * 1.02]], .0031, t)
   wire(g, [[-hw * 1.02, -y * .8, 0], [-hw * 1.01, y * .62, 0], [-hw * .7, y * .84, 0], [x, y * .97, 0], [hw * .7, y * .84, 0], [hw * 1.01, y * .62, 0], [hw * 1.02, -y * .8, 0]], .0031, t)

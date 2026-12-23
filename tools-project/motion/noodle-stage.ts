@@ -21,19 +21,28 @@ async function open() {
     front: [[.05, 1.55, .55], [-.1, .85, -2.4], 50], table: [[-.55, 1.75, -.75], [.85, .95, -2.25], 46],
     maker: [[.35, 1.5, -1.05], [.55, 1.15, -2.05], 46], helper: [[.15, 1.45, -2.45], [-1.1, .95, -3.55], 46],
     child: [[1.0, 1.1, -.35], [.05, .8, -1.15], 46], side: [[-1.5, 1.5, -1.6], [.5, .9, -1.9], 55],
-    top: [[.02, 2.7, -1.2], [0, 0, -1.3], 50], give: [[-1.0, 1.35, -.9], [.15, .8, -1.45], 50],
-    bench: [[1.45, 1.75, -1.45], [.55, .92, -2.2], 46], hand: [[.9, 1.75, -1.7], [-.25, .9, -2.55], 52],
+    top: [[.02, 2.7, -1.2], [0, 0, -1.3], 50],
+    plan: [[-.35, 3.0, -2.69], [-.35, 0, -2.7], 46], give: [[-1.0, 1.35, -.9], [.15, .8, -1.45], 50],
+    bench: [[1.45, 1.75, -1.45], [.55, .92, -2.2], 46],
+    hand: [[-1.25, 1.65, -1.75], [0, .9, -2.4], 48],
+    pat: [[-1.1, 1.05, -1.35], [.08, .95, -1.35], 38],
+    over: [[.3, 3.0, -2.15], [.3, 0, -2.16], 42], chest: [[1.25, 1.35, -2.05], [.3, 1.05, -2.1], 46],
+    grip: [[.25, 1.2, -2.85], [-.08, .9, -2.34], 40], under: [[-.6, 1.15, -1.9], [-.08, .9, -2.34], 34],
   } as const
   type View = keyof typeof VIEWS
-  function shot(time: number, view: View) {
-    day?.seek(time)
+  function draw(view: View) {
     const [from, to, fov] = VIEWS[view]
     camera.fov = fov
+    camera.near = view === 'plan' || view === 'over' ? 1.2 : .05
     camera.position.set(...from)
     camera.lookAt(...to)
     camera.updateProjectionMatrix()
     renderer.render(scene, camera)
     return renderer.domElement
+  }
+  function shot(time: number, view: View) {
+    day?.seek(time)
+    return draw(view)
   }
   const sheet = document.createElement('canvas')
   function pair(time: number, title: string, views: View[] = ['front', 'table']) {
@@ -48,6 +57,6 @@ async function open() {
     c.fillText(title, 8, 17)
     return sheet.toDataURL('image/jpeg', .85)
   }
-  Object.assign(window, { stage: { pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
+  Object.assign(window, { stage: { draw: (view: View) => draw(view).toDataURL('image/jpeg', .9), pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })

@@ -16,4 +16,13 @@ export function windowMesh(g: T.Group) {
         [x, .87 + intercept + high, 1.765 + slope * high], .0024, galvanized, 5), 'lane-window-mesh')
     }
   }
+  // The mesh is hemmed in a rusted flat edge and tied to it with twisted wire.
+  const rust = new T.MeshStandardMaterial({color:'#533526',metalness:.3,roughness:.8})
+  const part = (a: [number, number, number], b: [number, number, number], radius: number) =>
+    tag(rod(g, a, b, radius, rust, 6), 'lane-window-mesh')
+  for (const y of [.87, .87 + height]) part([1.346, y, 1.765 - width / 2], [1.346, y, 1.765 + width / 2], .011)
+  for (const z of [1.765 - width / 2, 1.765 + width / 2]) {
+    part([1.346, .87, z], [1.346, .87 + height, z], .011)
+    for (let y = .96; y < .87 + height; y += .19) part([1.334, y, z - .018], [1.334, y + .014, z + .018], .0035)
+  }
 }
