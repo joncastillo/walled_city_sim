@@ -27,5 +27,8 @@ export function cagedBulb(reach = .2) {
   box(g, [reach, .15, 0], [.02, .13, .1], '#6a5a44')
   for (const y of [.105, .195]) rod(g, [reach - .008, y, .03], [reach - .02, y, .03], .007, iron, 8)
   wire(g, [[0, .1, .012], [.07, .12, .02], [reach - .02, .06, .03], [reach - .012, -.3, .035]], .0045, '#161412')
+  // Cobweb slung between the arm and the guard, and moths that settled on the shade and stayed.
+  for (let i = 0; i < 6; i++) wire(g, [[.012 + i * .012, .165, 0], [.04 + i * .009, .11 - i * .004, (i % 2 ? .02 : -.02)], [radius * .9, .056, (i - 3) * .016]], .0006, '#8f8a7c')
+  for (const [a, r] of [[.6, .085], [2.4, .1], [4.1, .07]]) box(g, [Math.cos(a) * r, .088 - (r - .06) * .56, Math.sin(a) * r], [.017, .003, .009], '#7a6a50').rotation.y = a * 2
   return g
 }
