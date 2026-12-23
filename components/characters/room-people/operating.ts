@@ -38,6 +38,11 @@ function doctor() {
       // Looked over at chest height, where they do not stand in front of the doctor's own face.
       const turning = ease(t / now.travel)
       right.y -= .15 * (now.beat === 'comfort' ? 1 : now.beat === 'ready' ? turning : now.beat === 'brow' ? 1 - turning : 0)
+      // Waiting through the talk, the forceps stay up in front of the waist, not trailing by the hip.
+      const waiting = (beat: string) => beat === 'talk' || beat === 'look' || beat === 'stroke' || beat === 'hush'
+      const up = waiting(now.beat) ? turning : now.beat === 'pulse' ? 1 - turning : now.beat === 'ready' ? 1 - turning : 0
+      right.y += .1 * up
+      right.z -= .06 * up
       if (now.beat === 'brow' || now.beat === 'pulse') {
         // Draw the cloth along the blades, turn them to the light, draw again.
         wipe = work * ease(Math.sin(held * 1.4) * 2 + 1)
@@ -64,10 +69,10 @@ function doctor() {
     palm(g, self.bones, 'R', at)
     palm(g, self.bones, 'L', other)
     if (tool) {
-      // Upright while looked over; laid across towards the cloth while being wiped; pointed down while talking.
+      // Upright while looked over; laid across towards the cloth while being wiped; tipped forward while talking.
       const across = beat === 'brow' || beat === 'pulse', down = beat === 'talk' || beat === 'look' || beat === 'stroke' || beat === 'hush'
       if (across) along.subVectors(other, at).normalize().lerp(up, .35).normalize()
-      else if (down) along.set(.1, -.75, .65).normalize()
+      else if (down) along.set(.12, .92, .36).normalize()
       else along.set(.14 + .25 * Math.sin(time * .9), .95, .1).normalize()
       const before = new T.Vector3(0, 1, 0).applyQuaternion(tool.quaternion)
       before.lerp(along, Math.min(1, dt * 6)).normalize()
