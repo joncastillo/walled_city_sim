@@ -57,19 +57,42 @@ async function open() {
   }
 
   const VIEWS = { door: [[3.05, 1.65, 2.2], [1.2, .95, 1.1]], back: [[.35, 1.95, 2.35], [1.45, .85, .95]], mirror: [[2.55, 1.75, .45], [1.0, .95, 1.35]] } as const
-  function shot(time: number, view: keyof typeof VIEWS) {
+  // Close-up cameras that follow the barber: [his right, up, ahead of him] from the thing looked at, and lens angle.
+  const CLOSE = { body: [[1.15, .45, 1.0], 46], face: [[.35, .1, .8], 34], hands: [[.55, .4, .25], 42], side: [[-1.4, .25, .2], 46], feet: [[.75, .65, .75], 36] } as const
+  type View = keyof typeof VIEWS | keyof typeof CLOSE
+  function aim(view: View) {
+    if (view in VIEWS) {
+      const [from, to] = VIEWS[view as keyof typeof VIEWS]
+      camera.fov = 50
+      camera.position.set(shop.x + from[0], from[1], shop.z + from[2])
+      camera.lookAt(shop.x + to[0], to[1], shop.z + to[2])
+    } else {
+      const [offset, fov] = CLOSE[view as keyof typeof CLOSE]
+      const world = (o: T.Object3D) => o.getWorldPosition(new T.Vector3())
+      const to = view === 'hands' ? world(bones.handR).add(world(bones.handL)).multiplyScalar(.5)
+        : view === 'face' ? world(bones.head)
+        : view === 'feet' ? world(bones.ankleL).add(world(bones.ankleR)).multiplyScalar(.5).setY(.25)
+        : day.model.position.clone().setY(1.05)
+      camera.fov = fov
+      camera.position.copy(to).add(new T.Vector3(offset[0], offset[1], -offset[2]).applyAxisAngle(new T.Vector3(0, 1, 0), day.model.rotation.y))
+      // Keep the camera inside the room.
+      camera.position.x = T.MathUtils.clamp(camera.position.x, shop.x + .08, shop.x + 3.65)
+      camera.position.z = T.MathUtils.clamp(camera.position.z, shop.z + .08, shop.z + 2.45)
+      camera.lookAt(to)
+    }
+    camera.updateProjectionMatrix()
+  }
+  function shot(time: number, view: View) {
     const state = day.seek(time, 0, null, time)
     day.person.update(time, .5)
     day.face(state.pose)
     day.client.person.update(time, .5)
-    const [from, to] = VIEWS[view]
-    camera.position.set(shop.x + from[0], from[1], shop.z + from[2])
-    camera.lookAt(shop.x + to[0], to[1], shop.z + to[2])
+    aim(view)
     renderer.render(scene, camera)
     return renderer.domElement
   }
   // Frames of one stretch of the loop, two views, in time order left to right.
-  function strip(start: number, seconds: number, title: string, views: (keyof typeof VIEWS)[] = ['mirror', 'back'], count = 7) {
+  function strip(start: number, seconds: number, title: string, views: View[] = ['mirror', 'back'], count = 7) {
     const cell = 320, sheet = document.createElement('canvas')
     sheet.width = cell * count
     sheet.height = cell * views.length + 26
@@ -92,12 +115,13 @@ async function open() {
   const both = document.createElement('canvas')
   both.width = 800
   both.height = 400
-  function pair(time: number, title: string) {
+  function pair(time: number, title: string, views: View[] = ['mirror', 'back']) {
+    both.width = 400 * views.length
     const c = both.getContext('2d')!
-    for (const [i, view] of (['mirror', 'back'] as const).entries()) c.drawImage(shot(time, view), i * 400, 0)
+    for (const [i, view] of views.entries()) c.drawImage(shot(time, view), i * 400, 0)
     c.font = '15px sans-serif'
     c.fillStyle = '#000a'
-    c.fillRect(0, 0, 800, 24)
+    c.fillRect(0, 0, both.width, 24)
     c.fillStyle = '#fff'
     c.fillText(title, 8, 17)
     return both.toDataURL('image/jpeg', .85)
@@ -107,7 +131,8 @@ async function open() {
     duration: day.duration,
     beats: day.beats.map((b, i) => ({ name: b.name, start: day.starts[i], seconds: b.seconds, walk: !!b.to, client: b.client })),
     targets: Object.fromEntries(Object.entries(day.targets).map(([k, p]) => [k, room(p)])),
-    sample, strip, shot: (t: number, view: keyof typeof VIEWS) => shot(t, view).toDataURL('image/jpeg', .9),
+    name: (t: number) => day.seek(t, 0, null, t).beat,
+    sample, strip, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9),
     eye,
   } })
 }
