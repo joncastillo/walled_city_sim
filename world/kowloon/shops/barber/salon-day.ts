@@ -724,9 +724,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   })
   holdR = null
   walk('home', 'watch')
-  act('take the comb out', 'home', 2.4, [
-    [1.1, pocket],
-    [1.25, { holdR: 'comb' }],
+  // Out it comes with a flourish: swept wide and high, a hand on his hip and his head tossed the other way.
+  const akimbo = { L: own(-.21, .98, -.02), turnL: mine('L', [.25, -.65, -.7], [1, .2, 0]), gripL: .25 }
+  const drawn = { ...akimbo, R: own(.33, 1.36, -.24), turnR: mine('R', [.8, .55, -.2], [-.2, .3, -.93]), hip: .1, tilt: .34, turn: .16, look: .25, nod: .1, lean: .05, smile: .9, brows: .8 }
+  act('take the comb out', 'home', 3.4, [
+    [.9, { ...pocket, ...akimbo, hip: -.07, tilt: -.15 }],
+    [1.1, { holdR: 'comb' }],
+    [1.5, { ...akimbo, R: own(.24, 1.08, -.3), turnR: mine('R', [.2, .5, -.85], [-1, .1, -.2]), hip: .02 }],
+    [1.95, drawn],
+    [2.25, { ...drawn, R: own(.3, 1.46, -.26), turnR: mine('R', [.2, .97, -.15], [-.5, 0, -.86]), tilt: .24 }],
+    [2.65, drawn],
   ])
   // While the broom is carried its grips replace the hanging arms.
   const carrying = (beat: Beat) => beat.holdR[0][1] === 'broom' && !beat.pose
