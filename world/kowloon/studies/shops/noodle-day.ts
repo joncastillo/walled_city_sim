@@ -305,14 +305,19 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const other = (x: number, y: number) => g(own('helper', -.28 - x, y, -.16), [-x * 6, 1, -.1], [0, 0, -1], .1)
   for (let k = 0; k < 5; k++) at('helper', 38.45 + k * .3, other(k % 2 ? .1 : -.03, k % 2 ? 1.34 : 1.2), wave(k % 2 ? -.05 : .08))
   at('helper', 39.9, null, null)
-  toss(40.8, 42)
+  // She claps along with the child's dance, on its beat and up beside her face where the lane can see it.
+  const cheer = (side: number, apart: number) => g(own('helper', side * (apart - .025), 1.06 + apart * .6, -.27), [-side * .3, .7, -.7], [-side, 0, 0], .1)
+  at('helper', 41.0, null, null)
+  for (let k = 0; k < 5; k++) {
+    at('helper', 41.6 + k * .6, cheer(-1, .16), cheer(1, .16))
+    at('helper', 41.9 + k * .6, cheer(-1, 0), cheer(1, 0))
+  }
+  at('helper', 44.6, cheer(-1, .1), cheer(1, .1))
   const laying = (side: Side, y: number, spot: T.Vector3) => over(side, fixed(spot, 0, y, 0), y < .08 ? .25 : .6)
   const onTray = [v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z + .09), v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z - .09)]
-  at('helper', 42.6, strands('L', .02), strands('R', .02))
-  at('helper', 43.4, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
-  at('helper', 44.0, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
-  at('helper', 44.6, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
-  hoist(45.2)
+  at('helper', 46.2, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
+  at('helper', 46.8, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
+  at('helper', 47.3, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
   at('helper', LOOP, strands('L', .01, -.02), strands('R', .09, .02))
   // The child: waits with hands behind, points at the tray, claps, peeks over the table, takes the noodles and
   // nibbles them away.
@@ -409,7 +414,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   ]
   plans.push([treat, [[0, null], [31.7, ['maker', 'R']], [36, ['child', 'R']], [40.9, null]]])
   // Nests 2 and 3 come back onto the tray as she lays them there.
-  for (const i of [2, 3]) plans[i][1].push([44, slot(i === 2 ? -.09 : .09)])
+  for (const i of [2, 3]) plans[i][1].push([46.8, slot(i === 2 ? -.09 : .09)])
   // How far the paper's sides are folded over, and whether a sheet is out.
   const folds = (t: number, from: number) => [ease((t - from - 2.75) / .7), ease((t - from - 3.55) / .7)]
 
@@ -578,10 +583,16 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     helper.bones.torso.rotation.z += .13 * beam * Math.sin((t - 37) * 5.2)
     helper.bones.hips.position.x -= .035 * beam * Math.sin((t - 37) * 5.2)
     helper.bones.hips.position.y += .03 * beam * Math.abs(Math.sin((t - 37) * 5.2))
+    // Clapping, she sways with the child and grins.
+    const joins = during(t, 41.2, 45, .4), lilt = Math.sin((t - 41.6) * Math.PI / .6)
+    helper.bones.torso.rotation.z += .14 * joins * lilt
+    helper.bones.head.rotation.z += .16 * joins * lilt
+    helper.bones.hips.position.y += .025 * joins * Math.abs(lilt)
+    if (joins > 0) faces[1]({ smile: .5 * joins, brows: joins, gasp: .2 * joins })
     crew.updateMatrixWorld(true)
     const trough = TROUGH.clone()
-    gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
-    gaze('helper', small, during(t, 8.6, 11) + during(t, 36.2, 40.4))
+    gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 44.8, 49))
+    gaze('helper', small, during(t, 8.6, 11) + during(t, 36.2, 45))
     gaze('helper', WIND.clone().setY(1.05), during(t, 5.4, 6.4, .3))
     helper.bones.head.rotation.z += .2 * during(t, 5.6, 6.3, .25)
     gaze('helper', small, during(t, 17.4, 19.6, .4))
@@ -746,7 +757,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // Strands hang from their fingers while they work the trough: they draw out of the dough as the hands lift, sag in
     // loose waves and swing, the lower ones lagging behind.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
-      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 40.9 && t < 42 || t > 45.2
+      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14.2 || t > 47.5
       const hank = strandsIn[i]
       hank.visible = working && from.y > TROUGH.y + .02
       if (!hank.visible) continue

@@ -77,8 +77,9 @@ helper = [
     (27.0, D, GIVE, B(.04, 0, -.1)), (28.2, D, facing(D, VIA), B(.06)), (29.6, VIA, facing(D, T_), B(.06)), (31.0, T_, facing(VIA, T_), B(.06)),
     (32.4, T_, TROUGH, B(.1)), (33.8, T_, TROUGH, B(.36, -.3, .3, .03)), (35.6, T_, facing(T_, VIA), B(.1, 0, .1)),
     # Steps out past the cartons, where the lane can see them, to watch the child eat and wave.
-    (37.0, VIA, PEEK, B(.1, 0, .1)), (38.2, VIA, PEEK, B(.16, -.1, .15)), (39.4, VIA, PEEK, B(.06, .1, 0)), (40.8, T_, TROUGH, B(.2, .1, .2)),
-    (43.0, T_, TROUGH, B(.34, .2, .35, .02)), (45.6, T_, TROUGH, B(.2, -.15, .2)), (LOOP, T_, TROUGH, B(.22, 0, .25)),
+    (37.0, VIA, PEEK, B(.1, 0, .1)), (38.2, VIA, PEEK, B(.16, -.1, .15)), (39.4, VIA, PEEK, B(.06, .1, 0)),
+    # Stays out to clap for the child's dance, then goes back to the trough.
+    (41.6, VIA, PEEK, B(.08)), (43.0, VIA, PEEK, B(.1)), (44.5, VIA, PEEK, B(.08)), (46.2, T_, TROUGH, B(.3, .1, .3)), (LOOP, T_, TROUGH, B(.22, 0, .25)),
 ]
 
 # The child keeps to the corner of the front table and edges up to it for a noodle.
