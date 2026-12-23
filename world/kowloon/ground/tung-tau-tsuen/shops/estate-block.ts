@@ -36,8 +36,15 @@ export function estateBlock(g: T.Group, x: number, z: number, w: number, levels:
       for (const s of [-.28, .28]) {
         const px = xx + s * bay
         rod(g, [px, y + 1.02, front], [px, y + .98, front + 1.05], .016, '#a89466', 6)
-        const high = .34 + q() * .42
-        box(g, [px, y + .99 - high / 2, front + .45 + q() * .4], [.012, high, .26 + q() * .24], ['#d8d4c4', '#9c3c30', '#3a5478', '#c6a24e', '#6f8c80', '#2f3238'][Math.floor(q() * 6)])
+        const high = .34 + q() * .42, hang = front + .45 + q() * .4, wide = .26 + q() * .24, dye = Math.floor(q() * 6)
+        const cloth = new T.Mesh(new T.PlaneGeometry(wide * 1.5, high * 1.15, 6, 4), garment(dye, (j + level + (s > 0 ? 1 : 0)) % 3))
+        const at = cloth.geometry.attributes.position
+        // Folds, so no piece hangs as a flat card.
+        for (let k = 0; k < at.count; k++) at.setZ(k, .018 * Math.sin(at.getX(k) * 31 + j) * (1 - (at.getY(k) / high + .57) * .5))
+        cloth.geometry.computeVertexNormals()
+        cloth.position.set(px, y + 1 - high * .575, hang)
+        cloth.rotation.y = Math.PI / 2 + (s > 0 ? -.45 : .45)
+        g.add(cloth)
       }
     }
   }
@@ -54,6 +61,27 @@ export function estateBlock(g: T.Group, x: number, z: number, w: number, levels:
     rod(g, [at, height + .3, z + 1.6], [at, height + .3 + tall, z + 1.6], .018, '#4a4a42', 5)
     for (const k of [0, .18, .36]) rod(g, [at - .26, height + .3 + tall - k, z + 1.6], [at + .26, height + .3 + tall - k, z + 1.6], .01, '#4a4a42', 4)
   }
+}
+
+// Shirts, trousers and towels cut out of cloth colour, with a seam shade and two pegs.
+const garments = new Map<string, T.Material>()
+function garment(dye: number, cut: number) {
+  let m = garments.get(dye + ':' + cut)
+  if (!m) garments.set(dye + ':' + cut, m = new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: .5, map: canvasMap(128, 128, c => {
+    const tone = ['#d8d4c4', '#9c3c30', '#3a5478', '#c6a24e', '#6f8c80', '#2f3238'][dye]
+    const shape = [
+      [[30, 6], [50, 2], [64, 12], [78, 2], [98, 6], [124, 44], [106, 56], [94, 36], [96, 126], [32, 126], [34, 36], [22, 56], [4, 44]],
+      [[34, 4], [94, 4], [106, 126], [76, 126], [64, 40], [52, 126], [22, 126]],
+      [[22, 3], [106, 3], [104, 122], [88, 126], [70, 121], [48, 126], [24, 120]],
+    ][cut]
+    c.beginPath(); for (const [x, y] of shape) c.lineTo(x, y); c.closePath(); c.fillStyle = tone; c.fill()
+    c.save(); c.clip()
+    for (let x = 30; x < 110; x += 17) { c.fillStyle = 'rgba(10,8,6,.16)'; c.fillRect(x, 0, 6, 128); c.fillStyle = 'rgba(255,250,235,.12)'; c.fillRect(x + 7, 0, 4, 128) }
+    if (cut === 2) for (const y of [96, 106]) { c.fillStyle = 'rgba(160,40,30,.5)'; c.fillRect(0, y, 128, 4) }
+    c.restore()
+    c.fillStyle = '#6a5a3a'; for (const x of [40, 84]) c.fillRect(x, 0, 6, 14)
+  }) }))
+  return m
 }
 
 function weathered(tone: string, seed: number) {
