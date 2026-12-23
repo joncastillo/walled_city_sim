@@ -13,15 +13,23 @@ const glaze = '#dbd6c3'
 export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: number, bay: number) {
   towelRail(g, x + .681, y + 1.47, z - .388, bay)
   const steel = metal('#716b5a')
-  soft(g, 'Cistern gasket', [x + .1, y + 2.06, z], [.201, .006, .4], .003, '#766753')
-  const tank = soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .023, glaze)
-  // U15 shows the reservoir tapering slightly below the cover.
-  const pos = tank.geometry.attributes.position
-  for (let i = 0; i < pos.count; i++)
-    pos.setZ(i, pos.getZ(i) * (.92 + .6 * pos.getY(i)))
-  tank.geometry.computeVertexNormals()
+  soft(g, 'Cistern gasket', [x + .1, y + 2.06, z], [.199, .003, .395], .001, '#928778')
+  const tank = soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .014, glaze)
+  // Carry the rounded normals through the taper. Recomputing them on
+  // unindexed triangles leaves a flat facet on each side of the moulding.
+  const { position, normal } = tank.geometry.attributes
+  const n = new T.Vector3()
+  for (let i = 0; i < position.count; i++) {
+    const depth = position.getZ(i), scale = .94 + .46 * position.getY(i)
+    position.setZ(i, depth * scale)
+    n.fromBufferAttribute(normal, i)
+    n.z /= scale
+    n.y -= .46 * depth * n.z
+    n.normalize()
+    normal.setXYZ(i, n.x, n.y, n.z)
+  }
   rod(g, [x + .137, y + 2.018, z - .184], [x + .137, y + 2.018, z - .202], .015, steel)
-  soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .012, '#c8c4ae')
+  soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .007, '#c8c4ae')
   rod(g, [x + .08, y + 1.76, z], [x + .08, y + 1.8, z], .032, glaze, 14)
   for (const h of [.14, .96, 1.74]) {
     rod(g, [x + .08, y + h, z], [x + .08, y + h + .02, z], .024, steel, 12)
