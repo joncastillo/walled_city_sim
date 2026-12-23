@@ -1,3 +1,4 @@
+import { sprayPlate } from './spray-plate'
 export { washPail } from './pail-finish'
 import { basinTap } from './basin-tap'
 import { washBowl } from './wash-bowl'
@@ -6,7 +7,7 @@ import * as T from 'three'
 import { box, rod } from '../../../../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
 
-import { handwheel, showerPlate } from '../../../../../../../components/plumbing/wash-fittings/index'
+import { handwheel } from '../../../../../../../components/plumbing/wash-fittings/index'
 import { glazePan } from './wash-pan'
 import { towelRail, washStand } from './wash-wall'
 
@@ -89,7 +90,7 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
 export function showerRose(g: T.Group, wall: number, y: number, z: number) {
   const steel = metal('#827f70')
   const pipe = wall - .023
-  showerPlate(g, pipe - .221, y + 1.92, z)
+  sprayPlate(g, pipe - .221, y + 1.92, z)
   for (const h of [1.05, 1.135, 1.85])
     rod(g, [pipe, y + h, z], [pipe, y + h + .019, z], .018, metal('#756748'), 8)
   rod(g, [pipe - .041, y + 1.105, z], [pipe - .03, y + 1.105, z], .023, metal('#96734a'), 6)
@@ -106,8 +107,14 @@ export function showerRose(g: T.Group, wall: number, y: number, z: number) {
   stop.name = 'Shower shutoff'
   g.add(stop)
   turned(g, 'Shower rose', [pipe - .221, y + 1.92, z], [
-    [0, 0], [.067, 0], [.068, .009], [.06, .025], [.023, .052], [.018, .065], [0, .065],
-  ], steel)
+    [0, 0], [.059, 0], [.0595, -.001], [.06, -.002], [.065, -.002],
+    [.067, -.001], [.068, .001], [.068, .006], [.067, .008], [.065, .009],
+    [.064, .009], [.064, .011], [.066, .012], [.065, .016], [.061, .022],
+    [.055, .028], [.028, .045], [.022, .05], [.02, .054], [.02, .057], [0, .057],
+  ], steel, 56)
+  const head = pipe - .221
+  rod(g, [head, y + 1.977, z], [head, y + 1.99, z], .021, metal('#78664a'), 6)
+  rod(g, [head, y + 1.99, z], [head, y + 1.992, z], .016, steel, 24)
 }
 
 // The old platform remains the support. Shape the porcelain above its top,
