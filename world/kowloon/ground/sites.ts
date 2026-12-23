@@ -45,6 +45,7 @@ const dressed = new Set([
   'brushmaker4',
   'brushmaker5',
   'brushrail',
+  'brushtable',
 ])
 
 // The fixed things on 8/F given fittings.
