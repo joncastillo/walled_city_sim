@@ -40,7 +40,8 @@ def B(lean=.06, turn=0.0, head=0.0, crouch=0.0):
 
 # The maker stands at the wrapping table; he turns on the spot to the helper behind him and to the child in front.
 M = (.26, -2.0)
-OUT = (.12, -1.62)  # a step out past the end of the table, to the child
+OUT = (.15, -1.7)  # a step out past the end of the table, to the child
+IN = (.1, -1.5)  # half a step closer, to reach the top of its head
 WORK = facing(M, (.72, -2.1))
 HELPER = facing(M, (.02, -2.72))
 CHILD = facing(M, (.0, -.95))
@@ -56,7 +57,7 @@ maker = [
     (24.3, M, STOCK, B(.28, .2, .25, .02)), (25.2, M, PILE, B(.24, 0, .2, .02)), (26.2, M, HELPER, B(.18, 0, .2)),
     (27.0, M, HELPER, B(.04, 0, -.05)),
     (28.4, M, WORK, B(.2, 0, .3)), (30.0, M, WORK, B(.22, .1, .35)), (31.6, M, WORK, B(.06, .35, 0)),
-    (33.0, M, CHILD, B(.14, 0, .2)), (34.8, OUT, CHILD, B(.5, 0, .3, .14)), (37.6, OUT, CHILD, B(.48, .1, .25, .14)),
+    (33.0, M, CHILD, B(.14, 0, .2)), (34.8, OUT, CHILD, B(.42, 0, .12, .2)), (36.2, OUT, CHILD, B(.4, .05, .1, .2)), (37.3, IN, CHILD, B(.42, .1, .08, .2)), (38.7, IN, CHILD, B(.4, .1, .08, .2)),
     (39.4, M, CHILD, B(.1, 0, 0)), (41.0, M, WORK, B(.08, 0, .1)), (42.6, M, WORK, B(-.1, .2, -.25)),
     (44.4, M, WORK, B(.05, -.2, 0)), (46.4, M, WORK, B(.2, -.15, .25)), (LOOP, M, WORK, B(.2, -.15, .25)),
 ]

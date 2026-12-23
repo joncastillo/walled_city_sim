@@ -181,11 +181,14 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('maker', 33.6, waist('L'), waist('R'))
   // Down to the child's height with it, held out until the small hand has it.
   const give = g(() => childPalm().add(v(0, .012, -.01)), [-.2, -.2, -1], [-.2, 1, 0], .65)
-  at('maker', 35.2, waist('L'), give)
-  at('maker', 35.85, waist('L'), give)
-  at('maker', 36.1, waist('L'), g(() => childPalm().add(v(0, .045, -.05)), [-.2, -.2, -1], [-.2, 1, 0], .3))
-  at('maker', 37.6, waist('L'), g(own('maker', .2, 1.16, -.3), [-.2, .7, -.7], [-1, 0, -.3], .2))
-  at('maker', 38.4, waist('L'), g(own('maker', .24, 1.2, -.3), [.2, .7, -.7], [-1, 0, .3], .2))
+  // His other hand rests on his thigh while he is down there.
+  const onThigh = g(own('maker', -.15, .64, -.17), [.1, -1, -.25], [.2, -.2, 1], .25)
+  at('maker', 34.6, onThigh, give)
+  at('maker', 35.85, onThigh, give)
+  at('maker', 36.1, onThigh, g(() => childPalm().add(v(0, .045, -.05)), [-.2, -.2, -1], [-.2, 1, 0], .3))
+  // He pats the top of the child's head twice as the first bite goes in.
+  const pat = (up: number) => g(() => crew.worldToLocal(child.bones.head.getWorldPosition(v())).add(v(0, up, -.02)), [0, -.25, -1], [0, -1, .25], .15)
+  for (const [t, up] of [[37.0, .2], [37.5, .11], [37.9, .17], [38.3, .11], [38.8, .19]]) at('maker', t, onThigh, pat(up))
   at('maker', 39.6, null, null)
   // Stretches his back with both hands at the small of it.
   at('maker', 42.0, null, null)
@@ -260,9 +263,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('child', 27.4, clasp(-1), clasp(1))
   for (let i = 0; i < 9; i++) at('child', 28.2 + i * .26, clap(-1, i % 2 ? -.06 : .1), clap(1, i % 2 ? -.06 : .1))
   at('child', 31, null, null)
-  const peek = g(fixed(v(.33, .88, -1.2)), [.6, .2, -.7], [0, -1, 0], .2)
-  at('child', 32, null, peek)
-  at('child', 33.6, null, peek)
+  // She pats the table edge while she waits to be noticed.
+  for (let i = 0; i <= 6; i++) at('child', 31.9 + i * .28, null, g(fixed(v(.33, i % 2 ? .95 : .875, -1.2)), [.6, i % 2 ? .5 : .1, -.7], [0, -1, 0], .2))
   const offer = g(kid(.08, .86, -.3), [-.2, .5, -.8], [-.2, 1, 0], .2)
   at('child', 34.8, null, offer)
   at('child', 36.05, null, offer)
@@ -338,7 +340,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', her, during(t, 20.4, 22.4) + during(t, 26.2, 28))
     gaze('maker', MEET, during(t, 22.2, 23.4) + during(t, 25.7, 26.8, .4))
     gaze('maker', STOCK[0], .7 * during(t, 23.6, 24.8, .4))
-    gaze('maker', small.clone().setY(.85), during(t, 32.6, 39.6))
+    gaze('maker', small.clone().setY(1.02), during(t, 32.6, 39.6))
     gaze('maker', small, .7 * during(t, 9.6, 12))
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
