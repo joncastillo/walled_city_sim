@@ -1,10 +1,18 @@
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, glow } from '../../../../../engine/objects'
+import { windowPane } from '../../../../../components/architecture/window-pane'
 import { weatherFace, type Sill } from './weathered-face'
 import { passageRiser } from './riser'
 import { passageLedge } from './ledge'
 import { gateHalfWidth as half } from '../shops/plan'
+
+function pane(g: T.Group, x: number, y: number, z: number, s: number, width: number, height: number, seed: number, on: boolean) {
+  const mesh = windowPane(width, height, seed + 16, on)
+  mesh.position.set(x, y, z)
+  mesh.rotation.y = -s * Math.PI/2
+  g.add(mesh)
+}
 
 export function upperFaces(g: T.Group, length: number, run: number, wall: T.Material, iron: T.Material) {
   const count = Math.ceil(length / 3.5)
@@ -35,13 +43,15 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
         about(g, 'road-passage-windows', () => { box(g, [x-s*.029,y+.61,z], [.058,1.22,1.32], finish)
         box(g, [x-s*.097,y-.048,z], [.194,.096,1.44], wall)
         box(g, [x-s*.076,y+.86,z], [.036,.037,1.32], iron)
-        box(g, [x-s*.076,y+.61,z], [.035,1.22,.04], iron) })
+        box(g, [x-s*.076,y+.61,z], [.035,1.22,.04], iron)
+        pane(g, x-s*.0595, y+.61, z, s, 1.32, 1.22, floor*3+run*5+i+s, finish === lit) })
       }
       // Higher floors need only a dark pane and a sill.
       for (let floor=4; floor<storeys; floor++) {
         const y = 3.45+floor*2.7
         about(g, 'road-passage-windows', () => { box(g, [x-s*.012,y+.61,z], [.024,1.14,1.24], '#1b2828')
-        box(g, [x-s*.05,y,z], [.1,.08,1.36], wall) })
+        box(g, [x-s*.05,y,z], [.1,.08,1.36], wall)
+        pane(g, x-s*.0255, y+.61, z, s, 1.24, 1.14, floor*5+run*3+i*2+s, false) })
       }
       about(g, 'road-passage-riser', () => { passageRiser(g, x, s, z-.84, height+2.6, iron, run*40+i*2+(s+1)/2) })
     }

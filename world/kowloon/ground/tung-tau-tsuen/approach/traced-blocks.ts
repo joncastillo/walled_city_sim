@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { tag } from '../../../../../engine/tag'
 import { box, glow, random, rod, wire } from '../../../../../engine/objects'
+import { windowPane } from '../../../../../components/architecture/window-pane'
 import { wallWear } from './wall-wear'
 import { weatherFace, type Sill } from './weathered-face'
 import { crossbar } from './crossbar'
@@ -60,7 +61,11 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
         }
         for (let y=3.84; y<lot.height-.8; y+=2.74) {
           sills.push({ u, y: y-.66, width: w })
-          box(face,[u,y,.025],[w,1.18,.05],r() < .13 ? dim : dark)
+          const on = r() < .13
+          box(face,[u,y,.025],[w,1.18,.05],on ? dim : dark)
+          const pane = windowPane(w, 1.18, index * 7 + j * 3 + Math.round(y * 5) + i, on)
+          pane.position.set(u,y,.0515)
+          face.add(pane)
           box(face,[u,y-.63,.09],[w+.11,.08,.18],metal)
           if (y < 10) box(face,[u,y,.06],[.04,1.18,.024],metal)
         }
