@@ -2,7 +2,7 @@ import { bend, metal, turned } from '../../../../../../../components/household/f
 import { pailWater } from './wash-water'
 import * as T from 'three'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
-import { random, rod } from '../../../../../../../engine/objects'
+import { random } from '../../../../../../../engine/objects'
 
 let plastic: T.Material
 function pailFinish() {
@@ -87,8 +87,67 @@ export function washPail(g: T.Group, x: number, y: number, z: number) {
     [x + .121, y + .145, z + .103], [x + .154, y + .198, z + .05],
     [x + .159, y + .243, z + .006],
   ], .0023, wire)
+  const blue = dipperFinish()
   turned(g, 'Water dipper', [x + .045, y + .223, z - .015], [
-    [0, 0], [.05, 0], [.063, .068], [.06, .071], [.057, .066], [.045, .006], [0, .006],
-  ], '#3a667d', 28)
-  rod(g, [x - .01, y + .276, z], [x - .145, y + .389, z + .092], .012, '#3a667d')
+    [0, 0], [.047, 0], [.0506, .003], [.0624, .065], [.064, .066], [.064, .069],
+    [.062, .071], [.059, .071], [.057, .069], [.0565, .065], [.046, .009], [.042, .006], [0, .006],
+  ], blue, 56)
+  // The moulded grip flares at the cup and around the hanging eye.
+  const outline = new T.Shape()
+  outline.moveTo(0, -.018)
+  outline.quadraticCurveTo(.036, -.009, .067, -.01)
+  outline.lineTo(.155, -.014)
+  outline.absarc(.155, 0, .014, -Math.PI / 2, Math.PI / 2, false)
+  outline.lineTo(.067, .01)
+  outline.quadraticCurveTo(.036, .009, 0, .018)
+  outline.closePath()
+  const eye = new T.Path()
+  eye.absarc(.155, 0, .006, 0, Math.PI * 2, true)
+  outline.holes.push(eye)
+  const grip = new T.ExtrudeGeometry(outline, {
+    depth: .005, bevelThickness: .001, bevelSize: .001, bevelSegments: 2, curveSegments: 8,
+  })
+  const uv = grip.attributes.uv
+  const pos = grip.attributes.position
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, pos.getX(i) * 4, .61 + pos.getY(i) * 2)
+  grip.translate(0, 0, -.0025)
+  const axis = new T.Vector3(-.135, .0318, .092).normalize()
+  const across = new T.Vector3(axis.z, 0, -axis.x).normalize()
+  grip.applyMatrix4(new T.Matrix4().makeBasis(axis, across, new T.Vector3().crossVectors(axis, across)))
+  const handle = new T.Mesh(grip, blue)
+  handle.position.set(x - .002, y + .276, z + .017)
+  handle.name = 'Dipper grip'
+  g.add(handle)
+}
+
+let dipper: T.Material
+function dipperFinish() {
+  if (dipper) return dipper
+  const map = canvasMap(384, 192, c => {
+    const blue = c.createLinearGradient(0, 0, 0, 192)
+    blue.addColorStop(0, '#285676')
+    blue.addColorStop(.18, '#214662')
+    blue.addColorStop(.26, '#366988')
+    blue.addColorStop(.4, '#5286a4')
+    blue.addColorStop(.5, '#6995ac')
+    blue.addColorStop(.6, '#3c7394')
+    blue.addColorStop(.7, '#32688a')
+    blue.addColorStop(1, '#23485d')
+    c.fillStyle = blue
+    c.fillRect(0, 0, 384, 192)
+    const r = random(881)
+    for (let i = 0; i < 600; i++) {
+      const x = r() * 384
+      const y = i < 230 ? 90 + r() * 15 : r() * 192
+      c.strokeStyle = i % 4 ? '#d2edf749' : '#1f425059'
+      c.lineWidth = .2 + r() * .45
+      c.beginPath()
+      c.moveTo(x, y)
+      c.quadraticCurveTo(x + 1, y + .5, x + r() ** 3 * 9, y + (r() - .5) * 4)
+      c.stroke()
+    }
+  })
+  dipper = new T.MeshPhongMaterial({ map, specular: '#9aaebd', shininess: 20 })
+  return dipper
 }

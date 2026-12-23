@@ -37,8 +37,8 @@ function storedWater() {
       vec2 lean = vec2(ray.x, -ray.z) / max(ray.y, 0.12);
       float up = clamp(-dot(fromCup, lean) / max(dot(lean, lean), 0.001), 0.0, 0.047);
       float cup = length(fromCup + up * lean) - (0.054 + 0.19 * up);
-      vec2 handle = vec2(-0.010, 0.0) - 0.032 * lean;
-      vec2 span = vec2(-0.135, -0.092) - 0.113 * lean;
+      vec2 handle = vec2(-0.002, -0.017) - 0.032 * lean;
+      vec2 span = vec2(-0.138, -0.094) - 0.032 * lean;
       float along = clamp(dot(at - handle, span) / max(dot(span, span), 0.0001), 0.0, 1.0);
       float stick = length(at - handle - along * span) - 0.012;
       float blue = 1.0 - smoothstep(-0.009, 0.008, min(cup, stick));
