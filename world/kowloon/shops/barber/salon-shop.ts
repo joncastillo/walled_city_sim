@@ -18,6 +18,7 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
   // 'far' is the wall opposite the mirror.
   const { x, z, width } = shop, depth = layout.depth, far = 2.5
   const g = new T.Group()
+  g.name = 'salon-ground-floor'
   scene.add(g)
   const study = hairdresser(0, true)
   study.add(salonMirror(0, 0, low))
