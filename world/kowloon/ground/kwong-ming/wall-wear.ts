@@ -63,9 +63,9 @@ export function cementWear(piece: T.Mesh, at: (z: number) => number) {
   plinth(piece, '+x', at(-11.45), at(-12.4), -piece.position.y, .26, 520, tint)
   plinth(piece, '+x', at(-12.6), at(-13.95), -piece.position.y, .22, 521, tint)
   spall(piece, '+x', { u: at(-12.55), v: -.85, w: .5, h: .4, seed: 522, tint }, .014)
-  spall(piece, '+x', { u: at(-13.35), v: .25, w: .62, h: .5, seed: 523, tint }, .014)
-  repair(piece, '+x', { u: at(-13.4), v: -.9, w: .46, h: .34, seed: 524, tint })
-  crack(piece, '+x', [at(-12.95), piece.position.y - .05], [at(-13.2), .12], 525, .008)
+  spall(piece, '+x', { u: at(-12.5), v: .3, w: .44, h: .4, seed: 523, tint }, .014)
+  repair(piece, '+x', { u: at(-13.4), v: 1.15, w: .5, h: .3, seed: 524, tint })
+  crack(piece, '+x', [at(-12.7), piece.position.y - .05], [at(-12.6), .65], 525, .008)
   crack(piece, '+x', [at(-12.3), .9], [at(-11.95), .55], 526, .005)
 }
 
