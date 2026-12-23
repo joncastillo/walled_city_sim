@@ -7,6 +7,7 @@ import type { Bones } from '../people/skeleton'
 import { operating } from './operating'
 import { checkup } from './checkup'
 import { brushmakers } from './brushes'
+import { altar } from './altar'
 import { brushHead, dough, steel, wood } from './things'
 
 type At = [number, number, number]
@@ -111,11 +112,8 @@ export const roomPeople: Record<string, () => T.Object3D> = {
   // The 7 / F operating room (operating.ts) and clinic (checkup.ts).
   ...operating, ...checkup,
   waiting: () => figure({ who: 'elder', top: '#b98a5a', sit: true, lean: .08, hands: [[-.1, .66, .3], [.1, .66, .3]] }),
-  // Worshippers sit with palms together.
-  worshipper1: () => figure({ who: 'elder', top: '#b8774c', kneel: true, scale: .88, lean: .06, nod: .15, hands: [[-.02, .8, .24], [.02, .8, .24]] }),
-  worshipper2: () => figure({ who: 'clerk', top: '#8a6a52', kneel: true, scale: .88, lean: .16, nod: .28, hands: [[-.02, .76, .26], [.02, .76, .26]] }),
-  worshipper3: () => figure({ who: 'porter', top: '#c49a6a', kneel: true, scale: .88, nod: .1, hands: [[-.02, .72, .24], [.02, .72, .24]] }),
-  attendant: () => figure({ who: 'porter', top: '#a86a48', nod: .1, hands: [[-.03, 1.18, .26], [.03, 1.18, .26]] }),
+  // The altar room (altar.ts).
+  ...altar,
   // Sits up on the bench, as drawn, with cloth in her lap.
   seamstress: worker('clerk', '#c4885a', { lean: .22, nod: .25, hands: [[-.13, .84, .34], [.1, .84, .36]] }),
   pincher1: worker('mum', '#c4885a', { held: 'dumpling', hands: [[-.08, .86, .34], [.08, .86, .34]] }),
