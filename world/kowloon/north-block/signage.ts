@@ -121,6 +121,14 @@ over[4] = (x, colour) => {
   x.beginPath(); x.moveTo(232, 100); x.quadraticCurveTo(246, 70, 234, 28); x.moveTo(224, 42); x.lineTo(234, 24); x.lineTo(245, 40); x.stroke()
 }
 
+over[3] = (x, colour, r) => {
+  // Chalk: a warning triangle beside the words and grains that did not take.
+  x.strokeStyle = colour; x.lineWidth = 4; x.lineJoin = 'round'
+  x.beginPath(); x.moveTo(30, 34); x.lineTo(52, 74); x.lineTo(8, 74); x.closePath(); x.stroke()
+  x.fillStyle = colour; x.fillRect(28, 47, 4, 14); x.fillRect(28, 65, 4, 4)
+  for (let k = 0; k < 260; k++) x.fillRect(20 + r() * 216, 20 + r() * 92, 1, 1)
+}
+
 function scrawl(i: number, seed: number) {
   const g = scrawls[i % scrawls.length], r = random(seed), c = document.createElement('canvas')
   c.width = 512; c.height = 256
