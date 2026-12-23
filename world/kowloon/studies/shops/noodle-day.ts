@@ -51,20 +51,35 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   treat.children[0].scale.setScalar(.42)
   treat.children[0].position.y = .03
   const sheet = make(new T.Group())
-  const flap = (side: number) => {
-    const hinge = new T.Group()
-    const leaf = new T.Mesh(new T.PlaneGeometry(.09, .19), props.paper)
-    leaf.rotation.x = -Math.PI / 2
-    leaf.position.x = side * .045
-    hinge.add(leaf)
-    hinge.position.x = side * .06
-    sheet.add(hinge)
+  const leaf = (side: number) => {
+    const hinge = new T.Group(), mesh = new T.Mesh(new T.PlaneGeometry(.068, .19), props.paper)
+    mesh.rotation.x = -Math.PI / 2
+    mesh.position.x = side * .034
+    hinge.add(mesh)
     return hinge
   }
-  const middle = new T.Mesh(new T.PlaneGeometry(.12, .19), props.paper)
+  const flap = (side: number) => {
+    const hinge = leaf(side), lid = leaf(side)
+    lid.position.x = side * .068
+    hinge.add(lid)
+    hinge.position.x = side * .066
+    sheet.add(hinge)
+    return [hinge, lid]
+  }
+  const middle = new T.Mesh(new T.PlaneGeometry(.132, .19), props.paper)
   middle.rotation.x = -Math.PI / 2
   sheet.add(middle)
   const flaps = [flap(-1), flap(1)]
+  // The twine from his right hand to the parcel, and the strands she lifts out of the trough.
+  const thread = (r: number, of: T.Material) => make(new T.Mesh(new T.CylinderGeometry(r, r, 1, 4).translate(0, .5, 0), of))
+  const run = (line: T.Object3D, from: T.Vector3, to: T.Vector3) => {
+    const along = to.clone().sub(from)
+    line.position.copy(from)
+    line.scale.y = along.length()
+    line.quaternion.setFromUnitVectors(UP, along.normalize())
+  }
+  const twine = [thread(.0025, props.twine), thread(.0025, props.twine)]
+  const strandsIn = (['L', 'R'] as const).map(() => Array.from({ length: 9 }, () => thread(.0022, props.twine)))
   const parcel = () => {
     const g = new T.Group()
     const body = new T.BoxGeometry(.15, .085, .17, 4, 3, 4), at = body.attributes.position
@@ -165,8 +180,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   tie(4.4, PILE[0])
   at('maker', 9.9, ...both(PILE[0], .1, .12, .2))
   // He wipes his brow with the back of a wrist.
-  at('maker', 10.6, null, g(own('maker', .14, 1.47, -.21), [-.9, .4, -.2], [0, -1, -.4], .2))
-  at('maker', 11.3, null, g(own('maker', .0, 1.5, -.21), [-.9, .3, -.2], [0, -1, -.4], .2))
+  at('maker', 10.25, null, g(own('maker', .26, 1.24, -.26), [-.6, .3, -.7], [-.5, -1, -.2], .2))
+  at('maker', 10.65, null, g(own('maker', .14, 1.47, -.21), [-.9, .4, -.2], [0, -1, -.4], .2))
+  at('maker', 11.0, null, g(own('maker', .0, 1.5, -.21), [-.9, .3, -.2], [0, -1, -.4], .2))
+  at('maker', 11.35, null, g(own('maker', .12, 1.48, -.21), [-.9, .35, -.2], [0, -1, -.4], .2))
   wrap(12, STOCK[1], PILE[1], [null, null])
   tie(16.3, PILE[1])
   at('maker', 21.6, null, null)
@@ -176,7 +193,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('maker', 22.6, over('L', fixed(trayAt, -sideOfTray.x, .08, -sideOfTray.z)), over('R', fixed(trayAt, sideOfTray.x, .08, sideOfTray.z)))
   at('maker', 22.95, over('L', fixed(trayAt, -sideOfTray.x, .055, -sideOfTray.z), .6), over('R', fixed(trayAt, sideOfTray.x, .055, sideOfTray.z), .6))
   // Held in close while he turns to the bench.
-  const close_ = (side: Side) => over(side, own('maker', side === 'L' ? -.12 : .12, 1.08, -.27), .6)
+  const close_ = (side: Side) => over(side, own('maker', side === 'L' ? -.16 : .16, 1.1, -.29), .6)
   at('maker', 23.45, close_('L'), close_('R'))
   at('maker', 24.05, over('L', fixed(STOCK[0], 0, .14, 0), .6), over('R', fixed(STOCK[1], 0, .14, 0), .6))
   at('maker', 24.45, over('L', fixed(STOCK[0], 0, .055, 0), .6), over('R', fixed(STOCK[1], 0, .055, 0), .6))
@@ -213,7 +230,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const TROUGH = v(-1.42, .9, -3.55)
   const strands = (side: Side, y: number, dz = 0) => g(fixed(TROUGH, .08, y, (side === 'L' ? 1 : -1) * .11 + dz), [side === 'L' ? .15 : -.15, -.5, -1], [side === 'L' ? .5 : -.5, -1, 0], y > .1 ? .6 : .25)
   const toss = (from: number, to: number) => {
-    for (let t = from, k = 0; t < to; t += .6, k++) at('helper', t, strands('L', k % 2 ? .17 : .03, k % 4 > 1 ? .04 : -.02), strands('R', k % 2 ? .04 : .16, k % 3 ? -.04 : .02))
+    for (let t = from, k = 0; t < to; t += .6, k++) at('helper', t, strands('L', k % 2 ? .1 : .01, k % 4 > 1 ? .04 : -.02), strands('R', k % 2 ? .02 : .09, k % 3 ? -.04 : .02))
   }
   toss(0, 5.2)
   at('helper', 6.0, strands('L', .02, .06), strands('R', .02, -.06))
@@ -252,7 +269,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 44.0, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
   at('helper', 44.6, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
   toss(45.6, 47)
-  at('helper', LOOP, strands('L', .03, -.02), strands('R', .16, .02))
+  at('helper', LOOP, strands('L', .01, -.02), strands('R', .09, .02))
   for (const name of ['maker', 'helper'] as const) for (const side of ['L', 'R'] as const) tracks[name][side].sort((a, b) => a[0] - b[0])
 
   // ---- where each thing is ----
@@ -260,12 +277,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const lift = (p: T.Vector3, y: number) => p.clone().setY(p.y + y)
   const slot = (x: number) => () => tray.localToWorld(v(x, .006, 0))
   const plans: [T.Object3D, (Where | [number, () => T.Vector3])[]][] = [
-    [nests[0], [[0, STOCK[0]], [1.15, ['maker', 'both']], [2.15, PAPER], [4.1, null], [46, STOCK[0]]]],
-    [nests[1], [[0, STOCK[1]], [13.15, ['maker', 'both']], [14.15, PAPER], [16.1, null], [46, STOCK[1]]]],
+    [nests[0], [[0, STOCK[0]], [1.15, ['maker', 'both']], [2.15, PAPER], [4.4, null], [46, STOCK[0]]]],
+    [nests[1], [[0, STOCK[1]], [13.15, ['maker', 'both']], [14.15, PAPER], [16.4, null], [46, STOCK[1]]]],
     [nests[2], [[0, slot(-.09)], [22.95, ['maker', 'L']], [24.45, STOCK[0]], [28, STOCK[0]], [46, null]]],
     [nests[3], [[0, slot(.09)], [22.95, ['maker', 'R']], [24.45, STOCK[1]], [28, STOCK[1]], [46, null]]],
-    [parcels[0], [[0, null], [5.6, PAPER], [8.3, ['maker', 'both']], [9.3, PILE[0]], [25.25, ['maker', 'L']], [26.3, slot(-.09)], [33.4, ['helper', 'L']], [34.7, lift(LOW, 0).add(v(0, 0, .09))], [40, null]]],
-    [parcels[1], [[0, null], [17.5, PAPER], [20.2, ['maker', 'both']], [21.2, PILE[1]], [25.25, ['maker', 'R']], [26.3, slot(.09)], [33.4, ['helper', 'R']], [34.7, lift(LOW, 0).add(v(0, 0, -.09))], [40, null]]],
+    [parcels[0], [[0, null], [4.4, PAPER], [8.3, ['maker', 'both']], [9.3, PILE[0]], [25.25, ['maker', 'L']], [26.3, slot(-.09)], [33.4, ['helper', 'L']], [34.7, lift(LOW, 0).add(v(0, 0, .09))], [40, null]]],
+    [parcels[1], [[0, null], [16.4, PAPER], [20.2, ['maker', 'both']], [21.2, PILE[1]], [25.25, ['maker', 'R']], [26.3, slot(.09)], [33.4, ['helper', 'R']], [34.7, lift(LOW, 0).add(v(0, 0, -.09))], [40, null]]],
   ]
   plans.push([treat, [[0, null], [31.7, ['maker', 'R']], [36.5, ['child', 'R']], [39.2, null]]])
   // Nests 2 and 3 come back onto the tray as she lays them there.
@@ -357,10 +374,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // The child's arms are short and padded, so they are swung by hand.
   function toddle(t: number, clock: number) {
     const { bones } = child
-    const up = during(t, 30.6, 34.4, 1), meet = during(t, 34.6, 37.2, .8), take = during(t, 36.6, 39.4, .7), skip = during(t, 2.6, 7, .8) + during(t, 19.6, 26, .8)
+    const up = .25 * during(t, 31.4, 34.4, 1), meet = during(t, 34.6, 37.2, .8), take = during(t, 36.6, 39.4, .7), skip = during(t, 2.6, 7, .8) + during(t, 19.6, 26, .8)
     const hop = Math.abs(Math.sin(t * 4.2)) * during(t, 38.2, 40.6, .5)
     bones.hips.position.y += .025 * hop
-    bones.torso.rotation.z += .05 * Math.sin(clock * 2.1) * skip
+    bones.torso.rotation.z += .05 * Math.sin(clock * 2.1) * skip + .07 * Math.sin(t * 5) * during(t, 38.4, 46, 1)
     bones.armL.rotation.set(.3 + .2 * Math.sin(clock * 2.6) * skip, 0, -.5 + .15 * hop)
     bones.elbowL.rotation.set(.45 + .9 * take, 0, 0)
     bones.armR.rotation.set(.06 + 2.45 * up + 2.45 * meet + .9 * take, 0, .14 + .1 * up)
@@ -386,7 +403,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     gaze('maker', her, during(t, 20.4, 22.4) + during(t, 26.2, 28))
     gaze('maker', trayAt, during(t, 22.2, 23.4) + during(t, 25.7, 26.8, .4))
     gaze('maker', STOCK[0], .7 * during(t, 23.6, 24.8, .4))
-    gaze('maker', small, during(t, 32.6, 39.6))
+    gaze('maker', small.clone().setY(.85), during(t, 32.6, 39.6))
     gaze('maker', small, .7 * during(t, 9.6, 12))
     const trough = TROUGH.clone()
     gaze('helper', trough, during(t, -1, 8.4) + during(t, 11, 14.8) + during(t, 40.2, 49))
@@ -426,8 +443,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
           thing.position.copy(crew.worldToLocal(palmAt(who, 'L'))).add(crew.worldToLocal(palmAt(who, 'R'))).multiplyScalar(.5)
         } else {
           thing.position.copy(crew.worldToLocal(palmAt(who, side)))
+          if (thing === treat) { thing.position.y -= .02; continue }
           // A thing in one hand hangs beside the palm, towards the middle.
-          thing.position.add(v(side === 'L' ? .05 : -.05, 0, 0).applyAxisAngle(UP, yawOf(who)))
+          thing.position.add(v((side === 'L' ? .05 : -.05) * (nests.includes(thing) ? 0 : 1), 0, 0).applyAxisAngle(UP, yawOf(who)))
         }
         thing.position.y -= .045
         thing.rotation.y = yawOf(who)
@@ -439,14 +457,41 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // The sheet on the table: out until it becomes a parcel, then a fresh one is drawn over.
     const which = t < 12 ? 0 : 12
     const [first, second] = folds(t, which)
-    const tied = t >= which + 5.6 && t < which + (which ? 8.2 : 8.3)
+    const tied = t >= which + 4.4 && t < which + (which ? 8.2 : 8.3)
     sheet.visible = !tied
     const fresh = t >= 8.3 && t < 12 || t >= 20.2
     sheet.position.copy(PAPER).setY(PAPER.y + .002)
     if (fresh) sheet.position.z += -.25 * (1 - ease((t - (t < 12 ? 8.6 : 20.6)) / .7))
     sheet.rotation.y = frame('maker', 0)[2]
-    flaps[0].rotation.z = fresh ? 0 : -2.4 * first
-    flaps[1].rotation.z = fresh ? 0 : 2.4 * second
+    flaps.forEach(([hinge, lid], i) => {
+      const f = fresh ? 0 : i ? second : first, way = i ? 1 : -1
+      hinge.rotation.z = way * Math.PI / 2 * Math.min(1, f * 2)
+      lid.rotation.z = way * Math.PI / 2 * Math.max(0, f * 2 - 1)
+    })
+    // The nest gives a little as the paper closes over it.
+    nests[which ? 1 : 0].scale.set(1 - .08 * second, 1 - .3 * second, 1 - .08 * second)
+    // Twine: paid out from his right hand, then one band round the parcel and the other.
+    const tying = t - which - 4.4
+    const knot = PAPER.clone().setY(PAPER.y + .088), grip = crew.worldToLocal(palmAt('maker', 'R')), left = crew.worldToLocal(palmAt('maker', 'L'))
+    twine[0].visible = tying > 0 && tying < 3.3
+    twine[1].visible = tying > 2.5 && tying < 3.3
+    if (twine[0].visible) run(twine[0], knot, grip)
+    if (twine[1].visible) run(twine[1], knot, left)
+    for (const [i, packet] of parcels.entries()) {
+      const bands = packet.children[0].children, since = t - (i ? 16.4 : 4.4)
+      bands[1].visible = since > 1.2
+      bands[2].visible = since > 2.3
+    }
+    // Strands hang from her fingers while she works the trough.
+    for (const [i, side] of (['L', 'R'] as const).entries()) {
+      const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14 || t > 40.9 && t < 42 || t > 45.7 && t < 47.2
+      strandsIn[i].forEach((line, k) => {
+        line.visible = working && from.y > TROUGH.y + .03
+        if (!line.visible) return
+        const a = k * 2.4, end = v(from.x + Math.cos(a) * .045, TROUGH.y - .01, from.z + Math.sin(a) * .045)
+        run(line, from, end.lerp(from, Math.max(0, 1 - .2 / Math.max(.01, from.y - end.y))))
+      })
+    }
   }
 
   seek(0)
