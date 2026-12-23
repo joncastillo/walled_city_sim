@@ -135,6 +135,18 @@ export function mattressRoll(g: T.Object3D, r: Rand) {
   }
   roll.computeVertexNormals()
   add(g, roll.translate(0, .105, 0), ticking)
+  // Piped edges round both spiral ends, stuffing bursting from a split, and the weight on the ground.
+  for (const end of [-.29, .29]) {
+    const edge = Array.from({ length: 48 }, (_, i) => spiral(i / 47, 0))
+    const cord = new T.CatmullRomCurve3(edge.map(p => new T.Vector3(end, .105 + p.y * .83, -p.x * 1.06)))
+    add(g, new T.TubeGeometry(cord, 90, .0055, 5), finish('#39404e', .9))
+  }
+  for (let i = 0; i < 7; i++) {
+    const tuft = add(g, new T.IcosahedronGeometry(.012 + r() * .012, 1).scale(1.4, .7, 1), finish('#cfc7b0', 1))
+    tuft.position.set(.06 + r() * .07, .17 + r() * .02, .07 + r() * .03)
+    tuft.rotation.set(r(), r() * 6, r())
+  }
+  contact(g, .72, .4)
   for (const x of [-.17, .17]) {
     const tie = add(g, new T.TorusGeometry(1, .03, 5, 40).rotateY(Math.PI / 2), finish('#6a5636', .9))
     tie.scale.set(.14, .091, .12)
