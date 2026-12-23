@@ -249,6 +249,19 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     add(g, new T.CylinderGeometry(.03, .03, .02, 14), skin('#d8d2bc', .5), [0, 2.508, .56])
     ring(g, .1, .006, skin('#8d7538', .4, .75), [0, 2.245, 0])
   },
+  clothespole(g) {
+    const peg = skin('#b08a52', .8)
+    const cloth = (w: number, h: number, color: string, x: number, z: number) => {
+      const sheet = new T.PlaneGeometry(w, h, 10, 8), at = sheet.attributes.position
+      for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) * 40) * .012 * (.5 - at.getY(i) / h))
+      sheet.computeVertexNormals()
+      add(g, sheet, skin(color, .95), [x, 2.105 - h / 2, z])
+      for (const side of [-1, 1]) box(g, [.014, .06, .022], peg, [x + side * w * .38, 2.125, z])
+    }
+    cloth(.11, .46, '#d8cfb8', -.73, .02)
+    cloth(.05, .22, '#4a5a6a', .63, .025)
+    cloth(.05, .2, '#4a5a6a', .775, .025)
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
