@@ -129,12 +129,13 @@
           <option value="on">Nearby photos on</option>
           <option value="off">Nearby photos off</option>
         </select>
+        <p id="working" role="status" hidden></p>
         <button type="button" id="feedback-open">Feedback</button>
         <a href="/progress/contribute.html" target="_blank" rel="noopener">Help build the city</a>
         <a href="?locations">Locations</a>
         <a id="flyover" href="?preview=facade">View flyover</a>
-        <a href="?area=lane">Original version</a>
-        <a href="?preview=block">Experimental version</a>
+        <a href="?area=lane" hidden>Original version</a>
+        <a href="?preview=block" hidden>Experimental version</a>
         <a href="/progress/" target="_blank" rel="noopener">Progress</a>
         <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">GitHub</a>      </aside>
       <div id="pad"></div>
@@ -145,7 +146,7 @@
       <form>
         <h2 id="feedback-title">Feedback</h2>
         <small></small>
-        <p>Tell us what is wrong here. The place and your position in the game are saved with it.</p>
+        <p>Tell us what is wrong here. The place and your position in the game are saved with it. You need to be signed in to send it.</p>
         <select name="category" aria-label="Kind of feedback">
           <option value="bug">Bug</option>
           <option value="scene">Inaccurate scene</option>
@@ -158,7 +159,6 @@
           <option value="researched">I researched it</option>
         </select>
         <input name="source" maxlength="500" />
-        <input name="name" minlength="2" maxlength="30" aria-label="Display name" placeholder="Your display name" />
         <p role="status"></p>
         <div><button type="button" value="cancel">Cancel</button><button>Send</button></div>
       </form>

@@ -93,6 +93,7 @@ export function documentary(parent:HTMLElement) {
   }
   tongue.addEventListener('change', () => { if (current) play(current.id, current.index) })
   return { inspect, approach, stop, near:(id:string) => !!find(id)?.near?.length, title:(id:string) => find(id)?.title,
+    reads:(id:string) => !!find(id)?.read,
     update(dt:number) {
       if (current) { quiet = 7; if ((remaining -= dt) <= 0) stop() }
       else quiet -= dt

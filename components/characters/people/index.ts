@@ -79,6 +79,8 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
   if (slot === 'Head') { copy.color.set(name === 'mei' ? '#e8dcd4' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
   if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
+  // Uncle Keung's hands are seen close by candle light: keep them the tone of his face.
+  if (slot === 'Limbs' && name === 'keeper') { copy.color.set('#c6b2a6'); copy.specularIntensity = .2 }
   if (slot === 'Mouth') copy.color.set('#9a8a88')
   if (slot === 'Top') copy.color.set(clothes.top ?? '#d8d0bd')
   if (slot === 'Bottom') copy.color.set(clothes.bottom ?? '#39383a')
@@ -143,6 +145,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       mesh.position.copy(rest.get('head')!).negate()
       bones.head.add(mesh)
     }
+    mesh.name = part.name
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
       mesh.morphTargetInfluences = part.morphTargetInfluences!.map(() => 0)
@@ -159,7 +162,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
   return {
-    model, bones, head: bones.chin as T.Object3D,
+    model, bones, curl, head: bones.chin as T.Object3D,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
     // Zero is an open hand and one is a fist.
     close(side: Side, amount: number) {

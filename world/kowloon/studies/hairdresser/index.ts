@@ -94,7 +94,7 @@ export function hairdresser(advance=0, fitted=false) {
   mess(g, advance, fitted)
   hangingTowels(g, advance, fitted)
   said('shop-drying-towels')
-  curlerStand(g)
+  curlerStand(g, fitted ? layout.fittedStand : layout.stand)
   said('shop-curlers')
   salonFinishes(g, leather, nickel)
   // The baked light was made for the old walls.

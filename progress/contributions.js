@@ -1,22 +1,19 @@
 // The signed-in person's own page: what they sent, pictures of the improvement, tokens by UTC day and the weekly budget.
 // See docs-project/contributors.md.
 import { avatar, emblem, readLook } from './avatar.js'
-import { $, art, call, count, key, make, money, post, row, signIn, signOut } from './contributor.js'
+import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
 
 const say = text => { $('status').textContent = text }
 const dollars = usd => 'US$' + Number(usd).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const STATES = { pending: ['Waiting for review', 'text-amber'], accepted: ['Accepted', 'text-ivory'], rejected: ['Not used', 'text-muted'] }
 const PERIODS = [['day', 'Today'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']]
 
-// An upload that still waits for review is served only to its sender, so it is fetched with the key.
+// An upload that still waits for review is served only to its sender, who is known by the session cookie.
 function picture(label, value) {
   const figure = make('figure'), image = make('img', 'aspect-[8/5] w-full rounded bg-panel object-contain')
   image.alt = label
-  if (/^[0-9a-f]{32}\.(jpg|png|webp)$/.test(value)) {
-    fetch('/api/contribute/file/' + value, { headers: { authorization: 'Bearer ' + key() } })
-      .then(found => found.ok ? found.blob() : Promise.reject(new Error()))
-      .then(blob => { image.src = URL.createObjectURL(blob) }, () => { image.alt = label + ' (not available)' })
-  } else if (/^(https:\/\/|\/)/.test(value)) image.src = value
+  if (/^[0-9a-f]{32}\.(jpg|png|webp)$/.test(value)) image.src = '/api/contribute/file/' + value
+  else if (/^(https:\/\/|\/)/.test(value)) image.src = value
   figure.append(image, make('figcaption', '', label))
   return figure
 }
@@ -40,12 +37,10 @@ function card(item) {
 }
 
 function draw(data) {
-  const show = make('button', 'ghost', 'Show sign-in key'), out = make('button', 'ghost', 'Sign out'), page = make('a', 'link', 'Public page')
+  const out = make('button', 'ghost', 'Sign out'), page = make('a', 'link', 'Public page')
   page.href = './contribute.html#' + encodeURIComponent(data.name)
-  show.onclick = () => { $('keep').hidden = !$('keep').hidden; $('shown-key').value = key() }
-  out.onclick = () => { signOut(); load() }
-  $('who').replaceChildren(art(avatar(data.look, 56)), make('span', 'font-serif text-2xl', data.name), art(emblem(readLook(data.look).emblem, 28)),
-    make('span', 'text-amber', count(data.coins.left) + ' coins'), page, show, out)
+  out.onclick = () => signOut().then(load, error => say(error.message))
+  $('who').replaceChildren(art(avatar(data.look, 56)), make('span', 'font-serif text-2xl', data.name), art(emblem(readLook(data.look).emblem, 28)), page, out)
 
   $('sums').replaceChildren(...PERIODS.map(([name, label]) => {
     const sum = data.sums[name], tile = make('div', 'rounded border border-line p-3')
@@ -83,26 +78,14 @@ function draw(data) {
 }
 
 async function load() {
-  $('signin').hidden = Boolean(key())
-  $('mine').hidden = !key()
-  $('keep').hidden = true
-  if (!key()) return
-  try { draw(await call('mine')) } catch (error) {
-    say(error.message)
-    $('signin').hidden = false
-    $('mine').hidden = true
-  }
+  let data = null
+  try { data = await call('mine') } catch (error) { if (error.status !== 401) say(error.message) }
+  $('signin').hidden = Boolean(data)
+  $('mine').hidden = !data
+  if (data) draw(data)
+  else if (!afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
 }
 
-$('signin').onsubmit = async event => {
-  event.preventDefault()
-  try {
-    await signIn(event.target.elements.key.value)
-    event.target.reset()
-    say('')
-    load()
-  } catch (error) { say(error.message) }
-}
 $('budget').onsubmit = async event => {
   event.preventDefault()
   const form = event.target.elements, kind = form.kind.value, amount = Number(kind === 'usd' ? form.usd.value : form.tokens.value)
@@ -121,11 +104,14 @@ $('agents').onsubmit = async event => {
     load()
   } catch (error) { say(error.message) }
 }
-$('copy-key').onclick = () => navigator.clipboard.writeText(key()).then(() => { $('copy-key').textContent = 'Copied' })
+$('make-key').onclick = async () => {
+  try {
+    const made = await post('key', {})
+    $('shown-key').value = made.key
+    $('shown-key').hidden = $('copy-key').hidden = false
+    say('Script key made. Copy it now. It is not shown again.')
+  } catch (error) { say(error.message) }
+}
+$('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })
 
-// The script opens this page with the key after the # sign, which is never sent to the server.
-const given = new URLSearchParams(location.hash.slice(1)).get('key')
-if (given) {
-  history.replaceState(null, '', location.pathname)
-  signIn(given).catch(error => say(error.message)).finally(load)
-} else load()
+load()

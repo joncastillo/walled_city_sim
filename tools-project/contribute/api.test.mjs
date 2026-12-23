@@ -11,24 +11,34 @@ function d1(db) {
     bind: (...next) => make(sql, next),
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
-    run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
+    run: async () => { const done = db.prepare(sql).run(...args); return { meta: { changes: Number(done.changes), last_row_id: Number(done.lastInsertRowid) } } },
   })
   return { prepare: sql => make(sql), batch: async list => { for (const item of list) await item.run() } }
 }
 
 function site() {
-  const db = new DatabaseSync(':memory:'), files = new Map()
+  const db = new DatabaseSync(':memory:'), shared = new DatabaseSync(':memory:'), files = new Map()
   db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'))
-  const env = { DB: d1(db), CONTRIBUTE_ADMIN_KEY: 'owner-key',
+  shared.exec(readFileSync(new URL('./shared-accounts.sql', import.meta.url), 'utf8'))
+  const env = { DB: d1(db), ACCOUNTS: d1(shared), CONTRIBUTE_ADMIN_KEY: 'owner-key',
     FILES: { put: async (name, bytes) => void files.set(name, bytes), get: async name => files.has(name) ? { body: files.get(name) } : null } }
-  const call = async (method, path, { token, body, form, at = '2026-12-23T10:00:00.000Z' } = {}) => {
+  const call = async (method, path, { token, cookie, origin, body, form, at = '2026-12-23T10:00:00.000Z' } = {}) => {
     const headers = token ? { authorization: 'Bearer ' + token } : {}
+    if (cookie) headers.cookie = cookie
+    if (origin) headers.origin = origin
     if (body) headers['content-type'] = 'application/json'
     const found = await contribute(new Request('https://x/api/contribute/' + path, { method, headers, body: form || (body && JSON.stringify(body)) }), env, at)
-    return { status: found.status, data: found.headers.get('content-type')?.includes('json') ? await found.json() : null }
+    return { status: found.status, data: found.headers.get('content-type')?.includes('json') ? await found.json() : null,
+      cookie: found.headers.get('set-cookie')?.split(';')[0], to: found.headers.get('location') }
   }
-  const join = async (name, weekly_cap) => (await call('POST', 'join', { body: { name, weekly_cap } })).data.token
-  return { call, join, files, env }
+  // What a new contributor does: make a shared account on the page, then make a key for the script.
+  const join = async (name, weekly_cap) => {
+    const made = await call('POST', 'account/signup', { body: { username: name, password: 'correct horse' } })
+    const token = (await call('POST', 'key', { cookie: made.cookie })).data.key
+    if (weekly_cap) await call('POST', 'cap', { token, body: { weekly_cap } })
+    return token
+  }
+  return { call, join, files, env, shared }
 }
 
 const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -41,18 +51,42 @@ test('periods use UTC days and ISO weeks', () => {
   assert.equal(weekStart('2026-12-23T10:00:00Z'), '2026-12-21T00:00:00.000Z')
 })
 
-test('joining gives a token once and names stay unique', async () => {
-  const { call, join } = site()
-  const token = await join('Ah Ming')
-  assert.equal(token.length, 72)
-  assert.equal((await call('POST', 'join', { body: { name: 'ah ming' } })).status, 409)
-  assert.equal((await call('POST', 'join', { body: { name: '<b>' } })).status, 400)
-  assert.equal((await call('GET', 'me', { token })).data.name, 'Ah Ming')
-  assert.equal((await call('GET', 'me', { token: 'wrong' })).status, 401)
+test('sign-in uses the shared accounts, and the script uses a key made on the page', async () => {
+  const { call, shared } = site()
+  assert.equal((await call('POST', 'account/signup', { body: { username: 'ab', password: 'long enough' } })).status, 400)
+  assert.equal((await call('POST', 'account/signup', { body: { username: 'Mei_Fan', password: 'short' } })).status, 400)
+  const made = await call('POST', 'account/signup', { body: { username: 'Mei_Fan', password: 'long enough' } })
+  assert.deepEqual([made.status, made.data.name], [201, 'Mei_Fan'])
+  assert.match(made.cookie, /^kowloon_session=[A-Za-z0-9_-]{40,}$/)
+  assert.equal((await call('POST', 'account/signup', { body: { username: 'mei_fan', password: 'long enough' } })).status, 409)
+  // The other sites keep passwords the same way, so the stored row has a base64 salt and hash and the session only a hash.
+  const row = shared.prepare('select salt, hash from users').get()
+  assert.deepEqual([atob(row.salt).length, atob(row.hash).length], [16, 32])
+  assert.equal(shared.prepare('select count(*) n from sessions where token_hash=?').get(made.cookie.split('=')[1]).n, 0)
+  assert.equal((await call('GET', 'me')).status, 401)
+  assert.equal((await call('GET', 'me', { cookie: made.cookie })).data.name, 'Mei_Fan')
+  assert.equal((await call('POST', 'cap', { cookie: made.cookie, origin: 'https://evil.example', body: {} })).status, 403)
+  assert.equal((await call('POST', 'account/login', { body: { login: 'Mei_Fan', password: 'wrong guess' } })).status, 401)
+  const again = await call('POST', 'account/login', { body: { login: 'mei_fan', password: 'long enough' } })
+  assert.equal((await call('GET', 'me', { cookie: again.cookie })).data.name, 'Mei_Fan')
+  const first = (await call('POST', 'key', { cookie: again.cookie })).data.key, second = (await call('POST', 'key', { cookie: again.cookie })).data.key
+  assert.deepEqual([(await call('GET', 'me', { token: first })).status, (await call('GET', 'me', { token: second })).data.name], [401, 'Mei_Fan'])
+  await call('POST', 'account/logout', { cookie: again.cookie })
+  assert.deepEqual([(await call('GET', 'me', { cookie: again.cookie })).status, (await call('GET', 'me', { cookie: made.cookie })).status], [401, 200])
+  assert.equal((await call('POST', 'join', { body: { name: 'Old Script' } })).status, 410)
+})
+
+test('Google sign-in waits for its keys, and too many password tries are slowed', async () => {
+  const { call } = site()
+  assert.equal((await call('GET', 'info')).data.google, false)
+  const off = await call('GET', 'account/google')
+  assert.deepEqual([off.status, off.to], [302, 'https://x/progress/contributions.html#google=off'])
+  for (let n = 0; n < 12; n++) assert.equal((await call('POST', 'account/login', { body: { login: 'nobody', password: 'wrong guess' } })).status, 401)
+  assert.equal((await call('POST', 'account/login', { body: { login: 'nobody', password: 'wrong guess' } })).status, 429)
 })
 
 test('a photo needs a description and a source, and stays private until accepted', async () => {
-  const { call, join } = site(), token = await join('Photo Giver')
+  const { call, join } = site(), token = await join('Photo_Giver')
   const short = await call('POST', 'photos', { token, form: fields({ description: 'a lane', source: 'mine', image: png }) })
   assert.equal(short.status, 400)
   const fake = await call('POST', 'photos', { token, form: fields({ description: 'The lane beside the noodle shop in 1988', source: 'My father took it', image: new Blob(['not an image']) }) })
@@ -66,17 +100,17 @@ test('a photo needs a description and a source, and stays private until accepted
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 200)
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 404)
   assert.equal((await call('GET', 'file/' + row.image)).status, 200)
-  assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows, [{ name: 'Photo Giver', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
+  assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows, [{ name: 'Photo_Giver', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
 })
 
 test('a private photo counts but is never shown', async () => {
-  const { call, join } = site(), token = await join('Quiet Giver')
+  const { call, join } = site(), token = await join('Quiet_Giver')
   await call('POST', 'photos', { token, form: fields({ description: 'My family at the door of our flat in 1985', source: 'Family album', private: '1', image: png }) })
   const [row] = (await call('GET', 'pending', { token: 'owner-key' })).data
   await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })
   assert.equal((await call('GET', 'file/' + row.image)).status, 401)
   assert.equal((await call('GET', 'file/' + row.image, { token: 'owner-key' })).status, 200)
-  const [shown] = (await call('GET', 'people/Quiet%20Giver')).data.work
+  const [shown] = (await call('GET', 'people/Quiet_Giver')).data.work
   assert.deepEqual([shown.kind, shown.image, shown.text], ['photo', null, null])
   assert.equal((await call('GET', 'board?period=all&by=photos')).data.rows[0].photos, 1)
 })
@@ -106,7 +140,7 @@ test('game feedback keeps its category, place and position', async () => {
 })
 
 test('token work follows claim, submit and review, within the weekly cap', async () => {
-  const { call, join } = site(), token = await join('Agent Owner', 1000), other = await join('Second')
+  const { call, join } = site(), token = await join('Agent_Owner', 1000), other = await join('Second')
   const task = { title: 'Rebuild the kettle', brief: 'Match the reference crop.', previous: 'https://kowloon.joncastillo.dev/progress/a.jpg' }
   await call('POST', 'tasks', { token: 'owner-key', body: task })
   await call('POST', 'tasks', { token: 'owner-key', body: { ...task, title: 'Codex only', needs: 'codex' } })
@@ -124,8 +158,8 @@ test('token work follows claim, submit and review, within the weekly cap', async
   await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true, completed: 'https://kowloon.joncastillo.dev/progress/b.jpg' } })
   assert.equal((await call('GET', 'board?period=day')).data.rows[0].tokens, 1200)
   assert.equal((await call('GET', 'board?period=day', { at: '2026-12-24T10:00:00.000Z' })).data.rows.length, 0)
-  assert.equal((await call('GET', 'board?period=week', { at: '2026-12-24T10:00:00.000Z' })).data.rows[0].name, 'Agent Owner')
-  const page = (await call('GET', 'people/Agent%20Owner')).data
+  assert.equal((await call('GET', 'board?period=week', { at: '2026-12-24T10:00:00.000Z' })).data.rows[0].name, 'Agent_Owner')
+  const page = (await call('GET', 'people/Agent_Owner')).data
   assert.deepEqual(page.models, [{ model: 'claude-sonnet-5-6', tokens: 1200, tasks: 1 }])
   assert.equal(page.work[0].previous, task.previous)
   assert.match(page.work[0].current, /^[0-9a-f]{32}\.png$/)
@@ -134,7 +168,7 @@ test('token work follows claim, submit and review, within the weekly cap', async
 })
 
 test('a lapsed lease returns the task and a rejected one reopens it', async () => {
-  const { call, join } = site(), a = await join('First One'), b = await join('Second One')
+  const { call, join } = site(), a = await join('First_One'), b = await join('Second_One')
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'T', brief: 'B' } })
   const held = (await call('POST', 'claim', { token: a, body: { tools: ['codex'] } })).data
   const later = '2026-12-23T17:00:00.000Z'
@@ -147,7 +181,7 @@ test('a lapsed lease returns the task and a rejected one reopens it', async () =
 })
 
 test('the script sends a patch, or hands the task back', async () => {
-  const { call, join } = site(), token = await join('Script User')
+  const { call, join } = site(), token = await join('Script_User')
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'T', brief: 'B' } })
   const held = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
   assert.equal((await call('POST', 'release', { token, body: { task: held.id } })).status, 200)
@@ -166,9 +200,9 @@ test('the script sends a patch, or hands the task back', async () => {
 })
 
 test('a weekly budget can be tokens, dollars or no limit', async () => {
-  const { call, join } = site(), token = await join('Budget Keeper')
+  const { call, join } = site(), token = await join('Budget_Keeper')
   for (const title of ['A', 'B']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
-  assert.deepEqual((await call('POST', 'cap', { token, body: { weekly_usd: 0.5 } })).data, { name: 'Budget Keeper', weekly_cap: 0, weekly_usd: 0.5 })
+  assert.deepEqual((await call('POST', 'cap', { token, body: { weekly_usd: 0.5 } })).data, { name: 'Budget_Keeper', weekly_cap: 0, weekly_usd: 0.5 })
   const held = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
   await call('POST', 'submit', { token, form: fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '40000', cost: '0.62', link: pr }) })
   const me = (await call('GET', 'me', { token })).data
@@ -180,7 +214,7 @@ test('a weekly budget can be tokens, dollars or no limit', async () => {
 })
 
 test('a task goes only to a computer that can do it', async () => {
-  const { call, join } = site(), small = await join('Small Laptop'), big = await join('Big Tower')
+  const { call, join } = site(), small = await join('Small_Laptop'), big = await join('Big_Tower')
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Bake', brief: 'B', requires: { ram: 32, vram: 12, programs: ['blender'] } } })
   const none = await call('POST', 'claim', { token: small, body: { tools: ['codex'], hardware: { ram: 16, vram: 0, disk: 100, programs: ['git'] } } })
   assert.deepEqual([none.status, none.data.waiting], [404, 1])
@@ -192,7 +226,7 @@ test('a task goes only to a computer that can do it', async () => {
 })
 
 test('agents side by side each hold their own task', async () => {
-  const { call, join } = site(), token = await join('Busy Team')
+  const { call, join } = site(), token = await join('Busy_Team')
   for (const title of ['A', 'B']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
   const claim = slot => call('POST', 'claim', { token, body: { tools: ['claude'], slot, hardware: { ram: 32, agents: 4 } } })
   assert.deepEqual([(await claim(1)).data.title, (await claim(2)).data.title, (await claim(1)).data.title, (await claim(3)).status], ['A', 'B', 'A', 404])
@@ -204,7 +238,7 @@ test('agents side by side each hold their own task', async () => {
 })
 
 test('a person sees all they sent, with tokens by UTC day', async () => {
-  const { call, join } = site(), token = await join('Night Owl'), other = await join('Stranger')
+  const { call, join } = site(), token = await join('Night_Owl'), other = await join('Stranger')
   for (const title of ['A', 'B']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
   for (const [at, tokens] of [['2026-12-22T23:59:00.000Z', '700'], ['2026-12-23T00:01:00.000Z', '300']]) {
     const held = (await call('POST', 'claim', { token, at, body: { tools: ['claude'] } })).data
@@ -222,7 +256,7 @@ test('a person sees all they sent, with tokens by UTC day', async () => {
   await call('POST', 'photos', { token: waiting, form })
   const photo = (await call('GET', 'mine', { token: waiting })).data.work[0].image
   assert.deepEqual([(await call('GET', 'file/' + photo)).status, (await call('GET', 'file/' + photo, { token: other })).status, (await call('GET', 'file/' + photo, { token: waiting })).status], [401, 401, 200])
-  assert.deepEqual((await call('GET', 'daily?day=2026-12-22', { token: 'owner-key' })).data.rows, [{ name: 'Night Owl', tokens: 700, accepted: 700, usd: 0.01, tasks: 1 }])
+  assert.deepEqual((await call('GET', 'daily?day=2026-12-22', { token: 'owner-key' })).data.rows, [{ name: 'Night_Owl', tokens: 700, accepted: 700, usd: 0.01, tasks: 1 }])
   assert.equal((await call('GET', 'daily', { token })).status, 401)
 })
 
@@ -252,20 +286,42 @@ test('accepted work earns coins that buy an emblem and clothes', async () => {
 })
 
 test('contributors chat, and the owner can hide a message or block a person', async () => {
-  const { call, join } = site(), a = await join('Ah Ming'), b = await join('Ah Fong')
+  const { call, join } = site(), a = await join('Ah_Ming'), b = await join('Ah_Fong')
   assert.equal((await call('POST', 'chat', { body: { text: 'hello' } })).status, 401)
   assert.equal((await call('POST', 'chat', { token: a, body: { text: ' ' } })).status, 400)
   const first = (await call('POST', 'chat', { token: a, body: { text: 'Who remembers the well on Lung Chun Road?' } })).data
   await call('POST', 'chat', { token: b, body: { text: 'I do.' }, at: '2026-12-23T10:01:00.000Z' })
-  assert.deepEqual((await call('GET', 'chat')).data.messages.map(m => m.name), ['Ah Ming', 'Ah Fong'])
+  assert.deepEqual((await call('GET', 'chat')).data.messages.map(m => m.name), ['Ah_Ming', 'Ah_Fong'])
   for (let i = 0; i < 3; i++) await call('POST', 'chat', { token: a, body: { text: 'again' } })
   assert.equal((await call('POST', 'chat', { token: a, body: { text: 'again' } })).status, 429)
   assert.equal((await call('POST', 'moderate', { token: a, body: { message: first.id } })).status, 401)
   await call('POST', 'moderate', { token: 'owner-key', body: { message: first.id } })
   assert.equal((await call('GET', 'chat')).data.messages.length, 4)
-  await call('POST', 'moderate', { token: 'owner-key', body: { name: 'Ah Ming' } })
+  await call('POST', 'moderate', { token: 'owner-key', body: { name: 'Ah_Ming' } })
   assert.deepEqual((await call('GET', 'chat')).data.messages.map(m => m.text), ['I do.'])
   assert.equal((await call('POST', 'chat', { token: a, body: { text: 'back' }, at: '2026-12-23T11:00:00.000Z' })).status, 403)
+})
+
+test('the game can ask how many agents are at work', async () => {
+  const { call, join } = site()
+  const count = async at => (await call('GET', 'working', { at })).data.agents
+  assert.equal(await count(), 0)
+  assert.equal((await call('POST', 'working', { body: { source: 'b1', agents: 3 } })).status, 401)
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'b1', agents: 3 } })
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'clinic', agents: 2 } })
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'b1', agents: 4 } })
+  assert.equal(await count(), 6)
+  // A contributor's agent counts for the hour after it takes a task.
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Fix a sign', brief: 'Correct the lettering on the tea shop sign.' } })
+  assert.equal((await call('POST', 'claim', { token: await join('Night_Shift'), body: { tools: ['claude'] } })).status, 200)
+  assert.equal(await count(), 7)
+  assert.equal(await count('2026-12-23T10:04:00.000Z'), 7)
+  assert.equal(await count('2026-12-23T10:06:00.000Z'), 1)
+  assert.equal(await count('2026-12-23T11:01:00.000Z'), 0)
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'clinic', agents: 2 } })
+  // Zero clears a session at once. The other session and the contributor's agent remain.
+  await call('POST', 'working', { token: 'owner-key', body: { source: 'clinic', agents: 0 } })
+  assert.equal(await count(), 5)
 })
 
 test('ways to give are listed only when the owner has set some', async () => {

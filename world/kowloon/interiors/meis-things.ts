@@ -473,8 +473,8 @@ function meiWasher() {
 }
 
 // Her family's wall of stored things, with cloth grain, dust and grime on every colour.
-function weathered(width: number, seed: number) {
-  const wall = crowdedWall(width, seed)
+function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all') {
+  const wall = crowdedWall(width, seed, rows)
   wall.traverse(o => {
     if (!(o instanceof T.Mesh)) return
     const color = '#' + (o.material as T.MeshLambertMaterial).color.clone().lerp(new T.Color('#8d8270'), .2).getHexString()
@@ -637,4 +637,7 @@ export const meisThings: Record<string, () => T.Object3D> = {
   'mei-washing': meiWashing, 'mei-bedcurtain': meiCurtain, 'mei-shopping': meiShopping,
   'mei-crowd8': () => weathered(.8, 11), 'mei-crowd18': () => weathered(1.8, 41),
   'mei-crowd22': () => weathered(2.2, 53), 'mei-crowd26': () => weathered(2.6, 67),
+  // 'up' keeps the high shelf, 'rail' only the timber at the ceiling.
+  ...Object.fromEntries(([['8', 11], ['18', 41], ['22', 53], ['26', 67]] as const).flatMap(([n, seed]) =>
+    ([['up', 'upper'], ['rail', 'rail']] as const).map(([suffix, rows]) => [`mei-crowd${n}${suffix}`, () => weathered(+n / 10, seed, rows)]))),
 }
