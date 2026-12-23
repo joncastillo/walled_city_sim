@@ -17,6 +17,7 @@ import { gatePost } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
+import { patch } from './wall-patches'
 import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
 import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
@@ -150,6 +151,19 @@ function stairWindow(o: T.Group) {
   plate(o, .17, 2.1, -.485, 1.2, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
   rod(o, [-.4, .15, .012], [-.4, 2.25, .012], .006, '#8d8a7c')
   rod(o, [-.43, 2.24, .07], [-.19, 1.99, .06], .019, '#c3c1b4')
+  // Saddle clips pin the conduit, each with two screw heads.
+  for (const y of [.32, .74, 1.86, 2.14]) {
+    box(o, [-.4, y, .016], [.05, .018, .012], '#6b6658')
+    for (const s of [-1, 1]) rod(o, [-.4 + s * .018, y, .018], [-.4 + s * .018, y, .026], .0042, '#3a352c', 8)
+  }
+  // Below the sill the limewash has dropped off the wet foot of the wall, showing grey render.
+  for (const [x, y, wide, tall, seed] of [[.16, .4, .36, .24, 507], [.43, .24, .17, .2, 508], [.47, 2.06, .14, .11, 509]]) {
+    const fallen = patch('stairplaster', wide, tall, seed, '#8d8474')
+    fallen.position.set(x, y, .006)
+    o.add(fallen)
+  }
+  // Rusty runs weep from the sill fixings.
+  for (const [x, long] of [[-.04, .14], [.5, .09]]) box(o, [x, .62 - long / 2, .0062], [.005, long, .001], '#8a6a4c')
   // Coarse sacking and a mustard cloth, bunched over a red hook and hanging in deep folds.
   const hung = o.children.length
   hungRags(o, [
@@ -158,6 +172,9 @@ function stairWindow(o: T.Group) {
     { x: -.47, y: 1.08, wide: .2, tall: .74, tone: '#b79a5c', z: .096, phase: 4 },
     { x: -.35, y: .68, wide: .15, tall: .46, tone: '#a97d30', z: .11, phase: 1, hessian: true }])
   wire(o, [[-.56, 1.42, .08], [-.46, 1.55, .11], [-.36, 1.46, .1], [-.31, 1.36, .09]], .016, '#8a3226')
+  // The hook hangs on a bent nail driven into the render.
+  rod(o, [-.46, 1.59, .004], [-.46, 1.574, .122], .006, '#4b3a2c', 8)
+  rod(o, [-.46, 1.574, .122], [-.46, 1.605, .134], .006, '#4b3a2c', 8)
   for (const part of o.children.slice(hung)) tag(part, 'lane-hung-cloth')
 }
 
