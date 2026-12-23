@@ -26,8 +26,10 @@ function sitter(g: T.Group) {
   child.model.rotation.y = Math.PI + .55
   bobbed(g, child)
   const { bones } = child
-  // Bent over what is in the child's hands, the near leg folded under.
-  bones.hipL.rotation.x = 1.5; bones.kneeL.rotation.x = -1.5
+  // Bent over what is in the child's hands, the near leg folded flat on the lid: knee out, foot tucked under.
+  const down = new T.Vector3(0, -1, 0), thigh = new T.Vector3(-.25, -.1, -.14).normalize()
+  bones.hipL.quaternion.setFromUnitVectors(down, thigh)
+  bones.kneeL.quaternion.setFromUnitVectors(down, new T.Vector3(.31, 0, .02).normalize().applyQuaternion(bones.hipL.quaternion.clone().invert()))
   bones.hipR.rotation.x = 2.25; bones.kneeR.rotation.x = -2.25
   bones.torso.rotation.x = -.55
   bones.head.rotation.x = -.5
@@ -79,7 +81,7 @@ function sitter(g: T.Group) {
   for (const side of ['L', 'R']) {
     const hip = at(`hip${side}`), knee = at(`knee${side}`)
     // The shorts go with the thigh.
-    const leg = rod(g, hip.toArray(), hip.clone().lerp(knee, .92).toArray(), .06, cloth, 14)
+    const leg = rod(g, hip.toArray(), hip.clone().lerp(knee, side === 'L' ? .8 : .92).toArray(), .06, cloth, 14)
     g.updateMatrixWorld(true)
     bones[`hip${side}` as 'head'].attach(leg)
     const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`)

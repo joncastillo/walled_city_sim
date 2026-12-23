@@ -50,7 +50,7 @@ export function sweetChild(child: Person) {
   const fidget = (time: number) => {
     model.updateMatrixWorld(true)
     bones.hips.worldToLocal(bones.ankleL.getWorldPosition(axis)).sub(bones.hipL.position).normalize()
-    bones.hipL.quaternion.premultiply(spin.setFromAxisAngle(axis, .3 * Math.sin(time * 4.6) * ease(Math.sin(time * .55) * 2 + .6)))
+    bones.hipL.quaternion.premultiply(spin.setFromAxisAngle(axis, .16 * Math.sin(time * 4.6) * ease(Math.sin(time * .55) * 2 + .6)))
     bones.ankleR.rotateX(.35 * Math.max(0, Math.sin(time * 7.5)) * ease(Math.sin(time * .7 + 2) * 2 - .4))
     model.updateMatrixWorld(true)
   }
