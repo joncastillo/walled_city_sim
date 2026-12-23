@@ -277,7 +277,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const near = g(kid(.09, .76, -.2), [-.2, .1, -1], [-.2, 1, 0], .6)
   at('child', 0, null, null)
   // Down on the heels, poking at a scrap on the floor.
-  for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, null, g(kid(.07 + .02 * (i % 2), i % 2 ? .2 : .12, -.24), [-.1, -.8, -.6], [-.2, -.5, 1], .4))
+  const knee = g(kid(-.1, .27, -.16), [.3, -.7, -.6], [.3, -1, .2], .3)
+  for (let i = 0; i < 7; i++) at('child', 5.2 + i * .3, knee, g(kid(.19 + .02 * (i % 2), i % 2 ? .4 : .05, -.24), [-.1, -.8, -.6], [-.2, -.5, 1], .4))
   at('child', 8, null, null)
   at('child', 9, behind(-1), behind(1))
   at('child', 13.5, behind(-1), behind(1))
@@ -324,6 +325,12 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // The nest she winds, and the one already drying that it joins.
   const wound = make(props.nest()), dried = make(props.nest())
   dried.position.copy(SPARE)
+
+  // The rubber ball she squats to play with. It stays where she leaves it.
+  const BALL = v(-.41, .065, -.8)
+  const ball = make(new T.Group().add(
+    new T.Mesh(new T.SphereGeometry(.065, 16, 10), new T.MeshStandardMaterial({ color: '#2f7fb8', roughness: .55 })),
+    new T.Mesh(new T.TorusGeometry(.061, .009, 6, 20), new T.MeshStandardMaterial({ color: '#e8e2c8', roughness: .6 }))))
 
   // ---- where each thing is ----
   type Where = [number, T.Vector3 | [Name, Side | 'both'] | null]
@@ -374,9 +381,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   // since: how long that someone has been there.
   function seek(time: number, clock = time, greet = 0, passer?: T.Vector3, since = 0) {
     const t = now = ((time % LOOP) + LOOP) % LOOP
-    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? .11 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0)
+    for (const name of ['maker', 'helper', 'child'] as const) people[name].stand(t, clock, name === 'child' ? 0.24 * during(t, 4.7, 7.6, .6) : name === 'helper' ? -.4 * Math.min(0, load(t)) : 0)
     toddle(t, clock)
-    child.bones.torso.rotation.x += .25 * during(t, 4.7, 7.6, .6)
+    child.bones.torso.rotation.x += 0.75 * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
     // As she turns to go he lifts a hand in thanks.
@@ -598,6 +605,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       wound.scale.setScalar(.35 + .65 * ease((t - 2.6) / 2.4))
       wound.rotation.y = 4 * Math.min(t, 5.2)
     }
+    // Under her hand it dribbles: down on the floor as she slaps at it, up after her hand as she lifts it.
+    const play = during(t, 5.1, 7.4, .3)
+    const paw = crew.worldToLocal(palmAt('child', 'R'))
+    ball.position.copy(BALL).lerp(v(paw.x, BALL.y + Math.max(0, paw.y - .19), paw.z), play)
+    ball.rotation.set(.3 + 2 * play * Math.sin(t * 5), t > 5.1 ? 3 * ease((t - 5.1) / 2.3) : 0, .5)
     // Strands hang from her fingers while she works the trough.
     for (const [i, side] of (['L', 'R'] as const).entries()) {
       const from = crew.worldToLocal(palmAt('helper', side)), working = t < 5.3 || t > 11.2 && t < 14 || t > 40.9 && t < 42 || t > 45.7 && t < 47.2
