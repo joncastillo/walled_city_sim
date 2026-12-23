@@ -216,7 +216,7 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
   // P06: a man squatting at the kerb beside the hydrant and another standing at a shop front in a white shirt.
   const walkers: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
     ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
-    ['road-man-at-shop', 27.4, road.kerb + 2.9, -Math.PI / 2 - .4, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
+    ['road-man-at-shop', 27.4, road.kerb + 2.9, .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
     ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'elder', { top: '#2f3138', bottom: '#3b3d44' }, true],
     ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true }, false],
   ]
@@ -236,8 +236,9 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
       }
       bones.torso.rotation.x = .3
     } else if (bag === 'stand') {
-      // Weight on one leg, a hand on his hip.
-      bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.5; bones.elbowR.rotation.x = 1.5; bones.elbowL.rotation.x = .15
+      // Weight on one leg.
+      // His back to the road, looking into the shop, arms hanging easy (P06).
+      bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.05; bones.elbowR.rotation.x = .22; bones.elbowL.rotation.x = .15
     } else {
       // Mid stride: one leg forward, the other back, arms swinging against them.
       bones.hipL.rotation.x = -.32; bones.hipR.rotation.x = .26; bones.kneeR.rotation.x = .3
