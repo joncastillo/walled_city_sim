@@ -164,7 +164,7 @@ function give(set = methods) {
       const line = make('div', 'flex flex-wrap items-center gap-2')
       if (/^https:\/\//.test(way.url || '')) {
         const link = make('a', 'action', way.label + ': ' + set.currency + ' ' + amount)
-        Object.assign(link, { href: way.url.replaceAll('{amount}', amount), target: '_blank', rel: 'noopener' })
+        Object.assign(link, { href: way.url.replaceAll('{amount}', amount).replaceAll('{cents}', Math.round(amount * 100)), target: '_blank', rel: 'noopener' })
         line.append(link)
       } else if (way.address) {
         const copy = make('button', 'ghost', 'Copy')

@@ -59,6 +59,16 @@
           <p class="text-sm">The script checks the budget before each task, so one task can pass it. A week starts on Monday, UTC.</p>
         </section>
 
+        <section class="mt-10 rounded border border-line p-4">
+          <h2 class="font-serif text-2xl">Agents at once</h2>
+          <p id="suits" class="mt-1 text-sm"></p>
+          <form id="agents" class="mt-3 flex flex-wrap items-center gap-2">
+            <select name="agents" aria-label="Agents at once" class="min-h-11 rounded border border-line bg-ink p-2 text-base"></select>
+            <button class="ghost">Save</button>
+          </form>
+          <p class="text-sm">This is how many agents <code>python contribute.py work</code> runs side by side, each on its own task. On automatic the script counts your processor cores, free memory and free disk and picks the number itself.</p>
+        </section>
+
         <section class="mt-10">
           <h2 class="font-serif text-2xl">Tokens by day</h2>
           <div class="scroll"><table id="days" class="mt-3"></table></div>

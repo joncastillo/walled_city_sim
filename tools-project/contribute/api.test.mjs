@@ -191,6 +191,18 @@ test('a task goes only to a computer that can do it', async () => {
   assert.equal((await call('GET', 'mine', { token: big })).data.hardware.vram, 24)
 })
 
+test('agents side by side each hold their own task', async () => {
+  const { call, join } = site(), token = await join('Busy Team')
+  for (const title of ['A', 'B']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
+  const claim = slot => call('POST', 'claim', { token, body: { tools: ['claude'], slot, hardware: { ram: 32, agents: 4 } } })
+  assert.deepEqual([(await claim(1)).data.title, (await claim(2)).data.title, (await claim(1)).data.title, (await claim(3)).status], ['A', 'B', 'A', 404])
+  assert.equal((await call('GET', 'me', { token })).data.agents, 0)
+  assert.equal((await call('POST', 'agents', { token, body: { agents: 3 } })).data.agents, 3)
+  assert.equal((await call('POST', 'agents', { token, body: { agents: 99 } })).data.agents, 16)
+  const page = (await call('GET', 'mine', { token })).data
+  assert.deepEqual([page.agents, page.hardware.agents], [16, 4])
+})
+
 test('a person sees all they sent, with tokens by UTC day', async () => {
   const { call, join } = site(), token = await join('Night Owl'), other = await join('Stranger')
   for (const title of ['A', 'B']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
