@@ -513,8 +513,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     act(name, 'counter', 4.4, [
       [1.2, { ...heart, R: spot[down], turnR: how[down], lean: -.13, nod: -.3, crouch: .07, turn: down === 'comb' ? -.12 : .05, tilt: .14, hip: .045 }],
       [1.35, { holdR: null }],
-      [1.95, { R: nudge(spot[down], 0, .07, .08), lean: -.06, gripR: .3 }],
-      [2.8, { R: spot[up], turnR: how[up], lean: -.13, crouch: .07, turn: up === 'comb' ? -.12 : .05, gripR: .72 }],
+      // Between the two, the free hand flies off his chest from a soft wrist, and comes back for the next reach.
+      [2.02, { R: nudge(spot[down], 0, .07, .08), lean: -.06, gripR: .3, L: own(-.36, 1.24, -.28), turnL: mine('L', [-.5, -.45, -.75], [.1, -.8, .55]), gripL: .05, tilt: -.22, hip: -.05, brows: .8, smile: .9 }],
+      [2.8, { L: heart.L, turnL: heart.turnL, gripL: .12, R: spot[up], turnR: how[up], lean: -.13, crouch: .07, turn: up === 'comb' ? -.12 : .05, gripR: .72 }],
       [2.95, { holdR: up }],
       [3.7, { R: nudge(spot[up], 0, .1, .1), lean: -.03, L: ready.L, turnL: ready.turnL, tilt: -.1 }],
     ], { client: 'read' })
