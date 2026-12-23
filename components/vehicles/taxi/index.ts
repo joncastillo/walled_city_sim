@@ -8,7 +8,8 @@ import { streetReflection } from '../../../materials/shop-reflection'
 
 const files = import.meta.glob<string>('./paint/*.webp', { eager: true, query: '?url', import: 'default' })
 
-export function taxi(bodyColor?: string, bare = false) {
+// `waiting` is the cab at the stand: nobody inside and the for-hire flag showing.
+export function taxi(bodyColor?: string, bare = false, waiting = false) {
   const g = new T.Group()
   const envMap = streetReflection()
   const red = new T.MeshPhysicalMaterial({ color: bodyColor ?? '#a52218', roughness: .42, metalness: .08, clearcoat: .35, clearcoatRoughness: .16, envMap, envMapIntensity: .22 })
@@ -23,7 +24,8 @@ export function taxi(bodyColor?: string, bare = false) {
   g.add(shell(red))
   // Dark floor pan between the wheels, seen through the arches.
   box(g, [0, .43, 0], [3.9, .22, 1.02], new T.MeshStandardMaterial({ map: swatch('#141210'), roughness: .9 }))
-  cabin(g, new T.MeshStandardMaterial({ map: swatch('#b9bab4'), color: bodyColor ?? '#ffffff', roughness: .3, metalness: .6, envMap, envMapIntensity: .8 }), envMap)
+  cabin(g, new T.MeshStandardMaterial({ map: swatch('#b9bab4'), color: bodyColor ?? '#ffffff', roughness: .3, metalness: .6, envMap, envMapIntensity: .8 }), envMap, !waiting)
+  if (waiting) forHire(g)
   rounded([-0.245, 1.422, 0], [1.69, 0.075, 1.34], bodyColor ? red : chrome, .035)
   if (!bodyColor) {
     const label = canvasMap(256, 80, (c) => {
@@ -163,4 +165,25 @@ function details(g: T.Group, chrome: T.Material, envMap: T.Texture, cab: boolean
     plate.rotation.y = yaw
     g.add(plate)
   }
+}
+
+// The lit flag stood behind the windscreen on the passenger's side while the cab is free.
+function forHire(g: T.Group) {
+  const face = canvasMap(128, 96, c => {
+    c.fillStyle = '#b3150e'
+    c.fillRect(0, 0, 128, 96)
+    c.fillStyle = '#f7ecd2'
+    c.textAlign = 'center'
+    c.font = 'bold 54px "Noto Sans CJK TC",sans-serif'
+    c.fillText('\u7a7a\u8eca', 64, 56)
+    c.font = 'bold 20px Arial'
+    c.fillText('FOR HIRE', 64, 84)
+  })
+  const flag = new T.Mesh(new T.PlaneGeometry(.19, .14), new T.MeshBasicMaterial({ map: face }))
+  flag.position.set(.83, 1.02, -.37)
+  flag.rotation.y = Math.PI / 2
+  g.add(flag)
+  // Its plain back, toward the seats.
+  box(g, [.827, 1.02, -.37], [.005, .14, .19], new T.MeshStandardMaterial({ map: swatch('#3a1a16'), roughness: .5 }))
+  box(g, [.815, .96, -.37], [.02, .03, .03], new T.MeshStandardMaterial({ map: swatch('#1b1a18'), roughness: .5 }))
 }

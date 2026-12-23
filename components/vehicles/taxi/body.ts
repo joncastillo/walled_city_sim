@@ -51,7 +51,7 @@ function pillar(g: T.Group, from: XYZ, to: XYZ, wide: number, finish: T.Material
 }
 
 // Glazing, pillars, roof rails and what shows through the windows.
-export function cabin(g: T.Group, frame: T.Material, envMap: T.Texture) {
+export function cabin(g: T.Group, frame: T.Material, envMap: T.Texture, driven = true) {
   const glass = new T.MeshStandardMaterial({ map: swatch('#8fa4a4'), color: '#54696a', roughness: .04, metalness: .2, envMap, envMapIntensity: .5,
     transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide })
   const belt = .885, roof = 1.385
@@ -95,6 +95,7 @@ export function cabin(g: T.Group, frame: T.Material, envMap: T.Texture) {
   wheel.position.set(.7, 1.0, .37); wheel.rotation.y = Math.PI / 2; wheel.rotation.x = -.4
   g.add(wheel)
   solid([.77, .95, .37], [.19, .03, .03], dash, -.45, .01)
+  if (!driven) return
   // The driver: shoulders, head and arms to the wheel.
   const shirt = inside('#b9c2c8'), skin = inside('#a9785a', .6), hair = inside('#17120f', .5)
   solid([.13, 1.06, .37], [.2, .34, .4], shirt, -.08, .09)
