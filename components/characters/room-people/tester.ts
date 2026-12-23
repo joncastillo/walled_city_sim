@@ -2,7 +2,7 @@
 // parts the bristles, shakes the loose ones out, holds it up for the bench to see and leans on it.
 import * as T from 'three'
 import { living } from './live'
-import { brushHead, wood } from './things'
+import { brushHead, dough, fibre, wood } from './things'
 import type { Clip } from '../people/clip'
 import motionData from './tester-motion.json'
 import plan from './tester-plan.json'
@@ -17,7 +17,16 @@ export function brushTester() {
   const { bones } = self
   const handle = new T.Mesh(new T.CylinderGeometry(.013, .013, length, 8), wood), head = brushHead()
   head.scale.setScalar(1.5)
-  g.add(handle, head)
+  // Shavings and loose tufts off the bench, lying where the broom will find them.
+  const home = Array.from({ length: 22 }, (_, i) => new T.Vector3(-.12 + .52 * ((i * .618) % 1), .008, .24 + .4 * ((i * .414) % 1)))
+  const scraps = home.map((at, i) => {
+    const bit = new T.Mesh(new T.BoxGeometry(.05 - .02 * (i % 3) / 2, .012, .016), i % 3 ? fibre : dough)
+    bit.position.copy(at)
+    bit.rotation.y = i * 2.4
+    return bit
+  })
+  g.add(handle, head, ...scraps)
+  const was = new T.Vector3()
   const q = new T.Vector3(), L = new T.Vector3(), R = new T.Vector3(), way = new T.Vector3(), bristle = new T.Vector3(), across = new T.Vector3(), axis = new T.Vector3()
   const up = new T.Vector3(0, 1, 0), basis = new T.Matrix4(), side = new T.Vector3()
   const palm = (hand: 'L' | 'R', out: T.Vector3) => {
@@ -94,6 +103,22 @@ export function brushTester() {
     across.crossVectors(bristle, way).normalize()
     side.crossVectors(across, bristle)
     head.quaternion.setFromRotationMatrix(basis.makeBasis(across, bristle, side))
+    // Each forward stroke drives what it meets ahead of the head, into a heap at the far end.
+    const forward = head.position.z - was.z
+    if (beat === 'sweep' && head.position.y < .24 && forward > 0 && forward < .3) for (const bit of scraps) {
+      const reach = bit.position.z - head.position.z
+      if (Math.abs(bit.position.x - head.position.x) < .16 && reach > -.08 && reach < .05) {
+        bit.position.z = head.position.z + .05 + .025 * ((bit.id * .618) % 1)
+        bit.rotation.y += forward * 6
+      }
+    }
+    was.copy(head.position)
+    // Swept up and fresh ones dropped while the bench is being talked to and nobody is looking down.
+    const swept = beat === 'show' ? ease((t - 1) / 1.2) : 0
+    scraps.forEach((bit, i) => {
+      if (swept > .5) bit.position.copy(home[i])
+      bit.scale.setScalar(beat === 'show' ? Math.abs(1 - 2 * swept) : 1)
+    })
     // Looking it over, the right hand leaves the handle to draw its fingers along the tufts and back.
     const testing = beat === 'look' ? ease(held / .6) * ease((now.hold - held) / .6) : 0
     if (testing > 0) {
