@@ -418,7 +418,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // Someone at the front: the grown ones come up out of their work and turn their chests to them, the child twists
     // round, and each waves a hand that has nothing in it.
     // The maker does not turn or wave while he has a parcel in his hands.
+    // Nor with a nest in them.
     const full = during(t, 8.2, 9.5, .3) + during(t, 20.1, 21.4, .3) + during(t, 25.1, 26.5, .3)
+      + during(t, 1.1, 2.6, .3) + during(t, 13.1, 14.6, .3) + during(t, 22.9, 24.5, .3)
     const freed = Math.max(0, 1 - full)
     const turned = { maker: 0, helper: 0, child: 0 }
     if (greet > 0 && passer) for (const [name, who, most] of [['maker', maker, .85], ['helper', helper, .7], ['child', child, 1.3]] as const) {
@@ -440,7 +442,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const near = (name: 'maker' | 'helper') => turned[name] > 0 ? 'L' : 'R'
     const waving = (name: 'maker' | 'helper', y: number) => {
       const s = near(name) === 'L' ? -1 : 1
-      return g(round(name, s * (.46 + .1 * swing), y, -.14), [s * .45 * swing, 1, -.15], [0, 0, -1], .1)
+      return g(round(name, s * (.6 + .12 * swing), name === 'maker' ? y + .1 : y, -.14), [s * .45 * swing, 1, -.15], [0, 0, -1], .1)
     }
     const waved = hello * freed
     people.maker.arms(t, tracks.maker, .45 * during(t, 34, 37.6), thanks > waved ? { side: 'R', grasp: lifted, weight: thanks }

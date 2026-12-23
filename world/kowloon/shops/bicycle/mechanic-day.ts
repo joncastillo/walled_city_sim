@@ -259,7 +259,7 @@ export function cycleDay(room: T.Group) {
     // The left hand waves, open and empty, unless it has the spanner or the rag.
     const free = 1 - during(t, 35.6, 40, .5) - during(t, 41.4, 45.3, .5)
     const swing = Math.sin(clock * 8)
-    const wave = g(own(-.33 - .09 * swing, 1.5 - .02 * Math.abs(swing), -.2), [-.45 * swing, 1, -.15], [0, 0, -1], .1)
+    const wave = g(own(-.5 - .12 * swing, 1.6 - .04 * Math.abs(swing), -.16), [-.45 * swing, 1, -.15], [0, 0, -1], .1)
     mechanic.arms(t, tracks, 0, { side: 'L', grasp: wave, weight: greet * Math.max(0, free) * ease((2.7 - since) / .4) })
     // The bicycle: the wheels go round with the top running towards the front of the bike.
     const i = Math.min(LOOP * 30 - 1, Math.floor(t * 30)), roll = rolled[i] + (rolled[i + 1] - rolled[i]) * (t * 30 - i)
