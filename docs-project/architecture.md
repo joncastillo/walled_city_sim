@@ -186,6 +186,15 @@ to 23 ms, measured by switching it on and off inside one page while other jobs
 kept the computer busy. A later step the same day took that spot's view from
 about 1,200 draws to 770 and its reflection from 1,170 to 1,000.
 
+The build changes one habit of the Three.js renderer (`tools/three-patch.ts`,
+added in `vite.config.ts`). Three.js sends every lamp to a shader again each
+time drawing switches to that shader. The build makes it send them once per
+shader per pass. In the page console, `__lampsEverySwitch = true` brings the
+stock behaviour back, to compare. On 2026-12-23 this took 5% off a frame's
+script time standing on the street, 4% turning and 11% walking, and 85 checked
+frames had no pixel changed. The dev server runs stock Three.js. The build
+fails when a Three.js upgrade no longer matches the text it changes.
+
 A part that another object moves while the frame is drawn (inside an
 `onBeforeRender`) must sit under a group with `userData.movedInDraw = true`.
 Such parts are never tested. The airliner and the reading mother are the two
