@@ -244,3 +244,4 @@ No database login: every line below still needs its score, note and image record
 | shop-box-fan | 78.0% | red guard ribbons brought in from an earlier round; DB record pending |
 | b1-7f-stool | 72.0% | stretchers and worn seat rim brought in from an earlier round; DB record pending |
 | b1-3f-sewing-floor | 82.0% | tile-by-tile colour, cement repairs, lifted and cracked tiles, walked paths, heel scuffs at the treadles, grime banks, snipped threads and scraps; DB record pending |
+| b1-3f-sewing-tubelight | 78.0% | tubes wash the ceiling, walls and floor near them (wearShine in weather.ts), blackened tube ends, pull cord; DB record pending |

@@ -876,7 +876,14 @@ def tubelight():
     tube([(-.36, 2.4, .05), (-.36, 2.37, .05)], .011, steel(), 12)  # the starter in its holder, and the lead up to the ceiling
     block((-.36, 2.405, .05), (.035, .014, .035), tray, .003)
     tube(smooth([(-.545, 2.4, .02), (-.6, 2.43, .03), (-.57, 2.48, .02), (-.62, 2.52, .02)]), .006, plain('black-rubber', '#1a1917', .7), 6)
-    tube([(-.5, 2.375, 0), (.5, 2.375, 0)], .0162, glow, 16)
+    tube([(-.44, 2.375, 0), (.44, 2.375, 0)], .0162, glow, 16)
+    for s in (-1, 1):  # the ends blackened by years of starting
+        for k, (name, color) in enumerate((('paint-tubegrey', '#b9b5a2'), ('paint-tubesoot', '#6f6a5c'))):
+            a = .44 + k * .03
+            tube([(s * a, 2.375, 0), (s * (a + .03), 2.375, 0)], .0163, plain(name, color, .25), 16)
+    twine = plain('cotton-twine', '#8a7a58', .9)
+    tube(smooth([(-.36, 2.37, .05), (-.362, 2.26, .056), (-.355, 2.12, .05), (-.358, 2.0, .052)]), .0016, twine, 4)
+    tube([(-.358, 2.0, .052), (-.358, 1.975, .052)], lambda t: .004 + .007 * math.sin(math.pi * t * .8), plain('wood-bead', '#5a3a22', .5), 10)
     block((.2, 2.433, 0), (.16, .016, .045), rust(), .004)
     tube([(.55, 2.42, 0), (.62, 2.45, .02), (.66, 2.52, .02)], .004, plain('black-rubber', '#1a1917', .7), 6)
 

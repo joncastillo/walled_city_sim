@@ -229,7 +229,19 @@ function litter(shell: T.Object3D) {
   })
 }
 
-const skins: Record<string, string> = { 'sh3-ceil': ceiling, 'sh3-floor': floor }
+// What the two fluorescent tubes throw on what is round them: a hot streak along the ceiling over each tray, and a
+// cool wash that dies away down the walls and across the floor.
+const tubes = `
+  for (int i = 0; i < 2; i++) {
+    vec3 mid = vec3(i == 0 ? -5.55 : -3.05, 10.69, -.83);
+    vec3 to = mid + vec3(clamp(wearAt.x - mid.x, -.5, .5), 0., 0.) - wearAt;
+    float d2 = dot(to, to);
+    if (wearUp.y < -.5) wearShine += vec3(.93, .97, 1.) * .13 / (d2 + .07);
+    else wearShine += vec3(.93, .97, 1.) * max(0., dot(wearUp, to * inversesqrt(d2 + .0001)) * .75 + .25) * .26 / (d2 + .45);
+  }
+`
+
+const skins: Record<string, string> = { 'sh3-ceil': ceiling + tubes, 'sh3-floor': floor + tubes, 'sh3-wall': tubes }
 
 export function wearWorkshop(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
