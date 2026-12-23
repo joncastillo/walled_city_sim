@@ -185,7 +185,7 @@ const details: Record<string, (k: Kit) => void> = {
     cloth.computeVertexNormals()
     add(cloth, '#cfc8b4', box.max.x - .17, box.max.y - .17, box.max.z + .016, .95)
     add(new T.CylinderGeometry(.012, .012, .24, 8).rotateZ(Math.PI / 2), '#cfc8b4', box.max.x - .17, box.max.y, box.max.z + .006, .95)
-    stain(mid.x, .006, box.max.z, size.x, .34, '#d8d2c0')
+    stain(mid.x, .006, box.max.z, size.x, .34, '#6e695c')
   },
   tools: ({ add, rod, stain, box, mid, size }) => {
     stain(mid.x + .05, mid.y - .05, box.min.z + .003, size.x * 1.25, size.y * 1.35, '#171209', true)
@@ -195,12 +195,12 @@ const details: Record<string, (k: Kit) => void> = {
   stove: ({ rod, stain, box, mid, size }) => {
     const z = box.max.z + .004
     for (const [u, long] of [[-.28, .34], [.02, .22], [.25, .42]]) stain(mid.x + size.x * u, box.max.y * .82 - long / 2, z, .07, long, '#3a2208', true)
-    stain(mid.x, box.max.y + .22, box.min.z + .006, size.x * 1.1, .55, '#0a0806', true)
+    stain(mid.x, box.max.y + .14, box.min.z + .006, size.x * .8, .32, '#14100c', true)
     for (const s of [0, .016]) rod([[box.max.x - .16, box.max.y + .012, z - .03 - s], [box.max.x + .02, box.max.y + .018, z - .1 - s]], .004, '#b09468')
   },
   stool: ({ add, stain, box, mid, size }) => {
     stain(mid.x, .005, mid.z, size.x * 1.5, size.z * 1.5, '#0c0a08')
-    stain(mid.x + .03, box.max.y + .003, mid.z, size.x * .7, size.z * .6, '#d8d2c0')
+    stain(mid.x + .03, box.max.y + .003, mid.z, size.x * .7, size.z * .6, '#a8a294')
     for (let i = 0; i < 4; i++) add(new T.TorusGeometry(.012, .0025, 4, 10).rotateX(Math.PI / 2), '#6a5636', mid.x - size.x * .3 + i * .007, box.max.y + .004 + i * .003, mid.z + size.z * .2)
   },
   sink: ({ add, stain, box, mid, size }) => {
@@ -216,7 +216,7 @@ const details: Record<string, (k: Kit) => void> = {
   },
   sacks: ({ add, rod, stain, box, mid }) => {
     const z = box.max.z + .06
-    stain(mid.x, .006, z, .55, .26, '#d8d2c0')
+    stain(mid.x, .006, z, .55, .26, '#8a8476')
     for (let i = 0; i < 26; i++) add(new T.TetrahedronGeometry(.004 + i % 4 * .002), '#d9d3c2', mid.x + Math.sin(i * 2.4) * .2 * (i % 5) / 4, .006, z + Math.cos(i * 1.7) * .09, .95)
     add(new T.CylinderGeometry(.04, .032, .11, 12, 1, true).rotateZ(Math.PI / 2), '#9a9c96', mid.x + .2, .04, z + .03, .4)
     rod([[mid.x + .25, .04, z + .03], [mid.x + .34, .045, z + .05]], .008, '#6e4a30')
