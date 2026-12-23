@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { canvasMap } from '../../../materials/canvas-map'
 import { boardFrame, type BoardStyle } from '../../../components/signs/shop-board'
 import { batch, box, rod } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
@@ -50,7 +51,13 @@ export function boardFrames() {
     frame.position.set(x - Math.sin(yaw) * .026, y, z - Math.cos(yaw) * .026)
     frame.rotation.y = yaw
     group.add(frame)
-    if (fitted.has(key)) lamp(frame, w, h)
+    if (!fitted.has(key)) return
+    lamp(frame, w, h)
+    ;(group.userData.lit ||= []).push({ key, x, y, z, yaw, w, h })
+    // The tube washes the head of the board and dies away towards its foot.
+    const wash = new T.Mesh(new T.PlaneGeometry(w * .9, Math.min(h * .8, .9)), spill())
+    wash.position.set(0, h / 2 - wash.geometry.parameters.height / 2 - .025, .043)
+    frame.add(wash)
   }
   // A plate bolted to the wall where an arm lands, with the rust it has wept down the render. The wall faces -Z.
   const mount = (key: string, x: number, y: number, wall: number) => {
@@ -68,6 +75,19 @@ export function boardFrames() {
 }
 
 const glass = new T.MeshBasicMaterial({ color: '#dfeadf' }), weep = new T.MeshLambertMaterial({ color: '#4a2a12', transparent: true, opacity: .55, depthWrite: false })
+
+let washed: T.MeshBasicMaterial | undefined
+function spill() {
+  return washed ||= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: canvasMap(128, 128, c => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, 128, 128)
+    for (let y = 0; y < 128; y++) {
+      const fall = Math.pow(1 - y / 128, 2.2)
+      const across = c.createLinearGradient(0, 0, 128, 0), tone = `rgb(${Math.round(70 * fall)},${Math.round(78 * fall)},${Math.round(66 * fall)})`
+      across.addColorStop(0, '#000'); across.addColorStop(.16, tone); across.addColorStop(.84, tone); across.addColorStop(1, '#000')
+      c.fillStyle = across; c.fillRect(0, y, 128, 1)
+    }
+  }) })
+}
 
 // A fluorescent batten held out over the lettering on two bent rods, its flex slack back to the hanging bar.
 function lamp(g: T.Group, w: number, h: number) {
