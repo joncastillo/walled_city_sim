@@ -279,7 +279,8 @@ function folder() {
   g.add(cloth, stand(.52), stand(-.52), ...heap, ...pile)
   // Where the middle of the held edge was, so the hem can trail behind the hands.
   const mid = new T.Vector3(), last = new T.Vector3(), trail = new T.Vector3(), moved = new T.Vector3()
-  function hang(a: T.Vector3, b: T.Vector3, long: number, swing: number, dt: number) {
+  function hang(a: T.Vector3, b: T.Vector3, long: number, swing: number, dt: number,
+    rest?: (u: number, v: number) => [number, number, number], settle = 0) {
     mid.addVectors(a, b).multiplyScalar(.5)
     moved.subVectors(last, mid).multiplyScalar(dt > 0 ? .12 / dt : 0).clampLength(0, .14)
     if (last.distanceTo(mid) > .3) moved.set(0, 0, 0)
@@ -296,6 +297,10 @@ function folder() {
         a.x + (b.x - a.x) * (u - drawn) + trail.x * v * v,
         a.y + (b.y - a.y) * u - .06 * Math.sin(Math.PI * u) * (1 - .5 * v) - long * v * (1 + .05 * Math.sin(u * 6 + 1) * v) + trail.y * v * v,
         a.z + (b.z - a.z) * u + .02 + fold + swing * v + trail.z * v * v)
+      if (!rest || !settle) continue
+      // Towards how it lies when nobody holds it up.
+      const [x, y, z] = rest(u, v), k = j * 13 + i
+      at.setXYZ(k, at.getX(k) + (x - at.getX(k)) * settle, at.getY(k) + (y - at.getY(k)) * settle, at.getZ(k) + (z - at.getZ(k)) * settle)
     }
     at.needsUpdate = true
     cloth.geometry.computeVertexNormals()
@@ -307,6 +312,12 @@ function folder() {
       const held = now.t - now.travel, work = ease(held / .3) * ease((now.hold - held) / .3)
       if (now.beat === 'press') right.y -= .02 * Math.abs(Math.sin(held * 4)) * work
       if (now.beat === 'talk') left.y += .035 * Math.sin(held * 3.4) * work
+      if (now.beat === 'place') {
+        // Right down to the pile, and up again once it is left there.
+        const low = .07 * ease((now.t - .5) / (now.travel - .5)) * (1 - ease(held / now.hold))
+        left.y -= low
+        right.y -= low
+      }
     })
     const clock = time % motion.duration, done = places.filter(beat => clock >= beat.start + beat.travel).length
     // In hand from the moment it is picked out until it is laid on the pile.
@@ -329,7 +340,16 @@ function folder() {
     const halved = now.beat === 'press' ? ease(now.t / now.travel) : now.beat === 'place' ? 1 : 0
     // The hem swings out as it is snapped and settles again.
     const swing = now.beat === 'snap' ? .12 * Math.sin(now.t * 11) * Math.exp(-now.t * 3) : .008 * Math.sin(time * 1.7)
-    hang(L, R, (.12 + .3 * opening) * (1 - .55 * halved), swing, dt)
+    // It comes out of the heap crumpled and ends flat on the pile, so it never jumps from one shape to another.
+    const lifted = fold.beats.filter(beat => beat.pose === 'pick' && clock >= beat.start + beat.travel).at(-1)!
+    const crumpled = 1 - ease((clock - lifted.start - lifted.travel) / .9)
+    const laid = now.beat === 'place' ? ease((now.t - .85) / (now.travel - .85)) : 0
+    const from = heap[done].position, to = pile[done].position
+    const rest = laid
+      ? (u: number, v: number): [number, number, number] => [to.x + (.5 - u) * .24, to.y + .015, to.z + (.5 - v) * .2]
+      : (u: number, v: number): [number, number, number] => [from.x + (.5 - u) * .15,
+        from.y + .05 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) + .012 * Math.sin(u * 17 + v * 11), from.z + (.5 - v) * .13]
+    hang(L, R, (.12 + .3 * opening) * (1 - .55 * halved), swing * (1 - laid), dt, rest, laid || crumpled)
   })
   return g
 }
