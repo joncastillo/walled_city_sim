@@ -17,6 +17,7 @@ import { northBox } from '../../kwong-ming/end-runs'
 import { cableFixings } from './cable-fixings'
 import { floorDrain } from './floor-drain'
 import { mouthWear } from './mouth'
+import { pipeFittings } from './pipe-fittings'
 import { passageDoor, passageShutter } from './doorways'
 import { debris } from './debris'
 
@@ -92,6 +93,8 @@ export function approach(shell: T.Group) {
         rod(g, [x, h, z], [x, h, z - 0.086], radius + 0.013, metal)
     }
     })
+    about(g, 'road-passage-pipes', () => pipeFittings(g, length, i,
+      k => [-1.004 + .116 * (k%5) + .026*Math.floor(k/5), 1.973 + .027*(k%3) + .178*Math.floor(k/5)]))
     about(g, 'road-passage-cables', () => { for(let j=0;j<7;j++) {
       const x=-.91+j*.058, y=2.32+.034*(j%3)
       const route: [number,number,number][] = []
