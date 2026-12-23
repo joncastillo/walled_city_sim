@@ -446,6 +446,19 @@ function frontWires(g: T.Group, x: number, side: number, y: number, face: number
       rod(g, [at, end + rise - .025, out], [at, end + rise + .025, out], .024, '#d9d5c6', 10)
     }
   }
+  // A tin terminal box under the near bracket, its drops looping down into the shop, and ties round the bundle.
+  box(g, [x + side * .24, y - .2, face - .035], [.16, .2, .06], '#57604f')
+  box(g, [x + side * .24, y - .085, face - .045], [.19, .016, .09], '#3f463a')
+  for (let k = 0; k < 3; k++) {
+    const to = x + side * (.14 + k * .1)
+    wire(g, [[x + side * (.06 + k * .03), y - .09, face - .68 + k * .075], [to - side * .05, y - .34 - k * .05, face - .34], [to, y - .29, face - .075], [to, y - .24, face - .04]], .005, '#1f1f1b')
+    wire(g, [[to, y - .3, face - .04], [to + side * .03, y - .52 - r() * .16, face - .08], [to + side * (.16 + r() * .2), y - .6, face - .02]], .004, k % 2 ? '#3a2418' : '#1f1f1b')
+  }
+  for (const t of [.25, .55, .8]) {
+    const sag = .34 * (t === .55 ? 1 : .68)
+    rod(g, [x + side * bayWidth * t - .02, y - sag - .02, face - .86], [x + side * bayWidth * t + .02, y - sag - .02, face - .86], .024, '#2c2a22', 6)
+    wire(g, [[x + side * bayWidth * t, y - sag - .03, face - .86], [x + side * bayWidth * t + .015, y - sag - .2 - r() * .14, face - .87]], .0028, '#1f1f1b')
+  }
   // A spare coil left hanging and a taped joint where someone made good.
   if (i % 3 === 0) for (let k = 0; k < 3; k++) {
     const coil = new T.Mesh(new T.TorusGeometry(.13 + k * .012, .006, 5, 24), new T.MeshLambertMaterial({ color: '#1f1f1b' }))
