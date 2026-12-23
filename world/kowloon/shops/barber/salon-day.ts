@@ -424,8 +424,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       // judge it, and after a run of snips he sits back with a flick of the scissors to look, and at her in the glass.
       pose.hip += .032 * Math.sin(t * 2.1) * busy
       pose.tilt += .12 * Math.sin(t * 2.1 + 1.2) * busy
-      for (const from of [3, 9.6]) {
-        const look = ease((t - from) / .3) * ease((from + 1.05 - t) / .35)
+      for (const [from, long, ramp] of [[3, 1.05, .3], [9.3, 1.9, .55]]) {
+        const look = ease((t - from) / ramp) * ease((from + long - t) / ramp)
         if (look <= 0) continue
         pose.lean += .2 * look
         pose.nod += .28 * look
@@ -436,7 +436,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         const flick = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - from - .15) / .6)))
         shake('R', pose, .05 * look, .11 * look + .04 * flick, .03 * look)
         rock('R', pose, .9 * flick)
-        shake('L', pose, -.03 * look, -.02 * look, .02 * look)
+        // The second time is not the first over again: comb to his chest, head over the other way, a little laugh.
+        if (from < 5) { shake('L', pose, -.03 * look, -.02 * look, .02 * look); continue }
+        const held = { at: pose.L, turn: pose.turnL }
+        pose.L = () => held.at().clone().lerp(heart.L(), look)
+        pose.turnL = () => held.turn().slerp(heart.turnL(), look)
+        pose.tilt -= .38 * look
+        pose.gasp += .5 * look * Math.max(0, Math.sin(t * 13))
+        pose.lean += .025 * look * Math.sin(t * 17)
       }
       const telling = ease((t - 5) / .3) * ease((7.9 - t) / .3)
       pose.gasp += .55 * telling * Math.max(0, Math.sin(t * 12.5))
