@@ -259,7 +259,12 @@ function lattice(o: T.Group) {
   o.add(screen)
   for (let i = 0; i < 34; i++) {
     const x = .15 + i * .011, top = 1.62 - i * .003 + r() * .09, z = .045 + (i % 2) * .012 + i * .004
-    wire(screen, [[x, .06 + r() * .05, z], [x + (r() - .5) * .025, .55, z + (r() - .5) * .016], [x + (r() - .5) * .028, 1.05, z], [x + (r() - .5) * .02, top, z]], .0038 + r() * .002, ['#3f3a2e', '#6f6854', '#26231d'][i % 3])
+    const radius = .0046 + r() * .0022, shade = ['#4a432f', '#7d7152', '#2d281d', '#665a3a'][i % 4]
+    const low: [number, number, number] = [x + (r() - .5) * .025, .4 + r() * .3, z + (r() - .5) * .016]
+    const high: [number, number, number] = [x + (r() - .5) * .028, .9 + r() * .35, z]
+    wire(screen, [[x, .06 + r() * .05, z], low, high, [x + (r() - .5) * .02, top, z]], radius, shade)
+    // Each split cane keeps the swollen rings of its joints.
+    for (const [nx, ny, nz] of [low, high]) rod(screen, [nx, ny - .006, nz], [nx, ny + .006, nz], radius * 1.5, '#8f825c', 7)
   }
   for (const [y, slope] of [[.36, .03], [.78, -.02], [1.2, .04], [1.46, -.03]]) {
     wire(screen, [[.14, y, .07], [.33, y + slope, .13], [.52, y + slope * .3, .2]], .0045, '#1f1d18')
