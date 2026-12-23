@@ -87,6 +87,7 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
     under.position.y = -.011
     return mesh.add(under)
   }
+  const spot = new T.Vector3()
   const drawn = tile(), out = clip.beats.filter(beat => beat.pose.startsWith('discard'))
   const discards = out.map((_, i) => {
     const mesh = tile()
@@ -99,6 +100,15 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
   if (deals) g.add(...loose)
   const wash = clip.beats.find(beat => beat.pose === 'wash')!
   const at = new T.Vector3()
+  // The stake paid at the laugh: the loser pushes a note to the middle and the winner, who deals, draws it in.
+  // Both are timed from the winner's laugh, as their two clips take the beats in a different order.
+  const laughed = playA.beats.find(beat => beat.pose === 'laugh')!, taken = playA.beats[playA.beats.indexOf(laughed) + 1].start
+  const note = new T.Mesh(new T.BoxGeometry(.15, .0022, .07), new T.MeshStandardMaterial({ color: '#b8483c', roughness: .85 }))
+  const paper = new T.Mesh(new T.BoxGeometry(.05, .0026, .04), new T.MeshStandardMaterial({ color: '#d9a98c', roughness: .85 }))
+  note.add(paper)
+  if (!deals) g.add(note)
+  // How far out the note lies, in the loser's own space, at a time in the loop.
+  const lies = (clock: number) => .42 + .28 * ease((clock - laughed.start - .7) / 1.2) + .36 * ease((clock - taken - .8) / 1.3)
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .4) * ease((now.hold - held) / .4)
@@ -107,6 +117,15 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
       if (now.beat === 'see') right.x += .01 * Math.sin(held * 4) * work
       if (now.beat === 'chat') left.y += .035 * Math.sin(held * 3.4) * work
       if (now.beat === 'laugh') right.y += .018 * Math.sin(held * 12) * work
+      // Model space: the right hand is towards +x and ahead is -z.
+      const clock = time % motion.duration
+      if (!deals) {
+        const pay = ease((clock - laughed.start) / .7) * ease((laughed.start + 2.8 - clock) / .8)
+        right.lerp(spot.set(.08, .81, -Math.min(.62, lies(clock) - .03)), pay)
+      } else {
+        const take = ease((clock - taken) / .8) * ease((taken + 2.8 - clock) / .6)
+        left.lerp(spot.set(-.08, .81, -Math.min(.62, 1.4 - lies(clock) - .03)), take)
+      }
       if (now.beat === 'wash') {
         // Wide circles with both hands, against each other.
         const u = held * 4.2
@@ -129,6 +148,8 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
       drawn.position.set(at.x + .008, at.y - .014, at.z + .012)
     } else drawn.position.set(-.12, .77, .5)
     const clock = time % motion.duration
+    note.visible = clock > laughed.start + .2 && clock < wash.start
+    note.position.set(-.08, .748, lies(clock))
     const washing = clock - wash.start - wash.travel * .8, over = wash.hold + wash.travel * .2
     const stirring = washing > 0 && washing < over
     out.forEach((beat, i) => discards[i].visible = clock >= beat.start + beat.travel && washing < 0)
