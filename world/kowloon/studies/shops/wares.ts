@@ -185,12 +185,16 @@ export function preserveJar(g: T.Object3D, x: number, y: number, z: number, widt
 
 // A bottle standing on its base.
 export function bottle(g: T.Object3D, x: number, y: number, z: number, tall: number, body: string, ware: Ware, cap = '#c6a53c') {
-  const profile = [[0, 0], [.031, 0], [.033, .02], [.033, .6], [.028, .7], [.012, .82], [.012, .99], [0, .99]]
-  const shape = new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b * tall)), 12)
+  const profile = [[0, .03], [.022, 0], [.031, 0], [.033, .025], [.0325, .58], [.0315, .63], [.027, .7], [.018, .765], [.0125, .83], [.0115, .93], [.0145, .945], [.0145, .965], [.0115, .975], [0, .975]]
+  const shape = new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b * tall)), 18)
   place(g, new T.Mesh(shape, glossy({ color: body }, .25)), x, y, z)
   const band = new T.Mesh(new T.CylinderGeometry(.0338, .0338, tall * .24, 12, 1, true), print(ware, 2))
   place(g, band, x, y + tall * .34, z, x * 37)
-  rod(g, [x, y + tall * .98, z], [x, y + tall * 1.03, z], .0135, cap, 8)
+  rod(g, [x, y + tall * .968, z], [x, y + tall * 1.022, z], .0133, cap, 18)
+  // The crimped skirt of the cap and a narrow neck label.
+  rod(g, [x, y + tall * .962, z], [x, y + tall * .976, z], .0146, cap, 18)
+  const neck = new T.Mesh(new T.CylinderGeometry(.0122, .0126, tall * .045, 18, 1, true), glossy({ color: '#d9cfae' }, .1))
+  place(g, neck, x, y + tall * .865, z)
 }
 
 // A strip of snack packets hanging from a clip.
