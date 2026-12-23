@@ -12,10 +12,21 @@ function porcelain() {
     const r = random(76)
     c.fillStyle = '#c5c1b5'
     c.fillRect(0, 0, 384, 384)
-    for (let i = 0; i < 16; i++) {
-      c.strokeStyle = '#56482c0b'
-      c.lineWidth = 1 + i
-      c.strokeRect(3, 6, 378, 372)
+    for (let side = 0; side < 4; side++) {
+      c.save()
+      c.translate(192, 192)
+      c.rotate(side * Math.PI / 2)
+      const edge = c.createLinearGradient(0, -192, 0, -181)
+      edge.addColorStop(0, '#40332382')
+      edge.addColorStop(1, '#71614800')
+      c.fillStyle = edge
+      c.fillRect(-192, -192, 384, 11)
+      c.fillStyle = '#53433016'
+      for (let i = 0; i < 80; i++) {
+        const x = r() * 38 - 192
+        c.fillRect(x, -192 + r() * 12, r() * 7, r() * 4)
+      }
+      c.restore()
     }
     for (const y of [58,326]) {
       const stain = c.createRadialGradient(192, y, 4, 192, y, 163)
@@ -54,8 +65,11 @@ export function glazePan(g: T.Group) {
     if (!(part instanceof T.Mesh) || part.name === 'Dry trap') continue
     const { position, uv } = part.geometry.attributes
     for (let i = 0; i < position.count; i++) {
-      uv.setXY(i, .5 + (position.getX(i) + part.position.x) / .56,
-        .5 - (position.getZ(i) + part.position.z) / .56)
+      // Use the margin of the map on the vertical skirt, ending in
+      // a dark joint at the floor instead of stretching the top pixels.
+      const drop = part.name === 'Ceramic base' ? (.024 - position.getY(i)) / .028 : 0
+      const x = position.getX(i) + part.position.x, z = position.getZ(i) + part.position.z
+      uv.setXY(i, .5 + x * (1 + .035 * drop) / .56, .5 - z * (1 + .074 * drop) / .56)
     }
     part.material = porcelain()
   }
