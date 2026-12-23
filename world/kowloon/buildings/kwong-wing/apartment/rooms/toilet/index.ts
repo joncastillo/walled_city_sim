@@ -54,8 +54,14 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     }
     if (n === 1) cistern(g, west, y, north + .4, ceiling, bay)
     else span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
-    rod(g, [west + .08, y + .05, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
-    rod(g, [west + .08, y + .05, north + .4], [west + .2, y + .05, north + .4], .018, iron, 6)
+    // The low plinth takes a concealed feed. Turn below the floor like U15.
+    const foot = n === 1 ? y : y + .05
+    rod(g, [west + .08, foot, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, n === 1 ? 10 : 6)
+    if (n === 1) {
+      rod(g, [west + .08, y, north + .4], [west + .08, y + .028, north + .4], .031, iron, 14)
+    } else {
+      rod(g, [west + .08, foot, north + .4], [west + .2, foot, north + .4], .018, iron, 6)
+    }
     // U15 shows a thin pull cord hanging from a high side lever.
     const cord = n === 1
     const pull = west + (cord ? .137 : .24), chain = north + (cord ? .13 : .57)
