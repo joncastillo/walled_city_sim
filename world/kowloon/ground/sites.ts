@@ -19,6 +19,7 @@ import { defineSites } from '../../../engine/sites'
 const dressed = new Set([
   'hungwall',
   'longtable',
+  'mat',
 ])
 
 // The fixed things on 8/F given fittings.
