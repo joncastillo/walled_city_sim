@@ -16,6 +16,7 @@ import { surfaceSpots } from '../../kwong-ming/lane-surfaces'
 import { northBox } from '../../kwong-ming/end-runs'
 import { cableFixings } from './cable-fixings'
 import { floorDrain } from './floor-drain'
+import { mouthWear } from './mouth'
 import { passageDoor, passageShutter } from './doorways'
 import { debris } from './debris'
 
@@ -48,7 +49,8 @@ export function approach(shell: T.Group) {
         const width = 1.7 - outer
         box(g, [side * (outer + width / 2), 1.6, -0.1], [width, 3.2, 0.2], plaster)
       }
-      box(g, [0, 2.975, -0.1], [2 * outer, 0.45, 0.2], plaster) })
+      box(g, [0, 2.975, -0.1], [2 * outer, 0.45, 0.2], plaster)
+      mouthWear(g, outer, plaster) })
     }
     const floor = tag(box(g, [0, -0.05, -length / 2], [2 * half, 0.1, length], concrete), 'road-passage-floor')
     const uv = floor.geometry.attributes.uv
