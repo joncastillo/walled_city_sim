@@ -27,6 +27,13 @@ for (const row of rows.child) {
   }
 }
 
+// In its dance after the noodles (41.6 to 44.1 s, on the same beat as its body) it picks its feet up in turn.
+rows.child.forEach((row, i) => {
+  const t = i / 30, on = Math.min(1, Math.max(0, Math.min(t - 41.6, 44.1 - t) / .3)), beat = Math.sin((t - 41.6) * Math.PI / .6)
+  row[11] += .07 * on * Math.max(0, beat)
+  row[15] += .07 * on * Math.max(0, -beat)
+})
+
 export type Crew = { maker: Person, helper: Person, child: Toddler }
 
 export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: {
