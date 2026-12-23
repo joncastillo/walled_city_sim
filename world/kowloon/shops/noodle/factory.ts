@@ -110,9 +110,15 @@ function hangingNoodles(group: T.Group) {
     rod(group, [2.1, 2.36, z], [4.3, 2.34, z], .012, '#9a7a42', 8)
     for (const x of [2.14, 4.26]) wire(group, [[x, 2.9, z], [x, 2.35, z]], .003, '#3b332a')
     for (let i = 0; i < 64; i++) {
-      const x = 2.24 + i * .031 + r() * .008, drop = .34 + r() * .07
-      for (const side of [-1, 1])
-        rod(group, [x, 2.366, z], [x + (r() - .5) * .02, 2.366 - drop, z + side * .022], .0026, i % 4 ? '#e3c98e' : '#cfae6b', 4)
+      const x = 2.24 + i * .031 + r() * .008, drop = .3 + r() * .11, color = i % 4 ? '#e3c98e' : '#cfae6b'
+      // Neighbours cling into hanks, so the ends gather and part instead of hanging like a comb.
+      const lean = Math.sin(i * .9 + z * 7) * .02 + (r() - .5) * .014
+      for (const side of [-1, 1]) {
+        const bend: [number, number, number] = [x + lean * .3, 2.366 - drop * .55, z + side * (.024 + r() * .012)]
+        rod(group, [x, 2.366, z], [x, 2.35, z + side * .016], .0028, color, 4)
+        rod(group, [x, 2.35, z + side * .016], bend, .0026, color, 4)
+        rod(group, bend, [x + lean, 2.366 - drop * (side < 0 ? 1 : .86 + r() * .1), z + side * (.012 + r() * .016)], .0024, color, 4)
+      }
     }
   }
 }
