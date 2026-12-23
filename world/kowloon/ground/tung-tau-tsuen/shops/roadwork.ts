@@ -26,6 +26,7 @@ function speckle(c: CanvasRenderingContext2D, r: () => number, w: number, h: num
 
 // Trench repairs, manhole covers, drips under parked cars and grit along both kerbs.
 export function roadWear(g: T.Group, curb: number, farCurb: number, run: number) {
+  oilDrips(g, curb, farCurb, run)
   const r = random(919)
   const patch = canvasMap(256, 128, c => {
     const edge: [number, number][] = []
@@ -102,4 +103,34 @@ export function roadWear(g: T.Group, curb: number, farCurb: number, run: number)
     decal(g, grit, x, .0008, curb - .19, 4, .38)
     decal(g, grit, x, .0008, farCurb + .19, 4, .38, Math.PI)
   }
+}
+
+// Sump drips down the middle of each lane and by the parking kerb, with a faint rainbow rim on some.
+function oilDrips(g: T.Group, curb: number, farCurb: number, run: number) {
+  let seed = 7
+  const r = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const map = canvasMap(128, 128, c => {
+    for (let i = 0; i < 26; i++) {
+      const x = 64 + (r() - .5) * (i ? 90 : 0), y = 64 + (r() - .5) * (i ? 44 : 0), size = i ? 1.5 + r() * r() * 11 : 26
+      const blot = c.createRadialGradient(x, y, 0, x, y, size)
+      blot.addColorStop(0, '#0b0a08d0')
+      blot.addColorStop(.7, '#14110c90')
+      blot.addColorStop(.85, i % 5 ? '#14110c30' : '#4a5a7050')
+      blot.addColorStop(1, '#14110c00')
+      c.fillStyle = blot
+      c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+  })
+  const finish = new T.MeshPhongMaterial({ map, transparent: true, depthWrite: false, opacity: .48, shininess: 60, specular: '#3a3a38', polygonOffset: true, polygonOffsetFactor: -2 })
+  const lane = (curb - farCurb) / 4
+  const drips = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), finish, 70)
+  const at = new T.Object3D()
+  for (let i = 0; i < 70; i++) {
+    at.position.set((r() - .5) * (run - 2), .0045 + i * .00001, farCurb + lane * (i % 2 ? 1 : 3) + (r() - .5) * .5)
+    at.scale.set(.3 + r() * r() * 1.3, 1, .2 + r() * r() * .6)
+    at.rotation.y = (r() - .5) * .5
+    at.updateMatrix()
+    drips.setMatrixAt(i, at.matrix)
+  }
+  g.add(drips)
 }

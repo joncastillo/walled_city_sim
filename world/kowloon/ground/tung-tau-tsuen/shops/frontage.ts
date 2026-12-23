@@ -199,6 +199,9 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
   const pitch = i % 2 ? 0.105 : 0.082
   const steps = Math.round(w / pitch) * 4
   const shade = new T.Color()
+  // Rust runs down some ribs from the wall fixing, drawn apart so the folds stay as they were.
+  const stain = random(911 + i * 13), rust = new T.Color('#6e3f22')
+  let run = 0
   let panelWear = 0
   // Each column runs from the wall to the folded, uneven drip edge.
   for (let j = 0; j <= steps; j++) {
@@ -211,6 +214,8 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
     uvs.push(xx / 1.6, 1, xx / 1.6, .12, xx / 1.6, 0)
     if (j % 8 === 0) lip.push([xx, rib - .018, -edge + .05])
     shade.copy(paint).lerp(exposed, panelWear).multiplyScalar(0.91 + r() * 0.13)
+    run = stain() < .05 ? .5 + stain() * .4 : run * .72
+    shade.lerp(rust, run)
     colors.push(shade.r, shade.g, shade.b)
     shade.lerp(exposed, 0.21)
     colors.push(shade.r, shade.g, shade.b)
@@ -336,6 +341,27 @@ function shutterFittings(g: T.Group, x: number, z: number, w: number, steel: T.M
   }
   box(g, [x + w / 2 - .19, .058, face - .07], [.075, .085, .035], '#a8863f')
   wire(g, [[x + w / 2 - .215, .095, face - .07], [x + w / 2 - .21, .135, face - .065], [x + w / 2 - .17, .135, face - .065], [x + w / 2 - .165, .095, face - .07]], .008, '#8c8a80')
+  // Rust bleeding from the foot and from the guides, and hand dirt round the lift handles.
+  const worn = canvasMap(256, 256, c => {
+    const r = random(211 + i)
+    for (let k = 0; k < 130; k++) {
+      const foot = k % 3 > 0, u = foot ? r() * 256 : k % 2 ? r() * 14 : 242 + r() * 14
+      const high = foot ? 8 + r() * r() * 80 : 20 + r() * 90, v = foot ? 256 - high : r() * 230
+      c.fillStyle = k % 4 ? '#6a371648' : '#3c241458'
+      c.fillRect(u, v, 1 + r() * 5, high)
+    }
+    for (const u of [64, 192]) {
+      const hand = c.createRadialGradient(u, 240, 2, u, 240, 34)
+      hand.addColorStop(0, '#15100a90')
+      hand.addColorStop(1, '#15100a00')
+      c.fillStyle = hand
+      c.fillRect(u - 34, 206, 68, 50)
+    }
+  })
+  const film = new T.Mesh(new T.PlaneGeometry(w - .14, 2.1), new T.MeshLambertMaterial({ map: worn, transparent: true, depthWrite: false }))
+  film.position.set(x, 1.23, face - .014)
+  film.rotation.y = Math.PI
+  g.add(film)
   // A paper notice pasted on: to let, or closed for the day.
   const words = i === 1 ? '\u65fa\u92ea\u62db\u79df' : i === 3 ? '\u4f11\u606f\u4e00\u5929' : '\u5167\u9032\u88dd\u4fee'
   const map = canvasMap(128, 384, c => {
