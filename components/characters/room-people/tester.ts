@@ -1,4 +1,4 @@
-// The one on their feet at the brush works tries out each new broom: sights along it, sweeps the floor with it,
+// The one on their feet at the brush works tries out each new broom: weighs it, thumps it, sweeps the floor with it,
 // parts the bristles, shakes the loose ones out, holds it up for the bench to see and leans on it.
 import * as T from 'three'
 import { living } from './live'
@@ -9,7 +9,7 @@ import plan from './tester-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 // How far up the handle from the head the left hand holds, in each step.
-const grips: Record<string, number> = { sight: .72, sweep: .72, look: .2, shake: .62, sight2: .72, show: .42, rest: 1.08, lift: .6 }
+const grips: Record<string, number> = { sight: .55, sweep: .72, look: .2, shake: .62, sight2: .9, show: .42, rest: 1.08, lift: .6 }
 const length = 1.35
 
 export function brushTester() {
@@ -41,7 +41,18 @@ export function brushTester() {
         left.y += .05 * Math.sin(held * 21) * shaking
       }
       if (now.beat === 'look') right.y += .02 * Math.sin(held * 2) * work
-      if (now.beat.startsWith('sight')) right.y += .015 * Math.sin(held * 1.4) * work, left.x += .025 * Math.sin(held * 1.1) * work
+      if (now.beat === 'sight') {
+        // Weighing it: two hefts across the body, a pause, two more.
+        const heft = Math.sin(held * 7) * work * ease(Math.sin(held * 1.9) * 2 + .5)
+        left.y += .045 * heft
+        right.y += .045 * heft
+      }
+      if (now.beat === 'sight2') {
+        // Stood upright and thumped on the floor to seat the bristles: a lift, then a quick drop.
+        const u = (Math.max(0, held) / .85) % 1, raise = (u < .7 ? ease(u / .7) : 1 - ease((u - .7) / .12)) * work
+        left.y += .11 * raise
+        right.y += .11 * raise
+      }
     })
     const beat = now.beat, t = now.t, held = t - now.travel
     bones.torso.rotateX(.012 * Math.sin(time * 1.5))
