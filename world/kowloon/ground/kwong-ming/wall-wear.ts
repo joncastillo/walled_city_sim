@@ -1,7 +1,7 @@
 import type * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
-import { crack, spall } from '../../../../components/architecture/wall-decay'
+import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -25,4 +25,17 @@ export function recessLintel(g: T.Group, face: number, side: number, door: numbe
   tag(box(g, [face - side * .014, 2.375, door], [.028, .15, 1.08], cast), 'lane-recess-wall')
   for (const z of [-.49, .49])
     tag(box(g, [face - side * .008, 1.16, door + z], [.016, 2.29, .07], cast), 'lane-recess-wall')
+}
+
+// The blind east end of the north junction, faced straight on from the lane.
+export function endWallWear(piece: T.Mesh) {
+  const { depth, height } = (piece.geometry as T.BoxGeometry).parameters
+  const half = depth / 2, foot = -height / 2 + .004
+  plinth(piece, '-x', -half + .01, half - .01, foot, .24, 410)
+  spall(piece, '-x', { u: -.52, v: .34, w: .62, h: .5, seed: 411 }, .014)
+  spall(piece, '-x', { u: .42, v: -.72, w: .8, h: .46, seed: 412 }, .012)
+  spall(piece, '-x', { u: .7, v: .92, w: .3, h: .24, seed: 413 }, .01)
+  repair(piece, '-x', { u: -.3, v: -.98, w: .56, h: .36, seed: 414 })
+  crack(piece, '-x', [.12, height / 2 - .02], [.34, -.18], 415, .009)
+  crack(piece, '-x', [.25, .62], [.58, .36], 416, .006)
 }

@@ -11,7 +11,7 @@ function outline({ u, v, w, h, seed }: Patch) {
   let drift = 1
   return Array.from({ length: n }, (_, i) => {
     const a = i / n * Math.PI * 2
-    drift = Math.max(.62, Math.min(1.2, drift + (r() - .5) * .42))
+    drift = Math.max(.62, Math.min(1.2, drift + (r() - .5) * .28))
     const far = drift * (.9 + .2 * r())
     return { du: Math.cos(a) * w / 2 * far, dv: Math.sin(a) * h / 2 * far, u, v, lift: r() }
   })
@@ -32,7 +32,7 @@ function blister(wall: T.Mesh, side: Side, patch: Patch, rise: number, floor: nu
   const tone = (i: number) => 1 - .68 * Math.max(0, Math.sin(i / n * Math.PI * 2))
   const middle: Point = [patch.u, patch.v, floor]
   for (let i = 0; i < n; i++) {
-    const wide = 1.34
+    const wide = 1.22
     put(rings, at(i, wide, .0006), at(i + 1, wide, .0006), at(i + 1, 1, lip(i + 1)))
     put(rings, at(i, wide, .0006), at(i + 1, 1, lip(i + 1)), at(i, 1, lip(i)))
     put(edges, at(i, 1, lip(i)), at(i + 1, 1, lip(i + 1)), at(i + 1, .97, floor))
