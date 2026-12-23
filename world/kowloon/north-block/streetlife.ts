@@ -33,7 +33,7 @@ function timber(tone: string, seed: number) {
   }) })
 }
 const iron = mat('#3a3a38', .6), sack = mat('#8a7a5c', 1)
-let wood: T.MeshStandardMaterial, crate: T.MeshStandardMaterial
+let wood: T.MeshStandardMaterial, crate: T.MeshStandardMaterial, jute: T.MeshStandardMaterial
 
 // A price on a torn square of carton, stood in the front of each tray.
 let cards: T.MeshLambertMaterial[] | null = null
@@ -131,7 +131,16 @@ function cart(kind: Produce, seed: number) {
   bulb(g, -.5, 1.55, .15)
   g.add(contactShadow(1.9, .85))
   if (!low) heap(g, kind, [-.1, .68, 0], [.95, .44], 2, r)
-  else bx(g, sack, -.1, .77, 0, .9, .14, .4)
+  else for (const [i, [x, y, z]] of [[-.42, .82, -.06], [.04, .81, .07], [.44, .82, -.05], [-.16, 1.0, .01]].entries()) {
+    const bag = new T.Mesh(new T.SphereGeometry(.24, 14, 10), jute)
+    bag.scale.set(1.1, .6, .8)
+    bag.position.set(x, y, z)
+    bag.rotation.set(0, i * 1.1 - .7, (i - 1.5) * .08)
+    const neck = new T.Mesh(new T.CylinderGeometry(.05, .025, .07, 8), jute)
+    neck.position.set(x + .25, y + .02, z)
+    neck.rotation.z = -1.25
+    g.add(bag, neck)
+  }
   return g
 }
 
@@ -139,6 +148,13 @@ export async function streetLife(scene: T.Scene) {
   await loadProduce()
   wood ??= timber('#7a5a3a', 5)
   crate ??= timber('#a07e48', 9)
+  jute ??= new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(128, 128, c => {
+    c.fillStyle = '#8a7a5c'; c.fillRect(0, 0, 128, 128)
+    for (let v = 0; v < 128; v += 3) {
+      c.fillStyle = 'rgba(40,30,18,.3)'; c.fillRect(v, 0, 1, 128); c.fillRect(0, v, 128, 1)
+    }
+    for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(48,36,20,.14)'; c.beginPath(); c.ellipse(i * 47 % 128, i * 83 % 128, 5 + i % 11, 4 + i % 7, i, 0, Math.PI * 2); c.fill() }
+  }) })
   const root = new T.Group()
   root.name = 'street-life'
   const blockers: { x: number, z: number, hw: number, hd: number }[] = []
