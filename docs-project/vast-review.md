@@ -40,3 +40,4 @@ No database login: every line below still needs its score, note and image record
 | shop-wahsing-clock | 79.0% | No change: wooden case, crisp dial and hands |
 | shop-wrapping-paper | 75.0% | No change: tied parcels on the top shelf read well |
 | shop-newspaper | 76.0% | No change: folded paper with readable headline on the counter |
+| shop-receipts | 70.0% | No change: loose slips lie flat on the counter, with little curl |
