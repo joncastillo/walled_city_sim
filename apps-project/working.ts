@@ -106,7 +106,7 @@ export function working() {
   })
   const read = async () => {
     try {
-      const data: { agents: number, reports?: Report[] } = await (await fetch('/api/contribute/working')).json()
+      const data: { agents: number, reports?: Report[] } = await (await fetch('/api/contribute/working?2')).json()
       agents = data.agents
       const news = (data.reports ?? []).filter(report => {
         const key = report.source + '|' + report.done + '|' + report.doing
