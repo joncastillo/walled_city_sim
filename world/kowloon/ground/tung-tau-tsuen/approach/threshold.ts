@@ -2,6 +2,8 @@ import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
+import { looseBrick } from '../../../../../components/props/street-litter'
+import { scan } from '../../../../../materials/scans'
 import { canvasMap } from '../../../../../materials/canvas-map'
 
 export function threshold(group: T.Group) {
@@ -37,9 +39,14 @@ export function threshold(group: T.Group) {
   tag(mark, 'road-painted-number')
   group.add(mark)
 
-  about(group, 'road-loose-bricks', () => { for (let i = 0; i < 8; i++) {
-    const z = -0.15 - i * 0.37
-    const brick = box(group, [-0.982, 0.038, z], [0.24, 0.076, 0.356], metal)
-    brick.rotation.y = (r() - 0.5) * 0.04
+  // Spare bricks left along the foot of the wall: a broken row, two of them doubled up.
+  const clays = ['#b06a4a', '#97553c', '#a88068'].map(color => new T.MeshStandardMaterial({ ...scan('cracked_concrete_wall'), color, roughness: .95 }))
+  const mortar = new T.MeshStandardMaterial({ color: '#6e685c', roughness: 1 })
+  about(group, 'road-loose-bricks', () => { for (let i = 0; i < 11; i++) {
+    const stacked = i > 8
+    const brick = looseBrick(i, clays[i % 3], mortar)
+    brick.position.set(-0.995 + r() * .035, stacked ? .069 : 0, stacked ? -.62 - (i - 9) * 1.25 : -0.17 - i * 0.31 - r() * .06)
+    brick.rotation.y = Math.PI / 2 + (r() - 0.5) * (stacked ? .7 : .3)
+    group.add(brick)
   } })
 }

@@ -86,3 +86,35 @@ export function emptyCarton() {
   g.add(shell, flap)
   return g
 }
+
+// One clay brick, chipped at its corners, with mortar still stuck to it.
+export function looseBrick(seed: number, clay: T.Material, mortar: T.Material) {
+  const r = random(seed * 131 + 7), g = new T.Group()
+  const geometry = new T.BoxGeometry(.215, .068, .105, 8, 3, 5), at = geometry.attributes.position
+  const chips = Array.from({ length: 4 }, () => [(r() < .5 ? -1 : 1) * .1075, r() < .8 ? .034 : -.034, (r() < .5 ? -1 : 1) * .0525, .025 + r() * .035])
+  const p = new T.Vector3()
+  for (let i = 0; i < at.count; i++) {
+    p.fromBufferAttribute(at, i)
+    for (const [x, y, z, reach] of chips) {
+      const near = 1 - Math.hypot(p.x - x, p.y - y, p.z - z) / reach
+      if (near > 0) p.set(p.x - Math.sign(x) * near * .018, p.y - Math.sign(y) * near * .012, p.z - Math.sign(z) * near * .014)
+    }
+    // The same point must move the same way on every face, or the edges open.
+    const wobble = .0022 * Math.sin(p.x * 131 + p.y * 251 + p.z * 173 + seed)
+    at.setXYZ(i, p.x + wobble, p.y + wobble * .7, p.z - wobble)
+  }
+  geometry.computeVertexNormals()
+  const uv = geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .3 + r() * .001 + seed * .17, uv.getY(i) * .15 + seed * .31)
+  const brick = new T.Mesh(geometry, clay)
+  brick.position.y = .034
+  g.add(brick)
+  for (let i = 0; i < 3; i++) {
+    const lump = new T.Mesh(new T.DodecahedronGeometry(.012 + r() * .012), mortar)
+    lump.scale.set(1.6, .4, 1)
+    lump.position.set((r() - .5) * .17, .068, (r() - .5) * .07)
+    lump.rotation.y = r() * 3
+    g.add(lump)
+  }
+  return g
+}
