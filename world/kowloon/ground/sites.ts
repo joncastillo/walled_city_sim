@@ -18,6 +18,7 @@ import { defineSites } from '../../../engine/sites'
 // The pieces on 8/F and 9/F that get grain and fittings.
 const dressed = new Set([
   'hungwall',
+  'longtable',
 ])
 
 // The fixed things on 8/F given fittings.
