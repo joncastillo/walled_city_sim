@@ -25,6 +25,12 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  stove: ({ rod, stain, box, mid, size }) => {
+    const z = box.max.z + .004
+    for (const [u, long] of [[-.28, .34], [.02, .22], [.25, .42]]) stain(mid.x + size.x * u, box.max.y * .82 - long / 2, z, .07, long, '#3a2208', true)
+    stain(mid.x, box.max.y + .22, box.min.z + .006, size.x * 1.1, .55, '#0a0806', true)
+    for (const s of [0, .016]) rod([[box.max.x - .16, box.max.y + .012, z - .03 - s], [box.max.x + .02, box.max.y + .018, z - .1 - s]], .004, '#b09468')
+  },
   stool: ({ add, stain, box, mid, size }) => {
     stain(mid.x, .005, mid.z, size.x * 1.5, size.z * 1.5, '#0c0a08')
     stain(mid.x + .03, box.max.y + .003, mid.z, size.x * .7, size.z * .6, '#d8d2c0')
