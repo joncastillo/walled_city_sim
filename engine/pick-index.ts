@@ -10,8 +10,9 @@ import * as T from 'three'
 // 4. Trees for the large meshes near a place can be built ahead of time, a little each frame, so the
 //    first ray to reach such a mesh does not have to wait for its tree.
 //
-// Use: const cast = pickIndex(meshes), then cast(raycaster) for each ray. Optionally call
-// cast.buildAhead(place, milliseconds) every frame.
+// Use: const cast = pickIndex(meshes), then cast(raycaster) for each ray. For several rays in a row, with
+// nothing moving in between, cast.still(() => { ... }) measures the loose meshes once for all of them.
+// Optionally call cast.buildAhead(place, milliseconds) every frame.
 
 // Three's own triangle test for a plain mesh. Only meshes tested this way take the short cuts in 2 and 3.
 const threeRaycast = T.Mesh.prototype.raycast
@@ -294,7 +295,8 @@ function castThroughTree(mesh: T.Mesh, tree: TriangleTree, caster: T.Raycaster, 
 const ball = new T.Sphere(), box = new T.Box3(), point = new T.Vector3()
 
 // Three tests every triangle of a person whose rough ball the ray's line crosses, and places each corner by
-// its bones first. Leave out people past the end of the ray or outside its path.
+// its bones first. Leave out people past the end of the ray or outside its path. Their box is a closer fit
+// than their ball, so this follows the ball test for the few people that pass it.
 function personWithinReach(person: T.SkinnedMesh, caster: T.Raycaster) {
   if (!person.boundingSphere) person.computeBoundingSphere()
   if (!person.boundingBox) person.computeBoundingBox()
@@ -305,22 +307,34 @@ function personWithinReach(person: T.SkinnedMesh, caster: T.Raycaster) {
   return box.containsPoint(caster.ray.origin) || point.distanceTo(caster.ray.origin) <= caster.far
 }
 
-// For a plain mesh Three first works out the mesh's ball in the world, and says no when the ray misses the
-// ball or ends before it. The same no comes from less work here, with a ball that is never too small. With
-// thousands of loose meshes this is most of the saving.
-function looseMeshWithinReach(mesh: T.Mesh, caster: T.Raycaster) {
-  // Only for a mesh that Three tests its own way and has measured before.
-  const round = mesh.raycast === threeRaycast ? mesh.geometry.boundingSphere : null
-  if (!round) return true
-  const m = mesh.matrixWorld.elements, middle = round.center, { origin, direction } = caster.ray
-  // From the start of the ray to the middle of the ball, in the world.
-  const dx = m[0] * middle.x + m[4] * middle.y + m[8] * middle.z + m[12] - origin.x
-  const dy = m[1] * middle.x + m[5] * middle.y + m[9] * middle.z + m[13] - origin.y
-  const dz = m[2] * middle.x + m[6] * middle.y + m[10] * middle.z + m[14] - origin.z
+// Three starts on a mesh or a person by working out its ball in the world, and says no when the ray misses
+// the ball or ends before it. The same no comes from less work here: the balls of all loose meshes are
+// measured into one list of numbers, four for each mesh, and a ray is held against that list. A ball in the
+// list is never smaller than Three's, so every no given here is one Three would give too.
+
+// Writes the middle of the mesh's ball in the world, and its radius, to balls[at] and the three after.
+// A radius of -1 stands for a mesh with no early no: one tested its own way, or not yet measured by Three.
+function measureBall(mesh: T.Mesh, balls: Float64Array, at: number) {
+  const person = mesh instanceof T.SkinnedMesh
+  if (person && !mesh.boundingSphere) mesh.computeBoundingSphere()
+  const round = person ? mesh.boundingSphere : mesh.raycast === threeRaycast ? mesh.geometry.boundingSphere : null
+  if (!round) { balls[at + 3] = -1; return }
+  const m = mesh.matrixWorld.elements, middle = round.center
+  balls[at] = m[0] * middle.x + m[4] * middle.y + m[8] * middle.z + m[12]
+  balls[at + 1] = m[1] * middle.x + m[5] * middle.y + m[9] * middle.z + m[13]
+  balls[at + 2] = m[2] * middle.x + m[6] * middle.y + m[10] * middle.z + m[14]
   // The mesh's matrix stretches no direction by more than this.
   const largestStretch = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2] + m[4] * m[4] + m[5] * m[5] + m[6] * m[6] +
     m[8] * m[8] + m[9] * m[9] + m[10] * m[10])
-  const radius = largestStretch * round.radius + 1e-3
+  balls[at + 3] = largestStretch * round.radius + 1e-3
+}
+
+function ballWithinReach(balls: Float64Array, at: number, caster: T.Raycaster) {
+  const radius = balls[at + 3]
+  if (radius < 0) return true
+  const { origin, direction } = caster.ray
+  // From the start of the ray to the middle of the ball.
+  const dx = balls[at] - origin.x, dy = balls[at + 1] - origin.y, dz = balls[at + 2] - origin.z
   const away = dx * dx + dy * dy + dz * dz
   // The ray starts inside the ball.
   if (away <= radius * radius) return true
@@ -364,13 +378,23 @@ export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performa
   const visitFixed = groupFixedMeshes(fixed)
   const fixedNearRay: T.Mesh[] = []
 
+  // The balls of the loose meshes, in the order of 'loose'. Loose meshes may move at any time, so the balls
+  // are measured again for every ray, unless the caller says that nothing moves: see still().
+  const balls = new Float64Array(loose.length * 4)
+  const measureLoose = () => { for (let i = 0; i < loose.length; i++) measureBall(loose[i], balls, i * 4) }
+  let nothingMoves = false
+
   // From here on this is what Three's intersectObjects does, mesh by mesh, then sorted by distance, except
   // that meshes out of reach are left out and a large mesh is narrowed down to the triangles near the ray.
   const cast = (caster: T.Raycaster) => {
     const hits: T.Intersection[] = [], now = clock()
-    for (const mesh of loose) {
-      const inReach = mesh instanceof T.SkinnedMesh ? personWithinReach(mesh, caster) : looseMeshWithinReach(mesh, caster)
-      if (!inReach || !mesh.layers.test(caster.layers)) continue
+    if (!nothingMoves) measureLoose()
+    for (let i = 0; i < loose.length; i++) {
+      if (!ballWithinReach(balls, i * 4, caster)) continue
+      const mesh = loose[i]
+      // A person near the ray gets a closer look before Three places every corner by its bones.
+      if (mesh instanceof T.SkinnedMesh && !personWithinReach(mesh, caster)) continue
+      if (!mesh.layers.test(caster.layers)) continue
       const tree = largeLoose.has(mesh) && atRest(mesh, now) ? treeFor(mesh) : null
       if (tree) castThroughTree(mesh, tree, caster, hits)
       else mesh.raycast(caster, hits)
@@ -384,6 +408,14 @@ export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performa
       else mesh.raycast(caster, hits)
     }
     return hits.sort((a, b) => a.distance - b.distance)
+  }
+
+  // Runs 'work', which may cast any number of rays, and measures the loose meshes once for all of them.
+  // Only for work during which nothing in the scene moves: rays cast one after another in the same frame.
+  function still<Result>(work: () => Result) {
+    measureLoose()
+    nothingMoves = true
+    try { return work() } finally { nothingMoves = false }
   }
 
   // The nearest large mesh within 'aheadRadius' of 'near' that could use a tree and has none.
@@ -426,5 +458,5 @@ export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performa
     return true
   }
 
-  return Object.assign(cast, { buildAhead })
+  return Object.assign(cast, { still, buildAhead })
 }

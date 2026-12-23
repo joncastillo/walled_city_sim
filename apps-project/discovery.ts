@@ -28,11 +28,13 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
     update(dt: number, busy = false) {
       narration.update(dt)
       if (aheadMs) nearby.prepareAhead(aheadMs)
-      if (busy) { photos.update([]); delay = 0; return }
-      if ((delay -= dt) > 0) return
-      delay = .3
+      if (busy) { photos.update([]); delay = 0; nearby.forget(); return }
+      // A look around starts every .3 s and takes a few frames. Its answer comes on the frame it ends.
+      const due = (delay -= dt) <= 0
+      if (due) delay = .3
       camera.updateMatrixWorld()
-      const subjects = nearby.around()
+      const subjects = nearby.around(due)
+      if (!subjects) return
       photos.update([...standing(mei.position), ...subjects.flatMap(references)])
       // Mei's introduction comes before anything nearby. Like every near line it is heard once; ?fresh repeats it.
       narration.approach(['intro-demolition', ...subjects.flatMap(s => s.id ? [s.id] : [])])
