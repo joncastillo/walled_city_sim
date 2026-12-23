@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { nameDentist } from '../shared/lane-docs'
 import { laneClinic } from './lane-clinic'
+export { repaint } from './prints'
 import { washOut } from './plan'
 
 // Fixed source frame of the merged model and its pavement.

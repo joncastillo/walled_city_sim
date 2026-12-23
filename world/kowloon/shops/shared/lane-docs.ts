@@ -55,11 +55,13 @@ const atlas: [string, number, number, number, number][] = [
   ...packets.map((id, i) => ['shop-' + id, (i % 4) * 512, Math.floor(i / 4) * 256, 512, 256] as [string, number, number, number, number]),
   ...tins.map((id, i) => ['shop-' + id, (i % 4) * 512, 512 + Math.floor(i / 4) * 256, 512, 256] as [string, number, number, number, number]),
   ...snacks.map((id, i) => ['shop-' + id, i * 384, 1024, 384, 512] as [string, number, number, number, number]),
+  // The carton label shares pixels with the scroll, so it is looked up first.
+  ['shop-cracker-carton', 420, 1940, 512, 100],
   ['shop-wrapping-paper', 1536, 1024, 512, 256], ['shop-cold-drinks-card', 1536, 1280, 512, 128],
   ['shop-drink-prices', 1536, 1408, 512, 128], ['shop-wahsing-calendar', 0, 1536, 400, 512],
   ['shop-blessing-scroll', 420, 1536, 172, 512], ['shop-wahsing-clock', 640, 1536, 400, 400],
   ['shop-switches', 1080, 1536, 208, 400], ['shop-newspaper', 1300, 1536, 512, 384],
-  ['shop-receipts', 1830, 1536, 200, 384], ['shop-thermos', 1300, 1920, 512, 128], ['shop-cracker-carton', 420, 1940, 512, 100],
+  ['shop-receipts', 1830, 1536, 200, 384], ['shop-thermos', 1300, 1920, 512, 128],
 ]
 const cell = (u: number, v: number) => atlas.find(([, x, y, w, h]) =>
   u * 2048 >= x && u * 2048 < x + w && v * 2048 >= y && v * 2048 < y + h)?.[0] ?? 'shop-wahsing-odds'
@@ -96,6 +98,8 @@ export function nameWahSing(room: T.Group) {
   for (const { mesh, name } of meshes(room)) {
     if (/atlas/.test(name)) split(room, mesh, (_, u, v) => cell(u, v))
     else if (name === 'shop_vcol') split(room, mesh, loose)
+    // The telephone's steel dial was joined to the fridge's steel.
+    else if (/steel/.test(name)) split(room, mesh, at => at.y > .9 && at.y < 1.15 && Math.hypot(at.x - .22, at.z - 2.03) < .17 ? 'shop-wahsing-telephone' : 'shop-wahsing-fridge')
     else tag(mesh, byMaterial.find(([like]) => like.test(name))?.[1] ?? 'shop-wahsing-odds')
   }
   poster(room, 'shop-poster-carp', 1.575, 1.68, 1.44, -Math.PI / 2)
@@ -106,6 +110,7 @@ const clinic: [RegExp, string][] = [
   [/clinic_sign/, 'shop-dentist-sign'], [/clinic_side/, 'shop-dentist-side-sign'], [/clinic_name2/, 'shop-dentist-name-board'],
   [/clinic_number/, 'shop-dentist-number'], [/clinic_calendar/, 'shop-dentist-calendar'], [/clinic_chart0/, 'shop-chart-hygiene'],
   [/clinic_chart1/, 'shop-chart-tooth'], [/clinic_chart2/, 'shop-chart-brushing'], [/clinic_card/, 'shop-false-teeth-card'],
+  [/clinic_certificate/, 'shop-dentist-certificate'], [/clinic_pricelist/, 'shop-dentist-price-list'],
   [/clinic_packet/, 'shop-dentist-packets'], [/clinic_paper/, 'shop-dentist-papers'], [/clinic_plaster/, 'shop-dentist-casts'],
   [/clinic_(vinyl|foot)/, 'shop-dentist-chair'], [/clinic_enamel/, 'shop-dentist-equipment'], [/clinic_(lens)|glow/, 'shop-dentist-lamp'],
   [/clinic_dial/, 'shop-dentist-dial'], [/clinic_mirror/, 'shop-dentist-mirror'], [/clinic_(basin|post)/, 'shop-standpipe'],

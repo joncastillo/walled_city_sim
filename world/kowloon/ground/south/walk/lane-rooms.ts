@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { hungTube } from '../../../../../components/household/hung-tube'
 import { originalShop } from '../../../shops/shared/original-shops'
-import { fitDentist } from '../../../shops/dentist'
+import { fitDentist, repaint } from '../../../shops/dentist'
 import { studyShops } from './study-shops'
 import { laneGoods } from './lane-goods'
 import { fitWahSing } from '../../../shops/wah-sing'
@@ -26,7 +26,7 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
     root.add(room)
     // The Wah Sing keeper arrives later, untagged, and takes the room's own name. Everything else gets its own.
     if (s === wahSing) room.userData.doc = 'shop-wahsing-keeper'
-    fitted.push(originalShop(room, s.kind, low))
+    fitted.push(originalShop(room, s.kind, low, repaint))
     const front = new T.Group()
     front.position.copy(room.position)
     front.rotation.y = room.rotation.y

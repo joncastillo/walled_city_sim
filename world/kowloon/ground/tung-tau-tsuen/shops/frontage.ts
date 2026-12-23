@@ -51,7 +51,8 @@ export function frontage(g: T.Group) {
       const closed = !tenant && (i === 1 || i === 3 || i === 8)
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
       if (!closed && !tenant) {
-        about(g, 'road-shop-tube', () => { box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube) })
+        about(g, 'road-shop-tube', () => { box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube)
+          for (const dx of [-.92, .28]) rod(g, [x + dx, 2.55, face + .43], [x + dx, 3.39, face + .43], .006, metal) })
         if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 1.0, 2.1)
         else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)

@@ -8,5 +8,5 @@ export async function bakeScene() {
   await loadPork()
   const room = new T.Group()
   charSiu(room, new T.Scene(), false)
-  return { room, size: 1024, lamp: 14, lampColor: [.86, .95, .88], sky: [.05, .055, .06], samples: 2048 }
+  return { room, size: 1024, lamp: 60, lampColor: [.9, .95, .86], sky: [.16, .17, .18], samples: 2048 }
 }

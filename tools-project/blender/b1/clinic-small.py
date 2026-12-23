@@ -43,6 +43,16 @@ def solid(name, verts, faces, mat, uvs=None, smooth=True):
     return o
 
 
+def outward(o):
+    """An open tube can come out of the normal recalculation inside out, which the light bake paints black."""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bm.normal_update()
+    centre = sum((f.calc_center_median() for f in bm.faces), Vector()) / len(bm.faces)
+    if sum((f.calc_center_median() - centre).dot(f.normal) * f.calc_area() for f in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    bm.to_mesh(o.data); bm.free()
+
+
 def box(at, size, mat, bevel=.002, turn=0):
     x, y, z = at
     a, b, c = size[0] / 2, size[1] / 2, size[2] / 2
@@ -418,41 +428,34 @@ def coat(m):
     for side in (-1, 1):
         def lapel(v, a, b, side=side):
             edge = side * gap(v) + (.0 if side < 0 else .0)
-            wide = .3 * math.sin(math.pi * min(1, v / .34) ** .8) + (.1 if .07 < v < .13 else 0) * 0
+            wide = .18 * math.sin(math.pi * min(1, v / .34) ** .8) + (.1 if .07 < v < .13 else 0) * 0
             if .085 < v < .12:
                 wide *= .55  # the notch
             return (edge - wide, edge) if side < 0 else (edge, edge + wide)
         made.append(panel('lapel', -1, 1, 5, 24, lambda s, v, side=side: .009 + .011 * math.sin(math.pi * min(1, v / .36)),
                           m['cotton'], .005, .352, inner=lapel, thick=.003))
-    for side in (-1, 1):
-        spots = [(.02, 0.0, .012), (.5, .012, .016), (.86, .075, .018), (.62, .095, .022), (.74, .125, .022), (.3, .085, .024), (.08, .045, .018)]
-        pts = [surface(side * s, v, lift) for s, v, lift in spots]
-        o = common.mesh('collar', pts, [tuple(range(len(pts)))[::side]], [[((p[0] - cx) * 1.6 + .5, p[1] - hem) for p in pts[::side]]], m['cotton'], False)
-        mod = o.modifiers.new('thick', 'SOLIDIFY')
-        mod.thickness, mod.offset = .006, 0
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.modifier_apply(modifier=mod.name)
-
     # Set-in sleeves hanging from the shoulders, creased at the elbow, with a turned cuff.
     for side in (-1, 1):
-        n, rows = 18, 34
+        n, rows = 28, 44
 
         def arm(j, k, grow=0.0, side=side):
             t = j / rows
             a = k * TAU / n
-            y = 1.69 - .625 * t - .032 * math.cos(a) * side * max(0, 1 - t / .2)
-            r = (.056 - .019 * t) * (.42 + .58 * ease(0, .2, t)) + grow
-            crease = 1 + .2 * math.sin(t * 46 + math.sin(a * 2) * 2.5) * math.exp(-((t - .47) / .13) ** 2)
-            crease += .09 * math.sin(a * 4 + t * 7 + side) * ease(.05, .3, t)
-            x = cx + side * (.118 + .089 * ease(0, .32, t) - .012 * ease(.6, 1, t)) + math.cos(a) * r * crease
-            z = .048 + .012 * ease(0, .2, t) + .018 * ease(.4, 1, t) + math.sin(a) * r * .72 * crease
+            y = 1.665 - .6 * t - .012 * math.cos(a) * side * max(0, 1 - t / .2)
+            r = (.047 - .012 * t) * (.1 + .9 * ease(0, .3, t)) + grow
+            crease = 1 + .09 * math.sin(t * 46 + math.sin(a * 2) * 2.5) * math.exp(-((t - .47) / .13) ** 2)
+            crease += .04 * math.sin(a * 4 + t * 7 + side) * ease(.05, .3, t)
+            x = cx + side * (.108 + .089 * ease(0, .45, t) - .012 * ease(.6, 1, t)) + math.cos(a) * r * crease
+            z = .038 + .012 * ease(0, .2, t) + .018 * ease(.4, 1, t) + math.sin(a) * r * .55 * crease
             return (x, y, z)
         for name, first, last, grow in (('sleeve', 0, rows, 0.0), ('cuff', rows - 4, rows, .0035)):
             verts = [arm(j, k, grow) for j in range(first, last + 1) for k in range(n)]
             faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(last - first) for k in range(n)]
             uvs = [[(v % n / n * .5, 1 - (v // n) / rows) for v in f] for f in faces]
-            made.append(solid(name, verts, faces, m['cotton'], uvs))
-        made.append(solid('shoulder', [arm(0, k) for k in range(n)], [tuple(range(n))[::-1]], m['cotton']))
+            o = solid(name, verts, faces, m['cotton'], uvs)
+            outward(o)
+            made.append(o)
+        pass
 
     # Stitched hem and front edge, patch pockets that follow the folds, buttons and the doctor's pen.
     def seam(points, radius, mat):

@@ -36,7 +36,7 @@ export function openShop(parent: T.Group, x: number, shop: CounterShop, face: nu
   box(g,[0,1.21,3.76],[2.88,2.43,.07],clinic ? '#adbda6' : '#94856e') })
   about(g, 'road-shop-tube', () => { box(g,[0,2.39,1.6],[1.34,.081,.17],'#746b55')
   rod(g,[-.61,2.32,1.6],[.61,2.32,1.6],.028,glow('#ffedcf',1.1))
-  for (const x of [-.45,.45]) rod(g,[x,2.43,1.6],[x,3,1.6],.006,'#2b2c29') })
+  for (const x of [-.45,.45]) rod(g,[x,2.43,1.6],[x,3.39,1.6],.006,'#2b2c29') })
   light(parent,[x,1.95,1.52],clinic ? '#edfff6' : '#ffe3b5',clinic ? 2.2 : 5,4)
   const r = random(shop.seed)
   about(g, shop.tag + '-counter', () => { box(g,[-1.11,.39,1.83],[.59,.78,2.49],wood)

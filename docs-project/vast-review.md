@@ -1,0 +1,107 @@
+# Object review, rented machine run
+
+Scores are self-assessed by the maker (no independent checker, no reference photos here).
+No database login: every line below still needs its score, note and image recorded in the scene database.
+
+| Object | Score | Note |
+| --- | --- | --- |
+| shop-blessing-scroll | 76.0% | Verified, no change: couplet reads cleanly with rods; paper is flat |
+| shop-cigarette-cabinet | 75.0% | Verified, no change: six shelves of packs and header read well; glazing is faint |
+| shop-cold-drinks-card | 76.0% | No change: enamel card on the drinks cabinet is sharp and seated |
+| shop-wahsing-telephone | 80.0% | Replaced broken dial model with a modelled bakelite telephone (code committed in b5d005c) |
+| shop-jar-plum | 77.0% | Faceted gems replaced with heaped wrinkled salted plums |
+| shop-jar-peel | 75.0% | Heaped curled peel strips with orange skin and pale pith |
+| shop-jar-hawthorn | 75.0% | Stacked haw flakes replace faceted lumps; colour still a bit pink through the glass |
+| shop-switches | 78.0% | Plug moved off the bottom switch row, down its flex |
+| shop-thermos | 76.0% | Verified, no change: floral flask with ribbed collar and handle reads well |
+| shop-wahsing-calendar | 79.0% | Verified, no change: day sheet and header are crisp; no curl on the page |
+| shop-cracker-carton | 78.0% | Label repainted; scroll print no longer covers it. Also fixes the scroll tag |
+| shop-jasmine-tea | 76.0% | Seen after rounding: smooth tins, labels legible |
+| shop-royal-joss | 76.0% | Stray Golden Cup carton removed from inside the Royal stack |
+| shop-kenso | 77.0% | No change: printed cartons crisp, stacked and seated on the shelf |
+| shop-lucky-soap | 77.0% | No change: printed cartons crisp, stacked and seated on the shelf |
+| shop-minta | 77.0% | No change: printed cartons crisp, stacked and seated on the shelf |
+| shop-crown | 76.0% | No change: printed cartons crisp; identical copies show the repeat |
+| shop-pearl | 76.0% | No change: printed cartons crisp and stacked |
+| shop-soy-sauce | 75.0% | Bottles rounded; labels legible, glass looks matt |
+| shop-harbour | 74.0% | No change: cartons on the side shelves read at play distance |
+| shop-poster-orange | 76.0% | Verified, no change: print is crisp; a hanging snack strip crosses it from some angles |
+| shop-poster-carp | 78.0% | No change: print is crisp and flat on the wall |
+| shop-wahsing-counter | 76.0% | No change: stone top and panelled front read well; counter stock seated |
+| shop-wahsing-shelves | 76.0% | No change: wall shelves on brackets, stock seated |
+| shop-wahsing-fridge | 76.0% | No change: glass doors, wire racks and card read well |
+| shop-wahsing-sign | 80.0% | No change: enamel board with rust at the fixings, lettering sharp |
+| shop-dried-squid | 73.0% | Verified, no change: pillowed packets on a line; thin seen edge-on |
+| shop-prawn-crackers | 73.0% | Verified, no change: pillowed packets; the strip crosses the poster and fan from here |
+| shop-preserved-plum | 74.0% | Verified, no change: printed packets hang evenly on the line |
+| shop-roast-peanuts | 74.0% | Verified, no change: printed packets hang evenly on the line |
+| shop-wahsing-floor-stock | 74.0% | Verified: crates, cartons and shrine stand on the floor; bottles rounded |
+| shop-wahsing-odds | 72.0% | Verified: packet line, fan and fittings hold up; fan is plain |
+| shop-wahsing-clock | 79.0% | No change: wooden case, crisp dial and hands |
+| shop-wrapping-paper | 75.0% | No change: tied parcels on the top shelf read well |
+| shop-newspaper | 76.0% | No change: folded paper with readable headline on the counter |
+| shop-receipts | 70.0% | No change: loose slips lie flat on the counter, with little curl |
+| shop-peanut-oil | 75.0% | Tins seen after rounding: smooth, labels legible |
+| shop-golden-cup | 76.0% | Cartons read well; the one clipping the Royal stack is gone |
+| shop-malt-drink | 75.0% | Tins seen after rounding: smooth, labels legible |
+| shop-condensed-milk | 74.0% | Tins seen after rounding on the side shelves; small at play distance |
+| shop-fried-dace | 74.0% | Tins seen after rounding on the side shelves; small at play distance |
+| shop-orange-soda | 73.0% | Bottles seen after rounding through the fridge door |
+| shop-drink-prices | 78.0% | No change: price card is crisp on the fridge glass |
+| shop-chart-brushing | 78.0% | Placeholder icon grid replaced with six painted brushing steps |
+| shop-chart-tooth | 80.0% | Placeholder icon grid replaced with a labelled tooth section |
+| shop-chart-hygiene | 78.0% | Placeholder icon grid replaced with a painted hygiene poster |
+| shop-dentist-calendar | 80.0% | Wrong weekday fixed: now Friday 10 March 1989, matching Wah Sing |
+| shop-dentist-price-list | 78.0% | Repeated list replaced with fees, hours and denture prices |
+| shop-dentist-number | 76.0% | Number plate stands off the wall so the conduit no longer crosses it |
+| shop-dentist-certificate | 78.0% | Grey rule lines replaced with three invented certificates; tags fixed for both frame sets |
+| shop-dentist-packets | 76.0% | Window plant given stalks; tooth powder box reads well |
+| shop-dentist-papers | 70.0% | Verified, no change: crumpled wrapping on the casts; smooth and plain up close |
+| shop-dentist-casts | 76.0% | Verified, no change: heaped jaw casts read well; green tones look uniform |
+| shop-false-teeth-card | 78.0% | Verified, no change: mould cards stand in the window with readable print |
+| shop-dentist-chair | 76.0% | No change: pump base, padded seat, arms and headrest hold up |
+| shop-dentist-equipment | 74.0% | No change: drill unit, spittoon stand and cylinder read well |
+| shop-dentist-lamp | 76.0% | No change: enamel shade, spring arm and joints are modelled |
+| shop-dentist-dial | 79.0% | No change: round clock with brass rim and clear numerals |
+| shop-dentist-name-board | 70.0% | No change: red lettered board is sharp; lamp arm hides part from the door side |
+| shop-dentist-mirror | 70.0% | No change: wall mirrors with rails; reflection is a painted streak |
+| shop-dentist-sign | 79.0% | No change: framed shop board with brushed characters and rust |
+| shop-dentist-side-sign | 78.0% | No change: upright board is framed and legible |
+| shop-dentist-window | 75.0% | No change apart from the plant: mullions, shelves and stock read well |
+| shop-dentist-doorstep | 72.0% | No change: raised steps and sunk washing trough; paving is flat |
+| shop-dentist-cloths | 70.0% | No change: cloths hang over the post; folds are stiff |
+| shop-dentist-fittings | 68.0% | No change: cabinets and screens read well; the yellow waiting chair is flat colour |
+| shop-dentist-front | 76.0% | No change: tiled plinth, joinery and open door with frame |
+| shop-bike-cartons | 76.0% | Flat tan boxes replaced with taped, printed cardboard cartons |
+| shop-bike-parts | 74.0% | Peg block replaced with a rimmed tray of bearings, nuts, washers and a chain wheel |
+| shop-cycle-calendar | 80.0% | Grid of black squares replaced with a March 1989 trade calendar |
+| shop-grease-tins | 74.0% | Plain cylinders replaced with lidded grease tins and a spouted oil can |
+| shop-rags | 70.0% | Flat slabs replaced with creased cloth; weave looks a little regular |
+| shop-spanners | 74.0% | Block spanners replaced with forged ring and open-end shapes |
+| shop-spare-wheels | 76.0% | Bare hoops replaced with spoked wheels and tyres |
+| shop-tyres | 68.0% | Treaded flat tyre and spoked rim; dim light hides much of the tread |
+| shop-pumps | 72.0% | Wall pumps given grips, nozzles and clips; floor pump unchanged |
+| shop-inner-tubes | 72.0% | No change: tubes hang on pegs; plain smooth rings |
+| shop-cycle-spares | 76.0% | Verified: labelled cartons, tins, rims and spanner board on the walls |
+| shop-cycle-shop | 74.0% | Verified: bench rods thinned to spare axles; room is dim |
+| shop-hop-kee-sign | 80.0% | No change: enamel board on brackets, sharp lettering |
+| shop-cycle-shutter | 78.0% | No change: ribbed shutter, drum and guides read well |
+| shop-price-480 | 76.0% | No change: price card hangs from the handlebar |
+| shop-price-560 | 76.0% | No change: price card hangs from the handlebar |
+| shop-kam-kee | 75.0% | Lifted the black bake and dark walls so the shop reads; still a dim room |
+| shop-meat-drum | 80.0% | No change: drum of cut meat and gas bottles on the lane read well |
+| shop-pig-carcass | 60.0% | Hung pair moved clear of the cold door; pale skin still looks smooth like plastic |
+| shop-butcher-chopper | 65.0% | No change: figure stands at the block; plain face and clothes, seen mostly from behind |
+| shop-butcher-trimmer | 70.0% | No change: figure works at the table; plain face and clothes |
+| shop-chopping-block | 75.0% | Modelled cleaver lies on the block; end grain is flat |
+| shop-cold-door | 75.0% | Framed steel door on the side wall, clear of the range and hung pork |
+| shop-drum-oven | 70.0% | Hooped drums with lids, grips and stoking hatches; dark and low in detail |
+| shop-gas-cylinders | 80.0% | Turned bottles with foot ring, shoulder, guard collar and valve |
+| shop-water-drum | 80.0% | Open hooped blue drum with water in it |
+| shop-basins | 65.0% | No change: plain basins on floor and shelves, little wear |
+| shop-prep-table | 75.0% | Marbled raw cuts and a cleaver replace flat boxes; cuts still look alike |
+| shop-range | 70.0% | Iron-framed fireboxes with embers replace flat bright panels |
+| shop-range-hood | 70.0% | Sloped sheet canopy with a lip replaces a box; very dark |
+| shop-roast-duck | 82.0% | Modelled roast ducks on hooks replace shrunken pig carcasses |
+| shop-roast-pork | 75.0% | Char siu strips and crackling belly slabs on hooks replace lumpy carcasses; glaze is uniform |
+| shop-sundries-shelves | 80.0% | No change: stocked shelves with labelled goods read well |
