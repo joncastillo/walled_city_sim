@@ -269,7 +269,66 @@ const walls = `
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .19, .17) * (.7 + .6 * fine), patching);
     wearBump += .005 * patching;
   }
+  if (north > .5) {
+    // The dado brushed on by hand: its top edge climbs and dips, with drips below and slops above.
+    float edge = 1.1 + (wFbm(vec3(wearAt.x * 3.4, 1., 0.)) - .5) * .1 + (wNoise(vec3(wearAt.x * 31., 2., 0.)) - .5) * .016;
+    float slop = (1. - smoothstep(edge - .004, edge + .004, h)) * smoothstep(1.085, 1.11, h);
+    float drip = smoothstep(.68, .76, wNoise(vec3(wearAt.x * 62., 5., 0.))) * smoothstep(1.02, 1.09, h) * (1. - smoothstep(1.1, 1.17 + .1 * wNoise(vec3(wearAt.x * 17., 0., 0.)), h));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.028, .07, .046) * (.8 + .4 * fine), max(slop, drip * .8));
+    // Chalky distemper over old repairs, darker grey cement over newer ones, none the same shape.
+    float chalk = smoothstep(.62, .625, wFbm(wearAt * 1.35 + 71.) + ragged * .5);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.4, .4, .3) * (.75 + .45 * wFbm(wearAt * 11.)), chalk * .55);
+    float cement = 0.;
+    vec4 made[3];
+    made[0] = vec4(-4.75, 1.62, .2, .34); made[1] = vec4(-2.85, .55, .34, .2); made[2] = vec4(-6.05, 2.02, .27, .16);
+    for (int i = 0; i < 3; i++) {
+      vec2 d = abs(vec2(wearAt.x, h) - made[i].xy) / made[i].zw;
+      cement = max(cement, 1. - smoothstep(.93, .96, max(d.x, d.y) + (wFbm(wearAt * 8.) - .5) * .7));
+    }
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .16, .14) * (.65 + .7 * fine), cement);
+    wearBump += .004 * cement + .0015 * chalk;
+  }
 `
+
+// What has been fixed to the walls over the years, in the shell's 2/F frame (floor at 5.6).
+function fixtures(shell: T.Object3D) {
+  const finishes = new Map<string, T.MeshStandardMaterial>()
+  const finish = (color: string, roughness = .7, metalness = 0) => {
+    const key = color + roughness
+    if (!finishes.has(key)) finishes.set(key, new T.MeshStandardMaterial({ color, roughness, metalness }))
+    return finishes.get(key)!
+  }
+  const add = (shape: T.BufferGeometry, color: string, x: number, y: number, z: number, roughness?: number, turn = 0) => {
+    const mesh = new T.Mesh(shape, finish(color, roughness))
+    mesh.position.set(x, y, z)
+    mesh.rotation.z = turn
+    mesh.userData.excludeFromBake = true
+    shell.add(mesh)
+  }
+  const box = (w: number, h: number, d: number, color: string, x: number, y: number, z: number, roughness?: number, turn = 0) =>
+    add(new T.BoxGeometry(w, h, d), color, x, y, z, roughness, turn)
+  const wire = (color: string, radius: number, points: [number, number, number][]) =>
+    add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'catmullrom', .15), points.length * 8, radius, 5), color, 0, 0, 0, .6)
+
+  // North wall: the fuse board, fed from the conduit, with a tear-off calendar and the order slips on a nail.
+  const n = -2.03
+  box(.26, .2, .02, '#4a2f1c', -3.5, 7.2, n + .012)
+  for (const x of [-3.565, -3.5, -3.435]) {
+    box(.042, .072, .026, '#d6d0bc', x, 7.21, n + .034, .3)
+    box(.026, .024, .016, '#2a2521', x, 7.21, n + .05, .35)
+  }
+  box(.2, .012, .006, '#9a7a3a', -3.5, 7.14, n + .025, .4)
+  wire('#1f1d1a', .006, [[-3.565, 7.25, n + .03], [-3.58, 7.42, n + .012], [-3.56, 7.75, n + .008], [-3.62, 8.02, n + .012], [-3.67, 8.1, n + .1]])
+  wire('#1f1d1a', .005, [[-3.435, 7.25, n + .03], [-3.41, 7.36, n + .01], [-3.2, 7.38, n + .008], [-2.6, 7.36, n + .008], [-2.42, 7.3, n + .008], [-2.4, 7.0, n + .008]])
+  box(.17, .24, .006, '#e4dcc4', -3.93, 6.94, n + .005, .95)
+  box(.17, .058, .008, '#8d2f28', -3.93, 7.04, n + .006)
+  box(.05, .062, .002, '#2c2a26', -3.93, 6.955, n + .0095)
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) box(.011, .008, .002, c ? '#3c3a34' : '#8d2f28', -3.99 + c * .02, 6.895 - r * .022, n + .009)
+  const slips = ['#d9cfae', '#c9b98e', '#d8d2c2', '#b9a57c']
+  for (let i = 0; i < 4; i++) box(.075, .105, .002, slips[i], -4.14 - i * .012, 6.99 - i * .024, n + .004 + i * .0022, .95, (i - 1.5) * .09)
+  for (let k = 0; k < 4; k++) box(.042, .004, .001, '#2c2a26', -4.175, 6.945 - k * .016, n + .0125, .9, .13)
+  add(new T.SphereGeometry(.009, 8, 6), '#5e4434', -4.155, 7.02, n + .016)
+}
 
 const skins: Record<string, string> = { 'sh3-ceil': ceiling + tubes, 'sh3-floor': floor + tubes, 'sh3-wall': walls + tubes }
 
@@ -281,5 +340,6 @@ export function wearWorkshop(shell: T.Object3D) {
     if (window) weather(window, 'sh3-bars-' + along, barred(along), name => name === 'sh3-glass')
   }
   reveals(shell)
+  fixtures(shell)
   litter(shell)
 }
