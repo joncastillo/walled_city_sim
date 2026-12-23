@@ -20,6 +20,7 @@ import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
+import { gooseLamps } from '../../../../../components/signs/shop-emblems'
 import { doorMat, priceSlips, tubeFittings, wallSwitch } from './shop-bits'
 import { siuBoard } from '../../../studies/shops/signboards'
 import { goodsSpill } from '../../../studies/shops/spill'
@@ -102,7 +103,11 @@ export function frontage(g: T.Group) {
       const out = face - (i % 4 ? .84 + (i % 3) * .29 : .9) - .14, hang = Math.max(2.83, beam - .12)
       const size = 0.87 + r() * 0.34
       // The dentist's board over the dental window (P47) takes this place; its draw of the run is kept.
-      if (i === 5) hung(g, siuBoard(), 'road-sign-siu', x - 0.17, hang + .05, out, Math.PI)
+      if (i === 5) {
+        const board = siuBoard()
+        gooseLamps(board, 1.5, .8)
+        hung(g, board, 'road-sign-siu', x - 0.17, hang + .05, out, Math.PI)
+      }
       else sign(tenant?.sign ?? (i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6), x - 0.17, hang, out, size, false)
       for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)
       if (i % 4 !== 0)
