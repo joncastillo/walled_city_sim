@@ -65,7 +65,7 @@ function shopkeeper(room: T.Group) {
   })
 }
 
-export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean) {
+export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean, dress?: (model: T.Group) => void) {
   const url = textureURL(kind === 'store' ? 'sundry.glb' : 'dentist.glb', files[kind])
   if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => low ? g.scene : reprint(g.scene, kind)))
   const fitted = cache.get(url)!.then(source => {
@@ -86,7 +86,10 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
       if (low && mat.name === 'shop_glass') mesh.visible = false
     })
     // The fitted room never moves; unmerged it was several hundred draw calls.
-    if (kind === 'dentist') nameDentist(model)
+    if (kind === 'dentist') {
+      nameDentist(model)
+      dress?.(model)
+    }
     shareMaterials(model)
     settle(model)
     room.add(model)
