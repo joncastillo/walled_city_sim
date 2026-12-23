@@ -4,7 +4,7 @@ It makes a fresh copy of the records, zips it and sends it under the day's name,
 copy of each day. It sends only the files the store does not have yet. Files are named by their content, so a
 name that was sent never needs sending again. Works with Python 3.6 and nothing else installed.
 """
-import gzip, hashlib, json, os, shutil, sqlite3, sys, time, urllib.error, urllib.request
+import gzip, hashlib, json, os, shutil, subprocess, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -12,7 +12,8 @@ HOME = Path(os.environ.get('OFFSITE_HOME') or str(Path.home() / 'kowloon-offsite
 URL = (os.environ.get('OFFSITE_URL') or 'https://kowloon.joncastillo.dev/api/backup').rstrip('/')
 ROOT = Path(os.environ.get('SCENE_ROOT') or '/mnt/sda/kowloon-db')
 COPIES = Path(os.environ.get('SCENE_BACKUPS') or str(Path.home() / 'kowloon-db-backups'))
-LIVE, FILES, STATE = ROOT / 'data' / 'scenes.sqlite', ROOT / 'data' / 'files', HOME / 'sent.json'
+CONTAINER = os.environ.get('SCENE_CONTAINER') or 'kowloon-db'
+FILES, STATE = ROOT / 'data' / 'files', HOME / 'sent.json'
 
 
 def call(method, name='', data=None):
@@ -44,24 +45,29 @@ def listed(prefix):
             return names
 
 
+# The copy is made inside the database's own container. Its SQLite reads the records. The TX2's older one cannot.
+COPY = '''import sqlite3
+live = sqlite3.connect('file:/data/scenes.sqlite?mode=ro', uri=True, timeout=60)
+copy = sqlite3.connect('/data/offsite-records.sqlite')
+live.backup(copy)
+print(copy.execute('pragma quick_check').fetchone()[0])
+'''
+
+
 def records(target):
-    """A copy of the records that is whole: made while no writer can change the file. Returns False to use the daily copy."""
-    db = sqlite3.connect('file:%s?mode=ro' % LIVE, uri=True, timeout=60)
-    try:
-        if db.execute('pragma journal_mode').fetchone()[0].lower() == 'wal':
-            return False
-        # A reader's lock keeps writers out of the file until the copy is done.
-        db.execute('begin')
-        db.execute('select count(*) from sqlite_master').fetchone()
-        shutil.copyfile(str(LIVE), str(target))
-    finally:
-        db.rollback()
-        db.close()
-    check = sqlite3.connect(str(target))
-    try:
-        return check.execute('pragma quick_check').fetchone()[0] == 'ok'
-    finally:
-        check.close()
+    """A whole copy of the records as they are now, safe to take while the database is in use. False when it failed."""
+    made = ROOT / 'data' / 'offsite-records.sqlite'
+    if made.exists():
+        made.unlink()
+    done = subprocess.run(['docker', 'exec', CONTAINER, 'python3', '-c', COPY], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+    said = done.stdout.decode(errors='replace').strip()
+    if done.returncode == 0 and said == 'ok':
+        shutil.move(str(made), str(target))
+        return True
+    if made.exists():
+        made.unlink()
+    print('Fresh copy failed, using the daily one:', said[-300:], file=sys.stderr)
+    return False
 
 
 def main():
@@ -75,7 +81,7 @@ def main():
     copy, day = HOME / 'records.sqlite', time.strftime('%Y%m%d', time.gmtime())
     try:
         fresh = records(copy)
-    except sqlite3.Error as error:
+    except (OSError, subprocess.SubprocessError) as error:
         fresh = False
         print('Fresh copy failed, using the daily one:', error, file=sys.stderr)
     if not fresh:
