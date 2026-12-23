@@ -88,5 +88,60 @@ export function pavementWear(west: number, east: number, near: number, far: numb
     lid.position.set(at, .005, near + .4 + r() * Math.max(0, depth - .8))
     g.add(lid)
   }
+  details(g, west, east, near, far, shopSide, random(2400 + seed))
   return g
+}
+
+// Things that stand or shine on the slabs: rain left in the low ones, cigarette ends and bottle caps, and
+// weeds that have found the joint against the buildings.
+let small: { wet: T.Material, butt: T.Material, cork: T.Material, cap: T.Material, weed: T.Material } | undefined
+function details(g: T.Group, west: number, east: number, near: number, far: number, shopSide: number, r: () => number) {
+  if (!small) {
+    const blot = canvasMap(128, 128, c => {
+      const q = random(2401)
+      for (let i = 0; i < 14; i++) {
+        const x = 40 + q() * 48, y = 40 + q() * 48, size = 14 + q() * 24, f = c.createRadialGradient(x, y, size * .5, x, y, size)
+        f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(1, 'rgba(255,255,255,0)')
+        c.fillStyle = f; c.fillRect(x - size, y - size, size * 2, size * 2)
+      }
+    })
+    small = {
+      wet: new T.MeshStandardMaterial({ color: '#3c3f40', alphaMap: blot, transparent: true, opacity: .62, depthWrite: false, roughness: .06, metalness: .5, polygonOffset: true, polygonOffsetFactor: -2 }),
+      butt: new T.MeshStandardMaterial({ color: '#e4ddca', roughness: .9 }),
+      cork: new T.MeshStandardMaterial({ color: '#b07a3c', roughness: .9 }),
+      cap: new T.MeshStandardMaterial({ color: '#a8a49a', roughness: .3, metalness: .8 }),
+      weed: new T.MeshStandardMaterial({ color: '#56713a', roughness: .8, side: T.DoubleSide }),
+    }
+  }
+  const depth = far - near, width = east - west
+  for (let i = 0; i < width / 2.6; i++) {
+    const pool = new T.Mesh(new T.PlaneGeometry(.35 + r() * .9, .2 + r() * .45), small.wet)
+    pool.rotation.set(-Math.PI / 2, 0, r() * .6 - .3)
+    pool.position.set(west + r() * width, .006 + r() * .0004, near + .25 + r() * Math.max(0, depth - .5))
+    g.add(pool)
+  }
+  const paper = new T.CylinderGeometry(.0042, .0042, .028, 6), tip = new T.CylinderGeometry(.0044, .0044, .012, 6)
+  const crown = new T.CylinderGeometry(.013, .0145, .005, 12)
+  for (let i = 0; i < width * 3; i++) {
+    // Most are swept toward the edges.
+    const x = west + r() * width, side = r() < .5 ? near : far, z = side + (side === near ? 1 : -1) * (.03 + r() * r() * (depth - .1))
+    if (i % 7 === 0) { const c = new T.Mesh(crown, small.cap); c.position.set(x, .0045, z); g.add(c); continue }
+    const turn = r() * 6.3
+    for (const [geo, mat, off] of [[paper, small.butt, 0], [tip, small.cork, .02]] as const) {
+      const m = new T.Mesh(geo, mat)
+      m.position.set(x + Math.cos(turn) * off, .006, z - Math.sin(turn) * off)
+      m.rotation.set(0, turn, Math.PI / 2)
+      g.add(m)
+    }
+  }
+  const blade = new T.ConeGeometry(.007, .075, 4)
+  blade.translate(0, .037, 0)
+  const wall = shopSide === near ? near : far, inward = shopSide === near ? 1 : -1
+  for (let x = west + r() * 2; x < east; x += .7 + r() * 2.6) for (let k = 0, n = 6 + r() * 14; k < n; k++) {
+    const m = new T.Mesh(blade, small.weed)
+    m.position.set(x + (r() - .5) * .16, 0, wall + inward * (.02 + r() * .05))
+    m.rotation.set((r() - .5) * 1.1, r() * 3, (r() - .5) * 1.1)
+    m.scale.setScalar(.45 + r() * .9)
+    g.add(m)
+  }
 }
