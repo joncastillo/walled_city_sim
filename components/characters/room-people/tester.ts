@@ -77,6 +77,16 @@ export function brushTester() {
     across.crossVectors(bristle, way).normalize()
     side.crossVectors(across, bristle)
     head.quaternion.setFromRotationMatrix(basis.makeBasis(across, bristle, side))
+    // Looking it over, the right hand leaves the handle to draw its fingers along the tufts and back.
+    const testing = beat === 'look' ? ease(held / .6) * ease((now.hold - held) / .6) : 0
+    if (testing > 0) {
+      q.copy(head.position).addScaledVector(across, .11 * Math.sin(held * 2.8)).addScaledVector(bristle, .05)
+      bones.handR.quaternion.identity()
+      self.reach('R', g.localToWorld(R.lerp(q, testing)))
+      self.close('R', T.MathUtils.lerp(.8, .35 + .15 * Math.sin(held * 5.6), testing))
+      // Eyes on the tufts.
+      bones.head.rotateX(-.3 * testing)
+    }
   })
   return g
 }
