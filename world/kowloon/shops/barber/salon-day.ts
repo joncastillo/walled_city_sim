@@ -334,11 +334,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const mouth: Spot = () => bones.head.localToWorld(v(-.045, -.035, -.16))
     act('gossip with his customer', 'home', 9.5, [
     [1.1, { ...heart, R: own(.25, 1.25, -.19), turnR: mine('R', [.1, 1, -.35], [-1, .1, -.2]), lean: .06, hip: .065, tilt: .24, brows: .9, gasp: .7, nod: .04, turn: .14 }],
-    [2.4, { brows: .7, gasp: .35, tilt: -.2, hip: -.04, turn: -.1 }],
-    [3.3, { L: own(-.3, 1.2, -.3), turnL: mine('L', [-.3, .5, -.8], [.7, .2, -.6]), gasp: 0, smile: .65, lean: -.06, tilt: -.1, hip: .02, brows: .4, gripL: .2 }],
-    [5.8, { L: mouth, turnL: mine('L', [.45, .88, .05], [0, -.05, 1]), smile: .95, brows: .5, lean: .06, tilt: .14, hip: .04, gripL: .15 }],
-    [6.3, {}],
-    [6.8, { L: own(-.24, 1.27, -.34), turnL: mine('L', [.25, -.7, -.65], [0, -.65, .75]), smile: .8, tilt: -.22, hip: -.05, brows: .7, gripL: .1 }],
+    [2.4, { R: own(.42, 1.3, -.3), turnR: mine('R', [.55, .75, -.35], [-.5, .2, -.85]), brows: .7, gasp: .35, tilt: -.2, hip: -.04, turn: -.1 }],
+    [3.3, { R: own(.15, 1.13, -.43), turnR: mine('R', [-.15, .25, -.95], [-.3, .95, .2]), L: own(-.3, 1.2, -.3), turnL: mine('L', [-.3, .5, -.8], [.7, .2, -.6]), gasp: 0, smile: .65, lean: -.06, tilt: -.1, hip: .02, brows: .4, gripL: .2 }],
+    [4.6, { R: own(.36, 1.36, -.24), turnR: mine('R', [.3, .9, -.3], [-.9, .25, -.3]) }],
+      [5.8, { R: own(.22, 1.04, -.22), turnR: mine('R', [.2, -.3, -.93], [-.9, .3, -.3]), L: mouth, turnL: mine('L', [.45, .88, .05], [0, -.05, 1]), smile: .95, brows: .5, lean: .06, tilt: .14, hip: .04, gripL: .15 }],
+    [6.4, { L: own(-.3, 1.14, -.35), turnL: mine('L', [-.2, .2, -.95], [.2, .95, .2]), R: own(.4, 1.42, -.28), turnR: mine('R', [.5, .8, -.3], [-.6, .2, -.8]) }],
+    [6.95, { L: own(-.24, 1.27, -.34), turnL: mine('L', [.25, -.7, -.65], [0, -.65, .75]), smile: .8, tilt: -.22, hip: -.05, brows: .7, gripL: .1 }],
     [7.6, { ...heart, smile: .7, tilt: -.18, hip: -.03 }],
     [8.5, { L: own(-.2, 1.05, -.25), turnL: ready.turnL, R: ready.R, turnR: ready.turnR, turn: 0, smile: .45, lean: -.03, tilt: .04, hip: .025 }],
   ], {
@@ -350,6 +351,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       const beat = ease((t - .6) / .5) * ease((8.2 - t) / .6) * Math.max(0, Math.sin(t * 2.9)) ** 2
       shake('R', pose, .02 * beat, .05 * beat, -.025 * beat)
       rock('R', pose, .5 * beat)
+      // His shoulders shake behind the hand as he giggles.
+      const giggle = ease((t - 5.3) / .25) * ease((6.15 - t) / .2)
+      pose.lean += .022 * Math.sin(t * 21) * giggle
+      pose.nod += .05 * Math.sin(t * 21 - 1) * giggle
       // His hips and head keep time with the story.
       const sway = ease((t - .8) / .6) * ease((8.3 - t) / .6)
       pose.hip += .018 * Math.sin(t * 2.6) * sway
