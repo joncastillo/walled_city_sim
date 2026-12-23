@@ -1,3 +1,4 @@
+import ochre from './ochre-enamel.webp'
 import brown from './brown-enamel.webp'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
@@ -6,7 +7,7 @@ import { canvasMap } from '../../../../../../../materials/canvas-map'
 import { metal, soft } from '../../../../../../../components/household/fittings'
 
 export function cupShelf(g: T.Group, wall: number, base: number, cz: number, trim: string, bay: number) {
-  const map = bay === 1 ? brownEnamel() : canvasMap(256, 256, c => {
+  const map = bay ? wrappedEnamel(bay === 1 ? brown : ochre) : canvasMap(256, 256, c => {
     const r = random(281 + bay)
     c.fillStyle = trim
     c.fillRect(0, 0, 256, 256)
@@ -19,7 +20,7 @@ export function cupShelf(g: T.Group, wall: number, base: number, cz: number, tri
       c.fillRect(x, y, .5 + r() ** 4 * 5, .3 + r())
     }
   })
-  const shelf = new T.MeshPhongMaterial({ map, shininess: bay === 1 ? 15 : 18, specular: '#6d6554' })
+  const shelf = new T.MeshPhongMaterial({ map, shininess: bay === 0 ? 18 : 15, specular: '#6d6554' })
   const top = new T.Mesh(new RoundedBoxGeometry(.11, .018, .135, 4, .006), shelf)
   top.name = 'Tumbler ledge'
   top.position.set(wall - .055, base - .009, cz)
@@ -48,9 +49,9 @@ export function cupShelf(g: T.Group, wall: number, base: number, cz: number, tri
   }
 }
 
-// P-H3-Image seed 221 from the inferred 1B shelf enamel UV guide.
-function brownEnamel() {
-  const map = new T.TextureLoader().load(brown)
+// P-H3-Image seeds 221 and 224 from the 1B and 1C shelf enamel UV guides.
+function wrappedEnamel(url: string) {
+  const map = new T.TextureLoader().load(url)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   map.wrapS = map.wrapT = T.RepeatWrapping
