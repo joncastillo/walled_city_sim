@@ -224,6 +224,14 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
       for (let k = 0; k < Math.round(wide / .011); k++) box(g, [.004, .07 + (k % 3) * .006, .004], wide > .1 ? gold : red, [x - wide / 2 + .006 + k * .011, low - .048, .08])
     }
   },
+  bedcurtain(g) {
+    const brass = skin('#8d7538', .4, .75), red = skin('#8a2a22', .8)
+    tube(g, [[-.62, 1.945, .0], [.62, 1.945, .0]], .009, brass)
+    for (const x of [-.63, .63]) ball(g, .022, brass, [x, 1.945, 0])
+    for (let k = 0; k < 12; k++) ring(g, .016, .0028, brass, [-.52 + k * .094, 1.93, 0], [0, Math.PI / 2, 0])
+    tube(g, [[.56, 1.12, -.02], [.45, 1.04, .06], [.33, 1.1, .02]], .008, red)
+    for (let k = 0; k < 6; k++) box(g, [.004, .09, .004], red, [.45 + (k - 2.5) * .006, .99, .062], [0, 0, (k - 2.5) * .06])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
