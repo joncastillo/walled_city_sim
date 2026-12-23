@@ -70,9 +70,12 @@ function blind(k: Kit, w: number, a: string, b: string) {
     for (let y = 0; y < 64; y += 2) { c.fillStyle = 'rgba(30,26,18,.08)'; c.fillRect(0, y, 256, 1) }
     weather(c, 256, 64, 9, .6)
   }) })
-  const sheet = k.add(new T.PlaneGeometry(w, 1.0), cloth, 0, 2.36, 1.16)
-  sheet.rotation.x = -Math.PI / 2 + .38
-  for (const s of [-1, 1]) { const stay = k.box(iron, s * (w / 2 - .03), 2.36, 1.16, .02, .02, 1.0); stay.rotation.x = .38 }
+  // Hung below the name board so the board still reads from the pavement.
+  const slope = .6, sheet = k.add(new T.PlaneGeometry(w, .8), cloth, 0, 2.25, 1.06)
+  sheet.rotation.x = -Math.PI / 2 + slope
+  for (const s of [-1, 1]) { const stay = k.box(iron, s * (w / 2 - .03), 2.25, 1.06, .02, .02, .8); stay.rotation.x = slope }
+  // A short valance hangs from the front edge, still over head height.
+  k.add(new T.PlaneGeometry(w, .14), cloth, 0, 2.25 - Math.sin(slope) * .4 - .07, 1.06 + Math.cos(slope) * .4)
 }
 
 function crate(k: Kit, m: T.Material, x: number, y: number, z: number, w = .5, h = .28, d = .36) {
@@ -143,7 +146,7 @@ function fruit(k: Kit, w: number) {
     k.many(new T.SphereGeometry(size / 2, 10, 7), skin, heap(x, y + .16, z, .44, .3, size, i * 7 + row))
   }
   // A dial scale hung from the blind's stay.
-  k.box(iron, w / 2 - .12, 2.0, .95, .008, .5, .008)
+  k.box(iron, w / 2 - .12, 1.93, .95, .008, .36, .008)
   k.tube(tone('#d9d4c0', .5), w / 2 - .12, 1.7, .95, .1, .1, .05).rotation.x = Math.PI / 2
   k.tube(steel, w / 2 - .12, 1.5, .95, .13, .03, .09, true)
   for (const a of [0, 2.1, 4.2]) k.box(iron, w / 2 - .12 + Math.cos(a) * .11, 1.6, .95 + Math.sin(a) * .11, .006, .16, .006)
@@ -209,7 +212,7 @@ function grocer(k: Kit, w: number) {
 
 function hardware(k: Kit, w: number) {
   board(k, w, '#21498f', '#f2ede0', '\u{5229}\u{6c11}\u{4e94}\u{91d1}', 'LEE MAN HARDWARE', 51)
-  // Brooms leaning in a drum, nested plastic buckets, enamel basins on edge, coils of rope on a hook rail.
+  // Brooms leaning in a drum, nested plastic buckets, enamel basins on edge, coils of rope.
   const straw = tone('#b89a52', 1, 3), cane = tone('#9a7a48', .8, 2)
   const drum = tone('#4a5a6a', .6, 2).clone()
   drum.side = T.DoubleSide
@@ -228,9 +231,9 @@ function hardware(k: Kit, w: number) {
   }
   const enamel = lettered(128, 128, '#e6e2d4', '#a5231c', [['\u{56cd}', 60, 64, 64]], 55, c => { c.strokeStyle = '#2f5f9f'; c.lineWidth = 8; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.stroke() })
   for (let i = 0; i < 4; i++) { const basin = k.tube(enamel, w / 2 - 1.15 - i * .05, .09 + .24, .3 + i * .07, .24, .16, .07); basin.rotation.x = 1.25 }
-  k.box(iron, w / 2 - 1.1, .09 + 1.9, .09, .9, .03, .03)
+  // Coils of rope stacked flat on the paving.
   const rope = tone('#c9b98a', 1, 3)
-  for (let i = 0; i < 3; i++) k.add(new T.TorusGeometry(.13 + i * .015, .035, 6, 18), rope, w / 2 - 1.42 + i * .32, .09 + 1.74 - i * .015, .14)
+  for (let i = 0; i < 3; i++) k.add(new T.TorusGeometry(.14 - i * .012, .035, 6, 18).rotateX(Math.PI / 2), rope, -w / 2 + 1.95, .09 + .035 + i * .068, .86)
 }
 
 // [name, maker, who keeps it, clothes, which way they are turned, right forearm raised]
