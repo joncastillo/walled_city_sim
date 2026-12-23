@@ -137,6 +137,13 @@ under[0] = (x, _, r) => {
   x.fillStyle = '#4a443a40'; for (let k = 0; k < 5; k++) x.fillRect(78 + k * 22, 42 + r() * 30, 14, 5)
 }
 
+over[2] = (x, colour) => {
+  // Boxed in one quick pass, with an arrow to the door.
+  x.strokeStyle = colour; x.lineWidth = 4; x.lineJoin = 'round'
+  x.beginPath(); x.moveTo(10, 34); x.lineTo(246, 28); x.lineTo(249, 96); x.lineTo(7, 101); x.lineTo(12, 38); x.stroke()
+  x.beginPath(); x.moveTo(168, 115); x.lineTo(226, 112); x.moveTo(213, 104); x.lineTo(228, 112); x.lineTo(215, 122); x.stroke()
+}
+
 function scrawl(i: number, seed: number) {
   const g = scrawls[i % scrawls.length], r = random(seed), c = document.createElement('canvas')
   c.width = 512; c.height = 256
