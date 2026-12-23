@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { living } from './live'
 import { handsOf, rod } from './seated'
-import { steel, wood } from './things'
+import { steel, wood, steam } from './things'
 import type { Clip } from '../people/clip'
 import type { Clothes, PersonName } from '../people'
 import tableA from './table-a-motion.json'
@@ -176,7 +176,14 @@ function cook(who: PersonName, clothes: Clothes) {
     leg.position.set(corner.x + dx, (corner.y - .025) / 2, corner.z + dz)
     ledge.add(leg)
   }
-  g.add(handle.mesh, scoop, bowl, ledge, ...food)
+  const vapour = steam(), pan = new T.Vector3(.09, .98, .44)
+  g.add(handle.mesh, scoop, bowl, ledge, ...food, vapour.mesh)
+  // While stirring, a flick of the ladle every so often that sends the food up out of the pan.
+  const toss = (name: string, held: number, hold: number) => {
+    if (name !== 'stir' || held < .8 || held > hold - .5) return 0
+    const u = (held % 2.2) / .55
+    return u < 1 ? Math.sin(Math.PI * u) : 0
+  }
   let turned = 0
   const palm = handsOf(g, self.bones), at = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3()
   const way = new T.Vector3(), q = new T.Vector3()
@@ -184,6 +191,9 @@ function cook(who: PersonName, clothes: Clothes) {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .5)
       if (now.beat === 'stir') right.x += .05 * Math.cos(held * 3.4) * work, right.z += .045 * Math.sin(held * 3.4) * work
+      const flick = toss(now.beat, held, now.hold)
+      right.y += .07 * flick
+      right.z += .04 * flick
       if (now.beat === 'bend') right.x += .03 * Math.sin(held * 2.6) * work
       if (now.beat === 'season') left.y += .018 * Math.sin(held * 16) * work * ease(Math.sin(held * 2.4) * 3)
       if (now.beat === 'brow') left.x += .06 * Math.sin(held * 3) * work
@@ -221,10 +231,15 @@ function cook(who: PersonName, clothes: Clothes) {
     // Tipped towards the pan to empty it.
     bowl.rotation.z = beat === 'tip' ? 1.25 * ease((now.t - now.travel) / .5) * ease((now.travel + now.hold - now.t) / .3) : 0
     bowl.updateMatrix()
+    // Steam once the greens are in, thickest as they are turned.
+    vapour.rise(time, pan, clock > when('tip') + 1 && clock < when('down') ? beat === 'stir' ? 1 : .7 : .3)
     food.forEach((bit, i) => {
       const share = i / food.length
       const angle = i * 2.4 + turned * (.6 + .4 * (i % 4) / 3), out = .02 + .085 * Math.sqrt((i + .5) / food.length)
-      bit.position.set(.09 + out * Math.cos(angle), .968 + .006 * (i % 3), .44 + out * Math.sin(angle))
+      // Each piece a touch behind the last, turning over as it flies.
+      const hop = toss(beat, now.t - now.travel - share * .18, now.hold)
+      bit.position.set(.09 + out * Math.cos(angle), .968 + .006 * (i % 3) + (.08 + .08 * ((i * .618) % 1)) * hop, .44 + out * Math.sin(angle))
+      bit.rotation.x = .3 * Math.sin(i * 7) + 5 * hop * (i % 2 ? 1 : -1)
       inBowl.set(.036 * Math.sqrt((i % 11 + .5) / 11) * Math.cos(i * 2.4), .012 + .02 * share, .036 * Math.sqrt((i % 11 + .5) / 11) * Math.sin(i * 2.4)).applyMatrix4(bowl.matrix)
       // Tumbling out of the bowl into the pan.
       const fall = (clock - when('tip') - .25 - share * 1.1) / .25

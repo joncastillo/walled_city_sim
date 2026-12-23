@@ -18,3 +18,23 @@ export function brushHead() {
   }
   return g
 }
+
+// Soft puffs that rise off something hot, spread and thin out.
+export function steam(count = 90) {
+  const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial({ color: '#eceae4', transparent: true, opacity: .07, depthWrite: false }), count)
+  mesh.frustumCulled = false
+  // Rewritten every frame, so the batcher must leave it alone.
+  mesh.userData.live = true
+  const at = new T.Matrix4(), place = new T.Vector3(), size = new T.Vector3(), none = new T.Quaternion()
+  // from: the middle of the hot surface. strength: 0 is none.
+  function rise(time: number, from: T.Vector3, strength: number) {
+    for (let i = 0; i < count; i++) {
+      const life = (time * .55 + i * .618) % 1, out = .09 * Math.sqrt((i * .371) % 1), turn = i * 2.4
+      place.set(from.x + out * Math.cos(turn) + .05 * life * Math.sin(time * 1.3 + i), from.y + .42 * life, from.z + out * Math.sin(turn) + .04 * life * Math.cos(time + i * 3))
+      const r = (.012 + .035 * life) * strength * Math.min(1, life * 6) * (1 - life * life)
+      mesh.setMatrixAt(i, at.compose(place, none, size.setScalar(r)))
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }
+  return { mesh, rise }
+}
