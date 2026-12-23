@@ -120,7 +120,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     at('maker', T_(0), ...resting)
     at('maker', T_(.9), ...both(stock, .05, .075, .35))
     at('maker', T_(1.15), ...both(stock, .04, .065, .55))
-    at('maker', T_(1.65), ...both(PAPER, .14, .065, .55))
+    // He holds it up and gives it two shakes, to knock the flour off.
+    const shaking = v().lerpVectors(stock, PAPER, .6)
+    for (const [s, y] of [[1.45, .33], [1.6, .23], [1.75, .34], [1.9, .25]]) at('maker', T_(s), ...both(shaking, y, .065, .55))
     at('maker', T_(2.15), ...both(PAPER, .045, .065, .55))
     // Fold one side over, then the other.
     at('maker', T_(2.6), ...both(PAPER, .02, .13, .5))
@@ -389,6 +391,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     maker.bones.torso.rotation.y += .12 * wrapping * rock
     maker.bones.torso.rotation.z -= .08 * wrapping * rock
     maker.bones.torso.rotation.x += .22 * tug
+    const shake = during(t, 1.2, 2.2, .35) + during(t, 13.2, 14.2, .35)
+    maker.bones.torso.rotation.x += .24 * shake
+    maker.bones.head.rotation.x += .12 * shake
     maker.bones.head.rotation.z += .08 * wrapping * rock
     toddle(t, clock)
     child.bones.torso.rotation.x += 0.75 * during(t, 4.7, 7.6, .6)
