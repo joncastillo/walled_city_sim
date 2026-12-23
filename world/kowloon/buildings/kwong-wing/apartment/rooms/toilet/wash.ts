@@ -8,7 +8,7 @@ import * as T from 'three'
 import { box, rod } from '../../../../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
 
-import { handwheel } from '../../../../../../../components/plumbing/wash-fittings/index'
+import { handwheel } from './shower-valve'
 import { glazePan } from './wash-pan'
 import { towelRail, washStand } from './wash-wall'
 
@@ -92,13 +92,11 @@ export function showerRose(g: T.Group, wall: number, y: number, z: number) {
   const steel = metal('#827f70')
   const pipe = wall - .023
   sprayPlate(g, pipe - .221, y + 1.92, z)
-  rod(g, [pipe - .041, y + 1.105, z], [pipe - .03, y + 1.105, z], .023, metal('#96734a'), 6)
   showerPipe(g, pipe, y, z)
-  rod(g, [pipe, y + 1.105, z], [pipe - .057, y + 1.105, z], .018, steel)
   const stop = new T.Group()
-  handwheel(stop, 0, 0, 0, 1)
+  handwheel(stop)
   stop.rotation.z = Math.PI / 2
-  stop.position.set(pipe - .057, y + 1.105, z)
+  stop.position.set(pipe - .083, y + 1.105, z)
   stop.name = 'Shower shutoff'
   g.add(stop)
   turned(g, 'Shower rose', [pipe - .221, y + 1.92, z], [
