@@ -4,6 +4,8 @@ import { box, rod, wire, random } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { aged } from '../../../../../materials/oxidation'
 import { road } from './plan'
+import { decal } from './roadwork'
+import { canvasMap } from '../../../../../materials/surfaces'
 
 // Scenery behind the shops, in road coordinates.
 export function serviceCourt(g:T.Group) {
@@ -14,7 +16,8 @@ export function serviceCourt(g:T.Group) {
   const west=road.west-.18
   about(g, 'road-court-floor', () => { box(g,[-23.4,-.072,13.19],[12.36,.111,26.38],tar)
   for (const x of [-27.86,-19.24])
-    box(g,[x,.027,12.58],[1.21,.082,25.16],cement) })
+    box(g,[x,.027,12.58],[1.21,.082,25.16],cement)
+  courtFloor(g,iron,cement) })
   about(g, 'road-court-side-windows', () => { for(const z of [1.58,4.67]) {
     rod(g,[west-.09,0,z+1.24],[west-.09,17.38,z+1.24],.066,iron)
     for(let j=0;j<6;j++) {
@@ -98,4 +101,39 @@ function backWindow(g:T.Group,x:number,y:number,z:number,r:()=>number,q:()=>numb
     }
   }
   if(q()<.35) box(g,[x,y+.86,z+.2],[2.36,.035,.5],tin).rotation.x=.3
+}
+
+// A back court underfoot: a grated gutter, broken slab joints, standing water, moss at the walls and rubbish.
+function courtFloor(g:T.Group,iron:T.Material,cement:T.Material) {
+  const q=random(2203), top=-.0165
+  const blot=(tones:string[],n:number,spread:number)=>canvasMap(256,256,c=>{
+    for(let i=0;i<n;i++) {
+      const a=q()*6.28, d=q()*spread, x=128+Math.cos(a)*d, y=128+Math.sin(a)*d, s=4+q()*q()*40
+      const fade=c.createRadialGradient(x,y,0,x,y,s)
+      const tone=tones[Math.floor(q()*tones.length)]
+      fade.addColorStop(0,tone+'78')
+      fade.addColorStop(.7,tone+'40')
+      fade.addColorStop(1,tone+'00')
+      c.fillStyle=fade
+      c.fillRect(x-s,y-s,s*2,s*2)
+    }
+  })
+  const water=blot(['#080a0b','#1b2426'],70,66), moss=blot(['#2f3d1c','#45502a','#1f2613'],120,100), dirt=blot(['#15100a','#4a3c26'],90,100)
+  const gutter=-21.6
+  box(g,[gutter,top+.004,13],[.34,.008,25.2],'#171712')
+  for(let z=.6;z<25.6;z+=.085) box(g,[gutter,top+.012,z],[.33,.008,.028],iron)
+  for(const s of [-1,1]) box(g,[gutter+s*.21,top+.012,13],[.08,.024,25.2],cement)
+  for(let z=2;z<26;z+=2.4) for(const [x,w] of [[-24.6,5.3],[-20.6,1.5]])
+    box(g,[x,top+.001,z+(q()-.5)*.3],[w,.002,.022],'#24221d')
+  for(let i=0;i<26;i++) {
+    const x=-27+q()*7, z=1+q()*24
+    decal(g,i%3?dirt:water,x,top+.004+i*.00012,z,1+q()*2,.8+q()*1.6,q()*3)
+  }
+  for(let z=1;z<25;z+=1.7) for(const x of [-27.1,-20]) decal(g,moss,x+(q()-.5)*.2,top+.008+q()*.002,z,.7,1.6,q()*.4)
+  // Broken brick, tile and paper swept into the corners.
+  for(let i=0;i<150;i++) {
+    const x=(i%2?-27:-20.1)+(q()-.5)*.7, z=1+q()*24
+    const bit=box(g,[x,top+.02,z],[.04+q()*.15,.015+q()*.04,.03+q()*.09],['#8a4a32','#77756a','#b8b09a','#54483a'][Math.floor(q()*4)])
+    bit.rotation.y=q()*3
+  }
 }
