@@ -1,13 +1,16 @@
 import type { CounterShop } from '../shared/counter-plan'
 import { herbs } from './plan'
 import { counterThings } from './counter-things'
-import { medicineCabinet, stockShelves } from '../shared/fittings'
+import { counterJars, medicineCabinet } from '../shared/fittings'
+import { herbs as dried } from '../../../../components/retail/herb-jar'
+import { shelfJars } from './shelf-jars'
 
 export const counter: CounterShop = {
   ...herbs, seed: 819, tag: 'road-herbalist', coolLight: false,
   fit(kit) {
     medicineCabinet(kit)
     counterThings(kit)
-    stockShelves(kit, 'road-herbalist-jars', 'road-herbalist-counter-jars')
+    shelfJars(kit, 'road-herbalist-jars')
+    counterJars(kit, 'road-herbalist-counter-jars', dried)
   },
 }

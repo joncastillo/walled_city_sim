@@ -4,7 +4,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { about } from '../../../../engine/tag'
 import { box, random, rod } from '../../../../engine/objects'
 import { reclaimed } from '../../../../materials/reclaimed'
-import { glassJar, herbs, type Fill } from '../../../../components/retail/herb-jar'
+import { glassJar, type Fill } from '../../../../components/retail/herb-jar'
 import { shopEntry, type CounterKit } from './counter-plan'
 
 export function medicineCabinet({ g, wood, brass }: CounterKit) {
@@ -25,21 +25,6 @@ export function wallShelves({ g, wood }: CounterKit, tag: string) {
     for (const z of [.61,3.42]) box(g,[1.36,.91,z],[.066,1.82,.073],wood)
   })
   return tiers.map(y => y + .0225)
-}
-
-export function stockShelves(kit: CounterKit, stock: string, jars: string) {
-  const { g, brass, r } = kit
-  about(g, stock, () => { for(const y of [.88,1.29,1.70]) {
-    for(let i=0;i<10;i++){
-      const z=.78+i*.27, h=.16+r()*.15
-      const finish=['#97854a','#935235','#a69267','#737952'][Math.floor(r()*4)]
-      rod(g,[1.09,y+.023,z],[1.09,y+h,z],.094,finish)
-      rod(g,[1.09,y+h,z],[1.09,y+h+.025,z],.099,brass)
-      rod(g,[1.09,y+.077,z],[1.09,y+.14,z],.095,'#dfd3ad')
-    }
-  } })
-  wallShelves(kit, stock)
-  counterJars(kit, jars, herbs)
 }
 
 // With fills the shared glass jar stands on the counter; without, the grocer's sweet jars.
