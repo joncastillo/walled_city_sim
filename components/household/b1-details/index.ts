@@ -25,6 +25,16 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  consultdesk: ({ add, rod, stain, box, mid, size }) => {
+    // The desk top, not the tallest thing standing on it.
+    const y = Math.min(box.max.y, .76), x = mid.x, z = mid.z + size.z * .22
+    add(new T.BoxGeometry(.26, .006, .18), '#3f5a48', x - .1, y + .004, z, .9)
+    add(new T.BoxGeometry(.19, .004, .13), '#e0d8c0', x - .1, y + .009, z, .9).rotation.y = .12
+    rod([[x + .09, y + .012, z - .05], [x + .19, y + .012, z - .06], [x + .23, y + .012, z + .03], [x + .14, y + .012, z + .06], [x + .08, y + .012, z + .01]], .0065, '#1c1b19')
+    add(new T.CylinderGeometry(.022, .022, .014, 16), '#b9bcb6', x + .08, y + .012, z + .01, .25)
+    rod([[x - .17, y + .016, z + .03], [x - .04, y + .016, z - .01]], .005, '#1d3f8c')
+    stain(mid.x, .005, mid.z, size.x * 1.25, size.z * 1.4, '#0c0a08')
+  },
   coil: ({ add, stain, box, mid }) => {
     const y = box.min.y - .004
     add(new T.CylinderGeometry(.095, .07, .014, 24), '#d8d6c8', mid.x, y, mid.z, .3)
