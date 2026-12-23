@@ -1,5 +1,6 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { wornSill, stoneFinish } from '../../../../components/props/worn-stone'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { weather } from '../../../../materials/weathering'
@@ -98,6 +99,10 @@ function threshold(o: T.Group) {
   })
   const steps = new T.Group()
   wornSteps(steps, { width: .7, steps: 7, rise: .13, going: .22 })
+  const sill = wornSill(.78, .14, .16, 17, stoneFinish('#8a8476', .6))
+  sill.position.set(.04, 0, .15)
+  sill.rotation.y = Math.PI
+  o.add(sill)
   const flight = new T.Group()
   flight.add(steps)
   flight.matrixAutoUpdate = false
