@@ -43,7 +43,7 @@ function dress(block: T.Mesh, kind: number, yaw: number, floors: number) {
 }
 
 // The paintings whose blocks have had their roofs furnished.
-const roofed = new Set([0, 1])
+const roofed = new Set([0, 1, 2])
 
 // Each painting shows eight storeys. Shorter blocks keep its lower floors and ground shops.
 function tenement(seed: number, floors: number) {
