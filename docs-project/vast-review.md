@@ -47,3 +47,4 @@ No database login: every line below still needs its score, note and image record
 | shop-condensed-milk | 74.0% | Tins seen after rounding on the side shelves; small at play distance |
 | shop-fried-dace | 74.0% | Tins seen after rounding on the side shelves; small at play distance |
 | shop-orange-soda | 73.0% | Bottles seen after rounding through the fridge door |
+| shop-drink-prices | 78.0% | No change: price card is crisp on the fridge glass |
