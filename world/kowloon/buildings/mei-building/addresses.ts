@@ -17,7 +17,6 @@ function room(key: string, name: string, n: number, x: number, z: number, yaw: n
 
 room('salon', 'Hair salon', 0, -3.1, -.6, 2.82)
 room('salonWash', 'Salon washroom', 0, -4.3, .96, Math.PI)
-room('salonStore', 'Salon storeroom', 0, -2.6, .96, Math.PI)
 room('acupuncture', 'Acupuncture clinic', 1, -3.8, .2, -2.7)
 room('acupuncturist', "Acupuncturist's home", 1, -6.3, -1.2, 2.2)
 room('brothel', 'Brothel', 2, -5.8, -.4, -2.41)

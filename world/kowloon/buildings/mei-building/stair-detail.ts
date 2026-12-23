@@ -3,13 +3,13 @@
 // P38 is another building's stair, so its colours, runs and lettering here are inferred.
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
-import { about } from '../../../../engine/tag'
+import { about, tag } from '../../../../engine/tag'
 import { stairTread } from '../../../../components/props/ground'
 import { hangingCloth } from '../../../../components/household/clothesline'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
-import { wallFinish } from '../../../../materials/wall-finish'
+import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { sinkGrout } from '../../../../materials/grout'
 import { railGrip } from '../../../../components/architecture/rail-grip'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
@@ -31,7 +31,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
   const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
   const head = entry - 8 * tread, lip = .06, waist = .21
   const render = wallFinish('stairs', 83, '#cfc7b4', .9)
-  const under = wallFinish('plaster', 58, '#c4c3bb', .7)
+  const under = withRelief(wallFinish('plaster', 58, '#c4c3bb', .7))
   // Height of the line under the bottom corners of each flight's steps.
   const downA = (x: number) => low + (entry - x) / tread * rise - waist
   const downB = (x: number) => half + (x - turn) / tread * rise - waist
@@ -124,9 +124,11 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
 
 // Red writing brushed on by hand: uneven sizes and slant, a pale ghost of older strokes, broken by the render.
 function writing(lines: string[], size: number, seed = 38) {
-  const map = canvasMap(512, 512, c => {
+  const map = canvasMap(1024, 1024, c => {
     const r = random(seed)
-    c.clearRect(0, 0, 512, 512)
+    c.clearRect(0, 0, 1024, 1024)
+    // Drawn on a 512 grid at twice the resolution, so strokes stay crisp close up.
+    c.scale(2, 2)
     let y = 30
     lines.forEach((line, i) => {
       const big = size * (i ? .55 + r() * .3 : 1.3)
@@ -149,7 +151,17 @@ function writing(lines: string[], size: number, seed = 38) {
     // Runs below a few strokes, then the grain of the wall breaking the paint.
     for (let i = 0; i < 16; i++) { c.fillStyle = 'rgba(120,34,28,.3)'; c.fillRect(30 + r() * 360, 60 + r() * 300, 1 + r() * 2, 14 + r() * 50) }
     c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 9000; i++) { c.fillStyle = 'rgba(0,0,0,' + (.4 + r() * .6) + ')'; c.fillRect(r() * 512, r() * 512, 1 + r() * 3, 1 + r() * 3) }
+    for (let i = 0; i < 9000; i++) { c.fillStyle = 'rgba(0,0,0,' + (.3 + r() * .6) + ')'; c.beginPath(); c.arc(r() * 512, r() * 512, .3 + r() * r() * 1.5, 0, 7); c.fill() }
+    // The cracks in the render run through the paint.
+    c.strokeStyle = 'rgba(0,0,0,.9)'
+    for (let i = 0; i < 34; i++) {
+      let x = r() * 512, y = r() * 512, a = r() * 7
+      c.lineWidth = .5 + r() * 1.1
+      c.beginPath()
+      c.moveTo(x, y)
+      for (let k = 0; k < 9; k++) { a += (r() - .5) * 1.4; x += Math.cos(a) * 11; y += Math.sin(a) * 11; c.lineTo(x, y) }
+      c.stroke()
+    }
     c.globalCompositeOperation = 'source-over'
   })
   return new T.MeshStandardMaterial({ map, transparent: true, roughness: .92, depthWrite: false })
@@ -178,7 +190,11 @@ export function stairServices(g: T.Group) {
       b1Part(made, name)
       made.position.y = y
       made.traverse(o => { o.userData.excludeFromBake = true })
-      photoParts(made, { ...stairFinishes, 'wire-conduit': ['rusty_metal_02', '#666c70', .82, .2] })
+      photoParts(made, {
+        ...stairFinishes, 'wire-conduit': ['rusty_metal_02', '#666c70', .82, .2],
+        'wire-black': ['rubber', '#38332d', .7], 'wire-grey': ['rubber', '#85857c', .75], 'wire-cream': ['rubber', '#b6ab90', .8],
+        'wire-tape': ['tape', '#776d5a', .9], 'wire-china': ['china', '#d6d0bc', .3],
+      })
       g.add(made)
     }
     for (const top of [street, ceiling]) {
@@ -225,6 +241,20 @@ export function stairServices(g: T.Group) {
     screen.rotation.y = Math.PI / 2
     // Lit live, so the floor's baked map keeps its layout until the floor is rebaked.
     screen.traverse(o => { o.userData.excludeFromBake = true })
+    // The component's own paint maps are too faint to read; all but the printed notice take the peeling paint scan.
+    screen.traverse(o => {
+      if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || !o.material.map) return
+      const size = (o.geometry as T.BoxGeometry).parameters
+      // The head hood (13 cm deep) is pale.
+      if (size?.height !== .235) o.material = Object.assign(o.material.clone(), { name: size?.depth === .13 ? 'screen-hood' : 'screen-paint' })
+    })
+    photoParts(screen, {
+      'screen-paint': ['peeling_painted_wall', '#4f8e86', .72], 'screen-hood': ['weathered_brown_planks', '#d8d8cc', .8],
+      '#4a4434': ['rusty_metal_02', '#8f8a6c', .7, .35], '#4a4a2e': ['rusty_metal_02', '#8f8a6c', .7, .35],
+      '#3c4228': ['green_metal_rust', '#8c9a70', .7, .2], '#6a6844': ['green_metal_rust', '#c2bf8e', .75, .1],
+      '#b7b6aa': ['plastered_wall', '#c9c8ba', .85], '#d2cfbd': ['plastered_wall', '#e0dcc8', .7],
+      '#344229': ['peeling_painted_wall', '#769462', .75], '#4e5944': ['peeling_painted_wall', '#9cb088', .75], '#8e8d7e': ['weathered_brown_planks', '#d2d0bc', .8],
+    })
     g.add(screen)
     // The first floor landing's lamp is now drawn by fittings.ts. This plain batten stays, hidden once that part is
     // loaded, because the floor's light bake counts it.
@@ -235,7 +265,7 @@ export function stairServices(g: T.Group) {
     // The doorway's timber lining and architraves (tools-project/blender/b1/landing-frame.py).
     if (hasB1Part('landing-frame')) {
       const frame = new T.Group()
-      b1Part(frame, 'landing-frame')
+      b1Part(tag(frame, 'home-doorframe'), 'landing-frame')
       photoParts(frame)
       frame.position.y = first
       frame.traverse(o => { o.userData.excludeFromBake = true })
@@ -244,7 +274,7 @@ export function stairServices(g: T.Group) {
     // The landing window's frame and casements (tools-project/blender/b1/landing-window.py).
     if (hasB1Part('landing-window')) {
       const window = new T.Group()
-      b1Part(window, 'landing-window')
+      b1Part(tag(window, 'room-window'), 'landing-window')
       photoParts(window)
       window.position.y = first
       window.traverse(o => { o.userData.excludeFromBake = true })

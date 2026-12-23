@@ -59,8 +59,8 @@ function grain() {
   return map
 }
 
-/** 'code' bakes the normals from the height field. 'scan' takes the alley's photographed peeling-paint material. */
-export function wallFinish(texel: Wall, span: number, tall: number, dado: number, kind: 'code' | 'scan', width: number) {
+/** Colour and normal map from one height field. */
+export function wallFinish(texel: Wall, span: number, tall: number, dado: number, width: number) {
   const height = Math.round(width * tall / span), full = pocked(texel, span, tall, dado)
   const heights = new Float32Array(width * height)
   const maps = paint(width, height, (u, v) => {
@@ -105,32 +105,20 @@ export function wallFinish(texel: Wall, span: number, tall: number, dado: number
   normalMap.needsUpdate = true
   maps.map.anisotropy = 8
   const finish = new T.MeshStandardMaterial({ map: maps.map, roughnessMap: maps.relief, roughness: 1, normalMap })
-  // The photograph covers 1.8 m; its own peeling gives the colour its break-up and its relief.
-  const photo = kind === 'scan' ? scan('peeling_painted_wall') : undefined
-  if (photo) {
-    const tiled = photo.normalMap.clone()
-    tiled.repeat.set(span / 1.8, tall / 1.8)
-    finish.normalMap = tiled
-    finish.normalScale.set(1.3, 1.3)
-  }
   const detail = grain()
   finish.onBeforeCompile = shader => {
     shader.uniforms.grainMap = { value: detail }
-    shader.uniforms.photoMap = { value: photo?.map ?? detail }
     const tile = (metres: number) => 'vMapUv * vec2(' + (span / metres).toFixed(3) + ', ' + (tall / metres).toFixed(3) + ')'
-    shader.fragmentShader = 'uniform sampler2D grainMap;\nuniform sampler2D photoMap;\n' + shader.fragmentShader
+    shader.fragmentShader = 'uniform sampler2D grainMap;\n' + shader.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 fine = texture2D(grainMap, ${tile(.4)}).rgb;
-        diffuseColor.rgb *= 1. + (fine.b - .5) * .22;` + (photo ? `
-        float tone = dot(texture2D(photoMap, ${tile(1.8)}).rgb, vec3(.2126, .7152, .0722));
-        // Full strength on the painted plaster, faint over the glazed dado.
-        diffuseColor.rgb *= mix(1., clamp(tone / .3, .45, 1.6), mix(.25, .85, step(${(dado / tall).toFixed(4)}, vMapUv.y)));` : ''))
+        diffuseColor.rgb *= 1. + (fine.b - .5) * .22;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + tbn * vec3((fine.xy * 2. - 1.) * .45, 0.));`)
       // Lamps hang above: tilt toward them brightens and away darkens, in the soft light as well as the direct.
       .replace('#include <lights_fragment_maps>', reliefLight)
   }
-  finish.customProgramCacheKey = () => 'clinic-wall-' + kind
+  finish.customProgramCacheKey = () => 'clinic-wall'
   return finish
 }
 

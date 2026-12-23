@@ -1,0 +1,406 @@
+[
+ {
+  "id": "room-window",
+  "title": "Casement window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A painted timber window in small panes, swinging open on hinges.",
+    "yue": "細格玻璃嘅木窗，油咗漆，可以推開。",
+    "tl": "Bintanang kahoy na may maliliit na salamin, bumubukas palabas.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Open it and you get the neighbour's cooking along with the air.",
+    "yue": "一開窗，風同隔籬煮餸味一齊入嚟。",
+    "tl": "Pagbukas, kasama ng hangin ang amoy ng ulam ng kapitbahay.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I draw faces on the glass when it steams up.",
+    "yue": "玻璃起晒霧，我就喺上面畫公仔。",
+    "tl": "Nagdodrowing ako ng mukha kapag umuusok ang salamin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-herb-trays",
+  "title": "Herbs on trays",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Flat woven trays and dried herbs, stacked in the corner behind the stair.",
+    "yue": "竹織嘅簸箕同曬乾咗嘅草藥，堆喺樓梯後面個角落。",
+    "tl": "Mga bilao at tuyong halamang gamot, nakasalansan sa sulok sa likod ng hagdan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Dried herbs have to stay dry, and nothing here stays dry for long.",
+    "yue": "藥材要保持乾爽，但呢度冇嘢可以乾好耐。",
+    "tl": "Dapat tuyo ang halamang gamot, pero walang nananatiling tuyo rito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "One of these smells so bitter that I hold my nose going past.",
+    "yue": "有一樣聞落好苦，我行過都揑住個鼻。",
+    "tl": "May isang sobrang pait ng amoy, kaya tinatakpan ko ang ilong ko.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-bulb",
+  "title": "Bare bulb",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A bare bulb on a twisted flex, hung from a round wooden block.",
+    "yue": "一個光燈膽，用孖線由個圓木座吊落嚟。",
+    "tl": "Hubad na bombilya sa nakapilipit na kurdon, nakasabit sa bilog na kahoy.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "With so little daylight, somebody is always switching it on.",
+    "yue": "日光咁少，成日都要開燈。",
+    "tl": "Halos walang araw, kaya laging may nagbubukas ng ilaw.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I am not allowed to swing the flex. I have only tried twice.",
+    "yue": "阿媽唔俾我盪條電線。我都係試過兩次啫。",
+    "tl": "Bawal kong iugoy ang kurdon. Dalawang beses ko pa lang sinubukan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-calendar",
+  "title": "Tear-off calendar",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A calendar on one nail, with the date printed large.",
+    "yue": "一本月曆掛喺一口釘上面，日子印得好大。",
+    "tl": "Kalendaryong nakasabit sa isang pako, malaki ang petsa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Homes often keep a calendar where everyone passes, to check the day at a glance.",
+    "yue": "好多屋企都將月曆掛喺人人行過嘅地方，一眼就知幾號。",
+    "tl": "Madalas nasa daanan ng lahat ang kalendaryo, para kita agad ang petsa.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Tearing off the old page is my job. I never forget.",
+    "yue": "撕舊嗰頁係我做嘅。我從來唔會唔記得。",
+    "tl": "Trabaho ko ang pumunit ng lumang pahina. Hindi ko nalilimutan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "washroom-basin",
+  "title": "Basin and tap",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small basin on the wall with its tap, and the pipe running bare to the floor.",
+    "yue": "牆上一個細面盆同水喉，條水管光脫脫咁落到地下。",
+    "tl": "Maliit na lababo sa dingding na may gripo, lantad ang tubo pababa sa sahig.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Turn it off tight. Water here is carried or pumped up, and never wasted.",
+    "yue": "要扭實個水喉。呢度啲水係抬上嚟或者泵上嚟嘅，唔嘥得。",
+    "tl": "Higpitan ang gripo. Binubuhat o binobomba ang tubig dito, kaya hindi inaaksaya.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The tap coughs twice before anything comes out.",
+    "yue": "個水喉要咳兩聲先至出水。",
+    "tl": "Dalawang beses uubo ang gripo bago lumabas ang tubig.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "washroom-bucket",
+  "title": "Bucket and scoop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A bucket of water with a scoop. You pour it over yourself to wash.",
+    "yue": "一桶水同一個水殼。沖涼就舀水淋落身。",
+    "tl": "Timbang tubig na may tabo. Ibinubuhos sa katawan para maligo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A full bucket is kept for when the water does not come.",
+    "yue": "要留定一桶水，驚停水。",
+    "tl": "May nakaipon laging tubig sakaling walang dumating.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The first scoop is always the coldest. I shout every time.",
+    "yue": "第一殼水一定最凍。我次次都嗌出聲。",
+    "tl": "Pinakamalamig ang unang tabo. Napapasigaw ako lagi.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-pipes",
+  "title": "Pipes along the wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Water pipes and cables, run along the outside of the wall where anyone can reach them.",
+    "yue": "水管同電線沿住牆身走，邊個都摸得到。",
+    "tl": "Mga tubo at kable na nakakabit sa labas ng dingding, abot ng kahit sino.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Each home adds its own line, so the bundle grows.",
+    "yue": "家家戶戶加多條，就越嚟越大紮。",
+    "tl": "Bawat bahay nagdadagdag ng sariling linya, kaya kumakapal.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I know which pipe is ours. It knocks when Mum fills the kettle.",
+    "yue": "我認得邊條係我哋嘅。阿媽斟水煲嗰陣佢會咯咯聲。",
+    "tl": "Alam ko kung alin ang amin. Kumakatok ito kapag pinupuno ni Nanay ang takure.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-pole",
+  "title": "Drying pole",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A long bamboo pole hung from the ceiling, full of washing.",
+    "yue": "一支長竹吊喺天花度，晾滿晒衫。",
+    "tl": "Mahabang kawayan na nakasabit sa kisame, puno ng labada.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "With no sun in the corridor, clothes dry slowly.",
+    "yue": "走廊曬唔到太陽，啲衫好耐先乾。",
+    "tl": "Walang araw sa pasilyo kaya matagal matuyo ang damit.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I duck under the wet ones. Sometimes I am not quick enough.",
+    "yue": "濕嗰啲我就耷低頭行過。有時都閃唔切。",
+    "tl": "Yumuyuko ako sa ilalim ng basa. Minsan hindi ako umaabot.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-plant",
+  "title": "Potted plant",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A green plant in a clay pot by the door.",
+    "yue": "門口一盆植物，種喺瓦盆度。",
+    "tl": "Halamang berde sa pasong luwad sa tabi ng pinto.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It leans toward the lamp as if the lamp were the sun.",
+    "yue": "佢成日向住盞燈傾，當咗盞燈係太陽。",
+    "tl": "Nakahilig ito sa ilaw na parang araw.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-flat-sewing",
+  "title": "The sewing flat",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "One room that is both a home and a sewing workshop.",
+    "yue": "一間房，又係屋企又係車衣舖。",
+    "tl": "Isang silid na bahay at patahian din.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Piece work at home was how many families earned a little more.",
+    "yue": "好多人家都靠喺屋企做外發嘢幫補家用。",
+    "tl": "Maraming pamilya ang kumikita pa sa patahing gawa sa bahay.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You can hear the machine from the stair, long after supper.",
+    "yue": "食完飯好耐，喺樓梯都仲聽到衣車聲。",
+    "tl": "Dinig sa hagdan ang makina kahit matagal nang tapos ang hapunan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-flat-mahjong",
+  "title": "The mahjong flat",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A family room with the table set out for mahjong.",
+    "yue": "一間住家，擺開咗張麻雀枱。",
+    "tl": "Sala ng pamilya na nakalatag ang mesa sa mahjong.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The tiles clack half the night. Nobody on this floor minds, much.",
+    "yue": "啲麻雀劈劈啪啪打到半夜。呢層樓冇乜人介意。",
+    "tl": "Kumakalansing ang mga piyesa hanggang hatinggabi. Halos walang nagrereklamo.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If someone is winning, you hear it through two walls.",
+    "yue": "有人食糊，隔住兩幅牆都聽到。",
+    "tl": "Kapag may nananalo, dinig kahit dalawang dingding ang pagitan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-flat-piecework",
+  "title": "The piece work flat",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A room where the family finishes small goods at the table.",
+    "yue": "一家人圍住張枱趕手作貨嘅房。",
+    "tl": "Silid kung saan tinatapos ng pamilya ang maliliit na gawa sa mesa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Paid by the piece: the more hands, the more money.",
+    "yue": "按件計錢，多一對手就多啲收入。",
+    "tl": "Bayad kada piraso: mas maraming kamay, mas malaking kita.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Children help after homework. I am very fast, when I feel like it.",
+    "yue": "做完功課就幫手。我想做嗰陣好快手。",
+    "tl": "Tumutulong ang mga bata pagkatapos ng takdang-aralin. Mabilis ako kapag gusto ko.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-flat-washer",
+  "title": "The flat with a washing machine",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A family room with a washing machine squeezed in.",
+    "yue": "一間住家，仲夾硬塞咗部洗衣機。",
+    "tl": "Sala ng pamilya na naisingit pa ang washing machine.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When it spins, the cups walk across the table.",
+    "yue": "部機一脫水，啲杯喺枱面自己行。",
+    "tl": "Kapag umiikot, naglalakad ang mga tasa sa mesa.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-flat-bath",
+  "title": "The flat with a bath",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A family room with its own washing corner.",
+    "yue": "一間住家，有自己嘅沖涼角落。",
+    "tl": "Sala ng pamilya na may sariling sulok na paliguan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Space is so tight that one corner does many jobs.",
+    "yue": "地方咁淺窄，一個角落要做好多嘢。",
+    "tl": "Napakasikip kaya maraming gamit ang iisang sulok.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "They have their own place to wash. We are all a little jealous.",
+    "yue": "佢哋有自己地方沖涼。我哋都有啲妒忌。",
+    "tl": "May sarili silang paliguan. Medyo naiinggit kami.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-stair-grille",
+  "title": "Stair gate",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "An iron grille across the foot of a stair, with a gas cylinder beside it.",
+    "yue": "樓梯口裝咗度鐵閘，旁邊放住罐石油氣。",
+    "tl": "Bakal na rehas sa paanan ng hagdan, may tangke ng gas sa tabi.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A locked gate lets the air through and keeps strangers out.",
+    "yue": "鎖住度閘，又通風又防生人。",
+    "tl": "Pinapapasok ng nakakandadong rehas ang hangin pero hindi ang estranghero.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "barber-pole",
+  "title": "Barber pole",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A turning striped pole. It means hair is cut here.",
+    "yue": "一支轉下轉下嘅花柱，即係話呢度有得剪頭髮。",
+    "tl": "Umiikot na posteng guhit-guhit. Ibig sabihin, may gupitan dito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I used to watch it until I got dizzy.",
+    "yue": "我細個睇住佢轉，睇到頭暈。",
+    "tl": "Tinititigan ko dati hanggang mahilo ako.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]

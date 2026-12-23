@@ -14,7 +14,7 @@ export function dentalWindow(g: T.Group, x: number, z: number) {
     box(g, [x + offset, 1.23, z + .04], [.042, 2.46, .063], frame)
   for (const y of [.86, 1.18, 1.51, 2.09, 2.39])
     box(g, [x + .48, y, z + .24], [1.61, .033, .39], frame) })
-  about(g, 'road-dentist-tube', () => { box(g, [x + .48, 2.25, z + .31], [1.53, .052, .085], glow('#dffff7', 2)) })
+  about(g, 'road-dentist-tube', () => { box(g, [x + .48, 2.344, z + .31], [1.53, .052, .085], glow('#dffff7', 2)) })
   const glass = new T.Mesh(new T.PlaneGeometry(1.62, 1.52),
     new T.MeshBasicMaterial({ color: '#c4e7e5', transparent: true, opacity: .14, depthWrite: false }))
   glass.rotation.y = Math.PI

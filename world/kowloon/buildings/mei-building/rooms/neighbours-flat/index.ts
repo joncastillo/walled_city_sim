@@ -26,7 +26,7 @@ export const neighboursFlat: Fitting = {
     ['boxes', 1.9, 0.25, 'n', 0, 0, 1.9],
     ['boxes', 2.86, 0.25, 'n', 0, 0, 1.9],
     ['bottles', 2.4, 0, 'n', 0, 0],
-    ['mei-ceilingfan', 1.7, 1.7, 'n', 0, 0],
+    ['mei-ceilingfan', 1.7, 1.7, 'n', 0, 0, .12],
     ['bottles', 3.0, 0, 'n', 0, 0],
   ],
 }

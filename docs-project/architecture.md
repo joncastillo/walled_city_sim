@@ -131,8 +131,9 @@ every mesh, so load time and script memory do not change. The street is batched
 per storey in these modes. The code is in `engine/load-zones.ts`.
 
 Room finishes painted in code start as a small copy in every mode. The full
-picture is painted near the player, a few milliseconds a frame. Low and the
-lighter modes go back to the small copy beyond 26 m. Captures with
+picture is painted within 10 m of the player, a few milliseconds a frame. Low and the
+lighter modes go back to the small copy beyond 26 m. The other modes finish
+the far pictures in the browser's idle time, so no frame pays for them. Captures with
 `studyCapture` and the light bakes get full pictures at once. Paint a new
 finish through `paint` in the room surfaces module so it is deferred too.
 The code is in `engine/lazy-maps.ts`.
@@ -147,6 +148,12 @@ phone profile loads and what holds it afterwards. On 2026-12-23 the page peaked
 at 1,627 MB and settled at 1,508 MB. Do not let a change raise these.
 The game frees the Building 1 model files once the building stands
 (`releaseB1Parts`), so a part must be placed while the street is built.
+
+The wet street draws the scene a second time from below. That pass leaves out
+small and distant things and whatever a wall hides (`reflectGround` in
+`engine/batch-visibility.ts`), and stops a storey above the street. On
+2026-12-23 this took the street from 9,216 draws a frame to 5,698 and an
+upstairs room from 6,646 to 2,480. Register any new mirror the same way.
 
 ## Phone recovery
 

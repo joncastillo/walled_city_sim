@@ -3,6 +3,7 @@ import * as T from 'three'
 import { registerRoom } from '../../../../engine/batch-visibility'
 import { box, rod } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
+import { flightLitter } from './litter'
 import { sinkGrout } from '../../../../materials/grout'
 import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { aged } from '../../../../materials/oxidation'
@@ -34,7 +35,7 @@ import { treadParts } from './stair-treads'
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const g = new T.Group()
   parent.add(g)
-  const concrete = wallFinish('cement', 33, '#8f8c84', .9)
+  const concrete = withRelief(wallFinish('cement', 33, '#8f8c84', .9))
   const outer = withRelief(laneFinish(wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(stack.x, stack.z, stack.z, stack.z))))
   const inside = withRelief(wallFinish('plaster', 58, '#b9b3a0', .7))
   const shopFront = laneFinish(wallFinish('plaster', 58, '#b9b3a0', .7))
@@ -155,7 +156,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
           openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
           const drawn = g.children.slice(at)
           if (pale && b1Part(g, 'clinic-door')) {
-            g.children[g.children.length - 1].position.set(door.west + .02, floor, door.south)
+            tag(g.children[g.children.length - 1], 'home-doorframe').position.set(door.west + .02, floor, door.south)
             for (const o of drawn) if (o instanceof T.Mesh) o.material = unseen
           }
         }
@@ -240,10 +241,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         else modelled(n, t, 'door', () => openLeaf(mid - toiletDoor / 2 + .025, t.north + .05, 0, 1, toiletDoor - .06, floor))
         // Mei's has its own tiles, sink and ledge, from the photograph.
         if (fitted.rooms && n === meiFloor && i === meiToilet) meiWashroom(g, floor, high)
-        else modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1))
-        modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1))
+        else about(g, 'washroom-basin', () => modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1)))
+        about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
         // Lower floors have running water, and only some keep a bucket.
-        if (n >= rationedFrom || (n + i) % 3) modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38))
+        if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38)))
         if (n === 1) for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) b1Part(g, part + i)
       }
     })
@@ -306,12 +307,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
-      // Dry leaves and crumbs on the treads.
-      const litter = wallFinish('cement', 95, '#8d7a4e', .2)
-      for (let i = 0; i < 26; i++) {
-        const s = i % 8, at = ((i * 37) % 100) / 100
-        box(g, [entry - s * stair.tread - .05 - ((i * 53) % 17) / 100, low + (s + 1) * rise + .008, inner.north + .06 + at * .84], [.018 + at * .02, .004, .01 + (i % 3) * .006], litter).rotation.y = i * 1.9
-      }
+      // Debris on the treads.
+      g.add(flightLitter(95 + n, entry, low, rise, inner.north))
       for (let i = 0; n > 1 && i < 8; i++) {
         const front = entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
         box(g, [front - stair.tread / 2 - .012, y + .035, z], [stair.tread - .025, .07, .13], render)
@@ -356,7 +353,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     if (hasB1Part('streetdoor')) {
       for (const leaf of g.children.slice(before)) leaf.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
       const door = new T.Group()
-      b1Part(door, 'streetdoor')
+      b1Part(tag(door, 'home-doorframe'), 'streetdoor')
       photoParts(door)
       door.traverse(o => { o.userData.excludeFromBake = true })
       g.add(door)
@@ -470,7 +467,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
   if (fitted.rooms) meiUpstairs(g)
-  if (fitted.rooms) about(g, 'home-walls', () => meiLamps(g))
+  if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
   // The drain stack, from the lane up past the roof where it vents.
   about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))

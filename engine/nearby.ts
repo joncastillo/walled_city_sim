@@ -75,7 +75,14 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
     eye.y += 1.2
     refresh()
   }
+  let found: ReturnType<typeof look> = [], looked = -Infinity
+  // Sight lines test every triangle of a person in the way, so look ten times a second, not every frame.
   function around() {
+    if (performance.now() - looked < 100) return found
+    looked = performance.now()
+    return found = look()
+  }
+  function look() {
     prepare()
     const candidates = new Map<string, {point: T.Vector3, distance: number}>()
     for (const {mesh, local, key} of anchors) {

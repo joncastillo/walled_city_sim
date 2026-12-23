@@ -3,6 +3,7 @@ import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { depressions, rainOnConcrete, rainFilm } from './pools'
 import { concreteFloor } from './concrete'
+import { reflectGround } from '../engine/batch-visibility'
 
 // Poured floor worn into shallow pits and slow dips, as in the alley photographs (study-0, moma96).
 // Only ever lowers the surface, so the reflection film above stays clear of it.
@@ -65,6 +66,7 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   mirror.layers.set(1)
   mirror.position.set(0, 0.003, floor.position.z)
   mirror.name='pavement-reflection'
+  reflectGround(mirror as typeof mirror & { camera: T.Camera })
   scene.add(mirror)
   return floor
 }
@@ -109,7 +111,10 @@ export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number,
     )
   const reflect = mirror.onBeforeRender
   mirror.onBeforeRender = function (...args) {
-    reflect.apply(this, args)
+    // The view being drawn has just placed every object. Do not walk the whole scene a second time.
+    const scene = args[1] as T.Scene, placing = scene.matrixWorldAutoUpdate
+    scene.matrixWorldAutoUpdate = false
+    try { reflect.apply(this, args) } finally { scene.matrixWorldAutoUpdate = placing }
     this.userData.reflectedCamera = args[2].uuid
     this.userData.reflectedAt = args[0].info.render.frame
   }

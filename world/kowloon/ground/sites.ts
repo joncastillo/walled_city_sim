@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { tag } from '../../../engine/tag'
-import { applyClinicLight, building, loadClinicLight, loadMeiFloors } from '../buildings/mei-building'
+import { building, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-building'
+import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
 import { kwongWing } from '../buildings/kwong-wing'
-import { salonShop } from '../shops/barber'
+import { loadBarberProps, salonShop } from '../shops/barber'
 import { stand } from '../interiors/furnishing'
 import { applyMeiLight, loadMeiLight } from '../mei-light'
 import { meterBank } from './kwong-ming/electrical'
@@ -14,14 +15,14 @@ export const sites = defineSites([
   { ...kwongWing, id: 'kwong-wing', lotId: '3-1', phase: 'standing' },
   {
     ...building, id: 'meis-building', lotId: '3A-4A', phase: 'cleared',
-    load: [loadMeiFloors, loadMeiLight, loadClinicLight],
+    load: [loadMeiFloors, loadMeiLight, () => loadAreaLight(litRooms(building.shop), litFiles()), loadBarberProps],
     build(shell, scene, low) {
       const root = building.build(shell, scene)
-      salonShop(scene, low, building.shop)
+      const salon = salonShop(scene, low, building.shop)
       for (const { y, items } of building.floors()) stand(root, y, items)
       applyMeiLight(root)
       // After the furniture stands, so it is lit and shaded with the room.
-      applyClinicLight(root)
+      applyAreaLight(litRooms(building.shop), root, salon)
       // The meter bank, one meter for each of the building's units.
       const meters = new T.Group()
       meterBank(meters, building.units)

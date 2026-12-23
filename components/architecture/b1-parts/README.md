@@ -37,16 +37,17 @@ acu-maps.py and acu-stock-maps.py first for their maps. acu-stock.py takes a Hun
 
 A script asks for it with common.export(name, soft, textured=True). Plain-coloured materials are then marked
 'library' and get UVs in metres with u along each piece; dress() in materials.ts picks the surface from the
-material's name and shares one set of maps between all parts. Wood is left alone (names with wood, oil or frame):
-its own picture or the runtime grain beat the library scan when compared blind. Name the rest for what they are:
-rust, steel, brass, leather, linen, cotton, towel, paper. Anything else is brushed gloss paint. Painted timber
+material's name and shares one set of maps between all parts. Wood is named wood, oil or frame:
+textured timber keeps its own picture and plain timber takes the scan. Steel and tin keep the runtime grain, which
+was preferred when compared blind. Name the rest for what they are:
+rust, brass, leather, linen, cotton, towel, paper. Anything else is brushed gloss paint. Painted timber
 is named joinery (or room-paint); its grain runs along each piece. No map is shown raw: each
 modulates the model's own colour, and grime, damp and chips are placed by world position, so copies differ.
 soft bevels edges and needs no change to the scripts beyond the argument. Cloth and other surfaces without a
 named finish still get the runtime grain of materials/grain.ts.
 
 Maps: joinery grain (https://polyhaven.com/a/wood_table_001), leather relief (https://polyhaven.com/a/brown_leather)
-and rust (https://polyhaven.com/a/rusty_metal_02) are CC0 from Poly Haven. Steel, brass, cloth, paper and
+and rust (https://polyhaven.com/a/rusty_metal_02) are CC0 from Poly Haven. Brass, cloth, paper and
 paint are made in code.
 
 ## Wall and joinery relief

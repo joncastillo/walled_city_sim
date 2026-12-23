@@ -8,9 +8,9 @@ export const meisHome: Fitting = {
   items: [
     ['mei-bunk', 0.4, 4.1, 'w', 0.76, 1.8],
     ['mei-bed', 0.44, 2.1, 'w', 0.86, 1.78],
-    // A chest of drawers stands at the back with a clock over it. The family's one television is on the fridge.
+    // A chest of drawers stands at the back the clock hung high on the north wall,. The family's one television is on the fridge.
     ['drawers', 0.22, 0.6, 'w', 0.44, 0.6],
-    ['wallclock', 0, 0.85, 'w', 0, 0],
+    ['wallclock', 2.8, 0, 'n', 0, 0, .3],
     ['highshelf', 0, 0.85, 'w', 0, 0],
     // The north wall keeps its doorway to the corner behind the stair, 0.7 to 1.55 along.
     // The phone cabinet stands in the corner against its east wall, under the posters, clear of the open door.
@@ -32,14 +32,14 @@ export const meisHome: Fitting = {
     ['mei-shade', 1.45, 5.07, 's', 0, 0],
     ['mei-cage', 1.6, 5.23, 's', 0, 0],
     ['mei-fan', 3.3, 1.4, 'e', 0, 0],
-    ['mei-ceilingfan', 1.7, 2.5, 'n', 0, 0],
+    ['mei-ceilingfan', 1.7, 2.5, 'n', 0, 0, .12],
     ['mei-calendar', 0, 1.3, 'w', 0, 0],
     ['mei-bags', 3.3, 0.02, 'e', 0, 0],
     ['mei-umbrella', 3.22, 0.18, 'e', 0, 0],
     ['mei-shopping', 3.3, 1.9, 'e', 0, 0, .16],
     ['mei-bedcurtain', 0.9, 4.45, 'w', 0, 0],
     ['studydesk', 1.25, 4.86, 's', 0.66, 0.42],
-    ['cage', 1.8, 1.2, 'n', 0, 0],
+    ['cage', 1.8, 1.2, 'n', 0, 0, .317],
     ['mei-washing', 1, 1.45, 'n', 0, 0],
     ['mei-washing', 1, 3.55, 'n', 0, 0],
     ['wallclothes', 0, 3.4, 'w', 0, 0],
