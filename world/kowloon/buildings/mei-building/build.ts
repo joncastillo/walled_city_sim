@@ -1,3 +1,4 @@
+import { washDress } from './washroom-dress'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
 import { registerRoom } from '../../../../engine/batch-visibility'
@@ -266,6 +267,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38)))
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
+        // The floors above the modelled three get their tiles and fittings here.
+        if (n > 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) washDress(g, t, floor, n * 2 + i)
       }
     })
   }
