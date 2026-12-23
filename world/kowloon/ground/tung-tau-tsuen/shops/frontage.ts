@@ -64,6 +64,7 @@ export function frontage(g: T.Group) {
   const cement = wallFinish('cement', 61, '#a19b8c')
   const shutter = worn('shutter', 35)
   const metal = aged('#5e5849')
+  const renders = wallColors.map((tint, i) => wallFinish(i % 2 ? 'cement' : 'exterior', 80 + i * 7, tint))
   const sign = frontageSigns(g)
   const r = random(212)
   const low = tier === 'low'
@@ -104,7 +105,9 @@ export function frontage(g: T.Group) {
       for (let level = 0; level < storeys; level++) {
         const y = beam + level * 2.72
         const z = face + (level > 2 ? 0.24 : 0) + 0.06 - (i === 2 || i === 3 ? .34 : 0)
-        about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : wallColors[(i + (level > 7 ? 2 : 0)) % 5]) })
+        about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : renders[(i + (level > 7 ? 2 : 0)) % 5])
+          box(g, [x, y + .04, z - .03], [bayWidth - .03, .12, .06], cement)
+          box(g, [x, y - .032, z - .016], [bayWidth - .05, .024, .034], '#2c2a25') })
         cells.push({ x, y, z, bay: i, level })
       }
       const roof = roofTop(i)
