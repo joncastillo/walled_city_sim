@@ -145,3 +145,4 @@ No database login: every line below still needs its score, note and image record
 | road-passage-upper-walls | 77.0% | Flat pale floor-slab strips replaced with stained, damp, broken concrete edges |
 | road-passage-walls | 76.0% | Blocky salt squares on the damp line replaced with soft blooms and round grains at twice the resolution |
 | road-passage-windows | 74.0% | Square blocks of dirt replaced with round grime at twice the resolution; the broken-light patch now reads as taped cardboard |
+| road-pavement | 74.0% | No change: flagstones with joints, gum, spills and covers; reads pale and even in full day |
