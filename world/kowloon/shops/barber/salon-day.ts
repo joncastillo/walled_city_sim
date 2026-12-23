@@ -920,7 +920,45 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       const axis = broomNow.top.clone().sub(broomNow.foot).normalize()
       sweeping.quaternion.setFromUnitVectors(stowedAxis, axis).multiply(stowedTurn)
     }
+    strew(now)
     return { beat: beat.name, index: i, t, walking: !!clip, toolR, toolL, pose }
+  }
+
+  // Snipped hair: it gathers on the floor behind the chair as he trims, the broom drives it along stroke by stroke,
+  // and the little heap is gone by the time he is back at her head.
+  const HAIRS = 130
+  const cuttings = new T.InstancedMesh(new T.TorusGeometry(.019, .0042, 3, 5, Math.PI * .9).rotateX(Math.PI / 2),
+    new T.MeshStandardMaterial({ color: '#17110d', roughness: .8 }), HAIRS)
+  cuttings.name = 'salon-cuttings'
+  cuttings.frustumCulled = false
+  const trimming = beats.findIndex(beat => beat.name === 'trim the nape'), sweepBeat = beats.findIndex(beat => beat.name === 'sweep')
+  const floor = new T.Object3D()
+  const spot = stance('sweep')
+  floor.position.copy(at(spot.a, 0, spot.b))
+  floor.rotation.y = spot.yaw
+  floor.scale.copy(model.scale)
+  floor.updateMatrix()
+  const tuft = new T.Object3D(), noise = (i: number) => Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1
+  function strew(now: number) {
+    const since = now - starts[sweepBeat]
+    const s = since > 0 ? swept(Math.min(since, SWEEP)) : 0, { n, u } = strokeAt(s)
+    for (let i = 0; i < HAIRS; i++) {
+      // Which stroke takes this one, and where it lay.
+      const mine = i % 3, from = v(-.36 + .76 * noise(i + 3), .006, -.56 - .22 * noise(7 * i + 1))
+      const push = n > mine ? 1 : n < mine ? 0 : ease(Math.min(u, .62) / .62)
+      const taken = ease((push - (.5 - from.x) + .04) / .08)
+      const ahead = .5 - push - .035 - .07 * noise(5 * i + 2)
+      from.z = T.MathUtils.lerp(from.z, [-.68, -.58, -.74, -.62][mine] - .03 + .06 * noise(3 * i), taken * push)
+      from.x = Math.min(from.x, T.MathUtils.lerp(from.x, ahead, taken))
+      from.y += .02 * noise(11 * i) * taken
+      const fallen = ease((now - starts[trimming] - 10 * noise(9 * i)) / .3), gone = ease((since - SWEEP - 3 - 5 * noise(13 * i)) / .3)
+      tuft.position.copy(from.applyMatrix4(floor.matrix))
+      tuft.rotation.set(0, i * 2.4 + 2 * taken * push, 0)
+      tuft.scale.setScalar((.6 + .8 * noise(17 * i)) * fallen * (1 - gone))
+      tuft.updateMatrix()
+      cuttings.setMatrixAt(i, tuft.matrix)
+    }
+    cuttings.instanceMatrix.needsUpdate = true
   }
 
   // Hands stay outside the customer's head: a path between two places would otherwise cut through it.
@@ -1272,7 +1310,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   return {
-    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh], person: self, update, seek, face: perform, little, beats, starts, duration: loop,
+    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, cuttings], person: self, update, seek, face: perform, little, beats, starts, duration: loop,
     held, targets: { tray, tea: teaAt, spray: sprayAt, comb: combAt, stowedGrip },
     attend(on: boolean) { attending = on },
     get broom() { return broomNow },
