@@ -1,3 +1,4 @@
+import { reflectBathroom } from './basin-mirror'
 import { towel } from './towel'
 import railMap from './rail-metal.webp'
 import * as T from 'three'
@@ -37,7 +38,7 @@ export function towelRail(g: T.Group, x: number, y: number, z: number, bay: numb
 }
 
 // A hazy silver backing with black spots where water has crept under the edges.
-let silver: T.Material
+let silver: T.MeshPhongMaterial
 function oldGlass() {
   if (silver) return silver
   const map = canvasMap(256, 320, c => {
@@ -47,11 +48,27 @@ function oldGlass() {
       wash.addColorStop(i / 5, color)
     c.fillStyle = wash
     c.fillRect(0, 0, 256, 320)
-    for (let i = 0; i < 1900; i++) {
-      const x = r() * 256, y = r() * 320
-      const edge = Math.min(x, 256 - x, y, 320 - y)
-      c.fillStyle = edge < 2 + r() ** 5 * 24 ? '#3b2515aa' : '#f8f3dc29'
-      c.fillRect(x, y, 1 + r() * 2, r() ** 5 * 10 + 1)
+    // Silver backing lifts in small clusters at wet edges, especially below.
+    for (let i = 0; i < 90; i++) {
+      const along = r(), inset = r() ** 3
+      const x = i < 40 ? (i % 2 ? inset * 8 : 256 - inset * 6) : along * 256
+      const y = i < 40 ? along * 320 : i < 52 ? inset * 4 : 320 - inset * 14
+      const size = .6 + 4 * r() ** 2
+      for (let j = 0; j < 16; j++) {
+        c.fillStyle = j % 3 ? '#30211cdc' : '#916d49a1'
+        c.beginPath()
+        c.arc(x + (r() - .5) * size * 2, y + (r() - .5) * size, .2 + r(), 0, 2 * Math.PI)
+        c.fill()
+      }
+    }
+    for (let i = 0; i < 870; i++) {
+      const x = r() * 256, y = 320 * (1 - r() ** 2)
+      const a = r() * Math.PI * 2
+      c.strokeStyle = '#fff9e766'
+      c.lineWidth = .35 + r() * .6
+      c.beginPath()
+      c.arc(x, y, .4 + r() ** 4 * 2, a, a + 2 + r() * 4)
+      c.stroke()
     }
   })
   return silver = new T.MeshPhongMaterial({ map, shininess: 18, specular: '#a5a69a' })
@@ -66,6 +83,7 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
   mirror.position.set(wall - .0325, mid, z)
   mirror.name = 'Foxed glass'
   g.add(mirror)
+  reflectBathroom(g, mirror, mirror.material.map!)
   for (const dy of [-.21, .21]) for (const dz of [-.12, .12])
     soft(g, 'Glass clip', [wall - .035, mid + dy, z + dz], [.006, .034, .019], .002, metal('#988e7c'))
   const cx = wall - .062, cz = z - .16, base = y + 1.254
