@@ -9,7 +9,7 @@ import plan from './washer-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 // Half way through the rinse the cloth is squeezed out under the tap, then let open again. held: seconds in place.
-const squeezed = (held: number) => ease((held - 1.3) / .4) * ease((3.1 - held) / .4)
+const squeezed = (held: number) => ease((held - 1) / .9) * ease((3.5 - held) / .9)
 
 // A wet garment hanging between two points, twisted as it is wrung.
 function garment() {
