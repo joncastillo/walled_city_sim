@@ -1065,7 +1065,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const wound = make.curler()
   {
     const az = 1.3, el = .8, n = v(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az))
-    wound.position.set(chin.position.x + n.x * .112, chin.position.y + .15 + n.y * .122, chin.position.z + .005 + n.z * .114)
+    wound.position.set(chin.position.x + n.x * .09, chin.position.y + .15 + n.y * .102, chin.position.z + .005 + n.z * .092)
     wound.quaternion.setFromUnitVectors(v(1, 0, 0), v(-Math.cos(az), 0, Math.sin(az)))
     neck.add(wound)
   }
