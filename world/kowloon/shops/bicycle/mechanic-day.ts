@@ -82,7 +82,8 @@ export function cycleDay(room: T.Group) {
   key(1.3, stay(), top(.18))
   key(1.55, stay(), top(-.24))
   key(1.85, stay(), g(own(-.24, 1.08, -.36), [-.9, -.2, -.4], [0, -1, 0], .15))
-  key(2.3, stay(), g(own(.2, .9, -.24), [-.2, -.4, -1], [-1, 0, 0], .3))
+  // The hand drops to his thigh while he watches it run.
+  key(2.35, stay(), g(own(.18, .72, -.18), [-.2, -1, -.4], [-.3, 0, -1], .7))
   // Hand on knee, ear to the wheel.
   const knee = g(own(.17, .62, -.2), [0, -.8, -.6], [-.3, -.5, -.8], .4)
   // Listening, the hand is braced lower, on the knee he has bent.
