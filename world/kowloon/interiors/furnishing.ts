@@ -1,5 +1,6 @@
 import { conditionFor } from '../condition'
 import { narrated } from './narrated'
+import { hangPiece } from '../../../components/household/clothesline/pieces'
 import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
 import * as T from 'three'
@@ -180,5 +181,6 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
     piece.position.set(x, y + up, z)
     piece.rotation.y = turn[wall]
     parent.add(piece)
+    hangPiece(piece, kind)
   }
 }

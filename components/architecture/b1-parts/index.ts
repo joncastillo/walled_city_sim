@@ -6,6 +6,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { asWater, type Vessel } from '../../../materials/water'
 import { dress, texturise } from './materials'
+import { hangPiece } from '../../household/clothesline/pieces'
 
 const urls = import.meta.glob('./*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const parts = new Map<string, T.Object3D>()
@@ -71,6 +72,10 @@ export const hasB1Part = (name: string) => parts.has(name)
 export function b1Part(group: T.Object3D, name: string) {
   const part = parts.get(name)
   if (!part && released) console.warn('Building 1 part asked for after release: ' + name)
-  if (part) group.add(part.clone())
+  if (part) {
+    const copy = part.clone()
+    group.add(copy)
+    hangPiece(copy, name)
+  }
   return !!part
 }

@@ -136,6 +136,7 @@ def main():
     parser.add_argument('rooms', type=Path)
     parser.add_argument('--checker', required=True)
     parser.add_argument('--write', action='store_true')
+    parser.add_argument('--method', help='how this pass checked, instead of the standard wording')
     parser.add_argument('--unseen', type=Path, help='JSON list of keys no close view shows; given, the rest are recorded as seen close up')
     args = parser.parse_args()
     rooms = json.loads(args.rooms.read_text())
@@ -166,7 +167,7 @@ def main():
            'map_version,verdict,method,checker,revision,box)', [(
                args.scene, o['key'], versions['object', o['key']], o['room'], versions['room', o['room']],
                o['building'], versions['building', o['building']], versions['map', args.scene], 'correct',
-               CLOSE_METHOD if unseen is not None else ROOM_METHOD if o['room'] in homes else OPEN_METHOD,
+               args.method or CLOSE_METHOD if unseen is not None else args.method or ROOM_METHOD if o['room'] in homes else OPEN_METHOD,
                args.checker, revision, json.dumps([round(v, 2) for v in o['box']]))
                for o in found if unseen is None or o['key'] not in unseen], 'ignore' if unseen is None else 'replace')
     count = service.query(f"select count(*) from placement_checks where scene='{args.scene}' "

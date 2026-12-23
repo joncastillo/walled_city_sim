@@ -4,6 +4,7 @@ import { carcass } from '../../../../components/props/pork'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { hire } from '../../../../components/characters/laborer'
+import { cleaver, fireMouth, gasCylinder, meatCut, roastDuck, waterDrum } from '../../../../components/props/workshop-goods'
 
 // The deep end of Kam Kee: a brick range with big pots, roast pork on a rail, a steel prep table and two workers.
 export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number, back: number, staff = true) {
@@ -22,7 +23,9 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
     lid.position.set(x + px + (i === 2 ? .12 : 0), .925 + .47, range + (i === 2 ? .1 : 0))
     lid.rotation.z = i === 2 ? .35 : 0
     g.add(lid)
-    box(g, [x + px, .35, range - .46], [.3, .22, .02], new T.MeshBasicMaterial({ color: new T.Color('#ff8a3a').multiplyScalar(2.2) }))
+    const mouth = fireMouth(.3, .22)
+    mouth.position.set(x + px, .35, range - .455)
+    g.add(mouth)
   }
   said('shop-range')
   // Hood and flue over the range.
@@ -50,25 +53,35 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   const table: [number, number] = [x - .5, face + 5.15]
   box(g, [table[0], .72, table[1]], [.75, .06, 1.35], steel)
   for (const sx of [-.3, .3]) for (const sz of [-.6, .6]) rod(g, [table[0] + sx, 0, table[1] + sz], [table[0] + sx, .69, table[1] + sz], .03, steel, 8)
-  for (const [i, c] of ['#c27d70', '#b86a5d', '#d7a08f', '#a95a4d', '#c88a76'].entries())
-    box(g, [table[0] - .1 + (i % 2) * .22, .79, table[1] - .5 + i * .22], [.2 + i % 2 * .05, .07, .15], c).rotation.y = i * 1.3
-  box(g, [table[0] + .15, .76, table[1] + .2], [.16, .008, .05], steel).rotation.y = .6
-  rod(g, [x - 1.05, 0, face + 5.1], [x - 1.05, .38, face + 5.1], .22, '#2f4f78', 20)
+  for (let i = 0; i < 5; i++) {
+    const cut = meatCut(.24 + i % 2 * .05, .11, .055, i % 3 === 2 ? 'belly' : 'raw', 90 + i)
+    cut.position.set(table[0] - .1 + (i % 2) * .22, .75, table[1] - .5 + i * .22)
+    cut.rotation.y = i * 1.3
+    g.add(cut)
+  }
+  const knife = cleaver()
+  knife.position.set(table[0] + .12, .75, table[1] + .5)
+  knife.rotation.y = 2.4
+  g.add(knife)
+  const pail = waterDrum(.22, .38)
+  pail.position.set(x - 1.05, 0, face + 5.1)
+  g.add(pail)
   said('shop-prep-table')
   // After Girard's barbecued meat factory: black drum ovens, gas cylinders, hanging buckets and ducks.
   const black = aged('#1d1d1b')
   for (const dx of [.8, 1.25]) rod(g, [x + dx, 0, back - .5], [x + dx, 1.75, back - .5], .34, black, 22)
   said('shop-drum-oven')
-  for (const [i, dz] of [-.2, .05, .3].entries()) {
-    rod(g, [x - 1.3, 0, back - 1.2 + dz], [x - 1.3, .6 + i * .02, back - 1.2 + dz], .15, '#8a8f92', 16)
-    rod(g, [x - 1.3, .6, back - 1.2 + dz], [x - 1.3, .66, back - 1.2 + dz], .05, '#4a463e', 8)
+  for (const [i, dz] of [-.2, .08, .36].entries()) {
+    const bottle = gasCylinder(.135, .72 + i * .02)
+    bottle.position.set(x - 1.3, 0, back - 1.2 + dz)
+    bottle.rotation.y = i * 1.7
+    g.add(bottle)
   }
   said('shop-gas-cylinders')
   for (const dz of [.9, 1.3, 1.7]) {
-    const duck = carcass('hanging', 'roast')
-    duck.position.set(x - 1.38, 2.02, face + 2.6 + dz)
-    duck.rotation.y = Math.PI / 2
-    duck.scale.setScalar(.46)
+    const duck = roastDuck(Math.round(dz * 10))
+    duck.position.set(x - 1.38, 2.08, face + 2.6 + dz)
+    duck.rotation.y = Math.PI / 2 + (dz - 1.3) * .8
     g.add(duck)
   }
   rod(g, [x - 1.4, 2.12, face + 3.3], [x - 1.4, 2.12, face + 4.7], .015, steel, 6)

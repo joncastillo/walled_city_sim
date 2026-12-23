@@ -107,7 +107,8 @@ async function photo(request, env, who, now) {
   if (text.length < 20) fail(400, 'Describe what the photo shows in at least 20 characters')
   if (!source) fail(400, 'Say where the photo came from and who took it')
   // A private photo guides the work but is never shown or served to the public.
-  return pending(env, who, now, 'photo', { text, source, place: clean(form.get('place'), 120), image: await keep(env, form.get('image')), private: form.get('private') ? 1 : 0 })
+  // With anonymize, the upload itself is never served either, because it shows the faces. The owner publishes a copy with the faces hidden.
+  return pending(env, who, now, 'photo', { text, source, place: clean(form.get('place'), 120), image: await keep(env, form.get('image')), private: form.get('private') ? 1 : 0, anonymize: form.get('anonymize') ? 1 : 0 })
 }
 
 async function note(request, env, who, now) {
@@ -139,7 +140,7 @@ async function account(env, who, now) {
 async function mine(env, who, now) {
   const [days, work] = await Promise.all([
     env.DB.prepare("select substr(at,1,10) day, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day order by day desc limit 1000").bind(who.id).all(),
-    env.DB.prepare('select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.image,x.previous,x.current,x.completed,x.private,t.title from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit 100').bind(who.id).all(),
+    env.DB.prepare('select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.image,x.previous,x.current,x.completed,x.private,x.anonymize,t.title from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit 100').bind(who.id).all(),
   ])
   const sum = start => days.results.filter(row => row.day.startsWith(start)).reduce((all, row) => {
     for (const name in all) all[name] += row[name]
@@ -310,7 +311,7 @@ async function board(url, env, now) {
   return json({ period, by, rows: results }, 200, 'public, max-age=60')
 }
 
-const SHOWN = 'id,kind,at,model,tokens,cost,cents,text,place,category,basis,link,image,previous,current,completed,private'
+const SHOWN = 'id,kind,at,model,tokens,cost,cents,text,place,category,basis,link,image,previous,current,completed,private,anonymize'
 async function person(name, env) {
   const who = await env.DB.prepare('select id,name,look,created from contributors where name=? and blocked=0').bind(name).first()
   if (!who) fail(404, 'No contributor has that name')
@@ -319,7 +320,10 @@ async function person(name, env) {
     env.DB.prepare("select model, sum(tokens) tokens, count(*) tasks from contributions where contributor=? and kind='token' and state='accepted' group by model order by tokens desc").bind(who.id).all(),
     env.DB.prepare('select ' + SHOWN + " from contributions where contributor=? and state='accepted' order by at desc limit 30").bind(who.id).all(),
   ])
-  for (const row of work.results) if (row.private) row.image = row.text = row.place = null
+  for (const row of work.results) {
+    if (row.private) row.image = row.text = row.place = null
+    if (row.anonymize) row.image = null
+  }
   return json({ name: who.name, look: who.look, since: who.created, totals: totals.results, models: models.results, work: work.results }, 200, 'public, max-age=60')
 }
 
@@ -346,9 +350,10 @@ async function moderate(request, env) {
   return json({ done: true })
 }
 
-// Uploaded images stay private until the owner accepts them. Private photos and patches stay private for good.
+// Uploaded images stay private until the owner accepts them. Private photos, photos with faces to anonymize and patches stay private for good.
+// A file is named after its content, so the same picture sent twice shares one file. One private or anonymize mark on it closes it for every copy.
 async function fileOf(name, request, env, now) {
-  const open = await env.DB.prepare("select 1 from contributions where state='accepted' and private=0 and (image=? or current=?)").bind(name, name).first()
+  const open = await env.DB.prepare("select 1 from contributions where state='accepted' and (image=? or current=?) and not exists (select 1 from contributions where image=? and (private=1 or anonymize=1))").bind(name, name, name).first()
   // The sender may look at their own upload before it is accepted.
   const who = !open && await visitor(request, env, now)
   const sender = who && !who.blocked && await env.DB.prepare('select 1 from contributions where contributor=? and (image=? or current=?)').bind(who.id, name, name).first()

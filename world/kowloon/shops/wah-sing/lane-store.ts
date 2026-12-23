@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { wearMap } from '../../../../components/props/workshop-goods'
+import { reclaimed } from '../../../../materials/reclaimed'
 
 // Extra stock on Wah Sing's counter, after cutouts goods-1 (preserve jars) and goods-2 (cigarette cabinet), P15.
 // Room frame: the street is at -z and +x is on the viewer's left. Brands are invented.
@@ -28,7 +30,7 @@ function words(g: CanvasRenderingContext2D, text: string, x: number, y: number, 
 }
 // Printed things carry a little of their own colour, as the shop's model does, standing in for bounce light.
 const paint = (map: T.Texture, roughness = .7) => new T.MeshStandardMaterial({ map, roughness, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .08 })
-const flat = (color: string, roughness = .6, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
+const flat = (color: string, roughness = .6, metalness = 0) => new T.MeshStandardMaterial({ color, map: wearMap(), roughness, metalness })
 
 function add(to: T.Object3D, geo: T.BufferGeometry, mat: T.Material | T.Material[], x = 0, y = 0, z = 0) {
   const mesh = new T.Mesh(geo, mat)
@@ -96,7 +98,7 @@ function rack(room: T.Group) {
   })
   add(group, new T.PlaneGeometry(.414, .078).rotateY(Math.PI), paint(head, .45), 0, .665, -.05)
   wood.push(new T.BoxGeometry(.42, .09, .09).translate(0, .665, -.004))
-  merged(group, wood, flat('#4a2c1a', .55))
+  merged(group, wood, reclaimed(3))
   merged(group, packs, paint(atlas, .4))
   const pane = new T.MeshStandardMaterial({ color: '#d8e4e0', roughness: .05, transparent: true, opacity: .1, depthWrite: false })
   add(group, new T.PlaneGeometry(.39, .61).rotateY(Math.PI), pane, 0, .31, -.047)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { suspend } from './motion'
+import { suspend } from '../../../engine/cloth'
 import { box } from '../../../engine/objects'
 
 export function hangingCloth(g: T.Group, x: number, height: (x: number) => number, z: number,

@@ -115,6 +115,21 @@ test('a private photo counts but is never shown', async () => {
   assert.equal((await call('GET', 'board?period=all&by=photos')).data.rows[0].photos, 1)
 })
 
+test('a photo marked anonymize keeps its faces from the public', async () => {
+  const { call, join } = site(), token = await join('Careful_Giver')
+  await call('POST', 'photos', { token, form: fields({ description: 'Neighbours playing mahjong on the landing in 1987', source: 'My own camera', anonymize: '1', image: png }) })
+  // The same picture sent again without the mark must not open it.
+  await call('POST', 'photos', { token: await join('Second_Sender'), form: fields({ description: 'A landing in the walled city, from a friend', source: 'A copy from a friend', image: png }) })
+  const rows = (await call('GET', 'pending', { token: 'owner-key' })).data, marked = rows.find(row => row.anonymize)
+  for (const row of rows) await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })
+  // The upload shows the faces, so only its sender and the owner may read it. The description stays public.
+  assert.equal((await call('GET', 'file/' + marked.image)).status, 401)
+  assert.deepEqual([(await call('GET', 'file/' + marked.image, { token })).status, (await call('GET', 'file/' + marked.image, { token: 'owner-key' })).status], [200, 200])
+  const shown = (await call('GET', 'people/Careful_Giver')).data.work.find(row => row.anonymize)
+  assert.deepEqual([shown.image, shown.text], [null, 'Neighbours playing mahjong on the landing in 1987'])
+  assert.equal((await call('GET', 'mine', { token })).data.work.filter(row => row.anonymize).length, 1)
+})
+
 test('a note states how the writer knows the place', async () => {
   const { call, join } = site(), token = await join('Resident')
   const note = { place: 'Mei building 2F', text: 'The stair landing had a shared tap on the left wall.', source: 'Lived on 3F from 1979 to 1986' }
