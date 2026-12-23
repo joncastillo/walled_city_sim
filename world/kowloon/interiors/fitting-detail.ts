@@ -95,6 +95,15 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.16, .045, .05], skin('#55564f', .5, .5), [-.18, 2.452, 0])
     tube(g, [[-.55, 2.41, 0], [-.6, 2.46, .03], [-.58, 2.5, .02], [-.72, 2.515, 0]], .006, black)
   },
+  tvlegs(g) {
+    for (let k = 0; k < 6; k++) box(g, [.09, .006, .006], skin('#2a1c10', .5), [.17, .66 - k * .014, .352])
+    const lace = skin('#e2ded0', .95)
+    box(g, [.3, .006, .2], lace, [-.05, .893, .19])
+    for (let k = 0; k < 9; k++) add(g, new T.CircleGeometry(.018, 8, Math.PI, Math.PI), lace, [-.18 + k * .0325, .892, .355])
+    tube(g, [[.18, .66, .03], [.24, .4, .02], [.2, .02, .05], [.34, .008, .02], [.45, .008, .0]], .006, skin('#171614', .6))
+    add(g, new T.CylinderGeometry(.04, .046, .02, 14), skin('#8a2f28', .4), [.1, .902, .17])
+    ball(g, .028, skin('#c9a23b', .35, .3), [.1, .936, .17])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
