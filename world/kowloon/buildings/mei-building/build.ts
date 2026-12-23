@@ -30,6 +30,7 @@ import { meiLamps } from './lamps'
 import { floorFittings } from './fittings'
 import { dressWash } from './toilet-wear'
 import { dampWell, dressUpper } from './stair-wear'
+import { tileTheatre } from './theatre-tiles'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
@@ -498,6 +499,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
   for (const n of [2, 3]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  if (fitted.rooms) tileTheatre(g, [inside, outer])
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
