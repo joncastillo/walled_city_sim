@@ -1,6 +1,7 @@
 // The owner's feedback chat on the public progress page. Every request needs the passcode
 // (the FEEDBACK_KEY secret), so only the owner and the agent working for them can read or write.
 import { contribute } from './contribute/api.js'
+import { backup } from './backup.js'
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 
@@ -8,6 +9,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     if (url.pathname.startsWith('/api/contribute/')) return contribute(request, env)
+    if (url.pathname === '/api/backup' || url.pathname.startsWith('/api/backup/')) return backup(request, env)
     if (url.pathname !== '/api/feedback') return env.ASSETS.fetch(request)
     if (!env.FEEDBACK_KEY || request.headers.get('authorization') !== 'Bearer ' + env.FEEDBACK_KEY)
       return reply({ error: 'Wrong passcode' }, 401)
