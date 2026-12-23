@@ -25,6 +25,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  coat: ({ add, stain, box, mid, size }) => {
+    stain(mid.x + .08, mid.y - .06, box.min.z + .002, size.x * 1.4, size.y * 1.1, '#141008', true)
+    for (const x of [mid.x, box.max.x + .16]) add(new T.CylinderGeometry(.011, .011, .08, 8).rotateX(Math.PI / 2), '#6e4a30', x, box.max.y - .02, box.min.z + .04, .6)
+    const x = box.max.x + .16, y = box.max.y - .06, z = box.min.z + .085
+    add(new T.CylinderGeometry(.12, .12, .008, 24).rotateX(Math.PI / 2 - .12), '#4a4034', x, y, z - .015, .95)
+    add(new T.SphereGeometry(.07, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), '#4a4034', x, y + .004, z - .012, .95)
+    add(new T.TorusGeometry(.069, .008, 5, 24), '#1f1a15', x, y, z - .004, .9)
+  },
   ceilfan: ({ add, rod, box, mid }) => {
     add(new T.CylinderGeometry(.07, .085, .03, 18), '#6f716a', mid.x, box.max.y - .012, mid.z, .5)
     add(new T.TorusGeometry(.022, .006, 6, 14), '#3a342c', mid.x, box.max.y - .045, mid.z, .5)
