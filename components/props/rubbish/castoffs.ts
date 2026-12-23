@@ -102,6 +102,23 @@ export function mealBox(g: T.Object3D, r: Rand) {
     grain.rotation.y = r() * 6
   }
   for (const z of [.012, .03]) rod(g, [-.11, .012, z], [.12, .046, z - .03], .0028, '#8a6c40', 6)
+  // Sauce left in the corners, a few greens and the red rubber band that held it shut.
+  const sauce = finish('#5c3413', .2), green = finish('#5c6b2a', .6)
+  for (let i = 0; i < 6; i++) {
+    const blot = add(g, new T.CircleGeometry(.008 + r() * .016, 9).rotateX(-Math.PI / 2), sauce)
+    blot.position.set((r() - .5) * .15, .0088 + i * .0001, (r() - .5) * .09)
+    blot.scale.z = .5 + r() * .5
+  }
+  for (let i = 0; i < 5; i++) {
+    const leaf = add(g, new T.SphereGeometry(.009, 8, 4).scale(1.6, .25, .8), green)
+    leaf.position.set(.02 + r() * .05, .013, (r() - .5) * .07)
+    leaf.rotation.y = r() * 6
+  }
+  const band = add(g, new T.TorusGeometry(.04, .0018, 5, 28).rotateX(Math.PI / 2), finish('#9c3024', .5))
+  band.position.set(.13, .003, .07)
+  band.scale.z = .6
+  contact(g, .3, .24)
+  contact(g, .26, .2).position.z = -.13
 }
 
 let ticking: T.Material | undefined
