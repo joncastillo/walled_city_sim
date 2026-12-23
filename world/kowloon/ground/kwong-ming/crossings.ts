@@ -12,6 +12,7 @@ import { rubbishPile } from '../../../../components/props/rubbish'
 import { concreteFloor } from '../../../../materials/concrete'
 import { crossings, halfWidth, laneStart, wallDepth } from '../../survey/map'
 import { align, slope } from '../../survey/south'
+import { soffit } from './arrival-ceiling'
 import { passageTurn } from '../south/walk/passage-turn'
 import { outdoor } from '../south/walk'
 import { cycleShop } from '../../shops/bicycle'
@@ -49,6 +50,10 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       tag(box(arrival,[x,-.04,at.z],[right-straight,.08,2*halfWidth],slab.material),'lane-arrival-floor')
       tag(box(arrival,[x,3.25,at.z],[right-straight,.14,2*halfWidth],wall),'lane-arrival-ceiling')
       passageTurn(shell,slab.material,skin)
+      // The sheared group slides these along with the slab above them.
+      const bare = soffit(straight, right, at.z, halfWidth)
+      bare.traverse(o => { o.userData.doc = 'lane-arrival-ceiling' })
+      arrival.add(bare)
     }
     const wallId = south ? 'lane-arrival-wall' : 'lane-side-wall'
     for (const end of [left, right]) {
