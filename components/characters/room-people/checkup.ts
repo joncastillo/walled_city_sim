@@ -102,8 +102,8 @@ function doctor() {
           // Two or three strokes over the crown, then away.
           const here = ease(t / now.travel) * ease((now.travel + 1.9 - t) / .6)
           const stroke = Math.sin(Math.max(0, held) * 7.5)
-          on(right, kid.head, 0, .19, -.02 + .035 * stroke, here, [.005, .004 + .012 * Math.abs(stroke), .02])
-          wrist = -.8 * here
+          on(right, kid.head, 0, .165, -.01 + .035 * stroke, here, [.005, -.006 + .008 * Math.abs(stroke), .02])
+          wrist = -1.05 * here
         }
       }
       if (now.beat === 'write') {
