@@ -7,7 +7,7 @@ import { fallenWires } from '../../../../components/electrical/fallen-wires'
 // Storm and rot damage on the west side under the cable shelves, south of Mei's lot.
 // New dressing for this lane: no photograph shows this particular fall, so all of it is inferred.
 // The east side of the lane stays clear for walking.
-export const sheetAt = { x: -1.082, z: 5.76 }
+export const sheetAt = { x: -1.082, z: 5.42 }
 
 export function fallenServices(g: Group) {
   // The heap spills out of the recess beside the wall pier.

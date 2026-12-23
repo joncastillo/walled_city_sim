@@ -2,13 +2,29 @@ import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
 import { carton } from '../../../../components/props/carton'
 import { slatCrate } from '../../../../components/props/slat-crate'
-import { box, paint, random, rod } from '../../../../engine/objects'
+import { box, paint, random, rod, wire } from '../../../../engine/objects'
 import { bag, rubbishPile } from '../../../../components/props/rubbish'
 import { bambooPole } from '../../../../components/props/bamboo-pole'
 import { oilDrum } from '../../../../components/props/oil-drum'
 import { sack } from '../../../../components/props/sack'
 import { foldGate } from './fold-gate'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { weather } from '../../../../materials/weathering'
 import { crossings, halfWidth } from '../../survey/map'
+
+// White enamel knocked through to black iron, rust weeping from each chip.
+function enamel() {
+  return canvasMap(512, 128, c => {
+    const r = random(43)
+    c.fillStyle = '#c9c4b0'; c.fillRect(0, 0, 512, 128)
+    c.fillStyle = '#2f4a73'; c.fillRect(0, 26, 512, 5)
+    for (let i = 0; i < 38; i++) {
+      const x = r() * 512, y = i % 2 ? r() * 22 : r() * 66, R = 2 + r() * r() * 9
+      for (const [tone, k] of [['rgba(138,74,30,.75)', 1.6], ['#1d1916', 1]] as const) { c.fillStyle = tone; c.beginPath(); c.ellipse(x, y, R * k, R * k * .6, r(), 0, 7); c.fill() }
+    }
+    for (let i = 0; i < 700; i++) { c.fillStyle = 'rgba(80,62,40,' + r() * .4 + ')'; c.fillRect(r() * 512, r() * 128, 1 + r() * 3, 1 + r() * 8) }
+  })
+}
 
 // An open wicker basket, stood or tipped on the heap.
 function cane(g: T.Group, at: [number, number, number], radius: number, height: number) {
@@ -25,9 +41,71 @@ function cane(g: T.Group, at: [number, number, number], radius: number, height: 
     hoop.position.y = height * k / 5
     made.add(hoop)
   }
-  const floor = new T.Mesh(new T.CircleGeometry(radius * .72, 24).rotateX(Math.PI / 2), paint('#6f5228'))
-  made.add(floor)
+  made.add(new T.Mesh(new T.CircleGeometry(radius * .72, 24).rotateX(Math.PI / 2), paint('#6f5228')))
   return made
+}
+
+// The part of the tip seen through the gap beside Kwong Wing's wall. It banks up against the crates.
+function spill(into: T.Group) {
+  const g = new T.Group()
+  into.add(g)
+  for (const [kind, tint, at, size, turn] of [
+    ['bag-0', '#262528', [-1.67, .1, -18.93], [1.1, 1.3, .9], .4], ['bag-1', '#3f5a80', [-1.66, .09, -18.6], [1, 1.2, .9], 4.1],
+    ['bag-2', '#2b2a2c', [-1.7, .34, -18.76], [1, 1, .9], 1.7], ['bag-0', '#8a3326', [-1.45, .06, -18.98], [.75, .75, .7], 2.2],
+    ['bag-2', '#d9d3cb', [-1.5, .05, -18.73], [.65, .55, .65], 5.1], ['bag-1', '#6f7d5a', [-1.6, .3, -18.97], [.7, .75, .65], 3],
+  ] as const) {
+    const full = bag(g, kind, tint)
+    full.position.set(at[0], at[1], at[2]); full.scale.set(size[0], size[1], size[2]); full.rotation.set(.12, turn, -.1)
+    // A tied neck with two loose ears of film.
+    const top = at[1] + .09 * size[1]
+    for (const lean of [-1, 1]) wire(g, [[at[0] + .03, top - .02, at[2]], [at[0] + .04, top + .04, at[2] + lean * .008], [at[0] + .055, top + .065, at[2] + lean * .045]], .009, tint)
+  }
+  // Tipped on its side against the bags.
+  cane(g, [-1.36, .12, -18.56], .12, .19).rotation.set(.2, .5, -1.45)
+  // A broken chair back jammed upright in the bags.
+  const chair = new T.Group(); chair.position.set(-1.65, .29, -18.62); chair.rotation.set(-.22, -.18, .12); g.add(chair)
+  for (const z of [-.13, .13]) rod(chair, [0, -.2, z], [0, .42, z], .017, '#6b3f22', 10)
+  for (const [y, far] of [[.4, .15], [.3, .14]]) rod(chair, [0, y, -far], [0, y, far], .016, '#7a4a2a', 10)
+  for (const z of [-.06, 0, .06]) box(chair, [0, .2, z], [.008, .2, .026], '#7a4a2a')
+  rod(chair, [0, .08, -.13], [0, .1, .13], .014, '#5a341c', 8)
+  // A chipped enamel basin upturned on the top bag, its blue rim outward.
+  const basin = new T.Group(); basin.position.set(-1.6, .36, -18.88); basin.rotation.set(.5, 0, -.95); g.add(basin)
+  const shell = new T.Mesh(new T.LatheGeometry([[0, .09], [.075, .086], [.095, .07], [.12, .006], [.135, 0]].map(([x, y]) => new T.Vector2(x, y)), 32),
+    new T.MeshStandardMaterial({ map: enamel(), roughness: .28, side: T.DoubleSide }))
+  basin.add(shell)
+  const rim = new T.Mesh(new T.TorusGeometry(.135, .008, 8, 36).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#2f4a73', roughness: .3 }))
+  basin.add(rim)
+  // Old newspapers tied with red string.
+  const stack = new T.Group(); stack.position.set(-1.33, 0, -18.87); stack.rotation.y = .5; g.add(stack)
+  const r = random(41)
+  for (let i = 0; i < 9; i++) box(stack, [(r() - .5) * .012, .007 + i * .013, (r() - .5) * .012], [.2, .011, .15], i % 3 ? '#a2957a' : '#857a62').rotation.y = (r() - .5) * .12
+  for (const x of [-.05, .05]) box(stack, [x, .122, 0], [.005, .004, .158], '#8c2f22')
+  box(stack, [0, .122, 0], [.212, .004, .005], '#8c2f22')
+  const front = new T.Mesh(new T.PlaneGeometry(.196, .146).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(256, 192, c => {
+    c.fillStyle = '#a89c80'; c.fillRect(0, 0, 256, 192)
+    c.fillStyle = '#231e16'; c.font = 'bold 34px "KaiTi", "Noto Serif CJK TC", serif'; c.fillText('\u6771\u65b9\u65e5\u5831', 62, 36); c.fillRect(8, 44, 240, 3)
+    c.fillRect(12, 56, 150, 14)
+    for (let x = 12; x < 244; x += 40) for (let y = x < 100 ? 118 : 80; y < 184; y += 6) c.fillRect(x, y, 30 + r() * 5, 2)
+    c.fillStyle = '#4c463a'; c.fillRect(14, 76, 70, 36)
+  }) }))
+  front.position.y = .1205; stack.add(front)
+  for (const [x, z, a, tone] of [[-1.24, -18.7, .5, '#6e2a1e'], [-1.22, -18.98, 2.4, '#7c7a6c'], [-1.32, -19.04, 1.1, '#2c4436']] as const) {
+    const d: [number, number] = [Math.cos(a) * .055, Math.sin(a) * .055]
+    rod(g, [x - d[0], .034, z - d[1]], [x + d[0], .034, z + d[1]], .033, tone, 14)
+    for (const s of [-1, 1]) rod(g, [x + s * d[0], .034, z + s * d[1]], [x + s * d[0] * 1.14, .034, z + s * d[1] * 1.14], .03, '#62584a', 14)
+  }
+  for (const [x, z, w, h, turn] of [[-1.22, -18.82, .24, .18, .4], [-1.34, -18.69, .18, .28, -.7]] as const) box(g, [x, .012, z], [w, .01, h], '#9a7d55').rotation.y = turn
+  // Two lengths of bamboo leaning in the corner.
+  for (const [foot, head, z] of [[-1.52, -1.74, -19.06], [-1.4, -1.66, -19.035]]) {
+    rod(g, [foot, .02, z], [head, 1.25, z - .02], .018, '#9b8350', 10)
+    for (const t of [.3, .62, .9]) {
+      const at = (k: number): [number, number, number] => [foot + (head - foot) * k, .02 + 1.23 * k, z - .02 * k]
+      rod(g, at(t), at(t + .016), .022, '#6d5a30', 10)
+    }
+  }
+  // Everything here has lain out in the drip and the dust.
+  weather(g, { grime: .75, wet: .35 })
+  tag(g, 'lane-junk-heap')
 }
 
 // What shuts the west lanes: a locked folding gate to the south and a stack of junk to the north.
@@ -43,32 +121,7 @@ export function barriers(g: T.Group) {
   const heap = rubbishPile(2 * halfWidth - .1, .75, random(77), 'household')
   heap.position.set(north.stop - .78, 0, z)
   g.add(tag(heap, 'lane-junk-heap'))
-  // Kwong Wing's wall now covers the south side of this opening, so the tall end of the stack stands to the north.
-  // The part of the tip seen past the wall: tied bags banked against the sack, a split basket, tins and card.
-  const spill = g.children.length
-  for (const [kind, tint, at, size, turn] of [
-    ['bag-0', '#262528', [-1.66, .08, -18.95], [1, 1.1, .8], .4], ['bag-2', '#8a3326', [-1.45, .05, -19.0], [.8, .75, .75], 2.2],
-    ['bag-1', '#3f5a80', [-1.86, .24, -18.98], [1.1, .9, .8], 4.1], ['bag-0', '#2b2a2c', [-1.4, .04, -18.8], [.65, .6, .7], 1.2],
-  ] as const) {
-    const full = bag(g, kind, tint)
-    full.position.set(at[0], at[1], at[2]); full.scale.set(size[0], size[1], size[2]); full.rotation.set(.12, turn, -.1)
-  }
-  // Tipped on its side against the bags.
-  const split = cane(g, [-1.3, .12, -19.02], .13, .18)
-  split.rotation.set(.2, .5, -1.45)
-  for (const [x, z, a, tone] of [[-1.3, -18.66, .5, '#8f2a20'], [-1.22, -18.93, 2.4, '#b9bcb6'], [-1.36, -19.06, 1.1, '#2f5c44']] as const) {
-    const d: [number, number] = [Math.cos(a) * .055, Math.sin(a) * .055]
-    rod(g, [x - d[0], .034, z - d[1]], [x + d[0], .034, z + d[1]], .033, tone, 14)
-    for (const s of [-1, 1]) rod(g, [x + s * d[0], .034, z + s * d[1]], [x + s * d[0] * 1.14, .034, z + s * d[1] * 1.14], .03, '#8d8f88', 14)
-  }
-  for (const [x, z, w, h, turn] of [[-1.3, -18.82, .26, .2, .4], [-1.48, -18.66, .2, .3, -.7]] as const) {
-    const card = box(g, [x, .012, z], [w, .01, h], '#9a7d55')
-    card.rotation.y = turn
-  }
-  // Two stove-wood offcuts and a length of bamboo leaning in the corner.
-  rod(g, [-1.52, .02, -19.09], [-1.7, 1.25, -19.1], .022, '#9b8350', 10)
-  for (const t of [.3, .62]) rod(g, [-1.52 - .18 * t - .002, .02 + 1.23 * t, -19.09], [-1.52 - .18 * t - .005, .04 + 1.23 * t, -19.09], .026, '#6d5a30', 10)
-  for (const part of g.children.slice(spill)) tag(part, 'lane-junk-heap')
+  spill(g)
   const crates = g.children.length
   // Crates, cartons, drums and planks stacked above head height across the back of the heap.
   for (const [dz, base, w, h, turn, kind] of [

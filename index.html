@@ -147,18 +147,19 @@
       <form>
         <h2 id="feedback-title">Feedback</h2>
         <small></small>
-        <p>Tell us what is wrong here. The place and your position in the game are saved with it. You need to be signed in to send it.</p>
-        <select name="category" aria-label="Kind of feedback">
-          <option value="bug">Bug</option>
-          <option value="scene">Inaccurate scene</option>
-          <option value="dialog">Inaccurate dialog</option>
-        </select>
+        <p>Tell us what is wrong here. The place and your position in the game are saved with it. To show exactly which thing you mean, press Point at it and then click the thing. You need to be signed in to send it.</p>
+        <fieldset class="pills" aria-label="Kind of feedback">
+          <label><input type="radio" name="category" value="bug" checked /><span>Bug</span></label>
+          <label><input type="radio" name="category" value="scene" /><span>Inaccurate scene</span></label>
+          <label><input type="radio" name="category" value="dialog" /><span>Inaccurate dialog</span></label>
+        </fieldset>
+        <div class="aim"><button type="button" value="aim">Point at it</button><span></span></div>
         <textarea name="text" required minlength="20" maxlength="2000" rows="4" aria-label="What is wrong"></textarea>
-        <select name="basis" aria-label="How you know">
-          <option value="lived">I lived there</option>
-          <option value="visited">I visited</option>
-          <option value="researched">I researched it</option>
-        </select>
+        <fieldset class="pills" data-for="basis" aria-label="How you know">
+          <label><input type="radio" name="basis" value="lived" checked /><span>I lived there</span></label>
+          <label><input type="radio" name="basis" value="visited" /><span>I visited</span></label>
+          <label><input type="radio" name="basis" value="researched" /><span>I researched it</span></label>
+        </fieldset>
         <input name="source" maxlength="500" />
         <p role="status"></p>
         <div><button type="button" value="cancel">Cancel</button><button>Send</button></div>

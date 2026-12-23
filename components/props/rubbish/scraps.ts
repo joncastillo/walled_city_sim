@@ -67,10 +67,9 @@ export function brokenBrick(g: T.Object3D, long: number, tone: string, r: Rand) 
   box(g, [-long * .12, .064, .004], [long * .55, .009, .07], finish('#a8a294', .97))
 }
 
-let front: T.Material | undefined
-// Old newspapers tied for the rag-and-bone man and left behind.
-export function newspapers(g: T.Object3D, r: Rand) {
-  front ??= new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(256, 192, c => {
+let front: T.MeshStandardMaterial | undefined
+function printed() {
+  return front ??= new T.MeshStandardMaterial({ roughness: .9, side: T.DoubleSide, map: canvasMap(256, 192, c => {
     c.fillStyle = '#cbc2a6'
     c.fillRect(0, 0, 256, 192)
     c.fillStyle = '#2a261e'
@@ -80,11 +79,28 @@ export function newspapers(g: T.Object3D, r: Rand) {
     for (let x = 16; x < 240; x += 46) for (let y = 58; y < 182; y += 6) c.fillRect(x, y, 26 + (x * y) % 14, 2)
     c.fillRect(108, 62, 90, 54)
   }) })
+}
+
+// A single leaf of newspaper blown off the stack, buckled along its old fold and curled at one corner.
+export function loosePage(g: T.Object3D, r: Rand) {
+  const shape = new T.PlaneGeometry(.3, .22, 14, 10).rotateX(-Math.PI / 2), at = shape.attributes.position, ph = r() * 6
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), z = at.getZ(i)
+    const curl = Math.max(0, x / .15 + z / .11 - 1.1) * .045
+    at.setXYZ(i, x - curl * .4, .004 + .016 * Math.exp(-((x / .025) ** 2)) + Math.abs(Math.sin(x * 40 + z * 55 + ph)) * .007 + curl, z)
+  }
+  shape.computeVertexNormals()
+  add(g, shape, printed())
+}
+
+// Old newspapers tied for the rag-and-bone man and left behind.
+export function newspapers(g: T.Object3D, r: Rand) {
+  const page = printed()
   const edge = [finish('#c9c0a4', .95), finish('#b3a98c', .95), finish('#d6cfbb', .95)]
   for (let i = 0; i < 9; i++) {
     box(g, [(r() - .5) * .012, .006 + i * .0115, (r() - .5) * .012], [.268 + r() * .008, .0095, .2], edge[i % 3]).rotation.y = (r() - .5) * .08
   }
-  add(g, new T.PlaneGeometry(.262, .196).rotateX(-Math.PI / 2), front).position.y = .1085
+  add(g, new T.PlaneGeometry(.262, .196).rotateX(-Math.PI / 2), page).position.y = .1085
   for (const x of [-.06, .06]) wire(g, [[x, .004, -.103], [x, .11, -.102], [x, .113, 0], [x, .11, .102], [x, .004, .103]], .0028, '#8c2f22')
   wire(g, [[-.06, .114, 0], [-.04, .124, .02], [-.01, .11, .045]], .002, '#8c2f22')
 }

@@ -157,7 +157,7 @@ export function wingOn(parent: T.Group) {
     const centre = (door.from + door.to) / 2
     for (const z of [centre - .18, centre + .18]) span(-1.5, -1.488, z - .012, z + .012, 2.2, 2.52, iron)
     const sign = enamel('\u5149\u69ae\u6a13', .5, .2, '#f5f0dc', '#304638', .5)
-    sign.position.set(-1.488, 2.42, centre)
+    sign.position.set(-1.485, 2.42, centre)
     sign.rotation.y = Math.PI / 2
     g.add(tag(sign, 'wing-door-sign'))
   })

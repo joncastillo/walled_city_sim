@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, rod, wire } from '../../../engine/objects'
+import { galvanised, showerRose, valveWheel } from '../wet-kit'
 
 const pipe='#807765'
 const bowl=new T.LatheGeometry([
@@ -22,24 +23,25 @@ function basin(g:T.Group){
 }
 
 function shower(g:T.Group,x:number){
-  rod(g,[0,0,.025],[0,.902,.025],.012,pipe)
-  wire(g,[[0,.902,.025],[0,.947,.025],[0,.965,.144],[0,.932,.144]],.012,pipe)
-  rod(g,[-.054,.888,.025],[.054,.888,.025],.009,'#494b44')
-  rod(g,[0,.405,.025],[x,.405,.025],.012,pipe)
-  rod(g,[x,.393,.025],[x,1.825,.025],.012,pipe)
-  wire(g,[[x,1.825,.025],[x,1.866,.025],[x,1.905,.17],[x,1.878,.204]],.012,pipe)
-  rod(g,[x,.96,0],[x,.96,.103],.023,pipe)
-  rod(g,[x-.067,.96,.103],[x+.067,.96,.103],.01,'#8f4632')
-  rod(g,[x,1.88,.20],[x,1.857,.222],.06,'#a2997f',18)
-  rod(g,[x,1.857,.222],[x,1.85,.229],.052,'#a69982',18)
-  for(let i=0;i<17;i++){
-    const a=i*2.4, radius=.01*Math.sqrt(i)
-    const px=x+radius*Math.cos(a), offset=radius*Math.sin(a)*Math.SQRT1_2
-    rod(g,[px,1.852+offset,.227+offset],[px,1.848+offset,.231+offset],.003,'#413b2f',5)
-  }
+  const zinc=galvanised()
+  rod(g,[0,0,.025],[0,.902,.025],.012,zinc,12)
+  wire(g,[[0,.902,.025],[0,.947,.025],[0,.965,.144],[0,.932,.144]],.012,'#8d897c')
+  rod(g,[-.054,.888,.025],[.054,.888,.025],.009,zinc,10)
+  rod(g,[0,.405,.025],[x,.405,.025],.012,zinc,12)
+  rod(g,[x,.393,.025],[x,1.905,.025],.012,zinc,12)
+  rod(g,[x,1.905,.025],[x,1.89,.2],.012,zinc,12)
+  // Elbows and unions.
+  for(const [px,y] of [[0,.405],[x,.405],[x,1.905]]) rod(g,[px,y-.02,.025],[px,y+.02,.025],.019,zinc,12)
+  const rose=showerRose()
+  rose.position.set(x,1.888,.2)
+  rose.rotation.x=-.45
+  g.add(rose)
+  const wheel=valveWheel()
+  wheel.position.set(x,.96,.025)
+  g.add(wheel)
   for(const y of [.66,1.62]){
-    rod(g,[x,y,0],[x,y,.025],.019,pipe)
-    rod(g,[x,y-.013,.025],[x,y+.013,.025],.016,'#554939')
+    rod(g,[x,y,0],[x,y,.025],.008,zinc,8)
+    rod(g,[x,y-.01,.025],[x,y+.01,.025],.018,zinc,12)
   }
 }
 

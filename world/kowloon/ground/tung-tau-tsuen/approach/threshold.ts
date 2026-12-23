@@ -43,12 +43,28 @@ export function threshold(group: T.Group) {
 
   // Spare bricks left along the foot of the wall: a broken row, two of them doubled up.
   const clays = ['#b06a4a', '#97553c', '#a88068'].map(color => new T.MeshStandardMaterial({ ...scan('cracked_concrete_wall'), color, roughness: .95 }))
-  const mortar = new T.MeshStandardMaterial({ color: '#6e685c', roughness: 1 })
-  about(group, 'road-loose-bricks', () => { for (let i = 0; i < 11; i++) {
-    const stacked = i > 8
-    const brick = looseBrick(i, clays[i % 3], mortar)
-    brick.position.set(-0.995 + r() * .035, stacked ? .069 : 0, stacked ? -.62 - (i - 9) * 1.25 : -0.17 - i * 0.31 - r() * .06)
-    brick.rotation.y = Math.PI / 2 + (r() - 0.5) * (stacked ? .7 : .3)
-    group.add(brick)
-  } })
+  const mortar = new T.MeshStandardMaterial({ color: '#4f4a41', roughness: 1 })
+  // Dropped in heaps and gaps: [z, turn, length of a whole brick, height, out from the wall].
+  const laid = [[-.16, .08, 1, 0, 0], [-.39, -.14, 1, 0, .012], [-.29, .34, 1, .069, .004], [-.74, -.62, .52, 0, .05],
+    [-1.07, .05, 1, 0, 0], [-1.3, -.04, 1, 0, .008], [-1.18, -.2, 1, .069, 0], [-1.83, 1.05, .46, 0, .075],
+    [-2.04, -.1, 1, 0, .004], [-2.66, .22, 1, 0, .02], [-2.93, -.45, .55, 0, .045]]
+  about(group, 'road-loose-bricks', () => {
+    for (const [i, [z, turn, long, up, out]] of laid.entries()) {
+      const brick = looseBrick(i, clays[i % 3], mortar)
+      brick.scale.x = long
+      brick.position.set(-1.0 + out, up, z)
+      brick.rotation.y = Math.PI / 2 + turn
+      group.add(brick)
+    }
+    // Broken corners and dust kicked about them.
+    const crumb = new T.DodecahedronGeometry(1)
+    for (let i = 0; i < 90; i++) {
+      const [z, , , , out] = laid[i % laid.length], size = .004 + r() ** 3 * .017
+      const piece = new T.Mesh(crumb, i % 4 ? clays[i % 3] : mortar)
+      piece.scale.set(size, size * .6, size * (.6 + r() * .6))
+      piece.position.set(Math.min(-.82, -1.0 + out + (r() - .35) * .2) - (r() < .3 ? .04 : 0), size * .4, z + (r() - .5) * .34)
+      piece.rotation.set(r(), r() * 6, r())
+      group.add(piece)
+    }
+  })
 }

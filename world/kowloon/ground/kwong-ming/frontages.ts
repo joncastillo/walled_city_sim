@@ -14,7 +14,9 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
-import { cementWear, paintedWear } from './wall-wear'
+import { cementWear, paintedWear, patchedWear } from './wall-wear'
+import { repairFrame } from './door-frame'
+import { returnWear } from './pier-wear'
 import { washstand } from './washstand'
 import { wellEntry, door, fascia, floorY, frontReturn, lot } from '../../buildings/kwong-wing/site'
 import { barredDoor, rollerShutter } from './metalwork'
@@ -47,7 +49,10 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     // the east junction has no side wall to close the corner, so this one runs to it
     [1, northEdge + .006, -7, patched, 'lane-wall-patched'],
   ] as const)
-    about(g, id, () => box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish))
+  {
+    const piece = about(g, id, () => box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish))
+    if (id === 'lane-wall-patched') patchedWear(piece)
+  }
 
   about(g, 'lane-wall-cement', () => {
     const x = lot.east + fascia.depth / 2, high = floorY(1)
@@ -64,6 +69,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], wall)
     box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], wall)
     box(g, [1.6, .039, (from + to) / 2], [.2, .078, to - from], patched)
+    repairFrame(g, from, to)
   })
 
   // Return each changed building line to the next facade, leaving the alley open.
@@ -110,7 +116,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     const x=side*(1.5-depth/2)
     const first = g.children.length
     for(const end of [-1,1])
-      box(g,[x-side*.004,1.57,z+end*(width/2+.031)],[depth-.008,3.14,.062],returnWall)
+      returnWear(g, box(g,[x-side*.004,1.57,z+end*(width/2+.031)],[depth-.008,3.14,.062],returnWall), side, end, depth)
     box(g,[x,(3.14+height)/2,z],[depth,3.14-height,width],returnWall)
     box(g,[x-side*.004,.039,z],[depth-.008,.078,width-.009],patched)
     for (const part of g.children.slice(first)) tag(part, 'lane-wall-return')

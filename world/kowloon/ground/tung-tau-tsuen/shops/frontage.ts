@@ -25,7 +25,8 @@ import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
 
-const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
+// Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
+const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
 let awningFinish: T.MeshStandardMaterial | undefined
 // Rust runs down the sheet from the fixing rows, with soot held at the wall and lip.
 function awningSheet() {
@@ -105,7 +106,7 @@ export function frontage(g: T.Group) {
       for (let level = 0; level < storeys; level++) {
         const y = beam + level * 2.72
         const z = face + (level > 2 ? 0.24 : 0) + 0.06 - (i === 2 || i === 3 ? .34 : 0)
-        about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : renders[(i + (level > 7 ? 2 : 0)) % 5])
+        about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : renders[(i * 3 + (level > 7 ? 2 : 0)) % renders.length])
           box(g, [x, y + .04, z - .03], [bayWidth - .03, .12, .066], cement)
           box(g, [x, y - .032, z - .016], [bayWidth - .05, .024, .034], '#2c2a25') })
         cells.push({ x, y, z, bay: i, level })
@@ -266,7 +267,8 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
-    let spans: [number, number][] = [[x - bayWidth / 2 + .05, x + bayWidth / 2 - .05]]
+    // The left edge is left to the pipes.
+    let spans: [number, number][] = [[x - bayWidth / 2 + .46, x + bayWidth / 2 - .05]]
     const depth = level < 3 ? .66 : .8
     for (const s of signs) {
       if (s.max.y < y - .45 || s.min.y > y + 2.66 || s.max.z < z - depth - .28 || s.min.z > z) continue
@@ -275,7 +277,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     let [from, to] = spans.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0] ?? [0, 0]
     const roll = pick()
     // One bay in seven never built out, and some households managed only a small one.
-    const caged = (bay === 2 || bay === 3 ? level % 5 !== 3 : roll > .12) && to - from >= 1.15
+    const caged = (bay === 2 || bay === 3 ? level % 4 !== 3 : roll > .22) && to - from >= 1.15
     if (caged && roll < .32 && to - from > 2.1) { const small = (to - from) * (.5 + pick() * .2); if (pick() < .5) to = from + small; else from = to - small }
     const span = { x, y, wall: z, width: bayWidth - .02, seed }
     if (!caged) { fronts.facade(span); continue }
@@ -289,7 +291,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   for (const side of [-1, 1]) for (let bay = 0; bay < 5; bay++) {
     const i = bay + (side === 1 ? 5 : 0), x = side * (gateHalfWidth + (bay + .5) * bayWidth)
     const own = cells.filter(c => c.bay === i)
-    for (const c of own) fronts.pipes(c.x - bayWidth / 2 + .09, c.y, c.z, 2.72, i * 53 + 7)
+    own.forEach((c, n) => fronts.pipes(c.x - bayWidth / 2 + .09, c.y, c.z, 2.72, i * 53 + 7, own[n - 1]?.z))
     const top = own[own.length - 1]
     fronts.roof(x, top.y + 2.72, top.z, bayWidth - .06, i * 61 + 13)
   }

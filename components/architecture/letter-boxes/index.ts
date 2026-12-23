@@ -4,7 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 // Two hooded steel letter boxes on a wall beside a gate post, the lower one padlocked (P10, left edge).
 // It faces +z with the wall face at z = 0; y = 0 is midway between the boxes and x = 0 their centre.
-export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post = true, upper = '' }: { seed?: number, label?: string, post?: boolean, upper?: string } = {}) {
+export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post = true, upper = '', lift = .1 }: { seed?: number, label?: string, post?: boolean, upper?: string, lift?: number } = {}) {
   const r = random(seed)
   const paint = (s: number, base: string, mark?: (c: CanvasRenderingContext2D) => void) => {
     const map = canvasMap(256, 384, c => {
@@ -18,7 +18,9 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
       for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(12,10,18,.4)' : 'rgba(225,225,245,.22)'; c.fillRect(q() * 256, q() * 384, 2, 2) }
       mark?.(c)
     })
-    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.5, roughness: .55, metalness: .3 })
+    // A low self-lit floor: these fronts face a wall that takes almost no light.
+    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.5, roughness: .5, metalness: .25,
+      emissive: '#ffffff', emissiveMap: map, emissiveIntensity: lift })
   }
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
@@ -26,7 +28,7 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     o.add(part)
     return part
   }
-  const steel = paint(seed, '#6b6e7a'), dark = new T.MeshStandardMaterial({ color: '#15131c', roughness: .7 }), bright = new T.MeshStandardMaterial({ color: '#c2c4d0', roughness: .35, metalness: .6 })
+  const steel = paint(seed, '#7c848c'), dark = new T.MeshStandardMaterial({ color: '#15131c', roughness: .7 }), bright = new T.MeshStandardMaterial({ color: '#c2c4d0', roughness: .35, metalness: .6, emissive: '#c2c4d0', emissiveIntensity: lift * .5 })
   const box = (y: number, h: number, face: T.Material) => {
     slab(0, y, .045, .166, h, .09, steel)
     slab(0, y, .092, .161, h - .008, .004, face)
@@ -45,15 +47,29 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     slab(0, y - h / 2 + .003, .095, .166, .006, .004, bright)
     for (const [x, up] of [[-.06, .38], [.06, .38], [-.06, -.4], [.06, -.4]]) { const screw = new T.Mesh(new T.SphereGeometry(.007, 8, 6), bright); screw.position.set(x, y + up * h, .096); o.add(screw) }
   }
-  box(.245, .31, paint(seed + 1, '#777a86', upper ? c => { c.fillStyle = 'rgba(30,28,70,.8)'; c.textAlign = 'center'; c.font = 'bold 62px "KaiTi", "DFKai-SB", serif'; c.fillText(upper, 130, 230) } : undefined))
-  box(-.215, .34, paint(seed + 2, '#6e717e', c => {
-    // Four pierced squares and the faded characters.
-    c.fillStyle = '#0d0c14'
-    for (const x of [98, 158]) { for (const [dx, dy] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) { c.beginPath(); c.arc(x + dx, 258 + dy, 14, 0, 7); c.fill() } c.fillStyle = '#8b8ea6'; c.beginPath(); c.arc(x, 258, 8, 0, 7); c.fill(); c.fillStyle = '#0d0c14' }
-    c.fillStyle = 'rgba(30,28,70,.8)'; c.textAlign = 'center'; c.font = 'bold 62px "KaiTi", "DFKai-SB", serif'; c.fillText(label, 130, 346)
+  // Each tenant paints their own door: faded green above, old red oxide below, both chipped back to rust.
+  const chips = (c: CanvasRenderingContext2D, s: number) => {
+    const q = random(s)
+    for (let i = 0; i < 90; i++) {
+      const x = i % 2 ? q() * 256 : (i % 4 ? 256 : 0) + (q() - .5) * 26, y = q() * 384
+      c.fillStyle = i % 3 ? 'rgba(106,54,22,.9)' : 'rgba(168,166,150,.75)'; c.beginPath(); c.ellipse(x, y, 1 + q() * q() * 9, 1 + q() * q() * 14, q(), 0, 7); c.fill()
+    }
+    for (let i = 0; i < 22; i++) { c.fillStyle = 'rgba(96,48,18,' + (.2 + q() * .3) + ')'; c.fillRect(q() * 256, q() * 384, 2, 14 + q() * 70) }
+  }
+  const lettering = (c: CanvasRenderingContext2D, text: string, y: number) => {
+    c.textAlign = 'center'; c.font = 'bold 82px "KaiTi", "DFKai-SB", "Noto Serif CJK TC", serif'
+    c.fillStyle = 'rgba(20,16,10,.6)'; c.fillText(text, 134, y + 4)
+    c.fillStyle = '#e4dcc0'; c.fillText(text, 130, y)
+  }
+  box(.245, .31, paint(seed + 1, '#5f7a68', c => { chips(c, seed + 11); if (upper) lettering(c, upper, 230) }))
+  box(-.215, .34, paint(seed + 2, '#8a4a40', c => {
+    chips(c, seed + 12)
+    // Four pierced squares to see whether anything has come, and the painted house number.
+    for (const x of [98, 158]) { for (const [dx, dy] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) { c.fillStyle = '#d9c9a8'; c.beginPath(); c.arc(x + dx, 219 + dy, 15, 0, 7); c.fill(); c.fillStyle = '#0d0c14'; c.beginPath(); c.arc(x + dx + 1, 220 + dy, 12, 0, 7); c.fill() } }
+    lettering(c, label, 346)
   }))
   // Posting slots under riveted brass plates with their sprung flaps.
-  const brassed = new T.MeshStandardMaterial({ color: '#9a7d45', roughness: .34, metalness: .75 })
+  const brassed = new T.MeshStandardMaterial({ color: '#b4924e', roughness: .3, metalness: .7, emissive: '#b4924e', emissiveIntensity: lift })
   const slot = (x: number, y: number, w: number) => {
     slab(x, y, .0965, w, .032, .005, brassed)
     slab(x, y + .002, .0995, w - .018, .009, .002, dark)
@@ -64,7 +80,7 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
   slot(0, .325, .122)
   slot(.038, -.108, .08)
   // A letter and a folded bill left half posted.
-  const paper = (c: string) => new T.MeshStandardMaterial({ roughness: .8, map: canvasMap(128, 64, g => {
+  const paper = (c: string) => new T.MeshStandardMaterial({ roughness: .8, color: '#c8c4b8', map: canvasMap(128, 64, g => {
     g.fillStyle = c; g.fillRect(0, 0, 128, 64)
     g.fillStyle = 'rgba(60,40,30,.55)'
     for (let i = 0; i < 4; i++) g.fillRect(14, 12 + i * 11, 40 + r() * 60, 2)
@@ -88,21 +104,22 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     const knuckle = new T.Mesh(new T.CylinderGeometry(.0055, .0055, .045, 8), bright)
     knuckle.position.set(-.082, y, .096); o.add(knuckle)
   }
-  // Hasp, chain and padlock.
-  slab(-.004, -.07, .1, .05, .03, .012, dark)
-  for (let i = 0; i < 9; i++) {
-    const link = new T.Mesh(new T.TorusGeometry(.008, .0028, 6, 12), bright)
-    link.position.set(-.006 + (r() - .5) * .008, -.085 - i * .016, .108)
+  // Hasp, a short chain and the padlock, down the opening side of the lower door.
+  slab(.072, -.17, .1, .03, .022, .012, bright)
+  for (let i = 0; i < 4; i++) {
+    const link = new T.Mesh(new T.TorusGeometry(.008, .0026, 6, 12), bright)
+    link.position.set(.072 + (r() - .5) * .006, -.184 - i * .013, .108)
     link.rotation.y = i % 2 ? 1.3 : 0
     o.add(link)
   }
-  slab(-.012, -.245, .11, .036, .05, .026, dark)
-  // A knot of rag and string left tied to the hasp.
-  const rag = new T.MeshStandardMaterial({ color: '#34302e', roughness: 1 })
-  for (let i = 0; i < 26; i++) slab(-.006 + (r() - .5) * .036, -.1 - r() * r() * .1, .112 + r() * .008, .008 + r() * .012, .012 + r() * .03, .006, rag).rotation.z = (r() - .5) * 1.4
-  // The padlock body with its shackle, and a chalked figure on the wall above.
-  slab(-.01, -.222, .112, .042, .034, .02, steel)
-  const shackle = new T.Mesh(new T.TorusGeometry(.015, .004, 6, 14, Math.PI), bright); shackle.position.set(-.01, -.205, .112); o.add(shackle)
+  const body = new T.Mesh(new T.CylinderGeometry(.019, .019, .018, 18).rotateX(Math.PI / 2), brassed); body.position.set(.072, -.252, .112); o.add(body)
+  const shackle = new T.Mesh(new T.TorusGeometry(.012, .0036, 6, 14, Math.PI), bright); shackle.position.set(.072, -.236, .112); o.add(shackle)
+  slab(.072, -.256, .122, .004, .01, .002, dark)
+  // A red rubber band of old circulars tucked behind the hasp.
+  slab(-.052, -.112, .104, .036, .09, .006, paper('#c9b98e')).rotation.z = .16
+  slab(-.047, -.118, .11, .032, .082, .004, paper('#d6cfbd')).rotation.z = .06
+  slab(-.05, -.122, .114, .044, .008, .003, new T.MeshStandardMaterial({ color: '#8c2e24', roughness: .6 }))
+  // The chalked figure on the wall above.
   const chalked = new T.Mesh(new T.PlaneGeometry(.08, .12), new T.MeshStandardMaterial({ transparent: true, map: canvasMap(64, 96, c => { c.font = '80px "Segoe Print", cursive'; c.fillStyle = 'rgba(206,208,224,.3)'; c.fillText('9', 14, 74) }) }))
   chalked.position.set(-.07, .52, .004); o.add(chalked)
   // Bracket between the boxes and the drip of paint beneath.
