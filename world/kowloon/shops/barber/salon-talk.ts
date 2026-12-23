@@ -154,7 +154,7 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
       return toward(herEyes, look === 'mirror' ? reflected(target) : target, heading)
     }
     const { from, to, age } = looks(now)
-    const a = angles(from[2]), b = angles(to[2]), s = ease(age / .7)
+    const a = angles(from[2]), b = angles(to[2]), s = ease(age / 1.3)
     let yaw = a.yaw + (b.yaw - a.yaw) * s, pitch = a.pitch + (b.pitch - a.pitch) * s
     if (watch) {
       local.copy(watch)
@@ -199,10 +199,10 @@ export function salonTalk(barber: Person, client: ReturnType<typeof customer>, o
       yaw: reach + work.yaw + said.speak * .05 * Math.sin(now.clock * 2.3),
       pitch: -.03 + T.MathUtils.clamp(pitch, -.36, .18) + talking + nod + listen + work.pitch + .12 * laughing,
       roll: work.roll + .1 * (said.mood === 'gasp' ? said.speak : 0) - .07 * said.hear * Math.sin(now.clock * .8) + .11 * found,
-      breath: 2.4 * breath,
-      lift: .028 * laughing * Math.abs(Math.sin(now.clock * 9)) + .014 * said.speak * Math.max(0, Math.sin(now.clock * 2.7)) + .011 * shrug,
-      sway: (.028 * settle(3) - .018 * T.MathUtils.clamp(yaw, -.5, .5)) * (1 - work.held),
-      lean: (.02 * settle(7) - .03 * said.speak - .02 * laughing) * (1 - work.held),
+      breath: 4.5 * breath,
+      lift: .028 * laughing * Math.abs(Math.sin(now.clock * 9)) + .014 * said.speak * Math.max(0, Math.sin(now.clock * 2.7)) + .026 * shrug,
+      sway: (.07 * settle(3) - .028 * T.MathUtils.clamp(yaw, -.5, .5)) * (1 - work.held),
+      lean: (.035 * settle(7) - .025 - .04 * said.speak - .03 * laughing) * (1 - work.held),
     })
     client.person.aim.set(
       T.MathUtils.clamp(yaw - reach, -.45, .45) * .008 - scan * .0022,

@@ -798,14 +798,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const work = { pitch: 0, roll: 0, yaw: 0, shut: 0, held: 0 }
     if (beat.name === 'set curlers') {
       const wind = during(3.4, 5) + during(7.8, 9.4)
-      work.roll = -.13 * wind
-      work.pitch = .045 * Math.sin(t * 7.5) * wind
+      work.roll = -.22 * wind
+      work.pitch = .08 * Math.sin(t * 7.5) * wind
       work.held = wind
     }
     if (beat.name === 'comb') {
       const draw = during(1, 6)
-      work.pitch = .09 * Math.sin(t * .55 * Math.PI * 2 - .6) * draw
-      work.roll = -.05 * draw
+      work.pitch = .15 * Math.sin(t * .55 * Math.PI * 2 - .6) * draw
+      work.roll = -.11 * draw
       work.held = draw
     }
     if (beat.name === 'mist the rollers') {
@@ -818,7 +818,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     if (beat.name === 'trim the nape') {
       // She holds still for the blades, giving a little as the comb lifts her hair.
       work.held = during(1, 5.4) + during(7.4, 10.4)
-      work.roll = .04 * Math.sin(t * 1.9 + 2) * work.held
+      work.roll = .12 * Math.sin(t * 1.9 + 2) * work.held
+      work.pitch = .06 * Math.max(0, Math.sin(t * 1.9 + 2)) ** 2 * work.held
     }
     herState = talkOf.her(moment, work, watch)
 
@@ -826,12 +827,18 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Out from under the cape: to pay, or to talk with a hand.
     const out = { w: 0, at: v() }
     if (paying) {
-      out.w = ease((t - 1) / 1.6) * ease((5 - t) / 1.2)
-      out.at.copy(handover())
+      out.w = ease((t - 1) / 1.6) * ease((4.5 - t) / .9)
+      out.at.copy(handover()).add(v(-.09, -.02, -.02))
     }
     for (const [name, from, to, x, y, z] of gestures) if (beat.name === name && t > from && t < to) {
       out.w = ease((t - from) / .7) * ease((to - t) / .7)
       client.model.localToWorld(out.at.set(x + .035 * Math.sin(t * 5.3), y + .045 * Math.sin(t * 7.1), z + .02 * Math.cos(t * 4)))
+    }
+    // Her right hand goes over to turn each page.
+    const leaf = (clock % 6.5) / 1.3
+    if (!out.w && readw > .9 && leaf < 1) {
+      out.w = Math.sin(Math.PI * leaf) ** 2
+      client.model.localToWorld(out.at.set(.1 - .2 * ease(leaf), 1.0 + .03 * Math.sin(Math.PI * leaf), -.37))
     }
     reading.update(readw, out)
     read.weight = readw

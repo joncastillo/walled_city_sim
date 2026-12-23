@@ -21,7 +21,7 @@ export function rolledSleeves(source: T.BufferGeometry, material: T.MeshPhysical
       bare[i] = t
       if (t <= .1) continue
       on.copy(along).multiplyScalar(t).add(elbow)
-      p.sub(on).multiplyScalar(1 - .2 * T.MathUtils.smoothstep(t, .1, .24) * (1 - T.MathUtils.smoothstep(t, .85, 1))).add(on)
+      p.sub(on).multiplyScalar(1 - .11 * T.MathUtils.smoothstep(t, .1, .24) * (1 - T.MathUtils.smoothstep(t, .85, 1))).add(on)
       points.setXYZ(i, p.x, p.y, p.z)
     }
   }
@@ -44,7 +44,7 @@ export function sleeveCuffs(bones: Bones, color: string) {
   const cloth = new T.MeshStandardMaterial({ color, roughness: .85 })
   for (const side of ['L', 'R'] as const) {
     const length = bones[`hand${side}`].position.length()
-    for (const [at, radius, tall] of [[.03, .05, .036], [.13, .047, .026]]) {
+    for (const [at, radius, tall] of [[.02, .05, .036], [.075, .048, .03]]) {
       const roll = new T.Mesh(new T.CylinderGeometry(radius, radius * .95, tall, 14, 1, true), cloth)
       roll.position.y = -length * at
       bones[`elbow${side}`].add(roll)
