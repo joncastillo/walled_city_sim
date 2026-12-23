@@ -25,6 +25,14 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
+  trayrack: ({ add, stain, box, mid, size }) => {
+    const cloth = new T.PlaneGeometry(.24, .34, 8, 8), at = cloth.attributes.position
+    for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) * 62) * .012 * (.6 - at.getY(i) * 2))
+    cloth.computeVertexNormals()
+    add(cloth, '#cfc8b4', box.max.x - .17, box.max.y - .17, box.max.z + .016, .95)
+    add(new T.CylinderGeometry(.012, .012, .24, 8).rotateZ(Math.PI / 2), '#cfc8b4', box.max.x - .17, box.max.y, box.max.z + .006, .95)
+    stain(mid.x, .006, box.max.z, size.x, .34, '#d8d2c0')
+  },
   tools: ({ add, rod, stain, box, mid, size }) => {
     stain(mid.x + .05, mid.y - .05, box.min.z + .003, size.x * 1.25, size.y * 1.35, '#171209', true)
     for (const u of [-.42, -.14, .14, .42]) add(new T.CylinderGeometry(.006, .006, .04, 6).rotateX(Math.PI / 2), '#54402e', mid.x + size.x * u, box.max.y + .02, box.min.z + .02, .5)
