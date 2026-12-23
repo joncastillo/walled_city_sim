@@ -1,3 +1,4 @@
+import { tankGlaze } from './tank-glaze'
 import { pailWater } from './wash-water'
 import * as T from 'three'
 import { box, rod } from '../../../../../../../engine/objects'
@@ -14,7 +15,7 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
   towelRail(g, x + .681, y + 1.47, z - .388, bay)
   const steel = metal('#716b5a')
   soft(g, 'Cistern gasket', [x + .1, y + 2.06, z], [.199, .003, .395], .001, '#928778')
-  const tank = soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .014, glaze)
+  const tank = soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .014, tankGlaze())
   // Carry the rounded normals through the taper. Recomputing them on
   // unindexed triangles leaves a flat facet on each side of the moulding.
   const { position, normal } = tank.geometry.attributes
@@ -29,8 +30,8 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
     normal.setXYZ(i, n.x, n.y, n.z)
   }
   rod(g, [x + .137, y + 2.018, z - .184], [x + .137, y + 2.018, z - .202], .015, steel)
-  soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .007, '#c8c4ae')
-  rod(g, [x + .08, y + 1.76, z], [x + .08, y + 1.8, z], .032, glaze, 14)
+  soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .007, tankGlaze())
+  rod(g, [x + .08, y + 1.76, z], [x + .08, y + 1.8, z], .032, tankGlaze(), 14)
   for (const h of [.14, .96, 1.74]) {
     rod(g, [x + .08, y + h, z], [x + .08, y + h + .02, z], .024, steel, 12)
   }
@@ -43,7 +44,7 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
   rod(g, [supply + .042, y + 2.246, at - .036], [supply + .042, y + 2.246, at + .036], .007, metal("#825344"))
   for (const h of [.96, 1.74])
     rod(g, [x + (h < 1.6 ? .012 : 0), y + h + .01, z], [x + .061, y + h + .01, z], .009, steel)
-  soft(g, "Cistern badge", [x + .201, y + 2.001, z + .112], [.002, .016, .045], .001, "#964638")
+  soft(g, "Cistern badge", [x + .2005, y + 2.001, z + .112], [.001, .009, .041], .0004, '#a46e61')
   for (const h of [2.135, 2.43]) {
     rod(g, [x, y + h, z - .235], [x + .068, y + h, z - .235], .013, steel)
   }
