@@ -83,3 +83,4 @@ No database login: every line below still needs its score, note and image record
 | shop-pumps | 72.0% | Wall pumps given grips, nozzles and clips; floor pump unchanged |
 | shop-inner-tubes | 72.0% | No change: tubes hang on pegs; plain smooth rings |
 | shop-cycle-spares | 76.0% | Verified: labelled cartons, tins, rims and spanner board on the walls |
+| shop-cycle-shop | 74.0% | Verified: bench rods thinned to spare axles; room is dim |
