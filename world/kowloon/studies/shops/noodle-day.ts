@@ -402,7 +402,7 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     // Full, she rubs her tummy and beams out at the lane.
     gaze('child', v(-.6, .8, 0), during(t, 41.2, 44.2, .5))
     child.bones.head.rotation.z += .16 * Math.sin(clock * 5) * during(t, 41.6, 44, .5)
-    gaze('child', v(.0, .0, -1.15), during(t, 4.5, 7.4))
+    gaze('child', v(-.39, 0, -.8), during(t, 4.5, 7.4))
     gaze('child', him, during(t, 3, 4.5) + during(t, 7.6, 9) + during(t, 14.3, 14.8) + during(t, 34, 37.5))
     // Eating, she holds her face up to the lane.
     gaze('child', v(-.6, .95, 0), during(t, 37.4, 41.2, .4))

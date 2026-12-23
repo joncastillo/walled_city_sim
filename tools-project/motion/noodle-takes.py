@@ -84,10 +84,12 @@ C, NEAR = (-.06, -.93), (.06, -1.14)
 WATCH = (-.16, -1.52)  # up by the maker, to see the trays change hands
 TABLE, UP = facing(C, (.5, -1.3)), facing(C, M)
 LANE = facing(NEAR, (-.5, 0))  # turned to the front to eat, where it can be seen
+PLAY = facing(C, (-.45, -.2))  # half turned to the lane, so the squat and the poking finger are seen
+CLEAR = (-.17, -.9)  # a step back from the trough, so the squat clears it
 child = [
     (0.0, C, TABLE, B(.04, 0, .1)), (3.0, C, UP, B(0, 0, -.15)),
     # Squats to poke at something on the floor, then stands again.
-    (4.3, C, TABLE, B(.1, 0, .2)), (5.2, C, TABLE, B(.45, 0, .45, .16)), (7.0, C, TABLE, B(.42, .1, .4, .16)), (8.0, C, UP, B(0, 0, -.1)),
+    (4.3, CLEAR, PLAY, B(.1, 0, .2)), (5.2, CLEAR, PLAY, B(.4, 0, .4, .16)), (7.0, CLEAR, PLAY, B(.38, .1, .35, .16)), (8.0, C, UP, B(0, 0, -.1)),
     (9.0, C, TABLE, B(.1, -.1, .2)), (13.0, C, UP, B(0, 0, -.2)), (17.0, C, facing(C, WATCH), B(.04, 0, .1)),
     (19.8, WATCH, facing(WATCH, D), B(.02, 0, -.05)), (25.4, WATCH, facing(WATCH, D), B(.08, .2, -.05)),
     (26.4, WATCH, facing(WATCH, C), B(.06)), (28.2, C, UP, B(.02, 0, -.15)),
