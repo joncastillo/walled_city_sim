@@ -58,7 +58,9 @@ export function cycleDay(room: T.Group) {
 
   const COUNTER_TOP = .856
   const tool = spanner(.24), cloth = rag('#c2b394')
-  crew.add(tool, cloth)
+  // The spoke key: a red grip that stands out of his fist while he trues.
+  const spokeKey = new T.Mesh(new T.CylinderGeometry(.016, .013, .13, 8), new T.MeshStandardMaterial({ color: '#c93a2c', emissive: '#4a100a', roughness: .5 }))
+  crew.add(tool, cloth, spokeKey)
   const TOOL_HOME = v(-.99, COUNTER_TOP, 2.46), CLOTH_HOME = v(-1.02, COUNTER_TOP, 2.66)
 
   const at = (p: T.Vector3, x = 0, y = 0, z = 0) => () => p.clone().add(v(x, y, z))
@@ -201,6 +203,10 @@ export function cycleDay(room: T.Group) {
     // He leans in to put his weight behind the swipe that sends the wheel round.
     // Then down to the rim to listen.
     self.bones.torso.rotation.x -= .2 * during(t, 3.3, 6.9, .7)
+    // He folds down over the wheel to watch what he is turning, and straightens a little to sight along the rim.
+    const truing = during(t, 8.1, 10.2, .6) + during(t, 10.6, 12.6, .6)
+    self.bones.torso.rotation.x -= .24 * truing
+    self.bones.head.rotation.x -= .18 * truing
     const swipe = during(t, .7, 2.2, .45)
     self.bones.torso.rotation.x -= .3 * swipe
     self.bones.torso.rotation.y += .2 * during(t, 1.3, 2.3, .35) - .14 * during(t, .5, 1.5, .4)
@@ -247,6 +253,13 @@ export function cycleDay(room: T.Group) {
     } else {
       tool.position.copy(TOOL_HOME)
       tool.rotation.set(0, -.4, 0)
+    }
+    spokeKey.visible = (t >= 8.4 && t < 10) || (t >= 10.8 && t < 12.3)
+    if (spokeKey.visible) {
+      // Its foot is on the spoke and its grip comes up through his fingers, rocking with each quarter turn.
+      const nipple = v(REAR.x - .02, REAR.y + .19, REAR.z + .02), grip = hold('R').sub(nipple)
+      spokeKey.quaternion.setFromUnitVectors(v(0, 1, 0), grip.clone().normalize())
+      spokeKey.position.copy(nipple).addScaledVector(grip, .9)
     }
     const ragged = t >= 42 && t < 44.95
     if (ragged) cloth.position.copy(hold('L')).add(hold('R')).multiplyScalar(.5).y -= .025
