@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../engine/objects'
+import { corrugatedSheet } from '../corrugated-sheet'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // A corrugated roller shutter with an expanding scissor gate drawn part way across it, and the shop's painted
@@ -61,22 +62,6 @@ function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y
     part.add(rail, stile)
     for (const t of [-1, 1]) rod(part, [s * (w / 2 - .008), t * (h / 2 - .008), .03], [s * (w / 2 - .008), t * (h / 2 - .008), .038], .005, nail, 8)
   }
-}
-
-// A sheet of corrugated iron, its eave ragged, falling from the wall toward the lane.
-function corrugated(o: T.Object3D, left: number, right: number, y: number, seed: number) {
-  const r = random(seed), columns = Math.round((right - left) / .006)
-  const g = new T.PlaneGeometry(right - left, 1, columns, 3)
-  const p = g.attributes.position, uv = g.attributes.uv
-  const ends = Array.from({ length: columns + 1 }, (_, i) => (i % 12 ? 0 : r() * .022))
-  for (let i = 0; i < p.count; i++) {
-    const u = uv.getX(i), t = 1 - uv.getY(i), end = ends[Math.round(u * columns)]
-    const x = left + u * (right - left)
-    p.setXYZ(i, x, y - .05 * t + .009 * Math.sin(x * Math.PI * 2 / .048), .02 + (.2 - end) * t)
-  }
-  g.computeVertexNormals()
-  const map = grime(seed, '#77736a', 512, 128, 2.4)
-  o.add(new T.Mesh(g, new T.MeshStandardMaterial({ map, roughness: .55, metalness: .45, side: T.DoubleSide })))
 }
 
 // A dark cloth knotted to the head of the shutter, hanging in folds.
@@ -169,7 +154,8 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     box(o, [left + gate + .02, height * .48, .12], [.05, .11, .03], '#22211e')
     rod(o, [left + gate - .02, height * .5, .14], [left + gate + .06, height * .5, .14], .009, '#22211e')
     // Corrugated sheet roofs the frontage.
-    corrugated(o, -.62, .62, height + .5, seed + 8)
+    o.add(corrugatedSheet(-.62, .62, height + .5, .02, .22, .05,
+      new T.MeshStandardMaterial({ map: grime(seed + 8, '#77736a', 512, 128, 2.4), roughness: .55, metalness: .45 }), { seed: seed + 8 }))
     return
   }
   // Boards: the name over the door, a neighbour's at the left, a striped one between and a tall one on the jamb.

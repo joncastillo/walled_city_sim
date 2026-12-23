@@ -46,10 +46,31 @@ export function balconyGrille(o: T.Object3D, { seed = 8 } = {}) {
   const curl = (px: number, py: number) => {
     for (const s of [-1, 1]) {
       const pts = [[0, -26], [s * 2, -14], [s * 7, -2], [s * 12, 9], [s * 11, 19], [s * 6, 23], [s * 2, 18], [s * 3, 12], [s * 7, 13]].map(([dx, dy]) => new T.Vector3(X(px + dx), Y(py - dy), .03))
-      o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 20, .012, 5), rust))
+      o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 28, .012, 8), rust))
+    }
+    // Both halves of a heart are welded to the bar behind: a knob at the foot and a collar at the waist.
+    for (const [dy, size] of [[-26, .022], [-14, .015]]) {
+      const weld = new T.Mesh(new T.SphereGeometry(size, 8, 6), rust)
+      weld.position.set(X(px), Y(py - dy), .028)
+      o.add(weld)
     }
   }
   for (const py of [138, 262, 385]) for (let px = 98; px < 750; px += 41) curl(px + 7 + (r() - .5) * 3, py)
+  // Round the flat look off the frame: a bead along each rail, bolted shoes where the posts meet the wall.
+  for (const py of [88, 213, 339, 458]) rod(o, [X(86), Y(py - 1), .032], [X(755), Y(py - 1), .032], .016, green, 8)
+  for (const px of [86, 232, 375, 520, 660, 752]) {
+    rod(o, [X(px), Y(456), .012], [X(px), Y(88), .045], .017, green, 8)
+    for (const py of [88, 458]) {
+      at(px - 8, py - 7, px + 8, py + 7, rust, .036, .02)
+      for (const dx of [-4.5, 4.5]) rod(o, [X(px + dx), Y(py), .046], [X(px + dx), Y(py), .064], .017, dark, 6)
+    }
+  }
+  // Spear points finish the upper bars.
+  for (let px = 105; px <= 750; px += 15) {
+    const tip = new T.Mesh(new T.ConeGeometry(.021, .075, 6), green)
+    tip.position.set(X(px), Y(-23.5), .05)
+    o.add(tip)
+  }
   // Corrugated lip over the cage and the slabs above and below.
   const tin = flat('#8a8478', .6, .4)
   for (let px = 72; px < 752; px += 11) rod(o, [X(px), Y(62), -.3], [X(px), Y(82), .22], .034, px % 33 ? tin : flat('#7a6a58', .7, .3), 8)
