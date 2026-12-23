@@ -28,6 +28,7 @@ import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } fro
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
 import { floorFittings } from './fittings'
+import { dressUpper } from './stair-wear'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
@@ -301,7 +302,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         piece.position.set(x, y, z)
         piece.rotation.y = yaw
         if (n <= 3) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
-        g.add(sinkGrout(piece))
+        const laid = sinkGrout(piece)
+        dressUpper(laid, 'treads', n)
+        g.add(laid)
       }
       const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05
       for (let i = 0; i < 8; i++) {
