@@ -3,6 +3,8 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
+import { shopFinish } from '../../../../../materials/shop-finish'
+import { squareTin } from '../../../../../components/props/biscuit-tin'
 
 // Cutouts goods-4 (stacked sacks, leaning slabs, tin, tube lamp) and goods-10 (red jerry can on wet tiles).
 
@@ -65,19 +67,11 @@ export function sacks() {
   mesh(g, new RoundedBoxGeometry(.3, .16, .2, 2, .008), slab('#57493a', 10), .28, .08, .24)
   said('shop-old-boards')
   // The old biscuit tin, lid on, leaning on the stack.
-  const tinMap = grime('#8b8d74', '#4f3a20', 40, 12)
-  const tin = new T.Group()
-  mesh(tin, new RoundedBoxGeometry(.2, .2, .11, 3, .012), new T.MeshStandardMaterial({ map: tinMap, metalness: .65, roughness: .38 }))
-  const brass = new T.MeshStandardMaterial({ color: '#8a7a48', metalness: .7, roughness: .4 })
-  for (const s of [-1, 1]) {
-    box(tin, [0, s * .086, .057], [.172, .007, .006], brass)
-    box(tin, [s * .086, 0, .057], [.007, .172, .006], brass)
-  }
-  for (let a = 0; a < 6; a++) rod(tin, [0, 0, .057], [Math.cos(a * 1.05 + .3) * .065, Math.sin(a * 1.05 + .3) * .065, .056], .0022, brass, 4)
+  const tin = squareTin()
   tin.position.set(.24, .27, .26)
   tin.rotation.set(-.12, -.22, .12)
   g.add(tin)
-  rod(g, [.37, 0, .34], [.39, .24, .3], .022, new T.MeshStandardMaterial({ color: '#3d2420', roughness: .7 }), 8)
+  rod(g, [.37, 0, .34], [.39, .24, .3], .022, shopFinish('rosewood', .7), 8)
   said('shop-biscuit-tin')
   // A fluorescent tube on its batten, high on the left.
   box(g, [-.55, 1.12, -.12], [.36, .055, .05], '#6a675c')

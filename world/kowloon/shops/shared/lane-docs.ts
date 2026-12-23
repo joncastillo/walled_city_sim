@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { tag } from '../../../../engine/tag'
 import { ledger } from '../../../../components/props/ledger'
+import { tinLid } from '../../../../components/props/biscuit-tin'
 import { abacus } from '../../../../components/props/abacus'
 
 // Narration names for the two fitted shop models. They arrive merged by material, so one mesh can hold many things.
@@ -74,6 +75,40 @@ function swap(room: T.Group, id: string, x: number, z: number, size: [number, nu
   room.add(tag(made, id))
 }
 
+// The model's round tins are open drums with flat grey ends. Press a lid on each, found from its label.
+function lidTins(room: T.Group, id: string) {
+  room.updateWorldMatrix(true, true)
+  const toRoom = room.matrixWorld.clone().invert(), links = new Map<string, string>(), points = new Map<string, T.Vector3>()
+  // Corners that share a triangle belong to one label.
+  const root = (key: string): string => links.get(key) === key ? key : root(links.get(key)!)
+  room.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh || mesh.userData.doc !== id || !mesh.geometry.index) return
+    const place = mesh.geometry.getAttribute('position'), matrix = toRoom.clone().multiply(mesh.matrixWorld), index = mesh.geometry.index.array
+    for (let i = 0; i < index.length; i += 3) {
+      const keys = [0, 1, 2].map(k => {
+        const at = new T.Vector3().fromBufferAttribute(place, index[i + k]).applyMatrix4(matrix), key = at.toArray().map(v => v.toFixed(3)).join()
+        if (!links.has(key)) { links.set(key, key); points.set(key, at) }
+        return key
+      })
+      for (const key of keys.slice(1)) links.set(root(key), root(keys[0]))
+    }
+  })
+  const tins = new Map<string, T.Box3>()
+  for (const [key, at] of points) {
+    const top = root(key)
+    if (!tins.has(top)) tins.set(top, new T.Box3())
+    tins.get(top)!.expandByPoint(at)
+  }
+  for (const box of tins.values()) {
+    const size = box.getSize(new T.Vector3()), radius = Math.max(size.x, size.z) / 2 - .0012
+    if (radius < .02 || radius > .1 || size.y < .03) continue
+    const lid = tinLid(radius), centre = box.getCenter(new T.Vector3())
+    lid.position.set(centre.x, centre.y + size.y / .76 / 2, centre.z)
+    room.add(tag(lid, id))
+  }
+}
+
 // Pixel boxes in Wah Sing's 2048 atlas, laid out by tools-project/blender/wah-sing/labels.py.
 const packets = ['golden-cup', 'minta', 'kenso', 'pearl', 'harbour', 'lucky-soap', 'crown', 'royal-joss']
 const tins = ['condensed-milk', 'fried-dace', 'malt-drink', 'peanut-oil', 'soy-sauce', 'orange-soda', 'jasmine-tea', 'biscuit-tin']
@@ -133,6 +168,7 @@ export function nameWahSing(room: T.Group) {
   const book = ledger(.165, .215, .024, 3)
   book.rotation.y = -.1 + Math.PI / 2
   swap(room, 'shop-account-books', -.55, 2.18, [.235, .03, .18], book)
+  lidTins(room, 'shop-biscuit-tin')
   poster(room, 'shop-poster-carp', 1.575, 1.68, 1.44, -Math.PI / 2)
   poster(room, 'shop-poster-orange', -1.575, 1.66, .84, Math.PI / 2)
 }
