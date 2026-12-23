@@ -2,6 +2,7 @@ import { sections } from '../shared/said'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, rod, wire } from '../../../../engine/objects'
+import { paintedMap } from '../../../../materials/painted'
 import { sweetJar } from '../../../../components/props/sweet-jar'
 
 // Many small identical things become one instanced mesh each, to keep draw calls low on phones.
@@ -32,7 +33,7 @@ export function snacks(room: T.Group, top: number) {
   const said = sections(room)
   const pulp = new T.MeshStandardMaterial({ color: '#b6a07a', roughness: .95 })
   const tones = ['#e8dcc0', '#e2d3b2', '#c99a6a', '#d6b78a']
-  const eggMaterial = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55 })
+  const eggMaterial = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55, map: paintedMap('eggshell', 'color') })
   const eggs: Parameters<typeof scatter>[4] = []
   // Egg trays on a shelf in the back room, out of the way of feet and elbows.
   const shelfY = 1.18, wood = new T.MeshStandardMaterial({ color: '#4a3020', roughness: .85 })
