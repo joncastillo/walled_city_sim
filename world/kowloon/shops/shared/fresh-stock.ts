@@ -89,7 +89,7 @@ export function freshStock(g:T.Group,wood:T.Material){
         const from=g.children.length
         heap(g,kind,[x,y+.018,z],[.375,.3],kind==='lychee'?3:2,r)
         // A separate draw sequence, so dressing one tray does not reshuffle the next.
-        if(kind==='onion') for(const piece of g.children.slice(from)) repaint(piece,'onionskin')
+        if(kind==='onion') for(const piece of g.children.slice(from)) repaintPiece(piece,'onionskin')
         fruitDress(g,kind,[x,y+.018,z],g.children.slice(from),random(tier*2+i+811))
         //<lychees
         if(kind==='lychee') lycheeStalks(g,x,y+.018,z)
@@ -117,7 +117,7 @@ export function freshStock(g:T.Group,wood:T.Material){
 
 // Gives placed produce a painted skin, keeping each piece's own tint and finish.
 const skins = new Map<T.Material, T.Material>()
-function repaint(piece: T.Object3D, name: 'onionskin') {
+function repaintPiece(piece: T.Object3D, name: 'onionskin') {
   piece.traverse(part => {
     if (!(part instanceof T.Mesh) || Array.isArray(part.material)) return
     if (!skins.has(part.material)) {
