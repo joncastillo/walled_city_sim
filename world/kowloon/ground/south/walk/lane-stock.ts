@@ -119,10 +119,23 @@ export function jerryCan() {
   const floor = mesh(g, new T.PlaneGeometry(.9, .8), new T.MeshStandardMaterial({ map: tiles, roughness: .18, metalness: .25 }), 0, .006, -.02)
   floor.rotation.x = -Math.PI / 2
   said('shop-wet-tiles')
-  const stone = grime('#57544a', '#1d2014', 120, 94)
-  const kerb = new T.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 4, roughness: .5 })
-  mesh(g, new RoundedBoxGeometry(.3, .1, .18, 3, .025), kerb, -.32, .05, -.12).rotation.y = .35
-  mesh(g, new RoundedBoxGeometry(.62, .09, .14, 3, .02), kerb, .08, .045, -.38)
+  // Two lengths of granite kerb, their arrises knocked off.
+  const kerb = shopFinish('granite', .55, 0, '#8d877a', 3), chips = random(94)
+  for (const [w, h, d, x, z, turn] of [[.3, .1, .18, -.32, -.12, .35], [.62, .09, .14, .08, -.38, 0]] as const) {
+    const block = new T.BoxGeometry(w, h, d, 14, 4, 6), p = block.attributes.position, uv = block.attributes.uv
+    const phase = chips() * 6
+    for (let i = 0; i < p.count; i++) {
+      const px = p.getX(i), py = p.getY(i), pz = p.getZ(i)
+      // Edges lie where two sides are near their limit; wear and breaks bite in there.
+      const near = [Math.abs(px) / w, Math.abs(py) / h, Math.abs(pz) / d].filter(v => v > .47).length
+      const bite = near > 1 ? .09 + .09 * Math.max(0, Math.sin(px * 63 + py * 91 + pz * 47 + phase)) ** 3 : 0
+      const rough = .0025 * Math.sin(px * 140 + pz * 117 + phase) * Math.sin(py * 180 + px * 71)
+      p.setXYZ(i, px * (1 - bite * d / w) + rough, py * (1 - bite) + rough, pz * (1 - bite) + rough)
+      uv.setXY(i, uv.getX(i) * w * 5, uv.getY(i) * d * 5)
+    }
+    block.computeVertexNormals()
+    mesh(g, block, kerb, x, h / 2, z).rotation.y = turn
+  }
   said('shop-kerb')
   return g
 }
