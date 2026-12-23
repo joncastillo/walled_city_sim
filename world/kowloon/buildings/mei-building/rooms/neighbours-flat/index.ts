@@ -13,7 +13,7 @@ export const neighboursFlat: Fitting = {
     ['studydesk', 0.2, 1.05, 'w', 0.4, 0.55],
     ['almirah', 1.9, 0.23, 'n', 0.9, 0.44],
     ['almirah2', 2.86, 0.23, 'n', 0.9, 0.44],
-    ['homecook', 2.55, 1.2, 'e', 0.36, 0.36],
+    ['homecook', 2.68, 1.2, 'e', 0.36, 0.36],
     ['shoerack', 0, 0.55, 'w', 0, 0],
     ['clothespole', 1.6, 0.9, 'n', 0, 0],
     ['washing', 2.35, 1.05, 'n', 0, 0],

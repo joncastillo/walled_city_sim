@@ -35,7 +35,7 @@ export const familyHome: Fitting = {
     ['homeplay', 2.5, 1.3, 'w', 0.3, 0.3],
     ['homeplay2', 3.9, 1.3, 'e', 0.3, 0.3],
     ['homefold', 1.25, 3, 'e', 0.36, 0.36],
-    ['homecook', 4.35, 0.85, 's', 0.36, 0.36],
+    ['homecook', 4.35, 0.72, 's', 0.36, 0.36],
     ['wallart', 0, 4.85, 'w', 0, 0],
     ['bottles', 0.02, 1.3, 'w', 0, 0],
     ['wallart', 0, 3.0, 'w', 0, 0],
