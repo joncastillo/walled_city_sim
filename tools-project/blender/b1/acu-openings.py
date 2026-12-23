@@ -21,8 +21,8 @@ def tex(name, color, rough, image, metal=0.0):
     return common.material(name, color, rough, metal, MAPS + image + '.png')
 
 
-door = tex('acu-door', '#4e2a1e', .5, 'acu-door')
-trim = tex('acu-trim', '#4e2a1e', .46, 'acu-door-trim')
+door = tex('acu-door', '#4e2a1e', .5, 'acu-door-fine')
+trim = tex('acu-trim', '#4e2a1e', .46, 'acu-door-trim-fine')
 paint = tex('acu-paint', '#47705a', .6, 'acu-paint')
 paper = tex('acu-paper', '#a52a1e', .85, 'acu-paper')
 steel = common.material('acu-steel', '#6f6a60', .38, .75)
