@@ -368,8 +368,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     if (i < 2) at('child', t + .85, null, near)
   }
   const tummy = (a: number) => g(kid(-.02 + .04 * Math.cos(a), .52 + .04 * Math.sin(a), -.15), [.8, -.4, -.4], [0, 0, 1], .1)
-  for (let i = 0; i <= 6; i++) at('child', 41.6 + i * .3, tummy(i * 1.6), null)
-  at('child', 44.4, null, null)
+  // Then it does a full-tummy dance: rubbing with one hand, the other waving high.
+  for (let i = 0; i <= 8; i++) at('child', 41.6 + i * .3, tummy(i * 1.6), up(1, i % 2 === 0))
+  at('child', 44.6, null, null)
   at('child', LOOP, null, null)
   for (const name of ['maker', 'helper', 'child'] as const) for (const side of ['L', 'R'] as const) tracks[name][side].sort((a, b) => a[0] - b[0])
 
@@ -454,6 +455,11 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     const hopping = during(t, 9.3, 11.9, .25), air = Math.abs(Math.sin((t - 9.2) * Math.PI / .45))
     child.model.position.y += .11 * air * hopping
     child.bones.head.rotation.z += .14 * hopping * Math.sin((t - 9.2) * Math.PI / .45)
+    // The dance after its noodles: bouncing on the spot, body swinging one way and head the other.
+    const dancing = during(t, 41.6, 44.1, .3), beat = Math.sin((t - 41.6) * Math.PI / .6)
+    child.model.position.y += .045 * Math.abs(beat) * dancing
+    child.bones.torso.rotation.z += .2 * beat * dancing
+    child.bones.head.rotation.z -= .12 * beat * dancing
     child.bones.torso.rotation.x += (0.75 - .07 * Math.cos((t - 5.5) * Math.PI / .3)) * during(t, 4.7, 7.6, .6)
     crew.updateMatrixWorld(true)
     // His elbow goes out while he offers the noodles down to the child.
