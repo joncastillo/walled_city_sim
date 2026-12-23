@@ -33,6 +33,18 @@ const scrawls = [
   { text: '\u{554f}\u{6a13}\u{4e0a}', circle: false, color: '#1c1c1c' },
 ]
 
+// Each kind of bill carries its own drawn matter besides the headline.
+function drawn(x: CanvasRenderingContext2D, kind: number, s: typeof sheets[number]) {
+  x.fillStyle = s.accent; x.strokeStyle = s.accent; x.lineWidth = 2
+  if (kind === 0) {
+    x.beginPath()
+    for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, d = k % 2 ? 13 : 24; x.lineTo(98 + Math.cos(a) * d, 142 + Math.sin(a) * d) }
+    x.fill()
+    x.fillStyle = s.paper; x.font = '900 17px ' + FONT; x.fillText('$9', 98, 143)
+    x.fillStyle = s.ink; x.font = '700 16px ' + FONT; x.fillText('$25', 32, 130); x.fillRect(17, 129, 30, 2)
+  }
+}
+
 function poster(i: number, seed: number) {
   const s = sheets[i % sheets.length], r = random(seed), c = document.createElement('canvas')
   c.width = 128; c.height = 192
@@ -47,6 +59,7 @@ function poster(i: number, seed: number) {
   s.text.forEach((ch, k) => { x.font = '900 ' + big + 'px ' + FONT; x.fillText(ch, 64, 22 + big / 2 + k * big * .98) })
   x.fillStyle = s.accent
   for (let k = 0; k < 4; k++) x.fillRect(14 + r() * 8, 150 + k * 9, 60 + r() * 40, 3)
+  drawn(x, i % sheets.length, s)
   wearSheet(x, seed + 1)
   return mat(c)
 }
