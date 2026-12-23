@@ -243,7 +243,8 @@ export function cycleDay(room: T.Group) {
     // It crumples and turns between his hands as they rub.
     const rub = ragged ? Math.sin((t - 42.6) * Math.PI / .34) : 0
     cloth.scale.set(1 + .25 * rub, 1 - .3 * rub, 1).multiplyScalar(ragged ? 1.2 : 1)
-    cloth.rotation.set(.5 * rub, 0, .35 * rub)
+    // Its top stays tipped towards the lane: the sheet's underside is dark and reads as a tool.
+    cloth.rotation.set(ragged ? -.55 + .25 * rub : 0, 0, .3 * rub)
   }
 
   seek(0)
