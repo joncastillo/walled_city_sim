@@ -1,5 +1,6 @@
 import type * as T from 'three'
-import { box } from '../../../../engine/objects'
+import { box, rod } from '../../../../engine/objects'
+import { aged } from '../../../../materials/oxidation'
 import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
 import { tiles } from '../../../../components/architecture/wall-decay/tiles'
@@ -104,6 +105,17 @@ export function stainedWear(piece: T.Mesh) {
   spall(piece, '-x', { u, v: 1.15 - top, w: .15, h: .46, seed: 581, tint: '#9a9284' }, .012)
   spall(piece, '-x', { u, v: 2.25 - top, w: .13, h: .28, seed: 582, tint: '#9a9284' }, .01)
   crack(piece, '-x', [u - .04, 1.95 - top], [u + .05, 1.42 - top], 583, .005)
+  // A rusted waste pipe down the strip, saddled to the wall, with a joint collar and the green it has leaked.
+  const face = -.1, x = face - .03, z = 4.5 - piece.position.z, iron = aged('#5a3f2c')
+  rod(piece, [x, 2.55 - top, z], [x, .12 - top, z], .022, iron, 10)
+  rod(piece, [x, .12 - top, z], [x - .05, .05 - top, z], .022, iron, 10)
+  for (const y of [.42, 1.3, 2.2]) {
+    box(piece, [face - .03, y - top, z], [.056, .03, .06], iron)
+    box(piece, [face - .006, y - top, z], [.012, .03, .11], iron)
+  }
+  for (const y of [.95, 1.82]) rod(piece, [x, y - top, z], [x, y + .07 - top, z], .03, iron, 10)
+  for (const [dz, y, long, wide, tone] of [[.012, .93, .5, .03, '#45492c'], [-.02, .9, .32, .018, '#45492c'], [.02, .4, .3, .05, '#3c4230']] as const)
+    box(piece, [face - .0015, y - long / 2 - top, z + dz], [.002, long, wide], tone)
 }
 
 // The painted bay covers this wall but for one strip, so only that gets modelled tiles.
