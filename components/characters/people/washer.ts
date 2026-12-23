@@ -8,6 +8,8 @@ import motion from './washer-motion.json'
 import plan from './washer-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
+// Half way through the rinse the cloth is squeezed out under the tap, then let open again. held: seconds in place.
+const squeezed = (held: number) => ease((held - 1.3) / .4) * ease((3.1 - held) / .4)
 
 // A wet garment hanging between two points, twisted as it is wrung.
 function garment() {
@@ -145,11 +147,22 @@ export function washerWoman() {
         on(right, bones.kneeR, 0, .045, -.02, ease(t / .5))
       }
       if (now.pose === 'rinse') {
-        const swill = Math.sin(t * 4.5) * work
-        left.x += .04 * swill
-        right.x += .04 * swill
-        left.y += .06 * Math.sin(t * 2.3) * work
-        right.y += .06 * Math.sin(t * 2.3) * work
+        // Swill it from side to side and up through the water, wring it, swill it again.
+        const squeeze = squeezed(t - now.travel), loose = work * (1 - squeeze)
+        const swill = Math.sin(t * 5) * loose, dip = Math.sin(t * 2.6) * loose
+        left.x += .065 * swill
+        right.x += .065 * swill
+        left.y += .09 * dip
+        right.y += .09 * dip
+        // The fists close up and turn against each other.
+        const twist = Math.sin(t * 7) * squeeze
+        left.x += .035 * squeeze
+        right.x -= .035 * squeeze
+        left.y += .05 * twist
+        right.y -= .05 * twist
+        left.z += .03 * Math.cos(t * 7) * squeeze
+        right.z -= .03 * Math.cos(t * 7) * squeeze
+        rock(.06 * dip + .09 * squeeze)
       }
       a.copy(left)
       b.copy(right)
@@ -169,7 +182,8 @@ export function washerWoman() {
     a.lerp(part.set(basin.x - .1, basin.y, basin.z + .03), 1 - held)
     b.lerp(part.set(basin.x + .1, basin.y, basin.z - .03), 1 - held)
     const up = held === 1 ? ease((t - now.travel * .5) / .5) : 0
-    const rolled = now.pose === 'wring' ? Math.max(up, had && before.pose === 'wring' ? 1 : 0) : 0
+    const rolled = now.pose === 'wring' ? Math.max(up, had && before.pose === 'wring' ? 1 : 0)
+      : now.pose === 'rinse' ? squeezed(t - now.travel) : 0
     const hanging = now.pose === 'shake' ? .3 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : 0
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
       rolled, 1.3 + .7 * Math.sin(t * 3.4), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
