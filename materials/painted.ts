@@ -81,6 +81,21 @@ export function painted(name: Surface, tint = '#ffffff', tile = 1.1) {
   return cache.get(key)!
 }
 
+// Lay a painted surface over a lettered canvas once its picture arrives: grain, dirt and fine cracks.
+export function weathered(map: T.Texture, name: 'signpaint', strength = 1) {
+  onceLoaded(name, picture => {
+    const canvas = map.image as HTMLCanvasElement, c = canvas.getContext('2d')!
+    // A tall board takes the middle of the picture, so its grain is not squashed.
+    const share = Math.min(1, Math.max(.25, canvas.width / canvas.height))
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0)
+    c.globalCompositeOperation = 'multiply'; c.globalAlpha = strength
+    c.drawImage(picture, picture.width * (1 - share) / 2, 0, picture.width * share, picture.height, 0, 0, canvas.width, canvas.height)
+    c.restore()
+    map.needsUpdate = true
+  })
+  return map
+}
+
 // Let other pictures join the wait before the first frame.
 export function hold(arriving: Promise<void>) {
   // An image can fail before the scene reaches loadPainted. Observe it

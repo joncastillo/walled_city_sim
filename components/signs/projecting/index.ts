@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { weathered } from '../../../materials/painted'
 import { aged } from '../../../materials/oxidation'
 
 export type Board = {
@@ -64,7 +65,28 @@ export function projecting(board:Board, wall:number) {
     c.strokeStyle='#5c331d88'
     c.lineWidth=4
     c.strokeRect(4,4,W-8,H-8)
+    // Age: rust bleeding down from the top screws, a cracked corner taped over and dead insects in the foot.
+    const age=random(Math.round(53*(x-y)))
+    for(let i=0;i<9;i++){
+      const sx=W*(.04+age()*.92), len=H*(.05+age()*(portrait?.14:.4))
+      const run=c.createLinearGradient(0,0,0,len)
+      run.addColorStop(0,'#7a3a12b0'); run.addColorStop(1,'#7a3a1200')
+      c.fillStyle=run; c.fillRect(sx,4,1+age()*3,len)
+    }
+    const cx=age()<.5?0:W, cy=age()<.5?0:H, reach=Math.min(W,H)*(.22+age()*.2), dx=cx?-1:1, dy=cy?-1:1
+    c.strokeStyle='#3c24148c'; c.lineWidth=1.5
+    for(let k=0;k<2;k++){
+      let px=cx+dx*reach*(k?.2:1), py=cy+dy*reach*(k?1.1:.1)
+      c.beginPath(); c.moveTo(px,py)
+      for(let i=1;i<=4;i++){ px+=((cx+dx*(k?reach:.04*reach))-px)*i/5+(age()-.5)*9; py+=((cy+dy*(k?.04*reach:reach))-py)*i/5+(age()-.5)*9; c.lineTo(px,py) }
+      c.stroke()
+    }
+    for(let i=0;i<60;i++){
+      c.fillStyle='rgba(38,24,14,'+(.3+age()*.4)+')'
+      c.fillRect(W*age(),H-6-age()*age()*Math.min(W,H)*.14,1+age()*3,1+age()*2)
+    }
   })
+  weathered(texture,'signpaint',.9)
   const g=new T.Group()
   g.position.set(x,y,z)
   const metal=aged('#533e32')

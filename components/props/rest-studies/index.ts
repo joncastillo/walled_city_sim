@@ -1,3 +1,4 @@
+import { weathered } from '../../../materials/painted'
 import * as T from 'three'
 import { suspend } from '../../../engine/cloth'
 import { box, rod, wire, random, type XYZ } from '../../../engine/objects'
@@ -144,7 +145,14 @@ export function doctorBoard() {
       c.fillRect(r() * 1120, r() * 210, 1 + r() * 5, 2 + r() * r() * 46)
     }
   })
+  weathered(face, 'signpaint')
   box(g, [0, high / 2, -.012], [wide + .03, high + .02, .02], metal('#6d665c'))
+  // A raised batten frame and the screws that hold the board to it.
+  for (const e of [-1, 1]) {
+    box(g, [0, high / 2 + e * (high / 2 + .008), .004], [wide + .044, .022, .022], metal('#4c3a2c'))
+    box(g, [e * (wide / 2 + .011), high / 2, .004], [.022, high, .022], metal('#4c3a2c'))
+    for (const s of [-1, 1]) rod(g, [e * (wide / 2 - .025), high / 2 + s * (high / 2 - .025), .001], [e * (wide / 2 - .025), high / 2 + s * (high / 2 - .025), .008], .009, '#3a332b', 8)
+  }
   add(g, new T.PlaneGeometry(wide, high), new T.MeshStandardMaterial({ map: face, roughness: .7 }), [0, high / 2, 0])
   for (const x of [-.55, .55]) box(g, [x, high + .012, .004], [.05, .04, .01], metal('#777066'))
   return g
