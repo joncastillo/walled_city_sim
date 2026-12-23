@@ -184,7 +184,7 @@ function byHand(x: CanvasRenderingContext2D, text: string, size: number, r: () =
 }
 
 // Runs that hang from the foot of a painted stroke, thinning on the way down to a bead where the paint stopped.
-const dripping = new Set([0, 2])
+const dripping = new Set([0, 1, 2])
 function drips(x: CanvasRenderingContext2D, colour: string, r: () => number) {
   const paint = x.getImageData(0, 0, 512, 256).data
   x.fillStyle = colour
