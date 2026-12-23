@@ -417,9 +417,27 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     client: 'bow',
     wave(t, pose, w) {
       // Snips in bunches, stepping the two hands along the hair.
-      const busy = ease((t - 1.8) / .3) * ease((11.4 - t) / .3) * (t > 4.6 && t < 8.3 ? 0 : 1)
+      const busy = ease((t - 1.8) / .3) * ease((11.4 - t) / .3) * (1 - ease((t - 4.3) / .4) * ease((8.7 - t) / .4))
       const snip = Math.max(0, Math.sin(t * 11)) * (Math.sin(t * 2.3) > -.3 ? 1 : 0) * busy
       pose.gripR += .4 * snip
+      // He does not crouch over it like a clerk: the hips swing as he steps the cut along, the head goes over to
+      // judge it, and after a run of snips he sits back with a flick of the scissors to look, and at her in the glass.
+      pose.hip += .032 * Math.sin(t * 2.1) * busy
+      pose.tilt += .12 * Math.sin(t * 2.1 + 1.2) * busy
+      for (const from of [3, 9.6]) {
+        const look = ease((t - from) / .3) * ease((from + 1.05 - t) / .35)
+        if (look <= 0) continue
+        pose.lean += .2 * look
+        pose.nod += .28 * look
+        pose.look -= .4 * look
+        pose.brows += .5 * look
+        pose.smile += .5 * look
+        pose.hip += .035 * look
+        const flick = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - from - .15) / .6)))
+        shake('R', pose, .05 * look, .11 * look + .04 * flick, .03 * look)
+        rock('R', pose, .9 * flick)
+        shake('L', pose, -.03 * look, -.02 * look, .02 * look)
+      }
       const telling = ease((t - 5) / .3) * ease((7.9 - t) / .3)
       pose.gasp += .55 * telling * Math.max(0, Math.sin(t * 12.5))
       pose.tilt += .07 * Math.sin(t * 4) * telling
