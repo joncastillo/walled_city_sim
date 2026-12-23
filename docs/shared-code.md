@@ -50,6 +50,15 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Put a tin store room or a television aerial on a roof | [tin-shed](../components/architecture/tin-shed/index.ts) and [yagi-aerial](../components/electrical/yagi-aerial/index.ts) |
 | Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
 
+## Props worth reusing
+
+| To do this | Use |
+| --- | --- |
+| A used carton, taped or open | [carton](../components/props/carton/README.md) |
+| A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
+| A floured dusting trough with dough | [dough-trough](../components/props/dough-trough/index.ts) |
+
 ## Tools to run
 
 [Run one stage](00_WORKFLOW_how_to_run.txt) or [configure the workers](SETTINGS_how_to_configure.txt).
