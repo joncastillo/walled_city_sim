@@ -1,3 +1,4 @@
+import { bend, bendShift, straightZ } from './road-bend'
 import { eyeView, walkingView } from '../../../apps-project/perspective'
 import * as T from 'three'
 import { controls } from '../../../apps/controls'
@@ -42,7 +43,8 @@ export function openAt(x: number, z: number, r = .2, y = 0) {
   if (insideShop(x, z, r)) return true
   if (onShopFloor(x, z)) return false
   // The road and pavement run on past the grid.
-  if (z < -.6 || (z < 1.2 && Math.abs(x) > area.maxX - 1)) return z > -14 && Math.abs(x) < 70
+  const onRoad = straightZ(x, z) // the road turns north east of alley B (road-bend.ts)
+  if (onRoad < -.6 || (onRoad < 1.2 && Math.abs(x) > area.maxX - 1)) return onRoad > -14 && Math.abs(x) < 70
   return grids[r < .1 ? 1 : 0]?.open(x, z) ?? false
 }
 
@@ -83,7 +85,11 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   scene.add(girl.model)
   const objects = discovery(scene, camera, girl.model)
   // Cars and a double-decker pass along the road. Mei waits for them before stepping out (G64).
+  const before = scene.children.length
   const road = traffic(scene, tier === 'low', { x: 0, z: 0 }, [roadPlan.lanes[2], roadPlan.lanes[1]], true)
+  // The passing traffic follows the road's turn: each vehicle keeps its lane and heading as measured along the road.
+  const passing = (scene.children[before]?.children ?? []).map(car => ({ car, z: car.position.z, yaw: car.rotation.y }))
+  const follow = () => { for (const p of passing) { p.car.position.z = p.z - bendShift(p.car.position.x); p.car.rotation.y = p.yaw + (p.car.position.x > bend.from ? Math.atan(bend.slope) : 0) } }
   const boom = cameraBoom((x, z) => openAt(x, z, .05, pos.y))
   const behind = new T.Vector3()
   let ground = pos.y
@@ -95,7 +101,9 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     for (const room of rooms) room.visible = room.position.distanceToSquared(pos) < (tier === 'low' ? 16 ** 2 : 24 ** 2)
     scene.userData.enclose?.(pos.x, pos.z)
     for (const tick of tickers) tick(time, dt, pos)
+    for (const p of passing) p.car.position.z = p.z // the traffic's own checks are made on a straight road
     road.update(dt, pos)
+    follow()
     const { direction, yaw, pitch, running } = input(dt)
     const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
     const last = pos.clone()

@@ -45,6 +45,23 @@ The game's road lines were drawn on the plan with the transform in `plan.ts`, an
 | Slab porches | Two stair porches on the south face | None | Open |
 | Building line | Steps forward about 1 m at units 19A and 24 | From the traced lots | Not rechecked lot by lot |
 
+### Second overlay, same day
+
+The plan was warped onto a top-down capture taken from 1,500 m (0.107 m a pixel) and the plan's lines were measured
+along the road. Private working images: `.local/ttt/blend-*.png`. Roofs lean up to 1.3 m at the edges of that view.
+
+| Item | Plan | Game before | Now |
+| --- | --- | --- | --- |
+| Road east of alley B | Turns 5.6 degrees north: city kerb 2.8 m off the axis at x 2, 4.1 at x 15, 6.0 at x 35, 8.0 at x 55 | Straight, so up to 5.4 m out at x 55 | Turned (`road-bend.ts`): ground, kerbs, railings, lamps, vehicles, stalls, people, passing traffic and the walk limits |
+| Lot fronts east of x 12 | Step forward with the road, 2.4 m at x 16 and 4 m at x 40 | Straight | Fronts of the regular row turn with the road; their backs stay |
+| Far kerb | 15.5 m off the axis at x 0, 18.7 at x 39 | 14.6, straight | Turned |
+| Estate face | 19.8 m at x -35, 21.5 at x -3, 24 at x 21 | 20.5, straight | 22 m at the alley, turned east of it |
+| Estate stair halls | Two, in the south face, at x -51 to -35 and x -3 to 7 | Joints at x -73 and -27 | Joints at x -43 and 2 |
+| Alley mouths | x -43.5, -19.5, 0, about 40.5 and 60 | Alley B only | Open. The regular plots have boundaries near -38.7, -19.5 and 38 but no gaps |
+| Lot boundaries on the front | -61, -55, -50, -44, -40, -32.5, -29, -20, -11, 0, 11.6, 16.5, 22, 27.3, 31, 37.5, 46, 53, 60, 66 | Random widths of 5 to 11 m outside the traced lots | Open |
+| City kerb west of the alley | 2.4 m of pavement (kerb 0.5 m off the axis, fronts 1.9 m inside it) | 3.9 m of pavement | Open |
+| Road west of x -44 | Turns about 20 degrees the other way | Straight scenery | Open |
+
 ## Shops and vehicles, 2026-12-24
 
 Five gated bays that the stalls, carts and awnings leave free are dressed as shops (`road-shops.ts`, bays listed in
@@ -90,6 +107,26 @@ A fifth board (four characters, red on white, over a shop hung with posters) cou
 not copied. Every other podium board is invented. The boards are from 2007 to 2022; the 1989 tenants are not recorded.
 Three produce stalls, eight people and where each thing stands are invented. `estate-market.ts` refuses to build if
 anything overlaps a tree, a lamp or another object.
+
+## Kerbside cutouts, 2026-12-24
+
+From two 1980s photographs in the scene database (P03, the junction with Tung Tsing Road, and P06, the road front).
+Scores are from a separate checker (Sonnet 5.6) against those photographs.
+
+| Object | Source | Score | Worst fault |
+| --- | --- | --- | --- |
+| KENT store box sign | P06 | 58 | Crest too small and plain; hangs on a post, not braced to the building |
+| Kerb post, white over yellow | P03 | 55 | Too thin and smooth |
+| Traffic signal | P03 | 42 | Dim lenses read as lit; plain box head |
+| Red lorry with headboard | P06 | 40 | Blocky cab; headboard characters are invented (not legible in the photo) |
+| Fire hydrant | P06 | 22 | Scored while hidden behind a stall; since moved to x 29.4, not rescored |
+| Orange litter bin | P03 | 18 | Plain box, no opening or mount |
+| Kerb clutter (buckets, cartons, bag) | P06 | not scored | Too small in the capture |
+| Estate podium, grey concrete as in P03 | P03 | 35 | Flat repeated tile, blank end wall |
+| Estate slab | Commons 2007 to 2021 | 44 | No depth, bays repeat |
+| Copied boards | Street View frames, Commons | 52 | Clean lettering, no paint texture or fixings |
+| Market stalls | invented | 30 | Sparse, identical tables |
+| Market people | invented | 27 | Stiff, arms down |
 
 ## Invention
 

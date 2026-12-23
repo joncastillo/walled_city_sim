@@ -82,6 +82,7 @@ Use [scene.py](../tools/workflow/scene.py) for runs, scores, asset dependencies 
 | Record a legacy JSON attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
 | Review two versions anonymously | Run [blind-page.mjs](../tools/visual-review/blind-page.mjs) with the review folder. It starts the server and viewer. Read or acknowledge comments with [feedback.mjs](../tools/visual-review/feedback.mjs). |
 | Summarize local model usage | Run [usage.py](../tools/usage.py). It also reads Claude sessions through [claude_usage.py](../tools/claude_usage.py). |
+| Check and fix what visitors report | [Feedback guide](12_FEEDBACK_how_to_run.txt). The host project supplies the command that pulls reports. |
 | Run the host project's publication hook | [publish.mjs](../tools/publish.mjs) delegates to `tools-project/publish.mjs` when supplied. |
 
 Use `tools/visual-review/check-feedback.mjs` and `tools/claude_usage_test.py`
