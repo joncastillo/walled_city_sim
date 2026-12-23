@@ -28,7 +28,7 @@ function site() {
     return { status: found.status, data: found.headers.get('content-type')?.includes('json') ? await found.json() : null }
   }
   const join = async (name, weekly_cap) => (await call('POST', 'join', { body: { name, weekly_cap } })).data.token
-  return { call, join, files }
+  return { call, join, files, env }
 }
 
 const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -66,7 +66,19 @@ test('a photo needs a description and a source, and stays private until accepted
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 200)
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 404)
   assert.equal((await call('GET', 'file/' + row.image)).status, 200)
-  assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows, [{ name: 'Photo Giver', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0 }])
+  assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows, [{ name: 'Photo Giver', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
+})
+
+test('a private photo counts but is never shown', async () => {
+  const { call, join } = site(), token = await join('Quiet Giver')
+  await call('POST', 'photos', { token, form: fields({ description: 'My family at the door of our flat in 1985', source: 'Family album', private: '1', image: png }) })
+  const [row] = (await call('GET', 'pending', { token: 'owner-key' })).data
+  await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })
+  assert.equal((await call('GET', 'file/' + row.image)).status, 401)
+  assert.equal((await call('GET', 'file/' + row.image, { token: 'owner-key' })).status, 200)
+  const [shown] = (await call('GET', 'people/Quiet%20Giver')).data.work
+  assert.deepEqual([shown.kind, shown.image, shown.text], ['photo', null, null])
+  assert.equal((await call('GET', 'board?period=all&by=photos')).data.rows[0].photos, 1)
 })
 
 test('a note states how the writer knows the place', async () => {
@@ -74,6 +86,9 @@ test('a note states how the writer knows the place', async () => {
   const note = { place: 'Mei building 2F', text: 'The stair landing had a shared tap on the left wall.', source: 'Lived on 3F from 1979 to 1986' }
   assert.equal((await call('POST', 'notes', { token, body: note })).status, 400)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'lived' } })).status, 201)
+  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'visited', source: '' } })).status, 400)
+  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'bug', source: '', at: 'x=1.0 y=3.2 z=4.5' } })).status, 201)
+  assert.equal((await call('GET', 'pending', { token: 'owner-key' })).data[1].link, 'x=1.0 y=3.2 z=4.5')
 })
 
 test('token work follows claim, submit and review, within the weekly cap', async () => {
@@ -117,6 +132,25 @@ test('a lapsed lease returns the task and a rejected one reopens it', async () =
   assert.equal((await call('GET', 'board?period=all')).data.rows.length, 0)
 })
 
+test('the script sends a patch, or hands the task back', async () => {
+  const { call, join } = site(), token = await join('Script User')
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'T', brief: 'B' } })
+  const held = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
+  assert.equal((await call('POST', 'release', { token, body: { task: held.id } })).status, 200)
+  assert.equal((await call('POST', 'release', { token, body: { task: held.id } })).status, 404)
+  assert.equal((await call('POST', 'cap', { token, body: { weekly_cap: 5000 } })).data.weekly_cap, 5000)
+  assert.equal((await call('GET', 'me', { token })).data.weekly_cap, 5000)
+  assert.equal((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.id, held.id)
+  const work = { task: held.id, model: 'claude-haiku-5-5', tokens: '900' }
+  assert.equal((await call('POST', 'submit', { token, form: fields(work) })).status, 400)
+  assert.equal((await call('POST', 'submit', { token, form: fields({ ...work, patch: new Blob(['diff --git a/x b/x']) }) })).status, 201)
+  const [row] = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.match(row.patch, /^[0-9a-f]{32}\.patch$/)
+  await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })
+  assert.equal((await call('GET', 'file/' + row.patch)).status, 401)
+  assert.equal((await call('GET', 'file/' + row.patch, { token: 'owner-key' })).status, 200)
+})
+
 test('the owner records money given toward servers', async () => {
   const { call, join } = site(), token = await join('Patron')
   assert.equal((await call('POST', 'gifts', { token, body: { name: 'Patron', cents: 500 } })).status, 401)
@@ -125,6 +159,46 @@ test('the owner records money given toward servers', async () => {
   await call('POST', 'gifts', { token: 'owner-key', body: { name: 'Patron', cents: 250 } })
   assert.equal((await call('GET', 'board?period=month&by=cents')).data.rows[0].cents, 750)
   assert.equal((await call('GET', 'people/Patron')).data.work.length, 2)
+})
+
+test('accepted work earns coins that buy an emblem and clothes', async () => {
+  const { call, join } = site(), token = await join('Shopper')
+  assert.equal((await call('POST', 'buy', { token, body: { item: 'emblem-lantern' } })).status, 402)
+  await call('POST', 'gifts', { token: 'owner-key', body: { name: 'Shopper', cents: 150 } })
+  assert.deepEqual((await call('GET', 'me', { token })).data.coins, { earned: 150, spent: 0, left: 150, owned: [] })
+  assert.equal((await call('POST', 'buy', { token, body: { item: 'emblem-nothing' } })).status, 404)
+  assert.equal((await call('POST', 'buy', { token, body: { item: 'emblem-lantern' } })).data.left, 100)
+  assert.equal((await call('POST', 'buy', { token, body: { item: 'emblem-lantern' } })).status, 409)
+  assert.equal((await call('POST', 'buy', { token, body: { item: 'top-jacket' } })).status, 402)
+  assert.equal((await call('POST', 'wear', { token, body: { emblem: 'emblem-teapot' } })).status, 400)
+  assert.equal((await call('POST', 'wear', { token, body: { hat: 'emblem-lantern' } })).status, 400)
+  assert.equal((await call('POST', 'wear', { token, body: { emblem: 'emblem-lantern' } })).status, 200)
+  assert.equal((await call('GET', 'board?period=all&by=cents')).data.rows[0].look, '{"emblem":"emblem-lantern"}')
+})
+
+test('contributors chat, and the owner can hide a message or block a person', async () => {
+  const { call, join } = site(), a = await join('Ah Ming'), b = await join('Ah Fong')
+  assert.equal((await call('POST', 'chat', { body: { text: 'hello' } })).status, 401)
+  assert.equal((await call('POST', 'chat', { token: a, body: { text: ' ' } })).status, 400)
+  const first = (await call('POST', 'chat', { token: a, body: { text: 'Who remembers the well on Lung Chun Road?' } })).data
+  await call('POST', 'chat', { token: b, body: { text: 'I do.' }, at: '2026-12-23T10:01:00.000Z' })
+  assert.deepEqual((await call('GET', 'chat')).data.messages.map(m => m.name), ['Ah Ming', 'Ah Fong'])
+  for (let i = 0; i < 3; i++) await call('POST', 'chat', { token: a, body: { text: 'again' } })
+  assert.equal((await call('POST', 'chat', { token: a, body: { text: 'again' } })).status, 429)
+  assert.equal((await call('POST', 'moderate', { token: a, body: { message: first.id } })).status, 401)
+  await call('POST', 'moderate', { token: 'owner-key', body: { message: first.id } })
+  assert.equal((await call('GET', 'chat')).data.messages.length, 4)
+  await call('POST', 'moderate', { token: 'owner-key', body: { name: 'Ah Ming' } })
+  assert.deepEqual((await call('GET', 'chat')).data.messages.map(m => m.text), ['I do.'])
+  assert.equal((await call('POST', 'chat', { token: a, body: { text: 'back' }, at: '2026-12-23T11:00:00.000Z' })).status, 403)
+})
+
+test('ways to give are listed only when the owner has set some', async () => {
+  const closed = site()
+  assert.equal((await closed.call('GET', 'info')).data.give, null)
+  const open = site()
+  open.env.CONTRIBUTE_GIVE = { currency: 'USD', amounts: [5, 10], methods: [{ label: 'PayPal', url: 'https://paypal.me/example/{amount}USD' }] }
+  assert.equal((await open.call('GET', 'info')).data.give.methods[0].label, 'PayPal')
 })
 
 test('the service stays closed until its storage is connected', async () => {
