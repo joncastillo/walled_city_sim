@@ -1342,7 +1342,14 @@
     "es": "Una vez conté los soportes. Perdí la cuenta en el primer aparador de dientes postizos.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The hanging signs are mostly dentists and doctors: Yeung Wing Kwong and Hui Chi Cheong, dentists; Western and Chinese clinics; women's medicine; a big pharmacy; and a cold drinks shop.",
+   "yue": "啲招牌多數係牙科同診所：楊永光牙科、許熾昌牙科、西醫、中醫、婦科、大藥房同汽水冰室。",
+   "tl": "Karamihan ng karatula ay dentista at klinika: mga dentistang Yeung Wing Kwong at Hui Chi Cheong, doktor, halamang-gamot, gamot pambabae, botika, at tindahan ng malamig na inumin.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "road-sign-yeung-dentist",
@@ -6853,40 +6860,6 @@
   ]
  },
  {
-  "id": "home-well-notice",
-  "title": "Notice about the light well",
-  "read": {
-   "expression": "reading aloud, clear",
-   "en": "Notice to all residents. Third floor and above, do not throw rubbish into the light well, or the drains will block and stink. Signed, the building committee.",
-   "yue": "各住戶注意事項：三樓以上住戶請勿亂拋垃圾入天井內，以免渠道淤塞發臭。違者自負一切責任。樓宇管理委員會啟。",
-   "tl": "Paunawa sa lahat ng nakatira. Mula ikatlong palapag pataas, huwag magtapon ng basura sa siwang ng liwanag, para hindi bumara at bumaho ang kanal. Lagda, ang komite ng gusali.",
-   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
-  },
-  "lines": [
-   {
-    "expression": "warm and curious",
-    "en": "A printed notice on the stair, yellowed and still easy to read.",
-    "yue": "樓梯度貼住張印刷通告，黃咗，不過仲睇得好清楚。",
-    "tl": "Nakalimbag na paunawa sa hagdan, nanilaw na pero madali pa ring basahin.",
-    "source": "view"
-   },
-   {
-    "expression": "warm and curious",
-    "en": "In the City's old temple yard a wire net was stretched overhead to catch the rubbish thrown from the flats above.",
-    "yue": "城寨入面間舊廟個院仔，頭頂要拉張鐵絲網，接住樓上掉落嚟嘅垃圾。",
-    "tl": "Sa bakuran ng lumang templo sa City, may lambat na alambreng nakaunat sa itaas para saluhin ang basurang itinatapon mula sa mga bahay sa taas.",
-    "source": "City of Darkness (Girard and Lambot, 1993)"
-   },
-   {
-    "expression": "fond and playful",
-    "en": "It says offenders bear all responsibility. Nobody knows what that means, so everybody is a bit careful.",
-    "yue": "通告話「違者自負一切責任」。冇人知即係點，所以個個都小心少少。",
-    "tl": "Sabi nito, pananagutan ng lalabag ang lahat. Walang nakakaalam kung ano iyon, kaya medyo nag-iingat ang lahat.",
-    "source": "story; Mei is fictional"
-   }
-  ]
- },
- {
   "id": "home-doorframe",
   "title": "Door frame",
   "lines": [
@@ -7794,7 +7767,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The bag says 惠康超級市場: Wellcome supermarket.",
+   "yue": "個袋寫住「惠康超級市場」。",
+   "tl": "Ang nakasulat sa supot: Wellcome supermarket.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "home-cabinet",
@@ -8082,7 +8062,14 @@
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The tins say 生抽王, the best light soy sauce, Pearl River Bridge brand.",
+   "yue": "罐上面寫住珠江橋牌生抽王。",
+   "tl": "Ang nakasulat ay 生抽王: pinakamahusay na toyo, tatak Pearl River Bridge.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "home-homework",
@@ -12499,7 +12486,14 @@
     "es": "El edificio Kwong Wing. Solo una puerta angosta en la pared, con doce pisos de vida detrás.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Over the door it says 光榮樓, Kwong Wing Building. Kwong Wing means glory.",
+   "yue": "門口寫住「光榮樓」。",
+   "tl": "Sa itaas ng pinto: 光榮樓, gusaling Kwong Wing. Ang ibig sabihin nito ay karangalan.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "wing-metal",
@@ -12695,7 +12689,14 @@
     "es": "Una estufa de dos quemadores y un tanque de gas, justo al lado del baño. Manda el espacio, no los modales.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The labels say soy sauce, tea and salt, and the gas cylinder warns: LPG, flammable, no naked flame.",
+   "yue": "樽同罐寫住豉油、茶葉、食鹽；石油氣罐寫住易燃、嚴禁煙火。",
+   "tl": "Toyo, tsaa at asin ang nasa mga etiketa; ang tangke ng gas ay may babala: madaling magliyab, bawal ang apoy.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "wing-toilet",
@@ -12916,7 +12917,14 @@
     "en": "Drums, baskets, crocks of salt. The shop is small, so half of it lives out here until closing.",
     "source": "view"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The sack says 食用生粉: cooking starch.",
+   "yue": "寫住「食用生粉」。",
+   "tl": "Ang nakasulat ay 食用生粉: gawgaw na pangluto.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "lane-sign-ng",

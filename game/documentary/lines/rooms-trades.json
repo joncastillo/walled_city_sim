@@ -1073,7 +1073,14 @@
     "es": "Si aplaudes cerca de ellos sale una nube blanca. Me dicen que no lo haga. Es difícil no hacerlo.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The sacks say 麵粉, flour, and 丙, grade three.",
+   "yue": "袋上寫住「麵粉」同「丙」。",
+   "tl": "Nakasulat sa mga sako: harina, at 丙, ikatlong klase.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "room-buncrates",

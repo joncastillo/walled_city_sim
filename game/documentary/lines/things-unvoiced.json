@@ -105,7 +105,14 @@
     "tl": "Trabaho ko ang pumunit ng lumang pahina. Hindi ko nalilimutan.",
     "source": "story; Mei is fictional"
    }
-  ]
+  ],
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "The calendar says September, and Monday.",
+   "yue": "月曆寫住九月、星期一。",
+   "tl": "Nakasulat sa kalendaryo: Setyembre, at Lunes.",
+   "source": "view; translated from the lettering drawn on it"
+  }
  },
  {
   "id": "washroom-basin",
@@ -247,9 +254,9 @@
   "title": "Kwong Wing Building sign",
   "read": {
    "expression": "reading aloud, clear",
-   "en": "Gwong Wing Lau. Kwong Wing Building. The name means bright and glorious.",
+   "en": "Gwong Wing Lau. Kwong Wing Building. Kwong Wing means glory.",
    "yue": "光榮樓。",
-   "tl": "Gwong Wing Lau. Gusaling Kwong Wing. Ang ibig sabihin ng pangalan ay maliwanag at maluwalhati.",
+   "tl": "Gwong Wing Lau. Gusaling Kwong Wing. Ang ibig sabihin ng Kwong Wing ay karangalan.",
    "source": "view; translated from the lettering drawn on it"
   },
   "lines": [

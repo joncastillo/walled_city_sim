@@ -1,4 +1,5 @@
 export { salonShop } from './salon-shop'
+export { salonDay } from './salon-day'
 export { salonTubes, strokeGlow } from './salon-tubes'
 export { barberSalon } from './room'
 export { loadBarberProps } from './props'
