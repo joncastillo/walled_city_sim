@@ -3,6 +3,7 @@ import { person, type Clothes, type PersonName } from '../../../components/chara
 import { bicycle } from '../../../components/street/bicycle'
 import { estateShops, road } from './road-plan'
 import { kit, tone } from './road-shops'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
 
 // The pavement under Mei Tung House as a working market: goods set out at the copied shop fronts (road-plan.ts),
 // produce stalls toward the kerb, keepers and shoppers. Photographs of 2007 to 2022 show the shops and their trades;
@@ -65,6 +66,9 @@ export function estateMarket(scene: T.Scene, root: T.Group, blockers: Block[], l
     s.rotation.y = Math.PI + (i % 2 ? .04 : -.03) // its front to the shops, where people walk
     dressStall(s, 90 + i)
     group.add(s)
+    const under = contactShadow(2.8, 1.8, .004)
+    under.position.set(x, .094, z)
+    group.add(under)
   }
   // [x, metres out from the wall, which way they face (0 is toward the shops), who, clothes, what they are doing]
   const people: [number, number, number, PersonName, Clothes, Pose][] = [
@@ -92,6 +96,9 @@ export function estateMarket(scene: T.Scene, root: T.Group, blockers: Block[], l
     man.model.position.set(x, .09, z)
     man.model.rotation.y = turn
     group.add(man.model)
+    const under = contactShadow(.62, .62, .005)
+    under.position.set(x, .095, z)
+    group.add(under)
     pose(man, doing, i)
     man.update(0, .5)
   }
