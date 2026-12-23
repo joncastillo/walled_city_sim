@@ -3,7 +3,7 @@ import { random } from '../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 
 // The return exposes the short end of every tread to the lower flight.
-// Keep the riser, nosing and underside on the existing stair finish.
+// Keep the nosing and underside on the existing stair finish.
 export function returnTreads() {
   const r = random(4862)
   const map = canvasMap(768, 1024, c => {
@@ -73,31 +73,86 @@ export function returnTreads() {
     }
   })
   const finish = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .53, roughness: .49 })
+  const riser = riserPaint()
   return (step: T.Mesh, i: number) => {
     const { position, normal } = step.geometry.attributes
     const { width, height, depth } = (step.geometry as T.BoxGeometry).parameters
-    const take = (n: number) => normal.getY(n) > .5 || normal.getZ(n) < -.5
     const indices = Array.from(step.geometry.index!.array)
-    const visible = indices.filter(take)
-    const corners = Array.from(new Set(visible))
-    const surface = new T.BufferGeometry()
-    const uv: number[] = []
-    for (const n of corners) {
-      const x = .5 + position.getX(n) / width, y = .5 - position.getY(n) / height
-      const z = .5 + position.getZ(n) / depth, top = normal.getY(n) > .5
-      uv.push((top ? 1 + z * 542 : 560 + x * 164) / 768, 1 - (128 * i + 1 + 126 * (top ? x : y)) / 1024)
-    }
-    for (const attr of ['position', 'normal']) {
-      const a = step.geometry.attributes[attr]
-      surface.setAttribute(attr, new T.Float32BufferAttribute(corners.flatMap(n => [a.getX(n), a.getY(n), a.getZ(n)]), 3))
-    }
-    surface.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    surface.setIndex(visible.map(n => corners.indexOf(n)))
-    step.geometry.setIndex(indices.filter(n => !take(n)))
+    const tread = (n: number) => normal.getY(n) > .5 || normal.getZ(n) < -.5
+    const front = (n: number) => normal.getX(n) > .5
+    const panels = [indices.filter(tread), indices.filter(front)]
+    step.geometry.setIndex(indices.filter(n => !tread(n) && !front(n)))
     step.geometry.clearGroups()
-    const face = new T.Mesh(surface, finish)
-    face.position.copy(step.position)
-    face.name = 'Return tread ' + i
-    step.parent!.add(face)
+    for (const [kind, visible] of panels.entries()) {
+      const corners = Array.from(new Set(visible))
+      const surface = new T.BufferGeometry()
+      const uv: number[] = []
+      for (const n of corners) {
+        const x = .5 + position.getX(n) / width, y = .5 - position.getY(n) / height
+        const z = .5 + position.getZ(n) / depth, top = normal.getY(n) > .5
+        if (kind) uv.push((1 + z * 542) / 544, 1 - (96 * i + 1 + 94 * y) / 768)
+        else uv.push((top ? 1 + z * 542 : 560 + x * 164) / 768, 1 - (128 * i + 1 + 126 * (top ? x : y)) / 1024)
+      }
+      for (const attr of ['position', 'normal']) {
+        const a = step.geometry.attributes[attr]
+        surface.setAttribute(attr, new T.Float32BufferAttribute(corners.flatMap(n => [a.getX(n), a.getY(n), a.getZ(n)]), 3))
+      }
+      surface.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+      surface.setIndex(visible.map(n => corners.indexOf(n)))
+      const face = new T.Mesh(surface, kind ? riser : finish)
+      face.position.copy(step.position)
+      face.name = (kind ? 'Return riser ' : 'Return tread ') + i
+      step.parent!.add(face)
+    }
   }
+}
+
+// Vertical faces have their own grout, glaze and streaks under the lip.
+function riserPaint() {
+  const r = random(3167)
+  const map = canvasMap(544, 768, c => {
+    c.fillStyle = '#655f54'
+    c.fillRect(0, 0, 544, 768)
+    for (let i = 0; i < 8; i++) {
+      const row = 96 * i
+      for (let j = 0; j < 34; j++) for (let k = 0; k < 6; k++) {
+        const x = 16 * j + .4 + .5 * r(), y = row + k * 16 + .6
+        const value = 150 + (r() - .5) * 22 - 25 * Math.exp(-Math.min(j, 33 - j) / 3)
+        c.fillStyle = 'rgb(' + value + ',' + (value - 3) + ',' + (value - 8) + ')'
+        c.fillRect(x, y, 14.7, 14.9)
+        c.fillStyle = '#f7e5c242'
+        c.fillRect(x + .6, y, 13.3, .75)
+        const specks = 4 + r() ** 2 * 21
+        for (let n = 0; n < specks; n++) {
+          c.fillStyle = r() < .6 ? '#1c100b2e' : '#eee4ce32'
+          c.fillRect(x + r() * 14, y + r() * 14, .5 + r(), .6 + r())
+        }
+      }
+      for (let k = 0; k < 900; k++) {
+        const x = r() * 544, y = row + 78 + 4 * Math.sin(2 * i + x / 61) - r() ** 3 * 72
+        const size = 1 + r() ** 3 * 9
+        const spot = c.createRadialGradient(x, y, 0, x, y, size)
+        spot.addColorStop(0, k % 7 ? '#34291e3a' : '#e2d8c149')
+        spot.addColorStop(1, '#34291e00')
+        c.fillStyle = spot
+        c.fillRect(x - size, y - size, size * 2, size * 2)
+      }
+      for (let k = 0; k < 4; k++) {
+        const left = 123 + r() * 257, high = row + 47 + r() * 25
+        for (let n = 0; n < 18; n++) {
+          c.fillStyle = n % 5 ? '#29231b20' : '#e1d8bf30'
+          const x = r() * 25
+          c.fillRect(left + x, high + r() * 5 - x * .15, r() * 11, .5 + r())
+        }
+      }
+      const edge = c.createLinearGradient(0, row, 0, row + 96)
+      edge.addColorStop(0, '#241b14b9')
+      edge.addColorStop(.25, '#49332514')
+      edge.addColorStop(.61 + .09 * Math.sin(i * 2), '#49332500')
+      edge.addColorStop(.88 + .06 * Math.cos(i), '#32211654')
+      c.fillStyle = edge
+      c.fillRect(0, row, 544, 96)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .37 })
 }
