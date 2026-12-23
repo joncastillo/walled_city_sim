@@ -1,3 +1,4 @@
+import railMap from './rail-metal.webp'
 import * as T from 'three'
 import { random, rod } from '../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
@@ -148,25 +149,11 @@ export function washStand(g: T.Group, wall: number, y: number, z: number, bay: n
 let rail: T.Material
 function railFinish() {
   if (rail) return rail
-  const map = canvasMap(128, 512, c => {
-    const r = random(259)
-    const metal = c.createLinearGradient(0, 0, 128, 0)
-    for (const [i, shade] of ['#8c806f', '#b4ab98', '#928574', '#c4bca6',
-      '#857969', '#a8a18e', '#8c806f'].entries()) metal.addColorStop(i / 6, shade)
-    c.fillStyle = metal
-    c.fillRect(0, 0, 128, 512)
-    for (let i = 0; i < 3500; i++) {
-      c.fillStyle = i % 2 ? '#63463330' : '#fffee429'
-      c.fillRect(r() * 128, r() * 512, 1, 1 + r() ** 3 * 10)
-    }
-    for (let i = 0; i < 175; i++) {
-      const x = r() * 128, y = i < 85 ? 25 + r() ** 2 * 35 : 487 - r() ** 2 * 35
-      for (let j = 0; j < 12; j++) {
-        c.fillStyle = j % 4 ? '#7041217c' : '#4f655273'
-        c.fillRect(x + r() * 6, y + r() * 4, 1, 1)
-      }
-    }
-  })
+  // P-H3-Image seed 186, inferred from the drawn metal UV guide.
+  const map = new T.TextureLoader().load(railMap)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 4
+  map.wrapS = map.wrapT = T.RepeatWrapping
   rail = new T.MeshPhongMaterial({ map, shininess: 27, specular: '#908670' })
   return rail
 }
