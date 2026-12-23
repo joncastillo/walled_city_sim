@@ -127,6 +127,25 @@ def shrine():
         box((x, 1.42, .007), (.04, .16, .012), dark)
         box((x, 1.482, .09), (.03, .014, .17), dark)
     box((0, 1.712, .008), (.3, .4, .012), dark)
+    # A gilt fillet along the lip, a bead under it, and a scalloped apron cut between the brackets.
+    tube([(-.262, 1.497, .205), (.262, 1.497, .205)], .0022, brass, 8)
+    tube([(-.262, 1.479, .2), (.262, 1.479, .2)], .0045, wood, 8)
+    edge = [(-.182 + i * .364 / 48, 1.45 - .022 * abs(math.sin(math.pi * i / 16)) - .014 * math.exp(-((i - 24) / 5) ** 2)) for i in range(49)]
+    mesh([(x, y, .184) for x, y in edge] + [(x, 1.477, .184) for x, y in edge], [(i, i + 1, i + 50, i + 49) for i in range(48)], wood)
+    tube([(x, y, .185) for x, y in edge], .0032, wood, 6)
+    tube([(x, y + .009, .1855) for x, y in edge], .0012, brass, 4)
+    ring((0, 1.462, .186), .0085, .0018, brass, 20)
+    # Mouldings round the backing board, turned finials at its corners and a carved crest.
+    frame = [(-.147, 1.53, .016), (-.147, 1.91, .016), (.147, 1.91, .016), (.147, 1.53, .016)]
+    for a, b in zip(frame, frame[1:]):
+        tube([a, b], .0065, wood, 8)
+        tube([(a[0] * .92, min(1.9, max(1.53, a[1])), .0172), (b[0] * .92, min(1.9, max(1.53, b[1])), .0172)], .0016, brass, 5)
+    for x in (-.147, .147):
+        lathe((x, 1.91, .016), [(.008, -.004), (.011, .004), (.005, .012), (.0085, .022), (.0001, .032)], brass, 14)
+    crest = [(-.11 + i * .22 / 40, 1.917 + .03 * math.sin(math.pi * i / 40) ** 2 + .009 * abs(math.sin(math.pi * i / 8))) for i in range(41)]
+    mesh([(x, 1.912, .014) for x, y in crest] + [(x, y, .014) for x, y in crest], [(i, i + 1, i + 42, i + 41) for i in range(40)], wood)
+    tube([(x, y, .015) for x, y in crest], .003, brass, 6)
+    lathe((0, 1.931, .015), [(.0001, .009), (.007, .006), (.011, 0)], red, 16, 'z')
     w, low, high = .13, 1.53, 1.9
     mesh([(-w, low, .0155), (w, low, .0155), (w, high, .0155), (-w, high, .0155)], [(0, 1, 2, 3)], mat('shrine-red-paper', '#ffffff', .85, 0, 'small-shrine-paper'),
          [[(0, 0), (1, 0), (1, 1), (0, 1)]], False)
@@ -180,7 +199,13 @@ def shrine():
         lathe((x, 1.512, .07), [(.034, 0), (.03, .008), (.01, .014), (.008, .03), (.016, .036), (.0001, .036)], brass)
         lathe((x, 1.548, .07), [(.011, 0), (.011, .11), (.0135, .114), (.009, .122), (.0001, .122)], red, 20)
         flame = [(.0138 * math.sin(math.pi * (.16 + .84 * i / 16)) ** .9 * (1 - .35 * i / 16) + .0001, .056 * i / 16) for i in range(17)]
-        lathe((x, 1.67, .07), flame, glow, 24)
+        lit = lathe((x, 1.67, .07), flame, glow, 24)
+        # Hottest round the filament, cooling to a deep orange at the tip and the foot of the glass.
+        colour = lit.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+        for i, v in enumerate(lit.data.vertices):
+            h = (v.co.z - 1.67) / .056
+            k = min(1, abs(h - .3) / .55) ** 1.4
+            colour.data[i].color = (1 - .12 * k, .92 - .7 * k, .72 - .66 * k, 1)
         # Old wax runs down the stems and pools in the holders, and the filament shows in the bulb.
         wax = mat('wax-paint', '#b5473a', .3)
         for a, long in ((1.2, .06), (2.3, .032), (.5, .045), (1.9, .02)):
