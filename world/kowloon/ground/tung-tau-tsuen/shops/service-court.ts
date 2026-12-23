@@ -18,15 +18,18 @@ export function serviceCourt(g:T.Group) {
   for (const x of [-27.86,-19.24])
     box(g,[x,.027,12.58],[1.21,.082,25.16],cement)
   courtFloor(g,iron,cement) })
-  about(g, 'road-court-side-windows', () => { for(const z of [1.58,4.67]) {
+  about(g, 'road-court-side-windows', () => { const q=random(1409); for(const z of [1.58,4.67]) {
     rod(g,[west-.09,0,z+1.24],[west-.09,17.38,z+1.24],.066,iron)
+    for(let y=.9;y<17;y+=2.72) box(g,[west-.05,y,z+1.24],[.1,.07,.2],iron)
+    // The same casements as the back wall, turned to face the court.
+    const face=new T.Group()
+    face.position.set(west-.07,0,z)
+    face.rotation.y=-Math.PI/2
+    g.add(face)
     for(let j=0;j<6;j++) {
       const y=1.71+j*2.72
-      box(g,[west-.036,y,z],[.095,1.53,1.94],'#252825')
-      for (let k=0;k<3;k++)
-        box(g,[west-.096,y,z+(k-1)*.6],[.038,1.39,.55],r()<.18?'#977651':'#414943')
-      box(g,[west-.111,y-.78,z],[.34,.099,2.06],cement)
-      if (r()<.42) box(g,[west-.2,y+.79,z],[.72,.055,2.1],tin).rotation.z=.11
+      box(face,[0,y,-.02],[2.15,1.48,.1],'#222624')
+      backWindow(face,0,y,.035,r,q,tin,iron,cement)
     }
   } })
   about(g, 'road-court-back-windows', () => { const q=random(1131); for (let i=0;i<5;i++) {
