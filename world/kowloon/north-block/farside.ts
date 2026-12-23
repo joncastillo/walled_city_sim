@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { random } from '../../../engine/objects'
 import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { tier } from '../../../engine/quality'
+import { concrete, concreteGrain, estateRelief } from './estate-relief'
 import { estate, estateShops, road } from './road-plan'
 
 // The far side of Tung Tau Tsuen Road: Mei Tung House of Mei Tung Estate, a Housing Authority slab on a podium of shops,
@@ -464,8 +465,8 @@ export function farSide(scene: T.Scene) {
   const lit = (map: T.Texture) => new T.MeshLambertMaterial({ map, emissive: '#ffe6c0', emissiveMap: map, emissiveIntensity: .14 })
   // The podium pictures start at the block's west end, so their piers fall on the bay lines.
   const fromWest = (map: T.Texture) => { map.offset.x = ((-west / (bay * 4)) % 1 + 1) % 1; return map }
-  root.add(new T.Mesh(merge(shopsFace), lit(fromWest(shopTile(521)))))
-  root.add(new T.Mesh(merge(flatsFace), lit(fromWest(flatsTile(522)))))
+  root.add(new T.Mesh(merge(shopsFace), lit(fromWest(concreteGrain(shopTile(521), 4)))))
+  root.add(new T.Mesh(merge(flatsFace), lit(fromWest(concreteGrain(flatsTile(522), 4)))))
   root.add(new T.Mesh(merge(towerFace), lit(towerTile(523))))
   root.add(new T.Mesh(merge(cores), lit(coreTile(524))))
   root.add(new T.Mesh(merge(awnings), new T.MeshLambertMaterial({ map: awningCloth(), side: T.DoubleSide })))
@@ -481,7 +482,8 @@ export function farSide(scene: T.Scene) {
     root.add(cloth, valance)
   }
   root.add(new T.Mesh(merge(dark), new T.MeshLambertMaterial({ color: '#55554d' })))
-  root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#c4b99c' })))
+  root.add(new T.Mesh(merge(trim), concrete('#d6ccae')))
+  root.add(estateRelief(west, east, step, front))
   root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#c9b49c') })))
 
   // The far pavement from the kerb to under the block, a kerb railing (U24) and a few street trees.
