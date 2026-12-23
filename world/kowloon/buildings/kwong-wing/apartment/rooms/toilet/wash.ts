@@ -1,3 +1,4 @@
+import { pailFinish, pailUv } from './pail-finish'
 import { basinTap } from './basin-tap'
 import { washBowl } from './wash-bowl'
 import { makerMark, outletGlaze, tankGlaze } from './tank-glaze'
@@ -87,15 +88,30 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
 }
 
 export function washPail(g: T.Group, x: number, y: number, z: number) {
-  turned(g, 'Plastic pail', [x, y, z], [
-    [0, 0], [.116, 0], [.124, .01], [.15, .266], [.16, .277], [.16, .294],
-    [.153, .3], [.145, .297], [.144, .273], [.117, .015], [0, .015],
-  ], '#aa4933', 28)
+  const pail = turned(g, 'Plastic pail', [x, y, z], [
+    [0, .005], [.108, .005], [.112, 0], [.12, 0], [.121, .007],
+    [.124, .011], [.149, .26], [.154, .261], [.154, .264], [.15, .265],
+    [.151, .285], [.155, .285], [.155, .278], [.16, .278], [.16, .295],
+    [.158, .299], [.154, .3], [.149, .3], [.146, .298], [.145, .295],
+    [.144, .273], [.117, .019], [.113, .015], [0, .015],
+  ], pailFinish(), 56)
+  pailUv(pail)
   pailWater(g, x, y, z)
+  const wire = metal('#625e53')
+  for (const side of [-1, 1]) {
+    const eye = x + .159 * side
+    const loop = new T.Mesh(new T.TorusGeometry(.009, .0023, 8, 18), wire)
+    loop.rotation.y = Math.PI / 2
+    loop.position.set(eye, y + .25, z)
+    g.add(loop)
+  }
   bend(g, 'Wire bail', [
-    [x - .158, y + .25, z], [x - .123, y + .16, z + .105], [x, y + .112, z + .164],
-    [x + .123, y + .16, z + .105], [x + .158, y + .25, z],
-  ], .005, metal('#8c8477'))
+    [x - .159, y + .243, z + .006], [x - .154, y + .198, z + .05],
+    [x - .121, y + .145, z + .103], [x - .064, y + .114, z + .134],
+    [x, y + .108, z + .14], [x + .064, y + .114, z + .134],
+    [x + .121, y + .145, z + .103], [x + .154, y + .198, z + .05],
+    [x + .159, y + .243, z + .006],
+  ], .0023, wire)
   turned(g, 'Water dipper', [x + .045, y + .223, z - .015], [
     [0, 0], [.05, 0], [.063, .068], [.06, .071], [.057, .066], [.045, .006], [0, .006],
   ], '#3a667d', 28)
