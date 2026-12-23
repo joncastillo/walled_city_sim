@@ -34,8 +34,10 @@ export function landingScreen(clearance: number, notice: T.Material) {
     const top = start < split ? mid : transom
     cover([x, (sill + top) / 2, .012], [width, top - sill, .024])
     if (start < split) panel(x, mid, width, transom - mid, false)
-    for (const y of [sill + rail / 2, sill + height * .25, mid])
+    for (const y of [sill + rail / 2, sill + height * .25, mid]) {
       cover([x, y, .037], [width, rail, .026])
+      cover([x, y + rail / 2 - .002, .052], [width, .004, .004])
+    }
   }
   tag(box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice), 'wing-stair-notice').rotation.z = -.028
   topHood(g, head, transom)
@@ -144,17 +146,17 @@ function grille(g: T.Group) {
 // A single coat over both leaves. Small chips cluster beside the rails,
 // leaving the large areas of olive paint intact as in P38.
 function screenEnamel(g: T.Group, width: number, split: number, sill: number, height: number) {
-  const size = tier === 'high' ? 512 : 256
+  const size = tier === 'low' ? 256 : 512
   const surface = (relief: boolean) => canvasMap(size, size, c => {
     c.scale(size / 512, size / 512)
     const rand = random(3809)
-    c.fillStyle = relief ? '#cdcdcd' : '#71917e'
+    c.fillStyle = relief ? '#dfdfdf' : '#658675'
     c.fillRect(0, 0, 512, 512)
     for (let i = 0; i < 72; i++) {
       const x = rand() * 512, y = rand() * 512, r = rand() * 87 + 14
       if (relief) continue
       const wash = c.createRadialGradient(x, y, 0, x, y, r)
-      wash.addColorStop(0, i % 2 ? '#463d2d20' : '#dedcc81a')
+      wash.addColorStop(0, i % 2 ? '#44382d32' : '#dedcc81a')
       wash.addColorStop(1, '#66724800')
       c.fillStyle = wash
       c.fillRect(x - r, y - r, 2 * r, 2 * r)
@@ -168,25 +170,58 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
       c.fillStyle = relief ? '#60585291' : ['#4435279a', '#27302099', '#ebd9ae6d'][i % 3]
       c.fillRect(x, y, r * (across ? 2 : 1), r * (across ? 1 : 2))
     }
+    if (!relief) {
+      for (const y of [0, 126, 256, 384, 508]) {
+        const shadow = c.createLinearGradient(0, y, 0, y + 18)
+        shadow.addColorStop(0, '#16261cee')
+        shadow.addColorStop(.3, '#243329bb')
+        shadow.addColorStop(1, '#24332900')
+        c.fillStyle = shadow
+        c.fillRect(0, y, 512, 18)
+        c.fillStyle = '#c7d3b680'
+        c.fillRect(0, y - 4, 512, 1.4)
+      }
+      for (const x of [10, 256 + split * 512 / width, 502]) {
+        c.fillStyle = '#13241974'
+        c.fillRect(x + 5, 0, 3, 512)
+      }
+    }
+    // Rain tracks below corroded joints.
+    for (let i = 0; i < 84; i++) {
+      const x = rand() * 512, y = Math.floor(rand() * 4) * 128
+      const run = 9 + rand() ** 2 * 82
+      const stain = c.createLinearGradient(x, y, x, y + run)
+      stain.addColorStop(0, relief ? '#938c8555' : '#49382461')
+      stain.addColorStop(1, '#49382400')
+      c.fillStyle = stain
+      c.fillRect(x, y, .5 + rand() * 3, run)
+    }
     // Clusters of blisters break along the rails and on the lower leaves.
     // Use the same masks for the lifted paint and its broken, recessed edges.
-    for (let i = 0; i < 245; i++) {
+    for (let i = 0; i < 432; i++) {
       const seam = Math.floor(rand() * 5) * 128
-      let x = rand() * 512, y = i % 2 ? 140 + rand() * 370 : seam + (rand() - .5) * 24
-      for (let j = 0; j < 9; j++) {
-        const h = .8 + rand() ** 2 * 2.7, w = (.5 + rand()) * h
-        c.fillStyle = relief ? '#777777b0' : '#352f2595'
-        c.fillRect(x, y, w, h)
-        c.fillStyle = relief ? '#f9f9f9ca' : '#d1c8a193'
-        c.fillRect(x - .2 * w, y - .2 * h, w * .88, h * .68)
-        x += (rand() - .38) * 6
+      let x = rand() * 512, y = i % 3 ? 185 + Math.sqrt(rand()) * 325 : seam + rand() ** 2 * 27
+      const flakes = 2 + rand() ** 2 * 14
+      c.globalAlpha = .26 + rand() * .74
+      for (let j = 0; j < flakes; j++) {
+        const h = .62 + rand() ** 2 * 2.9, w = (.5 + rand()) * h
+        c.fillStyle = relief ? '#aaaaaabb' : '#352f2595'
+        c.beginPath()
+        c.ellipse(x, y, w * .75, h * .6, j, 0, Math.PI * 2)
+        c.fill()
+        c.fillStyle = relief ? '#f9f9f9ca' : '#a6bf96bb'
+        c.beginPath()
+        c.ellipse(x - .2 * w, y - .23 * h, w * .65, h * .51, j, 0, Math.PI * 2)
+        c.fill()
+        x += (rand() - .45) * (3 + i % 8)
         y += (rand() - .5) * 6
       }
     }
+    c.globalAlpha = 1
     const pixels = c.getImageData(0, 0, size, size)
     for (let i = 0; i < pixels.data.length; i += 4) {
       const pit = rand() < .006
-      const tone = (rand() - .5) * 29 - (pit ? 62 : 0)
+      const tone = (rand() - .5) * 17 - (pit ? 62 : 0)
       for (let k = i; k < i + 3; k++) pixels.data[k] += tone
     }
     c.putImageData(pixels, 0, 0)
@@ -194,7 +229,7 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
   const map = surface(false), wear = surface(true)
   wear.colorSpace = T.NoColorSpace
   const enamel = new T.MeshStandardMaterial({
-    map, bumpMap: wear, bumpScale: .0019, roughnessMap: wear, roughness: .86, metalness: .12,
+    map, bumpMap: wear, bumpScale: .092, roughnessMap: wear, roughness: .41, metalness: .19,
   })
   return (at: XYZ, dimensions: XYZ) => {
     const { position, normal, uv } = box(g, at, dimensions, enamel).geometry.attributes
