@@ -245,7 +245,7 @@ export function carrierBags() {
   bag(.2, 1.66, .31, .32, .5, plastic({ map: film, bumpMap: film, bumpScale: 3, color: '#9a5a6a', transparent: true, opacity: .84, roughness: .22 }), 5)
   oranges(g, .2, 1.183, .31)
   said('shop-bag-red')
-  bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9) }), 12)
+  bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9), bumpMap: mirroredMap('redfilm'), bumpScale: 4, roughness: .3 }), 12)
   scallions(g, -.115, 1.43, .35, 5)
   newsRoll(g, -.04, 1.42, .34)
   said('shop-bag-lee-man')
