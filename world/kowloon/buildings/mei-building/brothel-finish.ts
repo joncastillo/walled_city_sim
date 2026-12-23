@@ -32,12 +32,14 @@ export type Look = {
   picture?: string,
   // Leaks from the floor above: brown tide rings, and plaster fallen away to the slab round rusting bars. 0 to 1.
   leak?: number,
+  // Tiles that have cracked, lost a corner or been patched with cement, and a path walked pale.
+  broken?: number,
 }
 const peel = 'peeling_painted_wall', crumble = 'cracked_concrete_wall', planks = 'weathered_brown_planks'
 const looks: Record<string, Look> = {
   wall: { scan: peel, mean: .193, color: '#c08581', render: '#a99c86', dado: [1.1, '#74363a'], relief: 2.6, pocks: 1, damp: 1, smoke: 1, fill: .13, edge: .7, mottle: .5, peel: 3 },
   cwall: { scan: crumble, mean: .45, color: '#b4b1a0', contrast: .75, relief: 1.5, pocks: .7, damp: 1, smoke: .7, edge: .7, mottle: .25 },
-  floor: { scan: 'dirty_tiles', mean: .028, color: '#8d5645', contrast: 1, rough: .6, relief: 2.5, fill: .09, edge: 1, mottle: .7, grout: 5 },
+  floor: { scan: 'dirty_tiles', mean: .028, color: '#8d5645', contrast: 1, rough: .6, relief: 2.5, fill: .09, edge: 1, mottle: .7, grout: 5, broken: 1 },
   cfloor: { scan: 'concrete_floor_worn_001', picture: cornerFloor, mean: .093, color: '#85857a', contrast: 2.6, rough: .8, relief: 2.5, pocks: .4, edge: 1, mottle: .45 },
   ceil: { scan: crumble, mean: .45, color: '#b7a78a', contrast: .35, relief: .7, pocks: .1, fill: .08, edge: .6, mottle: .6, smoke: .5, leak: 1 },
   cceil: { scan: crumble, mean: .45, color: '#9b988a', contrast: .45, relief: 1, pocks: .25, edge: .6, mottle: .5 },
@@ -59,7 +61,7 @@ const vec = (color: string) => `vec3(${new T.Color(color).toArray().map(v => v.t
 
 // The 3/F sewing workshop has the same shell, one floor up, in its own colours (sewing-finish.ts).
 export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint = 'vec3(1., .5, .55)') {
-  const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, leak = 0, dado, render } = look
+  const { contrast = 1, rough = 1, relief = 1, pocks = 0, damp = 0, smoke = 0, fill = 0, edge = 0, mottle = 0, peel = 0, grout = 0, leak = 0, broken = 0, dado, render } = look
   // Walls show both sides of their lifted flakes.
   const m = new T.MeshStandardMaterial({ ...scan(look.scan, look.picture ? painted(look.picture) : undefined), color: look.color, roughness: rough, side: name.endsWith('wall') ? T.DoubleSide : T.FrontSide,
     normalScale: new T.Vector2(relief, relief) })
@@ -100,7 +102,8 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
       // The grout lines of dirty_tiles, ten tiles across the picture: 1 in the joint, 0 on the tile.
       float shGrout(vec2 uv) {
         vec2 d = abs(fract(uv * 10. - vec2(.956, .237) + .5) - .5) * .226;
-        return 1. - smoothstep(.0025, .0065, min(d.x, d.y) + (shNoise(uv * 700.) - .5) * .0025);
+        // The joint runs wide where the arris has crumbled and closes where dirt has packed it.
+        return 1. - smoothstep(.002, .0075, min(d.x, d.y) + (shNoise(uv * 700.) - .5) * .0012 + (shNoise(uv * 55.) - .5) * .006);
       }
       float shDepth(vec2 p, float cloud) {
         return clamp(shPit(p, .13, ${(.11 * pocks).toFixed(3)}) * (.7 + .3 * cloud) + shPit(p + 4.2, .047, ${(.022 * pocks).toFixed(3)})
@@ -141,6 +144,25 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
         ${grout ? `finish *= .8 + .4 * shHash(floor(vMapUv * 10. - vec2(.956, .237)) + 3.);
         finish = mix(finish, ${vec('#3b2c22')} * (.7 + .6 * shNoise(metres * 90.)), shGrout(vMapUv) * .85);
         finish *= 1. + .45 * (shGrout(vMapUv + vec2(0., .0022)) - shGrout(vMapUv - vec2(0., .0022)));` : ''}
+        ${broken ? `{
+          vec2 q = vMapUv * 10. - vec2(.956, .237), tile = floor(q), f = fract(q);
+          float pick = shHash(tile + 11.), jag = (shNoise(metres * 45.) - .5) * .12 + (shNoise(metres * 160.) - .5) * .04;
+          vec3 cement = ${vec('#6a5646')} * (.75 + .5 * shNoise(metres * 60.)) * (.85 + .3 * shNoise(metres * 11.));
+          // A tile lifted and the hole filled with mortar.
+          if (pick < .045) finish = mix(finish, cement, smoothstep(.02, .05, min(min(f.x, f.y), 1. - max(f.x, f.y)) + jag * .5));
+          // Cracks run edge to edge, forking off the straight.
+          float turn = 6.28 * shHash(tile + 2.), line = dot(f - .5, vec2(cos(turn), sin(turn))) - (shHash(tile + 4.) - .5) * .5 + jag;
+          float crack = (pick > .045 && pick < .24) ? 1. - smoothstep(.006, .022, abs(line)) : 0.;
+          finish = mix(finish, ${vec('#2a1c14')}, crack * .85);
+          if (pick > .045 && pick < .1) finish *= 1. + .16 * sign(line);
+          // Corners knocked off down to the bed.
+          vec2 near = min(f, 1. - f), corner = tile * 3. + step(.5, f);
+          float chip = shHash(corner + 31.) < .1 ? 1. - smoothstep(-.01, .015, near.x + near.y - .1 - .2 * shHash(corner + 5.) + jag) : 0.;
+          finish = mix(finish, cement * .55, chip);
+          // Feet have worn the glaze off a way through from the stair to the rooms.
+          float path = (1. - smoothstep(.15, .65, abs(roomPlan.y - .45 - .3 * sin(roomPlan.x * 1.3)))) * smoothstep(.3, .7, shNoise(metres * 2.6));
+          finish = mix(finish, finish * 1.3 + ${vec('#5a463a')} * .12, path * .55 * (1. - shGrout(vMapUv)));
+        }` : ''}
         finish = mix(finish, finish * vec3(.42, .34, .24), ${damp.toFixed(2)} * (1. - smoothstep(.05, .5, high)));
         finish = mix(finish, finish * vec3(.62, .48, .32), ${damp.toFixed(2)} * (1. - smoothstep(0., .07, abs(high - .52))) * .35 * smoothstep(.35, .65, shNoise(metres * 3.1)));
         float blotch = shNoise(metres * 1.7 + 11.) * .6 + shNoise(metres * 6.3) * .4;
