@@ -2,6 +2,7 @@
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
+import { palmOf } from './salon-pose'
 
 // The rig curls all fingers together. Give the outer finger of each hand a bone of its own so it can stay out.
 export function littleFingers(self: Person) {
@@ -12,24 +13,45 @@ export function littleFingers(self: Person) {
     const bone = out[side] = new T.Bone()
     bone.position.copy(bones[`grip${side}`].position)
     bones[`hand${side}`].add(bone)
-    const toThumb = bones[`thumb${side}`].position.clone().setY(0).normalize()
+    // Across the knuckles towards the thumb: the thumb also sits towards the palm, which says nothing of which finger is which.
+    const toThumb = bones[`thumb${side}`].position.clone().setY(0).projectOnPlane(palmOf(side)).normalize()
     for (const mesh of meshes) {
       const skeleton = mesh.skeleton
       const hand = skeleton.bones.indexOf(bones[`hand${side}`]), grip = skeleton.bones.indexOf(bones[`grip${side}`])
       const fingers = new Set(['grip', 'tips', 'ends'].map(p => skeleton.bones.indexOf(bones[`${p}${side}` as 'gripL'])))
       if (hand < 0 || grip < 0) continue
       const geometry = mesh.geometry.clone()
-      const position = geometry.getAttribute('position'), index = geometry.getAttribute('skinIndex'), weight = geometry.getAttribute('skinWeight')
-      const on: [number, number][] = [], p = new T.Vector3()
+      const position = geometry.getAttribute('position'), weight = geometry.getAttribute('skinWeight')
+      // Its own copy, so writing to it cannot touch a mesh that shares the attribute.
+      const index = geometry.getAttribute('skinIndex').clone()
+      geometry.setAttribute('skinIndex', index)
+      const on: { i: number, share: number, at: T.Vector3 }[] = []
       for (let i = 0; i < position.count; i++) {
         let share = 0
         for (let k = 0; k < 4; k++) if (fingers.has(index.getComponent(i, k))) share += weight.getComponent(i, k)
-        if (share > .5) on.push([i, p.fromBufferAttribute(position, i).applyMatrix4(skeleton.boneInverses[hand]).dot(toThumb)])
+        if (share > 0) on.push({ i, share, at: new T.Vector3().fromBufferAttribute(position, i).applyMatrix4(skeleton.boneInverses[hand]) })
       }
-      if (!on.length) continue
-      const across = on.map(x => x[1]), low = Math.min(...across), cut = low + (Math.max(...across) - low) * .25
+      // The little finger is a piece of its own: join the finger vertices along the triangles and take the
+      // piece furthest from the thumb. A cut at a set distance took slivers of the ring finger with it.
+      const at = (i: number) => [position.getX(i), position.getY(i), position.getZ(i)].map(x => Math.round(x * 2e4)).join()
+      const root = new Map<string, string>(on.filter(x => x.at.y < -.1).map(x => [at(x.i), at(x.i)]))
+      const find = (key: string): string => root.get(key) === key ? key : find(root.get(key)!)
+      const corners = geometry.index
+      for (let t = 0; t < (corners ? corners.count : position.count); t += 3) {
+        const keys = [0, 1, 2].map(c => at(corners ? corners.getX(t + c) : t + c))
+        for (const [x, y] of [[0, 1], [1, 2]]) if (root.has(keys[x]) && root.has(keys[y])) root.set(find(keys[x]), find(keys[y]))
+      }
+      const pieces = new Map<string, T.Vector3[]>()
+      for (const x of on) if (x.at.y < -.1) pieces.set(find(at(x.i)), [...pieces.get(find(at(x.i))) ?? [], x.at])
+      const along = (piece: T.Vector3[]) => piece.reduce((sum, p) => sum + p.dot(toThumb), 0) / piece.length
+      const little = [...pieces.values()].filter(piece => piece.length > 20).sort((a, b) => along(a) - along(b))[0]
+      if (!little) continue
+      // The knuckle round it goes by whichever piece is nearer.
+      const rest = [...pieces.values()].filter(piece => piece !== little).flat()
+      const near = (p: T.Vector3, piece: T.Vector3[]) => piece.reduce((d, q) => Math.min(d, p.distanceToSquared(q)), Infinity)
       const added = skeleton.bones.length
-      for (const [i, at] of on) if (at < cut) for (let k = 0; k < 4; k++) if (fingers.has(index.getComponent(i, k))) index.setComponent(i, k, added)
+      for (const x of on) if (near(x.at, little) < near(x.at, rest))
+        for (let k = 0; k < 4; k++) if (fingers.has(index.getComponent(x.i, k))) index.setComponent(x.i, k, added)
       mesh.geometry = geometry
       mesh.bind(new T.Skeleton([...skeleton.bones, bone], [...skeleton.boneInverses, skeleton.boneInverses[grip].clone()]), mesh.bindMatrix)
     }
@@ -38,8 +60,8 @@ export function littleFingers(self: Person) {
   const splay = new T.Quaternion()
   return (side: Side, lift: number) => {
     const away = bones[`thumb${side}`].position.clone().setY(0).normalize().negate()
-    out[side].quaternion.setFromAxisAngle(curl[side], -.95 * lift)
-      .premultiply(splay.setFromAxisAngle(away.cross(new T.Vector3(0, 1, 0)).normalize(), .3 * lift))
+    out[side].quaternion.setFromAxisAngle(curl[side], -.75 * lift)
+      .premultiply(splay.setFromAxisAngle(away.cross(new T.Vector3(0, 1, 0)).normalize(), .2 * lift))
   }
 }
 

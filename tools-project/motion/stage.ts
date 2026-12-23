@@ -39,7 +39,7 @@ async function open() {
     scene.updateMatrixWorld(true)
     const joints = Object.fromEntries(BONES.map(name => [name, at(bones[name])]))
     const neck = day.client.person.bones.head, chin = day.client.person.bones.chin
-    const broom = day.extras[1]
+    const broom = day.extras[2]
     return {
       beat: state.index, t: state.t, walking: state.walking, toolR: state.toolR, toolL: state.toolL,
       joints,
