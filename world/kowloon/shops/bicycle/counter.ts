@@ -3,7 +3,7 @@ import * as T from 'three'
 import { tag } from '../../../../engine/tag'
 import { box, rod, wire } from '../../../../engine/objects'
 import { bikeRubber, bikeSteel } from '../../../../materials/shop-metal'
-import { bicycle } from '../../../../components/street/bicycle'
+import { bicycle, bicycleShade } from '../../../../components/street/bicycle'
 
 export const counter: CounterShop = {
   id: 'cycles', seed: 117, tag: 'road-grocer', coolLight: false,
@@ -12,6 +12,7 @@ export const counter: CounterShop = {
     const cycle = bicycle('#416053',false)
     cycle.position.set(1.1,0,1.36)
     cycle.rotation.y = Math.PI/2
+    cycle.add(bicycleShade())
     g.add(tag(cycle, 'road-bicycle'))
     // A repair ticket tied to the crossbar and a rag over the saddle's side of it.
     wire(g,[[1.1,.8,1.3],[1.075,.73,1.29],[1.07,.68,1.29]],.0016,'#d8d2c0')

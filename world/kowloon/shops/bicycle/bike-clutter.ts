@@ -2,7 +2,7 @@ import { sections } from '../shared/said'
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { box, rod, paint } from '../../../../engine/objects'
-import { bicycle } from '../../../../components/street/bicycle'
+import { bicycle, bicycleShade } from '../../../../components/street/bicycle'
 import { flatTyre, floorPump, handPump, priceTag, spanner, stain } from '../../../../components/props/cycle-shop'
 import { flowerGate, jambStrip } from '../../../../components/architecture/flower-gate'
 import { carton, greaseTin, oilCan, partsTray, rag, spokedWheel } from '../../../../components/props/cycle-shop/goods'
@@ -45,6 +45,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   const sale = bicycle('#7a2f2a', true)
   sale.position.set(1.12, 0, 2.95)
   sale.rotation.y = Math.PI / 2
+  sale.add(bicycleShade())
   g.add(sale)
   under(g, 1.12, 2.95, .4, 1.6); under(g, 1.12, 1.36, .4, 1.6)
   said('bicycle')
