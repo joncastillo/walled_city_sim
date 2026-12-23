@@ -82,6 +82,12 @@ export function tvSet(seed = 1) {
   for (let y = .06; y < .13; y += .018) box(g, [.16, y, .172], [.08, .007, .006], '#17181a')
   for (const s of [-1, 1]) rod(g, [s * .02, .33, -.05], [s * .2, .66, -.08], .004, steel, 4)
   box(g, [0, .34, -.05], [.09, .025, .06], '#22211e')
+  // A lace cloth keeps the dust off the top and hangs over the screen's edge.
+  for (const [at, size] of [[[0, .332, .02], [.4, .004, .3]], [[0, .313, .174], [.4, .036, .004]]] as [number[], number[]][]) box(g, at as [number, number, number], size as [number, number, number], '#d8cfb8')
+  for (let x = -.18; x < .19; x += .036) box(g, [x, .289, .1745], [.022, .014, .003], '#d8cfb8')
+  // Channel numbers round the dials and the maker's strip under the screen.
+  for (const y of [.25, .18]) for (let k = 0; k < 8; k++) box(g, [.16 + Math.cos(k * .785) * .03, y + Math.sin(k * .785) * .03, .1715], [.004, .006, .002], '#d8d2c0')
+  box(g, [-.055, .032, .172], [.11, .012, .004], steel)
   return g
 }
 
