@@ -3,6 +3,7 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { litWindow } from '../../../../components/architecture/lit-window'
 import { box, rod } from '../../../../engine/objects'
+import { upperStructure } from './upper-face'
 import trace from '../../survey/trace.json'
 import { register } from '../../buildings/kwong-wing/site'
 
@@ -71,6 +72,8 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
       // Only dress elevations facing the playable street and its two roofs.
       if ((-3 - a.x) * dz + (a.z + 5) * dx <= 0 || length < 1.6) continue
       const bays = Math.floor(length / 1.6)
+      const close = Math.abs(a.x) <= 2 && Math.abs(b.x) <= 2
+      upperStructure(edge, length, height, bays, storey, close, index * 7 + i)
       for (let k = 0; k < bays; k++) {
         const x = (k + .5) * length / bays
         for (let level = 0; level < floors - 1; level++) {
