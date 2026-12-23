@@ -2,6 +2,7 @@ import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { onceLoaded } from '../../../../materials/painted'
 import { nickel } from './chair'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
 import { creamJar, hairSpray } from '../../../../components/props/toiletries'
@@ -87,7 +88,40 @@ export function supplies(g: T.Group, x: number) {
   said('shop-combs')
 }
 
+// Three hairstyle magazines: painted portraits under mastheads set here, so the lettering is right.
+function magazineCovers() {
+  const map = canvasMap(960, 416, c => {
+    c.fillStyle = '#d8c2a0'
+    c.fillRect(0, 0, 960, 416)
+  }, true)
+  onceLoaded('magcovers', image => {
+    const c = (map.image as HTMLCanvasElement).getContext('2d')!
+    c.drawImage(image, 0, 0, 960, 416)
+    c.textBaseline = 'middle'
+    const titles = [['\u9aee\u578b', '\u6700\u65b0\u71d9\u9aee', '#b3261c'], ['\u5a66\u5973', '\u79cb\u5b63\u9aee\u578b', '#1d4a8a'], ['\u6642\u88dd', '\u7f8e\u5bb9\u5c08\u96c6', '#8a1f5c']]
+    titles.forEach(([title, line, ink], i) => {
+      const x = i * 320
+      c.textAlign = 'center'
+      c.lineWidth = 7
+      c.strokeStyle = '#f6ecd4'
+      c.fillStyle = ink
+      c.font = 'bold 88px "Noto Serif CJK TC", "KaiTi", serif'
+      c.strokeText(title, x + 160, 56)
+      c.fillText(title, x + 160, 56)
+      c.font = 'bold 34px "Noto Sans CJK TC", sans-serif'
+      c.strokeText(line, x + 160, 382)
+      c.fillText(line, x + 160, 382)
+      c.fillStyle = '#2a211c'
+      c.font = '20px Georgia, serif'
+      c.fillText('HK$6  1987', x + 262, 112)
+    })
+    map.needsUpdate = true
+  })
+  return new T.MeshLambertMaterial({ map })
+}
+
 export function magazines(g: T.Group, x: number) {
+  const covers = magazineCovers()
   const r = random(218)
   const map = canvasMap(768,640,c=>{
     c.fillStyle = '#c8ad8e'
@@ -144,7 +178,14 @@ export function magazines(g: T.Group, x: number) {
       }
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
       geo.computeVertexNormals()
-      const item = new T.Mesh(geo,paper)
+      // The top one of each pile lies cover up, its head toward the wall.
+      const top = i === count-1
+      if (top) for(let j=0;j<p.count;j++) {
+        const u = p.getZ(j)/width+.5, v = p.getX(j)/.269+.5
+        if (normal.getY(j)>.5) uv.setXY(j,(k%3+1-Math.min(1,Math.max(0,u)))/3,1-Math.min(1,Math.max(0,v)))
+        else uv.setXY(j,(k%3+.01)/3,.5)
+      }
+      const item = new T.Mesh(geo,top ? covers : paper)
       item.position.set(x-.014+r()*.035,y+thick/2,z+(r()-.5)*.051)
       item.rotation.y = (r()-.5)*.19
       g.add(item)
