@@ -5,6 +5,8 @@ import { b1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts, type PhotoFinish } from '../../../../components/architecture/b1-parts/photo'
 import { fine } from '../../../../materials/fine'
 import { fittedLamps, type Lamp } from './lights'
+import { roundBulb } from './lamp-glass'
+import { floorY } from './plan'
 import { lampGirth, lampGlassFor } from './switching'
 
 const lampFinishes: Record<string, PhotoFinish> = {
@@ -29,6 +31,8 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
         const glass = lampGlassFor(lamp) as T.MeshBasicMaterial
         // Dust and fly specks on the glass.
         if (!glass.map) { glass.map = fine('glass'); glass.needsUpdate = true }
+        // The 2/F toilet bulbs are seen close.
+        if (lamp.kind === 'bulb' && lamp.place === 'washroom' && y > floorY(2) && y < floorY(3)) roundBulb(glass, lamp.at)
         o.material = glass
       }
     })
