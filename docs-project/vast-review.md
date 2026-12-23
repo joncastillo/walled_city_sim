@@ -38,3 +38,4 @@ No database login: every line below still needs its score, note and image record
 | shop-wahsing-floor-stock | 74.0% | Verified: crates, cartons and shrine stand on the floor; bottles rounded |
 | shop-wahsing-odds | 72.0% | Verified: packet line, fan and fittings hold up; fan is plain |
 | shop-wahsing-clock | 79.0% | No change: wooden case, crisp dial and hands |
+| shop-wrapping-paper | 75.0% | No change: tied parcels on the top shelf read well |
