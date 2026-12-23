@@ -191,6 +191,13 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
       g.add(lump)
       contact(g, .11, .11).position.set(lump.position.x, .005 + i * .0002, lump.position.z)
     }
+    // Pale mortar dust ground out under the heap.
+    for (let i = 0; i < 5; i++) {
+      const dust = new T.Mesh(new T.CircleGeometry(.03 + r() * .05, 9).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#9a9283', transparent: true, opacity: .45, depthWrite: false }))
+      dust.position.set((r() - .5) * .24, .007 + i * .0004, (r() - .5) * .2)
+      dust.scale.z = .5 + r() * .5
+      g.add(dust)
+    }
     // Grit and flakes broken off them.
     for (let i = 0; i < 40; i++) {
       const bit = new T.Mesh(new T.TetrahedronGeometry(.003 + r() * .008), stoneFinish(i % 3 ? '#6c675c' : '#8b4a35', .95))
