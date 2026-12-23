@@ -209,6 +209,14 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.36, .11, .26], skin('#a8895a', .95), [-.16, b.max.y + .055, 0], [0, .18, 0])
     for (const [w, d] of [[.008, .27], [.37, .008]]) box(g, [w, .114, d], skin('#8a6a34', .9), [-.16, b.max.y + .056, 0], [0, .18, 0])
   },
+  bags(g) {
+    box(g, [.84, .05, .016], skin('#5c3a22', .6), [0, 1.93, -.015])
+    for (const [x, y, r] of [[-.3, 1.62, .11], [-.08, 1.5, .09], [.14, 1.68, .12], [.34, 1.46, .08]]) {
+      tube(g, [[x, 1.93, -.005], [x, 1.93, .05], [x, y + r * 1.9, .05]], .004, chrome())
+      ball(g, .014, skin('#d8d4c4', .35), [x, y + r * 1.3, .065])
+      for (const s of [-1, 1]) tube(g, [[x, y + r * 1.3, .065], [x + s * .025, y + r * 1.3 - .045, .08]], .006, skin('#d8d4c4', .35))
+    }
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
