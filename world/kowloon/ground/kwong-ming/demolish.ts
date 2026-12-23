@@ -18,5 +18,10 @@ export function demolish(shell: T.Group) {
     if (at.x > cleared.west && at.x < cleared.east && at.z > cleared.north && at.z < cleared.south &&
       size.z < 8.2 && bounds.max.y > .03) gone.push(o)
   })
+  // A shop canopy that loses its slab, its first part, goes whole. Its grit and rods would hang in the air.
+  for (const part of [...gone]) {
+    const canopy = part.parent
+    if (canopy?.userData.doc === 'lane-overhang' && canopy.children[0] === part) gone.push(canopy)
+  }
   for (const part of gone) part.removeFromParent()
 }
