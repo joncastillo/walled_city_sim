@@ -1,3 +1,4 @@
+import { paintedMap } from '../../../../../materials/painted'
 import { setback } from './plan'
 //<crates
 import { crateDetails, crateStraw } from './crate-details'
@@ -88,6 +89,15 @@ export function delivery(g: T.Group, west: number, north: number) {
   g.children.slice(-3).forEach((c,i)=>crateDetails(c as T.Group,i))
   crateStraw(g.children.at(-1) as T.Group)
   //crates>
+  // The top crate still carries the fruit merchant's stencil, on both long faces.
+  const mark = new T.MeshStandardMaterial({ map: paintedMap('fruitcrate', 'color'), roughness: .85 })
+  const top = g.children[g.children.length - 1] as T.Group
+  for (const s of [-1, 1]) {
+    const board = new T.Mesh(new T.PlaneGeometry(.3, .23), mark)
+    board.position.set(0, .15, s * .219)
+    board.rotation.y = s < 0 ? Math.PI : 0
+    top.add(board)
+  }
   said('shop-crates')
   const cart = new T.Group()
   cart.position.set(14.42,0,11.44-setback)
