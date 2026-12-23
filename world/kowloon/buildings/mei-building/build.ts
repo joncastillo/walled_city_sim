@@ -14,6 +14,7 @@ import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, 
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts } from '../../../../components/architecture/b1-parts/photo'
+import { furnishCorner } from './corners'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
 import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
@@ -291,7 +292,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     if (head > stair.turn) span(stair.turn, head, inner.north + .004, stair.mid, low + h / 2 - .18, low + h / 2, concrete)
     // Small square tiles with grooved nosings on every step (P38), and the mosaic landing inside the street
     // door (P22).
-    about(g, 'home-stair-steps', () => {
+    about(g, n === 10 ? 'home-roof-steps' : 'home-stair-steps', () => {
       if (n === 10) return plankSteps(g, low, rise)
       if (n === 9) plankSteps(g, low, rise, true)
       const step = (x: number, y: number, z: number, wide: number, yaw: number, variant: number) => {
@@ -437,7 +438,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     }
     const high = floorY(n + 1) - .2, rooms = floorPlan(n)
     if (fitted.rooms && atticFrom.includes(n)) ladderUp(n)
-    about(g, 'home-walls', () => {
+    if (fitted.rooms) furnishCorner(g, n, y)
+    // 10/F is the tenants' own storey on the old roof; Mei tells its story instead of the plain wall lines.
+    about(g, n === 10 ? 'home-roof-extension' : 'home-walls', () => {
       shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
       well(y, high, y)
       partitions(y, high, y, rooms)

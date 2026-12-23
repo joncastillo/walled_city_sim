@@ -415,7 +415,7 @@
     "expression": "warm and curious",
     "en": "This is Wah Sing, a little store with a painted sign, a fridge of cold drinks and shelves right up to the ceiling. The man sits behind the counter doing his accounts.",
     "yue": "呢間係華星士多，有個油漆招牌、一個凍櫃、啲架頂到天花。老闆坐喺櫃枱後面計數。",
-    "tl": "Ito ang Wah Sing, maliit na tindahang may pintadong karatula, ref ng malalamig na inumin at mga estanteng abot hanggang kisame. Nakaupo ang lalaki sa likod ng counter at nagkukuwenta.",
+    "tl": "Ito ang Wah Sing, maliit na tindahang may pintadong karatula, ref ng malalamig na inumin at mga estanteng abot hanggang kisame. Nakaupo ang lalaki sa likod ng mostrador at nagkukuwenta.",
     "de": "Das ist Wah Sing, ein kleiner Laden mit gemaltem Schild, einem Kühlschrank voll kalter Getränke und Regalen bis zur Decke. Der Mann sitzt hinter der Theke und macht seine Abrechnung.",
     "fr": "Voici Wah Sing, une petite boutique avec une enseigne peinte, un frigo de boissons fraîches et des étagères jusqu'au plafond. Le monsieur est assis derrière le comptoir et fait ses comptes.",
     "es": "Esta es Wah Sing, una tiendita con letrero pintado, un refrigerador de bebidas frías y repisas hasta el techo. El señor está sentado detrás del mostrador haciendo sus cuentas.",
@@ -1171,7 +1171,7 @@
     "expression": "warm and curious",
     "en": "The counter is really an old drinks freezer with a wooden top. Nothing gets one job only in a shop this size.",
     "yue": "個櫃枱其實係個舊雪櫃，上面鋪塊木。咁細間舖，冇嘢淨係做一份工。",
-    "tl": "Ang counter ay lumang freezer pala ng inumin na pinatungan ng kahoy. Walang bagay na iisa lang ang trabaho sa tindahang ganito kaliit.",
+    "tl": "Ang mostrador ay lumang freezer pala ng inumin na pinatungan ng kahoy. Walang bagay na iisa lang ang trabaho sa tindahang ganito kaliit.",
     "source": "view"
    },
    {
@@ -1238,7 +1238,7 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The keeper’s stool. Shop hours are long, so a good stool matters. A City keeper often works from early morning until the last neighbour.",
+    "en": "The keeper's stool. Shop hours are long, so a good stool matters. A City keeper often works from early morning until the last neighbour has gone home.",
     "yue": "老闆張凳。開舖成日，有張好凳好緊要。城寨老闆由朝做到最後一個街坊。",
     "tl": "Ang bangkito ng tindero. Mahaba ang oras ng tindahan, kaya mahalaga ang maayos na bangkito. Ang tindero sa City ay madalas magtrabaho mula madaling-araw hanggang sa huling kapitbahay.",
     "source": "story; Mei is fictional"
@@ -1443,7 +1443,7 @@
     "expression": "warm and curious",
     "en": "Two jars with red lids on the counter. Whatever is inside, you have to ask nicely. A tight lid matters in the City's damp.",
     "yue": "櫃枱上面兩個紅蓋樽。入面有乜都好，要好聲好氣先攞到。城寨咁潮，蓋要冚得實。",
-    "tl": "Dalawang garapong pula ang takip sa counter. Anuman ang laman, kailangan mong humingi nang maayos. Mahalaga ang mahigpit na takip sa halumigmig ng City.",
+    "tl": "Dalawang garapong pula ang takip sa mostrador. Anuman ang laman, kailangan mong humingi nang maayos. Mahalaga ang mahigpit na takip sa halumigmig ng City.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
@@ -2079,7 +2079,7 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Dung juk, frozen meat. Few homes here have room for one, so the shop's serves many.",
+    "en": "Dung juk, frozen meat. Few homes here have room for a freezer, so the shop's serves many.",
     "yue": "「凍肉」。好少屋企擺得落，舖頭嗰個一櫃幫幾家。",
     "tl": "Dung juk, frozen na karne. Kakaunting bahay rito ang may lugar para sa freezer, kaya marami ang pinagsisilbihan ng sa tindahan.",
     "source": "story; Mei is fictional"
@@ -2854,7 +2854,7 @@
     "expression": "warm and curious",
     "en": "A real noodle maker’s daughters did their homework and played on a floury bench like this.",
     "yue": "以前真係有整麵師傅嘅兩個女，就喺黐住麵粉嘅工作枱度做功課同玩。",
-    "tl": "Ang mga anak na babae ng isang totoong gumagawa ng pansit ay gumawa ng homework at naglaro sa mesang puno ng harina na gaya nito.",
+    "tl": "Ang mga anak na babae ng isang totoong gumagawa ng pansit ay gumawa ng takdang-aralin at naglaro sa mesang puno ng harina na gaya nito.",
     "source": "City of Darkness (Girard and Lambot), p. 20"
    },
    {
@@ -3586,7 +3586,7 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Televisions stacked on wall shelves, waiting to be fixed or fetched. Every one of them needs an aerial somewhere up on the forest roof.",
+    "en": "Televisions stacked on wall shelves, waiting to be fixed or fetched. Every one of them needs an aerial somewhere up in the forest on the roof.",
     "yue": "一部部電視疊喺牆架度，等整或者等人攞返。部部都要天台嗰片天線林有支自己嘅。",
     "tl": "Mga telebisyong nakasalansan sa mga estante sa pader, naghihintay na maayos o makuha. Bawat isa sa mga ito ay nangangailangan ng antena sa kung saan sa gubat sa bubong.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
@@ -5093,7 +5093,7 @@
    {
     "en": "Behind some, a child does homework by the light of the street.",
     "yue": "有啲窗後面有細路借街燈做功課。",
-    "tl": "Sa likod ng ilan, may batang gumagawa ng homework sa liwanag mula sa kalye.",
+    "tl": "Sa likod ng ilan, may batang gumagawa ng takdang-aralin sa liwanag mula sa kalye.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -5303,7 +5303,7 @@
     "expression": "warm and curious",
     "en": "A green hooded awning over the counter. Out here the rain comes from pipes and washing more than clouds.",
     "yue": "櫃枱上面一個綠色帳篷。呢度啲雨多數係喉同衫滴嘅。",
-    "tl": "Berdeng toldang may talukbong sa ibabaw ng counter. Dito sa labas, mas galing sa mga tubo at sampay ang ulan kaysa sa ulap.",
+    "tl": "Berdeng toldang may talukbong sa ibabaw ng mostrador. Dito sa labas, mas galing sa mga tubo at sampay ang ulan kaysa sa ulap.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    },
    {
@@ -5330,7 +5330,7 @@
     "expression": "warm and curious",
     "en": "A painted counter at the front. You buy without even going in. Nobody needs to go inside, which is good, as there is no inside to spare.",
     "yue": "門口張油色櫃枱，唔使入去都買到嘢。唔使入舖，都冇位俾你入。",
-    "tl": "Pinturadong counter sa harapan. Makakabili ka nang hindi man lang pumapasok. Walang kailangang pumasok, na mabuti na rin, dahil wala namang loob na maibibigay.",
+    "tl": "Pinturadong mostrador sa harapan. Makakabili ka nang hindi man lang pumapasok. Walang kailangang pumasok, na mabuti na rin, dahil wala namang loob na maibibigay.",
     "source": "view"
    },
    {
@@ -5357,7 +5357,7 @@
     "expression": "warm and curious",
     "en": "A little scale on the counter, a dish on a rod. For weighing small things. No official checks it, so neighbours do.",
     "yue": "櫃枱上一把細秤，一個盤一支桿，秤細嘢用。冇官員查把秤，街坊自己查。",
-    "tl": "Maliit na timbangan sa counter, isang plato sa baras. Pantimbang ng maliliit na bagay. Walang opisyal na sumusuri nito, kaya mga kapitbahay ang gumagawa niyon.",
+    "tl": "Maliit na timbangan sa mostrador, isang plato sa baras. Pantimbang ng maliliit na bagay. Walang opisyal na sumusuri nito, kaya mga kapitbahay ang gumagawa niyon.",
     "source": "story; Mei is fictional"
    },
    {
@@ -5446,7 +5446,7 @@
     "expression": "warm and curious",
     "en": "Shelves of jars and boxes behind the counter, up to the dark part of the room. The back of a City shop never sees daylight at all.",
     "yue": "櫃枱後面一排排樽同盒，一直排到暗處。城寨舖頭最入面從來冇日光。",
-    "tl": "Mga estante ng garapon at kahon sa likod ng counter, hanggang sa madilim na bahagi ng kuwarto. Hindi kailanman nakakakita ng liwanag ng araw ang likod ng tindahan sa City.",
+    "tl": "Mga estante ng garapon at kahon sa likod ng mostrador, hanggang sa madilim na bahagi ng kuwarto. Hindi kailanman nakakakita ng liwanag ng araw ang likod ng tindahan sa City.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
@@ -6059,7 +6059,7 @@
     "expression": "warm and curious",
     "en": "Refuse collectors cleared about two tons of rubbish from the City every day, with orange buckets.",
     "yue": "清潔工人日日由城寨清走大約兩噸垃圾，用橙色桶裝。",
-    "tl": "Mga dalawang tonelada ng basura ang hinahakot ng mga basurero mula sa City araw-araw, gamit ang mga timbang kulay-orange.",
+    "tl": "Mga dalawang tonelada ng basura ang hinahakot ng mga basurero mula sa City araw-araw, gamit ang mga timbang kulay-kahel.",
     "source": "City of Darkness (Girard and Lambot), p. 42"
    },
    {
@@ -6104,7 +6104,7 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Scraps of paper, peel and wrappers on the ground. A whole day of little droppings. Paper and peel drop from windows as much as from hands.",
+    "en": "Scraps of paper, peel and wrappers on the ground. A whole day's worth of small litter. Paper and peel drop from windows as much as from hands.",
     "yue": "地下啲紙碎、果皮、糖紙，一日積落嚟。啲嘢唔止由手跌，仲由窗飛落嚟。",
     "tl": "Mga piraso ng papel, balat ng prutas at balot sa lupa. Isang buong araw ng maliliit na kalat. Nahuhulog ang papel at balat mula sa mga bintana gaya rin ng mula sa mga kamay.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
@@ -6655,7 +6655,7 @@
     "expression": "warm and curious",
     "en": "A tray of small parts, a tin, and an oil can on the counter. Small tins keep a whole trade going in a very small space.",
     "yue": "枱上面有盤細零件、一個罐同個油壺。幾個細罐就撐起盤生意。",
-    "tl": "Isang tray ng maliliit na piyesa, isang lata, at lalagyan ng langis sa counter. Maliliit na lata ang nagpapatakbo ng isang buong hanapbuhay sa napakaliit na espasyo.",
+    "tl": "Isang tray ng maliliit na piyesa, isang lata, at lalagyan ng langis sa mostrador. Maliliit na lata ang nagpapatakbo ng isang buong hanapbuhay sa napakaliit na espasyo.",
     "source": "story; Mei is fictional"
    },
    {
@@ -7247,7 +7247,7 @@
    {
     "en": "The packets are folded by hand at the counter, very neatly.",
     "yue": "啲藥包係櫃枱手摺，好整齊。",
-    "tl": "Tinitiklop nang mano-mano ang mga pakete sa counter, napakaayos.",
+    "tl": "Tinitiklop nang mano-mano ang mga pakete sa mostrador, napakaayos.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -7708,7 +7708,7 @@
    {
     "en": "Thousands of errands wore that pale path to the counter.",
     "yue": "千百次幫手買嘢踩出呢條淺色路。",
-    "tl": "Libo-libong utos ang gumasgas sa mapusyaw na landas na iyon papunta sa counter.",
+    "tl": "Libo-libong utos ang gumasgas sa mapusyaw na landas na iyon papunta sa mostrador.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -7749,7 +7749,7 @@
     "expression": "warm and curious",
     "en": "A wooden counter with a cream top, stained by ten thousand cups. Neighbours who cannot read bring their letters here to be read out.",
     "yue": "木櫃枱配米色枱面，一萬個杯印。唔識字嘅街坊攞信嚟呢度請人讀。",
-    "tl": "Counter na kahoy na kulay-krema ang ibabaw, may mantsa ng sampung libong tasa. Dito dinadala ng mga kapitbahay na hindi marunong bumasa ang mga sulat nila para ipabasa nang malakas.",
+    "tl": "Mostrador na kahoy na kulay-krema ang ibabaw, may mantsa ng sampung libong tasa. Dito dinadala ng mga kapitbahay na hindi marunong bumasa ang mga sulat nila para ipabasa nang malakas.",
     "source": "story; Mei is fictional"
    },
    {
@@ -7857,7 +7857,7 @@
     "expression": "warm and curious",
     "en": "A black rotary telephone on the counter. One telephone here may serve a whole staircase.",
     "yue": "櫃枱上一部黑色轉盤電話。一部電話可能服侍成條樓梯。",
-    "tl": "Itim na teleponong de-ikot sa counter. Ang isang telepono rito ay puwedeng magsilbi sa isang buong hagdan.",
+    "tl": "Itim na teleponong de-ikot sa mostrador. Ang isang telepono rito ay puwedeng magsilbi sa isang buong hagdan.",
     "source": "story; Mei is fictional"
    },
    {
@@ -7918,7 +7918,7 @@
     "expression": "warm and curious",
     "en": "Golden Cup, gam bui paai. A made-up brand that says special filter blend. Small shops sell them across a counter to tired workers.",
     "yue": "「金杯牌」，作出嚟嘅牌子，寫住特級濾嘴。細舖隔住櫃枱賣俾攰嘅工人。",
-    "tl": "Golden Cup, gam bui paai. Imbentong tatak na may nakasulat na special filter blend. Ibinebenta ito ng maliliit na tindahan sa counter sa mga pagod na manggagawa.",
+    "tl": "Golden Cup, gam bui paai. Imbentong tatak na may nakasulat na special filter blend. Ibinebenta ito ng maliliit na tindahan sa mostrador sa mga pagod na manggagawa.",
     "source": "story; Mei is fictional"
    },
    {
@@ -7997,7 +7997,7 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "The government warns about smoking outside. In here the loudest warning is Mum.",
+    "en": "Outside, the government warns about smoking. In here the loudest warning is Mum.",
     "yue": "出面政府叫人唔好食煙，呢度阿媽嘅聲最大。",
     "tl": "Nagbababala ang gobyerno tungkol sa paninigarilyo sa labas. Dito sa loob, si Nanay ang pinakamalakas na babala.",
     "expression": "warm and curious",
@@ -9990,7 +9990,7 @@
     "expression": "warm and curious",
     "en": "An electric fan, doing its best against the heat. In lanes with no breeze, a fan is the closest thing to weather.",
     "yue": "一把風扇同個熱天搏命。冇風嘅巷，風扇就係天氣。",
-    "tl": "Isang electric fan, ginagawa ang makakaya laban sa init. Sa mga eskinitang walang hangin, ang bentilador ang pinakamalapit na bagay sa panahon.",
+    "tl": "Isang bentilador, ginagawa ang makakaya laban sa init. Sa mga eskinitang walang hangin, ito ang pinakamalapit na bagay sa panahon.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
@@ -10117,7 +10117,7 @@
     "source": "City of Darkness (Girard and Lambot), p. 13"
    },
    {
-    "en": "Drips from it land in the lane, where somebody says something.",
+    "en": "Drips from it land in the lane, and somebody always has something to say.",
     "yue": "滴落條巷，實有人鬧兩句。",
     "tl": "Bumabagsak ang mga tulo nito sa eskinita, kung saan may magsasalita tungkol doon.",
     "expression": "warm and curious",

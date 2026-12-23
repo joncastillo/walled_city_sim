@@ -14,6 +14,11 @@ const mime = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', patch: '
 const CATEGORIES = ['bug', 'scene', 'dialog'], BASES = ['lived', 'visited', 'researched']
 const LEASE_HOURS = 6, WORKING_MINUTES = 5
 const PROGRAMS = ['blender', 'node', 'python', 'git']
+// What a contributor's computer can say it is doing with a task. The script sends the short word.
+const STEPS = { files: 'getting the project files', claude: 'Claude is at work', codex: 'Codex is at work', check: 'fitting the work to the newest version', send: 'sending the result' }
+// How a contributor shows to others: the nickname when there is one, and the chosen picture or a cartoon made from the record.
+const WHO = "coalesce(nullif(c.nick,''), c.name) shown, case when c.avatar<>'' then c.avatar else 'face:'||substr(c.id,1,8) end pic"
+const shown = who => ({ shown: who.nick || who.name, pic: who.avatar || 'face:' + who.id.slice(0, 8) })
 // A weekly budget in tokens, or in US dollars at API prices. Zero for both means no limit.
 const budget = body => [Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), Math.max(0, Math.min(1e6, Number(body.weekly_usd) || 0))]
 // What a computer has, or the least a task needs. Sizes are whole gigabytes.
@@ -133,7 +138,7 @@ async function used(env, who, now) {
 
 async function account(env, who, now) {
   const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
-  return { name: who.name, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins }
+  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins }
 }
 
 // Everything the signed-in person sent, in any state, with their tokens by UTC day.
@@ -208,8 +213,8 @@ async function claim(request, env, who, now) {
   const { results } = await env.DB.prepare('select id, requires from tasks where ' + free + " and needs in ('any'" + ',?'.repeat(tools.length) + ') order by created limit 200').bind(now, ...tools).all()
   // The oldest task this computer can do. Another worker may take it first, so the next one is tried.
   for (const row of results.filter(row => fits(machine(read(row.requires)), has))) {
-    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=? where id=? and " + free + ' returning id,title,brief,needs,previous,lease_until')
-      .bind(who.id, until, slot, row.id, now).first()
+    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + free + ' returning id,title,brief,needs,previous,lease_until')
+      .bind(who.id, until, slot, now, row.id, now).first()
     if (task) return json(task)
   }
   return json({ error: results.length ? 'Tasks are waiting, but none fits this computer' : 'No task is waiting right now', waiting: results.length }, 404)
@@ -239,14 +244,16 @@ async function working(env, now) {
   const [count, own, held, sent] = await Promise.all([
     env.DB.prepare("select (select count(*) from tasks where state='claimed' and lease_until>?) + (select coalesce(sum(agents),0) from working where until>?) agents").bind(recent, now).first(),
     env.DB.prepare('select source, doing, done, at from working where doing is not null and at>? order by at desc limit 20').bind(day).all(),
-    env.DB.prepare("select c.name source, t.title doing, t.lease_until until from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? and c.blocked=0 order by t.lease_until desc limit 20").bind(recent).all(),
-    env.DB.prepare("select c.name source, t.title doing, x.at from contributions x join contributors c on c.id=x.contributor join tasks t on t.id=x.task where x.kind='token' and x.at>? and c.blocked=0 order by x.at desc limit 20").bind(day).all(),
+    env.DB.prepare('select ' + WHO + ", t.title doing, t.step, t.step_at, t.lease_until until from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? and c.blocked=0 order by t.lease_until desc limit 20").bind(recent).all(),
+    env.DB.prepare('select ' + WHO + ", t.title doing, x.at from contributions x join contributors c on c.id=x.contributor join tasks t on t.id=x.task where x.kind='token' and x.at>? and c.blocked=0 order by x.at desc limit 20").bind(day).all(),
   ])
   const task = title => 'the task "' + title + '"'
   const reports = [
     ...own.results.map(row => ({ source: row.source, doing: row.doing, done: Boolean(row.done), at: row.at })),
-    ...held.results.map(row => ({ source: row.source, doing: task(row.doing), done: false, at: new Date(Date.parse(row.until) - LEASE_HOURS * 36e5).toISOString() })),
-    ...sent.results.map(row => ({ source: row.source, doing: task(row.doing), done: true, at: row.at })),
+    // A held task also says what the contributor's computer is doing with it, when the script told us.
+    ...held.results.map(row => ({ source: row.shown, pic: row.pic, doing: task(row.doing) + (STEPS[row.step] ? ' (' + STEPS[row.step] + ')' : ''), done: false,
+      at: row.step_at || new Date(Date.parse(row.until) - LEASE_HOURS * 36e5).toISOString() })),
+    ...sent.results.map(row => ({ source: row.shown, pic: row.pic, doing: task(row.doing), done: true, at: row.at })),
   ].sort((one, other) => other.at.localeCompare(one.at)).slice(0, 20)
   return json({ agents: count.agents, reports }, 200, 'public, max-age=60')
 }
@@ -265,6 +272,71 @@ async function report(request, env, now) {
   else await env.DB.prepare('insert into working(source,agents,until,doing,done,at) values(?,?,?,?,?,?) on conflict(source) do update set agents=excluded.agents, until=excluded.until, doing=excluded.doing, done=excluded.done, at=excluded.at')
     .bind(source, agents, agents && !state ? new Date(Date.parse(now) + WORKING_MINUTES * 6e4).toISOString() : now, doing, state, at).run()
   return json({ source, agents, doing, done: Boolean(state), at })
+}
+
+// The script says what the contributor's computer is doing with the task it holds. Only the fixed words in STEPS are shown.
+async function step(request, env, who, now) {
+  const body = await request.json().catch(() => ({}))
+  if (!Object.hasOwn(STEPS, body.step)) fail(400, 'Unknown step')
+  const done = await env.DB.prepare("update tasks set step=?, step_at=? where id=? and contributor=? and state='claimed'").bind(body.step, now, clean(body.task, 40), who.id).run()
+  if (!done.meta.changes) fail(404, 'You do not hold that task')
+  return json({ task: body.task, step: body.step })
+}
+
+// The person's settings: the nickname others see, and a cartoon picture. An empty nickname goes back to the username.
+async function profile(request, env, who, now) {
+  const body = await request.json().catch(() => ({})), sets = [], values = []
+  if (body.nick !== undefined) {
+    const nick = clean(body.nick, 60).replace(/\s+/g, ' ')
+    if (nick && !/^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,22}[\p{L}\p{N}.]$/u.test(nick)) fail(400, "A nickname has 2 to 24 letters, digits, spaces or . _ - ' and starts with a letter or digit")
+    // The rented workers and the owner speak in the same bubbles, so their names are kept for them.
+    if (/^vast\b/i.test(nick) || /^(owner|admin|moderator)$/i.test(nick)) fail(400, 'That nickname is kept for the project')
+    if (nick && await env.DB.prepare('select 1 from contributors where id<>? and (name=? or nick=? collate nocase)').bind(who.id, nick, nick).first()) fail(409, 'Someone else uses that name')
+    sets.push('nick=?')
+    values.push(nick || null)
+  }
+  if (body.face !== undefined) {
+    const seed = clean(body.face, 20)
+    if (seed && !/^[a-z0-9]{1,12}$/.test(seed)) fail(400, 'Choose one of the pictures')
+    sets.push('avatar=?')
+    values.push(seed ? 'face:' + seed : '')
+  }
+  if (!sets.length) fail(400, 'Nothing to change')
+  await count(env, 'profile:' + who.id + ':' + now.slice(0, 10), 30, 'Too many changes today. Try again tomorrow')
+  await env.DB.prepare('update contributors set ' + sets.join(',') + ' where id=?').bind(...values, who.id).run()
+  return json(await account(env, await env.DB.prepare('select * from contributors where id=?').bind(who.id).first(), now))
+}
+
+// The person's own picture. The page cuts it to a small square first. Others see it once the owner has passed it.
+async function ownPicture(request, env, who, now) {
+  const file = (await request.formData()).get('image')
+  if (!file || typeof file === 'string') fail(400, 'Attach an image')
+  if (file.size > 512 * 1024) fail(413, 'The picture is over 512 KB')
+  await count(env, 'avatar:' + who.id + ':' + now.slice(0, 10), 6, 'Too many pictures today. Try again tomorrow')
+  const name = await keep(env, file)
+  await env.DB.prepare('update contributors set avatar_new=? where id=?').bind(name, who.id).run()
+  return json({ avatar_new: name, note: 'Others see your picture once the owner has checked it.' }, 201)
+}
+
+// The owner lists the pictures that wait, then passes or refuses each.
+async function pictures(env) {
+  return json((await env.DB.prepare('select name, nick, avatar_new from contributors where avatar_new is not null order by name limit 100').all()).results)
+}
+async function passPicture(request, env) {
+  const body = await request.json().catch(() => ({}))
+  const done = await env.DB.prepare('update contributors set avatar=case when ? then avatar_new else avatar end, avatar_new=null where name=? and avatar_new is not null')
+    .bind(body.accept ? 1 : 0, clean(body.name, 30)).run()
+  if (!done.meta.changes) fail(404, 'No picture waits under that username')
+  return json({ name: body.name, accepted: Boolean(body.accept) })
+}
+
+// The queue, for the owner: how many tasks are in each state, and the ones still open.
+async function queue(env) {
+  const [states, open] = await Promise.all([
+    env.DB.prepare('select state, count(*) n from tasks group by state').all(),
+    env.DB.prepare("select id, title, needs, requires, created from tasks where state='open' order by created limit 100").all(),
+  ])
+  return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
 
 // Hand a claimed task back, for example when the agent changed nothing.
@@ -325,13 +397,13 @@ async function board(url, env, now) {
   const rank = { tokens: 't.tokens', tasks: 't.tasks', photos: 't.photos', notes: 't.notes', cents: 't.cents', help: 't.photos+t.notes' }[by]
   if (!period || !rank) fail(400, 'Unknown board')
   // The all-time sums decide each person's reward badge, whichever period is shown.
-  const { results } = await env.DB.prepare("select c.name, c.look, t.tokens, t.tasks, t.photos, t.notes, t.cents, a.tokens all_tokens, a.cents all_cents from totals t join contributors c on c.id=t.contributor join totals a on a.contributor=t.contributor and a.period='all' where t.period=? and c.blocked=0 and " + rank + '>0 order by ' + rank + ' desc, c.name limit 50').bind(period).all()
+  const { results } = await env.DB.prepare("select c.name, " + WHO + ", c.look, t.tokens, t.tasks, t.photos, t.notes, t.cents, a.tokens all_tokens, a.cents all_cents from totals t join contributors c on c.id=t.contributor join totals a on a.contributor=t.contributor and a.period='all' where t.period=? and c.blocked=0 and " + rank + '>0 order by ' + rank + ' desc, c.name limit 50').bind(period).all()
   return json({ period, by, rows: results }, 200, 'public, max-age=60')
 }
 
 const SHOWN = 'id,kind,at,model,tokens,cost,cents,text,place,category,basis,link,image,previous,current,completed,private,anonymize'
 async function person(name, env) {
-  const who = await env.DB.prepare('select id,name,look,created from contributors where name=? and blocked=0').bind(name).first()
+  const who = await env.DB.prepare('select id,name,nick,avatar,look,created from contributors where name=? and blocked=0').bind(name).first()
   if (!who) fail(404, 'No contributor has that name')
   const [totals, models, work] = await Promise.all([
     env.DB.prepare('select period,tokens,tasks,photos,notes,cents from totals where contributor=?').bind(who.id).all(),
@@ -342,12 +414,12 @@ async function person(name, env) {
     if (row.private) row.image = row.text = row.place = null
     if (row.anonymize) row.image = null
   }
-  return json({ name: who.name, look: who.look, since: who.created, totals: totals.results, models: models.results, work: work.results }, 200, 'public, max-age=60')
+  return json({ name: who.name, ...shown(who), look: who.look, since: who.created, totals: totals.results, models: models.results, work: work.results }, 200, 'public, max-age=60')
 }
 
 // Contributors talk to each other here. Messages show at once, so the owner can hide one or block a person.
 async function chat(env) {
-  const { results } = await env.DB.prepare('select m.id, c.name, c.look, m.at, m.text from chat m join contributors c on c.id=m.contributor where m.hidden=0 and c.blocked=0 order by m.at desc limit 60').all()
+  const { results } = await env.DB.prepare('select m.id, c.name, ' + WHO + ', c.look, m.at, m.text from chat m join contributors c on c.id=m.contributor where m.hidden=0 and c.blocked=0 order by m.at desc limit 60').all()
   return json({ messages: results.reverse() })
 }
 
@@ -372,9 +444,10 @@ async function moderate(request, env) {
 // A file is named after its content, so the same picture sent twice shares one file. One private or anonymize mark on it closes it for every copy.
 async function fileOf(name, request, env, now) {
   const open = await env.DB.prepare("select 1 from contributions where state='accepted' and (image=? or current=?) and not exists (select 1 from contributions where image=? and (private=1 or anonymize=1))").bind(name, name, name).first()
+    || await env.DB.prepare('select 1 from contributors where avatar=? and blocked=0').bind(name).first()
   // The sender may look at their own upload before it is accepted.
   const who = !open && await visitor(request, env, now)
-  const sender = who && !who.blocked && await env.DB.prepare('select 1 from contributions where contributor=? and (image=? or current=?)').bind(who.id, name, name).first()
+  const sender = who && !who.blocked && (who.avatar_new === name || await env.DB.prepare('select 1 from contributions where contributor=? and (image=? or current=?)').bind(who.id, name, name).first())
   if (!open && !sender) owner(request, env)
   const found = await env.FILES.get(name)
   if (!found) fail(404, 'No such file')
@@ -408,6 +481,9 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET working') return await working(env, now)
     if (route === 'POST working') return owner(request, env), await report(request, env, now)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)
+    if (route === 'GET tasks') return owner(request, env), await queue(env)
+    if (route === 'GET avatars') return owner(request, env), await pictures(env)
+    if (route === 'POST avatars') return owner(request, env), await passPicture(request, env)
     if (route === 'GET daily') return owner(request, env), await daily(url, env, now)
     if (route === 'GET pending') {
       owner(request, env)
@@ -424,6 +500,9 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST claim') return await claim(request, env, who, now)
     if (route === 'POST submit') return await submit(request, env, who, now)
     if (route === 'POST release') return await release(request, env, who)
+    if (route === 'POST step') return await step(request, env, who, now)
+    if (route === 'POST profile') return await profile(request, env, who, now)
+    if (route === 'POST avatar') return await ownPicture(request, env, who, now)
     if (route === 'POST chat') return await speak(request, env, who, now)
     if (route === 'POST agents') {
       const agents = Math.max(0, Math.min(16, Math.floor(Number((await request.json().catch(() => ({}))).agents) || 0)))

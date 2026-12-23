@@ -2,7 +2,10 @@
 
     python tools-project/contribute/owner.py task "Title" --brief "What to do" [--needs claude|codex] [--previous URL]
                                                   [--ram GB] [--vram GB] [--disk GB] [--programs blender,node]
+    python tools-project/contribute/owner.py tasks               how many tasks are in each state, and the open ones
     python tools-project/contribute/owner.py pending
+    python tools-project/contribute/owner.py pictures            contributors' own pictures that wait for you; look at one with get FILE
+    python tools-project/contribute/owner.py picture USERNAME yes     or no: show that picture to everyone, or refuse it
     python tools-project/contribute/owner.py apply ID            commit a pending patch on its own branch, under your name
     python tools-project/contribute/owner.py daily [YYYY-MM-DD]  tokens each contributor sent on one UTC day
     python tools-project/contribute/owner.py get FILE            save a photo or a patch under .local/contribute/
@@ -49,20 +52,35 @@ def call(method, path, body=None, raw=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['task', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
+    parser.add_argument('command', choices=['task', 'tasks', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
     for flag in ('brief', 'brief-file', 'needs', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing'):
         parser.add_argument('--' + flag)
     parser.add_argument('--done', action='store_true')
     args = parser.parse_args()
     first = args.words[0] if args.words else ''
-    if args.command not in ('pending', 'daily') and not first:
+    if args.command not in ('pending', 'daily', 'tasks', 'pictures') and not first:
         parser.error('This command needs a value. See the examples above.')
     if args.command == 'task':
         brief = Path(args.brief_file).read_text(encoding='utf-8') if args.brief_file else args.brief
         # The least a contributor's computer must have, so the queue never hands the task to one that cannot do it.
         requires = {'ram': args.ram, 'vram': args.vram, 'disk': args.disk, 'programs': (args.programs or '').split(',')}
         print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'previous': args.previous, 'requires': requires}))
+    elif args.command == 'tasks':
+        found = call('GET', 'tasks')
+        print('Tasks by state:', ', '.join('%s %s' % (count, state) for state, count in sorted(found['states'].items())) or 'none')
+        for row in found['open']:
+            print('  %s  %-8s %s' % (row['id'][:8], row['needs'], row['title']))
+    elif args.command == 'pictures':
+        rows = call('GET', 'avatars')
+        for row in rows:
+            print('  %-22s %-26s %s' % (row['name'], row['nick'] or '', row['avatar_new']))
+        if not rows:
+            print('  No picture waits.')
+    elif args.command == 'picture':
+        if len(args.words) < 2 or args.words[1] not in ('yes', 'no'):
+            parser.error('Say yes or no after the username.')
+        print(call('POST', 'avatars', {'name': first, 'accept': args.words[1] == 'yes'}))
     elif args.command == 'pending':
         for row in call('GET', 'pending'):
             shown = {name: value for name, value in row.items() if (value not in (None, '', 0) or name in 'xyz' and value == 0) and name != 'contributor'}
