@@ -153,7 +153,8 @@ export function cycleDay(room: T.Group) {
   key(26.6, leaning, onNut)
   key(35.3, leaning, onNut)
   // The spanner passes to his left hand, to free the right for the pedal.
-  key(35.8, brace(), g(at(CRANK, -.1, .12, .13), [-.3, -.5, -1], [-.3, -1, .2], .6))
+  // His left hand comes to the right one on the handle to take it.
+  key(35.8, g(at(CRANK, -.1, .15, .14), [.3, -.5, -1], [.3, -1, .2], .7), g(at(CRANK, -.1, .12, .13), [-.3, -.5, -1], [-.3, -1, .2], .6))
   // He turns the right pedal by hand and watches the back wheel run.
   const PEDAL = { from: 36.4, to: 39.4 }
   // Two turns, easing into the first and out of the last.
@@ -170,7 +171,9 @@ export function cycleDay(room: T.Group) {
   key(36.2, brace(), onPedal)
   key(36.6, thigh, onPedal)
   key(39.4, thigh, onPedal)
-  key(40.0, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
+  // And hands it back across in front of him.
+  key(39.8, g(own(-.02, .9, -.3), [.8, -.2, -.6], [0, 0, -1], .8), g(own(.04, .9, -.3), [-.8, -.2, -.6], [0, 0, -1], .8))
+  key(40.15, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
   // Spanner back, rag up, and he wipes his hands looking out at the lane.
   key(41.2, null, over('R', at(TOOL_HOME, 0, .035), .8))
   key(41.6, over('L', at(CLOTH_HOME, 0, .08), .4), over('R', at(TOOL_HOME, 0, .08), .3))
@@ -315,7 +318,8 @@ export function cycleDay(room: T.Group) {
       spokeKey.position.copy(nipple).addScaledVector(grip, .9)
     }
     const ragged = t >= 42 && t < 44.95
-    if (ragged) cloth.position.copy(hold('L')).add(hold('R')).multiplyScalar(.5).y -= .025
+    // It slides out of his hands onto the counter.
+    if (ragged) cloth.position.copy(hold('L')).add(hold('R')).multiplyScalar(.5).setComponent(1, (hold('L').y + hold('R').y) / 2 - .025).lerp(CLOTH_HOME, ease((t - 44.6) / .35))
     else cloth.position.copy(CLOTH_HOME)
     // It crumples and turns between his hands as they rub.
     const rub = ragged ? Math.sin((t - 42.6) * Math.PI / .34) : 0

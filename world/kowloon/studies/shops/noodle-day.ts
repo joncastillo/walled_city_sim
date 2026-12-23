@@ -352,10 +352,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const lift = (p: T.Vector3, y: number) => p.clone().setY(p.y + y)
   const slot = (x: number) => () => tray.localToWorld(v(x, .006, 0))
   const plans: [T.Object3D, (Where | [number, () => T.Vector3])[]][] = [
-    [nests[0], [[0, STOCK[0]], [1.15, ['maker', 'both']], [2.45, PAPER], [4.4, null], [46, STOCK[0]]]],
-    [nests[1], [[0, STOCK[1]], [13.15, ['maker', 'both']], [14.45, PAPER], [16.4, null], [46, STOCK[1]]]],
-    [nests[2], [[0, slot(-.09)], [22.95, ['maker', 'L']], [24.45, STOCK[0]], [28, STOCK[0]], [46, null]]],
-    [nests[3], [[0, slot(.09)], [22.95, ['maker', 'R']], [24.45, STOCK[1]], [28, STOCK[1]], [46, null]]],
+    [nests[0], [[0, STOCK[0]], [1.15, ['maker', 'both']], [2.45, PAPER], [4.4, null], [44, STOCK[0]]]],
+    [nests[1], [[0, STOCK[1]], [13.15, ['maker', 'both']], [14.45, PAPER], [16.4, null], [44, STOCK[1]]]],
+    [nests[2], [[0, slot(-.09)], [22.95, ['maker', 'L']], [24.45, STOCK[0]], [28, STOCK[0]]]],
+    [nests[3], [[0, slot(.09)], [22.95, ['maker', 'R']], [24.45, STOCK[1]], [28, STOCK[1]]]],
     [parcels[0], [[0, null], [4.4, PAPER], [8.3, ['maker', 'both']], [9.3, PILE[0]], [25.25, ['maker', 'L']], [26.3, slot(-.09)], [33.4, ['helper', 'R']], [34.7, lift(LOW, 0).add(v(0, 0, -.09))], [40, null]]],
     [parcels[1], [[0, null], [16.4, PAPER], [20.2, ['maker', 'both']], [21.2, PILE[1]], [25.25, ['maker', 'R']], [26.3, slot(.09)], [33.4, ['helper', 'L']], [34.7, lift(LOW, 0).add(v(0, 0, .09))], [40, null]]],
   ]
@@ -561,6 +561,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       for (const [from, to] of plan) if (t2 >= from) where = to
       thing.visible = !!where
       if (!where) continue
+      // Where it is put down next, to ease it there off the hand instead of jumping.
+      const next = plan.find(([from]) => from > t2)
       if (typeof where === 'function') {
         thing.position.copy(crew.worldToLocal(where()))
         thing.rotation.y = tray.rotation.y + Math.PI / 2
@@ -585,6 +587,13 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
         }
         thing.position.y -= .045
         thing.rotation.y = yawOf(who)
+        // And off where it lay, it comes up into the hand.
+        const i = plan.reduce((at, [from], k) => t2 >= from ? k : at, 0), last = i > 0 ? plan[i - 1][1] : null
+        if (last && !Array.isArray(last) && thing !== treat)
+          thing.position.lerp(typeof last === 'function' ? crew.worldToLocal(last()) : last, 1 - ease((t2 - plan[i][0]) / .25))
+        // Parcels too: the last quarter second takes each to where it will rest.
+        if (next && next[1] && !Array.isArray(next[1]) && (parcels as T.Object3D[]).includes(thing))
+          thing.position.lerp(typeof next[1] === 'function' ? crew.worldToLocal(next[1]()) : next[1], ease((t - next[0] + .3) / .3))
         // His palms stop short of the paper: the nest slides off his fingers onto it instead of jumping there.
         const down = thing === nests[0] ? 2.15 : thing === nests[1] ? 14.15 : 0
         if (down && side === 'both') thing.position.lerp(PAPER, ease((t - down + .08) / .35))
