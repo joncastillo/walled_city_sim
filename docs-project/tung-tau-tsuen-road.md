@@ -147,3 +147,21 @@ Limits: the new mouths are open for their first 12 m only, because the plots beh
 mouth at x -19.5 falls in the traced lots around alley B and is not opened. The plan is good to about 10 percent, so a lot line
 can be half a metre out. Parked vehicles and kerb objects now slide east to the next clear place, or are left out and named in
 `globalThis.roadVehiclesLeftOut` and `roadKerbsideLeftOut`, instead of stopping the build when a lot change moves a prop.
+
+## Photo fittings (2026-12-24)
+
+Built in `road-photo-fittings.ts` and `road-vehicles.ts` from the two 1980s road photographs (scene database P03 and P06).
+Scores are from a separate checker (Sonnet 5.6) against the photographs, out of 100, ignoring lighting.
+
+| Object | Source | Round 1 | Round 2 | Worst fault left |
+| --- | --- | --- | --- | --- |
+| Dentist name squares up a post | P06, beside the KENT sign | 62 | 58 | squares now too small and gapped; round 1 size was closer |
+| Kerb railings, city and estate side | P03 | not seen | 45 | too sparse and clean; the photo's are darker and denser |
+| Walker with a red bag | P03 | not seen | 35 | the photo shows a woman, the street figures are all men; bag is a ball |
+| Man in a white shirt at the kerb | P03 | 70 | - | plain forearms, wrist seams |
+| Washing poles on the estate | P03 | 38 | 48 | still too tidy and sparse; poles too short |
+| Red lorry: hood, two characters, maker's band | P06 | 50 | 52 | hood too boxy; single headlamps; blank windscreen |
+
+The six characters on the name squares and the two on the lorry are read by eye from a 640 px photograph and may be wrong.
+Where each object stands along the road is invented. The box lorries' windscreens sat behind the cab skin and were hidden;
+they are now 5 cm further out.
