@@ -62,6 +62,20 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     ring(g, r * .7, .009, wood, [mid.x, bounds.min.y + size.y * .3, mid.z])
     for (const a of [Math.PI / 4, -Math.PI / 4]) box(g, [r * 1.35, .018, .018], wood, [mid.x, bounds.min.y + size.y * .48, mid.z], [0, a, 0])
   },
+  swivelchair(g) {
+    const black = skin('#1d1c1a', .45, .3), wood = skin('#4a2a18', .4)
+    for (const a of [0, 1.57, 3.14, 4.71]) {
+      add(g, new T.CylinderGeometry(.026, .026, .022, 12), black, [Math.cos(a) * .22, .028, Math.sin(a) * .22], [Math.PI / 2, a, 0])
+      box(g, [.03, .025, .03], chrome(), [Math.cos(a) * .22, .055, Math.sin(a) * .22])
+    }
+    tube(g, [[.03, .43, .02], [.14, .41, .08], [.2, .4, .11]], .008, chrome())
+    ball(g, .018, black, [.2, .4, .11])
+    for (const x of [-.19, .19]) {
+      tube(g, [[x * .9, .47, .06], [x * 1.08, .66, .05], [x * 1.08, .66, -.14], [x * .65, .66, -.19]], .012, black)
+      box(g, [.045, .022, .19], wood, [x * 1.08, .677, -.045])
+    }
+    ring(g, .174, .006, skin('#8d7538', .4, .75), [0, .475, 0])
+  },
 }
 
 export function fittingDetail(piece: T.Object3D, kind: string) {
