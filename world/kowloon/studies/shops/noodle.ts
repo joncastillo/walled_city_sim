@@ -1,3 +1,4 @@
+import { paintedMap } from '../../../../materials/painted'
 // noodle_shop_2: the workshop as it was before the 2026-12-21 run, kept apart for benchmarking. Change only this copy.
 import { tag } from '../../../../engine/tag'
 import { sections } from '../../shops/shared/said'
@@ -59,6 +60,7 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
   // Plain weave cotton: the stains sit in the colour and the threads in the relief.
   const g = new T.Group(), r = random(seed * 31 + 7), cloth = weave(grimy('#e6d6cb', seed + 40, { grain: true, flour: .3, dirt: .3 }).clone(), w * 2.2, d * 1.9)
   const thread = grimy('#8a7458', seed + 41, { flour: .2, dirt: .5 })
+  const printed = new T.MeshStandardMaterial({ map: paintedMap('flourprint', 'color'), color: '#cfc2b4', roughness: .95, polygonOffset: true, polygonOffsetFactor: -2 })
   for (let i = 0; i < levels; i++) {
     // A filled cloth sack: a soft pillow, pinched at the ends, settled where the one above presses on it.
     const h = .15, shape = new T.SphereGeometry(1, 40, 24), at = shape.attributes.position
@@ -74,6 +76,8 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
     }
     shape.computeVertexNormals()
     const sack = place(g, new T.Mesh(shape, cloth), (r() - .5) * .16, h * (i * .9 + .5), (r() - .5) * .08, (r() - .5) * .5)
+    // The mill's print, on the front of alternate sacks.
+    if (i % 2 === levels % 2) for (const side of [1, -1]) sack.add(new T.Mesh(sackPrint(shape, .2, h * .5, side), printed))
     sack.rotation.z = (r() - .5) * .14
     // Each end is closed by a turned hem, laced with coarse twine.
     for (const end of [-1, 1]) {
@@ -86,6 +90,19 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
       sack.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hem.map((p, k) => p.clone().add(new T.Vector3(-end * (k % 2 ? .02 : .003), k % 2 ? .011 : .002, 0)))), 72, .0017, 5), thread))
     }
   }
+  return g
+}
+
+// A small grid laid on one long face of a sack, a millimetre or two proud, for its print.
+function sackPrint(shape: T.BufferGeometry, wide: number, half: number, side: number) {
+  const skin = new T.Mesh(shape, new T.MeshBasicMaterial({ side: T.DoubleSide })), ray = new T.Raycaster()
+  const g = new T.PlaneGeometry(wide, half * 2, 8, 6), at = g.attributes.position
+  for (let k = 0; k < at.count; k++) {
+    const x = at.getX(k) * side, y = at.getY(k)
+    ray.set(new T.Vector3(x, y, side), new T.Vector3(0, 0, -side))
+    at.setXYZ(k, x, y, (ray.intersectObject(skin)[0]?.point.z ?? 0) + side * .002)
+  }
+  g.computeVertexNormals()
   return g
 }
 
