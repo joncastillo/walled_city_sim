@@ -31,6 +31,20 @@ function basinChina() {
       c.fillStyle = run
       c.fillRect(x, 138, 1, h)
     }
+    // The shoes sit on opposite meridians. Carry the stain across
+    // the UV seam and rotate the finish only in half turns.
+    for (const x of [0, 256, 512]) {
+      c.save()
+      c.translate(x, 219)
+      c.scale(3, 1)
+      const rust = c.createRadialGradient(0, 0, 2, 0, 0, 15)
+      rust.addColorStop(0, '#6243269a')
+      rust.addColorStop(.55, '#92502e49')
+      rust.addColorStop(1, '#87573100')
+      c.fillStyle = rust
+      c.fillRect(-15, -15, 30, 30)
+      c.restore()
+    }
     for (let i = 0; i < 2100; i++) {
       c.fillStyle = i % 2 ? '#8b795220' : '#fffbe222'
       c.fillRect(r() * 512, 9 + r() * 232, r() * 2, r() * 1.1)
@@ -69,7 +83,7 @@ export function washBowl(g: T.Group, x: number, y: number, z: number, bay: numbe
     lengths.push(lengths[i - 1] + points[i].distanceTo(points[i - 1]))
   const uv = profile.attributes.uv
   for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, uv.getX(i) + bay / 3, lengths[i % points.length] / lengths[lengths.length - 1])
+    uv.setXY(i, uv.getX(i) + bay / 2, lengths[i % points.length] / lengths[lengths.length - 1])
   bowl.geometry.dispose()
   bowl.geometry = profile
   bowl.material = basinChina()
