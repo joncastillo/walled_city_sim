@@ -1,5 +1,14 @@
 import * as T from 'three'
 
+// Part of the street is built after play has begun. A lamp that comes with it would raise the light count, and
+// Three.js would then build every shader again: on 2026-12-24 one street lamp cost 214 shaders, nine seconds
+// into play. A lamp tells here when it is put into its group, so that the pool can take it in before it is drawn.
+const newcomers = new Set<T.PointLight>()
+T.PointLight.prototype.dispatchEvent = function (this: T.PointLight, event: { type: string }) {
+  if (event.type === 'added') newcomers.add(this)
+  T.EventDispatcher.prototype.dispatchEvent.call(this, event as never)
+} as typeof T.PointLight.prototype.dispatchEvent
+
 // A fixed light count avoids recompiling materials when crossing a doorway.
 export function mobileLights(scene: T.Scene, limit = 9) {
   const sources: { light: T.PointLight, score: number }[] = []
@@ -9,6 +18,19 @@ export function mobileLights(scene: T.Scene, limit = 9) {
       object.visible = false
     }
   })
+  newcomers.clear()
+  function takeIn() {
+    for (const light of newcomers) {
+      let root: T.Object3D = light
+      while (root.parent) root = root.parent
+      // Its group is not in the scene yet. Ask again next frame.
+      if (root !== scene) continue
+      newcomers.delete(light)
+      if (light.userData.pool || !light.visible || sources.some(source => source.light === light)) continue
+      sources.push({light, score:0})
+      light.visible = false
+    }
+  }
   const pool = sources.slice(0,limit).map(() => {
     const lamp = new T.PointLight()
     lamp.userData.pool = true
@@ -19,6 +41,7 @@ export function mobileLights(scene: T.Scene, limit = 9) {
   const forward = new T.Vector3()
   const focus = new T.Vector3()
   return (camera:T.Camera) => {
+    if (newcomers.size) takeIn()
     camera.getWorldDirection(forward)
     focus.copy(forward).multiplyScalar(1.85).add(camera.position)
     for (const source of sources) {

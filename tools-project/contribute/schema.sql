@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT N
 -- at is UTC, so a day of tokens is every token row whose at starts with that date. cost is the API price of the tokens in US dollars.
 -- A patch applies on the commit in base. link is a pull request or a pushed contrib/ branch.
 -- image, current and patch are stored file names. A private photo is never shown.
--- anonymize is the sender's wish for a photo: faces are hidden before it is shown, and no game character is modelled on the people in it.
+-- Faces are hidden before any photo is shown. anonymize 1 also means that no game character is modelled on the people in it. It is 0
+-- only when the sender ticked "Use faces for the scene".
 -- A note has a category: bug, scene or dialog. A scene note has a basis: lived, visited or researched.
 -- place is the name of the spot. x, y, z are metres in the game world and facing is degrees, from where Mei stood.
 -- tx, ty, tz is the point the person clicked to show the thing they mean, and target is that thing's name.

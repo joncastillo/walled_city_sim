@@ -1,12 +1,17 @@
 import '../materials/grain'
 import { prepareView, warmShaders } from '../engine/phone-start'
+import { arrivals } from '../engine/arrivals'
 import { batchVisibility, useOcclusion } from '../engine/batch-visibility'
-import { entities } from '../engine/entities'
+import { entities, forgetParts } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
-import { configureTextures, startsLow, tier, lightGraphics, paintLimit } from '../engine/quality'
+import { bareUpstairs, configureTextures, startsLow, tier, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
 import { releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { shadersReady } from '../engine/shaders-ready'
+import { viewDrawnToScreen } from '../engine/reflection-format'
+import { firstDraws } from '../engine/first-draws'
+import { restScene } from '../engine/still-scene'
+import { fetchPicturesInView, pictureInfo, picturesArrived, picturesAround, picturesInView, withoutFetching } from '../engine/view-pictures'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
@@ -15,6 +20,7 @@ import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 import { frameLimit, frameSetting } from '../engine/frame-limit'
 import { viewScale } from '../engine/view-scale'
+import { showSteps, stepBegin, stepCount, stepDone, stepFiles, stepsDrawn } from '../engine/loading-steps'
 import { deviceFacts, frameDrawn, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
 import { mark, stats } from '../engine-project/perf'
 import { loadMode, loadSetting } from '../engine/load-mode'
@@ -117,7 +123,7 @@ let scriptMs = 0
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
   toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'))
-  helpCity(document.querySelector<HTMLAnchorElement>('#help-city')!)
+  helpCity(document.querySelector<HTMLElement>('#help-city')!)
 }
 setupControlsPanel()
 loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
@@ -153,19 +159,40 @@ export async function start() {
   // ?paint=later is the old way.
   const paintFirst = tier === 'high' && !mobile && loadMode === 'full' && query.get('paint') !== 'later'
   if (!mode && !query.has('studyCapture') && !paintFirst) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
+  // ?parts keeps the records for a script that studies the scene of a phone.
+  if (safe && !mode && !query.has('studyCapture') && !query.has('parts')) forgetParts()
+  // Surface pictures are downloaded as the player gets to see them. ?pictures=first fetches all of them on the
+  // loading screen, to compare.
+  if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first') fetchPicturesInView(tier === 'high' ? Infinity : tier === 'mid' ? 1024 : 512)
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
   const cinematic = (!mode || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
+  const played = !mode && !query.has('studyCapture'), cardNow = played && query.get('card') !== 'later'
+  const sendFirst = cinematic && cardNow && loadMode === 'full', tryShaders = !cinematic && tier === 'mid' && !safe && !mobile && cardNow
+  // The loading screen lists only the steps that this device goes through.
+  if (played) showSteps(document.querySelector<HTMLElement>('#startup')!, [
+    { id: 'parts', name: 'Rooms and furniture' },
+    { id: 'goods', name: 'Shops and goods' },
+    { id: 'people', name: 'People' },
+    ...(bareUpstairs ? [] : [{ id: 'walls', name: 'Painting walls' }]),
+    { id: 'street', name: 'Building the street' },
+    ...(safe || mobile ? [] : [{ id: 'shaders', name: 'Building shaders' }]),
+    ...(safe || sendFirst || tryShaders ? [{ id: 'card', name: 'Warming up the graphics card' }] : []),
+    ...(picturesInView() ? [{ id: 'pictures', name: 'Pictures in view' }] : []),
+  ])
+  // The street's own code asks for its first files as it loads, so count from here.
+  if (played) stepFiles(T.DefaultLoadingManager, 'parts', textureTiers())
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
-  const { draw, warm } = cinematic
+  viewDrawnToScreen(!cinematic)
+  const { draw, warm, target } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
     : { draw: (world: T.Scene) => renderer.render(world, camera),
-        warm: (world: T.Scene, told?: (ready: number, of: number) => void) => shadersReady(renderer, world, camera, null, told) }
-  // On High the game skips what walls hide. ?occlusion=off draws everything in view, to compare.
-  // ?occlusion=on tries it on any other graphics setting, where it is not yet proven.
+        warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void) => shadersReady(renderer, world, camera, null, told), target: null }
+  // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
+  // ?occlusion=on tries it on Low, where it is not yet proven.
   const hide = query.get('occlusion')
-  if (hide === 'on' || (cinematic && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
+  if (hide === 'on' || ((cinematic || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
     : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
@@ -188,10 +215,16 @@ export async function start() {
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
   progress(80, 'Preparing street graphics...')
+  stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
   const relight = mobile || !mode || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
+  // The far stretch of road builds itself during play, an object at a time.
+  const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
+  const arrive = farRoad && arrivals(renderer, scene, camera, farRoad, target)
+  const pictures = picturesInView() ? picturesAround(scene, camera) : null
+  let untried: ReturnType<typeof firstDraws> | null = null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
@@ -205,6 +238,9 @@ export async function start() {
     // Capture scripts may hold the camera for a study view. Dev server only.
     if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
     stream()
+    pictures?.(ms)
+    arrive?.()
+    untried?.whenStill(ms, withoutFetching)
     draw(scene)
     streaming?.drawn()
     cleanTextures?.(ms)
@@ -239,23 +275,49 @@ export async function start() {
   // A computer builds every shader on the loading screen, so no frame of play waits for one.
   // A phone builds only those of the first view, further down, to avoid a spike at the start.
   if (!safe && !mobile) {
-    await warm(scene, (ready, of) => progress(96, 'Building shaders: ' + ready + ' of ' + of + '...'))
+    stepBegin('shaders', 'handing the shaders to the graphics card')
+    await stepsDrawn()
+    await warm(scene, (ready, of, what) => {
+      progress(96, 'Building shaders...')
+      stepCount('shaders', ready, of, what && 'shader for ' + what)
+    })
     if (query.has('stats')) Object.assign(window, { kowloonShaderMs: Math.round(performance.now() - shadersFrom) })
   }
   // At High with full loading it then sends the scene to the graphics card, nearest first, so no frame of
   // play waits for a picture or a mesh the first time it comes into view. It stops after 12 s: a card busy
   // with other work would take minutes, and what is left goes during play as before. ?card=all takes all
   // the time it needs and ?card=later is the old way, to compare.
-  const sendFirst = cinematic && !mode && loadMode === 'full' && !query.has('studyCapture') && query.get('card') !== 'later'
   if (sendFirst) {
     progress(97, 'Sending the street to the graphics card...')
+    stepBegin('card', 'sending what is nearest first')
     await new Promise(resolve => setTimeout(resolve, 16))
-    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, draw)
+    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, world => withoutFetching(() => draw(world)),
+      (sent, of) => stepCount('card', sent, of))
     if (query.has('stats')) Object.assign(window, { kowloonSent: sent })
   }
+  // On Mid the shaders alone are tried out, nearest first. The rest follow while the player stands still.
+  if (tryShaders) {
+    untried = firstDraws(renderer, scene, camera)
+    const of = untried.left
+    stepBegin('card')
+    await untried.some(10000, withoutFetching, (left, what) => {
+      progress(97, 'Trying out shaders...')
+      stepCount('card', of - left, of, 'trying out ' + what)
+    })
+    if (query.has('stats')) Object.assign(window, { kowloonUntried: untried })
+  }
   if (safe && !mode && !query.has('studyCapture')) {
-    await prepareView(renderer, scene, camera, progress, fallback ? 48 : 72,
+    stepBegin('card', 'sending what is in view to the graphics card')
+    let most = 0
+    await prepareView(renderer, scene, camera, (value, message) => {
+      progress(value, message)
+      // How many objects of the first view still wait. Known once the first pass has been drawn.
+      const left = Number(scene.userData.waitingMeshes) || 0
+      most = Math.max(most, left)
+      if (most) stepCount('card', most - left, most)
+    }, fallback ? 48 : 72,
       () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit)
+    if (most) stepCount('card', most, most)
     if ((!query.get('start') || query.get('start') === 'arrival') && !renderer.getContext().isContextLost()) {
       progress(98, 'Preparing alley materials...')
       const { starts } = await import('../world/kowloon/starts')
@@ -267,6 +329,17 @@ export async function start() {
       await warmShaders(renderer, scene, alley)
     }
   }
+  if (pictures) {
+    // Draw the first view behind the loading screen, so that it asks for its pictures, and wait for them.
+    progress(98, 'Loading the pictures in view...')
+    stepBegin('pictures', 'fetching the pictures you will see first')
+    if (!safe) draw(scene)
+    await picturesArrived(8000, (here, of) => stepCount('pictures', here, of))
+    stepDone('pictures')
+    if (query.has('stats')) Object.assign(window, { kowloonPictures: pictureInfo })
+  }
+  // What does not move is not worked out again each frame. ?rest=off works everything out, to compare.
+  if (!mode && !query.has('studyCapture') && query.get('rest') !== 'off') restScene(scene)
   progress(99, 'Drawing the street...')
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.

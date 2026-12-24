@@ -11,4 +11,5 @@ Helpers here know nothing about Kowloon. Scenes pass in their own layout and sta
 
 Keep the folder layout when copying it. The lens imports both .frag files.
 To use texture variants in quality.ts, supply `__TEXTURE_TIERS__` in
-the Vite configuration.
+the Vite configuration. `__TEXTURE_PREVIEWS__` gives view-pictures.ts its small
+copies. Without it they are plain grey.
