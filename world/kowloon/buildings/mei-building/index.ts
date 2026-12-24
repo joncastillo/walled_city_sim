@@ -22,6 +22,7 @@ export { litRooms, litFiles } from './areas'
 export { paintWallsAhead, wallsPainted } from './wall-pictures'
 import { meiFloor, meiToilet } from './mei-finish'
 import { toilets } from './plan'
+import { atticBox, atticBulb } from './attic-finish'
 
 // The bare building: walls, floors and plain stairs, with no fitted rooms. A device that cannot hold the rooms
 // calls leaveBare before the street is built. The Building 1 part files are then not needed either.
@@ -40,6 +41,12 @@ function meiLampAt(pos: T.Vector3) {
   // Eye height is about 1.5 m over the floor being stood on.
   if (up > 0 && up < 2.6) return pos.z > -2.1 ? lamps.room : undefined
   if (up >= 2.6 && up < 5) return lamps.attic
+}
+
+// The 8/F attic is walled off from where the follow lamp stands, so up there the lamp goes to the attic's own bulb.
+function atticLampAt(pos: T.Vector3) {
+  const a = atticBox(), up = pos.y - a.y
+  if (up > 0 && up < 2.6 && pos.x > a.west && pos.x < a.east && pos.z > a.north && pos.z < a.south) return atticBulb()
 }
 
 export const building = {
@@ -101,7 +108,7 @@ export const building = {
         one.intensity = !indoors || (up > .4 && up < 4.3) ? power * (lit[i] ?? 1) : 0
       }
       // Inside Mei's home it stands in for her own lamps, so her things are lit from where the walls are.
-      const at = meiLampAt(pos)
+      const at = meiLampAt(pos) ?? (fitted.rooms ? atticLampAt(pos) : undefined)
       lamp.color.set(at ? night ? '#ffd9a8' : '#dbe8ff' : '#d9d6c4')
       lamp.intensity = at ? night ? 1.6 : 1.3 : 2.2
       if (at) lamp.position.set(at[0], at[1] - .25, at[2])
