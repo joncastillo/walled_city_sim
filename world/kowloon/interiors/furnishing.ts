@@ -23,6 +23,7 @@ import { radio } from '../../../components/household/radio'
 import { birdCage } from '../../../components/household/bird-cage'
 import { roomProps } from '../../../components/household/room-props'
 import { tradeProps } from '../../../components/household/trade-props'
+import { dumplingThings } from '../../../components/household/dumpling-works'
 import { homeProps } from '../../../components/household/home-props'
 import { draftProps } from '../../../components/household/home-props/drafts'
 import { steamer } from '../../../components/props/steamer'
@@ -247,7 +248,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
   for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
     const prop = oldHome[kind] ? undefined : draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
-    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
+    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? drawnProps[kind] ?? clinicProps[kind] ?? dumplingThings[kind]
     if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
     if (!prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
     // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.

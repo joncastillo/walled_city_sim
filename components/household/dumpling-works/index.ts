@@ -1,0 +1,355 @@
+// The dumpling works' own things: the tool rail, the rack of dumplings put by, the long shelves of enamel basins and
+// the works clock. Each is built in its own frame: its back on z = 0 facing +z, floor at y = 0, so wall pieces carry
+// their own height. All of it is inferred, after the trade rooms of public/references/grand-panorama-1.jpg to 5.
+import * as T from 'three'
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { glossEnamel } from '../../../materials/enamel'
+
+type P = [number, number, number]
+const made = new Map<string, T.Material>()
+const once = <M extends T.Material>(key: string, make: () => M) => (made.get(key) ?? made.set(key, make()).get(key)!) as M
+
+// Speckled, streaked surfaces drawn once: grain runs along u.
+function skin(key: string, base: string, { streak = 0, spots = 500, spot = '#2a1c0c', roughness = .7, metalness = 0 } = {}) {
+  return once(key, () => new T.MeshStandardMaterial({ roughness, metalness, map: canvasMap(256, 256, c => {
+    const r = random(key.length * 97 + key.charCodeAt(0))
+    c.fillStyle = base; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < streak; i++) {
+      c.strokeStyle = 'rgba(' + (i % 3 ? '40,22,8,' : '240,215,165,') + (.08 + r() * .22) + ')'
+      c.lineWidth = .5 + r() * 2.2
+      const y = r() * 256
+      c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(80, y + r() * 9 - 4, 170, y + r() * 9 - 4, 256, y); c.stroke()
+    }
+    c.fillStyle = spot
+    for (let i = 0; i < spots; i++) { c.globalAlpha = .08 + r() * .3; c.fillRect(r() * 256, r() * 256, 1 + r() * r() * 5, 1 + r() * 2) }
+    c.globalAlpha = 1
+    for (let i = 0; i < 14; i++) {
+      const x = r() * 256, y = r() * 256, far = 14 + r() * 40, g = c.createRadialGradient(x, y, 0, x, y, far)
+      g.addColorStop(0, 'rgba(50,30,10,.2)'); g.addColorStop(1, 'rgba(50,30,10,0)')
+      c.fillStyle = g; c.fillRect(x - far, y - far, far * 2, far * 2)
+    }
+  }) }))
+}
+const wood = () => skin('works-wood', '#8a6238', { streak: 130, roughness: .62 })
+const darkwood = () => skin('works-darkwood', '#4e3420', { streak: 110, roughness: .55 })
+const bamboo = () => skin('works-bamboo', '#b99a5c', { streak: 90, spots: 260, roughness: .48 })
+const steel = () => skin('works-steel', '#a9a89e', { streak: 40, spots: 700, spot: '#5a4632', roughness: .34, metalness: .72 })
+const iron = () => skin('works-iron', '#46423a', { spots: 900, spot: '#7a4420', roughness: .5, metalness: .5 })
+const dough = () => skin('works-dough', '#e6dabb', { spots: 260, spot: '#f8f4e6', roughness: .85 })
+const enamel = () => glossEnamel('#d8d4c4', { chips: 1.3 })
+const blue = () => once('works-blue', () => new T.MeshStandardMaterial({ color: '#2a447a', roughness: .25 }))
+const red = () => skin('works-red', '#9a2c22', { spots: 200, roughness: .25, metalness: .15 })
+const cotton = (stripe: string) => once('works-cotton' + stripe, () => new T.MeshStandardMaterial({ roughness: .97, side: T.DoubleSide, map: canvasMap(256, 256, c => {
+  const r = random(stripe.charCodeAt(1) * 13 + 5)
+  c.fillStyle = '#d6cfba'; c.fillRect(0, 0, 256, 256)
+  c.fillStyle = stripe
+  for (const [y, h] of [[24, 14], [46, 5], [205, 5], [218, 14]]) c.fillRect(0, y, 256, h)
+  for (let i = 0; i < 256; i += 3) { c.fillStyle = 'rgba(90,76,50,.1)'; c.fillRect(i, 0, 1, 256); c.fillRect(0, i, 256, 1) }
+  for (let i = 0; i < 26; i++) {
+    const x = r() * 256, y = 90 + r() * 170, far = 6 + r() * 34, g = c.createRadialGradient(x, y, 0, x, y, far)
+    g.addColorStop(0, 'rgba(110,80,36,.26)'); g.addColorStop(1, 'rgba(110,80,36,0)')
+    c.fillStyle = g; c.fillRect(x - far, y - far, far * 2, far * 2)
+  }
+}) }))
+// A soft ragged patch for grime on the wall and flour on the floor.
+const patch = (color: string, opacity: number) => once('works-patch' + color + opacity, () => new T.MeshLambertMaterial({ color, opacity, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(128, 128, c => {
+  const r = random(41)
+  for (let i = 0; i < 90; i++) {
+    const a = r() * 6.3, far = r() * 40, x = 64 + Math.cos(a) * far, y = 64 + Math.sin(a) * far, size = 5 + r() * 19
+    const g = c.createRadialGradient(x, y, 0, x, y, size)
+    g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+    c.fillStyle = g; c.fillRect(x - size, y - size, size * 2, size * 2)
+  }
+}) }))
+
+function add(g: T.Group, geo: T.BufferGeometry, material: T.Material, at: P = [0, 0, 0], turn: P = [0, 0, 0]) {
+  const m = new T.Mesh(geo, material)
+  m.position.set(...at)
+  m.rotation.set(...turn)
+  g.add(m)
+  return m
+}
+const box = (g: T.Group, size: P, at: P, material: T.Material, turn?: P) => add(g, new T.BoxGeometry(...size), material, at, turn)
+const tube = (g: T.Group, points: P[], r: number, material: T.Material, sides = 7) =>
+  add(g, new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'catmullrom', .15), Math.max(2, points.length * 5), r, sides), material)
+function rod(g: T.Group, from: P, to: P, r: number, material: T.Material, sides = 10, r2 = r) {
+  const a = new T.Vector3(...from), b = new T.Vector3(...to)
+  const m = add(g, new T.CylinderGeometry(r2, r, a.distanceTo(b), sides), material, a.clone().lerp(b, .5).toArray())
+  m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize())
+  return m
+}
+const lathe = (g: T.Group, profile: [number, number][], material: T.Material, at: P, sides = 28) =>
+  add(g, new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), sides), material, at)
+const ring = (g: T.Group, r: number, thick: number, at: P, material: T.Material, turn?: P, arc?: number) =>
+  add(g, new T.TorusGeometry(r, thick, 6, 28, arc), material, at, turn)
+function shade(g: T.Group, w: number, h: number, at: P, color = '#171209', opacity = .8, flat = false) {
+  add(g, new T.PlaneGeometry(w, h), patch(color, opacity), at, flat ? [-Math.PI / 2, 0, 0] : [0, 0, 0])
+}
+// A plane pushed into shape point by point, u and v running 0 to 1.
+function sheet(g: T.Group, material: T.Material, nu: number, nv: number, shape: (u: number, v: number) => P) {
+  const geo = new T.PlaneGeometry(1, 1, nu, nv), at = geo.attributes.position, uv = geo.attributes.uv
+  for (let i = 0; i < at.count; i++) at.setXYZ(i, ...shape(uv.getX(i), uv.getY(i)))
+  geo.computeVertexNormals()
+  return add(g, geo, material)
+}
+// A cloth hanging from a point: gathered at the top, falling in folds.
+function rag(g: T.Group, [x, y, z]: P, wide: number, long: number, stripe: string, seed: number) {
+  sheet(g, cotton(stripe), 14, 14, (u, v) => {
+    const down = 1 - v, spread = .3 + .7 * Math.min(1, down * 2.2)
+    return [x + (u - .5) * wide * spread, y - down * long + Math.sin(u * 7 + seed) * .012 * down,
+      z + Math.sin(u * 15 + seed + down * 2) * .016 * (1 - .4 * down) * Math.min(1, down * 6)]
+  })
+}
+// An S hook over a rail, its foot at y - .045.
+const hook = (g: T.Group, x: number, y: number, z: number) =>
+  tube(g, [[x, y - .006, z - .01], [x, y + .012, z - .004], [x, y + .01, z + .011], [x, y - .012, z + .009], [x, y - .032, z - .002], [x, y - .045, z + .008], [x, y - .036, z + .017]], .0022, iron(), 5)
+
+// ---- Tools ----
+// Each hangs from the hook's foot at (x, y, z).
+function cleaver(g: T.Group, x: number, y: number, z: number) {
+  ring(g, .011, .0028, [x, y - .008, z], iron())
+  rod(g, [x, y - .018, z], [x, y - .11, z], .014, darkwood(), 10, .012)
+  rod(g, [x, y - .11, z], [x, y - .123, z], .012, steel())
+  const s = new T.Shape()
+  s.moveTo(-.018, 0); s.lineTo(.038, 0); s.lineTo(.046, -.17); s.quadraticCurveTo(.02, -.188, -.04, -.178); s.lineTo(-.04, -.035); s.quadraticCurveTo(-.04, -.012, -.018, 0)
+  const hole = new T.Path()
+  hole.absarc(-.022, -.04, .007, 0, Math.PI * 2, true)
+  s.holes.push(hole)
+  const blade = new T.ExtrudeGeometry(s, { depth: .003, bevelEnabled: true, bevelSize: .0012, bevelThickness: .0012, bevelSegments: 1 })
+  blade.attributes.uv.array.forEach((v, i, a) => { (a as Float32Array)[i] = v * 5 })
+  add(g, blade, steel(), [x, y - .12, z - .0015])
+}
+function ladle(g: T.Group, x: number, y: number, z: number, long: number, r: number) {
+  ring(g, .01, .0028, [x, y - .007, z], steel())
+  tube(g, [[x, y - .016, z], [x, y - long * .6, z], [x, y - long + .03, z + .008], [x, y - long, z + .022]], .0055, steel())
+  // The bowl hangs mouth outward.
+  const bowl = new T.SphereGeometry(r, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).rotateX(-Math.PI / 2)
+  add(g, bowl, iron(), [x, y - long - r * .8, z + r])
+  ring(g, r, .003, [x, y - long - r * .8, z + r], steel())
+}
+function skimmer(g: T.Group, x: number, y: number, z: number) {
+  ring(g, .009, .0025, [x, y - .006, z], iron())
+  rod(g, [x, y - .014, z], [x, y - .2, z], .011, bamboo())
+  for (const k of [.05, .12, .19]) ring(g, .0113, .0014, [x, y - k, z], darkwood(), [Math.PI / 2, 0, 0])
+  const R = .075, cy = y - .2 - R
+  ring(g, R, .004, [x, cy, z], steel())
+  // A net of twisted wire, sagging outward.
+  for (let i = -3; i <= 3; i++) {
+    const off = i * .02, half = Math.sqrt(R * R - off * off), sag = .016 * (1 - (off / R) ** 2)
+    tube(g, [[x + off, cy - half, z], [x + off, cy, z + sag], [x + off, cy + half, z]], .0011, steel(), 4)
+    tube(g, [[x - half, cy + off, z], [x, cy + off, z + sag], [x + half, cy + off, z]], .0011, steel(), 4)
+  }
+}
+function pin(g: T.Group, x: number, y: number, z: number, long: number) {
+  tube(g, [[x - .006, y - .045, z], [x, y, z], [x + .006, y - .045, z]], .0016, cotton('#8a3a30'), 4)
+  const half = long / 2
+  lathe(g, [[.001, -half], [.009, -half], [.012, -half * .7], [.0165, 0], [.012, half * .7], [.009, half], [.001, half]], wood(), [x, y - .042 - half, z], 14)
+}
+function scraper(g: T.Group, x: number, y: number, z: number) {
+  ring(g, .01, .0025, [x, y - .007, z], iron())
+  rod(g, [x, y - .016, z], [x, y - .085, z], .004, steel(), 6)
+  rod(g, [x - .055, y - .095, z], [x + .055, y - .095, z], .013, wood())
+  box(g, [.125, .085, .0022], [x, y - .148, z], steel())
+}
+function shears(g: T.Group, x: number, y: number, z: number) {
+  for (const s of [-1, 1]) {
+    ring(g, .019, .0045, [x + s * .016, y - .02, z + s * .003], iron(), [0, 0, s * .4])
+    tube(g, [[x + s * .012, y - .038, z + s * .003], [x, y - .085, z + s * .003], [x - s * .012, y - .115, z + s * .003]], .0035, iron(), 5)
+    rod(g, [x - s * .01, y - .11, z + s * .002], [x - s * .022, y - .2, z + s * .002], .0075, steel(), 4, .0008)
+  }
+  ring(g, .004, .002, [x, y - .09, z + .006], steel())
+}
+
+function dtools() {
+  const g = new T.Group(), top = 1.66
+  shade(g, 1.05, .7, [.02, 1.44, .002], '#171209', .7)
+  box(g, [.86, .055, .016], [0, top, .009], darkwood())
+  for (const x of [-.4, .4]) {
+    add(g, new T.SphereGeometry(.007, 8, 6), iron(), [x, top, .018])
+    tube(g, [[x, top, .014], [x, top - .012, .04], [x, top - .02, .055]], .006, iron())
+  }
+  rod(g, [-.43, top - .02, .055], [.43, top - .02, .055], .0075, steel())
+  const at = top - .02
+  const tools: [number, (x: number, y: number) => void][] = [
+    [-.37, (x, y) => ladle(g, x, y, .057, .24, .043)],
+    [-.27, (x, y) => pin(g, x, y, .057, .24)],
+    [-.215, (x, y) => pin(g, x, y, .057, .29)],
+    [-.12, (x, y) => cleaver(g, x, y, .057)],
+    [-.015, (x, y) => scraper(g, x, y, .057)],
+    [.13, (x, y) => skimmer(g, x, y, .057)],
+    [.27, (x, y) => shears(g, x, y, .057)],
+    [.36, (x, y) => ladle(g, x, y, .057, .17, .032)],
+  ]
+  for (const [x, make] of tools) { hook(g, x, at, .055); make(x, at - .045) }
+  // The cloth the hands are wiped on, over the end of the rail.
+  rag(g, [.415, at + .006, .068], .12, .36, '#35507c', 2)
+  return g
+}
+
+// ---- Tray rack ----
+// A crescent dumpling, flat underneath, its seam pinched into pleats along the top.
+let parcel: T.BufferGeometry | undefined
+function dumpling() {
+  if (parcel) return parcel
+  const geo = new T.SphereGeometry(1, 20, 12), at = geo.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i)
+    let y = at.getY(i), z = at.getZ(i)
+    const top = Math.max(0, y)
+    if (y < 0) y *= .28
+    z *= 1 - .78 * top * top
+    y += top ** 4 * (.16 * Math.abs(Math.sin(x * 11)) + .06)
+    z += x * x * 1.05 - .3 + top ** 4 * Math.sin(x * 11) * .16
+    at.setXYZ(i, x * .037, (y + .28) * .027, z * .019)
+  }
+  geo.computeVertexNormals()
+  return parcel = geo
+}
+
+function tray(g: T.Group, y: number, seed: number, filled: number) {
+  const r = random(seed)
+  box(g, [.69, .01, .4], [0, y + .005, .232], wood())
+  for (const z of [.028, .436]) box(g, [.69, .04, .012], [0, y + .02, z], bamboo())
+  for (const x of [-.339, .339]) box(g, [.012, .04, .396], [x, y + .02, .232], bamboo())
+  shade(g, .72, .46, [0, y + .0108, .232], '#efe8d4', .5, true)
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 8; i++) {
+    if ((row * 8 + i) / 32 >= filled) return
+    add(g, dumpling(), dough(), [-.287 + i * .082 + (r() - .5) * .008, y + .01, .09 + row * .094 + (r() - .5) * .008], [0, (r() - .5) * .3, 0])
+  }
+}
+
+function dtrayrack() {
+  const g = new T.Group()
+  shade(g, .95, .7, [0, .004, .25], '#0c0a08', .9, true)
+  shade(g, .9, .55, [.04, .007, .48], '#d9d2c0', .34, true)
+  shade(g, .95, 1.95, [.03, .92, .002], '#171209', .55)
+  for (const x of [-.36, .36]) {
+    for (const z of [.03, .434]) {
+      rod(g, [x, 0, z], [x, 1.74, z], .019, bamboo(), 10, .016)
+      for (let k = 0; k < 5; k++) ring(g, .0185, .0028, [x, .12 + k * .39 + (z > .1 ? .05 : 0), z], darkwood(), [Math.PI / 2, 0, 0])
+    }
+    for (const y of [.17, .41, .65, .89, 1.13, 1.37, 1.61]) box(g, [.022, .018, .4], [x * .955, y - .01, .232], darkwood())
+  }
+  rod(g, [-.36, .09, .03], [.36, 1.7, .03], .009, darkwood(), 6)
+  for (const y of [.1, 1.72]) rod(g, [-.36, y, .434], [.36, y, .434], .012, bamboo())
+  // Filled as the morning goes: the lower trays are waiting.
+  ;[0, .25, 1, 1, .7, 1, 0].forEach((filled, n) => tray(g, .17 + n * .24, 17 + n, filled))
+  // A damp cloth over the top tray, falling over its front.
+  sheet(g, cotton('#8a3a30'), 24, 24, (u, v) => {
+    const x = (u - .46) * .6, run = (1 - v) * .66, over = Math.max(0, run - .42)
+    return [x + Math.sin(run * 9) * .008, 1.668 - over + Math.sin(u * 19 + v * 4) * .006 + Math.sin(u * 7 - v * 11) * .006 * (over ? .3 : 1),
+      .035 + Math.min(run, .42) + Math.min(over, .02) + (over ? Math.sin(u * 26) * .012 * Math.min(1, over * 9) + .006 : 0)]
+  })
+  ring(g, .02, .003, [.36, 1.45, .456], iron())
+  rag(g, [.355, 1.435, .465], .17, .4, '#35507c', 4)
+  return g
+}
+
+// ---- Shelves ----
+// An enamel basin with a rolled blue rim, its foot at y.
+function basin(g: T.Group, x: number, y: number, z: number, r: number) {
+  const h = r * .46
+  lathe(g, [[.001, .004], [r * .6, .004], [r * .66, 0], [r * .72, .006], [r * .93, h * .72], [r, h], [r * 1.05, h + .004],
+    [r, h + .007], [r * .95, h + .002], [r * .86, h * .66], [r * .62, .014], [.001, .012]], enamel(), [x, y, z])
+  ring(g, r * 1.035, .0045, [x, y + h + .005, z], blue(), [Math.PI / 2, 0, 0])
+}
+function flask(g: T.Group, x: number, y: number, z: number) {
+  lathe(g, [[.001, 0], [.058, 0], [.063, .012], [.063, .2], [.052, .222], [.001, .222]], red(), [x, y, z])
+  for (const h of [.02, .195]) ring(g, .0635, .004, [x, y + h, z], steel(), [Math.PI / 2, 0, 0])
+  lathe(g, [[.036, .218], [.042, .226], [.042, .268], [.036, .274], [.001, .274]], steel(), [x, y, z])
+  tube(g, [[x + .06, y + .19, z + .018], [x + .098, y + .175, z + .03], [x + .098, y + .07, z + .03], [x + .06, y + .05, z + .018]], .0075, steel())
+}
+// wide is the plank's length, at its height. Stacks are [x, basins, radius]. under hangs the cloths and ladles.
+function shelf(wide: number, at: number, stacks: [number, number, number][], under: boolean, flaskAt?: number) {
+  const g = new T.Group(), half = wide / 2
+  shade(g, wide * 1.12, under ? .85 : .4, [.02, at - (under ? .22 : .08), .002], '#171209', .65)
+  box(g, [wide, .032, .36], [0, at, .19], darkwood())
+  box(g, [wide, .03, .008], [0, at + .001, .374], wood())
+  for (const s of [-1, 1]) {
+    const x = s * (half - .06)
+    box(g, [.028, .24, .007], [x, at - .136, .004], iron())
+    box(g, [.028, .007, .31], [x, at - .019, .156], iron())
+    tube(g, [[x, at - .23, .008], [x, at - .09, .1], [x, at - .024, .29]], .007, iron())
+    for (const h of [.05, .21]) add(g, new T.SphereGeometry(.009, 8, 6), iron(), [x, at - h, .009])
+  }
+  const top = at + .016, r = random(Math.round(wide * 100))
+  stacks.forEach(([x, count, radius], n) => {
+    for (let i = 0; i < count; i++) basin(g, x + (r() - .5) * .014, top + i * radius * .2, .19 + (r() - .5) * .016, radius)
+    const lip = top + (count - 1) * radius * .2 + radius * .46
+    // The middle stack's top basin holds dough proving under a cloth.
+    if (n === 1) {
+      add(g, new T.SphereGeometry(radius * .84, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .34, 1), dough(), [x, lip - .018, .19])
+      sheet(g, cotton('#35507c'), 14, 14, (u, v) => {
+        const px = (u - .5) * radius * 1.7, pz = (v - .5) * radius * 1.7, out = Math.hypot(px, pz) / radius
+        return [x + px, lip - .018 + radius * .34 * Math.sqrt(Math.max(0, 1 - out * out * 1.3)) + .006 + Math.sin(u * 17 + v * 9) * .003 - Math.max(0, out - .9) * .07, .19 + pz]
+      })
+    }
+  })
+  if (flaskAt !== undefined) flask(g, flaskAt, top, .2)
+  if (!under) return g
+  const rail = at - .06
+  rod(g, [-half + .06, rail, .34], [half - .06, rail, .34], .006, steel())
+  for (const x of [-half + .08, half - .08]) tube(g, [[x, rail, .34], [x, at - .014, .34]], .004, iron())
+  const kit = [
+    (x: number, y: number) => rag(g, [x, y, .345], .16, .34, '#8a3a30', 1),
+    (x: number, y: number) => ladle(g, x, y, .34, .2, .04),
+    (x: number, y: number) => rag(g, [x, y, .345], .17, .4, '#35507c', 5),
+    (x: number, y: number) => skimmer(g, x, y, .34),
+    (x: number, y: number) => rag(g, [x, y, .345], .14, .28, '#47684a', 3),
+    (x: number, y: number) => ladle(g, x, y, .34, .15, .032),
+  ]
+  const count = Math.floor((wide - .2) / .2) + 1
+  for (let i = 0; i < count; i++) {
+    const x = -half + .1 + i * (wide - .2) / (count - 1)
+    hook(g, x, rail, .34)
+    kit[i % kit.length](x, rail - .045)
+  }
+  return g
+}
+
+// ---- Clock ----
+function dclock() {
+  const g = new T.Group(), y = 2.02, R = .16
+  shade(g, .46, .52, [.035, y - .07, .002], '#141008', .9)
+  const flat = (profile: [number, number][], material: T.Material) =>
+    add(g, new T.LatheGeometry(profile.map(([r, d]) => new T.Vector2(r, d)), 48), material, [0, y, 0], [Math.PI / 2, 0, 0])
+  flat([[.001, .004], [R * .9, .004], [R * .98, .014], [R, .042], [R * .97, .056], [R * .9, .058], [R * .85, .046], [R * .85, .034]], darkwood())
+  add(g, new T.TorusGeometry(R * .865, .0042, 8, 48), once('works-brass', () => new T.MeshStandardMaterial({ color: '#b08d4a', roughness: .3, metalness: .85 })), [0, y, .052])
+  add(g, new T.CircleGeometry(R * .86, 48), once('works-dial', () => new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(512, 512, c => {
+    const r = random(1989)
+    c.fillStyle = '#e8e0c8'; c.fillRect(0, 0, 512, 512)
+    c.translate(256, 256)
+    const aged = c.createRadialGradient(0, 0, 90, 0, 0, 260)
+    aged.addColorStop(0, 'rgba(150,110,50,0)'); aged.addColorStop(1, 'rgba(150,110,50,.34)')
+    c.fillStyle = aged; c.fillRect(-256, -256, 512, 512)
+    c.fillStyle = '#1e1812'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    for (let i = 0; i < 60; i++) { c.save(); c.rotate(i * Math.PI / 30); c.fillRect(i % 5 ? -1.5 : -5, -244, i % 5 ? 3 : 10, i % 5 ? 14 : 30); c.restore() }
+    c.font = 'bold 56px Arial, sans-serif'
+    for (let h = 1; h <= 12; h++) c.fillText(String(h), Math.sin(h * Math.PI / 6) * 176, -Math.cos(h * Math.PI / 6) * 176 + 3)
+    c.font = '24px Arial'; c.fillText('QUARTZ', 0, 92)
+    c.fillStyle = '#8c2a1c'; c.font = 'bold 36px serif'; c.fillText('\u{77F3}\u{82F1}\u{9418}', 0, -86)
+    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(90,64,30,' + (.08 + r() * .2) + ')'; c.fillRect(r() * 480 - 240, r() * 480 - 240, 1 + r() * 4, 1 + r() * 3) }
+  }) })), [0, y, .036])
+  const black = once('works-hand', () => new T.MeshStandardMaterial({ color: '#141210', roughness: .4, metalness: .3 }))
+  // Twenty past four.
+  for (const [angle, long, wide, z] of [[Math.PI * 2 * (4 + 1 / 3) / 12, .072, .0095, .039], [Math.PI * 2 / 3, .112, .0062, .0415], [Math.PI * 2 * .62, .12, .0022, .044]]) {
+    const back = long * .18, mid = (long - back) / 2
+    box(g, [wide, long + back, .0012], [Math.sin(angle) * mid, y + Math.cos(angle) * mid, z], wide < .003 ? red() : black, [0, 0, -angle])
+  }
+  rod(g, [0, y, .036], [0, y, .047], .007, black)
+  // The glass, hardly there but for its shine.
+  add(g, new T.SphereGeometry(.34, 40, 8, 0, Math.PI * 2, 0, Math.asin(R * .86 / .34)).rotateX(Math.PI / 2), once('works-glass', () => new T.MeshStandardMaterial({ color: '#cfd8d4', roughness: .05, metalness: .4, transparent: true, opacity: .12, depthWrite: false })), [0, y, .056 - .34 * Math.cos(Math.asin(R * .86 / .34))])
+  add(g, new T.SphereGeometry(.008, 8, 6), iron(), [0, y + R + .035, .008])
+  tube(g, [[-.04, y + R * .96, .012], [0, y + R + .036, .014], [.04, y + R * .96, .012]], .0022, iron(), 5)
+  return g
+}
+
+export const dumplingThings: Record<string, () => T.Object3D> = {
+  dtools,
+  dtrayrack,
+  // Over the windows, where only the basins go; and on a clear stretch of wall with the cloths below.
+  dtubshelf: () => shelf(1.3, 1.72, [[-.43, 4, .17], [.02, 2, .185], [.45, 5, .15]], true),
+  dtubshelfsmall: () => shelf(.8, 1.72, [[-.2, 3, .15], [.18, 4, .15]], true),
+  dclock,
+}
