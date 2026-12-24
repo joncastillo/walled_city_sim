@@ -24,6 +24,7 @@ import { nutCones } from './shelf-prices'
 import { chipString } from './shelf-prices'
 //potato-chips>
 //<mung-beans
+import { beanSack } from './bean-sack'
 //mung-beans>
 import { sections } from '../shared/said'
 import { hungRail } from './hung-rail'
@@ -41,6 +42,7 @@ import { canLabel, canMetal } from '../../../../components/retail/goods/can'
 import { freshStock } from '../shared/fresh-stock'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
+import { tag } from '../../../../engine/tag'
 import { box,rod,random,paint } from '../../../../engine/objects'
 import { stockLabels, dryGoods, bottleRow } from '../shared/stock'
 import { aged } from '../../../../materials/oxidation'
@@ -247,6 +249,12 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   //<biscuits
   g.add(biscuitTins())
   //biscuits>
+  //<mung-beans
+  const sack=beanSack()
+  sack.position.set(3.17,0,.53)
+  sack.rotation.y=-.2
+  g.add(tag(sack,'shop-mung-beans'))
+  //mung-beans>
   //<milk
   g.add(milkPyramid())
   //milk>
