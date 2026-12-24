@@ -16,8 +16,9 @@ export function slung(nodes: XYZ[], sag: number, each = 7): XYZ[] {
   for (let n = 0; n < nodes.length - 1; n++) {
     const a = nodes[n], b = nodes[n + 1], long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), drop = Math.min(sag, long * .055)
     const steps = Math.max(2, Math.min(each, Math.round(long * 3)))
+    // The steps are short at both ends so that the cable turns over each hook in a tight curve, not a corner.
     for (let i = 1; i <= steps; i++) {
-      const t = i / steps
+      const even = i / steps, t = long > .6 ? even + Math.sin(even * Math.PI * 2) * -.07 : even
       out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * drop, a[2] + (b[2] - a[2]) * t])
     }
   }
@@ -25,9 +26,13 @@ export function slung(nodes: XYZ[], sag: number, each = 7): XYZ[] {
 }
 
 // One cable through points.
-export function strand(k: Kit, points: XYZ[], radius: number, tint: Tint, sides = 4) {
+export function strand(k: Kit, points: XYZ[], radius: number, tint: Tint, sides = 5) {
   const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'centripetal')
-  k.solid(matte(), new T.TubeGeometry(curve, Math.round(points.length * 1.6), radius, sides, false), tint)
+  // Rings are placed by point, not by length: one on every point and one between each pair. So the short steps
+  // beside a hook get as many rings as the long ones, and the turn over the hook comes out round.
+  curve.getPointAt = (u, target) => curve.getPoint(u, target)
+  curve.getTangentAt = (u, target) => curve.getTangent(u, target)
+  k.solid(matte(), new T.TubeGeometry(curve, (points.length - 1) * 2, radius, sides, false), tint)
 }
 
 // A bundle of cables along a line: each strand keeps its own place in the bundle, wanders a little, and one or
