@@ -95,7 +95,8 @@ while True:
                 continue
             # Fable refines files that other machines changed, so it must start from the newest main.
             fresh = any(b['model'] == 'fable' for b in queue) and current(machine)
-            batch = next((b for b in queue if b['model'] == ('fable' if fresh else 'sonnet')), None)
+            # A batch marked "anywhere" does not need the newest main first: it goes to the first idle machine.
+            batch = next((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), None)
             if not batch:
                 # Nothing fits. Have it merge main once, so that its work can be merged here and it can take Fable work.
                 subprocess.run([sys.executable, str(TOOLS / 'fleet.py'), 'keep', str(machine['id'])], cwd=ROOT, capture_output=True, timeout=120)
