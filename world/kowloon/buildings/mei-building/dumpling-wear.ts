@@ -224,6 +224,40 @@ const walls = `
     diffuseColor.rgb *= 1. - .75 * crack;
     wearBump -= .003 * crack;
   }
+  if (north > .5) {
+    float x = wearAt.x;
+    // Where the pinchers lean back between trays: a greasy, floury band along the dado.
+    float bench = smoothstep(-6.1, -5.6, x) * (1. - smoothstep(-2.95, -2.75, x));
+    float lean = (1. - smoothstep(.05, .34, abs(h - 1. + (broad - .5) * .3))) * bench;
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .4, .27), lean * smoothstep(.3, .65, wFbm(wearAt * 9. + 4.)));
+    wearRough = mix(wearRough, .4, lean);
+    float dab = lean * smoothstep(.66, .76, wFbm(wearAt * 15. + 21.) * .65 + wNoise(wearAt * 85.) * .35);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .47, .38), dab * .75);
+    // Both doorways are caught with shoulders, sacks and wet hands.
+    float post = min(min(abs(x + 2.65), abs(x + 1.75)), min(abs(x + 7.65), abs(x + 6.8)));
+    float near = 1. - smoothstep(.02, .24, post + (wFbm(wearAt * vec3(13., 6., 13.)) - .5) * .22);
+    float hands = near * smoothstep(.55, .9, h) * (1. - smoothstep(1.5, 1.85, h));
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.34, .27, .18), hands * smoothstep(.25, .7, wFbm(wearAt * 19.)));
+    float knocked = step(.57, wFbm(wearAt * vec3(30., 17., 30.) + 13.)) * (1. - smoothstep(.01, .08, post + ragged * .2)) * (1. - smoothstep(1.3, 2., h));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .22, .14) * (.6 + .8 * fine), knocked);
+    wearBump -= .004 * knocked;
+    // Old bills taken down leave paler oblongs with paste still at the corners.
+    vec4 old[2];
+    old[0] = vec4(-4.55, 1.72, .17, .23); old[1] = vec4(-5.7, 1.45, .14, .1);
+    for (int i = 0; i < 2; i++) {
+      vec2 d = abs(vec2(x, h) - old[i].xy) / old[i].zw;
+      float in1 = 1. - smoothstep(.96, 1., max(d.x, d.y));
+      diffuseColor.rgb *= 1. + .22 * in1;
+      diffuseColor.rgb *= 1. - .4 * in1 * smoothstep(.55, .8, min(d.x, d.y)) * step(.45, wNoise(wearAt * 45.));
+    }
+    // Cement made good where the drain from the roof burst, beside the clock.
+    vec2 mend = vec2(x + 3.55 + (wFbm(wearAt * 7.) - .5) * .3, h - .46 + (wFbm(wearAt * 8. + 3.) - .5) * .25) / vec2(.27, .22);
+    float cement = 1. - smoothstep(.9, 1., length(mend));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .16, .135) * (.65 + .7 * fine), cement);
+    wearBump += .004 * cement;
+    float scuff = (1. - smoothstep(.05, .32, h + (broad - .5) * .3)) * smoothstep(.45, .6, wNoise(wearAt * vec3(16., 55., 16.)));
+    diffuseColor.rgb *= 1. - .55 * scuff;
+  }
 `
 
 const skins: Record<string, string> = { 'sh6-floor': floor + tubes, 'sh6-ceil': ceiling + tubes, 'sh6-wall': walls + tubes }

@@ -7,7 +7,9 @@ import { asCloth } from '../../../../materials/grain'
 import calendarPicture from '../../../../components/signs/dumpling-works/calendar.webp'
 import { jar, towel } from '../../../../components/household/storeroom'
 import { bottle } from './corner-goods'
-import { onWall } from './flat-kit'
+import { onWall, socket, switchRun } from './flat-kit'
+import orderPicture from '../../../../components/signs/dumpling-works/order-board.webp'
+import slipPicture from '../../../../components/signs/dumpling-works/door-slip.webp'
 import { random } from '../../../../engine/objects'
 import { floorY } from './plan'
 
@@ -35,7 +37,7 @@ function wiring(p: Parts) {
     const s = Math.sign(to - from), near = at - s * .09, far = at + s * .09
     run([x, up, from], [x, up, near - s * .05], [x, under, near], [x, under, far], [x, up, far + s * .05], [x, up, to])
   }
-  run([-2.95, slab - .24, -2.012], [-2.95, up, -2.012], [-2.95, up, -1.2])
+  run([-2.95, slab - .4, -1.988], [-2.95, up, -1.988], [-2.95, up, -1.2])
   junction(-2.95, -1.2)
   run([-2.95, up, -1.2], [-5.75, up, -1.2])
   junction(-3.75, -1.2); junction(-5.15, -1.2); junction(-5.75, -1.2)
@@ -215,6 +217,47 @@ function eastWall(parent: T.Object3D) {
   w.add(rag)
 }
 
+// The board the tubes and fans are fed from: a varnished backboard with porcelain fuse carriers and the iron main
+// switch with its handle up.
+function fuseBoard(p: Parts, x: number, y: number) {
+  const wood = flat('#4a2f1c', .55), china = flat('#d8d4c2', .22), iron = flat('#35302a', .5, .6), brass = flat('#9a7a3a', .35, .7), grip = flat('#201712', .4)
+  p.box(wood, [.34, .3, .024], [x, y, .012], .004)
+  for (const i of [0, 1, 2]) {
+    const at = x - .1 + i * .062
+    p.box(china, [.046, .085, .032], [at, y + .055, .04], .01)
+    p.box(china, [.03, .04, .016], [at, y + .055, .062], .006)
+    for (const s of [-1, 1]) p.ball(brass, [.012, .012, .006], [at, y + .055 + s * .032, .058], 8)
+    // Its wires down to the neutral bar.
+    p.cord(grip, [[at, y + .012, .034], [at + .006, y - .045, .036], [x - .1 + i * .055, y - .095, .032]], .0036)
+  }
+  p.box(brass, [.17, .016, .008], [x - .045, y - .1, .028], .002)
+  p.box(iron, [.085, .15, .045], [x + .105, y - .01, .046], .008)
+  p.bar(iron, [x + .15, y - .02, .05], [x + .17, y - .02, .05], .016)
+  p.bar(iron, [x + .17, y - .02, .05], [x + .178, y + .075, .075], .006)
+  p.ball(grip, [.028, .028, .028], [x + .178, y + .08, .076], 10)
+  for (const [dx, dy] of [[-.15, .13], [.15, .13], [-.15, -.13], [.15, -.13]]) p.ball(iron, [.012, .012, .007], [x + dx, y + dy, .025], 8)
+}
+
+// The north wall, x running east from the west wall: the fuse board and switches by the stair door, the chalked
+// orders, and last New Year's slip over the doorway.
+function northWall(parent: T.Object3D) {
+  const w = onWall(parent, { from: [-8.35, -2.03], to: [-1.6, -2.03] })
+  w.position.y = floor
+  const p = new Parts()
+  fuseBoard(p, 5.38, 1.8)
+  w.add(p.group())
+  switchRun(w, 5.55, 1.3, 1.64)
+  socket(w, 5.3, 1.3)
+  printed(w, slipPicture, .56, .16, [6.15, 2.17, 0], .008)
+  // The blackboard on two nails, its chalk on a little ledge.
+  printed(w, orderPicture, .48, .32, [4.74, 1.36, .006], -.012)
+  const ledge = new Parts(), wood = flat('#5a3c22', .6), chalk = flat('#d9d8cc', .95)
+  ledge.box(wood, [.5, .016, .034], [4.74, 1.188, .02], .003)
+  ledge.bar(chalk, [4.63, 1.203, .024], [4.69, 1.203, .028], .006)
+  ledge.bar(chalk, [4.72, 1.203, .022], [4.75, 1.203, .026], .006)
+  w.add(ledge.group())
+}
+
 export function dumplingFittings(parent: T.Object3D) {
   const p = new Parts()
   wiring(p)
@@ -227,6 +270,7 @@ export function dumplingFittings(parent: T.Object3D) {
   dustpan(p, -6.5, 1.95)
   const g = p.group()
   eastWall(g)
+  northWall(g)
   const sweep = broom(83)
   sweep.position.set(-6.38, floor, 1.84)
   sweep.rotation.y = 0
