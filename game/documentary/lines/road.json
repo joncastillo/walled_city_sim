@@ -13688,6 +13688,20 @@
     "es": "Cajas hasta el techo. El negocio entero de alguien está metido en estas cajas.",
     "hi": "छत तक गत्ते के डिब्बे। किसी का पूरा धंधा इन्हीं डिब्बों में बैठा है।",
     "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "This is a store room, boxes sitting on boxes. Please don't pull one out from the bottom.",
+    "yue": "呢間係貨倉房，箱上面又係箱。唔該唔好抽最底嗰個呀。",
+    "tl": "Bodega ito, kahon na nakapatong sa kahon. Pakiusap, huwag kang hihila ng nasa pinakailalim.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The City has little factories mixed in with the homes. Their things have to wait somewhere, so boxes get neighbours too.",
+    "yue": "城寨好多山寨廠，同住家混埋一齊。啲貨總要有地方擺，所以紙箱都有街坊。",
+    "tl": "May maliliit na pabrika sa City na kahalo ng mga bahay. Kailangang may lugar ang mga gamit nila, kaya pati mga kahon may kapitbahay.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
    }
   ]
  },
