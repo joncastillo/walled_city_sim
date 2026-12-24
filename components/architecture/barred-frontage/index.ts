@@ -83,7 +83,7 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     c.strokeStyle = '#24160c'; c.lineWidth = 9
     for (const x of [.08, .7]) { c.beginPath(); c.arc(W * x, H * .66, W * .055, Math.PI, 0); c.stroke(); c.beginPath(); c.moveTo(W * x - W * .055, H * .66); c.lineTo(W * x - W * .05, H); c.moveTo(W * x + W * .055, H * .66); c.lineTo(W * x + W * .05, H); c.stroke() }
   }, seed + 1)
-  Object.assign(room, { emissive: new T.Color('#ffffff'), emissiveMap: room.map, emissiveIntensity: .16 })
+  Object.assign(room, { emissive: new T.Color('#ffffff'), emissiveMap: room.map, emissiveIntensity: .11 })
   const left = compact ? -.69 : -.98, right = compact ? .24 : .48, low = compact ? 1.04 : .76, high = compact ? 1.66 : 1.74, x = (left + right) / 2, w = right - left
   slab(x, (low + high) / 2, -.018, w, high - low, .008, room)
   // the room inside, and the shadow of the reveal
@@ -91,12 +91,59 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
   ;(lit.material as T.MeshStandardMaterial).transparent = true
   ;(lit.material as T.MeshStandardMaterial).opacity = .18
   wallShade(o, w, high - low, { x, y: (low + high) / 2, z: -.0195, strength: .5 })
-  const bars = flat(compact ? '#705a48' : '#8c7a66')
+  // Old gloss paint on the ironwork, chipped to red lead and scale, rusting hardest at the welded foot.
+  const coat = canvasMap(32, 512, c => {
+    const q = random(seed + 41)
+    c.fillStyle = compact ? '#6c6e62' : '#8c7a66'; c.fillRect(0, 0, 32, 512)
+    for (let i = 0; i < 70; i++) {
+      const x = q() * 32, y = i % 3 ? q() * 512 : 512 - q() * q() * 110, R = 1 + q() * q() * 8
+      for (const [fill, k] of [['#8a4a30', 1.5], [i % 2 ? '#3c2214' : '#62381c', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1.4 + q() * 2), 0, 0, 7); c.fill() }
+    }
+    const foot = c.createLinearGradient(0, 420, 0, 512); foot.addColorStop(0, 'rgba(84,42,18,0)'); foot.addColorStop(1, 'rgba(70,34,14,.9)')
+    c.fillStyle = foot; c.fillRect(0, 420, 32, 92)
+    for (let i = 0; i < 500; i++) { c.fillStyle = i % 2 ? 'rgba(14,12,8,.4)' : 'rgba(216,212,192,.25)'; c.fillRect(q() * 32, q() * 512, 1.5, 1 + q() * 6) }
+  })
+  const bars = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .48, metalness: .35 })
   for (let at = left + .03; at < right; at += compact ? .058 : .066) { rod(o, [at, low, .03], [at + (r() - .5) * .006, high, .03], compact ? .0075 : .0105, '#8c7a66'); (o.children.at(-1) as T.Mesh).material = bars }
   for (const y of compact ? [low + .01, high - .01] : [low + .01, low + .5, high - .01]) slab(x, y, .042, w, compact ? .02 : .028, .016, bars)
   for (const at of compact ? [right] : [left, x, right]) slab(at, (low + high) / 2, .025, .03, high - low, .08, flat('#9a8a76'))
   slab(x, low - .03, .04, w + .06, .045, .1, flat('#b8ae98'))
   slab(x, high + .025, .03, w + .06, .045, .1, flat('#bcb29c'))
+  // A sliding timber sash stands just behind the ironwork, one half pushed over the other.
+  const timber = flat('#4a3a28')
+  for (const y of [low + .022, high - .022]) slab(x, y, -.004, w, .026, .014, timber)
+  for (const [at, z] of [[left + w * .36, -.001], [left + w * .41, -.008], [left + .014, -.004], [right - .014, -.004]]) slab(at, (low + high) / 2, z, .022, high - low, .01, timber)
+  // Years of kitchen smoke and dust on the panes, silted along the bottom and in the corners, with old wipe marks.
+  const film = canvasMap(512, 256, c => {
+    const q = random(seed + 45)
+    c.fillStyle = 'rgba(52,46,30,.3)'; c.fillRect(0, 0, 512, 256)
+    const silt = c.createLinearGradient(0, 130, 0, 256); silt.addColorStop(0, 'rgba(58,44,24,0)'); silt.addColorStop(1, 'rgba(58,44,24,.7)')
+    c.fillStyle = silt; c.fillRect(0, 130, 512, 126)
+    for (const [cx, cy] of [[0, 0], [512, 0], [0, 256], [512, 256], [200, 256]]) {
+      const g = c.createRadialGradient(cx, cy, 4, cx, cy, 120); g.addColorStop(0, 'rgba(36,28,16,.65)'); g.addColorStop(1, 'rgba(36,28,16,0)')
+      c.fillStyle = g; c.fillRect(0, 0, 512, 256)
+    }
+    for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? 'rgba(40,32,18,.3)' : 'rgba(206,204,180,.14)'; c.fillRect(q() * 512, q() * 200, 1 + q() * 3, 14 + q() * 80) }
+    c.strokeStyle = 'rgba(214,214,196,.12)'; c.lineWidth = 16; c.lineCap = 'round'
+    for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(80 + q() * 350, 120 + q() * 80, 26 + q() * 40, 3.4 + q(), 5 + q()); c.stroke() }
+    for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(30,24,14,' + q() * .6 + ')'; c.fillRect(q() * 512, q() * 256, 1.5, 1.5) }
+  })
+  const pane = new T.Mesh(new T.PlaneGeometry(w, high - low), new T.MeshStandardMaterial({ map: film, transparent: true, depthWrite: false, roughness: .22 }))
+  pane.position.set(x, (low + high) / 2, -.0108); o.add(pane)
+  // Where a bar passes the sill its rust has washed over the lip and down the tiles.
+  const runs = canvasMap(512, 128, c => {
+    const q = random(seed + 43)
+    for (let at = .03; at < w; at += compact ? .058 : .066) {
+      const px = at / w * 512, long = 20 + q() * q() * 108, f = c.createLinearGradient(0, 0, 0, long)
+      f.addColorStop(0, 'rgba(112,56,22,' + (.45 + q() * .4) + ')'); f.addColorStop(1, 'rgba(112,56,22,0)')
+      c.fillStyle = f; c.fillRect(px - 2 - q() * 3, 0, 3 + q() * 7, long)
+    }
+  })
+  const stain = new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .85 })
+  for (const [y, z, h] of [[low - .03, .0915, .045], [low - .1, -.0132, .095]]) {
+    const run = new T.Mesh(new T.PlaneGeometry(w, h), stain)
+    run.position.set(x, y, z); o.add(run)
+  }
   // Notices pasted under the sill.
   const notices: [number, number, number, number][] = [[-.83, .42, .2, .46], [-.6, .46, .22, .38], [-.3, .45, .3, .42], [.02, .5, .2, .3], [.31, .56, .2, .4]]
   notices.forEach(([nx, ny, nw, nh], i) => {
@@ -112,11 +159,12 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     slab(.262, .88, .012, .06, .2, .004, flat('#e8e2d4'))
     for (let k = 0; k < 4; k++) slab(.262, .96 - k * .022, .016, .016, .016, .002, flat('#a0342a'))
     for (let k = 0; k < 5; k++) slab(.262, .86 - k * .02, .016, .035 + r() * .015, .005, .001, flat('#5a4a40'))
-    rod(o, [left, low + (high - low) * .52, .056], [right, low + (high - low) * .5, .056], .011, '#8d8a80', 8)
-    // Faded paint flakes off the bars.
-    for (let k = 0; k < 60; k++) { const bx = left + .03 + Math.floor(r() * 16) * .058, y = low + .02 + r() * (high - low - .1); rod(o, [bx, y, .0392], [bx, y + .01 + r() * .05, .0392], .0022, k % 2 ? '#4a3a30' : '#b8ab98', 4) }
-    // A tube lamp and clutter show between the bars.
-    for (const [bx, by, bw] of [[-.52, 1.52, .2], [-.04, 1.46, .14]]) slab(bx, by, -.01, bw, .012, .004, new T.MeshBasicMaterial({ color: '#a8a898' }))
+    rod(o, [left, low + (high - low) * .52, .056], [right, low + (high - low) * .5, .056], .011, '#8d8a80', 8); (o.children.at(-1) as T.Mesh).material = bars
+    // Weld beads where it is tacked to each upright.
+    for (let bx = left + .03; bx < right; bx += .058) slab(bx, low + (high - low) * .51, .05, .017, .017 + r() * .006, .014, flat(r() < .5 ? '#4a2c1a' : '#5c5046'))
+    // The office tube hangs in its tin trough just under the head, seen behind the dirty glass.
+    slab(-.2, 1.632, -.0125, .36, .018, .002, flat('#55564a'))
+    slab(-.2, 1.618, -.012, .32, .009, .002, new T.MeshBasicMaterial({ color: '#d4dcc4' }))
   }
   // The door: a grey-green leaf in a painted frame, its name written down it.
   const leaf = sheet(.34, 1.5, (c, W, H, q) => {
