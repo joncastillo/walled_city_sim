@@ -1,7 +1,7 @@
 // The walls of the 8/F attic: pale blue distemper brushed straight on the block work, newspaper pasted up where the
 // sleepers lie against it, and mould in the unaired corners. Inferred: no photograph shows the loft.
 import * as T from 'three'
-import { random, rod } from '../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../engine/objects'
 import { painted } from '../../../../materials/scans'
 import { canvasMap } from '../../../../materials/canvas-map'
 import pageA from './art/newspaper-a-8f.webp'
@@ -13,8 +13,9 @@ import { picture, wallSheet, worn, type Picture } from './worn-paint'
 const e = .004
 
 // Pages of a Chinese daily pasted up as wallpaper, each a little askew over the last, gone brown and cockled.
-// 'spots' are [along the wall from its north end, up from the floor, which page, tilt].
-function newspapers(g: T.Object3D, x: number, y: number, north: number, spots: [number, number, number, number][]) {
+// 'spots' are [along the wall from 'start' (its north end, or its east end on the south wall), up from the floor,
+// which page, tilt].
+function newspapers(g: T.Object3D, face: 'e' | 's', at: number, y: number, start: number, spots: [number, number, number, number][]) {
   const pages = [pageA, pageB].map(url => painted(url)), tones = ['#ffffff', '#e6dcc6', '#d8cbb0']
   const finishes = pages.flatMap(map => tones.map(color => new T.MeshStandardMaterial({ map, color, roughness: .92, side: T.DoubleSide,
     emissive: color, emissiveMap: map, emissiveIntensity: .06 })))
@@ -28,8 +29,10 @@ function newspapers(g: T.Object3D, x: number, y: number, north: number, spots: [
     }
     geo.computeVertexNormals()
     const sheet = new T.Mesh(geo, finishes[page * 3 + i % 3])
-    sheet.position.set(x - .006 - i * .0006, y + up, north + along)
-    sheet.rotation.set(0, -Math.PI / 2, tilt)
+    const out = .006 + i * .0006
+    if (face === 'e') sheet.position.set(at - out, y + up, start + along)
+    else sheet.position.set(start - along, y + up, at - out)
+    sheet.rotation.set(0, face === 'e' ? -Math.PI / 2 : Math.PI, tilt)
     g.add(sheet)
   }
 }
@@ -88,7 +91,7 @@ export function atticWalls(parent: T.Object3D) {
   // East, the stair wall: newspaper pasted the length of the bed.
   const east = wallPaint({ wide: deep, seed: 8201 })
   wallSheet(g, 'e', a.east - e, a.north, a.south, y, tall, sheet(east), east)
-  newspapers(g, a.east - e, y, a.north, [[.34, .42, 0, .03], [.73, .4, 1, -.02], [1.11, .44, 0, .015], [1.5, .39, 1, -.035],
+  newspapers(g, 'e', a.east - e, y, a.north, [[.34, .42, 0, .03], [.73, .4, 1, -.02], [1.11, .44, 0, .015], [1.5, .39, 1, -.035],
     [.52, .92, 1, -.02], [.91, .95, 0, .04], [1.31, .9, 1, .01]])
 
   // North: the window on the light well, rain under it, and a line beside it with a face towel to dry.
@@ -115,6 +118,48 @@ export function atticWalls(parent: T.Object3D) {
     cloth.position.set(a.west + 2.09, y + 2.3, z + .004)
     g.add(cloth)
   }
+
+  // South: the blind wall the clothes hang on, with a few pages left from an older papering high up.
+  const south = wallPaint({ wide, seed: 8203 })
+  wallSheet(g, 's', a.south - e, a.west, a.east, y, tall, sheet(south), south)
+  {
+    // A travelling bag on its hook and a coil of spare cord beside the clothes rail.
+    const z = a.south - .075, x = a.east - .95, iron = new T.MeshStandardMaterial({ color: '#48423a', roughness: .6, metalness: .6 })
+    const canvas = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(128, 128, c => {
+      const r = random(77)
+      c.fillStyle = '#5c6248'; c.fillRect(0, 0, 128, 128)
+      for (let i = 0; i < 128; i += 3) { c.fillStyle = 'rgba(30,34,22,.3)'; c.fillRect(i, 0, 1, 128); c.fillRect(0, i, 128, 1) }
+      for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(${r() < .5 ? '28,22,14' : '150,146,116'},.2)`; c.beginPath(); c.arc(r() * 128, r() * 128, 3 + r() * 16, 0, 7); c.fill() }
+    }) })
+    const geo = new T.SphereGeometry(.15, 28, 20), p = geo.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i), v = p.getY(i), w = p.getZ(i), slump = 1 + .25 * Math.max(0, -v / .15) - .4 * Math.max(0, v / .15)
+      p.setXYZ(i, u * 1.15 * slump, v * .8, w * .42 * slump + Math.sin(u * 41 + v * 23) * .006)
+    }
+    geo.computeVertexNormals()
+    const bag = new T.Mesh(geo, canvas)
+    bag.position.set(x, y + 1.42, z)
+    g.add(bag)
+    wire(g, [[x - .08, y + 1.51, z], [x - .04, y + 1.62, z + .02], [x, y + 1.68, a.south - .03], [x + .04, y + 1.62, z + .02], [x + .08, y + 1.51, z]], .007, '#3a2c1c')
+    rod(g, [x, y + 1.68, a.south], [x, y + 1.685, a.south - .045], .006, iron, 8)
+    // The flap with its two straps and buckles, and the zip along the front pocket.
+    const leather = new T.MeshStandardMaterial({ color: '#4a3220', roughness: .7 })
+    box(g, [x, y + 1.475, z - .056], [.2, .06, .012], canvas)
+    for (const s of [-.05, .05]) {
+      box(g, [x + s, y + 1.45, z - .068], [.018, .095, .006], leather)
+      box(g, [x + s, y + 1.415, z - .073], [.026, .02, .004], iron)
+    }
+    box(g, [x, y + 1.37, z - .07], [.17, .006, .006], iron)
+    const cord = new T.MeshStandardMaterial({ color: '#9a8560', roughness: .95 }), cx = a.east - .34
+    for (let i = 0; i < 6; i++) {
+      const loop = new T.Mesh(new T.TorusGeometry(.085 + (i % 3) * .006, .0055, 6, 30), cord)
+      loop.position.set(cx + Math.sin(i * 2.1) * .007, y + 1.36 - i * .003, a.south - .016 - i * .004)
+      loop.scale.y = 1.25
+      g.add(loop)
+    }
+    rod(g, [cx, y + 1.465, a.south], [cx, y + 1.47, a.south - .045], .006, iron, 8)
+  }
+  newspapers(g, 's', a.south - e, y, a.east, [[.3, 2.0, 1, .02], [.69, 2.03, 0, -.03]])
 
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
