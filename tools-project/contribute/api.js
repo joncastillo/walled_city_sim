@@ -667,7 +667,9 @@ async function offer(env, board, now) {
   const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
     .bind(ago(now, OFFER_AGAIN_DAYS * 24 * 60)).all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
-  const gone = results.filter(row => !wanted.has(row.source) && free(row)), have = new Set(results.map(row => row.source))
+  // A sender that carries no list of tasks says nothing about them, so their offers stay.
+  const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
+  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
   const room = OFFER_AT_ONCE - results.filter(free).length + gone.length
   const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, Math.max(0, room))
   // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
