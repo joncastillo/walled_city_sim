@@ -3,7 +3,7 @@ import * as T from 'three'
 import { loadPeople } from '../../components/characters/people'
 import { loadCushions } from '../../world/kowloon/studies/hairdresser/cushions'
 import { loadBarberProps, salonDay, salonShop } from '../../world/kowloon/shops/barber'
-import { holdOf } from '../../world/kowloon/shops/barber/salon-pose'
+import { holdOf } from '../../components/characters/people/pose'
 import { loadPainted } from '../../materials/painted'
 import { building } from '../../world/kowloon/buildings/mei-building'
 
@@ -60,13 +60,19 @@ async function open() {
   const VIEWS = { door: [[3.05, 1.65, 2.2], [1.2, .95, 1.1]], back: [[.35, 1.95, 2.35], [1.45, .85, .95]], mirror: [[2.55, 1.75, .45], [1.0, .95, 1.35]] } as const
   // Close-up cameras that follow the barber: [his right, up, ahead of him] from the thing looked at, and lens angle.
   const CLOSE = { full: [[1.2, .55, .75], 60], front: [[0, .75, 1.3], 58], macro: [[.3, .16, .12], 36], under: [[-.25, -.05, .22], 40], body: [[1.15, .45, 1.0], 46], face: [[.35, .1, .8], 34], hands: [[.55, .4, .25], 42], side: [[-1.4, .25, .2], 46], feet: [[.75, .65, .75], 36], floor: [[.35, 1.35, .55], 52] } as const
-  type View = keyof typeof VIEWS | keyof typeof CLOSE
+  type View = keyof typeof VIEWS | keyof typeof CLOSE | 'nape'
   function aim(view: View) {
     if (view in VIEWS) {
       const [from, to] = VIEWS[view as keyof typeof VIEWS]
       camera.fov = 50
       camera.position.set(shop.x + from[0], from[1], shop.z + from[2])
       camera.lookAt(shop.x + to[0], to[1], shop.z + to[2])
+    } else if (view === 'nape') {
+      // Behind the customer's head, for what the blades and comb do there.
+      const to = day.client.person.bones.head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, .04, .06))
+      camera.fov = 40
+      camera.position.set(to.x + .42, to.y + .22, to.z + .5)
+      camera.lookAt(to)
     } else {
       const [offset, fov] = CLOSE[view as keyof typeof CLOSE]
       const world = (o: T.Object3D) => o.getWorldPosition(new T.Vector3())
