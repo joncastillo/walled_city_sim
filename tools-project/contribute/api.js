@@ -22,8 +22,9 @@ const TRIES = 3
 // The helper obeys the person's contributions page. In mode auto it takes the oldest task that fits. In mode manual it
 // takes only the tasks the person picked there. Paused, it takes none. A pick keeps a task for its picker this long.
 const PICK_MINUTES = 30
-// A helper counts as running when it asked for a task or reported a step this recently.
-const ONLINE_MINUTES = 3
+// A helper counts as running when it asked for a task or reported a step this recently. One with nothing to do
+// asks every five minutes.
+const ONLINE_MINUTES = 6
 const ago = (now, minutes) => new Date(Date.parse(now) - minutes * 6e4).toISOString()
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
@@ -254,7 +255,11 @@ async function claim(request, env, who, now) {
   const held = await env.DB.prepare("select id,title,brief,needs,previous,lease_until,note from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
   if (held) return json(held)
   const has = machine(body.hardware)
-  await env.DB.prepare('update contributors set seen=?, hardware=? where id=?').bind(now, JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), who.id).run()
+  // A helper names its run, so the page can show how long this run has lasted and what it gave.
+  // One that sends no name starts a new run after an hour of silence.
+  const run = clean(body.session, 40) || null
+  const fresh = run ? run !== who.session : !who.session_at || (who.seen || '') < ago(now, 60)
+  await env.DB.prepare('update contributors set seen=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
   if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40)
@@ -317,11 +322,12 @@ async function submit(request, env, who, now) {
 // what an owner session said, tasks contributors hold, and tasks they sent. Each has a time and whether it is done.
 async function working(env, now) {
   const recent = new Date(Date.parse(now) + (LEASE_HOURS - 1) * 36e5).toISOString(), day = new Date(Date.parse(now) - 864e5).toISOString()
-  const [count, own, held, sent] = await Promise.all([
+  const [count, own, held, sent, crew] = await Promise.all([
     env.DB.prepare("select (select count(*) from tasks where state='claimed' and lease_until>?) + (select coalesce(sum(agents),0) from working where until>?) agents").bind(recent, now).first(),
     env.DB.prepare('select source, doing, done, at from working where doing is not null and at>? order by at desc limit 20').bind(day).all(),
     env.DB.prepare('select ' + WHO + ", t.title doing, t.step, t.step_at, t.lease_until until from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? and c.blocked=0 order by t.lease_until desc limit 20").bind(recent).all(),
     env.DB.prepare('select ' + WHO + ", t.title doing, x.at from contributions x join contributors c on c.id=x.contributor join tasks t on t.id=x.task where x.kind='token' and x.at>? and c.blocked=0 order by x.at desc limit 20").bind(day).all(),
+    env.DB.prepare('select source, agents from working where until>? and agents>0 order by source limit 40').bind(now).all(),
   ])
   const task = title => 'the task "' + title + '"'
   const reports = [
@@ -331,7 +337,9 @@ async function working(env, now) {
       at: row.step_at || new Date(Date.parse(row.until) - LEASE_HOURS * 36e5).toISOString() })),
     ...sent.results.map(row => ({ source: row.shown, pic: row.pic, doing: task(row.doing), done: true, at: row.at })),
   ].sort((one, other) => other.at.localeCompare(one.at)).slice(0, 20)
-  return json({ agents: count.agents, reports }, 200, 'public, max-age=60')
+  // Who is at work now, by name: the owner's own agents, then the contributors whose computers hold a task.
+  const who = [...crew.results.map(row => ({ name: row.source, agents: row.agents })), ...held.results.map(row => ({ name: row.shown, pic: row.pic, agents: 1 }))]
+  return json({ agents: count.agents, who, reports }, 200, 'public, max-age=60')
 }
 
 // One shared answer a minute. Cloudflare keeps the answer at its edge, so the database is read about once a minute
@@ -438,9 +446,13 @@ async function dashboard(env, who, now) {
     env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
   ])
   const mine = busy.results.find(row => row.contributor === who.id)
+  const online = Boolean(mine) || (who.seen || '') > ago(now, ONLINE_MINUTES)
+  // What this run of the helper has given so far: the work sent since it started.
+  const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
   return json({
-    helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online: Boolean(mine) || (who.seen || '') > ago(now, ONLINE_MINUTES),
-      doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null },
+    helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online,
+      doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null,
+      since: online ? who.session_at : null, tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
     open: open.slice(0, 60).map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
       fits: !who.hardware || fits(machine(read(row.requires)), has) })),

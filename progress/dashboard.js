@@ -1,7 +1,8 @@
 // The dashboard on the contributions page. It steers the helper on the person's computer, shows the tasks that wait
 // and who works on what, and shows the work board: a small picture of every try with its score.
 // See docs-project/contributors.md.
-import { $, call, make, post } from './contributor.js'
+import { $, call, count, make, post } from './contributor.js'
+import { headerSign, helperArt, helperState } from './helper-sign.js'
 import { portrait } from './portrait.js'
 
 const time = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -25,7 +26,15 @@ function choice(title, words, chosen, act) {
 
 const change = (path, body) => post(path, body).then(refresh, error => say(error.message))
 
-function helperCard({ mode, paused, online, doing }) {
+// When this run of the helper began. The clock on the card counts from it, once a second.
+let began = null
+function clock() {
+  const seconds = began ? Math.max(0, Math.floor((Date.now() - began) / 1000)) : 0, two = n => String(n).padStart(2, '0')
+  $('helper-clock').textContent = Math.floor(seconds / 3600) + ':' + two(Math.floor(seconds / 60) % 60) + ':' + two(seconds % 60)
+}
+
+function helperCard(helper) {
+  const { mode, paused, online, doing } = helper
   const light = paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
   $('helper-light').className = 'h-4 w-4 shrink-0 rounded-full ' + light
   $('helper-state').textContent = doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
@@ -36,13 +45,26 @@ function helperCard({ mode, paused, online, doing }) {
   $('helper-mode').replaceChildren(
     choice('Take tasks by itself', 'It works through the list, rendering first, until you press Pause.', mode === 'auto', () => change('helper', { mode: 'auto' })),
     choice('I pick the tasks', 'It does only the tasks you pick below, then waits for your next pick.', mode === 'manual', () => change('helper', { mode: 'manual' })))
-  // The steps to start it are open while no helper runs, and folded away once one does.
-  if (!$('keep').dataset.touched) $('keep').open = !online
+  // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
+  // The steps to start one show while none runs, or when the person asks for them.
+  $('helper-live').hidden = !online
+  $('keep').hidden = online && !$('keep').dataset.wanted
+  if (!online && !$('keep').dataset.touched) $('keep').open = true
+  if (!online) return
+  // The picture is drawn again only when its state changed, so the hammer does not start over at every reading.
+  if ($('helper-art').dataset.state !== helperState(helper)) {
+    $('helper-art').dataset.state = helperState(helper)
+    $('helper-art').replaceChildren(helperArt(helper, 76))
+  }
+  began = helper.since ? Date.parse(helper.since) : null
+  clock()
+  $('helper-tokens').textContent = count(helper.tokens)
+  $('helper-tasks').textContent = (helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent') + '. Tokens are counted when a task is sent.'
 }
 
 function taskCard(task, mode) {
   const box = make('article', 'flex flex-col gap-2 rounded border p-4 ' + (task.picked ? 'border-amber' : 'border-line') + (task.fits ? '' : ' opacity-50'))
-  const more = make('details', 'text-sm text-muted'), button = make('button', task.picked ? 'ghost self-start' : 'action self-start',
+  const more = make('details', 'm-0 text-sm text-muted'), button = make('button', task.picked ? 'ghost self-start' : 'action self-start',
     task.picked ? 'Picked. Let it go' : mode === 'manual' ? 'Do this one' : 'Do this one next')
   more.append(make('summary', 'cursor-pointer', 'What the task says'), make('p', 'mt-2 whitespace-pre-wrap break-words', task.brief + (task.brief.length >= 600 ? '...' : '')))
   Object.assign(button, { type: 'button', disabled: !task.fits, onclick: () => change('pick', { task: task.id, on: !task.picked }) })
@@ -57,11 +79,12 @@ async function refresh() {
   let view
   try { view = await call('queue') } catch { return }
   helperCard(view.helper)
+  headerSign($('helper-sign'), view.helper)
   // A task whose words are open stays open when the list is read again.
   const opened = new Set([...$('queue').querySelectorAll('article details[open]')].map(box => box.parentElement.dataset.id))
   $('queue').replaceChildren(...KINDS.filter(([kind]) => view.open.some(task => task.kind === kind)).map(([kind, name, words]) => {
     const tasks = view.open.filter(task => task.kind === kind)
-    const group = make('details', 'rounded border border-line'), head = make('summary', 'cursor-pointer px-4 py-3 hover:bg-panel'), grid = make('div', 'grid gap-3 border-t border-line p-4 md:grid-cols-2')
+    const group = make('details'), head = make('summary', 'cursor-pointer px-4 py-3 hover:bg-panel'), grid = make('div', 'grid gap-3 border-t border-line p-4 md:grid-cols-2')
     head.append(make('span', 'font-serif text-xl text-ivory', name), make('span', 'ml-3 text-sm tabular-nums text-amber', tasks.length + (tasks.length === 1 ? ' task' : ' tasks')), make('span', 'ml-3 text-sm text-muted', words))
     grid.append(...tasks.map(task => {
       const box = taskCard(task, view.helper.mode)
@@ -76,6 +99,7 @@ async function refresh() {
     head.onclick = () => { groupOpen[kind] = !group.open }
     return group
   }))
+  $('queue').hidden = !view.open.length
   $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now. New ones are added as the project moves on.'
     : view.helper.mode === 'manual' ? 'Open a group and pick the tasks you want your helper to do.' : 'Your helper takes rendering tasks first, then the other groups in this order, oldest first. Open a group to pick one to be done next.'
   $('busy').replaceChildren(...view.working.map(row => {
@@ -86,10 +110,24 @@ async function refresh() {
   if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody is working on a task from this list right now.'))
 }
 
-// ---- The work board. board.json comes from the project's own review records, with pictures of game renders only.
+// ---- The work board. It has two halves. "Your contributions" is what this person sent, drawn by contributions.js.
+// "All contributors" is every object the project's agents are making: board.json comes from the project's own
+// review records, with pictures of game renders only.
+const HALVES = [['mine', 'Your contributions'], ['all', 'All contributors']]
 const GROUPS = [['Processing', 'Being made'], ['Pending', 'Waiting'], ['Done', 'Done']]
 const STEP = 30
-let items = [], marked = new Set(), marks = {}, showing = 'Processing', shown = STEP
+let items = [], marked = new Set(), marks = {}, showing = 'Processing', shown = STEP, half = 'mine', published = false
+
+// The two buttons that switch halves. "All contributors" stays greyed out until the project has published its board.
+function drawHalves() {
+  $('board-who').replaceChildren(...HALVES.map(([key, label]) => {
+    const button = make('button', 'ghost disabled:cursor-not-allowed disabled:opacity-40' + (key === half ? ' border-amber bg-panel text-amber' : ''), label)
+    Object.assign(button, { type: 'button', disabled: key === 'all' && !published, ariaPressed: String(key === half), onclick: () => { half = key; drawHalves() } })
+    return button
+  }))
+  $('board-mine').hidden = half !== 'mine'
+  $('board-all').hidden = half !== 'all'
+}
 
 function shotCard(shot, item) {
   const box = make('figure', 'w-44 shrink-0'), picture = make('img', 'aspect-[4/3] w-full cursor-zoom-in rounded bg-panel object-contain'), bad = marked.has(shot.id)
@@ -112,7 +150,7 @@ function shotCard(shot, item) {
 }
 
 function itemRow(item) {
-  const box = make('details', 'rounded border border-line'), head = make('summary', 'cursor-pointer px-4 py-3 hover:bg-panel', item.title)
+  const box = make('details'), head = make('summary', 'cursor-pointer px-4 py-2 hover:bg-panel', item.title)
   const kept = item.shots.find(shot => shot.pick === 'accepted' || shot.pick === 'best')
   head.append(make('span', 'ml-3 text-sm text-muted', item.group || ''), make('span', 'ml-3 text-sm tabular-nums text-amber', kept ? grade(kept.score) : ''),
     make('span', 'ml-3 text-sm text-muted', item.shots.length === 1 ? '1 picture' : item.shots.length + ' pictures'))
@@ -130,13 +168,17 @@ function itemRow(item) {
 function drawBoard() {
   const rows = items.filter(item => item.status === showing)
   $('board-tabs').replaceChildren(...GROUPS.map(([status, label]) => {
-    const button = make('button', 'ghost' + (status === showing ? ' bg-panel text-amber' : ''), label + ' (' + items.filter(item => item.status === status).length + ')')
+    const button = make('button', 'ghost' + (status === showing ? ' border-amber bg-panel text-amber' : ''), label + ' (' + items.filter(item => item.status === status).length + ')')
     Object.assign(button, { type: 'button', ariaPressed: String(status === showing), onclick: () => { showing = status; shown = STEP; drawBoard() } })
     return button
   }))
   $('board-list').replaceChildren(...rows.slice(0, shown).map(itemRow))
   if (!rows.length) $('board-list').append(make('p', 'text-muted', 'Nothing here right now.'))
-  $('board-more').hidden = rows.length <= shown
+  if (rows.length > shown) {
+    const more = make('button', 'w-full px-4 py-2 text-left text-sm text-amber hover:bg-panel', 'Show more (' + (rows.length - shown) + ' left)')
+    Object.assign(more, { type: 'button', onclick: () => { shown += STEP; drawBoard() } })
+    $('board-list').append(more)
+  }
 }
 
 async function board() {
@@ -145,15 +187,18 @@ async function board() {
     const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
     marked = new Set(mine.mine)
     marks = mine.counts
-    $('board').hidden = false
+    published = true
+    drawHalves()
     drawBoard()
-  } catch { /* The board stays hidden until the project publishes it. */ }
+  } catch { /* "All contributors" stays greyed out until the project publishes its board. */ }
 }
 
 export function dashboard(report) {
   say = report
   $('keep').addEventListener('toggle', event => { if (event.isTrusted) $('keep').dataset.touched = '1' })
-  $('board-more').onclick = () => { shown += STEP; drawBoard() }
+  $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
+  setInterval(clock, 1000)
+  drawHalves()
   $('zoom-close').onclick = () => $('zoom').close()
   $('zoom').onclick = event => { if (event.target === $('zoom')) $('zoom').close() }
   refresh()

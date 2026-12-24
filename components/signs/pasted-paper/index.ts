@@ -153,8 +153,8 @@ const backs = new T.MeshLambertMaterial({ color: '#c9bc9a', side: T.DoubleSide }
 const under = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .35, depthWrite: false, side: T.DoubleSide })
 
 /** A top corner that has let go and folded forward, showing the plain back of the paper and its shadow. */
-export function dogEar(sheet: T.Mesh, width: number, height: number, seed: number, z = .017) {
-  const r = random(seed * 7 + 3), side = r() < .5 ? -1 : 1, size = width * (.22 + r() * .14)
+export function dogEar(sheet: T.Mesh, width: number, height: number, seed: number, z = .017, scale = 1) {
+  const r = random(seed * 7 + 3), side = r() < .5 ? -1 : 1, size = width * (.22 + r() * .14) * scale
   const x = side * width / 2, y = height / 2
   const flap = (dx: number, dy: number, lift: number, material: T.Material) => {
     const g = new T.BufferGeometry()

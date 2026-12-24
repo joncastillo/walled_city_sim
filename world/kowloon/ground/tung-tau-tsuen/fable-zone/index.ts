@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { lightGraphics } from '../../../../../engine/quality'
-import { banner } from './banner'
 import { lots, things, zone } from './plan'
 import { build as lot1 } from './objects/lot-1'
 import { build as lot2 } from './objects/lot-2'
@@ -54,7 +53,7 @@ function plainFront(storeys: number) {
 }
 
 // The zone is heavy (nine full street fronts and some thirty street objects), so it is not built during the start.
-// The banner and plain fronts go up at once. Then one object is built at a time between frames, nearest the walk
+// Plain fronts go up at once. Then one object is built at a time between frames, nearest the walk
 // first. Phones keep the plain fronts: the zone must not add to their memory. A capture (?studyCapture) builds it all
 // at once, and window.fableZoneReady says when the zone is complete.
 export function fableZone(g: T.Group) {
@@ -77,9 +76,6 @@ export function fableZone(g: T.Group) {
     jobs.push(() => { group.remove(plain); plain.geometry.dispose(); place(key, x, 0, 0) })
   })
   for (const [key, x, z, turn] of [...things].sort((one, other) => one[1] - other[1])) jobs.push(() => place(key, x, z, turn))
-  const sign = banner()
-  sign.position.set(zone.west + .15, 0, 0)
-  group.add(sign)
   g.add(group)
   g.updateMatrixWorld(true)
   const ready = () => { (globalThis as { fableZoneReady?: boolean }).fableZoneReady = true }

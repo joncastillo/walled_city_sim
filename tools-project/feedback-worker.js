@@ -12,6 +12,10 @@ export default {
     if (url.pathname.startsWith('/api/contribute/')) return contribute(request, env)
     if (url.pathname === '/api/backup' || url.pathname.startsWith('/api/backup/')) return backup(request, env)
     if (url.pathname === '/api/debug-report' || url.pathname.startsWith('/api/debug-report/')) return debugReport(request, env)
+    // The front door. The bare address shows the welcome page. The game opens at /play, and at / when the address
+    // names a place or an option, so older links into the game keep working.
+    if (url.pathname === '/' && !url.search) return env.ASSETS.fetch(new Request(new URL('/progress/welcome', url), request))
+    if (url.pathname === '/play') return env.ASSETS.fetch(new Request(new URL('/' + url.search, url), request))
     if (url.pathname !== '/api/feedback') return env.ASSETS.fetch(request)
     if (!env.FEEDBACK_KEY || request.headers.get('authorization') !== 'Bearer ' + env.FEEDBACK_KEY)
       return reply({ error: 'Wrong passcode' }, 401)

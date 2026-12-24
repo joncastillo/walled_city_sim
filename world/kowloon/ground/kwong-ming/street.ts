@@ -9,6 +9,7 @@ import { notice } from '../../shops/shared/notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { wallAdverts } from './wall-adverts'
 import { creditSigns } from './credit-signs'
+import { doctorBills } from './doctor-bills'
 import { barriers } from './barriers'
 import { pierWear } from './pier-wear'
 import { laneStudies } from './lane-studies'
@@ -329,6 +330,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   lanePieces(shell)
   // After the lot is demolished and rebuilt, so neither plate is taken with the old shell.
   creditSigns(shell)
+  doctorBills(shell)
   if (lightGraphics) {
     progress?.(71, 'Grouping street objects...')
     await yieldStreet()

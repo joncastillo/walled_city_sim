@@ -445,7 +445,7 @@ function archive(builds) {
     const walk = get('walk')
     const interaction = { tap:'water', mother:'salon', handoff:'keeper' }[view]
     walk.href = interaction ? '/?start=' + interaction : view === 'moon' ? '/?start=moon&time=night' : view === 'night' ? '/?start=road&time=night' : view === 'nightWindow' ? '/?start=drying&time=night' : view === 'rubber' ? '/?preview=rubber' : view === 'flight' ? '/?preview=facade' :
-      ['workshop', 'barber', 'stair'].includes(view) ? '/' : '/?start=' + view
+      ['workshop', 'barber', 'stair'].includes(view) ? '/play' : '/?start=' + view
     walk.textContent = view === 'rubber' ? 'Inspect workshop' : view === 'flight' ? 'Flyover' : 'Explore'
     const pair = Boolean(compare && earlier)
     get('compare').hidden = !earlier
