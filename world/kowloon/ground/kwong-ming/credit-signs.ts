@@ -3,7 +3,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { weatherBoard } from '../../../../components/signs/shop-board'
 import { notice } from '../../shops/shared/notices'
 import { tag } from '../../../../engine/tag'
-import { lot as meiLot, stair as meiStair } from '../../buildings/mei-building/plan'
+import { lot as meiLot, meiStarts } from '../../buildings/mei-building/site'
 import { lot as wingLot, door as wingDoor } from '../../buildings/kwong-wing/site'
 
 // A modern credit, not a 1989 sign: which AI system built each building. An enamel plate by each street door.
@@ -40,7 +40,7 @@ function plate(name: string, maker: string, seed: number) {
 
 export function creditSigns(g: T.Group) {
   const signs = [
-    { key: 'credit-mei', mesh: plate("MEI'S BUILDING", 'ANTHROPIC CLAUDE SONNET', 11), x: meiLot.east, z: meiStair.entry + .74, y: 1.02,
+    { key: 'credit-mei', mesh: plate("MEI'S BUILDING", 'ANTHROPIC CLAUDE SONNET', 11), x: meiLot.east, z: meiStarts.meiDoor.z + 1.09, y: 1.02,
       text: "Mei's building was built with Anthropic Claude Sonnet." },
     { key: 'credit-wing', mesh: plate('KWONG WING', 'OPENAI CHATGPT ASTRA', 23), x: wingLot.east + .21, z: wingDoor.to + .55, y: 1.2,
       text: 'Kwong Wing, Building 2, was built with OpenAI ChatGPT Astra.' },

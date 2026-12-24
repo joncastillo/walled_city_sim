@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { box, rod, paint, glow, random, type XYZ } from '../../../engine/objects'
+import { box as plainBox, rod, glow, random, type XYZ } from '../../../engine/objects'
+import { usedPaint } from '../../../materials/used-paint'
 
 // Furniture of a small flat, after the section drawings (P60, P65). Each piece is a group in metres with its
 // origin on the floor at the middle of its footprint, its back to -Z and its front to +Z. They are drawn with
@@ -7,9 +8,10 @@ import { box, rod, paint, glow, random, type XYZ } from '../../../engine/objects
 const cloth = ['#8c4a3c', '#54707c', '#d2cbb4', '#6d7a52', '#8a6f8a', '#b08d57', '#3f5a78']
 const wood = '#6e4a30', dark = '#3f2d20', steel = '#8b8c84', enamel = '#d9d6ca'
 const pick = (n: number) => cloth[((n % cloth.length) + cloth.length) % cloth.length]
+const box = (g: T.Object3D, at: XYZ, size: XYZ, finish: string | T.Material) => plainBox(g, at, size, typeof finish === 'string' ? usedPaint(finish) : finish)
 
 function mesh(g: T.Group, shape: T.BufferGeometry, color: string, at: XYZ) {
-  const m = new T.Mesh(shape, paint(color))
+  const m = new T.Mesh(shape, usedPaint(color))
   m.position.set(...at)
   g.add(m)
   return m
@@ -187,7 +189,7 @@ export function sink() {
 export function squatToilet() {
   const g = new T.Group()
   box(g, [0, .06, 0], [.56, .12, .46], '#a9a69a')
-  const rim = new T.Mesh(new T.TorusGeometry(.12, .035, 8, 20), paint(enamel))
+  const rim = new T.Mesh(new T.TorusGeometry(.12, .035, 8, 20), usedPaint(enamel))
   rim.rotation.x = Math.PI / 2
   rim.scale.set(1.45, .85, .5)
   rim.position.set(0, .13, .02)
