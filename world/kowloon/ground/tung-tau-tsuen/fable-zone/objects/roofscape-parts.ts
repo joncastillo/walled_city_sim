@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
-import { drape, type Kit, type Rect, type Tint, type XYZ } from './lot-7-kit'
+import { type Kit, type Rect, type Tint, type XYZ } from './lot-7-kit'
 import { plant } from './lot-7-floors'
 import { cloth, iron, matte } from './lot-7-paint'
 import { bits, boards, BOARDS, CELL, galv, MARK, marks, NET, netting, tin, TIN } from './roofscape-paint'
@@ -265,24 +265,60 @@ export function pigeon(k: Kit, x: number, y: number, z: number, turn: number, se
   for (const s of [-.015, .015]) put(new T.BoxGeometry(.006, .045, .006).translate(s, .022, .005), '#a8584a')
 }
 
-// Washing on a line or a bamboo from a to b: shirts, trousers, towels and a sheet, each hung by its top edge.
+// The colours of the washing: whites, work blues, faded reds.
 const GARMENTS = ['#e8e4d8', '#d9dde2', '#7d93ad', '#c98f92', '#e6d9a8', '#4e5f7c', '#b9c7a6', '#f0eee6', '#a65348', '#8d8a84', '#d8c4a0', '#5f7a6a']
+// One hanging piece of cloth, w wide and h long, its top edge on the line at y 0. It droops between its pegs,
+// hangs in folds that open toward the hem, leans with the wind (`lean`, metres at the hem) and ends in an uneven
+// hem. `taper` widens (+) or narrows (-) it toward the hem.
+function hung(w: number, h: number, seed: number, lean: number, o: { taper?: number, cols?: number, folds?: number } = {}) {
+  const cols = o.cols ?? 8, folds = o.folds ?? 1.6, geo = new T.PlaneGeometry(w, h, cols, 5), at = geo.getAttribute('position')
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i) / w + .5, v = .5 - at.getY(i) / h, pegs = Math.sin(u * Math.PI)
+    at.setXYZ(i,
+      (u - .5) * w * (1 + (o.taper ?? 0) * v) * (1 - .05 * v * Math.sin(seed * 5 + 1)) + Math.sin(v * 5 + seed) * .006,
+      -v * h * (1 + .05 * Math.sin(u * 7 + seed * 3)) - (1 - v) * pegs * Math.min(.03, w * .05),
+      lean * v * v * (1 + .3 * Math.sin(u * 3 + seed)) + Math.sin(u * folds * 6.283 + seed) * (.006 + .03 * v) * Math.min(1, w * 3) + pegs * (1 - v) * .008)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
+// Washing on a line from a to b: a wire between posts, or a bamboo (`pole`) with shirts threaded on it by their
+// sleeves, the way it was dried all over Hong Kong. Towels and sheets are folded over the line; on a wire,
+// shirts and trousers are pegged by the hem and the waist. Everything on one line leans the same way in the wind.
 export function washLine(k: Kit, a: XYZ, b: XYZ, seed: number, o: { pole?: boolean, sag?: number, fill?: number } = {}) {
   const C = cloth(), r = rnd(seed * 29 + 11), long = Math.hypot(b[0] - a[0], b[2] - a[2]), turn = Math.atan2(-(b[2] - a[2]), b[0] - a[0])
   const sag = o.pole ? 0 : o.sag ?? long * .035, at = (t: number): XYZ => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t]
   if (o.pole) k.pipe(matte(), [a, b], .017, BAMBOO, 6)
   else for (let i = 0; i < 8; i++) k.strut(iron(), at(i / 8), at((i + 1) / 8), .005, .005, '#4a4844')
+  const wind = (r() < .5 ? -1 : 1) * (.05 + r() * .09), top = o.pole ? .017 : .004
   for (let s = .15; s < long - .35;) {
     if (r() > (o.fill ?? .8)) { s += .3; continue }
     const kind = r(), tint = pick(r, GARMENTS), w = kind < .2 ? .7 + r() * .5 : .34 + r() * .2, h = kind < .2 ? .8 + r() * .4 : .45 + r() * .3
     if (s + w > long - .1) break
-    const p = at((s + w / 2) / long), hang = (geo: T.BufferGeometry, dx: number, dy: number) => k.solid(C, geo.translate(dx, dy - .012, 0).rotateY(turn).translate(...p), [shade(tint, .86), tint])
-    if (kind < .2 || kind > .75) hang(drape(w, h, 1 + r() * 2, .03, seed + s), 0, 0)
-    else if (kind < .5) {
-      // A shirt hung by its tail: body and two sleeves.
-      hang(drape(w, h, 1.5 + r(), .025, seed + s), 0, 0)
-      for (const side of [-1, 1]) hang(drape(.13, h * .5, 1, .02, seed + s + side).rotateZ(side * .5), side * (w / 2 + .03), -h * .5)
-    } else for (const side of [-1, 1]) hang(drape(w * .42, h * 1.5, 1, .02, seed + s + side), side * w * .24, 0)
+    const p = at((s + w / 2) / long), lean = wind * h * (.7 + r() * .6), id = seed + s
+    const hang = (geo: T.BufferGeometry, dx: number, dy: number, dz = 0, by = 1) => k.solid(C, geo.translate(dx, dy, dz).rotateY(turn).translate(...p), [shade(tint, .8 * by), shade(tint, by)])
+    if (kind < .2 || kind > .75) {
+      // A towel or sheet folded over the line: the long fall in front, the short one behind it.
+      hang(hung(w, h, id, lean), 0, top, top + .002)
+      hang(hung(w, h * (.35 + r() * .3), id + 3, lean * .4), 0, top, -top - .002, .9)
+    } else if (kind < .5 && o.pole) {
+      // A shirt with the bamboo through both sleeves: the sleeves lie along the pole, the body falls from the yoke.
+      for (const z of [top + .003, -top - .003]) {
+        hang(hung(w, h, id + z, lean, { taper: .06 }), 0, -.035, z, z > 0 ? 1 : .88)
+        for (const side of [-1, 1]) hang(hung(.2, .15, id + side + z, 0, { cols: 2 }).rotateZ(side * .1), side * (w / 2 + .095), top, z, z > 0 ? 1 : .88)
+      }
+      hang(hung(w, .05, id + 5, 0, { cols: 2 }), 0, top, top + .003, .92)
+    } else if (kind < .5) {
+      // A shirt pegged by its tail: the body hangs head down and the sleeves fall past the collar.
+      hang(hung(w, h, id, lean, { taper: .05 }), 0, 0)
+      for (const side of [-1, 1]) hang(hung(.13, h * .55, id + side, lean * .3, { cols: 2, taper: -.2 }).rotateZ(side * .12), side * (w / 2 - .05), -h * .86, lean * .8 + .012 * side, .93)
+    } else {
+      // Trousers pegged by the waistband: the seat, then two legs that narrow to the cuff.
+      const leg = w * .47, seat = .2
+      hang(hung(w, seat, id, lean * .1, { cols: 4, folds: .8 }), 0, 0)
+      for (const side of [-1, 1]) hang(hung(leg, h * 1.5 - seat, id + side, lean, { cols: 4, taper: -.22, folds: .9 }), side * (w - leg) / 2, -seat * .98, .004 * side, side > 0 ? 1 : .94)
+    }
     s += w + .05 + r() * .2
   }
 }
