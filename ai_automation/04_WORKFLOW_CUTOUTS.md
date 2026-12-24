@@ -9,6 +9,7 @@ If the ground, shells, rooms or routes lack evidence, complete the affected
 layout tasks first. Reuse a verified existing scene. Run the
 [detail passes](subtasks/_workflow_cutouts_visual-extraction.md) and track
 [region coverage](subtasks/_workflow_cutouts_reference-coverage.md).
+List a dense photo [tile by tile](subtasks/_workflow_cutouts_visual-extraction.md#list-a-dense-photo-tile-by-tile).
 Save descriptions, normalized boxes, crops and embeddings. Link sightings
 through object_references. Assign each object and wide room view an
 agent with inventory. Link wall crops to the wall ID under its room.

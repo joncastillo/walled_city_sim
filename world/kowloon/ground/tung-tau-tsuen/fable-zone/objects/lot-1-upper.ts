@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { zone } from '../plan'
 import { blend, rng } from './lot-1-kit'
-import { aerial, cage, casement, cooler, garment, leanSheet, pierced, plant, stack, washing, type Set } from './lot-1-fittings'
+import { aerial, cage, casement, clutter, cooler, garment, hungSheet, leanSheet, pierced, plant, stack, washing, type Set } from './lot-1-fittings'
 
 // Lot 1 above the shop: on each floor a balcony behind a cage of flat iron on the left and a steel window on
 // the right, as on the left of Greg Girard's 1987 photograph of this front (public/references/study-5.jpg).
@@ -38,7 +38,7 @@ function floor(s: Set, level: number, y0: number, r: () => number, last: boolean
   if (railed) {
     // An older front: iron balusters with sheet tied behind them instead of a parapet.
     for (let x = B0 + .04; x < B1; x += .12) s.iron.box(x, y0 + .46, OUT + .02, .014, .92, .014, iron)
-    s.sheet.face((B0 + B1) / 2, y0 + .45, OUT + .034, B1 - B0 - .04, .86, s.rect('sheet'), 0, blend(iron, '#c8c8c0', .5))
+    hungSheet(s, B0 + .02, B1 - .02, y0 + .02, y0 + .88, OUT + .044, blend(iron, '#c8c8c0', .5))
     s.iron.box((B0 + B1) / 2, y0 + .93, OUT + .02, B1 - B0, .03, .04, iron)
   } else {
     s.render.span(B0, B1, y0, y0 + .9, OUT, OUT + .09, paint, { drip: r() })
@@ -52,7 +52,7 @@ function floor(s: Set, level: number, y0: number, r: () => number, last: boolean
   const top = y0 + .94
   if (style === 0 || style === 2) {
     cage(s, B0 + .02, B1 - .02, top, soffit, OUT + .03, -.02, iron)
-    if (style === 2) s.sheet.face((B0 + B1) / 2, top + .42, OUT + .045, B1 - B0 - .1, .84, s.rect('sheet'), 0, '#d8d6cc')
+    if (style === 2) hungSheet(s, B0 + .05, B1 - .05, top, top + .84, OUT + .052, '#d8d6cc')
     washing(s, [B0 + .1, soffit - .32, OUT + .3], [B1 - .1, soffit - .3, OUT + .3], r, .7)
     if (r() < .6) washing(s, [B0 + .15, soffit - .2, OUT - .1], [B1 - .2, soffit - .22, OUT - .1], r, .85)
   } else if (style === 1) {
@@ -72,6 +72,8 @@ function floor(s: Set, level: number, y0: number, r: () => number, last: boolean
     washing(s, [B0 + .2, soffit - .25, OUT + .25], [B1 - .2, soffit - .25, OUT + .25], r, .6)
     for (let i = 0; i < 2; i++) plant(s, B0 + .3 + r() * 1.3, top, OUT + .05, .22 + r() * .2, r)
   }
+
+  clutter(s, B0 + .1, B1 - .1, y0, OUT + .1, -.02, r)
 
   // The bay window: a cooler in some, a small guard of flat iron on others, a hood or sheet over a few.
   casement(s, bayWin[0], bayWin[1], bayWin[2], bayWin[3], 0, ['pane', 'paneCurtain', 'panePaper', 'paneGlow'][Math.floor(r() * 4)], blend(iron, '#8d8a80', .4))

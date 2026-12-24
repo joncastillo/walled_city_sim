@@ -28,38 +28,89 @@ function grime(base: string, blot: string, n: number, seed: number, weave = fals
   }, seed)
 }
 
+// Bleached flour cloth gone grey: a plain weave, handling grime, dust in the folds and damp rising from the floor.
+function flourCloth(seed: number) {
+  const map = canvas(512, 256, c => {
+    const r = random(seed * 37 + 11)
+    c.fillStyle = '#b4ac9a'
+    c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 512; i += 3) { c.fillStyle = i % 2 ? 'rgba(120,108,86,.13)' : 'rgba(255,252,240,.1)'; c.fillRect(i, 0, 1, 256); c.fillRect(0, i % 256, 512, 1) }
+    for (let i = 0; i < 260; i++) {
+      const x = r() * 512, y = r() * 256, size = 3 + r() * r() * 46, fade = c.createRadialGradient(x, y, 0, x, y, size)
+      const tone = i % 4 ? '96,76,48' : '250,248,238'
+      fade.addColorStop(0, `rgba(${tone},${.06 + r() * .14})`); fade.addColorStop(1, `rgba(${tone},0)`)
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 46; i++) {
+      c.strokeStyle = i % 2 ? 'rgba(255,253,244,.35)' : 'rgba(88,74,52,.22)'
+      c.lineWidth = 1 + r() * 3
+      const x = r() * 512, y = r() * 256
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 90, y + (r() - .5) * 30, x + (r() - .5) * 170, y + (r() - .5) * 40); c.stroke()
+    }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .94 })
+}
+// The mill's mark, stencilled thin and rubbed: an invented brand.
+function stencil() {
+  return new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, map: canvas(512, 160, c => {
+    const r = random(2903)
+    c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.strokeStyle = c.fillStyle = 'rgba(38,62,104,.8)'; c.lineWidth = 7
+    c.beginPath(); c.arc(92, 80, 62, 0, 7); c.stroke()
+    c.font = '900 76px "KaiTi","Noto Serif CJK TC",serif'; c.fillText('\u{9d3b}', 92, 84)
+    c.fillStyle = 'rgba(146,36,26,.8)'; c.font = '900 72px "KaiTi","Noto Serif CJK TC",serif'; c.fillText('\u{9eb5}\u{7c89}', 320, 62)
+    c.font = 'bold 30px Arial'; c.fillText('HUNG FAT MILLS  50 LB', 320, 126)
+    c.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(0,0,0,${r() * .8})`; c.fillRect(r() * 512, r() * 160, 1 + r() * 7, 1 + r() * 4) }
+  }) })
+}
+function canvas(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
+  const element = document.createElement('canvas')
+  element.width = w; element.height = h
+  paint(element.getContext('2d')!)
+  const texture = new T.CanvasTexture(element)
+  texture.colorSpace = T.SRGBColorSpace; texture.anisotropy = 8; texture.wrapS = texture.wrapT = T.RepeatWrapping
+  return texture
+}
+
 export function sacks() {
   const g = new T.Group(), r = random(52)
-  const thread = new T.MeshStandardMaterial({ color: '#3f2c1a', roughness: .9 })
+  const thread = new T.MeshStandardMaterial({ color: '#7a5a3a', roughness: .9 })
+  const cloths = [flourCloth(1), flourCloth(2), flourCloth(3)], mark = stencil()
   const said = sections(g)
   let y = 0
-  for (const [i, [w, dx, turn, tint, h]] of ([[.62, .08, .09, '#b4ab9a', .2], [.78, -.02, -.02, '#e6dac4', .23], [.74, .01, .04, '#cdbfa6', .23], [.72, -.03, .05, '#d9cfba', .22], [.66, -.07, -.1, '#ece2ce', .23]] as const).entries()) {
-    const skin = shopFinish('hessian', .98, 0, tint, 2.5), shape = sackShape(w, h * 1.12, .42, 60 + i), p = shape.attributes.position
-    // The mouth of a filled sack is flattened and sewn shut, so each end pinches to a wide lip.
+  for (const [i, [w, dx, turn, h]] of ([[.66, .08, .09, .2], [.78, -.02, -.02, .23], [.73, .03, .06, .22], [.72, -.04, .03, .22], [.64, -.08, -.12, .22]] as const).entries()) {
+    const d = .42, shape = sackShape(w, h * 1.16, d, 60 + i), p = shape.attributes.position
+    // Flour settles to the middle and the ends; the sewn mouth is drawn flatter and its corners stay soft.
+    // The ends that overhang the sack below sag under their own weight.
     for (let v = 0; v < p.count; v++) {
-      const u = p.getX(v) / (w / 2), pinch = T.MathUtils.smoothstep(Math.abs(u), .8, 1)
-      p.setY(v, p.getY(v) * (1 - .72 * pinch) - (i ? .014 : .004) * u * u)
-      p.setZ(v, p.getZ(v) * (1 + .1 * pinch * pinch))
+      const u = p.getX(v) / (w / 2), q = p.getZ(v) / (d / 2), end = T.MathUtils.smoothstep(Math.abs(u), .72, 1)
+      p.setY(v, p.getY(v) * (1 - .4 * end) - (i ? .026 : .006) * u * u * u * u + .006 * Math.sin(q * 7 + u * 3 + i))
+      p.setX(v, p.getX(v) * (1 - .05 * q * q * q * q) + .006 * Math.sin(q * 11 + i * 2) * end)
+      p.setZ(v, p.getZ(v) * (1 + .06 * end * (1 - end) * 4))
     }
     shape.computeVertexNormals()
     const uv = shape.attributes.uv
-    for (let v = 0; v < uv.count; v++) uv.setXY(v, p.getX(v) / .17 + i * .31, (p.getY(v) + p.getZ(v)) / .17 + i * .17)
-    const m = mesh(g, shape, skin, dx, y + h * .42, r() * .03)
-    m.rotation.set(0, turn, (r() - .5) * .05)
-    for (const end of [-1, 1]) {
-      const stitches: [number, number, number][] = Array.from({ length: 27 }, (_, k) =>
-        [end * (w / 2 - .022 - (k % 2) * .014), .2 * h - (i ? .012 : .003), (k / 26 - .5) * .36])
-      wire(m, stitches, .0016, thread)
-      // Two corner ears stand out past the seam.
-      for (const side of [-1, 1]) {
-        const ear = new T.Mesh(new T.ConeGeometry(.034, .075, 7), skin)
-        ear.position.set(end * (w / 2 + .006), -.012, side * .19)
-        m.add(ear)
-        ear.rotation.set(0, side * end * .6, -end * 1.45)
-        ear.scale.z = .34
-      }
+    for (let v = 0; v < uv.count; v++) uv.setXY(v, p.getX(v) / .7 + i * .31, (p.getY(v) + p.getZ(v)) / .45 + i * .17)
+    const m = mesh(g, shape, cloths[i % 3], dx, y + h * .46, r() * .03)
+    m.rotation.set(0, turn, (r() - .5) * .06)
+    for (const e of [-1, 1]) {
+      const stitches: [number, number, number][] = Array.from({ length: 23 }, (_, k) =>
+        [e * (w / 2 - .034 - (k % 2) * .013), .24 * h - (i ? .02 : .004), (k / 22 - .5) * .33])
+      wire(m, stitches, .0018, thread)
     }
-    y += h * .68
+    // The stencil is laid over the front of the cloth, taking its shape.
+    if (i % 2 === 0 || i === 3) {
+      const print = new T.PlaneGeometry(.34, .106, 18, 6), at = print.attributes.position, ray = new T.Raycaster(), solid = new T.Mesh(shape)
+      for (let k = 0; k < at.count; k++) {
+        ray.set(new T.Vector3(at.getX(k) + (r() < 0 ? 0 : .02), at.getY(k), 1), new T.Vector3(0, 0, -1))
+        const hit = ray.intersectObject(solid)[0]
+        at.setXYZ(k, at.getX(k) + .02, at.getY(k), (hit ? hit.point.z : d * .4) + .0015)
+      }
+      print.computeVertexNormals()
+      m.add(new T.Mesh(print, mark))
+    }
+    y += h * .7
   }
   said('shop-sacks')
   oldBoards(g)
@@ -71,13 +122,13 @@ export function sacks() {
   g.add(tin)
   rod(g, [.37, 0, .34], [.39, .24, .3], .022, shopFinish('rosewood', .7), 8)
   said('shop-biscuit-tin')
-  // A fluorescent tube on its batten, high on the left.
-  box(g, [-.55, 1.12, -.12], [.36, .055, .05], '#6a675c')
-  // It stands on a length of pipe.
-  rod(g, [-.55, 0, -.12], [-.55, 1.1, -.12], .012, new T.MeshStandardMaterial({ color: '#4a4640', metalness: .6, roughness: .5 }), 8)
-  rod(g, [-.71, .945, -.09], [-.39, .945, -.09], .02, new T.MeshBasicMaterial({ color: '#eef6dc' }), 10)
+  // A fluorescent tube on its batten, high on the left, slung on two wires from above.
+  box(g, [-.55, 1.96, -.12], [.6, .055, .06], '#6a675c')
+  for (const x of [-.8, -.3]) wire(g, [[x, 1.98, -.12], [x + .02, 2.3, -.13], [x, 2.55, -.14]], .003, new T.MeshStandardMaterial({ color: '#2a2620' }))
+  rod(g, [-.81, 1.92, -.1], [-.29, 1.92, -.1], .019, new T.MeshBasicMaterial({ color: '#eef6dc' }), 10)
+  for (const x of [-.825, -.275]) box(g, [x, 1.925, -.1], [.03, .045, .045], '#cfccc0')
   const glow = new T.PointLight('#e8f4dc', .5, 2, 2)
-  glow.position.set(-.55, .93, .05)
+  glow.position.set(-.55, 1.85, .05)
   g.add(glow)
   said('shop-tube-light')
   return g

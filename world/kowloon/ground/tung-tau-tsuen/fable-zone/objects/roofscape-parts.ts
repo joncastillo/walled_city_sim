@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
-import { drape, type Kit, type Rect, type Tint, type XYZ } from './lot-7-kit'
+import { type Kit, type Rect, type Tint, type XYZ } from './lot-7-kit'
 import { plant } from './lot-7-floors'
 import { cloth, iron, matte } from './lot-7-paint'
-import { bits, boards, BOARDS, CELL, galv, NET, netting, tin, TIN } from './roofscape-paint'
+import { bits, boards, BOARDS, CELL, galv, MARK, marks, NET, netting, tin, TIN } from './roofscape-paint'
 
 // The things people built on the roofs of the Walled City's north face: shacks, tanks, a pigeon loft, washing,
 // plants in tins and the lumber kept up there. All positions are in metres in the roofscape's own frame.
@@ -20,6 +20,34 @@ export function rnd(seed: number) {
   let s = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b)
   s = Math.imul(s ^ (s >>> 13), 0xc2b2ae35)
   return random((s ^ (s >>> 16)) >>> 0)
+}
+
+// The roof being built on, on plan. Marks are cut off at its edges: past them is the air over a lower roof or
+// over the street. The roofscape sets this before it builds each roof.
+let edge = { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 }
+export function onRoof(x0: number, x1: number, z0: number, z1: number) { edge = { x0, x1, z0, z1 } }
+
+// Tints for the marks: shade at a foot, rust washed off iron, damp where water stands, soot and dust.
+export const SHADOW = '#14120f', RUSTY = '#6a3c20', DAMP = '#262b22', DUST = '#4c463c'
+// A mark lying on the roof at height y: w by d about [x, z], one cell of the marks sheet. `turn` in quarter
+// turns picks which way a drawn-out stain runs.
+export function mark(k: Kit, x: number, y: number, z: number, w: number, d: number, cell: keyof typeof MARK, tint = SHADOW, turn = 0) {
+  const x0 = Math.max(x - w / 2, edge.x0), x1 = Math.min(x + w / 2, edge.x1), z0 = Math.max(z - d / 2, edge.z0), z1 = Math.min(z + d / 2, edge.z1)
+  if (x1 - x0 < .02 || z1 - z0 < .02) return
+  const [l, t, rt, b] = MARK[cell], geo = new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y + .006, (z0 + z1) / 2)
+  const at = geo.getAttribute('position'), uv = geo.getAttribute('uv')
+  for (let i = 0; i < at.count; i++) {
+    // Where this corner lies in the whole mark (0 to 1 each way), then turned.
+    let u = (at.getX(i) - (x - w / 2)) / w, v = (at.getZ(i) - (z - d / 2)) / d
+    for (let q = 0; q < turn % 4; q++) [u, v] = [v, 1 - u]
+    uv.setXY(i, l + u * (rt - l), 1 - (t + v * (b - t)))
+  }
+  k.solid(marks(), geo, tint)
+}
+// What stands on a roof for years leaves two marks: close shade under it and a wider stain of what washes off.
+function footprint(k: Kit, x: number, y: number, z: number, w: number, d: number, stain = RUSTY, seed = 0) {
+  mark(k, x, y, z, w + .34, d + .34, 'soft')
+  mark(k, x + .1, y, z + .12, w + .9, d + .9, 'blot', stain, seed)
 }
 
 // A sheet of corrugated iron standing in the x-y plane about its middle: waves across w, 9 mm deep.
@@ -86,6 +114,8 @@ export type Shack = {
   x0: number, x1: number, z0: number, z1: number, y: number, high: number,
   // How much lower the roof is at the back (+z); negative if it falls to the front.
   drop?: number, door?: 'front' | 'back' | 'west' | 'east', timber?: string, flue?: boolean, seed: number,
+  // False for a shack that stands on another's roof, not on the slab.
+  marks?: boolean,
 }
 // A rooftop shack: timber posts and rails, walls of sheet iron (or boards on the sides named in `timber`:
 // f, b, w, e), a board door with a hasp, a tin roof weighted down, sometimes a stove flue.
@@ -93,6 +123,11 @@ export function shack(k: Kit, s: Shack) {
   const M = matte(), I = iron(), r = rnd(s.seed * 17 + 9), drop = s.drop ?? .25, wide = s.x1 - s.x0, deep = s.z1 - s.z0
   const top = (z: number) => s.high - drop * (z - s.z0) / deep
   const timber = s.timber ?? ''
+  if (s.marks !== false) {
+    footprint(k, s.x0 + wide / 2, s.y, s.z0 + deep / 2, wide, deep, RUSTY, s.seed)
+    // Rain off the low eave has cut a dark line along the back, and green has taken where it stays wet.
+    mark(k, s.x0 + wide / 2, s.y, (drop < 0 ? s.z0 - .32 : s.z1 + .32), wide + .5, .5, 'run', DAMP, 1)
+  }
   for (const [x, z] of [[s.x0, s.z0], [s.x1, s.z0], [s.x0, s.z1], [s.x1, s.z1]]) {
     const ix = x + (x === s.x0 ? .045 : -.045), iz = z + (z === s.z0 ? .045 : -.045), h = top(z) - .02
     k.bar(M, ix, s.y + h / 2, iz, .07, h, .07, TIMBER)
@@ -128,9 +163,15 @@ export function shack(k: Kit, s: Shack) {
 // A round tank is rolled galvanised sheet with hoops and a cone lid; a square one is bolted pressed plates.
 export function tank(k: Kit, x: number, y: number, z: number, o: { legs: number, size: number, round?: boolean, seed: number, deep?: number, to?: XYZ[] }) {
   const I = iron(), M = matte(), G = galv(), r = rnd(o.seed * 23 + 5), hw = o.size / 2, hd = (o.deep ?? o.size) / 2, L = o.legs
+  // Under the frame: open shade, rust washed down each leg, and the long damp run of the overflow's drip.
+  mark(k, x, y, z, o.size + .5, hd * 2 + .5, 'soft', L > 1.2 ? '#2a2722' : SHADOW)
+  mark(k, x - hw - .16, y, z + .5, .7, 1.7, 'run', DAMP, o.seed)
+  mark(k, x - hw - .16, y, z, .34, .34, 'round', '#1e241c')
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     k.bar(I, x + sx * hw, y + L / 2, z + sz * hd, .05, L, .05, RUST)
     k.bar(M, x + sx * hw, y + .012, z + sz * hd, .16, .024, .16, '#8a877c')
+    mark(k, x + sx * hw, y, z + sz * hd, .3, .3, 'round')
+    mark(k, x + sx * hw + .04, y, z + sz * hd + .06, .62, .62, 'blot', RUSTY, sx + sz + 2)
   }
   // Rails at the head and half way, and a brace across each side.
   for (const h of L > 1.2 ? [L - .025, L * .45] : [L - .025]) {
@@ -177,6 +218,9 @@ export function pigeonLoft(k: Kit, x0: number, x1: number, z0: number, z1: numbe
   const M = matte(), I = iron(), r = rnd(seed * 37 + 3), wide = x1 - x0, deep = z1 - z0, base = y + floor, wood = '#857a66'
   for (const x of [x0 + .04, x1 - .04]) for (const z of [z0 + .04, z1 - .04]) k.bar(M, x, y + (floor + high) / 2, z, .065, floor + high, .065, TIMBER)
   for (const z of [z0 + .04, z1 - .04]) k.strut(M, [x0 + .04, y + .05, z], [x1 - .04, base - .1, z], .04, .02, TIMBER)
+  // Under a loft the roof is grey-white with droppings and dark with the shade of the box.
+  mark(k, x0 + wide / 2, y, z0 + deep / 2, wide + .3, deep + .3, 'soft', '#2a2722')
+  mark(k, x0 + wide / 2, y, z0 + deep / 2 + .1, wide + .8, deep + .9, 'blot', '#b9b6aa', 2)
   k.block(boards(), x0 + wide / 2, base - .02, z0 + deep / 2, wide, .04, deep, wood, [BOARDS.wide, BOARDS.wide])
   // Back and sides boarded; the back a few centimetres lower so the roof falls that way.
   sheetWall(k, [x0, z1], [x1, z1], base, high - .14, seed, true)
@@ -221,24 +265,60 @@ export function pigeon(k: Kit, x: number, y: number, z: number, turn: number, se
   for (const s of [-.015, .015]) put(new T.BoxGeometry(.006, .045, .006).translate(s, .022, .005), '#a8584a')
 }
 
-// Washing on a line or a bamboo from a to b: shirts, trousers, towels and a sheet, each hung by its top edge.
+// The colours of the washing: whites, work blues, faded reds.
 const GARMENTS = ['#e8e4d8', '#d9dde2', '#7d93ad', '#c98f92', '#e6d9a8', '#4e5f7c', '#b9c7a6', '#f0eee6', '#a65348', '#8d8a84', '#d8c4a0', '#5f7a6a']
+// One hanging piece of cloth, w wide and h long, its top edge on the line at y 0. It droops between its pegs,
+// hangs in folds that open toward the hem, leans with the wind (`lean`, metres at the hem) and ends in an uneven
+// hem. `taper` widens (+) or narrows (-) it toward the hem.
+function hung(w: number, h: number, seed: number, lean: number, o: { taper?: number, cols?: number, folds?: number } = {}) {
+  const cols = o.cols ?? 8, folds = o.folds ?? 1.6, geo = new T.PlaneGeometry(w, h, cols, 5), at = geo.getAttribute('position')
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i) / w + .5, v = .5 - at.getY(i) / h, pegs = Math.sin(u * Math.PI)
+    at.setXYZ(i,
+      (u - .5) * w * (1 + (o.taper ?? 0) * v) * (1 - .05 * v * Math.sin(seed * 5 + 1)) + Math.sin(v * 5 + seed) * .006,
+      -v * h * (1 + .05 * Math.sin(u * 7 + seed * 3)) - (1 - v) * pegs * Math.min(.03, w * .05),
+      lean * v * v * (1 + .3 * Math.sin(u * 3 + seed)) + Math.sin(u * folds * 6.283 + seed) * (.006 + .03 * v) * Math.min(1, w * 3) + pegs * (1 - v) * .008)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
+// Washing on a line from a to b: a wire between posts, or a bamboo (`pole`) with shirts threaded on it by their
+// sleeves, the way it was dried all over Hong Kong. Towels and sheets are folded over the line; on a wire,
+// shirts and trousers are pegged by the hem and the waist. Everything on one line leans the same way in the wind.
 export function washLine(k: Kit, a: XYZ, b: XYZ, seed: number, o: { pole?: boolean, sag?: number, fill?: number } = {}) {
   const C = cloth(), r = rnd(seed * 29 + 11), long = Math.hypot(b[0] - a[0], b[2] - a[2]), turn = Math.atan2(-(b[2] - a[2]), b[0] - a[0])
   const sag = o.pole ? 0 : o.sag ?? long * .035, at = (t: number): XYZ => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t]
   if (o.pole) k.pipe(matte(), [a, b], .017, BAMBOO, 6)
   else for (let i = 0; i < 8; i++) k.strut(iron(), at(i / 8), at((i + 1) / 8), .005, .005, '#4a4844')
+  const wind = (r() < .5 ? -1 : 1) * (.05 + r() * .09), top = o.pole ? .017 : .004
   for (let s = .15; s < long - .35;) {
     if (r() > (o.fill ?? .8)) { s += .3; continue }
     const kind = r(), tint = pick(r, GARMENTS), w = kind < .2 ? .7 + r() * .5 : .34 + r() * .2, h = kind < .2 ? .8 + r() * .4 : .45 + r() * .3
     if (s + w > long - .1) break
-    const p = at((s + w / 2) / long), hang = (geo: T.BufferGeometry, dx: number, dy: number) => k.solid(C, geo.translate(dx, dy - .012, 0).rotateY(turn).translate(...p), [shade(tint, .86), tint])
-    if (kind < .2 || kind > .75) hang(drape(w, h, 1 + r() * 2, .03, seed + s), 0, 0)
-    else if (kind < .5) {
-      // A shirt hung by its tail: body and two sleeves.
-      hang(drape(w, h, 1.5 + r(), .025, seed + s), 0, 0)
-      for (const side of [-1, 1]) hang(drape(.13, h * .5, 1, .02, seed + s + side).rotateZ(side * .5), side * (w / 2 + .03), -h * .5)
-    } else for (const side of [-1, 1]) hang(drape(w * .42, h * 1.5, 1, .02, seed + s + side), side * w * .24, 0)
+    const p = at((s + w / 2) / long), lean = wind * h * (.7 + r() * .6), id = seed + s
+    const hang = (geo: T.BufferGeometry, dx: number, dy: number, dz = 0, by = 1) => k.solid(C, geo.translate(dx, dy, dz).rotateY(turn).translate(...p), [shade(tint, .8 * by), shade(tint, by)])
+    if (kind < .2 || kind > .75) {
+      // A towel or sheet folded over the line: the long fall in front, the short one behind it.
+      hang(hung(w, h, id, lean), 0, top, top + .002)
+      hang(hung(w, h * (.35 + r() * .3), id + 3, lean * .4), 0, top, -top - .002, .9)
+    } else if (kind < .5 && o.pole) {
+      // A shirt with the bamboo through both sleeves: the sleeves lie along the pole, the body falls from the yoke.
+      for (const z of [top + .003, -top - .003]) {
+        hang(hung(w, h, id + z, lean, { taper: .06 }), 0, -.035, z, z > 0 ? 1 : .88)
+        for (const side of [-1, 1]) hang(hung(.2, .15, id + side + z, 0, { cols: 2 }).rotateZ(side * .1), side * (w / 2 + .095), top, z, z > 0 ? 1 : .88)
+      }
+      hang(hung(w, .05, id + 5, 0, { cols: 2 }), 0, top, top + .003, .92)
+    } else if (kind < .5) {
+      // A shirt pegged by its tail: the body hangs head down and the sleeves fall past the collar.
+      hang(hung(w, h, id, lean, { taper: .05 }), 0, 0)
+      for (const side of [-1, 1]) hang(hung(.13, h * .55, id + side, lean * .3, { cols: 2, taper: -.2 }).rotateZ(side * .12), side * (w / 2 - .05), -h * .86, lean * .8 + .012 * side, .93)
+    } else {
+      // Trousers pegged by the waistband: the seat, then two legs that narrow to the cuff.
+      const leg = w * .47, seat = .2
+      hang(hung(w, seat, id, lean * .1, { cols: 4, folds: .8 }), 0, 0)
+      for (const side of [-1, 1]) hang(hung(leg, h * 1.5 - seat, id + side, lean, { cols: 4, taper: -.22, folds: .9 }), side * (w - leg) / 2, -seat * .98, .004 * side, side > 0 ? 1 : .94)
+    }
     s += w + .05 + r() * .2
   }
 }
@@ -249,7 +329,8 @@ export function tinPlant(k: Kit, x: number, y: number, z: number, seed: number) 
   const B = bits(), r = rnd(seed * 41 + 7), kind = Math.floor(r() * 5)
   if (kind === 4) return plant(k, x, y, z, seed)
   const cell = [CELL.kerosene, CELL.biscuit, CELL.oil, CELL.bare][kind], w = kind === 1 ? .2 : .235, h = kind === 1 ? .16 : .2 + r() * .14
-  k.solid(B, cellBox(w, h, w, cell).rotateY(r() * .5 - .25).translate(x, y + h / 2, z), '#ffffff')
+  // Sun and rain have dulled the print, most at the foot where the tin has rusted through.
+  k.solid(B, cellBox(w, h, w, cell).rotateY(r() * .5 - .25).translate(x, y + h / 2, z), ['#8a7862', '#c6beac'])
   k.solid(matte(), new T.BoxGeometry(w - .02, .01, w - .02).translate(x, y + h - .006, z), '#3a3026')
   const leaf = [CELL.broad, CELL.blades, CELL.bush][Math.floor(r() * 3)], size = .32 + r() * .34, tone = pick(r, ['#ffffff', '#d8e0c8', '#c9d0b0', '#e6e0c0'])
   for (let i = 0; i < 3; i++) k.card(B, x, y + h + size / 2 - .02, z, size, size, leaf, i * 1.05 + r(), tone)
@@ -265,6 +346,7 @@ function cellBox(w: number, h: number, d: number, cell: Rect) {
 // A ladder of bamboo or timber from foot to head; `across` is the direction of the rungs on plan.
 export function ladder(k: Kit, foot: XYZ, head: XYZ, across: [number, number], seed: number) {
   const M = matte(), long = Math.hypot(head[0] - foot[0], head[1] - foot[1], head[2] - foot[2]), half = .2
+  mark(k, foot[0], foot[1], foot[2], .2 + Math.abs(across[0]) * .4, .2 + Math.abs(across[1]) * .4, 'round')
   for (const s of [-1, 1]) k.pipe(M, [[foot[0] + across[0] * half * s, foot[1], foot[2] + across[1] * half * s], [head[0] + across[0] * half * s, head[1], head[2] + across[1] * half * s]], .024, BAMBOO, 6)
   for (let d = .3, i = 0; d < long - .1; d += .31, i++) {
     const t = d / long, x = foot[0] + (head[0] - foot[0]) * t, y = foot[1] + (head[1] - foot[1]) * t, z = foot[2] + (head[2] - foot[2]) * t
@@ -275,6 +357,8 @@ export function ladder(k: Kit, foot: XYZ, head: XYZ, across: [number, number], s
 // Lumber of the roof. Each stands on y at [x, z].
 export function bricks(k: Kit, x: number, y: number, z: number, seed: number, count = 14) {
   const M = matte(), r = rnd(seed * 19 + 3)
+  mark(k, x + .12, y, z + .08, .62, .72, 'soft')
+  mark(k, x + .15, y, z + .1, 1.0, 1.1, 'blot', '#5e3a2c', seed)
   for (let i = 0; i < count; i++) {
     const layer = Math.floor(i / 5), n = i % 5
     k.solid(M, new T.BoxGeometry(.22, .07, .105).rotateY((r() - .5) * .3 + (layer % 2) * Math.PI / 2).translate(x + (n % 3) * .12 * (layer % 2 ? 0 : 1) + (layer % 2 ? (n % 2) * .12 : 0) + (r() - .5) * .03, y + .035 + layer * .071, z + (layer % 2 ? n * .115 - .2 : (n > 2 ? .24 : 0)) + (r() - .5) * .03), pick(r, ['#8e4c38', '#9a5a40', '#7c4634', '#8f5642']))
@@ -282,6 +366,8 @@ export function bricks(k: Kit, x: number, y: number, z: number, seed: number, co
 }
 export function bambooStack(k: Kit, x: number, y: number, z: number, long: number, turn: number, seed: number, count = 7) {
   const r = rnd(seed * 53 + 1), dx = Math.cos(turn), dz = Math.sin(turn)
+  mark(k, x, y, z, Math.abs(dx) * long + .34, Math.abs(dz) * long + .34, 'soft')
+  mark(k, x, y, z, Math.abs(dx) * long + .7, Math.abs(dz) * long + .7, 'blot', DUST, seed)
   for (let i = 0; i < count; i++) {
     const off = (i % 4) * .05 - .08 + r() * .02, up = y + .025 + Math.floor(i / 4) * .045, len = long * (.7 + r() * .3), skew = (r() - .5) * .08, slide = (r() - .5) * .4
     k.pipe(matte(), [[x - dz * off + dx * (slide - len / 2), up, z + dx * off + dz * (slide - len / 2)], [x - dz * (off + skew) + dx * (slide + len / 2), up + r() * .02, z + dx * (off + skew) + dz * (slide + len / 2)]], .02 + r() * .008, BAMBOO, 5)
@@ -289,22 +375,28 @@ export function bambooStack(k: Kit, x: number, y: number, z: number, long: numbe
 }
 export function oilDrum(k: Kit, x: number, y: number, z: number, seed: number) {
   const I = iron(), tint = ['#4a6a7c', '#8a4a38', '#5d6f52', '#7a766c'][seed % 4]
+  mark(k, x, y, z, .86, .86, 'round')
+  mark(k, x + .05, y, z + .08, 1.15, 1.15, 'blot', RUSTY, seed)
   k.drum(I, x, y + .44, z, .29, .29, .88, [shade(tint, .6), tint], 16)
   for (const h of [.03, .3, .58, .85]) k.drum(I, x, y + h, z, .298, .298, .03, shade(tint, .75), 16, true)
 }
 export function bucket(k: Kit, x: number, y: number, z: number, seed: number) {
   const tint = ['#b03a30', '#2f6aa0', '#d8cfae', '#3f8a5a'][seed % 4]
+  mark(k, x, y, z, .42, .42, 'round')
+  mark(k, x + .1, y, z + .1, .7, .6, 'blot', DAMP, seed)
   k.drum(matte(), x, y + .13, z, .15, .11, .26, tint, 12, true)
   k.drum(matte(), x, y + .012, z, .11, .11, .02, shade(tint, .7), 12)
   k.solid(iron(), new T.TorusGeometry(.15, .005, 4, 10, Math.PI).rotateY(seed).rotateX(.9).translate(x, y + .25, z), '#8a8a84')
 }
 export function planks(k: Kit, x: number, y: number, z: number, long: number, turn: number, seed: number, count = 5) {
   const r = rnd(seed * 61 + 5)
+  mark(k, x, y, z, Math.abs(Math.cos(turn)) * long + .3, Math.abs(Math.sin(turn)) * long + .46, 'soft')
   for (let i = 0; i < count; i++) k.solid(boards(), new T.BoxGeometry(long * (.7 + r() * .3), .028, .16).rotateY(turn + (r() - .5) * .12).translate(x + (r() - .5) * .08, y + .014 + i * .029, z + (r() - .5) * .08), pick(r, ['#8c8274', '#7d7466', '#9a8c74']))
 }
 // A stool and a folding chair for sitting out in the evening.
 export function stool(k: Kit, x: number, y: number, z: number, seed: number) {
   const M = matte(), tint = ['#8a6a48', '#a03a30', '#3f6a8a'][seed % 3]
+  mark(k, x, y, z, .5, .5, 'round', '#2a2722')
   k.bar(M, x, y + .4, z, .3, .03, .3, tint, [0, seed, 0])
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.strut(M, [x + sx * .14, y, z + sz * .14], [x + sx * .1, y + .39, z + sz * .1], .03, .03, shade(tint, .8))
 }
@@ -312,6 +404,8 @@ export function stool(k: Kit, x: number, y: number, z: number, seed: number) {
 // A screen of sheet iron on steel angles along a roof edge, from a to b on plan.
 export function screen(k: Kit, a: [number, number], b: [number, number], y: number, high: number, seed: number) {
   const I = iron(), long = Math.hypot(b[0] - a[0], b[1] - a[1])
+  mark(k, (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) + .5, Math.abs(b[1] - a[1]) + .5, 'soft')
+  mark(k, (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) + .9, Math.abs(b[1] - a[1]) + .9, 'run', RUSTY, 1)
   for (let s = 0; s <= long + .01; s += long / Math.max(1, Math.round(long / 1.1))) {
     const t = s / long
     k.bar(I, a[0] + (b[0] - a[0]) * t, y + high / 2, a[1] + (b[1] - a[1]) * t, .04, high, .04, RUST)

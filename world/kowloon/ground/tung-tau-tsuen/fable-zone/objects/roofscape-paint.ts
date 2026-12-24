@@ -13,37 +13,56 @@ const once = <M extends T.Material>(key: string, make: () => M) => (made.get(key
 // Corrugated iron: eight waves across the picture (0.608 m at the 76 mm pitch) and one 2 m sheet top to bottom.
 export const TIN = { wide: .608, long: 2 }
 export const tin = () => once('roof-tin', () => {
-  const S = 512, r = random(4101)
-  const map = canvasMap(S, S, c => {
-    c.fillStyle = '#dedbd0'; c.fillRect(0, 0, S, S)
-    blotch(c, S, S, 11, 70, 120, .1)
+  // 512 across and 1024 down: 840 dots a metre across the waves and 512 down the sheet, so rust keeps its edge
+  // at arm's length.
+  const W = 512, H = 1024, r = random(4101)
+  // A round-edged spot. Every mark on the sheet is built from these, so nothing has a square corner.
+  const spot = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, turn = 0) => {
+    for (const dx of [-W, 0, W]) { c.beginPath(); c.ellipse(x + dx, y, rx, ry, turn, 0, 7); c.fill() }
+  }
+  const map = canvasMap(W, H, c => {
+    c.fillStyle = '#dedbd0'; c.fillRect(0, 0, W, H)
+    blotch(c, W, H, 11, 110, 140, .1)
+    // Zinc spangle: the faint flakes of a galvanised coat, a little lighter or darker than the sheet.
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(255,255,255,' + (.03 + r() * .06) + ')' : 'rgba(60,64,66,' + (.03 + r() * .06) + ')'
+      spot(c, r() * W, r() * H, 2 + r() * 5, 2 + r() * 6, r() * 3)
+    }
     // Light on each crest and shade in each trough.
-    for (let x = 0; x < S; x++) {
+    for (let x = 0; x < W; x++) {
       const v = Math.cos(x / 64 * 2 * Math.PI)
       c.fillStyle = v > 0 ? 'rgba(255,255,255,' + v * .22 + ')' : 'rgba(18,20,22,' + -v * .36 + ')'
-      c.fillRect(x, 0, 1, S)
+      c.fillRect(x, 0, 1, H)
     }
-    // Rust in ragged patches, thickest toward the foot where the sheet stays wet.
-    for (let i = 0; i < 46; i++) {
-      const cx = r() * S, cy = S - r() * r() * S, spread = 10 + r() * 50
-      for (let j = 0; j < 60; j++) {
-        const x = cx + (r() - .5) * spread, y = cy + (r() - .5) * spread * 2.4, s = 1 + r() * 5
-        c.fillStyle = 'rgba(' + (104 + r() * 50) + ',' + (50 + r() * 26) + ',24,' + (.2 + r() * .4) + ')'
-        for (const dx of [-S, 0, S]) c.fillRect(x + dx, y, s, s * (1.5 + r() * 3))
+    // Rust in ragged patches, thickest toward the foot where the sheet stays wet. Each patch is a pale bloom,
+    // then many small spots that crowd toward its middle, then a few dark pits where the iron is eaten.
+    for (let i = 0; i < 40; i++) {
+      const cx = r() * W, cy = H - r() * r() * H, spread = 6 + r() * r() * 90
+      c.fillStyle = 'rgba(150,92,48,.07)'
+      for (let j = 0; j < 5; j++) spot(c, cx + (r() - .5) * spread * .5, cy + (r() - .5) * spread, spread * (.3 + r() * .4), spread * (.7 + r() * .8))
+      for (let j = 0; j < 150; j++) {
+        const a = r() * 6.283, far = r() * r(), x = cx + Math.cos(a) * far * spread, y = cy + Math.sin(a) * far * spread * 2.6
+        c.fillStyle = 'rgba(' + (100 + r() * 56) + ',' + (46 + r() * 30) + ',' + (18 + r() * 12) + ',' + (.16 + r() * .34) * (1 - far * .6) + ')'
+        spot(c, x, y, .8 + r() * 3.2, 1.2 + r() * 7, (r() - .5) * .5)
       }
+      c.fillStyle = 'rgba(58,30,18,.5)'
+      for (let j = 0; j < 9; j++) spot(c, cx + (r() - .5) * spread * .4, cy + (r() - .5) * spread, .6 + r() * 1.6, .8 + r() * 2.4)
     }
-    streaks(c, S, S, 12, 60, '116,60,26', 0, 16, 430, .5)
-    streaks(c, S, S, 13, 40, '40,38,32', 0, 12, 300, .35)
+    streaks(c, W, H, 12, 70, '116,60,26', 0, 16, 860, .45)
+    streaks(c, W, H, 13, 46, '40,38,32', 0, 12, 600, .32)
     // The nailing line half way down: roofing nails on every other crest, each with its run of rust.
-    c.fillStyle = 'rgba(30,28,24,.28)'; c.fillRect(0, 254, S, 2)
-    streaks(c, S, S, 14, 30, '110,56,24', 256, 6, 220, .5)
-    for (let x = 0; x < S; x += 128) for (const y of [14, 258]) {
-      c.fillStyle = 'rgba(96,48,22,.7)'; c.beginPath(); c.arc(x + 2, y, 6, 0, 7); c.fill()
-      c.fillStyle = '#5a5650'; c.beginPath(); c.arc(x + 2, y, 3.2, 0, 7); c.fill()
+    streaks(c, W, H, 14, 30, '110,56,24', 512, 6, 440, .5)
+    for (let x = 0; x < W; x += 128) for (const y of [28, 516]) {
+      const halo = c.createRadialGradient(x + 2, y + 3, 1, x + 2, y + 3, 9); halo.addColorStop(0, 'rgba(96,48,22,.75)'); halo.addColorStop(1, 'rgba(96,48,22,0)')
+      c.fillStyle = halo; spot(c, x + 2, y + 3, 9, 12)
+      c.fillStyle = '#4c4944'; spot(c, x + 2, y, 3.4, 5)
+      c.fillStyle = 'rgba(210,206,196,.5)'; spot(c, x + 1.2, y - 1.6, 1.2, 1.6)
     }
-    const foot = c.createLinearGradient(0, S - 110, 0, S); foot.addColorStop(0, 'rgba(98,50,24,0)'); foot.addColorStop(1, 'rgba(98,50,24,.55)')
-    c.fillStyle = foot; c.fillRect(0, S - 110, S, 110)
-    speckle(c, S, S, 15, 5000, .2, .12)
+    const foot = c.createLinearGradient(0, H - 200, 0, H); foot.addColorStop(0, 'rgba(98,50,24,0)'); foot.addColorStop(1, 'rgba(98,50,24,.5)')
+    c.fillStyle = foot; c.fillRect(0, H - 200, W, 200)
+    // The cut foot is ragged with rust, and grit lies along the top lap.
+    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(' + (70 + r() * 40) + ',' + (34 + r() * 20) + ',18,' + (.3 + r() * .4) + ')'; spot(c, r() * W, H - r() * r() * 26, 1 + r() * 3, 1 + r() * 5) }
+    for (let i = 0; i < 1400; i++) { c.fillStyle = 'rgba(40,36,30,' + (.08 + r() * .16) + ')'; spot(c, r() * W, r() * H, .5 + r() * .9, .6 + r() * 1.4) }
   })
   return new T.MeshStandardMaterial({ map, roughness: .7, metalness: .3, vertexColors: true, side: T.DoubleSide })
 })
@@ -165,4 +184,45 @@ export const bits = () => once('roof-bits', () => {
     face(384, 384, '#9d9b90', () => { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, 0, 128, 40); c.fillStyle = 'rgba(50,48,42,.3)'; c.fillRect(0, 12, 128, 2); c.fillRect(0, 114, 128, 2); c.fillStyle = 'rgba(112,58,26,.45)'; c.fillRect(0, 70, 128, 58) }, 81)
   })
   return new T.MeshStandardMaterial({ map, alphaTest: .5, roughness: .85, vertexColors: true, side: T.DoubleSide })
+})
+
+// Marks a thing leaves on the roof under it: the shade at its foot and the dirt it sheds. White with a soft
+// edge, so the tint on the part gives the colour (near black for shade, brown for rust, green-black for damp).
+// Cells: `soft` a rectangle that fades at its edges, `round` a disc that fades, `blot` a ragged stain, `run` a
+// stain drawn out one way, as water runs from a drip toward the drain.
+export const MARK: Record<'soft' | 'round' | 'blot' | 'run', Rect> = {
+  soft: [.01, .01, .49, .49], round: [.51, .01, .99, .49], blot: [.01, .51, .49, .99], run: [.51, .51, .99, .99],
+}
+export const marks = () => once('roof-marks', () => {
+  const S = 256, H = S / 2, r = random(4501)
+  const map = canvasMap(S, S, c => {
+    const picture = c.createImageData(S, S), px = picture.data
+    const ease = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u) }
+    // A ragged field for the two stains: a sum of soft discs, strongest in the middle of the cell.
+    const field = (long: number) => {
+      const out = new Float32Array(H * H)
+      for (let i = 0; i < 70; i++) {
+        const cx = H / 2 + (r() - .5) * H * (long > 1 ? .3 : .52), cy = H / 2 + (r() - .5) * H * .52, rad = 5 + r() * 16, gain = .25 + r() * .5
+        for (let y = Math.max(0, Math.floor(cy - rad * long)); y < Math.min(H, cy + rad * long); y++) for (let x = Math.max(0, Math.floor(cx - rad)); x < Math.min(H, cx + rad); x++) {
+          const d = Math.hypot(x - cx, (y - cy) / long) / rad
+          if (d < 1) out[y * H + x] += gain * (1 - d) * (1 - d)
+        }
+      }
+      return out
+    }
+    const blot = field(1), run = field(2.4)
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = (x % H) / (H - 1), v = (y % H) / (H - 1), edge = Math.min(u, 1 - u, v, 1 - v), grit = .86 + r() * .14
+      // Every cell fades to nothing at its border, so a neighbour never bleeds in.
+      const border = ease(edge / .06), i = (y % H) * H + (x % H)
+      const a = y < H
+        ? (x < H ? ease(edge / .3) : ease((1 - Math.hypot(u - .5, v - .5) * 2) / .7))
+        // A stain is thin: the roof shows through it.
+        : Math.min(1, (x < H ? blot[i] : run[i]) * 1.1) * (.38 + r() * .2)
+      px.set([255, 255, 255, Math.round(255 * a * border * grit)], (y * S + x) * 4)
+    }
+    c.putImageData(picture, 0, 0)
+  })
+  // Drawn after the roof and a hair above it; it writes no depth, so marks may lie over one another.
+  return new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 1, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
 })

@@ -1,4 +1,5 @@
-import { docParts } from './tag'
+// The node tests load this file by itself, so the file name is written out in full.
+import { docParts } from './tag.ts'
 import * as T from 'three'
 
 // Meshes are most of the memory a phone holds. On lower tiers, store normals, colours and texture positions
@@ -59,6 +60,14 @@ export function releaseGeometry(scene: T.Object3D, compact = false, keep = false
       }
       if (to !== from) mesh.geometry.setAttribute(name, to)
     }
+  })
+}
+
+// The same for the merged meshes under a root alone, for a place that is finished while others are still built.
+// Nothing rewrites a merged mesh during play, unlike a cloth or a person, which may not carry its mark yet.
+export function releaseBatches(root: T.Object3D) {
+  root.traverse(object => {
+    if (object.userData.partsOwner === object.uuid && !object.children.length) releaseGeometry(object, true, true)
   })
 }
 

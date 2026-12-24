@@ -4,6 +4,14 @@ import fragmentShader from './lens.frag?raw'
 import occlusionShader from './occlusion.frag?raw'
 import { shadersReady } from './shaders-ready'
 
+// The last step of a frame on High graphics on a computer. The scene is drawn into a picture that can hold
+// light brighter than white. One pass over the screen then finds the creases where surfaces meet and shades
+// them (occlusion.frag), and a second smooths edges and maps brightness to the screen the way film does
+// (lens.frag). 'draw' does all of that for one frame. 'warm' builds the scene's shaders for this picture.
+//
+// The brightness is the scene note 'exposure' (engine/scene-notes.ts), which the game sets from the player's
+// place and the time of day.
+
 const vertexShader = `varying vec2 screen;
 void main(){
   screen=uv;
@@ -58,6 +66,7 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     quad.render(renderer)
   }
   // Shaders depend on the target, so they are built for the one the scene is drawn into.
-  const warm = (scene: T.Scene, told?: (ready: number, of: number, what: string) => void) => shadersReady(renderer, scene, camera, target, told)
+  const warm = (scene: T.Scene, told?: (ready: number, of: number, what: string) => void) =>
+    shadersReady(renderer, scene, camera, target, told)
   return { draw, warm, target }
 }

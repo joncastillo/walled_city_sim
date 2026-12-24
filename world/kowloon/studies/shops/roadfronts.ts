@@ -77,6 +77,72 @@ function lightbox(g: T.Object3D, w: number, h: number, depth: number, face: T.Ma
   return sheet
 }
 
+// "Coke" in the drink's own sloping script, as a broad nib leaves it. No script font can be counted on, so the
+// letters are drawn as curves in a box 100 wide and 60 high.
+function cokeScript(c: CanvasRenderingContext2D, x: number, y: number, width: number) {
+  const word = new Path2D('M31 19C37 22 39 8 29 8C17 8 6 22 7 35C8 49 24 53 37 41'
+    + 'M46 31C39 31 34 46 42 47C50 48 54 31 46 31C45 37 52 39 57 34'
+    + 'M55 36C63 27 72 6 67 6C62 6 57 33 54 48M57 39C62 29 71 30 66 35C64 38 61 39 58 39C66 39 61 49 68 47C72 46 74 43 76 40'
+    + 'C85 40 89 31 83 31C76 31 72 47 81 48C87 49 91 45 95 40')
+  c.save()
+  c.translate(x - width / 2, y - width * .3)
+  c.scale(width / 100, width / 100)
+  c.strokeStyle = '#f2ede2'
+  c.lineWidth = 2.3
+  c.lineCap = c.lineJoin = 'round'
+  for (let nib = -2.2; nib <= 2.2; nib += .2) {
+    c.save(); c.translate(nib * .75, nib * .55); c.stroke(word); c.restore()
+  }
+  c.restore()
+}
+
+// Years on the street: the top gone chalky, soot settled under the rim, and rust weeping from the screws.
+function streetWorn(c: CanvasRenderingContext2D, w: number, h: number, r: () => number) {
+  const fade = c.createLinearGradient(0, 0, 0, h)
+  fade.addColorStop(0, 'rgba(232,214,190,.2)'); fade.addColorStop(.5, 'rgba(232,214,190,.03)'); fade.addColorStop(1, 'rgba(40,26,14,.16)')
+  c.fillStyle = fade; c.fillRect(0, 0, w, h)
+  const soot = c.createLinearGradient(0, 0, 0, h * .12)
+  soot.addColorStop(0, 'rgba(30,22,14,.5)'); soot.addColorStop(1, 'rgba(30,22,14,0)')
+  c.fillStyle = soot; c.fillRect(0, 0, w, h * .12)
+  for (let i = 0; i < 90; i++) {
+    const x = r() * w, long = 8 + r() * r() * h * .42, run = c.createLinearGradient(0, 0, 0, long)
+    run.addColorStop(0, 'rgba(62,40,20,.4)'); run.addColorStop(1, 'rgba(62,40,20,0)')
+    c.save(); c.translate(x, i % 3 ? 0 : r() * h * .7); c.fillStyle = run; c.fillRect(0, 0, 1 + r() * 2.5, long); c.restore()
+  }
+  for (const x of [w * .035, w * .5, w * .965]) for (const y of [h * .07, h * .93]) {
+    const run = c.createLinearGradient(0, y, 0, y + h * .2)
+    run.addColorStop(0, 'rgba(120,66,24,.7)'); run.addColorStop(1, 'rgba(120,66,24,0)')
+    c.fillStyle = run; c.fillRect(x - 3, y, 6, h * .2)
+    c.fillStyle = '#4a3a2c'; c.beginPath(); c.arc(x, y, h * .016, 0, 7); c.fill()
+    c.fillStyle = 'rgba(230,224,208,.7)'; c.beginPath(); c.arc(x - 2, y - 2, h * .006, 0, 7); c.fill()
+  }
+  // Paint knocked off along the bottom edge, down to primer and rust.
+  for (let i = 0; i < 46; i++) {
+    c.fillStyle = i % 3 ? '#7a5434' : '#a8a294'
+    c.beginPath(); c.ellipse(r() * w, h - r() * r() * 16, 2 + r() * r() * 14, 1 + r() * 5, r() - .5, 0, 7); c.fill()
+  }
+}
+
+// A sheet of grey corrugated tin sloping out under the boards, rusted at the drip edge.
+function tinCanopy(g: T.Object3D, x: number, y: number, z: number, width: number, seed: number) {
+  const r = random(seed), sheet = place(g, new T.Group(), x, y, z)
+  sheet.rotation.x = .42
+  const map = painted(256, 128, seed, (c, w, h) => {
+    c.fillStyle = '#80847f'; c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(104,64,34,${.1 + r() * .35})`; c.fillRect(r() * w, h - r() * r() * 70, 1 + r() * 7, 4 + r() * 40) }
+    weather(c, w, h, r, 1.6)
+  }, .65)
+  map.metalness = .35
+  const geo = new T.PlaneGeometry(width, .55, Math.round(width / .019), 4), at = geo.getAttribute('position')
+  for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) / .076 * Math.PI * 2) * .011 - (at.getY(i) < -.2 ? Math.abs(Math.sin(at.getX(i) * 3.1)) * .02 : 0))
+  geo.computeVertexNormals()
+  geo.rotateX(-Math.PI / 2)
+  map.side = T.DoubleSide
+  sheet.add(new T.Mesh(geo, map))
+  box(sheet, [0, -.03, .24], [width, .022, .022], '#4a443c')
+  box(sheet, [0, -.03, -.2], [width, .022, .022], '#4a443c')
+}
+
 export function colaStudy(): Shop {
   const g = new T.Group(), logo = script()
   const red: Paint = (c, w, h, r) => {
@@ -93,21 +159,15 @@ export function colaStudy(): Shop {
     c.font = '22px Arial'
     c.fillText('TRADE MARK', w * .52, h * .57)
     weather(c, w, h, r, .7)
+    streetWorn(c, w, h, r)
   })
   const side = painted(512, 482, 32, (c, w, h, r) => {
     red(c, w, h, r)
     ribbon(c, w, h, -.02)
     // The corner face carries the short name in the same hand.
-    c.fillStyle = '#f2ede2'
-    c.textAlign = 'center'
-    c.font = 'italic bold 190px "Brush Script MT","Segoe Script",cursive'
-    c.save()
-    c.translate(w * .46, h * .42)
-    c.rotate(-.2)
-    c.scale(.8, 1.08)
-    c.fillText('Coke', 0, h * .06, w * .8)
-    c.restore()
+    cokeScript(c, w * .48, h * .37, w * .84)
     weather(c, w, h, r, .7)
+    streetWorn(c, w, h, r)
   })
   const name = painted(1024, 420, 33, (c, w, h, r) => {
     c.fillStyle = '#e6e2d6'
@@ -124,6 +184,7 @@ export function colaStudy(): Shop {
       c.restore()
     }
     weather(c, w, h, r, 1.2)
+    streetWorn(c, w, h, r)
   })
   const hung = place(g, new T.Group(), 0, 2.53, 0)
   lightbox(place(hung, new T.Group(), -.93, 0, -.2), 1.87, .875, .2, front)
@@ -136,10 +197,14 @@ export function colaStudy(): Shop {
   lightbox(board, 1.46, .76, .12, name, '#c9c6ba')
   // The white fitting at the left end, the grey tin canopy below and the dark block behind.
   box(hung, [-2.04, -.02, -.12], [.3, .82, .16], '#c4c6c0')
-  // The grey ledge the boards stand on, its stained face, and the post in front.
-  const ledge = painted(512, 128, 34, (c, w, h, r) => { c.fillStyle = '#787c7a'; c.fillRect(0, 0, w, h); c.fillStyle = '#a8aaa4'; c.fillRect(0, 0, w, 16); weather(c, w, h, r, 2.4) }, .8)
-  place(g, new T.Mesh(new T.PlaneGeometry(3.1, .3), ledge), -.65, 1.93, .02)
-  place(g, new T.Mesh(new T.PlaneGeometry(2.3, .26), ledge), .95, 1.8, -.45, .5)
+  tinCanopy(g, -.99, 1.99, .02, 2.34, 34)
+  tinCanopy(corner, .93, -.55, -.02, 1.95, 37)
+  // Angle iron carries the boards: a rail under each run and struts raked back to the block.
+  box(hung, [-.95, -.455, -.12], [2.0, .035, .05], '#4c463c')
+  box(corner, [1.14, -.45, -.14], [2.2, .035, .05], '#4c463c')
+  for (const [x, y] of [[-1.8, 2.92], [-.1, 2.92], [-1.8, 2.1], [-.1, 2.1]]) rod(g, [x, y, -.2], [x, y + .12, -1.4], .014, '#3e3a33', 6)
+  for (const [x, y] of [[.3, .36], [2.0, .24], [.3, -.42], [2.0, -.42]]) rod(corner, [x, y, -.2], [x, y + .08, -.6], .014, '#3e3a33', 6)
+  // The post in front.
   rod(g, [-.62, 1.4, .2], [-.62, 2.14, .2], .045, '#3a403e', 8)
   const wall = painted(1024, 512, 35, (c, w, h, r) => {
     c.fillStyle = '#2c3836'
@@ -199,46 +264,79 @@ export function kentStudy(): Shop {
 
 export function nameBoardStudy(): Shop {
   const g = new T.Group(), hung = place(g, new T.Group(), 0, 2.4, 0)
-  const lettering = artMaterial('name-board').clone()
-  lettering.roughness = .28
-  lettering.color.set('#e8c4b4')
-  lettering.emissive.set('#ffffff'); lettering.emissiveMap = lettering.map; lettering.emissiveIntensity = .14
-  place(hung, new T.Mesh(new T.PlaneGeometry(1.83, .42), lettering), 0, 0, 0)
-  // Varnish gone patchy, grime along the foot and the crack across the left corner.
-  const patina = canvasMap(1024, 236, c => {
-    const r = random(51)
-    const fall = c.createLinearGradient(0, 0, 0, 236)
-    fall.addColorStop(0, '#1a0e1400'); fall.addColorStop(1, '#3a1c2440')
-    c.fillStyle = fall
-    c.fillRect(0, 0, 1024, 236)
-    for (let i = 0; i < 1400; i++) {
-      c.fillStyle = i % 4 ? '#3a1e280a' : '#f4e8e004'
-      c.fillRect(r() * 1024, r() * 236, 1 + r() * 3, 2 + r() * r() * 24)
-    }
-  })
-  place(hung, new T.Mesh(new T.PlaneGeometry(1.83, .42), new T.MeshStandardMaterial({ map: patina, transparent: true, depthWrite: false, roughness: .2 })), 0, 0, .002)
-  for (const [a, b] of [[[-.86, .17], [-.66, -.14]], [[-.79, .06], [-.82, .0]], [[-.72, -.05], [-.69, -.04]]]) rod(hung, [a[0], a[1], .004], [b[0], b[1], .004], .0013, '#5a4644', 4)
-  // Pale moulding round the board, knotted pine under it and the dark reveal above.
-  for (const [x, y, w, h, color] of [[0, -.175, 1.83, .045, '#d8c8b8'], [-.9, .0, .018, .4, '#bca898'], [0, -.215, 1.85, .03, '#6a4a3a'], [0, .215, 1.85, .05, '#0c0808']] as const)
-    box(hung, [x, y, .012], [w, h, .022], color)
-  // The varnished lower ledge catches the light, and the board's face is uneven under its gloss.
-  const ledge = painted(1024, 64, 52, (c, w, h, r) => { c.fillStyle = '#d2bcae'; c.fillRect(0, 0, w, h); c.fillStyle = '#8a6a60'; c.fillRect(150, 0, w, 20); weather(c, w, h, r, 1.2) }, .25)
-  ledge.emissive.set('#ffffff'); ledge.emissiveMap = ledge.map; ledge.emissiveIntensity = .25
-  place(hung, new T.Mesh(new T.PlaneGeometry(1.81, .05), ledge), .0, -.176, .026)
-  const grain = canvasMap(1024, 236, c => {
-    const r = random(53)
+  // The redrawn lettering, then what P18 shows on it: the middle panel faded paler than the left margin, brush
+  // hairs that ran dry, fly specks and nicks in the lacquer.
+  const art = artMaterial('name-board').map!.image as HTMLImageElement
+  const lettering = painted(art.width, art.height, 50, (c, w, h, r) => {
+    c.drawImage(art, 0, 0)
+    c.globalCompositeOperation = 'screen'
+    const faded = c.createLinearGradient(w * .2, 0, w * .25, 0)
+    faded.addColorStop(0, 'rgba(92,86,104,0)'); faded.addColorStop(1, 'rgba(92,86,104,.3)')
+    c.fillStyle = faded; c.fillRect(w * .2, h * .02, w * .8, h * .86)
+    c.lineCap = 'round'
     for (let i = 0; i < 2600; i++) {
-      c.fillStyle = i % 2 ? '#2a141c0e' : '#fff2e803'
-      c.fillRect(r() * 1024, r() * 236, 4 + r() * r() * 90, 1 + r() * 2)
+      const x = r() * w, y = r() * h, long = 4 + r() * r() * 30
+      c.strokeStyle = 'rgba(128,110,104,' + (.05 + r() * .2) + ')'
+      c.lineWidth = .5 + r() * 1.1
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + long * .72, y - long * .5 + r() * 4); c.stroke()
     }
-    const shade = c.createRadialGradient(620, 90, 60, 560, 118, 640)
-    shade.addColorStop(0, '#00000000'); shade.addColorStop(1, '#1c0c1470')
-    c.fillStyle = shade
-    c.fillRect(0, 0, 1024, 236)
-  })
-  place(hung, new T.Mesh(new T.PlaneGeometry(1.83, .34), new T.MeshStandardMaterial({ map: grain, transparent: true, depthWrite: false, roughness: .2 })), 0, .012, .003)
-  box(hung, [-.93, 0, 0], [.04, .46, .02], '#8a6248')
-  return { group: g, footprint: { width: 1.9, depth: .1 }, solids: [] }
+    c.globalCompositeOperation = 'source-over'
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = i % 4 ? 'rgba(48,30,24,.34)' : 'rgba(226,214,206,.36)'
+      c.beginPath(); c.arc(r() * w, r() * h, .4 + r() ** 5 * 2.4, 0, 7); c.fill()
+    }
+    weather(c, w, h, r, .5)
+  }, .3)
+  lettering.color.set('#c6aca8')
+  lettering.emissive.set('#ffffff'); lettering.emissiveMap = lettering.map; lettering.emissiveIntensity = .12
+  lettering.bumpMap = lettering.map; lettering.bumpScale = -.6
+  place(hung, new T.Mesh(new T.PlaneGeometry(1.83, .42), lettering), 0, 0, 0)
+  for (const [a, b] of [[[-.86, .17], [-.66, -.14]], [[-.79, .06], [-.82, .0]], [[-.72, -.05], [-.69, -.04]]]) rod(hung, [a[0], a[1], .002], [b[0], b[1], .002], .0017, '#4a3836', 5)
+  // A stepped frame: a pale sloped bead inside a dark varnished moulding, screwed at the corners.
+  const bead = new T.MeshStandardMaterial({ color: '#cbb8a8', roughness: .3 }), varnish = new T.MeshStandardMaterial({ color: '#3a2018', roughness: .25 })
+  const brass = new T.MeshStandardMaterial({ color: '#8d7446', roughness: .35, metalness: .7 })
+  for (const [y, tilt] of [[-.19, -.5], [.206, .5]]) {
+    const slope = place(hung, new T.Mesh(new T.BoxGeometry(1.86, .034, .012), bead), 0, y, .012)
+    slope.rotation.x = tilt
+  }
+  for (const x of [-.924, .924]) {
+    const slope = place(hung, new T.Mesh(new T.BoxGeometry(.022, .43, .012), bead), x, .006, .01)
+    slope.rotation.y = -Math.sign(x) * .5
+  }
+  for (const [x, y, w, h, d] of [[0, -.222, 1.93, .032, .044], [0, .24, 1.93, .036, .044], [-.95, .008, .03, .43, .036], [.95, .008, .03, .43, .036]]) box(hung, [x, y, d / 2 - .004], [w, h, d], varnish)
+  for (const x of [-.95, -.3, .34, .95]) for (const y of [-.222, .24]) {
+    rod(hung, [x, y, .038], [x, y, .046], .008, brass, 10)
+    box(hung, [x, y, .047], [.011, .002, .001], '#2a2014')
+  }
+  // The dark head of the recess stands over the tops of the characters.
+  box(hung, [0, .208, .026], [1.89, .05, .05], '#0e0908')
+  // Knotted pine boarding under the board and above it, each plank its own cut of grain.
+  const pine = (seed: number) => painted(256, 512, seed, (c, w, h, r) => {
+    c.fillStyle = ['#b98a58', '#c2925c', '#ad7e50'][seed % 3]; c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 46; i++) {
+      let x = r() * w
+      c.strokeStyle = 'rgba(110,60,24,' + (.16 + r() * .3) + ')'; c.lineWidth = .8 + r() * r() * 7
+      c.beginPath(); c.moveTo(x, 0)
+      for (let y = 40; y <= h + 40; y += 40) c.lineTo(x += (r() - .5) * 9, y)
+      c.stroke()
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = 30 + r() * (w - 60), y = 40 + r() * (h - 80), size = 7 + r() * 13
+      for (const [k, tone] of [[2.1, 'rgba(120,66,26,.35)'], [1.25, 'rgba(86,42,16,.75)'], [.7, '#3a1c0c']] as const) {
+        c.fillStyle = tone; c.beginPath(); c.ellipse(x, y, size * k * .7, size * k, r() * .3, 0, 7); c.fill()
+      }
+    }
+    weather(c, w, h, r, .5)
+  }, .42)
+  const planks = [pine(54), pine(55), pine(56)]
+  for (let i = 0; i < 9; i++) {
+    const x = -1.04 + i * .26
+    for (const [y, h] of [[-.4, .32], [.335, .15]]) place(hung, new T.Mesh(new T.BoxGeometry(.256, h, .016), planks[(i * 2 + (y > 0 ? 1 : 0)) % 3]), x, y, -.014)
+  }
+  box(hung, [0, 0, -.026], [2.34, .9, .008], '#140c08')
+  // A batten closes the boarding under the board.
+  box(hung, [0, -.254, .006], [2.34, .03, .026], planks[1])
+  return { group: g, footprint: { width: 2.34, depth: .1 }, solids: [] }
 }
 
 export function toothBillStudy(): Shop {

@@ -1,12 +1,16 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { BRUSH, GROTESQUE, brush, cellOf, type Cell } from './double-decker-bus-kit'
-import portraits from '../assets/news-stand/portraits.webp?url'
+import coverSheet from '../assets/news-stand/covers.webp?url'
 
-// Everything printed that the stand sells, on one sheet. ALL OF IT IS INVENTED: the newspapers' names, their
-// headlines and pictures, the magazines, the cigarette brands and the prices. None is a real title of 1989.
+// Everything printed that the stand sells. ALL OF IT IS INVENTED: the newspapers' names, their headlines and
+// pictures, the magazines, the cigarette brands and the prices. None is a real title of 1989.
+// The newsprint, the packs and the price cards are painted here on one sheet. The magazine covers are a picture file,
+// ../assets/news-stand/covers.webp: coated colour printing is a job for a painted picture (docs-project/
+// scene-workflow.md, "Choose the surface"), and the file in the repo is the flat guide drawn by covers-guide.mjs
+// beside it until the owner's PC repaints it.
 // A folded newspaper shows 38 cm by 27 cm; a magazine is 21 cm by 28 cm.
-const PAPER_W = 320, PAPER_H = 228, MAG_W = 128, MAG_H = 172
+const PAPER_W = 320, PAPER_H = 228, MAG_W = 192, MAG_H = 256
 
 // [name, masthead colour, headline, upright masthead at the right (true) or a band across the top]
 const papers: [string, string, string, boolean][] = [
@@ -17,21 +21,6 @@ const papers: [string, string, string, boolean][] = [
   ['\u99ff\u7a0b\u99ac\u7d93', '#b3221a', '\u4eca\u665a\u591c\u99ac\u3000\u4e09\u91cd\u5f69\u5fc3\u6c34', true],
   ['THE HARBOUR POST', '#16130f', 'Typhoon signal may go up tonight', false],
 ]
-// [title, ground, ink, what is pictured]
-const magazines: [string, string, string, 'face' | 'car' | 'fighter' | 'child' | 'horse' | 'set'][] = [
-  ['\u9280\u6cb3\u756b\u5831', '#c2342c', '#f6e7a2', 'face'], ['\u5bb6\u5ead\u5929\u5730', '#e5b93a', '#7a1c14', 'face'],
-  ['\u5c0f\u7ae5\u5929\u5730', '#3f8fc4', '#fff3c2', 'child'], ['\u6b66\u6797\u5947\u4fe0\u50b3', '#2c2a36', '#e9c04a', 'fighter'],
-  ['\u96fb\u8996\u4e00\u9031', '#d9578a', '#fdf5dc', 'set'], ['\u9e97\u4eba', '#e8e2d2', '#b3221a', 'face'],
-  ['\u6f2b\u756b\u8857', '#f0d43c', '#1d1b17', 'child'], ['\u8eca\u8ff7', '#27507c', '#f2f0e6', 'car'],
-  ['\u99ac\u5834\u5feb\u7dda', '#2f7a4a', '#f6e7a2', 'horse'], ['\u5f71\u8ff7\u4e4b\u53cb', '#7a2c6a', '#f6e7a2', 'face'],
-  ['\u5947\u60c5\u5c0f\u8aaa', '#b8502a', '#fdf5dc', 'face'], ['\u7121\u7dda\u96fb\u6280\u8853', '#4a5a66', '#f0d43c', 'set'],
-  ['\u529f\u592b\u5c0f\u5b50', '#c2342c', '#1d1b17', 'fighter'], ['\u7d05\u8c46\u6587\u85dd', '#8a1f2a', '#f6e7a2', 'face'],
-  ['\u91e3\u9b5a\u6a02', '#3a8a8a', '#fdf5dc', 'car'], ['\u65b0\u77e5\u6708\u520a', '#e8e2d2', '#27507c', 'set'],
-]
-// Cover photographs: which portrait of ../assets/news-stand/portraits.webp (five to a row, each 128 by 172) goes on
-// which magazine. The sheet is rendered from the game's own figures under studio lights, so the models on the covers
-// are invented people, not stars of 1989. The comics, motoring, racing and wireless covers keep their drawings.
-const PORTRAIT: Record<number, number> = { 0: 0, 1: 1, 5: 2, 9: 3, 10: 4, 13: 5, 2: 6, 3: 7, 12: 8 }
 // [brand, pack colour, band colour]
 const packs: [string, string, string][] = [
   ['\u91d1\u9f8d', '#b3221a', '#e9c04a'], ['\u96d9\u9db4', '#f1ecdc', '#27507c'], ['\u6d77\u9dd7', '#2c6fa8', '#f1ecdc'],
@@ -40,9 +29,13 @@ const packs: [string, string, string][] = [
 ]
 
 export const paperCell = (i: number): Cell => cellOf((i % 3) * PAPER_W, Math.floor(i / 3) * PAPER_H, PAPER_W, PAPER_H)
-export const magazineCell = (i: number): Cell => cellOf((i % 8) * MAG_W, 456 + Math.floor(i / 8) * MAG_H, MAG_W, MAG_H)
+// On the covers sheet: sixteen front covers, then four back-cover advertisements, five to a row. A hair is trimmed
+// from each side so that a neighbour never shows at a curled edge.
+const coverAt = (i: number): Cell => cellOf((i % 5) * MAG_W + 1, Math.floor(i / 5) * MAG_H + 1, MAG_W - 2, MAG_H - 2)
+export const magazineCell = (i: number): Cell => coverAt(i % MAGAZINES)
+export const advertCell = (i: number): Cell => coverAt(MAGAZINES + i % 4)
 export const packCell = (i: number): Cell => cellOf((i % 8) * 64, 800, 64, 100)
-export const PAPERS = papers.length, MAGAZINES = magazines.length, PACKS = packs.length
+export const PAPERS = papers.length, MAGAZINES = 16, PACKS = packs.length
 export const cells = {
   // The cut edges of a pile of newsprint, and the plain back of a folded paper.
   edges: cellOf(962, 2, 60, 452), price: cellOf(512, 800, 256, 100), racing: cellOf(768, 800, 256, 100),
@@ -51,8 +44,6 @@ export const cells = {
 }
 
 export function printed() {
-  // Set while the sheet is painted: paints the covers again once their photographs have loaded.
-  let photographed: (sheet: HTMLImageElement) => void = () => {}
   const map = canvasMap(1024, 1024, c => {
     const b = brush(c, 1989)
     b.fill('#ddd8c8', 0, 0, 1024, 1024)
@@ -69,11 +60,49 @@ export function printed() {
       if (across) for (let ty = y; ty < y + h; ty += 5) for (let tx = x; tx < x + w;) { const run = 3 + b.r() * 14; c.fillRect(tx, ty, Math.min(run, x + w - tx), 2); tx += run + 3 }
       else for (let tx = x; tx < x + w; tx += 6) for (let ty = y; ty < y + h;) { const run = 3 + b.r() * 4; c.fillRect(tx, ty, 3, Math.min(run, y + h - ty)); ty += run + 2 }
     }
-    // A coarse halftone photograph: a grey ground with darker and lighter shapes.
+    // A press photograph in coarse halftone. Three stock subjects in turn: a street of tall blocks, a man at a
+    // microphone, and waves breaking on a sea wall. Black ink only, as the news pages were.
+    let taken = 0
     const photo = (x: number, y: number, w: number, h: number) => {
-      b.fill('#8d8b84', x, y, w, h)
-      for (let i = 0; i < 7; i++) b.blot(b.r() < .5 ? '40,38,36' : '214,210,200', x + b.r() * w, y + b.r() * h, w * (.15 + b.r() * .25), h * (.2 + b.r() * .3), .55)
-      c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); b.flecks('rgba(20,20,20,.25)', w * h / 14, x, y, w, h, 1, 1); c.restore()
+      const kind = taken++ % 3, grey = (v: number, a = 1) => 'rgba(' + v + ',' + v + ',' + (v - 4) + ',' + a + ')'
+      c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
+      const sky = c.createLinearGradient(0, y, 0, y + h)
+      sky.addColorStop(0, grey(kind === 1 ? 70 : 196)); sky.addColorStop(1, grey(kind === 1 ? 120 : 150))
+      c.fillStyle = sky; c.fillRect(x, y, w, h)
+      if (kind === 0) {
+        // Blocks either side of a road running away, windows as dots, a bus and heads at the foot.
+        for (let px = x - 4; px < x + w;) {
+          const wide = w * (.14 + b.r() * .14), top = y + h * (.08 + b.r() * .3), shade = 60 + b.r() * 70
+          c.fillStyle = grey(Math.round(shade)); c.fillRect(px, top, wide, h)
+          c.fillStyle = grey(206, .5); for (let wy = top + 4; wy < y + h * .7; wy += 5) for (let wx = px + 3; wx < px + wide - 2; wx += 5) if (b.r() < .6) c.fillRect(wx, wy, 2, 2)
+          px += wide + b.r() * 3
+        }
+        c.fillStyle = grey(96); c.fillRect(x, y + h * .74, w, h * .26)
+        c.fillStyle = grey(214); c.fillRect(x + w * .5, y + h * .6, w * .3, h * .2); c.fillStyle = grey(40); c.fillRect(x + w * .52, y + h * .63, w * .26, h * .06)
+        c.fillStyle = grey(30); for (let k = 0; k < 9; k++) { const hx = x + b.r() * w, hy = y + h * (.84 + b.r() * .1); c.beginPath(); c.arc(hx, hy, 3.2, 0, 7); c.fill(); c.fillRect(hx - 4, hy + 2, 8, 12) }
+      } else if (kind === 1) {
+        // Head and shoulders, lit from the left, a microphone before him.
+        const mx = x + w * .5, fy = y + h * .4
+        b.blot('230,228,220', mx - w * .2, y + h * .3, w * .5, h * .6, .5)
+        c.fillStyle = grey(34); c.beginPath(); c.ellipse(mx, y + h * 1.05, w * .42, h * .36, 0, 0, 7); c.fill()
+        c.fillStyle = grey(226); c.beginPath(); c.moveTo(mx - 5, y + h * .7); c.lineTo(mx, y + h * .98); c.lineTo(mx + 5, y + h * .7); c.fill()
+        c.fillStyle = grey(190); c.beginPath(); c.ellipse(mx, fy, w * .13, h * .21, 0, 0, 7); c.fill()
+        b.blot('40,38,36', mx + w * .09, fy + 2, w * .12, h * .22, .6)
+        c.fillStyle = grey(26); c.beginPath(); c.ellipse(mx, fy - h * .13, w * .14, h * .11, 0, Math.PI, 0); c.fill(); c.fillRect(mx - w * .14, fy - h * .14, w * .28, h * .05)
+        c.fillStyle = grey(40); c.fillRect(mx - w * .08, fy - 2, w * .05, 2); c.fillRect(mx + w * .03, fy - 2, w * .05, 2); c.fillRect(mx - w * .04, fy + h * .1, w * .08, 1.5)
+        c.fillStyle = grey(20); c.fillRect(mx - w * .3, y + h * .62, 3, h * .4); c.beginPath(); c.ellipse(mx - w * .29, y + h * .6, 5, 7, .3, 0, 7); c.fill()
+      } else {
+        // The sea wall in a gale: a dark wall, white water thrown over it, a bent lamp post.
+        c.fillStyle = grey(70); c.fillRect(x, y + h * .58, w, h * .42)
+        c.fillStyle = grey(44); c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y + h * .66); c.lineTo(x + w * .62, y + h * .74); c.lineTo(x + w * .62, y + h); c.fill()
+        for (let k = 0; k < 16; k++) b.blot('240,238,230', x + w * (.4 + b.r() * .6), y + h * (.2 + b.r() * .5), w * (.05 + b.r() * .12), h * (.06 + b.r() * .16), .55)
+        for (let k = 0; k < 60; k++) { c.fillStyle = grey(240, .7); c.fillRect(x + w * (.3 + b.r() * .7), y + h * (.1 + b.r() * .6), 1.5, 1.5) }
+        c.strokeStyle = grey(24); c.lineWidth = 2; c.beginPath(); c.moveTo(x + w * .2, y + h * .7); c.quadraticCurveTo(x + w * .2, y + h * .2, x + w * .32, y + h * .16); c.stroke()
+      }
+      // The screen: rows of dots, staggered, and the ink's grain over all.
+      for (let gy = y; gy < y + h; gy += 2) { c.fillStyle = 'rgba(232,228,214,.34)'; for (let gx = x + (gy % 4 ? 1 : 0); gx < x + w; gx += 2) c.fillRect(gx, gy, 1, 1) }
+      b.flecks('rgba(20,20,20,.22)', w * h / 20, x, y, w, h, 1, 1)
+      c.restore()
       c.strokeStyle = '#2a2824'; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, w - 1, h - 1)
     }
     papers.forEach(([name, ink, headline, standing], i) => {
@@ -109,81 +138,6 @@ export function printed() {
     // The cut edges of a pile: fine level lines, a few copies standing proud.
     b.fill('#d6d0be', 960, 0, 64, 456)
     for (let y = 0; y < 456; y += 2) b.fill('rgba(70,64,52,' + (.12 + b.r() * .3) + ')', 960, y, 64, 1)
-    const cover = (i: number, sheet?: HTMLImageElement) => {
-      const [title, ground, ink, subject] = magazines[i], shot = sheet ? PORTRAIT[i] : undefined
-      const x = (i % 8) * MAG_W, y = 456 + Math.floor(i / 8) * MAG_H, mx = x + MAG_W / 2
-      c.save(); c.beginPath(); c.rect(x, y, MAG_W, MAG_H); c.clip()
-      b.fill(ground, x, y, MAG_W, MAG_H)
-      // A studio backdrop: lighter behind the head, darker toward the foot and the corners.
-      b.blot('255,255,255', mx + 8, y + 86, 84, 78, .34)
-      const foot = c.createLinearGradient(0, y + 90, 0, y + MAG_H)
-      foot.addColorStop(0, 'rgba(20,14,10,0)'); foot.addColorStop(1, 'rgba(20,14,10,.34)')
-      c.fillStyle = foot; c.fillRect(x, y + 90, MAG_W, MAG_H - 90)
-      const dark = '#1d1b17'
-      if (sheet && shot !== undefined) c.drawImage(sheet, (shot % 5) * MAG_W, Math.floor(shot / 5) * MAG_H, MAG_W, MAG_H, x, y, MAG_W, MAG_H)
-      else if (subject === 'face' || subject === 'child') {
-        // A cover portrait in the manner of a tinted studio photograph: shoulders, neck, hair, a lit and a shaded
-        // cheek, eyes, brows, nose and mouth. Each cover varies the hair, the dress and the turn of the head.
-        const kid = subject === 'child', turn = (i % 3 - 1) * 3, fy = y + (kid ? 100 : 96), fw = kid ? 20 : 19, fh = kid ? 22 : 25
-        const dress = ['#f3eedd', '#2c6fa8', '#b3221a', '#e9c04a', '#3a8a6a', '#d9578a'][i % 6]
-        c.fillStyle = dress; c.beginPath(); c.ellipse(mx, y + 176, 50, 38, 0, 0, 7); c.fill()
-        b.blot('0,0,0', mx + 26, y + 168, 30, 30, .3)
-        c.fillStyle = '#d7a583'; c.fillRect(mx - 8, fy + fh - 8, 16, 24)
-        b.blot('90,50,30', mx + 3, fy + fh + 4, 12, 8, .5)
-        // Hair behind the face: a bob, a perm of small curls, or cropped short.
-        c.fillStyle = dark
-        if (i % 3 === 0) { c.beginPath(); c.ellipse(mx, fy - 2, fw + 9, fh + 10, 0, 0, 7); c.fill(); c.fillRect(mx - fw - 9, fy, fw * 2 + 18, fh + 6) }
-        else if (i % 3 === 1) for (let k = 0; k < 26; k++) { const a = Math.PI + k / 25 * Math.PI * 1.9 - .45 * Math.PI; c.beginPath(); c.arc(mx + Math.cos(a) * (fw + 5), fy - 3 + Math.sin(a) * (fh + 5), 8, 0, 7); c.fill() }
-        else { c.beginPath(); c.ellipse(mx, fy - 5, fw + 4, fh + 2, 0, 0, 7); c.fill() }
-        const face = c.createRadialGradient(mx - 6 + turn, fy - 6, 3, mx + turn, fy, fh + 6)
-        face.addColorStop(0, '#f2cfae'); face.addColorStop(.6, '#e0b08c'); face.addColorStop(1, '#a9775a')
-        c.fillStyle = face; c.beginPath(); c.ellipse(mx + turn * .3, fy, fw, fh, 0, 0, 7); c.fill()
-        // Fringe, with a catch of light on the crown.
-        c.fillStyle = dark; c.beginPath(); c.ellipse(mx + turn * .3 - 3, fy - fh + 6, fw + 1, 11, -.15, Math.PI, 0); c.fill()
-        c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 2; c.beginPath(); c.arc(mx - 4, fy - fh + 2, fw - 4, 3.6, 4.6); c.stroke()
-        for (const s of [-1, 1]) {
-          const ex = mx + turn + s * 8, ey = fy - 2
-          c.fillStyle = '#f4efe6'; c.beginPath(); c.ellipse(ex, ey, 4.2, 2.4, 0, 0, 7); c.fill()
-          c.fillStyle = '#2a1a12'; c.beginPath(); c.arc(ex + turn * .15, ey, 2.1, 0, 7); c.fill()
-          c.strokeStyle = dark; c.lineWidth = 1.4; c.beginPath(); c.moveTo(ex - 5, ey - 6); c.quadraticCurveTo(ex, ey - 8.5, ex + 5, ey - 6); c.stroke()
-          b.blot('214,110,96', mx + turn + s * 11, fy + 8, 7, 5, .3)
-        }
-        c.strokeStyle = 'rgba(120,70,50,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(mx + turn, fy); c.lineTo(mx + turn + 2, fy + 8); c.lineTo(mx + turn - 1, fy + 9); c.stroke()
-        c.fillStyle = kid ? '#b5554a' : '#b3221a'; c.beginPath(); c.ellipse(mx + turn, fy + 15, kid ? 5 : 6, 2.4, 0, 0, 7); c.fill()
-        c.strokeStyle = '#f4efe6'; c.lineWidth = 1; c.beginPath(); c.moveTo(mx + turn - 4, fy + 15); c.lineTo(mx + turn + 4, fy + 15); c.stroke()
-      } else if (subject === 'fighter') {
-        c.fillStyle = ink; c.beginPath(); c.arc(mx + 22, y + 70, 30, 0, 7); c.fill()
-        c.strokeStyle = dark; c.lineWidth = 9; c.lineCap = 'round'
-        c.beginPath(); c.moveTo(mx - 6, y + 96); c.lineTo(mx - 2, y + 130); c.lineTo(mx - 26, y + 160); c.moveTo(mx - 2, y + 130); c.lineTo(mx + 28, y + 150)
-        c.moveTo(mx - 4, y + 104); c.lineTo(mx + 34, y + 92); c.moveTo(mx - 4, y + 104); c.lineTo(mx - 34, y + 116); c.stroke()
-        c.fillStyle = dark; c.beginPath(); c.arc(mx - 8, y + 84, 10, 0, 7); c.fill()
-      } else if (subject === 'car') {
-        b.fill('#d8d4c4', x + 14, y + 112, 100, 20); b.fill('#d8d4c4', x + 36, y + 94, 52, 20); b.fill('#6f8794', x + 42, y + 98, 40, 14)
-        c.fillStyle = dark; for (const wx of [x + 36, x + 92]) { c.beginPath(); c.arc(wx, y + 134, 10, 0, 7); c.fill() }
-      } else if (subject === 'horse') {
-        c.fillStyle = '#5a3a22'; c.beginPath(); c.ellipse(mx, y + 108, 36, 17, -.1, 0, 7); c.fill(); c.beginPath(); c.ellipse(mx + 38, y + 86, 9, 19, .7, 0, 7); c.fill()
-        c.strokeStyle = '#5a3a22'; c.lineWidth = 5; for (const lx of [-26, -12, 16, 28]) { c.beginPath(); c.moveTo(mx + lx, y + 118); c.lineTo(mx + lx - 5, y + 148); c.stroke() }
-        b.fill(ink, mx - 10, y + 84, 14, 12)
-      } else {
-        b.fill('#3a3632', x + 26, y + 80, 76, 60); b.fill('#9fb0b4', x + 34, y + 88, 46, 38); b.fill('#c9c2a8', x + 86, y + 92, 10, 6); b.fill('#c9c2a8', x + 86, y + 106, 10, 6)
-      }
-      // Title across the head, lines of contents down the side, the issue and the price at the foot.
-      b.fill('rgba(0,0,0,.18)', x, y, MAG_W, 46)
-      text(title, mx, y + 25, title.length > 3 ? 27 : 36, ink, BRUSH, 118)
-      for (let k = 0; k < 3; k++) b.fill(ink, x + 8, y + 62 + k * 9, 22 + b.r() * 14, 3)
-      text('\u7b2c' + (112 + i * 7) + '\u671f', x + 30, y + 162, 11, ink, BRUSH); text('$' + (3 + i % 4), x + 108, y + 160, 15, ink, GROTESQUE)
-      // The coarse screen of cheap colour printing.
-      for (let gy = y + 48; gy < y + MAG_H; gy += 3) for (let gx = x + (gy % 2); gx < x + MAG_W; gx += 3) if (b.r() < .5) b.fill('rgba(40,30,24,.1)', gx, gy, 1, 1)
-      // Cover lines down one side in two inks, and a starred price.
-      for (let k = 0; k < 4; k++) { b.fill(k % 2 ? '#fdf5dc' : ink, x + 6, y + 120 + k * 8, 26 + b.r() * 20, 4) }
-      c.fillStyle = '#f0d43c'; c.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, rad = k % 2 ? 9 : 14; c.lineTo(x + 108 + Math.cos(a) * rad, y + 66 + Math.sin(a) * rad) } c.fill()
-      text('\u65b0', x + 108, y + 67, 13, '#b3221a')
-      // Covers hung in the sun fade and curl.
-      b.fill('rgba(236,230,210,' + (.1 + b.r() * .22) + ')', x, y, MAG_W, MAG_H)
-      c.restore()
-    }
-    magazines.forEach((_, i) => cover(i))
-    photographed = sheet => { c.textBaseline = 'middle'; c.textAlign = 'center'; for (const i of Object.keys(PORTRAIT)) cover(+i, sheet) }
     packs.forEach(([brand, ground, band], i) => {
       const x = i * 64
       b.fill(ground, x + 1, 800, 62, 100); b.fill(band, x + 1, 800, 62, 16); b.fill(band, x + 1, 872, 62, 8)
@@ -206,9 +160,15 @@ export function printed() {
     b.fill('#e9c04a', 640, 900, 128, 124); c.fillStyle = '#b3221a'; c.beginPath(); c.arc(704, 950, 34, 0, 7); c.fill(); text('\u706b', 704, 952, 40, '#e9c04a'); text('\u5b89\u5168\u706b\u67f4', 704, 1004, 18, '#1d1712')
     b.fill('#dcd7c6', 768, 900, 256, 124); type(776, 908, 240, 108)
     b.fill('rgba(220,214,196,.55)', 768, 900, 256, 124)
-  }, true)
-  const sheet = new Image()
-  sheet.onload = () => { photographed(sheet); map.needsUpdate = true }
-  sheet.src = portraits
+  })
   return new T.MeshStandardMaterial({ map, roughness: .9 })
+}
+
+// The magazine covers: coated paper, so smoother than newsprint and with a dull shine. Both faces are drawn, as a
+// hung magazine shows its back cover to the road.
+export function covers() {
+  const map = new T.TextureLoader().load(coverSheet)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  return new T.MeshStandardMaterial({ map, roughness: .48, name: 'news-stand-covers' })
 }

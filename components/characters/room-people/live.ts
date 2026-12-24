@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../people'
 import { player, type Clip, type Plan } from '../people/clip'
-import { describe } from '../../../engine/entities'
+import { describe, onlyBody } from '../../../engine/entities'
 
 // Runs tick, at most once a frame, whenever any skin under g is about to be drawn.
 export function onDraw(g: T.Object3D, tick: (time: number, dt: number) => void) {
@@ -36,8 +36,7 @@ export function living(who: PersonName, clothes: Clothes, clip: Clip, y = 0, pla
   model.position.y = y
   model.rotation.y = Math.PI
   g.add(model)
-  delete model.userData.entity
-  delete model.userData.live
+  onlyBody(model)
   describe(g, 'person', who)
   const motion = player(self, clip, plan)
   const faces: T.Mesh[] = []

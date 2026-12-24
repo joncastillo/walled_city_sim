@@ -6,7 +6,7 @@ import { collector, gloss, matte, metal, type Parts } from './double-decker-bus-
 import { glazing } from './double-decker-bus-paint'
 import { FOLD_D, FOLD_W, glassCase, line, pile, single, weight, type Skins } from './news-stand-goods'
 import { litter } from './news-stand-litter'
-import { cells, printed } from './news-stand-print'
+import { cells, covers, printed } from './news-stand-print'
 import { rough, sheet, timber, umbrella } from './news-stand-timber'
 
 // A pavement newspaper stand at the kerb, open toward the building line (+z): 1.8 m wide and 0.8 m deep.
@@ -29,9 +29,14 @@ function rack(k: Parts, sk: Skins) {
   timber(k, sk.rough, [-.88, .36, BACK - .03], [-.22, .93, BACK - .03], .04, .02, sheet.deal)
   k.box(sk.rough, .35, .64, BACK - .012, 1.06, .6, .008, { cell: sheet.carton, color: '#b9a888' })
   k.card(sk.print, .3, .145, { at: [.38, .78, BACK - .006], cell: cells.bill, turn: [0, 0, .04] })
+  // The board's road side: the same handbill pasted twice, one over the torn corner of the other, and a price card.
+  k.card(sk.print, .34, .165, { at: [.14, .74, BACK - .0175], cell: cells.bill, turn: [0, Math.PI, -.05] })
+  k.card(sk.print, .34, .165, { at: [.42, .62, BACK - .019], cell: cells.bill, turn: [0, Math.PI, .07] })
+  k.card(sk.print, .26, .1, { at: [.62, .84, BACK - .0205], cell: cells.price, turn: [0, Math.PI, -.02] })
   // Three strings: magazines on the upper two, folded newspapers on the lowest.
   line(k, sk, -.87, .87, 1.745, BACK + .03, 0, 1)
-  line(k, sk, -.87, .87, 1.43, BACK + .035, 0, 2)
+  // (Seed 6 carries the second string on from where the first stopped, so no title hangs twice.)
+  line(k, sk, -.87, .87, 1.43, BACK + .035, 0, 6)
   line(k, sk, -.87, -.22, 1.1, BACK + .04, 1, 3)
   for (const x of [-.9, -.2, .9]) for (const y of [1.745, 1.43, 1.1]) k.rod(metal(), [x, y, BACK + .014], [x, y + .012, BACK + .045], .003, { color: '#6a5a44', sides: 4 })
   // The racing sheet's card, pegged to the middle rail.
@@ -137,7 +142,7 @@ function seller(stand: T.Group, x: number, z: number) {
 }
 
 export function build(): T.Object3D {
-  const k = collector(), skins: Skins = { print: printed(), rough: rough(), glass: glazing() }
+  const k = collector(), skins: Skins = { print: printed(), covers: covers(), rough: rough(), glass: glazing() }
   rack(k, skins)
   table(k, skins)
   papers(k, skins)

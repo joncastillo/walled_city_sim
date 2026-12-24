@@ -1,6 +1,9 @@
 import type { Object3D } from 'three'
-import { docOf } from './tag'
+import { docOf } from './tag.ts'
 
+// What stands in a scene, by name: people, animals, objects and scenes. A builder calls 'describe' on what it
+// makes. 'entities' then lists them for tools and for the running game, with the reference photographs each was
+// made from. A mesh merged from many parts keeps a short record of each part, unless 'forgetParts' was called.
 export type EntityKind = 'person' | 'animal' | 'object' | 'scene'
 type Filter = EntityKind | 'character'
 type Metadata = { kind: EntityKind, name: string, references?: string[] }
@@ -14,6 +17,13 @@ export function describe(node: Object3D, kind: EntityKind, name: string, referen
   if (kind === 'person') people.add(node)
   node.userData.entity = { kind, name, references } satisfies Metadata
   if (kind === 'person' || kind === 'animal') node.userData.live = true
+}
+
+// A figure built from another one is described itself, and the body inside it is then no person of its own.
+export function onlyBody(node: Object3D) {
+  people.delete(node)
+  delete node.userData.entity
+  delete node.userData.live
 }
 
 export function identity(node: Object3D): Part {

@@ -44,9 +44,10 @@ function pole(b: Bins, m: T.Material) {
   b.lathe(m, [[POLE, 1.95], [POLE, 2.8]], SIG.grey, '#f6f6f2', [0, 0, 0], 18)
   b.lathe(m, [[POLE, 2.8], [POLE, 3.62], [.05, 3.66], [.03, 3.685], [0, 3.69]], SIG.grey, '#ffffff', [0, 0, 0], 18)
   // Rust where the base meets the footing: a low ragged collar over the paint.
-  b.lathe(m, [[.0792, .012], [.0792, .05], [.0786, .075]], SIG.rust, '#8f8478', [0, 0, 0], 18)
-  // Access door on the pavement side, with its two triangular-headed bolts.
-  b.box(m, [0, .58, .079], [.085, .34, .008], SIG.grey, '#e2e4e0')
+  b.shape(m, skirt(48, i => [Math.cos(i / 48 * Math.PI * 2) * .0792, Math.sin(i / 48 * Math.PI * 2) * .0792], .012, .012, .07, b.rnd), SIG.rust, '#8f8478')
+  // Access door on the pavement side, rolled to the base's curve and standing 3 mm proud, with its two
+  // triangular-headed bolts.
+  b.shape(m, new T.CylinderGeometry(.081, .081, .34, 8, 1, true, -.55, 1.1), SIG.grey, '#e2e4e0', [0, .58, 0])
   for (const y of [.45, .71]) b.shape(m, new T.CylinderGeometry(.008, .008, .006, 3).rotateX(Math.PI / 2), SIG.zinc, '#6a6c68', [0, y, .084])
   // Number plate, a torn bill and a band clamp or two on the shaft.
   b.plate(m, SIG.plate, [0, 1.62, POLE + .004], [.09, .045, .003], '#ffffff', [0, Math.PI, 0])
@@ -57,6 +58,27 @@ function pole(b: Bins, m: T.Material) {
   for (const y of [1.9, 3.5]) b.lathe(m, [[POLE + .003, y], [POLE + .005, y + .003], [POLE + .005, y + .022], [POLE + .003, y + .025]], SIG.zinc, '#ffffff', [0, 0, 0], 18)
 }
 
+// Rust creeping up from a foot: a band round an outline (points given anticlockwise seen from above) whose top
+// edge is ragged, low in most places and climbing here and there, so it does not end on a ruled line.
+function skirt(count: number, at: (i: number) => [number, number], y0: number, low: number, high: number, rnd: () => number, closed = true) {
+  const points: number[] = [], index: number[] = [], last = closed ? count : count - 1
+  let lift = rnd()
+  for (let i = 0; i <= last; i++) {
+    const [x, z] = at(i % count)
+    // The height wanders rather than jumps, and the band closes on the height it began with.
+    lift = T.MathUtils.clamp(lift + (rnd() - .5) * .55, 0, 1)
+    const top = closed && i === last ? points[4] : y0 + low + (high - low) * lift ** 2
+    points.push(x, y0, z, x, top, z)
+    if (i) { const a = (i - 1) * 2; index.push(a, a + 1, a + 2, a + 2, a + 1, a + 3) }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(points.length / 3 * 2, 2))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  return geo
+}
+
 // A point of a head given in the head's own frame (it looks along -z) moved to where the head is mounted.
 function mount(at: V3, yaw: number) {
   const cos = Math.cos(yaw), sin = Math.sin(yaw)
@@ -65,21 +87,24 @@ function mount(at: V3, yaw: number) {
 
 // A hood of sheet alloy over one lens: long at the top and cut back to nothing under the lens. It is a shell with
 // an outer and an inner skin 4 mm apart, joined round the front lip and at the two cut ends, so the edge has body.
-function hood(radius: number, length: number, sides = 22) {
-  const spread = Math.PI * .8, thick = .004, inner = (radius - thick) / radius
+// The inside of a burning lamp's hood takes its own swatch (glow), which the light map lets shine a little.
+function hood(radius: number, length: number, glow: Rect | null = null, sides = 22) {
+  const spread = Math.PI * .8, thick = .004, inner = (radius - thick) / radius, lining = glow ?? SIG.black
   const points: number[] = [], uvs: number[] = [], index: number[] = []
   for (let i = 0; i <= sides; i++) {
     const a = -spread + i / sides * spread * 2, reach = length * (.22 + .78 * Math.max(0, Math.cos(a * .62)) ** 1.3)
     const x = Math.sin(a) * radius, y = Math.cos(a) * radius, u = i / sides, far = .1 + reach * 2
-    // Four points a station: outer root, outer lip, inner lip, inner root.
-    points.push(x, y, 0, x * 1.04, y * 1.04 - .004, -reach, x * 1.04 * inner, y * 1.04 * inner - .004, -reach, x * inner, y * inner, 0)
-    uvs.push(...rectUV(SIG.black, u, .1), ...rectUV(SIG.black, u, far), ...rectUV(SIG.black, u, far + .02), ...rectUV(SIG.black, u, .1))
-    if (i) for (let k = 0; k < 3; k++) { const p = (i - 1) * 4 + k, q = i * 4 + k; index.push(p, p + 1, q, q, p + 1, q + 1) }
+    const lip: V3 = [x * 1.04 * inner, y * 1.04 * inner - .004, -reach]
+    // Five points a station: outer root, outer lip, inner lip (twice: once for the lip, once for the lining), inner root.
+    points.push(x, y, 0, x * 1.04, y * 1.04 - .004, -reach, ...lip, ...lip, x * inner, y * inner, 0)
+    uvs.push(...rectUV(SIG.black, u, .1), ...rectUV(SIG.black, u, far), ...rectUV(SIG.black, u, far + .02))
+    uvs.push(...rectUV(lining, .04 + u * .92, .04 + reach / length * .92), ...rectUV(lining, .04 + u * .92, .04))
+    if (i) for (const k of [0, 1, 3]) { const p = (i - 1) * 5 + k, q = i * 5 + k; index.push(p, p + 1, q, q, p + 1, q + 1) }
   }
   // The two cut ends, each closed with its own flat strip.
   for (const i of [0, sides]) {
     const base = points.length / 3
-    for (let k = 0; k < 4; k++) { points.push(points[(i * 4 + k) * 3], points[(i * 4 + k) * 3 + 1], points[(i * 4 + k) * 3 + 2]); uvs.push(uvs[(i * 4 + k) * 2], uvs[(i * 4 + k) * 2 + 1]) }
+    for (const k of [0, 1, 2, 4]) { points.push(points[(i * 5 + k) * 3], points[(i * 5 + k) * 3 + 1], points[(i * 5 + k) * 3 + 2]); uvs.push(uvs[i * 10], uvs[i * 10 + 1]) }
     index.push(base, base + 1, base + 2, base, base + 2, base + 3)
   }
   const geo = new T.BufferGeometry()
@@ -88,6 +113,11 @@ function hood(radius: number, length: number, sides = 22) {
   geo.setIndex(index)
   geo.computeVertexNormals()
   return geo
+}
+
+// A cable gland screwed into the pole: a hexagon nut, a neck and the sleeve the lead leaves by. It points along +x.
+function gland(b: Bins, m: T.Material, at: V3) {
+  b.lathe(m, [[.017, 0], [.017, .01], [.012, .012], [.012, .026], [.0095, .032]], SIG.zinc, '#77797a', at, 6, [0, 0, -Math.PI / 2])
 }
 
 // A lens as a shallow dome, its picture laid on flat from the front.
@@ -128,7 +158,7 @@ function vehicleHead(b: Bins, m: T.Material) {
     // Lens in its rubber ring, and the hood.
     b.shape(m, new T.TorusGeometry(.107, .011, 6, 24), SIG.black, '#8a8a84', at(0, y, -.018), turn)
     b.shape(m, dome(lenses[i], .102), null, '#ffffff', at(0, y, -.019), turn)
-    b.shape(m, hood(.122, .27), null, '#ffffff', at(0, y, -.014), turn)
+    b.shape(m, hood(.122, .27, i === 2 ? SIG.glowRed : null), null, '#ffffff', at(0, y, -.014), turn)
   }
   // Backing board with rounded corners, yellow to the traffic and bare zinc behind, the head passing through it.
   const wide = .72, high = 1.3, mid = size * 1.5
@@ -141,7 +171,8 @@ function vehicleHead(b: Bins, m: T.Material) {
     b.lathe(m, [[POLE + .004, -.03], [POLE + .012, -.026], [POLE + .012, .026], [POLE + .004, .03]], SIG.black, '#c9c9c2', [0, HEAD.y + y, 0], 18)
     b.shape(m, new T.CylinderGeometry(.034, .034, .03, 12), SIG.black, '#bdbdb6', at(0, y + (y < 0 ? .04 : -.04), HEAD.deep / 2), turn)
   }
-  // The lead from the pole up into the bottom of the head.
+  // The lead from a gland in the pole up into the bottom of the head.
+  gland(b, m, [POLE - .003, HEAD.y - .3, 0])
   b.tube(m, [at(0, -.3, HEAD.deep + HEAD.out), at(0, -.2, HEAD.deep + HEAD.out - .05), at(.02, -.12, HEAD.deep * .7), at(0, -.01, HEAD.deep / 2)], .009, SIG.black, '#4a4a46', 6)
 }
 
@@ -167,6 +198,7 @@ function pedestrianHead(b: Bins, m: T.Material) {
     for (const dy of [-.08, .08]) b.box(m, at(size / 2 - .004, y + dy, .012), [.012, .04, .02], SIG.black, '#d0d0c8', turn)
   }
   // Its lead comes out of the pole through a gland and loops up into the lower lamp.
+  gland(b, m, [POLE - .003, WALK.y - .22, -.01])
   b.tube(m, [[POLE, WALK.y - .22, -.01], [POLE + .03, WALK.y - .24, -.05], [.03, WALK.y - .12, -POLE - .09], at(0, .01, WALK.deep / 2)], .008, SIG.black, '#4a4a46', 6)
   for (const y of [.05, size * 2 - .05]) {
     b.box(m, at(0, y, WALK.deep + .03), [.06, .045, .1], SIG.black, '#d8d8d0', turn)
@@ -186,21 +218,55 @@ function pushButton(b: Bins, m: T.Material) {
 }
 
 // The controller cabinet on the city pavement behind the pole: a grey steel cupboard on a concrete plinth, its door
-// to the pavement (+z) with a row of louvres, a lock and a lifting eye on top. Its place and pattern are invented.
+// to the pavement (+z) with a pressed louvre, a swing handle with a padlock and a lifting eye on top. Its place and
+// pattern are invented.
 function cabinet(b: Bins, m: T.Material) {
-  const x = -.85, z = .5, w = .62, h = 1.12, d = .38, foot = .1
-  b.box(m, [x, foot / 2, z], [w + .1, foot, d + .1], SIG.concrete, '#ffffff')
-  b.box(m, [x, foot + h / 2, z], [w, h, d], SIG.grey, '#e6e7e2')
-  // A shallow pitched cap that overhangs all round, and rust where its drip lands.
-  b.box(m, [x, foot + h + .012, z], [w + .05, .024, d + .05], SIG.grey, '#d2d4ce', [.03, 0, 0])
-  b.box(m, [x, foot + .03, z], [w + .004, .06, d + .004], SIG.rust, '#9a8f84')
-  // The door stands a few millimetres proud, with two hinges, a lock barrel and six louvre slats near the top.
-  const face = z + d / 2
-  b.box(m, [x, foot + h / 2, face + .003], [w - .05, h - .07, .006], SIG.grey, '#f2f3ee')
-  for (const y of [.28, .9]) b.box(m, [x - w / 2 + .03, foot + y, face + .01], [.022, .09, .014], SIG.zinc, '#a2a49f')
-  b.shape(m, new T.CylinderGeometry(.016, .016, .012, 12).rotateX(Math.PI / 2), SIG.zinc, '#c4c6c2', [x + w / 2 - .07, foot + .6, face + .011])
-  for (let i = 0; i < 6; i++) b.box(m, [x, foot + h - .16 - i * .028, face + .009], [w - .2, .016, .012], SIG.grey, '#c9cbc5', [.5, 0, 0])
-  b.plate(m, SIG.plate, [x + .12, foot + .62, face + .0075], [.11, .05, .003], '#ffffff', [0, Math.PI, 0])
-  b.card(m, SIG.bill, [x - .12, foot + .5, face + .0068], .11, .16, '#e9e5d8', [0, Math.PI, .06])
-  b.shape(m, new T.TorusGeometry(.018, .005, 6, 12), SIG.zinc, '#8f918d', [x, foot + h + .04, z])
+  const x = -.85, z = .5, w = .62, h = 1.12, d = .38, foot = .1, face = z + d / 2
+  // Plinth, cast a little out of square.
+  b.shape(m, new RoundedBoxGeometry(w + .12, foot, d + .12, 2, .012), SIG.concrete, '#ffffff', [x, foot / 2, z], [0, .02, 0])
+  // The case: folded sheet with soft corners, and rust along its foot where water stands on the plinth.
+  b.shape(m, new RoundedBoxGeometry(w, h, d, 2, .012), SIG.caseGrey, '#e6e7e2', [x, foot + h / 2, z])
+  {
+    // The ragged rust runs round the four sides a millimetre and a half outside the paint.
+    const hw = w / 2 + .0015, hd = d / 2 + .0015, steps = 22, corners: [number, number][] = [[-hw, hd], [hw, hd], [hw, -hd], [-hw, -hd]]
+    const round = (i: number): [number, number] => { const side = Math.floor(i / steps) % 4, t = i % steps / steps, a = corners[side], c = corners[(side + 1) % 4]; return [x + a[0] + (c[0] - a[0]) * t, z + a[1] + (c[1] - a[1]) * t] }
+    b.shape(m, skirt(steps * 4, round, foot, .012, .085, b.rnd), SIG.rust, '#9a8f84')
+  }
+  // A shallow cap pitched to the back, overhanging all round, with a turned-down drip edge on each side.
+  const top = foot + h, over = .03, pitch = .035
+  b.box(m, [x, top + .016, z], [w + over * 2, .004, d + over * 2], SIG.caseGrey, '#d2d4ce', [-pitch, 0, 0])
+  for (const s of [-1, 1]) {
+    b.box(m, [x + s * (w / 2 + over), top + .004, z], [.004, .028, d + over * 2], SIG.grey, '#c4c6c0', [-pitch, 0, 0])
+    b.box(m, [x, top + .004 + s * (d / 2 + over) * pitch, z + s * (d / 2 + over)], [w + over * 2, .028, .004], SIG.grey, '#c4c6c0')
+  }
+  b.box(m, [x, top + .006, z], [w - .02, .014, d - .02], SIG.grey, '#9a9c98')
+  b.shape(m, new T.TorusGeometry(.018, .005, 6, 12), SIG.zinc, '#8f918d', [x, top + .034, z])
+  // The door: a dark shut line all round it, then the leaf standing 7 mm proud with eased edges.
+  const dw = w - .06, dh = h - .08, dy = foot + h / 2
+  b.box(m, [x, dy, face + .0006], [dw + .014, dh + .014, .0012], SIG.dark, '#3a3a38')
+  b.shape(m, new RoundedBoxGeometry(dw, dh, .007, 1, .003), SIG.caseGrey, '#f2f3ee', [x, dy, face + .0045])
+  const skin = face + .008
+  // Three hinge knuckles on the left edge, each with its pin head.
+  for (const y of [.2, .58, .96]) {
+    b.rod(m, [x - dw / 2 - .006, foot + y - .035, skin - .002], [x - dw / 2 - .006, foot + y + .035, skin - .002], .008, SIG.zinc, '#a2a49f', 8, true)
+    b.rod(m, [x - dw / 2 - .006, foot + y + .035, skin - .002], [x - dw / 2 - .006, foot + y + .04, skin - .002], .0095, SIG.zinc, '#7c7e7a', 8, true)
+  }
+  // The louvre: a pressed frame round a dark opening, six slats tipped to shed rain.
+  const lw = w - .2, ly = foot + h - .23, lh = .19
+  b.box(m, [x, ly, skin + .0004], [lw, lh, .0008], SIG.dark, '#ffffff')
+  for (const s of [-1, 1]) {
+    b.box(m, [x + s * (lw / 2 + .007), ly, skin + .005], [.014, lh + .028, .01], SIG.grey, '#dcdeda')
+    b.box(m, [x, ly + s * (lh / 2 + .007), skin + .005], [lw, .014, .01], SIG.grey, '#dcdeda')
+  }
+  for (let i = 0; i < 6; i++) b.box(m, [x, ly + lh / 2 - .02 - i * .03, skin + .007], [lw, .024, .0025], SIG.grey, i % 2 ? '#c9cbc5' : '#d2d4ce', [.75, 0, 0])
+  // Swing handle on the lock side: an escutcheon, the lever hanging down, a staple and a brass padlock through it.
+  const hx = x + dw / 2 - .06, hy = foot + .62
+  b.box(m, [hx, hy, skin + .002], [.036, .15, .004], SIG.zinc, '#8d8f8b')
+  b.shape(m, new T.CylinderGeometry(.014, .016, .02, 12).rotateX(Math.PI / 2), SIG.zinc, '#b8bab6', [hx, hy + .045, skin + .012])
+  b.shape(m, new RoundedBoxGeometry(.02, .115, .012, 1, .004), SIG.zinc, '#c4c6c2', [hx, hy, skin + .024], [0, 0, .03])
+  b.shape(m, new T.TorusGeometry(.011, .003, 5, 10, Math.PI).rotateY(Math.PI / 2), SIG.zinc, '#9a9c98', [hx, hy - .075, skin + .003], [Math.PI / 2, 0, 0])
+  b.shape(m, new T.TorusGeometry(.011, .0028, 5, 12), SIG.zinc, '#d0d2ce', [hx + .002, hy - .092, skin + .012], [.2, Math.PI / 2 - .3, 0])
+  b.shape(m, new RoundedBoxGeometry(.03, .026, .012, 1, .003), SIG.yellow, '#b89a58', [hx + .004, hy - .114, skin + .011], [.2, -.3, .05])
+  b.plate(m, SIG.plate, [x - .02, foot + .62, skin + .0015], [.11, .05, .003], '#ffffff', [0, Math.PI, 0])
+  b.card(m, SIG.bill, [x - .12, foot + .42, skin + .0008], .11, .16, '#e9e5d8', [0, Math.PI, .06])
 }
