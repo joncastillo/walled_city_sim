@@ -4,7 +4,7 @@
 // south from each room's north-west inside corner.
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
-import { enamelMug, flask } from '../../../../components/household/rest-corner'
+import { enamelMug, flask, hungSmock } from '../../../../components/household/rest-corner'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import { alcove } from './rooms/alcove'
@@ -191,6 +191,37 @@ function casing(g: T.Object3D, face: Face, finish: T.Material) {
   g.add(holder)
 }
 
+// The washrooms' soil pipe stands in the slot between them: cast iron with a collar at each joint, rust weeping
+// from the collars onto the render behind.
+function soilPipe(g: T.Object3D, from: number, to: number, north: number) {
+  const mid = (from + to) / 2
+  wallFace(g, { from: [to, north + .14], to: [from, north + .14], seed: 9911,
+    marks: [{ kind: 'seep', u: (to - from) / 2, h: .5, w: .3, t: 1 }, { kind: 'seep', u: (to - from) / 2, h: 1.7, w: .2, t: .9 }] }, scheme)
+  const iron = new T.MeshStandardMaterial({ map: rusted(), roughness: .62, metalness: .35 })
+  const pipe = (radius: number, y: number, high: number) => {
+    const mesh = new T.Mesh(new T.CylinderGeometry(radius, radius, high, 16), iron)
+    mesh.position.set(mid, y, north + .07)
+    g.add(mesh)
+  }
+  pipe(.033, 1.26, 2.52)
+  for (const y of [.09, .98, 1.87, 2.44]) {
+    pipe(.042, y, .075)
+    box(g, [mid, y - .06, north + .1], [to - from, .022, .06], iron)
+  }
+}
+function rusted() {
+  const r = random(9912)
+  return canvasMap(128, 512, c => {
+    c.fillStyle = '#3d3a35'
+    c.fillRect(0, 0, 128, 512)
+    for (let i = 0; i < 90; i++) blob(c, r() * 128, r() * 512, 4 + r() * 20, 8 + r() * 46, r() < .7 ? '#7a3e1c' : '#8c877a', .3)
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = hex(r() < .5 ? '#a85a24' : '#14110d', .2 + r() * .5)
+      c.fillRect(r() * 128, r() * 512, 1 + r() * 3, 1 + r() * 4)
+    }
+  })
+}
+
 // Door linings in old green gloss over timber: jambs and head across the wall's thickness, an architrave on the face.
 function frame(g: T.Object3D, from: number, to: number, face: number, back: number, finish: T.Material) {
   const out = Math.sign(face - back), mid = (face + back) / 2, thick = Math.abs(face - back) + .024
@@ -252,7 +283,7 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
     [[3.0, .95, .85], [4.5, .95, .85], [.65, 3.4, .75], [6.3, 3.6, .5]])
   // Soot gathers over the lamps and over the glue pots; the slab has leaked by the windows.
   slabCeiling(main, area, 9022, [], [[2.6, 1.1, .55], [5.2, 3.2, .55], [3.7, .8, 1.0]], leaks(9023, [[5.9, 1.0, .5], [1.2, 3.9, .7], [6.3, 4.4, .45]]))
-  const [north, east, , , west] = faces
+  const [north, east, southEast, southWest, west] = faces
   const [washWest, washEast] = faces.slice(-2)
   hung(main, doorPaper, north, stairAt(-2.2), 2.24, .66, .18, .006)
   hung(main, calendar, washWest, .6, 1.46, .27, .43, -.014)
@@ -266,7 +297,8 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
     const mid = (w.west + w.east) / 2
     frame(main, mid - toiletDoor / 2, mid + toiletDoor / 2, w.north, w.north + .05, gloss)
   }
-  casing(main, east, gloss)
+  for (const face of [east, southEast, southWest]) casing(main, face, gloss)
+  soilPipe(main, wash[0].east, wash[1].west, wash[0].north)
   // The workers' tea on the window sills.
   const stand = (thing: T.Object3D, x: number, y: number, z: number, yaw = 0) => {
     thing.position.set(x, y, z)
@@ -276,6 +308,9 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
   stand(flask(), wide - .06, .932, 3.95, -1.2)
   stand(enamelMug(), wide - .055, .932, 3.74, -2.1)
   stand(enamelMug(), wide - .05, .932, 2.76, -1)
+  // A work smock left on its nail beside the south-west window.
+  rod(main, [.42, 1.79, deep - .004], [.42, 1.8, deep - .045], .006, '#35302a', 8)
+  stand(hungSmock('#4f5a66', 17), .42, 1.77, deep - .02, Math.PI)
   parent.add(main)
 
   const back = new T.Group()
