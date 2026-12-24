@@ -59,6 +59,23 @@ test('a view lists what is switched on, once each, and then puts the tree back',
   assert.deepEqual(scene.children, [shown, hidden])
 })
 
+test('shadows are drawn from the whole tree, and the view from the list', () => {
+  const scene = new T.Scene(), group = new T.Group(), seen = solid(), walled = solid()
+  group.add(seen, walled)
+  scene.add(group)
+  scene.userData.leftOut = { marks: Uint8Array.of(0, 1), batches: [seen, walled] }
+  restScene(scene)
+  let shadowed
+  const renderer = { shadowMap: { enabled: true, render: (_lamps, world) => { shadowed = world.children } } }
+  scene.onBeforeRender(renderer)
+  assert.deepEqual(scene.children, [seen])
+  renderer.shadowMap.render([], scene)
+  assert.deepEqual(shadowed, [group])
+  assert.deepEqual(scene.children, [seen])
+  scene.onAfterRender(renderer)
+  assert.deepEqual(scene.children, [group])
+})
+
 test('objects marked as out of sight are left off the list', () => {
   const scene = new T.Scene(), seen = solid(), walled = solid()
   scene.add(seen, walled)
