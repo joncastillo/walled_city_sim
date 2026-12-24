@@ -63,6 +63,7 @@ import { paving } from '../../../../materials/wet'
 import { noodleShop } from '../../shops/noodle'
 import { crateDetail } from './crate-detail'
 import { litterScrap } from './litter-scrap'
+import { laneDrift } from './lane-drift'
 import { repairShift } from './plan'
 import { repairStall } from '../../shops/repair'
 import { westCrate } from './plan'
@@ -354,6 +355,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     }
   }
   for (const part of shell.children.slice(firstScrap)) tag(part, 'lane-litter')
+  laneDrift(shell, rest)
   await stage('junctions')
   shopShadows(scene, low)
   junctions(shell, scene, wall)
