@@ -1,13 +1,13 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
-import { finish, shade } from './surfaces'
+import { finish, labelPaper, labelShape, shade, SHADE, type Surface } from './finishes'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { bagShape } from '../hung-bags'
 
 // The back wall of a home as the section drawings (P60, P65) fill it: shelves of stacked things up under the ceiling,
 // pans, brushes, bags and clothes on nails below, then a lower shelf. Metres, origin on the floor at the wall, back
-// to -Z, nothing deeper than .24. Shared textured paints, merged by colour, so a batch takes a panel in a few draws.
+// to -Z, nothing deeper than .24. Shared textured finishes, merged by colour, so a batch takes a panel in a few draws.
 const cloth = ['#a44a3a', '#5b7f96', '#e3dccb', '#7d8a58', '#8d6b8c', '#c89a52', '#456288', '#b86a4c']
 // Glazed stoneware and lithographed tins.
 const glazes = ['#56704a', '#7a4a30', '#3f5a70', '#8c3b2c']
@@ -19,6 +19,10 @@ export function place(parts: Parts, colour: string, shape: T.BufferGeometry, [x,
   const ready = shape.index ? shape.toNonIndexed() : shape
   if (turn) ready.rotateZ(turn)
   ready.translate(x, y, z)
+  if (!parts.has(colour)) parts.set(colour, [])
+  parts.get(colour)!.push(ready)
+  // A label and a shade carry one picture across themselves.
+  if (colour === labelled || colour === SHADE) return
   // Texture coordinates in metres, so weave, grain and chips keep one size on every part.
   const at = ready.attributes.position, normal = ready.attributes.normal, uv = ready.attributes.uv
   for (let i = 0; i < at.count; i++) {
@@ -26,12 +30,21 @@ export function place(parts: Parts, colour: string, shape: T.BufferGeometry, [x,
     const u = nx > ny && nx > nz ? at.getZ(i) : at.getX(i), v = ny > nx && ny > nz ? at.getZ(i) : at.getY(i)
     uv.setXY(i, u / .32, v / .32)
   }
-  if (!parts.has(colour)) parts.set(colour, [])
-  parts.get(colour)!.push(ready)
 }
-export function group(parts: Parts) {
+// The colours that are not cloth, and what they are made of.
+const surfaces: Record<string, Surface> = { [cream]: 'enamel', [enamel]: 'enamel', [wood]: 'wood', [dark]: 'wood', [steel]: 'tin', [straw]: 'straw', [tin]: 'tin', '#8a6440': 'wood', '#a87d52': 'wood', '#5a4030': 'wood' }
+const labelled = 'label'
+// A colour with its surface named is not cloth whatever its hue: crocks, jars and painted tins.
+const glazed = (colour: string) => colour + '|enamel'
+// dust, 0 to 1, greys every colour as years of kitchen smoke would.
+export function group(parts: Parts, dust = 0) {
   const g = new T.Group()
-  for (const [colour, shapes] of parts) g.add(new T.Mesh(mergeGeometries(shapes), finish(colour)))
+  for (const [key, shapes] of parts) {
+    const [colour, surface] = key.split('|')
+    const material = colour === labelled ? labelPaper()
+      : finish(dust && colour !== SHADE ? '#' + new T.Color(colour).lerp(new T.Color('#8d8270'), dust).getHexString() : colour, surface as Surface || surfaces[colour] || 'cloth')
+    g.add(new T.Mesh(mergeGeometries(shapes), material))
+  }
   return g
 }
 export const block = (w: number, h: number, d: number) => new T.BoxGeometry(w, h, d)
@@ -49,8 +62,10 @@ export function shirtShape(lean: number) {
   return new T.ExtrudeGeometry(s, { depth: .02, bevelThickness: .009, bevelSize: .007, bevelSegments: 2 })
 }
 
-// shirt, when given, takes the place of the boxed shirt on its nail at (x, y).
-export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all', shirt?: (x: number, y: number) => void) {
+// shirt, when given, takes the place of the boxed shirt on its nail at (x, y). gap is a stretch of the ceiling
+// timber, from x to x, left clear where a beam comes down on the wall.
+export type CrowdOptions = { dust?: number, gap?: [number, number] }
+export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all', shirt?: (x: number, y: number) => void, { dust = 0, gap }: CrowdOptions = {}) {
   const parts: Parts = new Map(), r = random(seed)
   const any = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const colour = () => any(cloth)
@@ -66,13 +81,13 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
       at(c, soft(w - .012, .012, .012, .006), x + dx, y + .02 + i * .037, .196)
       at(dark, block(w - .03, .0022, .002), x + dx, y + .02 + i * .037, .1955) } },
     (x, y) => { for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) at(i % 2 ? enamel : cream, tube(.075, .03, 24, .045), x, y + .016 + i * .028, .11) },
-    (x, y) => { const c = any(glazes); at(c, tube(.055, .17, 18), x - .055, y + .085, .1); at(cream, tube(.0562, .07, 18), x - .055, y + .08, .1)
+    (x, y) => { const c = glazed(any(glazes)); at(c, tube(.055, .17, 18), x - .055, y + .085, .1); at(cream, tube(.0562, .07, 18), x - .055, y + .08, .1)
       for (const h of [.008, .165]) at(tin, new T.TorusGeometry(.055, .004, 6, 18).rotateX(Math.PI / 2), x - .055, y + h, .1)
-      at(tin, tube(.052, .012, 18), x - .055, y + .176, .1); at(any(glazes), turned(.05, .13), x + .065, y, .1) },
+      at(tin, tube(.052, .012, 18), x - .055, y + .176, .1); at(labelled, labelShape(0, .056, .05), x - .055, y + .08, .1572); at(glazed(any(glazes)), turned(.05, .13), x + .065, y, .1) },
     (x, y) => { const c = any(['#7c3f30', '#4d6470', '#8a7448']); at(c, soft(.22, .13, .17), x, y + .065, .11); for (const s of [-.06, .06]) at(cream, soft(.022, .134, .174, .008), x + s, y + .065, .11)
       at(c, soft(.228, .024, .178, .006), x, y + .122, .11); at(dark, block(.226, .004, .004), x, y + .108, .197)
       // A paper label, a metal pull and brass corners.
-      at(cream, block(.064, .038, .002), x, y + .055, .197); at(dark, block(.046, .004, .002), x, y + .062, .199); at(dark, block(.034, .004, .002), x, y + .048, .199)
+      at(labelled, labelShape(1 + Math.round(Math.abs(x) * 10) % 3, .09, .055), x, y + .055, .1975)
       at(tin, block(.04, .01, .012), x, y + .095, .2); for (const s of [-.104, .104]) at(tin, block(.014, .022, .006), x + s, y + .014, .195) },
     (x, y) => { at(enamel, turned(.088, .12), x, y, .11); at(dark, new T.TorusGeometry(.064, .004, 6, 20).rotateX(Math.PI / 2), x, y + .12, .11); at(enamel, ball(.12, .035, .12), x, y + .12, .11); at(dark, ball(.03, .026, .03), x, y + .145, .11)
       for (const s of [-1, 1]) at(dark, new T.TorusGeometry(.018, .005, 6, 10), x + s * .092, y + .08, .11) },
@@ -117,16 +132,22 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
 
   const left = -width / 2, right = width / 2
   // The ceiling line: a timber on brackets with rolled mats, flat boxes and pots pushed along it.
-  at(wood, soft(width, .03, .15, .005), 0, 2.405, .075)
-  at(wood, block(width, .055, .016), 0, 2.37, .008)
-  for (let x = left + .07; x < right; x += Math.max(.3, (width - .14) / Math.round((width - .14) / .42))) {
-    at(dark, block(.016, .11, .006), x, 2.325, .019); at(dark, block(.016, .006, .12), x, 2.387, .076)
-    at(dark, block(.012, .006, .125).rotateX(.72), x, 2.343, .064)
-    for (const y of [2.29, 2.36]) at(tin, ball(.008, .008, .006), x, y, .023)
+  const clear = (x: number, half: number) => !gap || x + half < gap[0] || x - half > gap[1]
+  for (const [x0, x1] of gap ? [[left, gap[0]], [gap[1], right]] : [[left, right]]) {
+    const long = x1 - x0, middle = (x0 + x1) / 2
+    if (long < .05) continue
+    at(wood, soft(long, .03, .15, .005), middle, 2.405, .075)
+    at(wood, block(long, .055, .016), middle, 2.37, .008)
+    for (let x = x0 + .07; x < x1; x += Math.max(.3, (long - .14) / Math.max(1, Math.round((long - .14) / .42)))) {
+      at(dark, block(.016, .11, .006), x, 2.325, .019); at(dark, block(.016, .006, .12), x, 2.387, .076)
+      at(dark, block(.012, .006, .125).rotateX(.72), x, 2.343, .064)
+      for (const y of [2.29, 2.36]) at(tin, ball(.008, .008, .006), x, y, .023)
+    }
+    shade(parts, place, middle, 2.3, long + .04, .17)
   }
-  shade(parts, place, 0, 2.3, width + .04, .17)
   for (let x = left + .14; x < right - .1; x += .27) {
     const k = r()
+    if (!clear(x, .11)) continue
     // A roll of matting, tied twice, its coil showing at both ends.
     if (k < .35) { const c = colour(); at(c, tube(.042, .2, 20), x, 2.463, .08, Math.PI / 2)
       for (const s of [-1, 1]) {
@@ -137,7 +158,7 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
     else if (k < .65) { const c = colour(), tall = .048 + r() * .02, turn = (r() - .5) * .06
       at(c, soft(.2, tall, .13, .006), x, 2.421 + tall / 2, .074, turn); at(c, soft(.208, .014, .138, .004), x, 2.418 + tall, .074, turn)
       at(straw, block(.007, tall + .012, .142), x + .045, 2.423 + tall / 2, .074, turn)
-      at(cream, block(.058, tall * .55, .002), x - .035, 2.418 + tall / 2, .1405, turn); at(dark, block(.04, .004, .002), x - .035, 2.418 + tall / 2, .1418, turn) }
+      at(labelled, labelShape(Math.round(k * 40) % 4, .058, tall * .6).rotateZ(turn), x - .035, 2.418 + tall / 2, .1412) }
     else if (k < .85) { at(enamel, tube(.052, .068, 20, .04), x, 2.454, .08); at('#2f4a72', new T.TorusGeometry(.052, .0035, 6, 24).rotateX(Math.PI / 2), x, 2.488, .08)
       at(enamel, ball(.092, .024, .092), x, 2.488, .08); at(dark, ball(.02, .018, .02), x, 2.502, .08)
       for (const s of [-1, 1]) at('#2f4a72', new T.TorusGeometry(.014, .0038, 6, 12), x + s * .054, 2.466, .08) }
@@ -148,7 +169,7 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
   // Over a bunk or a cabinet, use just the rows that fit above it.
   if (rows !== 'all') {
     if (rows === 'upper') shelf(left, right, 2.1)
-    return group(parts)
+    return group(parts, dust)
   }
   // Small things fill what is left between the nails: cups on hooks, cards, packets and tins on tiny ledges.
   for (let x = left + .31; x < right - .1; x += .3) for (const y of [1.73, 1.24, 1.03]) {
@@ -171,7 +192,7 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
     else { nail(x, 1.5); hangs[(turn * 3 + 1) % hangs.length](x, 1.5 - r() * .05) }
   }
   shelf(left + .04, right - .04, .82, .86)
-  return group(parts)
+  return group(parts, dust)
 }
 
 // A tall chest of five drawers with the television on it and its rabbit-ear aerial: the drawing's tower.
