@@ -48,7 +48,7 @@
             <summary class="cursor-pointer text-amber">Start the helper on a computer</summary>
             <ol class="mt-3 max-w-[74ch] list-decimal space-y-2 pl-5 text-sm text-muted">
               <li>You need Python (free from <a class="link" href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org</a>) and Claude Code or Codex, already signed in.</li>
-              <li>Download <a class="link" href="/contribute.py" download>the helper</a> and, on Windows, <a class="link" href="/kowloon-helper.bat" download>the starter</a>. Keep both in the same folder.</li>
+              <li>On Windows, download <a class="link" href="/kowloon-helper.bat" download>the starter</a>. It fetches the newest helper itself each time it starts. On a Mac or Linux, download <a class="link" href="/contribute.py" download>the helper</a>, and delete any older copy first.</li>
               <li>Press this button and copy the line it shows:
                 <span class="mt-2 flex flex-wrap items-center gap-2">
                   <button id="make-key" type="button" class="action">Connect this computer</button>
@@ -65,7 +65,7 @@
         <section class="mt-10">
           <h2 class="font-serif text-2xl">Tasks waiting</h2>
           <p id="queue-hint" class="text-sm"></p>
-          <div id="queue" class="mt-3 grid gap-3 md:grid-cols-2"></div>
+          <div id="queue" class="mt-3 grid gap-3"></div>
         </section>
 
         <section class="mt-10">
@@ -76,7 +76,8 @@
         <!-- The work board shows once the project publishes it: every object, a small picture of each try and its score. -->
         <section id="board" class="mt-10" hidden>
           <h2 class="font-serif text-2xl">Work board</h2>
-          <p class="text-sm">Every object the project's agents are making. Open one to see each try, from the picture before any change to the one that was kept, with its score. Click a picture to see it larger. If a try looks wrong to you, mark it.</p>
+          <p class="text-sm">This is the project's own work, not yours: our AI agents make every object in the game on the project's machines, and nothing here was made by your computer. Each row is one object, such as a kettle or a shop sign. Open a row to see every version the agents tried: how it looked before, each new version with the score our checker gave it, and the one that was kept. Click a picture to see it larger.</p>
+          <p class="text-sm">Does a version look wrong for the Walled City? Press "Mark as bad" under it. That puts it on a list the project owner reads, so it gets a second look. It changes nothing on your computer, and you can undo it.</p>
           <div id="board-tabs" class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Which objects to show"></div>
           <div id="board-list" class="mt-3 grid gap-2"></div>
           <button id="board-more" type="button" class="ghost mt-3" hidden>Show more</button>

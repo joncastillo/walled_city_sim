@@ -1,3 +1,4 @@
+import { signFixings } from '../../../../components/signs/fixings'
 import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
@@ -250,6 +251,8 @@ export function jambSign(narrow = false) {
   box(g, [boardAt[0], boardAt[1], .022], [.3, tall + .04, .044], '#8d897d')
   slab.position.set(boardAt[0], boardAt[1], .0455)
   g.add(slab)
+  signFixings(slab, { w: .264, h: 1.71, z: .001, frame: .018, tone: '#4a453a', seed: 79,
+    screws: [[-1, 1], [1, 1], [-1, .34], [1, .34], [-1, -.34], [1, -.34], [-1, -1], [1, -1]] })
   const top = new T.Group()
   top.position.set(narrow ? 0 : .12, 2.43, .1)
   g.add(top)
@@ -267,6 +270,13 @@ export function jambSign(narrow = false) {
   const panel = new T.Mesh(new T.PlaneGeometry(boxWide, .395), lit)
   panel.position.z = .0615
   top.add(panel)
+  signFixings(top, { w: .82, h: .395, z: .0618, frame: .022, tone: '#6a665a', seed: 81, glow: .1 })
+  // Two iron arms carry the box off the wall, each braced from below.
+  for (const x of [-.36, .36]) {
+    rod(top, [x, .14, -.11], [x, .14, -.055], .014, '#4a3a2c')
+    rod(top, [x, -.34, -.098], [x, -.22, .045], .009, '#4a3a2c')
+    box(top, [x, -.34, -.098], [.05, .08, .012], '#4a3a2c')
+  }
   if (narrow) lightboxCase(top, boxWide, .395, .062)
   else box(top, [0, -.23, .005], [.89, .03, .14], '#4e4a41')
   // Water hangs off the box in threads.

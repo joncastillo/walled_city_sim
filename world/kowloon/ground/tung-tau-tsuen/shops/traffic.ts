@@ -7,8 +7,9 @@ import { taxi } from '../../../../../components/vehicles/taxi'
 import { roadFilm } from '../../../../../components/vehicles/road-film'
 import { onRoof } from '../../kwong-ming/upper/ascent'
 import { gate as defaultGate } from '../approach/plan'
+import { road } from './plan'
 
-export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: number } = defaultGate, lanes = [-9.05, -6.57], always = false) {
+export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: number } = defaultGate, lanes = [road.lanes[2], road.lanes[1]], always = false) {
   const gate = origin
   const group = new T.Group()
   group.position.set(gate.x,0,gate.z)

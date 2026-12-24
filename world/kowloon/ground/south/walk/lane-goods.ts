@@ -1,3 +1,4 @@
+import { markMaterial } from '../../kwong-ming/object-wear'
 import { paintedMap } from '../../../../../materials/painted'
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
@@ -188,6 +189,12 @@ export function carrierBags() {
   const back = mesh(g, new T.PlaneGeometry(1.0, 1.45), shopFinish('pinkplaster', .92, 0, '#c9aaa2', 1.2), 0, 1.45, .062)
   back.castShadow = false
   said('shop-pink-wall')
+  // Soft shade each hung thing throws back on the pink plaster.
+  const onWall = (id: string, x: number, y: number, w: number, h: number) => {
+    const shade = mesh(g, new T.PlaneGeometry(w, h), markMaterial('wall'), x, y, .0712)
+    shade.userData.doc = id
+    shade.castShadow = shade.receiveShadow = false
+  }
   // Slotted-angle shelving: the dark recess, two shelves, the upright and the brace.
   box(g, [-.14, 1.5, .066], [.56, .7, .008], '#241d17')
   for (const [y, z] of [[1.86, .16], [1.27, .14]] as const) {
@@ -238,7 +245,7 @@ export function carrierBags() {
   bag(.2, 1.66, .31, .32, .5, plastic({ map: film, bumpMap: film, bumpScale: 3, color: '#9a5a6a', transparent: true, opacity: .84, roughness: .22 }), 5)
   oranges(g, .2, 1.183, .31)
   said('shop-bag-red')
-  bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9) }), 12)
+  bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9), bumpMap: mirroredMap('redfilm'), bumpScale: 4, roughness: .3 }), 12)
   scallions(g, -.115, 1.43, .35, 5)
   newsRoll(g, -.04, 1.42, .34)
   said('shop-bag-lee-man')
@@ -275,6 +282,7 @@ export function carrierBags() {
   box(g, [.33, 1.93, .122], [.13, .2, .012], '#26231e')
   for (let i = 0; i < 9; i++) box(g, [.33, 1.845 + i * .021, .132], [.13, .005, .006], '#8d856c')
   said('shop-old-fan-box')
+  onWall('shop-old-fan-box', 0.355, 1.91, 0.26, 0.38)
   return g
 }
 
