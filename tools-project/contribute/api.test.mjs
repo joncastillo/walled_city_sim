@@ -388,6 +388,17 @@ test('a helper that says goodbye shows as stopped at once and hands its task bac
   assert.deepEqual([await online(4), await online(6)], [true, false])
   await call('POST', 'alive', { token, at: at(7) })
   assert.equal(await online(8), true)
+  // After a quarter of an hour without a sign of life, the task it held goes to the next helper that asks.
+  const next = await join('Next_Helper'), later = minute => '2026-12-23T12:' + minute + ':00.000Z'
+  assert.equal((await call('POST', 'claim', { token: next, at: later(30), body: { tools: ['claude'], session: 'run-c' } })).data.title, 'One')
+  // An older helper names no run and sends no sign of life. A task in its hands counts as running for ten minutes
+  // after its last step, not for as long as it is held.
+  const old = await join('Old_Copy')
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Two', brief: 'B' } })
+  const two = (await call('POST', 'claim', { token: old, at: later(40), body: { tools: ['claude'] } })).data.id
+  await call('POST', 'step', { token: old, at: later(41), body: { task: two, step: 'claude' } })
+  const shown = async minute => (await call('GET', 'queue', { token: old, at: later(minute) })).data.helper.online
+  assert.deepEqual([await shown(48), await shown(55)], [true, false])
 })
 
 test('another contributor reads the work, and the verdict is kept with its evidence', async () => {
@@ -439,7 +450,7 @@ test('a person marks a bad picture on the work board, and the owner sees the cou
 })
 
 test('helpers are offered the unfinished objects of the work board that name their code, and none a project agent holds', async () => {
-  const { call, join, env } = site(), token = await join('Object_Helper'), plain = await join('No_Node')
+  const { call, join, env } = site(), token = await join('Object_Helper')
   env.BACKUP_KEY = 'tx2-key'
   const note = 'Scene tag lane-kettle. At 1, 1, 2. Drawn by ground/kwong-ming/frontages.ts frontages.'
   const item = (key, more = {}) => ({ key, title: 'Thing ' + key, group: 'Shops and alley', status: 'Processing', note, shots: [{ id: 'ab'.repeat(32), at: '2026-12-22T08:00:00Z', score: 61.5, pick: 'best', issues: 'flat lid' }], ...more })
@@ -451,11 +462,11 @@ test('helpers are offered the unfinished objects of the work board that name the
   const board = async (list, tasks = [wall]) => (({ offered, withdrawn }) => [offered, withdrawn])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items: list, tasks } })).data)
   assert.equal((await call('PUT', 'work/held', { token: 'tx2-key', body: { keys: ['rented'], hours: 6 } })).data.held, 1)
   assert.deepEqual(await board(items), [2, 0])
+  // An older sender carries no list of tasks. That says nothing about them, so the wall task stays.
+  assert.equal((await call('PUT', 'work/board', { token: 'tx2-key', body: { items } })).data.withdrawn, 0)
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
-  // A computer without Node is not handed the object. One with it gets the object before any narration.
-  const claim = (who, hardware) => call('POST', 'claim', { token: who, body: { tools: ['claude'], hardware } })
-  assert.equal((await claim(plain, { ram: 16 })).data.title, 'Write a line')
-  const got = (await claim(token, { ram: 16, programs: ['node'] })).data
+  // The object is handed out before any narration. It asks nothing special of the computer.
+  const got = (await call('POST', 'claim', { token, body: { tools: ['claude'], hardware: { ram: 4 } } })).data
   assert.equal(got.title, 'Improve Thing kettle (Shops and alley)')
   assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))
