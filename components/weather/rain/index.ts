@@ -9,7 +9,7 @@ const clearRain = new T.Color('#d1ebf9')
 type Bounds = { west: number, east: number, north: number, south: number }
 
 // A storm pours far more water and its wind swings round every second or two.
-const most = 2.4
+const most = 3.4
 
 export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false, ground?: (x: number, z: number) => number, overlay=true) {
   const rand = random(5489 + count)
@@ -40,8 +40,8 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     material.color.copy(clearRain).multiplyScalar(rainLight.value)
     material.opacity = (sheltered ? .29 : .18) + .2 * amount
     const gale = T.MathUtils.smoothstep(amount, .38, .62)
-    material.opacity += .12 * gale
-    const n = Math.min(paths.length, Math.ceil(count * amount * (1 + 2.2 * gale)))
+    material.opacity += .2 * gale
+    const n = Math.min(paths.length, Math.ceil(count * amount * (1 + 3.6 * gale)))
     let vertex = 0
     for (let i=0; i<n; i++) {
       const p = paths[i]
@@ -52,10 +52,11 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
       // Sample the gust at release so the hit stays fixed during the splash.
       const t = time - age
       const gust = .5 + .5*Math.sin(t*2.7 + 1.9*Math.sin(t*1.13))
-      const wind = (.65 + amount*2.3) * (.83 + .31*Math.sin(t*1.91)) * (1 + 1.1*gale*gust)
+      const wind = (.65 + amount*2.3) * (.83 + .31*Math.sin(t*1.91)) * (1 + 1.1*gale*gust + 1.3*gale)
       const bearing = .74*Math.sin(t*.57) + gale*(2.1*Math.sin(t*1.7) + 1.2*Math.sin(t*3.9+.8))
       const vx = wind * Math.cos(bearing) * (sheltered ? .045 : 1)
-      const vz = wind * (Math.sin(t*.81)*(1-gale) + Math.sin(bearing)*gale) * (sheltered ? .055 : .53 + .3*gale)
+      // The storm also has a set direction, so the whole sheet of rain slants one way and swings about it.
+      const vz = wind * (Math.sin(t*.81)*(1-gale) + (.8 + .5*Math.sin(bearing))*gale) * (sheltered ? .055 : .53 + .3*gale)
       const veer = p.runoff ? 0 : gale * .34 * Math.sin(t*4.3 + p.offset*2)
       const x0 = p.runoff ? area.west + width*.24 : p.x
       const z0 = p.runoff ? area.south-.003 : p.z
@@ -63,7 +64,7 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
       const dz = vz * fall * Math.min(1, (vz > 0 ? area.south-z0 : z0-area.north) / (Math.abs(vz)*fall + .06))
       const floor = ground?.(x0+dx, z0+dz) ?? 0
       if (age < fall) {
-        for (const a of [age, Math.max(0,age-(p.runoff ? .011 : (.011 + p.offset*.009) * (1 + .7*gale)))]) {
+        for (const a of [age, Math.max(0,age-(p.runoff ? .011 : (.011 + p.offset*.009) * (1 + 1.5*gale)))]) {
           const u = a/fall
           // Squalls bend a drop on its way down.
           const bend = veer * Math.sin(Math.PI*u) * Math.sin(u*5)

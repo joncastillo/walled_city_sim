@@ -425,3 +425,16 @@ footer {
 .no-subtitles #caption, .no-subtitles #talk, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }
 #panel { max-height:calc(95dvh - 5% - 108px); overflow-y:auto }
+/* A storm's driven rain across the view (apps-project/weather.ts sets how strongly). */
+#storm-veil {
+  position: fixed; inset: -10% -20%; pointer-events: none; opacity: 0; transition: opacity .8s;
+  background:
+    repeating-linear-gradient(104deg, transparent 0 23px, #cfe2ee14 23px 24px, transparent 24px 61px),
+    repeating-linear-gradient(101deg, transparent 0 41px, #cfe2ee1f 41px 42px, transparent 42px 97px),
+    linear-gradient(#5a687833, #3a465226);
+  background-size: 260px 520px, 410px 820px, 100% 100%;
+  animation: storm-veil .45s linear infinite;
+}
+#storm-veil[style*="opacity: 0;"] { animation: none; visibility: hidden }
+@keyframes storm-veil { to { background-position: -130px 520px, -205px 820px, 0 0 } }
+@media (prefers-reduced-motion: reduce) { #storm-veil { animation: none } }

@@ -9,6 +9,8 @@ import * as T from 'three'
 import { entities } from './entities'
 
 type Fabric = { pinned: number, breeze: number }
+// How hard it blows, 0 for the usual light breeze and 1 for a full storm. Weather sets it each frame.
+export const wind = { force: 0 }
 
 // How far a point of cloth can swing out of its plane: never more than 'mostSway' metres, and never more than
 // 'swayShare' of its free length below the pinned edge.
@@ -288,7 +290,9 @@ function step(piece: Piece, time: number, dt: number, actors: Actor[]) {
     speed[c] += ((target[c] - push[c]) * 70 - 6.5 * speed[c]) * dt / 4
     push[c] += speed[c] * dt / 4
   }
-  const gust = piece.breeze * (.7 * Math.sin(time * 1.6 + piece.phase) + .3 * Math.sin(time * 2.9 + piece.phase * 1.7))
+  // In a storm a piece leans with the wind, swings far wider and snaps about.
+  const blow = wind.force, fast = 1 + blow * 2.2
+  const gust = piece.breeze * ((1 + blow * 9) * (.7 * Math.sin(time * 1.6 * fast + piece.phase) + .3 * Math.sin(time * 2.9 * fast + piece.phase * 1.7)) + blow * 8)
   for (const part of piece.parts) {
     const { p, rest, ids, u, n, d, back } = part, e = back.elements, array = p.array as Float32Array
     for (let k = 0; k < ids.length; k++) {
@@ -297,7 +301,7 @@ function step(piece: Piece, time: number, dt: number, actors: Actor[]) {
       if (free > 0) {
         const share = free / (drop - pinned), weight = share * Math.sqrt(share)
         const place = T.MathUtils.clamp((u[k] + width / 2) / gap, 0, columns - 1.001), c = place | 0, f = place - c
-        let bend = weight * (push[c] * (1 - f) + push[c + 1] * f + gust + piece.breeze * .35 * Math.sin(time * 3.7 + u[k] * 9 - share * 4))
+        let bend = weight * (push[c] * (1 - f) + push[c + 1] * f + gust + piece.breeze * (.35 + blow * 3) * Math.sin(time * 3.7 * fast + u[k] * 9 - share * 4))
         for (const t of touching) {
           if (depth < t.from || depth > t.to) continue
           const off = Math.abs(u[k] - t.u)
