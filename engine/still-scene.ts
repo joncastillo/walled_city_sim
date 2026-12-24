@@ -28,7 +28,20 @@ function watchTree() {
 // Objects in one resting part, at most. Frames between two looks at the same part, and still looks before it rests.
 const partSize = 300, turns = 5, patience = 6
 
-type Part = { root: T.Object3D, resting: boolean, still: number, sum: number, x: number, y: number, z: number, turn: number, shown: boolean }
+// When a part was last placed, as a count of frames. Other code can skip what stands in a part that has not been
+// placed since it last looked (engine/occlusion-cull.ts).
+export type Rest = { placedAt: number }
+type Part = Rest & { root: T.Object3D, resting: boolean, still: number, sum: number, x: number, y: number, z: number, turn: number, shown: boolean }
+// 'version' changes when the scene is split into parts anew.
+export const resting = { frame: 0, version: 0 }
+const known = new WeakMap<T.Object3D, Part>()
+// The part an object stands in, if any.
+export function restOf(object: T.Object3D): Rest | undefined {
+  for (let o: T.Object3D | null = object; o; o = o.parent) {
+    const part = known.get(o)
+    if (part) return part
+  }
+}
 type Stem = { node: T.Object3D, parent: number }
 
 const plain = (o: T.Object3D) => o.updateMatrixWorld === T.Object3D.prototype.updateMatrixWorld
@@ -50,17 +63,17 @@ function sumUp(o: T.Object3D): number {
 
 export function restScene(scene: T.Scene) {
   watchTree()
-  const known = new WeakMap<T.Object3D, Part>()
   let stems: Stem[] = [], parts: { part: Part, stem: number }[] = [], placedAt = -1, frame = 0
   function split() {
     placedAt = changes
+    resting.version++
     stems = [{ node: scene, parent: -1 }]
     parts = []
     const size = (o: T.Object3D): number => { let n = 1; for (const child of o.children) n += size(child); return n }
     for (let s = 0; s < stems.length; s++) for (const child of stems[s].node.children) {
       if (plain(child) && size(child) > partSize) { stems.push({ node: child, parent: s }); continue }
       let part = known.get(child)
-      if (!part) known.set(child, part = { root: child, resting: false, still: 0, sum: NaN, x: 0, y: 0, z: 0, turn: 0, shown: true })
+      if (!part) known.set(child, part = { root: child, resting: false, still: 0, sum: NaN, x: 0, y: 0, z: 0, turn: 0, shown: true, placedAt: 0 })
       // Something may have been put into it.
       part.resting = false
       parts.push({ part, stem: s })
@@ -72,6 +85,7 @@ export function restScene(scene: T.Scene) {
     if (force) { place.call(scene, force); return }
     if (placedAt !== changes) split()
     frame++
+    resting.frame++
     const moved: boolean[] = []
     for (let s = 0; s < stems.length; s++) {
       const { node, parent } = stems[s]
@@ -96,7 +110,9 @@ export function restScene(scene: T.Scene) {
         if (sum === part.sum) { if (++part.still >= patience) part.resting = true }
         else { part.sum = sum; part.still = 0; part.resting = false }
       }
-      if (!part.resting) root.updateMatrixWorld(moved[stem])
+      if (part.resting) continue
+      root.updateMatrixWorld(moved[stem])
+      part.placedAt = resting.frame
     }
   }
 
@@ -121,6 +137,7 @@ export function restScene(scene: T.Scene) {
 
   const leftOut = scene.userData.leftOut as { marks: Uint8Array, batches: T.Object3D[] } | undefined
   const marks = leftOut?.marks ?? new Uint8Array(0), numbers = new Map(leftOut?.batches.map((o, i) => [o, i]))
+  // A test can set this to false: every view then walks the whole tree, to compare the two pictures.
   scene.userData.flatLists = true
   const before = scene.onBeforeRender, after = scene.onAfterRender
   let real: T.Object3D[] | null = null
@@ -129,11 +146,25 @@ export function restScene(scene: T.Scene) {
     if (real) scene.children = real
     real = null
   }
+  // A lamp sees things that the view does not, so its shadow is drawn from the whole tree. Three.js draws the
+  // shadows of a view after it has listed what the view shows, so the tree can be lent for just that step.
+  const lent = new WeakSet<T.WebGLShadowMap>()
+  function shadowsFromTree(shadows: T.WebGLShadowMap) {
+    if (lent.has(shadows)) return
+    lent.add(shadows)
+    const draw = shadows.render
+    shadows.render = function (lamps, world, camera) {
+      if (world !== scene || !real) return draw.call(this, lamps, world, camera)
+      const flat = scene.children
+      scene.children = real
+      try { draw.call(this, lamps, world, camera) } finally { scene.children = flat }
+    }
+  }
   scene.onBeforeRender = function (...args) {
     putBack()
     before.apply(this, args)
-    // Shadows are drawn from the whole tree, for lamps that see more than this view does.
-    if (args[0]?.shadowMap.enabled) return
+    if (!scene.userData.flatLists) return
+    if (args[0]?.shadowMap.enabled) shadowsFromTree(args[0].shadowMap)
     if (listedAt !== changes) list()
     for (let g = 0; g < groups.length; g++) open[g] = groups[g].visible && (g === 0 || open[over[g]])
     const now: T.Object3D[] = []
