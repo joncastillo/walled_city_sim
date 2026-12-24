@@ -337,10 +337,16 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     // A touch warm of neutral, as the old concrete in P22 is.
     material.color.multiply(new T.Color(tone, tone * .96, tone * .9))
     material.roughness *= gloss
+    // A surface that brought its own reflection keeps it.
+    if (material.envMap) return
     material.envMap = sky
     material.envMapIntensity = shine
   }
   wet(pavement.material, 1.55, .55, .5)
+  // The cement lips of the drain stand wet and pale beside its black water (P22).
+  shell.traverse(o => {
+    if (o instanceof T.Mesh && docOf(o) === 'lane-gutter' && o.material instanceof T.MeshStandardMaterial && !o.material.transparent) wet(o.material, 1.45, .7, .8)
+  })
   shell.traverse(o => { if (o instanceof T.Mesh && floors.has(docOf(o) ?? '')) wet(o.material, 1.7, .9, .5) })
 
   // The cover in the road with the crescent ridges of P22, in place of the plainer one.
