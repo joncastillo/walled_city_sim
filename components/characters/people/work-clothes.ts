@@ -3,7 +3,7 @@ import { rod } from '../../../engine/objects'
 import type { Bones, Joint } from './skeleton'
 
 // Cut the vest and hems in the unposed mesh, so their edges follow the skin.
-export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean, bare = false, boots = false) {
+export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean, bare = false, boots = false, tone?: T.Color | null) {
   const geometry = source.clone()
   const points = geometry.getAttribute('position')
   const height = shorts ? 1.74 : 1.68
@@ -27,7 +27,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
   material.normalMap = null
   material.roughness = .83
   material.specularIntensity = .18
-  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots
+  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots+(tone?.getHexString() ?? '')
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'attribute vec3 tailor; varying vec3 cut;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncut = tailor;')
@@ -41,7 +41,9 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
       float arm = smoothstep(.21,.23,x);
       float skin = y > .54 || arm > .5 ? smoothstep(-.002,.002,-seam) :
         1.0-smoothstep(${shorts ? '.351,.353' : '.064,.067'},y);
-      vec3 flesh = vec3(.52,.275,.153) * (.94+.13*diffuseColor.g);
+      vec3 flesh = ${tone
+        ? `vec3(${tone.r.toFixed(4)},${tone.g.toFixed(4)},${tone.b.toFixed(4)}) * (.9+.17*fract(sin(dot(floor(cut*520.),vec3(12.99,78.23,37.71)))*43758.55)) * (.95+.05*sin(x*90.+y*140.)*sin(cut.z*120.))`
+        : 'vec3(.52,.275,.153) * (.94+.13*diffuseColor.g)'};
       if (y > .55 && seam > 0. && seam < .008) diffuseColor.rgb *= .81;
       ${bare ? 'if (y > .55) skin = 1.0;' : ''}
       diffuseColor.rgb = mix(diffuseColor.rgb,flesh,skin);
@@ -51,9 +53,9 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
   return geometry
 }
 
-export function sandals(bones: Bones, inverse: (key:Joint)=>T.Matrix4, shorts: boolean) {
+export function sandals(bones: Bones, inverse: (key:Joint)=>T.Matrix4, shorts: boolean, tone?: T.Color | null) {
   const rubber = new T.MeshStandardMaterial({color: shorts ? '#283e49' : '#412f24',roughness:.77})
-  const skin = new T.MeshStandardMaterial({color:'#bd8968',roughness:.72})
+  const skin = new T.MeshStandardMaterial({color: tone ?? '#bd8968',roughness: tone ? .55 : .72})
   for (const side of ['L','R'] as const) {
     const joint = `ankle${side}` as const
     const sign = side === 'L' ? -1 : 1
@@ -68,11 +70,57 @@ export function sandals(bones: Bones, inverse: (key:Joint)=>T.Matrix4, shorts: b
       foot.add(part)
     }
     oval(0,.012,0,.069,.014,.149,rubber)
-    oval(0,.046,.012,.054,.036,.108,skin)
-    for(let i=0;i<5;i++) oval(sign*(i*.02-.039),.037,-.102+i*.005,.014-i*.001,.014,.024-i*.002,skin)
-    for(const s of [-1,1]) {
+    // Seen close, a foot with a heel, an arch and toes that grow out of it; the simple one otherwise.
+    if (tone) foot.add(new T.Mesh(bareFoot(sign), skin))
+    else {
+      oval(0,.046,.012,.054,.036,.108,skin)
+      for(let i=0;i<5;i++) oval(sign*(i*.02-.039),.037,-.102+i*.005,.014-i*.001,.014,.024-i*.002,skin)
+    }
+    // Straps from between the toes, lying over the instep to the sole's edges.
+    if (tone) {
+      for (const s of [-1, 1]) {
+        const over = new T.CatmullRomCurve3([[-sign * .014, .03, -.078], [-sign * .012, .052, -.064], [s * .03, .058, -.028], [s * .052, .042, -.004], [s * .06, .016, .014]]
+          .map(([x, y, z]) => new T.Vector3(x, y, z)))
+        foot.add(new T.Mesh(new T.TubeGeometry(over, 16, .0048, 8), rubber))
+      }
+    } else for(const s of [-1,1]) {
       rod(foot,[-.022*sign,.059,-.091],[s*.038,.083,-.033],.008,rubber)
       rod(foot,[s*.038,.083,-.033],[s*.058,.017,.02],.009,rubber)
     }
   }
+}
+
+// One skin from heel to toe tips, lofted along the foot: narrow at the heel, broad across the ball, the toes parted by
+// shallow grooves and stepping back from the big one. Toes point to -Z; `sign` puts the big toe on the inner side.
+function bareFoot(sign: number) {
+  const along = 26, around = 28, position: number[] = [], index: number[] = []
+  for (let j = 0; j <= along; j++) {
+    const t = j / along
+    const wide = .034 + .02 * T.MathUtils.smoothstep(t, .3, .72) - .006 * T.MathUtils.smoothstep(t, .88, 1)
+    // The instep falls from the ankle to the toes.
+    const high = T.MathUtils.lerp(.074, .03, T.MathUtils.smoothstep(t, .15, .8))
+    const round = Math.sqrt(Math.max(0, 1 - Math.max(0, (.14 - t) / .14) ** 2))
+    for (let i = 0; i <= around; i++) {
+      const a = i / around * Math.PI * 2, x = Math.cos(a) * wide * round, inner = -x * sign / .054
+      // Toe tips: the line of the front slants back toward the little toe.
+      const toe = T.MathUtils.smoothstep(t, .8, 1), groove = 1 - .42 * toe * Math.max(0, Math.cos(x / .0215 * Math.PI * 2)) ** 6
+      const z = .12 - t * (.232 + .014 * T.MathUtils.clamp(inner, -1, 1) * toe) + (t === 1 ? .006 : 0)
+      const y = .026 + Math.max(-.2, Math.sin(a)) * high * .62 * round * groove * (t === 1 ? .5 : 1)
+      position.push(x * (t === 1 ? .86 : 1), y, z)
+      if (i && j) {
+        const at = j * (around + 1) + i
+        index.push(at - around - 2, at - 1, at, at - around - 2, at, at - around - 1)
+      }
+    }
+  }
+  for (const [row, z] of [[0, .12], [along, -.108]]) {
+    const centre = position.length / 3, first = row * (around + 1)
+    position.push(0, .034, z)
+    for (let i = 0; i < around; i++) index.push(centre, first + i + (row ? 1 : 0), first + i + (row ? 0 : 1))
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
 }

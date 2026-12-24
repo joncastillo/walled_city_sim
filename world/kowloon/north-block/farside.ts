@@ -228,8 +228,8 @@ function towerTile(seed: number) {
         c.fillStyle = '#3a3f40'; c.fillRect(x + 94, y + 40, 22, 40)
         for (let l = 0; l < 6; l++) { c.fillStyle = '#9aa4a2'; c.fillRect(x + 94, y + 42 + l * 6.5, 22, 2.5) }
         if (r() < .25) { c.fillStyle = '#b9bab2'; c.fillRect(x + 82, y + 86, 20, 15); c.fillStyle = '#5d5f5a'; c.fillRect(x + 84, y + 89, 16, 9) }
-        // Washing on a pole pushed out from the sill.
-        if (r() < .55) { c.fillStyle = '#6d6a5e'; c.fillRect(x + 12, y + 91, 68, 1.5); for (let n = 1 + Math.floor(r() * 5); n > 0; n--) { c.fillStyle = pick(['#e6e2d6', '#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#2c2c30', '#7fa38a']); c.fillRect(x + 14 + r() * 54, y + 93, 6 + r() * 9, 10 + r() * 18) } }
+        // Painted washing only where there is no memory for the real poles (road-washing.ts).
+        if (r() < .55 && low) { c.fillStyle = '#6d6a5e'; c.fillRect(x + 12, y + 91, 68, 1.5); for (let n = 1 + Math.floor(r() * 5); n > 0; n--) { c.fillStyle = pick(['#e6e2d6', '#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#2c2c30', '#7fa38a']); c.fillRect(x + 14 + r() * 54, y + 93, 6 + r() * 9, 10 + r() * 18) } }
         c.fillStyle = 'rgba(40,36,28,.3)'; c.fillRect(x, y + 126, 128, 2)
       }
     }

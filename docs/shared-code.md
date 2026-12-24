@@ -59,6 +59,8 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Add a balance, lamp, stool, crates, bananas or a cooling basin to a stall | [fittings.ts](../components/street/market-stall/fittings.ts) and [extras.ts](../components/street/market-stall/extras.ts) |
 | Drop torn cables or hang them under shelves | [fallen-wires](../components/electrical/fallen-wires/index.ts), [dangling-wires](../components/electrical/dangling-wires/index.ts) and [cable-kit](../components/electrical/cable-kit/index.ts) |
 | Lay a fallen corrugated sheet | [fallen-sheet](../components/architecture/fallen-sheet/index.ts) |
+| Stand a painted pedestrian railing along a kerb, boarded or plain | [guard-rail](../components/street/guard-rail/index.ts) |
+| Dress a cast figure in a jacket, or finish skin and shoes for close views | [people](../components/characters/people/README.md) |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
 | Paste up a worn New Year print | [new-year-print](../components/signs/new-year-print/index.ts) |
 | Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
