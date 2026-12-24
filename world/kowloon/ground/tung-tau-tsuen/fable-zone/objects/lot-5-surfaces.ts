@@ -343,6 +343,9 @@ function paintGlass(c: Ctx) {
 export const WASH = { vest: [0, 0, 256, 256], shirt: [256, 0, 256, 256], trousers: [512, 0, 256, 256], towel: [768, 0, 256, 256], blouse: [0, 256, 256, 256], frock: [256, 256, 256, 256], shorts: [512, 256, 256, 256], sheet: [768, 256, 256, 256] } satisfies Record<string, Rect>
 // A pot plant's leaves, on the same cut-out map.
 export const PLANT: Rect[] = [[0, 512, 256, 256], [256, 512, 256, 256]]
+// Single leaves for plants built leaf by leaf, each growing up from the foot of its swatch: a long plain blade, a
+// long blade with a pale edge, a heart-shaped leaf and an oval one.
+export const LEAF: Rect[] = [[512, 512, 64, 256], [576, 512, 64, 256], [640, 512, 96, 128], [640, 640, 96, 128]]
 function paintWashing(c: Ctx) {
   c.clearRect(0, 0, 1024, 1024)
   const r = seeded(55)
@@ -383,6 +386,30 @@ function paintWashing(c: Ctx) {
       c.strokeStyle = 'rgba(20,40,16,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -long); c.stroke()
       c.restore()
     }
+  })
+  LEAF.forEach(([x, y, w, h], kind) => {
+    const mx = x + w / 2, foot = y + h - 3, tip = y + 4, long = kind < 2, half = w / 2 - 5
+    c.save()
+    c.beginPath(); c.moveTo(mx, foot)
+    if (long) { c.bezierCurveTo(mx - half * 1.3, foot - h * .3, mx - half, foot - h * .75, mx, tip); c.bezierCurveTo(mx + half, foot - h * .75, mx + half * 1.3, foot - h * .3, mx, foot) }
+    else if (kind === 2) { c.bezierCurveTo(mx - half * 1.9, foot - h * .1, mx - half * 1.3, foot - h * .8, mx, tip); c.bezierCurveTo(mx + half * 1.3, foot - h * .8, mx + half * 1.9, foot - h * .1, mx, foot) }
+    else { c.bezierCurveTo(mx - half * 1.5, foot - h * .3, mx - half * 1.2, foot - h * .85, mx, tip); c.bezierCurveTo(mx + half * 1.2, foot - h * .85, mx + half * 1.5, foot - h * .3, mx, foot) }
+    c.closePath(); c.clip()
+    // Darker at the foot and along one side; a pale edge on the second blade; the midrib and side veins.
+    const body = c.createLinearGradient(x, foot, x + w, tip)
+    body.addColorStop(0, '#3f6a34'); body.addColorStop(.5, '#5f8f48'); body.addColorStop(1, '#86aa5c')
+    c.fillStyle = body; c.fillRect(x, y, w, h)
+    if (kind === 1) { c.strokeStyle = 'rgba(226,222,150,.85)'; c.lineWidth = 7; c.beginPath(); c.moveTo(mx, foot); c.bezierCurveTo(mx - half * 1.3, foot - h * .3, mx - half, foot - h * .75, mx, tip); c.bezierCurveTo(mx + half, foot - h * .75, mx + half * 1.3, foot - h * .3, mx, foot); c.stroke() }
+    c.fillStyle = 'rgba(20,40,16,.22)'; c.fillRect(mx, y, w / 2, h)
+    c.strokeStyle = 'rgba(214,226,170,.55)'; c.lineWidth = long ? 2 : 1.6; c.beginPath(); c.moveTo(mx, foot); c.lineTo(mx, tip); c.stroke()
+    c.strokeStyle = 'rgba(30,54,24,.3)'; c.lineWidth = 1
+    if (long) for (const dx of [-half * .45, half * .45]) { c.beginPath(); c.moveTo(mx + dx * .3, foot); c.quadraticCurveTo(mx + dx * 1.3, foot - h * .5, mx + dx * .2, tip + 12); c.stroke() }
+    else for (let v = .15; v < .9; v += .14) for (const side of [-1, 1]) { c.beginPath(); c.moveTo(mx, foot - h * v); c.quadraticCurveTo(mx + side * half * .7, foot - h * (v + .08), mx + side * half * 1.2, foot - h * (v + .2)); c.stroke() }
+    // Dry brown at the tip and a nibbled spot or two.
+    const dry = c.createRadialGradient(mx, tip, 0, mx, tip, long ? 26 : 14); dry.addColorStop(0, 'rgba(140,110,60,.85)'); dry.addColorStop(1, 'rgba(140,110,60,0)')
+    c.fillStyle = dry; c.fillRect(x, y, w, 40)
+    for (let i = 0; i < 3; i++) { c.fillStyle = 'rgba(120,100,50,.5)'; c.beginPath(); c.arc(x + 8 + r() * (w - 16), y + 20 + r() * (h - 40), 1.5 + r() * 2.5, 0, 7); c.fill() }
+    c.restore()
   })
   shape(WASH.sheet, '#d6d9d2', [[6, 6], [250, 6], [250, 250], [6, 250]], (x, y) => { for (let j = 0; j < 256; j += 32) for (let i = 0; i < 256; i += 32) { c.fillStyle = (i + j) % 64 ? 'rgba(110,140,170,.5)' : 'rgba(170,110,120,.4)'; c.fillRect(x + i + 6, y + j + 6, 20, 20) } })
 }

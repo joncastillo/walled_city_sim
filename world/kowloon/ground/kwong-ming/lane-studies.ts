@@ -15,6 +15,7 @@ import { laneDetails } from './lane-details'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
 import { doorWriting } from '../../../../components/signs/door-column'
+import { wellWall, wellWriting } from '../../../../components/signs/well-notice'
 import { weather } from '../../../../materials/weathering'
 
 // Objects studied from reference cutouts (studies-windows, -boards and -posters.json).
@@ -118,33 +119,8 @@ function casement(o: T.Group) {
   o.add(set)
 }
 
-// Brushed red characters in four columns, read from the right.
 function redNotice(o: T.Group) {
-  const map = canvasMap(512, 580, c => {
-    const r = random(91)
-    c.textAlign = 'center'; c.fillStyle = c.strokeStyle = '#6e1a10'
-    ;[['\u{6b64}\u{4e95}\u{6c34}', 420, 110], ['\u{4e0d}\u{9069}\u{5b9c}', 320, 100], ['\u{98f2}\u{7528}', 225, 115], ['\u{5e02}\u{653f}\u{7e3d}\u{7f72}', 90, 165]].forEach(([text, x, y]) => {
-      ;[...String(text)].forEach((t, i) => {
-        ink(c, t, Number(x) + (r() - .5) * 20, Number(y) - 26 + i * 108 + (r() - .5) * 14, 76 + r() * 26, r, '#6e1a10', 4, .12, .72 + r() * .28)
-        for (let k = 0; k < 4; k++) c.fillRect(Number(x) - 30 + r() * 60, Number(y) + i * 108 - 5 + r() * 12, 3, 8 + r() * 26)
-      })
-    })
-    c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 2600; i++) c.fillRect(r() * 512, r() * 580, 1 + r() * 4, 1 + r() * 6)
-  })
-  const wash = canvasMap(512, 580, c => {
-    const r = random(92)
-    const base = c.createRadialGradient(256, 290, 40, 256, 290, 290)
-    base.addColorStop(0, 'rgba(146,88,28,.98)'); base.addColorStop(.93, 'rgba(122,70,22,.96)'); base.addColorStop(1, 'rgba(110,70,30,0)')
-    c.fillStyle = base; c.fillRect(0, 0, 512, 580)
-    for (let i = 0; i < 520; i++) {
-      const x = 256 + (r() - .5) * 330, y = 290 + (r() - .5) * 390
-      const g = c.createRadialGradient(x, y, 0, x, y, 30 + r() * 30)
-      g.addColorStop(0, i % 4 ? 'rgba(150,104,42,.17)' : 'rgba(80,52,24,.12)'); g.addColorStop(1, 'rgba(150,100,40,0)')
-      c.fillStyle = g; c.fillRect(0, 0, 512, 580)
-    }
-    for (let i = 0; i < 2400; i++) { c.fillStyle = i % 3 ? 'rgba(52,28,8,.14)' : 'rgba(214,156,62,.18)'; c.beginPath(); c.ellipse(60 + r() * 390, 60 + r() * 460, 1 + r() * 6, 2 + r() * 10, r() * 3, 0, 7); c.fill() }
-  })
+  const map = canvasMap(512, 580, c => wellWriting(c)), wash = canvasMap(512, 580, c => wellWall(c))
   // Old ochre limewash fading into the wall, then the lettering.
   const under = new T.Mesh(new T.PlaneGeometry(.78, .88), new T.MeshStandardMaterial({ map: wash, transparent: true, depthWrite: false, roughness: .95 }))
   under.position.z = .002
