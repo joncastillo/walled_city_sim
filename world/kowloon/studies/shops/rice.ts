@@ -1,8 +1,7 @@
-import { T, box, rod, plaster, tube, place, label, glassCase, random, glow, light, wire, drum, type Shop } from './kit'
+import { T, box, rod, plaster, tube, place, random, glow, light, wire, drum, type Shop } from './kit'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { concreteFloor } from '../../../../materials/concrete'
 import { floorContact } from './contact'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { room } from './rice-room'
@@ -10,13 +9,13 @@ import { passage } from './rice-passage'
 import { counter } from './rice-counter'
 import { bottles } from './rice-bottles'
 import { riceTrays } from './rice-trays'
+import { riceSacks } from './rice-sacks'
+import { riceFreezers } from './rice-freezer'
 import { wallGoods, cornerCases, crowded, radio } from './rice-goods'
-import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
-import { art, artMaterial } from './art'
+import { wares, cartons, jar, bottle, board, print } from './wares'
 import { bag } from './crumple'
 import { grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
-import { sack } from '../../../../components/props/sack'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { shopFinish } from '../../../../materials/shop-finish'
@@ -68,45 +67,12 @@ function overhead(g: T.Group) {
   }
 }
 
-// A printed rice bag: white sacking, a red panel and rows of small print that cannot be read in the photo.
-function riceBag(seed: number) {
-  const map = canvasMap(256, 160, c => {
-    const r = random(seed * 71 + 3)
-    c.fillStyle = '#d9d5c6'
-    c.fillRect(0, 0, 256, 160)
-    c.fillStyle = '#a5281e'
-    c.fillRect(18 + seed % 3 * 14, 22, 62, 74)
-    // The photo shows print but its words cannot be read, so these are the usual wording of a rice sack.
-    const mark = ['\u{91d1}\u{8c61}', '\u{5bcc}\u{8cb4}', '\u{5927}\u{7c73}'][seed % 3]
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.fillStyle = '#efe6c8'
-    c.font = '900 30px "Microsoft JhengHei", "PingFang TC", sans-serif'
-    Array.from(mark).forEach((ch, i) => c.fillText(ch, 49 + seed % 3 * 14, 42 + i * 34))
-    c.fillStyle = '#1c1812'
-    c.font = '900 34px "Microsoft JhengHei", "PingFang TC", serif'
-    c.fillText('\u{6cf0}\u{570b}\u{9999}\u{7c73}', 172, 46, 140)
-    c.font = 'bold 20px "Microsoft JhengHei", "PingFang TC", serif'
-    c.fillText('\u{9802}\u{4e0a}\u{7d72}\u{82d7}', 172, 82, 140)
-    c.font = 'bold 17px Georgia, serif'
-    c.fillText('THAI FRAGRANT RICE', 128, 118, 214)
-    c.fillStyle = '#a5281e'
-    c.fillText('\u{6de8}\u{91cd} 8 \u{516c}\u{65a4}  NET 8 KG', 128, 140, 214)
-    // Scuffs and creases in the woven sacking.
-    for (let i = 0; i < 500; i++) {
-      c.fillStyle = i % 3 ? '#4a3a2222' : '#fffaf033'
-      c.fillRect(r() * 256, r() * 160, 1 + r() * 7, 1)
-    }
-  })
-  return new T.MeshStandardMaterial({ map, roughness: .6 })
-}
-
 // The hanging bags are the shared rubbish pieces, so load those first.
 export const riceFigures = () => loadRubbish()
 
 // Rice and bottle store beside a passage, after P39.
 export function riceStore(): Shop {
-  const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15, end = back - 1.7
+  const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15
   const said = sections(tag(g, 'lane-rice-store'))
   room(g, back)
   said('lane-rice-store')
@@ -169,70 +135,9 @@ export function riceStore(): Shop {
 
   cornerCases(g)
   said('lane-rice-goods')
-  // Stacked rice sacks.
-  for (const [i, [x, y, z]] of ([[.84, .12, -.78], [1.2, .11, -.82], [1.0, .34, -.8], [.86, .55, -.86], [1.22, .52, -.84]] as const).entries())
-    sack(g, [x, y + .02, z], [.15, .22, .12], [Math.PI / 2, 0, Math.PI / 2 + (r() - .5) * .25], i + 1)
-  // Printed rice bags piled on the sacks.
-  for (const [i, [x, y, z]] of ([[.82, .34, -.56], [1.1, .34, -.58], [1.38, .36, -.6], [.94, .45, -.64], [1.24, .46, -.66], [1.1, .56, -.72]] as const).entries()) {
-    const sacking = riceBag(i), filled = new T.BoxGeometry(.34, .1, .22, 8, 3, 6), at = filled.attributes.position
-    for (let j = 0; j < at.count; j++) at.setY(j, at.getY(j) * (1 - .6 * (Math.abs(at.getX(j) / .135) ** 4 + Math.abs(at.getZ(j) / .095) ** 4) / 2) + .014 * Math.sin(at.getX(j) * 70 + i) * Math.sin(at.getZ(j) * 90 + i * 2))
-    filled.computeVertexNormals()
-    const sackful = place(g, new T.Mesh(filled, sacking), x, y + .09, z + .02, (i % 3 - 1) * .16)
-    sackful.rotation.x = .3
-    // Each mouth is turned over and sewn shut, with the twine's tail left loose.
-    for (const e of [-1, 1]) {
-      box(sackful, [e * .172, .004, 0], [.022, .012, .19], '#d6d0bc')
-      for (let k = 0; k < 9; k++) rod(sackful, [e * .166, .012, -.084 + k * .021], [e * .18, .012, -.074 + k * .021], .0022, '#7a2a1e', 4)
-    }
-    wire(sackful, [[.174, .012, .09], [.19, .002, .112], [.182, -.03, .12]], .0022, '#7a2a1e')
-  }
+  riceSacks(g, r)
   said('lane-rice-sacks')
-  // Chest freezers across the front right.
-  const bright = glossy({ color: '#b8bab2' }, .4), panel = new T.MeshStandardMaterial({ roughness: .4, map: canvasMap(256, 160, c => {
-    const s = random(52)
-    c.fillStyle = '#b32a20'
-    c.fillRect(0, 0, 256, 160)
-    c.strokeStyle = '#e8e2cc'
-    c.lineWidth = 6
-    c.strokeRect(10, 10, 236, 140)
-    c.fillStyle = '#f0ead6'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = '900 64px "Microsoft JhengHei", "PingFang TC", serif'
-    c.fillText('\u{96ea}\u{7cd5}', 128, 62)
-    c.font = 'bold 27px Arial'
-    c.fillText('ICE CREAM', 128, 122)
-    for (let i = 0; i < 160; i++) {
-      c.fillStyle = i % 3 ? '#4a2a1830' : '#f4ead850'
-      c.fillRect(s() * 256, s() * 160, 1 + s() * 14, 1)
-    }
-  }) })
-  for (const [x, z, yaw] of [[.86, -.2, .1], [1.38, -.42, -.34]]) {
-    const chest = place(g, new T.Group(), x, .045, z + .08, yaw)
-    chest.scale.set(1.18, 1, 1.3)
-    box(chest, [0, .25, 0], [.5, .5, .4], shopFinish('wornenamel', .35, .15, '#d4d2c2', .3))
-    // A maker's panel on both ends. The wording is inferred.
-    for (const e of [-1, 1]) place(chest, new T.Mesh(new T.PlaneGeometry(.32, .2), panel), e * .2512, .29, 0, e * Math.PI / 2)
-    for (const e of [-1, 1]) {
-      box(chest, [e * .25, .52, 0], [.024, .04, .42], bright)
-      box(chest, [0, .52, e * .2], [.48, .04, .024], bright)
-    }
-    place(chest, glassCase(.48, .045, .38), 0, .5, 0)
-    cartons(chest, wares.milk, -.2, .44, 0, 4, 1, [.085, .06, .3], 110)
-    // Sliding lid pulls, a dark door seal, the motor grille, rust where the enamel has chipped and four feet.
-    for (const e of [-.12, .12]) rod(chest, [e - .05, .553, .14], [e + .05, .553, .14], .008, '#3b3c38', 8)
-    box(chest, [0, .492, .201], [.5, .012, .004], '#4a4a44')
-    box(chest, [-.11, .12, .202], [.2, .14, .004], '#55564e')
-    for (let k = 0; k < 6; k++) box(chest, [-.11, .065 + k * .022, .205], [.18, .009, .004], '#1d1e1a')
-    box(chest, [.17, .38, .202], [.07, .035, .004], bright)
-    rod(chest, [.135, .38, .206], [.135, .38, .21], .006, '#8a2a1a', 8)
-    const rust = aged('#7a4a28'), q = random(Math.round(x * 100))
-    for (let k = 0; k < 16; k++) {
-      const chip = place(chest, new T.Mesh(new T.CircleGeometry(.005 + q() * .011, 7), rust), (q() - .5) * .48, .008 + q() ** 3 * .14, .2015)
-      chip.scale.y = .5 + q() * 1.4
-    }
-    for (const e of [-.21, .21]) for (const d of [-.16, .16]) rod(chest, [e, -.03, d], [e, .005, d], .018, '#2c2b27', 8)
-  }
+  riceFreezers(g)
   said('lane-rice-freezer')
   // Goods hanging from a frame over the counter.
   const iron = aged('#3a342a')
