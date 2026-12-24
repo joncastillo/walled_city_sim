@@ -23,16 +23,17 @@ HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'pack
 def on_helper():
     return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()
 
-# Words for telling apart machines of one place and model: "Vast Sonnet Poland Vega". Stars, stones and plain strong words.
-WORDS = ['Vega', 'Altair', 'Sirius', 'Rigel', 'Orion', 'Lyra', 'Draco', 'Cygnus', 'Atlas', 'Castor', 'Pollux', 'Antares', 'Deneb', 'Mira', 'Polaris',
-         'Spica', 'Capella', 'Procyon', 'Regulus', 'Arcturus', 'Canopus', 'Cobalt', 'Onyx', 'Basalt', 'Granite', 'Titan', 'Zenith', 'Meridian', 'Vector',
-         'Quartz', 'Carbon', 'Argon', 'Nova', 'Halo', 'Apex', 'Echo', 'Delta', 'Sable', 'Ridge', 'Summit']
+# Words for telling apart machines of one place and model: "Vast Sonnet Poland Aardvark". Odd animals, the owner's choice.
+WORDS = ['Aardvark', 'Axolotl', 'Pangolin', 'Okapi', 'Tapir', 'Quokka', 'Narwhal', 'Platypus', 'Wombat', 'Capybara', 'Echidna', 'Kakapo', 'Tarsier',
+         'Saiga', 'Numbat', 'Dugong', 'Gharial', 'Kinkajou', 'Binturong', 'Fossa', 'Gerenuk', 'Hoatzin', 'Jerboa', 'Loris', 'Manatee', 'Markhor', 'Olm',
+         'Potoo', 'Quoll', 'Shoebill', 'Takin', 'Uakari', 'Vaquita', 'Wobbegong', 'Xerus', 'Zebu', 'Blobfish', 'Coati', 'Tenrec', 'Alpaca', 'Civet',
+         'Caracal', 'Kudu', 'Bongo', 'Marmot', 'Serval', 'Ibex', 'Pika', 'Tamandua', 'Babirusa']
 NAMES = HELPERS.with_name('names.json')
 
 def nickname(i, model):
     """The name a machine shows to visitors. A machine alone in its place and model has the plain name, such as
-    "Vast Sonnet Bulgaria". Where a place has two or more, each has a random word after it: "Vast Sonnet Poland Vega"
-    and "Vast Sonnet Poland Onyx". A name with a word is kept for as long as the machine lives."""
+    "Vast Sonnet Bulgaria". Where a place has two or more, each has a random word after it: "Vast Sonnet Poland Aardvark"
+    and "Vast Sonnet Poland Okapi". A name with a word is kept for as long as the machine lives."""
     import random
     names = json.loads(NAMES.read_text()) if NAMES.exists() else {}
     before = dict(names)
