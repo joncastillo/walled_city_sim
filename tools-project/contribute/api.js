@@ -597,11 +597,82 @@ function boardSender(request, env) {
   if (!key || (key !== env.BACKUP_KEY && key !== env.CONTRIBUTE_ADMIN_KEY)) fail(401, 'Owner only')
 }
 
-// PUT work/board keeps the list. PUT work/shot/NAME keeps one small JPEG. DELETE work/shot/NAME takes one away.
-async function keepWork(request, env, name) {
+// ---- Real work for helpers. The work board lists every object the project's agents make: it is the project's queue.
+// A helper can improve an object that is not finished, whose note names the code that draws it, and that nobody is
+// on: no project agent holds it and it had no new picture for half a day. Each such object is offered as a rendering
+// task, so helpers pull from the same queue as the project's own agents. Kwong Wing (Building 2), the Fable zone,
+// the road and people's faces are never offered.
+const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane']
+const OFFER_AT_ONCE = 40, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+const NOT_WORK = /worked on now|draft preview|not an object/i
+const OBJECT = `Improve one object of the game: {TITLE} ({GROUP}).
+
+WHERE IT IS
+{NOTE}
+
+HOW IT SCORES NOW
+{SCORE}
+
+WHAT TO DO
+1. Read AGENTS.md, docs-project/plan.md and "One object at a time" in docs-project/scene-workflow.md. The project goals come first: ultra realism up close, accuracy to the Kowloon Walled City in 1989, and modular, readable code.
+2. Open the code named above and improve this one object: its shape and outline, small detail, texture, wear that suits its place, and how it meets the light, the floor and the wall. Judge it close up and from where a walker sees it. Keep shared components working for every other place that uses them.
+3. Work from the code and the pictures in public/references. You have no scene database and no private research photos, so skip those steps. Never invent a recorded fact, shop or sign.
+4. Run "npm ci" if there is no node_modules folder, then check with "npx tsc --noEmit". Do not run the full build, the light maps or the seam checks: the project runs them.
+
+RULES
+- Change only TypeScript files under world/, components/ or materials/.
+- Never change world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone.
+- Scene code only builds shapes and materials: no network calls, storage, cookies or page scripts.
+
+End with a few plain sentences: what you changed, your own score out of 100, and the worst fault that remains.`
+
+// Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
+// object is finished or a project agent has taken it.
+async function offer(env, board, now) {
+  const kept = await env.FILES.get('work/held.json'), list = kept ? await new Response(kept.body).json() : {}
+  const held = new Set(list.until > now ? list.keys : [])
+  const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
+  const wanted = new Map((board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && OFFERED.includes(item.group)
+    && /Drawn by/.test(item.note || '') && !NOT_WORK.test(item.note) && !held.has(item.key) && quiet(item)).map(item => ['board:' + item.key, item]))
+  const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source like 'board:%' and (state in ('open','claimed','submitted','stuck') or created>?)")
+    .bind(ago(now, OFFER_AGAIN_DAYS * 24 * 60)).all()
+  const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
+  const gone = results.filter(row => !wanted.has(row.source) && free(row)), have = new Set(results.map(row => row.source))
+  const room = OFFER_AT_ONCE - results.filter(free).length + gone.length
+  const fresh = [...wanted.values()].filter(item => !have.has('board:' + item.key)).slice(0, Math.max(0, room))
+  const needs = JSON.stringify(machine({ ram: 8, programs: ['node'] }))
+  const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=?").bind(row.id)),
+    ...fresh.map(item => {
+      const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
+      const score = best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.'
+      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{GROUP}', () => item.group).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score)
+      return env.DB.prepare("insert into tasks(id,title,brief,previous,created,requires,kind,source) values(?,?,?,?,?,?,'rendering',?)")
+        .bind(crypto.randomUUID(), clean('Improve ' + item.title + ' (' + item.group + ')', 120), clean(brief, 6000), best ? '/api/contribute/shot/' + best.id : null, now, needs, 'board:' + item.key)
+    })]
+  if (changes.length) await env.DB.batch(changes)
+  return { offered: fresh.length, withdrawn: gone.length }
+}
+
+// The objects helpers hold or have sent work for, so the project's own agents leave them alone.
+async function taken(env) {
+  const { results } = await env.DB.prepare("select source from tasks where source like 'board:%' and state in ('claimed','submitted')").all()
+  return json({ keys: results.map(row => row.source.slice(6)) })
+}
+
+// PUT work/board keeps the list and brings the offers to helpers in line with it. PUT work/held names the objects the
+// project's own agents hold for some hours, so helpers are not offered them. PUT work/shot/NAME keeps one small JPEG.
+// DELETE work/shot/NAME takes one away.
+async function keepWork(request, env, name, now) {
   if (request.method === 'PUT' && name === 'board') {
-    await env.FILES.put('work/board.json', await request.arrayBuffer(), { httpMetadata: { contentType: 'application/json' } })
-    return json({ kept: 'board' }, 201)
+    const text = await request.text()
+    await env.FILES.put('work/board.json', text, { httpMetadata: { contentType: 'application/json' } })
+    return json({ kept: 'board', ...await offer(env, JSON.parse(text), now) }, 201)
+  }
+  if (request.method === 'PUT' && name === 'held') {
+    const body = await request.json().catch(() => ({})), keys = (Array.isArray(body.keys) ? body.keys : []).map(key => clean(key, 80)).filter(Boolean).slice(0, 2000)
+    const until = new Date(Date.parse(now) + Math.max(1, Math.min(72, Number(body.hours) || 12)) * 36e5).toISOString()
+    await env.FILES.put('work/held.json', JSON.stringify({ keys, until }), { httpMetadata: { contentType: 'application/json' } })
+    return json({ held: keys.length, until }, 201)
   }
   const shot = name.replace(/^shot\//, '')
   if (!name.startsWith('shot/') || !SHOT.test(shot)) fail(400, 'Unknown name')
@@ -885,7 +956,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
       return json((await env.DB.prepare("select x.*, c.name, coalesce(c.nick, c.name) shown, t.title, t.brief, (select r.id from tasks r where r.reviews=x.id limit 1) crowd_task from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where x.state='pending' order by x.at limit 100").all()).results)
     }
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)
-    if (['PUT', 'DELETE'].includes(request.method) && path.startsWith('work/')) return boardSender(request, env), await keepWork(request, env, path.slice(5))
+    if (route === 'GET work/taken') return boardSender(request, env), await taken(env)
+    if (['PUT', 'DELETE'].includes(request.method) && path.startsWith('work/')) return boardSender(request, env), await keepWork(request, env, path.slice(5), now)
     const who = await member(request, env, now)
     if (route === 'GET work') return await workList(url, env)
     if (request.method === 'GET' && SHOT.test(path.replace(/^shot\//, '')) && path.startsWith('shot/')) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')

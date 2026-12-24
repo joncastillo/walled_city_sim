@@ -4,6 +4,7 @@ import { avatar, emblem, medal, readLook } from './avatar.js'
 import { $, art, call, count, make, money, post, row, signInBox, signOut, whoami } from './contributor.js'
 import { headerSign } from './helper-sign.js'
 import { portrait, tint, tinted } from './portrait.js'
+import { said } from '../apps-project/said.ts'
 
 const say = text => { $('status').textContent = text }
 let me = null, methods = null
@@ -275,7 +276,7 @@ function drawSaid(reports) {
     const pic = item.pic || item.source.toLowerCase(), name = make('span', 'font-semibold', item.source.charAt(0).toUpperCase() + item.source.slice(1))
     tinted(bubble, name, tint({ colour: item.colour, pic }))
     bubble.append(name, make('time', 'ml-2 text-muted', (item.done ? '' : 'since ') + time(item.at)),
-      make('p', 'mt-0.5 break-words', item.done ? 'I just finished ' + item.doing + '!' : 'I am working on ' + item.doing + '.'))
+      make('p', 'mt-0.5 break-words', said(item.doing, item.done)))
     line.append(portrait(pic, 22), bubble)
     return line
   }))

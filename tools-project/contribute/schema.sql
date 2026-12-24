@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
   note TEXT, tries INTEGER NOT NULL DEFAULT 0, wanted TEXT, wanted_at TEXT, fixes TEXT,
   -- kind groups the tasks on the page and sets the order they are handed out: rendering, characters, narration, reports, reviews, map, other.
   kind TEXT NOT NULL DEFAULT 'other',
+  -- source says where a task came from: board:KEY for an object of the project's work board, or empty.
+  source TEXT,
   -- reviews is the contribution this task asks another contributor's helper to read.
   reviews TEXT);
 CREATE INDEX IF NOT EXISTS tasks_note ON tasks(note) WHERE note IS NOT NULL;

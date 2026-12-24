@@ -1,4 +1,5 @@
 import { face } from './faces'
+import { said } from './said'
 
 // Speech bubbles above the title say how many AI agents are building the city right now, and what they
 // report: what one is doing, whether that is done, and when. A message appears only when it is new, at
@@ -38,7 +39,7 @@ function bubble(report: Report) {
   row.style.setProperty('--tint', /^#[0-9a-f]{6}$/.test(report.colour ?? '') ? report.colour! : colour)
   const head = make('div', 'head')
   head.append(title, make('time', 'when', (report.done ? '' : 'since ') + time(report.at)))
-  speech.append(head, make('span', 'details', report.done ? 'I just finished ' + report.doing + '!' : 'I am working on ' + report.doing + '.'))
+  speech.append(head, make('span', 'details', said(report.doing, report.done)))
   row.append(portrait, speech)
   return row
 }
