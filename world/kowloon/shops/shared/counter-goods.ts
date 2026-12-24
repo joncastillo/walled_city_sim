@@ -48,24 +48,6 @@ export function pillJar(g: T.Group, y: number) {
   g.add(slip)
 }
 
-// The tin of story cards: its lid propped open and picture cards fanned beside it.
-export function storyCards(tin: T.Group) {
-  const lid = box(tin, [0, .095, -.052], [.127, .082, .008], '#4a4030')
-  lid.rotation.x = -.22
-  const art = ['#b3271e', '#2d5fa8', '#2f7d4a', '#c9901a']
-  for (let i = 0; i < 8; i++) {
-    const card = new T.Mesh(new T.PlaneGeometry(.035, .052), new T.MeshLambertMaterial({ emissive: '#1c1a14', map: canvasMap(64, 96, c => {
-      c.fillStyle = '#e4d9b4'; c.fillRect(0, 0, 64, 96)
-      c.fillStyle = art[i % 4]; c.fillRect(5, 5, 54, 66)
-      c.fillStyle = '#e8c9a0'; c.beginPath(); c.arc(32, 28, 12, 0, 7); c.fill(); c.fillRect(22, 40, 20, 26)
-      c.fillStyle = '#1d140c'; c.textAlign = 'center'; c.font = 'bold 18px serif'; c.fillText(['\u95dc\u7fbd', '\u5f35\u98db', '\u8d99\u96f2', '\u9ec3\u5fe0'][i % 4], 32, 90)
-    }) }))
-    card.position.set(-.045 + i * .013, .07 + Math.sin(i / 7 * Math.PI) * .012, -.008 + i * .002)
-    card.rotation.z = .3 - i * .085
-    tin.add(card)
-  }
-}
-
 // A public telephone card and two stickers on the window glass, seen from the lane.
 export function windowStickers(front: T.Group) {
   const sticker = (z: number, y: number, w: number, h: number, paper: string, ink: string, big: string, small: string) => {
