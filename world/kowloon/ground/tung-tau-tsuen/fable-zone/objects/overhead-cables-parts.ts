@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Kit, Tint, XYZ } from './lot-7-kit'
-import { iron, matte } from './lot-7-paint'
+import { iron, matte, SHADE, shadeFilm } from './lot-7-paint'
 import { FACE, faces, tubeLight } from './overhead-cables-paint'
 import { rnd } from './roofscape-parts'
 
@@ -180,4 +180,29 @@ export function tubeOnPipe(k: Kit, x: number, y: number, z: number, feed: XYZ) {
 export function tap(k: Kit, from: XYZ, to: XYZ, seed: number) {
   const mid: XYZ = [(from[0] + to[0]) / 2, Math.min(from[1], to[1]) - .08 + (to[1] - from[1]) * .2, (from[2] + to[2]) / 2]
   strand(k, [from, mid, to], .0045, SHEATHS[seed % SHEATHS.length], 3)
+}
+
+// The shade a bundle throws on the wall it lies along: a soft dark band a little below the line of the cables,
+// following their sag, soft above and below and fading out at both ends. `z` is the face of the wall.
+// It is cut from the middle of the round pool of shade, which is dark at its heart and clear at every edge.
+export function bundleShade(k: Kit, line: XYZ[], z: number, drop = .07, high = .26) {
+  const [left, , right] = SHADE.pool, mid = (left + right) / 2, pos: number[] = [], uv: number[] = [], idx: number[] = []
+  line.forEach(([x, y], i) => {
+    const u = i === 0 || i === line.length - 1 ? left : mid
+    pos.push(x, y - drop + high / 2, z - .004, x, y - drop - high / 2, z - .004)
+    uv.push(u, 1, u, 0)
+    if (i) { const a = i * 2 - 2; idx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1) }
+  })
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setIndex(idx)
+  k.solid(shadeFilm(), geo)
+}
+
+// The shade under a box, board or plate on the wall: [x, y] its middle, w by h its size, z the face of the wall.
+export function fittingShade(k: Kit, x: number, y: number, w: number, h: number, z = 0) {
+  const F = shadeFilm()
+  k.card(F, x, y - h / 2 - .08, z - .004, w + .05, .2, SHADE.fall)
+  k.card(F, x, y - .03, z - .003, w + .22, h + .26, SHADE.pool)
 }
