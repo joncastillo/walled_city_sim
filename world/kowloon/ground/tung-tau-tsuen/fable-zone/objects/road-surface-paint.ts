@@ -102,7 +102,7 @@ function marks(c: C) {
   // Where wheels run: stone polished pale, with dark rubber laid along it. It repeats end to end.
   { const [x, y, w, h] = mark.track
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
-    const polish = c.createLinearGradient(0, y, 0, y + h); polish.addColorStop(0, 'rgba(160,156,146,0)'); polish.addColorStop(.5, 'rgba(160,156,146,.09)'); polish.addColorStop(1, 'rgba(160,156,146,0)')
+    const polish = c.createLinearGradient(0, y, 0, y + h); polish.addColorStop(0, 'rgba(160,156,146,0)'); polish.addColorStop(.5, 'rgba(160,156,146,.12)'); polish.addColorStop(1, 'rgba(160,156,146,0)')
     c.fillStyle = polish; c.fillRect(x, y, w, h)
     for (let i = 0; i < 400; i++) { c.fillStyle = 'rgba(14,13,12,.05)'; c.fillRect(x + r() * w, y + h * (.3 + r() * .4), 6 + r() * 40, 1 + r() * 2) }
     c.restore() }
@@ -112,7 +112,8 @@ function marks(c: C) {
     for (let i = 0; i < 16; i++) { const by = y + h * (.15 + r() * .7), x0 = x + w * (.1 + r() * .3), x1 = x0 + w * (.2 + r() * .35), g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(12,12,12,0)'); g.addColorStop(.3, 'rgba(12,12,12,' + (.12 + r() * .22) + ')'); g.addColorStop(1, 'rgba(12,12,12,0)'); c.fillStyle = g; c.fillRect(x0, by, x1 - x0, 5 + r() * 9) } }
 }
 
-export const laid = { dark: [0, 0, 1024, 200] as Rect, grey: [0, 204, 1024, 200] as Rect, square: [0, 408, 400, 400] as Rect, cross: [404, 408, 620, 200] as Rect, pale: [404, 612, 620, 200] as Rect }
+export const laid = { dark: [0, 0, 1024, 200] as Rect, grey: [0, 204, 1024, 200] as Rect, square: [0, 408, 400, 400] as Rect, cross: [404, 408, 620, 200] as Rect, pale: [404, 612, 620, 200] as Rect,
+  seam: [0, 816, 1024, 36] as Rect, paper: [0, 860, 200, 160] as Rect, can: [204, 860, 120, 160] as Rect, board: [328, 860, 220, 160] as Rect }
 function patches(c: C) {
   const r = random(64)
   c.clearRect(0, 0, 1024, 1024)
@@ -130,6 +131,27 @@ function patches(c: C) {
     cracks(c, rect, r, 4, 'rgba(10,10,10,.6)')
     wear(c, rect, r, 0, 90)
   }
+  // The joint between two widths of paving, sealed with tar that has since opened: a ragged dark line.
+  { const [x, y, w, h] = laid.seam
+    for (let pass = 0; pass < 3; pass++) { c.strokeStyle = 'rgba(14,14,15,' + (.85 - pass * .25) + ')'; c.lineWidth = 2 + pass * 3; c.beginPath(); for (let i = 0; i <= 60; i++) c.lineTo(x + w * i / 60, y + h / 2 + Math.sin(i * 1.7) * 2 + (r() - .5) * 3); c.stroke() }
+    wear(c, laid.seam, r, 500, 0, undefined, 6) }
+  // Rubbish the traffic has flattened: a sheet of newspaper, a drink can, a piece of carton.
+  { const [x, y, w, h] = laid.paper
+    c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(.08); c.fillStyle = '#b3ae9c'; c.fillRect(-w * .42, -h * .4, w * .84, h * .8)
+    for (let col = 0; col < 4; col++) for (let row = 0; row < 22; row++) { c.fillStyle = 'rgba(40,38,34,.5)'; c.fillRect(-w * .38 + col * w * .2, -h * .28 + row * 5, w * .16 * (.6 + r() * .4), 2) }
+    c.fillStyle = 'rgba(30,28,26,.8)'; c.fillRect(-w * .38, -h * .36, w * .5, 9); c.restore()
+    for (let i = 0; i < 5; i++) { c.fillStyle = 'rgba(20,19,18,.22)'; c.fillRect(x, y + h * (.2 + i * .13), w, 9) }
+    wear(c, laid.paper, r, 300, 70) }
+  { const [x, y, w, h] = laid.can
+    c.fillStyle = '#8f2a22'; c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w * .3, h * .4, 0, 0, 7); c.fill()
+    c.fillStyle = '#b9b7ae'; c.beginPath(); c.ellipse(x + w / 2, y + h * .16, w * .26, h * .07, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + w / 2, y + h * .84, w * .26, h * .07, 0, 0, 7); c.fill()
+    for (let i = 0; i < 6; i++) { c.strokeStyle = 'rgba(30,10,8,.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + w * .22, y + h * (.25 + i * .09)); c.lineTo(x + w * .78, y + h * (.22 + i * .1 + r() * .04)); c.stroke() }
+    speckle(c, x + w * .2, y + h * .1, w * .6, h * .8, r, 200, ['rgba(40,34,28,.4)'], 3) }
+  { const [x, y, w, h] = laid.board
+    c.fillStyle = '#8a7350'; c.beginPath(); c.moveTo(x + 14, y + 20); c.lineTo(x + w - 20, y + 10); c.lineTo(x + w - 8, y + h - 26); c.lineTo(x + 30, y + h - 10); c.closePath(); c.fill()
+    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(50,38,22,.16)'; c.fillRect(x + 14, y + 14 + i * 3.4, w - 30, 1) }
+    for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(20,19,18,.3)'; c.fillRect(x, y + 30 + i * 30, w, 12) }
+    wear(c, laid.board, r, 260, 60) }
   lay(laid.dark, '#2f3033', 7); lay(laid.grey, '#55544f', 5); lay(laid.square, '#38393b', 7); lay(laid.cross, '#44443f', 6); lay(laid.pale, '#66645c', 4)
 }
 
@@ -171,8 +193,8 @@ function iron(c: C) {
 export function roadPaints() {
   const named = <M extends T.Material>(m: M, name: string, order: number) => { m.name = 'road-' + name; m.userData.order = order; return m }
   return {
-    laid: named(painted(1024, 1024, patches, { clear: true, rough: .95 }), 'laid', 1),
-    marks: named(painted(1024, 1024, marks, { clear: true, rough: .88 }), 'marks', 2),
+    laid: named(painted(1024, 1024, patches, { clear: true, rough: .95, bump: .006 }), 'laid', 1),
+    marks: named(painted(1024, 1024, marks, { clear: true, rough: .88, bump: .003 }), 'marks', 2),
     iron: named(painted(1024, 512, iron, { rough: .6, metal: .35, bump: .004 }), 'iron', 3),
   }
 }

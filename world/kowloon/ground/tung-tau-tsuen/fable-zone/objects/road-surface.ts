@@ -27,6 +27,16 @@ function trenches(b: Bag, p: RoadPaints) {
   lay(b, p.laid, laid.grey, 3.4, 2.2, 6.4, .62, .002, -.03)
   lay(b, p.laid, laid.pale, 12.3, -3.6, 2.6, .9, .002, Math.PI / 2)
   lay(b, p.laid, laid.dark, -11.6, -4.9, 3.4, .6, .0021, Math.PI)
+  // Joints between the widths the road was paved in, and one across it where a day's work ended.
+  for (let i = 0; i < 4; i++) { lay(b, p.laid, laid.seam, -10.5 + i * 7, 2.95, 7, .12, .0024, i % 2 ? Math.PI : 0); if (i < 3) lay(b, p.laid, laid.seam, -10.5 + i * 7, -3.05, 7, .12, .0024, i % 2 ? 0 : Math.PI) }
+  lay(b, p.laid, laid.seam, -12.6, 0, 11.6, .12, .0024, Math.PI / 2)
+}
+
+// Rubbish pressed flat into the road by wheels.
+function litter(b: Bag, p: RoadPaints) {
+  lay(b, p.laid, laid.paper, 1.4, 4.9, .42, .34, .0045, .5); lay(b, p.laid, laid.paper, -12.2, -5.2, .42, .34, .0045, 2.1)
+  lay(b, p.laid, laid.can, -4.1, 5.5, .09, .12, .0046, 1.1); lay(b, p.laid, laid.can, 6.4, -5.45, .09, .12, .0046, .2); lay(b, p.laid, laid.can, 11.8, 5.2, .09, .12, .0046, 2.6)
+  lay(b, p.laid, laid.board, 9.6, -5.3, .5, .36, .0045, .3); lay(b, p.laid, laid.board, -9.9, 5.25, .4, .3, .0045, 1.9)
 }
 
 // Dirt, wear and cracks under the paint.
@@ -96,11 +106,11 @@ function manhole(b: Bag, p: RoadPaints, x: number, z: number) {
 
 export function build(): T.Object3D {
   const b = new Bag(), p = roadPaints()
-  trenches(b, p); soiling(b, p); paintwork(b, p)
+  trenches(b, p); soiling(b, p); paintwork(b, p); litter(b, p)
   for (const [x, z] of GULLIES) grating(b, p, x, z)
   manhole(b, p, -1.6, 1.3)
   const g = b.finish()
-  // Layers are drawn in the order they lie: patches, then stains and paint, then iron.
+  // Layers are drawn in the order they lie: patches and litter, then stains and paint, then iron.
   for (const child of g.children) child.renderOrder = ((child as T.Mesh).material as T.Material).userData.order as number
   g.name = 'road-surface'
   return g
