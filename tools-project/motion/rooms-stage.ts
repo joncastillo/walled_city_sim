@@ -103,6 +103,18 @@ async function open() {
       return [name, out]
     }))
   }
-  Object.assign(window, { stage: { shot, probe, seek } })
+  // Height of the first furniture surface under each point of a room (people are not counted).
+  function heights(key: string, points: number[][]) {
+    seek(key, 0)
+    const solid: T.Object3D[] = []
+    rooms[key].scene.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) solid.push(o) })
+    const ray = new T.Raycaster()
+    return points.map(([x, z]) => {
+      ray.set(new T.Vector3(x, 2, z), new T.Vector3(0, -1, 0))
+      const hit = ray.intersectObjects(solid, false)[0]
+      return hit ? [+hit.point.y.toFixed(3), hit.object.name] : null
+    })
+  }
+  Object.assign(window, { stage: { shot, probe, seek, heights } })
 }
 open().catch(error => Object.assign(window, { stageError: String(error?.stack ?? error) }))

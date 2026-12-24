@@ -2,6 +2,8 @@ import * as T from 'three'
 import { figure } from '.'
 import { living, onDraw } from './live'
 import { lookAt, type Clip } from '../people/clip'
+import { palmOf } from '../people/pose'
+import { breathe, during, hands, soft, type Way } from './hands'
 import { b1Part } from '../../architecture/b1-parts'
 import surgeonMotion from './surgeon-motion.json'
 import nurseMotion from './nurse-motion.json'
@@ -86,11 +88,26 @@ function doctor() {
   return g
 }
 
+// A wet flannel folded in three: soft edged, a little uneven, lighter than a slab.
+function flannel() {
+  const geometry = new T.BoxGeometry(.075, .016, .095, 8, 2, 10)
+  const at = geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i), z = at.getZ(i)
+    const edge = Math.max(Math.abs(x) / .0375, Math.abs(z) / .0475)
+    at.setXYZ(i, x * (1 - .08 * (z / .0475) ** 2),
+      y * (1 - .55 * edge ** 4) + .0022 * Math.sin(x * 190 + z * 70) * Math.sin(z * 120) - .006 * edge ** 3, z * (1 - .06 * (x / .0375) ** 2))
+  }
+  geometry.computeVertexNormals()
+  return new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#dfe2dc', roughness: .8 }))
+}
+
 function nurse() {
   const { g, self, motion, face, run } = living('nurse', { top: '#f4f4ee', bottom: '#f4f4ee' }, nurseMotion as Clip)
   const { bones } = self
+  const h = hands(g, self)
   if (b1Part(bones.head, 'nurse-cap')) bones.head.children[bones.head.children.length - 1].position.y = .152
-  const cloth = new T.Mesh(new T.BoxGeometry(.07, .018, .09), linen)
+  const cloth = flannel()
   g.add(cloth)
   // An enamel basin of water on the table by the pillow, where the cloth lies between uses.
   const enamel = new T.MeshStandardMaterial({ color: '#f1f0ea', roughness: .35, side: T.DoubleSide })
@@ -106,82 +123,133 @@ function nurse() {
   const top = new T.Mesh(new T.CircleGeometry(.083, 24).rotateX(-Math.PI / 2), water)
   top.position.y = .036
   basin.add(wall, rim, floor, top)
-  const drips = [0, 1, 2].map(() => new T.Mesh(new T.SphereGeometry(.006, 6, 4), water))
+  const drips = [0, 1, 2].map(() => new T.Mesh(new T.SphereGeometry(.0042, 6, 4).scale(1, 1.7, 1), water))
   g.add(basin, ...drips)
-  const q = new T.Vector3(), held = new T.Vector3(), lying = new T.Vector3(.36, .875, .29)
-  // While dabbing the brow: the hand goes to the basin (.2 to 1.2 s), squeezes the cloth out, takes it to the
+  const v = () => new T.Vector3()
+  const q = v(), lying = new T.Vector3(.36, .875, .29), point = v(), theirHand = v(), theirPalm = v(), theirWay = v(), theirWrist = v()
+  const brow = v(), crown = v(), crownWay = v(), shoulder = v(), gaze = v(), gazeTo = v(), held = v(), out = v(), along = v(), across = v()
+  const basis = new T.Matrix4(), turn = new T.Quaternion(), flat = new T.Quaternion(), group = new T.Quaternion()
+  let gazing = 0
+  // Where the flannel sits under the fingers, and the tips of the first two.
+  const under = new T.Vector3(.031, -.104, -.004), rightTips = new T.Vector3(-.03, -.122, -.004)
+  const way = (a: T.Vector3): Way => [a.x, a.y, a.z]
+  // While dabbing the brow: the hand goes to the basin (.3 to 1.3 s), squeezes the cloth out, takes it to the
   // patient (from 2.4 s), and puts it back before the beat ends.
   const fetch = (t: number) => ({
-    basin: ease((t - .2) / 1) * (1 - ease((t - 5.9) / .5)),
-    squeeze: ease((t - 1.35) / .25) * ease((2.4 - t) / .25),
-    brow: ease((t - 2.4) / .8) * (1 - ease((t - 4.9) / .8)),
-    held: ease((t - 1.15) / .25) * (1 - ease((t - 5.75) / .25)),
+    basin: soft((t - .2) / 1.15) * (1 - soft((t - 5.6) / .8)),
+    squeeze: soft((t - 1.4) / .35) * soft((2.45 - t) / .35),
+    brow: soft((t - 2.35) / 1.05) * (1 - soft((t - 4.75) / 1)),
+    held: soft((t - 1.2) / .25) * (1 - soft((t - 6) / .3)),
   })
   run((time, dt) => {
     const kid = patients.find(c => c.g.parent === g.parent)
-    let wrist = 0
-    const now = motion.apply(time, (now, left, right) => {
-      if (!kid) return
-      const t = now.t, after = t - now.travel
-      const touch = ease((t - now.travel * .4) / .7) * ease((now.travel + now.hold - t + .5) / .6)
-      // Model space from a point given from one of the patient's bones, offset towards the nurse.
-      const on = (hand: T.Vector3, bone: T.Object3D, x: number, y: number, z: number, weight: number, dx: number, dy: number, dz: number) => {
-        self.model.worldToLocal(bone.localToWorld(q.set(x, y, z)))
-        hand.lerp(q.set(q.x + dx, q.y + dy, q.z + dz), weight)
+    const now = motion.apply(time, () => breathe(self, time, 1, 1.45))
+    const { beat, t, travel, hold } = now, stop = travel + hold, after = t - travel
+    const is = (name: string) => beat === name
+    const f = is('brow') ? fetch(t) : null
+    g.getWorldQuaternion(group).invert()
+    // A direction fixed to one of the patient's bones, as the nurse's room has it.
+    const from = (bone: T.Object3D, x: number, y: number, z: number, to: T.Vector3) =>
+      to.set(x, y, z).applyQuaternion(bone.getWorldQuaternion(turn)).applyQuaternion(group).normalize()
+    const at = (bone: T.Object3D, x: number, y: number, z: number, to: T.Vector3) => g.worldToLocal(bone.localToWorld(to.set(x, y, z)))
+
+    if (kid) {
+      const theirs = kid.bones.handR, inward = palmOf('R')
+      at(theirs, inward.x * .02, -.075, inward.z * .02, theirHand)
+      from(theirs, inward.x, inward.y, inward.z, theirPalm)
+      from(theirs, 0, -1, 0, theirWay)
+      at(theirs, 0, .025, 0, theirWrist)
+      at(kid.bones.head, .012, .108, -.104, brow)
+      at(kid.bones.head, .012, .168, -.055, crown)
+      from(kid.bones.head, 0, 1, .25, crownWay)
+      at(kid.bones.armR, -.01, .03, -.05, shoulder)
+
+      // The right hand holds theirs: palm to palm, fingers across, let go only to stand up straight.
+      const holding = is('ready') ? 1 - soft(t / (travel + .3)) : is('comfort') ? soft(t / (travel + .4)) : 1
+      // Fingers run on from the forearm, square to the patient's palm.
+      across.set(-.15, -.2, 1).addScaledVector(theirPalm, -across.dot(theirPalm)).normalize()
+      h.place('R', point.copy(theirHand).addScaledVector(theirPalm, .012), way(across), way(out.copy(theirPalm).negate()), holding)
+
+      // Comfort: the other hand cups theirs from the far side and pats it.
+      const cup = is('comfort') ? during(t, .5, stop, 1) : 0
+      const pat = Math.max(0, Math.sin(after * 2.6)) ** 2 * during(t, travel + .4, stop - .6, .5)
+      h.place('L', point.copy(theirHand).addScaledVector(theirPalm, -.022 - .028 * pat), [.35, .1, 1], way(theirPalm), cup)
+
+      // The brow: the flannel out of the basin, wrung, then dabbed and drawn across.
+      if (f) {
+        h.place('L', point.set(.33, .925 + .1 * soft((t - 1.3) / .4) + .006 * Math.sin(t * 15) * f.squeeze, .27),
+          [.55, -.25 - .3 * f.squeeze, .8], [-.15, -1, .1 - .5 * f.squeeze], f.basin * (1 - f.brow), under)
+        const sweep = Math.sin((t - 3.3) * 2.1), lift = Math.max(0, Math.sin((t - 3.3) * 4.2 + 1.2))
+        point.copy(brow).add(q.set(.032 * sweep, .014 + .022 * lift, .012 * sweep))
+        h.place('L', point, [.25, -.12, 1], [-.1, -1, .15], f.brow, under)
       }
-      const theirs = kid.bones.handR
-      // The hand they hold stays held; it is let go only to stand up straight.
-      const holding = now.beat === 'ready' ? 1 - ease(t / now.travel) : now.beat === 'comfort' ? ease(t / now.travel) : 1
-      on(right, theirs, 0, -.05, 0, holding, -.015, .022, .005)
-      if (now.beat === 'comfort') {
-        on(left, theirs, 0, -.03, 0, touch, -.03, -.015, -.01)
-        left.y += .012 * Math.max(0, Math.sin(after * 2.4)) * touch
+      // Talking: a hand laid over theirs, patting in time.
+      const laid = is('talk') ? during(t, .3, stop, 1.1) : 0
+      h.place('L', point.copy(theirHand).addScaledVector(theirPalm, -.022 - .016 * Math.max(0, Math.sin(after * 3))), [.55, -.15, .85], way(theirPalm), laid)
+      // The pulse: their hand passes into the left one, and two right fingertips find the thumb side of the wrist,
+      // pressing a little with each count.
+      const pulse = is('pulse') ? during(t, .1, stop, 1.3, 1.1) : 0
+      h.place('L', point.copy(theirHand).addScaledVector(theirPalm, -.022), [.6, -.1, .8], way(theirPalm), pulse)
+      point.copy(theirWrist).addScaledVector(theirWay, .03).addScaledVector(theirPalm, .022 - .0025 * Math.max(0, Math.sin(t * 7.5)))
+      h.place('R', point, [.2, -.55, .8], way(out.copy(theirPalm).negate()), pulse, rightTips)
+      // Stroking the hair back from the forehead: down and along, then lifted back to start again.
+      const stroking = is('stroke') ? during(t, .1, stop, 1.25, 1) : 0
+      if (stroking > 0) {
+        const u = (Math.max(0, after) / 1.9) % 1, drawn = soft(u / .68), back = soft((u - .68) / .32)
+        const run = drawn * (1 - back)
+        point.copy(brow).lerp(crown, run)
+        point.y += .045 * Math.sin(Math.PI * back) + .008 * Math.sin(Math.PI * run) - .006
+        h.place('L', point, way(along.copy(crownWay).add(q.set(.35, 0, .2))), [0, -1, 0], stroking)
       }
-      if (now.beat === 'brow') {
-        const f = fetch(t)
-        left.lerp(q.set(-.33, .95 + .09 * f.squeeze, -.24), f.basin)
-        left.y += .012 * Math.sin(t * 16) * f.squeeze
-        // Dab, then a long stroke across.
-        const sweep = Math.sin((t - 3.2) * 2.2), lift = Math.max(0, Math.sin((t - 3.2) * 4.4 + 1.2))
-        on(left, kid.bones.head, .035 * sweep, .11, -.095, f.brow, -.01, .025 + .02 * lift, 0)
-        wrist = -.5 * f.brow
-      }
-      if (now.beat === 'talk') {
-        on(left, theirs, 0, -.02, 0, touch, -.01, .045 + .014 * Math.sin(after * 3), 0)
-        wrist = -.4 * touch
-      }
-      if (now.beat === 'pulse') {
-        on(left, theirs, 0, .02, 0, touch, -.02, .035, -.01)
-        wrist = -.55 * touch
-      }
-      if (now.beat === 'stroke') {
-        const u = (after / 1.7) % 1, down = ease(u / .65), back = ease((u - .65) / .35)
-        const along = down * (1 - back)
-        on(left, kid.bones.head, .01, .17 - .07 * along, -.05, touch, -.02, .015 + .045 * Math.sin(Math.PI * back), 0)
-        wrist = -.6 * touch
-      }
-    })
-    const beat = now.beat, t = now.t
-    if (beat === 'talk') bones.head.rotateX(-.06 * Math.max(0, Math.sin(t * 3.6)))
-    if (beat === 'look') bones.head.rotateX(-.12 * Math.max(0, Math.sin((t - now.travel) * 4)) * ease((t - now.travel) / .4) * ease((now.travel + 2 - t) / .4))
-    bones.handL.rotation.set(wrist, 0, 0)
-    self.close('R', .55 + (beat === 'comfort' ? .15 * Math.max(0, Math.sin(t * 2.4)) : 0))
-    const f = beat === 'brow' ? fetch(t) : null
-    // Watch the basin while taking the cloth up and putting it back.
-    if (f) lookAt(self, basin.getWorldPosition(q), .85 * f.basin * (1 - f.brow))
-    self.close('L', f ? .2 + .45 * f.held + .35 * f.squeeze : .2)
-    self.update(time, dt, beat === 'talk' || beat === 'hush' ? .35 : 0)
-    if (beat === 'talk' && t > now.travel) face({ aa: .2 * Math.max(0, Math.sin(t * 9)) * ease(Math.sin(t * 2) + .9), pp: .2 * Math.max(0, Math.sin(t * 6.3)) })
+      // Hushing: a hand rests on their shoulder and pats slowly.
+      const hush = is('hush') ? during(t, .2, stop, 1.1) : 0
+      point.copy(shoulder)
+      point.y += .022 * Math.max(0, Math.sin(after * 2.2)) ** 2 * during(t, travel + .3, stop - .5, .4)
+      h.place('L', point, [.3, -.2, 1], [0, -1, -.1], hush)
+    }
+    // Otherwise the free hand rests against the apron, turned in.
+    const idle = is('look') ? during(t, .2, stop, .9) : is('ready') ? soft(t / travel) : is('comfort') ? 1 - soft(t / .8) : 0
+    h.place('L', null, [.25, -1, .25], [-1, 0, -.2], .8 * idle)
+    if (is('ready')) h.place('R', null, [-.25, -1, .25], [1, 0, -.2], .8 * soft((t - .7) / 1.2))
+    if (is('comfort')) h.place('R', null, [-.25, -1, .25], [1, 0, -.2], .8 * (1 - soft(t / 1)))
+
+    // Eyes on their face, on the wrist while counting, on the basin while wringing, and away when they look round.
+    if (kid) {
+      const face_ = at(kid.bones.head, 0, .07, -.09, q)
+      let look = .5
+      if (is('pulse')) gazeTo.copy(t - travel > 2.2 && t - travel < 3.6 ? face_ : theirWrist)
+      else if (f && f.basin > .5 && f.brow < .5) gazeTo.copy(basin.position), look = .75
+      else gazeTo.copy(face_)
+      if (is('look')) look = 0
+      else if (is('ready')) look = .15
+      gaze.lerp(gazeTo, gaze.lengthSq() ? 1 - Math.exp(-5 * dt) : 1)
+      gazing = T.MathUtils.damp(gazing, look, 4, dt)
+      lookAt(self, g.localToWorld(held.copy(gaze)), gazing)
+    }
+    if (is('talk') || is('comfort')) bones.head.rotateX(-.055 * Math.max(0, Math.sin(t * 3.6)) * during(t, travel, stop, .5))
+    if (is('look')) bones.head.rotateX(-.12 * Math.max(0, Math.sin(after * 4)) * ease(after / .4) * ease((travel + 2 - t) / .4))
+
+    h.fingers('R', is('ready') ? .3 : is('pulse') && t > travel * .5 && t < stop - .6 ? .38 : is('comfort') && t < travel * .6 ? .2 : .55 + (is('comfort') ? .12 * Math.max(0, Math.sin(t * 2.4)) : 0), dt, time, .015)
+    h.fingers('L', f ? .22 + .2 * f.held + .42 * f.squeeze : is('pulse') ? .5 : is('comfort') ? .45 : is('talk') ? .32
+      : is('stroke') ? .2 + .15 * Math.sin(after * 3.3) : is('hush') ? .25 : .34, dt, time)
+    self.update(time, dt, is('talk') || is('hush') ? .35 : 0)
+    if (is('talk') && t > travel) face({ aa: .2 * Math.max(0, Math.sin(t * 9)) * ease(Math.sin(t * 2) + .9), pp: .2 * Math.max(0, Math.sin(t * 6.3)) })
     g.updateMatrixWorld(true)
-    palm(g, bones, 'L', held)
-    const taken = f?.held ?? 0
-    held.y -= .012
-    cloth.position.lerpVectors(lying, held, taken)
-    cloth.scale.set(1 - .35 * (f?.squeeze ?? 0), 1 + 1.2 * (f?.squeeze ?? 0), 1 - .3 * (f?.squeeze ?? 0))
+
+    // The flannel: lying in the basin, or under the fingers, gathered into the fist while it is wrung.
+    const taken = f?.held ?? 0, wrung = f?.squeeze ?? 0
+    h.inHand('L', under, out)
+    cloth.position.lerpVectors(lying, out, taken)
+    h.dirInHand('L', h.palm('L'), across)
+    h.dirInHand('L', q.set(0, -1, 0), along)
+    along.addScaledVector(across, -along.dot(across)).normalize()
+    turn.setFromRotationMatrix(basis.makeBasis(q.crossVectors(across, along), across, along))
+    cloth.quaternion.copy(flat).slerp(turn, taken)
+    cloth.scale.set(1 - .45 * wrung, 1 + 1.6 * wrung, 1 - .25 * wrung)
     drips.forEach((drip, i) => {
       const fall = (time * 2.6 + i / 3) % 1
-      drip.visible = (f?.squeeze ?? 0) > .6
-      drip.position.set(cloth.position.x + .012 * (i - 1), cloth.position.y - .02 - (cloth.position.y - .9) * fall * fall, cloth.position.z)
+      drip.visible = wrung > .6
+      drip.position.set(cloth.position.x + .012 * (i - 1), cloth.position.y - .025 - (cloth.position.y - .9) * fall * fall, cloth.position.z)
     })
   })
   return g
@@ -191,7 +259,7 @@ function patient() {
   const base = {
     who: 'patient' as const, top: '#b4ccc4', bottom: '#b4ccc4', y: .94, lie: true, nod: .1, closed: .9,
     // One hand holds the sheet at their chest, the other grips the edge of the table.
-    hands: [[-.05, 1.1, -1.12], [.32, .85, -1.29]] as [[number, number, number], [number, number, number]],
+    hands: [[-.17, 1.025, -1.12], [.32, .85, -1.29]] as [[number, number, number], [number, number, number]],
     face: { worry: .9, knit: .35, frown: .55, brows: .4, aa: .12 },
     pose: (b: ReturnType<typeof figure>['bones']) => {
       for (const side of ['L', 'R'] as const) {
@@ -204,6 +272,8 @@ function patient() {
   }
   const g = figure(base)
   const { bones, model, reach, close, update } = g
+  // The hand the nurse holds lies on the edge of the drape, palm turned up to theirs.
+  const held = hands(g, { bones, model, close } as unknown as Parameters<typeof hands>[1]), rest = new T.Vector3(...base.hands[0])
   patients.push({ g, bones })
   const faces: T.Mesh[] = []
   model.traverse(o => { if ((o as T.Mesh).morphTargetDictionary) faces.push(o as T.Mesh) })
@@ -228,7 +298,8 @@ function patient() {
     bones.torso.rotation.x = .022 * breath
     bones.torso.scale.set(1 + .012 * breath, 1, 1 + .035 * breath)
     const grip = now.name === 'comfort' || now.name === 'pulse' ? Math.max(0, Math.sin(t * 1.9)) : 0
-    close('R', .75 + .25 * grip)
+    held.place('R', rest, [.2, .3, -.93], [-.7, .72, .05], 1)
+    close('R', .55 + .2 * grip)
     // Each move takes a second and a bit, and ends back where it began.
     const move = (from: number, to: number) => ease((at - from) / 1.3) * ease((to - at) / 1.3)
     const hurt = move(of('pulse').start + .3, of('look').start + .6), hide = move(of('look').start + .5, of('stroke').start + 1.2)
@@ -239,7 +310,7 @@ function patient() {
     hand.x += .035 * hurt * (1 - hide) * Math.cos(time * 1.7) + .04 * hide * Math.sin(time * 1.5)
     hand.z += .045 * hurt * (1 - hide) * Math.sin(time * 1.7)
     // The elbow swings out and up, clear of the mattress.
-    elbow.set(-.45, -1, .25).lerp(up, Math.min(1, 4 * Math.max(hurt, hide)))
+    elbow.set(-.45, -1, .25).lerp(up, Math.min(1, 2 * (hurt + hide)))
     reach('L', g.localToWorld(hand), elbow)
     close('L', .8 - .45 * hide + .2 * Math.max(0, Math.sin(time * (hurt > .5 ? 2.6 : .8))))
     update(time, dt)
