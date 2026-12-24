@@ -154,7 +154,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   tag(floor, 'lane-pavement')
   about(shell, 'lane-steps', () => pavingSteps(shell))
   noodleShop(shell, scene, low)
-  repairStall(shell, scene, { shift: repairShift, signX: .82 })
+  repairStall(shell, scene, { shift: repairShift, signWall: .85 })
   frontages(shell, scene, wall, tiles, shutter)
   if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
   if (salon.enabled) {
