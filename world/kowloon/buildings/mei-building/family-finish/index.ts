@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { about } from '../../../../../engine/tag'
 import { east } from './east'
+import { north as northWall } from './north'
 import { floorAt, north, west } from './plan'
 import { room } from './room'
 
@@ -13,7 +14,7 @@ export function familyFinish(parent: T.Object3D) {
   g.userData.excludeFromBake = true
   parent.add(g)
   about(g, 'home-walls', () => {
-    for (const part of [room, east]) part(g)
+    for (const part of [room, east, northWall]) part(g)
   })
   g.traverse(o => { o.userData.excludeFromBake = true })
 }
