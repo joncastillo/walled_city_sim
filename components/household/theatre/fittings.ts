@@ -2,11 +2,11 @@
 // with their half curtains, and the framed papers. Each has its back on z 0 (the screen is centred on it).
 import * as T from 'three'
 import { age, cloth, flat, material, Parts, texture, write, type XYZ } from '../../props/parts'
-import { dull, enamel, glass, label, porcelain, rubber, rust, steel } from './finishes'
+import { dull, enamel, glass, label, lifted, porcelain, rubber, rust, steel } from './finishes'
 import { bottle, gauze } from './instruments'
 
 // Unbleached cotton, limp and water stained, gathered on a rod at head and foot.
-const cotton = (colour: string) => material('or-cotton' + colour, () => new T.MeshStandardMaterial({ color: colour, roughness: .96, side: T.DoubleSide, map: texture(512, 512, 83, (c, r, w, h) => {
+export const cotton = (colour: string) => material('or-cotton' + colour, () => new T.MeshStandardMaterial({ color: colour, roughness: .96, side: T.DoubleSide, map: texture(512, 512, 83, (c, r, w, h) => {
   c.fillStyle = '#f4f2ea'; c.fillRect(0, 0, w, h)
   for (let i = 0; i < w; i += 3) { c.fillStyle = `rgba(70,60,40,${r() * .12})`; c.fillRect(i, 0, 1, h); c.fillRect(0, i, w, 1) }
   const foot = c.createLinearGradient(0, h * .7, 0, h)
@@ -108,13 +108,13 @@ export function bracketBasin() {
     p.bar(dull(), [x, y - .19, .012], [x, y - .058, .1], .006)
     p.box(dull(), [.03, .06, .006], [x, y - .2, .004])
   }
-  p.box(porcelain(), [.34, .22, .012], [0, y + .17, .006], .004)
+  p.box(lifted(porcelain(), .08), [.34, .22, .012], [0, y + .17, .006], .004)
   tap(p, [0, y + .16, .012])
   p.cord(flat('#73766e', .55, .6), [[0, y - .1, .21], [0, y - .22, .2], [0, y - .3, .08], [0, y - .3, 0]], .016)
   p.bar(steel(), [.28, y + .2, .06], [.46, y + .2, .06], .008)
   for (const x of [.28, .46]) p.bar(steel(), [x, y + .2, 0], [x, y + .2, .06], .006)
-  p.add(cotton('#7f9cb0'), cloth(.13, .36, 2, .01), [.37, y + .205, .074])
-  p.add(cotton('#7f9cb0'), cloth(.13, .18, 2, .008), [.37, y + .205, .046])
+  p.add(lifted(cotton('#7f9cb0'), .3), cloth(.13, .36, 2, .01), [.37, y + .205, .074])
+  p.add(lifted(cotton('#7f9cb0'), .3), cloth(.13, .18, 2, .008), [.37, y + .205, .046])
   return p.group()
 }
 
@@ -133,7 +133,7 @@ const wired = () => material('or-wired', () => new T.MeshStandardMaterial({ roug
 // A casement high on the wall with a half curtain on a wire, and above it the shelf of stored dressings.
 export function window(shelf: boolean) {
   const p = new Parts(), low = 1.2, high = 1.88, half = .42
-  const wood = flat('#4d5f52', .5)
+  const wood = lifted(flat('#5f776a', .45), .2)
   p.add(wired(), new T.PlaneGeometry(half * 2 - .06, high - low - .06), [0, (low + high) / 2, .008])
   for (const x of [-half, 0, half]) p.box(wood, [x ? .05 : .045, high - low, .045], [x, (low + high) / 2, .024])
   for (const y of [low, high]) p.box(wood, [half * 2 + .05, .05, .045], [0, y, .024])

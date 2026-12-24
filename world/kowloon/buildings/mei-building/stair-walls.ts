@@ -232,8 +232,9 @@ function westWall(g: T.Group, n: number) {
     const wide = across * cell, high = up * cell
     add(new T.PlaneGeometry(wide, high).rotateY(Math.PI / 2), dark, face + .003, foot + high / 2, mid)
     // Each block is a square frame round a turned square, cast in one; its web stands back from the frame.
-    for (let i = 0; i <= across; i++) add(new T.BoxGeometry(.05, high + .028, .028), block, face + .025, foot + high / 2, mid - wide / 2 + i * cell)
-    for (let j = 0; j <= up; j++) add(new T.BoxGeometry(.05, .028, wide + .028), block, face + .025, foot + j * cell, mid)
+    // The uprights stand 2 mm proud of the rails and stop inside them, so that no two faces share a plane.
+    for (let i = 0; i <= across; i++) add(new T.BoxGeometry(.05, high + .02, .028), block, face + .025, foot + high / 2, mid - wide / 2 + i * cell)
+    for (let j = 0; j <= up; j++) add(new T.BoxGeometry(.046, .028, wide + .034), block, face + .025, foot + j * cell, mid)
     for (let i = 0; i < across; i++) for (let j = 0; j < up; j++) {
       const z = mid - wide / 2 + (i + .5) * cell, at = foot + (j + .5) * cell
       for (const turn of [Math.PI / 4, -Math.PI / 4]) {

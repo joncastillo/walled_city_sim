@@ -29,14 +29,24 @@ function painted() {
   return { enamel, glass }
 }
 
-export function hungTube(length = 1.2, glow = 0, drop = .35) {
-  const g = new T.Group()
+// Painted steel, soot, holders and brass are alike on every fitting.
+let parts: Record<'steel' | 'grime' | 'holder' | 'brass', T.MeshStandardMaterial> | undefined
+function finishes() {
   maps ??= painted()
-  const steel = new T.MeshStandardMaterial({ map: maps.enamel, roughness: .5, metalness: .35 })
-  const grime = new T.MeshStandardMaterial({ color: '#3d3a33', roughness: .8, metalness: .1 })
-  const holder = new T.MeshStandardMaterial({ color: '#cbc4ac', roughness: .45 })
-  const brass = new T.MeshStandardMaterial({ color: '#8d7446', roughness: .4, metalness: .8 })
-  const tube = new T.MeshStandardMaterial({ map: maps.glass, roughness: .25, emissive: '#dfe8d8', emissiveMap: maps.glass, emissiveIntensity: glow, userData: { lamp: true } })
+  return parts ??= {
+    steel: new T.MeshStandardMaterial({ map: maps.enamel, roughness: .5, metalness: .35 }),
+    grime: new T.MeshStandardMaterial({ color: '#3d3a33', roughness: .8, metalness: .1 }),
+    holder: new T.MeshStandardMaterial({ color: '#cbc4ac', roughness: .45 }),
+    brass: new T.MeshStandardMaterial({ color: '#8d7446', roughness: .4, metalness: .8 }),
+  }
+}
+
+// The fitting alone, to screw to a wall, arm or ceiling: the channel's back is at y .02 and the tube's axis at y -.038.
+export function batten(length = 1.2, glow = 0, tint = '#dfe8d8') {
+  const g = new T.Group()
+  const { steel, grime, holder, brass } = finishes()
+  const tube = new T.MeshStandardMaterial({ map: maps!.glass, roughness: .25, emissive: tint, emissiveMap: maps!.glass, emissiveIntensity: glow,
+    userData: { lamp: true } })
   box(g, [0, .004, 0], [.05, .028, length], steel)
   // Folded lips run down both sides of the channel.
   for (const s of [-1, 1]) box(g, [s * .03, -.012, 0], [.012, .006, length - .002], steel)
@@ -48,12 +58,21 @@ export function hungTube(length = 1.2, glow = 0, drop = .35) {
     socket.position.set(0, -.033, end)
     g.add(socket)
     rod(g, [0, -.038, s * (length / 2 - .048)], [0, -.038, s * (length / 2 - .03)], .0196, brass, 14)
-    rod(g, [0, .0175, s * length * .36], [s * .012, drop, s * length * .36 + s * .02], .0016, grime, 4)
-    rod(g, [0, .018, s * length * .36], [0, .028, s * length * .36], .006, brass, 8)
     rod(g, [.025, .004, s * length * .46], [.028, .004, s * length * .46], .006, brass, 8)
   }
-  // The starter pokes from the side, and the flex leaves one end for the wall.
+  // The starter pokes from the side.
   rod(g, [.025, .002, -length * .28], [.052, .002, -length * .28], .011, holder, 12)
+  return g
+}
+
+export function hungTube(length = 1.2, glow = 0, drop = .35) {
+  const g = batten(length, glow)
+  const { grime, holder, brass } = finishes()
+  // Two wires to the ceiling, and the flex leaves one end for the wall.
+  for (const s of [-1, 1]) {
+    rod(g, [0, .0175, s * length * .36], [s * .012, drop, s * length * .36 + s * .02], .0016, grime, 4)
+    rod(g, [0, .018, s * length * .36], [0, .028, s * length * .36], .006, brass, 8)
+  }
   wire(g, [[0, .012, -length / 2], [.01, .03, -length / 2 - .03], [.012, drop * .5 + .02, -length / 2 + .015], [.008, drop, -length / 2 + .05]], .004, grime)
   rod(g, [.02, -.012, length * .3], [.03, -.2, length * .3], .0014, grime, 5)
   const pull = new T.Mesh(new T.SphereGeometry(.009, 10, 8), holder)
@@ -76,7 +95,7 @@ export function hungTube(length = 1.2, glow = 0, drop = .35) {
   fly.position.set(-.034, -.155, -length * .4)
   g.add(fly)
   // Old cobweb strung between the hanging wires and the channel.
-  web ??= new T.MeshBasicMaterial({ color: '#8d8a80', transparent: true, opacity: .34, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 128, c => {
+  web ??= new T.MeshLambertMaterial({ color: '#8d8a80', transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 128, c => {
     c.strokeStyle = '#fff'; c.lineWidth = 1
     const spoke = (i: number) => [Math.cos(i / 6 * Math.PI / 2), Math.sin(i / 6 * Math.PI / 2)]
     for (let i = 0; i <= 6; i++) { const [x, y] = spoke(i); c.beginPath(); c.moveTo(0, 0); c.lineTo(x * 122, y * 122); c.stroke() }

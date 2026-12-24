@@ -79,5 +79,7 @@ export function provisionsKit(g: T.Group) {
   fan.rotation.y = -1.9
   fan.scale.setScalar(.85)
   room.add(fan)
+  // Its flex runs to the back of the counter and drops to the floor behind.
+  wire(room, [[3.83, top + .004, 1.64], [3.81, top + .004, 1.695], [3.81, top - .06, 1.712], [3.8, .4, 1.705], [3.77, .012, 1.73], [3.9, .008, 1.9]], .0038, '#24201c')
   said('shop-table-fan')
 }

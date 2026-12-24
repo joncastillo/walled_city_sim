@@ -22,7 +22,7 @@ export function fruitDress(g: T.Group, kind: Produce, at: [number, number, numbe
   }
   if (kind === 'pear') {
     woodWool(g, [x, y, z], size, random, 260)
-    collars(g, fruit, random, { color: '#f0e9d8', net: true, radius: .035, height: .046 })
+    collars(g, fruit, random, { color: '#d8c3a8', net: true, radius: .035, height: .046 })
   }
   if (kind === 'lychee') fruitLeaves(g, [x, y + .082, z], [.36, .27], random)
   if (kind === 'onion') skins(g, [x, y + .004, z], size, random, 40)

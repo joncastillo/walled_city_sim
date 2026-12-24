@@ -20,6 +20,12 @@ function weathered() {
       run.addColorStop(0, 'rgba(128,62,22,' + (.35 + r() * .5) + ')'); run.addColorStop(1, 'rgba(128,62,22,0)')
       c.fillStyle = run; c.fillRect(x, y, 1 + r() * 6, long)
     }
+    // Old paint flaked to primer and rust, and the grey smear of years of hands.
+    for (let i = 0; i < 120; i++) {
+      const x = r() * 512, y = r() * 128, s = 1 + r() ** 3 * 7
+      c.fillStyle = 'rgba(196,188,160,.7)'; c.beginPath(); c.ellipse(x, y, s + 1.5, s * .5 + 1.5, 0, 0, 7); c.fill()
+      c.fillStyle = r() < .65 ? '#6b3a1c' : '#3a332a'; c.beginPath(); c.ellipse(x, y, s, s * .5, 0, 0, 7); c.fill()
+    }
   }) })
 }
 
@@ -28,10 +34,24 @@ export function rollShutter(width: number, top: number) {
   const put = (size: T.Vector3Tuple, at: T.Vector3Tuple, m: T.Material | string = skin) => box(g, at, size, m)
   // The housing: a flat back, a rounded front over the coil and end plates with their pins.
   put([width, .26, .06], [0, top - .13, z + .06])
-  const coil = new T.Mesh(new T.CylinderGeometry(.13, .13, width, 20, 1, false, Math.PI, Math.PI), skin)
+  // The rounded front is the front half of a cylinder lying across the opening.
+  const axis = z + .03, round = .13
+  const coil = new T.Mesh(new T.CylinderGeometry(round, round, width, 40, 1, true, Math.PI / 2, Math.PI), skin)
   coil.rotation.z = Math.PI / 2
-  coil.position.set(0, top - .13, z + .03)
+  coil.position.set(0, top - .13, axis)
   g.add(coil)
+  // The hood is pressed in lengths: lapped seams along it, a bead at each, and the screws that hold them.
+  for (const x of [-width / 2 + .012, -width / 6, width / 6, width / 2 - .012]) {
+    const seam = new T.Mesh(new T.TorusGeometry(round + .001, .004, 6, 32, Math.PI), skin)
+    // A half ring from top to bottom round the front.
+    seam.geometry.rotateZ(-Math.PI / 2).rotateY(-Math.PI / 2)
+    seam.position.set(x, top - .13, axis)
+    g.add(seam)
+    for (const turn of [-.9, .9]) {
+      const y = top - .13 + Math.sin(turn) * round, out = axis - Math.cos(turn) * round
+      rod(g, [x + .014, y, out + .002], [x + .014, y + Math.sin(turn) * .004, out - .004], .006, '#5a3a22')
+    }
+  }
   for (const e of [-1, 1]) {
     put([.035, .3, .22], [e * (width / 2 + .012), top - .13, z - .005], '#4a524d')
     rod(g, [e * (width / 2 + .02), top - .13, z - .01], [e * (width / 2 + .05), top - .13, z - .01], .022, '#2d312e')
@@ -42,6 +62,8 @@ export function rollShutter(width: number, top: number) {
     const y = under - .022 - i * .045
     put([inner, .041, .016], [0, y, z])
     rod(g, [-inner / 2, y, z - .007], [inner / 2, y, z - .007], .011, '#6d766f')
+    // End locks stop each slat sliding out of its track.
+    for (const e of [-1, 1]) put([.022, .034, .026], [e * (inner / 2 - .006), y, z - .006], '#3f4440')
   }
   const bar = under - .262
   put([inner + .02, .07, .045], [0, bar, z], '#565f59')
@@ -67,9 +89,12 @@ export function rollShutter(width: number, top: number) {
     for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(214,190,160,' + r() * .3 + ')'; c.fillRect(r() * 384, r() * 72, 1 + r() * 10, 1 + r() * 3) }
     c.clearRect(0, 0, 14 + r() * 10, 16); c.clearRect(362, 52, 22, 20)
   })
-  const paper = new T.Mesh(new T.PlaneGeometry(.64, .12), new T.MeshStandardMaterial({ map: luck, roughness: .85, alphaTest: .5 }))
-  paper.position.set(0, top - .13, z - .102)
-  paper.rotation.y = Math.PI
+  // Pasted on the curve of the hood, so it lies against the steel over its whole height.
+  const sheet = new T.PlaneGeometry(.64, .12, 1, 12).rotateY(Math.PI), at = sheet.attributes.position
+  for (let i = 0; i < at.count; i++) at.setZ(i, -Math.sqrt((round + .0015) ** 2 - at.getY(i) ** 2))
+  sheet.computeVertexNormals()
+  const paper = new T.Mesh(sheet, new T.MeshStandardMaterial({ map: luck, roughness: .85, alphaTest: .5 }))
+  paper.position.set(-width * .22, top - .13, axis)
   g.add(paper)
   // Guide tracks: a channel each side with its dark slot, bolted at three heights.
   for (const e of [-1, 1]) {

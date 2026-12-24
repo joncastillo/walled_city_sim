@@ -3,7 +3,9 @@ import { freezerFrost } from './freezer-frost'
 //meat-freezer>
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { box, glow, paint, rod } from '../../../engine/objects'
+import { box, glow, rod } from '../../../engine/objects'
+import { aged } from '../../../materials/oxidation'
+import { frozenCuts } from './frozen-cuts'
 import { glossy } from '../../../materials/shop-reflection'
 import { good } from '../goods'
 import { paperLabel } from '../goods/labels'
@@ -61,7 +63,7 @@ export function drinksCase(powered=true){
 
 export function meatFreezer(){
   const g=new T.Group()
-  const body=new T.Mesh(new RoundedBoxGeometry(.764,.679,.586,2,.032),paint('#b9b69b'))
+  const body=new T.Mesh(new RoundedBoxGeometry(.764,.679,.586,2,.032),aged('#c2bfa6'))
   body.position.y=.379
   g.add(body)
   for(const x of [-.304,.304]) for(const z of [-.23,.23])
@@ -69,20 +71,12 @@ export function meatFreezer(){
   badge(g,'\u51cd\u8089','FROZEN MEAT',.465,.299,.396)
   for(let i=0;i<8;i++) box(g,[.26,.153+i*.019,.295],[.143,.008,.007],trim)
   for(const s of [-1,1]){
-    box(g,[s*.362,.802,0],[.042,.17,.588],'#557877')
-    box(g,[0,.802,s*.271],[.68,.17,.046],'#557877')
+    box(g,[s*.362,.802,0],[.042,.17,.588],aged('#557877'))
+    box(g,[0,.802,s*.271],[.68,.17,.046],aged('#557877'))
     box(g,[s*.166,.886+s*.009,0],[.35,.012,.5],glass)
     box(g,[s*.267,.904+s*.009,0],[.021,.024,.21],trim)
   }
-  for(let i=0;i<9;i++){
-    const x=-.207+i%3*.209,z=-.154+Math.floor(i/3)*.154
-    box(g,[x,.747,z],[.195,.054,.142],'#dbd0b3')
-    const pack=new T.Mesh(new RoundedBoxGeometry(.18,.071,.13,2,.022),paint(i%2?'#97534b':'#a76c60'))
-    pack.position.set(x,.792,z)
-    pack.rotation.y=.073*Math.sin(i)
-    g.add(pack)
-    box(g,[x+.044,.829,z],[.045,.004,.103],'#d5cbb4')
-  }
+  frozenCuts(g)
   //<meat-freezer
   freezerFrost(g)
   //meat-freezer>

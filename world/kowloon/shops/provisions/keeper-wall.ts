@@ -1,6 +1,7 @@
 import { reclaimed } from '../../../../materials/reclaimed'
 //<longjing
 import { teaScoop } from './tea-scoop'
+import { longjingTin } from './longjing-tin'
 //longjing>
 import { sections } from '../shared/said'
 import * as T from 'three'
@@ -8,9 +9,7 @@ import { boxFan } from '../../../../components/household/box-fan'
 import { cigaretteCase } from '../../../../components/retail/cigarette-case'
 import { plankShelf } from '../../../../components/retail/plank-shelf'
 import { driedJar } from '../../../../components/retail/dried-jar'
-import { enamel } from '../../../../components/signs/enamel'
 import { box, random, rod, wire } from '../../../../engine/objects'
-import { aged } from '../../../../materials/oxidation'
 import { iceChest } from './ice-chest'
 //<cigarettes
 import { looseSmokes } from './loose-smokes'
@@ -117,17 +116,18 @@ function fanStand(g: T.Group, x: number, z: number) {
 export function counterClutter(g: T.Group) {
   const top = .888
   const said = sections(g)
-  for (const [x, z, kind, yaw] of [[2.8, 1.35, 'dates', .15], [3.672, 1.618, 'peel', -.3]] as const) {
+  // The dates jar stands back beside the caddy's old place; the caddy now stands at the front.
+  for (const [x, z, kind, yaw] of [[2.78, 1.59, 'dates', .15], [3.672, 1.618, 'peel', -.3]] as const) {
     const jar = driedJar(kind, x < 3 ? 3 : 5)
     jar.position.set(x, top, z)
     jar.rotation.y = yaw
     g.add(jar)
   }
   said('shop-dried-jars')
-  const tea = enamel('\u{9f8d}\u{4e95}', .13, .17, '#3f5a2c', '#e6cf8d', 0)
-  box(g, [2.83, top + .105, 1.58], [.14, .21, .14], aged('#5d7438'))
-  tea.position.set(2.83, top + .1, 1.508)
-  tea.rotation.y = Math.PI
+  // The caddy stands at the front of the counter, turned a little to the customer.
+  const tea = longjingTin()
+  tea.position.set(2.82, top, 1.36)
+  tea.rotation.y = .12
   g.add(tea)
   //<longjing
   teaScoop(g, top)

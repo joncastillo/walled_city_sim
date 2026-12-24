@@ -139,7 +139,8 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'front-bin-a', x: -3.3, z: -2.95, hw: 0.22, hd: 0.2 },
   { id: 'front-bin-b', x: -5.05, z: -2.9, hw: 0.22, hd: 0.2 },
   { id: 'front-bin-c', x: -7.45, z: -2.95, hw: 0.22, hd: 0.2 },
-  { id: 'front-basket', x: 16.6, z: -1.55, hw: 0.21, hd: 0.21 },
+  // By the shop front: in the middle of the pavement it closed the way east together with front-a1 and the man in the white shirt.
+  { id: 'front-basket', x: 16.6, z: -0.5, hw: 0.21, hd: 0.21 },
   { id: 'front-crates', x: -16.45, z: -0.45, hw: 0.23, hd: 0.22 },
 ]
 // Street fittings of public/references/city4.jpg that road-front-life does not set (city4-street.ts): middle x and z,

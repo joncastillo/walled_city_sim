@@ -51,3 +51,37 @@ export function hairCurler(colour: string, length = .06, radius = .014) {
   g.add(core)
   return g
 }
+
+let wrap: T.MeshStandardMaterial | undefined
+// Wet hair drawn tight round the barrel, the combed strands running round it.
+function woundHair() {
+  if (wrap) return wrap
+  const map = canvasMap(256, 128, c => {
+    const r = random(889)
+    c.fillStyle = '#21160f'
+    c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 1100; i++) {
+      c.fillStyle = i % 9 ? i % 2 ? '#0c0806b0' : '#4a3222a0' : '#8b6e55a0'
+      c.fillRect(r() * 256 - 30, r() * 128, 20 + r() * 90, .6 + r() * 1.2)
+    }
+  })
+  wrap = new T.MeshStandardMaterial({ map, roughness: .36 })
+  return wrap
+}
+
+/** A curler with a section of hair wound on it and a pin through, lying along x, centred on the origin. */
+export function setRoller(colour: string, length = .046, radius = .017) {
+  const g = hairCurler(colour, length, radius)
+  // Thicker in the middle of the wind, leaving the perforated ends bare.
+  const profile = [[radius * 1.02, -.34], [radius * 1.14, -.24], [radius * 1.2, 0], [radius * 1.14, .24], [radius * 1.02, .34]]
+    .map(([r, along]) => new T.Vector2(r, along * length))
+  const hair = new T.Mesh(new T.LatheGeometry(profile, 18), woundHair())
+  hair.rotation.z = Math.PI / 2
+  g.add(hair)
+  // The plastic setting pin that holds it, run through under the rim.
+  const pin = new T.Mesh(new T.CylinderGeometry(.0013, .0013, radius * 3, 6), new T.MeshStandardMaterial({ color: '#d9b7a8', roughness: .35 }))
+  pin.position.set(length * .39, radius * .35, 0)
+  pin.rotation.x = 1.15
+  g.add(pin)
+  return g
+}

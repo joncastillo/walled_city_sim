@@ -1,3 +1,4 @@
+import { hungTube } from '../../../../components/household/hung-tube'
 import { tag } from '../../../../engine/tag'
 import { sections } from '../../shops/shared/said'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -66,10 +67,9 @@ export function hairdresser(advance=0, fitted=false) {
   // The mirror is two panes with a chrome strip between them (study-9).
   box(g, [-depth + .072, 1.43, .12], [.014, .99, .03], nickel).userData.excludeFromBake = true
   said('shop-salon-mirror')
-  box(g, [-1.84, 2.365, .335], [.085, .055, 2.19], steel)
-  for (const z of [-.69, 1.36])
-    rod(g, [-1.84, 2.385, z], [-1.84, ceiling, z], .009, steel)
-  rod(g, [-1.84, 2.31, -0.73], [-1.84, 2.31, 1.4], 0.024, glow('#fff2c4', 2))
+  const tube = hungTube(2.17, 1.6, ceiling - 2.35)
+  tube.position.set(-1.84, 2.35, .335)
+  g.add(tube)
   said('shop-tube-light')
   station(g)
   said('shop-salon-counter')

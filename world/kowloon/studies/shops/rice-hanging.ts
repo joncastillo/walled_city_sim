@@ -7,6 +7,7 @@ import { wares, print, board } from './wares'
 import { bag } from './crumple'
 import { grimy } from './flour-wear'
 import { radio } from './rice-goods'
+import { blessingCard } from '../../../../components/household/wall-papers'
 import { tag } from '../../../../engine/tag'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
@@ -80,12 +81,54 @@ function strip(g: T.Object3D, x: number, y: number, z: number, count: number, n:
   }
 }
 
+// Washed-out cloth: open weave, sharp creases running up to the tie, and grime gathered in the belly.
+let weave: T.Texture | undefined
+function sacking() {
+  return weave ??= canvasMap(512, 512, c => {
+    const r = random(733)
+    c.fillStyle = '#e6e4de'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 512; i += 4) {
+      c.fillStyle = 'rgba(60,50,30,.13)'
+      c.fillRect(i, 0, 1.6, 512)
+      c.fillRect(0, i, 512, 1.6)
+    }
+    for (let i = 0; i < 90; i++) {
+      let x = r() * 512, y = r() * 512
+      const long = 30 + r() * 130, lean = (r() - .5) * .9
+      for (const [dx, tone, width] of [[0, 'rgba(70,56,34,.34)', 2 + r() * 5], [6, 'rgba(255,255,250,.55)', 2 + r() * 3]] as const) {
+        c.strokeStyle = tone
+        c.lineWidth = width
+        c.beginPath()
+        c.moveTo(x + dx, y)
+        c.quadraticCurveTo(x + dx + lean * long * .2, y + long * .5, x + dx + lean * long, y + long)
+        c.stroke()
+      }
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = r() * 512, y = 120 + r() * 392, reach = 10 + r() ** 2 * 60, stain = c.createRadialGradient(x, y, 0, x, y, reach)
+      stain.addColorStop(0, 'rgba(92,70,36,.26)')
+      stain.addColorStop(1, 'rgba(92,70,36,0)')
+      c.fillStyle = stain
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    }
+    // Loose threads and dirt caught in the weave.
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = i % 3 ? 'rgba(48,36,18,.3)' : 'rgba(255,255,255,.5)'
+      c.fillRect(r() * 512, r() * 512, 1 + r() * 5, 1)
+    }
+  })
+}
+
 // A small bag of dry goods tied at the neck: full and round below, gathered into pleats under the string.
 // The origin is the foot. Paper and cloudy film, by tone.
 const skins = new Map<string, T.Material>()
 export function pouch(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, tone: string, seed: number) {
   let skin = skins.get(tone)
-  if (!skin) skins.set(tone, skin = new T.MeshStandardMaterial({ color: tone, roughness: .55, side: T.DoubleSide }))
+  if (!skin) {
+    const creased = sacking()
+    skins.set(tone, skin = new T.MeshStandardMaterial({ color: tone, map: creased, bumpMap: creased, bumpScale: 2.2, roughness: .82, side: T.DoubleSide }))
+  }
   const profile = [[0, 0], [.6, .02], [.93, .11], [1, .27], [.93, .45], [.68, .62], [.34, .74], [.14, .8], [.2, .86], [.46, 1]]
   const shape = new T.LatheGeometry(new T.SplineCurve(profile.map(([a, b]) => new T.Vector2(a * radius, b * height))).getPoints(28), 40)
   const at = shape.attributes.position
@@ -283,33 +326,10 @@ export function hungCentre(g: T.Object3D) {
   tinBox(g, .78, 1.62, -.46)
   rod(g, [.78, 1.755, -.46], [.82, 2.02, -.75], .002, iron, 3)
   dialScale(g, 1.08, 1.56, -1.25, .46)
-  // A framed calendar card hung in front of the goods, and the rail it hangs from.
-  const card = tag(place(g, new T.Group(), 1.02, 1.9, -.8, -.08), 'shop-rice-blessing')
-  box(card, [0, 0, 0], [.2, .26, .014], '#1d1a14')
-  place(card, new T.Mesh(new T.PlaneGeometry(.17, .23), print(wares.sardine)), 0, 0, .008).material = new T.MeshStandardMaterial({ roughness: .6, map: canvasMap(128, 176, c => {
-    const s = random(2231)
-    c.fillStyle = '#4a4438'
-    c.fillRect(0, 0, 128, 176)
-    for (let i = 0; i < 700; i++) {
-      c.fillStyle = ['#d8d0b8', '#1c1812', '#8a3a28', '#6a7478'][i % 4] + '66'
-      c.fillRect(s() * 128, 24 + s() * 130, 2 + s() * 9, 2 + s() * 7)
-    }
-    c.fillStyle = '#e4dcc4'
-    c.fillRect(8, 6, 112, 24)
-    c.fillStyle = '#8a1c14'
-    c.font = 'bold 20px "KaiTi",serif'
-    c.textAlign = 'center'
-    c.fillText('\u{5408}\u{5bb6}\u{5e73}\u{5b89}', 64, 25)
-  }) })
-  // A moulded brass edge, its hanging loop and a red silk knot with a tassel under the frame.
-  for (const s of [-1, 1]) {
-    box(card, [s * .096, 0, .009], [.009, .26, .006], '#8f7134')
-    box(card, [0, s * .126, .009], [.2, .009, .006], '#8f7134')
-    wire(card, [[s * .07, .13, 0], [0, .15, 0]], .0022, '#2a241c')
-  }
-  rod(card, [0, -.132, .004], [0, -.17, .004], .002, '#9c251a', 5)
-  box(card, [0, -.18, .004], [.022, .022, .01], '#a9281c').rotation.z = Math.PI / 4
-  for (let i = -2; i <= 2; i++) rod(card, [i * .002, -.194, .004], [i * .007, -.25, .004 + Math.abs(i) * .001], .0016, '#a9281c', 4)
-  rod(g, [.6, 2.06, -.8], [1.6, 2.04, -.8], .006, iron, 5)
-  rod(g, [1.02, 2.03, -.8], [1.02, 2.06, -.8], .002, iron, 3)
+  // A framed calendar card hung in front of the goods (forward of the packet strips), and the rail it hangs from,
+  // slung off the pipe frame.
+  tag(place(g, blessingCard(), 1.02, 1.875, -.64, -.08), 'shop-rice-blessing')
+  rod(g, [.86, 2.052, -.64], [1.6, 2.046, -.64], .006, iron, 5)
+  for (const x of [.88, 1.56]) rod(g, [x, 2.049, -.64], [x, 2.02, -.75], .003, iron, 4)
+  rod(g, [1.02, 2.038, -.64], [1.02, 2.052, -.64], .002, iron, 5)
 }

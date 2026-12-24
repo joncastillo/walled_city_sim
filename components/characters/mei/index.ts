@@ -15,7 +15,7 @@ function joint(parent: T.Object3D, ...pos: XYZ) {
 export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
   const self = person('mei', { top: shirt, bottom: shorts })
   const { model, bones } = self
-  const { hips: body, torso, head } = bones
+  const { hips: body, torso, neck, head } = bones
   const thigh = bones.kneeL.position.length(), shin = bones.ankleL.position.length()
   const stand = body.position.y + .004
   // Ankle height above the ground, plus the small drop from hips to leg joints.
@@ -66,7 +66,7 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
     torso.rotation.set(-.049-.027*weight-.19*run-lean*weight-lean*.6*rest,
       -body.rotation.y + .07 * lead, -body.rotation.z * .85 + bank * .6, 'YXZ')
     head.rotation.y=.065*Math.sin(time*1.4)-torso.rotation.y*.75
-    head.rotation.x=.086+.105*run+.018*Math.sin(2*angle)*weight
+    head.rotation.x=-.214+.055*run+.018*Math.sin(2*angle)*weight
     torso.scale.setScalar(1+.004*Math.sin(2.1*time))
     if(pack){
       pack.rotation.z=-.038*drive-.021

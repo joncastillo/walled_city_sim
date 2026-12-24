@@ -1,9 +1,28 @@
 import * as T from 'three'
 
 export type Side = 'L' | 'R'
-type Limb = 'arm' | 'elbow' | 'hand' | 'grip' | 'tips' | 'ends' | 'thumb' | 'hip' | 'knee' | 'ankle'
+// Index, middle, ring and little finger are 1 to 4. Each has a knuckle (grip), a middle joint (tips) and a last
+// joint (ends). The thumb has thumb0 at the wrist, then thumb1 and thumb2.
+export type FingerNumber = 1 | 2 | 3 | 4
+type FingerJoint = `${'grip' | 'tips' | 'ends'}${FingerNumber}` | `thumb${0 | 1 | 2}`
+type Limb = 'arm' | 'elbow' | 'hand' | 'grip' | 'tips' | 'ends' | 'thumb' | 'hip' | 'knee' | 'ankle' | FingerJoint
 export type Joint = 'hips' | 'torso' | 'neck' | 'head' | 'chin' | `${Limb}${Side}`
 export type Bones = Record<Joint, T.Bone>
+
+const both = new T.Quaternion()
+// A finger joint. grip, tips and thumb once carried the skin of all the fingers as one piece; they carry none now
+// and every finger turns with them, so poses made for the one-piece hand look as they did. A joint's own
+// quaternion is laid on top, which is how one finger is posed apart from the others.
+export class FingerBone extends T.Bone {
+  drive: T.Bone | null = null
+  updateMatrix() {
+    if (this.drive) this.matrix.compose(this.position, both.copy(this.drive.quaternion).multiply(this.quaternion), this.scale)
+    else this.matrix.compose(this.position, this.quaternion, this.scale)
+    this.matrixWorldNeedsUpdate = true
+  }
+}
+// The one-piece joint a finger joint follows, and whose rest turn it shares so the hand hangs as it always has.
+const like = (part: string) => /^(grip|tips|ends)\d$/.test(part) ? part.slice(0, -1) as Limb : /^thumb\d$/.test(part) ? 'thumb' as Limb : null
 
 const down = new T.Vector3(0, -1, 0)
 const next: Partial<Record<string, Limb>> = {
@@ -30,7 +49,9 @@ export function straighten(source: T.Object3D, name: string) {
     const side = joint.slice(-1) as Side, part = joint.slice(0, -1) as Limb
     const child = next[part] && (next[part] + side) as Joint
     let turn = new T.Quaternion()
-    if (part === 'arm' || part === 'elbow') {
+    const whole = like(part)
+    if (whole && rest.has((whole + side) as Joint)) turn = turnOf((whole + side) as Joint)
+    else if (part === 'arm' || part === 'elbow') {
       // Align the elbow hinge with X so both forearms bend forward.
       const hinge = line(('arm' + side) as Joint, ('elbow' + side) as Joint)
         .cross(line(('elbow' + side) as Joint, ('hand' + side) as Joint)).normalize()
@@ -44,13 +65,19 @@ export function straighten(source: T.Object3D, name: string) {
     return turn
   }
   for (const [joint, at] of rest) {
-    const bone = bones[joint] = new T.Bone()
+    const bone = bones[joint] = like(joint.slice(0, -1)) ? new FingerBone() : new T.Bone()
     bone.name = joint
     const parent = parents.get(joint)
     if (parent) bone.position.copy(at).sub(rest.get(parent)!).applyQuaternion(turnOf(parent))
     else bone.position.copy(at)
   }
   for (const [joint, parent] of parents) bones[parent].add(bones[joint])
+  for (const [joint, bone] of Object.entries(bones) as [Joint, T.Bone][]) {
+    // The last joints had no skin on the one-piece hand, and the thumb's first and last joints did not turn.
+    const part = joint.slice(0, -1), whole = like(part)
+    if (bone instanceof FingerBone && whole && whole !== 'ends' && part !== 'thumb0' && part !== 'thumb2')
+      bone.drive = bones[(whole + joint.slice(-1)) as Joint] ?? null
+  }
   for (const side of ['L', 'R'] as const) {
     // Fingers fold about the line towards the thumb.
     const hand = turnOf(('hand' + side) as Joint)
