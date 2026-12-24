@@ -35,6 +35,8 @@ export function floorLamps(level: number): Lamp[] {
   return list
 }
 
-// The lamps that have a fitting drawn so far: the stair from the street, 1/F to 3/F, landings included.
-export const fittedLamps = () => [...floorLamps(0).filter(l => l.place === 'landing' || l.place === 'half'), ...floorLamps(1),
-  ...floorLamps(2), ...floorLamps(3)]
+// The lamps that have a fitting drawn: the stair from the street, every lamp of 1/F to 3/F, and the stair and
+// landing lamps of the floors above.
+const stairOnly = (level: number) => floorLamps(level).filter(l => l.place === 'landing' || l.place === 'half')
+export const fittedLamps = () => [...stairOnly(0), ...floorLamps(1), ...floorLamps(2), ...floorLamps(3),
+  ...Array.from({ length: top - 3 }, (_, i) => stairOnly(i + 4)).flat()]

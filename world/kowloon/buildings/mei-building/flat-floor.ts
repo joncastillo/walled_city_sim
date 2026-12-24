@@ -10,11 +10,13 @@ export type Floor = {
   kind: 'lino' | 'tiles', seed: number, colours: [string, string],
   // The line walked, and patches of wet or spilt stuff as [x, z, radius, colour].
   path: Point[], spills?: [number, number, number, string][],
+  // How many places the covering has broken away; six if not said.
+  broken?: number,
 }
 export function floorCovering(g: T.Object3D, area: Area, floor: Floor) {
   const [wide, deep] = area.size, w = Math.round(wide * ppm * .9), h = Math.round(deep * ppm * .9), s = w / wide
   const r = random(floor.seed), size = floor.kind === 'lino' ? .3 : .229
-  const broken = Array.from({ length: 6 }, () => [r() * w, r() * h, (.06 + r() * .11) * s] as const)
+  const broken = Array.from({ length: floor.broken ?? 6 }, () => [r() * w, r() * h, (.06 + r() * .11) * s] as const)
   const holes = broken.map(([x, y, rx]) => ragged(r, x, y, rx, rx * .7))
   const map = canvasMap(w, h, c => {
     const t = size * s

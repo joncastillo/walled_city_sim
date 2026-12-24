@@ -1,18 +1,17 @@
 //<shelf-tags
 //<milk
-//<shelves
 //<provisions-window
 //<tea
 //<provisions-shutter
 import { paintedMap } from '../../../../materials/painted'
-import { shelfTag } from '../../../../components/retail/shelf-tag'
+import { shopShutter } from './shutter'
 //provisions-shutter>
 import { teaBricks } from './tea-bricks'
 //tea>
 import { windowStickers } from '../shared/counter-goods'
+import { windowDisplay } from './window-display'
 //provisions-window>
-import { shelfPaper } from '../shared/counter-goods'
-//shelves>
+import { dressShelf, dressFoot } from '../../../../components/retail/shelf-dressing'
 import { milkPyramid } from './milk-pyramid'
 //milk>
 import { shelfPrice } from './shelf-prices'
@@ -24,6 +23,7 @@ import { nutCones } from './shelf-prices'
 import { chipString } from './shelf-prices'
 //potato-chips>
 //<mung-beans
+import { beanSack } from './bean-sack'
 //mung-beans>
 import { sections } from '../shared/said'
 import { hungRail } from './hung-rail'
@@ -41,6 +41,7 @@ import { canLabel, canMetal } from '../../../../components/retail/goods/can'
 import { freshStock } from '../shared/fresh-stock'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
+import { tag } from '../../../../engine/tag'
 import { box,rod,random,paint } from '../../../../engine/objects'
 import { stockLabels, dryGoods, bottleRow } from '../shared/stock'
 import { aged } from '../../../../materials/oxidation'
@@ -121,26 +122,11 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     box(front,[1.448,1.06,z],[.07,2.12,.046],frame)
   //<provisions-window
   windowStickers(front)
+  windowDisplay(front)
   //provisions-window>
   pane('shop-provisions-window')
-  for(let i=0;i<5;i++){
-    const y=2.11-i*.054
-    box(front,[1.452,y,.622],[.033,.053,.91],frame)
-    rod(front,[1.434,y-.022,.17],[1.434,y-.022,1.074],.008,'#8c8876',8)
-  }
-  box(front,[1.445,1.838,.622],[.057,.052,.916],'#554f46')
-  for(const z of [.55,.69]) rod(front,[1.44,1.84,z],[1.37,1.84,z],.01,frame)
-  rod(front,[1.37,1.84,.55],[1.37,1.84,.69],.01,frame)
   //<provisions-shutter
-  // A padlock on the hasp, rust under the louvres and a hand-written closing hour.
-  rod(front,[1.424,1.838,.95],[1.424,1.79,.95],.004,'#8a8478',8)
-  box(front,[1.424,1.776,.95],[.018,.038,.042],'#8a7440')
-  const streak=random(905)
-  for(let i=0;i<26;i++){const h=.012+streak()*.05;box(front,[1.4255,1.812-h/2,.19+streak()*.86],[.002,h,.003+streak()*.009],i%3?'#7a4020':'#9a5a2a')}
-  const hours=shelfTag('\u665a\u5341\u4e00\u9ede\u6536','OPEN 7 - 11',.24)
-  hours.position.set(1.418,1.985,.62)
-  hours.rotation.y=-Math.PI/2
-  front.add(hours)
+  shopShutter(front)
   //provisions-shutter>
   pane('shop-provisions-shutter')
   said('shop-provisions-walls')
@@ -166,6 +152,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     box(g,[.196,height/2,0],[.026,height,.81],wood)
     box(g,[0,height-.02,0],[.36,.04,.81],wood)
     const lids=[paint('#b98b3e'),paint('#8e3a28')]
+    dressFoot(g)
     stocked('shop-shelves')
     //<shelf-tags
     const priced=new Set<string>()
@@ -173,9 +160,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
-      //<shelves
-      shelfPaper(g,y)
-      //shelves>
+      dressShelf(g,y,seed*31+row*7+(yaw>0?1:0))
       stocked('shop-shelves')
       if(seed===2 && row===3){
         sundries(g,y+.0195)
@@ -189,7 +174,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
       // Plain candles sell well when the power fails.
       if(yaw>0 && seed===1 && row===3) {
         for(let i=0;i<9;i++) {
-          const tin=coilBox()
+          const tin=coilBox(i*2+(i>>2))
           tin.position.set(-.13+(i%3)*.036,y+.02,.12+Math.floor(i/3)*.134)
           tin.rotation.y=-Math.PI/2+.07*(rng()-.5)
           g.add(tin)
@@ -200,7 +185,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         stocked('shop-coil-boxes')
         for(let i=0;i<10;i++) {
           const pack=candlePack()
-          pack.position.set(i<5 ? -.12 : -.03,y+.02,-.33+(i%5)*.082)
+          pack.position.set(i<5 ? -.12 : -.03,y+.02,-.33+(i%5)*.072)
           pack.rotation.y=-Math.PI/2+.16*(rng()-.5)
           g.add(pack)
         }
@@ -247,6 +232,12 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   //<biscuits
   g.add(biscuitTins())
   //biscuits>
+  //<mung-beans
+  const sack=beanSack()
+  sack.position.set(3.17,0,.53)
+  sack.rotation.y=-.2
+  g.add(tag(sack,'shop-mung-beans'))
+  //mung-beans>
   //<milk
   g.add(milkPyramid())
   //milk>

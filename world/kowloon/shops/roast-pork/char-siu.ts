@@ -1,4 +1,5 @@
 //<kam-kee-sign
+import { hungTube } from '../../../../components/household/hung-tube'
 import { repaint } from '../../../../materials/painted'
 import { kamKeeBoard } from './kam-kee-board'
 //kam-kee-sign>
@@ -7,7 +8,7 @@ import * as T from 'three'
 import { drumOven, gasCylinder, waterDrum } from '../../../../components/props/drum'
 import { cleaver } from '../../../../components/props/pork/cuts'
 import { carcass } from '../../../../components/props/pork'
-import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
+import { box, light, random, rod, wire } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
 import { aged } from '../../../../materials/oxidation'
 import { painted } from '../../../../materials/painted'
@@ -15,6 +16,9 @@ import { pbrFinish } from '../../../../materials/pbr/maps'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { porkShop, street } from '../shared/south-plan'
 import { roastKitchen } from './char-siu-back'
+
+// A baked box keeps its patch of the light map unseen while a modelled fitting stands in its place.
+const unseen = new T.MeshStandardMaterial({ visible: false })
 
 // A char siu workshop, after City of Darkness. Its placement and trade name are inferred.
 export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
@@ -139,9 +143,12 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   box(g, [x - 1.3, 1.62, face + 1.9], [.28, .035, 1.3], reclaimed(2))
   for (let i = 0; i < 3; i++) basin(x - 1.3, 1.64, face + 1.45 + i * .43, .11 + r() * .03, i === 1 ? '#3f6b4c' : '#b9481c')
   said('shop-basins')
-  box(g, [x, 2.42, face + 1.9], [1.24, .06, .11], iron)
-  box(g, [x, 2.38, face + 1.9], [1.2, .025, .08], glow('#e8f4e2', .8))
-  for (const dx of [-.5, .5]) box(g, [x + dx, 2.475, face + 1.9], [.012, .05, .012], iron)
+  // The plain box keeps its patch in the baked light; the fitting stands in its place.
+  box(g, [x, 2.42, face + 1.9], [1.24, .06, .11], unseen)
+  const tube = hungTube(1.2, 1.3, .08)
+  tube.position.set(x, 2.42, face + 1.9)
+  tube.rotation.y = Math.PI / 2
+  g.add(tube)
   light(scene, [x, 2.05, face + 1.9], '#ffb98a', 1.3, 3.4)
   said('shop-tube-light')
   roastKitchen(g, scene, x, face, back, staff)

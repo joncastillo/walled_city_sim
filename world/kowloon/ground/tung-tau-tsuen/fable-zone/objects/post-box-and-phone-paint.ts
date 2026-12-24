@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Rect } from './lot-5-kit'
 import { BRUSH, brush, chips, letteredMap, mottle, runs, specks, type Ctx } from './lot-5-paint'
+import { TALL, castMarks } from './post-box-and-phone-castings'
 
 // The one painted map of the pillar box and the telephone kiosk. Nothing here is a photograph: both are painted
 // from general memory of the types (a British-cast pillar box of the present reign, a Hong Kong Telephone coin
@@ -55,29 +56,6 @@ function weatherRed(c: Ctx, r: Rect, s: number, flakes: number, tall = 1.25) {
   specks(c, r, s + 3, 260, ['rgba(40,14,10,.45)', 'rgba(226,150,130,.3)', 'rgba(30,30,28,.4)'], .4, 1.8)
 }
 
-// St Edward's crown, simply drawn, to be read as a casting: light on the upper left edge, shade on the lower right.
-function crown(c: Ctx, x: number, y: number, s: number) {
-  c.beginPath()
-  c.moveTo(x - s, y + s * .55); c.lineTo(x + s, y + s * .55); c.lineTo(x + s * .92, y + s * .25); c.lineTo(x - s * .92, y + s * .25); c.closePath()
-  c.moveTo(x - s * .9, y + s * .2)
-  c.bezierCurveTo(x - s * 1.25, y - s * .7, x - s * .25, y - s * .8, x - s * .08, y - s * .3)
-  c.lineTo(x + s * .08, y - s * .3)
-  c.bezierCurveTo(x + s * .25, y - s * .8, x + s * 1.25, y - s * .7, x + s * .9, y + s * .2)
-  c.closePath()
-  c.fill()
-  c.beginPath(); c.arc(x, y - s * .55, s * .14, 0, 7); c.fill()
-  c.fillRect(x - s * .04, y - s * .98, s * .08, s * .34); c.fillRect(x - s * .16, y - s * .88, s * .32, s * .08)
-}
-
-// Raised work on a casting: the same drawing three times, shade below right, light above left, then the body.
-function cast(c: Ctx, draw: () => void) {
-  for (const [dx, dy, colour] of [[2, 2.5, 'rgba(50,6,4,.75)'], [-1.2, -1.5, 'rgba(238,120,104,.6)'], [0, 0, '#b3241c']] as const) {
-    c.save(); c.translate(dx, dy); c.fillStyle = colour; c.strokeStyle = colour; draw(); c.restore()
-  }
-}
-
-// The door picture's own page: 384 wide and TALL high, and where the plate frame is on it (x, y, w, h).
-export const TALL = 788, FRAME = [92, 112, 200, 100]
 
 // The front of the box from under the posting slot to the plinth: the words, the plate frame, the royal cypher of
 // the present Queen (E II R under the crown, as on boxes cast after 1952), the door's seam and its lock.
@@ -88,11 +66,9 @@ function door(c: Ctx) {
     // The picture is 384 x 512 but the door is twice as tall as it is wide: draw on a taller page and squash it.
     c.scale(1, 512 / TALL)
     c.textAlign = 'center'; c.textBaseline = 'middle'
-    cast(c, () => { c.font = '900 40px Georgia, "Times New Roman", serif'; c.fillText('POST  OFFICE', 192, 44) })
-    // The frame that holds the collection plate.
-    cast(c, () => { c.lineWidth = 7; c.strokeRect(FRAME[0], FRAME[1], FRAME[2], FRAME[3]) })
-    cast(c, () => crown(c, 192, 356, 46))
-    cast(c, () => { c.font = '900 70px Georgia, "Times New Roman", serif'; c.fillText('E', 104, 462); c.fillText('R', 282, 462); c.font = '900 44px Georgia, "Times New Roman", serif'; c.fillText('II', 192, 464) })
+    // The words, plate frame, crown and cypher are modelled castings (post-box-and-phone-castings.ts). Here only the
+    // dirt that gathers round their roots is painted: the same drawing in the door's own red, throwing a soft dark.
+    c.save(); c.shadowColor = 'rgba(34,4,2,.85)'; c.shadowBlur = 5; c.shadowOffsetY = 1.5; c.fillStyle = c.strokeStyle = RED; castMarks(c); c.restore()
     // The door seam: a dark gap all round, lighter on its lower lip.
     c.strokeStyle = 'rgba(30,4,2,.9)'; c.lineWidth = 3.5; c.strokeRect(14, 84, 356, TALL - 100)
     c.strokeStyle = 'rgba(230,110,96,.4)'; c.lineWidth = 1.5; c.strokeRect(17, 87, 350, TALL - 106)

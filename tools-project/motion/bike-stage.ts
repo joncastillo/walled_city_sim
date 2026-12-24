@@ -31,9 +31,18 @@ async function open() {
     counter: [[.7, 1.6, 3.4], [-.7, .8, 2.0], 52], work: [[.75, 1.35, 1.05], [.1, .75, 2.4], 46],
     top: [[0, 2.85, 2.2], [0, 0, 2.3], 55],
   } as const
-  type View = keyof typeof VIEWS
+  // 'R' and 'L' follow a hand up close, from the street side; 'body' follows him whole.
+  type View = keyof typeof VIEWS | 'R' | 'L' | 'body'
+  const crew = room.getObjectByName('cycle-crew')!
+  function follow(view: 'R' | 'L' | 'body') {
+    room.updateMatrixWorld(true)
+    const bone = crew.getObjectByName(view === 'body' ? 'hips' : 'grip' + view)!
+    const at = bone.getWorldPosition(new T.Vector3())
+    if (view === 'body') return [[at.x - .7, 1.5, at.z - 1.75], [at.x, .8, at.z], 46] as const
+    return [[at.x + (view === 'R' ? .12 : -.12), at.y + .22, at.z - .55], [at.x, at.y, at.z], 36] as const
+  }
   function draw(view: View) {
-    const [from, to, fov] = VIEWS[view]
+    const [from, to, fov] = view === 'R' || view === 'L' || view === 'body' ? follow(view) : VIEWS[view]
     camera.fov = fov
     camera.position.set(...from)
     camera.lookAt(...to)

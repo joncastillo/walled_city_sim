@@ -51,11 +51,13 @@ export function fableStart(g: T.Group) {
   }
   // Lit live, so the baked light maps stay as they are.
   sign.traverse(o => { o.userData.excludeFromBake = true })
-  sign.position.set(zone.west - .35, 0, -2.55)
+  // A metre past the chalk line and near the kerb: beside the line it stood between a basket, a crate and the kerb
+  // beacon, and the three together left Mei no way along the pavement.
+  sign.position.set(zone.west + .95, 0, -2.75)
   for (const part of sign.children) tag(part, 'fable-start')
   g.add(sign)
   const read = new T.Object3D()
-  read.position.set(zone.west - .37, board.position.y, -2.55)
+  read.position.set(zone.west + .93, board.position.y, -2.75)
   read.rotation.y = -Math.PI / 2
   notice(g, read, 'fable-start', words + '.', width, height)
 

@@ -64,3 +64,18 @@ export function hairHeap(width = .42, depth = .28, height = .035, count = 520, s
   })
   return new T.Mesh(mergeGeometries(strands), new T.MeshStandardMaterial({ map, roughness: .42, metalness: 0 }))
 }
+
+// One snipped pinch of hair to scatter as instances: a few fine strands curling from nearly the same cut.
+// It lies flat on y = 0, about 45 mm across.
+export function hairTuft(seed = 7, strands = 9) {
+  const r = random(seed), parts: T.BufferGeometry[] = []
+  for (let i = 0; i < strands; i++) {
+    const turn = (r() - .5) * 1.3, long = .022 + r() * .03, curl = (r() - .3) * .02, aside = (r() - .5) * .009
+    const at = (t: number, bend: number, y: number) => new T.Vector3(Math.cos(turn) * long * (t - .5) - Math.sin(turn) * bend,
+      y, Math.sin(turn) * long * (t - .5) + Math.cos(turn) * bend + aside)
+    const path = new T.CatmullRomCurve3([at(0, 0, .0008), at(.35, curl * .7, .0009 + r() * .003), at(.7, curl, .0009),
+      at(1, curl * .4 + (r() - .5) * .008, .0008 + r() * .004)])
+    parts.push(new T.TubeGeometry(path, 6, .00045 + r() * .00035, 3))
+  }
+  return mergeGeometries(parts)
+}

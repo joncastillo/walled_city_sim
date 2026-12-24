@@ -55,7 +55,8 @@ def round_():
         code, out = run(command)
         if code:
             return say('NOT PUSHED,', name, 'fails:', (re.search(r'AssertionError[^\n]*|error TS[^\n]*', out) or [out[-300:]])[0][:300])
-    dirty = [line[3:] for line in run('git status --porcelain')[1].splitlines()]
+    # run() trims its output, so the first line may have lost its leading space: take the name after the status letters.
+    dirty = [line.split(None, 1)[1] for line in run('git status --porcelain')[1].splitlines()]
     lights = [name for name in dirty if re.search(r'surface-light\.(json|webp)$', name)]
     if lights:
         run('git checkout -- ' + ' '.join('"%s"' % name for name in lights))
