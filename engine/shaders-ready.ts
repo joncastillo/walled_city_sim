@@ -23,7 +23,7 @@ export function drawnLike(object: T.Mesh) {
   const lists = Object.keys(attributes).sort().map(name => name + attributes[name].itemSize)
   const shapes = Object.entries(morphAttributes).map(([name, list]) => name + (list?.length ?? 0)).sort()
   const copies = object as T.Mesh as T.InstancedMesh
-  return [object.type, object.receiveShadow, !!copies.instanceColor, !!copies.morphTexture, ...lists, ...shapes].join()
+  return [object.type, object.receiveShadow, !!copies.isInstancedMesh, !!copies.instanceColor, !!copies.morphTexture, ...lists, ...shapes].join()
 }
 
 // One object for each pair of material and way of drawing it.
@@ -58,14 +58,16 @@ export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, ca
   renderer.compile(kinds, camera, scene)
   renderer.setRenderTarget(before)
   // The card builds them side by side, roughly in the order they were made.
-  const shaders = allShaders(renderer)
+  // Those of objects that arrive meanwhile (engine/arrivals.ts) come after these and are not waited for.
+  const shaders = [...allShaders(renderer)]
   const words = new Map<unknown, string>()
   if (told) for (const object of kinds.children) for (const material of [(object as T.Mesh).material].flat()) {
     for (const shader of shadersOf(renderer, material)) if (!words.has(shader)) words.set(shader, shaderWords(object, material))
   }
   let ready = 0
   for (;;) {
-    while (ready < shaders.length && shaders[ready].isReady()) ready++
+    // One that nothing uses any more has been thrown away, and would never be ready.
+    while (ready < shaders.length && (!shaders[ready].usedTimes || shaders[ready].isReady())) ready++
     told?.(ready, shaders.length, words.get(shaders[Math.min(ready, shaders.length - 1)]) ?? '')
     if (ready === shaders.length) return ready
     await new Promise(resolve => setTimeout(resolve, 30))

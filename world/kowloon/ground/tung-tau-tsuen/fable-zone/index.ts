@@ -83,6 +83,8 @@ export function fableZone(g: T.Group) {
   const ready = () => { (globalThis as { fableZoneReady?: boolean }).fableZoneReady = true }
   if (lightGraphics) return ready()
   if (new URLSearchParams(location.search).has('studyCapture')) { for (const job of jobs) job(); return ready() }
+  // A computer's loading screen builds what it can while it waits for shaders. The rest follows during play.
+  group.userData.buildNext = () => jobs.shift()?.()
   const next = () => {
     const job = jobs.shift()
     if (!job) return ready()
