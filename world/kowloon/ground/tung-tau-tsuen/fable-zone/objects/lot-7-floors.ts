@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
 import { drape, Kit } from './lot-7-kit'
-import { cloth, glazing, iron, matte, pane, render } from './lot-7-paint'
+import { cloth, glazing, iron, matte, pane, render, SHADE, shadeFilm } from './lot-7-paint'
 
 // The upper floors of a 3.1 m tenement front, one storey at a time: a rendered wall with a steel window in a
 // real reveal, an iron cage hung on it, and what people keep there. Sizes follow the 1987 facade photograph
@@ -33,6 +33,11 @@ export function corrugated(w: number, d: number) {
   return geo
 }
 
+// Shade on the wall face (z 0, or `z`): its top edge at `top`, x from x0 to x1, `high` tall.
+export function shadeOn(k: Kit, kind: keyof typeof SHADE, x0: number, x1: number, top: number, high: number, z = 0) {
+  k.card(shadeFilm(), (x0 + x1) / 2, top - high / 2, z - .005, x1 - x0, high, SHADE[kind])
+}
+
 // The rendered wall of one storey with its window opening, sill, steel casements and the slab edge below.
 export function windowWall(k: Kit, y: number, s: Storey, seed: number) {
   const R = render(), M = matte(), I = iron(), G = glazing(), r = random(seed * 131 + 7)
@@ -45,6 +50,9 @@ export function windowWall(k: Kit, y: number, s: Storey, seed: number) {
   // The slab edge and a drip sill, both bare concrete.
   k.block(M, W / 2, y - .02, -.03, W - .004, .15, .1, '#8e897c', [.9, .9])
   k.block(M, W / 2, sill - .028, -.015, b - a + .1, .056, .11, '#a39d8e', [.9, .9])
+  // The slab edge and the sill each shade the wall beneath them.
+  shadeOn(k, 'fall', .002, W - .002, y - .095, .34)
+  shadeOn(k, 'soft', a - .06, b + .06, sill - .056, .2)
   // Steel casements: an outer frame, mullions, a transom, and glass set 13 cm back from the wall face.
   const zf = .13, wide = (b - a) / s.lights, bar = .042, trans = head - .36
   k.bar(I, W / 2, sill + bar / 2, zf, b - a, bar, .05, s.frame)

@@ -2,7 +2,8 @@
 See docs-project/scene-workflow.md, "Splitting work across rented agents". Keys come from the environment only.
   fleet.py status              what each machine is doing
   fleet.py setup               install tools and the checkout on machines that have none (runs in the background there)
-  fleet.py start ID TASKFILE   give one machine its task and start Claude (token from CLAUDE_OAUTH_TOKEN, sent on stdin, not stored)
+  fleet.py start ID TASKFILE [MODEL]   give one machine its task and start Claude (token from CLAUDE_OAUTH_TOKEN, sent on
+                               stdin, not stored). MODEL defaults to Fable; name sonnet for ordinary queue work
   fleet.py collect             copy every machine's commits, uncommitted work, status and shots to D:/dev/vast-backup/fable
 The checkout leaves out docs-project/research/photos: research photos never go to rented machines."""
 import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures
@@ -75,11 +76,11 @@ def setup():
     with concurrent.futures.ThreadPoolExecutor(10) as ex:
         for line in ex.map(one, chosen()): print(line)
 
-def start(iid, taskfile):
+def start(iid, taskfile, model=MODEL):
     i = next(m for m in machines() if str(m['id']) == str(iid))
     token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
     ssh(i, 'cat > /workspace/fable/task.md', pathlib.Path(taskfile).read_bytes().replace(b'\r', b''), 120)
-    ssh(i, 'cat > /workspace/fable/run.sh && chmod +x /workspace/fable/run.sh', RUN.replace('__MODEL__', MODEL).encode(), 120)
+    ssh(i, 'cat > /workspace/fable/run.sh && chmod +x /workspace/fable/run.sh', RUN.replace('__MODEL__', model).encode(), 120)
     cmd = ('read -r CLAUDE_CODE_OAUTH_TOKEN; export CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CONFIG_DIR=/workspace/claude-fable IS_SANDBOX=1; '
            '[ -f /workspace/fable/ready ] || { echo not ready; exit; }; tmux -L fable ls >/dev/null 2>&1 && { echo already running; exit; }; '
            'tmux -L fable new -d /workspace/fable/run.sh; sleep 8; tmux -L fable ls >/dev/null 2>&1 && echo started || { echo stopped at once; tail -n 3 /workspace/fable/claude.log; }')
@@ -126,4 +127,4 @@ UPDATE = ("cd /workspace/fable/game && git fetch -q --depth 1 origin " + BRANCH 
           "&& (git diff --quiet HEAD@{1} HEAD -- package-lock.json 2>/dev/null || npm ci --no-audit --no-fund >/dev/null 2>&1); git log -1 --format=%h; ls docs-project/research/photos 2>/dev/null | wc -l")
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
-{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(sys.argv[2], sys.argv[3])}[cmd]()
+{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5])}[cmd]()

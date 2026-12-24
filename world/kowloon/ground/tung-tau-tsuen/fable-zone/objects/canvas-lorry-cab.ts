@@ -2,8 +2,8 @@ import * as T from 'three'
 import { cellUV, faceOut, roundedOutline, sheet, type Parts, type V3 } from './canvas-lorry-kit'
 import { cabBox, cell, skins } from './canvas-lorry-skins'
 
-// The forward-control cab: a thin steel shell with real window openings, glass set in rubber, and a cab you can
-// see into. Nose toward -x, the cab from x -2.80 to -1.36. Hong Kong drives on the left, so the wheel is on the
+// The forward-control cab: a thin steel shell with real window openings, doors cut out of the sides with an open
+// shut gap round each, glass set in rubber, and a cab you can see into. Nose toward -x, the cab from x -2.80 to -1.36. Hong Kong drives on the left, so the wheel is on the
 // right of the lorry, which is its -z side. The shape is a generic Japanese 2 tonne cab of the early 1980s.
 const HALF = .86, EDGE = .06, PILLAR = .1
 
@@ -26,6 +26,39 @@ function outline() {
 
 // The door window, with a sloping front edge that follows the windscreen pillar.
 const windowCorners: [number, number, number][] = [[-2.66, 1.36, .04], [-1.6, 1.36, .04], [-1.6, 1.97, .05], [-2.37, 1.97, .05]]
+
+// The door's shut line: front and back edges, top, the height where the front edge starts to follow the
+// windscreen pillar and that pillar's lean, the width of the gap and how deep it is cut.
+const DOOR = { front: -2.7, back: -1.5, top: 1.995, knee: 1.3, lean: Math.atan2(.36, .74), gap: .008, deep: .012 }
+
+// Cut the flat side (its outline already set in from the rolled edge) into the door and the frame round it, with
+// the gap between them left open. The door reaches down to the sill and the wheel arch, so its lower edge is the
+// side's own. Also gives the two edges of the gap, bottom front to bottom back, for the walls of the reveal.
+function doorCut(side: T.Vector2[]) {
+  const n = side.length, sin = Math.sin(DOOR.lean), cos = Math.cos(DOOR.lean)
+  // Where the lower edge of the side passes x.
+  const cross = (x: number) => {
+    for (let i = 0; i < n - 1; i++) { const a = side[i], b = side[i + 1]; if (a.y < 1 && b.y < 1 && a.x <= x && b.x > x) return { i, p: a.clone().lerp(b, (x - a.x) / (b.x - a.x)) } }
+    throw Error('The door does not meet the sill')
+  }
+  // The upper corners of the shut line pushed out by g: top back, top front, and the knee of the front edge.
+  const corners = (g: number) => {
+    const topFront = DOOR.front + (DOOR.top - DOOR.knee) * sin / cos
+    return [new T.Vector2(DOOR.back + g, DOOR.top + g), new T.Vector2(topFront - g * (cos - sin * (1 - sin) / cos), DOOR.top + g), new T.Vector2(DOOR.front - g, DOOR.knee + g * (sin - cos * (1 - cos) / sin))]
+  }
+  const a = cross(DOOR.front), b = cross(DOOR.back), a2 = cross(DOOR.front - DOOR.gap), b2 = cross(DOOR.back + DOOR.gap)
+  const inner = corners(0), outer = corners(DOOR.gap)
+  return {
+    door: [a.p, ...side.slice(a.i + 1, b.i + 1), b.p, ...inner],
+    frame: [b2.p, ...side.slice(b2.i + 1), ...side.slice(0, a2.i + 1), a2.p, ...[...outer].reverse()],
+    doorEdge: [a.p, ...[...inner].reverse(), b.p], frameEdge: [a2.p, ...[...outer].reverse(), b2.p],
+  }
+}
+
+// A flat four-cornered patch.
+function patch(corners: V3[], uv: [number, number][]) {
+  return sheet(2, 2, (i, j) => { const at = i ? (j ? 2 : 3) : (j ? 1 : 0); return [corners[at], uv[at], null] })
+}
 
 export function cab(k: Parts) {
   const s = skins(), { points, screen } = outline(), n = points.length
@@ -54,16 +87,29 @@ export function cab(k: Parts) {
   // The two sides, each a flat sheet with the window cut out, and the glass, half wound down on the kerb side.
   const inset = points.map((p, i) => p.clone().addScaledVector(normal[i], -EDGE))
   const hole = roundedOutline(windowCorners, 4)
+  const cut = doorCut(inset), door = new T.Shape(cut.door)
+  door.holes.push(new T.Path(hole))
   for (const side of [1, -1]) {
-    const shape = new T.Shape(inset)
-    shape.holes.push(new T.Path(hole))
-    const panel = new T.ShapeGeometry(shape), p = panel.attributes.position, uv = panel.attributes.uv, nor = panel.attributes.normal
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), u = (x - cabBox.x0) / (cabBox.x1 - cabBox.x0) * .5
-      uv.setXY(i, side > 0 ? u : 1 - u, .5 + (y - cabBox.y0) / (cabBox.y1 - cabBox.y0) * .5)
-      p.setZ(i, side * HALF * taper(y)); nor.setXYZ(i, 0, 0, side)
+    // Where a point of the side is in the paint picture, and where it stands (sunk by deep into the cab).
+    const paint = (x: number, y: number): [number, number] => { const u = (x - cabBox.x0) / (cabBox.x1 - cabBox.x0) * .5; return [side > 0 ? u : 1 - u, .5 + (y - cabBox.y0) / (cabBox.y1 - cabBox.y0) * .5] }
+    const stand = (v: T.Vector2, deep = 0): V3 => [v.x, v.y, side * (HALF * taper(v.y) - deep)]
+    for (const piece of [new T.Shape(cut.frame), door]) {
+      const panel = new T.ShapeGeometry(piece), p = panel.attributes.position, uv = panel.attributes.uv, nor = panel.attributes.normal
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i)
+        uv.setXY(i, ...paint(x, y))
+        p.setZ(i, side * HALF * taper(y)); nor.setXYZ(i, 0, 0, side)
+      }
+      k.put(s.cab, faceOut(panel))
     }
-    k.put(s.cab, faceOut(panel))
+    // The reveal: the door's edge and the frame's edge turned in, and the dark of the shut gap between them.
+    for (let i = 0; i < cut.doorEdge.length - 1; i++) {
+      const d0 = cut.doorEdge[i], d1 = cut.doorEdge[i + 1], f0 = cut.frameEdge[i], f1 = cut.frameEdge[i + 1]
+      for (const [e0, e1] of [[d0, d1], [f0, f1]]) k.put(s.cab, patch([stand(e0), stand(e1), stand(e1, DOOR.deep), stand(e0, DOOR.deep)], [paint(e0.x, e0.y), paint(e1.x, e1.y), paint(e1.x, e1.y), paint(e0.x, e0.y)]))
+      k.put(s.chassis, patch([stand(d0, DOOR.deep), stand(d1, DOOR.deep), stand(f1, DOOR.deep), stand(f0, DOOR.deep)], [[0, 0], [1, 0], [1, .05], [0, .05]]))
+    }
+    // Two hinges on the door's front edge.
+    for (const y of [.84, 1.2]) k.rod(s.steel, [DOOR.front - DOOR.gap / 2, y - .04, side * (HALF + .005)], [DOOR.front - DOOR.gap / 2, y + .04, side * (HALF + .005)], .009, 8)
     const drop = side > 0 ? .3 : 0, pane = new T.ShapeGeometry(new T.Shape(hole.map(v => new T.Vector2(v.x, Math.min(v.y, 1.97 - drop))))), g = pane.attributes
     for (let i = 0; i < g.position.count; i++) {
       const x = g.position.getX(i), y = g.position.getY(i)

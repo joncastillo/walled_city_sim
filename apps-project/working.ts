@@ -1,11 +1,13 @@
 import { face } from './faces'
+import { said } from './said'
 
 // Speech bubbles above the title say how many AI agents are building the city right now, and what they
 // report: what one is doing, whether that is done, and when. A message appears only when it is new, at
 // the top, pushing older ones down until they fade. The whole feed can be hidden.
 // See docs-project/contributors.md.
 // pic is a contributor's picture: face:SEED for a cartoon they chose, or the stored name of their own picture.
-interface Report { source: string, doing: string, done: boolean, at: string, pic?: string }
+// colour is the colour they chose for their bubbles. Without one the bubble takes the colour of the cartoon.
+interface Report { source: string, doing: string, done: boolean, at: string, pic?: string, colour?: string }
 
 const time = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -34,10 +36,10 @@ function bubble(report: Report) {
   else portrait.innerHTML = svg
   const speech = make('div', 'speech')
   const title = make('strong', 'actor', actor)
-  title.style.color = colour
+  row.style.setProperty('--tint', /^#[0-9a-f]{6}$/.test(report.colour ?? '') ? report.colour! : colour)
   const head = make('div', 'head')
   head.append(title, make('time', 'when', (report.done ? '' : 'since ') + time(report.at)))
-  speech.append(head, make('span', 'details', report.done ? 'I just finished ' + report.doing + '!' : 'I am working on ' + report.doing + '.'))
+  speech.append(head, make('span', 'details', said(report.doing, report.done)))
   row.append(portrait, speech)
   return row
 }

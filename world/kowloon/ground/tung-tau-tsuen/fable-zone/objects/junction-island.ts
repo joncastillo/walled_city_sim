@@ -2,12 +2,14 @@ import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { Kit } from './lot-7-kit'
-import { blotch, matte, speckle, streaks } from './lot-7-paint'
+import { blotch, FONT, matte, SHADE, shadeFilm, speckle, streaks } from './lot-7-paint'
 
 // The refuge island on the centre line of Tung Tau Tsuen Road at the junction: a raised kerb 3.2 m long and 0.8 m
 // wide with round ends, and one fat bollard, yellow below and white above. Sizes and colours are from the brief,
 // which describes the 1980s junction photographs. Invented or provisional: where the bollard stands along the
-// island (put toward the junction end), the joints of the kerb stones, the wear and the litter.
+// island (put toward the junction end), the joints of the kerb stones, the wear and the litter, and the bollard's
+// fittings: keep left discs on the two faces that meet traffic, a service door with its lock and hinges, a
+// stencilled number (217, made up) and the cap bolt. Lit bollards of the time had such parts; these are by eye.
 // Units are metres. The island lies along x about the origin; nothing passes z -0.4 or z 0.4.
 const LONG = 3.2, WIDE = .8, HIGH = .15, R = WIDE / 2, PX = 320
 
@@ -161,11 +163,80 @@ function bollard(high: number) {
   return geo
 }
 
+// The pictures of the bollard's fittings on one sheet: [left, top, right, bottom] as fractions of it.
+const FIT: Record<'disc' | 'door' | 'number', [number, number, number, number]> = { disc: [0, 0, .5, 1], door: [.5, 0, .9, 1], number: [.9, 0, 1, .25] }
+function fittingsFinish() {
+  return new T.MeshStandardMaterial({ roughness: .6, map: canvasMap(512, 256, c => {
+    const r = random(3131)
+    // Keep left: a blue disc with a white arrow down to the left, the blue gone chalky and scratched.
+    c.fillStyle = '#8d8f8c'; c.fillRect(0, 0, 256, 256)
+    c.beginPath(); c.arc(128, 128, 124, 0, 6.3); c.fillStyle = '#e9e7dc'; c.fill()
+    c.beginPath(); c.arc(128, 128, 114, 0, 6.3); c.fillStyle = '#27508f'; c.fill()
+    c.save(); c.translate(128, 128); c.rotate(Math.PI / 4)
+    c.fillStyle = '#ecebe2'; c.fillRect(-13, -72, 26, 96)
+    c.beginPath(); c.moveTo(-46, 16); c.lineTo(46, 16); c.lineTo(0, 80); c.closePath(); c.fill()
+    c.restore()
+    c.save(); c.beginPath(); c.arc(128, 128, 124, 0, 6.3); c.clip()
+    blotch(c, 256, 256, 21, 30, 50, .1)
+    c.fillStyle = 'rgba(236,232,214,.16)'; c.fillRect(0, 0, 256, 256)
+    streaks(c, 256, 256, 22, 26, '50,48,40', 0, 20, 200, .3)
+    for (let i = 0; i < 26; i++) { c.strokeStyle = 'rgba(214,214,206,' + (.2 + r() * .4) + ')'; c.lineWidth = .5 + r() * 1.4; const x = r() * 256, y = 60 + r() * 190; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 10 + r() * 60, y + (r() - .5) * 10); c.stroke() }
+    const low = c.createLinearGradient(0, 150, 0, 256); low.addColorStop(0, 'rgba(50,44,34,0)'); low.addColorStop(1, 'rgba(50,44,34,.5)')
+    c.fillStyle = low; c.fillRect(0, 150, 256, 106)
+    c.restore()
+    // The service door: the same yellow, a dark gap all round, three slots to let the heat of the lamp out.
+    c.save(); c.translate(256, 0)
+    c.fillStyle = '#cf9c18'; c.fillRect(0, 0, 205, 256)
+    blotch(c, 205, 256, 23, 30, 60, .1)
+    c.strokeStyle = 'rgba(24,22,18,.8)'; c.lineWidth = 5; c.strokeRect(2.5, 2.5, 200, 251)
+    c.strokeStyle = 'rgba(255,236,170,.35)'; c.lineWidth = 2; c.strokeRect(8, 8, 189, 240)
+    for (const y of [44, 62, 80]) { c.fillStyle = 'rgba(18,16,14,.9)'; c.fillRect(46, y, 112, 7); c.fillStyle = 'rgba(255,240,190,.4)'; c.fillRect(46, y + 7, 112, 2) }
+    streaks(c, 205, 256, 24, 30, '70,52,26', 84, 10, 150, .45)
+    for (let i = 0; i < 14; i++) { c.strokeStyle = 'rgba(30,28,24,' + (.2 + r() * .4) + ')'; c.lineWidth = .6 + r() * 2; const x = r() * 150, y = 20 + r() * 150; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 20 + r() * 60, y + (r() - .5) * 8); c.stroke() }
+    const mud = c.createLinearGradient(0, 150, 0, 256); mud.addColorStop(0, 'rgba(58,50,38,0)'); mud.addColorStop(1, 'rgba(58,50,38,.8)')
+    c.fillStyle = mud; c.fillRect(0, 150, 205, 106)
+    speckle(c, 205, 256, 25, 900, .14, .1)
+    c.restore()
+    // The number, stencilled black on the white and half worn away.
+    c.fillStyle = '#e1ded1'; c.fillRect(461, 0, 51, 64)
+    c.save(); c.translate(486, 32); c.rotate(-Math.PI / 2); c.fillStyle = 'rgba(26,24,22,.8)'; c.font = '700 30px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('217', 0, 2); c.restore()
+    for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(225,222,209,.8)'; c.fillRect(461 + r() * 51, r() * 64, 1 + r() * 3, 1 + r() * 2) }
+  }) })
+}
+
+// The fittings, built about the bollard's own foot so they turn with it. Its faces stand 0.2 m from the centre.
+function fittings(high: number) {
+  const k = new Kit(), M = matte(), F = fittingsFinish()
+  // A keep left disc on each face that meets traffic: a pressed rim proud of the moulding and the disc set in it.
+  for (const side of [1, -1]) {
+    const y = high * .7, face = side * .197
+    k.solid(M, new T.CylinderGeometry(.142, .146, .012, 28, 1).rotateZ(Math.PI / 2).translate(face + side * .005, y, 0), '#8d8f8c')
+    const disc = new T.CircleGeometry(.134, 28), uv = disc.getAttribute('uv')
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, FIT.disc[0] + uv.getX(i) * (FIT.disc[2] - FIT.disc[0]), uv.getY(i))
+    k.solid(F, disc.rotateY(side * Math.PI / 2).translate(face + side * .0125, y, 0))
+    for (const a of [.8, 2.4, 4.0, 5.5]) k.solid(M, new T.CylinderGeometry(.006, .006, .006, 6).rotateZ(Math.PI / 2).translate(face + side * .012, y + Math.sin(a) * .138, Math.cos(a) * .138), '#5d5a52')
+  }
+  // The service door low on the side away from the kerb line: a lid 8 mm proud, two hinges, a three-cornered lock.
+  const z = -.2075
+  k.block(M, 0, .25, z - .003, .22, .3, .008, '#b98c1c')
+  k.card(F, 0, .25, z - .0075, .22, .3, FIT.door)
+  for (const y of [.16, .34]) k.solid(M, new T.CylinderGeometry(.008, .008, .05, 7).translate(-.118, y, z - .005), '#5d5648')
+  k.solid(M, new T.CylinderGeometry(.016, .018, .01, 10).rotateX(Math.PI / 2).translate(.078, .25, z - .011), '#6c6a62')
+  k.solid(M, new T.CylinderGeometry(.007, .007, .008, 3).rotateX(Math.PI / 2).translate(.078, .25, z - .017), '#2c2a26')
+  // The number reads up the white, by the corner.
+  k.card(F, -.1, high * .52, -.2, .04, .1, FIT.number)
+  // The bolt that holds the cap moulding down, rusted, and a washer under it.
+  k.drum(M, 0, high + .003, 0, .03, .03, .004, '#7a776c', 10)
+  k.drum(M, 0, high + .011, 0, .013, .015, .012, '#6a4630', 6)
+  return k.build()
+}
+
 export function build() {
   const g = new T.Group(), k = new Kit(), M = matte(), r = random(77), at = 1.0
   g.name = 'junction-island'
   g.add(new T.Mesh(island(), islandFinish()))
-  const post = new T.Mesh(bollard(1.25), bollardFinish())
+  const post = new T.Group()
+  post.add(new T.Mesh(bollard(1.25), bollardFinish()), fittings(1.25))
   post.position.set(at, HIGH + .022, 0)
   post.rotation.y = .04
   g.add(post)
@@ -180,6 +251,10 @@ export function build() {
     const blade = new T.ConeGeometry(.004, .05 + r() * .05, 3).rotateZ((r() - .5) * .9).rotateX((r() - .5) * .9)
     k.solid(M, blade.translate(-1.22 + (r() - .5) * .05, HIGH + .025, .27 + (r() - .5) * .03), ['#55703a', '#6c8344', '#8a8a4a'][i % 3])
   }
+  // Shade at the foot of the bollard, and a darker ring under the lip of its base, kept inside the kerb.
+  const S = shadeFilm()
+  k.card(S, at, HIGH + .0062, 0, .96, .78, SHADE.pool, 0, '#ffffff', -Math.PI / 2)
+  k.card(S, at, HIGH + .0068, 0, .74, .74, SHADE.pool, 0, '#ffffff', -Math.PI / 2)
   g.add(k.build())
   return g
 }

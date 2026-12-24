@@ -324,7 +324,18 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
      machine addresses or research material in the words: they are public.
    - A count lapses five minutes after its last report. If no bubbles show, check that the script
      still runs (`.local/fable-fleet/report.log`) and read `/api/contribute/working`.
-8. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
+8. **Keep every machine busy.** When a worker ends, give it its next objects at once. If the model's own work has
+   run out, switch the machine to the ordinary queue: `fleet.py update ID`, then
+   `fleet.py start ID TASKFILE sonnet` with Pending entries of the review page as its objects (see
+   `.local/fable-fleet/taskS-*.md` for the wording). List it in `assign.json` as
+   `{"model": "sonnet", "keys": [...], "titles": {...}}`: it then speaks as "Vast Sonnet PLACE", and `merge.py`
+   lets it touch anything but the Fable zone and Kwong Wing. Mark the entries Processing on the review page when
+   you hand them out, so no other worker takes them. The review queue has no model tag: the person who hands out
+   the work chooses the model.
+9. **Show the machines online.** Keep `python tools-project/rented-agents/dashboard.py` running. It sends the list
+   of machines, their cards, sessions and latest notes to the public page
+   [Rented machines](https://kowloon.joncastillo.dev/progress/gpus.html) once a minute. It sends no addresses or keys.
+10. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
 
 ## Push and deploy
 

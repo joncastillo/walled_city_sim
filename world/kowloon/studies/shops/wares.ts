@@ -115,15 +115,20 @@ export function jar(g: T.Object3D, x: number, y: number, z: number, radius: numb
 // and a narrow paper label down one front corner.
 export function preserveJar(g: T.Object3D, x: number, y: number, z: number, width: number, height: number, name: string, seed: number, yaw = 0) {
   const r = random(seed * 53 + 9), holder = place(g, new T.Group(), x, y, z, yaw), body = height * .86, half = width / 2
-  const mix = new T.InstancedMesh(new T.DodecahedronGeometry(width * .1, 0), new T.MeshStandardMaterial({ roughness: .6 }), 300)
+  // Dried peel goes in as curled strips, plums as wrinkled balls. The faint emissive stops the study's self-light
+  // pass from washing the dark fruit out to grey.
+  const peel = name === '陳皮', count = 420
+  const mix = new T.InstancedMesh(peel ? new T.CylinderGeometry(width * .14, width * .14, width * .07, 7, 1, false, 0, 4)
+    : new T.IcosahedronGeometry(width * .085, 0), new T.MeshStandardMaterial({ roughness: .55, emissive: '#0c0502', side: T.DoubleSide }), count)
   const bit = new T.Object3D(), tone = new T.Color()
-  for (let i = 0; i < 300; i++) {
-    bit.position.set((r() - .5) * width * .82, .008 + r() ** 1.15 * body * .74, (r() - .5) * width * .82)
+  const tones = peel ? ['#b8641c', '#d0822a', '#94480e', '#e09a40', '#6e3410', '#a85818'] : ['#8a3426', '#a44a30', '#6a2014', '#b86848', '#4e180c', '#c89478']
+  for (let i = 0; i < count; i++) {
+    bit.position.set((r() - .5) * width * .8, .012 + r() * body * .72, (r() - .5) * width * .8)
     bit.rotation.set(r() * 3, r() * 3, r() * 3)
-    bit.scale.set(.6 + r() * .7, .18 + r() * .3, .5 + r() * .8)
+    bit.scale.set(.7 + r() * .6, peel ? .5 + r() : .6 + r() * .4, .7 + r() * .6)
     bit.updateMatrix()
     mix.setMatrixAt(i, bit.matrix)
-    mix.setColorAt(i, tone.set(['#080402', '#100803', '#1c0e05', '#2e1a0c', '#0a0604', '#46301a'][Math.floor(r() * 6)]))
+    mix.setColorAt(i, tone.set(tones[Math.floor(r() * 6)]))
   }
   holder.add(mix)
   // Old PET: brown-tinted, scuffed and filmed with dust.
@@ -136,16 +141,11 @@ export function preserveJar(g: T.Object3D, x: number, y: number, z: number, widt
       c.fillRect(s() * 256, s() * 256, 1 + s() * 3, 1 + s() * s() * 26)
     }
   })
-  const skin = new T.MeshPhongMaterial({ map: film, transparent: true, opacity: .62, depthWrite: false, shininess: 90, specular: 0x6a5a48 })
+  const skin = new T.MeshPhongMaterial({ map: film, transparent: true, opacity: .34, depthWrite: false, shininess: 90, specular: 0x9a8a78, emissive: 0x2a2018 })
   // The second jar's plastic is clouded and brown with age.
-  if (seed % 2) { skin.opacity = .76; skin.color.set('#8a6a52') }
+  if (seed % 2) { skin.opacity = .42; skin.color.set('#b89a80') }
   film.wrapS = T.RepeatWrapping
   place(holder, new T.Mesh(new RoundedBoxGeometry(width, body, width, 4, width * .17), skin), 0, body / 2, 0)
-  // Glints down the two near corners.
-  const glint = new T.MeshBasicMaterial({ color: '#fff2da', transparent: true, opacity: .13, depthWrite: false })
-  for (const [gx, w] of [[-.34, .035], [.38, .018]]) place(holder, new T.Mesh(new T.PlaneGeometry(width * w, body * .7), glint), width * gx, body * .48, half + .001)
-  // The shoulder catches a line of light.
-  place(holder, new T.Mesh(new T.PlaneGeometry(width * .7, .006), glint), 0, body * .93, half - .004)
   // Sticky dust spotted over the plastic, thickest round the foot.
   const dust = canvasMap(256, 256, c => {
     const s = random(seed + 131)

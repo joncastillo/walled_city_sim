@@ -12,6 +12,7 @@ let say = () => {}
 // The kinds of task in the order the helper takes them, with what each means in plain words.
 const KINDS = [['rendering', 'Rendering', 'Pictures and 3D models of the things in the city'], ['characters', 'Characters', 'Faces, and how people move'],
   ['narration', 'Narration', 'Lines Mei says about a place or a thing'], ['reports', 'Visitor reports', 'Checking and fixing what visitors told us'],
+  ['reviews', 'Reviews', "Reading another contributor's work before it goes into the game"],
   ['map', 'New places', 'Adding streets and buildings to the map'], ['other', 'Other', 'Everything else']]
 // The groups the person opened or closed by hand stay that way when the list is read again.
 const groupOpen = {}
@@ -38,13 +39,13 @@ function helperCard(helper) {
   const light = paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
   $('helper-light').className = 'h-4 w-4 shrink-0 rounded-full ' + light
   $('helper-state').textContent = doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
-    : !online ? 'Not running on any computer right now. Start it with the steps below.'
-    : paused ? 'Paused. Press Resume and it carries on.'
-    : mode === 'manual' ? 'Running. Pick a task below and it starts within a minute.' : 'Running, and waiting for a task.'
+    : !online ? 'Not running. Start it with the steps below.'
+    : paused ? 'Paused.'
+    : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
   Object.assign($('helper-pause'), { textContent: paused ? 'Resume' : 'Pause', onclick: () => change('helper', { paused: !paused }) })
   $('helper-mode').replaceChildren(
-    choice('Take tasks by itself', 'It works through the list, rendering first, until you press Pause.', mode === 'auto', () => change('helper', { mode: 'auto' })),
-    choice('I pick the tasks', 'It does only the tasks you pick below, then waits for your next pick.', mode === 'manual', () => change('helper', { mode: 'manual' })))
+    choice('Take tasks by itself', 'Works through the list, rendering first.', mode === 'auto', () => change('helper', { mode: 'auto' })),
+    choice('I pick the tasks', 'Does only the tasks you pick below.', mode === 'manual', () => change('helper', { mode: 'manual' })))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   $('helper-live').hidden = !online
@@ -56,10 +57,10 @@ function helperCard(helper) {
     $('helper-art').dataset.state = helperState(helper)
     $('helper-art').replaceChildren(helperArt(helper, 76))
   }
-  began = helper.since ? Date.parse(helper.since) : null
+  began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
   clock()
   $('helper-tokens').textContent = count(helper.tokens)
-  $('helper-tasks').textContent = (helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent') + '. Tokens are counted when a task is sent.'
+  $('helper-tasks').textContent = helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent'
 }
 
 function taskCard(task, mode) {
@@ -100,14 +101,14 @@ async function refresh() {
     return group
   }))
   $('queue').hidden = !view.open.length
-  $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now. New ones are added as the project moves on.'
-    : view.helper.mode === 'manual' ? 'Open a group and pick the tasks you want your helper to do.' : 'Your helper takes rendering tasks first, then the other groups in this order, oldest first. Open a group to pick one to be done next.'
+  $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now.'
+    : view.helper.mode === 'manual' ? 'Open a group and pick tasks.' : 'Rendering comes first, then the other groups in this order. Open a group to pick what comes next.'
   $('busy').replaceChildren(...view.working.map(row => {
     const line = make('li', 'flex items-start gap-2' + (row.yours ? ' text-ivory' : ' text-muted'))
     line.append(portrait(row.pic, 28), make('span', '', row.shown + (row.yours ? ' (you)' : '') + ' is working on ' + row.title + (row.step ? ' (' + row.step + ')' : '') + ', since ' + time(row.since)))
     return line
   }))
-  if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody is working on a task from this list right now.'))
+  if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody right now.'))
 }
 
 // ---- The work board. It has two halves. "Your contributions" is what this person sent, drawn by contributions.js.
@@ -115,8 +116,8 @@ async function refresh() {
 // review records, with pictures of game renders only.
 const HALVES = [['mine', 'Your contributions'], ['all', 'All contributors']]
 const GROUPS = [['Processing', 'Being made'], ['Pending', 'Waiting'], ['Done', 'Done']]
-const STEP = 30
-let items = [], marked = new Set(), marks = {}, showing = 'Processing', shown = STEP, half = 'mine', published = false
+// items is what has been read of the group that shows, counts is how many objects each group holds, more says whether older ones follow.
+let items = [], counts = {}, more = false, marked = new Set(), marks = {}, showing = 'Processing', half = 'mine', published = false
 
 // The two buttons that switch halves. "All contributors" stays greyed out until the project has published its board.
 function drawHalves() {
@@ -153,7 +154,8 @@ function itemRow(item) {
   const box = make('details'), head = make('summary', 'cursor-pointer px-4 py-2 hover:bg-panel', item.title)
   const kept = item.shots.find(shot => shot.pick === 'accepted' || shot.pick === 'best')
   head.append(make('span', 'ml-3 text-sm text-muted', item.group || ''), make('span', 'ml-3 text-sm tabular-nums text-amber', kept ? grade(kept.score) : ''),
-    make('span', 'ml-3 text-sm text-muted', item.shots.length === 1 ? '1 picture' : item.shots.length + ' pictures'))
+    make('span', 'ml-3 text-sm text-muted', item.shots.length === 1 ? '1 picture' : item.shots.length + ' pictures'),
+    make('span', 'ml-3 text-sm text-muted', item.at ? (item.status === 'Done' ? 'done ' : '') + time(item.at) : ''))
   // The pictures are made when the row is first opened, so a closed row loads none.
   box.ontoggle = () => {
     if (!box.open || box.childElementCount > 1) return
@@ -165,31 +167,35 @@ function itemRow(item) {
   return box
 }
 
-function drawBoard() {
-  const rows = items.filter(item => item.status === showing)
+// Draw the group that shows. Rows read with "Load next 50" are added below the ones already there, which stay as they are.
+function drawBoard(added) {
   $('board-tabs').replaceChildren(...GROUPS.map(([status, label]) => {
-    const button = make('button', 'ghost' + (status === showing ? ' border-amber bg-panel text-amber' : ''), label + ' (' + items.filter(item => item.status === status).length + ')')
-    Object.assign(button, { type: 'button', ariaPressed: String(status === showing), onclick: () => { showing = status; shown = STEP; drawBoard() } })
+    const button = make('button', 'ghost' + (status === showing ? ' border-amber bg-panel text-amber' : ''), label + ' (' + (counts[status] || 0) + ')')
+    Object.assign(button, { type: 'button', ariaPressed: String(status === showing), onclick: () => board(status) })
     return button
   }))
-  $('board-list').replaceChildren(...rows.slice(0, shown).map(itemRow))
-  if (!rows.length) $('board-list').append(make('p', 'text-muted', 'Nothing here right now.'))
-  if (rows.length > shown) {
-    const more = make('button', 'w-full px-4 py-2 text-left text-sm text-amber hover:bg-panel', 'Show more (' + (rows.length - shown) + ' left)')
-    Object.assign(more, { type: 'button', onclick: () => { shown += STEP; drawBoard() } })
-    $('board-list').append(more)
-  }
+  if (added) $('board-list').append(...added.map(itemRow))
+  else $('board-list').replaceChildren(...items.map(itemRow))
+  if (!items.length) $('board-list').append(make('p', 'text-muted', 'Nothing here right now.'))
+  Object.assign($('board-more'), { hidden: !more, onclick: () => board(showing, items.length) })
 }
 
-async function board() {
+// Read one group of the board: its newest fifty objects, or the fifty after the ones already read.
+async function board(status = showing, from = 0) {
   try {
-    items = (await call('work')).items
-    const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
-    marked = new Set(mine.mine)
-    marks = mine.counts
-    published = true
-    drawHalves()
-    drawBoard()
+    const data = await call('work?status=' + status + '&from=' + from)
+    items = from ? [...items, ...data.items] : data.items
+    showing = status
+    counts = data.counts
+    more = data.more
+    if (!published) {
+      const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
+      marked = new Set(mine.mine)
+      marks = mine.counts
+      published = true
+      drawHalves()
+    }
+    drawBoard(from ? data.items : null)
   } catch { /* "All contributors" stays greyed out until the project publishes its board. */ }
 }
 

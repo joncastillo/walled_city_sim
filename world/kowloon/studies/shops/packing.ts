@@ -1,4 +1,4 @@
-import { T, box, rod, plaster, place, shell, light, glow, wire, bag, basket, drum, random, type Shop } from './kit'
+import { T, box, rod, plaster, place, shell, light, glow, wire, bag, basket, drum, random, crinkled, type Shop } from './kit'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { grimy } from './flour-wear'
@@ -56,19 +56,47 @@ function tray(g: T.Object3D, x: number, y: number, z: number, seed: number) {
   }
 }
 
+// Card with its fibre, a strip of paper tape and stencilled marks. The marks are inferred.
+function cartonFace(tone: string, seed: number) {
+  return new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(256, 224, c => {
+    const s = random(seed)
+    c.fillStyle = tone
+    c.fillRect(0, 0, 256, 224)
+    for (let i = 0; i < 1400; i++) {
+      c.fillStyle = i % 2 ? '#3a281420' : '#f2dcb020'
+      c.fillRect(s() * 256, s() * 224, 1 + s() * 7, 1)
+    }
+    c.fillStyle = '#c9b48a99'
+    c.fillRect(104, 0, 44, 224)
+    c.strokeStyle = '#3a2c1c'
+    c.lineWidth = 3
+    c.strokeRect(20, 128, 72, 66)
+    c.fillStyle = '#3a2c1c'
+    c.textAlign = 'center'
+    c.font = '900 27px "Microsoft JhengHei", "PingFang TC", serif'
+    c.fillText('\u{98df}\u{54c1}', 56, 160)
+    c.font = 'bold 15px Arial'
+    c.fillText('HONG KONG', 56, 184)
+    for (const x of [182, 214]) { c.beginPath(); c.moveTo(x, 190); c.lineTo(x, 140); c.moveTo(x - 10, 154); c.lineTo(x, 138); c.lineTo(x + 10, 154); c.stroke() }
+    c.fillStyle = '#00000030'
+    c.fillRect(0, 0, 256, 5)
+    c.fillRect(0, 219, 256, 5)
+  }) })
+}
+
 // A sheet of plastic slung overhead, sagging and creased.
-function sheet(g: T.Object3D, w: number, d: number, sag: number, seed: number, material: T.Material) {
+function sheet(g: T.Object3D, w: number, d: number, sag: number, seed: number, material: T.Material, crease = .4) {
   const geometry = new T.PlaneGeometry(w, d, 24, 24), at = geometry.attributes.position, r = random(seed), phase = r() * 6
   for (let i = 0; i < at.count; i++) {
     const u = at.getX(i) / w, v = at.getY(i) / d
-    at.setZ(i, -sag * (1 - 4 * u * u) * (1 - 2 * v * v) + .025 * Math.sin(u * 31 + phase) * Math.sin(v * 9) + .03 * Math.abs(Math.sin(v * 23 + u * 13 + phase)) + .014 * Math.sin(v * 57 - u * 29))
+    at.setZ(i, -sag * (1 - 4 * u * u) * (1 - 2 * v * v) + crease * (.025 * Math.sin(u * 31 + phase) * Math.sin(v * 9) + .03 * Math.abs(Math.sin(v * 23 + u * 13 + phase)) + .014 * Math.sin(v * 57 - u * 29)))
   }
   geometry.computeVertexNormals()
   const mesh = new T.Mesh(geometry, material)
   mesh.rotation.x = -Math.PI / 2
   g.add(mesh)
   // Creases that run every way, so no two folds repeat.
-  for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) + .018 * Math.sin(at.getX(i) * 43 + at.getY(i) * 29 + seed) * Math.sin(at.getY(i) * 61 - at.getX(i) * 17) + (r() - .5) * .014)
+  for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) + crease * (.018 * Math.sin(at.getX(i) * 43 + at.getY(i) * 29 + seed) * Math.sin(at.getY(i) * 61 - at.getX(i) * 17) + (r() - .5) * .014))
   geometry.computeVertexNormals()
   return mesh
 }
@@ -143,15 +171,16 @@ export function packing(): Shop {
   place(g, new T.Mesh(new T.PlaneGeometry(.2, .6), new T.MeshStandardMaterial({ map: writing, transparent: true, roughness: 1 })), right - .004, 1.5, -2.3, -Math.PI / 2)
   place(g, new T.Mesh(new T.PlaneGeometry(.3, .36), matte('#b9b4a0')), right - .005, 1.66, -1.72, -Math.PI / 2)
   for (let i = 0; i < 5; i++) box(g, [right - .008, 1.76 - i * .05, -1.72], [.002, .012, .2], '#3a352a')
-  const white = new T.MeshStandardMaterial({ color: '#d6d8d2', roughness: .7, transparent: true, opacity: .93, side: T.DoubleSide })
-  const drape = sheet(g, .5, .72, .09, 7, white)
-  drape.rotation.set(0, -Math.PI / 2 + .25, .12)
-  drape.position.set(.66, 1.72, -1.15)
+  const white = new T.MeshStandardMaterial({ map: crinkled(), color: '#d6d8d2', roughness: .7, transparent: true, opacity: .93, side: T.DoubleSide })
+  // It hangs just clear of the wall: its belly and creases must not come through.
+  const drape = sheet(g, .5, .72, .04, 7, white, .25)
+  drape.rotation.set(0, -Math.PI / 2 + .06, .12)
+  drape.position.set(.62, 1.72, -1.15)
 
   said('lane-packing')
   // Plastic and sacking rigged overhead to catch the drips, on cords and poles, with a timber box beam.
-  const brown = new T.MeshStandardMaterial({ color: '#4a3220', roughness: .55, transparent: true, opacity: .84, side: T.DoubleSide, depthWrite: false })
-  const clear = new T.MeshStandardMaterial({ color: '#8f8a78', roughness: .5, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })
+  const brown = new T.MeshStandardMaterial({ map: crinkled(), color: '#5a3e28', roughness: .55, transparent: true, opacity: .84, side: T.DoubleSide, depthWrite: false })
+  const clear = new T.MeshStandardMaterial({ map: crinkled(), color: '#8f8a78', roughness: .5, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })
   sheet(g, .9, 1.3, .26, 3, brown).position.set(-.92, 2.02, -2.0)
   sheet(g, .8, .9, .2, 5, clear).position.set(-.55, 2.14, -3.0)
   sheet(g, .7, 1.0, .18, 9, brown).position.set(-1.0, 2.2, -3.4)
@@ -166,7 +195,8 @@ export function packing(): Shop {
   said('lane-packing-plastic')
   // A pale pipe and door frame on the right, further down, and cartons stacked at the far end.
   box(g, [.62, 1.45, -3.35], [.09, 1.9, .09], matte('#c2bfb0'))
-  for (let i = 0; i < 9; i++) box(g, [.28 + (i % 3) * .14, .14 + Math.floor(i / 3) * .27, -3.75 - r() * .3], [.3, .26, .3], ['#9a7a4a', '#b09068', '#6a5434'][i % 3]).rotation.y = (r() - .5) * .5
+  const cardboard = ['#9a7a4a', '#b09068', '#6a5434'].map((tone, i) => cartonFace(tone, 40 + i))
+  for (let i = 0; i < 9; i++) box(g, [.28 + (i % 3) * .14, .14 + Math.floor(i / 3) * .27, -3.75 - r() * .3], [.3, .26, .3], cardboard[i % 3]).rotation.y = (r() - .5) * .5
   bag(g, .3, .9, -3.55, .14, .24, '#8d2f2a', 77)
 
   // The bare bulb at the far end, and the camera flash that lights the near table.

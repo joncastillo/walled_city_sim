@@ -28,6 +28,10 @@ export function build() {
   estate.position.set(0, 0, -12.6)
   estate.rotation.set(0, Math.PI, .012)
   g.add(estate)
+  // One controller serves the junction: its cabinet stands by the city pole only, so it is not part of the shared pole.
+  const c = new Bins(47)
+  cabinet(c, finish)
+  c.into(g, 'signal-cabinet')
   return g
 }
 
@@ -59,15 +63,24 @@ function mount(at: V3, yaw: number) {
   return (x: number, y: number, z: number): V3 => [at[0] + x * cos + z * sin, at[1] + y, at[2] - x * sin + z * cos]
 }
 
-// A hood of sheet alloy over one lens: long at the top and cut back to nothing under the lens.
+// A hood of sheet alloy over one lens: long at the top and cut back to nothing under the lens. It is a shell with
+// an outer and an inner skin 4 mm apart, joined round the front lip and at the two cut ends, so the edge has body.
 function hood(radius: number, length: number, sides = 22) {
-  const spread = Math.PI * .8, points: number[] = [], uvs: number[] = [], index: number[] = []
+  const spread = Math.PI * .8, thick = .004, inner = (radius - thick) / radius
+  const points: number[] = [], uvs: number[] = [], index: number[] = []
   for (let i = 0; i <= sides; i++) {
     const a = -spread + i / sides * spread * 2, reach = length * (.22 + .78 * Math.max(0, Math.cos(a * .62)) ** 1.3)
-    const x = Math.sin(a) * radius, y = Math.cos(a) * radius
-    points.push(x, y, 0, x * 1.04, y * 1.04 - .004, -reach)
-    uvs.push(...rectUV(SIG.black, i / sides, .1), ...rectUV(SIG.black, i / sides, .1 + reach * 2))
-    if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1)
+    const x = Math.sin(a) * radius, y = Math.cos(a) * radius, u = i / sides, far = .1 + reach * 2
+    // Four points a station: outer root, outer lip, inner lip, inner root.
+    points.push(x, y, 0, x * 1.04, y * 1.04 - .004, -reach, x * 1.04 * inner, y * 1.04 * inner - .004, -reach, x * inner, y * inner, 0)
+    uvs.push(...rectUV(SIG.black, u, .1), ...rectUV(SIG.black, u, far), ...rectUV(SIG.black, u, far + .02), ...rectUV(SIG.black, u, .1))
+    if (i) for (let k = 0; k < 3; k++) { const p = (i - 1) * 4 + k, q = i * 4 + k; index.push(p, p + 1, q, q, p + 1, q + 1) }
+  }
+  // The two cut ends, each closed with its own flat strip.
+  for (const i of [0, sides]) {
+    const base = points.length / 3
+    for (let k = 0; k < 4; k++) { points.push(points[(i * 4 + k) * 3], points[(i * 4 + k) * 3 + 1], points[(i * 4 + k) * 3 + 2]); uvs.push(uvs[(i * 4 + k) * 2], uvs[(i * 4 + k) * 2 + 1]) }
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3)
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
@@ -145,7 +158,8 @@ function pedestrianHead(b: Bins, m: T.Material) {
     b.box(m, at(0, y + .118, -.09), [.24, .003, .17], SIG.black, '#ffffff', [.06, yaw, 0])
     for (const side of [-1, 1]) {
       const cheek = new T.Shape([new T.Vector2(0, .118), new T.Vector2(-.17, .108), new T.Vector2(-.06, -.1), new T.Vector2(0, -.118)])
-      const geo = new T.ShapeGeometry(cheek).rotateY(-Math.PI / 2)
+      // Drawn out to the sheet's thickness, so the cheek has an edge.
+      const geo = new T.ExtrudeGeometry(cheek, { depth: .003, bevelEnabled: false }).translate(0, 0, -.0015).rotateY(-Math.PI / 2)
       const p = geo.attributes.position, uv = geo.attributes.uv
       for (let k = 0; k < p.count; k++) uv.setXY(k, ...rectUV(SIG.black, .2 - p.getZ(k) * 2, .5 + p.getY(k) * 2))
       b.shape(m, geo, null, '#ffffff', at(side * .119, y, -.012), turn)
@@ -169,4 +183,24 @@ function pushButton(b: Bins, m: T.Material) {
   b.shape(m, new T.CylinderGeometry(.021, .024, .016, 16).rotateX(Math.PI / 2), SIG.zinc, '#d8dad6', at(0, -.058, -.012), turn)
   b.shape(m, new T.TorusGeometry(.028, .005, 6, 18), SIG.zinc, '#8a8c88', at(0, -.058, -.005), turn)
   b.lathe(m, [[POLE + .004, -.02], [POLE + .01, -.016], [POLE + .01, .016], [POLE + .004, .02]], SIG.zinc, '#ffffff', [0, 1.08, 0], 18)
+}
+
+// The controller cabinet on the city pavement behind the pole: a grey steel cupboard on a concrete plinth, its door
+// to the pavement (+z) with a row of louvres, a lock and a lifting eye on top. Its place and pattern are invented.
+function cabinet(b: Bins, m: T.Material) {
+  const x = -.85, z = .5, w = .62, h = 1.12, d = .38, foot = .1
+  b.box(m, [x, foot / 2, z], [w + .1, foot, d + .1], SIG.concrete, '#ffffff')
+  b.box(m, [x, foot + h / 2, z], [w, h, d], SIG.grey, '#e6e7e2')
+  // A shallow pitched cap that overhangs all round, and rust where its drip lands.
+  b.box(m, [x, foot + h + .012, z], [w + .05, .024, d + .05], SIG.grey, '#d2d4ce', [.03, 0, 0])
+  b.box(m, [x, foot + .03, z], [w + .004, .06, d + .004], SIG.rust, '#9a8f84')
+  // The door stands a few millimetres proud, with two hinges, a lock barrel and six louvre slats near the top.
+  const face = z + d / 2
+  b.box(m, [x, foot + h / 2, face + .003], [w - .05, h - .07, .006], SIG.grey, '#f2f3ee')
+  for (const y of [.28, .9]) b.box(m, [x - w / 2 + .03, foot + y, face + .01], [.022, .09, .014], SIG.zinc, '#a2a49f')
+  b.shape(m, new T.CylinderGeometry(.016, .016, .012, 12).rotateX(Math.PI / 2), SIG.zinc, '#c4c6c2', [x + w / 2 - .07, foot + .6, face + .011])
+  for (let i = 0; i < 6; i++) b.box(m, [x, foot + h - .16 - i * .028, face + .009], [w - .2, .016, .012], SIG.grey, '#c9cbc5', [.5, 0, 0])
+  b.plate(m, SIG.plate, [x + .12, foot + .62, face + .0075], [.11, .05, .003], '#ffffff', [0, Math.PI, 0])
+  b.card(m, SIG.bill, [x - .12, foot + .5, face + .0068], .11, .16, '#e9e5d8', [0, Math.PI, .06])
+  b.shape(m, new T.TorusGeometry(.018, .005, 6, 12), SIG.zinc, '#8f918d', [x, foot + h + .04, z])
 }

@@ -41,18 +41,25 @@ export function sendOnClick(button: HTMLButtonElement) {
   }
 }
 
+// A "Send debug info" button for a screen where the game has stopped, such as a load that failed.
+export function sendButton() {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'send-notes'
+  button.textContent = 'Send debug info'
+  sendOnClick(button)
+  return button
+}
+
 // When the last visit was stopped by the phone or the browser, shows where it stopped, with a button to send the notes.
 export function showLastStop(status: HTMLElement) {
   const last = lastVisit()
   if (!last || !stoppedEarly(last)) return
   // The page looks for a link or a label inside the status box, so this panel holds neither.
-  const panel = document.createElement('div'), lines = document.createElement('pre'), button = document.createElement('button')
+  const panel = document.createElement('div'), lines = document.createElement('pre'), button = sendButton()
   panel.id = 'last-stop'
   const steps = visitLines(last)
   lines.textContent = steps.join('\n')
-  button.type = 'button'
-  button.textContent = 'Send debug info'
-  sendOnClick(button)
   panel.append('The last visit stopped during: ' + (last.steps[last.steps.length - 1]?.step ?? 'start-up'), lines, button)
   status.append(panel)
   // The newest step is at the bottom of the list, so the list opens there.

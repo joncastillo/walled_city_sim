@@ -7,7 +7,7 @@ type C = CanvasRenderingContext2D
 type R = () => number
 
 // Bite pieces out of what is drawn, so paint and patches end in a broken edge and show the road through their wear.
-function wear(c: C, [x, y, w, h]: Rect, r: R, specks: number, edge: number, band?: [number, number], grit = 9) {
+export function wear(c: C, [x, y, w, h]: Rect, r: R, specks: number, edge: number, band?: [number, number], grit = 9) {
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.globalCompositeOperation = 'destination-out'
   for (let i = 0; i < specks; i++) {
     // Wear gathers in a band where wheels run, if one is given (as shares of the height).
@@ -20,16 +20,16 @@ function wear(c: C, [x, y, w, h]: Rect, r: R, specks: number, edge: number, band
   }
   c.restore()
 }
-function cracks(c: C, [x, y, w, h]: Rect, r: R, n: number, ink: string, erase = false) {
+export function cracks(c: C, [x, y, w, h]: Rect, r: R, n: number, ink: string, erase = false) {
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
   if (erase) c.globalCompositeOperation = 'destination-out'
   c.strokeStyle = ink; c.lineJoin = 'round'
-  // A crack runs roughly straight, kinks a little at each stone, and throws off a thinner branch now and then.
+  // A crack runs roughly straight, kinks a little at each stone, and only seldom throws off a thinner branch.
   const run = (px: number, py: number, a: number, steps: number, wide: number) => {
     c.lineWidth = wide; c.beginPath(); c.moveTo(px, py)
     for (let k = 0; k < steps; k++) {
       a += (r() - .5) * .5; px += Math.cos(a) * (4 + r() * 9); py += Math.sin(a) * (4 + r() * 9); c.lineTo(px, py)
-      if (wide > .7 && r() < .12) { c.stroke(); run(px, py, a + (r() < .5 ? 1 : -1) * (.5 + r() * .7), steps * .4, wide * .6); c.lineWidth = wide; c.beginPath(); c.moveTo(px, py) }
+      if (wide > .9 && r() < .05) { c.stroke(); run(px, py, a + (r() < .5 ? 1 : -1) * (.5 + r() * .7), steps * .4, wide * .6); c.lineWidth = wide; c.beginPath(); c.moveTo(px, py) }
     }
     c.stroke()
   }
@@ -37,7 +37,7 @@ function cracks(c: C, [x, y, w, h]: Rect, r: R, n: number, ink: string, erase = 
   c.restore()
 }
 // Bitumen macadam: a ground colour crowded with stones.
-function macadam(c: C, [x, y, w, h]: Rect, r: R, ground: string) {
+export function macadam(c: C, [x, y, w, h]: Rect, r: R, ground: string) {
   c.fillStyle = ground; c.fillRect(x, y, w, h)
   speckle(c, x, y, w, h, r, w * h / 9, ['rgba(255,255,255,.09)', 'rgba(0,0,0,.2)', 'rgba(170,160,140,.1)', 'rgba(0,0,0,.12)'], 2)
 }

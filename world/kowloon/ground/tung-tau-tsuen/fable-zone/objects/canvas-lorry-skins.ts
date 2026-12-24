@@ -73,9 +73,10 @@ function cabPaint() {
       // Side n: pixel of the cab point (x, y).
       if (n) { c.translate(1024, 0); c.scale(-1, 1) }
       const px = (x: number) => (x - cabBox.x0) / (cabBox.x1 - cabBox.x0) * 512, py = (y: number) => 512 - (y - cabBox.y0) / (cabBox.y1 - cabBox.y0) * 512
-      // The door: its shut line, with a lighter lip where paint has worn on the edge.
-      const door: [number, number][] = [[-1.5, .5], [-1.5, 2.02], [-2.36, 2.02], [-2.72, 1.3], [-2.72, .5]]
-      for (const [color, wide, off] of [['rgba(18,24,28,.9)', 3.2, 0], ['rgba(230,240,244,.35)', 1.4, 2.4]] as const) {
+      // The door: grime along its shut line, with a lighter lip where paint has worn on the edge.
+      // The gap itself is cut in the geometry (canvas-lorry-cab.ts, DOOR): here only the dirt that gathers along it.
+      const door: [number, number][] = [[-1.5, .5], [-1.5, 1.995], [-2.362, 1.995], [-2.7, 1.3], [-2.7, .5]]
+      for (const [color, wide, off] of [['rgba(18,24,28,.28)', 6, 0], ['rgba(230,240,244,.3)', 1.4, 3]] as const) {
         c.strokeStyle = color; c.lineWidth = wide; c.lineJoin = 'round'
         c.beginPath(); door.forEach(([x, y], i) => i ? c.lineTo(px(x) + off, py(y) + off) : c.moveTo(px(x) + off, py(y) + off)); c.stroke()
       }
