@@ -98,10 +98,12 @@ def start(iid, taskfile, model=MODEL):
     print(iid, ssh(i, cmd, (token + '\n').encode(), 120).stdout.decode('utf8', 'replace').strip())
 
 # The commits themselves come through pull.py's git fetch, which moves only what is new. This backup carries what git
-# does not hold yet, and of the out folder only the files changed since the last backup: Vast bills for data.
+# does not hold yet, and of the out folder only what the PC uses (status lines, lists, texture requests, the shots
+# folder) and only files changed since the last backup. Workers keep a gigabyte of trial screenshots in other
+# folders of out; those stay on the machine. Vast bills for data.
 COLLECT = ('cd /workspace/fable/game || exit 3; t=$(mktemp -d); mkdir $t/patches; git diff --binary HEAD > $t/uncommitted.diff; '
            'git ls-files --others --exclude-standard | grep -v "^node_modules/\\|^\\.local/" > $t/new-files; tail -c 200000 /workspace/fable/claude.log > $t/claude-tail.log 2>/dev/null; '
-           'cd /workspace/fable; touch .sending; find out -type f -size -5M $([ -f .sent ] && echo "-newer .sent") > $t/small; '
+           'cd /workspace/fable; touch .sending; find out -type f -size -5M \\( -name "*.txt" -o -name "*.json" -o -path "out/shots/*" \\) $([ -f .sent ] && echo "-newer .sent") > $t/small; '
            'tar czf - --ignore-failed-read -C $t patches uncommitted.diff claude-tail.log -C /workspace/fable -T $t/small -C /workspace/fable/game -T $t/new-files; mv /workspace/fable/.sending /workspace/fable/.sent; rm -rf $t')
 
 def collect():
