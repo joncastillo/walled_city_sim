@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import capeShade from '../assets/shop-people-east/cape-shade.webp?url'
+import capeModel from '../assets/shop-people-east/cape.glb?url'
 import { Bag, painted, random, speckle } from './lot-9-kit'
 
 // What the people of lots 5 to 8 have in their hands and about them. All of it is invented dressing for invented
@@ -110,27 +113,33 @@ export function scissors() {
   return b.finish()
 }
 
-// The white cotton cape a barber ties round the neck of a seated man. Built about the point of the floor under
-// his hips, his front toward -z: it falls from the neck over the shoulders and arms and hangs off the knees.
-// neck is the height of the collar; seat the height below which the cloth cannot go behind him.
-export function cape(neck: number, seat: number) {
-  const b = new Bag(), { matte } = mats(), around = 28
-  // Rings from the collar down: [height, half width, half depth, how far forward its middle is].
-  const rings: [number, number, number, number][] = [[neck, .062, .07, -.01], [neck - .045, .13, .1, -.01], [neck - .1, .25, .145, -.015], [neck - .26, .29, .19, -.05], [seat + .26, .33, .3, -.19], [seat + .12, .345, .34, -.22], [seat - .05, .34, .345, -.23], [seat - .2, .33, .345, -.235], [seat - .3, .32, .345, -.24]]
-  const point = (k: number, i: number): [number, number, number] => {
-    const [y, rx, rz, mid] = rings[k], a = i / around * Math.PI * 2, front = Math.max(0, -Math.cos(a)), down = k / (rings.length - 1)
-    // Folds deepen toward the hem. Behind him the cloth stops at the chair back and the seat.
-    const fold = 1 + Math.sin(a * 9 + k * .5) * .06 * down * down + Math.sin(a * 4 + 1) * .035 * down
-    return [Math.sin(a) * rx * fold, Math.max(y, front > .2 ? 0 : seat + .04), Math.min(mid - Math.cos(a) * rz * fold, .11 + down * .02)]
+// The white cotton cape a barber ties round the neck of a seated man. Its shape is not drawn by hand: a sheet
+// with a neck hole was dropped over a seated figure and the barber's chair by Blender's cloth solver, and the
+// shade of its folds baked into a picture (../assets/shop-people-east/cape.py makes both files). It is built
+// about the point of the floor under his hips, his front toward -z, for a collar 1.203 m up; neck is the height
+// of this man's collar, and the cloth is stretched to it. The group is empty until the model has loaded.
+let capeCloth: T.MeshStandardMaterial | undefined
+export function cape(neck: number) {
+  const g = new T.Group(), b = new Bag(), { matte } = mats()
+  g.name = 'barber-cape'
+  if (!capeCloth) {
+    const shade = new T.TextureLoader().load(capeShade)
+    shade.colorSpace = T.SRGBColorSpace
+    shade.flipY = false
+    capeCloth = new T.MeshStandardMaterial({ name: 'shop-people-cape', map: shade, color: '#f1efe6', roughness: .9, side: T.DoubleSide })
   }
-  const geo = new T.BufferGeometry(), at: number[] = [], uv: number[] = [], index: number[] = []
-  for (let k = 0; k < rings.length; k++) for (let i = 0; i <= around; i++) { at.push(...point(k, i)); uv.push(i / around * 6, k * .8) }
-  for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < around; i++) { const p = k * (around + 1) + i, q = p + around + 1; index.push(p, q, p + 1, p + 1, q, q + 1) }
-  geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(index); geo.computeVertexNormals()
-  b.put(matte, geo, { tint: '#e3e1d8', fixedUV: true })
+  new GLTFLoader().load(capeModel, file => file.scene.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh) return
+    const cloth = new T.Mesh(mesh.geometry, capeCloth)
+    cloth.name = 'barber-cape-cloth'
+    cloth.scale.y = neck / 1.203
+    g.add(cloth)
+  }))
   // The strip of crepe paper tucked in at the collar.
-  b.put(matte, new T.TorusGeometry(.066, .011, 6, 18), { at: [0, neck + .006, -.008], turn: [Math.PI / 2, 0, 0], size: [1, 1.08, 1], tint: '#f4f2ea' })
-  return b.finish()
+  b.put(matte, new T.TorusGeometry(.066, .014, 6, 18), { at: [0, neck + .004, .04], turn: [Math.PI / 2 + .1, 0, 0], size: [1, 1.08, 1], tint: '#f4f2ea' })
+  g.add(b.finish())
+  return g
 }
 
 // A round wooden stool, its seat polished by use. Origin: the floor under its middle. Seat 0.42 m high.
