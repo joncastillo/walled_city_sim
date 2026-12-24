@@ -279,6 +279,27 @@ so far. People and other parts animated before the frame is drawn need no mark. 
 material that reads the wet street's reflection must call `readsGround`
 (`engine/batch-visibility.ts`) with how far it reads sideways.
 
+## Baked light
+
+Two kinds of baked light ship with the game.
+
+- Room and floor maps (`surface-light.*`). `npm run build` bakes again every room whose inputs changed and
+  skips the rest.
+- Path traced maps of chosen places (`area-light/`): the lane in four stretches, the clinic, the home, the
+  landing and the salon. No build makes these. `npm run bake:areas` loads the game once, compares each place with
+  its bake, bakes again the places that changed and leaves the others. `npm run bake:areas -- --list` only
+  reports. `npm run bake:area -- clinic` bakes one place whatever its state.
+
+A place has changed when a mesh that takes its light is not in the bake or a baked mesh is gone. A new colour or
+lamp alone is not seen: bake that place by name. One bake keeps the graphics card for 3 to 20 minutes. Commit the
+new maps.
+
+## Downloads
+
+Files under `assets/` and `tiers/` carry a hash of their content in their name. `public/_headers` tells browsers
+to keep them for a year, so a return visit fetches only the page and the files that changed. Every other file is
+asked about again on each visit. The host packs text files in transit but not model files (`.glb`).
+
 ## Phone recovery
 
 On iOS, Auto starts with lighter materials, one asset loader at a time
