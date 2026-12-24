@@ -4,13 +4,14 @@ import type { Fitting } from '../module'
 export const oldResidentsRoom: Fitting = {
   name: 'Old resident\'s room',
   items: [
+    // The wash room takes the south-east corner, x > 2.1 and z > 3.83: nothing stands in it.
     ['tubebunk', 0.43, 4.1, 'w', 0.8, 1.82],
     ['hungbed', 0.43, 2.2, 'w', 0.8, 1.82],
     ['wallclock', 0, 1.0, 'w', 0, 0],
     ['hungwall', 3.3, 2.65, 'e', 0, 0],
     ['cases', 1.2, 0.23, 'n', 0.72, 0.44],
     ['almirah2', 2.05, 0.23, 'n', 0.9, 0.44],
-    ['settee', 1.76, 4.76, 's', 1.28, 0.6],
+    ['settee', 1.42, 4.76, 's', 1.28, 0.6],
     ['table', 1.3, 2.35, 'n', 0.55, 0.55],
     ['stool', 1.05, 1.8, 'n', 0.3, 0.3],
     ['cookcorner', 3.05, 1.75, 'e', 0.5, 0.68],

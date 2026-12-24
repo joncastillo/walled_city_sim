@@ -50,6 +50,18 @@ export function paintScreed({ bounds: [west, east, north, south], walls, outlet 
     height.fillStyle = pit ? '#565656' : '#aaaaaa'
     height.fillRect(x, z, size * 2, size * 2)
   }
+  // Strokes left by the broom that swept the wet screed, lying in bands.
+  for (let i = 0; i < wide * deep * 260; i++) {
+    const [x, z] = anywhere(), turn = .55 + Math.sin(x * 1.3) * .3 + Math.sin(z * .9) * .25, long = .06 + r() * .16
+    colour.strokeStyle = height.strokeStyle = i % 2 ? 'rgba(52,44,32,.17)' : 'rgba(190,181,160,.13)'
+    colour.lineWidth = height.lineWidth = .003 + r() * .006
+    for (const c of [colour, height]) {
+      c.beginPath()
+      c.moveTo(x, z)
+      c.lineTo(x + Math.cos(turn) * long, z + Math.sin(turn) * long)
+      c.stroke()
+    }
+  }
   // A ragged closed outline round (x, z).
   const ragged = (c: CanvasRenderingContext2D, x: number, z: number, rx: number, rz: number, k: number) => {
     const edge = random(k)

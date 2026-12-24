@@ -11,6 +11,11 @@ export function pulseBag(label:T.Material, colors:string[]) {
   for(const c of colors) tint.add(new T.Color(c))
   tint.multiplyScalar(.8/colors.length)
   const filling=pbrFinish(maps,'prop-pulse-bag',{color:tint,key:colors.join(),envMapIntensity:.3})
+  // Beans keep a little of their own green on the dim lower shelves.
+  filling.emissiveMap=filling.map
+  filling.emissive.copy(tint)
+  filling.emissiveIntensity=.22
+  const tie=new T.MeshStandardMaterial({color:'#a8382a',roughness:.6})
   const film=pbrFinish(maps,'prop-pulse-film',{color:'#f4f4d7',transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide,envMapIntensity:.6})
   return (group:T.Group,y:number,z:number)=>{
     const g=new T.Group()
@@ -50,6 +55,13 @@ export function pulseBag(label:T.Material, colors:string[]) {
       g.add(face)
     }
     for(const h of [.211,.217])box(g,[0,h,0],[.009,.003,.152],'#d8d5ac')
+    // The slack film above the seal is gathered and tied with red raffia.
+    const ear=new T.Mesh(new T.CylinderGeometry(.022,.006,.028,10,1,true),film)
+    ear.position.y=.236
+    const knot=new T.Mesh(new T.TorusGeometry(.0075,.003,6,12),tie)
+    knot.position.y=.223
+    knot.rotation.x=Math.PI/2
+    g.add(ear,knot)
     const card=new T.Mesh(new T.PlaneGeometry(.079,.064),label)
     card.rotation.y=-Math.PI/2
     card.position.set(-.078,.11,0)

@@ -5,7 +5,10 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: f
 let browser
 try {
   await server.listen()
-  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
+  // CHROME_ARGS adds start options, such as "--enable-gpu --use-angle=d3d11 --ignore-gpu-blocklist" on a PC with a
+  // graphics card: without them headless Chrome draws on the processor and takes most of its cores.
+  const args = (process.env.CHROME_ARGS || '').split(' ').filter(Boolean)
+  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args } : { channel: 'chrome', args })
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } })
   const errors = new Set()
   page.on('pageerror', (error) => errors.add(error.message))

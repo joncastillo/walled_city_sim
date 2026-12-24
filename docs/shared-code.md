@@ -51,6 +51,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Paint a printed cloth under the cotton weave, or hang modelled washing | [print.ts](../components/household/cloth/print.ts) for `printed`, `cloth` and `plain`; [washing](../components/household/washing/index.ts) dresses the Blender garments of `tools-project/blender/b1/mei-wash.py` in them. |
 | What stands and hangs on a caged balcony: potted plants, drying peel, crate, mop, dried sausage | [balcony-things](../components/household/balcony-things/index.ts). |
 | Tenement cooking things: one-ring stove, gas cylinder, wok, enamel basin and urn, dry-goods jars, tiled splashback, utensil rail, greens | [cooking-things](../components/household/cooking-things/index.ts). |
+| Lucky papers for a wall: diamond fuk paper and incense shelf, framed blessing card, red-ink slips | [wall-papers](../components/household/wall-papers/README.md). |
 | A high plank of stored goods with brackets and things on hooks, seen from below | [goods-shelf](../components/household/goods-shelf/index.ts), `goodsShelf(height, seed)`. |
 | Apply screen-space shading and exposure | [lens.ts](../engine/lens.ts) with its lens and occlusion shaders |
 | Switch lamps or fade daylight sources | [lamps.ts](../engine/lighting/lamps.ts) and [day-sources.ts](../engine/lighting/day-sources.ts) |
@@ -80,6 +81,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Lay a fallen corrugated sheet | [fallen-sheet](../components/architecture/fallen-sheet/index.ts) |
 | Stand a painted pedestrian railing along a kerb, boarded or plain | [guard-rail](../components/street/guard-rail/index.ts) |
 | Dress a cast figure in a jacket, or finish skin and shoes for close views | [people](../components/characters/people/README.md) |
+| Put a seated or standing figure's hand on a held or set-down thing, and judge a room group's motion up close | [hold.ts](../components/characters/room-people/hold.ts); `node tools-project/motion/rooms-shot.mjs` for pictures and `rooms-jumps.mjs` for pops |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
 | Paste a spread of doctors' and tradesmen's bills on a wall | [bill-wall](../components/signs/bill-wall/index.ts) |
 | Paste up a worn New Year print | [new-year-print](../components/signs/new-year-print/index.ts) |
@@ -92,7 +94,10 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | --- | --- |
 | Nested enamel basins of folded dumplings under gauze; `dumplingShape` | [basin-stack](../components/props/basin-stack/index.ts) |
 | A used carton, taped or open | [carton](../components/props/carton/README.md) |
+| A red steel jerry can and the oil under it | [jerry-can](../components/props/jerry-can/README.md) |
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| A slotted plastic crate or basket, any size and colour | [lattice-crate](../components/props/lattice-crate/index.ts) |
+| A small old iron water pump with flange and brass valve | [iron-pump](../components/plumbing/iron-pump/index.ts) |
 | Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
 | A floured dusting trough with dough | [dough-trough](../components/props/dough-trough/index.ts) |
 | Rounded furniture parts, varnished timber, chipped painted steel, scuffed vinyl | [worn-kit](../components/household/worn-kit/index.ts) |

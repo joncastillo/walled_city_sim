@@ -13,8 +13,10 @@ export const stair = { entry: -2.75, turn: -4.85, west: -5.95, mid: -3.15, south
 export const firstEntry = lot.east - .71
 export const stairDoor = { from: -2.65, to: -1.75 }
 
-// The pigeon loft and the foot of the lashed mast: [west, east, north, south].
-export const roofBlocks = [[-8.35, -6.15, -4.15, -2.9], [-6.55, -3.85, .65, 1.95]]
+// What Mei walks round on the roof, as [west, east, north, south]: the pigeon loft, the foot of the lashed mast,
+// the pot bench by the stair head, the seat and drying tray by the east parapet, and the two south corners.
+export const roofBlocks = [[-8.35, -6.15, -4.15, -2.9], [-6.9, -3.85, .65, 1.95], [-5.95, -3.7, -2.03, -1.66],
+  [-1.98, -1.6, .25, 1.85], [-8.35, -8.02, 2.35, 3.05], [-7.65, -7.15, 2.83, 3.05], [-1.98, -1.6, 2.3, 3.05]]
 
 // The toilets are part of the building: two places on every floor above the street, and the eastern one for the shop
 // below, back against the lane wall on either side of one drain stack. Upstairs each is walled, with its door to the

@@ -179,18 +179,12 @@ function settee() {
       c.fillRect(x, 0, 4, 512)
     }
   })
-  add(g, new T.PlaneGeometry(1.9, 2.45), planks('boarding', '#aab597', '#59604a'), [.02, 1.225, -.315])
+  // The boarding stops under the sill, so the window behind stays clear.
+  add(g, new T.PlaneGeometry(1.9, .86), planks('boarding', '#aab597', '#59604a'), [.02, .43, -.315])
   block(g, [.02, .05, -.303], [1.9, .1, .02], wood)
+  block(g, [.02, .872, -.305], [1.92, .03, .03], wood)
   add(g, new T.PlaneGeometry(1.9, 1.35).rotateX(-Math.PI / 2), planks('flooring', '#a49271', '#4e4230'), [.02, .006, .36])
-  // A framed print of a flower hung over the settee, and schoolbooks left open on the boards in front.
-  block(g, [-.3, 1.5, -.295], [.34, .44, .025], wood)
-  add(g, new T.PlaneGeometry(.28, .38), finish('tulip', '#e4dcc4', c => {
-    c.strokeStyle = '#4c6a48'; c.lineWidth = 12
-    c.beginPath(); c.moveTo(256, 430); c.quadraticCurveTo(230, 330, 256, 230); c.stroke()
-    c.fillStyle = '#b5434c'
-    c.beginPath(); c.moveTo(190, 130); c.quadraticCurveTo(200, 250, 256, 240); c.quadraticCurveTo(312, 250, 322, 130)
-    c.lineTo(290, 170); c.lineTo(256, 110); c.lineTo(222, 170); c.fill()
-  }), [-.3, 1.5, -.28])
+  // Schoolbooks left open on the boards in front.
   schoolbook(g, -.55, .62, .5, '#3f6c8c')
   schoolbook(g, .3, .74, -.3, '#a5402f')
   schoolbook(g, .5, .44, 1.2, '#587a5e')

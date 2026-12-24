@@ -2,6 +2,7 @@
 // Each is set against the surface a ray finds, so it touches its wall or tread.
 import * as T from 'three'
 import { box, rod, paint, type XYZ } from '../../engine/objects'
+import { ceilingFittings } from './ceiling-fittings'
 
 const iron = '#2e2b26', steel = '#66675f', wood = '#5c3f29', paper = '#a99f86', enamel = '#aaa89c'
 
@@ -152,6 +153,14 @@ export function placeHome(root: T.Object3D, floor: number) {
     for (const x of [-.36, .36]) bar(g, [x, .1, -.07], [x, .1, 0], .006, iron)
     added.add(g)
   }
+  // The slab overhead. The runs feed the room's tube, the two fans and the tube by the bunks from the east wall.
+  ceilingFittings(added, {
+    y: floor + 2.518, west: -8.35, east: -1.6, north: -2.03, south: 2.9,
+    runs: [[[-1.62, -.62], [-2.75, -.62], [-2.75, .93]], [[-2.75, -.62], [-4.3, -.62], [-4.3, -.2]],
+      [[-4.3, -.62], [-6.75, -.62], [-6.75, .52]], [[-6.75, -.62], [-7.35, -.62], [-7.35, -.1]]],
+    flakes: [[-7.6, 1.2, .45], [-3.6, 1.25, .4], [-2.3, -1.4, .35], [-5.9, -1.45, .5], [-7.9, -1.6, .3]],
+    hooks: [[-6.1, 1.5], [-3.35, .45], [-3.6, .5], [-7.5, -.9]],
+  })
   added.traverse(o => { o.userData.excludeFromBake = true })
   root.add(added)
 }

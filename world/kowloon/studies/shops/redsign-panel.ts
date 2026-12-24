@@ -62,6 +62,18 @@ function paint(lit: boolean) {
     }
     for (let i = 0; i < 46; i++) run(r() * W, 0, 2 + r() * 12, 100 + r() ** 2 * 800, i % 3 ? '#4a321c4c' : '#2a20183c')
     for (const x of [-.11, -.02, .175, .52]) run(px(x), py(x > .4 ? 1.46 : 1.4), 5 + r() * 8, 140 + r() * 220, '#7a360ca0')
+    // Broad blotches where water got behind the paint: orange at the heart, a darker tide round it.
+    for (let i = 0; i < 46; i++) {
+      const x = r() ** 1.5 * W, y = r() * H, size = 26 + r() ** 2 * 120, stain = c.createRadialGradient(x, y, size * .1, x, y, size)
+      stain.addColorStop(0, i % 4 ? 'rgba(196,92,20,.3)' : 'rgba(236,206,150,.32)')
+      stain.addColorStop(.72, i % 4 ? 'rgba(150,66,14,.2)' : 'rgba(236,206,150,.12)')
+      stain.addColorStop(.84, 'rgba(84,40,12,.22)')
+      stain.addColorStop(1, 'rgba(84,40,12,0)')
+      c.fillStyle = stain
+      c.save(); c.translate(x, y); c.scale(.65 + r() * .5, 1 + r() * .6); c.translate(-x, -y)
+      c.fillRect(x - size, y - size, size * 2, size * 2)
+      c.restore()
+    }
     // Cracks with a lit edge.
     for (let i = 0; i < 7; i++) {
       let x = r() * W, y = i < 3 ? 0 : r() * H
@@ -115,8 +127,8 @@ function paint(lit: boolean) {
     // Orange light from the lane lamp on the left.
     c.globalCompositeOperation = 'multiply'
     const lamp = c.createRadialGradient(0, H * .5, 40, 0, H * .5, W * 1.05)
-    lamp.addColorStop(0, '#ff9c48')
-    lamp.addColorStop(.55, '#b87440')
+    lamp.addColorStop(0, '#ff8c2e')
+    lamp.addColorStop(.55, '#bc6a30')
     lamp.addColorStop(1, '#58402c')
     c.fillStyle = lamp
     c.fillRect(0, 0, W, H)

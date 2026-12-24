@@ -3,6 +3,7 @@ import { nameDentist } from '../shared/lane-docs'
 import { laneClinic } from './lane-clinic'
 import { liftName, upperRoom } from './upper-room'
 import { fitChair } from './chair'
+import { dressPost } from './post-finish'
 export { repaint } from './prints'
 import { washOut } from './plan'
 
@@ -23,6 +24,10 @@ export function fitDentist(dentist: T.Group, low: boolean, eastLimit: number) {
         kept.push(index[i], index[i + 1], index[i + 2])
     mesh.geometry = mesh.geometry.clone()
     mesh.geometry.setIndex(kept)
+  })
+  dentist.traverse(o => {
+    const mesh = o as T.Mesh
+    if (mesh.isMesh && (mesh.material as T.Material).name.startsWith('tex_clinic_post')) dressPost(mesh)
   })
   nameDentist(dentist)
   fitChair(dentist)
