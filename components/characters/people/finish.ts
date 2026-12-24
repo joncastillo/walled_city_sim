@@ -16,7 +16,7 @@ export function handTone(geometry: T.BufferGeometry, map: T.Texture, joints: Joi
   const wrap = (v: number) => Math.min(255, Math.floor((v - Math.floor(v)) * 256))
   for (let i = 0; i < uv.count; i++) {
     let held = 0
-    for (let k = 0; k < 4; k++) if (/^(hand|grip)/.test(joints[skinIndex.getComponent(i, k)] ?? '')) held += skinWeight.getComponent(i, k)
+    for (let k = 0; k < 4; k++) if (/^(hand|grip|thumb0)/.test(joints[skinIndex.getComponent(i, k)] ?? '')) held += skinWeight.getComponent(i, k)
     if (held < .7) continue
     const at = (wrap(map.flipY ? 1 - uv.getY(i) : uv.getY(i)) * 256 + wrap(uv.getX(i))) * 4
     for (let k = 0; k < 3; k++) sum[k] += pixels[at + k]

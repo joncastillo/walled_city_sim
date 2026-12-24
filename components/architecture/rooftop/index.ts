@@ -1,6 +1,24 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// Sun fading, rain runs, lime tide marks and rust bleeding from the bands. Multiplies the tank's own colour.
+function weathered(seed: number) {
+  const r = random(seed + 71)
+  return canvasMap(512, 256, c => {
+    c.fillStyle = '#e4e2da'; c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 3 ? 'rgba(70,62,48,.16)' : 'rgba(255,255,250,.3)'; c.fillRect(r() * 512, r() * 256, 1 + r() * 5, 1 + r() * 4) }
+    for (let i = 0; i < 120; i++) {
+      const x = r() * 512, y = [0, 56, 140, 215][i % 4], long = 20 + r() * r() * 150, fall = c.createLinearGradient(0, y, 0, y + long)
+      fall.addColorStop(0, i % 3 ? 'rgba(48,44,30,.6)' : 'rgba(128,62,24,.7)'); fall.addColorStop(1, 'rgba(60,44,30,0)')
+      c.fillStyle = fall; c.fillRect(x, y, 1 + r() * r() * 11, long)
+    }
+    const foot = c.createLinearGradient(0, 256, 0, 190)
+    foot.addColorStop(0, 'rgba(36,44,24,.75)'); foot.addColorStop(1, 'rgba(36,44,24,0)')
+    c.fillStyle = foot; c.fillRect(0, 190, 512, 66)
+  })
+}
 
 const sheets = ['#6b6f6a', '#8a5b3a', '#a99d7e', '#5a6a70', '#7d4a34', '#9a9486', '#4f5e50']
 
@@ -14,7 +32,7 @@ export function waterTank(seed: number) {
     box(g, [0, y, -radius * .7], [radius * 1.4, .04, .04], steel)
   }
   const tone = ['#2f5c8a', '#a8402f', '#6f6a5c', '#3d6b4d'][Math.floor(r() * 4)]
-  const body = new T.MeshStandardMaterial({ color: tone, roughness: .62 })
+  const body = new T.MeshStandardMaterial({ color: tone, map: weathered(seed), roughness: .62 })
   const tank = new T.Mesh(new T.CylinderGeometry(radius, radius, height, 28), body)
   tank.position.y = .85 + height / 2
   g.add(tank)
@@ -24,7 +42,7 @@ export function waterTank(seed: number) {
     band.position.y = .85 + height * t
     g.add(band)
   }
-  const lid = new T.Mesh(new T.CylinderGeometry(radius * .96, radius, .08, 28), new T.MeshStandardMaterial({ color: tone, roughness: .75 }))
+  const lid = new T.Mesh(new T.CylinderGeometry(radius * .96, radius, .08, 28), new T.MeshStandardMaterial({ color: tone, map: weathered(seed + 3), roughness: .75 }))
   lid.position.y = .85 + height + .04
   g.add(lid)
   rod(g, [radius * .6, .85, 0], [radius * 1.05, .3, 0], .025, '#5a5b55', 8)

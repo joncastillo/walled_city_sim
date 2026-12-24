@@ -68,6 +68,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | --- | --- |
 | Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
 | Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| Stand a terrazzo washing sink with its tap, waste and cloth | [trough-sink](../components/household/trough-sink/index.ts) |
 | Stand a gooseneck work lamp with a switchable bulb on a bench | [bench-lamp](../components/household/bench-lamp/index.ts) |
 | Add a shallow nailed market tray to heap produce in | [tray-crate](../components/props/tray-crate/index.ts) |
 | Dress a shop: painted rear wall with fittings, and a terrazzo floor | [shop-recess](../components/architecture/shop-recess/index.ts) |
@@ -87,7 +88,9 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 
 | To do this | Use |
 | --- | --- |
+| Nested enamel basins of folded dumplings under gauze; `dumplingShape` | [basin-stack](../components/props/basin-stack/index.ts) |
 | A used carton, taped or open | [carton](../components/props/carton/README.md) |
+| A red steel jerry can and the oil under it | [jerry-can](../components/props/jerry-can/README.md) |
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | A slotted plastic crate or basket, any size and colour | [lattice-crate](../components/props/lattice-crate/index.ts) |
 | A small old iron water pump with flange and brass valve | [iron-pump](../components/plumbing/iron-pump/index.ts) |

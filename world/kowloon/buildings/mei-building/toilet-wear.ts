@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { weather } from '../../../../components/architecture/b1-parts/weather'
 import { paint, type Painting } from '../../../../components/architecture/b1-parts/paint-skin'
+import { floorY } from './plan'
 
 type Skin = [materials: RegExp, glsl: string]
 
@@ -207,20 +208,6 @@ const flaking = `
   #endif
 `
 
-// 9/F, the brush workshop's own: hands black from tar and fibre leave the paint dark at latch height, splashes rise
-// from the floor, and tan bristle ends stick to the damp wall low down. The picture already draws the peeling.
-const workshopWalls = (floor: number) => `
-  float h = wearAt.y - ${floor.toFixed(3)};
-  float hand = (1. - smoothstep(.12, .42, abs(h - 1.08) + (wFbm(wearAt * 9.) - .5) * .4)) * smoothstep(.45, .75, wFbm(wearAt * 21.));
-  float splash = 1. - smoothstep(.06, .34, h + (wFbm(wearAt * 12.) - .5) * .28);
-  vec2 cell = vec2(wearAt.x + wearAt.z, wearAt.y) / vec2(.006, .021);
-  float fibre = step(.965, wHash(vec3(floor(cell), 3.))) * (1. - smoothstep(.1, .45, h)) * step(abs(fract(cell.x) - .5), .2);
-  diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .35, .26), max(hand * .7, splash * .75));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .24, .11), fibre * .85);
-  wearBump = .0006 * wFbm(wearAt * 42.);
-  wearRough = mix(.86, .4, hand);
-`
-
 // Pictures laid on the toilet parts, over each floor's own wear.
 const pictures: Record<string, (floor: number) => [RegExp, Painting]> = {
   basin: () => [/wc-enamel/, { picture: 'basinglaze', span: .42, mix: .5 }],
@@ -236,18 +223,19 @@ const own = (floor: number): Record<string, Skin[]> => ({
   basin: [[/wc-(enamel|blue)/, enamelChips]],
   ceiling: [[/wc-ceil/, ceilingMould]],
   cistern: [[/wc-(cistern|flushpaint|knob)/, limescale(floor)]],
-  // The wear's own sharp relief printed black specks up close on 9/F, where the boards carry enough of their own.
-  door: [[/wc-door/, handledDoor(floor) + (floor > 24 ? 'wearBump = 0.;' : '')]],
+  // On 9/F the wear's sharp relief printed black specks up close, and the boards carry enough of their own.
+  door: [[/wc-door/, handledDoor(floor) + (floor === floorY(9) ? 'wearBump = 0.;' : '')]],
   drain: [[/wc-floor/, screed + '{' + wetDrain + '}'], [/wc-iron/, limescale(floor)]],
   floor: [[/wc-(floor|fillet)/, screed]],
   pan: [[/wc-plinth/, step(floor + .05)]],
   seated: [[/wc-joinery-seat/, varnish(floor + .05)]],
   shower: [[/wc-(brass|galv|tapred)/, tarnish]],
   vent: [[/wc-(louvre|mortar|reveal\d|newswad|tinpatch)/, sooted]],
-  walls: [[/wc-wall/, floor > 24 ? workshopWalls(floor) : flaking]],
+  walls: [[/wc-wall/, flaking]],
   bucket: [[/wc-(plastic|scoop)/, oldPlastic(floor + .05)]],
 })
-const floors: Record<number, number> = { 2: 5.6, 3: 8.32, 4: 11.04, 5: 13.76, 7: 19.2, 9: 24.64 }
+// 1/F keeps the Blender parts as they were made.
+const floors: Record<number, number> = Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, floorY(n)]))
 const skins: Record<number, Record<string, Skin[]>> = Object.fromEntries(Object.entries(floors).map(([n, y]) => [n, own(y)]))
 
 export function dressWash(group: T.Object3D, name: string, n: number) {

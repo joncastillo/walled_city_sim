@@ -2,11 +2,10 @@
 // standing at the bench with her work, and another in blue print seated at the low table behind her.
 import * as T from 'three'
 import { living } from '../room-people/live'
-import { packer, sleeves } from './packers'
+import { packer, packs, sleeves } from './packers'
 import { brightShirt, printed } from './street-clothes'
 import type { Clip } from './clip'
 import type { Person } from '.'
-import packB from './pack-b-motion.json'
 
 type Point = [number, number, number]
 // One held pose, in the body's own space: it faces -Z and its right hand is towards +X.
@@ -155,7 +154,7 @@ function folder() {
 }
 
 export function passagePeople() {
-  const blue = packer({ top: '#4a6890', bottom: '#2c3040' }, packB as Clip, true)
+  const blue = packer({ top: '#4a6890', bottom: '#2c3040' }, packs.b, true)
   printed({ model: blue } as unknown as Person, 'floral')
   buttonUp(blue, '#3a5474')
   return { walker: walker(), folder: folder(), blue }

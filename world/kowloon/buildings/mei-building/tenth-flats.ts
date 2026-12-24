@@ -6,6 +6,7 @@ import { bar, cord, finish, grounded } from './flat-kit'
 import { floorPlan } from './layout'
 import { floorCovering, slabCeiling, wallFace } from './flat-shell'
 import { floorY } from './plan'
+import { tenthLanding } from './tenth-landing'
 import { bunkShell } from './tenth-bunk'
 import { tenthLamps } from './tenth-lamps'
 import { washShell } from './tenth-wash'
@@ -16,6 +17,7 @@ import { washingFlat } from './rooms/washing-flat'
 const hung = new Set(['hungbed', 'hungbed2'])
 
 export function tenthFlats(parent: T.Object3D) {
+  tenthLanding(parent)
   const rooms = floorPlan(10), y = floorY(10)
   const glass = new T.MeshBasicMaterial({ color: '#eef4e4' })
   for (const [i, [shell, fitting]] of ([[bunkShell, bunkFlat], [washShell, washingFlat]] as const).entries()) {

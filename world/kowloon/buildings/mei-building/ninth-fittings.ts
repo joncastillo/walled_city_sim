@@ -1,8 +1,7 @@
 // Small things of the two 9/F wash rooms, which the brush workers use. Added after the floor was lit, so lit live.
-// Placed against the Blender wash room parts (tools-project/blender/b1/wc.py). All inferred. Keyed by review name.
+// Placed against the tiled wash rooms (washroom-dress.ts) and the Blender parts. All inferred. Keyed by review name.
 import * as T from 'three'
 import { box, paint, random, rod, wire, type XYZ } from '../../../../engine/objects'
-import { canvasMap } from '../../../../materials/canvas-map'
 import { floorY, toilets } from './plan'
 
 const floor9 = floorY(9)
@@ -34,23 +33,6 @@ function scrubBrush(g: T.Object3D, x: number, y: number, z: number, turn: number
   g.add(brush)
 }
 
-// Nothing is reflected in the game, so the glass carries a dim picture of the workshop behind the viewer.
-let mirrored: T.Material | undefined
-const shavingGlass = () => mirrored ??= new T.MeshStandardMaterial({ roughness: .08, emissive: '#ffffff', emissiveIntensity: .32,
-  emissiveMap: canvasMap(128, 180, c => {
-    const wall = c.createLinearGradient(0, 0, 90, 180)
-    wall.addColorStop(0, '#9aa39a'); wall.addColorStop(.55, '#5d655c'); wall.addColorStop(1, '#22241f')
-    c.fillStyle = wall; c.fillRect(0, 0, 128, 180)
-    c.fillStyle = 'rgba(40,30,20,.55)'; c.fillRect(72, 40, 34, 140)
-    c.fillStyle = 'rgba(255,226,170,.5)'; c.beginPath(); c.arc(34, 30, 9, 0, 7); c.fill()
-    for (let i = 0; i < 420; i++) {
-      const edge = i % 2 ? (i * 37 % 14) : 128 - (i * 29 % 12)
-      c.fillStyle = 'rgba(20,18,12,.45)'
-      c.fillRect(edge - 2, (i * 53) % 180, 2 + i % 3, 2 + i % 4)
-    }
-    c.strokeStyle = 'rgba(20,20,16,.6)'; c.beginPath(); c.moveTo(128, 118); c.lineTo(84, 146); c.lineTo(52, 180); c.stroke()
-  }), color: '#20231f' })
-
 const blocks: Record<string, (k: Kit) => void> = {
   'toilet-bucket': ({ g, t, wet, r }) => {
     const x = t.west + .24, z = t.south - .28
@@ -78,7 +60,7 @@ const blocks: Record<string, (k: Kit) => void> = {
   },
   'toilet-seated': ({ g, t, wet, floor, r }) => {
     // Squares of old newspaper on a nail beside the pan, and water walked round its foot.
-    const x = t.west + .052, z = t.south - .43
+    const x = t.west + .058, z = t.south - .43
     for (let i = 0; i < 7; i++) {
       const sheet = box(g, [x + i * .0018, floor + .74 - i * .004, z], [.0012, .14, .12], paint(i % 3 ? '#c9c1a8' : '#b5ab90'))
       sheet.rotation.x = (r() - .5) * .25
@@ -98,14 +80,8 @@ const blocks: Record<string, (k: Kit) => void> = {
     slop(g, x - .04, wet + .0014, z - .09, .075)
   },
   'toilet-basin': ({ g, t, floor }) => {
-    // A shaving glass with its silvering gone at the edges, on two clips by the door, and a cake of laundry soap.
-    const wall = t.east - .05, z = t.north + .17, y = floor + 1.32
-    box(g, [wall - .004, y, z], [.006, .23, .17], paint('#5b4a34'))
-    const face = new T.Mesh(new T.PlaneGeometry(.15, .21), shavingGlass())
-    face.rotation.y = -Math.PI / 2
-    face.position.set(wall - .0085, y, z)
-    g.add(face)
-    for (const s of [-1, 1]) box(g, [wall - .01, y + s * .11, z], [.006, .016, .024], paint('#8b8c84'))
+    // A cake of yellow laundry soap left on the basin's rim.
+    const wall = t.east - .05
     const soap = new T.Mesh(new T.CapsuleGeometry(.019, .036, 4, 10), paint('#c2a04a'))
     soap.rotation.set(Math.PI / 2, 0, .5)
     soap.scale.z = .65

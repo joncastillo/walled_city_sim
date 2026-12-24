@@ -74,6 +74,10 @@ class Poser:
             rot[j] = rot[6]
         for j in (10, 16):
             rot[j] = rot[3]
+        heading = key.get('heading', 0)
+        about = r(0, heading)
+        rot[:10] = [about @ m for m in rot[:10]]
+        rot[10] = rot[16] = rot[3]
         hips = np.array(key['hips'], float)
         pos[0] = FLIP @ hips * s
         place = lambda j: pos.__setitem__(j, pos[PARENT[j]] + rot[PARENT[j]] @ (rest[j] - rest[PARENT[j]]))
@@ -83,7 +87,7 @@ class Poser:
         for arm, side, name in ((11, 1, 'L'), (17, -1, 'R')):
             target = FLIP @ np.array(key[name], float) * s
             upper, fore = np.linalg.norm(rest[arm + 1] - rest[arm]), np.linalg.norm(rest[arm + 2] - rest[arm + 1])
-            pole = FLIP @ np.array(key.get('pole' + name, [(-.5 if name == 'L' else .5), -1, .35]), float)
+            pole = about @ FLIP @ np.array(key.get('pole' + name, [(-.5 if name == 'L' else .5), -1, .35]), float)
             elbow, wrist = two_bone(pos[arm], target, upper, fore + .07 * s, pole)
             wrist = elbow + unit(wrist - elbow) * fore
             rest_dir, back = np.array([side, 0, 0.0]), np.array([0, 0, -1.0])
@@ -100,14 +104,15 @@ class Poser:
             place(leg)
             a, b = np.linalg.norm(rest[leg + 1] - rest[leg]), np.linalg.norm(rest[leg + 2] - rest[leg + 1])
             target = FLIP @ np.array(key[name], float) * s
-            pole = np.array([side * key.get('splay', .2), 0, 1.0])
+            yaw = key.get('yaw' + name[-1], heading)
+            pole = r(0, yaw) @ np.array([side * key.get('splay', .2), 0, 1.0])
             knee, ankle = two_bone(pos[leg], target, a, b, pole)
             down, ahead = np.array([0, -1.0, 0]), np.array([0, 0, 1.0])
             rest_frame = frame(down, ahead)
             bent = unit(knee - (pos[leg] + ankle) / 2 + pole * 1e-3)
             rot[leg] = frame(knee - pos[leg], bent) @ rest_frame.T
             rot[leg + 1] = frame(ankle - knee, bent) @ rest_frame.T
-            rot[leg + 2] = r(0, side * .1)
+            rot[leg + 2] = r(0, side * .1 + yaw)
             rot[leg + 3] = rot[leg + 2]
             for j in (leg + 1, leg + 2, leg + 3):
                 place(j)
@@ -133,10 +138,10 @@ class Poser:
         return np.c_[hips, q1, q2, palm(12, 13), palm(18, 19), point(24), point(28)]
 
 
-def move(model, poser, joints, matrices, target, seconds):
+def move(model, poser, joints, matrices, target, seconds, least=8):
     """Append frames from the last four played to the target pose, taking about seconds."""
     pos, rot = target
-    frames = max(8, int(round(seconds * 30)))
+    frames = max(least, int(round(seconds * 30)))
     j, r = walks.segment(model, np.concatenate([joints[-4:], np.repeat(pos[None], 4, 0)]),
                          np.concatenate([matrices[-4:], np.repeat(rot[None], 4, 0)]), frames)
     # The model picks its own length within its tokens; stretch it to the asked time.
@@ -154,11 +159,46 @@ def move(model, poser, joints, matrices, target, seconds):
     return j, r
 
 
+def ramp(t):
+    c = np.clip(t, 0, 1)
+    return c * c * (3 - 2 * c)
+
+
+def lock(out, beats, counts, goals):
+    """Feet go only where the poses put them: still while they bear weight, over in an arc when they move."""
+    at = 0
+    for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
+        goal, before = goals[beat['pose']], goals[beats[i - 1]['pose']]
+        t = np.arange(1, travel + 1) / max(1, travel)
+        for foot, yaw in ((17, 24), (20, 25)):
+            a, b = before[foot:foot + 3], goal[foot:foot + 3]
+            far = np.linalg.norm(b - a)
+            if far < .02:
+                out[at:at + travel + hold, foot:foot + 3] = b
+            else:
+                # Up before along when stepping up, along before down when stepping down.
+                rise = b[1] - a[1]
+                high = ramp((t - .1) / (.55 if rise > .1 else .8))
+                along = ramp((t - (.35 if rise > .1 else .1)) / (.55 if abs(rise) > .1 else .8))
+                if rise < -.1:
+                    high, along = ramp((t - .4) / .55), ramp((t - .1) / .55)
+                out[at:at + travel, foot] = a[0] + (b[0] - a[0]) * along
+                out[at:at + travel, foot + 2] = a[2] + (b[2] - a[2]) * along
+                out[at:at + travel, foot + 1] = a[1] + rise * high + min(.07, .3 * far) * np.sin(np.pi * np.clip((t - .1) / .8, 0, 1))
+                out[at + travel:at + travel + hold, foot:foot + 3] = b
+            if out.shape[1] > 23:
+                out[at:at + travel, yaw] = before[yaw] + (goal[yaw] - before[yaw]) * ramp((t - .1) / .8)
+                out[at + travel:at + travel + hold, yaw] = goal[yaw]
+        at += travel + hold
+    return out
+
+
 def settle(table, beats, counts, goals, keep, firm):
     """The model drifts between its targets. Keep its way of moving but land hips, palms and ankles
     on the pose, so hands stay on tables and tools. A hold keeps a share ("sway", .2) of the model's own.
     With "firm" the chest and head are held to the pose too, for bows the model would cut short."""
     cols = list(range(23)) if firm else [0, 1, 2, *range(11, 23)]
+    cols += list(range(23, table.shape[1]))
     model = table[:, cols]
     out, at = table.copy(), 0
     for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
@@ -171,6 +211,15 @@ def settle(table, beats, counts, goals, keep, firm):
             sway = model[at:at + hold] - model[at:at + hold].mean(0)
             out[at:at + hold, cols] = goal + keep * sway
             at += hold
+    # Feet stay exactly where the poses put them: they only travel when a pose moves them.
+    at = 0
+    for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
+        goal, before = goals[beat['pose']][17:23], goals[beats[i - 1]['pose']][17:23]
+        s = np.arange(1, travel + 1) / max(1, travel)
+        s = (s * s * (3 - 2 * s))[:, None]
+        out[at:at + travel, 17:23] = before + s * (goal - before)
+        out[at + travel:at + travel + hold, 17:23] = goal
+        at += travel + hold
     return out
 
 
@@ -205,17 +254,28 @@ def bake(model, body, plan):
     loop = plan['loop']
     first = poses[loop[-1][0]]
     joints, matrices = np.repeat(first[0][None], 4, 0), np.repeat(first[1][None], 4, 0)
-    beats, counts, at = [], [], 0
+    beats, counts, at, clock = [], [], 0, 0
     for pose, travel, hold, name in loop:
         beats.append({'name': name, 'pose': pose, 'start': round(at / 30, 3), 'travel': travel, 'hold': hold})
         done, parts = 0, []
         # A long move or hold is chained in pieces the model can make at once.
         for part, seconds in (('travel', travel), ('hold', hold)):
             before = done
+            if plan.get('lock'):
+                # Frames are counted from the start of the loop, so short keys are not dropped and loops of the
+                # same length stay in step.
+                clock += seconds
+                left = round(clock * 30) - at - done
+                while left > 0:
+                    piece = left if left <= 54 else min(48, left // 2)
+                    j, r = move(model, poser, joints, matrices, poses[pose], piece / 30, 1)
+                    joints, matrices = np.concatenate([joints, j]), np.concatenate([matrices, r])
+                    left -= piece
+                    done += len(j)
+                seconds = 0
             while seconds > .2:
                 piece = seconds if seconds <= 1.8 else min(1.6, seconds / 2)
-                goal = poses[pose]
-                j, r = move(model, poser, joints, matrices, goal, piece)
+                j, r = move(model, poser, joints, matrices, poses[pose], piece)
                 joints, matrices = np.concatenate([joints, j]), np.concatenate([matrices, r])
                 seconds -= piece
                 done += len(j)
@@ -224,12 +284,29 @@ def bake(model, body, plan):
         at += done
         print(name, done, 'frames', flush=True)
     table = poser.table(joints[4:], matrices[4:])
+    turns = lambda pose: [pose.get('heading', 0), pose.get('yawL', pose.get('heading', 0)), pose.get('yawR', pose.get('heading', 0))]
+    named = {name: {**plan['base'], **key} for name, key in plan['poses'].items()}
+    if plan.get('turns'):
+        table = np.c_[table, np.zeros((len(table), 3))]
     if plan.get('contact'):
         goals = {name: poser.table(pos[None], rot[None])[0] for name, (pos, rot) in poses.items()}
+        if plan.get('turns'):
+            goals = {name: np.r_[goal, turns(named[name])] for name, goal in goals.items()}
         table = settle(table, beats, counts, goals, plan.get('sway', .2), plan.get('firm', False))
     if plan.get('accents') or plan.get('lead'):
         table = accents(table, beats, plan)
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
+    if plan.get('lock'):
+        # After the filter, so a planted shoe does not creep; the arcs are smooth of themselves.
+        lock(table, beats, counts, goals)
+    if plan.get('shift'):
+        phase = np.arange(len(table)) / len(table) * 2 * np.pi * max(1, round(len(table) / 30 / 8))
+        yaw = table[:, 23] if table.shape[1] > 23 else 0
+        sway = plan['shift'] * np.sin(phase)
+        table[:, 0] += sway * np.cos(yaw)
+        table[:, 2] -= sway * np.sin(yaw)
+        table[:, 1] -= np.abs(sway) * .25
+    table[:, 7:11] = np.roll(table[:, 7:11], -round(plan.get('lead', 0) * 30), axis=0)
     for a in (3, 7):
         table[:, a:a + 4] /= np.linalg.norm(table[:, a:a + 4], axis=1)[:, None]
     if not np.isfinite(table).all():

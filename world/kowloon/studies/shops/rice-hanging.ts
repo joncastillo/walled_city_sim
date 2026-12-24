@@ -81,12 +81,54 @@ function strip(g: T.Object3D, x: number, y: number, z: number, count: number, n:
   }
 }
 
+// Washed-out cloth: open weave, sharp creases running up to the tie, and grime gathered in the belly.
+let weave: T.Texture | undefined
+function sacking() {
+  return weave ??= canvasMap(512, 512, c => {
+    const r = random(733)
+    c.fillStyle = '#e6e4de'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 512; i += 4) {
+      c.fillStyle = 'rgba(60,50,30,.13)'
+      c.fillRect(i, 0, 1.6, 512)
+      c.fillRect(0, i, 512, 1.6)
+    }
+    for (let i = 0; i < 90; i++) {
+      let x = r() * 512, y = r() * 512
+      const long = 30 + r() * 130, lean = (r() - .5) * .9
+      for (const [dx, tone, width] of [[0, 'rgba(70,56,34,.34)', 2 + r() * 5], [6, 'rgba(255,255,250,.55)', 2 + r() * 3]] as const) {
+        c.strokeStyle = tone
+        c.lineWidth = width
+        c.beginPath()
+        c.moveTo(x + dx, y)
+        c.quadraticCurveTo(x + dx + lean * long * .2, y + long * .5, x + dx + lean * long, y + long)
+        c.stroke()
+      }
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = r() * 512, y = 120 + r() * 392, reach = 10 + r() ** 2 * 60, stain = c.createRadialGradient(x, y, 0, x, y, reach)
+      stain.addColorStop(0, 'rgba(92,70,36,.26)')
+      stain.addColorStop(1, 'rgba(92,70,36,0)')
+      c.fillStyle = stain
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    }
+    // Loose threads and dirt caught in the weave.
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = i % 3 ? 'rgba(48,36,18,.3)' : 'rgba(255,255,255,.5)'
+      c.fillRect(r() * 512, r() * 512, 1 + r() * 5, 1)
+    }
+  })
+}
+
 // A small bag of dry goods tied at the neck: full and round below, gathered into pleats under the string.
 // The origin is the foot. Paper and cloudy film, by tone.
 const skins = new Map<string, T.Material>()
 export function pouch(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, tone: string, seed: number) {
   let skin = skins.get(tone)
-  if (!skin) skins.set(tone, skin = new T.MeshStandardMaterial({ color: tone, roughness: .55, side: T.DoubleSide }))
+  if (!skin) {
+    const creased = sacking()
+    skins.set(tone, skin = new T.MeshStandardMaterial({ color: tone, map: creased, bumpMap: creased, bumpScale: 2.2, roughness: .82, side: T.DoubleSide }))
+  }
   const profile = [[0, 0], [.6, .02], [.93, .11], [1, .27], [.93, .45], [.68, .62], [.34, .74], [.14, .8], [.2, .86], [.46, 1]]
   const shape = new T.LatheGeometry(new T.SplineCurve(profile.map(([a, b]) => new T.Vector2(a * radius, b * height))).getPoints(28), 40)
   const at = shape.attributes.position

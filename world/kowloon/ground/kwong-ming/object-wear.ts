@@ -29,19 +29,19 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-ginger': [['bits', 5.5, 0.01, 1.18, 0.35, 0.24]],
   'shop-ice-chest': [['floor', 2.09, 0.004, 2.2, 0.86, 0.58], ['wet', 1.84, 0.006, 1.9, 0.3, 0.26]],
   'shop-jerry-can': [['floor', 19.22, 0.028, 19.61, 0.42, 0.34]],
-  'shop-longjing': [['floor', 2.83, 0.8915, 1.58, 0.21, 0.21]],
+  'shop-longjing': [['floor', 2.82, 0.8915, 1.36, 0.21, 0.21]],
   'shop-lychees': [['bits', 5.38, 0.007, 1.22, 0.45, 0.3]],
   'shop-meat-freezer': [['floor', 6.39, 0.004, 1.255, 0.75, 0.95], ['wet', 6.05, 0.006, 1.25, 0.4, 0.6]],
   'shop-milk': [['floor', 6.34, 1.8955, 0.515, 0.34, 0.52]],
   'shop-money-tin': [['wall', 3.13, 2.2, 2.436, 0.45, 0.75, 3.1416]],
   'shop-mosquito-coil': [['floor', 2.59, 0.004, 2.29, 0.28, 0.24], ['bits', 2.59, 0.006, 2.29, 0.22, 0.2]],
-  'shop-mung-beans': [['bits', 3.1, 0.007, 0.45, 0.55, 0.28]],
+  'shop-mung-beans': [['bits', 3.1, 0.007, 0.45, 0.55, 0.28], ['floor', 3.17, 0.004, 0.53, 0.36, 0.32]],
   'shop-net-balls': [['wall', 3.3, 2.15, 2.436, 0.75, 0.8, 3.1416]],
   'shop-open-set': [['floor', 3.32, 0.8535, -6.68, 0.52, 0.38], ['bits', 3.35, 0.855, -6.62, 0.55, 0.36]],
   'shop-pears': [['bits', 5.8, 0.007, 1.22, 0.45, 0.3]],
   'shop-phone-desk': [['floor', 15.6, 0.004, 11.19, 1.1, 1.2], ['bits', 15.5, 0.006, 11.3, 0.8, 0.7]],
   'shop-piecework-table': [['floor', 20.46, 0.004, 21.5, 1.35, 1.25], ['bits', 20.5, 0.006, 21.35, 1.15, 1.0]],
-  'shop-pills': [['floor', 4.72, 1.2915, 2.18, 0.11, 0.11]],
+  'shop-pills': [['floor', 4.725, 1.2915, 2.222, 0.09, 0.09]],
   'shop-provisions-shutter': [['runs', 0.966, 2.6, 0.7, 1.1, 0.45, -1.5708]],
   'shop-provisions-window': [['runs', 0.966, 0.55, 1.75, 1.05, 0.45, -1.5708]],
   'shop-radio-cassette': [['floor', 21.73, 0.004, 23.02, 0.8, 0.95]],
@@ -95,7 +95,9 @@ export function markMaterial(kind: Kind) {
   })
   const settings = { map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
   found = look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
-    : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 }) : new T.MeshBasicMaterial(settings)
+    : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 })
+    // Stains take the wall's own light: unlit rust glows in a shaded corner. Contact shade stays unlit.
+    : look === 'runs' ? new T.MeshLambertMaterial(settings) : new T.MeshBasicMaterial(settings)
   made.set(look, found)
   return found
 }

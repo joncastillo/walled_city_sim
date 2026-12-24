@@ -1,3 +1,4 @@
+import { batten } from '../../../../components/household/hung-tube'
 import { paintedMap } from '../../../../materials/painted'
 // noodle_shop_2: the workshop as it was before the 2026-12-21 run, kept apart for benchmarking. Change only this copy.
 //<black-telephones
@@ -975,9 +976,10 @@ export function noodleWorks(): Shop {
   // Two fluorescent tubes, as in the photograph, and a little fill from the door.
   const lamp = (x: number, y: number, z: number, yaw: number) => {
     const fitting = place(g, new T.Group(), x, y, z, yaw)
-    box(fitting, [0, .03, 0], [.92, .04, .08], iron)
-    rod(fitting, [-.43, -.008, 0], [.43, -.008, 0], .024, glow('#f4ffe8', 3.4), 12)
-    for (const end of [-.445, .445]) box(fitting, [end, -.002, 0], [.04, .06, .06], iron)
+    const made = batten(.92, 2.6, '#f4ffe8')
+    made.position.y = .03
+    made.rotation.y = Math.PI / 2
+    fitting.add(made)
   }
   // Each fitting is held: the left one on arms to the wall, the others on straps from the ceiling.
   for (const z of [-2.55, -1.85]) rod(g, [-2, 1.73, z], [-1.7, 1.73, z], .011, iron, 8)
