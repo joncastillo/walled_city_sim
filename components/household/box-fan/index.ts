@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { box, paint, rod, wire, type XYZ } from '../../../engine/objects'
-import { badge } from '../crt/case'
+import { badge, standIn } from '../crt/case'
 import { casing, enamel } from './casing'
 
 const chrome = new T.MeshStandardMaterial({ color: '#b9bab0', roughness: .34, metalness: .72 })
@@ -41,6 +41,11 @@ function guard(g: T.Group, y: number, radius: number, rim: number, dome: number,
 // A square floor fan, switched off. Base at the origin, front faces +Z. Pass a tint to repaint it.
 export function boxFan(size = .5, tint = '#8a9477') {
   const g = new T.Group(), shell = enamel(tint), half = size / 2, mouth = size * .43
+  for (const s of [-1, 1]) {
+    standIn(g, [s * (half - .02), half, 0], [.04, size, .16])
+    standIn(g, [0, half + s * (half - .02), 0], [size, .04, .16])
+  }
+  standIn(g, [0, half, -.07], [size - .06, size - .06, .004])
   casing(g, size, mouth, shell)
   const liner = new T.Mesh(new T.CylinderGeometry(mouth, mouth, .126, 40, 1, true), duct)
   liner.rotation.x = Math.PI / 2
