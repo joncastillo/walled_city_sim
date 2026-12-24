@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, grime, random, rod, type XYZ } from '../../../../../../engine/objects'
+import { box, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
 import { tag } from '../../../../../../engine/tag'
 import { scan } from '../../../../../../materials/scans'
@@ -48,20 +48,73 @@ export function landingScreen(clearance: number, notice: T.Material) {
 // The thin hood over the top rail is held up by the slanted strip
 // visible against the mesh. Its depth and fixings are inferred.
 function topHood(g: T.Group, head: number, transom: number) {
+  const finish = canvasMap(512, 512, c => {
+    const rand = random(3789)
+    c.fillStyle = '#cdcfc8'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 790; i++) {
+      const x = rand() * 512, y = rand() * 512, r = 2 + rand() ** 3 * 30
+      const spot = c.createRadialGradient(x, y, 0, x, y, r)
+      spot.addColorStop(0, i % 2 ? '#58493927' : '#fffde967')
+      spot.addColorStop(1, '#9f968400')
+      c.fillStyle = spot
+      c.fillRect(x - r, y - r, 2 * r, 2 * r)
+    }
+    for (let i = 0; i < 5600; i++) {
+      const x = rand() * 512, y = rand() * 512
+      c.fillStyle = i % 4 ? '#fffce95a' : '#4932208c'
+      c.fillRect(x, y, 1 + rand() ** 3 * 3, .4 + rand() ** 3 * 1.3)
+    }
+    for (const y of [48, 464]) {
+      const x = y === 48 ? 255 : 259
+      const rust = c.createRadialGradient(x, y, 6, x - 2, y + 3, y === 48 ? 25 : 16)
+      rust.addColorStop(0, '#592d13f2')
+      rust.addColorStop(.5, '#82421198')
+      rust.addColorStop(1, '#64382100')
+      c.fillStyle = rust
+      c.fillRect(x - 28, y - 24, 56, 56)
+      for (let i = 0; i < 42; i++) {
+        c.fillStyle = '#5c32151e'
+        c.fillRect(x - 10 + rand() * 20, y, 1 + rand() * 3, rand() ** 2 * (y === 48 ? 90 : 24))
+      }
+    }
+  })
   const zinc = new T.MeshStandardMaterial({
-    ...scan('rusty_metal_02', grime), color: '#d6dcdc', roughness: .84, metalness: .21,
-    normalScale: new T.Vector2(.32, .32), userData: { grain: .6 },
+    ...scan('rusty_metal_02', finish), color: '#b3bab7', roughness: 1, metalness: .25,
+    normalScale: new T.Vector2(.39, .39), userData: { grain: .216 },
   })
   const { width, depth } = landingHood
   box(g, [0, head + .002, depth / 2], [width, .004, depth], zinc)
-  box(g, [0, head - .006, depth - .002], [width, .012, .004], zinc)
-  const foot = new T.Vector3(-.248, transom + .008, .052)
-  const top = new T.Vector3(-.298, head - .009, depth - .006)
+  box(g, [0, head - .007, depth - .001], [width, .014, .002], zinc)
+  // The folded hem finishes behind the drip edge.
+  box(g, [0, head - .013, depth - .005], [width, .002, .006], zinc)
+  const foot = new T.Vector3(-.248, transom + .016, .0515)
+  const top = new T.Vector3(-.298, head - .013, depth + .0015)
   const mid = foot.clone().lerp(top, .5)
-  const strip = box(g, mid.toArray(), [.039, top.distanceTo(foot), .004], zinc)
-  strip.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), top.clone().sub(foot).normalize())
-  for (const { x, y, z } of [foot, top])
-    rod(g, [x, y, z - .005], [x, y, z + .006], .004, '#686959', 6)
+  // Shear the strip to keep its cuts flush with the two flat tabs.
+  const rise = top.y - foot.y
+  const strip = box(g, mid.toArray(), [.031, rise, .003], zinc)
+  const { position, uv: face, normal } = strip.geometry.attributes
+  const scale = 416 / (512 * (rise + .014))
+  for (let i = 0; i < position.count; i++) {
+    const t = position.getY(i) / rise
+    // The centre of the tile spans the two bolts, including the folded tabs.
+    if (normal.getZ(i)) face.setXY(i, .5 + position.getX(i) / .32, .5 + position.getY(i) * scale)
+    position.setX(i, position.getX(i) + t * (top.x - foot.x))
+    position.setZ(i, position.getZ(i) + t * (top.z - foot.z))
+  }
+  strip.geometry.computeVertexNormals()
+  // Fold both ends flat so the fixings pass through the strap and its support.
+  for (const [p, offset] of [[foot, -.007], [top, .007]] as const) {
+    const { x, z } = p, y = p.y + offset
+    const tab = box(g, [x, y, z], [.031, .014, .003], zinc)
+    const { uv, position: point, normal: side } = tab.geometry.attributes
+    for (let i = 0; i < uv.count; i++)
+      if (side.getZ(i)) uv.setXY(i, .5 + point.getX(i) / .32, (offset > 0 ? 464 : 48) / 512 + point.getY(i) * scale)
+    rod(g, [x, y, z - .004], [x, y, z + .0025], .0058, '#63442d', 12)
+    rod(g, [x, y, z + .0025], [x, y, z + .005], .0038, '#796d60', 12)
+    box(g, [x, y, z + .0051], [.006, .0007, .0002], '#32271e').rotation.z = offset > 0 ? .52 : -.9
+  }
 }
 
 // P38 shows an older sheet behind the paper. Its wording cannot be
