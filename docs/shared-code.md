@@ -85,6 +85,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | To do this | Use |
 | --- | --- |
 | A used carton, taped or open | [carton](../components/props/carton/README.md) |
+| A red steel jerry can and the oil under it | [jerry-can](../components/props/jerry-can/README.md) |
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
 | A floured dusting trough with dough | [dough-trough](../components/props/dough-trough/index.ts) |
