@@ -2,6 +2,9 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
+import { pictureMaterial } from '../../../materials/picture-material'
+
+const pictures = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
 const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 60, specular: '#555555' })
 let striped: T.Material | undefined
@@ -49,17 +52,42 @@ export function pinwheels(count = 4) {
 export function moneyTin(drop = .5) {
   const g = new T.Group()
   rod(g, [0, 0, 0], [0, -drop, 0], .002, '#c3b48f', 5)
-  wire(g, [[-.06, -drop - .09, 0], [-.04, -drop - .02, 0], [0, -drop, 0], [.04, -drop - .02, 0], [.06, -drop - .09, 0]], .0022, '#8d8a80')
-  const label = new T.MeshLambertMaterial({ map: canvasMap(256, 128, c => {
-    c.fillStyle = '#c93a1f'
-    c.fillRect(0, 0, 256, 128)
-    c.fillStyle = '#1c1512'
-    c.textAlign = 'center'
-    c.font = 'bold 48px "KaiTi",serif'
-    for (const x of [64, 192]) { c.fillText('\u{5e38}', x, 56); c.fillText('\u{6eff}', x, 108) }
-  }) })
-  rod(g, [0, -drop - .27, 0], [0, -drop - .09, 0], .065, label, 24)
-  rod(g, [0, -drop - .094, 0], [0, -drop - .086, 0], .067, '#a9a493', 24)
+  wire(g, [[-.07, -drop - .108, 0], [-.04, -drop - .02, 0], [0, -drop, 0], [.04, -drop - .02, 0], [.07, -drop - .108, 0]], .0022, '#8d8a80')
+  // An old milk-powder tin: the label wraps it with one diamond toward the front (-Z) and one behind.
+  const y = -drop - .18, label = pictureMaterial(pictures, 'money-tin', .08, { roughness: .42, metalness: .25 })
+  const bare = new T.MeshStandardMaterial({ color: '#a9a493', roughness: .34, metalness: .75, envMapIntensity: .8 })
+  const inside = new T.MeshStandardMaterial({ color: '#6c665a', roughness: .55, metalness: .6, side: T.BackSide })
+  const wall = new T.CylinderGeometry(.065, .065, .18, 40, 8, true), at = wall.attributes.position
+  // One knock in its side from years of swinging into the shelves.
+  for (let i = 0; i < at.count; i++) {
+    const px = at.getX(i), py = at.getY(i), pz = at.getZ(i)
+    const hit = Math.max(0, 1 - Math.hypot(px - .045, py + .035, pz + .047) / .04)
+    at.setXYZ(i, px * (1 - hit * .14), py, pz * (1 - hit * .14))
+  }
+  wall.computeVertexNormals()
+  for (const finish of [label, inside]) {
+    const shell = new T.Mesh(wall, finish)
+    shell.position.y = y
+    g.add(shell)
+  }
+  for (const [up, thick] of [[.09, .0038], [.074, .0018], [-.074, .0018], [-.09, .0042]]) {
+    const rim = new T.Mesh(new T.TorusGeometry(.0655, thick, 6, 40), bare)
+    rim.position.y = y + up
+    rim.rotation.x = Math.PI / 2
+    g.add(rim)
+  }
+  rod(g, [0, y - .089, 0], [0, y - .084, 0], .064, bare, 32)
+  // Ears for the handle, and the day's coins showing over the rim.
+  for (const s of [-1, 1]) rod(g, [s * .064, y + .072, 0], [s * .071, y + .072, 0], .009, bare, 10)
+  const r = random(377), brass = new T.MeshStandardMaterial({ color: '#b08a42', roughness: .35, metalness: .8 })
+  rod(g, [0, y + .03, 0], [0, y + .062, 0], .061, '#4c4232', 24)
+  for (let i = 0; i < 46; i++) {
+    const a = r() * 6.3, d = Math.sqrt(r()) * .049
+    const coin = new T.Mesh(new T.CylinderGeometry(.011, .011, .0022, 12), r() < .5 ? brass : bare)
+    coin.position.set(Math.cos(a) * d, y + .063 + r() * .012, Math.sin(a) * d)
+    coin.rotation.set((r() - .5) * .9, 0, (r() - .5) * .9)
+    g.add(coin)
+  }
   return g
 }
 
