@@ -2,8 +2,7 @@
 // green coat showing through, small mosaic floor tiles, a smoke-stained ceiling, a green steel window and dark
 // wooden door frames. Textures are made in code, once, and shared. Positions come from the room's inside corner.
 import * as T from 'three'
-import { paintedMaps } from '../module'
-import { clamp, fbm, hash, mix, smooth } from '../../../../../../materials/lattice-noise'
+import { clamp, fbm, hash, mix, paintedMaps, smooth } from '../module'
 
 export { clamp, fbm, hash, mix, smooth }
 

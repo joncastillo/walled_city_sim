@@ -137,7 +137,23 @@ small copy returns. Use `?pictures=first` to fetch them all on the loading scree
 `tools-project/texture_previews.py` makes the small copies during the build.
 
 Load a picture directly if code reads its pixels. Pictures inside model files and pictures loaded by
-a single prop still arrive at the start. Models are about 87% of the download on Mid, so they are the next step.
+a single prop still arrive at the start.
+
+## Models in the build
+
+The build packs every `.glb` with gzip and keeps its name; the page unpacks it. The host sends these files
+as they are, so without this step nothing shrinks them. On 2026-12-24 all quality levels together went from
+459 to 216 MB and the start of a Mid game from 246 to 135 MB.
+
+Leaving five floors of Mei's building (2, 3, 7, 9 and 10) out of the start was measured on the same day. It saves about
+2 s, 370 MB on the graphics card and, by file size, some 20 MB of download. The rooms are not built on demand yet.
+
+## Pictures painted by workers
+
+Four wall, floor and ceiling pictures of 1/F in Mei's building are worked out texel by texel. That took 30 s of the
+loading screen. `world/kowloon/buildings/mei-building/wall-pictures/` now paints them in workers during the
+downloads, byte for byte the same. Add a picture to `list.ts` and keep graphics code out of that folder.
+A tool that does not call `paintWallsAhead` paints them on the spot.
 
 ## Loading modes
 
