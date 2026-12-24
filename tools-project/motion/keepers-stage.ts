@@ -2,7 +2,7 @@
 // light, for close looks at their hands. Open keepers-stage.html?who=washer|keeper|stoop|child through Vite, or
 // run keepers-shot.mjs.
 import * as T from 'three'
-import { loadPeople } from '../../components/characters/people'
+import { loadCrowd, loadPeople } from '../../components/characters/people'
 import { washerWoman } from '../../components/characters/people/washer'
 import { wahSingKeeper } from '../../components/characters/people/shopkeeper'
 import { packing, packingFigures } from '../../world/kowloon/studies/shops/packing'
@@ -15,6 +15,7 @@ async function open() {
   let clock = 0
   performance.now = () => clock * 1000
   await loadPeople(true)
+  await loadCrowd()
   if (who === 'stoop') await packingFigures()
   const scene = new T.Scene()
   scene.background = new T.Color('#3a3d42')

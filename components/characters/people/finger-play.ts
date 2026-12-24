@@ -3,6 +3,8 @@
 import * as T from 'three'
 import { HAND_SHAPES, mixShapes, type HandShape, type Person } from '.'
 import { FINGERS } from './hand'
+import { lay } from './hand-track'
+import { holdOf, palmOf } from './pose'
 import type { Side } from './skeleton'
 
 const bend = (by: number, x: readonly number[]) => [x[0] * by, x[1] * by, x[2] * by] as [number, number, number]
@@ -54,6 +56,34 @@ export function pinchOf(self: Person, side: Side, from: HandShape = HAND_SHAPES.
   const thumb = self.jointsIn('R', 'thumb', from)[3]
   const shape = self.fingerTo('R', 'index', thumb, from)
   return { shape, at: mirrored(self.jointsIn('R', 'index', shape)[3].lerp(thumb, .5), side) }
+}
+
+const down = new T.Vector3(0, -1, 0)
+/** The turn of the right hand (in the model's space) that lays its knuckle line along axis, thumb end first, with
+ *  its palm towards palm: for a thing held upright in the fist, such as a cup or a fan. */
+export function turnRound(self: Person, axis: T.Vector3, palm: T.Vector3, out = new T.Quaternion()) {
+  const frame = (along: T.Vector3, facing: T.Vector3) => {
+    const y = along.clone().normalize(), x = facing.clone().projectOnPlane(y).normalize()
+    return new T.Matrix4().makeBasis(x, y, x.clone().cross(y))
+  }
+  return out.setFromRotationMatrix(frame(axis, palm).multiply(frame(self.curl.R, palmOf('R')).transpose()))
+}
+
+/** Bring a point of the hand, given in the hand joint's own space, to a place in the model's space with the hand
+ *  turned as given. weight 0 leaves the arm as the clip has it. Call after the clip has posed the arms. */
+export function placeHand(self: Person, side: Side, point: T.Vector3, at: T.Vector3, turn: T.Quaternion, weight: number, flare = .7) {
+  if (weight <= 0) return
+  const grip = holdOf(side).sub(point).applyQuaternion(turn).add(at)
+  lay(self.bones, side, { w: weight, at: grip, fingers: down.clone().applyQuaternion(turn), palm: palmOf(side).applyQuaternion(turn), curl: 0, flare }, self.model)
+  self.bones[`hand${side}`].updateWorldMatrix(true, true)
+}
+
+/** Where a point of the hand joint's own space is now, and how the hand is turned, in the model's space. */
+export const inModel = (self: Person, side: Side, point: T.Vector3, out: T.Vector3) =>
+  self.model.worldToLocal(self.bones[`hand${side}`].localToWorld(out.copy(point)))
+export const turnOf = (self: Person, side: Side, out: T.Quaternion) => {
+  self.bones[`hand${side}`].getWorldQuaternion(out)
+  return out.premultiply(self.model.getWorldQuaternion(new T.Quaternion()).invert())
 }
 
 /** Where the lips are on this face, from the vertices that open them, in the head's own space. */
