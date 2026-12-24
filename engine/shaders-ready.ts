@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { shaderWords } from './shader-words'
 
 // Builds every shader a scene needs before play, and waits until the graphics card has finished them.
 //
@@ -8,12 +9,15 @@ import * as T from 'three'
 // ready. That halves the work on the page and gives a count to show.
 //
 // It does not shorten the wait much. On 2026-12-24 the street had 766 shaders and the graphics driver needed
-// about 95 s to build them, whatever the order they were handed over in. A shorter wait needs fewer shaders
-// on the loading screen, for example only those of the area the player starts in.
+// about 95 s to build them, whatever the order they were handed over in. A second visit in the same browser
+// profile waited as long as the first (101 s after 102 s): the browser keeps none of them. A shorter wait needs
+// fewer shaders on the loading screen, for example only those of the area the player starts in: of about 800,
+// 177 have a user within 10 m of the opening spot and 403 within 15 m. Of the 228 lit shader bodies only 3 are
+// Three's own; the others carry wear, damp, soil and dust code added by the materials.
 
 // What decides an object's shader besides its material: its class (plain, skinned, drawn in many copies),
 // the lists of numbers its geometry carries and whether it takes shadows.
-function drawnLike(object: T.Mesh) {
+export function drawnLike(object: T.Mesh) {
   const { attributes, morphAttributes } = object.geometry
   const lists = Object.keys(attributes).sort().map(name => name + attributes[name].itemSize)
   const shapes = Object.entries(morphAttributes).map(([name, list]) => name + (list?.length ?? 0)).sort()
@@ -43,9 +47,9 @@ function oneOfEach(scene: T.Object3D) {
 }
 
 // 'target' is what the scene is drawn into, as a shader depends on it. 'told' hears how many shaders are
-// ready, for a loading screen. Resolves with the number of shaders.
+// ready and what the next one is for, for a loading screen. Resolves with the number of shaders.
 export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
-  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number) => void) {
+  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number, what: string) => void) {
   // A list for Three to walk. The objects stay where they are in the scene.
   const kinds = new T.Group()
   kinds.children = oneOfEach(scene)
@@ -56,10 +60,15 @@ export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, ca
   // The card builds them side by side, roughly in the order they were made.
   // Three's type list leaves out isReady, which is false while the card is still building that shader.
   const shaders = (renderer.info.programs ?? []) as (T.WebGLProgram & { isReady(): boolean })[]
+  const words = new Map<unknown, string>()
+  if (told) for (const object of kinds.children) for (const material of [(object as T.Mesh).material].flat()) {
+    const made = (renderer.properties.get(material) as { programs?: Map<string, unknown> }).programs
+    for (const shader of made?.values() ?? []) if (!words.has(shader)) words.set(shader, shaderWords(object, material))
+  }
   let ready = 0
   for (;;) {
     while (ready < shaders.length && shaders[ready].isReady()) ready++
-    told?.(ready, shaders.length)
+    told?.(ready, shaders.length, words.get(shaders[Math.min(ready, shaders.length - 1)]) ?? '')
     if (ready === shaders.length) return ready
     await new Promise(resolve => setTimeout(resolve, 30))
   }

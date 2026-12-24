@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { tier, textureURL } from '../../../engine/quality'
+import { pictureInView, picturesInView } from '../../../engine/view-pictures'
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
@@ -8,7 +9,7 @@ const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query:
 export function weave(cloth: T.MeshStandardMaterial, width: number, height: number, tile = .06) {
   const load = (name: string) => {
     const file = name + '.webp', path = Object.keys(maps).find(key => key.endsWith('/' + file))!
-    const map = new T.TextureLoader().load(textureURL(file, maps[path]))
+    const url = textureURL(file, maps[path]), map = picturesInView() ? pictureInView(file, url) : new T.TextureLoader().load(url)
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.repeat.set(width / tile, height / tile)
     map.anisotropy = tier === 'high' ? 8 : 4

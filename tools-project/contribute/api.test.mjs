@@ -100,7 +100,8 @@ test('a photo needs a description and a source, and stays private until accepted
   assert.equal((await call('POST', 'review', { token, body: { id: row.id, accept: true } })).status, 401)
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 200)
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 404)
-  assert.equal((await call('GET', 'file/' + row.image)).status, 200)
+  // The upload may show faces, so it stays closed after it is accepted as well.
+  assert.equal((await call('GET', 'file/' + row.image)).status, 401)
   assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows.map(({ pic, ...row }) => row), [{ name: 'Photo_Giver', shown: 'Photo_Giver', colour: '', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
 })
 
@@ -116,18 +117,21 @@ test('a private photo counts but is never shown', async () => {
   assert.equal((await call('GET', 'board?period=all&by=photos')).data.rows[0].photos, 1)
 })
 
-test('a photo marked anonymize keeps its faces from the public', async () => {
+test('a photo keeps its faces from the public, and lends them to characters only when the sender says so', async () => {
   const { call, join } = site(), token = await join('Careful_Giver')
-  await call('POST', 'photos', { token, form: fields({ description: 'Neighbours playing mahjong on the landing in 1987', source: 'My own camera', anonymize: '1', image: png }) })
-  // The same picture sent again without the mark must not open it.
-  await call('POST', 'photos', { token: await join('Second_Sender'), form: fields({ description: 'A landing in the walled city, from a friend', source: 'A copy from a friend', image: png }) })
+  await call('POST', 'photos', { token, form: fields({ description: 'Neighbours playing mahjong on the landing in 1987', source: 'My own camera', image: png }) })
+  // The same picture sent again with faces allowed must not open it.
+  await call('POST', 'photos', { token: await join('Second_Sender'), form: fields({ description: 'A landing in the walled city, from a friend', source: 'A copy from a friend', use_faces: '1', image: png }) })
   const rows = (await call('GET', 'pending', { token: 'owner-key' })).data, marked = rows.find(row => row.anonymize)
+  assert.deepEqual(rows.map(row => row.anonymize).sort(), [0, 1])
   for (const row of rows) await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })
   // The upload shows the faces, so only its sender and the owner may read it. The description stays public.
   assert.equal((await call('GET', 'file/' + marked.image)).status, 401)
   assert.deepEqual([(await call('GET', 'file/' + marked.image, { token })).status, (await call('GET', 'file/' + marked.image, { token: 'owner-key' })).status], [200, 200])
   const shown = (await call('GET', 'people/Careful_Giver')).data.work.find(row => row.anonymize)
   assert.deepEqual([shown.image, shown.text], [null, 'Neighbours playing mahjong on the landing in 1987'])
+  const lent = (await call('GET', 'people/Second_Sender')).data.work[0]
+  assert.deepEqual([lent.anonymize, lent.image], [0, null])
   assert.equal((await call('GET', 'mine', { token })).data.work.filter(row => row.anonymize).length, 1)
 })
 
@@ -529,6 +533,21 @@ test('a weekly budget can be tokens, dollars or no limit', async () => {
   assert.deepEqual([full.status, full.data.error], [409, 'Your weekly dollar budget is reached'])
   await call('POST', 'cap', { token, body: {} })
   assert.equal((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.title, 'B')
+})
+
+test('a helper with no weekly limit can send any number of tasks in a day, while notes from the page stay limited', async () => {
+  const { call, join } = site(), token = await join('Busy_Helper')
+  await call('POST', 'cap', { token, body: {} })
+  for (let i = 0; i < 45; i++) await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Task ' + i, brief: 'B' } })
+  for (let i = 0; i < 45; i++) {
+    const held = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+    const sent = await call('POST', 'submit', { token, form: fields({ task: held.data.id, model: 'claude-sonnet-5-6', tokens: '10', link: pr }) })
+    assert.deepEqual([i, sent.status], [i, 201])
+  }
+  assert.equal((await call('GET', 'me', { token })).data.used_this_week, 450)
+  const note = () => call('POST', 'notes', { token, body: { place: 'Salon', category: 'bug', text: 'The mirror shows the wrong side of the room.' } })
+  for (let i = 0; i < 40; i++) assert.equal((await note()).status, 201)
+  assert.equal((await note()).status, 429)
 })
 
 test('a task goes only to a computer that can do it', async () => {

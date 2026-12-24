@@ -8,7 +8,7 @@ export type Site = {
   lot: { west: number, east: number, north: number, south: number }
   phase: 'standing' | 'cleared'
   load: (() => Promise<void>)[]
-  build(shell: Group, scene: Scene, low: boolean): Group
+  build(shell: Group, scene: Scene, low: boolean): Group | Promise<Group>
   register?(scene: Scene): void
   lamp(scene: Scene): (eye: Vector3, night: boolean) => void
   contains(x: number, z: number): boolean

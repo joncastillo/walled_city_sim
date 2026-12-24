@@ -24,8 +24,15 @@ export function identity(node: Object3D): Part {
     name: own?.name || node.name || docOf(node) || node.type, references }
 }
 
+// Only scripts that study the scene read the records of merged parts. A phone cannot spare the memory: the street
+// has tens of thousands. Call before the scene is built.
+let keeping = true
+export function forgetParts() { keeping = false }
+export const keepsParts = () => keeping
+
 // Keep only metadata for source meshes after a static bake, including earlier bakes.
 export function bakedParts(node: Object3D): Part[] {
+  if (!keeping) return []
   const parts = storedParts(node)
   return parts.length ? parts : [identity(node)]
 }

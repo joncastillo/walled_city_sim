@@ -1,6 +1,7 @@
 import { sites, mountSites } from '../sites'
 import { rememberWalls, wallPanels } from '../../../../engine/batch-visibility'
 import { countWhileBuilding, loadStep } from '../../../../engine/debug-trail'
+import { nameWords, stepCount, stepNow, stepsDrawn } from '../../../../engine/loading-steps'
 import { lightGraphics, tier } from '../../../../engine/quality'
 import { loadMode } from '../../../../engine/load-mode'
 import { releaseGeometry, packBatchPositions } from '../../../../engine/release-geometry'
@@ -94,6 +95,16 @@ function crateSlat(
 // Give the browser a chance to reclaim discarded source meshes during construction.
 const yieldStreet = () => new Promise<void>(resolve => setTimeout(resolve, 0))
 
+// The parts of the building work, in order, for the loading screen.
+const stages = ['ground and shop fronts', 'Kwong Wing', 'wires and lane services', 'junctions', 'roadside', 'lane surfaces and ground',
+  "Mei's building", 'lane pieces', 'lane light', 'merging objects', 'South Street shops'] as const
+// Without a name, all are done.
+export async function stage(name?: typeof stages[number]) {
+  if (name) loadStep('street: ' + name)
+  stepCount('street', name ? stages.indexOf(name) : stages.length, stages.length, name)
+  await stepsDrawn()
+}
+
 // Batch each narrated object separately to keep its name.
 async function batchNamed(shell: T.Group, low: boolean) {
   const parts = new Map<string, T.Group>()
@@ -125,9 +136,13 @@ async function batchNamed(shell: T.Group, low: boolean) {
   } : undefined
   batch(shell, true, section)
   let last = performance.now()
-  for (const part of parts.values()) {
-    if (lightGraphics && performance.now() - last > 40) {
-      await yieldStreet()
+  for (const [id, part] of parts) {
+    // A computer stops now and then only to show on the loading screen how far it is.
+    if (performance.now() - last > (lightGraphics ? 40 : 150)) {
+      if (lightGraphics) await yieldStreet()
+      else {
+        await stepNow('merging objects: ' + nameWords(id))
+      }
       last = performance.now()
     }
     batch(part, true, section)
@@ -178,6 +193,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   // ?merge=late keeps the one merge at the end there, to compare.
   const early = lightGraphics && new URLSearchParams(location.search).get('merge') !== 'late' ? mergeAsBuilt(shell, low) : null
   countWhileBuilding(shell)
+  await stage('ground and shop fronts')
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
   about(shell, 'lane-ground', () => box(shell, [0, -0.23, 0], [112, 0.18, 240], '#151410'))
   const r = random(44),
@@ -243,9 +259,9 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   noodleFront(shell,tiles,wall,rust)
   overhangs(shell, wall)
   const mount = mountSites(shell, scene, low)
-  loadStep('street: Kwong Wing')
-  const roots = mount('standing')
-  loadStep('street: wires and lane services')
+  await stage('Kwong Wing')
+  const roots = await mount('standing')
+  await stage('wires and lane services')
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
   fallenServices(shell)
@@ -338,27 +354,33 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     }
   }
   for (const part of shell.children.slice(firstScrap)) tag(part, 'lane-litter')
-  loadStep('street: junctions')
+  await stage('junctions')
   shopShadows(scene, low)
   junctions(shell, scene, wall)
   joinGround(shell, floor, southEdge)
   approach(shell)
   await early?.now()
-  loadStep('street: roadside')
+  await stage('roadside')
   const road = new T.Group()
   roadside(road, scene)
   road.position.set(gate.x, 0, gate.z)
   for (const child of [...road.children]) if (child instanceof T.Light) scene.attach(child)
   shell.add(road)
   await early?.now()
-  loadStep('street: lane surfaces and ground')
+  await stage('lane surfaces and ground')
+  await stepNow('lane surfaces: worn walls')
   weatherWalls(shell)
+  await stepNow('lane surfaces: things along the lane')
   laneStudies(shell, scene)
+  await stepNow('lane surfaces: walls and floor')
   laneSurfaces(shell)
   laneFloor(shell)
+  await stepNow('lane surfaces: wet ground')
   wetLane(shell, floor)
+  await stepNow('lane surfaces: ground pieces')
   groundPieces(shell)
   demolish(shell)
+  await stepNow('buildings around the lane')
   massing(shell, wall, roots)
   tunnels(shell, floor)
   await early?.now()
@@ -366,9 +388,9 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     progress?.(68, 'Building apartments...')
     await yieldStreet()
   }
-  loadStep("street: Mei's building")
-  mount('cleared')
-  loadStep('street: lane pieces')
+  await stage("Mei's building")
+  await mount('cleared')
+  await stage('lane pieces')
   lanePieces(shell)
   // After the lot is demolished and rebuilt, so neither plate is taken with the old shell.
   creditSigns(shell)
@@ -381,9 +403,9 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   rememberWalls(scene, shell, early?.panels)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   // Before the meshes are merged; the lane's lamps still hang in the scene and the shell.
-  loadStep('street: lane light')
+  await stage('lane light')
   applyAreaLight(laneAreas(), shell, ...scene.children)
-  loadStep('street: merging objects')
+  await stage('merging objects')
   if (early) await early.rest()
   else if (!(import.meta.env.DEV && (window as any).__noBake)) await batchNamed(shell, low)
   loadStep('street: merged')

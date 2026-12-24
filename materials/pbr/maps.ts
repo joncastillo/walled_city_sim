@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { fallbackMap } from '../../engine/phone-textures'
 import { lightGraphics, tier, textureURL } from '../../engine/quality'
+import { pictureInView, picturesInView } from '../../engine/view-pictures'
 
 // Baked colour, normal and roughness maps for one surface, shared by every instance.
 // Files are <name>-color.webp (sRGB), <name>-normal.webp (OpenGL, green up) and
@@ -19,7 +20,7 @@ function bakedTexture(files: MapFiles, name: string, srgb: boolean) {
   const url = textureURL(file, files[path])
   const cached = textures.get(url)
   if (cached) return cached
-  const map = new T.TextureLoader().load(url)
+  const map = picturesInView() ? pictureInView(file, url) : new T.TextureLoader().load(url)
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = tier === 'high' ? 8 : 4
   if (srgb) map.colorSpace = T.SRGBColorSpace
