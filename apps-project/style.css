@@ -434,7 +434,7 @@ footer {
     font-size: 16px;
   }
 }
-.no-subtitles #caption, .no-subtitles #talk, .no-subtitles #thought, .no-subtitles #broadcast span,
+.no-subtitles #caption, .no-subtitles #talk, .no-subtitles #chat, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }
 #panel { max-height:calc(95dvh - 5% - 108px); overflow-y:auto }
 /* A storm's driven rain across the view (apps-project/weather.ts sets how strongly). */
