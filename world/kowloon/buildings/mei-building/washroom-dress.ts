@@ -1,77 +1,132 @@
 import * as T from 'three'
 import { box, glow, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { washTile } from '../../../../components/plumbing/wash-corner/tile'
+import { washFinishes } from './washroom-finish'
 
-// What a shared wash room upstairs is lined with: a glazed dado against the splash, a tiled floor falling
-// to a brass trap, a bare bulb, and the few things left on a shelf and rail. All invented, after the period.
+// What a tiled wash room upstairs is lined with: a glazed dado against the splash, flaking distemper above it, a
+// raised wet floor falling to a brass trap, a bare bulb, and the few things left on a shelf and rail. The pan,
+// basin, shower, pail, door, vent and ceiling are the modelled parts. All invented, after the period.
 let pool: T.Material | undefined
-const brass = new T.MeshStandardMaterial({ color: '#a8864c', roughness: .32, metalness: .75 })
+const brass = new T.MeshStandardMaterial({ color: '#8a6c3c', roughness: .42, metalness: .75 })
 const dark = new T.MeshStandardMaterial({ color: '#14110c', roughness: .3 })
-const wood = new T.MeshStandardMaterial({ color: '#8a6a44', roughness: .7 })
-const cloth = new T.MeshStandardMaterial({ color: '#b9a58c', roughness: .95, side: T.DoubleSide })
+const wood = new T.MeshStandardMaterial({ color: '#5e4329', roughness: .7 })
+const cement = new T.MeshStandardMaterial({ color: '#4b463a', roughness: .72 })
 const soap = new T.MeshStandardMaterial({ color: '#c99a3c', roughness: .35 })
-const enamel = new T.MeshStandardMaterial({ color: '#e4e0d2', roughness: .22 })
-const blue = new T.MeshStandardMaterial({ color: '#35507c', roughness: .3 })
+const enamel = new T.MeshStandardMaterial({ color: '#cfcab8', roughness: .22 })
+const blue = new T.MeshStandardMaterial({ color: '#27395c', roughness: .3 })
+const china = new T.MeshStandardMaterial({ color: '#c9c1ab', roughness: .4 })
+const cloths = ['#8d7f6c', '#5f7472', '#8e655a'].map(color => new T.MeshStandardMaterial({ color, roughness: .97, side: T.DoubleSide }))
 
-export function washDress(parent: T.Object3D, t: { west: number, east: number, north: number, south: number }, floor: number, seed: number) {
+// The floor stands this far above the slab, as the modelled parts do, and the tiles run to 'tall'.
+const step = .05, tall = 1.4, high = 2.52, doorWide = .72, doorHigh = 2.05
+
+export function washDress(parent: T.Object3D, t: { west: number, east: number, north: number, south: number }, floor: number, seed: number, squat: boolean) {
   const g = new T.Group()
   const west = t.west + .05, east = t.east - .05, north = t.north + .05, south = t.south
-  const wide = east - west, deep = south - north, mid = (west + east) / 2, tall = 1.35
-  const lay = (w: number, h: number, at: [number, number, number], turn: number, flat = false) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), washTile(w, h, flat))
-    m.position.set(...at)
-    if (flat) m.rotation.x = -Math.PI / 2
-    else m.rotation.y = turn
+  const wide = east - west, deep = south - north, mid = (west + east) / 2, wet = floor + step
+  const finish = washFinishes({ west, east, north, south }, floor, seed)
+  const add = (geo: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
+    const m = new T.Mesh(geo, material)
+    m.position.set(x, y, z)
+    m.receiveShadow = true
     g.add(m)
+    return m
   }
-  lay(wide, tall, [mid, floor + tall / 2, south - .004], Math.PI)
-  lay(deep, tall, [west + .004, floor + tall / 2, north + deep / 2], Math.PI / 2)
-  lay(deep, tall, [east - .004, floor + tall / 2, north + deep / 2], -Math.PI / 2)
-  lay(wide, deep, [mid, floor + .006, north + deep / 2], 0, true)
-  // A rounded capping course finishes the tiles.
-  rod(g, [west, floor + tall, south - .012], [east, floor + tall, south - .012], .014, blue, 8)
-  for (const x of [west + .012, east - .012]) rod(g, [x, floor + tall, north], [x, floor + tall, south], .014, blue, 8)
+  // A panel from u0 to u1 along a wall of length 'long', taking its part of the whole wall's tiles.
+  const panel = (long: number, u0: number, u1: number, y0: number, y1: number, material: T.Material, turn: number, at: (u: number) => [number, number], whole?: [number, number]) => {
+    const geo = new T.PlaneGeometry(u1 - u0, y1 - y0), uv = geo.attributes.uv
+    if (whole) for (let i = 0; i < uv.count; i++) uv.setXY(i, (u0 + uv.getX(i) * (u1 - u0)) / long, (y0 - whole[0] + uv.getY(i) * (y1 - y0)) / whole[1])
+    const [x, z] = at((u0 + u1) / 2)
+    add(geo, material, x, (y0 + y1) / 2, z).rotation.y = turn
+  }
+  const e = .004
+  const walls: [number, number, (u: number) => [number, number]][] = [
+    [wide, Math.PI, u => [east - u, south - e]],
+    [deep, Math.PI / 2, u => [west + e, south - u]],
+    [deep, -Math.PI / 2, u => [east - e, north + u]],
+  ]
+  const dado = floor + tall, top = floor + high, band: [number, number] = [wet, dado - wet]
+  for (const [long, turn, at] of walls) {
+    panel(long, 0, long, wet, dado, finish.tile(long, dado - wet), turn, at, band)
+    panel(long, 0, long, dado, top, finish.paint, turn, at)
+  }
+  // The door wall: tiled either side of the frame and painted over its head.
+  const front = (u: number): [number, number] => [west + u, north + e], jamb = (wide - doorWide) / 2
+  for (const [u0, u1] of [[0, jamb], [wide - jamb, wide]]) {
+    panel(wide, u0, u1, wet, dado, finish.tile(wide, dado - wet), 0, front, band)
+    panel(wide, u0, u1, dado, floor + doorHigh, finish.paint, 0, front)
+  }
+  panel(wide, 0, wide, floor + doorHigh, top, finish.paint, 0, front)
+  // A rounded capping course finishes the tiles, chipped away at a few joints.
+  const cap = (a: [number, number], b: [number, number]) => rod(g, [a[0], dado, a[1]], [b[0], dado, b[1]], .012, blue, 8)
+  cap([west, south - .01], [east, south - .01])
+  cap([west + .01, north], [west + .01, south])
+  cap([east - .01, north], [east - .01, south])
+  // The floor, left open under a squat pan so the tiles do not roof its bowl.
+  const tiles = finish.floor(wide, deep)
+  const slab = (x0: number, x1: number, z0: number, z1: number) => {
+    const geo = new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), at = geo.attributes.position, uv = geo.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getX(i) + (x0 + x1) / 2 - west) / wide, (south - at.getZ(i) - (z0 + z1) / 2) / deep)
+    add(geo, tiles, (x0 + x1) / 2, wet, (z0 + z1) / 2)
+  }
+  if (squat) {
+    const near = south - .71, far = south - .14
+    slab(west, east, north, near)
+    slab(west, east, far, south)
+    slab(west, mid - .14, near, far)
+    slab(mid + .14, east, near, far)
+  } else slab(west, east, north, south)
+  // The step up through the doorway and its worn cement nosing.
+  box(g, [mid, floor + step / 2 - .001, t.north + .025], [doorWide - .04, step, .05], cement)
+  rod(g, [mid - doorWide / 2 + .02, wet - .006, t.north], [mid + doorWide / 2 - .02, wet - .006, t.north], .008, cement, 8)
+  // A cement fillet, black with what the mop leaves, where the floor meets each wall.
+  for (const [a, b] of [[[west, south], [east, south]], [[west, north], [west, south]], [[east, north], [east, south]]])
+    rod(g, [a[0], wet - .004, a[1]], [b[0], wet - .004, b[1]], .016, cement, 8)
   // The trap.
-  rod(g, [mid + .2, floor + .006, north + .42], [mid + .2, floor + .012, north + .42], .058, brass, 20)
-  for (let k = -2; k <= 2; k++) box(g, [mid + .2 + k * .017, floor + .013, north + .42], [.007, .002, .085 - Math.abs(k) * .015], dark)
-  // Shelf with soap, an enamel mug and its brush.
-  const sy = floor + tall + .14, sx = west + .28
-  box(g, [sx, sy, south - .065], [.36, .024, .12], wood)
-  for (const s of [-1, 1]) box(g, [sx + s * .15, sy - .045, south - .02], [.02, .08, .03], wood)
-  box(g, [sx - .09, sy + .028, south - .07], [.085, .03, .055], soap)
-  rod(g, [sx + .08, sy + .012, south - .07], [sx + .08, sy + .11, south - .07], .038, enamel, 16)
-  rod(g, [sx + .08, sy + .11, south - .07], [sx + .08, sy + .116, south - .07], .041, blue, 16)
-  rod(g, [sx + .07, sy + .03, south - .07], [sx + .12, sy + .2, south - .06], .006, seed % 2 ? '#b8443a' : '#3f7a5c', 6)
-  // A thin towel over a rail on the west wall.
-  const rz = north + deep * .5, ry = floor + 1.62, rx = west + .072
-  rod(g, [rx, ry, rz - .2], [rx, ry, rz + .2], .009, brass, 8)
-  for (const s of [-1, 1]) rod(g, [west, ry, rz + s * .2], [rx, ry, rz + s * .2], .008, brass, 6)
-  for (const [off, long] of [[.014, .52], [-.014, .4]]) {
-    const towel = new T.PlaneGeometry(.3, long, 10, 8), p = towel.attributes.position
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 38 + seed) * .011 * (.4 - p.getY(i) / long))
-    towel.computeVertexNormals()
-    const m = new T.Mesh(towel, cloth)
-    m.position.set(rx + off, ry - long / 2, rz)
-    m.rotation.y = Math.PI / 2
-    g.add(m)
+  const tx = mid + .2, tz = north + .3
+  rod(g, [tx, wet, tz], [tx, wet + .006, tz], .056, brass, 20)
+  for (let k = -2; k <= 2; k++) box(g, [tx + k * .016, wet + .007, tz], [.007, .002, .08 - Math.abs(k) * .014], dark)
+  // Shelf on two brackets in the back corner of the west wall, clear of the cistern: soap, an enamel mug and brush.
+  const sy = floor + tall + .14, sz = south - .22
+  box(g, [west + .062, sy, sz], [.12, .02, .32], wood)
+  for (const s of [-1, 1]) {
+    box(g, [west + .012, sy - .06, sz + s * .12], [.016, .1, .022], wood)
+    rod(g, [west + .016, sy - .095, sz + s * .12], [west + .09, sy - .012, sz + s * .12], .007, wood, 6)
   }
-  // A bare bulb on its flex, and the yellow patch it throws on the wall behind.
-  const bx = mid - .16, bz = south - .17, by = floor + 2.02
-  wire(g, [[bx, floor + 2.5, bz], [bx + .012, by + .24, bz], [bx, by + .06, bz]], .005, '#22180f')
-  rod(g, [bx, by + .03, bz], [bx, by + .075, bz], .024, '#3a2c1c', 10)
-  const bulb = new T.Mesh(new T.SphereGeometry(.036, 12, 10), glow('#ffdc9a', 1.6))
-  bulb.position.set(bx, by, bz)
-  g.add(bulb)
+  box(g, [west + .065, sy + .025, sz - .08], [.055, .03, .085], soap)
+  rod(g, [west + .068, sy + .01, sz + .07], [west + .068, sy + .108, sz + .07], .036, enamel, 16)
+  rod(g, [west + .068, sy + .104, sz + .07], [west + .068, sy + .112, sz + .07], .038, blue, 16)
+  rod(g, [west + .06, sy + .03, sz + .07], [west + .03, sy + .2, sz + .1], .006, seed % 2 ? '#9c3a30' : '#3f6a52', 6)
+  // A thin towel folded over a rail on the west wall: a long fall in front, a short one behind.
+  const rz = north + deep * .5, ry = floor + 1.66, rx = west + .06
+  rod(g, [rx, ry, rz - .2], [rx, ry, rz + .2], .008, brass, 8)
+  for (const s of [-1, 1]) {
+    rod(g, [west, ry, rz + s * .2], [rx, ry, rz + s * .2], .007, brass, 6)
+    rod(g, [west + e, ry, rz + s * .2], [west + .012, ry, rz + s * .2], .018, brass, 10)
+  }
+  for (const [off, long] of [[.013, .5], [-.013, .34]]) {
+    const towel = new T.PlaneGeometry(.27, long, 14, 12), p = towel.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const down = .5 - p.getY(i) / long, u = p.getX(i)
+      p.setXYZ(i, u * (1 - .16 * down), p.getY(i) - Math.sin(u * 17 + seed) * .012 * down, Math.sin(u * 42 + seed) * .011 * down)
+    }
+    towel.computeVertexNormals()
+    add(towel, cloths[seed % cloths.length], rx + off, ry - long / 2, rz).rotation.y = Math.PI / 2
+  }
+  const fold = new T.CylinderGeometry(.014, .014, .27, 10, 1, true, 0, Math.PI)
+  add(fold.rotateZ(Math.PI / 2).rotateY(Math.PI / 2), cloths[seed % cloths.length], rx, ry, rz)
+  // A bare bulb on its flex from a china rose, and the warm patch it throws down the back wall.
+  const bz = (north + south) / 2, by = floor + 2.2
+  rod(g, [mid, top - .022, bz], [mid, top - .006, bz], .036, china, 16)
+  wire(g, [[mid, top - .02, bz], [mid + .01, by + .18, bz], [mid, by + .07, bz]], .004, '#22180f')
+  rod(g, [mid, by + .032, bz], [mid, by + .08, bz], .021, '#2c2118', 12)
+  add(new T.SphereGeometry(.033, 14, 12), glow('#ffdc9a', 1.6), mid, by, bz)
   pool ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: canvasMap(128, 128, c => {
     const f = c.createRadialGradient(64, 64, 3, 64, 64, 63)
-    f.addColorStop(0, 'rgba(150,108,54,.75)'); f.addColorStop(.35, 'rgba(96,68,34,.35)'); f.addColorStop(1, 'rgba(0,0,0,0)')
+    f.addColorStop(0, 'rgba(120,88,46,.45)'); f.addColorStop(.4, 'rgba(72,52,28,.2)'); f.addColorStop(1, 'rgba(0,0,0,0)')
     c.fillStyle = f; c.fillRect(0, 0, 128, 128)
   }) })
-  const spill = new T.Mesh(new T.PlaneGeometry(wide, 1.3), pool)
-  spill.position.set(mid, by - .05, south - .008)
-  spill.rotation.y = Math.PI
-  g.add(spill)
+  add(new T.PlaneGeometry(wide, 1.3), pool, mid, by - .35, south - .008).rotation.y = Math.PI
   // Lit live: these stand outside the baked floors.
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
