@@ -29,6 +29,7 @@ import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { benchLamp, lampPool } from '../../../../components/household/bench-lamp'
 import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
@@ -62,7 +63,10 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   }
   const set = (): T.Group => {
     const styles: [RadioStyle, string][] = [['portable', '#2f2f2c'], ['cassette', '#8d8d88'], ['valve', '#5f3a1f'], ['portable', '#9c2f22'], ['cassette', '#33322f'], ['portable', '#cfc6ac']]
-    return radio(...styles[Math.floor(r() * styles.length)])
+    const [style, color] = styles[Math.floor(r() * styles.length)]
+    const piece = radio(style, color), [wide, deep] = { portable: [.32, .13], cassette: [.47, .17], valve: [.43, .25] }[style]
+    piece.add(contactShadow(wide, deep, .0012))
+    return piece
   }
   said('shop-repair-stall')
   // Workbench under the clocks.
