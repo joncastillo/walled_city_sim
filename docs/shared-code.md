@@ -66,6 +66,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | --- | --- |
 | Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
 | Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| Stand a tiled gas stove bench with a steamer or stock pot | [stove-bench](../components/household/stove-bench/index.ts) |
 | Stand a round turned hardwood stool | [work-stool](../components/household/work-stool/index.ts) |
 | Stand a terrazzo washing sink with its tap, waste and cloth | [trough-sink](../components/household/trough-sink/index.ts) |
 | Stand a gooseneck work lamp with a switchable bulb on a bench | [bench-lamp](../components/household/bench-lamp/index.ts) |
