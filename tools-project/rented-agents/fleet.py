@@ -29,16 +29,22 @@ WORDS = ['Alpaca', 'Walrus', 'Pickle', 'Biscuit', 'Waffle', 'Otter', 'Pebble', '
 NAMES = HELPERS.with_name('names.json')
 
 def nickname(i, model):
-    """The name a machine shows to visitors, such as "Vast Sonnet Bulgaria". The first machine of a place and model has
-    the plain name. Each later one gets a random word after it. A machine keeps its name for as long as it lives."""
+    """The name a machine shows to visitors. A machine alone in its place and model has the plain name, such as
+    "Vast Sonnet Bulgaria". Where a place has two or more, each has a random word after it: "Vast Sonnet Poland Alpaca"
+    and "Vast Sonnet Poland Neon". A name with a word is kept for as long as the machine lives."""
     import random
     names = json.loads(NAMES.read_text()) if NAMES.exists() else {}
+    before = dict(names)
     key = '%s:%s' % (i['id'], model.lower())
-    if key not in names:
-        base = 'Vast %s %s' % (model.title(), str(i.get('geolocation') or i['id']).split(',')[0])
-        free = [base] + [base + ' ' + word for word in random.sample(WORDS, len(WORDS))]
-        names[key] = next(name for name in free if name not in names.values())
-        NAMES.write_text(json.dumps(names, indent=1))
+    base = 'Vast %s %s' % (model.title(), str(i.get('geolocation') or i['id']).split(',')[0])
+    def worded():
+        return next(name for name in (base + ' ' + word for word in random.sample(WORDS, len(WORDS))) if name not in names.values())
+    shared = [k for k, name in names.items() if k != key and (name == base or name.startswith(base + ' '))]
+    if key not in names: names[key] = worded() if shared else base
+    # A second machine has joined this place: the one that had the plain name takes a word too.
+    for k in shared + [key]:
+        if shared and names[k] == base: names[k] = worded()
+    if names != before: NAMES.write_text(json.dumps(names, indent=1))
     return names[key]
 
 def machines():
