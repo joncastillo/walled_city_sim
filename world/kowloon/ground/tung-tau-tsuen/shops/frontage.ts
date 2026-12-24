@@ -154,7 +154,7 @@ export function frontage(g: T.Group) {
   roadPieces(g, cells)
   // Leave the passage open to the sky between the shop rows.
   for (const side of [-1, 1]) {
-    about(g, 'road-walled-city-block', () => { box(g, [side * (road.east + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement) })
+    about(g, 'road-walled-city-block', () => { box(g, [side * (road.frontEast + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement) })
     about(g, 'road-shop-floor', () => { box(g, [side * 11, -.09, 2.3], [20, .16, 4.6], cement) })
   }
 }

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import fragmentShader from './lens.frag?raw'
 import occlusionShader from './occlusion.frag?raw'
+import { shadersReady } from './shaders-ready'
 
 const vertexShader = `varying vec2 screen;
 void main(){
@@ -56,12 +57,7 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     renderer.setRenderTarget(null)
     quad.render(renderer)
   }
-  // Shaders depend on the target, so compile against the one the scene is drawn into.
-  const warm = (scene: T.Scene) => {
-    renderer.setRenderTarget(target)
-    const ready = renderer.compileAsync(scene, camera)
-    renderer.setRenderTarget(null)
-    return ready
-  }
+  // Shaders depend on the target, so they are built for the one the scene is drawn into.
+  const warm = (scene: T.Scene, told?: (ready: number, of: number) => void) => shadersReady(renderer, scene, camera, target, told)
   return { draw, warm }
 }
