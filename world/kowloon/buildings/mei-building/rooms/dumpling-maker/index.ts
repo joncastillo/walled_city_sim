@@ -33,7 +33,8 @@ export const dumplingMaker: Fitting = {
     ['stool', 5.65, 3.65, 'n', 0.3, 0.3],
     ['tubstack', 5.4, 4.8, 's', 0.95, 0.5],
     ['sacks', 1.4, 4.75, 's', 0.75, 0.45],
-    ['sink', 6.45, 3.2, 'e', 0.36, 0.36],
+    // Back against the east wall, its tap under the sill.
+    ['sink', 6.45, 3.2, 'e', 0.46, 0.7, 0, 'washsink'],
     ['tubshelf', 5.75, 5.08, 's', 0, 0],
     ['wallclock', 4.65, 0, 'n', 0, 0],
     ['tools', 4.1, 0, 'n', 0, 0],

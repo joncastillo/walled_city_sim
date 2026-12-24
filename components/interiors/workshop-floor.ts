@@ -14,7 +14,7 @@ const floury: Record<string, [number, number]> = {
 
 type Spot = { x: number, z: number, w: number, d: number }
 const spots = (pieces: T.Object3D[], kinds: (kind: string) => boolean) => pieces.flatMap(p => {
-  const kind = p.userData.furnishing as string
+  const kind = String(p.userData.furnishing ?? '')
   if (!kinds(kind)) return []
   const b = new T.Box3().setFromObject(p)
   return [{ kind, x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2, w: (b.max.x - b.min.x) / 2, d: (b.max.z - b.min.z) / 2 }]
@@ -46,7 +46,7 @@ export function workshopFloor(floor: number, pieces: T.Object3D[]) {
     const [reach, thick] = floury[s.kind]
     return `flour = max(flour, ${n(thick)} * (1. - smoothstep(.05, ${n(reach)}, ${out(s)} + (broken - .5) * .8)));`
   }).join('\n')
-  const near = (kind: string, name: string, reach: number) => spots(pieces, k => k === kind)
+  const near = (kind: string, name: string, reach: number) => spots(pieces, k => k.endsWith(kind))
     .map(s => `${name} = max(${name}, 1. - smoothstep(.08, ${n(reach)}, ${out(s)} + (broken - .5) * .7));`).join('\n')
   return `
   float level = wearAt.y - ${n(floor)};
