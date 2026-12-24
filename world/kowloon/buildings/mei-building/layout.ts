@@ -75,6 +75,9 @@ export const shutHomes = ['Neighbour\'s flat', 'Old resident\'s room', 'Flat wit
 
 const acupuncturist = 'Acupuncturist\'s home'
 
+// The bench, drum and paper burner of the 8/F altar room, drawn by altar-room-finish.ts, in room coordinates.
+const altarBlocks: Placed['blocks'] = [[0, .3, .93, 1.95], [2.98, 3.35, 2.55, 2.95], [2.98, 3.35, 3.08, 3.45]]
+
 export function floorPlan(floor: number): Placed[] {
   const use = uses[floor - 1], whole = typeof use === 'string'
   const [front, side] = whole ? [use, use] : use
@@ -101,7 +104,9 @@ export function floorPlan(floor: number): Placed[] {
     const backRoom: Room = { ...sideHome, door: { side: 'east', from: .13, to: .98 },
       windows: [{ side: 'south', from: .38, to: 1.54, sill: 1.78, head: 2.15 }] }
     return [
-      { room: passage, x: inner.east - passage.width, z: top, wall: 'none', name: landing.name },
+      // The shoe rack, the water drum and the carton by the stair door stand along the stair wall (tenth-landing.ts).
+      { room: passage, x: inner.east - passage.width, z: top, wall: 'none', name: landing.name,
+        blocks: [[0, .9, 0, .21], [1.35, 1.66, 0, .32], [1.91, 2.21, 0, .23]] },
       { room: frontRoom, x: inner.east - frontRoom.width, z: top + passage.depth + .1, wall: 'door', name: front, shut: shutHomes.includes(front) },
       { room: backRoom, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side) },
       { ...corner, blocks: cornerGoods(floor) },
@@ -109,7 +114,7 @@ export function floorPlan(floor: number): Placed[] {
   }
   return [
     { room: landing, x: inner.east - landing.width, z: top, wall: 'none', name: landing.name },
-    { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front, shut: shutHomes.includes(front) },
+    { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front, shut: shutHomes.includes(front), blocks: front === 'Altar room' ? altarBlocks : undefined },
     { room: sideHome, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side), blocks: side === acupuncturist ? homeBlocks : undefined },
     side === acupuncturist ? { ...corner, blocks: cornerBlocks } : { ...corner, blocks: cornerGoods(floor) },
   ]
