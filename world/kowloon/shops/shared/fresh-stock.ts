@@ -12,7 +12,7 @@ import { sackStencils } from './counter-goods'
 //rice-sacks>
 import { onionString } from './onion-string'
 //onions>
-import { lycheeStalks } from './lychee-bunches'
+import { lycheeStalks, lycheeSkins } from './lychee-bunches'
 //lychees>
 import { sections } from './said'
 import { mirroredMap, paintedMap } from '../../../../materials/painted'
@@ -97,8 +97,10 @@ export function freshStock(g:T.Group,wood:T.Material){
         // A separate draw sequence, so dressing one tray does not reshuffle the next.
         if(kind==='onion') for(const piece of g.children.slice(from)) repaintPiece(piece,'onionskin')
         if(kind==='potato') for(const piece of g.children.slice(from)) skinPiece(piece,'potatoskin')
+        const fruit=g.children.length-from
         fruitDress(g,kind,[x,y+.018,z],g.children.slice(from),random(tier*2+i+811))
         //<lychees
+        if(kind==='lychee') lycheeSkins(g.children.slice(from, from+fruit))
         if(kind==='lychee') lycheeStalks(g,x,y+.018,z)
         //lychees>
         //<onions
