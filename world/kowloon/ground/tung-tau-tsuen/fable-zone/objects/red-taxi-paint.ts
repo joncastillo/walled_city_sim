@@ -26,7 +26,7 @@ export function coachwork() {
       b.flecks('rgba(80,70,56,.1)', 1800, 0, 0, 1024, 192, 2, 2)
       b.flecks('rgba(255,244,230,.07)', 1500, 0, 192, 1024, 320, 3, 2)
       // Rain runs from the waist moulding and the door handles.
-      b.streaks('60,30,22', 110, 0, Y(.93), 1024, 50, .1)
+      b.streaks('60,30,22', 110, 0, Y(.93), 1024, 50, .05)
       b.streaks('70,62,50', 120, 0, Y(1.36), 1024, 40, .2)
       // Road film: heaviest along the sills and behind each wheel, and scrapes at the four corners where taxis touch.
       const film = c.createLinearGradient(0, Y(.72), 0, Y(.22))
@@ -39,6 +39,28 @@ export function coachwork() {
       for (let i = 0; i < 30; i++) b.fill('rgba(236,214,196,' + (.06 + b.r() * .12) + ')', b.r() * 1024, Y(.35 + b.r() * .5), 14 + b.r() * 80, 1)
       b.flecks('rgba(92,42,20,.6)', 90, 0, Y(.3), 1024, 8, 3, 2)
     }) })
+}
+
+// The taxi's own glass. From the pavement a car's windows read dark, because the cabin is far dimmer than the street:
+// the glass is tinted enough to put the seats and the driver in shade, clearer in a band through the middle, with
+// the sky's glare along the top, wiper-swept dust and a dirty foot.
+export function carGlass() {
+  const map = canvasMap(256, 256, c => {
+    const b = brush(c, 2713)
+    c.clearRect(0, 0, 256, 256)
+    const tint = c.createLinearGradient(0, 0, 0, 256)
+    tint.addColorStop(0, 'rgba(168,186,190,.62)'); tint.addColorStop(.22, 'rgba(70,84,84,.5)'); tint.addColorStop(.7, 'rgba(48,58,56,.46)'); tint.addColorStop(1, 'rgba(96,90,72,.66)')
+    c.fillStyle = tint; c.fillRect(0, 0, 256, 256)
+    // Fine dust only: the picture is stretched over a whole pane, so anything coarse would read as blobs.
+    c.fillStyle = 'rgba(190,184,164,.16)'
+    for (let i = 0; i < 1500; i++) c.fillRect(b.r() * 256, b.r() * 256, 1, 1)
+    c.fillStyle = 'rgba(150,138,110,.22)'
+    for (let i = 0; i < 700; i++) c.fillRect(b.r() * 256, 256 - b.r() ** 2 * 60, 1, 1)
+  })
+  const m = new T.MeshPhysicalMaterial({ map, transparent: true, depthWrite: false, roughness: .05, metalness: .2, clearcoat: 1, clearcoatRoughness: .04,
+    envMap: streetReflection(), envMapIntensity: 1.9, side: T.DoubleSide })
+  m.userData.order = 2
+  return m
 }
 
 export const cells = {
@@ -93,5 +115,6 @@ export function lettering() {
     for (let x = 0; x < 256; x += 4) for (let y = 452; y < 512; y += 4) b.fill((x + y) % 8 ? 'rgba(255,255,255,.35)' : 'rgba(150,146,130,.3)', x, y, 2, 2)
     for (let x = 4; x < 256; x += 12) { c.fillStyle = 'rgba(120,116,100,.5)'; c.beginPath(); c.arc(x, 506, 4, 0, 7); c.fill() }
   })
-  return new T.MeshStandardMaterial({ map, alphaTest: .45, roughness: .55 })
+  // Vertex colours let the parts inside the cabin be dimmed; outside parts are white and unchanged.
+  return new T.MeshStandardMaterial({ map, alphaTest: .45, roughness: .55, vertexColors: true })
 }
