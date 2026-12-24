@@ -28,6 +28,47 @@ function enamel(color: string, roughness = .5) {
   return m
 }
 const turned = (points: [number, number][], segments = 24) => new T.LatheGeometry(points.map(([r, y]) => new T.Vector2(r, y)), segments)
+type Rand = () => number
+// A flake knocked out of paint: a ragged patch showing what lies under, with a pale lifted edge below it.
+function flake(c: CanvasRenderingContext2D, r: Rand, x: number, y: number, size: number, under: string) {
+  const points = Array.from({ length: 11 }, (_, i) => {
+    const a = i / 11 * Math.PI * 2, d = size * (.35 + r() * .9)
+    return [x + Math.cos(a) * d, y + Math.sin(a) * d * .7]
+  })
+  for (const [shift, ink] of [[1.6, 'rgba(255,248,225,.45)'], [0, under]] as const) {
+    c.fillStyle = ink; c.beginPath()
+    points.forEach(([px, py], i) => i ? c.lineTo(px, py + shift) : c.moveTo(px, py + shift))
+    c.fill()
+  }
+}
+// Rain runs falling from y, fading out.
+function runs(c: CanvasRenderingContext2D, r: Rand, w: number, y: number, n: number, long: number, rgb: string) {
+  for (let i = 0; i < n; i++) {
+    const x = r() * w, end = y + long * (.2 + r())
+    const fade = c.createLinearGradient(0, y, 0, end)
+    fade.addColorStop(0, 'rgba(' + rgb + ',' + (.15 + r() * .35) + ')'); fade.addColorStop(1, 'rgba(' + rgb + ',0)')
+    c.fillStyle = fade; c.fillRect(x, y, 1 + r() * 4, end - y)
+  }
+}
+// The dirt that gathers where a thing meets the pavement, and the shade under it.
+let footStain: T.MeshBasicMaterial | undefined
+function grounded(g: T.Group, wide: number, deep: number) {
+  footStain ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: drawn(128, 128, c => {
+    const r = random(19), fade = c.createRadialGradient(64, 64, 14, 64, 64, 62)
+    fade.addColorStop(0, 'rgba(14,11,7,.82)'); fade.addColorStop(.5, 'rgba(18,14,9,.4)'); fade.addColorStop(1, 'rgba(18,14,9,0)')
+    c.fillStyle = fade; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 260; i++) {
+      const a = r() * 6.3, d = 20 + r() * 40
+      c.fillStyle = r() < .8 ? 'rgba(30,22,12,' + (.2 + r() * .4) + ')' : 'rgba(170,158,130,.5)'
+      c.fillRect(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1 + r() * 2, 1 + r())
+    }
+  }) })
+  const stain = new T.Mesh(new T.PlaneGeometry(wide, deep), footStain)
+  stain.rotation.x = -Math.PI / 2
+  stain.position.y = .0025
+  g.add(stain)
+}
+
 // A ring of hexagonal bolt heads standing on a flange.
 function bolts(k: ReturnType<typeof kit>, m: T.Material, y: number, radius: number, n: number) {
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; k.add(new T.CylinderGeometry(.012, .012, .018, 6), m, Math.cos(a) * radius, y, Math.sin(a) * radius) }
@@ -73,24 +114,59 @@ export function signal(lit: 0 | 1 | 2) {
   return g
 }
 
-// The short post at the corner of the pavement: white above, yellow below.
-// A square column with rounded corners, standing on the ground: the plan is side by deep, the height is given.
-function column(side: number, deep: number, round: number, height: number) {
-  const s = new T.Shape(), x = side / 2, z = deep / 2
-  s.moveTo(-x + round, -z); s.lineTo(x - round, -z); s.quadraticCurveTo(x, -z, x, -z + round); s.lineTo(x, z - round); s.quadraticCurveTo(x, z, x - round, z)
-  s.lineTo(-x + round, z); s.quadraticCurveTo(-x, z, -x, z - round); s.lineTo(-x, -z + round); s.quadraticCurveTo(-x, -z, -x + round, -z)
-  return new T.ExtrudeGeometry(s, { depth: height, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2)
+// The painted kerb post's skin: once round it left to right, foot to cap. The middle of the sheet faces the road.
+let postSkin: T.MeshStandardMaterial | undefined
+function kerbPaint() {
+  if (postSkin) return postSkin
+  const map = drawn(512, 1024, c => {
+    const r = random(207), tall = 1.12, at = (y: number) => 1024 * (1 - y / tall)
+    c.fillStyle = '#d6d1c0'; c.fillRect(0, 0, 512, 1024)
+    c.fillStyle = '#d29d1c'; c.fillRect(0, at(.6), 512, 1024 - at(.6))
+    // Brush strokes and the sag of the last coat.
+    for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? 'rgba(255,250,230,.08)' : 'rgba(60,44,20,.08)'; c.fillRect(r() * 512, r() * 1024, 1 + r() * 2, 4 + r() * 22) }
+    for (let x = 0; x < 512; x += 7) { c.fillStyle = '#d6d1c0'; c.fillRect(x, at(.6) - 1, 7, 2 + r() * r() * 16) }
+    runs(c, r, 512, at(.96), 60, 260, '96,74,44')
+    runs(c, r, 512, at(.6), 34, 180, '74,52,24')
+    // Black rubber and bare streaks where bumpers have caught the road face.
+    for (let i = 0; i < 34; i++) {
+      const x = 256 + (r() - .5) * 190, y = at(.34 + r() * r() * .26)
+      c.strokeStyle = i % 4 ? 'rgba(24,20,16,' + (.25 + r() * .45) + ')' : 'rgba(150,146,134,.75)'; c.lineWidth = 1 + r() * r() * 9
+      c.beginPath(); c.moveTo(x - 20 - r() * 60, y + r() * 8); c.quadraticCurveTo(x, y - r() * 8, x + 20 + r() * 60, y + r() * 14 - 4); c.stroke()
+    }
+    // Chips: most round the foot, the collar and the bumper height. Grey concrete shows, older yellow in places.
+    for (let i = 0; i < 110; i++) {
+      const zone = i % 5, y = zone < 2 ? .07 + r() * r() * .22 : zone === 2 ? .945 + r() * .07 : zone === 3 ? .36 + r() * .24 : .1 + r() * .95
+      flake(c, r, zone === 3 ? 256 + (r() - .5) * 220 : r() * 512, at(y), 2 + r() * r() * 14, i % 7 ? (i % 3 ? '#77736a' : '#5f5a50') : '#a8801c')
+    }
+    // Road splash climbing from the foot.
+    const splash = c.createLinearGradient(0, 1024, 0, at(.34))
+    splash.addColorStop(0, 'rgba(44,35,22,.82)'); splash.addColorStop(1, 'rgba(44,35,22,0)')
+    c.fillStyle = splash; c.fillRect(0, at(.34), 512, 1024 - at(.34))
+    for (let i = 0; i < 1500; i++) { c.fillStyle = 'rgba(40,31,18,' + (.2 + r() * .45) + ')'; c.fillRect(r() * 512, at(.05 + r() * r() * .42), 1 + r() * r() * 5, 1 + r() * r() * 5) }
+  })
+  return postSkin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .5, roughness: .55 })
 }
 
-// The fat kerb marker of P03: a square concrete post a third of a metre wide, yellow below and white above, scuffed
-// where bumpers have caught it.
+// The fat kerb marker of P03: a painted cast post a quarter of a metre thick, yellow below and white above, with a
+// moulded collar and domed cap, scuffed where bumpers have caught it. The section is judged from a small photograph.
 export function kerbPost() {
-  const g = new T.Group(), k = kit(g), yellow = enamel('#d9a520'), white = enamel('#ddd9cb')
-  k.add(turned([[0, 0], [.17, 0], [.155, .035], [.128, .06]]), tone('#57534a', 1, 3), 0, 0, 0)
-  k.add(turned([[.128, .06], [.122, .09], [.118, .6]]), yellow, 0, 0, 0)
-  k.add(turned([[.118, .6], [.116, .95], [.128, .96], [.128, 1.0], [.112, 1.015], [.1, 1.065], [.065, 1.105], [0, 1.12]]), white, 0, 0, 0)
-  // Road splash and boot marks round the foot.
-  k.add(new T.CylinderGeometry(.1235, .126, .14, 24, 1, true), new T.MeshStandardMaterial({ color: '#2c261c', transparent: true, opacity: .45, roughness: 1 }), 0, .13, 0)
+  const g = new T.Group(), k = kit(g)
+  k.add(turned([[0, 0], [.17, 0], [.166, .022], [.152, .036], [.134, .05], [.122, .062]], 32), tone('#57534a', 1, 3), 0, 0, 0)
+  const profile: [number, number][] = [[.124, .055], [.121, .09]]
+  for (let y = .14; y < .95; y += .06) profile.push([.1195 - y * .0035, y])
+  profile.push([.116, .95], [.128, .958], [.131, .975], [.128, .998], [.112, 1.012], [.104, 1.04], [.09, 1.075], [.065, 1.104], [.034, 1.117], [0, 1.121])
+  const shaft = turned(profile, 48), p = shaft.attributes.position, uv = shaft.attributes.uv
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    // The collar is broken away at one road-side corner, and the casting is not quite true.
+    const a = Math.atan2(x, z), bite = y > .94 && y < 1.03 ? Math.max(0, 1 - Math.abs(a - 2.5) / .32) * .17 : 0
+    const k = 1 - bite + .008 * Math.sin(a * 5 + y * 17) * Math.sin(y * 41)
+    p.setXYZ(i, x * k, y, z * k)
+    uv.setY(i, y / 1.12)
+  }
+  shaft.computeVertexNormals()
+  k.add(shaft, kerbPaint(), 0, 0, 0)
+  grounded(g, .66, .6)
   return g
 }
 
