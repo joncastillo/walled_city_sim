@@ -6,13 +6,14 @@
 -- nick is the name others see. It is not the username, and the person changes it in their settings.
 -- avatar is the picture others see: face:SEED for a chosen cartoon, a stored file name for the person's own picture,
 -- or empty for the cartoon made from their record. avatar_new is an uploaded picture that waits for the owner.
+-- colour is the colour chosen for their speech bubbles, such as #63c7d9, or empty for the colour of their cartoon.
 -- mode says how the helper takes tasks: auto, or manual for only the tasks picked on the page. paused stops it.
 -- seen is when the helper last asked for a task or reported a step.
 CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
   token_hash TEXT NOT NULL UNIQUE, weekly_cap INTEGER NOT NULL DEFAULT 0, tools TEXT NOT NULL DEFAULT '',
   blocked INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}',
   weekly_usd REAL NOT NULL DEFAULT 0, hardware TEXT, agents INTEGER NOT NULL DEFAULT 0, user_id INTEGER,
-  nick TEXT, avatar TEXT NOT NULL DEFAULT '', avatar_new TEXT,
+  nick TEXT, avatar TEXT NOT NULL DEFAULT '', avatar_new TEXT, colour TEXT,
   mode TEXT NOT NULL DEFAULT 'auto', paused INTEGER NOT NULL DEFAULT 0, seen TEXT,
   -- session names the helper's current run and session_at is when that run began, for the timer on the page.
   session TEXT, session_at TEXT);
@@ -30,6 +31,8 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
   note TEXT, tries INTEGER NOT NULL DEFAULT 0, wanted TEXT, wanted_at TEXT, fixes TEXT,
   -- kind groups the tasks on the page and sets the order they are handed out: rendering, characters, narration, reports, reviews, map, other.
   kind TEXT NOT NULL DEFAULT 'other',
+  -- source says where a task came from: board:KEY for an object of the project's work board, or empty.
+  source TEXT,
   -- reviews is the contribution this task asks another contributor's helper to read.
   reviews TEXT);
 CREATE INDEX IF NOT EXISTS tasks_note ON tasks(note) WHERE note IS NOT NULL;
