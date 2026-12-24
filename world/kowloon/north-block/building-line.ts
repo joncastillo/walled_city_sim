@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../engine/objects'
 import { tag } from '../../../engine/tag'
-import { canvasMap } from '../../../materials/canvas-map'
+import { enamelNumber } from '../../../components/signs/unit-number'
 import { wallFinish } from '../../../materials/wall-finish'
 import { infill } from './infill'
 import { lots } from './lots'
@@ -25,21 +25,6 @@ function fronts() {
       return [{ a, b, n, L, shop }]
     })
   }).sort((p, q) => p.a[0] + p.b[0] - q.a[0] - q.b[0])
-}
-
-function numberPlate(n: number) {
-  return new T.MeshStandardMaterial({ roughness: .35, metalness: .25, map: canvasMap(128, 96, c => {
-    const r = random(n * 31)
-    c.fillStyle = '#1f3f6e'; c.fillRect(0, 0, 128, 96)
-    c.strokeStyle = '#e8e4d4'; c.lineWidth = 5; c.strokeRect(7, 7, 114, 82)
-    c.fillStyle = '#efebdc'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 56px Arial'
-    c.fillText(String(n), 64, 51)
-    for (let i = 0; i < 90; i++) {
-      c.fillStyle = i % 5 ? 'rgba(46,36,20,.3)' : 'rgba(120,58,24,.8)'
-      const edge = i % 5 ? r() * 96 : (r() < .5 ? r() * 9 : 87 + r() * 9)
-      c.fillRect(r() * 128, edge, 1 + r() * 4, 1 + r() * 3)
-    }
-  }) })
 }
 
 export function buildingLine(low: boolean) {
@@ -72,7 +57,7 @@ export function buildingLine(low: boolean) {
     box(part, [at, ground + .2, -.07], [.22, .4, .14], plinth[(i + 1) % 2])
     box(part, [at, ground + 2.93, -.07], [.24, .09, .15], tone)
     if (!low) for (let k = 0; k < 3; k++) box(part, [at + (r() - .5) * .06, ground + .7 + r() * 1.7, -.102], [.04 + r() * .07, .03 + r() * .09, .006], plinth[0])
-    const plate = new T.Mesh(new T.PlaneGeometry(.17, .128), numberPlate(2 + i * 2))
+    const plate = new T.Mesh(new T.PlaneGeometry(.17, .128), enamelNumber(2 + i * 2))
     plate.position.set(at, 2.05, -.104)
     plate.rotation.y = Math.PI
     part.add(plate)

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { random, type Parts } from './lot-3-kit'
 import { atlas, cloth, grain, iron, lamp, plastic, px, runs, wood } from './lot-3-finishes'
 import { blob, cells, details, dim, drip, shopShell } from './lot-3-fittings'
-import { basins, broom, buckets, carton, drum, duster, flask, hose, kettle, ladder, stools, stove } from './lot-3-goods'
+import { basins, broom, buckets, carton, drum, duster, FAR, flask, hose, kettle, ladder, NEAR, stools, stove } from './lot-3-goods'
 
 // The ground floor of lot 3: a hardware and household goods shop open to the pavement. The shop, its name (Hop Hing
 // Hardware) and its stock are invented; the brief only asks for brooms, buckets and coils of hose hung out.
@@ -120,11 +120,11 @@ export function hardwareShop(p: Parts, wallTint: string) {
     for (let k = 0; k < 7; k++) {
       const z = .6 + k * .34 + r() * .05, x = shelfX + .2
       const pick = Math.floor(r() * 5)
-      if (pick === 0) kettle(p, [x, y, z], 1.2 + r(), .8)
+      if (pick === 0) kettle(p, [x, y, z], 1.2 + r(), .8, FAR)
       else if (pick === 1) flask(p, [x, y, z], ['#b8322a', '#2f6a8a', '#d9a92e', '#4a7a52'][k % 4])
       else if (pick === 2) p.place([x, y, z], Math.PI / 2, () => carton(p, sign, [0, .1, 0], [.26, .2, .2], cell.carton[k % 3]))
-      else if (pick === 3) for (let n = 0; n < 2; n++) p.turned(iron(), [[0, 0], [.055, 0], [.055, .12], [0, .12]], [x, y + n * .122, z], { tint: ['#d8d4c8', '#31508a', '#b8322a'][(k + n) % 3], sides: 10 })
-      else buckets(p, [x, y, z], ['#3f6a9a', '#b8322a', '#d8d4c8'][k % 3], 2, .6)
+      else if (pick === 3) for (let n = 0; n < 2; n++) p.turned(iron(), [[0, 0], [.055, 0], [.055, .12], [0, .12]], [x, y + n * .122, z], { tint: ['#d8d4c8', '#31508a', '#b8322a'][(k + n) % 3], sides: FAR })
+      else buckets(p, [x, y, z], ['#3f6a9a', '#b8322a', '#d8d4c8'][k % 3], 2, .6, FAR)
     }
   }
   for (const z of [.47, 1.7, 2.93]) p.span(wood(), [shelfX, FLOOR, z - .02], [shelfX + .04, 2.55, z + .02], { tint: dim('#8a6a44', .7) })
@@ -137,14 +137,14 @@ export function hardwareShop(p: Parts, wallTint: string) {
     for (const z of [.7, 1.7, 2.7]) p.rod(iron(), [R - .28, y - .022, z], [R - .014, y - .24, z], .006, { tint: '#3a3028', sides: 4 })
     for (let k = 0; k < 8; k++) {
       const z = .7 + k * .28 + r() * .04
-      if ((k + (y > 1.5 ? 1 : 0)) % 3) p.turned(iron(), [[0, 0], [.07, 0], [.07, .15], [0, .15]], [R - .16, y, z], { tint: ['#d8d4c8', '#31508a', '#b8322a', '#4a7a52'][Math.floor(r() * 4)], sides: 9 })
+      if ((k + (y > 1.5 ? 1 : 0)) % 3) p.turned(iron(), [[0, 0], [.07, 0], [.07, .15], [0, .15]], [R - .16, y, z], { tint: ['#d8d4c8', '#31508a', '#b8322a', '#4a7a52'][Math.floor(r() * 4)], sides: FAR })
       else p.place([R - .16, y, z], Math.PI / 2, () => carton(p, sign, [0, .09, 0], [.24, .18, .2], cell.carton[k % 3]))
     }
   }
   for (let k = 0; k < 9; k++) {
     const z = .65 + k * .25, x = R - .25
-    if (k % 3 === 2) hose(p, [x, .86, z], [Math.PI / 2, 0, 0], ['#b8a070', '#8a8478'][k % 2], 5, .11)
-    else for (let n = 0; n < 2 + k % 2; n++) p.turned(iron(), [[0, 0], [.085, 0], [.085, .17], [.08, .175], [0, .175]], [x + (n % 2) * .02, .8 + n * .177, z], { tint: ['#d8d4c8', '#4a7a52', '#b8322a', '#d9a92e'][(k + n) % 4], sides: 12 })
+    if (k % 3 === 2) hose(p, [x, .86, z], [Math.PI / 2, 0, 0], ['#b8a070', '#8a8478'][k % 2], 5, .11, 12)
+    else for (let n = 0; n < 2 + k % 2; n++) p.turned(iron(), [[0, 0], [.085, 0], [.085, .17], [.08, .175], [0, .175]], [x + (n % 2) * .02, .8 + n * .177, z], { tint: ['#d8d4c8', '#4a7a52', '#b8322a', '#d9a92e'][(k + n) % 4], sides: FAR + 1 })
   }
   // Back: the wall of drawers behind a timber counter with a glass top, a calendar, a balance for nails.
   p.card(sign, [W / 2, 1.72, DEEP - .004], 2.6, 2.1, cell.drawers, { tint: dim('#ffffff', .6) })
@@ -171,34 +171,35 @@ export function hungOut(p: Parts, under: number) {
   for (let i = 0; i < 4; i++) { const x = .42 + i * .13; string(x, under - .32); broom(p, [x, under - .34, z + (i % 2) * .05], [Math.PI + (r() - .5) * .12, r() * 3, (r() - .5) * .1], i === 3 ? 2 : i % 2, 421 + i) }
   for (let i = 0; i < 3; i++) { const x = 1.02 + i * .1; string(x, under - .3); duster(p, [x, under - .3, z], 430 + i) }
   // Coils of hose in green, orange and clear blue, hung flat to the road.
-  hose(p, [1.52, under - .5, z], [0, 0, 0], '#3f7a4a', 5, .21); string(1.52, under - .3)
-  hose(p, [1.98, under - .46, z - .02], [0, .25, 0], '#c8742a', 5, .19); string(1.98, under - .28, z - .02)
-  hose(p, [1.75, under - .78, z + .03], [0, -.2, 0], '#6a9ab0', 4, .17); string(1.75, under - .62, z + .03)
+  hose(p, [1.52, under - .5, z], [0, 0, 0], '#3f7a4a', 5, .21, 30); string(1.52, under - .3)
+  hose(p, [1.98, under - .46, z - .02], [0, .25, 0], '#c8742a', 5, .19, 30); string(1.98, under - .28, z - .02)
+  hose(p, [1.75, under - .78, z + .03], [0, -.2, 0], '#6a9ab0', 4, .17, 28); string(1.75, under - .62, z + .03)
   // Buckets nested and hung by a cord through their handles, kettles strung in a chain, a strip sign for key cutting.
-  p.place([2.38, under - .98, z], [.08, .4, .06], () => buckets(p, [0, 0, 0], '#b8322a', 4)); string(2.38, under - .5)
-  p.place([2.68, under - .82, z + .04], [-.06, 1, 0], () => buckets(p, [0, 0, 0], '#3f6a9a', 3, .9)); string(2.68, under - .4, z + .04)
-  for (let i = 0; i < 3; i++) kettle(p, [2.16 - i * .02, under - .56 - i * .27, z + .1], i * 1.3, .85)
+  p.place([2.38, under - .98, z], [.08, .4, .06], () => buckets(p, [0, 0, 0], '#b8322a', 4, 1, NEAR)); string(2.38, under - .5)
+  p.place([2.68, under - .82, z + .04], [-.06, 1, 0], () => buckets(p, [0, 0, 0], '#3f6a9a', 3, .9, NEAR)); string(2.68, under - .4, z + .04)
+  for (let i = 0; i < 3; i++) kettle(p, [2.16 - i * .02, under - .56 - i * .27, z + .1], i * 1.3, .85, 16)
   string(2.16, under - .4, z + .1)
   p.box(wood(), [.3, under - .52, z - .12], [.012, .5, .25], { tint: '#d8d0b8' })
   for (const s of [-1, 1]) p.place([.3 + s * .007, under - .52, z - .12], -s * Math.PI / 2, () => p.card(sign, [0, 0, 0], .24, .48, cell.hanger))
   // West of the door: a drum of brooms and mops, stacks of buckets and basins.
   drum(p, [.42, 0, -.42], '#3f5a6a')
   for (let i = 0; i < 6; i++) broom(p, [.42 + Math.cos(i) * .09, .28, -.42 + Math.sin(i) * .09], [(r() - .5) * .3, i * 1.1, (r() - .5) * .3], i % 3, 440 + i)
-  buckets(p, [.86, 0, -.3], '#b8322a', 6); buckets(p, [.8, 0, -.68], '#3f6a9a', 4); buckets(p, [1.12, 0, -.52], '#d9a92e', 3, .85)
-  basins(p, [.4, 0, -.86], ['#b8322a', '#4a8a6a', '#3f6a9a', '#d8d4c8'], 7)
+  buckets(p, [.86, 0, -.3], '#b8322a', 6, 1, NEAR); buckets(p, [.8, 0, -.68], '#3f6a9a', 4, 1, NEAR); buckets(p, [1.12, 0, -.52], '#d9a92e', 3, .85, NEAR)
+  basins(p, [.4, 0, -.86], ['#b8322a', '#4a8a6a', '#3f6a9a', '#d8d4c8'], 7, 1, 28)
   // East of the door: a trestle table of basins, flasks and kettles, stools, clay stoves, a ladder, hose on the pier.
   p.span(wood(), [1.98, .46, -.96], [2.86, .49, -.26], { tint: '#8a7452' })
   for (const [x, zz] of [[2.02, -.92], [2.82, -.92], [2.02, -.3], [2.82, -.3]]) p.span(wood(), [x - .025, 0, zz - .025], [x + .025, .46, zz + .025], { tint: '#6a583e' })
-  basins(p, [2.22, .49, -.74], ['#d8d4c8', '#b8322a'], 4, .8); kettle(p, [2.62, .49, -.8], .7); kettle(p, [2.66, .49, -.5], 2.2, 1.15)
+  basins(p, [2.22, .49, -.74], ['#d8d4c8', '#b8322a'], 4, .8, 24); kettle(p, [2.62, .49, -.8], .7, 1, 16); kettle(p, [2.66, .49, -.5], 2.2, 1.15, 16)
   for (let i = 0; i < 4; i++) flask(p, [2.12 + i * .13, .49, -.4 - (i % 2) * .08], ['#b8322a', '#2f6a8a', '#d9a92e', '#4a7a52'][i])
   p.place([2.42, .57, -.955], [-.25, 0, 0], () => p.card(sign, [0, 0, 0], .3, .16, cell.prices))
   stove(p, [2.2, 0, -.6]); stove(p, [2.5, 0, -.66]); stools(p, [2.72, 0, -.1], '#b8322a', 5)
   ladder(p, [2.99, 0, -.46], 2.5, .16)
-  hose(p, [3.0, 1.75, -.03], [0, 0, 0], '#2a2a28', 6, .2)
+  hose(p, [3.0, 1.75, -.03], [0, 0, 0], '#2a2a28', 6, .2, 28)
   p.rod(iron(), [3.0, 1.95, 0], [3.0, 1.95, -.07], .006, { tint: '#4a3a2c', sides: 5 })
   // Dirt and shade where each thing meets the pavement, and along the foot of the piers and the step.
   for (const [x, zz, w] of [[.42, -.42, .95], [.86, -.3, .72], [.8, -.68, .72], [1.12, -.52, .6], [.4, -.86, 1.05], [2.2, -.6, .74], [2.5, -.66, .74], [2.72, -.1, .8]])
-    blob(p, x, 0, zz, w, w, 0)
+  // Twice: a wide soft one, and a tight dark one right at the foot, where no sky reaches.
+  { blob(p, x, 0, zz, w, w, 0); blob(p, x, .001, zz, w * .62, w * .62, 0) }
   blob(p, 2.42, 0, -.61, 1.7, 1.5, 1)
   blob(p, W / 2, 0, -.05, 3.8, .8, 1); blob(p, .1, 0, -.1, .9, .8, 0); blob(p, 3.0, 0, -.1, .9, .8, 0)
   blob(p, W / 2, FLOOR, .5, 2.9, 1.6, 2)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Reflector } from 'three/addons/objects/Reflector.js'
+import { markAsScreen } from './three-internals'
 
 // Three.js builds a separate shader for each colour format it draws into. On Mid the game draws straight to the
 // screen (sRGB) while a reflection was drawn into a linear picture. So every material seen in both had two
@@ -23,9 +24,7 @@ vec4 mirroredProj(sampler2D picture, vec4 at) { return sRGBTransferEOTF(max(text
 export function storeLikeScreen(mirror: Reflector) {
   if (!direct) return
   const target = mirror.getRenderTarget(), material = mirror.material as T.ShaderMaterial
-  // Three.js picks the shader by this mark: a target with it is treated as a screen in its own colour space.
-  if ('isXRRenderTarget' in target) return
-  Object.assign(target, { isXRRenderTarget: true })
+  if (!markAsScreen(target)) return
   target.texture.colorSpace = T.SRGBColorSpace
   material.fragmentShader = read + material.fragmentShader
     .replace(/texture2DProj\(\s*tDiffuse/g, 'mirroredProj(tDiffuse')

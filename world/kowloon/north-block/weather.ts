@@ -85,7 +85,7 @@ export function weather(scene: T.Scene, sky: T.HemisphereLight, sun: T.Direction
     const mode = select?.value ?? 'Clear', night = clock?.value === 'night', k = Number(amount?.value ?? 65) / 100
     const flash = mode === 'Storm' ? Math.pow(Math.max(0, Math.cos(time * .78)), 130) * k : 0
     now = { night, mode, k, flash }
-    scene.userData.enclose(at.x, at.z)
+    scene.userData.enclose?.(at.x, at.z)
     if (bright !== undefined) scene.userData.exposure = night ? bright * .92 : bright
     for (const lamp of lamps) lamp.intensity = night ? 26 : 0
     for (const lamp of tubes) lamp.intensity = night ? 11 : 0

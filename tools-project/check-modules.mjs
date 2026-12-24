@@ -41,6 +41,11 @@ for (const dir of dirs) for (const path of readdirSync(dir, { recursive: true })
   }
 }
 
+// Every engine file has a line in the engine's list, so a new one is not left out of the documents.
+const engineList = read('engine/README.md')
+for (const name of readdirSync('engine')) if (name.endsWith('.ts'))
+  assert(engineList.includes(name), 'engine/' + name + ' is not in engine/README.md. Add a line there that says what it is for.')
+
 const shops = readdirSync(world + 'shops').filter(name => name !== 'shared')
 for (const name of shops) assert(existsSync(world + 'shops/' + name + '/index.ts'), 'Shop needs an entry point ' + name)
 const server = await createServer({ configFile: false, appType: 'custom', logLevel: 'error',

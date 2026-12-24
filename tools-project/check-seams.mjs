@@ -14,10 +14,20 @@ try {
   })
   // The street took over 150 s to load on this test server on 2026-12-24, so the waits allow six minutes.
   await page.goto(server.resolvedUrls.local[0] + '?area=lane&checkWing', { waitUntil: 'commit', timeout: 150000 })
+  // The page can load a second time while it starts (the test server reloads it when it finds a new dependency), and
+  // the canvas is gone meanwhile. So both marks are read in one step, and a vanished canvas is waited for once more.
+  let loads = 0
+  page.on('framenavigated', frame => { if (frame === page.mainFrame()) loads++ })
+  const marks = () => page.evaluate(() => ({ wing: document.documentElement.dataset.wingChecked, seams: document.querySelector('canvas')?.dataset.seams }))
   await page.waitForSelector('canvas[data-seams]', { timeout: 360000 })
-  const alignment = await page.getAttribute('html','data-wing-checked')
-  if (alignment !== 'true') throw Error(alignment || 'Missing building alignment check')
-  if ((await page.getAttribute('canvas', 'data-seams')) !== '0') errors.add('Scene has overlapping faces')
+  let found = await marks()
+  if (found.seams === undefined) {
+    console.log('The canvas went away after it was ready (' + loads + ' page loads). Waiting for it again.')
+    await page.waitForSelector('canvas[data-seams]', { timeout: 360000 })
+    found = await marks()
+  }
+  if (found.wing !== 'true') throw Error(found.wing || 'Missing building alignment check')
+  if (found.seams !== '0') errors.add('Scene has overlapping faces')
   await page.evaluate(async () => {
     const { openAt, placeAt } = await import('/world/kowloon/navigation.ts')
     function walk(x, z, toX, toZ, destination) {

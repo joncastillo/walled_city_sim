@@ -46,6 +46,12 @@ async function show() {
     status.textContent = !list.at ? 'No list has been sent yet.'
       : list.machines.length + ' machines, US$' + total.toFixed(2) + ' an hour together. Updated ' + ago(list.at) + '.' + (stale ? ' The sender seems to have stopped.' : '')
     document.getElementById('machines').replaceChildren(...list.machines.map(card))
+    // The work no machine has taken yet, in the order it will be handed out.
+    const waiting = list.waiting || [], objects = waiting.reduce((sum, batch) => sum + batch.count, 0)
+    document.getElementById('waiting-count').textContent = waiting.length
+      ? waiting.length + ' batches with ' + objects + ' objects are waiting for a free machine.' : 'Nothing is waiting.'
+    document.getElementById('waiting').replaceChildren(...waiting.map(batch => make('li', '',
+      (MODELS[batch.model] || batch.model) + ': ' + batch.what + (batch.count > 1 ? ' and ' + (batch.count - 1) + ' more' : ''))))
   } catch {
     status.textContent = 'The list could not be read. Trying again soon.'
   }
