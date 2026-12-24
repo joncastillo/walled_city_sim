@@ -63,7 +63,7 @@ function sides(k: Parts) {
 // One hoop, as [z, y] from the deck up one side, over and down the other.
 const hoopLine: [number, number][] = [[-.93, 1.0], [-.93, 2.2], [-.9, 2.42], [-.74, 2.58], [-.4, 2.67], [0, 2.7], [.4, 2.67], [.74, 2.58], [.9, 2.42], [.93, 2.2], [.93, 1.0]]
 // The cloth lies on the hoops, then falls outside the drop sides to a hem a hand below their top.
-const clothLine: [number, number][] = [[-1.036, 1.17], [-1.04, 1.42], [-1.0, 1.62], [-.958, 2.2], [-.925, 2.44], [-.76, 2.605], [-.4, 2.695], [0, 2.725], [.4, 2.695], [.76, 2.605], [.925, 2.44], [.958, 2.2], [1.0, 1.62], [1.04, 1.42], [1.036, 1.17]]
+const clothLine: [number, number][] = [[-1.05, 1.17], [-1.052, 1.42], [-1.005, 1.62], [-.958, 2.2], [-.925, 2.44], [-.76, 2.605], [-.4, 2.695], [0, 2.725], [.4, 2.695], [.76, 2.605], [.925, 2.44], [.958, 2.2], [1.005, 1.62], [1.052, 1.42], [1.05, 1.17]]
 
 function tilt(k: Parts) {
   const s = skins(), [x0, x1] = tiltEnds, bay = hoopAt[1] - hoopAt[0]
@@ -79,10 +79,11 @@ function tilt(k: Parts) {
     const top = T.MathUtils.smoothstep(p.y, 2.4, 2.6), skirt = Math.sin(Math.PI * T.MathUtils.clamp((p.y - 1.45) / .98, 0, 1))
     // On top the cloth dips between the three rails; on the sides it draws in between the hoops.
     const sag = top * .05 * Math.abs(Math.sin(Math.PI * p.z / .74)) + (1 - top) * skirt * .04
-    const fold = (1 - top) * .007 * Math.sin(x * 23 + Math.sin(j * .9) * 2) * Math.sin(p.y * 7 + x * 3) + .004 * Math.sin(x * 41 + j * 1.3)
-    const low = 1 - T.MathUtils.smoothstep(p.y, 1.17, 1.5), tie = -Math.cos(Math.PI * 2 * (x - x0) / (x1 - x0) * 14)
-    const move = -sag * between + fold - low * .012 * (1 + tie)
-    return [x, p.y + out.y * move + (j === 0 || j === around ? .012 * tie : 0), p.z + out.x * move]
+    const fold = (1 - top) * .011 * Math.sin(x * 23 + Math.sin(j * .9) * 2) * Math.sin(p.y * 7 + x * 3) + .004 * Math.sin(x * 41 + j * 1.3)
+    // The lacing draws the hem in at every eyelet and the cloth stands out in a soft fold between, dying away upward.
+    const low = 1 - T.MathUtils.smoothstep(p.y, 1.17, 2.0), tie = -Math.cos(Math.PI * 2 * (x - x0) / (x1 - x0) * 14)
+    const move = -sag * between + fold * (1 - low * .6) - low * .014 * (1 + tie)
+    return [x, p.y + out.y * move + (j === 0 || j === around ? .016 * tie : 0), p.z + out.x * move]
   }
   k.put(s.canvas, sheet(along + 1, around + 1, (i, j) => [cloth(i, j), [i / along, j / around], null]))
   // The front of the tilt, closed behind the cab, and the hem at the open back.
@@ -111,7 +112,7 @@ function lacing(k: Parts, side: number) {
   const s = skins(), points: V3[] = [], [u0, v0, u1, v1] = cell('rope')
   for (let i = 0; i < 14; i++) {
     const x = eyelet(i)
-    points.push([x - .012, 1.2, side * 1.052], [x + .14, .915, side * (deck.half + .045)])
+    points.push([x - .012, 1.2, side * 1.03], [x + .14, .915, side * (deck.half + .045)])
   }
   points.pop()
   for (let i = 0; i + 1 < points.length; i++) {
