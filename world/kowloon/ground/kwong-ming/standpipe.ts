@@ -6,6 +6,7 @@ import { hose } from '../../../../components/plumbing/rubber-hose'
 import { hoseSleeve } from '../../../../components/plumbing/hose-sleeve'
 import { standpipeWear } from './wall-wear'
 import { runningWater } from './running-water'
+import { bucketAt, clearOfBucket, railDrips, standpipeBucket } from './standpipe-bucket'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
 import { standpipePost } from './standpipe-post'
@@ -76,16 +77,6 @@ function raggedPatch(width: number, height: number, seed: number) {
 }
 
 // Scuffed blue plastic, pale where it has been knocked and dirty round the foot.
-function blueEnamel() {
-  return canvasMap(256, 128, c => {
-    const r = random(262)
-    c.fillStyle = '#3d7398'; c.fillRect(0, 0, 256, 128)
-    for (let i = 0; i < 500; i++) { c.fillStyle = i % 3 ? 'rgba(14,22,28,.22)' : 'rgba(196,214,220,.2)'; c.fillRect(r() * 256, r() * 128, 1 + r() * 5, 1 + r() * r() * 22) }
-    const low = c.createLinearGradient(0, 70, 0, 128); low.addColorStop(0, 'rgba(40,30,18,0)'); low.addColorStop(1, 'rgba(40,30,18,.7)')
-    c.fillStyle = low; c.fillRect(0, 70, 256, 58)
-  })
-}
-
 // Two leaves in an angle-iron frame: a meeting stile, hinges, rivets, a drawn bolt and a padlock.
 function gateFittings(g: T.Group, gate: T.Material) {
   const frame = aged('#4a3b2a'), stud = aged('#8a7a62'), brass = aged('#a8863c')
@@ -158,7 +149,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const [i,x] of [-.84,-.52,.35,.66,.89].entries()) {
     rod(g,[x,.765,-.26],[x,.765,-.31],.019,iron)
     bibCock(g,[x,.765,-.36])
-    if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),0,true)
+    if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),bucketAt.water,true,bucketAt.radius)
     else {
       // A cast cross head on the spindle, turned a different way on each tap.
       const head = new T.Group()
@@ -266,29 +257,23 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (let i=0;i<46;i++) {
     const x = -.5 - flex()*.62, depth = .08 + flex()*.55, foot = -.3 - flex()*.9, sway = (flex()-.5)*.3
     const radius = .006 + flex()**2*.016, colour = jackets[Math.floor(flex()*flex()*8)]
-    hose(g,[[x+(flex()-.5)*.25,3.15,depth],[x+sway,2.1+flex()*.3,depth-.04],[x-sway*.7,1.15+flex()*.3,depth-.1],
-      [x+sway*.4,.42+flex()*.25,depth+foot*.25],[x+(flex()-.5)*.35,radius+.012,depth+foot*.5],[x+(flex()-.5)*.6,radius+.006,foot*.55]],radius,colour,
+    hose(g,clearOfBucket([[x+(flex()-.5)*.25,3.15,depth],[x+sway,2.1+flex()*.3,depth-.04],[x-sway*.7,1.15+flex()*.3,depth-.1],
+      [x+sway*.4,.42+flex()*.25,depth+foot*.25],[x+(flex()-.5)*.35,radius+.012,depth+foot*.5],[x+(flex()-.5)*.6,radius+.006,foot*.55]]),radius,colour,
       { joint: i%7===3 ? .66 : 0 })
   }
   for (let i=0;i<9;i++) {
     const x = -.62 + (flex()-.5)*.5, z0 = -.12 + (flex()-.5)*.3, round = .12 + flex()*.16, lift = .012 + flex()*.05
-    hose(g,[0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number]),.009+flex()*.008,jackets[i%5])
+    hose(g,clearOfBucket([0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number])),.009+flex()*.008,jackets[i%5])
   }
   for (const part of g.children.slice(curtain)) tag(part, 'lane-hoses')
-  for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.52,.028,-.44],[-.9,.028,-.62]],
+  for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.54,.028,-.67],[-.9,.028,-.62]],
     [[.98,.7,-.3],[1.02,.2,-.42],[.8,.028,-.6],[.4,.028,-.72],[.1,.028,-.64],[-.3,.028,-.8]],
     [[-.36,.68,-.43],[-.3,.2,-.5],[-.42,.028,-.66],[-.8,.028,-.56],[-1.2,.028,-.7]]] as [number,number,number][][])
-    for (const part of hose(g,path,.022,'#26231f',{ joint: .45 })) tag(part, 'lane-hoses')
-  const enamelled = new T.MeshStandardMaterial({ map: blueEnamel(), roughness: .45, side: T.DoubleSide })
-  const bucket = new T.Mesh(new T.CylinderGeometry(.13,.105,.21,24,1,true), enamelled)
-  bucket.position.set(-.6,.105,-.5)
-  const foot = new T.Mesh(new T.CircleGeometry(.105,24), enamelled)
-  foot.rotation.x = -Math.PI/2; foot.position.set(-.6,.008,-.5)
-  const lip = new T.Mesh(new T.TorusGeometry(.13,.007,6,32), enamelled)
-  lip.rotation.x = Math.PI/2; lip.position.set(-.6,.21,-.5)
-  const water = new T.Mesh(new T.CircleGeometry(.122,24), new T.MeshStandardMaterial({ color: '#2c4448', transparent: true, opacity: .42, roughness: .03, depthWrite: false }))
-  water.rotation.x = -Math.PI/2; water.position.set(-.6,.165,-.5)
-  for (const part of [bucket,foot,lip,water]) g.add(tag(part, 'lane-standpipe-post'))
+    for (const part of hose(g,clearOfBucket(path),.022,'#26231f',{ joint: .45 })) tag(part, 'lane-hoses')
+  const bucket = g.children.length
+  standpipeBucket(g)
+  for (const part of g.children.slice(bucket)) tag(part, 'lane-standpipe-post')
+  railDrips(g, [[-.8,.73,-.26],[-.48,.73,-.26],[.31,.73,-.26],[.93,.73,-.26],[-.84,.742,-.306],[.66,.742,-.306]])
   const high = g.children.length
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
