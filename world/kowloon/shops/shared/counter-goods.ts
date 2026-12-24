@@ -66,18 +66,6 @@ export function storyCards(tin: T.Group) {
   }
 }
 
-// Screws, rust and a hanging wire on the cold drinks sign.
-export function iceSignFixings(g: T.Group) {
-  const x = 3.02, y = .5, z = 1.283
-  for (const dx of [-.168, .168]) for (const dy of [-.088, .088]) {
-    rod(g, [x + dx, y + dy, z], [x + dx, y + dy, z - .006], .0075, '#8a8478', 10)
-    box(g, [x + dx, y + dy - .022, z - .001], [.006, .03, .001], '#7a4020')
-  }
-  for (const [dy, h] of [[.108, .012], [-.108, .012]]) box(g, [x, y + dy, z - .002], [.372, h, .008], '#b9b4a2')
-  for (const dx of [-.186, .186]) box(g, [x + dx, y, z - .002], [.012, .228, .008], '#b9b4a2')
-  wire(g, [[x - .12, y + .11, z - .006], [x, y + .2, z - .012], [x + .12, y + .11, z - .006]], .0022, '#55524a')
-}
-
 // A public telephone card and two stickers on the window glass, seen from the lane.
 export function windowStickers(front: T.Group) {
   const sticker = (z: number, y: number, w: number, h: number, paper: string, ink: string, big: string, small: string) => {
