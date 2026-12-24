@@ -3,7 +3,8 @@ import { box, rod, random, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import { roomGlow, wallShade } from '../opening-light'
-import { lump, peeling, splinter, webs } from './decay'
+import { block, lump, peeling, reveal, splinter, webs } from './decay'
+import { stoneFinish } from '../../props/worn-stone'
 
 // The studied windows resized to the four openings the lane's wall windows use now, so they can be swapped in.
 // Like windowUnit with no recess: built facing +z, centred on the opening, set on a solid wall with nothing
@@ -64,6 +65,7 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     // The left half stands open and black; close-set timber slats, some broken, fill the right.
     const black = new T.MeshStandardMaterial({ color: '#070605', roughness: 1 })
     at(-w * .25, 0, .05, w * .5 + .02, h + .01, .006, black)
+    reveal(o, w, h, .078, .014, seed + 9)
     // Broken plaster and splintered frame break the straight edge of the hole.
     for (let i = 0; i < 46; i++) {
       const y = -h / 2 + r() * h, side = i % 2 ? 1 : -1, size = .014 + r() * r() * .05
@@ -132,13 +134,21 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     // Rough stone blocks, no two the same, run up the left side past the frame.
     const jamb = new T.Shape(), top = h / 2 + .2, edge = -w / 2 - .012
     jamb.moveTo(edge, -top - .1); jamb.lineTo(edge, top)
-    for (let y = top; y > -top - .1; y -= .05) jamb.lineTo(-w / 2 - .11 - r() * .055, y)
-    const rock = new T.Mesh(new T.ExtrudeGeometry(jamb, { depth: .07, bevelEnabled: true, bevelSize: .012, bevelThickness: .025, bevelSegments: 2 }), stone)
-    o.add(rock)
-    for (let i = 0; i < 90; i++) {
-      const size = .014 + r() * r() * .05
-      lump(o, [edge - .012 - r() * .11, -top + r() * top * 2, .092 + r() * .016], [size, size * (1 + r() * .6), size * .7], stone, r)
+    for (let y = top; y > -top - .1; y -= .018 + r() * .03) jamb.lineTo(-w / 2 - .125 - r() * .022, y)
+    o.add(new T.Mesh(new T.ExtrudeGeometry(jamb, { depth: .06, bevelEnabled: true, bevelSize: .006, bevelThickness: .008, bevelSegments: 1 }), worn('#3a3730')))
+    const hewn = ['#565046', '#444038', '#625a4a', '#3a3832'].map(tone => stoneFinish(tone, .95))
+    for (let y = -top - .05; y < top;) {
+      const tall = Math.min(.07 + r() * .08, top - y + .02), long = .12 + r() * .055
+      // A course is one long stone or two short ones, the mortar raked back between them.
+      const split = r() < .4 ? .35 + r() * .3 : 1
+      for (const [from, to] of split < 1 ? [[0, split], [split, 1]] : [[0, 1]]) {
+        const wide = (to - from) * long - .009
+        block(o, [edge - from * long - wide / 2, y + tall / 2, .078 + r() * .012], [wide, tall - .01, .046 + r() * .02], hewn[Math.floor(r() * 4)], r)
+      }
+      y += tall
     }
+    // Grit and mortar crumbs sit on the ledges of the lower courses.
+    for (let i = 0; i < 26; i++) { const size = .004 + r() * r() * .012; lump(o, [edge - r() * .12, -top + r() * r() * top * 1.4, .112 + r() * .006], [size, size * .7, size], hewn[i % 4], r) }
     // Flakes of old paint and rust blisters stand along the angle frame.
     const chip = worn('#8a8880'), blister = worn('#5a3018')
     for (let i = 0; i < 70; i++) {
@@ -155,8 +165,8 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     for (const [x, y] of [[.02, -.01], [.05, .02], [.08, 0]]) { at(w / 2 + x, -h * .08 + y, .178, .016, .04, .008, pipe); wire(o, [[w / 2 + x, -h * .14 + y, .17], [w / 2 + x + .02, -h * .3, .15], [px, -h * .42 + y, .13]], .004, '#141210') }
     const crumple = new T.Shape()
     ;[[.26, -.14], [.4, -.17], [.36, -.23], [.45, -.29], [.34, -.33], [.4, -.4], [.24, -.38], [.28, -.3], [.17, -.27], [.3, -.21]].forEach(([x, y], i) => crumple[i ? 'lineTo' : 'moveTo'](x * w, y * h))
-    const heap = new T.Mesh(new T.ShapeGeometry(crumple), worn('#8f8d85')); heap.position.z = .03; o.add(heap)
-    for (let i = 0; i < 40; i++) at(w * (.3 + (r() - .5) * .18), h * (-.27 + (r() - .5) * .22), .033, .004 + r() * .012, .01 + r() * .03, .002, worn(i % 3 ? '#b9b7af' : '#4a4843')).rotation.z = r() * 3
+    const heap = new T.Mesh(new T.ShapeGeometry(crumple), worn('#605a4a')); heap.position.z = .03; o.add(heap)
+    for (let i = 0; i < 40; i++) at(w * (.3 + (r() - .5) * .18), h * (-.27 + (r() - .5) * .22), .033, .004 + r() * .012, .01 + r() * .03, .002, worn(i % 3 ? '#827b68' : '#3c392f')).rotation.z = r() * 3
     // A wide collar on the pipe, and a wire basket hung under the box.
     at(px - .012, h * .33, .085, .11, .045, .09, frame); at(px - .012, h * .33 + .026, .085, .13, .012, .1, mesh)
     for (let x = -.05; x <= .05; x += .02) bar([w / 2 + .045 + x, -h * .2, .17], [w / 2 + .045 + x, -h * .36, .15], .0022, mesh)

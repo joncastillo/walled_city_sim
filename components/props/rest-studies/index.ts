@@ -43,47 +43,71 @@ function add(g: T.Object3D, geo: T.BufferGeometry, material: T.Material, at: XYZ
   return mesh
 }
 
-// P12: a flat floral cushion left on the slab, soft in the middle and pinched along its seams.
+// P12: a flat floral cushion left on the slab, soft in the middle and pinched along its seams: a faded print,
+// a piped edge, two sunk buttons, a split corner with the cotton showing and the dirt of the roof on it.
 export function floralCushion() {
-  const g = new T.Group(), wide = .78, long = .5
-  const print = fabric('#4a3734', 12, (c, r) => {
-    // Sprays of leaves first, then the blooms over them.
-    for (let i = 0; i < 90; i++) {
-      c.fillStyle = i % 3 ? 'rgba(58,70,76,.3)' : 'rgba(128,118,118,.2)'
-      c.beginPath(); c.ellipse(r() * 256, r() * 256, 9 + r() * 9, 3 + r() * 2, r() * 6, 0, 7); c.fill()
+  const g = new T.Group(), wide = .72, long = .48
+  const print = fabric('#8a5a52', 12, (c, r) => {
+    for (let i = 0; i < 110; i++) {
+      c.fillStyle = i % 3 ? '#4f6650b0' : '#32483cb0'
+      c.beginPath(); c.ellipse(r() * 256, r() * 256, 8 + r() * 9, 3 + r() * 2.5, r() * 6, 0, 7); c.fill()
     }
-    for (let i = 0; i < 9; i++) {
-      const x = (i % 3) * 88 + r() * 45, y = Math.floor(i / 3) * 84 + r() * 40, size = 18 + r() * 14
-      for (let k = 0; k < 7; k++) {
-        const a = k / 7 * Math.PI * 2 + i
-        c.fillStyle = k % 2 ? 'rgba(108,112,122,.24)' : 'rgba(58,74,86,.38)'
-        c.beginPath()
-        c.ellipse(x + Math.cos(a) * size * .7, y + Math.sin(a) * size * .7, size * .62, size * .3, a, 0, 7)
-        c.fill()
+    for (let i = 0; i < 16; i++) {
+      const x = (i % 4) * 64 + 14 + r() * 36, y = Math.floor(i / 4) * 64 + 14 + r() * 36, size = 13 + r() * 9
+      const [petal, heart] = [['#d8c4ac', '#a83c30'], ['#b8524a', '#e0b860'], ['#c8988c', '#6a2420'], ['#d8d0c0', '#b88a30']][i % 4]
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2 + i
+        c.fillStyle = petal
+        c.beginPath(); c.ellipse(x + Math.cos(a) * size * .55, y + Math.sin(a) * size * .55, size * .56, size * .34, a, 0, 7); c.fill()
+        c.strokeStyle = '#3a1c1860'; c.lineWidth = 1; c.stroke()
       }
-      c.fillStyle = 'rgba(48,76,70,.8)'
-      c.beginPath(); c.arc(x, y, size * .3, 0, 7); c.fill()
-      c.strokeStyle = 'rgba(150,146,148,.2)'
-      c.lineWidth = 1.5
-      for (let k = 0; k < 7; k++) {
-        const a = k / 7 * Math.PI * 2 + i
-        c.beginPath(); c.ellipse(x + Math.cos(a) * size * .7, y + Math.sin(a) * size * .7, size * .62, size * .3, a, 0, 7); c.stroke()
-      }
+      c.fillStyle = heart
+      c.beginPath(); c.arc(x, y, size * .34, 0, 7); c.fill()
     }
-  }, 250)
+    // Sun bleaching, then water marks with their tide lines and ground-in grit.
+    c.fillStyle = 'rgba(214,200,176,.2)'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 7; i++) {
+      const x = r() * 256, y = r() * 256, size = 18 + r() * 34
+      c.fillStyle = 'rgba(70,48,26,.14)'; c.strokeStyle = 'rgba(60,38,18,.16)'; c.lineWidth = 3
+      c.beginPath(); c.ellipse(x, y, size, size * (.5 + r() * .4), r() * 3, 0, 7); c.fill(); c.stroke()
+    }
+    for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(36,28,18,${r() * .4})`; c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2) }
+  }, 1500)
+  // Where the two faces of cloth lie at u, v (-1 to 1 across and along).
+  const at = (u: number, v: number, up: number) => {
+    const puff = Math.max(0, 1 - u ** 4) * Math.max(0, 1 - v ** 4)
+    const button = Math.exp(-(((u - .36) ** 2 + v * v) / .03)) + Math.exp(-(((u + .36) ** 2 + v * v) / .03))
+    const crease = .006 * Math.sin(u * 9 + v * 4) * puff + .004 * Math.sin(v * 13 - u * 5) * puff
+      + .007 * Math.sin(Math.atan2(v * long, u * wide) * 22) * (1 - puff) * puff * 3
+    return new T.Vector3(u * wide / 2 * (1 - .07 * (1 - v * v)),
+      .022 + (up > 0 ? .08 * puff ** .6 * (1 - .62 * button) * (1 - .18 * Math.exp(-(u * u + v * v) / .3)) : -.018 * puff ** .7) + up * crease,
+      v * long / 2 * (1 - .09 * (1 - u * u)))
+  }
   for (const up of [1, -1]) {
-    const geo = new T.PlaneGeometry(wide, long, 24, 18).rotateX(-Math.PI / 2 * up)
+    const geo = new T.PlaneGeometry(2, 2, 48, 32).rotateX(-Math.PI / 2 * up)
     const p = geo.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) / wide * 2, v = p.getZ(i) / long * 2
-      const puff = Math.max(0, 1 - u ** 4) * Math.max(0, 1 - v ** 4)
-      p.setXYZ(i, p.getX(i) * (1 - .07 * (1 - v * v)), .02 + (up > 0 ? .085 : -.018) * puff ** .7 + up * .006 * Math.sin(u * 7 + v * 5) * puff,
-        p.getZ(i) * (1 - .08 * (1 - u * u)))
-    }
+    for (let i = 0; i < p.count; i++) { const q = at(p.getX(i), p.getZ(i), up); p.setXYZ(i, q.x, q.y, q.z) }
     geo.computeVertexNormals()
     add(g, geo, print, [0, 0, 0])
   }
-  add(g, new T.ConeGeometry(.022, .1, 10), fabric('#76777c', 13), [.12, .15, -.04]).rotation.z = -.25
+  const edge: T.Vector3[] = []
+  for (const [from, to] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]])
+    for (let k = 0; k < 16; k++) edge.push(at(from[0] + (to[0] - from[0]) * k / 16, from[1] + (to[1] - from[1]) * k / 16, 1))
+  add(g, new T.TubeGeometry(new T.CatmullRomCurve3(edge, true), 256, .007, 6, true), fabric('#5a3a36', 14), [0, 0, 0])
+  for (const u of [-.36, .36]) add(g, new T.SphereGeometry(.015, 14, 8).scale(1, .45, 1), fabric('#6a342e', 15), [at(u, 0, 1).x, at(u, 0, 1).y + .003, at(u, 0, 1).z])
+  // Tufts of grey wadding pushing out of the split corner.
+  const wadding = new T.MeshStandardMaterial({ color: '#837b6a', roughness: 1 }), r = random(16), corner = at(.93, .92, 1)
+  for (let i = 0; i < 16; i++) {
+    const tuft = add(g, new T.IcosahedronGeometry(.004 + r() * .005, 1), wadding, [corner.x - .02 + r() * .045, corner.y - .006 + r() * .012, corner.z - .016 + r() * .03])
+    tuft.scale.set(1 + r(), .5, 1 + r() * .6)
+  }
+  // The shade it holds against the slab.
+  const shade = add(g, new T.PlaneGeometry(wide * 1.25, long * 1.3), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(64, 64, c => {
+    const fade = c.createRadialGradient(32, 32, 12, 32, 32, 32)
+    fade.addColorStop(0, 'rgba(0,0,0,.55)'); fade.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = fade; c.fillRect(0, 0, 64, 64)
+  }) }), [0, .002, 0])
+  shade.rotation.x = -Math.PI / 2
   return g
 }
 
