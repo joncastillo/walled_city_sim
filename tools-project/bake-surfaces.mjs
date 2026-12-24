@@ -77,6 +77,9 @@ async function exportRoom(folder, page, deps) {
     window.__TEXTURE_TIERS__ = {}
     let seed = 931
     Math.random = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296
+    // Wall clocks show the real time. At a fixed time their hands do not make every bake look out of date.
+    const noon = new Date(2026, 0, 1, 10, 10).getTime()
+    Date.now = () => noon
   })
   const data = await page.evaluate(async folder => {
     const { bakeScene } = await import('/' + folder + '/bake-scene.ts')
