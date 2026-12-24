@@ -62,25 +62,6 @@ export function wallClocks(g: T.Group) {
   }
 }
 
-// A stitched seat on the stool, a ring brace and splayed feet.
-export function stoolSeat(g: T.Group) {
-  const pad = new T.Mesh(new T.SphereGeometry(.158, 28, 8, 0, 6.3, 0, Math.PI / 2), new T.MeshPhongMaterial({ color: '#8a3b26', shininess: 30 }))
-  pad.scale.y = .22
-  pad.position.set(3.2, .498, -4.38)
-  g.add(pad)
-  const piping = new T.Mesh(new T.TorusGeometry(.158, .007, 7, 40), new T.MeshLambertMaterial({ color: '#4a1c12' }))
-  piping.rotation.x = Math.PI / 2
-  piping.position.set(3.2, .5, -4.38)
-  g.add(piping)
-  const metal = steel()
-  for (let i = 0; i < 3; i++) {
-    const a = i / 3 * Math.PI * 2 + .4, x = 3.2 + Math.cos(a) * .17, z = -4.38 + Math.sin(a) * .17
-    rod(g, [3.2, .24, -4.38], [x, .012, z], .016, metal, 10)
-    rod(g, [x, 0, z], [x, .024, z], .024, '#1c1a16', 12)
-  }
-  box(g, [3.3, .53, -4.33], [.09, .006, .06], '#7a7466').rotation.y = .5
-}
-
 // A felt mat, the handset flex and a card of customers' numbers under the telephone.
 export function telephoneCorner(g: T.Group) {
   box(g, [2.86, .848, -5.1], [.3, .006, .25], '#6a2a24')

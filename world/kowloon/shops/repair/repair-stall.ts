@@ -13,7 +13,7 @@ import type { Condition } from '../../../../materials/condition'
 //repair-stall>
 import { radioTickets } from './stall-details'
 //radios>
-import { stoolSeat } from './stall-details'
+import { repairStool } from './repair-stool'
 //repair-stool>
 import { telephoneCorner } from './stall-details'
 //repair-telephone>
@@ -112,10 +112,8 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   telephoneCorner(g)
   //repair-telephone>
   said('shop-repair-telephone')
-  rod(g, [3.2, 0, -4.38], [3.2, .46, -4.38], .03, iron)
-  rod(g, [3.2, .46, -4.38], [3.2, .5, -4.38], .16, '#7d3a28', 24)
   //<repair-stool
-  stoolSeat(g)
+  repairStool(g)
   //repair-stool>
   said('shop-repair-stool')
   // Televisions crowd the rear wall to the ceiling. Most wait for a part; only two have broken tubes.
