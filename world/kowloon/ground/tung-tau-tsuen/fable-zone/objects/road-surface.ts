@@ -19,24 +19,67 @@ function lay(b: Bag, m: T.Material, [rx, ry, rw, rh]: Rect, x: number, z: number
   b.put(m, geo, { at: [x, y, z], turn: [-Math.PI / 2, 0, spin], tint, fixedUV: true })
 }
 
+// The same piece with real relief: it rises from its edges into a lumpy crown `high` metres up, as a hand-laid patch
+// stands proud of the road, with hollows where the fill has settled. Cells are about 7 cm.
+function mound(b: Bag, m: T.Material, [rx, ry, rw, rh]: Rect, x: number, z: number, w: number, d: number, y: number, spin: number, high: number, lump: number, seed: number, rim = .045) {
+  const map = (m as T.MeshStandardMaterial).map!.image as { width: number, height: number }
+  // Rows and columns of points: close together round the edge, where the lip of the patch rises, then about 7 cm apart.
+  const stops = (long: number) => { const n = Math.max(2, Math.ceil((long - 2 * rim) / .07)), out = [0, rim * .3]; for (let i = 0; i <= n; i++) out.push(rim + (long - 2 * rim) * i / n); return [...out, long - rim * .3, long].map(v => v - long / 2) }
+  const xs = stops(w), zs = stops(d), geo = new T.PlaneGeometry(w, d, xs.length - 1, zs.length - 1), uv = geo.getAttribute('uv'), at = geo.getAttribute('position')
+  // Smooth noise from a grid of fixed random heights, about `size` metres between knots.
+  const knot = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453; return v - Math.floor(v) }
+  const noise = (px: number, pz: number, size: number) => {
+    const fx = px / size + 40, fz = pz / size + 40, i = Math.floor(fx), j = Math.floor(fz), ease = (t: number) => t * t * (3 - 2 * t), u = ease(fx - i), v = ease(fz - j)
+    return (knot(i, j) * (1 - u) + knot(i + 1, j) * u) * (1 - v) + (knot(i, j + 1) * (1 - u) + knot(i + 1, j + 1) * u) * v
+  }
+  for (let i = 0; i < uv.count; i++) {
+    const px = xs[i % xs.length], pz = -zs[Math.floor(i / xs.length)], edge = Math.min(w / 2 - Math.abs(px), d / 2 - Math.abs(pz)), rise = Math.min(1, Math.max(0, edge - rim * .3) / (rim * .7))
+    at.setXYZ(i, px, pz, rise * rise * (3 - 2 * rise) * (high + lump * (noise(px, pz, .22) * .65 + noise(px, pz, .08) * .35 - .5) * 2))
+    uv.setXY(i, (rx + (px / w + .5) * rw) / map.width, 1 - (ry + (.5 - pz / d) * rh) / map.height)
+  }
+  geo.computeVertexNormals()
+  b.put(m, geo, { at: [x, y, z], turn: [-Math.PI / 2, 0, spin], fixedUV: true })
+}
+
 // Trenches dug for pipes and cables and filled again, each in its own batch of material.
 function trenches(b: Bag, p: RoadPaints) {
-  lay(b, p.laid, laid.dark, -7.6, 4.1, 9.2, .75, .002)
-  lay(b, p.laid, laid.cross, -5.4, -2.3, 7.2, .7, .0022, Math.PI / 2 + .02)
-  lay(b, p.laid, laid.square, 2.6, -2.7, 1.5, 1.3, .002, .04)
-  lay(b, p.laid, laid.grey, 3.4, 2.2, 6.4, .62, .002, -.03)
-  lay(b, p.laid, laid.pale, 12.3, -3.6, 2.6, .9, .002, Math.PI / 2)
-  lay(b, p.laid, laid.dark, -11.6, -4.9, 3.4, .6, .0021, Math.PI)
   // Joints between the widths the road was paved in, and one across it where a day's work ended.
   for (let i = 0; i < 4; i++) { lay(b, p.laid, laid.seam, -10.5 + i * 7, 2.95, 7, .12, .0024, i % 2 ? Math.PI : 0); if (i < 3) lay(b, p.laid, laid.seam, -10.5 + i * 7, -3.05, 7, .12, .0024, i % 2 ? 0 : Math.PI) }
   lay(b, p.laid, laid.seam, -12.6, 0, 11.6, .12, .0024, Math.PI / 2)
+  // The trenches were cut later, through those joints.
+  mound(b, p.laid, laid.dark, -7.6, 4.1, 9.2, .75, .002, 0, .0034, .0022, 1)
+  mound(b, p.laid, laid.cross, -5.4, -2.3, 7.2, .7, .0022, Math.PI / 2 + .02, .0028, .0026, 2)
+  mound(b, p.laid, laid.square, 2.6, -2.7, 1.5, 1.3, .002, .04, .0046, .0034, 3)
+  mound(b, p.laid, laid.grey, 3.4, 2.2, 6.4, .62, .002, -.03, .003, .002, 4)
+  mound(b, p.laid, laid.pale, 12.3, -3.6, 2.6, .9, .002, Math.PI / 2, .0036, .0026, 5)
+  mound(b, p.laid, laid.dark, -11.6, -4.9, 3.4, .6, .0021, Math.PI, .003, .0024, 6)
 }
 
 // Rubbish pressed flat into the road by wheels.
 function litter(b: Bag, p: RoadPaints) {
   lay(b, p.laid, laid.paper, 1.4, 4.9, .42, .34, .0045, .5); lay(b, p.laid, laid.paper, -12.2, -5.2, .42, .34, .0045, 2.1)
-  lay(b, p.laid, laid.can, -4.1, 5.5, .09, .12, .0046, 1.1); lay(b, p.laid, laid.can, 6.4, -5.45, .09, .12, .0046, .2); lay(b, p.laid, laid.can, 11.8, 5.2, .09, .12, .0046, 2.6)
-  lay(b, p.laid, laid.board, 9.6, -5.3, .5, .36, .0045, .3); lay(b, p.laid, laid.board, -9.9, 5.25, .4, .3, .0045, 1.9)
+  // A crushed can keeps some body: 6 mm of folded tin. A flattened carton has the thickness of its board.
+  const cans: [number, number, number][] = [[-4.1, 5.5, 1.1], [6.4, -5.45, .2], [11.8, 5.2, 2.6]]
+  cans.forEach(([x, z, spin], i) => mound(b, p.laid, laid.can, x, z, .09, .12, .0046, spin, .004, .0028, 20 + i, .03))
+  mound(b, p.laid, laid.board, 9.6, -5.3, .5, .36, .0045, .3, .003, .0012, 30, .05); mound(b, p.laid, laid.board, -9.9, 5.25, .4, .3, .0045, 1.9, .003, .0012, 31, .05)
+}
+
+// Loose stone: chips shed by the worn surface and the trench fills, swept by wheels into the channels and left lying
+// round each patch and the crazed places. Each is a real stone 4 to 10 mm across.
+function grit(b: Bag, p: RoadPaints) {
+  const r = random(41), stones: { p: [number, number, number], turn: number, tint: string, size: [number, number, number] }[] = []
+  const tints = ['#3c3b3a', '#4a4844', '#57544e', '#2f2f30', '#6a665c']
+  const drop = (x: number, z: number) => {
+    if (Math.abs(x) > 13.9 || Math.abs(z) > KERB - .03) return
+    const s = .004 + r() * r() * .007, flat = .45 + r() * .3
+    stones.push({ p: [x, .0034 + s * flat * .45, z], turn: r() * 6.3, tint: tints[Math.floor(r() * tints.length)], size: [s * (.8 + r() * .5), s * flat, s] })
+  }
+  // Thick in the channels, thinning toward the wheel line.
+  for (let i = 0; i < 520; i++) { const side = r() < .5 ? 1 : -1; drop(-13.9 + r() * 27.8, side * (KERB - .04 - r() * r() * .7)) }
+  // Round the places that shed them: [x, z, spread along, spread across, how many].
+  const sources: [number, number, number, number, number][] = [[-7.6, 4.1, 4.8, .5, 70], [-5.4, -2.3, .5, 3.7, 60], [2.6, -2.7, .9, .8, 50], [3.4, 2.2, 3.3, .45, 50], [12.3, -3.6, .6, 1.4, 40], [-11.6, -4.9, 1.8, .45, 30], [-1.2, 3.1, 1.1, .9, 60], [6.1, -1.5, .8, .8, 40]]
+  for (const [x, z, sx, sz, n] of sources) for (let i = 0; i < n; i++) drop(x + (r() + r() - 1) * sx, z + (r() + r() - 1) * sz)
+  b.many(p.iron, inAtlas(new T.OctahedronGeometry(.5, 0), cast.plain), stones)
 }
 
 // Dirt, wear and cracks under the paint.
@@ -81,6 +124,9 @@ function paintwork(b: Bag, p: RoadPaints) {
   for (let x = -13; x < 5; x += 6) lay(b, p.marks, mark.white, x + 1, 0, 2, .1, .005, r() < .5 ? Math.PI : 0)
 }
 
+// Fit a shape's drawing coordinates to one rectangle of the iron drawing (1024 by 512).
+function inAtlas(geo: T.BufferGeometry, [rx, ry, rw, rh]: Rect) { const uv = geo.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, (rx + uv.getX(i) * rw) / 1024, 1 - (ry + (1 - uv.getY(i)) * rh) / 512); return geo }
+
 // A gully grating in the channel: frame and bars of cast iron standing a few millimetres proud, the pit dark below.
 function grating(b: Bag, p: RoadPaints, x: number, z: number) {
   const w = .6, d = .45, iron = '#4a4540'
@@ -99,14 +145,22 @@ function grating(b: Bag, p: RoadPaints, x: number, z: number) {
 // A round cover in its frame and concrete collar, a little off square to the road.
 function manhole(b: Bag, p: RoadPaints, x: number, z: number) {
   lay(b, p.iron, cast.collar, x, z, .9, .9, .004, .12)
-  const size = (geo: T.BufferGeometry, [rx, ry, rw, rh]: Rect) => { const uv = geo.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, (rx + uv.getX(i) * rw) / 1024, 1 - (ry + (1 - uv.getY(i)) * rh) / 512); return geo }
-  b.put(p.iron, size(new T.CylinderGeometry(.345, .35, .004, 40), cast.plain), { at: [x, .0062, z], tint: '#4a4540', fixedUV: true })
-  b.put(p.iron, size(new T.CylinderGeometry(.305, .307, .003, 40), cast.cover), { at: [x, .0082, z], turn: [0, .5, 0], fixedUV: true })
+  b.put(p.iron, inAtlas(new T.CylinderGeometry(.345, .35, .004, 40), cast.plain), { at: [x, .0048, z], tint: '#4a4540', fixedUV: true })
+  b.put(p.iron, inAtlas(new T.CylinderGeometry(.305, .307, .003, 40), cast.cover), { at: [x, .0063, z], fixedUV: true })
+  // The studs of the pattern stand up in real iron, each over its painted place: 30 pixels of the drawing apart,
+  // every other row shifted half a step, left out under the name plate and outside the inner ring.
+  const studs: { p: [number, number, number], tint: string }[] = [], scale = .305 / 256
+  for (let gx = 0; gx < 512; gx += 30) for (let gy = 0; gy < 512; gy += 30) {
+    const px = gx + (Math.floor(gy / 30) % 2) * 15 + 8 - 256, py = gy + 8 - 256
+    if (Math.hypot(px, py) > 198 || (Math.abs(px) < 104 && Math.abs(py) < 46) || (Math.abs(Math.abs(px) - 150) < 22 && Math.abs(py) < 32)) continue
+    studs.push({ p: [x - py * scale, .0078 + .0009, z + px * scale], tint: '#8d857a' })
+  }
+  b.many(p.iron, inAtlas(new T.BoxGeometry(16 * scale, .0018, 16 * scale), cast.plain), studs)
 }
 
 export function build(): T.Object3D {
   const b = new Bag(), p = roadPaints()
-  trenches(b, p); soiling(b, p); paintwork(b, p); litter(b, p)
+  trenches(b, p); soiling(b, p); paintwork(b, p); litter(b, p); grit(b, p)
   for (const [x, z] of GULLIES) grating(b, p, x, z)
   manhole(b, p, -1.6, 1.3)
   const g = b.finish()
