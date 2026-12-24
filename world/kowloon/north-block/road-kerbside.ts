@@ -170,26 +170,100 @@ export function kerbPost() {
   return g
 }
 
+// Orange gloss on pressed steel after years at the kerb. The sheet runs foot to top on each face: splash and rust
+// climb from the foot, rain runs from the head, and chips show red primer and rust.
+// The lid takes the same paint without the upright rain runs, which belong only on the sides.
+const binSkins: T.MeshStandardMaterial[] = []
+function binPaint(lid = false) {
+  if (binSkins[+lid]) return binSkins[+lid]
+  const map = drawn(512, 512, c => {
+    const r = random(318)
+    c.fillStyle = '#d8661c'; c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 512, y = r() * 512, size = 20 + r() * 90, fade = c.createRadialGradient(x, y, 0, x, y, size)
+      fade.addColorStop(0, i % 2 ? 'rgba(255,170,90,.18)' : 'rgba(120,50,10,.2)'); fade.addColorStop(1, 'rgba(180,80,20,0)')
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    if (!lid) runs(c, r, 512, 0, 22, 200, '70,40,18')
+    for (let i = 0; i < 90; i++) {
+      c.strokeStyle = i % 3 ? 'rgba(70,32,10,.45)' : 'rgba(255,190,130,.4)'; c.lineWidth = .6 + r() * 1.4
+      const x = r() * 512, y = 190 + r() * 290
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 60, y + (r() - .5) * 18); c.stroke()
+    }
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 512, y = i % 3 ? 512 - r() * r() * 150 : r() * 512, size = 1.5 + r() * r() * 11
+      flake(c, r, x, y, size, i % 4 ? '#5d2a16' : '#7d2e22')
+      if (lid) continue
+      const bleed = c.createLinearGradient(0, y, 0, y + size * 5)
+      bleed.addColorStop(0, 'rgba(110,48,16,.45)'); bleed.addColorStop(1, 'rgba(110,48,16,0)')
+      c.fillStyle = bleed; c.fillRect(x - size * .3, y, size * .6, size * 5)
+    }
+    if (lid) return
+    const splash = c.createLinearGradient(0, 512, 0, 350)
+    splash.addColorStop(0, 'rgba(46,34,20,.85)'); splash.addColorStop(1, 'rgba(46,34,20,0)')
+    c.fillStyle = splash; c.fillRect(0, 350, 512, 162)
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(40,28,14,' + (.2 + r() * .45) + ')'; c.fillRect(r() * 512, 512 - r() * r() * 200, 1 + r() * r() * 5, 1 + r() * r() * 5) }
+  })
+  return binSkins[+lid] = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .35, roughness: .42, metalness: .12 })
+}
+
 // The orange street bin of P03: a boxy body with rounded corners, a hooded top with a dark mouth on the road side and
-// on the pavement side, on a steel post. The white panel's lettering cannot be read in the photograph and is left off.
+// on the pavement side, on a steel post. The white panel's lettering cannot be read in the photograph, so the words
+// on it are inferred.
 export function litterBin() {
-  const g = new T.Group(), k = kit(g), orange = enamel('#e0691f'), dark = tone('#171614', .95), iron = enamel('#4a4a46', .6)
-  k.add(new RoundedBoxGeometry(.46, .66, .36, 3, .09), orange, 0, .49, 0)
-  // The throat: a dark gap under a domed lid carried on four short stays.
-  k.box(dark, 0, .87, 0, .36, .12, .28)
+  const g = new T.Group(), k = kit(g), orange = binPaint(), dark = tone('#171614', .95), iron = enamel('#4a4a46', .6)
+  const steel = new T.MeshStandardMaterial({ color: '#8d8a80', roughness: .42, metalness: .7 })
+  k.add(new RoundedBoxGeometry(.46, .66, .36, 4, .075), orange, 0, .49, 0)
+  // Two swaged ribs stiffen the body, under the plate and over it.
+  // Each follows the body's rounded corners, a few millimetres proud.
+  const rib = new T.Shape()
+  for (const [i, [x, z]] of [[1, 1], [-1, 1], [-1, -1], [1, -1]].entries()) rib.absarc(x * .155, z * .105, .079, i * Math.PI / 2, (i + 1) * Math.PI / 2, false)
+  const hoop = new T.ExtrudeGeometry(rib, { depth: .016, bevelEnabled: false, curveSegments: 8 }).rotateX(-Math.PI / 2)
+  for (const y of [.302, .712]) k.add(hoop, binPaint(true), 0, y, 0)
+  // The emptying door in one end: its seam, two hinges and a square key lock.
+  for (const [y, z, h, d] of [[.66, 0, .006, .25], [.36, 0, .006, .25], [.51, .125, .3, .006], [.51, -.125, .3, .006]] as const) k.box(dark, -.2305, y, z, .002, h, d)
+  for (const y of [.43, .59]) k.add(new T.CylinderGeometry(.011, .011, .06, 8), iron, -.232, y, .132)
+  k.add(new T.CylinderGeometry(.019, .019, .008, 14).rotateZ(Math.PI / 2), steel, -.233, .53, -.09)
+  k.box(dark, -.238, .53, -.09, .002, .012, .012)
+  // The throat: a dark gap under a domed lid carried on four short stays, with what was pushed in last.
+  k.box(dark, 0, .87, 0, .34, .12, .26)
   for (const x of [-.19, .19]) for (const z of [-.14, .14]) k.box(orange, x, .87, z, .035, .13, .035)
-  k.add(new RoundedBoxGeometry(.5, .11, .4, 3, .05), orange, 0, .975, 0)
+  k.add(new RoundedBoxGeometry(.5, .11, .4, 4, .05), binPaint(true), 0, .975, 0)
   k.box(orange, 0, .805, 0, .47, .035, .37)
-  const label = new T.MeshStandardMaterial({ roughness: .6, map: drawn(256, 160, c => {
-    c.fillStyle = '#e9e3d0'; c.fillRect(0, 0, 256, 160)
+  const paper = tone('#c9c2ae', 1, 3), carton = tone('#9b3a2a', .7, 2)
+  for (const [x, y, z, w, h, d, yaw, tilt, m] of [[-.08, .838, -.14, .13, .012, .08, .4, .25, paper], [.09, .852, -.13, .055, .07, .05, -.5, -.3, carton],
+    [.02, .835, .14, .1, .01, .07, -.2, -.2, paper]] as const) {
+    const bit = k.box(m, x, y, z, w, h, d)
+    bit.rotation.set(tilt, yaw, tilt * .6)
+  }
+  // The steel stubbing plate let into the lid, burnt brown by cigarette ends.
+  k.box(steel, .1, 1.032, -.02, .14, .006, .09)
+  for (const [x, z, yaw] of [[.085, -.03, .5], [.125, .005, -.9]] as const) k.add(new T.CylinderGeometry(.004, .004, .034, 6).rotateZ(Math.PI / 2), paper, x, 1.039, z).rotation.y = yaw
+  const label = new T.MeshStandardMaterial({ roughness: .6, map: drawn(512, 320, c => {
+    const r = random(56)
+    c.scale(2, 2)
+    c.fillStyle = '#e4ddc8'; c.fillRect(0, 0, 256, 160)
+    c.strokeStyle = '#23201c'; c.lineWidth = 3; c.strokeRect(6, 6, 244, 148)
     c.fillStyle = '#23201c'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.font = '900 58px "DFKai-SB", "KaiTi", serif'; c.fillText('\u{4fdd}\u{6301}\u{6e05}\u{6f54}', 128, 56)
-    c.font = '700 26px Arial, sans-serif'; c.fillText('KEEP CLEAN', 128, 120)
-    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(80,50,24,.25)'; c.fillRect((i * 97) % 256, (i * 53) % 160, 2 + i % 5, 2) }
+    c.font = '900 54px "DFKai-SB", "KaiTi", "Noto Serif CJK TC", serif'; c.fillText('\u{4fdd}\u{6301}\u{6e05}\u{6f54}', 128, 58)
+    c.font = '700 26px Arial, sans-serif'; c.fillText('KEEP CLEAN', 128, 118)
+    runs(c, r, 256, 0, 26, 130, '110,66,28')
+    for (let i = 0; i < 160; i++) { c.fillStyle = 'rgba(70,44,20,' + (.15 + r() * .35) + ')'; c.fillRect(r() * 256, 160 - r() * r() * 160, 1 + r() * 3, 1 + r() * 2) }
+    for (const [x, y] of [[14, 14], [242, 14], [14, 146], [242, 146]]) { c.fillStyle = '#6a6458'; c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill() }
+    // A corner lifted off to the paint beneath.
+    flake(c, r, 244, 150, 16, '#7d3614')
   }) })
-  k.add(new T.PlaneGeometry(.3, .19), label, 0, .52, -.1815).rotation.y = Math.PI
+  // One plate on each long face, a little proud of the pressing.
+  for (const s of [-1, 1]) k.add(new T.PlaneGeometry(.3, .19), label, 0, .52, s * .1815).rotation.y = s > 0 ? 0 : Math.PI
   k.box(iron, 0, .15, 0, .4, .03, .3)
-  for (const s of [-1, 1]) { k.box(iron, s * .16, .08, 0, .05, .14, .05); k.box(iron, s * .16, .012, 0, .09, .024, .26) }
+  for (const s of [-1, 1]) {
+    k.box(iron, s * .16, .08, 0, .05, .14, .05); k.box(iron, s * .16, .012, 0, .09, .024, .26)
+    for (const z of [-.1, .1]) k.add(new T.CylinderGeometry(.013, .013, .016, 6), steel, s * .16, .03, z)
+  }
+  grounded(g, .78, .64)
+  // What missed the mouth: ends, a torn ticket and a crushed wrapper on the slab.
+  for (const [x, z, w, d, yaw, m] of [[.3, -.14, .04, .008, .7, paper], [.27, .09, .04, .008, -.4, paper], [-.31, .06, .07, .045, .3, carton],
+    [-.26, -.17, .06, .09, 1.1, paper], [.06, .23, .04, .008, 2, paper]] as const) k.box(m, x, .005, z, w, .006, d).rotation.y = yaw
   return g
 }
 
