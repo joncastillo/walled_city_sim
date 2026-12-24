@@ -12,6 +12,37 @@ import { aged } from '../../../../materials/oxidation'
 
 export const RIGHT = .7, LEFT = -1.45, FAR = -4.6
 
+// Card with its wear, its fibre, a strip of paper tape and stencilled marks. The marks are inferred.
+// The front of a carton is half as wide as its side, so it is painted narrow to keep the lettering true.
+function cartonFace(tone: string, seed: number, front: boolean) {
+  const worn = grimy(tone, seed, { dirt: 1.1, flour: 0 }).map!.image as CanvasImageSource, w = front ? 128 : 256
+  return new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(w, 224, c => {
+    const s = random(seed)
+    c.drawImage(worn, 0, 0, w, 224)
+    for (let i = 0; i < 1400; i++) {
+      c.fillStyle = i % 2 ? '#3a281420' : '#f2dcb020'
+      c.fillRect(s() * w, s() * 224, 1 + s() * 7, 1)
+    }
+    c.fillStyle = '#c9b48a99'
+    c.fillRect(w / 2 - 22, 0, 44, 224)
+    c.strokeStyle = '#3a2c1c'
+    c.lineWidth = 3
+    c.strokeRect(20, 128, 72, 66)
+    c.fillStyle = '#3a2c1c'
+    c.textAlign = 'center'
+    c.font = '900 27px "Microsoft JhengHei", "PingFang TC", serif'
+    c.fillText('\u{98df}\u{54c1}', 56, 160)
+    c.font = 'bold 15px Arial'
+    c.fillText('HONG KONG', 56, 184, 68)
+    // Arrows for this way up: beside the stamp on a side, above it on the front.
+    const foot = front ? 108 : 190
+    for (const x of front ? [46, 82] : [182, 214]) { c.beginPath(); c.moveTo(x, foot); c.lineTo(x, foot - 50); c.moveTo(x - 10, foot - 36); c.lineTo(x, foot - 52); c.lineTo(x + 10, foot - 36); c.stroke() }
+    c.fillStyle = '#00000030'
+    c.fillRect(0, 0, w, 5)
+    c.fillRect(0, 219, w, 5)
+  }) })
+}
+
 // A crumpled scrap: a small squashed ball of creased paper or wrapper.
 function crumple(seed: number) {
   const r = random(seed), shape = new T.IcosahedronGeometry(1, 1), at = shape.attributes.position
@@ -160,8 +191,15 @@ export function packingRoom(g: T.Group) {
   rod(g, [RIGHT - .006, 1.05, -.4], [RIGHT - .006, .95, -3.3], .005, '#4a3a2a', 6)
 
   // Cartons stacked at the far end, taped and scuffed, with a red bag on top.
-  const r = random(377), cards = [grimy('#9a7a4a', 371, { carton: true, dirt: 1, flour: 0 }), grimy('#b09068', 372, { carton: true, flour: 0 }), grimy('#7a6040', 373, { carton: true, dirt: 1.2, flour: 0 })]
-  for (let i = 0; i < 9; i++) box(g, [.22 + (i % 3) * .16 + (r() - .5) * .02, .13 + Math.floor(i / 3) * .262, -3.9 - r() * .12 - (i % 3) * .05], [.15 + r() * .012, .258, .3], cards[(i + Math.floor(i / 3)) % 3]).rotation.y = (r() - .5) * .2
+  const r = random(377), cards = ['#9a7a4a', '#b09068', '#7a6040'].map((tone, i) => {
+    const side = cartonFace(tone, 371 + i, false)
+    return [side, side, side, side, cartonFace(tone, 371 + i, true), side]
+  })
+  for (let i = 0; i < 9; i++) {
+    const carton = box(g, [.22 + (i % 3) * .16 + (r() - .5) * .02, .13 + Math.floor(i / 3) * .262, -3.9 - r() * .12 - (i % 3) * .05], [.15 + r() * .012, .258, .3], '#9a7a4a')
+    ;(carton as T.Mesh).material = cards[(i + Math.floor(i / 3)) % 3]
+    carton.rotation.y = (r() - .5) * .2
+  }
   bag(g, .3, .79, -3.9, .12, .24, '#8d2f2a', 77)
 
   // The bare bulb at the far end in its bakelite holder.

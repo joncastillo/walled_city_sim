@@ -169,6 +169,17 @@ building's `leaveBare`). That measured 2,278 MB at the peak, 1,674 MB settled an
 third of the loading time. `?fitted` in the address brings the rooms back on
 such a phone. The rooms return when storeys are built on demand.
 
+An iPhone's own reports that evening showed the page closed while the street was
+built, with 90,000 separate meshes in it and the merge still to come. On the phone
+profile the street stood as 155,000 separate meshes just before the merge. On lighter
+graphics the street now merges each stretch as soon as it is built (`mergeAsBuilt`
+in `world/kowloon/ground/kwong-ming/street.ts`), except the lane and Mei's lot, which
+later steps still search mesh by mesh. That leaves 92,000 for the last merge and
+took the same build from 2,342 MB at the peak and 2,142 MB settled to 2,115 MB and
+1,889 MB. `?merge=late` brings the single merge back, to compare. The same reports
+showed the phone starting twice on a Mid setting saved in its menu, so an iPhone or
+iPad no longer follows a saved Mid or High (`engine/quality.ts`).
+
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
 more than its numbers, and one look around the street put 4,800 on the card. On

@@ -64,16 +64,6 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
     rod(g, [x, y, z], [x, y + .12, z], .075, '#a86448', 14)
     for (let i = 0; i < 12; i++) ball(g, .035, i % 2 ? '#4f6b3a' : '#5c7a40', x + Math.cos(i * 2.4) * .07, y + .14 + (i % 4) * .03, z + Math.sin(i * 2.4) * .06).scale.y = .5
   },
-  highshelf: (g, at) => {
-    // A coil of washing line and a folded paper fan left on top.
-    const y = at.max.y
-    for (let i = 0; i < 4; i++) {
-      const coil = new T.Mesh(new T.TorusGeometry(.085 - i * .006, .009, 6, 20), new T.MeshLambertMaterial({ color: '#b9a878' }))
-      coil.rotation.x = Math.PI / 2
-      coil.position.set(.22, y + .01 + i * .016, (at.min.z + at.max.z) / 2)
-      g.add(coil)
-    }
-  },
   sacks: (g, at) => {
     // Rice spilt at the foot of the sacks, and the slippers kept under the ladder.
     const r = random(503)

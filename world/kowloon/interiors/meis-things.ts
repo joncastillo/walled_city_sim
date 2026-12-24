@@ -16,6 +16,12 @@ type XYZ = [number, number, number]
 const redIron = () => printed('redIron', 64, 256, (c, r) => {
   c.fillStyle = '#7c2620'; c.fillRect(0, 0, 64, 256)
   for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(45,18,10,.45)' : 'rgba(170,90,60,.4)'; c.fillRect(r() * 64, r() * 256, 1 + r() * 3, 1 + r() * 6) }
+  // Knocks take the paint off: an orange rim of rust round bare dark iron.
+  for (let i = 0; i < 34; i++) {
+    const x = r() * 64, y = r() * 256, w = 1.5 + r() * 4, h = 1.5 + r() ** 2 * 9
+    c.fillStyle = '#8a5030'; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill()
+    c.fillStyle = '#2e1c14'; c.beginPath(); c.ellipse(x + .4, y + .5, w * .55, h * .6, 0, 0, 7); c.fill()
+  }
 }, .45)
 // The blue and white striped sheet, the orange flowered blanket, the ochre pillow with its plaid towel and the
 // blue checked quilt of the photo.
@@ -25,6 +31,16 @@ const sheet = () => cloth('sheet', 256, 256, (c, r) => {
   for (let x = 0; x < 256; x += 64) { c.fillRect(x, 0, 20, 256); c.fillRect(x + 28, 0, 3, 256); c.fillRect(x + 36, 0, 3, 256) }
   c.fillStyle = 'rgba(78,112,160,.3)'
   for (let y = 0; y < 256; y += 64) c.fillRect(0, y, 256, 14)
+  c.globalAlpha = .5
+  for (let i = 0; i < 26; i++) {
+    const x = 80 + r() * 96, y = r() * 256
+    c.fillStyle = '#6f8062'; c.beginPath(); c.ellipse(x + 7, y + 6, 8, 3, .7, 0, 7); c.fill()
+    flower(c, x, y, 3.5 + r() * 4, i % 3 ? '#b4626a' : '#c78a72', '#8a6a3a')
+  }
+  c.globalAlpha = 1
+  // Seams, where two old sheets were joined.
+  c.fillStyle = 'rgba(70,60,48,.3)'
+  c.fillRect(76, 0, 2, 256); c.fillRect(178, 0, 2, 256)
   worn(c, r, 256, 256, 1.4)
 })
 
@@ -94,15 +110,88 @@ function cushion(w: number, h: number, d: number, seed: number) {
   })
 }
 // A cloth over a mattress top: flat with soft creases, falling over the long sides.
-function cover(w: number, d: number, drop: number, seed: number) {
+function cover(w: number, d: number, drop: number, seed: number, loose = .006) {
   const r = random(seed), a = r() * 6, b = r() * 6
-  const sheet = new T.PlaneGeometry(w + .02, d + drop * 2, 24, 22).rotateX(-Math.PI / 2)
+  const sheet = new T.PlaneGeometry(w + .02, d + drop * 2, 40, 30).rotateX(-Math.PI / 2)
   return reshape(sheet, p => {
     const over = Math.max(0, Math.abs(p.z) - d / 2), side = Math.sign(p.z)
-    const crease = .007 * Math.sin(p.x * 17 + p.z * 9 + a) + .005 * Math.sin(p.z * 31 - p.x * 7 + b) + .004 * Math.sin(p.x * 43 + b)
-    if (over > 0) p.set(p.x, -over + crease, side * (d / 2 + .012 + .012 * Math.sin(p.x * 21 + a) * over / drop))
-    else p.y = crease
+    const crease = .004 * Math.sin(p.x * 17 + p.z * 9 + a) + .003 * Math.sin(p.z * 31 - p.x * 7 + b) + .002 * Math.sin(p.x * 43 + b)
+    // The ends wander: nobody lays a cloth square.
+    if (Math.abs(p.x) > w / 2) p.x += loose * (Math.sin(p.z * 23 + a) + .6 * Math.sin(p.z * 57 + b))
+    if (over > 0) {
+      const fold = Math.sin(p.x * 29 + a + Math.sin(p.x * 11 + b))
+      p.set(p.x, -over * (1 + .1 * Math.sin(p.x * 13 + b)) + .006, side * (d / 2 + .008 + (.009 + .009 * fold) * over / drop))
+    } else p.y = .008 + crease
   })
+}
+// A blanket rolled up: the cloth wound round itself, sagging and wrinkled, its stitched hem showing at each end.
+function rolled(g: T.Group, long: number, radius: number, material: T.Material, seed: number, at: XYZ, turn: number) {
+  const roll = new T.Group()
+  roll.position.set(...at)
+  roll.rotation.y = turn
+  g.add(roll)
+  const r = random(seed), a = r() * 6, b = r() * 6, turns = 2.3
+  // A point of the winding: u along the roll (-1 to 1), v outwards from the heart (0 to 1).
+  const point = (u: number, v: number, p: T.Vector3) => {
+    const angle = v * turns * Math.PI * 2 - turns * Math.PI * 2 - Math.PI / 2
+    const wrinkle = 1 + .09 * Math.sin(u * 11 + angle * 2 + a) + .06 * Math.sin(u * 23 - angle * 3 + b)
+    const reach = radius * (.25 + .75 * v) * wrinkle * (1 - .2 * u ** 4)
+    const flat = Math.max(-.62 * radius, Math.sin(angle) * reach * .8)
+    return p.set(u * long / 2 + .018 * Math.sin(angle + a) * u, flat + radius * .62 + .012 * Math.sin(u * 4 + b), Math.cos(angle) * reach * 1.15 + .022 * Math.sin(u * 3.4 + a))
+  }
+  const wound = new T.PlaneGeometry(1, 1, 40, 90), position = wound.attributes.position, uv = wound.attributes.uv, p = new T.Vector3()
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), v = uv.getY(i)
+    point(u * 2 - 1, v, p)
+    position.setXYZ(i, p.x, p.y, p.z)
+    uv.setXY(i, u * long * 2, v * 2.4)
+  }
+  wound.computeVertexNormals()
+  add(roll, wound, material)
+  const hem = plain('#7d3420', .2)
+  for (const end of [-1, 1]) {
+    const edge = Array.from({ length: 40 }, (_, i) => point(end, i / 39, new T.Vector3()).toArray() as XYZ)
+    tube(roll, edge, .0065, hem)
+  }
+  tube(roll, Array.from({ length: 24 }, (_, i) => point(i / 11.5 - 1, 1, new T.Vector3()).toArray() as XYZ), .006, hem)
+}
+// A jacket dropped on the bed: a soft body, two sleeves lying across it and ribbed cuffs.
+function garment(g: T.Group, at: XYZ, turn: number, color: string) {
+  const cotton = plain(color, .25), rib = plain('#4a4650', .1)
+  const piece = new T.Group()
+  piece.position.set(...at)
+  piece.rotation.y = turn
+  g.add(piece)
+  add(piece, cushion(.27, .056, .2, 31), cotton, [0, .018, 0])
+  add(piece, cushion(.17, .036, .13, 33), cotton, [.05, .042, -.02]).rotation.y = .5
+  // The sleeves are empty, so they lie flat with creases across them, wider at the shoulder than the cuff.
+  for (const [i, path] of ([[[-.09, .046, -.07], [-.02, .056, -.01], [.07, .05, .045], [.15, .014, .09]], [[.08, .045, -.085], [-.03, .04, -.1], [-.13, .02, -.06], [-.175, .012, .035]]] as XYZ[][]).entries()) {
+    const curve = new T.CatmullRomCurve3(path.map(p => new T.Vector3(...p))), sides = 12, steps = 28
+    const sleeve = new T.TubeGeometry(curve, steps, 1, sides), at = sleeve.attributes.position, p = new T.Vector3()
+    for (let k = 0; k < at.count; k++) {
+      const t = Math.floor(k / (sides + 1)) / steps, centre = curve.getPointAt(t)
+      p.fromBufferAttribute(at, k).sub(centre)
+      const wide = (.036 - .013 * t) * (1 + .16 * Math.sin(t * 31 + i * 2) + .1 * Math.sin(t * 17 + p.x * 4))
+      at.setXYZ(k, centre.x + p.x * wide, centre.y + p.y * wide * .38, centre.z + p.z * wide)
+    }
+    sleeve.computeVertexNormals()
+    add(piece, sleeve, cotton)
+    const end = path[3], back = curve.getTangentAt(1).multiplyScalar(.028)
+    stick(piece, end, [end[0] + back.x, end[1], end[2] + back.z], .022, rib, 14).scale.z = .45
+  }
+  // The turned-down collar and three horn buttons down the front.
+  for (const side of [-1, 1]) add(piece, cushion(.075, .016, .034, 35), rib, [-.055 + side * .03, .062, -.072]).rotation.y = side * .5
+  for (let i = 0; i < 3; i++) add(piece, new T.SphereGeometry(.007, 10, 8), solid('#8d877a', .4), [-.045 + i * .034, .051 - i * .004, -.035 + i * .045]).scale.y = .5
+}
+// A cloth thrown over a rail that runs along Z: both halves hang, creased, one longer than the other.
+function thrown(g: T.Group, at: XYZ, width: number, color: string) {
+  const sheet = new T.PlaneGeometry(.42, width, 30, 16).rotateX(-Math.PI / 2)
+  add(g, reshape(sheet, p => {
+    const along = p.x + .03, out = Math.abs(along), side = Math.sign(along) || 1
+    const fold = Math.sin(p.z * 52 + side) * Math.min(1, out / .08)
+    if (out < .04) p.set(Math.sin(along / .04 * Math.PI / 2) * .028, Math.cos(along / .04 * Math.PI / 2) * .028, p.z)
+    else p.set(side * (.028 + .012 * fold * (out - .04) / .15 + (out - .04) * .06), -(out - .04) * (1 + .08 * Math.sin(p.z * 17)), p.z * (1 - (out - .04) * .9))
+  }), plain(color, .2), at)
 }
 // A blanket pushed back into a heap: deep folds that die out at the hem.
 function heap(w: number, d: number, high: number, seed: number) {
@@ -202,34 +291,60 @@ function ladder(g: T.Group, x: number, z: number, top: number) {
 function bedding(g: T.Group, length: number, depth: number, lift: number, throwOn: T.Material, seed: number) {
   const top = lift + .11
   about(g, 'home-pillow', () => {
-    add(g, cushion(.36, .19, depth - .22, seed), plain('#c2984f', .4), [length / 2 - .23, top + .08, 0]).rotation.set(0, .09, .1)
-    add(g, cover(.24, depth * .44, .05, seed + 3), plaid(), [length / 2 - .24, top + .172, .03]).rotation.set(0, .14, .1)
-    for (let i = 0; i < 22; i++) stick(g, [length / 2 - .34 + i * .0095, top + .12, depth * .25 + i * .0013], [length / 2 - .345 + i * .0095, top + .075, depth * .29 + i * .0013], .0018, plain('#7c2f22', .4), 3)
+    // Its own weight and the sleeper's head have flattened its underside against the sheet.
+    add(g, reshape(cushion(.36, .19, depth - .22, seed), p => { if (p.y < 0) p.y *= .3 }), plain('#c2984f', .4), [length / 2 - .23, top + .034, 0]).rotation.set(0, .09, .05)
+    // The piped seam round the case.
+    const seam = Array.from({ length: 33 }, (_, i) => {
+      const a = i / 32 * Math.PI * 2, square = (v: number) => Math.sign(v) * Math.abs(v) ** .42
+      const x = square(Math.cos(a)) * .181, z = square(Math.sin(a)) * (depth - .22) / 2
+      return new T.Vector3(x, 0, z).applyEuler(new T.Euler(0, .09, .05)).add(new T.Vector3(length / 2 - .23, top + .034, 0)).toArray() as XYZ
+    })
+    tube(g, seam, .0045, plain('#8d6a34', .2))
+    add(g, cover(.24, depth * .44, .05, seed + 3), plaid(), [length / 2 - .24, top + .128, .03]).rotation.set(0, .14, .05)
+    for (let i = 0; i < 22; i++) stick(g, [length / 2 - .34 + i * .0095, top + .076, depth * .25 + i * .0013], [length / 2 - .345 + i * .0095, top + .03, depth * .29 + i * .0013], .0018, plain('#7c2f22', .4), 3)
   })
   about(g, 'home-blanket', () => {
     add(g, heap(length * .5, depth * .6, .07, seed), throwOn, [-length * .2, top, -.04]).rotation.y = -.05
-    // The rest rolled along the wall side, creased round as it was twisted up.
-    for (const [radius, long, z, y, turn] of [[.085, length * .56, -depth * .24, .075, .07], [.06, length * .34, -depth * .06, .08, -.2]]) {
-      const roll = reshape(new T.CylinderGeometry(radius, radius * .85, long, 18, 26).rotateZ(Math.PI / 2), p => {
-        const t = p.x / long, around = Math.atan2(p.z, p.y)
-        const pinch = (1 - .5 * Math.abs(t * 2) ** 4) * (1 + .16 * Math.sin(t * 34 + around * 2 + seed) + .09 * Math.sin(around * 5 + t * 11))
-        p.y *= pinch * .85; p.z *= pinch; p.z += .03 * Math.sin(t * 7)
-      })
-      add(g, roll, throwOn, [-length * .19, top + y, z]).rotation.y = turn
-    }
-    add(g, cover(length * .22, depth - .05, .1, seed + 7), throwOn, [-length * .02, top + .008, 0])
+    // The rest rolled along the wall side.
+    rolled(g, length * .46, .085, throwOn, seed + 5, [-length * .22, top + .012, -depth * .22], .07)
+    add(g, cover(length * .22, depth - .07, .004, seed + 7, .022), throwOn, [-length * .02, top + .01, 0])
   })
 }
+
+// The plank along the wall: old plywood, rubbed pale, water-marked at the foot and nailed to the frame.
+const plank = () => printed('bed-plank', 512, 96, (c, r) => {
+  c.fillStyle = '#94764f'; c.fillRect(0, 0, 512, 96)
+  for (let i = 0; i < 90; i++) {
+    const y = r() * 96
+    c.strokeStyle = i % 3 ? 'rgba(74,48,24,.25)' : 'rgba(214,188,140,.22)'; c.lineWidth = .5 + r() * 2
+    c.beginPath(); c.moveTo(0, y)
+    for (let x = 0; x <= 512; x += 32) c.lineTo(x, y + Math.sin(x * .011 + y * .09) * 5 + r())
+    c.stroke()
+  }
+  for (const [x, y, s] of [[70, 80, 44], [330, 92, 60], [455, 30, 26]] as const) {
+    c.strokeStyle = 'rgba(66,40,18,.35)'; c.lineWidth = 2.5
+    c.fillStyle = 'rgba(96,66,34,.2)'
+    c.beginPath()
+    for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, far = s * (.75 + r() * .35); c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far * .5) }
+    c.fill(); c.stroke()
+  }
+  for (let x = 14; x < 512; x += 121) for (const y of [14, 82]) {
+    c.fillStyle = 'rgba(120,60,24,.55)'; c.fillRect(x - 2, y, 4, 12 + r() * 10)
+    c.fillStyle = '#3a2c20'; c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fill()
+  }
+  worn(c, r, 512, 96, 1.5)
+}, .7)
 
 function meiBed() {
   const g = new T.Group(), length = 1.72, depth = .8
   frame(g, length, depth, [.34], .98)
-  about(g, 'home-bunk-frame', () => { slab(g, [length - .06, .26, .022], [0, .6, -depth / 2 - .004], plain('#8a6236', 1.2), .006) })
+  about(g, 'home-bunk-frame', () => { slab(g, [length - .06, .26, .022], [0, .6, -depth / 2 - .004], plank(), .006) })
   bedding(g, length, depth, .34, blanket(), 4)
   underBed(g, length, depth)
   about(g, 'home-folded-clothes', () => {
-    add(g, heap(.3, .24, .06, 31), plain('#211d20', .3), [.16, .455, .2])
-    add(g, heap(.2, .14, .05, 33), plain('#2c2830', .3), [.3, .455, .26])
+    garment(g, [.22, .455, .19], .3, '#302c36')
+    // Yesterday's work shirt over the head rail.
+    thrown(g, [length / 2, 1.005, .09], .22, '#655c4c')
   })
   return g
 }

@@ -10,7 +10,13 @@ export function useOcclusion(check: Occlusion | null) { hiddenCheck = check }
 const walls = new WeakMap<T.Scene, Panel[]>()
 type Panel = { axis: 'x' | 'y' | 'z', bounds: T.Box3, area: number, score: number }
 
-export function rememberWalls(scene: T.Scene, shell: T.Group) {
+// earlier: the panels of stretches a phone merged before the rest was built (wallPanels).
+export function rememberWalls(scene: T.Scene, shell: T.Group, earlier: Panel[] = []) {
+  walls.set(scene, [...earlier, ...wallPanels(shell)])
+}
+
+// The solid box panels under a root that are large enough to hide what stands behind them.
+export function wallPanels(shell: T.Object3D) {
   const panels: Panel[] = []
   const size = new T.Vector3()
   shell.updateMatrixWorld(true)
@@ -38,7 +44,7 @@ export function rememberWalls(scene: T.Scene, shell: T.Group) {
     if (size[axis] < .04 || area < 1.2) return
     panels.push({axis,bounds,area,score:0})
   })
-  walls.set(scene,panels)
+  return panels
 }
 
 class OccludedVolume {
