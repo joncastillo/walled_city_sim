@@ -112,6 +112,28 @@ const blocks: Record<string, (k: Kit) => void> = {
     soap.position.set(wall - .172, floor + .87, t.north + .515)
     g.add(soap)
   },
+  'toilet-walls': ({ g, t, floor, mid, r }) => {
+    // Fibre ends tracked in from the benches, and a worker's sacking apron on a nail by one door.
+    for (let i = 0; i < 70; i++) {
+      const x = mid + (r() - .5) * .9, z = t.north - .03 - r() ** 2 * .34
+      const bit = box(g, [x, floor + .0015 + (i % 5) * .0003, z], [.012 + r() * .028, .0012, .0016], paint(i % 4 ? '#a98c58' : '#6f5a38'))
+      bit.rotation.y = r() * Math.PI
+    }
+    if (t !== toilets[1]) return
+    const x = mid - .5, z = t.north - .022
+    const cloth = new T.PlaneGeometry(.14, .56, 10, 16), at = cloth.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      const u = at.getX(i), down = .28 - at.getY(i)
+      // Gathered at the nail, falling open into two folds.
+      at.setXYZ(i, u * (.3 + .7 * Math.min(1, down * 4)), at.getY(i), Math.sin(u * 90) * .009 * Math.min(1, down * 3))
+    }
+    cloth.computeVertexNormals()
+    const apron = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#5f5643', roughness: 1, side: T.DoubleSide }))
+    apron.position.set(x, floor + 1.22, z)
+    g.add(apron)
+    wire(g, [[x - .02, floor + 1.49, z], [x, floor + 1.56, z + .008], [x + .02, floor + 1.49, z]], .004, '#4a4234')
+    rod(g, [x, floor + 1.558, t.north], [x, floor + 1.562, z - .008], .004, paint('#4a3a2c'), 6)
+  },
 }
 
 export function ninthFittings(parent: T.Object3D) {

@@ -7,7 +7,8 @@ import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './pl
 // invented. Appended after the building so the mesh order the light bakes rely on is unchanged up to here.
 type Sill = { side: 'north' | 'south' | 'east', from: number, to: number, sill: number }
 
-export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof toilets[number]) => boolean, sills: Sill[]) {
+export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof toilets[number]) => boolean,
+  modelled: (n: number) => boolean, sills: Sill[]) {
   const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', soap = '#c9b27a', damp = '#4b473e', wood = '#5b4330'
   const added: T.Group[] = []
   const storey = (n: number) => {
@@ -19,7 +20,8 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
   }
   for (let n = 5; n < top; n++) {
     const g = storey(n), y = floorY(n)
-    for (const t of toilets) {
+    // A floor with the Blender wash rooms has its struts, soap, hinges and bolts already.
+    if (!modelled(n)) for (const t of toilets) {
       const x = (t.west + t.east) / 2, wall = t.east - .05, bz = t.north + .36, mid = x
       about(g, 'washroom-basin', () => {
         for (const s of [-1, 1]) rod(g, [wall, y + .58, bz + s * .09], [wall - .2, y + .718, bz + s * .09], .008, rust, 6)

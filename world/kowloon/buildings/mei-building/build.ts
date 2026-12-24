@@ -264,14 +264,11 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     rod(g, [x + .14, floor + .62, back - .06], [x + .14, floor + .14, back - .06], .011, iron, 6)
   }
 
-  // The parts 9/F has so far.
-  const onNinth = /^(bucket|drain|seated|pan|cistern|shower|basin)/
-
   // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
   function washPart(n: number, name: string) {
     // 10/F is the one upper floor walked into. It has no light bake for the painted walls and door, which glare, so it
     // takes the fittings only.
-    if (n < 1 || (n > 4 && n !== 7 && !(n === 9 && onNinth.test(name)) && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
+    if (n < 1 || (n > 4 && n !== 7 && n !== 9 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
@@ -313,13 +310,29 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     }
   }
 
+  // Draws a thin wall 8 mm thinner on its room side. The box keeps its size, which the floor's light bake counts.
+  function shaveInside(wall: T.Mesh, middle: number) {
+    const { width, depth } = (wall.geometry as T.BoxGeometry).parameters
+    if (width < depth) {
+      wall.scale.x = (width - .008) / width
+      wall.position.x += Math.sign(wall.position.x - middle) * .004
+    } else {
+      wall.scale.z = (depth - .008) / depth
+      wall.position.z -= .004
+    }
+  }
+
   // Walls, door, sink, shower and water bucket round each toilet upstairs.
   function washRooms(n: number, floor: number, high: number) {
     about(g, 'shop-washroom', () => {
       for (const [i, t] of toilets.entries()) {
+        const at = g.children.length
         for (const [a, b, c, d] of toiletWalls(t)) span(a, b, c, d, floor, high, inside)
         const mid = (t.west + t.east) / 2
         span(mid - toiletDoor / 2, mid + toiletDoor / 2, t.north, t.north + .05, floor + doorHead, high, inside)
+        // On 9/F the modelled lining lies on the room side of these walls.
+        const lined = n === 9 && hasB1Part('walls' + i)
+        if (lined) for (const o of g.children.slice(at)) shaveInside(o as T.Mesh, mid)
         // The door stands open inside, hung on the west jamb.
         if (fitted.rooms && n === meiFloor && i === meiToilet) meiDoor(g, floor)
         else modelled(n, t, 'door', () => openLeaf(mid - toiletDoor / 2 + .025, t.north + .05, 0, 1, toiletDoor - .06, floor))
@@ -332,7 +345,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
         if (n <= 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) toiletExtras(g, t, floor, n * 2 + i)
         // The floors above the modelled three get their tiles and fittings here.
-        if (n > 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) washDress(g, t, floor, n * 2 + i)
+        if (n > 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) washDress(g, t, floor, n * 2 + i, lined)
       }
     })
   }
@@ -604,8 +617,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
   }
   const brushRooms = floorPlan(9)
-  upperFittings(g, seated, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
-  if (hasB1Part('bucket0')) ninthFittings(g)
+  const sills = (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h })))
+  upperFittings(g, seated, n => n === 9 && hasB1Part('walls0'), sills)
+  if (hasB1Part('walls0')) ninthFittings(g)
   if (fitted.rooms) tenthFlats(g)
   return g
 }
