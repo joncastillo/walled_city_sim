@@ -6,6 +6,7 @@ import { box, rod, paint, random, type XYZ } from '../../engine/objects'
 import { tradeDrafts } from '../household/trade-drafts'
 import { cookThings } from './cook-things'
 import { hungThings } from './hung-things'
+import { rushMat } from './rush-mat'
 
 const steel = '#66675f', iron = '#2e2b26', wood = '#5c3f29', paper = '#b9ae90', enamel = '#b8b6aa'
 const red = '#7e2c24', blue = '#3c5670', flour = '#cfc9b8', dough = '#c9bb95', rubber = '#24221f'
@@ -199,6 +200,18 @@ const byKind: Record<string, Dress> = {
       if (flat || long) o.material = unseen
     })
     hungThings(g, rail)
+  },
+  canesettee: (g, _, __, ___, piece) => {
+    // The boards painted on the floor before the settee give way to the room's tiles, with a mat laid on them.
+    piece.traverse(o => {
+      if (!(o instanceof T.Mesh)) return
+      const b = new T.Box3().setFromObject(o)
+      if (b.max.y - b.min.y < .001 && b.max.y < .02 && b.max.x - b.min.x > 1.5 && b.max.z - b.min.z > 1.1) o.material = unseen
+    })
+    const mat = rushMat(1.56, .8)
+    mat.position.set(0, .0055, .66)
+    mat.rotation.y = .035
+    g.add(mat)
   },
   bottles: () => {},
   mahjong: (g, b) => {

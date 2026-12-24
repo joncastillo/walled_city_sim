@@ -20,7 +20,7 @@ const vinyl = `
     {
       vec2 at = wearAt.xz, cell = floor(at / .23), in_ = fract(at / .23);
       bool inRoom = at.x > -8.35 && at.x < -1.6 && at.y > -2.03 && at.y < 2.9 && !(at.y > 1.8 && at.x > -6.25 && at.x < -3.75);
-      if (inRoom && flat_ > .5 && abs(h) < .05) {
+      if (inRoom && flat_ > .5 && abs(h) < .0035) {
         float own = wHash(vec3(cell, 3.)), check = mod(cell.x + cell.y, 2.);
         float edge = min(min(in_.x, 1. - in_.x), min(in_.y, 1. - in_.y)) * .23;
         vec3 tileColour = mix(vec3(.108, .042, .03), vec3(.225, .18, .1), check);
