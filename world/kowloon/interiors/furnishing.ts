@@ -243,7 +243,7 @@ function childsThings(piece: T.Object3D) {
 export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: Set<string>) {
   for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
-    const prop = draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
+    const prop = oldHome[kind] ? undefined : draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
     const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
     if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
     if (!prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
