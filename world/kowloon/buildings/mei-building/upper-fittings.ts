@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { stoneFinish } from '../../../../components/props/worn-stone'
 import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
 
 // Small fittings and wear for the brush workshop floor, the wash rooms above the modelled ones and the roof. All are
@@ -80,13 +81,14 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
   }
   // The roof.
   const g = storey(top), y = floorY(top), rng = random(311)
+  const stone = [stoneFinish('#96918a', .8), stoneFinish('#7d7a70', .85)]
   about(g, 'home-roof-parapet', () => {
     // Coping stones with open joints, a few knocked out of line.
     const run = (a: number, b: number, at: number, alongX: boolean, wide: number) => {
       const count = Math.ceil((b - a) / .62), step = (b - a) / count
       for (let i = 0; i < count; i++) {
         const c = a + (i + .5) * step, skew = (rng() - .5) * .012
-        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, wide] : [wide, .052, step - .012], i % 4 === 1 ? '#8a867a' : '#9b978b')
+        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, wide] : [wide, .052, step - .012], stone[i % 4 === 1 ? 1 : 0])
       }
     }
     run(lot.west, inner.east, (lot.north + inner.north) / 2, true, .2)
@@ -95,20 +97,7 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
     run(lot.north, lot.south, (inner.east + lot.east) / 2, false, .2)
   })
   about(g, 'home-roof-floor', () => {
-    // Patches of tar over cracks, grit, and the outlet by the drain stack.
-    for (let i = 0; i < 7; i++) {
-      const x = inner.west + .4 + rng() * (inner.east - inner.west - .8), z = -1.6 + rng() * 4
-      // Ragged strips, each a few overlapping dabs along the crack.
-      const turn = rng() * Math.PI
-      for (let k = -2; k <= 2; k++) {
-        const px = x + Math.cos(turn) * k * .07, pz = z + Math.sin(turn) * k * .07 + (rng() - .5) * .04
-        rod(g, [px, y, pz], [px, y + .002 + (i * 5 + k + 2) * .0001, pz], .03 + rng() * .035, '#4a4c4c', 7)
-      }
-    }
-    for (let i = 0; i < 110; i++) {
-      const x = inner.west + rng() * (inner.east - inner.west), z = stair.south + .15 + rng() * (inner.south - stair.south - .2)
-      box(g, [x, y + .006, z], [.01 + rng() * .025, .012, .01 + rng() * .025], i % 3 ? '#77736a' : '#8d5f45')
-    }
+    // The outlet by the drain stack.
     rod(g, [stack.x, y, inner.south - .16], [stack.x, y + .008, inner.south - .16], .09, iron, 16)
     for (let i = -2; i <= 2; i++) box(g, [stack.x + i * .03, y + .011, inner.south - .16], [.012, .006, .14], rust)
   })

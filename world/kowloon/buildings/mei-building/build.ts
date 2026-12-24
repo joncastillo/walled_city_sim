@@ -44,6 +44,7 @@ import { treadParts } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
+import { roofFittings } from './roof-fittings'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -598,5 +599,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const brushRooms = floorPlan(9)
   upperFittings(g, seated, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (fitted.rooms) tenthFlats(g)
+  roofFittings(g)
   return g
 }

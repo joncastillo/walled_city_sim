@@ -11,7 +11,7 @@ import { fbm, noise } from './noise'
 
 const smooth = T.MathUtils.smoothstep
 
-function paint(wide: number, long: number, size: number) {
+function paint(wide: number, long: number, size: number, tarred: number) {
   const w = size, h = Math.min(size * 2, Math.round(size * long / wide))
   const colour = new ImageData(w, h), relief = new ImageData(w, h)
   const screed = [192, 186, 172], old = [124, 118, 108], tar = [68, 64, 62], mend = [164, 162, 154]
@@ -36,7 +36,7 @@ function paint(wide: number, long: number, size: number) {
     }
     // The stain lies in the old screed; a brown tide mark rings it.
     const tide = smooth(fbm(u * .55 + 3, v * 1.5) + speck * .1, .5, .57) * (1 - black)
-    for (let k = 0; k < 3; k++) c[k] += (tar[k] - c[k]) * black * .93 - tide * [10, 18, 26][k]
+    for (let k = 0; k < 3; k++) c[k] += (tar[k] - c[k]) * black * .93 * tarred - tide * [10, 18, 26][k]
     // Cracks wander where two noise fields cross.
     const crack = (1 - smooth(Math.abs(fbm(x * 1.7 + 31, z * 1.7) - .5) + speck * .004, .001, .006)) * smooth(noise(x * 2.3, z * 2.3 + 8), .4, .6)
     const chip = speck > .34 ? 1.28 : speck < -.34 ? .62 : 1
@@ -51,10 +51,18 @@ function paint(wide: number, long: number, size: number) {
   return { map, bump }
 }
 
-export function roofSkin(wide: number, long: number, seed = 531) {
+// 'tarred' weakens the black stains below 1. 'areas' limits the deck to rectangles [x0, x1, z0, z1] in the same centred metres, to leave a stair opening.
+export function roofSkin(wide: number, long: number, seed = 531, areas: [number, number, number, number][] = [[-wide / 2, wide / 2, -long / 2, long / 2]], tarred = 1) {
   const all = new T.Group(), r = random(seed)
-  const { map, bump } = paint(wide, long, tier === 'low' ? 384 : 896)
-  const geo = new T.PlaneGeometry(wide, long).rotateX(-Math.PI / 2)
+  const { map, bump } = paint(wide, long, tier === 'low' ? 384 : 896, tarred)
+  // Each rectangle shows its own part of the one picture.
+  const geo = mergeGeometries(areas.map(([a, b, c, d]) => {
+    const part = new T.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2).translate((a + b) / 2, 0, (c + d) / 2)
+    const at = part.attributes.position, uv = part.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / wide + .5, .5 - at.getZ(i) / long)
+    return part
+  }))
+  const open = (x: number, z: number) => !areas.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d)
   const deck = new T.Mesh(geo, new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.4, roughnessMap: scan('concrete_floor_worn_001').roughnessMap, roughness: .95 }))
   deck.receiveShadow = true
   all.add(deck)
@@ -65,6 +73,7 @@ export function roofSkin(wide: number, long: number, seed = 531) {
     const side = Math.floor(r() * 4), along = r() - .5, off = r() ** 3 * .26, s = .004 + r() ** 3 * .022
     const x = side < 2 ? (side ? 1 : -1) * (wide / 2 - off) : along * wide
     const z = side < 2 ? along * long : (side === 2 ? 1 : -1) * (long / 2 - off)
+    if (open(x, z)) continue
     stones[i % 7 === 0 ? 2 : i % 2].push(stone.clone().scale(s, s * .55, s * (.7 + r())).rotateY(r() * 6).translate(x, s * .3, z))
   }
   for (const [i, tone] of ['#3a3630', '#6e685c', '#a9a394'].entries())
