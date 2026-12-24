@@ -50,6 +50,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Paint a printed cloth under the cotton weave, or hang modelled washing | [print.ts](../components/household/cloth/print.ts) for `printed`, `cloth` and `plain`; [washing](../components/household/washing/index.ts) dresses the Blender garments of `tools-project/blender/b1/mei-wash.py` in them. |
 | What stands and hangs on a caged balcony: potted plants, drying peel, crate, mop, dried sausage | [balcony-things](../components/household/balcony-things/index.ts). |
 | Tenement cooking things: one-ring stove, gas cylinder, wok, enamel basin and urn, dry-goods jars, tiled splashback, utensil rail, greens | [cooking-things](../components/household/cooking-things/index.ts). |
+| Lucky papers for a wall: diamond fuk paper and incense shelf, framed blessing card, red-ink slips | [wall-papers](../components/household/wall-papers/README.md). |
 | A high plank of stored goods with brackets and things on hooks, seen from below | [goods-shelf](../components/household/goods-shelf/index.ts), `goodsShelf(height, seed)`. |
 | Apply screen-space shading and exposure | [lens.ts](../engine/lens.ts) with its lens and occlusion shaders |
 | Switch lamps or fade daylight sources | [lamps.ts](../engine/lighting/lamps.ts) and [day-sources.ts](../engine/lighting/day-sources.ts) |
