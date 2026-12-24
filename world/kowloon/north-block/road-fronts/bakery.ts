@@ -4,7 +4,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { basket, basketLid } from '../../../../components/props/steamer/baskets'
 import { priceCard } from '../../../../components/retail/price-card'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
-import { weather } from '../../north-block/road-grime'
+import { weather } from '../road-grime'
 import { blind, board, floor, iron, lettered, steam, steel, tone, wood, type Kit } from './parts'
 
 // A cake shop's front (photo guide U22: oil drum stoves with bamboo steamers out on the pavement). The name, the case

@@ -1,12 +1,7 @@
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../components/characters/people'
 import { random } from '../../../engine/objects'
-import { bakery } from '../shops/road-fronts/bakery'
-import { fruit } from '../shops/road-fronts/fruit'
-import { cafe } from '../shops/road-fronts/cafe'
-import { grocer } from '../shops/road-fronts/grocer'
-import { hardware } from '../shops/road-fronts/hardware'
-import { kit, tone, type Kit } from '../shops/road-fronts/parts'
+import { bakery, cafe, fruit, grocer, hardware, kit, tone, type Kit } from './road-fronts'
 import { roadBays } from './build'
 import { shopBays } from './road-plan'
 export { kit, tone }

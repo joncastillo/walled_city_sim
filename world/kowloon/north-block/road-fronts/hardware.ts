@@ -7,7 +7,7 @@ import { pail } from '../../../../components/household/pail'
 import { kettle } from '../../../../components/props/kettle'
 import { cleaver } from '../../../../components/props/pork/cuts'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
-import { weather } from '../../north-block/road-grime'
+import { weather } from '../road-grime'
 import { basins, blind, board, floor, kit, lettered, tone, type Kit } from './parts'
 
 // A hardware shop's front; City of Darkness p. 82 records brooms. Name, layout and the rest of the stock are invented.
