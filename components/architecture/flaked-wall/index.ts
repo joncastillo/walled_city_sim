@@ -4,8 +4,6 @@ import { random } from '../../../engine/objects'
 import { fuseBox } from '../../electrical/fuse-box'
 import { canvasMap } from '../../../materials/canvas-map'
 
-const print = '\u62db\u79df\u642c\u5c4b\u901a\u6e20\u88c1\u8863\u8a3a\u6240\u623f\u5c4b'
-
 // A stretch of wall whose pale paint is flaking over dark damp render, between a door post with its latch and a
 // run of drain pipe and fuse boxes (P34). It faces +z, 1 m wide and 1.45 m tall, centred on x = 0, y = 0.
 export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {}) {
@@ -16,23 +14,35 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), a), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), a), b)
   }
   const fbm = (x: number, y: number) => noise(x, y) * .5 + noise(x * 2.3, y * 2.3) * .27 + noise(x * 5.1, y * 5.1) * .15 + noise(x * 12, y * 12) * .08
-  const W = 512, H = 742
-  const map = canvasMap(W, H, c => {
-    const img = c.createImageData(W, H)
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4, fine = noise(x / 2.4, y / 2.4)
-      let v = 176 + (fbm(x / 90, y / 120) - .5) * 70
-      // Lifted paint shows mid grey, deeper loss shows the dark render, both with torn edges.
-      if (fbm(x / 34 + 9, y / 52) + (fine - .5) * .12 < .44) v = 126 + (fine - .5) * 40
-      if (fbm(x / 26 + 31, y / 34 + 7) + (fine - .5) * .1 < .24 + .2 * Math.exp(-(((x / W - .48) / .2) ** 2 + ((y / H - .38) / .13) ** 2))) v = 52 + (fine - .5) * 46
-      // Vertical tide of dirt down the middle and along the foot.
-      v *= 1 - .3 * Math.max(0, noise(x / 11, y / 160) - .55) * 2 - .25 * Math.max(0, y / H - .72)
-      v += (fine - .5) * 40
-      img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v * .97; img.data[i + 3] = 255
+  const W = 512, H = 742, S = 2
+  // Which coat shows at a point of the 512 wide layout: 2 the cream top coat, 1 the old green one, 0 bare render.
+  const coat = (x: number, y: number) => {
+    const fine = noise(x * 1.1, y * 1.1) * .6 + noise(x / 3, y / 3) * .4
+    if (fbm(x / 26 + 31, y / 34 + 7) + (fine - .5) * .12 < .24 + .2 * Math.exp(-(((x / W - .48) / .2) ** 2 + ((y / H - .38) / .13) ** 2))) return 0
+    return fbm(x / 34 + 9, y / 52) + (fine - .5) * .14 < .44 ? 1 : 2
+  }
+  // The photograph is black and white; cream over green over cement render is inferred from the lane's other walls.
+  const tones = [[84, 72, 60], [116, 134, 116], [188, 184, 162]]
+  const map = canvasMap(W * S, H * S, c => {
+    const img = c.createImageData(W * S, H * S)
+    const levels = new Uint8Array(W * S * H * S)
+    for (let py = 0; py < H * S; py++) for (let px = 0; px < W * S; px++) levels[py * W * S + px] = coat(px / S, py / S)
+    const at = (px: number, py: number) => levels[Math.max(0, Math.min(H * S - 1, py)) * W * S + Math.max(0, Math.min(W * S - 1, px))]
+    for (let py = 0; py < H * S; py++) for (let px = 0; px < W * S; px++) {
+      const x = px / S, y = py / S, i = (py * W * S + px) * 4, fine = noise(x * .9, y * .9), level = levels[py * W * S + px]
+      // Each coat stands proud of the one under it: a lit torn lip below a flake, a shadow under one above.
+      let lit = 1
+      if (at(px, py - 5) > level) lit = .55
+      else if (at(px, py - 9) > level) lit = .78
+      else if (at(px, py + 3) < level) lit = 1.22
+      const soot = 1 - .3 * Math.max(0, noise(x / 11, y / 160) - .55) * 2 - .25 * Math.max(0, y / H - .72)
+      const damp = Math.max(0, fbm(x / 70 + 5, y / 90) - .52) * 1.6
+      const grain = (fine - .5) * (level ? 24 : 58) + (fbm(x / 90, y / 120) - .5) * 40
+      for (let k = 0; k < 3; k++) img.data[i + k] = (tones[level][k] + grain) * lit * soot * (1 - damp * [.12, .2, .42][k])
+      img.data[i + 3] = 255
     }
     c.putImageData(img, 0, 0)
-    // Soften the grain, as the print does.
-    c.filter = 'blur(1.4px)'; c.drawImage(c.canvas, 0, 0); c.filter = 'none'
+    c.scale(S, S)
     const q = random(seed + 1)
     // Bills pasted over bills, each torn back to show what is under it.
     const torn = (x: number, y: number, w: number, h: number) => {
@@ -47,7 +57,9 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     for (let i = 0; i < 24; i++) {
       const x = 120 + q() * 220, y = 120 + q() * 430, w = 36 + q() * 90, h = 30 + q() * 110, v = 100 + q() * 125 | 0
       c.fillStyle = 'rgba(20,18,16,.45)'; torn(x + 3, y + 4, w, h); c.fill()
-      c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v - 5) + ')'; torn(x, y, w, h); c.fill()
+      // Scraps of older bills: newsprint, faded red and yellow dyed paper, all gone pale.
+      const [cr, cg, cb] = [[1, .97, .88], [1.02, .66, .56], [1.04, .92, .6], [.96, .96, .92]][i % 4]
+      c.fillStyle = `rgb(${v * cr | 0},${v * cg | 0},${v * cb | 0})`; torn(x, y, w, h); c.fill()
       if (i % 3 === 0) continue
       // columns of faded print
       c.fillStyle = v > 150 ? 'rgba(30,28,26,.6)' : 'rgba(225,222,214,.45)'
@@ -89,16 +101,29 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   })
   const wall = new T.Mesh(new T.PlaneGeometry(1, 1.45), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .92 }))
   o.add(wall)
-  // The newest bills still stand off the wall, buckled and torn.
+  // The newest bills still stand off the wall, buckled and torn. Their trades are those of the lane; the numbers
+  // are invented.
   const q = random(seed + 2)
-  for (const [x, y, w, h] of [[-.2, .3, .15, .19], [.04, .34, .17, .12], [-.06, -.2, .13, .2], [.12, -.02, .12, .16], [-.22, -.04, .11, .15], [.1, -.34, .1, .17]]) {
-    const v = 150 + q() * 55 | 0
-    const bill = pastedPaper(w, h, seed + Math.round(x * 90 + y * 70), 'rgb(' + v + ',' + v + ',' + (v - 8) + ')', c => {
-      c.fillStyle = 'rgba(30,28,26,.55)'
-      c.font = 'bold 96px KaiTi,serif'
-      c.textAlign = 'center'
-      for (let col = 0; col < 3; col++) for (let row = 0; row < 5; row++)
-        if (q() > .3) c.fillText(print[Math.floor(q() * print.length)], 130 + col * 125, 130 + row * 115)
+  for (const [i, [x, y, w, h]] of [[-.2, .3, .15, .19], [.04, .34, .17, .12], [-.06, -.2, .13, .2], [.12, -.02, .12, .16], [-.22, -.04, .11, .15], [.1, -.34, .1, .17]].entries()) {
+    const [head, body, paper, ink] = [
+      ['\u901a\u6e20', '\u758f\u901a\u53a0\u6240', '#c9bc98', '#8c2418'], ['\u642c\u5c4b', '\u50f9\u9322\u516c\u9053', '#c8a852', '#1e1a14'],
+      ['\u62db\u79df', '\u623f\u9593\u5e8a\u4f4d', '#b06450', '#1c100c'], ['\u88c1\u8863', '\u6539\u8932\u63db\u93c8', '#beb8a4', '#25201a'],
+      ['\u88dc\u7fd2', '\u4e2d\u82f1\u6578\u79d1', '#c4ae7c', '#8c2418'], ['\u8a3a\u6240', '\u8dcc\u6253\u99c1\u9aa8', '#b9b4a2', '#1e1a14']][i]
+    const bill = pastedPaper(w, h, seed + Math.round(x * 90 + y * 70), paper, c => {
+      const W = c.canvas.width, H = c.canvas.height, face = '"KaiTi", "DFKai-SB", "Noto Serif CJK TC", serif'
+      c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = .82
+      // A large heading across, the particulars in two columns, the telephone along the foot.
+      c.font = 'bold ' + Math.min(W * .4, H * .25) + 'px ' + face
+      ;[...head].forEach((ch, k) => c.fillText(ch, W * (.29 + k * .42), H * .17))
+      c.fillRect(W * .08, H * .31, W * .84, 6)
+      const size = Math.min(W * .24, H * .12)
+      c.font = 'bold ' + size + 'px ' + face
+      ;[...body].forEach((ch, k) => c.fillText(ch, W * (k < 2 ? .68 : .32), H * .4 + size * .1 + (k % 2) * size * 1.15 + (k > 3 ? size : 0)))
+      c.font = 'bold ' + W * .11 + 'px Arial, sans-serif'
+      c.fillText('3-' + (82 + Math.floor(q() * 16)) + (1000 + Math.floor(q() * 8999)), W / 2, H * .86)
+      // Rubbed and rain-washed in places.
+      c.globalAlpha = 1; c.fillStyle = paper
+      for (let k = 0; k < 700; k++) c.fillRect(q() * W, q() * H, 2 + q() * 9, 1 + q() * 5)
     })
     bill.position.set(x, y, .003 + q() * .002)
     bill.rotation.z = (q() - .5) * .16
