@@ -164,16 +164,22 @@ export function front(k: Parts, sk: Skins) {
   for (const z of [-.865, .865]) k.box(metal(), x - .016, by, z, .034, .54, .03, { color: ALU })
   // Twin headlamps each side, indicators, a slatted vent, the badge, the plate and the bumper.
   for (const s of [-1, 1]) {
+    // Each lamp: a chrome rim, a painted fluted lens set back in it and a clear dome of glass over the lens.
     for (const z of [.72, .98]) {
-      k.rod(metal(), [x + .01, .95, s * z], [x - .03, .95, s * z], .1, { color: '#c4c5be', sides: 20 })
-      k.add(new T.SphereGeometry(.085, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2), gloss(), { scale: [1, .4, 1], turn: [0, 0, Math.PI / 2], at: [x - .03, .95, s * z], color: '#e9e6d6' })
+      const lamp: [number, number, number] = [x + .012, .95, s * z]
+      k.lathe(metal(), [[.106, 0], [.106, .034], [.1, .046], [.09, .046], [.085, .032]], { turn: [0, 0, Math.PI / 2], at: lamp, color: '#c9cac3', sides: 24 })
+      k.add(new T.CircleGeometry(.086, 24), sk.letters, { turn: [0, -Math.PI / 2, 0], at: [x - .019, .95, s * z], cell: cells.lens })
+      k.add(new T.SphereGeometry(.085, 16, 4, 0, Math.PI * 2, 0, Math.PI / 2), sk.glass, { scale: [1, .22, 1], turn: [0, 0, Math.PI / 2], at: [x - .021, .95, s * z] })
     }
+    for (const [y, tall, wide2] of [[1.19, .075, .13], [.7, .06, .1]]) k.box(matte(), x - .002, y, s * (y > 1 ? 1.0 : 1.02), .024, tall + .016, wide2 + .016, { color: RUBBER, round: .012 })
     k.box(gloss(), x - .008, 1.19, s * 1.0, .03, .075, .13, { color: '#d17a1c', round: .012 })
     k.box(gloss(), x - .008, .7, s * 1.02, .03, .06, .1, { color: '#e4e1d2', round: .012 })
     // Mirrors on bent arms and a wiper for each half of the screen.
     k.pipe(metal(), [[x + .02, 2.22, s * (HALF - .04)], [x - .2, 2.2, s * (HALF + .12)], [x - .26, 2.06, s * (HALF + .2)]], .013, { color: '#8a8b86' })
-    k.box(matte(), x - .27, 1.92, s * (HALF + .21), .035, .34, .19, { color: IRON, round: .015 })
-    k.box(metal(), x - .29, 1.92, s * (HALF + .21), .004, .3, .15, { color: '#d5d8d6' })
+    // The mirror head: a dished black back, a rubber lip and the glass facing back down the side of the bus.
+    k.box(matte(), x - .27, 1.92, s * (HALF + .21), .035, .34, .19, { color: IRON, round: .017 })
+    k.card(sk.letters, .158, .308, { at: [x - .2515, 1.92, s * (HALF + .21)], turn: [0, Math.PI / 2, 0], cell: cells.mirror })
+    k.rod(metal(), [x - .262, 2.05, s * (HALF + .21)], [x - .262, 2.085, s * (HALF + .21)], .017, { color: '#8a8b86' })
     k.rod(matte(), [x - .02, screen + .04, s * .62 - .2], [x - .03, screen + .62, s * .62 + .12], .008, { color: RUBBER, sides: 5 })
     k.box(matte(), x - .03, screen + .62, s * .62 + .12, .012, .5, .016, { color: RUBBER, turn: [.25, 0, 0] })
   }
