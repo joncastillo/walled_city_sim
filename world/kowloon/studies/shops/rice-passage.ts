@@ -71,7 +71,7 @@ function couplet(text: string, width: number, height: number, seed: number) {
 }
 
 // A panelled leaf in its frame, base at the origin, facing +Z: hinges, lock, hasp and a sill.
-function door(width: number, height: number, tone: string, seed: number) {
+export function door(width: number, height: number, tone: string, seed: number) {
   const g = new T.Group(), leaf = paintwork(tone, seed), frame = paintwork('#4a463a', seed + 1)
   const iron = aged('#3a342a'), brass = glossy({ color: '#8a7038' }, .45)
   box(g, [0, height / 2, 0], [width, height, .024], leaf)

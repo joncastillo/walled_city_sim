@@ -3,6 +3,7 @@ import { person, type Clothes, type PersonName } from '../../../components/chara
 import { random } from '../../../engine/objects'
 import { estate, road } from './road-plan'
 import { kit, tone } from './road-kit'
+import { nameStack as enamelNameStack } from '../../../components/signs/name-stack'
 import { redBag } from './road-red-bag'
 import { waiting } from './road-man-waiting'
 
@@ -25,30 +26,7 @@ function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
 // Six white squares, one black brush character each, up a steel post beside a shop (P06, left of the KENT sign). The
 // characters are read by eye from a small photograph as a Lee family dental clinic and may be wrong.
 const stackName = '\u{674e}\u{6c0f}\u{7259}\u{79d1}\u{8a3a}\u{6240}'
-export function nameStack() {
-  const g = new T.Group(), k = kit(g), steel = tone('#6f7473', .5, 2), side = .42, first = 3.1
-  k.tube(steel, 0, (first + side * 6 + .3) / 2, 0, .035, .04, first + side * 6 + .3)
-  for (const [i, sign] of [...stackName].entries()) {
-    const face = new T.MeshStandardMaterial({ roughness: .7, map: drawn(128, 128, c => {
-      c.fillStyle = '#ece8dc'; c.fillRect(0, 0, 128, 128)
-      // Rain streaks from the top edge and a rust bleed at the fixing.
-      for (let s = 0; s < 9; s++) { c.fillStyle = 'rgba(70,62,50,' + (.05 + (s * 7 + i * 3) % 5 * .025) + ')'; c.fillRect((s * 37 + i * 19) % 124, 0, 3, 30 + (s * 53 + i * 11) % 80) }
-      c.fillStyle = 'rgba(120,70,40,.35)'; c.fillRect(0, 56, 9, 12)
-      c.strokeStyle = '#3a3a38'; c.lineWidth = 5; c.strokeRect(2, 2, 124, 124)
-      c.fillStyle = '#17171a'; c.font = '500 86px "SignBrushEstate", "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-      c.fillText(sign, 64, 68)
-    }) })
-    const y = first + (5 - i) * side + side / 2
-    // The squares face along the road, both ways, and hang off the post on a short strap.
-    const board = k.box(face, 0, y, -.3, .025, side - .02, side - .02)
-    board.name = 'square-' + i
-    k.box(steel, 0, y, -.05, .02, .03, .1)
-    // Tied back to the shop front: a flat strap from the post to the wall behind each square.
-    k.box(steel, 0, y + side * .4, .17, .025, .018, .34)
-    k.box(steel, 0, y + side * .4, .34, .07, .05, .012)
-  }
-  return g
-}
+export const nameStack = () => enamelNameStack({ name: stackName })
 
 // One 2 m length of kerb railing, as P03 shows at the junction. On the city side: dark green paint, square posts, a
 // top and a middle rail, and on some lengths a white board filling the lower half. Under the estate: a lighter, thinner
