@@ -7,6 +7,7 @@ import { configureTextures, startsLow, tier, lightGraphics, paintLimit } from '.
 import { releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { shadersReady } from '../engine/shaders-ready'
+import { viewDrawnToScreen } from '../engine/reflection-format'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
@@ -158,14 +159,15 @@ export async function start() {
   const cinematic = (!mode || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
+  viewDrawnToScreen(!cinematic)
   const { draw, warm } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
     : { draw: (world: T.Scene) => renderer.render(world, camera),
         warm: (world: T.Scene, told?: (ready: number, of: number) => void) => shadersReady(renderer, world, camera, null, told) }
-  // On High the game skips what walls hide. ?occlusion=off draws everything in view, to compare.
-  // ?occlusion=on tries it on any other graphics setting, where it is not yet proven.
+  // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
+  // ?occlusion=on tries it on Low, where it is not yet proven.
   const hide = query.get('occlusion')
-  if (hide === 'on' || (cinematic && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
+  if (hide === 'on' || ((cinematic || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off')) useOcclusion((await import('../engine/occlusion-cull')).enableOcclusion(renderer))
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
     : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
