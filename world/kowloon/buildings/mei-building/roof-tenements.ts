@@ -1,5 +1,5 @@
-import type * as T from 'three'
-import { box, glow, rod, wire } from '../../../../engine/objects'
+import * as T from 'three'
+import { box, rod } from '../../../../engine/objects'
 import { painted } from '../../../../materials/painted'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { doorway, type Placed } from './layout'
@@ -15,6 +15,9 @@ export function plankSteps(g: T.Group, y: number, rise: number, lastHalf = false
     for (const side of [-1, 1]) rod(g, [x, h + .018, z + side * .32], [x, h + .021, z + side * .32], .009, '#4d382d', 6)
   }
 }
+
+// Boxes the storey's baked light was made from. tenth-landing draws what is seen in their place.
+const unseen = new T.MeshStandardMaterial({ visible: false })
 
 export function roofTenements(g: T.Group, y: number, rooms: Placed[]) {
   const [landing, front, side] = rooms
@@ -47,11 +50,7 @@ export function roofTenements(g: T.Group, y: number, rooms: Placed[]) {
       box(g, [(a + b) / 2, y + row * .105 + .049, landing.z + .009], [b - a, .097, .018], brick[(j * 7 + row * 5) % 3])
     }
   }
-  // Shoring under the roof slab, a bare light on a sagging supply.
+  // Shoring under the roof slab.
   for (const x of [-4.84, -3.28, -1.71])
-    box(g, [x, y + 2.45, landing.z + landing.room.depth / 2], [.102, .14, landing.room.depth], timber)
-  wire(g, [[-4.84, y + 2.39, -1.6], [-4.21, y + 2.21, -1.48], [-3.28, y + 2.39, -1.59], [-2.55, y + 2.26, -1.4], [-1.71, y + 2.39, -1.58]], .012)
-  rod(g, [-3.28, y + 2.39, -1.59], [-3.28, y + 2.22, -1.59], .012, '#2f261f')
-  rod(g, [-3.28, y + 2.22, -1.59], [-3.28, y + 2.15, -1.59], .034, '#594237')
-  rod(g, [-3.28, y + 2.15, -1.59], [-3.28, y + 2.07, -1.59], .043, glow('#ffdfac', 2))
+    box(g, [x, y + 2.45, landing.z + landing.room.depth / 2], [.102, .14, landing.room.depth], unseen)
 }
