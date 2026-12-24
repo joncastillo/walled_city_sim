@@ -171,7 +171,8 @@ export function altarRoomFinish(parent: T.Object3D) {
     box(g, [(x0 + x1) / 2, y + (y0 + y1) / 2, (z0 + z1) / 2], [x1 - x0, y1 - y0, z1 - z0], finish)
 
   // Skirting, broken at the doors.
-  const skirt = (x0: number, x1: number, z0: number, z1: number) => slab(x0, x1, .002, .075, z0, z1, m.skirt)
+  // The boards along z are 2 mm lower than those along x, so their tops do not share a plane at the corners.
+  const skirt = (x0: number, x1: number, z0: number, z1: number) => slab(x0, x1, x1 - x0 < z1 - z0 ? .003 : .002, x1 - x0 < z1 - z0 ? .073 : .075, z0, z1, m.skirt)
   skirt(a.west, gate.west, a.north, a.north + .016)
   skirt(gate.east, a.east, a.north, a.north + .016)
   skirt(a.east - .016, a.east, a.north, a.south)
@@ -184,7 +185,7 @@ export function altarRoomFinish(parent: T.Object3D) {
   // Both doorways get a frame: two posts, a head and the stops the leaf shuts on.
   const frame = (from: number, to: number, z0: number, z1: number) => {
     for (const x of [from, to]) slab(x - .03, x + .03, 0, doorHead + .03, z0, z1, m.frame)
-    slab(from - .03, to + .03, doorHead - .02, doorHead + .045, z0 - .002, z1 + .002, m.frame)
+    slab(from - .032, to + .032, doorHead - .02, doorHead + .045, z0 - .002, z1 + .002, m.frame)
     for (const [x, h] of [[from, .28], [from, 1.05], [from, 1.8]]) rod(g, [x + .033, y + h, z1 - .012], [x + .033, y + h + .09, z1 - .012], .008, m.iron, 8)
   }
   frame(gate.west, gate.east, gate.north - .006, a.north + .012)

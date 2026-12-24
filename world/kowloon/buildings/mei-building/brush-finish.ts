@@ -226,7 +226,8 @@ function rusted() {
 function frame(g: T.Object3D, from: number, to: number, face: number, back: number, finish: T.Material) {
   const out = Math.sign(face - back), mid = (face + back) / 2, thick = Math.abs(face - back) + .024
   for (const [x, side] of [[from, 1], [to, -1]] as const) {
-    box(g, [x + side * .012, doorHead / 2, mid], [.024, doorHead, thick], finish)
+    // 2 mm into the wall, clear of the face of the open leaf.
+    box(g, [x + side * .01, doorHead / 2, mid], [.024, doorHead, thick], finish)
     box(g, [x - side * .02, (doorHead + .055) / 2, face + out * .016], [.055, doorHead + .055, .018], finish)
   }
   box(g, [(from + to) / 2, doorHead - .012, mid], [to - from - .048, .024, thick], finish)

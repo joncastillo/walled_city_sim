@@ -65,9 +65,10 @@ function face(front: Front, c: Span, out: 1 | -1, z: number, seed: number) {
   const wx = at(w.x), sill = floor + .045
   about(g, 'lane-upper-block', () => {
     box(g, [wx, sill, .075], [w.width + .16, .036, .15], concrete)
-    box(g, [wx, sill - .022, .14], [w.width + .16, .012, .016], concrete)
+    box(g, [wx, sill - .022, .14], [w.width + .152, .012, .016], concrete)
     // The slab's edge has its own drip nib.
-    box(g, [0, c.clear + beam + .012, .05], [2.96, .024, .018], concrete)
+    // It hangs 2 mm below the slab.
+    box(g, [0, c.clear + beam + .01, .05], [2.96, .024, .018], concrete)
     patch(g, [at(w.x) + (w.width / 2 + .24) * (r() < .5 ? -1 : 1), floor + .5 + r() * .15, -.002], .28, .34, repair, seed + 3)
     patch(g, [-1.05 + r() * 2.1, floor - .05, .041], .34, .085, repair, seed + 4)
   })
@@ -171,7 +172,7 @@ function underside(g: T.Group, c: Span, timber: boolean, seed: number) {
   about(g, 'lane-overhang', () => {
     for (const s of [-1, 1]) {
       box(g, [s * (sideWall - .006), clear - .031, mid], [.012, .062, length], iron)
-      box(g, [s * (sideWall - .032), clear - .006, mid], [.054, .011, length], iron)
+      box(g, [s * (sideWall - .032), clear - .006, mid], [.054, .011, length - .006], iron)
       for (let z = north + .2; z < south - .1; z += .34) {
         rod(g, [s * (sideWall - .012), clear - .034, z], [s * (sideWall - .026), clear - .034, z], .013, rust, 6)
         stain(g, 'run', [s * (sideWall - .0015), clear - .2, z + (r() - .5) * .1], [.07, .2 + r() * .14], s > 0 ? 'x-' : 'x+', '#5a3018', .6)
