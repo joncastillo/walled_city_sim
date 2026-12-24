@@ -16,14 +16,19 @@ function pane(g: T.Group, x: number, y: number, z: number, s: number, width: num
   g.add(mesh)
 }
 
+// Ten to fourteen floors with the ground floor, different from one run and side to the next.
+const storeysOf = (run: number, s: number) => 9 + ((run * 2 + s + 3) % 5)
+// Where each side's building tops out, and how far from the middle of the passage it reaches.
+export const passageTop = (run: number, s: number) => 2.6 + storeysOf(run, s) * 2.7
+export const passageReach = half + 3.5
+
 export function upperFaces(g: T.Group, length: number, run: number, wall: T.Material, iron: T.Material) {
   const count = Math.ceil(length / 3.5)
   const width = length / count
   const lit = glow('#7a9282', .61)
   for (const s of [-1, 1]) {
     const x = s * half
-    // Ten to fourteen floors with the ground floor, different from one run and side to the next.
-    const storeys = 9 + ((run * 2 + s + 3) % 5)
+    const storeys = storeysOf(run, s)
     const height = storeys * 2.7
     about(g, 'road-passage-upper-walls', () => { box(g, [x+s*.08, 2.6+height/2, -length/2], [.16, height, length], wall)
     // Rooms behind this wall show above the lower shops when seen from the road.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { canvasMap } from '../../../../../../materials/canvas-map'
 import { streetReflection } from '../../../../../../materials/shop-reflection'
 import { FONT, blot, painted, random, runs, speckle, type Rect, type XYZ } from './lot-9-kit'
 import { ARCH, AXLES, BELT, GUTTER, HALF, LONG, WHEEL, WIN0, type P2 } from './minibus-kit'
@@ -25,6 +26,14 @@ export const roofPx = (p: XYZ): P2 => [662 + (p[2] + 1.02) / 2.04 * 196, 682 + (
 export const creamPx = (p: XYZ): P2 => [883, 944 + (2.44 - p[1]) / 2.1 * 72]
 export const redPx = (p: XYZ): P2 => [912 + (p[2] + 1.1) / 2.2 * 22, 944 + (p[0] + 3.2) / 6.4 * 72]
 
+// Grit, tar spots and dead insects: small round marks. Round, because a square mark of three pixels is two
+// centimetres of plainly square dirt when the bus is at arm's length.
+function flecks(c: C, x: number, y: number, w: number, h: number, r: () => number, count: number, colors: string[], size = 3) {
+  for (let i = 0; i < count; i++) {
+    c.fillStyle = colors[Math.floor(r() * colors.length)]
+    c.beginPath(); c.arc(x + r() * w, y + r() * h, .5 + r() * r() * size * .6, 0, 7); c.fill()
+  }
+}
 // A pressed line in sheet metal: a dark gap with a highlight on its lower lip.
 function seam(c: C, points: P2[], wide = 2) {
   for (const [dy, ink, w] of [[0, 'rgba(30,26,20,.8)', wide], [wide, 'rgba(255,252,236,.5)', 1]] as const) {
@@ -45,8 +54,14 @@ function rustAt(c: C, r: () => number, x: number, y: number, spread: number, n: 
 function livery(c: C, r: () => number, x0: number, w: number, Y: (y: number) => number, y0: number, h: number) {
   c.fillStyle = CREAM; c.fillRect(x0, y0, w, h)
   c.fillStyle = RED; c.fillRect(x0, y0, w, Y(RED_FROM) - y0); c.fillRect(x0, Y(BAND[1]), w, Y(BAND[0]) - Y(BAND[1]))
-  // The band was brushed on by hand: its edges wander by a pixel and the red has chalked.
-  for (const edge of BAND) for (let x = x0; x < x0 + w; x += 3) { c.fillStyle = r() < .5 ? 'rgba(230,220,174,.55)' : 'rgba(171,42,32,.55)'; c.fillRect(x, Y(edge) - 1 + r(), 3 + r() * 5, 1) }
+  // The band was brushed on by hand: each edge wanders a few millimetres in long slow waves. Drawn as a smooth
+  // red line along the edge, so that close up it is a brush edge and not a row of square steps.
+  for (const edge of BAND) {
+    const phase = r() * 6
+    c.strokeStyle = RED; c.lineWidth = 2.2; c.beginPath()
+    for (let x = x0; x <= x0 + w; x += 4) { const y = Y(edge) + Math.sin(x * .021 + phase) * .7 + Math.sin(x * .0057 + phase * 2) * .6; x === x0 ? c.moveTo(x, y) : c.lineTo(x, y) }
+    c.stroke()
+  }
   const shade = c.createLinearGradient(0, y0, 0, y0 + h); shade.addColorStop(0, 'rgba(255,255,255,.14)'); shade.addColorStop(.5, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(60,50,30,.18)')
   c.fillStyle = shade; c.fillRect(x0, y0, w, h)
   for (let i = 0; i < 40; i++) blot(c, 0, 0, x0 + r() * w, y0 + r() * h, 14 + r() * 40, r() < .5 ? 'rgba(255,250,226,.07)' : 'rgba(90,76,50,.06)', false)
@@ -77,7 +92,7 @@ function sidePanel(c: C, left: boolean) {
     c.font = '700 13px ' + GROTESQUE; c.fillText('PUBLIC LIGHT BUS', mx, my + 8)
     c.font = '700 15px ' + FONT; c.fillText('\u{5341}\u{56db}\u{5ea7}\u{4f4d}', mx - 34, my + 26); c.font = '700 12px ' + GROTESQUE; c.fillText('14 SEATS', mx + 34, my + 26) }
   // Chips and scuffs at bumper and trolley height, darker where the door is handled and kicked.
-  speckle(c, 0, y0, 1024, 340, r, 1100, ['rgba(70,60,40,.10)', 'rgba(255,252,236,.14)'], 3)
+  flecks(c, 0, y0, 1024, 340, r, 1100, ['rgba(70,60,40,.10)', 'rgba(255,252,236,.14)'], 3)
   for (let i = 0; i < 34; i++) { c.strokeStyle = r() < .3 ? 'rgba(40,40,40,.3)' : 'rgba(96,86,64,.28)'; c.lineWidth = 1 + r(); const [sx, sy] = P(-HALF + r() * LONG, .5 + r() * .7); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 10 + r() * 70, sy + (r() - .5) * 5); c.stroke() }
   if (left) for (let i = 0; i < 50; i++) { const [sx, sy] = P(-1.5 + r() * .8, .42 + r() * r() * 1.2); blot(c, 0, 0, sx, sy, 3 + r() * 10, 'rgba(60,52,40,.12)', false) }
   // A long dent's shadow where something scraped along the off side.
@@ -114,7 +129,7 @@ function endPanels(c: C) {
       for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x0, Y(1.0) + i * 3, 330, 1) }
       for (let z = -.62; z < .6; z += .075) { const [qx, qy] = P(z, 1.335); c.fillStyle = 'rgba(24,22,18,.85)'; c.fillRect(qx, qy, 8, 5); c.fillStyle = 'rgba(255,252,236,.45)'; c.fillRect(qx, qy + 5, 8, 1) }
       // Flies and grit on the nose, and the dust the wipers push to the foot of the glass.
-      speckle(c, x0, Y(2.2), 330, Y(.5) - Y(2.2), r, 500, ['rgba(60,50,36,.2)', 'rgba(30,26,20,.18)'], 2)
+      flecks(c, x0, Y(2.2), 330, Y(.5) - Y(2.2), r, 500, ['rgba(60,50,36,.2)', 'rgba(30,26,20,.18)'], 2)
       runs(c, x0, Y(1.4), 330, 40, r, 40, '74,66,50', .3)
     } else {
       // The engine cover's joints across the back, a dull plate where an advertisement was peeled off, and exhaust
@@ -124,7 +139,7 @@ function endPanels(c: C) {
       for (let i = 0; i < 60; i++) { const [qx, qy] = P(-.9 + r() * .6, .5 + r() * r() * .9); blot(c, 0, 0, qx, qy, 6 + r() * 20, 'rgba(26,24,22,.12)', false) }
       runs(c, x0, Y(1.44), 330, 60, r, 50, '74,66,50', .32)
     }
-    speckle(c, x0, 680, 330, 344, r, 300, ['rgba(70,60,40,.10)', 'rgba(255,252,236,.12)'], 3)
+    flecks(c, x0, 680, 330, 344, r, 300, ['rgba(70,60,40,.10)', 'rgba(255,252,236,.12)'], 3)
     for (let i = 0; i < 6; i++) { const [qx, qy] = P(-.95 + r() * 1.9, .5 + r() * .12); rustAt(c, r, qx, qy, 10, 3) }
     const film = c.createLinearGradient(0, Y(front ? 1.0 : 1.3), 0, Y(LOW)); film.addColorStop(0, 'rgba(84,72,54,0)'); film.addColorStop(1, 'rgba(70,60,46,' + (front ? .5 : .72) + ')')
     c.fillStyle = film; c.fillRect(x0, Y(1.3), 330, Y(LOW) - Y(1.3))
@@ -200,11 +215,40 @@ function grain(c: C, w: number, h: number) {
   for (let i = 0; i < 12; i++) blot(c, w, h, r() * w, r() * h, 10 + r() * 30, 'rgba(96,80,56,.14)')
 }
 
+// The fine finish of old coach enamel, as a grey picture that repeats: mid grey is the plain paint, lighter is
+// duller (dust, scratches from years of the wash brush), dark dots are chips. Everything is drawn nine times over
+// so that it runs across the edges and the repeat shows no seam.
+function fineFinish() {
+  const S = 256, r = random(77)
+  const map = canvasMap(S, S, c => {
+    c.fillStyle = '#989898'; c.fillRect(0, 0, S, S)
+    const each = (draw: (dx: number, dy: number) => void) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) draw(dx, dy) }
+    // Orange peel: the faint waviness of brushed enamel.
+    for (let i = 0; i < 90; i++) { const x = r() * S, y = r() * S, rad = 5 + r() * 12, ink = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.07)'; each((dx, dy) => { c.fillStyle = ink; c.beginPath(); c.arc(x + dx, y + dy, rad, 0, 7); c.fill() }) }
+    // Wash scratches, mostly along the bus, a few across.
+    for (let i = 0; i < 150; i++) {
+      const x = r() * S, y = r() * S, long = 10 + r() * r() * 110, lean = (r() - .5) * (i % 6 ? .16 : 2.4), ink = 'rgba(255,255,255,' + (.1 + r() * .3) + ')'
+      each((dx, dy) => { c.strokeStyle = ink; c.lineWidth = .7; c.beginPath(); c.moveTo(x + dx, y + dy); c.lineTo(x + dx + Math.cos(lean) * long, y + dy + Math.sin(lean) * long); c.stroke() })
+    }
+    // Dust that the wash leaves, and chips.
+    for (let i = 0; i < 1400; i++) { c.fillStyle = 'rgba(255,255,255,' + (.08 + r() * .22) + ')'; c.fillRect(r() * S, r() * S, 1, 1) }
+    for (let i = 0; i < 46; i++) { const x = r() * S, y = r() * S, rad = .6 + r() * r() * 1.8; each((dx, dy) => { c.fillStyle = 'rgba(20,20,20,.8)'; c.beginPath(); c.arc(x + dx, y + dy, rad, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + dx - rad, y + dy + rad, rad * 2, .7) }) }
+  })
+  map.colorSpace = T.NoColorSpace
+  map.repeat.set(24, 24)
+  return map
+}
+
 export function busPaints() {
   const named = <M extends T.Material>(m: M, name: string) => { m.name = 'minibus-' + name; return m }
   const sky = streetReflection()
   const body = painted(SIZE, SIZE, c => { c.fillStyle = CREAM; c.fillRect(0, 0, SIZE, SIZE); sidePanel(c, true); sidePanel(c, false); endPanels(c) }, { lettered: true, rough: .44, metal: .12 })
   body.envMap = sky; body.envMapIntensity = .45
+  // The drawing gives 165 px to the metre, which is soft at arm's length. What is too fine for it (wash scratches,
+  // dust, the pits of stone chips) is in a small second picture laid 24 times across the drawing, about a
+  // millimetre to the pixel, and it changes only how the paint shines and catches the light, not its colour.
+  const fine = fineFinish()
+  body.roughnessMap = fine; body.bumpMap = fine; body.bumpScale = .5; body.roughness = .74
   const glazing = painted(512, 512, glass, { rough: .06, metal: .5, both: true })
   glazing.transparent = true; glazing.depthWrite = false; glazing.envMap = sky; glazing.envMapIntensity = 1.1
   const bright = painted(128, 128, (c, w, h) => { c.fillStyle = '#dcdcda'; c.fillRect(0, 0, w, h); speckle(c, 0, 0, w, h, random(41), 500, ['rgba(0,0,0,.05)', 'rgba(255,255,255,.07)'], 2); for (let i = 0; i < 5; i++) blot(c, w, h, i * 29 % w, i * 53 % h, 26, 'rgba(96,80,56,.1)') }, { tile: .5, rough: .34, metal: .6 })

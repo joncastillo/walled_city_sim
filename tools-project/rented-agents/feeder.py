@@ -62,6 +62,19 @@ def give(machine, batch):
         subprocess.run('npm run -s review:progress -- --record "%s"' % record, shell=True, cwd=ROOT, capture_output=True, timeout=600)
 
 
+def still_open(batch):
+    """Leave out contributor-queue tasks that a helper has taken since the batch was made."""
+    if not any(key.startswith('queue/') for key in batch['keys']):
+        return batch
+    listing = subprocess.run([sys.executable, '-I', str(ROOT / 'tools-project' / 'contribute' / 'owner.py'), 'tasks'], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    is_open = {line.split()[0] for line in listing.stdout.splitlines() if line.startswith('  ') and line.split()}
+    if listing.returncode or not is_open:
+        return batch                      # the service did not answer: hand the batch out as it is
+    gone = [key for key in batch['keys'] if key.startswith('queue/') and key.split('/')[1] not in is_open]
+    keep = lambda text: not any('[%s]' % key.split('/')[1] in text for key in gone)
+    return {**batch, 'keys': [key for key in batch['keys'] if key not in gone], 'lines': [line for line in batch['lines'] if keep(line)]}
+
+
 reconciled = {}
 while True:
     try:
@@ -92,6 +105,9 @@ while True:
             # Read the file again before writing: someone may have added batches while the machines were probed.
             queue = [b for b in load('queue.json') if b['keys'] != batch['keys']]
             save('queue.json', queue)
+            batch = still_open(batch)
+            if not batch['keys']:
+                continue
             give(machine, batch)
             print(time.strftime('%H:%M:%S'), machine['id'], PLACE(machine), batch['model'], ', '.join(batch['keys']), flush=True)
     except Exception as problem:

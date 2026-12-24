@@ -331,8 +331,8 @@ function lattice(o: T.Group) {
   for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
     const x = -.4 + i * .135 + (r() - .5) * .02, y = .28 + k * .3 + (i % 2) * .12
     // Two turns of thin wire each way, and the twisted tail left sticking out.
-    for (const s of [-1, 1]) for (const dy of [-.004, .004]) wire(o, [[x - .024, y - s * .012 + dy, .1], [x, y + dy, .121], [x + .024, y + s * .012 + dy, .1]], .0022, dy > 0 ? '#6e675a' : '#4a3426')
-    wire(o, [[x, y, .122], [x + (r() - .5) * .016, y - .016, .134], [x + (r() - .5) * .03, y - .034, .13]], .0017, '#8a857a')
+    for (const s of [-1, 1]) for (const dy of [-.004, .004]) wire(o, [[x - .024, y - s * .012 + dy, .1], [x, y + dy, .121], [x + .024, y + s * .012 + dy, .1]], .0022, dy > 0 ? '#48433a' : '#33231a')
+    wire(o, [[x, y, .122], [x + (r() - .5) * .016, y - .016, .134], [x + (r() - .5) * .03, y - .034, .13]], .0017, '#57514a')
   }
   // Shadow and grime pool along the foot of the gate, over the kerb stones.
   const shade = canvasMap(256, 64, c => { const f = c.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, 'rgba(8,6,4,.92)'); f.addColorStop(.55, 'rgba(8,6,4,.8)'); f.addColorStop(1, 'rgba(8,6,4,0)'); c.fillStyle = f; c.fillRect(0, 0, 256, 64) })
@@ -369,8 +369,13 @@ function lattice(o: T.Group) {
     for (const [nx, ny, nz] of [low, high]) rod(screen, [nx, ny - .006, nz], [nx, ny + .006, nz], radius * 1.5, '#8f825c', 7)
   }
   for (const [y, slope] of [[.36, .03], [.78, -.02], [1.2, .04], [1.46, -.03]]) {
-    wire(screen, [[.14, y, .07], [.33, y + slope, .13], [.52, y + slope * .3, .2]], .0045, '#1f1d18')
-    for (let i = 0; i < 17; i += 1) box(screen, [.16 + i * .022, y + slope * Math.sin(i / 17 * Math.PI), .07 + i * .008], [.006, .013, .012], i % 3 ? '#6d6a5e' : '#a8a596').rotation.z = r() - .5
+    // Two wires laced through the screen, crossing between the canes: one over where the other goes under.
+    for (const [turn, colour] of [[1, '#5e584a'], [-1, '#3b2a1e']] as const) {
+      const lacing = Array.from({ length: 34 }, (_, k) => [.15 + k * .011 + .0055, y + slope * Math.sin(k / 33 * Math.PI) + turn * (k % 2 ? .006 : -.006), .045 + (k % 2) * .012 + k * .004 + turn * (k % 2 ? -.009 : .009)] as [number, number, number])
+      wire(screen, lacing, .0024, colour)
+    }
+    // Knotted off at the outer cane, the tail left hanging.
+    wire(screen, [[.522, y + .006, .187], [.532, y - .018, .196], [.528, y - .05 - r() * .03, .19]], .002, '#5e584a')
   }
   screen.rotation.set(0, -.55, -.05)
   screen.position.set(.15 - .15 * Math.cos(.55), 0, .15 * Math.sin(-.55) + .02)
