@@ -1,6 +1,8 @@
 import { mesh, sackShape } from '../../ground/south/walk/lane-goods-kit'
 import { loadPeople, person } from '../../../../components/characters/people'
 import { bag, canvasMap, random, T, box, rod, glow, type Shop } from './kit'
+import { contactShadow } from '../../../../components/vehicles/contact-shadow'
+import { bale, broom, dryHeap, mound } from './spill-fill'
 
 // P07: a road-side provisions shop with its stock out on the pavement. Sizes are read against the car beside it.
 // The goods stand within GOODS_DEPTH of the front line, so the pavement stays open.
@@ -74,20 +76,18 @@ export function goodsSpill() {
     h.add(wall, rim, floor)
     return put(h, x, y, z, yaw)
   }
-  const lump = (x: number, y: number, z: number, size: number, finish: T.Material, squash = .6) => {
-    const geometry = new T.IcosahedronGeometry(size, 2), p = geometry.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i), k = 1 + .22 * Math.sin(vx * 41 + vz * 29 + size * 90) * Math.sin(vy * 37 + vx * 13)
-      p.setXYZ(i, vx * k, vy * k * squash, vz * k)
-    }
-    geometry.computeVertexNormals()
-    return mesh(g, geometry, finish, x, y, z)
+  // Soft shade where the stock stands on the pavement.
+  for (const [x, z, w, d] of [[-1.35, .34, .7, .66], [-.9, .45, .6, .55], [-.38, .42, .85, .72], [.2, .45, .75, .6], [.7, .45, .72, .62], [1.18, .52, .95, .55], [1.45, .2, .7, .5]]) {
+    const shade = contactShadow(w, d, .004)
+    shade.position.x = x
+    shade.position.z = z
+    g.add(shade)
   }
 
   // Far left: a ribbed bin with a board laid on it.
   can(-1.36, .3, .2, .7, 4)
   box(g, [-1.36, .735, .3], [.46, .025, .34], jute)
-  lump(-1.4, .8, .28, .1, salt)
+  mound(g, salt, -1.4, .747, .28, .11, .09, 3)
   // Stacked basins, red over yellow.
   for (const [i, color] of ['#c0902c', '#b8322a', '#c0902c', '#b8322a'].entries()) {
     const enamel = skin(color, 80 + i, rusty)
@@ -105,6 +105,7 @@ export function goodsSpill() {
   can(-.38, .4, .27, .8, 3)
   box(g, [-.38, .835, .4], [.5, .02, .4], skin('#5d5443', 60))
   hamper(-.37, .845, .4, .27, .33, .2)
+  dryHeap(g, 'mushroom', -.37, 1.1, .4, .25, .08, 11)
   // Knotted polythene bags of dried stock: pleated to a tied neck.
   for (const [i, color] of ['#cdc6b0', '#9fae98', '#d6cfba', '#b9a7a0', '#c9c1a8', '#aab3ad', '#d2c8ac'].entries()) {
     const x = -.52 + (i % 4) * .1 + r() * .04, y = 1.135 + (i > 3 ? .07 : 0) + r() * .02, z = .34 + r() * .12
@@ -130,23 +131,19 @@ export function goodsSpill() {
   // A broom stuck in a small basket.
   box(g, [.12, .1, .5], [.3, .2, .26], skin('#4f4234', 60))
   hamper(.12, .2, .5, .16, .26, .5)
-  rod(g, [.1, .25, .5], [.24, 1.12, .34], .014, '#b8965c', 7)
-  // A tall wrapped bundle behind, under a dull sheet.
-  const bundle = mesh(g, new T.CylinderGeometry(.19, .25, 1.2, 14, 8), skin('#565a5e', 8), .3, .72, .17)
-  const bp = bundle.geometry.attributes.position
-  for (let i = 0; i < bp.count; i++) {
-    const k = 1 + .09 * Math.sin(bp.getY(i) * 23 + bp.getX(i) * 31) + .05 * Math.sin(bp.getZ(i) * 57)
-    bp.setXYZ(i, bp.getX(i) * k, bp.getY(i), bp.getZ(i) * k)
-  }
-  bundle.geometry.computeVertexNormals()
+  broom(g, [.1, .25, .5], [.21, .96, .37], 5)
+  // A tall bale behind, under a faded green tarpaulin.
+  bale(g, skin('#5f6a58', 8, woven => {
+    for (let i = 0; i < 70; i++) { woven.fillStyle = i % 2 ? '#d8d4b81c' : '#1c201822'; woven.fillRect(i * 37 % 256, 0, 2 + i % 5, 256) }
+  }), .3, .02, .17, 1.3)
   box(g, [.52, .98, .26], [.2, .52, .03], skin('#d3c6bc', 9)).rotation.z = .04
   // Baskets heaped one in another, none of them square to the next.
   hamper(.72, 0, .42, .21, .26, .1)
   hamper(.77, .22, .4, .19, .23, 1.3).rotation.z = .12
   hamper(.69, .43, .42, .22, .2, 2.1).rotation.z = -.09
-  lump(.69, .62, .42, .16, jute, .45)
+  dryHeap(g, 'peanut', .69, .59, .42, .2, .07, 23)
   hamper(.55, 0, .57, .15, .17, .7)
-  lump(.55, .17, .57, .12, salt, .45)
+  dryHeap(g, 'date', .55, .13, .57, .135, .05, 31)
   // Loose sacks on the pavement.
   for (const [i, [x, y, z, turn]] of ([[.36, .07, .6, .3], [-.06, .06, .62, -.4], [.4, .18, .56, -.15]] as const).entries()) {
     const sack = mesh(g, sackShape(.36, .14, .24, 90 + i), i === 1 ? salt : jute, x, y, z)
@@ -155,7 +152,7 @@ export function goodsSpill() {
   // Odds and ends between the big things: a blue tub, bottles in a crate, a paper sack on its side.
   mesh(g, new T.CylinderGeometry(.15, .12, .24, 20), skin('#2d5b86', 91, rusty), -.68, .14, .6)
   for (const y of [.06, .258]) mesh(g, new T.TorusGeometry(y > .1 ? .151 : .128, .008, 6, 28), skin('#24486a', 92), -.68, y, .6).rotation.x = Math.PI / 2
-  lump(-.68, .28, .6, .11, jute, .5)
+  dryHeap(g, 'beancurd', -.68, .25, .6, .13, .07, 37)
   mesh(g, sackShape(.42, .15, .26, 97), salt, -.3, .08, .62).rotation.y = .2
   const glassy = new T.MeshStandardMaterial({ color: '#35482e', roughness: .14, metalness: .2 })
   const wrap = skin('#d8c58e', 41), cork = skin('#a8321f', 42)
@@ -175,7 +172,9 @@ export function goodsSpill() {
   for (const [i, [x, z, radius, height]] of ([[.98, .56, .14, .36], [1.25, .6, .13, .38], [1.5, .5, .15, .4], [1.4, .2, .16, .46], [1.08, .23, .15, .52]] as const).entries()) {
     const profile = [[0, 0], [radius * .74, 0], [radius, height * .5], [radius * .82, height * .92], [radius * .92, height], [radius * .78, height]]
     mesh(g, new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 20), clay, x, .012, z)
-    lump(x, height, z, radius * .76, i === 4 ? jute : salt, .55)
+    const dry = ([undefined, 'date', undefined, 'mushroom', 'peanut'] as const)[i]
+    if (dry) dryHeap(g, dry, x, height - .012, z, radius * .76, .06, 41 + i)
+    else mound(g, salt, x, height - .008, z, radius * .78, .07, 41 + i)
   }
   // A white carton with green print, propped on the crocks.
   const carton = canvasMap(256, 160, c => {
@@ -200,6 +199,7 @@ export function goodsSpill() {
   pack.add(print)
   put(pack, 1.3, .56, .48, -.16).rotation.z = -.07
   hamper(1.42, .5, .2, .14, .16, .4)
+  dryHeap(g, 'date', 1.42, .63, .2, .12, .05, 53)
   // Behind the crocks: cartons stacked askew and a column of red lidded tins.
   const paper = [skin('#8d744c', 12), skin('#a8946a', 13), skin('#6d5a3c', 14)]
   for (const [i, [w, h, x, y, turn]] of ([[.44, .3, 1.36, .15, .08], [.38, .26, 1.4, .43, -.2], [.3, .22, 1.33, .67, .25], [.34, .24, .96, .12, -.1]] as const).entries()) {

@@ -16,7 +16,7 @@ const cloths = ['#dedbc8', '#e8e4da', '#c9372c', '#2f4a78', '#33465a', '#e2b33a'
 const boards = ['#8a6c48', '#a88a60', '#c6bfae', '#6c6a62', '#7a5638', '#9a9c96']
 const walls = ['#b9b09a', '#a9a48f', '#8fa095', '#c2b191', '#98958a']
 
-type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'strung-shirt' | 'strung-trousers' | 'strung-cloth' | 'pane' | 'panel' | 'panel2' | 'hood' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'elbow' | 'clamp' | 'cat' | 'bag' | 'line'
+type Kind = 'iron' | 'bar' | 'front' | 'cut' | 'rubble' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'strung-shirt' | 'strung-trousers' | 'strung-cloth' | 'pane' | 'panel' | 'panel2' | 'hood' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'elbow' | 'clamp' | 'cat' | 'bag' | 'line' | 'stain'
 
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
@@ -338,6 +338,12 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const iron = (dx: number, dy: number, out: number, sx: number, sy: number, sz: number, c: T.Color | string = tone(), rx = 0, rz = 0) => put('iron', c, mid + dx, floor + dy, wall - out, sx, sy, sz, rx, 0, rz)
     // Rust and damp have run down the wall under the slab.
     if (!low) for (let i = 0, n = 10 + Math.floor(r() * 10); i < n; i++) { const sh = .1 + r() * r() * .7; iron((r() - .5) * w, -.12 - sh / 2, .004 + r() * .002, .025 + r() * r() * .12, sh, .002, pick(['#5a3c28', '#3a322b', '#6e4426', '#2c2925'])) }
+    if (!low) {
+      // Behind the brackets the render stays black with damp, run down in tongues from under the slab. Drawn from its
+      // own seed, so the rest of the cage stays as it was.
+      const q = random(seed * 71 + 3), drop = .6 + q() * .5
+      put('stain', '#ffffff', mid + (q() - .5) * .1, floor - .11 - drop / 2, wall - .0045, (w + .14) * (q() < .5 ? -1 : 1), drop, 1, 0, Math.PI)
+    }
     // Dark slab on steel angles and raking brackets.
     iron(0, -.06, depth / 2, w, .11, depth, '#4a423a')
     iron(0, -.06, depth + .005, w + .03, .13, .03, '#33281f')
@@ -594,7 +600,23 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       leaves.computeVertexNormals()
       return leaves
     }
+    const damp = canvasMap(256, 256, c => {
+      const q = random(83)
+      const soak = c.createLinearGradient(0, 0, 0, 120)
+      soak.addColorStop(0, 'rgba(24,19,14,.82)'); soak.addColorStop(.4, 'rgba(30,24,17,.45)'); soak.addColorStop(1, 'rgba(30,24,17,0)')
+      c.fillStyle = soak; c.fillRect(8, 0, 240, 120)
+      for (let i = 0; i < 70; i++) {
+        const x = 10 + q() * 232, long = 30 + q() * q() * 220, run = c.createLinearGradient(0, 0, 0, long)
+        // Black damp, with rust off the brackets and pale lime washed out of the render between.
+        const tone = i % 4 === 0 ? '138,78,36' : i % 7 === 1 ? '168,162,138' : '26,22,16'
+        run.addColorStop(0, 'rgba(' + tone + ',.72)'); run.addColorStop(1, 'rgba(' + tone + ',0)')
+        c.fillStyle = run
+        c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 2 + q() * q() * 16, 0); c.lineTo(x + 1.5, long); c.lineTo(x, long); c.fill()
+      }
+      for (let i = 0; i < 700; i++) { c.fillStyle = 'rgba(22,18,12,' + q() * .4 + ')'; const y = q() * q() * 200; c.fillRect(10 + q() * 236, y, 1 + q() * 4, 1 + q() * 4) }
+    })
     const shapes: Record<Kind, [T.BufferGeometry, T.Material, string]> = {
+      stain: [new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ map: damp, transparent: true, depthWrite: false, roughness: .9, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), 'road-balcony-cage'],
       iron: [cube, paint(grime, { metalness: .2 }), 'road-balcony-cage'],
       bar: [new T.CylinderGeometry(.5, .5, 1, low ? 4 : 6), paint(grime, { metalness: .35, roughness: .6 }), 'road-balcony-cage'],
       scroll: [curl, paint(null, { metalness: .2, side: T.DoubleSide }), 'road-balcony-cage'],
