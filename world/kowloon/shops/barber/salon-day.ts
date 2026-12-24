@@ -243,6 +243,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   eared.scale.setScalar(.72)
   eared.visible = false
   bones.head.add(eared)
+  // Put away, the comb stands out of his hip pocket until he draws it again.
+  const pocketed = new T.Group(), stowedComb = make.comb()
+  stowedComb.rotation.set(0, .95, -Math.PI / 2 + .16, 'YXZ')
+  stowedComb.scale.setScalar(.85)
+  pocketed.add(stowedComb)
+  pocketed.visible = false
   // 1. Fetch a roller from the tray and wind it on at the crown, the comb waiting in the other hand.
   act('tuck the comb behind his ear', 'home', 2.2, [[1.05, { ...behindEar, L: heart.L, turnL: heart.turnL, gripL: .12 }], [1.15, { holdR: null }]])
   walk('tray')
@@ -1092,6 +1098,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     }
     const gape = .04 + (beat.name === 'trim the nape' ? 1.5 * Math.max(0, pose.gripR - .4) : brandish * .5 * Math.max(0, Math.sin(t * 13)))
     for (const [k, blade] of held.scissors.getObjectsByProperty('name', 'blade').entries()) blade.rotation.y = (k ? 1 : -1) * gape
+    pocketed.visible = i === pocketBeat && t >= 2.2 || i > pocketBeat && i < drawBeat || i === drawBeat && t < 1.1
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
     wound.visible = i > windBeat || i === windBeat && t >= 5.9
     const puff = held.spray.getObjectByName('puff') as T.Points<T.BufferGeometry, T.PointsMaterial>
@@ -1451,6 +1458,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   for (const object of Object.values(held)) object.visible = false
+  const pocketBeat = beats.findIndex(beat => beat.name === 'pocket the comb')
+  const drawBeat = beats.findIndex(beat => beat.name === 'take the comb out')
+  model.updateMatrixWorld(true)
+  pocketed.position.copy(bones.hips.worldToLocal(model.localToWorld(v(.155, .915, -.075))))
+  bones.hips.add(pocketed)
   const tuckBeat = beats.findIndex(beat => beat.name === 'tuck the comb behind his ear')
   const untuckBeat = beats.findIndex(beat => beat.name === 'take the comb from his ear')
   // The roller he winds stays in her hair until the loop starts again.
