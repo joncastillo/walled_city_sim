@@ -2,7 +2,7 @@
 
 Use the [shared workflow](../ai_automation/WORKFLOW.md) and [conventions](../docs/conventions.md).
 Start with the [current plan](plan.md) and [original lane brief](original-lane-run.md).
-Use the [north-block brief](north-block.md) only for an explicit north-block assignment.
+The north block is paused (2026-12-24) and main work happens on the original scene. Do not take north-block assignments: see the [north-block brief](north-block.md).
 
 ## Progress on every run
 

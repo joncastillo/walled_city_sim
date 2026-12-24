@@ -4,7 +4,7 @@ import { random } from '../../../engine/objects'
 import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { tier } from '../../../engine/quality'
 import { concrete, concreteGrain, estateRelief } from './estate-relief'
-import { estate, estateShops, road } from './road-plan'
+import { estate as wholeEstate, estateShops as allShops, road } from './road-plan'
 
 // The far side of Tung Tau Tsuen Road: Mei Tung House of Mei Tung Estate, a Housing Authority slab on a podium of shops,
 // with Tung Tau Estate's towers behind. The clinics and their signs were on the walled city's side, not here. Seen from
@@ -300,7 +300,7 @@ function brush(c: CanvasRenderingContext2D, text: string, x: number, y: number, 
 }
 
 // One podium shop front, 4 m by 3.2 m, after a photograph: its board as lettered there, and what stood in the opening.
-function copiedFront(which: (typeof estateShops)[number][1]) {
+function copiedFront(which: (typeof allShops)[number][1]) {
   const r = random(600 + which.length), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const map = wide(512, 410, (c, k) => {
     c.scale(k, k)
@@ -405,8 +405,13 @@ function copiedAwning(which: string, edge: boolean) {
   })
 }
 
-export function farSide(scene: T.Scene) {
+// The whole far side. The original scene's road stage is shorter than the block's: it gives a range along the road and
+// asks for the block alone, since it lays its own pavement, kerb and railings.
+export function farSide(parent: T.Object3D, range?: { from: number, to: number, blockOnly: boolean }) {
   const root = new T.Group(), r = random(1982)
+  const from = range?.from ?? -Infinity, to = range?.to ?? Infinity
+  const estate = wholeEstate.filter(([x0, x1]) => x1 > from && x0 < to).map(([x0, x1, floors, back]) => [Math.max(x0, from), Math.min(x1, to), floors, back] as [number, number, number, number])
+  const estateShops = allShops.filter(([x]) => x > from + 2 && x < to - 2)
   root.name = 'far-side'
   const front = road.estateFront
   // Mei Tung House, after photographs of the block taken before it was cleared (Wikimedia Commons, 2007 and March 2021,
@@ -459,7 +464,7 @@ export function farSide(scene: T.Scene) {
     trim.push(slab(x1 - 4, x1 + .06, 0, top + 3, z - 13.5, z - 10.3, 6.4, 6))
   }
   // Tung Tau Estate's taller towers behind, toward the east end.
-  for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
+  if (!range?.blockOnly) for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
 
   // Window coolers on iron brackets and washing on poles stand out from the flats, so the front is not one flat picture.
   const kit = random(1986), garments: T.BufferGeometry[][] = [[], [], []]
@@ -521,34 +526,35 @@ export function farSide(scene: T.Scene) {
   root.add(new T.Mesh(merge(dark), new T.MeshLambertMaterial({ color: '#55554d' })))
   root.add(new T.Mesh(merge(trim), concrete('#d6ccae')))
   root.add(estateRelief(west, east, step, front))
-  root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#c9b49c') })))
+  if (back.length) root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#c9b49c') })))
 
   // The far pavement from the kerb to under the block, a kerb railing (U24) and a few street trees.
   const deep = 14, rail = road.farKerb - .3
+  const inRange = ([x]: number[]) => x > from + 1 && x < to - 1
   const pave = new T.Mesh(new T.BoxGeometry(300, .14, deep), new T.MeshLambertMaterial({ color: '#77746c' }))
   pave.position.set(0, .02, road.farKerb - deep / 2)
-  root.add(pave)
+  if (!range?.blockOnly) root.add(pave)
   const iron = new T.MeshLambertMaterial({ color: '#3d4a42' }), d = new T.Object3D()
   const many = (geo: T.BufferGeometry, m: T.Material, at: [number, number, number, number][]) => {
     const mesh = new T.InstancedMesh(geo, m, at.length)
     at.forEach(([px, py, pz, scale], k) => { d.position.set(px, py, pz); d.scale.setScalar(scale); d.updateMatrix(); mesh.setMatrixAt(k, d.matrix) })
     root.add(mesh)
   }
-  many(new T.BoxGeometry(.06, 1, .06), iron, Array.from({ length: 200 }, (_, k) => [-100 + k, .55, rail, 1]))
-  for (const y of [.55, 1.05]) { const bar = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); bar.position.set(0, y, rail); root.add(bar) }
+  if (!range?.blockOnly) many(new T.BoxGeometry(.06, 1, .06), iron, Array.from({ length: 200 }, (_, k) => [-100 + k, .55, rail, 1]))
+  if (!range?.blockOnly) for (const y of [.55, 1.05]) { const bar = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); bar.position.set(0, y, rail); root.add(bar) }
   // Trees stand midway between the lamps, so no crown swallows a globe.
-  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-108 + 12 * Math.floor(k * (low ? 3 : 1.5)) + (r() - .5) * 3, front + 3.4 + r() * .8, .6 + r() * .4])
+  const trees = Array.from({ length: low ? 6 : 11 }, (_, k) => [-108 + 12 * Math.floor(k * (low ? 3 : 1.5)) + (r() - .5) * 3, front + 3.4 + r() * .8, .6 + r() * .4]).filter(inRange)
   // Where trees and lamps stand, for anything placed on this pavement later (estate-market.ts).
-  scene.userData.farPosts = [...trees.map(([x, z]) => ({ x, z, r: .3 })), ...Array.from({ length: low ? 8 : 16 }, (_, k) => ({ x: -90 + k * (low ? 24 : 12), z: front + 1.7, r: .12 }))]
+  const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, front + 1.7, 1] as [number, number, number, number]).filter(inRange)
+  parent.userData.farPosts = [...trees.map(([x, z]) => ({ x, z, r: .3 })), ...lamps.map(([x, , z]) => ({ x, z, r: .12 }))]
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
   many(crown(), new T.MeshLambertMaterial({ map: leaves(), alphaTest: .5, side: T.DoubleSide, emissive: '#1a2614' }), trees.map(([px, pz, s]) => [px, 3.6 + s * .5, pz, s]))
   // The estate's yellow globe lamps along its pavement (U06).
-  const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, front + 1.7, 1])
   many(new T.CylinderGeometry(.06, .08, 3.6, 6).translate(0, 1.8, 0), new T.MeshLambertMaterial({ color: '#1d1f1d' }), lamps)
   many(new T.SphereGeometry(.3, 12, 8).translate(0, 3.85, 0), new T.MeshLambertMaterial({ color: '#e8a618', emissive: '#e8a618', emissiveIntensity: .55 }), lamps)
   // The hills north of the town, behind the estate in the aerial photographs (P20). Hazed by hand, since at this range
   // the scene's fog would erase them.
-  for (const [z, base, colour, seed] of [[-150, 26, '#5d6d68', 7], [-175, 46, '#7d8d94', 19]] as const) {
+  for (const [z, base, colour, seed] of range?.blockOnly ? [] : [[-150, 26, '#5d6d68', 7], [-175, 46, '#7d8d94', 19]] as const) {
     const q = random(seed), ridge = new T.Shape()
     ridge.moveTo(-320, 0)
     for (let px = -320; px <= 320; px += 20) ridge.lineTo(px, base * (.7 + q() * .5) + 6 * Math.sin(px / 47 + seed))
@@ -557,6 +563,6 @@ export function farSide(scene: T.Scene) {
     hill.position.z = z
     root.add(hill)
   }
-  scene.add(root)
+  parent.add(root)
   return root
 }

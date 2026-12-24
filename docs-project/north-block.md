@@ -1,5 +1,10 @@
 # North-block brief (December 2026)
 
+**Paused (owner, 2026-12-24).** Experimental work on the north block has stopped and the block view will be removed.
+Main work happens on the original scene: see the [current plan](plan.md#current-scope). Take no new north-block
+assignments. Road objects built here are shared with the original road through `world/kowloon/north-block/road-*.ts`,
+`farside.ts` and `estate-market.ts`; move those files with the road before the block is deleted.
+
 Use this earlier brief for north-block assignments. See the [current plan](plan.md) for the original lane.
 
 Brief from the owner, 2026-12-19: rebuild the Kwong Ming area to museum accuracy against the reference photos in public/references. Faces and clothing are in scope again by the owner's direct request. Shops may be added. New objects may be made to match photos. Deploy after each slice so progress can be checked on a phone.

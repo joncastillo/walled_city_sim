@@ -1,3 +1,4 @@
+import { canvasMap } from '../../../../materials/canvas-map'
 // Draws a fitting at every lamp of lights.ts that has one, from the Blender parts lamp-tube.glb and lamp-bulb.glb
 // (tools-project/blender/b1/lamps.py). After U09 and public/references/city2.jpg; where each one hangs is inferred.
 import * as T from 'three'
@@ -45,6 +46,7 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
     put('lamp-flex', [at, from, z])?.scale.setY(Math.max(.001, lamp.ceiling - from))
     put('lamp-rose', [at, lamp.ceiling, z])
   }
+  if (lamp.place === 'room') soot(g, lamp)
   if (lamp.kind === 'bulb') {
     put('lamp-bulb-glass', lamp.at)
     put('lamp-bulb-holder', lamp.at)
@@ -74,6 +76,23 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
     starter.userData = { doc: 'room-tubelight', excludeFromBake: true }
     g.add(starter)
   }
+}
+
+// Years of heat and dust have browned the ceiling round each room lamp.
+let smoke: T.MeshBasicMaterial | undefined
+function soot(g: T.Object3D, lamp: Lamp) {
+  smoke ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(128, 128, c => {
+    const ring = c.createRadialGradient(64, 64, 4, 64, 64, 62)
+    ring.addColorStop(0, '#160f08b0')
+    ring.addColorStop(.45, '#2a1c0c68')
+    ring.addColorStop(1, '#2a1c0c00')
+    c.fillStyle = ring
+    c.fillRect(0, 0, 128, 128)
+  }) })
+  const mark = new T.Mesh(new T.PlaneGeometry(lamp.kind === 'tube' ? lamp.length * 1.5 : .55, .55).rotateX(Math.PI / 2), smoke)
+  mark.position.set(lamp.at[0], lamp.ceiling - .004, lamp.at[2])
+  mark.userData = { doc: lamp.kind === 'tube' ? 'room-tubelight' : 'room-bulb', excludeFromBake: true }
+  g.add(mark)
 }
 
 // What the batten carries besides its glass: a folded enamel reflector with rusted lips, the starter can,

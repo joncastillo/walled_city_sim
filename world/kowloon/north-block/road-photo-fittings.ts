@@ -2,7 +2,7 @@ import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../components/characters/people'
 import { random } from '../../../engine/objects'
 import { estate, road } from './road-plan'
-import { kit, tone } from './road-shops'
+import { kit, tone } from './road-kit'
 
 // More things copied from the two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): a dentist's
 // name in six white squares up a post, tubular railings along the kerb at the junction, washing on poles from the
@@ -23,7 +23,7 @@ function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
 // Six white squares, one black brush character each, up a steel post beside a shop (P06, left of the KENT sign). The
 // characters are read by eye from a small photograph as a Lee family dental clinic and may be wrong.
 const stackName = '\u{674e}\u{6c0f}\u{7259}\u{79d1}\u{8a3a}\u{6240}'
-function nameStack() {
+export function nameStack() {
   const g = new T.Group(), k = kit(g), steel = tone('#6f7473', .5, 2), side = .42, first = 3.1
   k.tube(steel, 0, (first + side * 6 + .3) / 2, 0, .035, .04, first + side * 6 + .3)
   for (const [i, sign] of [...stackName].entries()) {
@@ -51,7 +51,7 @@ function nameStack() {
 // One 2 m length of kerb railing, as P03 shows at the junction. On the city side: dark green paint, square posts, a
 // top and a middle rail, and on some lengths a white board filling the lower half. Under the estate: a lighter, thinner
 // rail of grey tube.
-function railing(city: boolean, boarded: boolean, turnedEnd = false) {
+export function railing(city: boolean, boarded: boolean, turnedEnd = false) {
   const g = new T.Group(), k = kit(g)
   const coat = new T.MeshStandardMaterial({ roughness: .6, map: drawn(64, 128, c => {
     c.fillStyle = city ? '#2d4a3d' : '#8c918f'; c.fillRect(0, 0, 64, 128)
@@ -98,13 +98,14 @@ function railing(city: boolean, boarded: boolean, turnedEnd = false) {
 
 // Washing poles out of the estate's windows, as P03 shows on every upper floor: a bamboo pole from the sill with a
 // few garments threaded on it. One mesh for the poles and one for the cloth.
-function washing(low: boolean) {
+export function washing(low: boolean, from = -Infinity, to = Infinity) {
   const r = random(8907), g = new T.Group(), poles: T.Matrix4[] = [], cloth: number[] = [], tops: number[] = [], uv: number[] = [], tint: number[] = []
   const podiumTop = 6.2, storey = 2.75, bay = 3.2, deckBack = 5, colours = ['#e8e4d8', '#c9d3dc', '#d9b8ae', '#8f9aa6', '#e3d9a8', '#b9c4a6', '#6f6a78', '#d7d2c8', '#a94f45', '#5d7391']
   const hue = new T.Color(), m = new T.Matrix4(), tilt = new T.Quaternion(), one = new T.Vector3(1, 1, 1)
   for (const [x0, x1, floors, back] of estate) {
     const z = road.estateFront - deckBack - back
     for (let x = x0 + 2.4 + bay / 2; x < x1 - 2.4; x += bay) for (let f = 0; f < floors - 2; f++) {
+      if (x < from || x > to) continue
       if (r() > (low ? .2 : .62)) continue
       const y = podiumTop + f * storey + 1.05 + r() * .1, reach = 1.9 + r() * r() * 1.6, px = x + (r() - .5) * 1.8, droop = .04 + r() * .09
       // The pole leans a little down and to one side.
@@ -177,7 +178,7 @@ function washing(low: boolean) {
 }
 
 // A carrier bag of thin red plastic, held by its handles: a full, creased sack gathered to a narrow neck.
-function redBag() {
+export function redBag() {
   const g = new T.Group(), k = kit(g)
   const red = new T.MeshStandardMaterial({ roughness: .45, side: T.DoubleSide, map: drawn(64, 64, c => {
     c.fillStyle = '#b8322b'; c.fillRect(0, 0, 64, 64)
@@ -191,6 +192,67 @@ function redBag() {
   k.add(sack, red, 0, 0, 0)
   for (const s of [-1, 1]) { const loop = k.add(new T.TorusGeometry(.035, .006, 5, 10, Math.PI), red, s * .02, -.03, 0); loop.rotation.y = Math.PI / 2 }
   return g
+}
+
+// The four people copied from the photographs.
+// P03: someone in a dark jacket carrying a red bag along the city pavement, and a man in a white shirt at the kerb.
+// P06: a man squatting at the kerb beside the hydrant and another standing at a shop front in a white shirt.
+// [name, x on the block's road, z, turn, figure, clothes, what they do]
+export const photoPeople: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
+  ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
+  ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
+  ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#3b3d44' }, true],
+  ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true }, false],
+]
+
+// Build one of them. Call settle once the holder stands in the scene, so the pose is taken where the figure is.
+export function photoPerson(name: string) {
+  const [, , , , who, clothes, bag] = photoPeople.find(p => p[0] === name)!
+  const body = person(who, clothes), holder = new T.Group()
+  holder.add(body.model)
+  const bones = body.bones
+  if (bag === 'squat') {
+    // Down on his heels, knees wide, forearms resting on them.
+    bones.hips.position.y -= .46
+    for (const side of ['L', 'R'] as const) {
+      bones[`hip${side}`].rotation.x = -1.85; bones[`hip${side}`].rotation.z = side === 'L' ? -.22 : .22
+      bones[`knee${side}`].rotation.x = 2.35
+      bones[`ankle${side}`].rotation.x = -.45
+      bones[`arm${side}`].rotation.x = -.95; bones[`elbow${side}`].rotation.x = .35
+    }
+    bones.torso.rotation.x = .3
+    // Busy hands, as in P06: forearms drawn in over the knees, sorting something from an enamel bowl.
+    for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = -.85 }
+    const bowl = new T.Mesh(new T.CylinderGeometry(.13, .085, .075, 20, 1, true), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .35, side: T.DoubleSide }))
+    bowl.position.set(0, .04, -.42)
+    holder.add(bowl)
+    for (let i = 0; i < 26; i++) {
+      const bean = new T.Mesh(new T.SphereGeometry(.014, 6, 4).scale(2.2, .6, .8), tone(i % 3 ? '#5c7a34' : '#8a9a4c', .7, 2))
+      bean.position.set(Math.sin(i * 2.4) * (i < 14 ? .08 : .2), i < 14 ? .045 + i % 3 * .008 : .012, -.42 + Math.cos(i * 1.7) * (i < 14 ? .08 : .17))
+      bean.rotation.y = i
+      holder.add(bean)
+    }
+  } else if (bag === 'stand') {
+    // Weight on one leg.
+    // His back to the road, looking into the shop, arms hanging easy (P06).
+    bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.05; bones.elbowR.rotation.x = .22; bones.elbowL.rotation.x = .15
+  } else {
+    // Mid stride: one leg forward, the other back, arms swinging against them.
+    bones.hipL.rotation.x = -.32; bones.hipR.rotation.x = .26; bones.kneeR.rotation.x = .3
+    bones.armL.rotation.x = .22; bones.armR.rotation.x = -.2; bones.elbowL.rotation.x = .2; bones.elbowR.rotation.x = .25
+    if (bag) bones.handR.add(redBag())
+  }
+  // A steel watch and a matched pair of dark leather soles under the white-shirted man's shoes.
+  if (name === 'road-man-white-shirt') {
+    const band = new T.Mesh(new T.TorusGeometry(.033, .008, 6, 18).rotateX(Math.PI / 2), tone('#9a9d9a', .3, 2))
+    bones.handL.add(band)
+    for (const x of [-.11, .11]) {
+      const sole = new T.Mesh(new T.CapsuleGeometry(.055, .15, 3, 10).rotateX(Math.PI / 2).scale(1, .25, 1), tone('#1c1611', .5, 2))
+      sole.position.set(x, .012, -.05)
+      holder.add(sole)
+    }
+  }
+  return { holder, settle: () => { holder.updateMatrixWorld(true); body.update(0, .5) } }
 }
 
 export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean) {
@@ -221,63 +283,9 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
     stand(railing(false, false, last), 'road-railing-estate-' + i, 28 + i * 1.92, road.farKerb - .16, .95, .04)
   }
   group.add(washing(low))
-  // P03: someone in a dark jacket carrying a red bag along the city pavement, and a man in a white shirt at the kerb.
-  // The photograph shows a woman with the bag; the street figures loaded here are all men, so a man stands in.
-  // P06: a man squatting at the kerb beside the hydrant and another standing at a shop front in a white shirt.
-  const walkers: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
-    ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
-    ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
-    ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#3b3d44' }, true],
-    ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true }, false],
-  ]
-  for (const [name, x, z, turn, who, clothes, bag] of low ? [] : walkers) {
-    const body = person(who, clothes), holder = new T.Group()
-    holder.add(body.model)
-    if (!stand(holder, name, x, z, .26, .26, turn)) continue
-    const bones = body.bones
-    if (bag === 'squat') {
-      // Down on his heels, knees wide, forearms resting on them.
-      bones.hips.position.y -= .46
-      for (const side of ['L', 'R'] as const) {
-        bones[`hip${side}`].rotation.x = -1.85; bones[`hip${side}`].rotation.z = side === 'L' ? -.22 : .22
-        bones[`knee${side}`].rotation.x = 2.35
-        bones[`ankle${side}`].rotation.x = -.45
-        bones[`arm${side}`].rotation.x = -.95; bones[`elbow${side}`].rotation.x = .35
-      }
-      bones.torso.rotation.x = .3
-      // Busy hands, as in P06: forearms drawn in over the knees, sorting something from an enamel bowl.
-      for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = -.85 }
-      const bowl = new T.Mesh(new T.CylinderGeometry(.13, .085, .075, 20, 1, true), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .35, side: T.DoubleSide }))
-      bowl.position.set(0, .04, -.42)
-      holder.add(bowl)
-      for (let i = 0; i < 26; i++) {
-        const bean = new T.Mesh(new T.SphereGeometry(.014, 6, 4).scale(2.2, .6, .8), tone(i % 3 ? '#5c7a34' : '#8a9a4c', .7, 2))
-        bean.position.set(Math.sin(i * 2.4) * (i < 14 ? .08 : .2), i < 14 ? .045 + i % 3 * .008 : .012, -.42 + Math.cos(i * 1.7) * (i < 14 ? .08 : .17))
-        bean.rotation.y = i
-        holder.add(bean)
-      }
-    } else if (bag === 'stand') {
-      // Weight on one leg.
-      // His back to the road, looking into the shop, arms hanging easy (P06).
-      bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.05; bones.elbowR.rotation.x = .22; bones.elbowL.rotation.x = .15
-    } else {
-      // Mid stride: one leg forward, the other back, arms swinging against them.
-      bones.hipL.rotation.x = -.32; bones.hipR.rotation.x = .26; bones.kneeR.rotation.x = .3
-      bones.armL.rotation.x = .22; bones.armR.rotation.x = -.2; bones.elbowL.rotation.x = .2; bones.elbowR.rotation.x = .25
-      if (bag) bones.handR.add(redBag())
-    }
-    // A steel watch and a matched pair of dark leather soles under the white-shirted man's shoes.
-    if (name === 'road-man-white-shirt') {
-      const band = new T.Mesh(new T.TorusGeometry(.033, .008, 6, 18).rotateX(Math.PI / 2), tone('#9a9d9a', .3, 2))
-      bones.handL.add(band)
-      for (const x of [-.11, .11]) {
-        const sole = new T.Mesh(new T.CapsuleGeometry(.055, .15, 3, 10).rotateX(Math.PI / 2).scale(1, .25, 1), tone('#1c1611', .5, 2))
-        sole.position.set(x, .012, -.05)
-        holder.add(sole)
-      }
-    }
-    holder.updateMatrixWorld(true)
-    body.update(0, .5)
+  for (const [name, x, z, turn] of low ? [] : photoPeople) {
+    const { holder, settle } = photoPerson(name)
+    if (stand(holder, name, x, z, .26, .26, turn)) settle()
   }
   root.add(group)
 }

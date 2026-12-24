@@ -1,5 +1,31 @@
 # Tung Tau Tsuen Road
 
+**Experimental work is paused. Main work is on the original scene** (owner, 2026-12-24). The road that counts is the
+one in the original scene, `world/kowloon/ground/tung-tau-tsuen/shops`, opened with `?start=road`. Everything below
+that speaks of the block, `?preview=block` or `road-plan.ts` records the earlier experimental build; its objects and
+its estate are now used by the original road, as the next section says.
+
+## Original scene, 2026-12-24
+
+| Item | Before | Now | Source |
+| --- | --- | --- | --- |
+| Carriageway | 7.3 m, two lanes | 12 m kerb to kerb, four lanes: kerb lanes for standing vehicles, two middle lanes for traffic | Resident plan, U24 |
+| Far side | Three separate blocks behind a yard wall | Mei Tung House: podium of shops with the slab set back on its deck, 5.9 m behind the far kerb | Plan, 1989 aerial, Commons 2007 to 2021 |
+| Far pavement | 2.5 m | 7.4 m, to the podium shop fronts, with the market | Photographs of the podium shops |
+| Corner tenements across the road at both ends | Painted blocks | Removed: the slab runs there | Plan |
+| Standing vehicles | One taxi | Box lorry, stake lorry, red lorry, light bus, van, four cars, motorbike, two handcarts | P03, P06, photo guide |
+| Kerb objects | Lamps, railings | Hydrant, KENT sign, name squares, orange flag, kerb goods, litter bins, kerb post, signals, bus stop, striped board, rail notice | P03, P06 |
+| People | None on the road | Four from P03 and P06, and the market's keepers and shoppers | P03, P06 |
+| East of the walk | Painted tenement | Corner store with the Coca-Cola board and three white hung boards on its face | P03, P06 |
+
+Where things stand is data in `shops/plan.ts` (`kerbParked`, `standing`); `shops/photo-cutouts.ts` builds them and Mei
+walks round them. The estate, the market and the washing hang in a group moved 0.8 m north, because the block's road
+was measured from a kerb at z -2.6 and this road's kerb is at -3.4.
+
+Open on the original road: the 5.6 degree turn east of the gate is not applied; the new objects have no narration
+lines; the lines for the removed estate wall and yard remain in `game/documentary/lines/road.json`; the stage is still
+58 m long.
+
 The road along the north edge of the City, in front of the [north block](map-block.md). The road layout is data in
 [road-plan.ts](../world/kowloon/north-block/road-plan.ts). Use `?preview=block&walk=1&start=road` to walk it.
 

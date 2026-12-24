@@ -32,7 +32,7 @@ export const meisHome: Fitting = {
     ['mei-cage', 1.6, 5.23, 's', 0, 0],
     ['mei-fan', 3.3, 1.4, 'e', 0, 0],
     ['mei-ceilingfan', 1.7, 2.5, 'n', 0, 0, .12],
-    ['mei-calendar', 0, 1.3, 'w', 0, 0],
+    ['mei-calendar', 0, 0.98, 'w', 0, 0],
     ['mei-bags', 3.3, 0.02, 'e', 0, 0],
     ['mei-umbrella', 3.22, 0.18, 'e', 0, 0],
     ['mei-shopping', 3.3, 1.9, 'e', 0, 0, .16],

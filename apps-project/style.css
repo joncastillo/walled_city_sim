@@ -131,6 +131,23 @@ input {
   text-shadow: none;
 }
 #working[hidden] { display: none }
+/* Says which language the visitor's region chose. It fades in, stays 10 seconds in all and fades out. */
+#language-note {
+  width: fit-content;
+  padding: 6px 12px;
+  border: 1px solid #ffe9cc3d;
+  border-radius: 10px;
+  background: #101818e0;
+  font: 13px system-ui;
+  text-shadow: none;
+  animation: language-note 10s forwards;
+}
+@keyframes language-note {
+  from { opacity: 0; transform: translateY(-10px) }
+  6%, 92% { opacity: 1; transform: none }
+  to { opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) { #language-note { animation: none } }
 #working .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px }
 #working .crew {
   flex: 1;

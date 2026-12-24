@@ -11,6 +11,7 @@
     "de": "Das Becken zum Haarewaschen, daneben das Shampoo und an der Wand ein Boiler.",
     "fr": "Le bac pour laver les cheveux, avec le shampooing à côté et un chauffe-eau au mur.",
     "es": "El lavabo para lavar el pelo, con el champú al lado y un calentador de agua en la pared.",
+    "hi": "बाल धोने का बेसिन, बग़ल में शैंपू और दीवार पर पानी गरम करने का हीटर।",
     "source": "view"
    },
    {
@@ -21,6 +22,7 @@
     "de": "Du lehnst dich zurück und schaust an die Decke, während jemand anders die Arbeit macht. Es gibt hier nicht viele Orte, an denen das geht.",
     "fr": "On se penche en arrière et on regarde le plafond pendant que quelqu'un d'autre fait le travail. Il n'y a pas beaucoup d'endroits ici où on peut.",
     "es": "Te echas para atrás y miras el techo mientras otra persona hace el trabajo. No hay muchos lugares aquí donde se pueda.",
+    "hi": "आप पीछे टिककर छत देखते हैं, और काम कोई और करता है। यहाँ ऐसी जगहें ज़्यादा नहीं हैं जहाँ आप यह कर सकें।",
     "source": "view"
    },
    {
@@ -31,6 +33,7 @@
     "de": "Warmes Wasser auf dem Kopf ist das schönste Gefühl in der Stadt. Ich würde mir jeden Tag die Haare waschen lassen, wenn ich das Geld hätte.",
     "fr": "L'eau tiède sur la tête, c'est la meilleure sensation de la Citadelle. Je me ferais laver les cheveux tous les jours si j'avais l'argent.",
     "es": "El agua tibia en la cabeza es lo más rico que hay en la Ciudad. Vendría a que me lavaran el pelo todos los días si tuviera dinero.",
+    "hi": "सिर पर गुनगुना पानी वॉल्ड सिटी का सबसे अच्छा एहसास है। पैसे होते तो मैं रोज़ बाल धुलवाती।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -47,6 +50,7 @@
     "de": "Unsere Wäsche, zum Trocknen über unseren Köpfen aufgehängt.",
     "fr": "Notre linge, pendu à sécher au-dessus de nos têtes.",
     "es": "Nuestra ropa, colgada a secar sobre nuestras cabezas.",
+    "hi": "हमारे धुले कपड़े, सिर के ऊपर सूखने के लिए टँगे हुए।",
     "source": "view"
    },
    {
@@ -57,6 +61,7 @@
     "de": "Kaum Sonne erreicht unser Stockwerk. Ein Hemd trocknet durch Ventilator und Geduld.",
     "fr": "Presque pas de soleil n'arrive à notre étage. Une chemise sèche au ventilateur et à la patience.",
     "es": "Casi no llega sol a nuestro piso. Una camisa se seca con ventilador y con paciencia.",
+    "hi": "हमारी मंज़िल तक धूप शायद ही पहुँचती है। क़मीज़ पंखे से और सब्र से सूखती है।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -67,6 +72,7 @@
     "de": "Das in der Mitte ist meine Schulbluse. Sie muss morgen um sieben trocken sein, und sie weiß es.",
     "fr": "Au milieu, c'est mon chemisier d'école. Il doit être sec demain à sept heures, et il le sait.",
     "es": "La de en medio es mi blusa de la escuela. Tiene que estar seca mañana a las siete, y lo sabe.",
+    "hi": "बीच में वह मेरी स्कूल की क़मीज़ है। उसे कल सात बजे तक सूखना है, और उसे यह पता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -83,6 +89,7 @@
     "de": "Eine Tür direkt auf die Gasse, ohne Stufe und ohne Vordach.",
     "fr": "Une porte qui donne directement sur la ruelle, sans marche ni porche.",
     "es": "Una puerta directo al callejón, sin escalón ni portal.",
+    "hi": "सीधे गली में खुलता दरवाज़ा, न कोई सीढ़ी न कोई बरामदा।",
     "source": "view"
    },
    {
@@ -93,6 +100,7 @@
     "de": "Eine typische Wohnung hinter so einer Tür hat etwa dreiundzwanzig Quadratmeter, für die ganze Familie.",
     "fr": "Un logement typique derrière une porte comme celle-ci fait environ vingt-trois mètres carrés, pour toute la famille.",
     "es": "Una casa típica detrás de una puerta así mide unos veintitrés metros cuadrados, para toda la familia.",
+    "hi": "ऐसे दरवाज़े के पीछे का आम घर लगभग तेईस वर्ग मीटर का होता है, पूरे परिवार के लिए।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -103,6 +111,7 @@
     "de": "Du klopfst, und dann rufst du, wer du bist. Ein Klopfen allein könnte jeder sein.",
     "fr": "On frappe, et puis on crie qui on est. Un coup tout seul, ça pourrait être n'importe qui.",
     "es": "Tocas, y luego gritas quién eres. Un toquido solo podría ser de cualquiera.",
+    "hi": "आप खटखटाते हैं, और फिर चिल्लाकर बताते हैं कि आप कौन हैं। अकेली खटखट तो किसी की भी हो सकती है।",
     "source": "story; Mei is fictional"
    }
   ]

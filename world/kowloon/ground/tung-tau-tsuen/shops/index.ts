@@ -1,4 +1,5 @@
 import { alleyMouth } from './alley-mouth'
+import { photoCutouts } from './photo-cutouts'
 import { pavementThings } from './pavement-things'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
@@ -10,8 +11,8 @@ import { canvasMap } from '../../../../../materials/surfaces'
 import { frontage } from './frontage'
 import { distantStreet } from './distance'
 import { roadWear } from './roadwork'
-import { estateBlock, estateWall, estateYard } from './estate-block'
-import { parked, railings, road, stalls } from './plan'
+import { parked, railings, road, sharedShift, stalls } from './plan'
+import { farSide } from '../../../north-block/farside'
 import { lampPost } from '../../../../../components/street/lamp-post'
 import { kerb } from '../../../../../components/street/kerb'
 import { laneDash } from '../../../../../components/street/kerb/lane-line'
@@ -58,16 +59,19 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   about(g, 'road-asphalt', () => { box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], paintedAsphalt())
   roadWear(g, curb, farCurb, run) })
   about(g, 'road-pavement', () => { box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
-  box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
+  box(g, [0, -0.062, (farCurb + farWalk) / 2 - .4], [run, 0.124, farCurb - farWalk + .8], slabs) })
   for (const [near, far, shop, seed] of [[curb + .16, 0, 0, 1], [farWalk, farCurb - .16, farWalk, 2]])
     g.add(tag(pavementWear(-28.6, 29, near, far, shop, seed), 'road-pavement'))
   about(g, 'road-pavement', () => pavementThings(g, curb))
   g.add(tag(kerb(-28.6, 29, curb + .078, -1), 'road-kerb'))
   g.add(tag(kerb(-28.6, 29, farCurb - .078, 1), 'road-kerb'))
   for (let n = 0, x = -27; x < 29; n++, x += 4.35) {
-    const dash = laneDash(n)
-    dash.position.set(x, .003, -7.05)
-    g.add(tag(dash, 'road-lane-markings'))
+    // Three lines part the four lanes; the middle one is doubled.
+    for (const [k, z] of [(road.lanes[0] + road.lanes[1]) / 2, (curb + farCurb) / 2 + .09, (curb + farCurb) / 2 - .09, (road.lanes[2] + road.lanes[3]) / 2].entries()) {
+      const dash = laneDash(n + k)
+      dash.position.set(x + (k % 3 ? 0 : 1.1), .003, z)
+      g.add(tag(dash, 'road-lane-markings'))
+    }
   }
   about(g, 'road-drain', () => { for (const x of [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]) drain(g, x, curb - 0.16) })
   for (const [i, fence] of railings.entries())
@@ -75,7 +79,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   frontage(g)
   about(g, 'ttt-alley-mouths', () => alleyMouth(g))
   streetStalls(g)
-  estate(g)
+  photoCutouts(g, estate(g))
 }
 
 // A cast iron gully grating in its frame, silted and littered, with a throat cut into the kerb behind it.
@@ -184,9 +188,13 @@ function streetStalls(g: T.Group) {
   }
 }
 
+// Mei Tung House across the road: the podium of shops with the housing slab set back on its deck, as built for the
+// traced block from the resident plan, the 1989 aerial and photographs of 2007 to 2022. Only the length this stage
+// shows is built.
 function estate(g: T.Group) {
-  about(g, 'road-estate-ground', () => { estateYard(g) })
-  about(g, 'road-estate-wall', () => { estateWall(g) })
-  about(g, 'road-estate', () => { for (const [i, [x, z, w, levels]] of [[-20.3, -24, 14, 6], [-3.1, -28.0, 16, 7], [16.3, -25.5, 17.6, 6]].entries())
-    estateBlock(g, x, z, w, levels, i) })
+  const far = new T.Group()
+  far.position.z = sharedShift
+  g.add(far)
+  about(g, 'road-estate', () => { tag(farSide(far, { from: -66, to: 44, blockOnly: true }), 'road-estate') })
+  return far
 }
