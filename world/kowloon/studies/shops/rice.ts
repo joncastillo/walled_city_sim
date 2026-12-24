@@ -1,8 +1,7 @@
-import { T, box, rod, plaster, tube, place, label, glassCase, random, glow, light, wire, drum, type Shop } from './kit'
+import { T, box, rod, plaster, tube, place, glassCase, random, glow, light, wire, drum, type Shop } from './kit'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { concreteFloor } from '../../../../materials/concrete'
 import { floorContact } from './contact'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { room } from './rice-room'
@@ -12,8 +11,7 @@ import { bottles } from './rice-bottles'
 import { riceTrays } from './rice-trays'
 import { riceSacks } from './rice-sacks'
 import { wallGoods, cornerCases, crowded, radio } from './rice-goods'
-import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
-import { art, artMaterial } from './art'
+import { wares, cartons, jar, bottle, board, print } from './wares'
 import { bag } from './crumple'
 import { grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
@@ -72,7 +70,7 @@ export const riceFigures = () => loadRubbish()
 
 // Rice and bottle store beside a passage, after P39.
 export function riceStore(): Shop {
-  const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15, end = back - 1.7
+  const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15
   const said = sections(tag(g, 'lane-rice-store'))
   room(g, back)
   said('lane-rice-store')
