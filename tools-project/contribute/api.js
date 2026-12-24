@@ -362,8 +362,9 @@ async function askReview(env, now, id, task, patch) {
 // reviewer, which checks the rules and settles it. Work that was settled meanwhile needs no reading, and the reader
 // is thanked all the same.
 async function reviewed(env, who, now, mine, id, verdict, reason, model) {
-  const done = await env.DB.prepare("update contributions set crowd_verdict=?, crowd_note=?, crowd_by=? where id=? and state='pending'")
-    .bind(verdict, reason || null, clean((who.nick || who.name) + "'s helper (" + model + ')', 80), id).run()
+  // Nobody reads their own work: the queue never hands it to them, and a verdict on it would not be kept.
+  const done = await env.DB.prepare("update contributions set crowd_verdict=?, crowd_note=?, crowd_by=? where id=? and state='pending' and contributor<>?")
+    .bind(verdict, reason || null, clean((who.nick || who.name) + "'s helper (" + model + ')', 80), id, who.id).run()
   if (!done.meta.changes) await settle(env, await env.DB.prepare('select * from contributions where id=?').bind(mine).first(), true, now)
 }
 

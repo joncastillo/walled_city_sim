@@ -149,6 +149,11 @@ def ask(model, brief, entry, added):
     return {'accept': verdict['accept'], 'reading': reading, 'by': 'the project reviewer (Claude %s)' % model.capitalize()}, ''
 
 
+def reader(wrote, args):
+    """The model that reads the work: never the one that wrote it."""
+    return args.other_model if args.model.lower() in (wrote or '').lower() else args.model
+
+
 def reading(row, args, entry, added):
     """Who read the new words, and what they said. A contributor's review task comes first. Returns a verdict, or nothing and why."""
     if row.get('crowd_verdict') in ('accept', 'refuse'):
@@ -157,7 +162,7 @@ def reading(row, args, entry, added):
     asked = datetime.fromisoformat(row['at'].replace('Z', '+00:00'))
     if row.get('crowd_task') and datetime.now(timezone.utc) - asked < timedelta(minutes=args.own_after):
         return None, 'A review task is open for other contributors. Without an answer, the project reviewer reads it %s minutes after it was sent.' % args.own_after
-    return ask(args.model, row.get('brief'), entry, added)
+    return ask(reader(row.get('model'), args), row.get('brief'), entry, added)
 
 
 def judge(row, args):
@@ -217,6 +222,7 @@ if __name__ == '__main__':
     parser.add_argument('--watch', type=int, metavar='MINUTES', help='keep going, and look again this often')
     parser.add_argument('--dry-run', action='store_true', help='say what it would decide, and change nothing')
     parser.add_argument('--model', default='sonnet', help='the Claude model that reads work no contributor has read')
+    parser.add_argument('--other-model', default='opus', help='the model that reads work the first model wrote: nothing is read by the model that wrote it')
     parser.add_argument('--own-after', type=int, default=30, metavar='MINUTES', help='how long to wait for a contributor to review before this script reads the work itself')
     args = parser.parse_args()
     if hasattr(sys.stdout, 'reconfigure'):
