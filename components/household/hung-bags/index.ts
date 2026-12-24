@@ -32,7 +32,8 @@ export function hangUp(to: T.Object3D, bag: T.Object3D, x: number, y: number, wi
   rod(to, [x, y, 0], [x, y + .006, .042], .004, '#55524a', 6)
   const shade = contactShadow(width * 3.2, drop * 1.5)
   shade.rotation.x = 0
-  shade.position.set(x + .012, y + neck - drop * .6, .003)
+  // Forward of a painted wall face, which stands 4 mm off the wall.
+  shade.position.set(x + .012, y + neck - drop * .6, .0065)
   to.add(shade)
 }
 

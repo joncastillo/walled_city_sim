@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { box, paint, random, rod, wire } from '../../../../engine/objects'
 import { eighthFloors } from './eighth-floors'
+import { eighthWalls } from './eighth-walls'
 import { floorPlan, windowsOn } from './layout'
 import { floorY, inner } from './plan'
 
@@ -35,15 +36,9 @@ export function eighthFittings(root: T.Object3D, wanted: Set<string>) {
     }
   }
   if (wanted.has('walls')) {
-    // Surface wiring along the partition with a switch and a socket, and scuffed grime at its foot.
-    const z = -.43
-    rod(g, [-5.45, y + 2.3, z + .012], [-4.45, y + 2.3, z + .012], .01, paint('#b9b6a8'), 6)
-    rod(g, [-4.55, y + 2.3, z + .012], [-4.55, y + 1.36, z + .012], .01, paint('#b9b6a8'), 6)
-    for (const [h, w] of [[1.32, .08], [.36, .11]]) {
-      box(g, [-4.55, y + h, z + .018], [w, .09, .034], paint('#3a2c20'))
-      for (const s of [-1, 1]) rod(g, [-4.55 + s * .018, y + h, z + .03], [-4.55 + s * .018, y + h, z + .044], .008, paint('#d8d3c4'), 8)
-    }
-    rod(g, [-4.55, y + 1.28, z + .012], [-4.55, y + .4, z + .012], .008, paint('#b9b6a8'), 6)
+    const painted = new T.Group()
+    eighthWalls(painted)
+    g.add(painted)
   }
   if (wanted.has('windows')) {
     // A concrete sill with a timber head and jambs round each window, and a short curtain drawn to one side.
