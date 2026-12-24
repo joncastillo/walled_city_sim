@@ -6,6 +6,8 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
 import { birdCage } from '../../household/bird-cage'
 
+export { roofSwing } from './swing'
+
 // Objects cut out from the rooftop photograph, the court photograph, the road front clinic board and the
 // cross section drawings (P12, P30, P45, P60 to P66). Each stands with its base at the origin, facing +Z.
 
@@ -223,24 +225,6 @@ export function sagLine(span = 2) {
     box(g, [x + (end ? .03 : -.03), y - .14, -.02], [.06, .6, .06], iron)
     add(g, new T.TorusGeometry(.04, .012, 8, 20), iron, [x, y, 0])
   }
-  return g
-}
-
-// P61: the swing put up on a roof, two iron posts with stays, a knuckled top bar, two ropes and a board.
-export function roofSwing() {
-  const g = new T.Group(), iron = new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color: '#8d9190', roughness: .55, metalness: .35 }), foot = concrete('#a9a496')
-  const top = 1.55, half = .55
-  for (const s of [-1, 1]) {
-    rod(g, [s * half, 0, 0], [s * half, top, 0], .036, iron, 12)
-    box(g, [s * half, .035, 0], [.26, .07, .3], foot)
-    add(g, new T.SphereGeometry(.062, 14, 10), iron, [s * half, top, 0])
-    rod(g, [s * half, top * .86, 0], [s * (half + .6), .03, 0], .018, iron, 8)
-    box(g, [s * (half + .6), .025, 0], [.1, .05, .12], iron)
-    wire(g, [[s * .17, top, 0], [s * .17, top * .62, .004], [s * .17, .47, 0]], .011, '#4d4232')
-    add(g, new T.TorusGeometry(.045, .012, 8, 16), iron, [s * .17, top, 0]).rotation.y = Math.PI / 2
-  }
-  rod(g, [-half, top, 0], [half, top, 0], .034, iron, 12)
-  box(g, [0, .45, 0], [.44, .045, .2], new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color: '#8a6a44', roughness: .8 }))
   return g
 }
 
