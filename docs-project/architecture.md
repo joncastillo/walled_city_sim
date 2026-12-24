@@ -241,6 +241,30 @@ finished street has the same 13,283,062 triangles in the same places as with `?m
 A piece that merges early gets its own copy of any shape that a waiting piece also uses, as
 the merge moves the shape itself.
 
+The first runs on a real iPhone 14 Pro Max followed that day, watched over the local
+network. Safari closed the page in four places, and each has its own remedy, all on
+lighter graphics:
+
+- While the South Street shops were fitted. `study-shops.ts` wrote out every corner of
+  every triangle; with shared corners its shapes went from 105 MB to 53 MB. The four
+  shops now come one at a time, once the player walks towards them (`later-shops`).
+- While the graphics were prepared. Every large picture was made smaller at once, so the
+  page held both copies. This now happens as each part stands (`fitPictures` in
+  `apps-project/explore.ts`), and that step holds 201 MB of pictures in place of 327 MB.
+- On the walk into the lane, with 2,674 meshes on the graphics card. Well past its limit,
+  `meshResidency` now takes off whatever is out of view at once.
+- After three minutes of play, with 3,611 meshes. What was glimpsed during a turn was sent
+  but never listed, so it never came off. It is now listed as it is sent.
+
+- By the barber's, looking up the lane. Everything in that direction counts as in view, so
+  7,182 meshes and 775 MB went to the card. Lighter graphics now skips what walls hide, as
+  High does: 1,856 meshes and about 300 MB at that spot in the simulator.
+
+This is not finished. Before the last change the phone loaded twice out of two, in 43 s and
+49 s, and once walked the whole road and back for over three minutes. With it, play was
+smoother, but the page closed once two seconds after play began and once while loading.
+It runs at 15 to 40 frames a second. Pictures have no limit of their own yet.
+
 On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
 their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):
 3,602 pieces above the first storey of flats. Nobody can walk into those flats. The
