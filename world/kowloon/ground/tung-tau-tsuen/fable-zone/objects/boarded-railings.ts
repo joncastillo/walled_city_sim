@@ -62,6 +62,9 @@ function boardPaint(): Finish {
           c.fillStyle = 'rgba(150,34,26,.82)'; c.textBaseline = 'middle'; c.textAlign = 'left'
           c.font = '700 104px ' + FONT; c.fillText('\u901a\u6e20', 150, y0 + 112)
           c.font = '700 78px Arial, sans-serif'; c.fillText('3-246810', 420, y0 + 118)
+          // A stencil's letters are held in the plate by bridges, which print as gaps.
+          c.fillStyle = '#dedbd0'; for (let x = 436; x < 800; x += 43) c.fillRect(x, y0 + 60, 4, 120)
+          c.fillRect(150, y0 + 108, 250, 4)
         } else if (k === 1) {
           // Bills pasted and torn away: paper edges, a few characters left.
           for (let i = 0; i < 5; i++) {
@@ -76,6 +79,7 @@ function boardPaint(): Finish {
           }
         } else {
           c.fillStyle = 'rgba(30,30,28,.7)'; c.font = '700 60px Arial, sans-serif'; c.textAlign = 'left'; c.fillText('K 14', 720, y0 + 90)
+          c.fillStyle = '#e0dccc'; for (let x = 738; x < 860; x += 33) c.fillRect(x, y0 + 60, 3, 60)
           c.strokeStyle = 'rgba(40,60,120,.5)'; c.lineWidth = 5; c.beginPath(); c.moveTo(120, y0 + 150); c.bezierCurveTo(240, y0 + 40, 300, y0 + 220, 470, y0 + 100); c.stroke()
         }
         // Chips, most along the edges; bolt rust; splash; soot along the top.
@@ -177,11 +181,14 @@ function post(p: Parts, x: number, z: number, turn: number, seed: number, lean =
   blob(p, x, 0, z, .62, .62, 0)
 }
 
-// A white board in the lower half of one length: 12 mm sheet, a little bowed, on four bolted lugs.
+// A white board in the lower half of one length: 12 mm sheet, a little bowed, bolted near its four corners.
 function board(p: Parts, x0: number, row: number, seed: number, loose = false) {
   const r = random(seed), w = LENGTH - POST - .03, lo = .1, hi = MID - RAIL / 2 - .012, h = hi - lo
   const g = new T.BoxGeometry(w, h, .012, 12, 1, 1), at = g.attributes.position as T.BufferAttribute, uv = g.attributes.uv as T.BufferAttribute
-  const bow = (r() - .5) * .03, n = g.attributes.normal as T.BufferAttribute
+  // The sheet bows away from the posts between its fixings, never into them.
+  const bow = -r() * .014, n = g.attributes.normal as T.BufferAttribute
+  // It is bolted to the road face of the posts, so the lighter post at mid length stands behind it, not through it.
+  const face = -(POST / 2 + .008) - (loose ? .012 : 0)
   // Both faces show the same picture, each the right way round to whoever looks at it.
   for (let i = 0; i < at.count; i++) {
     const u = at.getX(i) / w + .5
@@ -189,12 +196,20 @@ function board(p: Parts, x0: number, row: number, seed: number, loose = false) {
     at.setZ(i, at.getZ(i) + Math.sin(u * Math.PI) * bow)
   }
   g.computeVertexNormals()
-  p.place([x0 + LENGTH / 2, lo + h / 2, 0], [loose ? .1 : 0, 0, loose ? -.035 : 0], () => {
+  p.place([x0 + LENGTH / 2, lo + h / 2, face], [loose ? -.05 : 0, 0, loose ? -.035 : 0], () => {
     p.add(boardPaint(), g, { keep: true, tint: ['#b8b4a8', '#ffffff'] })
+    // Two more bolts hold the middle of the sheet to the lighter post behind it.
+    if (!loose) for (const sy of [-1, 1]) {
+      p.add(paint(), skin(new T.BoxGeometry(.04, .03, .004).translate(0, sy * (h / 2 - .06), bow - .008), seed, .3), { keep: true, tint: GREEN })
+      p.add(paint(), skin(new T.CylinderGeometry(.009, .009, .01, 6).rotateX(Math.PI / 2).translate(0, sy * (h / 2 - .06), bow - .013)), { keep: true, tint: '#b88a6a' })
+    }
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       if (loose && sx > 0 && sy > 0) continue
       const bx = sx * (w / 2 - .05), by = sy * (h / 2 - .06)
-      p.add(paint(), skin(new T.BoxGeometry(.11, .03, .006).translate(bx + sx * .03, by, -.012), seed, .3), { keep: true, tint: GREEN })
+      // A washer plate under each bolt head on the road face; the bolt runs back through the post.
+      p.add(paint(), skin(new T.BoxGeometry(.05, .03, .004).translate(bx, by, -.008), seed, .3), { keep: true, tint: GREEN })
+      // Behind the sheet a flat lug, welded to the joint post's face, takes the bolt.
+      p.add(paint(), skin(new T.BoxGeometry(.11, .03, .005).translate(bx + sx * .04, by, .009), seed, .3), { keep: true, tint: GREEN })
       for (const s of [-1, 1]) p.add(paint(), skin(new T.CylinderGeometry(.009, .009, .01, 6).rotateX(Math.PI / 2).translate(bx, by, s * .016)), { keep: true, tint: '#b88a6a' })
     }
   })

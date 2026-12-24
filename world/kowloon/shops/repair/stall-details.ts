@@ -9,41 +9,6 @@ import { wallClock } from '../../../../components/household/wall-clock'
 // Each helper dresses one part of the clock, radio and television stall, in the stall's own frame.
 const steel = () => new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
 
-// Drawers with cup pulls under the top, a worn front lip and a small vice clamped at the end.
-export function benchFittings(g: T.Group) {
-  const metal = steel()
-  for (const x of [2.78, 3.98]) {
-    box(g, [x, .735, -4.665], [.98, .11, .018], '#6e4a2c')
-    box(g, [x, .735, -4.654], [.95, .086, .006], '#7e5834')
-    rod(g, [x - .06, .735, -4.646], [x + .06, .735, -4.646], .009, metal, 10)
-    shelfTagAt(g, x + .3, .735, -4.649, x < 3 ? '\u96f6\u4ef6' : '\u5de5\u5177')
-  }
-  box(g, [3.4, .848, -4.633], [2.4, .006, .014], '#b08a5e')
-  box(g, [4.45, .875, -4.72], [.09, .06, .075], '#41504a')
-  box(g, [4.45, .925, -4.7], [.1, .045, .022], '#53635c')
-  box(g, [4.45, .925, -4.655], [.1, .045, .022], '#53635c')
-  rod(g, [4.45, .89, -4.69], [4.45, .89, -4.59], .008, metal, 10)
-  rod(g, [4.4, .89, -4.595], [4.5, .89, -4.595], .005, metal, 8)
-}
-function shelfTagAt(g: T.Group, x: number, y: number, z: number, name: string) {
-  const slip = shelfTag(name, '\u2022', .09)
-  slip.position.set(x, y, z)
-  g.add(slip)
-}
-
-// Screwdrivers with fluted handles and bright shafts, standing in a drilled block.
-export function driverRack(g: T.Group) {
-  const metal = steel()
-  box(g, [4.2, .872, -4.7], [.27, .048, .062], '#8a6238')
-  for (const [i, tone] of ['#b3271e', '#d0a02c', '#2a5c46', '#2c4a7a', '#b3271e', '#1c1a18'].entries()) {
-    const x = 4.095 + i * .042, tall = .06 + (i % 3) * .016
-    rod(g, [x, .896, -4.7], [x, .896 + tall, -4.7], .0035, metal, 8)
-    rod(g, [x, .896 + tall, -4.7], [x, .896 + tall + .012, -4.7], .007, metal, 10)
-    rod(g, [x, .908 + tall, -4.7], [x, .962 + tall, -4.7], .0125, tone, 8)
-    rod(g, [x, .962 + tall, -4.7], [x, .974 + tall, -4.7], .009, tone, 8)
-  }
-}
-
 // Each set in for repair carries the customer's tag on a string.
 export function radioTickets(g: T.Group) {
   const r = random(97)
@@ -82,35 +47,6 @@ export function wallClocks(g: T.Group) {
     small.scale.setScalar(.72)
     hang(small, x, y)
   }
-}
-
-// A stitched seat on the stool, a ring brace and splayed feet.
-export function stoolSeat(g: T.Group) {
-  const pad = new T.Mesh(new T.SphereGeometry(.158, 28, 8, 0, 6.3, 0, Math.PI / 2), new T.MeshPhongMaterial({ color: '#8a3b26', shininess: 30 }))
-  pad.scale.y = .22
-  pad.position.set(3.2, .498, -4.38)
-  g.add(pad)
-  const piping = new T.Mesh(new T.TorusGeometry(.158, .007, 7, 40), new T.MeshLambertMaterial({ color: '#4a1c12' }))
-  piping.rotation.x = Math.PI / 2
-  piping.position.set(3.2, .5, -4.38)
-  g.add(piping)
-  const metal = steel()
-  for (let i = 0; i < 3; i++) {
-    const a = i / 3 * Math.PI * 2 + .4, x = 3.2 + Math.cos(a) * .17, z = -4.38 + Math.sin(a) * .17
-    rod(g, [3.2, .24, -4.38], [x, .012, z], .016, metal, 10)
-    rod(g, [x, 0, z], [x, .024, z], .024, '#1c1a16', 12)
-  }
-  box(g, [3.3, .53, -4.33], [.09, .006, .06], '#7a7466').rotation.y = .5
-}
-
-// A felt mat, the handset flex and a card of customers' numbers under the telephone.
-export function telephoneCorner(g: T.Group) {
-  box(g, [2.86, .848, -5.1], [.3, .006, .25], '#6a2a24')
-  const slip = shelfTag('\u96fb\u8a71', '3-825 661', .12)
-  slip.position.set(2.86, .835, -4.955)
-  g.add(slip)
-  for (let i = 0; i < 3; i++) box(g, [2.66, .852 + i * .012, -5.1], [.13, .01, .18], i % 2 ? '#2c4a5a' : '#8a2a22').rotation.y = .06 * i
-  wire(g, [[2.95, .9, -5.16], [3.06, .855, -5.22], [3.14, .85, -5.28], [3.18, .6, -5.3]], .0042, '#1d1b19')
 }
 
 export type ShelvedSet = { piece: T.Group, model: number, row: number, slot: number }

@@ -16,12 +16,16 @@ const subjects: Record<string, string[]> = {
   'char-siu-carcasses': ['shop-pig-carcass', 'shop-roast-pork', 'shop-chopping-block'],
   moma98: ['shop-dentist-casts', 'shop-dentist-window', 'shop-false-teeth-card', 'shop-dentist-chair',
     'shop-dentist-equipment', 'road-dentist-window', 'road-dentist-cabinet'],
-  city4: ['road-sign-siu', 'road-sign-tse', 'shop-dentist-sign', 'shop-dentist-side-sign', 'lane-sign-chan-dentist'],
+  city4: ['road-sign-siu', 'road-sign-tse', 'shop-dentist-sign', 'shop-dentist-side-sign', 'lane-sign-chan-dentist',
+    'road-sign-city4', 'road-belisha-beacon', 'road-keep-left', 'road-tiled-door',
+    'road-gutter-paper'],
   blue2: ['home-roof-washing-line', 'home-roof-laundry', 'road-roof-shed'],
   city2: ['shop-piecework-table', 'shop-wrapping-stools', 'lane-packing'],
   'fish-ball-factory': ['shop-fishball-basket'],
   'barbecue-meat-factory': ['shop-meat-drum', 'shop-roast-pork'],
   blue3: ['shop-wahsing-counter', 'shop-wahsing-shelves', 'shop-wahsing-telephone', 'shop-wahsing-calendar', 'shop-wahsing-clock'],
+  city3: ['lane-iron-frames', 'lane-sign-keep-clear', 'lane-pipe-canopy', 'lane-drift-litter', 'lane-drift-heap', 'lane-drift-lamp',
+    'lane-ajar-door'],
   moma96: ['lane-bulb', 'lane-gutter', 'lane-ribbed-sheet', 'shop-fishball-basket'],
 }
 

@@ -57,7 +57,7 @@ export function snacks(room: T.Group, top: number) {
 
   said('shop-eggs')
   const jar = sweetJar(8)
-  jar.position.set(3.33, top, 1.6)
+  jar.position.set(3.3, top, 1.625)
   room.add(jar)
 
   said('shop-sweet-jar')

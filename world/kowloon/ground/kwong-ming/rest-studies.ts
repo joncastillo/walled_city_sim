@@ -21,7 +21,7 @@ export function restStudies(put: (piece: T.Object3D, id: string, x: number, y: n
   // Bay 2 has open sky; a traced passage lot roofs over bay 0.
   roof(cageRack(), 2, 3.4)
   place(barredWindowBand(), 'road-court-back-windows', gate.x - 12.4, 1.55, gate.z + 5.775)
-  place(doctorBoard(), 'road-sign-chan-wing-lan', bayX(2), 4.35, gate.z - .95, Math.PI)
+  place(doctorBoard(), 'road-sign-chan-wing-lan', bayX(2) + .22, 4.35, gate.z - .95, Math.PI)
   // Poles run out from the back wall into the court.
   // The sockets sit .1 behind the origin, so this puts them on the strip of blank wall between two of bay 2's back windows.
   place(bambooWash(), 'road-court-back-windows', gate.x - 7.78, 6.9, gate.z + 5.56, -Math.PI / 2)

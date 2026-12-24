@@ -25,7 +25,7 @@ export function boardCounter() {
   box(g, [0, .729, 0], [.982, .008, .422], black)
   for (const x of [-.36, .36]) box(g, [x, .74, 0], [.05, .014, .44], reclaimed(1))
   const plank = reclaimed(2).clone()
-  plank.color.multiplyScalar(1.8)
+  plank.color.multiplyScalar(1.15)
   rounded(g, [1.02, .023, .46], [0, .7585, 0], plank, .006)
   // The painted name sits on a cream plate screwed to the front.
   const plate = new T.MeshStandardMaterial({ color: '#d4ccb0', roughness: .45 })

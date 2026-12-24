@@ -43,14 +43,14 @@ const roles: Role[] = [
   },
   {
     // The cook, in a singlet behind his counter, stirs the congee with the long ladle; his free hand is on the steel.
-    name: 'cook', who: 'porter', clothes: { top: '#e9e6dc', bottom: '#3b3f46', vest: 'trousers' }, x: L2 + 2.2, y: .03, z: .72, turn: TO_ROAD + .12,
+    name: 'cook', who: 'porter', clothes: { top: '#e9e6dc', bottom: '#3b3f46', vest: 'trousers', ownSkin: true }, x: L2 + 2.2, y: .03, z: .72, turn: TO_ROAD + .12,
     pose(st) {
       const { body } = st, b = body.bones
       atEase(body, 'L')
       b.torso.rotation.x = -.14; b.head.rotation.set(-.2, .2, 0)
       settle(st)
-      // The ladle's handle ends at (2.08, 1.30, 0.2) in lot 2 (lot-2-shop.ts, counter).
-      body.reach('L', st.from(L2 + 2.085, 1.33, .22), new T.Vector3(-.6, -.7, .4))
+      // The ladle's handle ends at (2.08, 1.30, 0.29) in lot 2 (lot-2-shop.ts, counter).
+      body.reach('L', st.from(L2 + 2.085, 1.33, .31), new T.Vector3(-.6, -.7, .4))
       body.reach('R', st.from(L2 + 2.66, .985, .36))
       roll(body, 'R', 2.1)
       body.grip('L', new T.Vector3(.17, .32, .1), new T.Vector3())

@@ -3,6 +3,7 @@ import { photoCutouts } from './photo-cutouts'
 import { fableZone } from '../fable-zone'
 import { fableStart } from '../fable-start'
 import { pavementThings } from './pavement-things'
+import { city4Street } from './city4-street'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
@@ -88,6 +89,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   about(g, 'ttt-alley-mouths', () => alleyMouth(g))
   streetStalls(g)
   photoCutouts(g, estate(g))
+  city4Street(g)
   fableZone(g)
   fableStart(g)
 }

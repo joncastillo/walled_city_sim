@@ -2,10 +2,12 @@ import * as T from 'three'
 import { lampLights } from '../../../../../../components/street/lamp-post'
 import { cellUV, parts, sheet, type Parts, type V3 } from './canvas-lorry-kit'
 import { groundShade } from './canvas-lorry-skins'
+import { lantern } from './street-lamp-lantern'
 import { footRelief, lampCell, lampSkins } from './street-lamp-skins'
 
 // A tall road lamp of the 1980s: a tubular steel column 9.5 m to the top of its sweep, a wide base compartment
-// with a service door, a one-piece arm curving 2.4 m out over the road and a flat low-pressure sodium lantern.
+// with a service door, a one-piece arm curving 2.4 m out over the road and a flat low-pressure sodium lantern
+// (street-lamp-lantern.ts).
 // Brief: ../plan.ts. Origin: the foot of the column on the pavement; the arm points to -z.
 // Source: the kind of lamp is read from the road photographs in words only; sizes are typical of the type, not
 // measured. The lamp's number, the waiting plate and the bills are invented.
@@ -111,33 +113,22 @@ function signPlate(k: Parts) {
   k.put(s.plates, cellUV(panel, lampCell('number')), [0, 1.22, 0])
 }
 
-// The lantern: a long shallow canopy of cast aluminium, the control gear under a tray at the column end, and a
-// clear ribbed bowl over the sodium tube. Built along -z from its spigot, then tipped up five degrees.
-function lantern(tip: T.Vector2) {
-  const s = lampSkins(), k = parts(), long = 1.04, wide = .27
-  // Half of a squared-off ellipsoid: the canopy above the joint, the tray and bowl below it.
-  const shell = (rx: number, ry: number, rz: number, upper: boolean, square = .55) => {
-    const g = new T.SphereGeometry(1, 20, 8, 0, Math.PI * 2, upper ? 0 : Math.PI / 2, Math.PI / 2), p = g.attributes.position
-    const soft = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e
-    for (let i = 0; i < p.count; i++) p.setXYZ(i, soft(p.getX(i), square) * rx, soft(p.getY(i), upper ? .7 : .8) * ry, soft(p.getZ(i), square) * rz)
-    g.computeVertexNormals()
-    return g
-  }
-  k.put(s.canopy, shell(wide / 2, .085, long / 2, true), [0, 0, -long / 2])
-  k.put(s.canopy, shell(wide / 2 - .012, .05, .17, false, .5), [0, -.004, -.19])
-  k.put(s.plates, cellUV(new T.CylinderGeometry(1, 1, .012, 24).scale(wide / 2 - .01, 1, long / 2 - .02), lampCell('dark')), [0, -.004, -long / 2])
-  k.put(s.bowl, shell(wide / 2 - .016, .105, .33, false, .62), [0, -.008, -.68])
-  // The tube lies along the bowl in its two spring holders.
-  k.put(s.tube, new T.CylinderGeometry(.027, .027, .5, 12).rotateX(Math.PI / 2), [0, -.045, -.68])
-  for (const z of [-.45, -.91]) k.put(s.plates, cellUV(new T.BoxGeometry(.07, .06, .02), lampCell('back')), [0, -.03, z])
-  // Spigot socket with two clamp bolts, and a toggle catch each side of the bowl.
-  k.put(s.canopy, new T.CylinderGeometry(.052, .056, .16, 14).rotateX(Math.PI / 2), [0, -.012, .05])
-  for (const x of [-.03, .03]) k.put(s.plates, cellUV(new T.CylinderGeometry(.008, .008, .02, 6), lampCell('dark')), [x, .042, .05])
-  for (const x of [-1, 1]) k.put(s.plates, cellUV(new T.BoxGeometry(.012, .045, .03), lampCell('back')), [x * (wide / 2 - .006), -.012, -.68])
-  const g = k.finish('street-lamp-lantern')
-  g.position.set(0, tip.y, tip.x - .1)
-  g.rotation.x = -.09
-  return g
+// The newest bill on the column, a sheet of thin paper pasted on the side toward the shops and the road's east:
+// it follows the tube, cockles a little, and its top corner has come away and curled over, showing its blank back.
+// It lies where the base picture has the paste for it: from 0.83 to 1.05 m, a fifth of the way round.
+function bill(k: Parts) {
+  const s = lampSkins(), n = 14
+  const leaf = (back: boolean) => sheet(n + 1, n + 1, (i, j) => {
+    // The printed side's columns run backwards round the tube so that it faces outward.
+    const across = back ? j / n : 1 - j / n, up = i / n
+    // How far this spot has peeled: nothing over most of the sheet, 3 cm at the top corner.
+    const peel = T.MathUtils.smoothstep((across + up) / 2, .7, 1) ** 1.4
+    const cockle = .0007 * (1 + Math.sin(across * 17 + up * 5) * Math.sin(up * 23))
+    const a = (52 + across * 104) / 512 * Math.PI * 2 - peel * .1, r = BASE.radius + .0006 + cockle + peel * .03 + (back ? -.0003 : 0)
+    return [[Math.sin(a) * r, 1.05 - (1 - up) * .22 - peel * .035 + across * .004, Math.cos(a) * r], back ? [.02, .02] : [across, up], null]
+  })
+  k.put(s.bill, leaf(false))
+  k.put(s.bill, leaf(true))
 }
 
 export function build(): T.Object3D {
@@ -145,8 +136,13 @@ export function build(): T.Object3D {
   const tip = column(k)
   door(k)
   signPlate(k)
+  bill(k)
   const g = k.finish('street-lamp')
-  g.add(lantern(tip))
+  // The lantern sits on the end of the arm, tipped up five degrees.
+  const head = lantern()
+  head.position.set(0, tip.y + .008, tip.x - .1)
+  head.rotation.x = -.09
+  g.add(head)
   // The damp, fouled ring round the foot.
   const shade = new T.Mesh(new T.PlaneGeometry(.9, .9).rotateX(-Math.PI / 2), groundShade())
   shade.position.y = .011
