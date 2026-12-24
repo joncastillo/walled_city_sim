@@ -54,13 +54,12 @@ def model(raw, limit):
     images = {im['bufferView']: limit * 2 if im.get('name', '') in PORTRAITS else limit
               for im in doc['images']}
     # Keep all geometry, skins and animations byte-identical. Only offsets change.
+    # The parts may lie in any order in the file. Each is copied whole to its new place.
     result = bytearray()
-    end = 0
     for i, view in enumerate(doc['bufferViews']):
+        assert view['buffer'] == 0
         offset = view.get('byteOffset', 0)
-        assert offset >= end and view['buffer'] == 0
-        end = offset + view['byteLength']
-        chunk = data[offset:end]
+        chunk = data[offset:offset + view['byteLength']]
         if i in images:
             chunk = resize(bytes(chunk), images[i])
         result.extend(bytes(-len(result) % 4))

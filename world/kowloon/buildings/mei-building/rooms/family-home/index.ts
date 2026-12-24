@@ -13,7 +13,7 @@ export const familyHome: Fitting = {
     ['sidetable', 6.55, 1.95, 'e', 0.3, 0.38],
     ['mei-ceilingfan', 5.6, 3.0, 'n', 0, 0, .12],
     ['drawers', 4.95, 3.25, 'w', 0.42, 0.8],
-    ['tv', 4.95, 3.25, 'w', 0, 0, 0.75],
+    ['tv', 4.95, 3.25, 'w', 0, 0, 0.75, 'familytv'],
     ['mahjong', 3.2, 1.3, 'n', 1, 1],
     ['cookcorner', 4.35, 0.25, 'n', 0.66, 0.5],
     ['sink', 4.9, 0.2, 'n', 0.36, 0.36],
@@ -32,6 +32,8 @@ export const familyHome: Fitting = {
     ['crowd26up', 2.25, 0, 'n', 0, 0],
     ['crowd18up', 0, 3.92, 'w', 0, 0],
     ['crowd8up', 6.75, 4.66, 'e', 0, 0],
+    // On the settee corner's boards, as drawn: a child with a school reader.
+    ['homeread', 5.7, 3.08, 'e', 0.36, 0.4],
     ['homeplay', 2.5, 1.3, 'w', 0.3, 0.3],
     ['homeplay2', 3.9, 1.3, 'e', 0.3, 0.3],
     ['homefold', 1.25, 3, 'e', 0.36, 0.36],
@@ -41,6 +43,8 @@ export const familyHome: Fitting = {
     ['wallart', 0, 3.0, 'w', 0, 0],
     ['tubelight', 1.5, 2.0, 'n', 0, 0],
     ['crowd14', 1.7, 3.85, 's', 0, 0],
+    // The round clock drawn beside the picture.
+    ['wallclock', 0, 3.6, 'w', 0, 0],
     ['mei-hungbags', 1.3, 2.4, 'n', 0, 0],
     ['basins', 1.3, 4.4, 'n', 0, 0],
     ['mei-ceilingfan', 1.6, 2.6, 'n', 0, 0, .12],

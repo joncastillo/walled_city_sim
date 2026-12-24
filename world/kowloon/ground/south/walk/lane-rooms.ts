@@ -18,6 +18,7 @@ import { tag } from '../../../../../engine/tag'
 import { laneStudyGoods } from './lane-studies-goods'
 import { clinic, laneShops, wahSing } from './lane-shops'
 import { jambSign } from '../../../studies/shops/signboards'
+import { toothpasteBill } from '../../../../../components/signs/toothpaste-bill'
 
 // Fits the two South Street shops with the north block's models and keeper. They stay outside the merged shell, and the
 // keeper's ticker is left on the returned group.
@@ -73,7 +74,11 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   // The pier between the dentist's front wall and the arrival passage is under half a metre, so the narrow form is used.
   // A little under full size, so the tin awning above does not cut off the lamp box.
   jamb.scale.setScalar(.92)
-  root.add(bulb, laneGoods(), pavement, laneStudyGoods(), jamb, await studyShops(low))
+  // P18's toothpaste bill, pasted on the strip of wall between the small dentist's jamb and the barred window.
+  const paste = toothpasteBill()
+  paste.position.set(street.west + .27, 1.17, street.north + .004)
+  paste.rotation.z = -.018
+  root.add(paste, bulb, laneGoods(), pavement, laneStudyGoods(), jamb, await studyShops(low))
   ;(root.userData.tickers ??= []).push(...pavement.userData.tickers ?? [])
   align(root)
   //<standpipe

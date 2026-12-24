@@ -19,7 +19,7 @@ const same: Record<string, string[]> = {
   'room-swivelchair': ['clinicChair'],
   'room-window': ['clinicEastWindow', 'clinicSouthWindow', 'orwindow', 'orshelfwindow'],
   'room-almirah': ['almirah2'],
-  'room-tv': ['acu-tv', 'tvcabinet', 'tvshelf', 'swtvshelf', 'tvchest', 'acu-chest'],
+  'room-tv': ['acu-tv', 'tvcabinet', 'tvshelf', 'swtvshelf', 'tvchest', 'acu-chest', 'familytv'],
   'room-cookcorner': ['acu-stove'],
   'room-studydesk': ['acu-desk'],
   'room-wallclock': ['acu-clock', 'clinicClock', 'brclock', 'swclock'],
