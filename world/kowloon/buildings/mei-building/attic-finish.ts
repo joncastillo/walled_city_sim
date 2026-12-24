@@ -113,7 +113,7 @@ export function atticFinish(parent: T.Object3D) {
   place(trunk(.62, .25, .34, '#6d2b22'), 1.08, 0, 1.8, Math.PI)
   place(trunk(.55, .2, .3, '#38493f'), 1.06, .25, 1.81, Math.PI + .06)
   place(quilt('#3f5570', '#c9c3ae', .48, .26), 1.06, .452, 1.82)
-  // Clothes on wire hangers from a rail along the south wall, and a small mirror by the window.
+  // Clothes on wire hangers from a rail along the south wall, and a small mirror by the ladder.
   rod(g, [a.west + .1, y + 1.82, a.south - .09], [a.west + .84, y + 1.82, a.south - .09], .009, iron, 8)
   for (const x of [.1, .84]) rod(g, [a.west + x, y + 1.82, a.south - .09], [a.west + x, y + 1.84, a.south], .006, iron, 6)
   for (const [i, x] of [.27, .48, .68].entries()) {
@@ -121,7 +121,8 @@ export function atticFinish(parent: T.Object3D) {
     place(shirt, x, 1.82, deep - .09, Math.PI + (i - 1) * .12)
     shirt.scale.set(.62, .82, .8)
   }
-  place(mirror(), .66, 1.56, .012)
+  // On the outer wall above the ladder, clear of the hung bags.
+  place(mirror(), .012, 1.5, 1.0, Math.PI / 2)
 
   // A transistor radio and a tin of odds and ends on top of the drawers under the window.
   const top = 1.02

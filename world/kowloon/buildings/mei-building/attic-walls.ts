@@ -1,11 +1,13 @@
 // The walls of the 8/F attic: pale blue distemper brushed straight on the block work, newspaper pasted up where the
 // sleepers lie against it, and mould in the unaired corners. Inferred: no photograph shows the loft.
 import * as T from 'three'
-import { random } from '../../../../engine/objects'
+import { random, rod } from '../../../../engine/objects'
 import { painted } from '../../../../materials/scans'
+import { canvasMap } from '../../../../materials/canvas-map'
 import pageA from './art/newspaper-a-8f.webp'
 import pageB from './art/newspaper-b-8f.webp'
 import { atticBox } from './attic-finish'
+import { floorPlan } from './layout'
 import { picture, wallSheet, worn, type Picture } from './worn-paint'
 
 const e = .004
@@ -88,6 +90,31 @@ export function atticWalls(parent: T.Object3D) {
   wallSheet(g, 'e', a.east - e, a.north, a.south, y, tall, sheet(east), east)
   newspapers(g, a.east - e, y, a.north, [[.34, .42, 0, .03], [.73, .4, 1, -.02], [1.11, .44, 0, .015], [1.5, .39, 1, -.035],
     [.52, .92, 1, -.02], [.91, .95, 0, .04], [1.31, .9, 1, .01]])
+
+  // North: the window on the light well, rain under it, and a line beside it with a face towel to dry.
+  const win = floorPlan(8).find(p => p.name === 'Attic')!.room.windows[0]
+  const north = wallPaint({ wide, seed: 8202, holes: [[win.from, win.to, win.sill, win.head]] })
+  wallSheet(g, 'n', a.north + e, a.west, a.east, y, tall, sheet(north), north, [[a.west + win.from, a.west + win.to, win.sill, win.head]])
+  {
+    const z = a.north + .05, iron = new T.MeshStandardMaterial({ color: '#48423a', roughness: .6, metalness: .6 })
+    for (const x of [a.west + 1.94, a.west + 2.24]) rod(g, [x, y + 2.3, a.north], [x, y + 2.3, z], .005, iron, 6)
+    rod(g, [a.west + 1.94, y + 2.3, z], [a.west + 2.24, y + 2.3, z], .0025, iron, 5)
+    const towel = canvasMap(128, 256, c => {
+      const r = random(14)
+      c.fillStyle = '#c9c6b6'; c.fillRect(0, 0, 128, 256)
+      for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? 'rgba(90,82,64,.16)' : 'rgba(255,252,240,.3)'; c.fillRect(r() * 128, r() * 256, 2, 2) }
+      for (const at of [22, 222]) { c.fillStyle = '#a8443a'; c.fillRect(0, at, 128, 7); c.fillRect(0, at + 12, 128, 3) }
+    })
+    const geo = new T.PlaneGeometry(.2, .42, 14, 16), p = geo.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const down = .5 - p.getY(i) / .42
+      p.setXYZ(i, p.getX(i) * (1 - .12 * Math.sin(down * 3)), p.getY(i) - .21, Math.sin(p.getX(i) * 68 + down * 2) * .012 * down)
+    }
+    geo.computeVertexNormals()
+    const cloth = new T.Mesh(geo, new T.MeshStandardMaterial({ map: towel, roughness: 1, side: T.DoubleSide }))
+    cloth.position.set(a.west + 2.09, y + 2.3, z + .004)
+    g.add(cloth)
+  }
 
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
