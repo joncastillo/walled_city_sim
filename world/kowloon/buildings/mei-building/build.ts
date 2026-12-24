@@ -72,6 +72,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     part(0, width, .04, .012, doorHead - .02, wood)
     for (const [low, top] of [[.14, .84], [1.14, 1.86]]) part(.09, width - .09, .052, low, top, raised)
     part(width - .12, width - .07, .11, .98, 1.04, iron)
+    // Marked so that wall paint passes over the joinery.
+    for (const mesh of g.children.slice(-4)) mesh.userData.leaf = true
   }
   type Hole = { from: number, to: number, sill: number, head: number }
   // An outer wall with its openings. It runs along z on the east face, along x on the north and south.

@@ -86,3 +86,46 @@ export function wearHome(root: T.Object3D, floor: number, pieces: T.Object3D[]) 
     o.material = weathered(m, 'home' + n(floor), glsl)
   })
 }
+
+// The walls of a food works: oil paint to shoulder height, the kind that can be wiped down, with a brush line along
+// the top. It has chipped to the old plaster, greyed with flour near the floor and gone brown by the stoves.
+const dado = (floor: number, stove: [number, number]) => `
+  float h = wearAt.y - ${n(floor)};
+  if (abs(wearUp.y) < .4 && h > -.01) {
+    float grit = wNoise(wearAt * 130.), broad = wFbm(wearAt * 2.3 + 4.);
+    float top = 1.18 + (wNoise(wearAt * vec3(60., 0., 60.)) - .5) * .007;
+    float chip = smoothstep(.66, .675, wFbm(wearAt * 8.) + .14 * (1. - smoothstep(0., .45, h)) + (wNoise(wearAt * 55.) - .5) * .07);
+    float paint = (1. - step(top, h)) * (1. - chip);
+    vec3 oil = vec3(.075, .135, .1) * (.72 + .55 * broad) * (.93 + .14 * grit);
+    // Runs where water and fat have been wiped downwards.
+    oil *= 1. - .3 * smoothstep(.55, .75, wFbm(wearAt * vec3(24., 2.2, 24.))) * (1. - smoothstep(.5, 1.1, h));
+    diffuseColor.rgb = mix(diffuseColor.rgb, oil, paint);
+    float line = 1. - smoothstep(.006, .01, abs(h - top));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09, .028, .02), line * .85 * (1. - chip));
+    // Flour thrown up from the boards and settled along the foot.
+    float dust = (1. - smoothstep(.02, .3, h + (broad - .5) * .2)) * smoothstep(.35, .7, wFbm(wearAt * 17.));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .31, .25), dust * .5);
+    // Fat and smoke behind the stoves, rising above the paint.
+    float near = length(wearAt.xz - vec2(${n(stove[0])}, ${n(stove[1])}));
+    float fat = (1. - smoothstep(.45, 1.25, near + (broad - .5) * .5)) * smoothstep(.5, 1.1, h);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .34, .17), fat * (.55 + .45 * wFbm(wearAt * vec3(13., 4., 13.))));
+    wearRough = mix(-1., mix(.36, .62, broad), paint);
+    wearBump += .0005 * paint + .00025 * grit * paint - .0008 * chip * step(h, top);
+  }
+`
+
+/** Paints the works' walls and partitions on one floor. Call after wearHome. `stove` is where the burners stand. */
+export function paintWorks(root: T.Object3D, floor: number, stove: [number, number]) {
+  root.updateMatrixWorld(true)
+  const bounds = new T.Box3(), size = new T.Vector3()
+  root.traverse(o => {
+    if (!(o instanceof T.Mesh) || Array.isArray(o.material) || !o.material.visible || o.geometry.type !== 'BoxGeometry' || o.userData.leaf) return
+    let wall = false
+    for (let at: T.Object3D | null = o; at; at = at.parent) if (at.userData.doc === 'home-walls' || at.userData.doc === 'shop-washroom') wall = true
+    if (!wall) return
+    bounds.setFromObject(o).getSize(size)
+    // Wall pieces of this storey: upright slabs, not rails, sills or lintels.
+    if (bounds.min.y < floor - .3 || bounds.min.y > floor + .1 || size.y < .7 || Math.max(size.x, size.z) < .1) return
+    o.material = weathered(o.material, 'dado' + n(floor), dado(floor, stove))
+  })
+}
