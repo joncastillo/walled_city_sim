@@ -29,6 +29,7 @@ import { clinicSigns } from './clinic-signs'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
 import { roadUnits } from './unit-numbers'
 import { city4Boards, city4Covers } from '../../../north-block/road-city4-boards'
+import { grilleBays, grilleFront, study5Fronts } from './study5-fronts'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
 
@@ -165,6 +166,7 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
   city4Boards(g, wallAt)
+  study5Fronts(g)
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low)
   stock(g)
@@ -189,6 +191,7 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   }
   const tenant = businesses.find(b => b.bay === i)
   if (tenant) return openShop(g, x, counters[tenant.id], z)
+  if (shutter && grilleBays.has(i)) return grilleFront(g, x, z, width, i)
   if (shutter) tag(box(g, [x, 1.24, z + 0.105], [width - 0.06, 2.46, 0.12], shutter), 'road-closed-shutter')
   else {
     const rear = shopBackwall(width - .06, i)
