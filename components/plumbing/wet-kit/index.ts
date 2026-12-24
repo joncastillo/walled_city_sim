@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bucketAndScoop as mouldedBucket } from './bucket'
 import { rod, paint, type XYZ } from '../../../engine/objects'
 import { shopFinish } from '../../../materials/shop-finish'
 
@@ -85,4 +86,16 @@ export function shower(g: T.Object3D, x: number, y: number, z: number, out: numb
   g.add(wheel)
 }
 
-export { bucketAndScoop } from './bucket'
+// A plastic bucket of stored water with a long handled scoop resting in it.
+// Building 2 keeps the plain pail: it is left as made, so the moulded one is asked for.
+export function bucketAndScoop(g: T.Object3D, x: number, y: number, z: number, immersion = 0, moulded = false) {
+  if (moulded) return mouldedBucket(g, x, y, z, immersion)
+  const pail = new T.Mesh(new T.CylinderGeometry(.16, .125, .3, 20, 1, true), paint('#a5402f'))
+  pail.position.set(x, y + .15, z)
+  g.add(pail)
+  bar(g, [x, y, z], [x, y + .012, z], .125, '#a5402f', 20)
+  bar(g, [x, y + .24, z], [x, y + .244, z], .148, '#7f9ea4', 20)
+  const scoop = y - immersion
+  bar(g, [x + .05, scoop + .25, z - .02], [x + .05, scoop + .32, z - .02], .06, '#3f6c9a', 14)
+  bar(g, [x + .05, scoop + .31, z - .02], [x - .14, scoop + .42, z + .08], .012, '#3f6c9a')
+}

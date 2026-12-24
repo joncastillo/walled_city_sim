@@ -1,10 +1,10 @@
 import { colourSet, portable } from './models'
 import type { Condition } from '../../../materials/condition'
 import { casing, conditionDetails, glass as tubeGlass } from './wear'
-import { backPanel, badge, bowed, feet, gasket, knob, shell, standIn } from './case'
+import { backPanel, badge, bowed, feet, gasket, knob, shell } from './case'
 import { face, finishes } from './variants'
 import * as T from 'three'
-import { box, type XYZ } from '../../../engine/objects'
+import { box } from '../../../engine/objects'
 
 export function crt(seed?: number, condition: Condition = 'used') {
   const tv = new T.Group()
@@ -14,8 +14,6 @@ export function crt(seed?: number, condition: Condition = 'used') {
   const palette = model === undefined ? undefined : finishes[model]
   const black = '#211f1e'
   const silver = '#999588'
-  for (const [at, size] of [[[0, 0.024, 0], [0.48, 0.048, 0.29]], [[0, 0.228, -0.04], [0.5, 0.36, 0.306]],
-    [[0, 0.23, 0.125], [0.52, 0.378, 0.06]], [[-0.052, 0.23, 0.16], [0.391, 0.326, 0.014]]] as [XYZ, XYZ][]) standIn(tv, at, size)
   // Recessed plinth on rubber feet, veneered cabinet and a proud moulded front.
   feet(tv, .205, .105)
   shell(tv, [0, 0.032, 0], [0.47, 0.034, 0.28], .006, black)

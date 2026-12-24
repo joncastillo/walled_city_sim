@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { box, paint, rod, wire, type XYZ } from '../../../engine/objects'
-import { badge, standIn } from '../crt/case'
+import { badge } from '../crt/case'
 import { casing, enamel } from './casing'
 
 const chrome = new T.MeshStandardMaterial({ color: '#b9bab0', roughness: .34, metalness: .72 })
@@ -41,11 +41,6 @@ function guard(g: T.Group, y: number, radius: number, rim: number, dome: number,
 // A square floor fan, switched off. Base at the origin, front faces +Z. Pass a tint to repaint it.
 export function boxFan(size = .5, tint = '#8a9477') {
   const g = new T.Group(), shell = enamel(tint), half = size / 2, mouth = size * .43
-  for (const s of [-1, 1]) {
-    standIn(g, [s * (half - .02), half, 0], [.04, size, .16])
-    standIn(g, [0, half + s * (half - .02), 0], [size, .04, .16])
-  }
-  standIn(g, [0, half, -.07], [size - .06, size - .06, .004])
   casing(g, size, mouth, shell)
   const liner = new T.Mesh(new T.CylinderGeometry(mouth, mouth, .126, 40, 1, true), duct)
   liner.rotation.x = Math.PI / 2
@@ -75,11 +70,21 @@ export function boxFan(size = .5, tint = '#8a9477') {
   // Hub medallion on the guard.
   rod(g, [0, half, .083], [0, half, .089], size * .098, shell, 28)
   badge(g, 'WING ON', [0, half, .0895], size * .15)
-  // Speed knob and its off, low, high plate in the free corner.
-  const kx = half - size * .1, ky = size * .11
-  rod(g, [kx, ky, .067], [kx, ky, .071], size * .055, chrome, 24)
-  rod(g, [kx, ky, .071], [kx, ky, .088], size * .036, '#26251f', 18)
-  box(g, [kx, ky + size * .016, .0885], [.004, size * .034, .002], '#ddd6bd')
-  for (const dx of [-1, 0, 1]) box(g, [kx + dx * size * .048, ky + size * (dx ? .052 : .066), .069], [.006, .006, .001], paint(dx > 0 ? '#9c3024' : '#24231e'))
+  // Speed knob with its off, low, high plate in one free corner, the timer in the other.
+  const ky = size * .11
+  for (const s of [-1, 1]) {
+    const kx = s * (half - size * .1)
+    rod(g, [kx, ky, .067], [kx, ky, .071], size * .055, chrome, 24)
+    rod(g, [kx, ky, .071], [kx, ky, .088], size * .036, '#26251f', 18)
+    box(g, [kx, ky + size * .016, .0885], [.004, size * .034, .002], '#ddd6bd')
+    for (const dx of [-1, 0, 1]) box(g, [kx + dx * size * .048, ky + size * (dx ? .052 : .066), .069], [.006, .006, .001], paint(dx > 0 ? '#9c3024' : '#24231e'))
+  }
+  // A carrying handle and two bar feet.
+  const grip = size * .17
+  for (const s of [-1, 1]) {
+    rod(g, [s * grip, size - .008, 0], [s * grip * .85, size + .03, 0], .007, chrome, 10)
+    box(g, [s * half * .66, .006, 0], [.035, .012, .19], '#1b1a15')
+  }
+  rod(g, [-grip * .85, size + .03, 0], [grip * .85, size + .03, 0], .011, '#1b1a15', 12)
   return g
 }

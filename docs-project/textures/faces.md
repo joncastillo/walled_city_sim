@@ -90,3 +90,12 @@ neck gaps, collar, cap shape, hairline edges and skin noise. Keep the
 hidden helper inferred and the child fictional. Use scene-local files
 and a separate GLB. Skin garments or attach moving pieces to bones under
 a userData.live ancestor before static batching.
+
+## Painting a face
+
+Use `tools-project/textures/h3.py` on a front view of the head. To keep
+features in place, ask it to paint the view and keep eyes, nose and mouth
+where they are. If it reframes the face, mark matching points and bend the
+painting with `components/characters/people/align.py`. For a sculpted GLB
+head, `tools-project/textures/glb-face.py` draws the view and bakes the
+painting back into the head's own texture.

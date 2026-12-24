@@ -99,7 +99,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   //screwdrivers>
   said('shop-screwdrivers')
   wire(g, [[3.95, .85, -5.22], [3.95, 1.18, -5.2], [3.86, 1.3, -5.06], [3.8, 1.24, -4.95]], .008, iron)
-  const enamelled = shopFinish('wornenamel', .3, .25, '#6f9a80', .25).clone()
+  const enamelled = shopFinish('mugenamel', .3, .25, '#6f9a80', .2).clone()
   enamelled.side = T.DoubleSide
   const shade = new T.Mesh(new T.ConeGeometry(.075, .085, 20, 1, true), enamelled)
   shade.position.set(3.79, 1.22, -4.94)

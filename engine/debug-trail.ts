@@ -20,10 +20,14 @@ function keep(key: string, value: unknown) {
   try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* Storage can be blocked or full. */ }
 }
 
-let visit: Visit | null = null
-let earlier: Visit[] = []
-let weigh: ((building: T.Object3D | null) => Partial<Step>) | null = null
-let building: T.Object3D | null = null
+// A retry loads the game's files under fresh addresses, and the launcher and the game can then each get their
+// own copy of this file. So the notes live in one place on the page, which every copy shares.
+type Notes = {
+  visit: Visit | null, earlier: Visit[], frames: number, countedFrom: number,
+  weigh: ((building: T.Object3D | null) => Partial<Step>) | null, building: T.Object3D | null,
+}
+const page = globalThis as { kowloonDebugNotes?: Notes }
+const notes = page.kowloonDebugNotes ??= { visit: null, earlier: [], frames: 0, countedFrom: 0, weigh: null, building: null }
 
 function device() {
   const browser = navigator as Navigator & { deviceMemory?: number, standalone?: boolean }
@@ -34,15 +38,16 @@ function device() {
 
 // Call once, as early as the page can. Sets the last visit aside and starts the notes of this one.
 export function beginVisit() {
-  if (visit) return
+  if (notes.visit) return
   const last = read<Visit>(THIS_VISIT)
-  earlier = read<Visit[]>(EARLIER_VISITS) ?? []
+  let earlier = read<Visit[]>(EARLIER_VISITS) ?? []
   if (last?.steps) {
     // Where a visit stopped is at its end, so the end is what is kept. The crash note is the phone's last state in play.
     earlier = [{ ...last, steps: last.steps.slice(-EARLIER_STEPS), lastState: read('crash-note') }, ...earlier].slice(0, EARLIER_KEPT)
     keep(EARLIER_VISITS, earlier)
   }
-  visit = { began: new Date().toISOString(), address: location.href, device: device(), steps: [], said: [], closed: false, costMs: 0 }
+  notes.earlier = earlier
+  notes.visit = { began: new Date().toISOString(), address: location.href, device: device(), steps: [], said: [], closed: false, costMs: 0 }
   note('page opened')
   listen()
 }
@@ -53,8 +58,8 @@ function listen() {
   document.addEventListener('visibilitychange', () => note(document.hidden ? 'page hidden' : 'page shown'))
   // A page that is closed or left says so. One that the phone ends does not.
   const closed = (now: boolean) => {
-    visit!.closed = now
-    keep(THIS_VISIT, visit)
+    notes.visit!.closed = now
+    keep(THIS_VISIT, notes.visit)
   }
   addEventListener('pagehide', () => closed(true))
   addEventListener('pageshow', () => closed(false))
@@ -70,12 +75,14 @@ function listen() {
 }
 
 function said(words: string) {
+  const visit = notes.visit
   if (!visit || visit.said.length >= MOST_SAID) return
   visit.said.push(Math.round(performance.now()) + ' ' + words.slice(0, 200))
   keep(THIS_VISIT, visit)
 }
 
 function note(step: string, sizes?: Partial<Step>) {
+  const visit = notes.visit
   if (!visit) return
   const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
   visit.steps.push({ at: Math.round(performance.now()), step: step.slice(0, 200), ...sizes, ...(heap ? { heapMB: megabytes(heap) } : {}) })
@@ -87,29 +94,28 @@ function note(step: string, sizes?: Partial<Step>) {
 // Notes a step of loading that is about to start, with the sizes held just before it.
 export function loadStep(step: string) {
   const from = performance.now()
-  note(step, weigh?.(building))
-  if (visit) visit.costMs += Math.round(performance.now() - from)
+  note(step, notes.weigh?.(notes.building))
+  if (notes.visit) notes.visit.costMs += Math.round(performance.now() - from)
 }
 
 // A group that is built outside the scene is counted too. Pass null once it has joined the scene.
 export function countWhileBuilding(group: T.Object3D | null) {
-  building = group
+  notes.building = group
 }
 
-let frames = 0, countedFrom = 0
-function countFrames() {
-  frames++
-  requestAnimationFrame(countFrames)
+// Call for every frame the game draws, so the notes can say how many it draws a second.
+export function frameDrawn() {
+  notes.frames++
 }
 
 // Notes the state of play. Call every few seconds: only the newest is kept, with the frames per second since the one before.
 export function playStep(state: string) {
+  const visit = notes.visit
   if (!visit) return
   const now = performance.now()
-  if (!countedFrom) countFrames()
-  const rate = countedFrom ? Math.round(frames / ((now - countedFrom) / 1000)) + ' frames a second, ' : ''
-  frames = 0
-  countedFrom = now
+  const rate = notes.countedFrom ? Math.round(notes.frames / ((now - notes.countedFrom) / 1000)) + ' frames a second, ' : ''
+  notes.frames = 0
+  notes.countedFrom = now
   const newest = visit.steps[visit.steps.length - 1]
   if (newest?.step.startsWith('playing: ')) visit.steps.pop()
   note('playing: ' + rate + state)
@@ -117,6 +123,7 @@ export function playStep(state: string) {
 
 // Adds what only the game knows, such as the graphics setting and the name of the graphics card.
 export function deviceFacts(facts: Record<string, unknown>) {
+  const visit = notes.visit
   if (!visit) return
   Object.assign(visit.device, facts)
   keep(THIS_VISIT, visit)
@@ -124,7 +131,7 @@ export function deviceFacts(facts: Record<string, unknown>) {
 
 // Sets how loadStep sizes the scene. The game passes sceneWeight with its own scene.
 export function weighWith(count: (building: T.Object3D | null) => Partial<Step>) {
-  weigh = count
+  notes.weigh = count
 }
 
 // Rough sizes of what the given objects hold in the page's memory. Each mesh list and picture is counted once.
@@ -161,7 +168,7 @@ export function sceneWeight(...roots: T.Object3D[]) {
 }
 
 // The visit before this one, or null on a first visit.
-export const lastVisit = () => earlier[0] ?? null
+export const lastVisit = () => notes.earlier[0] ?? null
 
 // True when the visit ended without the page being closed or put away: the phone or the browser stopped it.
 export function stoppedEarly(visit: Visit) {
@@ -169,4 +176,4 @@ export function stoppedEarly(visit: Visit) {
 }
 
 // Everything the "Send debug info" button sends.
-export const report = () => ({ version: 1, sent: new Date().toISOString(), visit, earlier })
+export const report = () => ({ version: 1, sent: new Date().toISOString(), visit: notes.visit, earlier: notes.earlier })

@@ -29,6 +29,12 @@ for table in ('photos', 'cutouts', 'library'):
     names.update(row[0] for row in records.execute('select a.hash from ' + table + ' t join assets a on a.id=t.asset') if row[0])
 print(json.dumps(sorted(names)))
 '''
+# The open wall and room tasks of Mei's building in the scene records. Helpers are offered them like the objects.
+TASKS = '''import json, sqlite3
+records = sqlite3.connect('file:/data/scenes.sqlite?mode=ro', uri=True, timeout=60)
+print(json.dumps([list(row) for row in records.execute("select id, description from tasks where status='open' and workflow='refine' and (id like '%/wall/meis-building/%' or id like '%/room/meis-building/%')")]))
+'''
+DRAWN = 'Drawn by world/kowloon/mei-building/build.ts and the modules it calls.'
 # Words in a picture's label that say it is a source, not a render. A picture is left out when in doubt.
 SOURCE = re.compile(r'source|reference|photo|study|city of darkness|girard|lambot|book|mask|\bp\. ?\d|\binput\b', re.I)
 # A test model that never reached the game is not shown, and neither is a face modelled from a source picture.
@@ -67,6 +73,12 @@ def percent(shot):
         return None
 
 
+def note_of(item):
+    """Where the object is and which code draws it, for the brief of a contributor's helper. Left out when it names a source."""
+    note = ' '.join(str(item.get('note') or '').split())[:400]
+    return note if note and not SOURCE.search(note) else None
+
+
 def build(gallery, private):
     """The list for the page, and where each picture's small copy is. private holds the content names to leave out."""
     private = set(private) | {name_of(ref.get('src')) for item in gallery for ref in item.get('refs') or []}
@@ -91,7 +103,7 @@ def build(gallery, private):
             best = max(reversed(scored), key=lambda shot: shot['score'])
             best['pick'] = 'accepted' if item.get('status') == 'Done' else 'best'
         items.append({'key': item.get('key'), 'title': item.get('title') or item.get('key'), 'group': item.get('group'),
-                      'status': item.get('status'), 'shots': shots})
+                      'status': item.get('status'), 'note': note_of(item), 'shots': shots})
     return {'made': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'items': items}, pictures
 
 
@@ -132,8 +144,10 @@ def main():
     gallery = json.loads((REVIEW / 'gallery.json').read_text())
     private = json.loads(subprocess.check_output(['docker', 'exec', CONTAINER, 'python3', '-c', PRIVATE], timeout=300).decode())
     board, pictures = build(gallery, private)
+    tasks = json.loads(subprocess.check_output(['docker', 'exec', CONTAINER, 'python3', '-c', TASKS], timeout=300).decode())
+    board['tasks'] = [{'key': key, 'title': words, 'note': DRAWN} for key, words in tasks if words]
     shown, every = len(pictures), len({name_of(shot.get('src')) for item in gallery for shot in item.get('shots') or []} - {None})
-    print('%s objects, %s of %s pictures may be shown, %s left out' % (len(board['items']), shown, every, every - shown))
+    print('%s objects, %s of %s pictures may be shown, %s left out, %s open tasks for helpers' % (len(board['items']), shown, every, every - shown, len(board['tasks'])))
     if '--dry' in sys.argv:
         Path('board.json').write_text(json.dumps(board))
         return

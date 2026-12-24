@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { carton } from '../../../components/props/carton'
 import { doubleDecker } from '../../../components/vehicles/double-decker'
+import { redLorry as redLorryModel } from '../../../components/vehicles/red-lorry'
 import { taxi } from '../../../components/vehicles/taxi'
 import { canvasMap } from '../../../materials/canvas-map'
 import { motorbike } from '../../../components/vehicles/motorbike'
@@ -102,39 +103,12 @@ export function boxLorry(color = '#c7cdd0') {
   return k.g
 }
 
-// The red lorry of the 1980s road photograph (P06): a board across the cab roof with two white characters. The
-// characters in the photograph cannot be read, so these two are invented.
+// The red lorry with a headboard (P06), turned to this module's convention: rear at x 0, nose toward -x.
 export function redLorry() {
-  const g = boxLorry('#b3352a')
-  // The two white brush characters are read by eye from a small photograph (P06) and may be wrong.
-  const board = lettered(512, 160, '#b3352a', c => { c.fillStyle = '#f2ede0'; c.font = '700 124px "SignBrushEstate", "KaiTi", serif'; c.textAlign = 'center'; c.fillText('\u{904b}', 140, 124); c.fillText('\u{6cf0}', 372, 124) }, 57)
-  // A rounded red hood over the cab roof, as wide as the cab: a bowed face with the top edge rolled back.
-  const red = paint('#b3352a'), bow = new T.Shape(), half = .93, deep = .34
-  bow.moveTo(0, -half)
-  bow.quadraticCurveTo(-deep, -half, -deep, -half + .3); bow.lineTo(-deep, half - .3); bow.quadraticCurveTo(-deep, half, 0, half)
-  bow.lineTo(.5, half); bow.lineTo(.5, -half)
-  const hood = new T.Mesh(new T.ExtrudeGeometry(bow, { depth: .5, bevelEnabled: true, bevelSize: .07, bevelThickness: .09, bevelSegments: 4, curveSegments: 10 }).rotateX(-Math.PI / 2), red)
-  hood.position.set(-5.2, 2.3, 0)
-  const head = new T.Mesh(new T.PlaneGeometry(1.25, .42), board)
-  head.rotation.y = -Math.PI / 2
-  head.position.set(-5.2 - deep - .075, 2.58, 0)
-  g.add(hood, head)
-  // Mud flaps behind the rear wheels, tail lamps on a rear bar, the exhaust and a towing eye.
-  const k = kit(), iron = std('#24221f', .7)
-  g.add(k.g)
-  for (const s of [-1, 1]) {
-    k.box(rubber, -.55, .36, s * .84, .025, .46, .34)
-    k.box(iron, -.04, .6, s * .72, .05, .15, .3)
-    k.box(std('#8f1d16', .3), -.01, .6, s * .66, .02, .1, .13)
-    k.box(std('#c98a1e', .3), -.01, .6, s * .8, .02, .1, .11)
-  }
-  k.box(iron, -.06, .5, 0, .07, .09, 1.75)
-  k.add(new T.CylinderGeometry(.045, .045, 1.1, 12).rotateZ(Math.PI / 2), iron, -.55, .4, -.45)
-  k.add(new T.TorusGeometry(.06, .018, 6, 16), steel, .02, .44, .2)
-  const band = lettered(512, 64, '#141516', c => { c.fillStyle = '#e8e6df'; c.font = '700 40px sans-serif'; c.textAlign = 'center'; c.fillText('MITSUBISHI', 256, 46) }, 58)
-  const grille = new T.Mesh(new T.BoxGeometry(.02, .2, 1.5), band)
-  grille.position.set(-5.91, 1.04, 0)
-  g.add(grille)
+  const g = new T.Group(), lorry = redLorryModel()
+  lorry.position.x = -2.95
+  lorry.rotation.y = Math.PI
+  g.add(lorry)
   return g
 }
 

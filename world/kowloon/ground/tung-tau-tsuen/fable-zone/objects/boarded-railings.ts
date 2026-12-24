@@ -143,6 +143,11 @@ function post(p: Parts, x: number, z: number, turn: number, seed: number, lean =
     }
     // Four small fillet welds show as a collar at the foot.
     p.add(f, skin(new T.BoxGeometry(POST + .012, .012, POST + .012).translate(0, .016, 0), shift), o)
+    // Rust gathers where water does: it climbs the tube from the welds at the foot, and runs down from the weld
+    // under the cap. The film is turned over for the foot so that it is strongest at the plate.
+    const film = (high: number) => new T.CylinderGeometry(POST * .715, POST * .715, high, 4, 1, true).rotateY(Math.PI / 4)
+    p.add(stain(), film(.26 + (seed % 3) * .05).rotateZ(Math.PI).translate(0, .15 + (seed % 3) * .025, 0), { cell: stainCell(seed % 2 ? 1 : 5) })
+    if (seed % 2 === 0) p.add(stain(), film(.3).translate(0, HIGH - .15, 0), { cell: stainCell(seed % 4 ? 5 : 1) })
   })
   blob(p, x, 0, z, .62, .62, 0)
 }
@@ -188,7 +193,14 @@ export function build(): T.Object3D {
       // Each rail is sleeved and bolted to the post at both ends.
       for (const x of [a + .03, b - .03]) {
         p.add(f, skin(new T.BoxGeometry(.07, RAIL + .012, RAIL + .012).translate(x, y, 0), k), { keep: true, tint: (k * 3 + Math.round(x * 7)) % 3 ? GREEN : '#e8c0a0' })
-        p.add(stain(), new T.PlaneGeometry(.07, .22).rotateY(Math.PI).translate(x, y - RAIL / 2 - .11, -POST / 2 - .002), { cell: stainCell(1) })
+        // Rust at the joint itself: it runs down the post below the sleeve on both faces, and blooms along the
+        // rail from the sleeve's edge, where the paint cracked when the bolts were drawn up.
+        const out = x < (a + b) / 2 ? 1 : -1, long = .2 + ((k * 5 + Math.round(y * 10)) % 4) * .06
+        for (const s of [-1, 1]) {
+          const face = () => s < 0 ? new T.PlaneGeometry(1, 1).rotateY(Math.PI) : new T.PlaneGeometry(1, 1)
+          if (out > 0 || k === lengths - 1) p.add(stain(), face().scale(POST * .96, .22, 1).translate(out > 0 ? a - POST / 2 : b + POST / 2, y - RAIL / 2 - .11, s * (POST / 2 + .002)), { cell: stainCell(1) })
+          p.add(stain(), face().scale(RAIL, long, 1).rotateZ(out * Math.PI / 2).translate(x + out * (.035 + long / 2), y, s * (RAIL / 2 + .0015)), { cell: stainCell((k + (s > 0 ? 1 : 0)) % 2 ? 5 : 1) })
+        }
         for (const s of [-1, 1]) p.add(f, skin(new T.CylinderGeometry(.008, .008, .01, 6).rotateX(Math.PI / 2).translate(x, y, s * (RAIL / 2 + .011))), { keep: true, tint: '#b88a6a' })
       }
     }

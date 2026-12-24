@@ -13,6 +13,7 @@
     python tools-project/contribute/owner.py get FILE            save a photo or a patch under .local/contribute/
     python tools-project/contribute/owner.py accept ID [--completed URL]
     python tools-project/contribute/owner.py reject ID
+                                                  review.py does both by itself for work that is words only, with its reasons
     python tools-project/contribute/owner.py gift "Name" DOLLARS [--note TEXT]
     python tools-project/contribute/owner.py hide MESSAGE_ID
     python tools-project/contribute/owner.py block "Name"        or: unblock "Name"

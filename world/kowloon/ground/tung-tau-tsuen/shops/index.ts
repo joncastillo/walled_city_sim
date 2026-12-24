@@ -77,8 +77,13 @@ export function roadside(g: T.Group, _scene: T.Scene) {
     }
   }
   about(g, 'road-drain', () => { for (const x of [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]) drain(g, x, curb - 0.16) })
-  for (const [i, fence] of railings.entries())
-    g.add(tag(guardRail(fence.west, fence.east, (fence.north + fence.south) / 2, i), 'road-railing'))
+  // On the city kerb the green railing of P03, boarded on the lengths by the junction; on stones, so its feet ride
+  // a little high. Under the estate the grey tube rail, on the paving behind the kerb.
+  for (const [i, fence] of railings.entries()) {
+    const city = fence.north > road.farCurb + 1
+    g.add(tag(guardRail(fence.west, fence.east, (fence.north + fence.south) / 2, i,
+      city ? { kind: 'city', ground: .026, boards: i === 1 || i === 3 } : { kind: 'estate' }), 'road-railing'))
+  }
   frontage(g)
   about(g, 'ttt-alley-mouths', () => alleyMouth(g))
   streetStalls(g)

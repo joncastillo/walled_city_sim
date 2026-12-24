@@ -1,6 +1,8 @@
 import { describe } from '../../../engine/entities'
 import { sandals, workClothes } from './work-clothes'
 import { rolledSleeves, sleeveCuffs } from './sleeves'
+import { jacket } from './jacket'
+import { handTone, leatherShoes } from './finish'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { lightGraphics, desktopHigh, textureURL, tier } from '../../../engine/quality'
@@ -17,7 +19,9 @@ import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
-export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean }
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string,
+  /** Bare forearms in the figure's own hand colour, and leather shoes of this colour. */
+  ownSkin?: boolean, shoes?: string }
 
 // The Mid files keep the full rig and mesh with smaller embedded face maps.
 function castURL(key: string, file: string) {
@@ -108,6 +112,12 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   model.updateMatrixWorld(true)
   let gaze: T.Vector2 | undefined
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
+  // The hand colour is wanted before the shirt is made.
+  let skinTone: T.Color | null = null
+  if (clothes.ownSkin) original.traverse(part => {
+    if (part instanceof T.SkinnedMesh && part.material.name.startsWith('Limbs') && part.material.map)
+      skinTone = handTone(part.geometry, part.material.map, part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones))
+  })
   original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes, name)
@@ -138,7 +148,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
         ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots) : part.geometry
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
-        geometry = rolledSleeves(part.geometry, look, joints, rest)
+        geometry = rolledSleeves(part.geometry, look, joints, rest, skinTone)
+      if (clothes.shoes && look instanceof T.MeshPhysicalMaterial && /^(Limbs|Bottom|Top)/.test(part.material.name))
+        leatherShoes(look, clothes.shoes)
       const skin = new T.SkinnedMesh(geometry, look)
       skin.bind(new T.Skeleton(joints.map(j => bones[j]), joints.map(inverse)), new T.Matrix4())
       // Cover crouching, reaching and walking in model space, even off the street.
@@ -163,6 +175,11 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   if (name === 'mei') bones.head.scale.set(.955, 1, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
+  // Worn over the figure's own top, which comes off once the jacket has been fitted to it.
+  if (clothes.jacket) {
+    jacket(model, bones, clothes.jacket)
+    for (const part of [...model.children]) if (part.name.endsWith('Top')) model.remove(part)
+  }
   if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd')
   if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts')
   const gesture = speechGesture(bones, name)

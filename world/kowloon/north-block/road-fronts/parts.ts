@@ -2,8 +2,8 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { glossEnamel } from '../../../../materials/enamel'
-import { weather } from '../../north-block/road-grime'
-import { kit, tone } from '../../north-block/road-kit'
+import { weather } from '../road-grime'
+import { kit, tone } from '../road-kit'
 
 // What the road shop fronts share. A front is built facing +z with its wall at z 0 and the pavement top at y .09.
 export { kit, tone }

@@ -1,10 +1,19 @@
 // A contributor's picture: a cartoon face they chose, or their own picture once the owner has passed it.
 // The cartoons are the same ones the game draws beside its workers' speech bubbles.
-import { face } from '../apps-project/faces.ts'
+import { CUTE_FACES, face } from '../apps-project/faces.ts'
 
-// The cartoons offered in the settings. Any of them can be chosen.
-export const FACES = Array.from({ length: 24 }, (_, n) => 'f' + (n + 1))
+// The cartoons offered in the settings: the named animals first, then two dozen made from a number. Any can be chosen.
+export const FACES = [...CUTE_FACES, ...Array.from({ length: 24 }, (_, n) => 'f' + (n + 1))]
 export const stored = name => /^[0-9a-f]{32}\.(jpg|png|webp)$/.test(name || '')
+
+// The colour of a person's speech bubbles: the one they chose, or the colour of their cartoon.
+export const tint = person => /^#[0-9a-f]{6}$/.test(person.colour || '') ? person.colour : stored(person.pic) ? '' : face(String(person.pic || '').replace(/^face:/, '')).colour
+// Paint a bubble in that colour: a soft wash, an edge and the speaker's name.
+export function tinted(bubble, name, colour) {
+  if (!colour) return
+  Object.assign(bubble.style, { border: '1px solid ' + colour + '80', background: colour + '1a' })
+  name.style.color = colour
+}
 
 export function portrait(pic, size = 28) {
   const box = document.createElement('span')

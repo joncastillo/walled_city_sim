@@ -13,7 +13,9 @@ import * as T from 'three'
 import { helpCity } from './help-city'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
-import { deviceFacts, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
+import { frameLimit, frameSetting } from '../engine/frame-limit'
+import { viewScale } from '../engine/view-scale'
+import { deviceFacts, frameDrawn, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
 import { mark, stats } from '../engine-project/perf'
 import { loadMode, loadSetting } from '../engine/load-mode'
 import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintWhenIdle, paintedMapsInfo } from '../engine/lazy-maps'
@@ -84,6 +86,33 @@ if (adjustable) {
     try { localStorage.setItem('resolution', resolution.value) } catch { /* Optional. */ }
   }
 }
+// A computer lowers its resolution by itself while its graphics chip cannot keep up (engine/view-scale.ts).
+// "Full resolution" in the menu turns that off. Captures and previews always get the full picture.
+const scalable = !phone && !params.has('studyCapture') && !params.has('sweep') && !params.has('preview')
+const fullRatio = ratio ?? Math.min(devicePixelRatio, mobile ? 1 : 1.75), fullPixels = 2560000
+let viewScaling = scalable ? viewScale() : null
+if (scalable) {
+  let choice = params.get('resolution')
+  if (!choice) {
+    try { choice = localStorage.getItem('resolution') } catch { /* Optional. */ }
+  }
+  resolution.options[1].textContent = 'Full resolution'
+  if (choice === 'sharp') {
+    resolution.value = 'sharp'
+    viewScaling = null
+  }
+  resolution.hidden = false
+  resolution.onchange = () => {
+    viewScaling = resolution.value === 'sharp' ? null : viewScale()
+    setRatio(fullRatio, fullPixels)
+    try { localStorage.setItem('resolution', resolution.value) } catch { /* Optional. */ }
+  }
+}
+// On a screen faster than 60 a second, frames are limited to about 60. The menu can change that (engine/frame-limit.ts).
+const pace = frameLimit()
+frameSetting(document.querySelector<HTMLSelectElement>('#frames')!, pace)
+// How long the page's script worked on the last frame. Tells the automatic resolution whether pixels are the limit.
+let scriptMs = 0
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
@@ -97,7 +126,9 @@ loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
 function playState() {
   const { render, memory, programs } = renderer.info, at = camera.position
   return 'at ' + at.x.toFixed(1) + ', ' + at.y.toFixed(1) + ', ' + at.z.toFixed(1) + ' with ' + render.calls + ' draws and ' + render.triangles +
-    ' triangles. On the card: ' + memory.geometries + ' meshes, ' + memory.textures + ' pictures, ' + (programs?.length ?? 0) + ' shaders'
+    ' triangles. On the card: ' + memory.geometries + ' meshes, ' + memory.textures + ' pictures, ' + (programs?.length ?? 0) + ' shaders. Resolution ' +
+    (viewScaling ? Math.round(viewScaling.share * 100) + '% of full' + (viewScaling.held ? ' (' + viewScaling.held + ')' : '') : adaptive ? 'ratio ' + adaptive.ratio : 'full') +
+    ', frame limit ' + pace.choice + ', script ' + Math.round(scriptMs) + ' ms a frame'
 }
 
 export async function start() {
@@ -165,6 +196,8 @@ export async function start() {
   function frame(ms: number) {
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
       setRatio(Math.min(devicePixelRatio, adaptive.ratio))
+    if (viewScaling && previous && viewScaling.sample(document.hidden ? 0 : ms - previous, scriptMs, pace.frameMs))
+      setRatio(fullRatio * viewScaling.share, fullPixels * viewScaling.share ** 2)
     measure?.begin()
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
@@ -270,7 +303,14 @@ export async function start() {
         frame(ms)
         mark('first frame')
         measure = stats(renderer, scene)
-        renderer.setAnimationLoop(frame)
+        // From here on a frame is drawn only when the frame limit says one is due.
+        renderer.setAnimationLoop(now => {
+          if (!pace.due(now)) return
+          const from = performance.now()
+          frame(now)
+          scriptMs = performance.now() - from
+          frameDrawn()
+        })
         bar.value = 100
         ready()
         loadStep('first frame')

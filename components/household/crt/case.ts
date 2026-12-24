@@ -89,11 +89,3 @@ export function badge(g: T.Object3D, name: string, at: XYZ, width = .066) {
   m.position.set(...at)
   g.add(m)
 }
-
-const unseen = new T.MeshLambertMaterial({ visible: false })
-
-// The light bakes are keyed to the plain boxes a set or fan was first built from. A part that replaces
-// one keeps it, hidden, at the same size and in the same order, so existing lightmaps still apply.
-export function standIn(g: T.Object3D, at: XYZ, size: XYZ) {
-  box(g, at, size, unseen)
-}
