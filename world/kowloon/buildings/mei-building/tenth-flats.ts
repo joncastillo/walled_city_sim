@@ -4,7 +4,9 @@ import { about } from '../../../../engine/tag'
 import { lampFitting } from './fittings'
 import { bar, cord, finish, grounded } from './flat-kit'
 import { floorPlan } from './layout'
-import { floorCovering, slabCeiling, wallFace } from './flat-shell'
+import { floorCovering } from './flat-floor'
+import { doorSill } from './floor-wear'
+import { frameOf, slabCeiling, wallFace, type Face } from './flat-shell'
 import { floorY } from './plan'
 import { bunkShell } from './tenth-bunk'
 import { tenthLamps } from './tenth-lamps'
@@ -14,6 +16,12 @@ import { washingFlat } from './rooms/washing-flat'
 
 // Furniture that stands clear of the floor casts no contact patch.
 const hung = new Set(['hungbed', 'hungbed2'])
+
+// A sill in every opening that reaches the floor.
+function sills(g: T.Object3D, face: Face) {
+  const { along } = frameOf(face), at = (u: number): [number, number] => [face.from[0] + along[0] * u, face.from[1] + along[1] * u]
+  for (const { u: [a, b], h: [low] } of face.holes ?? []) if (!low) doorSill(g, at(a), at(b))
+}
 
 export function tenthFlats(parent: T.Object3D) {
   const rooms = floorPlan(10), y = floorY(10)
@@ -27,6 +35,7 @@ export function tenthFlats(parent: T.Object3D) {
     about(g, 'home-roof-extension', () => {
       for (const face of shell.faces) wallFace(g, face, shell.scheme)
       floorCovering(g, shell.area, shell.floor)
+      for (const face of shell.faces) sills(g, face)
       slabCeiling(g, shell.area, shell.floor.seed + 1, shell.leaks, shell.soot)
       for (const [kind, x, z, , w, d] of fitting.items) if (w && d && !hung.has(kind)) grounded(g, x, z, w, d)
       shell.fitOut(g)

@@ -19,11 +19,11 @@ export type Scheme = {
 }
 
 export const height = 2.52
-const ppm = 300
-const hex = (colour: string, alpha: number) => colour + Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, '0')
+export const ppm = 300
+export const hex = (colour: string, alpha: number) => colour + Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, '0')
 
-type Draw = CanvasRenderingContext2D
-function blob(c: Draw, x: number, y: number, rx: number, ry: number, colour: string, alpha: number) {
+export type Draw = CanvasRenderingContext2D
+export function blob(c: Draw, x: number, y: number, rx: number, ry: number, colour: string, alpha: number) {
   c.save()
   c.translate(x, y)
   c.scale(rx, ry)
@@ -36,7 +36,7 @@ function blob(c: Draw, x: number, y: number, rx: number, ry: number, colour: str
   c.restore()
 }
 // An irregular outline, the shape a flake or a spill leaves.
-function ragged(r: () => number, x: number, y: number, rx: number, ry: number) {
+export function ragged(r: () => number, x: number, y: number, rx: number, ry: number) {
   const path = new Path2D(), n = 38
   let wander = 1
   for (let i = 0; i < n; i++) {
@@ -51,7 +51,7 @@ function ragged(r: () => number, x: number, y: number, rx: number, ry: number) {
 }
 // Sand in the paint and plaster.
 let speckle: HTMLCanvasElement | undefined
-function grain(c: Draw, w: number, h: number, alpha: number) {
+export function grain(c: Draw, w: number, h: number, alpha: number) {
   if (!speckle) {
     speckle = document.createElement('canvas')
     speckle.width = speckle.height = 256
@@ -85,12 +85,12 @@ function crack(c: Draw, r: () => number, x: number, y: number, long: number, col
 }
 
 // A surface lit by the room's own lamp, with a little of its picture given back so corners never go black.
-function skin(map: T.Texture, bump: T.Texture | null, roughness: number) {
+export function skin(map: T.Texture, bump: T.Texture | null, roughness: number) {
   const m = new T.MeshStandardMaterial({ map, roughness, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03 })
   if (bump) { m.bumpMap = bump; m.bumpScale = 1.6 }
   return m
 }
-function relief(w: number, h: number, draw: (c: Draw) => void) {
+export function relief(w: number, h: number, draw: (c: Draw) => void) {
   const map = canvasMap(w, h, c => {
     c.fillStyle = '#808080'
     c.fillRect(0, 0, w, h)
@@ -287,7 +287,7 @@ export function wallFace(g: T.Object3D, face: Face, scheme: Scheme) {
 
 // Rectangles [west, east, north, south] covering the floor or ceiling, textured as one picture over 'size'.
 export type Area = { size: Point, rects: [number, number, number, number][] }
-function level(g: T.Object3D, area: Area, y: number, up: boolean, finish: T.Material) {
+export function level(g: T.Object3D, area: Area, y: number, up: boolean, finish: T.Material) {
   const [wide, deep] = area.size
   for (const [a, b, c, d] of area.rects) {
     const shape = new T.PlaneGeometry(b - a, d - c).rotateX(up ? -Math.PI / 2 : Math.PI / 2)
@@ -297,101 +297,6 @@ function level(g: T.Object3D, area: Area, y: number, up: boolean, finish: T.Mate
     mesh.position.set(mx, y, mz)
     g.add(mesh)
   }
-}
-
-export type Floor = {
-  kind: 'lino' | 'tiles', seed: number, colours: [string, string],
-  // The line walked, and patches of wet or spilt stuff as [x, z, radius, colour].
-  path: Point[], spills?: [number, number, number, string][],
-}
-export function floorCovering(g: T.Object3D, area: Area, floor: Floor) {
-  const [wide, deep] = area.size, w = Math.round(wide * ppm * .9), h = Math.round(deep * ppm * .9), s = w / wide
-  const r = random(floor.seed), size = floor.kind === 'lino' ? .3 : .229
-  const broken = Array.from({ length: 6 }, () => [r() * w, r() * h, (.06 + r() * .11) * s] as const)
-  const holes = broken.map(([x, y, rx]) => ragged(r, x, y, rx, rx * .7))
-  const map = canvasMap(w, h, c => {
-    const t = size * s
-    for (let j = 0; j * t < h; j++) for (let i = 0; i * t < w; i++) {
-      c.fillStyle = floor.colours[(i + j) % 2]
-      c.fillRect(i * t, j * t, t + 1, t + 1)
-      blob(c, i * t + r() * t, j * t + r() * t, t * .8, t * .8, r() < .5 ? '#000000' : '#ffffff', .1)
-      if (floor.kind === 'lino') {
-        // A printed border and sprig in each square.
-        c.strokeStyle = '#5a2e1e55'
-        c.lineWidth = 2
-        c.strokeRect(i * t + 6, j * t + 6, t - 12, t - 12)
-        c.fillStyle = (i + j) % 2 ? '#d8c59a60' : '#6e382660'
-        for (let k = 0; k < 4; k++) {
-          c.beginPath()
-          c.ellipse(i * t + t / 2 + Math.cos(k * 1.57) * t * .13, j * t + t / 2 + Math.sin(k * 1.57) * t * .13, t * .09, t * .045, k * 1.57, 0, 7)
-          c.fill()
-        }
-      } else for (let k = 0; k < 46; k++) {
-        c.fillStyle = hex(r() < .5 ? '#e9e4d2' : '#2c241a', .3)
-        c.fillRect(i * t + r() * t, j * t + r() * t, 1 + r() * 4, 1 + r() * 2)
-      }
-    }
-    if (floor.kind === 'tiles') for (const [step, long, across] of [[t, h, false], [t, w, true]] as const) {
-      c.fillStyle = '#1c150ecc'
-      for (let v = 0; v < (across ? h : w); v += step) c.fillRect(across ? 0 : v - 1.5, across ? v - 1.5 : 0, across ? long : 3, across ? 3 : long)
-    }
-    // Where feet go the print is worn off to the pale backing, and dirt collects either side.
-    for (let p = 1; p < floor.path.length; p++) {
-      const [a, b] = [floor.path[p - 1], floor.path[p]]
-      for (let k = 0; k <= 16; k++) {
-        const x = (a[0] + (b[0] - a[0]) * k / 16) * s, y = (a[1] + (b[1] - a[1]) * k / 16) * s
-        blob(c, x + (r() - .5) * 40, y + (r() - .5) * 40, .24 * s, .24 * s, '#b9ac90', .09)
-        for (let n = 0; n < 5; n++) {
-          c.strokeStyle = hex(r() < .5 ? '#1c130b' : '#e2d6b8', .2)
-          c.lineWidth = .8
-          const at = x + (r() - .5) * .5 * s, up = y + (r() - .5) * .5 * s
-          c.beginPath(); c.moveTo(at, up); c.lineTo(at + (r() - .5) * 34, up + (r() - .5) * 34); c.stroke()
-        }
-      }
-    }
-    for (const [i, hole] of holes.entries()) {
-      const [x, y, rx] = broken[i]
-      c.fillStyle = '#6f6a5e'
-      c.fill(hole)
-      c.save()
-      c.clip(hole)
-      for (let n = 0; n < 60; n++) blob(c, x + (r() - .5) * rx * 2, y + (r() - .5) * rx * 1.4, 2 + r() * 9, 2 + r() * 9, r() < .5 ? '#1e1a14' : '#b8b0a0', .5)
-      c.restore()
-      c.strokeStyle = '#17100a'
-      c.lineWidth = 2
-      c.stroke(hole)
-    }
-    for (let i = 0; i < wide * deep * 500; i++) {
-      c.fillStyle = hex(r() < .7 ? '#140e08' : '#cbbf9f', .15 + r() * .4)
-      c.fillRect(r() * w, r() * h, 1 + r() * 2.5, 1 + r() * 2)
-    }
-    for (let i = 0; i < wide * deep * 3; i++) blob(c, r() * w, r() * h, 20 + r() * 80, 20 + r() * 60, '#1d130a', .08 + r() * .14)
-    // Grime banked along every wall, where no broom reaches.
-    for (const [a, b, c0, d] of area.rects) for (const [x0, y0, x1, y1] of [[a, c0, b, c0], [a, d, b, d], [a, c0, a, d], [b, c0, b, d]]) {
-      const long = Math.hypot(x1 - x0, y1 - y0)
-      for (let v = 0; v < long; v += .09) blob(c, (x0 + (x1 - x0) * v / long) * s, (y0 + (y1 - y0) * v / long) * s, (.07 + r() * .07) * s, (.07 + r() * .07) * s, '#130d07', .34)
-    }
-    c.globalCompositeOperation = 'multiply'
-    c.fillStyle = '#b9ab90'
-    c.fillRect(0, 0, w, h)
-    for (let i = 0; i < wide * deep * 9; i++) blob(c, r() * w, r() * h, 30 + r() * 110, 30 + r() * 90, '#7a684a', .2 + r() * .22)
-    c.globalCompositeOperation = 'source-over'
-    for (const [x, z, radius, colour] of floor.spills ?? []) for (let n = 0; n < 14; n++)
-      blob(c, (x + (r() - .5) * radius) * s, (z + (r() - .5) * radius) * s, radius * s * (.25 + r() * .5), radius * s * (.2 + r() * .4), colour, .22)
-    grain(c, w, h, .12)
-  })
-  const bump = relief(w, h, c => {
-    if (floor.kind === 'tiles') {
-      c.fillStyle = '#404040'
-      for (let v = 0; v < w; v += size * s) c.fillRect(v - 1.5, 0, 3, h)
-      for (let v = 0; v < h; v += size * s) c.fillRect(0, v - 1.5, w, 3)
-    }
-    for (const hole of holes) { c.fillStyle = '#4a4a4a'; c.fill(hole) }
-    const again = random(floor.seed + 3)
-    for (let i = 0; i < wide * deep * 40; i++) blob(c, again() * w, again() * h, 5 + again() * 20, 5 + again() * 20, again() < .5 ? '#000000' : '#ffffff', .2)
-    grain(c, w, h, .2)
-  })
-  level(g, area, .003, true, skin(map, bump, .62))
 }
 
 // The roof slab from below: limewash over the marks of the formwork boards, leaks and a sooty corner.
