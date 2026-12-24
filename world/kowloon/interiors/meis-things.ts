@@ -16,13 +16,15 @@ type XYZ = [number, number, number]
 const redIron = () => printed('redIron', 64, 256, (c, r) => {
   c.fillStyle = '#7c2620'; c.fillRect(0, 0, 64, 256)
   for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(45,18,10,.45)' : 'rgba(170,90,60,.4)'; c.fillRect(r() * 64, r() * 256, 1 + r() * 3, 1 + r() * 6) }
-  // Knocks take the paint off: an orange rim of rust round bare dark iron.
-  for (let i = 0; i < 34; i++) {
-    const x = r() * 64, y = r() * 256, w = 1.5 + r() * 4, h = 1.5 + r() ** 2 * 9
+  // Knocks take the paint off: an orange rim of rust round bare dark iron, or bare grey metal.
+  for (let i = 0; i < 26; i++) {
+    const x = r() * 64, y = r() * 256, w = 1.2 + r() * 3, h = 1.2 + r() ** 2 * 7
     c.fillStyle = '#8a5030'; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill()
-    c.fillStyle = '#2e1c14'; c.beginPath(); c.ellipse(x + .4, y + .5, w * .55, h * .6, 0, 0, 7); c.fill()
+    c.fillStyle = i % 3 ? '#2e1c14' : '#6e655a'; c.beginPath(); c.ellipse(x + .4, y + .5, w * .55, h * .6, 0, 0, 7); c.fill()
   }
-}, .45)
+  // And hands have rubbed it thin where they take hold.
+  for (const y of [70, 190]) { const rub = c.createLinearGradient(0, y - 30, 0, y + 30); rub.addColorStop(0, 'rgba(225,160,130,0)'); rub.addColorStop(.5, 'rgba(225,160,130,.32)'); rub.addColorStop(1, 'rgba(225,160,130,0)'); c.fillStyle = rub; c.fillRect(0, y - 30, 64, 60) }
+}, .5)
 // The blue and white striped sheet, the orange flowered blanket, the ochre pillow with its plaid towel and the
 // blue checked quilt of the photo.
 const sheet = () => cloth('sheet', 256, 256, (c, r) => {
@@ -109,6 +111,40 @@ function cushion(w: number, h: number, d: number, seed: number) {
     p.set(x * w / 2, square(p.y, .8) * h / 2 * full * (1 + crease), z * d / 2)
   })
 }
+// A cotton pillow slumped under its own weight: squared corners, a sunk middle and creases running into the ends.
+function pillow(w: number, h: number, d: number, seed: number) {
+  return reshape(new T.SphereGeometry(1, 64, 48), p => {
+    const square = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e
+    const x = square(p.x, .5), z = square(p.z, .34), end = Math.abs(z)
+    // Gathered to a narrow neck at both ends.
+    const pinch = 1 - .72 * end ** 9
+    const full = (1 - .55 * Math.abs(x) ** 3) * pinch
+    const crease = .1 * end ** 3 * Math.sin(x * 14 + seed) + .05 * Math.sin(x * 6 + z * 9 + seed * 2) * Math.sin(z * 4 - x * 7)
+    const dent = .34 * Math.exp(-((x - .15) ** 2 * 5 + z * z * 3)) * Math.max(0, p.y)
+    const up = square(p.y, .75) * h / 2 * full * (1 + crease - dent)
+    // It lies flat on the sheet and bulges upward.
+    p.set(x * w / 2 * (1 - .45 * end ** 9) * (1 + .03 * Math.sin(z * 8 + seed)), up > 0 ? up : up * .35, z * d / 2)
+  })
+}
+const pillowCase = () => cloth('pillow-case', 256, 256, (c, r) => {
+  c.fillStyle = '#c29a55'; c.fillRect(0, 0, 256, 256)
+  for (let i = 0; i < 18; i++) {
+    const x = r() * 256, y = r() * 256, size = 12 + r() * 34, stain = c.createRadialGradient(x, y, 1, x, y, size)
+    stain.addColorStop(0, 'rgba(96,62,24,' + (.1 + r() * .18) + ')'); stain.addColorStop(1, 'rgba(96,62,24,0)')
+    c.fillStyle = stain; c.fillRect(x - size, y - size, size * 2, size * 2)
+  }
+  c.strokeStyle = 'rgba(90,60,26,.4)'; c.lineWidth = 2; c.setLineDash([5, 4])
+  for (const y of [22, 234]) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke() }
+  c.setLineDash([])
+  worn(c, r, 256, 256, 1.4)
+}, .5)
+// The mattress cover under the sheet: narrow grey-blue ticking, yellowed and stained.
+const ticking = () => cloth('ticking', 256, 128, (c, r) => {
+  c.fillStyle = '#bfb69c'; c.fillRect(0, 0, 256, 128)
+  for (let x = 0; x < 256; x += 16) { c.fillStyle = 'rgba(70,84,104,.55)'; c.fillRect(x, 0, 4, 128); c.fillRect(x + 7, 0, 1, 128) }
+  for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(128,92,42,.14)'; c.beginPath(); c.ellipse(r() * 256, r() * 128, 6 + r() * 22, 4 + r() * 12, r() * 3, 0, 7); c.fill() }
+  worn(c, r, 256, 128, 1.4)
+}, .4)
 // A cloth over a mattress top: flat with soft creases, falling over the long sides.
 function cover(w: number, d: number, drop: number, seed: number, loose = .006) {
   const r = random(seed), a = r() * 6, b = r() * 6
@@ -270,11 +306,22 @@ function frame(g: T.Group, length: number, depth: number, tiers: number[], top: 
         for (let k = 1; k < 5; k++) stick(g, [end, lift, -z + depth * k / 5], [end, lift + .24, -z + depth * k / 5], .0075, iron, 6)
       }
       for (const side of [-z, z]) add(g, new T.CylinderGeometry(.024, .028, .03, 12), solid('#2a211c', .8), [end, .015, side])
+      // A welded collar and a coach bolt where each side rail meets its post.
+      for (const lift of tiers) for (const side of [-z, z]) {
+        add(g, new T.CylinderGeometry(.027, .027, .075, 14), iron, [end, lift - .028, side])
+        add(g, new T.CylinderGeometry(.009, .009, .012, 8).rotateX(Math.PI / 2), solid('#4a3a2e', .5, .6), [end, lift - .028, side + Math.sign(side) * .028])
+      }
     }
     for (const lift of tiers) {
       for (const side of [-z, z]) slab(g, [length, .055, .025], [0, lift - .028, side], iron, .004)
       slab(g, [length - .04, .018, depth - .02], [0, lift, 0], plain('#8a6b45', 1), .004)
-      slab(g, [length - .05, .09, depth - .04], [0, lift + .054, 0], sheet(), .035)
+      slab(g, [length - .05, .09, depth - .04], [0, lift + .054, 0], ticking(), .035)
+      // Piped seams round the mattress, and the tufting thread along its sides.
+      for (const side of [-1, 1]) {
+        const edge = side * (depth / 2 - .022)
+        for (const h of [.018, .09]) tube(g, Array.from({ length: 13 }, (_, i): XYZ => [(i / 12 - .5) * (length - .09), lift + h + Math.sin(i * 2.3 + lift * 9) * .0022, edge]), .0042, plain('#8d8672', .5), .5)
+        for (let i = 0; i < 8; i++) add(g, new T.SphereGeometry(.007, 8, 6), plain('#6d6656', .5), [(i / 7 - .5) * (length - .28), lift + .054, edge + side * .002])
+      }
     }
   })
   about(g, 'home-blanket', () => {
@@ -291,17 +338,24 @@ function ladder(g: T.Group, x: number, z: number, top: number) {
 function bedding(g: T.Group, length: number, depth: number, lift: number, throwOn: T.Material, seed: number) {
   const top = lift + .11
   about(g, 'home-pillow', () => {
-    // Its own weight and the sleeper's head have flattened its underside against the sheet.
-    add(g, reshape(cushion(.36, .19, depth - .22, seed), p => { if (p.y < 0) p.y *= .3 }), plain('#c2984f', .4), [length / 2 - .23, top + .034, 0]).rotation.set(0, .09, .05)
+    const stuffed = pillow(.34, .15, depth - .24, seed), lie = new T.Euler(0, .09, .05)
+    const rest = new T.Vector3(length / 2 - .23, top + .028, 0)
+    add(g, stuffed, pillowCase(), rest.toArray()).rotation.copy(lie)
     // The piped seam round the case.
-    const seam = Array.from({ length: 33 }, (_, i) => {
-      const a = i / 32 * Math.PI * 2, square = (v: number) => Math.sign(v) * Math.abs(v) ** .42
-      const x = square(Math.cos(a)) * .181, z = square(Math.sin(a)) * (depth - .22) / 2
-      return new T.Vector3(x, 0, z).applyEuler(new T.Euler(0, .09, .05)).add(new T.Vector3(length / 2 - .23, top + .034, 0)).toArray() as XYZ
+    const seam = Array.from({ length: 41 }, (_, i) => {
+      const a = i / 40 * Math.PI * 2, square = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e
+      const x = square(Math.cos(a), .5), z = square(Math.sin(a), .34), end = Math.abs(z)
+      return new T.Vector3(x * .17 * (1 - .45 * end ** 9), 0, z * (depth - .24) / 2).applyEuler(lie).add(rest).toArray() as XYZ
     })
-    tube(g, seam, .0045, plain('#8d6a34', .2))
-    add(g, cover(.24, depth * .44, .05, seed + 3), plaid(), [length / 2 - .24, top + .128, .03]).rotation.set(0, .14, .05)
-    for (let i = 0; i < 22; i++) stick(g, [length / 2 - .34 + i * .0095, top + .076, depth * .25 + i * .0013], [length / 2 - .345 + i * .0095, top + .03, depth * .29 + i * .0013], .0018, plain('#7c2f22', .4), 3)
+    tube(g, seam, .0042, plain('#8d6a34', .2))
+    // The mouth of the case is tied off with tape at each end.
+    for (const end of [-1, 1]) {
+      const z = end * (depth - .24) / 2
+      add(g, new T.TorusGeometry(.017, .005, 6, 14), plain('#e4ddc8', .6), [rest.x + end * .02, rest.y, z * .985]).rotation.y = .09
+      for (const lean of [-1, 1]) tube(g, [[rest.x + end * .02, rest.y, z], [rest.x + end * .02 + lean * .03, top + .016, z + end * .018], [rest.x + end * .02 + lean * .045, top + .004, z + end * .012]], .0028, plain('#e4ddc8', .6))
+    }
+    add(g, cover(.24, depth * .44, .05, seed + 3), plaid(), [length / 2 - .24, top + .097, .03]).rotation.set(0, .14, .05)
+    for (let i = 0; i < 22; i++) stick(g, [length / 2 - .34 + i * .0095, top + .048, depth * .25 + i * .0013], [length / 2 - .345 + i * .0095, top + .006, depth * .29 + i * .0013], .0018, plain('#7c2f22', .4), 3)
   })
   about(g, 'home-blanket', () => {
     add(g, heap(length * .5, depth * .6, .07, seed), throwOn, [-length * .2, top, -.04]).rotation.y = -.05
@@ -354,6 +408,7 @@ function meiBunk() {
   bedding(g, length, depth, .34, blanket('rose', '#8e4a50', '#d9b7a2'), 14)
   bedding(g, length, depth, 1.34, blanket('green', '#52685a', '#c2bd93'), 22)
   ladder(g, .12, depth / 2, 1.62)
+  about(g, 'home-folded-clothes', () => thrown(g, [length / 2, .58, -depth * .12], .2, '#5d5a52'))
   underBed(g, length, depth)
   return g
 }

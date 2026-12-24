@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { random, rod } from '../../../engine/objects'
 import { tag } from '../../../engine/tag'
 import { b1Part } from '../../architecture/b1-parts'
+import { onDresser, onStand, type Paints } from './toilet-things'
 
 type XYZ = [number, number, number]
 type Draw = (c: CanvasRenderingContext2D, r: () => number) => void
@@ -493,9 +494,19 @@ function stained(make: () => T.Object3D, at: XYZ, wide: number, high: number, se
   }
 }
 
+// The toiletries and old glass added to a part, with the soot the piece has left on the wall behind it.
+function dressed(make: () => T.Object3D, over: (g: T.Object3D, paints: Paints) => void) {
+  return () => {
+    const g = make()
+    over(g, { picture, plain })
+    return g
+  }
+}
+
 export const brothelProps: Record<string, () => T.Object3D> = {
   ironbed: modelled('br-bed1', () => bed(1)), ironbed2: modelled('br-bed2', () => bed(2)), redlantern: modelled('br-lantern', lantern),
-  mirrordresser: modelled('br-dresser', dresser), mirrorstand: modelled('br-stand', stand), nightstool: modelled('br-stool', nightstool),
+  mirrordresser: stained(dressed(modelled('br-dresser', dresser), onDresser), [0, .8, -.183], .66, 1.15, 31, .16),
+  mirrorstand: stained(dressed(modelled('br-stand', stand), onStand), [0, .95, -.152], .6, 1.35, 37, .16), nightstool: modelled('br-stool', nightstool),
   // Booth sizes and doorways as walled in the room module.
   boothwest: modelled('br-booth-west', () => booth(2.02, 1.58, -.39, .46, false)),
   booth: modelled('br-booth-east', () => booth(1.98, 1.58, -.37, .48, true)),

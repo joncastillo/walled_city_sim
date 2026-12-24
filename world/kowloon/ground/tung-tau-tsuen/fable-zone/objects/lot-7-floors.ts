@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
-import { drape, Kit } from './lot-7-kit'
+import { drape, Kit, type XYZ } from './lot-7-kit'
 import { cloth, glazing, iron, matte, pane, render, SHADE, shadeFilm } from './lot-7-paint'
 
 // The upper floors of a 3.1 m tenement front, one storey at a time: a rendered wall with a steel window in a
@@ -109,6 +109,17 @@ export function cage(k: Kit, y: number, c: Cage, seed: number) {
   }
   // Floor of planks on two bearers let into the wall, and brackets under it.
   k.block(M, mid, yb + .03, zf / 2, w - .02, .026, c.depth - .03, '#6f6657', [.5, .5])
+  // What the street sees from below: angle-iron bearers under the planks from the wall to the front frame,
+  // the dark gaps between the planks, and soot and damp gathered toward the wall.
+  const bearers = Math.max(3, Math.round(w / .55))
+  for (let i = 0; i <= bearers; i++) {
+    const x = c.x0 + .05 + i * (w - .1) / bearers
+    k.bar(I, x, yb + .004, zf / 2, .034, .026, c.depth - .02, c.tint)
+    k.bar(I, x + .014, yb - .012, zf / 2, .006, .03, c.depth - .02, c.tint)
+  }
+  const planks = Math.round((c.depth - .03) / .13)
+  for (let i = 1; i < planks; i++) k.bar(M, mid, yb + .0165, -i * (c.depth - .03) / planks - .015 + (r() - .5) * .01, w - .03, .004, .007 + r() * .006, '#1f1b16')
+  k.bar(M, mid, yb + .0155, -.05, w - .03, .003, .1, '#3d362c')
   for (const x of [c.x0 + .12, c.x1 - .12]) k.strut(I, [x, yb - .3, 0], [x, yb - .01, zf + .06], .03, .03, c.tint)
   if (c.boarded) {
     // Part of the front closed with sheet, wired on from inside.
@@ -125,35 +136,62 @@ export function cage(k: Kit, y: number, c: Cage, seed: number) {
 // A window cooler set in the opening: steel case, louvred face, a drain hose, a bracket under it.
 export function cooler(k: Kit, x: number, y: number, seed: number, wall = 0) {
   const M = matte(), I = iron(), body = ['#b9b5a6', '#a9ada6', '#c2b9a0'][seed % 3], zf = wall - .34
-  k.block(M, x, y, zf + .22, .62, .4, .44, body, [.6, .6])
+  k.block(M, x, y, zf + .22, .62, .4, .44, [new T.Color(body).multiplyScalar(.8).getStyle(), body], [.6, .6])
   k.block(M, x, y + .206, zf + .21, .66, .012, .47, '#8d897c')
-  for (let i = 0; i < 9; i++) k.bar(I, x + .09, y - .15 + i * .037, zf - .004, .4, .012, .012, '#4c4a44')
+  // The grille: a dark opening with slanted louvres standing in it, inside a raised surround.
+  k.block(M, x + .09, y + .0, zf - .001, .42, .34, .006, '#24231f')
+  for (let i = 0; i < 9; i++) k.bar(I, x + .09, y - .15 + i * .037, zf - .012, .4, .006, .028, '#5c5a52', [.6, 0, 0])
+  for (const e of [-1, 1]) k.bar(M, x + .09 + e * .212, y, zf - .012, .014, .35, .026, body)
+  for (const e of [-1, 1]) k.bar(M, x + .09, y + e * .172, zf - .012, .438, .014, .026, body)
+  // The control panel: a darker plate with two knobs and a maker's strip.
   k.bar(M, x - .22, y, zf - .003, .13, .3, .008, '#6d6a60')
+  for (const dy of [.07, -.02]) k.solid(M, new T.CylinderGeometry(.022, .026, .022, 10).rotateX(Math.PI / 2).translate(x - .22, y + dy, zf - .016), '#2c2b28')
+  k.bar(I, x - .22, y - .11, zf - .008, .09, .018, .003, '#b9b6a8')
   for (let i = 0; i < 6; i++) for (const e of [-1, 1]) k.bar(I, x + e * .312, y + .1 - i * .04, zf + .12, .006, .014, .16, '#55524a')
   for (const e of [-1, 1]) { k.strut(I, [x + e * .24, y - .42, wall - .02], [x + e * .24, y - .215, zf + .1], .022, .022, '#5d4a3a'); k.bar(I, x + e * .24, y - .215, zf + .2, .022, .022, .4, '#5d4a3a') }
   k.pipe(M, [[x - .2, y - .2, zf + .1], [x - .2, y - .32, zf + .08], [x - .24, y - .9, wall - .02]], .009, '#b7b39f', 5)
 }
 
-// A plant in a tin or a pot: stems with leaves set at every angle.
+// A leaf: a pointed blade bent along its length and creased down the middle, its tip drooping.
+// It lies along +z from its stalk at the origin.
+function leafBlade(size: number, droop: number) {
+  const pos: number[] = [], uv: number[] = [], index: number[] = [], steps = 3
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, half = size * .3 * Math.sin(Math.PI * Math.min(1, t * .92 + .06)) ** .8, y = -droop * size * t * t
+    // Three points across: the two edges lifted a little above the midrib.
+    for (const e of [-1, 0, 1]) { pos.push(e * half, y + Math.abs(e) * half * .35, size * t); uv.push(.5 + e * .5, t) }
+  }
+  for (let i = 0; i < steps; i++) for (let j = 0; j < 2; j++) { const p = i * 3 + j, q = p + 3; index.push(p, p + 1, q, p + 1, q + 1, q) }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(index); geo.computeVertexNormals()
+  return geo
+}
+
+// A plant in a tin or a pot: a few stems arching out of the soil, leaves set along them in turn, larger and
+// darker low down, small and pale at the tips. The tin has a rolled rim and the soil lies below it.
 export function plant(k: Kit, x: number, y: number, z: number, seed: number) {
   const M = matte(), C = cloth(), r = random(seed * 17 + 5), tin = r() < .5, high = .2 + r() * .22
-  k.drum(M, x, y + .09, z, .085, tin ? .085 : .06, .18, tin ? ['#8a8d88', '#a4564a', '#5d7f96'][seed % 3] : '#9a5c3e', 9)
-  k.drum(M, x, y + .178, z, .075, .075, .006, '#3a2f24', 9)
-  const leaf = new T.Object3D()
-  for (let i = 0; i < 44; i++) {
-    const t = r(), turn = r() * 6.283, reach = .02 + Math.sin(t * 2.6) * (.08 + r() * .1), size = .07 + r() * .07
-    // A leaf is a pointed, slightly folded blade.
-    const blade = new T.BufferGeometry()
-    blade.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, 0, size * .32, .012, size * .5, 0, 0, size, -size * .32, .012, size * .5]), 3))
-    blade.setAttribute('uv', new T.BufferAttribute(new Float32Array([0, 0, 1, .5, 0, 1, 0, .5]), 2))
-    blade.setIndex([0, 1, 2, 0, 2, 3])
-    blade.computeVertexNormals()
-    leaf.position.set(x + Math.cos(turn) * reach, y + .2 + t * high + r() * .05, z + Math.sin(turn) * reach)
-    leaf.rotation.set(-.5 + r() * 1.3, -turn + Math.PI / 2, 0, 'YXZ')
-    leaf.updateMatrix()
-    k.solid(C, blade.applyMatrix4(leaf.matrix), ['#4c6a38', '#5d7a3c', '#3f5a34', '#6c8344', '#566f2e'][Math.floor(r() * 5)])
+  k.drum(M, x, y + .09, z, .085, tin ? .085 : .06, .18, tin ? ['#8a8d88', '#a4564a', '#5d7f96'][seed % 3] : '#9a5c3e', 12, true)
+  k.solid(M, new T.CylinderGeometry(.08, tin ? .08 : .056, .17, 12, 1, true).scale(-1, 1, 1).translate(x, y + .092, z), '#4a4038')
+  k.solid(M, new T.TorusGeometry(.086, .006, 5, 12).rotateX(Math.PI / 2).translate(x, y + .18, z), tin ? '#9a9c96' : '#a8684a')
+  k.drum(M, x, y + .158, z, .08, .08, .006, '#3a2f24', 12)
+  const leaf = new T.Object3D(), stems = 4 + Math.floor(r() * 3)
+  for (let s = 0; s < stems; s++) {
+    const turn = s / stems * 6.283 + r() * .8, lean = .12 + r() * .5, long = (high + .12) * (.7 + r() * .5), path: XYZ[] = []
+    const at = (t: number): XYZ => [x + Math.cos(turn) * (.03 + Math.sin(t * 1.3) * lean * long), y + .16 + t * long * Math.cos(lean * t * .9), z + Math.sin(turn) * (.03 + Math.sin(t * 1.3) * lean * long)]
+    for (let i = 0; i <= 3; i++) path.push(at(i / 3))
+    for (let i = 0; i < 3; i++) k.strut(M, path[i], path[i + 1], .007, .007, i ? '#5a6a38' : '#4a4a2c')
+    const leaves = 5 + Math.floor(r() * 3)
+    for (let i = 0; i < leaves; i++) {
+      const t = .18 + .82 * (i + r() * .4) / leaves, size = (.11 - .05 * t) * (.8 + r() * .5), p = at(t)
+      leaf.position.set(...p)
+      // Leaves stand out from the stem to alternate sides and tip downward with their weight.
+      leaf.rotation.set(.1 + r() * .5, -turn + Math.PI / 2 + (i % 2 ? 1 : -1) * (1 + r() * .7), (r() - .5) * .5, 'YXZ')
+      leaf.updateMatrix()
+      const shade = ['#3f5a34', '#4c6a38', '#566f2e', '#5d7a3c', '#6c8344'][Math.min(4, Math.floor(t * 4 + r() * 1.5))]
+      k.solid(C, leafBlade(size, .25 + r() * .5).applyMatrix4(leaf.matrix), [new T.Color(shade).multiplyScalar(.8).getStyle(), shade])
+    }
   }
-  k.pipe(M, [[x, y + .18, z], [x + .01, y + .2 + high * .8, z - .01]], .006, '#5a5a38', 4)
 }
 
 // What people keep in a cage: cartons, a bucket, a basin on edge, tins, a bird cage hung from the top.

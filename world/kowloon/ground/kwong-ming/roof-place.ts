@@ -69,6 +69,7 @@ export function roofScenery(put: Put) {
   view(redCapTowers({ hill: false }), .3, -26, 6, -44)
   view(estateSlabs(), .36, 24, 4, -42)
   view(whiteTowers({ hill: false }), .34, -1, 5, -50)
-  view(lionRidge(), .15, 0, 8, -58)
+  // Tall enough that the white towers stand under it.
+  view(lionRidge(), .22, 0, 10, -55)
   put(approach(jet()), 'road-estate', gate.x, 52, gate.z - 24)
 }

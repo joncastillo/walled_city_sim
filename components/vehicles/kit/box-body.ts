@@ -1,3 +1,4 @@
+import * as T from 'three'
 import { chrome, finish, lettering, paint, trim, type Vehicle } from '.'
 
 // The ribbed cargo box both box lorries carry, from x = rear to x = front, with a rear roll door. sign paints the
@@ -20,10 +21,21 @@ export function boxBody(v: Vehicle, rear: number, front: number, skin: string, k
   // Rear frame, roll door slats, lock bar and step.
   v.box(rail, rear - .012, 2.79, 0, .05, .12, 1.98, .01)
   for (const s of [-1, 1]) v.box(rail, rear - .012, 1.82, s * .95, .05, 1.96, .09, .01)
-  for (let y = .96; y < 2.7; y += .115) v.box(rail, rear - .008, y + .05, 0, .022, .098, 1.8, .009)
+  // The roll door: broad curtain slats close together, running in a channel at each side, with a pull strap.
+  const curtain = paint('#a9a99c')
+  v.box(trim(), rear + .002, 1.82, 0, .012, 1.92, 1.82)
+  for (let y = .9; y < 2.72; y += .13) v.box(curtain, rear - .01, y + .062, 0, .018, .122, 1.8, .007)
+  for (const s of [-1, 1]) v.box(trim(), rear - .016, 1.82, s * .885, .03, 1.92, .035, .006)
+  v.box(finish('#6b5a3c', .95), rear - .03, .92, -.35, .012, .2, .045, .004)
   v.box(trim(), rear - .03, 1.06, 0, .03, .05, .5, .01)
   v.box(chrome(), rear - .045, 1.06, .2, .03, .09, .06, .012)
   v.box(rail, rear - .07, .78, 0, .16, .05, 1.5, .012)
   // Roof seam and cab to body gap seals.
   for (let x = rear + .5; x < front - .2; x += .9) v.box(rail, x, 2.835, 0, .04, .016, 1.92)
+  // Rivet heads down the corner posts and along the rails.
+  const rivet = finish('#6f716c', .5, .6)
+  for (const s of [-1, 1]) {
+    for (let x = rear + .2; x < front - .1; x += .17) for (const y of [.87, 2.82]) v.add(new T.SphereGeometry(.011, 6, 4), rivet, x, y, s * 1.041)
+    for (let y = 1.0; y < 2.75; y += .16) for (const x of [rear + .03, front - .03]) v.add(new T.SphereGeometry(.011, 6, 4), rivet, x, y, s * 1.043)
+  }
 }

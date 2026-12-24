@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { bareWrists, fit, shortSleeves, tuckIn } from './constable-and-children-fit'
-import { rattanCase, shirtFittings as schoolShirt } from './constable-and-children-school'
+import { cropped, fullCheeks, rattanCase, shirtFittings as schoolShirt, spectacles } from './constable-and-children-school'
 import { belt, cap, GREEN, kitCell, kitSkins, shirtFittings } from './constable-and-children-uniform'
-import { cast, hold, roll, TO_ROAD, type Role, type Stage } from './hawker-stall-cast'
+import { cast, hold, palm, roll, TO_ROAD, type Role, type Stage } from './hawker-stall-cast'
 import { atEase, plant, turnIn } from './people-pose'
 import { shoes, shorts } from './people-tailor'
 
@@ -12,7 +12,7 @@ import { shoes, shorts } from './people-tailor'
 // boys back from the kerb. The bigger boy holds his small brother by the sleeve; each carries a rattan school
 // case. Brief: ../plan.ts. They stand within x -1 to 1, z -0.8 to 0.8 and face the road (-z).
 // Nobody here is a record of a real person: the three are shared figures (the two boys are one figure at two
-// sizes, so they read as brothers; the constable is the barber figure, whose hair is cut short), and the number, the school and what they carry are invented.
+// sizes, so they read as brothers: the elder wears spectacles, the younger has fuller cheeks and cropped hair; the constable is the barber figure, whose hair is cut short), and the number, the school and what they carry are invented.
 // Preview: ?preview=fable&object=constable-and-children&view=front.
 const WHITE = '#e9e6dc'
 // Sizes of the child figure, which stands 1.17 m at size 1.
@@ -35,7 +35,7 @@ function schoolUniform(s: Stage) {
   shortSleeves(s.body, { finish: kitSkins().cloth, cell: kitCell('white') }, .5)
   shorts(s.body, .37, .13, .062)
   shoes(s.body, '#151517', .075)
-  tuckIn(s.body, waist + .01)
+  tuckIn(s.body, waist + .01, .11)
   schoolShirt(fit(s.body), waist)
   bareWrists(s.body)
 }
@@ -74,10 +74,13 @@ const roles: Role[] = [
   },
   {
     // Six or seven, in his first year: looking up at the policeman, his case in his left hand.
-    name: 'small-brother', who: 'boy', clothes: { top: WHITE, bottom: WHITE }, x: -.6, z: .06, turn: TO_ROAD - .28, size: SMALL, shade: .7,
+    name: 'small-brother', who: 'boy', clothes: { top: WHITE, bottom: WHITE }, x: -.6, z: -.04, turn: TO_ROAD - .28, size: SMALL, shade: .7,
     pose(s) {
       const { body } = s, b = body.bones
       schoolUniform(s)
+      // The same figure as his brother, told apart: a rounder face and his hair clipped close for the summer.
+      fullCheeks(body)
+      cropped(body)
       atEase(body, 'L')
       b.torso.rotation.y = -.12
       b.neck.rotation.set(.12, -.2, 0)
@@ -89,7 +92,12 @@ const roles: Role[] = [
       body.close('R', .4)
       b.elbowL.rotation.set(.06, turnIn('L'), 0)
       body.model.updateMatrixWorld(true)
-      hold(body, 'L', rattanCase(.82), .06)
+      // The case is carried end on, clear of the leg, its catches outward.
+      b.armL.rotation.z = -.09
+      body.model.updateMatrixWorld(true)
+      const box = rattanCase(.82)
+      hold(body, 'L', box, .06)
+      box.rotateY(-Math.PI / 2)
       body.close('L', .9)
       small = s
     },
@@ -97,10 +105,11 @@ const roles: Role[] = [
   {
     // Nine or ten, in charge of his brother: watching the road as the policeman does, his left hand closed on
     // the small boy's sleeve, his own case in his right.
-    name: 'big-brother', who: 'boy', clothes: { top: WHITE, bottom: WHITE }, x: -.16, z: -.05, turn: TO_ROAD - .05, size: BIG, shade: .8,
+    name: 'big-brother', who: 'boy', clothes: { top: WHITE, bottom: WHITE }, x: -.18, z: .02, turn: TO_ROAD - .05, size: BIG, shade: .8,
     pose(s) {
       const { body } = s, b = body.bones
       schoolUniform(s)
+      spectacles(body)
       atEase(body, 'R')
       b.torso.rotation.y = .06
       b.neck.rotation.y = -.15
@@ -110,15 +119,32 @@ const roles: Role[] = [
       plant(body, s.heel)
       b.elbowR.rotation.set(.05, turnIn('R'), 0)
       body.model.updateMatrixWorld(true)
-      hold(body, 'R', rattanCase(1), .068)
+      b.armR.rotation.z = .09
+      body.model.updateMatrixWorld(true)
+      const box = rattanCase(1)
+      hold(body, 'R', box, .068)
+      box.rotateY(Math.PI / 2)
       body.close('R', .9)
       if (!small) return
-      // The sleeve's hem, on the outside of the small boy's arm.
-      const sb = small.body.bones, shoulder = sb.armR.getWorldPosition(new T.Vector3()), elbow = sb.elbowR.getWorldPosition(new T.Vector3())
-      const hem = shoulder.lerp(elbow, .46).add(new T.Vector3(.04, 0, -.012))
-      body.reach('L', hem, new T.Vector3(-.5, -1, .6))
-      roll(body, 'L', .9)
-      body.close('L', .85)
+      // His left arm hangs a little out and forward and bends until the hand is level with the hem of the small
+      // boy's sleeve; then the small boy is stood where that sleeve is in the hand. (Reaching for the sleeve
+      // from a fixed place folded the arm badly: the two stand closer than an arm's length.)
+      const sb = small.body.bones, hemAt = () => sb.armR.getWorldPosition(new T.Vector3()).lerp(sb.elbowR.getWorldPosition(new T.Vector3()), .5).add(new T.Vector3(.03, 0, -.035))
+      b.armL.rotation.set(.2, 0, -.2)
+      let bent = 0, miss = Infinity
+      for (let e = .1; e < 1.5; e += .05) {
+        b.elbowL.rotation.set(e, turnIn('L') * .9, 0)
+        body.model.updateMatrixWorld(true)
+        const off = Math.abs(palm(body, 'L').y - hemAt().y)
+        if (off < miss) { miss = off; bent = e }
+      }
+      b.elbowL.rotation.set(bent, turnIn('L') * .9, 0)
+      body.model.updateMatrixWorld(true)
+      const g = small.holder.parent!, move = g.worldToLocal(palm(body, 'L')).sub(g.worldToLocal(hemAt()))
+      small.holder.position.x += T.MathUtils.clamp(move.x, -.2, .2)
+      small.holder.position.z += T.MathUtils.clamp(move.z, -.15, .15)
+      small.holder.updateMatrixWorld(true)
+      body.close('L', .8)
     },
   },
 ]

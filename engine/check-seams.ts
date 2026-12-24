@@ -24,6 +24,12 @@ export function checkSeams(shell: T.Group, paving: T.Mesh) {
   shell.updateMatrixWorld()
   let conflicts = 0
   const bounds = [new T.Box3().setFromObject(paving)]
+  // What each box is, for the message: its own name or tag, or the nearest one above it.
+  const labels = ['paving']
+  const label = (obj: T.Object3D | null) => {
+    for (; obj; obj = obj.parent) if (obj.name || obj.userData.doc) return obj.name || String(obj.userData.doc)
+    return 'unnamed'
+  }
   shell.traverse((obj) => {
     if (!(obj instanceof T.Mesh) || !(obj.geometry instanceof T.BoxGeometry)) return
     const m = obj.matrixWorld.elements
@@ -31,12 +37,13 @@ export function checkSeams(shell: T.Group, paving: T.Mesh) {
     const { width, height, depth } = obj.geometry.parameters
     if (Math.max(width, height, depth) < 0.5) return
     // The mesh alone: attached children are checked as meshes of their own.
+    labels.push(label(obj))
     if (obj instanceof T.InstancedMesh) return void bounds.push(new T.Box3().setFromObject(obj))
     obj.geometry.computeBoundingBox()
     bounds.push(obj.geometry.boundingBox!.clone().applyMatrix4(obj.matrixWorld))
   })
   for (const [i, a] of bounds.entries()) {
-    for (const b of bounds.slice(i + 1)) {
+    for (const [j, b] of bounds.slice(i + 1).entries()) {
       if (!a.intersectsBox(b)) continue
       for (const axis of axes)
         for (const side of ['min', 'max'] as const) {
@@ -54,7 +61,8 @@ export function checkSeams(shell: T.Group, paving: T.Mesh) {
               at
                 .toArray()
                 .map((n) => n.toFixed(3))
-                .join(', '),
+                .join(', ') +
+              ' (' + labels[i] + ' and ' + labels[i + 1 + j] + ')',
           )
         }
     }

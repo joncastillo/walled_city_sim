@@ -1,14 +1,16 @@
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { bikePaint, bikeRubber, bikeSaddle, bikeSteel } from '../../../materials/shop-metal'
+import { bikeRubber, bikeSaddle, bikeSteel } from '../../../materials/shop-metal'
+import { drivetrain } from './drivetrain'
+import { chrome, frameEnamel, tyre } from './finish'
 
 
 export function bicycle(color: string, stepThrough: boolean) {
-  const g = new T.Group(), rubber = bikeRubber(), steel = bikeSteel(), saddle = bikeSaddle(), frame = bikePaint(color)
+  const g = new T.Group(), rubber = bikeRubber(), steel = bikeSteel(), saddle = bikeSaddle(), frame = frameEnamel(color)
   for (const x of [-.52, .52]) {
-    for (const [radius, thickness, finish] of [[.321, .019, rubber], [.299, .009, steel]] as const) {
-      const wheel = new T.Mesh(new T.TorusGeometry(radius, thickness, 6, 36), finish)
+    for (const [radius, thickness, finish] of [[.321, .02, tyre()], [.299, .0085, chrome()], [.291, .0035, chrome()]] as const) {
+      const wheel = new T.Mesh(new T.TorusGeometry(radius, thickness, 12, 56), finish)
       wheel.position.set(x, .34, 0)
       g.add(wheel)
     }
@@ -66,9 +68,7 @@ export function bicycle(color: string, stepThrough: boolean) {
     for (const k of [-.026, .026]) box(g, [-.08 + k, .29 + s * .148, s * .105], [.018, .022, .09], rubber)
     for (const k of [-.046, .046]) box(g, [-.08, .29 + s * .148, s * .105 + k], [.08, .01, .006], steel)
   }
-  rod(g, [-.08, .29, .04], [-.08, .29, .055], .09, steel, 18)
-  for (const s of [-1, 1])
-    rod(g, [-.52, .34 + s * .026, .05], [-.08, .29 + s * .085, .05], .006, rubber)
+  drivetrain(g, chrome(), steel)
   rod(g, [-.19, .306, 0], [-.29, 0, .16], .01, steel)
   // Rod brakes: a lever under each grip, a linkage down the frame and blocks at both rims.
   for (const s of [-1, 1]) wire(g, [[.24, .975, s * .235], [.3, .965, s * .2], [.36, .965, s * .12]], .005, steel)
@@ -78,10 +78,11 @@ export function bicycle(color: string, stepThrough: boolean) {
   for (const [x, y] of [[.465, .645], [-.455, .645]]) for (const z of [-.028, .028]) box(g, [x, y, z], [.05, .016, .012], rubber).rotation.z = x > 0 ? -.75 : .75
   // A sheet guard over the chain, a lamp on the head tube and a red reflector on the rear guard.
   const cover = new T.Shape()
-  cover.absarc(-.08, .29, .112, -Math.PI / 2, Math.PI / 2, false)
-  cover.lineTo(-.52, .388)
-  cover.absarc(-.52, .34, .048, Math.PI / 2, Math.PI * 1.5, false)
-  cover.lineTo(-.08, .178)
+  cover.absarc(-.08, .29, .112, 0, Math.PI / 2, false)
+  cover.lineTo(-.52, .394)
+  cover.lineTo(-.52, .358)
+  cover.lineTo(-.08, .345)
+  cover.absarc(-.08, .29, .066, Math.PI / 2, 0, true)
   const guardPlate = new T.Mesh(new T.ExtrudeGeometry(cover, { depth: .006, bevelThickness: .004, bevelSize: .004, bevelSegments: 1, curveSegments: 8 }), frame)
   guardPlate.position.z = .064
   g.add(guardPlate)
@@ -112,8 +113,7 @@ export function bicycleLoad(g: T.Group, load: 'box' | 'cylinder' | 'none') {
   const steel = bikeSteel(), rubber = bikeRubber()
   for (const s of [-1, 1]) rod(g, [-.3, .31, s * .02], [-.37, .012, s * .2], .011, steel, 6)
   for (const s of [-1, 1]) box(g, [-.37, .008, s * .2], [.05, .016, .035], rubber)
-  for (const y of [.085, -.085]) rod(g, [-.52, .34 + y * .55, .048], [-.08, .29 + y, .048], .004, rubber, 4)
-  if (load === 'box') {
+    if (load === 'box') {
     const wood = new T.MeshStandardMaterial({ color: '#8b6a42', roughness: .92 })
     for (let k = 0; k < 4; k++) {
       const y = .755 + k * .075
@@ -175,7 +175,7 @@ function roadKit(g: T.Group, crank: XYZ, seat: XYZ, stem: XYZ) {
   for (const at of [.1, .88]) { band(crank, stem, at, .0235); band(crank, seat, at, .0205); band(seat, stem, at, .0185) }
   // Head badge.
   rod(g, [.366, .855, -.014], [.366, .855, .026], .014, gilt, 12)
-  const tail = new T.Mesh(new T.TorusGeometry(.3525, .0148, 4, 10, .48), white)
+  const tail = new T.Mesh(new T.TorusGeometry(.353, .0172, 4, 12, .48), white)
   tail.position.set(-.52, .34, 0)
   tail.rotation.z = 2.22
   tail.scale.z = 2.25
