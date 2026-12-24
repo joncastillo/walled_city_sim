@@ -37,7 +37,8 @@ git sparse-checkout init --no-cone
 printf '/*\n!/docs-project/research/photos/\n' > .git/info/sparse-checkout
 git checkout -q && git tag fable-base && git checkout -q -b fable-zone
 npm ci --no-audit --no-fund > /workspace/fable/npm.log 2>&1; echo npm $?
-touch /workspace/fable/ready; echo READY
+# Ready only with the tools in place: a machine without them would take work and lose it.
+command -v claude > /dev/null && [ -d node_modules ] && { touch /workspace/fable/ready; echo READY; } || echo SETUP FAILED
 EOF
 nohup bash setup-all.sh > /dev/null 2>&1 &
 echo started

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { cellUV, faceOut, roundedOutline, sheet, type Parts, type V3 } from './canvas-lorry-kit'
 import { cabBox, cell, skins } from './canvas-lorry-skins'
 
@@ -6,6 +7,8 @@ import { cabBox, cell, skins } from './canvas-lorry-skins'
 // shut gap round each, glass set in rubber, and a cab you can see into. Nose toward -x, the cab from x -2.80 to -1.36. Hong Kong drives on the left, so the wheel is on the
 // right of the lorry, which is its -z side. The shape is a generic Japanese 2 tonne cab of the early 1980s.
 const HALF = .86, EDGE = .06, PILLAR = .1
+// How thick a door and a pillar are, outer skin to inner trim.
+const THICK = .045
 
 // The cab narrows a little above the waist.
 const taper = (y: number) => 1 - .07 * T.MathUtils.smoothstep(y, 1.3, 2.12)
@@ -124,8 +127,26 @@ export function cab(k: Parts) {
     k.box(s.chassis, -1.6, 1.21, side * (HALF + .003), .15, .05, .006)
     k.put(s.fittings, cellUV(new T.BoxGeometry(.11, .022, .018), cell('chrome')), [-1.6, 1.215, side * (HALF + .016)])
     k.put(s.fittings, cellUV(new T.CylinderGeometry(.011, .011, .004, 10).rotateX(Math.PI / 2), cell('chrome')), [-1.6, 1.165, side * (HALF + .003)])
-    // A dark trim card inside the door, so the lettering does not show through from the far window.
-    k.box(s.chassis, -2.05, 1.03, side * (HALF - .02), 1.2, .62, .008)
+    // The side has thickness: the window opening's edge is returned THICK into the cab all round, painted like
+    // the body, and the inner face of the door and pillars is a dark trim panel with the same opening in it.
+    for (let i = 0; i < hole.length; i++) {
+      const h0 = hole[i], h1 = hole[(i + 1) % hole.length]
+      k.put(s.cab, patch([stand(h0), stand(h1), stand(h1, THICK), stand(h0, THICK)], [paint(-1.45, 1.7), paint(-1.44, 1.7), paint(-1.44, 1.72), paint(-1.45, 1.72)]))
+    }
+    const lining = new T.Shape(inset)
+    lining.holes.push(new T.Path(hole))
+    const trimPanel = new T.ShapeGeometry(lining), tp = trimPanel.attributes.position, tuv = trimPanel.attributes.uv, tn = trimPanel.attributes.normal, trim = cell('dash')
+    for (let i = 0; i < tp.count; i++) {
+      const x = tp.getX(i), y = tp.getY(i)
+      tuv.setXY(i, trim[0] + (x + 2.8) / 1.5 * (trim[2] - trim[0]), trim[1] + (y - .4) / 1.8 * (trim[3] - trim[1]))
+      tp.setZ(i, side * (HALF * taper(y) - THICK)); tn.setXYZ(i, 0, 0, -side)
+    }
+    k.put(s.fittings, faceOut(trimPanel))
+    // An arm rest and the window winder on the trim.
+    k.put(s.fittings, cellUV(new RoundedBoxGeometry(.34, .04, .05, 2, .015), cell('dash')), [-1.95, 1.26, side * (HALF - THICK - .025)])
+    k.rod(s.steel, [-2.2, 1.17, side * (HALF - THICK)], [-2.2, 1.17, side * (HALF - THICK - .025)], .012, 8)
+    k.rod(s.steel, [-2.2, 1.17, side * (HALF - THICK - .022)], [-2.14, 1.12, side * (HALF - THICK - .022)], .006, 6)
+    k.put(s.chassis, new T.SphereGeometry(.013, 8, 6), [-2.14, 1.12, side * (HALF - THICK - .03)])
     mirror(k, side)
   }
   screenGlass(k, points[screen], points[screen + 1], normal[screen])
@@ -191,8 +212,13 @@ function inside(k: Parts) {
   const s = skins(), dash = cell('dash'), vinyl = cell('vinyl')
   k.put(s.fittings, cellUV(new T.BoxGeometry(1.34, .04, 1.6), dash), [-2.06, .9, 0])
   k.put(s.fittings, cellUV(new T.BoxGeometry(.5, .2, .5), dash), [-1.75, .98, .06])
-  k.put(s.fittings, cellUV(new T.BoxGeometry(.52, .14, 1.52), vinyl), [-1.72, 1.12, 0])
-  k.put(s.fittings, cellUV(new T.BoxGeometry(.12, .66, 1.52), vinyl), [-1.46, 1.5, 0], [0, 0, -.1])
+  // The seats: the driver's own on the off side and a double bench for the mates, each a stuffed cushion and a
+  // low squab with soft edges, standing on a steel box.
+  for (const [z, wide] of [[-.44, .56], [.3, .86]]) {
+    k.put(s.fittings, cellUV(new RoundedBoxGeometry(.5, .13, wide, 3, .045), vinyl), [-1.72, 1.125, z], [0, 0, .04])
+    k.put(s.fittings, cellUV(new RoundedBoxGeometry(.12, .5, wide, 3, .05), vinyl), [-1.475, 1.4, z], [0, 0, -.12])
+    k.put(s.fittings, cellUV(new T.BoxGeometry(.44, .14, wide - .08), dash), [-1.72, .99, z])
+  }
   k.put(s.fittings, cellUV(new T.BoxGeometry(.3, .2, 1.56), dash), [-2.6, 1.25, 0], [0, 0, -.2])
   k.put(s.fittings, cellUV(new T.BoxGeometry(.012, 1.3, 1.6), dash), [-1.385, 1.38, 0])
   // The wheel lies nearly flat, as in every forward-control cab, on a column up through the floor.

@@ -19,6 +19,8 @@ export function projecting(board:Board, wall:number) {
   const {x,y,z,width:w,height:h,lines,ink='#281918',paper='#f3d9ae'}=board
   const portrait=h>w
   const W=portrait?(board.tapered?256:160):512, H=Math.round(W*h/w)
+  // A tall painted case takes its face in two sheets; the joint falls between the third and fourth characters.
+  const joint=board.tapered&&portrait&&h>1.5?.03+.94*3/Array.from(lines[0]).length:0
   const texture=canvasMap(W,H,c=>{
     c.fillStyle=paper
     c.fillRect(0,0,W,H)
@@ -55,10 +57,17 @@ export function projecting(board:Board, wall:number) {
       dirt.addColorStop(0,'#4a321800'); dirt.addColorStop(1,'#4a321866')
       c.fillStyle=dirt; c.fillRect(0,H-W*.45,W,W*.45)
       const run=random(Math.round(37*(y+x)))
-      for(let i=0;i<14;i++){
+      if(joint){
+        // The lower sheet was replaced once and has yellowed differently; grime packs along the joint.
+        c.fillStyle='#b9812a1c'; c.fillRect(0,H*joint,W,H*(1-joint))
+        const packed=c.createLinearGradient(0,H*joint,0,H*joint+W*.22)
+        packed.addColorStop(0,'#3a280f70'); packed.addColorStop(1,'#3a280f00')
+        c.fillStyle=packed; c.fillRect(0,H*joint,W,W*.22)
+      }
+      for(let i=0;i<(portrait?6:14);i++){
         const sx=run()*W, len=H*(.03+run()*.16)
         const streak=c.createLinearGradient(0,0,0,len)
-        streak.addColorStop(0,'#5a3a1c4d'); streak.addColorStop(1,'#5a3a1c00')
+        streak.addColorStop(0,'#5a3a1c2e'); streak.addColorStop(1,'#5a3a1c00')
         c.fillStyle=streak; c.fillRect(sx,0,1+run()*3,len)
       }
     }
@@ -70,7 +79,7 @@ export function projecting(board:Board, wall:number) {
     c.strokeRect(4,4,W-8,H-8)
     // Age: rust bleeding down from the top screws, a cracked corner taped over and dead insects in the foot.
     const age=random(Math.round(53*(x-y)))
-    for(let i=0;i<9;i++){
+    for(let i=0;i<(board.tapered?4:9);i++){
       const sx=W*(.04+age()*.92), len=H*(.05+age()*(portrait?.14:.4))
       const run=c.createLinearGradient(0,0,0,len)
       run.addColorStop(0,'#7a3a12b0'); run.addColorStop(1,'#7a3a1200')
@@ -95,8 +104,8 @@ export function projecting(board:Board, wall:number) {
   const metal=aged('#533e32')
   const face=new T.MeshBasicMaterial({map:texture,color:new T.Color('#ffe2c9').multiplyScalar(board.light??.84)})
   // The tapered dentist boards are cased in black paint, not bare rusting metal.
-  const black=aged('#1b1815')
-  box(g,[0,0,0],[.126,h+.046,w+.046],board.tapered?black:metal)
+  const black=board.tapered?chippedBlack(Math.round(61*(x+y))):metal
+  box(g,[0,0,0],[.126,h+.046,w+.046],black)
   for(const side of [-1,1]){
     const panel=new T.Mesh(new T.PlaneGeometry(w,h),face)
     panel.rotation.y=side*Math.PI/2
@@ -108,9 +117,19 @@ export function projecting(board:Board, wall:number) {
   for(const side of [-1,1]){
     if(board.tapered){
       g.add(taperedFrame(w,h,side,black))
-      // Screws on the flat lip.
-      for(const u of [-.44,0,.44])for(const f of [-1,1])
-        rod(g,[side*.086,u*h,f*(w/2+.008)],[side*.094,u*h,f*(w/2+.008)],.006,trim,8)
+      // Screws on the flat lip, one every hand span, each with the rust it has started.
+      const rows=Math.max(2,Math.round(h/.3))
+      for(let k=0;k<=rows;k++)for(const f of [-1,1]){
+        const u=(k/rows-.5)*(h-.04), at=f*(w/2+.008)
+        rod(g,[side*.086,u,at],[side*.094,u,at],.008,screwHead,8)
+        box(g,[side*.0885,u-.018,at],[.001,.022,.006],'#6a3a1e')
+      }
+      if(joint){
+        // The cover strip over the joint of the two sheets.
+        const y=h*(.5-joint)
+        box(g,[side*.067,y,0],[.004,.012,w],strip)
+        for(const f of [-.32,.32])rod(g,[side*.069,y,f*w],[side*.072,y,f*w],.005,screwHead,8)
+      }
       continue
     }
     for(const e of [-1,1]){
@@ -159,6 +178,30 @@ export function projecting(board:Board, wall:number) {
   return g
 }
 
+const screwHead=new T.MeshStandardMaterial({color:'#8a7560',roughness:.45,metalness:.7})
+const strip=new T.MeshStandardMaterial({color:'#a39c8c',roughness:.45,metalness:.45})
+
+// Black gloss on sheet iron after years outdoors: chalked and streaked, chipped through to rust along the edges.
+function chippedBlack(seed:number) {
+  const map=canvasMap(256,256,c=>{
+    const r=random(seed)
+    c.fillStyle='#1b1815'; c.fillRect(0,0,256,256)
+    for(let i=0;i<50;i++){
+      c.fillStyle=r()<.6?'#8a847814':'#00000030'
+      c.fillRect(r()*256,r()*256,2+r()*7,20+r()*90)
+    }
+    for(let i=0;i<900;i++){
+      // Chips crowd the edges, where the sheet is folded and gets knocked.
+      const near=r()<.7, edge=r()*r()*22, side=Math.floor(r()*4)
+      const px=!near?r()*256:side<2?(side?256-edge:edge):r()*256
+      const py=!near?r()*256:side>1?(side>2?256-edge:edge):r()*256
+      c.fillStyle=['#6e3c1ec0','#8a5228b0','#3c2416','#9a9284a0'][Math.floor(r()*(near?4:2))]
+      c.beginPath(); c.ellipse(px,py,.6+r()*r()*(near?5:2),.6+r()*r()*(near?7:3),r()*3,0,7); c.fill()
+    }
+  })
+  return new T.MeshStandardMaterial({map,roughness:.5,metalness:.35,side:T.DoubleSide})
+}
+
 // One mitred ring round a face: a flat lip beside the acrylic, a slope out to
 // the case edge and a short return onto the case.
 function taperedFrame(w:number,h:number,side:number,material:T.Material) {
@@ -176,6 +219,8 @@ function taperedFrame(w:number,h:number,side:number,material:T.Material) {
   }
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  // One picture of the paint over the whole ring.
+  for(let i=0;i<uvs.length;i+=2){ uvs[i]=uvs[i]/(w+.12)+.5; uvs[i+1]=uvs[i+1]/(h+.12)+.5 }
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
   geometry.computeVertexNormals()
   return new T.Mesh(geometry,material)
