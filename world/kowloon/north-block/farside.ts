@@ -4,6 +4,8 @@ import { random } from '../../../engine/objects'
 import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { tier } from '../../../engine/quality'
 import { concrete, concreteGrain, estateRelief } from './estate-relief'
+import { podiumShops, SHOP_DEPTH } from '../../../components/architecture/podium-shops'
+import { shopUnits } from './estate-units'
 import { estate as wholeEstate, estateShops as allShops, road } from './road-plan'
 
 // The far side of Tung Tau Tsuen Road: Mei Tung House of Mei Tung Estate, a Housing Authority slab on a podium of shops,
@@ -181,40 +183,6 @@ function streak(c: CanvasRenderingContext2D, r: () => number, w: number, h: numb
   for (let i = 0; i < n; i++) { c.fillStyle = 'rgba(70,62,46,' + (.04 + r() * .09) + ')'; c.fillRect(r() * w, r() * h * .5, 1 + r() * 5, h * (.2 + r() * .7)) }
 }
 
-// Shop names for the podium boards. Invented: the real 1989 tenants are not recorded.
-const shopNames = ['\u{7c73}\u{8216}', '\u{85e5}\u{884c}', '\u{4e94}\u{91d1}', '\u{58eb}\u{591a}', '\u{7406}\u{9aee}', '\u{6d0b}\u{670d}', '\u{6587}\u{5177}', '\u{8336}\u{9910}\u{5ef3}', '\u{96dc}\u{8ca8}', '\u{9eb5}\u{98fd}']
-
-// Four podium shops, 4 m each: white piers, a painted name board, a roller shutter up or down.
-function shopTile(seed: number) {
-  const r = random(seed), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
-  return wide(1024, 256, (c, k) => {
-    c.scale(k, k)
-    c.fillStyle = '#d8d2bf'; c.fillRect(0, 0, 1024, 256)
-    for (let b = 0; b < 4; b++) {
-      const x = b * 256
-      const [ground, ink] = pick([['#e6e0cc', '#a5231c'], ['#1d1c1a', '#e3c25e'], ['#a5231c', '#f0e8d0'], ['#23508a', '#f0e8d0'], ['#e6e0cc', '#1d1c1a']])
-      c.fillStyle = ground; c.fillRect(x + 16, 8, 224, 50)
-      c.fillStyle = ink; c.font = '900 40px "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-      const name = [...shopNames[(seed + b * 3) % shopNames.length]]
-      name.forEach((ch, i) => c.fillText(ch, x + 128 + (i - (name.length - 1) / 2) * 62, 34))
-      const open = r() < .55, up = open ? 60 + r() * 60 : 0
-      // The shop behind a raised shutter: a dark room, shelves of stock, a strip light.
-      c.fillStyle = '#2a2722'; c.fillRect(x + 16, 62, 224, 188)
-      if (open) {
-        for (let s = 0; s < 3; s++) { c.fillStyle = '#6a5a42'; c.fillRect(x + 22, 120 + s * 40, 212, 4); for (let i = 0; i < 14; i++) { c.fillStyle = pick(['#b9a47a', '#8d3a30', '#3f6a80', '#c9c2a8', '#5d7a52', '#c9a040']); c.fillRect(x + 24 + i * 15, 120 + s * 40 - 8 - r() * 16, 11, 24) } }
-        c.fillStyle = '#e9e6d2'; c.fillRect(x + 60, 70 + up * .2, 130, 4)
-      }
-      c.fillStyle = pick(['#8f9290', '#9a9c96', '#7d8686', '#8a8f84'])
-      c.fillRect(x + 16, 62, 224, open ? up : 188)
-      for (let y = 62; y < 62 + (open ? up : 188); y += 6) { c.fillStyle = 'rgba(30,30,28,.28)'; c.fillRect(x + 16, y, 224, 1.5) }
-      c.fillStyle = '#e4dfcf'; c.fillRect(x, 0, 16, 256); c.fillRect(x + 240, 0, 16, 256)
-      c.fillStyle = 'rgba(40,36,28,.3)'; c.fillRect(x + 14, 0, 2, 256); c.fillRect(x + 240, 0, 2, 256)
-    }
-    c.fillStyle = 'rgba(60,54,44,.35)'; c.fillRect(0, 246, 1024, 10)
-    streak(c, r, 1024, 256, 50)
-  })
-}
-
 // The flats over the shops: a wide barred window per bay, a painted panel under it, washing on a pole here and there.
 function flatsTile(seed: number) {
   const r = random(seed), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
@@ -299,48 +267,27 @@ function brush(c: CanvasRenderingContext2D, text: string, x: number, y: number, 
   chars.forEach((ch, i) => c.fillText(ch, x + (i - (chars.length - 1) / 2) * size * spread, y))
 }
 
-// One podium shop front, 4 m by 3.2 m, after a photograph: its board as lettered there, and what stood in the opening.
+// The share of a copied front's picture that is its name board.
+const BOARD = 92 / 410
+
+// One podium shop front, 4 m by 3.2 m, after a photograph: its board as lettered there.
 function copiedFront(which: (typeof allShops)[number][1]) {
   const r = random(600 + which.length), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const map = wide(512, 410, (c, k) => {
     c.scale(k, k)
     const rect = (colour: string, x: number, y: number, w: number, h: number) => { c.fillStyle = colour; c.fillRect(x, y, w, h) }
     rect('#d8d2bf', 0, 0, 512, 410)
-    rect('#231f1b', 32, 92, 448, 310)
-    // Shelves of boxed stock across the back of an open shop.
-    const stock = (rows: number, colours: string[]) => { for (let s = 0; s < rows; s++) { rect('#6a5a42', 40, 150 + s * 62, 432, 5); for (let i = 0; i < 26; i++) rect(pick(colours), 42 + i * 16.5, 150 + s * 62 - 14 - r() * 26, 12, 40) } }
-    const shutter = (to: number) => { rect('#8f9290', 32, 92, 448, to - 92); for (let y = 92; y < to; y += 8) rect('rgba(30,30,28,.28)', 32, y, 448, 2) }
     if (which === 'food') {
       rect('#efe9d8', 36, 10, 440, 74); brush(c, '\u{516c}\u{5229}\u{98df}\u{54c1}\u{516c}\u{53f8}', 256, 48, 60, '#b3261e')
-      stock(4, ['#b9a47a', '#8d3a30', '#c9c2a8', '#c9a040', '#d9d2bd', '#7a5a3a'])
-      shutter(118)
     } else if (which === 'bicycles') {
       rect('#e9e0c4', 36, 10, 440, 74); brush(c, '\u{7f8e}\u{6771}\u{55ae}\u{8eca}\u{884c}', 256, 48, 64, '#b3261e', 1.25)
-      // Wheels and tyres hung along the top of the opening, frames standing in the dark behind.
-      c.lineWidth = 5
-      for (let i = 0; i < 7; i++) { c.strokeStyle = pick(['#1b1b1b', '#3a3a3a', '#8d8f8c']); c.beginPath(); c.arc(70 + i * 62, 150 + (i % 2) * 14, 40, 0, 7); c.stroke() }
-      c.lineWidth = 4
-      for (let i = 0; i < 4; i++) { const x = 70 + i * 105; c.strokeStyle = pick(['#7d1f1c', '#22382f', '#2d2f31', '#23508a']); c.beginPath(); c.moveTo(x, 360); c.lineTo(x + 40, 300); c.lineTo(x + 88, 300); c.lineTo(x + 50, 360); c.lineTo(x, 360); c.moveTo(x + 88, 300); c.lineTo(x + 100, 360); c.stroke(); c.strokeStyle = '#151515'; for (const wx of [x, x + 100]) { c.beginPath(); c.arc(wx, 362, 34, 0, 7); c.stroke() } }
     } else if (which === 'parts') {
       rect('#e8c23a', 36, 10, 440, 74); brush(c, '\u{96f6}\u{4ef6}\u{90e8}', 256, 48, 60, '#1d1c1a', 1.6)
-      stock(4, ['#23508a', '#b3261e', '#d9d2bd', '#e0b84a', '#2c2c30', '#3f6a58', '#c9c2a8'])
     } else if (which === 'office') {
       rect('#f2efe6', 36, 10, 440, 74); brush(c, '\u{623f}\u{5c4b}\u{7f72}\u{8fa6}\u{4e8b}\u{8655}', 236, 38, 40, '#1d1c1a'); brush(c, '\u{7f8e}\u{6771}\u{90a8}', 432, 38, 22, '#b3261e', 1.05)
       c.fillStyle = '#b3261e'; c.beginPath(); c.arc(70, 46, 22, 0, 7); c.fill(); rect('#f2efe6', 60, 42, 20, 8)
       c.fillStyle = '#1d1c1a'; c.font = '600 15px sans-serif'; c.textAlign = 'center'; c.fillText('HOUSING DEPARTMENT ESTATE OFFICE  MEI TUNG ESTATE', 262, 72)
-      rect('#e3ddc8', 32, 92, 448, 310)
-      rect('#3d4a4f', 150, 130, 200, 272); rect('#6f8086', 158, 138, 88, 256); rect('#6f8086', 254, 138, 88, 256); rect('#c9c4b0', 246, 130, 8, 272)
-      rect('#5a4a34', 372, 180, 92, 120); rect('#e9e4d2', 378, 186, 80, 108)
-      for (let i = 0; i < 6; i++) rect(pick(['#d9d2bd', '#c9a040', '#b9c4c8']), 382 + (i % 2) * 40, 190 + Math.floor(i / 2) * 34, 32, 28)
-    } else {
-      rect('#d9d3c0', 36, 10, 440, 74)
-      shutter(402)
-      rect('#77736a', 240, 250, 4, 152); rect('#77736a', 200, 250, 84, 4)
-    }
-    rect('#e4dfcf', 0, 0, 32, 410); rect('#e4dfcf', 480, 0, 32, 410)
-    rect('rgba(40,36,28,.3)', 30, 0, 2, 410); rect('rgba(40,36,28,.3)', 480, 0, 2, 410)
-    rect('rgba(60,54,44,.35)', 0, 398, 512, 12)
-    streak(c, r, 512, 410, 30)
+    } else rect('#d9d3c0', 36, 10, 440, 74)
     // Sun and rain on the board: flecks lifted off the lettering, primer showing at the edges, rust under each screw.
     for (let i = 0; i < 520; i++) rect(pick(['rgba(232,226,208,.5)', 'rgba(90,80,62,.25)']), 36 + r() * 438, 10 + r() * 73, 1 + r() * 2.4, 1 + r() * 1.6)
     for (let i = 0; i < 46; i++) {
@@ -388,7 +335,6 @@ function boardFittings(x: number, z: number) {
     g.add(head)
   }
   for (const s of [-1.3, 1.3]) add(.05, .1, .09, s, py(90), .045, steel)
-  add(3.58, .13, .14, 0, py(99), .06, frame)
   return g
 }
 
@@ -421,7 +367,7 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   const podiumTop = 6.2, shopTop = 3.2, deckBack = 5, storey = 2.75, bay = 4
   const west = estate[0][0], east = estate[estate.length - 1][1]
   const trim: T.BufferGeometry[] = [], dark: T.BufferGeometry[] = [], back: T.BufferGeometry[] = []
-  const shopsFace = [face(west, east, 0, shopTop, front - 9, front, bay * 4, shopTop)]
+  const core = face(west, east, 0, shopTop, front - 9, front - SHOP_DEPTH - .03, 3, 3)
   const flatsFace = [face(west, east, shopTop + .1, podiumTop, front - 9, front, bay * 4, podiumTop - shopTop - .1)]
   const towerFace: T.BufferGeometry[] = [], cores: T.BufferGeometry[] = [], awnings: T.BufferGeometry[] = []
   // The thin canopy over the shops, the deck, its parapet and the rail along it.
@@ -435,13 +381,14 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
     dark.push(slab(x0, x1, deck + 1.0, deck + 1.05, front - .12, front - .07, 6.4, 6))
     for (let px = x0; px <= x1; px += 2) dark.push(slab(px, px + .05, deck + .5, deck + 1.0, front - .12, front - .07, 6.4, 6))
   }
-  // Where two lengths meet, a covered passage runs through the podium to the stair, and a recessed core of screen
-  // blocks rises between the slabs.
-  estate.slice(1).forEach(([x0, , floors], k) => {
+  // Where two lengths meet, a recessed core of screen blocks rises between the slabs; the shop bay under it is the way
+  // through to the stair.
+  const joints = estate.slice(1).map(([x0, , floors], k) => {
     const from = estate[k][1], top = podiumTop + (floors - 2) * storey
-    dark.push(slab(from + .3, x0 - .3, 0, 2.9, front, front + .04, 6.4, 6))
     cores.push(face(from, x0, podiumTop, top + .9, front - deckBack - 9, front - deckBack - 1.6, 2, storey))
+    return (from + x0) / 2
   })
+  root.add(podiumShops({ units: shopUnits(west, east, bay, joints, estateShops), front, low }))
   // Canvas awnings over some of the shops, clear of the lamps on the pavement.
   for (let k = 0, cx = west + bay / 2; cx + bay / 2 <= east; cx += bay, k++) if (k * 7 % 5 < 2 && !estateShops.some(([x]) => Math.abs(x - cx) < bay / 2))
     awnings.push(new T.BoxGeometry(bay - .7, .03, 1).rotateX(.35).translate(cx, 2.28, front + .47))
@@ -507,16 +454,18 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   const lit = (map: T.Texture) => new T.MeshLambertMaterial({ map, emissive: '#ffe6c0', emissiveMap: map, emissiveIntensity: .14 })
   // The podium pictures start at the block's west end, so their piers fall on the bay lines.
   const fromWest = (map: T.Texture) => { map.offset.x = ((-west / (bay * 4)) % 1 + 1) % 1; return map }
-  root.add(new T.Mesh(merge(shopsFace), lit(fromWest(concreteGrain(shopTile(521), 4)))))
+  root.add(new T.Mesh(core, concrete('#8d8776')))
   root.add(new T.Mesh(merge(flatsFace), lit(fromWest(concreteGrain(flatsTile(522), 4)))))
   root.add(new T.Mesh(merge(towerFace), lit(towerTile(523))))
   root.add(new T.Mesh(merge(cores), lit(coreTile(524))))
   root.add(new T.Mesh(merge(awnings), new T.MeshLambertMaterial({ map: awningCloth(), side: T.DoubleSide })))
-  // The shop fronts copied from photographs stand a finger proud of the repeated ones behind them.
+  // The boards copied from photographs. Each picture is 4 m by 3.2 m, of which the board is the top.
   for (const [x, which] of estateShops) {
-    const shop = new T.Mesh(new T.PlaneGeometry(bay, shopTop), lit(copiedFront(which)))
-    shop.position.set(x, shopTop / 2, front + .02)
-    root.add(shop, boardFittings(x, front + .02))
+    const high = shopTop * BOARD, plane = new T.PlaneGeometry(bay - .4, high), uv = plane.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, .05 + uv.getX(i) * .9, 1 - BOARD + uv.getY(i) * BOARD)
+    const sign = new T.Mesh(plane, lit(copiedFront(which)))
+    sign.position.set(x, shopTop - high / 2, front + .02)
+    root.add(sign, boardFittings(x, front + .02))
     if (which !== 'parts' && which !== 'striped') continue
     const cloth = new T.Mesh(new T.BoxGeometry(bay - .6, .03, 1.1).rotateX(.4).translate(x, 2.36, front + .52), new T.MeshLambertMaterial({ map: copiedAwning(which, false), side: T.DoubleSide }))
     const valance = new T.Mesh(new T.PlaneGeometry(bay - .6, .34), new T.MeshLambertMaterial({ map: copiedAwning(which, true), side: T.DoubleSide }))

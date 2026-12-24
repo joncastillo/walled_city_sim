@@ -80,13 +80,13 @@ export function valvesAndBoards(g: T.Group) {
 // Screwdrivers with fluted handles and bright shafts, standing in a drilled block.
 export function driverRack(g: T.Group) {
   const metal = steel()
-  box(g, [4.2, .872, -4.86], [.27, .048, .062], '#8a6238')
+  box(g, [4.2, .872, -4.7], [.27, .048, .062], '#8a6238')
   for (const [i, tone] of ['#b3271e', '#d0a02c', '#2a5c46', '#2c4a7a', '#b3271e', '#1c1a18'].entries()) {
     const x = 4.095 + i * .042, tall = .06 + (i % 3) * .016
-    rod(g, [x, .896, -4.86], [x, .896 + tall, -4.86], .0035, metal, 8)
-    rod(g, [x, .896 + tall, -4.86], [x, .896 + tall + .012, -4.86], .007, metal, 10)
-    rod(g, [x, .908 + tall, -4.86], [x, .962 + tall, -4.86], .0125, tone, 8)
-    rod(g, [x, .962 + tall, -4.86], [x, .974 + tall, -4.86], .009, tone, 8)
+    rod(g, [x, .896, -4.7], [x, .896 + tall, -4.7], .0035, metal, 8)
+    rod(g, [x, .896 + tall, -4.7], [x, .896 + tall + .012, -4.7], .007, metal, 10)
+    rod(g, [x, .908 + tall, -4.7], [x, .962 + tall, -4.7], .0125, tone, 8)
+    rod(g, [x, .962 + tall, -4.7], [x, .974 + tall, -4.7], .009, tone, 8)
   }
 }
 
@@ -157,4 +157,12 @@ export function telephoneCorner(g: T.Group) {
   g.add(slip)
   for (let i = 0; i < 3; i++) box(g, [2.66, .852 + i * .012, -5.1], [.13, .01, .18], i % 2 ? '#2c4a5a' : '#8a2a22').rotation.y = .06 * i
   wire(g, [[2.95, .9, -5.16], [3.06, .855, -5.22], [3.14, .85, -5.28], [3.18, .6, -5.3]], .0042, '#1d1b19')
+}
+
+// A customer's slip taped to the top corner of a set on the repair shelves.
+export function setTicket(set: T.Group, i: number, top: number, front: number) {
+  const slip = shelfTag(['\u5f35\u592a', '\u5169\u6a13\u4f55', '\u660e\u4ed4', '\u5f85\u96f6\u4ef6'][i % 4], ['$45', '$60', '$30'][i % 3], .066, i % 3 ? '#e8dab2' : '#d9a09a')
+  slip.position.set(-.09, top - .022, front)
+  slip.rotation.z = (i % 5 - 2) * .06
+  set.add(slip)
 }

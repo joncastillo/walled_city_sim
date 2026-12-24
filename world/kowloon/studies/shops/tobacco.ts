@@ -44,10 +44,9 @@ function sitter(g: T.Group) {
     child.close(side, .4)
   }
   child.update(0, .5)
-  // The dog-eared comic the child is bent over, held open in both hands.
+  // Her dog-eared comic, put down open on the lid beside her while her hands are busy with a sweet.
   {
-    const hands = ['L', 'R'].map(side => g.worldToLocal(child.bones[`elbow${side}` as 'head'].getWorldPosition(new T.Vector3())))
-    const knee = g.worldToLocal(child.bones['kneeR' as 'head'].getWorldPosition(new T.Vector3()))
+    const seat = g.worldToLocal(child.bones['hips' as 'head'].getWorldPosition(new T.Vector3()))
     const comic = new T.Group(), page = canvasMap(128, 160, c => {
       c.fillStyle = '#d8ccae'
       c.fillRect(0, 0, 128, 160)
@@ -69,9 +68,9 @@ function sitter(g: T.Group) {
       const leaf = place(comic, new T.Mesh(new T.PlaneGeometry(.085, .12), paper), e * .041, 0, .012)
       leaf.rotation.y = -e * .28
     }
-    comic.position.copy(knee).lerp(hands[0].add(hands[1]).multiplyScalar(.5), .25)
-    comic.position.y += .075
-    comic.rotation.set(-.85, Math.PI + .55 + Math.PI, 0)
+    // The freezer's sliding lids finish 0.849 up.
+    comic.position.set(seat.x - .19, .842, seat.z + .05)
+    comic.rotation.set(-Math.PI / 2, 0, .6)
     g.add(comic)
   }
   // Striped shorts over the bare legs, and the yellow trim of the vest.

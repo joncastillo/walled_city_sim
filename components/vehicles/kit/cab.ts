@@ -18,9 +18,10 @@ export function lorryCab(v: Vehicle, color: string, nose: number, number: string
     lamp(v, '#e4e2d0', nose + .06, .72, s * .68, .085, true)
     v.box(finish('#c2761d', .25), nose + .005, .96, s * .74, .03, .09, .2, .012)
   }
-  screen(v, nose + .012 - .05, 1.42, 1.64, nose - .187, 2.14, 1.52, .03)
-  v.rod(rubber(), [nose - .03, 1.43, 0], [nose - .186, 2.14, 0], .02)
-  for (const z of [-.55, .2]) v.rod(trim(), [nose - .02, 1.45, z], [nose - .12, 1.82, z + .45], .01, 5)
+  // The glass lies just proud of the sloping cab front; any further back and the paint shows through its foot.
+  screen(v, nose + .006, 1.42, 1.64, nose - .174, 2.14, 1.52, .03)
+  v.rod(rubber(), [nose + .014, 1.43, 0], [nose - .168, 2.14, 0], .02)
+  for (const z of [-.55, .2]) v.rod(trim(), [nose + .02, 1.45, z], [nose - .074, 1.82, z + .45], .01, 5)
   v.box(trim(), nose + .006, 1.12, 0, .02, .24, 1.1, .008)
   for (let i = 0; i < 4; i++) v.box(chrome(), nose + .02, 1.035 + i * .055, 0, .012, .016, 1.04)
   v.box(trim(), nose + .03, .54, 0, .16, .2, 1.9, .06)

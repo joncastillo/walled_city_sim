@@ -1,20 +1,21 @@
-import { T, box, rod, plaster, tube, place, label, glassCase, random, glow, light, wire, drum, type Shop } from './kit'
+import { T, box, rod, plaster, tube, place, random, glow, light, wire, drum, type Shop } from './kit'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { concreteFloor } from '../../../../materials/concrete'
 import { floorContact } from './contact'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { room } from './rice-room'
 import { passage } from './rice-passage'
 import { counter } from './rice-counter'
 import { bottles } from './rice-bottles'
-import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
-import { art, artMaterial } from './art'
+import { riceTrays } from './rice-trays'
+import { riceSacks } from './rice-sacks'
+import { riceFreezers } from './rice-freezer'
+import { wallGoods, cornerCases, crowded, radio } from './rice-goods'
+import { wares, cartons, jar, bottle, board, print } from './wares'
 import { bag } from './crumple'
 import { grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
-import { sack } from '../../../../components/props/sack'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { shopFinish } from '../../../../materials/shop-finish'
@@ -66,45 +67,12 @@ function overhead(g: T.Group) {
   }
 }
 
-// A printed rice bag: white sacking, a red panel and rows of small print that cannot be read in the photo.
-function riceBag(seed: number) {
-  const map = canvasMap(256, 160, c => {
-    const r = random(seed * 71 + 3)
-    c.fillStyle = '#d9d5c6'
-    c.fillRect(0, 0, 256, 160)
-    c.fillStyle = '#a5281e'
-    c.fillRect(18 + seed % 3 * 14, 22, 62, 74)
-    // The photo shows print but its words cannot be read, so these are the usual wording of a rice sack.
-    const mark = ['\u{91d1}\u{8c61}', '\u{5bcc}\u{8cb4}', '\u{5927}\u{7c73}'][seed % 3]
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.fillStyle = '#efe6c8'
-    c.font = '900 30px "Microsoft JhengHei", "PingFang TC", sans-serif'
-    Array.from(mark).forEach((ch, i) => c.fillText(ch, 49 + seed % 3 * 14, 42 + i * 34))
-    c.fillStyle = '#1c1812'
-    c.font = '900 34px "Microsoft JhengHei", "PingFang TC", serif'
-    c.fillText('\u{6cf0}\u{570b}\u{9999}\u{7c73}', 172, 46, 140)
-    c.font = 'bold 20px "Microsoft JhengHei", "PingFang TC", serif'
-    c.fillText('\u{9802}\u{4e0a}\u{7d72}\u{82d7}', 172, 82, 140)
-    c.font = 'bold 17px Georgia, serif'
-    c.fillText('THAI FRAGRANT RICE', 128, 118, 214)
-    c.fillStyle = '#a5281e'
-    c.fillText('\u{6de8}\u{91cd} 8 \u{516c}\u{65a4}  NET 8 KG', 128, 140, 214)
-    // Scuffs and creases in the woven sacking.
-    for (let i = 0; i < 500; i++) {
-      c.fillStyle = i % 3 ? '#4a3a2222' : '#fffaf033'
-      c.fillRect(r() * 256, r() * 160, 1 + r() * 7, 1)
-    }
-  })
-  return new T.MeshStandardMaterial({ map, roughness: .6 })
-}
-
 // The hanging bags are the shared rubbish pieces, so load those first.
 export const riceFigures = () => loadRubbish()
 
 // Rice and bottle store beside a passage, after P39.
 export function riceStore(): Shop {
-  const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15, end = back - 1.7
+  const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15
   const said = sections(tag(g, 'lane-rice-store'))
   room(g, back)
   said('lane-rice-store')
@@ -157,159 +125,19 @@ export function riceStore(): Shop {
   said('lane-rice-store')
   bottles(g, r)
   said('lane-rice-bottles')
-  // Right wall of goods: tins, cartons and packets up to the ceiling.
-  for (const [row, y] of [.9, 1.28, 1.64, 1.98].entries()) {
-    board(g, .7, 1.64, y, back + .14, .28)
-    if (row === 3) for (let i = 0; i < 12; i++) bottle(g, .75 + i * .072, y, back + .18, .25, '#241208', wares.sauce, '#b3281c')
-    else {
-      cartons(g, [wares.milk, wares.sunkist, wares.soap][row], .72, y, back + .17, 3, 2, [.11, .1, .14], 70 + row)
-      tinStack(g, [wares.maling, wares.sardine, wares.ovaltine][row], 1.12, y, back + .18, 6, 2, .04, .085, 74 + row)
-    }
-  }
-  // Open cartons jutting out on the right.
-  for (const [i, [x, y, w]] of ([[1.34, 1.02, .42], [1.5, 1.26, .34], [1.22, 1.3, .2]] as const).entries()) {
-    const card = place(g, new T.Group(), x, y, -1.2 - i * .1, -.2 + i * .15)
-    box(card, [0, .11, 0], [w, .22, .26], '#a8855a')
-    if (i < 2) place(card, art(['shekwan', 'lucozade'][i], w * .92, [.19, .12][i]), 0, .11, .132)
-    // The flaps are folded back and the packets show inside the dark mouth.
-    box(card, [0, .221, 0], [w - .02, .002, .24], '#3a2c1a')
-    for (const e of [-1, 1]) box(card, [e * (w / 2 + .034), .222, 0], [.085, .006, .26], '#b4925f').rotation.z = -e * .62
-    box(card, [0, .246, -.158], [w, .085, .006], '#96764a').rotation.x = -.35
-    cartons(card, [wares.soap, wares.milk, wares.candy][i], -w / 2 + .02, .2, 0, Math.floor((w - .03) / .068), 1, [.06, .07, .2], 60 + i)
-  }
-  box(g, [1.42, .5, -1.25], [.42, 1.0, .4], wood)
-
+  wallGoods(g, back)
   said('lane-rice-goods')
-  // Sloped rice trays with heaps and upright price slats.
-  box(g, [.62, .34, -1.18], [1.02, .68, .44], wood)
-  const grain = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 256, c => {
-    const s = random(61)
-    c.fillStyle = '#b3ab93'
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 5000; i++) {
-      c.fillStyle = ['#d8d1ba', '#8f8771', '#cfc7ad', '#6f6858'][i % 4]
-      c.fillRect(s() * 256, s() * 256, 1 + s() * 3, 1)
-    }
-  }) })
-  for (let i = 0; i < 6; i++) {
-    const x = .24 + (i % 3) * .36, row = Math.floor(i / 3), z = -.99 - row * .24, y = .68 + row * .1
-    // A plank tray tipped towards the buyer, filled nearly level, the heap piled at its back.
-    const tray = place(g, new T.Group(), x, y + .045, z)
-    tray.rotation.x = .34
-    tray.scale.set(1.12, 1.25, 1.15)
-    box(tray, [0, -.02, 0], [.32, .03, .23], '#4a3a26')
-    for (const e of [-1, 1]) box(tray, [e * .155, .012, 0], [.014, .05, .23], '#57432c')
-    for (const e of [-1, 1]) box(tray, [0, .012, e * .11], [.32, .05, .014], '#57432c')
-    place(tray, new T.Mesh(new T.PlaneGeometry(.3, .21), grain), 0, .02, 0).rotation.x = -Math.PI / 2
-    const heap = new T.SphereGeometry(.125, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), at = heap.attributes.position
-    for (let j = 0; j < at.count; j++) {
-      const px = at.getX(j), pz = at.getZ(j)
-      at.setY(j, at.getY(j) * (1 + .3 * Math.sin(px * 48 + i * 2) * Math.sin(pz * 57 + i) + .14 * Math.sin(px * 140 + i) * Math.sin(pz * 170)))
-    }
-    heap.computeVertexNormals()
-    heap.scale(1.2, .46, .84)
-    place(tray, new T.Mesh(heap, grain), 0, .016, -.012, r())
-    if (i < 4) {
-      const slat = place(g, new T.Group(), x + .09, y + .2, z - .03, -.1)
-      slat.rotation.z = (r() - .5) * .14
-      box(slat, [0, 0, -.004], [.056, .26, .006], '#d9d0b4')
-      place(slat, art('tag-' + (i + 1), .05, .27), 0, 0, 0)
-    }
-  }
-  for (let i = 0; i < 260; i++) box(g, [.14 + r() * 1.02, .692, -.93 - r() * .02], [.004 + r() * .008, .004, .004], '#cfc7ad')
-  // A turned-handle tin scoop left in the front tray, and rice spilt along the frame.
-  const tin = glossy({ color: '#9a9c94' }, .5)
-  const scoop = place(g, new T.Group(), .34, .775, -.95, .7)
-  scoop.rotation.z = .2
-  place(scoop, new T.Mesh(new T.CylinderGeometry(.038, .034, .1, 16, 1, true, Math.PI, Math.PI), tin), 0, 0, 0).rotation.z = Math.PI / 2
-  place(scoop, new T.Mesh(new T.CircleGeometry(.036, 16, Math.PI, Math.PI), tin), -.05, 0, 0, -Math.PI / 2)
-  rod(scoop, [-.05, -.008, 0], [-.14, .012, 0], .011, '#6b4a2a', 10)
-  rod(scoop, [-.14, .012, 0], [-.152, .015, 0], .015, '#6b4a2a', 10)
-  const corn = new T.InstancedMesh(new T.SphereGeometry(.004, 5, 4), new T.MeshStandardMaterial({ color: '#e2dcc4', roughness: .8 }), 420), spot = new T.Object3D(), q = random(622)
-  for (let i = 0; i < 420; i++) {
-    spot.position.set(.12 + q() * 1.04, .683 + q() * .003, -.955 + q() * q() * .05)
-    spot.scale.set(1.5, .7, .8)
-    spot.rotation.y = q() * 6.3
-    spot.updateMatrix()
-    corn.setMatrixAt(i, spot.matrix)
-  }
-  g.add(corn)
+  riceTrays(g, r)
   said('lane-rice-trays')
   // Big glass jars of dried goods behind the trays.
   for (const [i, x] of [.72, .92, 1.1].entries()) jar(g, x, .86, -1.5, .085, .2, ['#8a5a28', '#b0843c', '#6a3a20'][i], '#8d8c84', 10 + i)
   box(g, [.92, .43, -1.5], [.66, .86, .2], wood)
 
-  // Stepped glass cases full of cartons at the front corner.
-  for (const [x, y, z, w, h] of [[.02, 0, -.95, .3, .72], [.24, 0, -.62, .42, .4], [.24, .4, -.62, .42, .26]] as const) {
-    place(g, glassCase(w, h, .28), x, y, z)
-    cartons(g, wares.cigarette, x - w / 2 + .03, y + .01, z, Math.floor((w - .05) / .07), 3, [.062, h * .14, .09], Math.round(x * 90 + y * 50))
-    cartons(g, wares.candy, x - w / 2 + .04, y + h * .49, z, Math.floor((w - .06) / .09), 2, [.08, h * .14, .1], Math.round(x * 40 + 7))
-  }
+  cornerCases(g)
   said('lane-rice-goods')
-  // Stacked rice sacks.
-  for (const [i, [x, y, z]] of ([[.84, .12, -.78], [1.2, .11, -.82], [1.0, .34, -.8], [.86, .55, -.86], [1.22, .52, -.84]] as const).entries())
-    sack(g, [x, y + .02, z], [.15, .22, .12], [Math.PI / 2, 0, Math.PI / 2 + (r() - .5) * .25], i + 1)
-  // Printed rice bags piled on the sacks.
-  for (const [i, [x, y, z]] of ([[.82, .34, -.56], [1.1, .34, -.58], [1.38, .36, -.6], [.94, .45, -.64], [1.24, .46, -.66], [1.1, .56, -.72]] as const).entries()) {
-    const sacking = riceBag(i), filled = new T.BoxGeometry(.34, .1, .22, 8, 3, 6), at = filled.attributes.position
-    for (let j = 0; j < at.count; j++) at.setY(j, at.getY(j) * (1 - .6 * (Math.abs(at.getX(j) / .135) ** 4 + Math.abs(at.getZ(j) / .095) ** 4) / 2) + .014 * Math.sin(at.getX(j) * 70 + i) * Math.sin(at.getZ(j) * 90 + i * 2))
-    filled.computeVertexNormals()
-    const sackful = place(g, new T.Mesh(filled, sacking), x, y + .09, z + .02, (i % 3 - 1) * .16)
-    sackful.rotation.x = .3
-    // Each mouth is turned over and sewn shut, with the twine's tail left loose.
-    for (const e of [-1, 1]) {
-      box(sackful, [e * .172, .004, 0], [.022, .012, .19], '#d6d0bc')
-      for (let k = 0; k < 9; k++) rod(sackful, [e * .166, .012, -.084 + k * .021], [e * .18, .012, -.074 + k * .021], .0022, '#7a2a1e', 4)
-    }
-    wire(sackful, [[.174, .012, .09], [.19, .002, .112], [.182, -.03, .12]], .0022, '#7a2a1e')
-  }
+  riceSacks(g, r)
   said('lane-rice-sacks')
-  // Chest freezers across the front right.
-  const bright = glossy({ color: '#b8bab2' }, .4), panel = new T.MeshStandardMaterial({ roughness: .4, map: canvasMap(256, 160, c => {
-    const s = random(52)
-    c.fillStyle = '#b32a20'
-    c.fillRect(0, 0, 256, 160)
-    c.strokeStyle = '#e8e2cc'
-    c.lineWidth = 6
-    c.strokeRect(10, 10, 236, 140)
-    c.fillStyle = '#f0ead6'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = '900 64px "Microsoft JhengHei", "PingFang TC", serif'
-    c.fillText('\u{96ea}\u{7cd5}', 128, 62)
-    c.font = 'bold 27px Arial'
-    c.fillText('ICE CREAM', 128, 122)
-    for (let i = 0; i < 160; i++) {
-      c.fillStyle = i % 3 ? '#4a2a1830' : '#f4ead850'
-      c.fillRect(s() * 256, s() * 160, 1 + s() * 14, 1)
-    }
-  }) })
-  for (const [x, z, yaw] of [[.86, -.2, .1], [1.38, -.42, -.34]]) {
-    const chest = place(g, new T.Group(), x, .045, z + .08, yaw)
-    chest.scale.set(1.18, 1, 1.3)
-    box(chest, [0, .25, 0], [.5, .5, .4], shopFinish('wornenamel', .35, .15, '#d4d2c2', .3))
-    // A maker's panel on both ends. The wording is inferred.
-    for (const e of [-1, 1]) place(chest, new T.Mesh(new T.PlaneGeometry(.32, .2), panel), e * .2512, .29, 0, e * Math.PI / 2)
-    for (const e of [-1, 1]) {
-      box(chest, [e * .25, .52, 0], [.024, .04, .42], bright)
-      box(chest, [0, .52, e * .2], [.48, .04, .024], bright)
-    }
-    place(chest, glassCase(.48, .045, .38), 0, .5, 0)
-    cartons(chest, wares.milk, -.2, .44, 0, 4, 1, [.085, .06, .3], 110)
-    // Sliding lid pulls, a dark door seal, the motor grille, rust where the enamel has chipped and four feet.
-    for (const e of [-.12, .12]) rod(chest, [e - .05, .553, .14], [e + .05, .553, .14], .008, '#3b3c38', 8)
-    box(chest, [0, .492, .201], [.5, .012, .004], '#4a4a44')
-    box(chest, [-.11, .12, .202], [.2, .14, .004], '#55564e')
-    for (let k = 0; k < 6; k++) box(chest, [-.11, .065 + k * .022, .205], [.18, .009, .004], '#1d1e1a')
-    box(chest, [.17, .38, .202], [.07, .035, .004], bright)
-    rod(chest, [.135, .38, .206], [.135, .38, .21], .006, '#8a2a1a', 8)
-    const rust = aged('#7a4a28'), q = random(Math.round(x * 100))
-    for (let k = 0; k < 16; k++) {
-      const chip = place(chest, new T.Mesh(new T.CircleGeometry(.005 + q() * .011, 7), rust), (q() - .5) * .48, .008 + q() ** 3 * .14, .2015)
-      chip.scale.y = .5 + q() * 1.4
-    }
-    for (const e of [-.21, .21]) for (const d of [-.16, .16]) rod(chest, [e, -.03, d], [e, .005, d], .018, '#2c2b27', 8)
-  }
+  riceFreezers(g)
   said('lane-rice-freezer')
   // Goods hanging from a frame over the counter.
   const iron = aged('#3a342a')
@@ -350,8 +178,7 @@ export function riceStore(): Shop {
   // It stands on a bracket off the bottle stand, clear of the shelves.
   board(g, .678, .96, 1.362, -1.66, .18)
   rod(g, [.678, 1.24, -1.66], [.9, 1.338, -1.66], .007, iron, 6)
-  box(g, [.82, 1.462, -1.66], [.24, .2, .14], '#a8a494')
-  for (let i = 0; i < 4; i++) box(g, [.82, 1.405 + i * .038, -1.587], [.2, .008, .004], '#4a4a42')
+  radio(g, .82, 1.362, -1.66)
   said('lane-rice-hanging')
   // A dark lantern box with a pale label hangs low in the middle of the goods.
   box(g, [.78, 1.62, -.46], [.14, .18, .1], '#5a5446')
@@ -405,36 +232,7 @@ export function riceStore(): Shop {
   place(g, new T.Mesh(new T.SphereGeometry(.035, 10, 8), glow('#ffe8c0', 2)), .66, 2.02, -.9)
   tube(g, 1.05, 2.4, -.5, .7, 1.6, '#ffe0b0')
   light(g, [.6, 1.4, .2], '#ffc888', .8, 3)
-  // The photo's shelves run to the ceiling with no gaps: a top run of tins and packets, and small goods
-  // standing in front of the bottle shelving and down the right wall.
-  const goods = [wares.milk, wares.maling, wares.sardine, wares.ovaltine, wares.fish]
-  for (const [row, y] of [2.34, 2.5].entries()) {
-    board(g, .03, 1.64, y, back + .1, .2)
-    for (let i = 0; i < 21; i++) tinStack(g, goods[(i + row * 3) % 5], .07 + i * .076, y, back + .14, 1, row ? 1 : 1 + i % 2, .032, row ? .09 : .065, 300 + i + row * 30)
-  }
-  for (let i = 0; i < 90; i++) {
-    const q = random(i + 2100), right = i % 3 === 0
-    const x = right ? 1.34 + q() * .28 : .06 + q() * 1.5, y = [.9, 1.28, 1.64, 1.98][i % 4] + .002, z = back + (right ? .5 : .27)
-    if (i % 2) bottle(g, x, y, z, .1 + q() * .12, ['#241208', '#2e5a2c', '#c8d4c0', '#8a6a2a'][i % 4], [wares.sauce, wares.soda][i % 2])
-    else box(g, [x, y + .045, z], [.05 + q() * .06, .06 + q() * .1, .06], ['#c9c4b0', '#8a3a28', '#5a6a72', '#b09a68', '#e0dac6'][i % 5]).rotation.y = (q() - .5) * .5
-  }
-  // Big carrier bags of dry goods hang at the right edge and over the counter.
-  for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.2, 1.7, -.5], [1.04, 1.72, -.62], [.9, 1.4, -.55]] as const).entries()) {
-    const carrier = bag(g, x, y, z, .06 + (i % 2) * .018, .26 + (i % 3) * .05, ['#cfcabb', '#8f897a', '#b9b4a2'][i % 3], 420 + i)
-    carrier.traverse(o => { if (o instanceof T.Mesh) o.material = new T.MeshStandardMaterial({ color: ['#e2dfd2', '#cbc6b4', '#d8d3c2'][i % 3], roughness: .7, transparent: true, opacity: .88 }) })
-    rod(g, [x, y + .3, z], [x, 2.6, z], .0025, '#3a352c', 3)
-  }
-  // A printed carrier by the shelving and a fat white sack of goods under the hanging box.
-  const printed = new T.MeshStandardMaterial({ roughness: .5, map: canvasMap(128, 192, c => {
-    c.fillStyle = '#e4e2da'; c.fillRect(0, 0, 128, 192)
-    c.fillStyle = '#1c2a6a'; c.font = 'bold 34px Arial'; c.textAlign = 'center'; c.save(); c.translate(64, 96); c.rotate(-.12); c.font = 'bold 26px Arial'; c.fillText('SANYO', 0, 0); c.restore()
-    c.fillStyle = '#a8281c'; c.fillRect(24, 120, 80, 10)
-  }) })
-  const carrierBag = place(g, new T.Mesh(new T.CylinderGeometry(.04, .064, .2, 12, 3), printed), .02, .86, -.48, -.2)
-  carrierBag.scale.z = .5
-  carrierBag.position.set(.3, 1.56, -.46)
-  rod(g, [.3, 1.68, -.46], [.32, 2.02, -.7], .002, iron, 3)
-  bag(g, .66, 1.3, -.45, .11, .3, '#dcd8c8', 640)
+  crowded(g, back)
   said('lane-rice-goods')
   // Wet litter and seepage down the passage floor, and a drain hose along the left case.
   for (let i = 0; i < 46; i++) {
@@ -457,9 +255,10 @@ export function riceStore(): Shop {
   }
   said('lane-rice-passage')
   overhead(g)
-  glare(g, .66, 2.02, -.86, .6, .85)
-  glare(g, 1.05, 2.4, -.46, 1.2, .55)
-  glare(g, .34, 2.14, -1.4, .5, .4)
+  // Small and faint: the hanging goods have to read through them from the lane.
+  glare(g, .66, 2.02, -.86, .24, .5)
+  glare(g, 1.05, 2.4, -.46, .42, .35)
+  glare(g, .34, 2.14, -1.4, .2, .25)
   glare(g, -.72, 1.95, back - 1.32, .55, .75)
   floorContact(g)
   return { group: g, footprint: { width: 3.3, depth: 3.97 }, solids: [[-1.65, -1.18, -1.8, 0], [-.1, 1.65, -2.2, -.08]] }

@@ -2,10 +2,11 @@ import * as T from 'three'
 import { lightGraphics } from '../../../../../engine/quality'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { produceTray } from '../../../../../components/street/market-stall/wares'
+import { hydrant } from '../../../../../components/street/hydrant'
 import { motorbike } from '../../../../../components/vehicles/motorbike'
 import { estateMarket } from '../../../north-block/estate-market'
 import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-block/road-junction-fittings'
-import { hydrant, kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
+import { kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
 import { nameStack, photoPerson } from '../../../north-block/road-photo-fittings'
 import { washing } from '../../../north-block/road-washing'
 import { boxLorry, busStop, car, handcart, minibus, redLorry, stakeLorry } from '../../../north-block/road-vehicles'
@@ -42,7 +43,7 @@ export function photoCutouts(g: T.Group, far: T.Group) {
     model.name = 'road-' + v.id
     group.add(model)
   }
-  // At the city kerb, as in P06: the swan-neck hydrant, the KENT sign on its post, and east of them the fittings of
+  // At the city kerb, as in P06: the pillar hydrant, the KENT sign on its post, and east of them the fittings of
   // the P03 junction at the east end of the Fable zone (the signals, the corner store and the hung boards are built
   // there, in ../fable-zone).
   stand(hydrant(), 'hydrant')
@@ -55,7 +56,7 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   stand(handcart(3), 'handcart', .12)
   stand(motorbike('#8a2f25'), 'motorbike', Math.PI / 2 + .25)
   // Under the estate.
-  stand(hydrant(), 'hydrant-estate', Math.PI)
+  stand(hydrant(2), 'hydrant-estate', Math.PI)
   stand(litterBin(), 'litter-bin-estate', Math.PI)
   stand(busStop(), 'bus-stop')
   stand(handcart(5), 'handcart-far', 1.3)
