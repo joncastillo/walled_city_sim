@@ -6,8 +6,9 @@ import { age, cloth, flat, Parts, texture, type XYZ } from '../../../../componen
 import { asCloth } from '../../../../materials/grain'
 import calendarPicture from '../../../../components/signs/dumpling-works/calendar.webp'
 import { jar, towel } from '../../../../components/household/storeroom'
-import { bottle } from './corner-goods'
-import { onWall, socket, switchRun } from './flat-kit'
+import { bottle, mirror } from './corner-goods'
+import noticePicture from '../../../../components/signs/dumpling-works/water-notice.webp'
+import { hat, onWall, socket, switchRun } from './flat-kit'
 import orderPicture from '../../../../components/signs/dumpling-works/order-board.webp'
 import slipPicture from '../../../../components/signs/dumpling-works/door-slip.webp'
 import { random } from '../../../../engine/objects'
@@ -258,6 +259,51 @@ function northWall(parent: T.Object3D) {
   w.add(ledge.group())
 }
 
+// The washroom block's face, x running west from its east corner: the shared hand mirror, towels, the switches of
+// the two washroom lamps, the water notice and the supply pipe with its stop cock.
+function washFront(parent: T.Object3D) {
+  const w = onWall(parent, { from: [-3.75, 1.8], to: [-6.25, 1.8] })
+  w.position.y = floor
+  const glass = mirror(.22, .3)
+  glass.position.set(1.25, 1.5, .012)
+  w.add(glass)
+  printed(w, noticePicture, .22, .3, [1.25, 1.94, 0], .022)
+  switchRun(w, 1.02, 1.3, 2.3)
+  switchRun(w, 1.48, 1.3, 2.3)
+  const p = new Parts(), wood = flat('#6a4a2e', .6), galv = flat('#777c74', .45, .6), rust = flat('#5a3218', .7, .4), brass = flat('#8a7038', .4, .7)
+  // A soap dish and a rail for the hand cloths.
+  p.box(flat('#9a9c92', .35, .5), [.12, .012, .07], [1.25, 1.27, .04], .004)
+  p.box(flat('#b98a4a', .5), [.075, .028, .048], [1.245, 1.29, .042], .012)
+  p.bar(wood, [1.02, 1.1, .05], [1.48, 1.1, .05], .012)
+  for (const x of [1.03, 1.47]) p.box(wood, [.02, .03, .06], [x, 1.1, .03], .003)
+  // The supply comes through the east corner, runs over both doors and drops to a cock by the west one.
+  p.bar(galv, [-.02, 2.34, .032], [2.38, 2.34, .032], .017)
+  p.bar(galv, [2.38, 2.34, .032], [2.38, .52, .032], .017)
+  for (const x of [.1, .9, 1.62, 2.38]) p.box(rust, [.022, .05, .05], [x, 2.34, .024], .003)
+  for (const y of [1.9, 1.1]) p.box(rust, [.05, .022, .05], [2.38, y, .024], .003)
+  for (const [x, y] of [[2.38, 2.34], [2.38, .52], [.95, 2.34]]) p.ball(rust, [.05, .05, .05], [x, y, .032], 12)
+  p.bar(brass, [2.38, .52, .032], [2.38, .52, .11], .014)
+  p.bar(brass, [2.38, .52, .11], [2.38, .47, .125], .011)
+  p.bar(flat('#8c2f24', .5, .4), [2.34, .55, .07], [2.42, .55, .07], .007)
+  w.add(p.group())
+  for (const [x, colour, seed, drop] of [[1.13, '#b9584f', 11, .34], [1.36, '#c9c2a8', 13, .29]] as const) {
+    const cloth = towel(colour, seed, .17, drop, 0, 0)
+    cloth.position.set(x, 1.1, .05)
+    cloth.rotation.y = -Math.PI / 2
+    w.add(cloth)
+  }
+}
+
+// The piers of the south wall, x running west from the lane corner: the boss's bamboo hat behind the flour.
+function southPiers(parent: T.Object3D) {
+  const w = onWall(parent, { from: [-1.6, 3.05], to: [-8.35, 3.05] })
+  w.position.y = floor
+  hat(w, 6.33, 1.72)
+  const p = new Parts()
+  p.ball(flat('#37312b', .5, .6), [.02, .02, .05], [6.33, 1.81, .02], 8)
+  w.add(p.group())
+}
+
 export function dumplingFittings(parent: T.Object3D) {
   const p = new Parts()
   wiring(p)
@@ -271,6 +317,8 @@ export function dumplingFittings(parent: T.Object3D) {
   const g = p.group()
   eastWall(g)
   northWall(g)
+  washFront(g)
+  southPiers(g)
   const sweep = broom(83)
   sweep.position.set(-6.38, floor, 1.84)
   sweep.rotation.y = 0
