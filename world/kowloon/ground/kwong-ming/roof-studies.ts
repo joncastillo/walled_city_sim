@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { block, line, mottled, stick, vec } from './roof-kit'
@@ -8,102 +7,6 @@ import { block, line, mottled, stick, vec } from './roof-kit'
 // Copies no pixels.
 
 const iron = () => mottled(11, '#2b2a28', '#0e0d0c', '#6d5a46', { size: 128, roughness: .55, metalness: .6 })
-
-// Splits every triangle in four, twice, so a flat outline can take folds.
-function subdivide(flat: T.BufferGeometry) {
-  let tri: T.Vector3[] = []
-  const g = flat.toNonIndexed(), p = g.attributes.position
-  for (let i = 0; i < p.count; i++) tri.push(new T.Vector3().fromBufferAttribute(p, i))
-  for (let pass = 0; pass < 3; pass++) {
-    const next: T.Vector3[] = []
-    for (let i = 0; i < tri.length; i += 3) {
-      const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]]
-      const ab = a.clone().lerp(b, .5), bc = b.clone().lerp(c, .5), ca = c.clone().lerp(a, .5)
-      next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca)
-    }
-    tri = next
-  }
-  const made = new T.BufferGeometry().setFromPoints(tri)
-  made.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(tri.length * 2), 2))
-  return mergeVertices(made)
-}
-
-// A hung garment: an outline cut from cloth, rippled, with its own weave and hem.
-function garment(shape: T.Shape, tone: string, hem: string, seed: number) {
-  const map = canvasMap(256, 256, c => {
-    const r = random(seed)
-    c.fillStyle = tone; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 9; i++) {
-      const x = r() * 256, g = c.createLinearGradient(x - 22, 0, x + 22, 0)
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, i % 2 ? 'rgba(40,26,30,.22)' : 'rgba(255,250,240,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)')
-      c.fillStyle = g; c.fillRect(x - 22, 0, 44, 256)
-    }
-    for (let i = 0; i < 7; i++) {
-      c.strokeStyle = i % 2 ? 'rgba(50,30,36,.07)' : 'rgba(255,248,238,.07)'; c.lineWidth = 9 + r() * 16
-      c.beginPath(); c.moveTo(r() * 256, 0); c.quadraticCurveTo(r() * 256, 90 + r() * 90, r() * 256, 256); c.stroke()
-    }
-    for (let i = 0; i < 6000; i++) { c.fillStyle = i % 2 ? '#0000001c' : '#ffffff1c'; c.fillRect(r() * 256, r() * 256, 2, 1) }
-  })
-  const geo = subdivide(new T.ShapeGeometry(shape, 24))
-  geo.computeBoundingBox()
-  const box = geo.boundingBox!, p = geo.attributes.position, uv = geo.attributes.uv
-  for (let i = 0; i < p.count; i++) {
-    uv.setXY(i, (p.getX(i) - box.min.x) / (box.max.x - box.min.x), (p.getY(i) - box.min.y) / (box.max.y - box.min.y))
-    p.setZ(i, (Math.sin(p.getX(i) * 27 + p.getY(i) * 7) * .05 + Math.sin(p.getX(i) * 11 - p.getY(i) * 13) * .03) * Math.min(1, -p.getY(i) * 3))
-  }
-  geo.computeVertexNormals()
-  const all = new T.Group()
-  all.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map, roughness: .9, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12, transparent: true, opacity: .95 })))
-  const edge = shape.getPoints(24).map(q => vec(q.x, q.y, Math.sin(q.x * 27 + q.y * 7) * .05 * Math.min(1, -q.y * 3) + .004))
-  const trim = new T.MeshStandardMaterial({ color: hem, roughness: .8 })
-  all.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(edge, true, 'catmullrom', .02), 200, .006, 4, true), trim))
-  return all
-}
-
-const path = (start: [number, number], steps: number[][]) => {
-  const s = new T.Shape()
-  s.moveTo(...start)
-  for (const [x, y, cx, cy] of steps) cx === undefined ? s.lineTo(x, y) : s.quadraticCurveTo(cx, cy!, x, y)
-  return s
-}
-
-// P54: a singlet and two pairs of briefs pegged on a line, with slack lines running behind.
-export function washingLine() {
-  const all = new T.Group()
-  const wire = new T.MeshStandardMaterial({ color: '#4a4448', roughness: .7 })
-  const peg = mottled(21, '#8a6a48', '#4a3420', '#c8a878', { size: 64 })
-  const shirt = path([-.28, 0], [[-.16, -.05], [.06, -.14, -.05, -.17], [.24, .02, .13, -.08], [.3, -.14], [.26, -.2], [.34, -.69, .22, -.45], [.12, -.66, .23, -.64], [-.27, -.68, -.06, -.75], [-.21, -.3, -.24, -.52], [-.34, -.16, -.24, -.24], [-.28, 0]])
-  const briefs = () => path([-.21, 0], [[.21, 0, 0, -.07], [.17, -.17, .25, -.08], [.07, -.34, .1, -.24], [-.05, -.35, .01, -.39], [-.18, -.18, -.1, -.25], [-.21, 0, -.23, -.08]])
-  // Waistband and leg seams of the two briefs.
-  const seam = new T.MeshStandardMaterial({ color: '#ece4d6', roughness: .8 })
-  for (const [x, y] of [[.1, 1.67], [.61, 1.66]]) {
-    line(all, vec(x - .2, y - .045, .045), vec(x + .2, y - .045, .045), .03, .006, seam)
-    for (const s of [-1, 1]) line(all, vec(x + s * .185, y - .15, .05), vec(x + s * .035, y - .31, .05), -.02, .006, seam)
-  }
-  const hang = (piece: T.Object3D, x: number, y: number, pegs: number[][]) => {
-    piece.position.set(x, y, 0)
-    all.add(piece)
-    for (const [dx, dy] of pegs) block(all, x + dx, y + dy + .02, .012, .024, .09, .03, peg)
-  }
-  hang(garment(shirt, '#b9ab9c', '#8d8076', 31), -.56, 1.72, [[-.26, 0], [.24, .02]])
-  hang(garment(briefs(), '#b8782e', '#e8ddc8', 32), .1, 1.67, [[-.19, 0], [.19, 0]])
-  hang(garment(briefs(), '#c4bfbc', '#e6e2de', 33), .61, 1.66, [[-.19, 0], [.19, 0]])
-  line(all, vec(-1.1, 1.76, 0), vec(1.1, 1.67, 0), .03, .005, wire)
-  const boom = iron()
-  for (const [x, y, z, long, tilt] of [[.75, 1.86, -.2, .55, .28], [.45, 1.2, -.5, .5, -.9]]) {
-    const a = new T.Group()
-    stick(a, vec(-long / 2, 0, 0), vec(long / 2, 0, 0), .009, boom)
-    for (let i = 0; i < 9; i++) stick(a, vec(-long / 2 + i / 8 * long, -.08, 0), vec(-long / 2 + i / 8 * long, .08, 0), .004, boom, 4)
-    a.position.set(x, y, z); a.rotation.z = tilt
-    all.add(a)
-  }
-  for (const [y, z, sag] of [[1.55, -.3, .06], [1.4, -.5, .04], [1.2, -.6, .09], [1.02, -.2, .05]]) line(all, vec(-1.1, y + .05, z), vec(1.1, y - .03, z), sag, .004, wire)
-  const dark = iron()
-  stick(all, vec(-1.02, 0, -.1), vec(-.96, 2.1, -.1), .025, dark)
-  for (let i = 0; i < 6; i++) stick(all, vec(-1.14, 1.05 + i * .17, -.1), vec(-.86, 1.1 + i * .17, -.1), .008, dark)
-  stick(all, vec(1.04, 0, -.1), vec(1.04, 1.8, -.1), .02, dark)
-  return all
-}
 
 // P57 (a cutaway drawing of the City): a red and white sunshade among the pots on a roof.
 export function parasol({ deck: withRoof = true } = {}) {
