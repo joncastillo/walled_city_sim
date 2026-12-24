@@ -254,14 +254,6 @@ const byKind: Record<string, Dress> = {
     run(g, [[.02, y - .04, 0], [.13, y - .01, .03], [.19, y - .22, .06], [.17, .05, .1], [.3, .015, .12]], .012, '#7a3a20')
     ring(g, [0, .005, 0], Math.max(.1, b.max.x * .8), .006, '#4a2c16')
   },
-  cupboard: (g, b, _, seed) => {
-    const z = b.max.z + .004, w = b.max.x - b.min.x, y = (b.min.y + b.max.y) / 2
-    for (const x of [b.min.x + .03, b.max.x - .03]) for (const dy of [-.1, .1]) slab(g, [x, y + dy, z], [.02, .06, .006], iron)
-    slab(g, [(b.min.x + b.max.x) / 2, y, z + .004], [.07, .025, .008], steel)
-    ring(g, [(b.min.x + b.max.x) / 2, y - .035, z + .012], .018, .005, steel, false)
-    slab(g, [(b.min.x + b.max.x) / 2, y - .068, z + .012], [.045, .045, .018], '#7a6430')
-    slab(g, [b.min.x + w * .2, y + .03, z], [.09, .13, .002], seed % 2 ? red : paper).rotation.z = Math.PI / 4
-  },
   counter: (g, b, top) => {
     // The day's book open with its pencil, and a tin of coins.
     const x = b.min.x + .16, z = b.max.z - .13, y = top(x, z)

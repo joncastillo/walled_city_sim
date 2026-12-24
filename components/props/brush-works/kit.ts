@@ -25,7 +25,7 @@ function dirt(seed: number, streaks = 0) {
     }
     for (let i = 0; i < 60 + streaks; i++) {
       const x = r() * 256, y = r() * 256, down = i >= 60
-      c.strokeStyle = r() < .5 ? 'rgba(40,28,14,.4)' : 'rgba(255,246,222,.5)'
+      c.strokeStyle = r() < .5 ? 'rgba(40,28,14,.2)' : 'rgba(255,246,222,.3)'
       c.lineWidth = down ? 1 + r() * 2 : .7
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + (down ? r() * 4 - 2 : r() * 46 - 23), y + (down ? 20 + r() * 80 : r() * 14 - 7)); c.stroke()
     }
@@ -56,6 +56,10 @@ const specs = {
   dust: { color: '#a98c60', roughness: 1, tile: .15 },
   paper: { color: '#d8d0b6', roughness: .9, tile: .3, side: T.DoubleSide },
   cord: { color: '#c4ac7a', roughness: .95, tile: .15 },
+  paint: { color: '#62806f', roughness: .55, tile: .6, streaks: 35 },
+  blue: { color: '#3f5f82', roughness: .35, tile: .4 },
+  cloth: { color: '#8c5a50', roughness: .95, tile: .3 },
+  sacking: { color: '#a8966e', roughness: 1, tile: .25 },
 } satisfies Record<string, Spec>
 export type Finish = keyof typeof specs
 
@@ -70,6 +74,16 @@ export function finish(name: Finish) {
   made.set(name, m)
   return m
 }
+
+let pane: T.Material | undefined, dim: T.Material | undefined
+const glassFinish = () => pane ??= new T.MeshStandardMaterial({ color: '#b9cbc4', map: dirt(911, 30), transparent: true, opacity: .2,
+  roughness: .08, metalness: .1, depthWrite: false })
+const shadeFinish = () => dim ??= new T.MeshBasicMaterial({ color: '#0b0806', transparent: true, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(64, 64, c => {
+    const g = c.createRadialGradient(32, 32, 4, 32, 32, 32)
+    g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(.6, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64)
+  }) })
 
 // Lays the finish at true scale: each vertex takes the two axes its normal faces least, the longer run along u.
 function trueScale(shape: T.BufferGeometry, tile: number, shift: number) {
@@ -120,6 +134,14 @@ export function parts(seed = 1) {
   function ball(name: Finish, radius: number, at: XYZ, squash: XYZ = [1, 1, 1]) {
     add(name, new T.SphereGeometry(radius, 12, 8).scale(...squash).translate(...at))
   }
+  // Old window glass with its film of grease, and the soft shade a thing casts on what is behind or under it.
+  const panes: T.BufferGeometry[] = [], shades: T.BufferGeometry[] = []
+  function glass(size: XYZ, at: XYZ, turn?: XYZ) { panes.push(place(new T.BoxGeometry(...size).toNonIndexed(), at, turn)) }
+  function shade(wide: number, high: number, at: XYZ, flat = false) {
+    const shape = new T.PlaneGeometry(wide, high).toNonIndexed()
+    if (flat) shape.rotateX(-Math.PI / 2)
+    shades.push(shape.translate(...at))
+  }
   function build(name: string) {
     const group = new T.Group()
     group.name = name
@@ -128,8 +150,14 @@ export function parts(seed = 1) {
       mesh.castShadow = mesh.receiveShadow = true
       group.add(mesh)
     }
+    if (panes.length) group.add(new T.Mesh(mergeGeometries(panes), glassFinish()))
+    if (shades.length) {
+      const mesh = new T.Mesh(mergeGeometries(shades), shadeFinish())
+      mesh.userData.excludeFromBake = true
+      group.add(mesh)
+    }
     return group
   }
-  return { add, box, rod, tube, lathe, ball, place, build, rng }
+  return { add, box, rod, tube, lathe, ball, place, glass, shade, build, rng }
 }
 export type Parts = ReturnType<typeof parts>
