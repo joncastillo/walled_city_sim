@@ -7,6 +7,8 @@ import { sheet } from './canvas-lorry-kit'
 // each alteration is made in this figure's own copy of a mesh.
 type Part = 'Top' | 'Bottom' | 'Head' | 'Strands'
 type Side = 'L' | 'R'
+// The tone the shared work clothes give bare arms.
+const SKIN = 'vec3(.52,.275,.153)'
 export type Box = { x0: number, x1: number, z0: number, z1: number }
 
 // Measure a figure standing with every bone at rest (arms hanging). Call it with the figure in the scene and
@@ -82,7 +84,7 @@ export function bandRound(box: Box, y0: number, y1: number, out: number, repeat 
 // finish and the corners of its picture. The sleeve is measured where it is cut, because a figure's arm does not
 // always lie on the line of its bones.
 export function shortSleeves(body: Person, hem: { finish: T.Material, cell: number[] }, cut = .58) {
-  const skin = 'vec3(.52,.275,.153)'
+  const skin = SKIN
   body.model.traverse(o => {
     const mesh = o as T.SkinnedMesh
     if (!mesh.isSkinnedMesh || !mesh.name.endsWith('Top')) return
@@ -116,6 +118,8 @@ export function shortSleeves(body: Person, hem: { finish: T.Material, cell: numb
         on.add(middle)
         // A bare arm: the upper arm a little slimmer than its sleeve, the forearm tapering to the wrist.
         const r = p.distanceTo(on), most = sleeve * (down > 0 ? T.MathUtils.lerp(.88, .62, T.MathUtils.smoothstep(down / foreLong, 0, .9)) : .9)
+          // The shirt's cuff ends in a thick lip: it is drawn in under the wrist of the hand, where it cannot show.
+          * (1 - .4 * T.MathUtils.smoothstep(down / foreLong, .84, .94))
         if (r > most) { p.sub(on).multiplyScalar(most / r).add(on); at.setXYZ(i, p.x, p.y, p.z) }
       }
       // The hem: a turned edge standing a little off the arm, built round the sleeve's middle in the arm
@@ -137,6 +141,36 @@ export function shortSleeves(body: Person, hem: { finish: T.Material, cell: numb
       before.call(material, shader, renderer)
       shader.vertexShader = 'attribute float bareArm; varying float vBareArm;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBareArm = bareArm;')
       shader.fragmentShader = 'varying float vBareArm;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\nif (vBareArm > .5) diffuseColor.rgb = ${skin} * (.94 + .13 * diffuseColor.g);`)
+    }
+  })
+}
+
+// The hands' own picture has a dark band at the wrist: the shadow of a cuff that is no longer there once the
+// sleeves are cut short. It is blended away into the bare arm's tone, fading out over the heel of the hand.
+export function bareWrists(body: Person) {
+  body.model.traverse(o => {
+    const mesh = o as T.SkinnedMesh
+    if (!mesh.isSkinnedMesh || !mesh.name.endsWith('Limbs')) return
+    const geometry = mesh.geometry = mesh.geometry.clone(), at = geometry.attributes.position
+    const names = mesh.skeleton.bones.map(bone => bone.name), inverse = (name: string) => mesh.skeleton.boneInverses[names.indexOf(name)]
+    const rest = (name: string) => new T.Vector3().setFromMatrixPosition(inverse(name).clone().invert())
+    const wrist = new Float32Array(at.count), p = new T.Vector3()
+    for (const side of ['L', 'R'] as Side[]) {
+      const hand = rest('hand' + side), fore = hand.clone().sub(rest('elbow' + side)), long = fore.length()
+      fore.normalize()
+      for (let i = 0; i < at.count; i++) {
+        p.fromBufferAttribute(at, i).sub(hand)
+        const along = p.dot(fore), off = p.addScaledVector(fore, -along).length()
+        if (along > -.5 * long && along < .2 * long && off < .3 * long) wrist[i] = Math.max(wrist[i], 1 - T.MathUtils.smoothstep(along / long, .03, .17))
+      }
+    }
+    geometry.setAttribute('bareWrist', new T.BufferAttribute(wrist, 1))
+    const material = mesh.material as T.MeshPhysicalMaterial, before = material.onBeforeCompile, key = material.customProgramCacheKey()
+    material.customProgramCacheKey = () => key + '-bare-wrists'
+    material.onBeforeCompile = (shader, renderer) => {
+      before.call(material, shader, renderer)
+      shader.vertexShader = 'attribute float bareWrist; varying float vBareWrist;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBareWrist = bareWrist;')
+      shader.fragmentShader = 'varying float vBareWrist;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, ${SKIN} * (.94 + .13 * diffuseColor.g), vBareWrist);`)
     }
   })
 }
