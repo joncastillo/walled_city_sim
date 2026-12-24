@@ -39,17 +39,6 @@ export function roofTenements(g: T.Group, y: number, rooms: Placed[]) {
   box(g, [(entry.east + entry.west) / 2, y + 2.11, z - .034], [.86, .12, .068], timber)
   for (const at of [gate.north - .04, gate.south + .04])
     box(g, [gate.east + .035, y + 1.26, at], [.07, 2.52, .08], timber)
-  // Exposed stretcher bond left unfinished at the stair exit.
-  const brick = ['#c88261','#bb7658','#a56649'].map(c => painted('barecement', c, .51))
-  const left = landing.x, right = -2.65
-  for (let row = 0; row < 24; row++) {
-    for (let j = 0; j < 10; j++) {
-      const x = left + (j - .5 * (row % 2)) * .256
-      const a = Math.max(x, left), b = Math.min(x + .246, right)
-      if (b <= a || row > 18 + j % 5 && j > 4) continue
-      box(g, [(a + b) / 2, y + row * .105 + .049, landing.z + .009], [b - a, .097, .018], brick[(j * 7 + row * 5) % 3])
-    }
-  }
   // Shoring under the roof slab.
   for (const x of [-4.84, -3.28, -1.71])
     box(g, [x, y + 2.45, landing.z + landing.room.depth / 2], [.102, .14, landing.room.depth], unseen)
