@@ -2,7 +2,7 @@ import * as T from 'three'
 import { zone } from '../plan'
 import { Parts, cost, mix, random, type V3 } from './lot-3-kit'
 import { cloth, iron, plastic, render, screed, wood } from './lot-3-finishes'
-import { aerialLeads, barShape, cells, details, dim, drip, plant, railing, risers, roofTop, soilPipe, wallWithOpenings, washingPole } from './lot-3-fittings'
+import { aerialLeads, barShape, blob, cells, details, dim, drip, plant, railing, risers, roofTop, soilPipe, wallWithOpenings, washingPole } from './lot-3-fittings'
 import { hardwareShop, hungOut, nameBoard } from './lot-3-shop'
 import { broom, buckets, stools } from './lot-3-goods'
 
@@ -25,7 +25,10 @@ export function build(): T.Object3D {
   nameBoard(p, G + .42, -OUT - .05)
   p.span(screed(), [.14, H, .16], [2.96, H + .012, 7.84], { tint: '#8f8b80' })
   roofTop(p, H, 31, BASE)
-  soilPipe(p, .085, -OUT - .075, 0, H - .3, '#57534a')
+  // The soil pipe comes down the front of the fin, then swan-necks back under the corbel to run down the shop pier.
+  soilPipe(p, .085, -OUT - .075, G - .22, H - .3, '#57534a')
+  p.tube(iron(), [[.085, G - .2, -OUT - .075], [.085, G - .62, -OUT - .06], [.085, G - .82, -OUT + .08], [.085, G - 1.12, -.2], [.085, G - 1.3, -.075], [.085, G - 1.5, -.075]], .052, { tint: '#4c4840', sides: 10, steps: 18 })
+  soilPipe(p, .085, -.075, 0, G - 1.45, '#57534a')
   risers(p, 2.98, -OUT + .025, G - .1, H - .5, 4, 33)
   aerialLeads(p, { z: -OUT - .035, top: H + .7, ground: G, storey: S, floors: FLOORS, seed: 907 })
   // One sagging bundle of mains cable strung across under the first slab.
@@ -74,6 +77,9 @@ function verandah(p: Parts, k: number, bars: T.Matrix4[], barTints: string[]) {
   const tint = mix(wallTints[(k * 3 + 1) % wallTints.length], '#6a6458', r() * .3), rail = railTints[(k * 5 + 2) % railTints.length]
   const at = wallWithOpenings(p, x0, x1, y, S - .16, 0, 600 + k * 13, dim(tint, .8), r() < .5 ? dim(mix(tint, '#4a6a58', .5), .7) : undefined)
   p.span(screed(), [x0, y, zr - .03], [x1, y + .008, 0], { tint: dim('#a09888', .7) })
+  // Painted shade, since the lot casts none: soot under the slab above, and dirt where wall meets floor.
+  drip(p, x0, x1, y + S - .16, -.006, .85, 7, '#8a8478')
+  blob(p, W / 2, y + .008, -.1, x1 - x0 + .5, .5, 2)
   // The first floor's rail is hidden behind the shop's board, so it gets a plain one.
   const style = k === 0 ? 2 : (k * 2 + 1) % 3, before = bars.length
   railing(p, bars, x0, x1, y, zr, style, rail)

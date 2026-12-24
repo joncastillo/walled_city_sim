@@ -219,7 +219,7 @@ export function plant(p: Parts, at: V3, size: number, seed: number) {
     if (!square) for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) * 2) % 1.0001)
     p.add(bits, body.translate(0, tinH / 2, 0), { cell: cells.tin[kind], tint: dim('#ffffff', .6 + r() * .4) })
     p.add(render(), new T.CircleGeometry(tinR * (square ? 1.15 : .98), square ? 4 : 12).rotateX(-Math.PI / 2).rotateY(Math.PI / 4).translate(0, tinH - .015, 0), { tint: '#3a2e22' })
-    const shape = Math.floor(r() * 4), n = shape === 1 ? 16 : shape === 3 ? 9 : 11
+    const shape = Math.floor(r() * 4), n = shape === 1 ? 12 : shape === 3 ? 8 : 9
     const green = ['#56733e', '#3f6a3a', '#6d8a45', '#4a6e4f'][Math.floor(r() * 4)]
     for (let i = 0; i < n; i++) {
       const lean = shape === 1 ? .15 + r() * .5 : .3 + r() * .9, long = size * (.55 + r() * .5), wide = long * (shape === 1 ? .16 : shape === 3 ? .34 : .42)
