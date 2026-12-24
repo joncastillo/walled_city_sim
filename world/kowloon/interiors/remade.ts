@@ -6,6 +6,7 @@ import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { cordCoil } from '../../../components/props/brush-works/cord-coil'
 import { cupboard } from '../../../components/props/brush-works/cupboard'
 import { hungTube } from '../../../components/household/hung-tube'
+import { bristleSacks } from '../../../components/props/brush-works/bristle-sacks'
 import { brushWheel } from '../../../components/props/brush-works/wheel'
 
 export const remade: Record<string, (seed: number) => T.Object3D> = {
@@ -26,6 +27,7 @@ export const remade: Record<string, (seed: number) => T.Object3D> = {
   },
   cordcoil: cordCoil,
   cupboard,
+  bristlesacks: bristleSacks,
   // The shared fan, hung just under a 2.52 m ceiling. No two turn at quite the same speed.
   ceilfan: seed => {
     const g = new T.Group(), fan = ceilingFan(.2, seed % 7, 1.6 + seed % 5 * .15)

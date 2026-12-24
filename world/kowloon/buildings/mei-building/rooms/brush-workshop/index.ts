@@ -38,7 +38,7 @@ export const brushWorkshop: Fitting = {
     ['bristlebin', 1.7, 4.3, 's', 0.4, 0.4],
     ['cartons', 6.3, 4.6, 'e', 0.65, 0.85],
     ['cartons', 5.3, 4.7, 's', 0.85, 0.65],
-    ['sacks', 1.4, 4.75, 's', 0.75, 0.45],
+    ['sacks', 1.4, 4.75, 's', 0.75, 0.45, 0, 'bristlesacks'],
     ['chest', 6.45, 3, 'e', 0.45, 0.8],
     ['blankshelf', 0, 2.4, 'w', 0, 0],
     ['blankshelf', 6.75, 4.6, 'e', 0, 0],
