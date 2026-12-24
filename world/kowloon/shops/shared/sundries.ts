@@ -4,7 +4,7 @@
 import { paintedMap } from '../../../../materials/painted'
 import { storyCards } from './counter-goods'
 //story-tin>
-import { pillJar } from './counter-goods'
+import { pillShelf } from './pill-shelf'
 //pills>
 import { soapBars } from './counter-goods'
 //soap>
@@ -39,7 +39,6 @@ function print(name:string,ink:string,paper:string) {
 
 export function sundries(g:T.Group,y:number) {
   const soap=new T.MeshLambertMaterial({map:paintedMap('soapwrap','color')})
-  const pills=print('\u85e5\u4e38','#a52623','#e9c795')
   const wash=print('\u6d17\u9aee','#885325','#efce69')
   const said=sections(g)
   function face(z:number,h:number,width:number,height:number,x:number,material:T.Material) {
@@ -68,13 +67,8 @@ export function sundries(g:T.Group,y:number) {
     face(z,.106,.06,.054,-.14,wash)
   }
   said('shop-shampoo')
-  for(let i=0;i<3;i++){
-    const z=.202+i*.076
-    box(g,[-.085,y+.05,z],[.11,.1,.07],'#a63426')
-    face(z,.05,.068,.098,-.141,pills)
-  }
   //<pills
-  pillJar(g,y)
+  pillShelf(g,y)
   //pills>
   said('shop-pills')
 }

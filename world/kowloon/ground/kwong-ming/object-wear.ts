@@ -41,7 +41,7 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-pears': [['bits', 5.8, 0.007, 1.22, 0.45, 0.3]],
   'shop-phone-desk': [['floor', 15.6, 0.004, 11.19, 1.1, 1.2], ['bits', 15.5, 0.006, 11.3, 0.8, 0.7]],
   'shop-piecework-table': [['floor', 20.46, 0.004, 21.5, 1.35, 1.25], ['bits', 20.5, 0.006, 21.35, 1.15, 1.0]],
-  'shop-pills': [['floor', 4.72, 1.2915, 2.18, 0.11, 0.11]],
+  'shop-pills': [['floor', 4.725, 1.2915, 2.222, 0.09, 0.09]],
   'shop-provisions-shutter': [['runs', 0.966, 2.6, 0.7, 1.1, 0.45, -1.5708]],
   'shop-provisions-window': [['runs', 0.966, 0.55, 1.75, 1.05, 0.45, -1.5708]],
   'shop-radio-cassette': [['floor', 21.73, 0.004, 23.02, 0.8, 0.95]],

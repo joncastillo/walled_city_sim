@@ -56,24 +56,6 @@ export function soapBars(g: T.Group, y: number) {
   }
 }
 
-// Strip packets and a squat jar of pills, sold by the few.
-export function pillJar(g: T.Group, y: number) {
-  const r = random(771)
-  const glass = new T.MeshPhongMaterial({ color: '#d4e2da', transparent: true, opacity: .3, depthWrite: false, shininess: 100 })
-  for (let i = 0; i < 80; i++) {
-    const a = r() * 6.3, d = Math.sqrt(r()) * .026
-    const pill = new T.Mesh(new T.SphereGeometry(.0058, 7, 5), new T.MeshLambertMaterial({ color: ['#c9701a', '#a52623', '#e8e0c8'][i % 3] }))
-    pill.position.set(-.135 + Math.cos(a) * d, y + .008 + r() * .042, .425 + Math.sin(a) * d)
-    g.add(pill)
-  }
-  rod(g, [-.135, y, .425], [-.135, y + .075, .425], .034, glass, 18)
-  rod(g, [-.135, y + .075, .425], [-.135, y + .09, .425], .028, '#a42a22', 18)
-  const slip = shelfTag('\u982d\u75db\u7c89', '\u6bcf\u5305 2\u6beb', .11)
-  slip.position.set(-.184, y - .025, .3)
-  slip.rotation.y = -Math.PI / 2
-  g.add(slip)
-}
-
 // The tin of story cards: its lid propped open and picture cards fanned beside it.
 export function storyCards(tin: T.Group) {
   const lid = box(tin, [0, .095, -.052], [.127, .082, .008], '#4a4030')
