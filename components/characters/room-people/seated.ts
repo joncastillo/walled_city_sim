@@ -4,7 +4,8 @@
 // check-up's), rubs their knee and nods off.
 import * as T from 'three'
 import { drinking, mug } from '../people/mug'
-import { inHand, sip as drink, wristAct, type Wrist } from './hands'
+import { inHand, sip as drink, turnHand, wristAct, type Wrist } from './hands'
+import { holdOf, palmRound } from '../people/pose'
 import type { Side } from '../people/skeleton'
 import { living } from './live'
 import { steel } from './things'
@@ -177,11 +178,19 @@ function seamstress() {
   return g
 }
 
+// The free hand lies palm down on the thigh, and turns its palm out to wave.
+const waitingWrists: Record<string, Wrist> = {
+  watch: flat.L, cough: flat.L, rest: flat.L, knee: flat.L, doze: flat.L,
+  greet: [[0, 1, -.1], [-.84, 0, -.54], 1],
+}
+
 function waiting() {
   const { g, self, motion, face, run } = living('elder', { top: '#b98a5a' }, wait as Clip)
   const { bones } = self
   // A palm-leaf fan against the heat: worked while watching and resting, lying along the thigh otherwise.
-  const fan = palmFan(), lie = new T.Vector3(), turn = new T.Quaternion(), chest = new T.Vector3()
+  const fan = palmFan(), chest = new T.Vector3(), thumb = new T.Vector3(), fingers = new T.Vector3()
+  // How their fingers point with the fan on the thigh, being worked, and with that hand over a cough.
+  const idle = new T.Vector3(-.75, -.66, 0), working = new T.Vector3(-.75, 0, -.66), covering = new T.Vector3(-.54, .84, 0)
   g.add(fan)
   const fanning = (beat: string, t: number, travel: number, hold: number) =>
     beat === 'watch' || beat === 'rest' ? ease((t - travel * .6) / .8) * ease((travel + hold - t) / .7) : 0
@@ -208,13 +217,21 @@ function waiting() {
     self.close('R', .75)
     self.update(time, dt, beat === 'greet' ? .8 : laugh)
     face({ blink: doze > .3 ? doze : 0, ...cough > .1 || laugh > .1 ? { aa: .5 * Math.max(cough, laugh) } : {} })
-    // Flat and pointing ahead at rest; upright and rocking towards the face while it is worked.
-    // Turned out to the side while that hand covers a cough.
-    const aside = beat === 'cough' ? ease(t / .6) * ease((now.travel + now.hold - t) / .5) : 0
-    fan.rotation.set(((1 - fans) * 1.35 + fans * (.15 + .65 * Math.sin(t * 8.5 - .8))) * (1 - aside), 0, fans * .25 + 1.7 * aside, 'YXZ')
+    // Upright and rocking while it is worked, flat and pointing ahead once the hand is down with it. It stays out to
+    // the side while that hand covers a cough, and until the hand has come away.
+    const aside = beat === 'cough' ? ease(t / 1) : beat === 'rest' ? 1 - ease(t / 1.2) : 0
     g.updateMatrixWorld(true)
-    lie.set(0, 1, 0).applyQuaternion(fan.quaternion).applyQuaternion(g.getWorldQuaternion(turn))
-    g.worldToLocal(self.grip('R', lie, fan.position))
+    const raised = ease((g.worldToLocal(bones.handR.localToWorld(fingers.copy(holdOf('R')))).y - .7) / .3)
+    fan.rotation.set((1 - Math.max(fans, raised)) * 1.35 + fans * (.15 + .65 * Math.sin(t * 8.5 - .8)) * (1 - aside), 0, fans * .25 + 1.0 * aside, 'YXZ')
+    wristAct((wait as Clip).beats, now, self, 'L', name => waitingWrists[name])
+    // The thumb lies up the handle, so the wrist rocks with the fan.
+    thumb.set(0, 1, 0).applyQuaternion(fan.quaternion)
+    thumb.set(-thumb.x, thumb.y, -thumb.z)
+    fingers.lerpVectors(idle, working, fans).lerp(covering, aside).projectOnPlane(thumb).normalize()
+    turnHand(self, 'R', fingers.toArray(), palmRound('R', fingers, thumb).toArray(), 1)
+    g.updateMatrixWorld(true)
+    g.worldToLocal(bones.handR.localToWorld(fan.position.copy(holdOf('R'))))
+    fan.position.addScaledVector(thumb.set(0, 1, 0).applyQuaternion(fan.quaternion), -.03)
   })
   return g
 }
