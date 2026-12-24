@@ -661,11 +661,16 @@ RULES
 
 End with a few plain sentences: what you changed, your own score out of 100, and the worst fault that remains.`
 
+// The objects the project's own agents hold, one list for each sender that named itself.
+async function heldLists(env) {
+  const kept = await env.FILES.get('work/held.json'), stored = kept ? await new Response(kept.body).json() : {}
+  return stored.lists || (stored.keys ? { project: stored } : {})
+}
+
 // Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
 // object is finished or a project agent has taken it.
 async function offer(env, board, now) {
-  const kept = await env.FILES.get('work/held.json'), list = kept ? await new Response(kept.body).json() : {}
-  const held = new Set(list.until > now ? list.keys : [])
+  const held = new Set(Object.values(await heldLists(env)).filter(list => list.until > now).flatMap(list => list.keys))
   const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
   // Every unfinished object of the offered places that nobody is on. The ones whose note names their code come first.
   const named = item => /Drawn by/.test(item.note || '')
@@ -717,7 +722,9 @@ async function keepWork(request, env, name, now) {
   if (request.method === 'PUT' && name === 'held') {
     const body = await request.json().catch(() => ({})), keys = (Array.isArray(body.keys) ? body.keys : []).map(key => clean(key, 80)).filter(Boolean).slice(0, 2000)
     const until = new Date(Date.parse(now) + Math.max(1, Math.min(72, Number(body.hours) || 12)) * 36e5).toISOString()
-    await env.FILES.put('work/held.json', JSON.stringify({ keys, until }), { httpMetadata: { contentType: 'application/json' } })
+    // Each sender keeps its own list under its name, so two sessions do not wipe each other's.
+    const lists = { ...await heldLists(env), [clean(body.from, 40) || 'project']: { keys, until } }
+    await env.FILES.put('work/held.json', JSON.stringify({ lists }), { httpMetadata: { contentType: 'application/json' } })
     return json({ held: keys.length, until }, 201)
   }
   const shot = name.replace(/^shot\//, '')

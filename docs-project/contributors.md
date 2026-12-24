@@ -176,7 +176,7 @@ The task tells the helper where the object is, which code draws it, its score an
 
 So that a helper and a project agent never take the same object:
 
-- `PUT /api/contribute/work/held` with `{"keys": [...], "hours": 12}` and the owner key names the objects the project's own agents hold. Helpers are not offered them until the hours run out. Send the full list each time.
+- `PUT /api/contribute/work/held` with `{"keys": [...], "hours": 12}` and the owner key names the objects the project's own agents hold. Helpers are not offered them until the hours run out. Add `"from": "NAME"` to keep a list of your own beside those of other sessions, and send your full list each time.
 - `GET /api/contribute/work/taken` with the owner key lists the objects helpers hold or have sent work for. Leave those alone.
 
 A helper's scene work is not pushed by itself. `review.py` refuses a patch that touches a closed place, and holds the rest with a note of what the rules found, because the project builds, pictures and scores scene code before it goes into the game.
