@@ -3,6 +3,7 @@ import { person, type Clothes, type PersonName } from '../../../components/chara
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { bakery } from '../shops/road-fronts/bakery'
+import { fruit } from '../shops/road-fronts/fruit'
 import { blind, board, crate, iron, kit, lettered, speckled, steel, tone, wood, type Kit } from '../shops/road-fronts/parts'
 import { roadBays } from './build'
 import { shopBays } from './road-plan'
@@ -15,36 +16,6 @@ export { kit, tone }
 // name, position and keeper here is invented. Each front is built facing +z with its wall at z 0, then turned to its bay.
 type Block = { x: number, z: number, hw: number, hd: number }
 const depth = 1.1 // how far the goods come out from the wall, in metres
-
-// Round fruit heaped in a crate: three layers, each a little smaller.
-function heap(x: number, y: number, z: number, w: number, d: number, size: number, seed: number) {
-  const r = random(seed), at: [number, number, number][] = []
-  for (let layer = 0; layer < 3; layer++) {
-    const nx = Math.floor((w - layer * size) / size), nz = Math.floor((d - layer * size) / size)
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) at.push([x - (nx - 1) * size / 2 + i * size + (r() - .5) * .012, y + size * .5 + layer * size * .8, z - (nz - 1) * size / 2 + j * size + (r() - .5) * .012])
-  }
-  return at
-}
-
-function fruit(k: Kit, w: number) {
-  board(k, w, '#e9e4d2', '#a5231c', '\u{9806}\u{8208}\u{751f}\u{679c}', 'SHUN HING FRUIT', 21)
-  blind(k, w, '#d8d2bd', '#3f6a58')
-  const slat = tone('#a8885a', .9, 2), kinds: [T.Material, number][] = [[speckled('#d9781e', 'rgba(250,200,120,.5)'), .085], [speckled('#b3271f', 'rgba(240,190,120,.45)'), .075], [speckled('#c9b63c', 'rgba(120,96,30,.5)'), .1], [speckled('#7fa23c', 'rgba(60,80,20,.5)'), .08]]
-  // Three rows of crates stepping up toward the wall, each showing its fruit.
-  const n = Math.floor((w - .9) / .56), carton = tone('#8a6e48', 1, 3), paper = tone('#cfc8b4', 1, 4)
-  for (let row = 0; row < 3; row++) for (let i = 0; i < n; i++) {
-    const x = -w / 2 + .32 + i * .56, y = .09 + row * .3, z = .78 - row * .28, [skin, size] = kinds[(i + row) % kinds.length]
-    if (row) k.box(carton, x, .09 + row * .15, z, .46, row * .3, .3)
-    crate(k, slat, x, y, z)
-    k.box(paper, x, y + .09, z, .455, .16, .315) // crumpled newsprint the fruit is bedded on
-    k.many(new T.SphereGeometry(size / 2, 10, 7), skin, heap(x, y + .16, z, .44, .3, size, i * 7 + row))
-  }
-  // A dial scale hung from the blind's stay.
-  k.box(iron(), w / 2 - .12, 1.93, .95, .008, .36, .008)
-  k.tube(tone('#d9d4c0', .5), w / 2 - .12, 1.7, .95, .1, .1, .05).rotation.x = Math.PI / 2
-  k.tube(steel(), w / 2 - .12, 1.5, .95, .13, .03, .09, true)
-  for (const a of [0, 2.1, 4.2]) k.box(iron(), w / 2 - .12 + Math.cos(a) * .11, 1.6, .95 + Math.sin(a) * .11, .006, .16, .006)
-}
 
 function cafe(k: Kit, w: number) {
   board(k, w, '#b3261e', '#f2ede0', 'Coca-Cola', '\u{5fe0}\u{767c}\u{51b0}\u{5ba4}   CHUNG FAT CAFE', 31)
