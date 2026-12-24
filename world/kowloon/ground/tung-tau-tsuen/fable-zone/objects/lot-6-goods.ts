@@ -152,14 +152,19 @@ function paint(c: Ctx) {
     chips(c, rect, 26 + k, 20, '#7a4a2a', 'rgba(230,230,220,.5)', 7)
     runs(c, rect, 28 + k, 14, 'rgba(60,40,24,.5)', 120, 5)
   }
-  // Bare tinplate for the tins' other sides and tops: tarnished gold with solder seams and rust at the folds.
+  // Bare tinplate for the tins' other sides and tops: pale lacquered tin that takes the light in upright bands,
+  // each side pressed with a sunk panel and a cross to stiffen it, solder at the seams and rust at the folds.
   {
-    const b = GOODS.tinplate
-    c.fillStyle = '#b39a54'; c.fillRect(...b)
-    mottle(c, b, 30, 12, 30, 5, .3, 4)
-    for (const j of [20, 128, 236]) { c.fillStyle = 'rgba(60,44,20,.4)'; c.fillRect(b[0], b[1] + j, 256, 3); c.fillStyle = 'rgba(255,240,190,.3)'; c.fillRect(b[0], b[1] + j + 3, 256, 2) }
-    chips(c, b, 31, 30, '#6a3a1e', 'rgba(240,220,160,.3)', 8)
-    runs(c, b, 32, 24, 'rgba(96,52,24,.6)', 120, 5)
+    const b = GOODS.tinplate, [x, y, w, h] = b
+    const sheen = c.createLinearGradient(x, 0, x + w, 0)
+    for (const [at, tone] of [[0, '#8f8a6e'], [.12, '#cfc9a4'], [.3, '#a9a482'], [.52, '#e0dab6'], [.7, '#9c9776'], [.88, '#c6c09c'], [1, '#8a8568']] as const) sheen.addColorStop(at, tone)
+    c.fillStyle = sheen; c.fillRect(x, y, w, h)
+    mottle(c, b, 30, 10, 26, 4, .12, 4)
+    // The pressed panel: a lit edge above and at the left, a shaded one below and at the right, and the cross.
+    for (const [dx, dy, tone] of [[0, 0, 'rgba(40,34,16,.4)'], [2, 2, 'rgba(255,250,220,.4)']] as const) { c.strokeStyle = tone; c.lineWidth = 2; c.strokeRect(x + 26 + dx, y + 26 + dy, w - 52, h - 52); c.beginPath(); c.moveTo(x + 26 + dx, y + 26 + dy); c.lineTo(x + w - 26 + dx, y + h - 26 + dy); c.moveTo(x + w - 26 + dx, y + 26 + dy); c.lineTo(x + 26 + dx, y + h - 26 + dy); c.stroke() }
+    for (const j of [8, 246]) { c.fillStyle = 'rgba(60,50,30,.45)'; c.fillRect(x, y + j, w, 3); c.fillStyle = 'rgba(255,248,214,.35)'; c.fillRect(x, y + j + 3, w, 2) }
+    chips(c, b, 31, 16, '#6a3a1e', 'rgba(240,230,190,.3)', 6)
+    runs(c, b, 32, 10, 'rgba(96,52,24,.45)', 90, 4)
   }
   // Price tickets stuck in the rice on slips of bamboo: red brush on card. "Per catty" and the price.
   ;['2.40', '2.80', '3.20', '1.90'].forEach((price, i) => {
