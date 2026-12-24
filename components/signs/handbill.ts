@@ -74,24 +74,22 @@ function cut(c: CanvasRenderingContext2D, picture: Picture, ink: string, paper: 
       disc(x, y, r)
     }
   } else if (picture === 'drain') {
-    // A squat pan in section over its trap, with a coiled rod working through it.
-    line(34, [-120, -48], [-52, -48], [-40, 34], [8, 46], [34, 2], [72, -6], [132, 36])
-    c.strokeStyle = paper
-    c.lineWidth = 16
+    // A rubber plunger beside a drain rod drawn out of its coil.
+    line(13, [-88, -74], [-88, 14])
+    disc(-88, -74, 10)
+    c.fillStyle = ink
     c.beginPath()
-    for (const [x, y] of [[-130, -48], [-52, -48], [-40, 34], [8, 46], [34, 2], [72, -6], [142, 43]]) c.lineTo(x, y)
-    c.stroke()
+    c.ellipse(-88, 52, 54, 46, 0, Math.PI, Math.PI * 2)
+    c.fill()
+    fill(ink, [-146, 50], [-30, 50], [-34, 66], [-142, 66])
+    fill(ink, [-102, 8], [-74, 8], [-70, 24], [-106, 24])
     c.strokeStyle = ink
     c.lineWidth = 6
-    c.beginPath()
-    for (let t = 0; t <= 1; t += .004) {
-      const x = -150 + t * 148 + Math.cos(t * 100) * 5, y = -48 + Math.max(0, x + 52) * 4 + Math.sin(t * 100) * 5
-      c.lineTo(Math.min(x, -40), Math.min(y, 26))
-    }
-    c.stroke()
-    disc(-8, 42, 13)
-    line(7, [-150, -48], [-150, -76], [-126, -76])
-  } else if (picture === 'tap') {
+    for (const r of [52, 40, 28]) { c.beginPath(); c.arc(68, -6, r, 0, Math.PI * 2); c.stroke() }
+    line(6, [68, 46], [8, 60], [-8, 44], [8, 34], [20, 48], [6, 60])
+    line(14, [112, -34], [140, -56])
+    line(8, [140, -56], [132, -74])
+    } else if (picture === 'tap') {
     line(30, [-130, -26], [20, -26])
     line(30, [20, -26], [52, -18], [54, 14])
     fill(ink, [-58, -52], [-18, -52], [-18, -4], [-58, -4])
