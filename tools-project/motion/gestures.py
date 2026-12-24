@@ -1,11 +1,11 @@
 """Whole body clips from key poses with NVIDIA MotionBricks SOMA on the CPU.
-Run python tools-project/motion/gestures.py soma.onnx SKELETON PLAN.json OUT.json
-SKELETON is a Kimodo checkout or the skel.json exported from one.
+Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER|skel.json PLAN.json OUT.json
 
 A plan is written in the game character's own space: feet at zero, facing -Z, the left hand on -X, metres.
-It gives the rig's measurements, whether contact must be exact ("contact": true), how much the body shifts its weight
-through a long hold ("life": 1), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
-The model makes every move between poses. The output holds 30 frames a second of
+It gives the rig's measurements, whether contact must be exact ("contact": true), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
+The model makes every move between poses. Optional "accents" lay small eased movements on top of them, each
+[beat, seconds into it, seconds long, {"hips" | "L" | "R": [x, y, z] metres, "nod" | "turn" | "tilt" | "lean": radians}]:
+a weight shift, a settle, a lift before a bow. "lead" turns the head that many seconds ahead of the body. The output holds 30 frames a second of
 [hips x y z, chest quaternion x y z w, head quaternion in the chest x y z w, left hand x y z, right hand x y z,
  left ankle x y z, right ankle x y z] and where each step starts, so the game can lay contacts on top.
 """
@@ -223,30 +223,28 @@ def settle(table, beats, counts, goals, keep, firm):
     return out
 
 
-def live(table, counts, amount):
-    """Slow shifts of weight, trunk and gaze through each long hold, starting and ending at nothing."""
-    at = 0
-    for i, (travel, hold) in enumerate(counts):
-        at += travel
-        if hold > 45:
-            t = np.arange(hold) / 30
-            ease = np.clip(np.minimum(t, hold / 30 - t) / .9, 0, 1)
-            w = amount * ease * ease * (3 - 2 * ease)
-            wave = lambda period, phase: w * np.sin(2 * np.pi * t / period + phase + i * 2.1)
-            span = slice(at, at + hold)
-            table[span, 0] += .011 * wave(5.3, 0)
-            table[span, 2] += .007 * wave(4.1, 1.3)
-            table[span, 1] += .003 * wave(3.3, .4)
-            chest = Rotation.from_euler('YXZ', np.c_[.035 * wave(6.1, .8), .022 * wave(4.4, 2.2), .016 * wave(5.3, 3.1)])
-            table[span, 3:7] = (chest * Rotation.from_quat(table[span, 3:7])).as_quat()
-            head = Rotation.from_euler('YXZ', np.c_[.045 * wave(3.9, 2.6), .03 * wave(2.9, .2), .03 * wave(7.0, 1.1)])
-            table[span, 7:11] = (head * Rotation.from_quat(table[span, 7:11])).as_quat()
-        at += hold
-    # One sign all through, so blends between frames take the short way.
-    for a in (3, 7):
+def accents(table, beats, plan):
+    """Small movements laid over the model's: each rises and dies away smoothly, and wraps round the loop."""
+    time = np.arange(len(table)) / 30
+    length = len(table) / 30
+    start = {b['name']: b['start'] for b in beats}
+    turn = {'chest': np.zeros((len(table), 3)), 'head': np.zeros((len(table), 3))}
+    for beat, offset, span, change in plan.get('accents', []):
+        u = ((time - start[beat] - offset) % length) / span
+        bump = np.where(u < 1, np.sin(np.pi * np.clip(u, 0, 1)) ** 2, 0)[:, None]
+        for name, first in (('hips', 0), ('L', 11), ('R', 14)):
+            if name in change:
+                table[:, first:first + 3] += bump * change[name]
+        # The body faces -Z here: leaning and nodding forward turn backwards about X.
+        turn['chest'] += bump * [-change.get('lean', 0), change.get('turn', 0), 0]
+        turn['head'] += bump * [-change.get('nod', 0), change.get('look', 0), change.get('tilt', 0)]
+    for name, first in (('chest', 3), ('head', 7)):
+        table[:, first:first + 4] = (Rotation.from_quat(table[:, first:first + 4]) * Rotation.from_rotvec(turn[name])).as_quat()
         for i in range(1, len(table)):
-            if table[i, a:a + 4] @ table[i - 1, a:a + 4] < 0:
-                table[i, a:a + 4] *= -1
+            if table[i, first:first + 4] @ table[i - 1, first:first + 4] < 0:
+                table[i, first:first + 4] *= -1
+    ahead = int(round(plan.get('lead', 0) * 30))
+    table[:, 7:11] = np.roll(table[:, 7:11], -ahead, axis=0)
     return table
 
 
@@ -295,7 +293,8 @@ def bake(model, body, plan):
         if plan.get('turns'):
             goals = {name: np.r_[goal, turns(named[name])] for name, goal in goals.items()}
         table = settle(table, beats, counts, goals, plan.get('sway', .2), plan.get('firm', False))
-    table = live(table, counts, plan.get('life', 0))
+    if plan.get('accents') or plan.get('lead'):
+        table = accents(table, beats, plan)
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
     if plan.get('lock'):
         # After the filter, so a planted shoe does not creep; the arcs are smooth of themselves.
@@ -323,7 +322,7 @@ if __name__ == '__main__':
     options = ort.SessionOptions()
     options.enable_cpu_mem_arena = False
     model = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
-    if kimodo.is_file():
+    if kimodo.suffix == '.json':
         data = json.loads(kimodo.read_text())
         body = np.array(data['rest']), np.array(data['bind'])
     else:
