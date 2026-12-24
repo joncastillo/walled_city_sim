@@ -6,13 +6,13 @@ import * as T from 'three'
 import { onlyBody } from '../../../../engine/entities'
 import { person } from '../../../../components/characters/people'
 import { customer } from '../../../../components/characters/worker/customer'
-import { teaGlass } from '../../../../components/props/toiletries'
+import { sprayBottle, teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
 import { hairTuft } from '../../../../components/props/hair-clippings'
 import { comb as barberComb, combFinish, scissors as barberScissors } from '../../../../components/props/barber-tools'
 import { hairCurler } from '../../../../components/props/hair-curler'
 import spread from './prints/magazine.webp'
-import { box, rod, paint } from '../../../../engine/objects'
+import { box, random, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf, littleFingers } from './salon-manner'
 import { salonTalk } from './salon-talk'
@@ -41,19 +41,23 @@ function tools() {
     pair.children.slice(0, 2).forEach(half => half.name = 'blade')
     g.add(pair)
   })
+  // The bottle off the counter, held at its waist with the nozzle to +x.
   const spray = () => make(g => {
-    g.scale.setScalar(.82)
-    const green = new T.MeshStandardMaterial({ color: '#639249', roughness: .35 })
-    rod(g, [0, -.09, 0], [0, .03, 0], .042, green, 16)
-    rod(g, [0, .03, 0], [0, .09, 0], .022, '#191812', 12)
-    box(g, [.015, .1, 0], [.085, .028, .028], paint('#191812'))
-    g.add(puff)
+    const bottle = sprayBottle()
+    bottle.position.y = -.115
+    bottle.rotation.y = Math.PI / 2
+    g.add(bottle, puff)
   })
-  const puff = new T.Mesh(new T.ConeGeometry(.045, .13, 14, 1, true),
-    new T.MeshBasicMaterial({ color: '#eef4f4', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }))
+  // A burst of fine droplets, thick at the nozzle and thinning as it spreads.
+  const q = random(631), drops = new Float32Array(420 * 3)
+  for (let i = 0; i < 420; i++) {
+    const along = q() ** 1.4, round = q() * Math.PI * 2, out = Math.sqrt(q()) * (.004 + .06 * along)
+    drops.set([along * .17, Math.cos(round) * out - .02 * along * along, Math.sin(round) * out], i * 3)
+  }
+  const puff = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(drops, 3)),
+    new T.PointsMaterial({ color: '#eef4f4', size: .0032, transparent: true, opacity: 0, depthWrite: false }))
   puff.name = 'puff'
-  puff.rotation.z = Math.PI / 2  // the tip at the nozzle, opening forward
-  puff.position.set(.125, .1, 0)
+  puff.position.set(.074, .107, 0)
   const curler = () => make(g => g.add(hairCurler('#aa251a', .064, .019)))
   // The hand holds it by the middle.
   const tea = () => make(g => {
@@ -1090,9 +1094,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     for (const [k, blade] of held.scissors.getObjectsByProperty('name', 'blade').entries()) blade.rotation.y = (k ? 1 : -1) * gape
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
     wound.visible = i > windBeat || i === windBeat && t >= 5.9
-    const puff = held.spray.getObjectByName('puff') as T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
+    const puff = held.spray.getObjectByName('puff') as T.Points<T.BufferGeometry, T.PointsMaterial>
     const scent = beat.name === 'walk home to counter' && toolR === 'spray' && t > .55 && t < 1.45 ? .75 * Math.max(0, Math.sin((t - .55) * 13)) : 0
-    puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 1.4, 0, .4) : scent
+    puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 2.6, 0, .75) : scent
     puff.scale.setScalar(scent ? 1.9 : 1)
     puff.visible = puff.material.opacity > .01
     sweeping.visible = !!broomNow && (toolR === 'broom' || beat.name === 'take the broom' && t >= 1.05)
