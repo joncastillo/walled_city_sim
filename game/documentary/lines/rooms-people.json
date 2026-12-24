@@ -11,6 +11,7 @@
     "de": "Ein Nachbar, der am Tisch sitzt und es überhaupt nicht eilig hat.",
     "fr": "Un voisin assis à la table, pas pressé du tout.",
     "es": "Un vecino sentado a la mesa, sin ninguna prisa.",
+    "hi": "एक पड़ोसी मेज़ पर बैठा है, ज़रा भी जल्दी में नहीं।",
     "source": "view"
    },
    {
@@ -21,6 +22,7 @@
     "de": "Etwa dreiunddreißigtausend Menschen lebten in der Stadt, als die Regierung 1987 zählte. Alle auf einem Fleck von der Größe einiger Fußballfelder.",
     "fr": "Environ trente-trois mille personnes vivaient dans la Citadelle quand le gouvernement a compté en 1987. Toutes sur un bout de terrain grand comme quelques terrains de football.",
     "es": "Unas treinta y tres mil personas vivían en la Ciudad cuando el gobierno las contó en 1987. Todas en un pedazo del tamaño de unas cuantas canchas de futbol.",
+    "hi": "जब सरकार ने उन्नीस सौ सत्तासी में गिनती की, तब वॉल्ड सिटी में लगभग तैंतीस हज़ार लोग रहते थे। सब कुछ फ़ुटबॉल के कुछ मैदानों जितने टुकड़े पर।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -31,6 +33,7 @@
     "de": "In diesem Treppenhaus bleiben die Türen offen. Wenn du vorbeigehst, musst du grüßen und sagen, ob du gegessen hast.",
     "fr": "Dans cet escalier, on laisse les portes ouvertes. Si on passe, il faut dire bonjour et dire si on a mangé.",
     "es": "En esta escalera las puertas se dejan abiertas. Si pasas, tienes que saludar y decir si ya comiste.",
+    "hi": "इस सीढ़ी पर दरवाज़े खुले छोड़े जाते हैं। पास से गुज़रें, तो नमस्ते कहनी पड़ती है और बताना पड़ता है कि खाना खाया या नहीं।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -47,6 +50,7 @@
     "de": "Jemand am Herd, eine Hand am Wok.",
     "fr": "Quelqu'un au fourneau, une main sur le wok.",
     "es": "Alguien en la estufa, con una mano en el wok.",
+    "hi": "कोई चूल्हे पर है, एक हाथ कड़ाही पर।",
     "source": "view"
    },
    {
@@ -57,6 +61,7 @@
     "de": "Hast du schon gegessen? So sagt man auf Kantonesisch Hallo. Du sollst Ja sagen.",
     "fr": "Tu as déjà mangé ? C'est comme ça qu'on dit bonjour en cantonais. On est censé répondre oui.",
     "es": "¿Ya comiste? Así se saluda la gente en cantonés. Se supone que digas que sí.",
+    "hi": "खाना खा लिया? कैंटोनीज़ में लोग ऐसे ही नमस्ते करते हैं। आपसे उम्मीद की जाती है कि हाँ कहेंगे।",
     "source": "Cantonese saying"
    },
    {
@@ -67,6 +72,7 @@
     "de": "Frag, was es zum Abendessen gibt, und du bekommst eine Schale. Frag zweimal, und du bekommst eine Aufgabe.",
     "fr": "Demande ce qu'il y a au dîner et on te donnera un bol. Demande deux fois et on te donnera un travail.",
     "es": "Pregunta qué hay de cenar y te dan un tazón. Pregunta dos veces y te dan un trabajo.",
+    "hi": "पूछिए कि रात के खाने में क्या है, तो आपको एक कटोरा मिल जाएगा। दो बार पूछिए, तो एक काम मिल जाएगा।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -83,6 +89,7 @@
     "de": "Eine Mutter, die mitten im Zimmer auf den Beinen ist, wie Mütter es meistens sind.",
     "fr": "Une mère debout au milieu de la pièce, comme le sont en général les mères.",
     "es": "Una mamá de pie en medio del cuarto, como casi siempre están las mamás.",
+    "hi": "कमरे के बीच में खड़ी एक माँ, जैसे माँएँ अक्सर होती हैं।",
     "source": "view"
    },
    {
@@ -93,6 +100,7 @@
     "de": "Sie hat das ganze Zimmer im Kopf. Frag sie, wo irgendetwas ist.",
     "fr": "Elle garde toute la pièce dans sa tête. Demande-lui où se trouve n'importe quoi.",
     "es": "Se sabe el cuarto entero de memoria. Pregúntale dónde está cualquier cosa.",
+    "hi": "पूरा कमरा उनके दिमाग़ में रहता है। कोई भी चीज़ कहाँ है, उनसे पूछ लीजिए।",
     "source": "view"
    },
    {
@@ -103,6 +111,7 @@
     "de": "Sie hört durch zwei Wände, wenn ein Kind keine Hausaufgaben macht.",
     "fr": "Elle entend à travers deux murs un enfant qui ne fait pas ses devoirs.",
     "es": "Puede oír a través de dos paredes a un niño que no está haciendo la tarea.",
+    "hi": "वे दो दीवारों के पार से सुन लेती हैं कि कोई बच्चा होमवर्क नहीं कर रहा।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -119,6 +128,7 @@
     "de": "Arbeiterinnen an den Klapptischen, die eine Teigtasche nach der anderen zukneifen.",
     "fr": "Des ouvriers aux tables pliantes, qui pincent les raviolis pour les fermer, l'un après l'autre.",
     "es": "Trabajadores en las mesas plegables, cerrando dumplings a pellizcos, uno tras otro.",
+    "hi": "मुड़ने वाली मेज़ों पर बैठे कामगार, एक के बाद एक डम्पलिंग चुटकी से बंद करते हुए।",
     "source": "view"
    },
    {
@@ -129,6 +139,7 @@
     "de": "Essen, das in kleinen Räumen wie diesem gemacht wurde, ging an Restaurants und Stände in ganz Hongkong.",
     "fr": "La nourriture faite dans de petites pièces comme celle-ci partait vers des restaurants et des étals de tout Hong Kong.",
     "es": "La comida hecha en cuartitos como este salía a restaurantes y puestos de todo Hong Kong.",
+    "hi": "ऐसे छोटे कमरों में बना खाना पूरे हांगकांग के रेस्तराँओं और ठेलों तक जाता था।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -139,6 +150,7 @@
     "de": "Ein gutes Paar Hände schafft eine Teigtasche in drei Sekunden. Meine brauchen eine Minute, und sie sieht aus wie ein Hut.",
     "fr": "Une bonne paire de mains fait un ravioli en trois secondes. Les miennes mettent une minute et ça ressemble à un chapeau.",
     "es": "Un buen par de manos hace un dumpling en tres segundos. Las mías tardan un minuto y les sale como un sombrero.",
+    "hi": "अच्छे हाथ एक डम्पलिंग तीन सेकंड में बना देते हैं। मेरे हाथों को एक मिनट लगता है, और वह टोपी जैसा दिखता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -155,6 +167,7 @@
     "de": "Arbeiter auf Hockern an der langen Bank, die Borsten in Schrubbbürsten einziehen.",
     "fr": "Des ouvriers sur des tabourets au long établi, qui passent des soies dans des brosses à récurer.",
     "es": "Trabajadores en banquitos frente a la mesa larga, metiendo cerdas en cepillos de tallar.",
+    "hi": "लंबी मेज़ पर स्टूलों पर बैठे कामगार, रगड़ने वाले ब्रशों में रेशे पिरोते हुए।",
     "source": "view"
    },
    {
@@ -165,6 +178,7 @@
     "de": "Die große Zeichnung der Stadt zeigt eine Bürstenfabrik genau wie diese, mit Bürsten, die von der Decke hängen.",
     "fr": "Le grand dessin de la Citadelle montre une fabrique de brosses toute pareille, avec des brosses pendues au plafond.",
     "es": "El dibujo grande de la Ciudad muestra una fábrica de cepillos igualita a esta, con cepillos colgados del techo.",
+    "hi": "वॉल्ड सिटी के बड़े नक़्शे में बिल्कुल ऐसा ही ब्रश का कारख़ाना दिखता है, छत से टँगे ब्रशों के साथ।",
     "source": "Grand Panorama section of Kowloon Walled City"
    },
    {
@@ -175,6 +189,7 @@
     "de": "Sie reden den ganzen Tag und schauen nie auf ihre Hände. Die Hände kennen den Weg.",
     "fr": "Ils parlent toute la journée sans jamais regarder leurs mains. Les mains connaissent le chemin.",
     "es": "Platican todo el día y nunca se miran las manos. Las manos se saben el camino.",
+    "hi": "वे दिन भर बातें करते हैं और अपने हाथों को कभी नहीं देखते। हाथों को रास्ता पता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -191,6 +206,7 @@
     "de": "Ein Mann, der steht, einen neuen Besenkopf hochhält und an ihm entlangschaut.",
     "fr": "Un homme debout, qui lève une tête de balai neuve et regarde le long de celle-ci.",
     "es": "Un señor de pie, que levanta una cabeza de escoba nueva y la mira a lo largo.",
+    "hi": "एक आदमी खड़ा है, नई झाड़ू का सिरा ऊपर उठाकर उसकी सीध में देखता हुआ।",
     "source": "view"
    },
    {
@@ -201,6 +217,7 @@
     "de": "Er prüft, ob die Borsten gerade stehen. Ein schiefer Besen fegt im Kreis.",
     "fr": "Il vérifie que les soies sont bien de niveau. Un balai de travers balaie en rond.",
     "es": "Está revisando que las cerdas queden parejas. Una escoba chueca barre en círculos.",
+    "hi": "वह जाँच रहा है कि रेशे बराबर खड़े हैं या नहीं। टेढ़ी झाड़ू गोल-गोल ही बुहारती है।",
     "source": "view"
    },
    {
@@ -211,6 +228,7 @@
     "de": "Die Leute sagen, er erkennt am Gefühl, wer eine Bürste gemacht hat. Ich glaube, er liest einfach die Gesichter an der Bank.",
     "fr": "On dit qu'il sait qui a fait une brosse rien qu'au toucher. Moi, je crois qu'il lit juste les visages à l'établi.",
     "es": "Dicen que sabe quién hizo un cepillo por cómo se siente. Yo creo que nomás les lee la cara a los de la mesa.",
+    "hi": "लोग कहते हैं कि वह छूकर बता देता है कि ब्रश किसने बनाया। मुझे लगता है वह बस मेज़ पर बैठे चेहरे पढ़ लेता है।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -227,6 +245,7 @@
     "de": "Menschen, die an der langen Bank knien, die Handflächen aneinandergelegt.",
     "fr": "Des gens agenouillés au long banc, les paumes jointes.",
     "es": "Gente arrodillada en la banca larga, con las palmas juntas.",
+    "hi": "लंबी बेंच पर हथेलियाँ जोड़े घुटनों के बल बैठे लोग।",
     "source": "view"
    },
    {
@@ -237,6 +256,7 @@
     "de": "Religiöse Gruppen und Wohltätigkeitsvereine taten hier vieles, was die Regierung nicht tat, von Schulen bis zur Sorge für die Alten.",
     "fr": "Les groupes religieux et les œuvres de charité faisaient ici beaucoup de ce que le gouvernement ne faisait pas, des écoles jusqu'au soin des anciens.",
     "es": "Los grupos religiosos y las obras de caridad hacían aquí mucho de lo que el gobierno no hacía, desde escuelas hasta cuidar a los viejitos.",
+    "hi": "धार्मिक संस्थाओं और ख़ैराती संगठनों ने यहाँ बहुत कुछ किया जो सरकार ने नहीं किया, स्कूलों से लेकर बुज़ुर्गों की देखभाल तक।",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -247,6 +267,7 @@
     "de": "Hier drin darf man nicht rennen. Ich gehe sehr langsam und renne dann zum Ausgleich auf der Treppe.",
     "fr": "Il ne faut pas courir ici. Je marche très lentement, puis je cours dans l'escalier pour compenser.",
     "es": "Aquí adentro no se debe correr. Camino muy despacito y luego corro en la escalera para reponerme.",
+    "hi": "यहाँ दौड़ना मना है। मैं बहुत धीरे चलती हूँ, और फिर कसर पूरी करने के लिए सीढ़ियों पर दौड़ती हूँ।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -263,6 +284,7 @@
     "de": "Der Tempeldiener, der mit gefalteten Händen danebensteht.",
     "fr": "Le gardien de l'autel, debout à côté, les mains jointes.",
     "es": "El encargado del altar, de pie a un lado con las manos cruzadas.",
+    "hi": "सेवादार, हाथ बाँधे पास खड़ा है।",
     "source": "view"
    },
    {
@@ -273,6 +295,7 @@
     "de": "Er stutzt die Lampen, fegt die Asche und weiß, wer mit dem Obst an der Reihe ist.",
     "fr": "Il mouche les lampes, balaie la cendre et sait à qui c'est le tour d'apporter les fruits.",
     "es": "Arregla las lámparas, barre la ceniza y sabe a quién le toca traer la fruta.",
+    "hi": "वह दीयों की बत्तियाँ ठीक करता है, राख बुहारता है और जानता है कि फल लाने की बारी किसकी है।",
     "source": "view"
    },
    {
@@ -283,6 +306,7 @@
     "de": "Er hat mir einmal ein Bonbon gegeben und gesagt, die Götter hätten erlaubt, dass ich es bekomme.",
     "fr": "Il m'a donné un bonbon une fois, en me disant que les dieux avaient dit que je pouvais l'avoir.",
     "es": "Una vez me dio un dulce y me dijo que los dioses habían dicho que me lo podía comer.",
+    "hi": "एक बार उसने मुझे एक टॉफ़ी दी और कहा कि देवताओं ने कहा है कि मैं इसे ले सकती हूँ।",
     "source": "story; Mei is fictional"
    }
   ]
@@ -299,6 +323,7 @@
     "de": "Eine Näherin oben auf der Bank mit Stoff im Schoß.",
     "fr": "Une couturière perchée sur le banc, du tissu sur les genoux.",
     "es": "Una costurera arriba en el banco, con tela en el regazo.",
+    "hi": "एक दर्ज़िन बेंच पर बैठी है, गोद में कपड़ा लिए।",
     "source": "view"
    },
    {
@@ -309,6 +334,7 @@
     "de": "Nähen wird pro Stück bezahlt. Niemand bekommt hier Geld fürs Sitzen, nur fürs Fertigwerden.",
     "fr": "La couture se paie à la pièce. Ici, personne n'est payé pour rester assis, seulement pour finir.",
     "es": "La costura se paga por pieza. Aquí a nadie le pagan por estar sentado, solo por terminar.",
+    "hi": "सिलाई के पैसे नग के हिसाब से मिलते हैं। यहाँ बैठने के पैसे किसी को नहीं मिलते, बस काम पूरा करने के।",
     "source": "City of Darkness (Girard and Lambot, 1993)"
    },
    {
@@ -319,6 +345,7 @@
     "de": "Sie sagt, sie hat genug Kragen genäht, um einmal um den Hafen zu reichen. Ich glaube ihr.",
     "fr": "Elle dit qu'elle a cousu assez de cols pour faire le tour du port. Je la crois.",
     "es": "Dice que ha cosido tantos cuellos que alcanzan para darle la vuelta al puerto. Yo le creo.",
+    "hi": "वे कहती हैं कि उन्होंने इतने कॉलर सिले हैं कि पूरे बंदरगाह का घेरा बन जाए। मुझे उन पर यक़ीन है।",
     "source": "story; Mei is fictional"
    }
   ]

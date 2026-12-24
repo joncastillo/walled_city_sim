@@ -1,6 +1,6 @@
 """Record the narration with Fish Audio's free model. Needs APIKEY_FISH_AUDIO and ffmpeg.
 Run from the repository root: python tools-project/voices/documentary.py [--en] [--languages code ...] [id ...].
-Only changed lines are recorded. --en records English only. A plain run records English, Cantonese and Tagalog.
+Only changed lines are recorded. --en records English only. A plain run records English, Cantonese, Tagalog and Hindi.
 German, French and Spanish are part written and are recorded only when named: --languages de fr es.
 Signs and posters are recorded first."""
 import hashlib
@@ -20,8 +20,10 @@ VOICES = {'mei': '83c19893c4974594839bd2d101b1fd66', 'keeper': 'a752464128a9478b
           'man': 'd57b7881425a4ef492c7ff08bf99ace3', 'woman': 'a92568d61cf246b99abb9d3e2fadd0fa',
           'mum': 'a92568d61cf246b99abb9d3e2fadd0fa'}
 MODELS = ['s3-pro-free', 's2.1-pro-free']
-LANGUAGES = ('en', 'yue', 'tl', 'de', 'fr', 'es')
-USUAL = ('en', 'yue', 'tl')
+# The s2.1 model slurs Hindi, so Hindi is recorded with s3 only.
+MODELS_FOR = {'hi': ['s3-pro-free']}
+LANGUAGES = ('en', 'yue', 'tl', 'hi', 'de', 'fr', 'es')
+USUAL = ('en', 'yue', 'tl', 'hi')
 home = Path('game/documentary')
 work = Path('.local/tmp/narration')
 work.mkdir(parents=True, exist_ok=True)
@@ -39,10 +41,10 @@ codes = ('en',) if '--en' in args else tuple(codes) or USUAL
 only = [a for a in args if not a.startswith('--')]
 
 
-def speak(text, voice):
+def speak(text, voice, models=MODELS):
     body = json.dumps({'text': text, 'reference_id': voice, 'format': 'mp3', 'normalize': True}).encode()
     for attempt in range(8):
-        model = MODELS[attempt % 2]
+        model = models[attempt % len(models)]
         request = urllib.request.Request('https://api.fish.audio/v1/tts', body, {
             'Authorization': 'Bearer ' + os.environ['APIKEY_FISH_AUDIO'], 'Content-Type': 'application/json',
             'model': model})
@@ -65,7 +67,7 @@ def record(job, folder=clips):
     digest = hashlib.sha256((voice + prompt).encode()).hexdigest()
     if out.exists() and stamp.exists() and stamp.read_text() == digest:
         return
-    sound = speak(prompt, voice)
+    sound = speak(prompt, voice, MODELS_FOR.get(name.rsplit('-', 1)[1], MODELS))
     if not sound:
         print('FAILED', name, flush=True)
         return

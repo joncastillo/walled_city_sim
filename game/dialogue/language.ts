@@ -1,4 +1,4 @@
-export const tongues = ['yue', 'en', 'tl', 'de', 'fr', 'es'] as const
+export const tongues = ['yue', 'en', 'tl', 'hi', 'de', 'fr', 'es'] as const
 export type Tongue = typeof tongues[number]
 export type Words = Record<Tongue, string>
 export const choice = document.querySelector<HTMLSelectElement>('#tongue')!

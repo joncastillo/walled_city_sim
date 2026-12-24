@@ -60,7 +60,7 @@ const partArt = git('ls-files', 'components/architecture/b1-parts/').split('\n')
 const partBuilt = new RegExp('^assets/(?:' + partArt.join('|') + ')-[a-zA-Z0-9_-]{8}\\.glb$')
 
 const narration = new Set(git('ls-files', 'public/narration/').split('\n')
-  .filter(name => /^public\/narration\/[a-z0-9-]+-(\d+|near\d+|read)-(en|yue|tl|de|fr|es)\.mp3$/.test(name))
+  .filter(name => /^public\/narration\/[a-z0-9-]+-(\d+|near\d+|read)-(en|yue|tl|hi|de|fr|es)\.mp3$/.test(name))
   .map(name => name.slice('public/'.length)))
 
 // Reject unexpected files, including local reports accidentally copied into public.

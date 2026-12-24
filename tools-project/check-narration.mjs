@@ -15,7 +15,7 @@ for (const file of readdirSync(home + '/lines').filter(f => f.endsWith('.json'))
     spoken.forEach(([i, line]) => {
       assert.ok(line.en?.trim() && line.source?.trim(), entry.id + ' needs words and a source')
       lines++
-      for (const code of ['en', 'yue', 'tl', 'de', 'fr', 'es']) if (line[code] && !existsSync('public/narration/' + entry.id + '-' + i + '-' + code + '.mp3')) unrecorded++
+      for (const code of ['en', 'yue', 'tl', 'hi', 'de', 'fr', 'es']) if (line[code] && !existsSync('public/narration/' + entry.id + '-' + i + '-' + code + '.mp3')) unrecorded++
     })
   }
 }
