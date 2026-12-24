@@ -151,51 +151,52 @@ async function batchNamed(shell: T.Group, low: boolean) {
   }
 }
 
-// Moves the meshes of a group that pass the test into another group, where they stand, each under its own name.
-// So a whole building does not wait because one corner of it touches the lane.
-function takeMeshes(group: T.Object3D, passes: (mesh: T.Mesh) => boolean, into: T.Group) {
-  const taken: [T.Mesh, string | undefined][] = [], named = new Map<string, T.Group>()
-  const visit = (object: T.Object3D) => {
-    if (object.userData.live) return
-    if (object.children.length) object.children.forEach(visit)
-    else if (object instanceof T.Mesh && !(object instanceof T.InstancedMesh) && passes(object)) taken.push([object, docOf(object)])
-  }
-  visit(group)
-  for (const [mesh, id] of taken) {
-    mesh.matrix.copy(mesh.matrixWorld)
-    mesh.matrixAutoUpdate = false
-    let home = into
-    if (id) {
-      home = named.get(id) ?? tag(new T.Group(), id)
-      if (!named.has(id)) named.set(id, home)
-    }
-    home.add(mesh)
-  }
-  into.add(...named.values())
-}
-
 // A phone cannot hold the street's 150,000 separate meshes until the end: the page is closed while they are built
 // (docs-project/architecture.md, Loading modes). On lighter graphics each stretch is merged as soon as it stands.
 // Left for the end is whatever a later step still has to find mesh by mesh: the lane, for its light map, and Mei's
-// lot, which is cleared before her building goes up.
-function mergeAsBuilt(shell: T.Group, low: boolean) {
+// lot, which is cleared before her building goes up. A building or a run of wires that only touches the lane gives up
+// every piece that stands clear of it, so one corner does not keep thousands of pieces apart until the end.
+// These stay in one piece: demolish() takes a shop canopy whole, and groundPieces() takes the drain covers off the shell.
+const keptWhole = new Set(['lane-overhang', 'lane-drain-cover'])
+function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean) {
   const waiting = [...laneAreas().flatMap(area => area.inside.map(box => box.clone().expandByScalar(.2))),
     new T.Box3(new T.Vector3(cleared.west, -Infinity, cleared.north), new T.Vector3(cleared.east, Infinity, cleared.south))]
   const merged: T.Group[] = [], panels: ReturnType<typeof wallPanels> = []
   const bounds = new T.Box3()
   let seen = 0
+  const waits = (object: T.Object3D) => bounds.setFromObject(object).isEmpty() || waiting.some(box => box.intersectsBox(bounds))
+  // Moves the pieces of an object that stand clear into the stretch, where they stand and under the name they had.
+  function takeClear(object: T.Object3D, stretch: T.Group) {
+    if (object.userData.live || object instanceof T.InstancedMesh || keptWhole.has(object.userData.doc)) return
+    if (!(object instanceof T.Mesh) || object.children.length) {
+      for (const child of [...object.children]) takeClear(child, stretch)
+      return
+    }
+    if (waits(object)) return
+    object.userData.doc ??= docOf(object)
+    object.matrix.copy(object.matrixWorld)
+    object.matrixAutoUpdate = false
+    stretch.add(object)
+  }
+  // A merge moves each shape to where its mesh stands. A mesh that stays behind may use the same shape, so give the
+  // stretch a copy of it.
+  function ownShapes(stretch: T.Group) {
+    const kept = new Set<T.BufferGeometry>()
+    for (const root of [shell, scene]) root.traverse(o => { if (o instanceof T.Mesh) kept.add(o.geometry) })
+    stretch.traverse(o => { if (o instanceof T.Mesh && kept.has(o.geometry)) o.geometry = o.geometry.clone() })
+  }
   return {
     panels,
     // Merges what was added to the shell since the last call and stands clear of the places that wait.
     async now() {
       shell.updateMatrixWorld(true)
       const stretch = new T.Group()
-      const clear = (object: T.Object3D) => !bounds.setFromObject(object).isEmpty() && !waiting.some(box => box.intersectsBox(bounds))
       for (const child of shell.children.slice(seen)) {
-        if (clear(child)) stretch.add(child)
-        else takeMeshes(child, clear, stretch)
+        if (waits(child)) takeClear(child, stretch)
+        else stretch.add(child)
       }
       if (stretch.children.length) {
+        ownShapes(stretch)
         shell.add(stretch)
         panels.push(...wallPanels(stretch))
         await batchNamed(stretch, low)
@@ -215,7 +216,7 @@ function mergeAsBuilt(shell: T.Group, low: boolean) {
 export async function street(scene: T.Scene, low: boolean, progress?: (percent: number, label: string) => void) {
   const shell = new T.Group()
   // ?merge=late keeps the one merge at the end there, to compare.
-  const early = lightGraphics && new URLSearchParams(location.search).get('merge') !== 'late' ? mergeAsBuilt(shell, low) : null
+  const early = lightGraphics && new URLSearchParams(location.search).get('merge') !== 'late' ? mergeAsBuilt(shell, scene, low) : null
   countWhileBuilding(shell)
   await stage('ground and shop fronts')
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
@@ -282,9 +283,11 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   }
   noodleFront(shell,tiles,wall,rust)
   overhangs(shell, wall)
+  await early?.now()
   const mount = mountSites(shell, scene, low)
   await stage('Kwong Wing')
   const roots = await mount('standing')
+  await early?.now()
   await stage('wires and lane services')
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
@@ -378,6 +381,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     }
   }
   for (const part of shell.children.slice(firstScrap)) tag(part, 'lane-litter')
+  await early?.now()
   await stage('junctions')
   shopShadows(scene, low)
   junctions(shell, scene, wall)
