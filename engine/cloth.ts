@@ -31,7 +31,10 @@ export function drape(prop: T.Object3D, isCloth: (mesh: T.Mesh) => boolean, pinn
   prop.updateWorldMatrix(true, true)
   const found: T.Mesh[] = []
   // Cloth a part inside has already marked is left in its own group.
-  const marked = (o: T.Object3D) => { for (let p: T.Object3D | null = o; p && p !== prop; p = p.parent) if (p.userData.fabric) return true; return false }
+  const marked = (o: T.Object3D) => {
+    for (let p: T.Object3D | null = o; p && p !== prop; p = p.parent) if (p.userData.fabric) return true
+    return false
+  }
   prop.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && !marked(o) && isCloth(o)) found.push(o) })
   if (!found.length) return
   const cloth = new T.Group()
@@ -241,7 +244,8 @@ function clearances(scene: T.Scene, all: Piece[]) {
         flat ??= face.set(v[0], v[1], v[2]).getArea() < .004 || Math.abs(face.getNormal(w).y) > .75
         if (flat) continue
         const columns = piece.push.length, step = piece.width / (columns - 1)
-        const from = Math.max(0, Math.ceil((u0 + piece.width / 2) / step - .5)), to = Math.min(columns - 1, Math.floor((u1 + piece.width / 2) / step + .5))
+        const from = Math.max(0, Math.ceil((u0 + piece.width / 2) / step - .5))
+        const to = Math.min(columns - 1, Math.floor((u1 + piece.width / 2) / step + .5))
         for (let c = from; c <= to; c++) {
           if (n0 > 0) piece.ahead[c] = Math.min(piece.ahead[c], Math.max(0, n0 - .02))
           else piece.behind[c] = Math.min(piece.behind[c], Math.max(0, -n1 - .02))
@@ -292,7 +296,8 @@ function step(piece: Piece, time: number, dt: number, actors: Actor[]) {
   }
   // In a storm a piece leans with the wind, swings far wider and snaps about.
   const blow = wind.force, fast = 1 + blow * 2.2
-  const gust = piece.breeze * ((1 + blow * 9) * (.7 * Math.sin(time * 1.6 * fast + piece.phase) + .3 * Math.sin(time * 2.9 * fast + piece.phase * 1.7)) + blow * 8)
+  const gust = piece.breeze * ((1 + blow * 9) *
+    (.7 * Math.sin(time * 1.6 * fast + piece.phase) + .3 * Math.sin(time * 2.9 * fast + piece.phase * 1.7)) + blow * 8)
   for (const part of piece.parts) {
     const { p, rest, ids, u, n, d, back } = part, e = back.elements, array = p.array as Float32Array
     for (let k = 0; k < ids.length; k++) {
@@ -301,7 +306,8 @@ function step(piece: Piece, time: number, dt: number, actors: Actor[]) {
       if (free > 0) {
         const share = free / (drop - pinned), weight = share * Math.sqrt(share)
         const place = T.MathUtils.clamp((u[k] + width / 2) / gap, 0, columns - 1.001), c = place | 0, f = place - c
-        let bend = weight * (push[c] * (1 - f) + push[c + 1] * f + gust + piece.breeze * (.35 + blow * 3) * Math.sin(time * 3.7 * fast + u[k] * 9 - share * 4))
+        let bend = weight * (push[c] * (1 - f) + push[c + 1] * f + gust +
+          piece.breeze * (.35 + blow * 3) * Math.sin(time * 3.7 * fast + u[k] * 9 - share * 4))
         for (const t of touching) {
           if (depth < t.from || depth > t.to) continue
           const off = Math.abs(u[k] - t.u)
@@ -371,7 +377,8 @@ function stirred(piece: Piece, actors: Actor[]) {
 export function fabricMotion(scene: T.Scene, player: T.Object3D, viewer: T.Object3D, low: boolean) {
   const all: Piece[] = [], roots: T.Object3D[] = [], began = performance.now()
   scene.updateMatrixWorld()
-  if (new URLSearchParams(globalThis.location?.search).get('cloth') !== 'off') scene.traverse(node => { if (node.userData.fabric) roots.push(node) })
+  if (new URLSearchParams(globalThis.location?.search).get('cloth') !== 'off')
+    scene.traverse(node => { if (node.userData.fabric) roots.push(node) })
   for (const root of roots) {
     // Phones take coarser cloth: fewer points to move.
     const own = pieces(root, root.userData.fabric, low ? .24 : .16)
@@ -399,7 +406,9 @@ export function fabricMotion(scene: T.Scene, player: T.Object3D, viewer: T.Objec
       known.set(node, { node, radius: kind === 'animal' ? .09 : .17, height: tall, at: new T.Vector3(), shown: true })
     }
   }
-  const eye = new T.Vector3(), stats = { pieces: all.length, active: 0, vertices: 0, ms: 0, worst: 0, frames: 0, total: 0, bindMs: Math.round(performance.now() - began),
+  const eye = new T.Vector3()
+  const stats = { pieces: all.length, active: 0, vertices: 0, ms: 0, worst: 0, frames: 0, total: 0,
+    bindMs: Math.round(performance.now() - began),
     framesMs: Math.round(framed - began), wallsMs: Math.round(cleared - framed) }
   Object.assign(window, { clothStats: stats, clothPieces: all, clothActors: known })
   const range = low ? 5 : 8, every = 1 / (low ? 15 : 30), budget = low ? 2500 : 7000
