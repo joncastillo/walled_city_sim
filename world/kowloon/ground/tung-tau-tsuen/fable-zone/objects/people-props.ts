@@ -18,7 +18,7 @@ export function carrierBag() {
     c.fillStyle = shade; c.fillRect(0, 0, 256, 256)
   }), .32, { side: T.DoubleSide })
   // The belly: turned on a lathe, flattened front to back and made lumpy by what is inside.
-  const belly = new T.LatheGeometry([[.004, -.42], [.07, -.415], [.125, -.38], [.148, -.31], [.14, -.24], [.105, -.17], [.062, -.12], [.04, -.1]].map(([x, y]) => new T.Vector2(x, y)), 20), p = belly.attributes.position
+  const belly = new T.LatheGeometry([[.004, -.42], [.07, -.415], [.125, -.38], [.148, -.31], [.14, -.24], [.125, -.205], [.105, -.17], [.08, -.14], [.062, -.12], [.04, -.1]].map(([x, y]) => new T.Vector2(x, y)), 36), p = belly.attributes.position
   for (let i = 0; i < p.count; i++) {
     const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), lump = 1 + .1 * Math.sin(a * 3 + y * 20) * Math.sin(y * 31 + 1)
     p.setXYZ(i, p.getX(i) * lump, y, p.getZ(i) * .62 * lump)
@@ -37,15 +37,16 @@ export function carrierBag() {
     for (let x = 0; x < 64; x += 5) { c.fillStyle = 'rgba(20,50,16,.25)'; c.fillRect(x, 0, 1.5, 64) }
   }), .7, { side: T.DoubleSide })
   for (let i = 0; i < 7; i++) {
-    const lean = (r() - .5) * .5, out = (r() - .5) * .5, long = .2 + r() * .1
+    const lean = (r() - .5) * .5, out = (r() - .5) * .5, long = .1 + r() * .05
     const blade = new T.Mesh(new T.CylinderGeometry(.002, .006, long, 5), green)
-    blade.position.set(-.02 + i * .008 + Math.sin(lean) * long / 2, -.12 + long / 2 * .9, (r() - .5) * .02 + Math.sin(out) * long / 3)
+    blade.position.set(-.035 + i * .006 + Math.sin(lean) * long / 2, -.17 + long / 2 * .9, (r() - .5) * .02 + Math.sin(out) * long / 3)
     blade.rotation.set(out * .7, 0, -lean)
     g.add(blade)
   }
   for (let i = 0; i < 4; i++) {
-    const leaf = new T.Mesh(new T.SphereGeometry(.05, 8, 6).scale(1, 1.5, .25), green)
-    leaf.position.set(.03 + (r() - .5) * .04, -.06 + r() * .04, (r() - .5) * .03)
+    // The leaves stay down in the bag's mouth, under the hand that holds the handles.
+    const leaf = new T.Mesh(new T.SphereGeometry(.04, 10, 8).scale(1, 1.5, .25), green)
+    leaf.position.set(.03 + (r() - .5) * .04, -.135 + r() * .03, (r() - .5) * .03)
     leaf.rotation.set(r() - .5, r() * 3, (r() - .5) * .8)
     g.add(leaf)
   }
