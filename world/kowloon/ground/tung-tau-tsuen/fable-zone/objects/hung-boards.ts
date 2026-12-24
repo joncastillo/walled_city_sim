@@ -1,6 +1,116 @@
 import * as T from 'three'
+import { Parts, rng, type P3 } from './lot-1-kit'
+import { atlas, blotches, finishes, letters, runs, speckle, weatherBoard, whiteBoard, type Draw } from './lot-1-paint'
 
-// Placeholder: nothing yet. To be built by a Fable worker from the brief in ../plan.ts.
-export function build() {
-  return new T.Group()
+// Three white name boards hung out over the pavement from the lot fronts, end on to the wall so they read along
+// the road, as on Greg Girard's 1987 photograph of this front (public/references/study-5.jpg). A first version was
+// hungBoard in world/kowloon/north-block/road-junction-fittings.ts; these take its sizes and heights.
+// Origin: the pavement at the wall. The wall is at z WALL; the boards lie along x from -4 to 4 and hang beyond the
+// balconies, from z -1.3 outward. The lowest board foot is 3.25 m above the pavement.
+// The names are invented and are spelt only with characters the project's brush files hold:
+// Shing Cheong bonesetter (Dr Kam Wing-tai), Tung Shing dentist (upstairs), On Tai clinic (Dr Lam Kwok-wing).
+const WALL = .05
+const RED = '#a3221b', BLACK = '#171513'
+
+type Board = { x: number, foot: number, wide: number, high: number, name: string, paint: Draw, lamps?: boolean, rigid?: boolean }
+
+// Rust weeping from the bolts along the top edge, and bird lime.
+function soil(c: CanvasRenderingContext2D, w: number, h: number, seed: number) {
+  weatherBoard(c, w, h, seed)
+  runs(c, w, 0, Math.round(w / 14), seed + 7, h * 1.3, '70,60,46', .42)
+  const r = rng(seed)
+  // The board is two tin sheets nailed to its core: a seam down the middle, nail heads along the edges.
+  c.fillStyle = 'rgba(50,44,36,.4)'; c.fillRect(w / 2 - 1, 0, 2, h); c.fillStyle = 'rgba(255,255,250,.3)'; c.fillRect(w / 2 + 1, 0, 1, h)
+  for (let x = w * .04; x < w; x += w * .115) for (const y of [9, h - 9]) {
+    c.fillStyle = '#4a2c1a'; c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fill()
+    const long = h * (.15 + r() * .5), weep = c.createLinearGradient(0, y, 0, y + long)
+    weep.addColorStop(0, 'rgba(120,60,24,.55)'); weep.addColorStop(1, 'rgba(120,60,24,0)')
+    c.fillStyle = weep; c.fillRect(x - 1.5 - r() * 2, y, 3 + r() * 4, long)
+  }
+  for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(244,242,232,.8)'; c.beginPath(); c.ellipse(r() * w, r() * h * .5, 3 + r() * 4, 6 + r() * 12, 0, 0, 7); c.fill() }
+  blotches(c, w, h, 8, seed + 9, ['rgba(60,66,48,.16)'], .2)
+  speckle(c, w, h, w * h / 90, seed + 11, .12, 2)
+}
+
+const boards: Board[] = [
+  { x: -3.0, foot: 3.5, wide: 1.8, high: .62, name: 'bonesetter', lamps: true, paint: (c, w, h) => {
+    whiteBoard(c, w, h, 501)
+    letters(c, '\u{76db}\u{660c}\u{8dcc}\u{6253}\u{91ab}\u{9928}', 24, 8, w - 24, h * .7, RED)
+    letters(c, '\u{91d1}\u{6c38}\u{6cf0}\u{91ab}\u{751f}', w * .26, h * .7, w * .74, h - 10, BLACK)
+    soil(c, w, h, 503)
+  } },
+  { x: .2, foot: 3.25, wide: 1.5, high: .46, name: 'dentist', rigid: true, paint: (c, w, h) => {
+    whiteBoard(c, w, h, 511)
+    letters(c, '\u{6771}\u{6210}\u{7259}\u{79d1}', w * .2, 8, w - 20, h - 8, BLACK)
+    letters(c, '\u{6a13}\u{4e0a}', 16, 16, w * .17, h - 16, RED, true)
+    soil(c, w, h, 513)
+  } },
+  { x: 3.1, foot: 4.1, wide: 1.6, high: .58, name: 'clinic', paint: (c, w, h) => {
+    whiteBoard(c, w, h, 521)
+    letters(c, '\u{5b89}\u{6cf0}\u{8a3a}\u{6240}', 30, 8, w - 30, h * .68, RED)
+    letters(c, '\u{6797}\u{570b}\u{69ae}\u{91ab}\u{751f}', w * .24, h * .68, w * .76, h - 10, BLACK)
+    c.fillStyle = BLACK; c.fillRect(w * .1, h * .675, w * .8, 3)
+    soil(c, w, h, 523)
+  } },
+]
+
+let sheet: { material: T.Material, rect: ReturnType<typeof atlas>['rect'] } | undefined
+function signSheet() {
+  if (sheet) return sheet
+  const made = atlas(1024, { bonesetter: [0, 0, 1000, 344, boards[0].paint], dentist: [0, 348, 1000, 306, boards[1].paint], clinic: [0, 658, 1000, 362, boards[2].paint] }, true)
+  return sheet = { material: new T.MeshStandardMaterial({ map: made.map, roughness: .6, vertexColors: true }), rect: made.rect }
+}
+
+// One board on its outrigger. A beam of angle iron runs out from a wall plate; two struts brace it sideways and a
+// rod ties its tip up to the wall. The board hangs under the beam on straps (or is bolted in a frame when rigid).
+function hang(iron: Parts, plain: Parts, signs: Parts, rect: ReturnType<typeof atlas>['rect'], b: Board) {
+  const rust = '#5a4030', dark = '#3f3a33', z1 = -1.3, z0 = z1 - b.wide, zc = (z0 + z1) / 2, top = b.foot + b.high, beam = top + (b.rigid ? .03 : .11)
+  // The board: sheet on a timber core, an angle-iron rim, lettered on both faces.
+  plain.box(b.x, b.foot + b.high / 2, zc, .034, b.high, b.wide, '#d6d2c4')
+  for (const side of [-1, 1]) signs.face(b.x + side * .019, b.foot + b.high / 2, zc, b.wide - .02, b.high - .02, rect(b.name), side * -Math.PI / 2)
+  for (const y of [b.foot - .012, top + .012]) iron.box(b.x, y, zc, .048, .024, b.wide + .05, rust)
+  for (const z of [z0 - .012, z1 + .012]) iron.box(b.x, b.foot + b.high / 2, z, .048, b.high + .05, .024, rust)
+  // The beam, its wall plate, the side struts and the tie.
+  iron.box(b.x, beam + .025, (WALL + z0) / 2 - .03, .05, .05, WALL - z0 + .06, rust)
+  iron.box(b.x, beam + .025, WALL - .006, .2, .2, .012, dark)
+  for (const side of [-1, 1]) {
+    iron.rod([b.x + side * .75, beam + .025, WALL], [b.x + side * .02, beam + .025, z1 - b.wide * .35], .016, rust, 5)
+    iron.box(b.x + side * .75, beam + .025, WALL - .005, .1, .1, .01, dark)
+  }
+  iron.rod([b.x, beam + 1.25, WALL], [b.x, beam + .05, z0 + .1], .009, dark, 5)
+  iron.box(b.x, beam + 1.25, WALL - .005, .1, .1, .01, dark)
+  if (b.rigid) {
+    // Bolted hard under the beam, with a stay from the wall to the foot of the board.
+    iron.rod([b.x, b.foot - .5, WALL], [b.x, b.foot - .01, z1 - .1], .014, rust, 5)
+    iron.box(b.x, b.foot - .5, WALL - .005, .1, .1, .01, dark)
+  } else {
+    for (const z of [z1 - .15, zc, z0 + .15]) iron.box(b.x, (top + beam) / 2 + .012, z, .006, beam - top + .02, .03, dark)
+    // Wire guys from the inner foot of the board to the wall on either side stop it swinging in a typhoon.
+    for (const side of [-1, 1]) iron.rod([b.x, b.foot, z1], [b.x + side * .7, b.foot + .15, WALL], .003, '#2c2a26', 3)
+  }
+  // The lamp flex, taped along the beam from the wall.
+  if (b.lamps) iron.rod([b.x + .03, beam + .056, WALL], [b.x + .03, beam + .056, zc - b.wide * .26], .005, '#1c1a18', 4)
+  if (b.lamps) for (const z of [zc - b.wide * .26, zc + b.wide * .26]) for (const side of [-1, 1]) {
+    // A tin shade on a bent conduit arm over each face, for the evening trade.
+    const arm: P3[] = [[b.x, beam + .05, z], [b.x + side * .2, beam + .2, z], [b.x + side * .3, beam + .1, z]]
+    iron.rod(arm[0], arm[1], .007, dark, 5); iron.rod(arm[1], arm[2], .007, dark, 5)
+    iron.add(new T.ConeGeometry(.075, .07, 10).translate(arm[2][0], arm[2][1] - .03, z), '#8f8d86')
+    plain.add(new T.SphereGeometry(.025, 8, 6).translate(arm[2][0], arm[2][1] - .055, z), '#f1ead0')
+  }
+}
+
+// Preview: ?preview=fable&object=hung-boards&view=side
+export function build(): T.Object3D {
+  const g = new T.Group(), f = finishes(), sign = signSheet()
+  const iron = new Parts(f.iron, .5), plain = new Parts(f.plain, .6), signs = new Parts(sign.material)
+  boards.forEach((b, i) => {
+    // No outrigger stays true for long: each has drooped a little at the tip and swung a little off square.
+    const lean = new T.Matrix4().makeTranslation(b.x, b.foot + b.high, WALL)
+      .multiply(new T.Matrix4().makeRotationX([.022, .008, .03][i])).multiply(new T.Matrix4().makeRotationY([.02, -.03, .012][i]))
+      .multiply(new T.Matrix4().makeTranslation(-b.x, -b.foot - b.high, -WALL))
+    iron.place = plain.place = signs.place = lean
+    hang(iron, plain, signs, sign.rect, b)
+  })
+  g.add(iron.mesh('hung-boards-iron'), plain.mesh('hung-boards-core'), signs.mesh('hung-boards-faces'))
+  return g
 }

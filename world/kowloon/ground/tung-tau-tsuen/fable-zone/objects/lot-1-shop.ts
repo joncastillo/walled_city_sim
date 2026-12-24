@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { zone } from '../plan'
 import { Parts, footGrime, rng } from './lot-1-kit'
-import { atlas, blotches, BRUSH, runs, speckle, type Draw } from './lot-1-paint'
+import { atlas, blotches, letters, runs, speckle, weatherBoard, whiteBoard, type Draw } from './lot-1-paint'
 import { cooler, plant, type Set } from './lot-1-fittings'
 import { dentalGoods } from './lot-1-teeth'
 import { GROUND } from './lot-1-upper'
@@ -16,24 +16,6 @@ type C2 = CanvasRenderingContext2D
 // the project's two matching brush files hold, so no stroke falls back to another face.
 const NAME = '\u{6797}\u{5fb7}\u{660e}\u{7259}\u{79d1}', DENTAL = '\u{7259}\u{79d1}', DOCTOR = '\u{91ab}\u{751f}'
 const UPSTAIRS = ['\u{91ab}\u{751f}', '\u{6587}\u{570b}\u{83ef}', '\u{4e94}\u{6a13}']
-
-// A white painted board that has hung in the rain for years.
-function whiteBoard(c: C2, w: number, h: number, seed: number) {
-  c.fillStyle = '#e9e5d8'; c.fillRect(0, 0, w, h)
-  blotches(c, w, h, 14, seed, ['rgba(120,110,90,.12)', 'rgba(255,255,250,.2)'], .2)
-}
-function weatherBoard(c: C2, w: number, h: number, seed: number) {
-  runs(c, w, 0, Math.round(w / 9), seed + 1, h * 1.1, '84,74,58', .3)
-  runs(c, w, 0, Math.round(w / 40), seed + 2, h * .8, '128,66,28', .4)
-  speckle(c, w, h, w * h / 60, seed + 3, .14, 2)
-  c.strokeStyle = 'rgba(60,52,40,.5)'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, w - 3, h - 3)
-}
-// Characters set out across (right to left, as boards of the time read) or down a board.
-function letters(c: C2, text: string, x0: number, y0: number, x1: number, y1: number, ink: string, down = false, size = .82) {
-  const all = [...text], n = all.length, cell = down ? (y1 - y0) / n : (x1 - x0) / n, px = Math.min(cell, down ? x1 - x0 : y1 - y0) * size
-  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 ' + px + 'px ' + BRUSH
-  all.forEach((sign, i) => down ? c.fillText(sign, (x0 + x1) / 2, y0 + cell * (i + .5) + px * .04) : c.fillText(sign, x1 - cell * (i + .5), (y0 + y1) / 2 + px * .04))
-}
 
 const board: Draw = (c, w, h) => { whiteBoard(c, w, h, 301); letters(c, NAME, 30, 8, w - 30, h - 8, '#161412'); weatherBoard(c, w, h, 302) }
 const vertical: Draw = (c, w, h) => {

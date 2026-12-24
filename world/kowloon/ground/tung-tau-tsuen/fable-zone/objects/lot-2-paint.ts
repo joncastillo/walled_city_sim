@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { rng } from './lot-1-kit'
-import { atlas, blotches, BRUSH, runs, speckle, type Draw } from './lot-1-paint'
+import { atlas, blotches, letters, runs, speckle, type Draw } from './lot-1-paint'
 
 // The painted maps of the noodle and congee shop: its boards and bills, the striped canvas of its blind and the
 // brushed steel of its counter. The shop and every word on it are invented; the wording uses only characters the
@@ -13,12 +13,6 @@ const NAME = '\u{7965}\u{8a18}\u{7ca5}\u{9eb5}'
 // Fresh fish congee, pork congee, pork offal congee, fish noodles, rice noodles, pork noodles.
 const DISHES = ['\u{9bae}\u{9b5a}\u{7ca5}', '\u{8c6c}\u{8089}\u{7ca5}', '\u{8c6c}\u{96dc}\u{7ca5}', '\u{9b5a}\u{9eb5}', '\u{7c73}\u{7c89}', '\u{8c6c}\u{8089}\u{9eb5}']
 const PRICES = ['\u{4e5d}\u{5143}', '\u{4e94}\u{5143}', '\u{4e5d}\u{5143}', '\u{4e94}\u{5143}', '\u{4e94}\u{5143}', '\u{4e5d}\u{5143}']
-
-function letters(c: C2, text: string, x0: number, y0: number, x1: number, y1: number, ink: string, down = false, size = .82) {
-  const all = [...text], n = all.length, cell = down ? (y1 - y0) / n : (x1 - x0) / n, px = Math.min(cell, down ? x1 - x0 : y1 - y0) * size
-  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 ' + px + 'px ' + BRUSH
-  all.forEach((sign, i) => down ? c.fillText(sign, (x0 + x1) / 2, y0 + cell * (i + .5) + px * .04) : c.fillText(sign, x1 - cell * (i + .5), (y0 + y1) / 2 + px * .04))
-}
 
 // The name board: red brush characters on cream, read from the right, greasy from the cooking below.
 const board: Draw = (c, w, h) => {

@@ -24,10 +24,13 @@ export function col(hex: string) {
 
 export class Parts {
   private list: T.BufferGeometry[] = []
+  // When set, every shape added is moved by this first: a way to tilt or turn a whole fitting.
+  place: T.Matrix4 | null = null
   constructor(readonly material: T.Material, private tile = 1) {}
 
   // Any shape, already moved to its place.
   add(geo: T.BufferGeometry, tint: Tint = '#ffffff', uv: UV = {}) {
+    if (this.place) geo.applyMatrix4(this.place)
     const at = geo.getAttribute('position'), count = at.count
     if (!geo.index) geo.setIndex([...Array(count).keys()])
     if (!geo.getAttribute('normal')) geo.computeVertexNormals()

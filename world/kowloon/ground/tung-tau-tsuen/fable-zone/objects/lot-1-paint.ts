@@ -150,6 +150,25 @@ function plainDraw(c: C2) {
   for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(50,42,30,' + (.04 + r() * .07) + ')'; c.fillRect(r() * s, r() * s, 2 + r() * 30, 1) }
 }
 
+// A white painted board that has hung in the rain for years.
+export function whiteBoard(c: C2, w: number, h: number, seed: number) {
+  c.fillStyle = '#e9e5d8'; c.fillRect(0, 0, w, h)
+  blotches(c, w, h, 14, seed, ['rgba(120,110,90,.12)', 'rgba(255,255,250,.2)'], .2)
+}
+export function weatherBoard(c: C2, w: number, h: number, seed: number) {
+  runs(c, w, 0, Math.round(w / 9), seed + 1, h * 1.1, '84,74,58', .3)
+  runs(c, w, 0, Math.round(w / 40), seed + 2, h * .8, '128,66,28', .4)
+  speckle(c, w, h, w * h / 60, seed + 3, .14, 2)
+  c.strokeStyle = 'rgba(60,52,40,.5)'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, w - 3, h - 3)
+}
+// Characters set out across (right to left, as boards of the time read) or down a board.
+export function letters(c: C2, text: string, x0: number, y0: number, x1: number, y1: number, ink: string, down = false, size = .82) {
+  const all = [...text], n = all.length, cell = down ? (y1 - y0) / n : (x1 - x0) / n, px = Math.min(cell, down ? x1 - x0 : y1 - y0) * size
+  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 ' + px + 'px ' + BRUSH
+  all.forEach((sign, i) => down ? c.fillText(sign, (x0 + x1) / 2, y0 + cell * (i + .5) + px * .04) : c.fillText(sign, x1 - cell * (i + .5), (y0 + y1) / 2 + px * .04))
+}
+
+
 export type Finishes = ReturnType<typeof make>
 let made: Finishes | undefined
 // The shared materials: one of each for every lot this worker builds.
