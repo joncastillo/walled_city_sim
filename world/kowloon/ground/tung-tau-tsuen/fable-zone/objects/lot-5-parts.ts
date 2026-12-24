@@ -208,8 +208,9 @@ export function washPole(b: Bins, s: Surfaces, at: V3, length: number, way: 'out
         p.setZ(k, folds + apart + lean * down * high)
       }
     }
-    b.card(s.wash, rect, [px, py, pz], wide, high, tint, [0, yaw, 0], hang(1))
-    b.card(s.wash, rect, [px, py, pz], wide, high, shade(tint, .86), [0, yaw, 0], hang(-1))
+    // Folds run down the cloth, so it needs its eight columns but only four rows.
+    b.card(s.wash, rect, [px, py, pz], wide, high, tint, [0, yaw, 0], hang(1), 4)
+    b.card(s.wash, rect, [px, py, pz], wide, high, shade(tint, .86), [0, yaw, 0], hang(-1), 4)
   }
 }
 
@@ -261,11 +262,12 @@ export function tinSheet(b: Bins, s: Surfaces, at: V3, wide: number, deep: numbe
   // (Laid face by face, as a box is, it broke into chevrons: the rolls face up and sideways by turns.)
   const fold = (t: number) => Math.abs(((t % 2) + 2) % 2 - 1), span = 250 / b.density
   for (const face of [1, -1]) {
-    const geo = new T.PlaneGeometry(wide, deep, Math.max(4, Math.round(wide / .019)), 1)
+    // One column to each half roll, crest and trough by turns: the same zigzag as four columns a roll would give.
+    const cols = Math.max(4, Math.round(wide / .038)), geo = new T.PlaneGeometry(wide, deep, cols, 1)
     geo.rotateX(-face * Math.PI / 2)
     const p = geo.attributes.position, uv = geo.attributes.uv, rect = face > 0 ? HARD.galv : HARD.rust
     for (let i = 0; i < p.count; i++) {
-      p.setY(i, Math.sin(p.getX(i) / .076 * Math.PI * 2) * .009 - (face < 0 ? .0015 : 0))
+      p.setY(i, (Math.round((p.getX(i) / wide + .5) * cols) % 2 ? .009 : -.009) - (face < 0 ? .0015 : 0))
       uv.setXY(i, ...rectUV(rect, fold((p.getX(i) + wide / 2) / span), fold((p.getZ(i) + deep / 2) / span)))
     }
     geo.computeVertexNormals()
