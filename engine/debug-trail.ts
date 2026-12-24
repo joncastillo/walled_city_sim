@@ -97,16 +97,15 @@ export function countWhileBuilding(group: T.Object3D | null) {
 }
 
 let frames = 0, countedFrom = 0
-function countFrames() {
+// Call for every frame the game draws, so the notes can say how many it draws a second.
+export function frameDrawn() {
   frames++
-  requestAnimationFrame(countFrames)
 }
 
 // Notes the state of play. Call every few seconds: only the newest is kept, with the frames per second since the one before.
 export function playStep(state: string) {
   if (!visit) return
   const now = performance.now()
-  if (!countedFrom) countFrames()
   const rate = countedFrom ? Math.round(frames / ((now - countedFrom) / 1000)) + ' frames a second, ' : ''
   frames = 0
   countedFrom = now
