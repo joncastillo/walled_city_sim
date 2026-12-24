@@ -2,7 +2,7 @@
 // See docs-project/contributors.md.
 import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
-import { FACES, portrait, square, stored } from './portrait.js'
+import { FACES, portrait, square, stored, tint, tinted } from './portrait.js'
 import { dashboard } from './dashboard.js'
 
 // Messages show at the top of the page, and inside the settings card while it is open.
@@ -59,22 +59,36 @@ function card(item) {
   return box
 }
 
+// Rows read with "Load next 50", and whether still older ones follow.
+let older = [], olderMore = null
+
 function draw(data) {
-  const out = make('button', 'ghost', 'Sign out'), page = make('a', 'link', 'Public page')
-  page.href = './contribute.html#' + encodeURIComponent(data.name)
+  const out = make('button', 'ghost', 'Sign out')
   out.onclick = () => signOut().then(load, error => say(error.message))
   $('who').replaceChildren(portrait(data.pic, 56), make('span', 'font-serif text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 28)),
-    make('span', 'text-sm text-muted', 'Signed in as ' + data.name), page, out)
+    make('span', 'text-sm text-muted', 'Signed in as ' + data.name), out)
 
   // Settings: the nickname, a cartoon to choose, or the person's own picture.
   if (document.activeElement !== $('nick')) $('nick').value = data.nick
   $('faces').replaceChildren(...FACES.map((seed, index) => {
     const chosen = data.pic === 'face:' + seed, button = make('button', 'rounded-full border-2 p-0.5 ' + (chosen ? 'border-amber' : 'border-transparent hover:border-line'))
-    Object.assign(button, { type: 'button', ariaLabel: 'Picture ' + (index + 1), ariaPressed: String(chosen) })
+    Object.assign(button, { type: 'button', ariaLabel: /^f\d+$/.test(seed) ? 'Picture ' + (index + 1) : 'The ' + seed, ariaPressed: String(chosen) })
     button.append(portrait('face:' + seed, 44))
     button.onclick = () => post('profile', { face: seed }).then(() => { say('Picture saved.'); load() }, error => say(error.message))
     return button
   }))
+  // The colour of the person's speech bubbles, with a sample of how they will look.
+  $('colours').replaceChildren(...data.colours.map((colour, index) => {
+    const chosen = data.colour === colour, button = make('button', 'h-8 w-8 rounded-full')
+    Object.assign(button, { type: 'button', ariaLabel: 'Colour ' + (index + 1), ariaPressed: String(chosen) })
+    Object.assign(button.style, { background: colour, outline: chosen ? '2px solid #f2f2f2' : '', outlineOffset: '2px' })
+    button.onclick = () => post('profile', { colour }).then(() => { say('Colour saved.'); load() }, error => say(error.message))
+    return button
+  }))
+  const sample = make('div', 'min-w-0 rounded-2xl rounded-tl-sm bg-panel px-3 py-2'), name = make('span', 'text-sm font-semibold', data.shown)
+  tinted(sample, name, tint(data))
+  sample.append(name, make('p', 'mt-1 text-ivory', 'I just finished the tea stall!'))
+  $('colour-sample').replaceChildren(portrait(data.pic, 34), sample)
   $('own-state').replaceChildren(...(data.avatar_new ? [portrait(data.avatar_new, 44), 'Sent. Others see it once the owner has checked it.']
     : stored(data.pic) ? [portrait(data.pic, 44), 'Your own picture is in use. Pick a cartoon to change back.'] : []))
 
@@ -92,13 +106,23 @@ function draw(data) {
 
   // A line the person opened stays open when the page reads its data again.
   const opened = new Set([...$('work').children].filter(box => box.open).map(box => box.id))
-  $('work').replaceChildren(...data.work.map(item => Object.assign(card(item), { open: opened.has('sent-' + item.id) })))
-  if (!data.work.length) $('work').append(make('p', '', 'Nothing sent yet.'))
+  // The newest fifty are read again each time. Older rows the person loaded stay below them.
+  const rows = [...new Map([...data.work, ...older].map(item => [item.id, item])).values()]
+  $('work').replaceChildren(...rows.map(item => Object.assign(card(item), { open: opened.has('sent-' + item.id) })))
+  if (!rows.length) $('work').append(make('p', '', 'Nothing sent yet.'))
+  Object.assign($('work-more'), { hidden: !(olderMore ?? data.more), onclick: async () => {
+    try {
+      const next = await call('mine/work?from=' + rows.length)
+      older = [...older, ...next.work]
+      olderMore = next.more
+      draw(data)
+    } catch (error) { say(error.message) }
+  } })
 
   const has = data.hardware
   $('computer').textContent = has.os ? has.os + ', ' + has.cores + ' cores, ' + has.ram + ' GB memory, ' + (has.gpu ? has.gpu + ' with ' + has.vram + ' GB' : 'no NVIDIA graphics card') +
-    ', ' + has.disk + ' GB free disk. Programs: ' + (has.programs.join(', ') || 'none') + '. Tasks that need more than this are not handed to you.'
-    : 'The helper notes what your computer has when it takes its first task. Tasks that need more are not handed to you.'
+    ', ' + has.disk + ' GB free disk. Programs: ' + (has.programs.join(', ') || 'none') + '. Tasks that need more are not handed to you.'
+    : 'Shown once the helper has taken its first task.'
 }
 
 let started = false
@@ -140,11 +164,23 @@ $('own-picture').onchange = async event => {
   } catch (error) { say(error.message || 'That file could not be read as a picture.') }
   event.target.value = ''
 }
+// The steps differ by computer. Windows has a starter to double-click. A Mac or Linux takes one line in Terminal
+// that fetches the newest helper into the folder kowloon-helper and starts it.
+let windows = /win/i.test(navigator.platform || navigator.userAgent), key = ''
+function steps() {
+  for (const part of document.querySelectorAll('[data-os]')) part.hidden = (part.dataset.os === 'win') !== windows
+  $('other-os').textContent = windows ? 'Steps for a Mac or Linux' : 'Steps for Windows'
+  // The whole line, ready to paste, so nobody has to put the pieces together.
+  const start = windows ? 'python contribute.py' : 'mkdir -p ~/kowloon-helper && cd ~/kowloon-helper && curl -fsSL ' + location.origin + '/contribute.py -o contribute.py && python3 contribute.py'
+  if (key) $('shown-key').value = start + ' start --key ' + key
+}
+$('other-os').onclick = () => { windows = !windows; steps() }
+steps()
 $('make-key').onclick = async () => {
   try {
     const made = await post('key', {})
-    // The whole line, ready to paste, so nobody has to put the pieces together.
-    $('shown-key').value = 'python contribute.py start --key ' + made.key
+    key = made.key
+    steps()
     $('shown-key').hidden = $('copy-key').hidden = false
     say('Copy the line now and paste it where you run the helper. It is not shown again.')
   } catch (error) { say(error.message) }

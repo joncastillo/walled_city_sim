@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101010" />
+    <meta name="robots" content="noindex" />
+    <title>Rented machines | Kowloon Walled City</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="bg-ink text-ivory antialiased">
+    <header class="border-b border-line">
+      <div class="mx-auto flex max-w-[1100px] items-center gap-3 px-4 py-4 sm:px-8">
+        <a href="./" class="font-serif text-lg sm:text-2xl">Kowloon Walled City</a>
+        <a href="./contribute.html" class="link ml-auto">Ways to help</a>
+        <a href="/play" class="action">Play &gt;</a>
+      </div>
+    </header>
+    <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
+      <h1>Rented machines</h1>
+      <p>The computers rented by the hour to build the game, and what the AI agent on each one is doing now. This page refreshes itself.</p>
+      <p id="status" role="status" class="text-amber"></p>
+      <div id="machines" class="mt-6 grid gap-4 lg:grid-cols-2"></div>
+    </main>
+    <script type="module" src="./gpus.js"></script>
+  </body>
+</html>

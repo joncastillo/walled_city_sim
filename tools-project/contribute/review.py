@@ -10,6 +10,8 @@ contributor reads it on their contributions page.
 
 Three checks, in this order. The first two are plain rules. An AI is asked only when both pass.
 1. The patch changes only files this reviewer may accept by itself (SAFE below). Anything else waits for the owner.
+   Scene code for an object of the work board is refused when it touches a closed place. Otherwise it waits with a
+   note of what the rules found, because the project builds, pictures and scores it first.
 2. The change has the right shape. For Mei's lines: one entry changed, the one the task names. Lines were only
    added, and each new line has every key.
 3. An AI reads the new words against the task and says yes or no, with its reasons. Another contributor's helper
@@ -28,6 +30,11 @@ from owner import call
 
 # Files a contributor's patch may change and still be accepted without the owner: Mei's lines, which are words only.
 SAFE = re.compile(r'^game/documentary/lines/[a-z-]+\.json$')
+# Scene code a helper may change for an object of the work board, the places closed to everyone outside, and what
+# scene code rarely needs: a reach for the network, the browser's storage or a page script.
+SCENE = re.compile(r'^(world|components|materials)/[\w./-]+\.ts$')
+CLOSED = re.compile(r'^world/kowloon/(buildings/kwong-wing|ground/tung-tau-tsuen/fable-zone)/')
+REACH = re.compile(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|localStorage|sessionStorage|indexedDB|cookie|postMessage|innerHTML|navigator|location)\b|\bFunction\s*\(|\bimport\s*\(|https?://')
 # The keys every new line must have, and the other languages a line may carry.
 KEYS, MORE = ['expression', 'en', 'yue', 'tl', 'source'], ['de', 'fr', 'es', 'hi']
 
@@ -149,6 +156,11 @@ def ask(model, brief, entry, added):
     return {'accept': verdict['accept'], 'reading': reading, 'by': 'the project reviewer (Claude %s)' % model.capitalize()}, ''
 
 
+def reader(wrote, args):
+    """The model that reads the work: never the one that wrote it."""
+    return args.other_model if args.model.lower() in (wrote or '').lower() else args.model
+
+
 def reading(row, args, entry, added):
     """Who read the new words, and what they said. A contributor's review task comes first. Returns a verdict, or nothing and why."""
     if row.get('crowd_verdict') in ('accept', 'refuse'):
@@ -157,13 +169,27 @@ def reading(row, args, entry, added):
     asked = datetime.fromisoformat(row['at'].replace('Z', '+00:00'))
     if row.get('crowd_task') and datetime.now(timezone.utc) - asked < timedelta(minutes=args.own_after):
         return None, 'A review task is open for other contributors. Without an answer, the project reviewer reads it %s minutes after it was sent.' % args.own_after
-    return ask(args.model, row.get('brief'), entry, added)
+    return ask(reader(row.get('model'), args), row.get('brief'), entry, added)
+
+
+def scene(patch, files):
+    """The plain rules for work on scene code. A closed place is refused. Anything else waits, with what the owner should know."""
+    closed = [name for name in files if CLOSED.match(name)]
+    if closed:
+        return 'refuse', 'Rules checked: the patch changes %s, a place that is closed to contributed work.' % ', '.join(closed[:4]), None, None
+    added = [line[1:] for line in patch.splitlines() if line.startswith('+') and not line.startswith('+++')]
+    reach = sorted({found.group(0).strip() for line in added for found in REACH.finditer(line)})
+    note = 'Rules checked: the patch changes only scene code (%s) and no closed place.' % ', '.join(files[:6])
+    note += ' It uses %s, which the owner should read first.' % ', '.join(reach[:8]) if reach else ' It reaches for no network, storage or page script.'
+    return 'hold', note + ' Scene code is built, pictured and scored by the project before it goes into the game, so it waits for that.', None, None
 
 
 def judge(row, args):
     """Decide one piece of work. Returns accept, refuse, hold (for the owner) or wait, the evidence, who read it, and the commit when one was pushed."""
     patch = call('GET', 'file/' + row['patch'], raw=True)
     files = touched(patch.decode(errors='replace'))
+    if files and all(SCENE.match(name) for name in files):
+        return scene(patch.decode(errors='replace'), files)
     if not files or not all(SAFE.match(name) for name in files):
         return 'hold', 'This work changes files that only the project owner approves: %s. It waits for the owner.' % (', '.join(files[:6]) or 'names the reviewer could not read'), None, None
     if len(files) != 1:
@@ -217,6 +243,7 @@ if __name__ == '__main__':
     parser.add_argument('--watch', type=int, metavar='MINUTES', help='keep going, and look again this often')
     parser.add_argument('--dry-run', action='store_true', help='say what it would decide, and change nothing')
     parser.add_argument('--model', default='sonnet', help='the Claude model that reads work no contributor has read')
+    parser.add_argument('--other-model', default='opus', help='the model that reads work the first model wrote: nothing is read by the model that wrote it')
     parser.add_argument('--own-after', type=int, default=30, metavar='MINUTES', help='how long to wait for a contributor to review before this script reads the work itself')
     args = parser.parse_args()
     if hasattr(sys.stdout, 'reconfigure'):

@@ -1,4 +1,4 @@
-import { T } from './kit'
+import { T, crinkled } from './kit'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { bag as film } from '../../../../components/props/rubbish'
 
@@ -10,8 +10,8 @@ function cloudy(source: T.MeshStandardMaterial) {
   let made = matte.get(source)
   if (!made) {
     matte.set(source, made = source.clone())
-    made.color.multiplyScalar(.62)
-    Object.assign(made, { map: null, transparent: true, opacity: .68, roughness: .34, metalness: 0, flatShading: false, envMapIntensity: .15, normalMap: null, roughnessMap: null, metalnessMap: null, envMap: null })
+    made.color.multiplyScalar(.7)
+    Object.assign(made, { map: crinkled(), transparent: true, opacity: .68, roughness: .34, metalness: 0, flatShading: false, envMapIntensity: .15, normalMap: null, roughnessMap: null, metalnessMap: null, envMap: null })
   }
   return made
 }
@@ -32,5 +32,12 @@ export function bag(g: T.Object3D, x: number, y: number, z: number, radius: numb
   made.geometry = mergeVertices(soft, 1e-4)
   made.geometry.computeVertexNormals()
   soft.dispose()
+  // Wrap the creases round the bag.
+  const at = made.geometry.attributes.position, uv = new Float32Array(at.count * 2)
+  for (let i = 0; i < at.count; i++) {
+    uv[i * 2] = Math.atan2(at.getZ(i) - (bounds.min.z + bounds.max.z) / 2, at.getX(i) - (bounds.min.x + bounds.max.x) / 2) / Math.PI
+    uv[i * 2 + 1] = (at.getY(i) - bounds.min.y) / size.y
+  }
+  made.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
   return made
 }

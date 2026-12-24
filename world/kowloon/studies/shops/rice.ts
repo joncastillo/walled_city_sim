@@ -18,6 +18,7 @@ import { grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
+import { shopFinish } from '../../../../materials/shop-finish'
 import { reclaimed } from '../../../../materials/reclaimed'
 
 // The soft bloom round a bare lamp.
@@ -167,9 +168,10 @@ export function riceStore(): Shop {
   }
   said('lane-rice-passage')
   overhead(g)
-  glare(g, .66, 2.02, -.86, .6, .85)
-  glare(g, 1.05, 2.4, -.46, 1.2, .55)
-  glare(g, .34, 2.14, -1.4, .5, .4)
+  // Small and faint: the hanging goods have to read through them from the lane.
+  glare(g, .66, 2.02, -.86, .24, .5)
+  glare(g, 1.05, 2.4, -.46, .42, .35)
+  glare(g, .34, 2.14, -1.4, .2, .25)
   glare(g, -.72, 1.95, back - 1.32, .55, .75)
   floorContact(g)
   return { group: g, footprint: { width: 3.3, depth: 3.97 }, solids: [[-1.65, -1.18, -1.8, 0], [-.1, 1.65, -2.2, -.08]] }

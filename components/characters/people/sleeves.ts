@@ -2,7 +2,7 @@ import * as T from 'three'
 import type { Bones, Joint } from './skeleton'
 
 // Shirt sleeves rolled to just below the elbow: the forearm is slimmed and painted as skin in the unposed mesh.
-export function rolledSleeves(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, joints: Joint[], rest: Map<Joint, T.Vector3>) {
+export function rolledSleeves(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, joints: Joint[], rest: Map<Joint, T.Vector3>, tone?: T.Color | null) {
   const geometry = source.clone()
   const points = geometry.getAttribute('position'), index = geometry.getAttribute('skinIndex'), weight = geometry.getAttribute('skinWeight')
   const bare = new Float32Array(points.count).fill(-1)
@@ -26,13 +26,16 @@ export function rolledSleeves(source: T.BufferGeometry, material: T.MeshPhysical
     }
   }
   geometry.setAttribute('bare', new T.BufferAttribute(bare, 1))
-  material.customProgramCacheKey = () => 'rolled-sleeves'
+  // By default one tan for every figure. A figure's own hand tone, where asked for, is mottled and shaded a little.
+  const flesh = tone ? `vec3(${tone.r.toFixed(4)},${tone.g.toFixed(4)},${tone.b.toFixed(4)}) * (.94 + .12 * fract(sin(dot(floor(vMapUv * 700.), vec2(12.99, 78.23))) * 43758.55)) * (.93 + .07 * smoothstep(.12, .5, vBare))`
+    : 'vec3(.37,.22,.155) * (.9 + .12 * diffuseColor.g)'
+  material.customProgramCacheKey = () => 'rolled-sleeves' + (tone?.getHexString() ?? '')
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'attribute float bare; varying float vBare;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBare = bare;')
     shader.fragmentShader = 'varying float vBare;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      if (vBare > .12) diffuseColor.rgb = vec3(.37,.22,.155) * (.9 + .12 * diffuseColor.g);`)
+      if (vBare > .12) diffuseColor.rgb = ${flesh};`)
       // The same soft fill the face and hands get.
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vBare > .12) totalEmissiveRadiance += diffuseColor.rgb * .08;')
   }

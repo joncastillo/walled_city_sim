@@ -27,6 +27,73 @@ function choice(title, words, chosen, act) {
 
 const change = (path, body) => post(path, body).then(refresh, error => say(error.message))
 
+// A row of small buttons where one is chosen. A choice that cannot work yet is dimmed and cannot be pressed.
+function pills(label, options, chosen, act) {
+  const row = make('div', 'flex flex-wrap items-center gap-2')
+  row.append(make('span', 'w-full text-sm text-muted sm:w-44', label))
+  for (const [value, words, off] of options) {
+    const pill = make('button', 'min-h-9 rounded-full border px-3 text-sm ' + (value === chosen ? 'border-amber bg-amber font-semibold text-ink' : 'border-line hover:bg-panel') + (off ? ' cursor-not-allowed opacity-40' : ''), words)
+    Object.assign(pill, { type: 'button', disabled: Boolean(off), ariaPressed: String(value === chosen), onclick: () => act(value) })
+    row.append(pill)
+  }
+  return row
+}
+
+// The helper's part of the settings card: which AI works, with which Claude model, the weekly limit, and how much
+// of the person's own allowance stays untouched. The helper reads these before each task, so a change needs no restart.
+const AI_NAMES = { claude: 'Claude Code', codex: 'Codex' }
+function helperSettings(helper) {
+  // Drawn again only after a change, so a number being typed is not wiped by the next reading.
+  const state = JSON.stringify([helper.tools, helper.model, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready])
+  if ($('helper-settings').dataset.state === state) return
+  $('helper-settings').dataset.state = state
+  const set = body => change('helper', body), missing = tool => Boolean(helper.ready) && !helper.ready.includes(tool)
+  const limit = helper.weekly_cap ? 'tokens' : helper.weekly_usd ? 'usd' : 'none'
+  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'Tokens'], ['usd', 'US dollars']], limit, kind =>
+    set({ weekly_cap: kind === 'tokens' ? helper.weekly_cap || 1000000 : 0, weekly_usd: kind === 'usd' ? helper.weekly_usd || 5 : 0 }))
+  if (limit !== 'none') {
+    const amount = Object.assign(make('input', 'min-h-9 w-32 rounded border border-line bg-ink px-2 text-sm'), { type: 'number', min: 1, value: limit === 'tokens' ? helper.weekly_cap : helper.weekly_usd, ariaLabel: limit === 'tokens' ? 'Tokens each week' : 'US dollars each week' })
+    const save = Object.assign(make('button', 'ghost min-h-9', 'Save'), { type: 'button', onclick: () => set(limit === 'tokens' ? { weekly_cap: amount.value, weekly_usd: 0 } : { weekly_cap: 0, weekly_usd: amount.value }) })
+    limits.append(amount, save, make('span', 'text-sm text-muted', 'a week'))
+  }
+  $('helper-settings').replaceChildren(
+    pills('Which AI works', [['claude', 'Claude Code', missing('claude')], ['codex', 'Codex', missing('codex')], ['both', 'Both, in turns', missing('claude') || missing('codex')]], helper.tools, tools => set({ tools })),
+    pills('Claude model', helper.models.map(model => [model, model[0].toUpperCase() + model.slice(1), missing('claude')]), helper.model, model => set({ model })),
+    limits,
+    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Nothing']), helper.reserve, reserve => set({ reserve })),
+    make('p', 'mt-0 max-w-none text-sm', 'The helper rests when your AI has less than that share of its own allowance left. Changes apply from the next task.'))
+}
+
+// A dial with a needle: how much of the person's own AI allowance is left. Red is nearly empty, green is plenty.
+// Without a reading the dial is dimmed and the needle rests at empty.
+const WINDOWS = { five_hour: 'in this 5-hour window', seven_day: 'this week' }
+function dial(name, reading) {
+  // The window with the least left decides. One that has started again since the reading counts as full.
+  const live = (reading?.windows || []).map(one => ({ ...one, left: one.resets && Date.parse(one.resets) < Date.now() ? 100 : 100 - one.used })).sort((a, b) => a.left - b.left)[0]
+  const left = live ? live.left : null, spot = share => [60 - 46 * Math.cos(Math.PI * share), 62 - 46 * Math.sin(Math.PI * share)].map(n => n.toFixed(1)).join(' ')
+  const arc = (from, to, colour) => '<path d="M' + spot(from) + ' A46 46 0 0 1 ' + spot(to) + '" fill="none" stroke="' + colour + '" stroke-width="9" />'
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(share => '<line x1="60" y1="24" x2="60" y2="29" stroke="#101010" stroke-width="1.5" transform="rotate(' + (share * 180 - 90) + ' 60 62)" />').join('')
+  const box = make('div', 'w-40 text-center' + (left === null ? ' opacity-40' : ''))
+  box.innerHTML = '<svg viewBox="0 0 120 72" width="150" class="mx-auto" aria-hidden="true">' + arc(0, 0.2, '#d9534f') + arc(0.2, 0.5, '#e8b04a') + arc(0.5, 1, '#6fd08c') + ticks
+    + '<g class="needle" style="transform-origin:60px 62px;transform:rotate(-90deg);transition:transform 1.2s cubic-bezier(.3,1.4,.5,1)"><path d="M58.6 62 L60 20 L61.4 62 Z" fill="#f4f1ea" /></g>'
+    + '<circle cx="60" cy="62" r="5" fill="#f4f1ea" /><circle cx="60" cy="62" r="2" fill="#101010" /></svg>'
+  // The needle swings from empty to its place, like a meter that is switched on.
+  requestAnimationFrame(() => requestAnimationFrame(() => { box.querySelector('.needle').style.transform = 'rotate(' + ((left ?? 0) * 1.8 - 90) + 'deg)' }))
+  box.append(make('div', 'font-serif text-2xl tabular-nums', left === null ? '--' : left + '% left'), make('div', 'eyebrow', AI_NAMES[name]))
+  if (live) box.append(make('div', 'text-sm text-muted', (WINDOWS[live.name] || live.name) + (live.resets && live.left < 100 ? ', new on ' + new Date(live.resets).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : '')))
+  box.title = left === null ? 'Shows after the first task ' + AI_NAMES[name] + ' does.' : AI_NAMES[name] + ' said this after its last task.'
+  return box
+}
+
+// One dial for each AI the person lets work.
+function dials(helper) {
+  const state = JSON.stringify([helper.tools, helper.ready, helper.limits])
+  if ($('helper-dials').dataset.state === state) return
+  $('helper-dials').dataset.state = state
+  const ready = helper.ready || Object.keys(helper.limits)
+  $('helper-dials').replaceChildren(...Object.keys(AI_NAMES).filter(name => ready.includes(name) && [name, 'both'].includes(helper.tools)).map(name => dial(name, helper.limits[name])))
+}
+
 // When this run of the helper began. The clock on the card counts from it, once a second.
 let began = null
 function clock() {
@@ -39,15 +106,16 @@ function helperCard(helper) {
   const light = paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
   $('helper-light').className = 'h-4 w-4 shrink-0 rounded-full ' + light
   $('helper-state').textContent = doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
-    : !online ? 'Not running on any computer right now. Start it with the steps below.'
-    : paused ? 'Paused. Press Resume and it carries on.'
-    : mode === 'manual' ? 'Running. Pick a task below and it starts within a minute.' : 'Running, and waiting for a task.'
+    : !online ? 'Not running. Start it with the steps below.'
+    : paused ? 'Paused.'
+    : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
   Object.assign($('helper-pause'), { textContent: paused ? 'Resume' : 'Pause', onclick: () => change('helper', { paused: !paused }) })
   $('helper-mode').replaceChildren(
-    choice('Take tasks by itself', 'It works through the list, rendering first, until you press Pause.', mode === 'auto', () => change('helper', { mode: 'auto' })),
-    choice('I pick the tasks', 'It does only the tasks you pick below, then waits for your next pick.', mode === 'manual', () => change('helper', { mode: 'manual' })))
+    choice('Take tasks by itself', 'Works through the list, rendering first.', mode === 'auto', () => change('helper', { mode: 'auto' })),
+    choice('I pick the tasks', 'Does only the tasks you pick below.', mode === 'manual', () => change('helper', { mode: 'manual' })))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
+  helperSettings(helper)
   $('helper-live').hidden = !online
   $('keep').hidden = online && !$('keep').dataset.wanted
   if (!online && !$('keep').dataset.touched) $('keep').open = true
@@ -57,10 +125,11 @@ function helperCard(helper) {
     $('helper-art').dataset.state = helperState(helper)
     $('helper-art').replaceChildren(helperArt(helper, 76))
   }
-  began = helper.since ? Date.parse(helper.since) : null
+  began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
   clock()
   $('helper-tokens').textContent = count(helper.tokens)
-  $('helper-tasks').textContent = (helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent') + '. Tokens are counted when a task is sent.'
+  $('helper-tasks').textContent = helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent'
+  dials(helper)
 }
 
 function taskCard(task, mode) {
@@ -101,14 +170,14 @@ async function refresh() {
     return group
   }))
   $('queue').hidden = !view.open.length
-  $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now. New ones are added as the project moves on.'
-    : view.helper.mode === 'manual' ? 'Open a group and pick the tasks you want your helper to do.' : 'Your helper takes rendering tasks first, then the other groups in this order, oldest first. Open a group to pick one to be done next.'
+  $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now.'
+    : view.helper.mode === 'manual' ? 'Open a group and pick tasks.' : 'Rendering comes first, then the other groups in this order. Open a group to pick what comes next.'
   $('busy').replaceChildren(...view.working.map(row => {
     const line = make('li', 'flex items-start gap-2' + (row.yours ? ' text-ivory' : ' text-muted'))
     line.append(portrait(row.pic, 28), make('span', '', row.shown + (row.yours ? ' (you)' : '') + ' is working on ' + row.title + (row.step ? ' (' + row.step + ')' : '') + ', since ' + time(row.since)))
     return line
   }))
-  if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody is working on a task from this list right now.'))
+  if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody right now.'))
 }
 
 // ---- The work board. It has two halves. "Your contributions" is what this person sent, drawn by contributions.js.
@@ -116,8 +185,8 @@ async function refresh() {
 // review records, with pictures of game renders only.
 const HALVES = [['mine', 'Your contributions'], ['all', 'All contributors']]
 const GROUPS = [['Processing', 'Being made'], ['Pending', 'Waiting'], ['Done', 'Done']]
-const STEP = 30
-let items = [], marked = new Set(), marks = {}, showing = 'Processing', shown = STEP, half = 'mine', published = false
+// items is what has been read of the group that shows, counts is how many objects each group holds, more says whether older ones follow.
+let items = [], counts = {}, more = false, marked = new Set(), marks = {}, showing = 'Processing', half = 'mine', published = false
 
 // The two buttons that switch halves. "All contributors" stays greyed out until the project has published its board.
 function drawHalves() {
@@ -154,7 +223,8 @@ function itemRow(item) {
   const box = make('details'), head = make('summary', 'cursor-pointer px-4 py-2 hover:bg-panel', item.title)
   const kept = item.shots.find(shot => shot.pick === 'accepted' || shot.pick === 'best')
   head.append(make('span', 'ml-3 text-sm text-muted', item.group || ''), make('span', 'ml-3 text-sm tabular-nums text-amber', kept ? grade(kept.score) : ''),
-    make('span', 'ml-3 text-sm text-muted', item.shots.length === 1 ? '1 picture' : item.shots.length + ' pictures'))
+    make('span', 'ml-3 text-sm text-muted', item.shots.length === 1 ? '1 picture' : item.shots.length + ' pictures'),
+    make('span', 'ml-3 text-sm text-muted', item.at ? (item.status === 'Done' ? 'done ' : '') + time(item.at) : ''))
   // The pictures are made when the row is first opened, so a closed row loads none.
   box.ontoggle = () => {
     if (!box.open || box.childElementCount > 1) return
@@ -166,31 +236,35 @@ function itemRow(item) {
   return box
 }
 
-function drawBoard() {
-  const rows = items.filter(item => item.status === showing)
+// Draw the group that shows. Rows read with "Load next 50" are added below the ones already there, which stay as they are.
+function drawBoard(added) {
   $('board-tabs').replaceChildren(...GROUPS.map(([status, label]) => {
-    const button = make('button', 'ghost' + (status === showing ? ' border-amber bg-panel text-amber' : ''), label + ' (' + items.filter(item => item.status === status).length + ')')
-    Object.assign(button, { type: 'button', ariaPressed: String(status === showing), onclick: () => { showing = status; shown = STEP; drawBoard() } })
+    const button = make('button', 'ghost' + (status === showing ? ' border-amber bg-panel text-amber' : ''), label + ' (' + (counts[status] || 0) + ')')
+    Object.assign(button, { type: 'button', ariaPressed: String(status === showing), onclick: () => board(status) })
     return button
   }))
-  $('board-list').replaceChildren(...rows.slice(0, shown).map(itemRow))
-  if (!rows.length) $('board-list').append(make('p', 'text-muted', 'Nothing here right now.'))
-  if (rows.length > shown) {
-    const more = make('button', 'w-full px-4 py-2 text-left text-sm text-amber hover:bg-panel', 'Show more (' + (rows.length - shown) + ' left)')
-    Object.assign(more, { type: 'button', onclick: () => { shown += STEP; drawBoard() } })
-    $('board-list').append(more)
-  }
+  if (added) $('board-list').append(...added.map(itemRow))
+  else $('board-list').replaceChildren(...items.map(itemRow))
+  if (!items.length) $('board-list').append(make('p', 'text-muted', 'Nothing here right now.'))
+  Object.assign($('board-more'), { hidden: !more, onclick: () => board(showing, items.length) })
 }
 
-async function board() {
+// Read one group of the board: its newest fifty objects, or the fifty after the ones already read.
+async function board(status = showing, from = 0) {
   try {
-    items = (await call('work')).items
-    const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
-    marked = new Set(mine.mine)
-    marks = mine.counts
-    published = true
-    drawHalves()
-    drawBoard()
+    const data = await call('work?status=' + status + '&from=' + from)
+    items = from ? [...items, ...data.items] : data.items
+    showing = status
+    counts = data.counts
+    more = data.more
+    if (!published) {
+      const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
+      marked = new Set(mine.mine)
+      marks = mine.counts
+      published = true
+      drawHalves()
+    }
+    drawBoard(from ? data.items : null)
   } catch { /* "All contributors" stays greyed out until the project publishes its board. */ }
 }
 

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { loadClinicCast, person, type Clothes, type Person, type PersonName } from '../../../../../../components/characters/people'
 import { atEase, plant, turnIn } from './people-pose'
 import { schoolBag } from './people-props'
+import { shoulderStraps } from './people-straps'
 import { shoes, shorts } from './people-tailor'
 import { groundShade } from './canvas-lorry-skins'
 import { rectUV, type Rect } from './lot-5-kit'
@@ -180,9 +181,11 @@ const queue: Waiter[] = [
       model.updateMatrixWorld(true)
       b.hips.attach(cloth)
       const shoulder = model.worldToLocal(b.armL.getWorldPosition(new T.Vector3())).y
-      const back = b.torso.worldToLocal(spot(body, 0, shoulder - .16, .068)), bag = schoolBag(.27, .3, .1, .17, .17, .14)
+      const back = b.torso.worldToLocal(spot(body, 0, shoulder - .16, .068)), bag = schoolBag(.27, .3, .1)
       bag.position.copy(back)
       b.torso.add(bag)
+      // The straps are fitted to her blouse while she still stands unposed (people-straps.ts).
+      shoulderStraps(body, { half: .085, bagY: shoulder - .16, bagHigh: .3, bagZ: .068, low: shoulder - .17 })
       atEase(body, 'R')
       b.hipL.rotation.x = .04; b.kneeL.rotation.x = -.08
       b.neck.rotation.x = -.12; b.head.rotation.set(-.2, .2, 0)
