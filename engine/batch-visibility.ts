@@ -464,7 +464,7 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
       walled++
       report?.(camera, mesh, answers[slot * 4])
     }
-    const mark = !!scene.userData.flatLists && !renderer?.shadowMap.enabled && !report && !scene.userData.onHidden
+    const mark = !!scene.userData.flatLists && !report && !scene.userData.onHidden
     for (let i = 0; i < batches.length; i++) {
       if (mark && answers && batchSlots[i] >= 0 && answers[batchSlots[i] * 4]) {
         marks[i] = 1

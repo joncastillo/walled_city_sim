@@ -121,6 +121,7 @@ export function restScene(scene: T.Scene) {
 
   const leftOut = scene.userData.leftOut as { marks: Uint8Array, batches: T.Object3D[] } | undefined
   const marks = leftOut?.marks ?? new Uint8Array(0), numbers = new Map(leftOut?.batches.map((o, i) => [o, i]))
+  // A test can set this to false: every view then walks the whole tree, to compare the two pictures.
   scene.userData.flatLists = true
   const before = scene.onBeforeRender, after = scene.onAfterRender
   let real: T.Object3D[] | null = null
@@ -129,11 +130,25 @@ export function restScene(scene: T.Scene) {
     if (real) scene.children = real
     real = null
   }
+  // A lamp sees things that the view does not, so its shadow is drawn from the whole tree. Three.js draws the
+  // shadows of a view after it has listed what the view shows, so the tree can be lent for just that step.
+  const lent = new WeakSet<T.WebGLShadowMap>()
+  function shadowsFromTree(shadows: T.WebGLShadowMap) {
+    if (lent.has(shadows)) return
+    lent.add(shadows)
+    const draw = shadows.render
+    shadows.render = function (lamps, world, camera) {
+      if (world !== scene || !real) return draw.call(this, lamps, world, camera)
+      const flat = scene.children
+      scene.children = real
+      try { draw.call(this, lamps, world, camera) } finally { scene.children = flat }
+    }
+  }
   scene.onBeforeRender = function (...args) {
     putBack()
     before.apply(this, args)
-    // Shadows are drawn from the whole tree, for lamps that see more than this view does.
-    if (args[0]?.shadowMap.enabled) return
+    if (!scene.userData.flatLists) return
+    if (args[0]?.shadowMap.enabled) shadowsFromTree(args[0].shadowMap)
     if (listedAt !== changes) list()
     for (let g = 0; g < groups.length; g++) open[g] = groups[g].visible && (g === 0 || open[over[g]])
     const now: T.Object3D[] = []

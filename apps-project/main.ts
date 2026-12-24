@@ -37,6 +37,8 @@ renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(l
 const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const safe = lightGraphics
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
+// On a computer all shaders read the point lamps from one shared buffer (tools/three-patch.ts). ?lamps=each is the old way.
+Object.assign(globalThis, { __lampBuffer: tier !== 'low' && !mobile && new URLSearchParams(location.search).get('lamps') !== 'each' })
 const scene = new T.Scene()
 // Notes for the "Send debug info" button: what this device is, and how much the scene holds at each step of loading.
 function describeForDebug() {
