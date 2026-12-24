@@ -3,6 +3,7 @@ import * as T from 'three'
 import { fallbackMap } from '../engine/phone-textures'
 import { lightGraphics, desktopHigh, textureURL } from '../engine/quality'
 import { watchScans } from './live-scans'
+import { pictureInView, picturesInView } from '../engine/view-pictures'
 
 const pending: Promise<void>[] = []
 export const scansReady = () => Promise.all(pending)
@@ -31,7 +32,8 @@ export function scan(name: ScanId, base?: T.Texture) {
     const cached = textures.get(path)
     if (cached) return cached
     let map!: T.Texture
-    pending.push(new Promise<void>(resolve => {
+    if (picturesInView()) map = pictureInView(key, path)
+    else pending.push(new Promise<void>(resolve => {
       map = new T.TextureLoader().load(path, () => resolve(), undefined, () => resolve())
     }))
     map.wrapS = map.wrapT = T.RepeatWrapping

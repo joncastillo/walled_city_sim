@@ -2,6 +2,7 @@ import { stockShapes } from './world/kowloon/ground/south/walk/lane-goods-kit'
 import { packDetail } from './engine/stream-detail'
 import { scoring } from './tools/workflow/scoring'
 import { lampsOnce } from './tools/three-patch'
+import { packModels } from './tools/pack-models'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
@@ -20,6 +21,9 @@ for (const [id, make] of Object.entries(stockShapes)) {
 const tiers: Record<string, Record<string,string>> = JSON.parse(
   execFileSync('python', ['tools-project/street_tiers.py'], { encoding:'utf8' }),
 )
+const previews: Record<string, string> = JSON.parse(
+  execFileSync('python', ['tools-project/texture_previews.py'], { encoding:'utf8' }),
+)
 const variants = new Set(Object.values(tiers).flatMap(row=>Object.values(row)))
 
 const hashes: Record<string, string> = {}
@@ -33,8 +37,8 @@ for (const file of readdirSync('public/surfaces', { recursive: true, encoding: '
 const street = new Set<string>()
 export default defineConfig({
   assetsInclude: ['**/noodle2-child/*.glb'],
-  define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __SURFACE_HASHES__: JSON.stringify(hashes) },
-  plugins: [scoring(), tailwindcss(), lampsOnce(), {
+  define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __TEXTURE_PREVIEWS__: JSON.stringify(previews), __SURFACE_HASHES__: JSON.stringify(hashes) },
+  plugins: [scoring(), tailwindcss(), lampsOnce(), packModels(), {
     name: 'game-retry',
     apply: 'build',
     transformIndexHtml: {

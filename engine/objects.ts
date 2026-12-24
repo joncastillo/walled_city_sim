@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeStatic } from './static-batch'
-import { bakedParts, identity, storedParts } from './entities'
+import { bakedParts, identity, keepsParts, storedParts } from './entities'
 import { docOf, sourceParts, mergeSubjects } from './tag'
 import { tier } from './quality'
 
@@ -139,7 +139,7 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
   })
   // Empty groups can represent whole rooms or props. Keep their identities on the batch root.
   const groups = storedParts(group)
-  group.traverse(node => {
+  if (keepsParts()) group.traverse(node => {
     if (node !== group && !(node instanceof T.Mesh)) {
       groups.push(identity(node))
       for (const part of storedParts(node)) groups.push(part)
