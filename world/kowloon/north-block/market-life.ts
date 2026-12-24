@@ -3,7 +3,7 @@ import type { Person } from '../../../components/characters/people'
 import { bananas } from '../../../components/street/market-stall/extras'
 import { handBalance, stool } from '../../../components/street/market-stall/fittings'
 import { box, random, rod, wire } from '../../../engine/objects'
-import { kit, tone } from './road-shops'
+import { kit, tone } from './road-kit'
 
 // What the market people are doing, and the goods hung and stood about their stalls. All invented.
 export type Pose = 'sit' | 'bag' | 'carry' | 'reach' | 'hips' | 'back'

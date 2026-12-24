@@ -2,7 +2,7 @@ import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../components/characters/people'
 import { bicycle } from '../../../components/street/bicycle'
 import { estateShops, road } from './road-plan'
-import { kit, tone } from './road-shops'
+import { kit, tone } from './road-kit'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 
 // The pavement under Mei Tung House as a working market: goods set out at the copied shop fronts (road-plan.ts),
@@ -13,7 +13,7 @@ import { dressStall, pose, type Pose } from './market-life'
 type Block = { x: number, z: number, hw: number, hd: number }
 type Post = { x: number, z: number, r: number }
 
-export function estateMarket(scene: T.Scene, root: T.Group, blockers: Block[], low: boolean, stall: (i: number) => T.Group) {
+export function estateMarket(scene: T.Object3D, root: T.Group, blockers: Block[], low: boolean, stall: (i: number) => T.Group) {
   const front = road.estateFront, group = new T.Group(), posts: Post[] = scene.userData.farPosts ?? []
   group.name = 'estate-market'
   // Claim a patch of pavement, or stop the build: nothing here may stand in a tree, a lamp or another object.

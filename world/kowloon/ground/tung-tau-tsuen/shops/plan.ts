@@ -5,8 +5,15 @@ import { clinic } from '../../../shops/clinic/plan'
 export { shopEntry }
 
 export const road = {
-  west: -17.2, east: 17.2, frontage: 0, curb: -3.4, farCurb: -10.7, farWalk: -13.2,
+  // The carriageway is 12 m kerb to kerb, four lanes, as the resident plan and the photograph from above show
+  // (docs-project/tung-tau-tsuen-road.md). The far pavement runs to the shop fronts under Mei Tung House.
+  west: -17.2, east: 17.2, frontage: 0, curb: -3.4, farCurb: -15.4, farWalk: -22.5,
+  // Centre lines of the four lanes, city side first. The two kerb lanes hold parked and waiting vehicles.
+  lanes: [-4.9, -7.9, -10.9, -13.9],
 }
+// The road objects shared with the traced block (world/kowloon/north-block/road-plan.ts) are measured from a kerb
+// at z -2.6. Here the kerb is at -3.4, so they are placed this much further north.
+export const sharedShift = road.curb + 2.6
 export const gateHalfWidth = 1.13
 export const bayWidth = (road.east - gateHalfWidth) / 5
 
@@ -47,13 +54,56 @@ export const railings = [
   { west: -8.6, east: -6.3, north: -3.34, south: -3.24 },
   { west: 7.65, east: 10.1, north: -3.34, south: -3.24 },
   { west: 13.68, east: 16.74, north: -3.34, south: -3.24 },
-  { west: -13.7, east: -4.25, north: -10.95, south: -10.85 },
-  { west: 4.6, east: 13.65, north: -10.95, south: -10.85 },
+  { west: -13.7, east: -4.25, north: road.farCurb - .25, south: road.farCurb - .15 },
+  { west: 4.6, east: 13.65, north: road.farCurb - .25, south: road.farCurb - .15 },
+]
+// Vehicles standing in the two kerb lanes: where the middle of each is along the road, its lane (0 city kerb, nose
+// west; 3 far kerb, nose east), its length and its width. The two middle lanes carry the moving traffic. The types
+// are the ones in the road photographs (docs-project/tung-tau-tsuen-road.md); where each one stands is invented.
+export const kerbParked: { id: string, x: number, lane: 0 | 3, length: number, width: number }[] = [
+  { id: 'box-lorry', x: -11.6, lane: 0, length: 5.9, width: 2.1 },
+  { id: 'stake-lorry', x: 13.6, lane: 0, length: 4.1, width: 1.8 },
+  { id: 'saloon-silver', x: 22.5, lane: 0, length: 4.4, width: 1.7 },
+  { id: 'hatchback-blue', x: -20.5, lane: 0, length: 3.7, width: 1.7 },
+  { id: 'red-lorry', x: -8.5, lane: 3, length: 5.9, width: 2.1 },
+  { id: 'minibus', x: 9.5, lane: 3, length: 6, width: 2 },
+  { id: 'van', x: 21, lane: 3, length: 4.1, width: 1.8 },
+  { id: 'saloon-beige', x: -19.5, lane: 3, length: 4.4, width: 1.7 },
+  { id: 'hatchback-red', x: 1, lane: 3, length: 3.7, width: 1.7 },
+]
+const kerbLine = road.curb + .28
+// Things copied from the road photographs that stand on the pavements or at the kerb: the middle of each and its half
+// width along and across the road. Mei walks round them.
+export const standing: { id: string, x: number, z: number, hw: number, hd: number }[] = [
+  { id: 'hydrant', x: 11.2, z: kerbLine, hw: .16, hd: .16 },
+  { id: 'kent-sign', x: 12.6, z: kerbLine, hw: .09, hd: .09 },
+  { id: 'litter-bin', x: 18.3, z: kerbLine, hw: .26, hd: .2 },
+  { id: 'kerb-post', x: 19.2, z: kerbLine, hw: .16, hd: .16 },
+  { id: 'signal-city', x: 20, z: kerbLine, hw: .12, hd: .12 },
+  { id: 'name-stack', x: 10.77, z: -.42, hw: .06, hd: .3 },
+  { id: 'orange-flag', x: 14, z: -.2, hw: .05, hd: .05 },
+  { id: 'kerb-goods', x: 8.6, z: road.curb + .65, hw: 1.25, hd: .28 },
+  { id: 'man-squatting', x: 10.3, z: road.curb + .85, hw: .26, hd: .26 },
+  { id: 'man-at-shop', x: 8.2, z: -.95, hw: .26, hd: .26 },
+  { id: 'walker-red-bag', x: 14.8, z: -1.9, hw: .26, hd: .26 },
+  { id: 'man-white-shirt', x: 16.4, z: road.curb + .75, hw: .26, hd: .26 },
+  { id: 'handcart', x: -10, z: road.curb + .65, hw: .55, hd: .36 },
+  { id: 'motorbike', x: 1.6, z: road.curb - .9, hw: .3, hd: .95 },
+  { id: 'hydrant-estate', x: -15.5, z: road.farCurb - .3, hw: .16, hd: .16 },
+  { id: 'litter-bin-estate', x: -2.6, z: road.farCurb - .34, hw: .26, hd: .2 },
+  { id: 'bus-stop', x: -16.8, z: road.farCurb - .7, hw: .06, hd: .06 },
+  { id: 'handcart-far', x: 3, z: road.farCurb - 1.6, hw: .36, hd: .55 },
+  { id: 'signal-estate', x: 20, z: road.farCurb - .35, hw: .12, hd: .12 },
+  { id: 'striped-board', x: 20.8, z: road.farCurb - .55, hw: .13, hd: .05 },
+]
+const photoBounds = [
+  ...kerbParked.map(v => ({ west: v.x - v.length / 2, east: v.x + v.length / 2, north: road.lanes[v.lane] - v.width / 2, south: road.lanes[v.lane] + v.width / 2 })),
+  ...standing.map(s => ({ west: s.x - s.hw, east: s.x + s.hw, north: s.z - s.hd, south: s.z + s.hd })),
 ]
 // Stock set out in front of the bay west of the gate. It leaves over 2.5 m of pavement to the kerb.
 export const goodsFront = { x: -(gateHalfWidth + bayWidth / 2) + .08, z: .09 }
 const goods = { west: goodsFront.x - 1.75, east: goodsFront.x + 1.6, north: goodsFront.z - .76, south: goodsFront.z }
-const obstacles = [...stalls, ...railings, goods]
+const obstacles = [...stalls, ...railings, goods, ...photoBounds]
 
 export function roadsideAt(x: number, z: number, r: number, row: readonly (Tenant & { x: number })[] = businesses): boolean {
   const { halfWidth, counterStart, aisle, back } = shopEntry

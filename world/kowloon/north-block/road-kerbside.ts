@@ -2,7 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { road } from './road-plan'
-import { kit, tone } from './road-shops'
+import { kit, tone } from './road-kit'
 
 // Kerbside things copied from two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): a red pillar
 // hydrant, traffic signals with a banded kerb post and an orange litter bin beside them, the KENT box sign of a
@@ -32,7 +32,7 @@ function bolts(k: ReturnType<typeof kit>, m: T.Material, y: number, radius: numb
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; k.add(new T.CylinderGeometry(.012, .012, .018, 6), m, Math.cos(a) * radius, y, Math.sin(a) * radius) }
 }
 
-function hydrant() {
+export function hydrant() {
   const g = new T.Group(), k = kit(g), red = enamel('#c23226'), cap = enamel('#98261c'), bare = tone('#4a3b30', .6)
   k.add(turned([[0, 0], [.19, 0], [.19, .035], [.13, .055], [.12, .09], [.105, .12], [.1, .5], [.115, .53], [.14, .535], [.14, .575], [.118, .58], [.118, .62], [.105, .665], [.075, .7], [.035, .718], [0, .722]]), red, 0, 0, 0)
   k.tube(cap, 0, .735, 0, .032, .038, .04); k.add(new T.CylinderGeometry(.022, .022, .028, 5), cap, 0, .765, 0)
@@ -55,7 +55,7 @@ function hydrant() {
 }
 
 // A three-light signal head on a plain post, facing -x.
-function signal(lit: 0 | 1 | 2) {
+export function signal(lit: 0 | 1 | 2) {
   const g = new T.Group(), k = kit(g), post = tone('#3b3f3e', .6), black = tone('#151616', .7)
   k.tube(post, 0, 1.6, 0, .055, .065, 3.2)
   k.tube(post, 0, .08, 0, .1, .12, .16)
@@ -83,7 +83,7 @@ function column(side: number, deep: number, round: number, height: number) {
 
 // The fat kerb marker of P03: a square concrete post a third of a metre wide, yellow below and white above, scuffed
 // where bumpers have caught it.
-function kerbPost() {
+export function kerbPost() {
   const g = new T.Group(), k = kit(g), yellow = enamel('#d9a520'), white = enamel('#ddd9cb')
   k.add(turned([[0, 0], [.17, 0], [.155, .035], [.128, .06]]), tone('#57534a', 1, 3), 0, 0, 0)
   k.add(turned([[.128, .06], [.122, .09], [.118, .6]]), yellow, 0, 0, 0)
@@ -95,7 +95,7 @@ function kerbPost() {
 
 // The orange street bin of P03: a boxy body with rounded corners, a hooded top with a dark mouth on the road side and
 // on the pavement side, on a steel post. The white panel's lettering cannot be read in the photograph and is left off.
-function litterBin() {
+export function litterBin() {
   const g = new T.Group(), k = kit(g), orange = enamel('#e0691f'), dark = tone('#171614', .95), iron = enamel('#4a4a46', .6)
   k.add(new RoundedBoxGeometry(.46, .66, .36, 3, .09), orange, 0, .49, 0)
   // The throat: a dark gap under a domed lid carried on four short stays.
@@ -117,7 +117,7 @@ function litterBin() {
 }
 
 // The store's lit box sign: a red band with the store's name over the KENT mark, as lettered in the photograph.
-function kentSign() {
+export function kentSign() {
   const g = new T.Group(), k = kit(g), iron = enamel('#55585a', .6), rim = enamel('#b9b6ac')
   const map = drawn(512, 410, c => {
     c.fillStyle = '#ece9df'; c.fillRect(0, 0, 512, 410)
@@ -149,7 +149,8 @@ function kentSign() {
   g.add(panel)
   // The case: a pressed metal rim round both faces, lamp conduit underneath.
   for (const y of [3.485, 4.715]) k.add(new RoundedBoxGeometry(.22, .05, 1.58, 1, .02), rim, 0, y, .92)
-  for (const z of [.155, 1.685]) k.add(new RoundedBoxGeometry(.22, 1.24, .05, 1, .02), rim, 0, 4.1, z)
+  // The side rims sit inside the top and bottom ones, a little narrower, so no two faces share a plane.
+  for (const z of [.165, 1.675]) k.add(new RoundedBoxGeometry(.2, 1.18, .05, 1, .02), rim, 0, 4.1, z)
   for (const y of [3.62, 4.58]) { k.box(iron, 0, y, .09, .045, .045, .14); k.tube(iron, 0, y, 0, .068, .068, .08) }
   k.add(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.06, 2.2, 0), new T.Vector3(.065, 3.3, .03), new T.Vector3(.02, 3.42, .2), new T.Vector3(0, 3.46, .5)]), 24, .012, 6), tone('#1d1c1a', .8), 0, 0, 0)
   // Braced back to the building: two level struts and a tie from higher up, on bolted wall plates.
@@ -164,7 +165,7 @@ function kentSign() {
 }
 
 // What the store left at the kerb: buckets, cartons, a foam box and a red carrier bag.
-function clutter() {
+export function clutter() {
   const g = new T.Group(), k = kit(g), card = tone('#a8885a', 1, 3)
   for (const [x, colour] of [[-.55, '#2f5f9a'], [-.2, '#b3261e']] as const) {
     const side = k.tube(tone(colour, .5), x, .15, 0, .15, .12, .3, true)
