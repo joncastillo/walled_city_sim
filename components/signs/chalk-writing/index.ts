@@ -40,3 +40,29 @@ export function chalkStroke(c: C, p: number[], width: number, r: () => number) {
     }
   }
 }
+
+// Figures and letters as a hand makes them: each stroke a few points in a box 1 wide and 1.6 tall.
+const GLYPHS: Record<string, number[][]> = {
+  '1': [[.25, .35, .55, 0, .52, .8, .55, 1.6]],
+  '5': [[.85, .05, .2, 0, .15, .72, .6, .6, .92, .95, .8, 1.45, .12, 1.52]],
+  '6': [[.82, .05, .35, .5, .12, 1.1, .3, 1.55, .78, 1.5, .85, 1.02, .5, .82, .16, 1.05]],
+  '7': [[.08, .08, .9, 0, .55, .75, .38, 1.6]],
+  '8': [[.75, .25, .45, 0, .18, .35, .55, .75, .85, 1.2, .5, 1.6, .15, 1.25, .45, .8, .8, .45, .75, .22]],
+  A: [[.02, 1.6, .5, 0, .98, 1.58], [.22, 1.05, .8, 1]],
+  B: [[.16, 0, .13, 1.6], [.14, .04, .8, .22, .66, .66, .18, .76], [.18, .76, .9, .95, .82, 1.45, .14, 1.58]],
+  W: [[0, 0, .24, 1.55, .5, .55, .76, 1.55, 1.04, 0]],
+  '/': [[.85, 0, .12, 1.6]],
+  '+': [[.08, .85, .92, .8], [.52, .4, .48, 1.25]],
+}
+
+// A short chalked code, centred on x, y, `size` pixels tall, tilted by `turn`. Unknown characters are skipped.
+export function chalkCode(c: C, text: string, x: number, y: number, size: number, turn: number, r: () => number) {
+  const unit = size / 1.6, step = unit * 1.25
+  c.save(); c.translate(x, y); c.rotate(turn)
+  ;[...text].forEach((ch, i) => {
+    const left = (i - text.length / 2) * step, lift = (r() - .5) * size * .09
+    for (const line of GLYPHS[ch] ?? [])
+      chalkStroke(c, line.map((v, k) => k % 2 ? (v - .8) * unit + lift + (r() - .5) * unit * .09 : left + v * unit + (r() - .5) * unit * .09), size * .085, r)
+  })
+  c.restore()
+}

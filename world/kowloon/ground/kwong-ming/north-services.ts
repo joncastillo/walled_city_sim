@@ -21,7 +21,7 @@ export function northServices(shell: T.Group, scene: T.Scene, low: boolean) {
   }
   hang('lane-water-main', wallPipeRack({ length: 2.4, rows: 6 }), -1.5, 2.42, -12.6)
   const x = .3
-  hang('lane-wire-knots', cableCanopy({ length: 3, width: 1.3, drop: .36, count: low ? 55 : 100, wall: -1.5 - x }), x, ceiling, -11)
+  hang('lane-wire-knots', cableCanopy({ length: 3, width: 1.3, drop: .36, count: low ? 55 : 100, wall: -1.5 - x, gleam: !low }), x, ceiling, -11)
   hang('pipe', riserKnot({ width: 2.98, depth: .72 }), 0, ceiling, -14.6)
   hang('lane-water-main', pipeFan({ width: 2.98, drop: .76 }), 0, ceiling, -15.9)
   // Traced studies, each hung where the lane's own roofing leaves it open.

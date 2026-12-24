@@ -6,6 +6,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // A three blade ceiling fan in painted steel, hung from the origin, turning slowly. All fans share one rotor shape
 // and its paint; the rotor turns as it is drawn, so no scene has to update it.
 const enamel = new T.MeshStandardMaterial({ color: '#c4bc9e', roughness: .42, metalness: .3 })
+const flex = new T.MeshStandardMaterial({ color: '#4a3c28', roughness: .7 })
 const vane = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .5, metalness: .25 })
 const brass = new T.MeshStandardMaterial({ color: '#a8884c', roughness: .34, metalness: .85 })
 const dark = new T.MeshStandardMaterial({ color: '#2c261c', roughness: .8 })
@@ -48,6 +49,46 @@ function painted() {
     }
   })
   vane.needsUpdate = true
+}
+
+// Old cream enamel on the stem and motor: yellowed, greasy low down, fly specks and a few chips gone to rust.
+// The relief and shine follow the same picture, so the chips read as pits.
+function stained() {
+  if (enamel.map) return
+  const map = canvasMap(512, 256, c => {
+    const r = random(2281)
+    c.fillStyle = '#c6bd9c'
+    c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 220; i++) {
+      c.fillStyle = ['#8a6a2c18', '#5a48241c', '#fff6da14'][i % 3]
+      c.beginPath()
+      c.ellipse(r() * 512, r() * 256, 4 + r() * 34, 3 + r() * 22, 0, 0, 7)
+      c.fill()
+    }
+    for (let i = 0; i < 60; i++) {
+      c.fillStyle = '#4a361830'
+      c.fillRect(r() * 512, r() * 200, 1 + r() * 3, 10 + r() * 60)
+    }
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = '#2c201070'
+      c.beginPath()
+      c.arc(r() * 512, r() * 256, .4 + r() * r() * 1.4, 0, 7)
+      c.fill()
+    }
+    for (let i = 0; i < 34; i++) {
+      const x = r() * 512, y = r() * 256, size = 1.5 + r() * r() * 7
+      for (const [shrink, color] of [[1, '#8a7a58'], [.65, '#6a3418']] as const) {
+        c.fillStyle = color
+        c.beginPath()
+        c.ellipse(x, y, size * shrink * 1.4, size * shrink, r() * 3, 0, 7)
+        c.fill()
+      }
+    }
+  })
+  enamel.map = enamel.bumpMap = map
+  enamel.bumpScale = .5
+  enamel.color.set('#ffffff')
+  enamel.needsUpdate = true
 }
 
 // Put every point of a part on one patch of the picture.
@@ -122,6 +163,7 @@ export function ceilingFans(spots: [x: number, ceiling: number, z: number, phase
 let badge: T.Material | undefined, halo: T.Material | undefined
 
 export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
+  stained()
   const g = new T.Group()
   const turned = (profile: [number, number][], y: number, material: T.Material = enamel) => {
     const m = new T.Mesh(new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 32), material)
@@ -143,6 +185,16 @@ export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
   // The canopy over the hook, with its two screws, then the down rod and its locking collar.
   turned([[0, -.052], [.022, -.05], [.046, -.036], [.058, -.014], [.064, -.008], [.064, 0]], 0)
   for (const x of [-.047, .047]) rod(g, [x, -.035, 0], [x * 1.06, -.04, 0], .005, brass, 8)
+  // Twisted flex runs from the canopy along the ceiling to a bakelite joint box, clipped once on the way.
+  for (const s of [-1, 1]) {
+    const lay = new T.CatmullRomCurve3(Array.from({ length: 33 }, (_, i) => {
+      const t = i / 32, twist = t * Math.PI * 16 + (s > 0 ? Math.PI : 0)
+      return new T.Vector3(.05 + t * .28, -.007 - Math.sin(t * Math.PI) * .006 + Math.sin(twist) * .0028, -t * .16 + Math.cos(twist) * .0028)
+    }))
+    g.add(new T.Mesh(new T.TubeGeometry(lay, 64, .0028, 5), flex))
+  }
+  rod(g, [.34, -.022, -.166], [.34, 0, -.166], .026, dark, 16)
+  rod(g, [.187, -.012, -.092], [.193, -.012, -.068], .003, brass, 6)
   rod(g, [0, -drop, 0], [0, -.04, 0], .013, enamel, 12)
   rod(g, [0, -drop + .012, 0], [0, -drop + .034, 0], .021, enamel, 14)
   // The motor: a squat drum with rounded shoulders, a brass band, cooling slots and a domed cap below.
@@ -157,6 +209,8 @@ export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
     const a = i / 20 * Math.PI * 2
     rod(g, [Math.cos(a) * .072, -drop - .004, Math.sin(a) * .072], [Math.cos(a) * .089, -drop - .016, Math.sin(a) * .089], .0035, dark, 5)
   }
+  // The stem flares into the top of the motor, as drawn.
+  turned([[.05, 0], [.034, .012], [.024, .034], [.019, .058], [.013, .064]], -drop)
   turned([[0, -.168], [.022, -.165], [.048, -.152], [.062, -.132], [.064, -.112]], -drop)
   turned([[0, -.182], [.008, -.18], [.01, -.168]], -drop, brass)
   // An invented maker's plate on the drum.
@@ -182,7 +236,11 @@ export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
   const at = new T.Matrix4()
   for (let i = 0; i < 24; i++) beads.setMatrixAt(i, at.makeTranslation(.052, -drop - .14 - i / 24 * chain, 0))
   g.add(beads)
-  turned([[0, -.032], [.009, -.028], [.01, -.018], [.004, -.004], [0, 0]], -drop - .14 - chain, dark).position.x = .052
+  // The drawing ends the pull in a diamond tag: a bakelite square turned on its corner.
+  const tag = new T.Mesh(new T.BoxGeometry(.034, .034, .007), dark)
+  tag.position.set(.052, -drop - .14 - chain - .022, 0)
+  tag.rotation.z = Math.PI / 4
+  g.add(tag)
   const blades = new T.Mesh(rotor(), vane)
   blades.position.y = -drop - .075
   blades.rotation.y = phase
