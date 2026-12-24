@@ -9,11 +9,11 @@ type Sill = { side: 'north' | 'south' | 'east', from: number, to: number, sill: 
 
 export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof toilets[number]) => boolean, sills: Sill[]) {
   const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', soap = '#c9b27a', damp = '#4b473e', wood = '#5b4330'
+  const added: T.Group[] = []
   const storey = (n: number) => {
     const g = new T.Group()
     g.userData.storey = n
-    // Added after the light was baked.
-    g.userData.excludeFromBake = true
+    added.push(g)
     parent.add(g)
     return g
   }
@@ -145,4 +145,6 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
     box(g, [a - .02, at, (c + d) / 2], [.05, .046, d - c], '#77736a')
     for (let i = 0; i < 6; i++) box(g, [a + .2 + rng() * (b - a - .4), y + 2.22 - i % 3 * .05, d + .002], [.02 + rng() * .03, .36 + i % 3 * .1, .003], '#5d5a50')
   })
+  // Added after the light was baked, and the bake reads this flag mesh by mesh.
+  for (const group of added) group.traverse(o => { o.userData.excludeFromBake = true })
 }
