@@ -172,7 +172,8 @@ function takeMeshes(group: T.Object3D, passes: (mesh: T.Mesh) => boolean, into: 
     }
     home.add(mesh)
   }
-  into.add(...named.values())
+  // add() with nothing to add logs an error, and the phone check counts every logged error.
+  if (named.size) into.add(...named.values())
 }
 
 // A phone cannot hold the street's 150,000 separate meshes until the end: the page is closed while they are built
