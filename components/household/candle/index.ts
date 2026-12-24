@@ -5,8 +5,100 @@ import { canvasMap } from '../../../materials/canvas-map'
 let flameLook: T.SpriteMaterial | undefined, haloLook: T.SpriteMaterial | undefined, band: T.Material | undefined
 const tallow = new T.MeshStandardMaterial({ color: '#e9e0c8', roughness: .55 })
 // Wax with no flame on it does not glow.
-const cold = new T.MeshStandardMaterial({ color: '#d9ceb0', roughness: .55 })
-const lit = new T.MeshStandardMaterial({ color: '#f0dfb8', roughness: .5, emissive: '#b5561a', emissiveIntensity: .22 })
+const cold = new T.MeshStandardMaterial({ color: '#d9ceb0', roughness: .48 })
+let lit: T.MeshStandardMaterial | undefined, tin: T.Material | undefined, soot: T.Material | undefined
+
+// Light soaks into the wax under the flame and fades down the stick.
+function glowing() {
+  return lit ??= new T.MeshStandardMaterial({ color: '#ecdcb6', roughness: .46, emissive: '#c4661f', emissiveIntensity: .5,
+    emissiveMap: canvasMap(4, 128, c => {
+      const fade = c.createLinearGradient(0, 0, 0, 128)
+      fade.addColorStop(0, '#ffffff')
+      fade.addColorStop(.12, '#a8a8a8')
+      fade.addColorStop(.4, '#383838')
+      fade.addColorStop(1, '#0c0c0c')
+      c.fillStyle = fade
+      c.fillRect(0, 0, 4, 128)
+    }) })
+}
+
+// The lid of an old tin: dull plate with rust freckles and the black ring of earlier candles.
+function plate() {
+  return tin ??= new T.MeshStandardMaterial({ metalness: .65, roughness: .48, map: canvasMap(128, 128, c => {
+    const r = random(617)
+    c.fillStyle = '#8d877a'
+    c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = r() < .6 ? '#7a421a60' : r() < .5 ? '#2a201870' : '#c9c4b440'
+      c.beginPath()
+      c.arc(r() * 128, r() * 128, .5 + r() * r() * 6, 0, 7)
+      c.fill()
+    }
+  }) })
+}
+
+// One stick of wax: a melted cup at the top with an uneven lip, and runs that have set down its sides.
+function stick(height: number, r: () => number) {
+  const around = 48, runs = Array.from({ length: 5 }, () => ({ a: r() * Math.PI * 2, long: .018 + r() * Math.min(.07, height * .6), fat: .0018 + r() * .0016 }))
+  const lean = r() * Math.PI * 2
+  // [radius, height, how much the lip and the runs shape this ring]
+  const rings: [number, number, number][] = [[.0158, .004, 0], [.0136, .012, 0], [.0125, .022, .5]]
+  for (let i = 0; i <= 34; i++) rings.push([.0119, T.MathUtils.lerp(.03, height - .002, i / 34), 1])
+  rings.push([.0113, height + .0006, 1], [.0096, height + .0006, .8], [.0078, height - .0028, .3], [.0035, height - .0046, 0], [0, height - .0048, 0])
+  const at: number[] = [], uv: number[] = [], index: number[] = []
+  for (const [radius, y, shaped] of rings) for (let i = 0; i <= around; i++) {
+    const a = i / around * Math.PI * 2
+    let out = radius, up = y
+    if (shaped) {
+      for (const run of runs) {
+        const off = Math.atan2(Math.sin(a - run.a), Math.cos(a - run.a)) * .0119, start = height - run.long
+        if (y < start - .006) continue
+        // A narrow rib that swells into a rounded bead where the wax stopped.
+        const bead = Math.exp(-((y - start) ** 2) / .000012), rib = y > start ? .55 : 0
+        out += run.fat * shaped * Math.exp(-(off ** 2) / (.000006 + bead * .000008)) * Math.min(1, rib + bead)
+      }
+      // The lip stands higher on the side away from the draught.
+      if (y > height - .012) up += (Math.cos(a - lean) * .0028 + Math.sin(a * 5 + lean) * .0007) * (y - height + .012) / .012 * shaped
+    }
+    at.push(Math.cos(a) * out, up, Math.sin(a) * out)
+    uv.push(i / around, Math.min(1, y / height))
+  }
+  const row = around + 1
+  for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < around; i++) {
+    const p = j * row + i
+    index.push(p, p + row, p + 1, p + 1, p + row, p + row + 1)
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+// Spilt wax: a soft-edged skin, thick at the stick and rounded at its rim.
+function puddle(r: () => number) {
+  const around = 56, across = 7, phase = [r() * 7, r() * 7, r() * 7]
+  const reach = (a: number) => .031 + .006 * Math.sin(a * 2 + phase[0]) + .004 * Math.sin(a * 3 + phase[1]) + .0025 * Math.sin(a * 7 + phase[2])
+    // Where one run went over the edge of the lid's middle.
+    + .013 * Math.exp(-(Math.atan2(Math.sin(a - phase[0]), Math.cos(a - phase[0])) ** 2) / .05)
+  const at: number[] = [], index: number[] = []
+  for (let j = 0; j <= across; j++) for (let i = 0; i <= around; i++) {
+    const a = i / around * Math.PI * 2, t = [0, .3, .55, .75, .88, .95, .99, 1][j], far = reach(a) * t
+    const y = j === across ? -.0004 : .0024 * Math.sqrt(1 - t ** 8) + .0024 * Math.max(0, 1 - t * 1.9)
+    at.push(Math.cos(a) * far, y, Math.sin(a) * far)
+  }
+  const row = around + 1
+  for (let j = 0; j < across; j++) for (let i = 0; i < around; i++) {
+    const p = j * row + i
+    index.push(p, p + 1, p + row, p + 1, p + row + 1, p + row)
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
+}
 
 function looks() {
   flameLook ??= new T.SpriteMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: canvasMap(128, 256, c => {
@@ -40,27 +132,36 @@ function looks() {
 // A lit candle in its own wax on a tin lid. Keep it out of batched groups and call flicker each frame.
 export function candle(height = .13, seed = 1, power = .52) {
   const g = new T.Group(), r = random(seed * 31 + 7)
-  rod(g, [0, 0, 0], [0, .006, 0], .045, '#6d675c', 24)
-  const profile = [[.036, .006], [.026, .012], [.015, .022], [.0125, .05], [.0118, height - .004], [.0095, height], [.004, height - .004], [0, height - .005]]
-  const wax = new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 18), lit)
+  // A tin lid with a rolled rim, and the shade where it meets the counter.
+  const lid = [[0, .0038], [.04, .0038], [.0425, .0045], [.0445, .0082], [.0462, .0088], [.0475, .0072], [.0468, .0008], [.044, .0002]]
+  g.add(new T.Mesh(new T.LatheGeometry(lid.reverse().map(([x, y]) => new T.Vector2(x, y)), 40), plate()))
+  soot ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(64, 64, c => {
+    const shade = c.createRadialGradient(32, 32, 16, 32, 32, 32)
+    shade.addColorStop(0, '#000000a0')
+    shade.addColorStop(1, '#00000000')
+    c.fillStyle = shade
+    c.fillRect(0, 0, 64, 64)
+  }) })
+  const shade = new T.Mesh(new T.PlaneGeometry(.135, .135).rotateX(-Math.PI / 2), soot)
+  shade.position.y = .0006
+  g.add(shade)
+  const wax = new T.Mesh(stick(height, r), glowing())
   g.add(wax)
-  for (let i = 0; i < 6; i++) {
-    const a = r() * 6.3, drop = .02 + r() * .05
-    rod(g, [Math.cos(a) * .0118, height - .003, Math.sin(a) * .0118], [Math.cos(a) * .0135, height - drop, Math.sin(a) * .0135], .0028, lit, 6)
-  }
-  // Spilt wax has run over the lid in an uneven skin and set, with a few fat drops beyond it.
-  const spill = new T.Shape(Array.from({ length: 14 }, (_, i) => {
-    const a = i / 14 * Math.PI * 2, reach = .028 + r() * r() * .03
-    return new T.Vector2(Math.cos(a) * reach, Math.sin(a) * reach)
-  }))
-  const pool = new T.Mesh(new T.ExtrudeGeometry(spill, { depth: .002, bevelSize: .002, bevelThickness: .0015, bevelSegments: 2 }).rotateX(-Math.PI / 2), lit)
-  pool.position.y = .0065
+  const pool = new T.Mesh(puddle(r), cold)
+  pool.position.y = .0036
   g.add(pool)
-  for (let i = 0; i < 4; i++) {
-    const a = r() * 6.3, far = .03 + r() * .025
-    rod(g, [Math.cos(a) * far, .001, Math.sin(a) * far], [Math.cos(a) * far, .0035 + r() * .002, Math.sin(a) * far], .003 + r() * .004, tallow, 8)
+  // Fat drops that fell beyond the pool and set as flat buttons.
+  for (let i = 0; i < 5; i++) {
+    const a = r() * 6.3, far = .032 + r() * .022, size = .0022 + r() * .003
+    const drop = new T.Mesh(new T.SphereGeometry(size, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), cold)
+    drop.position.set(Math.cos(a) * far, far > .044 ? 0 : .0037, Math.sin(a) * far)
+    drop.scale.set(1, .5, .75 + r() * .4)
+    drop.rotation.y = r() * 3
+    g.add(drop)
   }
-  rod(g, [0, height - .006, 0], [.0015, height + .009, 0], .0011, '#1a1310', 5)
+  // The wick curls over, black, with its foot still waxed.
+  const wick = new T.CatmullRomCurve3([[0, height - .005, 0], [0, height + .002, 0], [.0008, height + .007, 0], [.0032, height + .0095, 0]].map(([x, y, z]) => new T.Vector3(x, y, z)))
+  g.add(new T.Mesh(new T.TubeGeometry(wick, 10, .00085, 6), new T.MeshStandardMaterial({ color: '#1a1310', roughness: .95 })))
   const [flameMap, haloMap] = looks()
   const flame = new T.Sprite(flameMap.clone()), halo = new T.Sprite(haloMap.clone())
   flame.center.set(.5, .12)
@@ -79,7 +180,7 @@ export function candle(height = .13, seed = 1, power = .52) {
     const level = breath * gust
     const grown = Math.sqrt(burn)
     flame.visible = halo.visible = burn > .001
-    wax.material = burn > .3 ? lit : cold
+    wax.material = burn > .3 ? glowing() : cold
     flame.scale.set(.023 * (1.2 - level * .25) * grown, .052 * level * grown, 1)
     // Pivot the tip around the wick. Each candle has its own draft.
     const lean = .17 * Math.sin(t * 4.7) + .09 * Math.sin(t * 10.3) + .38 * (1 - gust)

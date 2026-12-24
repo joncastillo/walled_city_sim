@@ -7,7 +7,7 @@ import { tag as narrated } from '../../../../engine/tag'
 
 // Story: Uncle Keung's meter, on the wall beside the lane sink, has failed, so he trades by candlelight.
 const meter = { x: 1.25, y: 1.75, z: 4.38 }
-const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.8, .888, 1.45, .075], [.925, .85, 1.36, .1]]
+const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.83, .888, 1.265, .075], [.925, .85, 1.54, .1]]
 
 export function powerCut(scene: T.Scene) {
   const candles = stands.map(([x, y, z, height], i) => {

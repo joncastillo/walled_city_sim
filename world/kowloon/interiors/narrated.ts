@@ -73,6 +73,12 @@ const same: Record<string, string[]> = {
   'room-sacks': ['swsacks'],
   'room-tubelight': ['swtubelight'],
   'room-tubshelf': ['tubstack'],
+  // The altar room's modelled pieces (components/household/altar).
+  'room-shrinealtar': ['hallshrine'],
+  'room-banners': ['hallbanners'],
+  'room-scrolls': ['hallscroll'],
+  'room-longtable': ['hallofferings'],
+  'room-lantern': ['halllantern'],
 }
 const shared = new Map(Object.entries(same).flatMap(([id, kinds]) => kinds.map(kind => [kind, id] as const)))
 

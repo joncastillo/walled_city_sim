@@ -59,10 +59,10 @@ const wingArt = git('ls-files', 'world/kowloon/buildings/kwong-wing/').split('\n
   .filter(name => name.endsWith('.webp') && !name.includes('/lighting/')).map(name => name.split('/').pop().slice(0, -5))
 const wingArtBuilt = new RegExp('^assets/(?:' + wingArt.join('|') + ')-[a-zA-Z0-9_-]{8}\\.webp$')
 
-// Pictures kept beside the Fable zone objects: the bundler names each file after its source.
+// Pictures and models kept beside the Fable zone objects: the bundler names each file after its source.
 const zoneArt = git('ls-files', 'world/kowloon/ground/tung-tau-tsuen/fable-zone/assets/').split('\n')
-  .filter(name => name.endsWith('.webp')).map(name => name.split('/').pop().slice(0, -5))
-const zoneArtBuilt = new RegExp('^assets/(?:' + zoneArt.join('|') + ')-[a-zA-Z0-9_-]{8}\\.webp$')
+  .filter(name => /\.(webp|glb)$/.test(name)).map(name => name.split('/').pop().replace('.', '-[a-zA-Z0-9_-]{8}\\.'))
+const zoneArtBuilt = new RegExp('^assets/(?:' + zoneArt.join('|') + ')$')
 
 // Doctors' street bills kept beside the sign code: the bundler names each file after its source.
 const billArt = git('ls-files', 'components/signs/clinic-bills/').split('\n')
