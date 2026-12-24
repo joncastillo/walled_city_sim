@@ -108,46 +108,120 @@ function board(width: number, height: number, face: T.Mesh, twoSided = false, ra
   return g
 }
 
-// The gold-toothed upper plate painted in the middle of the board.
+// The gold-toothed upper plate painted in the middle of the board, seen from the front and a little below, as a
+// sign writer shades it in enamels: a wine-dark palate, pink gum swelling over each root, twelve teeth that turn
+// away into shadow at the sides, one crown in gold and the gold clasps that hold the plate.
 function denture(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
   c.save()
   c.translate(x, y)
   c.scale(s, s)
-  c.lineWidth = 5
-  c.strokeStyle = '#24211d'
-  c.fillStyle = '#d9d0bc'
+  c.lineJoin = c.lineCap = 'round'
+  const shade = (y0: number, y1: number, stops: [number, string][]) => {
+    const g = c.createLinearGradient(0, y0, 0, y1)
+    for (const [at, color] of stops) g.addColorStop(at, color)
+    return g
+  }
+  const outline = (width: number, color = '#2a1a14') => { c.lineWidth = width; c.strokeStyle = color; c.stroke() }
+  // The plate: the vault of the palate behind, its flange scalloped round the outside.
   c.beginPath()
-  c.moveTo(-86, 22)
-  c.bezierCurveTo(-92, -18, -74, -30, -62, -14)
-  c.bezierCurveTo(-50, -52, 50, -52, 62, -14)
-  c.bezierCurveTo(74, -30, 92, -18, 86, 22)
-  c.bezierCurveTo(56, 58, -56, 58, -86, 22)
+  c.moveTo(-92, 20)
+  c.bezierCurveTo(-100, -30, -66, -52, 0, -52)
+  c.bezierCurveTo(66, -52, 100, -30, 92, 20)
+  c.bezierCurveTo(56, 44, -56, 44, -92, 20)
+  c.fillStyle = shade(-52, 40, [[0, '#d98478'], [.45, '#b4524c'], [1, '#8c3430']])
   c.fill()
-  c.stroke()
-  // Gum: two dark swags over the row of teeth.
-  c.fillStyle = '#6e3a30'
+  outline(4)
   c.beginPath()
-  c.moveTo(-78, 8)
-  c.bezierCurveTo(-60, -8, -18, -6, 0, 12)
-  c.bezierCurveTo(18, -6, 60, -8, 78, 8)
-  c.bezierCurveTo(60, 26, -60, 26, -78, 8)
+  c.ellipse(0, -14, 46, 24, 0, 0, Math.PI * 2)
+  c.fillStyle = shade(-38, 10, [[0, '#6e2624'], [1, '#c4655c']])
   c.fill()
-  c.stroke()
-  for (let i = 0; i < 12; i++) {
-    const t = (i - 5.5) / 6, tx = t * 74, top = 17 + 5 * (1 - t * t), len = 15 + 10 * (1 - t * t)
-    c.fillStyle = i === 4 ? '#c99c3c' : '#efe9d6'
+  c.strokeStyle = '#8a3a34'
+  c.lineWidth = 1.6
+  for (const k of [-1, 0, 1]) { c.beginPath(); c.moveTo(-22, -22 + k * 9); c.quadraticCurveTo(0, -30 + k * 9, 22, -22 + k * 9); c.stroke() }
+  // The teeth, outermost first so that each nearer one laps the one behind it.
+  const order = [0, 11, 1, 10, 2, 9, 3, 8, 4, 7, 5, 6]
+  for (const i of order) {
+    const t = (i - 5.5) / 5.5, near = 1 - t * t
+    const tx = Math.sin(t * 1.28) * 84, top = 6 + near * 9, len = 19 + near * 15 - (Math.abs(i - 5.5) === 2.5 ? -3 : 0)
+    const wide = (Math.abs(i - 5.5) < 1 ? 17 : Math.abs(i - 5.5) < 3 ? 14 : 13) * (.72 + near * .28)
+    const gold = i === 4
     c.beginPath()
-    c.roundRect(tx - 5.6, top, 11.2, len, [2, 2, 6, 6])
+    c.moveTo(tx - wide * .42, top)
+    c.bezierCurveTo(tx - wide * .62, top + len * .55, tx - wide * .56, top + len * .94, tx - wide * .26, top + len)
+    // Eye teeth come to a point; the rest end square.
+    if (Math.abs(i - 5.5) === 2.5) c.lineTo(tx, top + len + 4)
+    c.lineTo(tx + wide * .26, top + len)
+    c.bezierCurveTo(tx + wide * .56, top + len * .94, tx + wide * .62, top + len * .55, tx + wide * .42, top)
+    c.closePath()
+    const side = c.createLinearGradient(tx - wide / 2, 0, tx + wide / 2, 0)
+    const [dark, mid, light] = gold ? ['#7a5414', '#cf9f35', '#ffe79a'] : near > .55 ? ['#b7a57c', '#efe6c8', '#fffdf1'] : ['#877556', '#c9bb98', '#e6dcbc']
+    side.addColorStop(0, dark)
+    side.addColorStop(.36, light)
+    side.addColorStop(.7, mid)
+    side.addColorStop(1, dark)
+    c.fillStyle = side
     c.fill()
-    c.lineWidth = 3
+    outline(2.2, '#4a3222')
+    c.strokeStyle = gold ? '#fff6c8' : '#ffffffd0'
+    c.lineWidth = 2.2
+    c.beginPath()
+    c.moveTo(tx - wide * .2, top + len * .3)
+    c.lineTo(tx - wide * .22, top + len * .76)
+    c.stroke()
+    // The gum's edge rides up between the teeth and down over each neck.
+    c.beginPath()
+    c.moveTo(tx - wide * .54, top + 5)
+    c.bezierCurveTo(tx - wide * .66, top - 10, tx + wide * .66, top - 10, tx + wide * .54, top + 5)
+    c.quadraticCurveTo(tx, top - 4, tx - wide * .54, top + 5)
+    c.closePath()
+    c.fillStyle = shade(top - 7, top + 5, [[0, '#d6796e'], [1, '#c25f58']])
+    c.fill()
+    c.beginPath()
+    c.moveTo(tx + wide * .54, top + 5)
+    c.quadraticCurveTo(tx, top - 4, tx - wide * .54, top + 5)
+    outline(1.8, '#6e2a24')
+  }
+  // Gold wire clasps round the last tooth at each end.
+  for (const k of [-1, 1]) {
+    c.beginPath()
+    c.moveTo(k * 90, -6)
+    c.bezierCurveTo(k * 106, 4, k * 102, 26, k * 78, 22)
+    outline(6, '#6a4a10')
+    outline(3, '#e2bc55')
+  }
+  // Two lights on the wet acrylic.
+  c.strokeStyle = '#ffffff80'
+  c.lineWidth = 5
+  for (const [x0, x1, y0] of [[-66, -30, -36], [52, 68, -32]]) { c.beginPath(); c.moveTo(x0, y0 + 8); c.quadraticCurveTo((x0 + x1) / 2, y0 - 4, x1, y0); c.stroke() }
+  c.restore()
+}
+
+// Old enamel paint has crazed and the boards under it have opened.
+function crazed(c: CanvasRenderingContext2D, w: number, h: number, seed: number) {
+  const r = random(seed)
+  c.strokeStyle = '#5a4a3248'
+  c.lineWidth = .8
+  for (let i = 0; i < 260; i++) {
+    let x = r() * w, y = r() * h
+    c.beginPath()
+    c.moveTo(x, y)
+    for (let k = 0; k < 3; k++) c.lineTo(x += (r() - .5) * 18, y += (r() - .5) * 12)
     c.stroke()
   }
-  c.restore()
+  for (const at of [.34, .69]) {
+    c.fillStyle = '#3c2c1c90'
+    for (let x = 0; x < w; x += 6) c.fillRect(x, h * at + Math.sin(x * .013 + at * 9) * 2 + r(), 6, 1.6)
+    c.fillStyle = '#f6f0dc60'
+    c.fillRect(0, h * at + 3, w, 1)
+  }
 }
 
 // P47: the big flat board of a road-side dentist. Characters read right to left.
 export function siuBoard(width = 1.5, height = .8) {
-  return board(width, height, painted(width, height, 1072, (c, w, h) => {
+  return board(width, height, painted(width, height, 1536, (c, W, H) => {
+    // Drawn on a sheet 1072 wide and enlarged, so the brushwork holds up close.
+    const w = 1072, h = H * w / W
+    c.scale(W / w, W / w)
     c.fillStyle = '#d6d0bd'
     c.fillRect(0, 0, w, h)
     c.strokeStyle = '#3a342a'
@@ -159,7 +233,8 @@ export function siuBoard(width = 1.5, height = .8) {
     for (const [i, ch] of [...'\u7259\u92fc\u91d1\u6258\u78c1\u8cb4\u540d\u570b\u5404\u9472\u7cbe'].entries()) glyph(c, ch, 89 + i * 89.4, h * .855, 74, 88)
     c.fillStyle = '#33302a'
     for (const x of [110, 735]) for (const y of [.51, .65]) c.fillRect(x, h * y - 5, 224, 10)
-    denture(c, w / 2, h * .555, 1.3)
+    denture(c, w / 2, h * .565, 1.5)
+    crazed(c, w, h, 47)
   }, 41))
 }
 
