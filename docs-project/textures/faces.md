@@ -99,3 +99,38 @@ where they are. If it reframes the face, mark matching points and bend the
 painting with `components/characters/people/align.py`. For a sculpted GLB
 head, `tools-project/textures/glb-face.py` draws the view and bakes the
 painting back into the head's own texture.
+
+## A head from one reference photo
+
+The owner approved the look on 2026-12-24 (noodle maker, hairdresser and
+customer). Use it when a person has a clear photo. Keep the photos, portraits
+and drafts under `.local/`; they stay private. Run from the project root
+with ComfyUI on port 8188.
+
+1. Crop the face from the reference.
+2. Ask P-H3-Image (`tools-project/textures/h3.py`) for a sharp front portrait
+   of that person: whole head with a margin, even light, white background.
+3. `python tools-project/faces/cut.py portrait.png name-cut.png`. The
+   background must be pure white, or the shape comes out as a slab.
+4. `python tools-project/faces/shape.py name-cut.png name` shapes the head
+   with Hunyuan3D 2.1. Try another seed if it is wrong.
+5. `blender -b -P tools-project/faces/head.py -- shape.glb <full path>/name-cut.png <folder>/name3d`
+   cleans the mesh, lays the portrait on the front and draws side and back guides.
+6. `python tools-project/faces/sides.py <folder> name "who this is"` paints
+   the guides.
+7. Run step 5 again with `<full path>/name-v` as a fourth argument. Without the
+   painted views the sides and back are smeared or bald.
+
+Judge it close up from the front, side and profile.
+
+### Not done yet
+
+These are still renders, not game heads.
+
+- **Talking and blinking.** The game moves a face with the `aa` and `blink`
+  shapes (`components/characters/people`). The new mesh is one closed surface
+  with a painted mouth, so it has neither. The plan, not yet tried: fit a
+  Rocketbox head, which already has both shapes, to the new shape and bake the
+  colour onto its own layout.
+- Join the head to the body, and size the textures for desktop and phone.
+- Hair is lumpy where the hairstyle is complex.
