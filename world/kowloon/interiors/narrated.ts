@@ -45,7 +45,7 @@ const same: Record<string, string[]> = {
   'room-sleeping-loft': ['sleepingLoft'],
   'room-medcab': ['clinicMedcab'],
   'room-consultdesk': ['clinicDesk'],
-  'room-coat': ['clinicCoat'],
+  'room-coat': ['clinicCoat', 'surgcoat'],
   'room-washstand': ['brwashstand', 'clinicWashstand'],
   'room-wallbasin': ['pedsink', 'orsink', 'orbasin'],
   'room-booth': ['boothwest', 'brothelwork'],

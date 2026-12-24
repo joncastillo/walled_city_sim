@@ -4,7 +4,8 @@ import type { Fitting } from '../module'
 export const clinic: Fitting = {
   name: 'Clinic',
   items: [
-    ['coat', 1.55, 0, 'n', 0, 0],
+    // On the washroom block's east face: on the north wall the coat's hem ran into the desk.
+    ['surgcoat', 1.2, 2.78, 'w', 0, 0],
     ['medcab', 2.05, 0, 'n', 0, 0],
     ['consultdesk', 1.75, 0.3, 'n', 1.05, 0.56],
     ['surgchart', 2.76, 0, 'n', 0, 0],
