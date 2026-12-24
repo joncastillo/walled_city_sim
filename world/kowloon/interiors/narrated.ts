@@ -17,7 +17,7 @@ const same: Record<string, string[]> = {
   'room-washing': ['acu-line'],
   'room-stool': ['brstool', 'nightstool', 'clinicStool', 'swstool'],
   'room-swivelchair': ['clinicChair'],
-  'room-window': ['clinicEastWindow', 'clinicSouthWindow'],
+  'room-window': ['clinicEastWindow', 'clinicSouthWindow', 'orwindow', 'orshelfwindow'],
   'room-almirah': ['almirah2'],
   'room-tv': ['acu-tv', 'tvcabinet', 'tvshelf', 'swtvshelf', 'tvchest', 'acu-chest'],
   'room-cookcorner': ['acu-stove'],
@@ -48,8 +48,7 @@ const same: Record<string, string[]> = {
   'room-bodychart': ['meridianChart', 'acu-chart'],
   'room-coat': ['clinicCoat'],
   'room-washstand': ['brwashstand', 'clinicWashstand'],
-  'room-wallbasin': ['pedsink'],
-  'room-screen': ['brscreen'],
+  'room-wallbasin': ['pedsink', 'orsink', 'orbasin'],
   'room-booth': ['boothwest', 'brothelwork'],
   'room-ironbed': ['ironbed2'],
   'room-brvanity': ['mirrordresser'],
@@ -79,6 +78,13 @@ const same: Record<string, string[]> = {
   'room-scrolls': ['hallscroll'],
   'room-longtable': ['hallofferings'],
   'room-lantern': ['halllantern'],
+  // The operating room's modelled fittings (components/household/theatre).
+  'room-oplamp': ['orlamp'],
+  'room-trolley': ['ortrolley'],
+  'room-trayforceps': ['orforceps'],
+  'room-ivstand': ['ordrip'],
+  'room-screen': ['brscreen', 'orscreen'],
+  'room-wallframes': ['orframes'],
 }
 const shared = new Map(Object.entries(same).flatMap(([id, kinds]) => kinds.map(kind => [kind, id] as const)))
 
