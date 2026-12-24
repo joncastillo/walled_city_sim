@@ -94,7 +94,7 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'bus-stop', x: -16.8, z: road.farCurb - .7, hw: .06, hd: .06 },
   { id: 'handcart-far', x: 3, z: road.farCurb - 1.6, hw: .36, hd: .55 },
   { id: 'striped-board', x: 44.4, z: road.farCurb - .55, hw: .13, hd: .05 },
-  // The pavement life of road-front-life (public/references/city4.jpg and study-5.jpg): people, then things.
+  // The pavement life of front-life (public/references/city4.jpg and study-5.jpg): people, then things.
   { id: 'front-a1', x: 15.9, z: -0.55, hw: 0.22, hd: 0.22 },
   { id: 'front-a2', x: 15.3, z: -2.85, hw: 0.22, hd: 0.22 },
   { id: 'front-a3', x: 13.2, z: -1.05, hw: 0.22, hd: 0.22 },
@@ -141,8 +141,14 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'front-bin-c', x: -7.45, z: -2.95, hw: 0.22, hd: 0.2 },
   { id: 'front-basket', x: 16.6, z: -1.55, hw: 0.21, hd: 0.21 },
   { id: 'front-crates', x: -16.45, z: -0.45, hw: 0.23, hd: 0.22 },
+  { id: 'front-a6', x: 16.55, z: -0.9, hw: 0.22, hd: 0.22 },
+  { id: 'front-canvas', x: 16.98, z: -0.36, hw: 0.14, hd: 0.14 },
+  { id: 'front-red-bags', x: 14.14, z: -2.82, hw: 0.45, hd: 0.3 },
+  { id: 'front-post', x: -1.05, z: -2.98, hw: 0.07, hd: 0.07 },
+  { id: 'front-tin', x: -1.44, z: -1.12, hw: 0.13, hd: 0.11 },
+  { id: 'front-truck', x: -4.2, z: -3.34, hw: 0.3, hd: 0.24 },
 ]
-// Street fittings of public/references/city4.jpg that road-front-life does not set (city4-street.ts): middle x and z,
+// Street fittings of public/references/city4.jpg that front-life does not set (city4-street.ts): middle x and z,
 // half width along and across. Their places along the road are inferred.
 export const city4Spots = {
   'beacon-east': [16.95, -3.05, .1, .1], 'beacon-west': [13.3, -3.05, .1, .1], 'keep-left': [17, -3.75, .18, .13],

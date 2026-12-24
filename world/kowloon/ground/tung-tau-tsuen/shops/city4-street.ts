@@ -9,7 +9,7 @@ import { city4Spots } from './plan'
 
 // Street fittings in front of the name boards in public/references/city4.jpg (study-5.jpg is the sharper view):
 // beacons, a keep-left bollard, a tiled doorway and paper in the gutter. The people, cart, awning and goods of the same
-// view are in north-block/road-front-life.ts. Exact places and backs are inferred. No zebra crossing is painted by the
+// view are in front-life.ts. Exact places and backs are inferred. No zebra crossing is painted by the
 // beacons, since lorries stand at this kerb.
 export function city4Street(g: T.Group) {
   const put = <O extends T.Object3D>(model: O, spot: keyof typeof city4Spots, id: string, yaw = 0, y = 0) => {
