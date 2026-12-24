@@ -43,7 +43,7 @@ These are real brand marks, used for personal experimental work.
 | tag-2.webp | Rice price slat (system font layout) | P39 |
 | tag-3.webp | Rice price slat (system font layout) | P39 |
 | tag-4.webp | Rice price slat (system font layout) | P39 |
-| sign-wall.webp | Wall sign of the Hang Heung Chai store and its address; brush shapes traced from the photo | P28 |
+| sign-wall.webp | The shop board of the 杏香齋 store (Hang Heung Chai) and its address. A flat guide, not a Krea redraw: 香, 齋, 多, 城, 路, 十, 西 and 三 reuse the traced strokes, the rest is set in type. A P-H3-Image painting is requested. Do not rebuild it with art.py: the sign-wall job in art-jobs.json would overwrite it | study-1 (P28) |
 | sign-post.webp | Earlier door post redraw; no longer drawn (redsign-post.ts letters the post) | P28 |
 | scrawl.webp | Handwritten notes on the wall; only its dark strokes are used (tobacco-scrawl.ts) | P15 |
 

@@ -1,33 +1,25 @@
-import { T, box, rod, wire, canvasMap, random } from './kit'
+import { T, canvasMap, random } from './kit'
 import { artImage } from './art'
 
-// The painted name and address on the P28 pier. The lettering is the redraw of the photograph; the head of the
-// small column, broken in the redraw, is lettered again from the shop's trade, and the wear is inferred.
-// Panel coordinates, metres: x -.47 to .84, y .34 to 2.06, with the foot rising to the right.
-const LEFT = -.47, FOOT = .34, WIDE = 1.31, HIGH = 1.72, W = 1024, H = 1344
-const outline: [number, number][] = [[-.47, .345], [-.1, .338], [.28, .342], [.61, .372], [.72, .43], [.84, .6], [.835, 1.3], [.842, 2.058], [.3, 2.052], [-.2, 2.062], [-.468, 2.05], [-.462, 1.2]]
+// The painted name, stock and address on the P28 pier. The picture is a flat guide drawn from the photograph
+// (art/sign-wall.webp; a painted version is requested); the wear laid over it is inferred.
+// Panel coordinates are the study's own: the placed shop is at half width, so .76 x 1.50 m in the street.
+export const sign = { left: -.53, foot: .42, wide: 1.39, high: 1.5 }
+const { left: LEFT, foot: FOOT, wide: WIDE, high: HIGH } = sign, W = 768, H = 1536
+// Outline as shares of the board, from its foot: the painted ground rises to the right.
+const outline: [number, number][] = [[0, .004], [.2, 0], [.34, .005], [.62, .035], [.8, .075], [1, .15], [.995, .6], [1, .998], [.62, .994], [.25, 1], [0, .996], [.006, .5]]
 
 function paint(lit: boolean) {
   return canvasMap(W, H, c => {
     const r = random(2828), art = artImage('sign-wall') as HTMLImageElement
     const px = (x: number) => (x - LEFT) / WIDE * W, py = (y: number) => (FOOT + HIGH - y) / HIGH * H
-    // The ground runs on a little past the lettering on the left.
-    c.drawImage(art, art.width * .93, 0, art.width * .06, art.height, 0, 0, px(-.38) + 2, H)
-    c.drawImage(art, px(-.38), 0, W - px(-.38), H)
-    // From here the picture's own pixels, 555 x 768.
-    c.save()
-    c.translate(px(-.38), 0)
-    c.scale((W - px(-.38)) / 555, H / 768)
-    // The traced strokes of 老 stay as the photograph shows them: the call box hangs over the rest. The small
-    // column's head is blank paper first; 香 is then the big column's own 香, smaller, and 煙 is lettered.
-    c.drawImage(art, art.width * .5, art.height * .06, art.width * 82 / 700, art.height * 168 / 900, 176, 22, 86, 184)
-    c.drawImage(art, art.width * 36 / 555, art.height * 244 / 768, art.width * 138 / 555, art.height * 172 / 768, 188, 34, 60, 70)
-    c.fillStyle = '#9c2818'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = '900 62px "KaiTi","Kaiti TC","BiauKai","Noto Serif CJK TC",serif'
-    c.fillText('煙', 219, 138)
-    c.restore()
+    c.drawImage(art, 0, 0, W, H)
+    // An older label, painted out, above 城.
+    c.fillStyle = '#b8a07a50'
+    c.fillRect(W * .69, H * .395, W * .08, H * .045)
+    c.strokeStyle = '#f2e4c060'
+    c.lineWidth = 5
+    c.strokeRect(W * .7, H * .4, W * .062, H * .033)
 
     const blob = (x: number, y: number, rx: number, ry: number, colour: string, seed: number, dy = 0) => {
       const s = random(seed)
@@ -57,7 +49,7 @@ function paint(lit: boolean) {
       c.fillRect(x, y, w, long)
     }
     for (let i = 0; i < 46; i++) run(r() * W, 0, 2 + r() * 12, 100 + r() ** 2 * 800, i % 3 ? '#4a321c4c' : '#2a20183c')
-    for (const x of [-.11, -.02, .175, .52]) run(px(x), py(x > .4 ? 1.46 : 1.4), 5 + r() * 8, 140 + r() * 220, '#7a360ca0')
+    for (const x of [-.13, .11, .23, .5]) run(px(x), py(x > .4 ? 1.4 : 1.5), 5 + r() * 8, 140 + r() * 220, '#7a360ca0')
     // Cracks with a lit edge.
     for (let i = 0; i < 7; i++) {
       let x = r() * W, y = i < 3 ? 0 : r() * H
@@ -106,7 +98,7 @@ function paint(lit: boolean) {
 }
 
 export function paintedPanel() {
-  const shape = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y))), geometry = new T.ShapeGeometry(shape)
+  const shape = new T.Shape(outline.map(([u, v]) => new T.Vector2(LEFT + u * WIDE, FOOT + v * HIGH))), geometry = new T.ShapeGeometry(shape)
   const at = geometry.attributes.position, uv = geometry.attributes.uv
   for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) - LEFT) / WIDE, (at.getY(i) - FOOT) / HIGH)
   const map = paint(false)
@@ -114,18 +106,3 @@ export function paintedPanel() {
     emissive: '#ffffff', emissiveMap: paint(true), emissiveIntensity: .3 }))
 }
 
-// The small wooden cut-out box beside the lettering: framed door, hinges, hasp and its lead.
-export function fuseBox() {
-  const g = new T.Group()
-  const wood = new T.MeshStandardMaterial({ color: '#1e1710', roughness: .72 })
-  const iron = new T.MeshStandardMaterial({ color: '#4a4238', roughness: .5, metalness: .6 })
-  box(g, [0, 0, 0], [.14, .38, .045], wood)
-  box(g, [0, .198, .004], [.165, .018, .064], wood).rotation.x = .2
-  for (const x of [-.058, .058]) box(g, [x, -.005, .027], [.018, .35, .01], wood)
-  for (const y of [-.171, .161]) box(g, [0, y, .027], [.13, .018, .01], wood)
-  for (const y of [-.11, .1]) rod(g, [-.064, y - .024, .034], [-.064, y + .024, .034], .006, iron, 8)
-  box(g, [.05, -.01, .034], [.034, .016, .005], iron)
-  rod(g, [.042, -.014, .036], [.042, -.014, .048], .006, iron, 8)
-  wire(g, [[-.02, -.19, .01], [-.03, -.3, .014], [.01, -.42, .004]], .005, '#141210')
-  return g
-}
