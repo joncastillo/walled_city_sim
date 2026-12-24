@@ -105,7 +105,7 @@ export function passage(g: T.Group, back: number) {
   const end = back - 1.7, r = random(23), long = back - end
   const floor = concreteFloor()
   floor.color.set('#2c2a24')
-  floor.roughness = .06
+  floor.roughness = .2
   box(g, [-.5, -.04, (back + end) / 2], [.9, .08, long], floor)
   for (const [i, x] of [-1.01, .01].entries()) box(g, [x, 1.05, (back + end) / 2 - .06], [.12, 2.1, long - .12], limewash(long, '#6c685a', 23 + i, 2.1))
   box(g, [-.5, 2.16, (back + end) / 2 - .06], [1.14, .12, long - .12], plaster('#24221c', 24, 2))
@@ -143,15 +143,29 @@ export function passage(g: T.Group, back: number) {
       c.fillRect(-1, -1, 2, 2)
       c.restore()
     }
+    // Grit and ridges in the concrete break the streaks up.
+    c.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = `rgba(0,0,0,${.2 + s() * .6})`
+      c.fillRect(s() * 128, s() * 512, 1 + s() * 7, 1 + s() * 2.5)
+    }
+    // The water gives out before the walls and both ends, so the sheet has no edge of its own.
+    for (const [x0, y0, x1, y1] of [[0, 0, 36, 0], [128, 0, 92, 0], [0, 0, 0, 120], [0, 512, 0, 390]]) {
+      const edge = c.createLinearGradient(x0, y0, x1, y1)
+      edge.addColorStop(0, '#000f')
+      edge.addColorStop(1, '#0000')
+      c.fillStyle = edge
+      c.fillRect(0, 0, 128, 512)
+    }
   })
-  const wet = place(g, new T.Mesh(new T.PlaneGeometry(.82, long + .1), new T.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })), -.5, .006, (back + end) / 2)
+  const wet = place(g, new T.Mesh(new T.PlaneGeometry(.82, long + .1), new T.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })), -.5, .006, (back + end) / 2)
   wet.rotation.x = -Math.PI / 2
   for (let i = 0; i < 60; i++) {
     const x = -.9 + r() * .8, z = back + .1 - r() * 1.75, w = .02 + r() * .05
     place(g, new T.Mesh(new T.DodecahedronGeometry(w * .35), new T.MeshStandardMaterial({ color: ['#3a362c', '#5a5446', '#8a826c'][i % 3], roughness: .35 })), x, .004, z, r() * 3).scale.y = .25
   }
   // Water lies in shallow pools with ragged edges.
-  const water = new T.MeshStandardMaterial({ color: '#0d0d0b', roughness: .02, metalness: .4, transparent: true, opacity: .72, depthWrite: false })
+  const water = new T.MeshStandardMaterial({ color: '#0d0d0b', roughness: .04, metalness: .2, transparent: true, opacity: .5, depthWrite: false })
   for (let i = 0; i < 10; i++) {
     const pool = new T.CircleGeometry(.05 + r() * .09, 28), at = pool.attributes.position
     for (let j = 1; j < at.count; j++) {
