@@ -62,16 +62,6 @@ export function wallClocks(g: T.Group) {
   }
 }
 
-// A felt mat, the handset flex and a card of customers' numbers under the telephone.
-export function telephoneCorner(g: T.Group) {
-  box(g, [2.86, .848, -5.1], [.3, .006, .25], '#6a2a24')
-  const slip = shelfTag('\u96fb\u8a71', '3-825 661', .12)
-  slip.position.set(2.86, .835, -4.955)
-  g.add(slip)
-  for (let i = 0; i < 3; i++) box(g, [2.66, .852 + i * .012, -5.1], [.13, .01, .18], i % 2 ? '#2c4a5a' : '#8a2a22').rotation.y = .06 * i
-  wire(g, [[2.95, .9, -5.16], [3.06, .855, -5.22], [3.14, .85, -5.28], [3.18, .6, -5.3]], .0042, '#1d1b19')
-}
-
 export type ShelvedSet = { piece: T.Group, model: number, row: number, slot: number }
 
 // What makes a shelf of sets a repairer's stock: each stands in its own shade, its mains lead hangs over the

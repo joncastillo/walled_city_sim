@@ -15,7 +15,7 @@ import { radioTickets } from './stall-details'
 //radios>
 import { repairStool } from './repair-stool'
 //repair-stool>
-import { telephoneCorner } from './stall-details'
+import { telephoneCorner } from './telephone-corner'
 //repair-telephone>
 import { driverRack } from './stall-details'
 //screwdrivers>
@@ -36,7 +36,6 @@ import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
 import { snowScreen } from '../../../../components/household/crt/test-screen'
 import { radio, type RadioStyle } from '../../../../components/household/radio'
-import { telephone } from '../../../../components/props/telephone'
 import { repairSign, repairSignBack } from './repair-sign'
 import { box, light, paint, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -107,7 +106,6 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   tag(beam, 'lamp')
   loose.add(beam)
   said('lamp')
-  telephone(g, 2.86, .845, -5.1)
   //<repair-telephone
   telephoneCorner(g)
   //repair-telephone>
