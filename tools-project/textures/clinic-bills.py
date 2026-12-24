@@ -78,5 +78,24 @@ def second():
     return weather(s, 9)
 
 
-for name, bill in (('late-period', first()), ('overdue', second())):
+def board(paper, head, middle, foot, seed, banded=False):
+    """A lane bill for another practitioner, with no floor number."""
+    s = Image.new('RGB', (W, H), paper)
+    d = ImageDraw.Draw(s)
+    if banded:
+        d.rectangle((0, 24, W, 150), fill=RED)
+    else:
+        d.rectangle((18, 18, W - 19, H - 19), outline=BLACK, width=6)
+    across(d, head, 88, 88 if len(head) < 4 else 70, (228, 214, 166) if banded else RED)
+    for i, line in enumerate(middle):
+        across(d, line, 222 + i * 78, 50, BLACK, BOLD if i == 0 else SONG)
+    across(d, foot, 505, 46, RED)
+    return weather(s, seed)
+
+
+for name, bill in (('late-period', first()), ('overdue', second()),
+                   ('western-doctor', board((216, 204, 164), '西醫', ['內外全科', '傷風感冒', '注射配藥'], '梁國棟醫生', 12)),
+                   ('dentist', board((205, 208, 196), '牙科', ['鑲牙補牙', '無痛脫牙', '價錢公道'], '黃志明牙醫', 15, True)),
+                   ('skin-clinic', board((222, 196, 150), '皮膚科', ['頑癬濕疹', '暗瘡腳氣', '包醫見效'], '鄭醫師', 21, True)),
+                   ('herbalist', board((214, 190, 176), '中醫', ['把脈開方', '咳喘胃痛', '贈醫施藥'], '何濟生堂', 27))):
     bill.save(out / (name + '.webp'), quality=86)

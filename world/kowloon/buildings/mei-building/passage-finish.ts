@@ -5,7 +5,6 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { scan } from '../../../../materials/scans'
-import overdue from '../../../../components/signs/clinic-bills/overdue.webp'
 
 // The passage's inner faces on 1 / F.
 const west = -4.94, east = -1.6, north = -2.03, south = -.53
@@ -209,15 +208,6 @@ export function passageSurfaces(parent: T.Object3D, floor: number, ceiling: numb
     along([[x, floor + 1.72, face - .03], [x, floor + 1.84, face - .008], [x + .03 * (i - 1), floor + 2.1, south - .014], [board - .31 + i * .025, ceiling - .05, south - .014]], .0065, black)
   }
   for (const [x, y] of [[-.45, .27], [.45, .27], [-.45, -.27], [.45, -.27]]) add(new T.SphereGeometry(.009, 8, 6), rust, board + x, floor + 1.5 + y, face - .002)
-
-  // Bills pasted over one another, one half torn away.
-  const bill = new T.TextureLoader().load(overdue)
-  bill.colorSpace = T.SRGBColorSpace
-  bill.anisotropy = 8
-  const pasted = new T.MeshStandardMaterial({ map: bill, color: '#b8b2a0', roughness: .95, alphaTest: .5 })
-  for (const [x, y, z, facing, tilt] of [[-1.82, 1.42, south - .006, Math.PI, .05], [-3.55, 1.5, north + .006, 0, -.03], [-3.27, 1.44, north + .007, 0, .07]]) {
-    add(new T.PlaneGeometry(.22, .33), pasted, x, floor + y, z).rotation.set(0, facing, tilt, 'YXZ')
-  }
 
   // A rice-straw broom and a tin bucket left in the corner under the window.
   const straw = new T.MeshStandardMaterial({ ...scan('wood_table_001'), color: '#e0bd78', roughness: 1 })

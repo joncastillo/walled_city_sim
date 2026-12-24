@@ -15,19 +15,25 @@ type Kind = PatchKind | 'iron'
 let count = 0
 
 // Handbills pasted over one another: trade, a line of detail and a telephone number. All are fictional.
-const trades = [['\u{901a}\u{6e20}', '\u{5ec1}\u{6240}\u{5eda}\u{623f} \u{5373}\u{53eb}\u{5373}\u{5230}'], ['\u{62db}\u{79df}', '\u{4e8c}\u{6a13}\u{55ae}\u{4f4d} \u{5305}\u{6c34}\u{96fb}'], ['\u{8dcc}\u{6253}', '\u{9673}\u{5e2b}\u{5085} \u{98a8}\u{6fd5}\u{9aa8}\u{75db}'], ['\u{6536}\u{8cb7}', '\u{820a}\u{96fb}\u{5668} \u{50a2}\u{4fec}'],
-  ['\u{88c1}\u{8863}', '\u{6539}\u{886b} \u{63db}\u{62c9}\u{93c8}'], ['\u{642c}\u{904b}', '\u{4e0a}\u{9580}\u{642c}\u{5c4b} \u{5e73}\u{50f9}'], ['\u{88dc}\u{7fd2}', '\u{4e2d}\u{5c0f}\u{5b78} \u{82f1}\u{6578}'], ['\u{6c34}\u{96fb}', '\u{7dad}\u{4fee} \u{63a5}\u{99c1}'], ['\u{5bb6}\u{50ad}', '\u{4ecb}\u{7d39}\u{5de5}\u{4f5c}'], ['\u{7259}\u{79d1}', '\u{9472}\u{7259} \u{812b}\u{7259}']]
+// Each trade has three firms, so no two sheets on the walls are alike: [headline, detail, what it says].
+const ids = ['drains', 'flat', 'bonesetter', 'buyer', 'tailor', 'movers', 'tutor', 'repairs', 'domestic', 'dentist']
+const trades: [string, string, string][][] = [
+  [['\u{901a}\u{6e20}', '\u{5ec1}\u{6240}\u{5eda}\u{623f} \u{5373}\u{53eb}\u{5373}\u{5230}', 'Blocked drains / Kitchens and toilets. Call anytime.'], ['\u{585e}\u{6e20}', '\u{4f55}\u{8a18} \u{901a}\u{5bb5}\u{670d}\u{52d9}', 'Ho Kee clears blocked pipes, all night.'], ['\u{6c34}\u{5589}', '\u{6f0f}\u{6c34}\u{7206}\u{5589} \u{5feb}\u{4fee}', 'Leaks and burst pipes mended quickly.']],
+  [['\u{62db}\u{79df}', '\u{4e8c}\u{6a13}\u{55ae}\u{4f4d} \u{5305}\u{6c34}\u{96fb}', 'Second-floor flat to let. Water and electricity included.'], ['\u{5e8a}\u{4f4d}', '\u{7537}\u{58eb}\u{9650}\u{5b9a} \u{6708}\u{79df}\u{5ec9}', 'Bed space to let, men only, low monthly rent.'], ['\u{5409}\u{5c4b}', '\u{5411}\u{8857}\u{6709}\u{7a97} \u{5373}\u{4f4f}', 'Vacant room facing the street, move in today.']],
+  [['\u{8dcc}\u{6253}', '\u{9673}\u{5e2b}\u{5085} \u{98a8}\u{6fd5}\u{9aa8}\u{75db}', 'Master Chan / Traditional treatment for joint pain.'], ['\u{6b63}\u{9aa8}', '\u{9ec3}\u{5e2b}\u{5085} \u{626d}\u{50b7}\u{7600}\u{816b}', 'Master Wong sets bones and treats sprains and bruises.'], ['\u{85e5}\u{9152}', '\u{7956}\u{50b3}\u{79d8}\u{65b9} \u{8212}\u{7b4b}\u{6d3b}\u{7d61}', 'Family recipe liniment to ease the muscles.']],
+  [['\u{6536}\u{8cb7}', '\u{820a}\u{96fb}\u{5668} \u{50a2}\u{4fec}', 'Buying old appliances and furniture.'], ['\u{56de}\u{6536}', '\u{9285}\u{9435}\u{7d19}\u{76ae} \u{9ad8}\u{50f9}', 'Good prices for copper, iron and cardboard.'], ['\u{820a}\u{9336}', '\u{91d1}\u{5668}\u{53e4}\u{9322} \u{73fe}\u{91d1}', 'Cash for old watches, gold and coins.']],
+  [['\u{88c1}\u{8863}', '\u{6539}\u{886b} \u{63db}\u{62c9}\u{934a}', 'Alterations and replacement zips.'], ['\u{65d7}\u{888d}', '\u{5ea6}\u{8eab}\u{8a02}\u{9020} \u{50f9}\u{5ec9}', 'Cheongsams made to measure at a fair price.'], ['\u{8eca}\u{8863}', '\u{5916}\u{767c}\u{52a0}\u{5de5} \u{591a}\u{52de}\u{591a}\u{5f97}', 'Sewing piecework to take home.']],
+  [['\u{642c}\u{904b}', '\u{4e0a}\u{9580}\u{642c}\u{5c4b} \u{5e73}\u{50f9}', 'House moves at low rates.'], ['\u{64d4}\u{62ac}', '\u{6a13}\u{68af}\u{8ca8}\u{7269} \u{5305}\u{9001}', 'Porters carry goods up the stairs.'], ['\u{9001}\u{6c34}', '\u{5927}\u{6876}\u{5c0f}\u{6876} \u{4e0a}\u{6a13}', 'Water carried upstairs by the drum.']],
+  [['\u{88dc}\u{7fd2}', '\u{4e2d}\u{5c0f}\u{5b78} \u{82f1}\u{6578}', 'English and maths tutoring.'], ['\u{591c}\u{6821}', '\u{6210}\u{4eba}\u{82f1}\u{6587} \u{6703}\u{8a71}', 'Evening English conversation for adults.'], ['\u{66f8}\u{6cd5}', '\u{6bdb}\u{7b46}\u{73ed} \u{9031}\u{672b}\u{6388}\u{8ab2}', 'Weekend brush calligraphy classes.']],
+  [['\u{6c34}\u{96fb}', '\u{7dad}\u{4fee} \u{63a5}\u{99c1}', 'Plumbing and electrical repairs.'], ['\u{96fb}\u{5de5}', '\u{62c9}\u{7dda}\u{88dd}\u{71c8} \u{98a8}\u{6247}', 'Wiring, lamps and fans fitted.'], ['\u{96ea}\u{6ac3}', '\u{51b7}\u{6c23}\u{7dad}\u{4fee} \u{96ea}\u{7a2e}', 'Refrigerator and cooler repairs.']],
+  [['\u{5bb6}\u{50ad}', '\u{4ecb}\u{7d39}\u{5de5}\u{4f5c}', 'Domestic work available.'], ['\u{8acb}\u{4eba}', '\u{81a0}\u{82b1}\u{5ee0} \u{5373}\u{65e5}\u{4e0a}\u{5de5}', 'Plastic flower factory hiring, start today.'], ['\u{5fb5}\u{5de5}', '\u{8336}\u{9910}\u{5ef3} \u{5305}\u{5169}\u{9910}', 'Cafe seeks help, two meals provided.']],
+  [['\u{7259}\u{79d1}', '\u{9472}\u{7259} \u{812b}\u{7259}', 'Dentist / Dentures and extractions.'], ['\u{9472}\u{7259}', '\u{91d1}\u{7259}\u{74f7}\u{7259} \u{5373}\u{65e5}\u{8d77}\u{8ca8}', 'Gold and porcelain teeth, ready the same day.'], ['\u{812b}\u{7259}', '\u{7121}\u{75db}\u{5feb}\u{6377} \u{6536}\u{8cbb}\u{5e73}', 'Quick, painless extractions at low cost.']],
+]
 
-function bill(seed: number) {
-  const r = random(seed)
-  const trade = Math.floor(r() * trades.length)
-  const [head, line] = trades[trade]
-  const translation = [
-    'Blocked drains / Kitchens and toilets. Call anytime.', 'Second-floor flat to let. Water and electricity included.',
-    'Master Chan / Traditional treatment for joint pain.', 'Buying old appliances and furniture.',
-    'Alterations and replacement zips.', 'House moves at low rates.', 'English and maths tutoring.',
-    'Plumbing and electrical repairs.', 'Domestic work available.', 'Dentist / Dentures and extractions.',
-  ][trade]
+function bill(sheet: number) {
+  const seed = 211 + sheet * 29, r = random(seed)
+  const trade = (sheet * 7 + 3) % trades.length, firm = Math.floor(sheet / trades.length) % 3
+  const [head, line, translation] = trades[trade][firm]
   const paper = ['#d9d1b4', '#c5694a', '#d0ae55', '#cfd1c6', '#d8a9a0', '#b9c4a8'][Math.floor(r() * 6)]
   const ink = paper === '#c5694a' ? '#1f140c' : r() < .5 ? '#8a2018' : '#1c1a16'
   const number = '3-' + (20 + Math.floor(r() * 79)) + ' ' + String(Math.floor(r() * 10000)).padStart(4, '0')
@@ -45,13 +51,23 @@ function bill(seed: number) {
     c.fill()
     c.save()
     c.clip()
-    c.fillStyle = ink
     c.textAlign = 'center'
-    c.font = 'bold 104px KaiTi,"Microsoft JhengHei",serif'
+    // Each firm lays its sheet out its own way: brush headline, headline in a block, or a ruled frame.
+    if (firm === 1) {
+      c.fillStyle = ink
+      c.fillRect(14, 20, 228, 122)
+    }
+    c.fillStyle = firm === 1 ? paper : ink
+    c.font = 'bold ' + (firm === 2 ? 88 : 104) + 'px ' + (firm === 1 ? '"Microsoft JhengHei",sans-serif' : 'KaiTi,"Microsoft JhengHei",serif')
     c.fillText(head, 128, 118)
+    c.fillStyle = ink
     c.font = 'bold 27px "Microsoft JhengHei",sans-serif'
-    c.fillText(line, 128, 176)
-    c.fillRect(24, 196, 208, 4)
+    c.fillText(line, 128, 176, 224)
+    if (firm === 2) {
+      c.strokeStyle = ink
+      c.lineWidth = 6
+      c.strokeRect(16, 22, 224, 320)
+    } else c.fillRect(24, 196, 208, 4)
     c.font = 'bold 30px "Microsoft JhengHei",sans-serif'
     c.fillText('\u{96fb}\u{8a71}', 128, 236)
     c.font = 'bold 46px Arial,sans-serif'
@@ -103,13 +119,13 @@ function bill(seed: number) {
     c.restore()
   })
 
-  const sheet = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
-  sheet.name = translation
-  loosen(sheet, seed)
-  pasteSmear(sheet, .24, .34, seed)
-  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(sheet, .24, .34, seed)
-  tag(sheet, 'poster-bill-' + ['drains', 'flat', 'bonesetter', 'buyer', 'tailor', 'movers', 'tutor', 'repairs', 'domestic', 'dentist'][trade])
-  return sheet
+  const mesh = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
+  mesh.name = translation
+  loosen(mesh, seed)
+  pasteSmear(mesh, .24, .34, seed)
+  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed)
+  tag(mesh, 'poster-bill-' + ids[trade])
+  return mesh
 }
 
 // Stains, repairs, paper and pipes along the arrival passage. Placements are inferred.
@@ -174,7 +190,7 @@ export function passageWalls(g: T.Group) {
   let sheet = 0
   for (const [side, x, y, sheets] of clusters) for (let i = 0; i < sheets; i++) {
     const across = (i % 3) - 1, down = Math.floor(i / 3)
-    const poster = bill(211 + sheet++ * 29)
+    const poster = bill(sheet++)
     hang(poster, side, x + across * .17 + (r() - .5) * .09, y - down * .24 + (r() - .5) * .1, (r() - .5) * .3)
     notice(g,poster,poster.userData.doc,poster.name,.24,.34)
   }
