@@ -4,7 +4,9 @@ import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { concreteFloor } from '../../../../materials/concrete'
 import { floorContact } from './contact'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { room } from './rice-room'
+import { passage } from './rice-passage'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
 import { art, artMaterial } from './art'
 import { bag } from './crumple'
@@ -51,88 +53,14 @@ function overhead(g: T.Group) {
       const up = py / size, pinch = up > .2 ? 1 - .75 * (up - .2) : 1
       at.setXYZ(j, px * fold * pinch, py * (1.6 + r() * .02), pz * fold * pinch)
     }
-    geo.computeVertexNormals()
-    place(g, new T.Mesh(geo, film), x, y, z, r() * 3)
+    geo.deleteAttribute('normal')
+    geo.deleteAttribute('uv')
+    const soft = mergeVertices(geo, 1e-5)
+    soft.computeVertexNormals()
+    place(g, new T.Mesh(soft, film), x, y, z, r() * 3)
     if (i % 2) bag(g, x, y - size * 1.1, z, size * .6, size * 1.3, ['#8a6a44', '#a5a294', '#6a4630', '#b9b4a2'][i % 4], 500 + i)
     rod(g, [x, y + size, z], [x + (r() - .5) * .06, 2.6, z], .0016, '#4a4438', 3)
   }
-}
-
-// The passage runs on behind the store: wet floor, two doors, a lamp and a lit wall at the far end.
-function passage(g: T.Group, back: number) {
-  const end = back - 1.7, wall = grimy('#4c4a42', 23, { dirt: 1.4, flour: 0, rust: true, smooth: true }), floor = concreteFloor(), frame = '#5a574a', r = random(23)
-  floor.color.set('#1c1b17')
-  floor.roughness = .04
-  box(g, [-.5, -.04, (back + end) / 2], [.9, .08, back - end], floor)
-  for (const x of [-1.01, .01]) box(g, [x, 1.05, (back + end) / 2 - .06], [.12, 2.1, back - end - .12], wall)
-  box(g, [-.5, 2.16, (back + end) / 2 - .06], [1.14, .12, back - end - .12], plaster('#24221c', 24, 2))
-  box(g, [-.5, 1.05, end - .06], [1.14, 2.1, .12], plaster('#5f5d53', 25, 2.8))
-  for (const [i, z] of [back - .45, back - 1.15].entries()) {
-    box(g, [-.062, .9, z], [.024, 1.8, .46], i ? '#6a685c' : '#3c3a30')
-    for (const e of [-.25, .25]) box(g, [-.07, .93, z + e], [.04, 1.86, .035], frame)
-    box(g, [-.07, 1.86, z], [.04, .05, .54], frame)
-  }
-  // Two doors face down the passage, the nearer one standing proud of the far wall, with a lit lintel.
-  for (const [x, z, h, tone] of [[-.74, end + .3, 1.72, '#55524a'], [-.3, end + .02, 1.62, '#22201b']] as const) {
-    box(g, [x, h / 2, z], [.34, h, .03], tone)
-    for (const e of [-.19, .19]) box(g, [x + e, (h + .06) / 2, z + .02], [.04, h + .06, .05], frame)
-    box(g, [x, h + .06, z + .02], [.42, .05, .05], frame)
-    box(g, [x + .1, h * .52, z + .025], [.025, .09, .012], '#8d8a7c')
-  }
-  box(g, [-.74, 1.97, end + .36], [.4, .045, .045], glow('#eef0e0', 2.2))
-  light(g, [-.7, 1.82, end + .55], '#dce4cc', 2.8, 2.6)
-  light(g, [-.5, 1.55, back - .15], '#cdd8c8', .9, 1.8)
-  // A tube along the right wall lights the doors down the passage, and the wet floor throws it back.
-  box(g, [-.1, 1.9, back - .8], [.03, .035, 1.1], glow('#eef0e0', 2))
-  light(g, [-.35, 1.7, back - .75], '#e4ead8', 1.8, 2.2)
-  const sheen = canvasMap(128, 512, c => {
-    const s = random(61)
-    // Long soft smears running away from the eye, as a wet floor draws out a lamp.
-    for (let i = 0; i < 70; i++) {
-      const x = 64 + (s() - .5) * s() * 110, y = s() * 512, w = 2 + s() * 9, long = 24 + s() * 90
-      const smear = c.createRadialGradient(0, 0, 0, 0, 0, 1)
-      smear.addColorStop(0, `rgba(214,224,214,${.06 + s() ** 2 * .22})`)
-      smear.addColorStop(1, 'rgba(214,224,214,0)')
-      c.save()
-      c.translate(x, y)
-      c.scale(w, long)
-      c.fillStyle = smear
-      c.fillRect(-1, -1, 2, 2)
-      c.restore()
-    }
-  })
-  const wet = place(g, new T.Mesh(new T.PlaneGeometry(.82, back - end + .1), new T.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })), -.5, .006, (back + end) / 2)
-  wet.rotation.x = -Math.PI / 2
-  box(g, [-.74, 1.83, end + .325], [.3, .1, .008], '#d0cbb6')
-  for (let i = 0; i < 11; i++) box(g, [-.86 + i * .024, 1.83 + r() * .02, end + .331], [.012, .03 + r() * .03, .002], '#25201a')
-  for (let i = 0; i < 60; i++) {
-    const x = -.9 + r() * .8, z = back + .1 - r() * 1.75, w = .02 + r() * .07
-    place(g, new T.Mesh(new T.DodecahedronGeometry(w * .35), new T.MeshStandardMaterial({ color: ['#3a362c', '#5a5446', '#8a826c'][i % 3], roughness: .35 })), x, .004, z, r() * 3).scale.y = .25
-  }
-  const scrawl = (seed: number) => new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(128, 256, c => {
-    const s = random(seed)
-    c.fillStyle = '#a9a18a'
-    c.fillRect(0, 0, 128, 256)
-    c.fillStyle = '#2a241c'
-    c.font = '34px "DFKai-SB", "KaiTi", serif'
-    for (let i = 0; i < 6; i++) c.fillText('貨真價實公道'[i], 30 + (i % 2) * 40, 50 + Math.floor(i / 2) * 52)
-    for (let i = 0; i < 900; i++) { c.fillStyle = s() < .5 ? '#3a2e1e22' : '#e8e0c81c'; c.fillRect(s() * 128, s() * 256, 2 + s() * 9, 2 + s() * 6) }
-  }) })
-  for (const [z, y, seed] of [[back - .2, 1.36, 41], [back - .86, 1.2, 43], [back - 1.3, 1.42, 47]]) tag(place(g, new T.Mesh(new T.PlaneGeometry(.14, .28), scrawl(seed)), -.045, y, z, -Math.PI / 2), 'shop-rice-sign')
-  // Wooden hanging rods at head and foot of each scroll, on a nail and twine.
-  for (const [z, y] of [[back - .2, 1.36], [back - .86, 1.2], [back - 1.3, 1.42]]) {
-    for (const e of [-1, 1]) rod(g, [-.04, y + e * .146, z - .085], [-.04, y + e * .146, z + .085], .009, '#4a3320', 8)
-    for (const s of [-1, 1]) wire(g, [[-.042, y + .15, z + s * .075], [-.048, y + .2, z]], .0018, '#8a7a58')
-    rod(g, [-.06, y + .2, z], [-.035, y + .2, z], .004, '#35302a', 6)
-  }
-  for (const [y, z] of [[.55, -.3], [.3, -.9]]) rod(g, [-.93, y, back + z], [-.93, y + .9, back + z - .5], .022, '#2a271f', 8)
-  for (let i = 0; i < 4; i++) rod(g, [-.93, 1.2 + i * .06, back], [-.93, 1.5 + i * .07, end], .008, '#24221c', 5)
-  // Paint lost in patches, a sleeve of pipes, a meter box and water lying on the floor.
-  for (let i = 0; i < 26; i++) box(g, [-.944, .15 + r() * 1.8, back - .1 - r() * 1.5], [.004, .03 + r() * .22, .03 + r() * .12], ['#2e2c25', '#6c685a', '#54503f'][i % 3]).rotation.x = (r() - .5) * .8
-  for (let i = 0; i < 3; i++) rod(g, [-.92, 2.04 - i * .05, back], [-.92, 2.0 - i * .05, end], .016 - i * .003, '#3a352a', 7)
-  box(g, [-.91, 1.45, back - .55], [.07, .24, .18], '#565240')
-  wire(g, [[-.9, 1.57, back - .55], [-.91, 1.85, back - .7], [-.92, 2.04, back - .9]], .006, '#15130f')
-  for (let i = 0; i < 16; i++) place(g, new T.Mesh(new T.CircleGeometry(.03 + r() * .1, 14), new T.MeshStandardMaterial({ color: '#0d0d0b', roughness: .02, metalness: .4 })), -.82 + r() * .62, .002 + i * .0001, back - r() * 1.6).rotation.x = -Math.PI / 2
 }
 
 // A printed rice bag: white sacking, a red panel and rows of small print that cannot be read in the photo.
@@ -595,15 +523,7 @@ export function riceStore(): Shop {
     if (i % 3) rod(g, [x, top, z], [x + (q() - .5) * .12, low, z - q() * .1], .006 + q() * .022, ['#3a362c', '#57524a', '#1c1a15', '#6a6458'][i % 4], 7)
     else wire(g, [[x, top, z], [x + .15, low - .1, z + .1], [x + .42, low + .25, z]], .006, '#15130f')
   }
-  for (const [x, y, w, h] of [[-.92, .95, .045, 1.8], [-.54, .95, .045, 1.8], [-.73, 1.84, .42, .05]] as const) box(g, [x, y, end + .345], [w, h, .02], '#b4b0a0')
-  for (let i = 0; i < 70; i++) {
-    const q = random(i + 2800)
-    box(g, [-.93 + q() * .1 + (i % 2) * .34, .2 + q() * 1.55, end + .357], [.004 + q() * .03, .004 + q() * .05, .001], '#4a463c')
-  }
-  light(g, [-.55, 1.5, end + .75], '#f0f0e0', 2.4, 2.2)
-  // The doorway's white notice and the packets tucked beside it.
-  box(g, [-.86, 1.62, end + .36], [.07, .2, .006], '#d8d4c4')
-  box(g, [-.6, 1.66, end + .36], [.14, .07, .006], '#c8c4b0')
+  light(g, [-.55, 1.5, back - 1.7 + .75], '#f0f0e0', 2.4, 2.2)
   // Clear film bound round the hanging rolls, gathered at the top.
   for (let s = 0; s < 2; s++) {
     const film = new T.Mesh(new T.CylinderGeometry(.045, .1, .7, 12, 4, true), new T.MeshPhysicalMaterial({ color: '#e8ecdf', transparent: true, opacity: .2, roughness: .12, depthWrite: false, side: T.DoubleSide }))
@@ -615,13 +535,6 @@ export function riceStore(): Shop {
   for (let i = 0; i < 5; i++) {
     const coil = place(g, new T.Mesh(new T.TorusGeometry(.09 - i * .006, .012, 6, 22), new T.MeshStandardMaterial({ color: '#6a624c', roughness: .95 })), .08 + i * .006, .03 + i * .022, -.3)
     coil.rotation.x = Math.PI / 2
-  }
-  // Creases in the passage doors: panels, a paper couplet and a charm over the lintel.
-  for (const [x, z, h] of [[-.74, end + .3, 1.72], [-.3, end + .02, 1.62]] as const) {
-    for (const py of [.3, .82, 1.3]) for (const [dx, dy, w, t] of [[0, .2, .24, .016], [0, -.2, .24, .016], [-.12, 0, .016, .4], [.12, 0, .016, .4]] as const)
-      box(g, [x + dx, py + dy, z + .022], [w, t, .012], '#6e6a5c')
-    for (const e of [-.235, .235]) box(g, [x + e, h * .6, z + .05], [.05, .62, .002], '#8a4030')
-    box(g, [x, h + .15, z + .05], [.2, .1, .004], '#8a4030')
   }
   said('lane-rice-passage')
   overhead(g)

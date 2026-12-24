@@ -4,10 +4,10 @@ import { T, box, rod, plaster, place, random, canvasMap, wire } from './kit'
 import { concreteFloor } from '../../../../materials/concrete'
 import { glossy } from '../../../../materials/shop-reflection'
 
-// Limewash over render, width by 2.6 m: damp climbing from the floor, hand grime, flakes lifted off the
+// Limewash over render, width by height in metres: damp climbing from the floor, hand grime, flakes lifted off the
 // worst patches and cracks. The height map gives the flakes and cracks their relief.
-function limewash(width: number, tone: string, seed: number) {
-  const S = 384, W = Math.round(width * S), H = Math.round(2.6 * S)
+export function limewash(width: number, tone: string, seed: number, height = 2.6) {
+  const S = 384, W = Math.round(width * S), H = Math.round(height * S)
   const paint = (relief: boolean) => canvasMap(W, H, c => {
     const r = random(seed)
     c.fillStyle = relief ? '#9a9a9a' : tone
