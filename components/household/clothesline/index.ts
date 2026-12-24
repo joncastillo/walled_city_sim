@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { suspend } from '../../../engine/cloth'
-import { box } from '../../../engine/objects'
+import { clothesPeg } from '../clothes-peg'
 
 export function hangingCloth(g: T.Group, x: number, height: (x: number) => number, z: number,
   width: number, drop: number, color: string, border: string, checked: boolean) {
@@ -42,6 +42,9 @@ export function hangingCloth(g: T.Group, x: number, height: (x: number) => numbe
   g.add(sheet)
   for (const offset of [-0.45, 0.43]) {
     const pegX = x + offset * width
-    box(g, [pegX, height(pegX) + 0.006, z], [0.017, 0.062, 0.023], '#8f7659')
+    const peg = clothesPeg(pegX + z)
+    peg.position.set(pegX, height(pegX), z)
+    peg.rotation.z = Math.sin(pegX * 31) * .12
+    g.add(peg)
   }
 }

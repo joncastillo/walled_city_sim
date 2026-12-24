@@ -1,11 +1,35 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { clothesPeg, loosePeg } from '../../../../components/household/clothes-peg'
 import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
 
 // Small fittings and wear for the brush workshop floor, the wash rooms above the modelled ones and the roof. All are
 // invented. Appended after the building so the mesh order the light bakes rely on is unchanged up to here.
 type Sill = { side: 'north' | 'south' | 'east', from: number, to: number, sill: number }
+
+// An open tin, rusted at the foot and rim, with spare pegs standing in it at all angles.
+function pegTin(g: T.Group, x: number, y: number, z: number) {
+  const tin = new T.MeshStandardMaterial({ color: '#8d8a7c', roughness: .55, metalness: .5, side: T.DoubleSide })
+  const rusty = new T.MeshStandardMaterial({ color: '#6b4128', roughness: .85, metalness: .2 })
+  const piece = (geometry: T.BufferGeometry, finish: T.Material, lift: number) => {
+    const mesh = new T.Mesh(geometry, finish)
+    mesh.position.set(x, y + lift, z)
+    g.add(mesh)
+    return mesh
+  }
+  piece(new T.CylinderGeometry(.052, .052, .1, 20, 1, true), tin, .052)
+  piece(new T.CircleGeometry(.051, 20).rotateX(-Math.PI / 2), rusty, .003)
+  piece(new T.CylinderGeometry(.0528, .0528, .016, 20, 1, true), rusty, .009)
+  piece(new T.TorusGeometry(.052, .0028, 6, 24).rotateX(Math.PI / 2), rusty, .102)
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, out = .012 + (i % 3) * .011
+    const peg = clothesPeg(i + 11)
+    peg.position.set(x + Math.cos(a) * out, y + .072 + (i % 4) * .009, z + Math.sin(a) * out)
+    peg.rotation.set(Math.sin(a) * .32, a, -Math.cos(a) * .32 + (i % 2) * Math.PI, 'YXZ')
+    g.add(peg)
+  }
+}
 
 export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof toilets[number]) => boolean, sills: Sill[]) {
   const iron = '#3a342e', rust = '#6a432b', brass = '#8f7134', soap = '#c9b27a', damp = '#4b473e', wood = '#5b4330'
@@ -129,6 +153,13 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
       const x = -7.9 + rng() * 1.6, z = -2.85 + rng() * .55
       box(g, [x, y + .003, z], [.008 + rng() * .014, .006, .008], i % 3 ? '#a98f55' : '#cfccc0')
     }
+  })
+  about(g, 'home-clothes-pegs', () => {
+    // A rusty milk-powder tin of spares on the south coping, two left beside it, and dropped ones below the line.
+    pegTin(g, -3.62, y + 1.056, lot.south - .09)
+    for (const [x, turn] of [[-3.46, .5], [-3.38, 2.1]]) g.add(loosePeg(x * 13, x, y + 1.056, lot.south - .1, turn))
+    for (const [x, z, turn] of [[-4.62, 2.7, .3], [-3.9, 2.52, 2.4], [-3.82, 2.58, 4], [-2.75, 2.82, 1.3], [-2.4, 2.35, 5.2]])
+      g.add(loosePeg(x * 17, x, y, z, turn))
   })
   // The stair head's roof gets a drip edge.
   about(g, 'home-walls', () => {

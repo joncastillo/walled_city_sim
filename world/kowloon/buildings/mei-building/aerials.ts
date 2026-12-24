@@ -1,4 +1,5 @@
 import { about, tag } from '../../../../engine/tag'
+import { clothesPeg } from '../../../../components/household/clothes-peg'
 import { hangingCloth } from '../../../../components/household/clothesline'
 import { inner, stair } from './plan'
 import * as T from 'three'
@@ -37,7 +38,7 @@ function yagi(g: T.Group, top: number, count: number, index: number) {
 
 function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag: number) {
   const line = (t: number): XYZ => [a + (b - a) * t, y - 4 * sag * t * (1 - t), z]
-  about(g, 'home-roof-washing-line', () => { wire(g, [line(0), line(.25), line(.5), line(.75), line(1)], .007, '#928567') })
+  about(g, 'home-roof-washing-line', () => { wire(g, [line(0), line(.25), line(.5), line(.75), line(1)], .0045, '#928567') })
   if (b-a>2 && z>0) {
     const height = (x:number)=>line((x-a)/(b-a))[1]
     const count = Math.floor((b-a)/.83)
@@ -47,10 +48,12 @@ function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag
     }
   }
   for (const t of [.12, .19, .22, .54, .86]) {
-    const peg = tag(box(g, line(t), [.017, .074, .024], t < .2 ? '#a15d46' : '#927d60'), 'home-clothes-pegs')
-    peg.rotation.z = Math.sin(t * 22) * .24
     const [px, py, pz] = line(t)
-    about(g, 'home-clothes-pegs', () => { rod(g, [px - .011, py + .012, pz], [px + .011, py + .012, pz], .0035, aged('#8b8c84'), 6) })
+    const peg = clothesPeg(px * 7 + z + t)
+    peg.position.set(px, py, pz)
+    // Left empty, a peg leans and twists on its own.
+    peg.rotation.set(Math.sin(t * 40 + a) * .35, 0, Math.sin(t * 22) * .24 + Math.atan(-4 * sag * (1 - 2 * t) / (b - a)))
+    g.add(tag(peg, 'home-clothes-pegs'))
   }
   for (const x of [a, b]) about(g, 'home-roof-washing-line', () => {
     rod(g, [x, y - .05, z], [x, y + .03, z], .011, aged('#55514a'), 8)
