@@ -38,8 +38,8 @@ function footprints(from: Spot[]) {
   return code.join('\n')
 }
 
-/** The GLSL for a workshop floor at height `floor`, or nothing when nothing floury stands on it. */
-export function workshopFloor(floor: number, pieces: T.Object3D[]) {
+/** The GLSL for a floury floor at height `floor`, or nothing when nothing floury stands on it. */
+export function flourFloor(floor: number, pieces: T.Object3D[]) {
   const benches = spots(pieces, k => k in floury)
   if (!benches.length) return ''
   const flour = benches.map(s => {
