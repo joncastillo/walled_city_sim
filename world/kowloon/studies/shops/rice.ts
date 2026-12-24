@@ -10,13 +10,13 @@ import { passage } from './rice-passage'
 import { counter } from './rice-counter'
 import { bottles } from './rice-bottles'
 import { riceTrays } from './rice-trays'
+import { riceSacks } from './rice-sacks'
 import { wallGoods, cornerCases, crowded, radio } from './rice-goods'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
 import { art, artMaterial } from './art'
 import { bag } from './crumple'
 import { grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
-import { sack } from '../../../../components/props/sack'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -65,39 +65,6 @@ function overhead(g: T.Group) {
     if (i % 2) bag(g, x, y - size * 1.1, z, size * .6, size * 1.3, ['#8a6a44', '#a5a294', '#6a4630', '#b9b4a2'][i % 4], 500 + i)
     rod(g, [x, y + size, z], [x + (r() - .5) * .06, 2.6, z], .0016, '#4a4438', 3)
   }
-}
-
-// A printed rice bag: white sacking, a red panel and rows of small print that cannot be read in the photo.
-function riceBag(seed: number) {
-  const map = canvasMap(256, 160, c => {
-    const r = random(seed * 71 + 3)
-    c.fillStyle = '#d9d5c6'
-    c.fillRect(0, 0, 256, 160)
-    c.fillStyle = '#a5281e'
-    c.fillRect(18 + seed % 3 * 14, 22, 62, 74)
-    // The photo shows print but its words cannot be read, so these are the usual wording of a rice sack.
-    const mark = ['\u{91d1}\u{8c61}', '\u{5bcc}\u{8cb4}', '\u{5927}\u{7c73}'][seed % 3]
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.fillStyle = '#efe6c8'
-    c.font = '900 30px "Microsoft JhengHei", "PingFang TC", sans-serif'
-    Array.from(mark).forEach((ch, i) => c.fillText(ch, 49 + seed % 3 * 14, 42 + i * 34))
-    c.fillStyle = '#1c1812'
-    c.font = '900 34px "Microsoft JhengHei", "PingFang TC", serif'
-    c.fillText('\u{6cf0}\u{570b}\u{9999}\u{7c73}', 172, 46, 140)
-    c.font = 'bold 20px "Microsoft JhengHei", "PingFang TC", serif'
-    c.fillText('\u{9802}\u{4e0a}\u{7d72}\u{82d7}', 172, 82, 140)
-    c.font = 'bold 17px Georgia, serif'
-    c.fillText('THAI FRAGRANT RICE', 128, 118, 214)
-    c.fillStyle = '#a5281e'
-    c.fillText('\u{6de8}\u{91cd} 8 \u{516c}\u{65a4}  NET 8 KG', 128, 140, 214)
-    // Scuffs and creases in the woven sacking.
-    for (let i = 0; i < 500; i++) {
-      c.fillStyle = i % 3 ? '#4a3a2222' : '#fffaf033'
-      c.fillRect(r() * 256, r() * 160, 1 + r() * 7, 1)
-    }
-  })
-  return new T.MeshStandardMaterial({ map, roughness: .6 })
 }
 
 // The hanging bags are the shared rubbish pieces, so load those first.
@@ -168,23 +135,7 @@ export function riceStore(): Shop {
 
   cornerCases(g)
   said('lane-rice-goods')
-  // Stacked rice sacks.
-  for (const [i, [x, y, z]] of ([[.84, .12, -.78], [1.2, .11, -.82], [1.0, .34, -.8], [.86, .55, -.86], [1.22, .52, -.84]] as const).entries())
-    sack(g, [x, y + .02, z], [.15, .22, .12], [Math.PI / 2, 0, Math.PI / 2 + (r() - .5) * .25], i + 1)
-  // Printed rice bags piled on the sacks.
-  for (const [i, [x, y, z]] of ([[.82, .34, -.56], [1.1, .34, -.58], [1.38, .36, -.6], [.94, .45, -.64], [1.24, .46, -.66], [1.1, .56, -.72]] as const).entries()) {
-    const sacking = riceBag(i), filled = new T.BoxGeometry(.34, .1, .22, 8, 3, 6), at = filled.attributes.position
-    for (let j = 0; j < at.count; j++) at.setY(j, at.getY(j) * (1 - .6 * (Math.abs(at.getX(j) / .135) ** 4 + Math.abs(at.getZ(j) / .095) ** 4) / 2) + .014 * Math.sin(at.getX(j) * 70 + i) * Math.sin(at.getZ(j) * 90 + i * 2))
-    filled.computeVertexNormals()
-    const sackful = place(g, new T.Mesh(filled, sacking), x, y + .09, z + .02, (i % 3 - 1) * .16)
-    sackful.rotation.x = .3
-    // Each mouth is turned over and sewn shut, with the twine's tail left loose.
-    for (const e of [-1, 1]) {
-      box(sackful, [e * .172, .004, 0], [.022, .012, .19], '#d6d0bc')
-      for (let k = 0; k < 9; k++) rod(sackful, [e * .166, .012, -.084 + k * .021], [e * .18, .012, -.074 + k * .021], .0022, '#7a2a1e', 4)
-    }
-    wire(sackful, [[.174, .012, .09], [.19, .002, .112], [.182, -.03, .12]], .0022, '#7a2a1e')
-  }
+  riceSacks(g, r)
   said('lane-rice-sacks')
   // Chest freezers across the front right.
   const bright = glossy({ color: '#b8bab2' }, .4)
