@@ -22,7 +22,7 @@ import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
 import { gooseLamps } from '../../../../../components/signs/shop-emblems'
 import { doorMat, priceSlips, tubeFittings, wallSwitch } from './shop-bits'
-import { siuBoard } from '../../../studies/shops/signboards'
+import { hungUpright, siuBoard } from '../../../studies/shops/signboards'
 import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
@@ -107,6 +107,11 @@ export function frontage(g: T.Group) {
         const board = siuBoard()
         gooseLamps(board, 1.5, .8)
         hung(g, board, 'road-sign-siu', x - 0.17, hang + .05, out, Math.PI)
+        // P47's two upright boards hang out above it, one higher than the other, seen along the pavement.
+        for (const [kind, wide, tall, dx, y] of [['siu', .42, 1.42, -1.27, 4.55], ['tse', .38, 1.3, .62, 4.9]] as const) {
+          const z = -1.95 - (kind === 'siu' ? .25 : 0)
+          hung(g, hungUpright(kind, wide, tall, face + .06 - z), 'road-sign-siu', x + dx, y, z, Math.PI / 2)
+        }
       }
       else sign(tenant?.sign ?? (i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6), x - 0.17, hang, out, size, false)
       for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)

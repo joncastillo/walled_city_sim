@@ -253,6 +253,36 @@ export function uprightBoard(kind: 'siu' | 'tse', width = .42, height = 1.45) {
   }, kind === 'siu' ? 53 : 67), true, .012)
 }
 
+// The irons an upright board hangs out on. Board and irons face +Z; the wall is at local x = -reach, so turning the
+// group a quarter turn stands the wall behind it. Origin at the middle of the board.
+export function hungUpright(kind: 'siu' | 'tse', width: number, height: number, reach: number) {
+  const g = new T.Group(), iron = new T.MeshStandardMaterial({ color: '#2e2923', roughness: .62, metalness: .5 })
+  const rusty = new T.MeshStandardMaterial({ color: '#66432a', roughness: .85, metalness: .25 })
+  g.add(uprightBoard(kind, width, height))
+  const arm = height / 2 + .12, end = width / 2 + .08
+  // The arm, its brace from above and a tie low down that stops the board swinging.
+  rod(g, [-reach, arm, 0], [end, arm, 0], .018, iron, 8)
+  rod(g, [-reach, arm + Math.min(.55, reach * .3), 0], [width * .25, arm, 0], .007, iron, 6)
+  rod(g, [-reach, -height * .34, 0], [-width / 2, -height * .34, 0], .008, iron, 6)
+  rod(g, [end, arm - .02, 0], [end, arm + .02, 0], .024, rusty, 8)
+  for (const [y, h] of [[arm, .13], [arm + Math.min(.55, reach * .3), .1], [-height * .34, .09]]) {
+    box(g, [-reach + .006, y, 0], [.012, h, .09], rusty)
+    for (const s of [-1, 1]) rod(g, [-reach, y + s * h * .32, s * .028], [-reach + .02, y + s * h * .32, s * .028], .007, iron, 6)
+  }
+  // Two hooked links from the arm to eyes on the frame.
+  for (const s of [-1, 1]) {
+    const x = s * width * .34
+    rod(g, [x, height / 2 + .03, 0], [x, arm - .016, 0], .006, iron, 6)
+    for (const [y, turn] of [[arm - .004, Math.PI / 2], [height / 2 + .038, 0]]) {
+      const eye = new T.Mesh(new T.TorusGeometry(.021, .0055, 6, 14), rusty)
+      eye.position.set(x, y, 0)
+      eye.rotation.y = turn
+      g.add(eye)
+    }
+  }
+  return g
+}
+
 // The boards crowding in behind, as in the photo: each a few characters of another practice.
 function crowd(g: T.Group) {
   const others: [string, number, number, number, number, number][] = [
@@ -286,17 +316,13 @@ export function dentureStudy(): Shop {
 }
 
 export function uprightStudy(): Shop {
-  const g = new T.Group(), a = uprightBoard('siu', .42, 1.42), b = uprightBoard('tse', .38, 1.3)
+  const g = new T.Group(), a = hungUpright('siu', .42, 1.42, .55), b = hungUpright('tse', .38, 1.3, 1.2)
   a.position.set(-.4, 1.33, .2)
   b.position.set(.42, 1.62, .02)
   b.rotation.z = -.09
   crowd(g)
   g.add(a, b)
   box(g, [0, 1.4, -.45], [2.4, 2.4, .04], wallTone('#3a3833'))
-  for (const [s, y, z] of [[a, 2.13, .2], [b, 2.34, .02]] as const) {
-    rod(g, [s.position.x - .5, y, z], [s.position.x + .3, y, z], .016, '#2a2722')
-    for (const dx of [-.14, .14]) rod(g, [s.position.x + dx, y, z], [s.position.x + dx, y - .1, z], .006, '#2a2722', 5)
-  }
   return study(g, 2.4)
 }
 
