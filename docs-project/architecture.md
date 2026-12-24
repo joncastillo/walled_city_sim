@@ -126,9 +126,12 @@ Each has a switch to compare with.
   visible lights makes Three.js build every shader again ([mobile-lights.ts](../engine/mobile-lights.ts)).
 - Still objects are not placed or listed again each frame (`?rest=off`,
   [still-scene.ts](../engine/still-scene.ts)). An object that starts to move may be up to five frames late.
-- On Mid each shader is drawn once ahead of play (`?card=later`, [first-draws.ts](../engine/first-draws.ts)).
-- The Fable zone builds itself two seconds into play. Each object stays hidden until its shaders are ready
-  ([arrivals.ts](../engine/arrivals.ts)). Building an object still takes up to half a second of one frame.
+- On Mid and High each shader is drawn once ahead of play (`?card=later`, [first-draws.ts](../engine/first-draws.ts)).
+- On High the pictures within 40 m go to the card nearest first: many on the loading screen, then about a million
+  pixels a frame ([send-pictures.ts](../engine/send-pictures.ts), `?ahead=off`).
+- On a computer with full loading the Fable zone is built while the loading screen waits for shaders; what is left
+  follows two seconds into play. Each object, and each part that joins it later, stays hidden until its shaders are
+  ready ([arrivals.ts](../engine/arrivals.ts)). Building an object during play takes up to half a second of one frame.
 
 ## Loading screen
 
