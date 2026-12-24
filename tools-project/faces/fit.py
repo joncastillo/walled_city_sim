@@ -1,5 +1,5 @@
 # Reshape a game head that already talks and blinks to a head made from a photo, and repaint it.
-#   blender -b -P fit.py -- game.glb photo-head.blend points.json out.glb
+#   blender -b -P fit.py -- game.glb photo-head.blend points.json out.glb [prefix]
 # photo-head.blend comes from head.py; maker-points.json are the marks used for the noodle maker.
 # points.json: {"base": {...}, "new": {...}, "base_side": {...}, "new_side": {...}, "side": [...], "pairs": [[base x, base y, new x, new y], ...], "keep": [...]} with pixel
 # points on the two front renders (look.json gives their scale). "keep" points stay where they are (neck join).
@@ -7,7 +7,8 @@ import bpy, json, os, struct, sys
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-game, photo, points, out = sys.argv[sys.argv.index('--') + 1:]
+game, photo, points, out, *who = sys.argv[sys.argv.index('--') + 1:]
+who = who[0] if who else 'maker'
 P = json.load(open(points))
 data = open(game, 'rb').read()
 n = struct.unpack('<I', data[12:16])[0]
@@ -43,7 +44,8 @@ def part(name):
 # glTF is Y up and the figure faces -Z; Blender is Z up, so it faces +Y.
 to_b = lambda p: np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
 to_g = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)
-names = ['makerHead', 'makerMouth', 'makerEyes', 'makerStrands', 'makerCap', 'makerBand', 'makerCig']
+have = {x.get('name') for x in doc['nodes'] if 'mesh' in x}
+names = [who + k for k in ('Head', 'Mouth', 'Eyes', 'Strands', 'Hair', 'Fringe', 'Locks', 'Cap', 'Band', 'Cig') if who + k in have]
 pos = {k: to_b(read(part(k)['attributes']['POSITION'])) for k in names}
 
 bpy.ops.wm.open_mainfile(filepath=photo)
@@ -51,8 +53,8 @@ new = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
 co = np.array([v.co[:] for v in new.data.vertices])
 tris = [list(p.vertices) for p in new.data.polygons]
 new_tree = BVHTree.FromPolygons(co.tolist(), tris)
-head_tris = read(part('makerHead')['indices']).astype(int).reshape(-1, 3)
-head_tree = BVHTree.FromPolygons(pos['makerHead'].tolist(), head_tris.tolist())
+head_tris = read(part(who + 'Head')['indices']).astype(int).reshape(-1, 3)
+head_tree = BVHTree.FromPolygons(pos[who + 'Head'].tolist(), head_tris.tolist())
 
 def locate(tree, verts, view, px, py, facing):
     # The point on the surface seen at a pixel of the front render; facing is +1 for a figure facing +Y.
@@ -65,7 +67,7 @@ def locate(tree, verts, view, px, py, facing):
     near = np.argsort((verts[:, 0] - x) ** 2 + (verts[:, 2] - z) ** 2)[:20]
     return np.array([x, np.median(verts[near, 1]), z])
 
-B = np.array([locate(head_tree, pos['makerHead'], P['base'], p[0], p[1], 1) for p in P['pairs']])
+B = np.array([locate(head_tree, pos[who + 'Head'], P['base'], p[0], p[1], 1) for p in P['pairs']])
 T = np.array([locate(new_tree, co, P['new'], p[2], p[3], -1) for p in P['pairs']])
 
 def beside(tree, verts, view, px, py, facing, side):
@@ -82,7 +84,7 @@ def beside(tree, verts, view, px, py, facing, side):
 # Ears are marked from the side, which says how far back they sit. Each mark is used on both sides; the photo
 # head faces the other way, so its matching side is the opposite one.
 for side in (1, -1):
-    B = np.vstack([B] + [beside(head_tree, pos['makerHead'], P['base_side'], p[0], p[1], 1, side) for p in P['side']])
+    B = np.vstack([B] + [beside(head_tree, pos[who + 'Head'], P['base_side'], p[0], p[1], 1, side) for p in P['side']])
     T = np.vstack([T] + [beside(new_tree, co, P['new_side'], p[2], p[3], -1, -side) for p in P['side']])
 # Turn the photo head to face the same way, then size and place it on the game head.
 turn = lambda p: p * np.array([-1, -1, 1])
@@ -92,7 +94,23 @@ shift = B.mean(0) - size * T.mean(0)
 T = size * T + shift
 moved = turn(co) * size + shift
 target = BVHTree.FromPolygons(moved.tolist(), tris)
-keep = np.array([locate(head_tree, pos['makerHead'], P['base'], p[0], p[1], 1) for p in P['keep']])
+ears = T[len(P['pairs']):]
+# Rays from the middle of the head to its back, sides and crown, so the skull follows the photo head as well as
+# the face does. These need no marking.
+def outer(tree, centre, az, up):
+    a, e = np.radians(az), np.radians(up)
+    d = np.array([np.sin(a) * np.cos(e), np.cos(a) * np.cos(e), np.sin(e)])
+    hit = tree.ray_cast(Vector((centre + d).tolist()), Vector((-d).tolist()))[0]
+    return None if hit is None else np.array(hit)
+
+lo, hi = pos[who + 'Head'].min(0), pos[who + 'Head'].max(0)
+centre = np.array([0, (lo[1] + hi[1]) / 2, B[:, 2].mean() + .02])
+for az, up in [(a, e) for a in (80, 110, 145, 180, 215, 250, 280) for e in (-5, 22, 48)] + [(0, 90), (0, 62), (90, 70), (270, 70), (180, 75)]:
+    a, b = outer(head_tree, centre, az, up), outer(target, centre, az, up)
+    if a is not None and b is not None and np.linalg.norm(a - b) < .06:
+        B, T = np.vstack([B, a]), np.vstack([T, b])
+print('anchors', len(B))
+keep = np.array([locate(head_tree, pos[who + 'Head'], P['base'], p[0], p[1], 1) for p in P['keep']])
 src, dst = np.vstack([B, keep]), np.vstack([T, keep])
 # A smooth warp that carries every marked point to its place.
 K = np.linalg.norm(src[:, None] - src[None], axis=2)
@@ -102,25 +120,25 @@ W = np.linalg.solve(M, np.vstack([dst - src, np.zeros((4, 3))]))
 def warp(p):
     return p + np.linalg.norm(p[:, None] - src[None], axis=2) @ W[:len(src)] + np.hstack([np.ones((len(p), 1)), p]) @ W[len(src):]
 
-fitted = {k: warp(v) for k, v in pos.items() if k != 'makerEyes'}
+fitted = {k: warp(v) for k, v in pos.items() if k != who + 'Eyes'}
 # The eyeballs stay round: each moves and grows as a whole.
-eyes = pos['makerEyes'].copy()
+eyes = pos[who + 'Eyes'].copy()
 for side in (eyes[:, 0] < 0, eyes[:, 0] >= 0):
     c = eyes[side].mean(0)
     # Follow the lids, keeping the same seat behind them.
-    lids = np.linalg.norm(pos['makerHead'] - c, axis=1) < .02
-    eyes[side] += (warp(pos['makerHead'][lids]) - pos['makerHead'][lids]).mean(0) + [0, -.0012, 0]
-fitted['makerEyes'] = eyes
+    lids = np.linalg.norm(pos[who + 'Head'] - c, axis=1) < .02
+    eyes[side] += (warp(pos[who + 'Head'][lids]) - pos[who + 'Head'][lids]).mean(0) + [0, -.0012, 0]
+fitted[who + 'Eyes'] = eyes
 
 # Draw the skin onto the photo head's surface, except round the eyes and lips, whose edges must stay whole.
-head = fitted['makerHead']
+head = fitted[who + 'Head']
 def clear(points, radius):
     d = np.min(np.linalg.norm(head[:, None] - points[None], axis=2), axis=1)
     return np.clip((d - radius) / radius, 0, 1)
-pull = clear(eyes[::6], .012) * clear(fitted['makerMouth'][::2], .008) * np.clip((head[:, 2] - keep[:, 2].max() - .01) / .03, 0, 1)
+pull = clear(eyes[::6], .012) * clear(fitted[who + 'Mouth'][::2], .008) * np.clip((head[:, 2] - keep[:, 2].max() - .01) / .03, 0, 1)
 # Ears keep their own folds.
-ears = np.array([p for p in T[len(P['pairs']):]])
-pull *= np.clip((np.min(np.linalg.norm(head[:, None] - ears[None], axis=2), axis=1) - .012) / .012, 0, 1)
+if len(ears):
+    pull *= np.clip((np.min(np.linalg.norm(head[:, None] - ears[None], axis=2), axis=1) - .012) / .012, 0, 1)
 for i in np.nonzero(pull > 0)[0]:
     hit = target.find_nearest(Vector(head[i].tolist()), .015)[0]
     if hit:
@@ -159,7 +177,7 @@ def image_of(prim):
     tex = doc['textures'][doc['materials'][prim['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]
     return tex.get('source', tex.get('extensions', {}).get('EXT_texture_webp', {}).get('source'))
 
-for name, side in (('makerHead', 2048), ('makerMouth', 512)):
+for name, side in ((who + 'Head', 2048), (who + 'Mouth', 512)):
     prim = part(name)
     p, uv = fitted[name], read(prim['attributes']['TEXCOORD_0'])
     tri = read(prim['indices']).astype(int).reshape(-1, 3)
@@ -172,6 +190,15 @@ for name, side in (('makerHead', 2048), ('makerMouth', 512)):
     obj = bpy.data.objects.new(name, mesh)
     scene.collection.objects.link(obj)
     mesh.shade_smooth()
+    # A cast file keeps its picture sizes, which phones depend on.
+    index = image_of(prim)
+    view = doc['bufferViews'][doc['images'][index]['bufferView']]
+    old_bytes = bytes(blob[view.get('byteOffset', 0):view.get('byteOffset', 0) + view['byteLength']])
+    old_path = out + '.' + name + '.old'
+    open(old_path, 'wb').write(old_bytes)
+    old = bpy.data.images.load(old_path)
+    if who != 'maker':
+        side = old.size[0]
     picture = bpy.data.images.new(name, side, side, alpha=True)
     picture.generated_color = (0, 0, 0, 0)
     bake = bpy.data.materials.new(name)
@@ -187,12 +214,6 @@ for name, side in (('makerHead', 2048), ('makerMouth', 512)):
     bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.012, max_ray_distance=.035, margin=8)
     px = np.array(picture.pixels[:], np.float32).reshape(side, side, 4)
     # Where no ray reached the photo head, keep what was there.
-    index = image_of(prim)
-    view = doc['bufferViews'][doc['images'][index]['bufferView']]
-    old_bytes = bytes(blob[view.get('byteOffset', 0):view.get('byteOffset', 0) + view['byteLength']])
-    old_path = out + '.' + name + '.old'
-    open(old_path, 'wb').write(old_bytes)
-    old = bpy.data.images.load(old_path)
     old.scale(side, side)
     before = np.array(old.pixels[:], np.float32).reshape(side, side, 4)
     share = px[:, :, 3:]
@@ -215,6 +236,15 @@ for name, side in (('makerHead', 2048), ('makerMouth', 512)):
     bpy.data.objects.remove(obj)
     print(name, 'covered', round(float(share.mean()), 3))
 
+# Replaced pictures leave their old bytes behind; keep only what a view points at.
+tight = bytearray()
+for view in doc['bufferViews']:
+    start = view.get('byteOffset', 0)
+    while len(tight) % 4:
+        tight.append(0)
+    view['byteOffset'] = len(tight)
+    tight.extend(blob[start:start + view['byteLength']])
+blob = tight
 while len(blob) % 4:
     blob.append(0)
 doc['buffers'][0]['byteLength'] = len(blob)
