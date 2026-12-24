@@ -3,7 +3,7 @@
 import type * as T from 'three'
 import { bracketBasin, frames, pedestalSink, screen, window } from './fittings'
 import { cylinder, pedalBin } from './gear'
-import { coatAndApron } from './garments'
+import { coatAndApron, dryingGloves } from './garments'
 import { lamp } from './lamp'
 import { linenShelves, mopBucket, steriliserTable } from './scullery'
 import { drip, forcepsTray, trolley } from './trolley'
@@ -22,6 +22,7 @@ export const theatreProps: Record<string, () => T.Object3D> = {
   orcylinder: cylinder,
   orbin: pedalBin,
   orcoat: coatAndApron,
+  orgloves: dryingGloves,
   orsteriliser: steriliserTable,
   ormop: mopBucket,
   orlinen: linenShelves,

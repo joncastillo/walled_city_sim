@@ -133,7 +133,7 @@ const wired = () => material('or-wired', () => new T.MeshStandardMaterial({ roug
 // A casement high on the wall with a half curtain on a wire, and above it the shelf of stored dressings.
 export function window(shelf: boolean) {
   const p = new Parts(), low = 1.2, high = 1.88, half = .42
-  const wood = flat('#4d5f52', .5)
+  const wood = lifted(flat('#5f776a', .45), .2)
   p.add(wired(), new T.PlaneGeometry(half * 2 - .06, high - low - .06), [0, (low + high) / 2, .008])
   for (const x of [-half, 0, half]) p.box(wood, [x ? .05 : .045, high - low, .045], [x, (low + high) / 2, .024])
   for (const y of [low, high]) p.box(wood, [half * 2 + .05, .05, .045], [0, y, .024])
