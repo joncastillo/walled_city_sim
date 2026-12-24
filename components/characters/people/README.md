@@ -18,6 +18,8 @@ The 7/F patient, nurse, doctor and child live in clinic.glb. Await loadClinicCas
 
 Clothes.jacket puts a loose buttoned jacket (jacket.ts) over any figure. It is measured on the posed body and skinned to it.
 
+For figures seen close (finish.ts): Clothes.ownSkin paints rolled forearms, singlet skin and sandalled feet in the figure's own hand colour and presses away leftover collar and sleeve rolls; Clothes.shoes gives leather shoes. Both are opt-in, so other wearers look as before.
+
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local image model and show nobody real.
 
 A <name>-skin.webp, painted over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
