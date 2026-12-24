@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { Parts, cost, random, type Finish, type V3 } from './lot-3-kit'
-import { blotches, grain, runs, stain, stainCell } from './lot-3-finishes'
+import { blotches, cloth, grain, leaf, leafCell, plastic, runs, stain, stainCell } from './lot-3-finishes'
 import { blob } from './lot-3-fittings'
 
 // The kerb railing of the junction, as the 1980s street photograph P03 shows it on the city side (described in
@@ -104,36 +104,61 @@ function boardPaint(): Finish {
 // lift is the height of the piece's own origin, for pieces built about zero and placed later.
 function skin(g: T.BufferGeometry, shift = 0, lift = 0) {
   const at = g.attributes.position as T.BufferAttribute, uv = g.attributes.uv as T.BufferAttribute
-  for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) + at.getZ(i)) * .9 + shift, Math.min(.995, Math.max(.005, (at.getY(i) + lift) / 1.1)))
+  // A level face has no height to run the tile up, so its depth is used instead: else the paint smears along it.
+  const n = g.attributes.normal as T.BufferAttribute | undefined
+  for (let i = 0; i < at.count; i++) {
+    const level = n && Math.abs(n.getY(i)) > .7
+    uv.setXY(i, (at.getX(i) + (level ? 0 : at.getZ(i))) * .9 + shift, Math.min(.995, Math.max(.005, (at.getY(i) + lift + (level ? at.getZ(i) : 0)) / 1.1)))
+  }
   return g
+}
+// Rolled square tube has rounded corners. Each corner is cut by a 4 mm flat, which is what catches the light.
+const EASE = .004
+// The eight corners of such a section of side `size`, as offsets across and up, going round.
+const section = (size: number): [number, number][] => {
+  const h = size / 2, k = h - EASE
+  return [[-h, -k], [-k, -h], [k, -h], [h, -k], [h, k], [k, h], [-k, h], [-h, k]]
 }
 // A square bar swept through level points, mitred where it turns: the rails and the quarter bend.
 function bar(points: V3[], size: number, shift = 0) {
-  const pos: number[] = [], idx: number[] = [], h = size / 2, n = points.length, v = points.map(p => new T.Vector3(...p)), up = new T.Vector3(0, 1, 0)
+  const pos: number[] = [], idx: number[] = [], n = points.length, v = points.map(p => new T.Vector3(...p)), up = new T.Vector3(0, 1, 0), ring = section(size), m = ring.length
   const corners = v.map((p, i) => {
     const t = v[Math.min(i + 1, n - 1)].clone().sub(v[Math.max(i - 1, 0)]).normalize(), side = new T.Vector3().crossVectors(up, t).normalize()
-    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => p.clone().addScaledVector(side, a * h).addScaledVector(up, b * h))
+    return ring.map(([a, b]) => p.clone().addScaledVector(side, a).addScaledVector(up, b))
   })
-  // Each of the four faces has its own vertices so that the edges stay sharp.
-  for (let f = 0; f < 4; f++) for (let i = 0; i < n; i++) {
-    pos.push(...corners[i][f].toArray(), ...corners[i][(f + 1) % 4].toArray())
+  // Each of the eight faces has its own vertices so that the edges stay crisp.
+  for (let f = 0; f < m; f++) for (let i = 0; i < n; i++) {
+    pos.push(...corners[i][f].toArray(), ...corners[i][(f + 1) % m].toArray())
     if (i) { const a = (f * n + i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) }
   }
   for (const [i, flip] of [[0, false], [n - 1, true]] as const) {
     const a = pos.length / 3; for (const c of corners[i]) pos.push(...c.toArray())
-    idx.push(...(flip ? [a, a + 2, a + 1, a, a + 3, a + 2] : [a, a + 1, a + 2, a, a + 2, a + 3]))
+    for (let k = 1; k < m - 1; k++) idx.push(...(flip ? [a, a + k + 1, a + k] : [a, a + k, a + k + 1]))
   }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2))
   g.setIndex(idx); g.computeVertexNormals()
   return skin(g, shift)
 }
+// The same section stood upright from the ground: a post's tube, open at both ends (the cap and plate close it).
+function upright(size: number, high: number) {
+  const ring = section(size), m = ring.length, pos: number[] = [], idx: number[] = []
+  for (let f = 0; f < m; f++) {
+    const [ax, az] = ring[f], [bx, bz] = ring[(f + 1) % m], a = pos.length / 3
+    pos.push(ax, 0, az, bx, 0, bz, ax, high, az, bx, high, bz)
+    idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2))
+  g.setIndex(idx); g.computeVertexNormals()
+  return g
+}
 
 // A post on its base plate: square tube, a welded cap with a shallow point, four bolts with rusted nuts.
 function post(p: Parts, x: number, z: number, turn: number, seed: number, lean = 0) {
   const f = paint(), o = { keep: true, tint: GREEN }, shift = seed * .37
   p.place([x, 0, z], [lean, turn, 0], () => {
-    p.add(f, skin(new T.BoxGeometry(POST, HIGH, POST).translate(0, HIGH / 2, 0), shift), o)
+    p.add(f, skin(upright(POST, HIGH), shift), o)
     p.add(f, skin(new T.CylinderGeometry(.004, POST * .74, .016, 4).rotateY(Math.PI / 4).translate(0, HIGH + .008, 0), shift), o)
     p.add(f, skin(new T.BoxGeometry(.13, .01, .13).translate(0, .005, 0), shift), o)
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -175,6 +200,56 @@ function board(p: Parts, x0: number, row: number, seed: number, loose = false) {
   })
 }
 
+// Small things a kerb railing gathers. All invented: a pink carrier bag knotted to the mid rail with its day's
+// rubbish in it, pink raffia tied round the top rail by whoever last roped a load here, a grey rag wrung out and
+// hung over a rail to dry, and weeds in the dirt at two post feet.
+function leftBehind(p: Parts) {
+  // The bag: a slack pouch, pinched at the knot, its two ears standing up above the rail.
+  const bx = START + LENGTH * 1.62, r = random(2301)
+  const pouch = new T.SphereGeometry(.085, 14, 10), at = pouch.attributes.position as T.BufferAttribute
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i), z = at.getZ(i), up = Math.min(1, Math.max(0, (y / .085 + 1) / 2)), around = Math.atan2(z, x)
+    // Drawn in to the knot at the top, creased below it, and lumpy where the rubbish presses on the film.
+    const pinch = 1 - .86 * up ** 1.6, crease = 1 + Math.sin(around * 11 + Math.sin(around * 3) * 2) * .3 * up * Math.sqrt(1 - up)
+    const lump = 1 + (Math.sin(around * 3 + 1.3) * .14 + Math.sin(around * 5 + y * 60) * .08) * (1 - up)
+    at.setXYZ(i, x * pinch * crease * lump * 1.2, y * 1.25 + Math.sin(around * 2 + .6) * .012 * (1 - up), z * pinch * crease * lump * .85)
+  }
+  pouch.computeVertexNormals()
+  p.add(plastic(), pouch.translate(bx, MID - RAIL / 2 - .105, -.012), { tint: ['#b0506a', '#dc8098'] })
+  // The two handles, drawn to thin twists by the knot, go over the rail and stand up behind it.
+  for (const s of [-1, 1]) for (const t of [0, 1]) p.tube(plastic(), [[bx, MID - RAIL / 2 - .012, -.012], [bx + s * (.01 + t * .006), MID, -RAIL / 2 - .006 - t * .003], [bx + s * (.018 + t * .008), MID + RAIL / 2 + .008, -.004 * t], [bx + s * (.04 + t * .022), MID + RAIL / 2 + .04 - t * .022, .01 * s]], .0042, { tint: t ? '#b0506a' : '#dc8098', sides: 4 })
+  // Raffia round the top rail: three turns and two frayed ends hanging.
+  const rx = START + LENGTH * 3.3
+  for (let i = 0; i < 3; i++) {
+    // (Over the capping strip, which stands 8 mm above the rail and is wider than it.)
+    const x = rx + i * .012, h = RAIL / 2 + .004, up = h + .009, out = .036
+    p.tube(plastic(), [[x, TOP - h, -h], [x + .003, TOP + up, -out], [x + .006, TOP + up, out], [x + .009, TOP - h, h], [x + .012, TOP - h, -h]], .0035, { tint: '#e07a9a', sides: 4, tight: true })
+  }
+  for (const [dx, long] of [[.0, .2], [.03, .13]]) p.tube(plastic(), [[rx + dx, TOP - RAIL / 2, -RAIL / 2 - .004], [rx + dx + .01, TOP - RAIL / 2 - long * .5, -RAIL / 2 - .012], [rx + dx - .008 + r() * .02, TOP - RAIL / 2 - long, -RAIL / 2 - .004]], .003, { tint: '#e07a9a', sides: 4 })
+  // The rag: wrung out and thrown over the mid rail of the first length, a longer fall on the road side. It hangs
+  // in gathers, narrower toward its ragged foot.
+  const gx = START + .62, wide = .17
+  for (const [side, long] of [[-1, .27], [1, .12]]) {
+    const g = new T.PlaneGeometry(wide, long, 10, 6), q = g.attributes.position as T.BufferAttribute, shade = new Float32Array(q.count * 3)
+    for (let i = 0; i < q.count; i++) {
+      const x = q.getX(i), down = .5 - q.getY(i) / long, fold = Math.sin(x * 95 + side * 2)
+      q.setXYZ(i, x * (1 - .45 * down) + Math.sin(down * 5 + side) * .012 * down, q.getY(i) - (down > .99 ? Math.abs(Math.sin(x * 70 + side)) * .03 : 0) + .004 * Math.cos(x * 18), fold * .011 * (.25 + down) + side * .006 * down)
+      shade.fill(.72 + .28 * fold * (.3 + .7 * down), i * 3, i * 3 + 3)
+    }
+    g.setAttribute('color', new T.BufferAttribute(shade, 3))
+    g.computeVertexNormals()
+    p.add(cloth(), g.translate(gx, MID + RAIL / 2 + .004 - long / 2, side * (RAIL / 2 + .006)), { tint: ['#5a5548', '#8a8474'] })
+  }
+  const ridge = new T.PlaneGeometry(wide, RAIL + .012, 10, 1).rotateX(-Math.PI / 2), q = ridge.attributes.position as T.BufferAttribute
+  for (let i = 0; i < q.count; i++) q.setY(i, .004 * Math.cos(q.getX(i) * 18) + Math.sin(q.getX(i) * 95) * .002)
+  p.add(cloth(), ridge.translate(gx, MID + RAIL / 2 + .005, 0), { tint: '#8a8474' })
+  // Weeds: thin blades of grass standing out of the crack round a base plate.
+  for (const [wx, n] of [[START + LENGTH * 2.5, 7], [START + LENGTH * 4, 5], [START + LENGTH * .5, 4]]) for (let i = 0; i < n; i++) {
+    const a = r() * 6.28, high = .035 + r() * .05
+    p.add(leaf(), new T.PlaneGeometry(high * .3, high).translate(0, high / 2, 0).rotateX(.25 + r() * .7).rotateY(a).translate(wx + Math.sin(a) * .07, .009, Math.cos(a) * .07), { cell: leafCell(1), tint: ['#4a5a30', '#76864a'] })
+  }
+}
+
 export function build(): T.Object3D {
   const p = new Parts(), f = paint(), o = { keep: true, tint: GREEN }
   const lengths = 4, end = START + lengths * LENGTH
@@ -184,8 +259,11 @@ export function build(): T.Object3D {
     const x = START + i * LENGTH / 2, hit = i === dent * 2 + 1
     post(p, x, hit ? .05 : 0, 0, i, hit ? .07 : 0)
   }
+  // The lengths were not all painted in the same year: the struck one has gone dull and yellow, the next was
+  // replaced and is a darker, bluer green.
+  const coats = ['#ffffff', '#ecead2', '#c4dcd4', '#f4fff0']
   for (let k = 0; k < lengths; k++) {
-    const a = START + k * LENGTH + POST / 2, b = a + LENGTH - POST
+    const a = START + k * LENGTH + POST / 2, b = a + LENGTH - POST, o = { keep: true, tint: coats[k] }
     for (const y of [MID, TOP]) {
       const push = k === dent ? (y === TOP ? .075 : .03) : 0
       const pts: V3[] = push ? [[a, y, 0], [a + .55, y, push * .35], [a + .98, y - .012, push], [a + 1.4, y, push * .4], [b, y, 0]] : [[a, y, 0], [b, y, 0]]
@@ -221,6 +299,7 @@ export function build(): T.Object3D {
   p.add(f, skin(new T.TubeGeometry(new T.CatmullRomCurve3(links.map(l => new T.Vector3(...l)), true), 26, .006, 5, true)), { keep: true, tint: '#a8785a' })
   p.add(f, skin(new T.BoxGeometry(.04, .05, .018).translate(cx + .01, .24, -.062)), { keep: true, tint: '#c8b070' })
   p.add(stain(), new T.CylinderGeometry(POST * .72, POST * .72, .3, 4, 1, true).rotateY(Math.PI / 4).translate(cx, .15, 0), { cell: stainCell(1) })
+  leftBehind(p)
   const lot = p.build('boarded-railings')
   lot.userData.cost = cost(lot)
   return lot

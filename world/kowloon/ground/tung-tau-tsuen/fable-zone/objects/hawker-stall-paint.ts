@@ -161,27 +161,40 @@ const tarp: Draw = (c, w, h) => {
   blotches(c, w, h, 12, 687, ['rgba(60,56,44,.22)', 'rgba(250,246,230,.2)'], .2)
 }
 
-// A soft puff for steam: white, see-through at its edge.
+// Soft puffs for steam: white, see-through at their edges, drawn so the picture repeats upward without a seam.
 function steamDraw(c: C2) {
   const r = rng(691)
   c.clearRect(0, 0, 128, 256)
-  for (let i = 0; i < 34; i++) {
-    const y = 34 + r() * 190, x = 64 + (r() - .5) * (70 - y * .12), a = 14 + r() * 20, g = c.createRadialGradient(x, y, 1, x, y, a)
-    g.addColorStop(0, 'rgba(255,255,255,' + (.05 + .17 * (y / 256) ** 2) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)')
-    c.fillStyle = g; c.fillRect(x - a, y - a, a * 2, a * 2)
+  for (let i = 0; i < 30; i++) {
+    const y = r() * 256, x = 64 + (r() - .5) * 56, a = 12 + r() * 20, light = .07 + r() * .13
+    for (const wrap of [-256, 0, 256]) {
+      const g = c.createRadialGradient(x, y + wrap, 1, x, y + wrap, a)
+      g.addColorStop(0, 'rgba(255,255,255,' + light + ')'); g.addColorStop(1, 'rgba(255,255,255,0)')
+      c.fillStyle = g; c.fillRect(x - a, y + wrap - a, a * 2, a * 2)
+    }
   }
 }
-
-// One steam material for every pot on this stretch (the hawker's curry, the noodle shop's congee). A sheet seen
-// edge on would show as a bright line, so each sheet fades out as it turns its edge to the eye.
+// One steam material for every pot on this stretch (the hawker's curry, the noodle shop's congee). The picture
+// climbs the sheet and sways, thickest just over the pot and gone by the top. A sheet seen edge on would show as a
+// bright line, so each sheet also fades out as it turns its edge to the eye.
 let vapour: T.MeshBasicMaterial | undefined
 export function steam() {
   if (vapour) return vapour
-  vapour = new T.MeshBasicMaterial({ name: 'hawker-steam', map: canvasMap(128, 256, steamDraw), transparent: true, depthWrite: false, opacity: .8, side: T.DoubleSide })
+  const map = canvasMap(128, 256, steamDraw), clock = { value: 0 }
+  map.wrapT = T.RepeatWrapping
+  vapour = new T.MeshBasicMaterial({ name: 'hawker-steam', map, transparent: true, depthWrite: false, opacity: .8, side: T.DoubleSide })
   vapour.onBeforeCompile = shader => {
+    shader.uniforms.steamTime = clock
     shader.vertexShader = 'varying float vFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = abs(normalize(normalMatrix * normal).z);')
-    shader.fragmentShader = 'varying float vFace;\n' + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= smoothstep(.15, .7, vFace);')
+    shader.fragmentShader = 'varying float vFace;\nuniform float steamTime;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      float rise = vMapUv.y;
+      vec2 drift = vec2(vMapUv.x + sin(rise * 5. + steamTime * .8) * .05 * rise, rise * .7 - steamTime * .11);
+      vec2 slow = vec2(vMapUv.x * .8 + .1 - sin(rise * 3. - steamTime * .5) * .04 * rise, rise * .5 - steamTime * .07 + .37);
+      float cloud = texture2D(map, drift).a + texture2D(map, slow).a;
+      diffuseColor.a *= cloud * smoothstep(0., .1, rise) * (1. - smoothstep(.35, 1., rise)) * smoothstep(0., .3, vMapUv.x) * smoothstep(1., .7, vMapUv.x) * .62;
+      diffuseColor.a *= smoothstep(.15, .7, vFace);`)
   }
+  vapour.onBeforeRender = () => { clock.value = performance.now() / 1000 % 3600 }
   return vapour
 }
 

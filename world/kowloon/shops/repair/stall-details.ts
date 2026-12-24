@@ -1,4 +1,3 @@
-import { paintedMap } from '../../../../materials/painted'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -30,52 +29,6 @@ function shelfTagAt(g: T.Group, x: number, y: number, z: number, name: string) {
   const slip = shelfTag(name, '\u2022', .09)
   slip.position.set(x, y, z)
   g.add(slip)
-}
-
-// The opened set's back panel lies beside it, with a soldering iron on its spring stand and spare valves.
-export function openSetParts(g: T.Group) {
-  const metal = steel()
-  const back = box(g, [3.79, .857, -5.06], [.34, .012, .27], '#5a4030')
-  back.rotation.set(0, -.3, 0)
-  for (let i = 0; i < 6; i++) box(back as unknown as T.Group, [-.12 + i * .048, .0075, -.02], [.014, .002, .15], '#1b130e')
-  for (let i = 0; i < 9; i++) {
-    const ring = new T.Mesh(new T.TorusGeometry(.019, .0028, 5, 16), metal)
-    ring.rotation.y = Math.PI / 2
-    ring.position.set(3.0 + i * .012, .877, -4.76)
-    g.add(ring)
-  }
-  wire(g, [[3.0, .852, -4.76], [3.03, .86, -4.76], [3.13, .86, -4.76], [3.14, .852, -4.76]], .004, metal)
-  rod(g, [2.99, .882, -4.76], [3.14, .884, -4.76], .0055, metal, 10)
-  rod(g, [3.14, .884, -4.76], [3.25, .886, -4.755], .016, '#7a2a1c', 14)
-  wire(g, [[3.25, .886, -4.755], [3.33, .853, -4.72], [3.3, .852, -4.66], [3.42, .852, -4.64]], .0038, '#181614')
-}
-
-// Glass valves, resistors and a green circuit board sorted on the newspaper, and a tray of screws.
-export function valvesAndBoards(g: T.Group) {
-  const r = random(833), metal = steel()
-  const glass = new T.MeshPhongMaterial({ color: '#cfe0e0', transparent: true, opacity: .4, depthWrite: false, shininess: 110 })
-  for (let i = 0; i < 9; i++) {
-    const x = 3.62 + (i % 5) * .044 + (r() - .5) * .008, z = -4.86 + Math.floor(i / 5) * .055, tall = .045 + r() * .03
-    rod(g, [x, .85, z], [x, .865, z], .016, '#2a241e', 12)
-    rod(g, [x, .865, z], [x, .865 + tall, z], .0145, glass, 12)
-    box(g, [x, .865 + tall * .5, z], [.011, tall * .72, .004], '#6a6a66')
-    const dome = new T.Mesh(new T.SphereGeometry(.0145, 10, 5, 0, 6.3, 0, Math.PI / 2), glass)
-    dome.position.set(x, .865 + tall, z)
-    g.add(dome)
-  }
-  box(g, [2.82, .855, -4.9], [.17, .006, .12], '#2f6a42')
-  const tracks = new T.Mesh(new T.PlaneGeometry(.17, .12).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: paintedMap('circuit', 'color') }))
-  tracks.position.set(2.82, .8583, -4.9)
-  g.add(tracks)
-  for (let i = 0; i < 34; i++) {
-    const x = 2.75 + r() * .14, z = -4.945 + r() * .09
-    if (i % 3) rod(g, [x, .862, z], [x + .016, .862, z], .0032, ['#b98a52', '#3a5a8a', '#a53a2a'][i % 3], 7)
-    else rod(g, [x, .858, z], [x, .874, z], .0055, i % 2 ? '#c4a23a' : '#22303a', 9)
-  }
-  for (const [dx, dz, w, d] of [[0, -.06, .2, .006], [0, .06, .2, .006], [-.1, 0, .006, .12], [0, 0, .006, .12], [.1, 0, .006, .12]])
-    box(g, [2.56 + dx, .862, -4.8 + dz], [w, .032, d], '#8a8c84')
-  box(g, [2.56, .849, -4.8], [.2, .004, .12], '#73756e')
-  for (let i = 0; i < 70; i++) rod(g, [2.47 + r() * .18, .854 + r() * .008, -4.85 + r() * .1], [2.48 + r() * .18, .854 + r() * .008, -4.85 + r() * .1], .0022, metal, 5)
 }
 
 // Screwdrivers with fluted handles and bright shafts, standing in a drilled block.
