@@ -5,6 +5,7 @@ import { tag } from '../../../../engine/tag'
 import { washOut } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { castHeap, toothCard } from '../../../../components/props/dental-casts'
+import { canvasMap } from '../../../../materials/canvas-map'
 
 // Extras for the clinic studies: the washer at the standpipe (cutout clinic-2) and the casts and tooth cards in the left
 // window (clinic-3). Positions are in street metres.
@@ -74,6 +75,36 @@ function pavement() {
   slab(west, west + .16, north + .16, south - .16, .17, kerb)
   slab(east - .16, east, north + .16, south - .16, .17, kerb)
   slab(west + .16, east - .16, north + .16, south - .16, .006, rust)
+  // P05: the trough and the ground round it never dry. Water lies in the trough, soap and rust run along the kerb
+  // and dark splashes spread over the pavement in front.
+  g.add(wetting((west + east) / 2, (north + south) / 2, east - west, south - north))
+  return g
+}
+
+// Painted damp over the trough: a shining pool inside, green-black slime in its corners and splashes beyond the kerb.
+function wetting(x: number, z: number, wide: number, deep: number) {
+  const g = new T.Group(), r = random(61)
+  const sheet = (w: number, d: number, y: number, roughness: number, paint: (c: CanvasRenderingContext2D) => void, at = z) => {
+    const map = canvasMap(512, 256, paint)
+    const m = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness, metalness: .05, polygonOffset: true, polygonOffsetFactor: -2 }))
+    m.position.set(x, y, at)
+    m.receiveShadow = true
+    g.add(m)
+  }
+  const blot = (c: CanvasRenderingContext2D, cx: number, cy: number, s: number, tone: string, a: number) => {
+    const fade = c.createRadialGradient(cx, cy, 0, cx, cy, s)
+    fade.addColorStop(0, `rgba(${tone},${a})`); fade.addColorStop(.7, `rgba(${tone},${a * .7})`); fade.addColorStop(1, `rgba(${tone},0)`)
+    c.fillStyle = fade; c.fillRect(cx - s, cy - s, s * 2, s * 2)
+  }
+  sheet(wide - .32, deep - .32, .009, .07, c => {
+    for (let i = 0; i < 46; i++) blot(c, 40 + r() * 432, 40 + r() * 176, 14 + r() * 46, '34,26,18', .3)
+    for (let i = 0; i < 110; i++) { const side = r() < .5; blot(c, side ? r() * 512 : r() < .5 ? r() * 40 : 512 - r() * 40, side ? (r() < .5 ? r() * 30 : 256 - r() * 30) : r() * 256, 6 + r() * 20, '22,30,14', .7) }
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(226,230,224,${r() * .3})`; c.beginPath(); c.arc(190 + r() * 130 + (r() - .5) * 90, 110 + (r() - .5) * 90, 1 + r() * r() * 7, 0, 7); c.fill() }
+  })
+  sheet(wide + 1, .75, .102, .34, c => {
+    for (let i = 0; i < 60; i++) blot(c, 256 + (r() - .5) * (r() - .5) * 700, 20 + r() * r() * 190, 8 + r() * 38, '24,20,14', .42)
+    for (let i = 0; i < 260; i++) blot(c, 30 + r() * 452, r() * r() * 250, 2 + r() * 6, '24,20,14', .5)
+  }, z + deep / 2 + .38)
   return g
 }
 

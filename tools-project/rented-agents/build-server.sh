@@ -14,7 +14,7 @@ SHA=$(git rev-parse --short=9 HEAD); LOG=$B/results/$SHA.log; : > $LOG
 if [ "$(sha1sum < package-lock.json)" != "$(cat $B/lock.sum 2>/dev/null)" ]; then
   echo "installing packages"; npm ci --no-audit --no-fund >> $LOG 2>&1 && sha1sum < package-lock.json > $B/lock.sum
 fi
-export CHROMIUM_PATH=/usr/bin/google-chrome CI=true
+export CHROMIUM_PATH=$B/chrome-gpu CI=true
 step() {
   local name=$1 began=$(date +%s); shift
   echo "== $name" >> $LOG

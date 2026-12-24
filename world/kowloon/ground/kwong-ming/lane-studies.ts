@@ -2,6 +2,7 @@ import { chalkStroke } from '../../../../components/signs/chalk-writing'
 import { dogEar, loosen } from '../../../../components/signs/pasted-paper'
 import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../engine/tag'
+import { ratBait, noTrespass, speckle, print } from '../../../../components/signs/notice/posted'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -33,12 +34,6 @@ function sheet(o: T.Group, map: T.Texture, w: number, h: number, x: number, y: n
     map, roughness: .86, alphaTest: .4, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow }))
   m.position.set(x, y, z)
   o.add(m)
-}
-
-function speckle(c: CanvasRenderingContext2D, w: number, h: number, n: number, seed: number, tone: string) {
-  const r = random(seed)
-  c.fillStyle = tone
-  for (let i = 0; i < n; i++) c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3)
 }
 
 function calendar(o: T.Group) {
@@ -302,10 +297,6 @@ function age(c: CanvasRenderingContext2D, w: number, h: number, r: () => number,
   for (let i = 0; i < rust; i++) { c.fillStyle = 'rgba(112,58,26,' + (.25 + r() * .5) + ')'; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3) }
 }
 
-function print(c: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string, width: number) {
-  c.font = font; c.fillStyle = color; c.textAlign = 'center'; c.fillText(text, x, y, width)
-}
-
 // One board of w by h metres with art painted on it, a dark edge behind and two fixings.
 function board(o: T.Group, w: number, h: number, px: number, seed: number, paint: (c: CanvasRenderingContext2D, W: number, H: number, r: () => number) => void, depth = .012, edge = '#2b2a27', tilt = 0, glow = 0) {
   const W = px, H = Math.round(px * h / w)
@@ -315,162 +306,6 @@ function board(o: T.Group, w: number, h: number, px: number, seed: number, paint
   sheet(part, map, w - .012, h - .012, 0, 0, depth + .003, glow)
   for (const x of [-w / 2 + .02, w / 2 - .02]) box(part, [x, h / 2 - .02, depth + .006], [.012, .012, .008], '#55514a')
 }
-
-// Painted blue-grey wall showing round a pasted notice.
-// With `tin` the paint is on a sheet of tin wired to whatever is behind, for a notice hung on a grille.
-function backing(o: T.Group, w: number, h: number, x: number, y: number, seed: number, tin = false) {
-  const map = canvasMap(256, 256, c => {
-    c.fillStyle = '#5b667c'; c.fillRect(0, 0, 256, 256)
-    speckle(c, 256, 256, 1500, seed, 'rgba(30,36,52,.3)')
-    speckle(c, 256, 256, 500, seed + 1, 'rgba(170,178,196,.25)')
-    // An older sheet, brushed flat and half scraped off: damp tide, pale bare paste, a ragged outline.
-    const r = random(seed + 2)
-    for (let i = 0; i < 40; i++) {
-      const x = r() * 256, y = r() * 256, R = 10 + r() * 46, g = c.createRadialGradient(x, y, 0, x, y, R)
-      g.addColorStop(0, i % 3 ? 'rgba(62,52,36,.42)' : 'rgba(188,190,196,.34)'); g.addColorStop(1, 'rgba(90,90,100,0)')
-      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
-    }
-    const scrap = (x: number, y: number, size: number) => { c.beginPath(); for (let k = 0; k < 10; k++) { const d = size * (.35 + r() * .85); c.lineTo(x + Math.cos(k * .63) * d, y + Math.sin(k * .63) * d * .7) } c.fill() }
-    c.fillStyle = 'rgba(206,196,168,.85)'
-    for (let i = 0; i < 9; i++) scrap(i % 2 ? r() * 256 : r() < .5 ? 22 : 234, i % 2 ? (r() < .5 ? 20 : 236) : r() * 256, 7 + r() * 17)
-    // Years of soot and damp over the paint, heaviest at the foot.
-    const soot = c.createLinearGradient(0, 0, 0, 256)
-    soot.addColorStop(0, 'rgba(32,28,20,.18)'); soot.addColorStop(1, 'rgba(32,28,20,.55)')
-    c.fillStyle = soot; c.fillRect(0, 0, 256, 256)
-    if (tin) {
-      for (let i = 0; i < 420; i++) { const edge = r() * 256, in_ = r() * r() * 20; c.fillStyle = 'rgba(' + (84 + r() * 40) + ',48,24,' + (.2 + r() * .5) + ')'; c.beginPath(); c.ellipse(i % 2 ? edge : i % 4 ? in_ : 256 - in_, i % 2 ? (i % 4 === 1 ? in_ : 256 - in_) : edge, .8 + r() * 4, .8 + r() * 4, r() * 3, 0, 7); c.fill() }
-      return
-    }
-    c.globalCompositeOperation = 'destination-out'
-    c.fillStyle = '#000'
-    for (let t = 0; t < 256; t += 9) for (const [x, y] of [[t, 0], [t, 256], [0, t], [256, t]]) scrap(x, y, 4 + r() * r() * 24)
-    for (let i = 0; i < 6; i++) scrap(r() < .5 ? r() * 60 : 196 + r() * 60, r() * 256, 6 + r() * 16)
-    scrap(256, 0, 66); scrap(0, 256, 44)
-    c.globalCompositeOperation = 'source-over'
-  })
-  sheet(o, map, w, h, x, y, .0052, .04) // the hang sits 4 mm inside the wall face
-  if (!tin) return
-  box(o, [x, y, .0025], [w, h, .005], '#4a4238')
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    const cx = x + sx * (w / 2 - .022), cy = y + sy * (h / 2 - .022)
-    box(o, [cx, cy, .0062], [.011, .011, .002], '#1c1a17')
-    wire(o, [[cx, cy, .007], [cx + sx * .02, cy + sy * .012, .009], [cx + sx * .036, cy + sy * .03, -.004]], .0018, '#6b5a48')
-  }
-}
-
-// What the lane does to a pasted sheet: it yellows, takes damp from the foot, creases, rusts round the tacks
-// and frays at the edges.
-function pastedAge(c: CanvasRenderingContext2D, W: number, H: number, seed: number) {
-  const r = random(seed)
-  c.save()
-  c.globalCompositeOperation = 'multiply'
-  c.fillStyle = '#e6d9b6'; c.fillRect(0, 0, W, H)
-  const foot = c.createLinearGradient(0, H, 0, H * .55)
-  foot.addColorStop(0, 'rgba(150,118,70,.7)'); foot.addColorStop(1, 'rgba(150,118,70,0)')
-  c.fillStyle = foot; c.fillRect(0, 0, W, H)
-  // A tide line where the damp stopped.
-  c.strokeStyle = 'rgba(128,92,46,.45)'; c.lineWidth = 3
-  c.beginPath()
-  for (let x = 0; x <= W; x += 16) c.lineTo(x, H * (.83 + .03 * Math.sin(x / 70 + seed)) + r() * 9)
-  c.stroke()
-  for (let i = 0; i < 14; i++) {
-    const x = i < 9 ? (r() < .5 ? r() * W * .16 : W - r() * W * .16) : r() * W, y = r() * H, R = 20 + r() * W * .14
-    const blot = c.createRadialGradient(x, y, 0, x, y, R)
-    blot.addColorStop(0, 'rgba(146,110,56,.34)'); blot.addColorStop(.8, 'rgba(146,110,56,.2)'); blot.addColorStop(1, 'rgba(146,110,56,0)')
-    c.fillStyle = blot; c.fillRect(x - R, y - R, R * 2, R * 2)
-  }
-  c.globalCompositeOperation = 'source-over'
-  for (let i = 0; i < 11; i++) {
-    const x = r() * W, y = r() * H, dx = 30 + r() * W * .3, dy = (r() - .5) * 60
-    for (const [off, tone] of [[0, 'rgba(255,250,232,.28)'], [2, 'rgba(96,78,48,.22)']] as const) {
-      c.strokeStyle = tone; c.lineWidth = 2
-      c.beginPath(); c.moveTo(x, y + off); c.lineTo(x + dx * .5, y + dy * .4 + off); c.lineTo(x + dx, y + dy + off); c.stroke()
-    }
-  }
-  // Tacks in the top corners, each weeping rust.
-  for (const x of [24, W - 24]) {
-    const run = c.createLinearGradient(0, 24, 0, 24 + H * .22)
-    run.addColorStop(0, 'rgba(120,58,20,.55)'); run.addColorStop(1, 'rgba(120,58,20,0)')
-    c.fillStyle = run; c.fillRect(x - 5, 24, 10, H * .22)
-    c.fillStyle = '#4a2512'; c.beginPath(); c.arc(x, 24, 8, 0, 7); c.fill()
-    c.fillStyle = '#9a6a48'; c.beginPath(); c.arc(x - 2, 22, 2.5, 0, 7); c.fill()
-  }
-  c.globalCompositeOperation = 'destination-out'
-  c.fillStyle = '#000'
-  for (const [length, turn] of [[W, 0], [H, 1], [W, 2], [H, 3]]) {
-    c.save()
-    if (turn === 1) { c.translate(W, 0); c.rotate(Math.PI / 2) }
-    if (turn === 2) { c.translate(W, H); c.rotate(Math.PI) }
-    if (turn === 3) { c.translate(0, H); c.rotate(-Math.PI / 2) }
-    c.beginPath(); c.moveTo(0, -2)
-    for (let x = 0; x <= length; x += 12) c.lineTo(x, 1 + 9 * r() * r())
-    c.lineTo(length, -2); c.fill()
-    c.restore()
-  }
-  // One bottom corner torn away.
-  c.beginPath(); c.moveTo(0, H); c.lineTo(0, H - 62); c.lineTo(17, H - 43); c.lineTo(24, H - 21); c.lineTo(51, H - 14); c.lineTo(58, H); c.fill()
-  c.restore()
-}
-
-// A bare pasted notice: no frame, nails or thickness, only a slight lean.
-function paper(o: T.Group, w: number, h: number, px: number, seed: number, paint: (c: CanvasRenderingContext2D, W: number, H: number, r: () => number) => void, tilt: number, glow: number) {
-  const H = Math.round(px * h / w), part = new T.Group(); part.rotation.z = tilt; o.add(part)
-  sheet(part, canvasMap(px, H, c => paint(c, px, H, random(seed))), w, h, 0, 0, .008, glow)
-}
-
-const ratBait = (o: T.Group) => { backing(o, .58, .42, 0, 0, 203); paper(o, .48, .31, 640, 201, (c, W, H, r) => {
-  c.fillStyle = '#dbe5e2'; c.fillRect(0, 0, W, H)
-  // Uneven paste behind the sheet: a few broad, pale damp patches.
-  for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, R = 30 + r() * 110, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(150,170,168,.13)' : 'rgba(250,250,238,.3)'); g.addColorStop(1, 'rgba(200,210,205,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-  c.filter = 'blur(.4px)'
-  c.save(); c.translate(-44, 0); c.translate(W / 2, H / 2); c.rotate(-.03); c.translate(-W / 2, -H / 2 - 8)
-  const sans = 'px Arial, Helvetica, sans-serif'
-  const head = (t: string, x: number, y: number, size: number, color: string, width: number, heavy: number) => { print(c, t, x, y, 'bold ' + size + sans, color, width); c.strokeStyle = color; c.lineWidth = heavy; c.strokeText(t, x, y, width) }
-  head('URBAN SERVICES DEPARTMENT', 368, 46, 32, '#1f2230', 468, 1.2)
-  head('WARNING', 366, 99, 60, '#b23527', 286, 2.4)
-  head('POISONOUS RAT-BAIT', 364, 138, 28, '#1f2230', 318, 1)
-  head('IS BEING LAID IN THIS VICINITY', 367, 172, 27, '#1f2230', 454, 1)
-  const row = (t: string, y: number, size: number, step: number, color: string, heavy = 1) => [...t].forEach((g, i) => { const x = 356 + (i - (t.length - 1) / 2) * step; print(c, g, x, y, 'bold ' + size + 'px ' + han, color, size); c.strokeStyle = color; c.lineWidth = heavy; c.strokeText(g, x, y, size) })
-  c.restore()
-  c.filter = 'none'; for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? 'rgba(90,110,106,.13)' : 'rgba(255,255,244,.35)'; c.fillRect(r() * W, r() * H, 2, 2) }
-  // The Chinese goes over the grain so it stays as dark as the English.
-  c.filter = 'blur(.3px)'; c.translate(-44, 0); c.translate(W / 2, H / 2); c.rotate(-.03); c.translate(-W / 2, -H / 2 - 8)
-  row('\u{5e02}\u{653f}\u{7e3d}\u{7f72}', 234, 31, 56, '#161720', 1.3)
-  row('\u{8b66}\u{544a}', 299, 53, 154, '#a52c1c', 3)
-  row('\u{6b64}\u{5730}\u{9644}\u{8fd1}\u{5df2}\u{653e}\u{7f6e}', 350, 32, 74, '#161720', 1.3)
-  row('\u{6709}\u{6bd2}\u{9f20}\u{990c}', 392, 32, 66, '#161720', 1.3)
-  c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'none'
-  pastedAge(c, W, H, 223)
-}, .015, .05); o.scale.set(.9, .9, 1) }
-
-const noTrespass = (o: T.Group) => { backing(o, .46, .5, 0, 0, 209, true); paper(o, .36, .41, 560, 207, (c, W, H, r) => {
-  c.fillStyle = '#dae4e1'; c.fillRect(0, 0, W, H)
-  for (let i = 0; i < 20; i++) { const x = r() * W, y = r() * H, R = 40 + r() * 120, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(150,170,168,.12)' : 'rgba(250,250,238,.32)'); g.addColorStop(1, 'rgba(200,210,205,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-  c.filter = 'blur(.4px)'
-  const serif = 'px "Times New Roman", serif'
-  const line = (t: string, x: number, y: number, size: number, color: string, width: number, heavy: number) => { print(c, t, x, y, 'bold ' + size + 'px ' + han, color, width); if (heavy) { c.strokeStyle = color; c.lineWidth = heavy; c.strokeText(t, x, y, width) } }
-  c.save(); c.translate(284, 140); c.rotate(.035)
-  line('\u{4e0d}\u{5f97}\u{64c5}\u{9032}', 0, 0, 74, '#93261b', 308, 0); c.restore()
-  c.save(); c.translate(278, 272); c.rotate(.02)
-  line('\u{672c}\u{5ec8}\u{5b87}\u{7531}\u{5c08}\u{8cac}\u{4e8b}\u{52d9}\u{8655}\u{7ba1}\u{7406}', -2, -13, 22, '#252b38', 324, .8)
-  line('\u{9592}\u{96dc}\u{4eba}\u{7b49}\u{ff0c}\u{9055}\u{8005}\u{5fc5}\u{7a76}', 2, 17, 22, '#252b38', 320, .8); c.restore()
-  c.save(); c.translate(272, 384); c.rotate(.05)
-  print(c, 'NO TRESPASSING', 0, 0, 'italic bold 52' + serif, '#8f2219', 404); c.restore()
-  c.save(); c.translate(246, 468); c.rotate(.045)
-  print(c, 'Premises Under Management of', 0, 0, 'italic 28' + serif, '#2f343d', 374)
-  print(c, 'SPECIAL DUTIES OFFICE', 8, 42, '28' + serif, '#2b303a', 330)
-  print(c, 'BLOCK 12, LOK FU', 4, 78, '28' + serif, '#2b303a', 260); c.restore()
-  // Fine foxing, thick over the middle of the sheet and thin towards the edges.
-  c.filter = 'blur(.5px)'
-  for (let i = 0; i < 520; i++) { const x = W / 2 + (r() + r() - 1) * W * .5, y = H * .36 + (r() + r() + r() - 1.5) * H * .42; c.fillStyle = 'rgba(150,86,34,' + (.45 + r() * .55) + ')'; c.beginPath(); c.arc(x, y, .8 + r() * r() * r() * 3.8, 0, 7); c.fill() }
-  // A faint crest stamp at the foot, where a string is tied.
-  c.filter = 'blur(1.6px)'; c.fillStyle = 'rgba(62,70,86,.55)'
-  c.beginPath(); c.moveTo(478, 520); c.lineTo(496, 568); c.lineTo(510, 578); c.lineTo(504, 596); c.lineTo(456, 594); c.lineTo(462, 574); c.closePath(); c.fill()
-  for (let i = 0; i < 110; i++) { c.fillStyle = i % 3 ? 'rgba(52,58,74,.3)' : 'rgba(230,236,232,.55)'; c.fillRect(456 + r() * 52, 530 + r() * 64, 2 + r() * 5, 2 + r() * 4) }
-  c.filter = 'none'; for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? 'rgba(90,110,106,.12)' : 'rgba(255,255,244,.35)'; c.fillRect(r() * W, r() * H, 2, 2) }
-  pastedAge(c, W, H, 227)
-}, -.068, .05)
-  wire(o, [[.118, -.168, .011], [.142, -.19, .013], [.152, -.212, .012], [.166, -.217, .011], [.157, -.196, .013], [.13, -.178, .012]], .0026, new T.MeshStandardMaterial({ color: '#b9b29c', roughness: .9 })) }
 
 const panelFace = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => {
   const g = c.createRadialGradient(60, 300, 20, 150, 420, 560)
