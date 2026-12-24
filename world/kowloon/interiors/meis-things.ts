@@ -382,16 +382,11 @@ function meiWasher() {
   return g
 }
 
-// Her family's wall of stored things, with cloth grain, dust and grime on every colour.
-function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all') {
+// Her family's wall of stored things, greyed with dust and grime.
+function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all', gap?: [number, number]) {
   // The shirt on a nail is modelled; the wall keeps its place for it.
   const nails: [number, number][] = []
-  const wall = crowdedWall(width, seed, rows, (x, y) => nails.push([x, y]))
-  wall.traverse(o => {
-    if (!(o instanceof T.Mesh)) return
-    const color = '#' + (o.material as T.MeshLambertMaterial).color.clone().lerp(new T.Color('#8d8270'), .2).getHexString()
-    o.material = plain(color, .25)
-  })
+  const wall = crowdedWall(width, seed, rows, (x, y) => nails.push([x, y]), { dust: .2, gap })
   for (const [x, y] of nails) {
     const shirt = new T.Group()
     // Small enough to hang clear of the folded things on the shelf below.
@@ -563,4 +558,6 @@ export const meisThings: Record<string, () => T.Object3D> = {
   // 'up' keeps the high shelf, 'rail' only the timber at the ceiling.
   ...Object.fromEntries(([['8', 11], ['18', 41], ['22', 53], ['26', 67]] as const).flatMap(([n, seed]) =>
     ([['up', 'upper'], ['rail', 'rail']] as const).map(([suffix, rows]) => [`mei-crowd${n}${suffix}`, () => weathered(+n / 10, seed, rows)]))),
+  // The ceiling beam comes down on the wall a little right of this row's middle.
+  'mei-crowd22rail': () => weathered(2.2, 53, 'rail', [.1, .4]),
 }
