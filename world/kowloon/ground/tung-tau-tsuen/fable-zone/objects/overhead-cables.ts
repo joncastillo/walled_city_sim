@@ -10,18 +10,22 @@ import { bundle, bundleShade, clip, coil, conduit, fittingShade, hook, junctionB
 // each lot (a balcony front, a party wall fin, the wall itself), so they swing in and out as the fronts do. The
 // hook positions were set against a depth map of the nine lots as built, to pass 3 cm or more clear of every
 // cage, board and awning. Single leads cross higher up. Nothing here hangs lower than 2.4 m.
+// The lots have changed since: every hook and box was measured again against the built lots on 2026-12-24 (a ray
+// from each to the surface behind it). Cast iron downpipes now stand at x 21.57 and x 24.7, so the bundles are
+// tied to them there, and lot 8's verandah is open where the eastern leads used to end in a box.
 // Not recorded for this road: every run, box and light here is invented in the manner of the 1987 facade
 // photograph (public/references/study-5.jpg). Copied from the brief: the name plate and its wording.
 // Preview: ?preview=fable&object=overhead-cables&view=front (or side, close, top).
 
-// A hook: [x, y, z] and how far behind it the surface is that it is fixed to (0.08 m if not given).
+// A hook: [x, y, z] and how far behind it the surface is that it is fixed to. If not given: 0.08 m for a hook
+// that stands out, and for a bundle lying along a front, the wall itself (z 0, or lot 9's wall).
 type Node = [number, number, number, number?]
 // The mains, west to east.
-const MAINS: Node[] = [[.12, 4.05, -.78], [2.0, 4.1, -.78], [3.25, 4.0, -.88, .18], [6.05, 4.0, -.88, .18], [6.3, 4.15, -1.0, .1], [9.2, 4.15, -.84, .14], [9.45, 4.1, -.88], [11.68, 4.1, -.88], [12.6, 3.97, -.14], [13.3, 3.98, -.14], [14.3, 3.96, -.14], [15.64, 4.12, -.96, .16], [18.38, 4.12, -.96, .16], [19.3, 3.8, -.16], [21.6, 3.86, -.16], [21.8, 3.86, -.16], [24.7, 3.9, -.16], [24.92, 4.1, -.1], [27.3, 4.1, -.1]]
+const MAINS: Node[] = [[.12, 4.05, -.78], [2.0, 4.03, -.78, .05], [3.25, 4.0, -.88, .18], [6.05, 4.0, -.88, .18], [6.3, 4.15, -1.0, .1], [9.2, 4.15, -.84, .14], [9.45, 4.1, -.88], [11.68, 4.1, -.88], [12.6, 3.97, -.14], [13.3, 3.98, -.14], [14.3, 3.96, -.14], [15.64, 4.12, -.96, .16], [18.38, 4.12, -.96, .16], [19.3, 3.8, -.16], [21.57, 3.86, -.17, .03], [21.8, 3.86, -.16], [24.7, 3.9, -.17, .03], [24.92, 4.1, -.1], [27.3, 4.1, -.1, .085]]
 // Aerial and telephone leads over lots 1 to 4, tied under the second floor slabs and to lot 4's cages.
 const LEADS_WEST: Node[] = [[.15, 5.74, -.9, .2], [2.0, 5.74, -.9, .2], [3.3, 5.7, -.88, .18], [6.0, 5.7, -.88, .18], [6.3, 5.7, -1.0, .1], [9.2, 5.7, -.92, .12], [9.5, 5.95, -.9, .1], [11.68, 5.95, -.9, .1]]
 // The same over lots 5 to 8.
-const LEADS_EAST: Node[] = [[12.6, 5.22, -.14], [15.2, 5.22, -.14], [15.6, 5.72, -.9, .1], [18.44, 5.72, -.9, .1], [18.82, 5.72, -.16], [21.6, 5.72, -.16], [21.8, 5.6, -.14], [24.6, 5.42, -.14]]
+const LEADS_EAST: Node[] = [[12.6, 5.22, -.14], [15.2, 5.22, -.14], [15.7, 5.72, -.9, .1], [18.44, 5.72, -.9, .1], [18.82, 5.72, -.16], [21.57, 5.72, -.17, .03], [21.8, 5.6, -.14], [24.7, 5.42, -.17, .03]]
 // Single leads slung from one front to the next, higher up: the two ends and the sag.
 const SINGLES: [XYZ[], number][] = [
   [[[1.6, 8.45, -.76], [3.6, 8.3, -.86]], .3], [[[4.2, 6.1, -.86], [6.28, 6.2, -1.0]], .25], [[[6.4, 8.9, -1.0], [3.5, 8.75, -.92]], .3],
@@ -31,10 +35,10 @@ const SINGLES: [XYZ[], number][] = [
 
 // Where single cables leave a bundle: from a hook, to a point on the front behind and above it.
 const TAPS: [XYZ, XYZ][] = [
-  [[2.0, 4.1, -.78], [1.7, 4.62, -.7]], [[3.25, 4.0, -.88], [3.6, 4.5, -.8]], [[6.05, 4.0, -.88], [5.6, 4.6, -.8]], [[9.45, 4.1, -.88], [9.9, 4.75, -.82]],
+  [[2.0, 4.03, -.78], [1.7, 4.62, -.7]], [[3.25, 4.0, -.88], [3.6, 4.5, -.8]], [[6.05, 4.0, -.88], [5.6, 4.6, -.8]], [[9.45, 4.1, -.88], [9.9, 4.75, -.82]],
   [[14.3, 3.96, -.14], [14.45, 4.5, -.02]], [[19.3, 3.8, -.16], [19.6, 4.15, -.04]], [[24.92, 4.1, -.1], [25.3, 4.4, .05]],
-  [[2.0, 5.74, -.9], [1.5, 6.3, -.74]], [[6.0, 5.7, -.88], [5.5, 6.3, -.8]], [[9.5, 5.95, -.9], [10.2, 6.5, -.84]], [[15.6, 5.72, -.9], [16.1, 6.0, -.82]],
-  [[21.6, 5.72, -.16], [21.2, 6.3, -.04]], [[21.8, 5.6, -.14], [22.4, 5.9, -.06]],
+  [[2.0, 5.74, -.9], [1.5, 6.3, -.74]], [[6.0, 5.7, -.88], [5.5, 6.3, -.8]], [[9.5, 5.95, -.9], [10.2, 6.5, -.84]], [[15.7, 5.72, -.9], [16.1, 6.0, -.82]],
+  [[21.57, 5.72, -.17], [21.2, 6.3, -.04]], [[21.8, 5.6, -.14], [22.4, 5.9, -.06]],
 ]
 
 // Lot 9's parapet stands 2 cm behind the line of the other fronts, so shade laid on it is set back to match.
@@ -52,8 +56,12 @@ function run(k: Kit, nodes: Node[], sag: number, count: number, seed: number, ma
     bundleShade(k, slung([[n[0], n[1], n[2]], [next[0], next[1], next[2]]], sag, 8), n[0] > LOT_9 ? LOT_9_WALL : 0, mains ? .08 : .07, mains ? .3 : .24)
   })
   for (const n of nodes) {
-    if (n[2] > -.3) { clip(k, n[0], n[1] + .02, n[2] + .07, .09, true); k.strut(iron(), [n[0], n[1] + .02, n[2] + .07], [n[0], n[1] + .03, n[2] - .02], .02, .006, '#5c5a54') }
-    else hook(k, [n[0], n[1], n[2]], n[3] ?? .08, mains)
+    if (n[2] > -.3) {
+      // A flat iron bracket from a plate on the surface behind (the wall, a downpipe, a riser) out to the bundle.
+      const back = n[3] ?? -n[2] + (n[0] > LOT_9 ? LOT_9_WALL : 0)
+      clip(k, n[0], n[1] + .02, n[2] + back - .006, .09, true)
+      k.strut(iron(), [n[0], n[1] + .02, n[2] + back], [n[0], n[1] + .03, n[2] - .02], .02, .006, '#5c5a54')
+    } else hook(k, [n[0], n[1], n[2]], n[3] ?? .08, mains)
   }
 }
 
@@ -79,7 +87,7 @@ export function build(): T.Object3D {
 
   // Lot 1: a junction box beside the dentist's window, fed from the mains, and a conduit down to the shop.
   junctionBox(k, 2.62, 3.7, 0, .2, .26, 1); fittingShade(k, 2.62, 3.7, .2, .26)
-  strand(k, [[2.0, 4.1, -.78], [2.2, 4.02, -.5], [2.45, 3.92, -.16], [2.56, 3.86, -.06]], .007, SHEATHS[0])
+  strand(k, [[2.0, 4.03, -.78], [2.2, 4.0, -.5], [2.45, 3.92, -.16], [2.56, 3.86, -.06]], .007, SHEATHS[0])
   conduit(k, [[2.68, 3.57, -.05], [2.68, 3.42, -.05], [2.93, 3.36, -.118], [2.93, 2.47, -.118], [2.93, 2.44, -.02]], 31)
 
   // Lot 5: the meter board over the stair gate, its supply box, conduits down to the stair and the kiosk, and the
@@ -94,24 +102,28 @@ export function build(): T.Object3D {
   strand(k, [[12.74, 3.2, -.03], [12.74, 3.19, -.2], [12.76, 3.165, -.5], [12.9, 3.16, -.52]], .0045, '#c9c2a4', 3)
 
   // Lots 7 and 8 share a box on their pier, a conduit down each side to the two shops, and a telephone box above
-  // it with the drop wires fanned out to the flats.
-  junctionBox(k, 21.72, 3.6, 0, .2, .26, 7); fittingShade(k, 21.72, 3.6, .2, .26); fittingShade(k, 21.72, 4.68, .17, .24)
-  for (const x of [21.6, 21.8]) strand(k, [[x, 3.86, -.16], [x + (21.72 - x) * .5, 3.8, -.1], [21.72 + (x - 21.72) * .5, 3.745, -.05]], .007, SHEATHS[2])
-  conduit(k, [[21.67, 3.47, -.02], [21.67, 2.47, -.02], [21.67, 2.44, .02]], 71)
-  conduit(k, [[21.77, 3.47, -.02], [21.77, 2.47, -.02], [21.77, 2.44, .02]], 72)
-  k.solid(I, new T.BoxGeometry(.17, .24, .085).translate(21.72, 4.68, -.0425), ['#161514', '#262422'])
-  k.solid(I, new T.BoxGeometry(.19, .02, .1).translate(21.72, 4.81, -.045), '#1c1b1a')
+  // it with the drop wires fanned out to the flats. Both boxes are narrow: the strip of wall between lot 7's
+  // downpipe and lot 8's own risers is 14 cm wide.
+  const PIER = 21.685
+  junctionBox(k, PIER, 3.6, 0, .13, .26, 7); fittingShade(k, PIER, 3.6, .13, .26); fittingShade(k, PIER, 4.68, .13, .24)
+  for (const x of [21.57, 21.8]) strand(k, [[x, 3.86, -.16], [x + (PIER - x) * .5, 3.8, -.1], [PIER + (x - PIER) * .3, 3.745, -.05]], .007, SHEATHS[2])
+  conduit(k, [[PIER - .03, 3.47, -.02], [PIER - .03, 2.47, -.02], [PIER - .03, 2.44, .02]], 71)
+  conduit(k, [[PIER + .03, 3.47, -.02], [PIER + .03, 2.47, -.02], [PIER + .03, 2.44, .02]], 72)
+  k.solid(I, new T.BoxGeometry(.13, .24, .085).translate(PIER, 4.68, -.0425), ['#161514', '#262422'])
+  k.solid(I, new T.BoxGeometry(.15, .02, .1).translate(PIER, 4.81, -.045), '#1c1b1a')
   ;[[22.5, 5.84], [23.3, 5.84], [24.2, 5.84], [21.95, 5.84], [22.9, 5.2]].forEach(([x, y], i) =>
-    strand(k, slung([[21.72 + (i - 2) * .02, 4.56, -.05], [x, y, -.07]], .1 + i * .03, 8), .0035, '#1a1918', 3))
+    strand(k, slung([[PIER + (i - 2) * .015, 4.56, -.05], [x, y, -.07]], .1 + i * .03, 8), .0035, '#1a1918', 3))
 
   // Lot 8: the second tube light, hung by two chains from a pipe arm with a stay, over the provisions shop.
   tubeOnPipe(k, 23.25, 3.18, -.98, [22.95, 3.87, -.16])
-  // Lots 8 and 9: a box on the pier and a conduit to the corner store; the eastern leads end in a box above it.
-  junctionBox(k, 24.7, 3.52, 0, .18, .24, 8); fittingShade(k, 24.7, 3.52, .18, .24)
-  strand(k, [[24.7, 3.9, -.16], [24.7, 3.78, -.1], [24.7, 3.66, -.05]], .007, SHEATHS[3])
-  conduit(k, [[24.7, 3.4, -.02], [24.72, 2.47, -.02], [24.72, 2.44, .02]], 81)
-  junctionBox(k, 24.58, 5.22, 0, .2, .26, 9, true); fittingShade(k, 24.58, 5.22, .2, .26)
-  strand(k, [[24.6, 5.42, -.14], [24.59, 5.4, -.1], [24.58, 5.37, -.05]], .008, SHEATHS[0])
+  // Lot 9's west pier: a box fed from the mains above it, its conduit going down behind the corner store's board.
+  junctionBox(k, 24.97, 3.56, 0, .18, .24, 8); fittingShade(k, 24.97, 3.56, .18, .24)
+  strand(k, [[24.92, 4.1, -.1], [24.94, 3.95, -.07], [24.97, 3.8, -.05], [24.97, 3.7, -.05]], .007, SHEATHS[3])
+  conduit(k, [[24.97, 3.44, -.02], [24.97, 3.3, -.02]], 81)
+  // The eastern leads end at the downpipe between lots 8 and 9 and climb it toward the roofs, strapped to it,
+  // then leave it for the wall beside it.
+  bundle(k, [[24.7, 5.42, -.17], [24.71, 5.8, -.165], [24.7, 6.5, -.17], [24.71, 7.2, -.165], [24.7, 7.8, -.17], [24.71, 8.2, -.165], [24.76, 8.4, -.06]], 4, 23, .9)
+  for (const y of [6.1, 7.5]) k.bar(I, 24.7, y, -.186, .11, .02, .012, '#4a4640')
   // Lot 9: the mains end in a box on the first floor parapet, and the street name plate.
   // The brief asks for the plate 2.6 m up, but the corner store's canopy and Coca-Cola board fill the front there,
   // so it is on the parapet over the board, 3.5 to 3.86 m up, where such plates were often fixed.
