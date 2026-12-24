@@ -308,6 +308,28 @@ test('the project files reports as tasks in its scene database and closes them w
   assert.deepEqual((await call('GET', 'filing', own)).data, { new: [], closed: [] })
 })
 
+test('the page sets which AI works, the model and the limits, and shows what is left of the allowance', async () => {
+  const { call, join } = site(), token = await join('Dial_Reader')
+  const fresh = (await call('GET', 'queue', { token })).data.helper
+  assert.deepEqual([fresh.tools, fresh.model, fresh.reserve, fresh.ready, fresh.limits], ['both', 'sonnet', 0, null, {}])
+  // The helper reads the settings before each task.
+  const set = (await call('POST', 'helper', { token, body: { tools: 'codex', model: 'opus', reserve: 25, weekly_cap: 0, weekly_usd: 7.5 } })).data
+  assert.deepEqual([set.tools, set.model, set.reserve, set.weekly_cap, set.weekly_usd], ['codex', 'opus', 25, 0, 7.5])
+  const me = (await call('GET', 'me', { token })).data
+  assert.deepEqual([me.use_tools, me.use_model, me.reserve, me.weekly_usd], ['codex', 'opus', 25, 7.5])
+  // A value that is not one of the choices changes nothing, and another switch leaves these alone.
+  await call('POST', 'helper', { token, body: { tools: 'gemini', model: 'biggest', reserve: 33, paused: false } })
+  assert.deepEqual((({ tools, model, reserve, weekly_usd }) => [tools, model, reserve, weekly_usd])((await call('GET', 'queue', { token })).data.helper), ['codex', 'opus', 25, 7.5])
+  // The helper says which AI it found, and with each sign of life what each said is used of the person's own allowance.
+  await call('POST', 'claim', { token, body: { tools: ['codex'], ready: ['claude', 'codex'] } })
+  await call('POST', 'alive', { token, body: { limits: { claude: [{ name: 'seven_day', used: 30.4, resets: 1798646400 }], other: [{ name: 'x', used: 1 }] } } })
+  await call('POST', 'alive', { token, body: { limits: { codex: [{ name: 'five_hour', used: 250, resets: 0 }] } } })
+  const seen = (await call('GET', 'queue', { token })).data.helper
+  assert.deepEqual(seen.ready, ['claude', 'codex'])
+  assert.deepEqual(seen.limits.claude.windows, [{ name: 'seven_day', used: 30, resets: '2026-12-30T16:00:00.000Z' }])
+  assert.deepEqual([Object.keys(seen.limits), seen.limits.codex.windows], [['claude', 'codex'], [{ name: 'five_hour', used: 100, resets: null }]])
+})
+
 test('the page steers the helper: pause, take tasks by itself, or only the picked ones', async () => {
   const { call, join } = site(), token = await join('Page_Driver'), other = await join('Other_One'), mine = { tools: ['claude'] }
   for (const title of ['First', 'Second', 'Third']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })

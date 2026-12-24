@@ -72,6 +72,9 @@ SESSION = os.environ.get('CONTRIBUTE_SESSION') or uuid.uuid4().hex
 # The last waiting message shown, so the same line is not printed every minute.
 SAID = ''
 TURN = 0
+# What each AI last said about the person's own allowance: for every window, the percent used and when it starts again.
+# It goes to the person's page with each sign of life, for the dials there.
+LIMITS = {}
 LOG = HOME / ('last-run%s.txt' % ('-%s' % SLOT if SLOT > 1 else ''))
 PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
 Do the task below and nothing else. Follow AGENTS.md. Read and change files only inside this folder.
@@ -379,6 +382,10 @@ def choose(args, me):
     me['tools'] = chosen
     save(me)
     print('Working with: ' + ' and '.join(TOOLS[name]['label'] for name in chosen) + (', taking turns' if len(chosen) > 1 else ''))
+    if both:
+        # The page can switch between the two later. So the page is told the answer, and the helper keeps both at hand.
+        call('POST', 'helper', me['token'], {'tools': 'both' if len(chosen) > 1 else chosen[0]})
+        return {name: found[name][0] for name in ready}
     return {name: found[name][0] for name in chosen}
 
 
@@ -639,12 +646,14 @@ def agent(name, path, prompt, model, minutes, dollars):
         # Restricted mode removes the tools that run commands and keeps file tools inside this folder.
         limits = ['--restricted'] if '--restricted' in told else [
             '--allowedTools', 'Read,Edit,Write,Glob,Grep', '--disallowedTools', 'Bash,WebFetch,WebSearch']
-        command = [path, '-p', '--output-format', 'json', '--permission-mode', 'acceptEdits', *limits, '--model', model]
+        # One line of JSON for each event, so the note about the person's allowance can be read too.
+        command = [path, '-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits', *limits, '--model', model]
         if dollars and '--max-budget-usd' in told:
             command += ['--max-budget-usd', '%.2f' % dollars]
     else:
         # The Codex sandbox lets commands write only inside this folder.
         command = [path, 'exec', '--json', '--sandbox', 'workspace-write', '--skip-git-repo-check', '--model', model, '-']
+    began = time.time()
     try:
         done = subprocess.run(command, cwd=str(COPY), input=prompt.encode(), capture_output=True, timeout=minutes * 60)
     except subprocess.TimeoutExpired:
@@ -654,6 +663,8 @@ def agent(name, path, prompt, model, minutes, dollars):
     out, problems = done.stdout.decode(errors='replace'), done.stderr.decode(errors='replace')
     LOG.write_text(out + '\n' + problems, encoding='utf-8')
     ok, said, used, tokens, cost = read_claude(out) if name == 'claude' else read_codex(out)
+    if name == 'codex':
+        codex_allowance(out, began)
     ok = ok and done.returncode == 0
     if not ok:
         said = explain(name, model, out + problems) or (said or problems or out).strip()[-600:]
@@ -661,9 +672,20 @@ def agent(name, path, prompt, model, minutes, dollars):
 
 
 def read_claude(out):
-    try:
-        data = json.loads(out)
-    except ValueError:
+    """Claude Code prints one line of JSON for each event. The "result" line holds the answer, the tokens and the price."""
+    data = {}
+    for line in out.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if event.get('type') == 'result':
+            data = event
+        elif event.get('type') == 'rate_limit_event':
+            claude_allowance(event.get('rate_limit_info') or {})
+    if not data:
         return False, '', '', 0, 0
     per = {name: use.get('inputTokens', 0) + use.get('outputTokens', 0) + use.get('cacheCreationInputTokens', 0)
            for name, use in (data.get('modelUsage') or {}).items()}
@@ -671,6 +693,67 @@ def read_claude(out):
         use = data.get('usage') or {}
         per = {'claude': use.get('input_tokens', 0) + use.get('output_tokens', 0) + use.get('cache_creation_input_tokens', 0)}
     return not data.get('is_error'), data.get('result') or '', max(per, key=lambda name: per[name]), sum(per.values()), data.get('total_cost_usd') or 0
+
+
+def claude_allowance(told):
+    """Keep what Claude Code said is used of the person's allowance: a share from 0 to 1 for each window."""
+    windows = told.get('unifiedWindows') or {}
+    if not windows and told.get('rateLimitType') and told.get('utilization') is not None:
+        windows = {told['rateLimitType']: told}
+    found = [{'name': str(name), 'used': round(float(one.get('utilization') or 0) * 100), 'resets': int(one.get('resetsAt') or 0)}
+             for name, one in windows.items() if isinstance(one, dict)]
+    if found:
+        LIMITS['claude'] = found
+
+
+def seek(value, key):
+    """The first thing stored under this key, however deep it sits."""
+    if isinstance(value, dict):
+        if isinstance(value.get(key), dict):
+            return value[key]
+        value = list(value.values())
+    if isinstance(value, list):
+        for one in value:
+            found = seek(one, key)
+            if found:
+                return found
+    return None
+
+
+def codex_allowance(out, began):
+    """Keep what Codex said is used of the person's allowance. It notes that in its answer or in today's session file."""
+    texts = [out]
+    try:
+        today = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'sessions' / time.strftime('%Y') / time.strftime('%m') / time.strftime('%d')
+        fresh = [path for path in today.glob('rollout-*.jsonl') if path.stat().st_mtime >= began]
+        if fresh:
+            texts.append(max(fresh, key=lambda path: path.stat().st_mtime).read_text(encoding='utf-8', errors='replace'))
+    except OSError:
+        pass
+    told = None
+    for text in texts:
+        for line in text.splitlines():
+            if '"rate_limits"' in line:
+                try:
+                    told = seek(json.loads(line), 'rate_limits') or told
+                except ValueError:
+                    pass
+    found = []
+    for slot in ('primary', 'secondary'):
+        one = (told or {}).get(slot)
+        if isinstance(one, dict) and one.get('used_percent') is not None:
+            # Codex names a window by its length in minutes: five hours, or a week.
+            name = {300: 'five_hour', 10080: 'seven_day'}.get(one.get('window_minutes') or 0, slot)
+            resets = one.get('resets_at') or (time.time() + one['resets_in_seconds'] if one.get('resets_in_seconds') else 0)
+            found.append({'name': name, 'used': round(float(one['used_percent'])), 'resets': int(resets)})
+    if found:
+        LIMITS['codex'] = found
+
+
+def left(name):
+    """The percent of the person's own allowance this AI has left, by its last note. A window that started again counts as full."""
+    live = [100 - one['used'] for one in LIMITS.get(name, []) if not one['resets'] or one['resets'] > time.time()]
+    return min(live) if live else 100
 
 
 def read_codex(out):
@@ -707,12 +790,25 @@ def tell(me, task, step):
 
 def one(args, me, have, has):
     """Take one task and do it. Returns done, none (nothing to take), declined or failed."""
-    status, mine = call('GET', 'me', me['token'])
-    left = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if status == 200 and mine.get('weekly_usd') else 0
-    # The task the person picked from the list is asked for once. After it, tasks come in order.
-    status, task = call('POST', 'claim', me['token'], {'tools': list(have), 'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION})
-    args.task = ''
     global SAID
+    status, mine = call('GET', 'me', me['token'])
+    mine = mine if status == 200 else {}
+    dollars = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if mine.get('weekly_usd') else 0
+    # The person's page says which AI may work. One that is not ready on this computer cannot, so the ready one works.
+    wanted = mine.get('use_tools') or 'both'
+    names = [name for name in have if wanted in (name, 'both')] or list(have)
+    # The page also says how much of the person's own AI allowance to leave alone.
+    spare = int(mine.get('reserve') or 0)
+    names = [name for name in names if not spare or left(name) >= spare]
+    if not names:
+        waiting = 'Your AI has less than %s%% of its own allowance left, so the helper rests. Change that in the settings on your page.' % spare
+        if waiting != SAID:
+            print('\n' + waiting)
+        SAID = waiting
+        return 'wait'
+    # The task the person picked from the list is asked for once. After it, tasks come in order.
+    status, task = call('POST', 'claim', me['token'], {'tools': names, 'ready': list(have), 'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION})
+    args.task = ''
     if status == 404:
         waiting = task.get('error', 'No task is waiting right now') + '.'
         if waiting != SAID:
@@ -728,9 +824,11 @@ def one(args, me, have, has):
     SAID = ''
     # With both chosen they take turns: from task to task, and from one agent to the next when several work at once.
     global TURN
-    name = task['needs'] if task.get('needs') in have else list(have)[(SLOT + TURN) % len(have)]
+    name = task['needs'] if task.get('needs') in names else names[(SLOT + TURN) % len(names)]
     TURN += 1
-    label, model = TOOLS[name]['label'], args.model or TOOLS[name]['model']
+    # The model: the one typed when the helper was started, else the Claude model chosen on the page, else the usual one.
+    model = args.model or (mine.get('use_model') if name == 'claude' else '') or TOOLS[name]['model']
+    label = TOOLS[name]['label'] if model == TOOLS[name]['model'] else '%s with the model %s' % (TOOLS[name]['program'], model)
     print('\nTask: %s\n\n%s\n' % (task['title'], task['brief']))
     if not args.yes and input('Let %s do this task now? [y/N] ' % label).strip().lower() not in ('y', 'yes'):
         call('POST', 'release', me['token'], {'task': task['id']})
@@ -741,7 +839,9 @@ def one(args, me, have, has):
     base = download() if direct else fresh(branch)
     tell(me, task, name)
     print('%s is working. This can take a while...' % label)
-    ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, left)
+    ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, dollars)
+    # Tell the page at once what the AI said is left of the person's allowance.
+    quietly('alive', me)
     if direct:
         patch = compare()
     else:
@@ -762,7 +862,7 @@ def one(args, me, have, has):
                   '-c', 'user.email=' + (git('config', 'user.email', check=False).decode(errors='replace').strip() or slug(me['name']) + '@contributor.invalid')]
         git(*signed, 'commit', '--quiet', '-m', task['title'])
         tell(me, task, 'check')
-        base, more, price = update(base, signed, lambda prompt: agent(name, have[name], prompt, model, args.minutes, left))
+        base, more, price = update(base, signed, lambda prompt: agent(name, have[name], prompt, model, args.minutes, dollars))
         tokens, cost = tokens + more, cost + price
         patch = git('diff', '--binary', base, 'HEAD')
     lacking = not patch.strip() if not checking or verdict == 'fixed' else not verdict
@@ -819,7 +919,7 @@ def crew(args, count):
 def quietly(path, me):
     """A short note to the service that may fail without a word: a sign of life, or a goodbye."""
     try:
-        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), b'{}', {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
+        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), json.dumps({'limits': LIMITS}).encode(), {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
         urllib.request.urlopen(note, timeout=4).close()
     except Exception:
         pass
