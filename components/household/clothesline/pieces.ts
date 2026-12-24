@@ -5,6 +5,8 @@ import { drape } from '../../../engine/cloth'
 const cloth: Record<string, RegExp> = {
   // Room furnishings (tools-project/blender/home-props.py).
   bedcurtain: /^home-(sheet|slate)/, clothespole: /^home-(white|slate|darkwood|red|ochre|blue)/,
+  // The curtain and towel of the bed with another slung over it (hung-bed/over-bed.ts).
+  hungbed: /^hung-cloth/, hungbed2: /^hung-cloth/,
   // Building 1 parts (tools-project/blender/b1/).
   'sw-dresses': /^sw-(floral|rose|frog|button)/, 'sw-rail': /^sw-(white|floral)/,
   'br-dresses': /^br-(robe|seam|pillow|greensilk|frog)/, 'br-partitions': /^br-(curtain|hem|sash)/,
