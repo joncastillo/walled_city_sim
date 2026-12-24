@@ -73,7 +73,8 @@ export function roofScenery(put: Put) {
   const view = (piece: T.Object3D, scale: number, x: number, y: number, z: number) =>
     put(sized(apart(piece), scale), 'road-estate', gate.x + x, y, gate.z + z)
   view(redCapTowers({ hill: false }), .3, -26, 6, -44)
-  view(estateSlabs(), .36, 24, 4, -42)
+  // Stands high enough that its roofs and lift rooms show over Mei Tung House from the City's roofs.
+  view(estateSlabs(), .36, 24, 12, -42)
   view(whiteTowers({ hill: false }), .34, -1, 5, -50)
   // Tall enough that the white towers stand under it.
   view(lionRidge(), .22, 0, 10, -55)
