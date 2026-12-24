@@ -166,3 +166,44 @@ export const bits = () => once('roof-bits', () => {
   })
   return new T.MeshStandardMaterial({ map, alphaTest: .5, roughness: .85, vertexColors: true, side: T.DoubleSide })
 })
+
+// Marks a thing leaves on the roof under it: the shade at its foot and the dirt it sheds. White with a soft
+// edge, so the tint on the part gives the colour (near black for shade, brown for rust, green-black for damp).
+// Cells: `soft` a rectangle that fades at its edges, `round` a disc that fades, `blot` a ragged stain, `run` a
+// stain drawn out one way, as water runs from a drip toward the drain.
+export const MARK: Record<'soft' | 'round' | 'blot' | 'run', Rect> = {
+  soft: [.01, .01, .49, .49], round: [.51, .01, .99, .49], blot: [.01, .51, .49, .99], run: [.51, .51, .99, .99],
+}
+export const marks = () => once('roof-marks', () => {
+  const S = 256, H = S / 2, r = random(4501)
+  const map = canvasMap(S, S, c => {
+    const picture = c.createImageData(S, S), px = picture.data
+    const ease = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u) }
+    // A ragged field for the two stains: a sum of soft discs, strongest in the middle of the cell.
+    const field = (long: number) => {
+      const out = new Float32Array(H * H)
+      for (let i = 0; i < 70; i++) {
+        const cx = H / 2 + (r() - .5) * H * (long > 1 ? .3 : .52), cy = H / 2 + (r() - .5) * H * .52, rad = 5 + r() * 16, gain = .25 + r() * .5
+        for (let y = Math.max(0, Math.floor(cy - rad * long)); y < Math.min(H, cy + rad * long); y++) for (let x = Math.max(0, Math.floor(cx - rad)); x < Math.min(H, cx + rad); x++) {
+          const d = Math.hypot(x - cx, (y - cy) / long) / rad
+          if (d < 1) out[y * H + x] += gain * (1 - d) * (1 - d)
+        }
+      }
+      return out
+    }
+    const blot = field(1), run = field(2.4)
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = (x % H) / (H - 1), v = (y % H) / (H - 1), edge = Math.min(u, 1 - u, v, 1 - v), grit = .86 + r() * .14
+      // Every cell fades to nothing at its border, so a neighbour never bleeds in.
+      const border = ease(edge / .06), i = (y % H) * H + (x % H)
+      const a = y < H
+        ? (x < H ? ease(edge / .3) : ease((1 - Math.hypot(u - .5, v - .5) * 2) / .7))
+        // A stain is thin: the roof shows through it.
+        : Math.min(1, (x < H ? blot[i] : run[i]) * 1.1) * (.38 + r() * .2)
+      px.set([255, 255, 255, Math.round(255 * a * border * grit)], (y * S + x) * 4)
+    }
+    c.putImageData(picture, 0, 0)
+  })
+  // Drawn after the roof and a hair above it; it writes no depth, so marks may lie over one another.
+  return new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 1, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+})

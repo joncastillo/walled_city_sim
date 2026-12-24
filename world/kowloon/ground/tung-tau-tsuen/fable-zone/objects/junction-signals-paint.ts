@@ -23,6 +23,9 @@ export const SIG = {
   rust: [256, 704, 256, 256] as Rect,
   concrete: [512, 704, 256, 256] as Rect,
   bill: [384, 512, 128, 192] as Rect,
+  caseGrey: [768, 704, 256, 256] as Rect,
+  dark: [896, 0, 128, 128] as Rect,
+  glowRed: [896, 128, 128, 256] as Rect,
 }
 
 // A signal lens: moulded glass with rings of small prisms. Lit, it burns from a pale core; dark, it shows the sky.
@@ -154,6 +157,21 @@ function paintColour(c: Ctx) {
   fill(SIG.concrete, '#8b887f')
   mottle(c, SIG.concrete, 26, 30, 28, 5, .1)
   specks(c, SIG.concrete, 27, 500, ['rgba(40,38,34,.4)', 'rgba(200,196,186,.3)'], .5, 3)
+  // The cabinet's grey: the same gloss as the pole but sprayed, with no bills: chalked, rain-run, rust at chips.
+  fill(SIG.caseGrey, '#8a8f8d')
+  mottle(c, SIG.caseGrey, 32, 14, 30, 4, -.04, 3)
+  runs(c, SIG.caseGrey, 33, 26, 'rgba(40,38,32,.3)', 220, 3)
+  runs(c, SIG.caseGrey, 34, 10, 'rgba(226,228,222,.22)', 180, 5)
+  chips(c, SIG.caseGrey, 35, 16, '#6a4a34', 'rgba(190,194,190,.7)', 6)
+  specks(c, SIG.caseGrey, 36, 260, ['rgba(40,38,34,.3)', 'rgba(220,222,216,.25)'], .4, 2)
+  // The dark behind the cabinet's louvre and in its door gap: near black, dust lying in it.
+  fill(SIG.dark, '#0d0d0c')
+  specks(c, SIG.dark, 29, 120, ['rgba(120,116,104,.25)'], .5, 2)
+  // The lining of the burning lamp's hood: the same black enamel, reddened toward the lens (the swatch's foot).
+  fill(SIG.glowRed, '#1a1a19')
+  mottle(c, SIG.glowRed, 30, 10, 12, 5)
+  hoodGlow(c, .55)
+  specks(c, SIG.glowRed, 31, 120, ['rgba(170,166,150,.16)'], .4, 1.6)
   // What is left of a pasted bill: torn paper, a strip of tape, nothing legible.
   {
     const [x, y] = SIG.bill
@@ -165,10 +183,18 @@ function paintColour(c: Ctx) {
   }
 }
 
+// Red light thrown back by a hood's lining: strongest by the lens at the foot of the swatch, gone at the lip.
+function hoodGlow(c: Ctx, strength: number) {
+  const [x, y, w, h] = SIG.glowRed, fall = c.createLinearGradient(0, y + h, 0, y)
+  fall.addColorStop(0, `rgba(226,44,26,${strength})`); fall.addColorStop(.35, `rgba(200,30,18,${strength * .4})`); fall.addColorStop(1, 'rgba(160,20,10,0)')
+  c.fillStyle = fall; c.fillRect(x, y, w, h)
+}
+
 // The same layout in black, with only the burning red lens, the green man and the WAIT window left bright.
 function paintLight(c: Ctx) {
   c.fillStyle = '#000000'; c.fillRect(0, 0, 1024, 1024)
   lens(c, SIG.red, '#e3261a', '#000000')
+  hoodGlow(c, .5)
   man(c, SIG.greenMan, true, '#4df09a')
   c.fillStyle = '#f4f0d8'; c.font = '900 36px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WAIT', SIG.wait[0] + 64, SIG.wait[1] + 34)
 }

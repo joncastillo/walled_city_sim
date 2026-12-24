@@ -10,12 +10,13 @@ import { rnd } from './roofscape-parts'
 export const BEARING = .22
 const ALLOY = '#b9b8ae', LEAD = '#2a2824'
 
-// A cable through the given points, gently curved. Three-sided, so a long run stays cheap.
+// A cable through the given points, gently curved. Three-sided, with two lengths between each pair of points,
+// so a long run stays cheap.
 export function cable(k: Kit, points: XYZ[], radius = .005, tint: Tint = LEAD, sides = 3) {
   const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'centripetal')
   let long = 0
   for (let i = 1; i < points.length; i++) long += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1], points[i][2] - points[i - 1][2])
-  k.solid(iron(), new T.TubeGeometry(curve, Math.max(points.length * 4, Math.min(40, Math.round(long * 2.5))), radius, sides, false), tint)
+  k.solid(iron(), new T.TubeGeometry(curve, Math.max((points.length - 1) * 2, Math.min(24, Math.round(long * 1.5))), radius, sides, false), tint)
 }
 
 // The points of a cable hung between a and b, sagging by `sag` at the middle.
@@ -92,16 +93,23 @@ export function aerial(k: Kit, foot: XYZ, a: Aerial, seed: number) {
   for (const g of a.guys ?? []) k.strut(I, up(.62), g, .004, .004, '#5a554c')
 }
 
-// A bundle of leads dropped down a wall from `top`, `long` metres, held by a clip every storey. Each lead ends at
-// its own floor and turns in toward the building; one or two have come loose and hang clear.
-export function drop(k: Kit, top: XYZ, long: number, count: number, seed: number, inward = 1) {
-  const r = rnd(seed * 83 + 9), I = iron()
+// A string course or slab edge that the leads must pass over: from `from` to `to` metres below the top of the
+// drop, standing `out` metres proud of the wall.
+export type Ledge = [from: number, to: number, out: number]
+// A bundle of leads dropped down a wall from `top`, `long` metres, held by a clip every storey. `top` is on the
+// wall's face (the leads lie one thickness off it). Each lead ends at its own floor and turns in toward the
+// building; one or two have come loose and hang clear. Where a ledge crosses the drop the leads step out over it.
+export function drop(k: Kit, top: XYZ, long: number, count: number, seed: number, inward = 1, ledges: Ledge[] = []) {
+  const r = rnd(seed * 83 + 9), I = iron(), off = .008
+  const over = (d: number) => ledges.find(l => d > l[0] - .1 && d < l[1] + .1)
   for (let i = 0; i < count; i++) {
     const x = top[0] + (i - (count - 1) / 2) * .013, len = long * (.35 + .65 * (i + 1) / count), loose = r() < .25
-    const points: XYZ[] = [[x, top[1], top[2]]]
-    for (let d = 1.36; d < len; d += 1.36) points.push([x + (r() - .5) * .012, top[1] - d, top[2] - (loose ? .03 + r() * .05 : 0)])
-    points.push([x, top[1] - len, top[2]], [x + inward * (.1 + r() * .12), top[1] - len - .06, top[2] + .02])
+    const points: XYZ[] = [[x, top[1], top[2] - off]]
+    for (let d = 1.36; d < len - .2; d += 1.36) if (!over(d)) points.push([x + (r() - .5) * .012, top[1] - d, top[2] - off - (loose ? .03 + r() * .05 : 0)])
+    for (const [from, to, out] of ledges) if (to < len - .1) points.push([x, top[1] - from + .07, top[2] - off - out * .6], [x, top[1] - from, top[2] - off - out], [x, top[1] - to, top[2] - off - out], [x, top[1] - to - .07, top[2] - off - out * .5])
+    points.sort((a, b) => b[1] - a[1])
+    points.push([x, top[1] - len, top[2] - off], [x + inward * (.1 + r() * .12), top[1] - len - .06, top[2] + .01])
     cable(k, points, .0045, r() < .3 ? '#4a4640' : LEAD)
   }
-  for (let d = .5; d < long * .8; d += 2.72) k.bar(I, top[0], top[1] - d, top[2] + .004, count * .013 + .03, .022, .012, '#6a5a4a')
+  for (let d = .5; d < long * .8; d += 2.72) if (!over(d)) k.bar(I, top[0], top[1] - d, top[2] - .006, count * .013 + .03, .022, .022, '#6a5a4a')
 }

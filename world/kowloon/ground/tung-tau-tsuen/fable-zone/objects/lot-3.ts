@@ -4,7 +4,7 @@ import { Parts, cost, mix, random, type V3 } from './lot-3-kit'
 import { cloth, iron, plastic, render, screed, wood } from './lot-3-finishes'
 import { aerialLeads, barShape, blob, cells, details, dim, drip, plant, railing, risers, roofTop, soilPipe, wallWithOpenings, washingPole } from './lot-3-fittings'
 import { hardwareShop, hungOut, nameBoard } from './lot-3-shop'
-import { broom, buckets, stools } from './lot-3-goods'
+import { broom, buckets, FAR, stools } from './lot-3-goods'
 
 // Lot 3: a tenement of the early 1960s, older and lower than its neighbours, ten storeys of open verandahs over a
 // hardware shop. The verandahs stand 0.76 m out between the party wall fins, each with an iron railing its
@@ -110,7 +110,7 @@ function verandah(p: Parts, k: number, bars: T.Matrix4[], barTints: string[]) {
   // Household things: a stool, a bucket, a broom against the wall, a bird cage, a rolled blind, a shrine.
   const far = at.window
   if (r() < .6) stools(p, [far + .2, y + .008, -.2], ['#b8322a', '#3f6a9a', '#d8d4c8'][k % 3], 1 + k % 2)
-  if (r() < .6) buckets(p, [far - .25, y + .008, -.18], ['#3f6a9a', '#b8322a', '#4a8a6a'][k % 3], 1)
+  if (r() < .6) buckets(p, [far - .25, y + .008, -.18], ['#3f6a9a', '#b8322a', '#4a8a6a'][k % 3], 1, 1, FAR + 1)
   if (r() < .5) broom(p, [at.door + side * .55, y - .25, -.06], [-.12, 0, 0], k % 3, 800 + k)
   if (r() < .45) birdCage(p, [far + (r() - .5) * .5, y + S - .16, -.4])
   if (r() < .4) {

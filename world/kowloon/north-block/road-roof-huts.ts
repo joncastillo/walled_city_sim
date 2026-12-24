@@ -59,7 +59,8 @@ export function hut(g: T.Group, kit: Parts, room: Room, r: Random, kind: 'tin' |
   if (!spot) return
   const [x, at] = spot, face = at - d / 2
   const paint = ['#b5923e', '#5d7d78', '#7c8288', '#8c5a3e', '#6f8a6a'][Math.floor(r() * 5)]
-  if (kind === 'brick') box(g, [x, roof + high / 2, at], [w, high, d], r() < .45 ? bricks() : render)
+  // Bedded a little into the roof, so its foot is not in one plane with the foot of the other roof pieces.
+  if (kind === 'brick') box(g, [x, roof + high / 2 - .013, at], [w, high, d], r() < .45 ? bricks() : render)
   else {
     kit.solid('cube', doc, [x, roof + high / 2, at], [w - .04, high - .04, d - .04], paint)
     // Upright ribs of the sheeting, and rust along the foot and in odd sheets.

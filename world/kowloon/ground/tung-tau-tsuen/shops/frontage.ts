@@ -27,6 +27,7 @@ import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
+import { roadUnits } from './unit-numbers'
 import { city4Boards, city4Covers } from '../../../north-block/road-city4-boards'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
@@ -159,6 +160,7 @@ export function frontage(g: T.Group) {
     }
   }
   clinicSigns(g)
+  roadUnits(g)
   const faces = [0.09, 0.01, 0.23, 0.12, 0.26]
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
