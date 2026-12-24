@@ -4,6 +4,7 @@ import { random } from '../../../engine/objects'
 import { estate, road } from './road-plan'
 import { kit, tone } from './road-kit'
 import { redBag } from './road-red-bag'
+import { waiting } from './road-man-waiting'
 
 // More things copied from the two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): a dentist's
 // name in six white squares up a post, tubular railings along the kerb at the junction, washing on poles from the
@@ -186,7 +187,7 @@ export const photoPeople: [string, number, number, number, PersonName, Clothes, 
   ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
   ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
   ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#35363b', jacket: '#1d2029' }, true],
-  ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true }, false],
+  ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true, ownSkin: true, shoes: '#24170f' }, false],
 ]
 
 // Build one of them. Call settle once the holder stands in the scene, so the pose is taken where the figure is.
@@ -221,6 +222,8 @@ export function photoPerson(name: string) {
     // Weight on one leg.
     // His back to the road, looking into the shop, arms hanging easy (P06).
     bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.05; bones.elbowR.rotation.x = .22; bones.elbowL.rotation.x = .15
+  } else if (name === 'road-man-white-shirt') {
+    waiting(body, holder)
   } else {
     // Mid stride: one leg forward, the other back, arms swinging against them.
     bones.hipL.rotation.x = -.32; bones.hipR.rotation.x = .26; bones.kneeR.rotation.x = -.3
@@ -235,16 +238,6 @@ export function photoPerson(name: string) {
       const carried = redBag()
       carried.position.set(0, -.082, -.006)
       bones.handR.add(carried)
-    }
-  }
-  // A steel watch and a matched pair of dark leather soles under the white-shirted man's shoes.
-  if (name === 'road-man-white-shirt') {
-    const band = new T.Mesh(new T.TorusGeometry(.033, .008, 6, 18).rotateX(Math.PI / 2), tone('#9a9d9a', .3, 2))
-    bones.handL.add(band)
-    for (const x of [-.11, .11]) {
-      const sole = new T.Mesh(new T.CapsuleGeometry(.055, .15, 3, 10).rotateX(Math.PI / 2).scale(1, .25, 1), tone('#1c1611', .5, 2))
-      sole.position.set(x, .012, -.05)
-      holder.add(sole)
     }
   }
   return { holder, settle: () => {
