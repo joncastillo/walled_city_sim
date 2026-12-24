@@ -8,7 +8,8 @@ import { picture, wear } from '../brothel'
 type XYZ = [number, number, number]
 const made = new Map<string, T.MeshLambertMaterial>()
 const finish = (name: string, color: string, draw?: (c: CanvasRenderingContext2D, r: () => number) => void) => {
-  if (!made.has(name)) made.set(name, new T.MeshLambertMaterial({ side: T.DoubleSide, map: picture(name.length * 37, (c, r) => {
+  // One sided, or a solid piece shadows itself in a checker. Only the open mug needs its inside.
+  if (!made.has(name)) made.set(name, new T.MeshLambertMaterial({ side: name === 'mug' ? T.DoubleSide : T.FrontSide, map: picture(name.length * 37, (c, r) => {
     c.fillStyle = color
     c.fillRect(0, 0, 512, 512)
     draw?.(c, r)
@@ -17,11 +18,21 @@ const finish = (name: string, color: string, draw?: (c: CanvasRenderingContext2D
   return made.get(name)!
 }
 const grain = (name: string, color: string) => finish(name, color, (c, r) => {
-  for (let i = 0; i < 200; i++) {
-    c.strokeStyle = r() < .5 ? 'rgba(40,20,8,.3)' : 'rgba(255,220,170,.18)'
-    c.lineWidth = .5 + r() * 2
+  // Broad bands of early and late wood, a few fine lines, knots and the dark handled patches.
+  for (let y = 0; y < 512; y += 24 + r() * 50) {
+    c.fillStyle = r() < .5 ? `rgba(90,52,24,${.06 + r() * .1})` : `rgba(255,232,190,${.05 + r() * .08})`
+    c.fillRect(0, y, 512, 8 + r() * 30)
+  }
+  for (let i = 0; i < 46; i++) {
+    c.strokeStyle = `rgba(56,30,12,${.12 + r() * .16})`
+    c.lineWidth = .8 + r() * 1.2
     const y = r() * 512
-    c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(170, y + r() * 16 - 8, 340, y + r() * 16 - 8, 512, y); c.stroke()
+    c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(170, y + r() * 18 - 9, 340, y + r() * 18 - 9, 512, y); c.stroke()
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = r() * 512, y = r() * 512
+    for (let k = 3; k; k--) { c.strokeStyle = 'rgba(56,28,10,.35)'; c.beginPath(); c.ellipse(x, y, k * 7, k * 2.6, 0, 0, 7); c.stroke() }
+    c.fillStyle = 'rgba(56,28,10,.6)'; c.beginPath(); c.ellipse(x, y, 6, 3, 0, 0, 7); c.fill()
   }
 })
 const stripes = () => finish('stripes', '#d8c3b0', c => {
@@ -119,24 +130,94 @@ function sidetable() {
   return g
 }
 
+// A baked bun: flat and pale underneath, domed and egg-glazed brown on top.
+let baked: T.Material | undefined
+const loaf = new T.LatheGeometry([[0, 0], [.03, 0], [.043, .006], [.048, .017], [.046, .029], [.037, .041], [.022, .049], [0, .052]]
+  .map(([r, h]) => new T.Vector2(r, h)), 20)
+function bun(g: T.Object3D, x: number, y: number, z: number, turn: number) {
+  baked ??= new T.MeshStandardMaterial({ roughness: .38, map: picture(211, (c, r) => {
+    // Down the picture is down the bun.
+    const crust = c.createLinearGradient(0, 0, 0, 512)
+    for (const [at, color] of [[0, '#8a4312'], [.3, '#b4661c'], [.55, '#d8993c'], [.72, '#e8c27a'], [1, '#d9b980']] as const) crust.addColorStop(at, color)
+    c.fillStyle = crust
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(90,40,8,.14)' : 'rgba(255,225,160,.14)'
+      c.fillRect(r() * 512, r() * 440, 2 + r() * 6, 2 + r() * 4)
+    }
+  }) })
+  const b = add(g, loaf, baked, [x, y, z])
+  b.rotation.y = turn
+  b.scale.set(1, .9 + .16 * Math.abs(Math.sin(turn * 7)), .92)
+}
 // Golden buns in an open wooden crate, its foot at y.
-function crate(g: T.Object3D, x: number, y: number, z: number, turn: number, full: boolean) {
-  const c = new T.Group(), wood = grain('deal', '#a88258'), bun = finish('crust', '#d99a3c'), jitter = random(Math.round((x + z) * 90))
+function crate(g: T.Object3D, x: number, y: number, z: number, turn: number, full: boolean | number) {
+  const c = new T.Group(), wood = grain('deal', '#a88258'), jitter = random(Math.round((x + z) * 90))
+  const nail = finish('nail', '#4a3a30'), liner = finish('greaseproof', '#e8e0cc')
   block(c, [0, .012, 0], [.42, .024, .3], wood)
   for (const s of [-1, 1]) {
     for (const y2 of [.05, .115]) {
-      block(c, [0, y2, s * .147], [.42, .048, .014], wood)
-      block(c, [s * .207, y2, 0], [.014, .048, .29], wood)
+      block(c, [0, y2, s * .147], [.42, .048, .014], wood, .004)
+      block(c, [s * .207, y2, 0], [.014, .048, .29], wood, .004)
+      for (const t of [-1, 1]) add(c, new T.SphereGeometry(.0045, 6, 4), nail, [t * .195, y2, s * .1545])
     }
     for (const t of [-1, 1]) block(c, [s * .195, .075, t * .135], [.028, .15, .028], wood)
   }
-  if (full) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-    const b = add(c, new T.SphereGeometry(.047, 14, 10), bun, [-.145 + i * .097 + (jitter() - .5) * .012, .112 + jitter() * .014, -.09 + j * .09])
-    b.scale.y = .68
+  // Lining paper, its edge turned over one end.
+  block(c, [0, .026, 0], [.39, .003, .27], liner)
+  block(c, [-.212, .128, .02], [.004, .03, .2], liner).rotation.z = .12
+  // The baker's mark stencilled on the long side.
+  add(c, new T.PlaneGeometry(.075, .042), finish('crate-mark', '#a88258', k => {
+    k.fillStyle = '#7d2b26'
+    k.textAlign = 'center'
+    k.font = 'bold 320px serif'
+    k.fillText(String.fromCharCode(0x5305), 256, 370)
+  }), [.07, .05, .1555])
+  // Rows of four by three, a second layer resting in the hollows of the first.
+  const count = full === true ? 17 : full || 0
+  for (let n = 0; n < count; n++) {
+    const up = n >= 12, i = up ? (n - 12) % 3 : n % 4, j = up ? Math.floor((n - 12) / 3) : Math.floor(n / 4)
+    bun(c, -.144 + (i + (up ? .5 : 0)) * .096 + (jitter() - .5) * .01, .028 + (up ? .042 : 0) + jitter() * .006,
+      -.088 + (j + (up ? .5 : 0)) * .088 + (jitter() - .5) * .008, jitter() * 6)
   }
   c.position.set(x, y, z)
   c.rotation.y = turn
   g.add(c)
+}
+let dust: T.Material | undefined
+function flourDust() {
+  return dust ??= new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: picture(223, (c, r) => {
+    c.clearRect(0, 0, 512, 512)
+    for (let i = 0; i < 24; i++) {
+      const x = 60 + r() * 392, y = 60 + r() * 392, size = 20 + r() * 50, g = c.createRadialGradient(x, y, 0, x, y, size)
+      g.addColorStop(0, 'rgba(244,236,214,.3)')
+      g.addColorStop(1, 'rgba(244,236,214,0)')
+      c.fillStyle = g
+      c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 1400; i++) { c.fillStyle = 'rgba(248,242,224,.5)'; c.fillRect(20 + r() * 470, 20 + r() * 470, 1 + r() * 2, 1 + r() * 2) }
+  }) })
+}
+// The counter scale the finished crates are priced by: an enamel body, its round dial to the front, a tin pan.
+function scale(g: T.Object3D, x: number, y: number, z: number) {
+  const body = finish('scale-enamel', '#5f7468'), tin = finish('scale-tin', '#b4b6ae')
+  block(g, [x, y + .045, z], [.13, .09, .085], body, .022)
+  const face = add(g, new T.CircleGeometry(.036, 28), finish('scale-dial', '#e6e0cc', c => {
+    c.strokeStyle = c.fillStyle = '#2a2420'
+    for (let i = 0; i < 50; i++) {
+      const a = i / 50 * Math.PI * 2, inner = i % 5 ? 210 : 180
+      c.lineWidth = i % 5 ? 4 : 9
+      c.beginPath(); c.moveTo(256 + Math.cos(a) * inner, 256 + Math.sin(a) * inner); c.lineTo(256 + Math.cos(a) * 236, 256 + Math.sin(a) * 236); c.stroke()
+    }
+    c.textAlign = 'center'
+    c.font = 'bold 72px serif'
+    c.fillText(String.fromCharCode(0x65a4), 256, 370)
+    c.fillStyle = '#a5281e'
+    c.beginPath(); c.moveTo(240, 270); c.lineTo(350, 120); c.lineTo(270, 280); c.fill()
+  }), [x, y + .05, z + .0445])
+  add(face, new T.TorusGeometry(.037, .004, 6, 28), tin, [0, 0, 0])
+  rod(g, [x, y + .09, z], [x, y + .115, z], .009, tin, 10)
+  add(g, new T.LatheGeometry([[0, 0], [.07, 0], [.088, .018], [.092, .018], [.074, -.006], [0, -.006]].map(([r, h]) => new T.Vector2(r, h)), 32), tin, [x, y + .121, z])
 }
 // The long table where the buns are packed, its top scrubbed pale, a crate filling and paper to hand.
 function packtable() {
@@ -146,14 +227,15 @@ function packtable() {
   for (const x of [-.53, .53]) for (const z of [-.29, .29]) rod(g, [x, 0, z], [x, .74, z], .028, wood, 10)
   for (const x of [-.53, .53]) rod(g, [x, .2, -.29], [x, .2, .29], .016, wood, 8)
   rod(g, [-.53, .2, 0], [.53, .2, 0], .016, wood, 8)
-  crate(g, -.28, .79, .02, .12, true)
-  crate(g, .3, .79, -.14, -.25, false)
+  crate(g, -.28, .788, .02, .12, true)
+  crate(g, .3, .788, -.14, -.25, 6)
+  // Squares of paper to wrap with, a little askew, and buns waiting beside them.
   const sheet = finish('greaseproof', '#e8e0cc')
-  for (let i = 0; i < 5; i++) block(g, [.3 + i * .006, .792 + i * .004, .2], [.24, .003, .18], sheet).rotation.y = i * .09
-  for (let i = 0; i < 4; i++) {
-    const b = add(g, new T.SphereGeometry(.047, 14, 10), finish('crust', '#d99a3c'), [.02 + i * .075, .815, .22 - i * .05])
-    b.scale.y = .68
-  }
+  for (let i = 0; i < 7; i++) block(g, [.16 + i * .003, .789 + i * .0022, .21], [.21, .002, .17], sheet, 0).rotation.y = i * .05 - .1
+  for (let i = 0; i < 5; i++) bun(g, -.18 + i % 3 * .098 + Math.floor(i / 3) * .05, .787, .2 + Math.floor(i / 3) * .09, i * 1.9)
+  // A day's knocks: paler scrubbed rings and flour across the top.
+  add(g, new T.PlaneGeometry(1.14, .66).rotateX(-Math.PI / 2), flourDust(), [0, .7885, 0])
+  scale(g, .47, .787, .22)
   add(g, new T.TorusGeometry(.04, .006, 6, 20).rotateX(Math.PI / 2), finish('twine', '#8a7650'), [-.02, .795, -.22])
   return g
 }
@@ -165,35 +247,88 @@ function buncrates() {
   crate(g, .24, 0, .08, -.5, true)
   return g
 }
+// Coarse crisscross jute, raised thread by thread.
+let jute: T.Texture | undefined
+const weave = () => {
+  if (!jute) {
+    jute = picture(227, (c, r) => {
+      c.fillStyle = '#404040'
+      c.fillRect(0, 0, 512, 512)
+      for (let y = 0; y < 512; y += 8) for (let x = 0; x < 512; x += 8) {
+        const over = (x + y) / 8 % 2
+        c.fillStyle = `rgb(${[0, 1, 2].map(() => 150 + Math.round(r() * 20)).join()})`
+        c.fillRect(x + (over ? 1 : 0), y + (over ? 0 : 1), over ? 6 : 8, over ? 8 : 6)
+      }
+    })
+    jute.colorSpace = T.NoColorSpace
+    jute.repeat.set(2, 2)
+  }
+  return jute
+}
 // Flour sacks, slumped, stacked three high, the grade stencilled on their faces.
 function floursacks() {
   const g = new T.Group()
-  const cloth = (name: string, color: string) => finish(name, color, c => {
-    c.fillStyle = '#7d2b26'
-    c.textAlign = 'center'
-    c.font = 'bold 150px serif'
-    c.fillText(String.fromCharCode(0x4e19), 256, 250)
-    c.font = 'bold 70px serif'
-    c.fillText(String.fromCharCode(0x9eb5, 0x7c89), 256, 360)
-  })
-  const sack = (at: XYZ, size: XYZ, turn: number, material: T.Material) => {
-    const geometry = new T.BoxGeometry(...size, 16, 16, 12), p = geometry.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) / size[0] * 2, v = p.getY(i) / size[1] * 2, w = p.getZ(i) / size[2] * 2
-      // Pinch the seams and let the middle belly out.
-      const belly = 1 + .18 * (1 - v * v), pinch = 1 - .32 * u ** 6 - .2 * w ** 6
-      p.setXYZ(i, u * size[0] / 2 * (1 - .12 * v ** 6) * (1 - .08 * w * w),
-        v * size[1] / 2 * pinch + .012 * Math.sin(u * 9 + w * 6) * (1 - v * v),
-        w * size[2] / 2 * belly * (1 - .14 * u ** 4))
-    }
-    geometry.computeVertexNormals()
-    add(g, geometry, material, at).rotation.y = turn
+  const cloth = (name: string, color: string) => {
+    const material = finish(name, color, (c, r) => {
+      // Slubbed threads both ways, then the print, then the flour rubbed over both.
+      for (let i = 0; i < 512; i += 6) {
+        c.fillStyle = `rgba(92,68,36,${.08 + r() * .2})`
+        c.fillRect(i, 0, 2, 512)
+        c.fillStyle = `rgba(92,68,36,${.08 + r() * .2})`
+        c.fillRect(0, i, 512, 2)
+      }
+      c.fillStyle = 'rgba(125,43,38,.88)'
+      c.textAlign = 'center'
+      c.font = 'bold 150px serif'
+      c.fillText(String.fromCharCode(0x4e19), 256, 250)
+      c.font = 'bold 70px serif'
+      c.fillText(String.fromCharCode(0x9eb5, 0x7c89), 256, 360)
+      c.strokeStyle = 'rgba(125,43,38,.7)'
+      c.lineWidth = 8
+      c.strokeRect(106, 92, 300, 304)
+      for (let i = 0; i < 40; i++) {
+        const x = r() * 512, y = r() * 512, size = 20 + r() * 60, dusted = c.createRadialGradient(x, y, 0, x, y, size)
+        dusted.addColorStop(0, `rgba(246,240,224,${.1 + r() * .25})`)
+        dusted.addColorStop(1, 'rgba(246,240,224,0)')
+        c.fillStyle = dusted
+        c.fillRect(x - size, y - size, size * 2, size * 2)
+      }
+    })
+    material.bumpMap = weave()
+    material.bumpScale = 2.2
+    return material
   }
-  const white = cloth('sack', '#ded7c4'), tan = cloth('sack2', '#c9b894')
-  sack([-.12, .15, 0], [.46, .3, .34], .08, white)
-  sack([.3, .14, .04], [.4, .28, .3], -.4, tan)
-  sack([-.1, .43, -.01], [.44, .27, .32], -.14, tan)
-  sack([-.13, .68, 0], [.42, .25, .3], .2, white)
+  const stitch = finish('twine', '#8a7650')
+  const sack = (at: XYZ, size: XYZ, turn: number, material: T.Material) => {
+    const geometry = new T.BoxGeometry(...size, 24, 20, 16), p = geometry.attributes.position
+    const shape = (u: number, v: number, w: number): XYZ => {
+      // Pinch the seams and let the middle belly out; creases run in from the sewn ends.
+      const belly = 1 + .18 * (1 - v * v), pinch = 1 - .42 * u ** 8 - .14 * w ** 6
+      const crease = (.008 * Math.sin(v * 11 + u * 3) * u ** 4 + .004 * Math.sin(u * 17 + w * 9)) * (1 - w ** 6 * .5)
+      return [u * size[0] / 2 * (1 - .12 * v ** 6) * (1 - .1 * w * w * w * w),
+        v * size[1] / 2 * pinch + .012 * Math.sin(u * 9 + w * 6) * (1 - v * v) - .012 * Math.max(0, -v) * (1 - u * u),
+        w * size[2] / 2 * belly * (1 - .2 * u ** 4) + crease]
+    }
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, ...shape(p.getX(i) / size[0] * 2, p.getY(i) / size[1] * 2, p.getZ(i) / size[2] * 2))
+    geometry.computeVertexNormals()
+    const one = new T.Group()
+    add(one, geometry, material, [0, 0, 0])
+    // The sewn mouth at each end: a flat hem standing proud, its corners out as ears, and the running stitch.
+    for (const s of [-1, 1]) {
+      block(one, [s * size[0] * .505, 0, 0], [.022, size[1] * .5, size[2] * .9], material, .01)
+      for (let k = 0; k < 11; k++) {
+        rod(one, [s * (size[0] * .505 + .012), -.008, (k / 11 - .47) * size[2] * .86], [s * (size[0] * .505 + .012), .008, (k / 11 - .43) * size[2] * .86], .0022, stitch, 4)
+      }
+    }
+    one.position.set(...at)
+    one.rotation.y = turn
+    g.add(one)
+  }
+  const white = cloth('sack', '#cfc3a6'), tan = cloth('sack2', '#b39a6e')
+  sack([-.12, .14, 0], [.46, .3, .34], .08, white)
+  sack([.3, .13, .04], [.4, .28, .3], -.4, tan)
+  sack([-.1, .4, -.01], [.44, .27, .32], -.14, tan)
+  sack([-.13, .645, 0], [.42, .25, .3], .2, white)
   return g
 }
 
