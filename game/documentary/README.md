@@ -6,6 +6,9 @@ Mei shows you around and talks about the place in her own voice. There is no sto
   English is required. A line without one of the other languages is shown and heard in English.
   German, French and Spanish are part written (2023 of 3361 lines), have no clips and are not in the language menu.
   To offer one, finish its text and clips, then add its option to `#tongue` in `index.html`.
+- A first visit starts in the language of the visitor's region: Hindi in India, Tagalog in the Philippines, Cantonese in
+  Hong Kong and Macau, English elsewhere (`zones` and `countries` in `game/dialogue/language.ts`). A bubble under
+  the title says which, such as "Hindi selected". A choice made in the menu is kept and no bubble shows after that.
 - An id is one kind of thing. Tag meshes with `tag(object, id)` or `about(group, id, build)` from `engine/tag.ts`. Signs registered with `notice` and props in `surroundings.ts` use their own ids.
 - Room furniture stood by `stand` in `world/kowloon/interiors/furnishing.ts` answers to `room-<kind>`. Kinds that are the
   same thing share lines through `interiors/narrated.ts`. Their lines are in `lines/rooms-*.json`.
