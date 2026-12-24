@@ -4,6 +4,7 @@ import { road } from './road-plan'
 import { kit, tone } from './road-kit'
 import { redBag } from './road-red-bag'
 import { washing } from './road-washing'
+import { sorting } from './road-man-sorting'
 import { waiting } from './road-man-waiting'
 
 // More things copied from the two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): a dentist's
@@ -103,7 +104,7 @@ export function railing(city: boolean, boarded: boolean, turnedEnd = false) {
 // P06: a man squatting at the kerb beside the hydrant and another standing at a shop front in a white shirt.
 // [name, x on the block's road, z, turn, figure, clothes, what they do]
 export const photoPeople: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
-  ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
+  ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers', ownSkin: true }, 'squat'],
   ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
   ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#35363b', jacket: '#1d2029' }, true],
   ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true, ownSkin: true, shoes: '#24170f' }, false],
@@ -126,17 +127,7 @@ export function photoPerson(name: string) {
     }
     bones.torso.rotation.x = -.3
     bones.head.rotation.x = -.15
-    // Busy hands, as in P06: forearms drawn in over the knees, sorting something from an enamel bowl.
-    for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.x = .75; bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = .7 }
-    const bowl = new T.Mesh(new T.CylinderGeometry(.13, .085, .075, 20, 1, true), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .35, side: T.DoubleSide }))
-    bowl.position.set(0, .04, -.42)
-    holder.add(bowl)
-    for (let i = 0; i < 26; i++) {
-      const bean = new T.Mesh(new T.SphereGeometry(.014, 6, 4).scale(2.2, .6, .8), tone(i % 3 ? '#5c7a34' : '#8a9a4c', .7, 2))
-      bean.position.set(Math.sin(i * 2.4) * (i < 14 ? .08 : .2), i < 14 ? .045 + i % 3 * .008 : .012, -.42 + Math.cos(i * 1.7) * (i < 14 ? .08 : .17))
-      bean.rotation.y = i
-      holder.add(bean)
-    }
+    sorting(body, holder)
   } else if (bag === 'stand') {
     // Weight on one leg.
     // His back to the road, looking into the shop, arms hanging easy (P06).
