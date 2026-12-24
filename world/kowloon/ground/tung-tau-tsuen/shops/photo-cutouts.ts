@@ -3,11 +3,12 @@ import { lightGraphics } from '../../../../../engine/quality'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { produceTray } from '../../../../../components/street/market-stall/wares'
 import { motorbike } from '../../../../../components/vehicles/motorbike'
+import { minibus } from '../../../../../components/vehicles/minibus'
 import { estateMarket } from '../../../north-block/estate-market'
 import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-block/road-junction-fittings'
 import { hydrant, kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
 import { nameStack, photoPerson, washing } from '../../../north-block/road-photo-fittings'
-import { boxLorry, busStop, car, handcart, minibus, redLorry, stakeLorry } from '../../../north-block/road-vehicles'
+import { boxLorry, busStop, car, handcart, redLorry, stakeLorry } from '../../../north-block/road-vehicles'
 import { kerbParked, road, sharedShift, standing } from './plan'
 
 // The objects copied from the 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06, and the photo
@@ -27,17 +28,19 @@ export function photoCutouts(g: T.Group, far: T.Group) {
     group.add(model)
     return model
   }
-  // Vehicles in the kerb lanes. Each model has its rear at the origin and its nose toward -x.
+  // Vehicles in the kerb lanes. The shared models of components/vehicles are centred with the nose toward +x; the
+  // older ones of the traced block have the rear at the origin and the nose toward -x.
+  const shared: Record<string, () => T.Object3D> = { minibus: () => minibus() }
   const makers: Record<string, () => T.Object3D> = {
     'box-lorry': () => boxLorry(), 'stake-lorry': () => stakeLorry(), 'saloon-silver': () => car('#7d8791'), 'hatchback-blue': () => car('#2f3f58', true),
-    'red-lorry': () => redLorry(), minibus, 'saloon-beige': () => car('#b9b29c'), 'hatchback-red': () => car('#7a2a22', true),
+    'red-lorry': () => redLorry(), 'saloon-beige': () => car('#b9b29c'), 'hatchback-red': () => car('#7a2a22', true),
   }
   for (const v of kerbParked) {
     // A phone gets the two that say most about the period.
     if (low && v.id !== 'minibus' && v.id !== 'box-lorry') continue
-    const model = makers[v.id](), east = v.lane === 3
-    model.rotation.y = east ? Math.PI : 0
-    model.position.set(v.x + (east ? -v.length / 2 : v.length / 2), 0, road.lanes[v.lane])
+    const east = v.lane === 3, centred = v.id in shared, model = (shared[v.id] ?? makers[v.id])()
+    model.rotation.y = east === centred ? 0 : Math.PI
+    model.position.set(centred ? v.x : v.x + (east ? -v.length / 2 : v.length / 2), 0, road.lanes[v.lane])
     model.name = 'road-' + v.id
     group.add(model)
   }
