@@ -454,14 +454,17 @@ test('helpers are offered the unfinished objects of the work board that name the
   env.BACKUP_KEY = 'tx2-key'
   const note = 'Scene tag lane-kettle. At 1, 1, 2. Drawn by ground/kwong-ming/frontages.ts frontages.'
   const item = (key, more = {}) => ({ key, title: 'Thing ' + key, group: 'Shops and alley', status: 'Processing', note, shots: [{ id: 'ab'.repeat(32), at: '2026-12-22T08:00:00Z', score: 61.5, pick: 'best', issues: 'flat lid' }], ...more })
-  // Left out: a finished object, Kwong Wing, one with no code named, one being worked on, one with a new picture, one a rented machine holds.
+  // Left out: a finished object, Kwong Wing, one being worked on, one with a new picture, one a rented machine holds.
+  // One with no code named is offered too, after the ones that name theirs.
   const items = [item('kettle'), item('done', { status: 'Done' }), item('wing', { group: 'Building 2' }), item('bare', { note: null }), item('busy', { note: note + ' It is being worked on now.' }),
     item('fresh', { shots: [{ id: 'cd'.repeat(32), at: '2026-12-23T09:00:00Z', score: 50 }] }), item('rented')]
   // An open wall task from the scene records is offered too.
   const wall = { key: 'lane/wall/meis-building/4f-landing/south', title: "Mei's building / 4/F Landing: south wall", note: 'Drawn by world/kowloon/mei-building/build.ts and the modules it calls.' }
   const board = async (list, tasks = [wall]) => (({ offered, withdrawn }) => [offered, withdrawn])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items: list, tasks } })).data)
   assert.equal((await call('PUT', 'work/held', { token: 'tx2-key', body: { keys: ['rented'], hours: 6 } })).data.held, 1)
-  assert.deepEqual(await board(items), [2, 0])
+  // Another session keeps its own list under its name. It does not wipe the first.
+  await call('PUT', 'work/held', { token: 'tx2-key', body: { from: 'road', keys: ['elsewhere'] } })
+  assert.deepEqual(await board(items), [3, 0])
   // An older sender carries no list of tasks. That says nothing about them, so the wall task stays.
   assert.equal((await call('PUT', 'work/board', { token: 'tx2-key', body: { items } })).data.withdrawn, 0)
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
@@ -479,6 +482,8 @@ test('helpers are offered the unfinished objects of the work board that name the
   assert.deepEqual(await board(items), [1, 0])
   // The same goes for a wall task that is no longer open in the scene records.
   assert.deepEqual(await board(items.map(one => one.key === 'rented' ? { ...one, status: 'Done' } : one), []), [0, 2])
+  const bare = (await call('GET', 'tasks', { token: 'owner-key' })).data.open.find(row => row.title === 'Improve Thing bare (Shops and alley)')
+  assert.match((await call('POST', 'claim', { token: await join('Second_Helper'), body: { tools: ['claude'], task: bare.id } })).data.brief, /WHERE IT IS\nThe work board does not name the code that draws it\. Search world/)
 })
 
 test('the work board is sent with a key and shown to signed-in people only', async () => {

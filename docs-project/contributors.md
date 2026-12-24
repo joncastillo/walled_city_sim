@@ -168,15 +168,15 @@ The project's own agents also work on reports, as the [feedback stage](../ai_aut
 
 The work board is the project's own queue: every object its agents make. Helpers pull from it. Each time `board.py` sends the board, the service offers the objects a helper can do as **rendering** tasks, which are handed out before every other kind. An object is offered when all of these hold:
 
-- It is not finished, and its note names the code that draws it ("Drawn by ...").
+- It is not finished. When its note names the code that draws it ("Drawn by ..."), the task says so and it is offered first. When not, the task tells the helper to search the scene code for its name or scene tag.
 - It is in Shops and alley, Building 1, Mei's building or Kwong Ming lane. Kwong Wing (Building 2), the Fable zone, the road and people are never offered.
-- Nobody is on it: it had no new picture for 12 hours, its note does not say it is being worked on, and no project agent holds it.
+- Nobody is on it: it had no new picture for 12 hours, its note does not say it is being worked on, given to a rented machine or paused, and no project agent holds it.
 
-The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. At most 200 offers are open at once. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
+The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. At most 400 offers are open at once. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
 
 So that a helper and a project agent never take the same object:
 
-- `PUT /api/contribute/work/held` with `{"keys": [...], "hours": 12}` and the owner key names the objects the project's own agents hold. Helpers are not offered them until the hours run out. Send the full list each time.
+- `PUT /api/contribute/work/held` with `{"keys": [...], "hours": 12}` and the owner key names the objects the project's own agents hold. Helpers are not offered them until the hours run out. Add `"from": "NAME"` to keep a list of your own beside those of other sessions, and send your full list each time.
 - `GET /api/contribute/work/taken` with the owner key lists the objects helpers hold or have sent work for. Leave those alone.
 
 A helper's scene work is not pushed by itself. `review.py` refuses a patch that touches a closed place, and holds the rest with a note of what the rules found, because the project builds, pictures and scores scene code before it goes into the game.
