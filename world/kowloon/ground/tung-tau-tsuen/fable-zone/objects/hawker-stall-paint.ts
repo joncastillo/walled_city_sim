@@ -167,9 +167,22 @@ function steamDraw(c: C2) {
   c.clearRect(0, 0, 128, 256)
   for (let i = 0; i < 34; i++) {
     const y = 34 + r() * 190, x = 64 + (r() - .5) * (70 - y * .12), a = 14 + r() * 20, g = c.createRadialGradient(x, y, 1, x, y, a)
-    g.addColorStop(0, 'rgba(255,255,255,' + (.03 + .12 * (y / 256) ** 2) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)')
+    g.addColorStop(0, 'rgba(255,255,255,' + (.05 + .17 * (y / 256) ** 2) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)')
     c.fillStyle = g; c.fillRect(x - a, y - a, a * 2, a * 2)
   }
+}
+
+// One steam material for every pot on this stretch (the hawker's curry, the noodle shop's congee). A sheet seen
+// edge on would show as a bright line, so each sheet fades out as it turns its edge to the eye.
+let vapour: T.MeshBasicMaterial | undefined
+export function steam() {
+  if (vapour) return vapour
+  vapour = new T.MeshBasicMaterial({ name: 'hawker-steam', map: canvasMap(128, 256, steamDraw), transparent: true, depthWrite: false, opacity: .8, side: T.DoubleSide })
+  vapour.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying float vFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = abs(normalize(normalMatrix * normal).z);')
+    shader.fragmentShader = 'varying float vFace;\n' + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= smoothstep(.15, .7, vFace);')
+  }
+  return vapour
 }
 
 function make() {
@@ -187,7 +200,7 @@ function make() {
     wood: new T.MeshStandardMaterial({ name: 'hawker-wood', map: canvasMap(256, 256, woodDraw), roughness: .86, vertexColors: true }),
     sheet: new T.MeshStandardMaterial({ name: 'hawker-pictures', map: sheet.map, roughness: .78, vertexColors: true, side: T.DoubleSide }),
     cloth: new T.MeshStandardMaterial({ name: 'hawker-canvas', map: canvasMap(512, 512, clothDraw), roughness: .95, vertexColors: true, side: T.DoubleSide }),
-    steam: new T.MeshBasicMaterial({ name: 'hawker-steam', map: canvasMap(128, 256, steamDraw), transparent: true, depthWrite: false, opacity: .8, side: T.DoubleSide }),
+    steam: steam(),
   }
 }
 export type Skins = ReturnType<typeof make>
