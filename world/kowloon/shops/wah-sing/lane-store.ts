@@ -4,7 +4,7 @@ import { preserve } from './preserves'
 import { bakeliteTelephone } from '../../../../components/props/telephone/bakelite'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { wearMap } from '../../../../components/props/workshop-goods'
-import { reclaimed } from '../../../../materials/reclaimed'
+import { cigaretteCabinet } from '../../../../components/props/cigarette-cabinet'
 
 // Extra stock on Wah Sing's counter, after cutouts goods-1 (preserve jars) and goods-2 (cigarette cabinet), P15.
 // Room frame: the street is at -z and +x is on the viewer's left. Brands are invented.
@@ -65,43 +65,12 @@ function jars(room: T.Group) {
   }
 }
 
-// P15: the glazed cigarette cabinet on the counter, six shelves of packs under a painted header.
+// P15: the glazed cigarette cabinet, stood up on its scribbled board so the telephone and jars stay below the glass.
 function rack(room: T.Group) {
-  const brands = [['\u{91d1}\u{9f8d}', '#8f1d17', '#e8c66a'], ['\u{6d77}\u{7063}', '#e6e2d4', '#1d4a78'], ['\u{677e}\u{9db4}', '#2f5c3e', '#e9e2c8'], ['\u{597d}\u{904b}', '#d9b04a', '#7c160f'], ['\u{9280}\u{661f}', '#b9bdc0', '#232a55']]
-  const atlas = canvas(512, 128, g => brands.forEach(([name, back, ink], i) => {
-    const x = i * 102.4
-    g.fillStyle = back; g.fillRect(x, 0, 102, 128); g.fillStyle = ink; g.fillRect(x, 92, 102, 10); g.fillRect(x, 108, 102, 4)
-    g.beginPath(); g.arc(x + 51, 30, 14, 0, 7); g.fill()
-    words(g, name, x + 51, 66, 34, ink); wear(g, x, 0, 102, 128, 25)
-  }))
-  const group = new T.Group()
-  group.position.set(.3, .924, 2.27); group.rotation.y = .12
-  group.userData.doc = 'shop-cigarette-cabinet'
-  room.add(group)
-  const wood: T.BufferGeometry[] = [new T.BoxGeometry(.4, .62, .012).translate(0, .31, .045)]
-  for (const s of [-1, 1]) wood.push(new T.BoxGeometry(.014, .62, .09).translate(s * .2, .31, 0))
-  const packs: T.BufferGeometry[] = []
-  for (let row = 0; row < 6; row++) {
-    const y = row * .1, z = -.012, brand = (row * 2 + 1) % 5
-    wood.push(new T.BoxGeometry(.4, .008, .075).translate(0, y + .004, z + .016))
-    for (let i = 0; i < 7; i++) {
-      if (rnd() < .1) continue
-      const kind = i < 2 ? brand : i < 5 ? (brand + 2) % 5 : (brand + 4) % 5, pack = new T.BoxGeometry(.049, .082, .022), uv = pack.getAttribute('uv')
-      for (let k = 0; k < uv.count; k++) uv.setX(k, (kind + uv.getX(k)) / 5)
-      pack.rotateZ((rnd() - .5) * .05).translate(-.165 + i * .055, y + .05, z + .008)
-      packs.push(pack)
-    }
-  }
-  const head = canvas(512, 96, g => {
-    g.fillStyle = '#d8ceae'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#8f1d17'; g.fillRect(0, 76, 512, 20)
-    words(g, '\u{5404}\u{570b}\u{9999}\u{7159}', 256, 40, 56, '#8f1d17'); wear(g, 0, 0, 512, 96, 140)
-  })
-  add(group, new T.PlaneGeometry(.414, .078).rotateY(Math.PI), paint(head, .45), 0, .665, -.05)
-  wood.push(new T.BoxGeometry(.42, .09, .09).translate(0, .665, -.004))
-  merged(group, wood, reclaimed(3))
-  merged(group, packs, paint(atlas, .4))
-  const pane = new T.MeshStandardMaterial({ color: '#d8e4e0', roughness: .05, transparent: true, opacity: .1, depthWrite: false })
-  add(group, new T.PlaneGeometry(.39, .61).rotateY(Math.PI), pane, 0, .31, -.047)
+  const cabinet = cigaretteCabinet()
+  cabinet.position.set(.3, .924, 2.27); cabinet.rotation.y = .12
+  cabinet.userData.doc = 'shop-cigarette-cabinet'
+  room.add(cabinet)
 }
 
 // The exported model's telephone had a broken dial; the shared bakelite one stands in its place.
