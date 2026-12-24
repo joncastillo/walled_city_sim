@@ -26,6 +26,8 @@ import { fine } from '../../../../materials/fine'
 import { enamel } from '../../../../components/signs/enamel'
 import { tag } from '../../../../engine/tag'
 import { wallSocket } from '../../../../components/electrical/wall-socket'
+import { trayCrate } from '../../../../components/props/tray-crate'
+import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 
 const crop={potato:'shop-potatoes',apple:'shop-apples',pear:'shop-pears',lychee:'shop-lychees',onion:'shop-onions'} as const
 
@@ -78,10 +80,14 @@ export function freshStock(g:T.Group,wood:T.Material){
   const trays=['potato','choi','apple','pear','lychee','onion'] as const
   for(let tier=0;tier<3;tier++){
     const y=.19+tier*.32, z=1.47+tier*.018
-    box(g,[5.575,y,z],[.839,.034,.325],wood)
-    for(const x of [5.17,5.575,5.98])box(g,[x,y+.07,z],[.024,.115,.32],wood)
-    for(const side of [-1,1]) for(const h of [.041,.108])
-      box(g,[5.575,y+h,z+side*.17],[.835,.048,.015],wood)
+    // Two market trays a tier, resting on a pair of bearers let into the posts.
+    for(const side of [-1,1]) box(g,[5.575,y-.023,z+side*.13],[.852,.022,.03],wood)
+    for(let i=0;i<2;i++){
+      const tray=trayCrate(.398,.325,tier*2+i+1)
+      tray.position.set(5.372+i*.405,y+.017,z+(i?.006:-.004))
+      tray.rotation.y=(i?-1:1)*.012*(tier-1)
+      g.add(tray)
+    }
     for(let i=0;i<2;i++){
       const kind=trays[tier*2+i], x=5.372+i*.405
       if(kind!=='choi'){
@@ -112,8 +118,29 @@ export function freshStock(g:T.Group,wood:T.Material){
       }
     }
   }
-  for(const x of [5.16,5.99])for(const z of [1.334,1.64])
-    box(g,[x,.51,z],[.026,1.02,.031],wood)
+  for(const x of [5.152,5.998])for(const z of [1.334,1.652]) {
+    box(g,[x,.5,z],[.03,1,.034],wood)
+    const foot=contactShadow(.11,.11,.004)
+    foot.position.x=x;foot.position.z=z
+    g.add(foot)
+  }
+  // Cross braces at the ends, the shade under the bottom tray and leaves trodden beside it.
+  for(const x of [5.134,6.016]) {
+    rod(g,[x,.08,1.34],[x,.9,1.646],.007,wood,6)
+    rod(g,[x,.08,1.646],[x,.9,1.34],.007,wood,6)
+  }
+  const under=contactShadow(.94,.46,.003)
+  under.position.x=5.575;under.position.z=1.49
+  g.add(under)
+  const drop=random(417)
+  for(let i=0;i<14;i++){
+    const leaf=new T.Mesh(new T.CircleGeometry(.014+.016*drop(),7),greens[i%2])
+    leaf.rotation.set(-Math.PI/2,0,drop()*6.3)
+    leaf.scale.y=.45+.25*drop()
+    leaf.position.set(5.1+drop()*.95,.006+i*.0002,1.14+drop()*.3)
+    g.add(leaf)
+  }
+  said('shop-vegetable-crates')
 }
 
 // Gives placed produce a painted skin, keeping each piece's own tint and finish.

@@ -89,7 +89,8 @@ while True:
                 continue
             if fresh:
                 renew(machine)
-            queue.remove(batch)
+            # Read the file again before writing: someone may have added batches while the machines were probed.
+            queue = [b for b in load('queue.json') if b['keys'] != batch['keys']]
             save('queue.json', queue)
             give(machine, batch)
             print(time.strftime('%H:%M:%S'), machine['id'], PLACE(machine), batch['model'], ', '.join(batch['keys']), flush=True)

@@ -16,11 +16,14 @@ Other workers change the game while you work. Bring their work in before you sta
 
     git fetch -q origin main && git merge --no-edit origin/main
 
-If the merge conflicts or `npx tsc --noEmit` then fails, repair it so that both sides' intent survives (keep the
+If the merge conflicts, or `npx tsc --noEmit` or `npm run -s check:modules` then fails, repair it so that both sides' intent survives (keep the
 other worker's improvements and yours), and commit. Never drop another worker's change to make yours fit. If two
 versions of the same object exist, keep the better parts of both in one.
 
 ## Rules
+
+- Before every commit both `npx tsc --noEmit` and `npm run -s check:modules` must pass. The second one enforces which
+  folders may import which: read its message and move your code, never weaken the check.
 
 - Edit only your own object files and assets. Do not edit plan.ts, index.ts, banner.ts, preview.ts or anything outside
   fable-zone/. If a brief or position is wrong, say so in your status line instead.

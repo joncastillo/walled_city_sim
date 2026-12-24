@@ -56,6 +56,8 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | --- | --- |
 | Set up a hawker's table with awning, fruit trays or bottle carriers | [market-stall](../components/street/market-stall/index.ts) and [wares.ts](../components/street/market-stall/wares.ts). Await `loadGoods` and `loadProduce` first. |
 | Add a slatted produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| Stand a gooseneck work lamp with a switchable bulb on a bench | [bench-lamp](../components/household/bench-lamp/index.ts) |
+| Add a shallow nailed market tray to heap produce in | [tray-crate](../components/props/tray-crate/index.ts) |
 | Dress a shop: painted rear wall with fittings, and a terrazzo floor | [shop-recess](../components/architecture/shop-recess/index.ts) |
 | Add hoods, lamps, gilding or hung goods round a shop name board | [shop-emblems](../components/signs/shop-emblems/index.ts) |
 | Hang a quartz wall clock, or a stopped wind-up pendulum clock | [wall-clock](../components/household/wall-clock/index.ts) and [pendulum-clock](../components/household/pendulum-clock/index.ts) |
@@ -76,6 +78,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
 | A floured dusting trough with dough | [dough-trough](../components/props/dough-trough/index.ts) |
+| Rounded furniture parts, varnished timber, chipped painted steel, scuffed vinyl | [worn-kit](../components/household/worn-kit/index.ts) |
 
 ## Tools to run
 

@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { Bag, random } from './lot-9-kit'
+import { Bag, random, type Rect } from './lot-9-kit'
 import { lay } from './pavement-surface-brush'
 import { ball, can, foamBox, fruitBox, ironBar, orange, packet, REST, sheet, smalls } from './pavement-surface-litter'
-import { laid, skin, solidPaints } from './pavement-surface-solid'
+import { BROKEN, brokenLines, laid, skin, solidPaints } from './pavement-surface-solid'
 import { fine, soft, stainPaints, water } from './pavement-surface-stains'
 import { mound } from './road-surface'
 
@@ -23,6 +23,63 @@ type Paints = ReturnType<typeof solidPaints> & ReturnType<typeof stainPaints>
 const KEEP_OUT: [number, number, number, number][] = [[-14, 14, -.52, .52], [-6.9, -4.5, -1.7, -.25], [.7, 2.9, -1.7, -.35], [-1.45, -.95, -1.55, -1.05], [12.15, 12.65, -1.65, -1.15], [-9.1, -8.3, -1.55, -.85], [10, 11.5, -1.6, -.85]]
 const free = (x: number, z: number) => !KEEP_OUT.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1)
 
+// One rectangle of a drawing as a surface with heights: `shape` gives triangles as points [u, v, height], u and v
+// being shares of the rectangle from its top left; they are laid like lay() lays a flat piece.
+function relief(b: Bag, m: T.Material, [rx, ry, rw, rh]: Rect, x: number, z: number, w: number, d: number, y: number, spin: number, points: [number, number, number][], tint = '#ffffff') {
+  const map = (m as T.MeshStandardMaterial).map!.image as { width: number, height: number }, pos: number[] = [], uv: number[] = []
+  for (const [u, v, h] of points) { pos.push((u - .5) * w, (.5 - v) * d, h); uv.push((rx + u * rw) / map.width, 1 - (ry + v * rh) / map.height) }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals()
+  b.put(m, geo, { at: [x, y, z], turn: [-Math.PI / 2, 0, spin], tint, fixedUV: true })
+}
+
+// The slab a lorry broke in four, as four real pieces: each has settled its own way, so each is a tilted plane,
+// and where two meet one stands a few millimetres above the other with a dark broken face between. The corner
+// that has gone is a low bed of dirt. Nothing rises more than 4.2 mm above the bed the flat layers lie on.
+function brokenSlab(b: Bag, m: T.Material, x: number, z: number, size: number, y: number, spin: number) {
+  const [left, top, right, bottom] = brokenLines(), back = (line: [number, number][]) => [...line].reverse(), [mx, my] = BROKEN.mid
+  // Each piece: its outline, and its height at the middle of the slab with its slope along and across.
+  const pieces: { rim: [number, number][], h: [number, number, number] }[] = [
+    { rim: [...left, [0, 0], ...back(top)], h: [.0046, .004, .006] },
+    { rim: [...top, [1, 0], ...back(right)], h: [.0018, .003, -.002] },
+    { rim: [...right, ...BROKEN.gone, ...back(bottom)], h: [.004, -.004, .002] },
+    { rim: [...bottom, [0, 1], ...back(left)], h: [.001, -.002, .004] },
+  ]
+  const points: [number, number, number][] = []
+  for (const { rim, h } of pieces) {
+    const high = (u: number, v: number) => T.MathUtils.clamp(h[0] + h[1] * (u - mx) + h[2] * (v - my), .0004, .0042)
+    for (const [i, j, k] of T.ShapeUtils.triangulateShape(rim.map(([u, v]) => new T.Vector2(u, v)), [])) {
+      // Keep every piece facing up whichever way round its outline runs.
+      const tri = [rim[i], rim[j], rim[k]], area = (tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]) - (tri[2][0] - tri[0][0]) * (tri[1][1] - tri[0][1])
+      for (const [u, v] of area > 0 ? [tri[0], tri[2], tri[1]] : tri) points.push([u, v, high(u, v)])
+    }
+    // The broken faces and outer edges: a wall from the piece's top down to the bed, seen from both sides.
+    rim.forEach(([u, v], n) => {
+      const [u2, v2] = rim[(n + 1) % rim.length], a = high(u, v), c = high(u2, v2)
+      points.push([u, v, a], [u2, v2, c], [u2, v2, 0], [u, v, a], [u2, v2, 0], [u, v, 0], [u, v, a], [u2, v2, 0], [u2, v2, c], [u, v, a], [u, v, 0], [u2, v2, 0])
+    })
+  }
+  // The dirt where the corner has gone.
+  const [g0, g1, g2, g3] = BROKEN.gone, corner: [number, number] = [1, 1]
+  for (const [p, q] of [[g0, g1], [g1, g2], [g2, g3]] as const) points.push([...corner, .0006], [...q, .0003], [...p, .0003])
+  relief(b, m, laid.brokenA, x, z, size, size, y, spin, points)
+}
+
+// The slab something heavy was dropped on: its face is dished where the blow fell and chipped away at the spalled
+// corner, and it stands a little proud at its edges, as a slab does when its bed has washed out.
+function dishedSlab(b: Bag, m: T.Material, x: number, z: number, size: number, y: number, spin: number, tint: string) {
+  const n = 12, points: [number, number, number][] = []
+  const high = (u: number, v: number) => {
+    const edge = Math.min(u, v, 1 - u, 1 - v), lip = T.MathUtils.smoothstep(edge, 0, .04), blow = Math.exp(-((u - .6) ** 2 + (v - .42) ** 2) / .03), spall = T.MathUtils.smoothstep(u + v, .2, .34)
+    return .0004 + .0034 * lip * (1 - .85 * blow) * (.15 + .85 * spall)
+  }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const u0 = i / n, u1 = (i + 1) / n, v0 = j / n, v1 = (j + 1) / n
+    points.push([u0, v0, high(u0, v0)], [u0, v1, high(u0, v1)], [u1, v0, high(u1, v0)], [u1, v0, high(u1, v0)], [u0, v1, high(u0, v1)], [u1, v1, high(u1, v1)])
+  }
+  relief(b, m, laid.brokenB, x, z, size, size, y, spin, points, tint)
+}
+
 // Repairs and failures of the paving itself.
 function paving(b: Bag, p: Paints) {
   // A pipe trench across the whole pavement, floated in cement and dated; an older one along the kerb. Cement and
@@ -34,8 +91,8 @@ function paving(b: Bag, p: Paints) {
   mound(b, p.laid, laid.footing, -1.2, -1.3, .62, .44, Y.laid, .1, .0022, .0012, 14, .05); mound(b, p.laid, laid.footing, 12.4, -1.4, .5, .36, Y.laid, 3.2, .0022, .0012, 15, .05)
   mound(b, p.laid, laid.mortar, -12.5, -1.0, .62, .6, Y.laid, 1, .0026, .0016, 16, .12); mound(b, p.laid, laid.tar, 4.1, -1.1, .9, .6, Y.laid, .05, .0022, .0016, 17, .1)
   // Broken and sunk slabs: two at the kerb by the corner, where lorries cut across, one before the barber's.
-  lay(b, p.laid, laid.sunk, 10.75, -1.24, 1, .5, Y.laid, .02); lay(b, p.laid, laid.brokenA, 11.78, -1.22, .5, .5, Y.laid, -.03)
-  lay(b, p.laid, laid.brokenA, -10.1, -1.2, .5, .5, Y.laid, Math.PI / 2 + .02); lay(b, p.laid, laid.brokenB, lot(7) + 1, .78, .5, .5, Y.laid, .03, '#9c9c9a')
+  lay(b, p.laid, laid.sunk, 10.75, -1.24, 1, .5, Y.laid, .02); brokenSlab(b, p.laid, 11.78, -1.22, .5, Y.laid, -.03)
+  brokenSlab(b, p.laid, -10.1, -1.2, .5, Y.laid, Math.PI / 2 + .02); dishedSlab(b, p.laid, lot(7) + 1, .78, .5, Y.laid, .03, '#9c9c9a')
   // Cement thresholds before the two open-fronted shops (noodles, rice).
   for (const n of [2, 6]) mound(b, p.laid, laid.apron, lot(n), WALL - .25, 2.6, .5, Y.laid, 0, .0024, .0012, 20 + n, .04)
 }
