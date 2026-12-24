@@ -7,10 +7,32 @@ import { namePost } from './redsign-post'
 import { paintedPanel, fuseBox } from './redsign-panel'
 import { sootedRender, landingWall, stairFlight, meter } from './redsign-wall'
 import { glossy } from '../../../../materials/shop-reflection'
+import { reclaimed } from '../../../../materials/reclaimed'
 import { concreteFloor } from '../../../../materials/concrete'
 
 // Painted sign wall between a stair and a narrow lit store, after P28. The wall paint and the door post
 // are redrawn from the photograph itself.
+
+// Copies of the materials that give back some of their own colour, so shared ones stay as they are elsewhere.
+function lit(parts: T.Object3D[], strength: number) {
+  const copies = new Map<T.Material, T.Material>()
+  const glowing = (m: T.Material) => {
+    const s = m as T.MeshStandardMaterial
+    if (!('emissive' in s) || s.transparent || s.emissive.getHex()) return m
+    if (!copies.has(m)) {
+      const copy = s.clone()
+      copy.emissive.copy(s.color).multiply(new T.Color('#e4f4ee'))
+      copy.emissiveMap = s.map
+      copy.emissiveIntensity = strength
+      copies.set(m, copy)
+    }
+    return copies.get(m)!
+  }
+  for (const part of parts) part.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    o.material = Array.isArray(o.material) ? o.material.map(glowing) : glowing(o.material)
+  })
+}
 
 export function redSign(): Shop {
   const g = new T.Group(), r = random(77), dark = sootedRender(7)
@@ -101,18 +123,19 @@ export function redSign(): Shop {
   tag(place(g, namePost(), 1.13, 0, 0), 'lane-heung-chai-post')
   said('lane-heung-chai-wall')
   // Stock crowding the store floor and hanging strips over its mouth.
+  const storeFrom = g.children.length
   for (let i = 0; i < 70; i++) {
     const q = random(i + 3800), x = 1.34 + q() * .36, y = .0 + q() * .55, z = -.12 - q() * .3
     box(g, [x, y + .03, z], [.04 + q() * .07, .03 + q() * .06, .04 + q() * .06], ['#3a4a44', '#6a5a3a', '#5a2a22', '#8a8a7a', '#2a3a52'][i % 5]).rotation.y = (q() - .5) * .8
   }
-  for (let i = 0; i < 12; i++) snackStrip(g, 1.6 + i * .075, 1.55 - (i % 3) * .08, -.1 - (i % 2) * .05, 2 + (i % 2), [wares.snack, wares.candy, wares.soap, wares.maling, wares.fish][i % 5], 3900 + i)
+  for (let i = 0; i < 12; i++) snackStrip(g, 1.6 + i * .075, 1.55 - (i % 3) * .08, -.1 - (i % 2) * .05, 2 + (i % 2), [wares.snack, wares.candy, wares.soap, wares.maling, wares.fish][i % 5], 3900 + i, 1.5)
 
   // The store: white shelving lit by a tube, a glass counter and hanging snacks.
   const x0 = 1.3, x1 = 2.95, back = -1.05
-  box(g, [(x0 + x1) / 2, 1.05, back - .05], [x1 - x0, 2.1, .1], '#c9cfbd')
-  box(g, [x1 + .05, 1.05, back / 2], [.1, 2.1, -back], '#b9bfae')
+  box(g, [(x0 + x1) / 2, 1.05, back - .05], [x1 - x0, 2.1, .1], plaster('#dde0d0', 71, .7))
+  box(g, [x1 + .05, 1.05, back / 2], [.1, 2.1, -back], plaster('#d2d6c6', 72, .9))
   // The store's other side wall runs from behind the door post to the back.
-  box(g, [x0 - .05, 1.08, (back - .2) / 2], [.1, 2.16, -back - .2], '#a9af9e')
+  box(g, [x0 - .05, 1.08, (back - .2) / 2], [.1, 2.16, -back - .2], plaster('#c4c8b8', 73, 1.1))
   box(g, [1.01 + (x1 + .1 - 1.01) / 2, 2.43, -.5], [x1 + .1 - 1.01, .54, 1.2], dark)
   const stock = [wares.maling, wares.sardine, wares.fish, wares.milk, wares.ovaltine, wares.fruit, wares.soap, wares.candy]
   for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) {
@@ -140,15 +163,20 @@ export function redSign(): Shop {
   box(g, [2.13, .09, -.2], [.82, .18, .36], '#2a241c')
   place(g, glassCase(.82, .62, .36, '#d2d4c8'), 2.13, .18, -.2)
   for (const [i, y] of [.19, .49].entries()) for (let k = 0; k < 7; k++) cartons(g, stock[(k * 3 + i) % stock.length], 1.76 + k * .105, y, -.22, 1, 2 + (k % 2), [.095, .065, .2], 300 + i * 10 + k)
-  for (let i = 0; i < 4; i++) jar(g, 1.5 + i * .14, .82 + (i % 2) * .02, -.55, .055, .11, ['#a8522a', '#b9942c', '#7a3a20', '#b0602c'][i], i % 2 ? '#a92a1e' : '#c6a53c', 30 + i)
-  box(g, [1.72, .4, -.55], [.62, .84, .22], '#4a3a28')
+  // This shop is placed at half width, so round goods sit in holders that are twice as wide.
+  const sweets = place(g, new T.Group(), 1.7, 0, -.55)
+  sweets.scale.x = 2
+  for (let i = 0; i < 3; i++) jar(sweets, (i - 1) * .11, .82, 0, .048, .12, ['#a8522a', '#b9942c', '#7a3a20'][i], i % 2 ? '#a92a1e' : '#c6a53c', 30 + i)
+  box(g, [1.72, .4, -.55], [.66, .84, .24], reclaimed(1))
   // Sunkist cartons on the top shelf, a Yakult tower and Cadbury bars on the counter, a Coca-Cola chest.
   cartons(g, wares.sunkist, 1.6, 1.86, back + .15, 4, 1, [.14, .13, .12], 340)
   const yakult = artMaterial('yakult', 3), foil = glossy({ color: '#b3261e' }, .3)
+  const tower = place(g, new T.Group(), 1.914, 0, -.2)
+  tower.scale.x = 2
   for (let row = 0; row < 5; row++) for (let i = 0; i < 5 - row; i++) {
-    const x = 1.83 + row * .021 + i * .042, y = .8 + row * .075
-    rod(g, [x, y, -.2], [x, y + .062, -.2], .02, yakult, 12)
-    rod(g, [x, y + .062, -.2], [x, y + .072, -.2], .012, foil, 8)
+    const x = (row * .5 + i - 2) * .042, y = .8 + row * .075
+    rod(tower, [x, y, 0], [x, y + .062, 0], .02, yakult, 12)
+    rod(tower, [x, y + .062, 0], [x, y + .072, 0], .012, foil, 8)
   }
   cartons(g, wares.chocolate, 1.76, .8, -.08, 2, 2, [.11, .035, .05], 341)
   box(g, [1.43, .32, -.05], [.22, .64, .22], '#5a1512')
@@ -159,11 +187,13 @@ export function redSign(): Shop {
   rod(g, [1.62, 1.48, -.18], [2.12, 1.48, -.18], .006, brass, 6)
   rod(g, [1.86, 1.48, -.18], [1.86, 2.14, -.18], .003, brass, 4)
   rod(g, [2.14, 1.66, -.3], [2.86, 1.66, -.3], .005, brass, 6)
-  for (let i = 0; i < 12; i++) snackStrip(g, 2.16 + i * .06, 1.65, -.3 + (i % 3) * .03, 2 + (i % 4 === 0 ? 1 : 0), [wares.gum, wares.snack, wares.sardine, wares.candy][i % 4], 360 + i)
+  for (let i = 0; i < 12; i++) snackStrip(g, 2.16 + i * .06, 1.65, -.3 + (i % 3) * .03, 2 + (i % 4 === 0 ? 1 : 0), [wares.gum, wares.snack, wares.sardine, wares.candy][i % 4], 360 + i, 1.6)
   // Stock stacked along the far end of the counter.
   for (const [i, y] of [.18, .46, .74, 1.0].entries()) for (let k = 0; k < 3; k++) cartons(g, stock[(k + i * 3) % stock.length], 2.6 + k * .12, y, -.24 - (i % 2) * .08, 1, 2, [.105, .13 + (k % 2) * .05, .16], 380 + i * 4 + k)
-  for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i)
+  for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i, 1.6)
   tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
+  // The study keeps one lamp, so the store's own tube light is carried on its surfaces.
+  lit(g.children.slice(storeFrom), .24)
   said('lane-heung-chai-store')
   // A striped plastic tarp slung over the front.
   const tarp = new T.PlaneGeometry(2.7, 1.0, 60, 8), at = tarp.attributes.position

@@ -1,5 +1,6 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { T, box, rod, random, canvasMap, drum, place } from './kit'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { glossy } from '../../../../materials/shop-reflection'
 import { artMaterial } from './art'
 
@@ -103,7 +104,7 @@ export function jar(g: T.Object3D, x: number, y: number, z: number, radius: numb
   g.add(lumps)
   drum(g, x, y, z, radius, height, body, body)
   // Lip rings and a highlight keep the clear body readable.
-  const lip = new T.MeshBasicMaterial({ color: '#8fa39a' })
+  const lip = new T.MeshStandardMaterial({ color: '#8fa39a', roughness: .2, metalness: .3 })
   for (const h of [.006, height * .9]) place(g, new T.Mesh(new T.TorusGeometry(radius, .0028, 5, 32), lip), x, y + h, z).rotation.x = Math.PI / 2
   box(g, [x - radius * .55, y + height * .48, z + radius * .86], [.006, height * .7, .002], lip)
   place(g, new T.Mesh(new T.PlaneGeometry(radius * 1.1, height * .26), print(wares.candy)), x + radius * .1, y + height * .34, z + radius + .002)
@@ -197,14 +198,85 @@ export function bottle(g: T.Object3D, x: number, y: number, z: number, tall: num
   place(g, neck, x, y + tall * .865, z)
 }
 
-// A strip of snack packets hanging from a clip.
-export function snackStrip(g: T.Object3D, x: number, y: number, z: number, count: number, ware: Ware, seed = 1) {
-  const r = random(seed * 67 + 1), face = print(ware)
+// Printed bags for the loose snacks: a coloured bag, its name and a window showing what is inside.
+function bag(ware: Ware) {
+  if (ware.art) return print(ware)
+  const key = 'bag' + ware.ground
+  if (!cache.has(key)) {
+    const name = ware === wares.candy ? '話梅' : ware === wares.soap ? '花生' : '蝦條'
+    const map = canvasMap(128, 160, c => {
+      const r = random(ware.ground.charCodeAt(2) * 7 + 3)
+      c.fillStyle = ware === wares.soap ? '#d8b868' : ware.ground
+      c.fillRect(0, 0, 128, 160)
+      // Heat-sealed ends.
+      c.fillStyle = '#ffffff55'
+      for (let x = 0; x < 128; x += 6) { c.fillRect(x, 0, 3, 14); c.fillRect(x, 146, 3, 14) }
+      c.fillStyle = '#f4ead0'
+      c.fillRect(8, 20, 112, 44)
+      c.fillStyle = '#a81c12'
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.font = '900 34px "Microsoft JhengHei","Noto Sans CJK TC",sans-serif'
+      c.fillText(name, 64, 43, 104)
+      c.fillStyle = '#e8e0c830'
+      c.beginPath()
+      c.ellipse(64, 104, 48, 36, 0, 0, 7)
+      c.fill()
+      c.save()
+      c.clip()
+      for (let i = 0; i < 46; i++) {
+        c.fillStyle = (ware === wares.candy ? ['#5a2014', '#7a3a20', '#3a140c'] : ware === wares.soap ? ['#b8844a', '#9a6430', '#d8b07a'] : ['#e8862c', '#f0a83c', '#c86420'])[i % 3]
+        c.beginPath()
+        c.ellipse(18 + r() * 92, 70 + r() * 68, ware === wares.snack ? 14 : 7, ware === wares.snack ? 3.5 : 6, r() * 3, 0, 7)
+        c.fill()
+      }
+      c.restore()
+      c.strokeStyle = '#ffffff66'
+      c.lineWidth = 3
+      for (let i = 0; i < 5; i++) {
+        const x = r() * 128, y = 18 + r() * 120
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(x + 8 - r() * 16, y + 10 + r() * 22)
+        c.stroke()
+      }
+    })
+    cache.set(key, new T.MeshStandardMaterial({ map, roughness: .28, metalness: .15 }))
+  }
+  return cache.get(key)!
+}
+
+// A soft bag: two puffed skins that meet in a flat seal all round, with a crimped zigzag at each end.
+function pillow(width: number, height: number, seed: number) {
+  const r = random(seed), parts = [1, -1].map(side => {
+    const skin = new T.PlaneGeometry(width, height, 8, 10), at = skin.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      const u = at.getX(i) / width * 2, v = at.getY(i) / height * 2
+      const puff = Math.max(0, 1 - u * u) * Math.max(0, 1 - (v / .82) ** 2)
+      if (Math.abs(v) > .99) at.setY(i, at.getY(i) + (Math.round((u + 1) * 4) % 2 ? .004 : -.001))
+      at.setXYZ(i, at.getX(i) * (1 - .14 * puff * Math.abs(v)), at.getY(i), side * (.011 * Math.sqrt(puff) + (puff ? (r() - .5) * .003 : 0)))
+    }
+    if (side < 0) {
+      const index = skin.index!.array as Uint16Array
+      for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
+    }
+    skin.computeVertexNormals()
+    return skin
+  })
+  return mergeGeometries(parts)
+}
+
+// A strip of snack packets hanging from a clip. stretch widens the bags where a shop is placed narrowed.
+export function snackStrip(g: T.Object3D, x: number, y: number, z: number, count: number, ware: Ware, seed = 1, stretch = 1) {
+  const r = random(seed * 67 + 1), face = bag(ware)
   rod(g, [x, y, z], [x, y - count * .085, z], .002, '#8d8a7c', 4)
+  // The clip that holds the top bag.
+  box(g, [x, y - .004, z + .012], [.022 * stretch, .016, .012], '#b8a060')
   for (let i = 0; i < count; i++) {
-    const pack = box(g, [x + (r() - .5) * .025, y - .05 - i * .085, z + .006 + (i % 2) * .006], [.075 + r() * .02, .092, .012], face)
+    const pack = new T.Mesh(pillow((.07 + r() * .018) * stretch, .094, seed * 13 + i), face)
+    place(g, pack, x + (r() - .5) * .025, y - .05 - i * .085, z + .012 + (i % 2) * .008)
     pack.rotation.z = (r() - .5) * .35
-    pack.rotation.y = (r() - .5) * .5
+    pack.rotation.y = (r() - .5) * .7
   }
 }
 
