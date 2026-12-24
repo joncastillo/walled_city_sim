@@ -1,3 +1,6 @@
+// The graphics setting, Low, Mid or High, and what follows from it. 'detect' guesses it from the device,
+// 'configureTextures' settles it for this visit, and 'textureURL' names the size of a picture file to fetch.
+// The lighter choices for phones (lightGraphics, bareUpstairs, paintLimit) are set here too.
 declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low', string>>>
 export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
@@ -41,7 +44,8 @@ export function detect(gl:WebGL2RenderingContext):Tier {
   // Discrete cards and Apple silicon. Anything else that is integrated, a phone part or a small laptop
   // card starts on Low. Browsers report at most 8 GB, so memory only counts against an unknown card.
   const strong = /GeForce RTX|GeForce GTX 1\d{3}|Radeon RX \d{3,4}|Radeon Pro|Arc(\(TM\))? [AB]\d|Apple M\d/i.test(gpu)
-  if (!strong && (/Intel|UHD|Iris|Mali|Adreno|PowerVR|GeForce MX|GeForce (GTX? )?\d{3}M|Radeon(\(TM\))? (Graphics|R\d |Vega|\d{3}M)/i.test(gpu) ||
+  const weak = /Intel|UHD|Iris|Mali|Adreno|PowerVR|GeForce MX|GeForce (GTX? )?\d{3}M|Radeon(\(TM\))? (Graphics|R\d |Vega|\d{3}M)/i
+  if (!strong && (weak.test(gpu) ||
       (memory && memory <= 8))) return 'low'
   // Browsers do not expose free VRAM. Reserve high for a known capable GPU.
   if (threads >= 8 && max >= 16384 && /GeForce RTX|Radeon RX [6-9]\d{3}|Apple M[2-9] (Pro|Max|Ultra)/i.test(gpu)) return 'high'
