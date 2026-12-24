@@ -88,12 +88,19 @@ export function riceStore(): Shop {
   const foot = [.02, 1.66] as const, head = [-1.5, 2.72] as const
   const up = (t: number, drop = 0): [number, number] => [foot[0] + (head[0] - foot[0]) * t, foot[1] + (head[1] - foot[1]) * t - drop]
   for (let i = 0; i < 9; i++) {
-    const [x, y] = up((i + .5) / 9)
-    box(g, [x, y + .05, back + .36], [.2, .035, .6], plaster('#4a453a', 40 + i % 4, 2.4))
-    box(g, [x + .09, y, back + .36], [.025, .1, .6], '#2a2620')
-    // A rusted angle iron bolted along each nosing, its ends bent down on to the string.
-    box(g, [x + .103, y + .066, back + .36], [.012, .012, .62], aged('#6a4228'))
-    for (const d of [.1, .62]) rod(g, [x + .104, y - .02, back + d], [x + .112, y - .02, back + d], .012, aged('#7a5030'), 8)
+    // No two steps were cast alike: each sits a little out of true, worn to its own depth, one corner knocked off.
+    const k = random(520 + i), [x, y] = up((i + .5 + (k() - .5) * .34) / 9)
+    const step = place(g, new T.Group(), x, y + (k() - .5) * .022, back + .36 + (k() - .5) * .035, (k() - .5) * .09)
+    step.rotation.z = (k() - .5) * .08
+    const deep = .17 + k() * .055, wide = .56 + k() * .07, broken = k() < .5 ? .07 + k() * .1 : 0
+    box(step, [0, .05, -broken / 2], [deep, .03 + k() * .012, wide - broken], plaster('#4a453a', 40 + i % 4, 2.4))
+    if (broken) box(step, [-.03, .05, wide / 2 - broken / 2], [deep - .06, .03, broken], plaster('#3a362e', 44, 2.4))
+    box(step, [deep / 2 - .01, 0, 0], [.025, .08 + k() * .035, wide - broken], '#2a2620')
+    // A rusted angle iron bolted along most nosings, its ends bent down on to the string.
+    if (i !== 3) box(step, [deep / 2 + .003, .066, -broken / 2], [.012, .012, wide + .02 - broken], aged('#6a4228'))
+    for (const d of [-.26, .26]) rod(step, [deep / 2 + .004, -.02, d], [deep / 2 + .012, -.02, d], .012, aged('#7a5030'), 8)
+    // Grit and paper trodden to the front of the tread.
+    for (let j = 0; j < 5; j++) box(step, [deep / 2 - .01 - k() * .05, .07, (k() - .5) * wide * .8], [.008 + k() * .022, .004 + k() * .006, .008 + k() * .03], ['#5a5446', '#8a826c', '#2a261e'][j % 3]).rotation.y = k() * 3
   }
   // The handrail: a greasy pipe on flat stays up the open side of the stair.
   const [rx, ry] = up(0, -.62), [tx, ty] = up(.92, -.62)

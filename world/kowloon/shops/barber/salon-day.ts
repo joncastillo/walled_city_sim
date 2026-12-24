@@ -4,13 +4,17 @@
 import trunk from './trunk.json'
 import * as T from 'three'
 import { onlyBody } from '../../../../engine/entities'
-import { person } from '../../../../components/characters/people'
+import { HAND_SHAPES, either, mixShapes, person, rod as roundBar, within, type HandShape, type Solid } from '../../../../components/characters/people'
 import { customer } from '../../../../components/characters/worker/customer'
-import { teaGlass } from '../../../../components/props/toiletries'
+import { sprayBottle, teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
-import { box, rod, paint } from '../../../../engine/objects'
+import { hairTuft } from '../../../../components/props/hair-clippings'
+import { comb as barberComb, combFinish, scissors as barberScissors } from '../../../../components/props/barber-tools'
+import { hairCurler, setRoller } from '../../../../components/props/hair-curler'
+import spread from './prints/magazine.webp'
+import { box, random, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
-import { faceOf, littleFingers } from './salon-manner'
+import { faceOf } from './salon-manner'
 import { salonTalk } from './salon-talk'
 import { between, ease, hand, handTurn, holdOf, keyed, palmOf, palmRound, plant, swing, type Key, type Pose, type Spot, type Tool, type Turn } from '../../../../components/characters/people/pose'
 import walkData from './salon-walks.json'
@@ -23,36 +27,38 @@ const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 function tools() {
   const steel = new T.MeshStandardMaterial({ color: '#b9bcb6', roughness: .3, metalness: .85 })
   const make = (build: (g: T.Group) => void) => { const g = new T.Group(); build(g); return g }
-  const comb = () => make(g => {
-    box(g, [0, 0, 0], [.14, .02, .004], paint('#1c1b19'))
-    for (let k = 0; k < 20; k++) box(g, [-.063 + k * .0066, -.017, 0], [.002, .016, .003], paint('#1c1b19'))
-  })
+  // The shop's own combs and scissors, stood up so the teeth and rings hang as the hand holds them.
+  const dressing = () => {
+    const one = barberComb(combFinish('black'), .175, .032)
+    one.rotation.x = Math.PI / 2
+    return one
+  }
+  const comb = () => make(g => g.add(dressing()))
   const scissors = () => make(g => {
-    for (const s of [-1, 1]) {
-      const half = new T.Group()
-      box(half, [.05, 0, 0], [.09, .008, .003], steel)
-      const ring = new T.Mesh(new T.TorusGeometry(.016, .004, 6, 14), paint(s > 0 ? '#9b2a22' : '#1c1b19'))
-      ring.position.set(-.03, s * .006, 0)
-      half.add(ring)
-      half.rotation.z = s * .16
-      half.name = 'blade'
-      g.add(half)
-    }
+    const pair = barberScissors()
+    pair.rotation.x = Math.PI / 2
+    // The two halves open and shut about the pivot.
+    pair.children.slice(0, 2).forEach(half => half.name = 'blade')
+    g.add(pair)
   })
+  // The bottle off the counter, held at its waist with the nozzle to +x.
   const spray = () => make(g => {
-    g.scale.setScalar(.82)
-    const green = new T.MeshStandardMaterial({ color: '#639249', roughness: .35 })
-    rod(g, [0, -.09, 0], [0, .03, 0], .042, green, 16)
-    rod(g, [0, .03, 0], [0, .09, 0], .022, '#191812', 12)
-    box(g, [.015, .1, 0], [.085, .028, .028], paint('#191812'))
-    g.add(puff)
+    const bottle = sprayBottle()
+    bottle.position.y = -.115
+    bottle.rotation.y = Math.PI / 2
+    g.add(bottle, puff)
   })
-  const puff = new T.Mesh(new T.ConeGeometry(.045, .13, 14, 1, true),
-    new T.MeshBasicMaterial({ color: '#eef4f4', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }))
+  // A burst of fine droplets, thick at the nozzle and thinning as it spreads.
+  const q = random(631), drops = new Float32Array(420 * 3)
+  for (let i = 0; i < 420; i++) {
+    const along = q() ** 1.4, round = q() * Math.PI * 2, out = Math.sqrt(q()) * (.004 + .06 * along)
+    drops.set([along * .17, Math.cos(round) * out - .02 * along * along, Math.sin(round) * out], i * 3)
+  }
+  const puff = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(drops, 3)),
+    new T.PointsMaterial({ color: '#eef4f4', size: .0032, transparent: true, opacity: 0, depthWrite: false }))
   puff.name = 'puff'
-  puff.rotation.z = Math.PI / 2  // the tip at the nozzle, opening forward
-  puff.position.set(.125, .1, 0)
-  const curler = () => make(g => rod(g, [-.03, 0, 0], [.03, 0, 0], .02, '#792a21', 10))
+  puff.position.set(.074, .107, 0)
+  const curler = () => make(g => g.add(hairCurler('#aa251a', .064, .019)))
   // The hand holds it by the middle.
   const tea = () => make(g => {
     const glass = teaGlass()
@@ -90,14 +96,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const make = tools()
   const held = { comb: make.comb(), scissors: make.scissors(), spray: make.spray(), curler: make.curler(), tea: make.tea() }
   const inHand = held
-  const little = littleFingers(self), face = faceOf(model)
+  const face = faceOf(model)
   // His own glass of tea, within reach of where he stands at the counter.
   const teaAt = at(places.tea[0], places.tea[1], places.tea[2])
   const laidTea = make.tea()
   laidTea.position.copy(teaAt)
   const tray = at(places.tray[0], places.tray[1], places.tray[2])
   const laidScissors = make.scissors()
-  laidScissors.rotation.set(-Math.PI / 2, 0, .6)
+  laidScissors.children[0].rotation.x = 0
+  laidScissors.rotation.set(0, .6, 0)
   laidScissors.position.copy(tray).y += .002
   const sweeping = broom()
   sweeping.visible = false
@@ -236,6 +243,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   eared.scale.setScalar(.72)
   eared.visible = false
   bones.head.add(eared)
+  // Put away, the comb stands out of his hip pocket until he draws it again.
+  const pocketed = new T.Group(), stowedComb = make.comb()
+  stowedComb.rotation.set(0, .95, -Math.PI / 2 + .16, 'YXZ')
+  stowedComb.scale.setScalar(.85)
+  pocketed.add(stowedComb)
+  pocketed.visible = false
   // 1. Fetch a roller from the tray and wind it on at the crown, the comb waiting in the other hand.
   act('tuck the comb behind his ear', 'home', 2.2, [[1.05, { ...behindEar, L: heart.L, turnL: heart.turnL, gripL: .12 }], [1.15, { holdR: null }]])
   walk('tray')
@@ -283,9 +296,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const lockRoot = scalp(LOCK.az, LOCK.el, .004), lockEnd = scalp(LOCK.az, LOCK.el - .1, LOCK.far)
   const combing = { R: scalp(LOCK.az, LOCK.el + .2, .06), turnR: teeth(LOCK.az, LOCK.el), L: lockEnd, turnL: onHair('L', LOCK.az, LOCK.el, -1.2), lean: -.34, nod: -.34, gripL: .8, gripR: .8, turn: 0, look: 0 }
   act('comb', 'home', 12, [
+    // The free hand goes up and over the chair back, not through it.
+    [.7, { L: own(-.27, 1.3, -.22), gripL: .5, lean: -.14 }],
     [1.3, combing],
     [3.0, { tilt: -.14, brows: .4, smile: .4, hip: -.02 }],
     [4.4, { tilt: .1, hip: .05 }],
+    [4.8, { L: own(-.3, 1.34, -.22), turnL: mine('L', [0, .3, -1], [1, -.3, 0]) }],
     // Half way he lets the lock drop and straightens to catch her eye in the mirror, comb aloft, a hand on his chest.
     [5.3, { ...heart, R: own(.38, 1.32, -.16), turnR: mine('R', [.35, .75, -.55], [-.6, .1, -.7]), gripR: .5, lean: .02, nod: .02, turn: -.22, look: -.45, tilt: -.24, hip: .065, brows: .85, smile: .9 }],
     // Leans in, confiding, the back of his hand to his mouth.
@@ -432,11 +448,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   walk('home')
   walk('behind', 'bow')
   // The comb lifts a little hair at the nape and the scissors cut along it, from behind.
-  const nape = (side: 'L' | 'R', az: number, el: number) => ({
-    at: scalp(az, el, side === 'L' ? .075 : .11),
-    turn: turned(neck, side, v(side === 'L' ? .75 : -.75, .45, -.5), v(side === 'L' ? .2 : -.2, -.5, -.85)),
-  })
-  const cut = (az: number, el = -.3) => {
+  const nape = (side: 'L' | 'R', az: number, el: number) => {
+    // Far enough out that the blade tips meet the hair and do not sink into it.
+    const at = scalp(az, el, side === 'L' ? .075 : .132)
+    const turn = turned(neck, side, v(side === 'L' ? .75 : -.75, .45, -.5), v(side === 'L' ? .2 : -.2, -.5, -.85))
+    // The right hand has the scissors, which lie at an angle in it.
+    return side === 'R' ? withScissors(side, at, turn) : { at, turn }
+  }
+  const cut = (az: number, el = -.72) => {
     const R = nape('R', az + .35, el - .06), L = nape('L', az - .35, el + .06)
     return { R: R.at, turnR: R.turn, L: L.at, turnL: L.turn }
   }
@@ -451,8 +470,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Then throws it open, scissors high.
     [6.75, { L: own(-.27, 1.27, -.33), turnL: mine('L', [-.2, .4, -.85], [.4, -.4, .7]) }],
     [7.45, { L: own(-.36, 1.24, -.3), turnL: mine('L', [-.5, -.45, -.75], [.1, -.8, .55]), R: own(.36, 1.4, -.16), turnR: mine('R', [.4, .75, -.5], [-.6, .1, -.8]), lean: .05, tilt: -.26, hip: .085, nod: .08, brows: 1, smile: 1, gripL: .1 }],
-    [8.6, { ...cut(.5, -.3), lean: -.38, nod: -.4, tilt: .1, brows: .1, smile: .2, hip: .012 }],
-    [11.2, { ...cut(-.1, -.35) }],
+    [8.6, { ...cut(.5), lean: -.38, nod: -.4, tilt: .1, brows: .1, smile: .2, hip: .012 }],
+    [11.2, { ...cut(-.1, -.78) }],
     [12.1, { R: own(.2, 1.2, -.24), L: own(-.18, 1.2, -.24), lean: -.12, nod: -.2, tilt: .15, smile: .6, hip: .045 }],
   ], {
     client: 'bow',
@@ -512,11 +531,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const spot = { comb: fixed(combAt), spray: fixed(sprayAt) }
     const how = { comb: room('R', [0, -.55, -.8], [0, -1, .3]), spray: bottle }
     act(name, 'counter', 4.4, [
-      [1.2, { ...heart, R: spot[down], turnR: how[down], lean: -.13, nod: -.3, crouch: .07, turn: down === 'comb' ? -.12 : .05, tilt: .14, hip: .045 }],
+      [1.2, { ...heart, R: spot[down], turnR: how[down], lean: down === 'comb' ? -.42 : -.13, nod: -.3, crouch: .07, turn: down === 'comb' ? .55 : .05, tilt: .14, hip: .045 }],
       [1.35, { holdR: null }],
       // Between the two, the free hand flies off his chest from a soft wrist, and comes back for the next reach.
       [2.02, { R: nudge(spot[down], 0, .07, .08), lean: -.06, gripR: .3, L: own(-.36, 1.24, -.28), turnL: mine('L', [-.5, -.45, -.75], [.1, -.8, .55]), gripL: .05, tilt: -.22, hip: -.05, brows: .8, smile: .9 }],
-      [2.8, { L: heart.L, turnL: heart.turnL, gripL: .12, R: spot[up], turnR: how[up], lean: -.13, crouch: .07, turn: up === 'comb' ? -.12 : .05, gripR: .72 }],
+      [2.8, { L: heart.L, turnL: heart.turnL, gripL: .12, R: spot[up], turnR: how[up], lean: up === 'comb' ? -.42 : -.13, crouch: .07, turn: up === 'comb' ? .55 : .05, gripR: .72 }],
       [2.95, { holdR: up }],
       [3.7, { R: nudge(spot[up], 0, .1, .1), lean: -.03, L: ready.L, turnL: ready.turnL, tilt: -.1 }],
     ], { client: 'read' })
@@ -568,13 +587,13 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [7.5, { ...heart, nod: .02, tilt: .1, hip: .03, smile: .6, brows: .3 }],
     [8.6, { R: cup, turnR: holdCup, L: ready.L, turnL: ready.turnL, lean: -.27, nod: -.4, turn: -.2, hip: .025, smile: .3 }],
     [8.75, { holdR: null }],
-    [9.8, { R: fixed(combAt), turnR: room('R', [0, -.55, -.8], [0, -1, .3]), gripR: .72, turn: -.12, lean: -.26 }],
+    [9.8, { R: fixed(combAt), turnR: room('R', [0, -.55, -.8], [0, -1, .3]), gripR: .72, turn: .55, lean: -.42 }],
     [9.95, { holdR: 'comb' }],
     [10.6, { ...heart, R: nudge(fixed(combAt), 0, .1, .1), lean: -.1, tilt: -.14 }],
   ], { client: 'read' })
   walk('home')
   // She pays while the set dries: the note comes out from under the cape into his left hand.
-  const handover = fixed(at(1.5, 1.0, .64))
+  const handover = fixed(at(1.41, .985, .67))
   act('take payment', 'home', 9.6, [
     [1.4, {}],
     [3, { L: handover, lean: -.2, nod: -.25, turn: 0, gripL: .3, smile: .5 }],
@@ -748,6 +767,17 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   let loop = 0
   for (const beat of beats) { starts.push(loop); loop += beat.seconds }
 
+  // Every moment of the loop at which a hand takes a thing or lets it go.
+  const changes = { R: [] as [number, Tool, string][], L: [] as [number, Tool, string][] }
+  for (const side of ['R', 'L'] as const) {
+    beats.forEach((beat, i) => {
+      for (const [at, tool] of side === 'R' ? beat.holdR : beat.holdL)
+        if (changes[side].at(-1)?.[1] !== tool) changes[side].push([starts[i] + at, tool, beat.name])
+    })
+    const list = changes[side]
+    if (list.length > 1 && list[0][1] === list[list.length - 1][1]) list.shift()
+  }
+
   const talk: Pose = { ...ready, R: own(.22, 1.06, -.26), L: own(-.2, .99, -.16), turnR: mine('R', [-.2, .15, -1], [-.6, .8, 0]), nod: 0, lean: -.03 }
   const pick = (list: [number, Tool][], t: number) => list.reduce((now, [from, tool]) => t >= from ? tool : now, list[0][1])
   const stance = (station: Station) => {
@@ -757,11 +787,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const ankleL = v(), ankleR = v()
 
   // How far the hips must come down for both ankles to be within reach, knees a little bent.
-  function need(a: number, b: number, yaw: number, left: T.Vector3, right: T.Vector3, bob: number) {
+  function need(a: number, b: number, yaw: number, left: T.Vector3, right: T.Vector3, bob: number, reach = reachLeg) {
     let drop = 0
     for (const [ankle, x] of [[left, -hipWidth], [right, hipWidth]] as const) {
       const flat = (origin.x + a + x * Math.cos(yaw) - ankle.x) ** 2 + (origin.z + b - x * Math.sin(yaw) - ankle.z) ** 2
-      drop = Math.max(drop, hipHeight + bob + thighDrop - ankle.y - Math.sqrt(Math.max(.25, reachLeg * reachLeg - flat)))
+      drop = Math.max(drop, hipHeight + bob + thighDrop - ankle.y - Math.sqrt(Math.max(.25, reach * reach - flat)))
     }
     return drop
   }
@@ -770,13 +800,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   function sinkOf(name: string, clip: number[][], t: number) {
     let table = sinks.get(name)
     if (!table) {
-      const raw = clip.map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3]))
+      // With the broom the hips stay up, or its handle meets his thigh.
+      const soft = name.includes('sweep') ? reachLeg : reachLeg * .985
+      const raw = clip.map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3], soft))
       const wide = (list: number[], n: number, join: (near: number[]) => number) =>
         list.map((_, i) => join(Array.from({ length: n * 2 + 1 }, (_, k) => list[Math.min(list.length - 1, Math.max(0, i + k - n))])))
       const mean = (near: number[]) => near.reduce((sum, x) => sum + x, 0) / near.length
       sinks.set(name, table = wide(wide(wide(raw, 4, near => Math.max(...near)), 5, mean), 3, mean))
-      // The stances at either end are not walking.
-      const ends = [raw[0], raw[raw.length - 1]]
+      // The stances at either end are not walking: they keep the standing reach. In stride the legs stop just
+      // short of straight, where a knee would snap back and forth with the least movement of the hip.
+      const ends = [clip[0], clip[clip.length - 1]].map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3]))
       table.forEach((x, i) => {
         const near = ease(1 - Math.min(i, table!.length - 1 - i) / 12)
         table![i] = x + (ends[i < table!.length / 2 ? 0 : 1] - x) * near
@@ -953,12 +986,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     bones.torso.rotation.z += .09 * broomSway
     broomNow = beat.broom ? beat.broom(t) : toolR === 'broom' ? carried() : null
     model.updateMatrixWorld(true)
+    // His head turns to her before the hands are placed, or a hand at his mouth is left hanging where the mouth was.
+    // Somebody at the door has his eye first.
+    if (!watch) talkOf.him(moment, !!clip)
     // Elbows come out to clear the chest as the hands come up to her head, and stay in when they are low.
     for (const side of ['R', 'L'] as const) {
       const at = clear(pose[side]())
       // The elbow of the hand with the glass stays down and in.
-      const tucked = broomNow || side === 'R' && toolR === 'tea'
-      hand(bones, side, at, pose[`turn${side}`](), .3 + (tucked ? 0 : .55 * ease((at.y - 1.08) / .24)))
+      // Eased in and out: switched in one frame the elbow jumps.
+      const tucked = broomNow ? 1 : side === 'R' ? holding('R', 'tea', now) : 0
+      hand(bones, side, at, pose[`turn${side}`](), .3 + (1 - tucked) * .55 * ease((at.y - 1.08) / .24))
     }
     // Walking with a free hand or a small tool, the arms are MotionBricks'. A broom or bottle stays held.
     if (row && !carrying(beat)) {
@@ -981,7 +1018,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       bones.head.rotation.z += .2 * primp
       model.updateMatrixWorld(true)
       const pat = Math.max(0, Math.sin((t - 2.7) * 10)) * (t > 2.7 && t < 3.5 ? 1 : 0)
-      hand(bones, 'L', bones.head.localToWorld(v(-.13 - .025 * pat, .09, -.03)), mine('L', [.15, .9, .4], [1, -.1, 0])(), .9)
+      const side = v(-.13 - .025 * pat, .09, -.03).applyQuaternion(model.quaternion).add(bones.head.getWorldPosition(v()))
+      hand(bones, 'L', side, mine('L', [.15, .9, .4], [1, -.1, 0])(), .9)
       arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - primp))
     }
     // On the way to the broom: oh, the state of this floor. A hand to his chest, the other flapped at the mess.
@@ -1054,14 +1092,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - scented))
     }
     model.updateMatrixWorld(true)
-    fingers('R', pose.gripR, toolR)
-    fingers('L', pose.gripL, toolL)
+    // The blades open a little way: the finger ring stays on its finger and the thumb works the other.
+    const gape = .04 + (beat.name === 'trim the nape' ? .45 * Math.max(0, pose.gripR - .4) : brandish * .16 * Math.max(0, Math.sin(t * 13)))
+    gapeNow = gape
+    fingers('R', pose.gripR, now)
+    fingers('L', pose.gripL, now)
+    if (beat.name === 'take payment') pinchNote(t)
     model.updateMatrixWorld(true)
     hold(toolR, toolL)
     carryNote(t)
     self.aim.set(0, 0)
-    // Somebody at the door has his eye first.
-    if (!watch) talkOf.him(moment, !!clip)
     // While he combs, the free hand draws a lock out after the comb; it falls back as the comb lifts away.
     // Only while his fingers have it: hanging loose it reads as a black wedge beside her head.
     lock.mesh.visible = beat.name === 'comb' && (t >= 1.3 && t < 4.6 || t >= 9.3 && t < 10.7) && (hail < 0 || hail > 3.4)
@@ -1078,12 +1118,14 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       held.spray.quaternion.copy(palm.getWorldQuaternion(new T.Quaternion()).invert())
         .multiply(new T.Quaternion().setFromAxisAngle(v(0, 1, 0), level))
     }
-    for (const blade of held.scissors.children) blade.rotation.z = Math.sign(blade.rotation.z || 1) * (.04 + (beat.name === 'trim the nape' ? 1.5 * Math.max(0, pose.gripR - .4) : brandish * .5 * Math.max(0, Math.sin(t * 13))))
+    settle(now)
+    for (const [k, blade] of held.scissors.getObjectsByProperty('name', 'blade').entries()) blade.rotation.y = (k ? 1 : -1) * gape
+    pocketed.visible = i === pocketBeat && t >= 2.2 || i > pocketBeat && i < drawBeat || i === drawBeat && t < 1.1
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
-    wound.visible = i > windBeat || i === windBeat && t >= 5.9
-    const puff = held.spray.getObjectByName('puff') as T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
+    wound.visible = i > windBeat || i === windBeat && t >= 7.6
+    const puff = held.spray.getObjectByName('puff') as T.Points<T.BufferGeometry, T.PointsMaterial>
     const scent = beat.name === 'walk home to counter' && toolR === 'spray' && t > .55 && t < 1.45 ? .75 * Math.max(0, Math.sin((t - .55) * 13)) : 0
-    puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 1.4, 0, .4) : scent
+    puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 2.6, 0, .75) : scent
     puff.scale.setScalar(scent ? 1.9 : 1)
     puff.visible = puff.material.opacity > .01
     sweeping.visible = !!broomNow && (toolR === 'broom' || beat.name === 'take the broom' && t >= 1.05)
@@ -1094,14 +1136,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       sweeping.quaternion.setFromUnitVectors(stowedAxis, axis).multiply(stowedTurn)
     }
     strew(now)
+    drop(now)
     return { beat: beat.name, index: i, t, walking: !!clip, toolR, toolL, pose }
   }
 
   // Snipped hair: it gathers on the floor behind the chair as he trims, the broom drives it along stroke by stroke,
   // and the little heap is gone by the time he is back at her head.
   const HAIRS = 130
-  const cuttings = new T.InstancedMesh(new T.TorusGeometry(.019, .0042, 3, 5, Math.PI * .9).rotateX(Math.PI / 2),
-    new T.MeshStandardMaterial({ color: '#17110d', roughness: .8 }), HAIRS)
+  const cuttings = new T.InstancedMesh(hairTuft(),
+    new T.MeshStandardMaterial({ color: '#1c130d', roughness: .45 }), HAIRS)
   cuttings.name = 'salon-cuttings'
   cuttings.frustumCulled = false
   const trimming = beats.findIndex(beat => beat.name === 'trim the nape'), sweepBeat = beats.findIndex(beat => beat.name === 'sweep')
@@ -1112,6 +1155,29 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   floor.scale.copy(model.scale)
   floor.updateMatrix()
   const tuft = new T.Object3D(), noise = (i: number) => Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1
+  // Snips on their way down from the blades: each drops from the nape, turning, and is gone at the floor.
+  const falling = new T.InstancedMesh(cuttings.geometry, cuttings.material, 14)
+  falling.name = 'salon-snips'
+  falling.frustumCulled = false
+  function drop(now: number) {
+    const t = now - starts[trimming], snipping = t > 2 && t < 4.4 || t > 8.7 && t < 11.3
+    falling.visible = snipping
+    if (!snipping) return
+    const root = scalp(0, -.85, .03)()
+    for (let i = 0; i < falling.count; i++) {
+      // Each falls for .55 s, staggered; .5 * 9.8 m/s2 slowed by the air.
+      const age = (t + noise(i) * .55) % .55, turn = Math.floor((t + noise(i) * .55) / .55)
+      tuft.position.copy(root)
+      tuft.position.x += (noise(3 * i + turn) - .5) * .13 + .03 * Math.sin(age * 11 + i)
+      tuft.position.z += (noise(5 * i + turn) - .2) * .07
+      tuft.position.y = Math.max(.01, root.y - 3.6 * age * age)
+      tuft.rotation.set(age * 7 + i, i * 2.4, age * 5)
+      tuft.scale.setScalar(.35 + .4 * noise(7 * i + turn))
+      tuft.updateMatrix()
+      falling.setMatrixAt(i, tuft.matrix)
+    }
+    falling.instanceMatrix.needsUpdate = true
+  }
   function strew(now: number) {
     const since = now - starts[sweepBeat]
     const s = since > 0 ? swept(Math.min(since, SWEEP)) : 0, { n, u } = strokeAt(s)
@@ -1142,20 +1208,264 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     return neck.localToWorld(q.multiplyScalar(.112 / far).add(v(0, .15, .005)).add(chin.position))
   }
 
-  // Curl the fingers and bring the thumb round to meet them.
-  function fingers(side: 'L' | 'R', grip: number, tool: Tool) {
-    // Small tools are pinched closed; a bottle or glass leaves room for itself; a handle fills the fist.
-    const pinched = tool === 'comb' || tool === 'scissors' || tool === 'curler'
-    self.close(side, pinched ? .86 : tool === 'spray' ? Math.min(grip, .95) : tool === 'tea' ? .68 : tool === 'broom' ? Math.max(grip, .1) * 1.15 : grip)
-    const thumb = bones[`thumb${side}`], rest = v(0, -.8, -.6).normalize()
-    const meet = holdOf(side).add(v(0, 0, -.012)).sub(thumb.position).normalize()
-    thumb.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(rest, meet), pinched || tool ? .9 : Math.max(0, grip - .2))
+  // Each thing as a simple solid in its own space, for closing the fingers on it.
+  const SOLIDS: Record<'curler' | 'spray' | 'tea', Solid> = {
+    curler: roundBar(v(-.03, 0, 0), v(.03, 0, 0), .0205),
+    // The bottle's waist, and the belly below it.
+    spray: either(roundBar(v(0, -.03, 0), v(0, .05, 0), .027), roundBar(v(0, -.092, 0), v(0, -.062, 0), .058)),
+    tea: roundBar(v(0, -.038, 0), v(0, .04, 0), .0335),
+  }
+  // The fingers before they close on each thing and the furthest they go. A finger that meets nothing takes `free`.
+  const curled: HandShape = { ...HAND_SHAPES.rest, index: [.7, .8, .45], middle: [.85, .95, .5], ring: [1, 1.05, .55], little: [1.05, 1.1, .55] }
+  const REACH: Record<'curler' | 'spray' | 'tea' | 'broom', { from: HandShape, most: HandShape, free: HandShape }> = {
+    curler: { from: { ...HAND_SHAPES.flat, thumb: [.7, .3, 0, 0], spread: .05 }, most: HAND_SHAPES.wrapThin, free: curled },
+    spray: { from: { ...HAND_SHAPES.flat, thumb: [.9, .5, 0, 0] }, most: HAND_SHAPES.wrapThin, free: curled },
+    tea: { from: { ...HAND_SHAPES.flat, thumb: [.9, .55, 0, 0], spread: .06 }, most: HAND_SHAPES.wrapThin, free: curled },
+    // His wrists do not always come square to the handle, so the fingers start well closed and only tighten.
+    broom: { from: mixShapes(HAND_SHAPES.flat, HAND_SHAPES.wrapThin, .72), most: HAND_SHAPES.wrapThin, free: HAND_SHAPES.wrapThin },
+  }
+  // The scissors hang on the hand: the lower ring on the middle finger, the upper for the thumb, first finger
+  // steadying the shank. Fingers as they are before the rings are fitted to them.
+  const SNIP: HandShape = { index: [.5, .8, .45], middle: [.5, 1, .5], ring: [.8, 1.05, .6], little: [.95, 1.1, .6], thumb: [.8, .3, .2, .3], spread: 0 }
+  const RING = { finger: v(-.067, -.027, .005), thumb: v(-.067, .027, .008) }
+  // Where the scissors sit in a hand: the finger ring round the middle part of the middle finger, blades on past
+  // the fingertips as nearly as that allows.
+  const scissorSeat = { R: new T.Matrix4(), L: new T.Matrix4() }, seatShift = { R: new T.Matrix4(), L: new T.Matrix4() }, seatBest = new T.Matrix4()
+  // A keyed hand place and turn, moved so that the scissors it holds stay where the key meant them.
+  function withScissors(side: 'L' | 'R', at: Spot, turn: Turn): { at: Spot, turn: Turn } {
+    const shift = () => { fit(side, 'scissors'); const move = v(), spin = new T.Quaternion(); seatShift[side].decompose(move, spin, v()); return { move, spin } }
+    return {
+      turn: () => turn().multiply(shift().spin),
+      at: () => {
+        const q = turn(), { move, spin } = shift(), wrist = at().sub(holdOf(side).applyQuaternion(q))
+        return wrist.add(move.applyQuaternion(q)).add(holdOf(side).applyQuaternion(q.multiply(spin)))
+      },
+    }
+  }
+  const fitted: Record<'L' | 'R', Partial<Record<NonNullable<Tool> | 'open' | 'note', HandShape>>> = { L: {}, R: {} }
+  let gapeNow = .04
+  function fit(side: 'L' | 'R', tool: NonNullable<Tool>): HandShape {
+    const known = fitted[side][tool]
+    if (known) return known
+    let made: HandShape
+    if (tool === 'scissors') {
+      const [, a, b] = self.jointsIn(side, 'middle', SNIP)
+      const through = b.clone().sub(a).normalize(), thumbWay = v(0, 0, -1)
+      const ahead = v(0, -1, 0).projectOnPlane(through).normalize()
+      let z = through
+      if (z.clone().cross(ahead).dot(thumbWay) < 0) z = through.clone().negate()
+      const ringAt = (gape: number) => RING.thumb.clone().applyAxisAngle(v(0, 0, 1), 2 * gape).applyMatrix4(scissorSeat[side])
+      // Blades straight on past the fingertips leave the thumb's ring out of the thumb's reach. Swing the pair
+      // about the finger's ring, thumb ring towards the wrist, to the angle at which the thumb sits in it best.
+      let best = Infinity
+      made = SNIP
+      for (const way of [1, -1]) for (let swing = 0; swing <= 1.1; swing += .05) {
+        const x = ahead.clone().applyAxisAngle(z, swing * way)
+        const turn = new T.Matrix4().makeBasis(x, z.clone().cross(x), z)
+        scissorSeat[side].copy(turn).setPosition(a.clone().lerp(b, .5).sub(RING.finger.clone().applyMatrix4(turn)))
+        const shut = self.fingerTo(side, 'thumb', ringAt(.04), SNIP, 'middle'), wide = self.fingerTo(side, 'thumb', ringAt(.24), SNIP, 'middle')
+        const miss = (shape: HandShape, gape: number) => { const [, p, q] = self.jointsIn(side, 'thumb', shape); return p.lerp(q, .5).distanceTo(ringAt(gape)) }
+        const cost = miss(shut, .04) + miss(wide, .24) + .004 * swing
+        if (cost < best) { best = cost; made = shut; fitted[side].open = wide; seatBest.copy(scissorSeat[side]) }
+      }
+      scissorSeat[side].copy(seatBest)
+      // What moving the pair in the hand does to the hand: applied to his keyed hand it leaves the blades where they were keyed.
+      const f = v(0, -1, 0), p = palmOf(side), thumb = v(0, 0, -1).projectOnPlane(p).normalize()
+      const old = new T.Matrix4().makeBasis(f, thumb, f.clone().cross(thumb)).setPosition(holdOf(side).addScaledVector(f, .035).addScaledVector(thumb, .012).addScaledVector(p, .004))
+      seatShift[side].copy(old).multiply(scissorSeat[side].clone().invert())
+    } else if (tool === 'broom') {
+      // The handle runs through the grip towards the thumb.
+      const way = v(0, 0, -1).projectOnPlane(palmOf(side)).normalize(), middle = holdOf(side).addScaledVector(palmOf(side), .006)
+      made = self.wrap(side, roundBar(middle.clone().addScaledVector(way, -.12), middle.clone().addScaledVector(way, .12), .0125), REACH.broom)
+    } else if (tool === 'comb') {
+      // Pinched by its end: the thumb flat on one face, the first two fingers on the other, the rest curled away.
+      const stand = new T.Object3D()
+      gripAt(tool, stand, side)
+      stand.updateMatrix()
+      const on = (x: number, y: number, z: number) => v(x, y, z).applyMatrix4(stand.matrix)
+      made = self.fingerTo(side, 'thumb', on(-.072, .0095, .002), curled)
+      made = self.fingerTo(side, 'index', on(-.074, -.012, -.003), made)
+      made = self.fingerTo(side, 'middle', on(-.06, -.012, .006), made)
+    } else {
+      const stand = new T.Object3D()
+      gripAt(tool, stand, side)
+      made = self.wrap(side, within(stand, SOLIDS[tool]), REACH[tool])
+    }
+    return fitted[side][tool] = made
+  }
+  // The shape of a hand on a thing at this moment: the thumb follows the scissors' ring, a squeeze pulls the trigger.
+  function shapeOn(side: 'L' | 'R', tool: NonNullable<Tool>, grip: number): HandShape {
+    if (tool === 'broom' && broomNow) {
+      // The handle is wherever the sweep has it, so the fingers close on it afresh each time.
+      const palm = bones[`hand${side}`], along = broomNow.top.clone().sub(broomNow.foot).multiplyScalar(.3)
+      return self.wrap(side, roundBar(palm.worldToLocal(broomNow.foot.clone()), palm.worldToLocal(broomNow.top.clone().add(along)), .0128), REACH.broom)
+    }
+    const base = fit(side, tool)
+    if (tool === 'scissors') return mixShapes(base, fitted[side].open!, T.MathUtils.clamp((gapeNow - .04) / .2, 0, 1))
+    if (tool === 'spray') {
+      const squeeze = Math.max(0, grip - .6)
+      return { ...base, index: [base.index[0] + .25 * squeeze, base.index[1] + .5 * squeeze, base.index[2] + .3 * squeeze] }
+    }
+    return base
+  }
+  // An empty hand: every finger a little more curled than the one before it, the thumb coming in as the hand closes.
+  const empty = (grip: number): HandShape => ({
+    index: [1.05 * grip, 1.4 * grip, .6 * grip], middle: [1.12 * grip, 1.48 * grip, .65 * grip],
+    ring: [1.2 * grip, 1.52 * grip, .68 * grip], little: [1.25 * grip, 1.55 * grip, .7 * grip],
+    thumb: [.25 + .7 * Math.max(0, grip - .15), .15 - .3 * grip, .45 * Math.max(0, grip - .2), .6 * Math.max(0, grip - .2)], spread: .05 * (1 - grip),
+  })
+  // Curl each finger round what is held and bring the thumb round to meet it. Between a taking and a letting go
+  // the hand opens to the thing, closes on it, and opens again, so no finger snaps from one shape to another.
+  function fingers(side: 'L' | 'R', grip: number, now: number) {
+    const list = changes[side], n = list.length
+    let i = n - 1
+    while (i >= 0 && list[i][0] > now) i--
+    const last = list[(i + n) % n], next = list[(i + 1) % n]
+    const since = (now - last[0] + loop) % loop, until = (next[0] - now + loop) % loop
+    const open = Math.min(grip, .25)
+    let pose: HandShape, tool = last[1], wrapped: number
+    if (tool) {
+      wrapped = ease(since / .24)
+      pose = mixShapes(empty(open), shapeOn(side, tool, grip), wrapped)
+    } else {
+      // Just let go, or about to take the next thing: the fingers stand open round it.
+      const free = ease(since / .3), reaching = next[1] ? 1 - ease(until / .4) : 0
+      tool = since < .3 ? list[(i - 1 + n) % n][1] : null
+      wrapped = tool ? 1 - free : 0
+      pose = tool ? mixShapes(shapeOn(side, tool, grip), empty(grip), free) : empty(grip)
+      pose = mixShapes(pose, empty(open), reaching)
+    }
     // The little finger stands out from whatever he holds so delicately, and from an empty hand that talks.
     // Highest on an empty hand that talks, gentler round a tool, and never quite still.
-    little(side, (tool === 'broom' ? .2 : tool === 'spray' ? .6 : tool === 'tea' ? .95 : tool ? .7 : .9) + .12 * Math.sin(clockNow * 2.6 + (side === 'L' ? 2 : 0)))
+    const cocked = (name: Tool) => name === 'broom' ? .1 : name === 'spray' ? .25 : name === 'tea' ? .45 : name ? .7 : .9
+    const lift = T.MathUtils.clamp(cocked(null) + (cocked(tool) - cocked(null)) * wrapped + .12 * Math.sin(clockNow * 2.6 + (side === 'L' ? 2 : 0)), 0, 1)
+    const [a, b, c] = pose.little
+    pose = { ...pose, little: [a * (1 - lift) - .22 * lift, b * (1 - .75 * lift) + .12 * lift, c * (1 - .75 * lift) + .08 * lift],
+      aside: { ...pose.aside, little: (pose.aside?.little ?? 0) + .16 * lift } }
+    self.shape(side, pose)
+    handNow[side] = pose
+  }
+  const handNow: Partial<Record<'L' | 'R', HandShape>> = {}
+  // The note: his fingers close on it as hers let go, and pinch it between thumb and first finger until it is in his pocket.
+  function pinchNote(t: number) {
+    const w = ease((t - 3.3) / .35) * ease((6.1 - t) / .3)
+    if (w <= 0) return
+    if (!fitted.L.note) {
+      const at = inHandAt('L', ...NOTE_PINCH)
+      const apart = self.jointsIn('L', 'thumb', 'pinch')[3].sub(self.jointsIn('L', 'index', 'pinch')[3]).normalize().multiplyScalar(.0075)
+      fitted.L.note = self.fingerTo('L', 'index', at.clone().sub(apart), self.fingerTo('L', 'thumb', at.clone().add(apart), 'pinch'))
+    }
+    self.shape('L', mixShapes(handNow.L!, fitted.L.note, w))
+  }
+  const NOTE_PINCH: [number, number, number] = [-.03, -.086, -.03]
+  // A point in a hand's own space, given for the right hand: palm side -x, fingers -y, thumb side -z.
+  const inHandAt = (side: 'L' | 'R', x: number, y: number, z: number) => v(side === 'R' ? x : -x, y, z)
+  // Where each thing lies when it is not in a hand, as the place its held shape would take there. null: in a hand.
+  function restOf(name: NonNullable<Tool>, beat: string): T.Matrix4 | null {
+    const stood = (object: T.Object3D, inside: T.Object3D) => {
+      object.updateWorldMatrix(true, false)
+      inside.updateMatrix()
+      return object.matrixWorld.clone().multiply(inside.matrix.clone().invert())
+    }
+    const dressing = held.comb.children[0]
+    if (name === 'comb') {
+      if (beat.includes('ear')) return stood(eared, new T.Group())
+      if (beat === 'pocket the comb' || beat === 'take the comb out') return stood(stowedComb, new T.Group())
+      return beat.includes('lotion') || beat.includes('comb down') ? stood(laidComb!, dressing) : null
+    }
+    if (name === 'spray') return stood(rack!, held.spray.children[0])
+    if (name === 'scissors') return stood(laidScissors.children[0], held.scissors.children[0])
+    if (name === 'tea') return stood(laidTea, new T.Group())
+    if (name === 'curler') return beat === 'wind the roller' ? stood(wound, new T.Group()) : new T.Matrix4().makeTranslation(tray.x, tray.y + .02, tray.z)
+    return null
+  }
+  // A thing does not jump into a hand or out of it: it turns from where it lay (or from the other hand) into the
+  // grip over the fifth of a second in which the fingers close, and back again as they open.
+  const SETTLE = .22
+  const there = v(), turnThere = new T.Quaternion(), size = v(), here = v(), turnHere = new T.Quaternion()
+  function settle(now: number) {
+    for (const side of ['R', 'L'] as const) {
+      const list = changes[side], n = list.length
+      let i = n - 1
+      while (i >= 0 && list[i][0] > now) i--
+      const last = list[(i + n) % n], next = list[(i + 1) % n]
+      const since = (now - last[0] + loop) % loop, until = (next[0] - now + loop) % loop
+      const name = last[1]
+      if (!name || name === 'broom') continue
+      const object = held[name], other = side === 'R' ? 'L' : 'R'
+      // Passed across: the other hand had it up to this moment, or has it from the next.
+      const passed = (time: number, before: boolean) => changes[other].some(([at, tool], k) => {
+        const list = changes[other]
+        return Math.abs(at - time) < .01 && (before ? list[(k + list.length - 1) % list.length][1] === name : tool === name)
+      })
+      let from: T.Matrix4 | null = null, w = 1
+      if (since < SETTLE) {
+        w = ease(since / SETTLE)
+        from = passed(last[0], true) ? seats[other][name]!() : restOf(name, last[2])
+      } else if (until < SETTLE && !next[1] && !passed(next[0], false)) {
+        w = ease(until / SETTLE)
+        from = restOf(name, next[2])
+      }
+      if (!from) continue
+      object.updateWorldMatrix(true, false)
+      object.matrixWorld.decompose(here, turnHere, size)
+      from.decompose(there, turnThere, size)
+      there.lerp(here, w)
+      turnThere.slerp(turnHere, w)
+      const palm = object.parent!
+      object.position.copy(palm.worldToLocal(there))
+      object.quaternion.copy(palm.getWorldQuaternion(new T.Quaternion()).invert()).multiply(turnThere)
+    }
+  }
+  // Where each thing would be in either hand, for the pass from one to the other.
+  const seats = { R: {} as Partial<Record<NonNullable<Tool>, () => T.Matrix4>>, L: {} as Partial<Record<NonNullable<Tool>, () => T.Matrix4>> }
+
+  // 1 while a hand holds the named thing, eased over half a second either side of taking and letting go.
+  function holding(side: 'L' | 'R', tool: Tool, now: number) {
+    const list = changes[side], n = list.length
+    let sum = 0
+    for (const offset of [-.3, -.15, 0, .15, .3]) {
+      const t = ((now + offset) % loop + loop) % loop
+      let i = n - 1
+      while (i >= 0 && list[i][0] > t) i--
+      sum += list[(i + n) % n][1] === tool ? .2 : 0
+    }
+    return ease(sum)
   }
 
   // Each tool sits in the grip, lined up with the fingers, palm and thumb of the hand that holds it.
+  function gripAt(name: NonNullable<Tool>, object: T.Object3D, side: 'L' | 'R') {
+      const f = v(0, -1, 0), p = palmOf(side), thumb = v(0, 0, -1).projectOnPlane(p).normalize()
+      const set = (x: T.Vector3, y: T.Vector3, at: T.Vector3) => {
+        x = x.clone().projectOnPlane(y).normalize()
+        object.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, x.clone().cross(y)))
+        object.position.copy(at)
+      }
+      // The comb is pinched by one end between thumb and forefinger, teeth out past the knuckles.
+      if (name === 'comb') set(thumb, f.clone().negate(), inHandAt(side, -.031, -.094, -.095))
+      // Blades run on past the fingertips, rings by the thumb.
+      else if (name === 'scissors') {
+        // Hung on the fingers (see fit). The whole pair turns as it opens, so the finger's ring stays on the finger.
+        fit(side, 'scissors')
+        scissorSeat[side].decompose(object.position, object.quaternion, v())
+        object.quaternion.multiply(new T.Quaternion().setFromAxisAngle(v(0, 0, 1), gapeNow))
+      }
+      // The roller lies across the palm in the crook of the fingers.
+      else if (name === 'curler') set(thumb, p.clone().negate(), inHandAt(side, -.036, -.108, 0))
+      // Upright in the hand, nozzle forward along the fingers, the fingers round its waist and not through it.
+      else if (name === 'spray') set(f, thumb, inHandAt(side, -.042, -.074, .004))
+      // The glass stands clear of the palm by its own radius, against the roots of the fingers.
+      else set(f.clone().cross(thumb), thumb, inHandAt(side, -.055, -.095, -.014))
+  }
+  for (const side of ['R', 'L'] as const) for (const name of ['comb', 'scissors', 'curler', 'spray', 'tea'] as const) {
+    const stand = new T.Object3D()
+    seats[side][name] = () => {
+      gripAt(name, stand, side)
+      stand.updateMatrix()
+      bones[`hand${side}`].updateWorldMatrix(true, false)
+      return bones[`hand${side}`].matrixWorld.clone().multiply(stand.matrix)
+    }
+  }
   function hold(right: Tool, left: Tool) {
     for (const [name, object] of Object.entries(inHand)) {
       const side = right === name ? 'R' : left === name ? 'L' : null
@@ -1163,20 +1473,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       if (!side) continue
       const palm = bones[`hand${side}`]
       if (object.parent !== palm) palm.add(object)
-      const f = v(0, -1, 0), p = palmOf(side), thumb = v(0, 0, -1).projectOnPlane(p).normalize()
-      const set = (x: T.Vector3, y: T.Vector3, toF: number, toThumb: number, toPalm: number) => {
-        x = x.clone().projectOnPlane(y).normalize()
-        object.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, x.clone().cross(y)))
-        object.position.copy(holdOf(side)).addScaledVector(f, toF).addScaledVector(thumb, toThumb).addScaledVector(p, toPalm)
-      }
-      // The comb's teeth point out from the palm, its spine pinched at one end.
-      if (name === 'comb') set(thumb, f.clone().negate(), .002, .03, 0)
-      // Blades run on past the fingertips, rings by the thumb.
-      else if (name === 'scissors') set(f, thumb, .035, .012, .004)
-      else if (name === 'curler') set(thumb, p.clone().negate(), .03, 0, .004)
-      // Upright in the fist, nozzle forward along the fingers.
-      else if (name === 'spray') set(f, thumb, -.005, -.005, .022)
-      else set(f.clone().cross(thumb), thumb, 0, .028, .03)
+      gripAt(name as NonNullable<Tool>, object, side)
     }
     rack!.visible = right !== 'spray'
     laidComb!.visible = right !== 'comb'
@@ -1253,9 +1550,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const out = { w: 0, at: v() }
     if (paying) {
       out.w = ease((t - .3) / .7) * ease((5.2 - t) / .8)
-      client.model.localToWorld(out.at.set(.11, .91 + .02 * Math.sin(t * 9) * during(1, 1.6), -.33))
+      client.model.localToWorld(out.at.set(.07, .895 + .02 * Math.sin(t * 9) * during(1, 1.6), -.41))
       const offer = ease((t - 1.6) / 1.3) * ease((4.7 - t) / .9)
-      out.at.lerp(handover().clone().add(v(-.09, -.02, -.02)), offer)
+      // A note's length short of his hand, so each pinches one end of it.
+      out.at.lerp(handover().clone().add(v(.01, -.01, -.065)), offer)
     }
     for (const [name, from, to, x, y, z] of gestures) if (beat.name === name && t > from && t < to) {
       out.w = ease((t - from) / .7) * ease((to - t) / .7)
@@ -1271,9 +1569,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // Placed once both pairs of arms are, or it trails his hand by a frame.
   function carryNote(t: number) {
     if (!note.visible) return
-    const holder = t < 3.6 ? reading.fingers : bones.handL
-    holder.updateWorldMatrix(true, false)
-    holder.localToWorld(note.position.set(0, -.085, 0))
+    reading.fingers.updateWorldMatrix(true, false)
+    bones.handL.updateWorldMatrix(true, false)
+    // In her fingers, then pinched by its near edge between his thumb and forefinger: it travels across as the two
+    // hands hold it together.
+    reading.fingers.localToWorld(note.position.copy(inHandAt('R', -.026, -.105, -.03)))
+    note.position.z += .045
+    const his = bones.handL.localToWorld(inHandAt('L', -.028, -.09, -.028))
+    his.z -= .045 * ease((4.5 - t) / .5)
+    note.position.lerp(his, ease((t - 3.4) / .4))
     // It comes out of the purse folded small and opens in her fingers.
     note.scale.set(.2 + .8 * ease((t - 1.45) / .45), 1, 1)
     note.rotation.set(-.5, Math.PI / 2, 0)
@@ -1288,8 +1592,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const clasp = new T.Mesh(new T.BoxGeometry(.085, .008, .014), new T.MeshLambertMaterial({ color: '#b59a52' }))
     clasp.position.y = .028
     group.add(bag, clasp)
-    // It rests in her lap beside the magazine until she pays.
-    group.position.set(.12, .875, -.31)
+    // It rests on her knees beyond the magazine until she pays, clear of the hand that holds the page.
+    group.position.set(.045, .828, -.44)
     group.rotation.y = -.3
     client.model.add(group)
     return group
@@ -1318,22 +1622,29 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       at: [v(), v(), v()] as [T.Vector3, T.Vector3, T.Vector3],
     }))
     const book = new T.Group()
-    const paper = new T.MeshLambertMaterial({ color: '#d8c7a4', side: T.DoubleSide })
-    const ink = new T.MeshLambertMaterial({ color: '#8d3829', side: T.DoubleSide })
+    // One painted spread, each page showing its half.
+    const print = new T.TextureLoader().load(spread)
+    print.colorSpace = T.SRGBColorSpace
+    print.anisotropy = 8
+    const paper = new T.MeshLambertMaterial({ map: print, side: T.DoubleSide })
+    const half = (s: number) => {
+      const geometry = new T.PlaneGeometry(.13, .19)
+      const uv = geometry.getAttribute('uv')
+      for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + (s < 0 ? 0 : 1)) / 2)
+      return geometry
+    }
     for (const s of [-1, 1]) {
       const page = new T.Group()
-      const sheet = new T.Mesh(new T.PlaneGeometry(.13, .19), paper)
+      const sheet = new T.Mesh(half(s), paper)
       sheet.position.x = s * .065
-      const print = new T.Mesh(new T.PlaneGeometry(.09, .075), ink)
-      print.position.set(s * .065, .035, .001)
-      page.add(sheet, print)
+      page.add(sheet)
       page.rotation.y = -s * .14
       book.add(page)
     }
     client.model.add(book)
     // The leaf in the air while a page is turned.
-    const leafPaper = new T.MeshLambertMaterial({ color: '#d8c7a4', emissive: '#574f40', side: T.DoubleSide })
-    const turning = new T.Mesh(new T.PlaneGeometry(.128, .188).translate(.065, 0, 0), leafPaper)
+    const leafPaper = new T.MeshLambertMaterial({ map: print, emissive: '#2a261e', side: T.DoubleSide })
+    const turning = new T.Mesh(half(1).scale(.985, .99, 1).translate(.065, 0, 0), leafPaper)
     book.add(turning)
     const lap = v(0, .845, -.31)
     return {
@@ -1431,17 +1742,20 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   for (const object of Object.values(held)) object.visible = false
+  const pocketBeat = beats.findIndex(beat => beat.name === 'pocket the comb')
+  const drawBeat = beats.findIndex(beat => beat.name === 'take the comb out')
+  model.updateMatrixWorld(true)
+  pocketed.position.copy(bones.hips.worldToLocal(model.localToWorld(v(.155, .915, -.075))))
+  bones.hips.add(pocketed)
   const tuckBeat = beats.findIndex(beat => beat.name === 'tuck the comb behind his ear')
   const untuckBeat = beats.findIndex(beat => beat.name === 'take the comb from his ear')
   // The roller he winds stays in her hair until the loop starts again.
   const windBeat = beats.findIndex(beat => beat.name === 'wind the roller')
-  const wound = make.curler()
-  {
-    const az = 1.3, el = .8, n = v(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az))
-    wound.position.set(chin.position.x + n.x * .09, chin.position.y + .15 + n.y * .102, chin.position.z + .005 + n.z * .092)
-    wound.quaternion.setFromUnitVectors(v(1, 0, 0), v(-Math.cos(az), 0, Math.sin(az)))
-    neck.add(wound)
-  }
+  // It sits on her hair beside the rows already set, and is the same make as those.
+  const wound = setRoller('#792a21', .044, .0167)
+  wound.position.copy(client.onHair(.085, .21, .024))
+  wound.rotation.y = Math.PI / 2 - .25
+  neck.add(wound)
 
   let time = 0, talking = 0, attending = false, since = 0, greeting = 0, close = false
   const eye = v(), next = v()
@@ -1483,7 +1797,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   return {
-    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, cuttings], person: self, update, seek, face: perform, little, beats, starts, duration: loop,
+    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, cuttings, falling], person: self, update, seek, face: perform, beats, starts, duration: loop,
     held, targets: { tray, tea: teaAt, spray: sprayAt, comb: combAt, stowedGrip },
     attend(on: boolean) { attending = on },
     get broom() { return broomNow },

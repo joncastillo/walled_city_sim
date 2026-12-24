@@ -3,7 +3,7 @@
 // turns to what they look at. All positions are in the metres of the crew group that holds the people.
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
-import type { Side } from '../../../../components/characters/people/skeleton'
+import { reach as solve, type Bones, type Side } from '../../../../components/characters/people/skeleton'
 import { ease, hand, handTurn, holdOf, plant } from '../../../../components/characters/people/pose'
 import type { Toddler } from './noodle2-child'
 
@@ -162,7 +162,13 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][], f
           // The toddler's short arms take their own reach, wrist straight, aiming just short of the palm.
           bones[`hand${side}`].quaternion.identity()
           const at = toWorld(from), root = bones[`arm${side}`].getWorldPosition(v())
-          child.reach(side, at.addScaledVector(root.sub(at).normalize(), .06))
+          // On its way from one place to another a hand does not pass through the shoulder, or the arm whips round.
+          const off = at.clone().sub(root), least = .19 * scale
+          if (off.length() < least) at.copy(root).addScaledVector(off.normalize(), least)
+          // The elbow points back while the arm hangs and out to the side when it reaches: neither runs along the arm,
+          // where a short arm would flip its elbow about.
+          const hangs = ease((root.y - at.y) / Math.max(.01, root.distanceTo(at)) * 3.3 - 1.9), s_ = side === 'L' ? -1 : 1
+          solve(bones as unknown as Bones, side, at.addScaledVector(root.clone().sub(at).normalize(), .06), v(s_ * (1 - .75 * hangs), -.35 * (1 - hangs), .4 + .6 * hangs))
           child.close(side, grip)
           continue
         }

@@ -262,8 +262,8 @@ const queue: Waiter[] = [
       plant(body, heel)
       body.reach('R', holder.parent!.localToWorld(HANDS.clone().add(new T.Vector3(.0, .045, 0))))
       body.close('R', 1.25)
-      // The bag hangs at her side, close to the hip, the elbow a little bent with its weight.
-      body.reach('L', spot(body, -.215, .84, -.05))
+      // The bag hangs at her side, close to the hip, the elbow a little bent and kept behind her.
+      body.reach('L', spot(body, -.205, .8, -.02), new T.Vector3(-.35, -1, .6).applyQuaternion(body.model.getWorldQuaternion(new T.Quaternion())))
       b.elbowL.rotation.y = turnIn('L')
       body.model.updateMatrixWorld(true)
       hang(body, 'L', handbag(finish))

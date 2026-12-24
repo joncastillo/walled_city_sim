@@ -17,32 +17,6 @@ export function riceSpill(g: T.Group) {
   }
 }
 
-// Each sack is stitched across the mouth and stencilled with its mill.
-export function sackStencils(g: T.Group) {
-  const map = canvasMap(256, 192, c => {
-    c.fillStyle = '#9c2416d8'
-    c.strokeStyle = '#9c2416d8'
-    c.lineWidth = 7
-    c.beginPath(); c.arc(128, 96, 84, 0, 7); c.stroke()
-    c.textAlign = 'center'
-    c.font = 'bold 56px "KaiTi","Noto Serif CJK TC",serif'
-    c.fillText('\u91d1\u79be', 128, 90)
-    c.font = 'bold 34px sans-serif'
-    c.fillText('25 KG', 128, 140)
-    const r = random(12)
-    c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 420; i++) c.fillRect(r() * 256, r() * 192, 1 + r() * 5, 1 + r() * 3)
-  })
-  const ink = new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false })
-  for (const i of [2, 3]) {
-    const x = 4.715 + i * .347, h = .36 + .04 * (i % 3)
-    const mark = new T.Mesh(new T.PlaneGeometry(.18, .135), ink)
-    mark.position.set(x, h * .46, .334 + .15)
-    g.add(mark)
-    for (let k = -5; k <= 5; k++) rod(g, [x + k * .014 - .005, h - .012, .334 + .02], [x + k * .014 + .005, h - .012, .334 + .055], .0022, '#a5311f', 5)
-  }
-}
-
 // Bars of laundry soap stacked unwrapped, cut with the maker's stamp.
 export function soapBars(g: T.Group, y: number) {
   const stamp = new T.MeshLambertMaterial({ map: canvasMap(256, 96, c => {
@@ -54,24 +28,6 @@ export function soapBars(g: T.Group, y: number) {
     const bar = box(g, [-.155, y + .018 + up * .037, z], [.05, .034, .062], stamp)
     bar.rotation.y = (i - 1) * .14
   }
-}
-
-// Strip packets and a squat jar of pills, sold by the few.
-export function pillJar(g: T.Group, y: number) {
-  const r = random(771)
-  const glass = new T.MeshPhongMaterial({ color: '#d4e2da', transparent: true, opacity: .3, depthWrite: false, shininess: 100 })
-  for (let i = 0; i < 80; i++) {
-    const a = r() * 6.3, d = Math.sqrt(r()) * .026
-    const pill = new T.Mesh(new T.SphereGeometry(.0058, 7, 5), new T.MeshLambertMaterial({ color: ['#c9701a', '#a52623', '#e8e0c8'][i % 3] }))
-    pill.position.set(-.135 + Math.cos(a) * d, y + .008 + r() * .042, .425 + Math.sin(a) * d)
-    g.add(pill)
-  }
-  rod(g, [-.135, y, .425], [-.135, y + .075, .425], .034, glass, 18)
-  rod(g, [-.135, y + .075, .425], [-.135, y + .09, .425], .028, '#a42a22', 18)
-  const slip = shelfTag('\u982d\u75db\u7c89', '\u6bcf\u5305 2\u6beb', .11)
-  slip.position.set(-.184, y - .025, .3)
-  slip.rotation.y = -Math.PI / 2
-  g.add(slip)
 }
 
 // The tin of story cards: its lid propped open and picture cards fanned beside it.
@@ -137,7 +93,7 @@ export function windowStickers(front: T.Group) {
     sheet.rotation.set(0, -Math.PI / 2, (z % .2 - .1) * .2)
     front.add(sheet)
   }
-  sticker(2.18, 1.56, .22, .16, '#e8dcb4', '#9c2416', '\u516c\u7528\u96fb\u8a71', 'TELEPHONE 50c')
-  sticker(1.36, 1.02, .18, .13, '#b3271e', '#f4e3ae', '\u51cd\u98f2', 'ICE DRINKS')
+  sticker(1.98, 1.14, .22, .16, '#e8dcb4', '#9c2416', '\u516c\u7528\u96fb\u8a71', 'TELEPHONE 50c')
+  sticker(1.36, 1.14, .18, .13, '#b3271e', '#f4e3ae', '\u51cd\u98f2', 'ICE DRINKS')
   sticker(1.38, 2.02, .2, .12, '#2c6a4b', '#eddcaa', '\u90f5\u7968', 'STAMPS SOLD')
 }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
+import { deskPhoneCorner } from './desk-phones'
 
 // Grain the pieces that were plain colour: the same tint, broken up with grime and rubbed spots.
 export function grime(g: T.Group, seed: number) {
@@ -34,6 +35,7 @@ export function grime(g: T.Group, seed: number) {
 
 // The paid telephones have a price card, a tin for coins and a pencil on a string.
 export function deskExtras(g: T.Group) {
+  deskPhoneCorner(g)
   const card = new T.Mesh(new T.PlaneGeometry(.2, .1), new T.MeshLambertMaterial({ emissive: '#2a261c', map: canvasMap(256, 128, c => {
     c.fillStyle = '#e4d8b0'; c.fillRect(0, 0, 256, 128)
     c.strokeStyle = '#9c2416'; c.lineWidth = 6; c.strokeRect(6, 6, 244, 116)
@@ -56,12 +58,12 @@ export function deskExtras(g: T.Group) {
 export function pieceExtras(g: T.Group) {
   const h = .66, steel = new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
   for (const s of [-1, 1]) {
-    rod(g, [.34, h + .008, .08], [.43, h + .008, .08 + s * .022], .0045, steel, 8)
+    rod(g, [.34, h + .008, .19], [.43, h + .008, .19 + s * .022], .0045, steel, 8)
     const loop = new T.Mesh(new T.TorusGeometry(.019, .0048, 7, 20), new T.MeshStandardMaterial({ color: '#1c1a18', roughness: .5 }))
     loop.rotation.x = Math.PI / 2
-    loop.position.set(.323, h + .008, .08 - s * .02)
+    loop.position.set(.323, h + .008, .19 - s * .02)
     g.add(loop)
-    rod(g, [.34, h + .008, .08], [.329, h + .008, .08 - s * .014], .0045, steel, 8)
+    rod(g, [.34, h + .008, .19], [.329, h + .008, .19 - s * .014], .0045, steel, 8)
   }
   const mug = new T.MeshStandardMaterial({ color: '#e4e0d0', roughness: .25 })
   rod(g, [-.41, h, .14], [-.41, h + .085, .14], .036, mug, 22)
@@ -75,7 +77,7 @@ export function pieceExtras(g: T.Group) {
 
 // Two cassettes out of their cases, one with a loop of tape pulled loose.
 export function looseTapes(g: T.Group) {
-  const spots = [[.2, .09, .16, .5], [-.14, .11, .2, -.7]]
+  const spots = [[.21, .048, .17, .5], [-.15, .05, .2, -.7]]
   for (const [i, [x, y, z, turn]] of spots.entries()) {
     const tape = new T.Group()
     box(tape, [0, 0, 0], [.1, .012, .064], i ? '#d8d0b8' : '#2a2a2c')
@@ -85,5 +87,5 @@ export function looseTapes(g: T.Group) {
     tape.rotation.set(.1, turn, i ? -.08 : .12)
     g.add(tape)
   }
-  wire(g, [[.19, .092, .19], [.14, .07, .24], [.2, .03, .27], [.3, .02, .22], [.26, .016, .3], [.12, .012, .29]], .0022, '#3a2414')
+  wire(g, [[.2, .05, .2], [.14, .045, .24], [.2, .03, .27], [.3, .02, .22], [.26, .016, .3], [.12, .012, .29]], .0022, '#3a2414')
 }

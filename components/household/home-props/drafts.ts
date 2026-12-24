@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { painted, paintedMap } from '../../../materials/painted'
-import { bagRail } from '../hung-bags'
+import { wallBags } from '../hung-bags'
 import { grime } from '../../../engine/objects'
 import url from './home-props-drafts.glb?url'
 import longtableUrl from './room-props-longtable.glb?url'
@@ -18,7 +18,7 @@ export async function loadDraftProps(shared: Iterable<T.Object3D>) {
   for (const prop of shared) prop.traverse(o => { if (o instanceof T.Mesh) for (const m of [o.material].flat()) known.set(m.name, m) })
   const own: Record<string, T.Material> = { 'draft-screen': new T.MeshStandardMaterial({ map: paintedMap('zinc', 'color'), color: '#1c262a', roughness: .45 }) }
   draftProps.set('table', foldingSet(known))
-  draftProps.set('bags', bagRail())
+  draftProps.set('bags', wallBags())
   const { scene } = await new GLTFLoader().loadAsync(url)
   for (const prop of [...scene.children]) {
     prop.traverse(o => {

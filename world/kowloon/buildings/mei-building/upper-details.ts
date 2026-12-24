@@ -33,7 +33,8 @@ const soft = (color: string) => {
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
   'floor': [7, ({ stain, floor }) => {
-    for (const [x, z, w, d, color] of [[-4.9, .4, 1.3, .7, '#423e36'], [-4.2, -.2, .7, .5, '#423e36'], [-5.6, 1.1, .8, .9, '#423e36'], [-3.3, 1.6, .5, .4, '#2a1c10'], [-6.6, .9, .6, .5, '#2a100c'], [-2.3, 2.1, .7, .55, '#0e0b07']] as const)
+    // Only east of the operating room's partition: that room's floor carries its own soil (theatre-surfaces.ts).
+    for (const [x, z, w, d, color] of [[-4.35, .4, 1.3, .7, '#423e36'], [-4.2, -.2, .7, .5, '#423e36'], [-3.3, 1.6, .5, .4, '#2a1c10'], [-2.3, 2.1, .7, .55, '#0e0b07']] as const)
       stain(x, floor + .006, z, w, d, color)
   }],
   'windows': [6, ({ add, stain, floor, windows }) => {
@@ -50,7 +51,8 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
   'walls': [6, ({ rod, stain, floor }) => {
     for (let z = inner.north + .9; z < inner.south - 1; z += .4) {
       stain(inner.west + .006, floor + .14 + Math.sin(z * 9) * .02, z, 2.2, .24, '#3a342a', 'x')
-      stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .02, z, 2.2, .24, '#3a342a', '-x')
+      // Unlit, the band showed pale across the stair landing, so on the east it starts past the stair's wall.
+      if (z - 1.1 > stair.south) stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .02, z, 2.2, .24, '#3a342a', '-x')
     }
     const x = inner.west + .016
     rod([[x, floor + 2.38, -2], [x, floor + 2.34, -.6], [x, floor + 2.39, .8], [x, floor + 2.33, 2.2]], .007, '#1c1b19')

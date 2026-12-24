@@ -37,9 +37,9 @@ export function hangUp(to: T.Object3D, bag: T.Object3D, x: number, y: number, wi
   to.add(shade)
 }
 
-// Where a home keeps what the mice must not reach: market bags, fruit and cloth bags, a batten of them above and a
-// few on nails under it. The floor is y 0 and the wall z = 0; the bags keep within .42 either side.
-export function bagRail() {
+// The household rack of the room modules, where a home keeps what the mice must not reach: market bags, fruit and
+// cloth bags, a batten of them above and a few on nails under it. The floor is y 0 and the wall z = 0; the bags keep within .42 either side.
+export function wallBags() {
   const g = new T.Group(), top = 1.93, low = 1.45
   // The batten stands just clear of the plaster, its face at z .024 where the bags rest.
   const batten = new T.Mesh(new T.BoxGeometry(.84, .045, .022), new T.MeshStandardMaterial({ color: '#6a4a2a', roughness: .8, map: grime }))

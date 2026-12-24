@@ -29,13 +29,20 @@ import { clinicRoomSurfaces, clinicMaterials } from './clinic-finish'
 import { acupuncturistSurfaces } from './acupuncturist-finish'
 import { brothelSurfaces } from './brothel-finish'
 import { sewingSurfaces } from './sewing-finish'
+import { brushSurfaces } from './brush-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
+import { altarRoomFinish } from './altar-room-finish'
+import { altarRoomWalls } from './altar-room-walls'
+import { atticFinish } from './attic-finish'
+import { atticWalls } from './attic-walls'
 import { floorFittings } from './fittings'
 import { dressWash } from './toilet-wear'
-import { dampWell, dressUpper } from './stair-wear'
+import { dampWell, dressUpper, plasterWell } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
+import { surfaceTheatre } from './theatre-surfaces'
+import { theatreFittings } from './theatre-fittings'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairRail, stairServices } from './stair-detail'
@@ -47,6 +54,7 @@ import { treadParts } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
+import { familyFinish } from './family-finish'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
@@ -198,9 +206,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         span(a, b, door.south, d, low, high, finish)
       }
       span(door.west, door.east, door.north, door.south, floor + doorHead, high, finish)
-      // The acupuncturist's door stands open, modelled in Blender. The closed leaf is still built, unseen, so the
-      // floor's light bake, matched by mesh count, stays valid.
-      const held = placed.name === 'Acupuncturist\'s home' && placed.room !== alcove
+      // The acupuncturist's door stands open, modelled in Blender, and the old resident's is drawn open with their
+      // room (eighth-home.ts). The closed leaf is still built, unseen, so the floor's light bake, matched by mesh
+      // count, stays valid.
+      const held = (placed.name === 'Acupuncturist\'s home' || fitted.rooms && placed.name === 'Old resident\'s room') && placed.room !== alcove
       if (placed.shut || held) {
         // A closed door leaf with its knob, and a strip of red New Year paper.
         const ns = door.along === 'x', mid = ns ? (door.north + door.south) / 2 : (door.west + door.east) / 2
@@ -352,6 +361,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     })
   }
 
+  // The storeys whose flights take the modelled cheek, rail, infill, soffit and nosings.
+  const modelledStair = (n: number) => n <= 3 || n >= 5 && n <= 7
   // Two flights and the half landing between floor n and the one above.
   function flights(n: number) {
     const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16
@@ -374,7 +385,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const piece = stairTread(wide, stair.tread, rise, variant % 3)
         piece.position.set(x, y, z)
         piece.rotation.y = yaw
-        if (n <= 3 || n === 7) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
+        if (modelledStair(n)) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
         const laid = sinkGrout(piece)
         dressUpper(laid, 'treads', n)
         g.add(laid)
@@ -393,20 +404,20 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       // The worn dark sill behind the mosaic.
       span(entry, entry + .05, inner.north + .004, inner.north + .004 + up, 0, .045, wallFinish('cement', 91, '#5a574a', .3))
     })
-    // Up to 3/F the stair has its cheek, rail and soffit after P38.
+    // The cheek, rail and soffit after P38.
     const detail = g.children.length
-    if (n <= 3 || n === 7) stairDetail(g, n, entry)
-    // 8/F has the same rail over its plain steps.
-    if (n === 8) stairRail(g, n, entry)
-    // Added after 2/F and 3/F were baked, so lit live there.
+    if (modelledStair(n)) stairDetail(g, n, entry)
+    // The family home's flights down and up (4/F) and 8/F take the same rail over their plain steps.
+    if (n === 4 || n === 8) stairRail(g, n, entry)
+    // Added after the floors above 1/F were baked, so lit live there.
     if (n > 1) for (const part of g.children.slice(detail)) part.traverse(o => { o.userData.excludeFromBake = true })
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
-      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n >= 2 && n <= 4 || n === 7))
+      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n >= 2 && n <= 7))
       if (n <= 1) g.add(stairLeaves(n, entry))
-      // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
+      // Above 1/F the modelled cheek takes their place, but the floor's light bake counts these, so they stay, unseen.
       const blocks = g.children.length
       for (let i = 0; n > 1 && i < 8; i++) {
         const front = entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
@@ -414,9 +425,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
-      if (n <= 3 || n === 7) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
+      if (modelledStair(n)) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
-    // On 7/F and 8/F the modelled rail replaces the plain rods, which stay unseen so the light bake's mesh count holds.
+    // Where the modelled rail is, it replaces the plain rods, which stay unseen so the light bake's mesh count holds.
     const plain = g.children.length
     if (n > 3) about(g, 'home-core-rail', () => {
       rod(g, [entry, low + .9, stair.mid - .09], [n ? stair.turn : head, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
@@ -424,7 +435,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })
-    if (n === 7 || n === 8) for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+    if (n >= 4 && n <= 8) for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
   }
 
   // The stair's own walls: a doorway on to each floor, and a wall behind the half landing.
@@ -562,6 +573,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       upperLanding(g)
     }
     if (fitted.rooms && n === 3) about(g, 'home-walls', () => sewingSurfaces(g))
+    if (fitted.rooms && n === 9) about(g, 'home-walls', () => brushSurfaces(g, y))
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
       const a = rect(mei), [win] = mei.room.windows, gate = doorway(mei), wc = toilets[0]
@@ -577,8 +589,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   for (let n = 0; n <= top; n++) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
-  for (const n of [2, 3, 4, 7]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  plasterWell(g, concrete)
+  for (const n of [2, 3, 4, 5, 6, 7, 8]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
   if (fitted.rooms) tileTheatre(g, [inside, outer])
+  if (fitted.rooms) surfaceTheatre(g)
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
@@ -605,6 +619,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   if (fitted.rooms) lightMeiFloors(g)
   // Pasted on after the light, which was baked on the walls under them.
   if (fitted.rooms) clinicBills(g)
+  if (fitted.rooms) theatreFittings(g)
   if (fitted.rooms) {
     const rooms = floorPlan(6)
     upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
@@ -612,5 +627,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const brushRooms = floorPlan(9)
   upperFittings(g, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (fitted.rooms) tenthFlats(g)
+  // Sheets and fittings of the altar room on 8/F, all outside the light bake.
+  if (fitted.rooms) about(g, 'home-walls', () => { altarRoomFinish(g); altarRoomWalls(g) })
+  if (fitted.rooms) about(g, 'home-walls', () => { atticFinish(g); atticWalls(g) })
   return g
 }

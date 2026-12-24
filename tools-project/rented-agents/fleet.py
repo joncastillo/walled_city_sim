@@ -23,22 +23,30 @@ HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'pack
 def on_helper():
     return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()
 
-# Words for telling apart two machines of one place and model: "Vast Sonnet Poland Lantern".
-WORDS = ['Alpaca', 'Walrus', 'Pickle', 'Biscuit', 'Waffle', 'Otter', 'Pebble', 'Muffin', 'Gecko', 'Tofu', 'Lantern', 'Comet', 'Bamboo', 'Mango', 'Jade', 'Tiger', 'Sparrow', 'Lotus', 'Ember', 'Kite', 'Wonton', 'Typhoon', 'Abacus', 'Neon', 'Peony',
-         'Harbour', 'Dragon', 'Ginger', 'Pearl', 'Tram', 'Pagoda', 'Monsoon', 'Firefly', 'Noodle', 'Gong', 'Orchid', 'Junk', 'Sesame', 'Cricket', 'Moon']
+# Words for telling apart machines of one place and model: "Vast Poland (Sonnet) - Aardvark". Odd animals, the owner's choice.
+WORDS = ['Aardvark', 'Axolotl', 'Pangolin', 'Okapi', 'Tapir', 'Quokka', 'Narwhal', 'Platypus', 'Wombat', 'Capybara', 'Echidna', 'Kakapo', 'Tarsier',
+         'Saiga', 'Numbat', 'Dugong', 'Gharial', 'Kinkajou', 'Binturong', 'Fossa', 'Gerenuk', 'Hoatzin', 'Jerboa', 'Loris', 'Manatee', 'Markhor', 'Olm',
+         'Potoo', 'Quoll', 'Shoebill', 'Takin', 'Uakari', 'Vaquita', 'Wobbegong', 'Xerus', 'Zebu', 'Blobfish', 'Coati', 'Tenrec', 'Alpaca', 'Civet',
+         'Caracal', 'Kudu', 'Bongo', 'Marmot', 'Serval', 'Ibex', 'Pika', 'Tamandua', 'Babirusa']
 NAMES = HELPERS.with_name('names.json')
 
 def nickname(i, model):
-    """The name a machine shows to visitors, such as "Vast Sonnet Bulgaria". The first machine of a place and model has
-    the plain name. Each later one gets a random word after it. A machine keeps its name for as long as it lives."""
+    """The name a machine shows to visitors. A machine alone in its place and model has the plain name, such as
+    "Vast Bulgaria (Sonnet)". Where a place has two or more, each has a random word after it: "Vast Poland (Sonnet) - Aardvark"
+    and "Vast Poland (Sonnet) - Okapi". A name with a word is kept for as long as the machine lives."""
     import random
     names = json.loads(NAMES.read_text()) if NAMES.exists() else {}
+    before = dict(names)
     key = '%s:%s' % (i['id'], model.lower())
-    if key not in names:
-        base = 'Vast %s %s' % (model.title(), str(i.get('geolocation') or i['id']).split(',')[0])
-        free = [base] + [base + ' ' + word for word in random.sample(WORDS, len(WORDS))]
-        names[key] = next(name for name in free if name not in names.values())
-        NAMES.write_text(json.dumps(names, indent=1))
+    base = 'Vast %s (%s)' % (str(i.get('geolocation') or i['id']).split(',')[0], model.title())
+    def worded():
+        return next(name for name in (base + ' - ' + word for word in random.sample(WORDS, len(WORDS))) if name not in names.values())
+    shared = [k for k, name in names.items() if k != key and (name == base or name.startswith(base + ' - '))]
+    if key not in names: names[key] = worded() if shared else base
+    # A second machine has joined this place: the one that had the plain name takes a word too.
+    for k in shared + [key]:
+        if shared and names[k] == base: names[k] = worded()
+    if names != before: NAMES.write_text(json.dumps(names, indent=1))
     return names[key]
 
 def machines():
@@ -50,6 +58,16 @@ def ssh(i, cmd, data=None, timeout=300):
     if data is None: return subprocess.run(target, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
     return subprocess.run(target, input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
 
+def send(i, local, remote, timeout=3600):
+    """Copy one file to a machine, unless a file of the same size is already there. Used for the motion model."""
+    size = pathlib.Path(local).stat().st_size
+    if ssh(i, 'stat -c %%s %s 2>/dev/null' % remote, timeout=60).stdout.decode().strip() == str(size): return 'there'
+    ssh(i, 'mkdir -p ' + remote.rsplit('/', 1)[0], timeout=60)
+    with open(local, 'rb') as data:
+        done = subprocess.run(SSH + ['-p', str(i['ssh_port']), 'root@' + i['ssh_host'], 'cat > %s.part && mv %s.part %s' % (remote, remote, remote)],
+                              stdin=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
+    return 'sent' if done.returncode == 0 else 'FAILED'
+
 SETUP = r'''
 mkdir -p /workspace/fable/out/shots; cd /workspace/fable
 [ -e setup.started ] && { echo already started; exit; }
@@ -60,11 +78,13 @@ cd /workspace/fable
 ( while kill -0 $$ 2>/dev/null; do touch /workspace/busy; sleep 30; done ) &
 bash /workspace/fable/setup-claude.sh
 exec >> /workspace/fable/setup2.log 2>&1
-git clone -q --filter=blob:none --no-checkout --depth 1 __REPO__ game && cd game || exit 1
+# A second run after a failed install keeps the copy it has.
+[ -d game/.git ] || git clone -q --filter=blob:none --no-checkout --depth 1 __REPO__ game
+cd game || exit 1
 git sparse-checkout init --no-cone
 printf '/*\n!/docs-project/research/photos/\n' > .git/info/sparse-checkout
-git checkout -q && git tag fable-base && git checkout -q -b fable-zone
-npm ci --no-audit --no-fund > /workspace/fable/npm.log 2>&1; echo npm $?
+git rev-parse -q --verify fable-zone > /dev/null || { git checkout -q && git tag fable-base && git checkout -q -b fable-zone; }
+npm ci --no-audit --no-fund > /workspace/fable/npm.log 2>&1 || npm ci --no-audit --no-fund >> /workspace/fable/npm.log 2>&1; echo npm $?
 # Ready only with the tools in place: a machine without them would take work and lose it.
 command -v claude > /dev/null && [ -d node_modules ] && { touch /workspace/fable/ready; echo READY; } || echo SETUP FAILED
 EOF
@@ -124,7 +144,8 @@ COLLECT = ('cd /workspace/fable/game || exit 3; t=$(mktemp -d); mkdir $t/patches
            'cd /workspace/fable; touch .sending; find out -type f -size -5M \\( -name "*.txt" -o -name "*.json" -o -path "out/shots/*" \\) $([ -f .sent ] && echo "-newer .sent") > $t/small; '
            'tar czf - --ignore-failed-read -C $t patches uncommitted.diff claude-tail.log -C /workspace/fable -T $t/small -C /workspace/fable/game -T $t/new-files; mv /workspace/fable/.sending /workspace/fable/.sent; rm -rf $t')
 
-def collect():
+def collect(*ids):
+    """Back up every feeder machine, or only the ones named. Returns one line a machine; a failed one says FAILED."""
     def one(i):
         d = BACKUP / str(i['id']); d.mkdir(parents=True, exist_ok=True)
         f = d / ('%s.tar.gz' % time.strftime('%m%d-%H%M%S'))
@@ -144,7 +165,9 @@ def collect():
             except Exception: pass
             return '%s FAILED %s' % (i['id'], str(e)[:120])
     with concurrent.futures.ThreadPoolExecutor(10) as ex:
-        for line in ex.map(one, [m for m in machines() if str(m['id']) not in on_helper()]): print(line)
+        lines = list(ex.map(one, [m for m in machines() if str(m['id']) not in on_helper() and (not ids or str(m['id']) in ids)]))
+    print('\n'.join(lines))
+    return lines
 
 def run_all(text, timeout=300):
     def one(i):
@@ -194,4 +217,4 @@ def helper(iid, switch='on'):
     say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
-{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()
+{'status': status, 'setup': setup, 'collect': lambda: collect(*sys.argv[2:]), 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()

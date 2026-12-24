@@ -1,7 +1,9 @@
+import { stoneFinish } from '../../../../components/props/worn-stone'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
-import { floorY, inner, lot, stack, stair, top } from './plan'
+import { aged } from '../../../../materials/oxidation'
+import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
 
 // Small fittings and wear for the brush workshop floor and the roof. All are
 // invented. Appended after the building so the mesh order the light bakes rely on is unchanged up to here.
@@ -30,32 +32,35 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
       for (const [x, at, z] of [[stair.entry, y + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid + .09], [stair.entry, y + h + .9, stair.mid + .09]])
         rod(g, [x, at - .028, z], [x, at + .028, z], .034, iron, 10)
     })
+    // Old varnished timber and rusting steel, not flat paint.
+    const timber = aged('#6b5142'), pipe = aged('#77756c'), case_ = aged('#4a362a')
     about(g, 'home-walls', () => {
-      box(g, [inner.west + .006, y + .055, (stair.south + inner.south) / 2], [.012, .11, inner.south - stair.south - .004], wood)
-      rod(g, [inner.west + .012, y + 2.25, stair.south + .1], [inner.west + .012, y + 2.25, inner.south - .1], .011, '#77756c', 8)
+      box(g, [inner.west + .006, y + .055, (stair.south + inner.south) / 2], [.012, .11, inner.south - stair.south - .004], timber)
+      rod(g, [inner.west + .012, y + 2.25, stair.south + .1], [inner.west + .012, y + 2.25, inner.south - .1], .011, pipe, 8)
       for (let z = stair.south + .4; z < inner.south - .2; z += .9) box(g, [inner.west + .012, y + 2.25, z], [.026, .032, .018], iron)
-      rod(g, [inner.west + .012, y + 1.35, stair.south + 1.2], [inner.west + .012, y + 2.25, stair.south + 1.2], .009, '#77756c', 8)
-      box(g, [inner.west + .022, y + 1.31, stair.south + 1.2], [.044, .11, .085], '#3b2c22')
+      rod(g, [inner.west + .012, y + 1.35, stair.south + 1.2], [inner.west + .012, y + 2.25, stair.south + 1.2], .009, pipe, 8)
+      box(g, [inner.west + .022, y + 1.31, stair.south + 1.2], [.044, .11, .085], case_)
       box(g, [inner.west + .048, y + 1.31, stair.south + 1.2], [.012, .04, .016], '#c9c2ae')
     })
     about(g, 'home-window-flat', () => {
       for (const { side, from, to, sill } of sills) {
         if (sill <= 0) continue
         const mid = (from + to) / 2, long = to - from + .096, at = y + sill + .016
-        if (side === 'east') box(g, [inner.east - .045, at, mid], [.11, .032, long], wood)
-        else box(g, [mid, at, side === 'north' ? inner.north + .045 : inner.south - .045], [long, .032, .11], wood)
+        if (side === 'east') box(g, [inner.east - .045, at, mid], [.11, .032, long], timber)
+        else box(g, [mid, at, side === 'north' ? inner.north + .045 : inner.south - .045], [long, .032, .11], timber)
       }
     })
   }
   // The roof.
   const g = storey(top), y = floorY(top), rng = random(311)
+  const stone = [stoneFinish('#96918a', .8), stoneFinish('#7d7a70', .85)]
   about(g, 'home-roof-parapet', () => {
     // Coping stones with open joints, a few knocked out of line.
     const run = (a: number, b: number, at: number, alongX: boolean, wide: number) => {
       const count = Math.ceil((b - a) / .62), step = (b - a) / count
       for (let i = 0; i < count; i++) {
         const c = a + (i + .5) * step, skew = (rng() - .5) * .012
-        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, wide] : [wide, .052, step - .012], i % 4 === 1 ? '#8a867a' : '#9b978b')
+        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, wide] : [wide, .052, step - .012], stone[i % 4 === 1 ? 1 : 0])
       }
     }
     run(lot.west, inner.east, (lot.north + inner.north) / 2, true, .2)
@@ -64,20 +69,7 @@ export function upperFittings(parent: T.Group, sills: Sill[]) {
     run(lot.north, lot.south, (inner.east + lot.east) / 2, false, .2)
   })
   about(g, 'home-roof-floor', () => {
-    // Patches of tar over cracks, grit, and the outlet by the drain stack.
-    for (let i = 0; i < 7; i++) {
-      const x = inner.west + .4 + rng() * (inner.east - inner.west - .8), z = -1.6 + rng() * 4
-      // Ragged strips, each a few overlapping dabs along the crack.
-      const turn = rng() * Math.PI
-      for (let k = -2; k <= 2; k++) {
-        const px = x + Math.cos(turn) * k * .07, pz = z + Math.sin(turn) * k * .07 + (rng() - .5) * .04
-        rod(g, [px, y, pz], [px, y + .002 + (i * 5 + k + 2) * .0001, pz], .03 + rng() * .035, '#4a4c4c', 7)
-      }
-    }
-    for (let i = 0; i < 110; i++) {
-      const x = inner.west + rng() * (inner.east - inner.west), z = stair.south + .15 + rng() * (inner.south - stair.south - .2)
-      box(g, [x, y + .006, z], [.01 + rng() * .025, .012, .01 + rng() * .025], i % 3 ? '#77736a' : '#8d5f45')
-    }
+    // The outlet by the drain stack.
     rod(g, [stack.x, y, inner.south - .16], [stack.x, y + .008, inner.south - .16], .09, iron, 16)
     for (let i = -2; i <= 2; i++) box(g, [stack.x + i * .03, y + .011, inner.south - .16], [.012, .006, .14], rust)
   })

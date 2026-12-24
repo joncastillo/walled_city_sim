@@ -8,6 +8,7 @@ import { laneBin } from './lane-bins'
 //bins>
 //<end-shutter
 import { rollShutter } from '../../../shops/shared/roll-shutter'
+import { selfLight } from '../../../../../components/architecture/self-light'
 //end-shutter>
 import { exitElevation } from './exit-front'
 import * as T from 'three'
@@ -143,9 +144,11 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   //<end-shutter
   // The steel shutter rolled up over the end opening, with its guides down both jambs.
   const gate = rollShutter(studyBays.east.south - studyBays.east.north, 3.03)
-  gate.position.set(east - .1, 0, (studyBays.east.north + studyBays.east.south) / 2)
+  gate.position.set(east - .27, 0, (studyBays.east.north + studyBays.east.south) / 2)
   gate.rotation.y = Math.PI / 2
   gate.userData.excludeFromBake = true
+  // It hangs in the shade under the balconies and is left out of the baked light: without this it reads black.
+  selfLight(gate, .08)
   g.add(gate)
   //end-shutter>
   said('shop-end-shutter')
