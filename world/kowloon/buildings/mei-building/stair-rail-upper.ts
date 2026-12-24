@@ -82,8 +82,8 @@ function flight(kit: Kit, x0: number, way: 1 | -1, base: number, rise: number, z
 export function upperRail(g: T.Group, n: number, entry: number) {
   const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2, { turn, mid } = stair
   const kit: Kit = { iron: [], polish: [], cane: [], tie: [] }
-  // The first flight stands its posts on the broken render kerb, the second straight on its treads.
-  flight(kit, entry, -1, low, rise, mid - .09, .07, 200 + n)
+  // The first flight stands its posts on the broken rendered kerb, the second straight on its treads.
+  flight(kit, entry, -1, low, rise, mid - .09, .084, 200 + n)
   flight(kit, turn, 1, half, rise, mid + .09, n >= 9 ? .018 : .002, 300 + n)
   // The newel where the flights turn, its cap rubbed bright, and the level lengths that join the two rails to it.
   kit.iron.push(bar(new T.Vector3(turn, half, mid), new T.Vector3(turn, half + .95, mid), .03, 10))

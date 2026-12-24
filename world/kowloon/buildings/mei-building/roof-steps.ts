@@ -4,7 +4,8 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { paintedMap } from '../../../../materials/painted'
 import { reclaimed } from '../../../../materials/reclaimed'
-import { stair } from './plan'
+import { inner, stair } from './plan'
+import { riser } from './stair-risers'
 
 let worn: T.MeshStandardMaterial | undefined, joint: T.Material | undefined, head: T.Material | undefined
 let tin: T.Material | undefined
@@ -85,5 +86,9 @@ export function plankSteps(g: T.Group, y: number, rise: number, lastHalf = false
     box(g, [x, h + .009, z], [t - .007, .018, wide], reclaimed(i))
     for (const side of [-1, 1]) rod(g, [x, h + .018, z + side * .32], [x, h + .021, z + side * .32], .009, '#4d382d', 6)
     step(g, i, x, z, h, wide, i < 8 ? 1 : -1)
+    // The concrete face below, across the whole width of the flight.
+    const [north, south] = i < 8 ? [inner.north + .004, stair.mid - .05] : [stair.mid + .05, stair.south - .004]
+    const face = i < 8 ? stair.entry - i * t : stair.turn + (i - 8) * t
+    riser(g, i, face, h, rise, (north + south) / 2, south - north, i < 8 ? 1 : -1)
   }
 }

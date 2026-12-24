@@ -43,6 +43,7 @@ import { clinicBills } from './bills'
 import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
 import { upperRail } from './stair-rail-upper'
+import { kerb } from './stair-risers'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
@@ -409,6 +410,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
       if (n <= 3 || n === 7) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
+      // Above 3/F a broken rendered kerb covers them.
+      if (n > 3 && n !== 7) kerb(g, entry, -1, low, rise, stair.mid - .105, 400 + n)
     })
     // 4/F and up have their own balustrade. On 7/F the modelled rail replaces the plain rods, which stay unseen so
     // the light bake's mesh count holds.
