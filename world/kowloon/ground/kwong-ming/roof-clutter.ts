@@ -5,7 +5,7 @@ import { scan } from '../../../../materials/scans'
 import { basket, lampSmears, puddle, scrap, wad } from '../../../../components/props/ground'
 import { bag } from '../../../../components/props/rubbish'
 import { tag } from '../../../../engine/tag'
-import { tier } from '../../../../engine/quality'
+import { roofSkin } from '../../../../components/props/roof/skin'
 import { gate } from '../tung-tau-tsuen/approach/plan'
 import { roofScenery } from './roof-place'
 import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
@@ -13,13 +13,6 @@ import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/
 // Loose things studied from two rooftop photographs (a sunlounger and a water tank top with drying beans; a
 // patched roof) on the tallest road front, and the rubbish heaped at the road kerb in the Girard Road view.
 // The road front roofs are seen, not walked. Copies no pixels.
-
-const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
-const noise = (x: number, z: number) => {
-  const i = Math.floor(x), k = Math.floor(z), u = x - i, v = z - k, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
-  return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), a), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), a), b)
-}
-const fbm = (x: number, z: number) => noise(x, z) * .5 + noise(x * 2.1 + 7, z * 2.1 + 3) * .27 + noise(x * 4.7 + 1, z * 4.7 + 9) * .15 + noise(x * 13, z * 13) * .08
 
 // A scanned surface at its true size: uv is in metres divided by the width the scan covers.
 function scanned(name: 'concrete_floor_worn_001' | 'rusty_metal_02', color: string, roughness = 1) {
@@ -32,42 +25,6 @@ function metres(geo: T.BufferGeometry, span: number) {
     uv.setXY(i, (ay >= ax && ay > .5 ? p.getX(i) : ax > .5 ? p.getZ(i) : p.getX(i)) / span, (ay > .5 && ay >= ax ? p.getZ(i) : p.getY(i)) / span)
   }
   return geo
-}
-
-// The roof skin: pale screed brushed unevenly over black tar and water stain, with ragged, streaked edges.
-function skin(wide: number, long: number) {
-  const all = new T.Group()
-  const pale = new T.PlaneGeometry(wide, long).rotateX(-Math.PI / 2)
-  metres(pale, 3)
-  all.add(new T.Mesh(pale, scanned('concrete_floor_worn_001', '#cfccc4', .92)))
-  const size = tier === 'low' ? 256 : 512
-  const layer = (seed: number, cover: (x: number, z: number) => number) => canvasMap(size, size, c => {
-    const img = c.createImageData(size, size)
-    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-      const x = i / size * wide + seed, z = j / size * long + seed
-      // Warped and stretched, so the patches sweep like broom strokes.
-      const u = x * .82 + z * .57 + fbm(x * .5, z * .5) * 1.8, v = z * .82 - x * .57 + Math.sin(x * 1.5 + seed) * .5 + fbm(x * .7 + 9, z * .7 + 4) * 1.3
-      // Fine streaks drawn along the sweep, and speckle, break every edge.
-      const v8 = 255 * T.MathUtils.clamp(cover(u, v) + (noise(u * 3, v * 26) - .5) * .4 + (noise(x * 55, z * 55) - .5) * .55, 0, 1)
-      img.data.set([v8, v8, v8, 255], (j * size + i) * 4)
-    }
-    c.putImageData(img, 0, 0)
-  })
-  const veil = (alpha: T.CanvasTexture, color: string, y: number, roughness: number, opacity = 1) => {
-    alpha.colorSpace = T.NoColorSpace
-    alpha.channel = 1
-    const geo = pale.clone()
-    const uv = geo.attributes.position
-    geo.setAttribute('uv1', new T.Float32BufferAttribute(Array.from({ length: uv.count }, (_, i) => [uv.getX(i) / wide + .5, .5 - uv.getZ(i) / long]).flat(), 2))
-    const m = new T.Mesh(geo, new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color, roughness, alphaMap: alpha, transparent: true, depthWrite: false, opacity, polygonOffset: true, polygonOffsetFactor: -1 }))
-    m.position.y = y
-    all.add(m)
-  }
-  const s = T.MathUtils.smoothstep
-  veil(layer(3, (u, v) => s(fbm(u * .42, v * 1.5), .515, .54)), '#6e6c74', .001, .78, .95)
-  veil(layer(17, (u, v) => s(fbm(u * .55, v * 2), .55, .59)), '#48464e', .002, .66, .85)
-  veil(layer(29, (u, v) => s(fbm(u * 3, v * 5), .63, .68)), '#38363c', .003, .6, .6)
-  return all
 }
 
 // A folding aluminium sunlounger: striped canvas slung between two side tubes, head raised, a red bib hung
@@ -251,7 +208,7 @@ export const studyRoof = { x: gate.x + gateHalfWidth + 1.5 * bayWidth, y: roofTo
 
 export function roofClutter(put: (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void) {
   const { x, y, z, front, back } = studyRoof, id = 'road-roof-shed'
-  const deck = skin(bayWidth - .06, back - front)
+  const deck = roofSkin(bayWidth - .06, back - front)
   deck.userData.live = true
   put(deck, id, x, y, z + (front + back) / 2)
   put(lounger(), id, x + .1, y, z + 2.65, Math.PI + .3)
