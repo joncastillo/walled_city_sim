@@ -1,6 +1,9 @@
 import { shadeLift } from '../../../../components/architecture/self-light'
 import { newYearPrint } from '../../../../components/signs/new-year-print'
 import { westRecess } from './plan'
+import { westDoorway } from './west-doorway'
+import { westCorner } from './west-corner'
+import { westLitter } from './west-litter'
 import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
@@ -78,21 +81,28 @@ function cabinetFinish(width:number,height:number,seed:number) {
   })
 }
 
-export function servicePassage(g:T.Group) {
+export function servicePassage(g:T.Group, scene: T.Scene) {
   const r=random(748)
   const wall=wallFinish('exterior',68,'#aca28f',.89)
   const dark=wallFinish('exterior',29,'#777467',1.04)
   const rust=aged('#73583d'), steel=aged('#58615c')
+  const black=new T.MeshStandardMaterial({color:'#1d1f1f',roughness:.55,metalness:.3})
   for(const [side,depth,a,b,door] of [[-1,.63,westRecess.start,westRecess.end,westRecess.door],[1,.54,-10.66,-7.1,-9.68]]) {
     const x=side*(1.5-depth/2)
     for(const [i,[l,h]] of [[a,door-.46],[door+.46,b]].entries()) {
       const piece=tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
-      recessWear(g,piece,side,h-l,i)
+      // The pillar north of the west door has its own painted faces (west-doorway.ts).
+      if (side > 0 || i) recessWear(g,piece,side,h-l,i)
       shadeLift(piece,.09)
     }
-    recessLintel(g,side*(1.5-depth),side,door)
+    recessLintel(g,side*(1.5-depth),side,door,side<0?black:undefined)
     tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
-    const gate=steelDoor(.806,2.06,side<0?'teal':'gate',side<0?'#ffffff':'#c9c2b0')
+    // The west door stands open (west-doorway.ts); only its sill is built here.
+    if (side < 0) {
+      shadeLift(tag(box(g,[side*1.055,.212,door],[.71,.419,.908],dark), 'lane-steel-door'),.12)
+      continue
+    }
+    const gate=steelDoor(.806,2.06,'gate','#c9c2b0')
     gate.position.set(side*1.16,.22,door)
     gate.rotation.y=-side*Math.PI/2
     g.add(tag(gate, 'lane-steel-door'))
@@ -105,6 +115,9 @@ export function servicePassage(g:T.Group) {
     for (const part of g.children.slice(frame)) tag(part, 'lane-steel-door')
     for (const part of [gate, ...g.children.slice(frame)]) shadeLift(part,.12)
   }
+  westDoorway(g, scene)
+  westCorner(g)
+  westLitter(g)
   // A New Year print pasted beside the door, as on the photographed alley doors.
   const print=newYearPrint()
   // Keeps the pipes and flex below where they were when the print drew its wear from this stream.

@@ -105,3 +105,7 @@ See [shelf references](shelf-sources.md) for goods and the fictional counter clu
 ## Additional machines
 
 The [mixer](https://www.flickr.com/photos/mapplegate/2149135514/) and [hand cutter](https://www.ebay.com/itm/396902204239) are form studies from equipment photos consulted 2026-12-17. Neither model is identified in the workshop record. Extra sacks and stacked trays are inferred. See ?start=workshop.
+
+## West recess doorway
+
+[west-doorway.ts](west-doorway.ts), [west-corner.ts](west-corner.ts) and [west-litter.ts](west-litter.ts) follow the left side of [Greg Girard's Kwong Ming Street alley](https://post.moma.org/hong-kong-is/): the open lit door, the painted pillar, the marked upright, hoses, ledges and the raised drum. The photo has them on a left-hand wall. Here they are on the west wall, so view them looking south: the order near to far is the same, mirrored. The door leaf swings in, not out, to keep the lane clear. The tube hangs from the pipe brackets, because the pipes hide the wall above the head. The room behind the door is a plain lit shell; its contents are still to build.

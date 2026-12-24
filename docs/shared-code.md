@@ -61,6 +61,8 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Learn where a visit stopped when the phone ended the page, and let the player send it | [debug-trail.ts](../engine/debug-trail.ts) notes each step in storage that outlives the page: call `beginVisit` first and `loadStep` before each heavy step. [debug-send.ts](../engine/debug-send.ts) shows the last visit and posts the report to `/api/debug-report`. |
 | Break, repair, crack or tile a box wall | [wall-decay](../components/architecture/wall-decay/README.md) |
 | Keep a window or front readable in deep shade | [self-light](../components/architecture/self-light/index.ts). `selfLight` gives solid parts a little emissive light. |
+| Shape parts in a corner no lamp reaches | `paintedShade` in [self-light](../components/architecture/self-light/index.ts) paints one soft direction of shade into them. |
+| A flat painted door leaf with latch and foot bolts, or a bare tube clipped to a wall | [painted-leaf](../components/architecture/painted-leaf/index.ts) and [wall-tube](../components/household/wall-tube/index.ts) |
 
 ## Street and shop fittings
 
@@ -95,6 +97,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Nested enamel basins of folded dumplings under gauze; `dumplingShape` | [basin-stack](../components/props/basin-stack/index.ts) |
 | A used carton, taped or open | [carton](../components/props/carton/README.md) |
 | A red steel jerry can and the oil under it | [jerry-can](../components/props/jerry-can/README.md) |
+| A water drum, gas cylinder, drum oven or rusty red oil drum | [drum](../components/props/drum/index.ts) |
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | A slotted plastic crate or basket, any size and colour | [lattice-crate](../components/props/lattice-crate/index.ts) |
 | A small old iron water pump with flange and brass valve | [iron-pump](../components/plumbing/iron-pump/index.ts) |

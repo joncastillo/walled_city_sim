@@ -81,3 +81,17 @@ export function drumOven(radius: number, height: number, tone = '#4c4a44') {
   add(new T.BoxGeometry(.05, .016, .03).translate(.09, .2, R + .03), iron)
   return g
 }
+
+// A rusty red steel drum with raised rims and two rolling hoops, shut with a lid and two bungs.
+export function oilDrum(radius: number, height: number, tone = '#5e2019') {
+  const g = new T.Group(), R = radius, H = height, steel = worn(tone, .52, .45), rust = worn('#54301c', .85, .2)
+  const hoop = (y: number): [number, number][] => [[R, y - .022], [R * 1.055, y - .008], [R * 1.055, y + .008], [R, y + .022]]
+  turned(g, [[0, .012], [R * .96, .012], [R * 1.035, 0], [R * 1.04, .022], [R, .034], ...hoop(H * .34), ...hoop(H * .67), [R, H - .034], [R * 1.04, H - .022], [R * 1.035, H]], steel)
+  turned(g, [[R * 1.035, H], [R * .97, H], [R * .955, H - .016], [0, H - .016]], rust)
+  for (const [x, size] of [[R * .55, .03], [-R * .5, .018]]) {
+    const bung = new T.Mesh(new T.CylinderGeometry(size, size, .012, 6), rust)
+    bung.position.set(x, H - .009, 0)
+    g.add(bung)
+  }
+  return g
+}

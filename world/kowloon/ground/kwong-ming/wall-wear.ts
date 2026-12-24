@@ -23,8 +23,8 @@ export function recessWear(g: T.Group, piece: T.Mesh, side: number, length: numb
   crack(piece, inward, [(index ? .2 : -.18) * side, 1.55], [(index ? .02 : .04) * side, .92], seed + 3)
 }
 
-export function recessLintel(g: T.Group, face: number, side: number, door: number) {
-  const cast = wallFinish('cement', 95, '#847e72', 1.3)
+export function recessLintel(g: T.Group, face: number, side: number, door: number, finish?: T.Material) {
+  const cast = finish ?? wallFinish('cement', 95, '#847e72', 1.3)
   const head = tag(box(g, [face - side * .014, 2.375, door], [.028, .15, 1.08], cast), 'lane-recess-wall')
   shadeLift(head, .11)
   for (const z of [-.49, .49])

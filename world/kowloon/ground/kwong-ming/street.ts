@@ -301,7 +301,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   wallAdverts(shell)
   barriers(shell)
 
-  servicePassage(shell)
+  servicePassage(shell, scene)
   directions(shell,salon.enabled)
   // The second plate's wording is inferred: the workshop sells wholesale and retail.
   const [header, trade] = ([['\u751f\u8a18\u88fd\u9eb5\u5ee0', -2.47], ['\u6279\u767c\u96f6\u552e', -3.53]] as const).map(([text, z], i) => {
