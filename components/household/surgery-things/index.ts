@@ -4,6 +4,7 @@ import type * as T from 'three'
 import { chart } from './chart'
 import { coat } from './coat'
 import { coil } from './coil'
+import { drip, spareDrip } from './drip'
 import { fan } from './fan'
 import { shelf } from './shelf'
 
@@ -13,4 +14,6 @@ export const surgeryProps: Record<string, () => T.Object3D> = {
   surgfan: fan,
   surgcoat: coat,
   surgcoil: coil,
+  surgdrip: drip,
+  surgdripspare: spareDrip,
 }
