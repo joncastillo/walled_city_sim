@@ -5,6 +5,8 @@
 import { looseTapes } from './desk-wear'
 //radio-cassette>
 import { pieceExtras } from './desk-wear'
+import { radio as cassetteSet } from '../../../../../components/household/radio'
+import { workTable } from './work-table'
 //piecework-table>
 import { grime, deskExtras } from './desk-wear'
 //phone-desk>
@@ -329,8 +331,8 @@ function shrivelled(size: number, seed: number) {
 // goods-9: the long work table with a HONEY carton, a white tray of red pieces, loose wrappers and bagged stock.
 function pieceTable() {
   const g = new T.Group(), r = random(209), h = .66
-  const top = worn('#a5642a', 61, .35), card = worn('#d8d0ba', 62, .85), white = worn('#dcdcd2', 63, .3)
-  tableAt(g, .96, .52, h, top)
+  const card = worn('#d8d0ba', 62, .85), white = worn('#dcdcd2', 63, .3)
+  g.add(workTable(.96, .52, h))
   const honey = new T.Group()
   honey.position.set(.2, h, -.08)
   honey.rotation.y = -1.02
@@ -372,42 +374,27 @@ function pieceTable() {
   return g
 }
 
-// goods-12: a dropped radio lying back among wrappers, a red tub rim and a round wooden lid, after P32.
+// goods-12: a dropped radio lying back among wrappers, a red tub and a round wooden lid, after P32.
 function radio() {
   const g = new T.Group(), r = random(212)
-  const shell = worn('#211b1a', 81, .2, .2, '#000000', '#7a6a58'), chrome = worn('#a9a69c', 82, .26, .85), dark = flat('#0b0908', .5)
-  const set = new T.Group()
-  set.position.set(0, .048, 0)
-  set.rotation.set(-.38, .55, -.07)
+  // The shared cassette recorder, in scuffed black, thrown down on its back edge with the aerial still out.
+  const set = cassetteSet('cassette', '#2b2624')
+  set.position.set(0, .045, 0)
+  set.rotation.set(-.42, .5, -.08)
   g.add(set)
-  rbox(set, .34, .21, .15, shell, 0, .105, -.03, .024)
-  // The speaker takes most of the face: a bright moulded surround, deep slats, two ribs and one round boss.
-  rbox(set, .296, .136, .008, chrome, -.004, .082, .046, .014)
-  rbox(set, .276, .118, .008, dark, -.004, .082, .048, .008)
-  for (let i = 0; i < 11; i++) rbox(set, .268, .0046, .006, chrome, -.004, .03 + i * .0104, .054, .0016).rotation.x = .35
-  for (const x of [-.072, .068]) rbox(set, .007, .116, .008, shell, x, .082, .056, .002)
-  mesh(set, new T.CylinderGeometry(.027, .03, .014, 32), chrome, -.004, .082, .058).rotation.x = Math.PI / 2
-  mesh(set, new T.CylinderGeometry(.018, .019, .018, 32), shell, -.004, .082, .062).rotation.x = Math.PI / 2
-  mesh(set, new T.SphereGeometry(.007, 16, 10), chrome, -.004, .082, .071)
-  mesh(set, new T.CylinderGeometry(.0085, .0095, .016, 18), shell, -.004, .016, .048).rotation.x = Math.PI / 2
-  // The carrying slot moulded under the top, with a bright strip along its lip, and a lifted bar above it.
-  rbox(set, .24, .034, .008, dark, -.004, .176, .044, .012)
-  rbox(set, .26, .006, .012, chrome, -.004, .155, .048, .002)
-  tube(set, [[-.12, .192, .02], [-.104, .214, .034], [0, .22, .038], [.104, .214, .034], [.12, .192, .02]], .0105, shell)
-  // Side cheek: a ribbed panel, the tuning wheel standing proud of it and a jack.
-  rbox(set, .006, .16, .11, dark, .171, .1, -.028, .002)
-  mesh(set, new T.CylinderGeometry(.03, .03, .012, 28), chrome, .176, .13, -.02).rotation.z = Math.PI / 2
-  for (let i = 0; i < 6; i++) rbox(set, .004, .003, .09, shell, .175, .04 + i * .01, -.028, .001)
-  mesh(set, new T.TorusGeometry(.006, .0022, 6, 16), chrome, .175, .1, .016).rotation.y = Math.PI / 2
-  const rim = mesh(g, new T.TorusGeometry(.1, .022, 12, 44), worn('#8e1c14', 84, .35), -.25, .075, -.05)
-  rim.rotation.set(-1.15, .3, 0)
+  // A strip of yellowed tape holds the cassette door shut, and a paper name label has half peeled.
+  const tape = rbox(set, .034, .085, .001, new T.MeshStandardMaterial({ color: '#c9b57c', roughness: .25, transparent: true, opacity: .75 }), .035, .078, .058, .0004)
+  tape.rotation.z = -.5
+  const basin = mesh(g, lathe([[0, .004], [.09, .006], [.115, .065], [.132, .072], [.134, .064], [.12, .058], [.096, 0], [0, 0]], 40), worn('#8e1c14', 84, .35), -.27, .045, -.07)
+  ;(basin.material as M).side = T.DoubleSide
+  basin.rotation.set(.45, 0, .28)
   mesh(g, new T.CylinderGeometry(.155, .15, .035, 40), worn('#96652a', 85, .55), .08, .17, -.17).rotation.set(1.0, 0, -.25)
   for (const k of [.04, .07, .1, .13]) mesh(g, new T.TorusGeometry(k, .0025, 5, 40), worn('#6e4718', 86, .6), .08, .185, -.15).rotation.set(1.0 - Math.PI / 2, 0, -.25)
   // Spilt wrappers heaped round and under it: crumpled printed papers and twists of bright foil.
   const print = map(256, 256, (c, q) => {
     c.fillStyle = '#d8d2cc'; c.fillRect(0, 0, 256, 256)
     for (let i = 0; i < 26; i++) {
-      c.fillStyle = ['#8a5a9a', '#b83024', '#2c4a80', '#c89a30', '#f2ece2', '#5a4a5a', '#3a6a4a'][i % 7]
+      c.fillStyle = ['#a48aa8', '#a8584c', '#e4ded2', '#bfa468', '#f2ece2', '#8a7c84', '#d2ccbc'][i % 7]
       c.save(); c.translate(q() * 256, q() * 256); c.rotate(q() * 3)
       c.fillRect(0, 0, 40 + q() * 90, 16 + q() * 44)
       c.restore()
