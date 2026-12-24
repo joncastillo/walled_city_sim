@@ -39,6 +39,7 @@ These are real brand marks, used for personal experimental work.
 | yakult.webp | Yakult bottles | P28 |
 | fruitnut.webp | Cadbury Fruit and Nut wrapper | P28 |
 | cola-chest.webp | Coca-Cola (Chinese) on the chest | P28 |
+| corner-goods.webp | 8 x 8 grid of package faces and a hanging header card for redsign-shelves.ts; a flat guide drawn in a canvas until it is painted, brands other than Sunkist are stand-ins | study-1 |
 | tag-1.webp | Rice price slat (system font layout) | P39 |
 | tag-2.webp | Rice price slat (system font layout) | P39 |
 | tag-3.webp | Rice price slat (system font layout) | P39 |
