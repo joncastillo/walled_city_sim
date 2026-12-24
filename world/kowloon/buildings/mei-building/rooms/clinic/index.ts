@@ -13,7 +13,7 @@ export const clinic: Fitting = {
     ['wallclock', 3.2, 0, 'n', 0, 0],
     ['couch', 2.4, 3.05, 's', 1.8, 0.75],
     ['examtable', 2.35, 1.2, 'n', 0.68, 0.44],
-    ['blankshelf', 3.35, 0.35, 'e', 0, 0],
+    ['surgshelf', 3.35, 0.35, 'e', 0, 0],
     ['ivstand', 3.15, 0.95, 'n', 0.3, 0.3],
     ['swivelchair', 2.25, 0.75, 'n', 0.34, 0.34],
     ['wallframes', 0, 1.3, 'w', 0, 0],

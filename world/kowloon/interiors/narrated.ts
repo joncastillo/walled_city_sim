@@ -83,6 +83,8 @@ const same: Record<string, string[]> = {
   'room-trolley': ['ortrolley'],
   'room-trayforceps': ['orforceps'],
   'room-ivstand': ['ordrip'],
+  // The 7/F clinic's own furnishings (components/household/surgery-things).
+  'room-blankshelf': ['surgshelf'],
   'room-screen': ['brscreen', 'orscreen'],
   'room-wallframes': ['orframes'],
 }
