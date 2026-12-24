@@ -36,6 +36,7 @@ import { dressWash } from './toilet-wear'
 import { dampWell, dressUpper } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
 import { clinicFloors } from './clinic-floors'
+import { clinicDoorways, paintClinicWalls } from './clinic-partitions'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairRail, stairServices } from './stair-detail'
@@ -568,7 +569,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
   for (const n of [2, 3, 4, 7]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
-  if (fitted.rooms) tileTheatre(g, [inside, outer])
+  const painted = fitted.rooms ? paintClinicWalls(g, [inside, outer]) : []
+  if (fitted.rooms) tileTheatre(g, [inside, outer, ...painted])
   if (fitted.rooms) clinicFloors(g, concrete)
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
@@ -597,6 +599,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   // Pasted on after the light, which was baked on the walls under them.
   if (fitted.rooms) clinicBills(g)
   if (fitted.rooms) stairBills(g)
+  if (fitted.rooms) clinicDoorways(g)
   if (fitted.rooms) {
     const rooms = floorPlan(6)
     upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
