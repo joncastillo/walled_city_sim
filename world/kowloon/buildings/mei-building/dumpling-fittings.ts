@@ -1,0 +1,156 @@
+// What the 6/F dumpling works has fixed to its slab and left on its floor, in world metres: the wiring to the tubes
+// and fans, the floor drain, the mop, broom and hose, and what drops while cabbage and leeks are chopped. Inferred.
+import * as T from 'three'
+import { broom } from '../../../../components/household/broom'
+import { flat, Parts, type XYZ } from '../../../../components/props/parts'
+import { random } from '../../../../engine/objects'
+import { floorY } from './plan'
+
+const floor = floorY(6), slab = floorY(7) - .204
+
+// Steel conduit saddled to the slab, a junction box at each branch, dipping under the beams where it crosses them.
+function wiring(p: Parts) {
+  const steel = flat('#4b4a43', .55, .45), tin = flat('#77735f', .6, .35), flex = flat('#23201b', .7)
+  const up = slab - .012, under = slab - .116
+  const run = (...points: XYZ[]) => points.slice(1).forEach((to, i) => {
+    const from = points[i], along = new T.Vector3(...to).sub(new T.Vector3(...from)), length = along.length()
+    p.bar(steel, from, to, .011)
+    p.ball(steel, [.024, .024, .024], to, 8)
+    if (length > .5 && from[1] === to[1]) for (let d = .25; d < length; d += .55) {
+      const at = new T.Vector3(...from).addScaledVector(along, d / length)
+      p.box(tin, [.032, .022, .032], [at.x, at.y + .003, at.z], .002)
+    }
+  })
+  const junction = (x: number, z: number) => {
+    p.bar(tin, [x, slab - .034, z], [x, slab, z], .044, .044, 16)
+    p.bar(steel, [x, slab - .04, z], [x, slab - .034, z], .034, .034, 16)
+  }
+  // Along the slab from the board by the stair door, one branch over each beam's side.
+  const hop = (x: number, from: number, to: number, at: number) => {
+    const s = Math.sign(to - from), near = at - s * .09, far = at + s * .09
+    run([x, up, from], [x, up, near - s * .05], [x, under, near], [x, under, far], [x, up, far + s * .05], [x, up, to])
+  }
+  run([-2.95, slab - .24, -2.012], [-2.95, up, -2.012], [-2.95, up, -1.2])
+  junction(-2.95, -1.2)
+  run([-2.95, up, -1.2], [-5.75, up, -1.2])
+  junction(-3.75, -1.2); junction(-5.15, -1.2); junction(-5.75, -1.2)
+  run([-3.75, up, -1.2], [-3.75, up, -1.14])
+  run([-5.15, up, -1.2], [-5.15, up, -.96])
+  run([-5.75, up, -1.2], [-5.75, up, -.74])
+  hop(-5.75, -.74, .24, -.62)
+  hop(-2.95, -1.2, .9, -.62)
+  run([-2.95, up, .9], [-3.05, up, 1.14])
+  junction(-3.05, 1.14)
+  // Twisted flex off the last boxes, sagging to the fittings.
+  for (const [x, z] of [[-5.15, -.95], [-3.05, 1.16]]) p.cord(flex, [[x, slab - .03, z], [x + .07, slab - .075, z + .02], [x + .14, slab - .05, z]], .004)
+}
+
+// A cast iron grating over the drain, sunk in a cement surround, with a scrap caught on it.
+function drain(p: Parts) {
+  const iron = flat('#2b231c', .45, .6), rust = flat('#4a2c18', .75, .3), cement = flat('#4c483e', .8)
+  const x = -2.72, z = 1.32
+  p.box(cement, [.26, .006, .26], [x, floor + .006, z], .002)
+  p.box(flat('#070605', 1), [.19, .002, .19], [x, floor + .0095, z], 0)
+  for (const s of [-1, 1]) {
+    p.box(rust, [.2, .006, .016], [x, floor + .012, z + s * .092], .002)
+    p.box(rust, [.016, .006, .2], [x + s * .092, floor + .012, z], .002)
+  }
+  for (let i = -3; i <= 3; i++) p.box(iron, [.009, .006, .18], [x + i * .024, floor + .012, z], .002)
+}
+
+// A cotton string mop standing head up to dry, its pail beside it.
+function mop(p: Parts, x: number, z: number) {
+  const cane = flat('#8d6d42', .6), string = flat('#77705f', .95), band = flat('#54402e', .6, .4)
+  const top: XYZ = [-6.262, floor + 1.34, z + .02], foot: XYZ = [x - .1, floor + .02, z]
+  p.bar(cane, foot, top, .013)
+  const r = random(17)
+  for (let i = 0; i < 90; i++) {
+    const a = r() * 6.28, far = .03 + r() * .05
+    p.cord(string, [[top[0] - .006, top[1], top[2]], [top[0] - .02 - Math.abs(Math.cos(a)) * far * .6, top[1] - .02 - r() * .03, top[2] + Math.sin(a) * far],
+      [top[0] - .018 - Math.abs(Math.cos(a)) * far * .7, top[1] - .2 - r() * .14, top[2] + Math.sin(a) * far * 1.2]], .0035)
+  }
+  p.bar(band, [top[0] - .004, top[1] - .035, top[2]], [top[0], top[1] + .005, top[2]], .02)
+}
+
+// A galvanised pail of grey mop water.
+function pail(p: Parts, x: number, z: number) {
+  const zinc = flat('#7f847c', .42, .65), dark = flat('#4b4e48', .5, .6)
+  p.turned(zinc, [[0, .006], [.1, .006], [.108, .016], [.135, .25], [.142, .258], [.135, .264], [.128, .25], [.103, .02], [0, .02]], [x, floor, z])
+  p.add(flat('#4a463a', .06, .1), new T.CircleGeometry(.118, 28).rotateX(-Math.PI / 2), [x, floor + .15, z])
+  for (const y of [.05, .2]) p.add(dark, new T.TorusGeometry(.108 + y * .128, .004, 6, 32).rotateX(Math.PI / 2), [x, floor + y, z])
+  p.cord(dark, [[x - .14, floor + .24, z], [x - .1, floor + .31, z + .08], [x, floor + .33, z + .11], [x + .1, floor + .31, z + .08], [x + .14, floor + .24, z]], .004)
+}
+
+// A tin dustpan with a wooden grip, swept flour still in it.
+function dustpan(p: Parts, x: number, z: number) {
+  const tin = flat('#5d6a60', .45, .6), wood = flat('#6a4a2e', .6)
+  p.box(tin, [.24, .004, .22], [x, floor + .008, z], .001)
+  p.box(tin, [.004, .085, .22], [x + .118, floor + .048, z], .001)
+  for (const s of [-1, 1]) p.box(tin, [.2, .05, .004], [x + .018, floor + .03, z + s * .108], .001)
+  p.bar(wood, [x + .12, floor + .08, z], [x + .24, floor + .12, z], .012)
+  p.add(flat('#b9b29c', .98), new T.SphereGeometry(.07, 14, 8, 0, 6.29, 0, 1.57).scale(1, .2, 1.1), [x + .05, floor + .01, z])
+}
+
+// A rubber hose coiled over two pegs on the side of the washroom block, its end trailing on the floor.
+function hose(p: Parts) {
+  const rubber = flat('#2f4a35', .45), peg = flat('#3c332a', .6, .5), brass = flat('#8a7038', .4, .7)
+  const x = -3.742, z = 2.3, y = floor + 1.2
+  for (const s of [-1, 1]) p.bar(peg, [x - .006, y + .17, z + s * .07], [x + .09, y + .18, z + s * .07], .011)
+  for (let turn = 0; turn < 5; turn++) {
+    const points: XYZ[] = []
+    for (let i = 0; i <= 14; i++) {
+      const a = i / 14 * Math.PI * 2, r = .14 + turn * .019 + Math.sin(a * 2 + turn * 2) * .012
+      points.push([x + .02 + turn * .012 + Math.sin(a + turn) * .006, y + Math.cos(a) * r * 1.12 - turn * .012, z + Math.sin(a) * r * .8 + Math.sin(turn * 2.4) * .018])
+    }
+    p.cord(rubber, points, .011)
+  }
+  p.cord(rubber, [[x + .08, y - .14, z + .1], [x + .07, floor + .55, z + .17], [x + .09, floor + .09, z + .16], [x + .2, floor + .016, z + .02], [x + .14, floor + .016, z - .28], [x + .26, floor + .016, z - .46]], .011)
+  p.bar(brass, [x + .26, floor + .016, z - .46], [x + .31, floor + .016, z - .5], .016, .009)
+}
+
+// Outer cabbage leaves, leek ends and crumbs of dough under the benches.
+function scraps(p: Parts) {
+  const r = random(61)
+  const leaf = [flat('#7e8a52', .85), flat('#98a06a', .85), flat('#6c6a3a', .9)], white = flat('#b9bd9a', .7), dough = flat('#c2b48d', .9)
+  const spots: [number, number, number][] = [[-2.55, 2.55, .42], [-3.1, 1.5, .4], [-5.45, -1.05, .35], [-4.15, -1.08, .35], [-7.45, .9, .35]]
+  spots.forEach(([x, z, spread], n) => {
+    const at = (): [number, number] => { const a = r() * 6.28, d = spread * Math.sqrt(r()); return [x + Math.cos(a) * d, z + Math.sin(a) * d] }
+    for (let i = 0; i < 9; i++) {
+      const [u, v] = at(), size = .018 + r() * .035, shape = new T.CircleGeometry(size, 9), points = shape.attributes.position
+      for (let k = 0; k < points.count; k++) points.setZ(k, Math.sin(points.getX(k) * 190 + i) * size * .2 + Math.abs(points.getY(k)) * .25)
+      shape.rotateX(-Math.PI / 2).rotateY(r() * 6.28).computeVertexNormals()
+      p.add(leaf[(i + n) % 3], shape, [u, floor + .009 + size * .2, v])
+    }
+    for (let i = 0; i < 12; i++) {
+      const [u, v] = at(), a = r() * 3.14, long = .006 + r() * .025
+      p.bar(white, [u, floor + .009, v], [u + Math.cos(a) * long, floor + .009, v + Math.sin(a) * long], .0042, .003, 6)
+    }
+    for (let i = 0; i < 10; i++) {
+      const [u, v] = at(), s = .008 + r() * .018
+      p.ball(dough, [s, s * .35, s * (.6 + r() * .6)], [u, floor + .008, v], 8)
+    }
+  })
+}
+
+export function dumplingFittings(parent: T.Object3D) {
+  const p = new Parts()
+  wiring(p)
+  drain(p)
+  hose(p)
+  scraps(p)
+  // Against the west face of the washroom block, out of the way of its doors.
+  mop(p, -6.33, 2.2)
+  pail(p, -6.41, 2.62)
+  dustpan(p, -6.5, 1.95)
+  const g = p.group()
+  const sweep = broom(83)
+  sweep.position.set(-6.38, floor, 1.84)
+  sweep.rotation.y = 0
+  g.add(sweep)
+  g.traverse(o => {
+    o.userData.excludeFromBake = true
+    o.userData.ownWear = true
+    if (o instanceof T.Mesh) o.receiveShadow = true
+  })
+  parent.add(g)
+}
