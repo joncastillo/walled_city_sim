@@ -93,7 +93,7 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
   steam.position.set(4.34, 0, stallWall + .29)
   group.add(steam)
   said('shop-noodle-steamer')
-  const shelf = plankShelf(2.3, [{ y: 1.68, kind: 'boxes', stack: 3 }, { y: 2.02, kind: 'flat', stack: 4 }], .2, 9)
+  const shelf = plankShelf(2.3, [{ y: 1.68, kind: 'noodles', stack: 3 }, { y: 2.02, kind: 'noodles', stack: 2 }], .2, 9)
   shelf.position.set(2.2, 0, stallWall + .062)
   group.add(shelf)
   said('shop-noodle-shelf')
