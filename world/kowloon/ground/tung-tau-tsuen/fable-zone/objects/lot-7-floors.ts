@@ -192,6 +192,9 @@ export function washing(k: Kit, y: number, c: Cage, how: 'out' | 'along', seed: 
   }
 }
 
+// A colour taken down toward shade, for surfaces the sky does not reach.
+const shade = (tint: string, by: number) => '#' + new T.Color(tint).multiplyScalar(by).getHexString()
+
 // An open balcony behind the wall line: a parapet or rail at the front, a back wall with a door and a window.
 export function recess(k: Kit, y: number, s: Storey, seed: number) {
   const R = render(), M = matte(), I = iron(), G = glazing(), deep = 1.05, pier = .2, shift = rise(seed * .37 % 1), p = s.recess!
@@ -199,10 +202,12 @@ export function recess(k: Kit, y: number, s: Storey, seed: number) {
   k.block(R, W / 2, y + H - .19, .11, W - pier * 2, .38, .22, s.wall, TILE, shift)
   k.block(M, W / 2, y - .02, -.03, W - .004, .15, .1, '#8e897c', [.9, .9])
   k.block(M, W / 2, y + .035, deep / 2, W - pier * 2, .07, deep, '#77736a', [.7, .7])
-  k.block(R, W / 2, y + H - .03, deep / 2 + .11, W - pier * 2, .06, deep - .22, '#a9a598', TILE, shift)
+  k.block(R, W / 2, y + H - .03, deep / 2 + .11, W - pier * 2, .06, deep - .22, '#77736a', TILE, shift)
   // Back wall: a door at one end, a window beside it.
   const back = deep + .1, door = seed % 2 ? pier + .12 : W - pier - .92
-  k.block(R, W / 2, y + H / 2, back, W - pier * 2, H, .2, s.wall, TILE, [shift[0] + .4, shift[1]])
+  k.block(R, W / 2, y + H / 2, back, W - pier * 2, H, .2, [shade(s.wall, .78), shade(s.wall, .5)], TILE, [shift[0] + .4, shift[1]])
+  // The inner faces of the piers fall into the same shade.
+  for (const e of [-1, 1]) k.block(R, W / 2 + e * (W / 2 - pier - .004), y + H / 2, deep / 2 + .06, .006, H - .1, deep - .1, [shade(s.wall, .8), shade(s.wall, .55)], TILE, shift)
   k.block(M, door + .4, y + 1.06, back - .104, .8, 1.98, .012, '#4a4238', [.5, .5])
   k.card(G, door + .4, y + 1.5, back - .112, .6, .9, pane(seed + 1))
   for (const e of [0, .8]) k.bar(I, door + e, y + 1.06, back - .11, .05, 2.02, .03, s.frame)
@@ -224,9 +229,9 @@ export function recess(k: Kit, y: number, s: Storey, seed: number) {
 }
 
 // The solid of the building behind the front, and the roof edge: parapet, tin hut, tank and aerials.
-export function body(k: Kit, storeys: number, tint: string, seed: number, shopDeep: number) {
+export function body(k: Kit, storeys: number, tint: string, seed: number, shopDeep: number, front = .28) {
   const R = render(), M = matte(), I = iron(), top = GROUND + (storeys - 1) * H, r = random(seed * 71 + 2)
-  k.block(R, W / 2, (GROUND + top) / 2, 4.14, W, top - GROUND, 7.72, tint, TILE, rise())
+  k.block(R, W / 2, (GROUND + top) / 2, (8 + front) / 2, W, top - GROUND, 8 - front, tint, TILE, rise())
   k.block(R, W / 2, GROUND / 2, (8 + shopDeep) / 2, W, GROUND, 8 - shopDeep, tint, TILE, rise())
   // Roof: bitumen, a parapet with a coping, the edge stained where water stands.
   k.block(M, W / 2, top + .03, 4, W - .3, .06, 7.7, '#4b4942', [1.2, 1.2])
