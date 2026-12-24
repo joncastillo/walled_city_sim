@@ -341,6 +341,14 @@ function paint(c: CanvasRenderingContext2D, b: Board, w: number, h: number, seed
   if (b.kind === 'blank') { c.fillStyle = '#ddd5c4b8'; c.fillRect(0, 0, w, h) }
 }
 
+// Where the board drawn from the study-5 pixel (px, py) hangs, so that what the photograph shows round it can be set
+// by it: the middle of the board, its size and its depth.
+export function city4Place(px: number, py: number) {
+  const i = boards.findIndex(({ box: [l, t, r, b] }) => px >= l && px <= r && py >= t && py <= b)
+  const at = layout()[i]
+  return { x: at.x, y: at.y, w: at.w, h: at.h, z: -1.7 - at.layer * .075 - (i % 5) * .004 }
+}
+
 // True where the photographed boards hang, so the invented shop boards give way to them.
 export const city4Covers = (x: number) => x > west - .4 && x < east + .4
 
@@ -374,7 +382,7 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
 
   // Shop boards and awnings already up on this stretch, which the irons must miss.
   g.updateMatrixWorld(true)
-  const standing = g.children.filter(o => /^road-(sign|awning)/.test(String(o.userData.doc ?? ''))).map(o => new T.Box3().setFromObject(o))
+  const standing = g.children.filter(o => /^road-(sign|awning|photo)/.test(String(o.userData.doc ?? ''))).map(o => new T.Box3().setFromObject(o))
   // True if a point on a board's back has a free run to the wall: no earlier board, shop board or awning in the way.
   const clear = (i: number, x: number, y: number) => !standing.some(s => x > s.min.x - .03 && x < s.max.x + .03 && y > s.min.y - .03 && y < s.max.y + .03) && !placed.slice(0, i).some((o) => Math.abs(x - o.x) < o.w / 2 + .045 && Math.abs(y - o.y) < o.h / 2 + .055)
 

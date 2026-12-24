@@ -262,3 +262,10 @@ Metres.
 - The game keeps a straight road. Bending it would move every lot, vehicle
   and walking limit on it.
 - No photograph has been matched to check the widths.
+
+## Upper front from study-5 (2026-12-24)
+
+`shops/study5-upper.ts` sets 51 entries of the study-5 photo list on the front above its name boards (bays 7 to 9,
+third to sixth floors). Across and up they are read off the photo the way the boards are placed, then eased to clear
+each other and the floor bands, so positions are not measured. Sizes, depths and backs are inferred. The generic
+windows and cages give way on those floors only (`photoFloors`). The grey box picture is a flat guide.
