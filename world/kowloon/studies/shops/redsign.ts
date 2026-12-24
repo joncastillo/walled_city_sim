@@ -3,45 +3,13 @@ import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { wares, tinStack, cartons, jar, bottle, board, snackStrip } from './wares'
 import { art, artMaterial } from './art'
+import { paintedPanel, fuseBox } from './redsign-panel'
 import { sootedRender, landingWall, stairFlight, meter } from './redsign-wall'
 import { glossy } from '../../../../materials/shop-reflection'
 import { concreteFloor } from '../../../../materials/concrete'
 
 // Painted sign wall between a stair and a narrow lit store, after P28. The wall paint and the door post
 // are redrawn from the photograph itself.
-// Soot at the foot, rain runs and flaked paint over the sign.
-function wear(w: number, h: number) {
-  const map = canvasMap(384, 544, c => {
-    const W = c.canvas.width, H = c.canvas.height, r = random(281)
-    c.clearRect(0, 0, W, H)
-    for (let i = 0; i < 30; i++) {
-      const x = r() * W, run = c.createLinearGradient(0, 0, 0, H * .7)
-      run.addColorStop(0, '#3a2a1a66')
-      run.addColorStop(1, '#3a2a1a00')
-      c.fillStyle = run
-      c.fillRect(x, 0, 2 + r() * 7, H * (.2 + r() * .5))
-    }
-    for (let i = 0; i < 1600; i++) {
-      c.fillStyle = i % 4 ? '#cdb58a77' : '#3a2c1a44'
-      c.fillRect(r() * W, r() * H, 1 + r() * 4, 1 + r() * 3)
-    }
-    for (let i = 0; i < 12; i++) {
-      let x = r() < .5 ? r() * W * .12 : r() * W, y = r() * H
-      c.fillStyle = i % 3 ? '#8a7858aa' : '#4a3f3099'
-      for (let j = 0; j < 30; j++) {
-        c.fillRect(x, y, 3 + r() * 9, 3 + r() * 7)
-        x += (r() - .5) * 12
-        y += (r() - .5) * 12
-      }
-    }
-    const foot = c.createLinearGradient(0, H * .72, 0, H)
-    foot.addColorStop(0, '#22190f00')
-    foot.addColorStop(1, '#22190fcc')
-    c.fillStyle = foot
-    c.fillRect(0, H * .72, W, H * .28)
-  })
-  return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .9 }))
-}
 
 export function redSign(): Shop {
   const g = new T.Group(), r = random(77), dark = sootedRender(7)
@@ -75,26 +43,9 @@ export function redSign(): Shop {
   // The paint stands narrower and lower than the pier, under the pipes.
   const panel = tag(place(g, new T.Group(), .23 * .14, -.13, 0), 'lane-heung-chai-sign')
   panel.scale.set(.86, .88, 1)
-  place(panel, art('sign-wall', 1.22, 1.72), .23, 1.2, -.012)
-  // The painted ground runs on a little past the lettering on the left.
-  const margin = art('sign-wall', .09, 1.72), uv = margin.geometry.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setX(i, .93 + uv.getX(i) * .06)
-  place(panel, margin, -.425, 1.2, -.012)
+  place(panel, paintedPanel(), 0, 0, -.012)
   // The whole board leans a little, as the lettering does in the photograph.
   panel.rotation.z = .03
-  place(panel, wear(1.22, 1.72), .23, 1.2, -.01)
-  // The paint stops on a slant at the foot: the right side ends well above the left.
-  const skirt = new T.Shape([[-.63, -.02], [-.63, -.01], [.05, 0], [.38, .03], [.48, .08], [.63, .27], [.63, -.02]].map(([x, y]) => new T.Vector2(x, y)))
-  place(panel, new T.Mesh(new T.ShapeGeometry(skirt), plaster('#2e2a24', 14, 2)), .23, .34, -.006)
-  const shadow = canvasMap(256, 256, c => {
-    const fall = c.createLinearGradient(0, 0, 256, 60)
-    fall.addColorStop(.1, '#08060400')
-    fall.addColorStop(.6, '#08060488')
-    fall.addColorStop(1, '#080604e4')
-    c.fillStyle = fall
-    c.fillRect(0, 0, 256, 256)
-  })
-  place(panel, new T.Mesh(new T.PlaneGeometry(1.22, 1.72), new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false })), .23, 1.2, -.004)
   // Lamp light from the lane falls in a broken stripe up the stair treads.
   const patch = canvasMap(128, 128, c => {
     const s = random(417)
@@ -122,7 +73,7 @@ export function redSign(): Shop {
     }))
     place(g, new T.Mesh(new T.ShapeGeometry(shape), plaster('#4a4640', 90 + seed, 2)), x, y, .006)
   }
-  box(g, [.52, 1.5, .005], [.15, .4, .03], '#2b241a')
+  place(g, fuseBox(), .52, 1.5, .012)
   rod(g, [.175, .0, .05], [.175, 1.72, .05], .014, '#3a372e')
   wire(g, [[.175, 1.72, .05], [.13, 1.82, .06], [.0, 1.84, .06]], .014, '#3a372e')
   for (const y of [1.5, 1.56]) rod(g, [.175, y, .05], [.175, y + .03, .05], .02, '#8a6a3a', 8)
@@ -135,18 +86,6 @@ export function redSign(): Shop {
     wire(g, [[-.62, y + .28 + q() * .06, z], [.2, y + .08 - q() * .05, z + .04], [1.1, y - .05, z], [2.0, y - .12 - q() * .04, z + .03], [3.0, y - .28, z]], .022 + q() * .026, ['#14120f', '#2a241c', '#1c1c1a', '#35281a'][i % 4])
   }
   box(g, [2.18, 2.14, .06], [1.6, .46, .03], plaster('#171a1c', 61, 2))
-  // Blotched, orange-stained foot and left edge of the paint.
-  const blot = canvasMap(256, 384, c => {
-    const s = random(4300)
-    for (let i = 0; i < 520; i++) {
-      const x = s() < .5 ? s() ** 2 * 120 : s() * 256, y = s() * 384
-      c.fillStyle = i % 3 ? 'rgba(90,40,10,.09)' : 'rgba(30,18,10,.12)'
-      c.beginPath()
-      c.ellipse(x, y, 3 + s() * 14, 3 + s() * 22, 0, 0, Math.PI * 2)
-      c.fill()
-    }
-  })
-  tag(place(g, new T.Mesh(new T.PlaneGeometry(1.05, 1.5), new T.MeshStandardMaterial({ map: blot, transparent: true, depthWrite: false })), .23, .93, -.002), 'lane-heung-chai-sign')
   // Loose service pipes and meter leads bunched over the sign and down the pier's edges.
   for (let i = 0; i < 16; i++) {
     const q = random(i + 3300), x = -.62 + (i % 2) * 1.72 + q() * .12, top = 2.7, low = .2 + q() * 1.9
