@@ -41,6 +41,10 @@ const reach = 9
 type Loaded = { files: Record<string, string>, area: Area, info: Info, places: Uint32Array, map: T.Texture, wanted: boolean }
 const loaded: Loaded[] = []
 
+// How each place differs from its bake, for tools-project/bake-areas.mjs: meshes taking its light that the bake does
+// not know, baked meshes that are gone, or no bake at all.
+export const areaChanges: Record<string, { baked: boolean, missed: number, gone: number }> = {}
+
 // The name of the area being exported for a bake, in the dev server.
 const exporting = () => import.meta.env.DEV ? (window as any).__areaExport as string | undefined : undefined
 
@@ -318,6 +322,7 @@ export function applyAreaLight(areas: Area[], ...roots: T.Object3D[]) {
     ;(window as any).__areaData = { parts, lamps: area.open ? shining(roots, area) : [], sky: area.open?.sky ?? [.05, .065, .09] }
     return
   }
+  for (const area of areas) areaChanges[area.name] = { baked: false, missed: 0, gone: 0 }
   for (const { area, info, places: data, map } of loaded) {
     if (!names.has(area.name)) continue
     if (area.cut) cutOut(roots, area)
@@ -335,15 +340,19 @@ export function applyAreaLight(areas: Area[], ...roots: T.Object3D[]) {
       return material
     }
     let missed = 0
+    const met = new Set<Part>()
     for (const { mesh, receives } of survey(roots, area)) {
-      // Where two places meet, the first one's map stays.
-      if (!receives || mesh.userData.areaLit) continue
+      if (!receives) continue
       const part = parts.get(name(corners(mesh)))
+      if (part) met.add(part)
+      // Where two places meet, the first one's map stays.
+      if (mesh.userData.areaLit) continue
       if (!part) { missed++; continue }
       mesh.geometry = mapped(mesh.geometry, data, part)
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(finish) : finish(mesh.material)
       mesh.userData.areaLit = true
     }
+    areaChanges[area.name] = { baked: true, missed, gone: parts.size - met.size }
     if (missed) console.warn('The ' + area.name + ' light bake is out of date for ' + missed + ' meshes. Run npm run bake:area -- ' + area.name)
   }
 }
