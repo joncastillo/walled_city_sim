@@ -7,11 +7,12 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { random } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { cornerBulb } from './corner-bulb'
-import { add, bar, block, broomAt, carton, cord, finish, grounded, onWall, sandals, thermos } from './flat-kit'
+import { add, bar, block, broomAt, cord, finish, grounded, onWall, sandals } from './flat-kit'
 import { slabCeiling } from './flat-shell'
 import { floorPlan } from './layout'
 import { floorY } from './plan'
 import { landingLamp } from './tenth-lamps'
+import { landingWalls } from './tenth-landing-walls'
 
 export const passage = { wide: 3.35, deep: 1.12, high: 2.52 }
 
@@ -132,7 +133,7 @@ function services(g: T.Object3D) {
 
 // A plastic drum of stored water with its lid ajar and an enamel ladle on it: the supply stopped often.
 function drum(g: T.Object3D, x: number, z: number) {
-  const blue = finish('#2d5a86', .42, 0, 'china'), lid = finish('#27496c', .5, 0, 'china'), enamel = finish('#d8d5c4', .25, .1, 'china')
+  const blue = finish('#2d5a86', .42), lid = finish('#27496c', .5), enamel = finish('#d8d5c4', .25, .1)
   const profile = [[0, 0], [.135, 0], [.15, .025], [.152, .16], [.158, .172], [.152, .186], [.152, .38], [.158, .392], [.15, .406], [.14, .52], [.152, .535], [.135, .54]]
   add(g, new T.LatheGeometry(profile.map(([u, v]) => new T.Vector2(u, v)), 36), blue, [x, .004, z])
   add(g, new T.CylinderGeometry(.152, .156, .032, 36), lid, [x + .012, .552, z]).rotation.z = .035
@@ -151,7 +152,7 @@ function shoeRack(g: T.Object3D, x: number) {
   for (const y of [.075, .25]) for (const z of [.05, .11, .17]) block(g, [x, y, z], [.56, .014, .045], wood)
   // Heels out, toes to the wall.
   const shoe = (u: number, y: number, colour: string, long: number) => {
-    const upper = finish(colour, .5, 0, 'china'), sole = finish('#2a221a', .8)
+    const upper = finish(colour, .5), sole = finish('#2a221a', .8)
     for (const s of [-1, 1]) {
       block(g, [u + s * .042, y + .007, .115], [.07, .012, long], sole)
       add(g, new T.SphereGeometry(.5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(.068, .1, long * .96), upper, [u + s * .042, y + .012, .115])
@@ -179,7 +180,7 @@ function poles(g: T.Object3D) {
 
 // Empty soft-drink bottles in a crate, waiting for the deposit.
 function bottles(g: T.Object3D, x: number, z: number) {
-  const crate = finish('#9a3427', .5, 0, 'china'), glass = new T.MeshStandardMaterial({ color: '#4f7a5c', roughness: .08, metalness: .1, transparent: true, opacity: .55 })
+  const crate = finish('#9a3427', .5), glass = new T.MeshStandardMaterial({ color: '#4f7a5c', roughness: .08, metalness: .1, transparent: true, opacity: .55 })
   const w = .22, d = .34
   block(g, [x, .012, z], [w, .016, d], crate)
   for (const y of [.075, .15]) {
@@ -192,6 +193,19 @@ function bottles(g: T.Object3D, x: number, z: number) {
   for (const [i, sx, sz] of [[0, -1, -1], [1, 1, -1], [2, -1, 0], [3, 1, 1], [4, -1, 1], [5, 1, 0]])
     if (i !== 5) add(g, bottle, glass, [x + sx * .048, .022, z + sz * .095])
   grounded(g, x, z, w, d)
+}
+
+// A taped carton by the stair door with a vacuum flask of boiled water stood on it.
+function flaskOnBox(g: T.Object3D, x: number, z: number) {
+  const card = finish('#9a7a4c', .95, 0, 'wood'), red = finish('#8a2c24', .3, .3), tin = finish('#b4b4a8', .3, .8)
+  block(g, [x, .104, z], [.3, .2, .2], card, .06)
+  block(g, [x, .205, z], [.304, .002, .05], finish('#b69a62', .4), .06)
+  add(g, new T.CylinderGeometry(.062, .062, .27, 24), red, [x, .347, z])
+  for (const y of [.224, .47]) add(g, new T.CylinderGeometry(.064, .064, .024, 24), tin, [x, y, z])
+  add(g, new T.CylinderGeometry(.035, .06, .045, 24), tin, [x, .504, z])
+  add(g, new T.CylinderGeometry(.028, .028, .038, 18), finish('#8a6a42', .9, 0, 'wood'), [x, .545, z])
+  cord(g, [[x + .058, .45, z], [x + .11, .43, z], [x + .11, .31, z], [x + .06, .28, z]], .009, tin)
+  grounded(g, x, z, .3, .2)
 }
 
 export function tenthLanding(parent: T.Object3D) {
@@ -211,12 +225,11 @@ export function tenthLanding(parent: T.Object3D) {
     shoeRack(g, .62)
     poles(g)
     // Against the stair door's near jamb: the family's flask stool is kept clear of the way.
-    carton(g, [2.06, .004, .13], [.3, .2, .2], .06)
-    thermos(g, 2.04, .207, .13, '#8a2c24')
-    grounded(g, 2.06, .13, .3, .2)
+    flaskOnBox(g, 2.06, .13)
     bottles(g, 3.2, .42)
     broomAt(onWall(g, { from: [3.35, 0], to: [3.35, 1.12] }), 1.0)
     litter(g)
+    landingWalls(g)
   })
   // The one bulb, with its lead run along the slab to a switch beside the washing flat's door.
   const bulb = cornerBulb(landingLamp, y + passage.high, spot.z + passage.deep - .024, spot.x + 1.3)
