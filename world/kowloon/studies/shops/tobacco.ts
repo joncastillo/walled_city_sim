@@ -6,6 +6,7 @@ import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, b
 import { floorContact } from './contact'
 import { wares, tinStack, cartons, bottle, board, preserveJar, snackStrip } from './wares'
 import { art, artMaterial } from './art'
+import { boardCounter, slopedChest, cashBox, enamelMug } from './tobacco-counter'
 import { iceFreezer } from './tobacco-freezer'
 import { scrawlPlinth } from './tobacco-scrawl'
 import { boxFan } from '../../../../components/household/box-fan'
@@ -260,32 +261,23 @@ export function tobacco(): Shop {
   // The cabinet stands on a plinth built out from the curved wall, and the keeper writes on its face.
   tag(place(g, scrawlPlinth(.6, 1.02, .16), -.915, 0, -1.375, .12), 'lane-tobacco-scrawl')
 
-  const tin = new T.MeshStandardMaterial({ color: '#585b56', metalness: .65, roughness: .42 })
   said('lane-tobacco-kent')
   // Chest freezer with sliding glass lids, standing left of the counter.
-  const steel = new T.MeshStandardMaterial({ map: (plaster('#8f928a', 66, 2.4)).map, metalness: .65, roughness: .34 }), bright = glossy({ color: '#c2c4bc' }, .45)
   place(g, iceFreezer(), -.57, 0, -.92)
   wire(g, [[-.84, .85, -1.19], [-.99, .84, -1.24], [-.95, .5, -1.25], [-.9, .03, -1.22]], .005, '#141310')
   telephone(g, -.8, .838, -1.09)
 
   said('lane-tobacco-freezer')
   // Front counter: an ice cream chest with sweets and gum on a shelf board.
-  box(g, [.33, .36, -.72], [.98, .72, .42], tin)
-  box(g, [.33, .745, -.72], [1.02, .05, .46], steel)
-  box(g, [.33, .774, -.49], [1.02, .014, .02], bright)
-  place(g, art('mountain-cream', .4, .08), .14, .69, -.508)
+  place(g, boardCounter(), .33, 0, -.72)
   // The two preserve jars are old brown plastic, much darker than new glass.
   about(g, 'shop-jar-plum', () => preserveJar(g, .33, .77, -.7, .15, .265, '話梅', 71, .06))
-  // The counter's worn steel nosing runs under the jars.
-  box(g, [.43, .764, -.6], [.46, .016, .02], new T.MeshStandardMaterial({ color: '#8c9094', metalness: .75, roughness: .32 })).rotation.z = -.02
   about(g, 'shop-jar-peel', () => preserveJar(g, .515, .77, -.69, .145, .245, '陳皮', 72, -.1))
-  const mug = new T.MeshStandardMaterial({ color: '#2f9aa8', roughness: .35 })
-  rod(g, [.655, .77, -.6], [.655, .855, -.6], .038, mug, 18)
-  place(g, new T.Mesh(new T.TorusGeometry(.021, .007, 8, 16), mug), .614, .815, -.592)
+  place(g, enamelMug(), .655, .77, -.6, -.5)
   cartons(g, wares.gum, .0, .77, -.74, 1, 6, [.11, .035, .075], 50)
   cartons(g, wares.tissue, -.005, .98, -.74, 1, 1, [.12, .055, .08], 51)
   for (let i = 0; i < 3; i++) tinStack(g, [wares.candy, wares.gum, wares.fish][i], .11 + i * .038, .77, -.68, 1, 4, .017, .042, 52 + i)
-  box(g, [-.1, .8, -.66], [.16, .055, .12], '#8d744c')
+  place(g, cashBox(), -.1, .77, -.66, .14)
   cartons(g, wares.gum, -.08, .77, -.54, 1, 1, [.13, .025, .08], 55)
 
   for (let i = 0; i < 9; i++) bottle(g, -.02 + (i % 5) * .03, .77, -.86 - Math.floor(i / 5) * .04, .09, '#22140a', wares.sauce, '#b3281c')
@@ -339,31 +331,13 @@ export function tobacco(): Shop {
   for (const x of [.82, .87]) rod(g, [x, .842, -.985], [x, .842, -.962], .013, '#c8c0a8', 14)
   wire(g, [[1.08, .86, -1.12], [1.17, .7, -1.02], [1.12, .3, -.98], [1.16, .03, -.9]], .006, '#2a241c')
   said('lane-tobacco-fan')
-  // The front chest's sloped glass lid, steel framed, running out towards the viewer.
-  const lid = place(g, new T.Group(), -.3, .585, -.36, .22)
-  lid.rotation.x = .2
-  box(lid, [0, 0, 0], [.95, .02, .3], new T.MeshStandardMaterial({ color: '#161a19', roughness: .45, metalness: .2 }))
-  for (const x of [-.47, 0, .47]) box(lid, [x, .014, 0], [.022, .016, .36], '#8f9290')
-  for (const z of [-.15, .15]) box(lid, [0, .014, z], [.97, .018, .022], '#8a8d89')
-  // Frosted packets showing under the glass, and a long glint.
-  for (let i = 0; i < 16; i++) box(lid, [-.42 + i * .056, .012, (i % 3 - 1) * .07], [.04, .002, .05], ['#4a5654', '#6a6a5c', '#3a4446'][i % 3]).rotation.y = i
-  box(lid, [.06, .016, .1], [.6, .001, .012], '#c4c8c2')
+  // The front chest, its sloped glass lid running out towards the viewer.
+  place(g, slopedChest(), -.3, 0, -.36, .22)
   for (const radius of [.04, .085, .13, .165, .182]) guard.add(new T.Mesh(new T.TorusGeometry(radius, radius > .17 ? .009 : .0028, 6, 40), black))
   for (let i = 0; i < 24; i++) rod(guard, [0, 0, .004], [Math.cos(i * Math.PI / 12) * .182, Math.sin(i * Math.PI / 12) * .182, -.004], .0022, black, 4)
   rod(guard, [0, 0, -.02], [0, 0, .014], .032, black, 16)
   place(g, new T.Mesh(new T.CircleGeometry(.185, 32), new T.MeshBasicMaterial({ color: '#0b0a08' })), .89, 1.02, -1.1, -.12)
   said('lane-tobacco-counter')
-  // Stains and chips down the two chest fronts.
-  const scuff = canvasMap(512, 256, c => {
-    const s = random(515)
-    for (let i = 0; i < 700; i++) {
-      c.fillStyle = i % 4 ? '#1a150e2e' : '#8d8a7c14'
-      c.fillRect(s() * 512, 256 - s() * s() * 256, 1 + s() * 9, 2 + s() * 22)
-    }
-  })
-  const grime = new T.MeshStandardMaterial({ map: scuff, transparent: true, depthWrite: false, roughness: .7 })
-  place(g, new T.Mesh(new T.PlaneGeometry(.98, .7), grime), .33, .36, -.5085)
-
   said('lane-tobacco-shop')
   sitter(g)
   said('lane-tobacco-child')
@@ -374,16 +348,6 @@ export function tobacco(): Shop {
     if (x > .2 && x < .62) continue
     box(g, [x, .772 + q() * .002, -.58 - q() * .3], [.012 + q() * .04, .002, .008 + q() * .025], ['#c9c4b0', '#a89a70', '#8a3a28', '#3a4a5a', '#d0a02c'][i % 5]).rotation.y = q() * 3
   }
-  // Wet-looking steel on the chest lids catches the lamp in long streaks.
-  const streaks = canvasMap(256, 128, c => {
-    const q = random(77)
-    for (let i = 0; i < 90; i++) {
-      c.fillStyle = `rgba(255,236,206,${.03 + q() ** 2 * .2})`
-      c.fillRect(q() * 256, q() * 128, 20 + q() * 90, 1 + q() * 2)
-    }
-  })
-  for (const [w, d, x, y, z] of [[1.0, .44, .33, .7715, -.72]] as const)
-    place(g, new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: streaks, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })), x, y, z).rotation.x = -Math.PI / 2
   // Soot and rain marks high on the back wall.
   const soot = canvasMap(512, 256, c => {
     const q = random(78)
@@ -400,6 +364,8 @@ export function tobacco(): Shop {
   // Folded striped cloth and coiled flex stuffed beside the fan.
   for (let i = 0; i < 6; i++) box(g, [.66, .86 + i * .022, -1.12 + (i % 2) * .02], [.2 - i * .01, .02, .14], ['#c4beb0', '#5a6a8a', '#d0cabc', '#8a5a50'][i % 4]).rotation.z = (i % 3 - 1) * .08
   for (let i = 0; i < 4; i++) wire(g, [[.6 + i * .03, 1.1, -1.05], [.72, .98 - i * .02, -.96], [.64 + i * .04, .8, -.98]], .0045, '#14110d')
+  // The small case stands on an upturned crate behind the counter.
+  box(g, [-.02, .43, -1.15], [.19, .86, .18], wood)
   place(g, glassCase(.22, .1, .2), -.02, .86, -1.15)
   // What ends up on top of a shop's shelves: dark boxes, rags and coils.
   for (let i = 0; i < 46; i++) {
@@ -429,5 +395,5 @@ export function tobacco(): Shop {
   rod(g, [.55, 2.2, -.7], [1.0, 2.2, -.7], .007, '#3a342a', 8)
   said('lane-tobacco-shop')
   floorContact(g)
-  return { group: g, footprint: { width: 2.6, depth: 1.8 }, solids: [[-.95, .85, -1.25, -.48], [-1.3, 1.3, -1.8, -1.45]] }
+  return { group: g, footprint: { width: 2.6, depth: 1.8 }, solids: [[-.95, .85, -1.25, -.48], [-.8, .2, -.6, -.16], [-1.3, 1.3, -1.8, -1.45]] }
 }
