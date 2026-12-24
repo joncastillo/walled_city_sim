@@ -9,28 +9,6 @@ import { wallClock } from '../../../../components/household/wall-clock'
 // Each helper dresses one part of the clock, radio and television stall, in the stall's own frame.
 const steel = () => new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
 
-// Drawers with cup pulls under the top, a worn front lip and a small vice clamped at the end.
-export function benchFittings(g: T.Group) {
-  const metal = steel()
-  for (const x of [2.78, 3.98]) {
-    box(g, [x, .735, -4.665], [.98, .11, .018], '#6e4a2c')
-    box(g, [x, .735, -4.654], [.95, .086, .006], '#7e5834')
-    rod(g, [x - .06, .735, -4.646], [x + .06, .735, -4.646], .009, metal, 10)
-    shelfTagAt(g, x + .3, .735, -4.649, x < 3 ? '\u96f6\u4ef6' : '\u5de5\u5177')
-  }
-  box(g, [3.4, .848, -4.633], [2.4, .006, .014], '#b08a5e')
-  box(g, [4.45, .875, -4.72], [.09, .06, .075], '#41504a')
-  box(g, [4.45, .925, -4.7], [.1, .045, .022], '#53635c')
-  box(g, [4.45, .925, -4.655], [.1, .045, .022], '#53635c')
-  rod(g, [4.45, .89, -4.69], [4.45, .89, -4.59], .008, metal, 10)
-  rod(g, [4.4, .89, -4.595], [4.5, .89, -4.595], .005, metal, 8)
-}
-function shelfTagAt(g: T.Group, x: number, y: number, z: number, name: string) {
-  const slip = shelfTag(name, '\u2022', .09)
-  slip.position.set(x, y, z)
-  g.add(slip)
-}
-
 // Screwdrivers with fluted handles and bright shafts, standing in a drilled block.
 export function driverRack(g: T.Group) {
   const metal = steel()

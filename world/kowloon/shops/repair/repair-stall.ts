@@ -23,7 +23,7 @@ import { radioParts } from './radio-parts'
 //radio-parts>
 import { openSet } from './open-set'
 //open-set>
-import { benchFittings } from './stall-details'
+import { repairBench } from './bench'
 //repair-bench>
 import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
@@ -69,12 +69,8 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
     return piece
   }
   said('shop-repair-stall')
-  // Workbench under the clocks.
-  box(g, [3.4, .82, -4.97], [2.4, .05, .68], wood)
-  box(g, [3.4, .24, -5.02], [2.36, .03, .56], wood)
-  for (const x of [2.24, 3.4, 4.56]) for (const z of [-5.26, -4.68]) box(g, [x, .4, z], [.06, .8, .06], iron)
   //<repair-bench
-  benchFittings(g)
+  repairBench(g)
   //repair-bench>
   said('shop-repair-bench')
   for (let i = 0; i < 5; i++) put(set(), 2.46 + i * .46, .255, -5.02, (r() - .5) * .3)
