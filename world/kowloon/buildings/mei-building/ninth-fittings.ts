@@ -58,6 +58,18 @@ const blocks: Record<string, (k: Kit) => void> = {
     }
     rod(g, [x, floor, z], [x, floor + .028, z], .047, mortar, 12)
   },
+  'toilet-seated': ({ g, t, wet, floor, r }) => {
+    // Squares of old newspaper on a nail beside the pan, and water walked round its foot.
+    const x = t.west + .052, z = t.south - .43
+    for (let i = 0; i < 7; i++) {
+      const sheet = box(g, [x + i * .0018, floor + .74 - i * .004, z], [.0012, .14, .12], paint(i % 3 ? '#c9c1a8' : '#b5ab90'))
+      sheet.rotation.x = (r() - .5) * .25
+    }
+    for (let k = 0; k < 6; k++) box(g, [x + .0128, floor + .77 - k * .017, z + (r() - .5) * .012], [.0006, .004, .085], paint('#4f4b42'))
+    rod(g, [t.west + .05, floor + .79, z], [t.west + .085, floor + .796, z], .0028, paint('#4a3a2c'), 6)
+    for (const [dx, dz, size] of [[-.17, -.1, .09], [.15, -.2, .07], [.02, -.27, .05]])
+      slop(g, (t.west + t.east) / 2 + dx, wet + .001 + size * .006, t.south - .48 + dz, size)
+  },
 }
 
 export function ninthFittings(parent: T.Object3D) {
