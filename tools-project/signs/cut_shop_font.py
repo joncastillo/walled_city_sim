@@ -11,7 +11,8 @@ from fontTools.ttLib import TTFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / 'public' / 'fonts' / 'signs-brush-shop.woff2'
-USERS = ['world/kowloon/ground/tung-tau-tsuen/shops/signs.ts', 'world/kowloon/north-block/road-u01-boards.ts']
+USERS = ['world/kowloon/ground/tung-tau-tsuen/shops/signs.ts', 'world/kowloon/north-block/road-u01-boards.ts',
+         'world/kowloon/north-block/road-city4-boards.ts']
 
 have = set(TTFont(OUT).getBestCmap())
 for name in USERS:
