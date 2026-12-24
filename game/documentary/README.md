@@ -27,5 +27,5 @@ Mei shows you around and talks about the place in her own voice. There is no sto
 
 For recording a take, follow the [voice guide](../../tools-project/voices/README.md#record-documentary-lines).
 For an impact sound, call `wake()` from a user gesture and `knock(pitch, delay)`
-at impact; see [voice.ts](../../engine/voice.ts). For a continuous sound, follow
-the [airliner](../../components/aircraft/airliner/pass.ts) and stop playback when the scene closes.
+at impact; see [voice.ts](../../engine/voice.ts). For a continuous sound, loop a buffer
+on its own gain and stop playback when the scene closes.

@@ -3,6 +3,8 @@
 import * as T from 'three'
 import { docOf, subjectAt } from '../engine/tag'
 import './feedback.css'
+import './bug-kinds.css'
+import { bugCards, bugKinds } from './bug-kinds'
 
 const api = '/api/contribute/'
 
@@ -32,6 +34,8 @@ export function feedback(where: () => Spot, view: View) {
   const chosen = (name: string) => (form.elements.namedItem(name) as RadioNodeList).value
   const basis = form.querySelector<HTMLElement>('[data-for=basis]')!, text = field('text'), source = field('source')
   const aim = form.querySelector<HTMLButtonElement>('button[value=aim]')!, aimed = form.querySelector<HTMLElement>('.aim span')!
+  const bugs = form.querySelector<HTMLElement>('.bugs')!
+  bugCards(bugs)
   let here = where()
   let target: { tx: number, ty: number, tz: number, target: string } | null = null
   // A red dot marks the clicked point while the dialog is open.
@@ -39,7 +43,11 @@ export function feedback(where: () => Spot, view: View) {
   dot.renderOrder = 999
   const ask = () => {
     const [hint, wanted, needed] = asks[chosen('category') as keyof typeof asks]
-    text.placeholder = hint
+    const bug = chosen('category') === 'bug', kind = bugKinds.find(([id]) => id === chosen('kind'))
+    bugs.hidden = !bug
+    // A bug report needs its kind, so one card has to be picked.
+    for (const input of bugs.querySelectorAll('input')) input.required = bug
+    text.placeholder = bug && kind ? kind[2] : hint
     basis.hidden = chosen('category') !== 'scene'
     source.hidden = !wanted
     source.required = needed
@@ -120,8 +128,10 @@ export function feedback(where: () => Spot, view: View) {
     event.preventDefault()
     status.textContent = 'Sending...'
     try {
-      await send('notes', { ...here, ...target, category: chosen('category'), text: text.value, basis: chosen('basis'), source: source.hidden ? '' : source.value })
+      const kind = chosen('category') === 'bug' ? bugKinds.find(([id]) => id === chosen('kind')) : undefined
+      await send('notes', { ...here, ...target, category: chosen('category'), text: (kind ? '[' + kind[1] + '] ' : '') + text.value, basis: chosen('basis'), source: source.hidden ? '' : source.value })
       form.reset()
+      ask()
       point(null)
       status.textContent = 'Sent. Thank you. We check every report before using it.'
       setTimeout(() => dialog.close(), 1800)

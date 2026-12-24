@@ -1,0 +1,53 @@
+#feedback { width: min(94vw, 580px) }
+#feedback .bugs { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; margin: 0; padding: 0; border: 0 }
+#feedback .bugs[hidden] { display: none }
+#feedback .bugs label { position: relative; cursor: pointer }
+#feedback .bugs input { position: absolute; bottom: 4px; left: 50%; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0 }
+#feedback .bugs span { display: block; height: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #56635d; border-radius: 8px; text-align: center }
+#feedback .bugs b { display: block; font: 600 12px/1.25 system-ui }
+#feedback .bugs input:checked + span { border-color: #ffd294; background: #3a2f1c; box-shadow: 0 0 0 1px #ffd294 }
+#feedback .bugs input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px }
+.bugs svg { display: block; width: 100%; height: 56px; fill: #e8dfc6 }
+.bugs .line { fill: none; stroke: #e8dfc6; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+.bugs .wall { fill: #6d5a49 }
+.bugs .soft { fill: #9fb3a8 }
+.bugs .dark { fill: #16191a }
+.bugs .pink { fill: #ff3fd0 }
+.bugs .shade { fill: #000a }
+.bugs .bubble-shape { fill: #fffae9; stroke: #22180c; stroke-width: 1 }
+.bugs text { text-anchor: middle; font: 700 15px system-ui }
+.bugs .said { fill: #22180c }
+.bugs .meant { fill: #ffd294; font-size: 18px }
+.bugs .k-strike { stroke: #e0261c; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 28; animation: bug-strike 2.4s infinite }
+.bugs .k-flicker { fill: #9fb3a8; animation: bug-flicker .5s steps(1) infinite }
+.bugs .k-walk { animation: bug-walk 2.6s linear infinite }
+.bugs .k-wave { animation: bug-wave .6s infinite }
+.bugs .k-wave.two { animation-delay: .12s }
+.bugs .k-wave.three { animation-delay: .24s }
+.bugs .k-spin { transform-origin: 0 28px; animation: bug-spin .9s linear infinite }
+.bugs .k-float { animation: bug-float 1.8s ease-in-out infinite }
+.bugs .k-swap { animation: bug-swap 1.6s steps(1) infinite }
+.bugs .k-dim { fill: #2b302e; animation: bug-dim 2.4s infinite }
+.bugs .k-lamp { fill: #ffd294; animation: bug-lamp 2.4s infinite }
+.bugs .k-jig { animation: bug-jig .35s infinite }
+.bugs .k-camera { animation: bug-camera 2.4s ease-in-out infinite }
+.bugs .k-steps { animation: bug-steps 2.4s steps(4) infinite }
+.bugs .k-spinner { transform-origin: 48px 28px; animation: bug-spin 1.4s steps(5) infinite }
+.bugs .k-fade { animation: bug-fade 2s infinite }
+.bugs .k-fade.two { fill: #e0261c; animation-delay: -1s }
+.bugs .k-tap { animation: bug-tap .8s ease-in-out infinite }
+@keyframes bug-strike { 0%, 25% { stroke-dashoffset: 28 } 55%, 100% { stroke-dashoffset: 0 } }
+@keyframes bug-flicker { 50% { fill: #c0442f } }
+@keyframes bug-walk { from { transform: translateX(14px) } to { transform: translateX(82px) } }
+@keyframes bug-wave { 50% { opacity: .15 } }
+@keyframes bug-spin { to { transform: rotate(360deg) } }
+@keyframes bug-float { 50% { transform: translateY(-9px) } }
+@keyframes bug-swap { 50% { opacity: .25 } }
+@keyframes bug-dim { 50% { fill: #050606 } }
+@keyframes bug-lamp { 50% { fill: #33291a } }
+@keyframes bug-jig { 0%, 100% { transform: translateX(52px) } 50% { transform: translateX(56px) } }
+@keyframes bug-camera { 50% { transform: translateX(30px) } }
+@keyframes bug-steps { from { transform: translateX(16px) } to { transform: translateX(80px) } }
+@keyframes bug-fade { 0%, 45% { opacity: 1 } 50%, 100% { opacity: 0 } }
+@keyframes bug-tap { 50% { transform: translate(-5px, -6px) } }
+@media (prefers-reduced-motion: reduce) { .bugs * { animation: none !important } }

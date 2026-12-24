@@ -56,7 +56,7 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
     lastY = e.clientY
   }
   const pressed = (...keys: string[]) => Number(keys.some((k) => held.has(k)))
-  return (dt: number) => {
+  const read = (dt: number) => {
     yaw += dt * 3.7 * (pressed('KeyQ', 'Delete') - pressed('KeyE', 'PageDown'))
     // Pointer events and frames arrive at different rates.
     const first = firstPerson()
@@ -71,4 +71,9 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
     const running = stick.lengthSq() >= .9 ** 2 || !!pressed('ShiftLeft', 'ShiftRight')
     return { direction, yaw: turn, pitch: tilt, running }
   }
+  // Faces a new way at once, for a jump to another place.
+  return Object.assign(read, { face(toYaw: number, toPitch = .21) {
+    yaw = turn = toYaw
+    pitch = tilt = toPitch
+  } })
 }
