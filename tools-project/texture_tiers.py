@@ -56,7 +56,8 @@ def model(raw, limit):
     # Keep all geometry, skins and animations byte-identical. Only offsets change.
     result = bytearray()
     end = 0
-    for i, view in enumerate(doc['bufferViews']):
+    # Views may be listed out of file order, so walk them by offset. Their indices stay.
+    for i, view in sorted(enumerate(doc['bufferViews']), key=lambda pair: pair[1].get('byteOffset', 0)):
         offset = view.get('byteOffset', 0)
         assert offset >= end and view['buffer'] == 0
         end = offset + view['byteLength']

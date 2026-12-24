@@ -3,6 +3,12 @@ import { grimy } from './flour-wear'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
+import { shopFloor } from '../../../../components/props/ground'
+import { ceilingFan } from '../../../../components/household/ceiling-fan'
+import { fuseBox } from '../../../../components/electrical/fuse-box'
+import { shirtShape } from '../../../../components/household/crowded-wall'
+import { weave } from '../../../../components/household/cloth'
+import { offcutTub, hungTool, sHook, bail } from './metalshop-parts'
 
 // A sheet metal shop with a timber loft, after the ground floor drawn beside Kwong Ming Street in the panorama
 // (P65). The drawing gives the arrangement: drive wheels on the wall with men on stools below them, a rope over
@@ -16,6 +22,8 @@ export function metalShop(): Shop {
   const g = new T.Group(), r = random(651)
   const W = 5.2, D = 2.4, H = 3.0
   shell(g, W, D, H, plaster('#6c6a5e', 301, 2.6))
+  // Trodden concrete, black with cutting oil and dust.
+  place(g, shopFloor(W, D, 651, '#4c4438', 0, .35), 0, 0, -D / 2)
   const fixed = g.children.length
   const wood = reclaimed(1), iron = aged('#3b3830'), back = -D
   const zinc = new T.MeshStandardMaterial({ color: '#a7aaa2', metalness: .75, roughness: .38, side: T.DoubleSide })
@@ -89,36 +97,35 @@ export function metalShop(): Shop {
   wheel(-1.3, 2.4, back + .7, .45)
   box(g, [-1.3, 2.82, back + .7], [.1, .5, .08], iron)
   rod(g, [-1.3, 2.4, back + .72], [-1.3, 1.5, back + .72], .02, iron, 8)
-  box(g, [-1.3, 1.45, back + .72], [.2, .34, .14], grimy('#8a866e', 303, { dirt: 1, flour: 0, rust: true }))
+  box(g, [-1.3, 1.45, back + .72], [.2, .34, .14], iron)
+  for (const y of [1.35, 1.55]) box(g, [-1.3, y, back + .72], [.215, .025, .155], black)
   wire(g, [[-1.55, 2.45, back + .16], [-1.55, 1.1, back + .2]], .007, '#6a5838')
   wire(g, [[-1.08, 2.58, back + .16], [-.86, 1.9, back + .5], [-.78, 1.18, -1.2]], .007, '#6a5838')
   box(g, [-1.55, .96, back + .2], [.16, .3, .14], iron)
-  box(g, [-1.66, 1.62, back + .06], [.34, .46, .1], grimy('#8a866e', 303, { dirt: 1, flour: 0, rust: true }))
+  box(g, [-1.66, 1.62, back + .06], [.34, .46, .1], grimy('#4c4636', 303, { dirt: 1, flour: 0, rust: true }))
   for (let i = 0; i < 9; i++) drum(g, -1.76 + (i % 3) * .1, 1.5 + Math.floor(i / 3) * .12, back + .13, .025, .03, black, zinc)
   for (let i = 0; i < 4; i++) wire(g, [[-1.72 + i * .05, 1.86, back + .1], [-1.8 + i * .09, 2.4, back + .07], [-1.4 + i * .3, 2.92, back + .08]], .008, '#14120e')
-  rod(g, [-1.1, 1.62, back + .1], [-.66, 1.62, back + .1], .01, iron, 8)
-  for (const [x, c] of [[-1.03, '#8a8674'], [-.89, '#3a4656'], [-.75, '#a49a80']] as const) box(g, [x, 1.36, back + .11], [.1, .48, .025], c).rotation.z = (r() - .5) * .14
 
   // Tubs of offcuts, nested pails, rolled stock and a folding horse along the floor.
-  for (const [x, z] of [[-1.55, -1.5], [-1.1, -1.95], [1.62, -.95]] as const) {
-    drum(g, x, 0, z, .2, .3, dull, black)
-    for (let i = 0; i < 26; i++) {
-      const bit = box(g, [x + (r() - .5) * .28, .31 + r() * .08, z + (r() - .5) * .28], [.03 + r() * .13, .004, .02 + r() * .07], i % 3 ? zinc : dull)
-      bit.rotation.set(r() - .5, r() * 3, r() - .5)
-    }
-  }
+  for (const [i, [x, z]] of ([[-1.55, -1.5], [-1.1, -1.95], [1.62, -.95]] as const).entries()) offcutTub(g, x, z, i + 1, .2, .3)
   for (let i = 0; i < 6; i++) spun(-1.66, i * .07, -.75, 1.25, pail)
   for (let i = 0; i < 4; i++) spun(-1.34, i * .055, -.5, 1, pail)
   for (let i = 0; i < 6; i++) rod(g, [1.66 + r() * .16, 0, back + .2 + i * .09], [1.8, 1.0 + r() * .5, back + .2 + i * .09], .02 + r() * .025, i % 2 ? zinc : dull, 14)
-  for (const s of [-1, 1]) rod(g, [-.98 + s * .16, 0, -.85], [-.98, .52, -.95], .018, iron, 6)
-  for (let i = 0; i < 4; i++) box(g, [-.98, .54 + i * .03, -.95], [.5 - i * .05, .022, .22], i % 2 ? zinc : wood)
+  for (const s of [-1, 1]) for (const e of [-.17, .17]) rod(g, [-.96 + e + s * .03, 0, -1.55 + s * .12], [-.96 + e, .52, -1.55], .018, iron, 6)
+  for (let i = 0; i < 4; i++) box(g, [-.96, .54 + i * .03, -1.55], [.46 - i * .05, .022, .22], i % 2 ? zinc : wood)
   for (let i = 0; i < 90; i++) box(g, [-1.8 + r() * 3.6, .005, back + .3 + r() * 2.0], [.01 + r() * .08, .003, .006 + r() * .03], i % 4 ? dull : zinc).rotation.y = r() * 3
   // Goods hung for sale from the loft edge.
   for (let i = 0; i < 9; i++) {
-    const x = .05 + i * .2, y = 1.66 - r() * .06
-    wire(g, [[x, 1.72, back + 1.46], [x, y + .08, back + 1.46]], .002, '#26221a')
-    if (i % 3) spun(x, y, back + 1.46, .62).rotation.x = Math.PI / 2
-    else spun(x, y - .1, back + 1.46, .55, pail)
+    const x = .05 + i * .2, y = 1.58 - r() * .09, z = back + 1.49
+    if (i % 3) {
+      // A bowl hung by the eye on its foot, mouth outwards.
+      spun(x, y, z, .62).rotation.set(Math.PI / 2 + .1, 0, 0)
+      sHook(g, x, 1.72, y + .055, z)
+    } else {
+      spun(x, y - .1, z, .55, pail)
+      bail(g, x, y + .034, z, .078)
+      sHook(g, x, 1.72, y + .09, z)
+    }
   }
 
   // Two men on stools at the benches and one hauling on the rope.
@@ -174,10 +181,11 @@ export function metalShop(): Shop {
   box(g, [1.37, 2.22, back + .7], [.03, .34, .3], iron)
   box(g, [1.93, 2.12, back + .7], [.36, .5, .4], wood)
   for (let i = 0; i < 14; i++) box(g, [-.1 + (i % 2) * .26 + .28, 1.89 + Math.floor(i / 2) * .07, back + .5], [.22, .06, .3], [wood, dull, zinc][i % 3] as T.Material)
-  // Hand tools, patterns and small fittings cover the walls.
-  for (let i = 0; i < 90; i++) {
-    const x = -1.9 + r() * 3.8, y = .9 + r() * 1.9, tall = r() < .6
-    box(g, [x, y, back + .03], tall ? [.025 + r() * .04, .14 + r() * .24, .03] : [.14 + r() * .2, .03 + r() * .06, .04], i % 4 ? iron : dull).rotation.z = (r() - .5) * .5
+  // Hand tools, patterns and small fittings cover the walls, hung in two loose rows from nails.
+  for (let i = 0; i < 24; i++) hungTool(g, -1.86 + (i % 12) * .335 + (r() - .5) * .08, (i < 12 ? 2.34 : 1.56) + (r() - .5) * .14, back + .034, i * 5 + Math.floor(r() * 3), (r() - .5) * .16)
+  for (let i = 0; i < 30; i++) {
+    const x = -1.9 + r() * 3.8, y = 2.45 + r() * .4
+    box(g, [x, y, back + .03], [.14 + r() * .2, .03 + r() * .06, .04], i % 4 ? iron : dull).rotation.z = (r() - .5) * .5
   }
   // A trestle of flat stock at the left, with the second rope running down to it.
   for (const s of [-1, 1]) rod(g, [-1.5 + s * .34, 0, -.55], [-1.5, .86, -.6], .024, wood, 8)
@@ -185,12 +193,8 @@ export function metalShop(): Shop {
   for (let i = 0; i < 4; i++) box(g, [-1.5, .06 + i * .045, -.52], [.8 - i * .06, .035, .3], i % 2 ? zinc : dull)
   wire(g, [[-1.5, .86, -.6], [-.86, 1.5, -1.0]], .007, '#6a5838')
   wire(g, [[-1.5, .86, -.6], [-1.3, 2.45, back + .16]], .007, '#6a5838')
-  for (let i = 0; i < 5; i++) box(g, [-1.12 + i * .13, 1.36 - (i % 2) * .05, back + .2], [.11, .44, .02], ['#d8d4c4', '#8a8674', '#c8c0a8', '#3a4656'][i % 4])
   // Tubs heaped with curled offcuts stand along the front.
-  for (const x of [-.95, .25, 1.55]) {
-    box(g, [x, .14, -.32], [.46, .28, .34], dull)
-    for (let i = 0; i < 40; i++) wire(g, [[x + (r() - .5) * .4, .28, -.32 + (r() - .5) * .28], [x + (r() - .5) * .46, .3 + r() * .14, -.32 + (r() - .5) * .3], [x + (r() - .5) * .42, .29 + r() * .08, -.32 + (r() - .5) * .28]], .006, i % 2 ? '#c4c6be' : '#77796f')
-  }
+  for (const [i, x] of [-.95, .25, 1.55].entries()) offcutTub(g, x, -.32, i + 4)
   // The wide rack of bowls beside the ladder, and shirts on a long rail left of it.
   const rack = place(g, new T.Group(), -.56, 0, back + .42)
   for (const x of [-.36, .36]) box(rack, [x, .6, 0], [.04, 1.2, .3], wood)
@@ -202,7 +206,14 @@ export function metalShop(): Shop {
     }
   }
   rod(g, [-1.35, 1.72, back + .3], [-.2, 1.72, back + .3], .012, iron, 8)
-  for (let i = 0; i < 7; i++) box(g, [-1.2 + i * .15, 1.46 - (i % 3) * .03, back + .3], [.13, .46, .03], ['#d8d4c4', '#8a8674', '#c8c0a8', '#3a4656', '#e0dccc'][i % 5]).rotation.z = (r() - .5) * .12
+  for (let i = 0; i < 7; i++) {
+    const x = -1.2 + i * .15, z = back + .28 + (i % 2) * .035, c = ['#cfcab8', '#7f7c6c', '#b7ad92', '#34404e', '#d6d1c0'][i % 5]
+    const cloth = weave(grimy(c, 320 + i % 5, { grain: true, flour: 0, dirt: 1.3 }).clone(), 3, 3)
+    const shirt = place(g, new T.Mesh(shirtShape((r() - .5) * .1), cloth), x, 1.65, z, (r() - .5) * .3)
+    shirt.scale.set(.92, 1.05 + r() * .2, 1)
+    wire(g, [[x - .09, 1.63, z + .01], [x, 1.69, z + .01], [x + .09, 1.63, z + .01]], .004, '#6e5030')
+    wire(g, [[x, 1.69, z + .01], [x, 1.74, z + .01], [x, 1.735, back + .3]], .0025, '#3a362c')
+  }
   for (const [x, y] of [[-1.1, 2.1], [-.6, 2.32], [-.45, 2.05]] as const) for (let i = 0; i < 4; i++) box(g, [x, y + i * .045, back + .14], [.34 - i * .02, .032, .22], i % 2 ? dull : wood)
   // Pipes and boxed fittings crowd the ceiling and upper wall; the wheels carry pale discs off centre.
   const pale = grimy('#b8b09a', 304, { dirt: 1, flour: 0, rust: true })
@@ -212,19 +223,14 @@ export function metalShop(): Shop {
     rod(g, [x, 1.66, back + .08], [x - .17, 1.02, back + .1], .022, iron, 8)
     for (const y of [1.7, 1.66]) rod(g, [x - .14, y, back + .2], [x + .14, y, back + .2], .03, dull, 10)
   }
-  for (const [x, y, w, h] of [[-.8, 2.45, .36, .3], [-1.05, 1.98, .2, .42], [-.45, 2.62, .24, .18], [.2, 2.55, .2, .34], [-1.78, 2.35, .14, .5], [-1.88, 1.2, .12, .4]] as const) {
-    box(g, [x, y, back + .08], [w, h, .09], pale)
-    for (let i = 1; i < 4; i++) box(g, [x, y - h / 2 + i * h / 4, back + .135], [w * .75, .02, .01], iron)
-  }
+  for (const [i, [x, y, w, h]] of ([[-.8, 2.45, .3, .26], [-1.05, 1.98, .2, .34], [-.45, 2.62, .22, .18], [.2, 2.55, .2, .3], [-1.82, 2.3, .14, .4], [-1.9, 1.2, .12, .3]] as const).entries())
+    place(g, fuseBox(w, h, i + 2, i === 1), x, y, back + .037)
   for (let i = 0; i < 16; i++) {
     const x = -.95 + r() * 2.7, y = 2.55 + r() * .3
     wire(g, [[x, 2.95, back + .5 + r() * .5], [x, y, back + .5]], .004, '#22201a')
     box(g, [x, y - .08, back + .5], [.03 + r() * .1, .1 + r() * .14, .03], i % 2 ? iron : dull)
   }
-  for (let i = 0; i < 26; i++) {
-    const x = -.15 + r() * 2.0, y = .75 + r() * .95
-    box(g, [x, y, back + .04], i % 3 ? [.03, .16 + r() * .16, .03] : [.16 + r() * .14, .1 + r() * .1, .05], i % 3 ? iron : wood).rotation.z = (r() - .5) * .7
-  }
+  for (let i = 0; i < 16; i++) hungTool(g, -.1 + (i % 8) * .26 + (r() - .5) * .07, (i < 8 ? 1.68 : 1.12) + (r() - .5) * .08, back + .05, i * 7 + 1, (r() - .5) * .3)
   // The drawing is much wider than it is tall: open the two halves out.
   for (const part of g.children.slice(fixed)) {
     const x = new T.Box3().setFromObject(part).getCenter(new T.Vector3()).x
@@ -232,6 +238,8 @@ export function metalShop(): Shop {
     else if (x > .02) part.position.x += .5
   }
 
+  // The drawing's ceiling fan hangs between the pulley and the loft.
+  place(g, ceilingFan(.3, .7), -.9, H, back + 1.25)
   tube(g, .8, 1.72, back + .9, .8, 1.6, '#e8f0dc')
   light(g, [-1.0, 2.4, -.6], '#ffd8a8', 2.2, 4)
   light(g, [.2, 1.6, .5], '#ffe6c8', 1.4, 3.5)

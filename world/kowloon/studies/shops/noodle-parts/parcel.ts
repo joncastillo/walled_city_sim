@@ -9,18 +9,19 @@ export function parcel(w: number, h: number, d: number, paper: T.Material, seed:
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i), y = at.getY(i), z = at.getZ(i)
     const u = x / w * 2, v = y / h * 2, s = z / d * 2
+    // The ends stay inside the folded flaps laid over them.
     // Round the long edges, pinch the folded ends, and crease the paper lightly.
     const round = 1 - .13 * Math.max(0, v * v + s * s - 1), end = 1 - .2 * Math.abs(u) ** 6
     const crease = .0022 * Math.sin(x * 90 + z * 60 + a) * Math.sin(y * 130 + x * 40) + .0015 * Math.sin(z * 170 + a * 2)
     // The string bites into the wrapping.
     const bite = 1 - .07 * (Math.exp(-(((x - w * .02) / .006) ** 2)) + Math.exp(-((z / .006) ** 2)))
-    at.setXYZ(i, x * (1 - .05 * Math.max(0, v * v + s * s - 1)) + crease, y * round * end * bite + (y > 0 ? crease : 0), z * round * (1 - .08 * Math.abs(u) ** 6) * bite + crease)
+    at.setXYZ(i, x * (1 - .05 * Math.max(0, v * v + s * s - 1)) + crease * (1 - Math.abs(u) ** 8), y * round * end * bite + (y > 0 ? crease : 0), z * round * (1 - .08 * Math.abs(u) ** 6) * bite + crease)
   }
   shape.computeVertexNormals()
   g.add(new T.Mesh(shape, paper))
   // Envelope flaps: two folds meeting on each end.
   for (const end of [-1, 1]) {
-    const flap = new T.BufferGeometry(), x = end * (w / 2 + .0012), hd = d * .36, hh = h * .36
+    const flap = new T.BufferGeometry(), x = end * (w / 2 + .0024), hd = d * .36, hh = h * .36
     const points = [x, hh, -hd, x, hh, hd, end * (w / 2 + .006), -hh * .1, 0]
     flap.setAttribute('position', new T.Float32BufferAttribute(end > 0 ? [...points.slice(3, 6), ...points.slice(0, 3), ...points.slice(6)] : points, 3))
     flap.setAttribute('uv', new T.Float32BufferAttribute([0, 1, 1, 1, .5, 0], 2))
