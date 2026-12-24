@@ -2,6 +2,7 @@
 // place of a simpler drawn prop, in that prop's own frame.
 import type * as T from 'three'
 import { bracketBasin, frames, pedestalSink, screen, window } from './fittings'
+import { cylinder, pedalBin } from './gear'
 import { lamp } from './lamp'
 import { drip, forcepsTray, trolley } from './trolley'
 
@@ -16,4 +17,6 @@ export const theatreProps: Record<string, () => T.Object3D> = {
   orwindow: () => window(false),
   orshelfwindow: () => window(true),
   orframes: frames,
+  orcylinder: cylinder,
+  orbin: pedalBin,
 }
