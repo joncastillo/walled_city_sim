@@ -7,7 +7,7 @@ import { tradeDrafts } from '../household/trade-drafts'
 import { cookThings } from './cook-things'
 import { hungThings } from './hung-things'
 import { rushMat } from './rush-mat'
-import { slungBedding } from './slung-bed'
+import { slungBedding, slungRig } from './slung-bed'
 
 const steel = '#66675f', iron = '#2e2b26', wood = '#5c3f29', paper = '#b9ae90', enamel = '#b8b6aa'
 const red = '#7e2c24', blue = '#3c5670', flour = '#cfc9b8', dough = '#c9bb95', rubber = '#24221f'
@@ -214,7 +214,10 @@ const byKind: Record<string, Dress> = {
     mat.rotation.y = .035
     g.add(mat)
   },
-  hungbed: g => slungBedding(g),
+  hungbed: g => {
+    slungBedding(g)
+    slungRig(g)
+  },
   bottles: () => {},
   mahjong: (g, b) => {
     for (const [i, [x, z]] of ([[.34, .42], [-.45, .3], [.2, -.48], [-.3, -.4], [.5, -.1]] as const).entries())

@@ -46,6 +46,84 @@ function slats() {
   })()
 }
 
+let board: T.MeshStandardMaterial | undefined
+// Sawn planks, their grain and knots running along them, seen from below where little light reaches.
+function planks() {
+  return board ??= (() => {
+    const map = canvasMap(512, 64, c => {
+      const r = random(131)
+      c.fillStyle = '#86603c'
+      c.fillRect(0, 0, 512, 64)
+      for (let i = 0; i < 90; i++) {
+        c.strokeStyle = `rgba(${r() < .5 ? '48,28,12' : '190,150,100'},${.2 + r() * .45})`
+        c.lineWidth = .6 + r() * 1.6
+        const y = r() * 64
+        c.beginPath()
+        c.moveTo(0, y)
+        c.bezierCurveTo(150, y + r() * 8 - 4, 330, y + r() * 8 - 4, 512, y + r() * 6 - 3)
+        c.stroke()
+      }
+      for (let i = 0; i < 4; i++) {
+        c.fillStyle = 'rgba(40,22,10,.7)'
+        c.beginPath()
+        c.ellipse(r() * 512, 8 + r() * 48, 5 + r() * 6, 3 + r() * 3, 0, 0, 7)
+        c.fill()
+      }
+    })
+    // A little of the floor's light thrown back up, or the underside is a black slab.
+    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .85, emissive: '#2a1d12', emissiveMap: map })
+  })()
+}
+
+/** What holds the slung bed up, and what its sleepers below have fixed to it: the boards' underside, lashings, nails,
+ * a pocket hanging against the wall and a school satchel on its end. */
+export function slungRig(g: T.Object3D) {
+  const r = random(307)
+  const rope = flat('#a08a5e', .95), iron = flat('#4a463c', .45), tin = flat('#8d8a80', .35)
+  // Five planks with gaps between, each a shade of its own, then two battens across with their nail heads.
+  for (let i = 0; i < 5; i++) {
+    const shape = new T.BoxGeometry(1.75, .012, .132), uv = shape.attributes.uv, from = r()
+    for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) + from)
+    add(g, shape, planks(), [(r() - .5) * .012, 1.531 - r() * .002, -.285 + i * .143])
+  }
+  for (const x of [-.56, .08, .66]) {
+    add(g, new T.BoxGeometry(.07, .028, .74), planks(), [x, 1.511, 0], [0, (r() - .5) * .03, 0])
+    for (let i = 0; i < 5; i++) add(g, new T.SphereGeometry(.0065, 8, 6), iron, [x + (r() - .5) * .02, 1.497, -.285 + i * .143])
+  }
+
+  // Rope wound round each hanging rod above and below the rail, its tail left hanging.
+  for (const x of [-.86, .86]) for (const z of [-.35, .35]) {
+    for (let k = 0; k < 6; k++) add(g, new T.TorusGeometry(.015, .0042, 6, 14), rope, [x, 1.598 + k * .0075, z], [Math.PI / 2 + (r() - .5) * .2, 0, 0])
+    if (z > 0) add(g, tube([[x + .014, 1.6, z + .006], [x + .03, 1.54, z + .02], [x + .022, 1.47 - r() * .05, z + .014]], .0032), rope)
+    // The turnbuckle half way up.
+    add(g, new T.CylinderGeometry(.017, .017, .075, 6), tin, [x, 2.06, z])
+    for (const y of [2.016, 2.104]) add(g, new T.CylinderGeometry(.013, .013, .012, 6), iron, [x, y, z])
+  }
+
+  // A cloth pocket tacked to the boards' edge, hanging down the wall side for the sleeper below: comb, pencil, paper.
+  const cloth = flat('#465c6e', .95)
+  add(g, new T.BoxGeometry(.46, .34, .008), cloth, [-.3, 1.33, -.345])
+  for (const x of [-.43, -.17]) for (const y of [1.4, 1.25]) {
+    const pocket = new T.CylinderGeometry(.09, .09, .1, 18, 1, true, -Math.PI / 2, Math.PI).scale(1, 1, .28)
+    add(g, pocket, flat(y > 1.3 ? '#8c5a48' : '#6c7a52', .95), [x, y - .02, -.34])
+    add(g, new T.TorusGeometry(.09, .004, 6, 20, Math.PI).rotateX(Math.PI / 2).scale(1, 1, .28), flat('#c9bd9c'), [x, y + .03, -.34])
+  }
+  add(g, new T.BoxGeometry(.012, .1, .005), flat('#b08a2a'), [-.45, 1.42, -.33], [0, 0, .2])
+  add(g, new T.CylinderGeometry(.005, .005, .13, 8), flat('#a8352c'), [-.41, 1.43, -.328], [0, 0, -.15])
+  add(g, new T.BoxGeometry(.08, .09, .004), flat('#d8d0bc', .9), [-.16, 1.425, -.332], [0, 0, -.09])
+  for (const x of [-.5, -.1]) add(g, new T.SphereGeometry(.009, 8, 6), iron, [x, 1.495, -.338])
+
+  // A school satchel hung by its strap from the end rail.
+  const bag = flat('#54432c', .65), x = .925
+  add(g, tube([[x, 1.3, -.09], [x - .018, 1.6, -.02], [x - .018, 1.6, .03], [x, 1.3, .1]], .008), iron)
+  add(g, new T.BoxGeometry(.085, .25, .29), bag, [x + .028, 1.19, 0])
+  add(g, new T.BoxGeometry(.012, .15, .296), flat('#3f3220', .55), [x + .075, 1.245, 0])
+  for (const z of [-.08, .08]) {
+    add(g, new T.BoxGeometry(.008, .12, .028), flat('#2e2416', .6), [x + .083, 1.17, z])
+    add(g, new T.BoxGeometry(.008, .022, .032), tin, [x + .088, 1.15, z])
+  }
+}
+
 /** The bedding on the slung bed. */
 export function slungBedding(g: T.Object3D) {
   const group = g as T.Group, r = random(211)
