@@ -32,6 +32,8 @@ export const familyHome: Fitting = {
     ['crowd26up', 2.25, 0, 'n', 0, 0],
     ['crowd18up', 0, 3.92, 'w', 0, 0],
     ['crowd8up', 6.75, 4.66, 'e', 0, 0],
+    // On the settee corner's boards, as drawn: a child with a school reader.
+    ['homeread', 5.7, 3.08, 'e', 0.36, 0.4],
     ['homeplay', 2.5, 1.3, 'w', 0.3, 0.3],
     ['homeplay2', 3.9, 1.3, 'e', 0.3, 0.3],
     ['homefold', 1.25, 3, 'e', 0.36, 0.36],

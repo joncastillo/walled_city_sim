@@ -63,6 +63,78 @@ function cushion(g: T.Object3D, at: XYZ, size: XYZ, material: T.Material) {
   return add(g, geometry, material, at)
 }
 
+// Cotton crocheted in open squares with a flower in each, scalloped along the foot.
+let lace: T.Material | undefined
+function crochet() {
+  return lace ??= new T.MeshLambertMaterial({ alphaTest: .5, side: T.DoubleSide, map: picture(229, (c, r) => {
+    c.clearRect(0, 0, 512, 512)
+    c.strokeStyle = c.fillStyle = '#e7dfc9'
+    c.lineWidth = 13
+    for (let i = 0; i <= 448; i += 56) {
+      c.beginPath(); c.moveTo(i + 6, 6); c.lineTo(i + 6, 454); c.stroke()
+      c.beginPath(); c.moveTo(6, i + 6); c.lineTo(454 + 48, i + 6); c.stroke()
+    }
+    c.fillRect(454, 0, 12, 460)
+    for (let x = 34; x < 500; x += 112) for (let y = 34; y < 440; y += 112) {
+      for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i * 1.047) * 17, y + Math.sin(i * 1.047) * 17, 13, 0, 7); c.fill() }
+    }
+    for (let x = 32; x < 512; x += 64) { c.beginPath(); c.arc(x, 458, 34, 0, Math.PI); c.stroke() }
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(130,100,60,.16)'; c.clearRect(r() * 512, r() * 512, 3, 3) }
+  }) })
+}
+// A cloth over the top of the back cushion, hanging down its face. 'at' is the middle of the fold.
+function cover(g: T.Object3D, at: XYZ, wide: number, drop: number) {
+  const geometry = new T.PlaneGeometry(wide, drop + .08, 24, 16), p = geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), down = (drop + .08) / 2 - p.getY(i)
+    const front = Math.max(0, down - .08), over = Math.min(down, .08)
+    // Back over the top first, then down the front with the cushion's lean and a few soft ripples.
+    p.setXYZ(i, x, -front + (over < .04 ? -(.04 - over) * .5 : 0), over - .04 + front * .1 + .004 * Math.sin(x * 55) * (front / drop))
+  }
+  geometry.computeVertexNormals()
+  add(g, geometry, crochet(), at)
+}
+const newsprint = () => finish('news', '#cfc6ae', c => {
+  c.fillStyle = 'rgba(40,35,30,.75)'
+  c.textAlign = 'center'
+  c.font = 'bold 84px serif'
+  c.fillText(String.fromCharCode(0x6771, 0x65b9, 0x65e5, 0x5831), 256, 92)
+  c.fillRect(24, 112, 464, 6)
+  c.fillRect(30, 134, 300, 34)
+  c.fillStyle = 'rgba(70,60,52,.6)'
+  c.fillRect(344, 134, 140, 150)
+  c.fillStyle = 'rgba(40,35,30,.55)'
+  for (let y = 190; y < 490; y += 16) for (const x of [30, 184]) c.fillRect(x, y, 142, 7)
+  for (let y = 302; y < 490; y += 16) c.fillRect(344, y, 140, 7)
+})
+// An open school reader: two curved pages of upright columns with a picture on one.
+function schoolbook(g: T.Object3D, x: number, z: number, turn: number, color: string) {
+  const book = new T.Group()
+  block(book, [0, .004, 0], [.3, .006, .215], finish('cover' + color, color), .002)
+  for (const s of [-1, 1]) {
+    const leaf = new T.PlaneGeometry(.14, .2, 12, 1).rotateX(-Math.PI / 2), p = leaf.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const out = (p.getX(i) * s + .07) / .14
+      p.setY(i, .009 + .016 * Math.sin(Math.PI * Math.min(1, out * 1.15)) * (1 - .35 * out))
+    }
+    leaf.computeVertexNormals()
+    add(book, leaf, finish(s < 0 ? 'reader-l' : 'reader-r', '#e9e2cc', (c, r) => {
+      c.fillStyle = 'rgba(45,35,30,.8)'
+      c.textAlign = 'center'
+      c.font = '40px serif'
+      const words = [0x4eba, 0x53e3, 0x624b, 0x5927, 0x5c0f, 0x4e0a, 0x4e0b, 0x5c71, 0x6c34, 0x706b, 0x65e5, 0x6708, 0x6728]
+      for (let col = 450; col > 60; col -= 76) for (let y = s > 0 ? 300 : 70; y < 480; y += 48) c.fillText(String.fromCharCode(words[Math.floor(r() * words.length)]), col, y)
+      if (s < 0) return
+      c.fillStyle = '#9dbdc4'; c.fillRect(56, 44, 400, 200)
+      c.fillStyle = '#6f8f4e'; c.beginPath(); c.moveTo(56, 244); c.quadraticCurveTo(180, 110, 300, 244); c.quadraticCurveTo(380, 160, 456, 244); c.fill()
+      c.fillStyle = '#d65a3a'; c.beginPath(); c.arc(380, 100, 30, 0, 7); c.fill()
+    }), [s * .07, 0, 0])
+  }
+  book.position.set(x, .006, z)
+  book.rotation.y = turn
+  g.add(book)
+}
+
 // A wooden settee with bent ends and a slatted back. 1.44 wide, its back to -Z.
 function settee() {
   const g = new T.Group(), wood = grain('redwood', '#7c4330'), w = 1.4
@@ -79,6 +151,24 @@ function settee() {
   for (let i = 1; i < 11; i++) rod(g, [-w / 2 + i * w / 11, .6, -.25], [-w / 2 + i * w / 11, 1.02, -.265], .012, wood, 6)
   cushion(g, [0, .43, .01], [w - .08, .13, .5], checks())
   cushion(g, [0, .72, -.2], [w - .12, .34, .07], stripes()).rotation.x = -.1
+  // Piped seams round the front of the seat, and the knob each arm has been rubbed pale by.
+  const piping = finish('piping', '#7a2630')
+  for (const y of [.374, .486]) tube(g, [[-w / 2 + .09, y, .232], [-w / 4, y - .002, .258], [0, y, .261], [w / 4, y - .002, .258], [w / 2 - .09, y, .232]], .005, piping)
+  for (const x of [-w / 2, w / 2]) add(g, new T.SphereGeometry(.036, 14, 10), grain('worn', '#9a6144'), [x, .664, .012])
+  for (const x of [-.34, .34]) cover(g, [x, .897, -.186], .3, .17)
+  // The day's paper, folded in three, left at one end of the seat.
+  const paper = new T.Group()
+  for (let i = 0; i < 3; i++) block(paper, [i * .004, i * .0045, -i * .003], [.21, .004, .15], newsprint(), 0)
+  paper.position.set(.45, .494, .04)
+  paper.rotation.y = -.35
+  g.add(paper)
+  // Kept under the seat: a carton tied with string, and the tin trunk with the winter clothes.
+  const carton = finish('carton', '#9c7a4e'), trunk = finish('trunk', '#4f6a5c'), strap = finish('scale-tin', '#b4b6ae')
+  block(g, [-.34, .12, -.03], [.42, .23, .34], carton, .012)
+  for (const [at, size] of [[[-.34, .237, -.03], [.424, .005, .014]], [[-.34, .12, .143], [.014, .232, .004]], [[-.34, .237, -.03], [.014, .005, .344]]] as const) block(g, [...at], [...size], finish('twine', '#8a7650'), 0)
+  block(g, [.3, .1, -.02], [.56, .18, .34], trunk, .02)
+  block(g, [.3, .15, .153], [.565, .012, .006], strap, .002)
+  for (const x of [.14, .46]) block(g, [x, .135, .156], [.04, .05, .006], strap, .002)
   // Painted boards line the wall behind and boards of the same make the floor before it.
   const planks = (name: string, color: string, gap: string) => finish(name, color, (c, r) => {
     for (let x = 0; x < 512; x += 64) {
@@ -100,18 +190,10 @@ function settee() {
     c.beginPath(); c.moveTo(190, 130); c.quadraticCurveTo(200, 250, 256, 240); c.quadraticCurveTo(312, 250, 322, 130)
     c.lineTo(290, 170); c.lineTo(256, 110); c.lineTo(222, 170); c.fill()
   }), [-.3, 1.5, -.28])
-  const page = finish('page', '#e9e2cc', c => {
-    c.fillStyle = 'rgba(45,35,30,.55)'
-    for (let y = 60; y < 470; y += 38) c.fillRect(50, y, 260 + (y % 5) * 40, 9)
-  })
-  for (const [x, z, turn, cover] of [[-.42, .55, .5, '#3f6c8c'], [.05, .68, -.3, '#a5402f'], [.4, .5, 1.2, '#587a5e']] as const) {
-    const book = new T.Group()
-    block(book, [0, .006, 0], [.31, .008, .22], finish('cover' + cover, cover))
-    for (const s of [-1, 1]) block(book, [s * .072, .018, 0], [.14, .01, .2], page).rotation.z = s * .09
-    book.position.set(x, 0, z)
-    book.rotation.y = turn
-    g.add(book)
-  }
+  schoolbook(g, -.55, .62, .5, '#3f6c8c')
+  schoolbook(g, .3, .74, -.3, '#a5402f')
+  schoolbook(g, .5, .44, 1.2, '#587a5e')
+  rod(g, [.08, .012, .82], [.22, .012, .76], .004, finish('pencil', '#c9952e'), 6)
   return g
 }
 // The small square table beside it, with a mug and a folded paper.
@@ -122,11 +204,7 @@ function sidetable() {
   for (const x of [-.15, .15]) for (const z of [-.13, .13]) rod(g, [x * 1.1, 0, z * 1.1], [x, .44, z], .018, wood, 8)
   add(g, new T.CylinderGeometry(.038, .034, .09, 18, 1, true), finish('mug', '#d9d6ca'), [.09, .525, .02])
   add(g, new T.TorusGeometry(.025, .006, 6, 14), finish('mug', '#d9d6ca'), [.135, .525, .02])
-  block(g, [-.06, .485, -.02], [.17, .012, .13], finish('news', '#cfc6ae', c => {
-    c.fillStyle = 'rgba(40,35,30,.6)'
-    c.fillRect(30, 30, 450, 60)
-    for (let y = 130; y < 500; y += 26) for (const x of [30, 270]) c.fillRect(x, y, 210, 8)
-  })).rotation.y = .2
+  block(g, [-.06, .485, -.02], [.17, .012, .13], newsprint()).rotation.y = .2
   return g
 }
 
