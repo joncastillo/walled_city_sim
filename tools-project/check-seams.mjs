@@ -194,7 +194,8 @@ try {
   await small.waitForFunction(() => {
     const status = document.querySelector('#startup')
     return status.hidden || status.textContent.includes('could not start')
-  }, null, { timeout: 150000 })
+  // The phone start took 183 s on this test server on 2026-12-24, so the wait is longer than the desktop one.
+  }, null, { timeout: 360000 })
   if (!(await small.evaluate(() => document.querySelector('#startup').hidden))) errors.add('Phone: the game did not start')
   if (errors.size) throw new Error([...errors].join('\n'))
   console.log('No exposed overlaps detected on the compact map.')
