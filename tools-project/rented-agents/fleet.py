@@ -23,7 +23,7 @@ HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'pack
 def on_helper():
     return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()
 
-# Words for telling apart machines of one place and model: "Vast Sonnet Poland Aardvark". Odd animals, the owner's choice.
+# Words for telling apart machines of one place and model: "Vast Poland (Sonnet) - Aardvark". Odd animals, the owner's choice.
 WORDS = ['Aardvark', 'Axolotl', 'Pangolin', 'Okapi', 'Tapir', 'Quokka', 'Narwhal', 'Platypus', 'Wombat', 'Capybara', 'Echidna', 'Kakapo', 'Tarsier',
          'Saiga', 'Numbat', 'Dugong', 'Gharial', 'Kinkajou', 'Binturong', 'Fossa', 'Gerenuk', 'Hoatzin', 'Jerboa', 'Loris', 'Manatee', 'Markhor', 'Olm',
          'Potoo', 'Quoll', 'Shoebill', 'Takin', 'Uakari', 'Vaquita', 'Wobbegong', 'Xerus', 'Zebu', 'Blobfish', 'Coati', 'Tenrec', 'Alpaca', 'Civet',
@@ -32,16 +32,16 @@ NAMES = HELPERS.with_name('names.json')
 
 def nickname(i, model):
     """The name a machine shows to visitors. A machine alone in its place and model has the plain name, such as
-    "Vast Sonnet Bulgaria". Where a place has two or more, each has a random word after it: "Vast Sonnet Poland Aardvark"
-    and "Vast Sonnet Poland Okapi". A name with a word is kept for as long as the machine lives."""
+    "Vast Bulgaria (Sonnet)". Where a place has two or more, each has a random word after it: "Vast Poland (Sonnet) - Aardvark"
+    and "Vast Poland (Sonnet) - Okapi". A name with a word is kept for as long as the machine lives."""
     import random
     names = json.loads(NAMES.read_text()) if NAMES.exists() else {}
     before = dict(names)
     key = '%s:%s' % (i['id'], model.lower())
-    base = 'Vast %s %s' % (model.title(), str(i.get('geolocation') or i['id']).split(',')[0])
+    base = 'Vast %s (%s)' % (str(i.get('geolocation') or i['id']).split(',')[0], model.title())
     def worded():
-        return next(name for name in (base + ' ' + word for word in random.sample(WORDS, len(WORDS))) if name not in names.values())
-    shared = [k for k, name in names.items() if k != key and (name == base or name.startswith(base + ' '))]
+        return next(name for name in (base + ' - ' + word for word in random.sample(WORDS, len(WORDS))) if name not in names.values())
+    shared = [k for k, name in names.items() if k != key and (name == base or name.startswith(base + ' - '))]
     if key not in names: names[key] = worded() if shared else base
     # A second machine has joined this place: the one that had the plain name takes a word too.
     for k in shared + [key]:
