@@ -5,6 +5,8 @@ import * as T from 'three'
 import { living } from './live'
 import { figure } from '.'
 import { handsOf, rod } from './seated'
+import { inHand, newHold, placeHand } from './hands'
+import { palmRound } from '../people/pose'
 import { steel, wood, steam } from './things'
 import type { Clip } from '../people/clip'
 import type { Clothes, PersonName } from '../people'
@@ -285,6 +287,9 @@ function cook(who: PersonName, clothes: Clothes) {
   let turned = 0
   const palm = handsOf(g, self.bones), at = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3()
   const way = new T.Vector3(), q = new T.Vector3()
+  const grip = newHold(), thumb = new T.Vector3(), lips = new T.Vector3()
+  // How far the ladle is raised to the mouth.
+  const tasting = (beat: string, t: number, travel: number) => beat === 'taste' ? ease(t / travel) : beat === 'think' ? 1 - ease(t / travel) : 0
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .5)
@@ -296,6 +301,13 @@ function cook(who: PersonName, clothes: Clothes) {
       if (now.beat === 'season') left.y += .018 * Math.sin(held * 16) * work * ease(Math.sin(held * 2.4) * 3)
       if (now.beat === 'brow') left.x += .06 * Math.sin(held * 3) * work
       if (now.beat === 'think') right.y += .012 * Math.sin(held * 2) * work
+      // To taste, the hand stops below and to the side of the mouth, and the scoop goes to the lips.
+      const lifted = tasting(now.beat, now.t, now.travel)
+      if (lifted) {
+        self.model.updateMatrixWorld(true)
+        self.model.worldToLocal(self.bones.head.localToWorld(lips.set(0, .028, -.118)))
+        right.lerp(q.copy(lips).add(way.set(.1, -.11, -.1)), lifted)
+      }
       if (now.beat === 'serve' && held > 0) {
         // Scoop from the pan, carry it across and turn it into the bowl, three times.
         const u = (held / scoopTime) % 1, w = ease((u - .15) / .35) * (1 - ease((u - .75) / .25)) * work
@@ -340,13 +352,29 @@ function cook(who: PersonName, clothes: Clothes) {
       self.close('L', .35 + .5 * steady)
       g.updateMatrixWorld(true)
     }
+    // The ladle points down into the pan, and tips up to the lips to taste. The handle runs across the palm,
+    // thumb up it, and the wrist is turned from where the ladle is to point, so it never snaps over.
+    const up = tasting(beat, now.t, now.travel)
+    const { model } = self
+    // The scoop's place from the hand: down into the pan, or at the lips.
+    const scoopAt = (from: T.Vector3, out: T.Vector3) => {
+      out.copy(from).add(mouth.set(.015, -.17, .13))
+      if (up) out.lerp(g.worldToLocal(self.bones.head.localToWorld(q.set(0, .028, -.122))), up)
+      return out
+    }
     palm('R', at)
-    // The ladle points down into the pot, and tips up to the lips to taste.
-    const up = beat === 'taste' ? ease(now.t / now.travel) : beat === 'think' ? 1 - ease(now.t / now.travel) : 0
-    tip.copy(at).add(mouth.set(.015, -.17, .13).lerp(new T.Vector3(.02, .04, -.08), up))
-    // The fingers close round the handle, and a little of it stands out above them.
-    way.subVectors(g.localToWorld(q.copy(tip)), g.localToWorld(mouth.copy(at)))
-    g.worldToLocal(self.grip('R', way, at))
+    scoopAt(at, tip)
+    // Into model space, which faces the other way from the group.
+    grip.at.set(-at.x, at.y, -at.z)
+    thumb.set(at.x - tip.x, at.y - tip.y, tip.z - at.z).normalize()
+    grip.fingers.set(-.75, -.1, -.65)
+    grip.fingers.addScaledVector(thumb, -grip.fingers.dot(thumb)).normalize()
+    grip.palm.copy(palmRound('R', grip.fingers, thumb))
+    // Raised to the lips the wrist stays as the arm carries it, the handle still through the fist.
+    placeHand(self, 'R', grip, 1 - ease(up * 1.6), .5)
+    g.updateMatrixWorld(true)
+    inHand(self, g, 'R', at)
+    scoopAt(at, tip)
     handle.between(q.subVectors(at, tip).setLength(.06).add(at), tip)
     scoop.position.copy(tip)
     if (beat === 'stir') turned += dt * 1.3
