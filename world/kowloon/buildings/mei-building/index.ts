@@ -17,6 +17,7 @@ import { lamps, lampGlass } from './lamps'
 import { fittedLamps } from './lights'
 import { lampPower, lightRooms, switchRooms } from './switching'
 import { landingLamp, tenthLamps } from './tenth-lamps'
+import { eighthLamps } from './eighth-lamps'
 import { updateAreaLight } from '../../../../engine/lighting/area-light'
 export { litRooms, litFiles } from './areas'
 export { paintWallsAhead, wallsPainted } from './wall-pictures'
@@ -79,8 +80,8 @@ export const building = {
       one.userData.daylight = true
       return { one, power: one.intensity }
     })
-    // The 10/F flats' tubes, which nothing switches.
-    for (const { at: [x, y, z] } of fitted.rooms ? tenthLamps : []) {
+    // The 8/F and 10/F tubes, which nothing switches.
+    for (const { at: [x, y, z] } of fitted.rooms ? [...eighthLamps, ...tenthLamps] : []) {
       const one = light(scene, [x, y - .25, z], '#e2ecdc', 1.5, 4)
       one.userData.daylight = true
       fixed.push({ one, power: one.intensity })

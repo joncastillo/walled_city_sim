@@ -7,7 +7,6 @@ export const oldResidentsRoom: Fitting = {
     // The wash room takes the south-east corner, x > 2.1 and z > 3.83: nothing stands in it.
     ['tubebunk', 0.43, 4.1, 'w', 0.8, 1.82],
     ['hungbed', 0.43, 2.2, 'w', 0.8, 1.82],
-    ['paperdoor', 2.1, 4.45, 'e', 0.05, 0.8],
     ['wallclock', 0, 1.0, 'w', 0, 0],
     ['hungwall', 3.3, 2.65, 'e', 0, 0],
     ['cases', 1.2, 0.23, 'n', 0.72, 0.44],
