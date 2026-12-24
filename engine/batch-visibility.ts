@@ -339,7 +339,14 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
   const wet = new T.Box3(), reader = new T.Box3(), spread = new T.Vector2(), drawing = new T.Vector2()
   const before = scene.onBeforeRender, after = scene.onAfterRender
   let passes = 0, placed = -1
+  // With flat lists (engine/still-scene.ts) an object that cannot show is only marked here and never touched.
+  // Reaching for 30,000 objects to switch them off, and on again, took longer than drawing the rest.
+  const marks = new Uint8Array(batches.length)
+  let marked = false
+  scene.userData.leftOut = { marks, batches }
   function restore() {
+    if (marked) marks.fill(0)
+    marked = false
     for (const mesh of hidden) mesh.visible = true
     hidden.length = 0
   }
@@ -457,7 +464,14 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
       walled++
       report?.(camera, mesh, answers[slot * 4])
     }
+    const mark = !!scene.userData.flatLists && !renderer?.shadowMap.enabled && !report && !scene.userData.onHidden
     for (let i = 0; i < batches.length; i++) {
+      if (mark && answers && batchSlots[i] >= 0 && answers[batchSlots[i] * 4]) {
+        marks[i] = 1
+        marked = true
+        walled++
+        continue
+      }
       const mesh = batches[i]
       // A zero mask marks a mesh that a loading mode has unloaded.
       if (!mesh.visible || !mesh.layers.mask) continue

@@ -11,6 +11,15 @@ const ART = '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
 
 export const helperState = helper => helper.paused ? 'resting' : helper.doing ? 'tapping' : 'waiting'
 
+// What the helper is doing right now, for the line under the picture.
+export function helperNow(helper) {
+  if (helper.paused) return 'Paused'
+  if (!helper.doing) return 'Waiting for a task'
+  // The step comes in words such as 'Claude is at work'. An old helper does not send one.
+  const { title, step } = helper.doing
+  return step ? step[0].toUpperCase() + step.slice(1) : 'Working on: ' + title
+}
+
 export function helperArt(helper, size) {
   const art = make('span', 'helper-art inline-flex shrink-0 text-ivory ' + helperState(helper))
   art.innerHTML = ART.replace('<svg ', '<svg width="' + size + '" height="' + size + '" ')

@@ -19,7 +19,7 @@ import * as T from 'three'
 const aGroup = 400
 
 export async function sendToCard(renderer: T.WebGLRenderer, scene: T.Scene, near: T.Vector3, forMs: number,
-  draw: (scene: T.Scene) => void) {
+  draw: (scene: T.Scene) => void, told?: (sent: number, of: number) => void) {
   const began = performance.now(), { memory, programs } = renderer.info
   const had = { pictures: memory.textures, meshes: memory.geometries, shaders: programs?.length ?? 0 }
   // Three leaves out what lies outside the view. One group at a time is kept in for a frame.
@@ -35,6 +35,7 @@ export async function sendToCard(renderer: T.WebGLRenderer, scene: T.Scene, near
       for (const { object } of group) object.frustumCulled = false
       try { draw(scene) } finally { for (const { object } of group) object.frustumCulled = true }
       sent += group.length
+      told?.(sent, waiting.length)
       // The card works after the frame is handed over. Waiting for the next frame lets the clock see it.
       await new Promise(resolve => requestAnimationFrame(resolve))
     }
