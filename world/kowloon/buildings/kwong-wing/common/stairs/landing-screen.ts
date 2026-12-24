@@ -1,5 +1,6 @@
+import grilleSteel from './grille-steel.webp'
 import * as T from 'three'
-import { box, grime, random, rod, type XYZ } from '../../../../../../engine/objects'
+import { box, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
 import { tag } from '../../../../../../engine/tag'
 import { scan } from '../../../../../../materials/scans'
@@ -34,9 +35,13 @@ export function landingScreen(clearance: number, notice: T.Material) {
     const top = start < split ? mid : transom
     cover([x, (sill + top) / 2, .012], [width, top - sill, .024])
     if (start < split) panel(x, mid, width, transom - mid, false)
-    for (const y of [sill + rail / 2, sill + height * .25, mid])
+    for (const y of [sill + rail / 2, sill + height * .25, mid]) {
       cover([x, y, .037], [width, rail, .026])
+      cover([x, y + rail / 2 - .002, .052], [width, .004, .004])
+    }
   }
+  // A narrow glazing bead closes the reveal below the transom rail.
+  cover([(split - half) / 2, transom - .0055, .027], [split + half - upright, .011, .006])
   tag(box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice), 'wing-stair-notice').rotation.z = -.028
   topHood(g, head, transom)
   pastedPaper(g, mid)
@@ -46,20 +51,73 @@ export function landingScreen(clearance: number, notice: T.Material) {
 // The thin hood over the top rail is held up by the slanted strip
 // visible against the mesh. Its depth and fixings are inferred.
 function topHood(g: T.Group, head: number, transom: number) {
+  const finish = canvasMap(512, 512, c => {
+    const rand = random(3789)
+    c.fillStyle = '#cdcfc8'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 790; i++) {
+      const x = rand() * 512, y = rand() * 512, r = 2 + rand() ** 3 * 30
+      const spot = c.createRadialGradient(x, y, 0, x, y, r)
+      spot.addColorStop(0, i % 2 ? '#58493927' : '#fffde967')
+      spot.addColorStop(1, '#9f968400')
+      c.fillStyle = spot
+      c.fillRect(x - r, y - r, 2 * r, 2 * r)
+    }
+    for (let i = 0; i < 5600; i++) {
+      const x = rand() * 512, y = rand() * 512
+      c.fillStyle = i % 4 ? '#fffce95a' : '#4932208c'
+      c.fillRect(x, y, 1 + rand() ** 3 * 3, .4 + rand() ** 3 * 1.3)
+    }
+    for (const y of [48, 464]) {
+      const x = y === 48 ? 255 : 259
+      const rust = c.createRadialGradient(x, y, 6, x - 2, y + 3, y === 48 ? 25 : 16)
+      rust.addColorStop(0, '#592d13f2')
+      rust.addColorStop(.5, '#82421198')
+      rust.addColorStop(1, '#64382100')
+      c.fillStyle = rust
+      c.fillRect(x - 28, y - 24, 56, 56)
+      for (let i = 0; i < 42; i++) {
+        c.fillStyle = '#5c32151e'
+        c.fillRect(x - 10 + rand() * 20, y, 1 + rand() * 3, rand() ** 2 * (y === 48 ? 90 : 24))
+      }
+    }
+  })
   const zinc = new T.MeshStandardMaterial({
-    ...scan('rusty_metal_02', grime), color: '#d6dcdc', roughness: .84, metalness: .21,
-    normalScale: new T.Vector2(.32, .32), userData: { grain: .6 },
+    ...scan('rusty_metal_02', finish), color: '#b3bab7', roughness: 1, metalness: .25,
+    normalScale: new T.Vector2(.39, .39), userData: { grain: .216 },
   })
   const { width, depth } = landingHood
   box(g, [0, head + .002, depth / 2], [width, .004, depth], zinc)
-  box(g, [0, head - .006, depth - .002], [width, .012, .004], zinc)
-  const foot = new T.Vector3(-.248, transom + .008, .052)
-  const top = new T.Vector3(-.298, head - .009, depth - .006)
+  box(g, [0, head - .007, depth - .001], [width, .014, .002], zinc)
+  // The folded hem finishes behind the drip edge.
+  box(g, [0, head - .013, depth - .005], [width, .002, .006], zinc)
+  const foot = new T.Vector3(-.248, transom + .016, .0515)
+  const top = new T.Vector3(-.298, head - .013, depth + .0015)
   const mid = foot.clone().lerp(top, .5)
-  const strip = box(g, mid.toArray(), [.039, top.distanceTo(foot), .004], zinc)
-  strip.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), top.clone().sub(foot).normalize())
-  for (const { x, y, z } of [foot, top])
-    rod(g, [x, y, z - .005], [x, y, z + .006], .004, '#686959', 6)
+  // Shear the strip to keep its cuts flush with the two flat tabs.
+  const rise = top.y - foot.y
+  const strip = box(g, mid.toArray(), [.031, rise, .003], zinc)
+  const { position, uv: face, normal } = strip.geometry.attributes
+  const scale = 416 / (512 * (rise + .014))
+  for (let i = 0; i < position.count; i++) {
+    const t = position.getY(i) / rise
+    // The centre of the tile spans the two bolts, including the folded tabs.
+    if (normal.getZ(i)) face.setXY(i, .5 + position.getX(i) / .32, .5 + position.getY(i) * scale)
+    position.setX(i, position.getX(i) + t * (top.x - foot.x))
+    position.setZ(i, position.getZ(i) + t * (top.z - foot.z))
+  }
+  strip.geometry.computeVertexNormals()
+  // Fold both ends flat so the fixings pass through the strap and its support.
+  for (const [p, offset] of [[foot, -.007], [top, .007]] as const) {
+    const { x, z } = p, y = p.y + offset
+    const tab = box(g, [x, y, z], [.031, .014, .003], zinc)
+    const { uv, position: point, normal: side } = tab.geometry.attributes
+    for (let i = 0; i < uv.count; i++)
+      if (side.getZ(i)) uv.setXY(i, .5 + point.getX(i) / .32, (offset > 0 ? 464 : 48) / 512 + point.getY(i) * scale)
+    rod(g, [x, y, z - .004], [x, y, z + .0025], .0058, '#63442d', 12)
+    rod(g, [x, y, z + .0025], [x, y, z + .005], .0038, '#796d60', 12)
+    box(g, [x, y, z + .0051], [.006, .0007, .0002], '#32271e').rotation.z = offset > 0 ? .52 : -.9
+  }
 }
 
 // P38 shows an older sheet behind the paper. Its wording cannot be
@@ -110,11 +168,16 @@ function pastedPaper(g: T.Group, mid: number) {
 // The lit backing is recessed behind the mullions. Wires sit in front
 // of those bars with one 13 mm pitch across the two openings.
 function grille(g: T.Group) {
-  const metal = new T.MeshStandardMaterial({ color: '#625842', roughness: .67, metalness: .23 })
+  // P-H3-Image seed 300 from a drawn guide for the oxidized wire and bars.
+  const patina = new T.TextureLoader().load(grilleSteel)
+  patina.colorSpace = T.SRGBColorSpace
+  patina.anisotropy = 4
+  patina.wrapS = patina.wrapT = T.RepeatWrapping
+  const metal = new T.MeshStandardMaterial({ map: patina, roughness: .39, metalness: .43 })
   return (x: number, base: number, width: number, height: number, upper: boolean) => {
     const map = canvasMap(256, 128, c => {
       const rand = random(upper ? 91 : 13)
-      c.fillStyle = upper ? '#cd9e71' : '#eed39e'
+      c.fillStyle = upper ? '#cd9e71' : '#f9efdc'
       c.fillRect(0, 0, 256, 128)
       for (let i = 0; i < 24; i++) {
         const u = rand() * 256, v = rand() * 128
@@ -124,37 +187,142 @@ function grille(g: T.Group) {
         c.fillStyle = patch
         c.fillRect(u - 57, v - 57, 114, 114)
       }
+      if (upper) {
+        // P38 shows warm light breaking around indistinct shapes behind the mesh.
+        const light = c.createLinearGradient(0, 0, 0, 128)
+        light.addColorStop(0, '#241d17ef')
+        light.addColorStop(.46, '#604a3a8b')
+        light.addColorStop(.84, '#fff5e1cf')
+        light.addColorStop(1, '#543421be')
+        c.fillStyle = light
+        c.fillRect(0, 0, 256, 128)
+        c.save()
+        c.filter = 'blur(2.3px)'
+        c.fillStyle = '#372c23b9'
+        c.rotate(-.036)
+        c.fillRect(-4, 54, 267, 7)
+        c.fillRect(170, 14, 22, 115)
+        c.fillRect(34, 61, 13, 72)
+        for (let i = 0; i < 14; i++) {
+          const h = 21 + rand() ** 2 * 42
+          const u = rand() * 256
+          c.fillRect(u, 134 - h, 3 + rand() * 19, h)
+          c.fillRect(u + 1, 127 - h, 3 + rand() * 4, 10)
+        }
+        c.restore()
+      } else {
+        // The lower opening catches a brighter shaft of light and a diagonal shadow.
+        c.save()
+        c.filter = 'blur(1.8px)'
+        const shade = c.createLinearGradient(0, 0, 0, 24)
+        shade.addColorStop(0, '#251908ff')
+        shade.addColorStop(1, '#382f2300')
+        c.fillStyle = shade
+        c.fillRect(-8, -8, 272, 32)
+        c.fillStyle = '#423b32b8'
+        c.fillRect(162, -4, 19, 140)
+        c.fillRect(216, 45, 50, 95)
+        c.beginPath()
+        c.moveTo(124, 132)
+        c.lineTo(222, 50)
+        c.lineTo(245, 132)
+        c.fill()
+        c.rotate(-.37)
+        c.fillRect(-56, 118, 335, 6)
+        c.restore()
+      }
+      for (let i = 0; i < (upper ? 89 : 53); i++) {
+        const u = rand() * 256, h = rand() ** 2 * 72 + 3
+        const drip = c.createLinearGradient(0, 8, 0, 8 + h)
+        drip.addColorStop(0, i % 3 ? '#44342593' : '#f1dab870')
+        drip.addColorStop(1, '#44342500')
+        c.fillStyle = drip
+        c.beginPath()
+        c.moveTo(u, 3)
+        c.lineTo(u + .45 + rand() * 1.6, 3)
+        c.lineTo(u + Math.sin(i) * 1.2, 8 + h)
+        c.fill()
+      }
+      const film = c.createLinearGradient(0, 0, 256, 0)
+      film.addColorStop(0, '#2d2317d9')
+      film.addColorStop(.07, '#2d231700')
+      film.addColorStop(.91, '#2d231700')
+      film.addColorStop(1, '#2d2317bc')
+      c.fillStyle = film
+      c.fillRect(0, 0, 256, 128)
+      for (const u of upper ? [71, 175] : [145]) {
+        const seal = c.createLinearGradient(u - 8, 0, u + 7, 0)
+        seal.addColorStop(0, '#2c211400')
+        seal.addColorStop(.55, '#281d10bd')
+        seal.addColorStop(1, '#251a1300')
+        c.fillStyle = seal
+        c.fillRect(u - 8, 0, 15, 128)
+      }
+      if (!upper) {
+        for (let i = 0; i < 650; i++) {
+          const u = i % 3 ? rand() * 256 : i % 2 ? rand() * 33 : 256 - rand() * 33
+          const v = 126 - rand() ** 3 * (11 + 7 * Math.cos(u * .08))
+          c.fillStyle = i % 6 ? '#35281d44' : '#ad794690'
+          c.beginPath()
+          c.ellipse(u, v, .3 + rand() * 1.5, .24 + rand() * .8, 0, 0, 2 * Math.PI)
+          c.fill()
+        }
+      }
+      for (let i = 0; i < 2100; i++) {
+        const x = rand() * 256
+        const y = i % 3 ? 122 - rand() ** 3 * 52 : rand() * 128
+        c.fillStyle = i % 4 ? '#43332573' : '#ead8aa56'
+        c.fillRect(x, y, .16 + rand() ** 2 * .94, .24 + rand() ** 3 * 1.6)
+      }
     })
     const y = base + height / 2
-    box(g, [x, y, .002], [width, height, .004], new T.MeshBasicMaterial({ map }))
+    const pane = new T.MeshStandardMaterial({
+      map, color: '#676b66', emissiveMap: map, emissive: '#dfd9ce',
+      roughness: upper ? .19 : .24, metalness: upper ? .13 : .08,
+    })
+    box(g, [x, y, .002], [width, height, .004], pane)
+    const firstWire = g.children.length
     const brace = base + height * (upper ? .39 : .73)
     for (const at of upper ? [-.18, .152] : [x + .025])
-      box(g, [at, y, .009], [.012, height, .01], metal)
-    box(g, [x, brace, .016], [width, .012, .004], metal)
+      box(g, [at, y, .009], [.016, height, .01], metal)
+    box(g, [x, brace, .016], [width, .015, .004], metal)
 
     const left = x - width / 2, right = x + width / 2, top = base + height
+    // Retaining strips trap the cut wire ends against the frame.
+    for (const edge of [left + .003, right - .003])
+      box(g, [edge, y, .0234], [.006, height, .002], metal)
     const pitch = .013
     for (let u = left + pitch / 2; u < right; u += pitch)
-      rod(g, [u, base, .0195], [u, top, .0195], .0015, metal, 4)
+      rod(g, [u, base, .0191], [u, top, .0191], .0011, metal, 6)
     for (let v = base + pitch / 2; v < top; v += pitch)
-      rod(g, [left, v, .0225], [right, v, .0225], .0015, metal, 4)
+      rod(g, [left, v, .0213], [right, v, .0213], .0011, metal, 6)
+    // Project corrosion across both wire directions so it crosses the welds.
+    for (const child of g.children.slice(firstWire)) {
+      const wire = child as T.Mesh
+      const { position, uv } = wire.geometry.attributes
+      const point = new T.Vector3()
+      for (let i = 0; i < position.count; i++) {
+        point.fromBufferAttribute(position, i).applyQuaternion(wire.quaternion).add(wire.position)
+        uv.setXY(i, (upper ? point.x - left : right - point.x) / width, (point.y - base) / height)
+      }
+    }
   }
 }
 
 // A single coat over both leaves. Small chips cluster beside the rails,
 // leaving the large areas of olive paint intact as in P38.
 function screenEnamel(g: T.Group, width: number, split: number, sill: number, height: number) {
-  const size = tier === 'high' ? 512 : 256
+  const size = tier === 'low' ? 256 : 512
   const surface = (relief: boolean) => canvasMap(size, size, c => {
     c.scale(size / 512, size / 512)
     const rand = random(3809)
-    c.fillStyle = relief ? '#cdcdcd' : '#71917e'
+    c.fillStyle = relief ? '#dfdfdf' : '#658675'
     c.fillRect(0, 0, 512, 512)
     for (let i = 0; i < 72; i++) {
       const x = rand() * 512, y = rand() * 512, r = rand() * 87 + 14
       if (relief) continue
       const wash = c.createRadialGradient(x, y, 0, x, y, r)
-      wash.addColorStop(0, i % 2 ? '#463d2d20' : '#dedcc81a')
+      wash.addColorStop(0, i % 2 ? '#44382d32' : '#dedcc81a')
       wash.addColorStop(1, '#66724800')
       c.fillStyle = wash
       c.fillRect(x - r, y - r, 2 * r, 2 * r)
@@ -168,25 +336,58 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
       c.fillStyle = relief ? '#60585291' : ['#4435279a', '#27302099', '#ebd9ae6d'][i % 3]
       c.fillRect(x, y, r * (across ? 2 : 1), r * (across ? 1 : 2))
     }
+    if (!relief) {
+      for (const y of [0, 126, 256, 384, 508]) {
+        const shadow = c.createLinearGradient(0, y, 0, y + 18)
+        shadow.addColorStop(0, '#16261cee')
+        shadow.addColorStop(.3, '#243329bb')
+        shadow.addColorStop(1, '#24332900')
+        c.fillStyle = shadow
+        c.fillRect(0, y, 512, 18)
+        c.fillStyle = '#c7d3b680'
+        c.fillRect(0, y - 4, 512, 1.4)
+      }
+      for (const x of [10, 256 + split * 512 / width, 502]) {
+        c.fillStyle = '#13241974'
+        c.fillRect(x + 5, 0, 3, 512)
+      }
+    }
+    // Rain tracks below corroded joints.
+    for (let i = 0; i < 84; i++) {
+      const x = rand() * 512, y = Math.floor(rand() * 4) * 128
+      const run = 9 + rand() ** 2 * 82
+      const stain = c.createLinearGradient(x, y, x, y + run)
+      stain.addColorStop(0, relief ? '#938c8555' : '#49382461')
+      stain.addColorStop(1, '#49382400')
+      c.fillStyle = stain
+      c.fillRect(x, y, .5 + rand() * 3, run)
+    }
     // Clusters of blisters break along the rails and on the lower leaves.
     // Use the same masks for the lifted paint and its broken, recessed edges.
-    for (let i = 0; i < 245; i++) {
+    for (let i = 0; i < 432; i++) {
       const seam = Math.floor(rand() * 5) * 128
-      let x = rand() * 512, y = i % 2 ? 140 + rand() * 370 : seam + (rand() - .5) * 24
-      for (let j = 0; j < 9; j++) {
-        const h = .8 + rand() ** 2 * 2.7, w = (.5 + rand()) * h
-        c.fillStyle = relief ? '#777777b0' : '#352f2595'
-        c.fillRect(x, y, w, h)
-        c.fillStyle = relief ? '#f9f9f9ca' : '#d1c8a193'
-        c.fillRect(x - .2 * w, y - .2 * h, w * .88, h * .68)
-        x += (rand() - .38) * 6
+      let x = rand() * 512, y = i % 3 ? 185 + Math.sqrt(rand()) * 325 : seam + rand() ** 2 * 27
+      const flakes = 2 + rand() ** 2 * 14
+      c.globalAlpha = .26 + rand() * .74
+      for (let j = 0; j < flakes; j++) {
+        const h = .62 + rand() ** 2 * 2.9, w = (.5 + rand()) * h
+        c.fillStyle = relief ? '#aaaaaabb' : '#352f2595'
+        c.beginPath()
+        c.ellipse(x, y, w * .75, h * .6, j, 0, Math.PI * 2)
+        c.fill()
+        c.fillStyle = relief ? '#f9f9f9ca' : '#a6bf96bb'
+        c.beginPath()
+        c.ellipse(x - .2 * w, y - .23 * h, w * .65, h * .51, j, 0, Math.PI * 2)
+        c.fill()
+        x += (rand() - .45) * (3 + i % 8)
         y += (rand() - .5) * 6
       }
     }
+    c.globalAlpha = 1
     const pixels = c.getImageData(0, 0, size, size)
     for (let i = 0; i < pixels.data.length; i += 4) {
       const pit = rand() < .006
-      const tone = (rand() - .5) * 29 - (pit ? 62 : 0)
+      const tone = (rand() - .5) * 17 - (pit ? 62 : 0)
       for (let k = i; k < i + 3; k++) pixels.data[k] += tone
     }
     c.putImageData(pixels, 0, 0)
@@ -194,7 +395,7 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
   const map = surface(false), wear = surface(true)
   wear.colorSpace = T.NoColorSpace
   const enamel = new T.MeshStandardMaterial({
-    map, bumpMap: wear, bumpScale: .0019, roughnessMap: wear, roughness: .86, metalness: .12,
+    map, bumpMap: wear, bumpScale: .092, roughnessMap: wear, roughness: .41, metalness: .19,
   })
   return (at: XYZ, dimensions: XYZ) => {
     const { position, normal, uv } = box(g, at, dimensions, enamel).geometry.attributes
