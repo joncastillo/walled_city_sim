@@ -12,7 +12,7 @@ import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 
 // A sealed snack packet: two films bulging between flat, pinked heat seals.
-function pillow(w: number, h: number, fat: number, side: 1 | -1) {
+export function pillow(w: number, h: number, fat: number, side: 1 | -1) {
   const shape = new T.PlaneGeometry(w, h, 10, 16), at = shape.attributes.position
   for (let i = 0; i < at.count; i++) {
     const u = at.getX(i) / w * 2, v = at.getY(i) / h * 2
