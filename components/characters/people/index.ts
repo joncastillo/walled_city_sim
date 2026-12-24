@@ -1,6 +1,7 @@
 import { describe } from '../../../engine/entities'
 import { sandals, workClothes } from './work-clothes'
 import { rolledSleeves, sleeveCuffs } from './sleeves'
+import { jacket } from './jacket'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { lightGraphics, desktopHigh, textureURL, tier } from '../../../engine/quality'
@@ -17,7 +18,7 @@ import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
-export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean }
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string }
 
 // The Mid files keep the full rig and mesh with smaller embedded face maps.
 function castURL(key: string, file: string) {
@@ -163,6 +164,11 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   if (name === 'mei') bones.head.scale.set(.955, 1, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
+  // Worn over the figure's own top, which comes off once the jacket has been fitted to it.
+  if (clothes.jacket) {
+    jacket(model, bones, clothes.jacket)
+    for (const part of [...model.children]) if (part.name.endsWith('Top')) model.remove(part)
+  }
   if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd')
   if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts')
   const gesture = speechGesture(bones, name)
