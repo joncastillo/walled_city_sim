@@ -6,7 +6,7 @@ export const clinic: Fitting = {
   items: [
     // On the washroom block's east face: on the north wall the coat's hem ran into the desk.
     ['surgcoat', 1.2, 2.78, 'w', 0, 0],
-    ['medcab', 2.05, 0, 'n', 0, 0],
+    ['surgcab', 2.05, 0, 'n', 0, 0],
     ['consultdesk', 1.75, 0.3, 'n', 1.05, 0.56],
     ['surgchart', 2.76, 0, 'n', 0, 0],
     ['tvlegs', 3.05, 0.0, 'n', 0.55, 0.8],

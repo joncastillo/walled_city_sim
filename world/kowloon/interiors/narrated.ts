@@ -43,7 +43,6 @@ const same: Record<string, string[]> = {
   'room-needle-cart': ['needleCart'],
   'room-clinic-bits': ['clinicBits'],
   'room-sleeping-loft': ['sleepingLoft'],
-  'room-medcab': ['clinicMedcab'],
   'room-consultdesk': ['clinicDesk'],
   'room-coat': ['clinicCoat', 'surgcoat'],
   'room-washstand': ['brwashstand', 'clinicWashstand'],
@@ -85,6 +84,7 @@ const same: Record<string, string[]> = {
   // The 7/F clinic's own furnishings (components/household/surgery-things).
   'room-blankshelf': ['surgshelf'],
   'room-coil': ['surgcoil'],
+  'room-medcab': ['surgcab', 'clinicMedcab'],
   'room-bodychart': ['surgchart', 'meridianChart', 'acu-chart'],
   'room-screen': ['brscreen', 'orscreen'],
   'room-wallframes': ['orframes'],
