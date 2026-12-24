@@ -1,9 +1,11 @@
 """Whole body clips from key poses with NVIDIA MotionBricks SOMA on the CPU.
-Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER PLAN.json OUT.json
+Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER|skel.json PLAN.json OUT.json
 
 A plan is written in the game character's own space: feet at zero, facing -Z, the left hand on -X, metres.
 It gives the rig's measurements, whether contact must be exact ("contact": true), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
-The model makes every move between poses. The output holds 30 frames a second of
+The model makes every move between poses. Optional "accents" lay small eased movements on top of them, each
+[beat, seconds into it, seconds long, {"hips" | "L" | "R": [x, y, z] metres, "nod" | "turn" | "tilt" | "lean": radians}]:
+a weight shift, a settle, a lift before a bow. "lead" turns the head that many seconds ahead of the body. The output holds 30 frames a second of
 [hips x y z, chest quaternion x y z w, head quaternion in the chest x y z w, left hand x y z, right hand x y z,
  left ankle x y z, right ankle x y z] and where each step starts, so the game can lay contacts on top.
 """
@@ -172,6 +174,31 @@ def settle(table, beats, counts, goals, keep, firm):
     return out
 
 
+def accents(table, beats, plan):
+    """Small movements laid over the model's: each rises and dies away smoothly, and wraps round the loop."""
+    time = np.arange(len(table)) / 30
+    length = len(table) / 30
+    start = {b['name']: b['start'] for b in beats}
+    turn = {'chest': np.zeros((len(table), 3)), 'head': np.zeros((len(table), 3))}
+    for beat, offset, span, change in plan.get('accents', []):
+        u = ((time - start[beat] - offset) % length) / span
+        bump = np.where(u < 1, np.sin(np.pi * np.clip(u, 0, 1)) ** 2, 0)[:, None]
+        for name, first in (('hips', 0), ('L', 11), ('R', 14)):
+            if name in change:
+                table[:, first:first + 3] += bump * change[name]
+        # The body faces -Z here: leaning and nodding forward turn backwards about X.
+        turn['chest'] += bump * [-change.get('lean', 0), change.get('turn', 0), 0]
+        turn['head'] += bump * [-change.get('nod', 0), change.get('look', 0), change.get('tilt', 0)]
+    for name, first in (('chest', 3), ('head', 7)):
+        table[:, first:first + 4] = (Rotation.from_quat(table[:, first:first + 4]) * Rotation.from_rotvec(turn[name])).as_quat()
+        for i in range(1, len(table)):
+            if table[i, first:first + 4] @ table[i - 1, first:first + 4] < 0:
+                table[i, first:first + 4] *= -1
+    ahead = int(round(plan.get('lead', 0) * 30))
+    table[:, 7:11] = np.roll(table[:, 7:11], -ahead, axis=0)
+    return table
+
+
 def bake(model, body, plan):
     poser = Poser(body, plan['rig'])
     poses = {name: poser.pose({**plan['base'], **key}) for name, key in plan['poses'].items()}
@@ -200,6 +227,8 @@ def bake(model, body, plan):
     if plan.get('contact'):
         goals = {name: poser.table(pos[None], rot[None])[0] for name, (pos, rot) in poses.items()}
         table = settle(table, beats, counts, goals, plan.get('sway', .2), plan.get('firm', False))
+    if plan.get('accents') or plan.get('lead'):
+        table = accents(table, beats, plan)
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
     for a in (3, 7):
         table[:, a:a + 4] /= np.linalg.norm(table[:, a:a + 4], axis=1)[:, None]
@@ -216,6 +245,11 @@ if __name__ == '__main__':
     options = ort.SessionOptions()
     options.enable_cpu_mem_arena = False
     model = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
-    result = bake(model, walks.skeleton(kimodo), json.loads(plan.read_text()))
+    if kimodo.suffix == '.json':
+        data = json.loads(kimodo.read_text())
+        body = np.array(data['rest']), np.array(data['bind'])
+    else:
+        body = walks.skeleton(kimodo)
+    result = bake(model, body, json.loads(plan.read_text()))
     out.write_text(json.dumps(result, separators=(',', ':')) + '\n')
     print(len(result['frames']) / 30, 's', out.stat().st_size // 1024, 'kB')
