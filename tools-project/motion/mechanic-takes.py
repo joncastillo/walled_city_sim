@@ -15,10 +15,10 @@ takes = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(takes)
 B, facing, LOOP = takes.B, takes.facing, takes.LOOP
 
-WHEEL, CRANK, COUNTER = (.4, 2.66), (.02, 2.68), (-.45, 2.52)
+WHEEL, CRANK, COUNTER = (.4, 2.66), (.02, 2.68), (-.58, 2.38)
 AT_WHEEL = facing(WHEEL, (.52, 2.12))
 AT_CRANK = facing(CRANK, (.12, 2.12))
-AT_COUNTER = facing(COUNTER, (-1.0, 2.5))
+AT_COUNTER = facing(COUNTER, (-1.1, 2.3))
 OUT = facing(CRANK, (-.1, 0))
 TO_COUNTER, BACK = facing(CRANK, COUNTER), facing(COUNTER, CRANK)
 
@@ -29,15 +29,15 @@ mechanic = [
     (12.6, WHEEL, AT_WHEEL, B(.46, .05, .35, .12)), (14.6, WHEEL, AT_WHEEL, B(.34, .1, .25, .08)),
     (16.0, WHEEL, AT_WHEEL, B(-.04, 0, -.1)), (17.4, WHEEL, AT_WHEEL, B(-.14, .15, -.25)),
     (18.4, WHEEL, facing(WHEEL, COUNTER), B(.08)), (20.6, COUNTER, AT_COUNTER, B(.14, 0, .2)),
-    (21.8, COUNTER, AT_COUNTER, B(.46, 0, .35, .06)), (23.0, COUNTER, AT_COUNTER, B(.12, 0, .1)),
+    (21.8, COUNTER, AT_COUNTER, B(.55, 0, .35, .08)), (23.0, COUNTER, AT_COUNTER, B(.12, 0, .1)),
     (23.6, COUNTER, BACK, B(.06)), (25.4, CRANK, AT_CRANK, B(.12, 0, .2)),
     (26.8, CRANK, AT_CRANK, B(.55, 0, .3, .2)), (29.0, CRANK, AT_CRANK, B(.6, -.2, .35, .22)),
     (31.0, CRANK, AT_CRANK, B(.52, .15, .3, .2)), (33.0, CRANK, AT_CRANK, B(.6, -.2, .35, .22)),
     (35.0, CRANK, AT_CRANK, B(.5, .1, .3, .2)), (36.6, CRANK, AT_CRANK, B(.45, 0, .2, .14)),
     (38.8, CRANK, AT_CRANK, B(.42, .15, .1, .14)), (39.8, CRANK, TO_COUNTER, B(.08)),
-    (41.4, COUNTER, AT_COUNTER, B(.4, 0, .3, .05)), (42.2, COUNTER, AT_COUNTER, B(.25, 0, .25, .03)),
+    (41.4, COUNTER, AT_COUNTER, B(.52, 0, .3, .07)), (42.2, COUNTER, AT_COUNTER, B(.42, 0, .25, .06)),
     (43.2, COUNTER, facing(COUNTER, (-.2, 0)), B(.03, 0, -.05)),
-    (43.8, COUNTER, facing(COUNTER, (-.2, 0)), B(.05, .15, 0)), (44.7, COUNTER, AT_COUNTER, B(.3, 0, .25)),
+    (43.8, COUNTER, facing(COUNTER, (-.2, 0)), B(.05, .15, 0)), (44.7, COUNTER, AT_COUNTER, B(.48, 0, .25, .06)),
     (45.3, COUNTER, BACK, B(.06)),
     (47.3, WHEEL, AT_WHEEL, B(.2, 0, .2)), (LOOP, WHEEL, AT_WHEEL, B(.42, 0, .3, .1)),
 ]
