@@ -3,12 +3,13 @@
 @source "./*.js";
 
 @theme {
-  --color-ink: #101716;
-  --color-panel: #1b2725;
-  --color-line: #33413d;
-  --color-ivory: #f6f0df;
-  --color-muted: #acbbb5;
-  --color-amber: #ffc17d;
+  /* The same colours as joncastillo.dev: near black, grey words and grey lines. The names are older than the colours. */
+  --color-ink: #101010;
+  --color-panel: #1c1c1c;
+  --color-line: #393939;
+  --color-ivory: #c6c6c6;
+  --color-muted: #a8a8a8;
+  --color-amber: #f2f2f2;
   --font-serif: Georgia, serif;
 }
 
@@ -56,6 +57,32 @@
     background: radial-gradient(circle at 9px 9px, #0007 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 9px) 9px, #0007 2px, transparent 2.6px), var(--paint); }
   .plate[aria-selected="true"] b { @apply text-[#efe4c6]; }
   .card { @apply mt-4 scroll-mt-4 rounded border border-line p-5; }
+
+  /* A list that scrolls inside its own frame: a line between rows and no gaps. */
+  .frame { @apply mt-3 max-h-[26rem] overflow-y-auto rounded border border-line; }
+  .frame > * { @apply m-0 max-w-none border-b border-line last:border-b-0; }
+  .frame > p { @apply px-4 py-3; }
+
+  /* The helper as a small picture: a hammer over a brick, with a lamp. The hammer taps while a task is being done,
+     the lamp breathes while the helper waits for one, and both rest while it is paused. See helper-sign.js. */
+  .helper-art .hammer { transform-origin: 6px 24px; transform: rotate(-20deg); }
+  .helper-art .spark { opacity: 0; }
+  .helper-art.tapping .hammer { animation: helper-tap 0.9s ease-in-out infinite; }
+  .helper-art.tapping .spark { animation: helper-spark 0.9s linear infinite; }
+  .helper-art.waiting .lamp { animation: helper-lamp 2.4s ease-in-out infinite; }
+  .helper-art.resting .lamp { fill: #777; }
+  @keyframes helper-tap { 0%, 100% { transform: rotate(-20deg); } 45%, 55% { transform: rotate(26deg); } }
+  @keyframes helper-spark { 0%, 42% { opacity: 0; } 50% { opacity: 1; } 80%, 100% { opacity: 0; } }
+  @keyframes helper-lamp { 50% { opacity: 0.3; } }
+  @media (prefers-reduced-motion: reduce) {
+    .helper-art.tapping .hammer, .helper-art.tapping .spark, .helper-art.waiting .lamp { animation: none; }
+  }
+
+  /* The welcome page: the makers whose tools the project runs on, as a row of small logos. */
+  .credits { @apply mt-6 flex flex-wrap items-center justify-center gap-1.5 text-xs tracking-[0.08em] text-[#777]; }
+  .credits span { @apply mr-1.5; }
+  .credits a { @apply flex rounded p-1.5 text-[#f2f2f2] hover:bg-panel; }
+  .credits svg { @apply h-[18px] w-[18px]; }
 
   .tier { @apply rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold tracking-wide whitespace-nowrap uppercase; }
   .tier-bronze { @apply border-[#cd8a4b] text-[#e6a56a]; }

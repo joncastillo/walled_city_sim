@@ -2,6 +2,7 @@
 import { SLOTS, items } from '../tools-project/contribute/shop.js'
 import { avatar, emblem, medal, readLook } from './avatar.js'
 import { $, art, call, count, make, money, post, row, signInBox, signOut, whoami } from './contributor.js'
+import { headerSign } from './helper-sign.js'
 import { portrait } from './portrait.js'
 
 const say = text => { $('status').textContent = text }
@@ -88,6 +89,10 @@ async function person() {
   } catch (error) { say(error.message) }
 }
 
+// The header shows the person's helper while one is connected to the project.
+const helperSign = () => me ? call('queue').then(view => headerSign($('helper-sign'), view.helper), () => {}) : void ($('helper-sign').hidden = true)
+setInterval(() => document.hidden || helperSign(), 60000)
+
 // The signed-in person's strip, the sign-in box and the shop buttons all follow one read of the account.
 async function account() {
   try { me = await whoami() } catch (error) { me = null; say(error.message) }
@@ -95,6 +100,7 @@ async function account() {
   $('joined').hidden = !me
   for (const control of $('say').elements) control.disabled = !me
   $('say').elements.text.placeholder = me ? 'Write a message' : 'Sign in to chat'
+  helperSign()
   if (me) {
     const mine = make('a', 'action', 'Your contributions'), set = make('a', 'link', 'Nickname and picture'), link = make('a', 'link', 'Public page'), out = make('button', 'ghost', 'Sign out')
     mine.href = './contributions.html'
