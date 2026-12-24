@@ -1,3 +1,4 @@
+import grilleSteel from './grille-steel.webp'
 import * as T from 'three'
 import { box, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
@@ -167,7 +168,12 @@ function pastedPaper(g: T.Group, mid: number) {
 // The lit backing is recessed behind the mullions. Wires sit in front
 // of those bars with one 13 mm pitch across the two openings.
 function grille(g: T.Group) {
-  const metal = new T.MeshStandardMaterial({ color: '#625842', roughness: .67, metalness: .23 })
+  // P-H3-Image seed 300 from a drawn guide for the oxidized wire and bars.
+  const patina = new T.TextureLoader().load(grilleSteel)
+  patina.colorSpace = T.SRGBColorSpace
+  patina.anisotropy = 4
+  patina.wrapS = patina.wrapT = T.RepeatWrapping
+  const metal = new T.MeshStandardMaterial({ map: patina, roughness: .39, metalness: .43 })
   return (x: number, base: number, width: number, height: number, upper: boolean) => {
     const map = canvasMap(256, 128, c => {
       const rand = random(upper ? 91 : 13)
@@ -275,17 +281,31 @@ function grille(g: T.Group) {
       roughness: upper ? .19 : .24, metalness: upper ? .13 : .08,
     })
     box(g, [x, y, .002], [width, height, .004], pane)
+    const firstWire = g.children.length
     const brace = base + height * (upper ? .39 : .73)
     for (const at of upper ? [-.18, .152] : [x + .025])
-      box(g, [at, y, .009], [.012, height, .01], metal)
-    box(g, [x, brace, .016], [width, .012, .004], metal)
+      box(g, [at, y, .009], [.016, height, .01], metal)
+    box(g, [x, brace, .016], [width, .015, .004], metal)
 
     const left = x - width / 2, right = x + width / 2, top = base + height
+    // Retaining strips trap the cut wire ends against the frame.
+    for (const edge of [left + .003, right - .003])
+      box(g, [edge, y, .0234], [.006, height, .002], metal)
     const pitch = .013
     for (let u = left + pitch / 2; u < right; u += pitch)
-      rod(g, [u, base, .0195], [u, top, .0195], .0015, metal, 4)
+      rod(g, [u, base, .0191], [u, top, .0191], .0011, metal, 6)
     for (let v = base + pitch / 2; v < top; v += pitch)
-      rod(g, [left, v, .0225], [right, v, .0225], .0015, metal, 4)
+      rod(g, [left, v, .0213], [right, v, .0213], .0011, metal, 6)
+    // Project corrosion across both wire directions so it crosses the welds.
+    for (const child of g.children.slice(firstWire)) {
+      const wire = child as T.Mesh
+      const { position, uv } = wire.geometry.attributes
+      const point = new T.Vector3()
+      for (let i = 0; i < position.count; i++) {
+        point.fromBufferAttribute(position, i).applyQuaternion(wire.quaternion).add(wire.position)
+        uv.setXY(i, (upper ? point.x - left : right - point.x) / width, (point.y - base) / height)
+      }
+    }
   }
 }
 
