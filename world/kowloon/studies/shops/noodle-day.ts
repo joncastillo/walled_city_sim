@@ -864,6 +864,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
       helper.update(clock, dt)
       child.update(clock)
       seek(time, clock, greet, to.clone(), waited)
+      // His face is never quite at rest: a trace of a smile comes and goes, and now and then the brows lift.
+      faces[0]({ smile: .08 * (.5 + .5 * Math.sin(clock * .7)), brows: .16 * Math.max(0, Math.sin(clock * 1.3)) ** 4, gasp: 0 })
       if (greet > .02) for (const face of faces) face({ smile: greet, brows: greet * during(waited, .2, 1.4, .3), gasp: 0 })
       const parting = during(time % LOOP, 26.8, 28.6, .5)
       if (parting > .02) faces[0]({ smile: parting, brows: .5 * parting, gasp: 0 })

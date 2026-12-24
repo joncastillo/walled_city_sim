@@ -3,12 +3,13 @@ import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
 import { viewSweep } from '../engine/view-sweep'
-import { appleMobile, lightGraphics } from '../engine/quality'
+import { bareUpstairs, lightGraphics } from '../engine/quality'
 import { leaveBare, roomsFitted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
 import { loadTradeProps } from '../components/household/trade-props'
 import { exploreObjects } from './surroundings'
+import { chat } from '../game/dialogue/chat'
 import { feedback } from './feedback'
 import { working } from './working'
 import { announce } from '../game/dialogue/language'
@@ -86,8 +87,7 @@ export async function explore(
   }
   // An iPhone cannot hold the fitted rooms of Mei's building: with their part files they are about 580 MB of the
   // page while it loads. Until storeys are built on demand it gets the bare building: walls, floors and stairs.
-  // Add ?fitted to the address to try the fitted rooms on such a phone.
-  if (lightGraphics && appleMobile(navigator) && !new URLSearchParams(location.search).has('fitted')) leaveBare()
+  if (bareUpstairs) leaveBare()
   // The part files only dress the fitted rooms and the stairs. The bare building draws its plain stand-ins.
   await loadGroup('street parts', [loadCushions, ...(roomsFitted() ? [loadB1Parts] : []), loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
@@ -135,6 +135,7 @@ export async function explore(
   scene.userData.walker = girl.model
   working()
   const objects = exploreObjects(scene,camera,girl.model)
+  const talks = chat(scene, girl.model, objects.intersections, objects.stop)
   // A report carries the place name and the spot, so the owner can walk to it, and the thing the person clicked.
   feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
     facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }), { canvas, camera, scene, walker: girl.model, title: objects.title })
@@ -183,6 +184,7 @@ export async function explore(
   const card = locationsCard(key => {
     const to = startAt(key)
     objects.stop()
+    talks.stop()
     pos.set(to.x, elevation(to.x, to.z, 'y' in to && typeof to.y === 'number' ? to.y : undefined) + 0.006, to.z)
     girl.model.rotation.y = to.yaw
     input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
@@ -224,6 +226,8 @@ export async function explore(
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
     girl.animate(time, dt, speed)
+    // After everyone has moved, so that a turned head and moving lips stay.
+    talks.update(dt)
     fabric(time)
     const place = placeAt(pos.x, pos.z, pos.y)
     if (label.textContent !== place) label.textContent = place
