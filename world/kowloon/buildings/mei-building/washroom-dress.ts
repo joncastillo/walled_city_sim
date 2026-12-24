@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, glow, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { washFinishes } from './washroom-finish'
+import { washroomFittings } from './washroom-fittings'
 
 // What a tiled wash room upstairs is lined with: a glazed dado against the splash, flaking distemper above it, a
 // raised wet floor falling to a brass trap, a bare bulb, and the few things left on a shelf and rail. The pan,
@@ -127,6 +128,7 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
     c.fillStyle = f; c.fillRect(0, 0, 128, 128)
   }) })
   add(new T.PlaneGeometry(wide, 1.3), pool, mid, by - .35, south - .008).rotation.y = Math.PI
+  washroomFittings(g, { west: west + e, east: east - e, north: north + e, south: south - e }, floor, seed, squat)
   // Lit live: these stand outside the baked floors.
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)

@@ -1,6 +1,7 @@
 import { toiletExtras } from './toilet-extras'
 import { upperFittings } from './upper-fittings'
 import { washDress } from './washroom-dress'
+import { washroomFittings } from './washroom-fittings'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
 import { registerRoom } from '../../../../engine/batch-visibility'
@@ -330,8 +331,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
         if (fitted.rooms && n === meiFloor && i === meiToilet) continue
         // 1/F to 3/F have their bulbs fitted with the other lamps.
-        if (painted(n)) toiletExtras(g, t, floor, n * 2 + i, n > 3)
-        else washDress(g, t, floor, n * 2 + i, !seated(floor, t))
+        if (painted(n)) {
+          toiletExtras(g, t, floor, n * 2 + i, n > 3)
+          washroomFittings(g, { west: t.west + .055, east: t.east - .055, north: t.north + .055, south: t.south - .005 }, floor, n * 2 + i, !seated(floor, t))
+        } else washDress(g, t, floor, n * 2 + i, !seated(floor, t))
       }
     })
   }

@@ -1,0 +1,57 @@
+import * as T from 'three'
+import { box, random, rod, wire } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
+
+// What hangs on the walls of every shared wash room above the street, painted or tiled: a switch by the door, a shaving
+// mirror by the basin, rust bled from the cistern's fixings, a string bag and an enamel wash basin on its nail.
+// All inferred. 'faces' are the wall surfaces the room shows, not the toilet's outer lines.
+type Faces = { west: number, east: number, north: number, south: number }
+
+const made = new Map<string, T.Material>()
+const once = (key: string, make: () => T.Material) => {
+  if (!made.has(key)) made.set(key, make())
+  return made.get(key)!
+}
+const solid = (color: string, roughness: number, metalness = 0) =>
+  once(color + roughness, () => new T.MeshStandardMaterial({ color, roughness, metalness, side: T.DoubleSide }))
+
+// Silvering gone black in from the edges, under a film of soap splashes.
+const glass = () => once('mirror', () => new T.MeshStandardMaterial({ metalness: .55, roughness: .16, map: canvasMap(128, 192, c => {
+  const r = random(19), fall = c.createLinearGradient(0, 0, 128, 192)
+  fall.addColorStop(0, '#aab4b2'); fall.addColorStop(.45, '#707c7c'); fall.addColorStop(.55, '#98a2a0'); fall.addColorStop(1, '#4c5654')
+  c.fillStyle = fall; c.fillRect(0, 0, 128, 192)
+  for (let i = 0; i < 260; i++) {
+    const side = r() < .5, x = side ? (r() < .5 ? r() * r() * 22 : 128 - r() * r() * 22) : r() * 128, y = side ? r() * 192 : 192 - r() * r() * 40
+    c.fillStyle = `rgba(28,24,16,${.25 + r() * .6})`
+    c.beginPath(); c.arc(x, y, .5 + r() * r() * 5, 0, 7); c.fill()
+  }
+  for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(226,224,206,${r() * .35})`; c.beginPath(); c.arc(r() * 128, 110 + r() * 82, r() * 2, 0, 7); c.fill() }
+}) }))
+
+export function washroomFittings(parent: T.Object3D, faces: Faces, floor: number, seed: number, squat: boolean) {
+  const g = new T.Group(), { west, east, north, south } = faces, mid = (west + east) / 2
+  const add = (geo: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
+    const m = new T.Mesh(geo, material)
+    m.position.set(x, y, z)
+    m.receiveShadow = true
+    g.add(m)
+    return m
+  }
+  const cream = solid('#bdb49c', .45), tin = solid('#77756a', .45, .65), nail = solid('#4a3a2a', .6, .5)
+
+  // East: a shaving mirror in a tin frame above the things by the basin, hung on a nail by a loop of wire.
+  const mz = north + .14, my = floor + 1.5
+  add(new T.PlaneGeometry(.128, .19), glass(), east - .014, my, mz).rotation.y = -Math.PI / 2
+  box(g, [east - .007, my, mz], [.008, .2, .138], '#5d5a50')
+  for (const s of [-1, 1]) {
+    add(new T.BoxGeometry(.012, .012, .148), tin, east - .012, my + s * .1, mz)
+    add(new T.BoxGeometry(.012, .2, .012), tin, east - .012, my, mz + s * .068)
+  }
+  wire(g, [[east - .006, my + .1, mz - .04], [east - .006, my + .15, mz], [east - .006, my + .1, mz + .04]], .0016, '#8a877c')
+  rod(g, [east, my + .148, mz], [east - .014, my + .152, mz], .004, '#4a3a2a', 6)
+
+  // Cream china knobs finish the nails.
+  for (const [x, y, z] of [[east - .018, my + .153, mz]]) add(new T.SphereGeometry(.007, 8, 6), cream, x, y, z)
+  g.traverse(o => { o.userData.excludeFromBake = true })
+  parent.add(g)
+}
