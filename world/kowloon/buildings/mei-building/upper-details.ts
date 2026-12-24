@@ -50,7 +50,8 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
   'walls': [6, ({ rod, stain, floor }) => {
     for (let z = inner.north + .9; z < inner.south - 1; z += .4) {
       stain(inner.west + .006, floor + .14 + Math.sin(z * 9) * .02, z, 2.2, .24, '#3a342a', 'x')
-      stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .02, z, 2.2, .24, '#3a342a', '-x')
+      // Unlit, the band showed pale across the stair landing, so on the east it starts past the stair's wall.
+      if (z - 1.1 > stair.south) stain(inner.east - .006, floor + .14 + Math.cos(z * 7) * .02, z, 2.2, .24, '#3a342a', '-x')
     }
     const x = inner.west + .016
     rod([[x, floor + 2.38, -2], [x, floor + 2.34, -.6], [x, floor + 2.39, .8], [x, floor + 2.33, 2.2]], .007, '#1c1b19')

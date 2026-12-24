@@ -17,6 +17,7 @@ import { railGrip } from '../../../../components/architecture/rail-grip'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 import { upperStair } from './stair-upper'
+import { stairWalls } from './stair-walls'
 import { fitted } from './layout'
 import { photoParts, stairFinishes } from '../../../../components/architecture/b1-parts/photo'
 import { dressUpper } from './stair-wear'
@@ -301,6 +302,7 @@ function stains(seed: number) {
 // The first-floor landing and the services hung in the well up to it.
 export function stairServices(g: T.Group) {
   upperStair(g, wireFinishes)
+  stairWalls(g)
   const first = floorY(1), ceiling = floorY(2) - .2, street = first - .2
   about(g, 'home-stair-steps', () => {
     // The same small tiles as the steps, with a grooved nosing at the edge over the stair.
