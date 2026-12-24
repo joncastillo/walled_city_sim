@@ -10,10 +10,10 @@ import { doorHead } from './rooms/module'
 import { doorway, floorPlan } from './layout'
 import { alcove } from './rooms/alcove'
 import { theatreRoom } from './theatre-room'
+import { irrigator, joinery, theatreWindows } from './theatre-windows'
 
 const iron = () => flat('#3b332a', .55, .6), rusty = () => flat('#6e4326', .85, .2), paint = () => lifted(flat('#8d8c80', .5, .35), .22)
 const bakelite = () => lifted(flat('#4a2c1c', .3), .3), teak = () => lifted(flat('#7a5030', .55), .2), ivory = () => lifted(flat('#d8cfb2', .4), .2)
-const joinery = () => lifted(flat('#5f776a', .45), .2)
 
 // The timber lining and architrave of the doorway to the landing, rubbed pale where shoulders pass.
 function doorframe(p: Parts, face: number, floor: number, from: number, to: number) {
@@ -28,28 +28,6 @@ function doorframe(p: Parts, face: number, floor: number, from: number, to: numb
   p.box(joinery(), [.1, .014, to - from], [face + .05, top - .006, (from + to) / 2], .002)
   // Three butt hinges where the leaf hangs.
   for (const y of [.25, 1.05, 1.8]) p.bar(iron(), [face - .016, floor + y - .05, from + .012], [face - .016, floor + y + .05, from + .012], .008)
-}
-
-// The timber casement of the window to the light well, outside its bars: one leaf shut, one swung in.
-function casement(p: Parts, wall: number, floor: number, from: number, to: number, sill: number, head: number) {
-  const wood = joinery(), low = floor + sill, high = floor + head, tall = high - low, half = (to - from) / 2
-  for (const x of [from, to]) p.box(wood, [.045, tall + .05, .03], [x, low + tall / 2, wall + .012], .003)
-  p.box(wood, [to - from + .09, .045, .03], [(from + to) / 2, high + .012, wall + .012], .003)
-  // A cement sill, proud of the wall and streaked where rain has come in.
-  p.box(lifted(flat('#8f8b7d', .9), .08), [to - from + .14, .045, .11], [(from + to) / 2, low - .022, wall + .03], .008)
-  const pane = glass('#8fa79c', .42)
-  // A leaf, hinged at x = hinge and turned by 'swing' into the room.
-  const leaf = (hinge: number, way: number, swing: number) => {
-    const at = (along: number, y: number): XYZ => [hinge + way * Math.cos(swing) * along, y, wall + .024 + Math.sin(swing) * along]
-    for (const u of [.02, half - .02]) p.bar(wood, at(u, low + .02), at(u, high - .03), .018, .018, 4)
-    for (const y of [low + .025, low + tall * .55, high - .03]) p.bar(wood, at(.02, y), at(half - .02, y), .016, .016, 4)
-    const glassPane = new T.PlaneGeometry(half - .05, tall - .08).rotateY(-way * swing)
-    p.add(pane, glassPane, at(half / 2, low + tall / 2))
-    p.ball(lifted(flat('#9a8350', .32, .8), .2), [.02, .02, .02], at(half - .02, low + tall * .45), 8)
-    for (const y of [low + .12, high - .14]) p.bar(iron(), [hinge, y, wall + .03], [hinge, y + .06, wall + .03], .007)
-  }
-  leaf(from + .022, 1, 0)
-  leaf(to - .022, -1, 1.25)
 }
 
 // A plate glass shelf over the hand basin with the disinfectant, spirit and a nail brush.
@@ -141,8 +119,9 @@ export function theatreFittings(parent: T.Object3D) {
   scrubShelf(p, east, floor + 1.5, z(2))
   p.bar(iron(), [east, floor + 2.14, z(2.6)], [east - .016, floor + 2.145, z(2.6)], .004)
   for (const s of [-.11, .11]) p.cord(flat('#3a342c', .8), [[east - .014, floor + 2.145, z(2.6)], [east - .008, floor + 2.11, z(2.6) + s]], .0012)
-  casement(p, room.back.north, floor, west + .9, west + 1.9, 1.2, 2.1)
+  irrigator(p, x(.42), floor + 1.93, room.main.south)
   const g = p.group()
+  g.add(...theatreWindows(room))
   hungCalendar(g, east - .002, floor + 1.86, z(2.6))
   g.traverse(o => { o.userData.excludeFromBake = true; if (o instanceof T.Mesh) o.receiveShadow = true })
   about(parent, 'home-walls', () => parent.add(g))
