@@ -40,11 +40,22 @@ function storey(b: Bins, s: Surfaces, floor: number, wide: number, r: () => numb
   const wall = floor < 4 ? shade('#c4b998', .9 + r() * .12) : floor === 6 ? '#c7a79a' : shade('#a9b8b0', .9 + r() * .12)
   const green = GREENS[Math.floor(r() * GREENS.length)], frame = floor < 4 ? '#6f7a6a' : '#7c8a84'
   const at = (x: number) => flip ? wide - x : x, span = (a: number, c: number) => flip ? [wide - c, wide - a] : [a, c]
-  const [dx0, dx1] = span(.34, 1.1), [wx0, wx1] = span(1.52, 2.72)
-  const door: Opening = { x0: dx0, x1: dx1, y0: y + .03, y1: y + 2.1 }, window: Opening = { x0: wx0, x1: wx1, y0: y + .95, y1: y + 2.1 }
-  wallFront(b, s, 0, wide, y, y + zone.storey, [door, window], wall)
-  steelWindow(b, s, { ...window, lights: 3, frame, glass: Object.values(GLASS)[Math.floor(r() * 16)], open: r() < .5 ? Math.floor(r() * 3) : undefined, swing: .5 + r() * .7, seed: floor }, wall)
-  balconyDoor(b, s, door, frame, r() < .45, flip)
+  // Three ways the flats were built or altered, so no two neighbouring floors match: a door and a wide window; a
+  // pair of doors and a small high window; a door and two odd windows, one a bathroom light of wired glass.
+  const layout = [0, 1, 0, 2, 1, 0, 2, 0, 1, 2][(floor - 1) % 10], glass = Object.values(GLASS), pick = () => glass[Math.floor(r() * 16)]
+  const opening = (a: number, c: number, y0: number, y1: number): Opening => { const [x0, x1] = span(a, c); return { x0, x1, y0: y + y0, y1: y + y1 } }
+  const door = layout === 1 ? opening(.3, 1.52, .03, 2.1) : opening(.34, 1.1, .03, 2.1)
+  const windows: [Opening, number, typeof GLASS.dark][] = layout === 0 ? [[opening(1.52, 2.72, .95, 2.1), 3, pick()]]
+    : layout === 1 ? [[opening(1.98, 2.74, 1.3, 2.1), 2, pick()]]
+    : [[opening(1.46, 2.06, 1.02, 2.1), 1, pick()], [opening(2.3, 2.76, 1.5, 2.1), 1, GLASS.wired]]
+  wallFront(b, s, 0, wide, y, y + zone.storey, [door, ...windows.map(([w]) => w)], wall)
+  windows.forEach(([w, lights, pane], i) => steelWindow(b, s, { ...w, lights, frame, glass: pane, open: lights > 1 && r() < .5 ? Math.floor(r() * lights) : undefined, swing: .5 + r() * .7, seed: floor * 3 + i }, wall))
+  if (layout === 1) {
+    // Two leaves meeting in the middle; one usually stands open.
+    const mid = (door.x0 + door.x1) / 2, open = r() < .6
+    balconyDoor(b, s, { ...door, x1: mid }, frame, open && !flip, false)
+    balconyDoor(b, s, { ...door, x0: mid }, frame, open && flip, true)
+  } else balconyDoor(b, s, door, frame, r() < .45, flip)
   // The slab: a cantilever 0.8 m out, its soffit dark, its edge stained, a low kerb round the floor.
   const { x0, x1, out } = BALCONY
   b.slab(s.render, x0, x1, y - .12, y - .004, -out, 0, RENDER_TILE, shade(wall, .86))
