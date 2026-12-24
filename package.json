@@ -8,6 +8,7 @@
     "bake:plan": "node tools-project/bake-surfaces.mjs --plan",
     "bake:room": "node tools-project/bake-surfaces.mjs",
     "bake:area": "node tools-project/bake-area.mjs",
+    "bake:areas": "node tools-project/bake-areas.mjs",
     "prebuild": "node tools-project/bake-surfaces.mjs",
     "build": "npm run check:modules && tsc && vite build",
     "audit:props": "node tools-project/repeated-props.mjs",

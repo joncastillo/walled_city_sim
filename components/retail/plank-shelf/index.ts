@@ -8,13 +8,15 @@ import { pbrFinish } from '../../../materials/pbr/maps'
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
-export type Stock = 'tins' | 'flat' | 'boxes' | 'paper'
+export type Stock = 'tins' | 'flat' | 'boxes' | 'paper' | 'noodles'
 type Print = [name: string, caption: string, ground: string, ink: string]
 
 const prints: Record<Stock, Print[]> = {
   tins: [['\u{7149}\u{5976}', 'MILK', '#22508c', '#f2e2b4'], ['\u{83e0}\u{863f}', 'PINEAPPLE', '#d9a32b', '#7d2318'], ['\u{5348}\u{9910}\u{8089}', 'PORK', '#a82c22', '#f4ddb0'], ['\u{7c9f}\u{7c73}', 'CORN', '#e0b53c', '#2c5a35'], ['\u{8354}\u{679d}', 'LYCHEE', '#e6dcc8', '#a8383a']],
   flat: [['\u{8c46}\u{8c49}\u{9bea}\u{9b5a}', 'DACE', '#c8362a', '#f6dca0'], ['\u{6c99}\u{7538}\u{9b5a}', 'SARDINES', '#d7b441', '#8f2219'], ['\u{6b16}\u{83dc}', 'OLIVE', '#2d6443', '#ecd9a6']],
   boxes: [['\u{706b}\u{67f4}', 'MATCHES', '#c2402c', '#f3dca4'], ['\u{9eb5}\u{7c89}', 'FLOUR', '#e4d6b4', '#27528a'], ['\u{8336}\u{5305}', 'TEA', '#2e5c3d', '#e8c763'], ['\u{91dd}\u{7dda}', 'THREAD', '#31527f', '#eadfc2']],
+  // Dried noodle cakes wrapped for sale.
+  noodles: [['蝦子麵', 'SHRIMP ROE NOODLES', '#e9d9b0', '#9a2318'], ['雞蛋麵', 'EGG NOODLES', '#e2b84a', '#5a1c10'], ['上海麵', 'WHEAT NOODLES', '#e6e0cc', '#24507d']],
   paper: [['\u{885b}\u{751f}\u{7d19}', 'TISSUE', '#d995a8', '#7b2a50'], ['\u{885b}\u{751f}\u{7d19}', 'TISSUE', '#8fb9d3', '#24507d'], ['\u{5ec1}\u{7d19}', 'SOFT', '#a99bcb', '#4c357c']],
 }
 const cache = new Map<string, T.Material>()
@@ -65,7 +67,7 @@ export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: n
   let x = a, print = Math.floor(r() * choice.length), left = 2 + Math.floor(r() * 4)
   while (x < b) {
     const radius = kind === 'tins' ? .037 : .042
-    const wide = kind === 'paper' ? .235 : kind === 'boxes' ? .075 + r() * .05 : radius * 2 + .004
+    const wide = kind === 'paper' ? .235 : kind === 'noodles' ? .15 + r() * .03 : kind === 'boxes' ? .075 + r() * .05 : radius * 2 + .004
     if (x + wide > b) break
     if (!left--) { print = (print + 1) % choice.length; left = 2 + Math.floor(r() * 5) }
     const at = x + wide / 2, repeat = kind === 'tins' || kind === 'flat' ? 2 : 1
@@ -91,8 +93,8 @@ export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: n
         body.rotateY(scuff() * Math.PI * 2)
         for (const end of [.002, tall - .002]) rod(pile, [nudge, h + end - .002, offset], [nudge, h + end + .0025, offset], radius + .0014, rims[wear], 16)
         h += tall + .001
-      } else if (kind === 'boxes') {
-        const tall = .035 + r() * .03
+      } else if (kind === 'boxes' || kind === 'noodles') {
+        const tall = kind === 'noodles' ? .055 + r() * .015 : .035 + r() * .03
         box(pile, [nudge, h + tall / 2, offset], [wide - .014, tall, .1], look).rotation.y = turn
         h += tall
       } else {

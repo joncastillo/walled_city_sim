@@ -3,6 +3,10 @@ export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
 export let desktopHigh = false
 export let lightGraphics = false
+// An iPhone or iPad on lighter graphics cannot hold what stands in the rooms above the street. Until storeys are
+// built on demand it gets Mei's building bare, and the flats of Kwong Wing that nobody can enter empty. ?fitted in
+// the address tries the fitted rooms there.
+export let bareUpstairs = false
 export let paintLimit = 192
 export function appleMobile(device: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>) {
   return /iPhone|iPod|iPad/.test(device.userAgent) ||
@@ -71,7 +75,12 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const select = document.querySelector<HTMLSelectElement>('#textures')!
   const url = new URL(location.href)
   const safe = url.searchParams.get('safe') === '1'
-  const preference = chosenTextures()
+  // No iPhone or iPad holds Mid or High today: the page is closed while the street is built, twice in a row before
+  // the fallback steps in. There a Mid or High saved in the menu earlier is not followed, and the menu greys both
+  // out. ?textures= in the address still tries one.
+  const held = appleMobile(navigator) && !valid(url.searchParams.get('textures'))
+  const saved = chosenTextures()
+  const preference = held && saved !== 'low' ? null : saved
   const auto = detect(gl)
   const interrupted = read('loading-textures')
   const cap = read('texture-limit')
@@ -80,6 +89,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   tier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   const ios = tier === 'low' && appleMobile(navigator)
   lightGraphics = safe || ios
+  bareUpstairs = lightGraphics && appleMobile(navigator) && !url.searchParams.has('fitted')
   paintLimit = ios ? (safe ? 96 : 144) : 192
   desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)
@@ -89,6 +99,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     ? 'Fallback textures (' + tier + ')'
     : 'Auto textures (' + auto + ')'
   select.dataset.active = tier
+  if (held) for (const option of select.options) option.disabled = option.value === 'mid' || option.value === 'high'
   select.onchange = () => {
     if (!confirm('Changing textures restarts the game. Restart now?')) {
       select.value = safe ? 'auto' : chosen

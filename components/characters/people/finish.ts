@@ -43,3 +43,42 @@ export function leatherShoes(material: T.MeshPhysicalMaterial, color: string) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= 1.0 - shod;')
   }
 }
+
+// A shirt painted as a singlet leaves its collar and sleeve rolls standing on what is now bare skin. Press the collar
+// to the neck and draw each sleeve in to the shape of an arm.
+export function barePressed(source: T.BufferGeometry, joints: Joint[], rest: Map<Joint, T.Vector3>) {
+  const geometry = source.clone()
+  const { position, skinIndex, skinWeight } = geometry.attributes
+  const p = new T.Vector3(), on = new T.Vector3(), line = new T.Line3(), neck = rest.get('neck')!
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i)
+    let arm = 0, side = 'L'
+    for (let k = 0; k < 4; k++) {
+      const joint = joints[skinIndex.getComponent(i, k)]
+      if (joint && /^(arm|elbow|hand)/.test(joint)) { arm += skinWeight.getComponent(i, k); side = joint.slice(-1) }
+    }
+    if (arm > .6) {
+      // Nearest point on shoulder to elbow, or elbow to wrist, and the girth an arm has there.
+      const shoulder = rest.get(`arm${side}` as Joint)!, elbow = rest.get(`elbow${side}` as Joint)!, hand = rest.get(`hand${side}` as Joint)!
+      let best = Infinity, girth = 0, pull = 0
+      for (const [from, to, a, b] of [[shoulder, elbow, .056, .037], [elbow, hand, .042, .027]] as const) {
+        line.set(from, to)
+        const t = line.closestPointToPointParameter(p, true), q = line.at(t, new T.Vector3()), far = q.distanceTo(p)
+        if (far < best) {
+          best = far; on.copy(q)
+          const lower = from === elbow
+          girth = lower ? T.MathUtils.lerp(a, b, T.MathUtils.smoothstep(t, .2, 1)) : T.MathUtils.lerp(a, b, t)
+          // The shoulder keeps its own shape.
+          pull = lower ? (t > .93 ? 0 : .9) : .85 * T.MathUtils.smoothstep(t, .2, .55)
+        }
+      }
+      p.sub(on).setLength(T.MathUtils.lerp(best, girth, pull)).add(on)
+      position.setXYZ(i, p.x, p.y, p.z)
+    } else if (p.y > neck.y - .005) {
+      const x = p.x - neck.x, z = p.z - neck.z, far = Math.hypot(x, z)
+      if (far > .056) position.setXYZ(i, neck.x + x / far * .056, p.y - (p.y - neck.y + .005) * .5, neck.z + z / far * .056)
+    }
+  }
+  geometry.computeVertexNormals()
+  return geometry
+}

@@ -1,9 +1,11 @@
 import * as T from 'three'
 import { tag } from '../../../engine/tag'
+import { bareUpstairs } from '../../../engine/quality'
 import { building, eighthFittings, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-building'
 import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
 import { loadStep } from '../../../engine/debug-trail'
 import { kwongWing } from '../buildings/kwong-wing'
+import { bays, floorY, openFlat, top } from '../buildings/kwong-wing/site'
 import { loadBarberProps, salonShop } from '../shops/barber'
 import { loadTradeDrafts } from '../../../components/household/trade-drafts'
 import { stand } from '../interiors/furnishing'
@@ -104,6 +106,35 @@ export const sites = defineSites([
   },
 ])
 
+// What stays in every flat of Kwong Wing: the structure.
+const wingStructure = /^wing-(walls|stair|roof|lamp|pole|pipes)$/
+// What stands this near the street wall stays as well, because it shows at the windows from the lane.
+const atWindows = .6
+
+// Takes out what stands in the flats of Kwong Wing that keep their doors closed, above the first storey of flats.
+// Nobody can walk into those, so nothing a player can reach changes. The corridors, the flats that stand open and
+// the outer face stay whole. It is done here, after the building is built, because the building's own files are
+// not to change: Kwong Wing is the benchmark that compares models.
+function emptyClosedFlats(root: T.Group) {
+  const { lot } = kwongWing
+  // The building names a spot in a flat differently from the corridor along its back.
+  const inFlat = (x: number, z: number, y: number) => kwongWing.place(x, z, y) !== kwongWing.place(lot.west + .2, z, y)
+  const bounds = new T.Box3()
+  let pieces = 0
+  root.updateMatrixWorld(true)
+  for (const piece of [...root.children]) {
+    if (wingStructure.test(piece.userData.doc ?? '') || bounds.setFromObject(piece).isEmpty()) continue
+    let storey = top - 1
+    while (storey > 1 && floorY(storey) > bounds.min.y + .05) storey--
+    const bay = bays.findIndex(([north, south]) => bounds.min.z > north && bounds.max.z < south)
+    if (storey < 2 || bay < 0 || openFlat(storey, bay) || bounds.max.y > floorY(storey + 1)) continue
+    if (bounds.max.x > lot.east - atWindows || !inFlat(bounds.min.x, (bounds.min.z + bounds.max.z) / 2, floorY(storey))) continue
+    root.remove(piece)
+    pieces++
+  }
+  loadStep('street: Kwong Wing closed flats left empty, ' + pieces + ' pieces out')
+}
+
 export function mountSites(shell: T.Group, scene: T.Scene, low: boolean) {
   const roots = new Map<string, T.Group>()
   return (phase: 'standing' | 'cleared') => {
@@ -111,6 +142,7 @@ export function mountSites(shell: T.Group, scene: T.Scene, low: boolean) {
       if (site.phase !== phase) continue
       if (roots.has(site.id)) throw Error('Already mounted ' + site.id)
       const root = site.build(shell, scene, low)
+      if (bareUpstairs && site.id === 'kwong-wing') emptyClosedFlats(root)
       root.userData.building = site.id
       root.userData.lot = site.lotId
       roots.set(site.id, root)

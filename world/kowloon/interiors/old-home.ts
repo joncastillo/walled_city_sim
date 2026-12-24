@@ -3,7 +3,10 @@
 // their narration tags.
 import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
+import { carrierBag } from '../../../components/household/carrier-bag'
+import { orangeNet } from '../../../components/household/carrier-bag/orange-net'
 import { about, tag } from '../../../engine/tag'
+import { goodsShelf } from '../../../components/household/goods-shelf'
 import { reclaimed } from '../../../materials/reclaimed'
 import { hungBags } from '../../../components/household/hung-bags'
 import { hungBed } from '../../../components/household/hung-bed'
@@ -67,8 +70,27 @@ const loose = (build: () => T.Object3D, id: string, y = 0) => () => {
 
 export const oldHome: Record<string, () => T.Object3D> = {
   ...meisThings,
+  // The high shelf of stored goods, pushed north to clear the rack over the bed.
+  highshelf: () => { const g = new T.Group(), shelf = goodsShelf(); shelf.position.x = .1; g.add(shelf); return g },
   'mei-wardrobe': () => cut(-8.1, 0, -2.85, quarter, g => familyWardrobe(g, 0)),
-  'mei-bags': () => cut(-8.0, 0, -3.2, quarter, g => only(g, doc => doc === 'home-shopping-bags', inner => storage(inner, 0))),
+  // Market bags and a net of oranges on a nailed batten. The wall here is only 0.36 wide, from the open corner
+  // (x = -0.02) to the door, so all of it hangs toward +X.
+  'mei-bags': () => {
+    const piece = new T.Group(), g = new T.Group()
+    box(g, [.155, 1.79, .011], [.33, .055, .02], reclaimed(1))
+    for (const x of [.012, .298]) box(g, [x, 1.79, .022], [.008, .008, .003], '#3c3028')
+    for (const [x, y, z, color, size, seed, greens] of [[.082, 1.787, .082, '#ab413b', .84, 3, true], [.222, 1.775, .098, '#d9ad45', .72, 8, false]] as const) {
+      const bag = carrierBag({ color, size, seed, greens })
+      bag.position.set(x, y, z)
+      bag.rotation.y = seed === 3 ? .12 : -.2
+      g.add(bag)
+    }
+    const net = orangeNet()
+    net.position.set(.205, 1.29, 0)
+    g.add(net)
+    piece.add(tag(g, 'home-shopping-bags'))
+    return piece
+  },
   // The family table with rice bowls, chopsticks, water jug, homework and stools.
   'mei-table': () => cut(middle(table)[0], 0, middle(table)[1], 0, g => {
     const [x, z] = middle(table), [w, d] = [table[1] - table[0], table[3] - table[2]]
@@ -121,7 +143,12 @@ export const oldHome: Record<string, () => T.Object3D> = {
     })
   },
   'mei-ceilingfan': loose(() => ceilingFan(.14, 2.6, 1.8), 'thing-ceiling-fan', 2.4),
-  'mei-umbrella': loose(() => umbrella(), 'thing-umbrella', 1.72),
+  // Hung by its crook on a nail, under the bags.
+  'mei-umbrella': loose(() => {
+    const g = umbrella()
+    rod(g, [.028, -.004, -.08], [.028, -.004, .012], .003, '#4c3c2e', 8)
+    return g
+  }, 'thing-umbrella', 1.36),
   // Two cords take the rail up to the ceiling, 2.52 m above the floor.
   'mei-hungbags': loose(() => {
     const g = hungBags(4, 11)
