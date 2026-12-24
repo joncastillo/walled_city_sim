@@ -36,6 +36,9 @@ for name, scan, size, budget in KINDS:
         if obj.data.has_custom_normals:
             bpy.ops.mesh.customdata_custom_splitnormals_clear()
         obj.data.shade_smooth()
+        # Roots are scanned standing on end. In a tray or a sieve they lie on their sides.
+        if name in ('potato', 'ginger'):
+            obj.data.transform(Matrix.Rotation(1.5708, 4, 'X'))
         corners = [v.co for v in obj.data.vertices]
         low = Vector([min(c[k] for c in corners) for k in range(3)])
         high = Vector([max(c[k] for c in corners) for k in range(3)])

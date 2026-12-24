@@ -57,6 +57,17 @@ function ripen(fruit: T.Object3D[]) {
   })
 }
 
+let ginger: T.Material | undefined
+function freshSkin(scan: T.MeshStandardMaterial) {
+  if (!ginger) {
+    const made = scan.clone()
+    made.color.multiply(new T.Color('#e9bd78'))
+    made.roughness = .8
+    ginger = made
+  }
+  return ginger
+}
+
 // Ginger sits on its own bamboo sieve above the sweet potatoes.
 export function gingerSieve(g: T.Group, x: number, y: number, z: number, random: () => number) {
   for (const [radius, up] of [[.098, 0], [.104, .012], [.108, .024]] as const)
@@ -70,7 +81,11 @@ export function gingerSieve(g: T.Group, x: number, y: number, z: number, random:
     rod(g, [x + i * .021, y + .002, z - half], [x + i * .021, y + .002, z + half], .0045, '#b29256', 5)
     rod(g, [x - half, y - .002, z + i * .021], [x + half, y - .002, z + i * .021], .0045, '#9a7a42', 5)
   }
-  heap(g, 'ginger', [x, y + .006, z], [.16, .16], 2, random, .8)
+  // Hands of ginger laid flat on the mesh, two across the others, warmed to the colour of fresh skin.
+  const from = g.children.length
+  for (const [dx, up, dz] of [[-.052, 0, .012], [-.012, 0, .046], [.038, 0, .03], [-.022, 0, -.022], [-.03, .024, .026], [.014, .022, .014]])
+    heap(g, 'ginger', [x + dx, y + .006 + up, z + dz], [.001, .001], 1, random, .74)
+  for (const piece of g.children.slice(from)) if (piece instanceof T.Mesh) piece.material = freshSkin(piece.material as T.MeshStandardMaterial)
   //<ginger
   cutGinger(g, x, y, z)
   //ginger>
