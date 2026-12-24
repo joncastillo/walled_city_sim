@@ -1,4 +1,5 @@
-import { type Parts, type V3 } from './canvas-lorry-kit'
+import * as T from 'three'
+import { cellUV, sheet, type Parts, type V3 } from './canvas-lorry-kit'
 import { skins } from './canvas-lorry-skins'
 import { gasCylinder, GAS } from './cyclist-gas-cylinder'
 import { cord, wire } from './kerb-bikes-parts'
@@ -14,6 +15,25 @@ const tray = { x0: -.835, x1: -.495, half: .322, floor: .735, rail: 1.04 }
 const MID = (tray.x0 + tray.x1) / 2
 // The hung cylinder: its middle, and the height of its foot.
 const hung = { x: -.635, z: -.247, foot: .076 }
+
+// A strip cut from an inner tube and pulled tight: a flat band `wide` across and `thick` through, its width lying
+// along `across` all the way, its edges a little rounded and its surface slightly cupped as stretched rubber is.
+function rubberBand(k: Parts, m: T.Material, cellOf: number[], points: V3[], across: V3, wide: number, thick: number, closed = false) {
+  const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), closed, 'centripetal', .5)
+  const long = path.getLength(), rows = Math.max(12, Math.ceil(long / .012)), flat = new T.Vector3(...across).normalize()
+  // The section, as [share of half width, share of half thickness]: flat faces, rounded edges.
+  const section: [number, number][] = [[-1, 0], [-.88, 1], [0, .7], [.88, 1], [1, 0], [.88, -1], [0, -1], [-.88, -1], [-1, 0]]
+  const strip = sheet(rows + 1, section.length, (i, j) => {
+    const u = i / rows, p = path.getPointAt(closed ? u % 1 : u), t = path.getTangentAt(closed ? u % 1 : u)
+    const side = flat.clone().projectOnPlane(t).normalize(), out = new T.Vector3().crossVectors(t, side)
+    // The band narrows a little where it is stretched hardest, between its holds.
+    const w = wide / 2 * (1 - .08 * Math.sin(u * Math.PI * 7) ** 2), [a, b] = section[j]
+    const q = p.addScaledVector(side, a * w).addScaledVector(out, b * thick / 2)
+    const along = u * long / .09 % 2
+    return [q.toArray() as V3, [j / (section.length - 1), along > 1 ? 2 - along : along], null]
+  })
+  k.put(m, cellUV(strip, cellOf), [0, 0, 0])
+}
 
 export function gasLoad(k: Parts) {
   const F = skins().chassis, W = bikeSkins().alloy, P = bikeSkins().pictures
@@ -61,10 +81,10 @@ export function gasLoad(k: Parts) {
     for (let i = 0; i < 20; i++) { const a = (i + .5) / 20 * Math.PI * 2; pts.push([MID + r * Math.cos(a), y + .006 * Math.sin(i * 1.3), (a < Math.PI ? .158 : -.158) + r * Math.sin(a)]) }
     return pts
   }
-  cord(k, P, cell('strap'), band(rail + .085, GAS.radius + .004), .0085, 5, .5, .08, true)
+  rubberBand(k, P, cell('strap'), band(rail + .085, GAS.radius + .0025), [0, 1, 0], .034, .003, true)
   const over = stand + GAS.height
   const side = (z: number): V3[] => [[MID - .03, rail - .012, z * (half - .002)], [MID - .03, rail + .05, z * .318], [MID - .03, stand + .43, z * .316], [MID - .029, stand + .485, z * .298], [MID - .028, stand + .53, z * .27], [MID - .027, over - .03, z * .266], [MID - .026, over + .006, z * .25], [MID - .024, over + .008, z * .16], [MID - .022, over + .006, z * .062]]
-  cord(k, P, cell('strap'), [...side(-1), [MID - .02, over - .004, 0], ...side(1).reverse()], .0065, 5, .5, .08)
+  rubberBand(k, P, cell('strap'), [...side(-1), [MID - .02, over - .004, 0], ...side(1).reverse()], [1, 0, 0], .03, .003)
 
   // The third hangs outside the wheel on the near side: two hooks of round bar drop from the arm into the
   // collar's hand holes and take the rolled rim. An empty going back, in the older blue.
@@ -77,7 +97,7 @@ export function gasLoad(k: Parts) {
   // A strap round its belly to the wheel stays stops it swinging into the spokes.
   const belly: V3[] = []
   for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; belly.push([hung.x + Math.cos(a) * (GAS.radius + .004), .44 + .01 * Math.sin(a * 2), hung.z + Math.sin(a) * (GAS.radius + .004)]) }
-  cord(k, P, cell('strap'), belly, .0075, 5, .5, .08, true)
+  rubberBand(k, P, cell('strap'), belly.map(([x, y, z]): V3 => [hung.x + (x - hung.x) * (GAS.radius + .0025) / (GAS.radius + .004), y, hung.z + (z - hung.z) * (GAS.radius + .0025) / (GAS.radius + .004)]), [0, 1, 0], .03, .003, true)
   cord(k, P, cell('rope'), [[hung.x + .03, .44, hung.z + GAS.radius + .004], [hung.x + .04, .45, -.092], [hung.x + .06, .47, -.078], [hung.x + .045, .49, -.092], [hung.x + .02, .445, hung.z + GAS.radius + .006]], .003, 5, .4, .03)
   wire(k, W, [hung.x - .02, armY + .004, hung.z - .11], [hung.x + .02, armY + .004, hung.z - .11], .004, 5)
 }
