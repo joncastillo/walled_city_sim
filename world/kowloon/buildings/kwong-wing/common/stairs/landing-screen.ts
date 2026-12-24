@@ -39,6 +39,8 @@ export function landingScreen(clearance: number, notice: T.Material) {
       cover([x, y + rail / 2 - .002, .052], [width, .004, .004])
     }
   }
+  // A narrow glazing bead closes the reveal below the transom rail.
+  cover([(split - half) / 2, transom - .0055, .027], [split + half - upright, .011, .006])
   tag(box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice), 'wing-stair-notice').rotation.z = -.028
   topHood(g, head, transom)
   pastedPaper(g, mid)
@@ -169,7 +171,7 @@ function grille(g: T.Group) {
   return (x: number, base: number, width: number, height: number, upper: boolean) => {
     const map = canvasMap(256, 128, c => {
       const rand = random(upper ? 91 : 13)
-      c.fillStyle = upper ? '#cd9e71' : '#eed39e'
+      c.fillStyle = upper ? '#cd9e71' : '#f9efdc'
       c.fillRect(0, 0, 256, 128)
       for (let i = 0; i < 24; i++) {
         const u = rand() * 256, v = rand() * 128
@@ -202,45 +204,76 @@ function grille(g: T.Group) {
           c.fillRect(u + 1, 127 - h, 3 + rand() * 4, 10)
         }
         c.restore()
-        for (let i = 0; i < 89; i++) {
-          const u = rand() * 256, h = rand() ** 2 * 72 + 3
-          const drip = c.createLinearGradient(0, 8, 0, 8 + h)
-          drip.addColorStop(0, i % 3 ? '#44342593' : '#f1dab870')
-          drip.addColorStop(1, '#44342500')
-          c.fillStyle = drip
+      } else {
+        // The lower opening catches a brighter shaft of light and a diagonal shadow.
+        c.save()
+        c.filter = 'blur(1.8px)'
+        const shade = c.createLinearGradient(0, 0, 0, 24)
+        shade.addColorStop(0, '#251908ff')
+        shade.addColorStop(1, '#382f2300')
+        c.fillStyle = shade
+        c.fillRect(-8, -8, 272, 32)
+        c.fillStyle = '#423b32b8'
+        c.fillRect(162, -4, 19, 140)
+        c.fillRect(216, 45, 50, 95)
+        c.beginPath()
+        c.moveTo(124, 132)
+        c.lineTo(222, 50)
+        c.lineTo(245, 132)
+        c.fill()
+        c.rotate(-.37)
+        c.fillRect(-56, 118, 335, 6)
+        c.restore()
+      }
+      for (let i = 0; i < (upper ? 89 : 53); i++) {
+        const u = rand() * 256, h = rand() ** 2 * 72 + 3
+        const drip = c.createLinearGradient(0, 8, 0, 8 + h)
+        drip.addColorStop(0, i % 3 ? '#44342593' : '#f1dab870')
+        drip.addColorStop(1, '#44342500')
+        c.fillStyle = drip
+        c.beginPath()
+        c.moveTo(u, 3)
+        c.lineTo(u + .45 + rand() * 1.6, 3)
+        c.lineTo(u + Math.sin(i) * 1.2, 8 + h)
+        c.fill()
+      }
+      const film = c.createLinearGradient(0, 0, 256, 0)
+      film.addColorStop(0, '#2d2317d9')
+      film.addColorStop(.07, '#2d231700')
+      film.addColorStop(.91, '#2d231700')
+      film.addColorStop(1, '#2d2317bc')
+      c.fillStyle = film
+      c.fillRect(0, 0, 256, 128)
+      for (const u of upper ? [71, 175] : [145]) {
+        const seal = c.createLinearGradient(u - 8, 0, u + 7, 0)
+        seal.addColorStop(0, '#2c211400')
+        seal.addColorStop(.55, '#281d10bd')
+        seal.addColorStop(1, '#251a1300')
+        c.fillStyle = seal
+        c.fillRect(u - 8, 0, 15, 128)
+      }
+      if (!upper) {
+        for (let i = 0; i < 650; i++) {
+          const u = i % 3 ? rand() * 256 : i % 2 ? rand() * 33 : 256 - rand() * 33
+          const v = 126 - rand() ** 3 * (11 + 7 * Math.cos(u * .08))
+          c.fillStyle = i % 6 ? '#35281d44' : '#ad794690'
           c.beginPath()
-          c.moveTo(u, 3)
-          c.lineTo(u + .45 + rand() * 1.6, 3)
-          c.lineTo(u + Math.sin(i) * 1.2, 8 + h)
+          c.ellipse(u, v, .3 + rand() * 1.5, .24 + rand() * .8, 0, 0, 2 * Math.PI)
           c.fill()
         }
-        const film = c.createLinearGradient(0, 0, 256, 0)
-        film.addColorStop(0, '#2d2317d9')
-        film.addColorStop(.07, '#2d231700')
-        film.addColorStop(.91, '#2d231700')
-        film.addColorStop(1, '#2d2317bc')
-        c.fillStyle = film
-        c.fillRect(0, 0, 256, 128)
-        for (const u of [71, 175]) {
-          const seal = c.createLinearGradient(u - 8, 0, u + 7, 0)
-          seal.addColorStop(0, '#2c211400')
-          seal.addColorStop(.55, '#281d10bd')
-          seal.addColorStop(1, '#251a1300')
-          c.fillStyle = seal
-          c.fillRect(u - 8, 0, 15, 128)
-        }
-        for (let i = 0; i < 2100; i++) {
-          const x = rand() * 256
-          const y = i % 3 ? 122 - rand() ** 3 * 52 : rand() * 128
-          c.fillStyle = i % 4 ? '#43332573' : '#ead8aa56'
-          c.fillRect(x, y, .16 + rand() ** 2 * .94, .24 + rand() ** 3 * 1.6)
-        }
+      }
+      for (let i = 0; i < 2100; i++) {
+        const x = rand() * 256
+        const y = i % 3 ? 122 - rand() ** 3 * 52 : rand() * 128
+        c.fillStyle = i % 4 ? '#43332573' : '#ead8aa56'
+        c.fillRect(x, y, .16 + rand() ** 2 * .94, .24 + rand() ** 3 * 1.6)
       }
     })
     const y = base + height / 2
-    const pane = upper ? new T.MeshStandardMaterial({
-      map, color: '#676b66', emissiveMap: map, emissive: '#dfd9ce', roughness: .19, metalness: .13,
-    }) : new T.MeshBasicMaterial({ map })
+    const pane = new T.MeshStandardMaterial({
+      map, color: '#676b66', emissiveMap: map, emissive: '#dfd9ce',
+      roughness: upper ? .19 : .24, metalness: upper ? .13 : .08,
+    })
     box(g, [x, y, .002], [width, height, .004], pane)
     const brace = base + height * (upper ? .39 : .73)
     for (const at of upper ? [-.18, .152] : [x + .025])
