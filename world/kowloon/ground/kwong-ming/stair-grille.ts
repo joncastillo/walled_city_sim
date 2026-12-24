@@ -23,10 +23,10 @@ function stairWall(seed: number) {
     foot.addColorStop(0, 'rgba(34,24,46,0)'); foot.addColorStop(1, 'rgba(34,24,46,.85)')
     c.fillStyle = foot; c.fillRect(0, 300, 256, 340)
   })
-  return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .07 })
+  return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .3 })
 }
 
-const steel = new T.MeshStandardMaterial({ color: '#8a8780', metalness: .6, roughness: .42 })
+const steel = new T.MeshStandardMaterial({ color: '#57534c', metalness: .6, roughness: .46 })
 
 export function stairGrille(o: T.Object3D, seed: number) {
   const { w, h } = grilleOpening, r = random(seed), inner = w + .5
@@ -66,18 +66,26 @@ export function stairGrille(o: T.Object3D, seed: number) {
   }
   for (const y of [.55, 1.14]) box(o, [-.02, y, -.02], [w - .1, .026, .01], '#2e2328')
   box(o, [-.02, .025, -.005], [w - .08, .05, .06], '#57505a')
-  // A chain round the meeting bars, shut with a brass padlock.
-  for (let i = 0; i < 11; i++) {
-    const t = i / 10, link = new T.Mesh(new T.TorusGeometry(.016, .0042, 6, 12), steel)
-    link.position.set(-.085 + t * .13, 1.02 - Math.sin(Math.PI * t) * .075, .004)
-    link.rotation.set(i % 2 ? Math.PI / 2.4 : 0, 0, (t - .5) * -2.2)
-    link.scale.x = 1.35
+  // A chain slung loosely round two bars, shut with a brass padlock.
+  const hang = new T.CatmullRomCurve3([[-.105, 1.035, -.022], [-.07, .975, -.002], [-.02, .945, .002], [.03, .98, -.002], [.062, 1.045, -.022]].map(v => new T.Vector3(...v)))
+  const ring = new T.TorusGeometry(.0105, .0032, 6, 12).scale(1.45, 1, 1), count = Math.round(hang.getLength() / .022)
+  for (let i = 0; i <= count; i++) {
+    const link = new T.Mesh(ring, steel)
+    link.position.copy(hang.getPointAt(i / count))
+    link.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), hang.getTangentAt(i / count))
+    link.rotateX(i % 2 ? Math.PI / 2 : 0)
     o.add(link)
   }
-  box(o, [-.02, .9, .006], [.05, .045, .022], '#a8833c')
+  box(o, [-.02, .9, .006], [.046, .042, .022], '#8a6a30')
   const shackle = new T.Mesh(new T.TorusGeometry(.017, .0045, 6, 14, Math.PI), steel)
-  shackle.position.set(-.02, .924, .006)
+  shackle.position.set(-.02, .921, .006)
   o.add(shackle)
+  // Lugs hold the frame to the jambs, a rivet through each rail end.
+  for (const s of [-1, 1]) for (const y of [.18, .84, 1.4, h - .16]) {
+    box(o, [s * (w / 2 + .018), y, -.008], [.075, .032, .012], '#2a2130')
+    rod(o, [s * (w / 2 + .038), y, -.002], [s * (w / 2 + .038), y, .009], .008, steel, 8)
+  }
+  for (const x of [-w / 2 + .02, -.02, w / 2 - .12]) for (const y of [.55, 1.14, 1.62]) rod(o, [x, y, -.02], [x, y, -.008], .0065, steel, 8)
   // Rust at the joints.
   for (const x of [-w / 2 + .02, -.02, w / 2 - .12]) for (const y of [1.62, h - .1]) box(o, [x, y, -.006], [.03, .05, .006], '#4a2a26')
 }
@@ -95,13 +103,27 @@ export function grilleDrum(o: T.Object3D, x: number, z: number) {
     }
     for (let i = 0; i < 1800; i++) { c.fillStyle = i % 2 ? 'rgba(22,6,20,.55)' : 'rgba(206,150,170,.35)'; c.fillRect(r() * 256, r() * 512, 2, 2 + r() * 4) }
   })
-  const skin = new T.MeshStandardMaterial({ map, roughness: .5, metalness: .2, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
-  const body = new T.Mesh(new T.CylinderGeometry(radius, radius, high, 20), skin)
-  body.position.set(x, high / 2, z)
+  const skin = new T.MeshStandardMaterial({ map, roughness: .46, metalness: .35, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
+  // The side, turned in one piece: rolled chimes at head and foot and two swaged hoops.
+  const side: [number, number][] = [[radius - .012, 0], [radius + .008, .006], [radius + .008, .022], [radius - .002, .032]]
+  for (const v of [.34, .67]) side.push([radius - .002, high * v - .03], [radius + .011, high * v - .012], [radius + .003, high * v], [radius + .011, high * v + .012], [radius - .002, high * v + .03])
+  side.push([radius - .002, high - .032], [radius + .009, high - .02], [radius + .009, high - .004], [radius - .002, high], [radius - .012, high - .004], [radius - .016, high - .022])
+  const body = new T.Mesh(new T.LatheGeometry(side.map(([a, b]) => new T.Vector2(a, b)), 36), skin)
+  // One knock has pushed the wall in above the lower hoop.
+  const p = body.geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const a = Math.atan2(p.getX(i), p.getZ(i)), dent = .02 * Math.max(0, 1 - ((a - .5) / .5) ** 2 - ((p.getY(i) - .58) / .14) ** 2)
+    if (dent) p.setXYZ(i, p.getX(i) * (1 - dent / radius), p.getY(i), p.getZ(i) * (1 - dent / radius))
+  }
+  body.geometry.computeVertexNormals()
+  body.position.set(x, 0, z)
   o.add(body)
-  for (const v of [.02, .42, .82, 1]) {
-    const rib = new T.Mesh(new T.CylinderGeometry(radius + .01, radius + .01, .028, 20), skin)
-    rib.position.set(x, high * v, z)
-    o.add(rib)
+  const lid = new T.Mesh(new T.CircleGeometry(radius - .014, 36).rotateX(-Math.PI / 2), skin)
+  lid.position.set(x, high - .022, z)
+  o.add(lid)
+  for (const [dx, dz, r] of [[-.08, .04, .028], [.09, -.02, .017]]) {
+    const bung = new T.Mesh(new T.CylinderGeometry(r, r, .012, 8), steel)
+    bung.position.set(x + dx, high - .018, z + dz)
+    o.add(bung)
   }
 }

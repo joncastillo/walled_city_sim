@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
+import { chalkStroke } from '../../../../components/signs/chalk-writing'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 
@@ -23,14 +24,19 @@ function cobweb(seed: number) {
 export function laneDetails(g: T.Group) {
   const add = <V extends T.Object3D>(part: V, id: string) => { g.add(tag(part, id)); return part }
   const group = (id: string) => add(new T.Group(), id)
-  const chalked = new T.MeshStandardMaterial({ color: '#cfccbc', roughness: 1 }), r = random(4411)
-  // Chalk tallies scratched up beside the number, four strokes and a bar.
-  const tally = group('lane-chalk-number')
-  for (let five = 0; five < 3; five++) {
-    const z = 5.24 + five * .085, y = .56 - five * .012
-    for (let i = 0; i < (five === 2 ? 2 : 4); i++) box(tally, [-1.391, y + (r() - .5) * .008, z + i * .014], [.002, .06 + r() * .012, .0035], chalked).rotation.x = (r() - .5) * .2
-    if (five < 2) box(tally, [-1.3905, y, z + .021], [.002, .0035, .072], chalked).rotation.x = .5
-  }
+  const r = random(4411)
+  // Chalk tallies beside the number: two bundles of four struck through, and two over.
+  const marks = canvasMap(520, 240, c => {
+    for (let five = 0; five < 3; five++) {
+      const x = 46 + five * 170, y = 34 + five * 22
+      for (let i = 0; i < (five === 2 ? 2 : 4); i++) chalkStroke(c, [x + i * 28 + r() * 10, y + r() * 14, x + i * 28 + (r() - .5) * 8, y + 66, x + i * 28 - r() * 12, y + 124 + r() * 20], 7, r)
+      if (five < 2) chalkStroke(c, [x - 24, y + 96 + r() * 8, x + 40, y + 62, x + 108, y + 30 + r() * 8], 7, r)
+    }
+  })
+  const tally = new T.Mesh(new T.PlaneGeometry(.26, .12), new T.MeshStandardMaterial({ map: marks, transparent: true, depthWrite: false, roughness: 1 }))
+  tally.position.set(-1.391, .545, 5.33)
+  tally.rotation.y = Math.PI / 2
+  group('lane-chalk-number').add(tally)
   // A coil of spare fuse wire on a nail above the fuse boxes, and web across the board's corner.
   const fuse = group('lane-fuse-boxes')
   for (let k = 0; k < 4; k++) {

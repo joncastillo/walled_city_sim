@@ -30,7 +30,6 @@ These are real brand marks, used for personal experimental work.
 | roll-hearts.webp | Heart-printed paper rolls (no brand; pattern is almost all new) | P15 |
 | doublemint.webp | Wrigley Doublemint gum | P15 |
 | name-board.webp | Painted dentist name board; brush shapes lifted from the photo by threshold and repainted | P18 |
-| tooth-bill.webp | Toothpaste bill; lettering set in a system font, redrawn with Krea | P18 |
 | coke.webp | Coca-Cola board | P39 |
 | lucozade.webp | Lucozade carton | P39 |
 | shekwan.webp | Shek Wan rice wine carton | P39 |
