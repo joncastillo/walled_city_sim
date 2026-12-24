@@ -64,6 +64,8 @@ import { paving } from '../../../../materials/wet'
 import { noodleShop } from '../../shops/noodle'
 import { crateDetail } from './crate-detail'
 import { litterScrap } from './litter-scrap'
+import { alleySix } from './alley-six'
+import { alleySixFloor } from './alley-six-floor'
 import { laneDrift } from './lane-drift'
 import { repairShift } from './plan'
 import { repairStall } from '../../shops/repair'
@@ -414,6 +416,8 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   await stepNow('buildings around the lane')
   massing(shell, wall, roots)
   tunnels(shell, floor)
+  alleySix(shell, rest)
+  alleySixFloor(shell, rest)
   await early?.now()
   if (lightGraphics) {
     progress?.(68, 'Building apartments...')
