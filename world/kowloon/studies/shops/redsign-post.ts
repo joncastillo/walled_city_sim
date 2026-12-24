@@ -3,7 +3,7 @@ import { T, box, rod, canvasMap, random, place } from './kit'
 import { artImage } from './art'
 
 // The black lacquer door post of P28 with the shop's name cut in and filled red. 香 and 齋 are lifted from the
-// redraw of the painted sign beside it, so the shop keeps one hand; 老 is lettered, being hidden there.
+// redraw of the painted sign beside it, so the shop keeps one hand; 杏 is lettered, being half hidden there.
 const W = 384, H = 2100
 
 // The three characters as white-on-clear masks, stacked down the face.
@@ -21,7 +21,7 @@ function name() {
   g.translate(W / 2, 380)
   g.scale(1, tall / wide)
   g.font = `900 ${wide}px "KaiTi","Kaiti TC","BiauKai","Noto Serif CJK TC",serif`
-  g.fillText('老', 0, 0)
+  g.fillText('杏', 0, 0)
   g.restore()
   // Source rectangles in the picture's own 555 x 768.
   for (const [sx, sy, sw, sh, y] of [[32, 244, 142, 172, 750], [36, 446, 148, 188, 1125]]) {

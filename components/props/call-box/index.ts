@@ -2,8 +2,8 @@ import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
 
-// The black bakelite call box a store hung over its own sign (after P28): a waisted case with a raised face, two
-// small white characters, the line's number, and the cords it hangs by. Invented wear: dust, rubbed edges.
+// The black bakelite call box a store hung over its own sign (after P28): a waisted case with a raised face, a round
+// badge, a line of small characters and the line's number, and the cords it hangs by. Invented wear: dust, rubbed edges.
 // The back of the case sits on z = 0, the middle of the case at the origin, the front towards +z.
 
 // The case outline, wider at the shoulders than at the foot.
@@ -32,12 +32,20 @@ function lettering(number: string) {
     c.clearRect(0, 0, 256, 448)
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillStyle = '#cfc8b4'
-    c.font = '700 46px "Noto Serif CJK TC","PMingLiU",serif'
-    c.fillText('電', 128, 100)
-    c.fillText('話', 128, 154)
-    c.font = '700 66px "Courier New",monospace'
-    c.fillText([...number].join(' '), 128, 340, 216)
+    // A round pale badge in the middle and one line of small gold-white characters under it.
+    c.fillStyle = '#b9ae92'
+    c.beginPath()
+    c.arc(128, 196, 22, 0, 6.3)
+    c.fill()
+    c.fillStyle = '#17130f'
+    c.beginPath()
+    c.arc(128, 196, 14, 0, 6.3)
+    c.fill()
+    c.fillStyle = '#d8cfae'
+    c.font = '700 48px "Noto Serif CJK TC","PMingLiU",serif'
+    c.fillText('公用電話', 128, 330, 210)
+    c.font = '700 30px "Courier New",monospace'
+    c.fillText([...number].join(' '), 128, 384, 200)
     c.globalCompositeOperation = 'destination-out'
     for (let i = 0; i < 900; i++) c.fillRect(r() * 256, r() * 448, 1 + r() * 3, 1 + r() * 3)
     c.globalCompositeOperation = 'source-over'
@@ -52,8 +60,8 @@ function lettering(number: string) {
 // `drop` is how far above the case its cords are fixed.
 export function callBox(number = '5138', width = .21, height = .36, drop = .17) {
   const g = new T.Group()
-  const bake = new T.MeshStandardMaterial({ color: '#0c0b0a', roughness: .28, metalness: .15 })
-  const face = new T.MeshStandardMaterial({ color: '#12100e', roughness: .42, metalness: .1 })
+  const bake = new T.MeshPhongMaterial({ color: '#040404', specular: '#0a0a09', shininess: 60 })
+  const face = new T.MeshPhongMaterial({ color: '#070706', specular: '#060605', shininess: 25 })
   const steel = new T.MeshStandardMaterial({ color: '#6a6458', roughness: .4, metalness: .8 })
   const flex = new T.MeshStandardMaterial({ color: '#100e0c', roughness: .7 })
   const add = (mesh: T.Mesh, x = 0, y = 0, z = 0) => {

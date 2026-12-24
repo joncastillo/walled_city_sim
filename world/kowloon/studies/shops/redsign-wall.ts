@@ -136,4 +136,11 @@ export function stairFlight(g: T.Object3D) {
     // A broken corner on some nosings shows the dark aggregate.
     if (i % 2 === 0) box(g, [x + (i % 4 ? -1 : 1) * (w / 2 - .11), top - .012, front + .022], [.075, .024, .008], riser).rotation.z = .12
   }
+  // The landing behind the top nosing, and the two small dark steps that turn on up from its corner.
+  box(g, [-1.46, 1.268, -1.517], [1.54, .1, .2], riser)
+  for (let i = 0; i < 2; i++) {
+    const w = .42 - i * .16, x = -.9 - w / 2, top = 1.318 + (i + 1) * .13
+    box(g, [x, top - .077, -1.53 - i * .03], [w, .118, .14 - i * .06], riser)
+    place(g, new T.Mesh(new RoundedBoxGeometry(w + .01, .024, .17 - i * .06, 2, .01), worn), x, top - .012, -1.525 - i * .03)
+  }
 }
