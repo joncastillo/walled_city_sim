@@ -3,8 +3,10 @@ import { pastedPaper } from '../../signs/pasted-paper'
 import { random } from '../../../engine/objects'
 import { fuseBox } from '../../electrical/fuse-box'
 import { canvasMap } from '../../../materials/canvas-map'
+import { liftedFlakes } from './flakes'
 
-const print = '\u62db\u79df\u642c\u5c4b\u901a\u6e20\u88c1\u8863\u8a3a\u6240\u623f\u5c4b'
+// What the small bills offer: rooms to let, drains cleared, moving, tailoring and a clinic.
+const offers = ['\u5409\u5c4b\u62db\u79df', '\u5c08\u901a\u5751\u6e20', '\u642c\u5c4b\u904b\u8f38', '\u5ea6\u8eab\u88c1\u8863', '\u8dcc\u6253\u8a3a\u6240', '\u623f\u5c4b\u51fa\u79df']
 
 // A stretch of wall whose pale paint is flaking over dark damp render, between a door post with its latch and a
 // run of drain pipe and fuse boxes (P34). It faces +z, 1 m wide and 1.45 m tall, centred on x = 0, y = 0.
@@ -94,16 +96,27 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
   for (const [x, y, w, h] of [[-.2, .3, .15, .19], [.04, .34, .17, .12], [-.06, -.2, .13, .2], [.12, -.02, .12, .16], [-.22, -.04, .11, .15], [.1, -.34, .1, .17]]) {
     const v = 150 + q() * 55 | 0
     const bill = pastedPaper(w, h, seed + Math.round(x * 90 + y * 70), 'rgb(' + v + ',' + v + ',' + (v - 8) + ')', c => {
-      c.fillStyle = 'rgba(30,28,26,.55)'
-      c.font = 'bold 96px KaiTi,serif'
+      // One offer brushed large down the middle, its address small beside it.
+      const first = Math.floor(q() * offers.length)
       c.textAlign = 'center'
-      for (let col = 0; col < 3; col++) for (let row = 0; row < 5; row++)
-        if (q() > .3) c.fillText(print[Math.floor(q() * print.length)], 130 + col * 125, 130 + row * 115)
+      c.fillStyle = q() < .35 ? 'rgba(128,30,22,.72)' : 'rgba(26,24,22,.7)'
+      // A short bill takes smaller characters, so the whole offer stays on the sheet.
+      const tall = c.canvas.height, big = Math.min(118, tall / 4.6)
+      c.font = 'bold ' + big + 'px KaiTi,serif'
+      c.textBaseline = 'middle'
+      ;[...offers[first]].forEach((ch, row) => c.fillText(ch, 290, tall / 2 + (row - 1.5) * big * 1.05))
+      c.fillStyle = 'rgba(30,28,26,.55)'
+      c.font = Math.min(50, c.canvas.height / 8) + 'px KaiTi,serif'
+      ;[...offers[(first + 1) % offers.length] + '\u96fb\u8a71'].forEach((ch, row) => c.fillText(ch, 120, tall / 2 + (row - 2.5) * Math.min(66, tall / 7)))
+      ;[...'\u4e09\u516b\u4e8c\u4e00\u56db\u4e03'].forEach((ch, row) => c.fillText(ch, 440, tall / 2 + (row - 2.5) * Math.min(62, tall / 7)))
     })
     bill.position.set(x, y, .003 + q() * .002)
     bill.rotation.z = (q() - .5) * .16
     o.add(bill)
   }
+  // Flakes curl off thickest round the ragged middle, along the damp foot and beside the post.
+  liftedFlakes(o, [[-.02, .14, .34, .24, 60], [-.14, -.02, .12, .2, 16], [.02, .36, .4, .12, 14], [-.25, -.45, .1, .36, 18],
+    [0, -.58, .55, .16, 34], [.17, -.2, .07, .6, 14]], seed + 3)
   const mat = (color: string, rough = .75) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
