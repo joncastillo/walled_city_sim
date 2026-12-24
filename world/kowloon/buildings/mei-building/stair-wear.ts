@@ -1,4 +1,4 @@
-// The wear that sets the 2/F and 3/F stair apart from the 1/F flight whose parts they share.
+// The wear that sets each upper storey's stair apart from the 1/F flight whose parts they share.
 import * as T from 'three'
 import { weather, weathered } from '../../../../components/architecture/b1-parts/weather'
 import { paint, type Painting } from '../../../../components/architecture/b1-parts/paint-skin'
@@ -110,7 +110,10 @@ const skins: Record<number, Record<string, string>> = {
   2: { rail, infill, soffit, treads: treads(5.6), wall: wall(5.6) },
   3: { rail, infill, soffit, treads: treads(8.32), wall: wall(8.32) },
   4: { rail, infill, soffit, treads: treads(11.04), wall: wall(11.04) },
+  5: { rail, infill, soffit, treads: treads(13.76), wall: wall(13.76) },
+  6: { rail, infill, soffit, treads: treads(16.48), wall: wall(16.48) },
   7: { rail, infill, soffit, treads: treads(19.2), wall: wall(19.2) },
+  8: { rail, infill, soffit, treads: treads(21.92), wall: wall(21.92) },
 }
 
 export function dressUpper(part: T.Object3D, name: string, n: number) {

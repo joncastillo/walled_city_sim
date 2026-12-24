@@ -16,6 +16,8 @@ import { landingTiles } from './landing-floor'
 import { railGrip } from '../../../../components/architecture/rail-grip'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
+import { upperStair } from './stair-upper'
+import { fitted } from './layout'
 import { photoParts, stairFinishes } from '../../../../components/architecture/b1-parts/photo'
 import { dressUpper } from './stair-wear'
 import { paint } from '../../../../components/architecture/b1-parts/paint-skin'
@@ -296,42 +298,10 @@ function stains(seed: number) {
   return new T.MeshBasicMaterial({ map, transparent: true, premultipliedAlpha: true, blending: T.MultiplyBlending, depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide })
 }
 
-// 2/F and 3/F repeat the 1/F landing: its tiles, the pipes and wiring under the ceiling, the doorway's lining and the
-// window frame. All were added after those floors were baked, so they are lit live.
-function upperLandings(g: T.Group) {
-  for (const n of [2, 3]) {
-    const landing = new T.Group(), top = floorY(n + 1) - .2
-    const wide = south - inner.north - .008, deep = inner.east - stair.entry - .004
-    const floor = stairTread(wide, deep, .17, n === 2 ? 0 : 1)
-    floor.position.set(stair.entry, floorY(n) + .001, inner.north + .004 + wide / 2)
-    floor.rotation.y = -Math.PI / 2
-    const tiles = sinkGrout(floor)
-    paint(tiles, { picture: 'stairmosaic', span: .62, mix: .85, mode: 'colour', where: 'step(.5, wearUp.y)',
-      then: 'diffuseColor.rgb *= vec3(.8, .76, .7) * mix(.45, 1.05, smoothstep(.3, .62, wFbm(wearAt * 4.) * .7 + wFbm(wearAt * 17.) * .3));' })
-    landing.add(tag(tiles, 'home-stair-steps'))
-    const hang = (name: string, y: number, finishes: Parameters<typeof photoParts>[1] = {}, doc = 'home-walls') => {
-      const made = tag(new T.Group(), doc)
-      if (!b1Part(made, name)) return
-      photoParts(made, finishes)
-      made.position.y = y
-      if (name === 'landing-pipes') paint(made, { picture: 'stairpipe', span: .7, mix: .85 }, m => /pipe-(paint|iron)/.test(m))
-      if (name === 'landing-frame') paint(made, { picture: 'layerpaint', span: .75, mix: .45 }, m => m === 'frame-paint')
-      landing.add(made)
-    }
-    hang('landing-pipes', top, { ...stairFinishes, 'pipe-paint': ['rusty_metal_02', '#686f74', .9, .06] })
-    hang('landing-wiring', top, { ...stairFinishes, ...wireFinishes })
-    // These two are built from the floor up.
-    hang('landing-frame', floorY(n), {}, 'home-doorframe')
-    hang('landing-window', floorY(n), {}, 'room-window')
-    landing.traverse(o => { o.userData.excludeFromBake = true })
-    g.add(landing)
-  }
-}
-
 // The first-floor landing and the services hung in the well up to it.
 export function stairServices(g: T.Group) {
-  upperLandings(g)
-  const first = floorY(1), second = floorY(2), third = floorY(3), ceiling = second - .2, street = first - .2
+  upperStair(g, wireFinishes)
+  const first = floorY(1), ceiling = floorY(2) - .2, street = first - .2
   about(g, 'home-stair-steps', () => {
     // The same small tiles as the steps, with a grooved nosing at the edge over the stair.
     const wide = south - inner.north - .008, deep = inner.east - stair.entry - .004
@@ -506,13 +476,14 @@ export function stairServices(g: T.Group) {
       const peelEdge: Parameters<typeof photoParts>[1] = { 'peel-edge': ['cracked_concrete_wall', '#8f8d85', .95] }
       b1Part(tag(peel, 'home-stair-steps'), 'stair-peel')
       b1Part(peel, 'stair-peel-1')
-      // The 1/F storey's skins again on the two storeys above.
-      for (const storey of [2, 3]) {
+      // The 1/F storey's skins again on the concrete storeys above.
+      const above = fitted.rooms ? [2, 3, 4, 5, 6, 7, 8] : [2, 3]
+      for (const storey of above) {
         const upper = tag(new T.Group(), 'home-stair-steps')
         if (b1Part(upper, 'stair-peel-1')) { upper.position.y = floorY(storey) - floorY(1); photoParts(upper, peelEdge); peel.add(upper) }
       }
       photoParts(peel, peelEdge)
-      const storeys = peel.children.slice(-2)
+      const storeys = peel.children.slice(-above.length)
       // The skin itself wears the same stained render as the walls, so it reads as their paint.
       const skin = withRelief(wallFinish('plaster', 58, '#b9b6aa', .9))
       const older = withRelief(wallFinish('plaster', 59, '#a9a492', .9))
@@ -525,7 +496,7 @@ export function stairServices(g: T.Group) {
       })
       for (const [k, part] of storeys.entries()) dressUpper(part, 'soffit', k + 2)
       // Leak rings and rust creeping out from the walls, soaked through every coat.
-      for (const [k, floor] of [second, third].entries()) {
+      for (const [k, floor] of above.map(floorY).entries()) {
         const stain = new T.Mesh(new T.PlaneGeometry(inner.east - stair.entry, south - inner.north), stains(71 + k))
         stain.rotation.x = Math.PI / 2
         stain.position.set((stair.entry + inner.east) / 2, floor - .2 - .0095, (inner.north + south) / 2)
