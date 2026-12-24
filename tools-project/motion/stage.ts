@@ -3,7 +3,7 @@ import * as T from 'three'
 import { loadPeople } from '../../components/characters/people'
 import { loadCushions } from '../../world/kowloon/studies/hairdresser/cushions'
 import { loadBarberProps, salonDay, salonShop } from '../../world/kowloon/shops/barber'
-import { holdOf } from '../../world/kowloon/shops/barber/salon-pose'
+import { holdOf } from '../../components/characters/people/pose'
 import { loadPainted } from '../../materials/painted'
 import { building } from '../../world/kowloon/buildings/mei-building'
 

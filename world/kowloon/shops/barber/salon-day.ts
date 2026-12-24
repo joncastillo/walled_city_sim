@@ -512,11 +512,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     const spot = { comb: fixed(combAt), spray: fixed(sprayAt) }
     const how = { comb: room('R', [0, -.55, -.8], [0, -1, .3]), spray: bottle }
     act(name, 'counter', 4.4, [
-      [1.2, { ...heart, R: spot[down], turnR: how[down], lean: -.13, nod: -.3, crouch: .07, turn: down === 'comb' ? -.12 : .05, tilt: .14, hip: .045 }],
+      [1.2, { ...heart, R: spot[down], turnR: how[down], lean: down === 'comb' ? -.42 : -.13, nod: -.3, crouch: .07, turn: down === 'comb' ? .55 : .05, tilt: .14, hip: .045 }],
       [1.35, { holdR: null }],
       // Between the two, the free hand flies off his chest from a soft wrist, and comes back for the next reach.
       [2.02, { R: nudge(spot[down], 0, .07, .08), lean: -.06, gripR: .3, L: own(-.36, 1.24, -.28), turnL: mine('L', [-.5, -.45, -.75], [.1, -.8, .55]), gripL: .05, tilt: -.22, hip: -.05, brows: .8, smile: .9 }],
-      [2.8, { L: heart.L, turnL: heart.turnL, gripL: .12, R: spot[up], turnR: how[up], lean: -.13, crouch: .07, turn: up === 'comb' ? -.12 : .05, gripR: .72 }],
+      [2.8, { L: heart.L, turnL: heart.turnL, gripL: .12, R: spot[up], turnR: how[up], lean: up === 'comb' ? -.42 : -.13, crouch: .07, turn: up === 'comb' ? .55 : .05, gripR: .72 }],
       [2.95, { holdR: up }],
       [3.7, { R: nudge(spot[up], 0, .1, .1), lean: -.03, L: ready.L, turnL: ready.turnL, tilt: -.1 }],
     ], { client: 'read' })
@@ -568,7 +568,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     [7.5, { ...heart, nod: .02, tilt: .1, hip: .03, smile: .6, brows: .3 }],
     [8.6, { R: cup, turnR: holdCup, L: ready.L, turnL: ready.turnL, lean: -.27, nod: -.4, turn: -.2, hip: .025, smile: .3 }],
     [8.75, { holdR: null }],
-    [9.8, { R: fixed(combAt), turnR: room('R', [0, -.55, -.8], [0, -1, .3]), gripR: .72, turn: -.12, lean: -.26 }],
+    [9.8, { R: fixed(combAt), turnR: room('R', [0, -.55, -.8], [0, -1, .3]), gripR: .72, turn: .55, lean: -.42 }],
     [9.95, { holdR: 'comb' }],
     [10.6, { ...heart, R: nudge(fixed(combAt), 0, .1, .1), lean: -.1, tilt: -.14 }],
   ], { client: 'read' })
@@ -953,6 +953,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     bones.torso.rotation.z += .09 * broomSway
     broomNow = beat.broom ? beat.broom(t) : toolR === 'broom' ? carried() : null
     model.updateMatrixWorld(true)
+    // His head turns to her before the hands are placed, or a hand at his mouth is left hanging where the mouth was.
+    // Somebody at the door has his eye first.
+    if (!watch) talkOf.him(moment, !!clip)
     // Elbows come out to clear the chest as the hands come up to her head, and stay in when they are low.
     for (const side of ['R', 'L'] as const) {
       const at = clear(pose[side]())
@@ -981,7 +984,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       bones.head.rotation.z += .2 * primp
       model.updateMatrixWorld(true)
       const pat = Math.max(0, Math.sin((t - 2.7) * 10)) * (t > 2.7 && t < 3.5 ? 1 : 0)
-      hand(bones, 'L', bones.head.localToWorld(v(-.13 - .025 * pat, .09, -.03)), mine('L', [.15, .9, .4], [1, -.1, 0])(), .9)
+      const side = v(-.13 - .025 * pat, .09, -.03).applyQuaternion(model.quaternion).add(bones.head.getWorldPosition(v()))
+      hand(bones, 'L', side, mine('L', [.15, .9, .4], [1, -.1, 0])(), .9)
       arm.forEach((b, i) => b.quaternion.slerp(swung[i], 1 - primp))
     }
     // On the way to the broom: oh, the state of this floor. A hand to his chest, the other flapped at the mess.
@@ -1060,8 +1064,6 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     hold(toolR, toolL)
     carryNote(t)
     self.aim.set(0, 0)
-    // Somebody at the door has his eye first.
-    if (!watch) talkOf.him(moment, !!clip)
     // While he combs, the free hand draws a lock out after the comb; it falls back as the comb lifts away.
     // Only while his fingers have it: hanging loose it reads as a black wedge beside her head.
     lock.mesh.visible = beat.name === 'comb' && (t >= 1.3 && t < 4.6 || t >= 9.3 && t < 10.7) && (hail < 0 || hail > 3.4)
