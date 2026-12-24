@@ -12,6 +12,8 @@ import type { Clip } from '../people/clip'
 import sew from './sew-motion.json'
 import sewPlan from './sew-plan.json'
 import { palmFan } from '../people/palm-fan'
+import { HAND_SHAPES, mixShapes } from '../people/hand'
+import { POSES, barHold, barPoint, fingering } from './finger-shapes'
 import wait from './wait-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
@@ -189,6 +191,13 @@ function waiting() {
   const v = () => new T.Vector3()
   const lapL = v(), lapR = v(), kneeL = v(), mouth = v(), point = v(), ahead = v(), along = v(), flat = v(), side = v(), q = v(), grip = v()
   const basis = new T.Matrix4(), thumb = new T.Vector3(0, 0, -1)
+  const fingers = fingering(self)
+  // The fan's handle in the right fist, and the fingers closed on it however it leans.
+  const inFist = barPoint(self, 'R', .009, h.palm('R')), holdFan = barHold(self, 'R', h.palm('R'))
+  const low = new T.Vector3(), high = new T.Vector3()
+  // A cough goes into a loose fist, the thumb lying along the top of it.
+  const coughFist = mixShapes(HAND_SHAPES.wrapThin, HAND_SHAPES.rest, .18)
+  coughFist.thumb = [.75, 0, .35, .45]
   // The top of a thigh, a way from hip to knee.
   const thigh = (s: 'L' | 'R', way: number, out: T.Vector3) => {
     g.worldToLocal(bones[`hip${s}`].getWorldPosition(out))
@@ -248,14 +257,16 @@ function waiting() {
       kneeL.z += .032 * Math.sin(held * 3.6)
       h.place('L', kneeL, [.3, -.4, .85], [-.05, -1, -.35], rub)
     }
-    h.fingers('L', is('greet') ? .34 - .3 * wave : is('cough') ? .35 + .5 * covered : is('knee') ? .36 : .28 + .12 * together, dt, time, .035)
-    h.fingers('R', .82, dt, time, .01)
+    // The free hand: a fist to cough into, open and rippling to wave, cupped over the sore knee.
+    const L = covered > .3 ? coughFist : wave > .3 ? mixShapes(POSES.wave, POSES.laid, .5 + .5 * Math.sin(held * 7 - 1))
+      : rub > .3 ? mixShapes(POSES.cupped, POSES.laid, .5 + .5 * Math.sin(held * 3.6)) : POSES.loose
+    fingers('L', L, time, dt, L === POSES.loose ? 1 : 0, 8)
     self.update(time, dt, is('greet') ? .8 * wave : laugh)
     face({ blink: doze > .3 ? doze : 0, ...cough > .1 || laugh > .1 ? { aa: .5 * Math.max(cough, laugh) } : {} })
     g.updateMatrixWorld(true)
 
     // The handle runs through the fist and out past the thumb.
-    h.inHand('R', h.grip('R'), grip)
+    h.inHand('R', inFist, grip)
     // At rest the handle lies slantwise across the palm, so the leaf leans forward.
     h.dirInHand('R', thumb, along)
     along.lerp(q.set(-.3, .55, .78).normalize(), 1 - fans).normalize()
@@ -263,6 +274,12 @@ function waiting() {
     flat.addScaledVector(along, -flat.dot(along)).normalize()
     fan.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(along, flat), along, flat))
     fan.position.copy(grip).addScaledVector(along, -.012)
+    fan.updateMatrix()
+    // The handle runs from 4 cm below the fan's foot to 8 cm above it.
+    bones.handR.updateWorldMatrix(true, false)
+    bones.handR.worldToLocal(g.localToWorld(low.set(0, -.04, 0).applyMatrix4(fan.matrix)))
+    bones.handR.worldToLocal(g.localToWorld(high.set(0, .08, 0).applyMatrix4(fan.matrix)))
+    fingers('R', holdFan(low, high, .0092), time, dt, 0, 20)
   })
   return g
 }
