@@ -10,7 +10,7 @@ import { sprayBottle, teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
 import { hairTuft } from '../../../../components/props/hair-clippings'
 import { comb as barberComb, combFinish, scissors as barberScissors } from '../../../../components/props/barber-tools'
-import { hairCurler } from '../../../../components/props/hair-curler'
+import { hairCurler, setRoller } from '../../../../components/props/hair-curler'
 import spread from './prints/magazine.webp'
 import { box, random, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
@@ -1101,7 +1101,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     for (const [k, blade] of held.scissors.getObjectsByProperty('name', 'blade').entries()) blade.rotation.y = (k ? 1 : -1) * gape
     pocketed.visible = i === pocketBeat && t >= 2.2 || i > pocketBeat && i < drawBeat || i === drawBeat && t < 1.1
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
-    wound.visible = i > windBeat || i === windBeat && t >= 5.9
+    wound.visible = i > windBeat || i === windBeat && t >= 7.6
     const puff = held.spray.getObjectByName('puff') as T.Points<T.BufferGeometry, T.PointsMaterial>
     const scent = beat.name === 'walk home to counter' && toolR === 'spray' && t > .55 && t < 1.45 ? .75 * Math.max(0, Math.sin((t - .55) * 13)) : 0
     puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 2.6, 0, .75) : scent
@@ -1492,13 +1492,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const untuckBeat = beats.findIndex(beat => beat.name === 'take the comb from his ear')
   // The roller he winds stays in her hair until the loop starts again.
   const windBeat = beats.findIndex(beat => beat.name === 'wind the roller')
-  const wound = make.curler()
-  {
-    const az = 1.3, el = .8, n = v(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az))
-    wound.position.set(chin.position.x + n.x * .09, chin.position.y + .15 + n.y * .102, chin.position.z + .005 + n.z * .092)
-    wound.quaternion.setFromUnitVectors(v(1, 0, 0), v(-Math.cos(az), 0, Math.sin(az)))
-    neck.add(wound)
-  }
+  // It sits on her hair beside the rows already set, and is the same make as those.
+  const wound = setRoller('#792a21', .044, .0167)
+  wound.position.copy(client.onHair(.085, .21, .024))
+  wound.rotation.y = Math.PI / 2 - .25
+  neck.add(wound)
 
   let time = 0, talking = 0, attending = false, since = 0, greeting = 0, close = false
   const eye = v(), next = v()
