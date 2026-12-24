@@ -2,6 +2,8 @@ import { signFixings } from '../../../../components/signs/fixings'
 import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
+import jambUrl from './signs-art/ng-jamb.webp?url'
+import boxUrl from './signs-art/ng-box.webp?url'
 
 // Painted name boards following P47 (road front, 1987), P14 (inner lane dentist).
 // Lettering is drawn on canvas; no photograph ships.
@@ -333,22 +335,8 @@ export function jambSign(narrow = false) {
   const g = new T.Group()
   const tall = narrow ? 1.45 : 1.72, boardAt = narrow ? [0, .79] as const : [-.29, .98] as const
   const boxWide = narrow ? .4 : .82
-  const slab = painted(.27, tall, 220, (c, w, h) => {
-    c.fillStyle = '#b9b6aa'
-    c.fillRect(0, 0, w, h)
-    const r = random(9)
-    for (let i = 0; i < 70; i++) {
-      c.strokeStyle = r() < .5 ? '#6f6c6230' : '#e6e3d640'
-      c.lineWidth = 1 + r() * 3
-      c.beginPath()
-      let x = r() * w, y = r() * h
-      c.moveTo(x, y)
-      for (let j = 0; j < 4; j++) c.lineTo(x += (r() - .5) * 60, y += r() * 60)
-      c.stroke()
-    }
-    c.fillStyle = '#1b1a17'
-    for (const [i, ch] of [...'\u5433\u7d39\u660e\u7259\u79d1'].entries()) glyph(c, ch, w / 2, h * .098 + i * h * .172, w * .72, h * .13)
-  }, 77)
+  const wood = picture(jambUrl)
+  const slab = new T.Mesh(new T.PlaneGeometry(.27, tall), new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 1.5, roughness: .7 }))
   box(g, [boardAt[0], boardAt[1], .022], [.3, tall + .04, .044], '#8d897d')
   slab.position.set(boardAt[0], boardAt[1], .0455)
   g.add(slab)
@@ -358,7 +346,7 @@ export function jambSign(narrow = false) {
   top.position.set(narrow ? 0 : .12, 2.43, .1)
   g.add(top)
   const [fw, fh] = narrow ? [400, 395] : [620, 300]
-  const face = canvasMap(fw, fh, c => {
+  const face = narrow ? picture(boxUrl) : canvasMap(fw, fh, c => {
     c.fillStyle = '#e4e1d2'
     c.fillRect(0, 0, fw, fh)
     c.fillStyle = '#191714'
@@ -367,7 +355,7 @@ export function jambSign(narrow = false) {
     weather(c, fw, fh, 23, .9)
   })
   box(top, [0, 0, 0], [boxWide + .04, .43, .12], '#8f8b7e')
-  const lit = new T.MeshStandardMaterial({ map: face, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .42, roughness: .4 })
+  const lit = new T.MeshStandardMaterial({ map: face, color: '#8a857a', emissive: '#ffedcb', emissiveMap: face, emissiveIntensity: .26, roughness: .3 })
   const panel = new T.Mesh(new T.PlaneGeometry(boxWide, .395), lit)
   panel.position.z = .0615
   top.add(panel)
@@ -380,30 +368,89 @@ export function jambSign(narrow = false) {
   }
   if (narrow) lightboxCase(top, boxWide, .395, .062)
   else box(top, [0, -.23, .005], [.89, .03, .14], '#4e4a41')
-  // Water hangs off the box in threads.
-  const drop = new T.MeshPhongMaterial({ color: '#c9d4d2', transparent: true, opacity: .65, emissive: '#5a6462', shininess: 90 })
+  // Water gathers along the foot of the box: short threads, each with its bead.
+  const drop = new T.MeshPhongMaterial({ color: '#aebbba', transparent: true, opacity: .45, shininess: 120 })
   const r = random(31)
-  for (let i = 0; i < 16; i++) {
-    const x = (-.3 + r() * .6) * (narrow ? .46 : 1), len = .05 + r() ** 2 * .4
-    rod(top, [x * 1.25, -.22, .06], [x * 1.25, -.22 - len, .06], .0022, drop, 4)
+  for (let i = 0; i < 9; i++) {
+    const x = (-.3 + r() * .6) * (narrow ? .58 : 1.25), len = .008 + r() ** 3 * .07
+    rod(top, [x, -.222, .058], [x, -.222 - len, .058], .0011, drop, 4)
+    const bead = new T.Mesh(new T.SphereGeometry(.0035, 8, 6), drop)
+    bead.position.set(x, -.224 - len, .058)
+    bead.scale.y = 1.6
+    top.add(bead)
   }
-  // The lamp trough: a tapered white hood that leans out over the door.
   const marbled = canvasMap(128, 256, c => {
     c.fillStyle = '#e6e3d6'
     c.fillRect(0, 0, 128, 256)
-    weather(c, 128, 256, 5, .6)
+    weather(c, 128, 256, 5, 1.4)
   })
-  const hood = new T.CylinderGeometry(.25, .18, narrow ? .42 : .72, 4, 1)
-  hood.rotateY(Math.PI / 4)
-  const white = new T.MeshStandardMaterial({ color: '#d8d6c8', emissive: '#d8d6c8', emissiveIntensity: .16, roughness: .5, map: marbled })
-  const trough = new T.Mesh(hood, white)
-  trough.scale.set(1, 1, .8)
+  const trough = lampTrough(narrow ? .42 : .72, marbled)
   trough.position.set(narrow ? 0 : .07, narrow ? 1.77 : 1.66, .14)
   g.add(trough)
   box(g, [narrow ? 0 : .07, 2.1, .09], [narrow ? .4 : .52, .16, .18], new T.MeshStandardMaterial({ color: '#98958a', roughness: .95, map: marbled }))
   // A knot of loose flex hanging beside the lamp. The narrow pier keeps only one short lead.
   if (narrow) wire(g, [[-.18, 2.22, .05], [-.21, 2.0, .09], [-.19, 1.7, .05], [-.16, 1.52, .05]], .005)
   else looseFlex(g)
+  return g
+}
+
+const pictures = new Map<string, T.Texture>()
+// The dentist's lettering is painted pictures: tools-project/signs/guide-dentist-ng.mjs.
+function picture(url: string) {
+  let map = pictures.get(url)
+  if (!map) {
+    map = new T.TextureLoader().load(url)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+    pictures.set(url, map)
+  }
+  return map
+}
+
+// The lamp between board and box: a tapered tin hood that leans out over the door, with a stained opal
+// diffuser held in iron beading. Origin at its middle, on the axis of the taper.
+function lampTrough(height: number, marbled: T.Texture) {
+  const g = new T.Group(), iron = new T.MeshStandardMaterial({ color: '#4b463b', roughness: .55, metalness: .5 })
+  const tin = new T.MeshStandardMaterial({ color: '#8f8a76', roughness: .6, metalness: .25, map: marbled })
+  const hood = new T.CylinderGeometry(.25, .18, height, 4, 1)
+  hood.rotateY(Math.PI / 4)
+  const body = new T.Mesh(hood, tin)
+  body.scale.set(1, 1, .8)
+  g.add(body)
+  // The front face of the taper: half widths and depth at its foot and head.
+  const half = [.127, .177], deep = [.102, .1414]
+  const at = (side: number, up: number, inset = 0, proud = 0): [number, number, number] =>
+    [side * (half[up] - inset), (up - .5) * (height - inset * 2), deep[up] + proud]
+  const map = canvasMap(256, 384, c => {
+    const r = random(57)
+    c.fillStyle = '#b7aa83'
+    c.fillRect(0, 0, 256, 384)
+    for (const x of [82, 174]) {
+      const tube = c.createLinearGradient(x - 60, 0, x + 60, 0)
+      tube.addColorStop(0, '#fff2c800'); tube.addColorStop(.5, '#fff2c8e6'); tube.addColorStop(1, '#fff2c800')
+      c.fillStyle = tube
+      c.fillRect(x - 60, 22, 120, 340)
+    }
+    weather(c, 256, 384, 58, 1.3)
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = 'rgba(44,30,14,' + (.3 + r() * .5) + ')'
+      c.beginPath()
+      c.ellipse(r() * 256, 378 - r() ** 3 * 70, .8 + r() * 3, .8 + r() * 1.6, r() * 3, 0, 7)
+      c.fill()
+    }
+  })
+  const pane = new T.PlaneGeometry(1, 1), corner = pane.attributes.position
+  // PlaneGeometry counts head left, head right, foot left, foot right.
+  for (const [i, side, up] of [[0, -1, 1], [1, 1, 1], [2, -1, 0], [3, 1, 0]]) corner.setXYZ(i, ...at(side, up, .02, .002))
+  pane.computeVertexNormals()
+  g.add(new T.Mesh(pane, new T.MeshStandardMaterial({ map, color: '#8c867a', emissive: '#ffdfa6', emissiveMap: map, emissiveIntensity: .3, roughness: .3 })))
+  for (const side of [-1, 1]) rod(g, at(side, 0, .012, .004), at(side, 1, .012, .004), .008, iron, 8)
+  for (const up of [0, 1]) {
+    rod(g, at(-1, up, .012, .004), at(1, up, .012, .004), .008, iron, 8)
+    for (const side of [-1, 1]) rod(g, at(side, up, .012, .01), at(side, up, .012, .017), .006, '#8a7f68', 8)
+    // A lipped cap closes each end of the hood.
+    box(g, [0, (up - .5) * (height + .016), .012], [half[up] * 2 + .026, .018, deep[up] * 2 + .016], iron)
+  }
   return g
 }
 
