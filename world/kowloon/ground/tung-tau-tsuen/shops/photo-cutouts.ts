@@ -13,8 +13,9 @@ import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-bl
 import { kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
 import { nameStack, photoPerson } from '../../../north-block/road-photo-fittings'
 import { washing } from '../../../north-block/road-washing'
+import { roadFrontLife } from '../../../north-block/road-front-life'
 import { busStop, car, handcart, redLorry } from '../../../north-block/road-vehicles'
-import { kerbParked, road, sharedShift, standing } from './plan'
+import { absent, kerbParked, road, sharedShift, standing } from './plan'
 
 // The objects copied from the 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06, and the photo
 // guide's road pictures), set on this road. Each is built by the same code as on the traced block; plan.ts says where
@@ -74,6 +75,9 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   group.add(notice)
   g.add(group)
   g.updateMatrixWorld(true)
+  // The people and goods on the city pavement. A phone has no memory to spare for them.
+  const built = low ? new Set<string>() : roadFrontLife(stand)
+  for (const s of standing) if (s.id.startsWith('front-') && !built.has(s.id)) absent.add(s.id)
   // The four people of the photographs.
   if (!low) for (const [id, yaw] of [['man-squatting', .5], ['man-at-shop', Math.PI + .12], ['walker-red-bag', Math.PI / 2], ['man-white-shirt', .35]] as const) {
     const { holder, settle } = photoPerson('road-' + id)

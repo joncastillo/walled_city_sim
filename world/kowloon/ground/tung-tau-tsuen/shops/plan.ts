@@ -94,10 +94,61 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'bus-stop', x: -16.8, z: road.farCurb - .7, hw: .06, hd: .06 },
   { id: 'handcart-far', x: 3, z: road.farCurb - 1.6, hw: .36, hd: .55 },
   { id: 'striped-board', x: 44.4, z: road.farCurb - .55, hw: .13, hd: .05 },
+  // The pavement life of road-front-life (public/references/city4.jpg and study-5.jpg): people, then things.
+  { id: 'front-a1', x: 15.9, z: -0.55, hw: 0.22, hd: 0.22 },
+  { id: 'front-a2', x: 15.3, z: -2.85, hw: 0.22, hd: 0.22 },
+  { id: 'front-a3', x: 13.2, z: -1.05, hw: 0.22, hd: 0.22 },
+  { id: 'front-a4', x: 13.75, z: -0.6, hw: 0.22, hd: 0.22 },
+  { id: 'front-a5', x: 12.85, z: -2.5, hw: 0.22, hd: 0.22 },
+  { id: 'front-b1', x: 9.45, z: -1.3, hw: 0.22, hd: 0.22 },
+  { id: 'front-b2', x: 9.05, z: -1.85, hw: 0.22, hd: 0.22 },
+  { id: 'front-b3', x: 8.6, z: -2.18, hw: 0.22, hd: 0.22 },
+  { id: 'front-b4', x: 8.1, z: -1.72, hw: 0.22, hd: 0.22 },
+  { id: 'front-b5', x: 7.6, z: -2.15, hw: 0.22, hd: 0.22 },
+  { id: 'front-b6', x: 7.2, z: -1.65, hw: 0.22, hd: 0.22 },
+  { id: 'front-b7', x: 6.82, z: -2.15, hw: 0.22, hd: 0.22 },
+  { id: 'front-b8', x: 7.1, z: -1.15, hw: 0.22, hd: 0.22 },
+  { id: 'front-b9', x: 4.3, z: -1.3, hw: 0.22, hd: 0.22 },
+  { id: 'front-b10', x: 3.75, z: -1.05, hw: 0.22, hd: 0.22 },
+  { id: 'front-b11', x: 1.6, z: -2.65, hw: 0.22, hd: 0.22 },
+  { id: 'front-b12', x: -0.3, z: -1.9, hw: 0.22, hd: 0.22 },
+  { id: 'front-c1', x: -1.5, z: -2.2, hw: 0.22, hd: 0.22 },
+  { id: 'front-c2', x: -2.1, z: -1.6, hw: 0.22, hd: 0.22 },
+  { id: 'front-c3', x: -3.55, z: -3.75, hw: 0.22, hd: 0.22 },
+  { id: 'front-c4', x: -4.2, z: -3.95, hw: 0.22, hd: 0.22 },
+  { id: 'front-c5', x: -2.85, z: -2.35, hw: 0.22, hd: 0.22 },
+  { id: 'front-c6', x: -3.45, z: -1.75, hw: 0.22, hd: 0.22 },
+  { id: 'front-c7', x: -5.1, z: -1.12, hw: 0.22, hd: 0.22 },
+  { id: 'front-c8', x: -6.75, z: -1.45, hw: 0.22, hd: 0.22 },
+  { id: 'front-d2', x: -6.9, z: -2.35, hw: 0.22, hd: 0.22 },
+  { id: 'front-d3', x: -7.75, z: -1.7, hw: 0.22, hd: 0.22 },
+  { id: 'front-d4', x: -8.35, z: -2.0, hw: 0.22, hd: 0.22 },
+  { id: 'front-d5', x: -11.9, z: -1.55, hw: 0.22, hd: 0.22 },
+  { id: 'front-e1', x: -15.45, z: -0.72, hw: 0.22, hd: 0.22 },
+  { id: 'front-e2', x: -14.65, z: -1.55, hw: 0.22, hd: 0.22 },
+  { id: 'front-e3', x: -14.1, z: -1.35, hw: 0.22, hd: 0.22 },
+  { id: 'front-e4', x: -14.55, z: -2.45, hw: 0.22, hd: 0.22 },
+  { id: 'front-e5', x: -16.45, z: -1.75, hw: 0.22, hd: 0.22 },
+  { id: 'front-b13', x: 0.75, z: -1.85, hw: 0.24, hd: 0.3 },
+  { id: 'front-awning', x: -15.6, z: 0, hw: 0, hd: 0 },
+  { id: 'front-cart', x: 0.2, z: -2.65, hw: 0.96, hd: 0.42 },
+  { id: 'front-sacks', x: 2.45, z: -2.82, hw: 0.42, hd: 0.3 },
+  { id: 'front-sacks-west', x: -13.6, z: -2.9, hw: 0.46, hd: 0.3 },
+  { id: 'front-basin', x: -3.85, z: -2.85, hw: 0.3, hd: 0.3 },
+  { id: 'front-stool', x: -4.45, z: -2.82, hw: 0.21, hd: 0.21 },
+  { id: 'front-bin-a', x: -3.3, z: -2.95, hw: 0.22, hd: 0.2 },
+  { id: 'front-bin-b', x: -5.05, z: -2.9, hw: 0.22, hd: 0.2 },
+  { id: 'front-bin-c', x: -7.45, z: -2.95, hw: 0.22, hd: 0.2 },
+  { id: 'front-basket', x: 16.6, z: -1.55, hw: 0.21, hd: 0.21 },
+  { id: 'front-crates', x: -16.45, z: -0.45, hw: 0.23, hd: 0.22 },
 ]
+// What a lighter build leaves out of the listed things: nothing stands in Mei's way that is not drawn.
+export const absent = new Set<string>()
 const photoBounds = [
+  // The two poles of the pavement awning, at its outer corners.
+  ...[-16.56, -14.64].map(x => ({ id: 'front-awning', west: x - .05, east: x + .05, north: -1.2, south: -1.1 })),
   ...kerbParked.map(v => ({ west: v.x - v.length / 2, east: v.x + v.length / 2, north: road.lanes[v.lane] - v.width / 2, south: road.lanes[v.lane] + v.width / 2 })),
-  ...standing.map(s => ({ west: s.x - s.hw, east: s.x + s.hw, north: s.z - s.hd, south: s.z + s.hd })),
+  ...standing.map(s => ({ id: s.id, west: s.x - s.hw, east: s.x + s.hw, north: s.z - s.hd, south: s.z + s.hd })),
 ]
 // Stock set out in front of the bay west of the gate. It leaves over 2.5 m of pavement to the kerb.
 export const goodsFront = { x: -(gateHalfWidth + bayWidth / 2) + .08, z: .09 }
@@ -118,5 +169,5 @@ export function roadsideAt(x: number, z: number, r: number, row: readonly (Tenan
   if (Math.abs(x) < gateHalfWidth - r && z > -0.75 && z < 0.55) return true
   return x > road.west + r && x < road.east - r && z > road.farWalk + r &&
     z < road.frontage - r && !obstacles.some(bounds =>
-      x > bounds.west - r && x < bounds.east + r && z > bounds.north - r && z < bounds.south + r)
+      !absent.has((bounds as { id?: string }).id ?? '') && x > bounds.west - r && x < bounds.east + r && z > bounds.north - r && z < bounds.south + r)
 }
