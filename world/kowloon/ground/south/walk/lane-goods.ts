@@ -236,7 +236,7 @@ export function carrierBags() {
   }
   // The grocer's printed carrier: two flat handles tied over the hook, their loose ends standing out.
   const lee = (x: number, neck: number, z: number) => {
-    const skin = { bumpMap: creases, bumpScale: 3, roughness: .34 }
+    const skin = { bumpMap: mirroredMap('redfilm'), bumpScale: 4, roughness: .3 }
     const printed = new T.MeshStandardMaterial({ map: artMap('bagleeman'), ...skin })
     const plain = new T.MeshStandardMaterial({ color: '#c8b985', side: T.DoubleSide, ...skin })
     const body = mesh(g, vestBagShape(.29, .33, .17, 12), printed, x, neck, z)
