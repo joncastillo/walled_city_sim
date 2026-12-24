@@ -10,8 +10,8 @@ import { floorY, inner, stair, toilets, toiletDoor } from './plan'
 import { doorHead } from './rooms/module'
 import { washing } from '../../../../components/household/washing'
 import { ladder } from './layout'
-import { meisMaterials } from './rooms/meis-home/surfaces'
-import { floorSpan, floorWear } from './rooms/meis-home/floor'
+import { meisMaterials } from './meis-surfaces'
+import { floorSpan, floorWear } from './meis-floor'
 
 // Mei's home is the western toilet and the corner on 4 / F, and the loft over that corner.
 export const meiFloor = 4

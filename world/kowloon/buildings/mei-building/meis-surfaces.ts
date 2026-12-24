@@ -2,8 +2,8 @@
 // green coat showing through, small mosaic floor tiles, a smoke-stained ceiling, a green steel window and dark
 // wooden door frames. Textures are made in code, once, and shared. Positions come from the room's inside corner.
 import * as T from 'three'
-import { paintedMaps } from '../module'
-import { floorSpan, floorTexel, floorWear } from './floor'
+import { paintedMaps } from './rooms/module'
+import { floorSpan, floorTexel, floorWear } from './meis-floor'
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }

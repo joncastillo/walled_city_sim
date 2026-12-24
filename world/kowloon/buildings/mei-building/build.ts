@@ -23,7 +23,7 @@ import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, window
 import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../../components/props/ground'
-import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
+import { meisMaterials, meisRoomSurfaces } from './meis-surfaces'
 import { clinicRoomSurfaces, clinicMaterials } from './clinic-finish'
 import { acupuncturistSurfaces } from './acupuncturist-finish'
 import { brothelSurfaces } from './brothel-finish'

@@ -1,8 +1,8 @@
 // The floor of Mei's home: the glazed mosaic tile, and a layer of dirt and wear laid out to the room's own plan.
 import * as T from 'three'
-import { random } from '../../../../../../engine/objects'
-import { canvasMap } from '../../../../../../materials/canvas-map'
-import { fbm, hash, mix, smooth, type Texel } from './surfaces'
+import { random } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { fbm, hash, mix, smooth, type Texel } from './meis-surfaces'
 
 // One tile picture covers this many metres each way, so its blotches do not come round every metre.
 export const floorSpan = 2

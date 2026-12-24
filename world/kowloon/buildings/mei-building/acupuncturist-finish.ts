@@ -3,7 +3,7 @@
 // (public/references/study-6.jpg, photo U15), and the medicine stock is inferred from the family's trade.
 // Every mesh stays out of the floor's light bake, which is matched by mesh count.
 import * as T from 'three'
-import { fbm, hash, mix, sheet, smooth } from './rooms/meis-home/surfaces'
+import { fbm, hash, mix, sheet, smooth } from './meis-surfaces'
 import { b1Part } from '../../../../components/architecture/b1-parts'
 import { texturise } from '../../../../components/architecture/b1-parts/materials'
 import { wallFinish } from './clinic-walls'
