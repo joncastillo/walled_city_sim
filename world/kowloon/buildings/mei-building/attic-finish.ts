@@ -81,7 +81,7 @@ export function atticFinish(parent: T.Object3D) {
   flatSheet(g, false, y + tall - e, [a.west, a.east, a.north, a.south], worn(ceiling, .1, 1.8), ceiling, a.west, a.north)
   const wood = reclaimed(1)
   box(g, [ladder.east + .022, y + .016, (ladder.top + ladder.bottom) / 2], [.05, .032, ladder.bottom - ladder.top + .09], wood)
-  for (const z of [ladder.top - .022, ladder.bottom + .022]) box(g, [(a.west + ladder.east) / 2, y + .016, z], [ladder.east - a.west, .032, .05], wood)
+  for (const z of [ladder.top - .022, ladder.bottom + .022]) box(g, [(a.west + ladder.east - .006) / 2, y + .016, z], [ladder.east - .006 - a.west, .032, .05], wood) // stops short of the long lip
 
   const m = (color: string, roughness: number, more: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ color, roughness, ...more })
   const black = m('#1c1916', .4), china = m('#d8d3c2', .3), iron = m('#48423a', .6, { metalness: .6 }), flex = '#8a7d66'
