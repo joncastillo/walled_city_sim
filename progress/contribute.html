@@ -12,7 +12,7 @@
   <body class="bg-ink text-ivory antialiased">
     <header class="border-b border-line">
       <div class="mx-auto flex max-w-[1100px] items-center gap-3 px-4 py-4 sm:px-8">
-        <a href="./" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
+        <a href="/" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
         <a id="helper-sign" href="./contributions.html#helper" class="inline-flex items-center gap-2 text-sm text-muted" hidden></a>
         <!-- How many AI agents are at work. The button opens a card with their names and what each last said. -->
         <button id="crew-open" type="button" class="mx-auto inline-flex min-h-9 items-center gap-2 rounded-full border border-line px-3 text-sm text-[#9fe0b0] hover:bg-panel" aria-haspopup="dialog" hidden>
@@ -65,16 +65,16 @@
         <button type="button" class="plate" style="--paint:#b3261e" role="tab" id="tab-tokens" aria-controls="tokens" aria-selected="true">
           <span lang="zh-Hant">&#25424;&#36104;&#31639;&#21147;</span><b>Contribute your spare AI tokens</b>
         </button>
-        <button type="button" class="plate" style="--paint:#1f3f73" role="tab" id="tab-photos" aria-controls="photos" aria-selected="false">
-          <span lang="zh-Hant">&#20998;&#20139;&#30456;&#29255;</span><b>Share photos of the Walled City of Kowloon</b>
+        <button type="button" class="plate" style="--paint:#1f3f73;--at:90px" role="tab" id="tab-photos" aria-controls="photos" aria-selected="false">
+          <span lang="zh-Hant">&#20998;&#20139;&#30456;&#29255;</span><b>Share photos from your family album</b>
         </button>
-        <button type="button" class="plate" style="--paint:#1d5a43" role="tab" id="tab-give" aria-controls="give" aria-selected="false" disabled>
+        <button type="button" class="plate" style="--paint:#1d5a43;--at:175px" role="tab" id="tab-give" aria-controls="give" aria-selected="false" disabled>
           <span lang="zh-Hant">&#25424;&#27454;&#25903;&#25345;</span><b>Keep the servers running</b>
         </button>
-        <button type="button" class="plate" style="--paint:#3a2a1c" role="tab" id="tab-feedback" aria-controls="feedback" aria-selected="false">
+        <button type="button" class="plate" style="--paint:#3a2a1c;--at:260px" role="tab" id="tab-feedback" aria-controls="feedback" aria-selected="false">
           <span lang="zh-Hant">&#22577;&#21578;&#37679;&#35492;</span><b>Tell us what we got wrong</b>
         </button>
-        <button type="button" class="plate col-span-2 lg:col-span-1" style="--paint:#0f5f66" role="tab" id="tab-chat" aria-controls="chat" aria-selected="false">
+        <button type="button" class="plate col-span-2 lg:col-span-1" style="--paint:#0f5f66;--at:345px" role="tab" id="tab-chat" aria-controls="chat" aria-selected="false">
           <span lang="zh-Hant">&#34903;&#22346;&#20670;&#20552;</span><b>Contributor chat</b>
         </button>
       </div>
@@ -91,15 +91,15 @@
       </section>
       <section id="photos" role="tabpanel" aria-labelledby="tab-photos" class="card" hidden>
         <form id="photo" class="flex max-w-[640px] flex-col gap-2">
-          <h2 class="font-serif text-2xl">Share photos of the Walled City of Kowloon, 1980 to 1989</h2>
-          <p class="mt-0 text-sm">Did you live in or visit the Walled City in the 1980s? Share your photos to make this one more accurate. AI rebuilds each room, shop and lane from photos and other material people send in, so every photo you add brings the city closer to how it was.</p>
-          <p class="mt-0 text-sm">Mark a photo private and it is never published: we use it only to get the scene right. People in a photo are not copied into the game unless you allow it.</p>
+          <h2 class="font-serif text-2xl">Share photos from your family album</h2>
+          <p class="mt-0 text-sm">Got old pictures of the Walled City, from 1980 to 1989? We'd love to see them. AI rebuilds each room, shop and lane from what people send in, so your photos show it how things really looked.</p>
+          <p class="mt-0 text-sm">We hide the faces in any photo we show, and we only recreate the people in it if you say so.</p>
           <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" class="text-sm" />
           <textarea name="description" required minlength="20" rows="3" aria-label="What the photo shows" placeholder="What it shows: place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
           <input name="source" required aria-label="Source" placeholder="Who took it and where it came from" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
           <input name="place" aria-label="Place" placeholder="Street, building or shop (optional)" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" /> Keep this photo private. It is never published. We use it only to make the scene accurate.</label>
-          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="anonymize" value="1" checked class="mt-1" /> Anonymize faces. Faces are hidden before the photo is shown, and no AI likeness of the people in it is made for the game.</label>
+          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="use_faces" value="1" class="mt-1" /> Use faces for the scene. Our workers will try to recreate the people in this photo as characters in the game.</label>
+          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" /> Keep private. We only use this photo to build scenes. It won't show up in our reports or updates.</label>
           <button class="ghost">Send photo</button>
         </form>
       </section>
