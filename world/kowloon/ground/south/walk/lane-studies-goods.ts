@@ -419,46 +419,64 @@ function pieceTable() {
   return g
 }
 
-// goods-12: a dropped radio cassette lying back among paper scraps, a red tub rim and a round wooden lid.
+// goods-12: a dropped radio lying back among wrappers, a red tub rim and a round wooden lid, after P32.
 function radio() {
   const g = new T.Group(), r = random(212)
-  const shell = worn('#1b1a1c', 81, .28, .25, '#000000', '#8a8478'), chrome = worn('#b9b7ae', 82, .2, .9), dark = flat('#09090a', .6)
+  const shell = worn('#211b1a', 81, .2, .2, '#000000', '#7a6a58'), chrome = worn('#a9a69c', 82, .26, .85), dark = flat('#0b0908', .5)
   const set = new T.Group()
-  set.position.set(0, .04, 0)
-  set.rotation.set(-.3, .62, -.05)
+  set.position.set(0, .048, 0)
+  set.rotation.set(-.38, .55, -.07)
   g.add(set)
-  rbox(set, .34, .2, .15, shell, 0, .1, -.03, .016)
-  // Speaker grille of chrome slats in a bright frame.
-  rbox(set, .23, .11, .006, chrome, -.035, .075, .047, .006)
-  rbox(set, .212, .094, .006, dark, -.035, .075, .05, .003)
-  for (let i = 0; i < 9; i++) rbox(set, .205, .0038, .004, chrome, -.035, .036 + i * .0098, .054, .001)
-  rbox(set, .006, .09, .005, chrome, -.035, .075, .056, .001)
-  // P32: a deep moulded cabinet, a carrying slot cut under the top and one round knob over the speaker slats.
-  rbox(set, .25, .036, .006, dark, -.03, .172, .046, .01)
-  rbox(set, .27, .012, .012, shell, -.03, .147, .05, .004)
-  const scale = printed(256, 40, c => { c.fillStyle = '#20201c'; c.fillRect(0, 0, 256, 40); c.fillStyle = '#d8d0b0'; c.font = '12px sans-serif'; ['88', '92', '96', '100', '104', '108'].forEach((n, i) => c.fillText(n, 12 + i * 42, 14)); for (let i = 0; i < 60; i++) c.fillRect(8 + i * 4, 24, 1, i % 5 ? 5 : 10); c.fillStyle = '#d03020'; c.fillRect(150, 4, 2, 34) }, 83, .2)
-  mesh(set, new T.PlaneGeometry(.09, .014), scale, .1, .128, .0465)
-  mesh(set, new T.CylinderGeometry(.019, .021, .022, 24), chrome, .005, .128, .054).rotation.x = Math.PI / 2
-  mesh(set, new T.CylinderGeometry(.009, .009, .024, 16), dark, .005, .128, .056).rotation.x = Math.PI / 2
-  for (const y of [.05, .085]) mesh(set, new T.CylinderGeometry(.011, .012, .014, 16), shell, .128, y, .048).rotation.x = Math.PI / 2
-  for (let i = 0; i < 5; i++) rbox(set, .03, .012, .04, chrome, -.11 + i * .037, .204, .01, .003)
-  tube(set, [[-.155, .19, 0], [-.14, .25, 0], [-.09, .262, 0], [.09, .262, 0], [.14, .25, 0], [.155, .19, 0]], .013, shell)
-  const rim = mesh(g, new T.TorusGeometry(.1, .024, 10, 36), worn('#8e1c14', 84, .4), -.25, .08, -.08)
+  rbox(set, .34, .21, .15, shell, 0, .105, -.03, .024)
+  // The speaker takes most of the face: a bright moulded surround, deep slats, two ribs and one round boss.
+  rbox(set, .296, .136, .008, chrome, -.004, .082, .046, .014)
+  rbox(set, .276, .118, .008, dark, -.004, .082, .048, .008)
+  for (let i = 0; i < 11; i++) rbox(set, .268, .0046, .006, chrome, -.004, .03 + i * .0104, .054, .0016).rotation.x = .35
+  for (const x of [-.072, .068]) rbox(set, .007, .116, .008, shell, x, .082, .056, .002)
+  mesh(set, new T.CylinderGeometry(.027, .03, .014, 32), chrome, -.004, .082, .058).rotation.x = Math.PI / 2
+  mesh(set, new T.CylinderGeometry(.018, .019, .018, 32), shell, -.004, .082, .062).rotation.x = Math.PI / 2
+  mesh(set, new T.SphereGeometry(.007, 16, 10), chrome, -.004, .082, .071)
+  mesh(set, new T.CylinderGeometry(.0085, .0095, .016, 18), shell, -.004, .016, .048).rotation.x = Math.PI / 2
+  // The carrying slot moulded under the top, with a bright strip along its lip, and a lifted bar above it.
+  rbox(set, .24, .034, .008, dark, -.004, .176, .044, .012)
+  rbox(set, .26, .006, .012, chrome, -.004, .155, .048, .002)
+  tube(set, [[-.12, .192, .02], [-.104, .214, .034], [0, .22, .038], [.104, .214, .034], [.12, .192, .02]], .0105, shell)
+  // Side cheek: a ribbed panel, the tuning wheel standing proud of it and a jack.
+  rbox(set, .006, .16, .11, dark, .171, .1, -.028, .002)
+  mesh(set, new T.CylinderGeometry(.03, .03, .012, 28), chrome, .176, .13, -.02).rotation.z = Math.PI / 2
+  for (let i = 0; i < 6; i++) rbox(set, .004, .003, .09, shell, .175, .04 + i * .01, -.028, .001)
+  mesh(set, new T.TorusGeometry(.006, .0022, 6, 16), chrome, .175, .1, .016).rotation.y = Math.PI / 2
+  const rim = mesh(g, new T.TorusGeometry(.1, .022, 12, 44), worn('#8e1c14', 84, .35), -.25, .075, -.05)
   rim.rotation.set(-1.15, .3, 0)
   mesh(g, new T.CylinderGeometry(.155, .15, .035, 40), worn('#96652a', 85, .55), .08, .17, -.17).rotation.set(1.0, 0, -.25)
-  for (const k of [.06, .1, .13]) mesh(g, new T.TorusGeometry(k, .003, 5, 40), worn('#6e4718', 86, .6), .08, .185, -.15).rotation.set(1.0 - Math.PI / 2, 0, -.25)
-  // Crumpled litter heaped round and under it.
-  const litter = new T.PlaneGeometry(.085, .065, 4, 3), p = litter.attributes.position
-  for (let i = 0; i < p.count; i++) p.setZ(i, (r() - .5) * .024)
-  litter.computeVertexNormals()
-  const paper = flat('#ffffff', .6)
-  paper.side = T.DoubleSide
-  many(g, litter, paper, 190, at => {
-    const x = (r() - .5) * .62, z = -.2 + r() * .42, front = z > -.02 && Math.abs(x) < .2
-    at.position.set(x, .006 + r() * (front ? .03 : .075), z)
-    at.rotation.set(-Math.PI / 2 + (r() - .5) * 1.1, (r() - .5) * 1.1, r() * 6)
-    at.scale.setScalar(.35 + r() * .6)
-  }, ['#a39dab', '#6c6674', '#4a453c', '#6b533a', '#b9b4bd', '#2f2c33', '#7a3c34', '#8a7a46'], r)
+  for (const k of [.04, .07, .1, .13]) mesh(g, new T.TorusGeometry(k, .0025, 5, 40), worn('#6e4718', 86, .6), .08, .185, -.15).rotation.set(1.0 - Math.PI / 2, 0, -.25)
+  // Spilt wrappers heaped round and under it: crumpled printed papers and twists of bright foil.
+  const print = map(256, 256, (c, q) => {
+    c.fillStyle = '#d8d2cc'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 26; i++) {
+      c.fillStyle = ['#8a5a9a', '#b83024', '#2c4a80', '#c89a30', '#f2ece2', '#5a4a5a', '#3a6a4a'][i % 7]
+      c.save(); c.translate(q() * 256, q() * 256); c.rotate(q() * 3)
+      c.fillRect(0, 0, 40 + q() * 90, 16 + q() * 44)
+      c.restore()
+    }
+  }, 87)
+  const scrap = new T.PlaneGeometry(.095, .07, 6, 5), p = scrap.attributes.position
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (.8 + r() * .4), p.getY(i) * (.8 + r() * .4), (r() - .5) * .022)
+  scrap.computeVertexNormals()
+  const paper = new T.MeshStandardMaterial({ map: print, roughness: .45, side: T.DoubleSide })
+  const clear = (x: number, z: number) => z > -.02 && Math.abs(x) < .2
+  many(g, scrap, paper, 150, at => {
+    const x = (r() - .5) * .66, z = -.2 + r() * .44
+    at.position.set(x, .006 + r() * (clear(x, z) ? .028 : .07), z)
+    at.rotation.set(-Math.PI / 2 + (r() - .5) * .9, (r() - .5) * .9, r() * 6)
+    at.scale.setScalar(.4 + r() * .6)
+  }, ['#ffffff', '#e8d4ee', '#cfc4bc', '#f4e4c8', '#a89a98'], r)
+  many(g, new T.OctahedronGeometry(.011).scale(2, .6, .8), flat('#ffffff', .25, .4), 130, at => {
+    const x = (r() - .5) * .62, z = -.18 + r() * .42
+    at.position.set(x, .008 + r() * (clear(x, z) ? .03 : .075), z)
+    at.rotation.set((r() - .5) * 2, r() * 6, (r() - .5) * 2)
+    at.scale.setScalar(.5 + r() * .7)
+  }, ['#b9a4c8', '#e8e4dc', '#c04a30', '#c8a040', '#7a5a8a'], r)
   return g
 }
 

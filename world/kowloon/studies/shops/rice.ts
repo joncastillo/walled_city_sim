@@ -37,6 +37,24 @@ function glare(g: T.Object3D, x: number, y: number, z: number, size: number, str
   return place(g, bloom, x, y, z)
 }
 
+// P39's lamp: a spun enamel pan with a rolled rim, white inside, on a ribbed brass neck.
+function panShade(g: T.Object3D, x: number, y: number, z: number) {
+  const spin = (points: number[][]) => new T.LatheGeometry(points.map(([a, b]) => new T.Vector2(a, b)), 40)
+  const enamel = new T.MeshStandardMaterial({ map: canvasMap(256, 128, c => {
+    const r = random(3920)
+    c.fillStyle = '#56625a'
+    c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 160; i++) {
+      c.fillStyle = ['#1c140c90', '#8a4a1a70', '#c8ccc030'][i % 3]
+      c.beginPath(); c.ellipse(r() * 256, i % 3 ? r() * 30 : r() * 128, .5 + r() * r() * 7, .5 + r() * 3, 0, 0, Math.PI * 2); c.fill()
+    }
+  }), roughness: .3, metalness: .2 })
+  place(g, new T.Mesh(spin([[.155, 0], [.148, .014], [.12, .036], [.078, .056], [.042, .066], [.03, .078], [.028, .098], [.012, .106], [0, .106]]), enamel), x, y, z)
+  place(g, new T.Mesh(spin([[0, .058], [.04, .056], [.08, .044], [.118, .026], [.15, .002]]), new T.MeshStandardMaterial({ color: '#e8e2d0', emissive: '#ffe2ac', emissiveIntensity: .45, side: T.DoubleSide, roughness: .35 })), x, y, z)
+  place(g, new T.Mesh(new T.TorusGeometry(.154, .0045, 6, 48).rotateX(Math.PI / 2), enamel), x, y, z)
+  for (let i = 0; i < 3; i++) place(g, new T.Mesh(new T.TorusGeometry(.022, .004, 5, 24).rotateX(Math.PI / 2), aged('#8a6a2a')), x, y + .11 + i * .009, z)
+}
+
 // Everything that has collected overhead: flex, pipes, hooks, loose rag and cloudy film bags on strings.
 function overhead(g: T.Group) {
   const r = random(3107), dark = ['#17140f', '#2b261e', '#453d2e', '#5c5444']
@@ -139,10 +157,9 @@ export function riceStore(): Shop {
   for (let i = 0; i < 6; i++) cartons(g, [wares.soap, wares.milk, wares.candy, wares.sardine][i % 4], .7 + (i % 3) * .31, .86 + Math.floor(i / 3) * .14, -1.66, 2, 2, [.12, .065, .1], 120 + i)
   // A hanging pan lamp.
   const iron = aged('#3a342a')
-  const shade = new T.Mesh(new T.ConeGeometry(.12, .09, 20, 1, true), new T.MeshStandardMaterial({ color: '#3f4440', side: T.DoubleSide }))
-  place(g, shade, .66, 2.06, -.9)
+  panShade(g, .66, 2.03, -.9)
   rod(g, [.66, 2.1, -.9], [.66, 2.6, -.9], .005, iron, 4)
-  place(g, new T.Mesh(new T.SphereGeometry(.035, 10, 8), glow('#ffe8c0', 2)), .66, 2.02, -.9)
+  place(g, new T.Mesh(new T.SphereGeometry(.032, 18, 12), glow('#ffe8c0', 2)), .66, 2.02, -.9)
   tube(g, 1.05, 2.4, -.5, .7, 1.6, '#ffe0b0')
   light(g, [.6, 1.4, .2], '#ffc888', .8, 3)
   crowded(g, back)
