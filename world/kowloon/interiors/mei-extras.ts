@@ -35,12 +35,6 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
     box(g, [x, .84, z + .046], [.262, .11, .012], '#263c58')
     for (const s of [-1, 1]) box(g, [x + s * .07, .8, z + .056], [.022, .08, .006], '#b59a58')
   },
-  'mei-bedcurtain': (g, at) => {
-    // The cord that ties the curtain back, with its tassel.
-    const x = at.max.x - .08, z = at.max.z + .012
-    wire(g, [[x - .14, 1.12, z - .02], [x - .05, 1.07, z + .015], [x + .03, 1.12, z - .01]], .007, '#c9a24a')
-    for (let i = 0; i < 7; i++) wire(g, [[x - .05, 1.07, z + .018], [x - .06 + i * .004, .98, z + .02]], .0022, '#c9a24a')
-  },
   'mei-fan': g => {
     // Ribbons tied to the guard to show the fan is running.
     for (const [i, x] of [-.07, .06].entries())
