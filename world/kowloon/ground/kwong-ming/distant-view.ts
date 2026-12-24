@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { block, mottled, stick, vec } from './roof-kit'
+import { ridgeHigh, ridgeHills, ridgeWide } from './lion-ridge'
 
 
 // What lies round the City, studied from the aerial and outskirts photographs: estate towers, the hills and
@@ -241,56 +242,12 @@ export function whiteTowers({ hill = true } = {}) {
   return all
 }
 
-// P58: the Lion Rock ridge to the north: a long skyline with the rock's head and mane, wooded below and
-// bare on the crags.
+// P58: the Lion Rock ridge to the north (lion-ridge.ts), with what stands on and before it.
 export function lionRidge() {
   const all = new T.Group(), r = random(58)
-  // Skyline traced by eye as height over width, 0..1 each.
-  const sky: [number, number][] = [[0, .46], [.04, .55], [.1, .68], [.14, .71], [.19, .65], [.25, .52], [.31, .49], [.37, .57], [.42, .54], [.48, .43], [.54, .47], [.6, .56], [.65, .6], [.668, .66], [.675, .89], [.7, .92], [.712, .85], [.735, .92], [.765, .9], [.79, .82], [.81, .7], [.85, .66], [.9, .52], [.95, .44], [1, .36]]
-  const height = (u: number) => {
-    let i = 1
-    while (i < sky.length - 1 && sky[i][0] < u) i++
-    const [a, b] = [sky[i - 1], sky[i]]
-    return a[1] + (b[1] - a[1]) * T.MathUtils.clamp((u - a[0]) / (b[0] - a[0]), 0, 1)
-  }
-  const map = canvasMap(1024, 256, c => {
-    c.fillStyle = '#4c5a70'; c.fillRect(0, 0, 1024, 256)
-    for (let i = 0; i < 9000; i++) {
-      const x = r() * 1024, y = r() * 256, s = 1 + r() * r() * 9
-      c.fillStyle = ['#3a4a5a60', '#5a6a7260', '#33445a60', '#68728060', '#46585860'][i % 5]
-      c.beginPath(); c.ellipse(x, y, s, s * .55, 0, 0, 7); c.fill()
-    }
-    // Gullies run down from the crest.
-    for (let i = 0; i < 90; i++) {
-      let x = r() * 1024, y = (1 - height(x / 1024)) * 256
-      c.strokeStyle = i % 3 ? '#1a2a3050' : '#8a949650'; c.lineWidth = 1 + r() * 4
-      c.beginPath(); c.moveTo(x, y)
-      for (let k = 0; k < 6; k++) c.lineTo(x += (r() - .5) * 26, y += 8 + r() * 14)
-      c.stroke()
-    }
-    for (let i = 0; i < 500; i++) {
-      const u = .66 + r() * .16, y = (1 - height(u)) * 256 + r() * r() * 50
-      c.fillStyle = i % 2 ? '#8c8c8880' : '#50545880'; c.fillRect(u * 1024, y, 2 + r() * 5, 2 + r() * 9)
-    }
-  })
-  const wide = 600, high = 102, cols = 300, rows = 10
-  const geo = new T.PlaneGeometry(1, 1, cols, rows), p = geo.attributes.position, uv = geo.attributes.uv
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) + .5, v = p.getY(i) + .5
-    const top = height(u) + (Math.sin(u * 260) * .006 + Math.sin(u * 97 + 2) * .011)
-    const spur = Math.abs(Math.sin(u * 83 + v * 9)) * 11 + Math.abs(Math.sin(u * 231 - v * 17)) * 5
-    p.setXYZ(i, (u - .5) * wide, v * top * high, -v * v * 60 + (Math.sin(u * 40 + v * 6) * 9 + spur) * (1 - v) * v * 4)
-    uv.setXY(i, u, v * top)
-  }
-  geo.computeVertexNormals()
-  all.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map, color: '#c4ccf0', emissive: '#10142a', roughness: 1, side: T.DoubleSide })))
-  const back = new T.Mesh(geo, new T.MeshStandardMaterial({ map, color: '#e8e4f4', emissive: '#2c2c42', roughness: 1, side: T.DoubleSide }))
-  back.position.set(-150, -4, -90)
-  back.scale.set(.75, .72, 1)
-  const front = new T.Mesh(geo, new T.MeshStandardMaterial({ map, color: '#8a9a78', roughness: 1, side: T.DoubleSide }))
-  front.position.set(-150, -2, 45)
-  front.scale.set(.45, .26, .4)
-  all.add(back, front)
+  const { group, height } = ridgeHills()
+  all.add(group)
+  const wide = ridgeWide, high = ridgeHigh
   // A bare excavated mound and the low green spur before it.
   for (const [x, w, h, tone] of [[-95, 55, 24, '#a89078'], [-55, 80, 17, '#34482e'], [70, 120, 12, '#2e4230']] as const) {
     const mound = new T.Mesh(new T.SphereGeometry(1, 40, 12, 0, 7, 0, 1.6).scale(w, h, 14), mottled(590 + w, tone, '#1c2418', '#c4b8a0', { blots: 500, size: 256 }))
@@ -298,8 +255,8 @@ export function lionRidge() {
     all.add(mound)
   }
   const steel = mottled(599, '#2a3038', '#101418', '#5a626c', { size: 32 })
-  for (const [u, y] of [[.14, .7], [.73, .92], [.93, .48]]) {
-    const x = (u - .5) * wide, base = y * high - 4
+  for (const u of [.14, .93]) {
+    const x = (u - .5) * wide, base = height(u) * high - 1
     for (const s of [-1, 1]) stick(all, vec(x + s * 1.6, base, -58), vec(x + s * .25, base + 13, -58), .25, steel)
     for (const k of [6, 9.5, 12.5]) stick(all, vec(x - 2, base + k, -58), vec(x + 2, base + k, -58), .2, steel)
   }

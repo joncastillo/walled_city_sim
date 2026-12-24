@@ -3,7 +3,9 @@ import { tier } from '../../../../engine/quality'
 import { gate } from '../tung-tau-tsuen/approach/plan'
 import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
 import { estateSlabs, jet, lionRidge, redCapTowers, whiteTowers } from './distant-view'
-import { aerialMasts, parasol, pergola, roofHut, streetLamp, washingLine } from './roof-studies'
+import { aerialMasts } from './aerial-stand'
+import { roofHut } from './roof-hut'
+import { parasol, pergola, streetLamp, washingLine } from './roof-studies'
 
 type Put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void
 
