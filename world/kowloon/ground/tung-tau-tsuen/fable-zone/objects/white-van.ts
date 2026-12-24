@@ -12,6 +12,15 @@ export const HW = .845, TOPW = .775, BELT = 1.04, GUTTER = 1.84, SILL = .3, AXLE
 export const hw = (y: number) => y <= BELT ? HW : HW - (y - BELT) / (GUTTER - BELT) * (HW - TOPW)
 export const noseX = (y: number) => y <= BELT ? -HALF : -HALF + (y - BELT) * .6125
 export const tailX = (y: number) => y <= .9 ? HALF : HALF - (y - .9) * .064
+// Half the body's width at a point of its side. No pressed panel is flat: the side bows out a little along its
+// length, turns under toward the sill and is slightly crowned between belt and gutter. The bow dies away at the
+// corner posts and the gutter, so the ends and the roof still meet it.
+const SIDE = { from: -HALF + .1, to: HALF - .08 }
+export function side(x: number, y: number) {
+  const along = T.MathUtils.clamp((x - (SIDE.from + SIDE.to) / 2) / ((SIDE.to - SIDE.from) / 2), -1, 1), up = T.MathUtils.clamp((y - BELT) / (GUTTER - BELT), 0, 1)
+  const bow = .022 * (1 - along * along) * (1 - up), under = y < .8 ? .04 * ((.8 - y) / .5) ** 2 : 0
+  return hw(y) + bow - under + .006 * Math.sin(Math.PI * up)
+}
 type P2 = [number, number]
 
 // A closed outline through the points with its corners eased.
@@ -32,13 +41,37 @@ const grown = (points: P2[], by: number): P2[] => {
 }
 
 // A flat drawing lifted onto the van: `place` turns each drawn point into a point of the body, `px` finds its texture.
-function sheet(shape: T.Shape, place: (a: number, b: number) => XYZ, px: (p: XYZ) => P2, size = SIZE) {
-  const geo = new T.ShapeGeometry(shape, 6), at = geo.getAttribute('position'), uv = geo.getAttribute('uv')
-  for (let i = 0; i < at.count; i++) {
-    const p = place(at.getX(i), at.getY(i)), [u, v] = px(p)
-    at.setXYZ(i, ...p); uv.setXY(i, u / size, 1 - v / size)
+// A curved panel asks for triangles no longer than `limit` on any edge, so that it can follow the curve, and
+// each point is given the true normal of the surface there, so the curve shades smoothly.
+function sheet(shape: T.Shape, place: (a: number, b: number) => XYZ, px: (p: XYZ) => P2, size = SIZE, limit = 9) {
+  const flat = new T.ShapeGeometry(shape, 6).toNonIndexed().getAttribute('position')
+  let tris: number[][] = []
+  for (let i = 0; i < flat.count; i += 3) tris.push([flat.getX(i), flat.getY(i), flat.getX(i + 1), flat.getY(i + 1), flat.getX(i + 2), flat.getY(i + 2)])
+  // Halve the longest edge of any triangle that is too long. A shared edge is halved at the same point from both
+  // sides, so when no long edge is left the pieces still fit.
+  for (let pass = 0, again = true; again && pass < 24; pass++) {
+    again = false
+    const next: number[][] = []
+    for (const t of tris) {
+      let far = 0, long = 0
+      for (let k = 0; k < 3; k++) { const j = (k + 1) % 3, d = Math.hypot(t[j * 2] - t[k * 2], t[j * 2 + 1] - t[k * 2 + 1]); if (d > long) { long = d; far = k } }
+      if (long <= limit) { next.push(t); continue }
+      const a = far, c = (far + 1) % 3, o = (far + 2) % 3, mx = (t[a * 2] + t[c * 2]) / 2, my = (t[a * 2 + 1] + t[c * 2 + 1]) / 2
+      next.push([t[a * 2], t[a * 2 + 1], mx, my, t[o * 2], t[o * 2 + 1]], [mx, my, t[c * 2], t[c * 2 + 1], t[o * 2], t[o * 2 + 1]])
+      again = true
+    }
+    tris = next
   }
-  geo.computeVertexNormals()
+  const at: number[] = [], uv: number[] = [], normal: number[] = [], e = 1e-3
+  const A = new T.Vector3(), B = new T.Vector3(), P = new T.Vector3()
+  for (const t of tris) for (let k = 0; k < 3; k++) {
+    const a = t[k * 2], c = t[k * 2 + 1], p = place(a, c), [u, v] = px(p)
+    P.set(...p); A.set(...place(a + e, c)).sub(P); B.set(...place(a, c + e)).sub(P); A.cross(B).normalize()
+    at.push(...p); uv.push(u / size, 1 - v / size); normal.push(A.x, A.y, A.z)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('normal', new T.Float32BufferAttribute(normal, 3))
+  geo.userData.smooth = true
   return geo
 }
 // A curved patch from a formula over a grid.
@@ -64,8 +97,15 @@ function outward(shape: T.BufferGeometry) {
     const [x, y, z, u, v] = [at.getX(i + 1), at.getY(i + 1), at.getZ(i + 1), uv.getX(i + 1), uv.getY(i + 1)]
     at.setXYZ(i + 1, at.getX(i + 2), at.getY(i + 2), at.getZ(i + 2)); uv.setXY(i + 1, uv.getX(i + 2), uv.getY(i + 2))
     at.setXYZ(i + 2, x, y, z); uv.setXY(i + 2, u, v)
+    if (shape.userData.smooth) { const no = geo.getAttribute('normal'), [a, c, d] = [no.getX(i + 1), no.getY(i + 1), no.getZ(i + 1)]; no.setXYZ(i + 1, no.getX(i + 2), no.getY(i + 2), no.getZ(i + 2)); no.setXYZ(i + 2, a, c, d) }
   }
-  geo.computeVertexNormals()
+  if (!shape.userData.smooth) { geo.computeVertexNormals(); return geo }
+  // A panel that came with its own normals keeps them, each turned to point away from the middle of the van.
+  const no = geo.getAttribute('normal')
+  for (let i = 0; i < at.count; i++) {
+    mid.fromBufferAttribute(at, i); n.fromBufferAttribute(no, i)
+    if (n.dot(mid.sub(new T.Vector3(T.MathUtils.clamp(mid.x, -1.6, 1.6), 1, 0))) < 0) no.setXYZ(i, -n.x, -n.y, -n.z)
+  }
   return geo
 }
 
@@ -98,29 +138,30 @@ function sides(b: Bag, p: VanPaints) {
     const low = new T.Shape(); low.moveTo(x0, SILL)
     for (const ax of AXLES) { low.lineTo(ax - .399, SILL); low.absarc(ax, .33, .4, Math.PI + .075, -.075, true) }
     low.lineTo(x1, SILL); low.lineTo(x1, BELT); low.lineTo(x0, BELT); low.closePath()
-    skin(b, p, sheet(low, (x, y) => [x, y, s * HW], px))
+    skin(b, p, sheet(low, (x, y) => [x, y, s * side(x, y)], px, SIZE, .26))
     // The lip turned in round each arch.
-    for (const ax of AXLES) b.put(p.archLip, patch(14, 1, (u, v) => [ax + Math.cos(Math.PI * (1 - u) * 1.05 - .08) * .4, .33 + Math.sin(Math.PI * (1 - u) * 1.05 - .08) * .4, s * (HW - v * .05)], q => sidePx(q[0], q[1], left)), { tint: '#8a7a68', fixedUV: true })
+    for (const ax of AXLES) b.put(p.archLip, patch(14, 1, (u, v) => { const x = ax + Math.cos(Math.PI * (1 - u) * 1.05 - .08) * .4, y = .33 + Math.sin(Math.PI * (1 - u) * 1.05 - .08) * .4; return [x, y, s * (side(x, y) - v * .05)] }, q => sidePx(q[0], q[1], left)), { tint: '#8a7a68', fixedUV: true })
     // Upper panel, leaning in to the gutter, with its windows.
     const front: P2[] = [[-1.92, 1.1], [-1.08, 1.1], [-1.08, 1.75], [-1.56, 1.75]], second: P2[] = [[-.84, 1.1], [.2, 1.1], [.2, 1.75], [-.84, 1.75]]
     const top = new T.Shape([[noseX(BELT) + .06, BELT], [x1, BELT], [tailX(GUTTER) - .08, GUTTER], [noseX(GUTTER) + .06, GUTTER]].map(([x, y]) => new T.Vector2(x, y)))
     top.holes.push(rounded(front, .045), rounded(second, .045))
-    skin(b, p, sheet(top, (x, y) => [x, y, s * hw(y)], px))
-    for (const win of [front, second]) glazed(b, p, win, (x, y, out) => [x, y, s * (hw(y) + out)], pane.side)
+    skin(b, p, sheet(top, (x, y) => [x, y, s * side(x, y)], px, SIZE, .26))
+    for (const win of [front, second]) glazed(b, p, win, (x, y, out) => [x, y, s * (side(x, y) + out)], pane.side)
     // Corner posts front and back, the pillar beside the windscreen, and the rain gutter.
     const plain = (q: XYZ) => plainPx(q[1])
-    skin(b, p, patch(6, 1, (u, v) => [-HALF + .1 - Math.sin(u * Math.PI / 2) * .1, .42 + v * (BELT - .42), s * (HW - .1 + Math.cos(u * Math.PI / 2) * .1)], plain))
-    skin(b, p, patch(6, 1, (u, v) => { const y = BELT + v * (GUTTER - BELT); return [noseX(y) + .06 - Math.sin(u * Math.PI / 2) * .06, y, s * (hw(y) - .06 + Math.cos(u * Math.PI / 2) * .06)] }, plain))
-    skin(b, p, patch(6, 2, (u, v) => { const y = .42 + v * (GUTTER - .42); return [tailX(y) - .08 + Math.sin(u * Math.PI / 2) * .08, y, s * (hw(y) - .08 + Math.cos(u * Math.PI / 2) * .08)] }, plain))
+    // Each post starts where the side panel ends, however far that is turned under, and ends square with the nose or tail.
+    skin(b, p, patch(6, 5, (u, v) => { const y = .42 + v * (BELT - .42); return [-HALF + .1 - Math.sin(u * Math.PI / 2) * .1, y, s * (HW - .1 + Math.cos(u * Math.PI / 2) * (side(SIDE.from, y) - HW + .1))] }, plain))
+    skin(b, p, patch(6, 1, (u, v) => { const y = BELT + v * (GUTTER - BELT); return [noseX(y) + .06 - Math.sin(u * Math.PI / 2) * .06, y, s * (hw(y) - .06 + Math.cos(u * Math.PI / 2) * (side(noseX(y) + .06, y) - hw(y) + .06))] }, plain))
+    skin(b, p, patch(6, 10, (u, v) => { const y = .42 + v * (GUTTER - .42); return [tailX(y) - .08 + Math.sin(u * Math.PI / 2) * .08, y, s * (hw(y) - .08 + Math.cos(u * Math.PI / 2) * (side(SIDE.to, y) - hw(y) + .08))] }, plain))
     b.rod(p.body, [noseX(GUTTER) + .02, GUTTER + .004, s * (TOPW + .006)], [tailX(GUTTER) - .03, GUTTER + .004, s * (TOPW + .006)], .011, '#d2d0c6', 6)
     // Door handles, the mirror on its arm, and on the kerb side the sliding door's rail.
-    for (const x of left ? [-1.12, -.82] : [-1.12]) { b.box(p.trim, x, .93, s * (HW + .008), .13, .04, .014, '#1b1b1c'); b.box(p.bright, x, .93, s * (HW + .017), .09, .022, .008, '#c9cbc6') }
+    for (const x of left ? [-1.12, -.82] : [-1.12]) { b.box(p.trim, x, .93, s * (side(x, .93) + .008), .13, .04, .014, '#1b1b1c'); b.box(p.bright, x, .93, s * (side(x, .93) + .017), .09, .022, .008, '#c9cbc6') }
     b.rod(p.trim, [-1.98, 1.1, s * (HW - .01)], [-2.06, 1.2, s * (HW + .17)], .012, '#1b1b1c', 6)
     b.box(p.trim, -2.07, 1.27, s * (HW + .18), .04, .19, .125, '#1b1b1c'); b.box(p.bright, -2.048, 1.27, s * (HW + .18), .004, .16, .1, '#9fb0b4')
-    if (left) { b.box(p.trim, 1.2, 1.0, HW + .006, 1.72, .03, .012, '#2a2a28'); b.box(p.body, 1.2, 1.022, HW + .011, 1.74, .012, .022, '#d2d0c6'); b.box(p.trim, .4, .36, HW + .004, 1.3, .028, .008, '#2a2a28') }
-    else b.put(p.trim, new T.CylinderGeometry(.045, .045, .012, 12).rotateX(Math.PI / 2), { at: [1.62, .98, -HW - .004], tint: '#d6d4ca' })
+    if (left) { b.box(p.trim, 1.2, 1.0, side(1.2, 1) + .004, 1.72, .03, .012, '#2a2a28'); b.box(p.body, 1.2, 1.022, side(1.2, 1) + .009, 1.74, .012, .022, '#d2d0c6'); b.box(p.trim, .4, .36, side(.4, .36) + .006, 1.3, .028, .008, '#2a2a28') }
+    else b.put(p.trim, new T.CylinderGeometry(.045, .045, .012, 12).rotateX(Math.PI / 2), { at: [1.62, .98, -side(1.62, .98) - .004], tint: '#d6d4ca' })
     // Side repeaters and the reflector low on the rear quarter.
-    b.box(p.lens, -1.95, .86, s * (HW + .006), .07, .035, .012, '#d98a1e'); b.box(p.lens, 2.02, .62, s * (HW + .005), .08, .035, .01, '#a3201a')
+    b.box(p.lens, -1.95, .86, s * (side(-1.95, .86) + .006), .07, .035, .012, '#d98a1e'); b.box(p.lens, 2.02, .62, s * (side(2.02, .62) + .005), .08, .035, .01, '#a3201a')
   }
 }
 

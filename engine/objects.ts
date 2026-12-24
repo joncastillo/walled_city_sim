@@ -126,6 +126,9 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
         mat = vertexPaint
       }
     }
+    // A part with no colours of its own would not merge with coloured parts, so paint it white.
+    if ((mat as T.MeshStandardMaterial).vertexColors && !geo.attributes.color)
+      geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3))
     if (spatial && section) cell += section(center,obj)
     const key = mat.uuid + cell
     const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[], docs:[] as ReturnType<typeof sourceParts>[], parts:[] as ReturnType<typeof bakedParts>}

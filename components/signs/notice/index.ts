@@ -4,119 +4,219 @@ import { canvasMap } from '../../../materials/surfaces'
 import { sheetShadow } from '../pasted-paper'
 import { aged } from '../../../materials/oxidation'
 
-// Damp rings, paste marks, rust bleeding from pin heads and a torn corner.
+// A white sheet after months in a wet passage: yellowed margins, foxing, a tide line, runs and fold creases.
 function age(c: CanvasRenderingContext2D, height: number, r: () => number) {
-  // Damp creeps up from the foot in ragged blots.
-  for (let i = 0; i < 300; i++) {
-    c.fillStyle = 'rgba(128,94,44,' + (.02 + r() * .035) + ')'
-    c.beginPath()
-    c.ellipse(r() * 512, height - r() ** 2.4 * height * .5, 5 + r() * 26, 3 + r() * 15, r() * 3, 0, 6.3)
-    c.fill()
+  const blot = (x: number, y: number, size: number, rgb: string, strength: number) => {
+    const fade = c.createRadialGradient(x, y, 0, x, y, size)
+    fade.addColorStop(0, 'rgba(' + rgb + ',' + strength + ')')
+    fade.addColorStop(1, 'rgba(' + rgb + ',0)')
+    c.fillStyle = fade
+    c.fillRect(x - size, y - size, size * 2, size * 2)
   }
-  for (const [x, y] of [[26, 24], [486, 24], [26, height - 24], [486, height - 24]]) {
-    c.fillStyle = 'rgba(112,52,20,.45)'
-    c.fillRect(x - 3, y, 6, 30 + r() * 90)
-    c.fillStyle = '#4c2f1d'
-    c.beginPath()
-    c.arc(x, y, 8, 0, 6.3)
-    c.fill()
+  for (let i = 0; i < 26; i++) blot(r() * 512, r() * height, 30 + r() * 90, '150,122,70', .05 + r() * .1)
+  for (let i = 0; i < 70; i++) {
+    const side = r() < .5
+    blot(side ? (r() < .5 ? 0 : 512) : r() * 512, side ? r() * height : r() < .4 ? 0 : height, 14 + r() * 38, '124,90,42', .12 + r() * .16)
   }
-  // Dirty water has run down the face and dried in narrow brown tracks.
-  for (let i = 0; i < 9; i++) {
-    const x = 20 + r() * 470, top = r() * height * .35, long = height * (.2 + r() * .5)
-    const run = c.createLinearGradient(0, top, 0, top + long)
-    run.addColorStop(0, 'rgba(118,82,34,0)')
-    run.addColorStop(.75, 'rgba(118,82,34,' + (.1 + r() * .14) + ')')
-    run.addColorStop(1, 'rgba(92,60,22,.3)')
+  // Foxing: brown freckles in drifts, each with a faint ring.
+  for (let i = 0; i < 16; i++) {
+    const x = r() * 512, y = r() * height
+    for (let k = 0; k < 26; k++) {
+      const at = x + (r() - .5) * 110 * r(), up = y + (r() - .5) * 110 * r(), size = .5 + r() ** 3 * 3.6
+      blot(at, up, size * 2.6, '150,100,48', .22)
+      c.fillStyle = 'rgba(112,66,28,' + (.3 + r() * .45) + ')'
+      c.beginPath(); c.arc(at, up, size * .7, 0, 6.3); c.fill()
+    }
+  }
+  // Damp has risen from the foot and dried to a brown line.
+  const tide = (x: number) => height * (.9 - .045 * Math.sin(x / 71 + 2) - .02 * Math.sin(x / 23))
+  c.beginPath()
+  c.moveTo(0, height)
+  for (let x = 0; x <= 512; x += 8) c.lineTo(x, tide(x) + r() * 4)
+  c.lineTo(512, height)
+  c.fillStyle = 'rgba(140,108,54,.16)'
+  c.fill()
+  c.strokeStyle = 'rgba(100,66,28,.3)'
+  c.lineWidth = 2.2
+  c.stroke()
+  for (let i = 0; i < 7; i++) {
+    const x = 20 + r() * 470, long = height * (.2 + r() * .45)
+    const run = c.createLinearGradient(0, 0, 0, long)
+    run.addColorStop(0, 'rgba(118,86,38,.17)')
+    run.addColorStop(1, 'rgba(118,86,38,.03)')
     c.fillStyle = run
-    c.fillRect(x, top, 3 + r() * 9, long)
+    c.fillRect(x, 0, 2 + r() * 7, long)
+    blot(x + 3, long, 6 + r() * 6, '96,64,26', .25)
   }
-  // Two old fold creases.
-  c.fillStyle = 'rgba(92,76,48,.2)'
-  c.fillRect(0, height * .49, 512, 2)
-  c.fillRect(254, 0, 2, height)
+  // Creases where it was folded and where the paste dragged: a lit lip over a dark one.
+  const crease = (x: number, y: number, to: number, down: number) => {
+    for (const [shift, colour] of [[0, 'rgba(255,253,240,.5)'], [2, 'rgba(96,78,46,.26)']] as const) {
+      c.strokeStyle = colour
+      c.lineWidth = 1.8
+      c.beginPath(); c.moveTo(x, y + shift); c.lineTo((x + to) / 2 + 3, (y + down) / 2 + shift + 2); c.lineTo(to, down + shift); c.stroke()
+    }
+  }
+  crease(0, height * .49, 512, height * .5)
+  for (let i = 0; i < 9; i++) {
+    const x = r() * 440, y = r() * height
+    crease(x, y, x + 25 + r() * 90, y + (r() - .5) * 70)
+  }
+  for (let i = 0; i < 3200; i++) {
+    c.fillStyle = r() < .55 ? 'rgba(92,74,44,.17)' : 'rgba(255,252,238,.3)'
+    c.fillRect(r() * 512, r() * height, .7 + r() * 2.2, .7 + r() * 2.2)
+  }
+}
+
+// The outline: hand cut and nibbled edges, and one foot corner torn away leaving pale fibres.
+function tear(c: CanvasRenderingContext2D, height: number, side: number, r: () => number) {
+  const x = side < 0 ? 0 : 512, to = side < 0 ? 1 : -1
+  const corner = [[0, 66], [13, 52], [17, 39], [34, 36], [41, 19], [59, 12], [66, 0]].map(([a, b]) => [x + to * a, height - b + (r() - .5) * 5])
+  c.strokeStyle = 'rgba(255,250,232,.95)'
+  c.lineWidth = 6
+  c.beginPath()
+  for (const [a, b] of corner) c.lineTo(a, b)
+  c.stroke()
   c.globalCompositeOperation = 'destination-out'
   c.fillStyle = '#000'
   c.beginPath()
-  c.moveTo(512, height)
-  for (const [x, y] of [[512, 74], [494, 58], [488, 40], [462, 36], [450, 12], [428, 0]]) c.lineTo(x, height - y)
+  c.moveTo(x, height)
+  for (const [a, b] of corner) c.lineTo(a, b)
   c.fill()
-  for (let x = 0; x < 512; x += 9) { c.fillRect(x, 0, 9, r() * 4); c.fillRect(x, height - r() * 4, 9, 4) }
+  for (const [length, edge] of [[512, 0], [height, 1], [512, 2], [height, 3]]) {
+    c.save()
+    if (edge === 1) { c.translate(512, 0); c.rotate(Math.PI / 2) }
+    if (edge === 2) { c.translate(512, height); c.rotate(Math.PI) }
+    if (edge === 3) { c.translate(0, height); c.rotate(-Math.PI / 2) }
+    c.beginPath()
+    c.moveTo(0, -2)
+    let deep = 2
+    for (let at = 0; at <= length; at += 6) {
+      deep = Math.min(5, Math.max(.4, deep + (r() - .5) * 2.4))
+      c.lineTo(at, deep + (r() < .012 ? 5 + r() * 9 : 0))
+    }
+    c.lineTo(length, -2)
+    c.fill()
+    c.restore()
+  }
   c.globalCompositeOperation = 'source-over'
 }
 
-// The paste has let go along one edge and at a lower corner.
+// The paste has let go along one side and at a lower corner. Nothing goes behind z = 0.
 function lift(plane: T.PlaneGeometry, side: number) {
   const at = plane.attributes.position, { width, height } = plane.parameters
   for (let i = 0; i < at.count; i++) {
     const u = at.getX(i) / width, v = at.getY(i) / height
-    const corner = Math.max(0, -u * side - v - .55)
-    at.setZ(i, corner * corner * .14 + .0016 * Math.sin(u * 23 + v * 9) + .0012 * Math.sin(v * 31))
+    const corner = Math.max(0, u * side - v - .55), edge = Math.max(0, u * side - .36)
+    at.setZ(i, corner * corner * .11 + edge * edge * .25 + .0009 * (1 + Math.sin(u * 23 + v * 9)) + .0007 * (1 + Math.sin(v * 31 - u * 6)))
   }
   plane.computeVertexNormals()
 }
 
-export function paper(warning: boolean) {
-  const map = canvasMap(512, warning ? 310 : 586, (c) => {
-    const height = c.canvas.height
-    c.fillStyle = '#e5dfc9'
-    c.fillRect(0, 0, 512, height)
-    function line(text: string, y: number, size: number, red = false) {
-      c.textAlign = 'center'
-      c.font = 'bold ' + size + 'px Arial'
-      c.fillStyle = red ? '#a23622' : '#252720'
-      c.fillText(text, 256, y, 474)
+// Cockles left by wet paste, for the light to catch.
+function cockle(height: number, seed: number) {
+  const map = canvasMap(256, height / 2, c => {
+    const r = random(seed)
+    c.fillStyle = '#808080'
+    c.fillRect(0, 0, 256, height / 2)
+    for (let i = 0; i < 120; i++) {
+      c.strokeStyle = r() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'
+      c.lineWidth = 2 + r() * 9
+      c.lineCap = 'round'
+      const x = r() * 256, y = r() * height / 2
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 30, y + 14, x + (r() - .5) * 22, y + 14 + r() * 30); c.stroke()
     }
-    if (warning) {
-      line('URBAN SERVICES DEPARTMENT', 45, 24)
-      line('WARNING', 97, 53, true)
-      line('POISONOUS RAT-BAIT', 129, 28)
-      line('IS BEING LAID IN THIS VICINITY', 157, 22)
-      line('\u5e02  \u653f  \u7e3d  \u7f72', 208, 28)
-      line('\u8b66   \u544a', 246, 34, true)
-      line('\u6b64 \u8655 \u9644 \u8fd1 \u5df2 \u653e \u7f6e \u6bd2 \u9f20 \u990c', 286, 23)
-    } else {
-      line('\u4e0d \u5f97 \u9032 \u5165', 89, 52, true)
-      line('\u79c1 \u4eba \u5730 \u65b9', 166, 33)
-      line('\u672a \u7d93 \u8a31 \u53ef', 214, 32)
-      line('\u7981 \u6b62 \u9032 \u5165', 266, 32)
-      line('NO TRESPASSING', 378, 47, true)
-      line('PRIVATE PROPERTY', 480, 28)
-    }
-    const r = random(249)
-    for (let i = 0; i < 4200; i++) {
-      c.fillStyle = r() > 0.5 ? '#68593b26' : '#fff8df30'
-      c.fillRect(r() * 512, r() * height, 1 + r() * 4, 1 + r() * 5)
-    }
-    age(c, height, random(warning ? 41 : 77))
   })
-  const plane = warning ? new T.PlaneGeometry(0.46, 0.28, 16, 10) : new T.PlaneGeometry(0.29, 0.346, 14, 16)
-  lift(plane, warning ? -1 : 1)
-  const sheet = new T.Mesh(plane, new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: .5 }))
-  sheetShadow(sheet, plane.parameters.width, plane.parameters.height, -.0032)
-  if (!warning) {
-    // Rusted drawing pins at the top and a browned strip of tape over one foot corner.
-    for (const x of [-.122, .122]) {
-      const pin = new T.Mesh(new T.SphereGeometry(.0085, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), aged('#8a5a34'))
-      pin.position.set(x, .15, .002)
-      pin.rotation.x = Math.PI / 2
-      sheet.add(pin)
+  map.colorSpace = T.NoColorSpace
+  return map
+}
+
+// Paste brushed out past the paper, dried brown and glossy.
+function pasteMargin(sheet: T.Mesh, width: number, height: number, seed: number) {
+  const map = canvasMap(128, 128, c => {
+    const r = random(seed + 5)
+    c.lineCap = 'round'
+    for (let i = 0; i < 70; i++) {
+      const along = r() * 118 + 5, edge = r() < .5 ? 6 : 122, across = r() < .5
+      c.strokeStyle = 'rgba(92,66,28,' + (.08 + r() * .2) + ')'
+      c.lineWidth = 2 + r() * 7
+      c.beginPath()
+      c.moveTo(across ? along : edge, across ? edge : along)
+      c.lineTo(across ? along + r() * 26 - 13 : edge + r() * 6 - 3, across ? edge + r() * 6 - 3 : along + r() * 26 - 13)
+      c.stroke()
     }
-    const strip = new T.Mesh(new T.PlaneGeometry(.085, .03), new T.MeshStandardMaterial({ color: '#a8844a', roughness: .28, transparent: true, opacity: .66, depthWrite: false }))
-    strip.position.set(-.118, -.148, .006)
-    strip.rotation.z = -.72
-    sheet.add(strip)
-    return sheet
-  }
-  // Rusted tacks at the top and two yellowed strips of tape still holding the foot.
-  for (const x of [-.213, .213]) rod(sheet, [x, .124, .003], [x, .124, .009], .0075, aged('#6e4a30'), 9)
-  const tape = new T.MeshStandardMaterial({ color: '#b9985a', roughness: .3, transparent: true, opacity: .6, depthWrite: false })
-  for (const x of [-.22, .22]) {
-    const strip = new T.Mesh(new T.PlaneGeometry(.075, .026), tape)
-    strip.position.set(x, -.132, .012)
-    strip.rotation.z = x > 0 ? .75 : -.75
-    sheet.add(strip)
-  }
+  })
+  const margin = new T.Mesh(new T.PlaneGeometry(width * 1.075, height * 1.07),
+    new T.MeshStandardMaterial({ map, roughness: .35, transparent: true, depthWrite: false }))
+  margin.position.z = -.0008
+  margin.raycast = () => {}
+  sheet.add(margin)
+}
+
+type Ink = (c: CanvasRenderingContext2D, text: string, y: number, font: string, red?: boolean, width?: number, gap?: number) => void
+
+// A centred line of print. A gap spreads Chinese characters evenly, as the government sheets set them.
+const line: Ink = (c, text, y, font, red = false, width = 470, gap = 0) => {
+  c.textAlign = 'center'
+  c.font = font
+  c.fillStyle = red ? '#a82f22' : '#232522'
+  if (!gap) { c.fillText(text, 256, y, width); return }
+  const letters = [...text]
+  letters.forEach((letter, i) => c.fillText(letter, 256 + (i - (letters.length - 1) / 2) * gap, y))
+}
+
+const hei = '"Microsoft JhengHei","Noto Sans CJK TC",sans-serif'
+const kai = '"KaiTi","BiauKai","Noto Serif CJK TC",serif'
+const ming = '"MingLiU","Noto Serif CJK TC",serif'
+const serif = '"Times New Roman","Liberation Serif",serif'
+
+// The Special Duties Office's sheet, after Girard's 1989 photograph (public/references/study-4.jpg). The two small
+// Chinese lines are not legible there; their wording is a reading of the English under them.
+function privateNotice(c: CanvasRenderingContext2D) {
+  line(c, '\u4e0d\u5f97\u64c5\u9032', 122, 'bold 78px ' + kai, true, 470, 96)
+  line(c, '\u672c\u6a13\u5b87\u7531\u5c08\u8cac\u4e8b\u52d9\u8fa6\u4e8b\u8655', 218, 'bold 30px ' + ming)
+  line(c, '\u6a02\u5bcc\u90a8\u7b2c\u5341\u4e8c\u5ea7\u5168\u6b0a\u7ba1\u7406', 262, 'bold 30px ' + ming)
+  line(c, 'NO TRESPASSING', 370, 'italic bold 50px ' + serif, true)
+  line(c, 'Premises under management of \u2013', 450, 'italic 29px ' + serif)
+  line(c, 'SPECIAL DUTIES OFFICE', 496, 'bold 29px ' + serif)
+  line(c, 'BLOCK 12 LOK FU', 534, 'bold 29px ' + serif)
+}
+
+// The Urban Services sheet, line for line as it reads in the same photograph.
+function warningNotice(c: CanvasRenderingContext2D) {
+  line(c, 'URBAN SERVICES DEPARTMENT', 40, 'bold 27px Arial', false, 440)
+  line(c, 'WARNING', 89, 'bold 50px Arial', true)
+  line(c, 'POISONOUS RAT-BAIT', 121, 'bold 28px Arial')
+  line(c, 'IS BEING LAID IN THIS VICINITY', 149, 'bold 24px Arial', false, 400)
+  line(c, '\u5e02\u653f\u7e3d\u7f72', 184, 'bold 25px ' + hei, false, 470, 46)
+  line(c, '\u8b66\u544a', 224, 'bold 35px ' + hei, true, 470, 118)
+  line(c, '\u6b64\u5730\u9644\u8fd1\u5df2\u653e\u7f6e', 259, 'bold 25px ' + hei, false, 470, 58)
+  line(c, '\u6709\u6bd2\u9f20\u990c', 291, 'bold 25px ' + hei, false, 470, 58)
+}
+
+// The seed gives each copy of a notice its own stains, tear and lifted side.
+export function paper(warning: boolean, seed = warning ? 41 : 77) {
+  const height = warning ? 312 : 611, side = seed % 2 ? 1 : -1
+  const map = canvasMap(768, height * 1.5, (c) => {
+    c.scale(1.5, 1.5)
+    c.fillStyle = '#dedac8'
+    c.fillRect(0, 0, 512, height)
+    const r = random(seed)
+    ;(warning ? warningNotice : privateNotice)(c)
+    // The press has skipped here and there.
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = 'rgba(222,218,200,.75)'
+      c.fillRect(r() * 512, r() * height, .6 + r() * 1.8, .6 + r() * 1.4)
+    }
+    age(c, height, r)
+    tear(c, height, side, r)
+  })
+  const [width, tall] = warning ? [.46, .28] : [.29, .346]
+  const plane = new T.PlaneGeometry(width, tall, 20, 20)
+  lift(plane, side)
+  const sheet = new T.Mesh(plane, new T.MeshStandardMaterial({ map, bumpMap: cockle(height, seed), bumpScale: .9,
+    roughness: .82, side: T.DoubleSide, alphaTest: .5 }))
+  sheetShadow(sheet, width, tall, -.0012)
+  pasteMargin(sheet, width, tall, seed)
   return sheet
 }
 

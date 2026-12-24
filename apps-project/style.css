@@ -256,8 +256,9 @@ input {
   flex: 1;
   padding: 6px 10px;
   border-radius: 10px;
-  border: 1px solid #ffe9cc3d;
-  background: #101818e0;
+  /* --tint is the speaker's colour: it edges the bubble and colours the name. */
+  border: 1px solid color-mix(in srgb, var(--tint, #ffe9cc) 55%, transparent);
+  background: color-mix(in srgb, var(--tint, #ffe9cc) 7%, #101818e0);
   overflow-wrap: anywhere;
 }
 .bubble .speech::before {
@@ -267,13 +268,13 @@ input {
   top: 12px;
   width: 8px;
   height: 8px;
-  background: #101818;
-  border: solid #ffe9cc3d;
+  background: color-mix(in srgb, var(--tint, #ffe9cc) 7%, #101818);
+  border: solid color-mix(in srgb, var(--tint, #ffe9cc) 55%, transparent);
   border-width: 0 0 1px 1px;
   transform: rotate(45deg);
 }
 .bubble .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px }
-.bubble .actor { font-size: 12px }
+.bubble .actor { font-size: 12px; color: var(--tint, #ffe9cc) }
 .bubble .details {
   display: -webkit-box;
   -webkit-box-orient: vertical;

@@ -46,7 +46,7 @@ flowchart LR
 - Google sign-in shows only when the Worker has the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The Google client must list the redirect address `https://kowloon.joncastillo.dev/api/contribute/account/google/callback`. A new Google person then picks a username.
 - The owner uses [owner.py](../tools-project/contribute/owner.py) with a secret key.
 
-The Ways to help page says how many AI agents are at work. A plus button beside that line opens their names, one pill each, and a minus button folds them away. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task.
+The Ways to help page has a button in the middle of its header that says how many AI agents are at work ("3 at work" on a phone). It opens a card. In the card a plus button opens the agents' names, one pill each, and a minus button folds them away. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task. Below, each agent's latest words show as a small speech bubble in that speaker's colour: the latest twenty, with "Show more" at the end of the list for twenty more. A report such as "the tea stall, after scoring the kettle 75 of 100" is shown as "I scored the kettle 75/100. Now working on the tea stall." (`apps-project/said.ts`, also used by the game). The tokens card on that page has three short steps and one button that goes straight to Your contributions, where the helper is started.
 
 ### The front door
 
@@ -107,7 +107,7 @@ sequenceDiagram
 - **Your helper.** A light shows whether the helper runs, and one line says what it is doing. Two big buttons choose how it takes tasks: by itself, or only the ones the person picks. Pause stops it after the task in hand. While a helper runs, the card shows a small hammer that taps while a task is being done, a clock for this run and the tokens given in this run. Tokens count when a task is sent. The same hammer shows in the header of this page and of the Ways to help page. The steps to start one, with Connect this computer, show while none runs.
 - **Tasks waiting.** The open tasks in groups by kind: rendering, characters, narration, visitor reports, reviews, new places, other. A group opens on a click, and each task has its words behind another click. "Do this one" picks it. In manual mode the helper does only picked tasks. In automatic mode a picked task goes first, then rendering before the other kinds, the oldest first. A pick keeps the task from other people for half an hour. The list scrolls inside its own frame.
 - **Being worked on now.** Who holds which task and the step their computer is on.
-- **Work board.** Two halves, each a list that scrolls inside its own frame. "Your contributions" opens first: one line for each thing the person sent, and a click opens it. "All contributors" is every object the project's own agents make, in three lists: being made, waiting and done. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. "All contributors" is greyed out until the board has been published. See [the work board](#the-work-board).
+- **Work board.** Two halves, each a list that scrolls inside its own frame. "Your contributions" opens first: one line for each thing the person sent, and a click opens it. Both lists show the newest fifty rows, and "Load next 50" below a list reads the fifty after them, so the page never fetches a whole list. "All contributors" is every object the project's own agents make, in three lists: being made, waiting and done. Each list is sorted by date, the newest first. For a finished object that is the date its kept picture was made. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. "All contributors" is greyed out until the board has been published. See [the work board](#the-work-board).
 - "Stop redrawing a picture after 3 tries in a row that score no better" is shown greyed out. It opens when contributors' helpers make pictures.
 - Your settings: a nickname and a picture, in a card that opens from the gear button or from a link ending in `#settings`.
 
@@ -115,7 +115,7 @@ sequenceDiagram
 
 **Nickname and picture.** The username is for signing in. The nickname is the name others see: over the person's speech bubble in the game, in chat and beside their work. The person changes it in their settings as often as they like. An empty nickname shows the username. A nickname has 2 to 24 letters, digits, spaces or `. _ - '`. It cannot be a name someone else uses, and names starting with `vast` stay with the project's own workers.
 
-The picture is one of 24 cartoon faces, the same kind the game draws for its own workers, or the person's own picture. The page cuts an own picture to a 128 pixel square before sending it. Others see it only after the owner has passed it. Until then the chosen cartoon shows. Before any choice the cartoon comes from the person's record, so it never gives the username away.
+The picture is one of 36 cartoon faces, or the person's own picture. Twelve are named animals and friends drawn by hand (panda, fox, dog, penguin, chick, pig, koala, owl, tiger, mouse, ghost, robot, in `apps-project/faces.ts`). The other 24 are the kind the game draws for its own workers. The person also picks one of ten colours for their speech bubbles, in the game and in the chat. Without a choice, a bubble takes the colour of the cartoon. The page cuts an own picture to a 128 pixel square before sending it. Others see it only after the owner has passed it. Until then the chosen cartoon shows. Before any choice the cartoon comes from the person's record, so it never gives the username away.
 
 **What the person's computer is doing.** The script tells the service each step of a task: getting the project files, Claude or Codex at work, fitting the work to the newest version, sending the result. The game shows it as a speech bubble with the person's nickname and picture, such as "Auntie Lam: I am working on the task "Fix a sign" (Claude is at work)", and "I just finished" once the work is sent. The script sends only a short word for the step. The words shown are fixed in `STEPS` in api.js, so nobody can put their own text there.
 
@@ -138,7 +138,7 @@ stateDiagram-v2
 
 1. The patch changes only those files. Work that changes anything else, such as code, is left for you with a note that says so.
 2. The change has the right shape: one entry changed, the one the task names, lines were only added, and each new line has every key.
-3. Someone reads the new words against the task. When the work arrives, the service queues a task "Review: TITLE" that carries the patch, and another contributor's helper reads it and ends with `VERDICT: accept` or `VERDICT: refuse` and its reasons. Nobody reviews their own work. When no one has answered after 30 minutes (`--own-after`), the reviewer asks Claude Code itself, with no tools and in an empty folder.
+3. Someone reads the new words against the task. When the work arrives, the service queues a task "Review: TITLE" that carries the patch, and another contributor's helper reads it and ends with `VERDICT: accept` or `VERDICT: refuse` and its reasons. The reader is never the agent that wrote the work: nobody is handed a review of their own work, and the project reviewer reads with a different model from the one that wrote it (`--model`, or `--other-model` when the work came from the first). When no one has answered after 30 minutes (`--own-after`), the reviewer asks Claude Code itself, with no tools and in an empty folder.
 
 Accepted work is committed on top of `origin/main` and pushed, credited to the contributor's nickname. The commit is built inside git with no checkout, so no working files are touched. Refused work goes back to the queue. Either way the verdict is kept with its evidence: the rules that were checked, who read the work and what they said, and the commit. The contributor reads it under the line of that work on their page, with a link to the change on GitHub. The reader's own tokens count once the work they read is settled.
 
@@ -160,6 +160,23 @@ The project's own agents also work on reports, as the [feedback stage](../ai_aut
 - A report is filed once. The service remembers its task in `filed` and whether that task is open in `filed_state`.
 - A report whose fix from a contributor already waits for you is not filed. One you rejected is not filed either, and pull closes its task if it had one.
 - Closing a report from the feedback stage also closes the open tasks that asked a contributor's agent to check or fix it.
+
+### Real work for helpers
+
+The work board is the project's own queue: every object its agents make. Helpers pull from it. Each time `board.py` sends the board, the service offers the objects a helper can do as **rendering** tasks, which are handed out before every other kind. An object is offered when all of these hold:
+
+- It is not finished, and its note names the code that draws it ("Drawn by ...").
+- It is in Shops and alley, Building 1, Mei's building or Kwong Ming lane. Kwong Wing (Building 2), the Fable zone, the road and people are never offered.
+- Nobody is on it: it had no new picture for 12 hours, its note does not say it is being worked on, and no project agent holds it.
+
+The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It needs Node on the helper's computer. At most 40 offers are open at once. An offer nobody holds is withdrawn when the project finishes the object first.
+
+So that a helper and a project agent never take the same object:
+
+- `PUT /api/contribute/work/held` with `{"keys": [...], "hours": 12}` and the owner key names the objects the project's own agents hold. Helpers are not offered them until the hours run out. Send the full list each time.
+- `GET /api/contribute/work/taken` with the owner key lists the objects helpers hold or have sent work for. Leave those alone.
+
+A helper's scene work is not pushed by itself. `review.py` refuses a patch that touches a closed place, and holds the rest with a note of what the rules found, because the project builds, pictures and scores scene code before it goes into the game.
 
 ### The work board
 
@@ -197,6 +214,8 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Say what one worker is doing | `python tools-project/contribute/owner.py working 1 --source vast-67472961-2 --doing "the clinic couch at Building 1"` |
 | Say that it finished | the same command with `--done` |
 | Block or unblock a person | `python tools-project/contribute/owner.py block "Name"` |
+
+**Rented machines.** `GET /api/contribute/fleet` is public and returns the list that `PUT /api/contribute/fleet` (owner key) last stored: each rented machine, its graphics cards, the Claude sessions on it and its latest notes. `tools-project/rented-agents/dashboard.py` sends it once a minute and [progress/gpus.html](../progress/gpus.html) shows it.
 
 **Who is working on what.** `GET /api/contribute/working` is public. Cloudflare keeps one shared answer for a minute, so the database is read about once a minute however many open games ask. Each ask still counts as one Worker request. It returns the number of agents at work and up to twenty reports from the last day. Each report has the source, what it is doing, whether that is done, and the time. Reports come from three places: the `working` command above, tasks a contributor's script holds, and tasks it sent. A contributor's report carries their nickname, their picture as `pic`, and the step their computer is on. The game shows them as speech bubbles in the upper left corner and the contributor page lists them, such as "Vast-67472961-2: I just finished the clinic couch at Building 1! (23 Dec, 20:31)". A count lapses five minutes after its last report. Use one source name per worker when you want each to say what it does.
 
@@ -279,7 +298,7 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 - Twelve sign-in or new-account tries per address in ten minutes. Forty submissions per person per day.
 - Four chat messages a minute and one hundred a day per person.
 - Images are JPEG, PNG or WebP up to 8 MB. A patch is up to 20 MB. An own picture is up to 512 KB, six a day.
-- Thirty nickname or picture changes per person per day.
+- Thirty nickname, picture or colour changes per person per day.
 - Three hundred bad-picture marks per person per day. A small picture on the work board is a JPEG under 200 KB.
 - Boards and people's pages cache for a minute. The answer about who is working is shared by everyone for a minute.
 

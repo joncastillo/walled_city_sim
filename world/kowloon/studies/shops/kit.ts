@@ -138,6 +138,25 @@ export function glassCase(w: number, h: number, d: number, frame = '#a9a89c') {
   return g
 }
 
+// Thin film catches the light along its folds: pale and dark streaks, to be tinted by the material.
+let folds: T.Texture | undefined
+export function crinkled() {
+  return folds ??= canvasMap(256, 256, c => {
+    const s = random(61)
+    c.fillStyle = '#e4e4e4'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 170; i++) {
+      const x = s() * 256, y = s() * 256, dx = (s() - .5) * 60, dy = 8 + s() * 50
+      c.fillStyle = i % 2 ? '#ffffff38' : '#4a484438'
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + dx, y + dy)
+      c.lineTo(x + dx * .3 + (s() - .5) * 26, y + dy * .6)
+      c.fill()
+    }
+  })
+}
+
 // A tied white plastic bag, or a slumped one when wider than tall.
 export function bag(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, color: string, seed: number) {
   const r = random(seed * 97 + 5)
@@ -151,7 +170,7 @@ export function bag(g: T.Object3D, x: number, y: number, z: number, radius: numb
   geo.computeVertexNormals()
   const scaleY = height / (radius * 1.72)
   geo.scale(1, scaleY, 1)
-  const film = new T.MeshStandardMaterial({ color, roughness: .45 + r() * .2 })
+  const film = new T.MeshStandardMaterial({ map: crinkled(), color, roughness: .45 + r() * .2 })
   const body = place(g, new T.Mesh(geo, film), x, y + radius * .72 * scaleY, z, r() * 6)
   const knot = new T.Mesh(new T.ConeGeometry(radius * .13, radius * .22, 7), film)
   knot.position.y = radius * scaleY + radius * .12

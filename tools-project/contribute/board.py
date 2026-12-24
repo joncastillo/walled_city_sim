@@ -67,6 +67,12 @@ def percent(shot):
         return None
 
 
+def note_of(item):
+    """Where the object is and which code draws it, for the brief of a contributor's helper. Left out when it names a source."""
+    note = ' '.join(str(item.get('note') or '').split())[:400]
+    return note if note and not SOURCE.search(note) else None
+
+
 def build(gallery, private):
     """The list for the page, and where each picture's small copy is. private holds the content names to leave out."""
     private = set(private) | {name_of(ref.get('src')) for item in gallery for ref in item.get('refs') or []}
@@ -91,7 +97,7 @@ def build(gallery, private):
             best = max(reversed(scored), key=lambda shot: shot['score'])
             best['pick'] = 'accepted' if item.get('status') == 'Done' else 'best'
         items.append({'key': item.get('key'), 'title': item.get('title') or item.get('key'), 'group': item.get('group'),
-                      'status': item.get('status'), 'shots': shots})
+                      'status': item.get('status'), 'note': note_of(item), 'shots': shots})
     return {'made': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'items': items}, pictures
 
 
