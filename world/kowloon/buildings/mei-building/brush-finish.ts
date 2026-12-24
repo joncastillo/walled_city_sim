@@ -4,6 +4,7 @@
 // south from each room's north-west inside corner.
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
+import { enamelMug, flask } from '../../../../components/household/rest-corner'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import { alcove } from './rooms/alcove'
@@ -177,6 +178,19 @@ function paintedTimber() {
   return new T.MeshStandardMaterial({ map, roughness: .5 })
 }
 
+// A casing round a window: two jambs and a head proud of the face. The sill under them is upper-fittings.ts.
+function casing(g: T.Object3D, face: Face, finish: T.Material) {
+  const [ax, az] = face.from, [bx, bz] = face.to, long = Math.hypot(bx - ax, bz - az), x = (bx - ax) / long, z = (bz - az) / long
+  const holder = new T.Group()
+  holder.position.set(ax, 0, az)
+  holder.rotation.y = Math.atan2(-z, x)
+  for (const { u: [from, to], h: [low, high] } of face.holes ?? []) {
+    for (const u of [from - .024, to + .024]) box(holder, [u, (low + high) / 2 + .032, .014], [.05, high - low, .018], finish)
+    box(holder, [(from + to) / 2, high + .027, .015], [to - from + .11, .056, .02], finish)
+  }
+  g.add(holder)
+}
+
 // Door linings in old green gloss over timber: jambs and head across the wall's thickness, an architrave on the face.
 function frame(g: T.Object3D, from: number, to: number, face: number, back: number, finish: T.Material) {
   const out = Math.sign(face - back), mid = (face + back) / 2, thick = Math.abs(face - back) + .024
@@ -238,7 +252,7 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
     [[3.0, .95, .85], [4.5, .95, .85], [.65, 3.4, .75], [6.3, 3.6, .5]])
   // Soot gathers over the lamps and over the glue pots; the slab has leaked by the windows.
   slabCeiling(main, area, 9022, [], [[2.6, 1.1, .55], [5.2, 3.2, .55], [3.7, .8, 1.0]], leaks(9023, [[5.9, 1.0, .5], [1.2, 3.9, .7], [6.3, 4.4, .45]]))
-  const [north, , , , west] = faces
+  const [north, east, , , west] = faces
   const [washWest, washEast] = faces.slice(-2)
   hung(main, doorPaper, north, stairAt(-2.2), 2.24, .66, .18, .006)
   hung(main, calendar, washWest, .6, 1.46, .27, .43, -.014)
@@ -252,6 +266,16 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
     const mid = (w.west + w.east) / 2
     frame(main, mid - toiletDoor / 2, mid + toiletDoor / 2, w.north, w.north + .05, gloss)
   }
+  casing(main, east, gloss)
+  // The workers' tea on the window sills.
+  const stand = (thing: T.Object3D, x: number, y: number, z: number, yaw = 0) => {
+    thing.position.set(x, y, z)
+    thing.rotation.y = yaw
+    main.add(thing)
+  }
+  stand(flask(), wide - .06, .932, 3.95, -1.2)
+  stand(enamelMug(), wide - .055, .932, 3.74, -2.1)
+  stand(enamelMug(), wide - .05, .932, 2.76, -1)
   parent.add(main)
 
   const back = new T.Group()
