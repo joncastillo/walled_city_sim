@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { loadClinicCast, person, type Clothes, type Person, type PersonName } from '../../../../../../components/characters/people'
 import { groundShade } from './canvas-lorry-skins'
-import { plant } from './people-pose'
+import { plant, turnIn } from './people-pose'
 
 // Standing and seated figures for this worker's objects (the hawker stall and the people of the west shops).
 // A role says who stands where and how; cast() puts the figures in a group and poses them once the group is in
@@ -56,22 +56,31 @@ export function cast(g: T.Group, roles: Role[]) {
   g.userData.settle = () => { if (settled) return; settled = true; waiting.forEach(run => run()) }
 }
 
-// Sit on a seat: thighs level, shins down, feet a little apart. Call plant() afterwards; the figure's hips then
-// come to rest at about the height of its own shin, which is the height of a stool.
-export function sit(body: Person, spread = .1, tuck = 0) {
-  const b = body.bones
+// Sit on a seat of the given height (metres above the ground the figure stands on): thighs level, feet flat.
+// A seat lower than the shin sends the feet forward; a higher one lets the thighs slope down to the knee.
+export function sit(s: Stage, height: number, spread = .1) {
+  const b = s.body.bones, size = s.holder.scale.y
+  const shin = b.ankleL.position.length() + s.heel, thigh = b.kneeL.position.length(), hip = height / size + .1
+  const lean = hip < shin ? Math.acos(hip / shin) : 0, slope = hip > shin ? Math.asin(Math.min(.9, (hip - shin) / thigh)) : 0
   for (const side of ['L', 'R'] as const) {
-    const sign = side === 'L' ? 1 : -1
-    b[`hip${side}`].rotation.set(1.5, 0, spread * sign)
-    b[`knee${side}`].rotation.x = -1.5 - tuck
-    b[`ankle${side}`].rotation.x = tuck
+    b[`hip${side}`].rotation.set(1.52 - slope, 0, spread * (side === 'L' ? 1 : -1))
+    b[`knee${side}`].rotation.x = -1.52 + slope + lean
+    b[`ankle${side}`].rotation.x = -lean
   }
+  plant(s.body, s.heel)
 }
 
 // Set a seated or standing figure on the ground and return how high its hip joint then is above the ground.
 export function settle(s: Stage) {
   plant(s.body, s.heel)
   return s.body.bones.hipL.getWorldPosition(new T.Vector3()).y - s.holder.getWorldPosition(new T.Vector3()).y
+}
+
+// Turn a forearm about its length after a reach: 0 leaves the palm up on a bent arm, 1 brings the thumb up,
+// 2 lays the palm down on a table or a knee.
+export function roll(body: Person, side: 'L' | 'R', amount: number) {
+  body.bones[`elbow${side}`].rotation.y = turnIn(side) * amount
+  body.model.updateMatrixWorld(true)
 }
 
 // The palm's place in the world after a reach, for fixing a thing to a closed hand.
@@ -102,8 +111,10 @@ export function greyHair(body: Person, color = '#b9b6ae') {
     const mesh = o as T.Mesh
     if (!mesh.isMesh || !/(Hair|Strands)$/.test(mesh.name)) return
     const look = (mesh.material as T.MeshPhysicalMaterial).clone()
-    look.color.set(color).multiplyScalar(2.2)
-    if (look.emissive) look.emissive.set(color).multiplyScalar(.12)
+    // The hair's own picture is near black, so most of the grey has to be added as a glow of its own.
+    look.color.set(color).multiplyScalar(3)
+    look.emissiveMap = null
+    look.emissive.set(color).multiplyScalar(.42)
     mesh.material = look
   })
 }
