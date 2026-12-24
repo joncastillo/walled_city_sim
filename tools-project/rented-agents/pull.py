@@ -21,6 +21,20 @@ def git(*args, ok=False):
     return ran.returncode == 0 if ok else ran.stdout.strip()
 
 
+def restore_imports(errors):
+    """A forced merge can drop an import line that this side's code still uses. Put such lines back from this side."""
+    restored = False
+    for path, name in set(re.findall(r"^(\S+?)\(\d+,\d+\): error TS2304: Cannot find name '(\w+)'", errors, re.M)):
+        ours = git('show', 'HEAD:' + path).splitlines()
+        line = next((l for l in ours if l.startswith('import') and re.search(r'\b%s\b' % name, l)), None)
+        text = (ROOT / path).read_text(encoding='utf-8')
+        if line and line not in text:
+            (ROOT / path).write_text(line + '\n' + text, encoding='utf-8')
+            git('add', path)
+            restored = True
+    return restored
+
+
 ZONE = 'world/kowloon/ground/tung-tau-tsuen/fable-zone/'
 BARRED = re.compile(r'^(world/kowloon/buildings/kwong-wing/(?!lighting/)|docs-project/research/photos/|\.claude/|AGENTS\.md)')
 
@@ -54,6 +68,9 @@ for machine in machines():
     touched = git('diff', '--cached', '--name-only', 'HEAD').splitlines()
     bad = [path for path in touched if BARRED.match(path)]
     check = subprocess.run('npx tsc --noEmit', shell=True, cwd=ROOT, capture_output=True, text=True)
+    if check.returncode and restore_imports(check.stdout):
+        how += ', dropped imports put back'
+        check = subprocess.run('npx tsc --noEmit', shell=True, cwd=ROOT, capture_output=True, text=True)
     if bad or check.returncode:
         git('merge', '--abort')
         print(mid, 'REFUSED:', ('touches ' + bad[0]) if bad else ('does not compile: ' + check.stdout[:300]))
