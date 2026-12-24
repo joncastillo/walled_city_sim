@@ -67,7 +67,7 @@ async function shoot(first, last) {
   })
   if (args.includes('--captions')) await page.addInitScript(() => localStorage.setItem('subtitles', 'on'))
   await page.goto(server.resolvedUrls.local[0] + '?start=provisions')
-  await page.waitForFunction(() => window.__scene && document.querySelector('#startup').hidden, null, { polling: 100, timeout: 240000 })
+  await page.waitForFunction(() => window.__scene && document.querySelector('#startup').hidden, null, { polling: 100, timeout: 900000 })
   await page.evaluate(() => { window.hold = true })
   await page.waitForFunction(() => window.frame !== undefined, null, { polling: 100, timeout: 60000 })
   await page.evaluate(async () => (await import('/materials/scans.ts')).scansReady())

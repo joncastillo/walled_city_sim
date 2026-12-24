@@ -255,10 +255,13 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
             const ahead = v(-Math.sin(spot.yaw), 0, -Math.cos(spot.yaw)), right = v(Math.cos(spot.yaw), 0, -Math.sin(spot.yaw))
             const put = (x: number, y: number, z: number) => v(spot.x, y, spot.z).addScaledVector(right, x).addScaledVector(ahead, z)
             if (habit++ % 2) {
-              // Strokes his chin while he thinks.
-              const chin = { at: put(.035, 1.4, .17), f: right.clone().negate().add(v(0, .9, 0)), n: ahead.clone().negate(), ...fingers(.45, .8, v(-.045, -.08, -.05)), w: 1 }
-              keys.push([1.5, { R: chin, tilt: .08, live: 1 }], [1.9, { R: { at: put(.03, 1.38, .17) } }], [2.3, { R: { at: put(.035, 1.4, .17) } }],
-                [3.1, { R: { w: 0, ...loose }, tilt: 0, live: 0 }])
+              // Strokes his chin while he thinks: thumb to one side of it and finger to the other, drawn down to the point.
+              const under = bones.chin.getWorldPosition(v(0, 0, 0)).addScaledVector(ahead, .05).addScaledVector(right, -.018)
+              const stroke = (drop: number) => ({ at: under.clone().add(v(0, -.038 - drop, 0)).addScaledVector(ahead, -.028),
+                f: right.clone().multiplyScalar(-.45).add(v(0, 1, 0)).addScaledVector(ahead, -.2), n: ahead.clone().multiplyScalar(-1).addScaledVector(right, -.5),
+                ...fingers(.55, .95, v(-.045, -.08, -.055)), w: 1 })
+              keys.push([1.5, { R: stroke(-.012), tilt: .08, live: 1 }], [1.95, { R: stroke(.012) }], [2.35, { R: stroke(-.008) }], [2.75, { R: stroke(.014) }],
+                [3.5, { R: { w: 0, ...loose }, tilt: 0, live: 0 }])
             } else {
               // Rubs his hands together.
               const palm = (s: number, up: number) => ({ at: put(s * .022, 1.19 + up, .22), f: ahead.clone().addScaledVector(right, -s * .35).add(v(0, .25, 0)), n: right.clone().multiplyScalar(-s), ...fingers(.14, .3), w: 1 })
@@ -451,7 +454,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
         const off = Math.atan2(spot.x - she.x, spot.z - she.z) - spot.yaw
         const want = T.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)) * .5, -.55, .55)
         if (gesture) { if (gesture.update(dt)) gesture = undefined }
-        else for (const side of sides) now[side].w = T.MathUtils.damp(now[side].w, 0, 3, dt)
+        // Clasped hands stay until the next thing he does with them.
+        else if (!chat.speaking && line > 6) for (const side of sides) now[side].w = T.MathUtils.damp(now[side].w, 0, 3, dt)
         now.twist = T.MathUtils.damp(now.twist, want, 2.5, dt)
         nodding = T.MathUtils.damp(nodding, chat.speaking === 'keeper' ? 1 : 0, 4, dt)
         // Stressed words get a dip of the head; listening gets an ear turned to her.
@@ -497,11 +501,18 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
           [2.7, { lean: .07 }],
           [3.6, { smile: .2, tilt: 0, lean: .05 }],
         ])
-        else gesture = act([
-          // Listening: he settles onto the other leg.
-          [.9, { look: eyes, shift: line === 3 ? -.03 : .03, lean: line === 5 ? .14 : .08, ...away, smile: line === 5 ? .3 : .05 }],
-          [1.7, {}],
-        ])
+        else {
+          // Listening: he settles onto the other leg and takes one hand in the other in front of him, the right thumb
+          // working over the left knuckles.
+          const clasp = (s: number, up = 0, in_ = 0) => ({ at: put(s * (.028 - in_), 1.13 + up + (s > 0 ? .012 : -.008), .2),
+            f: ahead.clone().multiplyScalar(.5).addScaledVector(right, -s).add(v(0, -.25, 0)), n: s > 0 ? v(0, -1, 0).addScaledVector(ahead, -.3) : v(0, .6, 0).addScaledVector(ahead, -1),
+            ...fingers(s > 0 ? .55 : .3, s > 0 ? .7 : .45, v(-.045, -.07, -.05)), w: 1 })
+          gesture = act([
+            [.9, { look: eyes, shift: line === 3 ? -.03 : .03, lean: line === 5 ? .14 : .08, R: clasp(1), L: clasp(-1), smile: line === 5 ? .3 : .05, live: 1 }],
+            [1.4, { R: clasp(1, .006, .006) }],
+            [1.9, { R: clasp(1) }],
+          ])
+        }
         line++
         gap = keeper ? .6 : .3
         return false

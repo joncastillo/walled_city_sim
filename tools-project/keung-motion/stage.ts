@@ -103,7 +103,7 @@ async function open() {
     // Where his joints are, for measuring.
     sample() {
       scene.updateMatrixWorld(true)
-      const names = ['hips', 'torso', 'neck', 'head', 'armL', 'elbowL', 'handL', 'gripL', 'tipsL', 'endsL', 'armR', 'elbowR', 'handR', 'gripR', 'tipsR', 'endsR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR']
+      const names = ['hips', 'torso', 'neck', 'head', 'chin', 'armL', 'elbowL', 'handL', 'gripL', 'tipsL', 'endsL', 'armR', 'elbowR', 'handR', 'gripR', 'tipsR', 'endsR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR']
       return { t: time, inL: inside('L'), inR: inside('R'), doing: (scene.userData.keung as () => string)(), yaw: model.rotation.y,
         p: Object.fromEntries(names.map(n => [n, at(bone(n)).toArray().map(v => +v.toFixed(4))])),
         q: Object.fromEntries(names.map(n => [n, bone(n).quaternion.toArray().map(v => +v.toFixed(4))])) }
