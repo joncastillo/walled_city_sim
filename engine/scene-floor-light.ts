@@ -3,6 +3,10 @@ import { floorLights } from './floor-light'
 import { tier, textureURL } from './quality'
 import { sceneTexture, sceneImage } from './scene-image'
 
+// The baked light picture of one floor of a building, in the size that suits the graphics setting. On High the
+// small file comes first and the full one replaces it when the player is near that floor (floor-light.ts).
+// Call 'updateFloors' each frame with the player's height.
+
 const floors = floorLights(sceneImage)
 export const updateFloors = floors.update
 

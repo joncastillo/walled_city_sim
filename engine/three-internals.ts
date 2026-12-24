@@ -1,0 +1,49 @@
+import * as T from 'three'
+
+// Every place where the engine uses a part of Three.js that its documentation does not promise. Three.js may
+// change any of them in an upgrade without saying so, and the game would then go wrong without an error.
+//
+// They were read against the Three.js release named in 'checkedWith'. After an upgrade, read each function here
+// against the new Three.js source, then change the number. tools-project/three-internals.test.mjs fails until then.
+//
+// Three more places are not in this file, and need the same reading after an upgrade:
+// - tools/three-patch.ts changes the text of Three.js itself when the game is built.
+// - engine/still-scene.ts replaces add, remove, clear and attach of every object, and reads a turn's raw numbers.
+// - engine/mobile-lights.ts replaces dispatchEvent of point lamps, to hear when one is put into a group.
+export const checkedWith = '180'
+
+// A shader as the renderer keeps it. Three's type list leaves out isReady, which is false while the graphics
+// card is still building that shader.
+export type Shader = T.WebGLProgram & { isReady(): boolean }
+
+// Every shader the renderer holds, in the order they were made.
+export function allShaders(renderer: T.WebGLRenderer) {
+  return (renderer.info.programs ?? []) as Shader[]
+}
+
+// The shaders built so far for one material: one for each way it is drawn. None before it was first compiled.
+export function shadersOf(renderer: T.WebGLRenderer, material: T.Material): Shader[] {
+  const { programs } = renderer.properties.get(material) as { programs?: Map<string, Shader> }
+  return programs ? [...programs.values()] : []
+}
+
+// A stand-in that Three.js draws or compiles in place of 'object'. It reads everything from the object itself
+// but has no children, so Three.js does not go on into them, and does not count a lamp among them twice.
+// 'more' sets single properties on the stand-in alone. The object is not changed.
+export function standIn<O extends T.Object3D>(object: O, more: object = {}): O {
+  return Object.assign(Object.create(object) as O, { children: [] }, more)
+}
+
+// True once the graphics card holds the present version of a texture's picture.
+export function sentToCard(renderer: T.WebGLRenderer, texture: T.Texture) {
+  return (renderer.properties.get(texture) as { __version?: number }).__version === texture.version
+}
+
+// Makes Three.js treat a picture it draws into as a screen with the picture's own colour space, so a material
+// drawn into it uses the same shader as on the screen. Three.js picks the shader by this mark.
+// Returns false when the mark was already there.
+export function markAsScreen(target: T.WebGLRenderTarget) {
+  if ('isXRRenderTarget' in target) return false
+  Object.assign(target, { isXRRenderTarget: true })
+  return true
+}

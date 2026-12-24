@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { shaderWords } from './shader-words'
+import { allShaders, shadersOf, standIn } from './three-internals'
 
 // Builds every shader a scene needs before play, and waits until the graphics card has finished them.
 //
@@ -39,9 +40,8 @@ function oneOfEach(scene: T.Object3D) {
       seen.add(pair)
       fresh = true
     }
-    // Three would go on into the object's children, and count a lamp among them twice. This stand-in
-    // reads everything from the object itself but has no children.
-    if (fresh) chosen.push(Object.assign(Object.create(object) as T.Object3D, { children: [] }))
+    // Three would go on into the object's children, and count a lamp among them twice.
+    if (fresh) chosen.push(standIn(object))
   })
   return chosen
 }
@@ -58,12 +58,10 @@ export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, ca
   renderer.compile(kinds, camera, scene)
   renderer.setRenderTarget(before)
   // The card builds them side by side, roughly in the order they were made.
-  // Three's type list leaves out isReady, which is false while the card is still building that shader.
-  const shaders = (renderer.info.programs ?? []) as (T.WebGLProgram & { isReady(): boolean })[]
+  const shaders = allShaders(renderer)
   const words = new Map<unknown, string>()
   if (told) for (const object of kinds.children) for (const material of [(object as T.Mesh).material].flat()) {
-    const made = (renderer.properties.get(material) as { programs?: Map<string, unknown> }).programs
-    for (const shader of made?.values() ?? []) if (!words.has(shader)) words.set(shader, shaderWords(object, material))
+    for (const shader of shadersOf(renderer, material)) if (!words.has(shader)) words.set(shader, shaderWords(object, material))
   }
   let ready = 0
   for (;;) {
