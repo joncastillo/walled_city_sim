@@ -181,14 +181,16 @@ function privateNotice(c: CanvasRenderingContext2D) {
   line(c, 'BLOCK 12 LOK FU', 534, 'bold 29px ' + serif)
 }
 
+// The Urban Services sheet, line for line as it reads in the same photograph.
 function warningNotice(c: CanvasRenderingContext2D) {
-  line(c, 'URBAN SERVICES DEPARTMENT', 45, 'bold 24px Arial')
-  line(c, 'WARNING', 97, 'bold 53px Arial', true)
-  line(c, 'POISONOUS RAT-BAIT', 129, 'bold 28px Arial')
-  line(c, 'IS BEING LAID IN THIS VICINITY', 157, 'bold 22px Arial')
-  line(c, '\u5e02  \u653f  \u7e3d  \u7f72', 208, 'bold 28px ' + hei)
-  line(c, '\u8b66   \u544a', 246, 'bold 34px ' + hei, true)
-  line(c, '\u6b64 \u8655 \u9644 \u8fd1 \u5df2 \u653e \u7f6e \u6bd2 \u9f20 \u990c', 286, 'bold 23px ' + hei)
+  line(c, 'URBAN SERVICES DEPARTMENT', 40, 'bold 27px Arial', false, 440)
+  line(c, 'WARNING', 89, 'bold 50px Arial', true)
+  line(c, 'POISONOUS RAT-BAIT', 121, 'bold 28px Arial')
+  line(c, 'IS BEING LAID IN THIS VICINITY', 149, 'bold 24px Arial', false, 400)
+  line(c, '\u5e02\u653f\u7e3d\u7f72', 184, 'bold 25px ' + hei, false, 470, 46)
+  line(c, '\u8b66\u544a', 224, 'bold 35px ' + hei, true, 470, 118)
+  line(c, '\u6b64\u5730\u9644\u8fd1\u5df2\u653e\u7f6e', 259, 'bold 25px ' + hei, false, 470, 58)
+  line(c, '\u6709\u6bd2\u9f20\u990c', 291, 'bold 25px ' + hei, false, 470, 58)
 }
 
 // The seed gives each copy of a notice its own stains, tear and lifted side.

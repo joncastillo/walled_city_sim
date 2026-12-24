@@ -103,9 +103,10 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   g.add(tag(poster, 'poster-door-private'))
   const warning = paper(true)
   // Keep clear of the toilet wall at z = -5.95.
-  warning.position.set(-1.49,1.93,-11.64)
+  warning.position.set(-1.4965,1.93,-11.64)
   warning.rotation.y = Math.PI/2
   warning.rotateZ(.035)
+  pasteSmear(warning,.46,.28,1)
   notice(g,warning,'poster-door-ratbait','Warning. Poisonous rat bait has been laid nearby.',.46,.28)
   g.add(tag(warning, 'poster-door-ratbait'))
 
