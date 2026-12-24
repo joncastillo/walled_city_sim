@@ -30,6 +30,28 @@ function doorframe(p: Parts, face: number, floor: number, from: number, to: numb
   for (const y of [.25, 1.05, 1.8]) p.bar(iron(), [face - .016, floor + y - .05, from + .012], [face - .016, floor + y + .05, from + .012], .008)
 }
 
+// The timber casement of the window to the light well, outside its bars: one leaf shut, one swung in.
+function casement(p: Parts, wall: number, floor: number, from: number, to: number, sill: number, head: number) {
+  const wood = joinery(), low = floor + sill, high = floor + head, tall = high - low, half = (to - from) / 2
+  for (const x of [from, to]) p.box(wood, [.045, tall + .05, .03], [x, low + tall / 2, wall + .012], .003)
+  p.box(wood, [to - from + .09, .045, .03], [(from + to) / 2, high + .012, wall + .012], .003)
+  // A cement sill, proud of the wall and streaked where rain has come in.
+  p.box(lifted(flat('#8f8b7d', .9), .08), [to - from + .14, .045, .11], [(from + to) / 2, low - .022, wall + .03], .008)
+  const pane = glass('#8fa79c', .42)
+  // A leaf, hinged at x = hinge and turned by 'swing' into the room.
+  const leaf = (hinge: number, way: number, swing: number) => {
+    const at = (along: number, y: number): XYZ => [hinge + way * Math.cos(swing) * along, y, wall + .024 + Math.sin(swing) * along]
+    for (const u of [.02, half - .02]) p.bar(wood, at(u, low + .02), at(u, high - .03), .018, .018, 4)
+    for (const y of [low + .025, low + tall * .55, high - .03]) p.bar(wood, at(.02, y), at(half - .02, y), .016, .016, 4)
+    const glassPane = new T.PlaneGeometry(half - .05, tall - .08).rotateY(-way * swing)
+    p.add(pane, glassPane, at(half / 2, low + tall / 2))
+    p.ball(lifted(flat('#9a8350', .32, .8), .2), [.02, .02, .02], at(half - .02, low + tall * .45), 8)
+    for (const y of [low + .12, high - .14]) p.bar(iron(), [hinge, y, wall + .03], [hinge, y + .06, wall + .03], .007)
+  }
+  leaf(from + .022, 1, 0)
+  leaf(to - .022, -1, 1.25)
+}
+
 // A plate glass shelf over the hand basin with the disinfectant, spirit and a nail brush.
 function scrubShelf(p: Parts, face: number, y: number, z: number) {
   p.add(glass('#b8cfc6', .45), new T.BoxGeometry(.13, .008, .42), [face - .068, y, z])
@@ -119,6 +141,7 @@ export function theatreFittings(parent: T.Object3D) {
   scrubShelf(p, east, floor + 1.5, z(2))
   p.bar(iron(), [east, floor + 2.14, z(2.6)], [east - .016, floor + 2.145, z(2.6)], .004)
   for (const s of [-.11, .11]) p.cord(flat('#3a342c', .8), [[east - .014, floor + 2.145, z(2.6)], [east - .008, floor + 2.11, z(2.6) + s]], .0012)
+  casement(p, room.back.north, floor, west + .9, west + 1.9, 1.2, 2.1)
   const g = p.group()
   hungCalendar(g, east - .002, floor + 1.86, z(2.6))
   g.traverse(o => { o.userData.excludeFromBake = true; if (o instanceof T.Mesh) o.receiveShadow = true })

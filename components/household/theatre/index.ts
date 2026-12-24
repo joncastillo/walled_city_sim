@@ -5,6 +5,7 @@ import { bracketBasin, frames, pedestalSink, screen, window } from './fittings'
 import { cylinder, pedalBin } from './gear'
 import { coatAndApron } from './garments'
 import { lamp } from './lamp'
+import { linenShelves, mopBucket, steriliserTable } from './scullery'
 import { drip, forcepsTray, trolley } from './trolley'
 
 export const theatreProps: Record<string, () => T.Object3D> = {
@@ -21,4 +22,7 @@ export const theatreProps: Record<string, () => T.Object3D> = {
   orcylinder: cylinder,
   orbin: pedalBin,
   orcoat: coatAndApron,
+  orsteriliser: steriliserTable,
+  ormop: mopBucket,
+  orlinen: linenShelves,
 }
