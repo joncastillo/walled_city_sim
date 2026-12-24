@@ -198,7 +198,7 @@ export function groundPieces(shell: T.Group) {
     if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial) { o.material = o.material.clone(); o.material.color.multiply(new T.Color(tone)) }
   }), piece)
   put(toned(ground.drainMat(.72, .44), '#cbc8ba'), 'lane-arrival-floor', -.74, .002, far - .66, .04)
-  put(toned(ground.wetMat(1, .52), '#35384c'), 'lane-arrival-floor', .45, .002, far - 1.17, -.06)
+  put(ground.wetMat(1, .52), 'lane-arrival-floor', .45, .002, far - 1.17, -.06)
   // The concrete round the taps stays soaked and dark, so the setts and mats do not sit on a dry pale floor.
   for (const [i, [x, z, wide, long]] of [[-.55, -1.25, 1.3, .9], [.55, -1.15, 1.5, 1], [0, -.8, 2.3, .7], [.95, -.55, .9, .9]].entries())
     {
@@ -231,7 +231,7 @@ export function groundPieces(shell: T.Group) {
   beside.add(paper)
   const brown = new T.MeshStandardMaterial({ color: '#4a3020', roughness: .42 })
   const sole = new T.Mesh(new T.CapsuleGeometry(.047, .15, 4, 14).rotateX(Math.PI / 2).scale(1, .24, 1), brown)
-  sole.position.set(.27, .046, -1.08)
+  sole.position.set(.27, .034, -1.08)
   sole.rotation.y = -.5
   const strap = new T.Mesh(new T.TorusGeometry(.043, .011, 6, 18, Math.PI), brown)
   strap.position.set(0, .006, .035)

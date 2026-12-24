@@ -10,6 +10,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // knows where it goes in a map. Studied from the P22, blue lane and rubbish lane photographs.
 
 export * from './wash-floor'
+export * from './wet-mat'
 
 type Rand = () => number
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
@@ -1172,26 +1173,6 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
     g.add(bit)
   }
   for (let i = 0; i < (floor ? 60 : 22); i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
-  return g
-}
-
-// A heavy black standing mat (P26), wet in patches, its corners worn and one edge lifted.
-export function wetMat(wide = 1.1, long = .6, seed = 14) {
-  const g = new T.Group(), r = random(seed)
-  const skin = indoorSkin(wide, long, seed, '#4a4a4c', .08, 1)
-  const geo = new T.BoxGeometry(wide, .022, long, 16, 1, 8), at = geo.getAttribute('position')
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), z = at.getZ(i), edge = Math.max(Math.abs(x) / (wide / 2), Math.abs(z) / (long / 2))
-    if (edge > .99) at.setXYZ(i, x * (1 - noise(z * 11, seed) * .035), at.getY(i), z * (1 - noise(x * 11, seed) * .05))
-    at.setY(i, at.getY(i) + (at.getY(i) > 0 ? smooth(x / wide + z / long, .55, 1) * .025 : 0) + noise(x * 6, z * 6) * .004)
-  }
-  geo.computeVertexNormals()
-  const mat = new T.Mesh(geo, new T.MeshStandardMaterial({ map: skin.map, roughness: .9, roughnessMap: skin.gloss, metalness: .35, bumpMap: grit(seed, 1), bumpScale: 1.6, envMap: lampSmears(), envMapIntensity: .55 }))
-  mat.position.y = .016
-  mat.castShadow = mat.receiveShadow = true
-  g.add(mat)
-  for (let i = 0; i < 16; i++) { const drip = puddle(.04 + r() * r() * .34, .035 + r() * r() * .2, seed + i * 5, i % 2 ? .5 : 0); drip.position.set((r() - .5) * wide * .82, .028, (r() - .5) * long * .78); drip.rotation.y = r() * 6; g.add(drip) }
-  for (let i = 0; i < 3; i++) { const bit = scrap('paper', seed * 9 + i); bit.scale.setScalar(.5); bit.position.set((r() - .2) * wide * .5, .033, (r() - .3) * long * .6); g.add(bit) }
   return g
 }
 
