@@ -44,9 +44,17 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
     for (let i = 0; i < 7; i++) wire(g, [[x - .05, 1.07, z + .018], [x - .06 + i * .004, .98, z + .02]], .0022, '#c9a24a')
   },
   'mei-fan': g => {
-    // Ribbons tied to the guard to show the fan is running.
-    for (const [i, x] of [-.07, .06].entries())
-      wire(g, [[x, 1.9, .39], [x + .02, 1.83, .46], [x + .06 + i * .03, 1.79, .55], [x + .07 + i * .05, 1.73, .62]], .006, i ? '#e2c23a' : '#c9372c')
+    // Thin ribbons tied low on the guard stream out to show the fan is running.
+    for (const [i, x] of [-.07, .06].entries()) {
+      const ribbon = new T.PlaneGeometry(.011, .3, 1, 30), at = ribbon.attributes.position
+      for (let k = 0; k < at.count; k++) {
+        const t = .5 - at.getY(k) / .3, twist = Math.sin(t * 11 + i * 2), across = at.getX(k)
+        at.setXYZ(k, x + t * t * (.05 + i * .05) + .012 * t * Math.sin(t * 15 + i) + across * Math.cos(twist),
+          1.874 - t * .1 - t * t * .06 + .008 * t * Math.sin(t * 19 + i * 3) + across * Math.sin(twist), .247 + t * .34)
+      }
+      ribbon.computeVertexNormals()
+      g.add(new T.Mesh(ribbon, new T.MeshLambertMaterial({ color: i ? '#e2c23a' : '#c9372c', emissive: i ? '#382f0c' : '#300c08', side: T.DoubleSide })))
+    }
   },
   'mei-bags': g => {
     // A string net of oranges on its own nail.
