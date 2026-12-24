@@ -219,6 +219,16 @@ on the card before play, against 7,565 and 1,558. `?card=later` is the old
 way. The time on a free card was not measured: the card was at 100% with
 another program on 2026-12-24.
 
+A computer has two automatic limits, both in the settings panel. Frames are
+limited to about 60 a second on a faster screen (`engine/frame-limit.ts`;
+`?frames=cool` gives 30 and `?frames=screen` every refresh). The resolution
+falls while frames stay slow and the graphics chip is the limit, and comes
+back when frames are quick (`engine/view-scale.ts`). It leaves the picture
+alone when the page's script fills the frame, and takes a way down back when
+half the pixels did not make frames quicker. Timing tools that compare
+pictures or frame times should pass `?resolution=sharp`, which turns the
+automatic resolution off.
+
 On High graphics on a computer the graphics card itself says what is hidden
 (`engine/occlusion-cull.ts`, switched on in `apps-project/main.ts`). Before a
 view is drawn, the large faces of still, solid meshes are drawn into a depth

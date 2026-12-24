@@ -190,8 +190,20 @@ function wrapper() {
     const r = random(512)
     c.fillStyle = '#d6d2c2'
     c.fillRect(0, 0, 256, 128)
-    c.fillStyle = '#2a241c'
-    for (let x = 0; x < 256; x += 128) for (let i = 0; i < 30; i++) c.fillRect(x + 20 + r() * 80, 34 + r() * 50, 4 + r() * 18, 3 + r() * 8)
+    // Toilet paper wrappers, twice round each roll. The lettering is inferred.
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    for (let x = 64; x < 256; x += 128) {
+      c.fillStyle = '#2a241c'
+      c.font = '900 38px "Microsoft JhengHei", "PingFang TC", serif'
+      c.fillText('\u{885b}\u{751f}\u{7d19}', x, 50, 118)
+      c.font = 'bold 19px Georgia, serif'
+      c.fillText('TOILET ROLL', x, 85, 112)
+    }
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = i % 3 ? '#4a3a221c' : '#fffaf040'
+      c.fillRect(r() * 256, r() * 128, 1 + r() * 8, 1)
+    }
     c.fillStyle = '#8a3428'
     c.fillRect(0, 12, 256, 6)
     c.fillRect(0, 108, 256, 6)

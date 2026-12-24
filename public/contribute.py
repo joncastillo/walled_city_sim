@@ -61,6 +61,8 @@ ASTRA = (8, .40, 40)
 WAIT = 300
 # How often a helper that the page steers asks for a task while it has none.
 ASK = 60
+# How often a running helper tells the service that it is still there.
+BEAT = 60
 # One name for this run of the helper, so the page can show how long it has run and what it gave. Agents side by side share it.
 SESSION = os.environ.get('CONTRIBUTE_SESSION') or uuid.uuid4().hex
 # The last waiting message shown, so the same line is not printed every minute.
@@ -708,9 +710,11 @@ def one(args, me, have, has):
     else:
         stage()
         patch = git('diff', '--cached', '--binary', 'HEAD')
-    # A task that checks a visitor's report ends with the agent's verdict. Only the verdict fixed carries changes.
-    checking, verdict, reason = bool(task.get('note')), '', ''
-    found = checking and list(re.finditer(r'^\W*VERDICT:\s*(fixed|right|wrong|unsure)\b', said, re.I | re.M))
+    # A task that checks a visitor's report, or reviews another contributor's work, ends with the agent's verdict.
+    # Only the verdict fixed carries changes.
+    checking, verdict, reason = bool(task.get('note') or task.get('reviews')), '', ''
+    words = 'accept|refuse' if task.get('reviews') else 'fixed|right|wrong|unsure'
+    found = checking and list(re.finditer(r'^\W*VERDICT:\s*(%s)\b' % words, said, re.I | re.M))
     if found:
         verdict, reason = found[-1].group(1).lower(), said[found[-1].start():][:1200]
         if verdict != 'fixed':
@@ -775,6 +779,44 @@ def crew(args, count):
         raise
 
 
+def quietly(path, me):
+    """A short note to the service that may fail without a word: a sign of life, or a goodbye."""
+    try:
+        note = urllib.request.Request('%s/api/contribute/%s' % (SITE, path), b'{}', {'authorization': 'Bearer ' + me['token'], 'content-type': 'application/json', 'user-agent': 'kowloon-contribute/2'}, method='POST')
+        urllib.request.urlopen(note, timeout=4).close()
+    except Exception:
+        pass
+
+
+# Windows drops a close-window handler that nothing refers to, so it is held here.
+ON_CLOSE = []
+
+
+def stay_in_touch(me):
+    """Say every minute that this helper still runs, and say goodbye when it stops.
+
+    The page then shows a stopped helper at once, and a helper that was cut off as running again when it is back.
+    A goodbye also hands back the task in hand.
+    """
+    import atexit, signal, threading
+
+    def beat():
+        while True:
+            time.sleep(BEAT)
+            quietly('alive', me)
+    threading.Thread(target=beat, daemon=True).start()
+    atexit.register(quietly, 'bye', me)
+    if os.name == 'nt':
+        # Closing the window gives a program a few seconds. That is enough for the goodbye.
+        import ctypes
+        ON_CLOSE.append(ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint)(lambda event: quietly('bye', me) or 0 if event in (2, 5, 6) else 0))
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(ON_CLOSE[-1], 1)
+    else:
+        # A closed terminal ends the program the usual way, so the goodbye above is said.
+        for name in ('SIGTERM', 'SIGHUP'):
+            signal.signal(getattr(signal, name), lambda *_: sys.exit(0))
+
+
 def obey(args, me, have, has):
     """Work the way the person's contributions page says, until this window is closed.
 
@@ -785,6 +827,7 @@ def obey(args, me, have, has):
     print('\nThis computer is now a helper for the project. Leave this window open.'
           '\nChoose what it does on your page: %s\nTo stop, close this window or press Ctrl+C.' % page)
     webbrowser.open(page)
+    stay_in_touch(me)
     args.yes, failed = True, 0
     while True:
         result = one(args, me, have, has)
