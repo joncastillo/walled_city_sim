@@ -1,45 +1,9 @@
 import { about } from '../../../../../engine/tag'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import * as T from 'three'
-import { box, rod, wire, random } from '../../../../../engine/objects'
+import { box } from '../../../../../engine/objects'
+import { carrierBag } from '../../../../../components/household/carrier-bag'
 import { canvasMap } from '../../../../../materials/canvas-map'
-
-function shoppingBag(g: T.Group, x: number, y: number, z: number, color: string, size: number) {
-  const geo = new T.SphereGeometry(1, 28, 22)
-  const p = geo.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i), v = p.getY(i), w = p.getZ(i)
-    const fold = Math.sin(15 * Math.atan2(w, u) + 2 * v) + 0.42 * Math.sin(21 * v + w * 8)
-    const taper = (1 - 0.44 * v) * (1 + 0.095 * fold)
-    // Goods bulge the foot, and the film is drawn up into a gathered neck.
-    const lump = v < .2 ? 1 + .13 * Math.sin(5 * u + 3 * w) * Math.sin(4 * v - 6 * w) : 1
-    const neck = 1 - .5 * Math.max(0, (v - .55) / .45)
-    const crinkle = 1 + .045 * Math.sin(31 * u + 17 * v) * Math.sin(27 * w - 23 * v)
-    const k = taper * lump * neck * crinkle
-    p.setXYZ(i, u * 0.094 * k, Math.max(v, -.86) * 0.19, w * 0.129 * k)
-  }
-  geo.computeVertexNormals()
-  const plastic = new T.MeshPhongMaterial({ color, shininess: 19, specular: '#635354' })
-  const bag = new T.Mesh(geo, plastic)
-  bag.scale.setScalar(size)
-  bag.position.set(x, y - size * 0.31, z)
-  g.add(bag)
-  // The knot and its two loose ears.
-  const knot = new T.Mesh(new T.IcosahedronGeometry(.022 * size, 1), plastic)
-  knot.position.set(x, y - size * .118, z)
-  knot.scale.set(.9, .8, 1.2)
-  g.add(knot)
-  for (const sign of [-1, 1]) {
-    const ear = new T.Mesh(new T.ConeGeometry(.02 * size, .075 * size, 5), plastic)
-    ear.position.set(x, y - size * .085, z + sign * .03 * size)
-    ear.rotation.x = sign * .9
-    g.add(ear)
-  }
-  for (const sign of [-1, 1]) {
-    wire(g, [[x - 0.05, y - 0.21 * size, z + sign * 0.064], [x, y, z],
-      [x + 0.06, y - 0.215 * size, z + sign * 0.043]], 0.011, plastic)
-  }
-}
 
 function storedQuilt(g: T.Group, y: number) {
   const cloth = canvasMap(512, 512, c => {
@@ -82,7 +46,13 @@ export function storage(g: T.Group, floor: number) {
     box(g, [-10.39, y + 0.17, z], [0.49, 0.3, 0.284], '#a68150')
     box(g, [-10.14, y + 0.23, z], [0.013, 0.065, 0.16], '#d6cba6')
   }
-  about(g, 'home-shopping-bags', () => { shoppingBag(g, -8.11, floor+1.75, -3.32, '#ab413b', .77)
-  shoppingBag(g, -8.11, floor+1.75, -3.09, '#e2ba56', .73) })
+  about(g, 'home-shopping-bags', () => {
+    for (const [z, color, seed] of [[-3.32, '#ab413b', 3], [-3.09, '#d9ad45', 8]] as const) {
+      const bag = carrierBag({ color, seed, size: .8, greens: seed === 3 })
+      bag.position.set(-8.11, floor + 1.78, z)
+      bag.rotation.y = Math.PI / 2
+      g.add(bag)
+    }
+  })
   for (const part of g.children.slice(first)) part.userData.doc ??= 'home-boxes'
 }

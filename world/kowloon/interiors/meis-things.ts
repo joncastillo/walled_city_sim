@@ -7,6 +7,7 @@ import { crt } from '../../../components/household/crt'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
+import { tiedCurtain } from '../../../components/household/tied-curtain'
 import { crowdedWall } from '../../../components/household/crowded-wall'
 import { washing } from '../../../components/household/washing'
 import { memo, worn, printed, cloth, plain, solid, flower, type Draw } from '../../../components/household/cloth/print'
@@ -397,24 +398,10 @@ function meiWashing(load: 'a' | 'b') {
   return g
 }
 
-// A cotton curtain gathered on a wire: deep folds, a little pulled to one side.
+// The printed curtain that screens the bunk, tied back with a cord.
 function meiCurtain() {
-  const g = new T.Group(), steel = solid('#8b8c84', .4, .6)
-  const print = cloth('curtain', 256, 256, (c, r) => {
-    c.fillStyle = '#8b4038'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 46; i++) { const x = r() * 256, y = r() * 256; flower(c, x, y, 5 + r() * 4, i % 3 ? '#c48a6c' : '#d8c9a4', '#6e5a3a') }
-    worn(c, r, 256, 256, 1.5)
-  }, .5)
-  about(g, 'home-window-shade', () => {
-    stick(g, [-.57, 1.96, 0], [.57, 1.96, 0], .008, steel)
-    const fall = reshape(new T.PlaneGeometry(1.08, 1.62, 76, 12), p => {
-      const t = .5 - p.y / 1.62, u = p.x / 1.08
-      const pleat = Math.sin(u * 58 + 1.4 * Math.sin(u * 13)) * (.022 + .022 * t) + .012 * Math.sin(u * 23 + t * 5)
-      p.set(p.x * (1 - .1 * Math.sin(t * 2.4)) - .03 * t * t, p.y + .008 * Math.sin(u * 30) * t, pleat)
-    })
-    suspend(add(g, fall, print, [0, 1.13, 0]), 1.08, 1.62, .05, .008)
-    for (let i = 0; i < 9; i++) add(g, new T.TorusGeometry(.017, .0035, 5, 12).rotateY(Math.PI / 2), steel, [-.5 + i * .125, 1.95, 0])
-  })
+  const g = new T.Group()
+  about(g, 'home-window-shade', () => g.add(tiedCurtain()))
   return g
 }
 
@@ -510,16 +497,11 @@ function meiWasher() {
   return g
 }
 
-// Her family's wall of stored things, with cloth grain, dust and grime on every colour.
-function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all') {
+// Her family's wall of stored things, greyed with dust and grime.
+function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all', gap?: [number, number]) {
   // The shirt on a nail is modelled; the wall keeps its place for it.
   const nails: [number, number][] = []
-  const wall = crowdedWall(width, seed, rows, (x, y) => nails.push([x, y]))
-  wall.traverse(o => {
-    if (!(o instanceof T.Mesh)) return
-    const color = '#' + (o.material as T.MeshLambertMaterial).color.clone().lerp(new T.Color('#8d8270'), .2).getHexString()
-    o.material = plain(color, .25)
-  })
+  const wall = crowdedWall(width, seed, rows, (x, y) => nails.push([x, y]), { dust: .2, gap })
   for (const [x, y] of nails) {
     const shirt = new T.Group()
     // Small enough to hang clear of the folded things on the shelf below.
@@ -742,4 +724,6 @@ export const meisThings: Record<string, () => T.Object3D> = {
   // 'up' keeps the high shelf, 'rail' only the timber at the ceiling.
   ...Object.fromEntries(([['8', 11], ['18', 41], ['22', 53], ['26', 67]] as const).flatMap(([n, seed]) =>
     ([['up', 'upper'], ['rail', 'rail']] as const).map(([suffix, rows]) => [`mei-crowd${n}${suffix}`, () => weathered(+n / 10, seed, rows)]))),
+  // The ceiling beam comes down on the wall a little right of this row's middle.
+  'mei-crowd22rail': () => weathered(2.2, 53, 'rail', [.1, .4]),
 }
