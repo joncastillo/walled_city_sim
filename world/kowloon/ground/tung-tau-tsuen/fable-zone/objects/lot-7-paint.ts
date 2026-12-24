@@ -223,3 +223,27 @@ export function boardGround(c: Ctx, x: number, y: number, w: number, h: number, 
   c.strokeStyle = 'rgba(50,44,34,.5)'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, w - 3, h - 3)
   c.restore()
 }
+
+// Shade that the front throws on itself, since the lot has no cast shadows of its own: a dark film laid a few
+// millimetres off the wall. Three kinds on one sheet: a deep fall (dark along the top edge, fading downward), a
+// light fall, and a pool (dark in the middle, fading to every side).
+export const SHADE: Record<'fall' | 'soft' | 'pool', [number, number, number, number]> = { fall: [.004, 0, .329, 1], soft: [.337, 0, .663, 1], pool: [.671, 0, .996, 1] }
+export const shadeFilm = () => once('shade', () => {
+  const map = canvasMap(384, 128, c => {
+    c.clearRect(0, 0, 384, 128)
+    for (const [x, strength] of [[0, .74], [128, .4]]) {
+      const g = c.createLinearGradient(0, 0, 0, 128)
+      g.addColorStop(0, 'rgba(18,16,12,' + strength + ')'); g.addColorStop(.3, 'rgba(18,16,12,' + strength * .5 + ')'); g.addColorStop(1, 'rgba(18,16,12,0)')
+      c.fillStyle = g; c.fillRect(x, 0, 128, 128)
+      // The ends fade too, so a film never stops at a hard edge.
+      c.globalCompositeOperation = 'destination-out'
+      for (const [a, b] of [[x, x + 14], [x + 128, x + 114]]) { const e = c.createLinearGradient(a, 0, b, 0); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = e; c.fillRect(Math.min(a, b), 0, 14, 128) }
+      c.globalCompositeOperation = 'source-over'
+    }
+    const pool = c.createRadialGradient(320, 64, 6, 320, 64, 63)
+    pool.addColorStop(0, 'rgba(18,16,12,.5)'); pool.addColorStop(.55, 'rgba(18,16,12,.3)'); pool.addColorStop(1, 'rgba(18,16,12,0)')
+    c.fillStyle = pool; c.fillRect(256, 0, 128, 128)
+  })
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  return new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+})
