@@ -172,6 +172,56 @@ export function plateDoor() {
   return o
 }
 
+// The landing's slab face, where rain gets into the concrete: rust weeps below each rail post and, where the
+// bars have swollen, the cover has broken away to show coarse aggregate and the reinforcement.
+function spalls(o: T.Object3D, y: number, seed: number) {
+  const W = 2048, H = 184, wide = 2.76, tall = .236, q = random(seed)
+  const places = Array.from({ length: 4 }, (_, i) => ({ x: (i + .2 + q() * .6) * W / 4, y: H * (.5 + q() * .28), a: 45 + q() * 90, b: 22 + q() * 30 }))
+  decal(o, [0, y - .15, .7885], wide, tall, W, H, c => {
+    // Weeps start at the post feet, every .131 m along the rail.
+    for (let k = 0; k <= 20; k++) {
+      if (q() < .3) continue
+      const x = (-1.31 + k * .131 + wide / 2) / wide * W, long = H * (.35 + q() * .65), f = c.createLinearGradient(0, 0, 0, long)
+      f.addColorStop(0, 'rgba(112,52,20,.85)'); f.addColorStop(1, 'rgba(128,70,30,0)')
+      c.fillStyle = f
+      for (let n = 0; n < 4; n++) c.fillRect(x + (q() - .5) * 20, 0, 2 + q() * 8, long * (.4 + q() * .6))
+    }
+    for (const p of places) {
+      const edge = Array.from({ length: 18 }, (_, k) => { const a = k / 18 * Math.PI * 2, d = .6 + q() * .55; return [p.x + Math.cos(a) * p.a * d, p.y + Math.sin(a) * p.b * d] })
+      const shape = (dy: number, fill: string) => { c.fillStyle = fill; c.beginPath(); for (const [x, ey] of edge) c.lineTo(x, ey + dy); c.fill() }
+      // A pale broken lip below, the shadow of the overhanging cover above.
+      shape(5, 'rgba(240,230,200,.9)'); shape(0, '#1c160e'); shape(11, '#5c503a')
+      c.save(); c.beginPath(); for (const [x, ey] of edge) c.lineTo(x, ey + 6); c.clip()
+      for (let n = 0; n < p.a * 5; n++) { c.fillStyle = ['#9a8e74', '#4a4030', '#b8ab8c', '#5c5444'][n % 4]; c.beginPath(); c.ellipse(p.x + (q() - .5) * p.a * 2.3, p.y + (q() - .5) * p.b * 2.3, 1 + q() * q() * 7, 1 + q() * q() * 5, q() * 3, 0, 7); c.fill() }
+      const bloom = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.a)
+      bloom.addColorStop(0, 'rgba(124,58,22,.5)'); bloom.addColorStop(1, 'rgba(124,58,22,0)')
+      c.fillStyle = bloom; c.fillRect(p.x - p.a, p.y - p.a, p.a * 2, p.a * 2)
+      c.restore()
+      const run = c.createLinearGradient(0, p.y, 0, H)
+      run.addColorStop(0, 'rgba(104,48,18,.7)'); run.addColorStop(1, 'rgba(104,48,18,.1)')
+      c.fillStyle = run
+      for (let n = 0; n < 7; n++) c.fillRect(p.x + (q() - .5) * p.a, p.y + p.b * .6, 3 + q() * 9, H)
+    }
+    // Hairline cracks join the breaks along the line of the bars.
+    c.strokeStyle = 'rgba(52,40,22,.7)'; c.lineWidth = 2
+    for (const p of places) for (const s of [-1, 1]) {
+      let x = p.x + s * p.a * .8, ey = p.y; c.beginPath(); c.moveTo(x, ey)
+      for (let n = 0; n < 8; n++) c.lineTo(x += s * (10 + q() * 18), ey += (q() - .5) * 14)
+      c.stroke()
+    }
+  })
+  // The bare bars lie bedded in the floor of each break, black with scale and barely proud of the face.
+  const bar = new T.MeshStandardMaterial({ map: canvasMap(32, 128, c => {
+    c.fillStyle = '#3c2012'; c.fillRect(0, 0, 32, 128)
+    for (let i = 0; i < 260; i++) { c.fillStyle = ['#7a3c18', '#1a0e08', '#94602c'][i % 3]; c.fillRect(q() * 32, q() * 128, 1 + q() * 4, 1 + q() * 3) }
+    for (let v = 0; v < 128; v += 8) { c.fillStyle = 'rgba(8,4,2,.65)'; c.fillRect(0, v, 32, 2.5) }
+  }), roughness: .85, metalness: .3 })
+  for (const p of places) {
+    const x = p.x / W * wide - wide / 2, at = y - .15 + tall / 2 - (p.y + 7) / H * tall, half = p.a / W * wide * .62
+    for (const [dy, long] of [[.009, 1], [-.012, .7]]) rod(o, [x - half * long, at + dy, .787], [x + half * long, at + dy + (q() - .5) * .01, .788], .0038, bar, 8)
+  }
+}
+
 // Two floors of an open stair landing: cast slabs, a pale pier, the underside of the flight above and X-braced rail (P46).
 export function stairLandings() {
   const o = new T.Group()
@@ -183,7 +233,17 @@ export function stairLandings() {
     for (let i = 0; i < 90; i++) { const x = q() * 256, y = q() * 256, R = 6 + q() * q() * 60, s = c.createRadialGradient(x, y, 0, x, y, R); s.addColorStop(0, i % 3 ? 'rgba(96,76,40,.22)' : 'rgba(240,226,180,.3)'); s.addColorStop(1, 'rgba(150,130,80,0)'); c.fillStyle = s; c.fillRect(x - R, y - R, R * 2, R * 2) }
     for (let i = 0; i < 2200; i++) { c.fillStyle = i % 2 ? 'rgba(60,48,26,.25)' : 'rgba(250,240,205,.3)'; c.fillRect(q() * 256, q() * 256, 1.5, 1.5) }
   }) })
-  const rail = painted('grimycream', '#e2dcac', .5)
+  const coat = canvasMap(64, 512, c => {
+    const q = random(4604)
+    c.fillStyle = '#c4bd92'; c.fillRect(0, 0, 64, 512)
+    for (let i = 0; i < 140; i++) {
+      const x = q() * 64, y = q() * 512, R = 1 + q() * q() * 9
+      for (const [fill, k] of [['#8c5a30', 1.5], [i % 3 ? '#4c2a14' : '#66391a', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1 + q() * 2), 0, 0, 7); c.fill() }
+    }
+    for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? 'rgba(56,42,20,.45)' : 'rgba(240,232,196,.3)'; c.fillRect(q() * 64, q() * 512, 1.5, 1 + q() * 7) }
+  })
+  coat.wrapS = coat.wrapT = T.RepeatWrapping
+  const rail = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .55, metalness: .3 })
   const step = new T.MeshStandardMaterial({ map: painted('barecement').map, color: '#c8bc9c', emissive: '#6a6048', emissiveIntensity: .16, roughness: .95 })
   const pipeFinish = scanned('rusty_metal_02', '#c0b890', .5)
   const inner = canvasMap(256, 320, c => {
@@ -200,7 +260,7 @@ export function stairLandings() {
     box(o, [0, y - .15, .39], [2.78, .24, .78], slab)
     box(o, [0, y - .015, .395], [2.84, .04, .81], slab)
     box(o, [0, y - .33, .33], [2.5, .12, .6], soffit)
-    for (let i = 0; i < 26; i++) box(o, [(r() - .5) * 2.7, y - .05 - r() * .22, .781], [.02 + r() * .1, .012 + r() * .05, .008], r() < .5 ? '#6a604a' : '#b9ae8e')
+    spalls(o, y, 4640 + Math.round(y * 7))
     stains(o, [0, y - .15, .787], 2.76, .26, 4610 + Math.round(y * 7), ['60,48,28', '96,66,34', '30,28,20'], 60, .9)
   }
   for (const level of [0, 1]) {

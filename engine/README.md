@@ -2,10 +2,107 @@
 
 Helpers here know nothing about Kowloon. Scenes pass in their own layout and state.
 
-- boom.ts: cameraBoom(clear) returns a smoothed camera distance. Pass a function that says whether the camera may occupy an x, z point in metres. It shortens the view before walls and never passes them.
-- lens.ts: desktop antialiasing, contact shade and film response. Set scene.userData.exposure from the player's place and time of day. The default is 1.5. Do not meter the view, or light will change as the camera turns.
-- lighting/day-sources.ts: wrap window lights and unlit panes in fromSky(), then call daySources(scene) after building the scene to fade them for night.
+To find a helper by what it does, read [the shared code guide](../docs/shared-code.md). This page lists every
+file once, so that none is forgotten. `npm run check:modules` fails when a file here is missing from the list.
+
+## How the files talk to each other
+
+Most files only import what they use. Three things go round the imports, and each has one place that lists it:
+
+- Notes in `scene.userData`: [scene-notes.ts](scene-notes.ts) lists every note with its type, who writes it and
+  who reads it. A note that is not listed does not compile.
+- The scene's hooks before and after each view is drawn: see [Draw hooks](#draw-hooks) below. Their order matters.
+- Parts of Three.js that its documentation does not promise: [three-internals.ts](three-internals.ts) holds them
+  and names the three other files that change Three.js. Read them again after every Three.js upgrade.
+
+## Draw hooks
+
+Three.js calls `scene.onBeforeRender` before every view it draws: the player's view, each mirror and the wet
+street's reflection. Several files put their own step there and keep the step that was there before. The game
+sets them up in this order, and each new one runs outside the ones before it:
+
+1. materials/wet.ts `paving`, while the street is built: draws the wet street's reflection
+   before the view starts, so the view does not stop halfway to draw it.
+2. batch-visibility.ts `batchVisibility`: leaves out what cannot show. It asks the graphics card before the
+   earlier step runs, and judges the answers after it.
+3. phone-start.ts `prepareView`, on the loading screen: holds back meshes that have not been sent to the
+   graphics card yet. It looks only at what the step before left switched on.
+4. still-scene.ts `restScene`: hands Three.js a flat list of what is left. It must be the last one set up.
+
+So in each view the steps run from the last one inwards: 4 starts, calls 3, which calls 2, which calls 1.
+A step that is set up in another order still runs, but sees the wrong objects.
+
+Two more things touch the hooks. first-draws.ts switches all of them off for its own two-pixel draws and puts
+them back. The still-picture views of the game (`?look` and `?study` in lane-studies.ts and lane-rooms.ts)
+replace the hook outright with a step that places the camera, and are not meant for play.
+
+## Files
+
+Drawing less
+- batch-visibility.ts: leaves out, for each view, what rooms, walls and the edge of the picture hide.
+- occlusion-cull.ts: asks the graphics card which objects are wholly behind large still surfaces.
+- still-scene.ts: stops placing parts that do not move, and hands Three.js flat lists of what to draw.
+- static-batch.ts: merges still geometry and keeps the triangle order that picking needs.
+- mobile-lights.ts: keeps the number of lamps fixed, lighting those that matter most to the player.
+- reflection-format.ts: stores a reflection the way the screen is stored, so both use one shader.
+- load-mode.ts, load-zones.ts: the loading setting, and unloading by zone or by distance with a crossfade.
+- stream-detail.ts: fetches fine geometry near the player and frees it again.
+
+Loading
+- loading-steps.ts: the loading screen's list of steps, each with a meter and a count.
+- shaders-ready.ts: builds every shader before play and waits for the graphics card.
+- shader-words.ts: says in plain words what a shader draws, for the loading screen.
+- first-draws.ts: draws one object for each shader ahead of play, so the first sight of it does not wait.
+- arrivals.ts: holds back an object built during play until its shaders are ready.
+- send-all.ts: sends pictures and meshes to the graphics card on the loading screen.
+- view-pictures.ts: fetches a surface's picture only when the player gets to see it.
+- lazy-maps.ts: pictures painted in code, small first and in full near the player.
+- packed-models.ts: loads 3D model files that the build packed.
+- scene-image.ts: fetches a picture, and tries once more when a new release has just gone out.
+
+Phones and memory
+- quality.ts: the graphics setting and what follows from it.
+- phone-start.ts: spreads the first sending of meshes and pictures across frames, and takes back what is left behind.
+- phone-textures.ts: shrinks pictures to a phone's limit and closes copies the page no longer needs.
+- phone-scale.ts, view-scale.ts: automatic resolution, for phones and for computers.
+- frame-limit.ts: draws no more frames than are worth their heat.
+- release-geometry.ts: stores mesh numbers smaller and drops the page's copy once the card has its own.
+- startup-recovery.ts: starts lighter after the browser ended the page.
+
+Building scenes
+- objects.ts: boxes, rods, wires, lamps, paint, and merging what a builder made.
+- surface-nets.ts: one closed mesh from a distance field.
+- round.ts: rounds the low-sided tins, bottles and jars inside a merged mesh.
+- cloth.ts: hanging cloth that sways and gives way to people.
+- sites.ts: buildings and their street in one frame of metres.
+- tag.ts, entities.ts: what an object is, for narration, picking and tools.
+- check-seams.ts: counts overlapping box faces, which flicker.
+
+Light
+- lens.ts (with lens.frag and occlusion.frag): the last pass on High. The game sets the scene note `exposure`
+  from the player's place and time of day; the default is 1.5. Do not measure it from the view, or the light
+  will change as the camera turns.
+- floor-light.ts, scene-floor-light.ts: a floor's baked light picture, small first and in full when near.
+- lighting/day-sources.ts: wrap window lights and unlit panes in fromSky(), then call daySources(scene) after
+  building the scene to fade them for night.
+- lighting/lamps.ts: bulbs, tubes and neon go out by day.
 - lighting/probes.ts: load baked bounced light for a scene.
+- lighting/surface-bake.ts, lighting/surface_bake.py: lay out and bake a light map for the boxes of a room.
+- lighting/area-light.ts: path traced light maps for chosen places.
+
+Player
+- boom.ts: cameraBoom(clear) returns a smoothed camera distance. Pass a function that says whether the camera
+  may occupy an x, z point in metres. It shortens the view before walls and never passes them.
+- nearby.ts, pick-index.ts: what the player aims at, and a fast way to find what a ray hits.
+- voice.ts: recorded voices and short sounds.
+
+Measuring and reports
+- frame-samples.ts, view-sweep.ts, gpu-time.ts: frame times over fixed windows, by heading, and on the card.
+- crash-log.ts, debug-trail.ts, debug-send.ts: where a visit stopped, and the report a player can send.
+
+Shared lists
+- scene-notes.ts: every note in scene.userData, typed.
+- three-internals.ts: every use of an undocumented part of Three.js.
 
 ## Using the engine in a new project
 
@@ -13,3 +110,6 @@ Keep the folder layout when copying it. The lens imports both .frag files.
 To use texture variants in quality.ts, supply `__TEXTURE_TIERS__` in
 the Vite configuration. `__TEXTURE_PREVIEWS__` gives view-pictures.ts its small
 copies. Without it they are plain grey.
+
+Notes that only your game keeps in scene.userData go in a file of your own that adds to the engine's list, as
+engine-project/scene-notes.ts does here.

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Parts, col, type P3, type Tint, type UV } from './lot-1-kit'
+import { Parts, blend, col, type P3, type Tint, type UV } from './lot-1-kit'
 import { finishes } from './lot-1-paint'
 import { bits } from './lot-1-bits'
 
@@ -56,34 +56,65 @@ export function cooler(s: Set, x: number, y: number, zf: number, tone = '#b9b3a0
   s.iron.span(x - w / 2 - .008, x + w / 2 + .008, y + h - .012, y + h + .006, zf - out - .008, zf + .02, '#8f8672')
 }
 
-// Garments as strips of cloth [x0, x1, y0, y1] hanging below the pole (y 0). Each strip is a small grid, so the
-// cloth can fold; strips of one garment share the same folds.
-const garments: Record<string, number[][]> = {
+// Garments as panels of cloth hanging below the pole (y 0). box is [x0, x1, y0, y1]. Each panel is a small grid,
+// so the cloth can fold; panels of one garment share the same folds. A panel can be cut to shape:
+// flare widens (or narrows) it toward its foot, cuff lifts its under edge toward both ends as a sleeve tapers to
+// the wrist, neck scoops the middle of its top edge, and flap is a share of its length that hangs down the far
+// side of the pole, as a towel or sheet is thrown over and not pegged.
+type Panel = { box: [number, number, number, number], flare?: number, cuff?: number, neck?: number, flap?: number, dark?: number }
+const garments: Record<string, Panel[]> = {
   // Threaded on the pole through both sleeves, the Hong Kong way.
-  shirt: [[-.6, .6, -.17, 0], [-.26, .26, -.68, -.17]],
-  vest: [[-.18, -.1, -.16, 0], [.1, .18, -.16, 0], [-.21, .21, -.62, -.16]],
-  trousers: [[-.2, .2, -.3, 0], [-.22, -.02, -.92, -.3], [.02, .22, -.92, -.3]],
-  shorts: [[-.2, .2, -.24, 0], [-.24, -.02, -.42, -.24], [.02, .24, -.42, -.24]],
-  towel: [[-.2, .2, -.66, 0]],
-  sheet: [[-.55, .55, -.95, 0]],
+  shirt: [{ box: [-.6, .6, -.17, 0], cuff: .38, neck: .045 }, { box: [-.26, .26, -.68, -.17], flare: 1.08 }],
+  vest: [{ box: [-.19, -.1, -.16, 0], flare: 1.25 }, { box: [.1, .19, -.16, 0], flare: 1.25 }, { box: [-.21, .21, -.62, -.16], flare: 1.06, neck: .07 }],
+  trousers: [{ box: [-.2, .2, -.3, 0], dark: .9 }, { box: [-.22, -.02, -.92, -.3], flare: .8 }, { box: [.02, .22, -.92, -.3], flare: .8 }],
+  shorts: [{ box: [-.2, .2, -.24, 0], dark: .9 }, { box: [-.24, -.02, -.42, -.24], flare: 1.08 }, { box: [.02, .24, -.42, -.24], flare: 1.08 }],
+  towel: [{ box: [-.2, .2, -.66, 0], flap: .55 }],
+  sheet: [{ box: [-.55, .55, -.95, 0], flap: .4 }],
 }
 const dyes = ['#e8e6de', '#dfe3e6', '#f0ede4', '#9fb4c8', '#3d4a66', '#b2584f', '#d8b9b6', '#8d8f8c', '#b9ab86', '#35383c', '#d7cf9c', '#6f8f7a', '#c9ced6']
 
-// One garment or cloth hung with its top edge at (x, y, z). kind is a key of the list above. The cloth is pinned
-// flat at the pole and folds more toward its foot; a darker tint in the folds stands in for their shade.
+// One garment or cloth hung with its top edge at (x, y, z). kind is a key of the list above. The cloth is held
+// flat at the pole and folds more toward its foot, where it also swings a little out of plumb; the hem is uneven
+// and its corners hang low. A darker tint in the folds stands in for their shade.
 export function garment(s: Set, kind: string, x: number, y: number, z: number, tint: string, r: () => number, turn = 0) {
-  const sx = .92 + r() * .16, sy = .9 + r() * .2, phase = r() * 6, folds = 9 + r() * 8, deep = .012 + r() * .02, skew = (r() - .5) * .08
-  const base = col(tint), out = new T.Color(), place = new T.Matrix4().makeTranslation(x, y, z).multiply(new T.Matrix4().makeRotationY(turn + (r() - .5) * .3))
-  const fold = (px: number, py: number) => Math.sin(px * folds + phase + py * 2) * deep * Math.min(1, -py * 3 + .15)
-  for (const [x0, x1, y0, y1] of garments[kind]) {
-    const nx = Math.max(2, Math.round((x1 - x0) * sx / .07)), ny = Math.max(2, Math.round((y1 - y0) * sy / .12))
-    const geo = new T.PlaneGeometry((x1 - x0) * sx, (y1 - y0) * sy, nx, ny).translate((x0 + x1) / 2 * sx, (y0 + y1) / 2 * sy, 0), at = geo.getAttribute('position')
-    for (let i = 0; i < at.count; i++) { const px = at.getX(i), py = at.getY(i); at.setXYZ(i, px + py * skew, py, fold(px, py)) }
+  const sx = .92 + r() * .16, sy = .9 + r() * .2, phase = r() * 6, folds = 9 + r() * 8, skew = (r() - .5) * .08, swing = (r() - .5) * .09
+  const panels = garments[kind], high = -Math.min(...panels.map(p => p.box[2])) * sy, deep = (.014 + r() * .02) * (1 + high * 1.2)
+  const base = col(tint), place = new T.Matrix4().makeTranslation(x, y, z).multiply(new T.Matrix4().makeRotationY(turn + (r() - .5) * .3))
+  // How far the cloth stands out of its plane at a point, and how deep in a fold that point lies (-1 to 1).
+  const hang = (py: number) => Math.min(1, -py * 3 + .12)
+  const wave = (px: number, py: number, shift: number) => Math.sin(px * folds + phase + shift + py * 2) * deep * hang(py) + (swing + Math.sin(px * 2.6 + phase * 1.7 + shift) * .03) * (py / high) ** 2 * high
+  const panel = (p: Panel, back: boolean) => {
+    const [x0, x1, top0, top1] = p.box, long = back ? p.flap! : 1, y0 = top1 + (top0 - top1) * long, y1 = top1
+    const w = (x1 - x0) * sx, h = (y1 - y0) * sy, cx = (x0 + x1) / 2 * sx, foot = y0 * sy, head = y1 * sy, shift = back ? 2.1 : 0
+    const nx = Math.max(2, Math.round(w / .065)), ny = Math.max(2, Math.round(h / .11)), last = Math.abs(foot + high) < .005 || back
+    const geo = new T.PlaneGeometry(w, h, nx, ny).translate(cx, (foot + head) / 2, 0), at = geo.getAttribute('position'), shades: number[] = []
+    for (let i = 0; i < at.count; i++) {
+      let px = at.getX(i), py = at.getY(i)
+      const v = (head - py) / h, side = (px - cx) / (w / 2)
+      if (p.flare) px = cx + (px - cx) * (1 + (p.flare - 1) * v)
+      if (p.cuff) py = head + (py - head) * (1 - p.cuff * side * side)
+      if (p.neck && v < .01 && Math.abs(px) < .1) py -= p.neck * (1 - (px / .1) ** 2)
+      // The hem: uneven, and the corners of a loose cloth hang lower than its middle.
+      if (last && v > .99) py += Math.sin(px * folds * .5 + phase) * .012 - (p.flap ? .03 * Math.abs(side) ** 3 : 0)
+      // A cloth thrown over the pole lies against it on both sides.
+      const lift = p.flap ? (back ? .015 : -.015) : 0
+      at.setXYZ(i, px + py * skew, py, wave(px, py, shift) + lift)
+      const inFold = Math.cos(px * folds + phase + shift + py * 2) * hang(py)
+      shades.push((.76 + .24 * inFold) * (p.dark ?? 1) * (back ? .78 : 1) * (1 - .1 * v))
+    }
     geo.computeVertexNormals()
-    s.cloth.add(geo.applyMatrix4(place), (wx, wy, wz) => {
-      const local = Math.cos(((wx - x) * Math.cos(turn) - (wz - z) * Math.sin(turn)) * folds + phase + (wy - y) * 2)
-      return out.copy(base).multiplyScalar(.82 + .18 * local * Math.min(1, (y - wy) * 3 + .15))
-    })
+    let n = 0
+    const out = new T.Color()
+    s.cloth.add(geo.applyMatrix4(place), () => out.copy(base).multiplyScalar(shades[n++]))
+  }
+  for (const p of panels) {
+    panel(p, false)
+    if (!p.flap) continue
+    panel(p, true)
+    // The fold over the top of the pole.
+    const [x0, x1] = p.box, ridge = new T.PlaneGeometry((x1 - x0) * sx, .03, 1, 1).rotateX(-Math.PI / 2).translate((x0 + x1) / 2 * sx, .0215, 0)
+    s.cloth.add(ridge.applyMatrix4(place), tint)
+    for (const side of [-1, 1]) s.cloth.add(new T.PlaneGeometry((x1 - x0) * sx, .0215, 1, 1).translate((x0 + x1) / 2 * sx, .0108, side * .015).applyMatrix4(place), tint)
   }
 }
 
@@ -93,7 +124,7 @@ export function washing(s: Set, a: P3, b: P3, r: () => number, fill = .8) {
   const long = Math.hypot(b[0] - a[0], b[2] - a[2]), turn = Math.atan2(-(b[2] - a[2]), b[0] - a[0])
   const kinds = Object.keys(garments)
   for (let u = .1; u < long - .2;) {
-    const kind = kinds[Math.floor(r() * (long > 1.6 ? 6 : 5))], half = Math.max(...garments[kind].map(strip => strip[1]))
+    const kind = kinds[Math.floor(r() * (long > 1.6 ? 6 : 5))], half = Math.max(...garments[kind].map(panel => panel.box[1]))
     u += half
     if (u + half > long - .05) break
     const t = u / long
@@ -168,9 +199,84 @@ export function cage(s: Set, x0: number, x1: number, y0: number, y1: number, zf:
   if (floor) for (let i = 0; i <= m; i++) s.iron.box((x0 + x1) / 2, y0, zf + (zb - zf) * i / m, x1 - x0, .006, .03, paint)
 }
 
+// Corrugated iron with real rolls 76 mm apart. The sheet starts at `corner`, runs `wide` along `across` and `long`
+// along `down` (both unit vectors, the rolls running along `down`), and faces across x down. The painted sheet
+// shows sixteen rolls, so the sheet is laid in runs of sixteen. With `both` the underside is modelled as well.
+const ROLL = .076
+export function ribbed(s: Set, corner: P3, across: P3, wide: number, down: P3, long: number, tint: Tint = '#ffffff', both = true) {
+  const u = new T.Vector3(...across), v = new T.Vector3(...down), n = u.clone().cross(v).normalize(), o = new T.Vector3(...corner), rect = s.rect('sheet')
+  for (let from = 0; from < wide - .001; from += ROLL * 16) {
+    const run = Math.min(ROLL * 16, wide - from), cols = Math.max(1, Math.ceil(run / ROLL * 4)), at: number[] = [], uv: number[] = [], index: number[] = []
+    for (let i = 0; i <= cols; i++) for (let j = 0; j < 2; j++) {
+      const x = from + run * i / cols, p = o.clone().addScaledVector(u, x).addScaledVector(v, j * long).addScaledVector(n, Math.cos(x / ROLL * Math.PI * 2) * .009)
+      at.push(p.x, p.y, p.z); uv.push((x - from) / (ROLL * 16), 1 - j)
+    }
+    for (let i = 0; i < cols; i++) { const a = i * 2; index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); if (both) index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(index)
+    geo.computeVertexNormals()
+    s.sheet.add(geo, tint, { rect })
+  }
+}
+
 // A sloping sheet of corrugated iron: x0 to x1, from the wall line (zb, yb) down to its outer edge (zf, yf).
 export function leanSheet(s: Set, x0: number, x1: number, zb: number, yb: number, zf: number, yf: number, tint = '#ffffff') {
   const long = Math.hypot(zb - zf, yb - yf)
-  const geo = new T.BoxGeometry(x1 - x0, .012, long).rotateX(-Math.atan2(yb - yf, zb - zf)).translate((x0 + x1) / 2, (yb + yf) / 2, (zb + zf) / 2)
-  s.sheet.add(geo, tint, { rect: s.rect('sheet') })
+  ribbed(s, [x0, yb, zb], [1, 0, 0], x1 - x0, [0, (yf - yb) / long, (zf - zb) / long], long, tint)
+}
+
+// A corrugated sheet stood upright facing the street: x0 to x1, y0 up to y1, at z. Seen from the street only.
+export function hungSheet(s: Set, x0: number, x1: number, y0: number, y1: number, z: number, tint = '#ffffff') {
+  ribbed(s, [x0, y1, z], [1, 0, 0], x1 - x0, [0, -1, 0], y1 - y0, tint, false)
+}
+
+// What gets left on a balcony floor, seen through the bars: a plastic pail, a low stool, cartons, a mop stood in
+// a corner, a row of bottles, a folded canvas bed against the wall. x0 to x1 along the balcony, y its floor, zf its
+// street side and zb the wall. Which things a balcony has is drawn from r.
+export function clutter(s: Set, x0: number, x1: number, y: number, zf: number, zb: number, r: () => number) {
+  const spot = () => x0 + .15 + r() * (x1 - x0 - .3)
+  if (r() < .75) {
+    // A pail with a wire handle fallen to one side.
+    const x = spot(), z = zf + .2 + r() * .1, tint = ['#b3342c', '#2f6aa8', '#3f8a5a', '#d9a43a'][Math.floor(r() * 4)]
+    s.plain.add(new T.CylinderGeometry(.14, .105, .25, 12, 1, true).translate(x, y + .125, z), tint)
+    s.plain.add(new T.CylinderGeometry(.1, .105, .012, 12).translate(x, y + .01, z), blend(tint, '#2a2622', .5))
+    s.plain.add(new T.TorusGeometry(.142, .008, 4, 12).rotateX(Math.PI / 2).translate(x, y + .25, z), tint)
+    s.iron.add(new T.TorusGeometry(.14, .004, 4, 10, Math.PI).rotateX(-.5).translate(x, y + .25, z), '#8f8d86')
+  }
+  if (r() < .6) {
+    // A low stool of deal.
+    const x = spot(), z = (zf + zb) / 2 + (r() - .5) * .1, wood = blend('#a8875a', '#6a5a48', r())
+    s.plain.box(x, y + .27, z, .3, .025, .22, wood)
+    for (const dx of [-.12, .12]) for (const dz of [-.08, .08]) s.plain.box(x + dx, y + .13, z + dz, .03, .26, .03, wood)
+  }
+  if (r() < .6) {
+    // Cartons, one on another, the upper one askew.
+    const x = spot(), z = zb - .26, kraft = blend('#b39062', '#8a7350', r())
+    s.plain.box(x, y + .15, z, .42, .3, .3, kraft)
+    s.plain.add(new T.BoxGeometry(.36, .24, .28).rotateY(.2 + r() * .4).translate(x + .02, y + .42, z), blend(kraft, '#d0b890', .3))
+  }
+  if (r() < .7) {
+    // A mop stood on its head in the corner, and a broom beside it.
+    const x = r() < .5 ? x0 + .1 : x1 - .1, lean = x < (x0 + x1) / 2 ? .08 : -.08
+    s.plain.rod([x, y, zb - .14], [x + lean, y + 1.25, zb - .03], .012, '#b89b5c', 5)
+    // Its strings hang down round the stick, grey with use.
+    s.cloth.add(new T.CylinderGeometry(.03, .075, .24, 7, 2, true).translate(x + lean * .92, y + 1.12, zb - .04), '#7f7a6c')
+    s.plain.rod([x + lean * 2, y, zb - .2], [x + lean * 3, y + 1.1, zb - .03], .011, '#8a6a44', 5)
+    s.cloth.add(new T.BoxGeometry(.2, .16, .04).translate(x + lean * 2, y + .08, zb - .2), '#a58a52')
+  }
+  if (r() < .5) {
+    // Bottles along the foot of the wall: soy, oil, an empty or two.
+    const x = spot()
+    for (let i = 0; i < 4; i++) {
+      const tint = ['#3a2a1a', '#4a5a34', '#8a6a2a', '#2a3a2a'][Math.floor(r() * 4)], bx = x + i * .085, high = .2 + r() * .08
+      s.plain.add(new T.CylinderGeometry(.032, .034, high, 8).translate(bx, y + high / 2, zb - .07), tint)
+      s.plain.add(new T.CylinderGeometry(.012, .028, .07, 8).translate(bx, y + high + .035, zb - .07), tint)
+    }
+  }
+  if (r() < .4) {
+    // A canvas camp bed folded flat and stood against the wall.
+    const x = spot()
+    s.plain.add(new T.BoxGeometry(.66, 1.5, .05).rotateX(-.09).translate(x, y + .75, zb - .1), '#77704f')
+    for (const dx of [-.33, .33]) s.plain.add(new T.BoxGeometry(.03, 1.56, .06).rotateX(-.09).translate(x + dx, y + .78, zb - .1), '#8a6a44')
+  }
 }
