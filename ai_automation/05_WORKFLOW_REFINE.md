@@ -31,6 +31,11 @@ in the room. Check shared components for unintended changes elsewhere.
 - **Diagnose.** For below-target results follow the [retry rules](subtasks/_workflow_refine_escalation.md).
   A blocker or retry cap leaves unfinished work open.
 
+- **Split across rented agents.** The owner may ask to split the objects across rented machines,
+  each running its own agent. Follow the host project's settings for rented agents: one file per
+  object, each worker edits only its own, collect the work often, merge it behind the usual checks,
+  and report every worker to the public progress feed so visitors see who is building what.
+
 Submit and score every round. Both release claims automatically. Keep claiming ready work.
 Check [scene color](subtasks/_workflow_refine_scene-color.md) in context, including
 older work, and repeat before closing. Check [frame times](subtasks/_workflow_shared_checks.md#measure-performance)

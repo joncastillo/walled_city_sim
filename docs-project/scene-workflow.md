@@ -290,6 +290,42 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
 6. Upload no keys, logins or private files. Confirm the machine is destroyed
    when the work ends.
 
+## Splitting work across rented agents
+
+The owner may ask to split refine or cutout work across rented Vast machines, each running its own
+Claude Code agent. First used on 2026-12-24 for the [Fable-only zone](fable-zone.md): seven machines
+built 21 objects in about an hour. Tools: `tools-project/rented-agents/`. Keys come from the
+environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a file.
+
+1. **Ask first.** Agree the number of machines, the price cap for each and the model. On 2026-12-24:
+   at most 10, at or under USD 0.080 an hour each, `claude-fable-5-2`.
+2. **One file per object.** Give every object its own file and a short brief with size, origin and
+   position (see `fable-zone/plan.ts`). Push placeholders to main first. A worker edits only its own
+   files, so merges never conflict.
+3. **Rent and set up.** `rent.py N`, then `fleet.py setup`. The checkout leaves out the research
+   photos. Machines destroy themselves after 20 idle minutes.
+4. **Start.** Write one task file per machine in `.local/fable-fleet/task-ID.md` and list its objects
+   in `assign.json`. `fleet.py start ID TASKFILE` sends the task and the Claude token over SSH.
+   The token is not stored on this PC's disk. Start one machine, check it runs, then the rest.
+5. **Collect often.** `fleet.py collect` copies commits, unfinished work, status lines and
+   screenshots to `D:/dev/vast-backup/fable`. Run it every 10 minutes: a rented machine can vanish.
+6. **Merge.** `merge.py` applies each worker's commits and refuses a commit that touches a file
+   outside that worker's objects. Then look at the result in the game, run the usual checks and push.
+7. **Speech bubbles.** Visitors see who is building what in the game's speech bubbles and on the
+   contributions page. Run `report.py` for as long as the machines work. Every 3.5 minutes it tells
+   the [contributor service](contributors.md) what each machine is doing:
+   - One source name per machine, such as "Vast Fable France". The game gives each name its own
+     cartoon face and colour, so each machine reads as one contributor. Names starting with `vast`
+     are kept for the project's workers.
+   - The words say the object in plain English and the last score, at most 140 characters:
+     "the street lamp in the Fable-only zone, after scoring four pedestrians 74 of 100".
+   - A new bubble shows only when the words change, so change them when the worker moves to its
+     next object. When a worker stops, the script says it finished. Never put keys, file paths,
+     machine addresses or research material in the words: they are public.
+   - A count lapses five minutes after its last report. If no bubbles show, check that the script
+     still runs (`.local/fable-fleet/report.log`) and read `/api/contribute/working`.
+8. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
+
 ## Push and deploy
 
 During refine work run `npx tsc --noEmit`, `npx vite build` and
