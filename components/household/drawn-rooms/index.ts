@@ -4,6 +4,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod } from '../../../engine/objects'
 import { picture, wear } from '../brothel'
+import { crt } from '../crt'
 
 type XYZ = [number, number, number]
 const made = new Map<string, T.MeshLambertMaterial>()
@@ -410,4 +411,26 @@ function floursacks() {
   return g
 }
 
-export const drawnProps: Record<string, () => T.Object3D> = { canesettee: settee, sidetable, packtable, buncrates, floursacks }
+// The family's colour set on the chest of drawers: the shared push-button CRT with a crocheted runner over the
+// top, rabbit ears pulled out unevenly and the lead dropping behind the chest to the floor.
+function familytv() {
+  const g = new T.Group(), top = .362, steel = finish('scale-tin', '#b4b6ae'), black = finish('flex', '#1d1b1a')
+  g.add(crt(1))
+  const runner = new T.PlaneGeometry(.34, .42, 12, 24).rotateX(-Math.PI / 2), p = runner.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i), past = Math.max(0, z - .14)
+    // Flat along the top, then over the front edge and down a little way.
+    p.setXYZ(i, p.getX(i), top + .003 - past + .002 * Math.sin(p.getX(i) * 60) * Math.min(1, past * 30), Math.min(z, .157) - .012 + Math.min(past, .02) * .1)
+  }
+  runner.computeVertexNormals()
+  add(g, runner, crochet(), [-.02, 0, 0])
+  block(g, [0, top + .02, -.08], [.11, .028, .07], black, .01)
+  for (const [x, y, z] of [[-.27, .73, -.14], [.2, .79, -.06]] as const) {
+    rod(g, [x * .1, top + .03, -.08], [x, y, z], .0035, steel, 6)
+    add(g, new T.SphereGeometry(.007, 8, 6), steel, [x, y, z])
+  }
+  tube(g, [[-.12, .1, -.2], [-.2, .03, -.24], [-.27, -.12, -.225], [-.25, -.55, -.235], [-.34, -.745, -.22], [-.52, -.745, -.12]], .006, black)
+  return g
+}
+
+export const drawnProps: Record<string, () => T.Object3D> = { familytv, canesettee: settee, sidetable, packtable, buncrates, floursacks }
