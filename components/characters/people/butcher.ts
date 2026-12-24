@@ -111,8 +111,9 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
         r.y += .012 * Math.abs(Math.sin(held * 7)) * work
       }
       if (now.beat === 'sweep' && held > 0) {
-        push = ease((held - .2) / 1.4)
-        r.lerp(palm.set(.02 + .26 * push, .76, -.33), work)
+        // The blade goes down behind the pieces and pushes them off the block into the tray.
+        push = ease((held - .25) / 1.3)
+        r.lerp(palm.set(end + .01 + (.27 - end) * push, .69 + .05 * ease((push - .85) / .15), -.36), work)
       }
       if (now.beat === 'wipe' && held > 0) {
         wiping = work
@@ -140,7 +141,7 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
     // The blade points ahead over the block, hangs while they stand, and lies across to be wiped.
     way.set(.05, -.55, -.83)
     if (chopHere) way.lerp(v(-.1 + .1 * lift, -.12 + 1.15 * lift, -1 + .45 * lift), chopHere)
-    if (beat === 'sweep') way.lerp(v(-.5, -.45, -.75), ease(t / .8))
+    if (beat === 'sweep') way.lerp(v(0, -.05, -1), ease(t / .8))
     if (wiping) way.lerp(v(-.85, .1, -.5), wiping)
     way.normalize()
     model.updateMatrixWorld(true)
@@ -161,10 +162,13 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
       if (now.beat.startsWith('chop')) piece.position.y += .014 * stroke * (i % 3)
       piece.rotation.y = .5 * Math.sin(i * 5)
       if (early && cleared) {
-        const gone = beat === 'sweep' ? ease(push * 1.6 - (i % 5) * .12) : 1
         const home = v(.36 + .07 * Math.cos(i * 2.4) * Math.sqrt(i / 7), .577 + .012 * (i % 4), -.4 + .07 * Math.sin(i * 2.4) * Math.sqrt(i / 7))
-        piece.position.lerp(home, gone)
-        piece.position.y += .09 * Math.sin(Math.PI * gone)
+        // Each rides in front of the blade to the edge of the block, then drops into the tray.
+        const ahead = Math.max(lie.x, end + .03 + (.27 - end) * push + (i % 3) * .018)
+        const off = beat === 'sweep' ? ease((ahead - .17) / .13) : 1
+        if (beat === 'sweep') piece.position.x = ahead
+        piece.position.lerp(home, off)
+        piece.position.y += .03 * Math.sin(Math.PI * off)
       }
     })
     rag.visible = beat === 'wipe' && wiping > .3
