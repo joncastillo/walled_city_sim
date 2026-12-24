@@ -1,0 +1,189 @@
+import * as T from 'three'
+import { sceneImage } from './scene-image'
+
+// Downloads a surface's picture only when the player gets to see it.
+//
+// Each picture starts as a tiny copy, 4 by 4 pixels, that comes with the page (tools-project/texture_previews.py).
+// Three.js tells a texture when it is first sent to the graphics card, and that happens the first time something
+// wearing it is drawn. Things behind walls are not drawn, so that is the sign that the player can see it, and the
+// real picture is fetched then. Pictures close to the player are fetched a little earlier, so turning round does
+// not show the tiny copies. Pictures far away and out of view for a minute go back to the tiny copy.
+//
+// Nothing changes until a game calls 'fetchPicturesInView' before it builds its scene. Code that reads the pixels
+// of a picture must load it directly instead.
+declare const __TEXTURE_PREVIEWS__: Record<string, string> | undefined
+
+type Picture = {
+  file: string, state: 'tiny' | 'asked' | 'full'
+  tiny: T.Source, wearers: Set<T.Texture>
+  // When something wearing it was last near or in view. 0 while no pass has found it on an object.
+  last: number
+}
+const pictures = new WeakMap<T.Texture, Picture>(), all = new Set<Picture>()
+const asked: Picture[] = [], arrived: { picture: Picture, image: HTMLImageElement | HTMLCanvasElement }[] = []
+let on = false, largest = Infinity, fetching = 0, quiet = false
+const glimpsed = new Set<T.Texture>()
+// Downloads at the same time, and pixels handed to the graphics card in one frame.
+const together = 6, pixelsAFrame = 1.5e6
+
+export const picturesInView = () => on
+// 'limit' caps the longest side of a picture, as fitTextures does for those there from the start.
+export function fetchPicturesInView(limit = Infinity) { on = true; largest = limit }
+
+export const pictureInfo = () => {
+  const count = { tiny: 0, asked: 0, full: 0 }
+  for (const picture of all) count[picture.state]++
+  return count
+}
+export const isTiny = (map: T.Texture) => { const picture = pictures.get(map); return !!picture && picture.state !== 'full' }
+
+function tinyCopy(key: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 4
+  const pixels = new ImageData(4, 4), known = typeof __TEXTURE_PREVIEWS__ === 'undefined' ? undefined : __TEXTURE_PREVIEWS__[key]
+  const flat = /normal|nor_gl/i.test(key) ? [128, 128, 255] : [128, 128, 128]
+  const bytes = known ? atob(known) : ''
+  for (let i = 0; i < 16; i++) {
+    for (let c = 0; c < 3; c++) pixels.data[i * 4 + c] = known ? bytes.charCodeAt(i * 3 + c) : flat[c]
+    pixels.data[i * 4 + 3] = 255
+  }
+  canvas.getContext('2d')!.putImageData(pixels, 0, 0)
+  return canvas
+}
+
+// 'key' names the picture in the list of tiny copies and 'file' is its address. The caller sets wrapping and
+// colour space on the texture as usual.
+export function pictureInView(key: string, file: string) {
+  const map = new T.Texture(tinyCopy(key))
+  const picture: Picture = { file, state: 'tiny', tiny: map.source, wearers: new Set(), last: 0 }
+  all.add(picture)
+  wear(map, picture)
+  map.needsUpdate = true
+  return map
+}
+
+// A copy of the texture shares its picture, so it must also ask for it and get it.
+function wear(map: T.Texture, picture: Picture) {
+  picture.wearers.add(map)
+  pictures.set(map, picture)
+  map.clone = function (this: T.Texture) {
+    const copy = T.Texture.prototype.clone.call(this) as T.Texture
+    wear(copy, picture)
+    return copy
+  }
+  if (picture.state !== 'full') map.onUpdate = seen
+}
+
+function seen(map: T.Texture) {
+  if (quiet) { glimpsed.add(map); return }
+  const picture = pictures.get(map)
+  if (picture) ask(picture)
+}
+
+function ask(picture: Picture) {
+  picture.last = performance.now()
+  if (picture.state !== 'tiny') return
+  picture.state = 'asked'
+  asked.push(picture)
+  fetchNext()
+}
+
+function fetchNext() {
+  while (fetching < together && asked.length) {
+    const picture = asked.shift()!
+    fetching++
+    fetchOne(picture).catch(() => {
+      // Keep the tiny copy, and ask again when it is next near.
+      setTimeout(() => { picture.state = 'tiny' }, 10000)
+    }).finally(() => { fetching--; fetchNext() })
+  }
+}
+
+async function fetchOne(picture: Picture) {
+  const image = await sceneImage(picture.file)
+  // Unpack it away from the page's own thread, so that sending it to the card does not hold up a frame.
+  await image.decode?.().catch(() => {})
+  const scale = largest / Math.max(image.width, image.height)
+  if (scale >= 1) { arrived.push({ picture, image }); return }
+  const small = document.createElement('canvas')
+  small.width = Math.max(1, Math.round(image.width * scale))
+  small.height = Math.max(1, Math.round(image.height * scale))
+  small.getContext('2d')!.drawImage(image, 0, 0, small.width, small.height)
+  arrived.push({ picture, image: small })
+}
+
+// A picture of another size needs a new place on the card, so give each wearer a new source and let the old one go.
+function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full') {
+  picture.state = state
+  for (const map of picture.wearers) {
+    map.dispose()
+    map.source = source
+    map.onUpdate = state === 'full' ? null : seen
+    map.needsUpdate = true
+  }
+}
+
+function show(pixels: number) {
+  while (arrived.length && pixels > 0) {
+    const { picture, image } = arrived.shift()!
+    pixels -= image.width * image.height
+    dress(picture, new T.Source(image), 'full')
+  }
+}
+
+// While shaders are tried out ahead of play, things are drawn that the player cannot see. Run that inside this.
+export function withoutFetching(work: () => void) {
+  quiet = true
+  try { work() } finally {
+    quiet = false
+    for (const map of glimpsed) if (isTiny(map)) map.needsUpdate = true
+    glimpsed.clear()
+  }
+}
+
+// Call once a frame. Walks the scene a little at a time, half a millisecond a frame.
+export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far = 45, keepMs = 60000) {
+  const waiting: T.Object3D[] = [], eye = new T.Vector3(), sphere = new T.Sphere(), view = new T.Frustum(), clip = new T.Matrix4()
+  let nextPass = 0
+  return (now: number) => {
+    show(pixelsAFrame)
+    if (!waiting.length) {
+      if (now < nextPass) return
+      waiting.push(scene)
+      eye.setFromMatrixPosition(camera.matrixWorld)
+      view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    }
+    const until = performance.now() + .5
+    do {
+      const object = waiting.pop()!
+      if (!object.visible) continue
+      for (const child of object.children) waiting.push(child)
+      const mesh = object as T.Mesh
+      if (!mesh.material || !mesh.geometry || !mesh.layers.mask) continue
+      let away = -1
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) for (const name of slots) {
+        const map = (material as unknown as Record<string, T.Texture | null | undefined>)[name], picture = map && pictures.get(map)
+        if (!picture) continue
+        if (away < 0) {
+          if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
+          sphere.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)
+          away = Math.max(0, sphere.distanceToPoint(eye))
+        }
+        if (away < near) ask(picture)
+        else if (away < far || view.intersectsSphere(sphere)) picture.last = performance.now()
+      }
+    } while (waiting.length && performance.now() < until)
+    if (waiting.length) return
+    nextPass = now + 250
+    for (const picture of all)
+      if (picture.state === 'full' && picture.last && performance.now() - picture.last > keepMs) dress(picture, picture.tiny, 'tiny')
+  }
+}
+const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap']
+
+// Behind the loading screen: wait for what the first view asked for, but not longer than 'forMs'.
+export async function picturesArrived(forMs: number) {
+  const until = performance.now() + forMs
+  while ((fetching || asked.length) && performance.now() < until) await new Promise(resolve => setTimeout(resolve, 30))
+  show(Infinity)
+}

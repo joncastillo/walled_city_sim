@@ -1,4 +1,5 @@
 import type { Texture } from 'three'
+import { isTiny } from '../engine/view-pictures'
 
 declare const __SURFACE_HASHES__: Record<string, string>
 
@@ -16,6 +17,8 @@ export function watchScans(textures: Map<string, Texture>) {
       for (const [path, map] of textures) {
         const hash = latest[path]
         if (current[path] === hash || !/^[0-9a-f]{16}$/.test(hash)) continue
+        // Not fetched yet. A later check updates it.
+        if (isTiny(map)) continue
         const image = new Image()
         image.src = path + '?v=' + hash
         await image.decode()

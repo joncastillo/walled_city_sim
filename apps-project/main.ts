@@ -8,6 +8,9 @@ import { releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
+import { firstDraws } from '../engine/first-draws'
+import { restScene } from '../engine/still-scene'
+import { fetchPicturesInView, pictureInfo, picturesArrived, picturesAround, picturesInView, withoutFetching } from '../engine/view-pictures'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
@@ -154,6 +157,9 @@ export async function start() {
   // ?paint=later is the old way.
   const paintFirst = tier === 'high' && !mobile && loadMode === 'full' && query.get('paint') !== 'later'
   if (!mode && !query.has('studyCapture') && !paintFirst) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
+  // Surface pictures are downloaded as the player gets to see them. ?pictures=first fetches all of them on the
+  // loading screen, to compare.
+  if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first') fetchPicturesInView(tier === 'high' ? Infinity : tier === 'mid' ? 1024 : 512)
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
   const cinematic = (!mode || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
@@ -194,6 +200,8 @@ export async function start() {
   mark('scene')
   const relight = mobile || !mode || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
+  const pictures = picturesInView() ? picturesAround(scene, camera) : null
+  let untried: ReturnType<typeof firstDraws> | null = null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
@@ -207,6 +215,8 @@ export async function start() {
     // Capture scripts may hold the camera for a study view. Dev server only.
     if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
     stream()
+    pictures?.(ms)
+    untried?.whenStill(ms, withoutFetching)
     draw(scene)
     streaming?.drawn()
     cleanTextures?.(ms)
@@ -252,8 +262,15 @@ export async function start() {
   if (sendFirst) {
     progress(97, 'Sending the street to the graphics card...')
     await new Promise(resolve => setTimeout(resolve, 16))
-    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, draw)
+    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, world => withoutFetching(() => draw(world)))
     if (query.has('stats')) Object.assign(window, { kowloonSent: sent })
+  }
+  // On Mid the shaders alone are tried out, nearest first. The rest follow while the player stands still.
+  if (!cinematic && tier === 'mid' && !safe && !mobile && !mode && !query.has('studyCapture') && query.get('card') !== 'later') {
+    untried = firstDraws(renderer, scene, camera)
+    const of = untried.left
+    await untried.some(10000, withoutFetching, left => progress(97, 'Trying out shaders: ' + (of - left) + ' of ' + of + '...'))
+    if (query.has('stats')) Object.assign(window, { kowloonUntried: untried })
   }
   if (safe && !mode && !query.has('studyCapture')) {
     await prepareView(renderer, scene, camera, progress, fallback ? 48 : 72,
@@ -269,6 +286,15 @@ export async function start() {
       await warmShaders(renderer, scene, alley)
     }
   }
+  if (pictures) {
+    // Draw the first view behind the loading screen, so that it asks for its pictures, and wait for them.
+    progress(98, 'Loading the pictures in view...')
+    if (!safe) draw(scene)
+    await picturesArrived(8000)
+    if (query.has('stats')) Object.assign(window, { kowloonPictures: pictureInfo })
+  }
+  // What does not move is not worked out again each frame. ?rest=off works everything out, to compare.
+  if (!mode && !query.has('studyCapture') && query.get('rest') !== 'off') restScene(scene)
   progress(99, 'Drawing the street...')
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.

@@ -1,5 +1,6 @@
 import { sceneImage } from '../engine/scene-image'
 import * as T from 'three'
+import { pictureInView, picturesInView } from '../engine/view-pictures'
 import { fallbackMap } from '../engine/phone-textures'
 import { grime } from '../engine/objects'
 
@@ -21,6 +22,16 @@ function picture(file: string) {
   return pictures.get(path)!
 }
 
+// A surface that is only worn, never drawn from, waits until the player sees it.
+function worn(file: string, color: boolean) {
+  if (!picturesInView()) return ready(new T.Texture(), file, color)
+  const name = 'painted-' + file + '.webp', map = pictureInView(name, textureURL(name, files['./painted/' + name]))
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.anisotropy = 4
+  if (color) map.colorSpace = T.SRGBColorSpace
+  return map
+}
+
 function ready(map: T.Texture, file: string, color: boolean) {
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 4
@@ -35,7 +46,7 @@ function ready(map: T.Texture, file: string, color: boolean) {
 export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal' | 'rough') {
   if (lightGraphics && kind !== 'color') return fallbackMap(kind)
   const file = name + '-' + kind
-  if (!maps.has(file)) maps.set(file, ready(new T.Texture(), file, kind === 'color'))
+  if (!maps.has(file)) maps.set(file, worn(file, kind === 'color'))
   return maps.get(file)!
 }
 
@@ -43,7 +54,7 @@ export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal' | '
 export function mirroredMap(name: string) {
   const file = name + '-color'
   if (!maps.has('mirrored ' + file)) {
-    const map = ready(new T.Texture(), file, true)
+    const map = worn(file, true)
     map.wrapS = map.wrapT = T.MirroredRepeatWrapping
     maps.set('mirrored ' + file, map)
   }
@@ -52,7 +63,7 @@ export function mirroredMap(name: string) {
 
 // A colour picture laid over an existing finish by materials/art-wash.ts.
 export function artMap(name: string) {
-  if (!maps.has(name)) maps.set(name, ready(new T.Texture(), name + '-color', true))
+  if (!maps.has(name)) maps.set(name, worn(name + '-color', true))
   return maps.get(name)!
 }
 

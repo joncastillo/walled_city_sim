@@ -13,7 +13,7 @@ import * as T from 'three'
 
 // What decides an object's shader besides its material: its class (plain, skinned, drawn in many copies),
 // the lists of numbers its geometry carries and whether it takes shadows.
-function drawnLike(object: T.Mesh) {
+export function drawnLike(object: T.Mesh) {
   const { attributes, morphAttributes } = object.geometry
   const lists = Object.keys(attributes).sort().map(name => name + attributes[name].itemSize)
   const shapes = Object.entries(morphAttributes).map(([name, list]) => name + (list?.length ?? 0)).sort()
