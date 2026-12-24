@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { reflectThrough } from '../../../../../../../engine/batch-visibility'
-import { storeLikeScreen } from '../../../../../../../engine/reflection-format'
 import { tier, lightGraphics } from '../../../../../../../engine/quality'
 
 export function reflectBathroom(g: T.Group, pane: T.Mesh, stains: T.Texture) {
@@ -29,7 +28,6 @@ export function reflectBathroom(g: T.Group, pane: T.Mesh, stains: T.Texture) {
       vec3 silver = base.rgb * vec3(.78, .83, .79) + .18 * film;
       gl_FragColor = vec4(mix(silver, film, loss), 1.0);
     `)
-  storeLikeScreen(glass)
   const reflect = glass.onBeforeRender.bind(glass)
   const eye = new T.Vector3()
   const target = glass.getRenderTarget()

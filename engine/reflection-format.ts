@@ -19,11 +19,12 @@ vec4 mirrored(sampler2D picture, vec2 at) { return sRGBTransferEOTF(max(texture2
 vec4 mirroredProj(sampler2D picture, vec4 at) { return sRGBTransferEOTF(max(texture2DProj(picture, at), 0.)); }
 `
 
-// Call once the mirror's shader has its final text.
+// Call once the mirror's shader has its final text. A second call does nothing.
 export function storeLikeScreen(mirror: Reflector) {
   if (!direct) return
   const target = mirror.getRenderTarget(), material = mirror.material as T.ShaderMaterial
   // Three.js picks the shader by this mark: a target with it is treated as a screen in its own colour space.
+  if ('isXRRenderTarget' in target) return
   Object.assign(target, { isXRRenderTarget: true })
   target.texture.colorSpace = T.SRGBColorSpace
   material.fragmentShader = read + material.fragmentShader

@@ -4,6 +4,8 @@ import { bareUpstairs } from '../../../engine/quality'
 import { building, eighthFittings, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-building'
 import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
 import { loadStep } from '../../../engine/debug-trail'
+import { storeLikeScreen } from '../../../engine/reflection-format'
+import { Reflector } from 'three/addons/objects/Reflector.js'
 import { stepNow } from '../../../engine/loading-steps'
 import { kwongWing } from '../buildings/kwong-wing'
 import { bays, floorY, openFlat, top } from '../buildings/kwong-wing/site'
@@ -148,7 +150,11 @@ export function mountSites(shell: T.Group, scene: T.Scene, low: boolean) {
       if (site.phase !== phase) continue
       if (roots.has(site.id)) throw Error('Already mounted ' + site.id)
       const root = await site.build(shell, scene, low)
-      if (bareUpstairs && site.id === 'kwong-wing') emptyClosedFlats(root)
+      if (site.id === 'kwong-wing') {
+        if (bareUpstairs) emptyClosedFlats(root)
+        // Its own files are not to change, so its mirrors are matched to the screen from here.
+        root.traverse(object => { if (object instanceof Reflector) storeLikeScreen(object) })
+      }
       root.userData.building = site.id
       root.userData.lot = site.lotId
       roots.set(site.id, root)
