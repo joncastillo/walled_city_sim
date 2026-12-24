@@ -40,6 +40,7 @@ import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairRail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
+import { stairBills } from './stair-bills'
 import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
@@ -595,6 +596,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   if (fitted.rooms) lightMeiFloors(g)
   // Pasted on after the light, which was baked on the walls under them.
   if (fitted.rooms) clinicBills(g)
+  if (fitted.rooms) stairBills(g)
   if (fitted.rooms) {
     const rooms = floorPlan(6)
     upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
