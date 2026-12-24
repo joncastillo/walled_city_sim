@@ -1,4 +1,5 @@
 import { toiletExtras } from './toilet-extras'
+import { slidingSash } from '../../../../components/architecture/sliding-sash'
 import { upperFittings } from './upper-fittings'
 import { washDress } from './washroom-dress'
 import { opening as link } from '../../../../components/architecture/workshop-link'
@@ -127,7 +128,21 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
           rod(g, [x, floor + sill, z], [x, floor + head, z], .011, iron, 6)
         } })
       if (floor === floorY(7)) about(g, 'home-window-flat', () => ironwork(side, floor, holes[side]))
+      // The dumpling works' rooms have sliding sashes; its stair window and washroom vents do not.
+      if (floor === floorY(6)) about(g, 'home-window-flat', () => sashes(side, floor, windowsOn(side, rooms)))
       if (floor === floorY(8) && side === 'north') about(g, 'home-window-flat', () => swept(floor))
+    }
+  }
+
+  function sashes(side: 'north' | 'south' | 'east', floor: number, holes: Hole[]) {
+    for (const { from, to, sill, head } of holes) {
+      const window = new T.Group(), mid = (from + to) / 2
+      slidingSash(window, { width: to - from, height: head - sill, seed: Math.round(mid * 10) })
+      if (side === 'east') window.position.set(inner.east + .035, floor + sill, mid)
+      else window.position.set(mid, floor + sill, side === 'north' ? inner.north - .035 : inner.south + .035)
+      window.rotation.y = side === 'east' ? -Math.PI / 2 : side === 'north' ? 0 : Math.PI
+      window.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(window)
     }
   }
 
