@@ -40,6 +40,9 @@ export function projecting(board:Board, wall:number) {
       const chars=Array.from(lines[0])
       const step=H*.94/chars.length
       chars.forEach((ch,i)=>draw(ch,Math.min(.85*W,step*.91),H*.03+(i+.5)*step))
+    }else if(board.tapered&&lines.length===2){
+      // The practice goes small along the top and the dentist's name large beneath it.
+      draw(lines[0],H*.32,H*.23); draw(lines[1],H*.52,H*.67)
     }else lines.forEach((line,i)=>draw(line,H*.83/lines.length,H*(i+.5)/lines.length))
     if(board.tapered){
       // Two tubes behind the acrylic, and dirt that has settled along the lower edge.
@@ -91,7 +94,9 @@ export function projecting(board:Board, wall:number) {
   g.position.set(x,y,z)
   const metal=aged('#533e32')
   const face=new T.MeshBasicMaterial({map:texture,color:new T.Color('#ffe2c9').multiplyScalar(board.light??.84)})
-  box(g,[0,0,0],[.126,h+.046,w+.046],metal)
+  // The tapered dentist boards are cased in black paint, not bare rusting metal.
+  const black=aged('#1b1815')
+  box(g,[0,0,0],[.126,h+.046,w+.046],board.tapered?black:metal)
   for(const side of [-1,1]){
     const panel=new T.Mesh(new T.PlaneGeometry(w,h),face)
     panel.rotation.y=side*Math.PI/2
@@ -102,7 +107,7 @@ export function projecting(board:Board, wall:number) {
   const trim=aged('#3a2a20')
   for(const side of [-1,1]){
     if(board.tapered){
-      g.add(taperedFrame(w,h,side,metal))
+      g.add(taperedFrame(w,h,side,black))
       // Screws on the flat lip.
       for(const u of [-.44,0,.44])for(const f of [-1,1])
         rod(g,[side*.086,u*h,f*(w/2+.008)],[side*.094,u*h,f*(w/2+.008)],.006,trim,8)
