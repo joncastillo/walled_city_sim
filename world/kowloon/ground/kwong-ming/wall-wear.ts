@@ -54,8 +54,11 @@ export function standpipeWear(back: T.Mesh, sides: T.Mesh[]) {
   for (const [i, piece] of sides.entries()) {
     const inward = i ? '-x' : '+x', flip = i ? -1 : 1
     plinth(piece, inward, -.43, .43, -1.58, .32, 510 + i)
-    spall(piece, inward, { u: .03 * flip, v: -.86, w: .52, h: .46, seed: 512 + i }, .014)
-    spall(piece, inward, { u: -.08 * flip, v: .22 + i * .2, w: .36, h: .42, seed: 514 + i }, .012)
+    // The right-hand wall only chips and pits (study-14); its pits are painted with the render's grime.
+    if (i) {
+      spall(piece, inward, { u: .03 * flip, v: -.86, w: .52, h: .46, seed: 512 + i }, .014)
+      spall(piece, inward, { u: -.08 * flip, v: .22 + i * .2, w: .36, h: .42, seed: 514 + i }, .012)
+    }
     crack(piece, inward, [.2 * flip, 1.3], [-.02 * flip, .55], 516 + i, .007)
   }
 }
