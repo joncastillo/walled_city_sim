@@ -36,6 +36,8 @@ import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
 import { loadB1Parts, releaseB1Parts } from '../components/architecture/b1-parts'
 import { loadStep } from '../engine/debug-trail'
+import { dropLattices } from '../materials/lattice-noise'
+import { paintWallsAhead, wallsPainted } from '../world/kowloon/buildings/mei-building/wall-pictures'
 import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
 import { locationsCard } from './locations'
 import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
@@ -87,6 +89,7 @@ export async function explore(
   // An iPhone cannot hold the fitted rooms of Mei's building: with their part files they are about 580 MB of the
   // page while it loads. Until storeys are built on demand it gets the bare building: walls, floors and stairs.
   if (bareUpstairs) leaveBare()
+  if (roomsFitted()) paintWallsAhead()
   // The part files only dress the fitted rooms and the stairs. The bare building draws its plain stand-ins.
   await loadGroup('street parts', [loadCushions, ...(roomsFitted() ? [loadB1Parts] : []), loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
@@ -112,6 +115,8 @@ export async function explore(
   loadStep('South Street shops')
   const southShops = await laneRooms(scene, low)
   releaseB1Parts()
+  dropLattices()
+  await wallsPainted()
   loadStep('weather, people and the first view')
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
