@@ -164,11 +164,28 @@ function threshold(o: T.Group) {
 }
 
 function stairWindow(o: T.Group) {
-  plate(o, 1.14, 2.1, 0, 1.2, .004, (c, w, h, r) => {
+  plate(o, 1.14, 2.245, 0, 1.128, .004, (c, w, h, r) => {
     // Old limewash, near white, flecked with black mould and rubbed through in small chips.
     c.fillStyle = '#dbd9d0'; c.fillRect(0, 0, w, h)
     for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * h, R = 5 + r() * r() * 50, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(120,108,80,.14)' : 'rgba(255,255,250,.35)'); g.addColorStop(1, 'rgba(200,196,180,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     for (let i = 0; i < 2600; i++) { c.fillStyle = 'rgba(38,36,28,' + (.2 + r() * .6) + ')'; c.beginPath(); c.arc(r() * w, r() * h, r() * r() * r() * 4, 0, 7); c.fill() }
+    // Black water has run from the sill and the pipe clips, and green mould climbs out of the wet foot.
+    for (let i = 0; i < 90; i++) {
+      const x = w * (.12 + r() * .86), y = h * (i % 3 ? .71 : .08) + r() * 14, long = 18 + r() * r() * h * .2, f = c.createLinearGradient(0, y, 0, y + long)
+      f.addColorStop(0, 'rgba(46,42,30,' + (.14 + r() * .3) + ')'); f.addColorStop(1, 'rgba(70,64,44,0)')
+      c.fillStyle = f; c.fillRect(x, y, 1 + r() * r() * 6, long)
+    }
+    const damp = c.createLinearGradient(0, h * .74, 0, h)
+    damp.addColorStop(0, 'rgba(70,66,48,0)'); damp.addColorStop(1, 'rgba(48,46,30,.72)')
+    c.fillStyle = damp; c.fillRect(0, h * .74, w, h * .26)
+    for (let i = 0; i < 2400; i++) { const up = r() * r(); c.fillStyle = i % 3 ? 'rgba(52,62,32,.45)' : 'rgba(24,22,14,.55)'; c.beginPath(); c.arc(r() * w, h * (1 - up * .3), .5 + r() * r() * 3.4 * (1 - up), 0, 7); c.fill() }
+    // Hairline cracks run out from the corners of the opening.
+    c.strokeStyle = 'rgba(60,54,40,.65)'; c.lineWidth = 1.4
+    for (const [u, v, dx, dy] of [[.36, .17, -.012, -.014], [.93, .2, .006, -.016], [.38, .72, -.014, .016], [.9, .73, .008, .018]]) {
+      let x = u * w, y = v * h; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 9; k++) c.lineTo(x += (dx + (r() - .5) * .014) * w, y += (dy + (r() - .5) * .012) * h)
+      c.stroke()
+    }
   })
   // The studied window of P38, pressed close to the wall, its pipe running to the floor.
   const window = new T.Group()
@@ -180,7 +197,7 @@ function stairWindow(o: T.Group) {
     if (g?.parameters?.height === .235) part.userData.doc = 'lane-sign-no-littering'
   })
   // The wall turns a corner at the left, and the conduit rakes down to it from under the stair above.
-  plate(o, .17, 2.1, -.485, 1.2, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
+  plate(o, .17, 2.245, -.485, 1.128, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
   rod(o, [-.4, .15, .012], [-.4, 2.25, .012], .006, '#8d8a7c')
   rod(o, [-.43, 2.24, .07], [-.19, 1.99, .06], .019, '#c3c1b4')
   // Saddle clips pin the conduit, each with two screw heads.
