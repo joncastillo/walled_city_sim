@@ -62,6 +62,33 @@ function westWall(p: Parts) {
       drip(p, -.4, .4, -.47, -.004, 1.1, k)
     })
   }
+  weathering(p, -.0012, Math.PI / 2, G + 10 * S, 8)
+  weathering(p, W + .0012, -Math.PI / 2, G + 12 * S, 31)
   const pipe: V3[] = [[-.05, G + 10.3 * S, 5.2], [-.05, H + .9, 5.2]]
   p.rod(metal, pipe[0], pipe[1], .04, { tint: '#5a564e', sides: 8 })
+}
+
+// A party wall where it stands clear of the lower neighbour, from y0 up to the coping: never painted, so every
+// storey's pour shows as a line with its own tone, rain has run down from the coping and from each line, damp has
+// spread in blooms, and two patches of newer render stand a few millimetres proud. `side` is the wall's x and
+// `turn` faces the work outward (west wall: pi/2, east wall: -pi/2). Invented, as the wall itself is.
+function weathering(p: Parts, side: number, turn: number, y0: number, seed: number) {
+  // Stain kinds of soot, damp and moss only: a bare wall has no iron to rust.
+  const r = random(seed), wall = render(), kinds = [0, 2, 3, 4, 7], kind = (i: number) => kinds[i % kinds.length]
+  p.place([side, 0, 4], turn, () => {
+    // Soot and rain from the coping, in overlapping lengths, then weaker runs from each pour line.
+    for (let i = 0; i < 7; i++) drip(p, -4 + i * 1.15 - r() * .2, -4 + i * 1.15 + 1.2 + r() * .3, H - .02, -.004, 1.6 + r() * 2.4, kind(i + seed))
+    for (let y = y0 + S; y < H - .5; y += S) {
+      p.span(wall, [-3.99, y - .02, -.0045], [3.99, y + .012, 0], { tint: dim(BASE, .62 + r() * .1) })
+      for (let i = 0; i < 5; i++) drip(p, -4 + i * 1.6 + r() * .3, -4 + i * 1.6 + 1.1 + r() * .6, y - .02, -.0045 - i * .0002, .5 + r() * 1.2, kind(i * 3 + seed), '#d8d4c8')
+    }
+    // Each pour took a slightly different mix.
+    for (let y = y0, k = 0; y < H - .1; y += S, k++) p.span(wall, [-3.995, y, -.002], [3.995, Math.min(H - .05, y + S - .02), 0], { tint: mix(dim(BASE, .84), ['#a8a89a', '#b4ac98', '#9ea49a'][k % 3], .25 + r() * .3) })
+    // Patches where the render was hacked off and made good, and the damp below them.
+    for (let i = 0; i < 2; i++) {
+      const x = -2.8 + i * 3.4 + r(), y = y0 + .6 + r() * (H - y0 - 2.4), w = .7 + r() * .9, h = .5 + r() * .7
+      p.span(wall, [x, y, -.0038], [x + w, y + h, 0], { tint: mix(BASE, '#d0ccc0', .5) })
+      drip(p, x - .05, x + w + .05, y + .01, -.0052, .9 + r(), kind(1 + i + seed))
+    }
+  })
 }

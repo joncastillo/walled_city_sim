@@ -4,6 +4,7 @@ import { batch } from '../../../../../engine/objects'
 import { lightGraphics } from '../../../../../engine/quality'
 import { releaseBatches } from '../../../../../engine/release-geometry'
 import { street } from './plan'
+import { glowInColour } from '../../../../../materials/glow-in-colour'
 import { studyBays } from './study-bays'
 
 // The studies use different origins. Fit the masonry to each opening, keeping
@@ -124,6 +125,8 @@ async function fitted(some: Spot[], low: boolean) {
     m.emissive = m.color.clone()
     m.emissiveMap = m.map
     m.emissiveIntensity = low ? .3 : .08
+    // Heaps coloured piece by piece glow in their own colours, not white.
+    if (m.vertexColors || (o as T.InstancedMesh).instanceColor) glowInColour(m)
   })
   const out = new T.Group()
   for (const lamp of lamps) out.add(lamp)

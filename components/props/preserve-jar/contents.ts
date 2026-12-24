@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 
-// What fills Wah Sing's three jars: salted plums, dried tangerine peel and haw flakes, heaped so each piece rests
+// What fills a shop's preserve jars: salted plums, dried tangerine peel and haw flakes, heaped so each piece rests
 // on the ones below. Units are metres; the heap stands on y = 0 about the jar's axis.
 export type Preserve = 'plum' | 'peel' | 'hawthorn'
 

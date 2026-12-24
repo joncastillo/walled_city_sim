@@ -10,7 +10,7 @@ import { box, rod } from '../../../../engine/objects'
 import { stool } from '../../../../components/props/stool'
 import { enamel } from '../../../../components/signs/enamel'
 import { aged } from '../../../../materials/oxidation'
-import { good } from '../../../../components/retail/goods'
+import { cashBox, looseChange } from '../../../../components/props/cash-box'
 import { glossy } from '../../../../materials/shop-reflection'
 import { reclaimed } from '../../../../materials/reclaimed'
 
@@ -38,7 +38,13 @@ export function keeperCounter(g:T.Group,wood:T.Material) {
   seat.position.set(3.26,0,2.05)
   g.add(seat)
   said('shop-keeper-stool')
-  good(g,'cashbox',[3.58,.888,1.47],-.06,{Print:glossy({color:'#495347',shininess:18,specular:'#2c2e28'},.03)},[1.12,1,1.12])
+  const takings=cashBox()
+  takings.position.set(3.46,.888,1.445)
+  takings.rotation.y=-.06
+  g.add(takings)
+  const change=looseChange(3)
+  change.position.set(3.245,.888,1.51)
+  g.add(change)
   said('shop-cashbox')
   for(let i=0;i<4;i++)
     box(g,[3.0,.895+i*.013,1.51],[.255,.012,.183],i===3?'#dccda9':'#967a51').rotation.y=.05*i

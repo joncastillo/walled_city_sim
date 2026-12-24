@@ -4,11 +4,12 @@ import { gate } from '../tung-tau-tsuen/approach/plan'
 import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
 import { estateSlabs, lionRidge, redCapTowers, whiteTowers } from './distant-view'
 import { airliner } from './airliner'
+import { rooftopSign } from '../../../../components/signs/rooftop-sign'
 import { aerialMasts } from './aerial-stand'
 import { roofHut } from './roof-hut'
 import { pergola } from './pergola'
 import { parasol } from './parasol'
-import { streetLamp } from './roof-studies'
+import { swanNeckLamp } from '../../../../components/street/swan-neck-lamp'
 import { washingLine } from './washing-line'
 
 type Put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void
@@ -50,11 +51,14 @@ export function roofScenery(put: Put) {
   on(sized(aerialMasts(49), .8), 2, 1.3)
   on(sized(aerialMasts(53), .7), 7, 1.1, .7)
   on(washingLine(), 9, 3.3)
+  // P60: a dentist's name on the front edge of a tall roof, read from across the road. Which roof it stood on is
+  // not known; the photograph is of another side of the City.
+  on(rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false }), 3, .34, Math.PI)
   on(sized(roofHut(), .55), 8, 2.6, Math.PI)
   on(sized(pergola(70), .48), 4, 2.95)
   on(parasol({ deck: false }), 1, 1.6)
   // Swan neck lamps at the two ends of the road, past where anyone walks, reaching out over it.
-  for (const x of [road.west - 1, road.east + 1]) put(streetLamp(8), 'road-lamp-post', gate.x + x, 0, gate.z + road.farCurb - .4, Math.PI / 2)
+  for (const x of [road.west - 1, road.east + 1]) put(swanNeckLamp(8), 'road-lamp-post', gate.x + x, 0, gate.z + road.farCurb - .4, Math.PI / 2)
   // The view north over the estate, shrunk and brought near so that it falls inside the camera's reach.
   if (tier === 'low') return
   // Far blocks butt into one another. Each box is nudged by a few centimetres of its own, so that no two
@@ -74,7 +78,8 @@ export function roofScenery(put: Put) {
   const view = (piece: T.Object3D, scale: number, x: number, y: number, z: number) =>
     put(sized(apart(piece), scale), 'road-estate', gate.x + x, y, gate.z + z)
   view(redCapTowers({ hill: false }), .3, -26, 6, -44)
-  view(estateSlabs(), .36, 24, 4, -42)
+  // Stands high enough that its roofs and lift rooms show over Mei Tung House from the City's roofs.
+  view(estateSlabs(), .36, 24, 12, -42)
   view(whiteTowers({ hill: false }), .34, -1, 5, -50)
   // Tall enough that the white towers stand under it.
   view(lionRidge(), .22, 0, 10, -55)

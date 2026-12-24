@@ -55,7 +55,7 @@ export function provisionsKit(g: T.Group) {
   art.position.set(.155, .0106, .01)
   art.rotation.y = .25
   open.add(art)
-  open.position.set(4.14, .788, 1.64)
+  open.position.set(4.14, .768, 1.64)
   room.add(open)
   said('shop-biscuits')
   // A small one, to fit the strip between the account slips and the counter's edge.
