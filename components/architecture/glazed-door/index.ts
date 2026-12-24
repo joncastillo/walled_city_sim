@@ -36,10 +36,19 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
     c.save(); c.translate(130, 110); c.rotate(-.5); c.shadowColor = '#fff'; c.shadowBlur = 30; c.fillStyle = '#f6f6f6'; c.fillRect(-130, -16, 260, 32); c.restore()
   }), emissive: '#ffffff', emissiveIntensity: compact ? .025 : .12, roughness: .2, color: compact ? '#9aa096' : '#ffffff' }))
   if (!compact) box(o, [-.13, 2.1, -.082], [.44, .07, .006], new T.MeshBasicMaterial({ color: '#e8e8e8' })).rotation.z = .5
-  box(o, [-.13, .5, -.085], [.52, .94, .02], painted(256, 448, '#a2a2a2', c => {
-    c.strokeStyle = 'rgba(50,50,50,.55)'; c.lineWidth = 2
-    for (let x = 0; x <= 256; x += 21) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 448); c.stroke() }
-    for (let y = 0; y <= 448; y += 21) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke() }
+  box(o, [-.13, .5, -.085], [.52, .94, .02], painted(256, 448, '#8e8e86', c => {
+    // Small glazed tiles laid one by one: no two the same white, a few cracked, two gone to the bare bedding.
+    const step = 25.6
+    for (let j = 0; j < 18; j++) for (let i = 0; i < 10; i++) {
+      const x = i * step + 1.5, y = j * step + 1.5, side = step - 3, v = 168 + r() * 52 - j * 1.6
+      if ((i === 7 && j === 14) || (i === 1 && j === 9)) { c.fillStyle = '#55504a'; c.fillRect(x - 1, y - 1, side + 2, side + 2); continue }
+      c.fillStyle = `rgb(${v | 0},${v | 0},${v * .94 | 0})`; c.fillRect(x, y, side, side)
+      c.fillStyle = 'rgba(255,255,252,.45)'; c.fillRect(x, y, side, 2); c.fillRect(x, y, 2, side)
+      c.fillStyle = 'rgba(30,26,20,.4)'; c.fillRect(x, y + side - 2, side, 2); c.fillRect(x + side - 2, y, 2, side)
+      if (r() < .08) { c.strokeStyle = 'rgba(40,32,24,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + r() * side, y); c.lineTo(x + r() * side, y + side * .5); c.lineTo(x + r() * side, y + side); c.stroke() }
+    }
+    const foot = c.createLinearGradient(0, 250, 0, 448); foot.addColorStop(0, 'rgba(60,46,28,0)'); foot.addColorStop(1, 'rgba(52,38,22,.72)')
+    c.fillStyle = foot; c.fillRect(0, 250, 256, 198)
   }))
   for (const x of [-.41, .15]) box(o, [x, 1.17, -.07], [.055, 2.34, .05], frame)
   for (const y of [.02, .98, 2.32]) box(o, [-.13, y, -.07], [.56, .06, .05], frame)
@@ -52,6 +61,13 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
     box(o, [x - .008, top / 2, .083], [.004, top, .004], edge)
   }
   box(o, [.51, 1.2, .06], [.04, 2.42, .08], bar)
+  // Pivot links bunched between the bars, rusted where water lies on them.
+  const rusty = flat('#6a4028', .7, .4)
+  for (const y of [.22, .86, 1.52, 2.14]) for (let i = 0; i < 10; i++) {
+    const link = box(o, [.156 + i * .033, y + (i % 2 ? .014 : -.014), .0845], [.034, .012, .006], i % 3 ? bar : rusty)
+    link.rotation.z = i % 2 ? .9 : -.9
+    rod(o, [.14 + i * .033, y + (i % 2 ? .028 : -.028), .082], [.14 + i * .033, y + (i % 2 ? .028 : -.028), .092], .0065, i % 4 ? edge : rusty, 8)
+  }
   // Lintel, signboard and the old tube fitting over it.
   const wide = compact ? 1.02 : 1.34, mid = compact ? .02 : -.12, from = o.children.length
   box(o, [mid, 2.45, .06], [wide, .12, .24], lintel)
@@ -80,13 +96,44 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
   if (compact) {
     // The gate is bunched proud of the frame, its bar tops standing at odd heights; an old tube fitting caps the board.
     for (let i = 0; i < 11; i += 2) rod(o, [.14 + i * .033, .04, .125], [.14 + i * .033 + (r() - .5) * .012, 2.3 + r() * .14, .125], .007, i % 4 ? bar : edge, 6)
-    // Shelves, frames and a counter show dimly through the glass.
-    const inside = canvasMap(128, 320, c => {
-      c.fillStyle = 'rgba(20,20,20,.55)'
-      for (const y of [120, 172, 224]) { c.fillRect(6, y, 116, 5); for (let x = 10; x < 112; x += 9 + r() * 16) c.fillRect(x, y - 8 - r() * 26, 6 + r() * 12, 8 + r() * 24) }
-      c.fillRect(0, 262, 128, 58); c.fillStyle = 'rgba(230,230,225,.5)'; for (let i = 0; i < 9; i++) c.fillRect(14 + r() * 90, 130 + r() * 110, 6 + r() * 16, 3 + r() * 10)
+    // The studio behind the glass: a shelf of framed portraits, a lamp and the counter, warm and dim.
+    const inside = canvasMap(256, 640, c => {
+      const wall = c.createRadialGradient(176, 130, 10, 150, 220, 430)
+      wall.addColorStop(0, '#d9bd86'); wall.addColorStop(.35, '#8a7250'); wall.addColorStop(1, '#2a241c')
+      c.fillStyle = wall; c.fillRect(0, 0, 256, 640)
+      const portrait = (x: number, y: number, w: number, h: number) => {
+        c.fillStyle = ['#3a2416', '#8a6a30', '#1c1a18'][Math.floor(r() * 3)]; c.fillRect(x, y, w, h)
+        c.fillStyle = '#d6cfbc'; c.fillRect(x + 4, y + 4, w - 8, h - 8)
+        c.fillStyle = '#7d766a'; c.fillRect(x + 8, y + 8, w - 16, h - 16)
+        // One sitter, a couple or a family, at different heights, under different hair.
+        const sitters = w > 52 ? 3 : w > 46 ? 2 : 1
+        for (let k = 0; k < sitters; k++) {
+          const px = x + w * (k + 1) / (sitters + 1) + (r() - .5) * 5, py = y + h * (.36 + r() * .18), R = Math.min(w / (sitters * 3 + 2), h * .15)
+          c.fillStyle = ['#2c2620', '#4a3a30', '#1a1614', '#5c5248'][Math.floor(r() * 4)]
+          c.beginPath(); c.moveTo(px - R * 2, y + h - 8); c.quadraticCurveTo(px - R * 1.7, py + R, px, py + R * .8); c.quadraticCurveTo(px + R * 1.7, py + R, px + R * 2, y + h - 8); c.fill()
+          c.fillStyle = '#bca68c'; c.beginPath(); c.ellipse(px, py, R * .72, R * .9, (r() - .5) * .3, 0, 7); c.fill()
+          c.fillStyle = '#1c1612'; c.beginPath(); c.ellipse(px, py - R * .45, R * (.8 + r() * .3), R * (.55 + r() * .35), (r() - .5) * .4, Math.PI * .92, Math.PI * 2.08); c.fill()
+          c.fillRect(px - R * .4, py - R * .1, 2, 2); c.fillRect(px + R * .25, py - R * .1, 2, 2)
+        }
+      }
+      // Two rows of sample portraits, the upper ones hung, the lower ones stood on a shelf.
+      for (const [y, tall] of [[88, 74], [196, 62]]) for (let x = 14; x < 224;) { const wide = 40 + r() * 20; portrait(x, y + (y < 100 ? r() * 14 : 0), Math.min(wide, 240 - x), tall); x += wide + 9 + r() * 8 }
+      c.fillStyle = '#3c2a18'; c.fillRect(0, 258, 256, 9); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, 267, 256, 12)
+      // The counter with its glass top, and boxes of film on it.
+      c.fillStyle = '#4a3420'; c.fillRect(0, 470, 256, 170); c.fillStyle = '#b8a47c'; c.fillRect(0, 466, 256, 6)
+      for (let x = 20; x < 240; x += 58) { c.strokeStyle = 'rgba(16,10,4,.7)'; c.lineWidth = 4; c.strokeRect(x, 492, 46, 120) }
+      for (const [x, w, h, tone] of [[30, 34, 22, '#b8942c'], [64, 30, 32, '#8c3426'], [170, 46, 18, '#3c5a4a']] as const) { c.fillStyle = tone; c.fillRect(x, 466 - h, w, h) }
     })
-    box(o, [-.13, 1.64, -.083], [.52, 1.32, .001], new T.MeshStandardMaterial({ map: inside, transparent: true, depthWrite: false, roughness: .3 }))
+    box(o, [-.13, 1.64, -.0835], [.52, 1.32, .001], new T.MeshStandardMaterial({ map: inside, emissive: '#ffffff', emissiveMap: inside, emissiveIntensity: .2, roughness: .25 }))
+    // Glare, wiped arcs and finger grease lie on the glass itself.
+    const pane = canvasMap(256, 640, c => {
+      for (const [x, wide, a] of [[20, 46, .16], [96, 16, .1], [190, 70, .07]]) { c.fillStyle = `rgba(214,224,230,${a})`; c.beginPath(); c.moveTo(x + 90, 0); c.lineTo(x + 90 + wide, 0); c.lineTo(x + wide - 60, 640); c.lineTo(x - 60, 640); c.fill() }
+      for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(190,180,156,${r() * .3})`; c.beginPath(); c.arc(r() * 256, 640 - r() * r() * 640, r() * r() * 3, 0, 7); c.fill() }
+      for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(200,190,170,.07)'; c.beginPath(); c.ellipse(40 + r() * 60, 420 + r() * 90, 5 + r() * 9, 7 + r() * 12, r(), 0, 7); c.fill() }
+      // A card in the window: open for business.
+      c.fillStyle = '#d8ceb0'; c.fillRect(150, 300, 74, 96); c.fillStyle = '#9a2418'; c.font = 'bold 34px "KaiTi", "DFKai-SB", serif'; c.textAlign = 'center'; c.fillText('\u71df\u696d', 187, 342); c.fillText('\u4e2d', 187, 382)
+    })
+    box(o, [-.13, 1.64, -.062], [.52, 1.32, .0004], new T.MeshStandardMaterial({ map: pane, transparent: true, depthWrite: false, roughness: .12 }))
     joinery(o)
     box(o, [-.5, 1.12, .05], [.06, .22, .05], flat('#bdbdbd', .35, .7))
     for (const y of [1.2, 1.04]) rod(o, [-.5, y, .08], [-.5, y - .09, .11], .008, flat('#202020'), 6)
@@ -123,17 +170,27 @@ function joinery(o: T.Object3D) {
   rod(o, [-.34, .9, -.05], [-.34, .9, .006], .012, brass, 10)
   box(o, [-.13, .16, -.056], [.48, .2, .012], brass)
   for (const x of [-.34, .08]) for (const y of [.09, .23]) rod(o, [x, y, -.052], [x, y, -.042], .008, brass, 8)
-  rod(o, [-.32, 2.0, -.06], [.06, 2.2, -.06], .016, glass, 12)
-  for (const [x, y] of [[-.34, 1.99], [.08, 2.21]]) rod(o, [x, y - .011, -.06], [x + .03, y + .005, -.06], .024, timber, 10)
-  // Cloth on a hanger rail behind the glass: the shop takes pictures of garments.
-  const hems = ['#54413c', '#3f4a52', '#6a6250', '#4a3f4c', '#5a5a56']
+  rod(o, [-.32, 2.225, -.06], [.06, 2.245, -.06], .016, glass, 12)
+  for (const [x, y] of [[-.34, 2.224], [.05, 2.245]]) rod(o, [x, y, -.06], [x + .03, y + .0016, -.06], .022, timber, 10)
+  // Cloth on a hanger rail behind the glass: the studio lends garments to be photographed in.
+  const hems = ['#6a2c26', '#3f4a5a', '#8a7a58', '#46384a', '#5a5a52']
   rod(o, [-.36, 1.55, -.073], [.1, 1.55, -.073], .006, brass, 6)
   hems.forEach((tone, i) => {
-    const x = -.31 + i * .09, drop = .34 + r() * .14
-    const shape = new T.Shape([[-.012, 0], [.012, 0], [.042, -.05], [.033, -drop], [-.033, -drop], [-.042, -.05]].map(([a, b]) => new T.Vector2(a, b)))
-    const coat = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .006, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 2 }),
-      new T.MeshStandardMaterial({ color: tone, roughness: .95 }))
-    coat.position.set(x, 1.52, -.078)
+    const x = -.31 + i * .09, drop = .34 + r() * .14, wide = .045
+    const shape = new T.Shape([[-.009, -.012], [.009, -.012], [wide, -.045], [wide + .016, -drop * .62], [wide - .001, -drop * .64], [.033, -.11], [.039, -drop], [.012, -drop - .012], [-.015, -drop + .004], [-.039, -drop], [-.033, -.11], [-wide + .001, -drop * .64], [-wide - .016, -drop * .62], [-wide, -.045]].map(([a, b]) => new T.Vector2(a, b)))
+    // Folds fall from the shoulders; the collar and the front opening are darker.
+    const map = canvasMap(128, 128, c => {
+      c.fillStyle = tone; c.fillRect(0, 0, 128, 128)
+      for (let k = 0; k < 14; k++) { const at = r() * 128; c.fillStyle = k % 2 ? 'rgba(0,0,0,.3)' : 'rgba(255,240,215,.16)'; c.fillRect(at, 20 + r() * 40, 3 + r() * 9, 128) }
+      for (let k = 0; k < 700; k++) { c.fillStyle = `rgba(0,0,0,${r() * .25})`; c.fillRect(r() * 128, r() * 128, 1.5, 1.5) }
+    })
+    // Extruded uv is in metres: one picture spans the coat.
+    map.repeat.set(7, 2.2); map.offset.set(.5, 1)
+    const coat = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .004, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 2 }),
+      new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .95, emissive: tone, emissiveIntensity: .06 }))
+    coat.position.set(x, 1.535, -.0745)
     o.add(coat)
+    for (const [a, b] of [[[0, .016], [0, -.012]], [[0, -.012], [-.028, -.034]], [[0, -.012], [.028, -.034]], [[0, -.04], [0, -drop + .02]]] as const)
+      rod(o, [x + a[0], 1.535 + a[1], -.0665], [x + b[0], 1.535 + b[1], -.0665], .0018, brass, 5)
   })
 }
