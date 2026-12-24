@@ -179,15 +179,6 @@ export function dressRoomPiece(piece: T.Object3D, kind: string) {
     bundle.position.set(max.x - .05, max.y - .42, max.z - .05); piece.add(bundle)
     rod(piece, [max.x - .05, max.y - .41, max.z - .05], [max.x - .05, max.y - .385, max.z - .05], .036, paint('#8c2a1c'), 10)
   }
-  if (kind === 'tubelight') {
-    // End caps, two hanging chains and a pull cord with its bead.
-    for (const x of [min.x + .02, max.x - .02]) {
-      box(piece, [x, (min.y + max.y) / 2, cz], [.04, max.y - min.y + .014, d + .014], iron())
-      for (let k = 0; k < 6; k++) { const link = new T.Mesh(new T.TorusGeometry(.011, .0028, 4, 8).scale(1, 1.5, 1), iron()); link.position.set(x, max.y + .016 + k * .027, cz); link.rotation.y = k % 2 ? Math.PI / 2 : 0; piece.add(link) }
-    }
-    rod(piece, [max.x - .07, min.y, cz], [max.x - .07, min.y - .42, cz], .0022, cloth(), 4)
-    rod(piece, [max.x - .07, min.y - .44, cz], [max.x - .07, min.y - .42, cz], .009, paint('#a32a20'), 8)
-  }
   if (kind === 'tvcabinet' || kind === 'tvchest') {
     // A crocheted runner hanging over the front edge below the set, and brass drop pulls.
     const top = kind === 'tvchest' ? max.y * .62 : max.y * .5

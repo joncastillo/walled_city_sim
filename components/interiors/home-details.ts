@@ -197,12 +197,6 @@ const byKind: Record<string, Dress> = {
     bar(g, [x - .13, 0, z + .05], [x - .13, .1, z + .05], .03, '#8a6a34')
     slippers(g, b.min.x - .06, b.max.z - .05, -.5, '#54643c')
   },
-  tubelight: (g, b) => {
-    const x = Math.min(Math.abs(b.min.x), b.max.x) * .7, y = b.max.y
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) ring(g, [s * x, y + i * .026, 0], .012, .0028, iron, false).rotation.y = i % 2 * Math.PI / 2
-    run(g, [[x, y, 0], [x + .07, y + .09, -.02], [x + .1, y + .16, b.min.z - .1]], .006, rubber)
-    bar(g, [b.min.x + .05, y, .0], [b.min.x + .05, y + .04, 0], .017, enamel)
-  },
   roller: (g, b, top) => {
     // The rolled sheet of dough leaving the rollers, a flour box, and the motor's lead.
     const y = top(0, b.max.z - .3)
