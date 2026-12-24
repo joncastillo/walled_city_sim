@@ -29,19 +29,40 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     return part
   }
   const steel = paint(seed, '#7c848c'), dark = new T.MeshStandardMaterial({ color: '#15131c', roughness: .7 }), bright = new T.MeshStandardMaterial({ color: '#c2c4d0', roughness: .35, metalness: .6, emissive: '#c2c4d0', emissiveIntensity: lift * .5 })
+  // The hoods take the weather: grey dust and grit on top, rust breaking out along the folds, rain tracks.
+  // Their folded geometry is mapped in metres, so the sheet repeats every quarter metre or so.
+  const sheet = paint(seed + 3, '#646a6c', c => {
+    const q = random(seed + 13)
+    for (let i = 0; i < 46; i++) {
+      const x = q() * 256, y = q() * 384, R = 3 + q() * q() * 26
+      for (const [fill, k] of [['rgba(128,84,46,.55)', 1.5], [i % 3 ? '#4a2a18' : '#76441f', .8]] as const) {
+        c.fillStyle = fill; c.beginPath()
+        for (let a = 0; a < 9; a++) { const d = R * k * (.5 + q() * .8); c.lineTo(x + Math.cos(a * .7) * d, y + Math.sin(a * .7) * d) }
+        c.fill()
+      }
+      c.fillStyle = 'rgba(112,60,26,.35)'; c.fillRect(x, y, 2 + q() * 4, R * 4)
+    }
+    for (let i = 0; i < 1800; i++) { c.fillStyle = i % 3 ? 'rgba(58,48,34,.6)' : 'rgba(186,174,146,.45)'; c.fillRect(q() * 256, q() * 384, 1 + q() * 3, 1 + q() * 3) }
+  })
+  sheet.map!.wrapS = sheet.map!.wrapT = T.RepeatWrapping
+  sheet.map!.repeat.set(4, 4)
+  sheet.side = T.DoubleSide
+  const rusted = new T.MeshStandardMaterial({ color: '#63351c', roughness: .8, metalness: .3, emissive: '#63351c', emissiveIntensity: lift })
   const box = (y: number, h: number, face: T.Material) => {
     slab(0, y, .045, .166, h, .09, steel)
     slab(0, y, .092, .161, h - .008, .004, face)
     // A hood folded from one sheet: pitched top, a turned-down lip and two closing cheeks.
     const profile = new T.Shape([[0, .052], [.15, .012], [.15, -.014], [.142, -.014], [.142, .004], [0, .04]].map(([d, up]) => new T.Vector2(d, up)))
     const hood = new T.Group(); hood.position.set(-.004, y + h / 2 - .004, .004); hood.rotation.z = -.13; o.add(hood)
-    const fold = new T.Mesh(new T.ExtrudeGeometry(profile, { depth: .24, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2 }), steel)
+    const fold = new T.Mesh(new T.ExtrudeGeometry(profile, { depth: .24, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2 }), sheet)
     fold.rotation.y = -Math.PI / 2; fold.position.x = .12; hood.add(fold)
     for (const x of [-.12, .12]) {
-      const cheek = new T.Mesh(new T.ShapeGeometry(new T.Shape([[0, .046], [.15, .006], [.15, -.012], [0, -.02]].map(([d, up]) => new T.Vector2(d, up)))), steel)
-      cheek.rotation.y = -Math.PI / 2; cheek.position.x = x; steel.side = T.DoubleSide; hood.add(cheek)
+      const cheek = new T.Mesh(new T.ShapeGeometry(new T.Shape([[0, .046], [.15, .006], [.15, -.012], [0, -.02]].map(([d, up]) => new T.Vector2(d, up)))), sheet)
+      cheek.rotation.y = -Math.PI / 2; cheek.position.x = x; hood.add(cheek)
     }
     slab(-.004, y + h / 2 - .014, .158, .246, .007, .007, bright).rotation.z = -.13
+    // The lip is rubbed bright only in places; rust holds along the rest of it.
+    for (let x = -.105; x < .09; x += .055 + r() * .08) slab(x, y + h / 2 - .014 - x * .13, .1622, .006 + r() * r() * .04, .0075, .0012, rusted).rotation.z = -.13
     // Rubbed pale edges round the face, and four screws.
     for (const x of [-.081, .081]) slab(x, y, .095, .006, h, .004, bright)
     slab(0, y - h / 2 + .003, .095, .166, .006, .004, bright)

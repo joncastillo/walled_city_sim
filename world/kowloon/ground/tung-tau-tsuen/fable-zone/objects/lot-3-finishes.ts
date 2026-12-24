@@ -167,14 +167,24 @@ export const brass = () => once('brass', () => {
   return { material: standard(map, { roughness: .32, metalness: .85 }), tile: [.4, .4] }
 })
 
-// Woven cotton, seen from both sides.
+// Woven cotton, seen from both sides. One tile is a quarter metre of fine plain weave: threads a millimetre apart,
+// no two alike, with slubs and a few pulled threads. A garment lays its own UVs over this (see garment in
+// lot-3-fittings.ts): a shirt at true size, a towel much enlarged so the same threads read as terry loops, denim
+// turned on the bias so they read as twill.
 export const cloth = () => once('cloth', () => {
-  const S = 128
+  const S = 256
   const map = canvasMap(S, S, c => {
     c.fillStyle = '#e9e6e0'; c.fillRect(0, 0, S, S)
-    for (let i = 0; i < S; i += 2) { c.fillStyle = 'rgba(80,76,70,.12)'; c.fillRect(i, 0, 1, S); c.fillRect(0, i, S, 1) }
-    blotches(c, S, S, 8, 40, ['#70685814', '#ffffff14'], 61)
-    grain(c, S, S, 12, 62)
+    const r = random(60)
+    for (let i = 0; i < S; i++) {
+      c.fillStyle = 'rgba(70,64,56,' + (.02 + r() * r() * .16) + ')'; c.fillRect(i, 0, 1, S)
+      c.fillStyle = 'rgba(70,64,56,' + (.02 + r() * r() * .13) + ')'; c.fillRect(0, i, S, 1)
+      if (r() < .12) { c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(i, 0, 1, S) }
+    }
+    // Slubs: short thick places in a thread, across and down.
+    for (let i = 0; i < 160; i++) { c.fillStyle = i % 3 ? 'rgba(255,252,244,.22)' : 'rgba(60,54,46,.14)'; i % 2 ? c.fillRect(r() * S, r() * S, 4 + r() * 12, 1) : c.fillRect(r() * S, r() * S, 1, 4 + r() * 12) }
+    blotches(c, S, S, 8, 80, ['#70685814', '#ffffff14'], 61)
+    grain(c, S, S, 10, 62)
   })
   return { material: standard(map, { roughness: 1, side: T.DoubleSide }), tile: [.25, .25] }
 })

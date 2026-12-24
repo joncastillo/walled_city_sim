@@ -8,8 +8,9 @@ import { rooftopSign } from '../../../../components/signs/rooftop-sign'
 import { aerialMasts } from './aerial-stand'
 import { roofHut } from './roof-hut'
 import { pergola } from './pergola'
-import { parasol, washingLine } from './roof-studies'
+import { parasol } from './parasol'
 import { swanNeckLamp } from '../../../../components/street/swan-neck-lamp'
+import { washingLine } from './washing-line'
 
 type Put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void
 
@@ -49,7 +50,7 @@ export function roofScenery(put: Put) {
   }
   on(sized(aerialMasts(49), .8), 2, 1.3)
   on(sized(aerialMasts(53), .7), 7, 1.1, .7)
-  on(washingLine(), 5, 1.4)
+  on(washingLine(), 9, 3.3)
   // P60: a dentist's name on the front edge of a tall roof, read from across the road. Which roof it stood on is
   // not known; the photograph is of another side of the City.
   on(rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false }), 3, .34, Math.PI)

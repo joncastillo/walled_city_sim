@@ -4,9 +4,11 @@ import { Bag, inRect, random, type XYZ } from './lot-9-kit'
 import { AXLES, FLOOR, GUTTER, HW, endPoint, soft } from './minibus-kit'
 import { SIZE, part, type BusPaints } from './minibus-paint'
 import { DOOR } from './minibus-body'
+import { FIGURES, riders, type Rider } from './double-decker-bus-riders'
 
 // What shows through the glass of the minibus: the floor and the step well, the cab, fourteen vinyl seats, the
-// passengers and the driver. The saloon gets no daylight of its own in the game, so its colours are mixed darker
+// passengers and the driver. The passengers are the seated figures baked for the double-decker bus
+// (double-decker-bus-riders.ts): the game's own people with their own faces, thinned to about 650 triangles each. The saloon gets no daylight of its own in the game, so its colours are mixed darker
 // than they would be outside. Who rides is not recorded: all the people are invented.
 const BLACK = '#1b1b1c', LINO = '#4f4a40', VINYL = '#5d3324', VINYL_WORN = '#6c4130', TUBE = '#a9aba6', DASH = '#28272a'
 export const SEAT = FLOOR + .42
@@ -26,58 +28,6 @@ function seat(b: Bag, p: BusPaints, x: number, z: number, wide: number, gangway:
   b.box(p.trim, x + .02, y - .12, z, .36, .025, wide - .1, '#55564f')
   const zc = z + gangway * (wide / 2 - .02)
   b.rod(p.bright, [x + .25, y + .4, zc], [x + .28, y + .52, zc], .011, TUBE, 5); b.rod(p.bright, [x + .28, y + .52, zc], [x + .28, y + .52, zc - gangway * .2], .011, TUBE, 5); b.rod(p.bright, [x + .28, y + .52, zc - gangway * .2], [x + .26, y + .43, zc - gangway * .2], .011, TUBE, 5)
-}
-
-// A passenger seen through the glass, seated facing -x with the seat's cushion top at the frame's origin. Built
-// light (about 700 triangles): the driver is the full figure, these are behind dusty glass.
-type Rider = { shirt: string, legs: string, skin: string, hair: string, bob?: boolean, look?: number, nod?: number, size?: number }
-function rider(b: Bag, p: BusPaints, at: XYZ, who: Rider) {
-  const m = p.trim, k = who.size ?? 1, look = who.look ?? 0, nod = who.nod ?? 0
-  b.within(at, 0, () => {
-    const put = (geo: T.BufferGeometry, pos: XYZ, tint: string, turn: XYZ = [0, 0, 0], size: XYZ = [1, 1, 1]) => b.put(m, geo, { at: [pos[0] * k, pos[1] * k, pos[2] * k], turn, size: [size[0] * k, size[1] * k, size[2] * k], tint })
-    // Lap and legs.
-    for (const s of [-1, 1]) {
-      put(new T.CapsuleGeometry(.07, .34, 2, 6).rotateZ(Math.PI / 2), [-.1, .075, s * .09], who.legs)
-      put(new T.CapsuleGeometry(.055, .36, 1, 5), [-.3, -.17, s * .09], who.legs, [0, 0, -.1])
-    }
-    // Trunk, leaning a little into the seat back, with the shoulders' slope.
-    put(new T.CapsuleGeometry(.125, .25, 3, 9), [.1, .3, 0], who.shirt, [0, 0, -.1], [.9, 1, 1.42])
-    put(new T.CapsuleGeometry(.07, .26, 2, 6).rotateX(Math.PI / 2), [.1, .49, 0], who.shirt)
-    put(new T.CylinderGeometry(.058, .072, .035, 8, 1, true), [.09, .56, 0], who.shirt, [0, 0, -.1], [1, 1, 1])
-    for (const s of [-1, 1]) {
-      // Short sleeves: the upper arm in the shirt, the forearm bare, hands in the lap.
-      put(new T.CapsuleGeometry(.05, .2, 2, 5), [.09, .36, s * .21], who.shirt, [s * .12, 0, .12])
-      put(new T.CapsuleGeometry(.038, .2, 1, 5), [-.02, .19, s * .17], who.skin, [s * -.5, 0, 1.0])
-      put(new T.SphereGeometry(.042, 6, 5), [-.13, .14, s * .1], who.skin, [0, 0, 0], [1.2, .7, 1])
-    }
-    // The head: a skull taller than wide, narrowing to the jaw, with brow, nose, mouth and ears; hair as a cap.
-    const skull = new T.SphereGeometry(.098, 12, 10), sp = skull.attributes.position
-    for (let i = 0; i < sp.count; i++) {
-      const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), ny = y / .098, fore = Math.max(0, -x / .098) ** 2, jaw = ny < 0 ? 1 + ny * .32 : 1
-      const face = ny > .45 ? .006 * (ny - .45) : ny > .1 ? -.004 : ny > -.05 ? .007 : ny > -.45 ? -.003 : ny > -.8 ? -.011 : -.004
-      sp.setXYZ(i, (x > 0 ? x * 1.06 : x * .96) + face * fore * (ny < -.3 ? 1.6 : 1), y * 1.2, z * .84 * jaw)
-    }
-    skull.computeVertexNormals()
-    b.within([.07 * k, .56 * k, 0], look, () => {
-      const head = (geo: T.BufferGeometry, pos: XYZ, tint: string, turn: XYZ = [0, 0, 0], size: XYZ = [1, 1, 1]) => {
-        const lean = new T.Matrix4().makeRotationZ(nod), q = new T.Vector3(...pos).applyMatrix4(lean)
-        b.put(m, geo.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...turn)).scale(new T.Vector3(...size))).applyMatrix4(lean), { at: [q.x * k, q.y * k, q.z * k], size: [k, k, k], tint })
-      }
-      head(new T.CylinderGeometry(.045, .052, .1, 6, 1, true), [.0, .0, 0], who.skin)
-      head(skull, [-.01, .125, 0], who.skin)
-      head(new T.ConeGeometry(.016, .05, 4), [-.108, .12, 0], who.skin, [0, 0, .42])
-      head(new T.BoxGeometry(.012, .009, .034), [-.099, .072, 0], '#6e3a30')
-      for (const s of [-1, 1]) {
-        head(new T.BoxGeometry(.008, .006, .013), [-.094, .141, s * .034], '#2a1d16', [0, s * .5, 0])
-        head(new T.BoxGeometry(.01, .004, .026), [-.096, .1565, s * .036], '#3a2a20', [0, s * .5, s * .12])
-        head(new T.SphereGeometry(.02, 4, 3), [.004, .128, s * .081], who.skin, [0, 0, 0], [.7, 1.3, .45])
-      }
-      if (who.bob) {
-        head(new T.SphereGeometry(.1, 10, 6), [.024, .15, 0], who.hair, [0, 0, 0], [1.06, 1.2, .98])
-        head(new T.CylinderGeometry(.1, .092, .1, 10, 1, true, -.2, Math.PI + .4), [.026, .075, 0], who.hair, [0, 0, 0], [1.02, 1, .96])
-      } else head(new T.SphereGeometry(.1, 10, 6), [.02, .164, 0], who.hair, [0, 0, 0], [1.02, 1.1, .93])
-    })
-  })
 }
 
 // The floor in three pieces round the step well, the step, and the boxes over the wheels.
@@ -124,26 +74,41 @@ function cab(b: Bag, p: BusPaints) {
 }
 
 const cloth = ['#aaa69a', '#989da3', '#5c7086', '#733028', '#96896a', '#415843', '#86757b', '#b0ac9f', '#2a4258']
+// Where a passenger may sit: the middle of each place on plan, and how much its cushion is raised.
+const PLACES: [x: number, z: number, lift: number][] = [
+  ...[-.75, 0, .75].flatMap(x => [[x, -.73, x > .5 ? .06 : 0], [x, -.3, x > .5 ? .06 : 0]] as [number, number, number][]),
+  ...[-.3, .45, 1.2].map(x => [x, .66, x > .8 ? .06 : 0] as [number, number, number]),
+  ...[-.69, -.23, .23, .69].map(z => [2.42, z, .06] as [number, number, number]),
+]
 export function saloon(b: Bag, p: BusPaints) {
   floor(b, p); cab(b, p)
   // Fourteen seats: the driver's, one beside him, three doubles on the off side, three singles on the kerb side
   // behind the door, and a bench for four across the back.
   seat(b, p, -1.95, -.52, .5, 1); seat(b, p, -1.95, .58, .5, -1)
-  // The seat beside the driver is left empty: it is the one place a passenger would be seen through clear glass.
-  const seats: [number, number][] = []
-  for (const x of [-.75, 0, .75]) { seat(b, p, x, -.52, .86, 1, x > .5 ? .06 : 0); seats.push([x, -.73], [x, -.3]) }
-  for (const x of [-.3, .45, 1.2]) { seat(b, p, x, .66, .5, -1, x > .8 ? .06 : 0); seats.push([x, .66]) }
+  for (const x of [-.75, 0, .75]) seat(b, p, x, -.52, .86, 1, x > .5 ? .06 : 0)
+  for (const x of [-.3, .45, 1.2]) seat(b, p, x, .66, .5, -1, x > .8 ? .06 : 0)
   seat(b, p, 2.42, 0, 1.86, 0, .06)
-  for (const z of [-.69, -.23, .23, .69]) seats.push([2.42, z])
-  // Who is aboard, drawn from a fixed seed: a little over half the seats, the window seats first.
-  const r = random(1989), skins = ['#86654e', '#8f6e56', '#7a5c48', '#96765c'], hairs = ['#14110f', '#1c1815', '#14110f', '#8a8880']
-  for (const [x, z] of seats) {
+}
+
+// Who is aboard, drawn from a fixed seed: a little over half the seats, the window seats first. The seat beside
+// the driver is left empty: it is the one place a passenger would be seen through clear glass.
+export function passengers(): T.Object3D {
+  const r = random(1989), turnTo = new T.Object3D(), seated: Rider[] = []
+  // No two neighbours are the same figure.
+  let figure = 0
+  for (const [x, z, lift] of PLACES) {
     const window = Math.abs(z) > .6
     if (r() > (window ? .72 : .4)) continue
-    const lift = x > .5 ? .06 : 0, bob = r() < .4
-    rider(b, p, [x - .04, SEAT + lift, z], { shirt: cloth[Math.floor(r() * cloth.length)], legs: ['#33363c', '#4a4338', '#2c3642', '#55534e'][Math.floor(r() * 4)], skin: skins[Math.floor(r() * 4)], hair: hairs[Math.floor(r() * 4)], bob,
-      look: (r() - .5) * .5 + (window && r() < .5 ? -Math.sign(z) * .7 : 0), nod: r() < .3 ? .25 : (r() - .5) * .1, size: .94 + r() * .1 })
+    turnTo.position.set(x - .01 + (r() - .5) * .03, SEAT + lift, z)
+    // The figures already look ahead, aside or down; each is turned a little more, and some lean to the window.
+    turnTo.rotation.set((r() - .5) * .08, (r() - .5) * .4 + (window && r() < .4 ? -Math.sign(z) * .45 : 0), (r() - .5) * .08)
+    turnTo.scale.setScalar(.94 + r() * .1)
+    turnTo.updateMatrix()
+    figure = (figure + 1 + Math.floor(r() * (FIGURES.length - 1))) % FIGURES.length
+    // Shirts and faces are mixed darker than outdoors, as the rest of the saloon is.
+    seated.push({ figure, place: turnTo.matrix.clone(), shirt: new T.Color(cloth[Math.floor(r() * cloth.length)]), shade: .66 + r() * .2 })
   }
+  return riders(seated)
 }
 
 // The driver: a full figure in a white shirt with the sleeves rolled, both hands on the wheel. He is posed once
