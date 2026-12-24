@@ -163,7 +163,7 @@ export function shopMaps() { return made ??= make() }
 export const guides: Record<string, [number, number, Draw]> = { board: [1024, 180, board], prices: [600, 360, prices] }
 
 // A cell of the sheet that shows a picture file once it has come, and the drawing in code until then.
-function pictured(url: string, drawn: Draw, arrived: () => void): Draw {
+export function pictured(url: string, drawn: Draw, arrived: () => void): Draw {
   const picture = new Image()
   let ready = false
   picture.onload = () => { ready = true; arrived() }
