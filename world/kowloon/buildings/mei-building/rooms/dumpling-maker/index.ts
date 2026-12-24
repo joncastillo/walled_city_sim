@@ -21,7 +21,7 @@ export const dumplingMaker: Fitting = {
     ['tubshelf', 6.75, 3.55, 'e', 0, 0],
     ['tools', 0, 1.95, 'w', 0, 0],
     // Against the west wall, clear of the door to the corner room behind the stair.
-    ['tubstack', 0.28, 1.08, 'w', 0.5, 0.95],
+    ['tubstack', 0.28, 1.08, 'w', 0.5, 0.95, 0, 'basinstack'],
     ['bags', 2.2, 0, 'n', 0, 0],
     ['gasbottle', 5.15, 0.3, 'n', 0, 0],
     ['counter', 2.16, 0.28, 'n', 0.76, 0.56],
@@ -31,7 +31,7 @@ export const dumplingMaker: Fitting = {
     ['dumplingtable', 5.35, 3.15, 'n', 0.95, 0.6],
     ['stool', 5.05, 2.65, 'n', 0.3, 0.3],
     ['stool', 5.65, 3.65, 'n', 0.3, 0.3],
-    ['tubstack', 5.4, 4.8, 's', 0.95, 0.5],
+    ['tubstack', 5.4, 4.8, 's', 0.95, 0.5, 0, 'basinstack'],
     ['sacks', 1.4, 4.75, 's', 0.75, 0.45],
     // Back against the east wall, its tap under the sill.
     ['sink', 6.45, 3.2, 'e', 0.46, 0.7, 0, 'washsink'],

@@ -85,6 +85,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 
 | To do this | Use |
 | --- | --- |
+| Nested enamel basins of folded dumplings under gauze; `dumplingShape` | [basin-stack](../components/props/basin-stack/index.ts) |
 | A used carton, taped or open | [carton](../components/props/carton/README.md) |
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
