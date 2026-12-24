@@ -6,7 +6,7 @@ import { archLip, chrome, clearGlass, drips, finish, lamp, lettering, mirror, pa
 // a lit destination box over the screen. Route boards are invented.
 export function minibus(green = false, number = 'CF 8261') {
   const v = vehicle(), cream = paint('#d8d0ae'), band = paint(green ? '#2d6247' : '#a62a1c'), half = 1.02, axles = [-1.75, 2.05]
-  const taper: Taper = { from: 1.35, to: 2.6, factor: .91 }
+  const taper: Taper = { from: 1.55, to: 2.6, factor: .92 }
   // The body is a tub up to the sills and a roof above the window heads, joined by pillars, so the saloon is hollow.
   shell(v, cream, [[-3.02, .5], [3.0, .5], [3.1, .68], [3.1, 1.32], [2.97, 1.54], [-3.08, 1.54], [-3.1, .7]],
     2.04, { floor: .5, arches: axles, radius: .46, wheel: .37, taper, bevel: .08 })

@@ -3,12 +3,13 @@ import { lightGraphics } from '../../../../../engine/quality'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { produceTray } from '../../../../../components/street/market-stall/wares'
 import { motorbike } from '../../../../../components/vehicles/motorbike'
+import { boxLorry as sharedBoxLorry } from '../../../../../components/vehicles/box-lorry'
 import { minibus } from '../../../../../components/vehicles/minibus'
 import { estateMarket } from '../../../north-block/estate-market'
 import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-block/road-junction-fittings'
 import { hydrant, kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
 import { nameStack, photoPerson, washing } from '../../../north-block/road-photo-fittings'
-import { boxLorry, busStop, car, handcart, redLorry, stakeLorry } from '../../../north-block/road-vehicles'
+import { busStop, car, handcart, redLorry, stakeLorry } from '../../../north-block/road-vehicles'
 import { kerbParked, road, sharedShift, standing } from './plan'
 
 // The objects copied from the 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06, and the photo
@@ -30,9 +31,9 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   }
   // Vehicles in the kerb lanes. The shared models of components/vehicles are centred with the nose toward +x; the
   // older ones of the traced block have the rear at the origin and the nose toward -x.
-  const shared: Record<string, () => T.Object3D> = { minibus: () => minibus() }
+  const shared: Record<string, () => T.Object3D> = { 'box-lorry': () => sharedBoxLorry(), minibus: () => minibus() }
   const makers: Record<string, () => T.Object3D> = {
-    'box-lorry': () => boxLorry(), 'stake-lorry': () => stakeLorry(), 'saloon-silver': () => car('#7d8791'), 'hatchback-blue': () => car('#2f3f58', true),
+    'stake-lorry': () => stakeLorry(), 'saloon-silver': () => car('#7d8791'), 'hatchback-blue': () => car('#2f3f58', true),
     'red-lorry': () => redLorry(), 'saloon-beige': () => car('#b9b29c'), 'hatchback-red': () => car('#7a2a22', true),
   }
   for (const v of kerbParked) {
