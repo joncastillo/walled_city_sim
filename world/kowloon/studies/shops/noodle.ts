@@ -18,6 +18,8 @@ import { doughTrough } from '../../../../components/props/dough-trough'
 import { gather, heap, nest } from './noodle-parts/strands'
 import { trayRack } from './noodle-parts/trays'
 import { parcel } from './noodle-parts/parcel'
+import { twineBall } from './noodle-parts/twine-ball'
+import { greenBag, yellowBag } from './noodle-parts/carriers'
 import { storeTin } from './noodle-parts/tin'
 import { benchFrame } from './noodle-parts/bench'
 import { benchKit } from './noodle-parts/bench-kit'
@@ -57,6 +59,21 @@ let dusted: T.MeshStandardMaterial | undefined
 const flour = () => dusted ??= floured(71)
 const tins = new Map<string, T.Material>()
 const tin = (color: string) => tins.get(color) ?? tins.set(color, glossy({ color }, .2)).get(color)!
+
+// Broken ends of noodle and pinches of flour left on a working top.
+function crumbs(g: T.Object3D, count: number, r: () => number, at: () => [number, number, number]) {
+  for (let i = 0; i < count; i++) {
+    const [x, y, z] = at()
+    if (i % 3 === 0) {
+      const a = r() * Math.PI * 2, long = .006 + r() * .016
+      rod(g, [x, y + .0012, z], [x + Math.cos(a) * long, y + .0012, z + Math.sin(a) * long], .0013, '#c9a355', 4)
+    } else {
+      const pinch = place(g, new T.Mesh(pinchShape, pinchFlour), x, y, z, r() * 6)
+      pinch.scale.set(.002 + r() * r() * .006, .0012 + r() * .0012, .002 + r() * r() * .005)
+    }
+  }
+}
+const pinchShape = new T.IcosahedronGeometry(1, 1), pinchFlour = new T.MeshStandardMaterial({ color: '#cfc6ab', roughness: 1 })
 
 // White cloth sacks lying flat on one another, sagging and dusty; the photograph shows no print on them.
 function sackStack(levels: number, seed: number, w: number, d: number) {
@@ -149,7 +166,7 @@ function fold(g: T.Object3D, x: number, y: number, z: number, w: number, h: numb
 
 // The sheeting roller: two cast side frames, steel rolls and guide bars, a gear train and a floured feed board.
 function roller(g: T.Object3D) {
-  const cast = grimy('#4e4738', 72, { flour: .45, dirt: 1.6, rust: true }), bolt = new T.MeshStandardMaterial({ color: '#6a6252', metalness: .7, roughness: .4 }), steel = new T.MeshStandardMaterial({ map: (plaster('#a29d8c', 86, 2.4)).map, metalness: .45, roughness: .55 })
+  const cast = grimy('#2f2b24', 72, { flour: .4, dirt: 1.6, rust: true }), bolt = new T.MeshStandardMaterial({ color: '#6a6252', metalness: .7, roughness: .4 }), steel = new T.MeshStandardMaterial({ map: (plaster('#77736a', 86, 2.4)).map, metalness: .6, roughness: .55 })
   const dark = new T.MeshStandardMaterial({ color: '#2a2a28', metalness: .6, roughness: .5 })
   // Local +X runs along the rolls towards the open floor, +Z towards the viewer.
   for (const x of [-.52, .52]) {
@@ -197,11 +214,11 @@ function roller(g: T.Object3D) {
   for (const [y, z] of [[.95, .28], [.62, .36]]) rod(g, [-.58, y, z], [.66, y, z], .022, steel, 14)
   box(g, [0, .99, .17], [.92, .018, .1], caked)
   // The long guide pipes that stand out past the frame, their brackets, and the black grooved feed roll below.
-  const worn = new T.MeshStandardMaterial({ metalness: .3, roughness: .34, map: canvasMap(256, 512, c => {
+  const worn = new T.MeshStandardMaterial({ metalness: .65, roughness: .36, map: canvasMap(256, 512, c => {
     const s = random(95)
     // Round the rod: a long pale line where hands and dough have polished it, shade either side.
     const sheen = c.createLinearGradient(0, 0, 256, 0)
-    for (const [at, tone] of [[0, '#77715f'], [.18, '#a8a290'], [.3, '#fffcec'], [.42, '#a49e8c'], [.62, '#6e6856'], [.8, '#98927f'], [1, '#77715f']] as const) sheen.addColorStop(at, tone)
+    for (const [at, tone] of [[0, '#3c3a33'], [.18, '#67645a'], [.3, '#c4c0b2'], [.42, '#646157'], [.62, '#38362f'], [.8, '#57544b'], [1, '#3c3a33']] as const) sheen.addColorStop(at, tone)
     c.fillStyle = sheen
     c.fillRect(0, 0, 256, 512)
     // Grime in uneven soft patches, drawn out along the rod.
@@ -226,7 +243,7 @@ function roller(g: T.Object3D) {
   for (const x of [-.52, .52]) box(g, [x, 1.132, -.04], [.09, .008, .4], dusting)
   box(g, [.6, 1.014, .3], [.19, .008, .38], dusting)
   // The thick rounded housing at the right end that carries the rod ends.
-  const block = grimy('#595140', 101, { flour: .45, dirt: 1.6, rust: true })
+  const block = grimy('#38342b', 101, { flour: .45, dirt: 1.6, rust: true })
   place(g, new T.Mesh(new RoundedBoxGeometry(.2, .58, .4, 8, .09), block), .6, .72, .28)
   for (const y of [.52, .74, .93]) for (const z of [.14, .42]) rod(g, [.7, y, z], [.722, y, z], .016, bolt, 6)
   for (const y of [.66, .9]) rod(g, [.69, y, .42], [.72, y, .42], .035, bolt, 12)
@@ -331,6 +348,14 @@ function limb(points: T.Vector3[], radius: (t: number) => number, material: T.Ma
   return new T.Mesh(shape, material)
 }
 
+// One round fleck of grit or flour on a painted surface.
+function speck(c: CanvasRenderingContext2D, color: string, x: number, y: number, radius: number) {
+  c.fillStyle = color
+  c.beginPath()
+  c.arc(x, y, radius, 0, Math.PI * 2)
+  c.fill()
+}
+
 // Old limewashed plaster: mottled, flaking to a paler coat, soot coming down and damp and flour below.
 function limewash(seed: number, tone: string, dark: number) {
   return new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(1024, 512, c => {
@@ -355,10 +380,7 @@ function limewash(seed: number, tone: string, dark: number) {
       const x = r() * 1024, y = r() * 200, reach = 40 + r() * 90
       for (let k = 0; k < 5; k++) cloud('#0e0b0660', x + (r() - .5) * reach, y + k * reach * .4, reach * (1 - k * .12))
     }
-    for (let i = 0; i < 9000; i++) {
-      c.fillStyle = i % 2 ? '#e8e0c01c' : '#100c0628'
-      c.fillRect(r() * 1024, r() * 512, 1 + r() * 3, 1 + r() * 3)
-    }
+    for (let i = 0; i < 9000; i++) speck(c, i % 2 ? '#e8e0c01c' : '#100c0628', r() * 1024, r() * 512, .4 + r() * r() * 1.6)
     // Where the limewash has peeled away, a pale green white coat shows in large ragged patches.
     for (let i = 0; i < 16; i++) {
       const x = r() * 1024, y = 150 + r() * 280, reach = 18 + r() * 52
@@ -402,10 +424,7 @@ function concrete(seed: number, tone: string) {
       c.fillStyle = fill
       c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
     }
-    for (let i = 0; i < 14000; i++) {
-      c.fillStyle = i % 3 ? '#0c080440' : '#e0d8bc38'
-      c.fillRect(r() * 1024, r() * 1024, 1 + r() * 4, 1 + r() * 4)
-    }
+    for (let i = 0; i < 14000; i++) speck(c, i % 3 ? '#0c080438' : '#e0d8bc2c', r() * 1024, r() * 1024, .5 + r() * r() * 2)
   })
   return new T.MeshStandardMaterial({ map, roughness: .92 })
 }
@@ -451,7 +470,7 @@ export function noodleWorks(): Shop {
   const line = place(g, new T.Group(), -1.05, 0, -1.55, .06)
   line.scale.y = .9
   roller(line)
-  doughSheet(line, grimy('#4e4738', 72, { flour: .45, dirt: 1.6, rust: true }))
+  doughSheet(line, grimy('#2f2b24', 72, { flour: .45, dirt: 1.6, rust: true }))
   said('shop-noodle-roller')
 
   // The wrapping table: a steel rimmed top, deep in flour, on a heavy frame.
@@ -469,7 +488,7 @@ export function noodleWorks(): Shop {
   said('shop-noodle-bench')
   said('shop-noodle-heap')
   box(g, [tx - tw / 2 - .005, .79, tz], [.03, .11, td], iron)
-  for (let i = 0; i < 260; i++) box(g, [tx + (r() - .5) * (tw - .1), .879, tz + (r() - .5) * (td - .1)], [.004 + r() * .014, .002, .004 + r() * .012], i % 3 ? '#d5cdb4' : '#c89a44')
+  crumbs(g, 260, r, () => [tx + (r() - .5) * (tw - .1), .879, tz + (r() - .5) * (td - .1)])
   said('shop-noodle-bench')
   for (let i = 0; i < 9; i++) bag(g, (i % 2 ? 1 : -1) * (1.45 + r() * .2), 0, -.5 - r() * 2.6 - (i % 2 ? 1.2 : 0), .07 + r() * .06, .08 + r() * .14, ['#b9b4a6', '#54584a', '#8a7450'][i % 3], 200 + i)
   for (let i = 0; i < 5; i++) bag(g, .5 + r() * 1.1, .33, tz - .3 + r() * .6, .11 + r() * .05, .16 + r() * .14, ['#c9c4b4', '#8a7450', '#4a5244'][i % 3], 220 + i)
@@ -634,7 +653,7 @@ export function noodleWorks(): Shop {
   box(g, [1.16, .5, -1.32], [1.55, .55, .02], grimy('#221b12', 104, { dirt: 1.5, flour: .15 }))
   rod(g, [.37, .76, -.9], [.62, .18, -1.2], .016, iron, 8)
   box(g, [1.16, .22, -1.2], [1.5, .03, .5], wood)
-  for (let i = 0; i < 150; i++) box(g, [.4 + r() * 1.5, .879, -.9 - r() * .7], [.004 + r() * .014, .002, .004 + r() * .012], i % 3 ? '#d5cdb4' : '#c89a44')
+  crumbs(g, 150, r, () => [.4 + r() * 1.5, .879, -.9 - r() * .7])
   said('shop-noodle-bench')
   // Noodles piled in one long mound at the front left.
   for (const [x, z, rad, seed] of [[.45, -.99, .085, 1], [.59, -.97, .1, 2], [.53, -1.14, .09, 3]] as const) nest(g, x, .878, z, rad, seed)
@@ -646,28 +665,7 @@ export function noodleWorks(): Shop {
   const creased = plaster('#bd9660', 77, .5), twine = new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 })
   for (const [i, [x, z, w, h, d, turn]] of ([[.82, -1.15, .2, .12, .15, .25], [1.09, -1.11, .2, .12, .15, -.35], [1.38, -1.22, .24, .12, .18, .35], [1.34, -1.7, .22, .1, .17, .1]] as const).entries())
     place(g, parcel(w, h, d, creased, i), x, .878 + h / 2, z, turn)
-  const winding = canvasMap(128, 128, c => {
-    c.fillStyle = '#d29a3e'
-    c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 110; i++) {
-      c.strokeStyle = i % 2 ? '#f6d68c' : '#a06c22'
-      c.beginPath()
-      c.moveTo(0, i * 2 - 40)
-      c.lineTo(128, i * 2 - 8 - (i % 7) * 3)
-      c.stroke()
-    }
-  })
-  const twined = new T.MeshStandardMaterial({ map: winding, bumpMap: winding, bumpScale: 1.4, roughness: .92 })
-  // A ball of straw string, wound tall, with a small dark hollow.
-  const barrel = new T.LatheGeometry([[.001, -.064], [.05, -.063], [.064, -.052], [.067, -.02], [.067, .03], [.062, .055], [.048, .065], [.016, .068], [.012, .052]].map(([x, y]) => new T.Vector2(x, y)), 40), coil = barrel.attributes.position
-  for (let i = 0; i < coil.count; i++) {
-    const k = 1 + .035 * Math.sin(coil.getY(i) * 520 + Math.atan2(coil.getZ(i), coil.getX(i)) * 3)
-    coil.setXYZ(i, coil.getX(i) * k, coil.getY(i), coil.getZ(i) * k)
-  }
-  barrel.computeVertexNormals()
-  place(g, new T.Mesh(barrel, twined), .94, .942, -.91)
-  place(g, new T.Mesh(new T.CircleGeometry(.014, 16), new T.MeshStandardMaterial({ color: '#2a1c08', roughness: 1 })), .94, .942, -.8395)
-  place(g, new T.Mesh(new T.TorusGeometry(.017, .0045, 8, 20), twined), .94, .942, -.841)
+  twineBall(g, .94, .942, -.91)
   for (const k of [-1, 1]) rod(g, [1.14, .883, -1.24 + k * .012], [1.27, .883, -1.22 - k * .02], .005, '#77786f', 6)
   said('shop-noodle-packets')
   // Beside the basket: newspaper, a brown carton and the folded yellow bag with its cane handle.
@@ -685,29 +683,10 @@ export function noodleWorks(): Shop {
     place(g, new T.Mesh(shape, paperSheet), x, y, z, turn).rotation.x = tip
   }
   drum(g, 1.04, .878, -2.6, .03, .22, tin('#8a8676'), tin('#8a8676'))
-  const green = new T.MeshStandardMaterial({ color: '#1f8a3c', roughness: .12, metalness: .15 })
-  const film = new T.LatheGeometry([[.002, 0], [.034, .004], [.032, .08], [.028, .17], [.048, .27], [.072, .35], [.05, .34], [.02, .3]].map(([x, y]) => new T.Vector2(x, y)), 26), skin2 = film.attributes.position
-  for (let i = 0; i < skin2.count; i++) {
-    const x = skin2.getX(i), y = skin2.getY(i), z = skin2.getZ(i), turn = Math.atan2(z, x), k = 1 + .2 * Math.sin(turn * 3 + y * 17) * Math.min(1, y * 6)
-    skin2.setXYZ(i, x * k, y + .02 * Math.sin(turn * 2) * (y > .25 ? 1 : 0), z * k * .6)
-  }
-  film.computeVertexNormals()
-  green.side = T.DoubleSide
-  place(g, new T.Mesh(film, green), 1.27, 1.0, -2.55).rotation.z = -.12
+  greenBag(g, 1.27, 1.0, -2.55)
   box(g, [1.73, .985, -2.45], [.46, .21, .34], grimy('#8a6a42', 99, { carton: true, flour: .3, dirt: .7 }))
-  const yellow = new T.MeshStandardMaterial({ color: '#c9a812', roughness: .45 })
   // The outline is traced from the photograph at this depth: a flap at the left, a high soft shoulder, a low right end.
-  const traced = new T.SplineCurve([[1.54, 1.085], [1.47, 1.225], [1.55, 1.215], [1.66, 1.315], [1.74, 1.35], [1.84, 1.325], [1.92, 1.22], [1.975, 1.095]].map(([x, y]) => new T.Vector2(x, y)))
-  const folded = new T.ExtrudeGeometry(new T.Shape([...traced.getPoints(48), new T.Vector2(1.76, 1.08)]), { depth: .05, bevelThickness: .03, bevelSize: .012, bevelSegments: 5, curveSegments: 12 })
-  const skin = folded.attributes.position
-  for (let i = 0; i < skin.count; i++) {
-    const x = skin.getX(i), y = skin.getY(i)
-    skin.setZ(i, skin.getZ(i) * (1.5 - (y - 1.08) * 3) + .018 * Math.sin(x * 31 - y * 23) + .008 * Math.sin(x * 12 + y * 55))
-  }
-  folded.computeVertexNormals()
-  place(g, new T.Mesh(folded, yellow), 0, 0, -2.47)
-  wire(g, [[1.49, 1.22, -2.39], [1.6, 1.255, -2.37], [1.72, 1.29, -2.38], [1.9, 1.21, -2.4]], .009, '#d8b824')
-  place(g, new T.Mesh(new T.TorusGeometry(.105, .008, 8, 30, Math.PI), new T.MeshStandardMaterial({ color: '#9a7a3a', roughness: .5 })), 1.7, 1.2, -2.34, -.05)
+  yellowBag(g, [[1.54, 1.085], [1.47, 1.225], [1.55, 1.215], [1.66, 1.315], [1.74, 1.35], [1.84, 1.325], [1.92, 1.22], [1.975, 1.095]], 1.085, -2.47)
   said('shop-noodle-stock')
   // Cartons behind the child, a printed one on top carrying a tray of bags and a bottle.
   // They stand left of where the helper meets the maker, so neither walks through them.

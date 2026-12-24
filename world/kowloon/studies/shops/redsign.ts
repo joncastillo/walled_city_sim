@@ -6,7 +6,8 @@ import { art, artMaterial } from './art'
 import { namePost } from './redsign-post'
 import { colaChest } from './cola-chest'
 import { paintedPanel, fuseBox } from './redsign-panel'
-import { sootedRender, landingWall, stairFlight, meter } from './redsign-wall'
+import { sootedRender, landingWall, stairFlight } from './redsign-wall'
+import { callBox } from '../../../../components/props/call-box'
 import { glossy } from '../../../../materials/shop-reflection'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -62,7 +63,7 @@ export function redSign(): Shop {
   light(lamp, [-1.35, 2.4, -1.3], '#6fb4c8', 2.2, 2.6)
   light(lamp, [-.95, .75, -.25], '#ff7a14', 1.5, 1.6)
 
-  // The painted panel on its pier, with a meter and a drain pipe over it.
+  // The painted panel on its pier, with a call box and a drain pipe over it.
   box(g, [.23, 1.35, -.18], [1.56, 2.7, .32], sootedRender(6))
   // The paint stands narrower and lower than the pier, under the pipes.
   const panel = tag(place(g, new T.Group(), .23 * .14, -.13, 0), 'lane-heung-chai-sign')
@@ -86,21 +87,23 @@ export function redSign(): Shop {
   stripe(.36, .3, -.98, 1.45, -1.617, .45)
   // The bent conduit and hood of the stair lamp.
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
-  place(g, meter('2338'), -.05, 1.43, .035)
-  rod(g, [-.05, 1.63, .05], [-.05, 1.82, .05], .006, '#0e0c0a', 5)
+  // The store's call box hangs over the first character of its name, as in the photograph.
+  place(panel, callBox('5138', .21, .36, .5), -.105, 1.775, .012)
   said('lane-heung-chai-wall')
-  // Old paste patches and dark knobs on the paint.
-  for (const [x, y, rx, ry, seed] of [[-.075, .23, .048, .056, 1], [.235, 1.42, .03, .05, 2]] as const) {
-    const q = random(seed + 4400), shape = new T.Shape(Array.from({ length: 11 }, (_, i) => {
-      const a = i / 11 * Math.PI * 2, k = .75 + q() * .4
+  // Grey-blue paper patches pasted over the paint, one across 煙 and one between 士 and 多.
+  for (const [x, y, rx, ry, seed, z] of [[.066, 1.76, .034, .094, 1, -.004], [.205, 1.8, .048, .07, 2, -.006], [-.127, .555, .072, .064, 3, -.005]] as const) {
+    const q = random(seed + 4400), shape = new T.Shape(Array.from({ length: 15 }, (_, i) => {
+      const a = i / 15 * Math.PI * 2, k = .7 + q() * .5
       return new T.Vector2(Math.cos(a) * rx * k, Math.sin(a) * ry * k)
     }))
-    place(g, new T.Mesh(new T.ShapeGeometry(shape), plaster('#4a4640', 90 + seed, 2)), x, y, .006)
+    place(panel, new T.Mesh(new T.ShapeGeometry(shape), plaster('#4c5052', 90 + seed, 2)), x, y, z)
   }
-  place(g, fuseBox(), .52, 1.5, .012)
-  rod(g, [.175, .0, .05], [.175, 1.72, .05], .014, '#3a372e')
-  wire(g, [[.175, 1.72, .05], [.13, 1.82, .06], [.0, 1.84, .06]], .014, '#3a372e')
-  for (const y of [1.5, 1.56]) rod(g, [.175, y, .05], [.175, y + .03, .05], .02, '#8a6a3a', 8)
+  place(g, fuseBox(), .44, 1.42, .012)
+  // The drain conduit down the board, held by two brass clips and bending away at the head.
+  rod(g, [.16, .0, .05], [.16, 1.72, .05], .016, '#363a3a')
+  wire(g, [[.16, 1.72, .05], [.12, 1.81, .075], [.02, 1.85, .085]], .016, '#363a3a')
+  for (const y of [1.37, 1.43]) rod(g, [.16, y, .05], [.16, y + .024, .05], .021, '#9a7a40', 10)
+  for (const y of [.5, 1.04]) box(g, [.16, y, .04], [.062, .016, .026], '#2a2620')
   for (let i = 0; i < 7; i++) wire(g, [[-2.3, 2.62 - i * .02, .04 + i * .02], [-.6 + i * .12, 2.14 + r() * .24, .08], [.9, 2.42 - r() * .2, .06], [2.6, 2.56 - i * .03, .1]], .006 + (i % 3) * .004, '#14120f')
   light(g, [-.7, 1.45, .65], '#ff6a0c', 5.4, 2.4)
   said('lane-heung-chai-sign')
