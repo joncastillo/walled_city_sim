@@ -41,7 +41,7 @@ export function nutCones(room: T.Group) {
     room.add(tag(g, 'shop-peanuts'))
   }
   // Along the keeper's edge, clear of the cash box and the jar.
-  for (const x of [3.45, 3.525, 3.6]) cone(x, .888, 1.648)
+  for (const x of [3.42, 3.49, 3.56]) cone(x, .888, 1.648)
 }
 
 // Chips hang by their corners from a string under the top shelf.

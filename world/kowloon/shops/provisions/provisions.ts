@@ -189,7 +189,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
       // Plain candles sell well when the power fails.
       if(yaw>0 && seed===1 && row===3) {
         for(let i=0;i<9;i++) {
-          const tin=coilBox()
+          const tin=coilBox(i*2+(i>>2))
           tin.position.set(-.13+(i%3)*.036,y+.02,.12+Math.floor(i/3)*.134)
           tin.rotation.y=-Math.PI/2+.07*(rng()-.5)
           g.add(tin)
@@ -200,7 +200,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         stocked('shop-coil-boxes')
         for(let i=0;i<10;i++) {
           const pack=candlePack()
-          pack.position.set(i<5 ? -.12 : -.03,y+.02,-.33+(i%5)*.082)
+          pack.position.set(i<5 ? -.12 : -.03,y+.02,-.33+(i%5)*.072)
           pack.rotation.y=-Math.PI/2+.16*(rng()-.5)
           g.add(pack)
         }
