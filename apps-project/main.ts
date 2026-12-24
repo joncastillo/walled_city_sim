@@ -7,6 +7,7 @@ import { phoneScale } from '../engine/phone-scale'
 import { bareUpstairs, configureTextures, startsLow, tier, lightGraphics, paintLimit, textureTiers } from '../engine/quality'
 import { releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
+import { picturesAhead } from '../engine/send-pictures'
 import { shadersReady } from '../engine/shaders-ready'
 import { viewDrawnToScreen } from '../engine/reflection-format'
 import { firstDraws } from '../engine/first-draws'
@@ -226,11 +227,18 @@ export async function start() {
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
-  const arrive = farRoad && arrivals(renderer, scene, camera, farRoad, target)
+  const arrive = farRoad && arrivals(renderer, scene, camera, farRoad, target, sendFirst)
   const laterShops = scene.getObjectByName('later-shops')
-  const arriveShops = laterShops && arrivals(renderer, scene, camera, laterShops, target)
+  const arriveShops = laterShops && arrivals(renderer, scene, camera, laterShops, target, sendFirst)
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
+  // ?ahead=off sends a picture only when it first comes into view, to compare.
+  const ahead = sendFirst && query.get('ahead') !== 'off' ? picturesAhead(renderer, scene, camera) : null
   let untried: ReturnType<typeof firstDraws> | null = null
+  // Shaders are tried out in the picture that the scene is drawn into, as each is built for that one.
+  const tryOut = (work: () => void) => withoutFetching(() => {
+    renderer.setRenderTarget(target)
+    try { work() } finally { renderer.setRenderTarget(null) }
+  })
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
     if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
@@ -247,7 +255,8 @@ export async function start() {
     pictures?.(ms)
     arrive?.()
     arriveShops?.()
-    untried?.whenStill(ms, withoutFetching)
+    untried?.whenStill(ms, tryOut)
+    ahead?.frame(ms)
     draw(scene)
     streaming?.drawn()
     cleanTextures?.(ms)
@@ -297,6 +306,11 @@ export async function start() {
     await warm(scene, (ready, of, what) => {
       progress(96, 'Building shaders...')
       stepCount('shaders', ready, of, what && 'shader for ' + what)
+      // The page has nothing else to do while the card builds, so the far road is built now and not during play.
+      if (loadMode === 'full') farRoad?.userData.buildNext?.()
+      // A new lamp joins the fixed number of lamps at once, or every shader would be built again for one more.
+      relight?.(camera)
+      arrive?.()
     })
     if (query.has('stats')) Object.assign(window, { kowloonShaderMs: Math.round(performance.now() - shadersFrom) })
   }
@@ -308,16 +322,23 @@ export async function start() {
     progress(97, 'Sending the street to the graphics card...')
     stepBegin('card', 'sending what is nearest first')
     await new Promise(resolve => setTimeout(resolve, 16))
-    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, world => withoutFetching(() => draw(world)),
+    const began = performance.now(), forMs = query.get('card') === 'all' ? Infinity : 12000
+    const pictures = await ahead?.now(forMs / 2, (sent, of) => stepCount('card', sent, of, 'pictures near you'))
+    // Then every shader is used once, as the card finishes its half of the work only at the first use.
+    untried = firstDraws(renderer, scene, camera)
+    const shaders = untried.left, triedFrom = performance.now()
+    await untried.some(forMs, tryOut, (left, what) => stepCount('card', shaders - left, shaders, 'trying out ' + what))
+    const tried = { shaders: shaders - untried.left, of: shaders, ms: Math.round(performance.now() - triedFrom) }
+    const sent = await sendToCard(renderer, scene, camera.position, Math.max(3000, forMs - (performance.now() - began)), world => withoutFetching(() => draw(world)),
       (sent, of) => stepCount('card', sent, of))
-    if (query.has('stats')) Object.assign(window, { kowloonSent: sent })
+    if (query.has('stats')) Object.assign(window, { kowloonSent: { ...sent, ahead: pictures, tried } })
   }
   // On Mid the shaders alone are tried out, nearest first. The rest follow while the player stands still.
   if (tryShaders) {
     untried = firstDraws(renderer, scene, camera)
     const of = untried.left
     stepBegin('card')
-    await untried.some(10000, withoutFetching, (left, what) => {
+    await untried.some(10000, tryOut, (left, what) => {
       progress(97, 'Trying out shaders...')
       stepCount('card', of - left, of, 'trying out ' + what)
     })

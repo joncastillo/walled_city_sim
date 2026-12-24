@@ -39,6 +39,13 @@ export function sentToCard(renderer: T.WebGLRenderer, texture: T.Texture) {
   return (renderer.properties.get(texture) as { __version?: number }).__version === texture.version
 }
 
+// Every picture a material wears: its own, and those its shader code adds once Three.js has compiled it.
+export function picturesOf(renderer: T.WebGLRenderer, material: T.Material): T.Texture[] {
+  const { uniforms } = renderer.properties.get(material) as { uniforms?: Record<string, T.IUniform> }
+  const worn = [...Object.values(material), ...Object.values(uniforms ?? {}).map(uniform => uniform?.value)] as unknown[]
+  return worn.filter((value): value is T.Texture => !!(value as T.Texture | null)?.isTexture)
+}
+
 // Makes Three.js treat a picture it draws into as a screen with the picture's own colour space, so a material
 // drawn into it uses the same shader as on the screen. Three.js picks the shader by this mark.
 // Returns false when the mark was already there.
