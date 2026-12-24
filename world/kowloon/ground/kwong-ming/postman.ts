@@ -166,7 +166,7 @@ export function servicePassage(g:T.Group) {
   box(g,[.767,1.39,-7.259],[.39,1.41,.024],cabinetFinish(.39,1.41,19))
   for (const part of g.children.slice(cabinet)) tag(part, 'lane-cabinet')
   for (const warning of [true,false]) {
-    const sheet=paper(warning)
+    const sheet=paper(warning, warning ? 52 : 90)
     sheet.position.set(.764,warning?1.78:1.27,-7.243)
     sheet.rotation.z=warning?.038:-.09
     sheet.scale.setScalar(warning?.76:.89)

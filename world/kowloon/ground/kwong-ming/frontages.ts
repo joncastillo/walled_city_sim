@@ -3,6 +3,7 @@ import { tag, about } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import { thresholdWear } from './threshold-wear'
 import { paper } from '../../../../components/signs/notice'
+import { dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { westCrate, projections, repairDoor, wellZ, workshop } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { provisions } from '../../shops/provisions'
@@ -93,10 +94,12 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g,[x,1.282,(south+cleared.north)/2],[length,2.564,cleared.north-south],patched)
   })
   const poster = paper(false)
-  poster.position.set(-1.491,1.37,-11.6)
+  poster.position.set(-1.4965,1.37,-11.6)
   poster.rotation.y = Math.PI/2
   poster.rotateZ(-.055)
-  notice(g,poster,'poster-door-private','Private property. No trespassing.',.29,.346)
+  pasteSmear(poster,.29,.346,2)
+  dogEar(poster,.29,.346,4,.0045,.55)
+  notice(g,poster,'poster-door-private','No trespassing. Premises under management of the Special Duties Office.',.29,.346)
   g.add(tag(poster, 'poster-door-private'))
   const warning = paper(true)
   // Keep clear of the toilet wall at z = -5.95.
