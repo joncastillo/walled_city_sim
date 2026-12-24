@@ -54,6 +54,58 @@ const vinyl = `
     }
 `
 
+
+// The family's walls and the washroom partitions: a gloss oil-paint dado in the usual pale green to hand height,
+// yellowed limewash above (inferred), then what years do to both. Tested by plane, so furniture keeps its own look.
+const walls = `
+    {
+      vec3 at = wearAt;
+      bool facing = abs(wearUp.y) < .3;
+      bool west = facing && wearUp.x > .7 && abs(at.x + 8.35) < .012 && at.z > -2.04 && at.z < 3.06;
+      bool east = facing && wearUp.x < -.7 && abs(at.x + 1.6) < .012 && at.z > -2.04 && at.z < 3.06;
+      bool north = facing && wearUp.z > .7 && abs(at.z + 2.03) < .012 && at.x > -8.36 && at.x < -1.59;
+      bool south = facing && wearUp.z < -.7 && (abs(at.z - 1.8) < .012 || abs(at.z - 3.05) < .012) && at.x > -8.36 && at.x < -1.59;
+      if ((west || east || north || south) && h > .0 && h < 2.6) {
+        float u = west || east ? at.z : at.x;
+        vec3 plaster = diffuseColor.rgb;
+        float lum = dot(plaster, vec3(.3, .55, .15));
+        float line = 1.16 + .012 * wNoise(vec3(u * 3., 1., 1.));
+        float below = 1. - smoothstep(line - .004, line + .004, h);
+        // Paint chipped away: more of it low down, where stools and feet knock.
+        float chips = wFbm(at * 6.5 + 41.) + .16 * (wFbm(at * 31.) - .5) + .08 * (1. - smoothstep(.1, .7, h));
+        float chipped = smoothstep(.655, .665, chips);
+        float lip = smoothstep(.635, .655, chips) * (1. - chipped);
+        vec3 dado = mix(plaster, vec3(lum) * vec3(.58, .98, .8), .88) * (.9 + .2 * wNoise(vec3(u * 14., h * 2., 4.)));
+        vec3 upper = plaster * vec3(1.08, 1., .83);
+        vec3 wall = mix(upper, dado, below);
+        wall = mix(wall, plaster * vec3(.82, .76, .66), chipped) * (1. - .35 * lip);
+        // The brushed border along the top of the dado.
+        wall = mix(wall, vec3(.09, .035, .025), (1. - smoothstep(.008, .012, abs(h - line - .014))) * (1. - chipped) * .85);
+        // Backs, heads and hands: a dark greasy band, broken along its length.
+        float hands = (1. - smoothstep(.05, .3, abs(h - 1.02))) * smoothstep(.45, .7, wFbm(vec3(u * 2.2, h * 4., 8.)));
+        wall *= mix(vec3(1.), vec3(.66, .55, .4), hands * .7);
+        // Water coming through at the top, run down in streaks, with its brown edge.
+        float run = wFbm(vec3(u * 7., h * .9, at.x + at.z)) + .35 * (smoothstep(1.3, 2.5, h) - 1.) + .16 * (wFbm(vec3(u * 1.3, 2., 9.)) - .5) + .06;
+        float leak = smoothstep(.5, .6, run);
+        wall *= mix(vec3(1.), vec3(.8, .66, .46), leak * .6);
+        wall *= 1. - .3 * leak * (1. - smoothstep(.6, .63, run));
+        // Damp risen from the floor, green-black along its ragged tide.
+        float tide = .12 + .24 * wFbm(vec3(u * 2.6, 3., 1.));
+        float damp = 1. - smoothstep(tide - .03, tide + .03, h);
+        wall = mix(wall, wall * vec3(.42, .45, .34), damp);
+        wall *= 1. - .6 * damp * step(.6, wNoise(at * 45.));
+        // Frying fat and smoke above the stove.
+        if (north) {
+          float smoke = 1. - smoothstep(.15, 1.1, length(vec2((at.x + 4.) * 1.25, (h - 1.6) * .6)) + .45 * (wFbm(at * 5.) - .5));
+          wall *= mix(vec3(1.), vec3(.5, .38, .22), smoke);
+        }
+        diffuseColor.rgb = wall;
+        wearRough = mix(.92, .42, below * (1. - chipped) * (1. - damp));
+        wearBump += .0009 * (below - chipped) * (1. - damp);
+      }
+    }
+`
+
 const surfaces = (floor: number, feet: T.Box3[], tiled: boolean) => `
   float h = wearAt.y - ${n(floor)};
   if (h > -.12 && h < 3.02) {
@@ -121,7 +173,7 @@ const surfaces = (floor: number, feet: T.Box3[], tiled: boolean) => `
       diffuseColor.rgb *= 1. + .16 * (wNoise(wearAt * 320.) - .5) + .22 * (wNoise(wearAt * vec3(19., 8., 19.)) - .5);
       wearBump += .0022 * wNoise(wearAt * vec3(17., 9., 17.));
     }
-    ${tiled ? vinyl : ''}
+    ${tiled ? walls + vinyl : ''}
     // Contact: the floor round each foot, and whatever rises out of it.
     float shade = 0., d;
     ${contact(floor, feet)}
