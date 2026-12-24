@@ -36,7 +36,7 @@ import { crt } from '../../../../components/household/crt'
 import { snowScreen } from '../../../../components/household/crt/test-screen'
 import { radio, type RadioStyle } from '../../../../components/household/radio'
 import { telephone } from '../../../../components/props/telephone'
-import { enamel } from '../../../../components/signs/enamel'
+import { repairSign, repairSignBack } from './repair-sign'
 import { box, glow, light, paint, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -44,9 +44,9 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { noodleBay, stallWall } from '../shared/workshop-plan'
 
 // Clock, radio and television repairs. Trade and fittings are inferred.
-// signX is where the sign hangs, lamp the point light's strength (0 for none); the north block sets both.
+// signX is where a free sign hangs, signWall the x of a wall it is fixed to, lamp the point light's strength (0 for none); the north block sets both.
 // shift moves the whole stall north or south from the position it was laid out in.
-export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lamp: strength = 4.4, tube = 2.4, shift = 0 } = {}) {
+export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, signWall = undefined as number | undefined, lamp: strength = 4.4, tube = 2.4, shift = 0 } = {}) {
   const g = new T.Group(), r = random(318), wood = reclaimed(2), iron = aged('#5a564b')
   parent.add(g)
   g.position.z = shift
@@ -141,7 +141,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
       } else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
     }
   }
-  for (const z of [-5.28, -3.12]) box(g, [5.0, 1.25, z], [.05, 2.5, .04], iron)
+  for (const z of [-5.28, -3.12]) box(g, [4.97, 1.25, z], [.05, 2.5, .04], iron)
   shelfSets(g, shelved)
   said('shop-televisions')
   // One set is being tested and shows only snow.
@@ -183,18 +183,14 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   wallClocks(g)
   said('shop-repair-stall')
   //repair-stall>
-  const sign = enamel('\u{9418}\u{9336}\u{96fb}\u{5668}', .78, .21, '#e6dcc0', '#a22a1e', 0, 'RADIO TV CLOCKS')
-  sign.position.set(signX + .031, 2.32, -3.53)
+  // On a wall the board stands just proud of it; otherwise it hangs over the lane edge, lettered on both faces.
+  const hung = signWall === undefined
+  const sign = repairSign(hung)
+  sign.position.set(hung ? signX : signWall - repairSignBack, 2.34, -3.53)
   sign.rotation.y = -Math.PI / 2
   tag(sign, 'repair')
-  notice(parent,sign,'repair','Repairs / Clocks, radios and televisions',.78,.21)
+  notice(parent,sign,'repair','Repairs / Clocks, radios and televisions',1.04,.236)
   g.add(sign)
-  // The board hangs over the lane edge and is lettered on both faces, so neither side reads mirrored.
-  const back = sign.clone()
-  back.position.x += .006
-  back.rotation.y = Math.PI / 2
-  sign.material.side = T.FrontSide
-  g.add(back)
   said('repair')
   box(g, [3.4, 2.62, -4.4], [1.28, .07, .13], iron)
   box(g, [3.4, 2.57, -4.4], [1.24, .035, .1], glow('#fff2c9', tube))

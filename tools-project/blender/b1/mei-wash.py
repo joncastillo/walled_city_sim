@@ -424,7 +424,7 @@ class Hung:
         mei_details.skirt(self, body, rows, y0, half)
 
     # ------------------------------------------------------------------ towel folded over the pole
-    def towel(self, body, stripe, wide=.24, front=.56, back=.42, thick=False):
+    def towel(self, body, stripe, wide=.24, front=.56, back=.42, thick=False, word=True, fine=(44, 2)):
         total = front + back
         r = self.bar + .009
 
@@ -457,7 +457,7 @@ class Hung:
                 d = d0 + (d1 - d0) * v
                 x, y, z = at_(s, d)
                 return x, y, z - math.copysign(1, d) * lift       # negative lift goes toward the pole side
-            self.grid(f, 44 if thick else 16, nv * 2 if thick else nv, finish)
+            self.grid(f, fine[0] if thick else 16, nv * fine[1] if thick else nv, finish)
         turn = r * math.pi / 2
         cut(-front - turn, back + turn, body, 0, 44)
         if thick:
@@ -465,12 +465,13 @@ class Hung:
         for d in (-front - turn, back + turn) if thick else ():
             mei_details.fringe(self, at_, d, body)
         for d0 in (-front - turn + .045, -front - turn + .082, back + turn - .07):
-            cut(d0, d0 + .022, stripe, .0016, 3)
+            # Stripes on a coarser cloth stand a little higher, so its folds do not poke through them.
+            cut(d0, d0 + .022, stripe, .0016 if fine[0] > 40 else .0028, 3 if fine[0] > 40 else 6)
         for d in (-front - turn, back + turn):
             self.line([at_(i / 8 - 1, d) for i in range(17)], body, .0042)
         for s in (-1, 1):
             self.line([at_(s, -front - turn + (total + 2 * turn) * i / 60) for i in range(61)], body, .0048 if thick else .0034)
-        if thick:
+        if thick and word:
             mei_details.lettering(self, lambda s, low: at_(s, -turn - low))
 
 
@@ -541,7 +542,11 @@ def cage():
             (-.94, .0, 'red', '#a45347', .31, .5, .24, 41), (-.56, .0, 'towel', '#d6cdb4', .3, .34, .22, 43),
             (.99, .0, 'blue', '#5e8991', .31, .6, .2, 47)):
         h = Hung(x, turn, seed, 1.94, -.48)
-        shaded(h, lambda: h.towel(cloth(name, colour), cloth('towelstripe', '#a5503c'), wide, front, back), foot=-front, half=wide / 2)
+        # Doubled terry with knotted ends; only the white one carries the woven greeting.
+        # Plain bands: a striped print would cut across them in wedges where the cloth sags.
+        band = cloth('towelband', '#a5503c') if name == 'towel' else cloth('collar', '#d4cbb4')
+        shaded(h, lambda: h.towel(cloth(name, colour), band, wide, front, back,
+                                  thick=True, word=name == 'towel', fine=(28, 1)), foot=-front, half=wide / 2)
         for dx in (-.11, .11):
             garments.peg(x + dx, 1.94 + .006, -.48)
 

@@ -60,6 +60,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Add a shallow nailed market tray to heap produce in | [tray-crate](../components/props/tray-crate/index.ts) |
 | Dress a shop: painted rear wall with fittings, and a terrazzo floor | [shop-recess](../components/architecture/shop-recess/index.ts) |
 | Add hoods, lamps, gilding or hung goods round a shop name board | [shop-emblems](../components/signs/shop-emblems/index.ts) |
+| Hang a quartz wall clock, or a stopped wind-up pendulum clock | [wall-clock](../components/household/wall-clock/index.ts) and [pendulum-clock](../components/household/pendulum-clock/index.ts) |
 | Add a balance, lamp, stool, crates, bananas or a cooling basin to a stall | [fittings.ts](../components/street/market-stall/fittings.ts) and [extras.ts](../components/street/market-stall/extras.ts) |
 | Drop torn cables or hang them under shelves | [fallen-wires](../components/electrical/fallen-wires/index.ts), [dangling-wires](../components/electrical/dangling-wires/index.ts) and [cable-kit](../components/electrical/cable-kit/index.ts) |
 | Lay a fallen corrugated sheet | [fallen-sheet](../components/architecture/fallen-sheet/index.ts) |
@@ -77,6 +78,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
 | Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
 | A floured dusting trough with dough | [dough-trough](../components/props/dough-trough/index.ts) |
+| Rounded furniture parts, varnished timber, chipped painted steel, scuffed vinyl | [worn-kit](../components/household/worn-kit/index.ts) |
 
 ## Tools to run
 

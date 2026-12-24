@@ -1,7 +1,7 @@
 // The clinic's surfaces, after the dentist's surgery of photo U10 (small dark floor mosaic with pale dots, a pink
 // mosaic dado under painted plaster, a rough white ceiling) and the worn paint of public/references/study-6.jpg.
 import * as T from 'three'
-import { clamp, fbm, hash, material, mix, paint, sheet, smooth } from './meis-surfaces'
+import { clamp, fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
 import { joineryBox, joineryFinish, peels, wallFinish } from './clinic-walls'
 import { painted } from '../../../../materials/scans'
 import wallPaint from '../../../../components/architecture/b1-parts/paint/painted-clinicwall-color.webp'

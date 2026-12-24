@@ -2,7 +2,7 @@
 // that holds up at arm's length, a shaded step under flake edges and a few curls of paint lifting off the wall.
 import * as T from 'three'
 import { scan } from '../../../../materials/scans'
-import { clamp, fbm, hash, smooth } from './meis-surfaces'
+import { clamp, fbm, hash, smooth } from './rooms/meis-home/surfaces'
 
 // The dado's mosaic, in metres, as in clinic-finish.ts.
 const tile = .033

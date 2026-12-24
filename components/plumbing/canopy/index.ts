@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { canvasMap } from '../../../materials/canvas-map'
+import { lengthFittings } from './fittings'
 
 // Overhead pipework as reusable pieces. Every run ends in a wall or ceiling, or rests on a bracket.
 const tones = ['#69665e', '#4c4a46', '#7a756a', '#3e423f', '#544032', '#86806f']
@@ -43,7 +44,8 @@ function coat(color: string) {
       c.fillRect(x - s, y - s, 2 * s, 2 * s)
     }
   })
-  made = new T.MeshStandardMaterial({ map, roughness: .72, metalness: .14 })
+  // A little of its own colour stands in for the lane's bounce light, so undersides do not read as black cut-outs.
+  made = new T.MeshStandardMaterial({ map, roughness: .6, metalness: .14, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .07 })
   coats.set(color, made)
   return made
 }
@@ -67,12 +69,17 @@ export function run(g: T.Object3D, points: XYZ[], radius: number, color: string,
   let from = p[0]
   for (let i = 1; i < p.length; i++) {
     const at = p[i], next = p[i + 1]
-    if (!next) { rod(g, from.toArray(), at.toArray(), radius, finish, sides); break }
+    if (!next) {
+      rod(g, from.toArray(), at.toArray(), radius, finish, sides)
+      lengthFittings(g, from, at, radius, sides)
+      break
+    }
     const before = at.clone().sub(from), after = next.clone().sub(at)
     const cut = Math.min(bend, before.length() * .45, after.length() * .45)
     const a = at.clone().addScaledVector(before.normalize(), -cut)
     const b = at.clone().addScaledVector(after.normalize(), cut)
     rod(g, from.toArray(), a.toArray(), radius, finish, sides)
+    lengthFittings(g, from, a, radius, sides)
     const elbow = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, at, b), steps, radius * 1.03, sides), finish)
     g.add(elbow)
     rod(g, a.clone().addScaledVector(before, -.035).toArray(), a.toArray(), radius * 1.22, collar, sides)
