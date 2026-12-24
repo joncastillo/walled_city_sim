@@ -161,6 +161,39 @@ export function atticWalls(parent: T.Object3D) {
   }
   newspapers(g, 's', a.south - e, y, a.east, [[.3, 2.0, 1, .02], [.69, 2.03, 0, -.03]])
 
+  // West: the outer wall beside the ladder, wettest of the four.
+  const west = wallPaint({ wide: deep, seed: 8204 })
+  wallSheet(g, 'w', a.west + e, a.north, a.south, y, tall, sheet(west), west)
+  {
+    // A rope rail to hold by when climbing out of the hole, on two iron eyes.
+    const x = a.west + .045, iron = new T.MeshStandardMaterial({ color: '#48423a', roughness: .6, metalness: .6 })
+    const hemp = new T.MeshStandardMaterial({ color: '#8d7750', roughness: 1 })
+    const from = a.north + .48, to = a.north + 1.66, h = y + .86
+    for (const z of [from, to]) {
+      rod(g, [a.west, h, z], [x, h, z], .007, iron, 8)
+      const eye = new T.Mesh(new T.TorusGeometry(.022, .006, 8, 18), iron)
+      eye.position.set(x, h, z); eye.rotation.y = Math.PI / 2
+      g.add(eye)
+    }
+    const curve = new T.QuadraticBezierCurve3(new T.Vector3(x, h, from), new T.Vector3(x + .01, h - .09, (from + to) / 2), new T.Vector3(x, h, to))
+    g.add(new T.Mesh(new T.TubeGeometry(curve, 40, .012, 8), hemp))
+    for (const z of [from, to]) rod(g, [x, h - .15, z], [x, h - .012, z], .009, hemp, 6)
+  }
+  // Green-black bloom where the rain soaks through the outer wall.
+  {
+    const bloom = canvasMap(512, 256, c => {
+      const r = random(83)
+      for (let i = 0; i < 1500; i++) {
+        const x = 256 + (r() - .5) * 420 * r(), v = 256 - r() * r() * 230, size = 1 + r() * r() * 11
+        c.fillStyle = `rgba(${28 + r() * 26},${36 + r() * 28},${24 + r() * 14},${.12 + r() * .45})`
+        c.beginPath(); c.arc(x, v, size, 0, 7); c.fill()
+      }
+    })
+    const damp = new T.Mesh(new T.PlaneGeometry(1.3, .65), new T.MeshStandardMaterial({ map: bloom, transparent: true, depthWrite: false, roughness: .75 }))
+    damp.position.set(a.west + e + .002, y + .325, a.north + 1.1); damp.rotation.y = Math.PI / 2
+    g.add(damp)
+  }
+
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }
