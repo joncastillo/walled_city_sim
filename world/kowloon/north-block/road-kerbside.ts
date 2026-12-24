@@ -3,9 +3,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { road } from './road-plan'
 import { kit, tone } from './road-kit'
+import { hydrant } from '../../../components/street/hydrant'
 
-// Kerbside things copied from two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): a red pillar
-// hydrant, traffic signals with a banded kerb post and an orange litter bin beside them, the KENT box sign of a
+// Kerbside things copied from two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): traffic signals with a banded kerb post and an orange litter bin beside them, the KENT box sign of a
 // tobacco store on its own post, and buckets, cartons and a red bag left at the kerb. Sizes are judged by eye against
 // people in the photographs. Where each one stands along the road is invented.
 type Block = { x: number, z: number, hw: number, hd: number }
@@ -27,32 +27,6 @@ function enamel(color: string, roughness = .5) {
   return m
 }
 const turned = (points: [number, number][], segments = 24) => new T.LatheGeometry(points.map(([r, y]) => new T.Vector2(r, y)), segments)
-// A ring of hexagonal bolt heads standing on a flange.
-function bolts(k: ReturnType<typeof kit>, m: T.Material, y: number, radius: number, n: number) {
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; k.add(new T.CylinderGeometry(.012, .012, .018, 6), m, Math.cos(a) * radius, y, Math.sin(a) * radius) }
-}
-
-export function hydrant() {
-  const g = new T.Group(), k = kit(g), red = enamel('#c23226'), cap = enamel('#98261c'), bare = tone('#4a3b30', .6)
-  k.add(turned([[0, 0], [.19, 0], [.19, .035], [.13, .055], [.12, .09], [.105, .12], [.1, .5], [.115, .53], [.14, .535], [.14, .575], [.118, .58], [.118, .62], [.105, .665], [.075, .7], [.035, .718], [0, .722]]), red, 0, 0, 0)
-  k.tube(cap, 0, .735, 0, .032, .038, .04); k.add(new T.CylinderGeometry(.022, .022, .028, 5), cap, 0, .765, 0)
-  bolts(k, bare, .043, .165, 8); bolts(k, bare, .583, .128, 10)
-  // Two hose outlets at the sides and the wider one to the road, each with a flange, a cap and its turning nut.
-  const outlet = (yaw: number, r: number, y: number) => {
-    const o = new T.Group(), p = kit(o)
-    p.add(new T.CylinderGeometry(r, r, .08, 18).rotateZ(Math.PI / 2), red, .12, 0, 0)
-    p.add(new T.CylinderGeometry(r * 1.25, r * 1.25, .022, 18).rotateZ(Math.PI / 2), red, .165, 0, 0)
-    p.add(new T.CylinderGeometry(r * .92, r, .04, 8).rotateZ(Math.PI / 2), cap, .195, 0, 0)
-    p.add(new T.CylinderGeometry(r * .34, r * .34, .035, 5).rotateZ(Math.PI / 2), cap, .228, 0, 0)
-    o.position.y = y; o.rotation.y = yaw
-    g.add(o)
-    // The cap's keep chain hangs in a loop back to the barrel.
-    const at = (d: number, dy: number) => new T.Vector3(Math.cos(yaw) * d, y + dy, -Math.sin(yaw) * d)
-    k.add(new T.TubeGeometry(new T.QuadraticBezierCurve3(at(.2, -r), at(.18, -r - .13), at(.1, -.04)), 12, .004, 4), bare, 0, 0, 0)
-  }
-  outlet(0, .048, .4); outlet(Math.PI, .048, .4); outlet(Math.PI / 2, .066, .34)
-  return g
-}
 
 // A three-light signal head on a plain post, facing -x.
 export function signal(lit: 0 | 1 | 2) {
@@ -207,7 +181,7 @@ export function roadKerbside(root: T.Group, blockers: Block[], low: boolean) {
   if (!low) {
     stand(litterBin(), 'road-litter-bin', 36.85, kerb + .02, .26, .2)
     stand(clutter(), 'road-kerb-clutter', -27.5, road.kerb - .28, 1.1, .2)
-    stand(hydrant(), 'road-hydrant-estate', -31, road.farKerb - .3, .16, .16, Math.PI)
+    stand(hydrant(2), 'road-hydrant-estate', -31, road.farKerb - .3, .16, .16, Math.PI)
     stand(litterBin(), 'road-litter-bin-estate', -1.5 - 3, road.farKerb - .34, .26, .2, Math.PI)
   }
   root.add(group)
