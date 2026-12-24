@@ -204,7 +204,7 @@ const queue: Waiter[] = [
       b.neck.rotation.y = -.2; b.head.rotation.set(.0, -.45, .03)
       plant(body, heel)
       body.reach('R', holder.parent!.localToWorld(HANDS.clone().add(new T.Vector3(.0, .045, 0))))
-      body.close('R', .7)
+      body.close('R', 1.25)
       body.reach('L', spot(body, -.25, .8, -.03))
       b.elbowL.rotation.y = turnIn('L')
       body.model.updateMatrixWorld(true)
@@ -224,8 +224,8 @@ const queue: Waiter[] = [
       b.neck.rotation.y = -.2; b.head.rotation.set(.08, -.5, 0)
       b.armR.rotation.set(.1, 0, .06); b.elbowR.rotation.set(.25, turnIn('R'), 0)
       plant(body, heel)
-      body.reach('L', holder.parent!.localToWorld(HANDS.clone().add(new T.Vector3(.02, -.01, 0))))
-      body.close('L', .85); body.close('R', .3)
+      body.reach('L', holder.parent!.localToWorld(HANDS.clone().add(new T.Vector3(.03, .02, .01))))
+      body.close('L', 1.2); body.close('R', .3)
     },
   },
   {
