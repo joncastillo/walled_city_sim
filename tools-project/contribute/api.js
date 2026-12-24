@@ -670,7 +670,8 @@ async function offer(env, board, now) {
   const gone = results.filter(row => !wanted.has(row.source) && free(row)), have = new Set(results.map(row => row.source))
   const room = OFFER_AT_ONCE - results.filter(free).length + gone.length
   const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, Math.max(0, room))
-  const needs = JSON.stringify(machine({ ram: 8, programs: ['node'] }))
+  // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
+  const needs = JSON.stringify(machine({}))
   const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=?").bind(row.id)),
     ...fresh.map(([source, item]) => {
       const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)

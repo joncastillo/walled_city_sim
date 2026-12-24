@@ -439,7 +439,7 @@ test('a person marks a bad picture on the work board, and the owner sees the cou
 })
 
 test('helpers are offered the unfinished objects of the work board that name their code, and none a project agent holds', async () => {
-  const { call, join, env } = site(), token = await join('Object_Helper'), plain = await join('No_Node')
+  const { call, join, env } = site(), token = await join('Object_Helper')
   env.BACKUP_KEY = 'tx2-key'
   const note = 'Scene tag lane-kettle. At 1, 1, 2. Drawn by ground/kwong-ming/frontages.ts frontages.'
   const item = (key, more = {}) => ({ key, title: 'Thing ' + key, group: 'Shops and alley', status: 'Processing', note, shots: [{ id: 'ab'.repeat(32), at: '2026-12-22T08:00:00Z', score: 61.5, pick: 'best', issues: 'flat lid' }], ...more })
@@ -452,10 +452,8 @@ test('helpers are offered the unfinished objects of the work board that name the
   assert.equal((await call('PUT', 'work/held', { token: 'tx2-key', body: { keys: ['rented'], hours: 6 } })).data.held, 1)
   assert.deepEqual(await board(items), [2, 0])
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
-  // A computer without Node is not handed the object. One with it gets the object before any narration.
-  const claim = (who, hardware) => call('POST', 'claim', { token: who, body: { tools: ['claude'], hardware } })
-  assert.equal((await claim(plain, { ram: 16 })).data.title, 'Write a line')
-  const got = (await claim(token, { ram: 16, programs: ['node'] })).data
+  // The object is handed out before any narration. It asks nothing special of the computer.
+  const got = (await call('POST', 'claim', { token, body: { tools: ['claude'], hardware: { ram: 4 } } })).data
   assert.equal(got.title, 'Improve Thing kettle (Shops and alley)')
   assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))

@@ -171,7 +171,7 @@ The work board is the project's own queue: every object its agents make. Helpers
 - It is in Shops and alley, Building 1, Mei's building or Kwong Ming lane. Kwong Wing (Building 2), the Fable zone, the road and people are never offered.
 - Nobody is on it: it had no new picture for 12 hours, its note does not say it is being worked on, and no project agent holds it.
 
-The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It needs Node on the helper's computer. At most 200 offers are open at once. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
+The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. At most 200 offers are open at once. The open wall and room tasks of Mei's building in the scene records are offered the same way: `board.py` sends them with the board. An offer nobody holds is withdrawn when the project finishes the object first.
 
 So that a helper and a project agent never take the same object:
 
