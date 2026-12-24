@@ -186,7 +186,7 @@ export function u01Boards(g: T.Group, wallAt: (x: number) => number | null) {
     // In front of every earlier board it overlaps in the photo.
     layers[i] = 1 + Math.max(-1, ...boards.slice(0, i).map((o, j) => o.box[0] < r && o.box[2] > l && o.box[1] < bottom && o.box[3] > t ? layers[j] : -1))
     const w = (r - l) / scale, h = (bottom - t) / scale
-    const x = (joint - (l + r) / 2) / scale, y = (ground - (t + bottom) / 2) / scale, z = -1.72 - layers[i] * .09
+    const x = (joint - (l + r) / 2) / scale, y = (ground - (t + bottom) / 2) / scale, z = -1.72 - layers[i] * .09 - (i % 7) * .006 // no two neighbours in one plane
     const sign = new T.Group()
     sign.name = 'road-u01-board-' + i
     const geometry = b.kind === 'hex' ? new T.CircleGeometry(.5, 6).scale(w * 1.08, h * 1.08, 1) : new T.PlaneGeometry(w, h)
@@ -196,7 +196,7 @@ export function u01Boards(g: T.Group, wallAt: (x: number) => number | null) {
     front.position.set(x, y, z - .022)
     front.rotation.y = Math.PI
     sign.add(front)
-    if (b.kind !== 'hex') box(sign, [x, y, z], [w + (b.cloth ? 0 : .03), h + (b.cloth ? 0 : .03), b.cloth ? .008 : .04], iron)
+    if (b.kind !== 'hex') box(sign, [x, y, z], [w - .008, h - .008, b.cloth ? .008 : .04], iron)
     else { const back = new T.Mesh(new T.CylinderGeometry(w * .54, w * .54, .04, 6), new T.MeshLambertMaterial({ color: iron })); back.rotation.x = Math.PI / 2; back.scale.y = 1; back.position.set(x, y, z); sign.add(back) }
     // Two irons back to the wall. Over the passage mouth a board hangs from a tube set across it instead.
     const r2 = random(i * 31 + 7)

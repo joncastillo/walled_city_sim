@@ -141,7 +141,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
       } else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
     }
   }
-  for (const z of [-5.28, -3.12]) box(g, [5.0, 1.25, z], [.05, 2.5, .04], iron)
+  for (const z of [-5.28, -3.12]) box(g, [4.97, 1.25, z], [.05, 2.5, .04], iron)
   shelfSets(g, shelved)
   said('shop-televisions')
   // One set is being tested and shows only snow.
