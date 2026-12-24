@@ -99,7 +99,8 @@ export async function explore(
   } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   await loadCrowd()
-  await loadClinicCast()
+  // The doctors' rooms are the only place that needs them here, and the bare building has no rooms.
+  if (roomsFitted()) await loadClinicCast()
   progress(65, 'Building the street...')
   if (lightGraphics) await new Promise(resolve => setTimeout(resolve, 0))
   const conflicts = await street(scene, low, progress)

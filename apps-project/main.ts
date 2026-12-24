@@ -1,7 +1,7 @@
 import '../materials/grain'
 import { prepareView, warmShaders } from '../engine/phone-start'
 import { batchVisibility, useOcclusion } from '../engine/batch-visibility'
-import { entities } from '../engine/entities'
+import { entities, forgetParts } from '../engine/entities'
 import { phoneScale } from '../engine/phone-scale'
 import { configureTextures, startsLow, tier, lightGraphics, paintLimit } from '../engine/quality'
 import { releaseGeometry } from '../engine/release-geometry'
@@ -157,6 +157,8 @@ export async function start() {
   // ?paint=later is the old way.
   const paintFirst = tier === 'high' && !mobile && loadMode === 'full' && query.get('paint') !== 'later'
   if (!mode && !query.has('studyCapture') && !paintFirst) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
+  // ?parts keeps the records for a script that studies the scene of a phone.
+  if (safe && !mode && !query.has('studyCapture') && !query.has('parts')) forgetParts()
   // Surface pictures are downloaded as the player gets to see them. ?pictures=first fetches all of them on the
   // loading screen, to compare.
   if (!mode && !query.has('studyCapture') && query.get('pictures') !== 'first') fetchPicturesInView(tier === 'high' ? Infinity : tier === 'mid' ? 1024 : 512)
