@@ -173,11 +173,55 @@ function northWall(g: T.Group, n: number) {
   wire(g, lead, .0045, n % 2 ? '#1a1816' : '#77756a')
 }
 
+// Pasted paper cut from a painted sheet: 'from' to 'to' is the part of the sheet's width it takes.
+const sheets = new Map<'stairbills' | 'doorluck', T.MeshStandardMaterial>()
+function pasted(name: 'stairbills' | 'doorluck', wide: number, high: number, from: number, to: number, seed: number) {
+  let material = sheets.get(name)
+  if (!material) sheets.set(name, material = new T.MeshStandardMaterial({ map: paintedMap(name, 'color'), alphaTest: .5, roughness: .92 }))
+  const geometry = new T.PlaneGeometry(wide, high, 10, 14), at = geometry.attributes.position, uv = geometry.attributes.uv
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i) / wide, y = at.getY(i) / high
+    // Paste ridges, and one foot corner come away from the plaster.
+    at.setZ(i, .0012 * (1 + Math.sin(x * 31 + y * 17 + seed)) + .016 * Math.max(0, (seed % 2 ? x : -x) - y - .65))
+    uv.setX(i, from + uv.getX(i) * (to - from))
+  }
+  geometry.computeVertexNormals()
+  return new T.Mesh(geometry, material)
+}
+
+// The wall beside the second flight of each storey and round its door: the rub of shoulders, layers of handbills, and
+// over the door the household's paper for safe going out and coming in.
+function southWall(g: T.Group, n: number) {
+  const y = floorY(n), h = floorY(n + 1) - y, face = stair.south
+  const run = stair.entry - stair.turn, slope = Math.atan2(h / 2, run), length = Math.hypot(run, h / 2)
+  const along = (x: number, above: number) => y + h / 2 + (x - stair.turn) / run * h / 2 + above
+  const flat = (thing: T.Object3D, x: number, at: number, out: number, tilt: number) => {
+    thing.position.set(x, at, face - out)
+    thing.rotation.set(0, Math.PI, tilt)
+    g.add(thing)
+  }
+  const middle = (stair.entry + stair.turn) / 2
+  // Turned to face north, so the slope's sign turns with it.
+  flat(rubBand(length + .1), middle, along(middle, 1.0), .003, -slope)
+  const r = random(331 + n * 17), count = 1 + (n * 7) % 4
+  let x = stair.turn + .3 + r() * .5
+  for (let i = 0; i < count && x < stair.entry - .25; i++) {
+    const kind = Math.floor(r() * 3)
+    flat(pasted('stairbills', .25, .375, kind / 3, (kind + 1) / 3, n + i), x, along(x, 1.28 + r() * .22), .005 + i * .0012, (r() - .5) * .14)
+    x += .17 + r() * .42
+  }
+  // The ground floor's door is the street door.
+  if (n) flat(pasted('doorluck', .48, .12, 0, 1, n), -2.2 + (r() - .5) * .05, y + 2.27, .004, (r() - .5) * .035)
+}
+
 export function stairWalls(g: T.Group) {
-  for (const n of storeys()) {
+  for (const n of [0, ...storeys()]) {
     const walls = tag(new T.Group(), 'home-walls')
-    eastWall(walls, n)
-    northWall(walls, n)
+    if (n) {
+      eastWall(walls, n)
+      northWall(walls, n)
+    }
+    southWall(walls, n)
     g.add(hideFromBake(walls))
   }
 }
