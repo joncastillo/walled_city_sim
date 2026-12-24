@@ -18,7 +18,7 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
 import { backWall, sideWalls } from './tobacco-walls'
 import { priceSlips, shelving } from './tobacco-shelving'
-import { cabinetEnamel, cabinetWear } from './tobacco-cabinet'
+import { cigarettes } from './tobacco-cigarettes'
 import { bobbed } from './child'
 import { person, loadPeople } from '../../../../components/characters/people'
 import { sweetChild } from '../../../../components/characters/people/sweet-child'
@@ -109,47 +109,6 @@ function sitter(g: T.Group) {
   g.updateMatrixWorld(true)
   bones.torso.attach(collar)
   sweetChild(child)
-}
-
-// Pack art names for each shelf of the cabinet, top to bottom. null leaves a gap or an unreadable brand.
-const rows: (string | null)[][] = [
-  [null, null, null, null, null, null, null, 'kent-lights', 'kent-lights', 'salem', null],
-  [null, null, 'winston-gold', 'winston-gold', 'winston', 'kent', 'kent', 'kent', 'marlboro', 'marlboro', 'marlboro'],
-  ['capstan', 'capstan', 'lucky', 'benson', 'benson', 'benson', 'benson', 'winston-gold', 'benson', 'benson', 'benson'],
-  ['kent', 'kent', 'kent-lights', 'kent-lights', null, 'marlboro-lights', 'winston', 'winston', 'salem', 'salem', 'salem'],
-  ['capstan', 'capstan', 'lucky', 'capstan', 'benson', 'marlboro', 'marlboro', 'winston', 'winston', 'marlboro', 'winston-gold'],
-  ['benson', 'benson', 'kent', 'kent', 'marlboro', 'marlboro', 'marlboro', 'marlboro-lights', 'marlboro-lights', 'benson', 'benson'],
-]
-
-function cigarettes(g: T.Group) {
-  const width = .57, height = .87, depth = .15, frame = cabinetEnamel(), r = random(88)
-  box(g, [0, height / 2, .008], [width, height, .016], '#dcd8ca')
-  for (const side of [-1, 1]) {
-    box(g, [side * (width / 2 - .01), height / 2, depth / 2], [.02, height, depth], frame)
-    place(g, new T.Mesh(new T.BoxGeometry(.024, height, .008), frame), side * (width / 2 - .012), height / 2, depth + .001)
-  }
-  place(g, new T.Mesh(new T.BoxGeometry(width, .02, .008), frame), 0, .012, depth + .001)
-  for (const y of [.012, height - .18, height - .008]) box(g, [0, y, depth / 2], [width, .016, depth], frame)
-  place(g, art('kent-header', width - .05, .17), 0, height - .092, depth + .002)
-  for (const [i, row] of rows.entries()) {
-    const y = .575 - i * .111
-    box(g, [0, y, depth / 2], [width - .04, .006, depth - .02], '#3a3a34')
-    box(g, [0, y, depth - .008], [width - .04, .007, .004], frame)
-    for (const [j, name] of row.entries()) {
-      const x = (j - 5) * .048 + (r() - .5) * .003
-      if (!name) {
-        if (i === 0 && j > 6) box(g, [x, y + .045, .09], [.042, .082, .022], '#dfe2e6')
-        else if (i === 0 && j < 3) for (let k = 0; k < 4; k++) box(g, [x, y + .012 + k * .018, .09], [.047, .017, .07], j ? '#a8322a' : '#2a4a8a')
-        continue
-      }
-      const side = '#d9d4c6', face = artMaterial('pack-' + name)
-      const card = glossy({ color: side }, .08)
-      const pack = new T.Mesh(new T.BoxGeometry(.045, .082, .022), [card, card, card, card, face, face] as T.Material[])
-      place(g, pack, x, y + .044, .115 + (r() - .5) * .02, (r() - .5) * .12)
-    }
-  }
-  box(g, [0, (height - .2) / 2, depth - .003], [width - .04, height - .22, .003], glass())
-  cabinetWear(g, width, height, depth)
 }
 
 // Tobacco and tinned goods counter, after P15. Heights come from the photograph at about 570 px a metre.

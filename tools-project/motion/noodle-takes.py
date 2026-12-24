@@ -47,19 +47,26 @@ HELPER = facing(M, (.02, -2.72))
 CHILD = facing(M, (.0, -.95))
 STOCK = facing(M, (.66, -1.9))
 PILE = facing(M, (.45, -2.5))  # he turns to it rather than wringing at the waist
+def by(dx, dz):
+    """Weight over to one foot: a few centimetres off the station, the shoes staying where they are."""
+    return (M[0] + dx, M[1] + dz)
+
+
 maker = [
-    (0.0, M, WORK, B(.2, -.15, .25)), (1.0, M, WORK, B(.34, -.4, .3, .02)), (2.3, M, WORK, B(.24, 0, .3)),
-    (4.4, M, WORK, B(.3, .05, .35)), (7.2, M, WORK, B(.26, -.05, .35)), (8.6, M, PILE, B(.3, 0, .2, .02)),
-    (9.8, M, WORK, B(.12, 0, .2)), (11.0, M, WORK, B(.1, -.2, .2)), (12.0, M, WORK, B(.0, -.35, 0)),
-    (13.0, M, WORK, B(.34, -.4, .3, .02)), (14.3, M, WORK, B(.24, 0, .3)), (16.2, M, WORK, B(.3, .05, .35)),
-    (18.0, M, WORK, B(.26, -.05, .3)), (19.2, M, PILE, B(.28, 0, .2, .02)), (20.2, M, PILE, B(.2, 0, .1)),
-    (21.3, M, PILE, B(.08, 0, 0)), (22.2, M, HELPER, B(.2, 0, .2)),  # the parcel is down before he turns (23.2, M, HELPER, B(.2, .55, .15, .02)),
+    (0.0, M, WORK, B(.2, -.15, .25)), (1.0, by(.025, .03), WORK, B(.34, -.4, .3, .02)), (2.3, by(.01, -.03), WORK, B(.24, 0, .3)),
+    (4.4, M, WORK, B(.3, .05, .35)), (5.8, by(.02, .035), WORK, B(.27, 0, .35)), (7.2, by(.035, -.02), WORK, B(.3, -.05, .35)), (8.6, M, PILE, B(.3, 0, .2, .02)),
+    (9.8, by(-.015, .03), WORK, B(.12, 0, .2)), (11.0, by(-.03, .02), WORK, B(.08, -.2, .2)), (12.0, M, WORK, B(.0, -.35, 0)),
+    (13.0, by(.025, .03), WORK, B(.34, -.4, .3, .02)), (14.3, by(.01, -.03), WORK, B(.24, 0, .3)), (16.2, M, WORK, B(.3, .05, .35)),
+    (18.0, by(.02, .035), WORK, B(.26, -.05, .3)), (19.2, by(.01, -.02), PILE, B(.28, 0, .2, .02)), (20.2, M, PILE, B(.2, 0, .1)),
+    (21.3, M, PILE, B(.08, 0, 0)), (22.2, M, HELPER, B(.2, 0, .2)),  # the parcel is down before he turns
+    (23.3, M, HELPER, B(.2, .3, .15, .02)),
     (24.3, M, STOCK, B(.28, .2, .25, .02)), (25.2, M, PILE, B(.24, 0, .2, .02)), (26.2, M, HELPER, B(.18, 0, .2)),
-    (27.0, M, HELPER, B(.04, 0, -.05)),
-    (28.4, M, WORK, B(.2, 0, .3)), (30.0, M, WORK, B(.22, .1, .35)), (31.6, M, WORK, B(.06, .35, 0)),
-    (33.0, M, CHILD, B(.14, 0, .2)), (34.8, OUT, CHILD, B(.42, 0, .12, .2)), (36.2, OUT, CHILD, B(.4, .05, .1, .2)), (37.3, IN, CHILD, B(.42, .1, .08, .2)), (38.7, IN, CHILD, B(.4, .1, .08, .2)),
-    (39.4, M, CHILD, B(.1, 0, 0)), (41.0, M, WORK, B(.08, 0, .1)), (42.6, M, WORK, B(-.1, .2, -.25)),
-    (44.4, M, WORK, B(.05, -.2, 0)), (46.4, M, WORK, B(.2, -.15, .25)), (LOOP, M, WORK, B(.2, -.15, .25)),
+    (27.0, by(-.02, -.02), HELPER, B(.04, 0, -.05)),
+    (28.4, M, WORK, B(.2, 0, .3)), (30.0, by(.03, .02), WORK, B(.22, .1, .35)), (31.2, by(-.01, .01), WORK, B(.08, .1, .1)), (32.2, M, WORK, B(.2, .25, .3)),
+    (33.2, M, CHILD, B(.14, 0, .2)), (34.8, OUT, CHILD, B(.42, 0, .12, .2)), (36.2, OUT, CHILD, B(.4, .05, .1, .2)), (37.3, IN, CHILD, B(.42, .1, .08, .2)), (38.7, IN, CHILD, B(.4, .1, .08, .2)),
+    (39.6, M, CHILD, B(.08, 0, 0)), (41.0, M, WORK, B(.08, 0, .1)), (42.4, by(-.025, 0), WORK, B(-.12, .05, -.2)),
+    (43.6, by(-.015, .02), WORK, B(-.06, -.1, -.05)), (44.6, by(.0, .01), WORK, B(.22, 0, .25)), (45.6, by(.02, -.025), WORK, B(.14, -.1, .25)),
+    (46.4, M, WORK, B(.22, -.15, .25)), (LOOP, M, WORK, B(.2, -.15, .25)),
 ]
 
 # The helper works at the trough, carries fresh nests over and takes the finished parcels back.
@@ -76,30 +83,39 @@ helper = [
     (22.0, D, GIVE, B(.12, 0, .1)), (24.0, D, GIVE, B(.1, 0, 0)), (26.0, D, GIVE, B(.12, 0, .1)),
     (27.0, D, GIVE, B(.04, 0, -.1)), (28.2, D, facing(D, VIA), B(.06)), (29.6, VIA, facing(D, T_), B(.06)), (31.0, T_, facing(VIA, T_), B(.06)),
     (32.4, T_, TROUGH, B(.1)), (33.8, T_, TROUGH, B(.36, -.3, .3, .03)), (35.6, T_, facing(T_, VIA), B(.1, 0, .1)),
-    # Steps out past the cartons, where the lane can see them, to watch the child eat and wave.
-    (37.0, VIA, PEEK, B(.1, 0, .1)), (38.2, VIA, PEEK, B(.16, -.1, .15)), (39.4, VIA, PEEK, B(.06, .1, 0)),
-    # Stays out to clap for the child's dance, then goes back to the trough.
-    (41.6, VIA, PEEK, B(.08)), (43.0, VIA, PEEK, B(.1)), (44.5, VIA, PEEK, B(.08)), (46.2, T_, TROUGH, B(.3, .1, .3)), (LOOP, T_, TROUGH, B(.22, 0, .25)),
+    # Steps out past the cartons, where the lane can see them, to watch the child.
+    (37.0, VIA, PEEK, B(.1, 0, .1)), (38.2, (-.53, -2.98), PEEK, B(.16, -.1, .15)), (39.4, VIA, PEEK, B(.06, .1, .05)),
+    (40.6, (-.575, -3.0), PEEK, B(.08, 0, .15)), (42.0, VIA, PEEK, B(.14, .1, .2)), (43.4, (-.53, -2.99), PEEK, B(.06, -.05, .1)),
+    (44.5, VIA, PEEK, B(.08, 0, .1)), (46.2, T_, TROUGH, B(.3, .1, .3)), (LOOP, T_, TROUGH, B(.22, 0, .25)),
 ]
 
-# The child keeps to the corner of the front table and edges up to it for a noodle.
+# The child stays by her parents' work: hands up on the table's left rim, down on her heels over a rubber ball, round
+# to the lane when someone passes, up to the maker to tug his sleeve, then kneading the scrap of dough he gives her.
 C, NEAR = (-.06, -.93), (.06, -1.14)
-WATCH = (-.16, -1.52)  # up by the maker, to see the trays change hands
-TABLE, UP = facing(C, (.5, -1.3)), facing(C, M)
-LANE = facing(NEAR, (-.5, 0))  # turned to the front to eat, where it can be seen
-PLAY = facing(C, (-.45, -.2))  # half turned to the lane, so the squat and the poking finger are seen
+EDGE = (.08, -1.12)  # hands reach the rim from here
 CLEAR = (-.17, -.9)  # a step back from the trough, so the squat clears it
+TUG = (.15, -1.6)  # at his right side
+LOOK = (-.1, -1.02)
+RIM = facing(EDGE, (.6, -1.4))  # square enough to the rim for both hands
+FLOOR = facing(CLEAR, (-.41, -.8))  # the ball
+LANE = facing(LOOK, (-.45, .6))
 child = [
-    (0.0, C, TABLE, B(.04, 0, .1)), (3.0, C, UP, B(0, 0, -.15)),
-    # Squats to poke at something on the floor, then stands again.
-    (4.3, CLEAR, PLAY, B(.1, 0, .2)), (5.2, CLEAR, PLAY, B(.4, 0, .4, .16)), (7.0, CLEAR, PLAY, B(.38, .1, .35, .16)), (8.0, C, UP, B(0, 0, -.1)),
-    (9.0, C, TABLE, B(.1, -.1, .2)), (13.0, C, UP, B(0, 0, -.2)), (17.0, C, facing(C, WATCH), B(.04, 0, .1)),
-    (19.8, WATCH, facing(WATCH, D), B(.02, 0, -.05)), (25.4, WATCH, facing(WATCH, D), B(.08, .2, -.05)),
-    (26.4, WATCH, facing(WATCH, C), B(.06)), (28.2, C, UP, B(.02, 0, -.15)),
-    (29.6, C, TABLE, B(.08, 0, .2)), (31.0, NEAR, TABLE, B(.14, 0, .1)), (33.0, NEAR, TABLE, B(.16, .15, .15)),
-    (34.6, NEAR, UP, B(-.04, 0, -.35)), (37.6, NEAR, LANE, B(.0, .1, -.3)), (39.2, NEAR, LANE, B(.02, 0, -.2)),
-    (41.0, C, facing(C, (-.5, 0)), B(0, 0, -.1)), (43.8, C, facing(C, (-.5, 0)), B(.06, -.2, .15)),
-    (46.4, C, facing(C, (-.3, 0)), B(.02)), (LOOP, C, TABLE, B(.04, 0, .1)),
+    (0.0, EDGE, RIM, B(.1, 0, -.1)), (1.6, (.085, -1.135), RIM, B(.14, 0, -.12)), (3.6, EDGE, RIM, B(.08, 0, -.1)),
+    (4.8, CLEAR, FLOOR, B(.3, 0, .35)), (6.6, (-.175, -.885), FLOOR, B(.34, .1, .35)), (8.3, CLEAR, FLOOR, B(.2, 0, .2)),
+    (9.3, C, facing(C, (.5, -1.4)), B(.02, 0, -.1)), (10.6, EDGE, RIM, B(.1, 0, -.15)), (12.8, (.075, -1.11), RIM, B(.12, 0, -.15)),
+    (14.2, (.04, -1.09), facing(EDGE, (.5, -1.9)), B(.02, 0, -.05)), (16.0, (.05, -1.12), facing(EDGE, (.5, -1.9)), B(.04, .1, -.1)),
+    (17.4, EDGE, RIM, B(.12, -.1, -.2)), (19.4, (.085, -1.135), RIM, B(.1, 0, -.15)),
+    (20.6, (.0, -1.16), facing((.0, -1.16), D), B(.02, 0, -.1)), (22.6, (-.01, -1.2), facing((.0, -1.16), D), B(.08, .1, -.15)),
+    (24.4, (.02, -1.17), facing((.0, -1.16), M), B(.02, 0, -.05)), (26.4, (.0, -1.18), facing((.0, -1.16), M), B(.04, 0, -.1)),
+    # Someone passes in the lane.
+    (27.8, LOOK, LANE, B(.02, -.2, 0)), (29.0, (-.115, -1.01), LANE, B(.06, 0, 0)), (29.4, LOOK, facing(LOOK, (.5, .3)), B(.04, .25, 0)),
+    (31.0, TUG, facing(TUG, (.22, -2.0)), B(.04, 0, -.25)), (31.8, (.145, -1.59), facing(TUG, (.22, -2.0)), B(-.02, 0, -.3)),
+    (32.7, TUG, facing(TUG, (.22, -2.0)), B(.02, 0, -.3)),
+    (34.2, NEAR, facing(NEAR, OUT), B(.02, 0, -.3)), (36.0, NEAR, facing(NEAR, OUT), B(.06, 0, -.25)),
+    (37.6, (.05, -1.135), facing(NEAR, OUT), B(.04, 0, -.1)), (39.6, (.07, -1.15), facing(NEAR, (-.3, -.9)), B(.1, 0, .2)),
+    (41.4, NEAR, facing(NEAR, (-.5, -.4)), B(.08, 0, .2)), (43.0, (.04, -1.13), facing(NEAR, (-.2, -.6)), B(.1, .1, .15)),
+    (44.4, EDGE, RIM, B(.14, 0, .1)), (45.6, (.085, -1.11), RIM, B(.1, 0, .05)), (46.8, EDGE, RIM, B(.06, 0, 0)),
+    (LOOP, EDGE, RIM, B(.1, 0, -.1)),
 ]
 
 

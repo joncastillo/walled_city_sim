@@ -1,41 +1,55 @@
-// What Mei's mother does while she reads. The moves are NVIDIA MotionBricks clips at 30 Hz, made by
-// tools-project/mum-motion.py. Each starts and ends in the reading pose, with still reading between.
+// What Mei's mother does while she reads. The body moves are NVIDIA MotionBricks clips at 30 Hz, made by
+// tools-project/mum-motion.py. Each starts and ends in the reading pose, with quiet reading between.
 import clips from '../../../../../components/characters/people/mum-idle.json'
 
+export type Move = 'page' | 'neck' | 'window' | 'stretch' | 'hair'
 // The order she does them in, and the quiet seconds before each.
-const order = [['page', 4], ['window', 6], ['page', 5], ['neck', 7], ['page', 4], ['hair', 5], ['page', 6], ['stretch', 5]] as const
-// Hands travel further than the model's own where they must reach her neck or ear.
-const reach: Record<string, number> = { neck: 1.5, hair: 1.6 }
-const length = (name: keyof typeof clips) => clips[name].length / 30
-const cycle = order.reduce((sum, [name, rest]) => sum + rest + length(name), 0)
-const still = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const order: [Move, number][] = [['page', 5], ['window', 7], ['page', 6], ['neck', 8], ['page', 5], ['hair', 6], ['page', 7], ['stretch', 6]]
+const moves = clips as unknown as Record<Move, number[][]> & { rise: number[][] }
+export const rise = moves.rise
+// How far the hands are from the book at most in each clip, so the game can tell how far along a reach is.
+const reachOf = (frame: number[], side: 0 | 1) => Math.hypot(frame[6 + side * 3], frame[7 + side * 3], frame[8 + side * 3])
+const peak = {} as Record<Move, number>
+for (const [name] of order) peak[name] = Math.max(...moves[name].map(f => Math.max(reachOf(f, 0), reachOf(f, 1))))
+const none = new Array<number>(12).fill(0)
 
 export type Idle = {
-  lean: number, turn: number, nod: number, look: number,
-  left: [number, number, number], right: [number, number, number],
-  // How far a page has gone over, from 0 to 1, while she turns one.
-  page: number | null,
+  move: Move | null,
+  // Seconds into the move, and how long it lasts.
+  t: number, length: number,
+  // Turns of the torso and the head (x, y, z each), then each wrist, as offsets from reading.
+  frame: number[],
+  // How far the free hand has gone towards where it is going, 0 to 1.
+  away: number,
+  // How far down the open pages her eyes have got, 0 to 1.
+  read: number,
 }
 
-export function mumIdle(time: number, weight: number): Idle {
-  let t = time % cycle, frame = still, page: number | null = null, gain = 1
-  for (const [name, rest] of order) {
-    if (t < rest) break
-    t -= rest
-    if (t < length(name)) {
-      const clip = clips[name], at = t * 30, i = Math.min(clip.length - 2, Math.floor(at))
-      frame = clip[i].map((v, c) => v + (clip[i + 1][c] - v) * (at - i))
-      gain = reach[name] ?? 1
-      // The leaf goes over while her hand crosses.
-      if (name === 'page' && weight > .5) {
-        // Eased, and timed by the clip's length, so the leaf starts and lands gently.
-        const s = Math.min(1, Math.max(0, (at / clip.length - .3) / .4))
-        page = s * s * (3 - 2 * s)
+// Her own clock: it waits in the quiet between moves while something else has her attention.
+export function mumIdle() {
+  let index = 0, waited = 0, at = -1, since = 0
+  return function step(dt: number, hold: boolean): Idle {
+    const [name, rest] = order[index]
+    const clip = moves[name], length = (clip.length - 1) / 30
+    if (at < 0) {
+      if (!hold) { waited += dt; since += dt }
+      if (waited >= rest) at = 0
+    } else {
+      at += dt
+      since += dt
+      if (at >= length) {
+        at = -1
+        waited = 0
+        if (name === 'page') since = 0
+        index = (index + 1) % order.length
       }
-      break
     }
-    t -= length(name)
+    // Two pages take about this long to read at her pace.
+    const read = (since / 19) % 1
+    if (at < 0) return { move: null, t: 0, length: 0, frame: none, away: 0, read }
+    const x = at * 30, i = Math.min(clip.length - 2, Math.floor(x))
+    const frame = clip[i].map((v, c) => v + (clip[i + 1][c] - v) * (x - i))
+    const away = Math.min(1, Math.max(reachOf(frame, 0), reachOf(frame, 1)) / peak[name])
+    return { move: name, t: at, length, frame, away, read }
   }
-  const v = frame.map(x => x * weight)
-  return { lean: v[0], turn: v[1], nod: v[2], look: v[3], left: [v[4] * gain, v[5] * gain, v[6] * gain], right: [v[7] * gain, v[8] * gain, v[9] * gain], page }
 }

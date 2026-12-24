@@ -7,6 +7,7 @@ import { tag } from '../../../../engine/tag'
 import { concreteFloor } from '../../../../materials/concrete'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
+import { inkSlip } from '../../../../components/household/wall-papers'
 
 // Old oil paint on a plank leaf: grain showing through, chips, hand grime by the latch and a kicked foot.
 function paintwork(tone: string, seed: number) {
@@ -105,7 +106,7 @@ export function passage(g: T.Group, back: number) {
   const end = back - 1.7, r = random(23), long = back - end
   const floor = concreteFloor()
   floor.color.set('#2c2a24')
-  floor.roughness = .06
+  floor.roughness = .2
   box(g, [-.5, -.04, (back + end) / 2], [.9, .08, long], floor)
   for (const [i, x] of [-1.01, .01].entries()) box(g, [x, 1.05, (back + end) / 2 - .06], [.12, 2.1, long - .12], limewash(long, '#6c685a', 23 + i, 2.1))
   box(g, [-.5, 2.16, (back + end) / 2 - .06], [1.14, .12, long - .12], plaster('#24221c', 24, 2))
@@ -143,15 +144,29 @@ export function passage(g: T.Group, back: number) {
       c.fillRect(-1, -1, 2, 2)
       c.restore()
     }
+    // Grit and ridges in the concrete break the streaks up.
+    c.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = `rgba(0,0,0,${.2 + s() * .6})`
+      c.fillRect(s() * 128, s() * 512, 1 + s() * 7, 1 + s() * 2.5)
+    }
+    // The water gives out before the walls and both ends, so the sheet has no edge of its own.
+    for (const [x0, y0, x1, y1] of [[0, 0, 36, 0], [128, 0, 92, 0], [0, 0, 0, 120], [0, 512, 0, 390]]) {
+      const edge = c.createLinearGradient(x0, y0, x1, y1)
+      edge.addColorStop(0, '#000f')
+      edge.addColorStop(1, '#0000')
+      c.fillStyle = edge
+      c.fillRect(0, 0, 128, 512)
+    }
   })
-  const wet = place(g, new T.Mesh(new T.PlaneGeometry(.82, long + .1), new T.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })), -.5, .006, (back + end) / 2)
+  const wet = place(g, new T.Mesh(new T.PlaneGeometry(.82, long + .1), new T.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })), -.5, .006, (back + end) / 2)
   wet.rotation.x = -Math.PI / 2
   for (let i = 0; i < 60; i++) {
     const x = -.9 + r() * .8, z = back + .1 - r() * 1.75, w = .02 + r() * .05
     place(g, new T.Mesh(new T.DodecahedronGeometry(w * .35), new T.MeshStandardMaterial({ color: ['#3a362c', '#5a5446', '#8a826c'][i % 3], roughness: .35 })), x, .004, z, r() * 3).scale.y = .25
   }
   // Water lies in shallow pools with ragged edges.
-  const water = new T.MeshStandardMaterial({ color: '#0d0d0b', roughness: .02, metalness: .4, transparent: true, opacity: .72, depthWrite: false })
+  const water = new T.MeshStandardMaterial({ color: '#0d0d0b', roughness: .04, metalness: .2, transparent: true, opacity: .5, depthWrite: false })
   for (let i = 0; i < 10; i++) {
     const pool = new T.CircleGeometry(.05 + r() * .09, 28), at = pool.attributes.position
     for (let j = 1; j < at.count; j++) {
@@ -161,22 +176,9 @@ export function passage(g: T.Group, back: number) {
     place(g, new T.Mesh(pool, water), -.8 + r() * .56, .0022 + i * .0001, back - r() * 1.6).rotation.x = -Math.PI / 2
   }
 
-  // Hanging scrolls on the wall between the doors, with wooden rods at head and foot, on a nail and twine.
-  const scrawl = (seed: number) => new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(128, 256, c => {
-    const s = random(seed)
-    c.fillStyle = '#a9a18a'
-    c.fillRect(0, 0, 128, 256)
-    c.fillStyle = '#2a241c'
-    c.font = '34px "DFKai-SB", "KaiTi", serif'
-    for (let i = 0; i < 6; i++) c.fillText('貨真價實公道'[i], 30 + (i % 2) * 40, 50 + Math.floor(i / 2) * 52)
-    for (let i = 0; i < 900; i++) { c.fillStyle = s() < .5 ? '#3a2e1e22' : '#e8e0c81c'; c.fillRect(s() * 128, s() * 256, 2 + s() * 9, 2 + s() * 6) }
-  }) })
-  for (const [z, y, seed] of [[back - .09, 1.36, 41], [back - .8, 1.2, 43], [back - 1.56, 1.42, 47]]) {
-    tag(place(g, new T.Mesh(new T.PlaneGeometry(.13, .28), scrawl(seed)), -.054, y, z, -Math.PI / 2), 'shop-rice-sign')
-    for (const e of [-1, 1]) rod(g, [-.058, y + e * .146, z - .075], [-.058, y + e * .146, z + .075], .008, '#4a3320', 8)
-    for (const s of [-1, 1]) wire(g, [[-.056, y + .15, z + s * .065], [-.056, y + .2, z]], .0018, '#8a7a58')
-    rod(g, [-.066, y + .2, z], [-.048, y + .2, z], .004, '#35302a', 6)
-  }
+  // Red-ink paper slips on the wall between the doors, with wooden rods at head and foot, on a nail and twine.
+  for (const [n, z, y] of [[0, back - .09, 1.36], [1, back - .8, 1.2], [2, back - 1.56, 1.42]] as const)
+    tag(place(g, inkSlip(n), -.05, y, z, -Math.PI / 2), 'shop-rice-sign')
 
   // Bamboo poles stood against the left wall.
   const cane = new T.MeshStandardMaterial({ color: '#6a5a34', roughness: .55 })

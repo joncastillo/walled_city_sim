@@ -12,7 +12,7 @@ rng = random.Random(1989)
 COLOURS = {
   'wood': '#6e4a30', 'darkwood': '#3f2d20', 'steel': '#8b8c84', 'iron': '#3c3b37', 'enamel': '#d9d6ca',
   'red': '#9c3a2c', 'blue': '#3f6c8c', 'green': '#587a5e', 'ochre': '#b08d57', 'cream': '#d2cbb4',
-  'bamboo': '#b59a5c', 'black': '#1f1e1c', 'glass': '#8fa9b6', 'dough': '#e6dcc0', 'pink': '#b9807a', 'white': '#e8e6dd', 'gold': '#c49a3e', 'bristle': '#8a6a3c', 'skin': '#b9806a',
+  'bamboo': '#b59a5c', 'black': '#1f1e1c', 'glass': '#8fa9b6', 'dough': '#e6dcc0', 'pink': '#b9807a', 'white': '#e8e6dd', 'gold': '#c49a3e', 'bristle': '#8a6a3c', 'horsehair': '#cdc3a6', 'palehair': '#a99b7a', 'skin': '#b9806a',
 }
 mats = {}
 def mat(name):
@@ -93,9 +93,19 @@ def legs(w, deep, top, d=0, colour='darkwood', s=.045):
   for x in (-w / 2, w / 2):
     for dd in (d - deep / 2, d + deep / 2): box(x, dd, top / 2, s, s, top, colour, 0)
 def tub(x, d, z, r, high, colour): rod((x, d, z), (x, d, z + high), r * .8, colour, 10, r)
+# Its own stream, so that the tufts do not move anything drawn after them.
+hair = random.Random(61)
 def brush(x, d, z, turn=0):
   box(x, d, z, .17, .08, .045, 'wood', 0, turn=turn)
-  box(x, d, z - .06, .155, .072, .075, rng.choice(('bristle', 'bamboo', 'black')), 0, turn=turn)
+  colour = rng.choice(('bristle', 'bamboo', 'black'))
+  # Tufts drilled into the back in three rows, each splaying a little, with their own lengths.
+  c, s = math.cos(turn), math.sin(turn)
+  for row in (-.022, 0, .022):
+    for i in range(5):
+      along = -.062 + i * .031
+      px, pd = x + along * c + row * s, d - along * s + row * c
+      splay = (along * .12 + hair.uniform(-.005, .005), row * .22 + hair.uniform(-.004, .004))
+      rod((px, pd, z - .02), (px + splay[0] * c + splay[1] * s, pd - splay[0] * s + splay[1] * c, z - .082 - hair.random() * .014), .011, colour, 4, .014)
 
 # ---- Ceiling and walls, used by several trades ----
 # A four-blade ceiling fan on its drop rod: a ceiling rose, a domed motor, iron blade arms screwed to rounded,
@@ -153,8 +163,19 @@ for x, drop, n in ((-.56, .78, 14), (-.2, .3, 4), (.12, .82, 15), (.46, .34, 4),
     out = math.sqrt((i + .5) / n) * (.17 if n > 6 else .08)
     px, pd, pz = x + math.cos(a) * out, .28 + math.sin(a) * out * .6, 2.22 - drop - (i % 4) * .06
     strut(knot, (px, pd, pz + .02), .005, 'darkwood'); brush(px, pd, pz, a)
+# Hanks of horsehair for the next batch, tied near the top and hanging loose below the tie.
 for x, w, h in ((-.38, .17, .62), (-.04, .14, .7), (.3, .13, .56)):
-  box(x, .2, 2.16 - h / 2, w, .012, h, 'white', 0); strut((x, .2, 2.16), (x, .28, 2.22), .004)
+  top = 2.14
+  strut((x, .2, top + .02), (x, .28, 2.22), .004)
+  ring(x, .2, top + .035, .016, .004, 'darkwood')
+  for i in range(72):
+    a, out = i * 2.4, math.sqrt((i + .5) / 72)
+    near = (x + math.cos(a) * out * .022, .2 + math.sin(a) * out * .016, top - .07)
+    low = (x + math.cos(a) * out * w * .52 + hair.uniform(-.008, .008), .2 + math.sin(a) * out * .03, top - h + hair.random() * .16 * out)
+    colour = 'horsehair' if i % 3 else 'palehair'
+    rod((x + math.cos(a) * out * .016, .2 + math.sin(a) * out * .012, top + .025), near, .0036, colour, 3)
+    rod(near, low, .0036, colour, 3, .0014)
+  rod((x, .2, top - .062), (x, .2, top - .082), .027, 'red', 10)
 done('brushrail')
 
 # The long bench where the bristles are drawn: blanks, brushes half made, hanks of fibre.

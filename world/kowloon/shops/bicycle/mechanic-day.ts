@@ -6,8 +6,8 @@ import { person } from '../../../../components/characters/people'
 import type { Side } from '../../../../components/characters/people/skeleton'
 import { spanner } from '../../../../components/props/cycle-shop'
 import { rag } from '../../../../components/props/cycle-shop/goods'
-import { ease, faceOf } from '../../../../components/characters/people/pose'
-import { actor, g, over, runsDay, v, type Grasp, type Track } from '../../studies/shops/actor'
+import { ease, faceOf, holdOf, palmRound } from '../../../../components/characters/people/pose'
+import { actor, g, over, runsDay, UP, v, type Grasp, type Track } from '../../studies/shops/actor'
 import takes from './mechanic-takes.json'
 
 export const LOOP = 48
@@ -28,6 +28,20 @@ function gather(bike: T.Object3D, axle: T.Vector3, is: (p: T.Vector3, o: T.Mesh)
   return part
 }
 
+// Gives the flat rag a second shape, wadded up as it is in a fist: its length goes once round a lumpy ball.
+function bunch(cloth: T.Mesh) {
+  const flat = cloth.geometry, at = flat.getAttribute('position'), wad = flat.clone(), to = wad.getAttribute('position')
+  for (let i = 0; i < at.count; i++) {
+    const round = at.getX(i) / .105 * Math.PI, up = at.getZ(i) / .085 * 1.45
+    const r = .039 * (1 + .12 * Math.sin(3 * round + 4 * up) + .07 * Math.sin(7 * round - 5 * up)) + at.getY(i) * .2
+    to.setXYZ(i, r * Math.cos(up) * Math.sin(round) * 1.35, r * Math.sin(up) * .75 + .022, r * Math.cos(up) * Math.cos(round) * 1.1)
+  }
+  wad.computeVertexNormals()
+  flat.morphAttributes.position = [to]
+  flat.morphAttributes.normal = [wad.getAttribute('normal')]
+  cloth.updateMorphTargets()
+}
+
 export function cycleDay(room: T.Group) {
   const crew = new T.Group()
   crew.name = 'cycle-crew'
@@ -36,7 +50,7 @@ export function cycleDay(room: T.Group) {
   const self = person('elder', { top: '#a9b4b9', bottom: '#6f7377' })
   self.model.userData.live = true
   crew.add(self.model)
-  const mechanic = actor(crew, self, table)
+  const mechanic = actor(crew, self, table, true)
 
   const bike = room.getObjectByName('cycle-repair')!
   crew.add(bike)
@@ -61,13 +75,34 @@ export function cycleDay(room: T.Group) {
   // The one he works with is a heavy one in bright steel, so its jaws read from the street.
   const steel = new T.MeshStandardMaterial({ color: '#d5d8d6', roughness: .38, metalness: .45 })
   tool.traverse(o => { if (o instanceof T.Mesh) { o.material = steel; o.scale.set(1, 1.6, 1.9) } })
-  // The spoke key: a red grip that stands out of his fist while he trues.
-  const spokeKey = new T.Mesh(new T.CylinderGeometry(.016, .013, .13, 8), new T.MeshStandardMaterial({ color: '#c93a2c', emissive: '#4a100a', roughness: .5 }))
+  // The spoke key: a small square steel head on the nipple and a short red grip to pinch. Its foot is at the origin.
+  const spokeKey = new T.Group()
+  const keyHead = new T.Mesh(new T.BoxGeometry(.014, .022, .01), steel)
+  keyHead.position.y = .008
+  const keyGrip = new T.Mesh(new T.CapsuleGeometry(.0085, .05, 4, 8), new T.MeshStandardMaterial({ color: '#a8342a', roughness: .5 }))
+  keyGrip.position.y = .05
+  keyGrip.scale.z = .6
+  spokeKey.add(keyHead, keyGrip)
   crew.add(tool, cloth, spokeKey)
-  const TOOL_HOME = v(-.99, COUNTER_TOP, 2.46), CLOTH_HOME = v(-1.02, COUNTER_TOP, 2.66)
+  bunch(cloth)
+  Object.assign(crew.userData, { tool, cloth })
+  const TOOL_HOME = v(-1.0, COUNTER_TOP, 2.19), CLOTH_HOME = v(-.89, COUNTER_TOP, 2.34)
+  // How the spanner lies on the counter: its jaws this way.
+  const LIES = v(.08, 0, 1).normalize()
 
   const at = (p: T.Vector3, x = 0, y = 0, z = 0) => () => p.clone().add(v(x, y, z))
   const own = mechanic.own
+  // A direction in the shop as the mechanic sees it where he stands.
+  const local = (d: T.Vector3) => d.clone().applyAxisAngle(UP, -mechanic.root[2])
+  // A hand closed round a bar: fingers one way, thumb along the bar.
+  const fist = (side: Side, at: () => T.Vector3, f: number[], thumb: number[], grip = 1): Grasp =>
+    g(at, f, palmRound(side, v(...f).normalize(), v(...thumb).normalize()).toArray(), grip)
+  // The same with directions given in the shop, for a bar that lies there.
+  const fistOn = (side: Side, at: () => T.Vector3, f: () => T.Vector3, thumb: () => T.Vector3, grip = 1): Grasp => ({
+    at, grip, get f() { return local(f()) }, get p() { return local(palmRound(side, f().normalize(), thumb().normalize())) },
+  })
+  // Where the hand takes the spanner as it lies, and puts it down again.
+  const atHome = (up: number, grip: number) => fistOn('R', () => TOOL_HOME.clone().addScaledVector(LIES, -.03).add(v(0, up, 0)), () => v(-1, -.35, 0), () => LIES.clone(), grip)
   const L: Track = [], R: Track = []
   const key = (t: number, left: Grasp, right: Grasp) => { L.push([t, left]); R.push([t, right]) }
   // The left hand holds the chain stay, out of the wheel's way.
@@ -91,19 +126,24 @@ export function cycleDay(room: T.Group) {
   key(3.6, stay(), cupped)
   key(6.4, stay(), cupped)
   key(7.1, stay(), top(.1))
-  key(7.8, stay(), top(.0, .7))
+  key(7.5, stay(), top(.0, .4))
+  // The spoke key comes out of his trouser pocket, and goes back there when the wheel runs true.
+  const pocket = g(own(.2, .86, -.08), [-.15, -1, -.2], [-1, 0, .1], .75)
+  key(8.05, stay(), pocket)
   // Truing: the right hand gives the spoke key short turns, the left pinches the rim.
   const pinch = g(at(REAR, -.22, .2, .025), [.5, -.2, -1], [1, -.3, 0], .8)
-  const spoke = (a: number) => g(at(REAR, -.03 + a * .025, .2 - a * .02, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85)
+  const spoke = (a: number) => g(at(REAR, -.02 + a * .016, .278 - a * .01, .08), [-.3, -.3 + a * .5, -1], [-1, a, 0], .85)
   // Twice he sends the wheel a few spokes on with the flat of his hand, then goes back to the key.
   for (const from of [8.6, 10.9]) {
     for (let i = 0; i < 4; i++) key(from + i * .33, pinch, spoke(i % 2 ? .9 : -.7))
-    key(from + 1.45, stay(), top(.1))
-    key(from + 1.85, stay(), top(-.1))
+    // The key stays in his fist, so two fingers and the heel of the hand do the pushing.
+    key(from + 1.45, stay(), top(.1, .7))
+    key(from + 1.85, stay(), top(-.1, .7))
   }
-  key(13.1, stay(), top(.12))
-  key(13.55, stay(), top(-.16))
-  key(14.2, stay(), knee)
+  key(13.1, stay(), top(.12, .7))
+  key(13.55, stay(), top(-.16, .7))
+  key(13.95, stay(), pocket)
+  key(14.55, stay(), knee)
   key(15.2, stay(), knee)
   // Up: a wipe of the brow with the forearm, then both hands to the small of the back.
   const raising = g(own(.27, 1.18, -.26), [-.6, .3, -.7], [-.5, -1, -.2], .25)
@@ -125,23 +165,23 @@ export function cycleDay(room: T.Group) {
   key(19.4, null, null)
   key(20.8, null, null)
   // The spanner comes off the counter, and goes to the crank.
-  key(21.5, null, over('R', at(TOOL_HOME, 0, .07), .4))
-  key(21.9, null, over('R', at(TOOL_HOME, 0, .035), .8))
+  key(21.45, null, atHome(.07, .35))
+  key(21.85, null, atHome(.006, 1))
   // He holds it up to the light, turns it over, and slaps it twice into his other palm.
-  const cup = (y: number) => g(own(-.07, y, -.3), [.7, .1, -.7], [0, 1, 0], .5)
-  const held = (y: number, roll: number) => g(own(.2, y, -.36), [-.5, .6, -.6], [-1, roll, 0], .85)
-  key(22.45, null, held(1.17, .2)); key(22.95, null, held(1.2, -.9))
+  const cup = (y: number) => g(own(-.07, y, -.3), [0, .1, -1], [0, 1, 0], .5)
+  const held = (y: number, roll: number) => g(own(.2, y, -.36), [-.5, .6, -.6], [-1, roll, 0], 1)
+  key(22.45, null, held(1.17, .2)); key(22.95, null, held(1.2, -.5))
   // Each slap comes down from high by his shoulder; the other hand gives under it and shuts on the steel.
-  const caught = (y: number) => g(own(-.07, y, -.3), [.7, .1, -.7], [0, 1, 0], 1)
-  const struck = g(own(.0, 1.06, -.31), [-1, -.25, -.4], [0, -1, 0], .85), wound = held(1.34, .3)
+  const caught = (y: number) => g(own(-.07, y, -.3), [0, .1, -1], [0, 1, 0], 1)
+  const struck = fist('R', own(.02, 1.07, -.31), [0, -.1, -1], [-.8, -.6, 0]), wound = held(1.34, .3)
   key(23.3, cup(1.05), wound); key(23.5, cup(1.07), wound)
-  key(23.66, caught(.98), struck); key(23.8, caught(.99), struck)
+  key(23.68, caught(.98), struck); key(23.8, caught(.99), struck)
   key(24.02, cup(1.07), wound); key(24.12, cup(1.07), wound)
-  key(24.28, caught(.98), struck); key(24.45, caught(.99), struck)
+  key(24.3, caught(.98), struck); key(24.45, caught(.99), struck)
   // And walks back to the bike with it laid over his shoulder.
-  const shouldered = g(own(.22, 1.34, -.14), [-.2, .9, .35], [-1, -.2, .2], .9)
+  const shouldered = fist('R', own(.22, 1.34, -.14), [-.1, .94, -.33], [-.1, .33, .94])
   // He taps it on his shoulder twice as he goes, the other thumb hooked in his belt with the elbow out.
-  const tapped = g(own(.3, 1.47, -.22), [-.2, .98, .05], [-1, -.1, .2], .9)
+  const tapped = fist('R', own(.28, 1.42, -.2), [-.1, .99, -.05], [-.1, .06, 1])
   const hooked = g(own(-.2, .97, -.08), [.55, -.8, -.2], [.4, 0, 1], .55)
   key(24.85, hooked, shouldered)
   key(25.08, hooked, tapped); key(25.28, hooked, shouldered)
@@ -152,11 +192,14 @@ export function cycleDay(room: T.Group) {
   let now = 0
   const swung = (t: number) => {
     const into = t - (t < 32.9 ? 27 : 32.9)
-    if (into < 0 || into >= (t < 32.9 ? 3.6 : 2.4)) return 1.45
+    if (into < 0 || into >= (t < 32.9 ? 3.6 : 2.4)) return 1
     const u = into % 1.2 / 1.2
-    return 1.45 - 1.97 * (u < .62 ? ease(u / .62) : 1 - ease((u - .75) / .25))
+    return 1 - 1.45 * (u < .62 ? ease(u / .62) : 1 - ease((u - .7) / .3))
   }
-  const onNut = g(() => CRANK.clone().add(v(.17 * Math.cos(swung(now)), .17 * Math.sin(swung(now)), .14)), [-.4, -.5, -1], [-.3, -1, .2], .85)
+  const NUT = CRANK.clone().add(v(0, 0, .09))
+  const nutGrip = () => CRANK.clone().add(v(.19 * Math.cos(swung(now)), .19 * Math.sin(swung(now)), .13))
+  // Fingers over into the bike, the thumb down the handle towards the jaws.
+  const onNut = fistOn('R', nutGrip, () => v(-.15, -.2, -1), () => NUT.clone().sub(nutGrip()))
   // Three pulls, a cramp, two more.
   // The free hand pushes off his thigh.
   const leaning = g(own(-.19, .68, -.19), [.2, -1, -.4], [.3, 0, -1], .8)
@@ -171,8 +214,10 @@ export function cycleDay(room: T.Group) {
   key(32.95, leaning, onNut)
   key(35.3, leaning, onNut)
   // The spanner passes to his left hand, to free the right for the pedal.
-  // His left hand comes to the right one on the handle to take it.
-  key(35.8, g(at(CRANK, -.1, .15, .14), [.3, -.5, -1], [.3, -1, .2], .7), g(at(CRANK, -.1, .12, .13), [-.3, -.5, -1], [-.3, -1, .2], .6))
+  // The right holds it out and the left takes it nearer the jaws.
+  const PASS = v(-1, -.3, 0).normalize(), first = CRANK.clone().add(v(.04, .2, .15))
+  key(35.8, fistOn('L', () => first.clone().addScaledVector(PASS, .11), () => v(.1, -.4, -1), () => PASS.clone().negate()),
+    fistOn('R', () => first.clone(), () => v(-.1, -.3, -1), () => PASS.clone()))
   // He turns the right pedal by hand and watches the back wheel run.
   const PEDAL = { from: 36.4, to: 39.4 }
   // Two turns, easing into the first and out of the last.
@@ -185,19 +230,19 @@ export function cycleDay(room: T.Group) {
   // The hand rides the pedal round.
   const onPedal = over('R', () => pedalAt(now).add(v(0, .025, 0)), .7)
   // His other hand, with the spanner, rests on his thigh while he stoops.
-  const thigh = g(own(-.19, .66, -.17), [.2, -1, -.4], [.3, 0, -1], .8)
+  const thigh = fist('L', own(-.27, .68, -.14), [.1, -1, -.25], [0, -.2, -1])
   key(36.2, brace(), onPedal)
   key(36.6, thigh, onPedal)
   key(39.4, thigh, onPedal)
   // And hands it back across in front of him.
-  key(39.8, g(own(-.02, .9, -.3), [.8, -.2, -.6], [0, 0, -1], .8), g(own(.04, .9, -.3), [-.8, -.2, -.6], [0, 0, -1], .8))
-  key(40.15, null, g(own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0], .8))
+  key(39.8, fist('L', own(-.08, .95, -.3), [.2, -.2, -1], [1, 0, 0]), fist('R', own(.03, .95, -.3), [-.2, -.2, -1], [-1, 0, 0]))
+  key(40.2, null, fist('R', own(.18, 1.0, -.3), [-.2, -.2, -1], [-1, 0, 0]))
   // Spanner back, rag up, and he wipes his hands looking out at the lane.
-  key(41.2, null, over('R', at(TOOL_HOME, 0, .035), .8))
-  key(41.6, over('L', at(CLOTH_HOME, 0, .08), .4), over('R', at(TOOL_HOME, 0, .08), .3))
+  key(41.2, null, atHome(.006, 1))
+  key(41.6, over('L', at(CLOTH_HOME, 0, .08), .4), atHome(.08, .3))
   key(42.0, over('L', at(CLOTH_HOME, 0, .04), .8), over('R', at(CLOTH_HOME, -.02, .1, -.1), .3))
-  const wipeL = (d: number) => g(own(-.045 + 1.5 * d, .99 + d, -.27), [.9, -.1, -.6], [.2, 1, 0], .7)
-  const wipeR = (d: number) => g(own(.045 + 1.5 * d, 1.02 - d, -.28), [-.9, -.1, -.6], [-.2, -1, 0], .6)
+  const wipeL = (d: number) => g(own(-.035 + .6 * d, 1.005 + .25 * d, -.27), [.9, -.1, -.6], [.2, 1, 0], .75)
+  const wipeR = (d: number) => g(own(.035 + .6 * d, 1.04 - .25 * d, -.28), [-.9, -.1, -.6], [-.2, -1, 0], .75)
   for (let i = 0; i <= 4; i++) key(42.6 + i * .34, wipeL(i % 2 ? .06 : -.05), wipeR(i % 2 ? -.07 : .06))
   // The rag goes back on the counter before he sets off.
   const low = (s: number) => g(own(s * .22, 1.02, -.27), [-s * .2, -.5, -1], [-s * .4, -1, 0], .4)
@@ -240,7 +285,8 @@ export function cycleDay(room: T.Group) {
     mechanic.stand(t, clock, .15 * during(t, 36.1, 39.8, .5) + .24 * during(t, 3.3, 6.9, .7))
     // His weight goes into each pull on the spanner.
     const into = t - (t < 32.9 ? 27 : 32.9)
-    const pull = into > 0 && into < (t < 32.9 ? 3.6 : 2.4) ? Math.max(0, Math.sin((into % 1.2) / 1.2 * Math.PI * 1.6)) : 0
+    const stroke = (into % 1.2) / 1.2 / .8
+    const pull = into > 0 && into < (t < 32.9 ? 3.6 : 2.4) && stroke < 1 ? Math.sin(Math.PI * stroke) ** 2 : 0
     // Down and across with each one, trembling as the nut bites.
     self.bones.torso.rotation.x -= .34 * pull
     self.bones.torso.rotation.z += .2 * pull + .018 * Math.sin(t * 34) * pull ** 4
@@ -318,38 +364,64 @@ export function cycleDay(room: T.Group) {
     crew.updateMatrixWorld(true)
 
     // The spanner and the rag: in his hand or on the counter.
-    const tooled = t >= 21.9 && t < 41.2, swapped = t >= 35.8 && t < 39.8
-    if (tooled) {
-      tool.position.copy(hold(swapped ? 'L' : 'R'))
-      // Its jaw points along his fingers, on the nut towards the axle.
-      const nut = t > 26.4 && t < 35.4 ? CRANK.clone().add(v(0, 0, .09)) : null
-      const along = swapped ? v(.15, -1, .1) : nut ? nut.sub(tool.position) : self.bones.handR.localToWorld(v(0, -.16, 0)).sub(self.bones.handR.getWorldPosition(v())).applyQuaternion(crew.getWorldQuaternion(new T.Quaternion()).invert())
-      along.normalize()
-      // Over his shoulder, it lies back from his fist, and comes down again round the outside, clear of his face.
-      const laid = ease((t - 24.45) / .4) * ease((26.6 - t) / .4), round = Math.PI * ease((t - 25.6) / .7)
-      along.lerp(v(Math.sin(round), .28 - .6 * ease((t - 25.6) / .7), Math.cos(round)).applyAxisAngle(v(0, 1, 0), mechanic.root[2]).normalize(), laid).normalize()
-      tool.quaternion.setFromUnitVectors(v(1, 0, 0), along)
-      tool.position.addScaledVector(along, .06)
-    } else {
-      tool.position.copy(TOOL_HOME)
-      tool.rotation.set(0, -.4, 0)
+    // Where it lies in a hand: across the palm, its jaws on the thumb side or the other, held this far along it.
+    const inHand = (side: Side, grip: number, jaws: number) => {
+      const bone = self.bones[`hand${side}`], point = hold(side)
+      const turn = bone.getWorldQuaternion(new T.Quaternion()).premultiply(crew.getWorldQuaternion(new T.Quaternion()).invert())
+      const thumb = self.curl[side].clone()
+      if (thumb.dot(self.bones[`thumb${side}`].position) < 0) thumb.negate()
+      const along = thumb.applyQuaternion(turn).multiplyScalar(jaws).normalize()
+      const flat = holdOf(side).setY(0).applyQuaternion(turn).negate()
+      // On the nut the jaws stay on it, and the shank lies a little aslant in the fist to reach.
+      const on = side === 'R' ? during(t, 26.25, 35.55, .35) : 0
+      if (on) {
+        const to = NUT.clone().sub(point), far = to.length()
+        along.lerp(to.normalize(), on).normalize()
+        grip += (.145 - far - grip) * on
+      }
+      const up = flat.projectOnPlane(along).normalize()
+      return {
+        at: point.addScaledVector(along, -grip),
+        turn: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(along, up, along.clone().cross(up))),
+      }
     }
-    spokeKey.visible = (t >= 8.4 && t < 10) || (t >= 10.8 && t < 12.3)
+    const resting = {
+      at: TOOL_HOME.clone().setY(COUNTER_TOP + .006),
+      turn: new T.Quaternion().setFromAxisAngle(UP, Math.atan2(-LIES.z, LIES.x)),
+    }
+    const mix = (a: typeof resting, b: typeof resting, s: number) => ({ at: a.at.lerp(b.at, s), turn: a.turn.slerp(b.turn, s) })
+    // Each change of owner takes a moment, while both have hold of it.
+    const gained = (from: number) => ease((t - from) / .3)
+    let spot = resting
+    if (t >= 21.75 && t < 41.55) {
+      if (t < 35.65) spot = inHand('R', -.03, 1)
+      else if (t < 36) spot = mix(inHand('R', -.03, 1), inHand('L', .08, -1), gained(35.7))
+      else if (t < 39.7) spot = inHand('L', .08, -1)
+      else if (t < 40.05) spot = mix(inHand('L', .08, -1), inHand('R', -.03, 1), gained(39.72))
+      else spot = inHand('R', -.03, 1)
+      if (t < 22.05) spot = mix({ at: resting.at.clone(), turn: resting.turn.clone() }, spot, gained(21.75))
+      else if (t > 41.2) spot = mix(spot, resting, ease((t - 41.2) / .3))
+    }
+    tool.position.copy(spot.at)
+    tool.quaternion.copy(spot.turn)
+    spokeKey.visible = t >= 8 && t < 13.98
     if (spokeKey.visible) {
-      // Its foot is on the spoke and its grip comes up through his fingers, rocking with each quarter turn.
-      const nipple = v(REAR.x - .02, REAR.y + .19, REAR.z + .02), grip = hold('R').sub(nipple)
-      spokeKey.quaternion.setFromUnitVectors(v(0, 1, 0), grip.clone().normalize())
-      spokeKey.position.copy(nipple).addScaledVector(grip, .9)
+      // Out of the pocket it is pinched upright; on the wheel its foot is on the spoke and it rocks with each turn.
+      const nipple = v(REAR.x - .02, REAR.y + .28, REAR.z + .015), pinched = hold('R')
+      const on = during(t, 8.3, 10.05, .3) + during(t, 10.6, 12.35, .3)
+      const lean = pinched.clone().sub(nipple).normalize(), upright = v(0, 1, .3).normalize()
+      spokeKey.quaternion.setFromUnitVectors(UP, upright.lerp(lean, on).normalize())
+      spokeKey.position.copy(pinched).addScaledVector(v(0, 1, 0).applyQuaternion(spokeKey.quaternion), -.055).lerp(nipple, on)
     }
-    const ragged = t >= 42 && t < 44.95
-    // It slides out of his hands onto the counter.
-    if (ragged) cloth.position.copy(hold('L')).add(hold('R')).multiplyScalar(.5).setComponent(1, (hold('L').y + hold('R').y) / 2 - .025).lerp(CLOTH_HOME, ease((t - 44.6) / .35))
-    else cloth.position.copy(CLOTH_HOME)
+    // The rag: off the counter into his hands, bunched between the palms, and laid down again.
+    const taken = ease((t - 42) / .45) * ease((44.95 - t) / .35)
+    cloth.position.copy(CLOTH_HOME)
+    if (t >= 42 && t < 44.95) cloth.position.lerp(hold('L').add(hold('R')).multiplyScalar(.5).add(v(0, -.022, 0)), taken)
     // It crumples and turns between his hands as they rub.
-    const rub = ragged ? Math.sin((t - 42.6) * Math.PI / .34) : 0
-    cloth.scale.set(1 + .25 * rub, 1 - .3 * rub, 1).multiplyScalar(ragged ? 1.2 : 1)
-    // Its top stays tipped towards the lane: the sheet's underside is dark and reads as a tool.
-    cloth.rotation.set(ragged ? -.55 + .25 * rub : 0, 0, .3 * rub)
+    const rub = Math.sin((t - 42.6) * Math.PI / .34) * taken
+    cloth.morphTargetInfluences![0] = taken
+    cloth.scale.set(1 + .1 * rub, 1 - .15 * rub, 1)
+    cloth.rotation.set(.3 * rub, .5 * rub, .4 * rub)
   }
 
   seek(0)

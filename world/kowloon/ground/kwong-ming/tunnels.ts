@@ -14,6 +14,7 @@ import { aged } from '../../../../materials/oxidation'
 import { meterBank } from './electrical'
 import { covers, coverSides } from './tunnel-plan'
 import { laneHeight } from './grade'
+import { tunnelFronts, type Front } from './tunnel-fronts'
 
 const beam = .07, slab = .1, roof = .06
 const { west, east } = coverSides
@@ -32,6 +33,11 @@ const builds = () => {
       windows: [{ x: -.45, lit: true }, { x: -.5, lit: false }] },
   ]
 }
+
+// What hangs on the two faces of B and C, north then south, round the windows of that stretch.
+const fronts = (cover: Cover, windows: { x: number, lit: boolean }[], on: Omit<Front, 'window'>[]) => windows.map((w, i) => ({
+  ...on[i], window: { x: w.x, lit: w.lit, width: w.lit ? .74 : .82, height: Math.min(.62, cover.top - roof - cover.clear - beam - slab - .2) },
+})) as [Front, Front]
 
 // A window with welded bars and no light behind it. It faces -z, as litWindow does.
 function barredWindow(width: number, height: number) {
@@ -213,6 +219,8 @@ export function tunnels(g: T.Group, paving: T.Mesh) {
     services(g, cover, 615 + i)
   }
   const [main, middle, far] = covers
+  tunnelFronts(g, middle, fronts(middle, looks[1].windows, [{ pipe: -.98, washing: .8 }, { pipe: 1.08, aircon: -.72 }]), true, 12)
+  tunnelFronts(g, far, fronts(far, looks[2].windows, [{ pipe: -1.14, aircon: .55 }, { pipe: -1.2, washing: .55 }]), false, 15)
   // The main stretch keeps the tube of north-services.ts and takes a caged bulb toward its south mouth.
   lamp(g, [.42, main.clear, -12.15], true)
   lamp(g, [.22, middle.clear, -8.05], false)

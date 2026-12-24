@@ -6,7 +6,8 @@ import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { box, paint, random, rod } from '../../../../engine/objects'
 import { good } from '../../../../components/retail/goods'
-import { packLabel, paperLabel } from '../../../../components/retail/goods/labels'
+import { packLabel } from '../../../../components/retail/goods/labels'
+import { sauceBottle, sauceKinds } from '../../../../components/retail/sauce-bottle'
 import { scan } from '../../../../materials/scans'
 import { tag } from '../../../../engine/tag'
 
@@ -137,21 +138,53 @@ function cockled(w:number,h:number,i:number){
   return sheet
 }
 
-export function dryGoods(g:T.Group,y:number,seed:number) {
+// Kraft carton, greasy along the foot and creased, in three ages.
+let kraft:T.Material[]|undefined
+function binPaper(){
+  return kraft??=['#a98458','#bd9b69','#9c8a68'].map((base,n)=>{
+    const map=canvasMap(256,128,c=>{
+      const r=random(811+n)
+      c.fillStyle=base;c.fillRect(0,0,256,128)
+      for(let i=0;i<1400;i++){c.fillStyle=i%2?'rgba(70,45,20,.2)':'rgba(255,232,188,.2)';c.fillRect(r()*256,r()*128,1+r()*5,1)}
+      const oil=c.createLinearGradient(0,70,0,128);oil.addColorStop(0,'rgba(80,45,15,0)');oil.addColorStop(1,'rgba(80,45,15,.55)')
+      c.fillStyle=oil;c.fillRect(0,70,256,58)
+      for(let i=0;i<14;i++){c.fillStyle=`rgba(90,56,20,${.12+r()*.2})`;c.beginPath();c.ellipse(r()*256,50+r()*78,3+r()*18,2+r()*10,0,0,7);c.fill()}
+      for(let i=0;i<5;i++){c.strokeStyle='rgba(72,48,24,.4)';c.lineWidth=1;const x=r()*256;c.beginPath();c.moveTo(x,0);c.lineTo(x+(r()-.5)*40,128);c.stroke()}
+      // The cut rim, pale where it is new and black where hands reach in.
+      c.fillStyle='rgba(240,218,176,.7)';c.fillRect(0,0,256,4)
+    })
+    return new T.MeshStandardMaterial({map,roughness:.92})
+  })
+}
+
+// The three grades differ in colour: small peeled shrimp, golden hooks and the darker whole dried ones.
+let grades:{heap:T.Material,pieces:T.Material}[]|undefined
+function shrimpGrades(){
+  return grades??=['#ffffff','#ffdca0','#d99a86'].map(tone=>{
+    const under=shrimp.clone();under.color.set(tone)
+    return {heap:under,pieces:new T.MeshStandardMaterial({vertexColors:true,color:tone,roughness:.55})}
+  })
+}
+
+export function dryGoods(into:T.Group,y:number,seed:number) {
+  // Loose small goods take the lamps as they are: in the lane's light map their heaps came out black.
+  const g=new T.Group()
+  g.userData.excludeFromBake=true
+  into.add(g)
   for(let i=0;i<3;i++){
     const z=(i-1)*.263
-    const paper=['#987349','#bd9b69','#958367'][(i+seed)%3]
+    const paper=binPaper()[(i+seed)%3], grade=shrimpGrades()[i]
     box(g,[0,y+.006,z],[.35,.012,.253],paper)
     for(const side of [-1,1])
       box(g,[0,y+.094,z+side*.121],[.35,.164,.011],paper)
     box(g,[.169,y+.094,z],[.012,.164,.231],paper)
     box(g,[-.169,y+.069,z],[.012,.114,.231],paper)
-    box(g,[0,y+.064,z],[.326,.104,.231],shrimp)
-    const pile=new T.Mesh(new T.SphereGeometry(1,16,9,0,Math.PI*2,0,Math.PI/2),shrimp)
+    box(g,[0,y+.064,z],[.326,.104,.231],grade.heap)
+    const pile=new T.Mesh(new T.SphereGeometry(1,16,9,0,Math.PI*2,0,Math.PI/2),grade.heap)
     pile.position.set(0,y+.108,z)
     pile.scale.set(.15,.074,.104)
     g.add(pile)
-    good(g,'shrimps',[0,y+.108,z],i%2*Math.PI,{},[1,.95+.12*Math.sin(seed+i),1])
+    good(g,'shrimps',[0,y+.108,z],i%2*Math.PI,{Shrimp:grade.pieces},[1,.95+.12*Math.sin(seed+i),1])
     const card=new T.Mesh(cockled(i?.124:.088,i?.062:.118,i),cards[i])
     // The dried shrimp card carries the seller's drawing.
     repaint(card,(['cardhaamai','cardgamngau','cardhagon'] as const)[i])
@@ -167,23 +200,17 @@ export function dryGoods(g:T.Group,y:number,seed:number) {
   //dried-shrimp>
 }
 
-const sauces=[
-  {name:'\u751f\u62bd',caption:'LIGHT SOY',ink:'#9b2a1c',paper:'#efdfb4',accent:'#c8922f'},
-  {name:'\u8001\u62bd',caption:'DARK SOY',ink:'#26392c',paper:'#e8d5a0',accent:'#a5311f'},
-  {name:'\u8814\u6cb9',caption:'OYSTER SAUCE',ink:'#7d1f1a',paper:'#e9c766',accent:'#8c4a1c'},
-  {name:'\u9ebb\u6cb9',caption:'SESAME OIL',ink:'#5d3414',paper:'#f0e2bd',accent:'#c0762a'},
-]
-let sauceLabels:T.Material[]|undefined
-
 export function bottleRow(g:T.Group,y:number,seed:number) {
-  sauceLabels??=sauces.map(paperLabel)
-  const caps=['#a8321f','#c39a3b','#2d4b38','#d8cfae'].map(color=>paint(color))
   const r=random(seed*97+5)
   for(let i=0;i<9;i++){
-    const kind=(Math.floor(i/3)+seed)%4
-    const tall=.93+.08*(kind%3)
+    // Bottles of one kind stand together, three at a time.
+    const kind=sauceKinds[(Math.floor(i/3)+seed)%4]
+    const tall=.93+.08*(((Math.floor(i/3)+seed)%4)%3)
     if(r()<.07) continue
-    good(g,'sauce',[-.1+.014*(r()-.5),y,(i-4)*.087],-Math.PI/2+.5*(r()-.5),
-      {Print:sauceLabels[kind],Cap:caps[kind]},[1.1,tall,1.1])
+    const bottle=sauceBottle(kind,seed*11+i)
+    bottle.position.set(-.1+.014*(r()-.5),y,(i-4)*.087)
+    bottle.rotation.y=-Math.PI/2+.5*(r()-.5)
+    bottle.scale.set(1.1,tall,1.1)
+    g.add(bottle)
   }
 }

@@ -118,7 +118,7 @@ export function clinicBills(g: T.Group) {
   const south = Math.PI
   about(g, 'home-clinic-bill', () => {
     // Only beside the clinic's own door on 7 / F.
-    paste(-3.45, floorY(7) + 1.48, -.536, south, 0, -.025)
-    paste(-3.1, floorY(7) + 1.44, -.536, south, 1, .04)
+    paste(-3.45, floorY(7) + 1.48, -.541, south, 0, -.025)
+    paste(-3.1, floorY(7) + 1.44, -.541, south, 1, .04)
   })
 }

@@ -67,7 +67,9 @@ function twoBone(bones: Bones, side: Side, target: T.Vector3, flare: number) {
 
 // Put the grip of a hand on a world point, turned to `turn` (world). The forearm takes most of any roll,
 // as it does in a real arm, and the wrist bends no further than a wrist can.
-export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion, flare = .85) {
+// eased: a roll past what the forearm can give fades out towards half a turn, where it would otherwise flip over
+// from one limit to the other in one frame.
+export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion, flare = .85, eased = false) {
   const fore = bones[`elbow${side}`], palm = bones[`hand${side}`], grip = holdOf(side)
   wrist.copy(grip).applyQuaternion(turn).negate().add(at)
   // Solve the arm, then move the wrist by whatever the grip still misses once the wrist has had its limit.
@@ -76,7 +78,8 @@ export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion
     fore.updateWorldMatrix(true, false)
     local.copy(fore.getWorldQuaternion(got)).invert().multiply(turn)
     if (local.w < 0) local.set(-local.x, -local.y, -local.z, -local.w)
-    const angle = T.MathUtils.clamp(2 * Math.atan2(local.y, local.w), -2, 2)
+    const wanted = 2 * Math.atan2(local.y, local.w)
+    const angle = T.MathUtils.clamp(wanted, -2, 2) * (eased ? ease((Math.PI - Math.abs(wanted)) / (Math.PI - 2)) : 1)
     roll.setFromAxisAngle(up, angle)
     swung.copy(local).multiply(level.copy(roll).invert())
     const bent = still.identity().angleTo(swung)
