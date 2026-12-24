@@ -53,9 +53,11 @@ const walkers: Walker[] = [
       b.head.rotation.set(.06, -.2, 0)
       plant(body, heel)
       body.reach('R', spot(body, .25, .8, -.02))
+      // Thumb forward and the wrist straight under the weight, the fingers hooked shut round the two handles.
+      b.elbowR.rotation.y = turnIn('R')
       body.model.updateMatrixWorld(true)
+      body.close('R', 1)
       hang(body, 'R', carrierBag())
-      body.close('R', .85)
     },
   },
   {
@@ -74,7 +76,7 @@ const walkers: Walker[] = [
       b.armL.rotation.x = .06; b.elbowL.rotation.set(.22, turnIn('L'), 0)
       body.model.updateMatrixWorld(true)
       const crookTop = body.grip('R', ahead, new T.Vector3())
-      body.close('R', .75); body.close('L', .35)
+      body.close('R', .92); body.close('L', .35)
       // Built in the holder's space: foot on the ground, the shaft rising to just behind the hand, crook forward.
       const foot = holder.worldToLocal(spot(body, .28, 0, -.31)), top = holder.worldToLocal(crookTop).add(new T.Vector3(0, -.012, .052))
       const up = top.clone().sub(foot).normalize(), across = new T.Vector3().crossVectors(up, new T.Vector3(0, 0, 1)).normalize()
@@ -105,9 +107,13 @@ const walkers: Walker[] = [
       // A six-year-old's proportions grown to ten: a slightly smaller head for the height.
       b.head.scale.setScalar(.96)
       plant(body, heel)
-      body.reach('L', spot(body, -.105, shoulder - .155, -.105), new T.Vector3(-.5, -1, .5).applyQuaternion(body.model.getWorldQuaternion(new T.Quaternion())))
-      b.elbowL.rotation.y = turnIn('L') * .6
-      body.close('L', .8)
+      // His left fist is closed round the strap on his chest, elbow down by his ribs (the hint is in the torso's
+      // own frame: -x is his left, +z behind him).
+      body.reach('L', spot(body, -.082, shoulder - .15, -.118), new T.Vector3(-.55, -1, .25))
+      b.elbowL.rotation.y = turnIn('L')
+      body.model.updateMatrixWorld(true)
+      body.grip('L', new T.Vector3(.1, 1, .12).applyQuaternion(body.model.getWorldQuaternion(new T.Quaternion())), new T.Vector3())
+      body.close('L', .9)
     },
   },
 ]

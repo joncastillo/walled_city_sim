@@ -4,14 +4,24 @@ See docs-project/scene-workflow.md, "Splitting work across rented agents". Keys 
   fleet.py setup               install tools and the checkout on machines that have none (runs in the background there)
   fleet.py start ID TASKFILE [MODEL]   give one machine its task and start Claude (token from CLAUDE_OAUTH_TOKEN, sent on
                                stdin, not stored). MODEL defaults to Fable; name sonnet for ordinary queue work
+  fleet.py helper ID [off]     run the project's contributor helper on one machine in place of feeder batches: it takes
+                               tasks from the job queue by itself. 'off' gives the machine back to the feeder
   fleet.py collect             copy every machine's commits, uncommitted work, status and shots to D:/dev/vast-backup/fable
 The checkout leaves out docs-project/research/photos: research photos never go to rented machines."""
 import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # status lines from the machines may hold Chinese text
 HERE = pathlib.Path(__file__).resolve().parent
 STATE = HERE.parents[1] / '.local' / 'fable-fleet'  # task files, assign.json, merged.json and logs: private, never committed
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 REPO, LABEL, MODEL = 'https://github.com/joncastillo/walled_city_sim', 'walledcity-fable', 'claude-fable-5-2'
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', '-o', 'StrictHostKeyChecking=accept-new']
+
+# Machines that run the contributor helper. They send their work through the service, so the feeder, the backup and
+# pull.py leave them alone.
+HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists()) / '.local' / 'fable-fleet' / 'helpers.json'
+
+def on_helper():
+    return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()
 
 def machines():
     r = urllib.request.Request('https://console.vast.ai/api/v1/instances/', headers={'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI']})
@@ -87,10 +97,12 @@ def start(iid, taskfile, model=MODEL):
            'tmux -L fable new -d /workspace/fable/run.sh; sleep 8; tmux -L fable ls >/dev/null 2>&1 && echo started || { echo stopped at once; tail -n 3 /workspace/fable/claude.log; }')
     print(iid, ssh(i, cmd, (token + '\n').encode(), 120).stdout.decode('utf8', 'replace').strip())
 
-COLLECT = ('cd /workspace/fable/game || exit 3; t=$(mktemp -d); git format-patch -q fable-base..HEAD -o $t/patches; git diff --binary HEAD > $t/uncommitted.diff; '
+# The commits themselves come through pull.py's git fetch, which moves only what is new. This backup carries what git
+# does not hold yet, and of the out folder only the files changed since the last backup: Vast bills for data.
+COLLECT = ('cd /workspace/fable/game || exit 3; t=$(mktemp -d); mkdir $t/patches; git diff --binary HEAD > $t/uncommitted.diff; '
            'git ls-files --others --exclude-standard | grep -v "^node_modules/\\|^\\.local/" > $t/new-files; tail -c 200000 /workspace/fable/claude.log > $t/claude-tail.log 2>/dev/null; '
-           '(cd /workspace/fable && find out -type f -size -5M) > $t/small; '
-           'tar czf - --ignore-failed-read -C $t patches uncommitted.diff claude-tail.log -C /workspace/fable -T $t/small -C /workspace/fable/game -T $t/new-files; rm -rf $t')
+           'cd /workspace/fable; touch .sending; find out -type f -size -5M $([ -f .sent ] && echo "-newer .sent") > $t/small; '
+           'tar czf - --ignore-failed-read -C $t patches uncommitted.diff claude-tail.log -C /workspace/fable -T $t/small -C /workspace/fable/game -T $t/new-files; mv /workspace/fable/.sending /workspace/fable/.sent; rm -rf $t')
 
 def collect():
     def one(i):
@@ -108,9 +120,11 @@ def collect():
             return '%s patches %d files %d bytes %d' % (i['id'], sum(n.endswith('.patch') for n in names), len(names), len(data))
         except Exception as e:
             f.unlink(missing_ok=True)
+            try: ssh(i, 'rm -f /workspace/fable/.sent', timeout=40)      # so the next backup sends everything again
+            except Exception: pass
             return '%s FAILED %s' % (i['id'], str(e)[:120])
     with concurrent.futures.ThreadPoolExecutor(10) as ex:
-        for line in ex.map(one, machines()): print(line)
+        for line in ex.map(one, [m for m in machines() if str(m['id']) not in on_helper()]): print(line)
 
 def run_all(text, timeout=300):
     def one(i):
@@ -127,5 +141,36 @@ BRANCH = os.environ.get('FLEET_BRANCH', 'main')
 UPDATE = ("cd /workspace/fable/game && git fetch -q --depth 1 origin " + BRANCH + " && git checkout -q -B fable-zone FETCH_HEAD && git tag -f fable-base >/dev/null "
           "&& (git diff --quiet HEAD@{1} HEAD -- package-lock.json 2>/dev/null || npm ci --no-audit --no-fund >/dev/null 2>&1); git log -1 --format=%h; ls docs-project/research/photos 2>/dev/null | wc -l")
 
+HELPER_RUN = r'''#!/bin/bash
+# The project's contributor helper on a rented machine. The busy mark lives only as long as the helper does:
+# with no task left the helper ends, and 20 idle minutes later the machine destroys itself.
+cd /workspace/helper
+( while true; do touch /workspace/busy; sleep 30; done ) & HB=$!
+trap 'kill $HB 2>/dev/null' EXIT
+python3 contribute.py work --key "$HELPER_KEY" --yes --tool claude --no-limit --send direct --agents 1 --minutes 120 --stop-when-empty 2>&1 | tee -a /workspace/helper/helper.log
+'''
+
+def helper(iid, switch='on'):
+    """Run the contributor helper on one machine in place of the feeder's batches. 'off' gives it back to the feeder."""
+    i = next(m for m in machines() if str(m['id']) == str(iid))
+    say = lambda done: print(iid, done.stdout.decode('utf8', 'replace').strip())
+    HELPERS.write_text(json.dumps(sorted(on_helper() - {str(iid)} if switch == 'off' else on_helper() | {str(iid)})))
+    if switch == 'off':
+        return say(ssh(i, 'tmux -L helper kill-server 2>/dev/null; [ -f /workspace/fable/ready.helper ] && mv /workspace/fable/ready.helper /workspace/fable/ready; echo back on the feeder', timeout=60))
+    sys.path.insert(0, str(HERE.parent / 'contribute'))
+    import owner
+    # The service names the machine vast-ID-country and gives it a picture and a key of its own.
+    country = str(i.get('geolocation') or '').split(',')[-1].strip().lower()[-2:]
+    made = owner.call('POST', 'machines', {'vast_id': str(iid), 'country': country})
+    token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
+    ssh(i, 'mkdir -p /workspace/helper && cat > /workspace/helper/run.sh && chmod +x /workspace/helper/run.sh', HELPER_RUN.encode(), 60)
+    # The feeder skips a machine without the ready mark, so the machine never holds a batch and a helper task at once.
+    cmd = ('read -r CLAUDE_CODE_OAUTH_TOKEN; read -r HELPER_KEY; export CLAUDE_CODE_OAUTH_TOKEN HELPER_KEY CLAUDE_CONFIG_DIR=/workspace/claude-fable IS_SANDBOX=1; '
+           'pgrep -f "[c]laude -p" >/dev/null && { echo busy with a batch, not started; exit; }; tmux -L helper ls >/dev/null 2>&1 && { echo already running; exit; }; '
+           '[ -f /workspace/fable/ready ] && mv /workspace/fable/ready /workspace/fable/ready.helper; '
+           'curl -fsSL -o /workspace/helper/contribute.py https://kowloon.joncastillo.dev/contribute.py || { echo no helper script; exit; }; '
+           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % made['name'])
+    say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
+
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
-{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5])}[cmd]()
+{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()
