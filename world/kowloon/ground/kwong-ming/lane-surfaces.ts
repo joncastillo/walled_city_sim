@@ -372,14 +372,6 @@ function metalGate(o: T.Group) {
   post.position.set(-.08, 0, .07)
   o.add(post)
   gateIronwork(o)
-  // The hose cables are too dark to read against this wall.
-  post.traverse(part => {
-    const mesh = part as T.Mesh, m = mesh.material as T.MeshPhysicalMaterial
-    if (!mesh.isMesh || !m.isMeshPhysicalMaterial) return
-    const lit = m.clone()
-    lit.color.set('#16121a')
-    mesh.material = lit
-  })
 }
 
 // What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain through the leaves,
