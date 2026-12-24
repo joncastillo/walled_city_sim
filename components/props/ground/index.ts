@@ -12,6 +12,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 export * from './wash-floor'
 export * from './wet-mat'
 export * from './rubble'
+export * from './drain-mat'
 
 type Rand = () => number
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
@@ -485,39 +486,6 @@ export function wad(size: number, tint: string, seed: number, clear = false) {
   geo.computeVertexNormals()
   const g = new T.Group()
   g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: tint, roughness: clear ? .14 : .7, metalness: clear ? .1 : 0, transparent: clear, opacity: clear ? .62 : 1 })))
-  return g
-}
-
-// Stamped drain mat: a pale plate punched with rows of raised slots, its holes dark with water.
-export function drainMat(wide = .9, long = .55) {
-  const cols = Math.round(wide / .075), rows = Math.round(long / .045)
-  const face = canvasMap(512, 320, c => {
-    const r = random(61), w = 512 / cols, h = 320 / rows
-    c.fillStyle = '#b9b29c'; c.fillRect(0, 0, 512, 320)
-    for (let x = 0; x < cols; x++) {
-      c.fillStyle = 'rgba(40,32,20,.8)'; c.fillRect(x * w, 0, 7, 320)
-      for (let y = 0; y < rows; y++) {
-        c.fillStyle = '#e1dbc4'; c.fillRect((x + .32) * w, (y + .14) * h, w * .4, h * .7)
-        c.fillStyle = '#17140e'; c.fillRect((x + .39) * w, (y + .26) * h, w * .24, h * .44)
-      }
-    }
-    for (let i = 0; i < 6; i++) { const x = r() * 512, y = r() * 320, far = 40 + r() * 80, wet = c.createRadialGradient(x, y, 0, x, y, far); wet.addColorStop(0, 'rgba(30,22,10,.55)'); wet.addColorStop(1, 'rgba(30,22,10,0)'); c.fillStyle = wet; c.fillRect(x - far, y - far, far * 2, far * 2) }
-    for (let i = 0; i < 1100; i++) { c.fillStyle = `rgba(52,38,18,${.08 + r() * .3})`; c.beginPath(); c.arc(r() * 512, r() * 320, .5 + r() * r() * 14, 0, 7); c.fill() }
-  })
-  const g = new T.Group()
-  const m = new T.Mesh(new T.PlaneGeometry(wide, long), new T.MeshStandardMaterial({ map: face, bumpMap: face, bumpScale: 3, roughness: .32, metalness: .2 }))
-  m.rotation.x = -Math.PI / 2; m.position.y = .014
-  g.add(m)
-  // A raised stud stands in every cell and catches the light (P26). Merged, so it batches as one mesh.
-  const studs: T.BufferGeometry[] = [], stud = new T.CylinderGeometry(.55, .9, 1, 8), cw = wide / cols, ch = long / rows
-  for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++)
-    {
-    // Some studs are worn low or gone.
-    const wear = hash(x * 7.3, y * 3.1)
-    if (wear < .09) continue
-    studs.push(stud.clone().scale(cw * (.16 + wear * .08), .004 + wear * .008, ch * (.24 + wear * .1)).translate((x + .82) * cw - wide / 2, .018, (y + .5) * ch - long / 2))
-  }
-  g.add(new T.Mesh(mergeGeometries(studs), new T.MeshStandardMaterial({ color: '#cfc8b0', roughness: .24, metalness: .3 })))
   return g
 }
 
