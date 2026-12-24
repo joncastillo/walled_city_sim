@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { road } from './road-plan'
 import { kit, tone } from './road-kit'
+import { random } from '../../../engine/objects'
 
 // Kerbside things copied from two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): a red pillar
 // hydrant, traffic signals with a banded kerb post and an orange litter bin beside them, the KENT box sign of a
@@ -119,7 +120,8 @@ export function litterBin() {
 // The store's lit box sign: a red band with the store's name over the KENT mark, as lettered in the photograph.
 export function kentSign() {
   const g = new T.Group(), k = kit(g), iron = enamel('#55585a', .6), rim = enamel('#b9b6ac')
-  const map = drawn(512, 410, c => {
+  const map = drawn(1024, 820, c => {
+    c.scale(2, 2)
     c.fillStyle = '#ece9df'; c.fillRect(0, 0, 512, 410)
     c.fillStyle = '#b3261e'; c.fillRect(0, 0, 512, 92)
     c.fillStyle = '#f4efe2'; c.font = '700 64px "SignBrushEstate", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
@@ -132,27 +134,76 @@ export function kentSign() {
     fill('#e8d9a0', [230, 200, 230, 164, 238, 164, 238, 172, 248, 172, 248, 158, 264, 158, 264, 172, 274, 172, 274, 164, 282, 164, 282, 200])
     for (const s of [-1, 1]) fill('#c49a38', [256 + s * 58, 142, 256 + s * 96, 158, 256 + s * 78, 168, 256 + s * 100, 196, 256 + s * 70, 188, 256 + s * 76, 222, 256 + s * 54, 200])
     fill('#b3261e', [160, 226, 352, 226, 338, 242, 352, 256, 160, 256, 174, 242])
+    // The crest's line work: rims round crown and shield, pearls on the points, masonry, door and windows, and the
+    // folded tails of the ribbon.
+    c.strokeStyle = '#7d5e1c'; c.lineWidth = 2; c.lineJoin = 'round'
+    c.strokeRect(218, 124, 76, 8)
+    c.beginPath(); c.moveTo(204, 134); c.lineTo(308, 134); c.lineTo(304, 200); c.lineTo(256, 236); c.lineTo(208, 200); c.closePath(); c.stroke()
+    for (const [x, y] of [[214, 101], [256, 97], [298, 101]]) { c.fillStyle = '#c49a38'; c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill(); c.stroke() }
+    c.fillStyle = '#23356a'; c.beginPath(); c.arc(256, 200, 7, Math.PI, 0); c.fill(); c.fillRect(249, 199, 14, 3)
+    for (const x of [236, 270]) c.fillRect(x, 178, 5, 10)
+    c.lineWidth = 1; for (const y of [182, 191]) { c.beginPath(); c.moveTo(232, y); c.lineTo(280, y); c.stroke() }
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(256 + s * 60, 156 + i * 12); c.lineTo(256 + s * 80, 166 + i * 13); c.stroke() }
+      fill('#7c1812', [256 + s * 76, 242, 256 + s * 96, 226, 256 + s * 82, 242])
+    }
+    c.strokeStyle = '#f4efe2'; c.lineWidth = 3; c.setLineDash([9, 5]); c.beginPath(); c.moveTo(184, 241); c.lineTo(328, 241); c.stroke(); c.setLineDash([])
     c.fillStyle = '#1b1a18'; c.font = '700 128px "Arial", "Helvetica", sans-serif'
     ;[...'KENT'].forEach((ch, i) => c.fillText(ch, 94 + i * 108, 330))
-    for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(76,60,34,' + (.04 + (i % 7) * .012) + ')'; c.fillRect((i * 193) % 512, 96 + (i * 71) % 200, 2 + i % 4, 20 + (i * 37) % 90) }
+    // Years outside: the acrylic yellowed toward its edges, rain tracks, fly specks, dirt settled along the foot,
+    // rust weeping from the screws and one taped crack across the lower corner.
+    const r = random(83)
+    const edge = c.createRadialGradient(256, 205, 130, 256, 205, 340)
+    edge.addColorStop(0, 'rgba(160,128,60,0)'); edge.addColorStop(1, 'rgba(130,98,44,.42)')
+    c.fillStyle = edge; c.fillRect(0, 0, 512, 410)
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 512, y = r() < .6 ? 0 : 92 + r() * 120, long = 30 + r() * r() * 260
+      const run = c.createLinearGradient(0, y, 0, y + long)
+      run.addColorStop(0, 'rgba(86,70,44,' + (.08 + r() * .2) + ')'); run.addColorStop(1, 'rgba(86,70,44,0)')
+      c.fillStyle = run; c.fillRect(x, y, 1 + r() * 4, long)
+    }
+    for (let i = 0; i < 700; i++) { c.fillStyle = 'rgba(40,30,18,' + (.12 + r() * .35) + ')'; c.fillRect(r() * 512, 410 - r() * r() * 410, 1 + r() * 1.6, 1 + r() * 1.6) }
+    const foot = c.createLinearGradient(0, 410, 0, 350)
+    foot.addColorStop(0, 'rgba(70,56,36,.55)'); foot.addColorStop(1, 'rgba(70,56,36,0)')
+    c.fillStyle = foot; c.fillRect(0, 350, 512, 60)
+    for (const x of [14, 134, 256, 378, 498]) for (const y of [12, 398]) {
+      const bleed = c.createLinearGradient(0, y, 0, y + 46)
+      bleed.addColorStop(0, 'rgba(134,66,22,.7)'); bleed.addColorStop(1, 'rgba(134,66,22,0)')
+      c.fillStyle = bleed; c.fillRect(x - 2.5, y, 5, 46)
+      c.fillStyle = '#6d6a62'; c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill()
+      c.fillStyle = '#2b2823'; c.fillRect(x - 3, y - .7, 6, 1.4)
+    }
+    c.strokeStyle = 'rgba(46,38,28,.75)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(512, 300)
+    for (const [x, y] of [[478, 316], [462, 340], [430, 352], [416, 381], [396, 410]]) c.lineTo(x, y)
+    c.stroke()
+    c.fillStyle = 'rgba(186,166,112,.55)'; c.save(); c.translate(452, 344); c.rotate(.7); c.fillRect(-30, -9, 60, 18); c.restore()
   })
   onceLoaded('signpaint', image => {
     const canvas = map.image as HTMLCanvasElement, c = canvas.getContext('2d')!
     c.globalCompositeOperation = 'multiply'; c.drawImage(image, 0, 0, canvas.width, canvas.height); c.globalCompositeOperation = 'source-over'
     map.needsUpdate = true
   })
-  const face = new T.MeshStandardMaterial({ roughness: .4, emissive: '#2a2824', map })
+  // Lit from inside, so the face glows a little even by day.
+  const face = new T.MeshStandardMaterial({ roughness: .28, emissive: '#57534a', emissiveMap: map, map })
   k.tube(iron, 0, 2.5, 0, .05, .065, 5)
   k.add(turned([[0, 0], [.13, 0], [.11, .09], [.066, .12]]), iron, 0, 0, 0)
-  const panel = new T.Mesh(new T.BoxGeometry(.16, 1.2, 1.5), [face, face, iron, iron, iron, iron])
-  panel.position.set(0, 4.1, .92)
-  g.add(panel)
+  bolts(k, rim, .014, .11, 4)
+  // A painted tin case with an acrylic face let into each side. Separate meshes, so merging the street keeps both.
+  k.box(iron, 0, 4.1, .92, .15, 1.18, 1.48)
+  for (const s of [-1, 1]) k.add(new T.PlaneGeometry(1.46, 1.17), face, s * .077, 4.1, .92).rotation.y = s * Math.PI / 2
+  // A folded rain hood over the top, standing a little proud of both faces.
+  for (const s of [-1, 1]) k.add(new T.BoxGeometry(.15, .012, 1.66), iron, s * .07, 4.765, .92).rotation.z = -s * .24
   // The case: a pressed metal rim round both faces, lamp conduit underneath.
   for (const y of [3.485, 4.715]) k.add(new RoundedBoxGeometry(.22, .05, 1.58, 1, .02), rim, 0, y, .92)
   // The side rims sit inside the top and bottom ones, a little narrower, so no two faces share a plane.
   for (const z of [.165, 1.675]) k.add(new RoundedBoxGeometry(.2, 1.18, .05, 1, .02), rim, 0, 4.1, z)
   for (const y of [3.62, 4.58]) { k.box(iron, 0, y, .09, .045, .045, .14); k.tube(iron, 0, y, 0, .068, .068, .08) }
   k.add(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.06, 2.2, 0), new T.Vector3(.065, 3.3, .03), new T.Vector3(.02, 3.42, .2), new T.Vector3(0, 3.46, .5)]), 24, .012, 6), tone('#1d1c1a', .8), 0, 0, 0)
+  // Screw heads round the rims, the clips that hold the conduit and the switch box it starts from.
+  for (const x of [-.111, .111]) for (const y of [3.485, 4.715]) for (let z = .2; z < 1.7; z += .24) k.add(new T.SphereGeometry(.009, 8, 6), iron, x, y, z)
+  for (const y of [2.25, 2.75, 3.2]) k.tube(rim, 0, y, 0, .068, .068, .02)
+  k.add(new RoundedBoxGeometry(.11, .2, .09, 2, .012), rim, .085, 2.1, 0)
+  k.box(tone('#1d1c1a', .8), .143, 2.1, 0, .008, .05, .03)
   // Braced back to the building: two level struts and a tie from higher up, on bolted wall plates.
   const run = (from: [number, number], to: [number, number], r: number) => {
     const a = new T.Vector3(0, ...from), b = new T.Vector3(0, ...to), d = b.clone().sub(a)
