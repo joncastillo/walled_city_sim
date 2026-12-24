@@ -56,6 +56,7 @@ const specs = {
   dust: { color: '#a98c60', roughness: 1, tile: .15 },
   paper: { color: '#d8d0b6', roughness: .9, tile: .3, side: T.DoubleSide },
   cord: { color: '#c4ac7a', roughness: .95, tile: .15 },
+  worn: { color: '#e4d2b4', scan: 'weathered_brown_planks', tile: 1.1, roughness: .55 },
   paint: { color: '#62806f', roughness: .55, tile: .6, streaks: 35 },
   blue: { color: '#3f5f82', roughness: .35, tile: .4 },
   cloth: { color: '#8c5a50', roughness: .95, tile: .3 },
