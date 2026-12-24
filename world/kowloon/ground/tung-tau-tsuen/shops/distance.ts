@@ -69,6 +69,9 @@ function tenement(seed: number, floors: number) {
   return new T.MeshLambertMaterial({ map, emissiveMap:map, emissive:0x604338 })
 }
 
+// The Fable zone adds 28 m to the east end of the stage, so everything painted beyond that end stands 28 m further out.
+const eastMore = 28
+
 export function distantStreet(g: T.Group) {
   serviceCourt(g)
   const asphalt = paintedAsphalt(), slabs = paintedPaving(), yard = wallFinish('cement', 74, '#77756a')
@@ -77,13 +80,13 @@ export function distantStreet(g: T.Group) {
       if (side<0 && i===0) continue
       const h = floors * 2.78
       const block = new T.Mesh(new T.BoxGeometry(12.4, h, 11), tenement(40 + side * 5 + i, floors))
-      block.position.set(side * (23.46 + 12.4 * i), h / 2, 5.8 + i * 0.63)
+      block.position.set(side * (23.46 + 12.4 * i) + (side > 0 ? eastMore : 0), h / 2, 5.8 + i * 0.63)
       dress(block, (40 + side * 5 + i) % 4, Math.PI, floors)
       g.add(tag(block, 'road-tenement-' + (40 + side * 5 + i) % 4))
     }
     // No tenement stands on the far side: Mei Tung House runs the whole length there (index.ts).
     const end = new T.Mesh(new T.BoxGeometry(13, 20.8, 26), tenement(68 + side, 7))
-    end.position.set(side * 52, 10.4, -11)
+    end.position.set(side * 52 + (side > 0 ? eastMore : 0), 10.4, -11)
     end.rotation.y = side * 0.31
     // The street recedes around a bend in the dusk view on p. 172.
     // Turn the scenic end block towards the camera beyond moving traffic.
@@ -127,7 +130,7 @@ function farWear(g: T.Group, curb: number, farCurb: number, side: number) {
 
 // The carriageway runs on round the bend with its kerbs, pavements, centre line, gratings and patches.
 function farRoad(g: T.Group, side: number, asphalt: T.Material, slabs: T.Material, yard: T.Material) {
-  const x = 43 * side, { curb, farCurb, farWalk } = road
+  const x = 43 * side + (side > 0 ? eastMore : 0), { curb, farCurb, farWalk } = road
   box(g, [x, -.07, (curb + farCurb) / 2], [28, .14, curb - farCurb], asphalt)
   box(g, [x, -.065, curb / 2], [28, .13, -curb], slabs)
   box(g, [x, -.062, (farCurb + farWalk) / 2 - .4], [28, .124, farCurb - farWalk + .8], slabs)

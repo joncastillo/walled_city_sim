@@ -7,7 +7,8 @@ export { shopEntry }
 export const road = {
   // The carriageway is 12 m kerb to kerb, four lanes, as the resident plan and the photograph from above show
   // (docs-project/tung-tau-tsuen-road.md). The far pavement runs to the shop fronts under Mei Tung House.
-  west: -17.2, east: 17.2, frontage: 0, curb: -3.4, farCurb: -15.4, farWalk: -22.5,
+  // East of x 17.2 the walk runs on through the Fable-only zone to the junction (../fable-zone/plan.ts).
+  west: -17.2, east: 45.1, frontEast: 17.2, frontage: 0, curb: -3.4, farCurb: -15.4, farWalk: -22.5,
   // Centre lines of the four lanes, city side first. The two kerb lanes hold parked and waiting vehicles.
   lanes: [-4.9, -7.9, -10.9, -13.9],
 }
@@ -15,7 +16,7 @@ export const road = {
 // at z -2.6. Here the kerb is at -3.4, so they are placed this much further north.
 export const sharedShift = road.curb + 2.6
 export const gateHalfWidth = 1.13
-export const bayWidth = (road.east - gateHalfWidth) / 5
+export const bayWidth = (road.frontEast - gateHalfWidth) / 5
 
 // Storeys above each bay's shop, and where its roof falls. Anything set on a road front roof reads roofTop,
 // so a change of height carries the roof furniture with it.
@@ -63,11 +64,10 @@ export const railings = [
 export const kerbParked: { id: string, x: number, lane: 0 | 3, length: number, width: number }[] = [
   { id: 'box-lorry', x: -11.6, lane: 0, length: 5.9, width: 2.1 },
   { id: 'stake-lorry', x: 13.6, lane: 0, length: 4.1, width: 1.8 },
-  { id: 'saloon-silver', x: 22.5, lane: 0, length: 4.4, width: 1.7 },
+  { id: 'saloon-silver', x: 22.6, lane: 0, length: 4.4, width: 1.7 },
   { id: 'hatchback-blue', x: -20.5, lane: 0, length: 3.7, width: 1.7 },
   { id: 'red-lorry', x: -8.5, lane: 3, length: 5.9, width: 2.1 },
   { id: 'minibus', x: 9.5, lane: 3, length: 6, width: 2 },
-  { id: 'van', x: 21, lane: 3, length: 4.1, width: 1.8 },
   { id: 'saloon-beige', x: -19.5, lane: 3, length: 4.4, width: 1.7 },
   { id: 'hatchback-red', x: 1, lane: 3, length: 3.7, width: 1.7 },
 ]
@@ -77,9 +77,8 @@ const kerbLine = road.curb + .28
 export const standing: { id: string, x: number, z: number, hw: number, hd: number }[] = [
   { id: 'hydrant', x: 11.2, z: kerbLine, hw: .16, hd: .16 },
   { id: 'kent-sign', x: 12.6, z: kerbLine, hw: .09, hd: .09 },
-  { id: 'litter-bin', x: 18.3, z: kerbLine, hw: .26, hd: .2 },
-  { id: 'kerb-post', x: 19.2, z: kerbLine, hw: .16, hd: .16 },
-  { id: 'signal-city', x: 20, z: kerbLine, hw: .12, hd: .12 },
+  { id: 'litter-bin', x: 41.6, z: kerbLine, hw: .26, hd: .2 },
+  { id: 'kerb-post', x: 42.5, z: kerbLine, hw: .16, hd: .16 },
   { id: 'name-stack', x: 10.77, z: -.42, hw: .06, hd: .3 },
   { id: 'orange-flag', x: 14, z: -.2, hw: .05, hd: .05 },
   { id: 'kerb-goods', x: 8.6, z: road.curb + .65, hw: 1.25, hd: .28 },
@@ -93,8 +92,7 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'litter-bin-estate', x: -2.6, z: road.farCurb - .34, hw: .26, hd: .2 },
   { id: 'bus-stop', x: -16.8, z: road.farCurb - .7, hw: .06, hd: .06 },
   { id: 'handcart-far', x: 3, z: road.farCurb - 1.6, hw: .36, hd: .55 },
-  { id: 'signal-estate', x: 20, z: road.farCurb - .35, hw: .12, hd: .12 },
-  { id: 'striped-board', x: 20.8, z: road.farCurb - .55, hw: .13, hd: .05 },
+  { id: 'striped-board', x: 44.4, z: road.farCurb - .55, hw: .13, hd: .05 },
 ]
 const photoBounds = [
   ...kerbParked.map(v => ({ west: v.x - v.length / 2, east: v.x + v.length / 2, north: road.lanes[v.lane] - v.width / 2, south: road.lanes[v.lane] + v.width / 2 })),
