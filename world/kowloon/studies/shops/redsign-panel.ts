@@ -1,8 +1,8 @@
 import { T, box, rod, wire, canvasMap, random } from './kit'
 import { artImage } from './art'
 
-// The painted name and address on the P28 pier. The lettering is the redraw of the photograph; the two
-// characters its meter hid are lettered again from the shop's name and trade, and the wear is inferred.
+// The painted name and address on the P28 pier. The lettering is the redraw of the photograph; the head of the
+// small column, broken in the redraw, is lettered again from the shop's trade, and the wear is inferred.
 // Panel coordinates, metres: x -.47 to .84, y .34 to 2.06, with the foot rising to the right.
 const LEFT = -.47, FOOT = .34, WIDE = 1.31, HIGH = 1.72, W = 1024, H = 1344
 const outline: [number, number][] = [[-.47, .345], [-.1, .338], [.28, .342], [.61, .372], [.72, .43], [.84, .6], [.835, 1.3], [.842, 2.058], [.3, 2.052], [-.2, 2.062], [-.468, 2.05], [-.462, 1.2]]
@@ -18,14 +18,15 @@ function paint(lit: boolean) {
     c.save()
     c.translate(px(-.38), 0)
     c.scale((W - px(-.38)) / 555, H / 768)
-    for (const [x, y, w, h] of [[24, 18, 118, 160], [178, 22, 82, 168]]) c.drawImage(art, art.width * .5, art.height * .06, art.width * w / 700, art.height * h / 900, x, y, w, h)
+    // The traced strokes of 老 stay as the photograph shows them: the call box hangs over the rest. The small
+    // column's head is blank paper first; 香 is then the big column's own 香, smaller, and 煙 is lettered.
+    c.drawImage(art, art.width * .5, art.height * .06, art.width * 82 / 700, art.height * 168 / 900, 176, 22, 86, 184)
+    c.drawImage(art, art.width * 36 / 555, art.height * 244 / 768, art.width * 138 / 555, art.height * 172 / 768, 188, 34, 60, 70)
     c.fillStyle = '#9c2818'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    for (const [ch, x, y, size] of [['老', 92, 104, 108], ['香', 218, 66, 62], ['煙', 219, 136, 62]] as const) {
-      c.font = `900 ${size}px "KaiTi","Kaiti TC","BiauKai","Noto Serif CJK TC",serif`
-      c.fillText(ch, x, y)
-    }
+    c.font = '900 62px "KaiTi","Kaiti TC","BiauKai","Noto Serif CJK TC",serif'
+    c.fillText('煙', 219, 138)
     c.restore()
 
     const blob = (x: number, y: number, rx: number, ry: number, colour: string, seed: number, dy = 0) => {
@@ -47,7 +48,7 @@ function paint(lit: boolean) {
       const x = i % 2 ? r() ** 2.4 * W : r() * W, y = i % 2 ? r() * H : H - r() ** 2.6 * H * .5
       blob(x, y, 4 + r() * 22, 4 + r() * 34, i % 3 ? '#8a461016' : '#3a220e18', i + 11)
     }
-    // Rain runs from the pipes above, and rust weeping under the meter board and the hooks.
+    // Rain runs from the pipes above, and rust weeping under the hooks and clips.
     const run = (x: number, y: number, w: number, long: number, colour: string) => {
       const fade = c.createLinearGradient(0, y, 0, y + long)
       fade.addColorStop(0, colour)
@@ -116,7 +117,7 @@ export function paintedPanel() {
 // The small wooden cut-out box beside the lettering: framed door, hinges, hasp and its lead.
 export function fuseBox() {
   const g = new T.Group()
-  const wood = new T.MeshStandardMaterial({ color: '#3a2a1a', roughness: .72 })
+  const wood = new T.MeshStandardMaterial({ color: '#1e1710', roughness: .72 })
   const iron = new T.MeshStandardMaterial({ color: '#4a4238', roughness: .5, metalness: .6 })
   box(g, [0, 0, 0], [.14, .38, .045], wood)
   box(g, [0, .198, .004], [.165, .018, .064], wood).rotation.x = .2
