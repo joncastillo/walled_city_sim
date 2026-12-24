@@ -68,11 +68,13 @@ cd /workspace/fable
 ( while kill -0 $$ 2>/dev/null; do touch /workspace/busy; sleep 30; done ) &
 bash /workspace/fable/setup-claude.sh
 exec >> /workspace/fable/setup2.log 2>&1
-git clone -q --filter=blob:none --no-checkout --depth 1 __REPO__ game && cd game || exit 1
+# A second run after a failed install keeps the copy it has.
+[ -d game/.git ] || git clone -q --filter=blob:none --no-checkout --depth 1 __REPO__ game
+cd game || exit 1
 git sparse-checkout init --no-cone
 printf '/*\n!/docs-project/research/photos/\n' > .git/info/sparse-checkout
-git checkout -q && git tag fable-base && git checkout -q -b fable-zone
-npm ci --no-audit --no-fund > /workspace/fable/npm.log 2>&1; echo npm $?
+git rev-parse -q --verify fable-zone > /dev/null || { git checkout -q && git tag fable-base && git checkout -q -b fable-zone; }
+npm ci --no-audit --no-fund > /workspace/fable/npm.log 2>&1 || npm ci --no-audit --no-fund >> /workspace/fable/npm.log 2>&1; echo npm $?
 # Ready only with the tools in place: a machine without them would take work and lose it.
 command -v claude > /dev/null && [ -d node_modules ] && { touch /workspace/fable/ready; echo READY; } || echo SETUP FAILED
 EOF
