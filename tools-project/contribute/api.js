@@ -131,6 +131,26 @@ async function scriptKey(env, who) {
   return json({ name: who.name, key, note: 'Keep this key. It is shown once.' }, 201)
 }
 
+// The owner's rented Vast machines join as contributors. Each gets a name from its Vast ID and country, a random
+// cartoon picture from the 200 in the picker, and its own script key. A machine has no sign-in account.
+async function vastMachine(request, env, now) {
+  const body = await request.json().catch(() => ({}))
+  const vast = String(body.vast_id ?? '').trim(), country = String(body.country ?? '').trim().toLowerCase()
+  if (!/^\d{1,12}$/.test(vast) || !/^[a-z]{2}$/.test(country)) fail(400, 'Send { vast_id: digits, country: two letters }')
+  const name = 'vast-' + vast + '-' + country
+  const seed = 'f' + (1 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * 200))
+  const key = crypto.randomUUID() + crypto.randomUUID()
+  const found = await env.DB.prepare('select id, avatar from contributors where name=?').bind(name).first()
+  if (found) {
+    // A machine that comes back keeps its name and picture and gets a new key.
+    await env.DB.prepare('update contributors set token_hash=? where id=?').bind(await sha(key), found.id).run()
+    return json({ name, avatar: found.avatar || 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 200)
+  }
+  await env.DB.prepare("insert into contributors(id,name,token_hash,weekly_cap,created,avatar) values(?,?,?,1000000,?,?)")
+    .bind(crypto.randomUUID(), name, await sha(key), now, 'face:' + seed).run()
+  return json({ name, avatar: 'face:' + seed, key, note: 'Keep this key. It is shown once.' }, 201)
+}
+
 async function pending(env, who, now, kind, fields) {
   // Photos and notes come from a form, so a day's number is limited against floods. Work on a task is not: each needs a
   // task claimed first, and the person's own weekly budget decides how much their helper does.
@@ -1022,6 +1042,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET feedback') return owner(request, env), await reports(env)
     if (route === 'GET filing') return owner(request, env), await filing(url, env)
     if (route === 'POST filing') return owner(request, env), await file(request, env, now)
+    if (route === 'POST machines') return owner(request, env), await vastMachine(request, env, now)
     if (route === 'GET avatars') return owner(request, env), await pictures(env)
     if (route === 'POST avatars') return owner(request, env), await passPicture(request, env)
     if (route === 'GET daily') return owner(request, env), await daily(url, env, now)
