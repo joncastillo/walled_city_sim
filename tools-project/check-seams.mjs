@@ -12,8 +12,9 @@ try {
   page.on('console', (msg) => {
     if (msg.text().startsWith('Overlapping ') || msg.type() === 'error') errors.add(msg.text())
   })
+  // The street took over 150 s to load on this test server on 2026-12-24, so the waits allow six minutes.
   await page.goto(server.resolvedUrls.local[0] + '?area=lane&checkWing', { waitUntil: 'commit', timeout: 150000 })
-  await page.waitForSelector('canvas[data-seams]', { timeout: 150000 })
+  await page.waitForSelector('canvas[data-seams]', { timeout: 360000 })
   const alignment = await page.getAttribute('html','data-wing-checked')
   if (alignment !== 'true') throw Error(alignment || 'Missing building alignment check')
   if ((await page.getAttribute('canvas', 'data-seams')) !== '0') errors.add('Scene has overlapping faces')
@@ -194,7 +195,6 @@ try {
   await small.waitForFunction(() => {
     const status = document.querySelector('#startup')
     return status.hidden || status.textContent.includes('could not start')
-  // The phone start took 183 s on this test server on 2026-12-24, so the wait is longer than the desktop one.
   }, null, { timeout: 360000 })
   if (!(await small.evaluate(() => document.querySelector('#startup').hidden))) errors.add('Phone: the game did not start')
   if (errors.size) throw new Error([...errors].join('\n'))
