@@ -147,7 +147,8 @@ export function barredWindowBand(width = 3.6, height = 1.15) {
   // Timber sashes behind the bars, each light framed, and two casements swung out into the court.
   const timber = lift(concrete('#52604a'), '#2a4a2e', .06)
   for (let i = 0; i <= 10; i++) box(g, [-width / 2 + i * width / 10, height / 2, .012], [.035, height, .022], timber)
-  for (const y of [.02, height * .68, height - .02]) box(g, [0, y, .012], [width, .035, .022], timber)
+  // The rails are a hair thinner than the uprights, so the two never share a face.
+  for (const y of [.02, height * .68, height - .02]) box(g, [0, y, .012], [width, .035, .018], timber)
   const glass = new T.MeshStandardMaterial({ color: '#4c6a54', transparent: true, opacity: .45, roughness: .15, metalness: .3, emissive: '#1c3a24', depthWrite: false, side: T.DoubleSide })
   for (const [x, turn] of [[-width * .1, -.7], [width * .3, -.45]] as const) {
     const leaf = new T.Group(); leaf.position.set(x, 0, .11); leaf.rotation.y = turn; g.add(leaf)
