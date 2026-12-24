@@ -25,23 +25,45 @@ function rust(c: C, r: () => number, x: number, y: number, spread: number, n: nu
   for (let i = 0; i < n; i++) { const px = x + (r() - .5) * spread, py = y + (r() - .5) * spread, s = 1 + r() * r() * 7, g = c.createRadialGradient(px, py, 0, px, py, s); g.addColorStop(0, r() < .5 ? 'rgba(104,54,26,.85)' : 'rgba(132,72,30,.7)'); g.addColorStop(1, 'rgba(120,64,28,0)'); c.fillStyle = g; c.fillRect(px - s, py - s, s * 2, s * 2) }
 }
 
-// Rails: two metres of tube to the width, in two rows. The upper row is sound; the lower is the length a lorry
-// scraped along, with bare bright steel, rust and the blue paint it left behind.
+// Rails: two metres of tube to the width, in four rows. Three rows are sound lengths, each weathered differently
+// so that neighbours do not repeat; the last is the length a lorry scraped along, with bare bright steel, rust and
+// the blue paint it left behind. Both ends of every row are where the tube enters a socket: water stands in the
+// joint, so that is where the zinc has gone and the rust gathers and runs.
+const ROW = 128
 function rails(c: C) {
-  const W = 1024, H = 256, r = seeded(310)
-  for (const row of [0, 1]) {
-    const y0 = row * 128
-    c.save(); c.beginPath(); c.rect(0, y0, W, 128); c.clip()
-    spangle(c, r, 0, y0, W, 128, 1500)
+  const W = 1024, r = seeded(310)
+  for (const row of [0, 1, 2, 3]) {
+    const y0 = row * ROW
+    c.save(); c.beginPath(); c.rect(0, y0, W, ROW); c.clip()
+    spangle(c, r, 0, y0, W, ROW, 1500)
     // Scratches along the tube and the dark of hands and exhaust.
-    for (let i = 0; i < 60; i++) { c.strokeStyle = r() < .5 ? 'rgba(220,224,222,.3)' : 'rgba(50,48,44,.25)'; c.lineWidth = 1; const x = r() * W, y = y0 + r() * 128; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 10 + r() * 60, y + (r() - .5) * 3); c.stroke() }
-    for (let i = 0; i < 14; i++) rust(c, r, r() * W, y0 + r() * 128, 16, 6)
-    // Soot and hand grease in long soft bands, bird lime, and the pale bloom of zinc going white.
-    for (let i = 0; i < 26; i++) { const x = r() * W, y = y0 + r() * 128, w = 40 + r() * 160, g = c.createRadialGradient(x, y, 0, x, y, w); g.addColorStop(0, i % 3 ? 'rgba(52,50,46,.22)' : 'rgba(228,232,230,.2)'); g.addColorStop(1, 'rgba(120,120,120,0)'); c.save(); c.translate(0, y); c.scale(1, .25); c.translate(0, -y); c.fillStyle = g; c.fillRect(x - w, y - w, w * 2, w * 2); c.restore() }
-    for (let i = 0; i < 5; i++) { const x = r() * W, y = y0 + r() * 128; c.fillStyle = 'rgba(232,232,224,.8)'; c.beginPath(); c.ellipse(x, y, 3 + r() * 5, 2 + r() * 3, r(), 0, 7); c.fill(); c.fillRect(x - 1, y, 2, 8 + r() * 14) }
-    if (row) {
-      for (let i = 0; i < 46; i++) { const x = 250 + r() * 520, y = y0 + 20 + r() * 88, long = 30 + r() * 160; c.strokeStyle = ['rgba(206,210,208,.75)', 'rgba(96,50,24,.7)', 'rgba(38,66,120,.75)'][i % 3]; c.lineWidth = 1 + r() * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + long, y + (r() - .5) * 6); c.stroke() }
-      for (let i = 0; i < 16; i++) rust(c, r, 300 + r() * 420, y0 + 20 + r() * 88, 30, 6)
+    for (let i = 0; i < 40 + row * 9; i++) { c.strokeStyle = r() < .5 ? 'rgba(220,224,222,.3)' : 'rgba(50,48,44,.25)'; c.lineWidth = 1; const x = r() * W, y = y0 + r() * ROW; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 10 + r() * 60, y + (r() - .5) * 2); c.stroke() }
+    for (let i = 0; i < 4 + row * 3; i++) rust(c, r, 90 + r() * (W - 180), y0 + r() * ROW, 12, 5)
+    // Soot and hand grease in long soft bands, and the pale bloom of zinc going white. Where people lean (the
+    // middle of a length) the band is darkest; each row puts it somewhere else.
+    for (let i = 0; i < 16; i++) { const x = r() * W, y = y0 + r() * ROW, w = 40 + r() * 160, g = c.createRadialGradient(x, y, 0, x, y, w); g.addColorStop(0, (i + row) % 3 ? 'rgba(52,50,46,.22)' : 'rgba(228,232,230,.2)'); g.addColorStop(1, 'rgba(120,120,120,0)'); c.save(); c.translate(0, y); c.scale(1, .2); c.translate(0, -y); c.fillStyle = g; c.fillRect(x - w, y - w, w * 2, w * 2); c.restore() }
+    { const x = W * (.3 + row * .17), g = c.createRadialGradient(x, 0, 0, x, 0, 150); g.addColorStop(0, 'rgba(44,42,38,.3)'); g.addColorStop(1, 'rgba(44,42,38,0)'); c.fillStyle = g; c.fillRect(x - 150, y0, 300, ROW) }
+    // Bird lime: a white splash and its run round the tube.
+    for (let i = 0; i < 1 + row % 3; i++) { const x = 60 + r() * (W - 120), y = y0 + r() * ROW; c.fillStyle = 'rgba(232,232,224,.8)'; c.beginPath(); c.ellipse(x, y, 3 + r() * 5, 2 + r() * 2, r(), 0, 7); c.fill(); c.fillRect(x - 1, y, 2, 6 + r() * 10) }
+    // The two sockets: a brown collar hard against the joint, thinning along the tube, with spots beyond it.
+    for (const end of [0, W]) {
+      const way = end ? -1 : 1, reach = 46 + r() * 30, g = c.createLinearGradient(end, 0, end + way * reach, 0)
+      g.addColorStop(0, 'rgba(96,50,24,.8)'); g.addColorStop(.3, 'rgba(118,64,28,.45)'); g.addColorStop(.6, 'rgba(110,70,40,.22)'); g.addColorStop(1, 'rgba(110,70,40,0)')
+      c.fillStyle = g; c.fillRect(Math.min(end, end + way * reach), y0, reach, ROW)
+      for (let i = 0; i < 9; i++) rust(c, r, end + way * (20 + r() * r() * 90), y0 + r() * ROW, 10, 4)
+      // A dark line of wet dirt right in the joint.
+      c.fillStyle = 'rgba(30,24,18,.6)'; c.fillRect(end ? W - 5 : 0, y0, 5, ROW)
+    }
+    if (row === 3) {
+      // Short bright scores where the zinc was planed off, a few gone to rust, and a little of the lorry's blue.
+      for (let i = 0; i < 90; i++) { const x = 250 + r() * 520, y = y0 + 6 + r() * (ROW - 12), long = 8 + r() * r() * 110; c.strokeStyle = i % 9 === 0 ? 'rgba(44,70,118,.5)' : i % 3 ? 'rgba(206,210,208,.5)' : 'rgba(96,50,24,.5)'; c.lineWidth = .6 + r() * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + long, y + (r() - .5) * 2); c.stroke() }
+      for (let i = 0; i < 16; i++) rust(c, r, 300 + r() * 420, y0 + 8 + r() * (ROW - 16), 24, 6)
+      // The fold itself lies about 1.27 m along this length: the zinc cracked off there and it has rusted in a band.
+      const fold = W * .633, g = c.createLinearGradient(fold - 26, 0, fold + 26, 0)
+      g.addColorStop(0, 'rgba(110,58,26,0)'); g.addColorStop(.5, 'rgba(100,52,24,.7)'); g.addColorStop(1, 'rgba(110,58,26,0)')
+      c.fillStyle = g; c.fillRect(fold - 26, y0, 52, ROW)
+      for (let i = 0; i < 22; i++) rust(c, r, fold + (r() - .5) * 60, y0 + r() * ROW, 10, 4)
+      c.fillStyle = 'rgba(28,20,14,.7)'; c.fillRect(fold - 1, y0, 2, ROW)
     }
     c.restore()
   }
@@ -137,7 +159,7 @@ let made: ReturnType<typeof make> | undefined
 const make = () => {
   const zinc = (name: string, map: T.Texture) => { map.anisotropy = 8; return new T.MeshStandardMaterial({ name, map, roughness: .5, metalness: .55, envMap: streetReflection(), envMapIntensity: .7 }) }
   return {
-    rail: zinc('estate-railing-rail', canvasMap(1024, 256, rails)), post: zinc('estate-railing-post', canvasMap(128, 512, post)),
+    rail: zinc('estate-railing-rail', canvasMap(1024, 512, rails)), post: zinc('estate-railing-post', canvasMap(128, 512, post)),
     sheet: new T.MeshStandardMaterial({ name: 'estate-railing-sheet', map: lettered(512, 512, sheet), roughness: .9, alphaTest: .5, side: T.DoubleSide }),
   }
 }

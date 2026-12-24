@@ -1,7 +1,7 @@
 // The packing table of P36: two folding tables end to end, enamel trays of preserved fruit, filled and
 // waiting packets, bags banked against the wall, the honey carton and the things pinned above. P36 shows the
 // table, trays, heaps, carton and hanging white cloth. Table joinery, wording and the basin are inferred.
-import { T, box, rod, place, random, canvasMap, wire } from './kit'
+import { T, box, rod, place, random, canvasMap, wire, crinkled } from './kit'
 import { pillow, pouch } from './rice-hanging'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glossy } from '../../../../materials/shop-reflection'
@@ -100,17 +100,20 @@ function packet(g: T.Object3D, x: number, y: number, z: number, n: number, yaw: 
   for (const side of [1, -1] as const) made.add(new T.Mesh(pillow(.055, .072, .011, side), packetFilm()[n]))
 }
 
-// A tied clear bag with a few wrapped buns showing through.
-function bunBag(g: T.Object3D, x: number, y: number, z: number, radius: number, seed: number) {
-  const r = random(seed), bun = matte(['#c8a878', '#d4bc94', '#b89468'][seed % 3], .6)
-  for (let i = 0; i < 7; i++) {
-    const low = i < 4, a = i * (low ? 1.57 : 2.1) + seed
-    const ball = place(g, new T.Mesh(new T.SphereGeometry(radius * .45, 14, 10), bun), x + Math.cos(a) * radius * (low ? .46 : .24), y + radius * (low ? .34 : .82) + r() * .006, z + Math.sin(a) * radius * (low ? .36 : .2))
-    ball.scale.y = .72
+// A tied clear bag full of sweets twisted up in coloured paper, the film creased round them.
+function sweetBag(g: T.Object3D, x: number, y: number, z: number, radius: number, seed: number) {
+  const r = random(seed), lean = seed % 3
+  const papers = ['#b8707c', '#d8ccb4', '#a8481e', '#c49a48', '#e4ded0'].map(tone => matte(tone, .5))
+  const sweet = new T.IcosahedronGeometry(1, 1)
+  for (let i = 0; i < 70; i++) {
+    // Heaped into a dome that sits on the foot of the bag.
+    const up = r() ** 1.3, a = r() * 6.3, out = Math.sqrt(r()) * radius * .82 * (1 - up * .55)
+    const piece = place(g, new T.Mesh(sweet, papers[(i + lean + (r() < .7 ? 0 : 1)) % (lean ? 5 : 3)]), x + Math.cos(a) * out, y + .01 + up * radius * 1.15, z + Math.sin(a) * out * .8)
+    piece.scale.set(.016 + r() * .006, .009, .011)
+    piece.rotation.set((r() - .5) * 1.4, r() * 3, (r() - .5) * 1.4)
   }
-  const film = new T.MeshStandardMaterial({ color: '#eef0ea', transparent: true, opacity: .2, roughness: .06, depthWrite: false, side: T.DoubleSide })
-  const made = pouch(g, x, y, z, radius, radius * 2.1, '#d8d4c4', seed)
-  made.material = film
+  const film = new T.MeshStandardMaterial({ map: crinkled(), color: '#eef0ea', transparent: true, opacity: .3, roughness: .12, depthWrite: false, side: T.DoubleSide })
+  pouch(g, x, y, z, radius, radius * 2.1, '#d8d4c4', seed).material = film
 }
 
 // The white cloth hung beside the near end, falling in soft folds from its rod.
@@ -202,8 +205,6 @@ export function packingTable(g: T.Object3D, carton: T.Object3D) {
   const card = matte('#b8ac8c', .9)
   for (const e of [-1, 1]) box(box3, [e * .2, .17, 0], [.09, .005, .25], card).rotation.z = e * .5
   box(box3, [0, .17, -.155], [.34, .06, .005], card).rotation.x = -.5
-  box(box3, [0, .13, .131], [.07, .05, .001], glossy({ color: '#9a7a3a' }, .35))
-  bunBag(g, .5, 1.03, -1.83, .1, 41)
 
   // Stacks of finished packets beside the carton, a loose heap in front of it and more banked behind.
   for (let i = 0; i < 90; i++) {
@@ -214,8 +215,8 @@ export function packingTable(g: T.Object3D, carton: T.Object3D) {
     const up = r()
     packet(g, .36 + (r() - .5) * .16 * (1 - up * .6), TOP + .014 + up * .11, -1.6 - r() * .12, i % 3, r() * 6.3, (r() - .5) * .9)
   }
-  for (let i = 0; i < 8; i++) bunBag(g, .52 + (i % 2) * .08 + r() * .03, TOP + (i > 5 ? .1 : 0), -2.04 - Math.floor(i / 2) * .15, .072, 200 + i)
-  for (let i = 0; i < 6; i++) bunBag(g, .55 + r() * .05, TOP, -2.62 - i * .09, .055, 300 + i)
+  for (let i = 0; i < 8; i++) sweetBag(g, .52 + (i % 2) * .08 + r() * .03, TOP + (i > 5 ? .1 : 0), -2.04 - Math.floor(i / 2) * .15, .072, 200 + i)
+  for (let i = 0; i < 6; i++) sweetBag(g, .55 + r() * .05, TOP, -2.62 - i * .09, .055, 300 + i)
 
   // Loose card headers, a knife of bags and offcuts over the near end.
   const header = matte('#d8ceae'), red = matte('#8f2a1a')

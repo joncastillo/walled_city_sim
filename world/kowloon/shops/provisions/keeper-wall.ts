@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../materials/reclaimed'
 //<longjing
 import { teaScoop } from './tea-scoop'
 //longjing>
@@ -56,20 +57,27 @@ export function keeperWall(g: T.Group) {
   g.add(cigarettes)
   said('shop-cigarettes')
   const crate = [4.23, 2.21]
-  box(g, [crate[0], .26, crate[1]], [.5, .52, .36], '#6f4a2a')
-  for (const y of [.1, .26, .42]) box(g, [crate[0], y, crate[1] - .187], [.508, .12, .012], '#8a6036')
+  fanStand(g, crate[0], crate[1])
   const fan = boxFan()
   fan.position.set(crate[0], .52, crate[1])
   fan.rotation.y = Math.PI
   g.add(fan)
-  // Red ribbons tied to the guard, to show whether it is turning.
-  for (const [dx, long] of [[-.07, .2], [.02, .26], [.09, .17]]) {
-    const strip = new T.PlaneGeometry(.016, long, 1, 10), at = strip.attributes.position
-    for (let i = 0; i < at.count; i++) { const down = .5 - at.getY(i) / long; at.setZ(i, -.035 * down * down + Math.sin(down * 9 + dx * 40) * .008) }
+  // Red ribbons tied to the guard, to show whether it is turning. The power is off: they hang limp and twisted.
+  for (const [dx, long] of [[-.07, .2], [.047, .26], [.1, .17]]) {
+    const strip = new T.PlaneGeometry(.014, long, 2, 18), at = strip.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      const down = .5 - at.getY(i) / long, x = at.getX(i), turn = down * down * (3.4 + dx * 20)
+      // Twisting more toward the frayed end, and swinging a little aside.
+      at.setX(i, x * Math.cos(turn) + Math.sin(down * 5 + dx * 60) * .009 * down)
+      at.setY(i, at.getY(i) - (down > .99 && Math.abs(x) < .001 ? .014 : 0))
+      at.setZ(i, x * Math.sin(turn) - .03 * down * down + Math.sin(down * 9 + dx * 40) * .006)
+    }
     strip.computeVertexNormals()
     const ribbon = new T.Mesh(strip, new T.MeshStandardMaterial({ color: '#a3241c', roughness: .7, side: T.DoubleSide }))
     ribbon.position.set(crate[0] + dx, .83 - long / 2, crate[1] - .09)
     g.add(ribbon)
+    // The knot round the wire.
+    box(g, [crate[0] + dx, .831, crate[1] - .09], [.012, .006, .008], '#8f1e18')
   }
   said('shop-box-fan')
   wire(g, [[4.3, .6, 2.34], [4.44, .3, 2.4], [4.5, .02, 2.3], [4.6, .3, 2.425], [4.626, .7, 2.428], [4.626, .848, 2.414]], .0045, '#2c2822')
@@ -84,6 +92,25 @@ export function keeperWall(g: T.Group) {
     g.add(clip)
   }
   said('shop-power-cables')
+}
+
+// The fan stands on an upended market box: gapped boards on corner posts, nailed, its top ringed by old tins.
+function fanStand(g: T.Group, x: number, z: number) {
+  const wood = [reclaimed(5), reclaimed(2), reclaimed(7)], r = random(5209)
+  box(g, [x, .25, z + .005], [.46, .48, .3], '#140e09')
+  for (const [face, wide, turn] of [[.178, .5, 0], [.248, .36, Math.PI / 2], [-.248, .36, Math.PI / 2]] as const)
+    for (let i = 0; i < 4; i++) {
+      const y = .062 + i * .132, off = turn ? [x + face, y, z] : [x, y, z - face]
+      const slat = box(g, off as [number, number, number], [wide - r() * .008, .108 + r() * .012, .014], wood[(i + (turn ? 1 : 0)) % 3])
+      slat.rotation.set(0, turn, (r() - .5) * .02, 'YXZ')
+      for (const end of [-1, 1]) {
+        const u = end * (wide / 2 - .022), out = face + Math.sign(face) * .008
+        const nail: [number, number, number] = turn ? [x + out, y, z + u] : [x + u, y, z - out]
+        box(g, nail, turn ? [.003, .008, .008] : [.008, .008, .003], '#3b2a20')
+      }
+    }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, [x + sx * .228, .26, z + sz * .158], [.036, .52, .036], wood[1])
+  for (let i = 0; i < 4; i++) box(g, [x, .512, z - .138 + i * .092], [.5 - r() * .006, .016, .086], wood[i % 3])
 }
 
 // Jars and tins crowd the counter, as in the photograph.

@@ -1,9 +1,8 @@
 import * as T from 'three'
 import { contactShadow } from '../../../../../../components/vehicles/contact-shadow'
 import { collector, gloss, matte, metal, type P3, type Parts } from './double-decker-bus-kit'
-import { glazing } from './double-decker-bus-paint'
 import { cabin, type Skins } from './red-taxi-cabin'
-import { cells, coachwork, lettering } from './red-taxi-paint'
+import { carGlass, cells, coachwork, lettering } from './red-taxi-paint'
 import { ARCH, COWL, DECK, DOORS, HUB, NOSE, TAIL, alongFlank, axles, halfAt, outline, profile, roundEnd, shell, skinAt, sweep, topAt,
   type Station } from './red-taxi-shell'
 
@@ -19,7 +18,8 @@ const flankAt = (x: number): Station => ({ x, z: halfAt(x), nx: 0, nz: 1, along:
 const onSkin = (x: number, y: number, side: number, proud = .002): P3 => {
   const st = flankAt(x), rows = profile(st)
   for (let i = 1; i < rows.length; i++) if (y <= rows[i][0]) {
-    const t = (y - rows[i - 1][0]) / (rows[i][0] - rows[i - 1][0])
+    // Rows gathered at the edge of a wheel opening have no height between them.
+    const t = T.MathUtils.clamp((y - rows[i - 1][0]) / Math.max(rows[i][0] - rows[i - 1][0], 1e-6), 0, 1)
     return skinAt(st, [y, rows[i - 1][1] + (rows[i][1] - rows[i - 1][1]) * t], side, proud)
   }
   return skinAt(st, rows[rows.length - 1], side, proud)
@@ -28,7 +28,9 @@ const onSkin = (x: number, y: number, side: number, proud = .002): P3 => {
 // Shut lines, handles, the filler flap, mouldings and wheel-opening trims along both flanks.
 function flanks(k: Parts, sk: Skins, ring: Station[]) {
   for (const side of [-1, 1]) {
-    for (const x of DOORS) k.pipe(matte(), profile(flankAt(x)).map(row => skinAt(flankAt(x), row, side, .001)), .0035, { color: '#150d0b', sides: 4 })
+    // Shut lines. A door edge that meets a wheel opening starts at the opening: rows gathered there are dropped.
+    for (const x of DOORS) k.pipe(matte(), profile(flankAt(x)).filter((row, i, rows) => !i || row[0] > rows[i - 1][0] + .001)
+      .map(row => skinAt(flankAt(x), row, side, .001)), .0035, { color: '#150d0b', sides: 4 })
     // The sill line under the doors.
     k.pipe(matte(), [DOORS[0], -.3, .5, DOORS[2]].map(x => onSkin(x, .335, side, .001)), .003, { color: '#150d0b', sides: 4 })
     for (const x of [-.03, .9]) {
@@ -166,7 +168,7 @@ function roofSign(k: Parts, sk: Skins) {
 
 export function build(): T.Object3D {
   const k = collector(), ring = outline()
-  const skins: Skins = { paint: coachwork(), letters: lettering(), glass: glazing() }
+  const skins: Skins = { paint: coachwork(), letters: lettering(), glass: carGlass() }
   shell(k, skins.paint, ring)
   flanks(k, skins, ring)
   nose(k, skins, ring)

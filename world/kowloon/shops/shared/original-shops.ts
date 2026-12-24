@@ -16,6 +16,7 @@ import chart0 from './prints/dentist-chart0.webp'
 import chart1 from './prints/dentist-chart1.webp'
 import chart2 from './prints/dentist-chart2.webp'
 import clinicPapers from './prints/dentist-papers.webp'
+import { glowInColour } from '../../../../materials/glow-in-colour'
 
 // Shops modelled from scratch in Blender and exported as one small GLB each (G65, G69). The model's shop runs towards
 // -z, the room frame runs towards +z, so it is turned half a turn. Warm lamps are added here because lights do not export.
@@ -92,21 +93,6 @@ function threshold(room: T.Group, model: T.Object3D) {
     c.fillStyle = fade; c.fillRect(0, 0, 128, 32)
   }) })
   part(new T.PlaneGeometry(wide, .22).rotateX(-Math.PI / 2).rotateY(Math.PI), dirt, x, .006, z - .17)
-}
-
-// Three leaves vertex colours out of the glow. On goods coloured that way a white glow washed red pails, dark washing
-// and brown bottles out to pale, so their glow is tinted by the same colour.
-function glowInColour(mat: T.MeshStandardMaterial) {
-  if (mat.userData.glowInColour) return
-  mat.userData.glowInColour = true
-  mat.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
-        totalEmissiveRadiance *= vColor.rgb;
-      #endif`)
-  }
-  mat.customProgramCacheKey = () => 'glow-in-colour'
-  mat.needsUpdate = true
 }
 
 export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean, dress?: (model: T.Group) => void) {

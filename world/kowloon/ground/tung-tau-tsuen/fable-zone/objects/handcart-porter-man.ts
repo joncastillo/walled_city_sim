@@ -11,41 +11,62 @@ import { workedSinglet } from './people-tailor'
 // The rig (components/characters/people/skeleton.ts): the figure faces -z; a positive x turn swings a hip forward;
 // knees bend with negative x; a negative x turn leans hips or torso forward; a positive x turn lifts the toes.
 
-// The shared figure wears a shirt with sleeves rolled above the wrist, which the singlet only paints as skin: a
-// thick roll is left standing on each forearm and the upper sleeves are baggy. Draw the sleeve in to the arm it
-// covers, in this figure's own copy of the mesh (unposed, by distance from the line of each arm bone).
-function bareArms(body: Person) {
+// The shared figure's shirt ends in a rolled sleeve below the elbow, which ownSkin draws in and paints as skin but
+// which still ends in an open mouth standing proud of the forearm: a ring round the arm. Here the last
+// centimetres of each sleeve are drawn down inside the forearm, so the two skins cross without a ledge.
+// Worked in this figure's own copy of the mesh, unposed, by distance from the line of each forearm bone.
+function tuckSleeveEnds(body: Person) {
   body.model.traverse(o => {
     const mesh = o as T.SkinnedMesh
     if (!mesh.isSkinnedMesh || !mesh.name.endsWith('Top')) return
+    mesh.geometry = mesh.geometry.clone()
     const rest = new Map<string, T.Vector3>()
     mesh.skeleton.bones.forEach((bone, i) => rest.set(bone.name, new T.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[i].clone().invert())))
     const at = mesh.geometry.attributes.position, p = new T.Vector3(), on = new T.Vector3()
     for (const side of ['L', 'R']) {
-      const shoulder = rest.get('arm' + side)!, elbow = rest.get('elbow' + side)!, hand = rest.get('hand' + side)!
-      const upper = elbow.clone().sub(shoulder), fore = hand.clone().sub(elbow), upperLong = upper.length(), foreLong = fore.length()
-      upper.normalize(); fore.normalize()
+      const elbow = rest.get('elbow' + side)!, fore = rest.get('hand' + side)!.clone().sub(elbow), foreLong = fore.length()
+      fore.normalize()
+      const near = (i: number) => { p.fromBufferAttribute(at, i); const down = p.clone().sub(elbow).dot(fore); on.copy(elbow).addScaledVector(fore, down); return down > -.015 && down < foreLong * .75 && p.distanceTo(on) < .09 ? down : NaN }
+      let end = 0
+      for (let i = 0; i < at.count; i++) { const down = near(i); if (down > end) end = down }
       for (let i = 0; i < at.count; i++) {
-        p.fromBufferAttribute(at, i)
-        const down = p.clone().sub(elbow).dot(fore)
-        if (down > -.015 && down < foreLong * .6) {
-          // Forearm: nothing may stand prouder than the arm inside it.
-          on.copy(elbow).addScaledVector(fore, down)
-          const r = p.distanceTo(on), most = T.MathUtils.lerp(.052, .037, T.MathUtils.smoothstep(down, -.015, .06))
-          if (r > most && r < .09) { p.sub(on).multiplyScalar(most / r).add(on); at.setXYZ(i, p.x, p.y, p.z) }
-          continue
-        }
-        const along = p.clone().sub(shoulder).dot(upper)
-        if (along > upperLong * .3 && along <= upperLong + .02) {
-          // Upper arm: take the slack out of the sleeve, more toward the elbow.
-          on.copy(shoulder).addScaledVector(upper, along)
-          const r = p.distanceTo(on)
-          if (r < .1) { p.sub(on).multiplyScalar(T.MathUtils.lerp(1, .8, T.MathUtils.smoothstep(along, upperLong * .3, upperLong * .7))).add(on); at.setXYZ(i, p.x, p.y, p.z) }
-        }
+        const down = near(i)
+        if (Number.isNaN(down)) continue
+        const r = p.distanceTo(on), most = T.MathUtils.lerp(.05, .036, T.MathUtils.smoothstep(down, -.015, .06)) * (1 - .34 * T.MathUtils.smoothstep(down, end - .04, end))
+        if (r > most) { p.sub(on).multiplyScalar(most / r).add(on); at.setXYZ(i, p.x, p.y, p.z) }
       }
     }
     at.needsUpdate = true
     mesh.geometry.computeVertexNormals()
+  })
+}
+
+// A man who has pushed loads all morning in the sun: his bare skin is the colour of his own hands and face (the
+// figure's ownSkin, which also draws the shared shirt's sleeves and collar in to the arm and neck), browner on the forearms, the shins, the neck and the top of the chest than where the singlet
+// and shorts keep the sun off, blotched as worked skin is, and wet, so that it shines where the light catches it.
+// The shared work-clothes shader has already decided what is skin (its float skin, with cut = |x|, height share,
+// z in the unposed figure); this adds to it in this figure's own materials.
+function sweatedSkin(body: Person) {
+  body.model.traverse(o => {
+    const mesh = o as T.SkinnedMesh, material = mesh.material as T.MeshPhysicalMaterial
+    if (!mesh.isSkinnedMesh || !/(Top|Bottom|Limbs)$/.test(mesh.name) || !material.onBeforeCompile) return
+    const before = material.onBeforeCompile, key = material.customProgramCacheKey()
+    material.customProgramCacheKey = () => key + 'sweated'
+    material.onBeforeCompile = (shader, renderer) => {
+      before.call(material, shader, renderer)
+      if (!shader.fragmentShader.includes('float skin')) return
+      shader.fragmentShader = shader.fragmentShader
+        .replace('diffuseColor.rgb = mix(diffuseColor.rgb,flesh,skin);', `
+          // Sun: most on the forearms and lower legs, least near the cloth. Blotches a few centimetres across.
+          float sun = max(max(smoothstep(.2, .5, cut.x), 1. - smoothstep(.12, .3, cut.y)), smoothstep(.74, .79, cut.y));
+          float blotch = sin(cut.x * 61. + sin(cut.y * 95.) * 2.) * sin(cut.y * 83. + cut.z * 57.);
+          flesh *= mix(vec3(1.06, 1.03, 1.), vec3(.84, .79, .76), sun) * (1. + .05 * blotch);
+          diffuseColor.rgb = mix(diffuseColor.rgb,flesh,skin);`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          // Sweat: a film broken into beads' worth of glint by the same blotches.
+          roughnessFactor = mix(roughnessFactor, .36 + .12 * blotch, skin);`)
+    }
+    material.needsUpdate = true
   })
 }
 
@@ -137,8 +158,9 @@ export function porter(g: T.Group, stand: number, bar: { barY: number, barZ: num
     body.update(0, .5)
   }
   const add = () => {
-    body = person('porter', { top: '#d9d5c6', bottom: '#33363c', vest: 'shorts' })
-    bareArms(body)
+    body = person('porter', { top: '#d9d5c6', bottom: '#33363c', vest: 'shorts', ownSkin: true })
+    tuckSleeveEnds(body)
+    sweatedSkin(body)
     workedSinglet(body, 1.31, .93)
     holder.add(body.model)
     pose()

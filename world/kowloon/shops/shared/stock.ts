@@ -111,18 +111,11 @@ const shrimp=new T.MeshStandardMaterial({roughness:.87,map:canvasMap(256,256,c=>
 })})
 
 //<card-gamngau
-// Brush-written cards, each with its price by the catty.
-const cards=([['\u8766\u7c73','$8'],['\u91d1\u9264','$14'],['\u8766\u4e7e','$11']] as const).map(([text,price],i)=>
-  new T.MeshLambertMaterial({side:T.DoubleSide,emissive:'#24201a',map:canvasMap(384,192,c=>{
+// Brush-written cards, each with its price by the catty. The golden hook and dried shrimp cards are painted pictures.
+const cards=([['\u8766\u7c73','$8'],['',''],['','']] as const).map(([text,price],i)=>
+  new T.MeshLambertMaterial({side:T.DoubleSide,emissive:'#24201a',alphaTest:i?.5:0,map:i?null:canvasMap(384,192,c=>{
     c.fillStyle='#eadfbe'
     c.fillRect(0,0,384,192)
-    for(let k=0;k<420;k++){
-      c.fillStyle=k%2?'#8a6a3426':'#fff6da33'
-      c.fillRect((k*97+i*31)%384,(k*53)%192,2+k%7,1+k%2)
-    }
-    c.strokeStyle='#9d2f20'
-    c.lineWidth=6
-    c.strokeRect(8,8,368,176)
     c.textAlign='center'
     c.fillStyle='#8f2416'
     c.font='bold 104px "KaiTi","Noto Serif CJK TC",serif'
@@ -130,41 +123,20 @@ const cards=([['\u8766\u7c73','$8'],['\u91d1\u9264','$14'],['\u8766\u4e7e','$11'
     c.fillStyle='#1d140c'
     c.font='bold 48px "Comic Sans MS",cursive'
     c.fillText(price+' \u65a4',192,170)
-    //<card-haamai
-    if(i===0){
-      // The keeper's red seal for the good grade.
-      c.strokeStyle=c.fillStyle='#b3271e'
-      c.lineWidth=5
-      c.beginPath();c.arc(334,142,28,0,7);c.stroke()
-      c.font='bold 34px "KaiTi","Noto Serif CJK TC",serif'
-      c.fillText('\u975a',334,154)
-    }
-    //card-haamai>
-    //<card-hagon
-    if(i===2){
-      // A strip of red paper pasted over one corner: just in.
-      c.save();c.translate(52,40);c.rotate(-.62)
-      c.fillStyle='#b3271e';c.fillRect(-66,-18,132,36)
-      c.fillStyle='#f4e3ae';c.font='bold 30px "KaiTi","Noto Serif CJK TC",serif'
-      c.fillText('\u65b0\u5230',0,11)
-      c.restore()
-    }
-    //card-hagon>
-    if(i===1){
-      // A teacup ring and the old price struck through on the golden hook card.
-      c.strokeStyle='#7a4a1c55';c.lineWidth=7;c.beginPath();c.arc(318,58,34,.4,5.9);c.stroke()
-      c.strokeStyle='#2a1c10b0';c.lineWidth=3;c.beginPath();c.moveTo(20,150);c.lineTo(92,132);c.stroke()
-    }
-    if(i===2){
-      // Damp has crept up this card and a brass pin holds its torn corner.
-      const damp=c.createLinearGradient(0,120,0,192);damp.addColorStop(0,'#6a4a2000');damp.addColorStop(1,'#6a4a20a0')
-      c.fillStyle=damp;c.fillRect(0,120,384,72)
-      c.fillStyle='#3a2c1c';c.beginPath();c.moveTo(384,0);c.lineTo(334,0);c.lineTo(384,42);c.fill()
-      c.fillStyle='#b8913c';c.beginPath();c.arc(192,18,10,0,7);c.fill()
-    }
   })}))
 //card-gamngau>
 //!card-gamngau const cards=['\u8766\u7c73','\u91d1\u9264','\u8766\u4e7e'].map(text=> new T.MeshLambertMaterial({map:canvasMap(192,96,c=>{ c.fillStyle='#eadfbe' c.fillRect(0,0,192,96) c.fillStyle='#9d2f20' c.font='bold 70px "KaiTi",serif' c.fillText(text,23,73) })}))
+
+// Card stock that has taken the damp: bowed across and lifting at one corner.
+function cockled(w:number,h:number,i:number){
+  const sheet=new T.PlaneGeometry(w,h,12,6),at=sheet.attributes.position
+  for(let v=0;v<at.count;v++){
+    const x=at.getX(v)/w,y=at.getY(v)/h
+    at.setZ(v,.009*x*x-.003*Math.cos(y*3)+Math.max(0,(i%2?x:-x)+y-.45)*.012)
+  }
+  sheet.computeVertexNormals()
+  return sheet
+}
 
 export function dryGoods(g:T.Group,y:number,seed:number) {
   for(let i=0;i<3;i++){
@@ -181,11 +153,11 @@ export function dryGoods(g:T.Group,y:number,seed:number) {
     pile.scale.set(.15,.074,.104)
     g.add(pile)
     good(g,'shrimps',[0,y+.108,z],i%2*Math.PI,{},[1,.95+.12*Math.sin(seed+i),1])
-    const card=new T.Mesh(new T.PlaneGeometry(i?.124:.088,i?.062:.118),cards[i])
+    const card=new T.Mesh(cockled(i?.124:.088,i?.062:.118,i),cards[i])
     // The dried shrimp card carries the seller's drawing.
-    if(i===0) repaint(card,'cardhaamai')
+    repaint(card,(['cardhaamai','cardgamngau','cardhagon'] as const)[i])
     card.position.set(-.13,y+.224,z+.01*Math.cos(seed+i))
-    rod(g,[-.137,y+.11,z],[-.127,y+.223,z],.003,'#a18155',5)
+    rod(g,[-.14,y+.11,z],[-.119,y+.215,z],.003,'#a18155',5)
     card.rotation.set(0,-Math.PI/2,0)
     card.rotateX(-.41)
     card.rotateZ(.115*Math.sin(i+seed))
