@@ -1,7 +1,8 @@
-// The small things that collect in a shared washroom, added in code round the Blender parts: a latch and coat hook on
-// the door, cut newspaper on a nail, a pail handle, wet floor, soot webs at the vent. All inferred.
+// The small things that collect in a painted shared washroom, added in code round the Blender parts: cut newspaper on a
+// nail, a washcloth and tin shelf, wet floor, soot webs at the vent and, where no lamp is fitted, a bare bulb. All
+// inferred.
 import * as T from 'three'
-import { box, random, rod, wire } from '../../../../engine/objects'
+import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 
@@ -36,28 +37,26 @@ function cobweb() {
   }) })
 }
 
-export function toiletExtras(g: T.Object3D, t: Cell, floor: number, seed: number) {
+export function toiletExtras(g: T.Object3D, t: Cell, floor: number, seed: number, unlit: boolean) {
   const made = new T.Group(), r = random(seed * 53 + 11), mid = (t.west + t.east) / 2
   const iron = aged('#5a3e2c'), tin = new T.MeshStandardMaterial({ color: '#9a9c94', metalness: .7, roughness: .4 })
-  // Water lies round the drain and by the pail.
+  // The faces of the walls, which stand inside the toilet's own lines.
+  const w = t.west + .055, e = t.east - .055
+  // Water lies round the drain and by the pail, on the raised floor.
   for (const [x, z, wide] of [[mid + .06, t.south - .5, .5], [t.west + .24, t.south - .36, .34], [t.east - .28, t.north + .5, .38]] as const) {
     const pool = new T.Mesh(new T.PlaneGeometry(wide, wide * .8), puddle())
     pool.rotation.set(-Math.PI / 2, 0, r() * 6)
-    pool.position.set(x, floor + .006 + r() * .001, z)
+    pool.position.set(x, floor + .052 + r() * .001, z)
     made.add(pool)
   }
   // Squares cut from old newspaper, spiked on a nail beside the pan.
-  const print = ['#cfc8b2', '#bfb69c', '#d8d2c0']
+  const print = ['#aaa38c', '#9c9379', '#b3ac97']
   for (let i = 0; i < 6; i++) {
-    const sheet = box(made, [t.west + .045 + i * .0016, floor + .72 - i * .006, t.south - .5], [.0012, .13, .12], print[i % 3])
+    const sheet = box(made, [w + .004 + i * .0016, floor + .72 - i * .006, t.south - .5], [.0012, .13, .12], print[i % 3])
     sheet.rotation.x = (r() - .5) * .3
-    for (let k = 0; k < 5; k++) box(made, [t.west + .047 + i * .0016, floor + .75 - k * .018, t.south - .5], [.0004, .004, .08], '#58544a').rotation.x = sheet.rotation.x
+    for (let k = 0; k < 5; k++) box(made, [w + .006 + i * .0016, floor + .75 - k * .018, t.south - .5], [.0004, .004, .08], '#46433a').rotation.x = sheet.rotation.x
   }
-  rod(made, [t.west + .02, floor + .775, t.south - .5], [t.west + .07, floor + .78, t.south - .5], .003, iron, 6)
-  // A sliver of soap in a rusted wire rack under the shower rose.
-  for (let k = 0; k < 5; k++) rod(made, [t.east - .12, floor + 1.05, t.south - .24 + k * .025], [t.east - .02, floor + 1.05, t.south - .24 + k * .025], .0025, iron, 5)
-  rod(made, [t.east - .12, floor + 1.065, t.south - .245], [t.east - .12, floor + 1.065, t.south - .135], .003, iron, 5)
-  box(made, [t.east - .07, floor + 1.066, t.south - .19], [.062, .024, .042], '#c9a43c').rotation.y = .3
+  rod(made, [w, floor + .775, t.south - .5], [w + .035, floor + .78, t.south - .5], .003, iron, 6)
   // A washcloth over a nail.
   const cloth = new T.PlaneGeometry(.16, .3, 8, 10), at = cloth.attributes.position
   for (let i = 0; i < at.count; i++) {
@@ -65,27 +64,18 @@ export function toiletExtras(g: T.Object3D, t: Cell, floor: number, seed: number
     at.setXYZ(i, u * (.45 + v * 2), at.getY(i), Math.sin(u * 80 + v * 7) * .013 * Math.min(1, v * 7))
   }
   cloth.computeVertexNormals()
-  const towel = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: ['#a89a88', '#7d8c8a', '#b08a7a'][seed % 3], roughness: 1, side: T.DoubleSide }))
-  towel.position.set(t.west + .04, floor + 1.34, t.south - .7)
+  const towel = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: ['#8d7f6c', '#5f7472', '#8e655a'][seed % 3], roughness: 1, side: T.DoubleSide }))
+  towel.position.set(w + .022, floor + 1.34, t.south - .7)
   towel.rotation.y = Math.PI / 2
   made.add(towel)
-  rod(made, [t.west + .01, floor + 1.495, t.south - .7], [t.west + .065, floor + 1.5, t.south - .7], .004, iron, 6)
-  // The pail's wire handle laid over its rim, with a wooden grip.
-  wire(made, [[t.west + .2 - .14, floor + .27, t.south - .38], [t.west + .2 - .08, floor + .29, t.south - .25], [t.west + .2 + .08, floor + .29, t.south - .25], [t.west + .2 + .14, floor + .27, t.south - .38]], .004, '#6a6a62')
-  rod(made, [t.west + .17, floor + .295, t.south - .245], [t.west + .23, floor + .295, t.south - .245], .011, '#7a5a34', 8)
-  // Rusted angle brackets under the cistern and a knotted end on its pull.
-  for (const x of [mid - .14, mid + .14]) {
-    rod(made, [x, floor + 1.94, t.south - .14], [x, floor + 1.94, t.south], .007, iron, 6)
-    rod(made, [x, floor + 1.94, t.south - .12], [x, floor + 1.82, t.south], .006, iron, 6)
-  }
-  rod(made, [mid + .17, floor + 1.14, t.south - .15], [mid + .17, floor + 1.21, t.south - .15], .014, '#6a4a2a', 10)
-  // The waste pipe under the basin, with its bend.
-  wire(made, [[t.east - .2, floor + .66, t.north + .36], [t.east - .2, floor + .52, t.north + .36], [t.east - .12, floor + .46, t.north + .36], [t.east - .01, floor + .47, t.north + .36]], .02, '#77796e')
-  // A mug and a comb on a tin shelf above the basin.
-  box(made, [t.east - .055, floor + 1.16, t.north + .36], [.09, .006, .26], tin)
-  rod(made, [t.east - .06, floor + 1.163, t.north + .3], [t.east - .06, floor + 1.24, t.north + .3], .032, '#3a6a7a', 14)
-  rod(made, [t.east - .065, floor + 1.2, t.north + .3], [t.east - .05, floor + 1.31, t.north + .288], .004, '#b8342a', 6)
-  box(made, [t.east - .06, floor + 1.168, t.north + .42], [.03, .006, .11], '#241c16')
+  rod(made, [w, floor + 1.495, t.south - .7], [w + .045, floor + 1.5, t.south - .7], .004, iron, 6)
+  // A mug and a comb on a tin shelf by the door end of the basin wall, on two wire stays.
+  const shelf = t.north + .14
+  box(made, [e - .045, floor + 1.2, shelf], [.09, .006, .16], tin)
+  for (const s of [-1, 1]) rod(made, [e - .08, floor + 1.198, shelf + s * .06], [e, floor + 1.13, shelf + s * .06], .003, iron, 5)
+  rod(made, [e - .05, floor + 1.203, shelf - .03], [e - .05, floor + 1.28, shelf - .03], .03, '#2f5260', 14)
+  rod(made, [e - .052, floor + 1.24, shelf - .03], [e - .04, floor + 1.35, shelf - .045], .004, '#8e2c24', 6)
+  box(made, [e - .048, floor + 1.208, shelf + .045], [.028, .006, .07], '#241c16')
   // Soot and web gathered at the vent.
   for (const [x, flip] of [[mid - .16, 0], [mid + .16, 1]] as const) {
     const net = new T.Mesh(new T.PlaneGeometry(.2, .2), cobweb())
@@ -93,8 +83,18 @@ export function toiletExtras(g: T.Object3D, t: Cell, floor: number, seed: number
     net.rotation.y = flip ? Math.PI : 0
     made.add(net)
   }
-  // Flex tacked across the ceiling to a china block.
-  wire(made, [[t.west + .02, floor + 2.6, t.north + .3], [mid - .2, floor + 2.585, t.north + .42], [mid, floor + 2.6, (t.north + t.south) / 2]], .005, '#201c18')
   made.traverse(o => { o.userData.excludeFromBake = true })
   g.add(made)
+  if (!unlit) return
+  // A china rose, flex and bare bulb under the ceiling.
+  const bare = new T.Group()
+  const z = (t.north + t.south) / 2
+  rod(bare, [mid, floor + 2.498, z], [mid, floor + 2.514, z], .036, '#b9b2a0', 16)
+  wire(bare, [[mid, floor + 2.5, z], [mid + .01, floor + 2.38, z], [mid, floor + 2.27, z]], .004, '#201c18')
+  rod(bare, [mid, floor + 2.232, z], [mid, floor + 2.28, z], .021, '#2c2118', 12)
+  const bulb = new T.Mesh(new T.SphereGeometry(.033, 14, 12), glow('#ffdc9a', 1.6))
+  bulb.position.set(mid, floor + 2.2, z)
+  bare.add(bulb)
+  bare.traverse(o => { o.userData.excludeFromBake = true })
+  g.add(bare)
 }

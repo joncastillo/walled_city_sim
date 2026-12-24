@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { weather } from '../../../../components/architecture/b1-parts/weather'
 import { paint, type Painting } from '../../../../components/architecture/b1-parts/paint-skin'
+import { floorY } from './plan'
 
 type Skin = [materials: RegExp, glsl: string]
 
@@ -232,7 +233,8 @@ const own = (floor: number): Record<string, Skin[]> => ({
   walls: [[/wc-wall/, flaking]],
   bucket: [[/wc-(plastic|scoop)/, oldPlastic(floor + .05)]],
 })
-const floors: Record<number, number> = { 2: 5.6, 3: 8.32, 4: 11.04, 5: 13.76, 7: 19.2 }
+// 1/F keeps the Blender parts as they were made.
+const floors: Record<number, number> = Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, floorY(n)]))
 const skins: Record<number, Record<string, Skin[]>> = Object.fromEntries(Object.entries(floors).map(([n, y]) => [n, own(y)]))
 
 export function dressWash(group: T.Object3D, name: string, n: number) {

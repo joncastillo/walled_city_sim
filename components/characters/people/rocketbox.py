@@ -10,21 +10,48 @@ from mathutils.kdtree import KDTree
 
 # Our joint, the Rocketbox bones that place it, and its parent.
 JOINTS = {'hips': (['Pelvis'], None), 'torso': (['Spine'], 'hips'), 'neck': (['Neck'], 'torso'), 'head': (['Head'], 'neck')}
+# Index, middle, ring and little finger are 1 to 4, as Rocketbox numbers them. Each has three joints: grip (knuckle),
+# tips (middle joint) and ends (last joint). The thumb has thumb0 (at the wrist), thumb1 and thumb2.
+FINGERS = (1, 2, 3, 4)
 for side in 'LR':
     JOINTS.update({
         'arm' + side: ([side + ' UpperArm'], 'torso'), 'elbow' + side: ([side + ' Forearm'], 'arm' + side),
         'hand' + side: ([side + ' Hand'], 'elbow' + side),
-        'grip' + side: ([f'{side} Finger{i}' for i in (1, 2, 3, 4)], 'hand' + side),
-        'tips' + side: ([f'{side} Finger{i}1' for i in (1, 2, 3, 4)], 'grip' + side),
-        'ends' + side: ([f'{side} Finger{i}2' for i in (1, 2, 3, 4)], 'tips' + side),
+        # The four fingers as one piece. These carry no skin now: the game turns every finger with them, so
+        # close() and older poses work as before. They stay where they were, at the mean of the four fingers.
+        'grip' + side: ([f'{side} Finger{i}' for i in FINGERS], 'hand' + side),
+        'tips' + side: ([f'{side} Finger{i}1' for i in FINGERS], 'grip' + side),
+        'ends' + side: ([f'{side} Finger{i}2' for i in FINGERS], 'tips' + side),
         'thumb' + side: ([side + ' Finger01'], 'hand' + side),
         'hip' + side: ([side + ' Thigh'], 'hips'), 'knee' + side: ([side + ' Calf'], 'hip' + side),
         'ankle' + side: ([side + ' Foot'], 'knee' + side)})
+# Separate fingers come last, so the joints above keep their order.
+for side in 'LR':
+    for i in FINGERS:
+        JOINTS.update({f'grip{i}{side}': ([f'{side} Finger{i}'], 'hand' + side),
+                       f'tips{i}{side}': ([f'{side} Finger{i}1'], f'grip{i}{side}'),
+                       f'ends{i}{side}': ([f'{side} Finger{i}2'], f'tips{i}{side}')})
+    JOINTS.update({'thumb0' + side: ([side + ' Finger0'], 'hand' + side), 'thumb1' + side: ([side + ' Finger01'], 'thumb0' + side),
+                   'thumb2' + side: ([side + ' Finger02'], 'thumb1' + side)})
 NAMES = list(JOINTS)
+# A bone's skin goes to these joints. \1 is the finger's number and the side is added after.
 RULES = [('Pelvis', {'hips': 1}), ('Spine$', {'hips': .4, 'torso': .6}), ('Spine', {'torso': 1}), ('. Clavicle', {'torso': 1}),
-         ('Neck', {'neck': 1}), ('. UpperArm', {'arm': 1}), ('. Forearm', {'elbow': 1}), ('. Hand|. Finger0$', {'hand': 1}),
-         ('. Finger0', {'thumb': 1}), (r'. Finger\d$', {'grip': 1}), ('. Finger', {'tips': 1}), ('. Thigh', {'hip': 1}),
-         ('. Calf', {'knee': 1}), ('. Foot|. Toe', {'ankle': 1}), ('', {'head': 1})]
+         ('Neck', {'neck': 1}), ('. UpperArm', {'arm': 1}), ('. Forearm', {'elbow': 1}), ('. Hand', {'hand': 1}),
+         ('. Finger0$', {'thumb0': 1}), ('. Finger01', {'thumb1': 1}), ('. Finger0', {'thumb2': 1}),
+         (r'. Finger(\d)$', {r'grip\1': 1}), (r'. Finger(\d)1$', {r'tips\1': 1}), (r'. Finger(\d)', {r'ends\1': 1}),
+         ('. Thigh', {'hip': 1}), ('. Calf', {'knee': 1}), ('. Foot|. Toe', {'ankle': 1}), ('', {'head': 1})]
+
+
+def legacy(joint):
+    """The joint that carried this joint's skin when the hand was one piece."""
+    part, side = joint[:-1], joint[-1]
+    if part == 'thumb0':
+        return 'hand' + side
+    if part in ('thumb1', 'thumb2'):
+        return 'thumb' + side
+    if part[:-1] in ('grip', 'tips', 'ends') and part[-1].isdigit():
+        return ('grip' if part[:-1] == 'grip' else 'tips') + side
+    return joint
 
 
 class Avatar:
@@ -50,7 +77,8 @@ class Avatar:
         columns = []
         for group in mesh_object.vertex_groups:
             bone = group.name.removeprefix('Bip01 ')
-            share = next(goal for rule, goal in RULES if re.match(rule, bone))
+            found, share = next((found, goal) for found, goal in ((re.match(rule, bone), goal) for rule, goal in RULES) if found)
+            share = {found.expand(j): part for j, part in share.items()}
             columns.append([(NAMES.index(j if j in NAMES else j + bone[0]), part) for j, part in share.items()])
         for vertex in mesh.vertices:
             for entry in vertex.groups:

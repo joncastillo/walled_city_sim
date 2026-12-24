@@ -3,10 +3,9 @@ Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER|skel.json PL
 
 A plan is written in the game character's own space: feet at zero, facing -Z, the left hand on -X, metres.
 It gives the rig's measurements, whether contact must be exact ("contact": true), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
-Optional: "lock": true keeps a foot exactly still unless its pose moves it, and then carries it over in an arc.
-"turns": true reads "heading", "yawL" and "yawR" (the way the body and each shoe face, radians, left positive)
-and adds them as three more numbers a frame. "shift": metres sways the weight slowly from side to side. "lead": seconds lets the head arrive that much before the body.
-The model makes every move between poses. The output holds 30 frames a second of
+The model makes every move between poses. Optional "accents" lay small eased movements on top of them, each
+[beat, seconds into it, seconds long, {"hips" | "L" | "R": [x, y, z] metres, "nod" | "turn" | "tilt" | "lean": radians}]:
+a weight shift, a settle, a lift before a bow. "lead" turns the head that many seconds ahead of the body. The output holds 30 frames a second of
 [hips x y z, chest quaternion x y z w, head quaternion in the chest x y z w, left hand x y z, right hand x y z,
  left ankle x y z, right ankle x y z] and where each step starts, so the game can lay contacts on top.
 """
@@ -212,7 +211,41 @@ def settle(table, beats, counts, goals, keep, firm):
             sway = model[at:at + hold] - model[at:at + hold].mean(0)
             out[at:at + hold, cols] = goal + keep * sway
             at += hold
+    # Feet stay exactly where the poses put them: they only travel when a pose moves them.
+    at = 0
+    for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
+        goal, before = goals[beat['pose']][17:23], goals[beats[i - 1]['pose']][17:23]
+        s = np.arange(1, travel + 1) / max(1, travel)
+        s = (s * s * (3 - 2 * s))[:, None]
+        out[at:at + travel, 17:23] = before + s * (goal - before)
+        out[at + travel:at + travel + hold, 17:23] = goal
+        at += travel + hold
     return out
+
+
+def accents(table, beats, plan):
+    """Small movements laid over the model's: each rises and dies away smoothly, and wraps round the loop."""
+    time = np.arange(len(table)) / 30
+    length = len(table) / 30
+    start = {b['name']: b['start'] for b in beats}
+    turn = {'chest': np.zeros((len(table), 3)), 'head': np.zeros((len(table), 3))}
+    for beat, offset, span, change in plan.get('accents', []):
+        u = ((time - start[beat] - offset) % length) / span
+        bump = np.where(u < 1, np.sin(np.pi * np.clip(u, 0, 1)) ** 2, 0)[:, None]
+        for name, first in (('hips', 0), ('L', 11), ('R', 14)):
+            if name in change:
+                table[:, first:first + 3] += bump * change[name]
+        # The body faces -Z here: leaning and nodding forward turn backwards about X.
+        turn['chest'] += bump * [-change.get('lean', 0), change.get('turn', 0), 0]
+        turn['head'] += bump * [-change.get('nod', 0), change.get('look', 0), change.get('tilt', 0)]
+    for name, first in (('chest', 3), ('head', 7)):
+        table[:, first:first + 4] = (Rotation.from_quat(table[:, first:first + 4]) * Rotation.from_rotvec(turn[name])).as_quat()
+        for i in range(1, len(table)):
+            if table[i, first:first + 4] @ table[i - 1, first:first + 4] < 0:
+                table[i, first:first + 4] *= -1
+    ahead = int(round(plan.get('lead', 0) * 30))
+    table[:, 7:11] = np.roll(table[:, 7:11], -ahead, axis=0)
+    return table
 
 
 def bake(model, body, plan):
@@ -260,6 +293,8 @@ def bake(model, body, plan):
         if plan.get('turns'):
             goals = {name: np.r_[goal, turns(named[name])] for name, goal in goals.items()}
         table = settle(table, beats, counts, goals, plan.get('sway', .2), plan.get('firm', False))
+    if plan.get('accents') or plan.get('lead'):
+        table = accents(table, beats, plan)
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
     if plan.get('lock'):
         # After the filter, so a planted shoe does not creep; the arcs are smooth of themselves.
@@ -289,7 +324,7 @@ if __name__ == '__main__':
     model = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
     if kimodo.suffix == '.json':
         data = json.loads(kimodo.read_text())
-        body = np.array(data['rest'], np.float32), np.array(data['bind'], np.float32)
+        body = np.array(data['rest']), np.array(data['bind'])
     else:
         body = walks.skeleton(kimodo)
     result = bake(model, body, json.loads(plan.read_text()))

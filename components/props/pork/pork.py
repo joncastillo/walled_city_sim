@@ -1,12 +1,18 @@
-"""Model pig carcasses. Run: blender -b -P pork.py [-- preview.png]
-Metres. Material names are finish slots: Flesh, Skin, Bone."""
+"""Model pig carcasses and paint their pictures. Run: blender -b -P pork.py [-- preview.png]
+Metres. Material names are finish slots, one picture atlas each: Split and Hung."""
 import math
 import random
 import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Vector, noise
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent))
+from pork_anatomy import HUNG, SPLIT, split_relief
+from pork_paint import hung_textures, split_textures
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -19,7 +25,7 @@ def finish(slot, color):
     return made
 
 
-flesh, skin, bone = finish('Flesh', (.45, .08, .07)), finish('Skin', (.8, .55, .45)), finish('Bone', (.8, .7, .55))
+split, hung = finish('Split', (.6, .25, .2)), finish('Hung', (.8, .6, .5))
 
 
 def blob(center, size, turn=0.0):
@@ -55,112 +61,123 @@ def join(parts, name, voxel=.011):
     return body
 
 
-def finishing(body, budget):
+def thinned(body, budget):
     thin = body.modifiers.new('Thin', 'DECIMATE')
     thin.ratio = min(1, budget / (len(body.data.polygons) * 2))
     bpy.ops.object.modifier_apply(modifier='Thin')
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.cube_project(cube_size=.45)
-    bpy.ops.object.mode_set(mode='OBJECT')
     body.data.polygons.foreach_set('use_smooth', [True] * len(body.data.polygons))
 
 
-def splayed(name, seed):
+def project(body, place):
+    """One UV per loop from the vertex position and its face. glTF flips v, so store it flipped."""
+    mesh = body.data
+    layer = mesh.uv_layers[0] if mesh.uv_layers else mesh.uv_layers.new()
+    for face in mesh.polygons:
+        for loop in face.loop_indices:
+            u, v = place(mesh.vertices[mesh.loops[loop].vertex_index].co, face)
+            layer.data[loop].uv = (u, 1 - v)
+
+
+def splayed(name, seed, row):
     """A split pig opened out and laid skin down, as washed on the floor before roasting."""
     r = random.Random(seed)
     j = lambda a=.02: r.uniform(-a, a)
-    parts = [blob((0, 0, .05), (.34, .25, .06)), blob((.26, 0, .055), (.19, .22, .065)), blob((-.3, 0, .05), (.2, .2, .055)),
-             blob((.46, j(), .05), (.13, .12, .06)), blob((.6, j(), .045), (.11, .085, .048)), blob((.7, j(), .038), (.07, .055, .032))]
+    parts = [blob((0, 0, .042), (.37, .235, .045)), blob((.27, 0, .046), (.19, .235, .05)), blob((-.3, 0, .044), (.2, .2, .044)),
+             blob((.45, j(.01), .042), (.12, .12, .046)), blob((.58, j(.01), .037), (.11, .082, .04)), blob((.69, j(.01), .03), (.07, .052, .027))]
     for s in (-1, 1):
-        parts.append(blob((.53, s * .12, .025), (.07, .045, .012), s * .6))
-        parts += limb([(.27, s * .17, .045), (.36 + j(), s * .31, .035), (.46 + j(), s * .37 + j(), .03)], [.065, .037, .022])
-        parts += limb([(-.33, s * .13, .045), (-.45 + j(), s * .27, .035), (-.59 + j(), s * .29 + j(), .028)], [.08, .04, .021])
-    parts += limb([(-.48, 0, .035), (-.6, j(.05), .022), (-.68, j(.08), .016)], [.022, .012, .008])
-    body = join(parts, name)
+        # Ragged flaps of belly spread unevenly to each side.
+        for x in (-.16, .0, .15):
+            parts.append(blob((x + j(.03), s * (.17 + j(.025)), .022), (.1 + j(), .07 + j(), .017), j(.7)))
+        # Ear, forelegs and hind legs, each ending in a cloven trotter.
+        parts.append(blob((.5 + j(.01), s * .135, .018), (.075, .036, .01), s * (.75 + j(.2))))
+        front = [(.28, s * .18, .042), (.37 + j(), s * .31, .03), (.47 + j(), s * .355 + j(), .025)]
+        rear = [(-.34, s * .13, .042), (-.47 + j(), s * .26, .032), (-.6 + j(), s * .285 + j(), .024)]
+        for leg, radii in ((front, [.056, .03, .018]), (rear, [.07, .034, .018])):
+            parts += limb(leg, radii)
+            end, before = Vector(leg[-1]), Vector(leg[-2])
+            along = (end - before).normalized()
+            across = Vector((-along.y, along.x, 0))
+            for k in (-1, 1):
+                tip = end + along * .032 + across * k * .012
+                parts += limb([end + across * k * .008, tip], [.014, .007])
+    parts += limb([(-.48, 0, .03), (-.6, j(.05), .018), (-.67, j(.07), .012), (-.69, j(.09), .01)], [.02, .011, .008, .006])
+    body = join(parts, name, .0075)
     body.data.materials.clear()
-    body.data.materials.append(skin)
-    body.data.materials.append(flesh)
+    body.data.materials.append(split)
     mesh = body.data
-    normals = [v.normal.copy() for v in mesh.vertices]
-    for v, n in zip(mesh.vertices, normals):
+    at = np.array([v.co for v in mesh.vertices])
+    up = np.array([v.normal.z for v in mesh.vertices])
+    relief, fields = split_relief(at[:, 0], at[:, 1], seed, fine=False)
+    lift = relief * fields['core'] * np.clip((up - .1) * 2, 0, 1)
+    for v, dz in zip(mesh.vertices, lift):
         x, y, z = v.co
-        if n.z > .2 and abs(y) < .24 and -.42 < x < .5:
-            belly = max(0, 1 - (abs(y) / .22) ** 2)
-            ribs = .011 * max(0, math.sin(x * 92 + abs(y) * 26)) if .045 < abs(y) < .19 and -.08 < x < .33 else 0
-            spine = -.022 * math.exp(-(y / .022) ** 2) + .008 * math.exp(-((abs(y) - .035) / .012) ** 2)
-            hollow = -.03 * math.exp(-((x + .17) / .13) ** 2 - ((abs(y) - .08) / .06) ** 2)
-            v.co.z += ribs * belly * 1.7 + spine * 1.6 + hollow * 1.4
-            # Torn muscle: folds, ridges and cavities left by the cleaver.
-            torn = noise.fractal(Vector((x * 11 + seed, y * 17, 0)), .7, 2.1, 4)
-            pit = max(0, noise.noise(Vector((x * 7.5, y * 9 + seed, 1))) - .15)
-            v.co.z += torn * .032 * belly - pit * .075 * belly
-        v.co += noise.noise_vector(v.co * 17 + Vector((seed, 0, 0))) * .013
-        v.co.z = max(v.co.z, .004)
+        v.co.z += float(dz)
+        # Broad slumps and torn edges, so no two parts of the outline run smooth.
+        v.co += noise.noise_vector(v.co * 14 + Vector((seed, 0, 0))) * .009
+        v.co += noise.noise_vector(v.co * 45 + Vector((0, seed, 0))) * .0035
+        v.co.z = max(v.co.z, .003)
     mesh.update()
-    for p in mesh.polygons:
-        x, y, z = p.center
-        p.material_index = 1 if p.normal.z > .42 and z > .045 and abs(y) < .24 and -.45 < x < .62 else 0
-    finishing(body, 8500)
-    ribs = []
-    for s in (-1, 1):
-        for i in range(9):
-            x = -.04 + i * .042
-            curve = bpy.data.curves.new('rib', 'CURVE')
-            curve.dimensions, curve.bevel_depth, curve.bevel_resolution = '3D', .0075, 1
-            line = curve.splines.new('POLY')
-            line.points.add(5)
-            for k in range(6):
-                t = k / 5
-                y = s * (.026 + .145 * t)
-                hit, at, _, _ = body.ray_cast(Vector((x + .03 * t * t, y, 1)), Vector((0, 0, -1)))
-                z = (at.z if hit else .07) - .001
-                line.points[k].co = (x + .03 * t * t, y, z, 1)
-            made = bpy.data.objects.new('rib', curve)
-            scene.collection.objects.link(made)
-            curve.materials.append(bone)
-            ribs.append(made)
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in ribs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = ribs[0]
-    bpy.ops.object.convert(target='MESH')
-    for o in ribs:
-        o.select_set(True)
-    body.select_set(True)
-    bpy.context.view_layer.objects.active = body
-    bpy.ops.object.join()
+    thinned(body, 15000)
+    x0, x1, y0, y1 = SPLIT
+    # Two rows in the atlas: the first pig above the second.
+    project(body, lambda co, face: ((co.x - x0) / (x1 - x0), ((co.y - y0) / (y1 - y0) + 1 - row) / 2))
     return body
 
 
 def hanging(name, seed):
-    """A whole dressed pig hung by its hind legs. Origin at the hooks, body below."""
+    """A whole dressed pig hung by its hind legs, belly towards +y. Origin at the hooks, body below."""
     r = random.Random(seed)
-    parts = [blob((0, 0, -.45), (.14, .09, .2)), blob((0, 0, -.66), (.155, .1, .2)), blob((0, 0, -.87), (.12, .085, .16)),
-             blob((0, .01, -1.02), (.085, .075, .1)), blob((0, .03, -1.14), (.062, .06, .085)), blob((0, .045, -1.23), (.035, .035, .04))]
+    parts = [blob((0, 0, -.43), (.135, .088, .17)), blob((0, 0, -.62), (.14, .092, .19)), blob((0, 0, -.83), (.132, .09, .17)),
+             blob((0, .012, -1.0), (.085, .072, .11)), blob((0, .035, -1.12), (.07, .062, .075)), blob((0, .055, -1.2), (.042, .04, .06))]
+    parts += limb([(0, .06, -1.21), (0, .075, -1.265)], [.032, .026])
+    parts.append(blob((0, .076, -1.285), (.03, .026, .012)))
     for s in (-1, 1):
-        parts += limb([(s * .07, 0, -.34), (s * .085, 0, -.16), (s * .06, 0, -.01)], [.07, .034, .017])
-        parts += limb([(s * .11, .02, -.8), (s * .13, .07, -.98), (s * .09, .1, -1.1)], [.055, .03, .017])
-        parts.append(blob((s * .075, .02, -1.09), (.045, .012, .065), s * .5))
-    body = join(parts, name)
+        parts.append(blob((s * .066, -.01, -.33), (.075, .075, .13)))
+        parts += limb([(s * .07, 0, -.3), (s * .088, -.005, -.17), (s * .068, 0, -.085), (s * .062, 0, -.012)], [.058, .028, .02, .017])
+        for k in (-1, 1):
+            parts += limb([(s * .062, k * .008, -.01), (s * .064, k * .016, .03)], [.014, .007])
+        # Forelegs hang forward of the shoulders.
+        knee = (s * .118, .075 + r.uniform(-.01, .01), -.99)
+        end = (s * .095, .09, -1.1)
+        parts += limb([(s * .095, .02, -.84), knee, end], [.047, .026, .017])
+        for k in (-1, 1):
+            parts += limb([end, (end[0] + k * .011, end[1], end[2] - .035)], [.013, .007])
+        # Flat ears flopping down past the jaw.
+        parts += limb([(s * .062, .01, -1.09), (s * .1, .02, -1.15)], [.028, .02])
+        parts.append(blob((s * .108, .022, -1.17), (.032, .009, .055), 0))
+    body = join(parts, name, .0065)
+    # Take out the beading where one ball of the model meets the next.
+    ease = body.modifiers.new('Ease', 'SMOOTH')
+    ease.factor, ease.iterations = .6, 9
+    bpy.ops.object.modifier_apply(modifier='Ease')
     body.data.materials.clear()
-    body.data.materials.append(skin)
-    body.data.materials.append(flesh)
+    body.data.materials.append(hung)
     for v in body.data.vertices:
         x, y, z = v.co
-        # The belly is slit open down the front.
-        if y > .03 and -.86 < z < -.36:
-            v.co.y -= .1 * math.exp(-(x / .045) ** 2) * math.sin((z + .86) / .5 * math.pi)
+        # The belly is slit open down the front, the lips standing proud of a deep cavity.
+        if y > .02 and -.93 < z < -.31:
+            reach = math.sin((z + .93) / .62 * math.pi) ** .6
+            half = .008 + .05 * reach
+            v.co.y -= .105 * reach * max(0, 1 - (x / half) ** 4)
+            v.co.y += .014 * math.exp(-((abs(x) - half - .008) / .009) ** 2)
+        # A furrow down the back over the spine.
+        if y < -.04:
+            v.co.y += .012 * math.exp(-(x / .016) ** 2)
         v.co += noise.noise_vector(v.co * 15 + Vector((seed, 0, 0))) * .006
     body.data.update()
-    for p in body.data.polygons:
-        x, y, z = p.center
-        p.material_index = 1 if abs(x) < .05 and .0 < y < .085 and -.84 < z < -.38 and p.normal.y > .1 else 0
-    finishing(body, 3600)
+    thinned(body, 8000)
+    x0, x1, z0, z1 = HUNG
+    # Front half of the atlas and back half, split where the surface turns.
+    def place(co, face):
+        u = min(max((co.x - x0) / (x1 - x0), .004), .996)
+        return ((u + (0 if face.normal.y > -.05 else 1)) / 2, (co.z - z0) / (z1 - z0))
+    project(body, place)
     return body
 
 
-made = [splayed('splayed-0', 3), splayed('splayed-1', 11), hanging('hanging', 7)]
+made = [splayed('splayed-0', 3, 0), splayed('splayed-1', 11, 1), hanging('hanging', 7)]
+split_textures(made[:2], [3, 11])
+hung_textures(7)
 bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')), export_format='GLB', export_yup=True,
                           export_animations=False)
 for o in made:

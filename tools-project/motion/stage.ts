@@ -3,7 +3,7 @@ import * as T from 'three'
 import { loadPeople } from '../../components/characters/people'
 import { loadCushions } from '../../world/kowloon/studies/hairdresser/cushions'
 import { loadBarberProps, salonDay, salonShop } from '../../world/kowloon/shops/barber'
-import { holdOf } from '../../world/kowloon/shops/barber/salon-pose'
+import { holdOf, palmOf } from '../../components/characters/people/pose'
 import { loadPainted } from '../../materials/painted'
 import { building } from '../../world/kowloon/buildings/mei-building'
 
@@ -60,13 +60,25 @@ async function open() {
   const VIEWS = { door: [[3.05, 1.65, 2.2], [1.2, .95, 1.1]], back: [[.35, 1.95, 2.35], [1.45, .85, .95]], mirror: [[2.55, 1.75, .45], [1.0, .95, 1.35]] } as const
   // Close-up cameras that follow the barber: [his right, up, ahead of him] from the thing looked at, and lens angle.
   const CLOSE = { full: [[1.2, .55, .75], 60], front: [[0, .75, 1.3], 58], macro: [[.3, .16, .12], 36], under: [[-.25, -.05, .22], 40], body: [[1.15, .45, 1.0], 46], face: [[.35, .1, .8], 34], hands: [[.55, .4, .25], 42], side: [[-1.4, .25, .2], 46], feet: [[.75, .65, .75], 36], floor: [[.35, 1.35, .55], 52] } as const
-  type View = keyof typeof VIEWS | keyof typeof CLOSE
-  function aim(view: View) {
+  type View = keyof typeof VIEWS | keyof typeof CLOSE | 'nape' | 'her' | 'lap' | `${'L' | 'R'}-${string}`
+  function aim(view: keyof typeof VIEWS | keyof typeof CLOSE | 'nape' | 'her' | 'lap') {
     if (view in VIEWS) {
       const [from, to] = VIEWS[view as keyof typeof VIEWS]
       camera.fov = 50
       camera.position.set(shop.x + from[0], from[1], shop.z + from[2])
       camera.lookAt(shop.x + to[0], to[1], shop.z + to[2])
+    } else if (view === 'her' || view === 'lap') {
+      // The customer from in front and to his side, and her hands in the lap.
+      const to = day.client.model.localToWorld(new T.Vector3(0, view === 'her' ? 1.02 : .9, -.28))
+      camera.fov = view === 'her' ? 44 : 34
+      camera.position.copy(day.client.model.localToWorld(new T.Vector3(view === 'her' ? .75 : .5, view === 'her' ? 1.35 : 1.35, view === 'her' ? -.72 : -.78)))
+      camera.lookAt(to)
+    } else if (view === 'nape') {
+      // Behind the customer's head, for what the blades and comb do there.
+      const to = day.client.person.bones.head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, .04, .06))
+      camera.fov = 40
+      camera.position.set(to.x + .42, to.y + .22, to.z + .5)
+      camera.lookAt(to)
     } else {
       const [offset, fov] = CLOSE[view as keyof typeof CLOSE]
       const world = (o: T.Object3D) => o.getWorldPosition(new T.Vector3())
@@ -85,13 +97,29 @@ async function open() {
     }
     camera.updateProjectionMatrix()
   }
+  // Close on one hand, from its palm side, its back or the thumb's side, whichever way it is turned.
+  function hands(side: 'L' | 'R', from: 'palm' | 'back' | 'thumb', far = .3) {
+    const hand = bones[`hand${side}`], to = hand.localToWorld(holdOf(side))
+    const way = from === 'thumb' ? new T.Vector3(0, 0, -1) : palmOf(side).multiplyScalar(from === 'palm' ? 1 : -1)
+    way.applyQuaternion(hand.getWorldQuaternion(new T.Quaternion())).add(new T.Vector3(0, .35, 0)).normalize()
+    camera.fov = 40
+    camera.position.copy(to).addScaledVector(way, far)
+    camera.lookAt(to)
+    camera.updateProjectionMatrix()
+  }
   function shot(time: number, view: View) {
     const state = day.seek(time, 0, null, time)
     day.person.update(time, .5)
     day.face(state.pose)
     day.client.person.update(time, .5)
-    aim(view)
+    // A trailing ! leaves only the barber and what he holds, so nothing stands between the camera and his grip.
+    const alone = view.endsWith('!'), hidden = alone ? scene.children.filter(o => o.visible && o !== day.model && !(o as T.Light).isLight) : []
+    for (const o of hidden) o.visible = false
+    const near = /^(L|R)-(palm|back|thumb)(?:-([\d.]+))?!?$/.exec(view)
+    if (near) hands(near[1] as 'L' | 'R', near[2] as 'palm', near[3] ? +near[3] : undefined)
+    else aim(view as Exclude<View, `${'L' | 'R'}-${string}`>)
     renderer.render(scene, camera)
+    for (const o of hidden) o.visible = true
     return renderer.domElement
   }
   // Frames of one stretch of the loop, two views, in time order left to right.
@@ -136,7 +164,7 @@ async function open() {
     both.width = 400 * views.length
     const c = both.getContext('2d')!
     for (const [i, view] of views.entries()) {
-      aim(view)
+      aim(view as keyof typeof VIEWS)
       renderer.render(scene, camera)
       c.drawImage(renderer.domElement, i * 400, 0)
     }

@@ -6,7 +6,11 @@ import { box, random, rod } from '../../../engine/objects'
 export function fixings(kind: string, piece: T.Object3D, seed: number) {
   if (!['wallclock', 'tools', 'chest', 'sacks', 'stool'].includes(kind)) return
   piece.updateMatrixWorld(true)
-  const b = new T.Box3().setFromObject(piece), size = b.getSize(new T.Vector3()), mid = b.getCenter(new T.Vector3())
+  // The soft stains laid under and behind a piece are wider than it is, so they are left out of its bounds.
+  const b = new T.Box3()
+  piece.traverse(o => { if (o instanceof T.Mesh && !(o.material as T.Material).transparent) b.expandByObject(o) })
+  if (b.isEmpty()) b.setFromObject(piece)
+  const size = b.getSize(new T.Vector3()), mid = b.getCenter(new T.Vector3())
   const g = new T.Group(), rng = random(seed)
   const iron = '#35302a', brass = '#8f7134', flex = '#1b1916', wood = '#5b4330'
   // Offcuts trodden round the foot of a working piece, flat on the floor.

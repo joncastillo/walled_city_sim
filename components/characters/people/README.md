@@ -1,6 +1,6 @@
 # People
 
-The cast includes seven whole bodies and a seated customer's head and neck. The base cast is fictional. Follow the recorded likeness rule for scene variants and export them separately. Await loadPeople() for the base cast or loadPeople(true) to include Mum, then call person(name, { top, bottom }) with cloth colors. Feet are at the origin, facing -Z. Turn bones to pose, or use reach(side, point) and close(side, amount) for hands. Call update(time, dt) every frame. say(cues, clock) moves the mouth with a recording and hush() closes it.
+The cast includes seven whole bodies and a seated customer's head and neck. The base cast is fictional. Follow the recorded likeness rule for scene variants and export them separately. Await loadPeople() for the base cast or loadPeople(true) to include Mum, then call person(name, { top, bottom }) with cloth colors. Feet are at the origin, facing -Z. Turn bones to pose, or use reach(side, point) and close(side, amount) for hands; see [Hands](#hands) for separate fingers. Call update(time, dt) every frame. say(cues, clock) moves the mouth with a recording and hush() closes it.
 
 skeleton.ts straightens the rig so limbs hang down at zero rotation. ../routine.ts drifts between short actions of uneven length.
 
@@ -67,7 +67,41 @@ To rebuild the three upper-body speech gestures, run
 `python tools-project/gestures.py .local/soma.onnx` with the MotionBricks SOMA model,
 NumPy, SciPy and ONNX Runtime.
 
-To put hands on things over a clip, use hand-track.ts: a timed list of grips for each hand (where, which way the
-fingers and palm face, how far closed), laid on after the clip has posed the arms. packers.ts is the example.
-Its five plans are written by `python tools-project/motion/packing-plans.py`; bake each with
-tools-project/motion/gestures.py, and film them with `node tools-project/motion/film.mjs OUT.mp4 0 10 --stage packing`.
+## Hands
+
+Every person has separate fingers. Index, middle, ring and little finger are 1 to 4 and each has three joints:
+`grip1L` (knuckle), `tips1L` (middle joint), `ends1L` (last joint). The thumb has `thumb0L` at the wrist, then
+`thumb1L` and `thumb2L`. The older joints `gripL`, `tipsL`, `endsL` and `thumbL` are still there but carry no skin:
+every finger turns with them (skeleton.ts, FingerBone), so `close()`, `grip()` and poses that turn those joints
+look as they did. A finger joint's own quaternion is laid on top of that.
+
+What to call on a person (hand.ts):
+
+- `close(side, amount)`: all four fingers together, 0 open to 1 fist. Unchanged. Use it where the hand is far away.
+- `shape(side, name, amount = 1, from = 'flat')`: the whole hand in a named shape: `flat`, `rest`, `pinch`,
+  `wrapThin` (knife, comb, broom), `wrapThick` (glass, bottle), `flatCarry` (tray, parcel, folded cloth), `point`,
+  `bowl`. `amount` blends from `from`, for opening and closing over time. A shape is the whole pose: it undoes
+  `close()`. Pass your own `HandShape` in place of a name; `HAND_SHAPES` and `mixShapes(a, b, t)` are exported.
+- `finger(side, 'index' | 'middle' | 'ring' | 'little', bend, spread)`: one finger. `bend` is 0 to 1 or the three
+  joint angles. `thumb(side, [oppose, out, middle, last])` poses the thumb.
+- `wrap(side, solid, { from, most, free })`: closes each finger until it touches the thing and returns the shape.
+  `solid` is the thing in the hand joint's space: `rod(a, b, radius)`, `block(middle, half, turn)`, `either(...)`,
+  and `within(object, solid)` for a solid given in the space of an object parented to the hand. It is a search:
+  work it out once for each thing and keep the shape, or each frame only for a thing that moves in the hand.
+- `fingerTo(side, finger, point, shape, 'tip' | 'middle')`: bends one finger to a point, such as a thumb into a
+  scissor ring. `jointsIn(side, finger, shape)` and `tip(side, finger, out)` say where a finger is.
+
+Place the thing clear of the palm by its own radius before wrapping: a finger part that already touches stays
+where it is. world/kowloon/shops/barber/salon-day.ts (fit, shapeOn, fingers) is the worked example: scissors hung
+on the thumb and middle finger, a glass, a roller, a comb pinched by its end, a broom handle.
+
+The joints were added to the present .glb files in place by fingers.py, which takes each hand vertex's weights
+from its Rocketbox avatar and changes nothing else (pictures, face shapes, points and old joints are byte for
+byte the same). Run it again after any fresh people.py export only if that export predates rocketbox.py's finger
+joints; a new export already has them. It needs each body avatar's `<Avatar>/<Avatar>_facial.fbx`:
+
+    blender -b --python-exit-code 1 -P components/characters/people/fingers.py -- .local/rocketbox [--check]
+
+tools-project/motion/hands-stage.html shows the whole cast under plain light for close looks at hands and faces.
+The noodle shop's own models (helper-woman.glb, maker.glb, child.glb) still have one-piece hands; hand.ts falls
+back to closing the whole hand for them.
