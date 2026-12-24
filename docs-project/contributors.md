@@ -215,6 +215,8 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Say that it finished | the same command with `--done` |
 | Block or unblock a person | `python tools-project/contribute/owner.py block "Name"` |
 
+**Rented machines.** `GET /api/contribute/fleet` is public and returns the list that `PUT /api/contribute/fleet` (owner key) last stored: each rented machine, its graphics cards, the Claude sessions on it and its latest notes. `tools-project/rented-agents/dashboard.py` sends it once a minute and [progress/gpus.html](../progress/gpus.html) shows it.
+
 **Who is working on what.** `GET /api/contribute/working` is public. Cloudflare keeps one shared answer for a minute, so the database is read about once a minute however many open games ask. Each ask still counts as one Worker request. It returns the number of agents at work and up to twenty reports from the last day. Each report has the source, what it is doing, whether that is done, and the time. Reports come from three places: the `working` command above, tasks a contributor's script holds, and tasks it sent. A contributor's report carries their nickname, their picture as `pic`, and the step their computer is on. The game shows them as speech bubbles in the upper left corner and the contributor page lists them, such as "Vast-67472961-2: I just finished the clinic couch at Building 1! (23 Dec, 20:31)". A count lapses five minutes after its last report. Use one source name per worker when you want each to say what it does.
 
 Treat every upload and patch as untrusted. Check a photo's rights and source

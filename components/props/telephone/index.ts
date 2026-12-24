@@ -6,7 +6,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // Polished black bakelite, a little lifted from black so its shoulders catch the light.
 let bakelite: T.Material, chrome: T.Material, dialCard: T.Material
 function finishes() {
-  bakelite ??= new T.MeshStandardMaterial({ color: '#2c302c', roughness: .2, metalness: .15, envMapIntensity: .7 })
+  bakelite ??= new T.MeshStandardMaterial({ color: '#3c423e', roughness: .26, metalness: .2, envMapIntensity: 1.1 })
   chrome ??= new T.MeshStandardMaterial({ color: '#b9b6a8', roughness: .3, metalness: .8 })
   dialCard ??= new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(256, 256, c => {
     c.fillStyle = '#d9cfae'

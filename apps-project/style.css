@@ -86,9 +86,12 @@ aside > * {
 /* Where the last visit stopped, with the button that sends the notes (engine/debug-send.ts). */
 #last-stop { margin-top: 1.4rem; font-size: 13px; color: #d8d2c0; }
 #last-stop pre { max-height: 11.5em; margin: .5rem 0; padding: 8px; overflow: auto; border-radius: 6px; background: #0008; font: 11px/1.45 monospace; text-align: left; white-space: pre-wrap; }
-/* The page's own buttons float over the game. This one sits under the list. */
-#last-stop button { position: static; transform: none; padding: .6rem 1rem; border: 1px solid #ffcf93; border-radius: 6px; background: none; color: #ffcf93; font: inherit; }
-#last-stop button:disabled { border-color: #8a8272; color: #c9c2b0; }
+/* The page's own buttons float over the game. This one sits in the text, under the list or under a message that the load stopped. */
+#startup .send-notes { position: static; transform: none; padding: .6rem 1rem; border: 1px solid #ffcf93; border-radius: 6px; background: none; color: #ffcf93; font: inherit; }
+#startup .send-notes:disabled { border-color: #8a8272; color: #c9c2b0; }
+#startup > .send-notes { display: block; margin: 1.2rem auto 0; font-size: 13px; }
+/* The browser's own blue is hard to read on the dark screen. */
+#startup a { color: #ffcf93; }
 
 #startup,
 noscript {

@@ -233,36 +233,58 @@ export function plant(p: Parts, at: V3, size: number, seed: number) {
   })
 }
 
-// A hanging piece of cloth: a grid that waves more toward its free hem, shaded darker in the valleys of its folds.
-function hanging(wide: number, long: number, cols: number, rows: number, phase: number, taper = 0) {
-  const g = new T.PlaneGeometry(wide, long, cols, rows).translate(0, -long / 2, 0), v = g.attributes.position as T.BufferAttribute
+// A garment's body as a flattened sleeve of cloth, front and back with air between them: closed where it lies over
+// the pole at the top, fullest a third of the way down, its hem hanging open and uneven. `thick` is the gap.
+function hollow(wide: number, long: number, thick: number, around: number, rows: number, phase: number, taper = 0) {
+  const g = new T.CylinderGeometry(1, 1, 1, around, rows, true), v = g.attributes.position as T.BufferAttribute
   const shade = new Float32Array(v.count * 3)
   for (let i = 0; i < v.count; i++) {
-    const t = -v.getY(i) / long, x = v.getX(i) * (1 - taper * t), wave = Math.sin(x * 21 + phase) + .5 * Math.sin(x * 47 + phase * 2)
-    v.setX(i, x * (1 - .06 * t))
-    v.setZ(i, wave * .022 * (.25 + t) + Math.sin(t * 5 + phase) * .01)
-    shade[i * 3] = shade[i * 3 + 1] = shade[i * 3 + 2] = .8 + .2 * wave / 1.5 - .1 * t
+    const t = .5 - v.getY(i), a = Math.atan2(v.getZ(i), v.getX(i)), across = Math.cos(a), face = Math.sin(a)
+    const x = across * wide / 2 * (1 - taper * t), wave = Math.sin(x * 23 + phase + face) + .5 * Math.sin(x * 51 + phase * 2)
+    const gap = thick * (.25 + .75 * Math.sin(Math.min(1, t * 1.6) * Math.PI / 2))
+    v.setXYZ(i, x * (1 - .05 * t) + Math.sin(t * 4 + phase) * .012 * t, -t * long * (1 + .035 * Math.sin(x * 13 + phase * 3)) - Math.abs(across) ** 3 * .03 * t + face * .008 * t, face * gap / 2 + wave * .026 * (.12 + t) + Math.sin(t * 5 + phase) * .014 * t)
+    shade[i * 3] = shade[i * 3 + 1] = shade[i * 3 + 2] = (face < 0 ? .8 : 1) * (.76 + .24 * wave / 1.5 * Math.min(1, .3 + t) - .06 * t)
   }
   g.setAttribute('color', new T.BufferAttribute(shade, 3))
   g.computeVertexNormals()
   return g
 }
-// One garment on a pole or line: 0 shirt, 1 trousers, 2 towel or sheet, 3 vest. Hung from the point given.
+// A towel or sheet thrown over the pole: one piece down both sides, the two hems at different heights.
+function draped(wide: number, front: number, back: number, cols: number, rows: number, phase: number) {
+  const g = new T.PlaneGeometry(wide, 1, cols, rows), v = g.attributes.position as T.BufferAttribute, total = front + back
+  const shade = new Float32Array(v.count * 3)
+  for (let i = 0; i < v.count; i++) {
+    // s runs along the cloth from the front hem, over the pole, to the back hem.
+    const s = (.5 - v.getY(i)) * total - front, x = v.getX(i), side = s < 0 ? 1 : -1, down = Math.max(0, Math.abs(s) - .03), t = down / Math.max(front, back)
+    const over = Math.min(1, Math.abs(s) / .03), wave = Math.sin(x * 19 + phase + side) + .5 * Math.sin(x * 43 + phase * 2)
+    v.setXYZ(i, x * (1 - .05 * t) + Math.sin(t * 4 + phase) * .01 * t, .02 * Math.cos(over * Math.PI / 2) - down * (1 + .03 * Math.sin(x * 11 + phase * 3)), side * (.02 * Math.sin(over * Math.PI / 2) + wave * .028 * t + .006))
+    shade[i * 3] = shade[i * 3 + 1] = shade[i * 3 + 2] = (side < 0 ? .78 : 1) * (.78 + .22 * wave / 1.5 * Math.min(1, .3 + t * 2) - .06 * t)
+  }
+  g.setAttribute('color', new T.BufferAttribute(shade, 3))
+  g.computeVertexNormals()
+  return g
+}
+// One garment on a pole or line: 0 shirt, 1 trousers, 2 towel or sheet, 3 vest. Hung from the point given, which
+// is on the pole. Washing here goes on the bamboo itself, the Hong Kong way: the pole is run through both sleeves
+// of a shirt and through the arm holes of a vest, and towels are thrown over it.
 export function garment(p: Parts, at: V3, kind: number, tint: string, seed: number, turn = 0) {
   const r = random(seed), ph = r() * 6, c = cloth(), o = { tint }
-  p.place(at, [(r() - .5) * .1, turn + (r() - .5) * .3, (r() - .5) * .06], () => {
+  p.place(at, [(r() - .5) * .06, turn + (r() - .5) * .2, (r() - .5) * .05], () => {
     if (kind === 0) {
-      // A shirt pegged by its hem, sleeves hanging: body and two sleeves.
-      p.add(c, hanging(.48, .68, 6, 4, ph), o)
-      for (const s of [-1, 1]) p.place([s * .25, -.68, .004], [0, 0, s * .28], () => p.add(c, hanging(.17, .4, 2, 3, ph + s, .15), o))
-      p.add(c, hanging(.2, .07, 2, 1, ph).translate(0, -.68, -.006), { tint: dim(tint, .85) })
+      // A shirt with the pole through its sleeves: the sleeves lie along the pole, the body hangs from the yoke.
+      p.add(c, hollow(.46, .66, .07, 10, 4, ph).translate(0, .03, 0), o)
+      for (const s of [-1, 1]) p.add(c, hollow(.15, .2 + r() * .1, .05, 6, 2, ph + s, .1).rotateZ(s * (Math.PI / 2 - .12)).translate(s * .2, .012, 0), o)
+      // The open neck, darker inside.
+      p.add(c, new T.CircleGeometry(.05, 6).rotateX(-Math.PI / 2).translate(0, .034, 0), { tint: dim(tint, .5) })
     } else if (kind === 1) {
-      p.add(c, hanging(.42, .22, 4, 1, ph), o)
-      for (const s of [-1, 1]) p.add(c, hanging(.2, .72, 3, 4, ph + s * 2, .2).translate(s * .108, -.215, s * .004), o)
-    } else if (kind === 2) p.add(c, hanging(.55 + r() * .5, .6 + r() * .5, 7, 4, ph), o)
+      // Trousers pegged by the waist, the legs hanging round and apart.
+      p.add(c, hollow(.4, .24, .08, 8, 1, ph), o)
+      for (const s of [-1, 1]) p.add(c, hollow(.19, .7, .07, 6, 3, ph + s * 2, .2).translate(s * .1, -.23, s * .006), o)
+    } else if (kind === 2) { const long = .5 + r() * .45; p.add(c, draped(.5 + r() * .45, long, long * (.5 + r() * .45), 6, 6, ph), o) }
     else {
-      for (const s of [-1, 1]) p.add(c, hanging(.06, .16, 1, 1, ph).translate(s * .13, 0, 0), o)
-      p.add(c, hanging(.4, .5, 5, 3, ph).translate(0, -.15, 0), o)
+      // A vest: the pole through both arm holes, so the straps go over it.
+      for (const s of [-1, 1]) p.add(c, draped(.06, .15, .15, 1, 4, ph).translate(s * .12, 0, 0), o)
+      p.add(c, hollow(.4, .46, .06, 8, 3, ph).translate(0, -.1, 0), o)
     }
   })
 }

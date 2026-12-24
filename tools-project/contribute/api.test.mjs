@@ -689,3 +689,12 @@ test('the service stays closed until its storage is connected', async () => {
   const found = await contribute(new Request('https://x/api/contribute/board'), {})
   assert.equal(found.status, 503)
 })
+
+test('the owner publishes the list of rented machines and anyone reads it', async () => {
+  const { call } = site()
+  assert.deepEqual((await call('GET', 'fleet')).data, { at: null, machines: [] })
+  const list = { at: '2026-12-24T07:00:00Z', machines: [{ id: 1, place: 'France', sessions: [{ model: 'fable', minutes: 12 }] }] }
+  assert.equal((await call('PUT', 'fleet', { body: list })).status, 401)
+  assert.equal((await call('PUT', 'fleet', { token: 'owner-key', body: { machines: 'none' } })).status, 400)
+  assert.equal((await call('PUT', 'fleet', { token: 'owner-key', body: list })).status, 201)
+})

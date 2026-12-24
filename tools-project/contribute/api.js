@@ -683,6 +683,24 @@ async function keepWork(request, env, name, now) {
   return json({ kept: shot }, 201)
 }
 
+// The owner's rented machines and what each is doing now, for progress/gpus.html. A script on the owner's PC sends
+// the list about once a minute (tools-project/rented-agents/dashboard.py). Anyone may read it. It holds no addresses.
+async function keepFleet(request, env) {
+  const text = await request.text()
+  if (text.length > 60000) fail(400, 'Send less than 60 KB')
+  let list
+  try { list = JSON.parse(text) } catch { fail(400, 'Send JSON') }
+  if (!Array.isArray(list?.machines)) fail(400, 'Send { at, machines: [...] }')
+  await env.FILES.put('work/fleet.json', text, { httpMetadata: { contentType: 'application/json' } })
+  return json({ kept: list.machines.length }, 201)
+}
+
+async function fleet(env) {
+  const found = await env.FILES.get('work/fleet.json')
+  if (!found) return json({ at: null, machines: [] }, 200, 'no-store')
+  return new Response(found.body, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+}
+
 // The names of the pictures that are kept, so the sender sends only new ones.
 async function sentWork(url, env) {
   const found = await env.FILES.list({ prefix: 'work/shot/', cursor: url.searchParams.get('cursor') || undefined, limit: 1000 })
@@ -955,6 +973,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
       owner(request, env)
       return json((await env.DB.prepare("select x.*, c.name, coalesce(c.nick, c.name) shown, t.title, t.brief, (select r.id from tasks r where r.reviews=x.id limit 1) crowd_task from contributions x join contributors c on c.id=x.contributor left join tasks t on t.id=x.task where x.state='pending' order by x.at limit 100").all()).results)
     }
+    if (route === 'GET fleet') return await fleet(env)
+    if (route === 'PUT fleet') return owner(request, env), await keepFleet(request, env)
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)
     if (route === 'GET work/taken') return boardSender(request, env), await taken(env)
     if (['PUT', 'DELETE'].includes(request.method) && path.startsWith('work/')) return boardSender(request, env), await keepWork(request, env, path.slice(5), now)

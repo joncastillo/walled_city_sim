@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { FONT, SCRIPT, blot, painted, random, runs, speckle, type Rect } from './lot-9-kit'
+import { FONT, blot, painted, random, runs, speckle, type Rect } from './lot-9-kit'
+import { penScript } from './lot-9-script'
 
 // The painted materials of the corner building. Light, tintable grounds (render, metal, wood, cloth) are coloured per
 // part by vertex colour; the atlases (stains, signs, cloth) are cut into rectangles named below, in pixels.
@@ -121,18 +122,9 @@ export const sign = {
   paperStack: [768, 916, 256, 108] as Rect, tube: [624, 380, 400, 40] as Rect, calendar: [624, 424, 200, 100] as Rect,
 }
 const RED = '#b3231b', CREAM = '#f4f0e4'
+// The drinks company's flowing name, as a sign painter wrote it: see ./lot-9-script.ts. px is the old type size.
 function script(c: C, text: string, x: number, y: number, px: number, fit = 1e9) {
-  c.save(); c.translate(x, y); c.transform(1, 0, -.18, 1, 0, 0)
-  // Whatever script face the device has, the name is drawn to fill the same width.
-  c.font = 'italic 700 ' + px + 'px ' + SCRIPT + ', "DejaVu Serif", Georgia, serif'
-  const squeeze = Math.min(1, fit / c.measureText(text).width)
-  c.scale(squeeze, 1)
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, 0)
-  // The ribbon that sweeps back under the name from its first letter.
-  const half = c.measureText(text).width / 2
-  c.lineCap = 'round'; c.lineWidth = px * .075; c.strokeStyle = c.fillStyle as string
-  c.beginPath(); c.moveTo(-half * .92, px * .5); c.bezierCurveTo(-half * .4, px * .78, half * .1, px * .34, half * .8, px * .56); c.stroke()
-  c.restore()
+  penScript(c, text, x, y, px / 2.5, fit, text.length > 5)
 }
 function words(c: C, text: string, x: number, y: number, px: number, ink: string, gap = 1.06, down = false) {
   c.fillStyle = ink; c.font = '700 ' + px + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'
