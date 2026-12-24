@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
 import { gloss, matte, metal, type Cell, type P3, type Parts } from './double-decker-bus-kit'
-import { MAGAZINES, PACKS, cells, magazineCell, packCell, paperCell } from './news-stand-print'
+import { MAGAZINES, PACKS, advertCell, cells, magazineCell, packCell, paperCell } from './news-stand-print'
 import { sheet, timber } from './news-stand-timber'
 
 // What the stand sells and how it is shown: piles of folded newspapers under weights, single copies fanned on a
 // sloping board, magazines and papers pegged to strings, and a small glass case of cigarettes and sweets.
-export type Skins = { print: T.Material, rough: T.Material, glass: T.Material }
+export type Skins = { print: T.Material, covers: T.Material, rough: T.Material, glass: T.Material }
 export const FOLD_W = .38, FOLD_D = .27
 
 // A box whose top (or front) shows one cell of the print sheet and whose other faces show another.
@@ -57,10 +57,15 @@ export function pile(k: Parts, sk: Skins, x: number, y: number, z: number, high:
 // Something heavy on a pile to keep it from the wind: a cobble, a half brick or an iron bar.
 export function weight(k: Parts, sk: Skins, x: number, y: number, z: number, kind: number) {
   if (kind === 0) {
-    const g = new T.IcosahedronGeometry(.055, 1), at = g.attributes.position, r = random(91 + Math.round(x * 100))
-    for (let i = 0; i < at.count; i++) { const f = 1 + (Math.sin(at.getX(i) * 71 + at.getZ(i) * 37) * .12); at.setXYZ(i, at.getX(i) * f * 1.25, at.getY(i) * .62, at.getZ(i) * f) }
+    // A water-worn cobble: a rounded lump, flattened, with broad swellings so that no two sides match.
+    const g = new T.SphereGeometry(.055, 14, 9), at = g.attributes.position, r = random(91 + Math.round(x * 100)), a = r() * 6, b = r() * 6
+    for (let i = 0; i < at.count; i++) {
+      const px = at.getX(i), py = at.getY(i), pz = at.getZ(i)
+      const f = 1 + Math.sin(a + px * 38 + pz * 21) * .1 + Math.sin(b + pz * 44 - py * 30) * .07
+      at.setXYZ(i, px * f * 1.25, Math.max(py * .62 * f, -.028), pz * f)
+    }
     g.computeVertexNormals()
-    k.add(g, sk.rough, { at: [x, y + .034, z], turn: [0, r() * 6, 0], uv: p => [sheet.stone[0] + (.5 + (p.x - x) * 3) * .22, sheet.stone[1] + (.5 + (p.z - z) * 3) * .22] })
+    k.add(g, sk.rough, { at: [x, y + .028, z], turn: [0, r() * 6, 0], uv: p => [sheet.stone[0] + (.5 + (p.x - x) * 3) * .22, sheet.stone[1] + (.5 + (p.z - z) * 3) * .22] })
   } else if (kind === 1) k.box(sk.rough, x, y + .028, z, .11, .056, .1, { cell: sheet.tin, color: '#c98a6a', turn: [0, .4, 0] })
   else k.box(sk.rough, x, y + .012, z, .22, .024, .035, { cell: sheet.tin, turn: [0, -.5, 0] })
 }
@@ -83,7 +88,8 @@ export function line(k: Parts, sk: Skins, x0: number, x1: number, y: number, z: 
     const which = (first + 5 * hungSoFar++) % (kind ? 6 : MAGAZINES), turn: P3 = [(r() - .5) * .08, (r() - .5) * .14, (r() - .5) * .05]
     if (skip(x)) continue
     const top = dip(x), cz = z + .007
-    k.add(hung(w, h, kind ? paperCell(which) : magazineCell(which), cells.blank, r, kind ? .012 : .03), sk.print, { turn, at: [x, top - h / 2 + .012, cz] })
+    if (kind) k.add(hung(w, h, paperCell(which), cells.blank, r, .012), sk.print, { turn, at: [x, top - h / 2 + .012, cz] })
+    else k.add(hung(w, h, magazineCell(which), advertCell(which), r, .03), sk.covers, { turn, at: [x, top - h / 2 + .012, cz] })
     // Two sprung wooden pegs to each.
     for (const s of [-1, 1]) k.box(sk.rough, x + s * w * .3, top + .004, z + .004, .012, .05, .016, { cell: sheet.deal, color: '#e2cfa4' })
   }
