@@ -4,6 +4,7 @@ import { tag } from '../../../../engine/tag'
 import { wares, tinStack, cartons, jar, bottle, board, snackStrip } from './wares'
 import { art, artMaterial } from './art'
 import { namePost } from './redsign-post'
+import { colaChest } from './cola-chest'
 import { paintedPanel, fuseBox } from './redsign-panel'
 import { sootedRender, landingWall, stairFlight, meter } from './redsign-wall'
 import { glossy } from '../../../../materials/shop-reflection'
@@ -179,8 +180,7 @@ export function redSign(): Shop {
     rod(tower, [x, y + .062, 0], [x, y + .072, 0], .012, foil, 8)
   }
   cartons(g, wares.chocolate, 1.76, .8, -.08, 2, 2, [.11, .035, .05], 341)
-  box(g, [1.43, .32, -.05], [.22, .64, .22], '#5a1512')
-  tag(place(g, art('cola-chest', .18, .23), 1.43, .36, .062), 'lane-heung-chai-cola')
+  tag(place(g, colaChest(), 1.43, 0, -.05), 'lane-heung-chai-cola')
   box(g, [1.95, .006, .16], [1.1, .012, .34], '#1f4a78')
   // Snacks clipped to a hanging frame.
   const brass = '#d09a2c'

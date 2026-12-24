@@ -1,3 +1,4 @@
+import * as T from 'three'
 import { blot, painted, random, speckle, type Rect } from './lot-9-kit'
 import { clipped, feather, ink, outline, pick, spill, trace, type C, type R } from './pavement-surface-brush'
 
@@ -296,27 +297,26 @@ export const water = { puddle: [0, 0, 512, 256] as Rect, wet: [[0, 256, 170, 256
 function standingWater(c: C) {
   const r = random(77)
   c.clearRect(0, 0, 512, 512)
-  // The puddle (1.3 m by 0.65 m) lies in sunk slabs at the kerb. With no sky to mirror in a plain view, the sky's
-  // grey is painted into it, with the dark of the buildings along the shop side (bottom).
+  // The puddle (1.3 m by 0.65 m) lies in sunk slabs at the kerb. Only the dark of the water and its silt is painted:
+  // what it mirrors comes from the surroundings map below, so the picture in it moves as the viewer does.
   clipped(c, water.puddle, () => {
     const cx = 256, cy = 128, edge = outline(r, .3, 48)
-    trace(c, cx, cy, 236, 108, edge, 1); c.fillStyle = 'rgba(16,17,18,.26)'; c.fill()
+    // Damp slab round the water, fading outward with no line to it.
+    for (let pass = 0; pass < 5; pass++) { trace(c, cx, cy, 236, 108, edge, 1 - pass * .025); c.fillStyle = 'rgba(16,17,18,.07)'; c.fill() }
     c.save(); trace(c, cx, cy, 236, 108, edge, .9); c.clip()
-    const sky = c.createLinearGradient(0, 20, 0, 236); sky.addColorStop(0, '#7f8a90'); sky.addColorStop(.5, '#5d686e'); sky.addColorStop(.8, '#3a4146'); sky.addColorStop(1, '#2c3134')
-    c.globalAlpha = .86; c.fillStyle = sky; c.fillRect(0, 0, 512, 256); c.globalAlpha = 1
-    // The dark of the lots along the shop side, with no edge to it, and the least ripple across the light.
-    for (let i = 0; i < 46; i++) blot(c, 0, 0, 20 + r() * 472, 168 + r() * 80, 18 + r() * 40, 'rgba(30,34,38,.22)', false)
-    for (let i = 0; i < 14; i++) { c.fillStyle = ink('214,224,230', .05 + r() * .08); c.fillRect(60 + r() * 360, 40 + r() * 90, 20 + r() * 70, 1 + r()) }
+    c.globalAlpha = .9; c.fillStyle = '#23272a'; c.fillRect(0, 0, 512, 256); c.globalAlpha = 1
+    // Silt lying on the bottom, seen through the shallows.
+    for (let i = 0; i < 40; i++) blot(c, 0, 0, 20 + r() * 472, 20 + r() * 216, 14 + r() * 34, r() < .5 ? 'rgba(70,62,48,.12)' : 'rgba(10,12,14,.16)', false)
     // A film of oil in one corner, and what floats: a cigarette end, a matchstick, a scrap of paper.
     for (let k = 0; k < 5; k++) { c.strokeStyle = ink(['170,110,160', '100,160,176', '180,172,110', '120,172,130'][k % 4], .1); c.lineWidth = 2.4; trace(c, 150 + k * 2, 96, 14 + k * 6, 8 + k * 3.4, outline(r, .3, 20)); c.stroke() }
     c.fillStyle = '#b9b4a4'; c.save(); c.translate(330, 110); c.rotate(.5); c.fillRect(-7, -1.8, 14, 3.6); c.fillStyle = '#93703c'; c.fillRect(-7, -1.8, 6, 3.6); c.restore()
     c.fillStyle = '#9a835a'; c.save(); c.translate(250, 170); c.rotate(-.3); c.fillRect(-9, -.8, 18, 1.6); c.restore()
     c.fillStyle = 'rgba(176,170,152,.8)'; c.save(); c.translate(390, 150); c.rotate(.9); c.fillRect(-8, -5, 16, 10); c.restore()
     c.restore()
-    // The water thins to nothing at its margin, where the silt on the bottom shows through.
-    for (let pass = 0; pass < 4; pass++) { trace(c, cx, cy, 236, 108, edge, .9 - pass * .012); c.strokeStyle = ink('30,28,24', .16); c.lineWidth = 14 - pass * 3; c.stroke() }
+    // The water thins to nothing over a hand's breadth at its margin, where the silt on the bottom shows through.
+    for (let pass = 0; pass < 4; pass++) { trace(c, cx, cy, 236, 108, edge, .9 - pass * .012); c.strokeStyle = ink('30,28,24', .12); c.lineWidth = 14 - pass * 3; c.stroke() }
     c.globalCompositeOperation = 'destination-out'
-    for (let pass = 0; pass < 4; pass++) { trace(c, cx, cy, 236, 108, edge, .87 + pass * .035); c.strokeStyle = 'rgba(0,0,0,.34)'; c.lineWidth = 13; c.stroke() }
+    for (let pass = 0; pass < 8; pass++) { trace(c, cx, cy, 236, 108, edge, .8 + pass * .028); c.strokeStyle = 'rgba(0,0,0,' + (.1 + pass * .035) + ')'; c.lineWidth = 16; c.stroke() }
     c.globalCompositeOperation = 'source-over'
   })
   // Wet slabs (about 1 m): darkened, with a clean edge on the low side and splashes beyond it.
@@ -328,11 +328,31 @@ function standingWater(c: C) {
   })
 }
 
+// What still water mirrors: open sky, the wall of the city close and high on the shop side (south), and the low
+// blocks of the estate far across the road. Across the picture is the compass, up is up.
+function surroundings() {
+  const map = painted(256, 128, (c, w, h) => {
+    const r = random(53), sky = c.createLinearGradient(0, 0, 0, h / 2)
+    sky.addColorStop(0, '#93a6b6'); sky.addColorStop(1, '#d8dedf'); c.fillStyle = sky; c.fillRect(0, 0, w, h / 2)
+    c.fillStyle = '#55534e'; c.fillRect(0, h / 2, w, h / 2)
+    for (let x = 0; x < w; x += 2) {
+      // South is three quarters of the way across, north one quarter.
+      const south = Math.max(0, -Math.sin(x / w * Math.PI * 2)), north = Math.max(0, Math.sin(x / w * Math.PI * 2))
+      const tall = 3 + south ** .6 * (46 + r() * 5) + north ** 2 * (9 + r() * 4)
+      c.fillStyle = ['#5c574e', '#665f55', '#4e4a44', '#6f675a'][Math.floor(r() * 4)]; c.fillRect(x, h / 2 - tall, 2, tall + 1)
+      // Lit windows, washing and signs on the city wall.
+      if (south > .3) for (let k = 0; k < 5; k++) { c.fillStyle = ['#c9b98a', '#9fb0b4', '#b06a4a', '#d8d2c0'][Math.floor(r() * 4)]; c.fillRect(x, h / 2 - r() * tall, 1, 1) }
+    }
+  }).map!
+  map.mapping = T.EquirectangularReflectionMapping
+  return map
+}
+
 export function stainPaints() {
   const named = <M extends { name: string, userData: Record<string, unknown> }>(m: M, name: string, order: number) => { m.name = 'pavement-' + name; m.userData.order = order; return m }
   return {
     soft: named(painted(1024, 1024, softStains, { clear: true, rough: .92 }), 'stains', 2),
     fine: named(painted(1024, 1024, fineMarks, { clear: true, rough: .88 }), 'marks', 3),
-    water: named(painted(512, 512, standingWater, { clear: true, rough: .07 }), 'water', 4),
+    water: named(Object.assign(painted(512, 512, standingWater, { clear: true, rough: .05 }), { envMap: surroundings(), envMapIntensity: 3.2 }), 'water', 4),
   }
 }

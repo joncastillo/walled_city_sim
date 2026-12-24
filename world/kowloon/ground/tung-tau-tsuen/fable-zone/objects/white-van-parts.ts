@@ -27,7 +27,7 @@ export function underside(b: Bag, p: VanPaints) {
   b.box(p.trim, 0, .5, 0, 4.2, .44, 1.02, UNDER)
   for (const s of [-1, 1]) {
     for (const ax of AXLES) for (const d of [-1, 1]) b.box(p.trim, ax + d * .43, .52, s * .67, .03, .44, .33, UNDER)
-    b.box(p.trim, -.06, .36, s * (HW - .05), 1.44, .1, .06, '#3a3a38'); b.box(p.trim, -1.85, .4, s * (HW - .06), .4, .16, .08, UNDER); b.box(p.trim, 1.82, .42, s * (HW - .06), .6, .2, .08, UNDER)
+    b.box(p.trim, -.06, .36, s * (HW - .09), 1.44, .1, .06, '#3a3a38'); b.box(p.trim, -1.85, .4, s * (HW - .1), .4, .16, .08, UNDER); b.box(p.trim, 1.82, .42, s * (HW - .1), .6, .2, .08, UNDER)
     // Mud flap behind the rear wheel, grey with dried spray.
     b.box(p.trim, AXLES[1] + .44, .3, s * (HW - .13), .012, .34, .24, '#3b3834', [0, 0, -.06])
   }

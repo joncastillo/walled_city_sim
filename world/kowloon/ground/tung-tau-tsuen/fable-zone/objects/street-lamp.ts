@@ -2,7 +2,7 @@ import * as T from 'three'
 import { lampLights } from '../../../../../../components/street/lamp-post'
 import { cellUV, parts, sheet, type Parts, type V3 } from './canvas-lorry-kit'
 import { groundShade } from './canvas-lorry-skins'
-import { lampCell, lampSkins } from './street-lamp-skins'
+import { footRelief, lampCell, lampSkins } from './street-lamp-skins'
 
 // A tall road lamp of the 1980s: a tubular steel column 9.5 m to the top of its sweep, a wide base compartment
 // with a service door, a one-piece arm curving 2.4 m out over the road and a flat low-pressure sodium lantern.
@@ -33,13 +33,38 @@ function tubeAlong(line: T.Vector2[], radius: (t: number) => number, sides = 14)
   })
 }
 
+// The lowest half metre, where the rust is: a fine mesh whose surface follows the heights painted for the foot,
+// so that scabs swell, chips are steps down through the paint and bills have an edge, in the outline too.
+// It is mapped like the lathe above it (u once round from +z toward +x, v over 1.5 m) and meets it flush.
+const FOOT = .5
+function foot() {
+  const rows = 61, cols = 121
+  const shape = sheet(rows, cols, (i, j) => {
+    // Columns run backwards round the tube so that the faces look outward.
+    const y = i / (rows - 1) * FOOT, u = 1 - j / (cols - 1), a = u * Math.PI * 2
+    // No relief at the top edge, where the plain tube takes over, or it would show a step.
+    const swell = footRelief(u, y / 1.5) * T.MathUtils.smoothstep(FOOT - y, 0, .03)
+    const r = BASE.radius + .004 * (1 - T.MathUtils.smoothstep(y, 0, .03)) + swell
+    return [[Math.sin(a) * r, y, Math.cos(a) * r], [u, y / 1.5], null]
+  })
+  shape.computeVertexNormals()
+  // The first and last columns are the same line: give them the same normal so that no seam shows.
+  const n = shape.attributes.normal
+  for (let i = 0; i < rows; i++) {
+    const a = i * cols, b = a + cols - 1, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), long = Math.hypot(x, y, z)
+    n.setXYZ(a, x / long, y / long, z / long); n.setXYZ(b, x / long, y / long, z / long)
+  }
+  return shape
+}
+
 function column(k: Parts) {
   const s = lampSkins()
   // Base compartment and the swaged shoulder up to the shaft, turned in one piece. v runs 0 to 1 over 1.5 m.
-  const profile = [[BASE.radius + .004, 0], [BASE.radius, .03], [BASE.radius, BASE.top], [BASE.radius - .012, BASE.top + .05], [SHAFT.foot + .004, BASE.top + .12], [SHAFT.foot, BASE.top + .14]]
+  const profile = [[BASE.radius, FOOT], [BASE.radius, BASE.top], [BASE.radius - .012, BASE.top + .05], [SHAFT.foot + .004, BASE.top + .12], [SHAFT.foot, BASE.top + .14]]
   const base = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 24), at = base.attributes.position, uv = base.attributes.uv
   for (let i = 0; i < at.count; i++) uv.setY(i, at.getY(i) / 1.5)
   k.put(s.base, base)
+  k.put(s.base, foot())
   const line = centreLine()
   k.put(s.shaft, tubeAlong(line, t => t < .58 ? T.MathUtils.lerp(SHAFT.foot, SHAFT.top, t / .58) : T.MathUtils.lerp(SHAFT.top, SHAFT.tip, (t - .58) / .42)))
   // Where the arm section sleeves over the column: a collar with two set screws.

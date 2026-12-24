@@ -14,6 +14,9 @@ import { telephone } from '../../../../components/props/telephone'
 import { glossy } from '../../../../materials/shop-reflection'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
+import { backWall, sideWalls } from './tobacco-walls'
+import { priceSlips, shelving } from './tobacco-shelving'
+import { cabinetEnamel, cabinetWear } from './tobacco-cabinet'
 import { bobbed } from './child'
 import { person, loadPeople } from '../../../../components/characters/people'
 import { sweetChild } from '../../../../components/characters/people/sweet-child'
@@ -41,10 +44,9 @@ function sitter(g: T.Group) {
     child.close(side, .4)
   }
   child.update(0, .5)
-  // The dog-eared comic the child is bent over, held open in both hands.
+  // Her dog-eared comic, put down open on the lid beside her while her hands are busy with a sweet.
   {
-    const hands = ['L', 'R'].map(side => g.worldToLocal(child.bones[`elbow${side}` as 'head'].getWorldPosition(new T.Vector3())))
-    const knee = g.worldToLocal(child.bones['kneeR' as 'head'].getWorldPosition(new T.Vector3()))
+    const seat = g.worldToLocal(child.bones['hips' as 'head'].getWorldPosition(new T.Vector3()))
     const comic = new T.Group(), page = canvasMap(128, 160, c => {
       c.fillStyle = '#d8ccae'
       c.fillRect(0, 0, 128, 160)
@@ -66,9 +68,9 @@ function sitter(g: T.Group) {
       const leaf = place(comic, new T.Mesh(new T.PlaneGeometry(.085, .12), paper), e * .041, 0, .012)
       leaf.rotation.y = -e * .28
     }
-    comic.position.copy(knee).lerp(hands[0].add(hands[1]).multiplyScalar(.5), .25)
-    comic.position.y += .075
-    comic.rotation.set(-.85, Math.PI + .55 + Math.PI, 0)
+    // The freezer's sliding lids finish 0.849 up.
+    comic.position.set(seat.x - .19, .842, seat.z + .05)
+    comic.rotation.set(-Math.PI / 2, 0, .6)
     g.add(comic)
   }
   // Striped shorts over the bare legs, and the yellow trim of the vest.
@@ -111,7 +113,7 @@ const rows: (string | null)[][] = [
 ]
 
 function cigarettes(g: T.Group) {
-  const width = .57, height = .87, depth = .15, frame = new T.MeshStandardMaterial({ color: '#f4f4ee', roughness: .35, metalness: .2, emissive: '#3a3a38' }), r = random(88)
+  const width = .57, height = .87, depth = .15, frame = cabinetEnamel(), r = random(88)
   box(g, [0, height / 2, .008], [width, height, .016], '#dcd8ca')
   for (const side of [-1, 1]) {
     box(g, [side * (width / 2 - .01), height / 2, depth / 2], [.02, height, depth], frame)
@@ -119,7 +121,7 @@ function cigarettes(g: T.Group) {
   }
   place(g, new T.Mesh(new T.BoxGeometry(width, .02, .008), frame), 0, .012, depth + .001)
   for (const y of [.012, height - .18, height - .008]) box(g, [0, y, depth / 2], [width, .016, depth], frame)
-  place(g, art('kent-header', width - .02, .17), 0, height - .092, depth + .002)
+  place(g, art('kent-header', width - .05, .17), 0, height - .092, depth + .002)
   for (const [i, row] of rows.entries()) {
     const y = .575 - i * .111
     box(g, [0, y, depth / 2], [width - .04, .006, depth - .02], '#3a3a34')
@@ -138,9 +140,7 @@ function cigarettes(g: T.Group) {
     }
   }
   box(g, [0, (height - .2) / 2, depth - .003], [width - .04, height - .22, .003], glass())
-  // Two slanting glints on the sliding panes.
-  const glint = new T.MeshBasicMaterial({ color: '#f4f6ee', transparent: true, opacity: .035, depthWrite: false })
-  for (const [x, w] of [[-.1, .09], [.07, .025]] as const) place(g, new T.Mesh(new T.PlaneGeometry(w, height - .24), glint), x, (height - .2) / 2, depth).rotation.z = -.28
+  cabinetWear(g, width, height, depth)
 }
 
 // Tobacco and tinned goods counter, after P15. Heights come from the photograph at about 570 px a metre.
@@ -155,12 +155,14 @@ export function tobacco(): Shop {
   const skin = new T.PlaneGeometry(2.6, 2.45, 64, 1), points = skin.attributes.position
   for (let i = 0; i < points.count; i++) points.setZ(i, curve(points.getX(i)))
   skin.computeVertexNormals()
-  place(g, new T.Mesh(skin, wall), 0, 1.225, back + .006)
+  place(g, new T.Mesh(skin, backWall()), 0, 1.225, back + .006)
+  sideWalls(g, 2.6, 1.8, 2.45)
 
   // Stock is laid out straight, then wrapped round the curve.
   const s = new T.Group(), shelf = back + .12, z = shelf + .03
   for (const x of [-.56, -.14, .17, .62]) box(s, [x, 1.3, back + .016], [.022, 1.25, .012], '#c8c0ac')
-  const ledge = (y: number) => { for (let x = -.66; x < .65; x += .066) board(s, x, x + .067, y, shelf, .22) }
+  const plank = shelving()
+  const ledge = (y: number) => plank(s, -.635, .655, y, shelf, .22, back + .02)
   for (const y of [.34, .66, 1.07, 1.33, 1.6, 1.79]) ledge(y)
   // Top shelf: pink packs, Laurier pads and heart-printed paper rolls.
   cartons(s, wares.pink, -.64, 1.79, z, 1, 2, [.165, .056, .13], 2)
@@ -170,13 +172,6 @@ export function tobacco(): Shop {
   const rolls = ['#f0b4c0', '#f4dfae', '#aad4bc', '#e8b0cc'].map(tone => artMaterial('roll-hearts', 2, tone)), cap = glossy({ color: '#e8dcc4' }, .1)
   for (const [i, [x, y]] of ([[.27, 0], [.36, 0], [.45, 0], [.54, 0], [.62, 0], [.3, 1], [.39, 1], [.48, 1], [.57, 1], [.36, 2], [.52, 2]] as const).entries())
     drum(s, x, 1.79 + y * .09, z, .044, .088, rolls[(i + y) % 4], cap, i * 1.3)
-  // Printed bands and name panels on the soft packs.
-  for (const [x, y, w, n, tone] of [[-.558, 1.79, .165, 2, '#d8a23a'], [-.355, 1.79, .15, 1, '#d8a23a'], [-.138, 1.79, .22, 2, '#2f6a8a'], [.165, 1.79, .33, 3, '#27488c']] as const)
-    for (let j = 0; j < n; j++) {
-      const h = y + j * .062 + .03
-      box(s, [x, h, z + .066], [w * .86, .012, .002], tone)
-      box(s, [x - w * .12, h - .012, z + .066], [w * .34, .012, .002], '#f4f0e4')
-    }
   // Second shelf.
   tinStack(s, wares.maling, -.64, 1.6, z, 3, 3, .027, .044, 6)
   tinStack(s, wares.milk, -.46, 1.6, z, 1, 1, .03, .05, 7)
@@ -209,17 +204,9 @@ export function tobacco(): Shop {
     tinStack(s, loose[(i + row * 2) % loose.length], x, y, shelf - .05, 1, 1 + Math.floor(r() * 3), .024, .044, row * 31 + i)
   }
   // Curling price slips tucked under the shelf lips.
-  const slip = canvasMap(96, 48, c => {
-    c.fillStyle = '#ddd2b0'
-    c.fillRect(0, 0, 96, 48)
-    c.strokeStyle = '#8a2a1c'
-    c.lineWidth = 5
-    c.lineCap = 'round'
-    for (const [a, b, d, e] of [[14, 14, 14, 36], [28, 16, 44, 14], [44, 14, 30, 36], [58, 18, 70, 34], [70, 18, 58, 34], [80, 34, 82, 34]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke() }
-  }), ticket = new T.MeshStandardMaterial({ map: slip, roughness: .9, side: T.DoubleSide })
-  const tickets = random(909)
-  for (const y of [1.07, 1.33, 1.6]) for (let i = 0; i < 6; i++) {
-    const card = place(s, new T.Mesh(new T.PlaneGeometry(.048, .026), ticket), -.55 + i * .21 + tickets() * .05, y - .03, shelf + .124)
+  const slips = priceSlips(), tickets = random(909)
+  for (const [row, y] of [1.07, 1.33, 1.6].entries()) for (let i = 0; i < 6; i++) {
+    const card = place(s, new T.Mesh(new T.PlaneGeometry(.052, .03).translate(0, 0, .126), slips[(i * 5 + row * 2) % slips.length]), -.55 + i * .21 + tickets() * .05, y - .034, shelf)
     card.rotation.set((tickets() - .5) * .4, 0, (tickets() - .5) * .28)
   }
   bend(s, g, curve)

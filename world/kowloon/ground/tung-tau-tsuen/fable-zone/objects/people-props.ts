@@ -80,11 +80,10 @@ export function walkingStick(long = .88) {
   return g
 }
 
-// A boy's school bag of the 1980s: a stiff oblong satchel worn on the back, a flap with two straps and buckles,
-// two shoulder straps. Origin: the middle of the face that lies against the back; +z is away from the back.
-// wide, high and deep are in metres. The straps go over shoulders span apart and rise above the origin, round
-// a chest that deep, front to back.
-export function schoolBag(wide = .26, high = .3, deep = .1, span = .2, chest = .15, rise = .15) {
+// A boy's school bag of the 1980s: a stiff oblong satchel worn on the back, a flap with two straps and buckles.
+// Origin: the middle of the face that lies against the back; +z is away from the back. wide, high and deep are
+// in metres. Its shoulder straps are fitted to the wearer in people-straps.ts.
+export function schoolBag(wide = .26, high = .3, deep = .1) {
   const g = new T.Group()
   const skin = mat('school-bag', canvasMap(256, 256, c => {
     const r = seeded(13)
@@ -112,12 +111,5 @@ export function schoolBag(wide = .26, high = .3, deep = .1, span = .2, chest = .
   const lid = new T.Mesh(half(new T.BoxGeometry(wide + .008, .006, deep + .012), false), skin)
   lid.position.set(0, high / 2 + .004, deep / 2 + .004)
   g.add(box, flap, lid)
-  // Shoulder straps: from the top of the bag over each shoulder, down the chest and back under the arm.
-  // Flat webbing 30 mm wide, lying on the shirt: a ribbon with its width across the body.
-  const strap = new T.MeshStandardMaterial({ name: 'school-bag-strap', color: '#3b2414', roughness: .7, side: T.DoubleSide })
-  for (const s of [-1, 1]) {
-    const x = s * span / 2, line = new T.CatmullRomCurve3([[x * .9, high * .46, .015], [x, rise, -.02], [x, rise - .015, -chest * .55], [x * 1.05, rise - .07, -chest * .97], [x * 1.25, rise - .16, -chest * .9], [x * 1.62, rise - .22, -chest * .45], [x * 1.3, -high * .4, .012]].map(v => new T.Vector3(...v)), false, 'catmullrom', .45).getSpacedPoints(26)
-    g.add(new T.Mesh(sheet(27, 2, (i, j) => [[line[i].x + (j - .5) * .03, line[i].y, line[i].z], [j, i / 26], null]), strap))
-  }
   return g
 }

@@ -2,13 +2,15 @@ import * as T from 'three'
 import { lightGraphics } from '../../../../../engine/quality'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { produceTray } from '../../../../../components/street/market-stall/wares'
+import { hydrant } from '../../../../../components/street/hydrant'
+import { stallStock } from '../../../../../components/street/market-stall/stock'
 import { motorbike } from '../../../../../components/vehicles/motorbike'
 import { boxLorry as sharedBoxLorry } from '../../../../../components/vehicles/box-lorry'
 import { stakeLorry as sharedStakeLorry } from '../../../../../components/vehicles/stake-lorry'
 import { minibus } from '../../../../../components/vehicles/minibus'
 import { estateMarket } from '../../../north-block/estate-market'
 import { flagPole, kerbGoods, railNotice, stripedBoard } from '../../../north-block/road-junction-fittings'
-import { hydrant, kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
+import { kentSign, kerbPost, litterBin } from '../../../north-block/road-kerbside'
 import { nameStack, photoPerson, washing } from '../../../north-block/road-photo-fittings'
 import { busStop, car, handcart, redLorry } from '../../../north-block/road-vehicles'
 import { kerbParked, road, sharedShift, standing } from './plan'
@@ -46,7 +48,7 @@ export function photoCutouts(g: T.Group, far: T.Group) {
     model.name = 'road-' + v.id
     group.add(model)
   }
-  // At the city kerb, as in P06: the swan-neck hydrant, the KENT sign on its post, and east of them the fittings of
+  // At the city kerb, as in P06: the pillar hydrant, the KENT sign on its post, and east of them the fittings of
   // the P03 junction at the east end of the Fable zone (the signals, the corner store and the hung boards are built
   // there, in ../fable-zone).
   stand(hydrant(), 'hydrant')
@@ -59,7 +61,7 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   stand(handcart(3), 'handcart', .12)
   stand(motorbike('#8a2f25'), 'motorbike', Math.PI / 2 + .25)
   // Under the estate.
-  stand(hydrant(), 'hydrant-estate', Math.PI)
+  stand(hydrant(2), 'hydrant-estate', Math.PI)
   stand(litterBin(), 'litter-bin-estate', Math.PI)
   stand(busStop(), 'bus-stop')
   stand(handcart(5), 'handcart-far', 1.3)
@@ -86,7 +88,9 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   const produce: [string, string, string][][] = [[['apple', '\u{860b}\u{679c}', '$1'], ['pear', '\u{96ea}\u{68a8}', '$1'], ['lime', '\u{9752}\u{6ab8}', '5\u{6beb}']], [['potato', '\u{756a}\u{85af}', '$1'], ['onion', '\u{6d0b}\u{8471}', '8\u{6beb}'], ['lychee', '\u{8354}\u{679d}', '$3']]]
   estateMarket(far, far, blockers, low, i => {
     const table = marketStall({ width: 2.2, depth: .85, seed: 40 + i, ...(i % 2 ? { skirt: '#2f5c46' } : { awning: { paint: '#5f7560', stripe: '#31556a' } }) })
-    produce[i % 2].forEach(([kind, name, price], j) => {
+    const other = ([undefined, 'greens', 'eggs', undefined, 'enamel', 'clothes'] as const)[i]
+    if (other) table.add(stallStock(other, 2.2, 300 + i))
+    else produce[i ? 1 : 0].forEach(([kind, name, price], j) => {
       const tray = produceTray(kind as Parameters<typeof produceTray>[0], name, price, 300 + i * 7 + j)
       tray.position.set((j - 1) * .66, .867, 0)
       table.add(tray)
