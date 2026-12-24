@@ -3,6 +3,7 @@
 // It reads each surface's own colour to tell timber, steel, enamel and cloth apart.
 import * as T from 'three'
 import { weathered } from '../architecture/b1-parts/weather'
+import { workshopFloor } from './workshop-floor'
 
 const n = (v: number) => v.toFixed(3)
 
@@ -75,7 +76,8 @@ export function wearHome(root: T.Object3D, floor: number, pieces: T.Object3D[]) 
   root.updateMatrixWorld(true)
   const feet = pieces.map(p => new T.Box3().setFromObject(p))
     .filter(b => b.min.y - floor < .12 && b.max.x - b.min.x < 2.4 && b.max.z - b.min.z < 2.4)
-  const glsl = surfaces(floor, feet), bounds = new T.Box3()
+  // The second block is inside its own braces: both declare names of their own.
+  const glsl = surfaces(floor, feet) + '{' + workshopFloor(floor, pieces) + '}', bounds = new T.Box3()
   root.traverse(o => {
     if (!(o instanceof T.Mesh) || o instanceof T.SkinnedMesh || Array.isArray(o.material) || !o.material.visible) return
     const m = o.material
