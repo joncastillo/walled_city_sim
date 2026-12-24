@@ -4,7 +4,7 @@ import { box, random, rod } from '../../../engine/objects'
 // Small fittings that show how a furnishing is held up, shut or used. All are invented. Call while the piece is
 // still at the origin and unturned: each is placed from the piece's own bounds, with the wall or back toward -z.
 export function fixings(kind: string, piece: T.Object3D, seed: number) {
-  if (!['ceilfan', 'tubelight', 'wallclock', 'cordcoil', 'tools', 'chest', 'cupboard', 'sacks', 'brushwheel', 'stool'].includes(kind)) return
+  if (!['ceilfan', 'tubelight', 'wallclock', 'cordcoil', 'tools', 'chest', 'cupboard', 'sacks', 'stool'].includes(kind)) return
   piece.updateMatrixWorld(true)
   const b = new T.Box3().setFromObject(piece), size = b.getSize(new T.Vector3()), mid = b.getCenter(new T.Vector3())
   const g = new T.Group(), rng = random(seed)
@@ -58,7 +58,6 @@ export function fixings(kind: string, piece: T.Object3D, seed: number) {
     box(g, [mid.x, mid.y, b.max.z + .004], [.09, .028, .006], iron)
     box(g, [mid.x + .025, mid.y - .032, b.max.z + .012], [.034, .036, .014], brass)
   } else if (kind === 'sacks') scraps(46, ['#9c7f4c', '#6e5330', '#b8a070'])
-  else if (kind === 'brushwheel') scraps(70, ['#9c7f4c', '#3a2c1c', '#c2ac7c'])
   else if (kind === 'stool' && seed % 3 === 0) {
     // A thin tied cushion on every third stool.
     const r = Math.min(size.x, size.z) * .4
