@@ -72,11 +72,6 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
     wire(g, [[.09, y + .1, 0], [.092, y - .02, 0], [.095, y - .14, 0]], .0012, '#6a6456')
     ball(g, .008, '#6a5a38', .095, y - .147, 0)
   },
-  'mei-cage': (g, at) => {
-    const x = at.min.x + .22, y = at.min.y + .45, z = at.max.z - .12
-    rod(g, [x, y, z], [x, y + .12, z], .075, '#a86448', 14)
-    for (let i = 0; i < 12; i++) ball(g, .035, i % 2 ? '#4f6b3a' : '#5c7a40', x + Math.cos(i * 2.4) * .07, y + .14 + (i % 4) * .03, z + Math.sin(i * 2.4) * .06).scale.y = .5
-  },
   sacks: (g, at) => {
     // Rice spilt at the foot of the sacks, and the slippers kept under the ladder.
     const r = random(503)
