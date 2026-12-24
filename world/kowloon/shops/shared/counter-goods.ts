@@ -48,51 +48,6 @@ export function pillJar(g: T.Group, y: number) {
   g.add(slip)
 }
 
-// The tin of story cards: its lid propped open and picture cards fanned beside it.
-export function storyCards(tin: T.Group) {
-  const lid = box(tin, [0, .095, -.052], [.127, .082, .008], '#4a4030')
-  lid.rotation.x = -.22
-  const art = ['#b3271e', '#2d5fa8', '#2f7d4a', '#c9901a']
-  for (let i = 0; i < 8; i++) {
-    const card = new T.Mesh(new T.PlaneGeometry(.035, .052), new T.MeshLambertMaterial({ emissive: '#1c1a14', map: canvasMap(64, 96, c => {
-      c.fillStyle = '#e4d9b4'; c.fillRect(0, 0, 64, 96)
-      c.fillStyle = art[i % 4]; c.fillRect(5, 5, 54, 66)
-      c.fillStyle = '#e8c9a0'; c.beginPath(); c.arc(32, 28, 12, 0, 7); c.fill(); c.fillRect(22, 40, 20, 26)
-      c.fillStyle = '#1d140c'; c.textAlign = 'center'; c.font = 'bold 18px serif'; c.fillText(['\u95dc\u7fbd', '\u5f35\u98db', '\u8d99\u96f2', '\u9ec3\u5fe0'][i % 4], 32, 90)
-    }) }))
-    card.position.set(-.045 + i * .013, .07 + Math.sin(i / 7 * Math.PI) * .012, -.008 + i * .002)
-    card.rotation.z = .3 - i * .085
-    tin.add(card)
-  }
-}
-
-// Newspaper is folded over the shelf edges and cut into points.
-export function shelfPaper(cabinet: T.Object3D, y: number) {
-  const map = canvasMap(512, 64, c => {
-    c.fillStyle = '#c9bf9e'; c.fillRect(0, 0, 512, 40)
-    for (let x = 0; x < 512; x += 32) { c.beginPath(); c.moveTo(x, 40); c.lineTo(x + 16, 62); c.lineTo(x + 32, 40); c.fill() }
-    const r = random(44)
-    c.fillStyle = '#4a4436'
-    for (let row = 5; row < 38; row += 6) for (let x = 3; x < 508; x += 5) if (r() < .72) c.fillRect(x, row, 3.5, 2.4)
-  })
-  const skirt = new T.Mesh(new T.PlaneGeometry(.8, .05), new T.MeshLambertMaterial({ map, alphaTest: .5, side: T.DoubleSide }))
-  skirt.position.set(-.1815, y - .024, 0)
-  skirt.rotation.y = -Math.PI / 2
-  cabinet.add(skirt)
-}
-
-// Screws, rust and a hanging wire on the cold drinks sign.
-export function iceSignFixings(g: T.Group) {
-  const x = 3.02, y = .5, z = 1.283
-  for (const dx of [-.168, .168]) for (const dy of [-.088, .088]) {
-    rod(g, [x + dx, y + dy, z], [x + dx, y + dy, z - .006], .0075, '#8a8478', 10)
-    box(g, [x + dx, y + dy - .022, z - .001], [.006, .03, .001], '#7a4020')
-  }
-  for (const [dy, h] of [[.108, .012], [-.108, .012]]) box(g, [x, y + dy, z - .002], [.372, h, .008], '#b9b4a2')
-  for (const dx of [-.186, .186]) box(g, [x + dx, y, z - .002], [.012, .228, .008], '#b9b4a2')
-  wire(g, [[x - .12, y + .11, z - .006], [x, y + .2, z - .012], [x + .12, y + .11, z - .006]], .0022, '#55524a')
-}
-
 // A public telephone card and two stickers on the window glass, seen from the lane.
 export function windowStickers(front: T.Group) {
   const sticker = (z: number, y: number, w: number, h: number, paper: string, ink: string, big: string, small: string) => {

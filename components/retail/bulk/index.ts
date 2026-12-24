@@ -10,7 +10,7 @@ import { bakedMap } from '../../../materials/pbr/maps'
 import { contactShadow } from '../../vehicles/contact-shadow'
 import { grainHeap, heapHeight, type Grain } from './grain-heap'
 
-const maps = import.meta.glob<string>('./textures/rice-*.webp', { eager: true, query: '?url', import: 'default' })
+const maps = import.meta.glob<string>(['./textures/rice-*.webp', './textures/prop-beer-label.webp', './textures/prop-soda-label.webp'], { eager: true, query: '?url', import: 'default' })
 
 let beer: T.Material | undefined
 
@@ -178,7 +178,7 @@ export function beerCrate(color: string, name: string, filled = true) {
   }) }))
   sign.position.set(0, .062, d / 2 + .0012)
   g.add(sign)
-  if (filled) bottles(g, name)
+  if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g) : bottles(g, name)
   return g
 }
 
@@ -224,21 +224,69 @@ function shellFor(color: string) {
   return found
 }
 
+// Returnable pop bottles for a soft drinks crate: waisted, mostly orange with some cola and lime, a gap of clear
+// glass in the neck, crown corks and the bottler's paper band.
+let pop: T.BufferGeometry[] | undefined, popGlass: T.Material | undefined, popLabel: T.Material | undefined
+function popBottles(g: T.Group) {
+  pop ??= ['#c9620c', '#2a0f06', '#6e8a1c'].map(liquid => {
+    const shape = new T.LatheGeometry([[0, .004], [.022, 0], [.027, .006], [.029, .022], [.027, .052], [.0236, .088], [.027, .12],
+      [.029, .14], [.0285, .16], [.022, .178], [.014, .196], [.0118, .214], [.0117, .2145], [.0112, .236], [.0137, .238], [.0137, .245],
+      [.011, .247], [0, .247]].map(([a, b]) => new T.Vector2(a, b)), 18)
+    const at = shape.attributes.position, shade = new Float32Array(at.count * 3), wet = new T.Color(liquid), dry = new T.Color('#8fa596')
+    for (let i = 0; i < at.count; i++) (at.getY(i) < .21425 ? wet : dry).toArray(shade, i * 3)
+    shape.setAttribute('color', new T.BufferAttribute(shade, 3))
+    return shape
+  })
+  if (!popGlass) {
+    const made = glossy({ color: '#ffffff', shininess: 90 }, .18).clone() as T.MeshPhongMaterial
+    made.vertexColors = true
+    popGlass = made
+  }
+  if (!popLabel) {
+    const file = 'prop-soda-label.webp', map = new T.TextureLoader().load(textureURL(file, maps['./textures/' + file]))
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 4
+    popLabel = new T.MeshStandardMaterial({ map, roughness: .7 })
+  }
+  cap ??= crownCork()
+  const glass: T.BufferGeometry[] = [], paper: T.BufferGeometry[] = [], corks: T.BufferGeometry[][] = [[], [], []]
+  for (let i = 0; i < 24; i++) {
+    const x = (i % 6 - 2.5) * .066, z = (Math.floor(i / 6) - 1.5) * .066, flavour = [0, 0, 0, 1, 0, 2, 1, 0][(i * 5) % 8]
+    glass.push(pop[flavour].clone().translate(x, .016, z))
+    corks[flavour].push(cap.clone().rotateY(i * 2.4).translate(x, .26, z))
+    if (Math.abs(i % 6 - 2.5) > 2 || Math.abs(Math.floor(i / 6) - 1.5) > 1)
+      paper.push(new T.CylinderGeometry(.0294, .0294, .034, 20, 1, true, i * 1.7).translate(x, .158, z))
+  }
+  const lay = (parts: T.BufferGeometry[], material: T.Material) => {
+    if (!parts.length) return
+    g.add(new T.Mesh(mergeGeometries(parts), material))
+    parts.forEach(one => one.dispose())
+  }
+  lay(glass, popGlass)
+  lay(paper, popLabel)
+  lay(corks[0], flat('#c4661a', 60))
+  lay(corks[1], flat('#a82a1e', 60))
+  lay(corks[2], flat('#cfcab8', 60))
+}
+
+// A crown cork: a domed top over a crimped skirt.
+function crownCork() {
+  const made = new T.LatheGeometry([[.0148, 0], [.0138, .004], [.0125, .007], [.007, .0085], [0, .009]].map(([a, b]) => new T.Vector2(a, b)), 42)
+  const at = made.attributes.position
+  for (let i = 0; i < at.count; i++) if (at.getY(i) < .001) {
+    const k = 1 - .11 * (Math.round(Math.atan2(at.getX(i), at.getZ(i)) / (Math.PI * 2) * 42) & 1)
+    at.setXYZ(i, at.getX(i) * k, 0, at.getZ(i) * k)
+  }
+  made.computeVertexNormals()
+  return made
+}
+
 let cap: T.BufferGeometry | undefined, body: T.BufferGeometry | undefined, label: T.Material | undefined
 function bottles(g: T.Group, name: string) {
   beer ??= glossy({ color: '#3a1d0c' }, .22)
   body ??= new T.LatheGeometry([[0, 0], [.024, 0], [.028, .006], [.029, .012], [.029, .138], [.0275, .152], [.022, .17], [.0145, .188], [.0122, .204],
     [.0115, .236], [.0135, .238], [.0135, .244], [.0115, .246], [0, .246]].map(([a, b]) => new T.Vector2(a, b)), 18)
-  if (!cap) {
-    // A crown cork: a domed top over a crimped skirt.
-    cap = new T.LatheGeometry([[.0148, 0], [.0138, .004], [.0125, .007], [.007, .0085], [0, .009]].map(([a, b]) => new T.Vector2(a, b)), 42)
-    const at = cap.attributes.position
-    for (let i = 0; i < at.count; i++) if (at.getY(i) < .001) {
-      const k = 1 - .11 * (Math.round(Math.atan2(at.getX(i), at.getZ(i)) / (Math.PI * 2) * 42) & 1)
-      at.setXYZ(i, at.getX(i) * k, 0, at.getZ(i) * k)
-    }
-    cap.computeVertexNormals()
-  }
+  cap ??= crownCork()
   const beerCrate = name === '\u7345\u738b'
   if (!label) {
     const file = 'prop-beer-label.webp', map = new T.TextureLoader().load(textureURL(file, maps['./textures/' + file]))
