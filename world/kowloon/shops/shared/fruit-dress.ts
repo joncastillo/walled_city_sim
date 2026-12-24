@@ -1,7 +1,7 @@
 //<ginger
 import { cutGinger } from './cut-ginger'
 //ginger>
-import type * as T from 'three'
+import * as T from 'three'
 import { heap, type Produce } from '../../../../components/retail/produce'
 import { priceCard } from '../../../../components/retail/price-card'
 import { collars, fruitLeaves, skins, woodWool } from '../../../../components/retail/fruit-packing'
@@ -16,6 +16,7 @@ const cards: Partial<Record<Produce, [string, string]>> = {
 export function fruitDress(g: T.Group, kind: Produce, at: [number, number, number], fruit: T.Object3D[], random: () => number) {
   const [x, y, z] = at, size: [number, number] = [.37, .29]
   if (kind === 'apple') {
+    ripen(fruit)
     woodWool(g, [x, y, z], size, random)
     collars(g, fruit, random, { color: '#d9a8a0', radius: .041, every: 2 })
   }
@@ -32,6 +33,28 @@ export function fruitDress(g: T.Group, kind: Produce, at: [number, number, numbe
   card.position.set(x + .07, y + .075, z - .182)
   card.rotation.y = Math.PI
   g.add(card)
+}
+
+// No two apples ripen alike: some stay yellow at the shoulder, some are dark, one has been knocked brown.
+// They also settle at their own tilts. The picks come from each apple's place in the heap.
+const tints = ['#ffffff', '#ffffff', '#f4e6a8', '#c99a92', '#ffffff', '#e8d2b4']
+const ripened = new Map<string, T.Material>()
+function ripen(fruit: T.Object3D[]) {
+  fruit.forEach((piece, i) => {
+    if (!(piece instanceof T.Mesh)) return
+    const tint = i === 3 ? '#8f6a48' : tints[(i * 5 + 1) % tints.length]
+    const source = piece.material as T.MeshStandardMaterial, key = source.uuid + tint
+    if (!ripened.has(key)) {
+      const made = source.clone()
+      made.color.multiply(new T.Color(tint))
+      // Waxed skin, rubbed to a dull shine; the bruise is flat.
+      made.roughness = i === 3 ? 1 : .85
+      ripened.set(key, made)
+    }
+    piece.material = ripened.get(key)!
+    piece.rotation.x += Math.sin(i * 7.3) * .35
+    piece.rotation.z += Math.cos(i * 4.1) * .35
+  })
 }
 
 // Ginger sits on its own bamboo sieve above the sweet potatoes.

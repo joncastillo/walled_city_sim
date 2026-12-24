@@ -25,9 +25,9 @@ export function topAt(x: number) {
   return pts[pts.length - 1][1]
 }
 // The foot of the body: the sills, lifted over each wheel, and the valances under the bumpers.
+const sillAt = (x: number) => .25 + .05 * T.MathUtils.smoothstep(Math.abs(x), 1.95, 2.3)
 export function footAt(x: number) {
-  const base = .25 + .05 * T.MathUtils.smoothstep(Math.abs(x), 1.95, 2.3)
-  let y = base
+  let y = sillAt(x)
   for (const a of axles) if (Math.abs(x - a) < ARCH) y = Math.max(y, HUB + Math.sqrt(ARCH * ARCH - (x - a) ** 2))
   return y
 }
@@ -54,13 +54,23 @@ export function outline() {
   })
 }
 
-// The rows of the upright profile at one station: [height, how far in from the outline].
+// The rows of the upright profile at one station: [height, how far in from the outline]. The rows are set out from
+// the sill, the same at every station, so the flank and shoulder run true past the wheels; a wheel opening only
+// lifts the rows it cuts up to its own edge. The shoulder is a quarter round in seven steps, fine enough that its
+// highlight is one clean line.
+const SHOULDER = 7
 export function profile(st: Station): [number, number][] {
-  const top = topAt(st.x), foot = footAt(st.x), h = top - .1 - foot
-  // No tuck under where the foot is the edge of a wheel opening.
-  const tuck = foot > .31 ? 0 : .03
-  return [[foot, tuck], [foot + h * .12, tuck * .25], [foot + h * .35, -.004], [foot + h * .7, -.007], [top - .1, 0],
-    [top - .045, .005], [top - .012, .022], [top, .05]]
+  const top = topAt(st.x), sill = sillAt(st.x), foot = footAt(st.x), h = top - .1 - sill
+  const rows: [number, number][] = [[sill, .03], [sill + h * .12, .0075], [sill + h * .35, -.004], [sill + h * .7, -.007], [top - .1, 0]]
+  for (let i = 1; i <= SHOULDER; i++) { const a = i / SHOULDER * Math.PI / 2; rows.push([top - .1 + .1 * Math.sin(a), .05 * (1 - Math.cos(a))]) }
+  if (foot <= sill) return rows
+  // Where the skin would be at the height of the opening's edge.
+  let inward = 0
+  for (let i = 1; i < rows.length; i++) if (foot <= rows[i][0]) {
+    inward = rows[i - 1][1] + (rows[i][1] - rows[i - 1][1]) * (foot - rows[i - 1][0]) / (rows[i][0] - rows[i - 1][0])
+    break
+  }
+  return rows.map(row => row[0] < foot ? [foot, Math.max(inward, 0)] : row)
 }
 // A point of the body skin: station, row, side (1 near, -1 off).
 export const skinAt = (st: Station, [y, inward]: [number, number], side: number, proud = 0): P3 =>
@@ -94,13 +104,18 @@ export function shell(k: Parts, paint: T.Material, ring: Station[]) {
     g.computeVertexNormals()
     k.add(g, paint)
   }
-  // Bonnet and boot: ruled across the car between the two top edges, with a little crown.
+  // Bonnet and boot: ruled across the car between the two top edges, with a little crown. The stations across the
+  // flat of the nose and tail are left out: the first corner station already spans the full width there.
   const across = 8
   const lid = (from: number, to: number, uvOf: UVOf) => {
-    const at: number[] = [], index: number[] = [], picked = ring.map((st, i) => i).filter(i => ring[i].x >= from && ring[i].x <= to)
+    const at: number[] = [], index: number[] = [], picked = ring.map((st, i) => i).filter(i => i >= 5 && i < ring.length - 5 && ring[i].x >= from && ring[i].x <= to)
     for (const i of picked) for (let j = 0; j <= across; j++) {
       const [x, y, z] = skinAt(ring[i], rows[i][m - 1], 1), t = j / across * 2 - 1
-      at.push(x, y + .014 * (1 - t * t) * Math.min(1, z / .5), z * t)
+      // The end rows follow the bow of the nose and tail in plan, so the lid meets the skin all the way across.
+      const bow = i === 5 ? -.025 * (1 - t * t) : i === ring.length - 6 ? .02 * (1 - t * t) : 0
+      // The crown dies away to the end of the lid, where it must sit down on the top of the nose or tail panel.
+      const ease = T.MathUtils.smoothstep(Math.min(x - ring[5].x, ring[ring.length - 6].x - x), 0, .3)
+      at.push(x + bow, y + .014 * (1 - t * t) * Math.min(1, z / .5) * ease, z * t)
     }
     for (let i = 0; i < picked.length - 1; i++) for (let j = 0; j < across; j++) {
       const a = i * (across + 1) + j, b = a + across + 1
