@@ -47,6 +47,20 @@ function fracture(c: C, r: R, points: [number, number][]) {
 }
 const wander = (r: R, x0: number, y0: number, x1: number, y1: number, n = 7, by = 9): [number, number][] => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n + (i && i < n ? (r() - .5) * by : 0), y0 + (y1 - y0) * i / n + (i && i < n ? (r() - .5) * by : 0)])
 
+// The breaks of the slab broken in four, as shares of its square (0 to 1, from the top left of its drawing): four
+// wandering lines from where the wheel bore down out to the left, top, right and bottom edges. The painter draws
+// them and the builder cuts the slab's pieces along them.
+export const BROKEN = { mid: [.46, .55] as [number, number], gone: [[1, .69], [.9, .81], [.79, .86], [.7, 1]] as [number, number][] }
+let lines: [number, number][][] | undefined
+export function brokenLines() {
+  if (lines) return lines
+  const r = random(77), [mx, my] = BROKEN.mid
+  return lines = ([[0, .62], [.38, 0], [1, .4], [.6, 1]] as const).map(([ex, ey]) => Array.from({ length: 8 }, (_, i): [number, number] => {
+    const t = i / 7, wobble = i && i < 7 ? .045 : 0
+    return [mx + (ex - mx) * t + (r() - .5) * wobble, my + (ey - my) * t + (r() - .5) * wobble]
+  }))
+}
+
 function laidPieces(c: C) {
   const r = random(311)
   c.clearRect(0, 0, 1024, 1024)
@@ -90,9 +104,10 @@ function laidPieces(c: C) {
     clipped(c, laid.brokenA, () => {
       // Each piece has settled its own way and takes the light differently.
       c.fillStyle = 'rgba(0,0,0,.13)'; c.fillRect(x + 5, y + 5, mx - x - 5, my - y - 5); c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(mx, my, x + w - mx - 5, y + h - my - 5)
-      fracture(c, r, wander(r, x + 5, y + h * .62, mx, my)); fracture(c, r, wander(r, mx, my, x + w - 5, y + h * .4)); fracture(c, r, wander(r, mx, my, x + w * .38, y + 5)); fracture(c, r, wander(r, mx, my, x + w * .6, y + h - 5))
+      // The four breaks are drawn where the slab's modelled pieces meet (brokenLines), so paint and relief agree.
+      for (const line of brokenLines()) fracture(c, r, line.map(([u, v]) => [x + u * w, y + v * h]))
       c.fillStyle = '#25221d'; c.beginPath(); c.moveTo(x + w - 5, y + h - 5); c.lineTo(x + w - 62, y + h - 5); c.lineTo(x + w - 44, y + h - 30); c.lineTo(x + w - 20, y + h - 40); c.lineTo(x + w - 5, y + h - 64); c.fill()
-      speckle(c, x + w - 62, y + h - 60, 56, 54, r, 120, ['#4a463c', '#6a665c', '#1a1814', '#55603a'], 4)
+      speckle(c, x + w - 62, y + h - 60, 56, 54, r, 420, ['#4a463c', '#6a665c', '#1a1814', '#55603a', '#3a362e'], 2)
     }) }
   // A slab with a spalled corner and a star of cracks where something heavy was dropped (0.5 m).
   slab(c, laid.brokenB, r, '#666560')
@@ -102,7 +117,7 @@ function laidPieces(c: C) {
       blot(c, 0, 0, mx, my, 22, 'rgba(210,206,194,.5)', false)
       c.fillStyle = '#211f1b'; c.beginPath(); c.arc(mx, my, 8, 0, 7); c.fill()
       c.fillStyle = '#25221d'; c.beginPath(); c.moveTo(x + 5, y + 5); c.lineTo(x + 58, y + 5); c.lineTo(x + 30, y + 26); c.lineTo(x + 5, y + 50); c.fill()
-      speckle(c, x + 6, y + 6, 40, 34, r, 60, ['#4a463c', '#6a665c', '#55603a'], 4)
+      speckle(c, x + 6, y + 6, 40, 34, r, 240, ['#4a463c', '#6a665c', '#55603a', '#3a362e'], 2)
     }) }
   // Two slabs that have sunk toward the kerb (1 m by 0.5 m): the joints stand open, dark and mossy, and each slab
   // shades toward its low edge. The puddle lies on these.
@@ -115,7 +130,7 @@ function laidPieces(c: C) {
       cracks(c, part, r, 2, 'rgba(18,17,15,.7)')
     }
     c.fillStyle = '#1d1b17'; c.fillRect(x + w / 2 - 6, y, 12, h); c.fillRect(x, y, w, 9)
-    speckle(c, x + w / 2 - 6, y, 12, h, r, 90, ['#3f5230', '#4c6238', '#2c2a24'], 4); speckle(c, x, y, w, 9, r, 150, ['#3f5230', '#4c6238', '#2c2a24'], 4) }
+    speckle(c, x + w / 2 - 6, y, 12, h, r, 300, ['#3f5230', '#4c6238', '#2c2a24'], 2); speckle(c, x, y, w, 9, r, 500, ['#3f5230', '#4c6238', '#2c2a24'], 2) }
   // Cold tar rolled into a hole (0.9 m by 0.6 m), the cheapest repair there is.
   clipped(c, laid.tar, () => {
     macadam(c, laid.tar, r, '#2b2b2c')

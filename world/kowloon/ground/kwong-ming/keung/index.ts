@@ -429,6 +429,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     // Talk when she comes to him, between actions or in a quiet moment.
     const close = Math.hypot(she.x - spot.x, she.z - spot.z) < 1.75 && she.x > 1.05 && she.z < 1.5
     if (started && !talked && close && burn > 0 && (!step || step.idle)) { talked = true; step = Object.assign(converse(), { name: 'talk' }) }
+    // Once she has walked well away he is glad to tell it again.
+    if (talked && Math.hypot(she.x - spot.x, she.z - spot.z) > 6) talked = false
     if (started && !step) { if (!queue.length) queue = round(); step = queue.shift() }
     if (step) { if (step.update(dt)) step = undefined }
     else if (!started) now.look = wick

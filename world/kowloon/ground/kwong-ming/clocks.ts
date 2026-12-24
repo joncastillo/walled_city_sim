@@ -8,7 +8,8 @@ import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 // Inferred placements: [style, colour, x, y, z, yaw].
 const bench = -5.306 + repairShift
 const places: [ClockStyle, string, number, number, number, number][] = [
-  ['round', '#a8322a', 5.112, 2.33, 2.1, -Math.PI / 2],
+  // Keung's hangs above the vegetable stand, where the counter can read it.
+  ['round', '#a8322a', 5.62, 1.98, 1.66, Math.PI],
   ['round', '#2f6f63', 6.885, 2.25, -1.25, -Math.PI / 2],
   // The repair stall hangs its finished work behind the bench, clear of the stopped clocks still to be mended.
   ['square', '#b8ad94', 2.44, 2.22, bench, 0], ['round', '#d9d2bd', 2.84, 2.25, bench, 0], ['square', '#8e3128', 3.25, 2.21, bench, 0],

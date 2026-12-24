@@ -30,7 +30,6 @@ These are real brand marks, used for personal experimental work.
 | roll-hearts.webp | Heart-printed paper rolls (no brand; pattern is almost all new) | P15 |
 | doublemint.webp | Wrigley Doublemint gum | P15 |
 | name-board.webp | Painted dentist name board; brush shapes lifted from the photo by threshold and repainted | P18 |
-| tooth-bill.webp | Toothpaste bill; lettering set in a system font, redrawn with Krea | P18 |
 | coke.webp | Coca-Cola board | P39 |
 | lucozade.webp | Lucozade carton | P39 |
 | shekwan.webp | Shek Wan rice wine carton | P39 |
@@ -45,7 +44,7 @@ These are real brand marks, used for personal experimental work.
 | tag-3.webp | Rice price slat (system font layout) | P39 |
 | tag-4.webp | Rice price slat (system font layout) | P39 |
 | sign-wall.webp | Wall sign of the Hang Heung Chai store and its address; brush shapes traced from the photo | P28 |
-| sign-post.webp | Door post lettering; brush outlines traced from the photo | P28 |
+| sign-post.webp | Earlier door post redraw; no longer drawn (redsign-post.ts letters the post) | P28 |
 | scrawl.webp | Handwritten notes on the wall; only its dark strokes are used (tobacco-scrawl.ts) | P15 |
 
 ## Noodle workshop telephone

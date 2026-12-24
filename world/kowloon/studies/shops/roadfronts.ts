@@ -1,3 +1,4 @@
+import { toothpasteBill } from '../../../../components/signs/toothpaste-bill'
 import * as T from 'three'
 import { box, rod, place, random, canvasMap, type Shop } from './kit'
 import { artMaterial } from './art'
@@ -288,15 +289,11 @@ export function toothBillStudy(): Shop {
     weather(c, w, h, r, .8)
   }, .35)
   place(hung, new T.Mesh(new T.PlaneGeometry(.62, 1.2), marble), -.06, 0, 0)
-  box(hung, [.158, 0, .012], [.028, 1.2, .03], '#1c2420')
+  // The dark post stands proud and hides the right of the bill, as in the photograph.
+  box(hung, [.158, 0, .025], [.028, 1.2, .05], '#1c2420')
   box(hung, [.2, 0, .006], [.06, 1.2, .012], '#4a5a50')
-  // The bill: only the part of the sheet that shows in the photograph.
-  const sheet = new T.PlaneGeometry(.268, .565), uv = sheet.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, .15 + uv.getX(i) * .82, .06 + uv.getY(i) * .66)
-  const bill = place(hung, new T.Mesh(sheet, artMaterial('tooth-bill')), .012, -.045, .006)
-  bill.rotation.z = -.012
+  place(hung, toothpasteBill(.3, .565), .02, -.045, .006).rotation.z = -.012
   place(hung, new T.Mesh(new T.PlaneGeometry(.044, .22), new T.MeshBasicMaterial({ color: '#5e1c20' })), -.147, -.08, .009)
-  for (const [x, y] of [[-.11, .23], [.13, .23], [-.11, -.32], [.13, -.32]]) box(hung, [x, y, .01], [.035, .018, .002], '#d8cdb0')
   return { group: g, footprint: { width: .65, depth: .1 }, solids: [] }
 }
 
