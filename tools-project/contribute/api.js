@@ -42,6 +42,20 @@ const gb = value => Math.max(0, Math.min(4096, Math.floor(Number(value) || 0)))
 const machine = from => ({ ram: gb(from?.ram), vram: gb(from?.vram), disk: gb(from?.disk), programs: PROGRAMS.filter(name => (from?.programs || []).includes(name)) })
 const fits = (needs, has) => needs.ram <= has.ram && needs.vram <= has.vram && needs.disk <= has.disk && needs.programs.every(name => has.programs.includes(name))
 const read = text => { try { return JSON.parse(text) || {} } catch { return {} } }
+// What the person can set for the helper on their page: which AI works, the Claude model, and the share of their own
+// AI allowance, in percent, that the helper leaves untouched.
+const AI = ['claude', 'codex'], MODELS = ['haiku', 'sonnet', 'opus'], RESERVES = [0, 10, 25, 50]
+// What an AI tool told the helper about the person's own allowance: for each window, the percent used and when it starts again.
+function allowance(sent, now) {
+  const kept = {}
+  for (const tool of AI) {
+    const windows = (Array.isArray(sent?.[tool]) ? sent[tool] : []).slice(0, 3)
+      .map(one => ({ name: clean(one?.name, 20), used: Math.max(0, Math.min(100, Math.round(Number(one?.used) || 0))), resets: Number(one?.resets) > 0 ? new Date(Number(one.resets) * 1000).toISOString() : null }))
+      .filter(one => one.name)
+    if (windows.length) kept[tool] = { at: now, windows }
+  }
+  return kept
+}
 
 function imageType(bytes) {
   const b = new Uint8Array(bytes.slice(0, 12)), text = String.fromCharCode(...b)
@@ -189,7 +203,7 @@ async function used(env, who, now) {
 
 async function account(env, who, now) {
   const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
-  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
+  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
 }
 
 // Lists on the page come fifty rows at a time, the newest first. "Load next 50" asks for the rows after those.
@@ -273,7 +287,9 @@ async function claim(request, env, who, now) {
   // One that sends no name starts a new run after an hour of silence.
   const run = clean(body.session, 40) || null
   const fresh = run ? run !== who.session : !who.session_at || (who.seen || '') < ago(now, 60)
-  await env.DB.prepare('update contributors set seen=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
+  // ready is every AI the helper found on the computer, also one the page has switched off.
+  const ready = AI.filter(tool => (body.ready || body.tools || []).includes(tool))
+  await env.DB.prepare('update contributors set seen=?, ready=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify(ready), JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
   if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40)
@@ -383,8 +399,10 @@ async function reviewed(env, who, now, mine, id, verdict, reason, model) {
 }
 
 // A running helper says so every minute, and says goodbye when it stops, so the page knows at once.
-async function alive(env, who, now) {
-  await env.DB.prepare('update contributors set seen=? where id=?').bind(now, who.id).run()
+async function alive(request, env, who, now) {
+  // The sign of life also carries what the person's AI last said about their own allowance, for the dials on the page.
+  const told = allowance((await request.json().catch(() => ({}))).limits, now)
+  await env.DB.prepare('update contributors set seen=?, limits=? where id=?').bind(now, JSON.stringify({ ...read(who.limits), ...told }), who.id).run()
   return json({})
 }
 
@@ -538,7 +556,7 @@ async function dashboard(env, who, now) {
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
   return json({
-    helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online,
+    helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
       doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
@@ -559,12 +577,20 @@ async function pick(request, env, who, now) {
   return json({ task: body.task, picked: on })
 }
 
-// The switches on the page: take tasks automatically or only the picked ones, and pause.
+// The helper's settings as the page shows them. Until the person chooses, every AI that is ready works, with Claude Sonnet.
+const settings = who => ({ tools: who.use_tools || 'both', model: who.use_model || 'sonnet', reserve: who.reserve || 0, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, models: MODELS, reserves: RESERVES })
+
+// The switches on the page: take tasks automatically or only the picked ones, pause, which AI works and with which
+// model, the weekly limit, and how much of the person's own allowance to leave alone. The helper reads them before each task.
 async function helper(request, env, who) {
   const body = await request.json().catch(() => ({}))
   const mode = ['auto', 'manual'].includes(body.mode) ? body.mode : who.mode, paused = typeof body.paused === 'boolean' ? +body.paused : who.paused
-  await env.DB.prepare('update contributors set mode=?, paused=? where id=?').bind(mode, paused, who.id).run()
-  return json({ mode, paused: Boolean(paused) })
+  const use_tools = [...AI, 'both'].includes(body.tools) ? body.tools : who.use_tools, use_model = MODELS.includes(body.model) ? body.model : who.use_model
+  const reserve = RESERVES.includes(body.reserve) ? body.reserve : who.reserve || 0
+  const [weekly_cap, weekly_usd] = 'weekly_cap' in body || 'weekly_usd' in body ? budget(body) : [who.weekly_cap, who.weekly_usd]
+  await env.DB.prepare('update contributors set mode=?, paused=?, use_tools=?, use_model=?, reserve=?, weekly_cap=?, weekly_usd=? where id=?')
+    .bind(mode, paused, use_tools ?? null, use_model ?? null, reserve, weekly_cap, weekly_usd, who.id).run()
+  return json({ mode, paused: Boolean(paused), ...settings({ use_tools, use_model, reserve, weekly_cap, weekly_usd }) })
 }
 
 // A person may mark a picture on the work board as a bad generation, and take the mark back.
@@ -641,10 +667,13 @@ async function offer(env, board, now) {
   const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
     .bind(ago(now, OFFER_AGAIN_DAYS * 24 * 60)).all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
-  const gone = results.filter(row => !wanted.has(row.source) && free(row)), have = new Set(results.map(row => row.source))
+  // A sender that carries no list of tasks says nothing about them, so their offers stay.
+  const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
+  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
   const room = OFFER_AT_ONCE - results.filter(free).length + gone.length
   const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, Math.max(0, room))
-  const needs = JSON.stringify(machine({ ram: 8, programs: ['node'] }))
+  // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
+  const needs = JSON.stringify(machine({}))
   const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=?").bind(row.id)),
     ...fresh.map(([source, item]) => {
       const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
@@ -995,7 +1024,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST wear') return await wear(request, env, who)
     if (route === 'POST photos') return await photo(request, env, who, now)
     if (route === 'POST notes') return await note(request, env, who, now)
-    if (route === 'POST alive') return await alive(env, who, now)
+    if (route === 'POST alive') return await alive(request, env, who, now)
     if (route === 'POST bye') return await bye(env, who)
     if (route === 'POST claim') return await claim(request, env, who, now)
     if (route === 'POST choices') return await choices(request, env, who, now)

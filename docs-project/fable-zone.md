@@ -25,7 +25,7 @@ junction with Tung Tsing Road. Code: `world/kowloon/ground/tung-tau-tsuen/fable-
 
 ## How it is made
 
-Up to ten cheap rented machines (each at or under 0.080 USD an hour, label `walledcity-fable`) each run Claude Code
+Up to ten cheap rented machines (each at or under 0.070 USD an hour, label `walledcity-fable`) each run Claude Code
 with the Fable model on a few objects. Blender work is done on those machines; heavy image and model generation is
 done on the owner's PC. The steps and tools are in
 [Splitting work across rented agents](scene-workflow.md#splitting-work-across-rented-agents). Work is copied back to

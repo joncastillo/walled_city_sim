@@ -58,6 +58,8 @@
               <div id="helper-tokens" class="mt-1 font-serif text-3xl tabular-nums">0</div>
               <div id="helper-tasks" class="text-sm text-muted"></div>
             </div>
+            <!-- One dial for each AI that may work: how much of the person's own allowance is left, as that AI last said. -->
+            <div id="helper-dials" class="flex flex-wrap gap-6"></div>
             <button id="show-steps" type="button" class="link ml-auto text-sm">See instructions for launching the helper again</button>
           </div>
           <!-- The steps to start a helper show while none runs. -->
@@ -121,6 +123,10 @@
             <button id="close-settings" type="button" class="ghost">Close</button>
           </div>
           <p id="settings-status" role="status" class="text-amber"></p>
+          <!-- What the helper may do: which AI works, with which model, and the limits. Drawn by dashboard.js. -->
+          <h3 class="mt-2 text-amber">Your helper</h3>
+          <div id="helper-settings" class="mt-2 space-y-3"></div>
+          <h3 class="mt-5 text-amber">Your name</h3>
           <form id="profile" class="mt-2 flex flex-wrap items-center gap-2">
             <label for="nick">Nickname</label>
             <input id="nick" name="nick" maxlength="24" autocomplete="nickname" class="min-h-11 min-w-0 flex-1 basis-44 rounded border border-line bg-ink p-2 text-base sm:max-w-xs" />

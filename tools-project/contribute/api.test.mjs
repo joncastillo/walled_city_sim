@@ -308,6 +308,28 @@ test('the project files reports as tasks in its scene database and closes them w
   assert.deepEqual((await call('GET', 'filing', own)).data, { new: [], closed: [] })
 })
 
+test('the page sets which AI works, the model and the limits, and shows what is left of the allowance', async () => {
+  const { call, join } = site(), token = await join('Dial_Reader')
+  const fresh = (await call('GET', 'queue', { token })).data.helper
+  assert.deepEqual([fresh.tools, fresh.model, fresh.reserve, fresh.ready, fresh.limits], ['both', 'sonnet', 0, null, {}])
+  // The helper reads the settings before each task.
+  const set = (await call('POST', 'helper', { token, body: { tools: 'codex', model: 'opus', reserve: 25, weekly_cap: 0, weekly_usd: 7.5 } })).data
+  assert.deepEqual([set.tools, set.model, set.reserve, set.weekly_cap, set.weekly_usd], ['codex', 'opus', 25, 0, 7.5])
+  const me = (await call('GET', 'me', { token })).data
+  assert.deepEqual([me.use_tools, me.use_model, me.reserve, me.weekly_usd], ['codex', 'opus', 25, 7.5])
+  // A value that is not one of the choices changes nothing, and another switch leaves these alone.
+  await call('POST', 'helper', { token, body: { tools: 'gemini', model: 'biggest', reserve: 33, paused: false } })
+  assert.deepEqual((({ tools, model, reserve, weekly_usd }) => [tools, model, reserve, weekly_usd])((await call('GET', 'queue', { token })).data.helper), ['codex', 'opus', 25, 7.5])
+  // The helper says which AI it found, and with each sign of life what each said is used of the person's own allowance.
+  await call('POST', 'claim', { token, body: { tools: ['codex'], ready: ['claude', 'codex'] } })
+  await call('POST', 'alive', { token, body: { limits: { claude: [{ name: 'seven_day', used: 30.4, resets: 1798646400 }], other: [{ name: 'x', used: 1 }] } } })
+  await call('POST', 'alive', { token, body: { limits: { codex: [{ name: 'five_hour', used: 250, resets: 0 }] } } })
+  const seen = (await call('GET', 'queue', { token })).data.helper
+  assert.deepEqual(seen.ready, ['claude', 'codex'])
+  assert.deepEqual(seen.limits.claude.windows, [{ name: 'seven_day', used: 30, resets: '2026-12-30T16:00:00.000Z' }])
+  assert.deepEqual([Object.keys(seen.limits), seen.limits.codex.windows], [['claude', 'codex'], [{ name: 'five_hour', used: 100, resets: null }]])
+})
+
 test('the page steers the helper: pause, take tasks by itself, or only the picked ones', async () => {
   const { call, join } = site(), token = await join('Page_Driver'), other = await join('Other_One'), mine = { tools: ['claude'] }
   for (const title of ['First', 'Second', 'Third']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
@@ -417,7 +439,7 @@ test('a person marks a bad picture on the work board, and the owner sees the cou
 })
 
 test('helpers are offered the unfinished objects of the work board that name their code, and none a project agent holds', async () => {
-  const { call, join, env } = site(), token = await join('Object_Helper'), plain = await join('No_Node')
+  const { call, join, env } = site(), token = await join('Object_Helper')
   env.BACKUP_KEY = 'tx2-key'
   const note = 'Scene tag lane-kettle. At 1, 1, 2. Drawn by ground/kwong-ming/frontages.ts frontages.'
   const item = (key, more = {}) => ({ key, title: 'Thing ' + key, group: 'Shops and alley', status: 'Processing', note, shots: [{ id: 'ab'.repeat(32), at: '2026-12-22T08:00:00Z', score: 61.5, pick: 'best', issues: 'flat lid' }], ...more })
@@ -429,11 +451,11 @@ test('helpers are offered the unfinished objects of the work board that name the
   const board = async (list, tasks = [wall]) => (({ offered, withdrawn }) => [offered, withdrawn])((await call('PUT', 'work/board', { token: 'tx2-key', body: { items: list, tasks } })).data)
   assert.equal((await call('PUT', 'work/held', { token: 'tx2-key', body: { keys: ['rented'], hours: 6 } })).data.held, 1)
   assert.deepEqual(await board(items), [2, 0])
+  // An older sender carries no list of tasks. That says nothing about them, so the wall task stays.
+  assert.equal((await call('PUT', 'work/board', { token: 'tx2-key', body: { items } })).data.withdrawn, 0)
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Write a line', brief: 'Words', kind: 'narration' } })
-  // A computer without Node is not handed the object. One with it gets the object before any narration.
-  const claim = (who, hardware) => call('POST', 'claim', { token: who, body: { tools: ['claude'], hardware } })
-  assert.equal((await claim(plain, { ram: 16 })).data.title, 'Write a line')
-  const got = (await claim(token, { ram: 16, programs: ['node'] })).data
+  // The object is handed out before any narration. It asks nothing special of the computer.
+  const got = (await call('POST', 'claim', { token, body: { tools: ['claude'], hardware: { ram: 4 } } })).data
   assert.equal(got.title, 'Improve Thing kettle (Shops and alley)')
   assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))
