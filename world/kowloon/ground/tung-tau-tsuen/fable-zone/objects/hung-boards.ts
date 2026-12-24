@@ -61,23 +61,41 @@ function signSheet() {
   return sheet = { material: new T.MeshStandardMaterial({ map: made.map, roughness: .6, vertexColors: true }), rect: made.rect }
 }
 
-// One board on its outrigger. A beam of angle iron runs out from a wall plate; two struts brace it sideways and a
+// The outrigger: two chords of angle iron, one over the other, laced together with flat bar in a zigzag and
+// bolted at each crossing. y is the underside of the lower chord; it runs from the wall at za out to zb.
+function outrigger(iron: Parts, x: number, y: number, za: number, zb: number, deep: number, tint: string) {
+  const long = za - zb, zc = (za + zb) / 2, bays = Math.round(long / (deep * 1.5)), step = long / bays
+  for (const cy of [y, y + deep]) {
+    // Each angle: a flat flange and an upright one.
+    iron.box(x, cy + .0025, zc, .042, .005, long, tint)
+    iron.box(x - .0185, cy + .021, zc, .005, .042, long, tint)
+  }
+  for (let i = 0; i < bays; i++) {
+    const rise = i % 2 ? -1 : 1, lace = Math.hypot(step, deep)
+    iron.add(new T.BoxGeometry(.004, .026, lace).rotateX(rise * Math.atan2(deep, step)).translate(x - .023, y + deep / 2 + .02, za - (i + .5) * step), tint)
+    iron.add(new T.CylinderGeometry(.008, .008, .012, 6).rotateZ(Math.PI / 2).translate(x - .028, y + (i % 2 ? deep : 0) + .021, za - i * step - .02), '#3a2a20')
+  }
+  // A flat upright closes the tip.
+  iron.box(x - .0185, y + deep / 2 + .021, zb + .003, .005, deep + .042, .03, tint)
+}
+
+// One board on its outrigger. The outrigger runs out from a wall plate; two struts brace it sideways and a
 // rod ties its tip up to the wall. The board hangs under the beam on straps (or is bolted in a frame when rigid).
 function hang(iron: Parts, plain: Parts, signs: Parts, rect: ReturnType<typeof atlas>['rect'], b: Board) {
-  const rust = '#5a4030', dark = '#3f3a33', z1 = -1.3, z0 = z1 - b.wide, zc = (z0 + z1) / 2, top = b.foot + b.high, beam = top + (b.rigid ? .03 : .11)
+  const rust = '#5a4030', dark = '#3f3a33', z1 = -1.3, z0 = z1 - b.wide, zc = (z0 + z1) / 2, top = b.foot + b.high, beam = top + (b.rigid ? .03 : .11), top2 = beam + (b.rigid ? .1 : .16) + .02
   // The board: sheet on a timber core, an angle-iron rim, lettered on both faces.
   plain.box(b.x, b.foot + b.high / 2, zc, .034, b.high, b.wide, '#d6d2c4')
   for (const side of [-1, 1]) signs.face(b.x + side * .019, b.foot + b.high / 2, zc, b.wide - .02, b.high - .02, rect(b.name), side * -Math.PI / 2)
   for (const y of [b.foot - .012, top + .012]) iron.box(b.x, y, zc, .048, .024, b.wide + .05, rust)
   for (const z of [z0 - .012, z1 + .012]) iron.box(b.x, b.foot + b.high / 2, z, .048, b.high + .05, .024, rust)
-  // The beam, its wall plate, the side struts and the tie.
-  iron.box(b.x, beam + .025, (WALL + z0) / 2 - .03, .05, .05, WALL - z0 + .06, rust)
-  iron.box(b.x, beam + .025, WALL - .006, .2, .2, .012, dark)
+  // The outrigger, its wall plate, the side struts and the tie.
+  outrigger(iron, b.x, beam, WALL, z0 - .06, b.rigid ? .1 : .16, rust)
+  iron.box(b.x, beam + .08, WALL - .006, .2, .34, .012, dark)
   for (const side of [-1, 1]) {
-    iron.rod([b.x + side * .75, beam + .025, WALL], [b.x + side * .02, beam + .025, z1 - b.wide * .35], .016, rust, 5)
-    iron.box(b.x + side * .75, beam + .025, WALL - .005, .1, .1, .01, dark)
+    iron.rod([b.x + side * .75, top2, WALL], [b.x + side * .02, top2, z1 - b.wide * .35], .014, rust, 5)
+    iron.box(b.x + side * .75, top2, WALL - .005, .1, .1, .01, dark)
   }
-  iron.rod([b.x, beam + 1.25, WALL], [b.x, beam + .05, z0 + .1], .009, dark, 5)
+  iron.rod([b.x, beam + 1.25, WALL], [b.x, top2 + .02, z0 + .1], .009, dark, 5)
   iron.box(b.x, beam + 1.25, WALL - .005, .1, .1, .01, dark)
   if (b.rigid) {
     // Bolted hard under the beam, with a stay from the wall to the foot of the board.
@@ -89,10 +107,10 @@ function hang(iron: Parts, plain: Parts, signs: Parts, rect: ReturnType<typeof a
     for (const side of [-1, 1]) iron.rod([b.x, b.foot, z1], [b.x + side * .7, b.foot + .15, WALL], .003, '#2c2a26', 3)
   }
   // The lamp flex, taped along the beam from the wall.
-  if (b.lamps) iron.rod([b.x + .03, beam + .056, WALL], [b.x + .03, beam + .056, zc - b.wide * .26], .005, '#1c1a18', 4)
+  if (b.lamps) iron.rod([b.x + .012, top2 + .012, WALL], [b.x + .012, top2 + .012, zc - b.wide * .26], .005, '#1c1a18', 4)
   if (b.lamps) for (const z of [zc - b.wide * .26, zc + b.wide * .26]) for (const side of [-1, 1]) {
     // A tin shade on a bent conduit arm over each face, for the evening trade.
-    const arm: P3[] = [[b.x, beam + .05, z], [b.x + side * .2, beam + .2, z], [b.x + side * .3, beam + .1, z]]
+    const arm: P3[] = [[b.x, top2, z], [b.x + side * .2, top2 + .16, z], [b.x + side * .3, top2 + .06, z]]
     iron.rod(arm[0], arm[1], .007, dark, 5); iron.rod(arm[1], arm[2], .007, dark, 5)
     iron.add(new T.ConeGeometry(.075, .07, 10).translate(arm[2][0], arm[2][1] - .03, z), '#8f8d86')
     plain.add(new T.SphereGeometry(.025, 8, 6).translate(arm[2][0], arm[2][1] - .055, z), '#f1ead0')
