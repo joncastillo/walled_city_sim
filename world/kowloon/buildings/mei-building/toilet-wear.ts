@@ -35,6 +35,9 @@ const oldPlastic = (foot: number) => `
   wearRough = clamp(.2 + .3 * fade + .45 * max(scuff, max(lime, grime)), 0., 1.);
 `
 
+/** The same ageing for a pail that is built in code, standing on `floor`. */
+export const agedPail = (pail: T.Object3D, floor: number) => weather(pail, 'pail' + floor.toFixed(2), oldPlastic(floor), name => name === 'pail-plastic')
+
 // The closet ceiling: old limewash gone patchy, blistered and sagging, black mould thick in the corners and along
 // the angle with each wall, and a damp ring round a leak from the floor above.
 const ceilingMould = `

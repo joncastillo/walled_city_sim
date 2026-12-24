@@ -32,7 +32,7 @@ import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } fro
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
 import { floorFittings } from './fittings'
-import { dressWash } from './toilet-wear'
+import { agedPail, dressWash } from './toilet-wear'
 import { dampWell, dressUpper } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
 import { laneFinish } from './lane-finish'
@@ -324,7 +324,12 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         else about(g, 'washroom-basin', () => modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1)))
         about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
         // Lower floors have running water, and only some keep a bucket.
-        if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38, 0, true)))
+        if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => {
+          // The floors with no modelled pail keep theirs further back, clear of the open door and the side wall.
+          const built = n > 4 && n !== 7 && n !== 10, from = g.children.length
+          modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + (built ? .235 : .2), floor, t.south - (built ? .28 : .38), 0, true))
+          if (built) for (const part of g.children.slice(from)) agedPail(part, floor)
+        })
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
         if (n <= 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) toiletExtras(g, t, floor, n * 2 + i)
         // The floors above the modelled three get their tiles and fittings here.
