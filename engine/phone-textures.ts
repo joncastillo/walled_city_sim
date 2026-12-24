@@ -52,7 +52,7 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
   }
 }
 
-export function fitTextures(scene: T.Scene, limit = 512, safe = false, paintLimit = 192) {
+export function fitTextures(scene: T.Object3D, limit = 512, safe = false, paintLimit = 192) {
   const materials = new Set<T.Material>()
   const scaled = new WeakMap<object, HTMLCanvasElement>()
   const seen = new Set<T.Texture>()

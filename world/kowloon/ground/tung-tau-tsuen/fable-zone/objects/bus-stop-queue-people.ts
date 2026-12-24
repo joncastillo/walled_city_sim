@@ -98,6 +98,58 @@ function tuckIn(body: Person, waist: number) {
   })
 }
 
+// Draw the sock in to the ankle. The stock trouser leg is flared at the hem; cut to shorts it would stand out from
+// the shoe like a frill. Below `top` (in the unposed figure) each leg is pulled toward its own middle line, which is
+// found from the leg itself just above the sock.
+function ankleSocks(body: Person, top: number, tight = .6) {
+  body.model.traverse(o => {
+    const mesh = o as T.SkinnedMesh
+    if (!mesh.isSkinnedMesh || !mesh.name.endsWith('Bottom')) return
+    const at = mesh.geometry.attributes.position, mid = [[0, 0, 0], [0, 0, 0]]
+    for (let i = 0; i < at.count; i++) {
+      const y = at.getY(i), leg = mid[at.getX(i) < 0 ? 0 : 1]
+      if (y > top && y < top + .08) { leg[0] += at.getX(i); leg[1] += at.getZ(i); leg[2]++ }
+    }
+    for (let i = 0; i < at.count; i++) {
+      const y = at.getY(i), leg = mid[at.getX(i) < 0 ? 0 : 1]
+      if (y > top || !leg[2]) continue
+      const cx = leg[0] / leg[2], cz = leg[1] / leg[2], sock = 1 - (1 - tight) * T.MathUtils.smoothstep(top - y, 0, .06)
+      at.setXYZ(i, cx + (at.getX(i) - cx) * sock, y, cz + (at.getZ(i) - cz) * sock)
+    }
+    at.needsUpdate = true
+  })
+}
+
+// The closed canvas upper of a plimsoll. The stock shoe is open and ragged on top where a trouser leg used to hide
+// it (its whole heel is missing); with the leg bare, each shoe is given a heel, collar and vamp for the sock to
+// go down into.
+// Call while the figure still stands unposed: the upper is set over each ankle in the figure's own space (toes to
+// -z) and then handed to the ankle bone, so it follows the foot whatever the pose.
+function canvasUppers(body: Person, finish: T.Material, tint: string) {
+  const model = body.model
+  model.updateMatrixWorld(true)
+  for (const side of ['L', 'R'] as const) {
+    const geo = new T.SphereGeometry(1, 14, 10), at = geo.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      // A rounded heel, a collar up to the ankle bone, and a vamp falling away forward into the toe cap.
+      const z = at.getZ(i), toe = Math.max(0, -z), fore = z < 0 ? .09 : .052
+      at.setXYZ(i, at.getX(i) * .044 * (1 - .1 * toe), Math.max(-.04, at.getY(i) * .045 * (1 - .38 * toe)), z * fore)
+    }
+    geo.computeVertexNormals()
+    // Plain off-white, taken from one clean spot of the bin label's ground so that it carries no pattern.
+    const upper = skinned(geo, BUS.binLabel, tint, finish), ankle = body.bones[`ankle${side}`]
+    const uv = upper.geometry.attributes.uv, clean = rectUV(BUS.binLabel, .1, .9)
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, ...clean)
+    // The label's ground is cream; the tint is pushed past white in blue to bring it to the stock shoe's cold white.
+    upper.geometry.setAttribute('color', new T.BufferAttribute(new Float32Array(uv.count * 3).map((_, i) => [1.04, 1.09, 1.26][i % 3]), 3))
+    const over = model.worldToLocal(ankle.getWorldPosition(new T.Vector3()))
+    upper.position.set(over.x, .042, over.z - .022)
+    model.add(upper)
+    model.updateMatrixWorld(true)
+    ankle.attach(upper)
+  }
+}
+
 // A pleated school skirt: a cone of cloth from the waist to the knee, built in the unposed figure's space.
 function skirt(finish: T.Material, waist: number, hem: number, tint: string) {
   const rows = 8, cols = 48, pos: number[] = [], uv: number[] = [], index: number[] = []
@@ -174,6 +226,8 @@ const queue: Waiter[] = [
     name: 'schoolgirl', who: 'nurse', clothes: { top: '#ecebe6', bottom: '#27314b' }, x: .72, z: .02, turn: EAST + .35, size: .9,
     dress(body, _holder, heel, finish) {
       shorts(body, .64, .14, .09)
+      ankleSocks(body, .2, .55)
+      canvasUppers(body, finish, '#ffffff')
       tuckIn(body, 1.07)
       const b = body.bones, model = body.model
       const cloth = skirt(finish, 1.1, .5, '#2b3550')
@@ -208,7 +262,8 @@ const queue: Waiter[] = [
       plant(body, heel)
       body.reach('R', holder.parent!.localToWorld(HANDS.clone().add(new T.Vector3(.0, .045, 0))))
       body.close('R', 1.25)
-      body.reach('L', spot(body, -.25, .8, -.03))
+      // The bag hangs at her side, close to the hip, the elbow a little bent with its weight.
+      body.reach('L', spot(body, -.215, .84, -.05))
       b.elbowL.rotation.y = turnIn('L')
       body.model.updateMatrixWorld(true)
       hang(body, 'L', handbag(finish))
@@ -221,6 +276,7 @@ const queue: Waiter[] = [
     dress(body, holder, heel) {
       shoes(body, '#6b2a22', .075)
       shorts(body, .37, .13, .062)
+      ankleSocks(body, .17)
       atEase(body, 'L')
       const b = body.bones
       b.torso.rotation.z += .06; b.torso.rotation.y = .15
@@ -258,7 +314,7 @@ const queue: Waiter[] = [
   },
 ]
 // Where the mother's and the boy's hands meet, in the stop's own space.
-const HANDS = new T.Vector3(-.38, .72, .17)
+const HANDS = new T.Vector3(-.345, .71, .19)
 
 export function waiters(g: T.Group, finish: T.Material) {
   const waiting: (() => void)[] = []

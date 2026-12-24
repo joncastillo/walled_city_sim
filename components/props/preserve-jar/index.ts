@@ -77,7 +77,8 @@ function slip(name: string, seed: number) {
   })
 }
 
-export function preserveJar({ half, height, contents, name, seed }: { half: number, height: number, contents: T.Mesh, name: string, seed: number }) {
+// tint browns the plastic of an old jar; a new one is left white.
+export function preserveJar({ half, height, contents, name, seed, tint = '#ffffff' }: { half: number, height: number, contents: T.Mesh, name: string, seed: number, tint?: string }) {
   const g = new T.Group(), r = random(seed)
   const points = [[0, .006], [half * .8, .003], [half * .93, 0], [half, .012], [half, height * .76], [half * .96, height * .84],
     [half * .8, height * .92], [half * .72, height * .945], [half * .72, height]].map(([x, y]) => new T.Vector2(x, y))
@@ -93,8 +94,10 @@ export function preserveJar({ half, height, contents, name, seed }: { half: numb
   contents.position.y += .006
   contents.castShadow = contents.receiveShadow = true
   ;(contents.material as T.MeshStandardMaterial).color.set('#a8988a')
+  // A trace of their own glow keeps a shop's lift light from washing the dark fruit out to grey.
+  ;(contents.material as T.MeshStandardMaterial).emissive.set('#0c0502')
   g.add(contents)
-  const plastic = new T.MeshStandardMaterial({ map: clouding(), transparent: true, depthWrite: false, roughness: .08, metalness: .05, envMapIntensity: 1.6, emissive: '#d8d0b0', emissiveIntensity: .012 })
+  const plastic = new T.MeshStandardMaterial({ map: clouding(), color: tint, transparent: true, depthWrite: false, roughness: .08, metalness: .05, envMapIntensity: 1.6, emissive: '#d8d0b0', emissiveIntensity: .012 })
   g.add(new T.Mesh(squared(new T.LatheGeometry(points, 64), sharp), plastic))
   // Moulded ridges at the foot and shoulder, and the threaded neck.
   const rings = [[half * .99, .014], [half * .99, height * .76], [half * .74, height * .955], [half * .74, height * .985]]
