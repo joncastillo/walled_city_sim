@@ -7,7 +7,7 @@ import { bakedMap } from '../../../materials/pbr/maps'
 import { contactShadow } from '../../vehicles/contact-shadow'
 import { grainHeap, heapHeight, type Grain } from './grain-heap'
 
-const maps = import.meta.glob<string>('./textures/rice-strip-*.webp', { eager: true, query: '?url', import: 'default' })
+const maps = import.meta.glob<string>('./textures/rice-*.webp', { eager: true, query: '?url', import: 'default' })
 
 let beer: T.Material | undefined
 

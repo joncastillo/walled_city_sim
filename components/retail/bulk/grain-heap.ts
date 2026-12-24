@@ -56,14 +56,16 @@ export function heapHeight(x: number, z: number, radius: number, seed: number) {
   return cone + lumps - dug * .032
 }
 
-export function grainHeap(grain: Grain, radius: number, seed = 1) {
+// `outline` moves a point of the round heap to fit another mouth, such as a sack's.
+export function grainHeap(grain: Grain, radius: number, seed = 1, outline: (x: number, z: number) => [number, number] = (x, z) => [x, z]) {
   const g = new T.Group(), kind = kinds[grain], rings = 22, turns = 56
   const at: number[] = [], uv: number[] = [], index: number[] = []
   for (let i = 0; i <= rings; i++) for (let j = 0; j <= turns; j++) {
     const d = radius * i / rings, a = j / turns * Math.PI * 2
     const x = Math.cos(a) * d, z = Math.sin(a) * d
-    at.push(x, heapHeight(x, z, radius, seed), z)
-    uv.push(x / TILE, z / TILE)
+    const [wx, wz] = outline(x, z)
+    at.push(wx, heapHeight(x, z, radius, seed), wz)
+    uv.push(wx / TILE, wz / TILE)
   }
   for (let i = 0; i < rings; i++) for (let j = 0; j < turns; j++) {
     const k = i * (turns + 1) + j, n = k + turns + 1
@@ -88,10 +90,10 @@ export function grainHeap(grain: Grain, radius: number, seed = 1) {
     const slopeX = (heapHeight(x + .004, z, radius, seed) - y) / .004, slopeZ = (heapHeight(x, z + .004, radius, seed) - y) / .004
     turn.set(-Math.atan(slopeZ) + (r() - .5) * .5, r() * Math.PI, Math.atan(slopeX) + (r() - .5) * .5, 'XZY')
     tone.set(kind.tones[Math.floor(r() * 4)])
-    const base = points.length / 3, size = .85 + r() * .3
+    const base = points.length / 3, size = .85 + r() * .3, [wx, wz] = outline(x, z)
     for (const [sx, sy, sz] of shape) {
       v.set(sx * kind.long / 2, sy * kind.wide / 2, sz * kind.wide / 2).multiplyScalar(size).applyEuler(turn)
-      points.push(x + v.x, y + v.y + kind.wide * .3, z + v.z)
+      points.push(wx + v.x, y + v.y + kind.wide * .3, wz + v.z)
       shades.push(tone.r, tone.g, tone.b)
     }
     for (const t of tris) faces.push(base + t)

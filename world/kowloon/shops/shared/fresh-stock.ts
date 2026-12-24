@@ -1,6 +1,5 @@
 //<lychees
 //<onions
-//<rice-sacks
 //<rice-price
 //<pears
 import { repaint } from '../../../../materials/painted'
@@ -8,8 +7,6 @@ import { pearLeaves } from './pear-leaves'
 //pears>
 import { riceSpill } from './counter-goods'
 //rice-price>
-import { sackStencils } from './counter-goods'
-//rice-sacks>
 import { onionString } from './onion-string'
 //onions>
 import { lycheeStalks } from './lychee-bunches'
@@ -20,6 +17,7 @@ import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { fruitDress, gingerSieve } from './fruit-dress'
+import { riceSack } from '../../../../components/retail/bulk/rice-sack'
 import { heap } from '../../../../components/retail/produce'
 import { good } from '../../../../components/retail/goods'
 import { fine } from '../../../../materials/fine'
@@ -53,14 +51,11 @@ export function freshStock(g:T.Group,wood:T.Material){
   said('shop-power-cables')
   // Two barrels take the first places.
   for(let i=2;i<4;i++){
-    const x=4.715+i*.347
-    const z=i<1?.25:.334
-    const h=.36+.04*(i%3)
-    good(g,'sack',[x,0,z],i*Math.PI+i*.06,{},[1,h/.4,1])
+    const sack=riceSack(.36+.04*(i%3),i)
+    sack.position.set(4.715+i*.347,0,.334)
+    sack.rotation.y=i%2?-.09:.06
+    g.add(sack)
   }
-  //<rice-sacks
-  sackStencils(g)
-  //rice-sacks>
   said('shop-rice-sacks')
   const price=enamel('\u767d\u7c73',.25,.165,'#e5d094','#692e1a',0)
   price.position.set(5.26,.824,.41)
