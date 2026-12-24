@@ -332,7 +332,10 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    lets it touch anything but the Fable zone and Kwong Wing. Mark the entries Processing on the review page when
    you hand them out, so no other worker takes them. The review queue has no model tag: the person who hands out
    the work chooses the model.
-9. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
+9. **Show the machines online.** Keep `python tools-project/rented-agents/dashboard.py` running. It sends the list
+   of machines, their cards, sessions and latest notes to the public page
+   [Rented machines](https://kowloon.joncastillo.dev/progress/gpus.html) once a minute. It sends no addresses or keys.
+10. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
 
 ## Push and deploy
 
