@@ -23,15 +23,16 @@ HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'pack
 def on_helper():
     return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()
 
-# Words for telling apart two machines of one place and model: "Vast Sonnet Poland Lantern".
-WORDS = ['Alpaca', 'Walrus', 'Pickle', 'Biscuit', 'Waffle', 'Otter', 'Pebble', 'Muffin', 'Gecko', 'Tofu', 'Lantern', 'Comet', 'Bamboo', 'Mango', 'Jade', 'Tiger', 'Sparrow', 'Lotus', 'Ember', 'Kite', 'Wonton', 'Typhoon', 'Abacus', 'Neon', 'Peony',
-         'Harbour', 'Dragon', 'Ginger', 'Pearl', 'Tram', 'Pagoda', 'Monsoon', 'Firefly', 'Noodle', 'Gong', 'Orchid', 'Junk', 'Sesame', 'Cricket', 'Moon']
+# Words for telling apart machines of one place and model: "Vast Sonnet Poland Vega". Stars, stones and plain strong words.
+WORDS = ['Vega', 'Altair', 'Sirius', 'Rigel', 'Orion', 'Lyra', 'Draco', 'Cygnus', 'Atlas', 'Castor', 'Pollux', 'Antares', 'Deneb', 'Mira', 'Polaris',
+         'Spica', 'Capella', 'Procyon', 'Regulus', 'Arcturus', 'Canopus', 'Cobalt', 'Onyx', 'Basalt', 'Granite', 'Titan', 'Zenith', 'Meridian', 'Vector',
+         'Quartz', 'Carbon', 'Argon', 'Nova', 'Halo', 'Apex', 'Echo', 'Delta', 'Sable', 'Ridge', 'Summit']
 NAMES = HELPERS.with_name('names.json')
 
 def nickname(i, model):
     """The name a machine shows to visitors. A machine alone in its place and model has the plain name, such as
-    "Vast Sonnet Bulgaria". Where a place has two or more, each has a random word after it: "Vast Sonnet Poland Alpaca"
-    and "Vast Sonnet Poland Neon". A name with a word is kept for as long as the machine lives."""
+    "Vast Sonnet Bulgaria". Where a place has two or more, each has a random word after it: "Vast Sonnet Poland Vega"
+    and "Vast Sonnet Poland Onyx". A name with a word is kept for as long as the machine lives."""
     import random
     names = json.loads(NAMES.read_text()) if NAMES.exists() else {}
     before = dict(names)
