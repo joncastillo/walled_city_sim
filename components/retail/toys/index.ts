@@ -74,7 +74,7 @@ export function lollipops(seed = 1) {
     pop.position.copy(tip)
     g.add(pop)
   }
-  const badge = new T.Mesh(new T.CircleGeometry(.05, 24), new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasMap(128, 128, c => {
+  const badge = new T.Mesh(new T.CircleGeometry(.05, 24), new T.MeshLambertMaterial({ map: canvasMap(128, 128, c => {
     c.fillStyle = '#f0b92c'
     c.fillRect(0, 0, 128, 128)
     c.fillStyle = '#c2261c'
@@ -84,9 +84,13 @@ export function lollipops(seed = 1) {
     c.font = 'bold 36px "KaiTi",serif'
     c.fillText('\u{68d2}\u{68d2}\u{7cd6}', 64, 98, 112)
   }) }))
-  badge.position.set(0, .31, 0)
-  rod(g, [0, .1, -.004], [0, .27, -.004], .003, '#d9d0b8', 6)
-  g.add(badge)
+  // Printed on both faces of the card, the stick between them, so neither side reads in mirror writing.
+  badge.position.set(0, .31, .004)
+  const back = badge.clone()
+  back.position.z = -.004
+  back.rotation.y = Math.PI
+  rod(g, [0, .1, 0], [0, .27, 0], .003, '#d9d0b8', 6)
+  g.add(badge, back)
   return g
 }
 
