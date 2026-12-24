@@ -20,6 +20,8 @@ import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
 export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string,
+  /** A shirt as it comes, over short trousers and sandals. */
+  shorts?: boolean,
   /** Bare forearms in the figure's own hand colour, and leather shoes of this colour. */
   ownSkin?: boolean, shoes?: string }
 
@@ -145,8 +147,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
-      let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
-        ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots, skinTone) : part.geometry
+      const cutDown = clothes.vest ? /^(Top|Bottom|Limbs)/ : clothes.shorts ? /^Bottom/ : null
+      let geometry = cutDown && look instanceof T.MeshPhysicalMaterial && cutDown.test(part.material.name)
+        ? workClothes(part.geometry, look, clothes.shorts || clothes.vest === 'shorts', clothes.bare, clothes.boots, skinTone) : part.geometry
       if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
         geometry = barePressed(geometry, joints, rest)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
@@ -183,7 +186,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     for (const part of [...model.children]) if (part.name.endsWith('Top')) model.remove(part)
   }
   if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd')
-  if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts', skinTone)
+  if ((clothes.vest || clothes.shorts) && !clothes.boots) sandals(bones, inverse, clothes.shorts || clothes.vest === 'shorts', skinTone)
   const gesture = speechGesture(bones, name)
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0

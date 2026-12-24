@@ -95,7 +95,18 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'handcart-far', x: 3, z: road.farCurb - 1.6, hw: .36, hd: .55 },
   { id: 'striped-board', x: 44.4, z: road.farCurb - .55, hw: .13, hd: .05 },
 ]
+// The street life of public/references/city4.jpg before the west half of the road front (city4-street.ts). The photo
+// gives their order along the road, not measured places: id, middle x and z, half width along and across.
+export const city4Spots = {
+  'beacon-east': [16.95, -3.05, .1, .1], 'beacon-west': [13.3, -3.05, .1, .1], 'keep-left': [17, -3.75, .18, .13],
+  'heap-middle': [12, -2.72, .45, .28], 'heap-west': [6.7, -2.88, .48, .28], 'dustbin': [13.85, -2.8, .2, .2],
+  'basin-stand': [14.55, -.45, .27, .27], 'towel-rack': [15.25, -.42, .3, .2], 'basket': [15.75, -2.95, .23, .23],
+  'cart': [12.4, -.75, 1.08, .4], 'porter': [14.02, -.75, .25, .25], 'awning-pole-east': [15.87, -1.12, .08, .08],
+  'awning-pole-west': [14.13, -1.12, .08, .08], 'plaid': [9.3, -1.75, .25, .25], 'yellow-skirt': [13.0, -3.64, .2, .2],
+  'girl': [12.05, -3.62, .18, .18], 'vest': [14.9, -3.62, .2, .2], 'white': [15.75, -3.64, .2, .2],
+} satisfies Record<string, [number, number, number, number]>
 const photoBounds = [
+  ...Object.values(city4Spots).map(([x, z, hw, hd]) => ({ west: x - hw, east: x + hw, north: z - hd, south: z + hd })),
   ...kerbParked.map(v => ({ west: v.x - v.length / 2, east: v.x + v.length / 2, north: road.lanes[v.lane] - v.width / 2, south: road.lanes[v.lane] + v.width / 2 })),
   ...standing.map(s => ({ west: s.x - s.hw, east: s.x + s.hw, north: s.z - s.hd, south: s.z + s.hd })),
 ]
