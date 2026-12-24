@@ -196,12 +196,20 @@ export function washPole(b: Bins, s: Surfaces, at: V3, length: number, way: 'out
     const rect = garments[Math.floor(r() * garments.length)], tint = ['#ffffff', '#f2ead8', '#dfe6ea', '#f0dcd6'][Math.floor(r() * 4)]
     const px = x + (tip[0] - x) * t, py = y + (tip[1] - y) * t - high / 2 + .035, pz = z + (tip[2] - z) * t
     const yaw = way === 'out' ? Math.PI / 2 + (r() - .5) * .12 : (r() - .5) * .1
-    // A light belly in the cloth so it is never a flat board.
-    const belly = (geo: T.PlaneGeometry) => {
-      const p = geo.attributes.position, phase = r() * 6
-      for (let k = 0; k < p.count; k++) { const down = .5 - p.getY(k) / high; p.setZ(k, Math.sin(p.getX(k) / wide * 7 + phase) * .025 * down + Math.sin(down * 3 + phase) * .02) }
+    // A garment has a front and a back with air between them, and both hang in folds that deepen toward the hem,
+    // so it has body when seen edge on. The wind leans the whole thing a little off the plumb.
+    const phase = r() * 6, lean = (r() - .5) * .16, deep = .022 + r() * .02
+    const hang = (face: number) => (geo: T.PlaneGeometry) => {
+      const p = geo.attributes.position
+      for (let k = 0; k < p.count; k++) {
+        const u = p.getX(k) / wide, down = Math.max(0, .5 - p.getY(k) / high)
+        const folds = Math.sin(u * 9 + phase) * .034 * Math.pow(down, 1.2) + Math.sin(u * 4 + phase * 2 + face) * .02 * down
+        const apart = (.007 + deep * Math.cos(u * Math.PI) * (.35 + .65 * down)) * face
+        p.setZ(k, folds + apart + lean * down * high)
+      }
     }
-    b.card(s.wash, rect, [px, py, pz], wide, high, tint, [0, yaw, 0], belly)
+    b.card(s.wash, rect, [px, py, pz], wide, high, tint, [0, yaw, 0], hang(1))
+    b.card(s.wash, rect, [px, py, pz], wide, high, shade(tint, .86), [0, yaw, 0], hang(-1))
   }
 }
 

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
 import { Kit } from './lot-7-kit'
 import { iron, matte } from './lot-7-paint'
-import { body, cage, clutter, cooler, GROUND, H, plant, stacks, Storey, W, washing, windowWall } from './lot-7-floors'
+import { body, cage, clutter, cooler, GROUND, H, plant, shadeOn, stacks, Storey, W, washing, windowWall } from './lot-7-floors'
 import { barber, DEEP, regions, signs } from './lot-7-barber'
 
 // Lot 7: a tenement of 12 storeys on the city's north face. A barber on the ground floor, eleven floors of caged
@@ -84,13 +84,20 @@ export function build() {
     windowWall(k, y, s, i + 70)
     if (s.cage) {
       cage(k, y, s.cage, i + 70)
+      // The cage floor and what stands on it shade the wall below; a tin roof shades the wall above the window.
+      shadeOn(k, 'fall', s.cage.x0 - .1, s.cage.x1 + .1, y + s.cage.low, .78)
+      if (s.cage.roof) shadeOn(k, 'soft', s.cage.x0 - .04, s.cage.x1 + .04, y + s.cage.high, .5)
       clutter(k, y, s.cage, i + 70)
       if (s.wash) washing(k, y, s.cage, s.wash, i + 70)
       for (let p = 0; p < (s.plants ?? 0); p++) plant(k, s.cage.x0 + .18 + p * .3, y + s.cage.low + .04, -s.cage.depth + .14, i * 5 + p)
     }
-    if (s.cooler) cooler(k, s.cooler, y + 1.3, i)
+    if (s.cooler) { cooler(k, s.cooler, y + 1.3, i); shadeOn(k, 'fall', s.cooler - .36, s.cooler + .36, y + 1.1, .5) }
   })
   tankBracket(k, GROUND + 3 * H)
+  // The tank and the two boards stand a metre out: each leaves a soft pool of shade on the wall below it.
+  shadeOn(k, 'pool', .1, 1.5, GROUND + 3 * H + .75, 1.1)
+  shadeOn(k, 'pool', .1, W - .1, 4.25, 1.0)
+  shadeOn(k, 'pool', .2, W - .2, 6.95, .9)
   hungBoard(k, 4.62, -1.08, 2.72, .6, regions.board1, '#77756a')
   hungBoard(k, 7.3, -.96, 2.5, .56, regions.board2, '#6f7a70')
   stacks(k, top, W - .13, .1)

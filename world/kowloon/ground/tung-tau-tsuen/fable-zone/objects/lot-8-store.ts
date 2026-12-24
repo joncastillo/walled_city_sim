@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { glow, random } from '../../../../../../engine/objects'
 import { drape, Kit, Rect } from './lot-7-kit'
-import { boardGround, brushLine, cloth, iron, lettered, matte, mosaic, render, speckle, streaks } from './lot-7-paint'
-import { corrugated, sheet, W } from './lot-7-floors'
+import { boardGround, brushLine, cloth, iron, lettered, matte, mosaic, render, SHADE, shadeFilm, speckle, streaks } from './lot-7-paint'
+import { corrugated, shadeOn, sheet, W } from './lot-7-floors'
 
 // The provisions store on the ground floor of lot 8: an open front under a long white board, a vertical board on the
 // pier by the way in, shelves of tins and bottles, rice in tubs, oil tins and drink crates at the pavement.
@@ -141,6 +141,25 @@ function oilTin(k: Kit, x: number, y: number, z: number, turn: number, kind: num
   k.drum(iron(), x + .07, y + .368, z + .05, .018, .018, .016, '#8a8c86', 8)
 }
 
+// The shade of the room. Daylight comes in low through the open front and the two tubes are weak, so the room
+// darkens toward the ceiling and the back, every shelf shades the stock under it, and things standing on the floor
+// or the pavement have dark at their feet. Painted on films, as the lot has no cast shadows of its own.
+function shopShade(k: Kit, x0: number, x1: number, ceil: number, floor: number, levels: { west: number[], east: number[], back: number[] }) {
+  const F = shadeFilm(), mid = (x0 + x1) / 2, wide = x1 - x0
+  // The lintel's shade just inside the opening, then three veils further in, each darker toward the ceiling.
+  k.card(F, mid, ceil - .55, .34, wide, 1.1, SHADE.fall)
+  for (const z of [.7, 1.2, 1.7, 2.3]) k.card(F, mid, (ceil + floor) / 2, z, wide + .2, ceil - floor, SHADE.soft)
+  shadeOn(k, 'fall', x0, x1, ceil, 1.5, DEEP - .004)
+  // Under each shelf, on the wall behind it. PI / 2 turns a film to face east, -PI / 2 west.
+  for (const y of levels.west) k.card(F, x0 + .006, y - .12, (.55 + DEEP - .3) / 2, DEEP - .85, .2, SHADE.fall, Math.PI / 2)
+  for (const y of levels.east) k.card(F, x1 - .006, y - .12, (1.3 + DEEP - .3) / 2, DEEP - 1.6, .2, SHADE.fall, -Math.PI / 2)
+  for (const y of levels.back) shadeOn(k, 'fall', x0 + .3, x1 - .3, y - .03, .2, DEEP - .006)
+  // Dark at the feet of things: [x, z, width, depth], inside on the screed and outside on the pavement.
+  const pool = (x: number, y: number, z: number, w: number, d: number) => k.card(F, x, y, z, w, d, SHADE.pool, 0, '#ffffff', -Math.PI / 2)
+  for (const [x, z, w, d] of [[2.3, .74, 1.3, 1.0], [.95, 1.2, 1.3, 1.5], [1.6, 2.5, 2.4, .8], [.6, 1.9, .7, 1.9], [2.7, 2.0, .6, 1.9]]) pool(x, floor + .004, z, w, d)
+  for (const [x, z, w, d] of [[.75, -.34, 1.25, 1.2], [1.24, -.37, 1.25, 1.2], [1.72, -.34, 1.25, 1.2], [.42, -.22, 1.5, 1.1], [2.42, -.5, 1.5, 1.9], [1.5, -.02, 3.4, .9]]) { pool(x, .008, z, w, d); pool(x, .009, z, w * .68, d * .68) }
+}
+
 export function store(k: Kit) {
   const R = render(), M = matte(), I = iron(), Mo = mosaic(), A = signs(), C = cloth(), lamp = glow('#f3fff2', 1)
   const tile: [number, number] = [.32, .32], floor = .06, cream = '#d9d2b4', wide = .34
@@ -220,4 +239,5 @@ export function store(k: Kit) {
   // A canvas blind rolled up on its pole under the board.
   k.solid(M, new T.CylinderGeometry(.06, .06, W - .5, 10).rotateZ(Math.PI / 2).translate(W / 2 + .05, 2.62, -.12), '#8a8f7a')
   for (const x of [.6, W - .5]) k.strut(I, [x, 2.66, 0], [x, 2.62, -.12], .012, .012, '#4a4038')
+  shopShade(k, wide, W - .2, 2.615, floor, { west: [.5, .92, 1.34, 1.76, 2.14], east: [.92, 1.34, 1.76, 2.14], back: [.6, 1.02, 1.44] })
 }

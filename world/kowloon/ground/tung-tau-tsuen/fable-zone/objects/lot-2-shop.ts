@@ -4,6 +4,7 @@ import { Parts, footGrime, rng } from './lot-1-kit'
 import type { Set } from './lot-1-fittings'
 import { GROUND } from './lot-1-upper'
 import { shopMaps } from './lot-2-paint'
+import { steam } from './hawker-stall-paint'
 
 // Lot 2 at pavement level: a noodle and congee shop with no front wall. The cook's steel counter stands at the
 // shop mouth with its pots, folding tables and round stools run back into a tiled room, and a striped canvas
@@ -170,4 +171,14 @@ export function noodleShop(g: T.Group, s: Set) {
   signs.face(W / 2, 2.965, -.082, 2.5, .4, maps.rect('board'))
   blind(s, canvas)
   g.add(signs.mesh('lot-2-signs'), canvas.mesh('lot-2-blind'), steel.mesh('lot-2-steel'), lamp.mesh('lot-2-lamps'))
+  // Steam: a tall plume off the open congee pot and a thinner one leaking round the boiler's lid. Soft sheets
+  // standing crossed, as over the hawker's pot; the shop reads as cooking even before its people are added.
+  for (const [x, y, wide, high, n] of [[1.86, 1.0, .46, .8, 7], [2.48, 1.06, .3, .5, 3]]) for (let i = 0; i < n; i++) {
+    const puff = new T.Mesh(new T.PlaneGeometry(wide, high), steam())
+    puff.position.set(x + (i % 2 ? .02 : -.02), y + high / 2 + (i % 3) * .05, .06 + (i > 1 ? .02 : -.015))
+    puff.rotation.y = i * .8 + .3
+    puff.renderOrder = 3
+    puff.name = 'lot-2-steam'
+    g.add(puff)
+  }
 }

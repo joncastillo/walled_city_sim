@@ -21,32 +21,48 @@ function bench() {
   return k.done('bench').children.map(c => c as T.Mesh)
 }
 
-// A seated passenger from the lap up, facing -x, in two pieces: clothes take a colour for each person, heads a skin
-// tone. They are seen through dusty glass and there are some forty of them, so each is kept under 500 triangles.
+// A seated passenger from the lap up, facing -x: clothes that take a colour for each person, and a head in one of
+// two kinds (cropped hair, or a bob to the collar) that takes a skin tone. They are seen through dusty glass and
+// there are some forty of them, so each is kept to about 600 triangles.
 function passenger() {
-  const body = collector(), head = collector(), m = matte()
+  const body = collector(), m = matte()
   body.add(new T.CapsuleGeometry(.125, .2, 2, 8), m, { scale: [.92, 1, 1.45], at: [.04, .28, 0], turn: [0, 0, -.06] })
   body.add(new T.CapsuleGeometry(.068, .25, 2, 6), m, { turn: [Math.PI / 2, 0, 0], at: [.035, .468, 0] })
   for (const s of [-1, 1]) body.add(new T.CapsuleGeometry(.05, .24, 1, 6), m, { at: [.0, .31, s * .2], turn: [0, 0, .25] })
   body.box(m, -.2, .07, 0, .42, .13, .36)
-  // Head: a skull that narrows to the jaw, a nose, eyes, the neck, and hair over the crown and the back.
-  const skull = new T.SphereGeometry(.098, 10, 8), at = skull.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const y = at.getY(i), jaw = y < 0 ? 1 + y * 2.6 : 1
-    at.setXYZ(i, at.getX(i) * (y < 0 ? 1 + y * 1.2 : 1) * 1.02 - (y < -.03 ? .012 : 0), y * 1.22, at.getZ(i) * jaw * .84)
+  // A collar round the neck, darker than the cloth.
+  body.add(new T.CylinderGeometry(.056, .07, .035, 8, 1, true), m, { at: [.02, .535, 0], color: '#b9b9b9', turn: [0, 0, -.12] })
+  const SKIN = '#9c7558', HAIR = '#14110f', LIP = '#6e3a30'
+  const head = (bob: boolean) => {
+    const k = collector()
+    // The skull: taller than wide, narrowing to the jaw, with the profile of a face pressed into its front: brow,
+    // the hollow of the eye, the upper lip and a chin.
+    const skull = new T.SphereGeometry(.098, 12, 10), at = skull.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      const x = at.getX(i), y = at.getY(i), z = at.getZ(i), ny = y / .098, front = Math.max(0, -x / .098) ** 2
+      const jaw = ny < 0 ? 1 + ny * .32 : 1
+      const face = ny > .45 ? .006 * (ny - .45) : ny > .1 ? -.004 : ny > -.05 ? .007 : ny > -.45 ? -.003 : ny > -.8 ? -.011 : -.004
+      at.setXYZ(i, (x > 0 ? x * 1.06 : x * .96) + face * front * (ny < -.3 ? 1.6 : 1), y * 1.2, z * .84 * jaw)
+    }
+    skull.computeVertexNormals()
+    k.add(skull, m, { at: [0, .665, 0], color: SKIN })
+    // Nose, lips, and on each side an eye under its brow and an ear.
+    k.add(new T.ConeGeometry(.016, .05, 4), m, { at: [-.098, .66, 0], turn: [0, 0, .42], color: SKIN })
+    k.box(m, -.089, .612, 0, .012, .009, .034, { color: LIP })
+    for (const s of [-1, 1]) {
+      k.box(m, -.083, .681, s * .035, .012, .011, .014, { color: '#2a1d16', turn: [0, s * .5, 0] })
+      k.box(m, -.086, .6965, s * .036, .01, .004, .026, { color: '#3a2a20', turn: [0, s * .5, s * .12] })
+      k.add(new T.SphereGeometry(.02, 4, 3), m, { scale: [.7, 1.3, .45], at: [.014, .668, s * .081], color: SKIN })
+    }
+    k.add(new T.CylinderGeometry(.045, .052, .1, 6, 1, true), m, { at: [.02, .55, 0], color: SKIN })
+    // The hair is a second, larger ball set back and up from the skull, so the face stands out of it at the hairline.
+    if (bob) {
+      k.add(new T.SphereGeometry(.1, 10, 6), m, { scale: [1.06, 1.2, .98], at: [.034, .69, 0], color: HAIR })
+      k.add(new T.CylinderGeometry(.1, .092, .1, 10, 1, true, -.2, Math.PI + .4), m, { scale: [1.02, 1, .96], at: [.036, .615, 0], color: HAIR })
+    } else k.add(new T.SphereGeometry(.1, 10, 6), m, { scale: [1.02, 1.1, .93], at: [.03, .704, 0], color: HAIR })
+    return k.done('head').children[0] as T.Mesh
   }
-  skull.computeVertexNormals()
-  const SKIN = '#9c7558', HAIR = '#14110f'
-  head.add(skull, m, { at: [0, .665, 0], color: SKIN })
-  head.add(new T.ConeGeometry(.017, .05, 4), m, { at: [-.1, .655, 0], turn: [0, 0, .5], color: SKIN })
-  for (const s of [-1, 1]) {
-    head.box(m, -.09, .681, s * .034, .012, .01, .026, { color: '#241a14' })
-    head.add(new T.SphereGeometry(.02, 5, 4), m, { scale: [.7, 1.3, .5], at: [.012, .665, s * .083], color: SKIN })
-  }
-  head.add(new T.CylinderGeometry(.043, .05, .1, 6, 1, true), m, { at: [.018, .55, 0], color: SKIN })
-  // The hair is a second, larger ball set back and up from the skull, so the face stands out of it at the hairline.
-  head.add(new T.SphereGeometry(.1, 10, 8), m, { scale: [1.02, 1.12, .93], at: [.03, .7, 0], color: HAIR })
-  return [body.done('b').children[0] as T.Mesh, head.done('h').children[0] as T.Mesh]
+  return [body.done('b').children[0] as T.Mesh, head(false), head(true)]
 }
 
 // Where the benches stand: [x, floor, z].
@@ -128,19 +144,22 @@ export function inside(k: Parts) {
   // Benches over a wheel box stand on it, a step higher than the rest.
   const lift = (x: number, y: number) => y === FLOOR1 && axles.some(a => Math.abs(x - a) < .9) ? .2 : 0
   const benches = seats.map(([x, y, z]) => new T.Matrix4().makeTranslation(x, y + lift(x, y), z))
-  const people: T.Matrix4[] = [], clothes: T.Color[] = [], skins: T.Color[] = []
+  const people: T.Matrix4[] = [], clothes: T.Color[] = [], kinds: [T.Matrix4[], T.Color[]][] = [[[], []], [[], []]]
   const cloth = ['#d9d6cc', '#c9cdd3', '#7f95ad', '#2e3440', '#8c3a30', '#c7b98f', '#4f6b52', '#b9a3a8', '#e3dfd2', '#5a5148', '#33506b']
   for (const [x, y, z] of seats) for (const side of [-1, 1]) {
     const window = side * Math.sign(z) > 0, front = y === FLOOR2 && x < -3.9
     if (r() > (front ? .95 : window ? .62 : .26)) continue
     turnTo.position.set(x + (r() - .5) * .04, y + .47 + lift(x, y), z + side * .21)
-    turnTo.rotation.set(0, (r() - .5) * .5 + (window && r() < .4 ? -Math.sign(z) * .6 : 0), (r() - .5) * .1)
+    // Most look ahead; some turn to the window, some nod over a paper or doze.
+    turnTo.rotation.set(0, (r() - .5) * .5 + (window && r() < .4 ? -Math.sign(z) * .6 : 0), (r() - .5) * .1 + (r() < .25 ? .22 : 0))
     turnTo.scale.setScalar(.93 + r() * .12)
     turnTo.updateMatrix()
     people.push(turnTo.matrix.clone())
     clothes.push(new T.Color(cloth[Math.floor(r() * cloth.length)]).multiplyScalar(.75))
-    skins.push(new T.Color().setScalar(.82 + r() * .3))
+    const kind = kinds[r() < .42 ? 1 : 0]
+    kind[0].push(turnTo.matrix.clone())
+    kind[1].push(new T.Color().setScalar(.84 + r() * .28))
   }
-  const [body, head] = passenger()
-  return [...bench().map(b => instanced(b, benches)), instanced(body, people, clothes), instanced(head, people, skins)]
+  const [body, cropped, bobbed] = passenger()
+  return [...bench().map(b => instanced(b, benches)), instanced(body, people, clothes), instanced(cropped, ...kinds[0]), instanced(bobbed, ...kinds[1])]
 }

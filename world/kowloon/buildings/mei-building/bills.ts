@@ -1,8 +1,8 @@
-// Pasted bills for the 7 / F clinic on the lane, the stair landings and beside its door. The wording is composed
+// Pasted bills for the 7 / F clinic, beside its door. The wording is composed
 // (tools-project/textures/clinic-bills.py, docs-project/research/unlicensed-medicine.md).
 import * as T from 'three'
 import { about } from '../../../../engine/tag'
-import { floorY, inner, lot, stair } from './plan'
+import { floorY } from './plan'
 import latePeriod from '../../../../components/signs/clinic-bills/late-period.webp'
 import overdue from '../../../../components/signs/clinic-bills/overdue.webp'
 
@@ -63,8 +63,7 @@ function shade() {
 }
 
 export function clinicBills(g: T.Group) {
-  // The lane's copies are duller: the lane gets little light, and these are not in its baked light.
-  const bills = [paper(latePeriod), paper(overdue), paper(latePeriod, '#8a857a'), paper(overdue, '#8a857a')]
+  const bills = [paper(latePeriod), paper(overdue)]
   // Older bills, weathered brown and grey; and the blank back of the paper.
   const remains = [paper(overdue, '#b9b2a2'), paper(latePeriod, '#9b9282'), paper(overdue, '#a58c70'), paper(latePeriod, '#7d776c')]
   const back = [new T.MeshStandardMaterial({ color: '#c9bc97', roughness: .95 }), new T.MeshStandardMaterial({ color: '#6d6655', roughness: .95 })]
@@ -96,7 +95,7 @@ export function clinicBills(g: T.Group) {
     const under = new T.Mesh(dark, shadow)
     under.position.set(tip.x, tip.y - .012, 0)
     under.rotation.z = tilt
-    const dogEar = new T.Mesh(flap, back[design > 1 ? 1 : 0])
+    const dogEar = new T.Mesh(flap, back[0])
     dogEar.rotation.z = tilt
     dogEar.position.z = .001
     spot.add(bill, under, dogEar)
@@ -107,7 +106,7 @@ export function clinicBills(g: T.Group) {
     spot.add(stain)
     for (let i = 0; i < 4; i++) {
       // Scraps lie round the edges, where the newer sheet does not cover them, and dimmer in the lane.
-      const side = noise(seed, i + 30) > .5 ? 1 : -1, piece = new T.Mesh(scrap(seed * 9 + i), remains[design > 1 ? 1 + i % 2 * 2 : (seed + i) % 4])
+      const side = noise(seed, i + 30) > .5 ? 1 : -1, piece = new T.Mesh(scrap(seed * 9 + i), remains[(seed + i) % 4])
       const beside = i < 2
       piece.position.set(beside ? side * (w / 2 + .012) : (noise(seed, i + 40) - .5) * .24,
         beside ? (noise(seed, i + 50) - .5) * .34 : side * (h / 2 + .008), -.0035 + i * .0004)
@@ -116,15 +115,9 @@ export function clinicBills(g: T.Group) {
     }
     g.add(spot)
   }
-  const north = 0, south = Math.PI, east = Math.PI / 2
+  const south = Math.PI
   about(g, 'home-clinic-bill', () => {
-    // The lane, by the street door.
-    paste(lot.east + .006, 1.55, -2.0, east, 2, .03)
-    paste(lot.east + .006, 1.48, .4, east, 3, -.04)
-    // The stair: entry landings and half landings, on the north wall.
-    for (const [n, x] of [[2, -2.25], [4, -2.05], [6, -2.3]]) paste(x, floorY(n) + 1.5, inner.north + .006, north, n % 4 ? 1 : 0, (n - 4) * .02)
-    for (const [n, design] of [[3, 0], [5, 1], [6, 0]]) paste(stair.turn - .55, (floorY(n) + floorY(n + 1)) / 2 + 1.45, inner.north + .006, north, design, .05 - n * .015)
-    // Beside the clinic's own door on 7 / F.
+    // Only beside the clinic's own door on 7 / F.
     paste(-3.45, floorY(7) + 1.48, -.536, south, 0, -.025)
     paste(-3.1, floorY(7) + 1.44, -.536, south, 1, .04)
   })
