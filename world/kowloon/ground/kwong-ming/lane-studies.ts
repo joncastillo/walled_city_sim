@@ -41,7 +41,7 @@ function speckle(c: CanvasRenderingContext2D, w: number, h: number, n: number, s
 }
 
 function calendar(o: T.Group) {
-  const map = canvasMap(384, 720, c => {
+  const art = (c: CanvasRenderingContext2D) => {
     c.textAlign = 'center'
     c.fillStyle = '#520b0a'; c.fillRect(0, 22, 384, 170)
     const q = random(62)
@@ -74,11 +74,27 @@ function calendar(o: T.Group) {
     c.fillStyle = 'rgba(40,60,34,.55)'
     for (const x of [22, 42, 344, 362]) for (let i = 0; i < 7; i++) c.fillRect(x, 644 + i * 9, 7, 5 + q() * 3)
     speckle(c, 384, 720, 1600, 61, 'rgba(70,56,36,.32)')
-  })
-  sheet(o, map, .27, .5, 0, 0, .012)
+  }
+  // A card backing with the dealer's name, and on it the pad of days still to be torn off.
+  box(o, [0, 0, .002], [.272, .502, .004], '#6a5636')
+  sheet(o, canvasMap(384, 720, art), .27, .5, 0, 0, .0045)
+  for (let i = 0; i < 6; i++) {
+    const skew = [0, .0016, -.0012, .0022, -.0006, .001][i]
+    box(o, [skew, -.0795 - skew * .5, .0062 + i * .0028], [.254, .338, .0022], i % 2 ? '#8a8570' : '#b6b098')
+  }
+  // Stubs of the days already gone, left ragged under the staples.
+  const q = random(64)
+  for (let i = 0; i < 17; i++) {
+    const h = .004 + q() * .012
+    box(o, [-.12 + i * .015, .083 - h / 2, .0235 + q() * .001], [.011 + q() * .004, h, .0008], '#c9c4a8')
+  }
+  box(o, [0, .085, .0238], [.262, .007, .004], '#5a5750')
+  for (const x of [-.075, .075]) box(o, [x, .085, .0262], [.028, .004, .002], '#a8a498')
   box(o, [0, .254, .006], [.012, .012, .012], '#4a4a44')
   rod(o, [-.05, .226, .012], [0, .257, .012], .0016, '#5a2a22')
   rod(o, [.05, .226, .012], [0, .257, .012], .0016, '#5a2a22')
+  // The top page last, so it is the one that cockles.
+  sheet(o, canvasMap(384, 494, c => { c.translate(0, -226); art(c) }), .254, .336, 0, -.08, .0235)
 }
 
 function doorColumn(o: T.Group) {
@@ -528,7 +544,7 @@ export const studySpots = {
   notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
   chalk: { side: -1, face: 1.396, y: .5, z: 5.0, build: chalkNumber },
   // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer.
-  calendar: { side: 1, face: 6.88, y: 1.98, z: -1.99, build: calendar },
+  calendar: { side: 1, face: 6.88, y: 2.06, z: -1.93, build: calendar },
   column: { side: -1, face: .87, y: 1.65, z: westRecess.door - .81, build: doorColumn },
   shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: wallShrine, proud: .09 },
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement, proud: .2 },
