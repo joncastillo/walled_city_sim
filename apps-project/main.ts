@@ -372,6 +372,18 @@ export async function start() {
     })
     return
   }
+  // One failed frame must not end the game: Three.js stops drawing for good when an error leaves its loop. The error
+  // is noted for the debug report and the next frame is tried. Two seconds of nothing but failures do end it.
+  let failedFrames = 0
+  const told = new Set<string>()
+  function frameFailed(error: unknown) {
+    if (++failedFrames > 120) throw error
+    const message = String(error)
+    if (told.has(message)) return
+    told.add(message)
+    console.error('A frame failed.', error)
+    loadStep('a frame failed: ' + message)
+  }
   await new Promise<void>((resolve, reject) => {
     renderer.setAnimationLoop((ms) => {
       try {
@@ -382,7 +394,12 @@ export async function start() {
         renderer.setAnimationLoop(now => {
           if (!pace.due(now)) return
           const from = performance.now()
-          frame(now)
+          try {
+            frame(now)
+            failedFrames = 0
+          } catch (error) {
+            frameFailed(error)
+          }
           scriptMs = performance.now() - from
           frameDrawn()
         })

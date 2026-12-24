@@ -4,6 +4,8 @@ import { bakedParts, identity, keepsParts, storedParts } from './entities'
 import { docOf, sourceParts, mergeSubjects } from './tag'
 import { tier } from './quality'
 
+// Builders for plain shapes: paint, glowing paint, boxes, rods, wires and lamps. 'batch' runs a builder and
+// merges the still meshes it made into a few, one for each material, so a room of boxes costs few draws.
 export type XYZ = [number, number, number]
 const paints = new Map<string, T.Material>()
 // Shared wear for every plain color. materials/painted.ts supplies the picture.
@@ -83,7 +85,8 @@ export function random(seed: number) {
 export function batch(group: T.Group, spatial = false, section?: (center: T.Vector3, mesh: T.Mesh) => string) {
   // The hierarchy harvest keeps every piece apart so each can be listed.
   if (import.meta.env?.DEV && (globalThis as any).__noBake) return
-  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[], docs:ReturnType<typeof sourceParts>[], parts:ReturnType<typeof bakedParts>}>()
+  type Bucket = { mat: T.Material, list: T.BufferGeometry[], docs: ReturnType<typeof sourceParts>[], parts: ReturnType<typeof bakedParts> }
+  const buckets = new Map<string, Bucket>()
   const vertexPaint = new T.MeshLambertMaterial({vertexColors:true, map:grime})
   const center = new T.Vector3()
   group.updateMatrixWorld()
@@ -116,8 +119,10 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
       geo.computeBoundingBox()
       geo.boundingBox.getCenter(center)
       // Cut each area into 16 m squares so a far corner is not drawn along with the near one.
-      cell = (center.z < -25 ? 'road' : center.x < -19 ? 'upper' : center.x > 9 ? 'outside' : 'lanes') + Math.floor(center.x / 16) + ',' + Math.floor(center.z / 16)
-      if (mat instanceof T.MeshLambertMaterial && mat.map === grime && geo.attributes.uv && !mat.lightMap && !mat.transparent && !mat.vertexColors &&
+      cell = (center.z < -25 ? 'road' : center.x < -19 ? 'upper' : center.x > 9 ? 'outside' : 'lanes') +
+        Math.floor(center.x / 16) + ',' + Math.floor(center.z / 16)
+      if (mat instanceof T.MeshLambertMaterial && mat.map === grime && geo.attributes.uv &&
+          !mat.lightMap && !mat.transparent && !mat.vertexColors &&
           mat.side === T.FrontSide && !mat.emissive.getHex() && !geo.attributes.color) {
         const colors = new Float32Array(geo.attributes.position.count*3)
         for (let i=0; i<colors.length; i+=3) mat.color.toArray(colors,i)
@@ -131,7 +136,7 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
       geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3))
     if (spatial && section) cell += section(center,obj)
     const key = mat.uuid + cell
-    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[], docs:[] as ReturnType<typeof sourceParts>[], parts:[] as ReturnType<typeof bakedParts>}
+    const bucket: Bucket = buckets.get(key) ?? { mat, list: [], docs: [], parts: [] }
     bucket.list.push(geo)
     for (const part of bakedParts(obj)) bucket.parts.push(part)
     bucket.docs.push(sourceParts(obj, obj.matrixWorld))

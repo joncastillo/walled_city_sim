@@ -5,28 +5,31 @@ import { dim } from './lot-3-fittings'
 
 // Household goods of a 1980s Hong Kong hardware shop, each built standing at the origin and placed by the caller.
 // Shapes are from memory of such shops, not from a photograph of this one.
+// Round goods take a count of sides: many where a walker can put a face to them (the pavement, the hooks over it),
+// few deep in the shop and up on the verandahs, where the outline is never seen close.
+export const NEAR = 22, FAR = 8
 
 // A stack of plastic buckets, the top one with its wire handle down.
-export function buckets(p: Parts, at: V3, tint: string, count = 1, size = 1) {
+export function buckets(p: Parts, at: V3, tint: string, count = 1, size = 1, sides = 12) {
   p.place(at, at[0] * 5, () => {
     // Only the top bucket shows its inside; the others show the band under their rim.
     for (let i = 0; i < count; i++) {
       const y = i * .075, top = i === count - 1, low = i === 0
       const profile: [number, number][] = top ? [[.105, y], [.112, y + .005], [.142, y + .27], [.152, y + .272], [.152, y + .285], [.136, y + .285], [.1, y + .012], [0, y + .012]]
         : [[low ? .105 : .132, low ? y : y + .18], [.142, y + .27], [.152, y + .272], [.152, y + .285], [.136, y + .285]]
-      p.turned(plastic(), profile, [0, 0, 0], { tint: [dim(tint, low || top ? .75 : .9), tint], sides: 12 })
+      p.turned(plastic(), profile, [0, 0, 0], { tint: [dim(tint, low || top ? .75 : .9), tint], sides })
     }
     const top = (count - 1) * .075 + .26
-    p.tube(iron(), [[-.15, top, 0], [-.14, top - .08, .09], [0, top - .13, .15], [.14, top - .08, .09], [.15, top, 0]], .004, { tint: '#8c8a84', sides: 4 })
+    p.tube(iron(), [[-.15, top, 0], [-.14, top - .08, .09], [0, top - .13, .15], [.14, top - .08, .09], [.15, top, 0]], .004, { tint: '#8c8a84', sides: sides > FAR ? 4 : 3, steps: sides > FAR ? 16 : 6 })
   }, size)
 }
 // A stack of shallow basins.
-export function basins(p: Parts, at: V3, tints: string[], count = 3, size = 1) {
+export function basins(p: Parts, at: V3, tints: string[], count = 3, size = 1, sides = 13) {
   p.place(at, 0, () => {
     for (let i = 0; i < count; i++) {
       const y = i * .035, tint = tints[i % tints.length]
       const top = i === count - 1
-      p.turned(plastic(), top ? [[.15, y], [.24, y + .1], [.262, y + .105], [.262, y + .115], [.23, y + .11], [.145, y + .012], [0, y + .012]] : [[i ? .21 : .15, i ? y + .07 : y], [.24, y + .1], [.262, y + .105], [.262, y + .115], [.23, y + .11]], [0, 0, 0], { tint: [dim(tint, .7), tint], sides: 13 })
+      p.turned(plastic(), top ? [[.15, y], [.24, y + .1], [.262, y + .105], [.262, y + .115], [.23, y + .11], [.145, y + .012], [0, y + .012]] : [[i ? .21 : .15, i ? y + .07 : y], [.24, y + .1], [.262, y + .105], [.262, y + .115], [.23, y + .11]], [0, 0, 0], { tint: [dim(tint, .7), tint], sides })
     }
   }, size)
 }
@@ -37,8 +40,15 @@ export function broom(p: Parts, at: V3, turn: V3, kind: number, seed: number) {
     p.rod(wood(), [0, .3, 0], [0, .3 + long, 0], .013, { tint: kind === 1 ? '#b08a4c' : '#c9b47a', sides: 6 })
     if (kind === 0) {
       // Grass bound into a flat fan, stitched across with coloured cord.
-      const head = new T.CylinderGeometry(.03, .19, .42, 10, 3, true).scale(1, 1, .22).translate(0, .21, 0)
-      p.add(cloth(), head, { tint: ['#8a7440', '#c8b070'] })
+      // Each column of the fan is a bunch of stalks: alternate bunches darker, and the cut ends uneven.
+      const head = new T.CylinderGeometry(.03, .19, .42, 16, 3, true), v = head.attributes.position as T.BufferAttribute, shade = new Float32Array(v.count * 3)
+      for (let i = 0; i < v.count; i++) {
+        const col = i % 17, low = v.getY(i) < -.2
+        if (low) v.setY(i, v.getY(i) + (r() - .5) * .05)
+        shade.fill((col % 2 ? .78 : 1) * (.9 + r() * .1), i * 3, i * 3 + 3)
+      }
+      head.setAttribute('color', new T.BufferAttribute(shade, 3))
+      p.add(cloth(), head.scale(1, 1, .22).translate(0, .21, 0), { tint: ['#8a7440', '#c8b070'] })
       for (const y of [.3, .36]) p.add(plastic(), new T.CylinderGeometry(.075 - (y - .3) * .5, .095 - (y - .3) * .5, .012, 10).scale(1, 1, .3).translate(0, y, 0), { tint: y > .33 ? '#b8322a' : '#2f6a4a' })
     } else if (kind === 1) {
       p.box(wood(), [0, .3, 0], [.3, .04, .06], { tint: '#9a7a48' })
@@ -50,10 +60,10 @@ export function broom(p: Parts, at: V3, turn: V3, kind: number, seed: number) {
   })
 }
 // A coil of garden hose hung flat against a wall or laid down: loops with two ties.
-export function hose(p: Parts, at: V3, turn: V3, tint: string, loops = 6, radius = .2) {
+export function hose(p: Parts, at: V3, turn: V3, tint: string, loops = 6, radius = .2, around = 20) {
   p.place(at, turn, () => {
     for (let i = 0; i < loops; i++) {
-      const g = new T.TorusGeometry(radius - (i % 3) * .012, .011, 4, 20)
+      const g = new T.TorusGeometry(radius - (i % 3) * .012, .011, 4, around)
       p.add(plastic(), g.translate(Math.sin(i * 2.1) * .006, Math.cos(i * 1.7) * .006, (i - loops / 2) * .019), { tint: [dim(tint, .8), tint] })
     }
     for (const a of [.6, 3.6]) p.add(cloth(), new T.TorusGeometry(.03, .004, 4, 8).rotateY(Math.PI / 2).rotateZ(a).translate(Math.cos(a) * radius, Math.sin(a) * radius, 0), { tint: '#c9b890' })
@@ -70,12 +80,13 @@ export function stools(p: Parts, at: V3, tint: string, count = 4) {
   })
 }
 // An aluminium kettle with a spout and a fixed arched handle.
-export function kettle(p: Parts, at: V3, turn: number, size = 1) {
+export function kettle(p: Parts, at: V3, turn: number, size = 1, sides = 10) {
   p.place(at, turn, () => {
-    const tint: [string, string] = ['#8e8e88', '#d8d8d2']
-    p.turned(iron(), [[0, 0], [.1, 0], [.115, .03], [.11, .13], [.07, .17], [.05, .175], [.045, .19], [0, .2]], [0, 0, 0], { tint, sides: 10 })
-    p.tube(iron(), [[.1, .06, 0], [.16, .1, 0], [.2, .17, 0]], .014, { tint: '#b4b4ae', sides: 6 })
-    p.tube(iron(), [[-.07, .17, 0], [-.06, .27, 0], [0, .3, 0], [.06, .27, 0], [.07, .17, 0]], .007, { tint: '#3a3632', sides: 5 })
+    // Spun aluminium is smooth and dull, so the body takes the smooth finish and not the pitted iron.
+    const tint: [string, string] = ['#8e8e88', '#c6c6c0'], near = sides > 10
+    p.turned(plastic(), [[0, 0], [.1, 0], [.115, .03], [.118, .07], [.11, .13], [.07, .17], [.05, .175], [.045, .19], [.012, .2], [.012, .215], [0, .22]], [0, 0, 0], { tint, sides })
+    p.tube(plastic(), [[.1, .06, 0], [.16, .1, 0], [.2, .17, 0]], .014, { tint: '#aeaea8', sides: near ? 8 : 5, steps: near ? 8 : 4 })
+    p.tube(iron(), [[-.07, .17, 0], [-.06, .27, 0], [0, .3, 0], [.06, .27, 0], [.07, .17, 0]], .007, { tint: '#3a3632', sides: near ? 5 : 3, steps: near ? 14 : 8 })
   }, size)
 }
 // A red clay charcoal stove.
@@ -84,7 +95,7 @@ export function stove(p: Parts, at: V3) {
 }
 // A steel drum used as a bin for brooms and poles.
 export function drum(p: Parts, at: V3, tint: string) {
-  p.turned(iron(), [[0, 0], [.2, 0], [.2, .2], [.208, .21], [.2, .22], [.2, .42], [.208, .43], [.2, .44], [.2, .62], [.21, .63], [.19, .63], [.19, .02], [0, .02]], at, { tint: [dim(tint, .6), tint], sides: 14 })
+  p.turned(iron(), [[0, 0], [.2, 0], [.2, .2], [.208, .21], [.2, .22], [.2, .42], [.208, .43], [.2, .44], [.2, .62], [.21, .63], [.19, .63], [.19, .02], [0, .02]], at, { tint: [dim(tint, .6), tint], sides: NEAR })
 }
 // A bamboo ladder leaning back against a wall from its feet at the origin.
 export function ladder(p: Parts, at: V3, high: number, lean: number, turn = 0) {

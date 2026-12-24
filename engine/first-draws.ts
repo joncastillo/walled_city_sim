@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { drawnLike } from './shaders-ready'
 import { shaderWords } from './shader-words'
+import { shadersOf, standIn } from './three-internals'
 
 // A shader that has been built still makes the frame wait the first time something is drawn with it: the page
 // waits to read its settings, and the graphics driver finishes its own half only then. On 2026-12-24 that took
@@ -14,14 +15,17 @@ type Kind = { stand: T.Object3D, away: number }
 export function firstDraws(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
   const waiting = kinds(renderer, scene, camera), lamps: T.Light[] = []
   scene.traverse(object => { if ((object as T.Light).isLight) lamps.push(object as T.Light) })
-  const lit = (lamp: T.Object3D) => { for (let o: T.Object3D | null = lamp; o; o = o.parent) if (!o.visible) return false; return true }
+  const lit = (lamp: T.Object3D) => {
+    for (let o: T.Object3D | null = lamp; o; o = o.parent) if (!o.visible) return false
+    return true
+  }
 
   // Three takes the lamps and the objects from the scene's list, so the scene keeps its own light, fog and
   // settings while it shows only these few.
   function draw(group: Kind[]) {
     const { children, onBeforeRender, onAfterRender, matrixWorldAutoUpdate } = scene
     const scissor = renderer.getScissor(new T.Vector4()), enabled = renderer.getScissorTest()
-    scene.children = [...lamps.filter(lit).map(lamp => alone(lamp)), ...group.map(kind => kind.stand)]
+    scene.children = [...lamps.filter(lit).map(lamp => standIn(lamp)), ...group.map(kind => kind.stand)]
     scene.onBeforeRender = scene.onAfterRender = () => {}
     scene.matrixWorldAutoUpdate = false
     renderer.setScissor(0, 0, 2, 2)
@@ -55,31 +59,31 @@ export function firstDraws(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.
   }
 }
 
-// Reads everything from the object itself, but has no children and is always drawn.
-function alone<O extends T.Object3D>(object: O, more = {}) {
-  return Object.assign(Object.create(object) as O, { children: [], ...more })
-}
-
 // The nearest object for each shader and way of drawing it. The shaders must have been built.
 function kinds(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
-  const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), place = new T.Vector3(), nearest = new Map<string, { mesh: T.Mesh, away: number }>()
+  const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), place = new T.Vector3()
+  const nearest = new Map<string, { mesh: T.Mesh, away: number }>()
   scene.traverse(object => {
     const mesh = object as T.Mesh
     if (!mesh.isMesh || !mesh.geometry.attributes.position) return
     let like = ''
     for (const material of [mesh.material].flat()) {
-      const { programs } = renderer.properties.get(material) as { programs?: Map<string, { id: number }> }
-      if (!material.visible || !programs) continue
+      const shaders = shadersOf(renderer, material)
+      if (!material.visible || !shaders.length) continue
       like ||= drawnLike(mesh)
-      const key = [...programs.values()].map(p => p.id).join() + '|' + like + '|' + material.transparent + material.blending + material.colorWrite
+      const drawnAs = '' + material.transparent + material.blending + material.colorWrite
+      const key = shaders.map(shader => shader.id).join() + '|' + like + '|' + drawnAs
       const sphere = mesh.geometry.boundingSphere
-      const away = (sphere ? place.copy(sphere.center).applyMatrix4(mesh.matrixWorld) : place.setFromMatrixPosition(mesh.matrixWorld)).distanceTo(eye)
+      if (sphere) place.copy(sphere.center).applyMatrix4(mesh.matrixWorld)
+      else place.setFromMatrixPosition(mesh.matrixWorld)
+      const away = place.distanceTo(eye)
       const had = nearest.get(key)
       if (!had || away < had.away) nearest.set(key, { mesh, away })
     }
   })
   const chosen = new Map<T.Mesh, number>()
   for (const { mesh, away } of nearest.values()) chosen.set(mesh, away)
-  return [...chosen].map(([mesh, away]): Kind => ({ away, stand: alone(mesh, { visible: true, frustumCulled: false, layers: new T.Layers(), onBeforeRender() {}, onAfterRender() {} }) }))
-    .sort((a, b) => a.away - b.away)
+  // The stand-in is always drawn, wherever the camera looks, and runs none of the object's own draw hooks.
+  const always = () => ({ visible: true, frustumCulled: false, layers: new T.Layers(), onBeforeRender() {}, onAfterRender() {} })
+  return [...chosen].map(([mesh, away]): Kind => ({ away, stand: standIn(mesh, always()) })).sort((a, b) => a.away - b.away)
 }
