@@ -29,7 +29,7 @@ import { clinicRoomSurfaces, clinicMaterials } from './clinic-finish'
 import { acupuncturistSurfaces } from './acupuncturist-finish'
 import { brothelSurfaces } from './brothel-finish'
 import { sewingSurfaces } from './sewing-finish'
-import { dumplingSurfaces } from './dumpling-finish'
+import { brushSurfaces } from './brush-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
@@ -576,7 +576,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       upperLanding(g)
     }
     if (fitted.rooms && n === 3) about(g, 'home-walls', () => sewingSurfaces(g))
-    if (fitted.rooms && n === 6) about(g, 'home-walls', () => dumplingSurfaces(g))
+    if (fitted.rooms && n === 9) about(g, 'home-walls', () => brushSurfaces(g, y))
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
       const a = rect(mei), [win] = mei.room.windows, gate = doorway(mei), wc = toilets[0]
