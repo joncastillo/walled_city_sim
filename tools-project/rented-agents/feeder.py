@@ -1,0 +1,98 @@
+"""Hand the next batch of objects to a rented machine the moment its agent ends. Runs until the queue is empty.
+
+    python tools-project/rented-agents/feeder.py
+
+queue.json holds the batches, each { model, keys, lines, titles?, events? }. An idle machine whose commits are all merged and pushed is moved to the newest main and takes a Fable batch.
+Any other idle machine takes a Sonnet batch and goes on in the same checkout, so its commits stay for the collector.
+"""
+import json, pathlib, subprocess, sys, time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+HERE = ROOT / '.local' / 'fable-fleet'   # private state: queue, assignments, task texts
+TOOLS = ROOT / 'tools-project' / 'rented-agents'
+sys.argv = ['fleet', 'none']
+exec((TOOLS / 'fleet.py').read_text().rsplit('cmd = sys.argv', 1)[0])   # machines(), ssh(), start()
+load = lambda name: json.loads((HERE / name).read_text(encoding='utf-8'))
+save = lambda name, value: (HERE / name).write_text(json.dumps(value, indent=1), encoding='utf-8')
+PLACE = lambda m: str(m.get('geolocation') or '').split(',')[0]
+
+
+def idle(machine):
+    try:
+        out = ssh(machine, 'test -f /workspace/fable/ready && pgrep -fc "[c]laude -p"', timeout=40).stdout.decode().strip().splitlines()
+        return out[-1:] == ['0']
+    except Exception:
+        return False
+
+
+def current(machine):
+    """True when everything this machine committed is already on main, so it may be moved to the newest main."""
+    git = lambda *args: subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True)
+    try:
+        head = ssh(machine, 'cd /workspace/fable/game && git rev-parse HEAD', timeout=40).stdout.decode().strip().splitlines()[-1]
+    except Exception:
+        return False
+    git('fetch', '-q', 'origin')
+    return git('merge-base', '--is-ancestor', head, 'origin/main').returncode == 0
+
+
+def renew(machine):
+    """Move the machine to the newest main and forget its merged patches."""
+    mid = str(machine['id'])
+    subprocess.run([sys.executable, str(TOOLS / 'fleet.py'), 'update', mid], cwd=ROOT, capture_output=True, timeout=900)
+    merged = load('merged.json'); merged[mid] = 0; save('merged.json', merged)
+    for old in pathlib.Path('D:/dev/vast-backup/fable/%s/latest/patches' % mid).glob('*.patch'):
+        old.unlink()
+
+
+def give(machine, batch):
+    mid, model = str(machine['id']), batch['model']
+    text = (TOOLS / 'tasks' / ('fable-refine-template.md' if model == 'fable' else 'sonnet-template.md')).read_text(encoding='utf-8').replace('__OBJECTS__', '\n'.join(batch['lines']))
+    task = HERE / ('feed-%s-%s.md' % (mid, time.strftime('%H%M')))
+    task.write_text(text, encoding='utf-8')
+    start(mid, str(task), model)
+    assign = load('assign.json')
+    assign[mid] = batch['keys'] if model == 'fable' else {'model': model, 'keys': batch['keys'], 'titles': batch.get('titles', {})}
+    save('assign.json', assign)
+    if batch.get('events'):
+        events = [{'id': 'feeder-%s-%s' % (e['key'], time.strftime('%m%d%H%M')), 'key': e['key'], 'group': e['group'], 'title': e['title'], 'status': 'Processing',
+                   'note': ('Given to a rented Sonnet worker (Vast Sonnet %s) on %s. %s' % (PLACE(machine), time.strftime('%Y-%m-%d'), e.get('note', '')))[:600]} for e in batch['events']]
+        record = HERE / ('feed-review-%s.json' % mid)
+        record.write_text(json.dumps(events), encoding='utf-8')
+        subprocess.run('npm run -s review:progress -- --record "%s"' % record, shell=True, cwd=ROOT, capture_output=True, timeout=600)
+
+
+reconciled = {}
+while True:
+    try:
+        queue = load('queue.json')
+        if not queue:
+            print(time.strftime('%H:%M:%S'), 'queue empty', flush=True)
+            break
+        assign = load('assign.json')
+        for machine in machines():
+            if not queue or not idle(machine):
+                continue
+            # Fable refines files that other machines changed, so it must start from the newest main.
+            fresh = any(b['model'] == 'fable' for b in queue) and current(machine)
+            batch = next((b for b in queue if b['model'] == ('fable' if fresh else 'sonnet')), None)
+            if not batch:
+                # Nothing fits. Have it merge main once, so that its work can be merged here and it can take Fable work.
+                subprocess.run([sys.executable, str(TOOLS / 'fleet.py'), 'keep', str(machine['id'])], cwd=ROOT, capture_output=True, timeout=120)
+                head = ssh(machine, 'cd /workspace/fable/game && git rev-parse HEAD', timeout=40).stdout.decode().strip()
+                if reconciled.get(machine['id']) == 'running':
+                    reconciled[machine['id']] = head          # it has ended: this head is the reconciled one
+                elif not fresh and reconciled.get(machine['id']) != head:
+                    start(str(machine['id']), str(TOOLS / 'tasks' / 'reconcile-task.md'), 'sonnet')
+                    reconciled[machine['id']] = 'running'
+                    print(time.strftime('%H:%M:%S'), machine['id'], 'reconcile with main', flush=True)
+                continue
+            if fresh:
+                renew(machine)
+            queue.remove(batch)
+            save('queue.json', queue)
+            give(machine, batch)
+            print(time.strftime('%H:%M:%S'), machine['id'], PLACE(machine), batch['model'], ', '.join(batch['keys']), flush=True)
+    except Exception as problem:
+        print(time.strftime('%H:%M:%S'), type(problem).__name__, str(problem)[:160], flush=True)
+    time.sleep(60)
