@@ -158,10 +158,27 @@ function riceBag(seed: number) {
     c.fillRect(0, 0, 256, 160)
     c.fillStyle = '#a5281e'
     c.fillRect(18 + seed % 3 * 14, 22, 62, 74)
+    // The photo shows print but its words cannot be read, so these are the usual wording of a rice sack.
+    const mark = ['\u{91d1}\u{8c61}', '\u{5bcc}\u{8cb4}', '\u{5927}\u{7c73}'][seed % 3]
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillStyle = '#efe6c8'
+    c.font = '900 30px "Microsoft JhengHei", "PingFang TC", sans-serif'
+    Array.from(mark).forEach((ch, i) => c.fillText(ch, 49 + seed % 3 * 14, 42 + i * 34))
     c.fillStyle = '#1c1812'
-    for (let k = 0; k < 2; k++) for (let i = 0; i < 26; i++)
-      c.fillRect(100 + k * 66 + r() * 44, 28 + r() * 58, 5 + r() * 22, 4 + r() * 5)
-    for (let y = 112; y < 148; y += 13) for (let x = 24; x < 230; x += 11) c.fillRect(x, y + r() * 2, 6 + r() * 3, 5)
+    c.font = '900 34px "Microsoft JhengHei", "PingFang TC", serif'
+    c.fillText('\u{6cf0}\u{570b}\u{9999}\u{7c73}', 172, 46, 140)
+    c.font = 'bold 20px "Microsoft JhengHei", "PingFang TC", serif'
+    c.fillText('\u{9802}\u{4e0a}\u{7d72}\u{82d7}', 172, 82, 140)
+    c.font = 'bold 17px Georgia, serif'
+    c.fillText('THAI FRAGRANT RICE', 128, 118, 214)
+    c.fillStyle = '#a5281e'
+    c.fillText('\u{6de8}\u{91cd} 8 \u{516c}\u{65a4}  NET 8 KG', 128, 140, 214)
+    // Scuffs and creases in the woven sacking.
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = i % 3 ? '#4a3a2222' : '#fffaf033'
+      c.fillRect(r() * 256, r() * 160, 1 + r() * 7, 1)
+    }
   })
   return new T.MeshStandardMaterial({ map, roughness: .6 })
 }
