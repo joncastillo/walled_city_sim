@@ -97,12 +97,14 @@
           <div id="board-mine">
             <p class="max-w-none text-sm">Everything you sent: the tasks your helper did, your photos and your reports.</p>
             <div id="work" class="frame"></div>
+            <button id="work-more" type="button" class="ghost mt-3" hidden>Load next 50</button>
           </div>
           <div id="board-all" hidden>
             <p class="max-w-none text-sm">Everything the project's AI agents are making for the city, on the project's machines. Nothing here was made by your computer. Each row is one object, such as a kettle or a shop sign. Open a row to see every version the agents tried: how it looked before, each new version with the score our checker gave it, and the one that was kept. Click a picture to see it larger.</p>
             <p class="max-w-none text-sm">Does a version look wrong for the Walled City? Press "Mark as bad" under it. That puts it on a list the project owner reads, so it gets a second look. It changes nothing on your computer, and you can undo it.</p>
             <div id="board-tabs" class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Which objects to show"></div>
             <div id="board-list" class="frame"></div>
+            <button id="board-more" type="button" class="ghost mt-3" hidden>Load next 50</button>
           </div>
         </section>
         <dialog id="zoom" class="m-auto max-w-[94vw] rounded border border-line bg-ink p-4 text-ivory backdrop:bg-black/80">
@@ -131,6 +133,10 @@
             <span id="own-state" class="flex items-center gap-2 text-sm"></span>
           </div>
           <p class="text-sm">The picture shows beside your nickname in the game, when your computer takes a task, works on it and finishes it. Your own picture is cut to a small square. Others see it once the owner has checked it, and your chosen cartoon shows until then.</p>
+          <h3 class="mt-4 text-amber">Your colour</h3>
+          <div id="colours" class="mt-2 flex flex-wrap gap-3" role="group" aria-label="Choose a colour"></div>
+          <div id="colour-sample" class="mt-3 flex items-start gap-2"></div>
+          <p class="text-sm">Your speech bubbles take this colour, in the game and in the chat.</p>
         </dialog>
 
         <section class="mt-10">

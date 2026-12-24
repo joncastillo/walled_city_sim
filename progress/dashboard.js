@@ -116,8 +116,8 @@ async function refresh() {
 // review records, with pictures of game renders only.
 const HALVES = [['mine', 'Your contributions'], ['all', 'All contributors']]
 const GROUPS = [['Processing', 'Being made'], ['Pending', 'Waiting'], ['Done', 'Done']]
-const STEP = 30
-let items = [], marked = new Set(), marks = {}, showing = 'Processing', shown = STEP, half = 'mine', published = false
+// items is what has been read of the group that shows, counts is how many objects each group holds, more says whether older ones follow.
+let items = [], counts = {}, more = false, marked = new Set(), marks = {}, showing = 'Processing', half = 'mine', published = false
 
 // The two buttons that switch halves. "All contributors" stays greyed out until the project has published its board.
 function drawHalves() {
@@ -154,7 +154,8 @@ function itemRow(item) {
   const box = make('details'), head = make('summary', 'cursor-pointer px-4 py-2 hover:bg-panel', item.title)
   const kept = item.shots.find(shot => shot.pick === 'accepted' || shot.pick === 'best')
   head.append(make('span', 'ml-3 text-sm text-muted', item.group || ''), make('span', 'ml-3 text-sm tabular-nums text-amber', kept ? grade(kept.score) : ''),
-    make('span', 'ml-3 text-sm text-muted', item.shots.length === 1 ? '1 picture' : item.shots.length + ' pictures'))
+    make('span', 'ml-3 text-sm text-muted', item.shots.length === 1 ? '1 picture' : item.shots.length + ' pictures'),
+    make('span', 'ml-3 text-sm text-muted', item.at ? (item.status === 'Done' ? 'done ' : '') + time(item.at) : ''))
   // The pictures are made when the row is first opened, so a closed row loads none.
   box.ontoggle = () => {
     if (!box.open || box.childElementCount > 1) return
@@ -166,31 +167,35 @@ function itemRow(item) {
   return box
 }
 
-function drawBoard() {
-  const rows = items.filter(item => item.status === showing)
+// Draw the group that shows. Rows read with "Load next 50" are added below the ones already there, which stay as they are.
+function drawBoard(added) {
   $('board-tabs').replaceChildren(...GROUPS.map(([status, label]) => {
-    const button = make('button', 'ghost' + (status === showing ? ' border-amber bg-panel text-amber' : ''), label + ' (' + items.filter(item => item.status === status).length + ')')
-    Object.assign(button, { type: 'button', ariaPressed: String(status === showing), onclick: () => { showing = status; shown = STEP; drawBoard() } })
+    const button = make('button', 'ghost' + (status === showing ? ' border-amber bg-panel text-amber' : ''), label + ' (' + (counts[status] || 0) + ')')
+    Object.assign(button, { type: 'button', ariaPressed: String(status === showing), onclick: () => board(status) })
     return button
   }))
-  $('board-list').replaceChildren(...rows.slice(0, shown).map(itemRow))
-  if (!rows.length) $('board-list').append(make('p', 'text-muted', 'Nothing here right now.'))
-  if (rows.length > shown) {
-    const more = make('button', 'w-full px-4 py-2 text-left text-sm text-amber hover:bg-panel', 'Show more (' + (rows.length - shown) + ' left)')
-    Object.assign(more, { type: 'button', onclick: () => { shown += STEP; drawBoard() } })
-    $('board-list').append(more)
-  }
+  if (added) $('board-list').append(...added.map(itemRow))
+  else $('board-list').replaceChildren(...items.map(itemRow))
+  if (!items.length) $('board-list').append(make('p', 'text-muted', 'Nothing here right now.'))
+  Object.assign($('board-more'), { hidden: !more, onclick: () => board(showing, items.length) })
 }
 
-async function board() {
+// Read one group of the board: its newest fifty objects, or the fifty after the ones already read.
+async function board(status = showing, from = 0) {
   try {
-    items = (await call('work')).items
-    const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
-    marked = new Set(mine.mine)
-    marks = mine.counts
-    published = true
-    drawHalves()
-    drawBoard()
+    const data = await call('work?status=' + status + '&from=' + from)
+    items = from ? [...items, ...data.items] : data.items
+    showing = status
+    counts = data.counts
+    more = data.more
+    if (!published) {
+      const mine = await call('flags').catch(() => ({ mine: [], counts: {} }))
+      marked = new Set(mine.mine)
+      marks = mine.counts
+      published = true
+      drawHalves()
+    }
+    drawBoard(from ? data.items : null)
   } catch { /* "All contributors" stays greyed out until the project publishes its board. */ }
 }
 

@@ -30,8 +30,11 @@ const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
 const STEPS = { files: 'getting the project files', claude: 'Claude is at work', codex: 'Codex is at work', check: 'fitting the work to the newest version', send: 'sending the result' }
 // How a contributor shows to others: the nickname when there is one, and the chosen picture or a cartoon made from the record.
-const WHO = "coalesce(nullif(c.nick,''), c.name) shown, case when c.avatar<>'' then c.avatar else 'face:'||substr(c.id,1,8) end pic"
-const shown = who => ({ shown: who.nick || who.name, pic: who.avatar || 'face:' + who.id.slice(0, 8) })
+// colour is the colour the person chose for their speech bubbles, or empty for the colour of their cartoon.
+const WHO = "coalesce(nullif(c.nick,''), c.name) shown, case when c.avatar<>'' then c.avatar else 'face:'||substr(c.id,1,8) end pic, coalesce(c.colour,'') colour"
+const shown = who => ({ shown: who.nick || who.name, pic: who.avatar || 'face:' + who.id.slice(0, 8), colour: who.colour || '' })
+// The colours offered for speech bubbles. Each reads well on the dark pages and in the game.
+const COLOURS = ['#f28b82', '#ffb347', '#ffd95a', '#8fd36b', '#63c7d9', '#7fb2ff', '#b38cf0', '#f27d9d', '#e8d3b0', '#f4f1ea']
 // A weekly budget in tokens, or in US dollars at API prices. Zero for both means no limit.
 const budget = body => [Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), Math.max(0, Math.min(1e6, Number(body.weekly_usd) || 0))]
 // What a computer has, or the least a task needs. Sizes are whole gigabytes.
@@ -186,21 +189,32 @@ async function used(env, who, now) {
 
 async function account(env, who, now) {
   const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
-  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins }
+  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
 }
 
-// Everything the signed-in person sent, in any state, with their tokens by UTC day.
+// Lists on the page come fifty rows at a time, the newest first. "Load next 50" asks for the rows after those.
+const PAGE = 50
+const start = url => Math.max(0, Math.min(100000, Math.floor(Number(url.searchParams.get('from')) || 0)))
+
+// What the person sent, in any state, the newest first: fifty rows from a place in the list, and whether more follow.
+async function sentBy(env, who, from = 0) {
+  const { results } = await env.DB.prepare('select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.image,x.previous,x.current,x.completed,x.private,x.anonymize,x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit ? offset ?')
+    .bind(who.id, PAGE + 1, from).all()
+  return { work: results.slice(0, PAGE), more: results.length > PAGE }
+}
+
+// Everything the signed-in person sent, with their tokens by UTC day.
 async function mine(env, who, now) {
-  const [days, work] = await Promise.all([
+  const [days, sent] = await Promise.all([
     env.DB.prepare("select substr(at,1,10) day, sum(tokens) tokens, sum(case when state='accepted' then tokens else 0 end) accepted, sum(cost) usd, count(*) tasks from contributions where contributor=? and kind='token' group by day order by day desc limit 1000").bind(who.id).all(),
-    env.DB.prepare('select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.image,x.previous,x.current,x.completed,x.private,x.anonymize,x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit 100').bind(who.id).all(),
+    sentBy(env, who),
   ])
   const sum = start => days.results.filter(row => row.day.startsWith(start)).reduce((all, row) => {
     for (const name in all) all[name] += row[name]
     return all
   }, { tokens: 0, accepted: 0, usd: 0, tasks: 0 })
   return json({ ...await account(env, who, now), since: who.created, hardware: read(who.hardware),
-    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, days: days.results.slice(0, 60), work: work.results })
+    sums: { day: sum(now.slice(0, 10)), month: sum(now.slice(0, 7)), year: sum(now.slice(0, 4)), all: sum('') }, days: days.results.slice(0, 60), ...sent })
 }
 
 // What every contributor sent on one UTC day, for the owner.
@@ -399,9 +413,9 @@ async function working(env, now) {
   const reports = [
     ...own.results.map(row => ({ source: row.source, doing: row.doing, done: Boolean(row.done), at: row.at })),
     // A held task also says what the contributor's computer is doing with it, when the script told us.
-    ...held.results.map(row => ({ source: row.shown, pic: row.pic, doing: task(row.doing) + (STEPS[row.step] ? ' (' + STEPS[row.step] + ')' : ''), done: false,
+    ...held.results.map(row => ({ source: row.shown, pic: row.pic, colour: row.colour, doing: task(row.doing) + (STEPS[row.step] ? ' (' + STEPS[row.step] + ')' : ''), done: false,
       at: row.step_at || new Date(Date.parse(row.until) - LEASE_HOURS * 36e5).toISOString() })),
-    ...sent.results.map(row => ({ source: row.shown, pic: row.pic, doing: task(row.doing), done: true, at: row.at })),
+    ...sent.results.map(row => ({ source: row.shown, pic: row.pic, colour: row.colour, doing: task(row.doing), done: true, at: row.at })),
   ].sort((one, other) => other.at.localeCompare(one.at)).slice(0, 20)
   // Who is at work now, by name: the owner's own agents, then the contributors whose computers hold a task.
   const who = [...crew.results.map(row => ({ name: row.source, agents: row.agents })), ...held.results.map(row => ({ name: row.shown, pic: row.pic, agents: 1 }))]
@@ -448,7 +462,7 @@ async function step(request, env, who, now) {
   return json({ task: body.task, step: body.step })
 }
 
-// The person's settings: the nickname others see, and a cartoon picture. An empty nickname goes back to the username.
+// The person's settings: the nickname others see, a cartoon picture and the colour of their speech bubbles. An empty nickname goes back to the username.
 async function profile(request, env, who, now) {
   const body = await request.json().catch(() => ({})), sets = [], values = []
   if (body.nick !== undefined) {
@@ -465,6 +479,12 @@ async function profile(request, env, who, now) {
     if (seed && !/^[a-z0-9]{1,12}$/.test(seed)) fail(400, 'Choose one of the pictures')
     sets.push('avatar=?')
     values.push(seed ? 'face:' + seed : '')
+  }
+  if (body.colour !== undefined) {
+    const colour = clean(body.colour, 7).toLowerCase()
+    if (colour && !COLOURS.includes(colour)) fail(400, 'Choose one of the colours')
+    sets.push('colour=?')
+    values.push(colour || null)
   }
   if (!sets.length) fail(400, 'Nothing to change')
   await count(env, 'profile:' + who.id + ':' + now.slice(0, 10), 30, 'Too many changes today. Try again tomorrow')
@@ -595,6 +615,19 @@ async function keepWork(request, env, name) {
 async function sentWork(url, env) {
   const found = await env.FILES.list({ prefix: 'work/shot/', cursor: url.searchParams.get('cursor') || undefined, limit: 1000 })
   return json({ shots: found.objects.map(item => item.key.slice(10)), cursor: found.truncated ? found.cursor : null })
+}
+
+// One group of the work board: fifty objects from a place in the list, the newest first, so the page never fetches the
+// whole board. An object's date is that of the picture that was kept, or else of its newest picture.
+async function workList(url, env) {
+  const found = await env.FILES.get('work/board.json')
+  if (!found) fail(404, 'The work board is not published yet')
+  const board = await new Response(found.body).json(), status = clean(url.searchParams.get('status'), 20) || 'Processing', from = start(url), counts = {}
+  const dated = shots => (shots.find(shot => shot.pick === 'accepted') || {}).at || shots.reduce((last, shot) => (shot.at || '') > last ? shot.at : last, '')
+  for (const item of board.items) counts[item.status] = (counts[item.status] || 0) + 1
+  const rows = board.items.filter(item => item.status === status).map(item => ({ ...item, shots: item.shots || [], at: dated(item.shots || []) }))
+    .sort((one, two) => (Date.parse(two.at) || 0) - (Date.parse(one.at) || 0))
+  return json({ made: board.made, counts, items: rows.slice(from, from + PAGE), more: rows.length > from + PAGE }, 200, 'private, max-age=120')
 }
 
 async function workFile(env, name, type, cache) {
@@ -853,11 +886,12 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET work/sent') return boardSender(request, env), await sentWork(url, env)
     if (['PUT', 'DELETE'].includes(request.method) && path.startsWith('work/')) return boardSender(request, env), await keepWork(request, env, path.slice(5))
     const who = await member(request, env, now)
-    if (route === 'GET work') return await workFile(env, 'work/board.json', 'application/json', 'private, max-age=120')
+    if (route === 'GET work') return await workList(url, env)
     if (request.method === 'GET' && SHOT.test(path.replace(/^shot\//, '')) && path.startsWith('shot/')) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')
     if (route === 'POST key') return await scriptKey(env, who)
     if (route === 'GET me') return json(await account(env, who, now))
     if (route === 'GET mine') return await mine(env, who, now)
+    if (route === 'GET mine/work') return json(await sentBy(env, who, start(url)))
     if (route === 'POST buy') return await buy(request, env, who, now)
     if (route === 'POST wear') return await wear(request, env, who)
     if (route === 'POST photos') return await photo(request, env, who, now)

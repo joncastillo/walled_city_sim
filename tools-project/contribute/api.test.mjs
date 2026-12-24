@@ -101,7 +101,7 @@ test('a photo needs a description and a source, and stays private until accepted
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 200)
   assert.equal((await call('POST', 'review', { token: 'owner-key', body: { id: row.id, accept: true } })).status, 404)
   assert.equal((await call('GET', 'file/' + row.image)).status, 200)
-  assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows.map(({ pic, ...row }) => row), [{ name: 'Photo_Giver', shown: 'Photo_Giver', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
+  assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows.map(({ pic, ...row }) => row), [{ name: 'Photo_Giver', shown: 'Photo_Giver', colour: '', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
 })
 
 test('a private photo counts but is never shown', async () => {
@@ -421,12 +421,25 @@ test('the work board is sent with a key and shown to signed-in people only', asy
   env.BACKUP_KEY = 'tx2-key'
   assert.equal((await call('GET', 'work', { token })).status, 404)
   assert.equal((await call('PUT', 'work/board', { token, body: { items: [] } })).status, 401)
-  assert.equal((await call('PUT', 'work/board', { token: 'tx2-key', body: { items: [{ key: 'kettle' }] } })).status, 201)
+  // Sixty finished objects, one a day, and one still being made.
+  const day = n => new Date(Date.UTC(2026, 9, 1 + n)).toISOString()
+  const done = Array.from({ length: 60 }, (_, n) => ({ key: 'done-' + n, status: 'Done', shots: [{ id: 'a' + n, at: day(n + 5), pick: 'rejected' }, { id: 'b' + n, at: day(n), pick: 'accepted' }] }))
+  assert.equal((await call('PUT', 'work/board', { token: 'tx2-key', body: { made: day(70), items: [...done, { key: 'kettle', status: 'Processing' }] } })).status, 201)
   assert.equal((await call('PUT', 'work/shot/' + shot, { token: 'tx2-key', bytes: new Uint8Array([1, 2, 3]) })).status, 400)
   assert.equal((await call('PUT', 'work/shot/../secret', { token: 'tx2-key', bytes: jpeg })).status, 400)
   assert.equal((await call('PUT', 'work/shot/' + shot, { token: 'tx2-key', bytes: jpeg })).status, 201)
   assert.deepEqual((await call('GET', 'work/sent', { token: 'owner-key' })).data.shots, [shot])
-  assert.deepEqual((await call('GET', 'work', { token })).data, { items: [{ key: 'kettle' }] })
+  // The page reads one group, fifty at a time, by the date the kept picture was made, the newest first.
+  assert.deepEqual((await call('GET', 'work', { token })).data, { made: day(70), counts: { Done: 60, Processing: 1 }, items: [{ key: 'kettle', status: 'Processing', shots: [], at: '' }], more: false })
+  const first = (await call('GET', 'work?status=Done', { token })).data, next = (await call('GET', 'work?status=Done&from=50', { token })).data
+  assert.deepEqual([first.items.length, first.items[0].key, first.items[0].at, first.items[49].key, first.more], [50, 'done-59', day(59), 'done-10', true])
+  assert.deepEqual([next.items.length, next.items[0].key, next.items[9].key, next.more], [10, 'done-9', 'done-0', false])
+  // A person's own list comes the same way: the newest fifty, then the ones after them.
+  assert.deepEqual((await call('GET', 'mine/work?from=0', { token })).data, { work: [], more: false })
+  const { id } = await env.DB.prepare("select id from contributors where name='Board_Reader'").first()
+  for (let n = 0; n < 55; n++) await env.DB.prepare("insert into contributions(id,contributor,kind,at,text) values(?,?,'note',?,?)").bind('note-' + n, id, day(n), 'Note ' + n).run()
+  const mine = (await call('GET', 'mine', { token })).data, older = (await call('GET', 'mine/work?from=50', { token })).data
+  assert.deepEqual([mine.work.length, mine.work[0].id, mine.more, older.work.map(row => row.id).join(), older.more], [50, 'note-54', true, 'note-4,note-3,note-2,note-1,note-0', false])
   assert.equal((await call('GET', 'shot/' + shot, { token })).status, 200)
   assert.equal((await call('GET', 'shot/' + shot)).status, 401)
   assert.equal((await call('GET', 'work')).status, 401)
@@ -584,6 +597,12 @@ test('a contributor shows under a nickname and a picture, and their computer say
   assert.match(me.pic, /^face:[0-9a-f]{8}$/)
   assert.equal((await set({ face: 'f7' })).data.pic, 'face:f7')
   assert.equal((await set({ face: '<svg>' })).status, 400)
+  // A colour for speech bubbles comes from the offered list, and shows wherever the person speaks.
+  assert.equal(me.colour, '')
+  const colour = me.colours[4]
+  assert.deepEqual([(await set({ colour })).data.colour, (await set({ colour: '#000000' })).status, (await set({ colour: 'red' })).status], [colour, 400, 400])
+  await call('POST', 'chat', { token, body: { text: 'Good evening' } })
+  assert.equal((await call('GET', 'chat')).data.messages[0].colour, colour)
   // The person's own picture waits for the owner. Until then only they can open it, and others still see the cartoon.
   const sent = await call('POST', 'avatar', { token, form: fields({ image: png }) })
   assert.equal(sent.status, 201)
@@ -601,9 +620,9 @@ test('a contributor shows under a nickname and a picture, and their computer say
   assert.deepEqual([(await call('POST', 'step', { token, body: { task: task.id, step: 'dance' } })).status, (await call('POST', 'step', { token: other, body: { task: task.id, step: 'claude' } })).status], [400, 404])
   await call('POST', 'step', { token, at: '2026-12-23T10:02:00.000Z', body: { task: task.id, step: 'claude' } })
   const report = async at => (await call('GET', 'working', { at })).data.reports[0]
-  assert.deepEqual(await report('2026-12-23T10:03:00.000Z'), { source: 'Auntie Lam', pic: name, doing: 'the task "Fix a sign" (Claude is at work)', done: false, at: '2026-12-23T10:02:00.000Z' })
+  assert.deepEqual(await report('2026-12-23T10:03:00.000Z'), { source: 'Auntie Lam', pic: name, colour, doing: 'the task "Fix a sign" (Claude is at work)', done: false, at: '2026-12-23T10:02:00.000Z' })
   await call('POST', 'submit', { token, at: '2026-12-23T10:09:00.000Z', form: fields({ task: task.id, model: 'claude-sonnet-5-6', tokens: '900', link: pr }) })
-  assert.deepEqual(await report('2026-12-23T10:10:00.000Z'), { source: 'Auntie Lam', pic: name, doing: 'the task "Fix a sign"', done: true, at: '2026-12-23T10:09:00.000Z' })
+  assert.deepEqual(await report('2026-12-23T10:10:00.000Z'), { source: 'Auntie Lam', pic: name, colour, doing: 'the task "Fix a sign"', done: true, at: '2026-12-23T10:09:00.000Z' })
   // Chat names the nickname too. An emptied nickname goes back to the username.
   await call('POST', 'chat', { token, body: { text: 'Hello from the night shift' } })
   assert.deepEqual((({ name, shown, pic }) => [name, shown, pic])((await call('GET', 'chat')).data.messages[0]), ['Night_Shift', 'Auntie Lam', name])

@@ -3,7 +3,7 @@ import { SLOTS, items } from '../tools-project/contribute/shop.js'
 import { avatar, emblem, medal, readLook } from './avatar.js'
 import { $, art, call, count, make, money, post, row, signInBox, signOut, whoami } from './contributor.js'
 import { headerSign } from './helper-sign.js'
-import { portrait } from './portrait.js'
+import { portrait, tint, tinted } from './portrait.js'
 
 const say = text => { $('status').textContent = text }
 let me = null, methods = null
@@ -153,6 +153,7 @@ async function chat() {
       head.append(name, make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })))
       const sign = emblem(readLook(item.look).emblem)
       if (sign) head.append(art(sign))
+      tinted(bubble, name, tint(item))
       bubble.append(head, make('p', 'mt-1 break-words text-ivory', item.text))
       line.append(portrait(item.pic, 34), bubble)
       return line
