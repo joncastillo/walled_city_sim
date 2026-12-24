@@ -305,6 +305,9 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   const under = (side: Side, y: number) => beside(side, fixed(TRAY_HOME, 0, y, side === 'L' ? .11 : -.11), .5)
   at('helper', 33.6, under('L', .06), under('R', .06))
   at('helper', 34.7, beside('L', fixed(LOW, .06, .05, .08), .5), beside('R', fixed(LOW, .06, .05, -.08), .5))
+  // She comes up from under the bench with her palms turned in, not rolled over.
+  const risen = (side: Side) => beside(side, own('helper', side === 'L' ? -.17 : .17, .66, -.2), .3)
+  at('helper', 35.15, risen('L'), risen('R'))
   at('helper', 35.6, null, null)
   // Out where the lane can see her, she wipes her hands down her front and folds them while she watches the child.
   const apron = (s: number, y: number) => g(own('helper', s * .065, y, -.17), [-s * .2, -1, -.1], [0, 0, 1], .1)
@@ -317,9 +320,10 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   at('helper', 45.7, null, null)
   const laying = (side: Side, y: number, spot: T.Vector3) => over(side, fixed(spot, 0, y, 0), y < .08 ? .25 : .6)
   const onTray = [v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z + .09), v(TRAY_HOME.x, TRAY_HOME.y, TRAY_HOME.z - .09)]
-  at('helper', 46.2, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
-  at('helper', 46.8, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
-  at('helper', 47.3, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
+  at('helper', 46.2, laying('L', .07, v(-1.4, .745, -3.18)), laying('R', .07, v(-1.4, .745, -3.34)))
+  at('helper', 46.8, laying('L', .14, onTray[0]), laying('R', .14, onTray[1]))
+  at('helper', 47.2, laying('L', .05, onTray[0]), laying('R', .05, onTray[1]))
+  at('helper', 47.6, laying('L', .1, onTray[0]), laying('R', .1, onTray[1]))
   at('helper', LOOP, strands('L', .01, -.02), strands('R', .09, .02))
 
   // The child. Its wrists stay straight, so only where a hand goes is given; it aims on past a thing to lay the palm
@@ -340,30 +344,30 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
   onRim(1.8)
   at('child', 2.1, rim('L'), rim('R', .045))
   onRim(2.35)
-  onRim(3.6)
+  onRim(3.4)
   // Down on its heels, one hand on a knee, prodding the ball with the other.
   const knee = g(kid(-.1, .25, -.17), [.3, -.7, -.6], [.3, -1, .2], .3)
   const prod = (up: number) => touch('R', fixed(BALL, .0, .06 + up, -.01), .55)
-  at('child', 4.3, null, null)
+  at('child', 4.0, null, null)
   at('child', 5.1, knee, prod(.1))
   for (const t of POKES) { at('child', t - .25, knee, prod(.09)); at('child', t, knee, prod(0)); at('child', t + .22, knee, prod(.07)) }
   at('child', 7.9, knee, prod(.08))
   at('child', 8.6, null, null)
   at('child', 9.7, null, null)
   onRim(10.7)
-  onRim(12.8)
+  onRim(12.6)
   // Arms loose, rocking from foot to foot.
   const front = (s: number) => g(kid(s * .02, .5 + .008 * s, -.15), [-s * .7, -.5, -.3], [-s, 0, 0], .6)
   const hands = (t: number, f: (s: number) => Grasp) => at('child', t, f(-1), f(1))
-  at('child', 13.4, null, null)
+  at('child', 13.2, null, null)
   at('child', 14.3, null, null)
   at('child', 16.1, null, null)
   // Rubs its nose with the back of a hand.
   at('child', 16.5, null, null)
   for (const [t, x] of [[17.0, .02], [17.25, -.015], [17.5, .025], [17.75, -.01]]) at('child', t, null, g(kid(x, .84, -.17), [-1, .3, 0], [0, 0, 1], .5))
   onRim(18.6)
-  onRim(19.6)
-  at('child', 20.5, null, null)
+  onRim(19.2)
+  at('child', 20.0, null, null)
   hands(21.3, front)
   hands(23.2, front)
   // Scratches behind its ear while it watches the nests come off the tray.
@@ -426,8 +430,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
     [parcels[1], [[0, null], [16.4, PAPER], [20.2, ['maker', 'both']], [21.2, PILE[1]], [25.25, ['maker', 'R']], [26.3, slot(.09)], [33.4, ['helper', 'L']], [34.7, lift(LOW, 0).add(v(0, 0, .09))], [40, null]]],
   ]
   plans.push([treat, [[0, null], [32.9, ['maker', 'R']], [36, ['child', 'both']], [43.7, ROLL], [46.05, ['child', 'both']], [46.7, ['child', 'R']], [47.15, null]]])
-  // Nests 2 and 3 come back onto the tray as she lays them there.
-  for (const i of [2, 3]) plans[i][1].push([46.8, slot(i === 2 ? -.09 : .09)])
+  // Two fresh nests from beside the trough, which she lays back on the tray.
+  for (const i of [2, 3]) plans[i][1].push([44, null], [44.5, v(-1.4, .745, i === 2 ? -3.34 : -3.18)], [46.2, ['helper', i === 2 ? 'R' : 'L']], [47.2, slot(i === 2 ? -.09 : .09)])
   // How far the paper's sides are folded over, and whether a sheet is out.
   const folds = (t: number, from: number) => [ease((t - from - 2.75) / .7), ease((t - from - 3.55) / .7)]
 
@@ -659,7 +663,8 @@ export function noodleDay(crew: T.Group, { maker, helper, child }: Crew, props: 
           thing.position.add(v((side === 'L' ? .05 : -.05) * (nests.includes(thing) ? 0 : 1), 0, 0).applyAxisAngle(UP, yawOf(who)))
         }
         thing.position.y -= .045
-        thing.rotation.y = yawOf(who)
+        // A nest off the tray keeps the way it lay.
+        thing.rotation.y = thing === nests[2] || thing === nests[3] ? 0 : yawOf(who)
         // And off where it lay, it comes up into the hand.
         const i = plan.reduce((at, [from], k) => t2 >= from ? k : at, 0), last = i > 0 ? plan[i - 1][1] : null
         if (last && !Array.isArray(last) && thing !== treat)
