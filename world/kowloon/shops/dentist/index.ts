@@ -32,14 +32,15 @@ export function fitDentist(dentist: T.Group, low: boolean, eastLimit: number) {
     mat.emissiveIntensity = mat.map ? .3 : .07
     mat.needsUpdate = true
   })
-  const pavement = laneClinic()
+  const pavement = laneClinic(low)
   pavement.position.sub(offset)
   return pavement
 }
 
 // The clinic's model is merged by material, so it is taken apart into its separate pieces. Its own pavement,
 // notched round the trough, is dropped (lane-clinic.ts lays a new one). What stands out in the trough's space, the
-// post, buckets and cloths, goes south by washOut. The window displays stay.
+// post, buckets and cloths, goes south by washOut. The window displays stay, except the casts and tooth cards in the
+// left window, which lane-clinic.ts builds.
 function moveTrough(root: T.Group, offset: T.Vector3) {
   const p = new T.Vector3()
   root.traverse(o => {
@@ -70,7 +71,15 @@ function moveTrough(root: T.Group, offset: T.Vector3) {
       const middle = box.getCenter(p).z
       const pavement = box.min.x > 11.8 && box.max.x < 18.5 && box.max.y < .23 && box.min.y > -.05 &&
         (middle > 5.75 || box.min.x > 14.6 && box.max.x < 17.4 && box.min.z > 5.18)
-      if (pavement) { changed = true; continue }
+      // The model's casts, the wrapping on them and its flat tooth cards with their teeth, in the source model frame.
+      const centre = box.getCenter(p), size = box.getSize(new T.Vector3())
+      const within = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+        centre.x > x0 && centre.x < x1 && centre.y > y0 && centre.y < y1 && centre.z > z0 && centre.z < z1
+      const name = (mesh.material as T.Material).name
+      const cast = /clinic_(plaster|paper)/.test(name) && within(12.45, 13.75, .8, 1.3, 4.25, 4.95)
+      // Its white plaster blocks and offcuts lie there too; the shelf and sill are longer than any of them.
+      const card = /clinic_card|shop_vcol/.test(name) && Math.max(size.x, size.y, size.z) < .6 && box.min.y > .74 && within(12.5, 13.7, .82, 1.2, 4.3, 4.9)
+      if (pavement || cast || card) { changed = true; continue }
       const trough = box.min.x > 14.75 && box.max.x < 17.25 && box.max.y < 1.6 && middle > 5.75 && box.max.z < 6.7
       for (const i of faces) {
         keep.push(i, i + 1, i + 2)
