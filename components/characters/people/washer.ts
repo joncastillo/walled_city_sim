@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { person } from '.'
-import { carried, holdAt, lipsOf, lookAt, player, steady, turnIn, turnWrist, type Clip } from './clip'
+import { carried, mirrored, holdAt, lipsOf, lookAt, player, steady, turnIn, turnWrist, wayBlend, type Clip, type Way, type Ways } from './clip'
 import { drinking, mug } from './mug'
 import { holdOf, palmOf } from './pose'
 import motion from './washer-motion.json'
@@ -18,9 +18,8 @@ const twisting = (t: number) => Math.sin(t * 3.2 + .7 * Math.sin(t * 1.3))
 
 // How each hand is turned for a job: the way the fingers point and the way the palm faces, for the left hand,
 // with +x towards her middle. The right hand mirrors it unless given its own.
-type Way = [number[], number[]]
 const over: Way = [[.3, -.45, -.85], [.15, -.85, .45]], knee: Way = [[.3, -.5, -.8], [.05, -.8, .55]]
-const ways: Record<string, { L?: Way, R?: Way }> = {
+const ways: Ways = {
   scrub: { L: over, R: over },
   dunk: { L: [[.2, -.75, -.6], [.3, -.55, .75]], R: [[.2, -.75, -.6], [.3, -.55, .75]] },
   // One fist under the roll and one over it.
@@ -38,7 +37,8 @@ const ways: Record<string, { L?: Way, R?: Way }> = {
   // Heels of the hands in the small of her back.
   stretch: { L: [[.45, -.88, .15], [.1, 0, -1]], R: [[.45, -.88, .15], [.1, 0, -1]] },
 }
-const mirror = ([x, y, z]: number[]) => [-x, y, z]
+
+for (const way of Object.values(ways)) if (way.R) way.R = mirrored(way.R)
 
 // A wet garment hanging between two points, twisted as it is wrung.
 function garment() {
@@ -189,14 +189,7 @@ export function washerWoman() {
   const lips = lipsOf(self), carry = carried(), settleWrists = steady(self)
   const turnNow = new T.Quaternion(), turnWas = new T.Quaternion(), spin = new T.Quaternion(), tipping = new T.Quaternion()
   const across = new T.Vector3(1, 0, 0), want = new T.Vector3(), palm = new T.Vector3(), rim = new T.Vector3(), at = new T.Vector3()
-  // The turn a pose asks of one hand, or false where the wrist is left straight.
-  const way = (pose: string, side: 'L' | 'R', out: T.Quaternion) => {
-    const found = ways[pose]?.[side]
-    if (!found) return false
-    const [fingers, face] = side === 'L' ? found : found.map(mirror)
-    turnIn(self.model, side, fingers, face, out)
-    return true
-  }
+  const blend = wayBlend(self.model, ways)
   // The mug is held round its body, the handle turned away: the palm lies this far out from its middle.
   const wall = .034
   // Where the mug stands or is held, and how far it is tipped towards her.
@@ -325,9 +318,7 @@ export function washerWoman() {
       const work = ease((t - now.travel * .7) / .5) * ease((now.travel + now.hold - t) / .4)
       for (const side of ['L', 'R'] as const) {
         const sign = side === 'L' ? 1 : -1
-        const isNow = way(now.pose, side, turnNow), was = way(before.pose, side, turnWas)
-        const weight = isNow ? was ? 1 : s : was ? 1 - s : 0
-        const turn = isNow ? was ? turnWas.slerp(turnNow, s) : turnNow : turnWas
+        const { weight } = blend(before.pose, now.pose, s, side, turnNow), turn = turnNow
         // The wrists work with the strokes: flexing over the scrubbing, turning against each other to wring.
         let flex = 0
         if (now.pose === 'scrub') flex = .28 * sign * Math.sin(t * 6.4 + .9 * Math.sin(t * 1.7) - .7) * work

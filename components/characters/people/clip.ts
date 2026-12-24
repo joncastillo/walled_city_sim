@@ -157,6 +157,33 @@ export function turnIn(model: T.Object3D, side: Side, fingers: number[], palm: n
   return model.getWorldQuaternion(out).multiply(handTurn(side, new T.Vector3().fromArray(fingers), new T.Vector3().fromArray(palm)))
 }
 
+// How each hand is turned for a job: the way the fingers point and the way the palm faces, in the model's space,
+// and, where the hand rests or works on something, the height its grip keeps.
+export type Way = [number[], number[], number?]
+export type Ways = Record<string, { L?: Way, R?: Way }>
+export const mirrored = ([fingers, palm, y]: Way): Way => [[-fingers[0], fingers[1], fingers[2]], [-palm[0], palm[1], palm[2]], y]
+
+// Blends from the last step's way of holding the hand to this one's, s of the way there. out takes the world turn.
+export function wayBlend(model: T.Object3D, ways: Ways) {
+  const before = new T.Quaternion()
+  return (was: string, now: string, s: number, side: Side, out: T.Quaternion) => {
+    const a = ways[was]?.[side], b = ways[now]?.[side]
+    if (b) turnIn(model, side, b[0], b[1], out)
+    if (a) {
+      turnIn(model, side, a[0], a[1], before)
+      if (b) out.copy(before.slerp(out, s))
+      else out.copy(before)
+    }
+    // The height, and how much of it applies.
+    const ya = a?.[2], yb = b?.[2]
+    return {
+      weight: b ? a ? 1 : s : a ? 1 - s : 0,
+      y: ya === undefined ? yb ?? 0 : yb === undefined ? ya : ya + (yb - ya) * s,
+      rest: yb === undefined ? ya === undefined ? 0 : 1 - s : ya === undefined ? s : 1,
+    }
+  }
+}
+
 // Where the lips are on this face, from the vertices that open them, in the head bone's own space.
 export function lipsOf(person: Person) {
   const { model, bones } = person, lips = new T.Vector3(0, .02, -.1), part = new T.Vector3()
