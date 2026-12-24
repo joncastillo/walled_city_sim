@@ -20,6 +20,7 @@ import { foldingTable } from '../../../components/household/folding-table'
 import { standFan } from '../../../components/household/stand-fan'
 import { shrine } from '../../../components/household/shrine'
 import { basinStack } from '../../../components/props/basin-stack'
+import { workStool } from '../../../components/household/work-stool'
 import { troughSink } from '../../../components/household/trough-sink'
 import { hungTube } from '../../../components/household/hung-tube'
 import { radio } from '../../../components/household/radio'
@@ -177,6 +178,7 @@ const kinds: Record<string, () => T.Object3D> = {
   cage: () => group(g => set(g, birdCage(), 2.2)),
   shrine: () => group(g => set(g, shrine(), 1.5)),
   basinstack: () => group(g => { g.userData.doc = narrated('tubstack'); g.add(basinStack()) }),
+  workstool: () => group(g => { g.userData.doc = narrated('stool'); g.add(workStool()) }),
   washsink: () => group(g => { g.userData.doc = narrated('sink'); g.add(troughSink()) }),
   // A lit batten close under a 2.52 m ceiling, long side along x, with its ceiling hooks and the soot above it.
   roomtube: () => group(g => {
