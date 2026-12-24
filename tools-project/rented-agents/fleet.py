@@ -23,6 +23,24 @@ HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'pack
 def on_helper():
     return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()
 
+# Words for telling apart two machines of one place and model: "Vast Sonnet Poland Lantern".
+WORDS = ['Alpaca', 'Walrus', 'Pickle', 'Biscuit', 'Waffle', 'Otter', 'Pebble', 'Muffin', 'Gecko', 'Tofu', 'Lantern', 'Comet', 'Bamboo', 'Mango', 'Jade', 'Tiger', 'Sparrow', 'Lotus', 'Ember', 'Kite', 'Wonton', 'Typhoon', 'Abacus', 'Neon', 'Peony',
+         'Harbour', 'Dragon', 'Ginger', 'Pearl', 'Tram', 'Pagoda', 'Monsoon', 'Firefly', 'Noodle', 'Gong', 'Orchid', 'Junk', 'Sesame', 'Cricket', 'Moon']
+NAMES = HELPERS.with_name('names.json')
+
+def nickname(i, model):
+    """The name a machine shows to visitors, such as "Vast Sonnet Bulgaria". The first machine of a place and model has
+    the plain name. Each later one gets a random word after it. A machine keeps its name for as long as it lives."""
+    import random
+    names = json.loads(NAMES.read_text()) if NAMES.exists() else {}
+    key = '%s:%s' % (i['id'], model.lower())
+    if key not in names:
+        base = 'Vast %s %s' % (model.title(), str(i.get('geolocation') or i['id']).split(',')[0])
+        free = [base] + [base + ' ' + word for word in random.sample(WORDS, len(WORDS))]
+        names[key] = next(name for name in free if name not in names.values())
+        NAMES.write_text(json.dumps(names, indent=1))
+    return names[key]
+
 def machines():
     r = urllib.request.Request('https://console.vast.ai/api/v1/instances/', headers={'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI']})
     return [i for i in json.load(urllib.request.urlopen(r, timeout=60)).get('instances', []) if i.get('label') == LABEL]
@@ -163,7 +181,8 @@ def helper(iid, switch='on'):
     import owner
     # The service names the machine vast-ID-country and gives it a picture and a key of its own.
     country = str(i.get('geolocation') or '').split(',')[-1].strip().lower()[-2:]
-    made = owner.call('POST', 'machines', {'vast_id': str(iid), 'country': country})
+    # The nickname is what visitors see. The service keeps the plain name vast-ID-country for its own records.
+    made = owner.call('POST', 'machines', {'vast_id': str(iid), 'country': country, 'nick': nickname(i, 'sonnet')})
     token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
     ssh(i, 'mkdir -p /workspace/helper && cat > /workspace/helper/run.sh && chmod +x /workspace/helper/run.sh', HELPER_RUN.encode(), 60)
     # The feeder skips a machine without the ready mark, so the machine never holds a batch and a helper task at once.
@@ -171,7 +190,7 @@ def helper(iid, switch='on'):
            'pgrep -f "[c]laude -p" >/dev/null && { echo busy with a batch, not started; exit; }; tmux -L helper ls >/dev/null 2>&1 && { echo already running; exit; }; '
            '[ -f /workspace/fable/ready ] && mv /workspace/fable/ready /workspace/fable/ready.helper; '
            'curl -fsSL -o /workspace/helper/contribute.py https://kowloon.joncastillo.dev/contribute.py || { echo no helper script; exit; }; '
-           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % made['name'])
+           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % (made.get('nick') or made['name']))
     say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
