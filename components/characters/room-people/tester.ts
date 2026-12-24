@@ -4,6 +4,8 @@ import * as T from 'three'
 import { living } from './live'
 import { breathe, during, hands, soft, type Way } from './hands'
 import { brushHead, dough, fibre, wood } from './things'
+import { HAND_SHAPES, mixShapes } from '../people/hand'
+import { POSES, barHold, barPoint, fingering, shaped } from './finger-shapes'
 import type { Clip } from '../people/clip'
 import motionData from './tester-motion.json'
 import plan from './tester-plan.json'
@@ -12,8 +14,13 @@ const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * 
 // How far up the handle from the head the left hand holds, in each step.
 const grips: Record<string, number> = { sight: .55, sweep: .72, look: .2, shake: .42, sight2: .9, show: .42, rest: 1.08, lift: .6 }
 const length = 1.35
+// How far round the handle the fingers come in each step, left and right: the turn at which each wrist can bring
+// its fist nearest to lying along the handle.
+const round: Record<string, [number, number]> = {
+  sight: [-.7, .7], sweep: [1.7, 0], look: [-1.05, -2.1], shake: [1.4, .5], sight2: [.6, 0], show: [-.35, .4], rest: [.8, 0], lift: [-.7, .7],
+}
 // Which way the right thumb points along the handle in each step: 1 towards the head, -1 away from it.
-const thumbs: Record<string, number> = { sight: 1, sweep: 1, look: 1, shake: -1, sight2: -1, show: 1, rest: 1, lift: 1 }
+const thumbs: Record<string, number> = { sight: 1, sweep: -1, look: 1, shake: -1, sight2: -1, show: 1, rest: 1, lift: 1 }
 
 export function brushTester() {
   const { g, self, motion, face, run } = living('porter', { top: '#c4885a' }, motionData as Clip, 0, plan)
@@ -34,18 +41,37 @@ export function brushTester() {
   const up = new T.Vector3(0, 1, 0), basis = new T.Matrix4(), side = new T.Vector3()
   const h = hands(g, self), hip = new T.Vector3(), brow = new T.Vector3(), fore = new T.Vector3(), palmWay = new T.Vector3()
   const asWay = (a: T.Vector3): Way => [a.x, a.y, a.z]
-  // Between the thumb and the fingers, where a finger tip would touch.
-  const tips = new T.Vector3(-.03, -.12, -.004), axisR = new T.Vector3(), axisL = new T.Vector3()
+  const fingers = fingering(self)
+  // Where the handle lies in each fist, and the fingers closed on it wherever it runs.
+  const inFist = { L: barPoint(self, 'L', .013, h.palm('L')), R: barPoint(self, 'R', .013, h.palm('R')) }
+  const holding = { L: barHold(self, 'L', h.palm('L')), R: barHold(self, 'R', h.palm('R')) }
+  const handleA = new T.Vector3(), handleB = new T.Vector3(), way_ = new T.Vector3()
+  function onHandle(hand: 'L' | 'R') {
+    // The handle's two ends as the hand sees them.
+    way_.set(0, length / 2, 0).applyQuaternion(handle.quaternion)
+    handleA.copy(handle.position).add(way_)
+    handleB.copy(handle.position).sub(way_)
+    bones[`hand${hand}`].updateWorldMatrix(true, false)
+    bones[`hand${hand}`].worldToLocal(g.localToWorld(handleA))
+    bones[`hand${hand}`].worldToLocal(g.localToWorld(handleB))
+    return holding[hand](handleA, handleB, .013)
+  }
+  // Drawing a tuft out between the thumb and first two fingers to try whether it holds.
+  const plucking = shaped([.55, .65, .35], [.65, .75, .4], [1.0, 1.1, .6], [1.1, 1.2, .6], [.95, .1, .25, .4])
+  const tips = self.jointsIn('R', 'thumb', plucking)[3].clone().add(self.jointsIn('R', 'index', plucking)[3]).multiplyScalar(.5), axisR = new T.Vector3(), axisL = new T.Vector3()
   const wrists = [new T.Quaternion(), new T.Quaternion()], free = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()]
   // Fingers wrapped round the handle, thumb towards the head of the broom, the wrist in line with the forearm.
+  const grasp = new T.Vector3()
+  let from = 'sight', to = 'sight', turned_ = 1
   function hold(hand: 'L' | 'R', axis: T.Vector3, weight: number) {
-    g.worldToLocal(bones[`hand${hand}`].getWorldPosition(fore))
-    g.worldToLocal(bones[`elbow${hand}`].getWorldPosition(q))
-    fore.sub(q).normalize().addScaledVector(axis, -fore.dot(axis))
-    // Where the forearm runs along the handle, lean the fingers forward instead.
-    fore.addScaledVector(q.set(hand === 'L' ? -.3 : .3, -.15, 1).addScaledVector(axis, -q.dot(axis)), .45).normalize()
+    const side = hand === 'L' ? 0 : 1
+    // Fingers forward, down and a little inward, as far as the handle lets them.
+    fore.set(hand === 'L' ? -.35 : .35, -.35, 1)
+    fore.addScaledVector(axis, -fore.dot(axis)).normalize()
+    fore.applyAxisAngle(axis, T.MathUtils.lerp(round[from][side], round[to][side], turned_))
     palmWay.crossVectors(fore, axis).multiplyScalar(hand === 'L' ? 1 : -1)
-    h.turnWrist(hand, asWay(fore), asWay(palmWay), weight)
+    // The elbow goes wherever it must for the fist to lie round the handle where it is.
+    h.place(hand, h.inHand(hand, inFist[hand], grasp), asWay(fore), asWay(palmWay), weight, inFist[hand])
   }
   run((time, dt) => {
     let shaking = 0
@@ -92,8 +118,8 @@ export function brushTester() {
     g.updateMatrixWorld(true)
     // The right hand leaves the handle to rest on the hip.
     const off = beat === 'rest' ? soft(t / now.travel) : beat === 'lift' ? 1 - soft(t / (now.travel + .5)) : 0
-    h.inHand('L', h.grip('L'), L)
-    h.inHand('R', h.grip('R'), R)
+    h.inHand('L', inFist.L, L)
+    h.inHand('R', inFist.R, R)
     way.subVectors(L, R).normalize()
     // Turn each wrist round the handle, then once more now the hands have settled. The right hand takes it from
     // above for the shaking and the thumping: it lets go, turns over and takes hold again.
@@ -102,6 +128,7 @@ export function brushTester() {
     const regrip = was_ === is_ ? 0 : Math.sin(Math.PI * turnOver)
     // The arms stay as the body clip has them, so the handle goes wherever the two fists are.
     // Once the broom stands on its own on one fist, that fist turns to the upright handle.
+    from = before, to = beat, turned_ = turnOver
     hold('L', axisL.copy(way).lerp(q.set(.04, -1, .05).normalize(), off).normalize(), 1)
     hold('R', axisR.copy(way).multiplyScalar(was_), 1 - off)
     // The second turn starts from the first, so the hand rolls over between them.
@@ -111,8 +138,8 @@ export function brushTester() {
       if (dt < .2) joint.quaternion.copy(wrists[i].rotateTowards(joint.quaternion, 9 * dt))
       else wrists[i].copy(joint.quaternion)
     }
-    way.subVectors(h.inHand('L', h.grip('L'), L), h.inHand('R', h.grip('R'), q)).normalize()
-    if (regrip > 0) h.place('R', q.copy(h.inHand('R', h.grip('R'), R)).addScaledVector(h.dirInHand('R', h.palm('R'), palmWay), -.055), asWay(h.dirInHand('R', fore.set(0, -1, 0), fore)), asWay(palmWay), regrip)
+    way.subVectors(h.inHand('L', inFist.L, L), h.inHand('R', inFist.R, q)).normalize()
+    if (regrip > 0) h.place('R', q.copy(h.inHand('R', inFist.R, R)).addScaledVector(h.dirInHand('R', h.palm('R'), palmWay), -.055), asWay(h.dirInHand('R', fore.set(0, -1, 0), fore)), asWay(palmWay), regrip, inFist.R)
     g.worldToLocal(bones.hips.localToWorld(hip.set(.185, .03, -.015)))
     h.place('R', hip, [.45, -.75, .3], [.8, .1, .25], off)
     way.lerp(q.set(.04, -1, .05).normalize(), off).normalize()
@@ -157,7 +184,7 @@ export function brushTester() {
     // Looking it over, the right hand leaves the handle to draw its fingers along the tufts and back.
     const testing = beat === 'look' ? during(t, now.travel * .7, stop, 1, 1.1) : 0
     if (testing > 0) {
-      brow.copy(head.position).addScaledVector(across, .1 * Math.sin(held * 2.8)).addScaledVector(bristle, .085)
+      brow.copy(head.position).addScaledVector(across, .1 * Math.sin(held * 2.8)).addScaledVector(bristle, .125 + .015 * Math.max(0, Math.sin(held * 5.6)))
       h.place('R', brow, asWay(q.copy(bristle).negate().setZ(q.z + .5)), asWay(across), testing, tips)
       // Eyes on the tufts.
       bones.head.rotateX(-.3 * testing)
@@ -167,8 +194,14 @@ export function brushTester() {
       if (dt < .2) joint.quaternion.copy(free[i].rotateTowards(joint.quaternion, [5, 6, 9][i] * dt))
       else free[i].copy(joint.quaternion)
     }
-    h.fingers('L', beat === 'look' ? .8 : 1, dt, time, .01)
-    h.fingers('R', regrip > .35 ? .3 : testing > .5 ? .3 + .15 * Math.sin(held * 5.6) : wipe > .3 ? .3 : off > .5 ? .25 : 1, dt, time, .012)
+    fingers('L', onHandle('L'), time, dt, 0, 14)
+    // The right hand opens to leave the handle or turn over on it, and closes on it again.
+    const right = regrip > .35 ? POSES.open
+      : testing > .9 ? mixShapes(plucking, HAND_SHAPES.pinch, .6 * Math.max(0, Math.sin(held * 5.6)))
+      : testing > .05 ? POSES.open
+      : wipe > .3 ? POSES.loose
+      : off > .9 ? POSES.laid : off > .08 ? POSES.open : onHandle('R')
+    fingers('R', right, time, dt, right === POSES.loose || right === POSES.laid ? 1 : 0, 12)
   })
   return g
 }

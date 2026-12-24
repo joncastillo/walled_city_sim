@@ -80,3 +80,30 @@ export function closeOn(self: Person, side: Side, solid: Solid): HandShape {
   const most: HandShape = { ...HAND_SHAPES.wrapThin, thumb: [1.3, .35, .8, .9] }
   return self.wrap(side, solid, { from, most, free: 'wrapThin', gap: .0004 })
 }
+
+/** Where a bar of this radius lies in a fist: just past the knuckles and clear of the palm, in the hand joint's space. */
+export function barPoint(self: Person, side: Side, radius: number, palm: T.Vector3) {
+  const at = self.jointsIn(side, 'middle', 'flat')[0].clone().addScaledVector(palm, .0115 + radius)
+  at.y -= .006
+  return at
+}
+
+/** The fingers closed round a bar that may lie anywhere in the hand (a handle swept about): give its two ends in
+ *  the hand joint's space each frame. The shape is worked out again only when the bar has moved in the hand. */
+export function barHold(self: Person, side: Side, palm: T.Vector3) {
+  const wasA = new T.Vector3(), wasB = new T.Vector3(), thumb = new T.Vector3(), line = new T.Line3()
+  let shape: HandShape | null = null
+  return (a: T.Vector3, b: T.Vector3, radius: number): HandShape => {
+    if (shape && a.distanceTo(wasA) < .006 && b.distanceTo(wasB) < .006) return shape
+    wasA.copy(a)
+    wasB.copy(b)
+    const round = closeOn(self, side, rod(a, b, radius))
+    // The thumb comes over the bar on its own side and lies towards the first finger.
+    line.set(a, b)
+    const on = self.jointsIn(side, 'index', 'flat')[0]
+    line.closestPointToPoint(thumb.set(on.x, on.y, on.z - .006), true, thumb)
+    thumb.addScaledVector(palm, radius + .01)
+    thumb.y -= .008
+    return shape = self.fingerTo(side, 'thumb', thumb, round)
+  }
+}
