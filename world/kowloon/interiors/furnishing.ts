@@ -4,6 +4,7 @@ import { fittingDetail } from './fitting-detail'
 import { conditionFor } from '../condition'
 import { dressFigure, dressRoomPiece } from './b1-dressing'
 import { narrated } from './narrated'
+import { remade } from './remade'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import { dressB1 } from '../../../components/household/b1-details'
 import { hangPiece } from '../../../components/household/clothesline/pieces'
@@ -268,17 +269,20 @@ function childsThings(piece: T.Object3D) {
 export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: Set<string>) {
   for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
+    // What has been modelled afresh needs none of the older prop or the fittings added to it.
+    const anew = remade[kind]?.(Math.abs(Math.round(x * 31 + z * 17 + y)))
     const prop = oldHome[kind] ? undefined : draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
-    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? drawnProps[kind] ?? clinicProps[kind] ?? surgeryProps[kind]
-    if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
-    if (!prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
+    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? altarProps[kind] ?? theatreProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
+    if (!anew && !prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
+    if (!anew && !prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
     // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.
-    const piece = prop ? prop.clone() : fresh?.() ?? made.get(kind)!.clone()
+    const piece = anew ?? (prop ? prop.clone() : fresh?.() ?? made.get(kind)!.clone())
     meiExtras(kind, piece)
     // The bake moves each geometry into place and merges by material, so no geometry may be shared.
     // People stay out of the bake and keep sharing the cast's geometry.
     piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry = o.geometry.clone() })
     piece.userData.furnishing = kind
+    piece.userData.anew = !!anew
     // What a tap on it is narrated as, unless a part inside names itself. See game/documentary/lines/rooms.json.
     piece.userData.doc ??= narrated(kind)
     if (kind === 'tvcabinet') {
@@ -288,11 +292,13 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
     if (kind === 'wallclock') numerals(piece)
     if (kind === 'fridge') fridgeFront(piece)
     if (kind === 'examtable') childsThings(piece)
-    dressB1(kind, piece)
-    fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
-    fittingDetail(piece, kind)
+    if (!anew) {
+      dressB1(kind, piece)
+      fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
+      fittingDetail(piece, kind)
+    }
     if (dressed?.has(kind)) {
-      dressRoomPiece(piece, kind)
+      if (!anew) dressRoomPiece(piece, kind)
       dressFigure(parent, kind, x, y + up, z)
     }
     piece.position.set(x, y + up, z)

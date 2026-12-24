@@ -284,14 +284,6 @@ const byKind: Record<string, Dress> = {
     run(g, [[.02, y - .04, 0], [.13, y - .01, .03], [.19, y - .22, .06], [.17, .05, .1], [.3, .015, .12]], .012, '#7a3a20')
     ring(g, [0, .005, 0], Math.max(.1, b.max.x * .8), .006, '#4a2c16')
   },
-  cupboard: (g, b, _, seed) => {
-    const z = b.max.z + .004, w = b.max.x - b.min.x, y = (b.min.y + b.max.y) / 2
-    for (const x of [b.min.x + .03, b.max.x - .03]) for (const dy of [-.1, .1]) slab(g, [x, y + dy, z], [.02, .06, .006], iron)
-    slab(g, [(b.min.x + b.max.x) / 2, y, z + .004], [.07, .025, .008], steel)
-    ring(g, [(b.min.x + b.max.x) / 2, y - .035, z + .012], .018, .005, steel, false)
-    slab(g, [(b.min.x + b.max.x) / 2, y - .068, z + .012], [.045, .045, .018], '#7a6430')
-    slab(g, [b.min.x + w * .2, y + .03, z], [.09, .13, .002], seed % 2 ? red : paper).rotation.z = Math.PI / 4
-  },
   counter: (g, b, top) => {
     // The day's book open with its pencil, and a tin of coins.
     const x = b.min.x + .16, z = b.max.z - .13, y = top(x, z)
@@ -334,14 +326,15 @@ const byKind: Record<string, Dress> = {
       for (const dy of [-.19, -.04]) bar(g, [x, y + dy, b.min.z], [x, y + dy, b.min.z + .022], .011, steel)
     }
   },
-  ceilfan: (g, b) => {
-    const y = b.max.y
-    bar(g, [0, y - .06, 0], [0, y, 0], .065, iron)
-    bar(g, [.05, b.min.y + .02, 0], [.052, b.min.y - .34, 0], .0035, enamel)
-    const knob = new T.Mesh(new T.SphereGeometry(.016, 10, 8), paint(red))
-    knob.position.set(.052, b.min.y - .355, 0)
-    g.add(knob)
-    run(g, [[.05, y - .02, 0], [.3, y - .012, .04], [.62, y - .012, .06]], .007, rubber)
+  bags: (g, b) => {
+    // A batten with nails, from which the bundles hang.
+    const y = b.max.y + .08
+    slab(g, [(b.min.x + b.max.x) / 2, y, b.min.z + .012], [b.max.x - b.min.x + .14, .055, .024], wood)
+    for (let i = 0; i < 5; i++) {
+      const x = b.min.x + .07 + i * (b.max.x - b.min.x - .14) / 4
+      bar(g, [x, y, b.min.z + .02], [x, y + .012, b.min.z + .07], .007, iron)
+      run(g, [[x, y + .006, b.min.z + .05], [x + (i % 2 ? .025 : -.02), y - .14, b.min.z + .045]], .0035, '#8a7650')
+    }
   },
   hatchwin: (g, b) => {
     // A sill with a chit spike, and a rag of curtain to one side.
@@ -361,7 +354,7 @@ export function detailHome(pieces: T.Object3D[]) {
   const ray = new T.Raycaster()
   for (const [index, piece] of pieces.entries()) {
     const dress = byKind[piece.userData.furnishing]
-    if (!dress) continue
+    if (!dress || piece.userData.anew) continue
     // Measure in the piece's own frame.
     const at = piece.position.clone(), turn = piece.rotation.y
     piece.position.set(0, 0, 0)
