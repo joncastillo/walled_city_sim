@@ -5,7 +5,8 @@ import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/
 import { estateSlabs, jet, lionRidge, redCapTowers, whiteTowers } from './distant-view'
 import { aerialMasts } from './aerial-stand'
 import { roofHut } from './roof-hut'
-import { parasol, pergola, streetLamp, washingLine } from './roof-studies'
+import { pergola } from './pergola'
+import { parasol, streetLamp, washingLine } from './roof-studies'
 
 type Put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void
 
@@ -47,7 +48,7 @@ export function roofScenery(put: Put) {
   on(sized(aerialMasts(53), .7), 7, 1.1, .7)
   on(washingLine(), 5, 1.4)
   on(sized(roofHut(), .55), 8, 2.6, Math.PI)
-  on(sized(pergola(40), .48), 4, 2.4)
+  on(sized(pergola(70), .48), 4, 2.95)
   on(parasol({ deck: false }), 1, 1.6)
   // Swan neck lamps at the two ends of the road, past where anyone walks, reaching out over it.
   for (const x of [road.west - 1, road.east + 1]) put(streetLamp(8), 'road-lamp-post', gate.x + x, 0, gate.z + road.farCurb - .4, Math.PI / 2)
