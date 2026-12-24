@@ -38,9 +38,9 @@ function paint(wide: number, long: number, size: number) {
     const tide = smooth(fbm(u * .55 + 3, v * 1.5) + speck * .1, .5, .57) * (1 - black)
     for (let k = 0; k < 3; k++) c[k] += (tar[k] - c[k]) * black * .93 - tide * [10, 18, 26][k]
     // Cracks wander where two noise fields cross.
-    const crack = (1 - smooth(Math.abs(fbm(x * 1.7 + 31, z * 1.7) - .5) + speck * .004, .002, .008)) * smooth(noise(x * 2.3, z * 2.3 + 8), .4, .6)
+    const crack = (1 - smooth(Math.abs(fbm(x * 1.7 + 31, z * 1.7) - .5) + speck * .004, .001, .006)) * smooth(noise(x * 2.3, z * 2.3 + 8), .4, .6)
     const chip = speck > .34 ? 1.28 : speck < -.34 ? .62 : 1
-    for (let k = 0; k < 3; k++) colour.data[o + k] = c[k] * (1 - .6 * crack) * chip * (1 + fine * .22 + bristle * .1)
+    for (let k = 0; k < 3; k++) colour.data[o + k] = c[k] * (1 - .4 * crack) * chip * (1 + fine * .22 + bristle * .1)
     colour.data[o + 3] = 255
     high -= crack * 90
     relief.data.set([high, high, high, 255], o)

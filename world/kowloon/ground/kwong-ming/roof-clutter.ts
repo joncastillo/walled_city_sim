@@ -2,9 +2,11 @@ import * as T from 'three'
 import { random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { scan } from '../../../../materials/scans'
-import { basket, lampSmears, puddle, scrap, wad } from '../../../../components/props/ground'
+import { basket, puddle, scrap, wad } from '../../../../components/props/ground'
 import { bag } from '../../../../components/props/rubbish'
 import { tag } from '../../../../engine/tag'
+import { sunlounger } from '../../../../components/props/roof/lounger'
+import { slipper } from '../../../../components/props/roof/slipper'
 import { roofSkin } from '../../../../components/props/roof/skin'
 import { gate } from '../tung-tau-tsuen/approach/plan'
 import { roofScenery } from './roof-place'
@@ -25,70 +27,6 @@ function metres(geo: T.BufferGeometry, span: number) {
     uv.setXY(i, (ay >= ax && ay > .5 ? p.getX(i) : ax > .5 ? p.getZ(i) : p.getX(i)) / span, (ay > .5 && ay >= ax ? p.getZ(i) : p.getY(i)) / span)
   }
   return geo
-}
-
-// A folding aluminium sunlounger: striped canvas slung between two side tubes, head raised, a red bib hung
-// over the top rail. Length runs along +X from head to foot.
-function lounger() {
-  const all = new T.Group()
-  const alloy = new T.MeshStandardMaterial({ color: '#dfe4e6', roughness: .14, metalness: .9, envMap: lampSmears(), envMapIntensity: 1.6 })
-  const wood = new T.MeshStandardMaterial({ color: '#3a2016', roughness: .45 })
-  const half = .29
-  // Side profile of the canvas: head, seat hollow, knee, foot.
-  const profile: [number, number][] = [[-.86, .72], [-.62, .52], [-.34, .3], [-.02, .31], [.3, .41], [.62, .42], [.86, .46]]
-  const stripes = canvasMap(256, 256, c => {
-    const r = random(88)
-    c.fillStyle = '#9e2a1e'; c.fillRect(0, 0, 256, 256)
-    for (const [at, wide, tone] of [[14, 14, '#e3dcc6'], [34, 4, '#35506a'], [104, 6, '#d9a23a'], [146, 6, '#d9a23a'], [218, 4, '#35506a'], [228, 14, '#e3dcc6']] as const) { c.fillStyle = tone; c.fillRect(0, at, 256, wide) }
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(40,20,14,.16)' : 'rgba(255,240,220,.1)'; c.fillRect(r() * 256, r() * 256, 1 + r() * 9, 1) }
-  })
-  const curve = new T.CatmullRomCurve3(profile.map(([x, y]) => new T.Vector3(x, y, 0)))
-  const cloth = new T.PlaneGeometry(1, 1, 60, 10), p = cloth.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const along = p.getX(i) + .5, across = p.getY(i), at = curve.getPoint(along)
-    p.setXYZ(i, at.x, at.y - .045 * (1 - (across * 2) ** 2) + Math.sin(along * 31 + across * 7) * .004, across * (half * 2 - .05))
-  }
-  cloth.computeVertexNormals()
-  all.add(new T.Mesh(cloth, new T.MeshStandardMaterial({ map: stripes, color: '#b9aaa4', roughness: .9, side: T.DoubleSide })))
-  for (const z of [-half, half]) {
-    for (let i = 1; i < profile.length; i++) rod(all, [...profile[i - 1], z], [...profile[i], z], .013, alloy, 10)
-    // The wide U legs under the seat and the smaller pair under the foot, and the crossing braces.
-    rod(all, [-.5, .42, z], [-.34, .016, z * 1.06], .016, alloy, 10)
-    rod(all, [-.34, .016, z * 1.06], [.12, .016, z * 1.06], .016, alloy, 10)
-    rod(all, [.12, .016, z * 1.06], [-.04, .31, z], .016, alloy, 10)
-    rod(all, [.62, .42, z], [.74, .016, z * 1.04], .014, alloy, 8)
-    rod(all, [.74, .016, z * 1.04], [.44, .016, z * 1.04], .014, alloy, 8)
-    rod(all, [.44, .016, z * 1.04], [.36, .41, z], .014, alloy, 8)
-    rod(all, [-.5, .42, z], [.12, .14, z * 1.03], .009, alloy, 8)
-    // Dark wooden arm, slanting up toward the head.
-    rod(all, [-.56, .62, z * 1.1], [-.04, .43, z * 1.1], .026, wood, 8)
-    rod(all, [-.04, .43, z * 1.1], [-.04, .31, z], .012, alloy, 8)
-    rod(all, [-.56, .62, z * 1.1], [-.62, .52, z], .012, alloy, 8)
-  }
-  rod(all, [-.86, .72, -half - .05], [-.86, .72, half + .05], .018, alloy, 10)
-  for (const x of [-.34, .74]) rod(all, [x, .016, -half * 1.05], [x, .016, half * 1.05], .014, alloy, 8)
-  // The red cloth hung over the head rail.
-  const bib = new T.PlaneGeometry(.3, .42, 8, 10), q = bib.attributes.position
-  for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin(q.getX(i) * 34) * .012 * (.3 - q.getY(i)))
-  bib.computeVertexNormals()
-  const flag = new T.Mesh(bib, new T.MeshStandardMaterial({ color: '#b1241b', roughness: .85, side: T.DoubleSide }))
-  flag.position.set(-.89, .51, half - .14)
-  flag.rotation.y = -Math.PI / 2
-  all.add(flag)
-  return all
-}
-
-function slipper(tone: string) {
-  const g = new T.Group(), skin = new T.MeshStandardMaterial({ color: tone, roughness: .55 })
-  const sole = new T.Mesh(new T.CapsuleGeometry(.05, .15, 4, 14).rotateX(Math.PI / 2).scale(1, .26, 1), skin)
-  sole.position.y = .014
-  g.add(sole)
-  for (const z of [-.035, .025]) {
-    const strap = new T.Mesh(new T.TorusGeometry(.046, .012, 6, 16, Math.PI), skin)
-    strap.position.set(0, .017, z)
-    g.add(strap)
-  }
-  return g
 }
 
 // A concrete tank top with a rusty lid plate, beans spread to dry, scraps of litter, a blue cord and pipes.
@@ -211,9 +149,9 @@ export function roofClutter(put: (piece: T.Object3D, id: string, x: number, y: n
   const deck = roofSkin(bayWidth - .06, back - front)
   deck.userData.live = true
   put(deck, id, x, y, z + (front + back) / 2)
-  put(lounger(), id, x + .1, y, z + 2.65, Math.PI + .3)
-  for (const [i, [dx, dz, yaw]] of [[-1.05, 2.55, 1.9], [-1.2, 2.66, 2.2]].entries())
-    put(slipper('#3d2418'), id, x + dx + i * .12, y, z + dz + i * .14, yaw)
+  put(sunlounger(), id, x + .1, y, z + 2.65, Math.PI + .3)
+  for (const [i, [dx, dz, yaw]] of [[-.34, 2.02, 2.5], [-.46, 2.0, 2.85]].entries())
+    put(slipper('#8a5a36', i ? -1 : 1), id, x + dx, y, z + dz, yaw)
   const tank = tankTop()
   // Instanced beans are left out of batching.
   tank.userData.live = true
