@@ -179,9 +179,69 @@ function grille(g: T.Group) {
         c.fillStyle = patch
         c.fillRect(u - 57, v - 57, 114, 114)
       }
+      if (upper) {
+        // P38 shows warm light breaking around indistinct shapes behind the mesh.
+        const light = c.createLinearGradient(0, 0, 0, 128)
+        light.addColorStop(0, '#241d17ef')
+        light.addColorStop(.46, '#604a3a8b')
+        light.addColorStop(.84, '#fff5e1cf')
+        light.addColorStop(1, '#543421be')
+        c.fillStyle = light
+        c.fillRect(0, 0, 256, 128)
+        c.save()
+        c.filter = 'blur(2.3px)'
+        c.fillStyle = '#372c23b9'
+        c.rotate(-.036)
+        c.fillRect(-4, 54, 267, 7)
+        c.fillRect(170, 14, 22, 115)
+        c.fillRect(34, 61, 13, 72)
+        for (let i = 0; i < 14; i++) {
+          const h = 21 + rand() ** 2 * 42
+          const u = rand() * 256
+          c.fillRect(u, 134 - h, 3 + rand() * 19, h)
+          c.fillRect(u + 1, 127 - h, 3 + rand() * 4, 10)
+        }
+        c.restore()
+        for (let i = 0; i < 89; i++) {
+          const u = rand() * 256, h = rand() ** 2 * 72 + 3
+          const drip = c.createLinearGradient(0, 8, 0, 8 + h)
+          drip.addColorStop(0, i % 3 ? '#44342593' : '#f1dab870')
+          drip.addColorStop(1, '#44342500')
+          c.fillStyle = drip
+          c.beginPath()
+          c.moveTo(u, 3)
+          c.lineTo(u + .45 + rand() * 1.6, 3)
+          c.lineTo(u + Math.sin(i) * 1.2, 8 + h)
+          c.fill()
+        }
+        const film = c.createLinearGradient(0, 0, 256, 0)
+        film.addColorStop(0, '#2d2317d9')
+        film.addColorStop(.07, '#2d231700')
+        film.addColorStop(.91, '#2d231700')
+        film.addColorStop(1, '#2d2317bc')
+        c.fillStyle = film
+        c.fillRect(0, 0, 256, 128)
+        for (const u of [71, 175]) {
+          const seal = c.createLinearGradient(u - 8, 0, u + 7, 0)
+          seal.addColorStop(0, '#2c211400')
+          seal.addColorStop(.55, '#281d10bd')
+          seal.addColorStop(1, '#251a1300')
+          c.fillStyle = seal
+          c.fillRect(u - 8, 0, 15, 128)
+        }
+        for (let i = 0; i < 2100; i++) {
+          const x = rand() * 256
+          const y = i % 3 ? 122 - rand() ** 3 * 52 : rand() * 128
+          c.fillStyle = i % 4 ? '#43332573' : '#ead8aa56'
+          c.fillRect(x, y, .16 + rand() ** 2 * .94, .24 + rand() ** 3 * 1.6)
+        }
+      }
     })
     const y = base + height / 2
-    box(g, [x, y, .002], [width, height, .004], new T.MeshBasicMaterial({ map }))
+    const pane = upper ? new T.MeshStandardMaterial({
+      map, color: '#676b66', emissiveMap: map, emissive: '#dfd9ce', roughness: .19, metalness: .13,
+    }) : new T.MeshBasicMaterial({ map })
+    box(g, [x, y, .002], [width, height, .004], pane)
     const brace = base + height * (upper ? .39 : .73)
     for (const at of upper ? [-.18, .152] : [x + .025])
       box(g, [at, y, .009], [.012, height, .01], metal)
