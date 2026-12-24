@@ -7,7 +7,9 @@ import type * as T from 'three'
 // One step of a visit. The sizes are rough counts of what the scene holds, in megabytes.
 export type Step = { at: number, step: string, meshes?: number, meshMB?: number, pictureMB?: number, paintedMB?: number, heapMB?: number }
 // costMs is the time the notes themselves took, so a report shows what they add to a load.
-export type Visit = { began: string, address: string, device: Record<string, unknown>, steps: Step[], said: string[], closed: boolean, costMs: number, lastState?: unknown }
+export type Visit = {
+  began: string, address: string, device: Record<string, unknown>, steps: Step[], said: string[], closed: boolean,
+  costMs: number, lastState?: unknown }
 
 const THIS_VISIT = 'debug-visit', EARLIER_VISITS = 'debug-visits-before'
 const MOST_STEPS = 250, MOST_SAID = 30, EARLIER_KEPT = 2, EARLIER_STEPS = 60
@@ -53,7 +55,8 @@ export function beginVisit() {
 }
 
 function listen() {
-  addEventListener('error', event => note('error: ' + event.message + ' (' + String(event.filename).split('/').pop() + ':' + event.lineno + ')'))
+  addEventListener('error', event =>
+    note('error: ' + event.message + ' (' + String(event.filename).split('/').pop() + ':' + event.lineno + ')'))
   addEventListener('unhandledrejection', event => note('error: ' + String(event.reason?.message ?? event.reason)))
   document.addEventListener('visibilitychange', () => note(document.hidden ? 'page hidden' : 'page shown'))
   // A page that is closed or left says so. One that the phone ends does not.

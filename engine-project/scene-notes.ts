@@ -1,0 +1,24 @@
+import type * as T from 'three'
+
+// The notes this game keeps in scene.userData, besides the engine's own (engine/scene-notes.ts).
+// Nothing imports this file. Say who writes a note and who reads it.
+type Blocker = { x: number, z: number, hw: number, hd: number }
+type Post = { x: number, z: number, r: number }
+
+declare module '../engine/scene-notes' {
+  interface SceneNotes {
+    // apps-project/explore.ts writes the player's model. apps-project/main.ts and capture tools read it.
+    walker?: T.Object3D
+    // apps-project/weather.ts writes true in hot, dry weather. The lane's leaks read it and stop dripping.
+    dry?: boolean
+    // world/kowloon/ground/kwong-ming/keung writes this while developing. Capture tools ask what he is doing.
+    keung?: () => string
+
+    // The north block. Its street life and furniture write the boxes a walker cannot enter, and its walk reads
+    // them. Its weather or preview writes 'enclose', which the walk calls with the player's place.
+    blockers?: Blocker[]
+    enclose?: (x: number, z: number) => void
+    // The far side's trees and lamp posts, for its market to stand clear of.
+    farPosts?: Post[]
+  }
+}

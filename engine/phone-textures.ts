@@ -1,4 +1,10 @@
 import * as T from 'three'
+// The node tests load this file by itself, so the file name is written out in full.
+import { sentToCard } from './three-internals.ts'
+
+// Keeps the pictures of a scene within what a phone's memory holds. 'fitTextures' shrinks every picture above a
+// limit once the scene is built, and on the lightest setting swaps surface detail maps for one flat pixel.
+// 'releaseBitmaps' closes the page's copy of a picture once the graphics card has its own.
 
 const fallback = new Map<string, T.DataTexture>()
 export function fallbackMap(kind: 'normal' | 'rough') {
@@ -38,7 +44,7 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
           if (!(value instanceof T.Texture) || value.userData.tierSized) continue
           const image = value.image
           if (typeof ImageBitmap === 'undefined' || !(image instanceof ImageBitmap) || !image.width) continue
-          if ((renderer.properties.get(value) as { __version?: number }).__version === value.version) image.close()
+          if (sentToCard(renderer, value)) image.close()
         }
       }
     } while (pending.length && performance.now() < until)
@@ -62,7 +68,8 @@ export function fitTextures(scene: T.Scene, limit = 512, safe = false, paintLimi
         skin.bumpMap = null
       }
       for (const value of Object.values(skin)) {
-        if (!(value instanceof T.Texture) || seen.has(value) || (value.userData.tierSized && limit > 512) || value.userData.keepSize || value instanceof T.DataTexture) continue
+        if (!(value instanceof T.Texture) || seen.has(value) || value instanceof T.DataTexture) continue
+        if ((value.userData.tierSized && limit > 512) || value.userData.keepSize) continue
         seen.add(value)
         const image = value.image as HTMLImageElement | HTMLCanvasElement | ImageBitmap | undefined
         if (!image || !('width' in image)) continue

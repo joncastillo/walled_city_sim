@@ -50,5 +50,7 @@ export async function sendToCard(renderer: T.WebGLRenderer, scene: T.Scene, near
 function placeOf(object: T.Object3D, into: T.Vector3) {
   const geometry = (object as T.Mesh).geometry as T.BufferGeometry | undefined
   if (geometry && !geometry.boundingSphere) geometry.computeBoundingSphere()
-  return geometry?.boundingSphere ? into.copy(geometry.boundingSphere.center).applyMatrix4(object.matrixWorld) : into.setFromMatrixPosition(object.matrixWorld)
+  return geometry?.boundingSphere
+    ? into.copy(geometry.boundingSphere.center).applyMatrix4(object.matrixWorld)
+    : into.setFromMatrixPosition(object.matrixWorld)
 }
