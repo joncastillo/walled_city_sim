@@ -64,6 +64,7 @@ import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/shops/barber/plan'
 import { loadAreaLight } from '../engine/lighting/area-light'
+import { releaseBatches } from '../engine/release-geometry'
 import { laneAreas, laneFiles } from '../world/kowloon/ground/kwong-ming/areas'
 
 export async function explore(
@@ -122,6 +123,7 @@ export async function explore(
   }
   await stage('South Street shops')
   const southShops = await laneRooms(scene, low)
+  if (lightGraphics) releaseBatches(southShops)
   await stage()
   releaseB1Parts()
   dropLattices()

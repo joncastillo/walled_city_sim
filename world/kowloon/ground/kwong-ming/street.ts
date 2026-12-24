@@ -152,6 +152,29 @@ async function batchNamed(shell: T.Group, low: boolean) {
   }
 }
 
+// Moves the meshes of a group that pass the test into another group, where they stand, each under its own name.
+// So a whole building does not wait because one corner of it touches the lane.
+function takeMeshes(group: T.Object3D, passes: (mesh: T.Mesh) => boolean, into: T.Group) {
+  const taken: [T.Mesh, string | undefined][] = [], named = new Map<string, T.Group>()
+  const visit = (object: T.Object3D) => {
+    if (object.userData.live) return
+    if (object.children.length) object.children.forEach(visit)
+    else if (object instanceof T.Mesh && !(object instanceof T.InstancedMesh) && passes(object)) taken.push([object, docOf(object)])
+  }
+  visit(group)
+  for (const [mesh, id] of taken) {
+    mesh.matrix.copy(mesh.matrixWorld)
+    mesh.matrixAutoUpdate = false
+    let home = into
+    if (id) {
+      home = named.get(id) ?? tag(new T.Group(), id)
+      if (!named.has(id)) named.set(id, home)
+    }
+    home.add(mesh)
+  }
+  into.add(...named.values())
+}
+
 // A phone cannot hold the street's 150,000 separate meshes until the end: the page is closed while they are built
 // (docs-project/architecture.md, Loading modes). On lighter graphics each stretch is merged as soon as it stands.
 // Left for the end is whatever a later step still has to find mesh by mesh: the lane, for its light map, and Mei's
@@ -168,9 +191,10 @@ function mergeAsBuilt(shell: T.Group, low: boolean) {
     async now() {
       shell.updateMatrixWorld(true)
       const stretch = new T.Group()
+      const clear = (object: T.Object3D) => !bounds.setFromObject(object).isEmpty() && !waiting.some(box => box.intersectsBox(bounds))
       for (const child of shell.children.slice(seen)) {
-        bounds.setFromObject(child)
-        if (!bounds.isEmpty() && !waiting.some(box => box.intersectsBox(bounds))) stretch.add(child)
+        if (clear(child)) stretch.add(child)
+        else takeMeshes(child, clear, stretch)
       }
       if (stretch.children.length) {
         shell.add(stretch)
