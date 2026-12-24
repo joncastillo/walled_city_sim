@@ -1,6 +1,7 @@
 import { toiletExtras } from './toilet-extras'
 import { upperFittings } from './upper-fittings'
 import { brushFloor } from './brush-floor'
+import { brushStair } from './brush-stair'
 import { washDress } from './washroom-dress'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
@@ -405,7 +406,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
-      if (n <= 3 || n === 7) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
+      if (n <= 3 || n === 7 || n === 9) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
     // On 7/F the modelled rail replaces the plain rods, which stay unseen so the light bake's mesh count holds.
     const plain = g.children.length
@@ -415,7 +416,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })
-    if (n === 7) for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+    // So does the brush works' flight, which has a barred balustrade of its own.
+    if (n === 7 || n === 9) for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+    if (n === 9) brushStair(g)
   }
 
   // The stair's own walls: a doorway on to each floor, and a wall behind the half landing.
