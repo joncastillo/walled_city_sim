@@ -127,11 +127,68 @@ function paintwork(b: Bag, p: RoadPaints) {
 // Fit a shape's drawing coordinates to one rectangle of the iron drawing (1024 by 512).
 function inAtlas(geo: T.BufferGeometry, [rx, ry, rw, rh]: Rect) { const uv = geo.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, (rx + uv.getX(i) * rw) / 1024, 1 - (ry + (1 - uv.getY(i)) * rh) / 512); return geo }
 
+// The pit under a grating, seen in true depth though nothing may be cut below the road. The flat sheet under the bars
+// is drawn by following each line of sight down from it: first past the sides of the deep cast bars (35 mm), then to
+// the brick wall of the gully pot or to the silt and leaves on its floor 0.32 m down. So the view into the slots
+// shifts as the walker moves, as it does over a real drain. Slot positions match the bars built in grating().
+function pit(p: RoadPaints, x: number, z: number, w: number, d: number) {
+  const m = new T.MeshBasicMaterial({ map: p.iron.map })
+  m.name = 'road-pit'; m.userData.order = 3
+  const [rx, ry, rw, rh] = cast.pit
+  m.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 pitAt;\nvarying vec3 pitRay;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\npitAt = position;\npitRay = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 pitAt;\nvarying vec3 pitRay;')
+      .replace('#include <map_fragment>', `
+        vec3 ray = normalize(pitRay); ray.z = min(ray.z, -.02);
+        // The slot this point lies in: between two bars along x, on one side of the cross bar along y.
+        float lo = pitAt.x < -.237 ? -.26 : pitAt.x > .239 ? .239 : -.213 + floor((pitAt.x + .225) / .0565) * .0565;
+        float hi = pitAt.x < -.237 ? -.237 : pitAt.x > .239 ? .26 : lo + .0325;
+        float near = pitAt.y > 0. ? .01 : -.185, far = pitAt.y > 0. ? .185 : -.01;
+        float tx = ((ray.x > 0. ? hi : lo) - pitAt.x) / (abs(ray.x) < 1e-5 ? 1e-5 : ray.x);
+        float ty = ((ray.y > 0. ? far : near) - pitAt.y) / (abs(ray.y) < 1e-5 ? 1e-5 : ray.y);
+        float tBar = min(tx, ty), deep = -ray.z * tBar;
+        vec3 seen;
+        if (deep < .035) {
+          // The side of a bar: rusty iron, darker the further down, with a scale of rust that follows the bar.
+          vec3 at = pitAt + ray * tBar;
+          float scale = fract(sin(dot(floor(at.xy * 160.), vec2(12.9898, 78.233))) * 43758.5453);
+          seen = mix(vec3(.05, .042, .036), vec3(.06, .03, .016), scale * .7) * (1. - .85 * deep / .035) * (tx < ty ? .8 : 1.);
+        } else {
+          // Past the bars: the wall of the pot, or its floor.
+          vec2 half_ = vec2(.29, .21);
+          vec2 tw = ((sign(ray.xy) * half_) - pitAt.xy) / vec2(abs(ray.x) < 1e-5 ? 1e-5 : ray.x, abs(ray.y) < 1e-5 ? 1e-5 : ray.y);
+          float tWall = min(tw.x, tw.y), tFloor = .32 / -ray.z;
+          if (tFloor < tWall) {
+            vec2 on = (pitAt.xy + ray.xy * tFloor) / (half_ * 2.) + .5;
+            vec4 silt = texture2D(map, vec2((${rx}. + on.x * ${rw}.) / 1024., 1. - (${ry}. + (1. - on.y) * ${rh}.) / 512.));
+            // Dimmer toward the walls, where less daylight falls through the slots.
+            float open = smoothstep(0., .3, 1. - max(abs(on.x - .5), abs(on.y - .5)) * 2.);
+            seen = silt.rgb * silt.rgb * (.3 + 1.1 * open);
+          } else {
+            vec3 at = pitAt + ray * tWall;
+            float down = -at.z / .32, along = tw.x < tw.y ? at.y : at.x;
+            // Brick courses 75 mm high, half bond, mortar washed dark; a tide mark of slime near the floor.
+            float course = floor(-at.z / .075), joint = step(.9, fract(-at.z / .075)) + step(.94, fract(along / .215 + mod(course, 2.) * .5));
+            vec3 brick = mix(vec3(.05, .034, .026), vec3(.03, .025, .022), fract(sin(course * 7.3 + floor(along / .215 + mod(course, 2.) * .5) * 3.1) * 91.7));
+            seen = mix(brick, vec3(.008), min(1., joint)) * (1. - .82 * down) + vec3(.003, .008, .004) * smoothstep(.6, 1., down);
+          }
+        }
+        diffuseColor.rgb = seen;`)
+  }
+  const mesh = new T.Mesh(new T.PlaneGeometry(w - .04, d - .04).rotateZ(0), m)
+  mesh.rotation.x = -Math.PI / 2
+  mesh.position.set(x, .004, z)
+  return mesh
+}
+
 // A gully grating in the channel: frame and bars of cast iron standing a few millimetres proud, the pit dark below.
 function grating(b: Bag, p: RoadPaints, x: number, z: number) {
   const w = .6, d = .45, iron = '#4a4540'
   lay(b, p.marks, mark.wet, x + .1, z, 1.9, 1.0, .0038)
-  lay(b, p.iron, cast.pit, x, z, w, d, .004)
+  b.group.add(pit(p, x, z, w, d))
   const bar = (bx: number, bz: number, bw: number, bd: number, high: number) => {
     const geo = new T.BoxGeometry(bw, high, bd), uv = geo.getAttribute('uv'), [rx, ry, rw, rh] = cast.plain
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (rx + uv.getX(i) * rw * Math.min(1, bw / .6)) / 1024, 1 - (ry + uv.getY(i) * rh * Math.min(1, bd / .6)) / 512)

@@ -182,11 +182,16 @@ export function litterBin(b: Bins, m: T.Material, [x, , z]: V3) {
   b.rod(m, [x, .015, z - .2], [x, 1.18, z - .2], .024, BUS.galv, '#f0f0ec', 12)
   b.lathe(m, [[.024, 0], [.02, .008], [0, .012]], BUS.galv, '#d0d0cc', [x, 1.18, z - .2], 12)
   const y0 = .5, wide = .38, deep = .3
-  const body = tub([[.0, 0], [.8, 0], [.84, .012], [.9, .25], [.97, .5], [1, .52], [1, .54]], wide, deep)
+  const body = tub([[.0, 0], [.76, 0], [.8, .004], [.83, .014], [.86, .1], [.9, .25], [.94, .4], [.965, .49], [.99, .5], [1.005, .508], [1.005, .53], [.985, .538]], wide, deep)
   b.shape(m, body, BUS.orange, '#ffffff', [x, y0, z])
-  // The hood: closed at the back and sides, with a wide mouth in the front.
-  const hood = tub([[1.01, .52], [1.01, .6], [.98, .68], [.86, .74], [.6, .78], [.0, .79]], wide, deep, (a, t) => (a < 1.05 || a > Math.PI * 2 - 1.05) && t > .0 && t < .42)
-  b.shape(m, hood, BUS.orange, '#f6e9df', [x, y0, z])
+  // The hood: a rounded cap closed at the back and sides, with a wide mouth in the front.
+  const cap: [number, number][] = [[1.012, .52], [1.012, .6]]
+  for (let i = 1; i <= 7; i++) { const a = i / 7 * Math.PI / 2; cap.push([1.012 * Math.cos(a) ** .55, .6 + .19 * Math.sin(a)]) }
+  const mouth = (a: number, t: number) => (a < .72 || a > Math.PI * 2 - .72) && t > .02 && t < .2
+  b.shape(m, tub(cap, wide, deep, mouth), BUS.orange, '#f6e9df', [x, y0, z])
+  // A thick lip round the mouth, and the dark inside of the hood seen through it.
+  for (const [lx, ly, w, h] of [[0, .535, .25, .014], [0, .612, .25, .014], [-.127, .573, .014, .09], [.127, .573, .014, .09]]) b.box(m, [x + lx, y0 + ly, z + deep / 2 * 1.0], [w, h, .016], BUS.orange, '#f1dccd')
+  b.shape(m, tub(cap.map(([r, y]) => [r * .95, y - .004] as [number, number]), wide, deep).scale(-1, 1, 1), BUS.rust, '#241a14', [x, y0, z])
   // What is inside: a dark heap of paper just below the rim.
   b.shape(m, new T.CircleGeometry(.13, 12).rotateX(-Math.PI / 2).scale(1.25, 1, .95), BUS.rust, '#3a332c', [x, y0 + .5, z])
   for (const [dx, dz, s, which] of [[-.05, .03, .09, 2], [.06, -.02, .08, 0], [.01, .07, .07, 3]]) b.card(m, quarter(BUS.bills, which), [x + dx, y0 + .505 + which * .004, z + dz], s, s, '#b9b4a6', [-1.2, which, .3])

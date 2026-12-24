@@ -100,12 +100,20 @@ export const building = {
       lamp.intensity = at ? night ? 1.6 : 1.3 : 2.2
       if (at) lamp.position.set(at[0], at[1] - .25, at[2])
       // From the street to 2/F the fittings light the building, so this one does not follow the viewer there.
-      else if (!indoors || pos.y < floorY(3) - .3) {
+      // The bare building has no fittings, so there it follows from 1/F up.
+      else if (!indoors || pos.y < floorY(fitted.rooms ? 3 : 1) - .3) {
         // Parked in the salon, under the floor from 1/F up.
         lamp.position.set(...rest)
         if (indoors && pos.y > floorY(1) - .3) lamp.intensity = 0
       }
-      else if (levelAt(pos.y) >= 0) lamp.position.set(-4.5, pos.y + 2.2, Math.max(-3, Math.min(2, pos.z)))
+      else if (fitted.rooms) { if (levelAt(pos.y) >= 0) lamp.position.set(-4.5, pos.y + 2.2, Math.max(-3, Math.min(2, pos.z))) }
+      // The only lamp of the bare building stands in the viewer's own room, bright enough to show its walls and
+      // hung low enough to reach its ceiling.
+      else {
+        lamp.intensity = 7
+        if (levelAt(pos.y) >= 0) lamp.position.set(Math.max(inner.west + .5, Math.min(inner.east - .5, pos.x)), pos.y + 1.9,
+          Math.max(-3, Math.min(2, pos.z)))
+      }
     }
   },
   starts: meiStarts,

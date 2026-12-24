@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { block, mottled, stick, vec } from './roof-kit'
+import { fittings } from './distant-fittings'
 import { ridgeHigh, ridgeHills, ridgeWide } from './lion-ridge'
 
 
@@ -93,29 +93,38 @@ function wooded(p: T.Object3D) {
 
 // P20: a row of tall cream towers with dark recesses and red tank rooms on top.
 export function redCapTowers({ hill = true } = {}) {
-  const all = new T.Group(), roof = concrete(201, '#b4a89a'), red = mottled(202, '#b8503c', '#6a2418', '#d87860', { size: 64 })
+  const all = new T.Group(), roof = concrete(201, '#b4a89a'), extra = fittings(all, 20), weathered = true
   for (const [i, x] of [-38, -18, 2, 22, 40].entries()) {
     const h = 56 + (i % 3) * 3, z = (i % 2) * -5
     block(all, x + 3.6, h - 2 + 1.6, z - 2, 4, 3, 5, roof)
-    slab(all, 280 + i, x + 1.8, z + 1, 2.6, h - 6 - (i % 4) * 4, 13, '#e8d4bc', '#8c6c58', roof, { glass: .4 }, 0)
+    slab(all, 280 + i, x + 1.8, z + 1, 2.6, h - 6 - (i % 4) * 4, 13, '#e8d4bc', '#8c6c58', roof, { glass: .4, weathered }, 0)
     block(all, x - 7.4, (h - 14) / 2, z - 6, 2.6, h - 14, 6, mottled(240 + i, '#d8d0c4', '#8a8078', '#f0ece4', { size: 64 }))
-    slab(all, 210 + i * 7, x - 3.6, z, 6.5, h, 11, ['#d8b898', '#e4ccb0', '#c8a488', '#dcc0a4', '#ccac94'][i], '#8c6c58', roof, { glass: .45, strips: true })
-    slab(all, 214 + i * 7, x + 3.6, z - 2, 6.5, h - 2, 9, '#c4a488', '#7a5c4a', roof, { glass: .55 })
+    slab(all, 210 + i * 7, x - 3.6, z, 6.5, h, 11, ['#d8b898', '#e4ccb0', '#c8a488', '#dcc0a4', '#ccac94'][i], '#8c6c58', roof, { glass: .45, strips: true, weathered })
+    slab(all, 214 + i * 7, x + 3.6, z - 2, 6.5, h - 2, 9, '#c4a488', '#7a5c4a', roof, { glass: .55, weathered })
     for (const s of [-6.7, -3.6, -.9, 1.2, 5.9]) block(all, x + s, h * .46, z + 5.6, .35, h * .92, .35, concrete(250, '#e8d4bc'))
     block(all, x, h * .47, z + 1.5, 1.7, h * .94, 8, mottled(230 + i, '#38302e', '#141010', '#5a4c44', { size: 64 }))
-    if (i < 4) { block(all, x - 2.6, h + 2.6, z, 5, 4, 6, red); block(all, x - 2.6, h + 5.2, z, 3, 1.4, 4, red) }
+    // The red tank rooms that name the row; the last tower's has the usual plant instead.
+    if (i < 4) {
+      extra.tankRoom(x - 2.6, h + .7, z, 5, 4.4, 6)
+      extra.parapet(x - 3.6, h + .7, z, 6.5, 11)
+    } else extra.roof(x - 3.6, h + .7, z, 6.5, 11)
+    extra.roof(x + 3.6, h - 2 + .7, z - 2, 6.5, 9)
+    extra.lived(x - 3.6, 6.5, h, z + 5.5)
+    extra.lived(x + 3.6, 6.5, h - 2, z + 2.5)
     if (i === 0 && hill) wooded(all)
     slab(all, 260 + i, x + 9, z + 7, 8, 14 + (i % 3) * 7, 7, '#c8b8a0', '#7c6c5c', roof)
-    slab(all, 270 + i, x + 10, z - 20, 7, h - 9, 8, '#c0b0a0', '#6c5c50', roof, { strips: true })
+    slab(all, 270 + i, x + 10, z - 20, 7, h - 9, 8, '#c0b0a0', '#6c5c50', roof, { strips: true, weathered })
+    extra.roof(x + 10, h - 9 + .7, z - 20, 7, 8)
   }
+  extra.done()
   return all
 }
 
 // P21: stepped cream slab blocks with grey roofs and lift rooms, ground shops along the foot.
 export function estateSlabs() {
-  const all = new T.Group(), roof = slate(211)
+  const all = new T.Group(), roof = slate(211), extra = fittings(all, 21)
   for (const [i, [x, z, w, h, d]] of [[-24, 0, 23, 40, 13], [-4, 5, 19, 35, 12], [17, -1, 26, 40, 13], [17, 29, 13, 20, 14]].entries()) {
-    slab(all, 300 + i * 5, x, z, w, h, d, i === 3 ? '#e4d8c4' : '#f0e4cc', '#b49c84', roof, { glass: .46, strips: true, fine: 1.2 })
+    slab(all, 300 + i * 5, x, z, w, h, d, i === 3 ? '#e4d8c4' : '#f0e4cc', '#b49c84', roof, { glass: .46, strips: true, fine: 1.2, weathered: true })
     block(all, x, h + 1.4, z, w * .42, 1.5, d * .7, concrete(212 + i, '#d8ccb8'))
     block(all, x + w * .04, h + 3.4, z - 1, w * .2, 2.6, d * .45, concrete(224 + i, '#c8bca8'))
     for (const s of [-1, 1]) block(all, x, h + 1.05, z + s * d * .24, w - .4, .18, d * .52, slate(228 + i)).rotation.x = s * .2
@@ -124,6 +133,12 @@ export function estateSlabs() {
     for (const s of [-.37, .05, .41]) block(all, x + w * s, h / 2, z + d / 2 + .75, .22, h, .22, concrete(221, '#6c6660'))
     for (const s of [-.17, .24]) block(all, x + w * s, h / 2, z + d / 2 + .3, 1.3, h, .3, mottled(223, '#8a7866', '#4a3e34', '#b4a490', { size: 64 }))
     block(all, x, h + .9, z + d / 2, w + .3, .5, .4, concrete(222, '#e8e0d0'))
+    // Household clutter on the open front, plant on both ends of the roof, and the lift rooms' own openings.
+    extra.lived(x - w * .14, w * .66, h, z + d / 2 + .75)
+    for (const s of [-1, 1]) extra.roof(x + s * w * .36, h + .7, z, w * .24, d - 1)
+    extra.windows(x, h + 1.4, z + d * .35 + .03, w * .42, 4)
+    extra.windows(x + w * .04, h + 3.6, z - 1 + d * .225 + .03, w * .2, 2)
+    extra.aerial(x + w * .04, h + 4.7, z - 1, 2.6)
     for (let y = 3.5; y < h; y += 2.8) block(all, x, y, z + d / 2 + .35, w, .18, .7, concrete(217, '#e4d8c0'))
     for (let k = 1; k < w / 5; k++) block(all, x - w / 2 + k * 5, h / 2, z + d / 2 + .25, .5, h, .5, concrete(216, '#d8ccb4'))
     block(all, x, 2, z + d / 2 + 1.2, w + 1, .5, 2.4, roof)
@@ -132,59 +147,8 @@ export function estateSlabs() {
   block(all, 4, -.3, 4, 90, .6, 44, mottled(219, '#7c8288', '#3c4248', '#b0b4b4', { size: 256 }))
   const car = mottled(220, '#c8a040', '#6a5018', '#e8d890', { size: 32 })
   for (const [x, z] of [[-18, 18], [-2, 20], [9, 16]]) block(all, x, .8, z, 4, 1.4, 2, car)
+  extra.done()
   return all
-}
-
-// Household clutter and roof plant for a tower, gathered into one mesh a material.
-function fittings(all: T.Group, seed: number) {
-  const r = random(seed), sets = new Map<T.Material, T.BufferGeometry[]>()
-  const paints = new Map<string, T.MeshStandardMaterial>()
-  const paint = (color: string) => paints.get(color) ?? paints.set(color, new T.MeshStandardMaterial({ color, roughness: .85 })).get(color)!
-  const add = (geometry: T.BufferGeometry, color: string, x: number, y: number, z: number) => {
-    const material = paint(color), flat = geometry.toNonIndexed()
-    flat.translate(x, y, z)
-    sets.set(material, [...sets.get(material) ?? [], flat])
-  }
-  const box = (color: string, x: number, y: number, z: number, w: number, h: number, d: number) => add(new T.BoxGeometry(w, h, d), color, x, y, z)
-  return {
-    // What hangs off one wing front, floor by floor: hoods, air conditioners and washing out on poles.
-    lived(x: number, wide: number, high: number, z: number) {
-      for (let y = 2.8; y < high - 1; y += 2.8) {
-        for (let at = x - wide / 2 + .8; at < x + wide / 2 - .5; at += 1.8) {
-          const pick = r()
-          if (pick < .2) box('#a8a69c', at, y + .5, z + .2, .65, .42, .4)
-          else if (pick < .42) {
-            box('#8a7a58', at, y + 1.25, z + .55, .06, .06, 1.1)
-            for (let k = 0; k < 3; k++) box(['#d8d4c8', '#b0503c', '#3c5a8a', '#c8a84c', '#6a8a70'][Math.floor(r() * 5)], at, y + .9 - r() * .1, z + .35 + k * .3, .5, .6 + r() * .25, .04)
-          } else if (pick < .6) box('#8c9490', at, y + 1.75, z + .22, 1.15, .07, .45)
-        }
-      }
-    },
-    // A flat roof: parapet round the edge, a lift or tank room, water tanks on stands, pipes and aerials.
-    roof(x: number, y: number, z: number, w: number, d: number) {
-      for (const s of [-1, 1]) {
-        box('#b8b8b2', x, y + .45, z + s * (d / 2), w + .2, .5, .16)
-        box('#b8b8b2', x + s * (w / 2), y + .45, z, .16, .5, d - .16)
-      }
-      const ax = x + (r() - .5) * (w - 2.4)
-      box('#a4a29a', ax, y + .9, z - d * .18, 1.7, 1.6, 1.8)
-      box('#3a3c3e', ax - .3, y + .7, z - d * .18 + .91, .55, 1.1, .04)
-      for (const s of [-1, 1]) if (r() < .8) {
-        const tx = x + s * w * .24, tz = z + d * (.12 + r() * .16)
-        for (const lx of [-.4, .4]) box('#4c4a44', tx + lx, y + .35, tz, .12, .7, .12)
-        add(new T.CylinderGeometry(.65, .65, 1.1, 14), r() < .5 ? '#7c8488' : '#8a6a54', tx, y + 1.25, tz)
-      }
-      box('#5a5850', x, y + .12, z + d * .36, w * .8, .14, .14)
-      for (let i = 0; i < 3; i++) {
-        const tx = x + (r() - .5) * (w - 1), tz = z + (r() - .5) * (d - 1), high = 1.6 + r() * 1.8
-        box('#44423c', tx, y + high / 2, tz, .07, high, .07)
-        for (let k = 0; k < 4; k++) box('#44423c', tx, y + high - .1 - k * .24, tz, .9 - k * .1, .045, .045)
-      }
-    },
-    done() {
-      for (const [material, list] of sets) all.add(new T.Mesh(mergeGeometries(list), material))
-    },
-  }
 }
 
 // P59: white estate towers, each a tall core with stepped wings.

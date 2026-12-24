@@ -5,7 +5,9 @@ import { bikeSkins, cell } from './kerb-bikes-skins'
 
 // The gas man on his bicycle: white singlet, dark trousers rolled to the calf, plastic sandals; up off the back
 // of the saddle with his weight going down through the forward pedal, arms bent, head up to watch the road.
-// He is the shared 'clerk' figure in work clothes; his face and build are that figure's, not a portrait.
+// He is the shared 'clerk' figure in work clothes (the handcart porter 5 m away is the 'porter' figure, so the two
+// men do not share a face); his face and build are that figure's, not a portrait. With ownSkin the shared code gives
+// him arms in his own skin and feet with heels, arches and toes in thin-strapped sandals.
 // The rig (components/characters/people/skeleton.ts): the figure faces -z with x to its right; at rest every
 // limb hangs straight down and every bone's axes are the figure's own.
 type Side = 'L' | 'R'
@@ -76,9 +78,10 @@ function bareArms(body: Person) {
       for (let i = 0; i < at.count; i++) {
         p.fromBufferAttribute(at, i)
         const down = p.clone().sub(elbow).dot(fore)
-        if (down > -.015 && down < foreLong * .72) {
+        if (down > -.015 && down < foreLong * 1.06) {
           on.copy(elbow).addScaledVector(fore, down)
-          const r = p.distanceTo(on), most = T.MathUtils.lerp(.048, .034, T.MathUtils.smoothstep(down, -.015, .09))
+          // The rolled cuff the shirt keeps at the wrist is drawn in too: a singlet has none.
+          const r = p.distanceTo(on), most = Math.min(T.MathUtils.lerp(.048, .034, T.MathUtils.smoothstep(down, -.015, .09)), T.MathUtils.lerp(.034, .0255, T.MathUtils.smoothstep(down, foreLong * .5, foreLong)))
           if (r > most && r < .09) { p.sub(on).multiplyScalar(most / r).add(on); at.setXYZ(i, p.x, p.y, p.z) }
           continue
         }
@@ -197,7 +200,7 @@ export function rider(g: T.Group, mount: Mount) {
     body.update(0, .5)
   }
   const add = () => {
-    body = person('porter', { top: '#e2ded0', bottom: TROUSERS, vest: 'trousers' })
+    body = person('clerk', { top: '#e2ded0', bottom: TROUSERS, vest: 'trousers', ownSkin: true })
     bareArms(body)
     rollTrousers(body)
     holder.add(body.model)

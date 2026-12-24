@@ -3,13 +3,14 @@ import { zone } from '../plan'
 import { Parts, footGrime, rng } from './lot-1-kit'
 import type { Set } from './lot-1-fittings'
 import { GROUND } from './lot-1-upper'
-import { shopMaps } from './lot-2-paint'
-import { steam } from './hawker-stall-paint'
+import { risingSteam, shopMaps } from './lot-2-paint'
 
 // Lot 2 at pavement level: a noodle and congee shop with no front wall. The cook's steel counter stands at the
 // shop mouth with its pots, folding tables and round stools run back into a tiled room, and a striped canvas
 // blind slopes out over the pavement. Cook shops like it lined the city's edge; this one is invented.
 const W = zone.lotWidth, BEAM = 2.7, DEEP = 4.4
+// Where the two pots stand in the counter top, clear of the glass case in front of them.
+const POT_Z = .15
 
 // The blind: canvas laced to a pipe frame, sagging between its three rafters, a scalloped valance at the lip.
 function blind(s: Set, canvas: Parts) {
@@ -62,14 +63,21 @@ function table(s: Set, steel: Parts, x: number, z: number, r: () => number) {
   for (let i = 0; i < 7; i++) s.plain.rod([x + .2 + (r() - .5) * .04, h + .1, z - .15 + (r() - .5) * .04], [x + .2 + (r() - .5) * .09, h + .27, z - .15 + (r() - .5) * .09], .003, '#c9a86a', 4)
   s.plain.add(new T.CylinderGeometry(.022, .026, .11, 8).translate(x + .12, h + .068, z - .2), '#2a1c14')
   s.plain.add(new T.CylinderGeometry(.008, .014, .04, 6).translate(x + .12, h + .143, z - .2), '#a3221b')
-  if (r() < .7) bowl(s, x - .12 + r() * .1, h + .013, z + .05 + r() * .1, true)
+  // A bowl someone has left, on the tables inside. At the pavement table the customers bring their own
+  // (shop-people-west.ts); the numbers are still drawn so that everything after falls where it did.
+  if (r() < .7) { const dx = r() * .1, dz = r() * .1; if (z > 0) bowl(s, x - .12 + dx, h + .013, z + .05 + dz, true) }
 }
 
-// A rice bowl of white ware with a blue line; full of congee when asked.
-function bowl(s: Set, x: number, y: number, z: number, full = false) {
-  s.plain.add(new T.CylinderGeometry(.075, .035, .06, 12, 1, !full).translate(x, y + .03, z), '#e8e6dc')
-  s.plain.add(new T.CylinderGeometry(.077, .077, .008, 12, 1, true).translate(x, y + .052, z), '#4a6a9a')
-  if (full) s.plain.add(new T.CylinderGeometry(.07, .07, .004, 12).translate(x, y + .058, z), '#ece6d2')
+// A rice bowl of white ware with a blue line under the rim, turned on a foot ring, with a wall that has
+// thickness and an inside. full: congee to near the rim. under: another bowl sits in it, so only its outside
+// is made. The wall runs from 6 cm across at 4 cm up to 7.5 cm at the rim.
+const BOWL_OUT = [[.03, 0], [.035, .002], [.036, .012], [.046, .022], [.06, .04], [.075, .06]], BOWL_IN = [[.0715, .0595], [.057, .041], [.043, .024], [.03, .016], [0, .014]]
+function bowl(s: Set, x: number, y: number, z: number, full = false, under = false) {
+  const turned = (line: number[][], sides: number) => new T.LatheGeometry(line.map(([r, h]) => new T.Vector2(r, h)), sides).translate(x, y, z)
+  s.plain.add(turned(under ? BOWL_OUT.slice(2) : [...BOWL_OUT, ...(full ? BOWL_IN.slice(0, 1) : BOWL_IN)], under ? 12 : 16), '#e8e6dc')
+  // The line is a band lying on the wall, a hair proud of it.
+  s.plain.add(new T.CylinderGeometry(.0711, .0651, .008, under ? 12 : 16, 1, true).translate(x, y + .05, z), '#4a6a9a')
+  if (full) s.plain.add(new T.CylinderGeometry(.069, .069, .003, 16).translate(x, y + .0555, z), '#ece6d2')
 }
 
 // The cook's counter at the shop mouth: steel cabinet, a congee pot and a noodle boiler let into the top, a glass
@@ -82,14 +90,14 @@ function counter(s: Set, steel: Parts, signs: Parts, rect: ReturnType<typeof sho
   signs.face((x0 + x1) / 2, .5, z0 - .004, 1.1, .66, rect('prices'))
   // Pots: the congee pot open with its ladle, the boiler lidded. Soot and scale colour their rims.
   for (const [x, rad, open] of [[1.86, .19, 1], [2.48, .22, 0]]) {
-    steel.add(new T.CylinderGeometry(rad, rad, .15, 18, 1, true).translate(x, top + .075, .06), '#d6d8d6')
-    steel.add(new T.TorusGeometry(rad, .008, 5, 18).rotateX(Math.PI / 2).translate(x, top + .15, .06), '#f2f2f0')
+    steel.add(new T.CylinderGeometry(rad, rad, .15, 18, 1, true).translate(x, top + .075, POT_Z), '#d6d8d6')
+    steel.add(new T.TorusGeometry(rad, .008, 5, 18).rotateX(Math.PI / 2).translate(x, top + .15, POT_Z), '#f2f2f0')
     if (open) {
-      s.plain.add(new T.CylinderGeometry(rad - .005, rad - .005, .01, 18).translate(x, top + .12, .06), '#efe9d6')
-      steel.rod([x + .05, top + .1, .1], [x + .22, top + .42, .2], .006, '#d0d2d0', 5)
+      s.plain.add(new T.CylinderGeometry(rad - .005, rad - .005, .01, 18).translate(x, top + .12, POT_Z), '#efe9d6')
+      steel.rod([x + .05, top + .1, POT_Z + .04], [x + .22, top + .42, POT_Z + .14], .006, '#d0d2d0', 5)
     } else {
-      steel.add(new T.CylinderGeometry(.03, rad + .01, .06, 18).translate(x, top + .18, .06), '#e2e4e2')
-      s.plain.add(new T.CylinderGeometry(.018, .022, .03, 8).translate(x, top + .225, .06), '#1c1a18')
+      steel.add(new T.CylinderGeometry(.03, rad + .01, .06, 18).translate(x, top + .18, POT_Z), '#e2e4e2')
+      s.plain.add(new T.CylinderGeometry(.018, .022, .03, 8).translate(x, top + .225, POT_Z), '#1c1a18')
     }
   }
   // The glass case, framed in steel angle.
@@ -98,10 +106,24 @@ function counter(s: Set, steel: Parts, signs: Parts, rect: ReturnType<typeof sho
   for (const x of [c0, c1]) for (const z of [cz0, cz1]) steel.box(x, (top + ch) / 2, z, .012, ch - top, .012, '#d8dad8')
   for (const z of [cz0, cz1]) steel.box((c0 + c1) / 2, ch, z, c1 - c0, .012, .012, '#d8dad8')
   s.plain.box(c0 + .2, top + .012, (cz0 + cz1) / 2, .34, .016, .16, '#e8e6dc')
-  for (let i = 0; i < 7; i++) s.plain.rod([c0 + .06, top + .04 + (i % 2) * .03, cz0 + .04 + i * .017], [c0 + .34, top + .04 + (i % 2) * .03, cz0 + .05 + i * .017 + (r() - .5) * .03], .017, '#c58f3c', 6)
-  for (let i = 0; i < 5; i++) s.plain.add(new T.TorusGeometry(.04, .022, 5, 10).rotateX(Math.PI / 2).translate(c0 + .44 + (i % 3) * .095, top + .025 + Math.floor(i / 3) * .035, cz0 + .06 + (i % 2) * .07), '#d8bf74')
+  // Fried dough sticks: each two ropes of dough stuck side by side, blistered and a little bent, piled in two
+  // layers. Beside them nests of dried egg noodle: a few loose coils each, no two lying alike.
+  for (let i = 0; i < 7; i++) {
+    const layer = i % 2, zc = cz0 + .045 + i * .017, turn = (r() - .5) * .2, long = .25 + r() * .04, tone = ['#c58f3c', '#b87f30', '#cf9c48'][i % 3]
+    for (const side of [-1, 1]) {
+      const stick = new T.CapsuleGeometry(.0125, long, 3, 8, 6), at = stick.getAttribute('position')
+      // Blisters and a slight bow along its length (the capsule's own y, before it is laid down).
+      for (let n = 0; n < at.count; n++) { const y = at.getY(n), swell = 1 + .12 * Math.sin(y * 70 + i * 2 + side) * Math.cos(y * 43 + i); at.setXYZ(n, at.getX(n) * swell + .006 * Math.cos(y * 9), y, at.getZ(n) * swell) }
+      stick.computeVertexNormals()
+      s.plain.add(stick.rotateZ(Math.PI / 2).translate(0, 0, side * .0105).rotateY(turn).translate(c0 + .2 + (r() - .5) * .02, top + .034 + layer * .024, zc), tone)
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = c0 + .44 + (i % 3) * .095, y = top + .012 + Math.floor(i / 3) * .028, z = cz0 + .06 + (i % 2) * .07
+    for (let k = 0; k < 4; k++) s.plain.add(new T.TorusGeometry(.022 + k * .006 + r() * .004, .0055, 5, 14).rotateX(Math.PI / 2 + (r() - .5) * .5).rotateZ((r() - .5) * .4).translate(x + (r() - .5) * .008, y + .006 + k * .004, z + (r() - .5) * .008), k % 2 ? '#d8bf74' : '#cdb062')
+  }
   // Stacked bowls, spoons in a tin, and the bottled gas beside the cabinet.
-  for (let i = 0; i < 3; i++) for (let k = 0; k < 4 + i; k++) bowl(s, 2.3 + i * .17, top + k * .022, -.2)
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 4 + i; k++) bowl(s, 2.3 + i * .17, top + k * .022, -.2, false, k < 3 + i)
   s.plain.add(new T.CylinderGeometry(.05, .05, .13, 10).translate(2.72, top + .065, -.18), '#9aa0a0')
   s.iron.add(new T.CylinderGeometry(.15, .15, .5, 14).translate(1.3, .27, .2), '#a8482e')
   s.iron.add(new T.SphereGeometry(.15, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .5, 1).translate(1.3, .52, .2), '#a8482e')
@@ -143,7 +165,7 @@ export function noodleShop(g: T.Group, s: Set) {
   // red box with its joss pot on the floor at the back.
   s.plain.span(W - .46, W - .21, 1.5, 1.53, .5, 1.7, '#8a6a48')
   for (const z of [.55, 1.65]) s.iron.rod([W - .22, 1.5, z], [W - .44, 1.5, z], .008, '#4a3a2c', 4)
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) bowl(s, W - .33, 1.53 + k * .022, .62 + i * .16)
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) bowl(s, W - .33, 1.53 + k * .022, .62 + i * .16, false, k < 4)
   for (let i = 0; i < 5; i++) {
     s.plain.add(new T.CylinderGeometry(.03, .032, .2, 8).translate(W - .32, 1.63, 1.26 + i * .09), ['#2a1c14', '#6a2a1a', '#3a4a2a', '#2a1c14', '#8a6a2a'][i])
     s.plain.add(new T.CylinderGeometry(.012, .02, .07, 6).translate(W - .32, 1.765, 1.26 + i * .09), '#a3221b')
@@ -171,14 +193,19 @@ export function noodleShop(g: T.Group, s: Set) {
   signs.face(W / 2, 2.965, -.082, 2.5, .4, maps.rect('board'))
   blind(s, canvas)
   g.add(signs.mesh('lot-2-signs'), canvas.mesh('lot-2-blind'), steel.mesh('lot-2-steel'), lamp.mesh('lot-2-lamps'))
-  // Steam: a tall plume off the open congee pot and a thinner one leaking round the boiler's lid. Soft sheets
-  // standing crossed, as over the hawker's pot; the shop reads as cooking even before its people are added.
-  for (const [x, y, wide, high, n] of [[1.86, 1.0, .46, .8, 7], [2.48, 1.06, .3, .5, 3]]) for (let i = 0; i < n; i++) {
-    const puff = new T.Mesh(new T.PlaneGeometry(wide, high), steam())
-    puff.position.set(x + (i % 2 ? .02 : -.02), y + high / 2 + (i % 3) * .05, .06 + (i > 1 ? .02 : -.015))
-    puff.rotation.y = i * .8 + .3
+  // Steam: a tall plume off the open congee pot and a thinner one leaking round the boiler's lid. Each is a few
+  // sheets standing crossed, and on them wisps that rise, sway and thin out as they go (lot-2-paint.ts).
+  const vapour = risingSteam()
+  for (const [x, y, wide, high, n] of [[1.86, 1.0, .5, .95, 5], [2.48, 1.07, .34, .55, 3]]) for (let i = 0; i < n; i++) {
+    const sheet = new T.PlaneGeometry(wide, high), uv = sheet.getAttribute('uv')
+    // Whole numbers added to u tell the sheets apart, so that no two carry the same wisps.
+    for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) + i + x * 10)
+    const puff = new T.Mesh(sheet, vapour.material)
+    puff.position.set(x + (i % 2 ? .015 : -.015), y + high / 2, POT_Z + (i > 1 ? .015 : -.01))
+    puff.rotation.y = i * Math.PI / n + .3
     puff.renderOrder = 3
     puff.name = 'lot-2-steam'
+    puff.onBeforeRender = vapour.tick
     g.add(puff)
   }
 }

@@ -142,9 +142,15 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'front-basket', x: 16.6, z: -1.55, hw: 0.21, hd: 0.21 },
   { id: 'front-crates', x: -16.45, z: -0.45, hw: 0.23, hd: 0.22 },
 ]
+// Street fittings of public/references/city4.jpg that road-front-life does not set (city4-street.ts): middle x and z,
+// half width along and across. Their places along the road are inferred.
+export const city4Spots = {
+  'beacon-east': [16.95, -3.05, .1, .1], 'beacon-west': [13.3, -3.05, .1, .1], 'keep-left': [17, -3.75, .18, .13],
+} satisfies Record<string, [number, number, number, number]>
 // What a lighter build leaves out of the listed things: nothing stands in Mei's way that is not drawn.
 export const absent = new Set<string>()
 const photoBounds = [
+  ...Object.values(city4Spots).map(([x, z, hw, hd]) => ({ west: x - hw, east: x + hw, north: z - hd, south: z + hd })),
   // The two poles of the pavement awning, at its outer corners.
   ...[-16.56, -14.64].map(x => ({ id: 'front-awning', west: x - .05, east: x + .05, north: -1.2, south: -1.1 })),
   ...kerbParked.map(v => ({ west: v.x - v.length / 2, east: v.x + v.length / 2, north: road.lanes[v.lane] - v.width / 2, south: road.lanes[v.lane] + v.width / 2 })),

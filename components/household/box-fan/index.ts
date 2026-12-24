@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { box, paint, rod, wire, type XYZ } from '../../../engine/objects'
+import { box, paint, random, rod, wire, type XYZ } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 import { badge } from '../crt/case'
 import { casing, enamel } from './casing'
 
@@ -38,6 +39,38 @@ function guard(g: T.Group, y: number, radius: number, rim: number, dome: number,
   }
 }
 
+// Cooling slots and screws on both flanks, and the grey lint a fan combs out of the air onto its lower guard.
+let lint: T.MeshStandardMaterial | undefined
+function weather(g: T.Group, size: number, mouth: number) {
+  const half = size / 2
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 9; i++) box(g, [s * (half + .0004), size * .3 + i * size * .048, -.004], [.0012, .006, .082], paint('#1d1c17'))
+    for (const y of [size * .16, size * .84]) {
+      rod(g, [s * half, y, -.03], [s * (half + .003), y, -.03], .006, '#8f8c80', 10)
+      box(g, [s * (half + .0032), y, -.03], [.0006, .0016, .009], paint('#3a372e'))
+    }
+  }
+  lint ??= new T.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 64, c => {
+    const r = random(517)
+    for (let i = 0; i < 520; i++) {
+      // Matted fibres, thick in the middle of the tuft and thinning to single hairs.
+      const x = 64 + (r() - .5) * r() * 124, y = 40 + (r() - .5) * r() * 46
+      c.strokeStyle = `rgba(${58 + r() * 50 | 0},${50 + r() * 42 | 0},${36 + r() * 30 | 0},${.55 + r() * .45})`
+      c.lineWidth = 1 + r() * 1.4
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 14, y + r() * 9, x + (r() - .5) * 20, y + (r() - .3) * 14); c.stroke()
+    }
+  }) })
+  const r = random(911)
+  for (let i = 0; i < 11; i++) {
+    // Heaviest along the bottom of the guard.
+    const a = -Math.PI / 2 + (r() - .5) * r() * 4.6, d = mouth * (.62 + r() * .36), long = size * (.1 + r() * .14)
+    const tuft = new T.Mesh(new T.PlaneGeometry(long, long * .5), lint)
+    tuft.position.set(Math.cos(a) * d, half + Math.sin(a) * d, .07 + .014 * (1 - (d / mouth) ** 2) + .003 + i * .00008)
+    tuft.rotation.z = a + Math.PI / 2 + (r() - .5) * .3
+    g.add(tuft)
+  }
+}
+
 // A square floor fan, switched off. Base at the origin, front faces +Z. Pass a tint to repaint it,
 // and handle = false where something stands on top.
 export function boxFan(size = .5, tint = '#8a9477', handle = true) {
@@ -47,6 +80,7 @@ export function boxFan(size = .5, tint = '#8a9477', handle = true) {
   liner.rotation.x = Math.PI / 2
   liner.position.y = half
   g.add(liner)
+  weather(g, size, mouth)
   const lip = new T.Mesh(new T.TorusGeometry(mouth + .004, .006, 6, 48), shell)
   lip.position.set(0, half, .068)
   g.add(lip)
