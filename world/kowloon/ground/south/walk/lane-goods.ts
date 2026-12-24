@@ -1,5 +1,6 @@
 import { markMaterial } from '../../kwong-ming/object-wear'
 import { filmStrip, vestBagShape } from './carrier-bag'
+import { fanCarton } from './fan-carton'
 import { paintedMap } from '../../../../../materials/painted'
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
@@ -283,12 +284,13 @@ export function carrierBags() {
   cap.rotation.z = -.7
   wire(g, [[-.22, 1.56, .44], [-.19, 1.7, .36], [-.18, 1.845, .3]], .004, steel)
   said('shop-wool-cap')
-  // The old wall fan box at the top right.
-  box(g, [.34, 1.93, .07], [.19, .3, .1], '#cfc5a4')
-  box(g, [.33, 1.93, .122], [.13, .2, .012], '#26231e')
-  for (let i = 0; i < 9; i++) box(g, [.33, 1.845 + i * .021, .132], [.13, .005, .006], '#8d856c')
+  // The old wall fan box at the top right: the carton, kept on its own plank.
+  const carton = fanCarton()
+  carton.position.set(.352, 1.945, .15)
+  carton.rotation.y = -.05
+  g.add(carton)
   said('shop-old-fan-box')
-  onWall('shop-old-fan-box', 0.355, 1.91, 0.26, 0.38)
+  onWall('shop-old-fan-box', .36, 1.88, .36, .48)
   return g
 }
 
