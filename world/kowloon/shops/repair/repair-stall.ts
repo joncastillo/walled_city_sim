@@ -24,6 +24,7 @@ import { radioParts } from './radio-parts'
 import { openSet } from './open-set'
 //open-set>
 import { repairBench } from './bench'
+import { stallLight, stallWiring } from './stall-fittings'
 //repair-bench>
 import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
@@ -37,7 +38,7 @@ import { snowScreen } from '../../../../components/household/crt/test-screen'
 import { radio, type RadioStyle } from '../../../../components/household/radio'
 import { telephone } from '../../../../components/props/telephone'
 import { repairSign, repairSignBack } from './repair-sign'
-import { box, glow, light, paint, random, rod, wire } from '../../../../engine/objects'
+import { box, light, paint, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -184,9 +185,9 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   notice(parent,sign,'repair','Repairs / Clocks, radios and televisions',1.04,.236)
   g.add(sign)
   said('repair')
-  box(g, [3.4, 2.62, -4.4], [1.28, .07, .13], iron)
-  box(g, [3.4, 2.57, -4.4], [1.24, .035, .1], glow('#fff2c9', tube))
-  for (const x of [2.9, 3.9]) box(g, [x, 2.83, -4.4], [.012, .36, .012], iron)
+  stallLight(g, tube)
   said('shop-tube-light')
+  stallWiring(g)
+  said('shop-repair-stall')
   if (strength) light(loose, [3.35, 2.1, -4.2], '#ffcd88', strength, 4.2)
 }
