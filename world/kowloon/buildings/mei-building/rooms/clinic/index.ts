@@ -20,7 +20,8 @@ export const clinic: Fitting = {
     ['wallframes', 0, 1.3, 'w', 0, 0],
     ['wallbasin', 0, 1.25, 'w', 0, 0],
     ['hatchwin', 0.55, 0, 'n', 0, 0],
-    ['coil', 0, 0.35, 'w', 0, 0],
+    // Between the basin and the washroom block: further north the open door hid it.
+    ['surgcoil', 0, 1.9, 'w', 0, 0],
     ['xray', 0, 0.95, 'w', 0, 0],
     ['surgfan', 2.1, 1.1, 'n', 0, 0],
     ['tubelight', 2.4, 2.4, 'n', 0, 0],
