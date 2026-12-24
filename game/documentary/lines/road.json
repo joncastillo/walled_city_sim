@@ -13849,6 +13849,20 @@
     "es": "Aquí se empacan las cosas y se bajan a mano. No hay elevador para nada.",
     "hi": "चीज़ें यहाँ बँधती हैं और हाथ से नीचे ले जाई जाती हैं। किसी चीज़ के लिए कोई लिफ़्ट नहीं है।",
     "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "This is a packing workshop. Things get wrapped up snug here before they go out to see the world.",
+    "yue": "呢度係包裝工場。啲貨喺度包到實一實，先至出去見世面。",
+    "tl": "Pagawaan ito ng pag-iimpake. Binabalot nang maayos ang mga produkto rito bago sila lumabas para makita ang mundo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The City is full of little factories squeezed in among the homes, making food, plastic things and clothes. Your next-door neighbour might be fishballs!",
+    "yue": "城寨好多細工場，同住家迫埋一齊，做食物、膠嘢、衫褲都有。你隔籬鄰舍可能係一堆魚蛋！",
+    "tl": "Ang daming maliit na pabrika sa City na nakasiksik sa mga bahay, gumagawa ng pagkain, plastik at damit. Baka fishball pala ang kapitbahay mo!",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
    }
   ]
  },
