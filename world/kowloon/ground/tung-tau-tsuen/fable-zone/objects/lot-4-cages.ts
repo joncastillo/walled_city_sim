@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { placed, random, type Cell, type Finish, type Parts, type V3 } from './lot-3-kit'
-import { cloth, iron, sheet, stain, stainCell, wood } from './lot-3-finishes'
-import { dim, drip, plant, washingPole } from './lot-3-fittings'
+import { blobCell, cloth, iron, sheet, stain, stainCell, wood } from './lot-3-finishes'
+import { blob, dim, drip, plant, washingPole } from './lot-3-fittings'
 import { buckets } from './lot-3-goods'
 
 // The iron cage balconies of lot 4 and its doctor's sign. Cages of flat and square iron were bolted to nearly
@@ -55,6 +55,12 @@ export function cage(p: Parts, bars: T.Matrix4[], barTints: string[], c: Cage) {
     g.computeVertexNormals()
     p.add(cloth(), g.translate(x0 + w * .6, y + 1.7, out - .03), { tint: ['#4a6a8a', '#6a8a6a'][c.seed % 2] })
   }
+  // Painted shade, since the lot casts none: the wall inside the cage is dim under its tin roof, the cage darkens
+  // the wall beneath its floor, and dirt lies on the planks.
+  p.card(stain(), [(x0 + x1) / 2, y + 1.5, -.008], w + .36, 2.7, blobCell(c.seed % 4))
+  p.card(stain(), [(x0 + x1) / 2, y + 2.0, -.0095], w + .2, 1.1, blobCell((c.seed + 2) % 4))
+  p.card(stain(), [(x0 + x1) / 2, y - .3, -.008], w + .3, .8, blobCell((c.seed + 1) % 4))
+  blob(p, (x0 + x1) / 2, y - .004, z / 2, w * 1.1, deep * 1.2, c.seed % 4)
   // What the household keeps there.
   if (c.boarded !== 2) washingPole(p, [x0 + .05, y + 1.98, z * .55], [x1 - .05, y + 2.0, z * .5], c.seed + 5, Math.max(2, Math.round(w / .62)))
   if (!c.boarded) for (let i = 0; i < 1 + Math.floor(r() * 3); i++) plant(p, [x0 + .2 + r() * (w - .4), y, z + .13], .3 + r() * .3, c.seed * 3 + i)
