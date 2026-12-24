@@ -7,6 +7,8 @@
 //<radios
 //<repair-stall
 import { wallClocks } from './stall-details'
+import { shelfSets, type ShelvedSet } from './stall-details'
+import type { Condition } from '../../../../materials/condition'
 //repair-stall>
 import { radioTickets } from './stall-details'
 //radios>
@@ -133,17 +135,24 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   stoolSeat(g)
   //repair-stool>
   said('shop-repair-stool')
-  // Televisions crowd the rear wall to the ceiling.
+  // Televisions crowd the rear wall to the ceiling. Most wait for a part; only two have broken tubes.
+  const shelved: ShelvedSet[] = []
+  const faults: Condition[] = ['used', 'dirty', 'used', 'damaged', 'dirty', 'used', 'repaired', 'used', 'broken', 'dirty', 'used', 'damaged',
+    'used', 'repaired', 'dirty', 'used', 'broken', 'used', 'dirty', 'used']
   for (let row = 0; row < 5; row++) {
     const y = .06 + row * .5
     box(g, [5.22, y - .015, -4.2], [.48, .03, 2.14], wood)
     for (let i = 0; i < 4; i++) {
       const z = -5 + i * .535
-      if (r() < .68) put(crt(row * 3 + i, conditionFor(140 + row * 4 + i, 'repair')), 5.215 + r() * .015, y, z, -Math.PI / 2 + (r() - .5) * .05)
-      else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
+      if (r() < .68) {
+        const x = 5.215 + r() * .015, piece = crt(row * 3 + i, faults[row * 4 + i])
+        put(piece, x, y, z, -Math.PI / 2 + (r() - .5) * .05)
+        shelved.push({ piece, model: (row * 3 + i) % 4, row, slot: i })
+      } else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
     }
   }
   for (const z of [-5.28, -3.12]) box(g, [5.0, 1.25, z], [.05, 2.5, .04], iron)
+  shelfSets(g, shelved)
   said('shop-televisions')
   // One set is being tested and shows only snow.
   const snow = canvasMap(128, 96, c => {

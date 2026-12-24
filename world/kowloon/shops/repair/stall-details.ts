@@ -3,6 +3,7 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { shelfTag } from '../../../../components/retail/shelf-tag'
+import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 
 // Each helper dresses one part of the clock, radio and television stall, in the stall's own frame.
 const steel = () => new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
@@ -154,4 +155,54 @@ export function telephoneCorner(g: T.Group) {
   g.add(slip)
   for (let i = 0; i < 3; i++) box(g, [2.66, .852 + i * .012, -5.1], [.13, .01, .18], i % 2 ? '#2c4a5a' : '#8a2a22').rotation.y = .06 * i
   wire(g, [[2.95, .9, -5.16], [3.06, .855, -5.22], [3.14, .85, -5.28], [3.18, .6, -5.3]], .0042, '#1d1b19')
+}
+
+export type ShelvedSet = { piece: T.Group, model: number, row: number, slot: number }
+
+// What makes a shelf of sets a repairer's stock: each stands in its own shade, its mains lead hangs over the
+// lip, small sets have their aerials left out and every other one carries a job ticket. Placed in each set's
+// frame, where the front is +Z and the shelf lip lies .235 in front of the middle.
+export function shelfSets(g: T.Group, sets: ShelvedSet[]) {
+  const r = random(6011), metal = steel()
+  const flex = new T.MeshStandardMaterial({ color: '#1a1816', roughness: .55 })
+  const plug = new T.MeshStandardMaterial({ color: '#d9d2bd', roughness: .5 })
+  for (const { piece, model, row, slot } of sets) {
+    const small = model > 1, wide = small ? .36 : .53
+    const shade = contactShadow(wide + .09, .4, .0015)
+    piece.add(shade)
+    // Lead from the back of the case, along the board and down over the front.
+    const side = (row + slot) % 2 ? 1 : -1, edge = side * (wide / 2 - .025), drop = .016 + r() * .045
+    wire(piece, [[side * .1, .075, -.13], [edge * .9, .006, -.09], [edge + side * (r() - .5) * .03, .006, .05 + r() * .06],
+      [edge - side * .02, .006, .238], [edge - side * .016, -drop * .6, .248], [edge - side * (.02 + r() * .03), -drop, .246]], .0042, flex)
+    const last = edge - side * .03
+    box(piece, [last, -drop - .011, .246], [.017, .022, .012], (row + slot) % 3 ? flex : plug)
+    for (const x of [-.006, .006]) box(piece, [last + x * .65, -drop - .027, .246], [.0025, .011, .004], metal)
+    if (small && slot % 2 === 0) {
+      const lean = .11 + r() * .07
+      for (const s of [-1, 1]) {
+        rod(piece, [s * .018, .3, -.1], [s * (.018 + lean * .55), .37, -.11], .0038, metal, 8)
+        rod(piece, [s * (.018 + lean * .55), .37, -.11], [s * (.018 + lean * 1.25), .43, -.12], .0024, metal, 6)
+        rod(piece, [s * (.018 + lean * 1.25), .43, -.12], [s * (.018 + lean * 1.3), .434, -.121], .0055, metal, 8)
+      }
+    }
+    if ((row * 3 + slot) % 2 === 0) {
+      const x = -side * (wide * .28)
+      wire(piece, [[x - .012, .05, .17], [x - .004, .004, .239], [x, -.022, .246]], .0009, '#c9b990')
+      const slip = shelfTag(['\u9673\u5e2b\u5976', '\u963f\u5f37', '\u674e\u751f', '\u4e09\u6a13\u9ec3', '\u7b49\u96f6\u4ef6'][(row + slot * 2) % 5], ['$25', '$40', '$18'][slot % 3], .072, slot % 3 === 2 ? '#d9a09a' : '#e8dab2')
+      slip.position.set(x, -.04, .247)
+      slip.rotation.z = (r() - .5) * .35
+      piece.add(slip)
+    }
+  }
+  // Angle-iron lips under each board, on end and middle bearers.
+  const iron = new T.MeshStandardMaterial({ color: '#4c473d', roughness: .6, metalness: .55 })
+  for (let row = 0; row < 5; row++) {
+    const y = .06 + row * .5 - .015
+    box(g, [4.978, y - .022, -4.2], [.006, .018, 2.14], iron)
+    for (const z of [-5.26, -4.2, -3.14]) {
+      box(g, [5.22, y - .022, z], [.47, .014, .022], iron)
+      wire(g, [[5.44, y - .15, z], [5.08, y - .03, z]], .006, iron)
+      for (const x of [4.976, 5.4]) rod(g, [x - .004, y - .022, z], [x, y - .022, z], .006, metal, 8)
+    }
+  }
 }
