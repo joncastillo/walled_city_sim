@@ -453,6 +453,21 @@ function ironFrames(o: T.Group) {
   footShade(o, 1.3, 0, .1, .26)
   // Pipes and slack wires knot together over the doorway.
   const r = random(463), sx = 1, rail = door.scale.z * .1
+  // Old paint on the pipework: each riser has its colour, chipped to rust, streaked, with grime on the joints.
+  const painted = (colour: string, seed: number) => {
+    const map = canvasMap(128, 512, c => {
+      const q = random(seed)
+      c.fillStyle = colour; c.fillRect(0, 0, 128, 512)
+      for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? `rgba(10,10,12,${.12 + q() * .25})` : `rgba(190,196,196,${.08 + q() * .18})`; c.fillRect(q() * 128, q() * 512, 2 + q() * 7, 14 + q() * q() * 140) }
+      for (let i = 0; i < 150; i++) {
+        const x = q() * 128, y = q() * 512, R = 1 + q() * q() * q() * 17
+        for (const [fill, k] of [['#8a5232', 1.5], [i % 3 ? '#3c2014' : '#683418', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1 + q()), q() * .4, 0, 7); c.fill() }
+      }
+      for (let i = 0; i < 2500; i++) { c.fillStyle = i % 2 ? 'rgba(8,6,4,.4)' : 'rgba(156,138,112,.3)'; c.fillRect(q() * 128, q() * 512, 1.6, 1.6) }
+    })
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
+  }
   for (let i = 0; i < 9; i++) {
     const y = 2.3 + r() * .42, z = .08 + r() * .2
     rod(o, [-.62 * sx, y + (r() - .5) * .14, z], [.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08], .012 + r() * .018, ['#14181e', '#3c4652', '#5a3426', '#1d2530'][i % 4])
@@ -462,7 +477,7 @@ function ironFrames(o: T.Group) {
     wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
   // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
-  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, colour, 8)
+  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, painted(colour, 464 + Math.round(x * 20)), 16)
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
