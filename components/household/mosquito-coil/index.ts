@@ -21,10 +21,30 @@ export function mosquitoCoil() {
     points.push(new T.Vector3(Math.cos(a) * reach, .037, Math.sin(a) * reach))
   }
   const path = new T.CatmullRomCurve3(points)
-  const body = new T.TubeGeometry(path, 260, .0036, 6)
-  g.add(rim, new T.Mesh(body, new T.MeshStandardMaterial({ color: '#39613a', roughness: .95 })))
+  // The stamped stick is flat on both faces, speckled with sawdust.
+  const body = new T.TubeGeometry(path, 260, .0037, 10), at = body.attributes.position
+  for (let i = 0; i < at.count; i++) at.setY(i, .037 + T.MathUtils.clamp((at.getY(i) - .037) * 1.3, -.0022, .0022))
+  body.computeVertexNormals()
+  const grain = canvasMap(256, 16, c => {
+    c.fillStyle = '#34562f'
+    c.fillRect(0, 0, 256, 16)
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = ['#274a28', '#587f48', '#6d7a44'][i % 3]
+      c.fillRect((i * 97.3) % 256, (i * 41.7) % 16, 1 + i % 2, 1)
+    }
+  })
+  grain.wrapS = grain.wrapT = T.RepeatWrapping
+  grain.repeat.set(6, 1)
+  g.add(rim, new T.Mesh(body, new T.MeshStandardMaterial({ map: grain, roughness: .95 })))
   const tip = points[points.length - 1]
-  const ember = new T.Mesh(new T.SphereGeometry(.0046, 10, 8), new T.MeshBasicMaterial({ color: '#ff5a1c' }))
+  // Ash of the last quarter hour still hangs from the burning end and curls down to the lid.
+  const end = turns * Math.PI * 2, ash = new T.MeshStandardMaterial({ color: '#8f8b82', roughness: 1, flatShading: true })
+  const tail = Array.from({ length: 9 }, (_, i) => {
+    const t = i / 8, a = end + t * .55, reach = .006 + .0148 * a / (Math.PI * 2)
+    return new T.Vector3(Math.cos(a) * reach, .037 - .031 * t ** 1.8, Math.sin(a) * reach)
+  })
+  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(tail), 24, .0026, 5), ash))
+  const ember = new T.Mesh(new T.SphereGeometry(.0031, 10, 8), new T.MeshBasicMaterial({ color: '#ff3c0a' }))
   ember.position.copy(tip)
   g.add(ember)
   for (let i = 0; i < 9; i++) rod(g, [tip.x - .01 - i * .003, .0045, tip.z + i * .002], [tip.x - .007 - i * .003, .007, tip.z + i * .002], .002, '#b9b4a8', 5)
@@ -47,7 +67,7 @@ export function mosquitoCoil() {
       puff.scale.set(.012 + age * .07, .05 + age * .1, 1)
       puff.material.opacity = .11 * Math.sin(Math.PI * Math.min(1, age * 1.25)) ** 1.4
     }
-    ember.material.color.setRGB(1, .3 + .1 * Math.sin(time * 1.9), .07)
+    ember.material.color.setRGB(.9, .13 + .07 * Math.sin(time * 1.9), .02)
   }
   drift(0)
   //<mosquito-coil
