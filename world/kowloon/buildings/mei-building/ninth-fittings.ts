@@ -41,22 +41,14 @@ const blocks: Record<string, (k: Kit) => void> = {
     slop(g, x + .02, wet + .0012, z - .02, .17)
     for (let i = 0; i < 6; i++) slop(g, x + .1 + r() * .14, wet + .0016 + i * .0001, z - .14 - r() * .16, .008 + r() * .016)
   },
-  'toilet-drainpipe': ({ g, t, floor }) => {
-    // One shared cast-iron waste drops down the slot between the two cubicles.
+  'toilet-drainpipe': ({ g, t, floor, r }) => {
+    // The soil pipe itself stands with the workshop's walls (brush-finish.ts). This is the cement it is bedded in,
+    // cracked, and the wet that weeps from the foot of it.
     if (t !== toilets[0]) return
-    const x = (t.east + toilets[1].west) / 2, z = t.north + .1, high = floorY(10) - .22
-    const iron = paint('#353632'), rust = paint('#6b3f22'), mortar = paint('#6d695e')
-    rod(g, [x, floor, z], [x, high, z], .03, iron, 14)
-    for (const h of [.09, .98, 1.87]) {
-      rod(g, [x, floor + h, z], [x, floor + h + .075, z], .039, iron, 14)
-      rod(g, [x, floor + h + .075, z], [x, floor + h + .083, z], .0405, rust, 14)
-      rod(g, [x, floor + h - .09, z - .0285], [x, floor + h, z - .0285], .0035, rust, 5)
-    }
-    for (const h of [.55, 1.45, 2.3]) {
-      box(g, [x, floor + h, z - .0325], [.096, .028, .005], rust)
-      for (const s of [-1, 1]) rod(g, [x + s * .04, floor + h, z - .035], [x + s * .04, floor + h, z - .042], .006, iron, 6)
-    }
-    rod(g, [x, floor, z], [x, floor + .028, z], .047, mortar, 12)
+    const x = (t.east + toilets[1].west) / 2, z = t.north + .07
+    rod(g, [x, floor, z], [x, floor + .026, z], .047, paint('#6d695e'), 11)
+    rod(g, [x, floor + .026, z], [x, floor + .044, z], .037, paint('#59564c'), 11)
+    for (let i = 0; i < 5; i++) slop(g, x + (r() - .5) * .07, floor + .0014 + i * .0001, t.north - .03 - r() * .1, .014 + r() * .03)
   },
   'toilet-seated': ({ g, t, wet, floor, r }) => {
     // Squares of old newspaper on a nail beside the pan, and water walked round its foot.
