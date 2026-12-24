@@ -79,13 +79,13 @@ export function valvesAndBoards(g: T.Group) {
 // Screwdrivers with fluted handles and bright shafts, standing in a drilled block.
 export function driverRack(g: T.Group) {
   const metal = steel()
-  box(g, [4.2, .872, -4.86], [.27, .048, .062], '#8a6238')
+  box(g, [4.2, .872, -4.7], [.27, .048, .062], '#8a6238')
   for (const [i, tone] of ['#b3271e', '#d0a02c', '#2a5c46', '#2c4a7a', '#b3271e', '#1c1a18'].entries()) {
     const x = 4.095 + i * .042, tall = .06 + (i % 3) * .016
-    rod(g, [x, .896, -4.86], [x, .896 + tall, -4.86], .0035, metal, 8)
-    rod(g, [x, .896 + tall, -4.86], [x, .896 + tall + .012, -4.86], .007, metal, 10)
-    rod(g, [x, .908 + tall, -4.86], [x, .962 + tall, -4.86], .0125, tone, 8)
-    rod(g, [x, .962 + tall, -4.86], [x, .974 + tall, -4.86], .009, tone, 8)
+    rod(g, [x, .896, -4.7], [x, .896 + tall, -4.7], .0035, metal, 8)
+    rod(g, [x, .896 + tall, -4.7], [x, .896 + tall + .012, -4.7], .007, metal, 10)
+    rod(g, [x, .908 + tall, -4.7], [x, .962 + tall, -4.7], .0125, tone, 8)
+    rod(g, [x, .962 + tall, -4.7], [x, .974 + tall, -4.7], .009, tone, 8)
   }
 }
 

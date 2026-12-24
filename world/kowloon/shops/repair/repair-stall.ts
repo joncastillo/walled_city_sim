@@ -33,11 +33,11 @@ import * as T from 'three'
 import { benchLamp, lampPool } from '../../../../components/household/bench-lamp'
 import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
+import { snowScreen } from '../../../../components/household/crt/test-screen'
 import { radio, type RadioStyle } from '../../../../components/household/radio'
 import { telephone } from '../../../../components/props/telephone'
 import { enamel } from '../../../../components/signs/enamel'
 import { box, glow, light, paint, random, rod, wire } from '../../../../engine/objects'
-import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -145,17 +145,9 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   shelfSets(g, shelved)
   said('shop-televisions')
   // One set is being tested and shows only snow.
-  const snow = canvasMap(128, 96, c => {
-    for (let i = 0; i < 128 * 96 / 2; i++) {
-      const v = Math.floor(r() * 210)
-      c.fillStyle = `rgb(${v},${v + 12},${v + 30})`
-      c.fillRect(i % 64 * 2, Math.floor(i / 64), 2, 1)
-    }
-  })
   const tested = crt()
-  const screen = new T.Mesh(new T.PlaneGeometry(.3, .23), new T.MeshBasicMaterial({ map: snow, color: '#9fb3c8' }))
-  screen.name = 'test-screen'
-  screen.position.set(-.05, .235, .196)
+  const screen = snowScreen(.348, .284, r)
+  screen.position.set(-.052, .23, .1712)
   tested.add(screen)
   tested.position.set(4.27,.845,-4.99)
   tested.rotation.y = -.36

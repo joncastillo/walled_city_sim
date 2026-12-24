@@ -27,6 +27,73 @@ function choice(title, words, chosen, act) {
 
 const change = (path, body) => post(path, body).then(refresh, error => say(error.message))
 
+// A row of small buttons where one is chosen. A choice that cannot work yet is dimmed and cannot be pressed.
+function pills(label, options, chosen, act) {
+  const row = make('div', 'flex flex-wrap items-center gap-2')
+  row.append(make('span', 'w-full text-sm text-muted sm:w-44', label))
+  for (const [value, words, off] of options) {
+    const pill = make('button', 'min-h-9 rounded-full border px-3 text-sm ' + (value === chosen ? 'border-amber bg-amber font-semibold text-ink' : 'border-line hover:bg-panel') + (off ? ' cursor-not-allowed opacity-40' : ''), words)
+    Object.assign(pill, { type: 'button', disabled: Boolean(off), ariaPressed: String(value === chosen), onclick: () => act(value) })
+    row.append(pill)
+  }
+  return row
+}
+
+// The helper's part of the settings card: which AI works, with which Claude model, the weekly limit, and how much
+// of the person's own allowance stays untouched. The helper reads these before each task, so a change needs no restart.
+const AI_NAMES = { claude: 'Claude Code', codex: 'Codex' }
+function helperSettings(helper) {
+  // Drawn again only after a change, so a number being typed is not wiped by the next reading.
+  const state = JSON.stringify([helper.tools, helper.model, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready])
+  if ($('helper-settings').dataset.state === state) return
+  $('helper-settings').dataset.state = state
+  const set = body => change('helper', body), missing = tool => Boolean(helper.ready) && !helper.ready.includes(tool)
+  const limit = helper.weekly_cap ? 'tokens' : helper.weekly_usd ? 'usd' : 'none'
+  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'Tokens'], ['usd', 'US dollars']], limit, kind =>
+    set({ weekly_cap: kind === 'tokens' ? helper.weekly_cap || 1000000 : 0, weekly_usd: kind === 'usd' ? helper.weekly_usd || 5 : 0 }))
+  if (limit !== 'none') {
+    const amount = Object.assign(make('input', 'min-h-9 w-32 rounded border border-line bg-ink px-2 text-sm'), { type: 'number', min: 1, value: limit === 'tokens' ? helper.weekly_cap : helper.weekly_usd, ariaLabel: limit === 'tokens' ? 'Tokens each week' : 'US dollars each week' })
+    const save = Object.assign(make('button', 'ghost min-h-9', 'Save'), { type: 'button', onclick: () => set(limit === 'tokens' ? { weekly_cap: amount.value, weekly_usd: 0 } : { weekly_cap: 0, weekly_usd: amount.value }) })
+    limits.append(amount, save, make('span', 'text-sm text-muted', 'a week'))
+  }
+  $('helper-settings').replaceChildren(
+    pills('Which AI works', [['claude', 'Claude Code', missing('claude')], ['codex', 'Codex', missing('codex')], ['both', 'Both, in turns', missing('claude') || missing('codex')]], helper.tools, tools => set({ tools })),
+    pills('Claude model', helper.models.map(model => [model, model[0].toUpperCase() + model.slice(1), missing('claude')]), helper.model, model => set({ model })),
+    limits,
+    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Nothing']), helper.reserve, reserve => set({ reserve })),
+    make('p', 'mt-0 max-w-none text-sm', 'The helper rests when your AI has less than that share of its own allowance left. Changes apply from the next task.'))
+}
+
+// A dial with a needle: how much of the person's own AI allowance is left. Red is nearly empty, green is plenty.
+// Without a reading the dial is dimmed and the needle rests at empty.
+const WINDOWS = { five_hour: 'in this 5-hour window', seven_day: 'this week' }
+function dial(name, reading) {
+  // The window with the least left decides. One that has started again since the reading counts as full.
+  const live = (reading?.windows || []).map(one => ({ ...one, left: one.resets && Date.parse(one.resets) < Date.now() ? 100 : 100 - one.used })).sort((a, b) => a.left - b.left)[0]
+  const left = live ? live.left : null, spot = share => [60 - 46 * Math.cos(Math.PI * share), 62 - 46 * Math.sin(Math.PI * share)].map(n => n.toFixed(1)).join(' ')
+  const arc = (from, to, colour) => '<path d="M' + spot(from) + ' A46 46 0 0 1 ' + spot(to) + '" fill="none" stroke="' + colour + '" stroke-width="9" />'
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(share => '<line x1="60" y1="24" x2="60" y2="29" stroke="#101010" stroke-width="1.5" transform="rotate(' + (share * 180 - 90) + ' 60 62)" />').join('')
+  const box = make('div', 'w-40 text-center' + (left === null ? ' opacity-40' : ''))
+  box.innerHTML = '<svg viewBox="0 0 120 72" width="150" class="mx-auto" aria-hidden="true">' + arc(0, 0.2, '#d9534f') + arc(0.2, 0.5, '#e8b04a') + arc(0.5, 1, '#6fd08c') + ticks
+    + '<g class="needle" style="transform-origin:60px 62px;transform:rotate(-90deg);transition:transform 1.2s cubic-bezier(.3,1.4,.5,1)"><path d="M58.6 62 L60 20 L61.4 62 Z" fill="#f4f1ea" /></g>'
+    + '<circle cx="60" cy="62" r="5" fill="#f4f1ea" /><circle cx="60" cy="62" r="2" fill="#101010" /></svg>'
+  // The needle swings from empty to its place, like a meter that is switched on.
+  requestAnimationFrame(() => requestAnimationFrame(() => { box.querySelector('.needle').style.transform = 'rotate(' + ((left ?? 0) * 1.8 - 90) + 'deg)' }))
+  box.append(make('div', 'font-serif text-2xl tabular-nums', left === null ? '--' : left + '% left'), make('div', 'eyebrow', AI_NAMES[name]))
+  if (live) box.append(make('div', 'text-sm text-muted', (WINDOWS[live.name] || live.name) + (live.resets && live.left < 100 ? ', new on ' + new Date(live.resets).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : '')))
+  box.title = left === null ? 'Shows after the first task ' + AI_NAMES[name] + ' does.' : AI_NAMES[name] + ' said this after its last task.'
+  return box
+}
+
+// One dial for each AI the person lets work.
+function dials(helper) {
+  const state = JSON.stringify([helper.tools, helper.ready, helper.limits])
+  if ($('helper-dials').dataset.state === state) return
+  $('helper-dials').dataset.state = state
+  const ready = helper.ready || Object.keys(helper.limits)
+  $('helper-dials').replaceChildren(...Object.keys(AI_NAMES).filter(name => ready.includes(name) && [name, 'both'].includes(helper.tools)).map(name => dial(name, helper.limits[name])))
+}
+
 // When this run of the helper began. The clock on the card counts from it, once a second.
 let began = null
 function clock() {
@@ -48,6 +115,7 @@ function helperCard(helper) {
     choice('I pick the tasks', 'Does only the tasks you pick below.', mode === 'manual', () => change('helper', { mode: 'manual' })))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
+  helperSettings(helper)
   $('helper-live').hidden = !online
   $('keep').hidden = online && !$('keep').dataset.wanted
   if (!online && !$('keep').dataset.touched) $('keep').open = true
@@ -61,6 +129,7 @@ function helperCard(helper) {
   clock()
   $('helper-tokens').textContent = count(helper.tokens)
   $('helper-tasks').textContent = helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent'
+  dials(helper)
 }
 
 function taskCard(task, mode) {

@@ -1,6 +1,7 @@
 import type { Condition } from '../../../materials/condition'
 import { glass as tubeGlass, conditionDetails } from './wear'
 import * as T from 'three'
+import { badge, bowed, gasket, knob } from './case'
 import { box, paint, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -51,26 +52,9 @@ export function face(tv: T.Group, model: number, condition: Condition) {
   const [, , trim] = finishes[model]
   const black = '#171819'
   // A bowed tube tapering into its rounded mask, with continuous UVs.
-  const surround = new T.Mesh(new T.RingGeometry(.91, 1, 64), paint(black))
-  const rim = surround.geometry.attributes.position
-  for (let i = 0; i < rim.count; i++) {
-    const x = rim.getX(i), y = rim.getY(i)
-    const scale = Math.hypot(x, y) / (x**8 + y**8)**.125
-    rim.setXYZ(i, x * scale * .188, y * scale * .153, 0)
-  }
-  surround.position.set(-.052, .23, .1673)
-  tv.add(surround)
-  const glass = new T.PlaneGeometry(.375, .309, 24, 18)
-  const p = glass.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) / .1875, v = p.getY(i) / .1545
-    const edge = Math.max(Math.abs(u), Math.abs(v))
-    const taper = edge / (Math.pow(u ** 8 + v ** 8, 1 / 8) || 1)
-    p.setXYZ(i, u * .176 * taper, v * .141 * taper, .0268 * (1 - u * u) * (1 - v * v))
-  }
-  glass.computeVertexNormals()
-  const screen = new T.Mesh(glass, tube)
-  screen.position.set(-.052, .23, .1675)
+  gasket(tv, [-.052, .23, .1658], .382, .316)
+  const screen = new T.Mesh(bowed(.352, .282, .0268), tube)
+  screen.position.set(-.052, .23, .1662)
   tv.add(screen)
   const printed = new T.Mesh(new T.PlaneGeometry(.096, .32), plate)
   printed.position.set(.2, .23, .1555)
@@ -80,12 +64,11 @@ export function face(tv: T.Group, model: number, condition: Condition) {
       rod(tv, [.2, y, .155], [.2, y, .165], .008, '#857f70', 10)
       return
     }
-    rod(tv, [.2, y, .155], [.2, y, .17], .03, trim, 20)
-    rod(tv, [.2, y, .17], [.2, y, .178], .024, condition === 'repaired' && y === .328 ? '#f7e0aa' : black, 16)
-    box(tv, [.2, y, .18], [.006, .045, .005], trim).rotation.z = angle
+    knob(tv, .2, y, .155, .028, angle, trim, condition === 'repaired' && y === .328 ? '#f7e0aa' : black)
   }
   dial(.328, .47 + model * .82)
-  if (model % 2 === 0) dial(.239, -.8)
+  badge(tv, ['KINGSWAY', 'TAI PING', 'LOTUS', 'CROWN STAR'][model], [.2, .192, .1606])
+  if (model % 2 === 0) dial(.251, -.8)
   else for (let j = 0; j < 6; j++) {
     const x = .2 + (j % 3 - 1) * .026
     box(tv, [x, .258 - Math.floor(j / 3) * .035, .161], [.021, .026, .012], j ? trim : '#bb4c32')

@@ -25,6 +25,9 @@ const PICK_MINUTES = 30
 // A helper counts as running when it last spoke this recently. A running helper says so every minute, so one that
 // was cut off shows as stopped after this long, and as running again when its next sign of life arrives.
 const ONLINE_MINUTES = 3
+// An older helper sends no sign of life. A task in its hands counts as running this long after its last step.
+// A newer helper that fell silent this long was cut off without a goodbye, and its tasks go back to the queue.
+const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 15
 const ago = (now, minutes) => new Date(Date.parse(now) - minutes * 6e4).toISOString()
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
@@ -42,6 +45,20 @@ const gb = value => Math.max(0, Math.min(4096, Math.floor(Number(value) || 0)))
 const machine = from => ({ ram: gb(from?.ram), vram: gb(from?.vram), disk: gb(from?.disk), programs: PROGRAMS.filter(name => (from?.programs || []).includes(name)) })
 const fits = (needs, has) => needs.ram <= has.ram && needs.vram <= has.vram && needs.disk <= has.disk && needs.programs.every(name => has.programs.includes(name))
 const read = text => { try { return JSON.parse(text) || {} } catch { return {} } }
+// What the person can set for the helper on their page: which AI works, the Claude model, and the share of their own
+// AI allowance, in percent, that the helper leaves untouched.
+const AI = ['claude', 'codex'], MODELS = ['haiku', 'sonnet', 'opus'], RESERVES = [0, 10, 25, 50]
+// What an AI tool told the helper about the person's own allowance: for each window, the percent used and when it starts again.
+function allowance(sent, now) {
+  const kept = {}
+  for (const tool of AI) {
+    const windows = (Array.isArray(sent?.[tool]) ? sent[tool] : []).slice(0, 3)
+      .map(one => ({ name: clean(one?.name, 20), used: Math.max(0, Math.min(100, Math.round(Number(one?.used) || 0))), resets: Number(one?.resets) > 0 ? new Date(Number(one.resets) * 1000).toISOString() : null }))
+      .filter(one => one.name)
+    if (windows.length) kept[tool] = { at: now, windows }
+  }
+  return kept
+}
 
 function imageType(bytes) {
   const b = new Uint8Array(bytes.slice(0, 12)), text = String.fromCharCode(...b)
@@ -189,7 +206,7 @@ async function used(env, who, now) {
 
 async function account(env, who, now) {
   const [spent, coins] = await Promise.all([used(env, who, now), purse(env, who)])
-  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
+  return { name: who.name, nick: who.nick || '', ...shown(who), avatar_new: who.avatar_new || null, look: who.look, agents: who.agents, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, use_tools: who.use_tools || '', use_model: who.use_model || '', reserve: who.reserve || 0, used_this_week: spent.tokens, usd_this_week: spent.usd, coins, colours: COLOURS }
 }
 
 // Lists on the page come fifty rows at a time, the newest first. "Load next 50" asks for the rows after those.
@@ -261,6 +278,9 @@ async function claim(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
   const tools = ['claude', 'codex'].filter(tool => (body.tools || []).includes(tool))
   if (!tools.length) fail(400, 'List the tools you have: claude, codex or both')
+  // Tasks held by a helper that was cut off without a goodbye go back to the queue, for this helper or the next.
+  await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where state='claimed' and contributor in (select id from contributors where session is not null and seen<?)")
+    .bind(ago(now, SILENT_MINUTES)).run()
   const spent = await used(env, who, now)
   if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
   if (who.weekly_usd && spent.usd >= who.weekly_usd) fail(409, 'Your weekly dollar budget is reached')
@@ -273,7 +293,9 @@ async function claim(request, env, who, now) {
   // One that sends no name starts a new run after an hour of silence.
   const run = clean(body.session, 40) || null
   const fresh = run ? run !== who.session : !who.session_at || (who.seen || '') < ago(now, 60)
-  await env.DB.prepare('update contributors set seen=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
+  // ready is every AI the helper found on the computer, also one the page has switched off.
+  const ready = AI.filter(tool => (body.ready || body.tools || []).includes(tool))
+  await env.DB.prepare('update contributors set seen=?, ready=?, hardware=?, session=?, session_at=? where id=?').bind(now, JSON.stringify(ready), JSON.stringify({ ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40), cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }), run, fresh ? now : who.session_at, who.id).run()
   if (who.paused) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const results = await waiting(env, who, now, tools), wanted = clean(body.task, 40)
@@ -297,7 +319,7 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 async function waiting(env, who, now, tools) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 200')
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 400')
     .bind(now, ...tools, who.id, who.id).all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
@@ -383,8 +405,10 @@ async function reviewed(env, who, now, mine, id, verdict, reason, model) {
 }
 
 // A running helper says so every minute, and says goodbye when it stops, so the page knows at once.
-async function alive(env, who, now) {
-  await env.DB.prepare('update contributors set seen=? where id=?').bind(now, who.id).run()
+async function alive(request, env, who, now) {
+  // The sign of life also carries what the person's AI last said about their own allowance, for the dials on the page.
+  const told = allowance((await request.json().catch(() => ({}))).limits, now)
+  await env.DB.prepare('update contributors set seen=?, limits=? where id=?').bind(now, JSON.stringify({ ...read(who.limits), ...told }), who.id).run()
   return json({})
 }
 
@@ -520,7 +544,7 @@ async function passPicture(request, env) {
 async function queue(env) {
   const [states, open] = await Promise.all([
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
-    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 100').all(),
+    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 400').all(),
   ])
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
@@ -533,18 +557,18 @@ async function dashboard(env, who, now) {
     env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
   ])
   const mine = busy.results.find(row => row.contributor === who.id)
-  // An older helper sends no sign of life while its AI works, so a task in its hands counts as running too.
-  const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session)
+  // An older helper sends no sign of life while its AI works, so a task in its hands counts as running for a while too.
+  const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
   return json({
-    helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online,
+    helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
       doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
-    open: open.slice(0, 60).map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
+    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
       fits: !who.hardware || fits(machine(read(row.requires)), has) })),
     working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
   })
@@ -559,12 +583,20 @@ async function pick(request, env, who, now) {
   return json({ task: body.task, picked: on })
 }
 
-// The switches on the page: take tasks automatically or only the picked ones, and pause.
+// The helper's settings as the page shows them. Until the person chooses, every AI that is ready works, with Claude Sonnet.
+const settings = who => ({ tools: who.use_tools || 'both', model: who.use_model || 'sonnet', reserve: who.reserve || 0, weekly_cap: who.weekly_cap, weekly_usd: who.weekly_usd, models: MODELS, reserves: RESERVES })
+
+// The switches on the page: take tasks automatically or only the picked ones, pause, which AI works and with which
+// model, the weekly limit, and how much of the person's own allowance to leave alone. The helper reads them before each task.
 async function helper(request, env, who) {
   const body = await request.json().catch(() => ({}))
   const mode = ['auto', 'manual'].includes(body.mode) ? body.mode : who.mode, paused = typeof body.paused === 'boolean' ? +body.paused : who.paused
-  await env.DB.prepare('update contributors set mode=?, paused=? where id=?').bind(mode, paused, who.id).run()
-  return json({ mode, paused: Boolean(paused) })
+  const use_tools = [...AI, 'both'].includes(body.tools) ? body.tools : who.use_tools, use_model = MODELS.includes(body.model) ? body.model : who.use_model
+  const reserve = RESERVES.includes(body.reserve) ? body.reserve : who.reserve || 0
+  const [weekly_cap, weekly_usd] = 'weekly_cap' in body || 'weekly_usd' in body ? budget(body) : [who.weekly_cap, who.weekly_usd]
+  await env.DB.prepare('update contributors set mode=?, paused=?, use_tools=?, use_model=?, reserve=?, weekly_cap=?, weekly_usd=? where id=?')
+    .bind(mode, paused, use_tools ?? null, use_model ?? null, reserve, weekly_cap, weekly_usd, who.id).run()
+  return json({ mode, paused: Boolean(paused), ...settings({ use_tools, use_model, reserve, weekly_cap, weekly_usd }) })
 }
 
 // A person may mark a picture on the work board as a bad generation, and take the mark back.
@@ -601,11 +633,14 @@ function boardSender(request, env) {
 // A helper can improve an object that is not finished, whose note names the code that draws it, and that nobody is
 // on: no project agent holds it and it had no new picture for half a day. Each such object is offered as a rendering
 // task, so helpers pull from the same queue as the project's own agents. Kwong Wing (Building 2), the Fable zone,
-// the road and people's faces are never offered.
+// the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
+// building from the scene records (board.tasks). They are offered the same way.
 const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane']
-const OFFER_AT_ONCE = 40, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
-const NOT_WORK = /worked on now|draft preview|not an object/i
-const OBJECT = `Improve one object of the game: {TITLE} ({GROUP}).
+const OFFER_AT_ONCE = 400, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+const NOT_WORK = /worked on now|given to a rented|paused|draft preview|not an object/i
+// For an object whose note does not name its code.
+const FIND_CODE = 'The work board does not name the code that draws it. Search world/, components/ and materials/ for its name or its scene tag.'
+const OBJECT = `Improve one part of the game: {TITLE}.
 
 WHERE IT IS
 {NOTE}
@@ -615,9 +650,9 @@ HOW IT SCORES NOW
 
 WHAT TO DO
 1. Read AGENTS.md, docs-project/plan.md and "One object at a time" in docs-project/scene-workflow.md. The project goals come first: ultra realism up close, accuracy to the Kowloon Walled City in 1989, and modular, readable code.
-2. Open the code named above and improve this one object: its shape and outline, small detail, texture, wear that suits its place, and how it meets the light, the floor and the wall. Judge it close up and from where a walker sees it. Keep shared components working for every other place that uses them.
-3. Work from the code and the pictures in public/references. You have no scene database and no private research photos, so skip those steps. Never invent a recorded fact, shop or sign.
-4. Run "npm ci" if there is no node_modules folder, then check with "npx tsc --noEmit". Do not run the full build, the light maps or the seam checks: the project runs them.
+2. Open the code named above and improve this one part: its shape and outline, small detail, texture, wear that suits its place, and how it meets the light, the floor and the wall. Judge it close up and from where a walker sees it. Keep shared components working for every other place that uses them.
+3. Work from the code and the project's written notes. You have no scene database, no pictures and no private research photos, so skip those steps. Never invent a recorded fact, shop or sign.
+4. If you can run commands, run "npm ci" when there is no node_modules folder, then check with "npx tsc --noEmit". If you cannot, read your change once more for mistakes. Do not run the full build, the light maps or the seam checks: the project runs them.
 
 RULES
 - Change only TypeScript files under world/, components/ or materials/.
@@ -626,37 +661,53 @@ RULES
 
 End with a few plain sentences: what you changed, your own score out of 100, and the worst fault that remains.`
 
+// The objects the project's own agents hold, one list for each sender that named itself.
+async function heldLists(env) {
+  const kept = await env.FILES.get('work/held.json'), stored = kept ? await new Response(kept.body).json() : {}
+  return stored.lists || (stored.keys ? { project: stored } : {})
+}
+
 // Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
 // object is finished or a project agent has taken it.
 async function offer(env, board, now) {
-  const kept = await env.FILES.get('work/held.json'), list = kept ? await new Response(kept.body).json() : {}
-  const held = new Set(list.until > now ? list.keys : [])
+  const held = new Set(Object.values(await heldLists(env)).filter(list => list.until > now).flatMap(list => list.keys))
   const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
-  const wanted = new Map((board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && OFFERED.includes(item.group)
-    && /Drawn by/.test(item.note || '') && !NOT_WORK.test(item.note) && !held.has(item.key) && quiet(item)).map(item => ['board:' + item.key, item]))
-  const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source like 'board:%' and (state in ('open','claimed','submitted','stuck') or created>?)")
+  // Every unfinished object of the offered places that nobody is on. The ones whose note names their code come first.
+  const named = item => /Drawn by/.test(item.note || '')
+  const objects = (board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && OFFERED.includes(item.group)
+    && !NOT_WORK.test(item.note || '') && !held.has(item.key) && quiet(item))
+    .sort((a, b) => named(b) - named(a))
+    .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
+  const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
+  const wanted = new Map([...objects, ...parts])
+  const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
     .bind(ago(now, OFFER_AGAIN_DAYS * 24 * 60)).all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
-  const gone = results.filter(row => !wanted.has(row.source) && free(row)), have = new Set(results.map(row => row.source))
+  // A sender that carries no list of tasks says nothing about them, so their offers stay.
+  const unsaid = row => row.source.startsWith('task:') && !Array.isArray(board.tasks)
+  const gone = results.filter(row => !wanted.has(row.source) && free(row) && !unsaid(row)), have = new Set(results.map(row => row.source))
   const room = OFFER_AT_ONCE - results.filter(free).length + gone.length
-  const fresh = [...wanted.values()].filter(item => !have.has('board:' + item.key)).slice(0, Math.max(0, room))
-  const needs = JSON.stringify(machine({ ram: 8, programs: ['node'] }))
+  const fresh = [...wanted].filter(([source]) => !have.has(source)).slice(0, Math.max(0, room))
+  // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
+  const needs = JSON.stringify(machine({}))
   const changes = [...gone.map(row => env.DB.prepare("update tasks set state='closed', contributor=null, lease_until=null where id=?").bind(row.id)),
-    ...fresh.map(item => {
+    ...fresh.map(([source, item]) => {
       const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
       const score = best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.'
-      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{GROUP}', () => item.group).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score)
+      const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score)
       return env.DB.prepare("insert into tasks(id,title,brief,previous,created,requires,kind,source) values(?,?,?,?,?,?,'rendering',?)")
-        .bind(crypto.randomUUID(), clean('Improve ' + item.title + ' (' + item.group + ')', 120), clean(brief, 6000), best ? '/api/contribute/shot/' + best.id : null, now, needs, 'board:' + item.key)
+        .bind(crypto.randomUUID(), clean('Improve ' + item.title, 120), clean(brief, 6000), best ? '/api/contribute/shot/' + best.id : null, now, needs, source)
     })]
   if (changes.length) await env.DB.batch(changes)
   return { offered: fresh.length, withdrawn: gone.length }
 }
 
-// The objects helpers hold or have sent work for, so the project's own agents leave them alone.
+// What helpers hold or have sent work for, so the project's own agents leave it alone: keys are objects of the work
+// board, tasks are tasks of the scene records.
 async function taken(env) {
-  const { results } = await env.DB.prepare("select source from tasks where source like 'board:%' and state in ('claimed','submitted')").all()
-  return json({ keys: results.map(row => row.source.slice(6)) })
+  const { results } = await env.DB.prepare("select source from tasks where source is not null and state in ('claimed','submitted')").all()
+  const named = kind => results.filter(row => row.source.startsWith(kind + ':')).map(row => row.source.slice(kind.length + 1))
+  return json({ keys: named('board'), tasks: named('task') })
 }
 
 // PUT work/board keeps the list and brings the offers to helpers in line with it. PUT work/held names the objects the
@@ -671,7 +722,9 @@ async function keepWork(request, env, name, now) {
   if (request.method === 'PUT' && name === 'held') {
     const body = await request.json().catch(() => ({})), keys = (Array.isArray(body.keys) ? body.keys : []).map(key => clean(key, 80)).filter(Boolean).slice(0, 2000)
     const until = new Date(Date.parse(now) + Math.max(1, Math.min(72, Number(body.hours) || 12)) * 36e5).toISOString()
-    await env.FILES.put('work/held.json', JSON.stringify({ keys, until }), { httpMetadata: { contentType: 'application/json' } })
+    // Each sender keeps its own list under its name, so two sessions do not wipe each other's.
+    const lists = { ...await heldLists(env), [clean(body.from, 40) || 'project']: { keys, until } }
+    await env.FILES.put('work/held.json', JSON.stringify({ lists }), { httpMetadata: { contentType: 'application/json' } })
     return json({ held: keys.length, until }, 201)
   }
   const shot = name.replace(/^shot\//, '')
@@ -989,7 +1042,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST wear') return await wear(request, env, who)
     if (route === 'POST photos') return await photo(request, env, who, now)
     if (route === 'POST notes') return await note(request, env, who, now)
-    if (route === 'POST alive') return await alive(env, who, now)
+    if (route === 'POST alive') return await alive(request, env, who, now)
     if (route === 'POST bye') return await bye(env, who)
     if (route === 'POST claim') return await claim(request, env, who, now)
     if (route === 'POST choices') return await choices(request, env, who, now)

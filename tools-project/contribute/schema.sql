@@ -16,7 +16,11 @@ CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL 
   nick TEXT, avatar TEXT NOT NULL DEFAULT '', avatar_new TEXT, colour TEXT,
   mode TEXT NOT NULL DEFAULT 'auto', paused INTEGER NOT NULL DEFAULT 0, seen TEXT,
   -- session names the helper's current run and session_at is when that run began, for the timer on the page.
-  session TEXT, session_at TEXT);
+  session TEXT, session_at TEXT,
+  -- What the person set for the helper on their page: use_tools is claude, codex or both, use_model the Claude model,
+  -- reserve the share of their own AI allowance, in percent, that the helper leaves untouched.
+  -- ready lists the AI tools the helper found on the computer. limits is what those tools last said is used of the allowance.
+  use_tools TEXT, use_model TEXT, reserve INTEGER NOT NULL DEFAULT 0, ready TEXT, limits TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
 -- previous is an image address from before the work. needs is any, claude or codex.

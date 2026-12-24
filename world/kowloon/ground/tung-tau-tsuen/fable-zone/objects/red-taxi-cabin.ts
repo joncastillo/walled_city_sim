@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { person } from '../../../../../../components/characters/people'
-import { matte, metal, type P3, type Parts } from './double-decker-bus-kit'
+import { matte, metal, type Cell, type P3, type Parts } from './double-decker-bus-kit'
 import { cells, sideUV, silverTop } from './red-taxi-paint'
 import { COWL, DECK, topAt } from './red-taxi-shell'
 
@@ -15,6 +15,33 @@ function beam(k: Parts, m: T.Material, a: P3, b: P3, wide: number, deep: number,
   const g = new T.BoxGeometry(wide, long, deep).translate(0, long / 2, 0)
   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize()))
   k.add(g, m, { ...o, at: a })
+}
+
+// A pane of curved glass between four corners, given anticlockwise as seen from outside. It swells toward `out`:
+// by `bow` at the middle of its width (less toward the top edge by `ease`) and by `roll` at the middle of its
+// height, as toughened glass of the time did. Returns the points round its edge, corner to corner, for the frame.
+function pane(k: Parts, glass: T.Material, corners: P3[], out: P3, bow: number, roll: number, cell: Cell, ease = 0, across = 8) {
+  const [a, b, c, d] = corners.map(q => new T.Vector3(...q)), toward = new T.Vector3(...out), up = 4
+  const at: number[] = [], uv: number[] = [], index: number[] = [], [u0, v0, u1, v1] = cell
+  const p = new T.Vector3(), q = new T.Vector3()
+  for (let j = 0; j <= up; j++) for (let i = 0; i <= across; i++) {
+    const u = i / across, v = j / up, s = u * 2 - 1, t = v * 2 - 1
+    p.lerpVectors(a, b, u).lerp(q.lerpVectors(d, c, u), v).addScaledVector(toward, bow * (1 - s * s) * (1 - ease * v) + roll * (1 - t * t))
+    at.push(p.x, p.y, p.z)
+    uv.push(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)
+  }
+  for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) { const n = j * (across + 1) + i, o = n + across + 1; index.push(n, n + 1, o + 1, n, o + 1, o) }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.setIndex(index); g.computeVertexNormals()
+  k.add(g, glass)
+  const point = (i: number, j: number): P3 => { const n = (j * (across + 1) + i) * 3; return [at[n], at[n + 1], at[n + 2]] }
+  const edge: P3[] = []
+  for (let i = 0; i < across; i++) edge.push(point(i, 0))
+  for (let j = 0; j < up; j++) edge.push(point(across, j))
+  for (let i = across; i > 0; i--) edge.push(point(i, up))
+  for (let j = up; j >= 0; j--) edge.push(point(0, j))
+  return edge
 }
 
 function glasshouse(k: Parts, sk: Skins) {
@@ -48,9 +75,10 @@ function glasshouse(k: Parts, sk: Skins) {
       [[COWL + .09, cowl, s * .772], [.08, cowl, s * .78], [.08, ROOF - .05, s * (EDGE + .008)], [FRONT + .075, ROOF - .05, s * (EDGE + .006)]],
       [[.16, cowl, s * .78], [1.03, deck - .012, s * .776], [.905, ROOF - .05, s * (EDGE + .008)], [.16, ROOF - .05, s * (EDGE + .008)]],
     ]
-    for (const [a, b, c, d] of panes) {
-      k.quad(sk.glass, a, b, c, d, { cell: [s + 1.2, 0, s + 2, 1] })
-      for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) k.rod(metal(), p, q, .008, { color: CHROME, sides: 5 })
+    for (const corners of panes) {
+      // Seen from outside the off side runs the other way round.
+      const edge = pane(k, sk.glass, s > 0 ? corners : [corners[1], corners[0], corners[3], corners[2]], [0, 0, s], .003, .008, [s + 1.2, 0, s + 2, 1], 0, 4)
+      for (let i = 1; i < edge.length; i++) k.rod(metal(), edge[i - 1], edge[i], .008, { color: CHROME, sides: 5, open: true })
     }
   }
   // The two screens in their rubbers, with a bright bead let into the rubber.
@@ -58,10 +86,15 @@ function glasshouse(k: Parts, sk: Skins) {
     [[COWL + .015, cowl, -.72], [COWL + .015, cowl, .72], [FRONT - .01, ROOF - .015, .585], [FRONT - .01, ROOF - .015, -.585]],
     [[DECK + .015, deck, .715], [DECK + .015, deck, -.715], [BACK + .02, ROOF - .015, -.585], [BACK + .02, ROOF - .015, .585]],
   ]
-  for (const [a, b, c, d] of screens) {
-    k.quad(sk.glass, a, b, c, d, { cell: [.2, 0, 1.5, 1] })
-    for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) { k.rod(matte(), p, q, .014, { color: BLACK, sides: 6 }); k.rod(metal(), [p[0], p[1] + .008, p[2]], [q[0], q[1] + .008, q[2]], .006, { color: CHROME, sides: 5 }) }
-  }
+  screens.forEach((corners, rear) => {
+    // Both screens are bowed in plan, most at the foot.
+    const edge = pane(k, sk.glass, corners, [rear ? 1 : -1, 0, 0], .03, .004, [.2, 0, 1.5, 1], .5)
+    for (let i = 1; i < edge.length; i++) {
+      const p = edge[i - 1], q = edge[i]
+      k.rod(matte(), p, q, .014, { color: BLACK, sides: 6, open: true })
+      k.rod(metal(), [p[0], p[1] + .008, p[2]], [q[0], q[1] + .008, q[2]], .006, { color: CHROME, sides: 5, open: true })
+    }
+  })
 }
 
 function fittings(k: Parts, sk: Skins) {

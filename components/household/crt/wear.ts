@@ -90,38 +90,46 @@ export function glass(hue: string, condition: Condition) {
   const saved = tubes.get(key)
   if (saved) return saved
   const clean = condition === 'clean', broken = condition === 'broken'
-  const map = canvasMap(192, 160, c => {
-    const gradient = c.createRadialGradient(93, 64, 8, 96, 80, 124)
-    gradient.addColorStop(0, broken ? '#22262a' : hue)
-    gradient.addColorStop(1, '#111919')
+  const map = canvasMap(384, 320, c => {
+    c.scale(2, 2)
+    const gradient = c.createRadialGradient(93, 72, 8, 96, 80, 124)
+    gradient.addColorStop(0, broken ? '#2a2f30' : hue)
+    gradient.addColorStop(.6, '#2b3634')
+    gradient.addColorStop(1, '#0d1313')
     c.fillStyle = gradient
     c.fillRect(0, 0, 192, 160)
+    // The dead phosphor has a fine vertical grain.
+    for (let x = 0; x < 192; x += 1.5) {
+      c.fillStyle = x % 3 ? '#00000022' : '#b4c8bc12'
+      c.fillRect(x, 0, .6, 160)
+    }
     c.save()
-    // Broad fluorescent highlight on the upper curve, as in study-6.
-    c.translate(126, 33)
+    // Soft reflection of the lit lane on the upper curve, as in study-6.
+    c.translate(134, 34)
     c.rotate(-.05)
-    c.scale(1, .22)
-    const glow = c.createRadialGradient(0, 0, 0, 0, 0, 56)
-    glow.addColorStop(0, clean ? '#fffef596' : '#fffef552')
-    glow.addColorStop(.45, '#cedfea24')
+    c.scale(1, .34)
+    const glow = c.createRadialGradient(0, 0, 0, 0, 0, 52)
+    glow.addColorStop(0, clean ? '#fffef59a' : '#fffef55c')
+    glow.addColorStop(.45, '#cedfea26')
     glow.addColorStop(1, '#beddea00')
     c.fillStyle = glow
     c.fillRect(-56, -56, 112, 112)
-    c.fillStyle = '#b9edff38'
-    c.fillRect(-23, -58, 40, 6)
     c.restore()
+    c.strokeStyle = '#d5e6e21f'
+    c.lineWidth = 2.5
+    c.beginPath()
+    c.moveTo(14, 62)
+    c.quadraticCurveTo(18, 17, 66, 12)
+    c.stroke()
+    // Static holds dust along the bottom and in the lower corners.
+    const r = random(211)
+    for (let i = 0; i < (clean ? 120 : 900); i++) {
+      const x = r() * 192, y = 160 - r() ** 2.4 * 160
+      c.fillStyle = `rgba(206,196,164,${.05 + r() * (y > 120 ? .3 : .1)})`
+      c.fillRect(x, y, .7, .7)
+    }
     if (condition === 'dirty') grime(c, 37, true)
     if (broken || condition === 'damaged') impact(c, broken, 107 + parseInt(hue.slice(1, 3), 16))
-    // A grey film of dust, thickest along the bottom of the mask.
-    if (condition !== 'clean') {
-      const r = random(211), settled = c.createLinearGradient(0, 100, 0, 160)
-      settled.addColorStop(0, '#b9ad9000')
-      settled.addColorStop(1, '#b9ad903a')
-      c.fillStyle = settled
-      c.fillRect(0, 100, 192, 60)
-      c.fillStyle = '#d8cfb83c'
-      for (let i = 0; i < 260; i++) c.fillRect(r() * 192, r() * 160, .8, .8)
-    }
     if (condition === 'used') {
       c.fillStyle = '#c0bda12b'
       for (let i = 0; i < 9; i++) c.fillRect(109 + i * 2, 121 - i, 31 - 2 * i, .75)
@@ -132,55 +140,49 @@ export function glass(hue: string, condition: Condition) {
   return tube
 }
 
-// Moulded or veneered case: uneven fading, hand marks and scratches, dust and knocks along the edges.
-// One map per state, tinted by each case's own colour.
-const wearMaps = new Map<Condition, T.Texture>()
-function caseWear(condition: Condition) {
-  let map = wearMaps.get(condition)
-  if (map) return map
-  map = canvasMap(256, 256, c => {
-    const r = random(41)
-    c.fillStyle = '#eeeae2'
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 90; i++) {
-      const x = r() * 256, y = r() * 256, size = 8 + r() * 34
-      const blot = c.createRadialGradient(x, y, 0, x, y, size)
-      blot.addColorStop(0, i % 3 ? '#6e58381c' : '#ffffff30')
-      blot.addColorStop(1, '#6e583800')
-      c.fillStyle = blot
-      c.fillRect(x - size, y - size, size * 2, size * 2)
-    }
-    for (let i = 0; i < 2600; i++) {
-      c.fillStyle = i % 2 ? '#3a2c1c30' : '#ffffff50'
-      c.fillRect(r() * 256, r() * 256, 1.2, 1.2)
-    }
-    if (condition === 'clean') return
-    for (let i = 0; i < 70; i++) {
-      const x = r() * 256, y = r() * 256, long = 3 + r() ** 3 * 46, lean = (r() - .5) * .9
-      c.strokeStyle = i % 3 ? '#fff8e85c' : '#2a1d1066'
-      c.lineWidth = .7
-      c.beginPath()
-      c.moveTo(x, y)
-      c.lineTo(x + long * Math.cos(lean), y + long * Math.sin(lean))
-      c.stroke()
-    }
-    // Rubbed pale on the corners, grime caught just inside them.
-    for (let i = 0; i < 620; i++) {
-      const along = r() * 256, inset = r() ** 3 * 14, side = i % 4
-      c.fillStyle = inset < 2.5 ? '#fff3da80' : '#3b29164a'
-      c.fillRect(side < 2 ? along : side === 2 ? inset : 256 - inset, side > 1 ? along : side ? 256 - inset : inset, 1 + r() * 4, 1 + r() * 2)
-    }
-    if (condition === 'dirty') grime(c, 123)
-  })
-  wearMaps.set(condition, map)
-  return map
-}
-
-export function casing(tint: string, condition: Condition) {
-  const key = tint + condition
+// Moulded or veneered case. Every set has scuffs and settled dust; dirty ones have grime.
+export function casing(tint: string, condition: Condition, veneer = false) {
+  const key = tint + condition + veneer
   const saved = casings.get(key)
   if (saved) return saved
-  const material = new T.MeshStandardMaterial({ color: tint, map: caseWear(condition), roughness: condition === 'clean' ? .48 : .66 })
+  const map = canvasMap(256, 256, c => {
+    const r = random(41)
+    c.fillStyle = tint
+    c.fillRect(0, 0, 256, 256)
+    if (veneer) for (let i = 0; i < 150; i++) {
+      const y = r() * 256, wave = 2 + r() * 5, phase = r() * 6
+      c.strokeStyle = i % 3 ? 'rgba(30,14,6,.24)' : 'rgba(214,164,104,.14)'
+      c.lineWidth = .6 + r() * 2.4
+      c.beginPath()
+      for (let x = 0; x <= 256; x += 16) c.lineTo(x, y + Math.sin(x / 47 + phase) * wave)
+      c.stroke()
+    }
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = i % 2 ? 'rgba(255,240,214,.07)' : 'rgba(20,14,8,.11)'
+      c.fillRect(r() * 256, r() * 256, 1.3, 1.3)
+    }
+    const low = c.createLinearGradient(0, 150, 0, 256)
+    low.addColorStop(0, 'rgba(52,36,20,0)')
+    low.addColorStop(1, 'rgba(52,36,20,.36)')
+    c.fillStyle = low
+    c.fillRect(0, 150, 256, 106)
+    for (let i = 0; i < 46; i++) {
+      c.strokeStyle = i % 4 ? 'rgba(232,218,190,.3)' : 'rgba(22,15,9,.4)'
+      c.lineWidth = .7
+      c.beginPath()
+      const x = r() * 256, y = r() < .6 ? 256 - r() ** 2 * 80 : r() * 256
+      c.moveTo(x, y)
+      c.lineTo(x + 3 + r() * 20, y + (r() - .5) * 6)
+      c.stroke()
+    }
+    if (condition === 'dirty') {
+      c.save()
+      c.scale(256 / 192, 256 / 160)
+      grime(c, 123)
+      c.restore()
+    }
+  })
+  const material = new T.MeshStandardMaterial({ map, roughness: veneer ? .5 : condition === 'dirty' ? .72 : .4 })
   casings.set(key, material)
   return material
 }

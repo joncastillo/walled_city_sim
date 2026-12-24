@@ -5,6 +5,7 @@ import { contactShadow } from '../../../../../../components/vehicles/contact-sha
 import { collector, gloss, matte, metal, type Parts } from './double-decker-bus-kit'
 import { glazing } from './double-decker-bus-paint'
 import { FOLD_D, FOLD_W, glassCase, line, pile, single, weight, type Skins } from './news-stand-goods'
+import { litter } from './news-stand-litter'
 import { cells, printed } from './news-stand-print'
 import { rough, sheet, timber, umbrella } from './news-stand-timber'
 
@@ -144,6 +145,7 @@ export function build(): T.Object3D {
   glassCase(k, skins, .25, .466, .14)
   mast(k, skins)
   stool(k, skins, .72, -.02)
+  litter(k, skins)
   const stand = k.done('news-stand')
   const shade = umbrella(skins.rough)
   shade.position.set(POLE[0], 1.95, POLE[1])

@@ -61,6 +61,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Drop torn cables or hang them under shelves | [fallen-wires](../components/electrical/fallen-wires/index.ts), [dangling-wires](../components/electrical/dangling-wires/index.ts) and [cable-kit](../components/electrical/cable-kit/index.ts) |
 | Lay a fallen corrugated sheet | [fallen-sheet](../components/architecture/fallen-sheet/index.ts) |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
+| Paste up a worn New Year print | [new-year-print](../components/signs/new-year-print/index.ts) |
 | Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
 
 ## Props worth reusing
