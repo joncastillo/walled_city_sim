@@ -3,8 +3,9 @@ import { mendStore } from './mends'
 import { preserve } from './preserves'
 import { bakeliteTelephone } from '../../../../components/props/telephone/bakelite'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { preserveJar } from '../../../../components/props/preserve-jar'
 import { wearMap } from '../../../../components/props/workshop-goods'
-import { reclaimed } from '../../../../materials/reclaimed'
+import { cigaretteCabinet } from '../../../../components/props/cigarette-cabinet'
 
 // Extra stock on Wah Sing's counter, after cutouts goods-1 (preserve jars) and goods-2 (cigarette cabinet), P15.
 // Room frame: the street is at -z and +x is on the viewer's left. Brands are invented.
@@ -42,66 +43,22 @@ function add(to: T.Object3D, geo: T.BufferGeometry, mat: T.Material | T.Material
 }
 const merged = (to: T.Object3D, parts: T.BufferGeometry[], mat: T.Material) => add(to, mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p))!, mat)
 
-// P15: big clear jars of preserved fruit with red screw lids and a paper label.
+// P15: big clear jars of preserved fruit with red screw lids and a paper slip, none quite square to the counter.
 function jars(room: T.Group) {
-  const glass = new T.MeshStandardMaterial({ color: '#cfdad4', roughness: .06, metalness: .1, transparent: true, opacity: .2, depthWrite: false })
-  const lid = flat('#8e1a10', .38, .35)
-  for (const [x, z, r, h, kind, name] of [[-.6, 1.93, .082, .2, 'plum', '\u{8a71}\u{6885}'], [-.79, 1.93, .082, .2, 'peel', '\u{9673}\u{76ae}'], [.38, 1.93, .056, .15, 'hawthorn', '\u{5c71}\u{6942}']] as const) {
-    const y = .924, from = room.children.length
-    const heap = preserve(kind, r - .004, h * .68, rnd)
-    heap.position.set(x, y, z)
-    room.add(heap)
-    const body = [[0, 0], [r * .92, 0], [r, .015], [r, h * .84], [r * .72, h * .95], [r * .72, h]].map(([a, b]) => new T.Vector2(a, b))
-    add(room, new T.LatheGeometry(body, 18), glass, x, y, z)
-    const ribs: T.BufferGeometry[] = [new T.CylinderGeometry(r * .8, r * .8, .034, 20).translate(x, y + h + .014, z)]
-    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; ribs.push(new T.BoxGeometry(.004, .03, .004).translate(x + Math.sin(a) * r * .8, y + h + .012, z + Math.cos(a) * r * .8)) }
-    merged(room, ribs, lid)
-    const label = canvas(128, 96, g => {
-      g.fillStyle = '#e4d8b4'; g.fillRect(0, 0, 128, 96); g.strokeStyle = '#9c2a18'; g.lineWidth = 5; g.strokeRect(6, 6, 116, 84)
-      words(g, name, 64, 50, 40, '#8c2014'); wear(g, 0, 0, 128, 96, 60)
-    })
-    add(room, new T.CylinderGeometry(r + .0015, r + .0015, h * .36, 12, 1, true, Math.PI - .65, 1.3), paint(label), x, y + h * .42, z)
-    for (const part of room.children.slice(from)) part.userData.doc = 'shop-jar-' + kind
+  for (const [x, z, half, h, kind, name, turn] of [[-.6, 1.93, .08, .2, 'plum', '\u{8a71}\u{6885}', .22], [-.79, 1.95, .08, .2, 'peel', '\u{9673}\u{76ae}', -.3], [.38, 1.93, .054, .15, 'hawthorn', '\u{5c71}\u{6942}', .12]] as const) {
+    const jar = preserveJar({ half, height: h, contents: preserve(kind, half - .004, h * .68, rnd), name, seed: 40 + name.codePointAt(0)! % 97 })
+    jar.position.set(x, .924, z); jar.rotation.y = turn
+    jar.userData.doc = 'shop-jar-' + kind
+    room.add(jar)
   }
 }
 
-// P15: the glazed cigarette cabinet on the counter, six shelves of packs under a painted header.
+// P15: the glazed cigarette cabinet, stood up on its scribbled board so the telephone and jars stay below the glass.
 function rack(room: T.Group) {
-  const brands = [['\u{91d1}\u{9f8d}', '#8f1d17', '#e8c66a'], ['\u{6d77}\u{7063}', '#e6e2d4', '#1d4a78'], ['\u{677e}\u{9db4}', '#2f5c3e', '#e9e2c8'], ['\u{597d}\u{904b}', '#d9b04a', '#7c160f'], ['\u{9280}\u{661f}', '#b9bdc0', '#232a55']]
-  const atlas = canvas(512, 128, g => brands.forEach(([name, back, ink], i) => {
-    const x = i * 102.4
-    g.fillStyle = back; g.fillRect(x, 0, 102, 128); g.fillStyle = ink; g.fillRect(x, 92, 102, 10); g.fillRect(x, 108, 102, 4)
-    g.beginPath(); g.arc(x + 51, 30, 14, 0, 7); g.fill()
-    words(g, name, x + 51, 66, 34, ink); wear(g, x, 0, 102, 128, 25)
-  }))
-  const group = new T.Group()
-  group.position.set(.3, .924, 2.27); group.rotation.y = .12
-  group.userData.doc = 'shop-cigarette-cabinet'
-  room.add(group)
-  const wood: T.BufferGeometry[] = [new T.BoxGeometry(.4, .62, .012).translate(0, .31, .045)]
-  for (const s of [-1, 1]) wood.push(new T.BoxGeometry(.014, .62, .09).translate(s * .2, .31, 0))
-  const packs: T.BufferGeometry[] = []
-  for (let row = 0; row < 6; row++) {
-    const y = row * .1, z = -.012, brand = (row * 2 + 1) % 5
-    wood.push(new T.BoxGeometry(.4, .008, .075).translate(0, y + .004, z + .016))
-    for (let i = 0; i < 7; i++) {
-      if (rnd() < .1) continue
-      const kind = i < 2 ? brand : i < 5 ? (brand + 2) % 5 : (brand + 4) % 5, pack = new T.BoxGeometry(.049, .082, .022), uv = pack.getAttribute('uv')
-      for (let k = 0; k < uv.count; k++) uv.setX(k, (kind + uv.getX(k)) / 5)
-      pack.rotateZ((rnd() - .5) * .05).translate(-.165 + i * .055, y + .05, z + .008)
-      packs.push(pack)
-    }
-  }
-  const head = canvas(512, 96, g => {
-    g.fillStyle = '#d8ceae'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#8f1d17'; g.fillRect(0, 76, 512, 20)
-    words(g, '\u{5404}\u{570b}\u{9999}\u{7159}', 256, 40, 56, '#8f1d17'); wear(g, 0, 0, 512, 96, 140)
-  })
-  add(group, new T.PlaneGeometry(.414, .078).rotateY(Math.PI), paint(head, .45), 0, .665, -.05)
-  wood.push(new T.BoxGeometry(.42, .09, .09).translate(0, .665, -.004))
-  merged(group, wood, reclaimed(3))
-  merged(group, packs, paint(atlas, .4))
-  const pane = new T.MeshStandardMaterial({ color: '#d8e4e0', roughness: .05, transparent: true, opacity: .1, depthWrite: false })
-  add(group, new T.PlaneGeometry(.39, .61).rotateY(Math.PI), pane, 0, .31, -.047)
+  const cabinet = cigaretteCabinet()
+  cabinet.position.set(.3, .924, 2.27); cabinet.rotation.y = .12
+  cabinet.userData.doc = 'shop-cigarette-cabinet'
+  room.add(cabinet)
 }
 
 // The exported model's telephone had a broken dial; the shared bakelite one stands in its place.
