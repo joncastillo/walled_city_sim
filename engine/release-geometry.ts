@@ -63,6 +63,14 @@ export function releaseGeometry(scene: T.Object3D, compact = false, keep = false
   })
 }
 
+// The same for the merged meshes under a root alone, for a place that is finished while others are still built.
+// Nothing rewrites a merged mesh during play, unlike a cloth or a person, which may not carry its mark yet.
+export function releaseBatches(root: T.Object3D) {
+  root.traverse(object => {
+    if (object.userData.partsOwner === object.uuid && !object.children.length) releaseGeometry(object, true, true)
+  })
+}
+
 // Only call on a final, unshared world-space batch. A common grid keeps
 // adjacent parts aligned. Uniform scale preserves normal directions and
 // Three's normalized attributes still work for ray picking.

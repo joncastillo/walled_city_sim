@@ -354,6 +354,9 @@ export function applyAreaLight(areas: Area[], ...roots: T.Object3D[]) {
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(finish) : finish(mesh.material)
       mesh.userData.areaLit = true
     }
+    // The tables are done with, and a phone needs the room.
+    one.places = new Uint32Array(0)
+    info.meshes = []
     areaChanges[area.name] = { baked: true, missed, gone: parts.size - met.size }
     const count = Object.values(missed).reduce((sum, n) => sum + n, 0)
     if (count) console.warn('The ' + area.name + ' light bake is out of date for ' + count + ' meshes. Run npm run bake:area -- ' + area.name)
