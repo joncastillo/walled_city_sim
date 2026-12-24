@@ -1,9 +1,12 @@
 """Whole body clips from key poses with NVIDIA MotionBricks SOMA on the CPU.
-Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER PLAN.json OUT.json
+Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER|skel.json PLAN.json OUT.json
 
 A plan is written in the game character's own space: feet at zero, facing -Z, the left hand on -X, metres.
 It gives the rig's measurements, whether contact must be exact ("contact": true), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
-The model makes every move between poses. The output holds 30 frames a second of
+The model makes every move between poses. A step may end with a list of keys [[seconds into the hold, changes]]:
+small changes laid over the step's pose (a weight shift, a glance, a tilt), which the body moves through while the
+step's timing stays as it was. With "lead": .2 the head turns that many seconds before the body does, and with
+"planted": true the ankles go only where the poses put them, with none of the model's drift. The output holds 30 frames a second of
 [hips x y z, chest quaternion x y z w, head quaternion in the chest x y z w, left hand x y z, right hand x y z,
  left ankle x y z, right ankle x y z] and where each step starts, so the game can lay contacts on top.
 """
@@ -152,23 +155,30 @@ def move(model, poser, joints, matrices, target, seconds):
     return j, r
 
 
-def settle(table, beats, counts, goals, keep, firm):
+def settle(table, marks, goals, keep, firm, planted=False):
     """The model drifts between its targets. Keep its way of moving but land hips, palms and ankles
-    on the pose, so hands stay on tables and tools. A hold keeps a share ("sway", .2) of the model's own.
-    With "firm" the chest and head are held to the pose too, for bows the model would cut short."""
+    on each mark's pose, so hands stay on tables and tools. A stretch between marks in a hold keeps a share
+    ("sway", .2) of the model's own. With "firm" the chest and head are held to the pose too, for bows the
+    model would cut short. marks: [(frame, goal name, travelling)], in order; the loop runs into itself."""
     cols = list(range(23)) if firm else [0, 1, 2, *range(11, 23)]
     model = table[:, cols]
-    out, at = table.copy(), 0
-    for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
-        goal, before = goals[beat['pose']][cols], goals[beats[i - 1]['pose']][cols]
-        s = np.arange(1, travel + 1) / max(1, travel)
-        s = (s * s * (3 - 2 * s))[:, None]
-        out[at:at + travel, cols] = model[at:at + travel] + (1 - s) * (before - model[at - 1]) + s * (goal - model[at + travel - 1])
-        at += travel
-        if hold:
-            sway = model[at:at + hold] - model[at:at + hold].mean(0)
-            out[at:at + hold, cols] = goal + keep * sway
-            at += hold
+    out, at, before = table.copy(), 0, goals[marks[-1][1]][cols]
+    for end, name, travelling in marks:
+        goal, n = goals[name][cols], end - at
+        if n <= 0:
+            continue
+        s = np.arange(1, n + 1) / n
+        ease = (s * s * (3 - 2 * s))[:, None]
+        start, finish = model[at - 1], model[end - 1]
+        if travelling:
+            out[at:end, cols] = model[at:end] + (1 - ease) * (before - start) + ease * (goal - finish)
+        else:
+            sway = model[at:end] - (start + s[:, None] * (finish - start))
+            out[at:end, cols] = before + ease * (goal - before) + keep * sway
+        if planted:
+            feet = [cols.index(c) for c in range(17, 23)]
+            out[at:end, 17:23] = before[feet] + ease * (goal[feet] - before[feet])
+        at, before = end, goal
     return out
 
 
@@ -178,29 +188,41 @@ def bake(model, body, plan):
     loop = plan['loop']
     first = poses[loop[-1][0]]
     joints, matrices = np.repeat(first[0][None], 4, 0), np.repeat(first[1][None], 4, 0)
-    beats, counts, at = [], [], 0
-    for pose, travel, hold, name in loop:
+    beats, marks, at = [], [], 0
+    keyed = {}
+    for step, entry in enumerate(loop):
+        pose, travel, hold, name = entry[:4]
+        keys = entry[4] if len(entry) > 4 else []
         beats.append({'name': name, 'pose': pose, 'start': round(at / 30, 3), 'travel': travel, 'hold': hold})
-        done, parts = 0, []
-        # A long move or hold is chained in pieces the model can make at once.
-        for part, seconds in (('travel', travel), ('hold', hold)):
-            before = done
+        # Stretches to make: (target name, seconds, travelling). Keys cut the hold into small moves.
+        stretches, done_hold, last = [(pose, travel, True)], 0, pose
+        for i, (when, changes) in enumerate(keys):
+            key = f'{pose}~{step}.{i}'
+            keyed[key] = {**plan['base'], **plan['poses'][pose], **changes}
+            poses[key] = poser.pose(keyed[key])
+            stretches.append((key, when - done_hold, False))
+            done_hold, last = when, key
+        if hold - done_hold > .2:
+            stretches.append((pose if not keys else last, hold - done_hold, False))
+        done = 0
+        for target, seconds, travelling in stretches:
+            # A long move or hold is chained in pieces the model can make at once.
             while seconds > .2:
                 piece = seconds if seconds <= 1.8 else min(1.6, seconds / 2)
-                goal = poses[pose]
-                j, r = move(model, poser, joints, matrices, goal, piece)
+                j, r = move(model, poser, joints, matrices, poses[target], piece)
                 joints, matrices = np.concatenate([joints, j]), np.concatenate([matrices, r])
                 seconds -= piece
                 done += len(j)
-            parts.append(done - before)
-        counts.append(parts)
+            marks.append((at + done, target, travelling))
         at += done
         print(name, done, 'frames', flush=True)
     table = poser.table(joints[4:], matrices[4:])
     if plan.get('contact'):
         goals = {name: poser.table(pos[None], rot[None])[0] for name, (pos, rot) in poses.items()}
-        table = settle(table, beats, counts, goals, plan.get('sway', .2), plan.get('firm', False))
+        table = settle(table, marks, goals, plan.get('sway', .2), plan.get('firm', False), plan.get('planted', False))
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
+    if plan.get('lead'):
+        table[:, 7:11] = np.roll(table[:, 7:11], -int(round(plan['lead'] * 30)), axis=0)
     for a in (3, 7):
         table[:, a:a + 4] /= np.linalg.norm(table[:, a:a + 4], axis=1)[:, None]
     if not np.isfinite(table).all():
@@ -216,6 +238,11 @@ if __name__ == '__main__':
     options = ort.SessionOptions()
     options.enable_cpu_mem_arena = False
     model = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
-    result = bake(model, walks.skeleton(kimodo), json.loads(plan.read_text()))
+    if kimodo.suffix == '.json':
+        rig = json.loads(kimodo.read_text())
+        body = np.array(rig['rest']), np.array(rig['bind'])
+    else:
+        body = walks.skeleton(kimodo)
+    result = bake(model, body, json.loads(plan.read_text()))
     out.write_text(json.dumps(result, separators=(',', ':')) + '\n')
     print(len(result['frames']) / 30, 's', out.stat().st_size // 1024, 'kB')
