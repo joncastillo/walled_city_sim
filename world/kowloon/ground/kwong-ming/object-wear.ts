@@ -95,7 +95,9 @@ export function markMaterial(kind: Kind) {
   })
   const settings = { map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
   found = look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
-    : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 }) : new T.MeshBasicMaterial(settings)
+    : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 })
+    // Stains take the wall's own light: unlit rust glows in a shaded corner. Contact shade stays unlit.
+    : look === 'runs' ? new T.MeshLambertMaterial(settings) : new T.MeshBasicMaterial(settings)
   made.set(look, found)
   return found
 }

@@ -119,7 +119,7 @@ export function windowStickers(front: T.Group) {
     sheet.rotation.set(0, -Math.PI / 2, (z % .2 - .1) * .2)
     front.add(sheet)
   }
-  sticker(2.18, 1.56, .22, .16, '#e8dcb4', '#9c2416', '\u516c\u7528\u96fb\u8a71', 'TELEPHONE 50c')
-  sticker(1.36, 1.02, .18, .13, '#b3271e', '#f4e3ae', '\u51cd\u98f2', 'ICE DRINKS')
+  sticker(1.98, 1.14, .22, .16, '#e8dcb4', '#9c2416', '\u516c\u7528\u96fb\u8a71', 'TELEPHONE 50c')
+  sticker(1.36, 1.14, .18, .13, '#b3271e', '#f4e3ae', '\u51cd\u98f2', 'ICE DRINKS')
   sticker(1.38, 2.02, .2, .12, '#2c6a4b', '#eddcaa', '\u90f5\u7968', 'STAMPS SOLD')
 }

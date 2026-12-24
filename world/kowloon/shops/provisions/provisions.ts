@@ -10,6 +10,7 @@ import { shopShutter } from './shutter'
 import { teaBricks } from './tea-bricks'
 //tea>
 import { windowStickers } from '../shared/counter-goods'
+import { windowDisplay } from './window-display'
 //provisions-window>
 import { shelfPaper } from '../shared/counter-goods'
 //shelves>
@@ -123,6 +124,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     box(front,[1.448,1.06,z],[.07,2.12,.046],frame)
   //<provisions-window
   windowStickers(front)
+  windowDisplay(front)
   //provisions-window>
   pane('shop-provisions-window')
   //<provisions-shutter
