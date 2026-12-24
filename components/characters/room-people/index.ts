@@ -1,6 +1,6 @@
 // People at their work in the rooms of Mei's building. Each goes on moving (live.ts) on a long loop.
 // Call loadPeople and loadCrowd first. Each faces +Z from its own origin: the seat for a sitter, the feet otherwise.
-import { describe } from '../../../engine/entities'
+import { describe, onlyBody } from '../../../engine/entities'
 import * as T from 'three'
 import { person, type PersonName } from '../people'
 import type { Bones } from '../people/skeleton'
@@ -51,8 +51,7 @@ export function figure(p: Pose) {
     for (const key in p.face) if (keys && key in keys) weights![keys[key]] = p.face[key]
   })
   // The bake leaves people alone: their meshes are skinned and shared with the rest of the cast.
-  delete model.userData.entity
-  delete model.userData.live
+  onlyBody(model)
   describe(g, 'person', p.who)
   g.updateMatrixWorld(true)
   model.traverse(o => {
