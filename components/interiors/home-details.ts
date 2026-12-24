@@ -4,6 +4,10 @@
 import * as T from 'three'
 import { box, rod, paint, random, type XYZ } from '../../engine/objects'
 import { tradeDrafts } from '../household/trade-drafts'
+import { cookThings } from './cook-things'
+import { hungThings } from './hung-things'
+import { rushMat } from './rush-mat'
+import { slungBedding, slungRig } from './slung-bed'
 
 const steel = '#66675f', iron = '#2e2b26', wood = '#5c3f29', paper = '#b9ae90', enamel = '#b8b6aa'
 const red = '#7e2c24', blue = '#3c5670', flour = '#cfc9b8', dough = '#c9bb95', rubber = '#24221f'
@@ -86,7 +90,7 @@ function draft(g: T.Object3D, name: string, at: XYZ, turn = 0) {
 
 const unseen = new T.MeshBasicMaterial({ visible: false })
 type Bounds = T.Box3
-type Dress = (g: T.Group, b: Bounds, top: (x: number, z: number) => number, seed: number) => void
+type Dress = (g: T.Group, b: Bounds, top: (x: number, z: number) => number, seed: number, piece: T.Object3D) => void
 
 const people: Dress = (g, b, _, seed) => {
   // By a worker's feet: a tea mug and a dusting cloth.
@@ -179,6 +183,38 @@ const byKind: Record<string, Dress> = {
       slab(g, [x, y, .008], [.09, .065, .004], enamel).rotation.z = t
       slab(g, [x, y, .012], [.072, .048, .002], '#6b6252').rotation.z = t
     }
+  },
+  cookcorner: cookThings,
+  'mei-hungbags': (g, _, __, ___, piece) => {
+    // Out in the room there is no wall for the bags' shade or for a batten: hide both, and hang a pole.
+    let rail = 0
+    piece.traverse(o => {
+      if (!(o instanceof T.Mesh) || Array.isArray(o.material)) return
+      o.geometry.computeBoundingBox()
+      const size = o.geometry.boundingBox!.getSize(new T.Vector3())
+      const flat = o.material.transparent && o.geometry.type === 'PlaneGeometry'
+      // The batten and the two cords that held it are the only long rods; the batten is the thick one.
+      const long = o.geometry.type === 'CylinderGeometry' && Math.max(size.x, size.y, size.z) > .75
+      if (long && Math.min(size.x, size.z) > .015) rail = o.getWorldPosition(new T.Vector3()).y
+      if (flat || long) o.material = unseen
+    })
+    hungThings(g, rail)
+  },
+  canesettee: (g, _, __, ___, piece) => {
+    // The boards painted on the floor before the settee give way to the room's tiles, with a mat laid on them.
+    piece.traverse(o => {
+      if (!(o instanceof T.Mesh)) return
+      const b = new T.Box3().setFromObject(o)
+      if (b.max.y - b.min.y < .001 && b.max.y < .02 && b.max.x - b.min.x > 1.5 && b.max.z - b.min.z > 1.1) o.material = unseen
+    })
+    const mat = rushMat(1.56, .8)
+    mat.position.set(0, .0055, .66)
+    mat.rotation.y = .035
+    g.add(mat)
+  },
+  hungbed: g => {
+    slungBedding(g)
+    slungRig(g)
   },
   bottles: () => {},
   mahjong: (g, b) => {
@@ -339,7 +375,7 @@ export function detailHome(pieces: T.Object3D[]) {
     dress(g, b, (x, z) => {
       ray.set(new T.Vector3(x, b.max.y + .1, z), new T.Vector3(0, -1, 0))
       return ray.intersectObjects(solid, false)[0]?.point.y ?? b.max.y
-    }, 41 + index * 7)
+    }, 41 + index * 7, piece)
     g.traverse(o => { o.userData.excludeFromBake = true })
     piece.add(g)
     piece.position.copy(at)
