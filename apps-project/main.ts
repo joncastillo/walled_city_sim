@@ -6,11 +6,13 @@ import { phoneScale } from '../engine/phone-scale'
 import { configureTextures, startsLow, tier, lightGraphics, paintLimit } from '../engine/quality'
 import { releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
+import { shadersReady } from '../engine/shaders-ready'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
+import { deviceFacts, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
 import { mark, stats } from '../engine-project/perf'
 import { loadMode, loadSetting } from '../engine/load-mode'
 import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintWhenIdle, paintedMapsInfo } from '../engine/lazy-maps'
@@ -27,6 +29,15 @@ const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const safe = lightGraphics
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
+// Notes for the "Send debug info" button: what this device is, and how much the scene holds at each step of loading.
+function describeForDebug() {
+  const gl = renderer.getContext(), names = gl.getExtension('WEBGL_debug_renderer_info')
+  deviceFacts({ graphics: tier, lighterGraphics: safe, card: gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+    largestPicture: renderer.capabilities.maxTextureSize, build: import.meta.url.split('/').pop() })
+  weighWith(building => sceneWeight(scene, ...(building ? [building] : [])))
+  canvas.addEventListener('webglcontextlost', () => loadStep('the graphics card dropped the game'))
+}
+describeForDebug()
 // Retry only the file that failed. Keep the rest of the scene cached.
 const retry = new URLSearchParams(location.search).get('asset-retry')
 if (retry) T.DefaultLoadingManager.setURLModifier(file => {
@@ -89,10 +100,19 @@ function setupControlsPanel() {
 setupControlsPanel()
 loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
 
+// Where the player is and what the frame costs, for the notes of the "Send debug info" button.
+function playState() {
+  const { render, memory, programs } = renderer.info, at = camera.position
+  return 'at ' + at.x.toFixed(1) + ', ' + at.y.toFixed(1) + ', ' + at.z.toFixed(1) + ' with ' + render.calls + ' draws and ' + render.triangles +
+    ' triangles. On the card: ' + memory.geometries + ' meshes, ' + memory.textures + ' pictures, ' + (programs?.length ?? 0) + ' shaders'
+}
+
 export async function start() {
   const bar = document.querySelector<HTMLProgressElement>('#startup progress')!
   const label = document.querySelector<HTMLElement>('#startup span')!
   function progress(value: number, message: string) {
+    // A stage that only counts up, such as the shaders, is noted once.
+    if (value !== bar.value) loadStep(message)
     bar.value = value
     label.textContent = safe ? 'Lighter graphics - ' + message : message
     if (mobile) {
@@ -116,7 +136,8 @@ export async function start() {
   renderer.shadowMap.type = T.PCFShadowMap
   const { draw, warm } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
-    : { draw: (world: T.Scene) => renderer.render(world, camera), warm: (world: T.Scene) => renderer.compileAsync(world, camera) }
+    : { draw: (world: T.Scene) => renderer.render(world, camera),
+        warm: (world: T.Scene, told?: (ready: number, of: number) => void) => shadersReady(renderer, world, camera, null, told) }
   // On High the game skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // ?occlusion=on tries it on any other graphics setting, where it is not yet proven.
   const hide = query.get('occlusion')
@@ -188,19 +209,24 @@ export async function start() {
   }
   stream()
   if (query.has('stats')) Object.assign(window, { kowloonLoading: streaming?.info, kowloonPainted: paintedMapsInfo })
-  // A computer at High with full loading sends the scene to the graphics card on the loading screen, nearest
-  // first, so no frame of play waits for a picture, a mesh or a shader the first time it comes into view.
-  // It stops after 12 s: a card busy with other work would take minutes, and what is left goes during play
-  // as before. ?card=all takes all the time it needs and ?card=later is the old way, to compare.
+  const shadersFrom = performance.now()
+  // A computer builds every shader on the loading screen, so no frame of play waits for one.
+  // A phone builds only those of the first view, further down, to avoid a spike at the start.
+  if (!safe && !mobile) {
+    await warm(scene, (ready, of) => progress(96, 'Building shaders: ' + ready + ' of ' + of + '...'))
+    if (query.has('stats')) Object.assign(window, { kowloonShaderMs: Math.round(performance.now() - shadersFrom) })
+  }
+  // At High with full loading it then sends the scene to the graphics card, nearest first, so no frame of
+  // play waits for a picture or a mesh the first time it comes into view. It stops after 12 s: a card busy
+  // with other work would take minutes, and what is left goes during play as before. ?card=all takes all
+  // the time it needs and ?card=later is the old way, to compare.
   const sendFirst = cinematic && !mode && loadMode === 'full' && !query.has('studyCapture') && query.get('card') !== 'later'
   if (sendFirst) {
     progress(97, 'Sending the street to the graphics card...')
     await new Promise(resolve => setTimeout(resolve, 16))
-    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, draw, warm)
+    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, draw)
     if (query.has('stats')) Object.assign(window, { kowloonSent: sent })
   }
-  // On phones compile the visible scene first to avoid a startup spike.
-  else if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) {
     await prepareView(renderer, scene, camera, progress, fallback ? 48 : 72,
       () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit)
@@ -254,6 +280,8 @@ export async function start() {
         renderer.setAnimationLoop(frame)
         bar.value = 100
         ready()
+        loadStep('first frame')
+        setInterval(() => { if (!document.hidden) playStep(playState()) }, 5000)
         if (mobile) {
           try { sessionStorage.setItem('startup-stage', 'First frames') } catch { /* Optional. */ }
           crashLog(renderer, camera, tier)
