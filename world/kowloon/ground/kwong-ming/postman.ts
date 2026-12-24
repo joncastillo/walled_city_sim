@@ -8,6 +8,7 @@ import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { bareBlock } from '../../../../components/architecture/bare-block'
+import { litRoom } from '../../../../components/architecture/lit-room'
 import { steelDoor } from '../../../../components/architecture/steel-door'
 import { cabinetHardware, cabinetStand } from '../../../../components/electrical/street-cabinet'
 import { coupling, flange, saddle, stopcock, pipeBand, servicePaint } from '../../../../components/plumbing/pipe-fittings'
@@ -92,18 +93,36 @@ export function servicePassage(g:T.Group) {
     }
     recessLintel(g,side*(1.5-depth),side,door)
     tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
-    const gate=steelDoor(.806,2.06,side<0?'teal':'gate',side<0?'#ffffff':'#c9c2b0')
-    gate.position.set(side*1.16,.22,door)
-    gate.rotation.y=-side*Math.PI/2
+    // The west door stands open on a lit room (moma96); the east one is shut.
+    const open=side<0
+    const gate=steelDoor(open?.44:.806,open?1.97:2.06,open?'teal':'gate',open?'#8c8a92':'#c9c2b0')
+    if(open) {
+      // Hung on the far jamb and pushed back into the room.
+      const swing=.62
+      gate.position.set(-1.1-Math.sin(swing)*.22,.303,door-.33+Math.cos(swing)*.22)
+      gate.rotation.y=Math.PI/2+swing
+    } else {
+      gate.position.set(side*1.16,.22,door)
+      gate.rotation.y=-side*Math.PI/2
+    }
     g.add(tag(gate, 'lane-steel-door'))
     const frame = g.children.length
     for (const offset of [-.43,.43])
-      box(g,[side*1.08,1.27,door+offset],[.25,2.08,.054],rust)
-    box(g,[side*1.055,.212,door],[.71,.419,.908],dark)
-    // Solid lining behind the door keeps the recess closed.
-    box(g,[side*1.21,1.26,door],[.05,2.11,.91],dark)
-    for (const part of g.children.slice(frame)) tag(part, 'lane-steel-door')
-    for (const part of [gate, ...g.children.slice(frame)]) shadeLift(part,.12)
+      box(g,[side*1.08,open?1.3:1.27,door+offset],[.25,open?2.02:2.08,.054],rust)
+    if(open) {
+      // The lane has risen to this sill (paving-steps.ts), so the room's floor is level with it.
+      box(g,[-1.06,.15,door],[.42,.3,.908],dark)
+      const room=litRoom({width:.765,high:1.98,deep:.355})
+      room.position.set(-1.085,.302,door+.038)
+      room.rotation.y=Math.PI/2
+      g.add(tag(room, 'lane-lit-room'))
+    } else {
+      box(g,[side*1.055,.212,door],[.71,.419,.908],dark)
+      // Solid lining behind the door keeps the recess closed.
+      box(g,[side*1.21,1.26,door],[.05,2.11,.91],dark)
+    }
+    for (const part of g.children.slice(frame)) if(part.userData.doc!=='lane-lit-room') tag(part, 'lane-steel-door')
+    for (const part of [gate, ...g.children.slice(frame).filter(p=>p.userData.doc!=='lane-lit-room')]) shadeLift(part,.12)
   }
   // A New Year print pasted beside the door, as on the photographed alley doors.
   const print=newYearPrint()
