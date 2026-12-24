@@ -10,6 +10,8 @@ Do not use git in this checkout by hand while this runs.
 """
 import pathlib, re, subprocess, sys, time
 
+from allow_check import refused
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LOG = ROOT / '.local' / 'fable-fleet' / 'push.log'
 WAIT = int(sys.argv[1]) * 60 if len(sys.argv) > 1 else 1200
@@ -41,15 +43,6 @@ def merge_main():
     run('git merge --abort')
     say('main conflicts with the merged work:', ', '.join(stuck)[:300])
     return False
-
-
-def refused():
-    """Built files the release would refuse: the same test as tools-project/publish.mjs, without deploying."""
-    text = (ROOT / 'tools-project' / 'publish.mjs').read_text(encoding='utf-8')
-    start, end = text.index("for (const path of readdirSync('dist'"), text.index("throw Error('Unexpected deploy file: ' + file)")
-    setup = re.sub(r'^(run\(|checkTree\(\)|if \(keepReport\)).*$', '', text[text.index('const comparisons'):start], flags=re.M)
-    (ROOT / '.local' / 'allow-check.mjs').write_text(text[:text.index('const releaseEvery')] + '\n' + setup + text[start:end] + "console.log('UNEXPECTED ' + file)\n}\n", encoding='utf-8')
-    return run('node .local/allow-check.mjs')[1]
 
 
 def round_():
