@@ -9,3 +9,6 @@ The walking view shows the building over the exit at the west end of the playabl
 Transom heights follow building stacks. The six sill units are an illustrative choice. The photos do not establish an equipment count or exact flats.
 
 Heights and individual repairs are inferred. [HKU](https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf#page=3) documents buildings of 12 storeys or more. [Cracked concrete](https://polyhaven.com/a/cracked_concrete_wall) is a Poly Haven CC0 material, not historical evidence.
+
+`block-dressing.ts` adds the floor lips, rain stains, air conditioners, waste pipes, cables and lit rooms. The paint
+colours follow the patchwork fronts in `public/references/city4.jpg`; which flat has which is inferred.

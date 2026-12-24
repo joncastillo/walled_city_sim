@@ -3,6 +3,7 @@
 // It reads each surface's own colour to tell timber, steel, enamel and cloth apart.
 import * as T from 'three'
 import { weathered } from '../architecture/b1-parts/weather'
+import { flourFloor } from './flour-floor'
 
 const n = (v: number) => v.toFixed(3)
 
@@ -201,7 +202,7 @@ export function wearHome(root: T.Object3D, floor: number, pieces: T.Object3D[], 
   root.traverse(o => {
     if (!(o instanceof T.Mesh) || o instanceof T.SkinnedMesh || Array.isArray(o.material) || !o.material.visible) return
     const m = o.material
-    if (!(m instanceof T.MeshStandardMaterial || m instanceof T.MeshLambertMaterial) || m.transparent) return
+    if (!(m instanceof T.MeshStandardMaterial || m instanceof T.MeshLambertMaterial) || m.transparent || m.userData.fresh) return
     for (let at: T.Object3D | null = o; at; at = at.parent) if (at.userData.person) return
     bounds.setFromObject(o)
     if (bounds.max.y < floor - .1 || bounds.min.y > floor + 3) return

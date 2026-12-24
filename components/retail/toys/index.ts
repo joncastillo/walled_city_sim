@@ -211,20 +211,40 @@ export function lollipops(seed = 1) {
   return g
 }
 
-let comicLooks: T.Material[] | undefined
+let comicLooks: T.Material[] | undefined, newsprint: T.Material | undefined
 
-// Comic books pegged on a string along X, covers towards +Z.
+// Comic books pegged on a string along X, covers towards +Z. Much thumbed: each hangs crooked and curls its own way.
 export function comicLine(length: number, seed = 1) {
   const g = new T.Group(), r = random(seed * 61 + 5)
-  // Covers painted with P-H3-Image.
-  comicLooks ??= (['comic1', 'comic2', 'comic3'] as const).map(name => new T.MeshLambertMaterial({ map: paintedMap(name, 'color') }))
-  wire(g, [[0, 0, 0], [length / 2, -.018, .006], [length, 0, 0]], .0014, '#a89a78')
+  // Covers painted with P-H3-Image; some have yellowed in the daylight.
+  comicLooks ??= (['#ffffff', '#e6d6b0'] as const).flatMap(tone => (['comic1', 'comic2', 'comic3'] as const).map(name =>
+    new T.MeshLambertMaterial({ map: paintedMap(name, 'color'), color: tone })))
+  newsprint ??= new T.MeshLambertMaterial({ color: '#b9ab88' })
+  wire(g, [[-.012, .004, 0], [length / 2, -.018, .006], [length + .012, .004, 0]], .0014, '#a89a78')
   const n = Math.floor(length / .145)
   for (let i = 0; i < n; i++) {
     const x = (i + .5) * length / n, y = -.016 * Math.sin(Math.PI * x / length)
-    const book = box(g, [x, y - .094, .004 + (i % 2) * .006], [.13, .18, .005], comicLooks[Math.floor(r() * 3)])
-    book.rotation.z = (r() - .5) * .07
-    box(g, [x, y - .004, .014], [.009, .042, .011], '#c9a46a')
+    const lift = .006 + r() * .016, corner = (r() - .5) * .05
+    // The foot swings off the wall and one lower corner turns up.
+    const bend = (geo: T.BufferGeometry, z: number) => {
+      const at = geo.attributes.position
+      for (let v = 0; v < at.count; v++) {
+        const across = at.getX(v) / .065, down = Math.max(0, .5 - at.getY(v) / .18)
+        at.setZ(v, at.getZ(v) + z + lift * down * down + Math.max(0, across * Math.sign(corner)) ** 3 * down ** 4 * Math.abs(corner) * .9 + .0025 * across * across)
+      }
+      geo.computeVertexNormals()
+      return geo
+    }
+    const book = new T.Group()
+    book.position.set(x, y - .094, .004 + (i % 2) * .006)
+    book.rotation.z = (r() - .5) * .11
+    book.add(new T.Mesh(bend(new T.BoxGeometry(.127, .177, .0044, 8, 12, 1), 0), newsprint))
+    // The cover stands a little past its pages, and no two neighbours are the same issue.
+    book.add(new T.Mesh(bend(new T.PlaneGeometry(.13, .18, 10, 14), .0029), comicLooks[(i + seed) % 3 + (r() < .4 ? 3 : 0)]))
+    g.add(book)
+    // A wooden peg: two jaws and the spring.
+    for (const z of [.0125, .019]) box(g, [x + .006, y - .006, z + (i % 2) * .006], [.008, .044, .004], '#b9935c').rotation.z = (i % 3 - 1) * .09
+    rod(g, [x, y - .002, .016 + (i % 2) * .006], [x + .012, y - .002, .016 + (i % 2) * .006], .0028, '#77756c', 8)
   }
   return g
 }

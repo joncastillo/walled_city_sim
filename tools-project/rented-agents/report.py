@@ -27,7 +27,7 @@ while True:
         queue = isinstance(job, dict)
         keys = job['keys'] if queue else job
         titles = job.get('titles', {}) if queue else {}
-        name = nickname(i, 'sonnet' if queue else 'fable')      # two machines of one place never share a name
+        name = nickname(i, 'sonnet' if queue else 'fable')      # "Vast Poland (Sonnet) - Capybara"; two machines never share a name
         where = ' from the shops queue' if queue else ' in the Fable-only zone'
         say = lambda key: titles.get(key) or plain.get(key, 'the ' + key.replace('-', ' '))
         try:

@@ -1,4 +1,4 @@
-// Look at the room people (rooms-stage.ts): node tools-project/motion/rooms.mjs SPEC.json OUT_FOLDER
+// Look at the room people (clinic-stage.ts): node tools-project/motion/rooms.mjs SPEC.json OUT_FOLDER
 // SPEC is a list of [name, room, time, view]; view is {position, target, fov} in the room's own metres.
 // A time list gives a contact sheet. node rooms.mjs --probe room from to step OUT.json writes joint places.
 import { execFileSync } from 'node:child_process'
@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { stage } from './open.mjs'
 
 const args = process.argv.slice(2)
-const { page, close, errors } = await stage('', 'rooms-stage.html')
+const { page, close, errors } = await stage('', 'clinic-stage.html')
 try {
   if (args[0] === '--probe') {
     const [, room, from, to, step, out] = args, frames = []

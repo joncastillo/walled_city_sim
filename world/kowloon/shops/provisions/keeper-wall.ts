@@ -8,7 +8,7 @@ import * as T from 'three'
 import { boxFan } from '../../../../components/household/box-fan'
 import { cigaretteCase } from '../../../../components/retail/cigarette-case'
 import { plankShelf } from '../../../../components/retail/plank-shelf'
-import { jarLid } from '../../../../components/retail/jar-lid'
+import { driedJar } from '../../../../components/retail/dried-jar'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { iceChest } from './ice-chest'
 //<cigarettes
@@ -114,19 +114,14 @@ function fanStand(g: T.Group, x: number, z: number) {
 
 // Jars and tins crowd the counter, as in the photograph.
 export function counterClutter(g: T.Group) {
-  const r = random(41), top = .888
-  const clear = new T.MeshPhongMaterial({ color: '#d8d6c4', transparent: true, opacity: .24, depthWrite: false, shininess: 70 })
+  const top = .888
   const said = sections(g)
-  for (const [x, z, tone] of [[2.78, 1.59, '#7b4a26'], [3.72, 1.6, '#9a6a35']] as const) {
-    rod(g, [x, top + .004, z], [x, top + .13, z], .062, tone, 20)
-    for (let i = 0; i < 26; i++) {
-      const a = r() * 6.3, d = Math.sqrt(r()) * .05
-      box(g, [x + Math.cos(a) * d, top + .128 + r() * .012, z + Math.sin(a) * d], [.018, .012, .03], tone).rotation.set(r(), r() * 6, r())
-    }
-    rod(g, [x, top, z], [x, top + .185, z], .07, clear, 24)
-    const lid = jarLid(.064)
-    lid.position.set(x, top + .183, z)
-    g.add(lid)
+  // The dates jar stands back beside the caddy's old place; the caddy now stands at the front.
+  for (const [x, z, kind, yaw] of [[2.78, 1.59, 'dates', .15], [3.672, 1.618, 'peel', -.3]] as const) {
+    const jar = driedJar(kind, x < 3 ? 3 : 5)
+    jar.position.set(x, top, z)
+    jar.rotation.y = yaw
+    g.add(jar)
   }
   said('shop-dried-jars')
   // The caddy stands at the front of the counter, turned a little to the customer.

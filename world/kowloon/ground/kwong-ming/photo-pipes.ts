@@ -349,7 +349,8 @@ export function canopyP37(eye: XYZ) {
     const v = -80 + i * 95 + q() * 50, d = 3.9 + q() * .2
     t.pipe([[1850, v - 200, d], [900 + q() * 80, v + 60, d], [300 + q() * 200, v + 330, d]], 5 + q() * 5, i % 2 ? soot : '#4a463f', 60)
   }
-  t.block(700, 560, 5.1, 1300, 1600, .03, wallFinish('cement', 61, '#2e2b28', 1.7))
+  // The photograph's dark background is not an object: a dark panel stood here across the lane, 3 m wide, from head
+  // height up, beside the wash basin (owner, 2026-12-25). The lane's own walls and roof are the background now.
   // The flanged cast main at the left, with its elbow into the wall.
   const main = '#4d4a46'
   t.pipe([[125, -40, 2.7], [135, 300, 2.7], [140, 640, 2.7], [105, 735, 2.7], [-80, 780, 2.7]], 46, main, 80)

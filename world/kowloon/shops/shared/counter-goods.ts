@@ -17,32 +17,6 @@ export function riceSpill(g: T.Group) {
   }
 }
 
-// Each sack is stitched across the mouth and stencilled with its mill.
-export function sackStencils(g: T.Group) {
-  const map = canvasMap(256, 192, c => {
-    c.fillStyle = '#9c2416d8'
-    c.strokeStyle = '#9c2416d8'
-    c.lineWidth = 7
-    c.beginPath(); c.arc(128, 96, 84, 0, 7); c.stroke()
-    c.textAlign = 'center'
-    c.font = 'bold 56px "KaiTi","Noto Serif CJK TC",serif'
-    c.fillText('\u91d1\u79be', 128, 90)
-    c.font = 'bold 34px sans-serif'
-    c.fillText('25 KG', 128, 140)
-    const r = random(12)
-    c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 420; i++) c.fillRect(r() * 256, r() * 192, 1 + r() * 5, 1 + r() * 3)
-  })
-  const ink = new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false })
-  for (const i of [2, 3]) {
-    const x = 4.715 + i * .347, h = .36 + .04 * (i % 3)
-    const mark = new T.Mesh(new T.PlaneGeometry(.18, .135), ink)
-    mark.position.set(x, h * .46, .334 + .15)
-    g.add(mark)
-    for (let k = -5; k <= 5; k++) rod(g, [x + k * .014 - .005, h - .012, .334 + .02], [x + k * .014 + .005, h - .012, .334 + .055], .0022, '#a5311f', 5)
-  }
-}
-
 // Bars of laundry soap stacked unwrapped, cut with the maker's stamp.
 export function soapBars(g: T.Group, y: number) {
   const stamp = new T.MeshLambertMaterial({ map: canvasMap(256, 96, c => {

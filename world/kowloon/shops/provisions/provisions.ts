@@ -1,6 +1,5 @@
 //<shelf-tags
 //<milk
-//<shelves
 //<provisions-window
 //<tea
 //<provisions-shutter
@@ -12,8 +11,7 @@ import { teaBricks } from './tea-bricks'
 import { windowStickers } from '../shared/counter-goods'
 import { windowDisplay } from './window-display'
 //provisions-window>
-import { shelfPaper } from '../shared/counter-goods'
-//shelves>
+import { dressShelf, dressFoot } from '../../../../components/retail/shelf-dressing'
 import { milkPyramid } from './milk-pyramid'
 //milk>
 import { shelfPrice } from './shelf-prices'
@@ -154,6 +152,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     box(g,[.196,height/2,0],[.026,height,.81],wood)
     box(g,[0,height-.02,0],[.36,.04,.81],wood)
     const lids=[paint('#b98b3e'),paint('#8e3a28')]
+    dressFoot(g)
     stocked('shop-shelves')
     //<shelf-tags
     const priced=new Set<string>()
@@ -161,9 +160,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
-      //<shelves
-      shelfPaper(g,y)
-      //shelves>
+      dressShelf(g,y,seed*31+row*7+(yaw>0?1:0))
       stocked('shop-shelves')
       if(seed===2 && row===3){
         sundries(g,y+.0195)
@@ -177,7 +174,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
       // Plain candles sell well when the power fails.
       if(yaw>0 && seed===1 && row===3) {
         for(let i=0;i<9;i++) {
-          const tin=coilBox()
+          const tin=coilBox(i*2+(i>>2))
           tin.position.set(-.13+(i%3)*.036,y+.02,.12+Math.floor(i/3)*.134)
           tin.rotation.y=-Math.PI/2+.07*(rng()-.5)
           g.add(tin)
@@ -188,7 +185,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         stocked('shop-coil-boxes')
         for(let i=0;i<10;i++) {
           const pack=candlePack()
-          pack.position.set(i<5 ? -.12 : -.03,y+.02,-.33+(i%5)*.082)
+          pack.position.set(i<5 ? -.12 : -.03,y+.02,-.33+(i%5)*.072)
           pack.rotation.y=-Math.PI/2+.16*(rng()-.5)
           g.add(pack)
         }

@@ -93,11 +93,9 @@ type Bounds = T.Box3
 type Dress = (g: T.Group, b: Bounds, top: (x: number, z: number) => number, seed: number, piece: T.Object3D) => void
 
 const people: Dress = (g, b, _, seed) => {
-  // By a worker's feet: a tea mug, spilt flour and a dusting cloth.
+  // By a worker's feet: a tea mug and a dusting cloth.
   const rand = random(seed), x = b.max.x + .01 + rand() * .05, z = b.max.z - .02 - rand() * .12
   if (seed % 3) mug(g, x, 0, z)
-  patch(g, 0, 0, b.max.z + .02, .11 + rand() * .06, '#6f6a5c', seed)
-  patch(g, x - .14, 0, z + .1, .09, '#7d786a', seed + 3)
   // The cloth lies crumpled, not folded.
   const cloth = new T.Mesh(new T.IcosahedronGeometry(.075, 1), paint(seed % 2 ? '#77725f' : '#56636c'))
   const at = cloth.geometry.attributes.position
@@ -244,7 +242,6 @@ const byKind: Record<string, Dress> = {
     const y = top(0, b.max.z - .3)
     slab(g, [0, y + .012, b.max.z - .3], [.24, .012, .3], dough)
     slab(g, [0, y - .06, b.max.z - .14], [.24, .15, .01], dough).rotation.x = -.12
-    patch(g, .05, 0, b.max.z - .1, .24, '#827d6d', 11)
     slab(g, [b.max.x + .1, .045, .2], [.2, .09, .28], wood)
     patch(g, b.max.x + .1, .088, .2, .085, flour, 13)
     bar(g, [b.max.x + .1, .1, .22], [b.max.x + .16, .2, .08], .012, steel)
@@ -256,11 +253,8 @@ const byKind: Record<string, Dress> = {
     // Pencil slips and the pencil.
     for (let i = 0; i < 3; i++) slab(g, [b.min.x + .14 + i * .02, top(b.min.x + .14, b.max.z - .1) + .004 + i * .002, b.max.z - .1], [.09, .002, .12], paper, i * .3)
     bar(g, [b.min.x + .12, top(b.min.x + .12, b.max.z - .12) + .012, b.max.z - .12], [b.min.x + .22, top(b.min.x + .12, b.max.z - .12) + .012, b.max.z - .08], .005, '#9a7a2a')
-    patch(g, -.1, 0, .25, .2, '#77725f', 17)
   },
   floursacks: (g, b) => {
-    patch(g, .12, 0, b.max.z + .03, .2, flour, 19)
-    patch(g, b.max.x + .03, 0, .05, .11, flour, 23)
     const scoop = new T.Mesh(new T.CylinderGeometry(.045, .045, .11, 12), paint(steel))
     scoop.rotation.z = Math.PI / 2
     scoop.position.set(.1, .05, b.max.z + .06)
@@ -290,14 +284,6 @@ const byKind: Record<string, Dress> = {
     run(g, [[.02, y - .04, 0], [.13, y - .01, .03], [.19, y - .22, .06], [.17, .05, .1], [.3, .015, .12]], .012, '#7a3a20')
     ring(g, [0, .005, 0], Math.max(.1, b.max.x * .8), .006, '#4a2c16')
   },
-  cupboard: (g, b, _, seed) => {
-    const z = b.max.z + .004, w = b.max.x - b.min.x, y = (b.min.y + b.max.y) / 2
-    for (const x of [b.min.x + .03, b.max.x - .03]) for (const dy of [-.1, .1]) slab(g, [x, y + dy, z], [.02, .06, .006], iron)
-    slab(g, [(b.min.x + b.max.x) / 2, y, z + .004], [.07, .025, .008], steel)
-    ring(g, [(b.min.x + b.max.x) / 2, y - .035, z + .012], .018, .005, steel, false)
-    slab(g, [(b.min.x + b.max.x) / 2, y - .068, z + .012], [.045, .045, .018], '#7a6430')
-    slab(g, [b.min.x + w * .2, y + .03, z], [.09, .13, .002], seed % 2 ? red : paper).rotation.z = Math.PI / 4
-  },
   counter: (g, b, top) => {
     // The day's book open with its pencil, and a tin of coins.
     const x = b.min.x + .16, z = b.max.z - .13, y = top(x, z)
@@ -317,8 +303,6 @@ const byKind: Record<string, Dress> = {
     bar(g, [x, y + .045, z], [x + .11, y + .09, z - .03], .006, steel)
     const wx = b.max.x - .11, wy = top(wx, z)
     for (let i = 0; i < 8; i++) bar(g, [wx, wy + i * .007, z], [wx + .003, wy + i * .007 + .005, z], .05, i % 2 ? dough : '#bfae84')
-    patch(g, 0, 0, b.max.z - .05, .26, '#77725f', seed)
-    patch(g, -.2, 0, -.05, .15, '#807a69', seed + 2)
     const fx = b.max.x - .15, fz = b.min.z + .13
     draft(g, 'dumplingbowl', [fx, top(fx, fz), fz], seed)
   },
@@ -334,7 +318,6 @@ const byKind: Record<string, Dress> = {
     }
     bar(g, [-.2, y + .03, z + .12], [.18, y + .03, z + .13], .024, '#8a6440')
     for (const [a, c] of [[-.25, -.2], [.18, .23]]) bar(g, [a, y + .03, z + .12 + (c > 0 ? .01 : 0)], [c, y + .03, z + .12 + (c > 0 ? .01 : 0)], .01, wood)
-    patch(g, .1, 0, b.max.z + .04, .16, '#827d6d', 37)
   },
   basinshelf: (g, b) => {
     const y = b.min.y + .02
@@ -352,15 +335,6 @@ const byKind: Record<string, Dress> = {
       bar(g, [x, y, b.min.z + .02], [x, y + .012, b.min.z + .07], .007, iron)
       run(g, [[x, y + .006, b.min.z + .05], [x + (i % 2 ? .025 : -.02), y - .14, b.min.z + .045]], .0035, '#8a7650')
     }
-  },
-  ceilfan: (g, b) => {
-    const y = b.max.y
-    bar(g, [0, y - .06, 0], [0, y, 0], .065, iron)
-    bar(g, [.05, b.min.y + .02, 0], [.052, b.min.y - .34, 0], .0035, enamel)
-    const knob = new T.Mesh(new T.SphereGeometry(.016, 10, 8), paint(red))
-    knob.position.set(.052, b.min.y - .355, 0)
-    g.add(knob)
-    run(g, [[.05, y - .02, 0], [.3, y - .012, .04], [.62, y - .012, .06]], .007, rubber)
   },
   hatchwin: (g, b) => {
     // A sill with a chit spike, and a rag of curtain to one side.
@@ -380,7 +354,7 @@ export function detailHome(pieces: T.Object3D[]) {
   const ray = new T.Raycaster()
   for (const [index, piece] of pieces.entries()) {
     const dress = byKind[piece.userData.furnishing]
-    if (!dress) continue
+    if (!dress || piece.userData.anew) continue
     // Measure in the piece's own frame.
     const at = piece.position.clone(), turn = piece.rotation.y
     piece.position.set(0, 0, 0)

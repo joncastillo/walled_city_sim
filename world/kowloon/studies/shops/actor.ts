@@ -3,7 +3,7 @@
 // turns to what they look at. All positions are in the metres of the crew group that holds the people.
 import * as T from 'three'
 import type { Person } from '../../../../components/characters/people'
-import type { Side } from '../../../../components/characters/people/skeleton'
+import { reach as solve, type Bones, type Side } from '../../../../components/characters/people/skeleton'
 import { ease, hand, handTurn, holdOf, plant } from '../../../../components/characters/people/pose'
 import type { Toddler } from './noodle2-child'
 
@@ -34,10 +34,15 @@ function follow(track: Track, t: number) {
   let i = 0
   while (i < track.length - 2 && t >= track[i + 1][0]) i++
   const [t0, a] = track[i], [t1, b] = track[i + 1]
-  return { a, b, s: ease((t - t0) / Math.max(1e-3, t1 - t0)) }
+  const span = Math.max(1e-3, t1 - t0), u = T.MathUtils.clamp((t - t0) / span, 0, 1)
+  return { i, a, b, u, span, s: ease(u) }
 }
 
-export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
+// The share of the way from one key to the next at u (0 to 1), leaving at slope a and arriving at slope b.
+const along = (u: number, a: number, b: number) => u * u * (3 - 2 * u) + a * u * (1 - u) * (1 - u) - b * u * u * (1 - u)
+
+// flow: a hand carries its speed through a key it is only passing, and stops only where its track holds or turns back.
+export function actor(crew: T.Group, who: Person | Toddler, table: number[][], flow = false) {
   // One frame of the take.
   function pose(t: number) {
     const f = Math.min(table.length - 2, Math.floor(t * 30)), s = Math.min(1, t * 30 - f)
@@ -115,13 +120,34 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
           q.premultiply(turnAbout.setFromAxisAngle(UP, yaw))
           return grasp ? grasp.grip : .25
         }
-        const { a, b, s } = follow(tracks[side], t)
+        const track = tracks[side], { i, a, b, s: eased, u, span } = follow(track, t)
         const from = v(), to = v()
-        const gripA = place(a, from, turn), gripB = place(b, to, turnB), grip = gripA + (gripB - gripA) * s
+        const gripA = place(a, from, turn), gripB = place(b, to, turnB)
         const far = from.distanceTo(to)
-        from.lerp(to, s)
+        let s = eased, lift = Math.sin(Math.PI * s)
+        if (flow) {
+          // The speed it passes each end with, in metres a second.
+          const before = v(), after = v(), scratch = new T.Quaternion()
+          if (i > 0) place(track[i - 1][1], before, scratch); else before.copy(from)
+          if (i + 2 < track.length) place(track[i + 2][1], after, scratch); else after.copy(to)
+          const leg = to.clone().sub(from)
+          const through = (into: T.Vector3, intoSpan: number, out: T.Vector3, outSpan: number) => {
+            const x = into.length(), y = out.length()
+            if (x < .015 || y < .015 || into.dot(out) <= 0) return v()
+            const speed = Math.min(x / intoSpan, y / outSpan) * into.dot(out) / x / y
+            return into.clone().divideScalar(intoSpan).add(out.clone().divideScalar(outSpan)).normalize().multiplyScalar(speed * 1.4)
+          }
+          const m0 = through(from.clone().sub(before), i > 0 ? track[i][0] - track[i - 1][0] : 1, leg, span).multiplyScalar(span)
+          const m1 = through(leg, span, after.sub(to), i + 2 < track.length ? track[i + 2][0] - track[i + 1][0] : 1).multiplyScalar(span)
+          const slope = (m: T.Vector3) => far < .015 ? 0 : Math.max(0, m.dot(leg)) / far / far
+          s = along(u, slope(m0), slope(m1))
+          lift = Math.sin(Math.PI * s) ** 2
+          const base = from.clone().lerp(to, along(u, 0, 0))
+          from.copy(base).addScaledVector(m0, u * (1 - u) * (1 - u)).addScaledVector(m1, -u * u * (1 - u))
+        } else from.lerp(to, s)
+        const grip = gripA + (gripB - gripA) * s
         // A hand that travels lifts over what is in the way.
-        from.y += Math.min(.07, far * .14) * Math.sin(Math.PI * s)
+        from.y += Math.min(.07, far * .14) * lift
         turn.slerp(turnB, s)
         // Something on top of the day, such as a wave to a passer-by.
         for (const extra of [also ?? []].flat()) if (extra.side === side && extra.weight > 0) {
@@ -136,11 +162,17 @@ export function actor(crew: T.Group, who: Person | Toddler, table: number[][]) {
           // The toddler's short arms take their own reach, wrist straight, aiming just short of the palm.
           bones[`hand${side}`].quaternion.identity()
           const at = toWorld(from), root = bones[`arm${side}`].getWorldPosition(v())
-          child.reach(side, at.addScaledVector(root.sub(at).normalize(), .06))
+          // On its way from one place to another a hand does not pass through the shoulder, or the arm whips round.
+          const off = at.clone().sub(root), least = .19 * scale
+          if (off.length() < least) at.copy(root).addScaledVector(off.normalize(), least)
+          // The elbow points back while the arm hangs and out to the side when it reaches: neither runs along the arm,
+          // where a short arm would flip its elbow about.
+          const hangs = ease((root.y - at.y) / Math.max(.01, root.distanceTo(at)) * 3.3 - 1.9), s_ = side === 'L' ? -1 : 1
+          solve(bones as unknown as Bones, side, at.addScaledVector(root.clone().sub(at).normalize(), .06), v(s_ * (1 - .75 * hangs), -.35 * (1 - hangs), .4 + .6 * hangs))
           child.close(side, grip)
           continue
         }
-        hand(bones, side, toWorld(from), turn, out)
+        hand(bones, side, toWorld(from), turn, out, flow)
         person.close(side, grip)
         const thumb = bones[`thumb${side}`], rest = v(0, -.8, -.6).normalize()
         const meet = holdOf(side).add(v(0, 0, -.012)).sub(thumb.position).normalize()

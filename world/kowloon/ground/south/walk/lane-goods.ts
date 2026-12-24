@@ -1,11 +1,13 @@
 import { markMaterial } from '../../kwong-ming/object-wear'
+import { filmStrip, vestBagShape } from './carrier-bag'
+import { fanCarton } from './fan-carton'
 import { paintedMap } from '../../../../../materials/painted'
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
 import { jerryCan, sacks } from './lane-stock'
-import { mirroredMap } from '../../../../../materials/painted'
+import { artMap, mirroredMap } from '../../../../../materials/painted'
 import { shopFinish } from '../../../../../materials/shop-finish'
 
 // Goods along South Street, after cutouts goods-3 (hung carrier bags), goods-4 (stacked sacks)
@@ -30,23 +32,11 @@ function bagShape(width: number, drop: number, depth: number, seed: number) {
   return geometry
 }
 
-function print(base: string, panel: string, word: string, seed: number) {
+function print(base: string, word: string, seed: number) {
   return map(512, 256, (c, r) => {
     c.fillStyle = base
     c.fillRect(0, 0, 512, 256)
     // The sphere's front (+z) is a quarter of the way round the map.
-    if (panel) {
-      c.fillStyle = panel
-      c.beginPath()
-      c.moveTo(78, 200)
-      c.lineTo(122, 62)
-      c.lineTo(186, 190)
-      c.fill()
-      c.fillStyle = '#e8d9a8'
-      c.font = 'bold 30px serif'
-      c.textAlign = 'center'
-      c.fillText('利民', 126, 168)
-    }
     if (word) {
       c.fillStyle = '#b3241c'
       c.font = 'bold 34px sans-serif'
@@ -231,25 +221,42 @@ export function carrierBags() {
   shelfStock(g, creases)
   said('shop-bag-shelf')
   const hook = (x: number, y: number, z: number) => wire(g, [[x - .03, y + .02, z - .01], [x, y + .035, z], [x + .012, y, z], [x - .005, y - .07, z], [x - .02, y - .09, z], [x - .035, y - .07, z]], .005, steel)
+  // The knot, the pleated mouth, the hook it hangs from and the wire up to the shelf rail.
+  const hung = (x: number, neck: number, z: number, width: number, film: T.MeshStandardMaterial, seed: number) => {
+    mesh(g, new T.IcosahedronGeometry(.018, 0), film, x, neck - .012, z)
+    gather(g, film, x, neck, z, width, seed)
+    hook(x + .008, neck + .085, z)
+    wire(g, [[x + .008, neck + .115, z], [x + .008, 1.845, .3]], .0035, steel)
+  }
   const bag = (x: number, neck: number, z: number, width: number, drop: number, material: T.MeshStandardMaterial, seed: number) => {
     const m = mesh(g, bagShape(width, drop, width * .5, seed), material, x, neck, z)
     m.rotation.z = (seed % 7 - 3) * .025
     // Handles pulled into one twisted knot.
     for (const side of [-1, 1]) wire(g, [[x + side * .014, neck - .04, z], [x + side * .02, neck + .02, z], [x + side * .004, neck + .045, z]], .008, material)
-    mesh(g, new T.IcosahedronGeometry(.018, 0), material, x, neck - .012, z)
-    gather(g, material, x, neck, z, width, seed)
-    hook(x + .008, neck + .085, z)
-    wire(g, [[x + .008, neck + .115, z], [x + .008, 1.845, .3]], .0035, steel)
+    hung(x, neck, z, width, material, seed)
+  }
+  // The grocer's printed carrier: two flat handles tied over the hook, their loose ends standing out.
+  const lee = (x: number, neck: number, z: number) => {
+    const skin = { bumpMap: mirroredMap('redfilm'), bumpScale: 4, roughness: .3 }
+    const printed = new T.MeshStandardMaterial({ map: artMap('bagleeman'), ...skin })
+    const plain = new T.MeshStandardMaterial({ color: '#c8b985', side: T.DoubleSide, ...skin })
+    const body = mesh(g, vestBagShape(.29, .33, .17, 12), printed, x, neck, z)
+    body.rotation.z = .035
+    for (const s of [-1, 1]) {
+      mesh(g, filmStrip([[s * .034, -.052, .018], [s * .03, .012, .008], [s * .006, .046, 0], [s * .01 + .008, .086, -.004]], .022, s * 1.3), plain, x, neck, z)
+      mesh(g, filmStrip([[s * .006, .028, .012], [s * .038, .058, .02], [s * .062, .042, .024]], .016, s * .9), plain, x, neck, z)
+    }
+    hung(x, neck, z, .29, plain, 12)
   }
   const film = mirroredMap('redfilm')
   bag(.2, 1.66, .31, .32, .5, plastic({ map: film, bumpMap: film, bumpScale: 3, color: '#9a5a6a', transparent: true, opacity: .84, roughness: .22 }), 5)
   oranges(g, .2, 1.183, .31)
   said('shop-bag-red')
-  bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9), bumpMap: mirroredMap('redfilm'), bumpScale: 4, roughness: .3 }), 12)
-  scallions(g, -.115, 1.43, .35, 5)
-  newsRoll(g, -.04, 1.42, .34)
+  lee(-.09, 1.6, .42)
+  scallions(g, -.135, 1.58, .42, 5)
+  newsRoll(g, -.06, 1.57, .41)
   said('shop-bag-lee-man')
-  bag(-.12, 1.22, .33, .42, .31, plastic({ map: print('#c2ae68', '', 'WING LOK', 15), transparent: true, opacity: .95 }), 21)
+  bag(-.12, 1.22, .33, .42, .31, plastic({ map: print('#c2ae68', 'WING LOK', 15), transparent: true, opacity: .95 }), 21)
   greens(g, -.235, 1.205, .39)
   // A price slip on a string dangles from the handles.
   const slip = map(64, 96, c => {
@@ -272,17 +279,18 @@ export function carrierBags() {
   const uv = beanie.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 1.6)
   const knit = paintedMap('woolknit', 'color')
-  const cap = mesh(g, beanie, new T.MeshStandardMaterial({ map: knit, bumpMap: knit, bumpScale: 2, color: '#c4cde0', roughness: 1, side: T.DoubleSide }), -.25, 1.45, .47)
+  const cap = mesh(g, beanie, new T.MeshStandardMaterial({ map: knit, bumpMap: knit, bumpScale: 2, color: '#c4cde0', roughness: 1, side: T.DoubleSide }), -.34, 1.45, .47)
   cap.scale.z = .75
   cap.rotation.z = -.7
-  wire(g, [[-.13, 1.56, .44], [-.11, 1.7, .36], [-.1, 1.845, .3]], .004, steel)
+  wire(g, [[-.22, 1.56, .44], [-.19, 1.7, .36], [-.18, 1.845, .3]], .004, steel)
   said('shop-wool-cap')
-  // The old wall fan box at the top right.
-  box(g, [.34, 1.93, .07], [.19, .3, .1], '#cfc5a4')
-  box(g, [.33, 1.93, .122], [.13, .2, .012], '#26231e')
-  for (let i = 0; i < 9; i++) box(g, [.33, 1.845 + i * .021, .132], [.13, .005, .006], '#8d856c')
+  // The old wall fan box at the top right: the carton, kept on its own plank.
+  const carton = fanCarton()
+  carton.position.set(.352, 1.945, .15)
+  carton.rotation.y = -.05
+  g.add(carton)
   said('shop-old-fan-box')
-  onWall('shop-old-fan-box', 0.355, 1.91, 0.26, 0.38)
+  onWall('shop-old-fan-box', .36, 1.88, .36, .48)
   return g
 }
 

@@ -3,9 +3,11 @@ import { coilStandWear } from './stand-wear'
 //mosquito-coil>
 import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
+import { textureURL } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 
-let label: T.Material | undefined
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
+let label: T.Texture | undefined
 
 // A burning coil on a tin stand. Keep it out of batched groups and call drift each frame.
 export function mosquitoCoil() {
@@ -76,28 +78,36 @@ export function mosquitoCoil() {
   return { model: g, drift }
 }
 
-// A flat box of ten coils, standing on edge, front towards +Z.
-export function coilBox() {
+// A flat box of ten coils, standing on edge, front towards +Z. `seed` fades and dents each a little.
+// One material to a mesh: the street's merging passes drop a box that carries one to each face.
+const faces = new Map<number, [T.Material, T.Material]>()
+export function coilBox(seed = 0) {
   const g = new T.Group()
-  label ??= new T.MeshLambertMaterial({ map: canvasMap(256, 256, c => {
-    c.fillStyle = '#23683a'
-    c.fillRect(0, 0, 256, 256)
-    c.fillStyle = '#f0dc9c'
-    c.beginPath()
-    c.arc(128, 146, 92, 0, Math.PI * 2)
-    c.fill()
-    c.strokeStyle = '#2c5a33'
-    c.lineWidth = 8
-    c.beginPath()
-    for (let i = 0; i < 200; i++) c.lineTo(128 + Math.cos(i * .1) * (8 + i * .37), 146 + Math.sin(i * .1) * (8 + i * .37))
-    c.stroke()
-    c.fillStyle = '#c42b1d'
-    c.fillRect(0, 0, 256, 66)
-    c.fillStyle = '#fff0c4'
-    c.textAlign = 'center'
-    c.font = 'bold 56px "KaiTi",serif'
-    c.fillText('\u{868a}\u{9999}', 128, 52)
-  }) })
-  box(g, [0, .064, 0], [.128, .128, .032], label)
+  const tone = seed % 3
+  let found = faces.get(tone)
+  if (!found) {
+    const shade = ['#ffffff', '#e4d9c2', '#cfc6b4'][tone]
+    if (!label) {
+      const file = 'prop-coil-box.webp', map = new T.TextureLoader().load(textureURL(file, maps['./textures/' + file]))
+      map.colorSpace = T.SRGBColorSpace
+      map.anisotropy = 4
+      label = map
+    }
+    const print = new T.MeshStandardMaterial({ map: label, color: shade, roughness: .62 })
+    const card = new T.MeshStandardMaterial({ color: new T.Color('#21603a').multiply(new T.Color(shade)), roughness: .8 })
+    faces.set(tone, found = [card, print])
+  }
+  const body = new T.Mesh(new T.BoxGeometry(.128, .128, .032), found[0])
+  body.position.y = .064
+  g.add(body)
+  for (const s of [1, -1]) {
+    const face = new T.Mesh(new T.PlaneGeometry(.127, .127), found[1])
+    face.position.set(0, .064, s * .0163)
+    face.rotation.y = s > 0 ? 0 : Math.PI
+    g.add(face)
+  }
+  // The end flap's cut line and thumb notch on top.
+  box(g, [0, .1283, .006], [.124, .0005, .001], '#0f2a1a')
+  rod(g, [0, .1282, .0155], [0, .1287, .0155], .006, '#0f2a1a', 12)
   return g
 }

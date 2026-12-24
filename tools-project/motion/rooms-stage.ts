@@ -1,120 +1,80 @@
-// The clinic, the operating room and the brush works with only their furniture and people, for looking at
-// their motion close up. Driven by rooms.mjs. Time is set by hand, so any moment of a loop can be drawn.
+// The altar room's worshippers and the brush makers' bench on their own, well lit, for judging their motion up
+// close at any moment. Benches, stools and mats are plain blocks at the room's heights. Driven by rooms-shot.mjs.
 import * as T from 'three'
-import { loadClinicCast, loadCrowd, loadPeople } from '../../components/characters/people'
-import { loadB1Parts } from '../../components/architecture/b1-parts'
-import { loadRoomProps } from '../../components/household/room-props'
-import { loadTradeProps } from '../../components/household/trade-props'
-import { loadHomeProps } from '../../components/household/home-props'
-import { loadPainted } from '../../materials/painted'
-import { stand } from '../../world/kowloon/interiors/furnishing'
-import { clinic } from '../../world/kowloon/buildings/mei-building/rooms/clinic'
-import { operatingRoom } from '../../world/kowloon/buildings/mei-building/rooms/operating-room'
-import { brushWorkshop } from '../../world/kowloon/buildings/mei-building/rooms/brush-workshop'
-
-let clock = 0
-performance.now = () => clock * 1000
-const WANTED = {
-  clinic: [clinic, ['doctor', 'childpatient', 'waiting', 'examtable', 'consultdesk', 'swivelchair', 'stool']],
-  operating: [operatingRoom, ['surgeon', 'nurse', 'patient', 'optable', 'trolley', 'trayforceps']],
-  brush: [brushWorkshop, ['brushtester']],
-} as const
-const BONES = ['hips', 'torso', 'neck', 'head', 'armL', 'elbowL', 'handL', 'armR', 'elbowR', 'handR',
-  'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'] as const
+import { loadCrowd, loadPeople } from '../../components/characters/people'
+import { altar } from '../../components/characters/room-people/altar'
+import { brushmakers } from '../../components/characters/room-people/brushes'
 
 async function open() {
   await loadPeople()
   await loadCrowd()
-  await loadClinicCast()
-  await loadB1Parts()
-  await Promise.all([loadRoomProps(), loadTradeProps(), loadHomeProps(), loadPainted()])
+  const scene = new T.Scene()
+  scene.background = new T.Color('#5a5148')
+  scene.add(new T.HemisphereLight('#fff6e8', '#6a5a4a', 2))
+  const sun = new T.DirectionalLight('#fff6e4', 2)
+  sun.position.set(2, 4, 3)
+  scene.add(sun)
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
-  renderer.setSize(800, 800)
+  renderer.setSize(600, 600)
   document.body.append(renderer.domElement)
   const camera = new T.PerspectiveCamera(40, 1, .03, 30)
-  const rooms: Record<string, { scene: T.Scene, people: Record<string, T.Object3D> }> = {}
-  for (const [key, [room, wanted]] of Object.entries(WANTED)) {
-    const scene = new T.Scene()
-    scene.background = new T.Color('#4a4640')
-    scene.add(new T.HemisphereLight('#fff6e8', '#4a3c30', 2))
-    const sun = new T.DirectionalLight('#fff6e4', 1.4)
-    sun.position.set(2, 3, 2.4)
-    scene.add(sun)
-    const floor = new T.Mesh(new T.PlaneGeometry(8, 10).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#777166', roughness: .9 }))
-    scene.add(floor)
-    const people: Record<string, T.Object3D> = {}
-    for (const item of room.items) {
-      if (!(wanted as readonly string[]).includes(item[0])) continue
-      try { stand(scene, 0, [item]) } catch (error) { console.log(String(error)); continue }
-      const g = scene.children.filter(o => o.userData.furnishing).at(-1)!
-      people[item[0]] = g
-    }
-    rooms[key] = { scene, people }
+  const block = (to: T.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color: string) => {
+    const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color, roughness: .9 }))
+    mesh.position.set(x, y, z)
+    to.add(mesh)
   }
+  // Each set stands far from the other so neither shows behind.
+  const people: Record<string, T.Object3D> = {}
+  const set = (at: number) => { const g = new T.Group(); g.position.x = at; scene.add(g); block(g, 2.6, -.05, 1.5, 9, .1, 7, '#77706a'); return g }
+  const place = (to: T.Group, key: string, make: () => T.Object3D, x: number, z: number, turn = 0) => {
+    const o = make()
+    o.position.set(x, 0, z)
+    o.rotation.y = turn
+    to.add(o)
+    people[key] = o
+  }
+  const shrine = set(0)
+  place(shrine, 'w1', altar.worshipper1, 1.96, 1.42, Math.PI)
+  place(shrine, 'w2', altar.worshipper2, 1.11, 1.4, Math.PI)
+  place(shrine, 'w3', altar.worshipper3, 1.53, 1.44, Math.PI)
+  place(shrine, 'at', altar.attendant, 2.8, 1.35, Math.PI)
+  const works = set(40)
+  place(works, 'b1', brushmakers.brushmaker1, 2.6, .42)
+  place(works, 'b2', brushmakers.brushmaker2, 3.25, .42)
+  place(works, 'b3', brushmakers.brushmaker3, 4.05, .42)
+  place(works, 'b4', brushmakers.brushmaker4, 4.75, .42)
+  place(works, 'b5', brushmakers.brushmaker5, 2.05, 1, Math.PI / 2)
+  for (const x of [3, 4.45]) block(works, x, .73, .95, 1.45, .045, .6, '#6b4a32')
+  for (const [x, z] of [[2.6, .42], [3.25, .42], [4.05, .42], [4.75, .42], [2.05, 1]]) block(works, x, .34, z, .28, .06, .28, '#5a4030')
 
-  // Run the room from a little before the wanted moment, so eased things have settled.
-  let last: string | null = null
-  function seek(key: string, time: number) {
-    const { scene } = rooms[key]
-    if (last !== key || time < clock || time - clock > 2) {
-      clock = Math.max(0, time - 1.2)
-      last = key
-    }
-    do {
-      clock = Math.min(time, clock + 1 / 30)
-      renderer.render(scene, camera)
-    } while (clock < time - 1e-6)
+  // Cameras as [right of them, up, ahead of them] from the point looked at, the point likewise from their feet.
+  const VIEWS = {
+    body: [[1.3, .5, 1.3], [0, .75, .15], 36], front: [[0, .45, 1.7], [0, .75, .1], 34], side: [[1.9, .2, .15], [0, .7, .15], 34],
+    hands: [[.35, .4, .5], [0, .9, .28], 34], lhands: [[-.45, .35, .4], [0, .9, .28], 34], high: [[.15, .8, .35], [0, .82, .32], 36],
+    lside: [[-1.8, .2, .2], [0, .7, .2], 34], palmL: [[-.45, .12, .35], [-.12, 1.05, .25], 24], palmR: [[.45, .25, .35], [.12, 1.1, .25], 24], under: [[.25, -.2, .45], [0, 1.05, .28], 30],
+    bowl: [[-.5, .03, .1], [-.04, 1.08, .28], 22], strike: [[.1, .35, .45], [0, 1.1, .28], 24],
+    fist: [[.45, .2, .5], [.13, .74, .22], 18], fistIn: [[-.4, .25, .4], [.13, .74, .22], 18],
+    desk: [[.5, .55, .75], [0, .85, .33], 36], top: [[0, .8, .3], [0, .8, .34], 40],
+    cradleA: [[-.45, .28, .45], [-.08, .87, .32], 24], cradleB: [[-.45, .28, .45], [-.08, .87, .32], 24], shear: [[.45, .3, .45], [.08, .9, .32], 26], cup: [[.5, .12, .5], [.1, 1.15, .14], 26],
+    head: [[.5, .2, .9], [0, 1.2, .05], 26], low: [[.55, .25, .6], [0, .2, .42], 40],
+  } as const
+  let clock = 1000000
+  performance.now = () => clock
+  function shot(t: number, who: string, view: keyof typeof VIEWS) {
+    clock = t * 1000
+    const g = people[who], [from, to, fov] = VIEWS[view]
     scene.updateMatrixWorld(true)
-  }
-  // Every skin must be drawn whatever the camera sees, or people out of view would stop.
-  for (const { scene } of Object.values(rooms)) scene.traverse(o => { if (o instanceof T.SkinnedMesh) o.frustumCulled = false })
-
-  const world = (o: T.Object3D) => o.getWorldPosition(new T.Vector3())
-  function boneOf(g: T.Object3D, name: string) {
-    let found: T.Object3D | undefined
-    g.traverse(o => { if (!found && o instanceof T.Bone && o.name === name) found = o })
-    return found!
-  }
-  function shot(key: string, time: number, view: { position: number[], target: number[], fov?: number }, label = '') {
-    seek(key, time)
-    camera.position.fromArray(view.position)
-    camera.lookAt(new T.Vector3().fromArray(view.target))
-    camera.fov = view.fov ?? 40
+    const q = g.getWorldQuaternion(new T.Quaternion()), base = g.getWorldPosition(new T.Vector3())
+    const at = (v: readonly number[]) => new T.Vector3(-v[0], v[1], v[2]).applyQuaternion(q)
+    camera.position.copy(base).add(at(to)).add(at(from))
+    camera.lookAt(base.add(at(to)))
+    camera.fov = fov
     camera.updateProjectionMatrix()
-    renderer.render(rooms[key].scene, camera)
-    const sheet = document.createElement('canvas')
-    sheet.width = sheet.height = 800
-    const pen = sheet.getContext('2d')!
-    pen.drawImage(renderer.domElement, 0, 0)
-    pen.font = '20px sans-serif'
-    pen.fillStyle = '#fff'
-    pen.fillText(label || key + ' ' + time.toFixed(1) + ' s', 8, 24)
-    return sheet.toDataURL('image/jpeg', .9)
+    // Twice: the pose is set as the skins are about to be drawn, and the things held follow it.
+    renderer.render(scene, camera)
+    renderer.render(scene, camera)
+    return renderer.domElement.toDataURL('image/jpeg', .9)
   }
-  // World places of the joints, the palms and the knuckles of everyone in a room.
-  function probe(key: string, time: number) {
-    seek(key, time)
-    return Object.fromEntries(Object.entries(rooms[key].people).map(([name, g]) => {
-      const out: Record<string, number[]> = {}
-      for (const b of [...BONES, 'gripL', 'gripR', 'endsL', 'endsR', 'thumbL', 'thumbR']) {
-        const bone = boneOf(g, b)
-        if (bone) out[b] = world(bone).toArray().map(v => +v.toFixed(4))
-      }
-      return [name, out]
-    }))
-  }
-  // Height of the first furniture surface under each point of a room (people are not counted).
-  function heights(key: string, points: number[][]) {
-    seek(key, 0)
-    const solid: T.Object3D[] = []
-    rooms[key].scene.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) solid.push(o) })
-    const ray = new T.Raycaster()
-    return points.map(([x, z]) => {
-      ray.set(new T.Vector3(x, 2, z), new T.Vector3(0, -1, 0))
-      const hit = ray.intersectObjects(solid, false)[0]
-      return hit ? [+hit.point.y.toFixed(3), hit.object.name] : null
-    })
-  }
-  Object.assign(window, { stage: { shot, probe, seek, heights } })
+  Object.assign(window, { stage: { shot, people } })
 }
-open().catch(error => Object.assign(window, { stageError: String(error?.stack ?? error) }))
+open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })
