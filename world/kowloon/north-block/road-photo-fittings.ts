@@ -4,6 +4,7 @@ import { road } from './road-plan'
 import { kit, tone } from './road-kit'
 import { redBag } from './road-red-bag'
 import { washing } from './road-washing'
+import { browsing } from './road-man-browsing'
 import { sorting } from './road-man-sorting'
 import { waiting } from './road-man-waiting'
 
@@ -105,7 +106,7 @@ export function railing(city: boolean, boarded: boolean, turnedEnd = false) {
 // [name, x on the block's road, z, turn, figure, clothes, what they do]
 export const photoPeople: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
   ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers', ownSkin: true }, 'squat'],
-  ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
+  ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true, ownSkin: true, shoes: '#17120f' }, 'stand'],
   ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#35363b', jacket: '#1d2029' }, true],
   ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true, ownSkin: true, shoes: '#24170f' }, false],
 ]
@@ -129,9 +130,7 @@ export function photoPerson(name: string) {
     bones.head.rotation.x = -.15
     sorting(body, holder)
   } else if (bag === 'stand') {
-    // Weight on one leg.
-    // His back to the road, looking into the shop, arms hanging easy (P06).
-    bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.05; bones.elbowR.rotation.x = .22; bones.elbowL.rotation.x = .15
+    browsing(body, holder)
   } else if (name === 'road-man-white-shirt') {
     waiting(body, holder)
   } else {
