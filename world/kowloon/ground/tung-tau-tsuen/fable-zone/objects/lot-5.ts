@@ -41,7 +41,11 @@ function storey(b: Bins, s: Surfaces, floor: number, wide: number, r: () => numb
   const wall = floor === 3 ? '#c2c6bc' : floor === 7 ? '#b5c0b8' : floor === 10 ? '#c9a9a0' : shade(lift.wall, .92 + r() * .12)
   const sill = y + .98, head = y + 2.2, glass = Object.values(GLASS)
   // Odd floors: a wide living room window and a small high bathroom light. Even floors: two equal windows.
-  const windows: WindowSpec[] = floor % 2
+  // Every third floor the right-hand opening is cut down to the floor as a door-window behind a low iron rail.
+  const tall = floor % 3 === 2
+  const windows: WindowSpec[] = tall
+    ? [{ x0: .3, x1: 1.3, y0: sill, y1: head, lights: 2, frame: lift.frame, glass: glass[Math.floor(r() * 16)] }, { x0: 1.86, x1: 2.72, y0: y + .28, y1: head, lights: 2, frame: lift.frame, glass: glass[Math.floor(r() * 16)] }]
+    : floor % 2
     ? [{ x0: .2, x1: 1.38, y0: sill, y1: head, lights: 3, frame: lift.frame, glass: glass[Math.floor(r() * 16)] }, { x0: 2.2, x1: 2.72, y0: y + 1.55, y1: head, lights: 1, frame: lift.frame, glass: GLASS.wired }]
     : [{ x0: .3, x1: 1.3, y0: sill, y1: head, lights: 2, frame: lift.frame, glass: glass[Math.floor(r() * 16)] }, { x0: 1.8, x1: 2.8, y0: sill, y1: head, lights: 2, frame: lift.frame, glass: glass[Math.floor(r() * 16)] }]
   wallFront(b, s, 0, wide, y, y + zone.storey, windows, wall)
@@ -59,6 +63,7 @@ function storey(b: Bins, s: Surfaces, floor: number, wide: number, r: () => numb
     steelWindow(b, s, w, wall)
     const mid = (w.x0 + w.x1) / 2
     if (w.lights === 1) return
+    if (tall && i === 1) return guardRail(b, s, w, lift.frame)
     const pick = r()
     // A cooler in the place of one casement, a pole of washing, a rack, or nothing.
     if (pick < .28 && w.open === undefined) cooler(b, s, w.x0 + (w.x1 - w.x0) / w.lights * (.5 + Math.floor(r() * w.lights)), w.y0 + .03, floor * 7 + i, Math.min(.56, (w.x1 - w.x0) / w.lights - .04))
@@ -66,6 +71,17 @@ function storey(b: Bins, s: Surfaces, floor: number, wide: number, r: () => numb
     else if (pick < .66) washRack(b, s, w.x0 - .05, w.x1 + .05, w.y0 - .16, .62, floor * 5 + i)
     else if (pick < .86 && w.open === undefined && !w.hood) grille(b, s, w, ['#5f6f62', '#7a7466', '#4f5f70'][floor % 3], floor * 9 + i)
   })
+}
+
+// A low guard across a door-window: three flat rails and uprights let into the reveal, with a pot behind it.
+function guardRail(b: Bins, s: Surfaces, w: WindowSpec, tint: string) {
+  for (const y of [w.y0 + .12, w.y0 + .5, w.y0 + .86]) b.slab(s.hard, w.x0 - .03, w.x1 + .03, y - .012, y + .012, -.05, -.042, HARD.paint, tint)
+  for (let x = w.x0 + .02; x < w.x1; x += .118) b.slab(s.hard, x - .007, x + .007, w.y0 + .12, w.y0 + .86, -.042, -.034, y(x) ? HARD.rust : HARD.paint, tint)
+  for (const x of [w.x0 - .02, w.x1 + .02]) for (const at of [w.y0 + .12, w.y0 + .86]) b.slab(s.hard, x - .012, x + .012, at - .012, at + .012, -.05, 0, HARD.rust)
+  plant(b, s, [w.x0 + .2, w.y0 - .002, -.03], .9, Math.round(w.y0 * 7))
+  stain(b, s, STAIN.rust[0], w.x0, w.y0 + .1, .16, .7)
+  stain(b, s, STAIN.rust[1], w.x1, w.y0 + .1, .16, .9)
+  function y(x: number) { return Math.round(x * 97) % 4 === 0 }
 }
 
 // Pipes and wires on the front: a soil stack, a rain pipe from the roof, aerial leads and mains from lot to lot.

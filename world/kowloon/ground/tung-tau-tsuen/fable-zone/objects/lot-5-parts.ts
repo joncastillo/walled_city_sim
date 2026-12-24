@@ -73,6 +73,9 @@ export function steelWindow(b: Bins, s: Surfaces, w: WindowSpec, wallTint: strin
   stain(b, s, STAIN.streak[Math.floor(r() * 4)], x0 + .02 + r() * .1, y0 - .1, .3 + r() * .2, .9 + r() * .9, '#ffffff')
   stain(b, s, STAIN.streak[Math.floor(r() * 4)], x1 - .02 - r() * .1, y0 - .1, .3 + r() * .2, .8 + r() * 1.1, '#ffffff')
   if (r() < .5) stain(b, s, STAIN.tide, (x0 + x1) / 2, y0 - .1, wide + .1, .35, '#ffffff')
+  // The reveal's own faces, lined a little inside the wall pieces and darker, so the depth reads in flat light.
+  for (const x of [x0, x1 - .004]) b.slab(s.render, x, x + .004, y0, y1, .003, zf, RENDER_TILE, shade(wallTint, .6))
+  b.slab(s.render, x0, x1, y1 - .004, y1, .003, zf, RENDER_TILE, shade(wallTint, .45))
   // Shade in the head of the reveal.
   b.card(s.stain, STAIN.shade, [(x0 + x1) / 2, y1 - .11, zf - .004], wide, .22, '#ffffff')
   if (w.hood === 'slab') {
