@@ -4,7 +4,7 @@ import { box, random, rod } from '../../../engine/objects'
 // Small fittings that show how a furnishing is held up, shut or used. All are invented. Call while the piece is
 // still at the origin and unturned: each is placed from the piece's own bounds, with the wall or back toward -z.
 export function fixings(kind: string, piece: T.Object3D, seed: number) {
-  if (!['ceilfan', 'tubelight', 'wallclock', 'cordcoil', 'tools', 'chest', 'cupboard', 'sacks', 'stool'].includes(kind)) return
+  if (!['tubelight', 'wallclock', 'cordcoil', 'tools', 'chest', 'cupboard', 'sacks', 'stool'].includes(kind)) return
   piece.updateMatrixWorld(true)
   const b = new T.Box3().setFromObject(piece), size = b.getSize(new T.Vector3()), mid = b.getCenter(new T.Vector3())
   const g = new T.Group(), rng = random(seed)
@@ -17,11 +17,7 @@ export function fixings(kind: string, piece: T.Object3D, seed: number) {
       rod(g, [x, b.min.y + .003, z], [x + Math.cos(turn) * long, b.min.y + .003, z + Math.sin(turn) * long], .0018, colours[i % colours.length], 4)
     }
   }
-  if (kind === 'ceilfan') {
-    rod(g, [mid.x, b.max.y - .028, mid.z], [mid.x, b.max.y, mid.z], .062, iron, 14)
-    rod(g, [mid.x + .04, b.min.y - .17, mid.z], [mid.x + .04, b.min.y + .02, mid.z], .0022, brass, 5)
-    rod(g, [mid.x + .04, b.min.y - .195, mid.z], [mid.x + .04, b.min.y - .17, mid.z], .008, wood, 8)
-  } else if (kind === 'tubelight') {
+  if (kind === 'tubelight') {
     const long = size.x > size.z, end = (long ? size.x : size.z) / 2
     for (const s of [-1, 1]) {
       const at = (d: number): [number, number, number] => long ? [mid.x + s * d, b.max.y, mid.z] : [mid.x, b.max.y, mid.z + s * d]

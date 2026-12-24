@@ -317,15 +317,6 @@ const byKind: Record<string, Dress> = {
       run(g, [[x, y + .006, b.min.z + .05], [x + (i % 2 ? .025 : -.02), y - .14, b.min.z + .045]], .0035, '#8a7650')
     }
   },
-  ceilfan: (g, b) => {
-    const y = b.max.y
-    bar(g, [0, y - .06, 0], [0, y, 0], .065, iron)
-    bar(g, [.05, b.min.y + .02, 0], [.052, b.min.y - .34, 0], .0035, enamel)
-    const knob = new T.Mesh(new T.SphereGeometry(.016, 10, 8), paint(red))
-    knob.position.set(.052, b.min.y - .355, 0)
-    g.add(knob)
-    run(g, [[.05, y - .02, 0], [.3, y - .012, .04], [.62, y - .012, .06]], .007, rubber)
-  },
   hatchwin: (g, b) => {
     // A sill with a chit spike, and a rag of curtain to one side.
     const y = b.min.y, w = b.max.x - b.min.x, mid = (b.min.x + b.max.x) / 2
@@ -344,7 +335,7 @@ export function detailHome(pieces: T.Object3D[]) {
   const ray = new T.Raycaster()
   for (const [index, piece] of pieces.entries()) {
     const dress = byKind[piece.userData.furnishing]
-    if (!dress) continue
+    if (!dress || piece.userData.anew) continue
     // Measure in the piece's own frame.
     const at = piece.position.clone(), turn = piece.rotation.y
     piece.position.set(0, 0, 0)

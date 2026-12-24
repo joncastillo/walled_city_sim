@@ -134,11 +134,6 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.SphereGeometry(.07, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), '#4a4034', x, y + .004, z - .012, .95)
     add(new T.TorusGeometry(.069, .008, 5, 24), '#1f1a15', x, y, z - .004, .9)
   },
-  ceilfan: ({ add, rod, box, mid }) => {
-    add(new T.CylinderGeometry(.07, .085, .03, 18), '#6f716a', mid.x, box.max.y - .012, mid.z, .5)
-    add(new T.TorusGeometry(.022, .006, 6, 14), '#3a342c', mid.x, box.max.y - .045, mid.z, .5)
-    rod([[mid.x, box.max.y - .01, mid.z], [mid.x + .2, box.max.y - .005, mid.z + .03], [mid.x + .5, box.max.y - .005, mid.z]], .005, '#1c1b19')
-  },
   bodychart: ({ add, rod, stain, box, mid, size }) => {
     const z = box.max.z + .004
     stain(mid.x + .03, mid.y - .04, box.min.z + .002, size.x * 1.2, size.y * 1.12, '#171209', true)

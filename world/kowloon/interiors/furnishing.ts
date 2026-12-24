@@ -260,6 +260,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
     // People stay out of the bake and keep sharing the cast's geometry.
     piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry = o.geometry.clone() })
     piece.userData.furnishing = kind
+    piece.userData.anew = !!anew
     // What a tap on it is narrated as, unless a part inside names itself. See game/documentary/lines/rooms.json.
     piece.userData.doc ??= narrated(kind)
     if (kind === 'tvcabinet') {
