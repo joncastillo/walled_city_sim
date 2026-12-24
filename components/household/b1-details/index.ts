@@ -137,8 +137,8 @@ const details: Record<string, (k: Kit) => void> = {
   ceilfan: ({ add, rod, box, mid }) => {
     add(new T.CylinderGeometry(.07, .085, .03, 18), '#6f716a', mid.x, box.max.y - .012, mid.z, .5)
     add(new T.TorusGeometry(.022, .006, 6, 14), '#3a342c', mid.x, box.max.y - .045, mid.z, .5)
-    for (let i = 0; i < 22; i++) add(new T.SphereGeometry(.005, 5, 4), '#b08d57', mid.x + .05, box.min.y - i * .012, mid.z + .03, .35)
-    add(new T.CylinderGeometry(.006, .012, .04, 8), '#e4dcc6', mid.x + .05, box.min.y - .29, mid.z + .03, .5)
+    for (let i = 0; i < 9; i++) add(new T.SphereGeometry(.005, 5, 4), '#b08d57', mid.x + .05, box.min.y - i * .012, mid.z + .03, .35)
+    add(new T.CylinderGeometry(.006, .012, .04, 8), '#e4dcc6', mid.x + .05, box.min.y - .125, mid.z + .03, .5)
     rod([[mid.x, box.max.y - .01, mid.z], [mid.x + .2, box.max.y - .005, mid.z + .03], [mid.x + .5, box.max.y - .005, mid.z]], .005, '#1c1b19')
   },
   bodychart: ({ add, rod, stain, box, mid, size }) => {
@@ -162,14 +162,13 @@ const details: Record<string, (k: Kit) => void> = {
     const cloth = new T.TorusKnotGeometry(.05, .017, 48, 6, 2, 3).rotateX(Math.PI / 2).scale(1.4, .55, 1)
     add(cloth, '#9a9584', mid.x + size.x * .12, box.max.y + .02, mid.z, .97)
   },
-  tubshelf: ({ rod, stain, box, mid, size }) => {
+  tubshelf: ({ rod, box, mid, size }) => {
     const back = box.min.z + .012, y = box.min.y
     for (const u of [-.36, .36]) {
       const x = mid.x + size.x * u
       rod([[x, y, back], [x, y - .2, back]], .008, '#3a342c')
       rod([[x, y - .18, back], [x, y, back + size.z * .7]], .008, '#3a342c')
     }
-    stain(mid.x + .06, y - .18, box.min.z + .004, size.x * 1.2, .4, '#0e0b07', true)
   },
   tubelight: ({ add, rod, box, mid, size }) => {
     const long = size.x >= size.z
@@ -204,7 +203,7 @@ const details: Record<string, (k: Kit) => void> = {
     for (let i = 0; i < 4; i++) add(new T.TorusGeometry(.012, .0025, 4, 10).rotateX(Math.PI / 2), '#6a5636', mid.x - size.x * .3 + i * .007, box.max.y + .004 + i * .003, mid.z + size.z * .2)
   },
   sink: ({ add, stain, box, mid, size }) => {
-    const z = box.max.z, top = box.max.y * .93
+    const z = box.max.z
     add(new T.BoxGeometry(.11, .008, .06), '#8a8f86', box.min.x + .11, box.max.y * .9, z + .012, .95)
     const hang = new T.PlaneGeometry(.11, .19, 6, 6), at = hang.attributes.position
     for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) * 90) * .007 * (.5 - at.getY(i) * 3))
@@ -212,8 +211,7 @@ const details: Record<string, (k: Kit) => void> = {
     add(hang, '#8a8f86', box.min.x + .11, box.max.y * .9 - .095, z + .02, .95)
     add(new T.BoxGeometry(.075, .028, .048), '#c9a23c', box.max.x - .09, box.max.y * .92, z - .05, .35)
     stain(mid.x, .006, z - .03, size.x * 1.2, .4, '#2a241c')
-    stain(mid.x, top * .45, z + .004, .12, top * .6, '#4a3c28', true)
-  },
+      },
   sacks: ({ add, rod, stain, box, mid }) => {
     const z = box.max.z + .06
     stain(mid.x, .006, z, .55, .26, '#8a8476')

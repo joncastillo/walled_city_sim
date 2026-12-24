@@ -1,4 +1,5 @@
 import { toiletExtras } from './toilet-extras'
+import { upperFittings } from './upper-fittings'
 import { washDress } from './washroom-dress'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
@@ -532,5 +533,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     const rooms = floorPlan(6)
     upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
   }
+  const brushRooms = floorPlan(9)
+  upperFittings(g, seated, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   return g
 }
