@@ -1,11 +1,15 @@
 import * as T from 'three'
 import { lightGraphics, paintLimit } from '../engine/quality'
 
+// On lighter graphics the processor paints, not the graphics card. A card is handed the strokes of a whole street
+// at once, about 950,000 for the lane alone, and its waiting list grew to 12 GB on the phone profile (2026-12-25).
+const brush = (surface: HTMLCanvasElement) => surface.getContext('2d', lightGraphics ? { willReadFrequently: true } : undefined)!
+
 export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, repaint = false) {
   const surface = document.createElement('canvas')
   surface.width = w
   surface.height = h
-  draw(surface.getContext('2d')!)
+  draw(brush(surface))
   // Release the large drawing surface immediately on mobile.
   // Some maps still need their original coordinates for a second paint pass.
   let image = surface
@@ -14,7 +18,7 @@ export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingConte
     image = document.createElement('canvas')
     image.width = Math.max(1, Math.round(w * scale))
     image.height = Math.max(1, Math.round(h * scale))
-    image.getContext('2d')!.drawImage(surface, 0, 0, image.width, image.height)
+    brush(image).drawImage(surface, 0, 0, image.width, image.height)
     surface.width = surface.height = 0
   }
   const map = new T.CanvasTexture(image)
