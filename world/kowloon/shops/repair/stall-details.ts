@@ -206,3 +206,90 @@ export function shelfSets(g: T.Group, sets: ShelvedSet[]) {
     }
   }
 }
+
+// PVC, old braided cotton flex and enamelled winding wire, shared between hanks.
+const hankFinishes = new Map<string, T.MeshStandardMaterial>()
+function finish(color: string, roughness: number, metalness = 0, map?: T.Texture) {
+  const key = color + roughness + (map ? 'm' : '')
+  let made = hankFinishes.get(key)
+  if (!made) hankFinishes.set(key, made = new T.MeshStandardMaterial({ color, roughness, metalness, map }))
+  return made
+}
+let braid: T.Texture | undefined
+function braided() {
+  if (braid) return braid
+  braid = canvasMap(64, 32, c => {
+    c.fillStyle = '#e8e2d4'
+    c.fillRect(0, 0, 64, 32)
+    c.strokeStyle = '#3c2f22a0'
+    c.lineWidth = 2
+    for (let x = -32; x < 96; x += 8) for (const lean of [32, -32]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + lean, 32); c.stroke() }
+  })
+  braid.wrapS = braid.wrapT = T.RepeatWrapping
+  braid.repeat.set(70, 1)
+  return braid
+}
+
+// One length of flex looped over a nail: the turns gather at the top and spread where their weight hangs.
+// The wall is at z = wall, facing -Z. Top of the nail at y 1.36.
+export function flexHank(g: T.Group, index: number, x: number, wall: number, size: number, lay: number[]) {
+  const r = random(911 + index * 37)
+  const kind = index % 4, braidedFlex = index === 2 || index === 6
+  const tone = ['#2c2925', '#8c2c20', '#c7bb9b', '#2f4d6b'][kind]
+  const flex = braidedFlex ? finish('#b9a982', .85, 0, braided()) : finish(tone, .42)
+  const thick = index === 3 || index === 7 ? .0026 : .0034
+  const turns = 8 + index % 3, top = 1.356
+  const long = size * (2.15 + .5 * lay[0]), lean = (lay[1] - .5) * .16
+  // A point of one turn; a runs from 0 at the nail round to 2 pi back at the nail.
+  const at = (turn: number, a: number, wide: number, drop: number, skew: number) => {
+    const down = (1 - Math.cos(a)) / 2
+    return new T.Vector3(x + Math.sin(a) * wide * (.42 + .58 * Math.sqrt(down)) + (lean + skew) * down * long,
+      top - down * drop + .004 * Math.sin(a * 3 + turn) * down,
+      wall - .012 - (1 - down) * (.012 + .0028 * (turn % 6)) - down * .0042 * (turn % 5) - .003 * Math.sin(a * 2 + turn * 2) * down)
+  }
+  const points: T.Vector3[] = []
+  const shapes = Array.from({ length: turns }, () => [size * (.82 + r() * .26), long * (.87 + r() * .18), (r() - .5) * .11])
+  // The loose end trails down from the nail before and after the turns.
+  const tail = .06 + r() * .11
+  points.push(new T.Vector3(x - .058 - lay[2] * .02, top - long * .42 - tail, wall - .016), new T.Vector3(x - .016 - lay[2] * .018, top - long * .42, wall - .024),
+    new T.Vector3(x - .034, top - long * .2, wall - .033),
+    new T.Vector3(x - .006, top - .008, wall - .042))
+  shapes.forEach(([wide, drop, skew], turn) => {
+    for (let k = 1; k <= 12; k++) points.push(at(turn, k / 12 * Math.PI * 2, wide, drop, skew))
+  })
+  const end = new T.Vector3(x + .02 + lay[3] * .05, top - long * (.3 + r() * .65), wall - .024)
+  points.push(new T.Vector3(x + .016, top - long * .1, wall - .044), new T.Vector3(x + .048 - lay[3] * .03, top - long * .26, wall - .038), end)
+  const curve = new T.CatmullRomCurve3(points, false, 'centripetal')
+  g.add(new T.Mesh(new T.TubeGeometry(curve, points.length * 4, thick, 6), flex))
+  // Both ends are stripped to bare copper in two cores.
+  const copper = finish('#b4703a', .35, .85)
+  for (const [tip, way] of [[points[0], -1], [end, 1]] as const) for (const s of [-1, 1])
+    wire(g, [[tip.x, tip.y, tip.z], [tip.x + s * .005, tip.y - .012, tip.z - .002], [tip.x + s * .009 + way * .002, tip.y - .024, tip.z - .003]], .0011, copper)
+  // Turns of tape cinch the bundle on each side.
+  const tape = finish(index % 3 ? '#d5c6a0' : '#1d1c1b', .6)
+  for (const a of [Math.PI * .62, Math.PI * 1.55]) {
+    const all = shapes.map(([wide, drop, skew], turn) => at(turn, a, wide, drop, skew))
+    const box3 = new T.Box3().setFromPoints(all), mid = box3.getCenter(new T.Vector3()), span = box3.getSize(new T.Vector3())
+    const along = at(0, a + .05, size, long, 0).sub(at(0, a - .05, size, long, 0)).normalize()
+    const band = new T.Mesh(new T.CylinderGeometry(1, 1, .017, 14, 1, true), tape)
+    band.position.copy(mid)
+    band.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along)
+    const across = Math.hypot(span.x * along.y, span.y * along.x) / 2 + thick
+    band.scale.set(across, 1, span.z / 2 + thick)
+    g.add(band)
+    if (a < Math.PI && index % 2 === 0) {
+      const slip = shelfTag(['\u96fb\u7dda', '\u5929\u7dda', '\u82b1\u7dda'][index % 3], ['$2', '$3', '$1'][index % 3], .056)
+      slip.position.set(mid.x + .012, mid.y - .045, box3.min.z - .006)
+      slip.rotation.y = Math.PI
+      g.add(slip)
+      wire(g, [[mid.x, mid.y, box3.min.z - .002], [mid.x + .012, mid.y - .03, box3.min.z - .005]], .0007, '#c9b990')
+    }
+  }
+  // A bent nail driven into the wall, with the rust it has bled below.
+  const rust = finish('#5a3d28', .7, .5)
+  wire(g, [[x, top - .004, wall], [x, top - .002, wall - .05], [x, top + .014, wall - .056]], .0038, rust)
+  const shade = contactShadow(size * 2.5, long * 1.2, 0)
+  shade.rotation.x = Math.PI
+  shade.position.set(x + lean * long / 2 + .012, top - long / 2 - .018, wall - .002)
+  g.add(shade)
+}

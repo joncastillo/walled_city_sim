@@ -8,6 +8,7 @@
 //<repair-stall
 import { wallClocks } from './stall-details'
 import { shelfSets, type ShelvedSet } from './stall-details'
+import { flexHank } from './stall-details'
 import type { Condition } from '../../../../materials/condition'
 //repair-stall>
 import { radioTickets } from './stall-details'
@@ -181,22 +182,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
     const x = 2.1 + i * .27, size = .07 + r() * .05
     // Four draws are taken per hank, so what is placed after the coils stays where it was.
     const lay = [r(), r(), r(), r()]
-    // Each hank is one colour of flex, wound loosely so the turns cross, and tied off at two places.
-    const flex = ['#2c2925', '#8c2c20', '#c7bb9b', '#2f4d6b'][i % 4], cy = 1.36 - size
-    for (let k = 0; k < 9; k++) {
-      const coil = new T.Mesh(new T.TorusGeometry(size * (.9 + .02 * k), .0026, 5, 40), paint(flex))
-      coil.position.set(x + ((k * 7) % 5 - 2) * .0022, cy - ((k * 3) % 4) * .0028, south - .016 - (k % 5) * .006)
-      coil.rotation.set(((k % 3) - 1) * .07, ((k * 2) % 3 - 1) * .09, k * .7 + lay[k % 4])
-      coil.scale.x = .9 + ((k * 5) % 4) * .035
-      g.add(coil)
-    }
-    for (const turn of [-.5, 2.4]) {
-      const tx = x + Math.sin(turn) * size * .98, ty = cy + Math.cos(turn) * size * .98
-      rod(g, [tx - .011, ty - .004, south - .046], [tx + .011, ty + .004, south - .046], .0045, paint('#b09a6c'), 8)
-      rod(g, [tx, ty, south - .046], [tx + .004, ty - .035, south - .05], .0012, paint('#b09a6c'), 4)
-    }
-    // The nail it hangs from.
-    rod(g, [x, 1.36, south - .05], [x, 1.366, south], .004, iron, 6)
+    flexHank(g, i, x, south, size, lay)
   }
   //<radios
   radioTickets(g)
