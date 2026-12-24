@@ -1,11 +1,10 @@
 """Whole body clips from key poses with NVIDIA MotionBricks SOMA on the CPU.
-Run python tools-project/motion/gestures.py soma.onnx KIMODO_FOLDER|skel.json PLAN.json OUT.json
+Run python tools-project/motion/gestures.py soma.onnx SKELETON PLAN.json OUT.json
+SKELETON is a Kimodo checkout or the skel.json exported from one.
 
 A plan is written in the game character's own space: feet at zero, facing -Z, the left hand on -X, metres.
-It gives the rig's measurements, whether contact must be exact ("contact": true), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
-Optional: "lock": true keeps a foot exactly still unless its pose moves it, and then carries it over in an arc.
-"turns": true reads "heading", "yawL" and "yawR" (the way the body and each shoe face, radians, left positive)
-and adds them as three more numbers a frame. "shift": metres sways the weight slowly from side to side. "lead": seconds lets the head arrive that much before the body.
+It gives the rig's measurements, whether contact must be exact ("contact": true), how much the body shifts its weight
+through a long hold ("life": 1), named poses and a loop of steps [pose, seconds to get there, seconds held, name].
 The model makes every move between poses. The output holds 30 frames a second of
 [hips x y z, chest quaternion x y z w, head quaternion in the chest x y z w, left hand x y z, right hand x y z,
  left ankle x y z, right ankle x y z] and where each step starts, so the game can lay contacts on top.
@@ -212,7 +211,43 @@ def settle(table, beats, counts, goals, keep, firm):
             sway = model[at:at + hold] - model[at:at + hold].mean(0)
             out[at:at + hold, cols] = goal + keep * sway
             at += hold
+    # Feet stay exactly where the poses put them: they only travel when a pose moves them.
+    at = 0
+    for i, ((travel, hold), beat) in enumerate(zip(counts, beats)):
+        goal, before = goals[beat['pose']][17:23], goals[beats[i - 1]['pose']][17:23]
+        s = np.arange(1, travel + 1) / max(1, travel)
+        s = (s * s * (3 - 2 * s))[:, None]
+        out[at:at + travel, 17:23] = before + s * (goal - before)
+        out[at + travel:at + travel + hold, 17:23] = goal
+        at += travel + hold
     return out
+
+
+def live(table, counts, amount):
+    """Slow shifts of weight, trunk and gaze through each long hold, starting and ending at nothing."""
+    at = 0
+    for i, (travel, hold) in enumerate(counts):
+        at += travel
+        if hold > 45:
+            t = np.arange(hold) / 30
+            ease = np.clip(np.minimum(t, hold / 30 - t) / .9, 0, 1)
+            w = amount * ease * ease * (3 - 2 * ease)
+            wave = lambda period, phase: w * np.sin(2 * np.pi * t / period + phase + i * 2.1)
+            span = slice(at, at + hold)
+            table[span, 0] += .011 * wave(5.3, 0)
+            table[span, 2] += .007 * wave(4.1, 1.3)
+            table[span, 1] += .003 * wave(3.3, .4)
+            chest = Rotation.from_euler('YXZ', np.c_[.035 * wave(6.1, .8), .022 * wave(4.4, 2.2), .016 * wave(5.3, 3.1)])
+            table[span, 3:7] = (chest * Rotation.from_quat(table[span, 3:7])).as_quat()
+            head = Rotation.from_euler('YXZ', np.c_[.045 * wave(3.9, 2.6), .03 * wave(2.9, .2), .03 * wave(7.0, 1.1)])
+            table[span, 7:11] = (head * Rotation.from_quat(table[span, 7:11])).as_quat()
+        at += hold
+    # One sign all through, so blends between frames take the short way.
+    for a in (3, 7):
+        for i in range(1, len(table)):
+            if table[i, a:a + 4] @ table[i - 1, a:a + 4] < 0:
+                table[i, a:a + 4] *= -1
+    return table
 
 
 def bake(model, body, plan):
@@ -260,6 +295,7 @@ def bake(model, body, plan):
         if plan.get('turns'):
             goals = {name: np.r_[goal, turns(named[name])] for name, goal in goals.items()}
         table = settle(table, beats, counts, goals, plan.get('sway', .2), plan.get('firm', False))
+    table = live(table, counts, plan.get('life', 0))
     table = gaussian_filter1d(table, 1.5, axis=0, mode='wrap')
     if plan.get('lock'):
         # After the filter, so a planted shoe does not creep; the arcs are smooth of themselves.
@@ -287,9 +323,9 @@ if __name__ == '__main__':
     options = ort.SessionOptions()
     options.enable_cpu_mem_arena = False
     model = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
-    if kimodo.suffix == '.json':
+    if kimodo.is_file():
         data = json.loads(kimodo.read_text())
-        body = np.array(data['rest'], np.float32), np.array(data['bind'], np.float32)
+        body = np.array(data['rest']), np.array(data['bind'])
     else:
         body = walks.skeleton(kimodo)
     result = bake(model, body, json.loads(plan.read_text()))
