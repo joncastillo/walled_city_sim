@@ -4,7 +4,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { add, bar, block, cord, doorFrame, finish, grounded, hat, onWall, windowFrame } from './flat-kit'
+import { add, bag, bar, block, cord, doorFrame, finish, grounded, hat, onWall, papers, sheet, windowFrame } from './flat-kit'
 import { wallFace, type Face, type Scheme } from './flat-shell'
 import couplets from '../../../../components/signs/tenth-landing-papers/couplets.webp'
 import plate from '../../../../components/signs/tenth-landing-papers/door-god.webp'
@@ -269,8 +269,114 @@ function south(g: T.Object3D) {
   mop(w, .42)
 }
 
+// The bunk family's door from outside, shut while they are out: brushed oil paint, two raised panels, black with
+// hands round the lock and scuffed by feet.
+function shutDoor(w: T.Object3D, a: number, b: number) {
+  const map = canvasMap(256, 640, c => {
+    const r = random(1051)
+    c.fillStyle = '#4f6258'
+    c.fillRect(0, 0, 256, 640)
+    for (let i = 0; i < 520; i++) { c.fillStyle = r() < .5 ? '#0000000f' : '#ffffff0d'; c.fillRect(r() * 256, r() * 640, 1 + r() * 4, 20 + r() * 110) }
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = r() < .75 ? `rgba(20,14,8,${r() * .55})` : `rgba(190,172,136,${r() * .6})`
+      c.fillRect(r() * 256, 640 - r() ** 2.2 * 640, 1 + r() * 5, 1 + r() * 4)
+    }
+    // Grime where the hand goes, and the foot kicked bare.
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = 'rgba(24,16,8,.09)'
+      c.beginPath(); c.ellipse(214 + (r() - .5) * 46, 330 + (r() - .5) * 90, 6 + r() * 24, 8 + r() * 30, 0, 0, 7); c.fill()
+    }
+    const foot = c.createLinearGradient(0, 640, 0, 500)
+    foot.addColorStop(0, '#130c06c8'); foot.addColorStop(1, '#130c0600')
+    c.fillStyle = foot
+    c.fillRect(0, 500, 256, 140)
+  })
+  const paint = new T.MeshStandardMaterial({ map, roughness: .4, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03 })
+  const groove = finish('#26302a', .7), brass = finish('#a4843f', .35, .8), mid = (a + b) / 2, wide = b - a
+  // The picture lies once over the whole door, so leaf and panels take their own part of it.
+  const painted = (x: number, y: number, z: number, wider: number, tall: number, deep: number) => {
+    const part = block(w, [x, y, z], [wider, tall, deep], paint), at = part.geometry.attributes.position, uv = part.geometry.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + at.getX(i) - a) / wide, (y + at.getY(i)) / 2.04)
+  }
+  painted(mid, 1.025, -.028, wide - .006, 2.035, .012)
+  for (const [low, top] of [[.18, .86], [1.1, 1.9]]) {
+    block(w, [mid, (low + top) / 2, -.021], [wide - .18, top - low, .004], groove)
+    painted(mid, (low + top) / 2, -.017, wide - .24, top - low - .06, .008)
+  }
+  // Knob, keyhole plate and the hasp with its padlock.
+  add(w, new T.CylinderGeometry(.028, .028, .006, 20).rotateX(Math.PI / 2), brass, [b - .085, 1.02, -.017])
+  add(w, new T.SphereGeometry(.022, 16, 12), brass, [b - .085, 1.02, .002])
+  block(w, [b - .05, 1.2, -.016], [.085, .03, .006], finish('#5c564c', .45, .8))
+  add(w, new T.TorusGeometry(.016, .004, 8, 18, Math.PI), finish('#b0aca0', .3, .85), [b - .04, 1.19, -.008])
+  block(w, [b - .04, 1.162, -.008], [.046, .048, .018], brass)
+  sheet(w, mid, 1.58, .19, .19, -Math.PI / 4, papers.fortune, 0).position.z = -.008
+}
+
+// The iron grille the family hung outside the door: painted bars, diamond work below, rust where hands and mops
+// reach. It stands proud of the frame on its own two pin hinges.
+function grille(w: T.Object3D, a: number, b: number) {
+  const iron = finish('#6c7568', .48, .55), rust = finish('#6a3a22', .75, .3), z = .046
+  const rod = (p: [number, number], q: [number, number], radius: number, m = iron) => bar(w, [p[0], p[1], z], [q[0], q[1], z], radius, m, 8)
+  for (const x of [a + .012, b - .012]) rod([x, .04], [x, 2.02], .012)
+  for (const y of [.05, .72, 1.28, 2.01]) rod([a + .012, y], [b - .012, y], .011)
+  const count = 9, step = (b - a - .024) / count
+  for (let i = 1; i < count; i++) {
+    const x = a + .012 + step * i
+    rod([x, .72], [x, 2.01], .0065)
+    rod([x, .05], [x, .14], .0065, rust)
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = a + .012 + (b - a - .024) * i / 4, x1 = x + (b - a - .024) / 4, m = (x + x1) / 2
+    for (const [p, q] of [[[x, .43], [m, .72]], [[m, .72], [x1, .43]], [[x1, .43], [m, .14]], [[m, .14], [x, .43]]] as [number, number][][]) rod(p, q, .0055)
+    rod([x, .14], [x1, .14], .0055, rust)
+    add(w, new T.TorusGeometry(.034, .0045, 6, 20), iron, [m, .43, z])
+  }
+  // Latch plate by the lock and the pin hinges on the other side.
+  block(w, [b - .07, 1.05, z + .008], [.09, .13, .006], iron)
+  bar(w, [b - .1, 1.05, z + .022], [b - .045, 1.05, z + .022], .007, rust)
+  for (const y of [.32, 1.75]) {
+    bar(w, [a, y - .045, z], [a, y + .045, z], .015, rust)
+    block(w, [a - .02, y, .026], [.035, .06, .04], iron)
+  }
+}
+
+// A wire-meshed vent over the door to let the cooking heat out.
+function vent(w: T.Object3D, x: number, y: number, wide: number, tall: number) {
+  const wood = finish('#4c5c50', .6, 0, 'wood'), wire = finish('#4a463e', .5, .7)
+  add(w, new T.PlaneGeometry(wide, tall), finish('#0d0b08', 1), [x, y, .002])
+  for (const s of [-1, 1]) {
+    block(w, [x + s * wide / 2, y, .012], [.032, tall + .032, .024], wood)
+    block(w, [x, y + s * tall / 2, .012], [wide, .032, .024], wood)
+  }
+  for (let u = -wide / 2 + .03; u < wide / 2 - .02; u += .032) bar(w, [x + u, y - tall / 2, .014], [x + u, y + tall / 2, .014], .0018, wire, 5)
+  for (let v = -tall / 2 + .03; v < tall / 2 - .02; v += .032) bar(w, [x - wide / 2, y + v, .016], [x + wide / 2, y + v, .016], .0018, wire, 5)
+}
+
+// West: the door of the household with the bunk.
+function west(g: T.Object3D) {
+  const face: Face = { from: [0, 1.12], to: [0, 0], seed: 1051, holes: [{ u: [.14, .99], h: [0, 2.05] }], marks: [
+    { kind: 'hands', u: 1.04, h: 1.15, w: .14, t: .55 }, { kind: 'damp', u: 1.06, h: .2, w: .18, t: .4 }, { kind: 'soot', u: .56, h: 2.45, w: .9, t: .25 }] }
+  wallFace(g, face, scheme)
+  const w = onWall(g, face)
+  shutDoor(w, .14, .99)
+  doorFrame(w, .14, .99, 2.05, '#6a5640', 'left')
+  grille(w, .15, .98)
+  vent(w, .565, 2.29, .56, .2)
+  // A bell push, its twin flex tacked up to the slab.
+  const bakelite = finish('#2c1d14', .3)
+  block(w, [1.07, 1.36, .011], [.042, .06, .022], finish('#5a442e', .6, 0, 'wood'))
+  add(w, new T.CylinderGeometry(.011, .011, .012, 14).rotateX(Math.PI / 2), finish('#ddd6c2', .35), [1.07, 1.36, .027])
+  cord(w, [[1.07, 1.39, .016], [1.074, 1.75, .008], [1.068, 2.15, .008], [1.072, 2.5, .008]], .0032, bakelite)
+  // Greens left in a bag on the grille until someone comes home.
+  cord(w, [[.3, 1.3, .05], [.3, 1.285, .07], [.3, 1.27, .068]], .0035, finish('#37312b', .5, .6))
+  bag(w, [.3, 1.275, .055], '#8d6f62')
+  const leaf = finish('#547238', .75)
+  for (let i = 0; i < 6; i++) add(w, new T.SphereGeometry(.028, 10, 8).scale(.55, 1.6, .25), leaf, [.3 + (i - 2.5) * .02, 1.1 + i % 3 * .012, .085 + i % 2 * .008]).rotation.z = (i - 2.5) * -.2
+}
+
 export function landingWalls(g: T.Object3D) {
   east(g)
   north(g)
   south(g)
+  west(g)
 }
