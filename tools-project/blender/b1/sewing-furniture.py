@@ -756,10 +756,13 @@ def patternladder():
             a0, b0 = Vector(inner[j]), Vector(inner[(j + 1) % len(inner)])
             for k in range(5):
                 tube([a0.lerp(b0, k / 5 + .03), a0.lerp(b0, k / 5 + .14)], .0014, ink, 3, False)
-        for k in range(3):
-            for m_ in range(5 - k):
-                px = -.14 + m_ * .06
-                block((x + px * w, y - (.34 + k * .09) * h, curl(px, -.34 - k * .09) + .004), (.008, .011 - k * .002, .001), ink, 0, lean=r.uniform(-.4, .4))
+        for k in range(3):  # the size and the client's name, pencilled: joined strokes, not blocks
+            at = -.2
+            while at < .2 - k * .07:
+                long = r.uniform(.035, .075)
+                stroke = [(at + long * u + r.uniform(-.012, .012), -.34 - k * .09 + r.uniform(-.022, .022)) for u in (0, .35, .7, 1)]
+                tube(smooth([(x + a * w, y + b * h, curl(a, b) + .004) for a, b in stroke], 4), .0007, ink, 3, False)
+                at += long + .022
         tube([(x, y - .28 * h, curl(0, -.28) + .006), (x, y - .72 * h, curl(0, -.72) + .006)], .0014, plain('cotton-red', '#8d2f28', .8), 3)
         tube([(x, y - .02, z + .004), (p.x, p.y, p.z + .02)], .002, plain('cotton-twine', '#5f5034', .9), 5)
         ring((x, y - .022, z + .006), .008, .0022, steel(), 'xy', 10)

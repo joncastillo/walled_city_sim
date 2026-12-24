@@ -217,11 +217,7 @@ const byKind: Record<string, Dress> = {
     bar(g, [-.55, 1.09, b.min.z + .04], [-.55, 1.09, b.min.z + .06], .022, red)
   },
   packtable: (g, b, top) => {
-    // A hand steelyard and its pan, twine ball, pencil slips.
-    const x = b.max.x - .12, z = b.min.z + .14, y = top(x, z)
-    bar(g, [x, y, z], [x, y + .1, z], .02, iron)
-    bar(g, [x, y + .1, z], [x, y + .12, z], .09, steel)
-    slab(g, [x, y + .04, z + .04], [.09, .07, .02], enamel)
+    // Pencil slips and the pencil.
     for (let i = 0; i < 3; i++) slab(g, [b.min.x + .14 + i * .02, top(b.min.x + .14, b.max.z - .1) + .004 + i * .002, b.max.z - .1], [.09, .002, .12], paper, i * .3)
     bar(g, [b.min.x + .12, top(b.min.x + .12, b.max.z - .12) + .012, b.max.z - .12], [b.min.x + .22, top(b.min.x + .12, b.max.z - .12) + .012, b.max.z - .08], .005, '#9a7a2a')
     patch(g, -.1, 0, .25, .2, '#77725f', 17)
@@ -238,9 +234,6 @@ const byKind: Record<string, Dress> = {
     for (const [x, y] of [[-.34, .68], [-.31, .43]]) run(g, [[x, y + .05, .05], [x - .05, y + .02, .09], [x - .045, y - .08, .12]], .005, '#8a7650')
   },
   buncrates: (g, b) => {
-    for (const [x, y, t] of [[-.2, .3, .1], [.24, .152, -.5]]) slab(g, [x, y, b.max.z - .09], [.2, .006, .12], paper, t).rotation.x = .3
-    slab(g, [-.2, .1, b.max.z + .006], [.11, .075, .004], enamel).rotation.z = -.05
-    for (let i = 0; i < 3; i++) slab(g, [-.2, .12 - i * .02, b.max.z + .009], [.08 - i * .012, .004, .002], iron)
     patch(g, .05, 0, b.max.z + .08, .12, '#8a7c5e', 29)
     // An empty slatted crate on the taller stack.
     draft(g, 'cratebasket', [-.195, .3, -.085], .06)
