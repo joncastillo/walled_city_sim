@@ -227,7 +227,7 @@ before copying it into References. Read a patch, put it on a branch with
 `owner.py apply`, and run the usual checks before merging. A private photo is never
 served to the public, even after it is accepted.
 
-**Anonymize faces.** The photo form has this box, ticked by default. `owner.py pending` shows it as `"anonymize": 1`. For such a photo:
+**Hide faces.** The photo form has this box, ticked by default. `owner.py pending` shows it as `"anonymize": 1`. For such a photo:
 
 - Do not build, paint or generate a character, face or portrait that resembles a person in it. Use it for the place, objects, clothing and light only.
 - The upload is never served to the public, because it shows the faces. To show it in References, save a copy with every face blurred or covered first.
