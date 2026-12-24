@@ -5,8 +5,11 @@
 For each machine: fetch its branch over SSH as refs/workers/ID, merge it, compile, commit. If the plain merge
 conflicts it is tried again taking the worker's side in the conflicting places only. Never merged: changes to Kwong
 Wing, research photos, .claude or AGENTS.md, and Fable zone changes whose commit was not made by Claude Fable.
+
+A merge that does not compile is refused and noted in refused.json with this checkout's head. Once that head is on
+main the feeder has the machine merge main and repair its own work, and the next run here merges it.
 """
-import os, pathlib, re, subprocess, sys
+import json, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = ROOT / '.local' / 'fable-fleet'   # private state: queue, assignments, task texts
@@ -35,6 +38,17 @@ def restore_imports(errors):
     return restored
 
 
+def note_refused(mid, refused):
+    """Keep the list of machines whose work could not be merged, each with the head it could not be merged into."""
+    path = HERE / 'refused.json'
+    notes = json.loads(path.read_text()) if path.exists() else {}
+    if refused:
+        notes[mid] = git('rev-parse', 'HEAD')
+    else:
+        notes.pop(mid, None)
+    path.write_text(json.dumps(notes, indent=1))
+
+
 ZONE = 'world/kowloon/ground/tung-tau-tsuen/fable-zone/'
 BARRED = re.compile(r'^(world/kowloon/buildings/kwong-wing/(?!lighting/)|docs-project/research/photos/|\.claude/|AGENTS\.md)')
 
@@ -48,6 +62,7 @@ for machine in machines():
         continue
     if git('merge-base', '--is-ancestor', ref, 'HEAD', ok=True):
         print(mid, 'nothing new')
+        note_refused(mid, False)
         continue
     # Zone files may only be changed by commits that Claude Fable made.
     base = git('merge-base', 'HEAD', ref)
@@ -63,7 +78,8 @@ for machine in machines():
         if not git('merge', '--no-ff', '--no-commit', '-X', 'theirs', ref, ok=True):
             left = git('diff', '--name-only', '--diff-filter=U')
             git('merge', '--abort')
-            print(mid, 'CONFLICT needs a person:', left.replace('\n', ', ')[:300])
+            print(mid, 'CONFLICT, the machine will merge main itself:', left.replace('\n', ', ')[:300])
+            note_refused(mid, True)
             continue
     touched = git('diff', '--cached', '--name-only', 'HEAD').splitlines()
     bad = [path for path in touched if BARRED.match(path)]
@@ -74,7 +90,9 @@ for machine in machines():
     if bad or check.returncode:
         git('merge', '--abort')
         print(mid, 'REFUSED:', ('touches ' + bad[0]) if bad else ('does not compile: ' + check.stdout[:300]))
+        note_refused(mid, not bad)
         continue
     steps = git('log', '--no-merges', '--format=- %s', 'HEAD..' + ref)
     git('commit', '-q', '-m', 'Rented worker %s (%s): %s\n\n%s' % (mid, str(machine.get('geolocation')).split(',')[0], how, steps))
+    note_refused(mid, False)
     print(mid, how + ':', len(steps.splitlines()), 'steps,', len(touched), 'files')

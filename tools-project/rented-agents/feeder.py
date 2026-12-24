@@ -80,6 +80,7 @@ def still_open(batch):
 
 
 reconciled = {}
+RECONCILE = TOOLS / 'tasks' / 'reconcile-task.md'
 while True:
     try:
         queue = load('queue.json')
@@ -96,6 +97,14 @@ while True:
             # Fable refines files that other machines changed, so it must start from the newest main.
             fresh = any(b['model'] == 'fable' for b in queue) and current(machine)
             # A batch marked "anywhere" does not need the newest main first: it goes to the first idle machine.
+            # Its last work could not be merged on the PC (pull.py noted it). When the head it clashed with is on main,
+            # it merges main and repairs its own work before it takes anything new.
+            clashed = load('refused.json').get(str(machine['id'])) if (HERE / 'refused.json').exists() else None
+            if clashed and subprocess.run(['git', 'merge-base', '--is-ancestor', clashed, 'origin/main'], cwd=ROOT).returncode == 0:
+                save('refused.json', {k: v for k, v in load('refused.json').items() if k != str(machine['id'])})
+                start(str(machine['id']), str(RECONCILE), 'sonnet')
+                print(time.strftime('%H:%M:%S'), machine['id'], 'repair its refused merge against main', flush=True)
+                continue
             batch = next((b for b in queue if b.get('anywhere') or b['model'] == ('fable' if fresh else 'sonnet')), None)
             if not batch:
                 # Nothing fits. Have it merge main once, so that its work can be merged here and it can take Fable work.
