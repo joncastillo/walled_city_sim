@@ -1,4 +1,4 @@
-"""Hand the next batch of objects to a rented machine the moment its agent ends. Runs until the queue is empty.
+"""Hand the next batch of objects to a rented machine the moment its agent ends. With the queue empty it destroys the machines that have finished (retire.py) and waits for new batches.
 
     python tools-project/rented-agents/feeder.py
 
@@ -80,8 +80,11 @@ while True:
     try:
         queue = load('queue.json')
         if not queue:
-            print(time.strftime('%H:%M:%S'), 'queue empty', flush=True)
-            break
+            # Nothing left to hand out: machines that have finished and are backed up are destroyed (owner, 2026-12-25).
+            done = subprocess.run([sys.executable, '-I', str(TOOLS / 'retire.py')], cwd=ROOT, capture_output=True, text=True, timeout=3600)
+            print(time.strftime('%H:%M:%S'), 'queue empty |', ' | '.join(done.stdout.strip().splitlines())[:600], flush=True)
+            time.sleep(240)
+            continue
         assign = load('assign.json')
         for machine in machines():
             if not queue or not idle(machine):

@@ -134,7 +134,8 @@ COLLECT = ('cd /workspace/fable/game || exit 3; t=$(mktemp -d); mkdir $t/patches
            'cd /workspace/fable; touch .sending; find out -type f -size -5M \\( -name "*.txt" -o -name "*.json" -o -path "out/shots/*" \\) $([ -f .sent ] && echo "-newer .sent") > $t/small; '
            'tar czf - --ignore-failed-read -C $t patches uncommitted.diff claude-tail.log -C /workspace/fable -T $t/small -C /workspace/fable/game -T $t/new-files; mv /workspace/fable/.sending /workspace/fable/.sent; rm -rf $t')
 
-def collect():
+def collect(*ids):
+    """Back up every feeder machine, or only the ones named. Returns one line a machine; a failed one says FAILED."""
     def one(i):
         d = BACKUP / str(i['id']); d.mkdir(parents=True, exist_ok=True)
         f = d / ('%s.tar.gz' % time.strftime('%m%d-%H%M%S'))
@@ -154,7 +155,9 @@ def collect():
             except Exception: pass
             return '%s FAILED %s' % (i['id'], str(e)[:120])
     with concurrent.futures.ThreadPoolExecutor(10) as ex:
-        for line in ex.map(one, [m for m in machines() if str(m['id']) not in on_helper()]): print(line)
+        lines = list(ex.map(one, [m for m in machines() if str(m['id']) not in on_helper() and (not ids or str(m['id']) in ids)]))
+    print('\n'.join(lines))
+    return lines
 
 def run_all(text, timeout=300):
     def one(i):
@@ -204,4 +207,4 @@ def helper(iid, switch='on'):
     say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
-{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()
+{'status': status, 'setup': setup, 'collect': lambda: collect(*sys.argv[2:]), 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()
