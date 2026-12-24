@@ -70,6 +70,20 @@ function wheel(k: Parts, x: number, z: number, out: number) {
   }
 }
 
+// A lamp lens facing +x, h high and w wide, moulded in level flutes that each catch the light on their own.
+function fluted(h: number, w: number, flutes: number, deep = .004) {
+  const at: number[] = [], step = h / flutes, z = w / 2
+  for (let i = 0; i < flutes; i++) {
+    const y0 = -h / 2 + i * step, ym = y0 + step / 2, y1 = y0 + step
+    at.push(0, y0, z, 0, y0, -z, deep, ym, -z, 0, y0, z, deep, ym, -z, deep, ym, z)
+    at.push(deep, ym, z, deep, ym, -z, 0, y1, -z, deep, ym, z, 0, y1, -z, 0, y1, z)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  g.computeVertexNormals()
+  return g
+}
+
 // The nose: bumper, grille, four square lamps, corner lamps and the plate.
 function nose(k: Parts, sk: Skins, ring: Station[]) {
   const path = roundEnd(ring, true, 1.32), x = NOSE
@@ -87,7 +101,10 @@ function nose(k: Parts, sk: Skins, ring: Station[]) {
       k.box(gloss(), x + back - .028, .645, s * z, .012, .105, .15, { color: '#dfe4e3', round: .005 })
       k.card(sk.letters, .146, .1, { at: [x + back - .0345, .645, s * z], turn: [0, -Math.PI / 2, 0], cell: cells.lens })
     }
-    k.box(gloss(), x + .1, .645, s * .782, .1, .1, .03, { color: '#cf7a1c', round: .008, turn: [0, -s * .68, 0] })
+    // The amber corner lamp, in a bright surround, with a fluted lens.
+    k.box(metal(), x + .1, .645, s * .782, .112, .112, .022, { color: CHROME, round: .008, turn: [0, -s * .68, 0] })
+    k.box(gloss(), x + .1 - .63 * .004, .645, s * (.782 + .78 * .004), .096, .096, .024, { color: '#b96a16', turn: [0, -s * .68, 0] })
+    k.add(fluted(.094, .094, 9, .0035), gloss(), { turn: [0, -s * (Math.PI - .68), 0], at: [x + .1 - .63 * .0165, .645, s * (.782 + .78 * .0165)], color: '#d98524' })
     k.box(gloss(), x - .07, .435, s * .52, .016, .04, .13, { color: '#e2dfd0', round: .005 })
     k.box(matte(), x - .082, .44, s * .3, .03, .12, .05, { color: RUBBER, round: .012 })
     // Wing mirrors on stalks, as on every Japanese saloon of the time.
@@ -110,9 +127,19 @@ function tail(k: Parts, sk: Skins, ring: Station[]) {
   sweep(k, matte(), path, [[.073, .428], [.084, .432], [.084, .462], [.073, .466]], RUBBER)
   for (const s of [-1, 1]) {
     k.box(metal(), x - .012, .69, s * .57, .05, .15, .5, { color: CHROME, round: .012 })
-    ;[['#b7201a', .5, .2], ['#c8741c', .715, .16], ['#dcdcd4', .37, .07]].forEach(([color, z, w]) =>
-      k.box(gloss(), x + .012, .69, s * (z as number), .012, .12, (w as number) - .012, { color: color as string, round: .005 }))
-    k.box(gloss(), x - .075, .69, s * .805, .09, .12, .02, { color: '#b7201a', round: .006, turn: [0, s * .5, 0] })
+    // Three lamps in the cluster: reversing, stop and tail, and the amber indicator. Each lens stands in a dark
+    // housing a little behind the bright surround, with a brighter patch where the bulb sits behind it.
+    k.box(matte(), x + .011, .69, s * .565, .006, .128, .47, { color: '#1a1716' })
+    ;[['#b3211b', .5, .2], ['#cc7a1e', .715, .16], ['#dedfd8', .37, .07]].forEach(([color, z, w]) => {
+      const wide = (w as number) - .014, lit = new T.Color(color as string).multiplyScalar(1.22).getStyle()
+      k.box(gloss(), x + .016, .69, s * (z as number), .006, .118, wide, { color: color as string })
+      // The lens in three strips side by side, the middle one brighter.
+      const strip = (wide - .002) / 3
+      for (const i of [-1, 0, 1]) k.add(fluted(.116, strip, 10), gloss(), { at: [x + .0195, .69, s * (z as number) + i * strip], color: i ? color as string : lit })
+    })
+    // The lamp wraps round the corner as a red side marker.
+    k.box(gloss(), x - .075, .69, s * .805, .09, .12, .02, { color: '#a51d18', round: .006, turn: [0, s * .5, 0] })
+    k.add(fluted(.112, .082, 10, .0035), gloss(), { turn: [0, -s * (Math.PI / 2 - .5), 0], at: [x - .075 + .48 * .0105, .69, s * (.805 + .88 * .0105)], color: '#b3211b' })
     k.box(matte(), x + .082, .45, s * .3, .03, .12, .05, { color: RUBBER, round: .012 })
   }
   k.box(metal(), x + .002, .69, 0, .012, .15, .5, { color: '#8f918e' })
