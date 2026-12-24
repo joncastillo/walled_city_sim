@@ -308,10 +308,11 @@ export async function start() {
       stepCount('shaders', ready, of, what && 'shader for ' + what)
       // The page has nothing else to do while the card builds, so the far road is built now and not during play.
       if (loadMode === 'full') farRoad?.userData.buildNext?.()
-      // A new lamp joins the fixed number of lamps at once, or every shader would be built again for one more.
-      relight?.(camera)
-      arrive?.()
     })
+    // A new lamp joins the fixed number of lamps first, or every shader would be built again for one more.
+    relight?.(camera)
+    // Then what was built meanwhile is handed over. Its shaders are not waited for: each object shows when it is ready.
+    while (arrive?.()) await new Promise(resolve => setTimeout(resolve))
     if (query.has('stats')) Object.assign(window, { kowloonShaderMs: Math.round(performance.now() - shadersFrom) })
   }
   // At High with full loading it then sends the scene to the graphics card, nearest first, so no frame of

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { drawnLike } from './shaders-ready'
+import { drawnLike, firstToReflect } from './shaders-ready'
 import { canSend, sendPicture } from './send-pictures'
 import { picturesOf, shadersOf, standIn, type Shader } from './three-internals'
 
@@ -19,14 +19,16 @@ const share = 5
 export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, group: T.Object3D,
   target: T.WebGLRenderTarget | null = null, withPictures = false) {
   const known = new WeakSet<T.Object3D>(group.children), handed = new Set<string>(), used = new WeakSet<Shader>()
-  const waiting: Arrival[] = []
+  const waiting: Arrival[] = [], reflections = new Set<T.Texture>(), reflecting: T.Object3D[] = []
 
   // One stand-in for each new pair of material and way of drawing it, without its children.
   function partsOf(object: T.Object3D) {
     const parts: T.Object3D[] = []
     object.traverse(one => {
       const mesh = one as T.Mesh
-      if (mesh.material && mesh.geometry) parts.push(standIn(mesh))
+      if (!mesh.material || !mesh.geometry) return
+      parts.push(standIn(mesh))
+      if (firstToReflect(mesh, reflections)) reflecting.push(standIn(mesh))
     })
     return parts
   }
@@ -68,10 +70,13 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
     object.traverse(one => { if ((one as T.Group).isGroup) one.addEventListener('childadded', ({ child }) => { if (!known.has(child)) takeIn(child) }) })
   }
 
+  // True while something still has to be handed over.
   return () => {
     for (const object of group.children) if (!known.has(object)) takeIn(object)
     const until = performance.now() + share
     while (waiting.length && performance.now() < until) {
+      // One wearer of each reflection picture goes before the rest, alone.
+      if (reflecting.length) { handOver([reflecting.pop()!], waiting[0].shaders); continue }
       // Everything is handed over first, so that the card can build the shaders of many objects side by side.
       const fresh = waiting.find(arrival => arrival.parts.length)
       if (fresh) { handOver(fresh.parts, fresh.shaders); continue }
@@ -79,7 +84,7 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
       // The first use of a shader reads its settings from the graphics card, so do that here too, one by one.
       const next = [...shaders].find(shader => !used.has(shader))
       if (next) {
-        if (!next.isReady()) return
+        if (!next.isReady()) break
         next.getUniforms()
         used.add(next)
         continue
@@ -92,5 +97,6 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
       object.visible = true
       waiting.shift()
     }
+    return waiting.some(arrival => arrival.parts.length)
   }
 }
