@@ -3,6 +3,7 @@ import * as ground from '../../../../components/props/ground'
 import { tag, docOf } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { sack } from '../../../../components/props/sack'
+import { litterSpill } from '../../../../components/props/litter-spill'
 import { random, rod } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { crossings, halfWidth } from '../../survey/map'
@@ -252,6 +253,20 @@ export function groundPieces(shell: T.Group) {
   drops.userData.live = true
   put(drops, 'lane-arrival-floor', 0, .004, far - .55)
 
+  // Litter in the lane takes the pale of the sky slot, as P23 shows it, and does not turn black at night.
+  // The skins are shared with other places, so the lane lights its own copies.
+  const lit = new Map<T.Material, T.Material>()
+  const skyLit = (piece: T.Object3D) => (piece.traverse(o => {
+    if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || o.material.envMap) return
+    let made = lit.get(o.material)
+    if (!made) {
+      const copy = o.material.clone()
+      copy.envMap = skySlot(); copy.envMapIntensity = .55
+      lit.set(o.material, made = copy)
+    }
+    o.material = made
+  }), piece)
+
   // Litter drifted to the wall feet (P23). Each drift thickens toward its own -X, which faces the wall.
   // It is trodden and grimed, so it is darker than the loose pieces.
   const grimed = new Map<T.Material, T.MeshStandardMaterial>()
@@ -274,8 +289,13 @@ export function groundPieces(shell: T.Group) {
     }
     // Each scrap follows the floor under it, which dips and rises along the drift.
     for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
-    put(drift, 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
+    put(skyLit(drift), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
   }
+  // The spill right across the middle of the alley (P23), between two of the heaved slabs. Each piece
+  // follows the floor under it.
+  const spill = litterSpill(1.15, .7, 3)
+  for (const piece of spill.children) piece.position.y += laneHeight(piece.position.x, 4.15 + piece.position.z) - laneHeight(0, 4.15)
+  put(skyLit(spill), 'lane-litter', 0, laneHeight(0, 4.15), 4.15)
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own
   // step, and stays paler than the rest because hardly any light reaches this end.
   for (const [i, [side, z]] of [[-1, -7.55], [1, -8.2], [-1, -9.1], [1, -9.7]].entries()) {
