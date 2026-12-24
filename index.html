@@ -131,6 +131,7 @@
           <option value="off">Nearby photos off</option>
         </select>
         <button type="button" id="feedback-open">Feedback</button>
+        <button type="button" id="debug-send" title="Sends the steps of this visit and the names of your device and browser to the owner">Send debug info</button>
         <a href="/progress/contribute.html" target="_blank" rel="noopener">Help build the city</a>
         <a href="?locations">Locations</a>
         <a id="flyover" href="?preview=facade">View flyover</a>
@@ -175,10 +176,21 @@
     </dialog>
     <script type="module">
       import { allowStartup } from './engine/startup-recovery.ts'
+      import { beginVisit } from './engine/debug-trail.ts'
+      import { sendOnClick, showLastStop } from './engine/debug-send.ts'
       const status = document.querySelector('#startup')
+      // Notes on this visit start before anything heavy loads, so a visit the phone stops can be read on the next one.
+      beginVisit()
+      sendOnClick(document.querySelector('#debug-send'))
+      // Shows where the last visit stopped, also on the screen that waits for a tap.
+      function startAllowed() {
+        const allowed = allowStartup(status)
+        showLastStop(status)
+        return allowed
+      }
       if (new URLSearchParams(location.search).has('locations')) {
         import('/apps-project/locations.ts').catch(() => { status.textContent = 'Could not load locations. Reload to retry.' })
-      } else if (allowStartup(status)) import('/apps-project/main.ts')
+      } else if (startAllowed()) import('/apps-project/main.ts')
         .then(({ start }) => start())
         .then(() => {
           if (!status.querySelector('a')) status.hidden = true

@@ -33,6 +33,7 @@ import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
 import { loadB1Parts, releaseB1Parts } from '../components/architecture/b1-parts'
+import { loadStep } from '../engine/debug-trail'
 import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
 import { frontage } from '../world/kowloon/ground/south/frontage'
 import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
@@ -72,14 +73,17 @@ export async function explore(
   const drive = traffic(scene, low)
   hangTowels(scene)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
-  async function loadGroup(loaders: (() => Promise<unknown>)[]) {
+  async function loadGroup(group: string, loaders: (() => Promise<unknown>)[]) {
     const width = lightGraphics ? 1 : low ? 2 : loaders.length
-    for (let i = 0; i < loaders.length; i += width)
+    for (let i = 0; i < loaders.length; i += width) {
+      // The loaders are named in the two lists below, in this order.
+      loadStep('loading ' + group + ', from number ' + (i + 1) + ' of ' + loaders.length)
       await Promise.all(loaders.slice(i, i + width).map(load => load()))
+    }
   }
-  await loadGroup([loadCushions, loadB1Parts, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
+  await loadGroup('street parts', [loadCushions, loadB1Parts, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
-  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
+  await loadGroup('shop goods', [loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
   progress(38, 'Loading workshop characters...')
   if (low || lightGraphics) {
     for (const load of [loadHelperWoman, loadMaker, loadToddler, loadRotaryPhone]) await load()
@@ -97,8 +101,10 @@ export async function explore(
     progress(76, 'Fitting South Street shops...')
     await new Promise(resolve => setTimeout(resolve, 0))
   }
+  loadStep('South Street shops')
   const southShops = await laneRooms(scene, low)
   releaseB1Parts()
+  loadStep('weather, people and the first view')
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
   const start = startAt(new URLSearchParams(location.search).get('start'))

@@ -41,6 +41,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Apply bounced light or bake surface lighting | [probes.ts](../engine/lighting/probes.ts) for a light grid. For lightmaps, use [surface-bake.ts](../engine/lighting/surface-bake.ts), the [Blender baker](../engine/lighting/surface_bake.py) and the [map packer](../tools/pack_surfaces.py). |
 | Set quality and reduce graphics memory use | [quality.ts](../engine/quality.ts), [phone-textures.ts](../engine/phone-textures.ts) and [mobile-lights.ts](../engine/mobile-lights.ts) |
 | Diagnose a graphics crash | [crash-log.ts](../engine/crash-log.ts) |
+| Learn where a visit stopped when the phone ended the page, and let the player send it | [debug-trail.ts](../engine/debug-trail.ts) notes each step in storage that outlives the page: call `beginVisit` first and `loadStep` before each heavy step. [debug-send.ts](../engine/debug-send.ts) shows the last visit and posts the report to `/api/debug-report`. |
 | Break, repair, crack or tile a box wall | [wall-decay](../components/architecture/wall-decay/README.md) |
 | Keep a window or front readable in deep shade | [self-light](../components/architecture/self-light/index.ts). `selfLight` gives solid parts a little emissive light. |
 

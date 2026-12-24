@@ -12,6 +12,7 @@ import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
+import { deviceFacts, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
 import { mark, stats } from '../engine-project/perf'
 import { loadMode, loadSetting } from '../engine/load-mode'
 import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintWhenIdle, paintedMapsInfo } from '../engine/lazy-maps'
@@ -28,6 +29,15 @@ const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const safe = lightGraphics
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
+// Notes for the "Send debug info" button: what this device is, and how much the scene holds at each step of loading.
+function describeForDebug() {
+  const gl = renderer.getContext(), names = gl.getExtension('WEBGL_debug_renderer_info')
+  deviceFacts({ graphics: tier, lighterGraphics: safe, card: gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+    largestPicture: renderer.capabilities.maxTextureSize, build: import.meta.url.split('/').pop() })
+  weighWith(building => sceneWeight(scene, ...(building ? [building] : [])))
+  canvas.addEventListener('webglcontextlost', () => loadStep('the graphics card dropped the game'))
+}
+describeForDebug()
 // Retry only the file that failed. Keep the rest of the scene cached.
 const retry = new URLSearchParams(location.search).get('asset-retry')
 if (retry) T.DefaultLoadingManager.setURLModifier(file => {
@@ -90,10 +100,19 @@ function setupControlsPanel() {
 setupControlsPanel()
 loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
 
+// Where the player is and what the frame costs, for the notes of the "Send debug info" button.
+function playState() {
+  const { render, memory, programs } = renderer.info, at = camera.position
+  return 'at ' + at.x.toFixed(1) + ', ' + at.y.toFixed(1) + ', ' + at.z.toFixed(1) + ' with ' + render.calls + ' draws and ' + render.triangles +
+    ' triangles. On the card: ' + memory.geometries + ' meshes, ' + memory.textures + ' pictures, ' + (programs?.length ?? 0) + ' shaders'
+}
+
 export async function start() {
   const bar = document.querySelector<HTMLProgressElement>('#startup progress')!
   const label = document.querySelector<HTMLElement>('#startup span')!
   function progress(value: number, message: string) {
+    // A stage that only counts up, such as the shaders, is noted once.
+    if (value !== bar.value) loadStep(message)
     bar.value = value
     label.textContent = safe ? 'Lighter graphics - ' + message : message
     if (mobile) {
@@ -260,6 +279,8 @@ export async function start() {
         renderer.setAnimationLoop(frame)
         bar.value = 100
         ready()
+        loadStep('first frame')
+        setInterval(() => { if (!document.hidden) playStep(playState()) }, 5000)
         if (mobile) {
           try { sessionStorage.setItem('startup-stage', 'First frames') } catch { /* Optional. */ }
           crashLog(renderer, camera, tier)

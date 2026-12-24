@@ -2,6 +2,7 @@ import * as T from 'three'
 import { tag } from '../../../engine/tag'
 import { building, eighthFittings, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-building'
 import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
+import { loadStep } from '../../../engine/debug-trail'
 import { kwongWing } from '../buildings/kwong-wing'
 import { loadBarberProps, salonShop } from '../shops/barber'
 import { loadTradeDrafts } from '../../../components/household/trade-drafts'
@@ -70,6 +71,7 @@ export const sites = defineSites([
     load: [loadMeiFloors, loadMeiLight, () => loadAreaLight(litRooms(building.shop), litFiles()), loadBarberProps, loadTradeDrafts],
     build(shell, scene, low) {
       const root = building.build(shell, scene)
+      loadStep("Mei's building: shop and furniture")
       const salon = salonShop(scene, low, building.shop)
       const homes: [number, T.Object3D[], string][] = []
       for (const { y, items } of building.floors()) {
@@ -81,9 +83,11 @@ export const sites = defineSites([
       }
       // Before the baked light, so the night and day maps swap on the worn finishes too.
       for (const [y, pieces] of homes) wearHome(root, y, pieces)
+      loadStep("Mei's building: baked light")
       applyMeiLight(root)
       // After the furniture stands, so it is lit and shaded with the room.
       applyAreaLight(litRooms(building.shop), root, salon)
+      loadStep("Mei's building: home details")
       for (const [, pieces] of homes) detailHome(pieces)
       for (const [y, , home] of homes) if (home === 'family') placeHome(root, y)
       eighthFittings(root, fitted)
