@@ -130,6 +130,7 @@ export const cells = {
   badge: [896, 192, 64, 96], cape: [960, 192, 64, 96],
   sack: [0, 384, 256, 256], paper: [256, 384, 256, 128], rag: [256, 512, 128, 128], tin: [384, 512, 128, 128],
   carton: [512, 384, 256, 256], rope: [768, 384, 128, 128], bottle: [896, 384, 128, 128],
+  towel: [0, 640, 128, 320],
 } satisfies Record<string, Rect>
 export type CellName = keyof typeof cells
 export const cell = (name: CellName, inset = 1.5) => { const [x, y, w, h] = cells[name]; return [(x + inset) / 1024, 1 - (y + h - inset) / 1024, (x + w - inset) / 1024, 1 - (y + inset) / 1024] }
@@ -304,6 +305,16 @@ function sheetOfPictures() {
       c.fillStyle = '#a68c5c'; c.fillRect(0, 0, w, h)
       for (let x = -h; x < w + h; x += 9) { c.strokeStyle = 'rgba(62,44,22,.75)'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, h); c.lineTo(x + h * .6, 0); c.stroke(); c.strokeStyle = 'rgba(226,204,156,.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 4, h); c.lineTo(x + 4 + h * .6, 0); c.stroke() }
       speckle(c, box, r, 500, ['#4a3820', '#d0bc8e'], 2, .35)
+    })
+    // A thin cotton face towel (for the porter of the handcart): off-white terry, a red and a blue stripe at each
+    // end, grey with sweat along the middle where it lies on the neck.
+    into('towel', (w, h, box) => {
+      c.fillStyle = '#d6d2c2'; c.fillRect(0, 0, w, h)
+      for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { c.fillStyle = (x + y) / 2 % 2 < 1 ? 'rgba(255,255,250,' + r() * .25 + ')' : 'rgba(90,84,70,' + r() * .2 + ')'; c.fillRect(x, y, 2, 2) }
+      for (const y of [18, h - 30]) { c.fillStyle = 'rgba(160,44,36,.75)'; c.fillRect(0, y, w, 5); c.fillStyle = 'rgba(40,70,130,.75)'; c.fillRect(0, y + 8, w, 3) }
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(.25, 'rgba(110,100,78,0)'); g.addColorStop(.5, 'rgba(110,100,78,.4)'); g.addColorStop(.75, 'rgba(110,100,78,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h)
+      for (let i = 0; i < 12; i++) { c.fillStyle = 'rgba(80,70,52,' + (.06 + r() * .1) + ')'; c.beginPath(); c.ellipse(r() * w, r() * h, 6 + r() * 20, 5 + r() * 16, r() * 3, 0, 6.3); c.fill() }
+      speckle(c, box, r, 200, ['#8a8470'], 2, .25)
     })
     // Green glass of beer bottles with a paper label band.
     into('bottle', (w, h, box) => { c.fillStyle = '#2f4a2a'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(170,200,150,.25)'; c.fillRect(w * .2, 0, 8, h); c.fillStyle = '#c9c2a4'; c.fillRect(0, h * .45, w, h * .3); c.fillStyle = '#9c2a1c'; c.fillRect(0, h * .52, w, h * .1); speckle(c, box, r, 200, ['#1a2a18', '#8a8468'], 3, .3) })
