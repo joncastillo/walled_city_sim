@@ -145,8 +145,8 @@ function drape(g: T.Object3D) {
     c.fillRect(0, 336, 256, 7)
     c.fillRect(0, 350, 256, 3)
   })
-  const cloth = place(g, new T.Mesh(shape, new T.MeshStandardMaterial({ map: weave, roughness: .95, side: T.DoubleSide })), WALL - .06, 1.66, -1.15, -Math.PI / 2 + .06)
-  rod(g, [WALL - .075, 2.02, -.86], [WALL - .045, 2.02, -1.44], .008, aged('#4a3a2c'), 8)
+  const cloth = place(g, new T.Mesh(shape, new T.MeshStandardMaterial({ map: weave, roughness: .95, side: T.DoubleSide })), WALL - .06, 1.66, -1.5, -Math.PI / 2 + .06)
+  rod(g, [WALL - .075, 2.02, -1.21], [WALL - .045, 2.02, -1.79], .008, aged('#4a3a2c'), 8)
   return cloth
 }
 
@@ -180,9 +180,9 @@ function wallPapers(g: T.Object3D) {
       c.fillRect(s() * 256, s() * 320, 1 + s() * 7, 1 + s() * 3)
     }
   })
-  const slip = place(g, new T.Mesh(new T.PlaneGeometry(.24, .3), new T.MeshStandardMaterial({ map: orders, roughness: .95 })), WALL - .003, 1.62, -1.74, -Math.PI / 2)
+  const slip = place(g, new T.Mesh(new T.PlaneGeometry(.24, .3), new T.MeshStandardMaterial({ map: orders, roughness: .95 })), WALL - .003, 1.62, -1.99, -Math.PI / 2)
   slip.rotation.z = .03
-  for (const z of [-1.64, -1.84]) rod(g, [WALL - .008, 1.755, z], [WALL, 1.755, z], .006, aged('#8a6a3a'), 8)
+  for (const z of [-1.89, -2.09]) rod(g, [WALL - .008, 1.755, z], [WALL, 1.755, z], .006, aged('#8a6a3a'), 8)
 }
 
 // An enamel basin standing on the floor by the near table leg.

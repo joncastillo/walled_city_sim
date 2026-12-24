@@ -8,6 +8,9 @@ import { packingRoom, RIGHT, LEFT } from './packing-room'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { loadPeople, loadCrowd } from '../../../../components/characters/people'
 import { packingCrew } from '../../../../components/characters/people/packers'
+import { alleyWall } from './packing-alley-wall'
+import { wrappingBench } from './packing-wrappers'
+import { wrappersCrew } from '../../../../components/characters/people/wrappers-crew'
 import { honeyCarton } from '../../../../components/props/honey-carton'
 
 // Women packing food at a table along the lane, under rigged plastic, after P36.
@@ -39,6 +42,11 @@ export function packing(): Shop {
   // Three at the table and two men talking by the ladder.
   g.add(...packingCrew())
   said('lane-packing-people')
+  // city2's corner at the mouth: the plate wall, the wrapping bench and the two at it.
+  alleyWall(g)
+  wrappingBench(g)
+  g.add(...wrappersCrew())
+  said('shop-wrapping-stools')
   floorContact(g)
   return { group: g, footprint: { width: 2.4, depth: 5.0 }, solids: [[.0, .7, -3.1, -1.1], [-.5, .0, -2.5, -1.4], [-1.45, -.95, -3.05, -2.4]] }
 }

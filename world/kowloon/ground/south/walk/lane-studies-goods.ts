@@ -26,7 +26,7 @@ import { tag } from '../../../../../engine/tag'
 import { honeyCarton } from '../../../../../components/props/honey-carton'
 
 // Street goods for cutouts goods-5 (fish-ball basket), 6 (gas cylinders), 7 (telephones, kettle, abacus),
-// 8 (stools and wrapper cartons), 9 (piecework table) and 12 (radio cassette). All shapes and maps are made here.
+// 9 (piecework table) and 12 (radio cassette). All shapes and maps are made here.
 // Each group stands on y = 0 and faces +z. Positions are invented.
 
 type M = T.MeshStandardMaterial
@@ -279,18 +279,6 @@ function deskPhones() {
   return g
 }
 
-function stoolAt(g: T.Group, x: number, z: number, h: number, seat: M, legs: M, turn: number) {
-  const s = new T.Group()
-  s.position.set(x, 0, z)
-  s.rotation.y = turn
-  g.add(s)
-  rbox(s, .27, .035, .27, seat, 0, h, 0, .008)
-  // Apron boards under the seat, pegged heads on top and a worn foot pad under each leg.
-  for (const d of [-1, 1]) { rbox(s, .2, .045, .016, legs, 0, h - .04, d * .105, .003); rbox(s, .016, .045, .2, legs, d * .105, h - .04, 0, .003) }
-  for (const dx of [-1, 1]) for (const dz of [-1, 1]) { rbox(s, .016, .003, .016, legs, dx * .105, h + .0185, dz * .105, .001); rbox(s, .04, .008, .04, flat('#3a2a1c', .9), dx * .105, .004, dz * .105, .002) }
-  for (const dx of [-1, 1]) for (const dz of [-1, 1]) rbox(s, .034, h - .01, .034, legs, dx * .105, (h - .02) / 2, dz * .105, .005)
-  for (const d of [-1, 1]) { rbox(s, .21, .028, .018, legs, 0, h * .36, d * .105, .003); rbox(s, .018, .028, .21, legs, d * .105, h * .5, 0, .003) }
-}
 function tableAt(g: T.Group, w: number, d: number, h: number, m: M, x = 0, z = 0) {
   rbox(g, w, .028, d, m, x, h - .014, z, .006)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rbox(g, .04, h - .03, .04, m, x + sx * (w / 2 - .05), (h - .03) / 2, z + sz * (d / 2 - .05), .005)
@@ -312,59 +300,6 @@ function tray(g: T.Group, w: number, d: number, m: M, x: number, y: number, z: n
   rbox(t, w, .008, d, m, 0, .004, 0, .002)
   for (const s of [-1, 1]) { rbox(t, w, .028, .01, m, 0, .018, s * d / 2, .004); rbox(t, .01, .028, d, m, s * w / 2, .018, 0, .004) }
   return t
-}
-
-// goods-8: two stools and a low table with cartons of lilac wrappers, a tray of sweets and a yellow box.
-function stoolSet() {
-  const g = new T.Group(), r = random(208), h = .52
-  const wood = worn('#5a2c18', 41, .45), ochre = worn('#b9881c', 42, .3, .1), card = worn('#9a7748', 43, .9), steel = worn('#a8a89e', 44, .28, .8)
-  const lilac = ['#d8a6cf', '#eac6e0', '#c98cc4', '#f0dcea', '#b98ac2']
-  tableAt(g, .62, .4, h, wood, .1, -.1)
-  stoolAt(g, -.33, .14, .44, ochre, wood, .25)
-  stoolAt(g, .06, .25, .36, wood, wood, -.15)
-  // Two open cartons tipped forward, spilling wrappers.
-  const carton = (x: number, z: number, w: number, turn: number, seed: number) => {
-    const c = new T.Group()
-    c.position.set(x, h, z)
-    c.rotation.y = turn
-    g.add(c)
-    rbox(c, w, .012, .2, card, 0, .006, 0, .002)
-    rbox(c, w, .2, .01, card, 0, .1, -.1, .002)
-    for (const s of [-1, 1]) rbox(c, .01, .15, .2, card, s * w / 2, .075, 0, .002)
-    rbox(c, w, .035, .008, card, 0, .018, .1, .002)
-    wrappers(c, 420, seed, q => { const z0 = (q() - .5) * .19; return [(q() - .5) * (w - .03), .015 + q() * (.11 - z0 * .55), z0] }, lilac)
-  }
-  carton(-.07, -.17, .2, .2, 45)
-  carton(.23, -.16, .29, -.16, 46)
-  rbox(g, .02, .16, .03, flat('#a82018', .5), .075, h + .1, -.11).rotation.z = .08
-  const mint = tray(g, .22, .14, worn('#b8c8bc', 47, .35, .2), -.05, h + .21, -.2, .15)
-  mint.rotation.x = .12
-  many(mint, new T.IcosahedronGeometry(.008, 0), flat('#b98a3a', .4), 14, at => at.position.set((r() - .5) * .18, .012, (r() - .5) * .1))
-  // Purple egg tray leaning at the back and a white bag over the big carton.
-  const purple = flat('#5b3fa8', .35), eggs = new T.Group()
-  eggs.position.set(.26, h + .3, -.27)
-  eggs.rotation.x = 1.05
-  g.add(eggs)
-  rbox(eggs, .24, .012, .2, purple, 0, 0, 0, .004)
-  many(eggs, new T.SphereGeometry(.022, 10, 6).scale(1, .5, 1), purple, 20, (at, i) => at.position.set((i % 5 - 2) * .046, .009, (Math.floor(i / 5) - 1.5) * .046))
-  mesh(g, sackShape(.3, .05, .17, 48), worn('#c4c4bc', 48, .25), .25, h + .215, -.16).rotation.set(.1, -.2, .06)
-  const sweets = tray(g, .24, .17, steel, .13, h, .03, -.3)
-  const pieces = many(sweets, stockShapes.sweets(true), flat('#ffffff', .3), 60, at => { at.position.set((r() - .5) * .19, .018 + r() * .018, (r() - .5) * .12); at.rotation.set(r() - .5, r() * 6, r() - .5) }, ['#8a3c14', '#a85a20', '#5e260c'], r)
-  detail(pieces, 'sweets')
-  const juice = printed(128, 192, c => {
-    c.fillStyle = '#e8b414'; c.fillRect(0, 0, 128, 192); c.fillStyle = '#fdf6e0'; c.fillRect(10, 58, 108, 54)
-    c.fillStyle = '#2d6b30'; c.font = 'bold 40px serif'; c.textAlign = 'center'; c.fillText('菊花', 64, 100); c.fillStyle = '#c1481a'; c.beginPath(); c.arc(64, 148, 26, 0, 7); c.fill()
-  }, 50, .5)
-  rbox(g, .075, .11, .05, juice, .39, h + .055, .06, .004).rotation.y = -.25
-  // Carton of bought paper on the floor behind the stools.
-  const blue = printed(256, 192, c => {
-    c.fillStyle = '#d6d2c4'; c.fillRect(0, 0, 256, 192); c.fillStyle = '#1f4f9c'; c.fillRect(0, 20, 256, 60); c.fillStyle = '#fff'; c.font = 'bold 36px sans-serif'; c.fillText('SUN HING', 30, 62)
-    c.fillStyle = '#b3241c'; c.font = 'bold 52px serif'; c.fillText('紙品', 60, 140)
-  }, 51)
-  rbox(g, .24, .2, .18, card, -.42, .1, -.2)
-  rbox(g, .22, .18, .17, blue, -.42, .29, -.2).rotation.y = .14
-  wrappers(g, 90, 52, q => [(q() - .5) * .9, .006, -.05 + q() * .45], lilac)
-  return g
 }
 
 // A dried, sugared piece: lumpy, folded and a little flat.
@@ -493,8 +428,8 @@ export function laneStudyGoods() {
   // [maker, x, z, turn]: turn 0 faces south from the north wall, PI faces north from the south wall.
   for (const [make, x, z, turn, id] of [
     [fishBalls, 18.05, 11.45, Math.PI, 'shop-fishball-basket'], [cylinders, 10.1, 11.42, Math.PI, 'shop-meat-drum'],
-    [deskPhones, 10.2, 5.37, 0, 'shop-phone-desk'], [stoolSet, 22.33, 11.5, Math.PI, 'shop-wrapping-stools'],
-    [pieceTable, 21.3, 11.56, Math.PI, 'shop-piecework-table'], [radio, 23.24, 11.6, Math.PI, 'shop-radio-cassette'],
+    [deskPhones, 10.2, 5.37, 0, 'shop-phone-desk'],
+    [pieceTable, 20.95, 11.56, Math.PI, 'shop-piecework-table'], [radio, 23.24, 11.6, Math.PI, 'shop-radio-cassette'],
   ] as const) {
     const g = tag(make(), id)
     //<phone-desk

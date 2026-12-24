@@ -92,7 +92,7 @@ function litter(g: T.Object3D) {
     for (let i = 0; i < each; i++) {
       // Most of it has been kicked against the two walls.
       const edge = r() < .65, side = r() < .6
-      const x = edge ? (side ? LEFT + .04 + r() ** 2 * .3 : RIGHT - .04 - r() ** 2 * .18) : LEFT + .1 + r() * 1.9
+      const x = edge ? (side ? LEFT + .04 + r() ** 2 * .3 : RIGHT - .08 - r() ** 2 * .18) : LEFT + .1 + r() * 1.9
       const size = .008 + r() ** 3 * .028
       at.position.set(x, size * .28, -.15 - r() * 3.6)
       at.rotation.set((r() - .5) * .4, r() * 6.3, (r() - .5) * .4)
@@ -188,7 +188,7 @@ export function packingRoom(g: T.Group) {
     rod(g, [.65, y - .012, -3.35], [.65, y + .012, -3.35], .037, aged('#5a4a38'), 14)
     box(g, [.688, y, -3.35], [.02, .024, .11], aged('#5a4a38'))
   }
-  rod(g, [RIGHT - .006, 1.05, -.4], [RIGHT - .006, .95, -3.3], .005, '#4a3a2a', 6)
+  rod(g, [RIGHT - .006, 1.04, -1.22], [RIGHT - .006, .95, -3.3], .005, '#4a3a2a', 6)
 
   // Cartons stacked at the far end, taped and scuffed, with a red bag on top.
   const r = random(377), cards = ['#9a7a4a', '#b09068', '#7a6040'].map((tone, i) => {
