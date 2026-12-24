@@ -1,6 +1,5 @@
 //<shelf-tags
 //<milk
-//<shelves
 //<provisions-window
 //<tea
 //<provisions-shutter
@@ -11,8 +10,7 @@ import { teaBricks } from './tea-bricks'
 //tea>
 import { windowStickers } from '../shared/counter-goods'
 //provisions-window>
-import { shelfPaper } from '../shared/counter-goods'
-//shelves>
+import { dressShelf, dressFoot } from '../../../../components/retail/shelf-dressing'
 import { milkPyramid } from './milk-pyramid'
 //milk>
 import { shelfPrice } from './shelf-prices'
@@ -166,6 +164,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     box(g,[.196,height/2,0],[.026,height,.81],wood)
     box(g,[0,height-.02,0],[.36,.04,.81],wood)
     const lids=[paint('#b98b3e'),paint('#8e3a28')]
+    dressFoot(g)
     stocked('shop-shelves')
     //<shelf-tags
     const priced=new Set<string>()
@@ -173,9 +172,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
-      //<shelves
-      shelfPaper(g,y)
-      //shelves>
+      dressShelf(g,y,seed*31+row*7+(yaw>0?1:0))
       stocked('shop-shelves')
       if(seed===2 && row===3){
         sundries(g,y+.0195)

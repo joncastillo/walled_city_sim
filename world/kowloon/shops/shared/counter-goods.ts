@@ -66,21 +66,6 @@ export function storyCards(tin: T.Group) {
   }
 }
 
-// Newspaper is folded over the shelf edges and cut into points.
-export function shelfPaper(cabinet: T.Object3D, y: number) {
-  const map = canvasMap(512, 64, c => {
-    c.fillStyle = '#c9bf9e'; c.fillRect(0, 0, 512, 40)
-    for (let x = 0; x < 512; x += 32) { c.beginPath(); c.moveTo(x, 40); c.lineTo(x + 16, 62); c.lineTo(x + 32, 40); c.fill() }
-    const r = random(44)
-    c.fillStyle = '#4a4436'
-    for (let row = 5; row < 38; row += 6) for (let x = 3; x < 508; x += 5) if (r() < .72) c.fillRect(x, row, 3.5, 2.4)
-  })
-  const skirt = new T.Mesh(new T.PlaneGeometry(.8, .05), new T.MeshLambertMaterial({ map, alphaTest: .5, side: T.DoubleSide }))
-  skirt.position.set(-.1815, y - .024, 0)
-  skirt.rotation.y = -Math.PI / 2
-  cabinet.add(skirt)
-}
-
 // Screws, rust and a hanging wire on the cold drinks sign.
 export function iceSignFixings(g: T.Group) {
   const x = 3.02, y = .5, z = 1.283
