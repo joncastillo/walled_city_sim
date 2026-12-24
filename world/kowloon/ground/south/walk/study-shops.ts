@@ -2,6 +2,7 @@ import * as T from 'three'
 import { studies, type Shop } from '../../../studies/shops'
 import { batch } from '../../../../../engine/objects'
 import { street } from './plan'
+import { glowInColour } from '../../../../../materials/glow-in-colour'
 import { studyBays } from './study-bays'
 
 // The studies use different origins. Fit the masonry to each opening, keeping
@@ -90,6 +91,8 @@ export async function studyShops(low: boolean) {
     m.emissive = m.color.clone()
     m.emissiveMap = m.map
     m.emissiveIntensity = low ? .3 : .08
+    // Heaps coloured piece by piece glow in their own colours, not white.
+    if (m.vertexColors || (o as T.InstancedMesh).instanceColor) glowInColour(m)
   })
   const out = new T.Group()
   for (const lamp of lamps) out.add(lamp)
