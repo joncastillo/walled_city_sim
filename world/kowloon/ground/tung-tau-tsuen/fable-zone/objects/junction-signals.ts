@@ -44,9 +44,10 @@ function pole(b: Bins, m: T.Material) {
   b.lathe(m, [[POLE, 1.95], [POLE, 2.8]], SIG.grey, '#f6f6f2', [0, 0, 0], 18)
   b.lathe(m, [[POLE, 2.8], [POLE, 3.62], [.05, 3.66], [.03, 3.685], [0, 3.69]], SIG.grey, '#ffffff', [0, 0, 0], 18)
   // Rust where the base meets the footing: a low ragged collar over the paint.
-  b.lathe(m, [[.0792, .012], [.0792, .05], [.0786, .075]], SIG.rust, '#8f8478', [0, 0, 0], 18)
-  // Access door on the pavement side, with its two triangular-headed bolts.
-  b.box(m, [0, .58, .079], [.085, .34, .008], SIG.grey, '#e2e4e0')
+  b.shape(m, skirt(48, i => [Math.cos(i / 48 * Math.PI * 2) * .0792, Math.sin(i / 48 * Math.PI * 2) * .0792], .012, .012, .07, b.rnd), SIG.rust, '#8f8478')
+  // Access door on the pavement side, rolled to the base's curve and standing 3 mm proud, with its two
+  // triangular-headed bolts.
+  b.shape(m, new T.CylinderGeometry(.081, .081, .34, 8, 1, true, -.55, 1.1), SIG.grey, '#e2e4e0', [0, .58, 0])
   for (const y of [.45, .71]) b.shape(m, new T.CylinderGeometry(.008, .008, .006, 3).rotateX(Math.PI / 2), SIG.zinc, '#6a6c68', [0, y, .084])
   // Number plate, a torn bill and a band clamp or two on the shaft.
   b.plate(m, SIG.plate, [0, 1.62, POLE + .004], [.09, .045, .003], '#ffffff', [0, Math.PI, 0])
@@ -55,6 +56,27 @@ function pole(b: Bins, m: T.Material) {
     for (let i = 0; i < p.count; i++) p.setZ(i, (p.getX(i) / .075) ** 2 * -.035)
   })
   for (const y of [1.9, 3.5]) b.lathe(m, [[POLE + .003, y], [POLE + .005, y + .003], [POLE + .005, y + .022], [POLE + .003, y + .025]], SIG.zinc, '#ffffff', [0, 0, 0], 18)
+}
+
+// Rust creeping up from a foot: a band round an outline (points given anticlockwise seen from above) whose top
+// edge is ragged, low in most places and climbing here and there, so it does not end on a ruled line.
+function skirt(count: number, at: (i: number) => [number, number], y0: number, low: number, high: number, rnd: () => number, closed = true) {
+  const points: number[] = [], index: number[] = [], last = closed ? count : count - 1
+  let lift = rnd()
+  for (let i = 0; i <= last; i++) {
+    const [x, z] = at(i % count)
+    // The height wanders rather than jumps, and the band closes on the height it began with.
+    lift = T.MathUtils.clamp(lift + (rnd() - .5) * .55, 0, 1)
+    const top = closed && i === last ? points[4] : y0 + low + (high - low) * lift ** 2
+    points.push(x, y0, z, x, top, z)
+    if (i) { const a = (i - 1) * 2; index.push(a, a + 1, a + 2, a + 2, a + 1, a + 3) }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(points.length / 3 * 2, 2))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  return geo
 }
 
 // A point of a head given in the head's own frame (it looks along -z) moved to where the head is mounted.
@@ -204,7 +226,12 @@ function cabinet(b: Bins, m: T.Material) {
   b.shape(m, new RoundedBoxGeometry(w + .12, foot, d + .12, 2, .012), SIG.concrete, '#ffffff', [x, foot / 2, z], [0, .02, 0])
   // The case: folded sheet with soft corners, and rust along its foot where water stands on the plinth.
   b.shape(m, new RoundedBoxGeometry(w, h, d, 2, .012), SIG.caseGrey, '#e6e7e2', [x, foot + h / 2, z])
-  b.box(m, [x, foot + .028, z], [w + .003, .056, d + .003], SIG.rust, '#9a8f84')
+  {
+    // The ragged rust runs round the four sides a millimetre and a half outside the paint.
+    const hw = w / 2 + .0015, hd = d / 2 + .0015, steps = 22, corners: [number, number][] = [[-hw, hd], [hw, hd], [hw, -hd], [-hw, -hd]]
+    const round = (i: number): [number, number] => { const side = Math.floor(i / steps) % 4, t = i % steps / steps, a = corners[side], c = corners[(side + 1) % 4]; return [x + a[0] + (c[0] - a[0]) * t, z + a[1] + (c[1] - a[1]) * t] }
+    b.shape(m, skirt(steps * 4, round, foot, .012, .085, b.rnd), SIG.rust, '#9a8f84')
+  }
   // A shallow cap pitched to the back, overhanging all round, with a turned-down drip edge on each side.
   const top = foot + h, over = .03, pitch = .035
   b.box(m, [x, top + .016, z], [w + over * 2, .004, d + over * 2], SIG.caseGrey, '#d2d4ce', [-pitch, 0, 0])

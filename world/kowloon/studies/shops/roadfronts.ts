@@ -77,6 +77,72 @@ function lightbox(g: T.Object3D, w: number, h: number, depth: number, face: T.Ma
   return sheet
 }
 
+// "Coke" in the drink's own sloping script, as a broad nib leaves it. No script font can be counted on, so the
+// letters are drawn as curves in a box 100 wide and 60 high.
+function cokeScript(c: CanvasRenderingContext2D, x: number, y: number, width: number) {
+  const word = new Path2D('M31 19C37 22 39 8 29 8C17 8 6 22 7 35C8 49 24 53 37 41'
+    + 'M46 31C39 31 34 46 42 47C50 48 54 31 46 31C45 37 52 39 57 34'
+    + 'M55 36C63 27 72 6 67 6C62 6 57 33 54 48M57 39C62 29 71 30 66 35C64 38 61 39 58 39C66 39 61 49 68 47C72 46 74 43 76 40'
+    + 'C85 40 89 31 83 31C76 31 72 47 81 48C87 49 91 45 95 40')
+  c.save()
+  c.translate(x - width / 2, y - width * .3)
+  c.scale(width / 100, width / 100)
+  c.strokeStyle = '#f2ede2'
+  c.lineWidth = 2.3
+  c.lineCap = c.lineJoin = 'round'
+  for (let nib = -2.2; nib <= 2.2; nib += .2) {
+    c.save(); c.translate(nib * .75, nib * .55); c.stroke(word); c.restore()
+  }
+  c.restore()
+}
+
+// Years on the street: the top gone chalky, soot settled under the rim, and rust weeping from the screws.
+function streetWorn(c: CanvasRenderingContext2D, w: number, h: number, r: () => number) {
+  const fade = c.createLinearGradient(0, 0, 0, h)
+  fade.addColorStop(0, 'rgba(232,214,190,.2)'); fade.addColorStop(.5, 'rgba(232,214,190,.03)'); fade.addColorStop(1, 'rgba(40,26,14,.16)')
+  c.fillStyle = fade; c.fillRect(0, 0, w, h)
+  const soot = c.createLinearGradient(0, 0, 0, h * .12)
+  soot.addColorStop(0, 'rgba(30,22,14,.5)'); soot.addColorStop(1, 'rgba(30,22,14,0)')
+  c.fillStyle = soot; c.fillRect(0, 0, w, h * .12)
+  for (let i = 0; i < 90; i++) {
+    const x = r() * w, long = 8 + r() * r() * h * .42, run = c.createLinearGradient(0, 0, 0, long)
+    run.addColorStop(0, 'rgba(62,40,20,.4)'); run.addColorStop(1, 'rgba(62,40,20,0)')
+    c.save(); c.translate(x, i % 3 ? 0 : r() * h * .7); c.fillStyle = run; c.fillRect(0, 0, 1 + r() * 2.5, long); c.restore()
+  }
+  for (const x of [w * .035, w * .5, w * .965]) for (const y of [h * .07, h * .93]) {
+    const run = c.createLinearGradient(0, y, 0, y + h * .2)
+    run.addColorStop(0, 'rgba(120,66,24,.7)'); run.addColorStop(1, 'rgba(120,66,24,0)')
+    c.fillStyle = run; c.fillRect(x - 3, y, 6, h * .2)
+    c.fillStyle = '#4a3a2c'; c.beginPath(); c.arc(x, y, h * .016, 0, 7); c.fill()
+    c.fillStyle = 'rgba(230,224,208,.7)'; c.beginPath(); c.arc(x - 2, y - 2, h * .006, 0, 7); c.fill()
+  }
+  // Paint knocked off along the bottom edge, down to primer and rust.
+  for (let i = 0; i < 46; i++) {
+    c.fillStyle = i % 3 ? '#7a5434' : '#a8a294'
+    c.beginPath(); c.ellipse(r() * w, h - r() * r() * 16, 2 + r() * r() * 14, 1 + r() * 5, r() - .5, 0, 7); c.fill()
+  }
+}
+
+// A sheet of grey corrugated tin sloping out under the boards, rusted at the drip edge.
+function tinCanopy(g: T.Object3D, x: number, y: number, z: number, width: number, seed: number) {
+  const r = random(seed), sheet = place(g, new T.Group(), x, y, z)
+  sheet.rotation.x = .42
+  const map = painted(256, 128, seed, (c, w, h) => {
+    c.fillStyle = '#80847f'; c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(104,64,34,${.1 + r() * .35})`; c.fillRect(r() * w, h - r() * r() * 70, 1 + r() * 7, 4 + r() * 40) }
+    weather(c, w, h, r, 1.6)
+  }, .65)
+  map.metalness = .35
+  const geo = new T.PlaneGeometry(width, .55, Math.round(width / .019), 4), at = geo.getAttribute('position')
+  for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) / .076 * Math.PI * 2) * .011 - (at.getY(i) < -.2 ? Math.abs(Math.sin(at.getX(i) * 3.1)) * .02 : 0))
+  geo.computeVertexNormals()
+  geo.rotateX(-Math.PI / 2)
+  map.side = T.DoubleSide
+  sheet.add(new T.Mesh(geo, map))
+  box(sheet, [0, -.03, .24], [width, .022, .022], '#4a443c')
+  box(sheet, [0, -.03, -.2], [width, .022, .022], '#4a443c')
+}
+
 export function colaStudy(): Shop {
   const g = new T.Group(), logo = script()
   const red: Paint = (c, w, h, r) => {
@@ -93,21 +159,15 @@ export function colaStudy(): Shop {
     c.font = '22px Arial'
     c.fillText('TRADE MARK', w * .52, h * .57)
     weather(c, w, h, r, .7)
+    streetWorn(c, w, h, r)
   })
   const side = painted(512, 482, 32, (c, w, h, r) => {
     red(c, w, h, r)
     ribbon(c, w, h, -.02)
     // The corner face carries the short name in the same hand.
-    c.fillStyle = '#f2ede2'
-    c.textAlign = 'center'
-    c.font = 'italic bold 190px "Brush Script MT","Segoe Script",cursive'
-    c.save()
-    c.translate(w * .46, h * .42)
-    c.rotate(-.2)
-    c.scale(.8, 1.08)
-    c.fillText('Coke', 0, h * .06, w * .8)
-    c.restore()
+    cokeScript(c, w * .48, h * .37, w * .84)
     weather(c, w, h, r, .7)
+    streetWorn(c, w, h, r)
   })
   const name = painted(1024, 420, 33, (c, w, h, r) => {
     c.fillStyle = '#e6e2d6'
@@ -124,6 +184,7 @@ export function colaStudy(): Shop {
       c.restore()
     }
     weather(c, w, h, r, 1.2)
+    streetWorn(c, w, h, r)
   })
   const hung = place(g, new T.Group(), 0, 2.53, 0)
   lightbox(place(hung, new T.Group(), -.93, 0, -.2), 1.87, .875, .2, front)
@@ -136,10 +197,14 @@ export function colaStudy(): Shop {
   lightbox(board, 1.46, .76, .12, name, '#c9c6ba')
   // The white fitting at the left end, the grey tin canopy below and the dark block behind.
   box(hung, [-2.04, -.02, -.12], [.3, .82, .16], '#c4c6c0')
-  // The grey ledge the boards stand on, its stained face, and the post in front.
-  const ledge = painted(512, 128, 34, (c, w, h, r) => { c.fillStyle = '#787c7a'; c.fillRect(0, 0, w, h); c.fillStyle = '#a8aaa4'; c.fillRect(0, 0, w, 16); weather(c, w, h, r, 2.4) }, .8)
-  place(g, new T.Mesh(new T.PlaneGeometry(3.1, .3), ledge), -.65, 1.93, .02)
-  place(g, new T.Mesh(new T.PlaneGeometry(2.3, .26), ledge), .95, 1.8, -.45, .5)
+  tinCanopy(g, -.99, 1.99, .02, 2.34, 34)
+  tinCanopy(corner, .93, -.55, -.02, 1.95, 37)
+  // Angle iron carries the boards: a rail under each run and struts raked back to the block.
+  box(hung, [-.95, -.455, -.12], [2.0, .035, .05], '#4c463c')
+  box(corner, [1.14, -.45, -.14], [2.2, .035, .05], '#4c463c')
+  for (const [x, y] of [[-1.8, 2.92], [-.1, 2.92], [-1.8, 2.1], [-.1, 2.1]]) rod(g, [x, y, -.2], [x, y + .12, -1.4], .014, '#3e3a33', 6)
+  for (const [x, y] of [[.3, .36], [2.0, .24], [.3, -.42], [2.0, -.42]]) rod(corner, [x, y, -.2], [x, y + .08, -.6], .014, '#3e3a33', 6)
+  // The post in front.
   rod(g, [-.62, 1.4, .2], [-.62, 2.14, .2], .045, '#3a403e', 8)
   const wall = painted(1024, 512, 35, (c, w, h, r) => {
     c.fillStyle = '#2c3836'
