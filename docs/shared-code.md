@@ -78,6 +78,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Stand a painted pedestrian railing along a kerb, boarded or plain | [guard-rail](../components/street/guard-rail/index.ts) |
 | Dress a cast figure in a jacket, or finish skin and shoes for close views | [people](../components/characters/people/README.md) |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
+| Paste a spread of doctors' and tradesmen's bills on a wall | [bill-wall](../components/signs/bill-wall/index.ts) |
 | Paste up a worn New Year print | [new-year-print](../components/signs/new-year-print/index.ts) |
 | Give a painted facade some depth | [facade-relief](../components/architecture/facade-relief/index.ts) |
 
