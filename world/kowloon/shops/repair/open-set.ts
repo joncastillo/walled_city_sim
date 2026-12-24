@@ -19,7 +19,7 @@ export function openSet(g: T.Group) {
   const set = put(openedSet(), 3.3, .852, -5.02, -.3)
   const shade = contactShadow(.6, .4, .0005)
   set.add(shade)
-  put(removedBack(), 3.8, .847, -5.06, -.3)
+  put(removedBack(), 3.82, .847, -5.025, -.22).scale.set(.94, 1, .84)
 
   // Screws saved in the lid of a tin.
   rod(g, [3.6, .848, -4.73], [3.6, .851, -4.73], .034, '#8e7f5a', 24)

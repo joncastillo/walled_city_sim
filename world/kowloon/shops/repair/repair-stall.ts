@@ -19,7 +19,7 @@ import { telephoneCorner } from './stall-details'
 //repair-telephone>
 import { driverRack } from './stall-details'
 //screwdrivers>
-import { valvesAndBoards } from './stall-details'
+import { radioParts } from './radio-parts'
 //radio-parts>
 import { openSet } from './open-set'
 //open-set>
@@ -83,13 +83,8 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   openSet(g)
   //open-set>
   said('shop-open-set')
-  for (let i = 0; i < 46; i++) {
-    const x = 2.75 + r() * 1.35, z = -4.76 + r() * .09
-    if (i % 3) box(g, [x, .853, z], [.008 + r() * .02, .009, .006 + r() * .012], ['#a44a2b', '#c3a65c', '#3e5c4a', '#7b7a72'][i % 4]).rotation.y = r() * 3
-    else rod(g, [x, .85, z], [x, .868, z], .006, i % 2 ? '#9a9a90' : '#31506e', 8)
-  }
   //<radio-parts
-  valvesAndBoards(g)
+  radioParts(g, r)
   //radio-parts>
   said('shop-radio-parts')
   for (const [x, turn, tone] of [[2.86, .4, '#b3271e'], [2.95, -.2, '#d0a02c'], [3.82, .2, '#2a5c46']] as const)
