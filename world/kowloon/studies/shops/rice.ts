@@ -9,6 +9,7 @@ import { room } from './rice-room'
 import { passage } from './rice-passage'
 import { counter } from './rice-counter'
 import { bottles } from './rice-bottles'
+import { riceTrays } from './rice-trays'
 import { wallGoods, cornerCases, crowded, radio } from './rice-goods'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
 import { art, artMaterial } from './art'
@@ -159,60 +160,7 @@ export function riceStore(): Shop {
   said('lane-rice-bottles')
   wallGoods(g, back)
   said('lane-rice-goods')
-  // Sloped rice trays with heaps and upright price slats.
-  box(g, [.62, .34, -1.18], [1.02, .68, .44], wood)
-  const grain = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 256, c => {
-    const s = random(61)
-    c.fillStyle = '#b3ab93'
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 5000; i++) {
-      c.fillStyle = ['#d8d1ba', '#8f8771', '#cfc7ad', '#6f6858'][i % 4]
-      c.fillRect(s() * 256, s() * 256, 1 + s() * 3, 1)
-    }
-  }) })
-  for (let i = 0; i < 6; i++) {
-    const x = .24 + (i % 3) * .36, row = Math.floor(i / 3), z = -.99 - row * .24, y = .68 + row * .1
-    // A plank tray tipped towards the buyer, filled nearly level, the heap piled at its back.
-    const tray = place(g, new T.Group(), x, y + .045, z)
-    tray.rotation.x = .34
-    tray.scale.set(1.12, 1.25, 1.15)
-    box(tray, [0, -.02, 0], [.32, .03, .23], '#4a3a26')
-    for (const e of [-1, 1]) box(tray, [e * .155, .012, 0], [.014, .05, .23], '#57432c')
-    for (const e of [-1, 1]) box(tray, [0, .012, e * .11], [.32, .05, .014], '#57432c')
-    place(tray, new T.Mesh(new T.PlaneGeometry(.3, .21), grain), 0, .02, 0).rotation.x = -Math.PI / 2
-    const heap = new T.SphereGeometry(.125, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), at = heap.attributes.position
-    for (let j = 0; j < at.count; j++) {
-      const px = at.getX(j), pz = at.getZ(j)
-      at.setY(j, at.getY(j) * (1 + .3 * Math.sin(px * 48 + i * 2) * Math.sin(pz * 57 + i) + .14 * Math.sin(px * 140 + i) * Math.sin(pz * 170)))
-    }
-    heap.computeVertexNormals()
-    heap.scale(1.2, .46, .84)
-    place(tray, new T.Mesh(heap, grain), 0, .016, -.012, r())
-    if (i < 4) {
-      const slat = place(g, new T.Group(), x + .09, y + .2, z - .03, -.1)
-      slat.rotation.z = (r() - .5) * .14
-      box(slat, [0, 0, -.004], [.056, .26, .006], '#d9d0b4')
-      place(slat, art('tag-' + (i + 1), .05, .27), 0, 0, 0)
-    }
-  }
-  for (let i = 0; i < 260; i++) box(g, [.14 + r() * 1.02, .692, -.93 - r() * .02], [.004 + r() * .008, .004, .004], '#cfc7ad')
-  // A turned-handle tin scoop left in the front tray, and rice spilt along the frame.
-  const tin = glossy({ color: '#9a9c94' }, .5)
-  const scoop = place(g, new T.Group(), .34, .775, -.95, .7)
-  scoop.rotation.z = .2
-  place(scoop, new T.Mesh(new T.CylinderGeometry(.038, .034, .1, 16, 1, true, Math.PI, Math.PI), tin), 0, 0, 0).rotation.z = Math.PI / 2
-  place(scoop, new T.Mesh(new T.CircleGeometry(.036, 16, Math.PI, Math.PI), tin), -.05, 0, 0, -Math.PI / 2)
-  rod(scoop, [-.05, -.008, 0], [-.14, .012, 0], .011, '#6b4a2a', 10)
-  rod(scoop, [-.14, .012, 0], [-.152, .015, 0], .015, '#6b4a2a', 10)
-  const corn = new T.InstancedMesh(new T.SphereGeometry(.004, 5, 4), new T.MeshStandardMaterial({ color: '#e2dcc4', roughness: .8 }), 420), spot = new T.Object3D(), q = random(622)
-  for (let i = 0; i < 420; i++) {
-    spot.position.set(.12 + q() * 1.04, .683 + q() * .003, -.955 + q() * q() * .05)
-    spot.scale.set(1.5, .7, .8)
-    spot.rotation.y = q() * 6.3
-    spot.updateMatrix()
-    corn.setMatrixAt(i, spot.matrix)
-  }
-  g.add(corn)
+  riceTrays(g, r)
   said('lane-rice-trays')
   // Big glass jars of dried goods behind the trays.
   for (const [i, x] of [.72, .92, 1.1].entries()) jar(g, x, .86, -1.5, .085, .2, ['#8a5a28', '#b0843c', '#6a3a20'][i], '#8d8c84', 10 + i)
