@@ -25,7 +25,35 @@ const surfaces = (floor: number, feet: T.Box3[]) => `
     float steel = step(chroma, .22) * step(.12, hi) * step(hi, .36);
     float pale = step(.42, hi) * step(chroma, .4);
     float dyed = step(.38, chroma) * (1. - wood);
-    if (wood > .5) {
+    bool overhead = wearUp.y < -.7 && h > 2.3;
+    if (overhead) {
+      // The underside of the slab above: cast on rough boards, limewashed once, since then leaking and flaking.
+      vec3 at = wearAt;
+      float board = at.x / .17 + .12 * wNoise(at * 2.3);
+      float seam = 1. - smoothstep(.012, .05, abs(fract(board) - .5) * -1. + .5);
+      float tone = wHash(vec3(floor(board), 2., 7.));
+      float fine_ = wFbm(at * 38.);
+      // Limewash in patches, its edges ragged where it has come away from the grey concrete.
+      float torn = wFbm(at * 2.1 + 21.) + .22 * (wFbm(at * 13.) - .5);
+      float wash = smoothstep(.485, .5, torn);
+      float lip = smoothstep(.47, .485, torn) * (1. - wash);
+      vec3 bare = c * (.62 + .3 * tone + .3 * fine_) * (1. - .35 * seam);
+      vec3 lime = c * vec3(1.2, 1.15, 1.02) * (.88 + .2 * fine_) * (1. - .12 * seam);
+      diffuseColor.rgb = mix(bare, lime, wash) * (1. - .45 * lip);
+      // Leaks from the floor above: brown inside a darker tide line, white salts at the worst.
+      float damp = wFbm(at * vec3(1.25, 1., 1.25) + 33.) + .3 * smoothstep(1.2, 2.8, at.z) - .06;
+      float stain = smoothstep(.55, .6, damp), tide = stain * (1. - smoothstep(.6, .625, damp));
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.86, .66, .43), stain);
+      diffuseColor.rgb *= 1. - .42 * tide;
+      diffuseColor.rgb *= 1. + 1.1 * smoothstep(.68, .74, damp) * step(.6, wNoise(at * 90.));
+      // Cooking soot over the stove, and black mould where the damp sits.
+      float soot = 1. - smoothstep(.2, 1.9, length(at.xz - vec2(-4., -1.75)) + .5 * (wFbm(at * 5.) - .5));
+      diffuseColor.rgb *= 1. - .68 * soot;
+      diffuseColor.rgb *= 1. - .6 * step(.66, wNoise(at * 34.)) * smoothstep(.56, .7, wFbm(at * 3. + 51.));
+      wearBump += .0014 * wash + .0009 * fine_ - .001 * seam;
+      // What the tube and the walls throw back up: the baked light leaves a slab this low all but black.
+      wearShine = vec3(.05 + .16 / (1. + .35 * dot(at.xz - vec2(-5., .1), at.xz - vec2(-5., .1))));
+    } else if (wood > .5) {
       // Figure along the board, darker pores, and pale rubbed patches.
       vec3 along = upright > .5 ? vec3(70., 4., 70.) : vec3(5., 70., 70.);
       float grain = wFbm(wearAt * along + 2. * wFbm(wearAt * 4.));
