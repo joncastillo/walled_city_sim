@@ -27,9 +27,23 @@ junction with Tung Tsing Road. Code: `world/kowloon/ground/tung-tau-tsuen/fable-
 
 Up to ten cheap rented machines (each at or under 0.080 USD an hour, label `walledcity-fable`) each run Claude Code
 with the Fable model on a few objects. Blender work is done on those machines; heavy image and model generation is
-done on the owner's PC. Tools, kept private in `.local/fable-fleet/`: `rent_fable.py` (rent), `fleet.py` (setup,
-start, status, collect). Work is copied back to `D:/dev/vast-backup/fable` regularly and merged here after the usual
-checks. A worker looks at its object alone with `?preview=fable&object=<name>&view=front` and
+done on the owner's PC. The steps and tools are in
+[Splitting work across rented agents](scene-workflow.md#splitting-work-across-rented-agents). Work is copied back to
+`D:/dev/vast-backup/fable` every 10 minutes and merged here after the usual checks. Each machine speaks in the game's
+speech bubbles under its own name, such as "Vast Fable France".
+
+## State, 2026-12-24
+
+- Round one (21 objects, merged): the nine lots, hung boards, kerb railings, signals, island, road markings, street
+  lamp, white van, canvas lorry, four pedestrians, double-decker bus, red taxi, newspaper stand. The makers' own scores
+  run from 66 to 78 out of 100. The most common fault they name: no cast shadows of their own in the single-object
+  preview, and painted rather than modelled relief.
+- Round two (12 objects, in work): hawker stall, shop people for lots 1 to 8, minibus, estate railing, bus stop and
+  queue, post box and telephone, roofs, overhead cables, pavement dirt, parked bikes, a porter with a handcart.
+- Heights: the workers read "storeys" in two ways (with or without the ground floor), so some lots are one storey
+  lower than their placeholder. Left as built: the real heights of this row are not recorded.
+- Not done: narration lines for zone objects, scene database records, a phone-weight version (phones build the zone in
+  full today), frame-time measurement with the zone in view. A worker looks at its object alone with `?preview=fable&object=<name>&view=front` and
 `node tools-project/fable-shot.mjs <name>`.
 
 ## Sources
