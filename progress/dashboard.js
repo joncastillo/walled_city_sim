@@ -39,13 +39,13 @@ function helperCard(helper) {
   const light = paused ? 'bg-amber' : doing ? 'animate-pulse bg-[#6fd08c]' : online ? 'bg-[#6fd08c]' : 'bg-line'
   $('helper-light').className = 'h-4 w-4 shrink-0 rounded-full ' + light
   $('helper-state').textContent = doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
-    : !online ? 'Not running on any computer right now. Start it with the steps below.'
-    : paused ? 'Paused. Press Resume and it carries on.'
-    : mode === 'manual' ? 'Running. Pick a task below and it starts within a minute.' : 'Running, and waiting for a task.'
+    : !online ? 'Not running. Start it with the steps below.'
+    : paused ? 'Paused.'
+    : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
   Object.assign($('helper-pause'), { textContent: paused ? 'Resume' : 'Pause', onclick: () => change('helper', { paused: !paused }) })
   $('helper-mode').replaceChildren(
-    choice('Take tasks by itself', 'It works through the list, rendering first, until you press Pause.', mode === 'auto', () => change('helper', { mode: 'auto' })),
-    choice('I pick the tasks', 'It does only the tasks you pick below, then waits for your next pick.', mode === 'manual', () => change('helper', { mode: 'manual' })))
+    choice('Take tasks by itself', 'Works through the list, rendering first.', mode === 'auto', () => change('helper', { mode: 'auto' })),
+    choice('I pick the tasks', 'Does only the tasks you pick below.', mode === 'manual', () => change('helper', { mode: 'manual' })))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   $('helper-live').hidden = !online
@@ -60,7 +60,7 @@ function helperCard(helper) {
   began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
   clock()
   $('helper-tokens').textContent = count(helper.tokens)
-  $('helper-tasks').textContent = (helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent') + '. Tokens are counted when a task is sent.'
+  $('helper-tasks').textContent = helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent'
 }
 
 function taskCard(task, mode) {
@@ -101,14 +101,14 @@ async function refresh() {
     return group
   }))
   $('queue').hidden = !view.open.length
-  $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now. New ones are added as the project moves on.'
-    : view.helper.mode === 'manual' ? 'Open a group and pick the tasks you want your helper to do.' : 'Your helper takes rendering tasks first, then the other groups in this order, oldest first. Open a group to pick one to be done next.'
+  $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now.'
+    : view.helper.mode === 'manual' ? 'Open a group and pick tasks.' : 'Rendering comes first, then the other groups in this order. Open a group to pick what comes next.'
   $('busy').replaceChildren(...view.working.map(row => {
     const line = make('li', 'flex items-start gap-2' + (row.yours ? ' text-ivory' : ' text-muted'))
     line.append(portrait(row.pic, 28), make('span', '', row.shown + (row.yours ? ' (you)' : '') + ' is working on ' + row.title + (row.step ? ' (' + row.step + ')' : '') + ', since ' + time(row.since)))
     return line
   }))
-  if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody is working on a task from this list right now.'))
+  if (!view.working.length) $('busy').append(make('li', 'text-muted', 'Nobody right now.'))
 }
 
 // ---- The work board. It has two halves. "Your contributions" is what this person sent, drawn by contributions.js.

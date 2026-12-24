@@ -63,11 +63,10 @@ function card(item) {
 let older = [], olderMore = null
 
 function draw(data) {
-  const out = make('button', 'ghost', 'Sign out'), page = make('a', 'link', 'Public page')
-  page.href = './contribute.html#' + encodeURIComponent(data.name)
+  const out = make('button', 'ghost', 'Sign out')
   out.onclick = () => signOut().then(load, error => say(error.message))
   $('who').replaceChildren(portrait(data.pic, 56), make('span', 'font-serif text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 28)),
-    make('span', 'text-sm text-muted', 'Signed in as ' + data.name), page, out)
+    make('span', 'text-sm text-muted', 'Signed in as ' + data.name), out)
 
   // Settings: the nickname, a cartoon to choose, or the person's own picture.
   if (document.activeElement !== $('nick')) $('nick').value = data.nick
@@ -122,8 +121,8 @@ function draw(data) {
 
   const has = data.hardware
   $('computer').textContent = has.os ? has.os + ', ' + has.cores + ' cores, ' + has.ram + ' GB memory, ' + (has.gpu ? has.gpu + ' with ' + has.vram + ' GB' : 'no NVIDIA graphics card') +
-    ', ' + has.disk + ' GB free disk. Programs: ' + (has.programs.join(', ') || 'none') + '. Tasks that need more than this are not handed to you.'
-    : 'The helper notes what your computer has when it takes its first task. Tasks that need more are not handed to you.'
+    ', ' + has.disk + ' GB free disk. Programs: ' + (has.programs.join(', ') || 'none') + '. Tasks that need more are not handed to you.'
+    : 'Shown once the helper has taken its first task.'
 }
 
 let started = false

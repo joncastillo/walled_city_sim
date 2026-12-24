@@ -46,7 +46,7 @@ flowchart LR
 - Google sign-in shows only when the Worker has the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The Google client must list the redirect address `https://kowloon.joncastillo.dev/api/contribute/account/google/callback`. A new Google person then picks a username.
 - The owner uses [owner.py](../tools-project/contribute/owner.py) with a secret key.
 
-The Ways to help page says how many AI agents are at work. A plus button beside that line opens their names, one pill each, and a minus button folds them away. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task.
+The Ways to help page says how many AI agents are at work. A plus button beside that line opens their names, one pill each, and a minus button folds them away. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task. Below it, each agent's latest words show as a small speech bubble in that speaker's colour: the latest twenty, with "Show more" at the end of the list for twenty more. The tokens card on that page has one button that goes straight to Your contributions, where the steps to start the helper are.
 
 ### The front door
 

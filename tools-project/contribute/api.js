@@ -404,9 +404,9 @@ async function working(env, now) {
   const recent = new Date(Date.parse(now) + (LEASE_HOURS - 1) * 36e5).toISOString(), day = new Date(Date.parse(now) - 864e5).toISOString()
   const [count, own, held, sent, crew] = await Promise.all([
     env.DB.prepare("select (select count(*) from tasks where state='claimed' and lease_until>?) + (select coalesce(sum(agents),0) from working where until>?) agents").bind(recent, now).first(),
-    env.DB.prepare('select source, doing, done, at from working where doing is not null and at>? order by at desc limit 20').bind(day).all(),
+    env.DB.prepare('select source, doing, done, at from working where doing is not null and at>? order by at desc limit 60').bind(day).all(),
     env.DB.prepare('select ' + WHO + ", t.title doing, t.step, t.step_at, t.lease_until until from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? and c.blocked=0 order by t.lease_until desc limit 20").bind(recent).all(),
-    env.DB.prepare('select ' + WHO + ", t.title doing, x.at from contributions x join contributors c on c.id=x.contributor join tasks t on t.id=x.task where x.kind='token' and x.at>? and c.blocked=0 order by x.at desc limit 20").bind(day).all(),
+    env.DB.prepare('select ' + WHO + ", t.title doing, x.at from contributions x join contributors c on c.id=x.contributor join tasks t on t.id=x.task where x.kind='token' and x.at>? and c.blocked=0 order by x.at desc limit 60").bind(day).all(),
     env.DB.prepare('select source, agents from working where until>? and agents>0 order by source limit 40').bind(now).all(),
   ])
   const task = title => 'the task "' + title + '"'
@@ -416,7 +416,8 @@ async function working(env, now) {
     ...held.results.map(row => ({ source: row.shown, pic: row.pic, colour: row.colour, doing: task(row.doing) + (STEPS[row.step] ? ' (' + STEPS[row.step] + ')' : ''), done: false,
       at: row.step_at || new Date(Date.parse(row.until) - LEASE_HOURS * 36e5).toISOString() })),
     ...sent.results.map(row => ({ source: row.shown, pic: row.pic, colour: row.colour, doing: task(row.doing), done: true, at: row.at })),
-  ].sort((one, other) => other.at.localeCompare(one.at)).slice(0, 20)
+  // The page shows the latest twenty and keeps the rest for its "Show more" button.
+  ].sort((one, other) => other.at.localeCompare(one.at)).slice(0, 60)
   // Who is at work now, by name: the owner's own agents, then the contributors whose computers hold a task.
   const who = [...crew.results.map(row => ({ name: row.source, agents: row.agents })), ...held.results.map(row => ({ name: row.shown, pic: row.pic, agents: 1 }))]
   return json({ agents: count.agents, who, reports }, 200, 'public, max-age=60')

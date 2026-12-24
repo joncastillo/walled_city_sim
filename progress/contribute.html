@@ -48,7 +48,7 @@
           </div>
           <!-- The plus button opens the names of the agents at work, one pill each. The minus button folds them away. -->
           <div id="who" class="mt-3 flex flex-wrap gap-2" hidden></div>
-          <ul id="doing" class="mt-3 max-h-52 space-y-2 overflow-y-auto pr-2 text-sm text-muted" tabindex="0" aria-label="What each agent is doing"></ul>
+          <ul id="doing" class="mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-2 text-muted" tabindex="0" aria-label="What each agent is doing"></ul>
         </section>
       </div>
       <p id="status" role="status" class="text-amber"></p>
@@ -78,18 +78,9 @@
 
       <section id="tokens" role="tabpanel" aria-labelledby="tab-tokens" class="card">
         <h2 class="font-serif text-2xl">Contribute your spare AI tokens</h2>
-        <p>If you have extra Claude Code or Codex tokens that are about to expire, the unused part can help build the city. AI agents are rebuilding the Walled City, and they run on two things: AI tokens, which let them think and write, and compute, the computer power that draws every picture and 3D model.</p>
-        <p>A small helper on your computer takes one task at a time, lets your AI do it, and sends us the result. Your AI login never leaves your computer, nothing gets installed, and you can stop whenever you like.</p>
-        <ol class="mt-3 max-w-[74ch] list-decimal space-y-2 pl-5 text-muted">
-          <li><b class="text-ivory">Check you have two things.</b> Python, which is free from <a class="link" href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org</a>, and Claude Code or Codex, already signed in.</li>
-          <li><b class="text-ivory">Get the helper.</b> On Windows, download <a class="link" href="/kowloon-helper.bat" download>the starter</a>. It fetches the newest helper itself each time it starts. On a Mac, download <a class="link" href="/contribute.py" download>contribute.py</a>, and delete any older copy first.</li>
-          <li><b class="text-ivory">Link it to your account.</b> Sign in at the top of this page, open <a class="link" href="./contributions.html">Your contributions</a> and press <b class="text-ivory">Connect this computer</b>. It shows one line. Copy it.</li>
-          <li><b class="text-ivory">Start it.</b> On Windows, double-click the starter and paste the line when it asks. On a Mac, open Terminal, type <code>cd Downloads</code>, paste the line and press Enter.</li>
-          <li><b class="text-ivory">Steer it from your page.</b> Your contributions page now shows the helper as running. Let it take tasks by itself, or pick the ones you like from the list. Press Pause whenever you want it to rest.</li>
-          <li><b class="text-ivory">That is all.</b> Your AI works in a folder of its own and touches nothing else. Each result comes to us to be checked, and then shows on your contributions page.</li>
-        </ol>
-        <p class="text-sm">Next time, just double-click the starter. To stop, close its window. If your AI reaches its own usage limit, the helper rests for an hour and tries again. If something does not work, type <code>python contribute.py check</code> and it tells you in plain words what is missing. If Windows says it cannot find python, type <code>py</code> in its place.</p>
-        <p class="text-sm">For people who use git: add <code>--send git</code> and the helper works in a git copy and pushes a branch as well. Whichever AI you use, check that its terms allow using your subscription this way.</p>
+        <p>Spare Claude Code or Codex tokens can help build the city. A small helper on your computer takes one task at a time, lets your AI do it and sends us the result.</p>
+        <p class="mt-4"><a class="action" href="./contributions.html#helper">Start on Your contributions &gt;</a></p>
+        <p class="text-sm">It takes two minutes. Your AI login never leaves your computer, and closing the helper stops it. Check that your AI's terms allow this use.</p>
       </section>
       <section id="photos" role="tabpanel" aria-labelledby="tab-photos" class="card" hidden>
         <form id="photo" class="flex max-w-[640px] flex-col gap-2">

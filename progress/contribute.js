@@ -265,6 +265,27 @@ function showWho(open) {
 }
 $('who-toggle').onclick = () => showWho($('who').hidden)
 
+// What each agent last said, as small speech bubbles in the speaker's colour: the latest twenty, and twenty more
+// each time "Show more" at the end of the list is pressed.
+const SAID = 20
+let said = SAID
+function drawSaid(reports) {
+  $('doing').replaceChildren(...reports.slice(0, said).map(item => {
+    const line = make('li', 'flex items-start gap-2'), bubble = make('div', 'min-w-0 rounded-xl rounded-tl-sm bg-panel px-2.5 py-1.5 text-xs ' + (item.done ? 'text-muted' : 'text-ivory'))
+    const pic = item.pic || item.source.toLowerCase(), name = make('span', 'font-semibold', item.source.charAt(0).toUpperCase() + item.source.slice(1))
+    tinted(bubble, name, tint({ colour: item.colour, pic }))
+    bubble.append(name, make('time', 'ml-2 text-muted', (item.done ? '' : 'since ') + time(item.at)),
+      make('p', 'mt-0.5 break-words', item.done ? 'I just finished ' + item.doing + '!' : 'I am working on ' + item.doing + '.'))
+    line.append(portrait(pic, 22), bubble)
+    return line
+  }))
+  if (reports.length <= said) return
+  const last = make('li', 'pl-8'), more = make('button', 'ghost min-h-8 px-3 text-xs', 'Show more')
+  Object.assign(more, { type: 'button', onclick: () => { said += SAID; drawSaid(reports) } })
+  last.append(more)
+  $('doing').append(last)
+}
+
 call('working?2').then(({ agents, who = [], reports = [] }) => {
   $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!'
     : agents > 0 ? count(agents) + ' AI agents are hard at work, building the Walled City!' : 'No agent is at work right now. This is what they did last.'
@@ -276,10 +297,5 @@ call('working?2').then(({ agents, who = [], reports = [] }) => {
     pill.append(portrait(one.pic || one.name.toLowerCase(), 22), one.name.charAt(0).toUpperCase() + one.name.slice(1) + (one.agents > 1 ? ' x' + one.agents : ''))
     return pill
   }))
-  $('doing').replaceChildren(...reports.map(item => {
-    const line = make('li', 'flex items-start gap-2' + (item.done ? '' : ' text-ivory'))
-    line.append(portrait(item.pic || item.source.toLowerCase(), 28), make('span', '', item.source.charAt(0).toUpperCase() + item.source.slice(1) +
-      (item.done ? ': I just finished ' + item.doing + '! (' + time(item.at) + ')' : ': I am working on ' + item.doing + '. (since ' + time(item.at) + ')')))
-    return line
-  }))
+  drawSaid(reports)
 }).catch(() => {})
