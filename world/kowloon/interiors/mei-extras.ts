@@ -46,14 +46,6 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
     for (const [i, x] of [-.07, .06].entries())
       wire(g, [[x, 1.9, .39], [x + .02, 1.83, .46], [x + .06 + i * .03, 1.79, .55], [x + .07 + i * .05, 1.73, .62]], .006, i ? '#e2c23a' : '#c9372c')
   },
-  'mei-bags': g => {
-    // A string net of oranges on its own nail.
-    const x = .24, y = 1.42, z = .075
-    box(g, [x, y + .27, .02], [.014, .014, .04], '#4a3a2a')
-    const r = random(77)
-    for (let i = 0; i < 6; i++) ball(g, .042, i % 2 ? '#d9791f' : '#e08a2a', x + (i % 3 - 1) * .05 * (i < 3 ? .7 : 1), y + (i < 3 ? 0 : .062) + r() * .012, z + (r() - .5) * .03)
-    for (const s of [-.085, -.03, .03, .085]) wire(g, [[x, y + .27, .045], [x + s, y + .08, z + .035], [x + s * .5, y - .045, z + .02], [x, y - .055, z]], .0018, '#a8322a')
-  },
   'mei-drawers2': (g, at) => {
     const y = at.max.y
     box(g, [-.08, y + .07, -.02], [.11, .14, .014], '#7a5a34')
