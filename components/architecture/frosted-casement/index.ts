@@ -68,6 +68,8 @@ function pebbled(r: () => number, warm: number, lift: number) {
     // Soot settles along the bottom and in the corners; rain leaves pale runs.
     const low = c.createLinearGradient(0, 150, 0, 256); low.addColorStop(0, 'rgba(46,36,18,0)'); low.addColorStop(1, 'rgba(46,36,18,.78)'); c.fillStyle = low; c.fillRect(0, 150, 256, 106)
     for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256]]) { const g = c.createRadialGradient(x, y, 0, x, y, 110); g.addColorStop(0, 'rgba(26,22,12,.7)'); g.addColorStop(1, 'rgba(26,22,12,0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 256) }
+    // Black flecks of fly dirt and soot sit in the hollows, and a film of dust greys the middle.
+    for (let i = 0; i < 230; i++) { c.fillStyle = 'rgba(14,14,10,' + (.3 + r() * .6) + ')'; c.beginPath(); c.ellipse(r() * 256, r() * r() < .5 ? r() * 256 : 150 + r() * 106, .5 + r() ** 3 * 3, .5 + r() ** 3 * 2.4, r() * 3, 0, 7); c.fill() }
     for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 160, len = 30 + r() * 110, g = c.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, 'rgba(196,196,176,0)'); g.addColorStop(1, 'rgba(196,196,176,.24)'); c.fillStyle = g; c.fillRect(x, y, 1 + r() * 2.5, len) }
   })
   const relief = new T.CanvasTexture(heights)
@@ -81,7 +83,8 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   const r = random(seed)
   const steel = paintedSteel(seed + 1)
   const putty = new T.MeshStandardMaterial({ color: '#77725c', roughness: .92, emissive: '#77725c', emissiveIntensity: .03 })
-  const brassWorn = new T.MeshStandardMaterial({ color: '#a2874a', roughness: .34, metalness: .55, emissive: '#3a2c10', emissiveIntensity: .5 })
+  // Iron fittings gone brown, bright only where hands have rubbed them.
+  const brassWorn = new T.MeshStandardMaterial({ map: paintedSteel(seed + 2).map, color: '#c29a68', roughness: .36, metalness: .6, emissive: '#2a1c0c', emissiveIntensity: .25 })
   const cement = new T.MeshStandardMaterial({ color: '#6d6a60', roughness: .95, emissive: '#6d6a60', emissiveIntensity: .025 })
   const glass = (warm: number, lift: number) => pebbled(r, warm, lift)
   // A pane set in its bead of old putty.
@@ -138,8 +141,8 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   box(o, [-.34, height / 2 - .02, -.14], [.38, height, .02], new T.MeshStandardMaterial({ color: '#060606', roughness: 1 }))
   for (const x of [-.42, -.28]) rod(o, [x, .46, -.1], [x, height, -.1], .007, steel, 8)
   // A pane cracked and held with brown tape.
-  const tape = new T.MeshStandardMaterial({ color: '#8a7448', roughness: .28, transparent: true, opacity: .55, depthWrite: false, emissive: '#140e06' })
-  for (const [x, y, turn, len] of [[.03, .93, .68, .21], [-.04, .985, -.5, .1]] as const) box(upper, [x, y - .425, -.0045], [len, .034, .001], tape).rotation.z = turn
+  const tape = new T.MeshStandardMaterial({ color: '#6e5830', roughness: .35, transparent: true, opacity: .5, depthWrite: false, emissive: '#140e06' })
+  for (const [x, y, turn, len] of [[.03, .93, .68, .17], [-.02, .965, -.5, .08]] as const) box(upper, [x, y - .425, -.0045], [len, .034, .001], tape).rotation.z = turn
   // A cement sill with a drip lip, and the drain hole's rust run below it.
   box(o, [-.1, -.045, .012], [.62, .045, .08], cement)
   box(o, [-.1, -.074, .046], [.62, .016, .014], cement)
