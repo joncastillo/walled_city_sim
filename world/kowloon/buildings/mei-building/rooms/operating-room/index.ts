@@ -15,11 +15,13 @@ export const operatingRoom: Fitting = {
     ['hatchwin', 0, 1.2, 'w', 0, 0, 0, 'orshelfwindow'],
     ['pedsink', 0, 4.7, 'w', 0.62, 0.46, 0, 'orsink'],
     ['hatchwin', 0, 4.7, 'w', 0, 0, 0, 'orwindow'],
-    ['screen', 2.5, 0.48, 'n', 1.3, 0.15, 0, 'orscreen'],
+    // Folded away in the ladder corner (z runs below 0 there), against its east side.
+    ['screen', 2.06, -1.1, 'e', 0.44, 0.66, 0, 'orscreen'],
     ['wallbasin', 3.3, 2, 'e', 0.8, 0.5, 0, 'orbasin'],
     ['coat', 3.3, 3.2, 'e', 0, 0],
     ['wallframes', 0, 2.95, 'w', 0, 0, 0, 'orframes'],
-    ['cupboard', 2.6, 0, 'n', 0, 0],
+    // On the west wall between the foot of the ladder and the dressing shelf, in full view from the door.
+    ['cupboard', 0, 0.22, 'w', 0, 0, 0, 'orcupboard'],
     ['wallclock', 0, 3.88, 'w', 0, 0],
     ['tubelight', 1.8, 1.5, 'n', 0, 0],
     ['tubelight', 1.8, 4.2, 'n', 0, 0],

@@ -18,8 +18,8 @@ const cotton = (colour: string) => material('or-cotton' + colour, () => new T.Me
 
 export function screen() {
   const p = new Parts()
-  // Three leaves in a shallow zigzag.
-  const hinges: [number, number][] = [[-.65, -.06], [-.217, .06], [.217, -.06], [.65, .06]]
+  // Three leaves folded up like a concertina, as it is put away between patients.
+  const hinges: [number, number][] = [[-.3, -.2], [-.1, .2], [.1, -.2], [.3, .2]]
   for (let i = 0; i < 3; i++) {
     const [x0, z0] = hinges[i], [x1, z1] = hinges[i + 1], wide = Math.hypot(x1 - x0, z1 - z0), turn = -Math.atan2(z1 - z0, x1 - x0)
     const mid = (x0 + x1) / 2, deep = (z0 + z1) / 2
@@ -40,8 +40,9 @@ export function screen() {
     p.add(cotton(i === 1 ? '#d6d6c6' : '#cbcfc0'), sheet.rotateY(turn), [mid, 1.665, deep])
   }
   // A towel thrown over the end leaf.
-  p.add(cotton('#b9a58c'), cloth(.2, .42, 2, .012).rotateY(-.27), [.43, 1.71, .022])
-  p.add(cotton('#b9a58c'), cloth(.2, .2, 2, .008).rotateY(-.27), [.43, 1.71, -.022])
+  const [[ax, az], [bx, bz]] = hinges.slice(2), lean = -Math.atan2(bz - az, bx - ax)
+  for (const [side, long, fold] of [[1, .42, .012], [-1, .2, .008]]) p.add(cotton('#b9a58c'), cloth(.2, long, 2, fold).rotateY(lean),
+    [(ax + bx) / 2 + side * Math.sin(lean) * .022, 1.71, (az + bz) / 2 + side * Math.cos(lean) * .022])
   return p.group()
 }
 
