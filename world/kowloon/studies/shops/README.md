@@ -10,7 +10,7 @@ Self-contained builders. The noodle works is also placed in the lane; these file
 | tiffin | 5.18 x 5.32 | P35 | 77 |
 | noodle | 4.24 x 5.32 | study-8 (also P29), desk from study-7 | 74 |
 | metal | 4.04 x 2.52 | P65 (a drawing) | 76 |
-| packing | 2.4 x 5.0 | P36 | 74 |
+| packing | 2.4 x 5.0 | P36; its mouth after city2 (passage-front.ts) | 74 |
 | denture | 2.2 wide, board 1.5 x 0.8 | P47 | 90 |
 | spill | 4.6 x 1.0 | P07 | 87 |
 | jamb | 1.8 wide | P14 | 89 |

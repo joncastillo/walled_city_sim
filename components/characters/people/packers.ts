@@ -31,11 +31,11 @@ function settle({ self, face }: Living, time: number, dt: number, left: number, 
 }
 
 // A woolly sleeve over one arm, carried on its bones: the shared woman wears a sleeveless top.
-function sleeves({ self }: Living, color: string) {
+export function sleeves({ self }: Living, color: string, short = false) {
   const wool = new T.MeshStandardMaterial({ color, roughness: .95 }), { bones } = self
   const down = new T.Vector3(0, -1, 0)
   for (const side of ['L', 'R'] as const) {
-    for (const [bone, next, top, end] of [[bones[`arm${side}`], bones[`elbow${side}`], .058, .047], [bones[`elbow${side}`], bones[`hand${side}`], .047, .033]] as const) {
+    for (const [bone, next, top, end] of [[bones[`arm${side}`], bones[`elbow${side}`], .058, .047], [bones[`elbow${side}`], bones[`hand${side}`], .047, .033]].slice(0, short ? 1 : 2) as [T.Bone, T.Bone, number, number][]) {
       const length = next.position.length()
       const tube = new T.Mesh(new T.CylinderGeometry(top, end, length, 12, 1, true), wool)
       tube.position.copy(next.position).multiplyScalar(.5)
@@ -46,9 +46,9 @@ function sleeves({ self }: Living, color: string) {
   }
 }
 
-function packer(clothes: { top: string, bottom: string }, clip: Clip) {
+export function packer(clothes: { top: string, bottom: string }, clip: Clip, short = false) {
   const person = living('mum', clothes, clip), { g, self, motion, run } = person
-  sleeves(person, clothes.top)
+  sleeves(person, clothes.top, short)
   const seat = new T.Group()
   const top = new T.Mesh(new T.BoxGeometry(.28, .05, .24), seatWood)
   top.position.set(0, .4, 0)

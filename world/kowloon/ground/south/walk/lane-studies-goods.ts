@@ -356,13 +356,6 @@ function stoolSet() {
     c.fillStyle = '#2d6b30'; c.font = 'bold 40px serif'; c.textAlign = 'center'; c.fillText('菊花', 64, 100); c.fillStyle = '#c1481a'; c.beginPath(); c.arc(64, 148, 26, 0, 7); c.fill()
   }, 50, .5)
   rbox(g, .075, .11, .05, juice, .39, h + .055, .06, .004).rotation.y = -.25
-  // Carton of bought paper on the floor behind the stools.
-  const blue = printed(256, 192, c => {
-    c.fillStyle = '#d6d2c4'; c.fillRect(0, 0, 256, 192); c.fillStyle = '#1f4f9c'; c.fillRect(0, 20, 256, 60); c.fillStyle = '#fff'; c.font = 'bold 36px sans-serif'; c.fillText('SUN HING', 30, 62)
-    c.fillStyle = '#b3241c'; c.font = 'bold 52px serif'; c.fillText('紙品', 60, 140)
-  }, 51)
-  rbox(g, .24, .2, .18, card, -.42, .1, -.2)
-  rbox(g, .22, .18, .17, blue, -.42, .29, -.2).rotation.y = .14
   wrappers(g, 90, 52, q => [(q() - .5) * .9, .006, -.05 + q() * .45], lilac)
   return g
 }
@@ -493,8 +486,8 @@ export function laneStudyGoods() {
   // [maker, x, z, turn]: turn 0 faces south from the north wall, PI faces north from the south wall.
   for (const [make, x, z, turn, id] of [
     [fishBalls, 18.05, 11.45, Math.PI, 'shop-fishball-basket'], [cylinders, 10.1, 11.42, Math.PI, 'shop-meat-drum'],
-    [deskPhones, 10.2, 5.37, 0, 'shop-phone-desk'], [stoolSet, 22.33, 11.5, Math.PI, 'shop-wrapping-stools'],
-    [pieceTable, 21.3, 11.56, Math.PI, 'shop-piecework-table'], [radio, 23.24, 11.6, Math.PI, 'shop-radio-cassette'],
+    [deskPhones, 10.2, 5.37, 0, 'shop-phone-desk'], [stoolSet, 21.79, 12.5, Math.PI / 2, 'shop-wrapping-stools'],
+    [pieceTable, 20.98, 11.56, Math.PI, 'shop-piecework-table'], [radio, 23.24, 11.6, Math.PI, 'shop-radio-cassette'],
   ] as const) {
     const g = tag(make(), id)
     //<phone-desk
