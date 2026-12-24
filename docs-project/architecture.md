@@ -234,11 +234,12 @@ On 2026-12-25 that merge began to run after every early step, from the shop fron
 Kwong Wing on. A building or a run of wires that only touches the lane now gives up each
 piece that stands clear of it. The last merge takes 58,000 meshes in place of 90,000. In
 the iPhone 14 Pro Max simulator, one run each, the page's peak went from 988 MB to 918 MB,
-and the settled page stayed at about 760 MB. Without the South Street shops it settles at
-about 650 MB and loads 10 seconds sooner, but the default start stands beside them. These numbers are Safari's own and cannot be
-compared with the phone profile's above. The finished street has the same 13,283,062
-triangles in the same places as with `?merge=late`. A piece that merges early gets its own
-copy of any shape that a waiting piece also uses, as the merge moves the shape itself.
+and the settled page stayed at about 760 MB. These numbers are Safari's own and cannot be
+compared with the phone profile's above. Without the South Street shops the page settles at
+about 650 MB and loads 10 seconds sooner, but the default start stands beside them. The
+finished street has the same 13,283,062 triangles in the same places as with `?merge=late`.
+A piece that merges early gets its own copy of any shape that a waiting piece also uses, as
+the merge moves the shape itself.
 
 On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
 their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):
