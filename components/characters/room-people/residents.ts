@@ -5,7 +5,8 @@ import * as T from 'three'
 import { living } from './live'
 import { figure } from '.'
 import { handsOf, rod } from './seated'
-import { inHand, newHold, placeHand } from './hands'
+import { inHand, newHold, placeHand, wristAct, type Wrist } from './hands'
+import type { Side } from '../people/skeleton'
 import { palmRound } from '../people/pose'
 import { steel, wood, steam } from './things'
 import type { Clip } from '../people/clip'
@@ -480,6 +481,24 @@ function stand(x: number) {
 // The drink, fitted into the length of the beat.
 const sipping = (now: { t: number, travel: number, hold: number }) => drinking(now.t / (now.travel + now.hold) * 4.4)
 
+// How they hold the washing: the fingers and palm of each wrist through the beats, in model space. The left hand's is
+// given; the right mirrors it.
+const folding: Record<string, Wrist> = {
+  pick: [[.2, -.62, -.76], [.1, -1, -.1], 1],
+  // The top corners pinched, thumbs up and palms to each other.
+  up: [[.42, .2, -.88], [.9, -.2, .36], 1], snap: [[.45, -.05, -.89], [.82, -.45, .34], 1], hold: [[.42, .15, -.9], [.9, -.2, .36], 1],
+  meet: [[.6, .25, -.76], [.75, -.1, .65], 1],
+  // Smoothed flat with the palms down, then carried with them turned in under the fold.
+  press: [[.3, -.3, -.9], [.1, -1, .2], 1], place: [[.3, -.3, -.9], [.7, -.7, .1], 1],
+  talk: [[.05, .18, -.98], [.5, .84, -.2], .8],
+}
+function folderWrist(beat: string, side: Side): Wrist | undefined {
+  const w = folding[beat]
+  if (!w || side === 'L') return w
+  const [f, p, k] = w
+  return [[-f[0], f[1], f[2]], [-p[0], p[1], p[2]], k]
+}
+
 function folder() {
   const person = living('mum', { top: '#c9b6a0', bottom: '#4a4650' }, fold as Clip), { g, self, motion, run } = person
   const geometry = new T.PlaneGeometry(1, 1, 12, 10)
@@ -495,12 +514,12 @@ function folder() {
     return lump
   })
   const pile = washed.map((material, i) => {
-    const piece = new T.Mesh(new T.BoxGeometry(.24, .028, .2), material)
+    const piece = new T.Mesh(new T.BoxGeometry(.24, .028, .17), material)
     piece.position.set(-.5, .735 + i * .029, .25)
     return piece
   })
   // Their tea, at the front of the table the folded pieces go on.
-  const cup = mug(), saucer = new T.Vector3(-.52, .767, .385)
+  const cup = mug(), saucer = new T.Vector3(-.52, .767, .392)
   g.add(cloth, cup, stand(.43), stand(-.52), ...heap, ...pile)
   // Where the middle of the held edge was, so the hem can trail behind the hands.
   const mid = new T.Vector3(), last = new T.Vector3(), trail = new T.Vector3(), moved = new T.Vector3()
@@ -536,7 +555,7 @@ function folder() {
     const now = motion.apply(time, (now, left, right) => {
       const held = now.t - now.travel, work = ease(held / .3) * ease((now.hold - held) / .3)
       // Both hands go right down onto the piece in the heap, and bring it up from there.
-      const taking = now.beat === 'pick' ? ease((now.t - .4) / (now.travel - .4)) : now.beat === 'up' && fold.beats[now.index - 1]?.pose === 'pick' ? 1 - ease(now.t / .6) : 0
+      const taking = now.beat === 'pick' ? ease((now.t - .3) / (now.travel - .3)) : now.beat === 'up' && fold.beats[now.index - 1]?.pose === 'pick' ? 1 - ease(now.t / 1) : 0
       if (taking) {
         // Bend further over to get there.
         self.bones.torso.rotateX(-.2 * taking)
@@ -570,9 +589,13 @@ function folder() {
     const picked = fold.beats.filter(beat => beat.pose === 'pick' && clock >= beat.start + beat.travel).length
     const holding = next >= 0 && picked > done
     const sip = now.beat === 'look' ? sipping(now) : null
-    self.close('L', now.beat === 'talk' || now.beat === 'ease' || sip ? .2 : .65)
-    self.close('R', now.beat === 'talk' || now.beat === 'ease' ? .2 : sip ? .2 + .55 * sip.reach : .65)
+    // The fingers open and close over the time the body takes to travel, never in one frame.
+    const shut = (beat: string) => beat === 'talk' || beat === 'ease' || beat === 'look' ? .2 : .65
+    const grasp = T.MathUtils.lerp(shut(fold.beats[(now.index + fold.beats.length - 1) % fold.beats.length].name), shut(now.beat), ease(now.t / now.travel))
+    self.close('L', grasp)
+    self.close('R', sip ? .2 + .55 * sip.reach + .45 * (1 - ease(now.t / .5)) * (1 - sip.reach) : grasp)
     breathe(person, time, dt, now.beat)
+    for (const side of ['L', 'R'] as const) wristAct(fold.beats, now, self, side, folderWrist)
     g.updateMatrixWorld(true)
     cup.position.copy(saucer)
     cup.rotation.set(0, 0, 0)
@@ -587,8 +610,9 @@ function folder() {
     cloth.visible = holding
     if (!holding) return
     cloth.material = washed[done]
-    palm('L', L)
-    palm('R', R)
+    // Held in the fingers, a little past the hollow of the hand.
+    inHand(self, g, 'L', L, .02)
+    inHand(self, g, 'R', R, .02)
     // It opens as it is lifted out, and is doubled up once its corners have met.
     const opening = now.beat === 'up' && fold.beats[now.index - 1]?.pose === 'pick' ? ease(now.t / now.travel) : now.beat === 'pick' ? 0 : 1
     const halved = now.beat === 'press' ? ease(now.t / now.travel) : now.beat === 'place' ? 1 : 0
@@ -600,7 +624,7 @@ function folder() {
     const laid = now.beat === 'place' ? ease((now.t - .85) / (now.travel - .85)) : 0
     const from = heap[done].position, to = pile[done].position
     const rest = laid
-      ? (u: number, v: number): [number, number, number] => [to.x + (.5 - u) * .24, to.y + .015, to.z + (.5 - v) * .2]
+      ? (u: number, v: number): [number, number, number] => [to.x + (.5 - u) * .24, to.y + .015, to.z + (.5 - v) * .17]
       : (u: number, v: number): [number, number, number] => [from.x + (.5 - u) * .15,
         from.y + .05 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) + .012 * Math.sin(u * 17 + v * 11), from.z + (.5 - v) * .13]
     hang(L, R, (.12 + .3 * opening) * (1 - .55 * halved), swing * (1 - laid), dt, rest, laid || crumpled)

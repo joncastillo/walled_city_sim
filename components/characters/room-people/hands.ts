@@ -86,3 +86,29 @@ export function set(out: Hold, at: Vec, fingers: Vec, palm: Vec, close: number) 
   out.palm.set(...palm)
   out.close = close
 }
+
+const turned = newHold()
+// Turn a wrist where the hand already is: the way the fingers point and the palm faces, by weight. Nothing moves
+// but the arm round the hand, so it can go over any clip.
+export function turnHand(self: Person, side: Side, fingers: Vec, palm: Vec, weight: number, flare = .55) {
+  if (weight <= .001) return
+  self.model.updateMatrixWorld(true)
+  self.model.worldToLocal(self.bones[`hand${side}`].localToWorld(turned.at.copy(holdOf(side))))
+  turned.fingers.set(...fingers).normalize()
+  turned.palm.set(...palm).normalize()
+  placeHand(self, side, turned, weight, flare)
+}
+
+// Turns of the wrist through a loop of beats, eased from one beat's to the next as the body travels. of gives a
+// beat's turn for a side, or nothing to leave the wrist as the arm carries it.
+export type Wrist = readonly [Vec, Vec, number]
+export function wristAct(beats: { name: string }[], now: Now, self: Person, side: Side, of: (beat: string, side: Side) => Wrist | undefined, flare = .55) {
+  const a = of(beats[(now.index + beats.length - 1) % beats.length].name, side), b = of(now.beat, side)
+  const s = ease(now.t / Math.max(.01, now.travel))
+  const one = a ?? b, two = b ?? a
+  if (!one || !two) return 0
+  const mix = (x: Vec, y: Vec): Vec => [x[0] + (y[0] - x[0]) * s, x[1] + (y[1] - x[1]) * s, x[2] + (y[2] - x[2]) * s]
+  const weight = (a ? a[2] : 0) + ((b ? b[2] : 0) - (a ? a[2] : 0)) * s
+  turnHand(self, side, mix(one[0], two[0]), mix(one[1], two[1]), weight, flare)
+  return weight
+}
