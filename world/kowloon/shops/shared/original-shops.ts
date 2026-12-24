@@ -94,6 +94,21 @@ function threshold(room: T.Group, model: T.Object3D) {
   part(new T.PlaneGeometry(wide, .22).rotateX(-Math.PI / 2).rotateY(Math.PI), dirt, x, .006, z - .17)
 }
 
+// Three leaves vertex colours out of the glow. On goods coloured that way a white glow washed red pails, dark washing
+// and brown bottles out to pale, so their glow is tinted by the same colour.
+function glowInColour(mat: T.MeshStandardMaterial) {
+  if (mat.userData.glowInColour) return
+  mat.userData.glowInColour = true
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+        totalEmissiveRadiance *= vColor.rgb;
+      #endif`)
+  }
+  mat.customProgramCacheKey = () => 'glow-in-colour'
+  mat.needsUpdate = true
+}
+
 export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean, dress?: (model: T.Group) => void) {
   const url = textureURL(kind === 'store' ? 'sundry.glb' : 'dentist.glb', files[kind])
   if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => low ? g.scene : reprint(g.scene, kind)))
@@ -109,6 +124,7 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
       if (mat.name === 'shop_glint') { mat.emissive = new T.Color('#dfe8e4'); mat.emissiveIntensity = .25 } // daylight on the panes
       // Printed goods, paper and tiles carry a little of their own colour, standing in for bounce light (Low has no lamps here).
       if (mat.map && !mat.emissiveMap) { mat.emissiveMap = mat.map; mat.emissive = mat.color.clone(); mat.emissiveIntensity = .1; mat.needsUpdate = true }
+      if (mat.vertexColors) glowInColour(mat)
       if (/^tex_clinic_(mosaic|sign|side|stripe)/.test(mat.name)) { mat.emissive.multiply(new T.Color('#ffdcae')); mat.emissiveIntensity = .34 } // warm daylight on the clinic's street front (P05)
       if (mat.name.startsWith('tex_clinic_basin')) mat.emissiveIntensity = 0 // wet stone takes only the light that falls on it
       if (mat.name === 'shop_glow') { mat.emissive = new T.Color('#fff2cc'); mat.emissiveIntensity = .7 }

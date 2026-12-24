@@ -12,13 +12,24 @@ const depth = .72
 function stairWall(seed: number) {
   const map = canvasMap(256, 640, c => {
     const r = random(seed)
-    c.fillStyle = '#a2b6bc'; c.fillRect(0, 0, 256, 640)
+    c.fillStyle = '#93aca8'; c.fillRect(0, 0, 256, 640)
     for (let i = 0; i < 170; i++) {
       const x = r() * 256, y = r() * 640, R = 8 + r() * r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R)
       g.addColorStop(0, i % 3 ? 'rgba(62,58,72,.22)' : 'rgba(226,232,230,.35)'); g.addColorStop(1, 'rgba(120,120,130,0)')
       c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
     }
     for (let i = 0; i < 7000; i++) { c.fillStyle = 'rgba(48,40,58,' + r() * .45 + ')'; c.fillRect(r() * 256, r() * 640, 1.5, 1.5) }
+    // Seepage runs down from the flight above, and the limewash has come away in ragged islands.
+    for (let i = 0; i < 46; i++) {
+      const x = r() * 256, y = r() * r() * 420, long = 50 + r() * 300, run = c.createLinearGradient(0, y, 0, y + long)
+      run.addColorStop(0, i % 4 ? 'rgba(46,70,66,.45)' : 'rgba(112,84,52,.45)'); run.addColorStop(1, 'rgba(60,80,76,0)')
+      c.fillStyle = run; c.fillRect(x, y, 1 + r() * r() * 9, long)
+    }
+    for (let i = 0; i < 22; i++) {
+      const x = r() * 256, y = r() * 640, R = 4 + r() * r() * 30
+      const ragged = (dy: number, tone: string) => { const q = random(seed + 90 + i); c.fillStyle = tone; c.beginPath(); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, d = R * (.5 + q()); c.lineTo(x + Math.cos(a) * d * .8, y + dy + Math.sin(a) * d) } c.fill() }
+      ragged(-2.5, 'rgba(24,32,32,.6)'); ragged(0, i % 3 ? '#6f7a76' : '#b4bfb8')
+    }
     const foot = c.createLinearGradient(0, 300, 0, 640)
     foot.addColorStop(0, 'rgba(34,24,46,0)'); foot.addColorStop(1, 'rgba(34,24,46,.85)')
     c.fillStyle = foot; c.fillRect(0, 300, 256, 340)
@@ -80,6 +91,21 @@ export function stairGrille(o: T.Object3D, seed: number) {
   const shackle = new T.Mesh(new T.TorusGeometry(.017, .0045, 6, 14, Math.PI), steel)
   shackle.position.set(-.02, .921, .006)
   o.add(shackle)
+  // Old webs, grey with dust, sag across the corners between the bars.
+  const web = new T.LineBasicMaterial({ color: '#8d8a92', transparent: true, opacity: .5 }), threads: number[] = []
+  for (const [cx, cy, reach] of [[-w / 2 + .03, h - .12, .2], [w / 2 - .13, h - .12, .16], [-w / 2 + .03, 1.6, .1], [-.02, 1.14, .09]]) {
+    const inward = cx < 0 ? 1 : -1
+    const spokes = Array.from({ length: 6 }, (_, i) => { const a = i / 5 * Math.PI / 2, far = reach * (.6 + r() * .6); return [cx + inward * Math.cos(a) * far, cy - Math.sin(a) * far] })
+    for (const [x, y] of spokes) threads.push(cx, cy, -.012, x, y, -.012)
+    for (const t of [.35, .6, .85]) for (let i = 0; i < 5; i++) {
+      const [ax, ay] = spokes[i], [bx, by] = spokes[i + 1], k = t + (r() - .5) * .1
+      const mx = cx + ((ax + bx) / 2 - cx) * k, my = cy + ((ay + by) / 2 - cy) * k - .012 * r()
+      threads.push(cx + (ax - cx) * k, cy + (ay - cy) * k, -.012, mx, my, -.012, mx, my, -.012, cx + (bx - cx) * k, cy + (by - cy) * k, -.012)
+    }
+  }
+  const webs = new T.BufferGeometry()
+  webs.setAttribute('position', new T.Float32BufferAttribute(threads, 3))
+  o.add(new T.LineSegments(webs, web))
   // Lugs hold the frame to the jambs, a rivet through each rail end.
   for (const s of [-1, 1]) for (const y of [.18, .84, 1.4, h - .16]) {
     box(o, [s * (w / 2 + .018), y, -.008], [.075, .032, .012], '#2a2130')
