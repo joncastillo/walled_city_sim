@@ -11,7 +11,7 @@ import { bareBlock } from '../../../../components/architecture/bare-block'
 import { steelDoor } from '../../../../components/architecture/steel-door'
 import { cabinetHardware, cabinetStand } from '../../../../components/electrical/street-cabinet'
 import { coupling, flange, saddle, stopcock, pipeBand, servicePaint } from '../../../../components/plumbing/pipe-fittings'
-import { paper, pasteWeep, tornRemnant } from '../../../../components/signs/notice'
+import { paper, pasteWeep, tornRemnant, tornStrip } from '../../../../components/signs/notice'
 import { box,random,rod,wire } from '../../../../engine/objects'
 
 function cabinetFinish(width:number,height:number,seed:number) {
@@ -131,9 +131,9 @@ export function servicePassage(g:T.Group) {
   // The two government sheets on the cabinet door, sized and spaced as in study-4.
   for (const warning of [true,false]) {
     const sheet=paper(warning, warning ? 52 : 90)
-    sheet.position.set(.764,warning?1.78:1.27,-7.2465)
+    sheet.position.set(.764,warning?1.78:1.42,-7.2465)
     sheet.rotation.z=warning?.038:-.09
-    sheet.scale.setScalar(warning?.7:.89)
+    sheet.scale.setScalar(warning?.7:.8)
     // As much of their own colour as the cabinet paint keeps, so they do not sink into the recess.
     const face=sheet.material as T.MeshStandardMaterial
     face.emissive.set('#ffffff'); face.emissiveMap=face.map; face.emissiveIntensity=.08
@@ -144,6 +144,12 @@ export function servicePassage(g:T.Group) {
       const old=tornRemnant(.085,.11,23)
       old.position.set(.19,-.2,-.0002)
       sheet.add(old)
+    } else {
+      // The foot corner has peeled into a curl, as on the photographed sheet.
+      const curl=tornStrip(.085,.014,5)
+      curl.position.set(.106,-.152,.001)
+      curl.rotation.z=.5
+      sheet.add(curl)
     }
     g.add(tag(sheet, warning ? 'poster-cabinet-ratbait' : 'poster-cabinet-private'))
   }
