@@ -297,13 +297,19 @@ Claude Code agent. First used on 2026-12-24 for the [Fable-only zone](fable-zone
 built 21 objects in about an hour. Tools: `tools-project/rented-agents/`. Keys come from the
 environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a file.
 
-1. **Ask first.** Agree the number of machines, the price cap for each and the model. On 2026-12-24:
-   at most 10, at or under USD 0.070 an hour each, `claude-fable-5-2`.
+1. **Ask first.** Agree the number of machines, the price cap for each and the model. On 2026-12-25:
+   at most 15, at or under USD 0.070 an hour each. `claude-fable-5-2` for the Fable zone, Sonnet for the rest.
+   `rent-loop.sh` in `.local/fable-fleet` rents up to the agreed number every 20 minutes.
+   The split (owner, 2026-12-25): rented machines do model, Blender, cutout and photo listing work.
+   This PC paints the P-H3-Image pictures and runs every check, build and push.
 2. **One file per object.** Give every object its own file and a short brief with size, origin and
    position (see `fable-zone/plan.ts`). Push placeholders to main first. A worker edits only its own
    files, so merges never conflict.
 3. **Rent and set up.** `rent.py N`, then `fleet.py setup`. The checkout leaves out the research
-   photos. Machines destroy themselves after 20 idle minutes.
+   photos, so workers use only the photos in `public/references`. Machines destroy themselves after
+   20 idle minutes. A machine is ready only when Claude Code and the node modules are in place. If
+   `fleet.py status` shows a machine that never gets ready, read `/workspace/setup.log` on it, remove
+   `/workspace/fable/setup.started` and run the setup again.
 4. **Start.** Write one task file per machine in `.local/fable-fleet/task-ID.md` and list its objects
    in `assign.json`. `fleet.py start ID TASKFILE` sends the task and the Claude token over SSH.
    The token is not stored on this PC's disk. Start one machine, check it runs, then the rest.
@@ -331,14 +337,39 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    "Vast Sonnet PLACE". When nothing fits, the machine only merges main (`tasks/reconcile-task.md`). Entries are
    marked Processing on the review page as they are handed out. The review queue has no model tag: the person who
    fills `queue.json` chooses the model. Never put objects that live in one file on two machines.
+   Keys that start with `queue/` are open tasks of the [contributor service](contributors.md). They cannot be
+   held there, so the feeder leaves out any that are no longer open when it hands the batch out. Tell the session
+   that runs the helpers which title groups you took. Mark them done in the service after the merge.
    Merge the workers with `python tools-project/rented-agents/pull.py`: it fetches each machine's branch, merges it
    and compiles. A branch that does not compile with main is refused; the worker repairs it itself, because every
-   task starts with "merge main and make it compile" (`tasks/*.md`). Before each push run tsc, check:seams,
-   `npm run build` (commit re-baked lightmaps) and make sure the release would accept every built file.
+   task starts with "merge main and make it compile" (`tasks/*.md`). Before each push run tsc, check:seams and
+   `npm run build`, and make sure the release would accept every built file (`allow_check.py`). Wait for each
+   check's exit code: a check that is still running has not passed. Put re-baked light maps back with
+   `git checkout`; only the [releaser](releases.md#one-releaser) commits them. `push_loop.py 15` does all of this every
+   15 minutes and writes `.local/fable-fleet/push.log`. It refuses to push while any file is changed but not
+   committed, so commit your own edits at once. After a push, ask the releaser to publish.
 9. **Show the machines online.** Keep `python tools-project/rented-agents/dashboard.py` running. It sends the list
    of machines, their cards, sessions and latest notes to the public page
    [Rented machines](https://kowloon.joncastillo.dev/progress/gpus.html) once a minute. It sends no addresses or keys.
-10. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
+   The page lists the waiting batches of `queue.json` under the machines.
+10. **List photos tile by tile.** To saturate a photo, queue inventory batches (keys `inventory/NAME/part-N`,
+    made as in `.local/fable-fleet`): the task cuts the photo into enlarged overlapping tiles, lists everything in
+    each tile with a box, draws the boxes and adds what has none. The worker builds nothing in that task. A dense
+    tile of a cut-open drawing gives 100 to 350 entries. On this PC `python tools-project/rented-agents/cutouts.py`
+    joins the tile lists into `.local/reviews/cutouts/NAME.json` and prints tiles listed of tiles in the grid;
+    `cutouts.py sheet NAME` draws the joined boxes over the photo. Then record the list in the
+    [scene database](scene-database.md), have a second agent look for what has no box, and queue build batches
+    from the entries, worst match first. Shared rule:
+    [list a dense photo tile by tile](../ai_automation/subtasks/_workflow_cutouts_visual-extraction.md#list-a-dense-photo-tile-by-tile).
+11. **Paint on this PC.** For a surface that [the table](#choose-the-surface) gives to P-H3-Image, the worker
+    installs a flat guide as the object's picture and writes `out/texture-requests/NAME.json` (target, prompt,
+    reference, used_by). After the collector has run, `python tools-project/rented-agents/paint_requests.py`
+    paints three seeds per request through the local ComfyUI and writes `.local/h3/requests/NAME/sheet.jpg`.
+    Look at the sheet close up: wording must be unchanged and nothing may be added around the surface.
+    Install the best with `paint_requests.py use NAME SEED`, or keep the guide when no seed is better.
+12. **No builds on rented machines.** A trial on 2026-12-25 failed: headless Chrome there has no usable WebGL2
+    for the seam check, and Vast bills for the data. `build.py` and `build-server.sh` are not in use.
+13. **Finish.** Destroy the machines when their work is merged, confirm none is left and report the cost.
 
 ## Push and deploy
 

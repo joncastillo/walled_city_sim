@@ -16,6 +16,9 @@ For example, 4 regions with 5 passes each give 20 checks.
     Photo P04    Inspected 15/20 (75%)    Documented 8/10 (80%)    Built 3/6 (50%)
     Next         Find a side view of the lower hinge.
 
+For a photo listed [tile by tile](_workflow_cutouts_visual-extraction.md#list-a-dense-photo-tile-by-tile), also show
+tiles listed / tiles in the grid and the number of entries.
+
 Count a finding once across overlapping regions. Link repeated sightings
 to the same scene task. Keep unresolved findings in the record. Explain
 any exclusions from the build count. Count a built detail only when
