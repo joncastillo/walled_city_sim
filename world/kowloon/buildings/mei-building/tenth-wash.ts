@@ -3,7 +3,7 @@
 // east, z 0 to 3.86 south, with the washroom box in the south-west corner and a screen wall by the door. All
 // inferred.
 import * as T from 'three'
-import { add, bag, broomAt, carton, cord, doorFrame, finish, hat, hookRail, onWall, papers, photo, riceBin, sandals, sheet, shirt, shrine,
+import { add, bag, broomAt, carton, cord, doorFrame, doorLeaf, finish, hat, hookRail, onWall, papers, photo, riceBin, sandals, sheet, shirt, shrine,
   socket, splashback, switchRun, thermos, windowFrame } from './flat-kit'
 import type { Face } from './flat-shell'
 import type { Shell } from './tenth-shell'
@@ -29,6 +29,8 @@ function fitOut(g: T.Group) {
 
   // North: the front door, and the prints over the slung bed.
   doorFrame(n, .28, 1.14, 2.05, '#6a3b30')
+  // The same door, standing open into the room: its painted inner face.
+  doorLeaf(onWall(g, { from: [.357, .82], to: [.357, 0] }), 0, .82, 2.04, '#8a5a48')
   sheet(n, 1.75, 1.93, .42, .3, -.02, papers.scenery, .02)
   photo(n, 2.2, 1.9, .2, .15, 3, .02)
   photo(n, 2.47, 1.97, .11, .15, 1, -.02)
