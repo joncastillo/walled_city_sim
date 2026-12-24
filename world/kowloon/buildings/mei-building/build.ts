@@ -1,6 +1,7 @@
 import { toiletExtras } from './toilet-extras'
 import { upperFittings } from './upper-fittings'
 import { washDress } from './washroom-dress'
+import { washDoor } from './washroom-door'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
 import { registerRoom } from '../../../../engine/batch-visibility'
@@ -286,7 +287,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     standIn()
     const drawn = g.children.slice(at)
     // Static batching joins meshes by finish whatever their own visibility, so the finish is what is hidden.
-    if (washPart(n, name + toilets.indexOf(t))) for (const o of drawn) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
+    const taken = washPart(n, name + toilets.indexOf(t))
+    if (taken) for (const o of drawn) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
+    return taken
   }
 
   // The toilets on a floor: a squat pan with its cistern up on the wall, or a seated one, and the drain out.
@@ -321,7 +324,14 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         span(mid - toiletDoor / 2, mid + toiletDoor / 2, t.north, t.north + .05, floor + doorHead, high, inside)
         // The door stands open inside, hung on the west jamb.
         if (fitted.rooms && n === meiFloor && i === meiToilet) meiDoor(g, floor)
-        else modelled(n, t, 'door', () => openLeaf(mid - toiletDoor / 2 + .025, t.north + .05, 0, 1, toiletDoor - .06, floor))
+        else {
+          const at = g.children.length, hinge = mid - toiletDoor / 2 + .025
+          if (!modelled(n, t, 'door', () => openLeaf(hinge, t.north + .05, 0, 1, toiletDoor - .06, floor))) {
+            // The plain leaf stays, unseen, for the floor's light bake; the boarded one stands in its place.
+            for (const o of g.children.slice(at)) if (o instanceof T.Mesh) o.material = unseen
+            washDoor(g, hinge, t.north + .05, toiletDoor - .06, floor, n * 2 + i, n !== 10)
+          }
+        }
         // Mei's has its own tiles, sink and ledge, from the photograph.
         if (fitted.rooms && n === meiFloor && i === meiToilet) meiWashroom(g, floor, high)
         else about(g, 'washroom-basin', () => modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1)))

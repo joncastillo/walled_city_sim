@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, glow, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { washWalls } from './washroom-walls'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 
 // What a shared wash room upstairs is lined with: a glazed dado against the splash, a tiled floor falling
@@ -14,7 +15,9 @@ const soap = new T.MeshStandardMaterial({ color: '#c99a3c', roughness: .35 })
 const enamel = new T.MeshStandardMaterial({ color: '#e4e0d2', roughness: .22 })
 const blue = new T.MeshStandardMaterial({ color: '#35507c', roughness: .3 })
 
-export function washDress(parent: T.Object3D, t: { west: number, east: number, north: number, south: number }, floor: number, seed: number) {
+type Room = { west: number, east: number, north: number, south: number, vent: { from: number, to: number } }
+
+export function washDress(parent: T.Object3D, t: Room, floor: number, seed: number) {
   const g = new T.Group()
   const west = t.west + .05, east = t.east - .05, north = t.north + .05, south = t.south
   const wide = east - west, deep = south - north, mid = (west + east) / 2, tall = 1.35
@@ -32,6 +35,7 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
   // A rounded capping course finishes the tiles.
   rod(g, [west, floor + tall, south - .012], [east, floor + tall, south - .012], .014, blue, 8)
   for (const x of [west + .012, east - .012]) rod(g, [x, floor + tall, north], [x, floor + tall, south], .014, blue, 8)
+  washWalls(g, t, floor, seed)
   // The trap.
   rod(g, [mid + .2, floor + .006, north + .42], [mid + .2, floor + .012, north + .42], .058, brass, 20)
   for (let k = -2; k <= 2; k++) box(g, [mid + .2 + k * .017, floor + .013, north + .42], [.007, .002, .085 - Math.abs(k) * .015], dark)
