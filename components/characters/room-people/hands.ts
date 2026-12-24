@@ -112,3 +112,35 @@ export function wristAct(beats: { name: string }[], now: Now, self: Person, side
   turnHand(self, side, mix(one[0], two[0]), mix(one[1], two[1]), weight, flare)
   return weight
 }
+
+// A drink with the right hand: round the cup from its side with the thumb up, up to the lips, tipped and back.
+// d is how far along (people/mug.ts), rest the cup's middle where it stands (in g). Call once the trunk and head
+// are posed and before anything reads the hands; it moves the cup too.
+export type Sip = { reach: number, lift: number, tip: number, held: boolean }
+const cupHeld = newHold(), lips = new T.Vector3(), middle = new T.Vector3(), upright = new T.Vector3()
+const thumb = new T.Vector3(), out = new T.Vector3()
+export function sip(self: Person, g: T.Object3D, cup: T.Object3D, rest: T.Vector3, d: Sip, radius: number, half: number) {
+  cup.position.copy(rest)
+  cup.quaternion.identity()
+  if (d.reach <= .001) return
+  const angle = .7 * d.tip
+  self.bones.head.rotateX(.16 * d.tip)
+  self.model.updateMatrixWorld(true)
+  // In model space they face -Z: the cup tips its mouth back towards +Z, and its near rim meets the lips.
+  self.model.worldToLocal(self.bones.head.localToWorld(lips.set(0, .03, -.122)))
+  upright.set(0, Math.cos(angle), Math.sin(angle))
+  lips.addScaledVector(upright, -half).add(out.set(0, Math.sin(angle), -Math.cos(angle)).multiplyScalar(radius))
+  middle.set(-rest.x, rest.y, -rest.z).lerp(lips, d.lift)
+  middle.y += .03 * Math.sin(Math.PI * d.lift)
+  cupHeld.fingers.set(-.5 - .25 * d.lift, .1 * d.lift, -.86)
+  cupHeld.fingers.addScaledVector(upright, -cupHeld.fingers.dot(upright)).normalize()
+  cupHeld.palm.crossVectors(upright, cupHeld.fingers).normalize()
+  cupHeld.at.copy(middle).addScaledVector(cupHeld.palm, -radius + .006)
+  placeHand(self, 'R', cupHeld, d.reach, .5)
+  self.close('R', .2 + (radius > .035 ? .3 : .5) * Math.min(1, d.reach * 1.2))
+  if (!d.held) return
+  // From where the hand really is, so it stays in the fingers.
+  thumb.copy(holdOf('R')).addScaledVector(palmOf('R'), radius - .006)
+  g.worldToLocal(self.bones.handR.localToWorld(cup.position.copy(thumb)))
+  cup.quaternion.setFromUnitVectors(thumb.set(0, 1, 0), out.set(-upright.x, upright.y, -upright.z))
+}
