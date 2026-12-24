@@ -12,9 +12,11 @@ import { blotch, FONT, matte, SHADE, shadeFilm, speckle, streaks } from './lot-7
 // stencilled number (217, made up) and the cap bolt. Lit bollards of the time had such parts; these are by eye.
 // Units are metres. The island lies along x about the origin; nothing passes z -0.4 or z 0.4.
 const LONG = 3.2, WIDE = .8, HIGH = .15, R = WIDE / 2, PX = 320
+// The kerb stones stand this far inside the 0.8 m, so that the silt and grit lying against their foot fit within it.
+const SKIRT = .022
 
 // The outline of the island seen from above, inset by a margin: two straights joined by half circles.
-function outline(inset: number, arc = 14) {
+function outline(inset: number, arc = 32) {
   const pts: [number, number][] = [], r = R - inset, half = LONG / 2 - R
   for (let i = 0; i <= arc; i++) { const a = -Math.PI / 2 + i * Math.PI / arc; pts.push([half + Math.cos(a) * r, Math.sin(a) * r]) }
   for (let i = 0; i <= arc; i++) { const a = Math.PI / 2 + i * Math.PI / arc; pts.push([-half + Math.cos(a) * r, Math.sin(a) * r]) }
@@ -31,7 +33,7 @@ function islandFinish() {
     blotch(c, w, top, 3, 60, 70, .12)
     // Granite kerb stones round the edge, 12 cm wide, with joints.
     c.save()
-    const path = (inset: number) => { c.beginPath(); outline(inset, 24).forEach(([x, z], i) => { const px = (x + LONG / 2) * PX, py = (z + R) * PX; i ? c.lineTo(px, py) : c.moveTo(px, py) }); c.closePath() }
+    const path = (inset: number) => { c.beginPath(); outline(inset, 32).forEach(([x, z], i) => { const px = (x + LONG / 2) * PX, py = (z + R) * PX; i ? c.lineTo(px, py) : c.moveTo(px, py) }); c.closePath() }
     path(0); c.fillStyle = '#99968c'; c.fill()
     path(.125); c.fillStyle = '#85817a'; c.fill()
     c.strokeStyle = 'rgba(40,36,30,.7)'; c.lineWidth = 2.5; c.stroke()
@@ -47,7 +49,9 @@ function islandFinish() {
     for (let i = 0; i < 5; i++) { let x = 120 + r() * 780, y = 44; c.beginPath(); c.moveTo(x, y); while (y < 212) { x += (r() - .5) * 26; y += 8 + r() * 16; c.lineTo(x, y) } c.stroke() }
     for (let i = 0; i < 160; i++) { const a = r() * 6.283, px = 512 + Math.cos(a) * (380 + r() * 20), py = 128 + Math.sin(a) * 86; c.fillStyle = 'rgba(70,86,48,' + (.2 + r() * .4) + ')'; c.fillRect(px, py, 2 + r() * 6, 2 + r() * 3) }
     for (let i = 0; i < 40; i++) { c.fillStyle = r() < .5 ? 'rgba(28,26,24,.5)' : 'rgba(214,208,196,.5)'; c.beginPath(); c.ellipse(60 + r() * 900, 30 + r() * 196, 2 + r() * 4, 2 + r() * 3, r() * 3, 0, 6.3); c.fill() }
-    speckle(c, w, top, 5, 9000, .3, .1)
+    speckle(c, w, top, 5, 2200, .22, .08)
+    // Fine aggregate: single grains, dark and pale, and mica glints in the granite.
+    for (let i = 0; i < 26000; i++) { const v = r(); c.fillStyle = v < .5 ? 'rgba(30,28,24,' + (.1 + r() * .3) + ')' : v < .9 ? 'rgba(236,232,220,' + (.08 + r() * .22) + ')' : 'rgba(120,96,70,' + (.15 + r() * .25) + ')'; c.fillRect(r() * w, r() * top, .6 + r() * 1.1, .6 + r() * 1.1) }
     // Soot and rubber dust lie heaviest along the kerb stones, which no broom reaches.
     path(.06); c.strokeStyle = 'rgba(40,36,30,.22)'; c.lineWidth = 34; c.stroke()
     // Dirt swept against the foot of the bollard and into the lee of the kerb.
@@ -57,18 +61,25 @@ function islandFinish() {
     c.save(); c.translate(0, top)
     c.fillStyle = '#8f8c82'; c.fillRect(0, 0, w, band)
     blotch(c, w, band, 7, 50, 40, .14)
-    speckle(c, w, band, 8, 5000, .3, .18)
-    for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(20,20,20,' + (.15 + r() * .4) + ')'; c.fillRect(r() * w, 2 + r() * 18, 20 + r() * 110, 1.5 + r() * 5) }
+    speckle(c, w, band, 8, 1500, .25, .14)
+    for (let i = 0; i < 9000; i++) { const v = r(); c.fillStyle = v < .55 ? 'rgba(30,28,24,' + (.1 + r() * .3) + ')' : 'rgba(236,232,220,' + (.08 + r() * .2) + ')'; c.fillRect(r() * w, r() * band, .6 + r() * 1.2, .6 + r() * 1.2) }
+    // Tyre rubber wiped along the upper edge in short strokes that fade at both ends, and chips knocked off the arris.
+    for (let i = 0; i < 90; i++) {
+      const x0 = r() * w, long = 14 + r() * 80, y = 1 + r() * r() * 26, g = c.createLinearGradient(x0, 0, x0 + long, 0), a = .12 + r() * .34
+      g.addColorStop(0, 'rgba(18,18,18,0)'); g.addColorStop(.3 + r() * .4, 'rgba(18,18,18,' + a + ')'); g.addColorStop(1, 'rgba(18,18,18,0)')
+      c.fillStyle = g; for (const dx of [0, -w]) { c.save(); c.translate(dx, 0); c.fillRect(x0, y, long, .8 + r() * 2.6); c.restore() }
+    }
+    for (let i = 0; i < 16; i++) { c.fillStyle = 'rgba(196,192,180,.75)'; c.beginPath(); const x = r() * w; c.moveTo(x, 0); c.lineTo(x + 5 + r() * 12, 0); c.lineTo(x + 3 + r() * 6, 2 + r() * 5); c.closePath(); c.fill() }
     const foot = c.createLinearGradient(0, 30, 0, band); foot.addColorStop(0, 'rgba(50,44,34,0)'); foot.addColorStop(1, 'rgba(50,44,34,.75)')
     c.fillStyle = foot; c.fillRect(0, 30, w, band - 30)
-    c.fillStyle = 'rgba(36,32,26,.75)'; for (let x = 0; x < w; x += w / 12) c.fillRect(x, 0, 2.5, band)
+    for (let x = 0; x < w; x += w / 3) { c.fillStyle = 'rgba(22,20,16,.9)'; c.fillRect(x + 1, 0, 3, band); c.fillStyle = 'rgba(210,206,194,.35)'; c.fillRect(x + 4, 0, 1.2, band * .7); c.fillRect(x - .2, 0, 1.2, band * .7) }
     c.restore()
   }) })
 }
 
 // The island as one skin: kerb face, a worn arris, and the top.
 function island() {
-  const ring = outline(0), inner = outline(.018), n = ring.length, pos: number[] = [], uv: number[] = [], idx: number[] = []
+  const ring = outline(SKIRT), nose = outline(SKIRT + .005), inner = outline(SKIRT + .02), n = ring.length, pos: number[] = [], uv: number[] = [], idx: number[] = []
   const split = 256 / 320
   let run = 0
   const along = ring.map((p, i) => { if (i) run += Math.hypot(p[0] - ring[i - 1][0], p[1] - ring[i - 1][1]); return run })
@@ -77,23 +88,56 @@ function island() {
   // Two rings for the face (the outline is closed with a repeat of its first point so the picture meets itself).
   for (let i = 0; i <= n; i++) {
     const [x, z] = ring[i % n], u = (i === n ? total : along[i]) / total
-    pos.push(x, 0, z, x, HIGH - .018, z)
-    uv.push(u, 0, u, (1 - split) * .92)
+    pos.push(x, 0, z, x, HIGH - .02, z)
+    // The face picture goes four times round, so a stone is 0.6 m long and its grain is fine.
+    uv.push(u * 4, 0, u * 4, (1 - split) * .92)
   }
   for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
   // The arris and the top, mapped from above.
   const base = pos.length / 3
-  for (let i = 0; i < n; i++) { const [x, z] = ring[i], [ix, iz] = inner[i]; pos.push(x, HIGH - .018, z, ix, HIGH, iz); uv.push(...plan(x, z), ...plan(ix, iz)) }
-  for (let i = 0; i < n; i++) { const a = base + i * 2, b = base + ((i + 1) % n) * 2; idx.push(a, a + 1, b, a + 1, b + 1, b) }
+  // The arris is worn round, not cut: three rings from the face over the nose to the top.
+  for (let i = 0; i < n; i++) { const [x, z] = ring[i], [mx, mz] = nose[i], [ix, iz] = inner[i]; pos.push(x, HIGH - .02, z, mx, HIGH - .006, mz, ix, HIGH, iz); uv.push(...plan(x, z), ...plan(mx, mz), ...plan(ix, iz)) }
+  for (let i = 0; i < n; i++) { const a = base + i * 3, b = base + ((i + 1) % n) * 3; idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1) }
   const mid = pos.length / 3
   pos.push(0, HIGH + .004, 0); uv.push(...plan(0, 0))
-  for (let i = 0; i < n; i++) idx.push(mid, base + ((i + 1) % n) * 2 + 1, base + i * 2 + 1)
+  for (let i = 0; i < n; i++) idx.push(mid, base + ((i + 1) % n) * 3 + 2, base + i * 3 + 2)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(idx)
   geo.computeVertexNormals()
   return geo
+}
+
+// What lies where the kerb meets the road, all within the island's 0.8 m: a band of black silt against the foot of
+// the stones, fading out toward the traffic, and the grit, leaf scraps and cigarette ends that wheels throw there.
+function skirt(k: Kit, film: T.Material, solid: T.Material) {
+  const r = random(515), outer = outline(0), foot = outline(SKIRT + .003), n = outer.length
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [], u = (SHADE.fall[0] + SHADE.fall[2]) / 2
+  // The film is darkest at the top of its picture: that edge goes to the kerb.
+  for (let i = 0; i < n; i++) { pos.push(outer[i][0], .0035, outer[i][1], foot[i][0], .0042, foot[i][1]); uv.push(u, .12, u, .98) }
+  for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, a + 1, b + 1, b) }
+  const band = new T.BufferGeometry()
+  band.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); band.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); band.setIndex(idx); band.computeVertexNormals()
+  k.solid(film, band)
+  // Up the face too: splash and rubber dust on the lowest 5 cm.
+  const up: number[] = [], upUV: number[] = [], upIdx: number[] = [], face = outline(SKIRT - .0015)
+  for (let i = 0; i < n; i++) { up.push(face[i][0], .002, face[i][1], face[i][0], .06, face[i][1]); upUV.push(u, .9, u, .02) }
+  for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; upIdx.push(a, a + 1, b, a + 1, b + 1, b) }
+  const splash = new T.BufferGeometry()
+  splash.setAttribute('position', new T.Float32BufferAttribute(up, 3)); splash.setAttribute('uv', new T.Float32BufferAttribute(upUV, 2)); splash.setIndex(upIdx); splash.computeVertexNormals()
+  k.solid(film, splash)
+  // Grit: stones 3 to 9 mm, thickest hard against the kerb.
+  for (let i = 0; i < 260; i++) {
+    const at = Math.floor(r() * n), t = r(), next = (at + 1) % n, out = r() * r()
+    const a = outline(SKIRT - .002 - out * (SKIRT - .004))
+    const x = a[at][0] + (a[next][0] - a[at][0]) * t, z = a[at][1] + (a[next][1] - a[at][1]) * t, size = .003 + r() * r() * .006
+    k.solid(solid, new T.OctahedronGeometry(size, 0).scale(1 + r() * .5, .55, 1).rotateY(r() * 6.3).translate(x, .0042 + size * .25, z), ['#3c3b3a', '#57544e', '#2f2f30', '#6a665c', '#4a4844'][i % 5])
+  }
+  for (let i = 0; i < 7; i++) {
+    const at = Math.floor(r() * n), [x, z] = outline(SKIRT - .011)[at]
+    k.solid(solid, new T.CylinderGeometry(.0038, .0038, .026, 5).rotateZ(Math.PI / 2).rotateY(Math.atan2(outer[(at + 1) % n][1] - outer[at][1], -(outer[(at + 1) % n][0] - outer[at][0])) + (r() - .5) * .5).translate(x, .0085, z), i % 3 ? '#cfc8b2' : '#a87a40')
+  }
 }
 
 // Moulded plastic, yellow below and white above, as it looks after years beside lorries.
@@ -165,8 +209,25 @@ function bollard(high: number) {
 
 // The pictures of the bollard's fittings on one sheet: [left, top, right, bottom] as fractions of it.
 const FIT: Record<'disc' | 'door' | 'number', [number, number, number, number]> = { disc: [0, 0, .5, 1], door: [.5, 0, .9, 1], number: [.9, 0, 1, .25] }
+// What glows on that sheet: only the two keep left discs, lit from inside by the bollard's lamp as such bollards
+// were. The lamp shows as a brighter heart behind the face; the white arrow passes most light, the blue little.
+function glow() {
+  const map = canvasMap(512, 256, c => {
+    c.fillStyle = '#000000'; c.fillRect(0, 0, 512, 256)
+    c.save(); c.beginPath(); c.arc(128, 128, 114, 0, 6.3); c.clip()
+    c.fillStyle = '#122a52'; c.fillRect(0, 0, 256, 256)
+    c.translate(128, 128); c.rotate(Math.PI / 4)
+    c.fillStyle = '#b8b6a6'; c.fillRect(-13, -72, 26, 96)
+    c.beginPath(); c.moveTo(-46, 16); c.lineTo(46, 16); c.lineTo(0, 80); c.closePath(); c.fill()
+    c.rotate(-Math.PI / 4)
+    const lamp = c.createRadialGradient(0, 10, 0, 0, 10, 120); lamp.addColorStop(0, 'rgba(255,244,214,.5)'); lamp.addColorStop(.5, 'rgba(255,244,214,.12)'); lamp.addColorStop(1, 'rgba(0,0,0,.45)')
+    c.fillStyle = lamp; c.fillRect(-128, -128, 256, 256)
+    c.restore()
+  })
+  return map
+}
 function fittingsFinish() {
-  return new T.MeshStandardMaterial({ roughness: .6, map: canvasMap(512, 256, c => {
+  return new T.MeshStandardMaterial({ roughness: .6, emissive: '#ffffff', emissiveIntensity: .55, emissiveMap: glow(), map: canvasMap(512, 256, c => {
     const r = random(3131)
     // Keep left: a blue disc with a white arrow down to the left, the blue gone chalky and scratched.
     c.fillStyle = '#8d8f8c'; c.fillRect(0, 0, 256, 256)
@@ -253,6 +314,7 @@ export function build() {
   }
   // Shade at the foot of the bollard, and a darker ring under the lip of its base, kept inside the kerb.
   const S = shadeFilm()
+  skirt(k, S, M)
   k.card(S, at, HIGH + .0062, 0, .96, .78, SHADE.pool, 0, '#ffffff', -Math.PI / 2)
   k.card(S, at, HIGH + .0068, 0, .74, .74, SHADE.pool, 0, '#ffffff', -Math.PI / 2)
   g.add(k.build())
