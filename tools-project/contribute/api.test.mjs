@@ -343,7 +343,7 @@ test('the page shows how long this run of the helper has lasted and what it gave
   await call('POST', 'submit', { token, at: at('11'), form: fields({ task: first.id, model: 'claude-sonnet-5-6', tokens: '1200', link: pr, summary: 'Done' }) })
   // The same run asks again: the clock keeps its start, and the work sent since then is counted.
   await call('POST', 'claim', { token, at: at('11'), body: { tools: ['claude'], session: 'run-a' } })
-  assert.deepEqual((({ since, tokens, tasks }) => [since, tokens, tasks])((await call('GET', 'queue', { token, at: at('11') })).data.helper), [at('10'), 1200, 1])
+  assert.deepEqual((({ since, ran, tokens, tasks }) => [since, ran, tokens, tasks])((await call('GET', 'queue', { token, at: at('11') })).data.helper), [at('10'), 3600, 1200, 1])
   // The helper is started again: a new run, with nothing given yet.
   await call('POST', 'release', { token, at: at('12'), body: { task: (await call('POST', 'claim', { token, at: at('12'), body: { tools: ['claude'], session: 'run-a' } })).data.id } })
   await call('POST', 'claim', { token, at: at('12'), body: { tools: ['claude'], session: 'run-b' } })

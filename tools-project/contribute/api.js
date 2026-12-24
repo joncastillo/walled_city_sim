@@ -518,7 +518,9 @@ async function dashboard(env, who, now) {
   return json({
     helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online,
       doing: mine ? { title: mine.title, step: STEPS[mine.step] || null, since: mine.step_at } : null,
-      since: online ? who.session_at : null, tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
+      // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
+      since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
+      tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
     open: open.slice(0, 60).map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
       fits: !who.hardware || fits(machine(read(row.requires)), has) })),

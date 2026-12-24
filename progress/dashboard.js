@@ -57,7 +57,7 @@ function helperCard(helper) {
     $('helper-art').dataset.state = helperState(helper)
     $('helper-art').replaceChildren(helperArt(helper, 76))
   }
-  began = helper.since ? Date.parse(helper.since) : null
+  began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
   clock()
   $('helper-tokens').textContent = count(helper.tokens)
   $('helper-tasks').textContent = (helper.tasks === 1 ? '1 task sent' : helper.tasks + ' tasks sent') + '. Tokens are counted when a task is sent.'
