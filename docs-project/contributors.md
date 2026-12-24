@@ -7,7 +7,7 @@ Nothing counts or appears until the owner accepts it. Chat is the one exception.
 | Way to help | What the person does | What they earn |
 | --- | --- | --- |
 | Lend AI tokens | Runs one script. Their own Claude Code or Codex does a task | 1 coin per 10,000 tokens |
-| Share photographs | Uploads a photo with a description. May mark it private. May ask that faces are anonymized | 50 coins |
+| Share photographs | Uploads a photo with a description. May keep it private. May let the workers use the faces | 50 coins |
 | Report a mistake or bug | Presses Feedback in the game's control panel, or uses the page | 20 coins |
 | Give money | Pays through one of the owner's payment methods | 100 coins per US dollar |
 
@@ -227,10 +227,16 @@ before copying it into References. Read a patch, put it on a branch with
 `owner.py apply`, and run the usual checks before merging. A private photo is never
 served to the public, even after it is accepted.
 
-**Anonymize faces.** The photo form has this box, ticked by default. `owner.py pending` shows it as `"anonymize": 1`. For such a photo:
+**Faces.** Faces are hidden in every photo that is shown. An upload is never served to the public. To show it in
+References, save a copy with every face blurred or covered first.
+
+**Keep private.** Use such a photo only to build scenes. Do not show it or a copy of it, and do not name or describe it
+in a report or an update.
+
+**Use faces for the scene.** The photo form has this box, not ticked by default. When it is ticked, `owner.py pending`
+shows `"anonymize": 0`, and a character may be modelled on a person in the photo. Otherwise it shows `"anonymize": 1`:
 
 - Do not build, paint or generate a character, face or portrait that resembles a person in it. Use it for the place, objects, clothing and light only.
-- The upload is never served to the public, because it shows the faces. To show it in References, save a copy with every face blurred or covered first.
 - Do not pass it to an image or 3D model as a face or identity reference.
 
 ## Boards, medals, coins and chat

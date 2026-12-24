@@ -114,6 +114,56 @@ On High, both apartment buildings start with smaller lighting maps.
 Original maps load one at a time within 6 m of the floor center height.
 Beyond 10 m the smaller maps take over. Low keeps the 512 pixel maps.
 
+## Work saved in each frame
+
+The street has about 35,000 objects. These steps keep them cheap and do not change the picture.
+Each has a switch to compare with.
+
+- High and Mid skip what walls hide (`?occlusion=off`).
+- On Mid a reflection is stored in the screen's colour format, so it shares the view's shaders
+  ([reflection-format.ts](../engine/reflection-format.ts)).
+- The lamp pool takes in lamps built after play starts. Any other way of raising the number of
+  visible lights makes Three.js build every shader again ([mobile-lights.ts](../engine/mobile-lights.ts)).
+- Still objects are not placed or listed again each frame (`?rest=off`,
+  [still-scene.ts](../engine/still-scene.ts)). An object that starts to move may be up to five frames late.
+- On Mid each shader is drawn once ahead of play (`?card=later`, [first-draws.ts](../engine/first-draws.ts)).
+- The Fable zone builds itself two seconds into play. Each object stays hidden until its shaders are ready
+  ([arrivals.ts](../engine/arrivals.ts)). Building an object still takes up to half a second of one frame.
+
+## Loading screen
+
+`showSteps` in `apps-project/main.ts` lists the steps this device goes through. Each has a meter and, where the
+number is known, a count. The line below says what is being worked on
+([loading-steps.ts](../engine/loading-steps.ts)). The first `progress` element stays the bar for the whole load:
+the page's scripts and the Fable zone read it.
+
+## Pictures on demand
+
+Shared surface pictures (`materials/painted.ts`, `scans.ts`, `street.ts`, `pbr/maps.ts` and the cloth
+weave) start as copies of 4 by 4 pixels that come with the page. The real file is fetched when the
+player first sees the surface or comes within 7 m. After a minute out of view and beyond 45 m the
+small copy returns. Use `?pictures=first` to fetch them all on the loading screen.
+`tools-project/texture_previews.py` makes the small copies during the build.
+
+Load a picture directly if code reads its pixels. Pictures inside model files and pictures loaded by
+a single prop still arrive at the start.
+
+## Models in the build
+
+The build packs every `.glb` with gzip and keeps its name; the page unpacks it. The host sends these files
+as they are, so without this step nothing shrinks them. On 2026-12-24 all quality levels together went from
+459 to 216 MB and the start of a Mid game from 246 to 135 MB.
+
+Leaving five floors of Mei's building (2, 3, 7, 9 and 10) out of the start was measured on the same day. It saves about
+2 s, 370 MB on the graphics card and, by file size, some 20 MB of download. The rooms are not built on demand yet.
+
+## Pictures painted by workers
+
+Four wall, floor and ceiling pictures of 1/F in Mei's building are worked out texel by texel. That took 30 s of the
+loading screen. `world/kowloon/buildings/mei-building/wall-pictures/` now paints them in workers during the
+downloads, byte for byte the same. Add a picture to `list.ts` and keep graphics code out of that folder.
+A tool that does not call `paintWallsAhead` paints them on the spot.
+
 ## Loading modes
 
 The World loading menu sets how much of the world stays loaded. The game
@@ -341,6 +391,8 @@ Use normal quality for final visual reviews.
 
 With session storage, an interrupted Low launch or visible walk selects
 lighter graphics on the next load. A second interruption waits for a tap.
+A phone keeps no records of merged parts, and an iPhone does not load the doctors' cast, as its
+bare building has no rooms. Page memory is highest at 'Building apartments', before objects are merged.
 Normal navigation and backgrounding clear the walk marker. Test cold launch,
 turning and walking on a physical phone. Record device, OS, last loading
 message and any reload. Keep recovery results separate from normal Low.

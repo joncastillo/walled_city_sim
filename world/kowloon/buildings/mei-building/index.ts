@@ -18,6 +18,7 @@ import { fittedLamps } from './lights'
 import { lampPower, lightRooms, switchRooms } from './switching'
 import { updateAreaLight } from '../../../../engine/lighting/area-light'
 export { litRooms, litFiles } from './areas'
+export { paintWallsAhead, wallsPainted } from './wall-pictures'
 import { meiFloor, meiToilet } from './mei-finish'
 import { toilets } from './plan'
 

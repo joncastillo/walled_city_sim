@@ -2,15 +2,17 @@ import { sceneImage } from '../engine/scene-image'
 import * as T from 'three'
 import { textureURL } from '../engine/quality'
 import { hold } from './painted'
+import { pictureInView, picturesInView } from '../engine/view-pictures'
 
 const files = import.meta.glob('./street/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 
 function load(name: string, color: boolean) {
-  const map = new T.Texture()
+  const url = textureURL(name+'.webp',files[`./street/${name}.webp`])
+  const map = picturesInView() ? pictureInView(name+'.webp', url) : new T.Texture()
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 8
   if (color) map.colorSpace = T.SRGBColorSpace
-  hold(sceneImage(textureURL(name+'.webp',files[`./street/${name}.webp`])).then(image => { map.image = image; map.needsUpdate = true }))
+  if (!picturesInView()) hold(sceneImage(url).then(image => { map.image = image; map.needsUpdate = true }))
   return map
 }
 
