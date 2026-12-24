@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
-import { canvasMap } from '../../../../materials/canvas-map'
+import { repaint } from '../../../../materials/painted'
 
 // Cigarettes are also sold one at a time: a glass of loose sticks on the case, matches beside it.
 export function looseSmokes(cigarettes: T.Group, top = .92) {
@@ -19,16 +19,9 @@ export function looseSmokes(cigarettes: T.Group, top = .92) {
     box(cigarettes, [x, top + y, .12], [.058, .021, .038], '#b8952e').rotation.y = turn
     box(cigarettes, [x, top + y + .0112, .12], [.05, .002, .03], '#a5352a').rotation.y = turn
   }
-  const card = new T.Mesh(new T.PlaneGeometry(.17, .085), new T.MeshLambertMaterial({ side: T.DoubleSide, emissive: '#2a261c', map: canvasMap(256, 128, c => {
-    c.fillStyle = '#e2d3a8'
-    c.fillRect(0, 0, 256, 128)
-    c.textAlign = 'center'
-    c.fillStyle = '#1d140c'
-    c.font = 'bold 56px "KaiTi","Noto Serif CJK TC",serif'
-    c.fillText('\u6563\u652f\u9999\u7159', 128, 58)
-    c.fillStyle = '#9c2416'
-    c.fillText('\u5169\u652f\u4e00\u6beb', 128, 116)
-  }) }))
+  // Brushed on carton: a painted picture.
+  const card = new T.Mesh(new T.PlaneGeometry(.17, .085), new T.MeshLambertMaterial({ side: T.DoubleSide, emissive: '#1c1a12' }))
+  repaint(card, 'cardsmokes')
   card.position.set(.14, top + .045, .13)
   card.rotation.set(-.18, 0, -.03)
   cigarettes.add(card)
