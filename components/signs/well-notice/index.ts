@@ -55,6 +55,30 @@ export function wellWriting(c: CanvasRenderingContext2D, seed = 91) {
   c.restore()
 }
 
+// Chosen columns of the same notice (0 此井水, 1 不適宜, 2 飲用, 3 市政總署示), each at its own place on a clear canvas,
+// for a wall that spaces them otherwise (study-14: the signature stands lower and ends 示, "notice").
+const shows = ['20,14 80,14', '7,38 93,38', '50,38 50,92 39,85', '31,55 13,81', '69,55 87,79']
+export function wellColumns(c: CanvasRenderingContext2D, placed: [column: number, x: number, y: number][], seed = 93) {
+  const r = random(seed)
+  c.fillStyle = '#7a1f15'
+  for (const [k, x, y] of placed) {
+    const chars = k === 3 ? [...columns[k][2], shows] : columns[k][2]
+    chars.forEach((strokes, i) => {
+      const size = 66 + r() * 8
+      glyph(c, strokes, x + (r() - .5) * 8, y + i * 92 + (r() - .5) * 8, size, size * 1.08, 8, r)
+    })
+  }
+  // Weather has thinned and pitted the paint.
+  c.save(); c.globalCompositeOperation = 'destination-out'
+  const { width, height } = c.canvas
+  for (let i = 0; i < width * height / 190; i++) {
+    c.fillStyle = `rgba(0,0,0,${.3 + r() * .7})`
+    c.fillRect(r() * width, r() * height, .8 + r() * r() * 4, .8 + r() * r() * 5)
+  }
+  for (let i = 0; i < 26; i++) blot(c, r() * width, r() * height, 10 + r() * 28, '0,0,0,.45', .5 + r())
+  c.restore()
+}
+
 // The limewash under it on a canvas 512 wide and H high: ochre gone brown with smoke, damp runs, cracks, a nail hole and
 // the stuck remains of an older paper bill.
 export function wellWall(c: CanvasRenderingContext2D, H = 580, seed = 92) {

@@ -79,6 +79,10 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Lay a fallen corrugated sheet | [fallen-sheet](../components/architecture/fallen-sheet/index.ts) |
 | Stand a painted pedestrian railing along a kerb, boarded or plain | [guard-rail](../components/street/guard-rail/index.ts) |
 | Dress a cast figure in a jacket, or finish skin and shoes for close views | [people](../components/characters/people/README.md) |
+| Screw an old painted board flat to a wall | [painted-board](../components/signs/painted-board/index.ts) |
+| Hang a sheet of rusty welded mesh, with a bent corner | [wire-panel](../components/props/wire-panel/index.ts) |
+| Hang a white coat hanger | [coat-hanger](../components/household/coat-hanger/index.ts) |
+| Knot a strip of cloth round an upright pipe | [tied-rag](../components/plumbing/tied-rag/index.ts) |
 | Put a seated or standing figure's hand on a held or set-down thing, and judge a room group's motion up close | [hold.ts](../components/characters/room-people/hold.ts); `node tools-project/motion/rooms-shot.mjs` for pictures and `rooms-jumps.mjs` for pops |
 | Frame and weather a shop name board | [shop-board](../components/signs/shop-board/index.ts) |
 | Paste up a worn New Year print | [new-year-print](../components/signs/new-year-print/index.ts) |

@@ -63,6 +63,20 @@ async function open() {
     c.fillText(title, 8, 17)
     return sheet.toDataURL('image/jpeg', .85)
   }
-  Object.assign(window, { stage: { draw: (view: View) => draw(view).toDataURL('image/jpeg', .9), pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
+  // Close on one hand: from a direction (in the workshop's metres) at a distance, or with the fingers posed first.
+  function hand(t: number, who: string, side: 'L' | 'R', from: number[], far = .34, pose = '') {
+    day?.seek(t)
+    const crew = group.getObjectByName('noodle-crew')!, person = crew.userData.people[who]
+    if (pose) { person.shape(side, pose); crew.updateMatrixWorld(true) }
+    const at = person.bones['grip' + side].getWorldPosition(new T.Vector3())
+    camera.fov = 36
+    camera.near = .02
+    camera.position.copy(at).addScaledVector(new T.Vector3(...from as [number, number, number]).normalize(), far)
+    camera.lookAt(at)
+    camera.updateProjectionMatrix()
+    renderer.render(scene, camera)
+    return renderer.domElement.toDataURL('image/jpeg', .92)
+  }
+  Object.assign(window, { stage: { hand, draw: (view: View) => draw(view).toDataURL('image/jpeg', .9), pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: (t: number) => day?.seek(t) ?? 'still', duration: day?.duration ?? 0, group } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })
