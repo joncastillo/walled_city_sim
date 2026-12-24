@@ -40,6 +40,7 @@ import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
 import { upperClinicRoom } from './upper-clinic'
+import { upperLanding } from './upper-landing'
 import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
 import { upperFloorDetails } from './upper-details'
@@ -548,7 +549,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       })
     })
     if (fitted.rooms && n === 2) about(g, 'home-walls', () => brothelSurfaces(g))
-    if (fitted.rooms && n === 7) upperClinicRoom(g)
+    if (fitted.rooms && n === 7) {
+      upperClinicRoom(g)
+      upperLanding(g)
+    }
     if (fitted.rooms && n === 3) about(g, 'home-walls', () => sewingSurfaces(g))
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
