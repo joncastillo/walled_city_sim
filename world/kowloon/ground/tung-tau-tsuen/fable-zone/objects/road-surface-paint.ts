@@ -20,6 +20,32 @@ export function wear(c: C, [x, y, w, h]: Rect, r: R, specks: number, edge: numbe
   }
   c.restore()
 }
+// Paint worn off as it really goes: flakes with broken outlines, gathered in patches where wheels run and thin
+// elsewhere, a pepper of pin holes where single stones show through, and bites out of the edges. `long` stretches the
+// flakes along the way traffic runs (the x of the drawing).
+export function chipped(c: C, [x, y, w, h]: Rect, r: R, flakes: number, band?: [number, number], size = 9, long = 1.8) {
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.globalCompositeOperation = 'destination-out'
+  const flake = (px: number, py: number, rad: number) => {
+    const n = 5 + Math.floor(r() * 4), turn = r() * 6.3, stretch = 1 + r() * (long - 1)
+    c.fillStyle = 'rgba(0,0,0,' + (.55 + r() * .45) + ')'; c.beginPath()
+    for (let k = 0; k < n; k++) { const a = turn + k / n * 6.283, q = rad * (.45 + r() * .75); c.lineTo(px + Math.cos(a) * q * stretch, py + Math.sin(a) * q) }
+    c.closePath(); c.fill()
+  }
+  // Worn patches: each a crowd of flakes round one place, larger toward its heart.
+  const patches = Math.max(1, Math.round(flakes / 45))
+  for (let i = 0; i < patches; i++) {
+    const v = band ? band[0] + r() * (band[1] - band[0]) : r(), cx = x + r() * w, cy = y + v * h, sx = 14 + r() * 50, sy = 4 + r() * Math.min(16, h * .16)
+    for (let k = 0; k < 30; k++) { const dx = (r() + r() + r() - 1.5) * sx, dy = (r() + r() + r() - 1.5) * sy; flake(cx + dx, cy + dy, (.7 + r() * r() * size * .5) * (1.25 - Math.min(1, Math.abs(dx) / sx))) }
+  }
+  for (let i = 0; i < flakes * .35; i++) flake(x + r() * w, y + r() * h, .5 + r() * r() * size * .3)
+  for (let i = 0; i < flakes * 2; i++) { c.fillStyle = 'rgba(0,0,0,' + (.4 + r() * .5) + ')'; c.beginPath(); c.arc(x + r() * w, y + r() * h, .35 + r() * .7, 0, 7); c.fill() }
+  // The edges break up first: bites all the way round, deeper on the long sides.
+  for (let i = 0; i < (w + h) / 5; i++) {
+    const along = r(), side = Math.floor(r() * 4)
+    flake(side < 2 ? x + along * w : side === 2 ? x : x + w, side < 2 ? (side ? y + h : y) : y + along * h, 1 + r() * r() * size * .45)
+  }
+  c.restore()
+}
 export function cracks(c: C, [x, y, w, h]: Rect, r: R, n: number, ink: string, erase = false) {
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
   if (erase) c.globalCompositeOperation = 'destination-out'
@@ -55,12 +81,20 @@ function marks(c: C) {
     const [x, y, w, h] = rect
     c.fillStyle = ground; c.fillRect(x, y, w, h)
     speckle(c, x, y, w, h, r, w * h / 26, ['rgba(60,56,50,.14)', 'rgba(255,255,255,.12)', 'rgba(40,38,34,.1)'], 3)
-    for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(30,28,26,' + (.05 + r() * .12) + ')'; c.fillRect(x, y + r() * h, w, 1 + r() * 4) }
-    cracks(c, rect, r, 3 + h / 30, 'rgba(0,0,0,1)', true)
-    wear(c, rect, r, specks, 50 + w / 8, band, grit)
+    // Tyre dirt drawn along the paint in soft lengths, never a ruled stripe from end to end.
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
+    for (let i = 0; i < 26; i++) {
+      const x0 = x + r() * w * .9 - w * .1, x1 = x0 + w * (.12 + r() * .4), g = c.createLinearGradient(x0, 0, x1, 0), a = .04 + r() * .1
+      g.addColorStop(0, 'rgba(34,31,28,0)'); g.addColorStop(.3 + r() * .4, 'rgba(34,31,28,' + a + ')'); g.addColorStop(1, 'rgba(34,31,28,0)')
+      c.fillStyle = g; c.fillRect(x0, y + r() * h, x1 - x0, 1 + r() * Math.min(7, h * .2))
+    }
+    for (let i = 0; i < w * h / 2600; i++) blot(c, 0, 0, x + r() * w, y + r() * h, 6 + r() * 22, r() < .6 ? 'rgba(52,46,38,.1)' : 'rgba(250,246,230,.07)', false)
+    c.restore()
+    cracks(c, rect, r, 2 + h / 45, 'rgba(0,0,0,1)', true)
+    chipped(c, rect, r, specks, band, grit)
   }
-  paint(mark.barWorn, '#cfccbe', 2600, [.2, .8]); paint(mark.barSound, '#d9d6c9', 700)
-  paint(mark.yellow, '#c39b22', 500, undefined, 3); paint(mark.yellowB, '#b89424', 1100, [.3, 1], 3); paint(mark.white, '#d4d1c4', 900, undefined, 3)
+  paint(mark.barWorn, '#c9c6b8', 1500, [.15, .85]); paint(mark.barSound, '#d3d0c3', 420)
+  paint(mark.yellow, '#b9942a', 260, undefined, 3.5); paint(mark.yellowB, '#ad8c2c', 620, [.3, 1], 3.5); paint(mark.white, '#cdcabd', 480, undefined, 3.5)
   // Oil dropped by standing engines: a black heart, a brown halo, a trail of single drops.
   mark.oil.forEach(([x, y, w, h], k) => {
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
@@ -94,8 +128,8 @@ function marks(c: C) {
       const kind = r(), bx = x + 8 + r() * (w - 16), by = y + h * (.72 + r() * .26)
       c.save(); c.translate(bx, by); c.rotate(r() * 6.3)
       if (kind < .6) { c.fillStyle = ['#4f4526', '#5a4526', '#3f3b24', '#5f4c2a'][Math.floor(r() * 4)]; c.beginPath(); c.ellipse(0, 0, 2 + r() * 2.5, 1 + r() * 1.2, 0, 0, 7); c.fill() }
-      else if (kind < .88) { c.fillStyle = '#a8a28c'; c.fillRect(-2, -.7, 4, 1.4); c.fillStyle = '#8f6c34'; c.fillRect(.6, -.7, 1.4, 1.4) }
-      else { c.fillStyle = ['#8f8a7c', '#7a4a40', '#6f7a84'][Math.floor(r() * 3)]; c.fillRect(-3, -2, 3 + r() * 4, 2 + r() * 3) }
+      else if (kind < .88) { c.fillStyle = '#8d8876'; c.fillRect(-2, -.7, 4, 1.4); c.fillStyle = '#7a5c30'; c.fillRect(.6, -.7, 1.4, 1.4) }
+      else { c.fillStyle = ['#77736a', '#6a4c44', '#636a70'][Math.floor(r() * 3)]; c.fillRect(-3, -2, 3 + r() * 4, 2 + r() * 3) }
       c.restore()
     }
     c.restore() }
@@ -129,7 +163,8 @@ function patches(c: C) {
     for (let i = 40; i >= 0; i--) c.lineTo(x + inset + (w - 2 * inset) * i / 40, y + h - inset + (r() - .5) * 3)
     c.closePath(); c.stroke()
     cracks(c, rect, r, 4, 'rgba(10,10,10,.6)')
-    wear(c, rect, r, 0, 90)
+    // The edge of the fill is broken, not scalloped: a few soft losses and many small bites.
+    wear(c, rect, r, 0, 22); chipped(c, rect, r, 0, undefined, 7, 2.4)
   }
   // The joint between two widths of paving, sealed with tar that has since opened: a ragged dark line.
   { const [x, y, w, h] = laid.seam
