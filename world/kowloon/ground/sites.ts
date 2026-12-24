@@ -54,6 +54,7 @@ const dressed = new Set([
 
 // The fixed things on 8/F given fittings.
 const fitted = new Set([
+  'floor',
   'stair-rail',
   'stair-treads',
   'toilet-basin',

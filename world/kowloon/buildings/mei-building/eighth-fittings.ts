@@ -2,12 +2,18 @@
 // baked meshes move. Placed against the built walls; make and wear are inferred. Each block is keyed by review name.
 import * as T from 'three'
 import { box, paint, random, rod, wire } from '../../../../engine/objects'
+import { eighthFloors } from './eighth-floors'
 import { floorPlan, windowsOn } from './layout'
 import { floorY, inner } from './plan'
 
 export function eighthFittings(root: T.Object3D, wanted: Set<string>) {
   const g = new T.Group(), y = floorY(8), r = random(881)
   const iron = paint('#4a4640'), rust = paint('#6a4026'), brass = paint('#9c7f3e'), wood = paint('#4e3420')
+  if (wanted.has('floor')) {
+    const laid = new T.Group()
+    eighthFloors(laid)
+    g.add(laid)
+  }
   if (wanted.has('stair-treads')) {
     // A worn steel nosing on each tread of both flights, screwed at the ends. Treads rise .17 every .26 m.
     const steel = paint('#77766e'), bright = paint('#a3a196')
