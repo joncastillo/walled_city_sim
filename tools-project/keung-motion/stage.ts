@@ -67,6 +67,16 @@ async function open() {
     }
     return +worst.toFixed(3)
   }
+  // The same for the forearm, which is thicker.
+  const across = (side: string) => {
+    const a = at(bone('elbow' + side)), b = at(bone('hand' + side))
+    let worst = 0
+    for (let i = 0; i <= 8; i++) {
+      const p = a.clone().lerp(b, i / 8)
+      if (p.x > 2.72 && p.x < 3.66 && p.z > 1.28 && p.z < 1.69 && p.y < 1.3) worst = Math.max(worst, height(p) - (p.y - .028))
+    }
+    return +worst.toFixed(3)
+  }
   Object.assign(window, { stage: {
     scene, model, bone, T,
     step(frames: number) {
@@ -104,7 +114,7 @@ async function open() {
     sample() {
       scene.updateMatrixWorld(true)
       const names = ['hips', 'torso', 'neck', 'head', 'chin', 'armL', 'elbowL', 'handL', 'gripL', 'tipsL', 'endsL', 'armR', 'elbowR', 'handR', 'gripR', 'tipsR', 'endsR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR']
-      return { t: time, inL: inside('L'), inR: inside('R'), doing: (scene.userData.keung as () => string)(), yaw: model.rotation.y,
+      return { t: time, inL: inside('L'), inR: inside('R'), armL: across('L'), armR: across('R'), doing: (scene.userData.keung as () => string)(), yaw: model.rotation.y,
         p: Object.fromEntries(names.map(n => [n, at(bone(n)).toArray().map(v => +v.toFixed(4))])),
         q: Object.fromEntries(names.map(n => [n, bone(n).quaternion.toArray().map(v => +v.toFixed(4))])) }
     },

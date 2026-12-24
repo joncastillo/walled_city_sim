@@ -24,10 +24,10 @@ const numbers = ['lean', 'twist', 'crouch', 'tilt', 'shift', 'smile', 'live'] as
 // The counter, his dead candle and the things he handles (the shop model's own measures). The matches lie on the
 // paper stack and the stub goes on bare board, both clear of the jars and the lollipops along his side of the counter.
 const wick = v(3.33, 1.019, 1.41)
-const matchHome = v(3.14, .898, 1.565), stubHome = v(3.16, .893, 1.48)
+const matchHome = v(2.96, .95, 1.47), stubHome = v(3.16, .893, 1.48)
 const turned3 = (x: number, y: number, z: number) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'))
 const basisTurn = (x: T.Vector3, y: T.Vector3) => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x.clone().normalize(), y.clone().normalize(), x.clone().cross(y).normalize()))
-const matchTurn = turned3(0, 1.42, 0)
+const matchTurn = turned3(0, 1.57, 0)
 
 // Finger shapes (bend of the knuckles and of the joint beyond, and where the thumb tip goes).
 const loose = fingers(.3, .42)
@@ -260,8 +260,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
               const stroke = (drop: number) => ({ at: under.clone().add(v(0, -.038 - drop, 0)).addScaledVector(ahead, -.028),
                 f: right.clone().multiplyScalar(-.45).add(v(0, 1, 0)).addScaledVector(ahead, -.2), n: ahead.clone().multiplyScalar(-1).addScaledVector(right, -.5),
                 ...fingers(.55, .95, v(-.045, -.08, -.055)), w: 1 })
-              keys.push([1.5, { R: stroke(-.012), tilt: .08, live: 1 }], [1.95, { R: stroke(.012) }], [2.35, { R: stroke(-.008) }], [2.75, { R: stroke(.014) }],
-                [3.5, { R: { w: 0, ...loose }, tilt: 0, live: 0 }])
+              keys.push([1.75, { R: stroke(-.012), tilt: .08, live: 1 }], [2.15, { R: stroke(.012) }], [2.55, { R: stroke(-.008) }], [2.95, { R: stroke(.014) }],
+                [3.9, { R: { w: 0, ...loose }, tilt: 0, live: 0 }])
             } else {
               // Rubs his hands together.
               const palm = (s: number, up: number) => ({ at: put(s * .022, 1.19 + up, .22), f: ahead.clone().addScaledVector(right, -s * .35).add(v(0, .25, 0)), n: right.clone().multiplyScalar(-s), ...fingers(.14, .3), w: 1 })
@@ -283,7 +283,10 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     const box = v(2.9, 1.15, 1.54)
     const boxTurn = turned3(.3, 0, 0).multiply(basisTurn(v(0, 0, -1), v(0, -1, 0)))
     const holdBox = holding(boxHeld, box, boxTurn, boxed)
-    const onStack = holding(boxHeld, matchHome, matchTurn, boxed)
+    // He comes down on it from above with the fingers angled at it, so the forearm clears the lollipops.
+    const flatOn = matchTurn.clone().multiply(boxHeld.q.clone().invert())
+    const point = v(0, -1, 0).applyQuaternion(flatOn)
+    const onStack = palmFor(boxHeld, matchHome, new T.Quaternion().setFromAxisAngle(point.clone().cross(v(0, -1, 0)).normalize(), .75).multiply(flatOn), boxed)
     const over = (h: Hand, up: number, back: number, shape: Fingers = open): Hand => ({ ...h, at: h.at.clone().add(v(-back * .5, up, back)), g: shape.g, k: shape.k, t: shape.t })
     // Points by the box: along its length to the right, up, and towards him.
     const by = (x: number, y: number, z: number) => box.clone().add(v(x, y, z))
@@ -291,7 +294,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     const drawn = (x: number, y = .004) => pinch(by(x, y, .002), inBox, palmIn)
     const strikeAxis = v(-.5, -.55, -.6).normalize()
     const tipOn = (tip: T.Vector3) => pinch(tip.clone().addScaledVector(strikeAxis, -.046), strikeAxis, palmIn)
-    const reachAxis = v(.55, -.3, -.75).normalize()
+    const reachAxis = v(.45, -.62, -.66).normalize()
     const palmWick = v(-.9, -.4, -.3)
     const toWick = pinch(wick.clone().addScaledVector(reachAxis, -.046).add(v(0, .006, 0)), reachAxis, palmWick)
     const lifted = pinch(v(3.13, 1.17, 1.54), reachAxis, palmWick)
@@ -301,9 +304,11 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     return act([
       // He sees it first, then reaches.
       [.7, { look: wick, lean: .09, shift: -.02 }],
-      [1.3, { look: matchHome, lean: .2, twist: .08, L: { w: 0 } }],
+      [1.3, { look: matchHome, lean: .2, twist: .08, L: { ...over(onStack, 0, 0), at: v(2.73, 1.0, 1.76) } }],
       // The hand comes over the lollipops, opens and drops onto the box.
-      [1.9, { L: over(onStack, .2, .07), lean: .25 }],
+      // Up past the counter's edge first, then across and down.
+      [1.75, { L: { at: v(2.82, 1.2, 1.69) }, lean: .23 }],
+      [2.05, { L: over(onStack, .17, .05), lean: .26 }],
       [2.25, { L: over(onStack, .06, .012), lean: .29 }],
       [2.45, { L: onStack }],
       [2.65, {}],
@@ -342,9 +347,12 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       [12.55, { L: onStack }],
       [12.75, { L: over(onStack, 0, 0, open) }],
       [13.05, { L: over(onStack, .13, .04, loose) }],
-      [13.6, { L: { w: 0, ...loose }, lean: .06, twist: 0, look: wick.clone().add(v(0, .05, 0)), shift: .02 }],
-      [14.6, { smile: .5, tilt: .06 }],
-      [15.6, { smile: .1, tilt: 0 }],
+      // Back the way it came: up, out past the edge and down to his side.
+      [13.6, { L: { at: v(2.82, 1.19, 1.69), ...loose }, lean: .12, twist: .03 }],
+      [14.3, { L: { at: v(2.72, .99, 1.77) }, lean: .06, twist: 0, look: wick.clone().add(v(0, .05, 0)), shift: .02 }],
+      [14.9, { L: { w: 0 } }],
+      [15.2, { smile: .5, tilt: .06 }],
+      [16.0, { smile: .1, tilt: 0 }],
     ], [
       [.2, () => chat.say(0)],
       [2.55, () => grab(things.matches, boxHeld)],

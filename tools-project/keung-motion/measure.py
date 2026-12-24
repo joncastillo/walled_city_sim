@@ -45,12 +45,12 @@ for name in ('ankleL', 'ankleR'):
     print(name, 'max %.1f at %s, total %.0f mm' % (d.max(), where(int(d.argmax())), d.sum()))
 print('-- closest the ankles come: %.3f m' % np.linalg.norm(P['ankleL'] - P['ankleR'], axis=1).min())
 print('-- hands inside things on the counter (stretches deeper than 2 cm)')
-for name in ('inL', 'inR'):
+for name in ('inL', 'inR', 'armL', 'armR'):
     start = None
-    for i, r in enumerate(rows + [dict(inL=0, inR=0)]):
+    for i, r in enumerate(rows + [dict(inL=0, inR=0, armL=0, armR=0)]):
         if r[name] > .02 and start is None:
             start = i
         elif r[name] <= .02 and start is not None:
             worst = max(range(start, i), key=lambda k: rows[k][name])
-            print(name, '%.2f-%.2f' % (rows[start]['t'], rows[i - 1]['t']), doing[worst], 'worst %.3f at %.2f' % (rows[worst][name], rows[worst]['t']), 'hand', rows[worst]['p']['grip' + name[-1]])
+            print(name, '%.2f-%.2f' % (rows[start]['t'], rows[i - 1]['t']), doing[worst], 'worst %.3f at %.2f' % (rows[worst][name], rows[worst]['t']), 'hand', rows[worst]['p']['grip' + name[-1]], 'elbow', rows[worst]['p']['elbow' + name[-1]])
             start = None
