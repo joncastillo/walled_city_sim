@@ -132,7 +132,7 @@ export function shortSleeves(body: Person, hem: { finish: T.Material, cell: numb
       const upper = elbow.clone().sub(shoulder), fore = hand.clone().sub(elbow), upperLong = upper.length(), foreLong = fore.length()
       upper.normalize(); fore.normalize()
       // This arm's points, and the middle and size of the sleeve just above the cut.
-      const arm: number[] = [], band: T.Vector3[] = [], near: number[] = [], middle = new T.Vector3()
+      const arm: number[] = [], band: T.Vector3[] = [], back: number[] = [], near: number[] = [], middle = new T.Vector3()
       for (let i = 0; i < at.count; i++) {
         let held = 0
         for (let k = 0; k < 4; k++) { const name = names[index.getComponent(i, k)]; if (name?.endsWith(side) && /^(arm|elbow|hand|grip|tips|ends|thumb)/.test(name)) held += weight.getComponent(i, k) }
@@ -140,7 +140,7 @@ export function shortSleeves(body: Person, hem: { finish: T.Material, cell: numb
         p.fromBufferAttribute(at, i)
         const along = p.clone().sub(shoulder).dot(upper)
         if (along >= cut * upperLong) arm.push(i)
-        else if (along > (cut - .14) * upperLong) { bare[i] = (along - cut * upperLong) / upperLong; const off = p.clone().sub(on.copy(shoulder).addScaledVector(upper, along)); band.push(off); middle.add(off); near.push(i) }
+        else if (along > (cut - .14) * upperLong) { bare[i] = (along - cut * upperLong) / upperLong; const off = p.clone().sub(on.copy(shoulder).addScaledVector(upper, along)); band.push(off); back.push(cut * upperLong - along); middle.add(off); near.push(i) }
       }
       if (!band.length) continue
       middle.divideScalar(band.length)
@@ -167,11 +167,32 @@ export function shortSleeves(body: Person, hem: { finish: T.Material, cell: numb
       const centre = shoulder.clone().addScaledVector(upper, cut * upperLong).add(middle)
       const e1 = new T.Vector3(1, 0, 0).cross(upper).normalize(), e2 = upper.clone().cross(e1).normalize()
       if (e1.lengthSq() < .5) { e1.set(0, 0, 1).cross(upper).normalize(); e2.copy(upper).cross(e1).normalize() }
+      // The sleeve is not round, so the hem takes the sleeve's own outline: how far the cloth stands from the
+      // middle in each of sixteen directions, measured just above the cut and smoothed round. (A round hem let
+      // the sleeve break out through its top edge in a notch on one side and stood off it on the other.)
+      const far = new Array<number>(16).fill(0)
+      band.forEach((off, n) => {
+        if (back[n] > sleeve * .6) return
+        const d = off.clone().sub(middle), b = Math.floor((Math.atan2(d.dot(e2), d.dot(e1)) / (Math.PI * 2) + 1) * 16) % 16
+        far[b] = Math.max(far[b], Math.hypot(d.dot(e1), d.dot(e2)))
+      })
+      let outline = far.map(r => r || sleeve)
+      for (let pass = 0; pass < 2; pass++) outline = outline.map((r, b) => Math.max(r, .25 * outline[(b + 15) % 16] + .5 * r + .25 * outline[(b + 1) % 16]))
+      const reach = (a: number) => { const t = (a / (Math.PI * 2) * 16 - .5 + 32) % 16, b = Math.floor(t); return T.MathUtils.lerp(outline[b], outline[(b + 1) % 16], t - b) }
+      // Four rows: the stitched top edge standing just proud of the sleeve, the fold, the bottom of the fold and
+      // the turn back inside.
       const edge = sheet(4, 19, (i, j) => {
-        const a = j / 18 * Math.PI * 2, r = sleeve * [1.02, 1.17, 1.17, .96][i]
-        const v = centre.clone().addScaledVector(upper, -[.45, .1, -.24, -.2][i] * sleeve).addScaledVector(e1, Math.cos(a) * r).addScaledVector(e2, Math.sin(a) * r)
+        const a = j / 18 * Math.PI * 2, r = reach(a) * [1.03, 1.06, 1.065, .95][i]
+        const v = centre.clone().addScaledVector(upper, -[.34, .27, -.2, -.17][i] * sleeve).addScaledVector(e1, Math.cos(a) * r).addScaledVector(e2, Math.sin(a) * r)
         return [[v.x, v.y, v.z], [u0 + (u1 - u0) * j / 18, v0 + (v1 - v0) * i / 3], null]
       })
+      // The ring's first and last columns are the same place: give them one shared normal, or the join shows as
+      // a step in the light.
+      const en = edge.attributes.normal
+      for (let i = 0; i < 4; i++) {
+        const n = new T.Vector3().fromBufferAttribute(en, i * 19).add(new T.Vector3().fromBufferAttribute(en, i * 19 + 18)).normalize()
+        en.setXYZ(i * 19, n.x, n.y, n.z); en.setXYZ(i * 19 + 18, n.x, n.y, n.z)
+      }
       // The whole hem moves as one stiff ring, pulled by the bones that pull the sleeve round it, each as much
       // as it pulls the sleeve on the whole. (Point by point the hem tore where the pulls differed.)
       const ep = edge.attributes.position, joints = new Uint16Array(ep.count * 4), pulls = new Float32Array(ep.count * 4), share = new Map<number, number>()
