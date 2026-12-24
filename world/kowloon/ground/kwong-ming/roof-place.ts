@@ -7,7 +7,8 @@ import { airliner } from './airliner'
 import { aerialMasts } from './aerial-stand'
 import { roofHut } from './roof-hut'
 import { pergola } from './pergola'
-import { parasol, streetLamp } from './roof-studies'
+import { parasol } from './parasol'
+import { streetLamp } from './roof-studies'
 import { washingLine } from './washing-line'
 
 type Put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void
