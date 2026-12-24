@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lightGraphics } from '../../../../../engine/quality'
 import { banner } from './banner'
 import { lots, things, zone } from './plan'
 import { build as lot1 } from './objects/lot-1'
@@ -44,27 +45,56 @@ export const builders: Record<string, () => T.Object3D> = { 'lot-1': lot1, 'lot-
   'hawker-stall': hawkerStall, 'shop-people-west': shopPeopleWest, 'shop-people-east': shopPeopleEast, 'minibus': minibus, 'estate-railing': estateRailing, 'bus-stop-queue': busStopQueue, 'post-box-and-phone': postBoxAndPhone, 'roofscape': roofscape, 'overhead-cables': overheadCables, 'pavement-surface': pavementSurface, 'kerb-bikes': kerbBikes, 'handcart-porter': handcartPorter,
   'cyclist-gas': cyclistGas, 'constable-and-children': constableAndChildren, 'kerb-deliveries': kerbDeliveries }
 
+// A plain front for a lot that is not built: on phones, and on desktop until its turn comes.
+function plainFront(storeys: number) {
+  const high = storeys * zone.storey + 3.2
+  const wall = new T.Mesh(new T.BoxGeometry(zone.lotWidth, high, 8), new T.MeshLambertMaterial({ color: '#8f887a' }))
+  wall.position.set(zone.lotWidth / 2, high / 2, 4)
+  return wall
+}
+
+// The zone is heavy (nine full street fronts and some thirty street objects), so it is not built during the start.
+// The banner and plain fronts go up at once. Then one object is built at a time between frames, nearest the walk
+// first. Phones keep the plain fronts: the zone must not add to their memory. A capture (?studyCapture) builds it all
+// at once, and window.fableZoneReady says when the zone is complete.
 export function fableZone(g: T.Group) {
-  const group = new T.Group()
+  const group = new T.Group(), jobs: (() => void)[] = []
   group.name = 'fable-zone'
-  lots.forEach(([key], i) => {
-    const lot = builders[key]()
-    lot.position.set(zone.west + i * zone.lotWidth, 0, 0)
-    lot.name = 'fable-' + key
-    group.add(lot)
-  })
-  for (const [key, x, z, turn] of things) {
-    const thing = builders[key]()
-    thing.position.set(x, 0, z)
-    thing.rotation.y = turn
-    thing.name = 'fable-' + key
-    group.add(thing)
+  const place = (key: string, x: number, z: number, turn: number) => {
+    const made = builders[key]()
+    made.position.set(x, 0, z)
+    made.rotation.y = turn
+    made.name = 'fable-' + key
+    group.add(made)
+    made.updateMatrixWorld(true)
+    // People take their pose where they stand.
+    made.traverse(o => (o.userData.settle as (() => void) | undefined)?.())
   }
+  lots.forEach(([key, storeys], i) => {
+    const x = zone.west + i * zone.lotWidth, plain = plainFront(storeys)
+    plain.position.x += x
+    group.add(plain)
+    jobs.push(() => { group.remove(plain); plain.geometry.dispose(); place(key, x, 0, 0) })
+  })
+  for (const [key, x, z, turn] of [...things].sort((one, other) => one[1] - other[1])) jobs.push(() => place(key, x, z, turn))
   const sign = banner()
   sign.position.set(zone.west + .15, 0, 0)
   group.add(sign)
   g.add(group)
   g.updateMatrixWorld(true)
-  // People take their pose where they stand.
-  group.traverse(o => (o.userData.settle as (() => void) | undefined)?.())
+  const ready = () => { (globalThis as { fableZoneReady?: boolean }).fableZoneReady = true }
+  if (lightGraphics) return ready()
+  if (new URLSearchParams(location.search).has('studyCapture')) { for (const job of jobs) job(); return ready() }
+  const next = () => {
+    const job = jobs.shift()
+    if (!job) return ready()
+    job()
+    setTimeout(next, 120)
+  }
+  // Wait until the start has finished (its progress bar is full) before the first one.
+  const wait = () => {
+    const bar = document.querySelector<HTMLProgressElement>('#startup progress')
+    setTimeout(!bar || bar.value >= 100 ? next : wait, 2000)
+  }
+  wait()
 }
