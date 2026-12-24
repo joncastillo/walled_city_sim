@@ -16,6 +16,7 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
 import { backWall, sideWalls } from './tobacco-walls'
 import { priceSlips, shelving } from './tobacco-shelving'
+import { cabinetEnamel, cabinetWear } from './tobacco-cabinet'
 import { bobbed } from './child'
 import { person, loadPeople } from '../../../../components/characters/people'
 import { sweetChild } from '../../../../components/characters/people/sweet-child'
@@ -113,7 +114,7 @@ const rows: (string | null)[][] = [
 ]
 
 function cigarettes(g: T.Group) {
-  const width = .57, height = .87, depth = .15, frame = new T.MeshStandardMaterial({ color: '#f4f4ee', roughness: .35, metalness: .2, emissive: '#3a3a38' }), r = random(88)
+  const width = .57, height = .87, depth = .15, frame = cabinetEnamel(), r = random(88)
   box(g, [0, height / 2, .008], [width, height, .016], '#dcd8ca')
   for (const side of [-1, 1]) {
     box(g, [side * (width / 2 - .01), height / 2, depth / 2], [.02, height, depth], frame)
@@ -121,7 +122,7 @@ function cigarettes(g: T.Group) {
   }
   place(g, new T.Mesh(new T.BoxGeometry(width, .02, .008), frame), 0, .012, depth + .001)
   for (const y of [.012, height - .18, height - .008]) box(g, [0, y, depth / 2], [width, .016, depth], frame)
-  place(g, art('kent-header', width - .02, .17), 0, height - .092, depth + .002)
+  place(g, art('kent-header', width - .05, .17), 0, height - .092, depth + .002)
   for (const [i, row] of rows.entries()) {
     const y = .575 - i * .111
     box(g, [0, y, depth / 2], [width - .04, .006, depth - .02], '#3a3a34')
@@ -140,9 +141,7 @@ function cigarettes(g: T.Group) {
     }
   }
   box(g, [0, (height - .2) / 2, depth - .003], [width - .04, height - .22, .003], glass())
-  // Two slanting glints on the sliding panes.
-  const glint = new T.MeshBasicMaterial({ color: '#f4f6ee', transparent: true, opacity: .035, depthWrite: false })
-  for (const [x, w] of [[-.1, .09], [.07, .025]] as const) place(g, new T.Mesh(new T.PlaneGeometry(w, height - .24), glint), x, (height - .2) / 2, depth).rotation.z = -.28
+  cabinetWear(g, width, height, depth)
 }
 
 // Tobacco and tinned goods counter, after P15. Heights come from the photograph at about 570 px a metre.
