@@ -51,3 +51,36 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
     face.add(tag(bill, 'poster-bill-' + trade))
   }
 }
+
+// Press skips, then months on a damp wall: yellow patches, dirty runs, mould freckles and a browned foot.
+function grime(c: CanvasRenderingContext2D, paper: string, seed: number) {
+  const r = random(seed), { width: w, height: h } = c.canvas
+  c.fillStyle = paper
+  c.globalAlpha = .75
+  for (let i = 0; i < 1600; i++) c.fillRect(r() * w, r() * h, 1 + r() * 4, 1 + r() * 3)
+  c.globalAlpha = 1
+  for (let i = 0; i < 26; i++) {
+    const x = r() * w, y = r() * h, size = 30 + r() * 110, fade = c.createRadialGradient(x, y, 0, x, y, size)
+    const tone = i % 3 ? '122,90,40' : '64,60,38'
+    fade.addColorStop(0, 'rgba(' + tone + ',' + (.1 + r() * .26) + ')')
+    fade.addColorStop(1, 'rgba(' + tone + ',0)')
+    c.fillStyle = fade
+    c.fillRect(x - size, y - size, size * 2, size * 2)
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = r() * w, top = r() * h * .4, long = h * (.2 + r() * .4), run = c.createLinearGradient(0, top, 0, top + long)
+    run.addColorStop(0, 'rgba(92,62,26,0)')
+    run.addColorStop(1, 'rgba(92,62,26,' + (.1 + r() * .18) + ')')
+    c.fillStyle = run
+    c.fillRect(x, top, 4 + r() * 12, long)
+  }
+  for (let i = 0; i < 900; i++) {
+    c.fillStyle = 'rgba(46,34,16,' + r() * .5 + ')'
+    c.beginPath(); c.arc(r() * w, h - r() ** 2 * h, .6 + r() ** 3 * 4, 0, 6.3); c.fill()
+  }
+  const foot = c.createLinearGradient(0, h, 0, h * .68)
+  foot.addColorStop(0, 'rgba(66,46,20,.45)')
+  foot.addColorStop(1, 'rgba(66,46,20,0)')
+  c.fillStyle = foot
+  c.fillRect(0, 0, w, h)
+}

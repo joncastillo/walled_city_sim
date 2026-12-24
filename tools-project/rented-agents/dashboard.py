@@ -6,13 +6,15 @@
 Lists every machine of the Vast account. Sends no addresses, keys or logins: only the place, card, price, the
 running Claude sessions, the count of commits not yet merged and the last status lines.
 """
-import concurrent.futures, datetime, json, os, pathlib, subprocess, sys, time, urllib.request
+import concurrent.futures, datetime, html, json, os, pathlib, subprocess, sys, time, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools-project' / 'contribute'))
 import owner
 
 ASSIGN = ROOT / '.local' / 'fable-fleet' / 'assign.json'
+# Local copies of the page: this checkout's, and the place the owner's old bookmark points at.
+LOCAL = [ROOT / '.local' / 'fable-fleet' / 'dashboard.html', ROOT.parent / 'huanyuan_h3_sonnet_v1' / '.local' / 'vast' / 'dashboard.html']
 # Works for both layouts: /workspace/fable (this fleet) and /workspace (the older shops fleet).
 REMOTE = r'''
 nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits | sed 's/^/GPU|/'
@@ -55,12 +57,33 @@ def entry(machine, rows, assign):
     return out
 
 
+def page(listing):
+    """The same list as a page of its own, for opening straight from the disk."""
+    e = lambda value: html.escape(str(value))
+    parts = []
+    for m in listing['machines']:
+        state = 'not reachable' if not m['reachable'] else 'working' if m['sessions'] else 'idle'
+        rows = ''.join('<tr><td>%s</td><td><meter value=%d max=100></meter> %d%%</td><td>%d / %d MiB</td></tr>' % (e(g['name']), g['busy'], g['busy'], g['used'], g['total']) for g in m['gpus'])
+        agents = '; '.join('Claude %s (%d min)' % (e(s['model'].title()), s['minutes']) for s in m['sessions']) or 'none running'
+        parts.append('<section><h2>%s <small>%s &middot; %s &middot; $%.3f/h</small></h2><table><tr><th>GPU</th><th>Busy</th><th>Memory</th></tr>%s</table>'
+                     '<p><b>Agents:</b> %s</p><p><b>Its objects:</b> %s</p><p><b>Not yet merged:</b> %s commits<br><small>%s</small></p><pre>%s</pre></section>'
+                     % (e(m['place']), m['id'], state, m['price'], rows, agents, e(m.get('job', 'none')), m.get('commits', '?'), e(m.get('last', '')), e(chr(10).join(m['lines']))))
+    total = sum(m['price'] for m in listing['machines'])
+    return ('<!doctype html><meta charset=utf-8><meta http-equiv=refresh content=30><title>Rented GPUs</title><style>body{background:#101010;color:#c6c6c6;font-family:sans-serif;max-width:1100px;margin:20px auto}'
+            'section{background:#1c1c1c;border:1px solid #393939;border-radius:8px;padding:0 16px 8px;margin:14px 0}small{color:#a8a8a8}table{width:100%%;border-collapse:collapse}'
+            'td,th{border-top:1px solid #393939;padding:6px;text-align:left}pre{white-space:pre-wrap}</style><h1>Rented GPUs</h1><p>%d machines, $%.2f per hour. Updated %s.</p>%s'
+            % (len(listing['machines']), total, time.strftime('%H:%M:%S'), ''.join(parts) or '<p>No machines rented.</p>'))
+
+
 def send():
     found = instances()
     assign = json.loads(ASSIGN.read_text()) if ASSIGN.exists() else {}
     with concurrent.futures.ThreadPoolExecutor(10) as pool:
         rows = list(pool.map(probe, found))
     listing = {'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'machines': [entry(m, r, assign) for m, r in zip(found, rows)]}
+    for local in LOCAL:
+        if local.parent.exists():
+            local.write_text(page(listing), encoding='utf-8')
     owner.call('PUT', 'fleet', listing)
     return listing
 

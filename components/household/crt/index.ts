@@ -1,10 +1,10 @@
 import { colourSet, portable } from './models'
 import type { Condition } from '../../../materials/condition'
-import { casing, conditionDetails } from './wear'
+import { casing, conditionDetails, glass as tubeGlass } from './wear'
+import { backPanel, badge, bowed, feet, gasket, knob, shell } from './case'
 import { face, finishes } from './variants'
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, rod } from '../../../engine/objects'
+import { box } from '../../../engine/objects'
 
 export function crt(seed?: number, condition: Condition = 'used') {
   const tv = new T.Group()
@@ -14,26 +14,29 @@ export function crt(seed?: number, condition: Condition = 'used') {
   const palette = model === undefined ? undefined : finishes[model]
   const black = '#211f1e'
   const silver = '#999588'
-  box(tv, [0, 0.024, 0], [0.48, 0.048, 0.29], black)
-  box(tv, [0, 0.228, -0.04], [0.5, 0.36, 0.306], palette ? casing(palette[0], condition) : '#48332b')
-  box(tv, [0, 0.23, 0.125], [0.52, 0.378, 0.06], palette ? casing(palette[1], condition) : black)
-  box(tv, [-0.052, 0.23, 0.16], [0.391, 0.326, 0.014], palette?.[2] ?? silver)
+  // Recessed plinth on rubber feet, veneered cabinet and a proud moulded front.
+  feet(tv, .205, .105)
+  shell(tv, [0, 0.032, 0], [0.47, 0.034, 0.28], .006, black)
+  shell(tv, [0, 0.228, -0.038], [0.505, 0.362, 0.302], .02,
+    casing(palette?.[0] ?? '#4d3426', condition, true))
+  shell(tv, [0, 0.23, 0.125], [0.522, 0.38, 0.062], .016, casing(palette?.[1] ?? '#2a2725', condition))
+  shell(tv, [-0.052, 0.23, 0.154], [0.397, 0.332, 0.022], .009, palette?.[2] ?? silver)
+  backPanel(tv, .226, .43, .3, -.192)
   if (model !== undefined) {
     face(tv, model, condition)
     conditionDetails(tv, condition)
     return tv
   }
-  const glass = new T.Mesh(
-    new RoundedBoxGeometry(0.376, 0.31, 0.112, 4, 0.054),
-    new T.MeshStandardMaterial({ color: '#39484a', roughness: 0.19 }),
-  )
-  glass.position.set(-0.052, 0.23, 0.138)
-  tv.add(glass)
-  for (const h of [0.27, 0.355]) {
-    rod(tv, [0.2, h, 0.155], [0.2, h, 0.177], 0.034, silver, 20)
-    box(tv, [0.2, h, 0.181], [0.01, 0.053, 0.009], black).rotation.z = h * 11
-  }
-  for (let i = 0; i < 11; i++) box(tv, [0.2, 0.074 + i * 0.013, 0.157], [0.076, 0.004, 0.004], silver)
-  for (let i = 0; i < 15; i++) box(tv, [0.252, 0.324, 0.06 - i * 0.014], [0.004, 0.093, 0.006], black)
+  gasket(tv, [-.052, .23, .1658], .382, .316)
+  const screen = new T.Mesh(bowed(.362, .296, .026), tubeGlass('#4a5c5c', condition))
+  screen.position.set(-.052, .23, .1662)
+  tv.add(screen)
+  // Right-hand control strip: two tuners, a slotted loudspeaker and the maker's plate.
+  shell(tv, [.2, .23, .157], [.092, .336, .006], .002, '#34312d')
+  knob(tv, .2, .352, .159, .029, .5, silver, black)
+  knob(tv, .2, .274, .159, .029, -.9, silver, black)
+  badge(tv, 'CROWN STAR', [.2, .222, .1606], .072)
+  for (let i = 0; i < 11; i++) box(tv, [0.2, 0.074 + i * 0.012, 0.161], [0.074, 0.0045, 0.004], silver)
+  for (let i = 0; i < 15; i++) box(tv, [0.2532, 0.324, 0.06 - i * 0.014], [0.001, 0.084, 0.006], black)
   return tv
 }
