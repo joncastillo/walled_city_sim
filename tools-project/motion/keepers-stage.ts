@@ -7,6 +7,7 @@ import { washerWoman } from '../../components/characters/people/washer'
 import { wahSingKeeper } from '../../components/characters/people/shopkeeper'
 import { packing, packingFigures } from '../../world/kowloon/studies/shops/packing'
 import { tobacco } from '../../world/kowloon/studies/shops/tobacco'
+import { loadArt } from '../../world/kowloon/studies/shops/art'
 import { holdOf, palmOf } from '../../components/characters/people/pose'
 
 async function open() {
@@ -17,6 +18,7 @@ async function open() {
   await loadPeople(true)
   await loadCrowd()
   if (who === 'stoop') await packingFigures()
+  if (who === 'child') await loadArt()
   const scene = new T.Scene()
   scene.background = new T.Color('#3a3d42')
   scene.add(new T.HemisphereLight('#fff6ea', '#4a4640', 1.7))
