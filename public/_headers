@@ -1,0 +1,6 @@
+# The game's files under assets and tiers carry a hash of their content in their name, so one address never
+# changes its content. A browser may keep them for a year and need not ask about them again on the next visit.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/tiers/*
+  Cache-Control: public, max-age=31536000, immutable
