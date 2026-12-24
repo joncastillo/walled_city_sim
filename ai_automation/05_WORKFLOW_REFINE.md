@@ -35,6 +35,9 @@ in the room. Check shared components for unintended changes elsewhere.
   each running its own agent. Follow the host project's settings for rented agents: one file per
   object, each worker edits only its own, collect the work often, merge it behind the usual checks,
   and report every worker to the public progress feed so visitors see who is building what.
+  Photo listing can be split the same way, one group of tiles per worker. An image model that
+  only the owner's machine has stays there: the worker installs a flat guide, asks for the
+  painted picture and goes on.
 
 Submit and score every round. Both release claims automatically. Keep claiming ready work.
 Check [scene color](subtasks/_workflow_refine_scene-color.md) in context, including
