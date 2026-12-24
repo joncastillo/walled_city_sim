@@ -10,12 +10,37 @@ export type Skins = { print: T.Material, rough: T.Material, glass: T.Material }
 export const FOLD_W = .38, FOLD_D = .27
 
 // A box whose top (or front) shows one cell of the print sheet and whose other faces show another.
-function printedBox(w: number, h: number, d: number, face: 'top' | 'front', shown: Cell, rest: Cell, restV = 1) {
+export function printedBox(w: number, h: number, d: number, face: 'top' | 'front', shown: Cell, rest: Cell, restV = 1) {
   const g = new T.BoxGeometry(w, h, d), uv = g.attributes.uv, pick = face === 'top' ? 2 : 4
   for (let i = 0; i < uv.count; i++) {
     const [u0, v0, u1, v1] = Math.floor(i / 4) === pick ? shown : rest, tall = Math.floor(i / 4) === pick ? 1 : restV
     uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i) * tall)
   }
+  return g
+}
+
+// A sheet hung by its top edge, facing +z, origin at its middle. It bows a little across and its two foot corners
+// curl toward the reader, each by its own amount, as covers do after days in the sun and the damp.
+function hung(w: number, h: number, shown: Cell, back: Cell, r: () => number, curl: number) {
+  const nu = 5, nv = 6, at: number[] = [], uv: number[] = [], index: number[] = []
+  const bow = (r() - .3) * .012, corners = [curl * (.35 + r()), curl * (.35 + r())], wave = r() * 6
+  for (const face of [1, -1]) {
+    const base = at.length / 3, [u0, v0, u1, v1] = face > 0 ? shown : back
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = j / nv, s = u * 2 - 1, down = 1 - v
+      const corner = corners[s < 0 ? 0 : 1] * s * s * down ** 2.5
+      const z = bow * (1 - s * s) * (.3 + down) + corner + Math.sin(wave + v * 5) * .0015 * down
+      at.push(s * w / 2 * (1 - corner * 1.2), (v - .5) * h + corner * .35, z - (face < 0 ? .0025 : 0))
+      uv.push(face > 0 ? u0 + (u1 - u0) * u : u1 - (u1 - u0) * u, v0 + (v1 - v0) * v)
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const n = base + j * (nu + 1) + i, o = n + nu + 1
+      if (face > 0) index.push(n, n + 1, o + 1, n, o + 1, o); else index.push(n, o + 1, n + 1, n, o, o + 1)
+    }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.setIndex(index); g.computeVertexNormals()
   return g
 }
 
@@ -48,14 +73,17 @@ export function single(k: Parts, sk: Skins, x: number, y: number, z: number, slo
 // A string between two points with things pegged to it: magazines (kind 0) or folded newspapers (kind 1).
 export function line(k: Parts, sk: Skins, x0: number, x1: number, y: number, z: number, kind: 0 | 1, seed: number, skip: (x: number) => boolean = () => false) {
   const r = random(seed * 53 + 11), sag = .025, w = kind ? FOLD_W : .21, h = kind ? FOLD_D : .28
+  // Titles are taken in a fixed stride from a start that differs for each string, so none hangs beside itself.
+  const first = seed * 7
+  let hungSoFar = 0
   const dip = (x: number) => y - sag * (1 - ((x - (x0 + x1) / 2) / ((x1 - x0) / 2)) ** 2)
   k.pipe(matte(), Array.from({ length: 9 }, (_, i): P3 => { const x = x0 + (x1 - x0) * i / 8; return [x, dip(x), z] }), .0025, { color: '#c9c2a8', sides: 4 })
   for (let x = x0 + w / 2 + .03; x < x1 - w / 2; x += w + .012 + r() * .03) {
     // Pegged at the top edge, each hangs nearly plumb, a little turned by the wind.
-    const which = Math.floor(r() * (kind ? 6 : MAGAZINES)), turn: P3 = [(r() - .5) * .08, (r() - .5) * .14, (r() - .5) * .05]
+    const which = (first + 5 * hungSoFar++) % (kind ? 6 : MAGAZINES), turn: P3 = [(r() - .5) * .08, (r() - .5) * .14, (r() - .5) * .05]
     if (skip(x)) continue
     const top = dip(x), cz = z + .007
-    k.add(printedBox(w, h, kind ? .008 : .003, 'front', kind ? paperCell(which) : magazineCell(which), cells.blank), sk.print, { turn, at: [x, top - h / 2 + .012, cz] })
+    k.add(hung(w, h, kind ? paperCell(which) : magazineCell(which), cells.blank, r, kind ? .012 : .03), sk.print, { turn, at: [x, top - h / 2 + .012, cz] })
     // Two sprung wooden pegs to each.
     for (const s of [-1, 1]) k.box(sk.rough, x + s * w * .3, top + .004, z + .004, .012, .05, .016, { cell: sheet.deal, color: '#e2cfa4' })
   }
