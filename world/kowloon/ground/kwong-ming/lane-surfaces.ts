@@ -164,11 +164,28 @@ function threshold(o: T.Group) {
 }
 
 function stairWindow(o: T.Group) {
-  plate(o, 1.14, 2.1, 0, 1.2, .004, (c, w, h, r) => {
+  plate(o, 1.14, 2.245, 0, 1.128, .004, (c, w, h, r) => {
     // Old limewash, near white, flecked with black mould and rubbed through in small chips.
     c.fillStyle = '#dbd9d0'; c.fillRect(0, 0, w, h)
     for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * h, R = 5 + r() * r() * 50, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(120,108,80,.14)' : 'rgba(255,255,250,.35)'); g.addColorStop(1, 'rgba(200,196,180,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     for (let i = 0; i < 2600; i++) { c.fillStyle = 'rgba(38,36,28,' + (.2 + r() * .6) + ')'; c.beginPath(); c.arc(r() * w, r() * h, r() * r() * r() * 4, 0, 7); c.fill() }
+    // Black water has run from the sill and the pipe clips, and green mould climbs out of the wet foot.
+    for (let i = 0; i < 90; i++) {
+      const x = w * (.12 + r() * .86), y = h * (i % 3 ? .71 : .08) + r() * 14, long = 18 + r() * r() * h * .2, f = c.createLinearGradient(0, y, 0, y + long)
+      f.addColorStop(0, 'rgba(46,42,30,' + (.14 + r() * .3) + ')'); f.addColorStop(1, 'rgba(70,64,44,0)')
+      c.fillStyle = f; c.fillRect(x, y, 1 + r() * r() * 6, long)
+    }
+    const damp = c.createLinearGradient(0, h * .74, 0, h)
+    damp.addColorStop(0, 'rgba(70,66,48,0)'); damp.addColorStop(1, 'rgba(48,46,30,.72)')
+    c.fillStyle = damp; c.fillRect(0, h * .74, w, h * .26)
+    for (let i = 0; i < 2400; i++) { const up = r() * r(); c.fillStyle = i % 3 ? 'rgba(52,62,32,.45)' : 'rgba(24,22,14,.55)'; c.beginPath(); c.arc(r() * w, h * (1 - up * .3), .5 + r() * r() * 3.4 * (1 - up), 0, 7); c.fill() }
+    // Hairline cracks run out from the corners of the opening.
+    c.strokeStyle = 'rgba(60,54,40,.65)'; c.lineWidth = 1.4
+    for (const [u, v, dx, dy] of [[.36, .17, -.012, -.014], [.93, .2, .006, -.016], [.38, .72, -.014, .016], [.9, .73, .008, .018]]) {
+      let x = u * w, y = v * h; c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 9; k++) c.lineTo(x += (dx + (r() - .5) * .014) * w, y += (dy + (r() - .5) * .012) * h)
+      c.stroke()
+    }
   })
   // The studied window of P38, pressed close to the wall, its pipe running to the floor.
   const window = new T.Group()
@@ -180,7 +197,7 @@ function stairWindow(o: T.Group) {
     if (g?.parameters?.height === .235) part.userData.doc = 'lane-sign-no-littering'
   })
   // The wall turns a corner at the left, and the conduit rakes down to it from under the stair above.
-  plate(o, .17, 2.1, -.485, 1.2, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
+  plate(o, .17, 2.245, -.485, 1.128, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
   rod(o, [-.4, .15, .012], [-.4, 2.25, .012], .006, '#8d8a7c')
   rod(o, [-.43, 2.24, .07], [-.19, 1.99, .06], .019, '#c3c1b4')
   // Saddle clips pin the conduit, each with two screw heads.
@@ -372,14 +389,6 @@ function metalGate(o: T.Group) {
   post.position.set(-.08, 0, .07)
   o.add(post)
   gateIronwork(o)
-  // The hose cables are too dark to read against this wall.
-  post.traverse(part => {
-    const mesh = part as T.Mesh, m = mesh.material as T.MeshPhysicalMaterial
-    if (!mesh.isMesh || !m.isMeshPhysicalMaterial) return
-    const lit = m.clone()
-    lit.color.set('#16121a')
-    mesh.material = lit
-  })
 }
 
 // What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain through the leaves,
@@ -461,6 +470,21 @@ function ironFrames(o: T.Group) {
   footShade(o, 1.3, 0, .1, .26)
   // Pipes and slack wires knot together over the doorway.
   const r = random(463), sx = 1, rail = door.scale.z * .1
+  // Old paint on the pipework: each riser has its colour, chipped to rust, streaked, with grime on the joints.
+  const painted = (colour: string, seed: number) => {
+    const map = canvasMap(128, 512, c => {
+      const q = random(seed)
+      c.fillStyle = colour; c.fillRect(0, 0, 128, 512)
+      for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? `rgba(10,10,12,${.12 + q() * .25})` : `rgba(190,196,196,${.08 + q() * .18})`; c.fillRect(q() * 128, q() * 512, 2 + q() * 7, 14 + q() * q() * 140) }
+      for (let i = 0; i < 150; i++) {
+        const x = q() * 128, y = q() * 512, R = 1 + q() * q() * q() * 17
+        for (const [fill, k] of [['#8a5232', 1.5], [i % 3 ? '#3c2014' : '#683418', 1]] as const) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, R * k, R * k * (1 + q()), q() * .4, 0, 7); c.fill() }
+      }
+      for (let i = 0; i < 2500; i++) { c.fillStyle = i % 2 ? 'rgba(8,6,4,.4)' : 'rgba(156,138,112,.3)'; c.fillRect(q() * 128, q() * 512, 1.6, 1.6) }
+    })
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
+  }
   for (let i = 0; i < 9; i++) {
     const y = 2.3 + r() * .42, z = .08 + r() * .2
     rod(o, [-.62 * sx, y + (r() - .5) * .14, z], [.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08], .012 + r() * .018, ['#14181e', '#3c4652', '#5a3426', '#1d2530'][i % 4])
@@ -470,7 +494,7 @@ function ironFrames(o: T.Group) {
     wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
   // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
-  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, colour, 8)
+  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, painted(colour, 464 + Math.round(x * 20)), 16)
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
