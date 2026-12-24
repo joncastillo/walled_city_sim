@@ -47,7 +47,11 @@ def renew(machine):
 
 def give(machine, batch):
     mid, model = str(machine['id']), batch['model']
-    text = (TOOLS / 'tasks' / ('fable-refine-template.md' if model == 'fable' else 'sonnet-template.md')).read_text(encoding='utf-8').replace('__OBJECTS__', '\n'.join(batch['lines']))
+    # A batch may name its own brief, and files the machine needs first (the motion model, 760 MB, sent once a machine).
+    for local, remote in batch.get('files', []):
+        print(time.strftime('%H:%M:%S'), mid, remote, send(machine, str(ROOT / local) if not pathlib.Path(local).is_absolute() else local, remote), flush=True)
+    brief = batch.get('template') or ('fable-refine-template.md' if model == 'fable' else 'sonnet-template.md')
+    text = (TOOLS / 'tasks' / brief).read_text(encoding='utf-8').replace('__OBJECTS__', '\n'.join(batch['lines']))
     task = HERE / ('feed-%s-%s.md' % (mid, time.strftime('%H%M')))
     task.write_text(text, encoding='utf-8')
     start(mid, str(task), model)

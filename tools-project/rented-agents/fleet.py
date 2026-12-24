@@ -58,6 +58,16 @@ def ssh(i, cmd, data=None, timeout=300):
     if data is None: return subprocess.run(target, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
     return subprocess.run(target, input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
 
+def send(i, local, remote, timeout=3600):
+    """Copy one file to a machine, unless a file of the same size is already there. Used for the motion model."""
+    size = pathlib.Path(local).stat().st_size
+    if ssh(i, 'stat -c %%s %s 2>/dev/null' % remote, timeout=60).stdout.decode().strip() == str(size): return 'there'
+    ssh(i, 'mkdir -p ' + remote.rsplit('/', 1)[0], timeout=60)
+    with open(local, 'rb') as data:
+        done = subprocess.run(SSH + ['-p', str(i['ssh_port']), 'root@' + i['ssh_host'], 'cat > %s.part && mv %s.part %s' % (remote, remote, remote)],
+                              stdin=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
+    return 'sent' if done.returncode == 0 else 'FAILED'
+
 SETUP = r'''
 mkdir -p /workspace/fable/out/shots; cd /workspace/fable
 [ -e setup.started ] && { echo already started; exit; }
