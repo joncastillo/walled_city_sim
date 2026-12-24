@@ -535,6 +535,21 @@ test('a weekly budget can be tokens, dollars or no limit', async () => {
   assert.equal((await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data.title, 'B')
 })
 
+test('a helper with no weekly limit can send any number of tasks in a day, while notes from the page stay limited', async () => {
+  const { call, join } = site(), token = await join('Busy_Helper')
+  await call('POST', 'cap', { token, body: {} })
+  for (let i = 0; i < 45; i++) await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Task ' + i, brief: 'B' } })
+  for (let i = 0; i < 45; i++) {
+    const held = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
+    const sent = await call('POST', 'submit', { token, form: fields({ task: held.data.id, model: 'claude-sonnet-5-6', tokens: '10', link: pr }) })
+    assert.deepEqual([i, sent.status], [i, 201])
+  }
+  assert.equal((await call('GET', 'me', { token })).data.used_this_week, 450)
+  const note = () => call('POST', 'notes', { token, body: { place: 'Salon', category: 'bug', text: 'The mirror shows the wrong side of the room.' } })
+  for (let i = 0; i < 40; i++) assert.equal((await note()).status, 201)
+  assert.equal((await note()).status, 429)
+})
+
 test('a task goes only to a computer that can do it', async () => {
   const { call, join } = site(), small = await join('Small_Laptop'), big = await join('Big_Tower')
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Bake', brief: 'B', requires: { ram: 32, vram: 12, programs: ['blender'] } } })

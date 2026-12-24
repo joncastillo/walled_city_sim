@@ -132,7 +132,9 @@ async function scriptKey(env, who) {
 }
 
 async function pending(env, who, now, kind, fields) {
-  await count(env, 'send:' + who.id + ':' + now.slice(0, 10), 40, 'Daily limit reached. Thank you, try again tomorrow')
+  // Photos and notes come from a form, so a day's number is limited against floods. Work on a task is not: each needs a
+  // task claimed first, and the person's own weekly budget decides how much their helper does.
+  if (kind !== 'token') await count(env, 'send:' + who.id + ':' + now.slice(0, 10), 40, 'Daily limit reached. Thank you, try again tomorrow')
   const id = crypto.randomUUID(), names = Object.keys(fields)
   await env.DB.prepare('insert into contributions(id,contributor,kind,at,' + names.join(',') + ') values(?,?,?,?' + ',?'.repeat(names.length) + ')')
     .bind(id, who.id, kind, now, ...names.map(name => fields[name] ?? null)).run()
