@@ -75,7 +75,7 @@ export function pieceExtras(g: T.Group) {
 
 // Two cassettes out of their cases, one with a loop of tape pulled loose.
 export function looseTapes(g: T.Group) {
-  const spots = [[.2, .09, .16, .5], [-.14, .11, .2, -.7]]
+  const spots = [[.21, .048, .17, .5], [-.15, .05, .2, -.7]]
   for (const [i, [x, y, z, turn]] of spots.entries()) {
     const tape = new T.Group()
     box(tape, [0, 0, 0], [.1, .012, .064], i ? '#d8d0b8' : '#2a2a2c')
@@ -85,5 +85,5 @@ export function looseTapes(g: T.Group) {
     tape.rotation.set(.1, turn, i ? -.08 : .12)
     g.add(tape)
   }
-  wire(g, [[.19, .092, .19], [.14, .07, .24], [.2, .03, .27], [.3, .02, .22], [.26, .016, .3], [.12, .012, .29]], .0022, '#3a2414')
+  wire(g, [[.2, .05, .2], [.14, .045, .24], [.2, .03, .27], [.3, .02, .22], [.26, .016, .3], [.12, .012, .29]], .0022, '#3a2414')
 }
