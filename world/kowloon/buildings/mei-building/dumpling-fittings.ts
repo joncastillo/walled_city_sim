@@ -2,7 +2,12 @@
 // and fans, the floor drain, the mop, broom and hose, and what drops while cabbage and leeks are chopped. Inferred.
 import * as T from 'three'
 import { broom } from '../../../../components/household/broom'
-import { flat, Parts, type XYZ } from '../../../../components/props/parts'
+import { age, cloth, flat, Parts, texture, type XYZ } from '../../../../components/props/parts'
+import { asCloth } from '../../../../materials/grain'
+import calendarPicture from '../../../../components/signs/dumpling-works/calendar.webp'
+import { jar, towel } from '../../../../components/household/storeroom'
+import { bottle } from './corner-goods'
+import { onWall } from './flat-kit'
 import { random } from '../../../../engine/objects'
 import { floorY } from './plan'
 
@@ -132,6 +137,84 @@ function scraps(p: Parts) {
   })
 }
 
+// A printed sheet from a picture file, its lower edge stirring off the wall a little.
+function printed(g: T.Object3D, url: string, wide: number, tall: number, at: XYZ, turn = 0) {
+  const map = new T.TextureLoader().load(url)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  const shape = new T.PlaneGeometry(wide, tall, 8, 12), points = shape.attributes.position
+  for (let i = 0; i < points.count; i++) points.setZ(i, .002 + .006 * Math.max(0, -points.getY(i) / tall) ** 2 * (1 + Math.sin(points.getX(i) * 31)))
+  shape.computeVertexNormals()
+  const sheet = new T.Mesh(shape, new T.MeshStandardMaterial({ map, roughness: .9, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .04 }))
+  sheet.position.set(at[0], at[1], at[2] + .004)
+  sheet.rotation.z = turn
+  g.add(sheet)
+  const p = new Parts()
+  p.ball(flat('#6a5a3a', .45, .7), [.012, .012, .008], [at[0], at[1] + tall / 2 - .012, at[2] + .012], 8)
+  g.add(p.group())
+}
+
+// A cook's apron of faded blue drill on a nail: bib, neck loop, tied strings hanging, flour down the front.
+function apron(g: T.Object3D, x: number, y: number) {
+  const drill = new T.MeshStandardMaterial({ color: '#6d7f93', roughness: .95, side: T.DoubleSide, map: canvasPatches() })
+  asCloth(drill)
+  const body = cloth(.36, .5, 2.5, .022), points = body.attributes.position
+  // Narrow at the neck, flaring below the waist.
+  for (let i = 0; i < points.count; i++) points.setX(i, points.getX(i) * (.55 + .5 * Math.min(1, -points.getY(i) * 2.6)))
+  body.computeVertexNormals()
+  const sheet = new T.Mesh(body, drill)
+  sheet.position.set(x, y - .14, .035)
+  g.add(sheet)
+  const p = new Parts(), tape = flat('#5a6b7e', .95)
+  p.ball(flat('#37312b', .5, .6), [.018, .018, .03], [x, y, .012], 8)
+  p.cord(tape, [[x - .08, y - .14, .04], [x - .035, y - .05, .03], [x, y + .004, .026], [x + .035, y - .05, .03], [x + .08, y - .14, .04]], .006)
+  for (const s of [-1, 1]) p.cord(tape, [[x + s * .13, y - .36, .045], [x + s * .19, y - .45, .03], [x + s * .165, y - .6, .034], [x + s * .2, y - .74, .026]], .006)
+  g.add(p.group())
+}
+let patches: T.Texture | undefined
+function canvasPatches() {
+  return patches ??= texture(256, 320, 43, (c, r, w, h) => {
+    c.fillStyle = '#dcdcdc'
+    c.fillRect(0, 0, w, h)
+    age(c, r, w, h)
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = `rgba(255,252,236,${r() * .5})`
+      c.fillRect(w * (.5 + (r() - .5) * r() * 1.1), h * (.6 + (r() - .5) * r() * .9), 1 + r() * 3, 1 + r() * 3)
+    }
+  })
+}
+
+// The east wall, x running south from the stair's wall: an apron, the seasoning shelf under the north window and the
+// flour merchant's calendar on the pier.
+function eastWall(parent: T.Object3D) {
+  const w = onWall(parent, { from: [-1.6, -2.03], to: [-1.6, 3.05] })
+  w.position.y = floor
+  apron(w, .17, 1.62)
+  printed(w, calendarPicture, .25, .385, [1.41, 1.55, 0], -.018)
+  const p = new Parts(), wood = flat('#6a4a2e', .6), iron = flat('#37312b', .5, .6)
+  p.box(wood, [.66, .024, .15], [.75, .68, .078], .004)
+  for (const x of [.5, 1]) {
+    p.box(iron, [.022, .15, .006], [x, .595, .004], .001)
+    p.bar(iron, [x, .53, .008], [x, .666, .12], .006)
+  }
+  w.add(p.group())
+  for (const [i, x] of [.5, .68].entries()) {
+    const crock = jar(.19 - i * .03, .065)
+    crock.position.set(x, .692, .078)
+    crock.rotation.y = .25 - i * .4
+    w.add(crock)
+  }
+  for (const [i, [x, colour, high]] of ([[.83, '#2a1408', .24], [.9, '#4a3608', .2], [.975, '#1c2a12', .17]] as const).entries()) {
+    const flask = bottle(colour, high, .03)
+    flask.position.set(x, .692, .07 + (i % 2) * .02)
+    w.add(flask)
+  }
+  const rag = towel('#b9ae90', 5, .2, .22, 0, 0)
+  rag.position.set(1.02, .69, .15)
+  rag.rotation.y = -Math.PI / 2
+  w.add(rag)
+}
+
 export function dumplingFittings(parent: T.Object3D) {
   const p = new Parts()
   wiring(p)
@@ -143,6 +226,7 @@ export function dumplingFittings(parent: T.Object3D) {
   pail(p, -6.41, 2.62)
   dustpan(p, -6.5, 1.95)
   const g = p.group()
+  eastWall(g)
   const sweep = broom(83)
   sweep.position.set(-6.38, floor, 1.84)
   sweep.rotation.y = 0

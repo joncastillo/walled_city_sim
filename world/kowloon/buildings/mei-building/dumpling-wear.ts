@@ -170,7 +170,63 @@ const ceiling = `
   wearRough = .95;
 `
 
-const skins: Record<string, string> = { 'sh6-floor': floor + tubes, 'sh6-ceil': ceiling + tubes }
+// The four walls share one finish, so each is told apart by where it stands and marked in its own way. h is the height
+// above the floor. Ahead of the marks: grime packed into the upright corners and yellow-brown steam under the slab.
+const walls = `
+  float h = wearAt.y - 16.48;
+  float east = step(-1.68, wearAt.x), west = step(wearAt.x, -8.28);
+  float north = step(wearAt.z, -1.96) * (1. - east) * (1. - west), south = step(1.74, wearAt.z) * (1. - east) * (1. - west);
+  float broad = wFbm(wearAt * 1.6 + 9.), ragged = (wFbm(wearAt * 23.) - .5) * .2, fine = wFbm(wearAt * 41.);
+  float corner = min(wearAt.x + 8.35, -1.6 - wearAt.x) + 9. * max(east, west);
+  corner = min(corner, 9. * (1. - max(east, west)) + min(wearAt.z + 2.03, 3.05 - wearAt.z));
+  float nook = 1. - smoothstep(0., .4, corner + (wFbm(wearAt * vec3(9., 4., 9.)) - .5) * .5);
+  float steamed = smoothstep(1.85, 2.5, h + (broad - .5) * .9);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.45, .37, .25), max(nook * .75, steamed * .7));
+  // Fly specks and the splashes of a working day, thickest low down.
+  float spot = step(.83, wNoise(wearAt * 63.)) * smoothstep(.5, .72, wFbm(wearAt * 4. + 15.));
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .42, .26), spot * (1. - .6 * smoothstep(1.2, 2., h)));
+  wearRough = .9;
+
+  if (east > .5) {
+    float z = wearAt.z;
+    // Rain has got in round both windows: brown runs under the sills, black mould where it lies.
+    float under = (1. - smoothstep(.84, .9, h)) * max(1. - smoothstep(.3, .65, abs(z + 1.28)), 1. - smoothstep(.75, 1.1, abs(z - 1.32)));
+    float run = smoothstep(.48, .72, wFbm(vec3(z * 24., h * 1.3, 3.)));
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.52, .38, .22), under * run * smoothstep(-.2, .8, h));
+    float mould = under * smoothstep(.56, .68, wFbm(wearAt * 27.) * .55 + wFbm(wearAt * 6.) * .45) * (1. - smoothstep(.25, .75, h));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .028, .016), mould * .9);
+    // The pier between the windows, where aprons and wet hands go.
+    float hands = (1. - smoothstep(.15, .6, length(vec2(z + .2, (h - 1.15) * 1.3)) + ragged)) * smoothstep(.35, .7, wFbm(wearAt * 17.));
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .33, .22), hands * .8);
+    // Flour thrown up from the kneading board, dried to a pale crust in the corner.
+    float flour = (1. - smoothstep(.25, .85, length(vec2((z - 2.45) * .9, h - .98)) + ragged * 2.)) * smoothstep(.4, .7, wFbm(wearAt * 13. + 5.) * .7 + wNoise(wearAt * 90.) * .3);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55, .52, .43), flour * .75);
+    wearBump += .0012 * flour;
+    // White tiles behind the sink, greyed grout, a few cracked and one gone to the mortar.
+    vec2 t = vec2(z - .72, h - .27) / .152;
+    if (t.x > 0. && t.x < 6. && t.y > 0. && t.y < 4.) {
+      vec2 id = floor(t), at = fract(t);
+      float pick = wHash(vec3(id, 29.));
+      float joint = 1. - smoothstep(.018, .035, min(min(at.x, 1. - at.x), min(at.y, 1. - at.y)));
+      vec3 glaze = vec3(.56, .55, .45) * (.86 + .24 * wHash(vec3(id, 2.))) * mix(vec3(1.), vec3(.72, .55, .3), smoothstep(.45, .8, broad) * .8 + .3 * spot);
+      glaze *= 1. - .35 * (1. - smoothstep(0., .25, at.y)) * fine;
+      float crack = step(.82, pick) * (1. - smoothstep(.008, .022, abs(at.y - .5 - (at.x - .5) * (pick * 6. - 5.4) + ragged * .5)));
+      glaze = mix(glaze, vec3(.07, .05, .03), crack * .8);
+      float lost = step(pick, .05);
+      glaze = mix(glaze, vec3(.17, .15, .11) * (.6 + .8 * wNoise(wearAt * 110.)), lost);
+      diffuseColor.rgb = mix(glaze, vec3(.1, .085, .055) * (.6 + .8 * fine), joint);
+      wearBump = .0018 * (1. - joint) - .002 * lost + .0005 * (wHash(vec3(id, 4.)) - .5) * at.x;
+      wearRough = mix(.16, .9, max(joint, lost));
+    }
+    // A long crack from the lintel of the north window.
+    float crack = abs(z + .78 - (h - 2.1) * .55 + (wFbm(vec3(h * 7., z * 3., 1.)) - .5) * .12);
+    crack = (1. - smoothstep(.0015, .004, crack)) * step(1.45, h) * (1. - step(2.5, h));
+    diffuseColor.rgb *= 1. - .75 * crack;
+    wearBump -= .003 * crack;
+  }
+`
+
+const skins: Record<string, string> = { 'sh6-floor': floor + tubes, 'sh6-ceil': ceiling + tubes, 'sh6-wall': walls + tubes }
 
 export function wearDumplingShell(shell: T.Object3D) {
   for (const [material, glsl] of Object.entries(skins)) weather(shell, material, glsl, name => name === material)
