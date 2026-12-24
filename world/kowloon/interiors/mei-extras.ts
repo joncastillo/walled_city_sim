@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
+import { greensBasket } from '../../../components/household/cooking-things'
 
 // Small lived-in things added to Mei's pieces, each placed from the piece's own size. Back is -Z.
 export function meiExtras(kind: string, piece: T.Object3D) {
@@ -64,9 +65,9 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
   },
   'mei-kitchen': (g, at) => {
     // Greens and roots in a flat basket set down in front of the stove.
-    const x = .2, z = at.max.z + .09
-    rod(g, [x, 0, z], [x, .06, z], .15, '#a8854a', 18)
-    for (let i = 0; i < 9; i++) ball(g, .05, ['#4f7a34', '#6b9440', '#d9d2b0', '#b5532a'][i % 4], x + Math.cos(i * 2.4) * .08, .075, z + Math.sin(i * 2.4) * .08).scale.set(1.3, .7, .8)
+    const greens = greensBasket()
+    greens.position.set(.2, 0, at.max.z + .09)
+    g.add(greens)
   },
   'mei-ceilingfan': (g, at) => {
     const y = at.min.y
