@@ -91,7 +91,7 @@ export function centreBlock(g: T.Group, wall: number, floor: (level: number) => 
   for (const y of [1.55, 2.02]) box(group, [bx, d + y, .036], [.09, .14, .016], arm)
   for (const [y0, y1, u0, u1] of [[d + 2.6, d + 1.3, .25, 1.75], [d + 2.3, d + 1.6, .05, 1.2], [a + 2.5, a + 1.55, .1, 1.35], [a + .55, a + .04, .2, 1.5]]) {
     wire(group, [[left + u0, y0, .05], [left + (u0 + u1) / 2, (y0 + y1) / 2 - .09, .19], [left + u1, y1, .06]], .008, '#171613')
-    for (const [u, y] of [[u0, y0], [u1, y1]]) rod(group, [left + u, y, .022], [left + u, y, .06], .012, arm, 6)
+    for (const [u, y] of [[u0, y0], [u1, y1]]) rod(group, [left + u, y, .027], [left + u, y, .06], .012, arm, 6)
   }
   // Two struts set back to the wall under the sixth floor ledge.
   for (const u of [.6, 1.5]) rod(group, [left + u, a + .02, .03], [left + u + .5, a + .5, .2], .016, arm, 6)

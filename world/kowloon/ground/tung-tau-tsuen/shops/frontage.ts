@@ -26,6 +26,7 @@ import { hungUpright, siuBoard } from '../../../studies/shops/signboards'
 import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
+import { rightSigns } from './right-signs'
 import { centreBlock, centreBlockCells } from './centre-block'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
 import { roadUnits } from './unit-numbers'
@@ -166,6 +167,7 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
   city4Boards(g, wallAt)
+  rightSigns(g, wallAt)
   // The bay's wall face there, as its floors were laid out above.
   centreBlock(g, faces[4] + .3, level => beamY(9) + level * 2.72)
   cages(g, fronts, cells, low)
