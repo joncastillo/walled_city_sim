@@ -291,8 +291,18 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [1.8, .016, .002], paper, [0, 2.096, .222])
     for (const [x, color] of [[-.55, '#7d8a58'], [.15, '#a44a3a'], [.68, '#5b7f96']] as const) {
       tube(g, [[x, 2.09, .16], [x, 1.93, .16]], .0035, skin('#352a20', .9))
-      ball(g, .06, skin(color, .95), [x, 1.88, .16]).scale.set(1, .85, .75)
-      for (const s of [-1, 1]) add(g, new T.ConeGeometry(.02, .055, 5), skin(color, .95), [x + s * .022, 1.942, .16], [0, 0, -s * .7])
+      // A cloth bundle gathered at the neck: pleats that deepen towards the knot, the belly sagging.
+      const bundle = new T.SphereGeometry(.068, 32, 24), at = bundle.attributes.position
+      for (let i = 0; i < at.count; i++) {
+        const u = at.getX(i), v = at.getY(i), w = at.getZ(i), up = Math.max(0, v / .068)
+        const pleat = 1 + Math.sin(Math.atan2(w, u) * 11) * .09 * Math.min(1, up + .25)
+        const waist = pleat * (1 - .5 * up ** 2) * (1 + .12 * Math.max(0, -v / .068))
+        at.setXYZ(i, u * waist, v * .9, w * waist * .75)
+      }
+      bundle.computeVertexNormals()
+      add(g, bundle, skin(color, .95), [x, 1.877, .16])
+      ring(g, .016, .006, skin('#352a20', .9), [x, 1.938, .16])
+      for (const s of [-1, 1]) add(g, new T.ConeGeometry(.018, .06, 14, 1, true), skin(color, .95), [x + s * .022, 1.962, .16], [0, 0, -s * .75])
     }
   },
 }

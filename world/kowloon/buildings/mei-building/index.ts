@@ -16,6 +16,7 @@ export { switchRooms } from './switching'
 import { lamps, lampGlass } from './lamps'
 import { fittedLamps } from './lights'
 import { lampPower, lightRooms, switchRooms } from './switching'
+import { tenthLamps } from './tenth-lamps'
 import { updateAreaLight } from '../../../../engine/lighting/area-light'
 export { litRooms, litFiles } from './areas'
 import { meiFloor, meiToilet } from './mei-finish'
@@ -70,6 +71,12 @@ export const building = {
       one.userData.daylight = true
       return { one, power: one.intensity }
     })
+    // The 10/F flats' tubes, which nothing switches.
+    for (const { at: [x, y, z] } of fitted.rooms ? tenthLamps : []) {
+      const one = light(scene, [x, y - .25, z], '#e2ecdc', 1.5, 4)
+      one.userData.daylight = true
+      fixed.push({ one, power: one.intensity })
+    }
     const rest: [number, number, number] = [-4.5, 2.3, 0]
     const lamp = light(scene, rest, '#d9d6c4', 2.2, 7)
     const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -84,7 +91,7 @@ export const building = {
       const indoors = inLot(pos.x, pos.z)
       for (const [i, { one, power }] of fixed.entries()) {
         const up = one.position.y - pos.y
-        one.intensity = !indoors || (up > .4 && up < 4.3) ? power * lit[i] : 0
+        one.intensity = !indoors || (up > .4 && up < 4.3) ? power * (lit[i] ?? 1) : 0
       }
       // Inside Mei's home it stands in for her own lamps, so her things are lit from where the walls are.
       const at = meiLampAt(pos)
