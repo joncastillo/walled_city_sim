@@ -1,3 +1,4 @@
+import { kentFace } from '../../../../components/signs/kent-face'
 import { toothpasteBill } from '../../../../components/signs/toothpaste-bill'
 import * as T from 'three'
 import { box, rod, place, random, canvasMap, type Shop } from './kit'
@@ -172,45 +173,8 @@ export function colaStudy(): Shop {
 
 export function kentStudy(): Shop {
   const g = new T.Group()
-  // Drawn in the photograph's own pixels: the face is 770 by 610.
-  const face = painted(770, 610, 41, (c, w, h, r) => {
-    c.fillStyle = '#f1efea'
-    c.fillRect(0, 0, w, h)
-    c.fillStyle = '#e06a3c'
-    c.fillRect(20, 14, 725, 122)
-    c.fillStyle = '#f7f1e8'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.font = '900 96px "Microsoft JhengHei",sans-serif'
-    for (const [i, ch] of [...'榮發士多'].entries()) c.fillText(ch, 186 + i * 138, 78)
-    // The Kent castle on its blue square.
-    c.fillStyle = '#383564'
-    c.fillRect(268, 170, 222, 188)
-    c.fillStyle = '#e9d9a0'
-    c.fillRect(296, 240, 166, 90)
-    for (const x of [296, 414]) {
-      c.fillRect(x, 212, 48, 30)
-      for (let i = 0; i < 3; i++) c.fillRect(x + i * 19, 198, 11, 16)
-    }
-    c.fillRect(356, 222, 46, 20)
-    c.beginPath(); c.moveTo(358, 224); c.lineTo(379, 188); c.lineTo(400, 224); c.fill()
-    c.fillStyle = '#383564'
-    c.beginPath(); c.moveTo(352, 332); c.lineTo(379, 290); c.lineTo(406, 332); c.fill()
-    for (const x of [318, 366, 392, 440]) c.fillRect(x - 5, 252, 10, 22)
-    c.strokeStyle = '#a8905a'
-    c.lineWidth = 4
-    for (const y of [240, 282]) { c.beginPath(); c.moveTo(296, y); c.lineTo(462, y); c.stroke() }
-    // The wordmark in thin spaced capitals.
-    c.strokeStyle = '#5c544e'
-    c.lineWidth = 15
-    c.lineCap = 'butt'
-    const line = (...p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke() }
-    line(140, 408, 140, 524); line(218, 408, 144, 472); line(168, 450, 224, 524)
-    line(352, 415, 286, 415, 286, 517, 354, 517); line(286, 463, 344, 463)
-    line(408, 524, 408, 410, 496, 522, 496, 408)
-    line(536, 415, 644, 415); line(590, 415, 590, 524)
-    c.fillStyle = 'rgba(120,40,20,.6)'
-    c.beginPath(); c.moveTo(610, 14); c.lineTo(745, 60); c.lineTo(740, 70); c.lineTo(640, 40); c.fill()
+  const face = painted(1024, 820, 41, (c, w, h, r) => {
+    c.save(); c.scale(2, 2); kentFace(c); c.restore()
     weather(c, w, h, r, .5)
   }, .4)
   face.emissive.set('#ffffff')

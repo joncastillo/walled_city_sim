@@ -147,15 +147,8 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: 1.4, roughness: p10 ? .42 : .46, metalness: p10 ? .35 : .55, side: T.DoubleSide })))
   // Pierced rosettes down the head of every leaf.
   const piercings = p10 ? 5 : 4
-  const rosettes = p10 ? pierced(piercings) : canvasMap(64, 384, c => {
-    for (let k = 0; k < piercings; k++) {
-      const y = 384 / piercings * (k + .5)
-      c.strokeStyle = '#6d6f69'; c.lineWidth = 5; c.beginPath(); c.arc(32, y, 24, 0, 7); c.stroke()
-      c.fillStyle = '#080807'
-      for (let a = 0; a < 6; a++) { c.beginPath(); c.arc(32 + Math.cos(a * 1.047) * 13, y + Math.sin(a * 1.047) * 13, 6.5, 0, 7); c.fill() }
-      c.beginPath(); c.arc(32, y, 5, 0, 7); c.fill()
-    }
-  })
+  // P10 has stacked star cuts; the other gates have one raised flower plate over another.
+  const rosettes = p10 ? pierced(piercings) : piercedPlates(piercings, false)
   // The P10 holes lie on the leaf itself, so only their cut edges and the dark behind them are painted.
   const ornament = new T.MeshStandardMaterial(p10
     ? { map: rosettes, bumpMap: rosettes, bumpScale: 1.4, transparent: true, alphaTest: .05, depthWrite: false, roughness: .42, metalness: .35, side: T.DoubleSide }
@@ -163,7 +156,7 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   for (let i = 0; i < count; i++) {
     const face = new T.BufferGeometry(), corners: number[] = []
     for (const t of [.12, .88]) for (const y of [hi - .5, hi - .02])
-      corners.push(x0 - side * ((i % 2 ? swing * (1 - t) : swing * t) + .003), y, z - span / 2 + folded * (i + t) / count)
+      corners.push(x0 - side * (out(i, t) + crown + .0015), y, z - span / 2 + folded * (i + t) / count)
     face.setAttribute('position', new T.Float32BufferAttribute(corners, 3))
     face.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 0, 1, 1, 0, 1, 1], 2))
     face.setIndex([0, 2, 1, 1, 2, 3])
