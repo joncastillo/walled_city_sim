@@ -4,6 +4,8 @@ See docs-project/scene-workflow.md, "Splitting work across rented agents". Keys 
   fleet.py setup               install tools and the checkout on machines that have none (runs in the background there)
   fleet.py start ID TASKFILE [MODEL]   give one machine its task and start Claude (token from CLAUDE_OAUTH_TOKEN, sent on
                                stdin, not stored). MODEL defaults to Fable; name sonnet for ordinary queue work
+  fleet.py helper ID [off]     run the project's contributor helper on one machine in place of feeder batches: it takes
+                               tasks from the job queue by itself. 'off' gives the machine back to the feeder
   fleet.py collect             copy every machine's commits, uncommitted work, status and shots to D:/dev/vast-backup/fable
 The checkout leaves out docs-project/research/photos: research photos never go to rented machines."""
 import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures
@@ -128,5 +130,35 @@ BRANCH = os.environ.get('FLEET_BRANCH', 'main')
 UPDATE = ("cd /workspace/fable/game && git fetch -q --depth 1 origin " + BRANCH + " && git checkout -q -B fable-zone FETCH_HEAD && git tag -f fable-base >/dev/null "
           "&& (git diff --quiet HEAD@{1} HEAD -- package-lock.json 2>/dev/null || npm ci --no-audit --no-fund >/dev/null 2>&1); git log -1 --format=%h; ls docs-project/research/photos 2>/dev/null | wc -l")
 
+HELPER_RUN = r'''#!/bin/bash
+# The project's contributor helper on a rented machine. The busy mark lives only as long as the helper does:
+# with no task left the helper ends, and 20 idle minutes later the machine destroys itself.
+cd /workspace/helper
+( while true; do touch /workspace/busy; sleep 30; done ) & HB=$!
+trap 'kill $HB 2>/dev/null' EXIT
+python3 contribute.py work --key "$HELPER_KEY" --yes --tool claude --no-limit --send direct --agents 1 --minutes 120 --stop-when-empty 2>&1 | tee -a /workspace/helper/helper.log
+'''
+
+def helper(iid, switch='on'):
+    """Run the contributor helper on one machine in place of the feeder's batches. 'off' gives it back to the feeder."""
+    i = next(m for m in machines() if str(m['id']) == str(iid))
+    say = lambda done: print(iid, done.stdout.decode('utf8', 'replace').strip())
+    if switch == 'off':
+        return say(ssh(i, 'tmux -L helper kill-server 2>/dev/null; [ -f /workspace/fable/ready.helper ] && mv /workspace/fable/ready.helper /workspace/fable/ready; echo back on the feeder', timeout=60))
+    sys.path.insert(0, str(HERE.parent / 'contribute'))
+    import owner
+    # The service names the machine vast-ID-country and gives it a picture and a key of its own.
+    country = str(i.get('geolocation') or '').split(',')[-1].strip().lower()[-2:]
+    made = owner.call('POST', 'machines', {'vast_id': str(iid), 'country': country})
+    token = ''.join(os.environ['CLAUDE_OAUTH_TOKEN'].split())
+    ssh(i, 'mkdir -p /workspace/helper && cat > /workspace/helper/run.sh && chmod +x /workspace/helper/run.sh', HELPER_RUN.encode(), 60)
+    # The feeder skips a machine without the ready mark, so the machine never holds a batch and a helper task at once.
+    cmd = ('read -r CLAUDE_CODE_OAUTH_TOKEN; read -r HELPER_KEY; export CLAUDE_CODE_OAUTH_TOKEN HELPER_KEY CLAUDE_CONFIG_DIR=/workspace/claude-fable IS_SANDBOX=1; '
+           'pgrep -f "[c]laude -p" >/dev/null && { echo busy with a batch, not started; exit; }; tmux -L helper ls >/dev/null 2>&1 && { echo already running; exit; }; '
+           '[ -f /workspace/fable/ready ] && mv /workspace/fable/ready /workspace/fable/ready.helper; '
+           'curl -fsSL -o /workspace/helper/contribute.py https://kowloon.joncastillo.dev/contribute.py || { echo no helper script; exit; }; '
+           'tmux -L helper new -d /workspace/helper/run.sh; sleep 12; tmux -L helper ls >/dev/null 2>&1 && echo started as %s || { echo stopped at once; tail -n 5 /workspace/helper/helper.log; }' % made['name'])
+    say(ssh(i, cmd, (token + '\n' + made['key'] + '\n').encode(), 120))
+
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
-{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5])}[cmd]()
+{'status': status, 'setup': setup, 'collect': collect, 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()
