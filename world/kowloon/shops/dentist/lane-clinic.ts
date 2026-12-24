@@ -1,41 +1,45 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { washerWoman } from '../../../../components/characters/people/washer'
 import { random } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { washOut } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { wearMap } from '../../../../components/props/workshop-goods'
+import { castHeap, toothCard } from '../../../../components/props/dental-casts'
 
-// Extras for the clinic studies: the washer at the standpipe (cutout clinic-2) and more jaw casts in the left window
-// (clinic-3). Positions are in street metres.
+// Extras for the clinic studies: the washer at the standpipe (cutout clinic-2) and the casts and tooth cards in the left
+// window (clinic-3). Positions are in street metres.
 
-// One horseshoe cast: a gum ridge with its teeth, on a trimmed plaster base.
-function castShape() {
-  const parts: T.BufferGeometry[] = []
-  const ridge = new T.TorusGeometry(.042, .017, 7, 18, Math.PI).rotateX(-Math.PI / 2).scale(1, 1, 1.38)
-  parts.push(ridge.translate(0, .026, 0))
-  for (let i = 0; i < 12; i++) {
-    const a = i / 11 * Math.PI
-    const tooth = new RoundedBoxGeometry(.011, .02, .012, 1, .004)
-    parts.push(tooth.rotateY(-a).translate(Math.cos(a) * .042, .053, -Math.sin(a) * .057))
+// The left show window as P19 has it: casts heaped on the shelf, cards of false teeth leaning on the front of the
+// pile and a crumpled paper bag thrown on top. It takes the place of the model's own casts and cards (index.ts).
+function casts(low: boolean) {
+  const g = new T.Group(), shelf = .838
+  const heap = castHeap({ width: 1.09, depth: .36, height: low ? .17 : .23, detail: low ? 0 : 1, lift: .06 })
+  heap.position.set(13.1, shelf, 4.63)
+  g.add(heap)
+  // Black card stands behind the pile, as in the photograph, so the pale plaster reads against it.
+  const backing = new T.Mesh(new T.BoxGeometry(1.1, .2, .008), new T.MeshStandardMaterial({ color: '#1b1915', roughness: .85 }))
+  backing.position.set(13.1, shelf + .1, 4.436)
+  g.add(backing)
+  const r = random(53)
+  for (let i = 0; i < 4; i++) {
+    const card = toothCard({ width: .232, height: .122, teeth: [6, 8, 8, 8][i], seed: i, upsideDown: i === 2, label: i === 3 ? 'TOM · DIATORICS' : undefined, detail: low ? 0 : 1 })
+    // Each leans back on the pile, none quite square to its neighbour.
+    card.position.set(12.725 + i * .25, shelf + .062, 4.843 + r() * .006)
+    card.rotation.set(-.2 - r() * .12, (r() - .5) * .08, (r() - .5) * .07)
+    g.add(card)
   }
-  parts.push(new T.CylinderGeometry(.052, .062, .022, 7).scale(1, 1, 1.15).translate(0, .004, -.026))
-  return mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p))
-}
-
-function casts() {
-  const r = random(19), g = new T.Group(), shape = castShape()
-  const tones = ['#577f70', '#6b8a78', '#4c7268', '#8a8f7c', '#63806c'].map(color => new T.MeshStandardMaterial({ color, map: wearMap(), roughness: .92, flatShading: true }))
-  for (let i = 0; i < 40; i++) {
-    const layer = i < 18 ? 0 : i < 32 ? 1 : 2, m = new T.Mesh(shape, tones[i % 5])
-    m.position.set(12.74 + r() * .76 - layer * .01, .955 + layer * .045 + r() * .025, 4.6 + r() * (.19 - layer * .04))
-    m.rotation.set((r() - .3) * .9, Math.PI + (r() - .5) * 2.4, (r() - .5) * .9)
-    m.scale.setScalar(.7 + r() * .3)
-    m.castShadow = m.receiveShadow = true
-    g.add(m)
+  const bag = new T.IcosahedronGeometry(.048, low ? 2 : 6), at = bag.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i), z = at.getZ(i)
+    // Soft creased folds, gathered more sharply towards one twisted end.
+    const k = 1 + Math.sin(x * 95 + z * 40) * Math.sin(y * 110 + 2) * .17 + (Math.abs(Math.sin((z + x * .6 - y) * 120)) - .6) * .13
+    at.setXYZ(i, x * k, y * k, z * k)
   }
+  bag.computeVertexNormals()
+  const paper = new T.Mesh(bag, new T.MeshStandardMaterial({ color: '#ded8ca', roughness: .34 }))
+  paper.scale.set(1.15, .72, .8)
+  paper.position.set(13.5, shelf + (low ? .17 : .22), 4.54)
+  g.add(paper)
   return g
 }
 
@@ -73,11 +77,11 @@ function pavement() {
   return g
 }
 
-export function laneClinic() {
+export function laneClinic(low: boolean) {
   const g = new T.Group()
   g.add(tag(pavement(), 'shop-dentist-doorstep'))
   const woman = washer(), at = new T.Vector3()
-  g.add(tag(casts(), 'shop-dentist-casts'), tag(woman.model, 'shop-washer-woman'))
+  g.add(tag(casts(low), 'shop-dentist-casts'), tag(woman.model, 'shop-washer-woman'))
   g.userData.tickers = [(time: number, dt: number, eye: T.Vector3) => {
     if (woman.model.getWorldPosition(at).distanceToSquared(eye) < 100) woman.update(time, dt, eye)
   }]
