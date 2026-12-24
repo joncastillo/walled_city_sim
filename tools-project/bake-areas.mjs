@@ -24,13 +24,27 @@ try {
 
 const changed = []
 for (const [place, { baked, missed, gone }] of Object.entries(found).sort()) {
-  const why = baked ? [missed && missed + ' meshes new or moved', gone && gone + ' baked meshes gone'].filter(Boolean).join(', ') : 'never baked'
+  const count = Object.values(missed).reduce((sum, n) => sum + n, 0)
+  const why = baked ? [count && count + ' meshes new or moved', gone && gone + ' baked meshes gone'].filter(Boolean).join(', ') : 'never baked'
   console.log(place.padEnd(9), why || 'unchanged')
+  // What the new or moved meshes belong to, the most first.
+  const most = Object.entries(missed).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name, n]) => n + ' ' + (name || 'unnamed'))
+  if (most.length) console.log(' '.repeat(10) + most.join(', '))
   if (why) changed.push(place)
 }
 if (!changed.length) console.log('Every place matches its bake.')
 if (listOnly) process.exit(0)
+// One place that fails must not cost the others their turn.
+const failed = []
 for (const place of changed) {
   console.log('\nBaking ' + place)
-  execFileSync(process.execPath, ['tools-project/bake-area.mjs', place], { stdio: 'inherit' })
+  try {
+    execFileSync(process.execPath, ['tools-project/bake-area.mjs', place], { stdio: 'inherit' })
+  } catch {
+    failed.push(place)
+  }
+}
+if (failed.length) {
+  console.error('\nNot baked: ' + failed.join(', ') + '. Run this command again for them.')
+  process.exit(1)
 }
