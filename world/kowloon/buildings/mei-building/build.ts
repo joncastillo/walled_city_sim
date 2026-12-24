@@ -265,7 +265,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   }
 
   // The parts 9/F has so far.
-  const onNinth = /^(bucket|drain|seated|pan|cistern|shower)/
+  const onNinth = /^(bucket|drain|seated|pan|cistern|shower|basin)/
 
   // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
   function washPart(n: number, name: string) {
