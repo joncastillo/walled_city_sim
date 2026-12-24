@@ -4,7 +4,7 @@ import * as T from 'three'
 import type { Person } from '../people'
 import type { Side } from '../people/skeleton'
 import { FINGERS, HAND_SHAPES, mixShapes, type HandShape } from '../people/hand'
-import { handTurn, holdOf } from '../people/pose'
+import { handTurn } from '../people/pose'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 
@@ -35,13 +35,22 @@ export function loose(self: Person, side: Side, time: number, phase: number, wei
   hand.rotateZ(.04 * weight * Math.sin(time * .57 + phase * 2))
 }
 
-/** A thing placed about the grip of a hand that is turned by where its fingers and palm face (model space):
- *  a point given as metres from the grip, and a direction, both into the hand joint's own space. */
+/** A direction in the model's space, read into the joint space of a hand turned by where its fingers and palm face. */
 export function inGrip(side: Side, fingers: T.Vector3, palm: T.Vector3) {
   const back = handTurn(side, fingers, palm).invert()
+  return { way: (v: T.Vector3) => v.clone().normalize().applyQuaternion(back) }
+}
+
+/** Points and directions read into a hand as it is posed now, so a thing is fitted to the angle the wrist really reaches.
+ *  Points and directions are given in the person's model space. */
+export function fromPose(self: Person, side: Side) {
+  const hand = self.bones[`hand${side}`]
+  self.model.updateWorldMatrix(true, true)
+  const turn = hand.getWorldQuaternion(new T.Quaternion()).invert().multiply(self.model.getWorldQuaternion(new T.Quaternion()))
   return {
-    back,
-    point: (x: number, y: number, z: number) => new T.Vector3(x, y, z).applyQuaternion(back).add(holdOf(side)),
-    way: (v: T.Vector3) => v.clone().normalize().applyQuaternion(back),
+    /** From model space into the hand joint's space. */
+    turn,
+    point: (p: T.Vector3) => hand.worldToLocal(self.model.localToWorld(p.clone())),
+    way: (v: T.Vector3) => v.clone().normalize().applyQuaternion(turn),
   }
 }
