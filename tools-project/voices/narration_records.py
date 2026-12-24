@@ -1,5 +1,6 @@
 """Record narration lines in the scene database, one audio row per line and language.
-Run from the repository root: python tools-project/voices/narration_records.py [--scene ID] [--all | id ...].
+Run from the repository root: python tools-project/voices/narration_records.py [--scene ID] [--languages code ...] [--all | id ...].
+--languages saves only those languages, such as --languages hi.
 A row is 'recorded' when its clip exists in public/narration and 'draft' when it does not. Clips are registered
 as assets only from the main checkout, where their paths are the released ones. Listen before setting 'verified'."""
 import hashlib
@@ -14,7 +15,16 @@ import scene  # noqa: E402
 import storage  # noqa: E402
 
 VOICES = {'mei': '83c19893c4974594839bd2d101b1fd66'}
+LANGUAGES = ('en', 'yue', 'tl', 'hi', 'de', 'fr', 'es')
 args = [a for a in sys.argv[1:]]
+codes = []
+if '--languages' in args:
+    at = args.index('--languages')
+    while at + 1 < len(args) and args[at + 1] in LANGUAGES:
+        codes.append(args.pop(at + 1))
+    if not codes:
+        sys.exit('--languages needs one or more of: ' + ' '.join(LANGUAGES))
+codes = tuple(codes) or LANGUAGES
 place = args[args.index('--scene') + 1] if '--scene' in args else 'lane-20261220'
 only = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] != '--scene')]
 if not only and '--all' not in args:
@@ -31,7 +41,7 @@ for path in sorted(Path('game/documentary/lines').glob('*.json')):
         if entry.get('read'):
             spoken.insert(0, ('read', entry['read']))
         for index, line in spoken:
-            for code in ('en', 'yue', 'tl', 'hi', 'de', 'fr', 'es'):
+            for code in codes:
                 if not line.get(code):
                     continue
                 name = f"{entry['id']}-{index}-{code}"
