@@ -9,6 +9,9 @@ import { canvasMap } from '../../../materials/canvas-map'
 // Each builder returns a group centred on its own origin, floor at y = 0, length along Z. Nothing here
 // knows where it goes in a map. Studied from the P22, blue lane and rubbish lane photographs.
 
+export * from './wash-floor'
+export * from './wet-mat'
+
 type Rand = () => number
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
 const noise = (x: number, z: number) => {
@@ -1170,84 +1173,6 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
     g.add(bit)
   }
   for (let i = 0; i < (floor ? 60 : 22); i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
-  return g
-}
-
-// A round floor gully: dark sump, iron rim and slotted bars with scum caught on them.
-export function floorDrain(radius = .14, seed = 8) {
-  const g = new T.Group(), r = random(seed)
-  const iron = stone('#4c4a42', .35, seed), sump = new T.MeshBasicMaterial({ color: '#030302' })
-  const hole = new T.Mesh(new T.CircleGeometry(radius, 32), sump)
-  hole.rotation.x = -Math.PI / 2; hole.position.y = .004
-  const rim = new T.Mesh(new T.TorusGeometry(radius, .016, 8, 36), iron)
-  rim.rotation.x = Math.PI / 2; rim.position.y = .009
-  g.add(hole, rim)
-  for (let x = -radius + .028; x < radius - .01; x += .032) {
-    const half = Math.sqrt(radius * radius - x * x) - .008
-    rod(g, [x, .01, -half], [x, .01, half], .0055, iron, 6)
-  }
-  rod(g, [-radius, .008, 0], [radius, .008, 0], .005, iron, 6)
-  for (let i = 0; i < 10; i++) { const a = r() * 6.3, far = radius * (.5 + r() * .6), bit = lump(.008 + r() * .018, .005, .012, seed + i, stone('#6d6448', .5, seed + 1)); bit.position.set(Math.cos(a) * far, .012, Math.sin(a) * far); g.add(bit) }
-  return g
-}
-
-// The wash place under the taps (P27): small wet mosaic setts, a concrete upstand and a floor drain.
-export function washFloor(wide = 1.8, long = 1.2, seed = 12, drainAt: [number, number] = [wide * .18, -long * .06]) {
-  const g = new T.Group(), size = .032
-  const w = Math.round(wide / size) * 20, h = Math.round(long / size) * 20 // one 20 px cell to a sett
-  const paint = (rough: boolean) => canvasMap(w, h, c => {
-    const r = random(seed)
-    c.fillStyle = rough ? '#a0a0a0' : '#171208'; c.fillRect(0, 0, w, h)
-    for (let y = 0; y < h; y += 20) for (let x = 0; x < w; x += 20) {
-      const shade = r(), jx = r() * 3, jy = r() * 3
-      const tone = new T.Color(shade > .85 ? '#c2a662' : shade < .2 ? '#2a2214' : '#77602f').multiplyScalar(.7 + r() * .5)
-      c.fillStyle = rough ? (shade > .5 ? '#202020' : '#484848') : '#' + tone.getHexString()
-      c.beginPath(); c.roundRect(x + jx, y + jy, 15 + r() * 2, 15 + r() * 2, 3); c.fill()
-    }
-    for (let i = 0; i < 90; i++) {
-      const x = r() * w, y = r() * h, far = 20 + r() * 90, soft = c.createRadialGradient(x, y, 0, x, y, far)
-      soft.addColorStop(0, rough ? 'rgba(20,20,20,.7)' : 'rgba(10,7,3,.7)'); soft.addColorStop(1, 'rgba(0,0,0,0)')
-      c.fillStyle = soft; c.fillRect(x - far, y - far, far * 2, far * 2)
-    }
-  })
-  const map = paint(false), gloss = paint(true)
-  gloss.colorSpace = T.NoColorSpace
-  const geo = new T.PlaneGeometry(wide, long)
-  geo.rotateX(-Math.PI / 2)
-  const floor = new T.Mesh(geo, new T.MeshStandardMaterial({ map, roughness: .75, roughnessMap: gloss, metalness: .3, bumpMap: map, bumpScale: 2.2, envMap: lampSmears(), envMapIntensity: .35 }))
-  floor.position.y = .002
-  floor.receiveShadow = true
-  const drain = floorDrain(.13, seed)
-  drain.position.set(drainAt[0], 0, drainAt[1])
-  g.add(floor, drain)
-  // Water standing in the low places and running from the taps to the drain.
-  const r = random(seed + 31)
-  for (let i = 0; i < 9; i++) {
-    const t = i / 8, film = puddle(.1 + r() * .22, .07 + r() * .14, seed + i * 7, 1.1)
-    film.position.set(T.MathUtils.lerp(wide * .34, drainAt[0], t) + (r() - .5) * .12, .003 + i * .0001, T.MathUtils.lerp(long * .28, drainAt[1], t) + (r() - .5) * .12)
-    film.rotation.y = r() * 6
-    g.add(film)
-  }
-  return g
-}
-
-// A heavy black standing mat (P26), wet in patches, its corners worn and one edge lifted.
-export function wetMat(wide = 1.1, long = .6, seed = 14) {
-  const g = new T.Group(), r = random(seed)
-  const skin = indoorSkin(wide, long, seed, '#4a4a4c', .08, 1)
-  const geo = new T.BoxGeometry(wide, .022, long, 16, 1, 8), at = geo.getAttribute('position')
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), z = at.getZ(i), edge = Math.max(Math.abs(x) / (wide / 2), Math.abs(z) / (long / 2))
-    if (edge > .99) at.setXYZ(i, x * (1 - noise(z * 11, seed) * .035), at.getY(i), z * (1 - noise(x * 11, seed) * .05))
-    at.setY(i, at.getY(i) + (at.getY(i) > 0 ? smooth(x / wide + z / long, .55, 1) * .025 : 0) + noise(x * 6, z * 6) * .004)
-  }
-  geo.computeVertexNormals()
-  const mat = new T.Mesh(geo, new T.MeshStandardMaterial({ map: skin.map, roughness: .9, roughnessMap: skin.gloss, metalness: .35, bumpMap: grit(seed, 1), bumpScale: 1.6, envMap: lampSmears(), envMapIntensity: .55 }))
-  mat.position.y = .016
-  mat.castShadow = mat.receiveShadow = true
-  g.add(mat)
-  for (let i = 0; i < 16; i++) { const drip = puddle(.04 + r() * r() * .34, .035 + r() * r() * .2, seed + i * 5, i % 2 ? .5 : 0); drip.position.set((r() - .5) * wide * .82, .028, (r() - .5) * long * .78); drip.rotation.y = r() * 6; g.add(drip) }
-  for (let i = 0; i < 3; i++) { const bit = scrap('paper', seed * 9 + i); bit.scale.setScalar(.5); bit.position.set((r() - .2) * wide * .5, .033, (r() - .3) * long * .6); g.add(bit) }
   return g
 }
 
