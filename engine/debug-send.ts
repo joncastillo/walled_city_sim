@@ -17,7 +17,8 @@ export function visitLines(visit: Visit, newest = 14) {
 export async function sendReport() {
   const body = JSON.stringify(report())
   // keepalive lets a report leave even when the page ends right after. Browsers allow it for small bodies only.
-  const answer = await fetch(SEND_TO, { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: body.length < 60000 })
+  const answer = await fetch(SEND_TO, {
+    method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: body.length < 60000 })
   if (!answer.ok) throw Error('The server answered ' + answer.status)
   return (await answer.json() as { id: string }).id
 }

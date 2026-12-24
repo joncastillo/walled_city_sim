@@ -1,5 +1,7 @@
 import * as T from 'three'
 
+// Turns a shape given as a distance field into one closed mesh, for lumpy solids that boxes cannot make.
+// 'oval', 'taper' and 'blend' make and join simple fields.
 export type Field = (x: number, y: number, z: number) => number
 
 // One closed skin round the negative part of a distance field (surface nets). Metres. The box must hold the whole shape.
