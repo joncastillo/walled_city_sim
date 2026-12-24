@@ -12,17 +12,9 @@ import type { PersonName } from '../people'
 import pinchL from './pinch-l-motion.json'
 import pinchR from './pinch-r-motion.json'
 import cook from './cook-motion.json'
+import pack from './pack-motion.json'
 
 const meat = new T.MeshStandardMaterial({ color: '#b9625c', roughness: .7 })
-
-function handsOf(g: T.Object3D, bones: ReturnType<typeof living>['self']['bones']) {
-  const q = new T.Vector3()
-  return (side: 'L' | 'R', out: T.Vector3) => {
-    g.worldToLocal(bones[`hand${side}`].getWorldPosition(out))
-    g.worldToLocal(bones[`elbow${side}`].getWorldPosition(q))
-    return out.addScaledVector(q.subVectors(out, q).normalize(), .07)
-  }
-}
 
 const ball = (r: number, material: T.Material, flat = 1) => {
   const m = new T.Mesh(new T.SphereGeometry(r, 10, 8), material)
@@ -400,44 +392,66 @@ function kneader() {
   return g
 }
 
-type Spot = readonly [number, number, number]
-type Leg = [Spot, Spot, number]
-// The one standing at the packing table takes a bun from the tray at one side, turns it to look at its glaze and
-// lays it in the crate. The standing clip is the kneader's, the hands' round is laid over it here.
+// The one standing at the packing table takes a bun from the loose ones at their right hand, turns it over to
+// look at its glaze and lays it in the crate (pack-plan.json is their body).
 const cap = new T.MeshStandardMaterial({ color: '#e4e0d2', roughness: .85 })
 const glaze = new T.MeshStandardMaterial({ color: '#b8701f', roughness: .4 })
 function packer() {
-  const { g, self, motion, run } = living('porter', { top: '#e2ded0', bottom: '#9a3a44' }, cook as Clip)
-  const held = ball(.046, glaze, .65)
+  const { g, self, motion, run } = living('porter', { top: '#e2ded0', bottom: '#9a3a44' }, pack as Clip)
+  const bun = new T.SphereGeometry(.04, 20, 14).scale(1, .68, 1)
+  const held = new T.Mesh(bun, glaze), laid = new T.Mesh(bun, glaze)
   const hat = new T.Group()
   const crown = new T.Mesh(new T.SphereGeometry(.098, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap)
   crown.scale.set(1, .72, 1.08)
   const peak = new T.Mesh(new T.CylinderGeometry(.075, .075, .008, 20, 1, false, -Math.PI / 2, Math.PI), cap)
   peak.position.set(0, .006, .062)
   hat.add(crown, peak)
-  g.add(held, hat)
-  const palm = handsOf(g, self.bones), R = new T.Vector3(), L = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
-  const top = new T.Vector3(), turn = new T.Quaternion(), upright = new T.Quaternion()
-  // Model space faces the other way from the group, and its -X is the figure's left.
-  const tray = [.3, .99, -.34] as const, up = [.08, 1.13, -.28] as const, box = [-.14, 1.0, -.42] as const
-  const period = 4.2
+  // Where it is laid, on top of those in the crate.
+  laid.position.set(.045, .895, .47)
+  g.add(held, laid, hat)
+  const holds = { L: newHold(), R: newHold() }
+  const top = new T.Vector3(), turn = new T.Quaternion(), upright = new T.Quaternion(), a = new T.Vector3()
+  // Positions are in model space, where their right hand is towards +x and ahead is -z.
+  const act: Act = (beat, side, t, hold, out) => {
+    if (side === 'L') {
+      // Steadying the crate by its rim, and nudging the row straight while the bun is looked at.
+      const nudge = beat === 'view' ? Math.sin(Math.PI * ease(t / hold)) : 0
+      if (beat === 'ease') return 0
+      set(out, [-.2 + .085 * nudge, .952 + .03 * nudge, -.43 - .03 * nudge], [.25, -.36, -.9], [.72 - .6 * nudge, -.68 - .3 * nudge, 0], .34 - .1 * nudge)
+      return 1
+    }
+    const palmDown = [-.08, -1, 0] as const
+    if (beat === 'take') {
+      // Down over one, and the fingers close round it.
+      const down = ease(t / (hold * .7)), grip = ease((t - hold * .45) / (hold * .5))
+      set(out, [.18, .885 - .042 * down, -.3], [.1, -.5, -.86], palmDown, .12 + .5 * grip)
+    } else if (beat === 'view') {
+      // Turned up to the eyes and rolled a little each way.
+      const roll = Math.sin(t / hold * Math.PI * 2) * ease(t / .2) * ease((hold - t) / .2)
+      set(out, [.065, 1.12, -.29], [-.62, .16, -.77], [-.15 + .55 * roll, 1, .34], .5)
+    } else if (beat === 'put') {
+      const down = ease(t / (hold * .6)), free = ease((t - hold * .6) / (hold * .4))
+      set(out, [-.045, .99 - .072 * down + .045 * free, -.47], [-.24, -.5, -.83], palmDown, .55 - .4 * free)
+    } else if (beat === 'look') {
+      set(out, [.2, .84, -.29], [-.2, -.25, -.95], palmDown, .2)
+    } else return 0
+    return 1
+  }
   run((time, dt) => {
-    const u = (time % period) / period
-    motion.apply(time, (_, left, right) => {
-      const [from, to, s]: Leg = u < .3 ? [tray, up, ease(u / .3)] : u < .45 ? [up, up, 0] : u < .72 ? [up, box, ease((u - .45) / .27)] : [box, tray, ease((u - .72) / .28)]
-      right.set(...from).lerp(a.set(...to), s)
-      // The other hand steadies the crate and straightens the row.
-      left.set(-.3, 1.0, -.38).lerp(b.set(-.2, 1.02, -.4), ease(Math.sin(time * 1.5) * .7 + .5))
-    })
-    self.close('L', .25)
-    self.close('R', u < .72 ? .5 : .2)
-    self.bones.head.rotateX(-.12)
+    const now = motion.apply(time)
+    self.bones.torso.rotateX(.012 * Math.sin(time * 1.5))
+    for (const side of ['L', 'R'] as const) {
+      const weight = handAct(pack.beats, now, side, act, holds[side])
+      placeHand(self, side, holds[side], weight, .6)
+      self.close(side, weight > .01 ? holds[side].close : .25)
+    }
     self.update(time, dt, 0)
     g.updateMatrixWorld(true)
-    palm('R', R)
-    palm('L', L)
-    held.visible = u < .72
-    held.position.copy(R).y -= .02
+    const t = now.t - now.travel
+    held.visible = now.beat === 'view' || now.beat === 'take' && t > now.hold * .7 || now.beat === 'put' && t < now.hold * .6
+    inHand(self, g, 'R', held.position, .004, .022)
+    // The one laid down last stays until the next is brought over it, so nothing blinks out in view.
+    laid.visible = !(now.beat === 'put' && t < now.hold * .6 && now.t > now.travel * .85)
     // The cap sits level on the crown and turns with the head.
     g.worldToLocal(self.bones.head.localToWorld(top.set(0, .15, -.01)))
     hat.position.copy(top)
