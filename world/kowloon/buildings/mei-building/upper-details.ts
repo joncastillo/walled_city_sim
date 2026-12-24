@@ -33,7 +33,8 @@ const soft = (color: string) => {
 
 const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
   'floor': [7, ({ stain, floor }) => {
-    for (const [x, z, w, d, color] of [[-4.9, .4, 1.3, .7, '#423e36'], [-4.2, -.2, .7, .5, '#423e36'], [-5.6, 1.1, .8, .9, '#423e36'], [-3.3, 1.6, .5, .4, '#2a1c10'], [-6.6, .9, .6, .5, '#2a100c'], [-2.3, 2.1, .7, .55, '#0e0b07']] as const)
+    // Only east of the operating room's partition: that room's floor carries its own soil (theatre-surfaces.ts).
+    for (const [x, z, w, d, color] of [[-4.35, .4, 1.3, .7, '#423e36'], [-4.2, -.2, .7, .5, '#423e36'], [-3.3, 1.6, .5, .4, '#2a1c10'], [-2.3, 2.1, .7, .55, '#0e0b07']] as const)
       stain(x, floor + .006, z, w, d, color)
   }],
   // The wiring along the west wall. The walls' dirt and the window sills are the shell's (dumpling-finish.ts).
