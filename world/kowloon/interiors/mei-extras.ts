@@ -37,12 +37,6 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
     box(g, [x, .84, z + .046], [.262, .11, .012], '#263c58')
     for (const s of [-1, 1]) box(g, [x + s * .07, .8, z + .056], [.022, .08, .006], '#b59a58')
   },
-  'mei-bedcurtain': (g, at) => {
-    // The cord that ties the curtain back, with its tassel.
-    const x = at.max.x - .08, z = at.max.z + .012
-    wire(g, [[x - .14, 1.12, z - .02], [x - .05, 1.07, z + .015], [x + .03, 1.12, z - .01]], .007, '#c9a24a')
-    for (let i = 0; i < 7; i++) wire(g, [[x - .05, 1.07, z + .018], [x - .06 + i * .004, .98, z + .02]], .0022, '#c9a24a')
-  },
   'mei-fan': g => {
     // Thin ribbons tied low on the guard stream out to show the fan is running.
     for (const [i, x] of [-.07, .06].entries()) {
@@ -55,14 +49,6 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
       ribbon.computeVertexNormals()
       g.add(new T.Mesh(ribbon, new T.MeshLambertMaterial({ color: i ? '#e2c23a' : '#c9372c', emissive: i ? '#382f0c' : '#300c08', side: T.DoubleSide })))
     }
-  },
-  'mei-bags': g => {
-    // A string net of oranges on its own nail.
-    const x = .24, y = 1.42, z = .075
-    box(g, [x, y + .27, .02], [.014, .014, .04], '#4a3a2a')
-    const r = random(77)
-    for (let i = 0; i < 6; i++) ball(g, .042, i % 2 ? '#d9791f' : '#e08a2a', x + (i % 3 - 1) * .05 * (i < 3 ? .7 : 1), y + (i < 3 ? 0 : .062) + r() * .012, z + (r() - .5) * .03)
-    for (const s of [-.085, -.03, .03, .085]) wire(g, [[x, y + .27, .045], [x + s, y + .08, z + .035], [x + s * .5, y - .045, z + .02], [x, y - .055, z]], .0018, '#a8322a')
   },
   'mei-drawers2': (g, at) => {
     const things = drawerTop()
