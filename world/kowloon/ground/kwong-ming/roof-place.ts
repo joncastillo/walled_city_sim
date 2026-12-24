@@ -7,7 +7,8 @@ import { airliner } from './airliner'
 import { aerialMasts } from './aerial-stand'
 import { roofHut } from './roof-hut'
 import { pergola } from './pergola'
-import { parasol, streetLamp, washingLine } from './roof-studies'
+import { parasol, washingLine } from './roof-studies'
+import { swanNeckLamp } from '../../../../components/street/swan-neck-lamp'
 
 type Put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void
 
@@ -52,7 +53,7 @@ export function roofScenery(put: Put) {
   on(sized(pergola(70), .48), 4, 2.95)
   on(parasol({ deck: false }), 1, 1.6)
   // Swan neck lamps at the two ends of the road, past where anyone walks, reaching out over it.
-  for (const x of [road.west - 1, road.east + 1]) put(streetLamp(8), 'road-lamp-post', gate.x + x, 0, gate.z + road.farCurb - .4, Math.PI / 2)
+  for (const x of [road.west - 1, road.east + 1]) put(swanNeckLamp(8), 'road-lamp-post', gate.x + x, 0, gate.z + road.farCurb - .4, Math.PI / 2)
   // The view north over the estate, shrunk and brought near so that it falls inside the camera's reach.
   if (tier === 'low') return
   // Far blocks butt into one another. Each box is nudged by a few centimetres of its own, so that no two
