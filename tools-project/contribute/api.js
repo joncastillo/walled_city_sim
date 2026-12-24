@@ -162,6 +162,11 @@ async function pending(env, who, now, kind, fields) {
   const id = crypto.randomUUID(), names = Object.keys(fields)
   await env.DB.prepare('insert into contributions(id,contributor,kind,at,' + names.join(',') + ') values(?,?,?,?' + ',?'.repeat(names.length) + ')')
     .bind(id, who.id, kind, now, ...names.map(name => fields[name] ?? null)).run()
+  // The owner's rented Vast machines are accepted as they send. Their patches still go through the owner's merge checks.
+  if (kind === 'token' && fields.patch && /^vast-/.test(who.name)) {
+    await settle(env, { id, task: fields.task, contributor: who.id, kind, tokens: fields.tokens, at: now }, true, now)
+    return json({ id, state: 'accepted' }, 201)
+  }
   return json({ id, state: 'pending' }, 201)
 }
 
