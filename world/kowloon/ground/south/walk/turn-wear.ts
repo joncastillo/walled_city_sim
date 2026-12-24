@@ -4,7 +4,7 @@ import { tag } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { skirting } from '../../../../../components/architecture/skirting'
 import { dogEar, pasteSmear, pastedPaper } from '../../../../../components/signs/pasted-paper'
-import { handbill, weathered, type Picture } from '../../../../../components/signs/handbill'
+import { handbill, type Picture } from '../../../../../components/signs/handbill'
 
 // One straight stretch of the turning passage, in the wall's own frame: x along it, the wall face at z = 0
 // and the passage toward +z * out. A cement skirting, pipe saddles, a feed box and old bills. Inferred.
@@ -42,23 +42,19 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
     const bill = pastedPaper(.19, .28, seed + i, paper, c => { handbill(c, { firm, head, services, picture, paper,
       number: '3-82 ' + Math.floor(1000 + r() * 9000), layout: (seed + i) % 5 % 3,
       ink: i % 2 || paper === '#c98f6c' ? '#1f1d1b' : '#8c2418' })
-      weathered(c, seed * 5 + i) })
+      grime(c, seed * 13 + i) })
     bill.position.set(x + .34 + i * .172 + .012 * r(), 1.48 - (i % 2) * .09, out * (.002 + i * .0025))
     bill.rotation.set(0, out > 0 ? 0 : Math.PI, (r() - .5) * .25)
     // The paper's relief must stand off the wall, whichever way it faces.
     pasteSmear(bill, .19, .28, seed + i)
-    if ((i + seed) % 3 === 0) dogEar(bill, .19, .28, seed + i, .03)
+    if ((i + seed) % 3 === 0) dogEar(bill, .19, .28, seed + i, .018, .6, paper)
     face.add(tag(bill, 'poster-bill-' + trade))
   }
 }
 
-// Press skips, then months on a damp wall: yellow patches, dirty runs, mould freckles and a browned foot.
-function grime(c: CanvasRenderingContext2D, paper: string, seed: number) {
+// Months on a damp wall: yellow patches, dirty runs, mould freckles and a browned foot.
+function grime(c: CanvasRenderingContext2D, seed: number) {
   const r = random(seed), { width: w, height: h } = c.canvas
-  c.fillStyle = paper
-  c.globalAlpha = .75
-  for (let i = 0; i < 1600; i++) c.fillRect(r() * w, r() * h, 1 + r() * 4, 1 + r() * 3)
-  c.globalAlpha = 1
   for (let i = 0; i < 26; i++) {
     const x = r() * w, y = r() * h, size = 30 + r() * 110, fade = c.createRadialGradient(x, y, 0, x, y, size)
     const tone = i % 3 ? '122,90,40' : '64,60,38'

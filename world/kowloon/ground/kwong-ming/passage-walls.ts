@@ -129,7 +129,7 @@ function bill(sheet: number) {
   mesh.name = translation
   loosen(mesh, seed)
   pasteSmear(mesh, .24, .34, seed)
-  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed, .017, .4)
+  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed, .01, .55, paper)
   tag(mesh, 'poster-bill-' + ids[trade])
   return mesh
 }

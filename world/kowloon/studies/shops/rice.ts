@@ -3,7 +3,6 @@ import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { floorContact } from './contact'
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { room } from './rice-room'
 import { passage } from './rice-passage'
 import { counter } from './rice-counter'
@@ -11,7 +10,8 @@ import { bottles } from './rice-bottles'
 import { riceTrays } from './rice-trays'
 import { riceSacks } from './rice-sacks'
 import { riceFreezers } from './rice-freezer'
-import { wallGoods, cornerCases, crowded, radio } from './rice-goods'
+import { wallGoods, cornerCases, crowded } from './rice-goods'
+import { hungGoods, hungCentre, pouch } from './rice-hanging'
 import { wares, cartons, jar, bottle, board, print } from './wares'
 import { bag } from './crumple'
 import { grimy } from './flour-wear'
@@ -48,22 +48,10 @@ function overhead(g: T.Group) {
     const z = -.2 - r() * 1.7, y = 2.3 + r() * .27
     rod(g, [-1.64, y, z], [-.1 + r() * 1.7, y - r() * .2, z + (r() - .5) * .6], .006 + r() * .016, dark[1 + i % 3], 6)
   }
-  const film = new T.MeshPhysicalMaterial({ color: '#e4e6dc', transparent: true, opacity: .34, roughness: .12, depthWrite: false })
   for (let i = 0; i < 18; i++) {
-    const x = .9 + r() * .72, z = -.75 - r() * .85, y = 1.5 + r() * .48, size = .03 + r() * .045
-    const geo = new T.IcosahedronGeometry(size, 3), at = geo.attributes.position
-    for (let j = 0; j < at.count; j++) {
-      const px = at.getX(j), py = at.getY(j), pz = at.getZ(j), fold = 1 + .2 * Math.sin(px * 130 + i) * Math.sin(py * 90) + .12 * Math.sin(pz * 160 + i)
-      const up = py / size, pinch = up > .2 ? 1 - .75 * (up - .2) : 1
-      at.setXYZ(j, px * fold * pinch, py * (1.6 + r() * .02), pz * fold * pinch)
-    }
-    geo.deleteAttribute('normal')
-    geo.deleteAttribute('uv')
-    const soft = mergeVertices(geo, 1e-5)
-    soft.computeVertexNormals()
-    place(g, new T.Mesh(soft, film), x, y, z, r() * 3)
-    if (i % 2) bag(g, x, y - size * 1.1, z, size * .6, size * 1.3, ['#8a6a44', '#a5a294', '#6a4630', '#b9b4a2'][i % 4], 500 + i)
-    rod(g, [x, y + size, z], [x + (r() - .5) * .06, 2.6, z], .0016, '#4a4438', 3)
+    const x = .94 + i % 6 * .13 + r() * .03, z = -.86 - Math.floor(i / 6) * .3 - r() * .04, y = 1.56 + r() * .4, size = .03 + r() * .022
+    pouch(g, x, y, z, size, size * 2.6, ['#d8d4c4', '#a5906c', '#b9b4a2', '#8a6a48'][i % 4], 500 + i)
+    rod(g, [x, y + size * 2.5, z], [x + (r() - .5) * .04, 2.6, z], .0016, '#4a4438', 3)
   }
 }
 
@@ -139,56 +127,9 @@ export function riceStore(): Shop {
   said('lane-rice-sacks')
   riceFreezers(g)
   said('lane-rice-freezer')
-  // Goods hanging from a frame over the counter.
-  const iron = aged('#3a342a')
-  for (const z of [-.75, -1.25]) rod(g, [.1, 2.02, z], [1.6, 2.02, z], .012, iron)
-  for (const x of [.1, .85, 1.6]) rod(g, [x, 2.02, -.75], [x, 2.6, -.75], .006, iron, 4)
-  for (let i = 0; i < 22; i++) {
-    const x = .72 + r() * .86, z = -.75 - (i % 3) * .2, drop = .06 + r() * .3
-    rod(g, [x, 2.02, z], [x, 2.02 - drop, z], .002, iron, 3)
-    if (i % 3 === 0) for (let j = 0; j < 4; j++) box(g, [x + (j % 2) * .016, 2.0 - drop - j * .07, z], [.075, .085, .014], print([wares.soap, wares.soda, wares.milk, wares.snack][i % 4])).rotation.z = (r() - .5) * .5
-    else for (let j = 0; j < 2; j++) bag(g, x + (r() - .5) * .04, 1.9 - drop - j * .09, z, .04 + r() * .025, .09 + r() * .06, ['#d8d4c4', '#c6c1ae', '#a89c7c', '#8a6a48'][i % 4], i * 3 + j + 20).scale.multiplyScalar(.8)
-  }
-  const clear = new T.MeshPhysicalMaterial({ color: '#dfe4dc', transparent: true, opacity: .22, roughness: .2, depthWrite: false })
-  for (const [i, [x, y, z]] of ([[.82, 1.36, -.7], [1.02, 1.28, -.78], [1.5, 1.45, -.55], [1.38, 1.5, -.98]] as const).entries()) {
-    bag(g, x, y + .03, z, .065, .24, ['#8a6a44', '#b6a884', '#6a4630', '#c8c0a8'][i], i + 200)
-    const ball = new T.SphereGeometry(.11, 26, 20), at = ball.attributes.position, v = new T.Vector3()
-    for (let j = 0; j < at.count; j++) {
-      v.fromBufferAttribute(at, j)
-      const y = v.y / .11, pinch = y > .3 ? 1 - .7 * ((y - .3) / .7) : 1 + .25 * Math.max(0, -y - .2)
-      v.x *= pinch * (1 + .12 * Math.sin(v.y * 90 + i) * Math.sin(v.z * 70))
-      v.z *= pinch * (1 + .12 * Math.sin(v.y * 70) * Math.sin(v.x * 80 + i))
-      at.setXYZ(j, v.x, v.y, v.z)
-    }
-    ball.computeVertexNormals()
-    const skin = new T.Mesh(ball, clear)
-    skin.scale.set(1, 1.6, .8)
-    place(g, skin, x, y + .17, z, r())
-    rod(g, [x, y + .36, z], [x, 2.02, z], .0025, '#3a352c', 3)
-  }
-  for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
-    const x = 1.34 + (i % 2) * .2
-    box(g, [x, 1.56 + row * .2, -1.5 - Math.floor(i / 2) * .22], [.19, .17, .2], [grimy('#a8855a', 201, { carton: true }), grimy('#8d6f4a', 202, { carton: true }), grimy('#c2bfae', 203, { carton: true })][(row + i) % 3])
-  }
-  // Sacking bags hung at the right edge, a set on the shelf and the dial scale on the trays.
-  for (const [i, [x, y, z]] of ([[1.5, 1.35, -.28], [1.52, 1.75, -.45], [1.4, 1.78, -.3]] as const).entries()) {
-    bag(g, x, y, z, .11, .36, ['#8f897a', '#a9a596', '#6e6658'][i], 260 + i)
-    rod(g, [x, y + .34, z], [x, 2.6, z], .003, '#3a352c', 3)
-  }
-  // It stands on a bracket off the bottle stand, clear of the shelves.
-  board(g, .678, .96, 1.362, -1.66, .18)
-  rod(g, [.678, 1.24, -1.66], [.9, 1.338, -1.66], .007, iron, 6)
-  radio(g, .82, 1.362, -1.66)
+  hungGoods(g)
   said('lane-rice-hanging')
-  // A dark lantern box with a pale label hangs low in the middle of the goods.
-  box(g, [.78, 1.62, -.46], [.14, .18, .1], '#5a5446')
-  box(g, [.78, 1.63, -.408], [.11, .12, .004], '#2a261e')
-  box(g, [.78, 1.56, -.405], [.09, .03, .002], '#b8b098')
-  rod(g, [.78, 1.71, -.46], [.82, 2.02, -.75], .002, iron, 3)
-  drum(g, 1.12, .93, -1.3, .07, .03, glossy({ color: '#d8d6cc' }, .2), glossy({ color: '#d8d6cc' }, .2))
-  place(g, new T.Mesh(new T.CircleGeometry(.075, 24), glossy({ color: '#e8e4d4' }, .2)), 1.12, 1.03, -1.28)
-  place(g, new T.Mesh(new T.TorusGeometry(.077, .008, 6, 28), aged('#55514a')), 1.12, 1.03, -1.278)
-  rod(g, [1.12, 1.03, -1.274], [1.16, 1.08, -1.274], .003, '#7a1c14', 4)
+  hungCentre(g)
   // Rows of bottles climbing the right wall.
   for (const [row, y] of [1.14, 1.5, 1.86, 2.2].entries()) {
     board(g, 1.3, 1.65, y, -.95 - row * .05, .2)
@@ -196,36 +137,8 @@ export function riceStore(): Shop {
   }
   // Loose cartons and tins crowding the back of the counter.
   for (let i = 0; i < 6; i++) cartons(g, [wares.soap, wares.milk, wares.candy, wares.sardine][i % 4], .7 + (i % 3) * .31, .86 + Math.floor(i / 3) * .14, -1.66, 2, 2, [.12, .065, .1], 120 + i)
-  // A framed calendar card hung in front of the goods, and the rail it hangs from.
-  const card = tag(place(g, new T.Group(), 1.02, 1.9, -.8, -.08), 'shop-rice-blessing')
-  box(card, [0, 0, 0], [.2, .26, .014], '#1d1a14')
-  place(card, new T.Mesh(new T.PlaneGeometry(.17, .23), print(wares.sardine)), 0, 0, .008).material = new T.MeshStandardMaterial({ roughness: .6, map: canvasMap(128, 176, c => {
-    const s = random(2231)
-    c.fillStyle = '#4a4438'
-    c.fillRect(0, 0, 128, 176)
-    for (let i = 0; i < 700; i++) {
-      c.fillStyle = ['#d8d0b8', '#1c1812', '#8a3a28', '#6a7478'][i % 4] + '66'
-      c.fillRect(s() * 128, 24 + s() * 130, 2 + s() * 9, 2 + s() * 7)
-    }
-    c.fillStyle = '#e4dcc4'
-    c.fillRect(8, 6, 112, 24)
-    c.fillStyle = '#8a1c14'
-    c.font = 'bold 20px "KaiTi",serif'
-    c.textAlign = 'center'
-    c.fillText('合家平安', 64, 25)
-  }) })
-  // A moulded brass edge, its hanging loop and a red silk knot with a tassel under the frame.
-  for (const s of [-1, 1]) {
-    box(card, [s * .096, 0, .009], [.009, .26, .006], '#8f7134')
-    box(card, [0, s * .126, .009], [.2, .009, .006], '#8f7134')
-    wire(card, [[s * .07, .13, 0], [0, .15, 0]], .0022, '#2a241c')
-  }
-  rod(card, [0, -.132, .004], [0, -.17, .004], .002, '#9c251a', 5)
-  box(card, [0, -.18, .004], [.022, .022, .01], '#a9281c').rotation.z = Math.PI / 4
-  for (let i = -2; i <= 2; i++) rod(card, [i * .002, -.194, .004], [i * .007, -.25, .004 + Math.abs(i) * .001], .0016, '#a9281c', 4)
-  rod(g, [.6, 2.06, -.8], [1.6, 2.04, -.8], .006, iron, 5)
-  rod(g, [1.02, 2.03, -.8], [1.02, 2.06, -.8], .002, iron, 3)
   // A hanging pan lamp.
+  const iron = aged('#3a342a')
   const shade = new T.Mesh(new T.ConeGeometry(.12, .09, 20, 1, true), new T.MeshStandardMaterial({ color: '#3f4440', side: T.DoubleSide }))
   place(g, shade, .66, 2.06, -.9)
   rod(g, [.66, 2.1, -.9], [.66, 2.6, -.9], .005, iron, 4)
@@ -255,9 +168,10 @@ export function riceStore(): Shop {
   }
   said('lane-rice-passage')
   overhead(g)
-  glare(g, .66, 2.02, -.86, .6, .85)
-  glare(g, 1.05, 2.4, -.46, 1.2, .55)
-  glare(g, .34, 2.14, -1.4, .5, .4)
+  // Small and faint: the hanging goods have to read through them from the lane.
+  glare(g, .66, 2.02, -.86, .24, .5)
+  glare(g, 1.05, 2.4, -.46, .42, .35)
+  glare(g, .34, 2.14, -1.4, .2, .25)
   glare(g, -.72, 1.95, back - 1.32, .55, .75)
   floorContact(g)
   return { group: g, footprint: { width: 3.3, depth: 3.97 }, solids: [[-1.65, -1.18, -1.8, 0], [-.1, 1.65, -2.2, -.08]] }
