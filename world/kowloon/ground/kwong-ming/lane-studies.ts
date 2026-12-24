@@ -319,7 +319,7 @@ function backing(o: T.Group, w: number, h: number, x: number, y: number, seed: n
     soot.addColorStop(0, 'rgba(32,28,20,.18)'); soot.addColorStop(1, 'rgba(32,28,20,.55)')
     c.fillStyle = soot; c.fillRect(0, 0, 256, 256)
     if (tin) {
-      for (let i = 0; i < 180; i++) { const edge = r() * 256, in_ = r() * r() * 20; c.fillStyle = 'rgba(112,58,26,' + (.3 + r() * .6) + ')'; c.fillRect(i % 2 ? edge : i % 4 ? in_ : 256 - in_, i % 2 ? (i % 4 === 1 ? in_ : 256 - in_) : edge, 2 + r() * 6, 2 + r() * 6) }
+      for (let i = 0; i < 420; i++) { const edge = r() * 256, in_ = r() * r() * 20; c.fillStyle = 'rgba(' + (84 + r() * 40) + ',48,24,' + (.2 + r() * .5) + ')'; c.beginPath(); c.ellipse(i % 2 ? edge : i % 4 ? in_ : 256 - in_, i % 2 ? (i % 4 === 1 ? in_ : 256 - in_) : edge, .8 + r() * 4, .8 + r() * 4, r() * 3, 0, 7); c.fill() }
       return
     }
     c.globalCompositeOperation = 'destination-out'
