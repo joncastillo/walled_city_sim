@@ -5,7 +5,7 @@
 //<tea
 //<provisions-shutter
 import { paintedMap } from '../../../../materials/painted'
-import { shelfTag } from '../../../../components/retail/shelf-tag'
+import { shopShutter } from './shutter'
 //provisions-shutter>
 import { teaBricks } from './tea-bricks'
 //tea>
@@ -125,24 +125,8 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   windowStickers(front)
   //provisions-window>
   pane('shop-provisions-window')
-  for(let i=0;i<5;i++){
-    const y=2.11-i*.054
-    box(front,[1.452,y,.622],[.033,.053,.91],frame)
-    rod(front,[1.434,y-.022,.17],[1.434,y-.022,1.074],.008,'#8c8876',8)
-  }
-  box(front,[1.445,1.838,.622],[.057,.052,.916],'#554f46')
-  for(const z of [.55,.69]) rod(front,[1.44,1.84,z],[1.37,1.84,z],.01,frame)
-  rod(front,[1.37,1.84,.55],[1.37,1.84,.69],.01,frame)
   //<provisions-shutter
-  // A padlock on the hasp, rust under the louvres and a hand-written closing hour.
-  rod(front,[1.424,1.838,.95],[1.424,1.79,.95],.004,'#8a8478',8)
-  box(front,[1.424,1.776,.95],[.018,.038,.042],'#8a7440')
-  const streak=random(905)
-  for(let i=0;i<26;i++){const h=.012+streak()*.05;box(front,[1.4255,1.812-h/2,.19+streak()*.86],[.002,h,.003+streak()*.009],i%3?'#7a4020':'#9a5a2a')}
-  const hours=shelfTag('\u665a\u5341\u4e00\u9ede\u6536','OPEN 7 - 11',.24)
-  hours.position.set(1.418,1.985,.62)
-  hours.rotation.y=-Math.PI/2
-  front.add(hours)
+  shopShutter(front)
   //provisions-shutter>
   pane('shop-provisions-shutter')
   said('shop-provisions-walls')
