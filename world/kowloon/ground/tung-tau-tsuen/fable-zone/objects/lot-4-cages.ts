@@ -22,6 +22,12 @@ export function cage(p: Parts, bars: T.Matrix4[], barTints: string[], c: Cage) {
     p.span(metal, [x - .015, y - .06, z], [x + .015, y - .03, 0], { tint: '#4a3426' })
   }
   drip(p, x0, x1, y - .03, -.004, .7, c.seed % 3 === 0 ? 1 : 4)
+  // The underside is what the street sees: bearers of angle iron under the planks, the dark gaps between the
+  // planks, soot and damp on the boards, and rust weeping from the front angle.
+  for (let i = 1, n = Math.max(2, Math.round(w / .5)); i < n; i++) p.span(metal, [x0 + w * i / n - .014, y - .058, z + .02], [x0 + w * i / n + .014, y - .03, -.01], { tint: rust })
+  for (let i = 1, n = Math.round(deep / .14); i < n; i++) p.span(wood(), [x0 + .02, y - .0335, z + deep * i / n - .005], [x1 - .02, y - .0295, z + deep * i / n + .005], { tint: '#1c1814' })
+  p.add(stain(), new T.PlaneGeometry(w, deep).rotateX(Math.PI / 2).translate((x0 + x1) / 2, y - .062, z / 2), { cell: blobCell((c.seed + 3) % 4) })
+  p.add(stain(), new T.PlaneGeometry(w, .22).rotateX(Math.PI / 2).translate((x0 + x1) / 2, y - .0625, z + .12), { cell: stainCell(c.seed % 2 ? 1 : 5) })
   // Posts and hoops.
   for (const [px, pz] of [[x0, z], [x1, z], [x0, -.02], [x1, -.02]]) p.span(metal, [px - .016, y, pz - .016], [px + .016, y + high, pz + .016], { tint })
   for (const h of [.03, .95, 1.62, high]) {
