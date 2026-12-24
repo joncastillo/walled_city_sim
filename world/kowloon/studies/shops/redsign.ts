@@ -244,7 +244,7 @@ export function redSign(): Shop {
     const x = -.6 + r() * 2.0, y = 2.3 + r() * .5, z = .03 + r() * .28, run = .3 + r() * .8
     rod(g, [x, y, z], [x + run, y - .1 - r() * .2, z + (r() - .5) * .25], .008 + r() * .022, ['#15120e', '#221c14', '#0e0c0a'][i % 3], 6)
   }
-  box(g, [.3, 2.86, .08], [3.8, .3, .46], '#0c0b09')
+  box(g, [.3, 2.86, .08], [3.8, .3, .46], dark)
   place(g, new T.Mesh(tarp, new T.MeshStandardMaterial({ map: stripes, side: T.DoubleSide, roughness: .6 })), 1.0, 2.5, -.02)
   // A second, lower awning of patched sheet hangs out over the lane and cuts off the top of the view.
   const hang = new T.PlaneGeometry(3.9, .95, 90, 14), cloth = hang.attributes.position
