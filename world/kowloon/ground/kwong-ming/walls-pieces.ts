@@ -282,6 +282,56 @@ export function stairLandings() {
   return o
 }
 
+// A pointed leaf of unit length, folded along its midrib.
+const leafBlade = (() => {
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute([0, -.5, 0, .32, -.08, .1, 0, .5, 0, -.32, -.08, .1], 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute([.5, 0, 1, .4, .5, 1, 0, .4], 2))
+  g.setIndex([0, 1, 2, 0, 2, 3])
+  g.computeVertexNormals()
+  return g
+})()
+let greens: T.Material[] | undefined
+const leafFinishes = () => greens ??= ['#44602a', '#5c7434', '#33481e'].map(color => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .1, roughness: .7, side: T.DoubleSide }))
+
+// A plant in a pot: thin stems arching from the soil, each carrying leaves toward its tip.
+function sprig(o: T.Object3D, r: () => number, x: number, y: number, z: number, leaves: number, tall: number, size: number) {
+  const finish = leafFinishes()
+  for (let s = 0; s < leaves / 4; s++) {
+    const a = r() * 6.3, out = .02 + r() * .08, h = tall * (.5 + r() * .7)
+    const path: XYZ[] = [[x, y, z], [x + Math.cos(a) * out * .4, y + h * .7, z + Math.sin(a) * out * .4], [x + Math.cos(a) * out, y + h, z + Math.sin(a) * out]]
+    wire(o, path, .0028, '#4a5a28')
+    for (let k = 0; k < 4; k++) {
+      const leaf = new T.Mesh(leafBlade, finish[(s + k) % 3]), t = .4 + k * .2, at = path[t < .7 ? 1 : 2]
+      leaf.position.set(x + (at[0] - x) * t + (r() - .5) * size, y + h * t, z + (at[2] - z) * t + (r() - .5) * size)
+      leaf.rotation.set((r() - .5) * 2, r() * 6.3, (r() - .5) * 2.4); leaf.scale.setScalar(size * (.7 + r() * .6)); o.add(leaf)
+    }
+  }
+}
+
+// What a household leaves on a shelf from x0 to x1: tins, jars with lids, bottles, stacked bowls, boxes and folded cloth.
+function household(o: T.Object3D, r: () => number, x0: number, x1: number, y: number) {
+  const made = (color: string, roughness = .6, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
+  const tins = ['#8a7f68', '#7a3c2c', '#3c5a60', '#9a8a4c'].map(c => made(c, .45, .5)), glass = ['#3c5a3c', '#6a4420', '#98a8a0'].map(c => made(c, .12, .2))
+  const bowl = made('#b8b4a4', .3), card = made('#8a6c48', .95), lid = made('#8c2c20', .4, .4)
+  const turned = (profile: number[][], m: T.Material, x: number, z: number) => {
+    const mesh = new T.Mesh(new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 12), m)
+    mesh.position.set(x, y, z); o.add(mesh)
+  }
+  for (let x = x0 + .05; x < x1 - .04; x += .085 + r() * .06) {
+    const z = .14 + r() * .12, kind = Math.floor(r() * 5), h = .07 + r() * .1, w = .028 + r() * .018
+    if (kind === 0) { turned([[0, 0], [w, 0], [w, h], [w * .9, h + .004], [0, h + .004]], tins[Math.floor(r() * 4)], x, z); turned([[w * 1.03, h * .25], [w * 1.03, h * .72]], card, x, z) }
+    else if (kind === 1) { turned([[0, 0], [w, 0], [w * 1.08, h * .3], [w, h * .55], [w * .34, h * .75], [w * .3, h * 1.15], [0, h * 1.15]], glass[Math.floor(r() * 3)], x, z) }
+    else if (kind === 2) for (let k = 0; k < 3; k++) turned([[0, k * .022], [w * .8, k * .022], [w * 1.7, k * .022 + .03], [w * 1.55, k * .022 + .032], [0, k * .022 + .012]], bowl, x, z)
+    else if (kind === 3) { turned([[0, 0], [w * 1.2, 0], [w * 1.3, h * .7], [w, h * .82], [0, h * .82]], glass[2], x, z); turned([[0, h * .82], [w, h * .82], [w, h * .95], [0, h * .95]], lid, x, z) }
+    else {
+      const wide = .07 + r() * .05
+      box(o, [x, y + h * .3, z], [wide, h * .6, .09], card).rotation.y = (r() - .5) * .5
+      box(o, [x, y + h * .6 + .012, z], [wide * .9, .024, .085], ['#54405c', '#7c8490', '#a08878'][Math.floor(r() * 3)]).rotation.y = (r() - .5) * .4
+    }
+  }
+}
+
 // A green cage with three round-headed bays, a shelf of pots and washing (P43).
 export function archedCage() {
   const o = new T.Group()
@@ -305,6 +355,13 @@ export function archedCage() {
     const h = .5 + (i > 8 && i < 13 ? .1 : 0) + r() * .04
     box(o, [-1.12 + i * .112, h / 2 + .06, z - .09 + r() * .01], [.108, h, .018], new T.MeshStandardMaterial({ map: painted('grimycream').map, color: ['#ffe4b0', '#f2d29c', '#fff0c8'][i % 3], emissive: '#c09a68', emissiveIntensity: .3, roughness: .9 }))
   }
+  // Nails and a damp tide on the lining; the door has ledges and a knob, the cupboard two leaves.
+  for (let i = 0; i < 17; i++) for (const y of [.14, .42]) rod(o, [-1.12 + i * .112, y, z - .08], [-1.12 + i * .112, y, z - .068], .005, '#4a3424', 6)
+  stains(o, [-.22, .29, z - .066], 1.88, .52, 4303, ['90,62,34', '50,38,24'], 26, .35).rotation.z = Math.PI
+  for (const y of [.14, .74, 1.3]) box(o, [1.12, y, .058], [.54, .045, .012], '#4a5688')
+  rod(o, [.9, .72, .05], [.9, .72, .09], .016, '#b09a60', 8)
+  box(o, [.93, .34, z - .087], [.008, .58, .004], '#1c3a2c')
+  for (const x of [.89, .97]) rod(o, [x, .36, z - .09], [x, .36, z - .07], .01, '#c8b890', 8)
   // A blue checked curtain and household clutter fill the back.
   const check = canvasMap(128, 160, c => {
     c.fillStyle = '#5a6c9c'; c.fillRect(0, 0, 128, 160)
@@ -313,14 +370,10 @@ export function archedCage() {
     for (let i = 0; i < 500; i++) { c.fillStyle = 'rgba(16,14,20,.3)'; c.fillRect(r() * 128, r() * 160, 3, 5) }
   })
   box(o, [.68, .92, .08], [.44, .9, .012], new T.MeshStandardMaterial({ map: check, emissive: '#ffffff', emissiveMap: check, emissiveIntensity: .12 }))
-  for (let i = 0; i < 70; i++) {
-    const x = i % 2 ? -1.45 + r() * .7 : -.6 + r() * 1.1, color = ['#7a5038', '#8c806a', '#54301e', '#384c58', '#6a5c40'][i % 5]
-    // Everything stands on one of two shelves. The last draw keeps the rest of the piece as it was.
-    const shelf = r() * (i % 2 ? 1 : .5) < .5 ? .68 : 1.02, z0 = .1 + r() * .2
-    const size: XYZ = [.03 + r() * .1, .03 + r() * .12, .04 + r() * .08]
-    box(o, [x, shelf + size[1] / 2, z0], size, color)
-    r()
-  }
+  household(o, r, -1.45, -.75, .69)
+  household(o, r, -.6, .5, .69)
+  household(o, r, -1.45, -.75, 1.02)
+  household(o, r, -.6, .5, 1.02)
   for (const y of [.67, 1.01]) box(o, [-.45, y, .2], [2.1, .02, .26], '#4a3a2c')
   // Floor slab, rusty drip edge and a low hood.
   box(o, [0, -.02, D / 2 + .02], [W + .14, .12, D + .06], painted('barecement', '#4a4438', 1))
@@ -359,17 +412,23 @@ export function archedCage() {
   stains(o, [0, 1.07, z - .1], W, 2, 4302, ['120,70,36', '40,30,20'], 24, .25)
   // Shelf of pots, a plant trailing above and a small red lamp.
   box(o, [.1, 1.19, z + .07], [1.16, .025, .15], rusty)
-  const clay = new T.MeshStandardMaterial({ map: painted('barecement').map, color: '#e0704a', emissive: '#8a2a14', emissiveIntensity: .22, roughness: .9 })
-  for (const [i, x] of [-.36, -.13, .11, .33, .52].entries()) {
-    const h = i === 3 ? .15 : .21
-    const pot = new T.Mesh(new T.LatheGeometry([[0, 0], [.062, 0], [.098, h * .32], [.103, h * .62], [.082, h * .92], [.092, h]].map(([a, b]) => new T.Vector2(a, b)), 14), clay)
+  const clays = ['#c8704c', '#a8603e', '#b98468', '#8c5640', '#4e6a62'].map(color => new T.MeshStandardMaterial({ map: painted('barecement').map, color, emissive: color, emissiveIntensity: .07, roughness: color === '#4e6a62' ? .35 : .92 }))
+  const soil = new T.MeshStandardMaterial({ color: '#2a1e14', roughness: 1 })
+  for (const [x, h, wide, tone, grown] of [[-.37, .2, .095, 0, 1], [-.15, .16, .078, 2, 2], [.08, .22, .105, 1, 0], [.3, .12, .09, 4, 2], [.52, .17, .072, 3, 1]] as const) {
+    const pot = new T.Mesh(new T.LatheGeometry([[0, 0], [.62, 0], [.94, .32], [1, .62], [.8, .9], [.92, .93], [.92, 1], [.8, 1], [.76, .86]].map(([a, b]) => new T.Vector2(a * wide, b * h)), 18), clays[tone])
     pot.position.set(x, 1.205, z + .08); o.add(pot)
-    const rim = new T.Mesh(new T.TorusGeometry(.092, .012, 5, 16), clay)
-    rim.rotation.x = Math.PI / 2; rim.position.set(x, 1.205 + h, z + .08); o.add(rim)
+    const earth = new T.Mesh(new T.CircleGeometry(wide * .77, 14).rotateX(-Math.PI / 2), soil)
+    earth.position.set(x, 1.205 + h * .88, z + .08); o.add(earth)
+    // Lime bloom and green damp creep up from the saucerless foot.
+    for (let k = 0; k < 14; k++) { const a = -1.4 + r() * 2.8, y = r() * r() * h * .5; box(o, [x + Math.sin(a) * wide * (.66 + y / h * .5), 1.21 + y, z + .08 + Math.cos(a) * wide * (.66 + y / h * .5)], [.008 + r() * .014, .006 + r() * .016, .003], k % 3 ? '#b8ac98' : '#46523a').rotation.y = a }
+    if (grown === 1) sprig(o, r, x, 1.205 + h * .88, z + .08, 26, .2, .06)
+    if (grown === 2) sprig(o, r, x, 1.205 + h * .88, z + .08, 14, .08, .035)
   }
-  for (let k = 0; k < 110; k++) {
-    const leaf = box(o, [.26 + (r() - .5) * .42, 1.72 + (r() - .5) * .34, z - .08 + (r() - .5) * .12], [.035, .008, .045], ['#31431c', '#465626', '#263616'][k % 3])
-    leaf.rotation.set(r() * 3, r() * 3, r() * 3)
+  const leaves = leafFinishes()
+  for (let k = 0; k < 150; k++) {
+    const leaf = new T.Mesh(leafBlade, leaves[k % 3])
+    leaf.position.set(.26 + (r() - .5) * .44, 1.72 + (r() - .5) * .36, z - .08 + (r() - .5) * .12)
+    leaf.rotation.set((r() - .5) * 2.2, (r() - .5) * 2.2, r() * 6.3); leaf.scale.setScalar(.035 + r() * .025); o.add(leaf)
   }
   for (let k = 0; k < 18; k++) { const x = -1.05 + k * .072, y = 2.06 - k * .034; wire(o, [[x, y, z + .045], [x + (r() - .5) * .2, y - r() * .2, z + .05]], .004, '#3a281a') }
   wire(o, [[-1.1, 2.1, z + .04], [-.6, 1.86, z + .06], [-.1, 1.62, z], [.2, 1.55, z - .08]], .01, '#4a3420')
