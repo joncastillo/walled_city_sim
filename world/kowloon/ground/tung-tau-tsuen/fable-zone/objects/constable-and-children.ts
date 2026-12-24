@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { fit, shortSleeves, tuckIn } from './constable-and-children-fit'
+import { canvasMap } from '../../../../../../materials/canvas-map'
+import { bareWrists, fit, shortSleeves, tuckIn } from './constable-and-children-fit'
 import { rattanCase, shirtFittings as schoolShirt } from './constable-and-children-school'
 import { belt, cap, GREEN, kitCell, kitSkins, shirtFittings } from './constable-and-children-uniform'
 import { cast, hold, roll, TO_ROAD, type Role, type Stage } from './hawker-stall-cast'
@@ -11,33 +12,45 @@ import { shoes, shorts } from './people-tailor'
 // boys back from the kerb. The bigger boy holds his small brother by the sleeve; each carries a rattan school
 // case. Brief: ../plan.ts. They stand within x -1 to 1, z -0.8 to 0.8 and face the road (-z).
 // Nobody here is a record of a real person: the three are shared figures (the two boys are one figure at two
-// sizes, so they read as brothers), and the number, the school and what they carry are invented.
+// sizes, so they read as brothers; the constable is the barber figure, whose hair is cut short), and the number, the school and what they carry are invented.
 // Preview: ?preview=fable&object=constable-and-children&view=front.
 const WHITE = '#e9e6dc'
 // Sizes of the child figure, which stands 1.17 m at size 1.
 const BIG = 1.15, SMALL = .98
 let small: Stage | null = null
 
+// Plain white cotton drill for the school shirt, in place of the printed jersey the child figure wears.
+let drill: T.Texture | undefined
+function cotton() {
+  return drill ??= canvasMap(128, 128, c => {
+    c.fillStyle = '#f6f4ee'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 128; i += 2) { c.fillStyle = 'rgba(120,118,108,' + (.012 + (i * 7 % 5) * .004) + ')'; c.fillRect(0, i, 128, 1); c.fillRect(i, 0, 1, 128) }
+  })
+}
+
 // A white shirt with short sleeves and the school badge, white shorts, white socks and black shoes.
 function schoolUniform(s: Stage) {
   const waist = .592
+  s.body.model.traverse(o => { if (o.name.endsWith('Top')) { const cloth = (o as T.Mesh).material as T.MeshPhysicalMaterial; cloth.map = cotton(); cloth.color.set('#f1efe8') } })
   shortSleeves(s.body, { finish: kitSkins().cloth, cell: kitCell('white') }, .5)
   shorts(s.body, .37, .13, .062)
   shoes(s.body, '#151517', .075)
   tuckIn(s.body, waist + .01)
   schoolShirt(fit(s.body), waist)
+  bareWrists(s.body)
 }
 
 const roles: Role[] = [
   {
-    name: 'constable', who: 'clerk', clothes: { top: GREEN, bottom: GREEN }, x: .48, z: -.02, turn: TO_ROAD - .12,
+    name: 'constable', who: 'barber', clothes: { top: GREEN, bottom: GREEN }, x: .48, z: -.02, turn: TO_ROAD - .12,
     pose(s) {
       const { body } = s, b = body.bones
       shoes(body, '#0f0f11')
       shortSleeves(body, { finish: kitSkins().cloth, cell: kitCell('green') }, .56)
+      bareWrists(body)
       const waist = body.model.worldToLocal(b.torso.getWorldPosition(new T.Vector3())).y
       tuckIn(body, waist + .012)
-      // A constable's hair is cut short: the figure's long loose strands are left off under the cap.
+      // The figure's loose strands are left off under the cap.
       body.model.traverse(o => { if (o.name.endsWith('Strands')) o.visible = false })
       const f = fit(body)
       cap(f)
