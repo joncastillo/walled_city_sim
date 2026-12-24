@@ -319,7 +319,7 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 async function waiting(env, who, now, tools) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 200')
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 400')
     .bind(now, ...tools, who.id, who.id).all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
@@ -544,7 +544,7 @@ async function passPicture(request, env) {
 async function queue(env) {
   const [states, open] = await Promise.all([
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
-    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 200').all(),
+    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 400').all(),
   ])
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
@@ -568,7 +568,7 @@ async function dashboard(env, who, now) {
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
-    open: open.slice(0, 60).map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
+    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
       fits: !who.hardware || fits(machine(read(row.requires)), has) })),
     working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
   })
@@ -636,8 +636,10 @@ function boardSender(request, env) {
 // the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
 // building from the scene records (board.tasks). They are offered the same way.
 const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane']
-const OFFER_AT_ONCE = 200, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
-const NOT_WORK = /worked on now|given to a rented|draft preview|not an object/i
+const OFFER_AT_ONCE = 400, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+const NOT_WORK = /worked on now|given to a rented|paused|draft preview|not an object/i
+// For an object whose note does not name its code.
+const FIND_CODE = 'The work board does not name the code that draws it. Search world/, components/ and materials/ for its name or its scene tag.'
 const OBJECT = `Improve one part of the game: {TITLE}.
 
 WHERE IT IS
@@ -665,9 +667,12 @@ async function offer(env, board, now) {
   const kept = await env.FILES.get('work/held.json'), list = kept ? await new Response(kept.body).json() : {}
   const held = new Set(list.until > now ? list.keys : [])
   const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
+  // Every unfinished object of the offered places that nobody is on. The ones whose note names their code come first.
+  const named = item => /Drawn by/.test(item.note || '')
   const objects = (board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && OFFERED.includes(item.group)
-    && /Drawn by/.test(item.note || '') && !NOT_WORK.test(item.note) && !held.has(item.key) && quiet(item))
-    .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')' }])
+    && !NOT_WORK.test(item.note || '') && !held.has(item.key) && quiet(item))
+    .sort((a, b) => named(b) - named(a))
+    .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
   const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
   const wanted = new Map([...objects, ...parts])
   const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
