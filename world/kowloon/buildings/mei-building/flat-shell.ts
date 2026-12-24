@@ -8,7 +8,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 export type Point = [number, number]
 export type Hole = { u: [number, number], h: [number, number] }
 // A patch of wear at u along the wall and h up it, w wide and t tall.
-export type Mark = { kind: 'grease' | 'damp' | 'rub' | 'hands' | 'soot', u: number, h: number, w: number, t: number }
+export type Mark = { kind: 'grease' | 'damp' | 'seep' | 'rub' | 'hands' | 'soot', u: number, h: number, w: number, t: number }
 export type Face = {
   // Left and right ends of the face as seen by someone looking at it.
   from: Point, to: Point, holes?: Hole[], marks?: Mark[], seed: number,
@@ -20,10 +20,10 @@ export type Scheme = {
 
 export const height = 2.52
 const ppm = 300
-const hex = (colour: string, alpha: number) => colour + Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, '0')
+export const hex = (colour: string, alpha: number) => colour + Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, '0')
 
 type Draw = CanvasRenderingContext2D
-function blob(c: Draw, x: number, y: number, rx: number, ry: number, colour: string, alpha: number) {
+export function blob(c: Draw, x: number, y: number, rx: number, ry: number, colour: string, alpha: number) {
   c.save()
   c.translate(x, y)
   c.scale(rx, ry)
@@ -36,7 +36,7 @@ function blob(c: Draw, x: number, y: number, rx: number, ry: number, colour: str
   c.restore()
 }
 // An irregular outline, the shape a flake or a spill leaves.
-function ragged(r: () => number, x: number, y: number, rx: number, ry: number) {
+export function ragged(r: () => number, x: number, y: number, rx: number, ry: number) {
   const path = new Path2D(), n = 38
   let wander = 1
   for (let i = 0; i < n; i++) {
@@ -51,7 +51,7 @@ function ragged(r: () => number, x: number, y: number, rx: number, ry: number) {
 }
 // Sand in the paint and plaster.
 let speckle: HTMLCanvasElement | undefined
-function grain(c: Draw, w: number, h: number, alpha: number) {
+export function grain(c: Draw, w: number, h: number, alpha: number) {
   if (!speckle) {
     speckle = document.createElement('canvas')
     speckle.width = speckle.height = 256
@@ -69,7 +69,7 @@ function grain(c: Draw, w: number, h: number, alpha: number) {
   c.fillRect(0, 0, w, h)
   c.restore()
 }
-function crack(c: Draw, r: () => number, x: number, y: number, long: number, colour: string, wide: number) {
+export function crack(c: Draw, r: () => number, x: number, y: number, long: number, colour: string, wide: number) {
   let a = r() * Math.PI * 2
   c.strokeStyle = colour
   c.lineWidth = wide
@@ -85,12 +85,12 @@ function crack(c: Draw, r: () => number, x: number, y: number, long: number, col
 }
 
 // A surface lit by the room's own lamp, with a little of its picture given back so corners never go black.
-function skin(map: T.Texture, bump: T.Texture | null, roughness: number) {
+export function skin(map: T.Texture, bump: T.Texture | null, roughness: number) {
   const m = new T.MeshStandardMaterial({ map, roughness, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03 })
   if (bump) { m.bumpMap = bump; m.bumpScale = 1.6 }
   return m
 }
-function relief(w: number, h: number, draw: (c: Draw) => void) {
+export function relief(w: number, h: number, draw: (c: Draw) => void) {
   const map = canvasMap(w, h, c => {
     c.fillStyle = '#808080'
     c.fillRect(0, 0, w, h)
@@ -241,6 +241,16 @@ function wear(c: Draw, r: () => number, mark: Mark, x: number, y: number, rx: nu
     }
     return
   }
+  if (mark.kind === 'seep') {
+    // A soft brown bloom with a broken tide line along its upper edge, for damp that has crept rather than pooled.
+    for (let i = 0; i < 40; i++) blob(c, x + (r() - .5) * rx * 1.5, y + (r() - .5) * ry * 1.2, rx * (.15 + r() * .35), ry * (.15 + r() * .35), r() < .7 ? '#4a3414' : '#1f2414', .13)
+    for (let i = 0; i < 420; i++) {
+      const u = r() * 2 - 1, edge = y - ry * (.75 * Math.sqrt(1 - u * u) + Math.sin(u * 9 + mark.u * 7) * .09)
+      c.fillStyle = hex(r() < .08 ? '#cfc6ae' : '#3c2a10', .12 + r() * .3)
+      c.beginPath(); c.arc(x + u * rx, edge + (r() - .5) ** 3 * 34, .7 + r() * 2.4, 0, 7); c.fill()
+    }
+    return
+  }
   const colour = mark.kind === 'grease' ? '#4a2a08' : mark.kind === 'soot' ? '#0d0a07' : mark.kind === 'hands' ? '#2b1c0e' : '#33251a'
   for (let i = 0; i < 26; i++) blob(c, x + (r() - .5) * rx * 1.4, y + (r() - .5) * ry * 1.4, rx * (.2 + r() * .4), ry * (.2 + r() * .4), colour, mark.kind === 'rub' ? .14 : .2)
   if (mark.kind === 'grease') for (let i = 0; i < 180; i++) {
@@ -287,7 +297,7 @@ export function wallFace(g: T.Object3D, face: Face, scheme: Scheme) {
 
 // Rectangles [west, east, north, south] covering the floor or ceiling, textured as one picture over 'size'.
 export type Area = { size: Point, rects: [number, number, number, number][] }
-function level(g: T.Object3D, area: Area, y: number, up: boolean, finish: T.Material) {
+export function level(g: T.Object3D, area: Area, y: number, up: boolean, finish: T.Material) {
   const [wide, deep] = area.size
   for (const [a, b, c, d] of area.rects) {
     const shape = new T.PlaneGeometry(b - a, d - c).rotateX(up ? -Math.PI / 2 : Math.PI / 2)
@@ -395,7 +405,9 @@ export function floorCovering(g: T.Object3D, area: Area, floor: Floor) {
 }
 
 // The roof slab from below: limewash over the marks of the formwork boards, leaks and a sooty corner.
-export function slabCeiling(g: T.Object3D, area: Area, seed: number, leaks: [number, number, number][], soot: [number, number, number][]) {
+// 'over' paints a room's own marks on the finished picture, at s pixels to the metre.
+export function slabCeiling(g: T.Object3D, area: Area, seed: number, leaks: [number, number, number][], soot: [number, number, number][],
+  over?: (c: Draw, s: number) => void) {
   const [wide, deep] = area.size, s = 200, w = Math.round(wide * s), h = Math.round(deep * s), r = random(seed)
   const map = canvasMap(w, h, c => {
     c.fillStyle = '#9f957c'
@@ -431,6 +443,7 @@ export function slabCeiling(g: T.Object3D, area: Area, seed: number, leaks: [num
     for (let i = 0; i < wide * deep * 120; i++) { c.fillStyle = hex('#241a0c', .2 + r() * .4); c.beginPath(); c.arc(r() * w, r() * h, .7 + r() * 1.8, 0, 7); c.fill() }
     for (const [x, z, radius] of soot) for (let k = 0; k < 9; k++)
       blob(c, (x + (r() - .5) * radius * .6) * s, (z + (r() - .5) * radius * .6) * s, radius * s * (.5 + r() * .5), radius * s * (.4 + r() * .5), '#1c1308', .24)
+    over?.(c, s)
     grain(c, w, h, .14)
   })
   level(g, area, height - .004, false, skin(map, null, .94))
