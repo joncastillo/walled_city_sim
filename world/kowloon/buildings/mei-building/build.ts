@@ -42,6 +42,7 @@ import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
 import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
+import { upperRail } from './stair-rail-upper'
 import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 import { tenthFlats } from './tenth-flats'
@@ -409,11 +410,12 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       }
       if (n <= 3 || n === 7) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
-    // On 7/F the modelled rail replaces the plain rods, which stay unseen so the light bake's mesh count holds.
+    // 4/F and up have their own balustrade. On 7/F the modelled rail replaces the plain rods, which stay unseen so
+    // the light bake's mesh count holds.
     const plain = g.children.length
-    if (n > 3) about(g, 'home-core-rail', () => {
-      rod(g, [entry, low + .9, stair.mid - .09], [n ? stair.turn : head, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
-      if (!n) rod(g, [head, low + h / 2 + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
+    if (n > 3 && n !== 7) about(g, 'home-core-rail', () => upperRail(g, n, entry))
+    if (n === 7) about(g, 'home-core-rail', () => {
+      rod(g, [entry, low + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })
