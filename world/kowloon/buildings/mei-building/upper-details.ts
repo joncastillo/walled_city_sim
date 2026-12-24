@@ -125,7 +125,7 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
       const x = stair.entry - (i + .15 + (k * 37 % 10) / 14) * stair.tread, y = floor + (i + 1) * rise + .008
       const z = k % 2 ? inner.north + .06 + (k * 13 % 7) * .016 : stair.mid - .12 - (k * 11 % 5) * .03
       if (k === 1 && i % 2) add(new T.CylinderGeometry(.004, .004, .045, 6).rotateZ(Math.PI / 2), '#d8d2c0', x, y, z, .9).rotation.y = i + k
-      else add(new T.TetrahedronGeometry(.004 + k % 3 * .002).scale(1, .3, 1), k % 4 ? '#8d8678' : '#a8702c', x, y - .003, z, .95)
+      else add(new T.IcosahedronGeometry(.0035 + k % 3 * .0015, 0).scale(1.3, .45, 1), k % 4 ? '#9a9282' : '#a8702c', x, y - .006, z, .95).rotation.y = i * 2 + k
     }
   }],
   'stair-rail': [6, ({ add, rod }) => {
