@@ -3,6 +3,8 @@
 import * as T from 'three'
 import type { Person } from '../people'
 import { hand, handTurn, holdOf, palmOf } from '../people/pose'
+import { rod } from '../people/hand'
+import { HAND_SHAPES, change, opened, type HandShape } from './fingers'
 import type { Side } from '../people/skeleton'
 
 export type Vec = readonly [number, number, number]
@@ -118,10 +120,24 @@ export function wristAct(beats: { name: string }[], now: Now, self: Person, side
 // A drink with the right hand: round the cup from its side with the thumb up, up to the lips, tipped and back.
 // d is how far along (people/mug.ts), rest the cup's middle where it stands (in g). Call once the trunk and head
 // are posed and before anything reads the hands; it moves the cup too.
-export type Sip = { reach: number, lift: number, tip: number, held: boolean }
+export type Sip = { reach: number, lift: number, tip: number, held: boolean, grip: number }
+const around = new WeakMap<object, Map<number, HandShape>>()
+// The right hand's fingers closed on an upright round thing of this size, standing clear of the palm in the fist.
+function cupGrip(self: Person, radius: number, half: number) {
+  let kept = around.get(self)
+  if (!kept) around.set(self, kept = new Map())
+  let shape = kept.get(radius)
+  if (shape) return shape
+  const middle = holdOf('R').addScaledVector(palmOf('R'), radius - .006)
+  const axis = palmOf('R').cross(new T.Vector3(0, -1, 0)).normalize().multiplyScalar(half)
+  shape = self.wrap('R', rod(middle.clone().sub(axis), middle.clone().add(axis), radius))
+  kept.set(radius, shape)
+  return shape
+}
 const cupHeld = newHold(), lips = new T.Vector3(), middle = new T.Vector3(), upright = new T.Vector3()
 const thumb = new T.Vector3(), out = new T.Vector3()
-export function sip(self: Person, g: T.Object3D, cup: T.Object3D, rest: T.Vector3, d: Sip, radius: number, half: number) {
+// from: the shape the hand has when it sets out, so the fingers go on from there.
+export function sip(self: Person, g: T.Object3D, cup: T.Object3D, rest: T.Vector3, d: Sip, radius: number, half: number, from = HAND_SHAPES.rest) {
   cup.position.copy(rest)
   cup.quaternion.identity()
   if (d.reach <= .001) return
@@ -139,7 +155,9 @@ export function sip(self: Person, g: T.Object3D, cup: T.Object3D, rest: T.Vector
   cupHeld.palm.crossVectors(upright, cupHeld.fingers).normalize()
   cupHeld.at.copy(middle).addScaledVector(cupHeld.palm, -radius + .006)
   placeHand(self, 'R', cupHeld, d.reach, .5)
-  self.close('R', .2 + (radius > .035 ? .3 : .5) * Math.min(1, d.reach * 1.2))
+  // Open on the way out, then round it before it leaves the table.
+  const holding = cupGrip(self, radius, half)
+  self.shape('R', change(change(from, opened(holding), d.reach), holding, d.grip))
   if (!d.held) return
   // From where the hand really is, so it stays in the fingers.
   thumb.copy(holdOf('R')).addScaledVector(palmOf('R'), radius - .006)
