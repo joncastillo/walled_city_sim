@@ -1,12 +1,11 @@
 import * as T from 'three'
 import { tag } from '../../../engine/tag'
-import { bareWing } from '../../../engine/quality'
+import { bareUpstairs } from '../../../engine/quality'
 import { building, eighthFittings, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-building'
 import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
 import { loadStep } from '../../../engine/debug-trail'
 import { kwongWing } from '../buildings/kwong-wing'
-import { floorY } from '../buildings/kwong-wing/plan'
-import { solids } from '../buildings/kwong-wing/walk'
+import { bays, floorY, openFlat, top } from '../buildings/kwong-wing/site'
 import { loadBarberProps, salonShop } from '../shops/barber'
 import { loadTradeDrafts } from '../../../components/household/trade-drafts'
 import { stand } from '../interiors/furnishing'
@@ -107,33 +106,33 @@ export const sites = defineSites([
   },
 ])
 
-// What stays of Kwong Wing's upper storeys on a phone that could not hold its rooms (bareWing): the structure.
+// What stays in every flat of Kwong Wing: the structure.
 const wingStructure = /^wing-(walls|stair|roof|lamp|pole|pipes)$/
+// What stands this near the street wall stays as well, because it shows at the windows from the lane.
+const atWindows = .6
 
-// Takes out what stands in the rooms of Kwong Wing above its first storey of flats, and with each piece the patch
-// of floor it blocked. The outer face stays, with the washing and the pipes on it. It is done here, after the
-// building is built, because the building's own files are not to change: Kwong Wing is the benchmark that compares
-// models.
-function emptyUpstairs(root: T.Group) {
+// Takes out what stands in the flats of Kwong Wing that keep their doors closed, above the first storey of flats.
+// Nobody can walk into those, so nothing a player can reach changes. The corridors, the flats that stand open and
+// the outer face stay whole. It is done here, after the building is built, because the building's own files are
+// not to change: Kwong Wing is the benchmark that compares models.
+function emptyClosedFlats(root: T.Group) {
   const { lot } = kwongWing
-  const rooms = new T.Box3(new T.Vector3(lot.west + .6, floorY(2) - .2, lot.north + .6), new T.Vector3(lot.east - .6, Infinity, lot.south - .6))
+  // The building names a spot in a flat differently from the corridor along its back.
+  const inFlat = (x: number, z: number, y: number) => kwongWing.place(x, z, y) !== kwongWing.place(lot.west + .2, z, y)
   const bounds = new T.Box3()
-  const same = (a: number, b: number) => Math.abs(a - b) < 1e-4
-  let pieces = 0, patches = 0
+  let pieces = 0
+  root.updateMatrixWorld(true)
   for (const piece of [...root.children]) {
-    if (wingStructure.test(piece.userData.doc ?? '') || !rooms.containsBox(bounds.setFromObject(piece))) continue
+    if (wingStructure.test(piece.userData.doc ?? '') || bounds.setFromObject(piece).isEmpty()) continue
+    let storey = top - 1
+    while (storey > 1 && floorY(storey) > bounds.min.y + .05) storey--
+    const bay = bays.findIndex(([north, south]) => bounds.min.z > north && bounds.max.z < south)
+    if (storey < 2 || bay < 0 || openFlat(storey, bay) || bounds.max.y > floorY(storey + 1)) continue
+    if (bounds.max.x > lot.east - atWindows || !inFlat(bounds.min.x, (bounds.min.z + bounds.max.z) / 2, floorY(storey))) continue
     root.remove(piece)
     pieces++
-    // A piece that blocks the floor is listed there by its own outline (put, in the building's kit.ts).
-    for (const blocked of solids) {
-      const at = blocked.findIndex(([west, east, north, south]) =>
-        same(west, bounds.min.x) && same(east, bounds.max.x) && same(north, bounds.min.z) && same(south, bounds.max.z))
-      if (at < 0) continue
-      blocked.splice(at, 1)
-      patches++
-    }
   }
-  loadStep('street: Kwong Wing upper rooms left bare, ' + pieces + ' pieces and ' + patches + ' blocked patches out')
+  loadStep('street: Kwong Wing closed flats left empty, ' + pieces + ' pieces out')
 }
 
 export function mountSites(shell: T.Group, scene: T.Scene, low: boolean) {
@@ -143,7 +142,7 @@ export function mountSites(shell: T.Group, scene: T.Scene, low: boolean) {
       if (site.phase !== phase) continue
       if (roots.has(site.id)) throw Error('Already mounted ' + site.id)
       const root = site.build(shell, scene, low)
-      if (bareWing && site.id === 'kwong-wing') emptyUpstairs(root)
+      if (bareUpstairs && site.id === 'kwong-wing') emptyClosedFlats(root)
       root.userData.building = site.id
       root.userData.lot = site.lotId
       roots.set(site.id, root)

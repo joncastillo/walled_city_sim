@@ -180,14 +180,14 @@ took the same build from 2,342 MB at the peak and 2,142 MB settled to 2,115 MB a
 showed the phone starting twice on a Mid setting saved in its menu, so an iPhone or
 iPad no longer follows a saved Mid or High (`engine/quality.ts`).
 
-On the retry after an interrupted load (`?safe=1`) an iPhone or iPad also gets the
-upper rooms of Kwong Wing emptied (`emptyUpstairs` in `world/kowloon/ground/sites.ts`):
-3,298 pieces above the first storey of flats, and the 250 patches of floor they
-blocked. Walls, stairs, lamps, the outer face and the first storey of flats stay. A
-phone that loads on its first try keeps the rooms. Measured with the step on the
-first try, the peak went from 2,115 MB to 1,840 MB and 1,936 MB in two runs; the
-measure varies by about 100 MB between runs while the PC does other work. A load step
-names the step in the phone's debug report when it ran.
+On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
+their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):
+3,602 pieces above the first storey of flats. Nobody can walk into those flats. The
+corridors, the flats that stand open, the walls, stairs and lamps, the outer face and
+what stands at the street windows stay. On the phone profile the peak went from
+2,115 MB to 1,947 MB and the settled page from 1,889 MB to 1,570 MB; the measure
+varies by about 100 MB between runs while the PC does other work. A load step names
+the count in the phone's debug report. `?fitted` brings the flats back.
 
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
