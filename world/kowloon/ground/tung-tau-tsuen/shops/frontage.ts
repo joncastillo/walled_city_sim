@@ -26,6 +26,7 @@ import { hungUpright, siuBoard } from '../../../studies/shops/signboards'
 import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
+import { centreBlock, centreBlockCells } from './centre-block'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
 import { roadUnits } from './unit-numbers'
 import { city4Boards, city4Covers } from '../../../north-block/road-city4-boards'
@@ -165,8 +166,10 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
   city4Boards(g, wallAt)
+  // The bay's wall face there, as its floors were laid out above.
+  centreBlock(g, faces[4] + .3, level => beamY(9) + level * 2.72)
   cages(g, fronts, cells, low)
-  upperDressing(g, cells, low)
+  upperDressing(g, cells.filter(c => !centreBlockCells.has(c.bay + ':' + c.level)), low)
   stock(g)
   roadPieces(g, cells)
   roofline(g, cells, low)
@@ -301,7 +304,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   g.updateMatrixWorld(true)
   const signs = g.children.filter(o => String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
-    if (takenCells.has(bay + ':' + level)) continue
+    if (takenCells.has(bay + ':' + level) || centreBlockCells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
