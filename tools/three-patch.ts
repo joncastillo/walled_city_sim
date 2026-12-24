@@ -1,5 +1,6 @@
-// Build step that changes two things inside the Three.js renderer. Neither changes the picture.
+// Build step that changes a few things inside the Three.js renderer. None of them changes the picture.
 //
+// 1. Lamps once per pass.
 // Three.js sends every lamp to a shader again each time drawing switches to that shader, although the
 // shader still holds the lamps it was given earlier in the same pass. With a few hundred shaders taking
 // turns over a thousand draws, that was about a tenth of a frame. Here a shader gets the lamps, and the
@@ -9,6 +10,13 @@
 // it was last given lamps at. A shader whose count is still the current one already holds these lamps.
 //
 // To compare in a running game, set globalThis.__lampsEverySwitch = true: the stock behaviour comes back.
+//
+// 2. All point lamps in one buffer.
+// Even once per pass, 16 lamps for each of 240 shaders were about 7,000 calls a frame, all with the same
+// numbers. When globalThis.__lampBuffer is true before the first shader is built, the shaders read the point
+// lamps from one shared buffer instead (a "uniform block"), and the numbers are sent once per pass.
+// The game switches it on for computers (apps-project/main.ts). ?lamps=each is the old way, to compare.
+//
 // The build fails if the Three.js text no longer matches, so an upgrade cannot drop the change silently.
 import type { Plugin } from 'vite'
 
@@ -46,12 +54,58 @@ const edits: Edit[] = [
       'WebGLUniforms.upload( _gl, getUniformList( materialProperties ), m_uniforms, textures );\n',
     tabs(4) + 'if ( materialProperties.needsLights && refreshLights ) program.lampStamp = lights.state.stamp;\n'),
 
+  addAfter('Marking the lamps costs a dozen writes for each material. Skip it when they already carry this mark.',
+    'function markUniformsLightsNeedsUpdate( uniforms, value ) {\n\n',
+    tabs(3) + 'if ( uniforms.lampsMarked === value && ' + compare + ' === false ) return;\n' + tabs(3) + 'uniforms.lampsMarked = value;\n'),
+
   addAfter('The shadow matrices go with the lamps: Three.js would send them on every material change.',
     tabs(3) + 'uniforms.hemisphereLights.needsUpdate = value;\n',
     tabs(3) + 'const matrices = value || ' + compare + ';\n' +
       tabs(3) + 'if ( uniforms.directionalShadowMatrix ) uniforms.directionalShadowMatrix.needsUpdate = matrices;\n' +
       tabs(3) + 'if ( uniforms.spotLightMatrix ) uniforms.spotLightMatrix.needsUpdate = matrices;\n' +
       tabs(3) + 'if ( uniforms.pointShadowMatrix ) uniforms.pointShadowMatrix.needsUpdate = matrices;\n'),
+
+  replace('A shader can read the point lamps from the shared buffer.',
+    '\\tuniform PointLight pointLights[ NUM_POINT_LIGHTS ];\\n',
+    '\\t#ifdef LAMP_BUFFER\\n\\t\\tlayout( std140 ) uniform LampBuffer { PointLight pointLights[ NUM_POINT_LIGHTS ]; };\\n' +
+      '\\t#else\\n\\t\\tuniform PointLight pointLights[ NUM_POINT_LIGHTS ];\\n\\t#endif\\n'),
+
+  addAfter('The switch for it, at the top of every fragment shader.',
+    'prefixFragment = [\n\n' + tabs(3) + 'generatePrecision( parameters ),\n',
+    tabs(3) + "globalThis.__lampBuffer === true ? '#define LAMP_BUFFER' : '',\n"),
+
+  addBefore('A number inside a shared buffer has no address of its own, so there is nothing to set.',
+    'parseUniform( info, addr, this );\n',
+    'if ( addr === null ) continue;\n' + tabs(3)),
+
+  addBefore('Sends the point lamps to the shared buffer. Each lamp fills 12 numbers: place, a gap, colour, reach, fall-off, a gap.',
+    'function setProgram( camera, scene, geometry, material, object ) {\n',
+    [
+      'let _lampBuffer = null, _lampNumbers = new Float32Array( 0 ), _lampsSent = - 1;',
+      'function sendLamps( state ) {',
+      '\t_lampsSent = state.stamp;',
+      '\tif ( state.point.length === 0 ) return;',
+      '\tif ( _lampNumbers.length < state.point.length * 12 ) _lampNumbers = new Float32Array( state.point.length * 12 );',
+      '\tstate.point.forEach( ( lamp, i ) => {',
+      '\t\tlamp.position.toArray( _lampNumbers, i * 12 );',
+      '\t\tlamp.color.toArray( _lampNumbers, i * 12 + 4 );',
+      '\t\t_lampNumbers[ i * 12 + 7 ] = lamp.distance;',
+      '\t\t_lampNumbers[ i * 12 + 8 ] = lamp.decay;',
+      '\t} );',
+      '\t_lampBuffer ??= _gl.createBuffer();',
+      '\t// Shaders look for the block at place 0 unless told otherwise.',
+      '\t_gl.bindBufferBase( _gl.UNIFORM_BUFFER, 0, _lampBuffer );',
+      '\t_gl.bufferData( _gl.UNIFORM_BUFFER, _lampNumbers, _gl.DYNAMIC_DRAW );',
+      '}',
+    ].join('\n' + tabs(2)) + '\n\n' + tabs(2)),
+
+  addBefore('Send them when the next shader belongs to a pass whose lamps are not in the buffer.',
+    'let refreshProgram = false;\n',
+    'if ( globalThis.__lampBuffer === true && materialProperties.needsLights && _lampsSent !== lights.state.stamp ) sendLamps( lights.state );\n\n' + tabs(3)),
+
+  addAfter('A graphics card that was lost has lost the buffer too.',
+    '_isContextLost = false;\n\n' + tabs(3) + 'const infoAutoReset = info.autoReset;\n',
+    tabs(3) + '_lampBuffer = null;\n' + tabs(3) + '_lampsSent = - 1;\n'),
 ]
 
 const isThreeJs = (id: string) => /[\\/]three[\\/]build[\\/]three\.module\.js$/.test(id.split('?')[0])
