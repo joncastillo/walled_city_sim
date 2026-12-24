@@ -321,7 +321,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         else about(g, 'washroom-basin', () => modelled(n, t, 'basin', () => wallBasin(g, t.east - .05, floor, t.north + .36, -1)))
         about(g, 'shop-shower', () => modelled(n, t, 'shower', () => shower(g, t.east - .05, floor, t.south - .42, -1)))
         // Lower floors have running water, and only some keep a bucket.
-        if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38)))
+        if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38, 0, true)))
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
         if (n <= 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) toiletExtras(g, t, floor, n * 2 + i)
         // The floors above the modelled three get their tiles and fittings here.
