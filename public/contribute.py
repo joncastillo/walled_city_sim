@@ -59,8 +59,10 @@ TOOLS = {
 # fresh input, cached input, output. Claude Code reports its own price.
 ASTRA = (8, .40, 40)
 WAIT = 300
-# How often a helper that is paused, or waits for a pick, asks the page again.
+# How often a helper that the page steers asks for a task while it has none.
 ASK = 60
+# One name for this run of the helper, so the page can show how long it has run and what it gave. Agents side by side share it.
+SESSION = os.environ.get('CONTRIBUTE_SESSION') or uuid.uuid4().hex
 # The last waiting message shown, so the same line is not printed every minute.
 SAID = ''
 TURN = 0
@@ -311,12 +313,14 @@ def choose(args, me):
     found = {name: probe(name) for name in TOOLS}
     ready = [name for name in TOOLS if not found[name][1]]
     asked, before = list(dict.fromkeys(args.tool or [])), list(me.get('tools') or [])
+    # The helper's own window asks each time it starts when both are ready. Enter keeps the last answer.
+    both = args.command == 'start' and len(ready) > 1 and sys.stdin.isatty()
     if asked:
         for name in asked:
             if found[name][1]:
                 stop(found[name][1])
         chosen = asked
-    elif args.command != 'choose' and [name for name in before if name in ready]:
+    elif args.command != 'choose' and not both and [name for name in before if name in ready]:
         for name in before:
             if name not in ready:
                 print('Skipping %s. %s' % (TOOLS[name]['label'], found[name][1]))
@@ -326,10 +330,10 @@ def choose(args, me):
         return {name: found[name][0] for name in before if name in ready}
     elif not ready:
         stop(*[found[name][1] for name in TOOLS])
-    elif args.command == 'start':
-        # The helper asks nothing: every AI that is ready may work.
+    elif args.command == 'start' and not both:
+        # Nothing to choose: the AI that is ready does the work.
         chosen = ready
-    elif args.yes or not sys.stdin.isatty():
+    elif not both and (args.yes or not sys.stdin.isatty()):
         stop('Say which AI may work: add --tool claude or --tool codex.', *[found[name][1] for name in TOOLS if found[name][1]])
     else:
         chosen = tick(found, before)
@@ -667,7 +671,7 @@ def one(args, me, have, has):
     status, mine = call('GET', 'me', me['token'])
     left = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if status == 200 and mine.get('weekly_usd') else 0
     # The task the person picked from the list is asked for once. After it, tasks come in order.
-    status, task = call('POST', 'claim', me['token'], {'tools': list(have), 'hardware': has, 'slot': SLOT, 'task': args.task})
+    status, task = call('POST', 'claim', me['token'], {'tools': list(have), 'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION})
     args.task = ''
     global SAID
     if status == 404:
@@ -750,7 +754,7 @@ def crew(args, count):
     import threading
     command = [sys.executable, '-u', os.path.abspath(__file__), 'work', '--yes', '--minutes', str(args.minutes)]
     command += (['--model', args.model] if args.model else []) + (['--stop-when-empty'] if args.stop_when_empty else [])
-    workers = [subprocess.Popen(command + (['--task', args.task] if args.task and slot == 1 else []), env=dict(os.environ, CONTRIBUTE_SLOT=str(slot), CONTRIBUTE_HOME=str(HOME), PYTHONIOENCODING='utf-8'),
+    workers = [subprocess.Popen(command + (['--task', args.task] if args.task and slot == 1 else []), env=dict(os.environ, CONTRIBUTE_SLOT=str(slot), CONTRIBUTE_HOME=str(HOME), CONTRIBUTE_SESSION=SESSION, PYTHONIOENCODING='utf-8'),
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for slot in range(1, count + 1)]
 
     def relay(slot, worker):

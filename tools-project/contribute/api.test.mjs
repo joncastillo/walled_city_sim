@@ -335,6 +335,21 @@ test('the page steers the helper: pause, take tasks by itself, or only the picke
   assert.equal((await call('POST', 'claim', { token: other, body: mine, at: '2026-12-23T10:31:00.000Z' })).data.title, 'First')
 })
 
+test('the page shows how long this run of the helper has lasted and what it gave', async () => {
+  const { call, join } = site(), token = await join('Timer_Owner'), at = hour => '2026-12-23T' + hour + ':00:00.000Z'
+  for (const title of ['One', 'Two']) await call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B' } })
+  assert.deepEqual((({ since, tokens }) => [since, tokens])((await call('GET', 'queue', { token })).data.helper), [null, 0])
+  const first = (await call('POST', 'claim', { token, at: at('10'), body: { tools: ['claude'], session: 'run-a' } })).data
+  await call('POST', 'submit', { token, at: at('11'), form: fields({ task: first.id, model: 'claude-sonnet-5-6', tokens: '1200', link: pr, summary: 'Done' }) })
+  // The same run asks again: the clock keeps its start, and the work sent since then is counted.
+  await call('POST', 'claim', { token, at: at('11'), body: { tools: ['claude'], session: 'run-a' } })
+  assert.deepEqual((({ since, tokens, tasks }) => [since, tokens, tasks])((await call('GET', 'queue', { token, at: at('11') })).data.helper), [at('10'), 1200, 1])
+  // The helper is started again: a new run, with nothing given yet.
+  await call('POST', 'release', { token, at: at('12'), body: { task: (await call('POST', 'claim', { token, at: at('12'), body: { tools: ['claude'], session: 'run-a' } })).data.id } })
+  await call('POST', 'claim', { token, at: at('12'), body: { tools: ['claude'], session: 'run-b' } })
+  assert.deepEqual((({ since, tokens }) => [since, tokens])((await call('GET', 'queue', { token, at: at('12') })).data.helper), [at('12'), 0])
+})
+
 test('tasks are grouped by kind, and rendering is handed out first', async () => {
   const { call, join } = site(), token = await join('Kind_Reader'), add = (title, kind, at) => call('POST', 'tasks', { token: 'owner-key', at, body: { title, brief: 'B', kind } })
   await add('Old line', 'narration', '2026-12-23T08:00:00.000Z')
