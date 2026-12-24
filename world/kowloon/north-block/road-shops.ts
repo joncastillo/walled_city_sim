@@ -2,10 +2,10 @@ import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../components/characters/people'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { bakery } from '../shops/road-fronts/bakery'
+import { blind, board, crate, iron, kit, lettered, speckled, steel, tone, wood, type Kit } from '../shops/road-fronts/parts'
 import { roadBays } from './build'
 import { shopBays } from './road-plan'
-import { weather } from './road-grime'
-import { kit, tone } from './road-kit'
 export { kit, tone }
 
 // Shop fronts dressed onto the gated bays of the road face: a board over the opening, goods set out on the pavement
@@ -14,50 +14,7 @@ export { kit, tone }
 // in the M+ note on Girard's facade, brooms in City of Darkness p. 82). Which bay held which shop is not, so every
 // name, position and keeper here is invented. Each front is built facing +z with its wall at z 0, then turned to its bay.
 type Block = { x: number, z: number, hw: number, hd: number }
-const FONT = '"DFKai-SB", "KaiTi", "SignBrush", serif'
 const depth = 1.1 // how far the goods come out from the wall, in metres
-
-function lettered(w: number, h: number, ground: string, ink: string, lines: [string, number, number, number][], seed: number, extra?: (c: CanvasRenderingContext2D) => void) {
-  return new T.MeshStandardMaterial({ roughness: .7, map: canvasMap(w, h, c => {
-    c.fillStyle = ground; c.fillRect(0, 0, w, h)
-    extra?.(c)
-    c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'
-    for (const [text, size, x, y] of lines) { c.font = '900 ' + size + 'px ' + (text.charCodeAt(0) < 128 ? 'Georgia, serif' : FONT); c.fillText(text, x, y) }
-    weather(c, w, h, seed, .5)
-  }) })
-}
-
-type Kit = ReturnType<typeof kit>
-
-const iron = tone('#3b3d3a', .6), wood = tone('#7c6242', .9, 2), steel = tone('#9a9d98', .35)
-
-// The painted name board hung out over the opening on two flat iron straps, clear of the tube lamp behind it.
-function board(k: Kit, w: number, ground: string, ink: string, name: string, small: string, seed: number) {
-  const wide = Math.min(w, 2.6)
-  k.box(lettered(768, 160, ground, ink, [[name, 104, 384, 70], [small, 26, 384, 138]], seed, c => { c.strokeStyle = ink; c.lineWidth = 6; c.strokeRect(8, 8, 752, 144) }), 0, 2.84, .66, wide, .5, .03)
-  k.box(wood, 0, 2.84, .643, wide + .04, .54, .012)
-  for (const s of [-1, 1]) k.box(iron, s * (wide / 2 - .2), 2.98, .37, .03, .02, .56)
-}
-
-// A sloping canvas blind on two iron stays, its lower edge well over head height.
-function blind(k: Kit, w: number, a: string, b: string) {
-  const cloth = new T.MeshStandardMaterial({ roughness: .95, side: T.DoubleSide, map: canvasMap(256, 64, c => {
-    for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(i * 32, 0, 32, 64) }
-    for (let y = 0; y < 64; y += 2) { c.fillStyle = 'rgba(30,26,18,.08)'; c.fillRect(0, y, 256, 1) }
-    weather(c, 256, 64, 9, .6)
-  }) })
-  // Hung below the name board so the board still reads from the pavement.
-  const slope = .6, sheet = k.add(new T.PlaneGeometry(w, .8), cloth, 0, 2.25, 1.06)
-  sheet.rotation.x = -Math.PI / 2 + slope
-  for (const s of [-1, 1]) { const stay = k.box(iron, s * (w / 2 - .03), 2.25, 1.06, .02, .02, .8); stay.rotation.x = slope }
-  // A short valance hangs from the front edge, still over head height.
-  k.add(new T.PlaneGeometry(w, .14), cloth, 0, 2.25 - Math.sin(slope) * .4 - .07, 1.06 + Math.cos(slope) * .4)
-}
-
-function crate(k: Kit, m: T.Material, x: number, y: number, z: number, w = .5, h = .28, d = .36) {
-  k.box(m, x, y + .015, z, w, .03, d)
-  for (const s of [-1, 1]) { k.box(m, x, y + h / 2, z + s * (d / 2 - .01), w, h, .02); k.box(m, x + s * (w / 2 - .01), y + h / 2, z, .02, h, d) }
-}
 
 // Round fruit heaped in a crate: three layers, each a little smaller.
 function heap(x: number, y: number, z: number, w: number, d: number, size: number, seed: number) {
@@ -67,45 +24,6 @@ function heap(x: number, y: number, z: number, w: number, d: number, size: numbe
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) at.push([x - (nx - 1) * size / 2 + i * size + (r() - .5) * .012, y + size * .5 + layer * size * .8, z - (nz - 1) * size / 2 + j * size + (r() - .5) * .012])
   }
   return at
-}
-
-function speckled(color: string, mark: string) {
-  return new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(64, 64, c => {
-    c.fillStyle = color; c.fillRect(0, 0, 64, 64)
-    const r = random(color.charCodeAt(2) + 3)
-    for (let i = 0; i < 120; i++) { c.fillStyle = mark; c.fillRect(r() * 64, r() * 64, 1.5, 1.5) }
-  }) })
-}
-
-function bakery(k: Kit, w: number) {
-  board(k, w, '#1c1b19', '#e8c25a', '\u{5408}\u{8a18}\u{9905}\u{5bb6}', 'HOP KEE CAKE SHOP', 11)
-  blind(k, w, '#e6e0cf', '#e6e0cf')
-  // An oil drum stove with bamboo steamers stacked on it, one lid leaning at its foot (U22).
-  const bamboo = new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(256, 32, c => {
-    c.fillStyle = '#b08d54'; c.fillRect(0, 0, 256, 32)
-    for (let x = 0; x < 256; x += 5) { c.fillStyle = 'rgba(60,40,16,' + (.1 + (x % 3) * .06) + ')'; c.fillRect(x, 0, 1, 32) }
-    c.fillStyle = 'rgba(50,34,14,.55)'; c.fillRect(0, 3, 256, 3); c.fillRect(0, 26, 256, 3)
-  }) })
-  const drum = tone('#4a4741', .7, 2)
-  for (const [x, stack] of [[-w / 2 + .42, 3], [-w / 2 + 1.14, 2]] as const) {
-    k.tube(drum, x, .09 + .36, .52, .31, .31, .72)
-    for (const y of [.25, .5]) k.add(new T.TorusGeometry(.312, .012, 4, 24).rotateX(Math.PI / 2), drum, x, .09 + y, .52)
-    for (let i = 0; i < stack; i++) k.tube(bamboo, x, .09 + .72 + .08 + i * .15, .52, .35, .35, .15)
-    k.add(new T.SphereGeometry(.35, 20, 6, 0, 7, 0, 1.1).scale(1, .32, 1), bamboo, x, .09 + .72 + stack * .15 - .046, .52)
-  }
-  const lid = k.tube(bamboo, -w / 2 + .78, .09 + .33, .93, .34, .34, .05)
-  lid.rotation.x = 1.25
-  // A glass fronted case of buns on a cupboard papered with cigarette posters.
-  const cx = w / 2 - 1.22, glass = new T.MeshStandardMaterial({ color: '#b9c9c6', roughness: .08, transparent: true, opacity: .28 })
-  k.box(lettered(512, 256, '#22364f', '#e9e6da', [['MILD SEVEN', 34, 128, 90], ['MILD SEVEN', 34, 384, 90], ['\u{8f15}\u{67d4}\u{6e05}\u{6de1}', 34, 128, 180], ['\u{8f15}\u{67d4}\u{6e05}\u{6de1}', 34, 384, 180]], 13, c => { c.fillStyle = '#e9e6da'; c.fillRect(254, 0, 4, 256) }), cx, .09 + .4, .52, 1.2, .8, .52)
-  k.box(steel, cx, .09 + .815, .52, 1.24, .03, .56)
-  for (const y of [.83, 1.08, 1.33]) k.box(steel, cx, .09 + y, .52, 1.18, .012, .46)
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(steel, cx + sx * .59, .09 + 1.2, .52 + sz * .24, .025, .78, .025)
-  k.box(steel, cx, .09 + 1.6, .52, 1.22, .025, .52)
-  k.box(glass, cx, .09 + 1.2, .775, 1.16, .76, .008)
-  const buns: [number, number, number][] = []
-  for (const y of [.86, 1.11, 1.36]) for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) buns.push([cx - .48 + i * .12, .09 + y + .02, .38 + j * .13])
-  k.many(new T.SphereGeometry(.052, 10, 6), speckled('#c99a52', 'rgba(110,62,20,.5)'), buns, .6)
 }
 
 function fruit(k: Kit, w: number) {
@@ -122,10 +40,10 @@ function fruit(k: Kit, w: number) {
     k.many(new T.SphereGeometry(size / 2, 10, 7), skin, heap(x, y + .16, z, .44, .3, size, i * 7 + row))
   }
   // A dial scale hung from the blind's stay.
-  k.box(iron, w / 2 - .12, 1.93, .95, .008, .36, .008)
+  k.box(iron(), w / 2 - .12, 1.93, .95, .008, .36, .008)
   k.tube(tone('#d9d4c0', .5), w / 2 - .12, 1.7, .95, .1, .1, .05).rotation.x = Math.PI / 2
-  k.tube(steel, w / 2 - .12, 1.5, .95, .13, .03, .09, true)
-  for (const a of [0, 2.1, 4.2]) k.box(iron, w / 2 - .12 + Math.cos(a) * .11, 1.6, .95 + Math.sin(a) * .11, .006, .16, .006)
+  k.tube(steel(), w / 2 - .12, 1.5, .95, .13, .03, .09, true)
+  for (const a of [0, 2.1, 4.2]) k.box(iron(), w / 2 - .12 + Math.cos(a) * .11, 1.6, .95 + Math.sin(a) * .11, .006, .16, .006)
 }
 
 function cafe(k: Kit, w: number) {
@@ -172,13 +90,13 @@ function grocer(k: Kit, w: number) {
     k.tube(hessian, x, .09 + .56, .66, .2, .22, .08, true)
     k.add(new T.SphereGeometry(.19, 12, 6, 0, 7, 0, 1.2).scale(1, .3, 1), rice, x, .09 + .55, .66)
     k.box(lettered(64, 48, '#f0ead8', '#a5231c', [['$' + (2 + i) + '.' + (i * 3 % 10), 26, 32, 24]], 43 + i), x + .08, .09 + .76, .6, .12, .09, .006)
-    k.box(wood, x + .08, .09 + .64, .6, .008, .16, .008)
+    k.box(wood(), x + .08, .09 + .64, .6, .008, .16, .008)
   }
   // Stepped shelves of tins beside the sacks, cooking oil tins on the ground in front.
   const sx = w / 2 - 1.25, tins: [number, number, number][][] = [[], [], []]
   for (let step = 0; step < 3; step++) {
-    k.box(wood, sx, .09 + .3 + step * .3, .62 - step * .2, 1.0, .03, .22)
-    k.box(wood, sx, .09 + (.3 + step * .3) / 2, .62 - step * .2, .96, .3 + step * .3, .18)
+    k.box(wood(), sx, .09 + .3 + step * .3, .62 - step * .2, 1.0, .03, .22)
+    k.box(wood(), sx, .09 + (.3 + step * .3) / 2, .62 - step * .2, .96, .3 + step * .3, .18)
     for (let i = 0; i < 9; i++) tins[(i + step) % 3].push([sx - .42 + i * .105, .09 + .3 + step * .3 + .07, .62 - step * .2])
   }
   for (const [i, colour] of ['#b3382a', '#d9c25a', '#3f6f9f'].entries()) k.many(new T.CylinderGeometry(.042, .042, .11, 14), lettered(128, 64, colour, '#f2ede0', [['\u{7f50}\u{982d}', 30, 64, 32]], 47 + i), tins[i])
