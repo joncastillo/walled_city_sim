@@ -7,6 +7,7 @@ See docs-project/scene-workflow.md, "Splitting work across rented agents". Keys 
   fleet.py collect             copy every machine's commits, uncommitted work, status and shots to D:/dev/vast-backup/fable
 The checkout leaves out docs-project/research/photos: research photos never go to rented machines."""
 import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # status lines from the machines may hold Chinese text
 HERE = pathlib.Path(__file__).resolve().parent
 STATE = HERE.parents[1] / '.local' / 'fable-fleet'  # task files, assign.json, merged.json and logs: private, never committed
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
