@@ -66,6 +66,9 @@ const wall = (low: number) => `
     float run = mix((-2.75 - wearAt.x) / .2625, (wearAt.x + 4.85) / .2625, south);
     float base = ${low.toFixed(3)} + mix(clamp(run, 0., 8.) * .17, step(wearAt.x, -2.75) * (1.36 + clamp(run, 0., 8.) * .17), south);
     float up = wearAt.y - base;
+    // A storey's wall starts at its floor, below its own flights there: what lies under it is the flight of the
+    // storey beneath, one storey height down.
+    if (up < -.22) up += 2.72;
     float top = .3 + .55 * wFbm(wearAt * 2.3 + 4.) + .09 * wNoise(wearAt * 17.);
     float damp = 1. - smoothstep(top - .03, top + .03, up);
     float salt = smoothstep(top - .07, top - .01, up) * (1. - smoothstep(top, top + .035, up)) * smoothstep(.35, .62, wFbm(wearAt * 26.));
@@ -129,4 +132,22 @@ export function dampWell(building: T.Object3D, n: number, finishes: T.Material[]
   const box = new T.Box3(), well = new T.Box3(new T.Vector3(-5.96, low, -4.16), new T.Vector3(-1.59, high, -2.14))
   for (const o of building.children) if (o instanceof T.Mesh && finishes.includes(o.material as T.Material) && box.setFromObject(o).intersectsBox(well))
     o.material = weathered(o.material as T.Material, 'wall' + n, skin)
+}
+
+// Each floor slab shows its bare concrete edge as a black stripe across the well's west and south walls. It is
+// limewashed over like the wall above and below, inside the well only.
+const plastered = `
+  if (wearAt.x > -5.97 && wearAt.x < -1.58 && wearAt.z > -4.17 && wearAt.z < -2.145 && abs(wearUp.y) < .5) {
+    float broad = wFbm(wearAt * 1.3 + 7.), fine = wFbm(wearAt * 13.);
+    vec3 lime = vec3(.25, .235, .19) * (.72 + .45 * broad) * (.88 + .24 * fine);
+    float stain = smoothstep(.56, .66, wFbm(wearAt * vec3(2.4, 1.1, 2.4) + 21.) + (fine - .5) * .12);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(lime, lime * vec3(.66, .54, .36), stain), .92);
+  }
+`
+
+/** Plasters the slab edges of the given finish that close the stair well. */
+export function plasterWell(building: T.Object3D, concrete: T.Material) {
+  const box = new T.Box3(), well = new T.Box3(new T.Vector3(-5.96, -.2, -4.16), new T.Vector3(-1.59, 40, -2.149))
+  for (const o of building.children) if (o instanceof T.Mesh && o.material === concrete && box.setFromObject(o).intersectsBox(well))
+    o.material = weathered(concrete, 'lime', plastered)
 }

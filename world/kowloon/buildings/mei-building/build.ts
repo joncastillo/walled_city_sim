@@ -39,7 +39,7 @@ import { atticFinish } from './attic-finish'
 import { atticWalls } from './attic-walls'
 import { floorFittings } from './fittings'
 import { dressWash } from './toilet-wear'
-import { dampWell, dressUpper } from './stair-wear'
+import { dampWell, dressUpper, plasterWell } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
 import { surfaceTheatre } from './theatre-surfaces'
 import { theatreFittings } from './theatre-fittings'
@@ -592,7 +592,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   for (let n = 0; n <= top; n++) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
-  for (const n of [2, 3, 4, 5, 6, 7]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  plasterWell(g, concrete)
+  for (const n of [2, 3, 4, 5, 6, 7, 8]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
   if (fitted.rooms) tileTheatre(g, [inside, outer])
   if (fitted.rooms) surfaceTheatre(g)
   if (fitted.rooms) meiUpstairs(g)
