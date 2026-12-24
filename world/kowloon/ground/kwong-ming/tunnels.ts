@@ -220,6 +220,7 @@ export function tunnels(g: T.Group, paving: T.Mesh) {
   }
   const [main, middle, far] = covers
   tunnelFronts(g, middle, fronts(middle, looks[1].windows, [{ pipe: -.98, washing: .8 }, { pipe: 1.08, aircon: -.72 }]), true, 12)
+  tunnelFronts(g, far, fronts(far, looks[2].windows, [{ pipe: -1.14, aircon: .55 }, { pipe: -1.2, washing: .55 }]), false, 15)
   // The main stretch keeps the tube of north-services.ts and takes a caged bulb toward its south mouth.
   lamp(g, [.42, main.clear, -12.15], true)
   lamp(g, [.22, middle.clear, -8.05], false)
