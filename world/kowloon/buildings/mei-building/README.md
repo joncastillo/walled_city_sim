@@ -15,6 +15,7 @@ the salon, furniture and meter bank. Add `&plain` for a shell study.
 | `lights.ts`, `fittings.ts` | Where each floor's lamps are, shared with the light bake, and the fittings drawn at them |
 | `walk.ts` | Where Mei can stand, heights and place names |
 | `aerials.ts` | Roof aerials and washing lines |
+| `tenth-*.ts`, `flat-shell.ts`, `flat-kit.ts` | The two 10/F flats: finished walls, floor, slab, lamps and household things |
 | `wall-pictures/` | The painted walls, floor and ceiling of 1/F, worked out in workers |
 | `rooms/` | One folder per room module: size, door and windows |
 | `layout.ts` | Where the rooms stand, what each one is used for, and the attics |

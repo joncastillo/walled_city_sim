@@ -3,10 +3,13 @@ import * as ground from '../../../../components/props/ground'
 import { tag, docOf } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { sack } from '../../../../components/props/sack'
+import { litterSpill } from '../../../../components/props/litter-spill'
 import { random, rod } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { crossings, halfWidth } from '../../survey/map'
 import { laneHeight } from './grade'
+import { skySlot } from './lane-floor'
+import { newsprint } from '../../../../components/props/street-litter/paper'
 import { noodleBay, repairShift, workshop } from './plan'
 import { center } from './stair-plan'
 import { hall } from './upper/plan'
@@ -192,13 +195,9 @@ export function groundPieces(shell: T.Group) {
 
   // Under the taps: small wet setts and a floor drain (P27), the stamped drain mat and black mat (P26).
   const far = crossings[0].at.z + halfWidth
-  put(ground.washFloor(2.2, .8, 12, [-.22, -.17]), 'lane-arrival-floor', 0, .001, far - .45)
-  // Under the one bulb the pale plate and the black mat both need holding down to match P26.
-  const toned = (piece: T.Object3D, tone: string) => (piece.traverse(o => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial) { o.material = o.material.clone(); o.material.color.multiply(new T.Color(tone)) }
-  }), piece)
-  put(toned(ground.drainMat(.72, .44), '#cbc8ba'), 'lane-arrival-floor', -.74, .002, far - .66, .04)
-  put(toned(ground.wetMat(1, .52), '#35384c'), 'lane-arrival-floor', .45, .002, far - 1.17, -.06)
+  put(ground.washFloor(2.2, .8, 12, [.6, -.19], [-.34, 1.1]), 'lane-arrival-floor', 0, .001, far - .45)
+  put(ground.drainMat(.72, .44), 'lane-arrival-floor', -.74, .004, far - .66, .04)
+  put(ground.wetMat(1, .52), 'lane-arrival-floor', .45, .002, far - 1.17, -.06)
   // The concrete round the taps stays soaked and dark, so the setts and mats do not sit on a dry pale floor.
   for (const [i, [x, z, wide, long]] of [[-.55, -1.25, 1.3, .9], [.55, -1.15, 1.5, 1], [0, -.8, 2.3, .7], [.95, -.55, .9, .9]].entries())
     {
@@ -231,7 +230,7 @@ export function groundPieces(shell: T.Group) {
   beside.add(paper)
   const brown = new T.MeshStandardMaterial({ color: '#4a3020', roughness: .42 })
   const sole = new T.Mesh(new T.CapsuleGeometry(.047, .15, 4, 14).rotateX(Math.PI / 2).scale(1, .24, 1), brown)
-  sole.position.set(.27, .046, -1.08)
+  sole.position.set(.27, .034, -1.08)
   sole.rotation.y = -.5
   const strap = new T.Mesh(new T.TorusGeometry(.043, .011, 6, 18, Math.PI), brown)
   strap.position.set(0, .006, .035)
@@ -249,6 +248,20 @@ export function groundPieces(shell: T.Group) {
   const drops = ground.droplets(1.7, .7, 180, 4)
   drops.userData.live = true
   put(drops, 'lane-arrival-floor', 0, .004, far - .55)
+
+  // Litter in the lane takes the pale of the sky slot, as P23 shows it, and does not turn black at night.
+  // The skins are shared with other places, so the lane lights its own copies.
+  const lit = new Map<T.Material, T.Material>()
+  const skyLit = (piece: T.Object3D) => (piece.traverse(o => {
+    if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || o.material.envMap) return
+    let made = lit.get(o.material)
+    if (!made) {
+      const copy = o.material.clone()
+      copy.envMap = skySlot(); copy.envMapIntensity = .55
+      lit.set(o.material, made = copy)
+    }
+    o.material = made
+  }), piece)
 
   // Litter drifted to the wall feet (P23). Each drift thickens toward its own -X, which faces the wall.
   // It is trodden and grimed, so it is darker than the loose pieces.
@@ -272,8 +285,13 @@ export function groundPieces(shell: T.Group) {
     }
     // Each scrap follows the floor under it, which dips and rises along the drift.
     for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
-    put(drift, 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
+    put(skyLit(drift), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
   }
+  // The spill right across the middle of the alley (P23), between two of the heaved slabs. Each piece
+  // follows the floor under it.
+  const spill = litterSpill(1.15, .7, 3)
+  for (const piece of spill.children) piece.position.y += laneHeight(piece.position.x, 4.15 + piece.position.z) - laneHeight(0, 4.15)
+  put(skyLit(spill), 'lane-litter', 0, laneHeight(0, 4.15), 4.15)
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own
   // step, and stays paler than the rest because hardly any light reaches this end.
   for (const [i, [side, z]] of [[-1, -7.55], [1, -8.2], [-1, -9.1], [1, -9.7]].entries()) {
@@ -325,6 +343,41 @@ export function lightLanding(piece: T.Object3D) {
   })
 }
 
+// Balls of white paper and a trodden sheet of newspaper left on a slab (P24), each resting on what is under it.
+function paperOn(slab: T.Group, under: T.Mesh[], wide: number, long: number, seed: number) {
+  const r = random(seed), ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0)
+  slab.updateMatrixWorld(true)
+  // The height of the slabs, or the floor, below a point given in the slab's own frame.
+  const top = (x: number, z: number) => {
+    const from = slab.localToWorld(new T.Vector3(x, 1, z))
+    ray.set(from, down)
+    const hit = ray.intersectObjects(under, false)[0]
+    return hit ? slab.worldToLocal(hit.point).y : .004
+  }
+  // Two lie on the slab and one has rolled off beside it.
+  for (let k = 0; k < 3; k++) {
+    const x = -wide * (k < 2 ? .14 + r() * .24 : .58), z = (k - 1) * long * .24 + r() * .06
+    const ball = ground.wad(.05 - k * .009, k ? '#dbd8cc' : '#c6c0ae', seed + k)
+    ball.position.set(x, top(x, z), z)
+    ball.rotation.y = r() * 6
+    // Stiff paper keeps its creases and stands higher than a soft bag.
+    ball.scale.y = 1.7
+    ball.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { flatShading: true, envMap: skySlot(), envMapIntensity: .5 }) })
+    slab.add(ball)
+  }
+  // Pressed flat and soaked, it takes the shape of what it lies on.
+  const geo = new T.PlaneGeometry(.27, .2, 18, 14).rotateX(-Math.PI / 2).rotateY(r() * 6)
+  const p = geo.attributes.position, x = wide * (.08 + r() * .2), z = -long * (.05 + r() * .25)
+  for (let k = 0; k < p.count; k++) {
+    const px = x + p.getX(k), pz = z + p.getZ(k)
+    p.setXYZ(k, px, top(px, pz) + .0025 + .004 * Math.abs(Math.sin(px * 61 + pz * 37) * Math.sin(pz * 53)), pz)
+  }
+  geo.computeVertexNormals()
+  // Lit like the wet slab under it: without the sky it would show as a black hole at night.
+  const { map } = newsprint(seed % 2)
+  slab.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map, color: '#cfc9bd', roughness: .55, alphaTest: .5, side: T.DoubleSide, envMap: skySlot(), envMapIntensity: .5 })))
+}
+
 // The lane floor as P22 and P24 show it: pale grey concrete under a film of water that throws back the
 // sky slot and the lamps. It reuses the floor already there and changes only how it takes the light.
 const floors = new Set(['lane-steps', 'lane-wet-grit', 'lane-broken-slab', 'lane-arrival-floor', 'lane-side-floor'])
@@ -359,14 +412,20 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     wet(o.material, 1.3, 1, .9)
   })
   shell.add(tag(cover, 'lane-drain-cover'))
+  // Its broken cement collar and the rubble off it.
+  const rubbleRing = ground.coverRubble(.235, .42, 208)
+  rubbleRing.position.set(.27, .016, -2.75)
+  shell.add(tag(rubbleRing, 'lane-wet-grit'))
 
   // Stained, pitted and wet in patches, with a purple grey cast where the sky slot falls on it (P24).
   const old = (ground.shopFloor(1, 1, 33, '#423f3d', .04, .9).children[0] as T.Mesh).material as T.MeshStandardMaterial
-  old.bumpScale = 3
+  old.bumpScale = 1.4
   // Close to the tone of the paving round them: broken concrete, not black mats.
-  old.color.setRGB(2.1, 2.05, 1.95)
-  old.envMap = sky
-  old.envMapIntensity = .22
+  old.color.setRGB(1.75, 1.72, 1.66)
+  // Under a film of water, so the tipped faces catch the sky slot (P24).
+  old.envMap = skySlot()
+  old.envMapIntensity = .34
+  old.roughness *= .5
 
   // Heaved plates lying askew in the walkway (P24), each a thick snapped one with a thinner piece slumped beside
   // it. Under seven centimetres, so Mei steps over them.
@@ -377,9 +436,11 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     const slab = new T.Group(), r = random(610 + i)
     slab.position.set(x, .001, z)
     slab.rotation.y = yaw
-    const plate = new T.Mesh(ground.brokenPlate(wide, long * .68, .048, 140 + i), old)
-    plate.position.set(0, -.004, -long * .14)
-    plate.rotation.set((i % 2 ? 1 : -1) * .035, 0, (i % 3 - 1) * .04)
+    // The first is the thick block of P24, heaved clear of the floor along its near edge.
+    const block = i === 0
+    const plate = new T.Mesh(ground.brokenPlate(wide, long * .68, block ? .074 : .048, 140 + i), old)
+    plate.position.set(0, block ? .006 : -.004, -long * .14)
+    plate.rotation.set(block ? -.07 : (i % 2 ? 1 : -1) * .035, 0, (i % 3 - 1) * .04)
     const flat = new T.Mesh(ground.brokenPlate(wide * .9, long * .4, .022, 170 + i), old)
     flat.position.set((r() - .5) * .14, -.004, long * .36)
     flat.rotation.set(-.02, (r() - .5) * .3, (r() - .5) * .04)
@@ -400,6 +461,14 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     const pool = ground.puddle(wide * 1.1, long * .42, 230 + i, .5)
     pool.position.set((r() - .5) * .2, .003, long * .46)
     slab.add(beads, pool)
+    // The block stands on the lumps that broke out from under it.
+    if (block) for (let c = 0; c < 9; c++) {
+      const chunk = ground.lump(.02 + r() * .025, .02 + r() * .012, .018 + r() * .02, 880 + c, rubble)
+      chunk.position.set((c / 8 - .5) * wide * .86, .002, plate.position.z + long * .34 + (r() - .3) * .04)
+      chunk.geometry = chunk.geometry.clone()
+      slab.add(chunk)
+    }
+    if (i === 0 || i === 2 || i === 5) paperOn(slab, [plate, flat], wide, long, 940 + i * 10)
     shell.add(tag(slab, 'lane-broken-slab'))
   }
 }

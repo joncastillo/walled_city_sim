@@ -33,36 +33,37 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   const dark = new T.MeshStandardMaterial({ color: '#160f14', roughness: .8 })
   slab(0, .2, .14, 0, render(seed + 1, '#83604a', c => {
     const q = random(seed + 7)
-    // Sawn timber under the old wash: long grain that bends round its knots, and checks opened by the damp.
-    const knots = [[64, 140], [180, 560], [110, 830]]
-    for (let i = 0; i < 150; i++) {
-      let x = q() * 256
-      c.strokeStyle = i % 4 ? `rgba(44,24,14,${.12 + q() * .3})` : `rgba(214,184,150,${.1 + q() * .2})`; c.lineWidth = .8 + q() * q() * 4
-      c.beginPath(); c.moveTo(x, 0)
-      for (let y = 16; y <= 1040; y += 16) {
-        x += (q() - .5) * 2.2
-        let bend = 0
-        for (const [kx, ky] of knots) if (Math.abs(x - kx) < 34) bend += Math.sign(x - kx || 1) * 16 * Math.exp(-(((y - ky) / 46) ** 2))
-        c.lineTo(x + bend, y)
-      }
-      c.stroke()
+    for (let i = 0; i < 16; i++) { const x = 40 + q() * 170, y = 260 + q() * 190; c.beginPath(); c.moveTo(x, y); c.lineTo(x + q() * 60 - 20, y + q() * 40 - 10); c.stroke() }
+    // Long scores from crates and barrows, pale where they cut through the paint.
+    for (let i = 0; i < 70; i++) {
+      const x = q() * 256, y = 300 + q() * 640, long = 20 + q() * q() * 220, lean = (q() - .5) * 30
+      c.lineWidth = 1 + q() * 2.5
+      for (const [dx, tone] of [[0, 'rgba(232,212,182,.55)'], [2.5, 'rgba(30,16,12,.45)']] as const) { c.strokeStyle = tone; c.beginPath(); c.moveTo(x + dx, y); c.lineTo(x + dx + lean, y + long); c.stroke() }
     }
-    for (const [x, y] of knots) for (const [w, h, tone] of [[15, 30, 'rgba(52,28,16,.75)'], [8, 17, '#24140c']] as const) { c.fillStyle = tone; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill() }
-    for (let i = 0; i < 9; i++) {
-      let x = 20 + q() * 216, y = q() * 940
-      for (const [dx, tone, wide] of [[3, 'rgba(216,190,160,.4)', 2], [0, 'rgba(18,9,6,.9)', 3.5]] as const) {
-        c.strokeStyle = tone; c.lineWidth = wide; c.beginPath(); c.moveTo(x + dx, y); c.lineTo(x + dx + 3, y + 40); c.lineTo(x + dx - 1, y + 70 + i * 12); c.stroke()
-      }
-    }
-    // Numbers cut in with a nail: a dark groove with a pale torn lip.
-    c.lineCap = 'round'; c.font = '54px "Segoe Print", cursive'
-    for (const [dx, dy, tone] of [[2, 3, 'rgba(226,200,170,.55)'], [0, 0, 'rgba(34,18,14,.85)']] as const) {
-      const n = random(seed + 8)
-      c.fillStyle = c.strokeStyle = tone; c.lineWidth = 3
-      c.fillText('126', 70 + dx, 300 + dy); c.fillText('39', 92 + dx, 370 + dy)
-      for (let i = 0; i < 16; i++) { const x = 40 + n() * 170 + dx, y = 260 + n() * 190 + dy; c.beginPath(); c.moveTo(x, y); c.lineTo(x + n() * 60 - 20, y + n() * 40 - 10); c.stroke() }
+    // Paint flaked away to grey render, each scar shadowed along its top.
+    for (let i = 0; i < 16; i++) {
+      const x = i % 2 ? q() * 30 : 226 + q() * 30, y = 60 + q() * 900, R = 8 + q() * q() * 34
+      const scar = (dy: number, tone: string) => { c.fillStyle = tone; c.beginPath(); const s = random(seed + 70 + i); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, d = R * (.4 + s() * .8); c.lineTo(x + Math.cos(a) * d * .7, y + dy + Math.sin(a) * d * 1.7) } c.fill() }
+      scar(-3, 'rgba(26,16,12,.8)'); scar(0, '#9a8c80')
     }
   }))
+  // Old nail and screw heads left from signs, each bleeding rust.
+  const nail = new T.MeshStandardMaterial({ color: '#57463c', roughness: .5, metalness: .65 })
+  const weep = new T.MeshStandardMaterial({ color: '#5c301a', roughness: .85, transparent: true, opacity: .55, depthWrite: false })
+  const q = random(seed + 77)
+  for (let i = 0; i < 11; i++) {
+    const x = (i % 2 ? .072 : -.074) + (q() - .5) * .012, y = .25 + i * (height - .4) / 11 + q() * .09
+    const head = new T.Mesh(new T.SphereGeometry(.006 + q() * .003, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), nail)
+    head.position.set(x, y, .07); o.add(head)
+    const long = .03 + q() * .1, run = new T.Mesh(new T.PlaneGeometry(.005 + q() * .004, long), weep)
+    run.position.set(x, y - long / 2 - .004, .0708); o.add(run)
+  }
+  // Splintered bites out of the leading edges, deepest at barrow height.
+  for (let i = 0; i < 34; i++) {
+    const bite = new T.Mesh(new T.TetrahedronGeometry(.006 + q() * q() * .014, 0), i % 3 ? dark : nail)
+    bite.position.set((i % 2 ? .099 : -.099), .1 + q() * q() * (height - .2), .066)
+    bite.scale.set(.6, 1.8 + q() * 2, .5); bite.rotation.set(q(), q(), q() * .6); o.add(bite)
+  }
   slab(-.12, .045, .15, 0, dark)
   slab(.122, .055, .12, -.02, dark)
   slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#a8908a', c => {
