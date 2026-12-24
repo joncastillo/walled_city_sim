@@ -6,6 +6,7 @@ import { pictureInView, picturesInView } from '../../../engine/view-pictures'
 import { canvasMap } from '../../../materials/canvas-map'
 import { asCloth } from '../../../materials/grain'
 import { chipped, plain, softBox } from '../worn-kit'
+import { printed, worn } from '../cloth/print'
 import { bagShape } from '../hung-bags'
 import { pad } from './pad'
 import { print } from './cloth'
@@ -78,8 +79,8 @@ function tube(g: T.Object3D, points: XYZ[], radius: number, material: T.Material
 }
 
 // The bed that stands on the floor: two hooped end frames, side tubes, boards, mattress and rush mat.
-function ironBed(g: T.Group, wood: T.Material) {
-  const paint = chipped('#5d6e66'), rubber = plain('#181612', .9), rust = chipped('#6a4830')
+function ironBed(g: T.Group, wood: T.Material, colour: string) {
+  const paint = chipped(colour), rubber = plain('#181612', .9), rust = chipped('#6a4830')
   const w = .9, d = .36
   for (const s of [-1, 1]) {
     tube(g, [[s * w, .02, -d], [s * w, .68, -d], [s * w, .77, -d * .5], [s * w, .79, 0], [s * w, .77, d * .5], [s * w, .68, d], [s * w, .02, d]], .019, paint)
@@ -151,10 +152,20 @@ function slipper(g: T.Object3D, x: number, z: number, turn: number, strap: strin
   g.add(one)
 }
 
-function underneath(g: T.Group) {
-  suitcase(g, [-.52, 0, -.06], [.52, .2, .5], '#6e3f30')
-  suitcase(g, [-.5, .2, -.07], [.44, .085, .42], '#4d6068')
-  suitcase(g, [.12, 0, -.08], [.48, .25, .48], '#52684e')
+// A taped grocery carton, its trade name stamped on the front.
+const card = () => printed('overbed-carton', 256, 256, (c, r) => {
+  c.fillStyle = '#9c7a4e'; c.fillRect(0, 0, 256, 256)
+  c.fillStyle = 'rgba(190,160,108,.85)'; c.fillRect(100, 0, 56, 256)
+  c.strokeStyle = c.fillStyle = 'rgba(96,40,30,.75)'; c.lineWidth = 6; c.strokeRect(20, 150, 70, 60)
+  c.font = 'bold 40px "Noto Serif CJK TC", serif'; c.fillText('\u5bb9\u6613', 164, 190)
+  worn(c, r, 256, 256, 1.4)
+}, .92)
+
+function underneath(g: T.Group, variant: number) {
+  suitcase(g, [-.52, 0, -.06], [.52, .2, .5], variant ? '#3f4a58' : '#6e3f30')
+  suitcase(g, [-.5, .2, -.07], [.44, .085, .42], variant ? '#7a5a34' : '#4d6068')
+  if (variant) softBox(g, [.12, .114, -.08], [.44, .224, .44], card(), .008, .44)
+  else suitcase(g, [.12, 0, -.08], [.48, .25, .48], '#52684e')
   // An enamel basin turned over, its blue rim on the floor.
   const bowl = new T.Mesh(new T.LatheGeometry([[.17, 0], [.172, .012], [.155, .02], [.118, .086], [.09, .102], [0, .106]]
     .map(([r, y]) => new T.Vector2(r, y)), 36), chipped('#d8d5c8'))
@@ -168,11 +179,11 @@ function underneath(g: T.Group) {
 }
 
 // The lower bed's curtain, drawn back to the foot on its wire.
-function curtain(g: T.Group) {
+function curtain(g: T.Group, tint: string) {
   const steel = plain('#8d8a7e', .35, .7), y = 1.28, z = .425
   wire(g, [[-.9, y + .004, z - .05], [0, y - .012, z], [.9, y + .004, z - .05]], .0028, steel)
   for (const s of [-1, 1]) rod(g, [s * .9, y + .004, .36], [s * .9, y + .004, z - .05], .005, steel, 8)
-  hang(g, [.69, y - .024, z], .38, .84, cotton('quilt', '#e8dcea'), 4.5, .024, 1.4)
+  hang(g, [.69, y - .024, z], .38, .84, cotton('quilt', tint), 4.5, .024, 1.4)
   for (let i = 0; i < 6; i++) {
     const ring = new T.Mesh(new T.TorusGeometry(.015, .0028, 6, 16), steel)
     ring.position.set(.515 + i * .07, y - .012, z)
@@ -228,12 +239,13 @@ function slungThings(g: T.Group, upper: number) {
   }
 }
 
-export function bedOverBed(wood: T.Material, { ceiling = 2.52, upper = 1.55 } = {}) {
+// 'variant' changes the paint, cases and curtain, so two flats do not keep the same things.
+export function bedOverBed(wood: T.Material, { ceiling = 2.52, upper = 1.55, variant = 0 } = {}) {
   const g = new T.Group()
-  ironBed(g, wood)
+  ironBed(g, wood, variant ? '#5a5f68' : '#5d6e66')
   lowerBedding(g)
-  underneath(g)
-  curtain(g)
+  underneath(g, variant)
+  curtain(g, variant ? '#cfe0cc' : '#e8dcea')
   ladder(g, upper)
   const slung = hungBed(wood, .76, 1.76, ceiling - upper)
   slung.rotation.y = Math.PI / 2
