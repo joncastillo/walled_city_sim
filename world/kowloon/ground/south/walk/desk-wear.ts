@@ -56,12 +56,12 @@ export function deskExtras(g: T.Group) {
 export function pieceExtras(g: T.Group) {
   const h = .66, steel = new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
   for (const s of [-1, 1]) {
-    rod(g, [.34, h + .008, .08], [.43, h + .008, .08 + s * .022], .0045, steel, 8)
+    rod(g, [.34, h + .008, .19], [.43, h + .008, .19 + s * .022], .0045, steel, 8)
     const loop = new T.Mesh(new T.TorusGeometry(.019, .0048, 7, 20), new T.MeshStandardMaterial({ color: '#1c1a18', roughness: .5 }))
     loop.rotation.x = Math.PI / 2
-    loop.position.set(.323, h + .008, .08 - s * .02)
+    loop.position.set(.323, h + .008, .19 - s * .02)
     g.add(loop)
-    rod(g, [.34, h + .008, .08], [.329, h + .008, .08 - s * .014], .0045, steel, 8)
+    rod(g, [.34, h + .008, .19], [.329, h + .008, .19 - s * .014], .0045, steel, 8)
   }
   const mug = new T.MeshStandardMaterial({ color: '#e4e0d0', roughness: .25 })
   rod(g, [-.41, h, .14], [-.41, h + .085, .14], .036, mug, 22)

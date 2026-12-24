@@ -5,6 +5,7 @@
 import { looseTapes } from './desk-wear'
 //radio-cassette>
 import { pieceExtras } from './desk-wear'
+import { workTable } from './work-table'
 //piecework-table>
 import { grime, deskExtras } from './desk-wear'
 //phone-desk>
@@ -384,8 +385,8 @@ function shrivelled(size: number, seed: number) {
 // goods-9: the long work table with a HONEY carton, a white tray of red pieces, loose wrappers and bagged stock.
 function pieceTable() {
   const g = new T.Group(), r = random(209), h = .66
-  const top = worn('#a5642a', 61, .35), card = worn('#d8d0ba', 62, .85), white = worn('#dcdcd2', 63, .3)
-  tableAt(g, .96, .52, h, top)
+  const card = worn('#d8d0ba', 62, .85), white = worn('#dcdcd2', 63, .3)
+  g.add(workTable(.96, .52, h))
   const honey = new T.Group()
   honey.position.set(.2, h, -.08)
   honey.rotation.y = -1.02
