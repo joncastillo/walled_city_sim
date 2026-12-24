@@ -1,25 +1,24 @@
 //<lychees
 //<onions
-//<rice-sacks
 //<rice-price
 //<pears
 import { repaint } from '../../../../materials/painted'
-import { pearLeaves } from './pear-leaves'
+import { potatoHeap } from './potatoes'
+import { pearLeaves, pearSkins } from './pear-leaves'
 //pears>
 import { riceSpill } from './counter-goods'
 //rice-price>
-import { sackStencils } from './counter-goods'
-//rice-sacks>
 import { onionString } from './onion-string'
 //onions>
-import { lycheeStalks } from './lychee-bunches'
+import { lycheeStalks, lycheeSkins } from './lychee-bunches'
 //lychees>
 import { sections } from './said'
-import { mirroredMap, paintedMap } from '../../../../materials/painted'
+import { paintedMap } from '../../../../materials/painted'
 import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { fruitDress, gingerSieve } from './fruit-dress'
+import { riceSack } from '../../../../components/retail/bulk/rice-sack'
 import { heap } from '../../../../components/retail/produce'
 import { good } from '../../../../components/retail/goods'
 import { fine } from '../../../../materials/fine'
@@ -53,14 +52,11 @@ export function freshStock(g:T.Group,wood:T.Material){
   said('shop-power-cables')
   // Two barrels take the first places.
   for(let i=2;i<4;i++){
-    const x=4.715+i*.347
-    const z=i<1?.25:.334
-    const h=.36+.04*(i%3)
-    good(g,'sack',[x,0,z],i*Math.PI+i*.06,{},[1,h/.4,1])
+    const sack=riceSack(.36+.04*(i%3),i)
+    sack.position.set(4.715+i*.347,0,.334)
+    sack.rotation.y=i%2?-.09:.06
+    g.add(sack)
   }
-  //<rice-sacks
-  sackStencils(g)
-  //rice-sacks>
   said('shop-rice-sacks')
   const price=enamel('\u767d\u7c73',.25,.165,'#e5d094','#692e1a',0)
   price.position.set(5.26,.824,.41)
@@ -93,22 +89,25 @@ export function freshStock(g:T.Group,wood:T.Material){
       if(kind!=='choi'){
         said('shop-vegetable-crates')
         const from=g.children.length
-        heap(g,kind,[x,y+.018,z],[.375,.3],kind==='lychee'?3:2,r)
+        if(kind==='potato') potatoHeap(g,x,y+.018,z)
+        else heap(g,kind,[x,y+.018,z],[.375,.3],kind==='lychee'?3:2,r)
         // A separate draw sequence, so dressing one tray does not reshuffle the next.
         if(kind==='onion') for(const piece of g.children.slice(from)) repaintPiece(piece,'onionskin')
-        if(kind==='potato') for(const piece of g.children.slice(from)) skinPiece(piece,'potatoskin')
+        const fruit=g.children.length-from
         fruitDress(g,kind,[x,y+.018,z],g.children.slice(from),random(tier*2+i+811))
         //<lychees
+        if(kind==='lychee') lycheeSkins(g.children.slice(from, from+fruit))
         if(kind==='lychee') lycheeStalks(g,x,y+.018,z)
         //lychees>
         //<onions
         if(kind==='onion') onionString(g,6.0,y+.3,z-.19)
         //onions>
         //<pears
+        if(kind==='pear') pearSkins(g.children.slice(from, from+fruit))
         if(kind==='pear') pearLeaves(g,x,y+.018,z)
         //pears>
         said(crop[kind])
-        if(kind==='potato') gingerSieve(g,x+.09,y+.108,z-.03,random(877))
+        if(kind==='potato') gingerSieve(g,x+.085,y+.108,z-.04,random(877))
         said('shop-ginger')
       } else for(let k=0;k<12;k++){
         const bunch=good(g,'choi',[5.25+i*.405+.072*(k%5),y+.05+.05*Math.floor(k/5),z+.1-.02*r()],0,
@@ -156,17 +155,3 @@ function repaintPiece(piece: T.Object3D, name: 'onionskin') {
     part.material = skins.get(part.material)!
   })
 }
-
-// A new skin over a modelled fruit. Its old UV layout does not fit a flat picture, so the picture is
-// projected straight through the piece, which leaves no seam.
-function skinPiece(piece: T.Object3D, name: 'potatoskin') {
-  piece.traverse(part => {
-    if (!(part instanceof T.Mesh)) return
-    const at=part.geometry.attributes.position, uv=new Float32Array(at.count*2)
-    for(let i=0;i<at.count;i++) uv.set([(at.getX(i)+.6*at.getZ(i))/.07,(at.getY(i)+.45*at.getZ(i)-.3*at.getX(i))/.07],i*2)
-    part.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
-    if(!skinned.has(name)) skinned.set(name,new T.MeshStandardMaterial({map:mirroredMap(name),roughness:.9,envMapIntensity:.35}))
-    part.material=skinned.get(name)!
-  })
-}
-const skinned=new Map<string,T.MeshStandardMaterial>()

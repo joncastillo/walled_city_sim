@@ -35,6 +35,7 @@ import { overhangs } from './overhangs'
 import { tunnels } from './tunnels'
 import { massing } from './massing'
 import { waterRuns, pipeReturns, waterValves } from './end-runs'
+import { waterWear } from './water-main-wear'
 import { feeds, hangPipe, wiring } from './wiring'
 import { tangles } from './tangles'
 import { fallenServices } from './fallen-services'
@@ -266,7 +267,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
       const p = pipe(20, radius, finish)
       p.position.set(x,y,-12)
       hangPipe(p, radius, 3.31)
-      about(shell, 'lane-water-main', () => { pipeReturns(shell,i); waterValves(shell,i) })
+      about(shell, 'lane-water-main', () => { pipeReturns(shell,i); waterValves(shell,i); waterWear(shell,i) })
       shell.add(tag(p, 'lane-water-main'))
     }
   }

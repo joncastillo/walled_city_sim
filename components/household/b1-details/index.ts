@@ -96,14 +96,6 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.BoxGeometry(.24, .012, .014), '#b08d57', x, .196, z, .3)
     stain(x, .005, z, .4, .24, '#0a0806')
   },
-  cupboard: ({ add, rod, stain, box, mid, size }) => {
-    const z = box.max.z + .006, y = mid.y
-    for (const s of [-1, 1]) add(new T.SphereGeometry(.016, 10, 8), '#b08d57', mid.x + s * .045, y + .06, z + .008, .3)
-    add(new T.BoxGeometry(.11, .022, .006), '#54402e', mid.x, y, z, .5)
-    add(new T.TorusGeometry(.018, .0045, 6, 14), '#8f928a', mid.x, y - .022, z + .01, .35)
-    add(new T.BoxGeometry(.042, .038, .016), '#9a7a34', mid.x, y - .052, z + .01, .35)
-    stain(mid.x + .05, mid.y - .06, box.min.z + .003, size.x * 1.25, size.y * 1.15, '#171209', true)
-  },
   couch: ({ add, stain, box, mid, size }) => {
     stain(mid.x, .005, mid.z, size.x * 1.15, size.z * 1.35, '#0c0a08')
     const x = box.max.x - .36, y = box.min.y + size.y * .93
@@ -133,11 +125,6 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.CylinderGeometry(.12, .12, .008, 24).rotateX(Math.PI / 2 - .12), '#4a4034', x, y, z - .015, .95)
     add(new T.SphereGeometry(.07, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), '#4a4034', x, y + .004, z - .012, .95)
     add(new T.TorusGeometry(.069, .008, 5, 24), '#1f1a15', x, y, z - .004, .9)
-  },
-  ceilfan: ({ add, rod, box, mid }) => {
-    add(new T.CylinderGeometry(.07, .085, .03, 18), '#6f716a', mid.x, box.max.y - .012, mid.z, .5)
-    add(new T.TorusGeometry(.022, .006, 6, 14), '#3a342c', mid.x, box.max.y - .045, mid.z, .5)
-    rod([[mid.x, box.max.y - .01, mid.z], [mid.x + .2, box.max.y - .005, mid.z + .03], [mid.x + .5, box.max.y - .005, mid.z]], .005, '#1c1b19')
   },
   bodychart: ({ add, rod, stain, box, mid, size }) => {
     const z = box.max.z + .004
@@ -223,23 +210,6 @@ const details: Record<string, (k: Kit) => void> = {
     add(new T.BoxGeometry(.04, .09, .006), '#4a4d46', mid.x, y, z + .004, .45)
     add(new T.TorusGeometry(.017, .0045, 6, 14), '#8f928a', mid.x, y - .045, z + .012, .35)
     add(new T.BoxGeometry(.044, .04, .018), '#9a7a34', mid.x, y - .075, z + .012, .35)
-  },
-  brushwheel: ({ add, stain, box, mid, size }) => {
-    // Clippings of bristle and wood dust thrown off the wheel onto the floor in front.
-    const z = box.max.z + .06
-    stain(mid.x, .005, mid.z, size.x * 1.3, size.z * 1.5, '#0c0a08')
-    stain(mid.x, .007, z, size.x, .34, '#7a6440')
-    for (let i = 0; i < 70; i++) add(new T.BoxGeometry(.035 + i % 3 * .012, .003, .004), i % 3 ? '#b08d57' : '#d9caa2', mid.x + Math.sin(i * 2.4) * size.x * .5 * (i % 7) / 6, .006 + i % 4 * .001, z + Math.cos(i * 1.7) * .15, .9).rotation.y = i * 1.3
-  },
-  cordcoil: ({ add, rod, stain, box, mid, size }) => {
-    // The coil hangs from a nail; its cut end trails below and it shades the wall behind.
-    const back = box.min.z
-    stain(mid.x + .04, mid.y - .06, back + .003, size.x * 1.35, size.y * 1.3, '#141008', true)
-    add(new T.CylinderGeometry(.008, .008, .08, 8).rotateX(Math.PI / 2), '#54402e', mid.x, box.max.y - .012, back + .04, .5)
-    add(new T.SphereGeometry(.014, 8, 6), '#54402e', mid.x, box.max.y - .012, back + .082, .4)
-    const z = box.max.z + .004
-    rod([[mid.x + size.x * .18, box.min.y + .04, z], [mid.x + size.x * .26, box.min.y - .1, z - .01], [mid.x + size.x * .2, box.min.y - .24, z - .02]], .006, '#c9b896')
-    add(new T.CylinderGeometry(.008, .012, .045, 8), '#d9caa2', mid.x + size.x * .2, box.min.y - .26, z - .02, .95)
   },
   sacks: ({ add, rod, stain, box, mid }) => {
     const z = box.max.z + .06

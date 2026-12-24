@@ -7,6 +7,7 @@ import { painted } from '../../../../../materials/painted'
 import { shanty, waterTank } from '../../../../../components/architecture/rooftop'
 import { enamel } from '../../../../../components/signs/enamel'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { dressBlock, type Flat } from './block-dressing'
 
 // Boards for clinics, dentists, herbalists and tea rooms. Their textures are shared by every copy.
 const boards = [
@@ -27,13 +28,40 @@ const edits: Record<string, Partial<Household>> = {
   '4-2': { cage: true, garments: 0 },
 }
 
+// A tapered clay pot and a spray of pointed leaves arching out of it.
+function potted(r: () => number, x: number, y: number, z: number, clay: T.Color, green: T.Color) {
+  const tint = (shape: T.BufferGeometry, colour: T.Color) => {
+    const count = shape.attributes.position.count, col = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) col.set([colour.r, colour.g, colour.b], i * 3)
+    shape.setAttribute('color', new T.BufferAttribute(col, 3))
+    shape.deleteAttribute('uv')
+    return shape
+  }
+  const pot = new T.CylinderGeometry(.13, .09, .2, 8).toNonIndexed().translate(x, y, z)
+  const points: number[] = []
+  for (let k = 0; k < 22; k++) {
+    const turn = r() * Math.PI * 2, out = .06 + r() * .2, up = .08 + r() * .3, wide = .028 + r() * .03
+    const root = new T.Vector3(x, y + .09, z)
+    const tip = new T.Vector3(x + Math.cos(turn) * out, y + .09 + up - out * r() * .6, z + Math.sin(turn) * out * .6)
+    const mid = root.clone().lerp(tip, .55).add(new T.Vector3(0, up * .3, 0))
+    const side = new T.Vector3(-Math.sin(turn) * wide, 0, Math.cos(turn) * wide)
+    for (const v of [root, mid.clone().add(side), tip, root, tip, mid.clone().sub(side)]) points.push(v.x, v.y, v.z)
+  }
+  const leaves = new T.BufferGeometry()
+  leaves.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  leaves.computeVertexNormals()
+  return [tint(pot, clay), tint(leaves, green)]
+}
+
 export function block() {
   const r = random(321), scrap = random(907)
   const sheets = painted('patchwork', '#d6cfc4', 1.6)
   const facade = new T.Group()
   const cement = wallFinish('bare', 61, undefined, 1)
-  const finishes = ['#8c8576','#77776f','#968d7b','#6b6a62','#857a6c']
+  // Each tenant painted their own front: cream, pale green, ochre, blue-grey and old pink, as in city4.
+  const finishes = ['#b9ad8c','#6f9478','#b09064','#7d909a','#a98678']
     .map((tint,i)=>wallFinish('exterior',25+i,tint,.65+i*.09))
+  const flats: Flat[] = []
   for (let col = 0; col < 7; col++) {
     const height = [10, 11, 12, 10, 13, 13, 10][col],
       x = (col - 3) * 3.4
@@ -54,7 +82,9 @@ export function block() {
       const finish = finishes[r()<.67 ? col%5 : Math.floor(r()*5)]
       // The top storeys were added later: bare cement with rough openings, never painted.
       const patched = floor >= height - 2 && r() < .75
-      if (patched || r()<.28) {
+      const plain = patched || r()<.28
+      flats.push({ x, y: floor * 2.9, z: depth, patched: plain })
+      if (plain) {
         box(bay,[0,1.45,-.15],[3.4,2.9,.3],patched ? cement : finish)
         if (patched && scrap() < .6) {
           // Sheets of plywood, tin and cardboard nailed over a repair, as on the top storeys in the photograph.
@@ -62,6 +92,7 @@ export function block() {
           box(bay, [sx, 2.1 + scrap() * .5, .045], [sw, sh, .035], sheets)
         }
         const w = 1.24+r()*.94, dx = r()*.45-.22
+        flats[flats.length - 1].window = { dx, width: w }
         box(bay,[dx,1.61,.032],[w,1.37,.085],'#202322')
         for (let j=0;j<3;j++) {
           const center = dx + (j-1)*w/3
@@ -115,26 +146,16 @@ export function block() {
   const pots: T.BufferGeometry[] = []
   const green = ['#4f6b3a', '#5c7a40', '#3f5b34', '#6b8545'].map(c => new T.Color(c)), clay = new T.Color('#7a4a35')
   const plant = random(77)
-  const add = (w: number, h: number, d: number, x: number, y: number, z: number, c: T.Color) => {
-    const g = new T.BoxGeometry(w, h, d).toNonIndexed()
-    g.translate(x, y, z)
-    const n = g.attributes.position.count, col = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
-    g.setAttribute('color', new T.BufferAttribute(col, 3))
-    g.deleteAttribute('uv')
-    pots.push(g)
-  }
   for (let col = 0; col < 7; col++) {
     const x0 = (col - 3) * 3.4, z0 = [-.85, -.28, -.28, .29, -.63, -.62, -1.09][col]
     for (let floor = 0; floor < [10, 11, 12, 10, 13, 13, 10][col] - 2; floor++) {
       if (plant() > .3) continue
       const x = x0 + (plant() - .5) * 2.4, y = floor * 2.9 + .95, z = z0 + .58 + plant() * .15
-      add(.3, .2, .22, x, y, z, clay)
-      for (let k = 0; k < 3; k++)
-        add(.16 + plant() * .1, .22 + plant() * .18, .16 + plant() * .08, x + (k - 1) * .09, y + .2 + plant() * .06, z, green[Math.floor(plant() * 4)])
+      pots.push(...potted(plant, x, y, z, clay, green[Math.floor(plant() * 4)]))
     }
   }
-  const plants = new T.Mesh(mergeGeometries(pots)!, new T.MeshLambertMaterial({ vertexColors: true }))
+  const plants = new T.Mesh(mergeGeometries(pots)!, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
   facade.add(plants)
+  dressBlock(facade, flats, cement)
   return facade
 }

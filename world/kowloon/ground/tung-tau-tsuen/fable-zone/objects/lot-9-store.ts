@@ -10,6 +10,8 @@ import { fabric, sign, stain, type Paints } from './lot-9-paint'
 // the wording of plates and cards, the layout inside, the keeper's seat.
 const RED = '#a9221b', IRON = '#4a4b46', RUST = '#8a5a3c', WOODEN = '#8a6c4a'
 const AT = 1024
+// A few pixels of the ground-shadow decal where it is about a quarter dark: an even veil when drawn out large.
+const VEIL: Rect = [739, 959, 2, 2]
 
 const lathe = (points: [number, number][], sides: number) => new T.LatheGeometry(points.map(([r, y]) => new T.Vector2(r, y)), sides)
 
@@ -129,6 +131,10 @@ function inside(b: Bag, p: Paints) {
   b.box(p.render, 1.55, .045, deep / 2 + .1, 2.7, .09, deep + .2, floor)
   b.box(p.render, 1.55, 1.6, deep + .06, 2.7, 3.1, .12, shade)
   b.box(p.render, 1.55, 3.1, deep / 2, 2.7, .1, deep, '#5f5b50')
+  // The shade of the shop. Nothing here casts a shadow, so the dimness of a room lit only through its open front
+  // is laid in as three thin veils of dark across it, each seen from the street only: whatever stands further
+  // back is seen through more of them. The veil is an even patch from the edge of the ground-shadow decal.
+  for (const z of [.3, 1.05, 1.8]) b.panel(p.stains, VEIL, AT, 2.7, 2.96, { at: [1.55, 1.57, z], turn: [0, Math.PI, 0] })
   // A doorway to the back room, hung with a faded cloth.
   b.box(p.glass, 2.52, 1.08, deep - .012, .62, 1.98, .02, '#30302c')
   b.panel(p.cloth, fabric.towel, AT, .6, 1.5, { at: [2.52, 1.34, deep - .03], turn: [0, Math.PI, 0], tint: '#7a8c9a' }, [6, 4], (u, v, q) => { q.z += Math.sin(u * 12) * .015 })

@@ -2,6 +2,7 @@ import { describe, onlyBody } from '../../../engine/entities'
 import * as T from 'three'
 import { batch, rod } from '../../../engine/objects'
 import { profile } from '../profile'
+import { setRoller } from '../../props/hair-curler'
 import { person } from '../people'
 import { oval } from './face'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -127,9 +128,10 @@ export function customer(){
   }
   const curlers=new T.Group()
   function roller(x:number,y:number,z:number,dx:number,dz:number,size:number,colour:string){
-    const at=seat(x,y,z)
-    rod(curlers,[at.x-dx,at.y,at.z-dz],[at.x+dx,at.y,at.z+dz],size,colour,9)
-    rod(curlers,[at.x-.68*dx,at.y,at.z-.68*dz],[at.x+.68*dx,at.y,at.z+.68*dz],size+.002,'#30211e',9)
+    const one=setRoller(colour,2*Math.hypot(dx,dz),size*.88)
+    one.position.copy(seat(x,y,z))
+    one.rotation.y=Math.atan2(-dz,dx)
+    curlers.add(one)
   }
   for(let row=0;row<2;row++){
     for(let i=0;i<6;i++){
@@ -202,7 +204,8 @@ export function customer(){
   }
   const visitor = new T.Vector3()
   let attention = 0, turned = 0
-  return {model,person:self,pose,drape,shoulders,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
+  // onHair finds where a roller sits, in the head bone's space, looking out along (x, y - .1, z) from the skull.
+  return {model,person:self,pose,drape,shoulders,onHair:seat,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
     // Mostly still, with a slow glance to either side now and then.
     const glance=Math.sin(t*.23)**9+Math.sin(t*.31+2)**11
     attention = T.MathUtils.damp(attention, self.talking ? 1 : 0, 5, dt)

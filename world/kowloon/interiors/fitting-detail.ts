@@ -202,14 +202,6 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     box(g, [.36, .11, .26], skin('#a8895a', .95), [-.16, b.max.y + .055, 0], [0, .18, 0])
     for (const [w, d] of [[.008, .27], [.37, .008]]) box(g, [w, .114, d], skin('#8a6a34', .9), [-.16, b.max.y + .056, 0], [0, .18, 0])
   },
-  bags(g) {
-    box(g, [.84, .05, .03], skin('#8a5a32', .6), [0, 1.93, .02])
-    for (const [x, y, r] of [[-.3, 1.62, .11], [-.08, 1.5, .09], [.14, 1.68, .12], [.34, 1.46, .08]]) {
-      tube(g, [[x, 1.93, -.005], [x, 1.93, .05], [x, y + r * 1.9, .05]], .004, chrome())
-      ball(g, .014, skin('#d8d4c4', .35), [x, y + r * 1.3, .065])
-      for (const s of [-1, 1]) tube(g, [[x, y + r * 1.3, .065], [x + s * .025, y + r * 1.3 - .045, .08]], .006, skin('#d8d4c4', .35))
-    }
-  },
   banners(g) {
     const gold = skin('#b9912c', .45, .5), red = skin('#a3241c', .8)
     for (const x of [-.56, .56]) ball(g, .03, gold, [x, 2.12, .08])
@@ -235,12 +227,6 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     }
     box(g, [.11, .065, .002], skin('#d9cfae', .9), [.2, .15, .213], [0, 0, -.08])
     box(g, [.085, .006, .001], skin('#3a3228', .9), [.2, .16, .215], [0, 0, -.08])
-  },
-  ceilfan(g) {
-    add(g, new T.CylinderGeometry(.075, .095, .04, 20), skin('#6e6a5e', .5, .5), [0, 2.502, 0])
-    for (const o of [-.012, .012]) tube(g, [[o, 2.515, .05], [o * 2, 2.51, .25], [o, 2.515, .55]], .004, skin('#3a2a1a', .9))
-    add(g, new T.CylinderGeometry(.03, .03, .02, 14), skin('#d8d2bc', .5), [0, 2.508, .56])
-    ring(g, .1, .006, skin('#8d7538', .4, .75), [0, 2.245, 0])
   },
   clothespole(g) {
     const peg = skin('#b08a52', .8)

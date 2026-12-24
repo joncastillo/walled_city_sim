@@ -1,3 +1,4 @@
+import { hungTube } from '../../../../components/household/hung-tube'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { sections } from '../shared/said'
 import { mixer, cutter } from '../../../../components/props/noodle-machines'
@@ -15,6 +16,9 @@ import { noodleTray } from '../shared/stock'
 import { factoryStock, rearStock } from './factory-stock'
 import { flourFinishes } from './flour'
 import { tag } from '../../../../engine/tag'
+
+// A baked box keeps its patch of the light map unseen while a modelled fitting stands in its place.
+const unseen = new T.MeshStandardMaterial({ visible: false })
 
 // half builds only the noodle side, without the repair stall's half of the walls (north block). lamp is the point light's
 // strength, 0 for none.
@@ -102,8 +106,11 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
   box(group, [3.32, 1.5, stallWall], [4.3, 2.88, .12], tile)
   said('shop-noodle-room')
   flourDust(group)
-  box(group, [3.3, 2.62, -2.02], [1.28, 0.07, 0.13], metal)
-  box(group, [3.3, 2.57, -2.02], [1.24, 0.035, 0.1], glow('#fff2c9', tube))
+  box(group, [3.3, 2.62, -2.02], [1.28, 0.07, 0.13], unseen)
+  const fitting = hungTube(1.24, tube * .7, .3)
+  fitting.position.set(3.3, 2.61, -2.02)
+  fitting.rotation.y = Math.PI / 2
+  group.add(fitting)
   said('shop-tube-light')
   if (lamp) light(scene, [3.2, 2.12, -2.05], '#ffcd88', lamp, 3.9)
 }

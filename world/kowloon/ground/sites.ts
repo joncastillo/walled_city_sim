@@ -90,7 +90,7 @@ export const sites = defineSites([
       }
       // Before the baked light, so the night and day maps swap on the worn finishes too.
       await stepNow("Mei's building: worn finishes in the homes")
-      for (const [y, pieces] of homes) wearHome(root, y, pieces)
+      for (const [y, pieces, home] of homes) wearHome(root, y, pieces, home === 'family')
       // The dumpling works is kept wipeable: painted walls, browned behind its two stoves.
       for (const [y, , home] of homes) if (home === 'dumplings') paintWorks(root, y, [-8.35, 1.75])
       loadStep("Mei's building: baked light")

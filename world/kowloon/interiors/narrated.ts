@@ -45,9 +45,10 @@ const same: Record<string, string[]> = {
   'room-needle-cart': ['needleCart'],
   'room-clinic-bits': ['clinicBits'],
   'room-sleeping-loft': ['sleepingLoft'],
-  'room-medcab': ['clinicMedcab'],
+  'room-medcab': ['clinicMedcab', 'surgeryShelf'],
   'room-consultdesk': ['clinicDesk'],
-  'room-bodychart': ['meridianChart', 'acu-chart'],
+  'room-bodychart': ['meridianChart', 'acu-chart', 'surgeryAnatomy', 'surgeryHealth', 'surgeryEyeChart'],
+  'room-xray': ['surgeryViewer'],
   'room-coat': ['clinicCoat'],
   'room-washstand': ['brwashstand', 'clinicWashstand'],
   'room-wallbasin': ['pedsink', 'orsink', 'orbasin'],
@@ -86,7 +87,7 @@ const same: Record<string, string[]> = {
   'room-trayforceps': ['orforceps'],
   'room-ivstand': ['ordrip'],
   'room-screen': ['brscreen', 'orscreen'],
-  'room-wallframes': ['orframes'],
+  'room-wallframes': ['orframes', 'surgeryPapers'],
 }
 const shared = new Map(Object.entries(same).flatMap(([id, kinds]) => kinds.map(kind => [kind, id] as const)))
 

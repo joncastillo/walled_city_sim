@@ -1,12 +1,16 @@
+import { hungTube } from '../../../../components/household/hung-tube'
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { drumOven, gasCylinder } from '../../../../components/props/drum'
 import { cleaver, porkCut } from '../../../../components/props/pork/cuts'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { charSiu, roastDuck, siuYuk } from '../../../../components/props/pork/roast'
-import { box, glow, light, rod } from '../../../../engine/objects'
+import { box, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { butchers } from '../../../../components/characters/people/butcher'
+
+// A baked box keeps its patch of the light map unseen while a modelled fitting stands in its place.
+const unseen = new T.MeshStandardMaterial({ visible: false })
 
 // The deep end of Kam Kee: a brick range with big pots, roast pork on a rail, a steel prep table and two workers.
 export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number, back: number, staff = true) {
@@ -51,9 +55,11 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   said('shop-range-hood')
   light(scene, [x - .45, .6, range - .7], '#ff8a3a', 2.4, 3.2)
   light(scene, [x, 2.15, face + 5.3], '#ffd9a6', 1.4, 3.6)
-  box(g, [x, 2.45, face + 5.3], [1.1, .05, .1], '#4a463c')
-  box(g, [x, 2.42, face + 5.3], [1.06, .02, .07], glow('#fff0d6', .8))
-  for (const dx of [-.45, .45]) box(g, [x + dx, 2.49, face + 5.3], [.012, .03, .012], '#4a463c')
+  box(g, [x, 2.45, face + 5.3], [1.1, .05, .1], unseen)
+  const tube = hungTube(1.06, 1.3, .06)
+  tube.position.set(x, 2.44, face + 5.3)
+  tube.rotation.y = Math.PI / 2
+  g.add(tube)
   said('shop-tube-light')
   // Roast pork across the room on a rail.
   rod(g, [x - 1.3, 2.18, face + 4.4], [x + .3, 2.18, face + 4.4], .02, steel, 8)
