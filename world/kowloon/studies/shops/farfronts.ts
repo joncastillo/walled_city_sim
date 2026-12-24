@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, rod, place, random, canvasMap, type Shop } from './kit'
+import { rooftopSign } from '../../../../components/signs/rooftop-sign'
 
 // Two things read from the distant views of the block: a dentist's rooftop sign (P60, south facade) and a run of
 // lit ground floor fronts at the south-west corner (P61). Sizes are estimates from storey heights.
@@ -28,34 +29,11 @@ const slab = (g: T.Object3D, x: number, y: number, z: number, w: number, h: numb
 
 export function roofSignStudy(): Shop {
   const g = new T.Group(), r = random(60)
-  // Five painted panels on a rusty angle frame, read right to left.
-  for (const [i, ch] of [...'祥國陳醫牙'].entries()) {
-    const panel = face(256, 320, 600 + i, (c, w, h, s) => {
-      c.fillStyle = '#eae6de'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#c4261c'
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      c.font = '900 220px "DFKai-SB","KaiTi",serif'
-      c.strokeStyle = '#c4261c'
-      c.lineWidth = 7
-      c.save()
-      c.translate(w / 2, h / 2 + 8)
-      c.scale(.98, 1.2)
-      c.fillText(ch, 0, 0)
-      c.strokeText(ch, 0, 0)
-      c.restore()
-      stains(c, w, h, s, .25)
-    }, .12)
-    const x = -1.21 + i * .6
-    box(g, [x, 2, -.03], [.56, .72, .04], '#7a7a72')
-    slab(g, x, 2, 0, .55, .71, panel)
-  }
-  const iron = new T.MeshStandardMaterial({ color: '#c9c6ba', roughness: .7 }), rust = new T.MeshStandardMaterial({ color: '#5a3a28', roughness: .8 })
-  for (const y of [1.6, 2.4]) rod(g, [-1.55, y, -.08], [1.52, y, -.08], .022, rust, 6)
-  for (const x of [-1.5, -.9, -.3, .3, .9, 1.45]) rod(g, [x, .6, -.1], [x, 2.4, -.1], .02, rust, 6)
-  for (const [a, b] of [[-1.35, -.55], [-.55, -1.2], [.75, 1.5], [1.3, .55]]) rod(g, [a, .55, .1], [b, 1.58, -.06], .028, iron, 6)
-  rod(g, [-1.5, 1.2, -.08], [1.45, 1.18, -.08], .016, iron, 5)
+  // The sign itself is the one that stands on the road front roof in the game.
+  const sign = rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: 1.05, braced: false })
+  sign.position.y = .59
+  g.add(sign)
+  const rust = new T.MeshStandardMaterial({ color: '#5a3a28', roughness: .8 })
   // Two figures up among the huts.
   for (const [x, y, shirt] of [[-1.86, 2.04, '#d8d4c8'], [-1.62, 1.98, '#4a5a78']] as const) {
     box(g, [x, y, -.18], [.07, .16, .05], shirt); box(g, [x, y - .14, -.18], [.055, .13, .04], '#2a2420')

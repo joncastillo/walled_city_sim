@@ -4,6 +4,7 @@ import { gate } from '../tung-tau-tsuen/approach/plan'
 import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
 import { estateSlabs, lionRidge, redCapTowers, whiteTowers } from './distant-view'
 import { airliner } from './airliner'
+import { rooftopSign } from '../../../../components/signs/rooftop-sign'
 import { aerialMasts } from './aerial-stand'
 import { roofHut } from './roof-hut'
 import { pergola } from './pergola'
@@ -49,6 +50,9 @@ export function roofScenery(put: Put) {
   on(sized(aerialMasts(49), .8), 2, 1.3)
   on(sized(aerialMasts(53), .7), 7, 1.1, .7)
   on(washingLine(), 5, 1.4)
+  // P60: a dentist's name on the front edge of a tall roof, read from across the road. Which roof it stood on is
+  // not known; the photograph is of another side of the City.
+  on(rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false }), 3, .34, Math.PI)
   on(sized(roofHut(), .55), 8, 2.6, Math.PI)
   on(sized(pergola(70), .48), 4, 2.95)
   on(parasol({ deck: false }), 1, 1.6)
