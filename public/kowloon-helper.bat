@@ -1,8 +1,10 @@
 @echo off
-rem Starts the Kowloon Walled City helper. Keep this file in the same folder as contribute.py.
+rem Starts the Kowloon Walled City helper. It fetches the newest helper first, so an old copy is never run.
 cd /d "%~dp0"
+curl -fsSL -o contribute-new.py https://kowloon.joncastillo.dev/contribute.py 2>nul && move /y contribute-new.py contribute.py >nul
+if exist contribute-new.py del contribute-new.py
 if not exist contribute.py (
-  echo contribute.py is not in this folder. Download it from https://kowloon.joncastillo.dev/contribute.py and put it beside this file.
+  echo Could not download the helper. Check the internet connection, then double-click this file again.
   pause
   exit /b 1
 )

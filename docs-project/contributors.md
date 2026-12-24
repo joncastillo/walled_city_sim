@@ -97,7 +97,7 @@ sequenceDiagram
 - Token totals for today, this month, this year and all time, and a table by day. Days are UTC.
 - The weekly budget and the number of agents at once are not on this page. The script asks for the budget on its first run and with `python contribute.py choose`, and picks the number of agents itself unless `--agents N` is given.
 - **Your helper.** A light shows whether the helper runs, and one line says what it is doing. Two big buttons choose how it takes tasks: by itself, or only the ones the person picks. Pause stops it after the task in hand. The steps to start it on a computer, with Connect this computer, fold away once a helper runs.
-- **Tasks waiting.** Every open task, with its words behind a click. "Do this one" picks it. In manual mode the helper does only picked tasks. In automatic mode a picked task goes first. A pick keeps the task from other people for half an hour.
+- **Tasks waiting.** The open tasks in groups by kind: rendering, characters, narration, visitor reports, new places, other. A group opens on a click, and each task has its words behind another click. "Do this one" picks it. In manual mode the helper does only picked tasks. In automatic mode a picked task goes first, then rendering before the other kinds, the oldest first. A pick keeps the task from other people for half an hour.
 - **Being worked on now.** Who holds which task and the step their computer is on.
 - **Work board.** Every object the project's own agents make, in three lists: being made, waiting and done. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. See [the work board](#the-work-board).
 - "Tries without a better score before a picture is kept" is shown greyed out. It opens when contributors' helpers make pictures.
@@ -166,6 +166,7 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | --- | --- |
 | Queue an agent task | `python tools-project/contribute/owner.py task "Title" --brief "What to do"` |
 | Queue a task with minimums | add `--ram 32 --vram 12 --disk 50 --programs blender` (sizes in GB) |
+| Say what kind a task is | add `--kind rendering` (or characters, narration, reports, map; left out, it is other) |
 | See the queue | `python tools-project/contribute/owner.py tasks` |
 | See what waits | `python tools-project/contribute/owner.py pending` |
 | See reports that need you | `python tools-project/contribute/owner.py feedback` |
