@@ -1,5 +1,5 @@
 import { about } from '../../../../engine/tag'
-import type * as T from 'three'
+import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { loose, slump, thicket, trailing } from '../../../../components/electrical/tangle'
@@ -26,7 +26,8 @@ export function tangles(g: T.Group) {
   laneExtras(g)
   // Bundles come down beside the meters and drains.
   for (const [side, x, z, count] of [[-1, 1.31, -11.9, 11], [1, 1.31, 4.2, 10], [1, .72, -4.4, 7], [-1, 1.31, -9.72, 8], [-1, .78, .36, 6], [1, 1.31, -7.64, 7]])
-    about(g, 'lane-wire-drops', () => slump(g, [side * x, 2.6, z], laneHeight(side * x, z), [-side, 0], count, r))
+    // The west door at -9.72 stands open now, so its bundle is left out; it is still drawn from the same stream.
+    about(g, 'lane-wire-drops', () => slump(side < 0 && z === -9.72 ? new T.Group() : g, [side * x, 2.6, z], laneHeight(side * x, z), [-side, 0], count, r))
   for (const [side, from, to, color, radius] of [[-1, -.4, -9.4, '#384840', .017], [1, 3.9, -2.2, '#6b3c2f', .014], [1, -4.9, -9.9, '#2c3538', .02]] as const)
     about(g, 'lane-wires-ground', () => trailing(g, from, to, z => {
       let x = wallFoot(side, z)
