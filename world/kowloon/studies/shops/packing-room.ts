@@ -157,7 +157,7 @@ export function packingRoom(g: T.Group) {
     rod(g, [.65, y - .012, -3.35], [.65, y + .012, -3.35], .037, aged('#5a4a38'), 14)
     box(g, [.688, y, -3.35], [.02, .024, .11], aged('#5a4a38'))
   }
-  rod(g, [RIGHT - .02, 1.05, -.4], [RIGHT - .02, .95, -3.3], .009, '#2a2118', 6)
+  rod(g, [RIGHT - .006, 1.05, -.4], [RIGHT - .006, .95, -3.3], .005, '#4a3a2a', 6)
 
   // Cartons stacked at the far end, taped and scuffed, with a red bag on top.
   const r = random(377), cards = [grimy('#9a7a4a', 371, { carton: true, dirt: 1, flour: 0 }), grimy('#b09068', 372, { carton: true, flour: 0 }), grimy('#7a6040', 373, { carton: true, dirt: 1.2, flour: 0 })]
