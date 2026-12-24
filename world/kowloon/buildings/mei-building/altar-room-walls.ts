@@ -3,6 +3,7 @@
 // this room too.
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { floorPlan, doorway, rect } from './layout'
 import { floorY, toilets, toiletDoor } from './plan'
 import { doorHead } from './rooms/module'
@@ -92,7 +93,7 @@ function wallPaint({ wide, seed, smoke = [], holes = [] }: Wall) {
 export function altarRoomWalls(parent: T.Object3D) {
   const placed = floorPlan(8).find(p => p.name === 'Altar room')!
   const a = rect(placed), y = floorY(8), tall = floorY(9) - .2 - y
-  const [eastWindow] = placed.room.windows, gate = doorway(placed)
+  const [eastWindow, southWindow] = placed.room.windows, wc = toilets[1], gate = doorway(placed)
   const g = new T.Group()
   const sheet = (p: Picture) => worn(p, .09)
   const solid = (color: string, roughness: number) => new T.MeshStandardMaterial({ color, roughness })
@@ -164,6 +165,35 @@ export function altarRoomWalls(parent: T.Object3D) {
     }
   }
 
+  // South: the window on the lane, from the washroom wall to the corner.
+  const swin: Hole = [a.west + southWindow.from, a.west + southWindow.to, southWindow.sill, southWindow.head]
+  const south = wallPaint({ wide: a.east - wc.east, seed: 8103, holes: [[a.east - swin[1], a.east - swin[0], swin[2], swin[3]]] })
+  wallSheet(g, 's', a.south - e, wc.east, a.east, y, tall, sheet(south), south, [swin])
+  // Two water pipes that neighbours have run through the room to the washroom, strapped along the head of the wall,
+  // with a joint that weeps down the lime.
+  {
+    const z = a.south - .034, iron = new T.MeshStandardMaterial({ color: '#4d463e', roughness: .55, metalness: .5 })
+    const lagged = new T.MeshStandardMaterial({ color: '#7d7866', roughness: .8 }), rust = new T.MeshStandardMaterial({ color: '#713c1e', roughness: .75, metalness: .3 })
+    for (const [h, radius, finish] of [[2.38, .019, lagged], [2.3, .012, iron]] as const) {
+      rod(g, [wc.east + .004, y + h, z], [a.east - .004, y + h, z], radius, finish, 14)
+      for (let x = wc.east + .22; x < a.east - .1; x += .56) {
+        rod(g, [x, y + h, z], [x + .022, y + h, z], radius + .004, rust, 14)
+        rod(g, [x + .011, y + h, z], [x + .011, y + h, a.south], .005, rust, 6)
+      }
+    }
+    for (const x of [a.east - .62, wc.east + .12]) rod(g, [x - .028, y + 2.3, z], [x + .028, y + 2.3, z], .019, rust, 12)
+    const stain = canvasMap(64, 256, c => {
+      const r = random(27)
+      for (let i = 0; i < 16; i++) {
+        const long = 60 + r() * 190, fade = c.createLinearGradient(0, 0, 0, long)
+        fade.addColorStop(0, `rgba(122,66,24,${.3 + r() * .4})`); fade.addColorStop(1, 'rgba(122,66,24,0)')
+        c.fillStyle = fade; c.fillRect(22 + r() * 18, 0, 1 + r() * 4, long)
+      }
+    })
+    const weep = new T.Mesh(new T.PlaneGeometry(.11, .5), new T.MeshStandardMaterial({ map: stain, transparent: true, depthWrite: false, roughness: .6 }))
+    weep.position.set(a.east - .62, y + 2.04, a.south - e - .002); weep.rotation.y = Math.PI
+    g.add(weep)
+  }
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }
