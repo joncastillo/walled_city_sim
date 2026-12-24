@@ -31,6 +31,9 @@ print(json.dumps(sorted(names)))
 '''
 # Words in a picture's label that say it is a source, not a render. A picture is left out when in doubt.
 SOURCE = re.compile(r'source|reference|photo|study|city of darkness|girard|lambot|book|mask|\bp\. ?\d|\binput\b', re.I)
+# A test model that never reached the game is not shown, and neither is a face modelled from a source picture.
+UNUSED = re.compile(r'not used in the game', re.I)
+FACE = re.compile(r'\bface\b|portrait|likeness', re.I)
 KEPT, REJECTED = ('kept', 'selected'), ('rejected',)
 
 
@@ -69,9 +72,11 @@ def build(gallery, private):
     private = set(private) | {name_of(ref.get('src')) for item in gallery for ref in item.get('refs') or []}
     items, pictures = [], {}
     for item in gallery:
-        shots = []
+        if UNUSED.search(str(item.get('note') or '')):
+            continue
+        shots, face = [], FACE.search('%s %s' % (item.get('key'), item.get('title')))
         for shot in item.get('shots') or []:
-            if not public(shot, private):
+            if not public(shot, private) or (face and shot.get('phase') == 'hunyuan'):
                 continue
             name, stage, decision = name_of(shot['src']), shot.get('stage') or '', str(shot.get('decision') or '').lower()
             pictures[name] = shot['thumb']
@@ -127,7 +132,7 @@ def main():
     gallery = json.loads((REVIEW / 'gallery.json').read_text())
     private = json.loads(subprocess.check_output(['docker', 'exec', CONTAINER, 'python3', '-c', PRIVATE], timeout=300).decode())
     board, pictures = build(gallery, private)
-    shown, every = sum(len(item['shots']) for item in board['items']), sum(len(item.get('shots') or []) for item in gallery)
+    shown, every = len(pictures), len({name_of(shot.get('src')) for item in gallery for shot in item.get('shots') or []} - {None})
     print('%s objects, %s of %s pictures may be shown, %s left out' % (len(board['items']), shown, every, every - shown))
     if '--dry' in sys.argv:
         Path('board.json').write_text(json.dumps(board))

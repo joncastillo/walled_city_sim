@@ -101,7 +101,10 @@ async function account() {
     set.href = './contributions.html#settings'
     link.href = '#' + encodeURIComponent(me.name)
     out.onclick = () => signOut().then(account, error => say(error.message))
-    $('joined').replaceChildren(portrait(me.pic, 48), make('span', 'font-serif text-xl', me.shown || me.name), mine, set, link, out)
+    // The two things a signed-in person reaches for sit together at the right edge.
+    const right = make('span', 'ml-auto flex flex-wrap items-center gap-3')
+    right.append(mine, out)
+    $('joined').replaceChildren(portrait(me.pic, 48), make('span', 'font-serif text-xl', me.shown || me.name), set, link, right)
   } else signInBox($('signin'), account, say)
   shop()
   give()

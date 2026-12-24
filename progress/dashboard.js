@@ -8,6 +8,12 @@ const time = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeSt
 // Scores show as 0.0% to 100.0% with one decimal. A try without a score says so.
 const grade = score => score === null || score === undefined ? 'Unscored' : Number(score).toFixed(1) + '%'
 let say = () => {}
+// The kinds of task in the order the helper takes them, with what each means in plain words.
+const KINDS = [['rendering', 'Rendering', 'Pictures and 3D models of the things in the city'], ['characters', 'Characters', 'Faces, and how people move'],
+  ['narration', 'Narration', 'Lines Mei says about a place or a thing'], ['reports', 'Visitor reports', 'Checking and fixing what visitors told us'],
+  ['map', 'New places', 'Adding streets and buildings to the map'], ['other', 'Other', 'Everything else']]
+// The groups the person opened or closed by hand stay that way when the list is read again.
+const groupOpen = {}
 
 // A big button that is one of several choices. The chosen one is lit.
 function choice(title, words, chosen, act) {
@@ -28,7 +34,7 @@ function helperCard({ mode, paused, online, doing }) {
     : mode === 'manual' ? 'Running. Pick a task below and it starts within a minute.' : 'Running, and waiting for a task.'
   Object.assign($('helper-pause'), { textContent: paused ? 'Resume' : 'Pause', onclick: () => change('helper', { paused: !paused }) })
   $('helper-mode').replaceChildren(
-    choice('Take tasks by itself', 'It works through the list, oldest first, until you press Pause.', mode === 'auto', () => change('helper', { mode: 'auto' })),
+    choice('Take tasks by itself', 'It works through the list, rendering first, until you press Pause.', mode === 'auto', () => change('helper', { mode: 'auto' })),
     choice('I pick the tasks', 'It does only the tasks you pick below, then waits for your next pick.', mode === 'manual', () => change('helper', { mode: 'manual' })))
   // The steps to start it are open while no helper runs, and folded away once one does.
   if (!$('keep').dataset.touched) $('keep').open = !online
@@ -52,15 +58,26 @@ async function refresh() {
   try { view = await call('queue') } catch { return }
   helperCard(view.helper)
   // A task whose words are open stays open when the list is read again.
-  const opened = new Set([...$('queue').querySelectorAll('details[open]')].map(box => box.parentElement.dataset.id))
-  $('queue').replaceChildren(...view.open.map(task => {
-    const box = taskCard(task, view.helper.mode)
-    box.dataset.id = task.id
-    box.querySelector('details').open = opened.has(task.id)
-    return box
+  const opened = new Set([...$('queue').querySelectorAll('article details[open]')].map(box => box.parentElement.dataset.id))
+  $('queue').replaceChildren(...KINDS.filter(([kind]) => view.open.some(task => task.kind === kind)).map(([kind, name, words]) => {
+    const tasks = view.open.filter(task => task.kind === kind)
+    const group = make('details', 'rounded border border-line'), head = make('summary', 'cursor-pointer px-4 py-3 hover:bg-panel'), grid = make('div', 'grid gap-3 border-t border-line p-4 md:grid-cols-2')
+    head.append(make('span', 'font-serif text-xl text-ivory', name), make('span', 'ml-3 text-sm tabular-nums text-amber', tasks.length + (tasks.length === 1 ? ' task' : ' tasks')), make('span', 'ml-3 text-sm text-muted', words))
+    grid.append(...tasks.map(task => {
+      const box = taskCard(task, view.helper.mode)
+      box.dataset.id = task.id
+      box.querySelector('details').open = opened.has(task.id)
+      return box
+    }))
+    group.append(head, grid)
+    group.dataset.kind = kind
+    // A group starts open when the person picks tasks by hand, or has picked one in it.
+    group.open = groupOpen[kind] ?? (view.helper.mode === 'manual' || tasks.some(task => task.picked))
+    head.onclick = () => { groupOpen[kind] = !group.open }
+    return group
   }))
   $('queue-hint').textContent = !view.open.length ? 'No task is waiting right now. New ones are added as the project moves on.'
-    : view.helper.mode === 'manual' ? 'Pick the ones you want your helper to do.' : 'Your helper takes these from the top. Pick one to have it done next.'
+    : view.helper.mode === 'manual' ? 'Open a group and pick the tasks you want your helper to do.' : 'Your helper takes rendering tasks first, then the other groups in this order, oldest first. Open a group to pick one to be done next.'
   $('busy').replaceChildren(...view.working.map(row => {
     const line = make('li', 'flex items-start gap-2' + (row.yours ? ' text-ivory' : ' text-muted'))
     line.append(portrait(row.pic, 28), make('span', '', row.shown + (row.yours ? ' (you)' : '') + ' is working on ' + row.title + (row.step ? ' (' + row.step + ')' : '') + ', since ' + time(row.since)))

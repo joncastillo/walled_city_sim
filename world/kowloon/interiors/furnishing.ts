@@ -225,6 +225,20 @@ function fridgeFront(piece: T.Object3D) {
   piece.add(face)
 }
 
+// The child's strap shoes kicked off below the couch. Not in the light bake.
+function childsThings(piece: T.Object3D) {
+  piece.updateMatrixWorld(true)
+  const box = new T.Box3().setFromObject(piece)
+  for (const [x, turn] of [[-.09, .25], [.03, -.4]])
+    for (const [shape, color, y] of [[new T.CapsuleGeometry(.032, .085, 4, 10).rotateX(Math.PI / 2).scale(1, .55, 1), '#8a2a24', .02], [new T.TorusGeometry(.024, .005, 5, 12, Math.PI), '#2b2320', .032]] as const) {
+      const shoe = new T.Mesh(shape, paint(color))
+      shoe.position.set(x, y, box.min.z - .1)
+      shoe.rotation.y = turn
+      shoe.userData.excludeFromBake = true
+      piece.add(shoe)
+    }
+}
+
 export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: Set<string>) {
   for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
@@ -246,6 +260,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
     }
     if (kind === 'wallclock') numerals(piece)
     if (kind === 'fridge') fridgeFront(piece)
+    if (kind === 'examtable') childsThings(piece)
     dressB1(kind, piece)
     fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
     fittingDetail(piece, kind)

@@ -10,7 +10,7 @@ import { floorPlan, rect } from './layout'
 import { floorY } from './plan'
 import { lampGirth, lampGlassFor } from './switching'
 
-const lampFinishes: Record<string, PhotoFinish> = {
+export const lampFinishes: Record<string, PhotoFinish> = {
   'lamp-flex': ['braid', '#453b2d', .85], 'lamp-holder-white': ['china', '#d4cdb6', .35], 'lamp-brass': ['rusty_metal_02', '#d0a85c', .45, .7],
 }
 
@@ -58,7 +58,10 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
   put('lamp-tube-glass', lamp.at)?.scale.set(length, girth, girth)
   put('lamp-tube-end', [x - length / 2, y, z])
   put('lamp-tube-end', [x + length / 2, y, z])?.rotateY(Math.PI)
-  for (const side of [-1, 1]) hang(x + side * length * .36, y + .058)
+  for (const side of [-1, 1]) {
+    hang(x + side * length * .36, y + .058)
+    if (lamp.place === 'landing') stem(g, x + side * length * .36, y + .062, lamp.ceiling, z)
+  }
   if (lamp.place === 'room') {
     lead(g, lamp, x + length * .36)
     trough(g, lamp, length)
@@ -143,6 +146,19 @@ function lead(g: T.Object3D, lamp: Lamp, from: number) {
   for (let i = 2; i < points.length - 3; i += 2) add(new T.BoxGeometry(.008, .005, .02), bakelite, points[i])
   add(new T.CylinderGeometry(.036, .04, .022, 20).rotateZ(Math.PI / 2), bakelite, new T.Vector3(wall, top - .22, off))
   add(new T.SphereGeometry(.005, 8, 6), flex, new T.Vector3(wall - .012, top - .22, off))
+}
+
+// A batten over a landing hangs clear of the peeling paint on two short lengths of conduit, a lock nut at each end.
+// The flex runs inside them; on its own it is too thin to be seen holding the fitting up.
+const steel = new T.MeshStandardMaterial({ color: '#6b665a', roughness: .5, metalness: .6 })
+function stem(g: T.Object3D, x: number, from: number, to: number, z: number) {
+  for (const [radius, high, at] of [[.0075, to - from, (from + to) / 2], [.013, .007, from + .0035], [.013, .007, to - .022]]) {
+    const piece = new T.Mesh(new T.CylinderGeometry(radius, radius, high, radius > .01 ? 6 : 10), steel)
+    piece.position.set(x, at, z)
+    piece.userData.excludeFromBake = piece.userData.lampFitting = true
+    piece.userData.doc = 'room-tubelight'
+    g.add(piece)
+  }
 }
 
 export function floorFittings(g: T.Object3D) {
