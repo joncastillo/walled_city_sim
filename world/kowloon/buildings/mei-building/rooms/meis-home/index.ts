@@ -43,7 +43,8 @@ export const meisHome: Fitting = {
     ['mei-washing2', 1, 3.55, 'n', 0, 0],
     ['wallbits', 2, 5.08, 's', 0, 0, 0, 'clinicBits'],
     ['mei-crowd22rail', 0, 3.95, 'w', 0, 0],
-    ['mei-crowd8', 1.8, -2.12, 'n', 0, 0],
+    // Left of the corner window, which it must not cover.
+    ['mei-crowd8', 0.42, -2.12, 'n', 0, 0],
     ['mei-crowd8up', 0.42, 5.08, 's', 0, 0],
   ],
 }
