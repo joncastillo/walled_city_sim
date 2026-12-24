@@ -7,29 +7,80 @@ import { pictureMaterial } from '../../../materials/picture-material'
 const pictures = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
 const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 60, specular: '#555555' })
-let striped: T.Material | undefined
+let balls: T.Material[] | undefined
+
+// Moulded rubber balls: beach stripes, a starry one and a banded one, each with its seam and scuffs.
+function rubberBalls() {
+  return balls ??= [0, 1, 2].map(look => {
+    const r = random(look * 71 + 9)
+    const map = canvasMap(256, 128, c => {
+      c.fillStyle = ['#efd6b0', '#2f64a8', '#d8b13a'][look]
+      c.fillRect(0, 0, 256, 128)
+      if (look === 0) for (let i = 0; i < 8; i++) { c.fillStyle = '#c63a28'; c.fillRect(i * 32, 0, 16, 128) }
+      if (look === 1) for (let i = 0; i < 14; i++) {
+        c.fillStyle = '#e8c44a'
+        c.beginPath()
+        const x = 10 + (i % 7) * 36 + (i > 6 ? 18 : 0), y = i > 6 ? 84 : 42
+        for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, d = k % 2 ? 4 : 11; c.lineTo(x + Math.sin(a) * d, y - Math.cos(a) * d) }
+        c.fill()
+      }
+      if (look === 2) for (const [y, h, tone] of [[34, 10, '#2f7a4a'], [50, 28, '#b8321f'], [84, 10, '#2f7a4a']] as const) {
+        c.fillStyle = tone; c.fillRect(0, y, 256, h)
+      }
+      c.fillStyle = '#00000030'; c.fillRect(0, 63, 256, 2)
+      for (let i = 0; i < 260; i++) { c.fillStyle = r() < .5 ? '#3a2a1a30' : '#ffffff24'; c.fillRect(r() * 256, r() * 128, 1 + r() * 7, 1) }
+    })
+    return new T.MeshStandardMaterial({ map, roughness: .34, envMapIntensity: .5, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .06 })
+  })
+}
 
 // All hanging pieces take their hook as origin and drop along -Y. Safe to batch.
 export function netBalls(count = 3, seed = 1) {
   const g = new T.Group(), r = random(seed * 53 + 3)
-  striped ??= new T.MeshPhongMaterial({ shininess: 50, map: canvasMap(256, 32, c => {
-    for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f3d9b8' : '#d8452c'; c.fillRect(i * 16, 0, 16, 32) }
-  }) })
   let y = -.2
-  for (let i = 0; i < count; i++) {
-    const size = .085 + r() * .02, x = (r() - .5) * .1, z = (r() - .5) * .08
-    const ball = new T.Mesh(new T.SphereGeometry(size, 24, 16), striped)
-    ball.position.set(x, y, z)
-    ball.rotation.set(r() * 3, r() * 3, r() * 3)
+  const held = Array.from({ length: count }, (_, i) => {
+    const size = .085 + r() * .012, centre = new T.Vector3((r() - .5) * .03, y, (r() - .5) * .025)
+    const ball = new T.Mesh(new T.SphereGeometry(size, 28, 18), rubberBalls()[(i + seed) % 3])
+    ball.position.copy(centre)
+    ball.rotation.set((r() - .5) * .9, r() * 6, (r() - .5) * .9)
     g.add(ball)
-    for (let k = 0; k < 10; k++) {
-      const a = k * Math.PI / 5, grip = size * 1.03
-      wire(g, [[0, y + size * 1.9, 0], [x + Math.cos(a) * grip * .75, y + size * .7, z + Math.sin(a) * grip * .75], [x + Math.cos(a + .3) * grip, y, z + Math.sin(a + .3) * grip],
-        [x + Math.cos(a + .6) * grip * .6, y - size * .8, z + Math.sin(a + .6) * grip * .6], [x, y - size * 1.2, z]], .0012, '#4f9a4a')
+    y -= size * 1.86
+    return { size, centre }
+  })
+  // The net's envelope at a height: round each ball, drawn in to a waist between two.
+  const top = held[0].centre.y + held[0].size + .06, foot = held[count - 1].centre.y - held[count - 1].size - .025
+  const hug = (h: number) => {
+    let radius = .006, near = held[0], best = Infinity
+    for (const b of held) {
+      const off = h - b.centre.y
+      if (Math.abs(off) < best) { best = Math.abs(off); near = b }
+      if (Math.abs(off) < b.size) radius = Math.max(radius, Math.sqrt(b.size ** 2 - off ** 2) + .002)
     }
-    y -= size * 1.75
+    // Cord runs taut from the knots to the shoulder of the end balls.
+    const first = held[0], last = held[count - 1]
+    if (h > first.centre.y) radius = Math.max(radius, first.size * .98 * Math.min(1, (top - h) / (top - first.centre.y)))
+    if (h < last.centre.y) radius = Math.max(radius, last.size * .98 * Math.min(1, (h - foot) / (last.centre.y - foot)))
+    return { radius, x: near.centre.x, z: near.centre.z }
   }
-  rod(g, [0, 0, 0], [0, -.06, 0], .002, '#4f9a4a', 5)
+  const cord = new T.MeshStandardMaterial({ color: '#4f9a4a', roughness: .6, emissive: '#10240f' })
+  const steps = Math.round((top - foot) * 90)
+  for (let k = 0; k < 9; k++) for (const turn of [-1, 1]) {
+    const points: [number, number, number][] = []
+    for (let i = 0; i <= steps; i++) {
+      const h = top + (foot - top) * i / steps, { radius, x, z } = hug(h)
+      const a = k * Math.PI * 2 / 9 + turn * (top - h) * 11
+      points.push([x + Math.cos(a) * radius, h, z + Math.sin(a) * radius])
+    }
+    wire(g, points, .0011, cord)
+  }
+  rod(g, [0, 0, 0], [held[0].centre.x, top, held[0].centre.z], .0022, cord, 6)
+  const low = held[count - 1].centre
+  for (const at of [[held[0].centre.x, top, held[0].centre.z], [low.x, foot, low.z]] as const) {
+    const knot = new T.Mesh(new T.SphereGeometry(.0075, 10, 8), cord)
+    knot.position.set(...at)
+    g.add(knot)
+  }
+  for (const dx of [-.012, .002, .014]) rod(g, [low.x, foot, low.z], [low.x + dx, foot - .045, low.z + dx * .4], .0011, cord, 5)
   return g
 }
 
