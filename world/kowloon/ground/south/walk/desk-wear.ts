@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
+import { deskPhoneCorner } from './desk-phones'
 
 // Grain the pieces that were plain colour: the same tint, broken up with grime and rubbed spots.
 export function grime(g: T.Group, seed: number) {
@@ -34,6 +35,7 @@ export function grime(g: T.Group, seed: number) {
 
 // The paid telephones have a price card, a tin for coins and a pencil on a string.
 export function deskExtras(g: T.Group) {
+  deskPhoneCorner(g)
   const card = new T.Mesh(new T.PlaneGeometry(.2, .1), new T.MeshLambertMaterial({ emissive: '#2a261c', map: canvasMap(256, 128, c => {
     c.fillStyle = '#e4d8b0'; c.fillRect(0, 0, 256, 128)
     c.strokeStyle = '#9c2416'; c.lineWidth = 6; c.strokeRect(6, 6, 244, 116)
