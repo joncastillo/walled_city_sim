@@ -92,7 +92,7 @@ function wallPaint({ wide, seed, smoke = [], holes = [] }: Wall) {
 export function altarRoomWalls(parent: T.Object3D) {
   const placed = floorPlan(8).find(p => p.name === 'Altar room')!
   const a = rect(placed), y = floorY(8), tall = floorY(9) - .2 - y
-  const [eastWindow] = placed.room.windows
+  const [eastWindow] = placed.room.windows, gate = doorway(placed)
   const g = new T.Group()
   const sheet = (p: Picture) => worn(p, .09)
   const solid = (color: string, roughness: number) => new T.MeshStandardMaterial({ color, roughness })
@@ -121,6 +121,48 @@ export function altarRoomWalls(parent: T.Object3D) {
   box(g, [a.east - .014, y + .48, a.north + .16], [.026, .086, .086], china)
   for (const dz of [-.017, .017]) box(g, [a.east - .028, y + .475, a.north + .16 + dz], [.003, .022, .007], solid('#171514', .5))
   for (let z = a.north + .3; z < a.south - .1; z += .42) box(g, [a.east - .012, y + 2.335, z], [.02, .02, .012], china)
+
+  // North: the shrine wall, black with smoke above the altar, with the door at its west end.
+  const north = wallPaint({ wide: a.east - a.west, seed: 8101, smoke: [[-2.73 - a.west, 1], [-3.35 - a.west, .45], [-2.1 - a.west, .45]] })
+  wallSheet(g, 'n', a.north + e, a.west, a.east, y, tall, sheet(north), north, [[gate.west, gate.east, 0, doorHead]])
+  // Cut red paper pennants pasted along the lintel at New Year, faded and one torn away.
+  {
+    const r = random(12), papers = ['#a8281a', '#8f2416', '#b4452c'].map(c => new T.MeshStandardMaterial({ color: c, roughness: .9, side: T.DoubleSide, emissive: '#1c0402' }))
+    const gold = new T.MeshStandardMaterial({ color: '#b8933c', roughness: .5, metalness: .5 }), wide = (gate.east - gate.west) / 5
+    for (let i = 0; i < 5; i++) {
+      if (i === 3) continue
+      const x = gate.west + wide * (i + .5), top = y + doorHead + .24 + r() * .008, w = wide * .82
+      // A swallow-tailed slip with slits cut through its foot, curling off the wall.
+      const shape = new T.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, -.17], [w * .3, -.14], [w * .12, -.19], [0, -.15], [-w * .14, -.19], [-w * .3, -.14], [-w / 2, -.17]].map(([u, v]) => new T.Vector2(u, v)))
+      for (const u of [-.25, 0, .25]) shape.holes.push(new T.Path([[u * w - .007, -.055], [u * w + .007, -.055], [u * w + .007, -.115], [u * w - .007, -.115]].map(([p, q]) => new T.Vector2(p, q))))
+      const geo = new T.ShapeGeometry(shape), at = geo.attributes.position
+      for (let k = 0; k < at.count; k++) at.setZ(k, at.getY(k) ** 2 * (.2 + r() * .5))
+      geo.computeVertexNormals()
+      const slip = new T.Mesh(geo, papers[i % 3])
+      slip.position.set(x, top, a.north + .012); slip.rotation.z = (r() - .5) * .06
+      g.add(slip)
+      const seal = new T.Mesh(new T.CircleGeometry(.019, 4), gold)
+      seal.position.set(x, top - .035, a.north + .0135); seal.rotation.z = slip.rotation.z
+      g.add(seal)
+    }
+  }
+  // The door god's incense at the foot of the jamb: a tin of sand bristling with burnt sticks.
+  {
+    const x = gate.east + .085, z = a.north + .075, r = random(44)
+    const tin = solid('#8a5a32', .55), ash = solid('#8a857c', 1), stick = solid('#9a3426', .9)
+    const can = new T.Mesh(new T.CylinderGeometry(.038, .036, .085, 18), tin)
+    can.position.set(x, y + .046, z); g.add(can)
+    const bed = new T.Mesh(new T.CircleGeometry(.034, 18).rotateX(-Math.PI / 2), ash)
+    bed.position.set(x, y + .0895, z); g.add(bed)
+    for (let i = 0; i < 17; i++) {
+      const dx = (r() - .5) * .045, dz = (r() - .5) * .045, high = .06 + r() * .1
+      rod(g, [x + dx, y + .088, z + dz], [x + dx * 1.9, y + .088 + high, z + dz * 1.9 + .004], .0016, stick, 4)
+    }
+    for (let i = 0; i < 70; i++) {
+      const flake = new T.Mesh(new T.CircleGeometry(.002 + r() * .005, 5).rotateX(-Math.PI / 2), ash)
+      flake.position.set(x + (r() - .5) * .22, y + .0062 + i * .00001, z + r() * .14 - .035); g.add(flake)
+    }
+  }
 
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
