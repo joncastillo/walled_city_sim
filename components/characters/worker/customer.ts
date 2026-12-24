@@ -1,4 +1,4 @@
-import { describe } from '../../../engine/entities'
+import { describe, onlyBody } from '../../../engine/entities'
 import * as T from 'three'
 import { batch, rod } from '../../../engine/objects'
 import { profile } from '../profile'
@@ -147,8 +147,7 @@ export function customer(){
   self.model.updateMatrixWorld(true)
   const at=chin.getWorldPosition(new T.Vector3())
   self.model.position.set(0,1.195-at.y,-.1-at.z)
-  delete self.model.userData.entity
-  delete self.model.userData.live
+  onlyBody(self.model)
   describe(model, 'person', 'customer', ['study-9'])
   model.add(self.model)
   const headRest = self.model.position.clone()
