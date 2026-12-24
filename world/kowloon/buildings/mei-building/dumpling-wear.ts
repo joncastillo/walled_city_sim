@@ -258,6 +258,34 @@ const walls = `
     float scuff = (1. - smoothstep(.05, .32, h + (broad - .5) * .3)) * smoothstep(.45, .6, wNoise(wearAt * vec3(16., 55., 16.)));
     diffuseColor.rgb *= 1. - .55 * scuff;
   }
+  if (south > .5) {
+    float x = wearAt.x;
+    float block = step(-6.3, x) * step(x, -3.7);
+    // Water creeping out through the washroom walls: a ragged tide with salt along its edge and black mould below.
+    float tide = .5 + .5 * wFbm(wearAt * 2.4 + 31.) + .15 * wNoise(wearAt * 11.) - .2;
+    float damp = (1. - smoothstep(tide - .02, tide, h)) * max(block, .65);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .42, .3), damp);
+    float salt = (1. - smoothstep(.008, .045, abs(h - tide + .012))) * smoothstep(.35, .65, wNoise(wearAt * 70.)) * max(block, .5);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55, .52, .42), salt * .65);
+    float mould = damp * smoothstep(.55, .68, wFbm(wearAt * 24.) * .55 + wFbm(wearAt * 5. + 3.) * .45) * (1. - smoothstep(.15, .6, h));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018, .026, .014), mould * .9);
+    wearRough = mix(wearRough, .45, damp * (1. - smoothstep(0., .3, h)));
+    wearBump += .002 * salt;
+    // Wet hands round both washroom doors.
+    float post = min(min(abs(x + 6.01), abs(x + 5.29)), min(abs(x + 4.71), abs(x + 3.99)));
+    float front = block * step(wearAt.z, 1.82);
+    float near = front * (1. - smoothstep(.02, .2, post + (wFbm(wearAt * vec3(13., 6., 13.)) - .5) * .2));
+    float hands = near * smoothstep(.65, .95, h) * (1. - smoothstep(1.45, 1.8, h));
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.36, .3, .2), hands * smoothstep(.25, .7, wFbm(wearAt * 19.)));
+    // Rust run down from the pipe clips.
+    float clip = min(min(abs(x + 3.85), abs(x + 4.65)), min(abs(x + 5.37), abs(x + 6.13)));
+    float run = front * (1. - smoothstep(.006, .03, clip + (wNoise(wearAt * vec3(60., 8., 1.)) - .5) * .03))
+      * step(h, 2.31) * smoothstep(1.55, 2.3, h + wNoise(vec3(x * 9., 1., 1.)) * .5);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .34, .16), run * .85);
+    // Under the two windows the sills leak.
+    float sill = (1. - smoothstep(.84, .9, h)) * max(1. - smoothstep(.45, .75, abs(x + 6.9)), 1. - smoothstep(.45, .75, abs(x + 3.15))) * step(2.9, wearAt.z);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .4, .23), sill * smoothstep(.48, .72, wFbm(vec3(x * 24., h * 1.3, 5.))));
+  }
 `
 
 const skins: Record<string, string> = { 'sh6-floor': floor + tubes, 'sh6-ceil': ceiling + tubes, 'sh6-wall': walls + tubes }
