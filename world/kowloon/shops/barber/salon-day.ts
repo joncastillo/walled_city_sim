@@ -774,11 +774,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const ankleL = v(), ankleR = v()
 
   // How far the hips must come down for both ankles to be within reach, knees a little bent.
-  function need(a: number, b: number, yaw: number, left: T.Vector3, right: T.Vector3, bob: number) {
+  function need(a: number, b: number, yaw: number, left: T.Vector3, right: T.Vector3, bob: number, reach = reachLeg) {
     let drop = 0
     for (const [ankle, x] of [[left, -hipWidth], [right, hipWidth]] as const) {
       const flat = (origin.x + a + x * Math.cos(yaw) - ankle.x) ** 2 + (origin.z + b - x * Math.sin(yaw) - ankle.z) ** 2
-      drop = Math.max(drop, hipHeight + bob + thighDrop - ankle.y - Math.sqrt(Math.max(.25, reachLeg * reachLeg - flat)))
+      drop = Math.max(drop, hipHeight + bob + thighDrop - ankle.y - Math.sqrt(Math.max(.25, reach * reach - flat)))
     }
     return drop
   }
@@ -787,13 +787,16 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   function sinkOf(name: string, clip: number[][], t: number) {
     let table = sinks.get(name)
     if (!table) {
-      const raw = clip.map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3]))
+      // With the broom the hips stay up, or its handle meets his thigh.
+      const soft = name.includes('sweep') ? reachLeg : reachLeg * .985
+      const raw = clip.map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3], soft))
       const wide = (list: number[], n: number, join: (near: number[]) => number) =>
         list.map((_, i) => join(Array.from({ length: n * 2 + 1 }, (_, k) => list[Math.min(list.length - 1, Math.max(0, i + k - n))])))
       const mean = (near: number[]) => near.reduce((sum, x) => sum + x, 0) / near.length
       sinks.set(name, table = wide(wide(wide(raw, 4, near => Math.max(...near)), 5, mean), 3, mean))
-      // The stances at either end are not walking.
-      const ends = [raw[0], raw[raw.length - 1]]
+      // The stances at either end are not walking: they keep the standing reach. In stride the legs stop just
+      // short of straight, where a knee would snap back and forth with the least movement of the hip.
+      const ends = [clip[0], clip[clip.length - 1]].map(r => need(r[0], r[1], r[2], at(r[4], sole + r[6], r[5]), at(r[7], sole + r[9], r[8]), r[3]))
       table.forEach((x, i) => {
         const near = ease(1 - Math.min(i, table!.length - 1 - i) / 12)
         table![i] = x + (ends[i < table!.length / 2 ? 0 : 1] - x) * near
