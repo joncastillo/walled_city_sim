@@ -7,7 +7,11 @@ type Metadata = { kind: EntityKind, name: string, references?: string[] }
 export type Entity = Metadata & { id: string, node?: Object3D, instance?: number }
 type Part = Omit<Entity, 'node' | 'instance'>
 
+// Every person built so far, so that conversations can find who is near without walking the whole scene.
+export const people = new Set<Object3D>()
+
 export function describe(node: Object3D, kind: EntityKind, name: string, references?: string[]) {
+  if (kind === 'person') people.add(node)
   node.userData.entity = { kind, name, references } satisfies Metadata
   if (kind === 'person' || kind === 'animal') node.userData.live = true
 }

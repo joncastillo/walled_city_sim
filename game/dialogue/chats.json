@@ -1,0 +1,2848 @@
+{
+ "shop-noodle-maker|porter": [
+  {
+   "id": "shop-noodle-maker-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Careful there, Mei. The twine is running.",
+     "yue": "小心啲呀阿美，條繩行緊。",
+     "tl": "Ingat, Mei, gumagalaw pa 'yung pisi.",
+     "hi": "सँभलकर, मेई। डोरी चल रही है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "How many parcels have you tied today?",
+     "yue": "你今日紮咗幾多包呀？",
+     "tl": "Ilang balot na po nabalot nyo ngayon?",
+     "hi": "आज आपने कितने पैकेट बाँधे हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "I stopped counting at ninety. My fingers know.",
+     "yue": "數到九十就冇數落去喇，對手識做。",
+     "tl": "Tumigil na 'ko sa nobenta. Kabisado na 'to ng daliri ko.",
+     "hi": "नब्बे पर गिनना छोड़ दिया। उँगलियों को पता है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Does the cigarette ever fall in the noodles?",
+     "yue": "支煙有冇跌落啲麵度㗎？",
+     "tl": "'Di po ba nahuhulog minsan sa pansit 'yung yosi nyo?",
+     "hi": "क्या कभी सिगरेट नूडल्स में गिरती है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Never lit, never dropped. Don't tell your mum I said that.",
+     "yue": "冇點過火，冇跌過。唔好話畀你阿媽聽。",
+     "tl": "'Di naman sinisindihan, 'di rin nahuhulog. 'Wag mong sabihin sa nanay mo, ha.",
+     "hi": "न कभी जलाई, न गिरी। अपनी माँ को मत बताना।"
+    }
+   ]
+  },
+  {
+   "id": "shop-noodle-maker-porter-2",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Back again? The fresh ones are not dry yet.",
+     "yue": "又嚟呀？新鮮嗰批仲未乾。",
+     "tl": "O, andito ka na naman? 'Di pa tuyo 'yung bago.",
+     "hi": "फिर आ गई? ताज़े वाले अभी सूखे नहीं हैं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "It smells like flour all the way down the lane.",
+     "yue": "成條巷都聞到麵粉味。",
+     "tl": "Amoy harina po hanggang dulo ng eskinita.",
+     "hi": "पूरी गली में आटे की ख़ुशबू आ रही है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Then the neighbours know I am working.",
+     "yue": "噉街坊就知我開緊工啦。",
+     "tl": "Edi alam ng kapitbahay na nagtatrabaho ako.",
+     "hi": "तो पड़ोसियों को पता है कि मैं काम पर हूँ।"
+    }
+   ]
+  }
+ ],
+ "shop-noodle-helper|helper": [
+  {
+   "id": "shop-noodle-helper-helper-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Mind the trough, my hands are full of dough.",
+     "yue": "小心個麵槽，我對手全部係麵。",
+     "tl": "Ingat sa labangan, puro masa 'tong kamay ko.",
+     "hi": "टब से बचना, मेरे हाथ आटे से भरे हैं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is it hard to knead all day?",
+     "yue": "成日搓麵係咪好辛苦？",
+     "tl": "Mahirap po bang magmasa maghapon?",
+     "hi": "क्या दिन भर आटा गूँथना मुश्किल है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Only until four o'clock. After that I cannot feel my arms.",
+     "yue": "辛苦到四點啫，之後對手都冇知覺。",
+     "tl": "Hanggang alas-kuwatro lang. Pagkatapos, manhid na braso ko.",
+     "hi": "बस चार बजे तक। उसके बाद बाँहें महसूस ही नहीं होतीं।"
+    }
+   ]
+  }
+ ],
+ "shop-noodle-child|noodle2-child": [
+  {
+   "id": "shop-noodle-child-noodle2-child-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Look, I can spin!",
+     "yue": "你睇，我識轉圈！",
+     "tl": "Tingnan mo, marunong akong umikot!",
+     "hi": "देखो, मैं घूम सकता हूँ!"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Very good. Do not spin into the noodles.",
+     "yue": "好叻呀。唔好轉到啲麵度。",
+     "tl": "Galing naman. 'Wag ka lang iikot sa pansit.",
+     "hi": "बहुत अच्छे। नूडल्स में मत घूम जाना।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "I only fell in once!",
+     "yue": "我淨係跌過一次咋！",
+     "tl": "Isang beses lang naman akong nahulog!",
+     "hi": "मैं बस एक बार गिरा था!"
+    }
+   ]
+  }
+ ],
+ "shop-washer-woman|mum": [
+  {
+   "id": "shop-washer-woman-mum-1",
+   "voice": "mum",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "The tap runs slow today.",
+     "yue": "今日水喉水好細。",
+     "tl": "Ang hina ng tulo ng gripo ngayon.",
+     "hi": "आज नल धीमा चल रहा है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Do you want me to hold the bucket?",
+     "yue": "要唔要我幫你扶住個桶？",
+     "tl": "Hawakan ko po ba 'yung timba?",
+     "hi": "क्या मैं बाल्टी पकड़ लूँ?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Good girl. Just mind your shoes.",
+     "yue": "乖喇。小心對鞋呀。",
+     "tl": "Bait naman. Ingat lang sa sapatos mo.",
+     "hi": "अच्छी बच्ची। बस अपने जूते बचाना।"
+    }
+   ]
+  }
+ ],
+ "home-mum|mum": [
+  {
+   "id": "home-mum-mum-1",
+   "voice": "mum",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "There you are. Have you eaten?",
+     "yue": "返嚟喇？食咗飯未呀？",
+     "tl": "O, andiyan ka na. Kumain ka na?",
+     "hi": "आ गई? खाना खाया?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Not yet. What are we having?",
+     "yue": "未呀。今晚食咩呀？",
+     "tl": "'Di pa po. Ano pong ulam?",
+     "hi": "अभी नहीं। आज क्या बना है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Steamed egg and greens. Wash your hands first.",
+     "yue": "蒸水蛋同菜。洗咗手先啦。",
+     "tl": "Itlog at gulay. Maghugas ka muna ng kamay.",
+     "hi": "भाप वाला अंडा और साग। पहले हाथ धोओ।"
+    }
+   ]
+  },
+  {
+   "id": "home-mum-mum-2",
+   "voice": "mum",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Your shirt is nearly mended.",
+     "yue": "你件衫就快補好喇。",
+     "tl": "Malapit nang matahi 'yung damit mo.",
+     "hi": "तुम्हारी कमीज़ लगभग सिल गई है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Thank you, Mum. I will try not to tear it again.",
+     "yue": "多謝阿媽。我盡量唔好再整爛。",
+     "tl": "Salamat po, 'Nay. 'Di ko na po papapunitin.",
+     "hi": "शुक्रिया, माँ। कोशिश करूँगी दोबारा न फटे।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "You said that last week.",
+     "yue": "你上個禮拜都係噉講。",
+     "tl": "'Yan din sabi mo nung isang linggo.",
+     "hi": "तुमने पिछले हफ़्ते भी यही कहा था।"
+    }
+   ]
+  }
+ ],
+ "room-mumstand|mum": [
+  {
+   "id": "room-mumstand-mum-1",
+   "voice": "mum",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Mei, tell your mother the soap man came.",
+     "yue": "阿美，話畀你阿媽聽賣番梘嘅嚟咗。",
+     "tl": "Mei, sabihin mo sa nanay mo, dumaan 'yung nagtitinda ng sabon.",
+     "hi": "मेई, अपनी माँ से कहना साबुन वाला आया था।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is he still downstairs?",
+     "yue": "佢仲喺唔喺樓下呀？",
+     "tl": "Nasa baba pa po ba?",
+     "hi": "क्या वह अभी नीचे है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Gone already. He never waits for anyone.",
+     "yue": "走咗喇。佢邊個都唔等。",
+     "tl": "Umalis na. 'Di 'yun naghihintay kahit kanino.",
+     "hi": "चला गया। वह किसी के लिए नहीं रुकता।"
+    }
+   ]
+  }
+ ],
+ "shop-wahsing-keeper|clerk": [
+  {
+   "id": "shop-wahsing-keeper-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Looking for something, Mei?",
+     "yue": "搵緊嘢呀阿美？",
+     "tl": "May hinahanap ka, Mei?",
+     "hi": "कुछ ढूँढ रही हो, मेई?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Just looking. You sell a lot of things.",
+     "yue": "睇下啫。你呢度好多嘢賣。",
+     "tl": "Tingin-tingin lang po. Dami nyo pong paninda.",
+     "hi": "बस देख रही हूँ। आप बहुत चीज़ें बेचते हैं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "If I don't have it, you don't need it.",
+     "yue": "我冇嘅嘢，你都唔使要。",
+     "tl": "'Pag wala sa 'kin, 'di mo kailangan.",
+     "hi": "जो मेरे पास नहीं, उसकी तुम्हें ज़रूरत नहीं।"
+    }
+   ]
+  }
+ ],
+ "shop-butcher-chopper|clerk": [
+  {
+   "id": "shop-butcher-chopper-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Stand back from the block, Mei.",
+     "yue": "阿美，企開啲，唔好近個砧板。",
+     "tl": "Layo ka sa sangkalan, Mei.",
+     "hi": "मेई, कुंदे से दूर रहो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "How do you cut so fast?",
+     "yue": "點解你切得咁快嘅？",
+     "tl": "Ba't po ang bilis nyong humiwa?",
+     "hi": "आप इतनी तेज़ी से कैसे काटते हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Sharp knife, tucked fingers, no daydreaming.",
+     "yue": "利刀、屈埋手指、唔好發白日夢。",
+     "tl": "Matalas na kutsilyo, tiklop na daliri, bawal tulala.",
+     "hi": "तेज़ चाकू, मुड़ी उँगलियाँ, और ख़याली पुलाव नहीं।"
+    }
+   ]
+  }
+ ],
+ "shop-butcher-trimmer|porter": [
+  {
+   "id": "shop-butcher-trimmer-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "I saved your mum a soup bone.",
+     "yue": "我留咗嚿豬骨畀你阿媽煲湯。",
+     "tl": "Tinabihan ko ng buto nanay mo, pang-sabaw.",
+     "hi": "तुम्हारी माँ के लिए सूप की हड्डी रखी है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Can I take the little one too?",
+     "yue": "嗰嚿細嘅可唔可以都畀我？",
+     "tl": "Akin na rin po ba 'yung maliit?",
+     "hi": "वह छोटी वाली भी ले लूँ?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "For the dog downstairs? He has been by twice.",
+     "yue": "畀樓下隻狗呀？佢嚟咗兩次喇。",
+     "tl": "Para sa aso sa baba? Dalawang beses na ngang dumaan.",
+     "hi": "नीचे वाले कुत्ते के लिए? वह दो बार आ चुका है।"
+    }
+   ]
+  }
+ ],
+ "shop-customer|customer": [
+  {
+   "id": "shop-customer-customer-1",
+   "voice": "customer",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Do these rollers suit me, Mei?",
+     "yue": "阿美，你睇我啲髮卷襯唔襯我？",
+     "tl": "Bagay ba sa 'kin 'tong mga rollers, Mei?",
+     "hi": "मेई, ये रोलर मुझ पर अच्छे लगते हैं?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "You look like a film star getting ready.",
+     "yue": "好似準備上鏡嘅明星噉。",
+     "tl": "Para po kayong artista na nag-aayos.",
+     "hi": "आप तैयार होती फ़िल्म स्टार लगती हैं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Clever child. I shall tell your mother.",
+     "yue": "你個口真甜，我要話畀你阿媽知。",
+     "tl": "Bola ka. Sasabihin ko 'yan sa nanay mo.",
+     "hi": "होशियार बच्ची। तुम्हारी माँ को बताऊँगी।"
+    }
+   ]
+  }
+ ],
+ "shop-barber|barber": [
+  {
+   "id": "shop-barber-barber-1",
+   "voice": "barber",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Hold still, or your fringe will be crooked.",
+     "yue": "咪郁呀，唔係條陰會歪。",
+     "tl": "'Wag kang gumalaw, tatabingi 'yang bangs mo.",
+     "hi": "हिलो मत, वरना लट टेढ़ी हो जाएगी।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I am not even in the chair.",
+     "yue": "我都未坐低喎。",
+     "tl": "'Di pa nga po ako nakaupo.",
+     "hi": "मैं तो कुर्सी पर बैठी भी नहीं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Then sit. I have been wanting to fix it all week.",
+     "yue": "咁就坐低啦。我成個禮拜都想幫你整。",
+     "tl": "Edi upo na. Isang linggo ko nang gustong ayusin 'yan.",
+     "hi": "तो बैठो। हफ़्ते भर से इसे ठीक करना चाहता हूँ।"
+    }
+   ]
+  }
+ ],
+ "estate-market|keeper": [
+  {
+   "id": "estate-market-keeper-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Hot today. The towel has not left my neck.",
+     "yue": "今日好熱，條毛巾冇離過條頸。",
+     "tl": "Init ngayon, 'di na umalis 'tong bimpo sa leeg ko.",
+     "hi": "आज गर्मी है। तौलिया गर्दन से उतरा ही नहीं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Shall I fetch you some water?",
+     "yue": "要唔要我幫你攞杯水？",
+     "tl": "Ikuha ko po ba kayo ng tubig?",
+     "hi": "क्या मैं पानी ले आऊँ?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Tea is better. Hot tea cools you down.",
+     "yue": "飲茶好過。熱茶先至解暑。",
+     "tl": "Tsaa na lang. Mas nakakapresko 'yung mainit.",
+     "hi": "चाय बेहतर है। गरम चाय ठंडक देती है।"
+    }
+   ]
+  },
+  {
+   "id": "estate-market-keeper-2",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "These oranges came in this morning.",
+     "yue": "啲橙今朝先到。",
+     "tl": "Kararating lang ng mga dalandan kaninang umaga.",
+     "hi": "ये संतरे आज सुबह ही आए हैं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Which one is the sweetest?",
+     "yue": "邊個最甜呀？",
+     "tl": "Alin po pinakamatamis?",
+     "hi": "सबसे मीठा कौन सा है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "The ugly one. It is always the ugly one.",
+     "yue": "樣衰嗰個。次次都係樣衰嗰個。",
+     "tl": "'Yung pangit. Lagi namang 'yung pangit.",
+     "hi": "जो बदसूरत है। हमेशा वही।"
+    }
+   ]
+  }
+ ],
+ "estate-market|porter": [
+  {
+   "id": "estate-market-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Make way, this crate is heavier than you.",
+     "yue": "借借，呢箱嘢重過你呀。",
+     "tl": "Tabi muna, mas mabigat pa sa 'yo 'tong kahon.",
+     "hi": "रास्ता दो, यह पेटी तुमसे भारी है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Where is it going?",
+     "yue": "搬去邊度呀？",
+     "tl": "Saan po dadalhin 'yan?",
+     "hi": "यह कहाँ जा रही है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Third floor, no lift, and the man is not even home.",
+     "yue": "三樓，冇𨋢，個人仲唔喺屋企。",
+     "tl": "Third floor, walang elevator, wala pa 'yung may-ari.",
+     "hi": "तीसरी मंज़िल, लिफ़्ट नहीं, और आदमी घर पर भी नहीं।"
+    }
+   ]
+  },
+  {
+   "id": "estate-market-porter-2",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Seen a man with a red handcart go by?",
+     "yue": "有冇見到個推紅色車仔嘅人經過？",
+     "tl": "May nakita ka bang mama na may pulang kariton?",
+     "hi": "लाल ठेले वाला आदमी गुज़रते देखा?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Not today. Did he take something of yours?",
+     "yue": "今日冇喎。佢攞咗你啲嘢呀？",
+     "tl": "Wala po ngayon. May kinuha po ba sa inyo?",
+     "hi": "आज नहीं। क्या वह आपका कुछ ले गया?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "My lunch money and my best rope. Mostly the rope.",
+     "yue": "我啲午飯錢同條靚繩。主要係條繩。",
+     "tl": "Baon ko at 'yung maganda kong lubid. Sayang 'yung lubid.",
+     "hi": "मेरे खाने के पैसे और बढ़िया रस्सी। ख़ासकर रस्सी।"
+    }
+   ]
+  }
+ ],
+ "estate-market|clerk": [
+  {
+   "id": "estate-market-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Morning. Or is it afternoon already?",
+     "yue": "早晨。定係已經下晝喇？",
+     "tl": "Magandang umaga. O hapon na ba?",
+     "hi": "सुप्रभात। या दोपहर हो गई?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Past three o'clock.",
+     "yue": "過咗三點喇。",
+     "tl": "Lampas alas-tres na po.",
+     "hi": "तीन बज चुके हैं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Then I am late, and I was early.",
+     "yue": "噉我遲到喇，明明我早出門口。",
+     "tl": "Naku, late na 'ko, ang aga ko pa namang umalis.",
+     "hi": "तो मैं लेट हूँ, जबकि जल्दी निकला था।"
+    }
+   ]
+  }
+ ],
+ "estate-market|barber": [
+  {
+   "id": "estate-market-barber-1",
+   "voice": "barber",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "This stool is the best seat on the street.",
+     "yue": "呢張櫈係成條街最好嘅位。",
+     "tl": "Ito 'yung pinakamagandang upuan sa buong kalye.",
+     "hi": "यह स्टूल पूरी सड़क की सबसे अच्छी सीट है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "What can you see from it?",
+     "yue": "坐喺度睇到啲咩呀？",
+     "tl": "Ano pong kita mula diyan?",
+     "hi": "यहाँ से क्या दिखता है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Everybody who owes someone money.",
+     "yue": "所有欠人錢嘅人。",
+     "tl": "Lahat ng may utang.",
+     "hi": "हर वह आदमी जिस पर किसी का उधार है।"
+    }
+   ]
+  }
+ ],
+ "estate-market|elder": [
+  {
+   "id": "estate-market-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Sit a while, young one. No one is chasing you.",
+     "yue": "後生女，坐陣啦，冇人追你。",
+     "tl": "Upo ka muna, ineng. Wala namang humahabol sa 'yo.",
+     "hi": "थोड़ा बैठो, बच्ची। कोई पीछा नहीं कर रहा।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Have you lived here long?",
+     "yue": "你喺度住咗好耐喇？",
+     "tl": "Matagal na po ba kayo rito?",
+     "hi": "क्या आप यहाँ बहुत समय से हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Since this was a vegetable field. Or so I tell people.",
+     "yue": "呢度仲係菜田嗰陣就喺度喇。我係噉同人講嘅。",
+     "tl": "Taniman pa lang 'to ng gulay, andito na 'ko. 'Yun ang kuwento ko.",
+     "hi": "जब यहाँ सब्ज़ी के खेत थे तब से। कम से कम लोगों से यही कहता हूँ।"
+    }
+   ]
+  }
+ ],
+ "estate-market|mum": [
+  {
+   "id": "estate-market-mum-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Careful of the bicycles, girl.",
+     "yue": "細路女，小心啲單車。",
+     "tl": "Ingat sa mga bisikleta, ineng.",
+     "hi": "साइकिलों से बचकर, बेटी।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I will. Are you shopping for dinner?",
+     "yue": "知道喇。你買餸呀？",
+     "tl": "Opo. Namimili po kayo ng ulam?",
+     "hi": "जी। क्या आप रात के खाने की ख़रीदारी कर रही हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "If the fish man stops arguing about the price.",
+     "yue": "如果賣魚佬肯唔好再講價嘅話。",
+     "tl": "'Pag tumigil na sa kakatawad 'yung sa isdaan.",
+     "hi": "अगर मछली वाला दाम पर बहस बंद करे तो।"
+    }
+   ]
+  },
+  {
+   "id": "estate-market-mum-2",
+   "voice": "customer",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Have you seen how much spring onions are now?",
+     "yue": "你知唔知而家啲蔥幾錢呀？",
+     "tl": "Alam mo ba kung magkano na sibuyas na mura ngayon?",
+     "hi": "देखा हरे प्याज़ कितने महँगे हो गए?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is it a lot?",
+     "yue": "好貴呀？",
+     "tl": "Mahal po ba?",
+     "hi": "क्या बहुत?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "They used to give them away. Terrible times.",
+     "yue": "以前係送㗎。世界艱難呀。",
+     "tl": "Dati pinamimigay lang 'yan. Grabe na talaga.",
+     "hi": "पहले तो मुफ़्त मिलते थे। बुरा ज़माना है।"
+    }
+   ]
+  }
+ ],
+ "|mei": [
+  {
+   "id": "roof-mei-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Want to play on the roof?",
+     "yue": "上唔上天台玩呀？",
+     "tl": "Laro tayo sa bubong?",
+     "hi": "छत पर खेलोगी?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "After I run my errand.",
+     "yue": "我做完嘢先。",
+     "tl": "Pagkatapos ng utos sa 'kin.",
+     "hi": "अपना काम निपटाने के बाद।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Hurry up, the planes are coming over.",
+     "yue": "快啲啦，啲飛機就嚟飛過喇。",
+     "tl": "Bilisan mo, dadaan na 'yung mga eroplano.",
+     "hi": "जल्दी करो, हवाई जहाज़ आने वाले हैं।"
+    }
+   ]
+  }
+ ],
+ "lane-tobacco-child|mei": [
+  {
+   "id": "lane-tobacco-child-mei-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "I am reading. Do not tell me the ending.",
+     "yue": "我睇緊公仔書，唔好講結局畀我聽。",
+     "tl": "Nagbabasa ako, 'wag mong sabihin 'yung dulo.",
+     "hi": "मैं पढ़ रही हूँ। अंत मत बताना।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I have not even read that one.",
+     "yue": "嗰本我都未睇過。",
+     "tl": "'Di ko pa nga nababasa 'yan.",
+     "hi": "वह तो मैंने पढ़ी भी नहीं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Good. You can have it after me.",
+     "yue": "咁好，我睇完借你。",
+     "tl": "Buti. Pahiram ko sa 'yo pagkatapos ko.",
+     "hi": "अच्छा है। मेरे बाद तुम ले लेना।"
+    }
+   ]
+  }
+ ],
+ "lane-packing-people|porter": [
+  {
+   "id": "lane-packing-people-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Don't lean on the cartons, they are counted.",
+     "yue": "唔好挨住啲紙箱，數過數㗎。",
+     "tl": "'Wag sumandal sa mga karton, bilang 'yan.",
+     "hi": "डिब्बों पर मत टिकना, गिने हुए हैं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "What is inside them?",
+     "yue": "入面裝住咩呀？",
+     "tl": "Ano pong laman?",
+     "hi": "इनके अंदर क्या है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Plastic flowers. Ten thousand that never wilt.",
+     "yue": "膠花。一萬朵唔會謝嘅花。",
+     "tl": "Plastik na bulaklak. Sampung libong 'di nalalanta.",
+     "hi": "प्लास्टिक के फूल। दस हज़ार जो कभी नहीं मुरझाते।"
+    }
+   ]
+  }
+ ],
+ "lane-packing-people|keeper": [
+  {
+   "id": "lane-packing-people-keeper-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "My eyes are not what they were.",
+     "yue": "我對眼唔及以前喇。",
+     "tl": "Malabo na mata ko ngayon.",
+     "hi": "अब मेरी आँखें पहले जैसी नहीं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I can thread it for you.",
+     "yue": "我幫你穿針啦。",
+     "tl": "Ako na po magsusulot ng sinulid.",
+     "hi": "मैं धागा डाल देती हूँ।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Sharp eyes. Enjoy them while you have them.",
+     "yue": "眼利。趁有得用好好用。",
+     "tl": "Linaw ng mata mo. Sulitin mo habang meron.",
+     "hi": "तेज़ नज़र है। जब तक है, मज़े लो।"
+    }
+   ]
+  }
+ ],
+ "lane-packing-people|elder": [
+  {
+   "id": "lane-packing-people-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "One hundred and six, one hundred and seven...",
+     "yue": "一百零六、一百零七……",
+     "tl": "Isandaan at anim, isandaan at pito...",
+     "hi": "एक सौ छह, एक सौ सात..."
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "What are you counting?",
+     "yue": "你數緊咩呀？",
+     "tl": "Ano po binibilang nyo?",
+     "hi": "आप क्या गिन रहे हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Now I have forgotten. Start again. One...",
+     "yue": "而家唔記得喇。由頭嚟過。一……",
+     "tl": "Ayan, nakalimutan ko na. Ulit. Isa...",
+     "hi": "अब भूल गया। फिर से। एक..."
+    }
+   ]
+  }
+ ],
+ "lane-packing-people|mum": [
+  {
+   "id": "lane-packing-people-mum-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Piecework. The faster the hands, the more rice.",
+     "yue": "按件計錢。手快啲，米多啲。",
+     "tl": "Bayad kada piraso. Mas mabilis kamay, mas maraming bigas.",
+     "hi": "गिनती पर मज़दूरी। हाथ तेज़, तो चावल ज़्यादा।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Do you ever stop?",
+     "yue": "你會唔會停手㗎？",
+     "tl": "'Di po ba kayo tumitigil?",
+     "hi": "क्या आप कभी रुकती हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "When the radio drama comes on. Then only my mouth stops.",
+     "yue": "播廣播劇嗰陣。淨係把口停啫。",
+     "tl": "'Pag may drama sa radyo. Bibig ko lang tumitigil.",
+     "hi": "जब रेडियो पर नाटक आता है। तब बस मुँह रुकता है।"
+    }
+   ]
+  },
+  {
+   "id": "lane-packing-people-mum-2",
+   "voice": "customer",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Sit, sit. There is a spare stool.",
+     "yue": "坐啦坐啦，有張櫈。",
+     "tl": "Upo, upo. May bakanteng bangko.",
+     "hi": "बैठो, बैठो। एक स्टूल ख़ाली है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I cannot stay, Mum is waiting.",
+     "yue": "唔坐喇，阿媽等緊我。",
+     "tl": "'Di po ako magtatagal, hinihintay ako ni Nanay.",
+     "hi": "रुक नहीं सकती, माँ इंतज़ार कर रही हैं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Then tell her the sleeves arrived crooked again.",
+     "yue": "咁話畀佢知啲衫袖又車歪咗。",
+     "tl": "Sabihin mo sa kanya, tabingi na naman 'yung manggas.",
+     "hi": "तो उनसे कहना आस्तीनें फिर टेढ़ी आई हैं।"
+    }
+   ]
+  }
+ ],
+ "room-sitter|keeper": [
+  {
+   "id": "room-sitter-keeper-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Who is that? Ah, the girl from downstairs.",
+     "yue": "邊個呀？哦，樓下個細路女。",
+     "tl": "Sino 'yan? Ah, 'yung bata sa baba.",
+     "hi": "कौन है? अच्छा, नीचे वाली बच्ची।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Sorry, did I wake you?",
+     "yue": "唔好意思，嘈醒你呀？",
+     "tl": "Sorry po, nagising ko po ba kayo?",
+     "hi": "माफ़ कीजिए, क्या मैंने आपको जगा दिया?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "I was not asleep. I was resting my eyes very loudly.",
+     "yue": "我冇瞓，我合埋眼養神，養得大聲啲啫。",
+     "tl": "'Di ako tulog. Maingay lang akong magpahinga ng mata.",
+     "hi": "मैं सोया नहीं था। बस ज़ोर-ज़ोर से आँखें आराम कर रही थीं।"
+    }
+   ]
+  },
+  {
+   "id": "room-sitter-keeper-2",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Close the door, the smell of the drain comes in.",
+     "yue": "閂埋度門啦，坑渠味攻入嚟。",
+     "tl": "Sara mo pinto, pumapasok amoy ng kanal.",
+     "hi": "दरवाज़ा बंद करो, नाली की बू आती है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is it always like this?",
+     "yue": "成日都係噉㗎？",
+     "tl": "Lagi po bang ganito?",
+     "hi": "क्या हमेशा ऐसा ही रहता है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Only when it rains, or when it does not.",
+     "yue": "落雨嗰陣先係，唔落雨嗰陣都係。",
+     "tl": "'Pag umuulan lang, saka 'pag hindi.",
+     "hi": "सिर्फ़ जब बारिश हो, या न हो।"
+    }
+   ]
+  },
+  {
+   "id": "room-sitter-keeper-3",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "My son writes from Manchester. Very short letters.",
+     "yue": "我個仔喺曼徹斯特寫信返嚟，好短。",
+     "tl": "Sumulat anak ko galing Manchester. Ang ikli.",
+     "hi": "मेरा बेटा मैनचेस्टर से चिट्ठी लिखता है। बहुत छोटी।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "What does he say?",
+     "yue": "佢寫啲咩呀？",
+     "tl": "Ano pong sabi?",
+     "hi": "वह क्या लिखता है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "That it rains, and that he has eaten.",
+     "yue": "話落雨，同埋食咗飯喇。",
+     "tl": "Umuulan daw, saka kumain na raw siya.",
+     "hi": "कि बारिश हो रही है, और उसने खाना खा लिया।"
+    }
+   ]
+  }
+ ],
+ "room-sitter|barber": [
+  {
+   "id": "room-sitter-barber-1",
+   "voice": "barber",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Shh, the racing is on.",
+     "yue": "殊，聽緊賽馬。",
+     "tl": "Sst, may karera sa radyo.",
+     "hi": "श्श, घुड़दौड़ चल रही है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Are you winning?",
+     "yue": "贏唔贏呀？",
+     "tl": "Nananalo po ba kayo?",
+     "hi": "क्या आप जीत रहे हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "I am learning a lot about losing.",
+     "yue": "我喺度學緊點樣輸。",
+     "tl": "Dami kong natututunan sa pagkatalo.",
+     "hi": "हारने के बारे में बहुत कुछ सीख रहा हूँ।"
+    }
+   ]
+  }
+ ],
+ "room-cook|barber": [
+  {
+   "id": "room-cook-barber-1",
+   "voice": "barber",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Taste this and tell me it needs nothing.",
+     "yue": "試下啦，話畀我知唔使加嘢。",
+     "tl": "Tikman mo nga, sabihin mong sakto na.",
+     "hi": "इसे चखो और कहो कि कुछ नहीं चाहिए।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Maybe a little ginger?",
+     "yue": "落少少薑啦？",
+     "tl": "Konting luya pa po siguro?",
+     "hi": "शायद थोड़ा अदरक?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Everyone in this building is a chef.",
+     "yue": "呢棟樓人人都係大廚。",
+     "tl": "Lahat ng tao dito, kusinero.",
+     "hi": "इस इमारत में हर कोई रसोइया है।"
+    }
+   ]
+  },
+  {
+   "id": "room-cook-barber-2",
+   "voice": "barber",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "The gas is low. Dinner will be slow.",
+     "yue": "石油氣就嚟冇，今晚食得遲。",
+     "tl": "Paubos na gas. Matagal maluluto ulam.",
+     "hi": "गैस कम है। खाना देर से बनेगा।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Shall I ask the gas man to come?",
+     "yue": "要唔要我叫送石油氣嘅嚟？",
+     "tl": "Tawagin ko po ba 'yung naggagas?",
+     "hi": "क्या मैं गैस वाले को बुला दूँ?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Ask nicely. He carries it up all those stairs.",
+     "yue": "客氣啲呀，佢孭住樽嘢行咁多層樓梯。",
+     "tl": "Galang ka ha. Binubuhat niya 'yun paakyat.",
+     "hi": "प्यार से कहना। वह उसे इतनी सीढ़ियाँ चढ़ाकर लाता है।"
+    }
+   ]
+  }
+ ],
+ "room-cook|mum": [
+  {
+   "id": "room-cook-mum-1",
+   "voice": "mum",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Mind the wok, the oil is spitting.",
+     "yue": "小心隻鑊，啲油彈緊。",
+     "tl": "Ingat sa kawali, tumatalsik mantika.",
+     "hi": "कड़ाही से बचो, तेल उछल रहा है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "It smells wonderful.",
+     "yue": "好香呀。",
+     "tl": "Ang bango po.",
+     "hi": "बहुत अच्छी ख़ुशबू है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Smell is free. The fish was not.",
+     "yue": "聞就唔使錢，條魚就要。",
+     "tl": "Libre amoy. 'Yung isda, hindi.",
+     "hi": "ख़ुशबू मुफ़्त है। मछली नहीं थी।"
+    }
+   ]
+  }
+ ],
+ "room-seamstress|clerk": [
+  {
+   "id": "room-seamstress-clerk-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Thirty collars before supper.",
+     "yue": "食飯之前要車三十條衫領。",
+     "tl": "Tatlumpung kuwelyo bago maghapunan.",
+     "hi": "खाने से पहले तीस कॉलर।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "That machine sounds like a train.",
+     "yue": "部衣車好似火車噉聲。",
+     "tl": "Parang tren po tunog ng makina nyo.",
+     "hi": "यह मशीन रेलगाड़ी जैसी आवाज़ करती है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "It pays the rent like one too. Slowly.",
+     "yue": "交租都好似佢噉，慢慢嚟。",
+     "tl": "Ganun din magbayad ng upa. Pautay-utay.",
+     "hi": "किराया भी वैसे ही भरती है। धीरे-धीरे।"
+    }
+   ]
+  }
+ ],
+ "room-pincher1|clerk": [
+  {
+   "id": "room-pincher1-clerk-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Pinch, press, set it down. All day.",
+     "yue": "揑、撳、放低，成日都係噉。",
+     "tl": "Kurot, diin, lapag. Maghapon.",
+     "hi": "चुटकी, दबाओ, रखो। दिन भर।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Can I try one?",
+     "yue": "我試一個得唔得？",
+     "tl": "Puwede po bang sumubok?",
+     "hi": "क्या मैं एक बनाकर देखूँ?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Wash your hands, and it is yours to ruin.",
+     "yue": "洗咗手，整壞咗算你嘅。",
+     "tl": "Maghugas ka muna, tapos sa 'yo na 'yung masisira mo.",
+     "hi": "हाथ धोओ, फिर बिगाड़ना तुम्हारा काम।"
+    }
+   ]
+  }
+ ],
+ "room-pincher1|elder": [
+  {
+   "id": "room-pincher1-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "These fingers were quicker in nineteen sixty.",
+     "yue": "我啲手指喺一九六零年快好多。",
+     "tl": "Mas mabilis pa 'tong mga daliri ko nung sisenta.",
+     "hi": "ये उँगलियाँ उन्नीस सौ साठ में तेज़ थीं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "They still look quick to me.",
+     "yue": "我睇仲好快呀。",
+     "tl": "Mabilis pa rin naman po.",
+     "hi": "मुझे तो अब भी तेज़ लगती हैं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Good answer. Come back any time.",
+     "yue": "識講嘢。得閒再嚟。",
+     "tl": "Ayos kang sumagot. Balik ka ulit.",
+     "hi": "अच्छा जवाब। कभी भी आना।"
+    }
+   ]
+  }
+ ],
+ "room-pincher1|mum": [
+  {
+   "id": "room-pincher1-mum-1",
+   "voice": "mum",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Keep your sleeve out of the filling.",
+     "yue": "睇住衫袖，唔好掂到啲餡。",
+     "tl": "'Yung manggas mo, baka sumawsaw sa palaman.",
+     "hi": "आस्तीन भरावन से दूर रखो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Who are all these for?",
+     "yue": "整咁多畀邊個食呀？",
+     "tl": "Para kanino po 'tong lahat?",
+     "hi": "इतने सारे किसके लिए हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "The stall on the corner. And one for a polite girl.",
+     "yue": "街角個檔。同埋一個畀乖女。",
+     "tl": "Sa puwesto sa kanto. Saka isa para sa magalang na bata.",
+     "hi": "कोने वाली दुकान के लिए। और एक तमीज़दार बच्ची के लिए।"
+    }
+   ]
+  }
+ ],
+ "room-doctor|clerk": [
+  {
+   "id": "room-doctor-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Put out your tongue. No? Then say hello.",
+     "yue": "伸條脷出嚟。唔肯？咁叫聲人啦。",
+     "tl": "Labas dila. Ayaw? Sige, kumusta ka na lang.",
+     "hi": "जीभ दिखाओ। नहीं? तो नमस्ते ही कह दो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Hello, doctor. I am not sick.",
+     "yue": "醫生你好。我冇病呀。",
+     "tl": "Magandang araw po, dok. Wala po akong sakit.",
+     "hi": "नमस्ते डॉक्टर। मैं बीमार नहीं हूँ।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "That is what they all say at first.",
+     "yue": "個個開頭都係噉講。",
+     "tl": "'Yan sabi ng lahat sa umpisa.",
+     "hi": "शुरू में सब यही कहते हैं।"
+    }
+   ]
+  }
+ ],
+ "room-nurse|nurse": [
+  {
+   "id": "room-nurse-nurse-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Quietly, please. People are waiting.",
+     "yue": "細聲啲呀，有人等緊。",
+     "tl": "Hinaan lang po boses, may naghihintay.",
+     "hi": "धीरे बोलो, लोग इंतज़ार कर रहे हैं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is the doctor very busy?",
+     "yue": "醫生好忙呀？",
+     "tl": "Busy po ba si dok?",
+     "hi": "क्या डॉक्टर बहुत व्यस्त हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "From eight until the last cough.",
+     "yue": "由八點睇到最後一聲咳。",
+     "tl": "Alas-otso hanggang sa huling ubo.",
+     "hi": "आठ बजे से आख़िरी खाँसी तक।"
+    }
+   ]
+  }
+ ],
+ "room-patient|patient": [
+  {
+   "id": "room-patient-patient-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "It only hurts when I laugh.",
+     "yue": "笑嗰陣先至痛。",
+     "tl": "Masakit lang 'pag tumatawa ako.",
+     "hi": "बस हँसने पर दर्द होता है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Then I will not tell you a joke.",
+     "yue": "噉我唔講笑話畀你聽。",
+     "tl": "Edi 'di po muna ako magjo-joke.",
+     "hi": "तो मैं कोई चुटकुला नहीं सुनाऊँगी।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Now I want to hear it. Ow.",
+     "yue": "你噉講我仲想聽。哎呀。",
+     "tl": "Lalo ko tuloy gustong marinig. Aray.",
+     "hi": "अब तो सुनने का मन है। आह।"
+    }
+   ]
+  }
+ ],
+ "room-surgeon|surgeon": [
+  {
+   "id": "room-surgeon-surgeon-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Stay by the door, child. Clean things only in here.",
+     "yue": "細路，企喺門口。呢度淨係可以有乾淨嘢。",
+     "tl": "Diyan ka lang sa pinto, bata. Malinis lang dito.",
+     "hi": "दरवाज़े पर रहो, बच्ची। यहाँ सिर्फ़ साफ़ चीज़ें।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Are those all your tools?",
+     "yue": "嗰啲全部係你啲架生呀？",
+     "tl": "Sa inyo po lahat ng gamit na 'yan?",
+     "hi": "क्या वे सब आपके औज़ार हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Every one, boiled this morning.",
+     "yue": "每一件，今朝都煲過。",
+     "tl": "Lahat 'yan, pinakuluan kaninang umaga.",
+     "hi": "हर एक, आज सुबह उबाला हुआ।"
+    }
+   ]
+  }
+ ],
+ "room-waiting|elder": [
+  {
+   "id": "room-waiting-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "I am number seven. They called number two.",
+     "yue": "我係七號。先至叫到二號。",
+     "tl": "Pang-pito ako. Pangalawa pa lang tinatawag.",
+     "hi": "मेरा नंबर सात है। अभी दो बुलाया है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "That is a long wait.",
+     "yue": "咁要等好耐喎。",
+     "tl": "Tagal pa po pala.",
+     "hi": "तब तो लंबा इंतज़ार है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "It is the only chair I get to myself all day.",
+     "yue": "成日淨係得呢張櫈係我一個人坐。",
+     "tl": "Dito lang ako nakakaupong mag-isa buong araw.",
+     "hi": "दिन भर में यही एक कुर्सी अकेले मेरी होती है।"
+    }
+   ]
+  }
+ ],
+ "room-childpatient|boy": [
+  {
+   "id": "room-childpatient-boy-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "I was very brave. Nearly.",
+     "yue": "我好勇敢㗎。差少少。",
+     "tl": "Ang tapang ko kanina. Muntik na.",
+     "hi": "मैं बहुत बहादुर था। लगभग।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Did you cry?",
+     "yue": "你有冇喊呀？",
+     "tl": "Umiyak ka ba?",
+     "hi": "क्या तुम रोए?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Only one eye.",
+     "yue": "淨係一隻眼喊。",
+     "tl": "Isang mata lang.",
+     "hi": "बस एक आँख से।"
+    }
+   ]
+  }
+ ],
+ "room-worshipper1|clerk": [
+  {
+   "id": "room-worshipper1-clerk-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Speak softly, the incense is just lit.",
+     "yue": "細聲啲，啱啱上完香。",
+     "tl": "Hinaan boses, kasisindi lang ng insenso.",
+     "hi": "धीरे बोलो, अगरबत्ती अभी जलाई है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "What did you wish for?",
+     "yue": "你求咩呀？",
+     "tl": "Ano pong hiniling nyo?",
+     "hi": "आपने क्या माँगा?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "If I say it, it will not come.",
+     "yue": "講出嚟就唔靈。",
+     "tl": "'Pag sinabi ko, 'di matutupad.",
+     "hi": "बता दिया तो पूरा नहीं होगा।"
+    }
+   ]
+  }
+ ],
+ "room-worshipper1|elder": [
+  {
+   "id": "room-worshipper1-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "My knees go down easier than they come up.",
+     "yue": "跪低容易，起身難呀。",
+     "tl": "Ang daling lumuhod, ang hirap tumayo.",
+     "hi": "घुटने झुक तो जाते हैं, उठते मुश्किल से।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Let me help you up.",
+     "yue": "我扶你起身啦。",
+     "tl": "Alalayan ko po kayo.",
+     "hi": "मैं आपको उठा देती हूँ।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Not yet. I have more relatives to ask after.",
+     "yue": "未住。仲有好多親戚要求保佑。",
+     "tl": "Teka lang. Marami pa 'kong ipagdarasal na kamag-anak.",
+     "hi": "अभी नहीं। और रिश्तेदारों के लिए माँगना बाक़ी है।"
+    }
+   ]
+  }
+ ],
+ "room-worshipper1|porter": [
+  {
+   "id": "room-worshipper1-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "One stick for luck, two for the landlord to forget.",
+     "yue": "一支香求好運，兩支求業主唔記得收租。",
+     "tl": "Isa para swertehin, dalawa para makalimot maningil 'yung may-ari.",
+     "hi": "एक अगरबत्ती क़िस्मत के लिए, दो कि मकान मालिक भूल जाए।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Does it work?",
+     "yue": "靈唔靈㗎？",
+     "tl": "Gumagana po ba?",
+     "hi": "क्या असर होता है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Ask me on the first of the month.",
+     "yue": "你月頭先問我啦。",
+     "tl": "Tanungin mo 'ko sa katapusan.",
+     "hi": "महीने की पहली तारीख़ को पूछना।"
+    }
+   ]
+  }
+ ],
+ "room-attendant|porter": [
+  {
+   "id": "room-attendant-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Do not knock the lamp, it has not gone out in years.",
+     "yue": "唔好撞到盞燈，佢好多年冇熄過。",
+     "tl": "'Wag mong masagi 'yung lampara, ilang taon na 'yang 'di namamatay.",
+     "hi": "दीये को मत छूना, बरसों से बुझा नहीं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Who fills it at night?",
+     "yue": "夜晚邊個添油呀？",
+     "tl": "Sino pong naglalagay ng langis 'pag gabi?",
+     "hi": "रात में इसमें तेल कौन डालता है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "I do. I sleep in short pieces.",
+     "yue": "我囉。我瞓覺係一橛一橛㗎。",
+     "tl": "Ako. Putol-putol tulog ko.",
+     "hi": "मैं। मेरी नींद टुकड़ों में होती है।"
+    }
+   ]
+  }
+ ],
+ "room-brushmaker1|clerk": [
+  {
+   "id": "room-brushmaker1-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "A hundred bristles in a hole, no more, no less.",
+     "yue": "一個窿一百條毛，唔多唔少。",
+     "tl": "Isandaan kada butas. Walang labis, walang kulang.",
+     "hi": "एक छेद में सौ रेशे, न कम, न ज़्यादा।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Do you really count them?",
+     "yue": "你真係逐條數㗎？",
+     "tl": "Binibilang nyo po ba talaga?",
+     "hi": "क्या आप सच में गिनते हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "My thumb counts. I only argue with it.",
+     "yue": "我隻手指公數，我淨係同佢拗。",
+     "tl": "Hinlalaki ko nagbibilang. Nakikipagtalo lang ako.",
+     "hi": "अँगूठा गिनता है। मैं बस उससे बहस करता हूँ।"
+    }
+   ]
+  }
+ ],
+ "room-brushmaker1|porter": [
+  {
+   "id": "room-brushmaker1-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Watch the glue pot, it is still warm.",
+     "yue": "睇住罉膠，仲熱㗎。",
+     "tl": "Ingat sa pandikit, mainit pa.",
+     "hi": "गोंद के बर्तन से बचना, अभी गरम है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "It smells very strong.",
+     "yue": "好大陣味呀。",
+     "tl": "Ang tapang po ng amoy.",
+     "hi": "बहुत तेज़ गंध है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "You stop noticing in the second year.",
+     "yue": "第二年就聞唔到喇。",
+     "tl": "Sa pangalawang taon, 'di mo na maaamoy.",
+     "hi": "दूसरे साल से महसूस होनी बंद हो जाती है।"
+    }
+   ]
+  }
+ ],
+ "room-brushmaker1|elder": [
+  {
+   "id": "room-brushmaker1-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "This brush will outlast the man who buys it.",
+     "yue": "呢把刷命長過買佢嗰個人。",
+     "tl": "Mas tatagal pa 'tong brush sa bibili.",
+     "hi": "यह ब्रश ख़रीदने वाले से ज़्यादा टिकेगा।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Then he will never come back for another.",
+     "yue": "噉佢咪唔會返嚟買第二把。",
+     "tl": "Edi 'di na po siya babalik para bumili ulit.",
+     "hi": "तब तो वह दूसरा लेने कभी नहीं आएगा।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Hush. You will ruin the business.",
+     "yue": "唔好咁講，衰咗我盤生意。",
+     "tl": "Sst. Malulugi ako sa 'yo.",
+     "hi": "चुप। धंधा चौपट कर दोगी।"
+    }
+   ]
+  }
+ ],
+ "room-brushtester|porter": [
+  {
+   "id": "room-brushtester-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Feel that. Soft as a duckling.",
+     "yue": "摸下，軟過鴨仔毛。",
+     "tl": "Hawakan mo. Lambot, parang sisiw.",
+     "hi": "छूकर देखो। बत्तख़ के बच्चे जैसा नरम।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "It tickles.",
+     "yue": "好痕呀。",
+     "tl": "Nakakakiliti po.",
+     "hi": "गुदगुदी होती है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Then it passes. The scratchy ones go back.",
+     "yue": "噉就合格。拮手嗰啲要翻工。",
+     "tl": "Edi pasado. 'Yung magaspang, balik ulit.",
+     "hi": "तो पास है। चुभने वाले वापस जाते हैं।"
+    }
+   ]
+  }
+ ],
+ "thing-hung-bed|porter": [
+  {
+   "id": "thing-hung-bed-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Night shift. I sleep while the sun is up, wherever that is.",
+     "yue": "我返夜更，日頭瞓覺，雖然喺度睇唔到日頭。",
+     "tl": "Panggabi ako, tulog habang may araw, kung nasaan man 'yung araw.",
+     "hi": "रात की पाली है। दिन में सोता हूँ, सूरज जहाँ भी हो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is that bed comfortable?",
+     "yue": "張床瞓得舒唔舒服呀？",
+     "tl": "Komportable po ba 'yang kama?",
+     "hi": "क्या वह बिस्तर आरामदेह है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "It is mine until eight. Then another man sleeps in it.",
+     "yue": "八點之前係我嘅，之後到第二個瞓。",
+     "tl": "Akin 'to hanggang alas-otso. Tapos iba naman hihiga.",
+     "hi": "आठ बजे तक मेरा। फिर दूसरा सोता है।"
+    }
+   ]
+  }
+ ],
+ "wing-flat-mahjong|clerk": [
+  {
+   "id": "wing-flat-mahjong-clerk-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Don't stand behind me, they will think you are signalling.",
+     "yue": "唔好企喺我後面，人哋以為你通水。",
+     "tl": "'Wag ka sa likod ko, baka akala nila may senyasan tayo.",
+     "hi": "मेरे पीछे मत खड़ी हो, लगेगा इशारा कर रही हो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "What are you waiting for?",
+     "yue": "你叫緊咩牌呀？",
+     "tl": "Ano pong hinihintay nyong pitsa?",
+     "hi": "आप किस पत्ते का इंतज़ार कर रही हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Child, not so loud!",
+     "yue": "細路，咪咁大聲！",
+     "tl": "Hoy, bata, 'wag maingay!",
+     "hi": "बच्ची, धीरे!"
+    }
+   ]
+  }
+ ],
+ "wing-flat-mahjong|porter": [
+  {
+   "id": "wing-flat-mahjong-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Four rounds, then home. I said that at noon.",
+     "yue": "打四圈就走。我晏晝十二點講嘅。",
+     "tl": "Apat na ikot tapos uwi. Tanghali ko pa 'yun sinabi.",
+     "hi": "चार बाज़ी, फिर घर। यह मैंने दोपहर में कहा था।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Who is winning?",
+     "yue": "邊個贏緊呀？",
+     "tl": "Sino pong nananalo?",
+     "hi": "कौन जीत रहा है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Whoever owns the flat. Always.",
+     "yue": "屋主囉。次次都係。",
+     "tl": "'Yung may-ari ng bahay. Lagi.",
+     "hi": "जिसका घर है। हमेशा।"
+    }
+   ]
+  }
+ ],
+ "wing-flat-mahjong|elder": [
+  {
+   "id": "wing-flat-mahjong-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "The tiles are loud so the neighbours can enjoy them.",
+     "yue": "啲牌咁大聲，係等街坊都聽到開心下。",
+     "tl": "Nilalakasan namin para matuwa rin kapitbahay.",
+     "hi": "गोटियाँ इसलिए खनकती हैं कि पड़ोसी भी मज़ा लें।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "They can hear you downstairs.",
+     "yue": "樓下都聽到你哋呀。",
+     "tl": "Dinig po kayo hanggang baba.",
+     "hi": "नीचे तक आपकी आवाज़ आती है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Excellent. Then they know I am alive.",
+     "yue": "好呀，等佢哋知我仲在生。",
+     "tl": "Ayos. Para alam nilang buhay pa 'ko.",
+     "hi": "बहुत बढ़िया। उन्हें पता चले मैं ज़िंदा हूँ।"
+    }
+   ]
+  }
+ ],
+ "wing-flat-sewing|clerk": [
+  {
+   "id": "wing-flat-sewing-clerk-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Mind the pins on the floor.",
+     "yue": "小心地下啲針呀。",
+     "tl": "Ingat sa mga aspile sa sahig.",
+     "hi": "फ़र्श पर पड़ी पिनों से बचना।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I can pick them up for you.",
+     "yue": "我幫你執啦。",
+     "tl": "Pulutin ko na po.",
+     "hi": "मैं आपके लिए उठा देती हूँ।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "A sweet with every ten. No cheating.",
+     "yue": "執十支畀一粒糖，唔准出貓。",
+     "tl": "Isang kendi kada sampu. Walang daya.",
+     "hi": "हर दस पर एक टॉफ़ी। बेईमानी नहीं।"
+    }
+   ]
+  }
+ ],
+ "hawker|elder": [
+  {
+   "id": "hawker-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Fish balls, hot ones. Smell them.",
+     "yue": "熱辣辣魚蛋，你聞下。",
+     "tl": "Fish ball, mainit pa. Amuyin mo.",
+     "hi": "गरमागरम फ़िश बॉल। सूँघो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "How much for one stick?",
+     "yue": "一串幾錢呀？",
+     "tl": "Magkano po isang tuhog?",
+     "hi": "एक सींक कितने की?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "For you, the small price. For your uncle, the big one.",
+     "yue": "你就收平啲，你阿叔就收貴啲。",
+     "tl": "Sa 'yo, mura. Sa tiyuhin mo, mahal.",
+     "hi": "तुम्हारे लिए कम दाम। तुम्हारे चाचा के लिए ज़्यादा।"
+    }
+   ]
+  }
+ ],
+ "boy-eating|boy": [
+  {
+   "id": "boy-eating-boy-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "It is mine. I bought it.",
+     "yue": "我㗎，我買㗎。",
+     "tl": "Akin 'to, binili ko.",
+     "hi": "यह मेरा है। मैंने ख़रीदा है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I was not going to take it.",
+     "yue": "我冇諗住要呀。",
+     "tl": "'Di ko naman kukunin.",
+     "hi": "मैं लेने वाली नहीं थी।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "You were looking at it very hard.",
+     "yue": "你望到佢就嚟穿咗。",
+     "tl": "Eh kung makatitig ka.",
+     "hi": "तुम बहुत घूर रही थीं।"
+    }
+   ]
+  }
+ ],
+ "old-man-paper|elder": [
+  {
+   "id": "old-man-paper-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Prices up, water cut, horses lost. Good paper today.",
+     "yue": "加價、停水、隻馬又輸。今日份報紙好看。",
+     "tl": "Taas-presyo, walang tubig, talo kabayo. Ganda ng balita ngayon.",
+     "hi": "दाम बढ़े, पानी बंद, घोड़ा हारा। आज अख़बार बढ़िया है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is the bus late?",
+     "yue": "架巴士遲到呀？",
+     "tl": "Late po ba 'yung bus?",
+     "hi": "क्या बस लेट है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "I have read to page six. So, yes.",
+     "yue": "我睇到第六版喇，即係遲。",
+     "tl": "Nasa page six na 'ko. Kaya oo.",
+     "hi": "मैं छठे पन्ने पर पहुँच गया। यानी, हाँ।"
+    }
+   ]
+  }
+ ],
+ "schoolgirl|nurse": [
+  {
+   "id": "schoolgirl-nurse-1",
+   "voice": "customer",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Did you finish the sums?",
+     "yue": "你啲數做晒未呀？",
+     "tl": "Tapos mo na ba 'yung math?",
+     "hi": "तुमने सवाल पूरे किए?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "All but the last one.",
+     "yue": "淨係爭最後嗰條。",
+     "tl": "Lahat, maliban sa huli.",
+     "hi": "आख़िरी को छोड़कर सब।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Me too. That one is impossible.",
+     "yue": "我都係。嗰條冇可能識做。",
+     "tl": "Ako rin. 'Di talaga kaya 'yun.",
+     "hi": "मैं भी। वह वाला नामुमकिन है।"
+    }
+   ]
+  }
+ ],
+ "mother|patient": [
+  {
+   "id": "mother-patient-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Stay on the pavement, both of you.",
+     "yue": "你哋兩個喺行人路度，唔好落馬路。",
+     "tl": "Sa bangketa lang kayong dalawa.",
+     "hi": "तुम दोनों फ़ुटपाथ पर ही रहो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Are you waiting for the bus?",
+     "yue": "你等緊巴士呀？",
+     "tl": "Naghihintay po kayo ng bus?",
+     "hi": "क्या आप बस का इंतज़ार कर रही हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Since before lunch, it feels like.",
+     "yue": "感覺好似晏晝之前就等緊。",
+     "tl": "Parang bago pa mananghalian.",
+     "hi": "लगता है दोपहर से पहले से।"
+    }
+   ]
+  }
+ ],
+ "workman|porter": [
+  {
+   "id": "workman-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "My tool bag weighs more every year.",
+     "yue": "我個工具袋一年重過一年。",
+     "tl": "Pabigat nang pabigat 'tong bag ng gamit ko taon-taon.",
+     "hi": "मेरा औज़ारों का थैला हर साल भारी होता है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "What do you fix?",
+     "yue": "你整咩㗎？",
+     "tl": "Ano po inaayos nyo?",
+     "hi": "आप क्या ठीक करते हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Pipes. In your lane, that is a life's work.",
+     "yue": "水喉。喺你條巷，一世都整唔完。",
+     "tl": "Tubo. Sa eskinita nyo, habambuhay na trabaho 'yan.",
+     "hi": "पाइप। तुम्हारी गली में तो यह उम्र भर का काम है।"
+    }
+   ]
+  }
+ ],
+ "child|boy": [
+  {
+   "id": "child-boy-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "I counted nine red taxis!",
+     "yue": "我數到九架紅的！",
+     "tl": "Siyam na pulang taxi nabilang ko!",
+     "hi": "मैंने नौ लाल टैक्सियाँ गिनीं!"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Are you sure it was not one taxi, nine times?",
+     "yue": "係咪同一架的士兜咗九次呀？",
+     "tl": "Baka iisang taxi lang na pabalik-balik?",
+     "hi": "कहीं एक ही टैक्सी नौ बार तो नहीं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "...Eight red taxis.",
+     "yue": "……八架紅的。",
+     "tl": "...Walong pulang taxi.",
+     "hi": "...आठ लाल टैक्सियाँ।"
+    }
+   ]
+  }
+ ],
+ "fable-double-decker-bus|clerk": [
+  {
+   "id": "fable-double-decker-bus-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Hop on if you have the fare.",
+     "yue": "有車錢就上車啦。",
+     "tl": "Sakay na kung may pamasahe ka.",
+     "hi": "किराया हो तो चढ़ जाओ।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Where does this one go?",
+     "yue": "呢架去邊㗎？",
+     "tl": "Saan po papunta 'to?",
+     "hi": "यह कहाँ जाती है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Round to the pier, and back before you miss me.",
+     "yue": "去碼頭兜個圈，你未掛住我就返嚟喇。",
+     "tl": "Ikot sa pantalan, balik agad bago mo 'ko ma-miss.",
+     "hi": "घाट तक चक्कर, और तुम्हें याद आने से पहले वापस।"
+    }
+   ]
+  }
+ ],
+ "gas-rider|porter": [
+  {
+   "id": "gas-rider-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Two full cylinders coming through!",
+     "yue": "兩樽滿石油氣嚟緊，借借！",
+     "tl": "Tabi, dalawang punong tangke!",
+     "hi": "दो भरे सिलेंडर आ रहे हैं!"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is that heavy to ride with?",
+     "yue": "踩住咁重嘢辛唔辛苦呀？",
+     "tl": "'Di po ba mabigat ibisikleta 'yan?",
+     "hi": "इतने बोझ के साथ चलाना भारी नहीं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Uphill, yes. Downhill, I only pray.",
+     "yue": "上斜就重。落斜就淨係識求神。",
+     "tl": "'Pag paakyat, oo. 'Pag pababa, dasal na lang.",
+     "hi": "चढ़ाई पर हाँ। ढलान पर बस दुआ।"
+    }
+   ]
+  }
+ ],
+ "porter|porter": [
+  {
+   "id": "porter-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Careful, the cart does not stop quickly.",
+     "yue": "小心呀，架車唔係話停就停。",
+     "tl": "Ingat, 'di agad humihinto 'tong kariton.",
+     "hi": "सँभलकर, ठेला जल्दी नहीं रुकता।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Where are the rice sacks going?",
+     "yue": "啲米送去邊呀？",
+     "tl": "Saan po dadalhin 'yung bigas?",
+     "hi": "ये चावल की बोरियाँ कहाँ जा रही हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "To the shop that pays when it feels like it.",
+     "yue": "送去間鍾意幾時找數就幾時找嘅舖。",
+     "tl": "Sa tindahang magbayad kung kailan trip.",
+     "hi": "उस दुकान को जो मन हो तब पैसे देती है।"
+    }
+   ]
+  }
+ ],
+ "cycle-crew|elder": [
+  {
+   "id": "cycle-crew-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Chain off again. Third time since the bridge.",
+     "yue": "又甩鏈，由條橋到依家第三次。",
+     "tl": "Natanggal na naman kadena. Pangatlo na mula sa tulay.",
+     "hi": "चेन फिर उतर गई। पुल से अब तक तीसरी बार।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Can you fix it here?",
+     "yue": "喺度整唔整得返呀？",
+     "tl": "Maaayos nyo po ba dito?",
+     "hi": "क्या यहीं ठीक हो जाएगी?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "With two fingers and some bad words. Cover your ears.",
+     "yue": "兩隻手指加幾句粗口。掩住耳仔啦。",
+     "tl": "Dalawang daliri saka konting mura. Takip ka ng tenga.",
+     "hi": "दो उँगलियाँ और कुछ गालियाँ। कान बंद कर लो।"
+    }
+   ]
+  }
+ ],
+ "road-man-squatting|porter": [
+  {
+   "id": "road-man-squatting-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Best way to rest. No chair to pay for.",
+     "yue": "踎低休息最好，唔使畀櫈錢。",
+     "tl": "Sarap magpahinga nang ganito. Walang bayad na upuan.",
+     "hi": "आराम का सबसे अच्छा तरीक़ा। कुर्सी का ख़र्च नहीं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Don't your legs hurt?",
+     "yue": "你對腳唔痺㗎？",
+     "tl": "'Di po ba masakit sa binti?",
+     "hi": "आपके पैर दुखते नहीं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "They gave up complaining years ago.",
+     "yue": "佢哋好多年前已經冇投訴喇。",
+     "tl": "Matagal na silang 'di nagrereklamo.",
+     "hi": "उन्होंने सालों पहले शिकायत छोड़ दी।"
+    }
+   ]
+  }
+ ],
+ "road-man-white-shirt|clerk": [
+  {
+   "id": "road-man-white-shirt-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Do I look respectable? I have an interview.",
+     "yue": "我着成噉見唔見得人？我去見工。",
+     "tl": "Mukha na ba 'kong disente? May interview ako.",
+     "hi": "क्या मैं ठीक लग रहा हूँ? इंटरव्यू है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Very smart. Your collar is a bit up.",
+     "yue": "好醒神呀。條領有少少反起咗。",
+     "tl": "Pogi po. Medyo nakatayo lang 'yung kwelyo.",
+     "hi": "बहुत स्मार्ट। बस कॉलर थोड़ा उठा है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "You have saved my whole career.",
+     "yue": "你救咗我成個前途。",
+     "tl": "Niligtas mo buong career ko.",
+     "hi": "तुमने मेरा पूरा करियर बचा लिया।"
+    }
+   ]
+  }
+ ],
+ "road-man-at-shop|barber": [
+  {
+   "id": "road-man-at-shop-barber-1",
+   "voice": "barber",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Just looking. Looking is allowed.",
+     "yue": "睇下啫，睇唔使錢。",
+     "tl": "Tingin lang. Libre naman tumingin.",
+     "hi": "बस देख रहा हूँ। देखना मना नहीं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "You have been looking for a long time.",
+     "yue": "你睇咗好耐喇喎。",
+     "tl": "Kanina pa po kayo tumitingin.",
+     "hi": "आप बड़ी देर से देख रहे हैं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "I am a very careful man with two dollars.",
+     "yue": "我得兩蚊，梗係要睇清楚。",
+     "tl": "Maingat ako sa dalawang dolyar ko.",
+     "hi": "मैं अपने दो डॉलर को लेकर बहुत सावधान आदमी हूँ।"
+    }
+   ]
+  }
+ ],
+ "road-walker-red-bag|mum": [
+  {
+   "id": "road-walker-red-bag-mum-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Can't stop, my soup is on the fire.",
+     "yue": "唔傾喇，我煲緊湯。",
+     "tl": "'Di ako puwedeng tumigil, may sinabawan ako.",
+     "hi": "रुक नहीं सकती, सूप चूल्हे पर है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Run, then!",
+     "yue": "咁快啲返去啦！",
+     "tl": "Takbo na po!",
+     "hi": "तो भागिए!"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "At my age I walk very urgently.",
+     "yue": "我呢個年紀，最多行快兩步。",
+     "tl": "Sa edad kong 'to, lakad-mabilis na lang.",
+     "hi": "इस उम्र में बस तेज़-तेज़ चल लेती हूँ।"
+    }
+   ]
+  }
+ ],
+ "dentist|surgeon": [
+  {
+   "id": "dentist-surgeon-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Open wide. No? Just a smile, then.",
+     "yue": "擘大口。唔制？咁笑下啦。",
+     "tl": "Nganga. Ayaw? Ngiti na lang.",
+     "hi": "मुँह खोलो। नहीं? तो बस मुस्कुरा दो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "My teeth are all fine, thank you.",
+     "yue": "我啲牙好好呀，唔該。",
+     "tl": "Okay naman po ngipin ko, salamat.",
+     "hi": "मेरे दाँत बिल्कुल ठीक हैं, शुक्रिया।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Keep it that way and stay away from sweets.",
+     "yue": "保持住，少食糖。",
+     "tl": "Alagaan mo 'yan, iwas sa kendi.",
+     "hi": "ऐसे ही रखो और टॉफ़ी से दूर रहो।"
+    }
+   ]
+  }
+ ],
+ "cook|porter": [
+  {
+   "id": "cook-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Noodles in two minutes, unless you talk to the cook.",
+     "yue": "兩分鐘有麵食，除非你同個廚傾偈。",
+     "tl": "Dalawang minuto ang pansit, basta 'wag mong kausapin kusinero.",
+     "hi": "दो मिनट में नूडल्स, अगर रसोइए से बात न करो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Sorry, I will be quiet.",
+     "yue": "唔好意思，我唔嘈你。",
+     "tl": "Sorry po, tahimik na 'ko.",
+     "hi": "माफ़ कीजिए, चुप रहूँगी।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Too late. Now it is three.",
+     "yue": "遲咗喇，而家要三分鐘。",
+     "tl": "Huli na. Tatlong minuto na.",
+     "hi": "अब देर हो गई। तीन मिनट लगेंगे।"
+    }
+   ]
+  }
+ ],
+ "customer-noodles|nurse": [
+  {
+   "id": "customer-noodles-nurse-1",
+   "voice": "customer",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "This broth is the reason I live on this street.",
+     "yue": "我住呢條街就係為咗呢碗湯。",
+     "tl": "Itong sabaw dahilan kaya dito ako nakatira.",
+     "hi": "इसी शोरबे के लिए मैं इस सड़क पर रहती हूँ।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is it better than at home?",
+     "yue": "好食過屋企煮嘅呀？",
+     "tl": "Mas masarap po ba kaysa sa bahay?",
+     "hi": "क्या घर से अच्छा है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Do not ask me that near my mother.",
+     "yue": "喺我阿媽面前咪問呢啲。",
+     "tl": "'Wag mong itanong 'yan pag andiyan nanay ko.",
+     "hi": "मेरी माँ के आसपास यह मत पूछना।"
+    }
+   ]
+  }
+ ],
+ "customer-congee|clerk": [
+  {
+   "id": "customer-congee-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Congee first, problems after.",
+     "yue": "食咗粥先，煩嘢遲啲講。",
+     "tl": "Lugaw muna, saka na problema.",
+     "hi": "पहले दलिया, परेशानी बाद में।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is it very hot?",
+     "yue": "好熱呀？",
+     "tl": "Mainit po ba?",
+     "hi": "क्या बहुत गरम है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "My tongue has already found out.",
+     "yue": "我條脷已經知道喇。",
+     "tl": "Alam na ng dila ko.",
+     "hi": "मेरी जीभ को पता चल चुका है।"
+    }
+   ]
+  }
+ ],
+ "tea-woman|patient": [
+  {
+   "id": "tea-woman-patient-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "A bowl of bitter tea. Good for the heat inside.",
+     "yue": "飲碗涼茶啦，清熱㗎。",
+     "tl": "Inom ka ng mapait na tsaa, pampawala ng init ng katawan.",
+     "hi": "एक कटोरी कड़वी चाय। अंदर की गर्मी निकालती है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Is it very bitter?",
+     "yue": "好苦㗎？",
+     "tl": "Sobrang pait po ba?",
+     "hi": "क्या बहुत कड़वी है?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Bitter enough that you will stop complaining of the heat.",
+     "yue": "苦到你唔敢再話熱。",
+     "tl": "Sapat para 'di ka na magreklamo sa init.",
+     "hi": "इतनी कि गर्मी की शिकायत भूल जाओगी।"
+    }
+   ]
+  }
+ ],
+ "tea-drinker|porter": [
+  {
+   "id": "tea-drinker-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "One gulp. That is the only way.",
+     "yue": "一啖飲晒，冇第二個方法。",
+     "tl": "Isang lagok. Ganun lang.",
+     "hi": "एक घूँट में। यही तरीक़ा है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Your face says it is terrible.",
+     "yue": "你個樣話好難飲喎。",
+     "tl": "Kitang kita sa mukha nyo ang sama ng lasa.",
+     "hi": "आपका चेहरा कहता है यह बेकार है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "It is medicine. My face is doing its job.",
+     "yue": "良藥苦口，塊面盡緊責啫。",
+     "tl": "Gamot 'to. Trabaho lang ng mukha ko.",
+     "hi": "दवा है। चेहरा अपना काम कर रहा है।"
+    }
+   ]
+  }
+ ],
+ "barber|barber": [
+  {
+   "id": "barber-barber-1",
+   "voice": "barber",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Chin down, please. Nearly done with the neck.",
+     "yue": "低少少個頭，條頸就快剪好。",
+     "tl": "Yuko ng bagya, patapos na yung batok.",
+     "hi": "ठोड़ी नीचे कीजिए। गर्दन बस हो गई।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Do you only cut men's hair?",
+     "yue": "你淨係剪男人頭㗎？",
+     "tl": "Lalaki lang po ba ang ginugupitan nyo?",
+     "hi": "क्या आप सिर्फ़ आदमियों के बाल काटते हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "I cut whatever sits still.",
+     "yue": "坐定定嘅我就剪。",
+     "tl": "Kahit sino, basta hindi malikot.",
+     "hi": "जो चुपचाप बैठे, उसी के काट देता हूँ।"
+    }
+   ]
+  }
+ ],
+ "hardware-keeper|barber": [
+  {
+   "id": "hardware-keeper-barber-1",
+   "voice": "barber",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Nails, hinges, wire. What broke?",
+     "yue": "釘、鉸、鐵線。你屋企邊度爛咗？",
+     "tl": "Pako, bisagra, alambre. Anong nasira?",
+     "hi": "कीलें, क़ब्ज़े, तार। क्या टूटा?"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Our window will not close.",
+     "yue": "我屋企度窗閂唔埋。",
+     "tl": "'Di po masara bintana namin.",
+     "hi": "हमारी खिड़की बंद नहीं होती।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Tell your mum I will look at it after closing.",
+     "yue": "話畀你阿媽知，我收舖之後嚟睇下。",
+     "tl": "Sabihin mo sa nanay mo, silipin ko pagkasara.",
+     "hi": "अपनी माँ से कहना, दुकान बंद करके देख लूँगा।"
+    }
+   ]
+  }
+ ],
+ "watch-repairer|elder": [
+  {
+   "id": "watch-repairer-elder-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Do not bump the bench. The spring is out.",
+     "yue": "咪撞張枱，條游絲喺出面。",
+     "tl": "'Wag mong masagi mesa, nakalabas 'yung spring.",
+     "hi": "मेज़ को मत हिलाना। स्प्रिंग बाहर है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Can you fix any watch?",
+     "yue": "咩錶你都整到㗎？",
+     "tl": "Kaya nyo po ba kahit anong relo?",
+     "hi": "क्या आप कोई भी घड़ी ठीक कर सकते हैं?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Any watch, yes. Any owner, no.",
+     "yue": "錶就得，個主人就整唔到。",
+     "tl": "Kahit anong relo, oo. 'Yung may-ari, hindi.",
+     "hi": "घड़ी कोई भी, हाँ। मालिक, नहीं।"
+    }
+   ]
+  }
+ ],
+ "resident-at-gate|patient": [
+  {
+   "id": "resident-at-gate-patient-1",
+   "voice": "woman",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "This gate sticks every wet day.",
+     "yue": "度鐵閘一落雨就卡住。",
+     "tl": "Sumasabit 'tong gate 'pag basa.",
+     "hi": "यह गेट हर गीले दिन अटकता है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Shall I pull from the other side?",
+     "yue": "要唔要我喺嗰邊拉？",
+     "tl": "Hilahin ko po ba sa kabila?",
+     "hi": "क्या मैं दूसरी तरफ़ से खींचूँ?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Yes, and mind your fingers.",
+     "yue": "好呀，睇住手指。",
+     "tl": "Sige, ingat sa daliri.",
+     "hi": "हाँ, और उँगलियाँ बचाना।"
+    }
+   ]
+  }
+ ],
+ "rice-shopkeeper|porter": [
+  {
+   "id": "rice-shopkeeper-porter-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Ten catties, not a grain short.",
+     "yue": "十斤，一粒都唔少。",
+     "tl": "Sampung kilo, walang kulang kahit butil.",
+     "hi": "दस कैटी, एक दाना भी कम नहीं।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "How do you know without looking?",
+     "yue": "你唔使睇都知？",
+     "tl": "Pano nyo alam kahit na di nyo pa nakikita.",
+     "hi": "बिना देखे आपको कैसे पता?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Twenty years of customers checking.",
+     "yue": "畀啲客盯住秤盯咗二十年囉。",
+     "tl": "Dalawampung taon na 'kong binabantayan ng suki.",
+     "hi": "बीस साल से ग्राहक तराज़ू पर नज़र रखते आए हैं।"
+    }
+   ]
+  }
+ ],
+ "rice-customer|nurse": [
+  {
+   "id": "rice-customer-nurse-1",
+   "voice": "customer",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Watch the beam with me. He is quick with his thumb.",
+     "yue": "同我一齊睇住把秤，佢隻手指公好快手。",
+     "tl": "Bantayan natin timbangan, mabilis hinlalaki niyan.",
+     "hi": "मेरे साथ तराज़ू देखो। उसका अँगूठा बड़ा तेज़ है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "It looks level to me.",
+     "yue": "我睇係平嘅。",
+     "tl": "Pantay naman po.",
+     "hi": "मुझे तो बराबर लगता है।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Hm. Then he knows you are watching.",
+     "yue": "哼，即係佢知你睇緊。",
+     "tl": "Hmm. Alam niyang nakatingin ka.",
+     "hi": "हूँ। तो उसे पता है कि तुम देख रही हो।"
+    }
+   ]
+  }
+ ],
+ "barber-customer|surgeon": [
+  {
+   "id": "barber-customer-surgeon-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Don't make me laugh, he has scissors at my ear.",
+     "yue": "唔好引我笑，佢把鉸剪喺我耳仔邊。",
+     "tl": "'Wag mo 'kong patawanin, nasa tenga ko gunting niya.",
+     "hi": "मुझे हँसाना मत, क़ैंची मेरे कान पर है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I did not say anything.",
+     "yue": "我冇講嘢喎。",
+     "tl": "Wala naman po akong sinabi.",
+     "hi": "मैंने तो कुछ कहा ही नहीं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "You had a funny look.",
+     "yue": "你個樣好好笑。",
+     "tl": "Nakakatawa kasi tingin mo.",
+     "hi": "तुम्हारी शक्ल मज़ेदार थी।"
+    }
+   ]
+  }
+ ],
+ "provisions-shopkeeper|clerk": [
+  {
+   "id": "provisions-shopkeeper-clerk-1",
+   "voice": "man",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Too hot to stand up. Serve yourself.",
+     "yue": "熱到唔想起身，你自己攞啦。",
+     "tl": "Ang init, tinatamad akong tumayo. Kuha ka na lang.",
+     "hi": "गर्मी में उठा नहीं जाता। ख़ुद ले लो।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "I have no money today.",
+     "yue": "我今日冇帶錢呀。",
+     "tl": "Wala po akong pera ngayon.",
+     "hi": "आज मेरे पास पैसे नहीं हैं।"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Then it is too hot for me to see you take anything.",
+     "yue": "噉就熱到我睇唔到你攞嘢喇。",
+     "tl": "Edi sobrang init, 'di kita makikita kung kumuha ka.",
+     "hi": "तब तो इतनी गर्मी है कि मैं तुम्हें कुछ लेते देख ही न पाऊँ।"
+    }
+   ]
+  }
+ ],
+ "fable-lot-9|keeper": [
+  {
+   "id": "fable-lot-9-keeper-1",
+   "voice": "keeper",
+   "lines": [
+    {
+     "who": "them",
+     "expression": "warm",
+     "en": "Soy, matches, candles. The candles go fastest.",
+     "yue": "豉油、火柴、蠟燭。蠟燭走得最快。",
+     "tl": "Toyo, posporo, kandila. Kandila pinakamabenta.",
+     "hi": "सोया सॉस, माचिस, मोमबत्ती। मोमबत्ती सबसे जल्दी बिकती है।"
+    },
+    {
+     "who": "mei",
+     "expression": "curious",
+     "en": "Because of the power cuts?",
+     "yue": "因為成日停電呀？",
+     "tl": "Dahil po ba sa brownout?",
+     "hi": "बिजली कटने की वजह से?"
+    },
+    {
+     "who": "them",
+     "expression": "amused",
+     "en": "Cuts are bad for everyone except candle sellers.",
+     "yue": "停電個個都慘，淨係賣蠟燭嘅唔慘。",
+     "tl": "Malas sa lahat ang brownout, maliban sa nagtitinda ng kandila.",
+     "hi": "बिजली कटना सबके लिए बुरा है, मोमबत्ती वाले को छोड़कर।"
+    }
+   ]
+  }
+ ]
+}
