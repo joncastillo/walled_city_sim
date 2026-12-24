@@ -286,6 +286,45 @@ const walls = `
     float sill = (1. - smoothstep(.84, .9, h)) * max(1. - smoothstep(.45, .75, abs(x + 6.9)), 1. - smoothstep(.45, .75, abs(x + 3.15))) * step(2.9, wearAt.z);
     diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .4, .23), sill * smoothstep(.48, .72, wFbm(vec3(x * 24., h * 1.3, 5.))));
   }
+  if (west > .5) {
+    float z = wearAt.z;
+    // White tiles behind the burners and the gas, browned by fat, some cracked, some made good in cement.
+    vec2 t = vec2(z - .83, h) / .152;
+    float tiled = step(0., t.x) * step(t.y, 10.) * step(0., t.y);
+    float fat = 1. - smoothstep(.2, 1.3, length(vec2((z - 1.75) * .85, h - 1.05)) + (broad - .5) * .8);
+    if (tiled > .5) {
+      vec2 id = floor(t), at = fract(t);
+      float pick = wHash(vec3(id, 41.));
+      float joint = 1. - smoothstep(.016, .034, min(min(at.x, 1. - at.x), min(at.y, 1. - at.y)));
+      vec3 glaze = vec3(.55, .54, .44) * (.84 + .28 * wHash(vec3(id, 6.)));
+      glaze *= mix(vec3(1.), vec3(.62, .4, .14), fat * (.45 + .55 * wFbm(wearAt * 8.)));
+      float crack = step(.85, pick) * (1. - smoothstep(.008, .022, abs(at.x - .5 - (at.y - .5) * (pick * 8. - 7.4) + ragged * .5)));
+      glaze = mix(glaze, vec3(.07, .045, .025), crack * .85);
+      float patched = step(pick, .035);
+      glaze = mix(glaze, vec3(.16, .15, .125) * (.6 + .8 * fine), patched);
+      float run = smoothstep(.62, .8, wFbm(vec3(z * 34., h * 1.6, 8.))) * fat;
+      glaze *= mix(vec3(1.), vec3(.5, .3, .1), run);
+      diffuseColor.rgb = mix(glaze, vec3(.085, .065, .035) * (.6 + .8 * fine), joint);
+      wearBump = .0018 * (1. - joint) + .0012 * patched * fine + .0005 * (pick - .5) * at.y;
+      wearRough = mix(.14 + .25 * fat, .9, max(joint, patched));
+    } else {
+      // Over the tiles and hood the smoke has climbed to the slab, with fat run back down through it.
+      float plume = 1. - smoothstep(.2, 1.05, abs(z - 1.75 + (broad - .5) * .5) - (h - 1.5) * .35);
+      float soot = plume * smoothstep(1.35, 2.3, h + (wFbm(wearAt * 5.) - .5) * .5);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .03, .012), soot * (.72 + .25 * wFbm(wearAt * 19.)));
+      float run = smoothstep(.66, .8, wFbm(vec3(z * 30., h * 1.2, 2.))) * plume * step(1.5, h);
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .32, .12), run * .7);
+      // Machine oil flung off the roller's wheels, and the flour that sticks to it.
+      float flung = 1. - smoothstep(.1, .6, length(vec2(z - .35, (h - .85) * 1.2)) + ragged);
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.22, .17, .1), flung * step(.66, wNoise(wearAt * vec3(1., 46., 46.))) * .9);
+      float flour = flung * smoothstep(.55, .75, wFbm(wearAt * 16. + 9.) * .65 + wNoise(wearAt * 95.) * .35);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .47, .38), flour * .7);
+      // Stacked tubs have scraped the paint through by the corner door.
+      float scrape = (1. - smoothstep(.2, .42, abs(z + .95))) * (1. - smoothstep(.75, 1.05, h))
+        * smoothstep(.62, .72, wNoise(vec3(wearAt.z * 9., h * 70., 1.)) * .6 + wFbm(wearAt * 9.) * .4);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.3, .27, .19) * (.6 + .8 * fine), scrape * .8);
+    }
+  }
 `
 
 const skins: Record<string, string> = { 'sh6-floor': floor + tubes, 'sh6-ceil': ceiling + tubes, 'sh6-wall': walls + tubes }
