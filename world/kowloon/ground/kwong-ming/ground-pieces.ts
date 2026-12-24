@@ -359,6 +359,10 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     wet(o.material, 1.3, 1, .9)
   })
   shell.add(tag(cover, 'lane-drain-cover'))
+  // Its broken cement collar and the rubble off it.
+  const rubbleRing = ground.coverRubble(.235, .42, 208)
+  rubbleRing.position.set(.27, .016, -2.75)
+  shell.add(tag(rubbleRing, 'lane-wet-grit'))
 
   // Stained, pitted and wet in patches, with a purple grey cast where the sky slot falls on it (P24).
   const old = (ground.shopFloor(1, 1, 33, '#423f3d', .04, .9).children[0] as T.Mesh).material as T.MeshStandardMaterial

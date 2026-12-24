@@ -11,6 +11,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 export * from './wash-floor'
 export * from './wet-mat'
+export * from './rubble'
 
 type Rand = () => number
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
