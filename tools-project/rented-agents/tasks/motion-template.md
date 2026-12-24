@@ -54,6 +54,9 @@ build, lightmap or seam checks: the collector runs them.
 
 ## Rules
 
+- Two faces must never lie in the same plane and overlap (a lip that runs into another lip, a board flush on a wall,
+  a sheet on a sheet). The collector's check rejects it and then nobody's work is published until it is fixed. Where
+  two pieces meet, stop one short of the other or step it back by 2 mm.
 - Never edit world/kowloon/buildings/kwong-wing or world/kowloon/ground/tung-tau-tsuen/fable-zone.
 - There is no database login on this machine. Say in your status line what still has to be recorded.
 - Commit after each finished character on the current branch. Do not push.
