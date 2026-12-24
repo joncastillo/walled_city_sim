@@ -9,7 +9,7 @@ import { art } from './art'
 const W = .7, D = .6
 
 // Yellowed stove enamel: scuffed, chipped to primer and rust, rust weeping from the rim and dirt kicked up the foot.
-function enamel(seed: number) {
+export function enamel(seed: number) {
   return canvasMap(512, 512, c => {
     const r = random(seed)
     c.fillStyle = '#b9b7a6'
