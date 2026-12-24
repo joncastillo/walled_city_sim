@@ -43,14 +43,17 @@ export const palmRound = (side: Side, fingers: T.Vector3, thumb: T.Vector3) =>
   fingers.clone().cross(thumb).multiplyScalar(side === 'L' ? 1 : -1)
 
 const wrist = new T.Vector3(), bendAxis = new T.Vector3(1, 0, 0), along = new T.Vector3(), elbowPole = new T.Vector3(), sag = new T.Vector3(), missed = new T.Vector3()
-const got = new T.Quaternion(), local = new T.Quaternion(), roll = new T.Quaternion(), swung = new T.Quaternion(), still = new T.Quaternion()
+const got3 = new T.Vector3(), got = new T.Quaternion(), local = new T.Quaternion(), roll = new T.Quaternion(), swung = new T.Quaternion(), still = new T.Quaternion()
 
 function twoBone(bones: Bones, side: Side, target: T.Vector3, flare: number) {
   const arm = bones[`arm${side}`], fore = bones[`elbow${side}`]
   const a = fore.position.length(), b = bones[`hand${side}`].position.length()
   arm.parent!.updateWorldMatrix(true, false)
   arm.parent!.worldToLocal(along.copy(target)).sub(arm.position)
-  const far = T.MathUtils.clamp(along.length(), Math.abs(a - b) + .06, (a + b) * .99)
+  // The arm eases into its full length: an elbow that locks straight on reaching the limit snaps there.
+  const most = (a + b) * .99, from = (a + b) * .93, asked = along.length()
+  const eased = asked > from ? from + (most - from) * (1 - Math.exp(-(asked - from) / (most - from))) : asked
+  const far = Math.max(eased, Math.abs(a - b) + .06)
   const bend = Math.PI - Math.acos(T.MathUtils.clamp((a * a + b * b - far * far) / (2 * a * b), -1, 1))
   along.normalize()
   end.set(0, -a - b * Math.cos(bend), -b * Math.sin(bend)).normalize()
@@ -68,7 +71,7 @@ export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion
   const fore = bones[`elbow${side}`], palm = bones[`hand${side}`], grip = holdOf(side)
   wrist.copy(grip).applyQuaternion(turn).negate().add(at)
   // Solve the arm, then move the wrist by whatever the grip still misses once the wrist has had its limit.
-  for (let pass = 0; pass < 5; pass++) {
+  for (let pass = 0; pass < 9; pass++) {
     twoBone(bones, side, wrist, flare)
     fore.updateWorldMatrix(true, false)
     local.copy(fore.getWorldQuaternion(got)).invert().multiply(turn)
@@ -81,7 +84,8 @@ export function hand(bones: Bones, side: Side, at: T.Vector3, turn: T.Quaternion
     fore.quaternion.multiply(roll.setFromAxisAngle(up, angle * .75))
     palm.quaternion.setFromAxisAngle(up, angle * .25).premultiply(swung)
     fore.updateWorldMatrix(false, true)
-    wrist.add(at).sub(palm.localToWorld(missed.copy(grip)))
+    // Only part of the miss at a time: taking all of it overshoots and hunts, which shows as a trembling elbow.
+    wrist.addScaledVector(missed.copy(at).sub(palm.localToWorld(got3.copy(grip))), .65)
   }
 }
 
@@ -146,8 +150,15 @@ export function keyed(keys: Key[], rest: Pose) {
     return between(a, b, ease((t - t0) / (t1 - t0)))
   }
   const end = full[full.length - 1][0]
+  // A hand does not come to a dead stop on a key and start again from it: each moment is taken with a little of
+  // what is just before and just after, which rounds the corners of its path and softens its starts.
+  const SOFT = .1
+  const soft = (t: number): Pose => {
+    const clip = (x: number) => Math.min(end, Math.max(0, x))
+    return between(between(at(clip(t - SOFT)), at(clip(t + SOFT)), .5), at(t), .5)
+  }
   return (t: number): Pose => {
-    const pose = at(t), lead = at(Math.min(end, t + .16 * ease(t / .5)))
+    const pose = soft(t), lead = at(Math.min(end, t + .16 * ease(t / .5)))
     pose.lean = lead.lean
     pose.turn = lead.turn
     return pose
