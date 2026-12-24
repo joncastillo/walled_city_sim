@@ -41,6 +41,10 @@ const reach = 9
 type Loaded = { files: Record<string, string>, area: Area, info: Info, places: Uint32Array, map: T.Texture, wanted: boolean }
 const loaded: Loaded[] = []
 
+// How each place differs from its bake, for tools-project/bake-areas.mjs: meshes taking its light that the bake does
+// not know (counted by what they belong to), baked meshes that are gone, or no bake at all.
+export const areaChanges: Record<string, { baked: boolean, missed: Record<string, number>, gone: number }> = {}
+
 // The name of the area being exported for a bake, in the dev server.
 const exporting = () => import.meta.env.DEV ? (window as any).__areaExport as string | undefined : undefined
 
@@ -300,7 +304,6 @@ function mapped(source: T.BufferGeometry, data: Uint32Array, part: Part) {
 
 // Call once, after everything in these places has been built and before its meshes are merged.
 export function applyAreaLight(areas: Area[], ...roots: T.Object3D[]) {
-  const names = new Set(areas.map(area => area.name))
   const wanted = exporting()
   if (wanted) {
     const area = areas.find(one => one.name === wanted)
@@ -318,8 +321,12 @@ export function applyAreaLight(areas: Area[], ...roots: T.Object3D[]) {
     ;(window as any).__areaData = { parts, lamps: area.open ? shining(roots, area) : [], sky: area.open?.sky ?? [.05, .065, .09] }
     return
   }
-  for (const { area, info, places: data, map } of loaded) {
-    if (!names.has(area.name)) continue
+  for (const area of areas) areaChanges[area.name] = { baked: false, missed: {}, gone: 0 }
+  // In the order listed, which is the order the bake cut them in. Their files arrive in any order.
+  for (const listed of areas) {
+    const one = loaded.find(one => one.area.name === listed.name)
+    if (!one) continue
+    const { area, info, places: data, map } = one
     if (area.cut) cutOut(roots, area)
     const parts = new Map<string, Part>()
     let table = 0, code = info.meshes.reduce((n, [, , unique]) => n + unique, 0)
@@ -334,16 +341,21 @@ export function applyAreaLight(areas: Area[], ...roots: T.Object3D[]) {
       if (!material) finished.set(source, material = bakedFinish(source, map, info.scale * (area.strength ?? strength)))
       return material
     }
-    let missed = 0
+    const missed: Record<string, number> = {}
+    const met = new Set<Part>()
     for (const { mesh, receives } of survey(roots, area)) {
-      // Where two places meet, the first one's map stays.
-      if (!receives || mesh.userData.areaLit) continue
+      if (!receives) continue
       const part = parts.get(name(corners(mesh)))
-      if (!part) { missed++; continue }
+      if (part) met.add(part)
+      // Where two places meet, the first one's map stays.
+      if (mesh.userData.areaLit) continue
+      if (!part) { missed[label(mesh)] = (missed[label(mesh)] ?? 0) + 1; continue }
       mesh.geometry = mapped(mesh.geometry, data, part)
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(finish) : finish(mesh.material)
       mesh.userData.areaLit = true
     }
-    if (missed) console.warn('The ' + area.name + ' light bake is out of date for ' + missed + ' meshes. Run npm run bake:area -- ' + area.name)
+    areaChanges[area.name] = { baked: true, missed, gone: parts.size - met.size }
+    const count = Object.values(missed).reduce((sum, n) => sum + n, 0)
+    if (count) console.warn('The ' + area.name + ' light bake is out of date for ' + count + ' meshes. Run npm run bake:area -- ' + area.name)
   }
 }
