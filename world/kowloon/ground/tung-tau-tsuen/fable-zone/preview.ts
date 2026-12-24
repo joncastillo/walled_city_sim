@@ -8,7 +8,7 @@ import { builders } from './index'
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera) {
   const q = new URLSearchParams(location.search), key = q.get('object') ?? 'lot-1', view = q.get('view') ?? 'front'
   // Only the people object needs the figures.
-  if (['people', 'lot-9', 'news-stand', 'red-taxi', 'double-decker-bus'].includes(key)) { await loadPeople(true); await loadCrowd() }
+  if (!/^(lot-[1-8]|road-surface|pavement-surface|.*railing.*|overhead-cables|roofscape)$/.test(key)) { await loadPeople(true); await loadCrowd() }
   scene.background = new T.Color('#b9c4cc')
   scene.fog = null
   const sun = new T.DirectionalLight('#fff1dc', 2.4)
