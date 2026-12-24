@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { satchel } from './satchel'
+import { gait } from './gait'
 import { person } from '../people'
 import type { XYZ } from '../../../engine/objects'
 
@@ -26,36 +27,44 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
   }
   const limbs = [-1, 1].map(s => {
     const side = s < 0 ? 'L' : 'R'
-    const arm = bones[`arm${side}`], hip = bones[`hip${side}`]
-    arm.rotation.z = s * .12
-    hip.rotation.order = 'ZXY'
+    const arm = bones[`arm${side}`]
     self.close(side, .32)
-    return { s, arm, hip, elbow: bones[`elbow${side}`], knee: bones[`knee${side}`], ankle: bones[`ankle${side}`] }
+    return { s, arm, elbow: bones[`elbow${side}`], hand: bones[`hand${side}`] }
   })
-  let phase = 0,
-    run = 0,
-    weight = 0
+  const feet = gait(model, bones, sole)
+  // Her trunk rocks on as she starts and stops: a lightly damped spring, and a dip that takes the shock.
+  let lean = 0, leanRate = 0, height = stand, bank = 0
   function animate(time: number, dt: number, speed: number) {
-    weight = T.MathUtils.damp(weight, Math.min(1, speed), 14, dt)
-    run = T.MathUtils.damp(run, T.MathUtils.smoothstep(speed, 1.85, 3.3), 10, dt)
-    const cycle=.95+.88*run
-    phase=(phase+speed*dt/cycle)%1
-    const support=.54-.23*run
+    feet.update(dt, speed)
+    const { go: weight, run, phase, support, turn, surge, speed: travel } = feet.pace
+    const d = Math.min(dt, .1)
+    for (let left = d; left > 0; left -= 1 / 120) {
+      const h = Math.min(left, 1 / 120)
+      leanRate += (110 * (T.MathUtils.clamp(surge * .022, -.13, .13) - lean) - 11 * leanRate) * h
+      lean += leanRate * h
+    }
+    bank = T.MathUtils.damp(bank, T.MathUtils.clamp(turn * travel * .008, -.06, .06), 8, d)
     const angle=(phase-support*.5)*Math.PI*2
     const drive=Math.sin(angle)*weight
-    const shift=.019*Math.cos(angle)*weight
-    const rise=stand-(.031+.038*run)*weight + (.024-.042*run)*Math.cos(2*angle)*weight
-    const reach=cycle*support*.5
-    const planted=phase%.5
-    // Limit pelvis height to the reach of the most extended planted leg.
-    const doubleSupport=planted+.5<support
-    const extension=(doubleSupport ? Math.max(reach-cycle*planted,cycle*(planted+.5)-reach) :
-      planted<support ? reach-cycle*planted : reach)*weight
-    const limit=sole+Math.sqrt((thigh+shin-.002)**2-extension**2-shift**2)
-    const flightRise=planted>support ? .04*Math.sin(Math.PI*(planted-support)/(.5-support)) : 0
-    const hips=Math.min(rise,limit+flightRise)
-    body.position.set(shift,hips,0)
-    torso.rotation.set(-.049-.027*weight-.22*run,.105*drive,.028*Math.cos(angle)*weight)
+    // Over the standing foot at mid stance, and the left foot leads at the start of the cycle.
+    const over = Math.cos(angle) * weight
+    const lead = Math.cos(phase * Math.PI * 2) * weight
+    const rest = 1 - weight
+    // Standing, she moves her weight from one leg to the other and never quite holds still.
+    const sway = (Math.sin(time * .83) + .45 * Math.sin(time * 1.91 + 1.3)) * rest
+    const breath = Math.sin(2.1 * time)
+
+    body.position.set(-.019 * over * (1 - .7 * run) + .013 * sway, height, -.012 * lean / .13)
+    body.rotation.set(0, -(.085 + .045 * run) * lead, -(.04 - .015 * run) * over - .022 * sway + bank * .4, 'YXZ')
+    // Highest over the standing leg when walking, lowest there when running.
+    const base = stand - .0035 - (.024 + .035 * run) * weight - Math.abs(lean) * .09 + .002 * breath * rest
+      + T.MathUtils.lerp(.017, -.028, run) * Math.cos(2 * angle) * weight
+    height = T.MathUtils.damp(height, base, 30, d)
+    height = Math.min(height, feet.ceiling(body, height))
+    body.position.y = height
+
+    torso.rotation.set(-.049-.027*weight-.19*run-lean*weight-lean*.6*rest,
+      -body.rotation.y + .07 * lead, -body.rotation.z * .85 + bank * .6, 'YXZ')
     head.rotation.y=.065*Math.sin(time*1.4)-torso.rotation.y*.75
     head.rotation.x=.086+.105*run+.018*Math.sin(2*angle)*weight
     torso.scale.setScalar(1+.004*Math.sin(2.1*time))
@@ -65,27 +74,18 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
       pack.position.z=.008*weight*Math.sin(2*angle)
     }
     self.update(time,dt)
-    for(const {s,arm,elbow,hip,knee,ankle} of limbs){
-      // Hold the shoe against the ground for the distance travelled in stance.
-      const t=(phase+(s<0 ? .5 : 0))%1
-      const flight=Math.max(0,(t-support)/(1-support))
-      const advance=(t<support ? reach-cycle*t : -reach*Math.cos(Math.PI*flight))*weight
-      const lift=Math.sin(Math.PI*flight)
-      const roll=-.51*lift*(1-flight*1.4)*weight
-      const lifted=sole*Math.cos(roll)+Math.max(-.13*Math.sin(roll),.064*Math.sin(roll))
-      const height=hips-lifted-(.061+.136*run)*lift*weight
-      const vertical=Math.hypot(height,shift)
-      const length=T.MathUtils.clamp(Math.hypot(advance,vertical),.08,thigh+shin-.002)
-      const bend=Math.acos(T.MathUtils.clamp((length**2-thigh**2-shin**2)/(2*thigh*shin),-1,1))
-      hip.rotation.z=Math.atan2(-shift,height)
-      hip.rotation.x=Math.atan2(advance,vertical)+Math.atan2(shin*Math.sin(bend),thigh+shin*Math.cos(bend))
-      knee.rotation.x=-bend
-      ankle.rotation.x=bend-hip.rotation.x+roll
-      ankle.rotation.z=-hip.rotation.z
-      ankle.rotation.y=-s*.085
-      arm.rotation.x=(.34+.29*run)*s*drive-.15-.19*run
-      elbow.rotation.x=.29+.81*run+.096*weight*(1+s*drive)
+    feet.legs(body)
+    for (const { s, arm, elbow, hand } of limbs) {
+      // Each arm swings from the shoulder against the leg on its side; the forearm and hand follow behind.
+      const swing = s * Math.cos((phase - .03) * Math.PI * 2) * weight
+      const after = s * Math.cos((phase - .12) * Math.PI * 2) * weight
+      arm.rotation.x = .04 + .08 * run + (.34 + .34 * run) * swing - .1 * lean / .13 + .022 * sway * s + .012 * breath * rest
+      arm.rotation.z = s * (.115 + .045 * run + .012 * breath * rest + .03 * Math.abs(bank) / .06)
+      arm.rotation.y = s * (.03 + .22 * run * Math.max(0, after))
+      elbow.rotation.x = .24 + .07 * weight + 1.03 * run + (.2 + .2 * run) * after + .03 * sway * s
+      hand.rotation.x = .06 * rest - .14 * (swing - after)
+      hand.rotation.z = -s * .05
     }
   }
-  return { model, animate, person: self }
+  return { model, animate, person: self, gait: feet }
 }
