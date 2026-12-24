@@ -93,13 +93,13 @@
         <form id="photo" class="flex max-w-[640px] flex-col gap-2">
           <h2 class="font-serif text-2xl">Share photos from your family album</h2>
           <p class="mt-0 text-sm">Got old pictures of the Walled City, from 1980 to 1989? We'd love to see them. AI rebuilds each room, shop and lane from what people send in, so your photos show it how things really looked.</p>
-          <p class="mt-0 text-sm">We hide faces unless you tell us not to, and we don't put the people in your photos into the game unless you say so. If you'd rather keep a photo off the site, tick Private and only we will see it.</p>
+          <p class="mt-0 text-sm">We hide the faces in any photo we show, and we only recreate the people in it if you say so.</p>
           <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" class="text-sm" />
           <textarea name="description" required minlength="20" rows="3" aria-label="What the photo shows" placeholder="What it shows: place, year, details worth copying" class="rounded border border-line bg-ink p-2 text-base"></textarea>
           <input name="source" required aria-label="Source" placeholder="Who took it and where it came from" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
           <input name="place" aria-label="Place" placeholder="Street, building or shop (optional)" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" /> Private. Keep this photo off the site. Only we will see it, to get the scene right.</label>
-          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="anonymize" value="1" checked class="mt-1" /> Hide faces. We cover them before anyone else sees the photo, and we don't make game characters that look like the people in it.</label>
+          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="use_faces" value="1" class="mt-1" /> Use faces for the scene. Our workers will try to recreate the people in this photo as characters in the game.</label>
+          <label class="flex items-start gap-2 text-sm text-muted"><input type="checkbox" name="private" value="1" class="mt-1" /> Keep private. We only use this photo to build scenes. It won't show up in our reports or updates.</label>
           <button class="ghost">Send photo</button>
         </form>
       </section>
