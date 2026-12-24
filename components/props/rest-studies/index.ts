@@ -4,9 +4,9 @@ import { suspend } from '../../../engine/cloth'
 import { box, rod, wire, random, type XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
-import { birdCage } from '../../household/bird-cage'
 
 export { bambooWash } from './bamboo-wash'
+export { cageRack } from './cage-rack'
 export { roofGarden } from './garden'
 export { parasolTable } from './parasol-table'
 export { roofSwing } from './swing'
@@ -227,27 +227,6 @@ export function sagLine(span = 2) {
     const x = (end - .5) * span, y = at(end)
     box(g, [x + (end ? .03 : -.03), y - .14, -.02], [.06, .6, .06], iron)
     add(g, new T.TorusGeometry(.04, .012, 8, 20), iron, [x, y, 0])
-  }
-  return g
-}
-
-// P66: small bird cages set out on a roof rail for the sun.
-export function cageRack() {
-  const g = new T.Group(), iron = metal('#3f3c36')
-  for (const x of [-1.05, .42, 1.05]) {
-    rod(g, [x, 0, 0], [x, 1.5, 0], .024, iron, 10)
-    box(g, [x, .03, 0], [.2, .06, .26], concrete('#8f897b'))
-  }
-  rod(g, [-1.18, 1.45, 0], [.55, 1.45, 0], .02, iron, 10)
-  rod(g, [.95, 1.12, -.1], [.95, 2.05, -.1], .012, iron, 6)
-  for (let i = 0; i < 6; i++) rod(g, [.77 + i * .012, 2.05 - i * .075, -.1], [1.13 - i * .012, 1.93 - i * .075, -.1], .007, iron, 5)
-  rod(g, [.42, 1.12, 0], [1.12, 1.12, 0], .014, iron, 8)
-  for (const [x, y, drop, z] of [[-.9, 1.45, .06, .02], [-.62, 1.45, .12, -.03], [-.34, 1.45, .06, .03], [-.06, 1.45, .12, 0], [.22, 1.45, .07, .02],
-    [-.76, 1.45, .45, -.08], [-.48, 1.45, .48, .08], [-.2, 1.45, .44, -.08], [.08, 1.45, .47, .08], [.73, 1.12, .07, 0]]) {
-    const cage = birdCage(drop)
-    cage.position.set(x, y, z)
-    cage.rotation.y = x * 3
-    g.add(cage)
   }
   return g
 }

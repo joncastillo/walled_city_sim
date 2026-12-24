@@ -18,7 +18,8 @@ export function restStudies(put: (piece: T.Object3D, id: string, x: number, y: n
   roof(roofGarden(), 1, 3)
   // Bay 3 has a clear back; the rooftop hut stands on bay 8.
   roof(parasolTable(), 3, 3.4)
-  place(cageRack(), 'road-roof-shed', bayX(0) + .6, roofTop(0), gate.z + 3, Math.PI)
+  // Bay 2 has open sky; a traced passage lot roofs over bay 0.
+  roof(cageRack(), 2, 3.4)
   place(barredWindowBand(), 'road-court-back-windows', gate.x - 12.4, 1.55, gate.z + 5.775)
   place(doctorBoard(), 'road-sign-chan-wing-lan', bayX(2), 4.35, gate.z - .95, Math.PI)
   // Poles run out from the back wall into the court.
