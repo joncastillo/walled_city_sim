@@ -14,6 +14,9 @@ const rise = (shift = 0): [number, number] => [shift, -GROUND / H]
 let sheetIron: T.MeshStandardMaterial | undefined
 export const sheet = () => sheetIron ??= Object.assign(iron().clone(), { side: T.DoubleSide })
 
+// A colour taken down toward shade, for surfaces the sky does not reach.
+const shade = (tint: string, by: number) => '#' + new T.Color(tint).multiplyScalar(by).getHexString()
+
 export type Cage = { x0: number, x1: number, depth: number, low: number, high: number, tint: string, roof?: boolean, boarded?: number, cross?: boolean }
 export type Storey = {
   wall: string, frame: string, lights: number, open?: number, glass: number,
@@ -36,7 +39,8 @@ export function windowWall(k: Kit, y: number, s: Storey, seed: number) {
   const a = .46, b = W - .46, sill = y + .92, head = y + 2.18, deep = .24, shift = rise()
   k.block(R, a / 2, y + H / 2, deep / 2, a, H, deep, s.wall, TILE, shift)
   k.block(R, W - a / 2, y + H / 2, deep / 2, a, H, deep, s.wall, TILE, shift)
-  k.block(R, W / 2, (y + sill) / 2, deep / 2, b - a, sill - y, deep, s.wall, TILE, shift)
+  // The wall under the sill darkens upward into the shade of the cage.
+  k.block(R, W / 2, (y + sill) / 2, deep / 2, b - a, sill - y, deep, s.cage ? [s.wall, shade(s.wall, .7)] : s.wall, TILE, shift)
   k.block(R, W / 2, (head + y + H) / 2, deep / 2, b - a, y + H - head, deep, s.wall, TILE, shift)
   // The slab edge and a drip sill, both bare concrete.
   k.block(M, W / 2, y - .02, -.03, W - .004, .15, .1, '#8e897c', [.9, .9])
@@ -49,7 +53,7 @@ export function windowWall(k: Kit, y: number, s: Storey, seed: number) {
   for (let i = 0; i <= s.lights; i++) k.bar(I, a + i * wide + (i === 0 ? bar / 2 : i === s.lights ? -bar / 2 : 0), (sill + head) / 2, zf, bar, head - sill, .05, s.frame)
   for (let i = 0; i < s.lights; i++) {
     const x = a + (i + .5) * wide, kind = Math.floor(r() * 8 + s.glass) % 8
-    k.card(G, x, (trans + head) / 2, zf + .012, wide - .03, head - trans - .03, pane((kind + 3) % 8))
+    k.card(G, x, (trans + head) / 2, zf + .012, wide - .03, head - trans - .03, pane((kind + 3) % 8), Math.PI, ['#b4b4b4', '#6e6e6e'])
     if (i === s.open) {
       // A casement pushed out on its stay: frame and pane swung about the mullion.
       const t = .9, hx = a + i * wide + .03, w = wide - .06, cx = hx + Math.cos(t) * w / 2, cz = zf - Math.sin(t) * w / 2 - .03, h = trans - sill - .05, cy = (sill + trans) / 2
@@ -62,7 +66,7 @@ export function windowWall(k: Kit, y: number, s: Storey, seed: number) {
       k.strut(I, [hx + .1, sill + .06, zf], [hx + Math.cos(t) * w * .7, sill + .05, zf - Math.sin(t) * w * .7], .012, .006, '#3a3630')
       k.card(G, x, cy, zf + .09, wide - .03, h, pane(5), Math.PI, '#5a5348')
     } else {
-      k.card(G, x, (sill + trans) / 2, zf + .012, wide - .03, trans - sill - .03, pane(kind))
+      k.card(G, x, (sill + trans) / 2, zf + .012, wide - .03, trans - sill - .03, pane(kind), Math.PI, ['#ffffff', '#b0b0b0'])
       k.bar(I, x, sill + (trans - sill) * .5, zf, wide - .04, .02, .04, s.frame)
     }
   }
@@ -192,9 +196,6 @@ export function washing(k: Kit, y: number, c: Cage, how: 'out' | 'along', seed: 
   }
 }
 
-// A colour taken down toward shade, for surfaces the sky does not reach.
-const shade = (tint: string, by: number) => '#' + new T.Color(tint).multiplyScalar(by).getHexString()
-
 // An open balcony behind the wall line: a parapet or rail at the front, a back wall with a door and a window.
 export function recess(k: Kit, y: number, s: Storey, seed: number) {
   const R = render(), M = matte(), I = iron(), G = glazing(), deep = 1.05, pier = .2, shift = rise(seed * .37 % 1), p = s.recess!
@@ -276,4 +277,11 @@ export function stacks(k: Kit, top: number, x: number, waterX: number, foot = GR
     k.pipe(i === 1 ? M : I, [[px, top - .4 - i * H, z], [px, foot + .1 + i * .2, z], [px, foot + .1 + i * .2, .08]], .014, ['#8b8d88', '#b5b09c', '#6e6258'][i], 6)
   })
   for (let y = foot + 1.2; y < top - 1; y += H) k.bar(I, waterX + .045, y, -.03, .16, .02, .05, '#55483c')
+  // A waste pipe from each floor's sink runs across to the stack, and each flat's cable drops to the next.
+  const toStack = x > W / 2 ? -1 : 1
+  for (let y = GROUND + .55, i = 0; y < top - 1; y += H, i++) {
+    if (i % 3 !== 1) k.pipe(I, [[x + toStack * .26, y + .12, .02], [x + toStack * .26, y + .12, -.06], [x + toStack * .1, y, -.06], [x, y, -.07]], .024, '#6a5a4c', 6)
+    const cx = waterX + .2 + (i % 3) * .03
+    k.bar(M, cx, y + H / 2 - .3, -.012, .009, H * (.5 + (i % 4) * .12), .009, '#22201c', [0, 0, (i % 2 ? .012 : -.01)])
+  }
 }

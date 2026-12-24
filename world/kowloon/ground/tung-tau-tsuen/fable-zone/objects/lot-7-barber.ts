@@ -169,6 +169,9 @@ export function barber(k: Kit) {
     k.strut(I, [x, 3.42, 0], [x, 3.27, -.8], .03, .03, '#5c4a3c')
     k.strut(I, [x, 3.14, 0], [x, 3.3, -.62], .025, .025, '#5c4a3c')
   }
+  // A bare tube on a batten lights the board after dark.
+  k.bar(M, W / 2, 3.17, -.1, 1.3, .03, .05, '#d9d6cc')
+  k.bar(lamp, W / 2, 3.145, -.1, 1.2, .028, .028)
   // Threshold and floor.
   k.block(M, W / 2, floor / 2, front + .02, W - .4, floor, .3, ['#6c675c', '#8e897c'], [.5, .5])
   k.card(A, W / 2, floor + .001, (front + DEEP) / 2 + .08, W - .4, DEEP - front - .16, regions.floor, 0, '#ffffff', -Math.PI / 2)
@@ -187,6 +190,18 @@ export function barber(k: Kit) {
   for (let x = .5; x < W - .5; x += .1 + r() * .16) k.drum(M, x, 1.015 + .07, DEEP - .1 - r() * .08, .022, .03, .14 + r() * .05, ['#3d6a8a', '#b9a14a', '#e3dfd0', '#7a3a34', '#4f7f5c'][Math.floor(r() * 5)], 7)
   chair(k, .95, 1.62, floor)
   chair(k, 2.15, 1.62, floor)
+  // A waiting bench by the west wall with a folded paper on it, a basin on the east wall, a clock over the mirrors.
+  k.block(M, .42, floor + .42, .95, .34, .04, 1.0, '#7a5e3e', [.5, .5])
+  for (const zz of [.52, 1.38]) k.block(M, .42, floor + .2, zz, .3, .4, .04, '#6a5034', [.5, .5])
+  k.block(M, .43, floor + .448, .8, .24, .012, .32, '#d9d4c2', [.3, .3])
+  k.block(M, W - .42, floor + .82, 2.1, .4, .14, .46, '#e2dfd4', [.4, .4])
+  k.block(M, W - .42, floor + .892, 2.1, .3, .006, .36, '#8f9a98', [.4, .4])
+  k.pipe(I, [[W - .26, floor + .9, 2.1], [W - .26, floor + 1.04, 2.1], [W - .36, floor + 1.04, 2.1]], .012, '#c9ccc8', 6)
+  k.pipe(I, [[W - .42, floor + .75, 2.1], [W - .42, floor + .3, 2.1], [W - .22, floor + .3, 2.1]], .02, '#8a8c86', 6)
+  k.solid(M, new T.CylinderGeometry(.13, .13, .03, 16).rotateX(Math.PI / 2).translate(W / 2, 2.28, DEEP - .03), '#2c2824')
+  k.solid(M, new T.CircleGeometry(.115, 16).rotateY(Math.PI).translate(W / 2, 2.28, DEEP - .047), '#e6e2d4')
+  k.bar(I, W / 2 + .02, 2.3, DEEP - .05, .008, .08, .004, '#1c1a18', [0, 0, .5])
+  k.bar(I, W / 2 - .03, 2.28, DEEP - .05, .006, .1, .004, '#1c1a18', [0, 0, -1.2])
   // Tube lights on the ceiling.
   for (const x of [.95, 2.15]) { k.bar(lamp, x, 2.53, 1.4, .03, .03, 1.2); k.bar(M, x, 2.555, 1.4, .07, .025, 1.26, '#d9d6cc') }
   // Shop front, 30 cm back: door at the west end, a window over a tiled riser, lettered transom glass above.
