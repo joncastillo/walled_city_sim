@@ -93,6 +93,17 @@ for path in sorted((home / 'lines').glob('*.json')):
             for code in codes:
                 if line.get(code):
                     jobs.append((f"{entry['id']}-{i}-{code}", f"[{line.get('expression') or 'warm and curious'}] {line[code]}", line.get('by', 'mei')))
+# What people say when Mei comes up to them, and Uncle Keung's talk in the power cut.
+talks = [(f"chat-{talk['id']}", talk['lines'], talk['voice'])
+         for group in json.loads(Path('game/dialogue/chats.json').read_text(encoding='utf-8')).values() for talk in group]
+talks.append(('keung-outage', json.loads(Path('world/kowloon/ground/kwong-ming/keung/lines.json').read_text(encoding='utf-8')), 'keeper'))
+for name, spoken, voice in talks:
+    if only and name not in only:
+        continue
+    for i, line in enumerate(spoken):
+        for code in codes:
+            if line.get(code):
+                jobs.append((f'{name}-{i}-{code}', f"[{line.get('expression') or 'warm'}] {line[code]}", 'mei' if line['who'] == 'mei' else voice))
 # The reference-photo captions are read by the same narrator, into their own folder.
 photos = Path('game/location-photos')
 captions = [(f"{entry['with']}-0-en", '[warm and curious] ' + entry['lines'][0]['en'], 'mei')
