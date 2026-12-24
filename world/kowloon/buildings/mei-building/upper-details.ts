@@ -64,30 +64,15 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
       add(new T.TorusGeometry(.012, .003, 5, 12), '#54402e', mid + .37, floor + 1.45, t.north - .008, .5)
       }
   }],
-  'toilet-shower': [6, ({ add, rod, stain, floor }) => {
-    for (const t of toilets) {
-      const x = t.east - .06, z = t.south - .2
-      rod([[x, floor + 1.5, z], [x - .02, floor + 1.3, z]], .0025, '#8c3a2c')
-      add(new T.SphereGeometry(.036, 10, 8).scale(.7, 1.1, 1), '#c9707a', x - .028, floor + 1.27, z, .7)
-      add(new T.PlaneGeometry(.12, .2).rotateY(-Math.PI / 2), '#6f93a8', x - .004, floor + 1.4, z - .15, .97)
-      stain(x + .006, floor + 1.1, t.south - .42, .5, 1.3, '#4a4430', '-x')
-    }
+  'toilet-shower': [6, ({ stain, floor }) => {
+    for (const t of toilets) stain(t.east - .054, floor + 1.1, t.south - .42, .5, 1.3, '#4a4430', '-x')
   }],
-  'toilet-seated': [6, ({ add, rod, stain, floor }) => {
+  'toilet-seated': [6, ({ add, rod, floor }) => {
     for (const t of toilets) {
       const x = t.west + .07, z = t.south - .34
       rod([[x - .02, floor + .78, z - .09], [x + .045, floor + .7, z - .07], [x + .045, floor + .7, z + .07], [x - .02, floor + .78, z + .09]], .004, '#8f928a')
       add(new T.CylinderGeometry(.052, .052, .1, 18).rotateX(Math.PI / 2), '#ddd5c2', x + .045, floor + .7, z, .95)
       add(new T.PlaneGeometry(.1, .11).rotateY(Math.PI / 2), '#ddd5c2', x + .098, floor + .645, z, .95)
-      stain((t.west + t.east) / 2, floor + .008, t.south - .42, .56, .52, '#2a2010')
-    }
-  }],
-  'toilet-pan': [6, ({ add, rod, stain, floor }) => {
-    for (const t of toilets) {
-      const x = (t.west + t.east) / 2
-      rod([[x + .17, floor + 1.22, t.south - .15], [x + .172, floor + 1.1, t.south - .15]], .003, '#b9bcb6')
-      add(new T.CylinderGeometry(.016, .022, .09, 10), '#6e4a30', x + .172, floor + 1.06, t.south - .15, .6)
-      stain(x, floor + .007, t.south - .36, .78, .72, '#1c160c')
     }
   }],
   'toilet-drainpipe': [6, ({ add, stain, floor }) => {
@@ -95,13 +80,6 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
       add(new T.CylinderGeometry(.082, .082, .055, 16, 1, true), '#5a3218', stack.x, floor + h, stack.z, .7)
       for (const s of [-1, 1]) add(new T.BoxGeometry(.05, .03, .09), '#4a2c18', stack.x + s * .09, floor + h, stack.z - .04, .7)
       stain(stack.x + .02, floor + h - .3, stack.z - .066, .24, .56, '#3a1c08', 'z')
-    }
-  }],
-  'toilet-bucket': [6, ({ add, stain, floor }) => {
-    for (const t of toilets) {
-      const x = t.west + .2, z = t.south - .38
-      stain(x + .03, floor + .006, z, .52, .46, '#090a08')
-      for (let i = 0; i < 9; i++) add(new T.CircleGeometry(.007 + i % 3 * .006, 8).rotateX(-Math.PI / 2), '#2c3432', x + Math.cos(i * 2.4) * (.17 + i % 4 * .03), floor + .007 + i * .0001, z + Math.sin(i * 2.4) * (.15 + i % 3 * .03), .08)
     }
   }],
   'toilet-basin': [6, ({ add, stain, floor }) => {
@@ -112,7 +90,6 @@ const details: Record<string, [storey: number, build: (k: Kit) => void]> = {
       for (let i = 0; i < at.count; i++) { const v = .17 - at.getY(i); at.setX(i, Math.sin(at.getZ(i) * 80) * .03 * v); at.setZ(i, at.getZ(i) * (.45 + v * 1.8)) }
       towel.computeVertexNormals()
       add(towel, '#c9b8a0', x - .012, floor + 1.11, z, .97)
-      add(new T.BoxGeometry(.05, .022, .075), '#c9a23c', t.east - .11, floor + .9, t.north + .16, .35)
       stain(t.east - .054, floor + .55, t.north + .36, .3, .55, '#3a2e1c', '-x')
     }
   }],

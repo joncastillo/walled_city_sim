@@ -14,10 +14,12 @@ const soap = new T.MeshStandardMaterial({ color: '#c99a3c', roughness: .35 })
 const enamel = new T.MeshStandardMaterial({ color: '#e4e0d2', roughness: .22 })
 const blue = new T.MeshStandardMaterial({ color: '#35507c', roughness: .3 })
 
-export function washDress(parent: T.Object3D, t: { west: number, east: number, north: number, south: number }, floor: number, seed: number) {
+// tiles: 'flat' against the plain walls, 'proud' just clear of the modelled wall skin, 'none' where that skin is left bare.
+export function washDress(parent: T.Object3D, t: { west: number, east: number, north: number, south: number }, floor: number, seed: number, tiles: 'flat' | 'proud' | 'none' = 'flat') {
   const g = new T.Group()
   const west = t.west + .05, east = t.east - .05, north = t.north + .05, south = t.south
   const wide = east - west, deep = south - north, mid = (west + east) / 2, tall = 1.35
+  const off = tiles === 'proud' ? .009 : .004
   const lay = (w: number, h: number, at: [number, number, number], turn: number, flat = false) => {
     const m = new T.Mesh(new T.PlaneGeometry(w, h), washTile(w, h, flat))
     m.position.set(...at)
@@ -25,16 +27,20 @@ export function washDress(parent: T.Object3D, t: { west: number, east: number, n
     else m.rotation.y = turn
     g.add(m)
   }
-  lay(wide, tall, [mid, floor + tall / 2, south - .004], Math.PI)
-  lay(deep, tall, [west + .004, floor + tall / 2, north + deep / 2], Math.PI / 2)
-  lay(deep, tall, [east - .004, floor + tall / 2, north + deep / 2], -Math.PI / 2)
-  lay(wide, deep, [mid, floor + .006, north + deep / 2], 0, true)
-  // A rounded capping course finishes the tiles.
-  rod(g, [west, floor + tall, south - .012], [east, floor + tall, south - .012], .014, blue, 8)
-  for (const x of [west + .012, east - .012]) rod(g, [x, floor + tall, north], [x, floor + tall, south], .014, blue, 8)
-  // The trap.
-  rod(g, [mid + .2, floor + .006, north + .42], [mid + .2, floor + .012, north + .42], .058, brass, 20)
-  for (let k = -2; k <= 2; k++) box(g, [mid + .2 + k * .017, floor + .013, north + .42], [.007, .002, .085 - Math.abs(k) * .015], dark)
+  if (tiles !== 'none') {
+    lay(wide, tall, [mid, floor + tall / 2, south - off], Math.PI)
+    lay(deep, tall, [west + off, floor + tall / 2, north + deep / 2], Math.PI / 2)
+    lay(deep, tall, [east - off, floor + tall / 2, north + deep / 2], -Math.PI / 2)
+    // A rounded capping course finishes the tiles.
+    rod(g, [west, floor + tall, south - off - .008], [east, floor + tall, south - off - .008], .014, blue, 8)
+    for (const x of [west + off + .008, east - off - .008]) rod(g, [x, floor + tall, north], [x, floor + tall, south], .014, blue, 8)
+  }
+  // The modelled floor brings its own screed and drain.
+  if (tiles === 'flat') {
+    lay(wide, deep, [mid, floor + .006, north + deep / 2], 0, true)
+    rod(g, [mid + .2, floor + .006, north + .42], [mid + .2, floor + .012, north + .42], .058, brass, 20)
+    for (let k = -2; k <= 2; k++) box(g, [mid + .2 + k * .017, floor + .013, north + .42], [.007, .002, .085 - Math.abs(k) * .015], dark)
+  }
   // Shelf with soap, an enamel mug and its brush.
   const sy = floor + tall + .14, sx = west + .28
   box(g, [sx, sy, south - .065], [.36, .024, .12], wood)

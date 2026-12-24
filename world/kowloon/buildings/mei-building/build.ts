@@ -261,11 +261,14 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     rod(g, [x + .14, floor + .62, back - .06], [x + .14, floor + .14, back - .06], .011, iron, 6)
   }
 
+  // Floors whose washrooms are lined with the Blender parts: the stand-ins' small fittings would float there.
+  const modelledWalls = (n: number) => hasB1Part('walls0') && ((n >= 1 && n <= 4) || n === 6 || n === 7)
+
   // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
   function washPart(n: number, name: string) {
     // 10/F is the one upper floor walked into. It has no light bake for the painted walls and door, which glare, so it
     // takes the fittings only.
-    if (n < 1 || (n > 4 && n !== 7 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
+    if (!modelledWalls(n) && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name))) return false
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
@@ -326,7 +329,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
         if (n <= 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) toiletExtras(g, t, floor, n * 2 + i)
         // The floors above the modelled three get their tiles and fittings here.
-        if (n > 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) washDress(g, t, floor, n * 2 + i)
+        if (n > 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) washDress(g, t, floor, n * 2 + i, n === 6 ? 'proud' : modelledWalls(n) ? 'none' : 'flat')
       }
     })
   }
@@ -596,7 +599,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
   }
   const brushRooms = floorPlan(9)
-  upperFittings(g, seated, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
+  upperFittings(g, seated, modelledWalls, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (fitted.rooms) tenthFlats(g)
   return g
 }
