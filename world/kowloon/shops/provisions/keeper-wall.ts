@@ -1,5 +1,6 @@
 //<longjing
 import { teaScoop } from './tea-scoop'
+import { longjingTin } from './longjing-tin'
 //longjing>
 import { sections } from '../shared/said'
 import * as T from 'three'
@@ -7,9 +8,7 @@ import { boxFan } from '../../../../components/household/box-fan'
 import { cigaretteCase } from '../../../../components/retail/cigarette-case'
 import { plankShelf } from '../../../../components/retail/plank-shelf'
 import { jarLid } from '../../../../components/retail/jar-lid'
-import { enamel } from '../../../../components/signs/enamel'
 import { box, random, rod, wire } from '../../../../engine/objects'
-import { aged } from '../../../../materials/oxidation'
 import { iceChest } from './ice-chest'
 //<cigarettes
 import { looseSmokes } from './loose-smokes'
@@ -91,7 +90,7 @@ export function counterClutter(g: T.Group) {
   const r = random(41), top = .888
   const clear = new T.MeshPhongMaterial({ color: '#d8d6c4', transparent: true, opacity: .24, depthWrite: false, shininess: 70 })
   const said = sections(g)
-  for (const [x, z, tone] of [[2.8, 1.35, '#7b4a26'], [3.72, 1.6, '#9a6a35']] as const) {
+  for (const [x, z, tone] of [[2.78, 1.59, '#7b4a26'], [3.72, 1.6, '#9a6a35']] as const) {
     rod(g, [x, top + .004, z], [x, top + .13, z], .062, tone, 20)
     for (let i = 0; i < 26; i++) {
       const a = r() * 6.3, d = Math.sqrt(r()) * .05
@@ -103,10 +102,10 @@ export function counterClutter(g: T.Group) {
     g.add(lid)
   }
   said('shop-dried-jars')
-  const tea = enamel('\u{9f8d}\u{4e95}', .13, .17, '#3f5a2c', '#e6cf8d', 0)
-  box(g, [2.83, top + .105, 1.58], [.14, .21, .14], aged('#5d7438'))
-  tea.position.set(2.83, top + .1, 1.508)
-  tea.rotation.y = Math.PI
+  // The caddy stands at the front of the counter, turned a little to the customer.
+  const tea = longjingTin()
+  tea.position.set(2.82, top, 1.36)
+  tea.rotation.y = .12
   g.add(tea)
   //<longjing
   teaScoop(g, top)
