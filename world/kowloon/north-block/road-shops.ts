@@ -5,6 +5,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { bakery } from '../shops/road-fronts/bakery'
 import { fruit } from '../shops/road-fronts/fruit'
 import { cafe } from '../shops/road-fronts/cafe'
+import { grocer } from '../shops/road-fronts/grocer'
 import { blind, board, crate, iron, kit, lettered, speckled, steel, tone, wood, type Kit } from '../shops/road-fronts/parts'
 import { roadBays } from './build'
 import { shopBays } from './road-plan'
@@ -17,31 +18,6 @@ export { kit, tone }
 // name, position and keeper here is invented. Each front is built facing +z with its wall at z 0, then turned to its bay.
 type Block = { x: number, z: number, hw: number, hd: number }
 const depth = 1.1 // how far the goods come out from the wall, in metres
-
-function grocer(k: Kit, w: number) {
-  board(k, w, '#e9e4d2', '#1c1c1a', '\u{5fb7}\u{8208}\u{96dc}\u{8ca8}', 'TAK HING PROVISIONS', 41)
-  // Open sacks of rice, a price card on a stick in each.
-  const hessian = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(64, 64, c => { c.fillStyle = '#a18e68'; c.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 3) { c.fillStyle = 'rgba(60,46,24,.25)'; c.fillRect(i, 0, 1, 64); c.fillRect(0, i, 64, 1) } }) })
-  const rice = speckled('#e9e5d6', 'rgba(150,140,110,.35)'), n = Math.max(2, Math.floor((w - 2.2) / .5))
-  for (let i = 0; i < n; i++) {
-    const x = -w / 2 + .38 + i * .5
-    k.add(new T.SphereGeometry(.24, 14, 10).scale(1, 1.25, .9), hessian, x, .09 + .27, .66)
-    k.tube(hessian, x, .09 + .56, .66, .2, .22, .08, true)
-    k.add(new T.SphereGeometry(.19, 12, 6, 0, 7, 0, 1.2).scale(1, .3, 1), rice, x, .09 + .55, .66)
-    k.box(lettered(64, 48, '#f0ead8', '#a5231c', [['$' + (2 + i) + '.' + (i * 3 % 10), 26, 32, 24]], 43 + i), x + .08, .09 + .76, .6, .12, .09, .006)
-    k.box(wood(), x + .08, .09 + .64, .6, .008, .16, .008)
-  }
-  // Stepped shelves of tins beside the sacks, cooking oil tins on the ground in front.
-  const sx = w / 2 - 1.25, tins: [number, number, number][][] = [[], [], []]
-  for (let step = 0; step < 3; step++) {
-    k.box(wood(), sx, .09 + .3 + step * .3, .62 - step * .2, 1.0, .03, .22)
-    k.box(wood(), sx, .09 + (.3 + step * .3) / 2, .62 - step * .2, .96, .3 + step * .3, .18)
-    for (let i = 0; i < 9; i++) tins[(i + step) % 3].push([sx - .42 + i * .105, .09 + .3 + step * .3 + .07, .62 - step * .2])
-  }
-  for (const [i, colour] of ['#b3382a', '#d9c25a', '#3f6f9f'].entries()) k.many(new T.CylinderGeometry(.042, .042, .11, 14), lettered(128, 64, colour, '#f2ede0', [['\u{7f50}\u{982d}', 30, 64, 32]], 47 + i), tins[i])
-  const oil = lettered(128, 128, '#d9b23a', '#a5231c', [['\u{82b1}\u{751f}\u{6cb9}', 34, 64, 50], ['PEANUT OIL', 14, 64, 96]], 49)
-  for (const dx of [-.3, 0, .3]) k.box(oil, sx + dx, .09 + .17, .86, .24, .34, .12)
-}
 
 function hardware(k: Kit, w: number) {
   board(k, w, '#21498f', '#f2ede0', '\u{5229}\u{6c11}\u{4e94}\u{91d1}', 'LEE MAN HARDWARE', 51)
