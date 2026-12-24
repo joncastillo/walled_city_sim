@@ -1,4 +1,5 @@
 import { textureURL } from '../../../../../engine/quality'
+import { plainModel } from '../../../../../engine/packed-models'
 import * as T from 'three'
 import childURL from './child.glb?url'
 import { glance } from '../../../../../components/characters/people/eyes'
@@ -57,7 +58,7 @@ export async function loadToddler() {
   if (parsed) return
   const response = await fetch(textureURL('child.glb', childURL))
   if (!response.ok) throw Error('Child model HTTP ' + response.status)
-  parsed = read(new Uint8Array(await response.arrayBuffer()))
+  parsed = read(new Uint8Array(await plainModel(await response.arrayBuffer())))
 }
 
 export function toddler() {

@@ -132,7 +132,9 @@ async function scriptKey(env, who) {
 }
 
 async function pending(env, who, now, kind, fields) {
-  await count(env, 'send:' + who.id + ':' + now.slice(0, 10), 40, 'Daily limit reached. Thank you, try again tomorrow')
+  // Photos and notes come from a form, so a day's number is limited against floods. Work on a task is not: each needs a
+  // task claimed first, and the person's own weekly budget decides how much their helper does.
+  if (kind !== 'token') await count(env, 'send:' + who.id + ':' + now.slice(0, 10), 40, 'Daily limit reached. Thank you, try again tomorrow')
   const id = crypto.randomUUID(), names = Object.keys(fields)
   await env.DB.prepare('insert into contributions(id,contributor,kind,at,' + names.join(',') + ') values(?,?,?,?' + ',?'.repeat(names.length) + ')')
     .bind(id, who.id, kind, now, ...names.map(name => fields[name] ?? null)).run()
@@ -145,8 +147,9 @@ async function photo(request, env, who, now) {
   if (text.length < 20) fail(400, 'Describe what the photo shows in at least 20 characters')
   if (!source) fail(400, 'Say where the photo came from and who took it')
   // A private photo guides the work but is never shown or served to the public.
-  // With anonymize, the upload itself is never served either, because it shows the faces. The owner publishes a copy with the faces hidden.
-  return pending(env, who, now, 'photo', { text, source, place: clean(form.get('place'), 120), image: await keep(env, form.get('image')), private: form.get('private') ? 1 : 0, anonymize: form.get('anonymize') ? 1 : 0 })
+  // No upload is served, because it may show faces. The owner publishes a copy with the faces hidden.
+  // anonymize stays on unless the sender lets the workers model characters on the people in the photo.
+  return pending(env, who, now, 'photo', { text, source, place: clean(form.get('place'), 120), image: await keep(env, form.get('image')), private: form.get('private') ? 1 : 0, anonymize: form.get('use_faces') ? 0 : 1 })
 }
 
 async function note(request, env, who, now) {
@@ -946,7 +949,7 @@ async function person(name, env) {
   ])
   for (const row of work.results) {
     if (row.private) row.image = row.text = row.place = null
-    if (row.anonymize) row.image = null
+    if (row.kind === 'photo') row.image = null
   }
   return json({ name: who.name, ...shown(who), look: who.look, since: who.created, totals: totals.results, models: models.results, work: work.results }, 200, 'public, max-age=60')
 }
@@ -974,10 +977,10 @@ async function moderate(request, env) {
   return json({ done: true })
 }
 
-// Uploaded images stay private until the owner accepts them. Private photos, photos with faces to anonymize and patches stay private for good.
-// A file is named after its content, so the same picture sent twice shares one file. One private or anonymize mark on it closes it for every copy.
+// Uploaded images stay private until the owner accepts them. Photos and patches stay private for good, as a photo may show faces.
+// A file is named after its content, so the same picture sent twice shares one file. One photo upload of it closes it for every copy.
 async function fileOf(name, request, env, now) {
-  const open = await env.DB.prepare("select 1 from contributions where state='accepted' and (image=? or current=?) and not exists (select 1 from contributions where image=? and (private=1 or anonymize=1))").bind(name, name, name).first()
+  const open = await env.DB.prepare("select 1 from contributions where state='accepted' and (image=? or current=?) and not exists (select 1 from contributions where image=? and kind='photo')").bind(name, name, name).first()
     || await env.DB.prepare('select 1 from contributors where avatar=? and blocked=0').bind(name).first()
   // The sender may look at their own upload before it is accepted.
   const who = !open && await visitor(request, env, now)

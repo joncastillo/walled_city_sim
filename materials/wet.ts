@@ -4,6 +4,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { depressions, rainOnConcrete, rainFilm } from './pools'
 import { concreteFloor } from './concrete'
 import { reflectGround } from '../engine/batch-visibility'
+import { storeLikeScreen } from '../engine/reflection-format'
 
 // How far the water's shader reads from the mirrored point, as a share of the reflection's picture:
 // the relief bends the ray by up to half of 'bend' times 1.15, and the blur adds up to 1.24 times 'soften'.
@@ -120,6 +121,7 @@ export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number,
      float coverage=pool*(.6+.4*pool);
      gl_FragColor=vec4(reflected,min(.56,fresnel)*coverage);`,
     )
+  storeLikeScreen(mirror)
   const reflect = mirror.onBeforeRender
   function draw(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
     // The view being drawn has just placed every object. Do not walk the whole scene a second time.

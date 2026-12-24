@@ -1,0 +1,152 @@
+import * as T from 'three'
+
+// Three.js walks every object of a scene on every frame: once to place them all, and once more for the view and
+// for each reflection to list what to draw. The street has 35,000 objects, and hardly any of them move. On
+// 2026-12-24 those walks took about a third of a frame on Mid.
+//
+// 'restScene' gives the scene two short cuts. The picture does not change.
+// 1. A part of the scene that has not moved for a while rests: it is not placed again until something in it moves.
+//    Resting parts are looked over in turn, so one that starts to move is noticed within a few frames. A part whose
+//    own top object moves, or is shown or hidden, is noticed at once.
+// 2. For each view Three.js gets a flat list of the objects that are switched on, not the whole tree.
+//
+// Call it last, after everything else that hooks into the scene's onBeforeRender.
+
+// Counts every change to who is inside whom, so that the lists are made again only when needed.
+let changes = 0
+let watching = false
+function watchTree() {
+  if (watching) return
+  watching = true
+  const own = T.Object3D.prototype, { add, remove, clear, attach } = own
+  own.add = function (...objects) { changes++; return add.apply(this, objects) }
+  own.remove = function (...objects) { changes++; return remove.apply(this, objects) }
+  own.clear = function () { changes++; return clear.call(this) }
+  own.attach = function (object) { changes++; return attach.call(this, object) }
+}
+
+// Objects in one resting part, at most. Frames between two looks at the same part, and still looks before it rests.
+const partSize = 300, turns = 5, patience = 6
+
+type Part = { root: T.Object3D, resting: boolean, still: number, sum: number, x: number, y: number, z: number, turn: number, shown: boolean }
+type Stem = { node: T.Object3D, parent: number }
+
+const plain = (o: T.Object3D) => o.updateMatrixWorld === T.Object3D.prototype.updateMatrixWorld
+
+// One number that changes when anything in the part moves.
+function sumUp(o: T.Object3D): number {
+  const { position: p, quaternion: q, scale: s, children } = o
+  let sum = 0
+  if (o.matrixAutoUpdate) sum = p.x * 1.13 + p.y * 2.27 + p.z * 3.41 + (q as unknown as { _x: number })._x * 4.57 + (q as unknown as { _y: number })._y * 5.71 +
+    (q as unknown as { _z: number })._z * 6.83 + (q as unknown as { _w: number })._w * 7.97 + s.x * 8.11 + s.y * 9.29 + s.z * 10.37
+  else if (o.matrixWorldAutoUpdate) {
+    const e = o.matrix.elements
+    for (let i = 0; i < 16; i++) sum += e[i] * (i + 1.19)
+    if (o.matrixWorldNeedsUpdate) return NaN
+  }
+  for (let i = 0; i < children.length; i++) sum = sum * 1.0000001 + sumUp(children[i]) * (1 + (i % 97) * .0137)
+  return sum + children.length
+}
+
+export function restScene(scene: T.Scene) {
+  watchTree()
+  const known = new WeakMap<T.Object3D, Part>()
+  let stems: Stem[] = [], parts: { part: Part, stem: number }[] = [], placedAt = -1, frame = 0
+  function split() {
+    placedAt = changes
+    stems = [{ node: scene, parent: -1 }]
+    parts = []
+    const size = (o: T.Object3D): number => { let n = 1; for (const child of o.children) n += size(child); return n }
+    for (let s = 0; s < stems.length; s++) for (const child of stems[s].node.children) {
+      if (plain(child) && size(child) > partSize) { stems.push({ node: child, parent: s }); continue }
+      let part = known.get(child)
+      if (!part) known.set(child, part = { root: child, resting: false, still: 0, sum: NaN, x: 0, y: 0, z: 0, turn: 0, shown: true })
+      // Something may have been put into it.
+      part.resting = false
+      parts.push({ part, stem: s })
+    }
+  }
+
+  const place = scene.updateMatrixWorld, was = new T.Matrix4()
+  scene.updateMatrixWorld = function (force) {
+    if (force) { place.call(scene, force); return }
+    if (placedAt !== changes) split()
+    frame++
+    const moved: boolean[] = []
+    for (let s = 0; s < stems.length; s++) {
+      const { node, parent } = stems[s]
+      was.copy(node.matrixWorld)
+      if (node.matrixAutoUpdate) node.updateMatrix()
+      if (node.matrixWorldAutoUpdate) {
+        if (parent < 0) node.matrixWorld.copy(node.matrix)
+        else node.matrixWorld.multiplyMatrices(stems[parent].node.matrixWorld, node.matrix)
+      }
+      node.matrixWorldNeedsUpdate = false
+      moved.push((parent >= 0 && moved[parent]) || !was.equals(node.matrixWorld))
+    }
+    for (let i = 0; i < parts.length; i++) {
+      const { part, stem } = parts[i], { root } = part, p = root.position, turn = root.quaternion.y
+      if (moved[stem] || p.x !== part.x || p.y !== part.y || p.z !== part.z || turn !== part.turn || root.visible !== part.shown) {
+        part.x = p.x; part.y = p.y; part.z = p.z; part.turn = turn; part.shown = root.visible
+        part.resting = false
+        part.still = 0
+      }
+      if ((i + frame) % turns === 0) {
+        const sum = sumUp(root)
+        if (sum === part.sum) { if (++part.still >= patience) part.resting = true }
+        else { part.sum = sum; part.still = 0; part.resting = false }
+      }
+      if (!part.resting) root.updateMatrixWorld(moved[stem])
+    }
+  }
+
+  // What Three.js would draw, without the groups around it. An object keeps its own children.
+  // 'batch' is an object's number among those that engine/batch-visibility.ts judges, or -1.
+  let drawn: T.Object3D[] = [], batch = new Int32Array(0), groupOf: number[] = [], groups: T.Object3D[] = [], over: number[] = [], listedAt = -1
+  function list() {
+    listedAt = changes
+    drawn = []; groupOf = []; groups = [scene]; over = [-1]
+    const visit = (o: T.Object3D, group: number) => {
+      const kind = o as T.Object3D & Record<string, unknown>
+      const whole = kind.isMesh || kind.isLine || kind.isPoints || kind.isSprite || kind.isLight || (kind.isLOD && (o as T.LOD).autoUpdate) || (kind.isGroup && o.renderOrder)
+      if (whole) { drawn.push(o); groupOf.push(group); return }
+      if (!o.children.length) return
+      const at = groups.push(o) - 1
+      over.push(group)
+      for (const child of o.children) visit(child, at)
+    }
+    for (const child of scene.children) visit(child, 0)
+    batch = Int32Array.from(drawn, o => numbers.get(o) ?? -1)
+  }
+
+  const leftOut = scene.userData.leftOut as { marks: Uint8Array, batches: T.Object3D[] } | undefined
+  const marks = leftOut?.marks ?? new Uint8Array(0), numbers = new Map(leftOut?.batches.map((o, i) => [o, i]))
+  scene.userData.flatLists = true
+  const before = scene.onBeforeRender, after = scene.onAfterRender
+  let real: T.Object3D[] | null = null
+  const open: boolean[] = []
+  function putBack() {
+    if (real) scene.children = real
+    real = null
+  }
+  scene.onBeforeRender = function (...args) {
+    putBack()
+    before.apply(this, args)
+    // Shadows are drawn from the whole tree, for lamps that see more than this view does.
+    if (args[0]?.shadowMap.enabled) return
+    if (listedAt !== changes) list()
+    for (let g = 0; g < groups.length; g++) open[g] = groups[g].visible && (g === 0 || open[over[g]])
+    const now: T.Object3D[] = []
+    for (let i = 0; i < drawn.length; i++) {
+      if (!open[groupOf[i]] || (batch[i] >= 0 && marks[batch[i]])) continue
+      if (drawn[i].visible) now.push(drawn[i])
+    }
+    real = scene.children
+    scene.children = now
+  }
+  scene.onAfterRender = function (...args) {
+    putBack()
+    after.apply(this, args)
+  }
+  scene.userData.restInfo = () => ({ parts: parts.length, resting: parts.filter(p => p.part.resting).length, stems: stems.length, drawn: drawn.length, groups: groups.length, changes })
+}

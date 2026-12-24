@@ -2,32 +2,9 @@
 // green coat showing through, small mosaic floor tiles, a smoke-stained ceiling, a green steel window and dark
 // wooden door frames. Textures are made in code, once, and shared. Positions come from the room's inside corner.
 import * as T from 'three'
-import { canvasMap, paintedMaps, random } from '../module'
+import { canvasMap, clamp, fbm, hash, mix, paintedMaps, random, smooth } from '../module'
 
-export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
-export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
-export const mix = (a: number[], b: number[], t: number) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t)
-export const hash = (x: number, y: number, s: number) => {
-  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1442695041)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295
-}
-// Value noise that repeats every 'px' by 'py' cells.
-function noise(x: number, y: number, px: number, py: number, seed: number) {
-  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi
-  const at = (i: number, j: number) => hash(((i % px) + px) % px, ((j % py) + py) % py, seed)
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy)
-  return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v
-}
-// Fractal noise over the unit square, 'n' by 'm' cells at the first octave.
-export function fbm(u: number, v: number, n: number, m: number, seed: number, octaves = 4) {
-  let sum = 0, amp = .5, total = 0
-  for (let o = 0; o < octaves; o++) {
-    sum += amp * noise(u * n, v * m, n, m, seed + o * 17)
-    total += amp; amp *= .55; n *= 2; m *= 2
-  }
-  return sum / total
-}
+export { clamp, fbm, hash, mix, smooth }
 
 export type Texel = { color: number[], height: number, rough: number }
 export function paint(width: number, height: number, texel: (u: number, v: number) => Texel) {

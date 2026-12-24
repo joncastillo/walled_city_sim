@@ -2,7 +2,7 @@
 // and who works on what, and shows the work board: a small picture of every try with its score.
 // See docs-project/contributors.md.
 import { $, call, count, make, post } from './contributor.js'
-import { headerSign, helperArt, helperState } from './helper-sign.js'
+import { headerSign, helperArt, helperNow, helperState } from './helper-sign.js'
 import { portrait } from './portrait.js'
 
 const time = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -125,6 +125,7 @@ function helperCard(helper) {
     $('helper-art').dataset.state = helperState(helper)
     $('helper-art').replaceChildren(helperArt(helper, 76))
   }
+  $('helper-now').textContent = helperNow(helper)
   began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
   clock()
   $('helper-tokens').textContent = count(helper.tokens)

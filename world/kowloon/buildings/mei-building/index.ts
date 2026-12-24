@@ -19,6 +19,7 @@ import { lampPower, lightRooms, switchRooms } from './switching'
 import { tenthLamps } from './tenth-lamps'
 import { updateAreaLight } from '../../../../engine/lighting/area-light'
 export { litRooms, litFiles } from './areas'
+export { paintWallsAhead, wallsPainted } from './wall-pictures'
 import { meiFloor, meiToilet } from './mei-finish'
 import { toilets } from './plan'
 

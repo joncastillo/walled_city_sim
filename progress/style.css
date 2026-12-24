@@ -47,14 +47,26 @@
   .stamp-open { @apply rotate-2 text-[#5b9bd8]; }
   .plate { @apply flex min-h-24 flex-col items-start justify-between gap-2 rounded-[3px] border-2 px-4 pt-5 pb-3 text-left;
     border-color: var(--paint); color: var(--paint); box-shadow: 3px 3px 0 #0009;
-    background: radial-gradient(circle at 9px 9px, #0006 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 9px) 9px, #0006 2px, transparent 2.6px), #efe4c6; }
+    background: var(--worn), #efe4c6; background-position: var(--spot); }
+  /* Years on a wall: the screws and the rust that ran down from them, dirt along the foot, damp stains and fine grime.
+     --at moves the stains, so that no two plates in a row are worn alike. */
+  .plate { --at: 0px;
+    --worn: radial-gradient(circle at 9px 9px, #0008 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 9px) 9px, #0008 2px, transparent 2.6px),
+      linear-gradient(#8a4a1ccc, #8a4a1c00) 7px 11px / 4px 46% no-repeat, linear-gradient(#8a4a1c99, #8a4a1c00) calc(100% - 7px) 11px / 3px 30% no-repeat,
+      linear-gradient(to top, #4a321a66, transparent 26%), radial-gradient(ellipse at center, transparent 58%, #5a3d1e55),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .016' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .23 0 0 0 0 .1 2.6 0 0 0 -1.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .06' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .14 0 0 0 0 .08 0 1.1 0 0 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+    --spot: 0 0, 0 0, 7px 11px, calc(100% - 7px) 11px, 0 0, 0 0, var(--at) calc(var(--at) / 2), 0 0; }
+  /* A plate small enough for a line of text. */
+  .plate-small { @apply min-h-0 flex-row items-center gap-3 px-5 py-2 text-center; }
+  .plate-small span { @apply text-xl sm:text-2xl; }
   .plate span { @apply text-2xl leading-none font-bold tracking-[0.14em] sm:text-3xl; font-family: "Noto Serif TC", "Songti TC", PMingLiU, MingLiU, serif; }
   .plate b { @apply text-xs leading-snug font-semibold tracking-[0.08em] text-[#2b2620] uppercase sm:text-sm; }
   .plate:hover { background-color: #f8f0d8; }
   /* A way to help that does not work yet stays in place, greyed out. */
   .plate:disabled { @apply cursor-not-allowed opacity-40 grayscale; box-shadow: none; background-color: #efe4c6; }
   .plate[aria-selected="true"] { border-color: #efe4c6; color: #efe4c6; box-shadow: none; transform: translate(2px, 2px);
-    background: radial-gradient(circle at 9px 9px, #0007 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 9px) 9px, #0007 2px, transparent 2.6px), var(--paint); }
+    background: var(--worn), var(--paint); background-position: var(--spot); }
   .plate[aria-selected="true"] b { @apply text-[#efe4c6]; }
   .card { @apply mt-4 scroll-mt-4 rounded border border-line p-5; }
 
