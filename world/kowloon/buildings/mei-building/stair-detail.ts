@@ -98,6 +98,13 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     }
   })
 
+  stairRail(g, n, entry)
+}
+
+// The red capped handrail and its bent flat-bar infill on both flights of storey n, after P38.
+export function stairRail(g: T.Group, n: number, entry: number) {
+  const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
+  const head = entry - 8 * tread, lip = .06
   about(g, 'home-core-rail', () => {
     const za = mid - .045, zb = mid + .045, up = .86
     const hA = (x: number) => Math.min(half + up, low + (entry - x) / tread * rise + up + .03)

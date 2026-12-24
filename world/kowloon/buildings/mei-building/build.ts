@@ -38,7 +38,7 @@ import { dampWell, dressUpper } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
-import { stairDetail, stairServices } from './stair-detail'
+import { stairDetail, stairRail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
 import { upperClinicRoom } from './upper-clinic'
 import { upperLanding } from './upper-landing'
@@ -396,6 +396,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     // Up to 3/F the stair has its cheek, rail and soffit after P38.
     const detail = g.children.length
     if (n <= 3 || n === 7) stairDetail(g, n, entry)
+    // 8/F has the same rail over its plain steps.
+    if (n === 8) stairRail(g, n, entry)
     // Added after 2/F and 3/F were baked, so lit live there.
     if (n > 1) for (const part of g.children.slice(detail)) part.traverse(o => { o.userData.excludeFromBake = true })
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
@@ -414,7 +416,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       }
       if (n <= 3 || n === 7) for (const old of g.children.slice(blocks)) (old as T.Mesh).material = unseen
     })
-    // On 7/F the modelled rail replaces the plain rods, which stay unseen so the light bake's mesh count holds.
+    // On 7/F and 8/F the modelled rail replaces the plain rods, which stay unseen so the light bake's mesh count holds.
     const plain = g.children.length
     if (n > 3) about(g, 'home-core-rail', () => {
       rod(g, [entry, low + .9, stair.mid - .09], [n ? stair.turn : head, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
@@ -422,7 +424,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })
-    if (n === 7) for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+    if (n === 7 || n === 8) for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
   }
 
   // The stair's own walls: a doorway on to each floor, and a wall behind the half landing.
