@@ -54,6 +54,10 @@ const edits: Edit[] = [
       'WebGLUniforms.upload( _gl, getUniformList( materialProperties ), m_uniforms, textures );\n',
     tabs(4) + 'if ( materialProperties.needsLights && refreshLights ) program.lampStamp = lights.state.stamp;\n'),
 
+  addAfter('Marking the lamps costs a dozen writes for each material. Skip it when they already carry this mark.',
+    'function markUniformsLightsNeedsUpdate( uniforms, value ) {\n\n',
+    tabs(3) + 'if ( uniforms.lampsMarked === value && ' + compare + ' === false ) return;\n' + tabs(3) + 'uniforms.lampsMarked = value;\n'),
+
   addAfter('The shadow matrices go with the lamps: Three.js would send them on every material change.',
     tabs(3) + 'uniforms.hemisphereLights.needsUpdate = value;\n',
     tabs(3) + 'const matrices = value || ' + compare + ';\n' +
