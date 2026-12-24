@@ -42,7 +42,12 @@
           <p>The city came down in 1993. We are rebuilding it room by room, and four kinds of help move it forward. Pick one below. Everything you send is reviewed before it counts.</p>
         </section>
         <section id="crew" class="flex flex-1 flex-col rounded border border-line p-5" hidden>
-          <h2 id="working" class="font-serif text-2xl text-[#9fe0b0]"></h2>
+          <div class="flex items-start gap-3">
+            <h2 id="working" class="flex-1 font-serif text-2xl text-[#9fe0b0]"></h2>
+            <button id="who-toggle" type="button" class="ghost min-h-9 w-9 shrink-0 px-0 text-xl leading-none" aria-expanded="false" aria-controls="who" hidden>+</button>
+          </div>
+          <!-- The plus button opens the names of the agents at work, one pill each. The minus button folds them away. -->
+          <div id="who" class="mt-3 flex flex-wrap gap-2" hidden></div>
           <ul id="doing" class="mt-3 max-h-52 space-y-2 overflow-y-auto pr-2 text-sm text-muted" tabindex="0" aria-label="What each agent is doing"></ul>
         </section>
       </div>

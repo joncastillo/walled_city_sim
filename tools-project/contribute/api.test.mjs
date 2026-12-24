@@ -507,6 +507,8 @@ test('the game can ask how many agents are at work', async () => {
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Fix a sign', brief: 'Correct the lettering on the tea shop sign.' } })
   assert.equal((await call('POST', 'claim', { token: await join('Night_Shift'), body: { tools: ['claude'] } })).status, 200)
   assert.equal(await count(), 7)
+  // The names behind that number, for the pills on the contribute page.
+  assert.deepEqual((await call('GET', 'working')).data.who.map(one => one.name + ':' + one.agents), ['b1:4', 'clinic:2', 'Night_Shift:1'])
   assert.equal(await count('2026-12-23T10:04:00.000Z'), 7)
   assert.equal(await count('2026-12-23T10:06:00.000Z'), 1)
   assert.equal(await count('2026-12-23T11:01:00.000Z'), 0)

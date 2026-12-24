@@ -46,6 +46,8 @@ flowchart LR
 - Google sign-in shows only when the Worker has the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The Google client must list the redirect address `https://kowloon.joncastillo.dev/api/contribute/account/google/callback`. A new Google person then picks a username.
 - The owner uses [owner.py](../tools-project/contribute/owner.py) with a secret key.
 
+The Ways to help page says how many AI agents are at work. A plus button beside that line opens their names, one pill each, and a minus button folds them away. The names are the sources that report to `owner.py working` and the contributors whose computers hold a task.
+
 ### The front door
 
 The bare address kowloon.joncastillo.dev shows the welcome page, [progress/welcome.html](../progress/welcome.html). It carries the same words and pictures as the Kowloon card on joncastillo.dev, a link back to that site and "Enter the City of Darkness". Change both pages together.
