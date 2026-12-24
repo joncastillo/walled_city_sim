@@ -241,6 +241,25 @@ finished street has the same 13,283,062 triangles in the same places as with `?m
 A piece that merges early gets its own copy of any shape that a waiting piece also uses, as
 the merge moves the shape itself.
 
+The first runs on a real iPhone 14 Pro Max followed that day, watched over the local
+network. Safari closed the page in four places, and each has its own remedy, all on
+lighter graphics:
+
+- While the South Street shops were fitted. `study-shops.ts` wrote out every corner of
+  every triangle; with shared corners its shapes went from 105 MB to 53 MB. The four
+  shops now come one at a time, a few seconds into play (`later-shops`).
+- While the graphics were prepared. Every large picture was made smaller at once, so the
+  page held both copies. This now happens as each part stands (`fitPictures` in
+  `apps-project/explore.ts`), and that step holds 201 MB of pictures in place of 327 MB.
+- On the walk into the lane, with 2,674 meshes on the graphics card. Well past its limit,
+  `meshResidency` now takes off whatever is out of view at once.
+- After three minutes of play, with 3,611 meshes. What was glimpsed during a turn was sent
+  but never listed, so it never came off. It is now listed as it is sent.
+
+The phone then loaded in 43 s and walked the whole road and back for two minutes, with at
+most 2,471 meshes on the card, most of them in view, and 1,539 pictures. It runs at 15 to
+40 frames a second. Pictures have no limit of their own yet.
+
 On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
 their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):
 3,602 pieces above the first storey of flats. Nobody can walk into those flats. The

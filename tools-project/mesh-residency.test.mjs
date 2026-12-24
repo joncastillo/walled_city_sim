@@ -63,3 +63,14 @@ test('taking a mesh off moves the frame number on', () => {
   keep.sweep(scene, 5000, renderer)
   assert.equal(renderer.info.render.frame, 8)
 })
+
+test('well past the limit, meshes out of view go at once', () => {
+  const scene = new T.Scene(), all = Array.from({ length: 300 }, () => mesh(scene))
+  const keep = meshResidency(100)
+  for (const one of all) keep.saw(one.m, 0)
+  // The last 50 are still in view a moment later.
+  for (const one of all.slice(250)) keep.saw(one.m, 500)
+  keep.sweep(scene, 500)
+  assert.equal(scene.userData.heldMeshes, 100)
+  assert.ok(all.slice(250).every(one => one.freed() === 0))
+})
