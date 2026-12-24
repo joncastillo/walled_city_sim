@@ -38,6 +38,15 @@ function card(item) {
   // A fix that was accepted is in the game. The agent's own words follow when it left any.
   const checked = item.triage === 'fixed' && item.state === 'accepted' ? 'An AI agent checked this and fixed it.' : CHECKED[item.triage]
   if (checked) body.append(make('p', 'mt-0 text-sm text-muted', checked + (item.triage_note ? ' It said: ' + item.triage_note : '')))
+  // The verdict with its evidence: what was checked, who read the work, and the commit it went into the game with.
+  if (item.review_note) {
+    const why = item.state === 'accepted' ? 'Why it was accepted' : item.state === 'rejected' ? 'Why it was refused. The task is open again for someone to redo.' : 'Why it still waits'
+    body.append(make('h4', 'text-sm font-semibold text-ivory', why), make('p', 'mt-1 max-w-none whitespace-pre-wrap break-words text-sm', item.review_note))
+  }
+  if (item.commit_sha) {
+    const change = Object.assign(make('a', 'link mt-2 inline-block text-sm', 'See the change on GitHub'), { href: 'https://github.com/joncastillo/walled_city_sim/commit/' + item.commit_sha, target: '_blank', rel: 'noopener' })
+    body.append(change)
+  }
   if (item.text) body.append(make('p', 'whitespace-pre-wrap break-words', item.text))
   const shots = [['Before', item.previous], ['Your result', item.current], ['Finished', item.completed], ['Photo', item.image]].filter(pair => pair[1])
   if (shots.length) {

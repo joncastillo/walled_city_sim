@@ -12,6 +12,7 @@ let say = () => {}
 // The kinds of task in the order the helper takes them, with what each means in plain words.
 const KINDS = [['rendering', 'Rendering', 'Pictures and 3D models of the things in the city'], ['characters', 'Characters', 'Faces, and how people move'],
   ['narration', 'Narration', 'Lines Mei says about a place or a thing'], ['reports', 'Visitor reports', 'Checking and fixing what visitors told us'],
+  ['reviews', 'Reviews', "Reading another contributor's work before it goes into the game"],
   ['map', 'New places', 'Adding streets and buildings to the map'], ['other', 'Other', 'Everything else']]
 // The groups the person opened or closed by hand stay that way when the list is read again.
 const groupOpen = {}
