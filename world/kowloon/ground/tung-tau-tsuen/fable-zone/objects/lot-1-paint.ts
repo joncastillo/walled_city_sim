@@ -150,6 +150,41 @@ function plainDraw(c: C2) {
   for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(50,42,30,' + (.04 + r() * .07) + ')'; c.fillRect(r() * s, r() * s, 2 + r() * 30, 1) }
 }
 
+// What a shop pane shows of the street behind the viewer, as see-through paint: the sky over the estate at the
+// top, the pale blocks across the road with their rows of windows, the dark of the carriageway and its traffic,
+// then dust thrown up from the pavement. Invented in outline; it tiles sideways.
+function glassDraw(c: C2) {
+  const s = 512, r = rng(83)
+  c.clearRect(0, 0, s, s)
+  c.fillStyle = 'rgba(196,210,206,.13)'; c.fillRect(0, 0, s, s)
+  const sky = c.createLinearGradient(0, 0, 0, s * .36)
+  sky.addColorStop(0, 'rgba(232,240,244,.5)'); sky.addColorStop(.7, 'rgba(226,236,240,.3)'); sky.addColorStop(1, 'rgba(226,236,240,.05)')
+  c.fillStyle = sky; c.fillRect(0, 0, s, s * .36)
+  // The estate blocks: slabs of different heights, each with bands of shadowed balconies.
+  for (let x = -40; x < s;) {
+    const wide = 70 + r() * 120, top = s * (.14 + r() * .16), foot = s * .64
+    for (const dx of [0, s]) {
+      c.fillStyle = 'rgba(186,182,168,.22)'; c.fillRect(x + dx, top, wide, foot - top)
+      for (let y = top + 8, k = 0; y < foot - 6; y += 13, k++) for (let bx = 4; bx < wide - 8; bx += 17) if ((k * 7 + bx) % 5) { c.fillStyle = 'rgba(52,56,58,.11)'; c.fillRect(x + dx + bx, y, 13, 5) }
+    }
+    x += wide + 12 + r() * 50
+  }
+  // The road: a dark band with the roofs of passing vans as lighter smears, and the far kerb's railing.
+  const road = c.createLinearGradient(0, s * .62, 0, s * .82)
+  road.addColorStop(0, 'rgba(40,44,48,.06)'); road.addColorStop(.3, 'rgba(40,44,48,.3)'); road.addColorStop(1, 'rgba(40,44,48,.1)')
+  c.fillStyle = road; c.fillRect(0, s * .62, s, s * .2)
+  for (let i = 0; i < 4; i++) { const x = r() * s, w = 50 + r() * 70; c.fillStyle = i % 2 ? 'rgba(226,224,214,.16)' : 'rgba(70,74,78,.16)'; for (const dx of [0, -s]) c.fillRect(x + dx, s * (.68 + r() * .03), w, 22 + r() * 14) }
+  // Dust low on the pane, hand marks at the height of a push, and the slanting sheen of daylight.
+  const dust = c.createLinearGradient(0, s * .78, 0, s)
+  dust.addColorStop(0, 'rgba(150,140,118,0)'); dust.addColorStop(1, 'rgba(150,140,118,.34)')
+  c.fillStyle = dust; c.fillRect(0, s * .78, s, s * .22)
+  speckle(c, s, s, 2600, 85, .12, 2)
+  for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(214,214,204,.1)'; c.beginPath(); c.ellipse(r() * s, s * (.52 + r() * .12), 10 + r() * 14, 6 + r() * 8, r() * 3, 0, 7); c.fill() }
+  c.save(); c.transform(1, 0, -.5, 1, 0, 0)
+  for (let i = 0; i < 5; i++) { const x = r() * s * 1.5, w = 14 + r() * 40, g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x, 0, w, s) }
+  c.restore()
+}
+
 // A white painted board that has hung in the rain for years.
 export function whiteBoard(c: C2, w: number, h: number, seed: number) {
   c.fillStyle = '#e9e5d8'; c.fillRect(0, 0, w, h)
@@ -180,11 +215,14 @@ function make() {
   const grit = canvasMap(256, 256, c => { c.fillStyle = '#808080'; c.fillRect(0, 0, 256, 256); speckle(c, 256, 256, 9000, 7, .5, 2.2) })
   grit.repeat.set(9, 9)
   const iron = canvasMap(256, 256, ironDraw), plain = canvasMap(256, 256, plainDraw)
+  const reflection = canvasMap(512, 512, glassDraw)
+  reflection.repeat.set(1 / 3.1, 1 / 3.2)
   return {
     render: new T.MeshStandardMaterial({ map: render, bumpMap: grit, bumpScale: .6, roughness: .94, vertexColors: true }),
     iron: new T.MeshStandardMaterial({ map: iron, roughness: .7, metalness: .25, vertexColors: true }),
     plain: new T.MeshStandardMaterial({ map: plain, roughness: .82, vertexColors: true }),
-    // Shop glass: clear enough to show the goods, with a grey bloom of street dust.
-    glass: new T.MeshStandardMaterial({ color: '#c9d6d2', roughness: .08, metalness: .1, transparent: true, opacity: .2, depthWrite: false }),
+    // Shop glass: clear enough to show the goods, with a grey bloom of street dust and the street's own
+    // reflection painted in (the scene has nothing for a real one to pick up). The picture spans one shop front.
+    glass: new T.MeshStandardMaterial({ map: reflection, color: '#ffffff', roughness: .08, metalness: .1, transparent: true, depthWrite: false }),
   }
 }
