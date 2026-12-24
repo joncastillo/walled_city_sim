@@ -40,6 +40,23 @@ function flightPart(g: T.Group, name: string, n: number) {
   return true
 }
 
+// Years of hands: the red is chipped and grimed.
+function handled(part: T.Object3D) {
+  part.traverse(o => {
+    if (o instanceof T.Mesh) for (const m of [o.material].flat() as T.Material[]) artWash(m, { name: 'courtstain', tile: .45, mean: [.416, .413, .377], amount: .85, grey: true })
+  })
+}
+
+/** The modelled rail and its bent steel infill alone, for a storey that has no other stair detail. False where the
+ * parts are not loaded. Its foot plates sit in the steps, so it needs nothing under it. */
+export function stairRail(g: T.Group, n: number) {
+  const first = g.children.length
+  if (!flightPart(g, 'rail', n)) return false
+  handled(g.children[first])
+  flightPart(g, 'infill', n)
+  return true
+}
+
 // The two flights of storey n: the first climbs west on the north half, the second east on the south half.
 export function stairDetail(g: T.Group, n: number, entry: number) {
   const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
@@ -115,10 +132,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     // The broad red capping of P38, wider than a pipe rail.
     const red = g.children.length
     if (!flightPart(g, 'rail', n)) railGrip(g, points, .032)
-    // Years of hands: the red is chipped and grimed, and cast collars show where the lengths join.
-    for (const part of g.children.slice(red)) part.traverse(o => {
-      if (o instanceof T.Mesh) for (const m of [o.material].flat() as T.Material[]) artWash(m, { name: 'courtstain', tile: .45, mean: [.416, .413, .377], amount: .85, grey: true })
-    })
+    for (const part of g.children.slice(red)) handled(part)
     const collar = aged('#5a3a2a')
     for (const [from, to, z, at] of [[entry - .55, head + .3, za, hA], [turn + .42, end - .32, zb, hB]] as const) for (let k = 0; k < 3; k++) {
       const x = from + (to - from) * k / 2, a = x - .016, b = x + .016

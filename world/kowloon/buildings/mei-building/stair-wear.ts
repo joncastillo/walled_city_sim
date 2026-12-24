@@ -110,6 +110,8 @@ const skins: Record<number, Record<string, string>> = {
   2: { rail, infill, soffit, treads: treads(5.6), wall: wall(5.6) },
   3: { rail, infill, soffit, treads: treads(8.32), wall: wall(8.32) },
   4: { rail, infill, soffit, treads: treads(11.04), wall: wall(11.04) },
+  // The family home's flight down and up: its rail and infill only.
+  5: { rail, infill },
   7: { rail, infill, soffit, treads: treads(19.2), wall: wall(19.2) },
 }
 

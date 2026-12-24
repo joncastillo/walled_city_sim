@@ -37,7 +37,7 @@ import { dampWell, dressUpper } from './stair-wear'
 import { tileTheatre } from './theatre-tiles'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
-import { stairDetail, stairServices } from './stair-detail'
+import { stairDetail, stairRail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
 import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
@@ -414,7 +414,12 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })
-    if (n === 7) for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+    // The flights into and out of the family home on 5/F have the modelled rail too, lit live.
+    const bare = g.children.length
+    let railed = n === 7
+    if (n === 4 || n === 5) about(g, 'home-core-rail', () => { railed = stairRail(g, n) })
+    for (const part of g.children.slice(bare)) part.traverse(o => { o.userData.excludeFromBake = true })
+    if (railed) for (const old of g.children.slice(plain, bare)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
   }
 
   // The stair's own walls: a doorway on to each floor, and a wall behind the half landing.
