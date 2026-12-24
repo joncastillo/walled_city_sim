@@ -4,8 +4,6 @@
 import * as T from 'three'
 import { weather } from '../../../../components/architecture/b1-parts/weather'
 
-const STOREY = 2.72
-
 /** Weathers a window part's glass. along is the wall's run; from a bar's place on it; sill the opening's foot. */
 export function barWindows(window: T.Object3D, key: string, along: 'x' | 'z', from: number, sill: number, flats: [number, number]) {
   const glsl = `
@@ -47,18 +45,4 @@ export function surround(shell: T.Object3D, along: 'x' | 'z', face: number, inwa
   block(a1, a1 + .045, y0, y1 + .09, .085, plaster)
   block(a0, a1, y1, y1 + .09, .085, plaster)
   block(a0 - .09, a1 + .045, y0 - .045, y0, .12, stone)
-}
-
-/** The sewing room's two east and two south windows (tools-project/blender/b1/shell2f.py). */
-export function sewingWindows(shell: T.Object3D) {
-  const east = shell.getObjectByName('sh2-window-east'), south = shell.getObjectByName('sh2-window-south')
-  if (!east || !south) return
-  const sill = 6.5, head = 7.75
-  barWindows(east, 'sh3-bars-e', 'z', -1.595, sill + STOREY, [.375, .9])
-  barWindows(south, 'sh3-bars-s', 'x', -7.415, sill + STOREY, [.375, .9])
-  const stone = materialNamed(east, 'sh3-sill')
-  const walls = [materialNamed(shell.getObjectByName('sh2-wall-east'), 'sh3-wall'), materialNamed(shell.getObjectByName('sh2-wall-south'), 'sh3-wall')]
-  if (!stone || !walls[0] || !walls[1]) return
-  for (const [a, b] of [[-1.68, -.88], [.47, 2.17]]) surround(shell, 'z', -1.6, -1, a, b, sill, head, walls[0], stone)
-  for (const [a, b] of [[-7.5, -6.3], [-3.75, -2.55]]) surround(shell, 'x', 3.05, -1, a, b, sill, head, walls[1], stone)
 }

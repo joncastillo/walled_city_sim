@@ -68,7 +68,7 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
         rod(g, [x, at - .028, z], [x, at + .028, z], .034, iron, 10)
     })
     about(g, 'home-walls', () => {
-      box(g, [inner.west + .006, y + .055, (stair.south + inner.south) / 2], [.012, .11, inner.south - stair.south], wood)
+      box(g, [inner.west + .006, y + .055, (stair.south + inner.south) / 2], [.012, .11, inner.south - stair.south - .004], wood)
       rod(g, [inner.west + .012, y + 2.25, stair.south + .1], [inner.west + .012, y + 2.25, inner.south - .1], .011, '#77756c', 8)
       for (let z = stair.south + .4; z < inner.south - .2; z += .9) box(g, [inner.west + .012, y + 2.25, z], [.026, .032, .018], iron)
       rod(g, [inner.west + .012, y + 1.35, stair.south + 1.2], [inner.west + .012, y + 2.25, stair.south + 1.2], .009, '#77756c', 8)
@@ -78,7 +78,7 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
     about(g, 'home-window-flat', () => {
       for (const { side, from, to, sill } of sills) {
         if (sill <= 0) continue
-        const mid = (from + to) / 2, long = to - from + .1, at = y + sill + .016
+        const mid = (from + to) / 2, long = to - from + .096, at = y + sill + .016
         if (side === 'east') box(g, [inner.east - .045, at, mid], [.11, .032, long], wood)
         else box(g, [mid, at, side === 'north' ? inner.north + .045 : inner.south - .045], [long, .032, .11], wood)
       }
@@ -92,7 +92,7 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
       const count = Math.ceil((b - a) / .62), step = (b - a) / count
       for (let i = 0; i < count; i++) {
         const c = a + (i + .5) * step, skew = (rng() - .5) * .012
-        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.028, c], alongX ? [step - .012, .056, wide] : [wide, .056, step - .012], i % 4 === 1 ? '#8a867a' : '#9b978b')
+        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, wide] : [wide, .052, step - .012], i % 4 === 1 ? '#8a867a' : '#9b978b')
       }
     }
     run(lot.west, inner.east, (lot.north + inner.north) / 2, true, .2)
@@ -140,7 +140,7 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
   about(g, 'home-walls', () => {
     const a = stair.west - .12, b = inner.east, c = inner.north, d = stair.south + .12, at = y + 2.445
     box(g, [(a + b) / 2, at, d + .02], [b - a + .08, .05, .05], '#77736a')
-    box(g, [a - .02, at, (c + d) / 2], [.05, .05, d - c], '#77736a')
+    box(g, [a - .02, at, (c + d) / 2], [.05, .046, d - c], '#77736a')
     for (let i = 0; i < 6; i++) box(g, [a + .2 + rng() * (b - a - .4), y + 2.22 - i % 3 * .05, d + .002], [.02 + rng() * .03, .36 + i % 3 * .1, .003], '#5d5a50')
   })
 }

@@ -106,7 +106,7 @@ export function dressRoomPiece(piece: T.Object3D, kind: string) {
   if (kind === 'longtable') {
     // A fringed red front cloth and a brass incense holder with three sticks.
     box(piece, [cx, .55, max.z + .006], [w * .92, .24, .006], paint('#96231b'))
-    box(piece, [cx, .64, max.z + .01], [w * .92, .025, .004], brass())
+    box(piece, [cx, .64, max.z + .01], [w * .914, .025, .004], brass())
     for (let i = 0; i < 24; i++) box(piece, [cx - w * .44 + i * w * .0383, .41, max.z + .007], [.008, .045, .003], brass())
   }
   if (kind === 'mat') {

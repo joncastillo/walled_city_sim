@@ -119,9 +119,9 @@ export function eighthFittings(root: T.Object3D, wanted: Set<string>) {
         if (side === 'east') box(g, [inner.east - inward, up, along], [deep, high, w], finish)
         else box(g, [along, up, side === 'north' ? inner.north + inward : inner.south - inward], [w, high, deep], finish)
       }
-      put(mid, y + h.sill - .025, .045, wide + .14, .05, .1, paint('#8d887c'))
-      put(mid, y + h.head + .025, .018, wide + .1, .05, .034, wood)
-      for (const e of [h.from - .025, h.to + .025]) put(e, y + (h.sill + h.head) / 2, .018, .05, h.head - h.sill, .034, wood)
+      put(mid, y + h.sill - .022, .045, wide + .14, .05, .1, paint('#8d887c'))
+      put(mid, y + h.head + .025, .018, wide + .096, .05, .034, wood)
+      for (const e of [h.from - .025, h.to + .025]) put(e, y + (h.sill + h.head) / 2, .018, .046, h.head - h.sill, .034, wood)
       put(mid, y + h.head - .045, .04, wide + .06, .008, .008, iron)
       const cloth = paint(cloths[n++ % cloths.length]), drop = (h.head - h.sill) * .9
       for (let k = 0; k < 6; k++) put(h.from + .025 + k * wide * .06, y + h.head - .05 - drop / 2, .035 + (k % 2) * .022, wide * .065, drop - (k % 3) * .012, .008, cloth)

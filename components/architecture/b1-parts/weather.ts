@@ -47,8 +47,7 @@ export function weathered<M extends T.Material>(source: M, key: string, glsl: st
     shader.vertexShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       wearAt = (modelMatrix * vec4(transformed, 1.)).xyz;
       wearNormal = mat3(modelMatrix) * objectNormal;`)
-    shader.fragmentShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\nfloat wearRough = -1.;\nfloat wearMetal = -1.;\nfloat wearBump = 0.;\nfloat wearGlow = 1.;\n' + Object.keys(uniforms).map(name => 'uniform sampler2D ' + name + ';\n').join('') + noise + shader.fragmentShader
-    shader.fragmentShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\nfloat wearRough = -1.;\nfloat wearMetal = -1.;\nfloat wearBump = 0.;\nfloat wearGlow = 1.;\nvec3 wearShine = vec3(0.);\n' + noise + shader.fragmentShader
+    shader.fragmentShader = 'varying vec3 wearAt;\nvarying vec3 wearNormal;\nfloat wearRough = -1.;\nfloat wearMetal = -1.;\nfloat wearBump = 0.;\nfloat wearGlow = 1.;\nvec3 wearShine = vec3(0.);\n' + Object.keys(uniforms).map(name => 'uniform sampler2D ' + name + ';\n').join('') + noise + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec3 wearUp = normalize(wearNormal);
