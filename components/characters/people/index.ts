@@ -19,7 +19,7 @@ import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 import { fingersOf } from './hand'
 
-export { HAND_SHAPES, mixShapes, type FingerName, type HandShape, type HandShapeName } from './hand'
+export { HAND_SHAPES, mixShapes, rod, block, either, within, type FingerName, type HandShape, type HandShapeName, type Solid } from './hand'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
 export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string,
@@ -226,7 +226,8 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     },
     // Separate fingers (hand.ts): finger(side, 'index', bend, spread), thumb(side, bends), a whole named shape such
     // as shape(side, 'pinch'), and tip(side, 'index', out) for where a fingertip is in the world.
-    finger: fingers.finger, thumb: fingers.thumb, shape: fingers.shape, tip: fingers.tip,
+    // wrap(side, solid) closes the fingers until they touch a thing and gives the shape; fingerTo() bends one finger to a point.
+    finger: fingers.finger, thumb: fingers.thumb, shape: fingers.shape, tip: fingers.tip, wrap: fingers.wrap, fingerTo: fingers.fingerTo, jointsIn: fingers.jointsIn,
     get talking() { return cues !== null },
     // The clock gives seconds into the recording, so lips follow the sound itself.
     say(next: Cue[], seconds: () => number, direction = '') {
