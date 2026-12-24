@@ -1,11 +1,10 @@
 import * as T from 'three'
-import { random, rod, wire } from '../../../../engine/objects'
-import { canvasMap } from '../../../../materials/canvas-map'
-import { scan } from '../../../../materials/scans'
+import { random } from '../../../../engine/objects'
 import { basket, puddle, scrap, wad } from '../../../../components/props/ground'
 import { bag } from '../../../../components/props/rubbish'
 import { tag } from '../../../../engine/tag'
 import { sunlounger } from '../../../../components/props/roof/lounger'
+import { tankTop } from '../../../../components/props/roof/tank-top'
 import { slipper } from '../../../../components/props/roof/slipper'
 import { roofSkin } from '../../../../components/props/roof/skin'
 import { gate } from '../tung-tau-tsuen/approach/plan'
@@ -15,92 +14,6 @@ import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/
 // Loose things studied from two rooftop photographs (a sunlounger and a water tank top with drying beans; a
 // patched roof) on the tallest road front, and the rubbish heaped at the road kerb in the Girard Road view.
 // The road front roofs are seen, not walked. Copies no pixels.
-
-// A scanned surface at its true size: uv is in metres divided by the width the scan covers.
-function scanned(name: 'concrete_floor_worn_001' | 'rusty_metal_02', color: string, roughness = 1) {
-  return new T.MeshStandardMaterial({ ...scan(name), color, roughness })
-}
-function metres(geo: T.BufferGeometry, span: number) {
-  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv
-  for (let i = 0; i < p.count; i++) {
-    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i))
-    uv.setXY(i, (ay >= ax && ay > .5 ? p.getX(i) : ax > .5 ? p.getZ(i) : p.getX(i)) / span, (ay > .5 && ay >= ax ? p.getZ(i) : p.getY(i)) / span)
-  }
-  return geo
-}
-
-// A concrete tank top with a rusty lid plate, beans spread to dry, scraps of litter, a blue cord and pipes.
-function tankTop() {
-  const all = new T.Group(), r = random(515)
-  const wide = 1.9, deep = 1.05, high = .55, front0 = deep / 2
-  const block = metres(new T.BoxGeometry(wide, high, deep, 1, 1, 1), 2)
-  const body = new T.Mesh(block, scanned('concrete_floor_worn_001', '#6e6a62', .85))
-  body.position.y = high / 2
-  const top = new T.Mesh(metres(new T.BoxGeometry(wide + .05, .05, deep + .05), 1.5), scanned('concrete_floor_worn_001', '#5b5853', .8))
-  top.position.y = high + .02
-  all.add(body, top)
-  // Damp runs and black mould down the faces.
-  const runs = canvasMap(512, 192, c => {
-    const s = random(517)
-    c.fillStyle = '#000'; c.fillRect(0, 0, 512, 192)
-    for (let i = 0; i < 160; i++) {
-      const x = s() * 512, long = 20 + s() * s() * 170, fall = c.createLinearGradient(0, 0, 0, long)
-      fall.addColorStop(0, 'rgba(255,255,255,' + (.2 + s() * .5) + ')'); fall.addColorStop(1, 'rgba(255,255,255,0)')
-      c.fillStyle = fall; c.fillRect(x, 0, 2 + s() * s() * 22, long)
-    }
-  })
-  runs.colorSpace = T.NoColorSpace
-  const stain = new T.MeshStandardMaterial({ color: '#8d8a80', roughness: .8, alphaMap: runs, transparent: true, depthWrite: false, opacity: .2 })
-  for (const side of [-1, 1]) {
-    const face = new T.Mesh(new T.PlaneGeometry(wide, high), stain)
-    face.position.set(0, high / 2, side * (deep / 2 + .003))
-    face.rotation.y = side < 0 ? Math.PI : 0
-    all.add(face)
-  }
-  const y = high + .046
-  const line = new T.MeshStandardMaterial({ color: '#8a867c', roughness: .5 })
-  wire(all, [[-wide / 2 - .1, y + .25, .2], [-.2, y + .02, .1], [.35, y + .03, front0 - .05], [.9, y + .2, .3]], .004, line)
-  wire(all, [[-.4, y + .03, -deep / 2], [0, y + .015, 0], [.2, y - .2, deep / 2 + .02], [.45, .05, deep / 2 + .1]], .004, line)
-  const plate = new T.Mesh(metres(new T.BoxGeometry(.52, .016, .4), 1), scanned('rusty_metal_02', '#c79a86', .8))
-  plate.position.set(.48, y + .006, -.2)
-  plate.rotation.y = .1
-  all.add(plate)
-  // Beans heaped thick in the middle and thinning to strays.
-  const bean = new T.InstancedMesh(new T.IcosahedronGeometry(.011, 0).scale(1.2, .8, 1), new T.MeshStandardMaterial({ roughness: .55 }), 520)
-  const at = new T.Object3D(), tint = new T.Color()
-  for (let i = 0; i < 520; i++) {
-    const a = r() * 6.3, far = i < 490 ? Math.sqrt(r()) : 1 + r() * .7
-    at.position.set(.38 + Math.cos(a) * far * .2, y + .008 + Math.max(0, 1 - far) * r() * .026, .24 + Math.sin(a) * far * .13)
-    at.rotation.set(r() * 3, r() * 3, r() * 3)
-    at.updateMatrix()
-    bean.setMatrixAt(i, at.matrix)
-    bean.setColorAt(i, tint.set(['#c79b42', '#d8b35a', '#a87c30', '#e2c374'][i % 4]))
-  }
-  all.add(bean)
-  const white = new T.MeshStandardMaterial({ color: '#cdccc4', roughness: .7, side: T.DoubleSide })
-  for (let i = 0; i < 34; i++) {
-    const bit = new T.Mesh(new T.CircleGeometry(.006 + r() * r() * .03, 5).rotateX(-Math.PI / 2), white)
-    bit.position.set(-wide / 2 + r() * wide * .75, y + .001 + r() * .002, -deep / 2 + .05 + r() * (deep - .1))
-    bit.rotation.y = r() * 6
-    bit.scale.z = .4 + r() * .6
-    all.add(bit)
-  }
-  for (const [kind, x, z, seed] of [['paper', -.5, .22, 3], ['wrapper', -.1, .34, 7], ['stick', -.05, -.3, 2], ['crumbs', .1, .05, 4], ['crumbs', -.55, -.2, 9]] as const) {
-    const s = scrap(kind, 5100 + seed)
-    s.position.set(x, y, z)
-    s.rotation.y = seed
-    all.add(s)
-  }
-  const blue = new T.MeshStandardMaterial({ color: '#2464a8', roughness: .4 })
-  wire(all, [[-.3, y + .006, .0], [-.22, y + .006, -.06], [-.17, y + .006, .02], [-.25, y + .006, .05], [-.31, y + .006, -.02], [-.2, y + .006, -.02]], .006, blue)
-  const pipe = new T.MeshStandardMaterial({ color: '#4b4d52', roughness: .4, metalness: .6 })
-  const front = deep / 2 + .05
-  wire(all, [[-wide / 2, y + .02, -.12], [-.25, y + .02, .05], [.0, y + .02, .33], [.3, y + .02, front], [wide / 2 + .06, y + .02, front]], .017, pipe)
-  rod(all, [-.06, y + .016, .36], [.34, y + .016, .34], .008, new T.MeshStandardMaterial({ color: '#b8bab4', roughness: .3, metalness: .7 }))
-  for (const x of [.0, .07]) rod(all, [x, 0, front], [x, y + .02, front - .02], .016, pipe)
-  rod(all, [-.6, y + .012, -.42], [.15, y + .012, -.34], .012, new T.MeshStandardMaterial({ color: '#4a3020', roughness: .7 }))
-  return all
-}
 
 // White film bags knotted and slumped on the road against the kerb, with sodden paper and card trailing along the
 // gutter. +Z is toward the kerb, the heap is at the origin.
