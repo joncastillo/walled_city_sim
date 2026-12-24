@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / 'tools-project' / 'contribute'))
 import owner
 
 ASSIGN = ROOT / '.local' / 'fable-fleet' / 'assign.json'
+QUEUE = ROOT / '.local' / 'fable-fleet' / 'queue.json'
 # Local copies of the page: this checkout's, and the place the owner's old bookmark points at.
 LOCAL = [ROOT / '.local' / 'fable-fleet' / 'dashboard.html', ROOT.parent / 'huanyuan_h3_sonnet_v1' / '.local' / 'vast' / 'dashboard.html']
 # Works for both layouts: /workspace/fable (this fleet) and /workspace (the older shops fleet).
@@ -57,6 +58,17 @@ def entry(machine, rows, assign):
     return out
 
 
+def waiting():
+    """The batches no machine has taken yet, in the order they will be handed out."""
+    if not QUEUE.exists():
+        return []
+    rows = []
+    for batch in json.loads(QUEUE.read_text(encoding='utf-8')):
+        first = batch.get('titles', {}).get(batch['keys'][0], batch['keys'][0]).replace('-', ' ')
+        rows.append({'model': batch['model'], 'count': len(batch['keys']), 'what': first[:70]})
+    return rows
+
+
 def page(listing):
     """The same list as a page of its own, for opening straight from the disk."""
     e = lambda value: html.escape(str(value))
@@ -80,7 +92,7 @@ def send():
     assign = json.loads(ASSIGN.read_text()) if ASSIGN.exists() else {}
     with concurrent.futures.ThreadPoolExecutor(10) as pool:
         rows = list(pool.map(probe, found))
-    listing = {'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'machines': [entry(m, r, assign) for m, r in zip(found, rows)]}
+    listing = {'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'machines': [entry(m, r, assign) for m, r in zip(found, rows)], 'waiting': waiting()}
     for local in LOCAL:
         if local.parent.exists():
             local.write_text(page(listing), encoding='utf-8')
