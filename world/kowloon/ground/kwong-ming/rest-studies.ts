@@ -11,15 +11,19 @@ export function restStudies(put: (piece: T.Object3D, id: string, x: number, y: n
     put(piece, id, x, y, z, yaw)
   }
   const roof = (piece: T.Object3D, bay: number, dz: number) =>
-    place(piece, 'road-roof-shed', bayX(bay), roofTop(bay), gate.z + dz, Math.PI)
+    place(piece, 'road-roof-shed', bayX(bay), roofTop(bay) - .009, gate.z + dz, Math.PI)
   place(floralCushion(), 'road-roof-shed', bayX(1) + .5, roofTop(1) + .005, gate.z + 4.7, Math.PI - .75)
-  roof(roofSwing(), 9, 3)
+  // Behind the bay's tin shed, with room to swing.
+  roof(roofSwing(), 9, 3.5)
   roof(roofGarden(), 1, 3)
-  roof(parasolTable(), 8, 3.1)
-  place(cageRack(), 'road-roof-shed', bayX(0) + .6, roofTop(0), gate.z + 3, Math.PI)
+  // Bay 3 has a clear back; the rooftop hut stands on bay 8.
+  roof(parasolTable(), 3, 3.4)
+  // Bay 2 has open sky; a traced passage lot roofs over bay 0.
+  roof(cageRack(), 2, 3.4)
   place(barredWindowBand(), 'road-court-back-windows', gate.x - 12.4, 1.55, gate.z + 5.775)
   place(doctorBoard(), 'road-sign-chan-wing-lan', bayX(2), 4.35, gate.z - .95, Math.PI)
   // Poles run out from the back wall into the court.
-  place(bambooWash(), 'road-court-back-windows', gate.x - 9, 6.9, gate.z + 6, -Math.PI / 2)
+  // The sockets sit .1 behind the origin, so this puts them on the strip of blank wall between two of bay 2's back windows.
+  place(bambooWash(), 'road-court-back-windows', gate.x - 7.78, 6.9, gate.z + 5.56, -Math.PI / 2)
   place(sagLine(2.56), 'lane-litter', -.135, 7.4, -2.4)
 }

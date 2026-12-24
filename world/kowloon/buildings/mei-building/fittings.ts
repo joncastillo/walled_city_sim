@@ -15,7 +15,8 @@ export const lampFinishes: Record<string, PhotoFinish> = {
   'lamp-flex': ['braid', '#453b2d', .85], 'lamp-holder-white': ['china', '#d4cdb6', .35], 'lamp-brass': ['rusty_metal_02', '#d0a85c', .45, .7],
 }
 
-export function lampFitting(g: T.Object3D, lamp: Lamp) {
+// 'own' is the glass of a lamp that switching.ts does not work, such as those in Mei's home.
+export function lampFitting(g: T.Object3D, lamp: Lamp, own?: T.MeshBasicMaterial) {
   const [x, y, z] = lamp.at
   const put = (name: string, at: [number, number, number]) => {
     if (!b1Part(g, name)) return
@@ -27,14 +28,17 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
       // The clinic's own bake does take its fitting, as the thing the light comes from.
       o.userData.lampFitting = true
       if (!(o instanceof T.Mesh)) return
+      // Its own copy of the shape: batching moves a shape where it lies, and a shared one would be moved again by
+      // the next batch, which puts that lamp's glass far outside the building.
+      o.geometry = o.geometry.clone()
       const finish = (o.material as T.Material).name
       // switching.ts lights and darkens this glass, whatever the time of day.
       if (finish.startsWith('lamp-glow')) {
-        const glass = lampGlassFor(lamp) as T.MeshBasicMaterial
+        const glass = own ?? lampGlassFor(lamp) as T.MeshBasicMaterial
         // Dust and fly specks on the glass.
         if (!glass.map) { glass.map = fine(lamp.kind === 'tube' ? 'tube' : 'glass'); glass.needsUpdate = true }
         // The 2/F toilet bulbs are seen close.
-        if (lamp.kind === 'bulb' && lamp.place === 'washroom' && y > floorY(2) && y < floorY(4)) roundBulb(glass, lamp.at)
+        if (lamp.kind === 'bulb' && lamp.place === 'washroom' && (own || y > floorY(2) && y < floorY(4))) roundBulb(glass, lamp.at)
         o.material = glass
       }
     })

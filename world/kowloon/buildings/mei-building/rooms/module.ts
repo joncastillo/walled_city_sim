@@ -26,6 +26,8 @@ export type Fitting = { name: string, items: Item[], walls?: number[][], doors?:
 
 // Shared code a room may use for pictures painted in code.
 export { paintedMaps } from '../../../../../engine/lazy-maps'
+export { random } from '../../../../../engine/objects'
+export { canvasMap } from '../../../../../materials/canvas-map'
 
 export const doorHead = 2.05
 export const wallThickness = .1

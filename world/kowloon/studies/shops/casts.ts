@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, place, random, canvasMap, type Shop } from './kit'
+import { castHeap, castMaterial, castTones, jawCast, toothCard } from '../../../../components/props/dental-casts'
 
 // A dentist's window of plaster jaw casts behind cards of false teeth, after P19. Laid out in the photograph's
 // pixels, 900 to the metre.
@@ -34,34 +35,9 @@ function rough(geo: T.BufferGeometry, amount: number, seed: number) {
   return geo
 }
 
-// One jaw, width 1 unit across, its arch bowing towards +z: a base slab, a gum ridge and unlike teeth.
-function jaw(seed: number) {
-  const r = random(seed * 71 + 3), parts: T.BufferGeometry[] = []
-  const arc = (a: number, k = 1) => new T.Vector3(Math.cos(a) * .46 * k, 0, Math.sin(a) * .42 * k - .14)
-  const shape = new T.Shape()
-  for (let i = 0; i <= 14; i++) { const p = arc(i / 14 * Math.PI, 1.14 + r() * .12); i ? shape.lineTo(p.x, -p.z) : shape.moveTo(p.x, -p.z) }
-  shape.lineTo(-.54 + r() * .1, .14 + r() * .24); shape.lineTo(-.2, .14 + r() * .3); shape.lineTo(.22, .12 + r() * .3); shape.lineTo(.54 - r() * .1, .12 + r() * .24)
-  const base = new T.ExtrudeGeometry(shape, { depth: .06 + r() * .1, bevelEnabled: true, bevelSize: .04, bevelThickness: .035, bevelSegments: 2, curveSegments: 4 })
-  parts.push(rough(base.rotateX(-Math.PI / 2).translate(0, -.2, 0), .012, seed))
-  const ridge = new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => arc(i / 8 * Math.PI, .93))), 30, .085, 8)
-  parts.push(rough(ridge.translate(0, .01, 0), .012, seed))
-  const count = 10 + Math.floor(r() * 3)
-  for (let i = 0; i < count; i++) {
-    if (r() < .12) continue
-    // Narrow chisel fronts, pointed eye teeth and squat cusped molars, none quite straight.
-    const a = (i + .5 + (r() - .5) * .3) / count * Math.PI, p = arc(a, .95 + (r() - .5) * .05), front = Math.sin(a)
-    const eye = front > .55 && front < .82, wide = front > .82 ? .095 : eye ? .1 : .14, tall = .09 + front * .06 + r() * .05
-    const tooth = new RoundedBoxGeometry(wide, eye ? tall * 1.1 : tall, front > .82 ? .06 : .12, 3, eye ? .045 : .032)
-    tooth.rotateZ((r() - .5) * .45).rotateX((r() - .5) * .35).rotateY(Math.PI / 2 - a).translate(p.x, .07 + tall * .42, p.z)
-    parts.push(rough(tooth, .007, seed + i))
-    if (front < .5) for (const k of [-1, 1]) parts.push(new T.SphereGeometry(.03, 6, 5).translate(p.x + k * .025, .07 + tall * .86, p.z))
-  }
-  return mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p))!
-}
-
 export function castsStudy(): Shop {
   const g = new T.Group(), r = random(190), hung = place(g, new T.Group(), 0, 1.2, 0)
-  const finishes = ['#96c4b6', '#b4dacc', '#72a096', '#e6e2d0', '#96a294', '#cee6da', '#d0bcae'].map((c, i) => plaster(c, 700 + i))
+  const finishes = castTones.map((c, i) => plaster(c, 700 + i))
   // [x, y, width, finish, pitch, yaw, roll, depth]
   const casts: number[][] = [
     [40, 62, 100, 1, .5, .5, .1, -.16], [118, 42, 140, 0, .35, .15, -.05, -.18], [182, 52, 110, 2, .4, -.4, .1, -.2], [28, 118, 115, 5, .25, .9, .05, -.1],
@@ -73,7 +49,7 @@ export function castsStudy(): Shop {
     [606, 132, 90, 0, .6, -.4, .3, -.1], [465, 190, 80, 2, .4, .7, -.2, -.06], [200, 140, 70, 1, .6, 1.2, .2, -.08], [70, 80, 90, 3, .9, -.6, .3, -.14],
   ]
   for (const [i, [x, y, w, f, pitch, yaw, roll, z]] of casts.entries()) {
-    const m = place(hung, new T.Mesh(jaw(i + 1), finishes[i % 9 === 4 ? 6 : f]), X(x), Y(y + 6), z)
+    const m = place(hung, new T.Mesh(jawCast(i + 1, castTones[i % 9 === 4 ? 6 : f]), castMaterial()), X(x), Y(y + 6), z)
     m.scale.setScalar(w / 900 * .98)
     // Heaped as they were put down: each at its own angle, the fronts not all facing the glass.
     // Every few casts one lies on its back or side, showing the palate or the flat base.
@@ -81,6 +57,8 @@ export function castsStudy(): Shop {
     m.rotation.set(pitch + (r() - .35) * .45 + flip, yaw * 1.7 + (r() - .5) * .9 + side, roll * 1.8 + (r() - .5) * .25, 'ZXY')
     m.scale.y *= .7 + r() * .7
   }
+  // More of the pile behind, so no bare backing shows between them.
+  place(hung, castHeap({ width: .68, depth: .1, height: .2, seed: 190 }), X(330), Y(228), -.2)
   // Offcuts, sprues and grit in the gaps.
   for (let i = 0; i < 90; i++) {
     const chip = new T.Mesh(rough(new T.IcosahedronGeometry(.012 + r() * .022, 1), .004, i), finishes[[0, 2, 4, 5][i % 4]])
@@ -103,38 +81,10 @@ export function castsStudy(): Shop {
   const strip = place(hung, new T.Mesh(rough(new RoundedBoxGeometry(.03, .1, .02, 2, .01), .004, 9), new T.MeshStandardMaterial({ color: '#c8b8ac', roughness: .7 })), X(441), Y(55), -.1)
   strip.rotation.z = -.7
   // Four black cards of artificial teeth leaning against the sill, falling away to the right.
-  const tooth = new T.MeshStandardMaterial({ color: '#b8a070', roughness: .28 })
   const slope = -Math.atan(165 / 600)
   for (const [i, [x, y, w, h, teeth]] of ([[18, 178, 100, 66, 4], [138, 204, 140, 72, 6], [309, 252, 188, 78, 8], [490, 311, 192, 80, 8]] as const).entries()) {
-    const card = place(hung, new T.Group(), X(x), Y(y), .14 + i * .004)
+    const card = place(hung, toothCard({ width: w / 900, height: h / 900, teeth, seed: i, upsideDown: i === 2, label: i === 3 ? 'TOM · DIATORICS' : undefined }), X(x), Y(y), .14 + i * .004)
     card.rotation.z = slope
-    const face = canvasMap(512, 200, c => {
-      const s = random(880 + i)
-      c.fillStyle = '#15130f'
-      c.fillRect(0, 0, 512, 200)
-      c.strokeStyle = '#8a8674'
-      c.lineWidth = 2
-      c.strokeRect(10, 8, 492, 184)
-      c.fillStyle = '#c8c4b0'
-      c.font = 'bold 27px Arial'
-      c.textAlign = 'center'
-      c.save()
-      c.translate(256, 180)
-      if (i === 2) c.rotate(Math.PI)
-      c.fillText(i === 3 ? 'TOM · DIATORICS' : 'PANATOM · DIATORICS', 0, i === 2 ? 9 : 8, 420)
-      c.restore()
-      c.font = '17px Arial'
-      c.fillText('MOULD', 56, 30); c.fillText('SHADE', 456, 184)
-      for (let k = 0; k < 700; k++) { c.fillStyle = k % 2 ? '#d8d0b81c' : '#00000040'; c.fillRect(s() * 512, s() * 200, 1 + s() * 5, 1) }
-    })
-    box(card, [0, 0, -.006], [w / 900, h / 900, .01], '#100e0c')
-    place(card, new T.Mesh(new T.PlaneGeometry(w / 900, h / 900), new T.MeshStandardMaterial({ map: face, roughness: .35 })), 0, 0, 0)
-    for (let row = 0; row < 2; row++) for (let k = 0; k < teeth; k++) {
-      const big = k >= teeth / 2 - 1
-      const t = new T.Mesh(rough(new RoundedBoxGeometry((big ? 19 : 14) / 900, (row ? 21 : 19) / 900, 12 / 900, 3, 6.5 / 900), .0006, k + row * 9), tooth)
-      t.rotation.z = (random(k + row * 31 + i * 7)() - .5) * .3
-      place(card, t, (k - (teeth - 1) / 2) * 20 / 900, (row ? -9 : 12) / 900, .008)
-    }
   }
   // The worn aluminium sill running down to the right, and the painted wall under it.
   const alloy = canvasMap(1024, 128, c => {

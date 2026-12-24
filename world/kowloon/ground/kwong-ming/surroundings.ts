@@ -65,7 +65,7 @@ export function surroundings(scene:T.Scene) {
   add('fan',()=>fan?'Stop fan':'Start fan',new V(4.6,.61,-3.29),new V(.42,.4,.25),
     {room,touch:()=>{fan=!fan},view:new V(-.08,.25,-.57)})
   const lamp = get('bench-lamp'), beam = get('bench-beam')
-  add('lamp',()=>lamp.visible?'Switch lamp off':'Switch lamp on',new V(3.79,1.21,-4.94),new V(.23,.43,.29),
+  add('lamp',()=>lamp.visible?'Switch lamp off':'Switch lamp on',lamp.localToWorld(new V(-.16,.36,.28)),new V(.23,.43,.29),
     {room,touch:()=>{beam.visible=lamp.visible=!lamp.visible},view:new V(-.08,.12,.58)})
   const tv = get('test-screen') as T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>
   const snowy = tv.material.map!

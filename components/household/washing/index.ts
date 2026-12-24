@@ -70,6 +70,7 @@ const washPrints: Record<string, () => T.MeshStandardMaterial> = {
     return m
   },
   towelstripe: () => print('towelstripe', '#a5503c', c => bars(c, true, 16, [[0, 3, '#d9c7a4']])),
+  towelband: () => print('towelband', '#a5503c'),
   navy: () => print('navy', '#36466a', twill),
   khaki: () => print('khaki', '#98855c', twill),
   // Slubbed green cotton: uneven woven bands, and streaks where the yarn took the dye thickly.

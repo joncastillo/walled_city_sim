@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { catFace } from './face'
 import { shelfCoat } from './coat'
+import { growFur } from './fuzz'
+import { contactShadow } from '../../vehicles/contact-shadow'
 import { Skin, type Point, tau, section } from './skin'
 
 // Shelf edges in local mm are +80 for the seated cat and +120 for the loaf.
 // Only the descending tail passes below the shelf, beyond the front lip.
-export function shelfCat(group: T.Group, turn: number, sit: boolean) {
+export function shelfCat(group: T.Group, turn: number, sit: boolean, tint = '#ffffff') {
   const fur = new Skin(), eyes = new Skin()
   const white = '#efe8dd', dark = new T.Color(sit ? '#684634' : '#423630')
   const sable = new T.Color(sit ? '#b28b60' : '#907055')
@@ -70,7 +72,10 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
   fur.frame.setPosition(sit ? 69 : 133, sit ? 289 : 170, 0)
   eyes.frame.copy(fur.frame)
   catFace(fur, eyes, sit)
-  group.add(fur.mesh(shelfCoat(sit)), eyes.mesh(new T.MeshStandardMaterial({
-    vertexColors: true, roughness: .26, side: T.DoubleSide,
-  })))
+  const coat = fur.mesh(shelfCoat(sit, tint))
+  growFur(coat.geometry)
+  // The shade where the body rests on its ledge, kept within the ledge's width.
+  const rest = contactShadow(sit ? .24 : .36, .15, .0015)
+  rest.position.x = sit ? -.01 : 0
+  group.add(coat, eyes.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .26, side: T.DoubleSide })), rest)
 }
