@@ -49,9 +49,9 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   const dentist = rooms.get(clinic)!, store = rooms.get(wahSing)!
   const pavement = fitDentist(dentist, low, clinic.x + clinic.width / 2 - .1)
   fitWahSing(store)
-  // One weak caged bulb at the closed east end of South Street; its short range stays clear of the lane.
+  // One weak caged bulb over the end opening, bracketed off the shutter housing; its short range stays clear of the lane.
   const bulb = new T.Group()
-  bulb.position.set(23.95, 2.75, mid)
+  bulb.position.set(23.69, 2.73, mid)
   //<caged-bulb
   bulb.add(cagedBulb(.3))
   //caged-bulb>
@@ -59,13 +59,14 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   const glow = new T.PointLight('#ffd7a0', 5, 7, 1.6)
   glow.position.set(-.45, -.05, 0)
   bulb.add(glow)
-  // Its flex climbs from the cage to a junction box and runs back along the wall in clips.
-  wire(bulb, [[0, .17, 0], [.015, .28, -.004], [0, .36, 0], [.06, .42, 0], [.4, .43, 0]], .007, '#1b1a17')
-  const joint = new T.Mesh(new T.CylinderGeometry(.045, .045, .03, 14), new T.MeshStandardMaterial({ color: '#8d8572', roughness: .6 }))
+  // Its flex leaves the back plate for a junction box on the housing and runs along the housing in clips to the jamb.
+  const joint = new T.Mesh(new T.CylinderGeometry(.04, .04, .03, 20), new T.MeshStandardMaterial({ color: '#8d8572', roughness: .6 }))
   joint.rotation.z = Math.PI / 2
-  joint.position.set(.41, .43, 0)
+  joint.position.set(.295, .25, .16)
   bulb.add(joint)
-  for (const x of [.14, .28]) wire(bulb, [[x, .405, 0], [x, .445, 0]], .005, '#8a877c')
+  wire(bulb, [[.292, .2, .02], [.27, .215, .06], [.285, .21, .11], [.29, .24, .145]], .007, '#1b1a17')
+  wire(bulb, [[.295, .26, .19], [.29, .255, .45], [.296, .245, .72], [.29, .25, 1.02], [.298, .24, 1.3]], .007, '#1b1a17')
+  for (const z of [.45, .72, 1.02]) wire(bulb, [[.305, .235, z], [.284, .251, z], [.305, .268, z]], .004, '#8a877c')
   tag(bulb, 'shop-caged-bulb')
   // P14's dentist jamb and lamp box, on the plain west end wall beside the arrival passage.
   const jamb = tag(jambSign(true), 'lane-sign-ng')
