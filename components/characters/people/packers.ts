@@ -4,6 +4,9 @@
 // ladder; then one climbs to see to the hung bundle while the other holds it.
 import * as T from 'three'
 import { living } from '../room-people/live'
+import { HAND_SHAPES, mixShapes, rod as bar, type HandShape } from '.'
+import { fingerPlay, idle, mirrored, pinchOf } from './finger-play'
+import { holdOf, palmOf } from './pose'
 import { rod } from '../room-people/seated'
 import { canvasMap } from '../../../materials/canvas-map'
 import type { Clip } from './clip'
@@ -563,7 +566,7 @@ function stooped() {
         t, w: 1, curl, arc: 0,
         at: () => {
           const spot = where(i, t), h = spot[0]
-          return point(spot).add(v(q * Math.cos(h) * (.138 - .03 * under), -.015 - .055 * under, -q * Math.sin(h) * (.138 - .03 * under)))
+          return point(spot).add(v(q * Math.cos(h) * (.118 - .03 * under), -.015 - .055 * under, -q * Math.sin(h) * (.118 - .03 * under)))
         },
         fingers: new T.Vector3(), palm: new T.Vector3(),
       })
@@ -642,14 +645,14 @@ function stooped() {
       going = -1
       tying = { sack: current, turns: [] }
       winds.push(tying)
-      neckAt(current, at, 'L', .03, .122, -.005, .45)
+      neckAt(current, at, 'L', .018, .126, .008, .45)
       neckAt(current, at, 'R', -.045, .13, -.01, .5)
-      neckAt(current, end, 'L', .027, .118, -.005, .8)
+      neckAt(current, end, 'L', .016, .118, .008, .8)
       neckAt(current, end, 'R', -.035, .128, -.01, .75)
     } else if (name === 'wind' && tying) {
       // The left holds the neck; the right takes the twine round it.
-      neckAt(tying.sack, at, 'L', .027, .116, -.005, .82)
-      neckAt(tying.sack, end, 'L', .027, .116, -.005, .82)
+      neckAt(tying.sack, at, 'L', .016, .116, .008, .82)
+      neckAt(tying.sack, end, 'L', .016, .116, .008, .82)
       for (let k = 0; k <= 4; k++) {
         const a = k / 4 * Math.PI * 2
         neckAt(tying.sack, start + (travel + hold) * (k + 1) / 5, 'R', -.055 * Math.cos(a), .135 + .025 * Math.sin(a), -.055 * Math.sin(a), .8)
@@ -684,10 +687,45 @@ function stooped() {
   const lines = [rod(.0025, twine), rod(.0025, twine)]
   g.add(...lines.map(x => x.mesh))
   const knot = new T.Vector3(), a = new T.Vector3()
+  // The fingers: cupped to the belly of a sack, round its neck, pinching the twine, and easy between.
+  const play = fingerPlay(self)
+  const open: HandShape = { ...mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .4), thumb: [.3, .45, .05, .1], spread: .12 }
+  const pat: HandShape = { ...HAND_SHAPES.flat, thumb: [.2, .4, .05, .1], spread: .08 }
+  const pinches = { L: pinchOf(self, 'L'), R: pinchOf(self, 'R') }
+  // The neck in the left hand: a bar across the palm, a little under 5 cm through.
+  const neck = (() => {
+    const at = holdOf('R').addScaledVector(palmOf('R'), .022), along = self.curl.R.clone().multiplyScalar(.06)
+    return self.wrap('R', bar(at.clone().sub(along), at.clone().add(along), .024), { from: { ...HAND_SHAPES.flat, thumb: [.7, .3, 0, 0] } })
+  })()
+  // The sack's own outline, for closing the fingers on it: how far a point in its space is outside it.
+  const outline = sackShape.parameters.points
+  const fromSack = (p: T.Vector3) => {
+    let i = 2
+    while (i < outline.length - 1 && outline[i].y < p.y) i++
+    const low = outline[i - 1], high = outline[i], k = T.MathUtils.clamp((p.y - low.y) / (high.y - low.y || 1), 0, 1)
+    const beside = Math.hypot(p.x, p.z / .86) - T.MathUtils.lerp(low.x, high.x, k)
+    return p.y < -.096 ? Math.max(beside, -.096 - p.y) : p.y > .156 ? Math.max(beside, p.y - .156) : beside
+  }
+  // Fitted the first time the hand is on a sack with its whole weight, then kept.
+  const belly: Partial<Record<Side, HandShape>> = {}
+  const local = new T.Vector3()
+  const fit = (side: Side, held: T.Object3D) => {
+    const hand = self.bones[`hand${side}`]
+    hand.updateWorldMatrix(true, false)
+    held.updateWorldMatrix(true, false)
+    const into = held.matrixWorld.clone().invert().multiply(hand.matrixWorld)
+    // The fit is worked on the right hand, so the left's surroundings are mirrored into it.
+    return self.wrap('R', p => fromSack(mirrored(local.copy(p), side).applyMatrix4(into)), { from: open, most: HAND_SHAPES.wrapThick })
+  }
   run((time, dt) => {
     const now = motion.apply(time), clock = time % duration
     breathe(person, time)
     const L = hands.L(clock), R = hands.R(clock)
+    // Bent well over to tie the neck: the arms alone do not reach it from a squat.
+    const stage = now.beat, k = ease(now.t / (now.travel + now.hold))
+    const bent = stage === 'gather' ? ease(now.t / now.travel) : stage === 'pat' ? 1 - k : stage === 'wind' || stage === 'draw' ? 1 : 0
+    self.bones.torso.rotateX(-.3 * bent)
+    self.bones.neck.rotateX(.12 * bent)
     lay(self.bones, 'L', L, g, .6)
     lay(self.bones, 'R', R, g, .6)
     settle(person, time, dt, L.w > 0 ? L.curl : .2, R.w > 0 ? R.curl : .2, false)
@@ -702,13 +740,35 @@ function stooped() {
       x.ties.forEach((ring, k) => ring.visible = !tie || !again || clock < again.start + again.travel || clock >= tie.turns[k])
     })
     const beat = now.beat, tying = beat === 'wind' || beat === 'draw'
+    // Which sack they are on: the nearest to their left hand.
+    self.bones.handL.getWorldPosition(a)
+    const off = (x: (typeof sacks)[number]) => x.g.getWorldPosition(local).distanceTo(a)
+    const near = sacks.reduce((best, x) => off(x) < off(best) ? x : best)
+    for (const side of ['L', 'R'] as const) {
+      let shape = idle(time, side)
+      if (['grab', 'drive', 'carry', 'turn', 'lower', 'set', 'clasp'].includes(beat)) {
+        // Open to the sack, closed on it as they take its weight, and easing off as it is set down.
+        if (!belly[side] && beat === 'carry') belly[side] = fit(side, near.g)
+        const on = beat === 'grab' || beat === 'clasp' ? ease(now.t / (now.travel + now.hold * .5)) : beat === 'set' ? 1 - .5 * ease((now.t - now.travel) / now.hold) : 1
+        shape = mixShapes(open, belly[side] ?? mixShapes(HAND_SHAPES.rest, HAND_SHAPES.bowl, .5), on)
+      } else if (beat === 'squat' || beat === 'over') shape = mixShapes(shape, open, ease(now.t / now.travel))
+      else if (beat === 'free') shape = open
+      else if (beat === 'gather') shape = mixShapes(open, side === 'L' ? neck : pinches.R.shape, ease((now.t - now.travel * .6) / .35))
+      else if (beat === 'wind') shape = side === 'L' ? neck : pinches.R.shape
+      else if (beat === 'draw') shape = pinches[side].shape
+      else if (beat === 'pat') shape = pat
+      play(side, shape, dt, 11)
+    }
+    g.updateMatrixWorld(true)
     for (const line of lines) line.mesh.visible = tying
     if (tying) {
       const tie = [...winds].reverse().find(w => clock >= clip.beats.filter(b => b.name === 'gather')[winds.indexOf(w)].start)!
       knot.copy(sacks[tie.sack].g.position).y += .122
-      lines[0].between(knot, gripAt(self.bones, 'R', g, a))
+      // The twine leaves from between thumb and finger.
+      const end = (side: Side) => g.worldToLocal(self.bones[`hand${side}`].localToWorld(a.copy(pinches[side].at)))
+      lines[0].between(knot, end('R'))
       lines[1].mesh.visible = beat === 'draw'
-      lines[1].between(knot, gripAt(self.bones, 'L', g, a))
+      lines[1].between(knot, end('L'))
     }
   })
   return g
