@@ -1,0 +1,66 @@
+import * as T from 'three'
+
+// Builds every shader a scene needs before play, and waits until the graphics card has finished them.
+//
+// Three's own compileAsync works out the shader of every mesh, though thousands of meshes share a few hundred
+// shaders, and while it waits it asks the graphics process about every material every 10 ms. Here one object
+// stands for all that are drawn alike, and a shader is asked about only once the shaders made before it are
+// ready. That halves the work on the page and gives a count to show.
+//
+// It does not shorten the wait much. On 2026-12-24 the street had 766 shaders and the graphics driver needed
+// about 95 s to build them, whatever the order they were handed over in. A shorter wait needs fewer shaders
+// on the loading screen, for example only those of the area the player starts in.
+
+// What decides an object's shader besides its material: its class (plain, skinned, drawn in many copies),
+// the lists of numbers its geometry carries and whether it takes shadows.
+function drawnLike(object: T.Mesh) {
+  const { attributes, morphAttributes } = object.geometry
+  const lists = Object.keys(attributes).sort().map(name => name + attributes[name].itemSize)
+  const shapes = Object.entries(morphAttributes).map(([name, list]) => name + (list?.length ?? 0)).sort()
+  const copies = object as T.Mesh as T.InstancedMesh
+  return [object.type, object.receiveShadow, !!copies.instanceColor, !!copies.morphTexture, ...lists, ...shapes].join()
+}
+
+// One object for each pair of material and way of drawing it.
+function oneOfEach(scene: T.Object3D) {
+  const chosen: T.Object3D[] = [], seen = new Set<string>()
+  scene.traverse(object => {
+    const drawn = object as T.Mesh
+    if (!drawn.material || !drawn.geometry) return
+    const like = drawnLike(drawn)
+    let fresh = false
+    for (const material of [drawn.material].flat()) {
+      const pair = material.uuid + like
+      if (seen.has(pair)) continue
+      seen.add(pair)
+      fresh = true
+    }
+    // Three would go on into the object's children, and count a lamp among them twice. This stand-in
+    // reads everything from the object itself but has no children.
+    if (fresh) chosen.push(Object.assign(Object.create(object) as T.Object3D, { children: [] }))
+  })
+  return chosen
+}
+
+// 'target' is what the scene is drawn into, as a shader depends on it. 'told' hears how many shaders are
+// ready, for a loading screen. Resolves with the number of shaders.
+export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
+  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number) => void) {
+  // A list for Three to walk. The objects stay where they are in the scene.
+  const kinds = new T.Group()
+  kinds.children = oneOfEach(scene)
+  const before = renderer.getRenderTarget()
+  renderer.setRenderTarget(target)
+  renderer.compile(kinds, camera, scene)
+  renderer.setRenderTarget(before)
+  // The card builds them side by side, roughly in the order they were made.
+  // Three's type list leaves out isReady, which is false while the card is still building that shader.
+  const shaders = (renderer.info.programs ?? []) as (T.WebGLProgram & { isReady(): boolean })[]
+  let ready = 0
+  for (;;) {
+    while (ready < shaders.length && shaders[ready].isReady()) ready++
+    told?.(ready, shaders.length)
+    if (ready === shaders.length) return ready
+    await new Promise(resolve => setTimeout(resolve, 30))
+  }
+}

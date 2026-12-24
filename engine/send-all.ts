@@ -11,14 +11,15 @@ import * as T from 'three'
 // 'forMs' milliseconds have passed the rest is left for play to send, as before: a card that is busy with
 // other work would otherwise keep the loading screen up for minutes.
 //
-// 'warm' builds the shaders side by side; 'draw' draws one frame as the game does. While scene.userData
-// .nothingHidden is set, code that hides meshes for a view must leave them all in (engine/batch-visibility.ts).
+// Build the shaders first (engine/shaders-ready.ts), or the first frame here waits for each in turn.
+// 'draw' draws one frame as the game does. While scene.userData.nothingHidden is set, code that hides
+// meshes for a view must leave them all in (engine/batch-visibility.ts).
 
 // Objects sent with each frame.
 const aGroup = 400
 
 export async function sendToCard(renderer: T.WebGLRenderer, scene: T.Scene, near: T.Vector3, forMs: number,
-  draw: (scene: T.Scene) => void, warm: (scene: T.Scene) => Promise<unknown>) {
+  draw: (scene: T.Scene) => void) {
   const began = performance.now(), { memory, programs } = renderer.info
   const had = { pictures: memory.textures, meshes: memory.geometries, shaders: programs?.length ?? 0 }
   // Three leaves out what lies outside the view. One group at a time is kept in for a frame.
@@ -28,8 +29,6 @@ export async function sendToCard(renderer: T.WebGLRenderer, scene: T.Scene, near
   let sent = 0
   scene.userData.nothingHidden = true
   try {
-    await warm(scene)
-    // The time allowed starts once the shaders are built, which loading waited for before this existed too.
     const stopAt = performance.now() + forMs
     while (sent < waiting.length && performance.now() < stopAt) {
       const group = waiting.slice(sent, sent + aGroup)
