@@ -86,7 +86,7 @@ export function counterTopWear(g: T.Group) {
   const rings = canvasMap(512, 192, c => {
     for (let i = 0; i < 11; i++) {
       const x = 30 + r() * 450, y = 24 + r() * 145, start = r() * 6
-      c.strokeStyle = `rgba(232,214,180,${.09 + r() * .14})`
+      c.strokeStyle = `rgba(232,214,180,${.04 + r() * .06})`
       c.lineWidth = 2 + r() * 2.5
       c.beginPath(); c.arc(x, y, 11 + r() * 5, start, start + 3 + r() * 3.2); c.stroke()
     }
