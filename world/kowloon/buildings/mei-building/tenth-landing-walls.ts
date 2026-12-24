@@ -33,7 +33,8 @@ function paper(w: T.Object3D, url: string, x: number, y: number, wide: number, t
 // The boards and plaster lining an opening through a wall: a to b along it, deep back from the room face.
 function reveal(w: T.Object3D, a: number, b: number, low: number, head: number, deep: number, lining: T.Material) {
   for (const x of [a + .006, b - .006]) block(w, [x, (low + head) / 2, -deep / 2], [.012, head - low, deep], lining)
-  block(w, [(a + b) / 2, head - .006, -deep / 2], [b - a, .012, deep], lining)
+  // The head lining sits between the two side linings and is a hair shallower, so it shares no face with them.
+  block(w, [(a + b) / 2, head - .006, -deep / 2], [b - a - .024, .012, deep - .002], lining)
   block(w, [(a + b) / 2, low + .006, -deep / 2], [b - a, .012, deep], lining)
 }
 
