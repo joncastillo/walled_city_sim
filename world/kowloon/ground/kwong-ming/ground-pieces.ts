@@ -196,11 +196,7 @@ export function groundPieces(shell: T.Group) {
   // Under the taps: small wet setts and a floor drain (P27), the stamped drain mat and black mat (P26).
   const far = crossings[0].at.z + halfWidth
   put(ground.washFloor(2.2, .8, 12, [.6, -.19], [-.34, 1.1]), 'lane-arrival-floor', 0, .001, far - .45)
-  // Under the one bulb the pale plate and the black mat both need holding down to match P26.
-  const toned = (piece: T.Object3D, tone: string) => (piece.traverse(o => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial) { o.material = o.material.clone(); o.material.color.multiply(new T.Color(tone)) }
-  }), piece)
-  put(toned(ground.drainMat(.72, .44), '#cbc8ba'), 'lane-arrival-floor', -.74, .002, far - .66, .04)
+  put(ground.drainMat(.72, .44), 'lane-arrival-floor', -.74, .004, far - .66, .04)
   put(ground.wetMat(1, .52), 'lane-arrival-floor', .45, .002, far - 1.17, -.06)
   // The concrete round the taps stays soaked and dark, so the setts and mats do not sit on a dry pale floor.
   for (const [i, [x, z, wide, long]] of [[-.55, -1.25, 1.3, .9], [.55, -1.15, 1.5, 1], [0, -.8, 2.3, .7], [.95, -.55, .9, .9]].entries())
