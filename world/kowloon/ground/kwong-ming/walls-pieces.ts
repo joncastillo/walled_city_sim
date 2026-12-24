@@ -7,6 +7,7 @@ import { scan } from '../../../../materials/scans'
 import { weather } from '../../../../materials/weathering'
 import { about, tag } from '../../../../engine/tag'
 import { shadeLift } from '../../../../components/architecture/self-light'
+import { leafBlade, leafFinishes, sprig } from './walls-plants'
 import { fanCage } from './walls-fan-cage'
 
 // Walls, doors and balcony pieces built from P25, P46 and P43. Each faces +z with its back on a wall.
@@ -280,33 +281,6 @@ export function stairLandings() {
   rod(o, [1.4, 4.3, .8], [2.05, 4.45, .82], .009, pipeFinish)
   for (let i = 0; i < 5; i++) rod(o, [1.55 + i * .11, 4.27 + i * .025, .81], [1.55 + i * .11, 4.45 + i * .025, .81], .005, pipeFinish, 6)
   return o
-}
-
-// A pointed leaf of unit length, folded along its midrib.
-const leafBlade = (() => {
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute([0, -.5, 0, .32, -.08, .1, 0, .5, 0, -.32, -.08, .1], 3))
-  g.setAttribute('uv', new T.Float32BufferAttribute([.5, 0, 1, .4, .5, 1, 0, .4], 2))
-  g.setIndex([0, 1, 2, 0, 2, 3])
-  g.computeVertexNormals()
-  return g
-})()
-let greens: T.Material[] | undefined
-const leafFinishes = () => greens ??= ['#44602a', '#5c7434', '#33481e'].map(color => new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .1, roughness: .7, side: T.DoubleSide }))
-
-// A plant in a pot: thin stems arching from the soil, each carrying leaves toward its tip.
-function sprig(o: T.Object3D, r: () => number, x: number, y: number, z: number, leaves: number, tall: number, size: number) {
-  const finish = leafFinishes()
-  for (let s = 0; s < leaves / 4; s++) {
-    const a = r() * 6.3, out = .02 + r() * .08, h = tall * (.5 + r() * .7)
-    const path: XYZ[] = [[x, y, z], [x + Math.cos(a) * out * .4, y + h * .7, z + Math.sin(a) * out * .4], [x + Math.cos(a) * out, y + h, z + Math.sin(a) * out]]
-    wire(o, path, .0028, '#4a5a28')
-    for (let k = 0; k < 4; k++) {
-      const leaf = new T.Mesh(leafBlade, finish[(s + k) % 3]), t = .4 + k * .2, at = path[t < .7 ? 1 : 2]
-      leaf.position.set(x + (at[0] - x) * t + (r() - .5) * size, y + h * t, z + (at[2] - z) * t + (r() - .5) * size)
-      leaf.rotation.set((r() - .5) * 2, r() * 6.3, (r() - .5) * 2.4); leaf.scale.setScalar(size * (.7 + r() * .6)); o.add(leaf)
-    }
-  }
 }
 
 // What a household leaves on a shelf from x0 to x1: tins, jars with lids, bottles, stacked bowls, boxes and folded cloth.
