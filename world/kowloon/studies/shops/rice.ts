@@ -9,6 +9,7 @@ import { room } from './rice-room'
 import { passage } from './rice-passage'
 import { counter } from './rice-counter'
 import { bottles } from './rice-bottles'
+import { wallGoods, cornerCases, crowded, radio } from './rice-goods'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
 import { art, artMaterial } from './art'
 import { bag } from './crumple'
@@ -156,28 +157,7 @@ export function riceStore(): Shop {
   said('lane-rice-store')
   bottles(g, r)
   said('lane-rice-bottles')
-  // Right wall of goods: tins, cartons and packets up to the ceiling.
-  for (const [row, y] of [.9, 1.28, 1.64, 1.98].entries()) {
-    board(g, .7, 1.64, y, back + .14, .28)
-    if (row === 3) for (let i = 0; i < 12; i++) bottle(g, .75 + i * .072, y, back + .18, .25, '#241208', wares.sauce, '#b3281c')
-    else {
-      cartons(g, [wares.milk, wares.sunkist, wares.soap][row], .72, y, back + .17, 3, 2, [.11, .1, .14], 70 + row)
-      tinStack(g, [wares.maling, wares.sardine, wares.ovaltine][row], 1.12, y, back + .18, 6, 2, .04, .085, 74 + row)
-    }
-  }
-  // Open cartons jutting out on the right.
-  for (const [i, [x, y, w]] of ([[1.34, 1.02, .42], [1.5, 1.26, .34], [1.22, 1.3, .2]] as const).entries()) {
-    const card = place(g, new T.Group(), x, y, -1.2 - i * .1, -.2 + i * .15)
-    box(card, [0, .11, 0], [w, .22, .26], '#a8855a')
-    if (i < 2) place(card, art(['shekwan', 'lucozade'][i], w * .92, [.19, .12][i]), 0, .11, .132)
-    // The flaps are folded back and the packets show inside the dark mouth.
-    box(card, [0, .221, 0], [w - .02, .002, .24], '#3a2c1a')
-    for (const e of [-1, 1]) box(card, [e * (w / 2 + .034), .222, 0], [.085, .006, .26], '#b4925f').rotation.z = -e * .62
-    box(card, [0, .246, -.158], [w, .085, .006], '#96764a').rotation.x = -.35
-    cartons(card, [wares.soap, wares.milk, wares.candy][i], -w / 2 + .02, .2, 0, Math.floor((w - .03) / .068), 1, [.06, .07, .2], 60 + i)
-  }
-  box(g, [1.42, .5, -1.25], [.42, 1.0, .4], wood)
-
+  wallGoods(g, back)
   said('lane-rice-goods')
   // Sloped rice trays with heaps and upright price slats.
   box(g, [.62, .34, -1.18], [1.02, .68, .44], wood)
@@ -238,12 +218,7 @@ export function riceStore(): Shop {
   for (const [i, x] of [.72, .92, 1.1].entries()) jar(g, x, .86, -1.5, .085, .2, ['#8a5a28', '#b0843c', '#6a3a20'][i], '#8d8c84', 10 + i)
   box(g, [.92, .43, -1.5], [.66, .86, .2], wood)
 
-  // Stepped glass cases full of cartons at the front corner.
-  for (const [x, y, z, w, h] of [[.02, 0, -.95, .3, .72], [.24, 0, -.62, .42, .4], [.24, .4, -.62, .42, .26]] as const) {
-    place(g, glassCase(w, h, .28), x, y, z)
-    cartons(g, wares.cigarette, x - w / 2 + .03, y + .01, z, Math.floor((w - .05) / .07), 3, [.062, h * .14, .09], Math.round(x * 90 + y * 50))
-    cartons(g, wares.candy, x - w / 2 + .04, y + h * .49, z, Math.floor((w - .06) / .09), 2, [.08, h * .14, .1], Math.round(x * 40 + 7))
-  }
+  cornerCases(g)
   said('lane-rice-goods')
   // Stacked rice sacks.
   for (const [i, [x, y, z]] of ([[.84, .12, -.78], [1.2, .11, -.82], [1.0, .34, -.8], [.86, .55, -.86], [1.22, .52, -.84]] as const).entries())
@@ -329,8 +304,7 @@ export function riceStore(): Shop {
   // It stands on a bracket off the bottle stand, clear of the shelves.
   board(g, .678, .96, 1.362, -1.66, .18)
   rod(g, [.678, 1.24, -1.66], [.9, 1.338, -1.66], .007, iron, 6)
-  box(g, [.82, 1.462, -1.66], [.24, .2, .14], '#a8a494')
-  for (let i = 0; i < 4; i++) box(g, [.82, 1.405 + i * .038, -1.587], [.2, .008, .004], '#4a4a42')
+  radio(g, .82, 1.362, -1.66)
   said('lane-rice-hanging')
   // A dark lantern box with a pale label hangs low in the middle of the goods.
   box(g, [.78, 1.62, -.46], [.14, .18, .1], '#5a5446')
@@ -384,36 +358,7 @@ export function riceStore(): Shop {
   place(g, new T.Mesh(new T.SphereGeometry(.035, 10, 8), glow('#ffe8c0', 2)), .66, 2.02, -.9)
   tube(g, 1.05, 2.4, -.5, .7, 1.6, '#ffe0b0')
   light(g, [.6, 1.4, .2], '#ffc888', .8, 3)
-  // The photo's shelves run to the ceiling with no gaps: a top run of tins and packets, and small goods
-  // standing in front of the bottle shelving and down the right wall.
-  const goods = [wares.milk, wares.maling, wares.sardine, wares.ovaltine, wares.fish]
-  for (const [row, y] of [2.34, 2.5].entries()) {
-    board(g, .03, 1.64, y, back + .1, .2)
-    for (let i = 0; i < 21; i++) tinStack(g, goods[(i + row * 3) % 5], .07 + i * .076, y, back + .14, 1, row ? 1 : 1 + i % 2, .032, row ? .09 : .065, 300 + i + row * 30)
-  }
-  for (let i = 0; i < 90; i++) {
-    const q = random(i + 2100), right = i % 3 === 0
-    const x = right ? 1.34 + q() * .28 : .06 + q() * 1.5, y = [.9, 1.28, 1.64, 1.98][i % 4] + .002, z = back + (right ? .5 : .27)
-    if (i % 2) bottle(g, x, y, z, .1 + q() * .12, ['#241208', '#2e5a2c', '#c8d4c0', '#8a6a2a'][i % 4], [wares.sauce, wares.soda][i % 2])
-    else box(g, [x, y + .045, z], [.05 + q() * .06, .06 + q() * .1, .06], ['#c9c4b0', '#8a3a28', '#5a6a72', '#b09a68', '#e0dac6'][i % 5]).rotation.y = (q() - .5) * .5
-  }
-  // Big carrier bags of dry goods hang at the right edge and over the counter.
-  for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.2, 1.7, -.5], [1.04, 1.72, -.62], [.9, 1.4, -.55]] as const).entries()) {
-    const carrier = bag(g, x, y, z, .06 + (i % 2) * .018, .26 + (i % 3) * .05, ['#cfcabb', '#8f897a', '#b9b4a2'][i % 3], 420 + i)
-    carrier.traverse(o => { if (o instanceof T.Mesh) o.material = new T.MeshStandardMaterial({ color: ['#e2dfd2', '#cbc6b4', '#d8d3c2'][i % 3], roughness: .7, transparent: true, opacity: .88 }) })
-    rod(g, [x, y + .3, z], [x, 2.6, z], .0025, '#3a352c', 3)
-  }
-  // A printed carrier by the shelving and a fat white sack of goods under the hanging box.
-  const printed = new T.MeshStandardMaterial({ roughness: .5, map: canvasMap(128, 192, c => {
-    c.fillStyle = '#e4e2da'; c.fillRect(0, 0, 128, 192)
-    c.fillStyle = '#1c2a6a'; c.font = 'bold 34px Arial'; c.textAlign = 'center'; c.save(); c.translate(64, 96); c.rotate(-.12); c.font = 'bold 26px Arial'; c.fillText('SANYO', 0, 0); c.restore()
-    c.fillStyle = '#a8281c'; c.fillRect(24, 120, 80, 10)
-  }) })
-  const carrierBag = place(g, new T.Mesh(new T.CylinderGeometry(.04, .064, .2, 12, 3), printed), .02, .86, -.48, -.2)
-  carrierBag.scale.z = .5
-  carrierBag.position.set(.3, 1.56, -.46)
-  rod(g, [.3, 1.68, -.46], [.32, 2.02, -.7], .002, iron, 3)
-  bag(g, .66, 1.3, -.45, .11, .3, '#dcd8c8', 640)
+  crowded(g, back)
   said('lane-rice-goods')
   // Wet litter and seepage down the passage floor, and a drain hose along the left case.
   for (let i = 0; i < 46; i++) {
