@@ -17,7 +17,8 @@ USERS = ['world/kowloon/ground/tung-tau-tsuen/shops/signs.ts', 'world/kowloon/no
 have = set(TTFont(OUT).getBestCmap())
 for name in USERS:
     text = (ROOT / name).read_text(encoding='utf-8')
-    have |= {int(code, 16) for code in re.findall(r'\\u\{?([0-9a-fA-F]{4,5})\}?', text)}
+    # A bare escape is four digits: the figures of a telephone number may follow it.
+    have |= {int(a or b, 16) for a, b in re.findall(r'\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})', text)}
     have |= {ord(ch) for ch in text if ord(ch) > 0x2e7f}
 options = subset.Options()
 options.flavor = 'woff2'
