@@ -42,7 +42,7 @@ export const brushWorkshop: Fitting = {
     ['blankshelf', 0, 2.4, 'w', 0, 0],
     ['blankshelf', 6.75, 4.6, 'e', 0, 0],
     ['cordcoil', 0, 1.55, 'w', 0, 0],
-    ['cordcoil', 0, 2.95, 'w', 0, 0],
+    ['cordcoil', 0, 2.9, 'w', 0, 0],
     ['tools', 0, 4.55, 'w', 0, 0],
     ['cupboard', 6.15, 5.08, 's', 0, 0],
     ['wallclock', 0, 1.6, 'w', 0, 0],

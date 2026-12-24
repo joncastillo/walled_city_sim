@@ -287,7 +287,7 @@ export function brushSurfaces(parent: T.Object3D, floor: number) {
   const [washWest, washEast] = faces.slice(-2)
   hung(main, doorPaper, north, stairAt(-2.2), 2.24, .66, .18, .006)
   hung(main, calendar, washWest, .6, 1.46, .27, .43, -.014)
-  hung(main, rateBoard, west, deep - 3.38, 1.6, .74, .48, .004)
+  hung(main, rateBoard, west, deep - 3.52, 1.6, .74, .48, .004)
   hung(main, notice, washEast, .62, 1.66, .26, .36, .018)
   fuses(main, 5.44, 2.02)
   const gloss = paintedTimber()

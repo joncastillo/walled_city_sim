@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { aged } from '../../../../materials/oxidation'
 import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
 
 // Small fittings and wear for the brush workshop floor, the wash rooms above the modelled ones and the roof. All are
@@ -61,20 +62,22 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
       for (const [x, at, z] of [[stair.entry, y + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid - .09], [stair.turn, y + h / 2 + .9, stair.mid + .09], [stair.entry, y + h + .9, stair.mid + .09]])
         rod(g, [x, at - .028, z], [x, at + .028, z], .034, iron, 10)
     })
+    // Old varnished timber and rusting steel, not flat paint.
+    const timber = aged('#6b5142'), pipe = aged('#77756c'), case_ = aged('#4a362a')
     about(g, 'home-walls', () => {
-      box(g, [inner.west + .006, y + .055, (stair.south + inner.south) / 2], [.012, .11, inner.south - stair.south - .004], wood)
-      rod(g, [inner.west + .012, y + 2.25, stair.south + .1], [inner.west + .012, y + 2.25, inner.south - .1], .011, '#77756c', 8)
+      box(g, [inner.west + .006, y + .055, (stair.south + inner.south) / 2], [.012, .11, inner.south - stair.south - .004], timber)
+      rod(g, [inner.west + .012, y + 2.25, stair.south + .1], [inner.west + .012, y + 2.25, inner.south - .1], .011, pipe, 8)
       for (let z = stair.south + .4; z < inner.south - .2; z += .9) box(g, [inner.west + .012, y + 2.25, z], [.026, .032, .018], iron)
-      rod(g, [inner.west + .012, y + 1.35, stair.south + 1.2], [inner.west + .012, y + 2.25, stair.south + 1.2], .009, '#77756c', 8)
-      box(g, [inner.west + .022, y + 1.31, stair.south + 1.2], [.044, .11, .085], '#3b2c22')
+      rod(g, [inner.west + .012, y + 1.35, stair.south + 1.2], [inner.west + .012, y + 2.25, stair.south + 1.2], .009, pipe, 8)
+      box(g, [inner.west + .022, y + 1.31, stair.south + 1.2], [.044, .11, .085], case_)
       box(g, [inner.west + .048, y + 1.31, stair.south + 1.2], [.012, .04, .016], '#c9c2ae')
     })
     about(g, 'home-window-flat', () => {
       for (const { side, from, to, sill } of sills) {
         if (sill <= 0) continue
         const mid = (from + to) / 2, long = to - from + .096, at = y + sill + .016
-        if (side === 'east') box(g, [inner.east - .045, at, mid], [.11, .032, long], wood)
-        else box(g, [mid, at, side === 'north' ? inner.north + .045 : inner.south - .045], [long, .032, .11], wood)
+        if (side === 'east') box(g, [inner.east - .045, at, mid], [.11, .032, long], timber)
+        else box(g, [mid, at, side === 'north' ? inner.north + .045 : inner.south - .045], [long, .032, .11], timber)
       }
     })
   }
