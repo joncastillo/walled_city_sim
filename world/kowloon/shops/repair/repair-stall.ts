@@ -17,7 +17,7 @@ import { repairStool } from './repair-stool'
 //repair-stool>
 import { telephoneCorner } from './telephone-corner'
 //repair-telephone>
-import { driverRack } from './stall-details'
+import { driverRack } from './screwdriver-rack'
 //screwdrivers>
 import { radioParts } from './radio-parts'
 //radio-parts>
@@ -87,8 +87,6 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   radioParts(g, r)
   //radio-parts>
   said('shop-radio-parts')
-  for (const [x, turn, tone] of [[2.86, .4, '#b3271e'], [2.95, -.2, '#d0a02c'], [3.82, .2, '#2a5c46']] as const)
-    rod(g, [x, .858, -4.82], [x + .12 * Math.cos(turn), .858, -4.82 + .12 * Math.sin(turn)], .008, tone, 8)
   //<screwdrivers
   driverRack(g)
   //screwdrivers>
