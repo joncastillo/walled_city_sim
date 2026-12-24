@@ -1,7 +1,7 @@
 // Small things of the two 9/F wash rooms, which the brush workers use. Added after the floor was lit, so lit live.
 // Placed against the Blender wash room parts (tools-project/blender/b1/wc.py). All inferred. Keyed by review name.
 import * as T from 'three'
-import { box, paint, random, rod } from '../../../../engine/objects'
+import { box, paint, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { floorY, toilets } from './plan'
 
 const floor9 = floorY(9)
@@ -69,6 +69,15 @@ const blocks: Record<string, (k: Kit) => void> = {
     rod(g, [t.west + .05, floor + .79, z], [t.west + .085, floor + .796, z], .0028, paint('#4a3a2c'), 6)
     for (const [dx, dz, size] of [[-.17, -.1, .09], [.15, -.2, .07], [.02, -.27, .05]])
       slop(g, (t.west + t.east) / 2 + dx, wet + .001 + size * .006, t.south - .48 + dz, size)
+  },
+  'toilet-shower': ({ g, t, wet }) => {
+    // A length of red rubber hose pushed over the bib tap, lying in a loose turn on the floor.
+    const x = t.east - .17, z = t.south - .42, red = '#6e2a22'
+    const run: XYZ[] = [[x, floor9 + .862, z], [x - .004, floor9 + .7, z + .004], [x - .03, floor9 + .36, z + .03],
+      [x - .08, wet + .03, z + .06], [x - .14, wet + .012, z + .01], [x - .11, wet + .012, z - .08], [x - .02, wet + .012, z - .09]]
+    wire(g, run, .011, red)
+    rod(g, [x, floor9 + .875, z], [x, floor9 + .835, z], .0145, paint('#8b8c84'), 10)
+    slop(g, x - .04, wet + .0014, z - .09, .075)
   },
 }
 
