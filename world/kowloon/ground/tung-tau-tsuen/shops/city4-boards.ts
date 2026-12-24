@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { tag } from '../../../engine/tag'
-import { box, light, random, rod } from '../../../engine/objects'
-import { canvasMap } from '../../../materials/canvas-map'
-import { tier } from '../../../engine/quality'
-import { weatherBoard } from '../../../components/signs/shop-board'
+import { tag } from '../../../../../engine/tag'
+import { box, light, random, rod } from '../../../../../engine/objects'
+import { canvasMap } from '../../../../../materials/canvas-map'
+import { tier } from '../../../../../engine/quality'
+import { weatherBoard } from '../../../../../components/signs/shop-board'
 
 // The wall of name boards at the corner of the city's road front, copied from public/references/study-5.jpg, the
 // wider and sharper view of the corner in public/references/city4.jpg. Every box below is in study-5's own pixels
@@ -26,7 +26,7 @@ const paper = '#ece6d6', white = '#d3d1cc', cream = '#d9c692', black = '#1b1714'
 const night = '#1e1a19', blue = '#4c6aa6', iron = '#38332c'
 // LXGW WenKai TC Medium (SIL Open Font License, public/fonts/signs-brush-OFL.txt), cut to the characters in use.
 // Run tools-project/signs/cut_shop_font.py if the wording changes.
-const brush = '"SignBrushShop", KaiTi, "Microsoft JhengHei", serif'
+const brush = '"SignBrushShop", "SignBrushEstate", KaiTi, "Microsoft JhengHei", serif'
 
 // A run of characters: text, ink, then left, top, right and bottom as parts of the board. A tall run reads downward.
 type Run = [string, string, number, number, number, number]
@@ -127,11 +127,13 @@ const boards: Board[] = [
   { box: [181, 534, 234, 547], text: rows(['\u548c\u76db\u8d85\u7d1a\u5e02\u5834', red]), read: true },
   { box: [73, 474, 123, 515], kind: 'cola', text: all('\u677e\u767c\u51b0\u5ba4', black), read: true },
   { box: [0, 504, 25, 525], text: rows(['\u9673\u6797\u862d', black, 1.6], ['\u7259\u79d1\u91ab\u751f', black], ['\u4e8c\u6a13\u61c9\u8a3a', black]) },
-  { box: [0, 532, 18, 543], ground: '#c99a30', text: rows(['\u8dcc\u6253\u76ae\u819a', red]) },
+  { box: [0, 532, 18, 543], ground: '#c99a30', text: [['\u8dcc\u6253', black, .22, .02, .78, .3], ['\u978b\u76ae', red, .06, .3, .94, .96]] },
   { box: [138, 432, 157, 500], text: [['\u9127\u885b\u4eba', black, .12, .03, .88, .6], ['\u91ab', black, .08, .63, .46, .73], ['\u9580', black, .54, .63, .92, .73], ['\u5c08\u76ae', black, .2, .74, .8, .97]], read: true },
   { box: [135, 504, 164, 513], ground: '#cfbfb2', text: rows(['\u6e2f\u4e5d\u50d1\u5546\u6703', red]) },
   { box: [97, 523, 150, 552], text: [['\u9127\u885b\u4eba\u91ab\u751f', black, .03, .05, .95, .42], ['\u5167\u5916\u5a66\u5152\u79d1', black, .14, .47, .86, .66], ['\u82b1\u67f3\u8840\u6fd5\u76ae\u819a\u96dc\u75c7', black, .05, .72, .95, .92]], read: true },
   { box: [148, 523, 168, 538], text: rows(['\u99ac\u5c01', red]) },
+  // By the doorway: too small to read in the photo.
+  { box: [656, 477, 673, 491], ground: white, text: rows(['\u8a3a\u6240', black]) },
 ]
 
 type Place = { x: number, y: number, w: number, h: number, layer: number }
@@ -378,6 +380,8 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
   // True if a point on a board's back has a free run to the wall: no earlier board, shop board or awning in the way.
   const clear = (i: number, x: number, y: number) => !standing.some(s => x > s.min.x - .03 && x < s.max.x + .03 && y > s.min.y - .03 && y < s.max.y + .03) && !placed.slice(0, i).some((o) => Math.abs(x - o.x) < o.w / 2 + .045 && Math.abs(y - o.y) < o.h / 2 + .055)
 
+  // Where each iron runs back to the wall, and each board's face, for whatever else is fitted behind them.
+  const arms: [number, number][] = []
   boards.forEach((b, i) => {
     const { x, y, w, h } = placed[i], z = depth(i), rnd = random(i * 37 + 11)
     const sign = new T.Group()
@@ -452,6 +456,7 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
       const wall = wallAt(px)
       if (wall == null) continue
       rod(sign, [px, py, z + .02], [px, py, wall], .011, iron, 5)
+      arms.push([px, py])
       box(sign, [px, py, wall - .006], [.07, .11, .012], iron)
       // A tie runs up from the arm to the wall on the longer irons.
       const top = py + .55
@@ -471,7 +476,7 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
           rod(sign, [px, y + h / 2, z], [px, py, z], .009, iron, 5)
         }
         const wall = wallAt(px)
-        if (wall != null) rod(sign, [px, py, z + (free ? .02 : 0)], [px, py, wall], .011, iron, 5)
+        if (wall != null) { rod(sign, [px, py, z + (free ? .02 : 0)], [px, py, wall], .011, iron, 5); arms.push([px, py]) }
       }
       for (const j of behind.slice(0, 2 - places.length)) {
         const o = placed[j]
@@ -482,4 +487,11 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
     }
     g.add(tag(sign, 'road-sign-city4'))
   })
+  return { arms, boards: placed.map((p, i) => ({ ...p, z: depth(i) })), cola: boards.findIndex(b => b.kind === 'cola') }
+}
+
+// The place on the road of a box measured on the photo, before any easing: for the things that are not boards.
+export function city4Place([l, t, r, b]: [number, number, number, number]) {
+  const s = scaleAt((l + r) / 2), high = (py: number) => baseHeight + taller * (baseRow - py) / s
+  return { west: worldX(r), east: worldX(l), low: high(b), high: high(t) }
 }

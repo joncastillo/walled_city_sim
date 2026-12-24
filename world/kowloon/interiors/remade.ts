@@ -1,15 +1,35 @@
 // Things modelled afresh with their own finishes, fittings and wear, under the names the room modules use. They take
 // the place of the older prop of the same name and are given nothing further when stood.
 import * as T from 'three'
+import { rod } from '../../../engine/objects'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { cordCoil } from '../../../components/props/brush-works/cord-coil'
 import { cupboard } from '../../../components/props/brush-works/cupboard'
+import { hungTube } from '../../../components/household/hung-tube'
+import { bristleSacks } from '../../../components/props/brush-works/bristle-sacks'
+import { workStool } from '../../../components/props/brush-works/work-stool'
 import { brushWheel } from '../../../components/props/brush-works/wheel'
 
 export const remade: Record<string, (seed: number) => T.Object3D> = {
   brushwheel: brushWheel,
+  // The shared bare batten, lit, wired up to the 2.52 m ceiling with its length along x.
+  tubelight: () => {
+    const g = new T.Group(), tube = hungTube(1.2, 1.1, .1)
+    tube.rotation.y = Math.PI / 2
+    tube.position.y = 2.418
+    g.add(tube)
+    // A bakelite rose on the ceiling at the head of each hanging wire, and the chain beside it.
+    for (const side of [-1, 1]) {
+      const x = side * .452, z = -side * .012
+      rod(g, [x, 2.505, z], [x, 2.518, z], .026, '#8f8774', 14)
+      rod(g, [x, 2.45, -z], [side * .43, 2.514, z], .0032, '#77756c', 5)
+    }
+    return g
+  },
   cordcoil: cordCoil,
   cupboard,
+  bristlesacks: bristleSacks,
+  workstool: workStool,
   // The shared fan, hung just under a 2.52 m ceiling. No two turn at quite the same speed.
   ceilfan: seed => {
     const g = new T.Group(), fan = ceilingFan(.2, seed % 7, 1.6 + seed % 5 * .15)

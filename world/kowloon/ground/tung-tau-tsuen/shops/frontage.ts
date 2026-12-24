@@ -28,7 +28,8 @@ import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
 import { roadUnits } from './unit-numbers'
-import { city4Boards, city4Covers } from '../../../north-block/road-city4-boards'
+import { city4Boards, city4Covers } from './city4-boards'
+import { signBand } from './sign-band'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
 import { study5Cells, study5Front } from './study5-front'
@@ -165,8 +166,7 @@ export function frontage(g: T.Group) {
   const faces = [0.09, 0.01, 0.23, 0.12, 0.26]
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
-  city4Boards(g, wallAt)
-  study5Front(g, cells)
+  signBand(g, wallAt, city4Boards(g, wallAt))
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low, study5Cells)
   stock(g)
@@ -301,7 +301,7 @@ function stock(g: T.Group) {
 // The flat front goes up first, then the cages households hung on it, kept clear of the signs and their irons.
 function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: number, y: number, z: number, bay: number, level: number }[], low: boolean) {
   g.updateMatrixWorld(true)
-  const signs = g.children.filter(o => String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
+  const signs = g.children.filter(o => o.userData.hung || String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
     if (takenCells.has(bay + ':' + level) || study5Cells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)

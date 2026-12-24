@@ -34,7 +34,6 @@ const dressed = new Set([
   'stool',
   'table',
   'tubebunk',
-  'tubelight',
   'tvcabinet',
   'tvchest',
   'wallclock',
