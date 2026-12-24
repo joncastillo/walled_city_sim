@@ -16,8 +16,11 @@ const order:Tier[] = ['low','mid','high']
 const lower = (level:Tier) => level === 'high' ? 'mid' : 'low'
 const valid = (value:string | null):value is Tier => order.includes(value as Tier)
 
+// The build writes the whole table wherever its name stands, so it stands here only.
+export const textureTiers = () => __TEXTURE_TIERS__
+
 export function textureURL(key:string, original:string, level:Tier = tier) {
-  const file = level === 'high' ? undefined : __TEXTURE_TIERS__[key]?.[level]
+  const file = level === 'high' ? undefined : textureTiers()[key]?.[level]
   return file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : original
 }
 

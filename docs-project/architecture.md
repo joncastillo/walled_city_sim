@@ -127,6 +127,15 @@ Each has a switch to compare with.
 - Still objects are not placed or listed again each frame (`?rest=off`,
   [still-scene.ts](../engine/still-scene.ts)). An object that starts to move may be up to five frames late.
 - On Mid each shader is drawn once ahead of play (`?card=later`, [first-draws.ts](../engine/first-draws.ts)).
+- The Fable zone builds itself two seconds into play. Each object stays hidden until its shaders are ready
+  ([arrivals.ts](../engine/arrivals.ts)). Building an object still takes up to half a second of one frame.
+
+## Loading screen
+
+`showSteps` in `apps-project/main.ts` lists the steps this device goes through. Each has a meter and, where the
+number is known, a count. The line below says what is being worked on
+([loading-steps.ts](../engine/loading-steps.ts)). The first `progress` element stays the bar for the whole load:
+the page's scripts and the Fable zone read it.
 
 ## Pictures on demand
 

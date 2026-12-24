@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { drawnLike } from './shaders-ready'
+import { shaderWords } from './shader-words'
 
 // A shader that has been built still makes the frame wait the first time something is drawn with it: the page
 // waits to read its settings, and the graphics driver finishes its own half only then. On 2026-12-24 that took
@@ -36,12 +37,12 @@ export function firstDraws(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.
   let still = 0
   return {
     get left() { return waiting.length },
-    async some(forMs: number, run: (work: () => void) => void, told?: (left: number) => void) {
+    async some(forMs: number, run: (work: () => void) => void, told?: (left: number, what: string) => void) {
       const until = performance.now() + forMs
       while (waiting.length && performance.now() < until) {
         const group = waiting.splice(0, 6)
         run(() => draw(group))
-        told?.(waiting.length)
+        told?.(waiting.length, shaderWords(group[0].stand, [(group[0].stand as T.Mesh).material].flat()[0]))
         // The card works after the call returns. The next frame lets the clock see it.
         await new Promise(resolve => requestAnimationFrame(resolve))
       }

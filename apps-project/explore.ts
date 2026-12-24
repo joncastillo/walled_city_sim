@@ -3,7 +3,7 @@ import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
 import { viewSweep } from '../engine/view-sweep'
-import { bareUpstairs, lightGraphics } from '../engine/quality'
+import { bareUpstairs, lightGraphics, textureTiers } from '../engine/quality'
 import { leaveBare, paintWallsAhead, roomsFitted, wallsPainted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
@@ -36,6 +36,7 @@ import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
 import { loadB1Parts, releaseB1Parts } from '../components/architecture/b1-parts'
 import { loadStep } from '../engine/debug-trail'
+import { stepBegin, stepCount, stepDone, stepFiles } from '../engine/loading-steps'
 import { dropLattices } from '../materials/lattice-noise'
 import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
 import { locationsCard } from './locations'
@@ -43,7 +44,7 @@ import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
 import { roadHint } from '../world/kowloon/ground/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/ground/kwong-ming/leaks'
 import * as T from 'three'
-import { street } from '../world/kowloon/ground/kwong-ming/street'
+import { stage, street } from '../world/kowloon/ground/kwong-ming/street'
 import { fabricMotion } from '../engine/cloth'
 import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
@@ -88,12 +89,17 @@ export async function explore(
   // An iPhone cannot hold the fitted rooms of Mei's building: with their part files they are about 580 MB of the
   // page while it loads. Until storeys are built on demand it gets the bare building: walls, floors and stairs.
   if (bareUpstairs) leaveBare()
-  if (roomsFitted()) paintWallsAhead()
+  if (roomsFitted()) paintWallsAhead((done, of) => {
+    stepCount('walls', done, of)
+    if (done === of) stepDone('walls')
+  })
   // The part files only dress the fitted rooms and the stairs. The bare building draws its plain stand-ins.
   await loadGroup('street parts', [loadCushions, ...(roomsFitted() ? [loadB1Parts] : []), loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
+  stepFiles(T.DefaultLoadingManager, 'goods', textureTiers())
   await loadGroup('shop goods', [loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt, loadSignFont])
   progress(38, 'Loading workshop characters...')
+  stepFiles(T.DefaultLoadingManager, 'people', textureTiers())
   if (low || lightGraphics) {
     for (const load of [loadHelperWoman, loadMaker, loadToddler, loadRotaryPhone]) await load()
     await loadPeople(true)
@@ -103,6 +109,8 @@ export async function explore(
   // The doctors' rooms are the only place that needs them here, and the bare building has no rooms.
   if (roomsFitted()) await loadClinicCast()
   progress(65, 'Building the street...')
+  stepFiles(T.DefaultLoadingManager)
+  stepBegin('street')
   if (lightGraphics) await new Promise(resolve => setTimeout(resolve, 0))
   const conflicts = await street(scene, low, progress)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
@@ -111,8 +119,9 @@ export async function explore(
     progress(76, 'Fitting South Street shops...')
     await new Promise(resolve => setTimeout(resolve, 0))
   }
-  loadStep('South Street shops')
+  await stage('South Street shops')
   const southShops = await laneRooms(scene, low)
+  await stage()
   releaseB1Parts()
   dropLattices()
   await wallsPainted()

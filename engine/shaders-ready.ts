@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { shaderWords } from './shader-words'
 
 // Builds every shader a scene needs before play, and waits until the graphics card has finished them.
 //
@@ -43,9 +44,9 @@ function oneOfEach(scene: T.Object3D) {
 }
 
 // 'target' is what the scene is drawn into, as a shader depends on it. 'told' hears how many shaders are
-// ready, for a loading screen. Resolves with the number of shaders.
+// ready and what the next one is for, for a loading screen. Resolves with the number of shaders.
 export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
-  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number) => void) {
+  target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number, what: string) => void) {
   // A list for Three to walk. The objects stay where they are in the scene.
   const kinds = new T.Group()
   kinds.children = oneOfEach(scene)
@@ -56,10 +57,15 @@ export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, ca
   // The card builds them side by side, roughly in the order they were made.
   // Three's type list leaves out isReady, which is false while the card is still building that shader.
   const shaders = (renderer.info.programs ?? []) as (T.WebGLProgram & { isReady(): boolean })[]
+  const words = new Map<unknown, string>()
+  if (told) for (const object of kinds.children) for (const material of [(object as T.Mesh).material].flat()) {
+    const made = (renderer.properties.get(material) as { programs?: Map<string, unknown> }).programs
+    for (const shader of made?.values() ?? []) if (!words.has(shader)) words.set(shader, shaderWords(object, material))
+  }
   let ready = 0
   for (;;) {
     while (ready < shaders.length && shaders[ready].isReady()) ready++
-    told?.(ready, shaders.length)
+    told?.(ready, shaders.length, words.get(shaders[Math.min(ready, shaders.length - 1)]) ?? '')
     if (ready === shaders.length) return ready
     await new Promise(resolve => setTimeout(resolve, 30))
   }

@@ -182,8 +182,15 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
 const slots = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'alphaMap', 'emissiveMap']
 
 // Behind the loading screen: wait for what the first view asked for, but not longer than 'forMs'.
-export async function picturesArrived(forMs: number) {
+export async function picturesArrived(forMs: number, told?: (here: number, of: number) => void) {
   const until = performance.now() + forMs
-  while ((fetching || asked.length) && performance.now() < until) await new Promise(resolve => setTimeout(resolve, 30))
+  let most = 0
+  while ((fetching || asked.length) && performance.now() < until) {
+    const left = fetching + asked.length
+    most = Math.max(most, left)
+    told?.(most - left, most)
+    await new Promise(resolve => setTimeout(resolve, 30))
+  }
+  if (most) told?.(most - fetching - asked.length, most)
   show(Infinity)
 }

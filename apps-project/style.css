@@ -83,6 +83,15 @@ aside > * {
   max-width: 100%;
 }
 #startup progress { display: block; width: 100%; margin-top: .6rem; accent-color: #ffcf93; }
+/* The steps under the main bar (engine/loading-steps.ts). */
+#startup .steps { display: grid; gap: .5rem; max-width: 420px; margin: 1.3rem auto 0; padding: 0; list-style: none; font-size: 13px; text-align: left; }
+#startup .steps li { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; color: #8f8a7c; }
+#startup .steps b { font-weight: 400; }
+#startup .steps i { font-style: normal; font-variant-numeric: tabular-nums; }
+#startup .steps progress { grid-column: 1 / -1; height: 5px; margin-top: .2rem; }
+#startup .steps .now { color: #fffae9; }
+#startup .steps .done { color: #bdb7a5; }
+#startup .step-status { min-height: 1.4em; max-width: 420px; margin: 1rem auto 0; overflow: hidden; color: #d8d2c0; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 /* Where the last visit stopped, with the button that sends the notes (engine/debug-send.ts). */
 #last-stop { margin-top: 1.4rem; font-size: 13px; color: #d8d2c0; }
 #last-stop pre { max-height: 11.5em; margin: .5rem 0; padding: 8px; overflow: auto; border-radius: 6px; background: #0008; font: 11px/1.45 monospace; text-align: left; white-space: pre-wrap; }

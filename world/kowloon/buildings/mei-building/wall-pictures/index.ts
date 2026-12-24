@@ -28,12 +28,17 @@ function fill({ map, roughnessMap, normalMap }: Maps, { width, height, color, sh
   }
 }
 
-// Start painting. Call once, before the downloads. One core is left to the page and one to the browser.
-export function paintWallsAhead() {
+// Start painting. Call once, before the downloads. 'told' hears how many pictures are finished. One core is left to the page and one to the browser.
+export function paintWallsAhead(told?: (done: number, of: number) => void) {
   if (typeof Worker === 'undefined' || waiting.size) return
   const queue = [...names], count = Math.max(1, Math.min(names.length, (navigator.hardwareConcurrency || 4) - 2))
   const done = new Map<PictureName, (painted: Painted) => void>()
-  for (const name of names) waiting.set(name, new Promise(resolve => done.set(name, resolve)))
+  let finished = 0
+  told?.(0, names.length)
+  for (const name of names) waiting.set(name, new Promise(resolve => done.set(name, painted => {
+    told?.(++finished, names.length)
+    resolve(painted)
+  })))
   for (let i = 0; i < count; i++) {
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     let busy: PictureName | undefined

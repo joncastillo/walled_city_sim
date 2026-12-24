@@ -4,6 +4,7 @@ import { bareUpstairs } from '../../../engine/quality'
 import { building, eighthFittings, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-building'
 import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
 import { loadStep } from '../../../engine/debug-trail'
+import { stepNow } from '../../../engine/loading-steps'
 import { kwongWing } from '../buildings/kwong-wing'
 import { bays, floorY, openFlat, top } from '../buildings/kwong-wing/site'
 import { loadBarberProps, salonShop } from '../shops/barber'
@@ -71,12 +72,14 @@ export const sites = defineSites([
   {
     ...building, id: 'meis-building', lotId: '3A-4A', phase: 'cleared',
     load: [loadMeiFloors, loadMeiLight, () => loadAreaLight(litRooms(building.shop), litFiles()), loadBarberProps, loadTradeDrafts],
-    build(shell, scene, low) {
+    async build(shell, scene, low) {
       const root = building.build(shell, scene)
       loadStep("Mei's building: shop and furniture")
+      await stepNow("Mei's building: shop")
       const salon = salonShop(scene, low, building.shop)
       const homes: [number, T.Object3D[], string][] = []
-      for (const { y, items } of building.floors()) {
+      for (const [n, { y, items }] of [...building.floors()].entries()) {
+        await stepNow("Mei's building: furniture, storey " + (n + 1))
         const before = root.children.length
         stand(root, y, items, y > building.floorY(8) - 1 && y < building.floorY(9) + 1 ? dressed : undefined)
         // The family home on 5/F and the dumpling works on 6/F.
@@ -84,12 +87,15 @@ export const sites = defineSites([
         if (home) homes.push([y, root.children.slice(before), home])
       }
       // Before the baked light, so the night and day maps swap on the worn finishes too.
+      await stepNow("Mei's building: worn finishes in the homes")
       for (const [y, pieces] of homes) wearHome(root, y, pieces)
       loadStep("Mei's building: baked light")
+      await stepNow("Mei's building: baked light")
       applyMeiLight(root)
       // After the furniture stands, so it is lit and shaded with the room.
       applyAreaLight(litRooms(building.shop), root, salon)
       loadStep("Mei's building: home details")
+      await stepNow("Mei's building: home details")
       for (const [, pieces] of homes) detailHome(pieces)
       for (const [y, , home] of homes) if (home === 'family') placeHome(root, y)
       eighthFittings(root, fitted)
@@ -137,11 +143,11 @@ function emptyClosedFlats(root: T.Group) {
 
 export function mountSites(shell: T.Group, scene: T.Scene, low: boolean) {
   const roots = new Map<string, T.Group>()
-  return (phase: 'standing' | 'cleared') => {
+  return async (phase: 'standing' | 'cleared') => {
     for (const site of sites) {
       if (site.phase !== phase) continue
       if (roots.has(site.id)) throw Error('Already mounted ' + site.id)
-      const root = site.build(shell, scene, low)
+      const root = await site.build(shell, scene, low)
       if (bareUpstairs && site.id === 'kwong-wing') emptyClosedFlats(root)
       root.userData.building = site.id
       root.userData.lot = site.lotId

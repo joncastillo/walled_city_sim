@@ -58,6 +58,6 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     quad.render(renderer)
   }
   // Shaders depend on the target, so they are built for the one the scene is drawn into.
-  const warm = (scene: T.Scene, told?: (ready: number, of: number) => void) => shadersReady(renderer, scene, camera, target, told)
-  return { draw, warm }
+  const warm = (scene: T.Scene, told?: (ready: number, of: number, what: string) => void) => shadersReady(renderer, scene, camera, target, told)
+  return { draw, warm, target }
 }
