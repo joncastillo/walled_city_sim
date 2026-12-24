@@ -22,6 +22,7 @@ export function restStudies(put: (piece: T.Object3D, id: string, x: number, y: n
   place(barredWindowBand(), 'road-court-back-windows', gate.x - 12.4, 1.55, gate.z + 5.775)
   place(doctorBoard(), 'road-sign-chan-wing-lan', bayX(2), 4.35, gate.z - .95, Math.PI)
   // Poles run out from the back wall into the court.
-  place(bambooWash(), 'road-court-back-windows', gate.x - 9, 6.9, gate.z + 6, -Math.PI / 2)
+  // The sockets sit .1 behind the origin, so this puts them on the strip of blank wall between two of bay 2's back windows.
+  place(bambooWash(), 'road-court-back-windows', gate.x - 7.78, 6.9, gate.z + 5.56, -Math.PI / 2)
   place(sagLine(2.56), 'lane-litter', -.135, 7.4, -2.4)
 }

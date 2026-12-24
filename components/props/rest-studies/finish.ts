@@ -130,7 +130,7 @@ export function joined(g: T.Group) {
   g.updateMatrixWorld(true)
   const back = g.matrixWorld.clone().invert(), sets = new Map<T.Material, T.BufferGeometry[]>(), gone: T.Mesh[] = []
   g.traverse(o => {
-    if (!(o instanceof T.Mesh) || Array.isArray(o.material) || o.userData.cloth || o.userData.keep || o.userData.contact) return
+    if (!(o instanceof T.Mesh) || Array.isArray(o.material) || o.geometry.userData.live || o.userData.keep || o.userData.contact) return
     let geometry: T.BufferGeometry = o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(back, o.matrixWorld))
     if (geometry.index) geometry = geometry.toNonIndexed()
     const wanted = ['position', 'normal', 'uv', ...(o.material as T.Material).vertexColors ? ['color'] : []]

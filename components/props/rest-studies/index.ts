@@ -6,6 +6,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
 import { birdCage } from '../../household/bird-cage'
 
+export { bambooWash } from './bamboo-wash'
 export { roofGarden } from './garden'
 export { parasolTable } from './parasol-table'
 export { roofSwing } from './swing'
@@ -226,45 +227,6 @@ export function sagLine(span = 2) {
     const x = (end - .5) * span, y = at(end)
     box(g, [x + (end ? .03 : -.03), y - .14, -.02], [.06, .6, .06], iron)
     add(g, new T.TorusGeometry(.04, .012, 8, 20), iron, [x, y, 0])
-  }
-  return g
-}
-
-// P64: washing on two bamboo poles pushed out from a window, with a shelf of pots below. Poles run along +X.
-export function bambooWash() {
-  const g = new T.Group(), r = random(64)
-  const cane = new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color: '#b39a62', roughness: .7 })
-  for (const [y, z] of [[0, .08], [-.035, -.1]]) {
-    rod(g, [-.1, y, z], [1.45, y + .03, z], .017, cane, 10)
-    for (let x = .12; x < 1.4; x += .27) rod(g, [x, y + .0015 + x * .019, z], [x + .012, y + .0018 + x * .019, z], .021, '#6b5a34', 10)
-  }
-  const hang = (cut: Cut, x: number, wide: number, long: number, color: string, seed: number) => {
-    const cloth = garment(cut, wide, long, fabric(color, seed), seed)
-    cloth.position.set(x, .012, .1)
-    // The big sheet has its creases wired on, so it stays still.
-    if (cut !== 'towel') suspend(cloth, wide, long, .02, .015)
-    g.add(cloth)
-  }
-  hang('shorts', .16, .25, .2, '#d6d0c0', 1)
-  hang('shirt', .42, .26, .34, '#cdc8ba', 2)
-  // The big sheet folded over both poles.
-  hang('towel', .92, .52, .74, '#d9d3c3', 3)
-  const back = garment('towel', .5, .5, fabric('#cfc8b6', 4), 5)
-  back.position.set(.92, -.005, -.12)
-  g.add(back)
-  box(g, [.92, .022, -.01], [.52, .012, .24], fabric('#d9d3c3', 3))
-  const iron = metal('#4d4942')
-  box(g, [.24, -.34, 0], [.62, .03, .26], iron)
-  box(g, [.24, -.6, .02], [.62, .025, .22], iron)
-  // Creases down the big sheet.
-  for (const [x, lean] of [[.78, .02], [.92, -.015], [1.07, .03]]) wire(g, [[x, -.03, .13], [x + lean, -.32, .15], [x + lean * 2, -.68, .125]], .0035, '#b5b0a2')
-  wire(g, [[-.05, -.62, 0], [.45, -.35, 0]], .012, '#3b3833')
-  box(g, [-.07, -.2, 0], [.05, .9, .06], iron)
-  for (let i = 0; i < 3; i++) {
-    const x = .06 + i * .18
-    rod(g, [x, -.2, 0], [x, -.14, 0], .024, '#4e5a56', 10)
-    add(g, new T.CylinderGeometry(.07, .06, .14, 14), metal(['#c2bba8', '#8f8a7a', '#a8b0ac'][i]), [x, -.52, .02])
-    add(g, new T.CylinderGeometry(.06 + r() * .02, .045, .11 + r() * .06, 14), metal(['#9a6a4a', '#7d8a84', '#b0a48a'][i]), [x, -.26, 0])
   }
   return g
 }
