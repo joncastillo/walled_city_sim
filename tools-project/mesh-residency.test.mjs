@@ -74,3 +74,16 @@ test('well past the limit, meshes out of view go at once', () => {
   assert.equal(scene.userData.heldMeshes, 100)
   assert.ok(all.slice(250).every(one => one.freed() === 0))
 })
+
+test('with a camera the farthest meshes come off first', () => {
+  const scene = new T.Scene(), near = mesh(scene), far = mesh(scene), camera = new T.PerspectiveCamera()
+  near.m.position.x = 3
+  far.m.position.x = 60
+  for (const one of [near, far]) one.m.geometry.computeBoundingSphere()
+  scene.updateMatrixWorld(true)
+  const keep = meshResidency(1)
+  keep.saw(near.m, 0)
+  keep.saw(far.m, 1000)
+  keep.sweep(scene, 9000, undefined, camera)
+  assert.deepEqual([near.freed(), far.freed()], [0, 1])
+})

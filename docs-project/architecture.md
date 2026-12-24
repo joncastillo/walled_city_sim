@@ -247,7 +247,7 @@ lighter graphics:
 
 - While the South Street shops were fitted. `study-shops.ts` wrote out every corner of
   every triangle; with shared corners its shapes went from 105 MB to 53 MB. The four
-  shops now come one at a time, a few seconds into play (`later-shops`).
+  shops now come one at a time, once the player walks towards them (`later-shops`).
 - While the graphics were prepared. Every large picture was made smaller at once, so the
   page held both copies. This now happens as each part stands (`fitPictures` in
   `apps-project/explore.ts`), and that step holds 201 MB of pictures in place of 327 MB.
@@ -256,9 +256,14 @@ lighter graphics:
 - After three minutes of play, with 3,611 meshes. What was glimpsed during a turn was sent
   but never listed, so it never came off. It is now listed as it is sent.
 
-The phone then loaded in 43 s and walked the whole road and back for two minutes, with at
-most 2,471 meshes on the card, most of them in view, and 1,539 pictures. It runs at 15 to
-40 frames a second. Pictures have no limit of their own yet.
+- By the barber's, looking up the lane. Everything in that direction counts as in view, so
+  7,182 meshes and 775 MB went to the card. Lighter graphics now skips what walls hide, as
+  High does: 1,856 meshes and about 300 MB at that spot in the simulator.
+
+This is not finished. Before the last change the phone loaded twice out of two, in 43 s and
+49 s, and once walked the whole road and back for over three minutes. With it, play was
+smoother, but the page closed once two seconds after play began and once while loading.
+It runs at 15 to 40 frames a second. Pictures have no limit of their own yet.
 
 On lighter graphics an iPhone or iPad also gets the flats of Kwong Wing that keep
 their doors closed emptied (`emptyClosedFlats` in `world/kowloon/ground/sites.ts`):

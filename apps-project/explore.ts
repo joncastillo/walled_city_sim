@@ -218,13 +218,14 @@ export async function explore(
     input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
     ground = floorBehind = pos.y
   })
-  // The shops left out of a phone's loading screen come once she has walked for a moment near South Street.
+  // The shops left out of a phone's loading screen come once she walks towards them. The usual start is 10 m away.
+  // An iPhone twice closed the page while they were built within seconds of the start (2026-12-25).
   const farShops = streetPoint(16, mid)
   let played = 0
   function fetchFarShops(dt: number) {
     if (!southShops.userData.later) return
     played += dt
-    if (played < 4 || Math.hypot(pos.x - farShops.x, pos.z - farShops.z) > 22) return
+    if (played < 4 || Math.hypot(pos.x - farShops.x, pos.z - farShops.z) > 8) return
     const build = southShops.userData.later as () => Promise<void>
     southShops.userData.later = undefined
     build().catch(error => console.error('The far South Street shops did not load', error))
