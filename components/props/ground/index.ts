@@ -18,6 +18,7 @@ export * from './stair-landing'
 export * from './stair-flight'
 export * from './stair-tiles'
 export * from './nosing'
+export * from './workshop-floor'
 
 type Rand = () => number
 const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
