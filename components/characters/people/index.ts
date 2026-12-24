@@ -17,6 +17,9 @@ import { closableLids } from './lids'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
+import { fingersOf } from './hand'
+
+export { HAND_SHAPES, mixShapes, type FingerName, type HandShape, type HandShapeName } from './hand'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
 export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string,
@@ -185,6 +188,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd')
   if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts', skinTone)
   const gesture = speechGesture(bones, name)
+  const fingers = fingersOf(bones, curl)
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
   const aim = new T.Vector2()
@@ -215,11 +219,14 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       out.y -= .085
       return hand.localToWorld(out)
     },
-    // Zero is an open hand and one is a fist.
+    // Zero is an open hand and one is a fist. All four fingers curl together; the thumb is left as it is.
     close(side: Side, amount: number) {
       bones[`grip${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.15)
       bones[`tips${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.5)
     },
+    // Separate fingers (hand.ts): finger(side, 'index', bend, spread), thumb(side, bends), a whole named shape such
+    // as shape(side, 'pinch'), and tip(side, 'index', out) for where a fingertip is in the world.
+    finger: fingers.finger, thumb: fingers.thumb, shape: fingers.shape, tip: fingers.tip,
     get talking() { return cues !== null },
     // The clock gives seconds into the recording, so lips follow the sound itself.
     say(next: Cue[], seconds: () => number, direction = '') {
