@@ -15,7 +15,7 @@ import { roomGlow } from '../../../../components/architecture/opening-light'
 import { hungRags } from '../../../../components/household/hung-rags'
 import { wornSteps } from '../../../../components/architecture/worn-steps'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
-import { gatePost } from '../../../../components/architecture/gate-post'
+import { gatePost, stepFlight } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
@@ -427,6 +427,8 @@ function metalGate(o: T.Group) {
   post.scale.z = .5
   post.position.set(-.08, 0, .07)
   o.add(post)
+  // Outside the squashed group, so the treads keep their depth.
+  const steps = new T.Group(); steps.position.x = post.position.x; stepFlight(steps, 143); o.add(steps)
   gateIronwork(o)
 }
 
