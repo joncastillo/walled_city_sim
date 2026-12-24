@@ -101,7 +101,9 @@ export function floorPlan(floor: number): Placed[] {
     const backRoom: Room = { ...sideHome, door: { side: 'east', from: .13, to: .98 },
       windows: [{ side: 'south', from: .38, to: 1.54, sill: 1.78, head: 2.15 }] }
     return [
-      { room: passage, x: inner.east - passage.width, z: top, wall: 'none', name: landing.name },
+      // The shoe rack, the water drum and the carton by the stair door stand along the stair wall (tenth-landing.ts).
+      { room: passage, x: inner.east - passage.width, z: top, wall: 'none', name: landing.name,
+        blocks: [[0, .9, 0, .21], [1.35, 1.66, 0, .32], [1.91, 2.21, 0, .23]] },
       { room: frontRoom, x: inner.east - frontRoom.width, z: top + passage.depth + .1, wall: 'door', name: front, shut: shutHomes.includes(front) },
       { room: backRoom, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side) },
       { ...corner, blocks: cornerGoods(floor) },
