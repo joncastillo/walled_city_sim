@@ -3,10 +3,67 @@
 import * as T from 'three'
 import { about } from '../../../../engine/tag'
 import { flat, Parts, type XYZ } from '../../../../components/props/parts'
+import { glass, lifted } from '../../../../components/household/theatre/finishes'
+import { bottle } from '../../../../components/household/theatre/instruments'
+import calendar from '../../../../components/household/theatre/pharmacy-calendar.webp'
+import { doorHead } from './rooms/module'
+import { doorway, floorPlan } from './layout'
+import { alcove } from './rooms/alcove'
 import { theatreRoom } from './theatre-room'
 
-const iron = () => flat('#3b332a', .55, .6), rusty = () => flat('#6e4326', .85, .2), paint = () => flat('#8d8c80', .5, .35)
-const bakelite = () => flat('#4a2c1c', .3), teak = () => flat('#5d3b22', .55), ivory = () => flat('#d8cfb2', .4)
+const iron = () => flat('#3b332a', .55, .6), rusty = () => flat('#6e4326', .85, .2), paint = () => lifted(flat('#8d8c80', .5, .35), .22)
+const bakelite = () => lifted(flat('#4a2c1c', .3), .3), teak = () => lifted(flat('#7a5030', .55), .2), ivory = () => lifted(flat('#d8cfb2', .4), .2)
+const joinery = () => lifted(flat('#5f776a', .45), .2)
+
+// The timber lining and architrave of the doorway to the landing, rubbed pale where shoulders pass.
+function doorframe(p: Parts, face: number, floor: number, from: number, to: number) {
+  const top = floor + doorHead
+  for (const [z, s] of [[from, -1], [to, 1]]) {
+    p.box(joinery(), [.018, doorHead + .06, .062], [face - .009, floor + (doorHead + .06) / 2, z + s * .029], .004)
+    // The lining runs through the thickness of the partition.
+    p.box(joinery(), [.1, doorHead, .014], [face + .05, floor + doorHead / 2, z - s * .006], .002)
+    p.box(rusty(), [.004, .09, .012], [face - .019, floor + 1.02, z + s * .02], .001)
+  }
+  p.box(joinery(), [.018, .062, to - from + .12], [face - .009, top + .029, (from + to) / 2], .004)
+  p.box(joinery(), [.1, .014, to - from], [face + .05, top - .006, (from + to) / 2], .002)
+  // Three butt hinges where the leaf hangs.
+  for (const y of [.25, 1.05, 1.8]) p.bar(iron(), [face - .016, floor + y - .05, from + .012], [face - .016, floor + y + .05, from + .012], .008)
+}
+
+// A plate glass shelf over the hand basin with the disinfectant, spirit and a nail brush.
+function scrubShelf(p: Parts, face: number, y: number, z: number) {
+  p.add(glass('#b8cfc6', .45), new T.BoxGeometry(.13, .008, .42), [face - .068, y, z])
+  for (const s of [-.18, .18]) {
+    p.box(lifted(flat('#9a8350', .32, .8), .2), [.006, .06, .018], [face - .003, y - .02, z + s], .002)
+    p.bar(lifted(flat('#9a8350', .32, .8), .2), [face - .004, y - .04, z + s], [face - .11, y - .006, z + s], .004)
+  }
+  bottle(p, [face - .065, y + .004, z - .13], '消毒藥水', .032, .15, '#5a2e0c')
+  bottle(p, [face - .06, y + .004, z - .04], '火酒', .027, .125, '#a9c4b8')
+  bottle(p, [face - .072, y + .004, z + .035], '紅藥水', .02, .08, '#6d241c')
+  p.box(teak(), [.05, .02, .1], [face - .065, y + .034, z + .13], .006)
+  p.box(ivory(), [.042, .022, .088], [face - .065, y + .014, z + .13], .002)
+}
+
+// The give-away calendar on its nail, the sheet bellied away from the wall toward the foot.
+let printed: T.Material | undefined
+function hungCalendar(g: T.Object3D, face: number, y: number, z: number) {
+  if (!printed) {
+    const map = new T.TextureLoader().load(calendar)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+    printed = new T.MeshStandardMaterial({ map, roughness: .85, emissive: '#2c2a24', emissiveMap: map })
+  }
+  const sheet = new T.PlaneGeometry(.34, .5, 8, 16), at = sheet.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const down = .5 - at.getY(i) / .5
+    at.setZ(i, .004 + down * down * (.012 + Math.max(0, at.getX(i)) * .09))
+  }
+  sheet.computeVertexNormals()
+  const page = new T.Mesh(sheet, printed)
+  page.rotation.y = -Math.PI / 2
+  page.position.set(face, y, z)
+  g.add(page)
+}
 
 function drain(p: Parts, x: number, y: number, z: number) {
   // The dark under the grate, its sunk frame and the bars across.
@@ -57,7 +114,13 @@ export function theatreFittings(parent: T.Object3D) {
   }
   p.box(ivory(), [.012, .068, .068], [face - .005, y - .058, z(1.34)], .006)
   for (const [dy, dz] of [[.012, 0], [-.01, -.012], [-.01, .012]]) p.add(flat('#14100c', .9), new T.CircleGeometry(.0042, 10).rotateY(-Math.PI / 2), [face - .0115, y - .058 + dy, z(1.34) + dz])
+  const door = doorway(floorPlan(7).find(q => q.name === 'Operating room' && q.room !== alcove)!)
+  doorframe(p, east, floor, door.north, door.south)
+  scrubShelf(p, east, floor + 1.5, z(2))
+  p.bar(iron(), [east, floor + 2.14, z(2.6)], [east - .016, floor + 2.145, z(2.6)], .004)
+  for (const s of [-.11, .11]) p.cord(flat('#3a342c', .8), [[east - .014, floor + 2.145, z(2.6)], [east - .008, floor + 2.11, z(2.6) + s]], .0012)
   const g = p.group()
+  hungCalendar(g, east - .002, floor + 1.86, z(2.6))
   g.traverse(o => { o.userData.excludeFromBake = true; if (o instanceof T.Mesh) o.receiveShadow = true })
   about(parent, 'home-walls', () => parent.add(g))
 }

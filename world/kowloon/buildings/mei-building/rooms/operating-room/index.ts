@@ -17,7 +17,7 @@ export const operatingRoom: Fitting = {
     ['hatchwin', 0, 4.7, 'w', 0, 0, 0, 'orwindow'],
     ['screen', 2.5, 0.48, 'n', 1.3, 0.15, 0, 'orscreen'],
     ['wallbasin', 3.3, 2, 'e', 0.8, 0.5, 0, 'orbasin'],
-    ['coat', 3.3, 3.2, 'e', 0, 0],
+    ['coat', 3.3, 3.18, 'e', 0, 0, 0, 'orcoat'],
     ['wallframes', 0, 2.95, 'w', 0, 0, 0, 'orframes'],
     ['cylinder', 3.3, 3.62, 'e', 0.25, 0.25, 0, 'orcylinder'],
     ['bin', 3.3, 2.72, 'e', 0.3, 0.3, 0, 'orbin'],
