@@ -41,7 +41,8 @@ export const dumplingMaker: Fitting = {
     // Between the two east windows.
     ['bags', 6.75, 1.82, 'e', 0, 0],
     ['ceilfan', 2.6, 2.3, 'n', 0, 0],
-    ['tubelight', 3.2, 1.1, 'n', 0, 0],
+    // Under the room's lamp of lights.ts, so the light has a fitting.
+    ['tubelight', 3.38, 2.23, 'n', 0, 0, 0, 'roomtube'],
     ['dumplingtable', 2.95, 0.95, 'n', 0.95, 0.6],
     ['dumplingtable', 4.25, 0.95, 'n', 0.95, 0.6],
     ['stool', 2.83, 0.42, 'n', 0.3, 0.3],
@@ -52,7 +53,7 @@ export const dumplingMaker: Fitting = {
     ['pincher3', 3.37, 0.42, 'n', 0.34, 0.34],
     ['pincher2', 3.97, 0.42, 'n', 0.34, 0.34],
     ['pincher3', 4.54, 0.42, 'n', 0.34, 0.34],
-    ['tubelight', 5.3, 3.2, 'n', 0, 0],
+    ['tubelight', 5.3, 3.2, 'n', 0, 0, 0, 'roomtube'],
     ['pincher2', 5.05, 2.65, 'n', 0.34, 0.34],
     ['hatchwin', 0.02, 1.14, 'w', 0, 0],
     ['ceilfan', 4.6, 0.9, 'n', 0, 0],
