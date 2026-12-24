@@ -25,6 +25,26 @@ function finish(color: string, roughness: number, metalness = 0, grain = true) {
   return material
 }
 
+// The sheet in the tray: a torn square of old newspaper, spotted by the bird.
+let liner: T.MeshStandardMaterial | undefined
+function newsprint() {
+  return liner ??= new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(256, 256, c => {
+    const r = random(613)
+    c.fillStyle = '#c2b695'; c.fillRect(0, 0, 256, 256)
+    c.fillStyle = '#4a44368c'
+    for (let y = 14; y < 250; y += 7) for (let x = 10 + (y > 150 ? 0 : 90); x < 240; x += 11) c.fillRect(x, y, 5 + r() * 5, 2.4)
+    c.font = 'bold 34px "Noto Serif CJK TC",serif'
+    c.fillText('\u83ef\u50d1\u65e5\u5831', 16, 60)
+    for (let i = 0; i < 34; i++) {
+      const x = 40 + r() * 176, y = 40 + r() * 176, size = 2 + r() * r() * 7
+      for (const [shrink, color] of [[1, '#e9e6d6'], [.45, '#5c5a3c']] as const) {
+        c.fillStyle = color; c.beginPath(); c.ellipse(x, y, size * shrink, size * shrink * .7, r() * 3, 0, 7); c.fill()
+      }
+    }
+    for (let i = 0; i < 40; i++) { c.fillStyle = '#7a5a2420'; c.beginPath(); c.arc(r() * 256, r() * 256, 4 + r() * 18, 0, 7); c.fill() }
+  }) })
+}
+
 export function birdCage(drop = .18) {
   const parts = new Map<T.Material, T.BufferGeometry[]>()
   const add = (geometry: T.BufferGeometry, material: T.Material, at: XYZ = [0, 0, 0]) => {
@@ -35,7 +55,7 @@ export function birdCage(drop = .18) {
   }
   // Phones get fewer bars and rounder shapes with fewer faces.
   const low = tier === 'low'
-  const cane = finish('#a87c42', .42), dark = finish('#553820', .38), brass = finish('#9a7c3c', .35, .7, false)
+  const cane = finish('#a87c42', .42), dark = finish('#6e4a28', .38), brass = finish('#9a7c3c', .35, .7, false)
   // Taller than wide with a low rounded top and an even grid, as the panorama drawing shows it.
   const radius = .125, top = -drop, floor = top - .36, shoulder = top - .065
   const tube = (points: XYZ[], gauge: number, material: T.Material, steps = points.length * 5, sides = 5) =>
@@ -60,13 +80,26 @@ export function birdCage(drop = .18) {
     tube([out(radius, shoulder), out(radius * .9, top - .03), out(radius * .55, top - .011), out(.012, top - .003)], .0023, cane, low ? 5 : 8, 4)
   }
   hoop(top - .022, radius * .79, .0025)
+  // Each upright is bound to the two stout hoops with split cane gone dark.
+  if (!low) for (let i = 0; i < bars; i++) {
+    const a = i * Math.PI * 2 / bars
+    for (const y of [floor + .012, shoulder]) for (const lift of [-.0045, .0045])
+      add(new T.TorusGeometry(.0031, .0011, 4, 8).rotateX(Math.PI / 2), finish('#3a2410', .6, 0, false), [Math.cos(a) * (radius + .0022), y + lift * 1.3, Math.sin(a) * (radius + .0022)])
+  }
   // The turned crown with its knob.
   add(new T.LatheGeometry([[0, -.012], [.024, -.012], [.026, -.004], [.014, .001], [.011, .008], [.015, .016], [.008, .025], [0, .027]]
     .map(([x, y]) => new T.Vector2(x, y)), 18), dark, [0, top, 0])
   // The base: a turned rim, a slatted floor with paper under it and three short feet.
   add(new T.LatheGeometry([[0, -.02], [radius * .98, -.02], [radius * 1.07, -.028], [radius * 1.08, -.012], [radius * 1.03, -.006], [radius * 1.05, .006], [radius * .98, .006], [radius * .96, -.008], [0, -.008]]
     .map(([x, y]) => new T.Vector2(x, y)), 40), dark, [0, floor, 0])
-  add(new T.CircleGeometry(radius * .93, 32).rotateX(-Math.PI / 2), finish('#c9bfa2', .95), [0, floor - .0065, 0])
+  add(new T.CircleGeometry(radius * .93, 32).rotateX(-Math.PI / 2), newsprint(), [0, floor - .0065, 0])
+  // Husks the bird has flicked out of its cup, and a shed feather or two.
+  const r = random(77), husk = finish('#b89a58', .8, 0, false), down = finish('#8a8c4a', .9, 0, false)
+  for (let i = 0; i < (low ? 14 : 70); i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * radius * .88
+    add(new T.SphereGeometry(1, 5, 4).scale(.0032, .0009, .0018).rotateY(r() * 3), husk, [Math.cos(a) * d, floor - .0055, Math.sin(a) * d])
+  }
+  for (const [x, z, turn] of [[-.05, .04, .6], [.03, -.065, 2.2]]) add(new T.SphereGeometry(1, 8, 4).scale(.017, .0008, .0045).rotateY(turn), down, [x, floor - .005, z])
   for (let i = 0; i < 3; i++) add(new T.SphereGeometry(.011, 8, 6), dark, [Math.cos(i * 2.09) * radius * .85, floor - .026, Math.sin(i * 2.09) * radius * .85])
   // The sliding door on the front, proud of the bars.
   for (const x of [-.036, .036]) stick([x, floor + .012, radius], [x, floor + .15, radius], .0032, dark)
@@ -80,6 +113,11 @@ export function birdCage(drop = .18) {
       .map(([px, py]) => new T.Vector2(px, py)), 16), china, [x, floor + .048, .055])
     add(new T.TorusGeometry(.0185, .0016, 5, 20).rotateX(Math.PI / 2), blue, [x, floor + .068, .055])
     stick([x, floor + .065, .072], [x * 1.12, floor + .066, .09], .0014, brass, 4)
+    if (x > 0) add(new T.CircleGeometry(.0162, 16).rotateX(-Math.PI / 2), finish('#7d9296', .06, .3, false), [x, floor + .07, .055])
+    else for (let i = 0; i < (low ? 8 : 34); i++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * .014
+      add(new T.SphereGeometry(.0025, 5, 4), husk, [x + Math.cos(a) * d, floor + .0685 + .003 * (1 - d / .014), .055 + Math.sin(a) * d])
+    }
   }
   // A white-eye on the lower perch: olive back, yellow throat, the ring round its eye.
   const back = finish('#77802c', .8), throat = finish('#d9bc34', .8), belly = finish('#b9b6a4', .85), black = finish('#14120e', .4, 0, false)
@@ -94,6 +132,7 @@ export function birdCage(drop = .18) {
     add(new T.TorusGeometry(.0042, .0013, 5, 14), china, [.037, y + .06, s * .0163])
     blob([.0028, .0028, .0018], [.037, y + .06, s * .0167], black)
     blob([.028, .008, .004], [-.008, y + .034, s * .0205], finish('#4c521e', .8), .34)
+    for (const k of [-1, 0, 1]) stick([-.012, y + .033 + k * .005, s * .0235], [-.05, y + .016 + k * .004, s * .012], .0013, finish('#2f3414', .7), 4)
     stick([.006, y + .016, s * .007], [.008, y + .004, s * .007], .0017, black, 4)
     stick([-.004, y + .004, s * .007], [.018, y + .004, s * .007], .0014, black, 4)
   }

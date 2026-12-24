@@ -45,6 +45,24 @@ function rosettes(count: number) {
   })
 }
 
+// A stamped head: three columns of cuts to a leaf, round between pointed, each with its lower lip catching the
+// light. A few are choked with rust and soot.
+function punched(leaves: number, seed: number) {
+  return canvasMap(96 * leaves, 512, c => {
+    const q = random(seed)
+    for (let row = 0; row < 14; row++) for (let i = 0; i < leaves * 3; i++) {
+      // The narrow turned face at the right of each leaf is left whole.
+      if (i % 3 === 2 && row % 2) continue
+      const x = i * 32 + 14 + (q() - .5) * 1.5, y = 24 + row * 35 + (i % 3 === 1 ? 17 : 0) + (q() - .5) * 2
+      const rx = (row + i) % 2 ? 8 : 6, ry = (row + i) % 2 ? 8 : 14
+      const choked = q() < .08 + row * .012
+      c.fillStyle = 'rgba(190,200,222,.8)'; c.beginPath(); c.ellipse(x, y + 2.5, rx, ry, 0, 0, 7); c.fill()
+      c.fillStyle = choked ? '#3a2418' : '#05050a'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill()
+      if ((row + i) % 2) { c.strokeStyle = 'rgba(10,11,16,.55)'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, rx + 4, 0, 7); c.stroke() }
+    }
+  })
+}
+
 export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves = 8, seed = 7, band = false }: FoldingGate = {}) {
   const r = random(seed), pitch = width / leaves, fold = pitch * .55
   const steel = (map: T.Texture) => new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.5, roughness: .52, metalness: .45 })
@@ -87,10 +105,8 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
   }
   // Some gates carry a dense band of punched holes right across the head.
   if (band) {
-    const holes = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, map: canvasMap(512, 256, c => {
-      const q = random(seed + 90); c.fillStyle = '#07070c'
-      for (let y = 8; y < 250; y += 15) for (let x = 8 + (y % 2) * 7; x < 508; x += 15) if (q() > y / 420) { c.beginPath(); c.ellipse(x + q() * 3, y + q() * 3, 4 + q() * 2.5, 5 + q() * 3, q() * 3, 0, 7); c.fill() }
-    }) })
+    const holes = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .5, metalness: .3, map: punched(leaves, seed + 90) })
+    holes.bumpMap = holes.map; holes.bumpScale = 1.2
     const m = new T.Mesh(new T.PlaneGeometry(width, .62), holes); m.position.set(0, height - .36, fold / 2 + .012); o.add(m)
   }
   // Head track and sill.
