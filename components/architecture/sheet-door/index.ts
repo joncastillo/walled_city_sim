@@ -65,21 +65,43 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   rod(o, [-.19, 0, .03], [-.19, height, .03], .016, '#1f1f1d')
   rod(o, [-.108, 0, .05], [-.108, height, .05], .004, '#45453f')
   rod(o, [-.155, 0, .048], [-.15, height, .048], .0022, '#3a3a36')
-  // Ribs stand proud; each catches the light on one side.
-  for (let i = 0; i < 10; i++) {
-    const x = .101 + i * .02
-    rod(o, [x, .01, .004], [x + (r() - .5) * .003, height - .01, .004], .0072, sheet, 12)
+  // Fine ribs stand proud, close set; each catches the light on one side.
+  for (let i = 0; i < 15; i++) {
+    const x = .097 + i * .0134
+    rod(o, [x, .01, .004], [x + (r() - .5) * .002, height - .01, .004], .0052, sheet, 10)
     // A dark groove beside each rib and a thin bright crest on it.
-    rod(o, [x + .0095, .01, .0005], [x + .0095, height - .01, .0005], .0028, '#3a3a34')
+    rod(o, [x + .0066, .01, .0005], [x + .0066, height - .01, .0005], .002, '#3a3a34')
+    rod(o, [x - .0012, .01, .0088], [x - .0012, height - .01, .0088], .0009, ['#8f928d', '#a4a6a0', '#7f827c'][(i + (i >> 2)) % 3])
     // Short rubbed and rusted lengths break up each crest.
-    for (let k = 0; k < 4; k++) { const y = r() * (height - .1); rod(o, [x - .0005, y, .0106], [x - .0005, y + .015 + r() * .05, .0106], .0012, k % 2 ? '#7a4c2c' : '#b4b8b0') }
+    for (let k = 0; k < 3; k++) { const y = r() * (height - .1); rod(o, [x - .0012, y, .0092], [x - .0012, y + .015 + r() * .05, .0092], .0014, k % 2 ? '#7a4c2c' : '#b4b8b0') }
   }
+  // The woven wire cloth over the panel: crossing strands with their lit edges, open to the dark between.
+  const weave = canvasMap(256, 2048, c => {
+    const q = random(seed + 9)
+    const strand = (x0: number, y0: number, x1: number, y1: number) => {
+      for (const [dy, tone, wide] of [[2.5, 'rgba(3,3,3,.85)', 5], [0, 'rgba(104,104,96,.95)', 3.5], [-1, 'rgba(184,184,170,.6)', 1.2]] as const) {
+        c.strokeStyle = tone; c.lineWidth = wide; c.beginPath(); c.moveTo(x0, y0 + dy); c.lineTo(x1, y1 + dy); c.stroke()
+      }
+    }
+    for (let y = -20; y < 2070; y += 17) strand(0, y + q() * 3, 256, y + 18 + q() * 3)
+    for (let x = 4; x < 256; x += 19) strand(x + q() * 3, 0, x - 8 + q() * 3, 2048)
+    // Soot and torn patches, where the strands have gone black or missing.
+    c.globalCompositeOperation = 'source-atop'
+    for (let i = 0; i < 40; i++) {
+      const x = q() * 256, y = q() * 2048, R = 16 + q() * q() * 130, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, i % 5 ? 'rgba(6,5,4,.7)' : 'rgba(110,66,34,.55)'); g.addColorStop(1, 'rgba(20,14,10,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+  })
+  const cloth = new T.Mesh(new T.PlaneGeometry(.17, height), new T.MeshStandardMaterial({ map: weave, bumpMap: weave, bumpScale: 2, alphaTest: .3, roughness: .48, metalness: .45 }))
+  cloth.position.set(-.015, height / 2, .0165)
+  o.add(cloth)
   slab(.3, .025, .05, 0, finish(seed + 6, '#141413', 32, 512, () => {}))
   // Flecks of bare metal along the ribs, and dust caught on the panel.
   const fleck = new T.MeshStandardMaterial({ color: '#b0b2ac', roughness: .4 })
   for (let i = 0; i < 46; i++) {
     const m = new T.Mesh(new T.SphereGeometry(.0008 + r() * .0012, 6, 4), fleck)
-    m.position.set(i % 4 ? .101 + Math.floor(r() * 10) * .02 : -.1 + r() * .17, r() * height, i % 4 ? .012 : .018)
+    m.position.set(i % 4 ? .097 + Math.floor(r() * 15) * .0134 : -.1 + r() * .17, r() * height, i % 4 ? .012 : .018)
     m.scale.y = 1 + r() * 3
     o.add(m)
   }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
@@ -57,3 +58,21 @@ export function line(p: T.Object3D, a: T.Vector3, b: T.Vector3, sag: number, rad
 
 export const stick = (p: T.Object3D, a: T.Vector3, b: T.Vector3, radius: number, material: T.Material, sides = 6) =>
   rod(p, [a.x, a.y, a.z], [b.x, b.y, b.z], radius, material, sides)
+
+// One mesh for each material, so that a piece made of many hundred small parts draws in a few calls.
+export function bake(piece: T.Object3D) {
+  piece.updateMatrixWorld(true)
+  const parts = new Map<T.Material, T.BufferGeometry[]>()
+  piece.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    const material = o.material as T.Material
+    if (!parts.has(material)) parts.set(material, [])
+    parts.get(material)!.push(o.geometry.clone().applyMatrix4(o.matrixWorld))
+  })
+  const all = new T.Group()
+  for (const [material, list] of parts) {
+    all.add(new T.Mesh(mergeGeometries(list), material))
+    for (const g of list) g.dispose()
+  }
+  return all
+}

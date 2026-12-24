@@ -15,6 +15,7 @@ import { center } from './stair-plan'
 import { hall } from './upper/plan'
 import { restStudies } from './rest-studies'
 import { roofClutter } from './roof-clutter'
+import { contact } from '../../../../components/props/roof/contact'
 
 // The reusable ground pieces, placed in the 26 m lane where the photographs show them. Everything here is
 // flat enough to walk over or sits where nobody can walk. ?ground=off leaves the lane as it was.
@@ -134,6 +135,9 @@ function goods() {
   tub.position.set(3.45, .1, .01)
   lip.position.set(3.45, .2, .01)
   lip.rotation.x = Math.PI / 2
+  // Where each thing stands, the floor is darkened under it.
+  for (const [x, wide, long] of [[2.4, .66, .42], [2.86, .34, .3], [3.18, .34, .32], [3.45, .42, .36], [3.72, .66, .56]])
+    all.add(contact(wide, long, .72, [x, .007, x === 3.72 ? -.06 : 0]))
   all.add(cane, sacks, tin, label, tub, lip)
   return all
 }
@@ -307,8 +311,7 @@ export function groundPieces(shell: T.Group) {
 
   // The dark, smooth wet concrete of a delivery workshop (P35), across the whole floor of the repair stall.
   const stallNorth = noodleBay.north + repairShift, stallSouth = workshop.partition
-  const concrete = ground.shopFloor(noodleBay.rear - noodleBay.inner, stallSouth - stallNorth, 4, '#332b22', 0, 1)
-  concrete.traverse(o => { if (o instanceof T.Mesh) { const m = o.material as T.MeshStandardMaterial; m.envMap = ground.lampSmears(); m.color.set('#e8d8c8'); m.envMapIntensity = .18; m.roughness = .7 } })
+  const concrete = ground.workshopFloor(noodleBay.rear - noodleBay.inner, stallSouth - stallNorth, 4)
   put(concrete, 'lane-side-floor', (noodleBay.inner + noodleBay.rear) / 2, .003, (stallNorth + stallSouth) / 2)
 
   // What stands on that floor (P35): a cane basket, tied white sacks, an oil tin with a paper label and
@@ -385,7 +388,8 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   if (!placed) return
   const sky = ground.lampSmears(), done = new Set<T.Material>()
   function wet(material: T.Material | T.Material[], tone: number, gloss: number, shine: number) {
-    if (!(material instanceof T.MeshStandardMaterial) || done.has(material)) return
+    // A floor that brings its own water and warm reflections keeps them.
+    if (!(material instanceof T.MeshStandardMaterial) || done.has(material) || material.userData.ownWet) return
     done.add(material)
     // A touch warm of neutral, as the old concrete in P22 is.
     material.color.multiply(new T.Color(tone, tone * .96, tone * .9))

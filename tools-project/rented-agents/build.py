@@ -24,6 +24,8 @@ SETUP = r'''
 mkdir -p /workspace/build/results && cd /workspace/build && cat > build.sh && chmod +x build.sh
 # The project's checks start "python"; this image has only python3.
 command -v python > /dev/null || ln -s "$(command -v python3)" /usr/local/bin/python
+# Headless Chrome draws on the graphics card only when told to use Vulkan; the checks start it through this.
+printf '#!/bin/bash\nexec /usr/bin/google-chrome --use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist "$@"\n' > chrome-gpu && chmod +x chrome-gpu
 pgrep -f "[b]uild-keeper" > /dev/null || nohup sh -c ': build-keeper; while true; do : > /workspace/busy; sleep 30; done' > /dev/null 2>&1 &
 if [ ! -d game/.git ]; then
   git clone -q --filter=blob:none --no-checkout --depth 1 __REPO__ game && cd game && git sparse-checkout init --no-cone

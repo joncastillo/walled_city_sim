@@ -11,8 +11,10 @@ function weave(tone: string, hessian: boolean, seed: number) {
   return canvasMap(256, 512, c => {
     c.fillStyle = tone; c.fillRect(0, 0, 256, 512)
     const pitch = hessian ? 6 : 3
-    for (let x = 0; x < 256; x += pitch) { c.fillStyle = r() < .5 ? 'rgba(40,26,10,.22)' : 'rgba(255,232,180,.13)'; c.fillRect(x + r(), 0, pitch * .45, 512) }
-    for (let y = 0; y < 512; y += pitch) { c.fillStyle = r() < .5 ? 'rgba(40,26,10,.2)' : 'rgba(255,232,180,.12)'; c.fillRect(0, y + r(), 256, pitch * .45) }
+    // Threads in short irregular lengths, thick and thin, so no line runs straight down the whole cloth.
+    const thread = () => r() < .55 ? 'rgba(40,26,10,' + (.1 + r() * .22) + ')' : 'rgba(255,232,180,' + (.05 + r() * .12) + ')'
+    for (let x = 0; x < 256; x += pitch) for (let y = -r() * 30, long = 0; y < 512; y += long) { long = 8 + r() * 46; c.fillStyle = thread(); c.fillRect(x + r() * 1.5, y, pitch * (.3 + r() * .35), long) }
+    for (let y = 0; y < 512; y += pitch) for (let x = -r() * 30, long = 0; x < 256; x += long) { long = 8 + r() * 46; c.fillStyle = thread(); c.fillRect(x, y + r() * 1.5, long, pitch * (.3 + r() * .35)) }
     for (let i = 0; i < 70; i++) {
       const x = r() * 256, y = r() * 512, R = 8 + r() * r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R)
       g.addColorStop(0, i % 4 ? 'rgba(52,36,18,.3)' : 'rgba(228,214,170,.2)'); g.addColorStop(1, 'rgba(80,60,30,0)')
@@ -46,7 +48,7 @@ export function hungRags(o: T.Object3D, rags: readonly Rag[], seed = 61) {
     }
     geometry.computeVertexNormals()
     const map = weave(tone, hessian, seed + n)
-    const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: hessian ? 3 : 1.6,
+    const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: hessian ? 1.8 : 1.2,
       roughness: .96, side: T.DoubleSide, alphaTest: .5 }))
     mesh.position.set(x, y, z)
     mesh.rotation.z = (phase - 2) * .03

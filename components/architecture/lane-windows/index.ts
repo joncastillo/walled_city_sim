@@ -3,6 +3,7 @@ import { box, rod, random, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import { roomGlow, wallShade } from '../opening-light'
+import { lump, peeling, splinter, webs } from './decay'
 
 // The studied windows resized to the four openings the lane's wall windows use now, so they can be swapped in.
 // Like windowUnit with no recess: built facing +z, centred on the opening, set on a solid wall with nothing
@@ -63,11 +64,19 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     // The left half stands open and black; close-set timber slats, some broken, fill the right.
     const black = new T.MeshStandardMaterial({ color: '#070605', roughness: 1 })
     at(-w * .25, 0, .05, w * .5 + .02, h + .01, .006, black)
-    // Stubs of plaster and splintered frame break the straight edge of the hole.
-    for (let i = 0; i < 16; i++) {
-      const y = -h / 2 + r() * h, s = i % 2 ? 1 : -1
-      at(s * (w / 2 + .002), y, .09, .016 + r() * .028, .03 + r() * .09, .02, i % 3 ? lip : wood).rotation.z = (r() - .5) * .6
-      at((r() - .5) * w, s * (h / 2 + .002), .09, .03 + r() * .09, .015 + r() * .025, .02, i % 3 ? lip : wood).rotation.z = (r() - .5) * .5
+    // Broken plaster and splintered frame break the straight edge of the hole.
+    for (let i = 0; i < 46; i++) {
+      const y = -h / 2 + r() * h, side = i % 2 ? 1 : -1, size = .014 + r() * r() * .05
+      if (i < 34) lump(o, [side * (w / 2 + .004 + r() * .016), y, .078 + r() * .012], [size, size * 1.6, size * .7], i % 5 ? lip : wall, r)
+      else lump(o, [(r() - .5) * w, (i % 4 < 2 ? 1 : -1) * (h / 2 + .006), .08], [size * 1.6, size, size * .7], i % 5 ? lip : wall, r)
+    }
+    // Crumbs of it lie along the foot of the hole.
+    for (let i = 0; i < 40; i++) { const size = .006 + r() * r() * .022; lump(o, [(r() - .5) * (w + .05), -h / 2 + .006 + r() * .012, .082 + r() * .02], [size * 1.4, size * .7, size], lip, r) }
+    // Splinters stand off the torn frame down both sides and across the head.
+    for (let i = 0; i < 70; i++) {
+      const side = i % 2 ? 1 : -1, head = i % 7 === 0
+      splinter(o, head ? [(r() - .3) * w, h / 2 - .01, .1] : [side * (w / 2 - .006 + r() * .012), -h / 2 + r() * h, .09 + r() * .012],
+        .02 + r() * r() * .11, head ? Math.PI + (r() - .5) : -side * r() * .4 + (r() < .3 ? Math.PI : 0), r() < .25 ? lit : wood)
     }
     for (let i = 0; i < 5; i++) at(w / 2 - .02 - r() * w * .4, -h / 2 + r() * h, .082, .008 + r() * .025, .03 + r() * .1, .004, iron).rotation.z = (r() - .5) * .9
     at(w * .02, 0, .03, .03, h, .02, wood); at(w / 2 - .012, 0, .04, .024, h, .03, wood)
@@ -126,9 +135,16 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     for (let y = top; y > -top - .1; y -= .05) jamb.lineTo(-w / 2 - .11 - r() * .055, y)
     const rock = new T.Mesh(new T.ExtrudeGeometry(jamb, { depth: .07, bevelEnabled: true, bevelSize: .012, bevelThickness: .025, bevelSegments: 2 }), stone)
     o.add(rock)
+    for (let i = 0; i < 90; i++) {
+      const size = .014 + r() * r() * .05
+      lump(o, [edge - .012 - r() * .11, -top + r() * top * 2, .092 + r() * .016], [size, size * (1 + r() * .6), size * .7], stone, r)
+    }
+    // Flakes of old paint and rust blisters stand along the angle frame.
+    const chip = worn('#8a8880'), blister = worn('#5a3018')
     for (let i = 0; i < 70; i++) {
-      const m = box(o, [edge - .015 - r() * .1, -top + r() * top * 2, .095 + r() * .012], [.012 + r() * .035, .012 + r() * .04, .012 + r() * .018], stone)
-      m.rotation.set(r() * .6, r() * .6, r() * 3)
+      const side = i % 2 ? 1 : -1, size = .003 + r() * r() * .012
+      const on: [number, number, number] = i % 3 ? [side * (w / 2 - .016 + (r() - .5) * .024), (r() - .5) * h, .087] : [(r() - .5) * w, side * (h / 2 - .016 + (r() - .5) * .024), .087]
+      lump(o, on, [size, size * (1 + r()), size * .35], i % 5 < 2 ? chip : blister, r)
     }
     at(0, h / 2 + .012, .1, w + .03, .022, .05, stone); at(-.01, -h / 2 - .06, .1, w + .1, .1, .1, stone).rotation.z = -.04
     const px = w / 2 + .085
@@ -147,7 +163,7 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     for (const y of [-.2, -.28, -.36]) bar([w / 2 - .005, y * h, y < -.3 ? .152 : .17], [w / 2 + .095, y * h, y < -.3 ? .152 : .17], .0026, mesh)
   } else if (kind === 'timber') {
     // U14: a tall casement between two broad posts of flaking pale paint, its glass dusty and half dark.
-    const wood = worn('#6f606a'), post = worn('#a99ba3'), seam = worn('#4a3f45')
+    const wood = peeling('#776872', '#4a3a36', seed + 5), post = peeling('#ab9da5', '#5c4a44', seed + 6), seam = worn('#4a3f45')
     for (const s of [-1, 1]) {
       at(s * (w / 2 + .045), .05, .07, .14, h + .52, .1, post)
       bar([s * (w / 2 + .03 + r() * .03), h * .55, .123], [s * (w / 2 + .05 + r() * .03), h * .12, .123], .0028, seam)
@@ -181,6 +197,10 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
       c.fillStyle = g; c.fillRect(0, 0, 64, 96)
       for (const [x, y] of [[50, 30], [12, 50]]) { const d = c.createRadialGradient(x, y, 0, x, y, 22); d.addColorStop(0, 'rgba(10,8,13,.8)'); d.addColorStop(1, 'rgba(10,8,13,0)'); c.fillStyle = d; c.fillRect(0, 0, 64, 96) }
     }) }))
+    // Webs gone grey with dust hang in the corners of the panes.
+    webs(o, [[-w / 2, h / 2 - .03, .2], [w / 2, h / 2 - .03, .14], [-w / 2, -h / 2 + .03, .12], [w * .11, h * .18, .11], [-w * .26, -h * .22, .08]], .074, seed + 8)
+    // The sill's end grain has split into splinters.
+    for (let i = 0; i < 18; i++) splinter(o, [(r() - .5) * (w + .16), -h / 2 - .1, .12], .012 + r() * .04, Math.PI + (r() - .5) * .9, seam)
     // Shards left in two broken panes, and an iron stay hooked across the foot.
     const glass = new T.MeshStandardMaterial({ color: '#8c8794', roughness: .18, metalness: .35, side: T.DoubleSide })
     for (const [x, y, sx, sy] of [[-.32, .26, .09, .1], [-.2, .47, -.06, -.07], [.2, .46, .1, -.09], [.44, .25, -.08, .12]]) {

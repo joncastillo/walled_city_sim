@@ -35,7 +35,18 @@ function sheeting(seed: number) {
 
 // A lashed cluster of leaning poles with aerials, coils and guy wires. The roof is y = 0.
 export function roofMast({ height = 2.6, seed = 7 } = {}) {
-  const g = new T.Group(), r = random(seed), wood = aged('#3b3129'), iron = aged('#34332f'), bright = aged('#8d8b84')
+  const g = new T.Group(), r = random(seed), wood = aged('#3b3129'), iron = aged('#34332f')
+  // Weathered aluminium: most aerials on P56 still catch the sky.
+  const bright = new T.MeshStandardMaterial({ color: '#a4a6a2', roughness: .42, metalness: .65 })
+  // An element from a to b; some have been knocked, so the outer part droops or is gone.
+  const element = (a: T.Vector3, b: T.Vector3, radius: number, m: T.Material) => {
+    const fate = r()
+    if (fate < .07) return
+    if (fate > .84) {
+      const knee = a.clone().lerp(b, .55), tip = b.clone().add(new T.Vector3((r() - .5) * .05, -.02 - r() * .07, (r() - .5) * .05))
+      rod(g, a.toArray(), knee.toArray(), radius, m, 5); rod(g, knee.toArray(), tip.toArray(), radius, m, 5)
+    } else rod(g, a.toArray(), b.toArray(), radius, m, 5)
+  }
   const poles: [XYZ, XYZ][] = []
   for (const [x, lean, tall, radius] of [[-.55, .7, 1, .048], [-.3, .5, .86, .034], [.1, .14, .72, .024], [.42, .42, 1.02, .042], [.66, .06, .88, .038], [-.7, .25, .66, .028]]) {
     const foot: XYZ = [x, 0, (r() - .5) * .4], head: XYZ = [x + lean, height * tall, foot[2] + (r() - .5) * .2]
@@ -62,12 +73,18 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     const dir = new T.Vector3([-1, -1, -.8, .3, -1, .6, -.9, -.5, -1][i], [.55, .35, .3, .7, .2, .5, .1, .5, .35][i] + (r() - .5) * .4, (r() - .5) * .9).normalize()
     const long = .8 + r() * .75, start = new T.Vector3(...p).addScaledVector(dir, -.12)
     const end = start.clone().addScaledVector(dir, long)
-    rod(g, start.toArray(), end.toArray(), .022, iron, 6)
+    const metal = i % 3 === 2 ? iron : bright
+    rod(g, start.toArray(), end.toArray(), .019, metal, 7)
     const across = new T.Vector3(0, 1, 0).cross(dir).normalize().applyAxisAngle(dir, .6 + r())
     for (let t = .12; t < 1; t += .1) {
       const c = start.clone().lerp(end, t), half = (.14 - t * .05) * (.7 + r() * .7)
-      // Elements bend back from the boom like wings.
-      for (const s of [-1, 1]) rod(g, c.toArray(), c.clone().addScaledVector(across, s * half).addScaledVector(dir, (i % 2 ? .05 : -.02) + (r() - .5) * .08).toArray(), r() < .15 ? .004 : .009, i % 2 ? bright : iron, 5)
+      // Elements bend back from the boom like wings; on the two big arrays each tip forks into a V.
+      for (const s of [-1, 1]) {
+        const tip = c.clone().addScaledVector(across, s * half).addScaledVector(dir, (i % 2 ? .05 : -.02) + (r() - .5) * .08)
+        element(c, tip, .0075, metal)
+        if (i < 2) element(c.clone().lerp(tip, .45), tip.clone().addScaledVector(dir, -.085), .0055, metal)
+      }
+      rod(g, c.clone().addScaledVector(dir, -.014).toArray(), c.clone().addScaledVector(dir, .014).toArray(), .025, wood, 6)
     }
     box(g, p, [.05, .07, .05], i % 3 ? wood : aged('#b0934a'))
   }
@@ -75,12 +92,12 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   for (let i = 0; i < 14; i++) {
     const p = at(i % 6, .45 + r() * .55)
     const dir = new T.Vector3(r() < .72 ? -.4 - r() * .6 : .5, .05 + r() * .6, (r() - .5) * .8).normalize()
-    const end = new T.Vector3(...p).addScaledVector(dir, .3 + r() * .55)
-    rod(g, p, end.toArray(), .008, iron, 5)
+    const end = new T.Vector3(...p).addScaledVector(dir, .3 + r() * .55), metal = i % 3 ? bright : iron
+    rod(g, p, end.toArray(), .008, metal, 5)
     const across = new T.Vector3(0, 1, 0).cross(dir).normalize().applyAxisAngle(dir, r() * 2)
     for (let t = .2; t <= 1; t += .11) {
       const c = new T.Vector3(...p).lerp(end, t), half = .03 + r() * .07
-      rod(g, c.clone().addScaledVector(across, -half).toArray(), c.clone().addScaledVector(across, half * (r() < .2 ? .2 : 1)).toArray(), .0045, iron, 4)
+      element(c.clone().addScaledVector(across, -half), c.clone().addScaledVector(across, half * (r() < .2 ? .2 : 1)), .0042, metal)
     }
     box(g, p, [.05, .06, .05], wood)
   }
@@ -186,8 +203,25 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   // Pale leads run down to the lower left.
   for (let i = 0; i < 9; i++) {
     const p = at(i % 3, .35 + r() * .45), foot: XYZ = [-1.3 - r() * .3, 0, .3 + r() * .5]
-    wire(g, [p, [(p[0] + foot[0]) / 2 + (r() - .5) * .2, p[1] * .4, .4], foot], .005, '#b9b4a4')
+    // Each sags its own way, with a kink where it catches, then trails off along the roof.
+    const catchAt: XYZ = [p[0] + (foot[0] - p[0]) * (.2 + r() * .4), p[1] * (.3 + r() * .5), .3 + r() * .3]
+    wire(g, [p, [p[0] - r() * .25, (p[1] + catchAt[1]) / 2 - r() * .25, .33], catchAt, [(catchAt[0] + foot[0]) / 2 + (r() - .5) * .4, catchAt[1] * r() * .45, foot[2]], [foot[0] * .9, .015, foot[2]], foot],
+      .0035 + r() * .0025, i % 3 ? '#b9b4a4' : '#8f8a7c')
   }
+  // A thick coil of spare lead slung over the left pole.
+  for (let k = 0; k < 6; k++) {
+    const points: XYZ[] = [], size = .13 + r() * .05
+    for (let a = 0; a <= 12; a++) points.push([-.5 + Math.cos(a * .524) * size * (.9 + r() * .2), 1.2 + Math.sin(a * .524) * size * 1.15, .22 + k * .012 + (r() - .5) * .02])
+    wire(g, points, .0055, k % 4 ? '#c4c0b0' : '#8f8a7c')
+  }
+  // The yellow junction box lashed high on the trunk, its lid screwed and a lead dropping from it.
+  const tin = at(3, .66), yellow = aged('#b9973c')
+  const boxAt = new T.Group(); boxAt.position.set(tin[0], tin[1], tin[2] + .08); boxAt.rotation.z = -.35; g.add(boxAt)
+  box(boxAt, [0, 0, 0], [.16, .23, .08], yellow)
+  box(boxAt, [0, 0, .044], [.14, .21, .008], aged('#a5852f'))
+  for (const x of [-.055, .055]) for (const y of [-.085, .085]) rod(boxAt, [x, y, .046], [x, y, .054], .008, iron, 6)
+  box(boxAt, [0, .02, -.02], [.19, .025, .1], iron)
+  wire(g, [[tin[0], tin[1] - .11, tin[2] + .08], [tin[0] - .14, tin[1] - .42, .3], [tin[0] - .05, .5, .34], [tin[0] - .5, .02, .6]], .006, '#1c1b19')
   // Two stout weathered timbers stand lashed together at the right, a little out of true.
   for (const [x, lean, tall] of [[.98, .12, 1.02], [1.12, .03, .95]]) {
     rod(g, [x, 0, .1], [x + lean, height * tall, .1], .055, wood, 9)

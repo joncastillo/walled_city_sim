@@ -3,6 +3,7 @@ import { pastedPaper } from '../../signs/pasted-paper'
 import { random } from '../../../engine/objects'
 import { fuseBox } from '../../electrical/fuse-box'
 import { canvasMap } from '../../../materials/canvas-map'
+import { liftedFlakes } from './flakes'
 
 // A stretch of wall whose pale paint is flaking over dark damp render, between a door post with its latch and a
 // run of drain pipe and fuse boxes (P34). It faces +z, 1 m wide and 1.45 m tall, centred on x = 0, y = 0.
@@ -129,6 +130,9 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     bill.rotation.z = (q() - .5) * .16
     o.add(bill)
   }
+  // Flakes curl off thickest round the ragged middle, along the damp foot and beside the post.
+  liftedFlakes(o, [[-.02, .14, .34, .24, 60], [-.14, -.02, .12, .2, 16], [.02, .36, .4, .12, 14], [-.25, -.45, .1, .36, 18],
+    [0, -.58, .55, .16, 34], [.17, -.2, .07, .6, 14]], seed + 3)
   const mat = (color: string, rough = .75) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)

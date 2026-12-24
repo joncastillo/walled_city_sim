@@ -13,7 +13,7 @@ want = min(int(sys.argv[1]) if len(sys.argv) > 1 else MAX, MAX) - len(mine)
 used = {i.get('machine_id') for i in have}
 bad = {150266, 160359, 155970, 154065}  # hosts the other session found unusable
 onstart = (HERE / 'onstart.sh').read_text().replace('\r', '')
-q = {'rentable': {'eq': True}, 'num_gpus': {'eq': 1}, 'cpu_ram': {'gte': 23000}, 'cpu_cores_effective': {'gte': 8}, 'gpu_ram': {'gte': 7500},
+q = {'rentable': {'eq': True}, 'num_gpus': {'eq': 1}, 'cpu_ram': {'gte': 15000}, 'cpu_cores_effective': {'gte': 6}, 'gpu_ram': {'gte': 7500},
      'dph_total': {'lte': 0.070}, 'reliability2': {'gte': 0.95}, 'allocated_storage': 60, 'order': [['dph_total', 'asc']], 'type': 'on-demand', 'limit': 100}
 print('credit USD', round(float(call('GET', '/api/v0/users/current/').get('credit') or 0), 2), 'mine', len(mine), 'want', want)
 for o in call('POST', '/api/v0/bundles/', q).get('offers', []):

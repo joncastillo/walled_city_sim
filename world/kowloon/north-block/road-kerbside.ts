@@ -5,6 +5,7 @@ import { road } from './road-plan'
 import { kit, tone } from './road-kit'
 import { random } from '../../../engine/objects'
 import { hydrant } from '../../../components/street/hydrant'
+import { kentFace } from '../../../components/signs/kent-face'
 
 // Kerbside things copied from two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06):
 // traffic signals with a banded kerb post and an orange litter bin beside them, the KENT box sign of a
@@ -247,39 +248,12 @@ export function litterBin() {
   return g
 }
 
-// The store's lit box sign: a red band with the store's name over the KENT mark, as lettered in the photograph.
+// The store's lit box sign, its face as in the photograph.
 export function kentSign() {
   const g = new T.Group(), k = kit(g), iron = enamel('#55585a', .6), rim = enamel('#b9b6ac')
   const map = drawn(1024, 820, c => {
     c.scale(2, 2)
-    c.fillStyle = '#ece9df'; c.fillRect(0, 0, 512, 410)
-    c.fillStyle = '#b3261e'; c.fillRect(0, 0, 512, 92)
-    c.fillStyle = '#f4efe2'; c.font = '700 64px "SignBrushEstate", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    ;[...'\u{69ae}\u{767c}\u{58eb}\u{591a}'].forEach((ch, i) => c.fillText(ch, 86 + i * 113, 48))
-    // The crest: a crowned shield with a castle, a supporter each side and a ribbon below.
-    const fill = (color: string, points: number[]) => { c.fillStyle = color; c.beginPath(); c.moveTo(points[0], points[1]); for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]); c.closePath(); c.fill() }
-    fill('#c49a38', [218, 130, 214, 104, 236, 118, 256, 100, 276, 118, 298, 104, 294, 130])
-    fill('#c49a38', [204, 134, 308, 134, 304, 200, 256, 236, 208, 200])
-    fill('#23356a', [212, 142, 300, 142, 297, 196, 256, 227, 215, 196])
-    fill('#e8d9a0', [230, 200, 230, 164, 238, 164, 238, 172, 248, 172, 248, 158, 264, 158, 264, 172, 274, 172, 274, 164, 282, 164, 282, 200])
-    for (const s of [-1, 1]) fill('#c49a38', [256 + s * 58, 142, 256 + s * 96, 158, 256 + s * 78, 168, 256 + s * 100, 196, 256 + s * 70, 188, 256 + s * 76, 222, 256 + s * 54, 200])
-    fill('#b3261e', [160, 226, 352, 226, 338, 242, 352, 256, 160, 256, 174, 242])
-    // The crest's line work: rims round crown and shield, pearls on the points, masonry, door and windows, and the
-    // folded tails of the ribbon.
-    c.strokeStyle = '#7d5e1c'; c.lineWidth = 2; c.lineJoin = 'round'
-    c.strokeRect(218, 124, 76, 8)
-    c.beginPath(); c.moveTo(204, 134); c.lineTo(308, 134); c.lineTo(304, 200); c.lineTo(256, 236); c.lineTo(208, 200); c.closePath(); c.stroke()
-    for (const [x, y] of [[214, 101], [256, 97], [298, 101]]) { c.fillStyle = '#c49a38'; c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill(); c.stroke() }
-    c.fillStyle = '#23356a'; c.beginPath(); c.arc(256, 200, 7, Math.PI, 0); c.fill(); c.fillRect(249, 199, 14, 3)
-    for (const x of [236, 270]) c.fillRect(x, 178, 5, 10)
-    c.lineWidth = 1; for (const y of [182, 191]) { c.beginPath(); c.moveTo(232, y); c.lineTo(280, y); c.stroke() }
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(256 + s * 60, 156 + i * 12); c.lineTo(256 + s * 80, 166 + i * 13); c.stroke() }
-      fill('#7c1812', [256 + s * 76, 242, 256 + s * 96, 226, 256 + s * 82, 242])
-    }
-    c.strokeStyle = '#f4efe2'; c.lineWidth = 3; c.setLineDash([9, 5]); c.beginPath(); c.moveTo(184, 241); c.lineTo(328, 241); c.stroke(); c.setLineDash([])
-    c.fillStyle = '#1b1a18'; c.font = '700 128px "Arial", "Helvetica", sans-serif'
-    ;[...'KENT'].forEach((ch, i) => c.fillText(ch, 94 + i * 108, 330))
+    kentFace(c)
     // Years outside: the acrylic yellowed toward its edges, rain tracks, fly specks, dirt settled along the foot,
     // rust weeping from the screws and one taped crack across the lower corner.
     const r = random(83)
