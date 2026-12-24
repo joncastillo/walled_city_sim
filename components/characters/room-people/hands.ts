@@ -33,7 +33,9 @@ const was = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()]
 const at = new T.Vector3(), turn = new T.Quaternion()
 
 // Lay a hold over the pose the arm has now. flare: how far out the elbow stands, 0 to 1.
-export function placeHand(self: Person, side: Side, hold: Hold, weight: number, flare = .55) {
+// A posed person will do as well as a moving one: only the bones and the model are read.
+type Body = Pick<Person, 'bones' | 'model'>
+export function placeHand(self: Body, side: Side, hold: Hold, weight: number, flare = .55) {
   if (weight <= .001) return
   const { bones, model } = self
   PARTS.forEach((part, i) => was[i].copy(bones[`${part}${side}`].quaternion))
@@ -45,7 +47,7 @@ export function placeHand(self: Person, side: Side, hold: Hold, weight: number, 
 }
 
 // A point by the hollow of the hand, in the space of g: along the fingers and out from the palm (metres).
-export function inHand(self: Person, g: T.Object3D, side: Side, out: T.Vector3, along = 0, off = 0) {
+export function inHand(self: Body, g: T.Object3D, side: Side, out: T.Vector3, along = 0, off = 0) {
   out.copy(holdOf(side)).addScaledVector(palmOf(side), off)
   out.y -= along
   return g.worldToLocal(self.bones[`hand${side}`].localToWorld(out))

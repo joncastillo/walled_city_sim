@@ -2,7 +2,7 @@
 // other listens, drinks and looks round. At mahjong they draw and discard by turns. A cook stirs, tastes,
 // seasons and turns to talk. Someone folds the washing from a heap onto a pile. Each loop is about 45 to 50 s.
 import * as T from 'three'
-import { living } from './live'
+import { living, onDraw } from './live'
 import { figure } from '.'
 import { handsOf, rod } from './seated'
 import { inHand, newHold, placeHand, sip as drink, wristAct, type Wrist } from './hands'
@@ -473,7 +473,62 @@ function reader() {
   }
   book.position.set(0, .33, .3)
   book.rotation.x = .55
+  // The leaf being turned, hinged at the spine and lying just clear of the pages.
+  const hinge = new T.Group()
+  const sheet = new T.Mesh(new T.PlaneGeometry(.1, .138), new T.MeshStandardMaterial({ color: '#e6dfca', roughness: .9, side: T.DoubleSide }))
+  sheet.position.x = .05
+  hinge.position.z = -.0115
+  hinge.add(sheet)
+  book.add(hinge)
   g.add(book)
+
+  // They go on living: breath, the eyes down one column after another, a leaf taken over from left to right,
+  // a look up at the room now and then, and the feet rolled out and in.
+  const hips0 = g.bones.hips.quaternion.clone(), torso0 = g.bones.torso.quaternion.clone(), head0 = g.bones.head.quaternion.clone()
+  const feet0 = [g.bones.ankleL, g.bones.ankleR].map(bone => bone.quaternion.clone())
+  const q = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0)
+  const holds = { L: newHold(), R: newHold() }, at = new T.Vector3(), edge = new T.Vector3()
+  const PAGE = 9
+  // A hold given in g's space, turned into the model's.
+  const place = (side: Side, point: T.Vector3, fingers: readonly number[], palm: readonly number[], close: number) => {
+    const hold = holds[side]
+    g.model.worldToLocal(g.localToWorld(hold.at.copy(point)))
+    hold.fingers.set(-fingers[0], fingers[1], -fingers[2]).normalize()
+    hold.palm.set(-palm[0], palm[1], -palm[2]).normalize()
+    placeHand(g, side, hold, 1, .5)
+    g.close(side, close)
+  }
+  onDraw(g, (time, dt) => {
+    const u = time % PAGE, page = Math.floor(time / PAGE)
+    g.bones.hips.quaternion.copy(hips0)
+    g.bones.torso.quaternion.copy(torso0).multiply(q.setFromAxisAngle(X, .018 * Math.sin(time * 1.9)))
+    // Down a column, a flick back up to the next, right to left.
+    const column = Math.floor(time / 1.3), down = (time / 1.3) % 1
+    const lookUp = page % 3 === 2 ? ease((u - 1) / .7) * ease((3.6 - u) / .8) : 0
+    g.bones.head.quaternion.copy(head0)
+      .multiply(q.setFromAxisAngle(Y, (.1 - .04 * (column % 6)) * (1 - lookUp) - .45 * lookUp))
+      .multiply(q.setFromAxisAngle(X, (-.09 * Math.min(1, down * 1.15) * (1 - ease((down - .88) / .12))) * (1 - lookUp) + .4 * lookUp))
+    for (const [i, bone] of [g.bones.ankleL, g.bones.ankleR].entries())
+      bone.quaternion.copy(feet0[i]).multiply(q.setFromAxisAngle(Y, .22 * Math.sin(time * 2.1 + i * 2.6) * ease(Math.sin(time * .37 + i) * 3)))
+    g.updateMatrixWorld(true)
+    const turning = ease((u - 6.6) / 1.2), angle = .28 + (Math.PI - .56) * turning
+    hinge.rotation.y = angle
+    hinge.visible = u > 6.3 && u < 8.2
+    // Each hand under its own side of the book, fingers behind the cover.
+    book.updateMatrixWorld(true)
+    for (const [side, s] of [['L', 1], ['R', -1]] as const) {
+      g.worldToLocal(book.localToWorld(at.set(s * .09, -.052, .016)))
+      // The left hand leaves its side to take the leaf's corner across, and comes back.
+      const away = side === 'L' ? ease((u - 6) / .6) * ease((8.6 - u) / .7) : 0
+      if (away) {
+        const along = .28 + (Math.PI - .56) * Math.min(turning, .62)
+        g.worldToLocal(book.localToWorld(edge.set(Math.cos(along) * .086, -.045, -.014 - Math.sin(along) * .086)))
+        at.lerp(edge, away).y -= .004 * away
+      }
+      place(side, at, [-s * .4, .36 + .2 * away, .84], [-s * .75, .62, -.22 + .5 * away], .42 + .22 * away)
+    }
+    g.update(time, dt)
+  })
   return g
 }
 
