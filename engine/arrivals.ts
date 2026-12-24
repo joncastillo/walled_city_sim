@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { drawnLike } from './shaders-ready'
+import { shadersOf, standIn, type Shader } from './three-internals'
 
 // Part of the street is built while the player already walks. A new object used to be drawn in the very next frame,
 // which then stood still until the graphics card had built each new shader: 84 of them within three seconds,
@@ -8,7 +9,6 @@ import { drawnLike } from './shaders-ready'
 // Call the returned function before each frame. It holds back what is newly put into 'group', hands over a few
 // shaders a frame, and shows an object once all of its shaders are ready. 'target' is what the scene is drawn
 // into, as a shader depends on it.
-type Shader = T.WebGLProgram & { isReady(): boolean }
 type Arrival = { object: T.Object3D, parts: T.Object3D[], shaders: Set<Shader> }
 
 // Milliseconds of each frame to spend on this. One shader can take longer than that by itself.
@@ -24,7 +24,7 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
     const parts: T.Object3D[] = []
     object.traverse(one => {
       const mesh = one as T.Mesh
-      if (mesh.material && mesh.geometry) parts.push(Object.assign(Object.create(mesh) as T.Object3D, { children: [] }))
+      if (mesh.material && mesh.geometry) parts.push(standIn(mesh))
     })
     return parts
   }
@@ -33,7 +33,8 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
   function handOver(parts: T.Object3D[], shaders: Set<Shader>) {
     const some = new T.Group(), taken: T.Mesh[] = []
     while (parts.length && some.children.length < 6) {
-      const part = parts.pop() as T.Mesh, pair = [part.material].flat().map(material => material.uuid).join() + drawnLike(part)
+      const part = parts.pop() as T.Mesh
+      const pair = [part.material].flat().map(material => material.uuid).join() + drawnLike(part)
       taken.push(part)
       if (handed.has(pair)) continue
       handed.add(pair)
@@ -45,10 +46,8 @@ export function arrivals(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Ca
       renderer.compile(some, camera, scene)
       renderer.setRenderTarget(before)
     }
-    for (const part of taken) for (const material of [part.material].flat()) {
-      const { programs } = renderer.properties.get(material) as { programs?: Map<string, Shader> }
-      for (const shader of programs?.values() ?? []) shaders.add(shader)
-    }
+    for (const part of taken) for (const material of [part.material].flat())
+      for (const shader of shadersOf(renderer, material)) shaders.add(shader)
   }
 
   return () => {

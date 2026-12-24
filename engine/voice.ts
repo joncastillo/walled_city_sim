@@ -1,3 +1,4 @@
+// Recorded voices and a few short made sounds, through one audio output. Only one voice plays at a time.
 let context: AudioContext | undefined
 let playing: AudioBufferSourceNode | undefined
 const loaded = new Map<string, Promise<AudioBuffer>>()
