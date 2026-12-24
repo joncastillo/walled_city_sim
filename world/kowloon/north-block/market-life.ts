@@ -5,6 +5,7 @@ import { handBalance, stool } from '../../../components/street/market-stall/fitt
 import { random, wire } from '../../../engine/objects'
 import { basket, hangingRail, stallLitter } from '../../../components/street/market-stall/stock'
 import { kit, tone } from './road-kit'
+import { gunnySack } from '../../../components/characters/people/market-wear'
 
 // What the market people are doing, and the goods hung and stood about their stalls. All invented.
 export type Pose = 'sit' | 'bag' | 'carry' | 'reach' | 'hips' | 'back'
@@ -50,13 +51,17 @@ export function pose(man: Person, doing: Pose, seed: number) {
     man.close('R', .8)
   } else if (doing === 'carry') {
     // A sack on the right shoulder, held up by that hand.
-    man.reach('R', spot(.3, 1.52, -.12), spot(.7, 1.0, -.2).sub(spot(0, 1.4, 0)))
     man.reach('L', spot(-.26, .9, -.05))
     bones.torso.rotation.z = .09
-    const sack = new T.Mesh(new T.SphereGeometry(.2, 16, 12), tone('#a48a5e', 1, 3))
-    sack.scale.set(.8, .78, 1.35)
-    sack.position.set(.2, 1.6, .02)
+    // The sack rides on the shoulder and the hand comes up to hold its tied neck.
+    const sack = gunnySack()
+    sack.position.set(.225, 1.49, .075)
+    sack.rotation.set(.1, -.1, -.14)
     model.add(sack)
+    model.updateMatrixWorld(true)
+    man.reach('R', spot(.265, 1.49, -.17), spot(.7, 1.05, -.25).sub(spot(0, 1.4, 0)))
+    man.close('R', .85)
+    bones.head.rotation.z = .12
   } else if (doing === 'reach') {
     bones.torso.rotation.x = -.12
     model.updateMatrixWorld(true)
