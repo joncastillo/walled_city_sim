@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { restOf, resting, type Rest } from './still-scene'
 
 // Skips objects that cannot show, with no change to the picture. Before a view is drawn, the large still
 // surfaces of the scene are drawn alone, depth only, as one mesh. That depth picture is reduced to a small
@@ -40,9 +41,15 @@ const testVertex = 'precision highp float; precision highp sampler2D;\n' +
   ' vec3 lo=position-extent, hi=position+extent;\n' +
   // A reflection shows nothing below the water.
   ' if(clip>.5){ lo.y=max(lo.y,clipY-.004); if(hi.y<=lo.y){ gone=2.; return; } }\n' +
+  // Every corner past the same edge of the picture, or behind the eye: the box is out of it. This holds for a box
+  // that reaches behind the eye too, as each edge is one flat plane.
+  ' vec4 corner[8]; int past=63;\n' +
+  ' for(int i=0;i<8;i++){ vec4 c=viewProjection*vec4((i&1)==0?lo.x:hi.x,(i&2)==0?lo.y:hi.y,(i&4)==0?lo.z:hi.z,1.); corner[i]=c;\n' +
+  '  past&=(c.x<-c.w?1:0)|(c.x>c.w?2:0)|(c.y<-c.w?4:0)|(c.y>c.w?8:0)|(c.z>c.w?16:0)|(c.w<1e-4?32:0); }\n' +
+  ' if(past!=0){ gone=2.; return; }\n' +
   ' vec2 a=vec2(1e9), b=vec2(-1e9); float nearest=1e9;\n' +
-  ' for(int i=0;i<8;i++){ vec4 c=viewProjection*vec4((i&1)==0?lo.x:hi.x,(i&2)==0?lo.y:hi.y,(i&4)==0?lo.z:hi.z,1.);\n' +
-  // A box that reaches behind the eye cannot be judged.
+  ' for(int i=0;i<8;i++){ vec4 c=corner[i];\n' +
+  // What stands in front of a box that reaches behind the eye cannot be judged.
   '  if(c.w<1e-4) return; vec3 n=c.xyz/c.w; a=min(a,n.xy); b=max(b,n.xy); nearest=min(nearest,n.z); }\n' +
   ' if(b.x<-1.||a.x>1.||b.y<-1.||a.y>1.||nearest>1.){ gone=2.; return; }\n' +
   // The wet ground reads a reflection only where it lies, and at most 'spread' away from the mirrored point.
@@ -86,7 +93,9 @@ const solid = (m: T.Material) => m.visible && !m.transparent && m.opacity >= 1 &
 function create(renderer: T.WebGLRenderer) {
   const columns = 256
   const fixed: T.Box3[] = []
-  const loose: { mesh: T.Object3D, local: () => Volume, seen: Float64Array, open: boolean }[] = []
+  // 'part' is the part of the scene it stands in, and 'looked' when its place was last compared (still-scene.ts).
+  const loose: { mesh: T.Object3D, local: () => Volume, seen: Float64Array, open: boolean, part?: Rest, looked: number }[] = []
+  let sorted = -1
   const covers: Cover[] = [], points: number[] = []
   // Meshes with the same parent share one walk up to the scene each time.
   const chains: { parent: T.Object3D | null, root: T.Object3D, shown: boolean }[] = []
@@ -126,8 +135,16 @@ function create(renderer: T.WebGLRenderer) {
   function place() {
     let from = Infinity, to = -1
     placed = 0
+    if (sorted !== resting.version) {
+      sorted = resting.version
+      for (const item of loose) item.part = restOf(item.mesh)
+    }
     for (let i = 0; i < loose.length; i++) {
-      const item = loose[i], e = item.mesh.matrixWorld.elements, seen = item.seen, volume = item.local(), slot = fixed.length + i
+      const item = loose[i]
+      // Nothing in its part has been placed since. One in eight is compared anyway, in case its own shape changed.
+      if (item.part && item.part.placedAt < item.looked && (i + resting.frame) % 8) continue
+      item.looked = resting.frame
+      const e = item.mesh.matrixWorld.elements, seen = item.seen, volume = item.local(), slot = fixed.length + i
       if (!volume) {
         // Its shape is not known just now, so nothing may hide it.
         if (item.open) continue
@@ -228,7 +245,7 @@ function create(renderer: T.WebGLRenderer) {
     add(mesh: T.Object3D, bounds: T.Box3 | (() => Volume)) {
       if (sealed) return NaN
       if (bounds instanceof T.Box3) return fixed.push(bounds) - 1
-      loose.push({ mesh, local: bounds, seen: new Float64Array(22).fill(NaN), open: true })
+      loose.push({ mesh, local: bounds, seen: new Float64Array(22).fill(NaN), open: true, looked: -1 })
       return -loose.length
     },
     // The place of an object's answer, from what add() returned: still objects come first.
