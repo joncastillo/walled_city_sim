@@ -287,7 +287,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const combing = { R: scalp(LOCK.az, LOCK.el + .2, .06), turnR: teeth(LOCK.az, LOCK.el), L: lockEnd, turnL: onHair('L', LOCK.az, LOCK.el, -1.2), lean: -.34, nod: -.34, gripL: .8, gripR: .8, turn: 0, look: 0 }
   act('comb', 'home', 12, [
     // The free hand goes up and over the chair back, not through it.
-    [.7, { L: own(-.27, 1.3, -.22), R: own(.26, 1.22, -.26), gripL: .5, lean: -.14 }],
+    [.7, { L: own(-.27, 1.3, -.22), gripL: .5, lean: -.14 }],
     [1.3, combing],
     [3.0, { tilt: -.14, brows: .4, smile: .4, hip: -.02 }],
     [4.4, { tilt: .1, hip: .05 }],
