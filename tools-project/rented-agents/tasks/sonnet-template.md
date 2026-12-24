@@ -29,6 +29,14 @@ versions of the same object exist, keep the better parts of both in one.
 - Improve each object: textures, silhouette, small detail, wear that suits its place, and its contact with light and
   with the floor or wall. Look at it close up and from where a walker sees it. Keep shared components working for
   every other place that uses them.
+- Painted pictures are made on the owner's PC, not here. When a surface is one that docs-project/scene-workflow.md
+  ("Choose the surface") gives to P-H3-Image (posters, lettering, logos, portraits, calendars, printed cloth, bedding),
+  do three things. 1: draw a flat guide of it yourself (canvas or Blender: right shape, layout, words and colours) and
+  install that guide as the object's picture file in the repo, so the game shows it now. 2: write
+  /workspace/fable/out/texture-requests/NAME.json with {"target": "the repo path of that picture file", "prompt": "what
+  it is, its size in the world, its age and wear, what must stay exactly (words, outline)", "reference": "a file in
+  public/references if one shows it, else empty", "used_by": "the code file that loads it"}. 3: say "texture requested"
+  in your status line. The PC paints it, checks it and replaces the file on main; you get it at your next merge.
 - After each object append one line to /workspace/fable/out/status.txt:
   <key> | <your score out of 100> | <worst remaining fault> | <what you changed and what is still to record>
 - Never stop early and never write a closing summary while objects remain. When all are done, exit.
