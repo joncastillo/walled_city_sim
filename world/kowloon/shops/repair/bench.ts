@@ -35,7 +35,8 @@ export function repairBench(g: T.Group) {
     for (const at of [-5.26, -4.68]) {
       const front = at > -5 ? 1 : -1
       box(g, [x, .4, at + front * .022], [.05, .8, .006], iron)
-      box(g, [x - .022, .4, at], [.006, .8, .05], iron)
+      // The second flange ends inside the first and is a hair shorter and further in, so the two share no face.
+      box(g, [x - .0215, .4, at - front * .0015], [.006, .798, .047], iron)
       box(g, [x, .005, at], [.078, .01, .078], iron)
       for (const y of [.215, .77]) rod(g, [x, y, at + front * .025], [x, y, at + front * .031], .008, metal, 8)
     }

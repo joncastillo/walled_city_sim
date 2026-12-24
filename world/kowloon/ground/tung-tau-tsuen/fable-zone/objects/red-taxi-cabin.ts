@@ -7,7 +7,7 @@ import { COWL, DECK, topAt } from './red-taxi-shell'
 // The glasshouse and what is inside it: silver roof and pillars, six panes, the seats with their white cotton
 // covers, the dash with the meter and its flag, and the driver. Right-hand drive: the wheel is on the off side (-z).
 export type Skins = { paint: T.Material, letters: T.Material, glass: T.Material }
-const ROOF = 1.345, FRONT = -.4, BACK = 1.0, EDGE = .62, CHROME = '#cfd1ce', TRIM = '#2e2420', BLACK = '#121110'
+const ROOF = 1.345, FRONT = -.4, BACK = 1.0, EDGE = .668, CHROME = '#cfd1ce', TRIM = '#2e2420', BLACK = '#121110'
 
 // A straight bar of rectangular section between two points, for pillars and rails.
 function beam(k: Parts, m: T.Material, a: P3, b: P3, wide: number, deep: number, o: { color?: string, uv?: typeof sideUV } = {}) {
@@ -83,8 +83,8 @@ function glasshouse(k: Parts, sk: Skins) {
   }
   // The two screens in their rubbers, with a bright bead let into the rubber.
   const screens: P3[][] = [
-    [[COWL + .015, cowl, -.72], [COWL + .015, cowl, .72], [FRONT - .01, ROOF - .015, .585], [FRONT - .01, ROOF - .015, -.585]],
-    [[DECK + .015, deck, .715], [DECK + .015, deck, -.715], [BACK + .02, ROOF - .015, -.585], [BACK + .02, ROOF - .015, .585]],
+    [[COWL + .015, cowl, -.72], [COWL + .015, cowl, .72], [FRONT - .01, ROOF - .015, EDGE - .04], [FRONT - .01, ROOF - .015, -EDGE + .04]],
+    [[DECK + .015, deck, .715], [DECK + .015, deck, -.715], [BACK + .02, ROOF - .015, -EDGE + .04], [BACK + .02, ROOF - .015, EDGE - .04]],
   ]
   screens.forEach((corners, rear) => {
     // Both screens are bowed in plan, most at the foot.
@@ -97,7 +97,20 @@ function glasshouse(k: Parts, sk: Skins) {
   })
 }
 
-function fittings(k: Parts, sk: Skins) {
+// Everything inside is coloured as it looks in the shade of the roof: little light reaches below the window line.
+const SHADE = .62
+const shaded = (color: string) => '#' + new T.Color(color).multiplyScalar(SHADE).getHexString()
+
+function fittings(real: Parts, sk: Skins) {
+  // The same collector, with every tint taken down to the cabin's shade.
+  const dim = <O extends { color?: string }>(o?: O) => ({ ...o, color: shaded(o?.color ?? '#ffffff') }) as O & { color: string }
+  const k = {
+    ...real,
+    box: (m: T.Material, x: number, y: number, z: number, w: number, h: number, d: number, o?: Parameters<Parts['box']>[7]) => real.box(m, x, y, z, w, h, d, dim(o)),
+    rod: (m: T.Material, a: P3, b: P3, r: number, o?: Parameters<Parts['rod']>[4]) => real.rod(m, a, b, r, dim(o)),
+    card: (m: T.Material, w: number, h: number, o?: Parameters<Parts['card']>[3]) => real.card(m, w, h, dim(o)),
+    add: (g: T.BufferGeometry, m: T.Material, o?: Parameters<Parts['add']>[2]) => real.add(g, m, dim(o)),
+  }
   const m = matte(), toward: P3 = [0, Math.PI / 2, 0], ahead: P3 = [0, -Math.PI / 2, 0]
   // Floor, door trims, bulkheads and the shelf under the rear screen.
   k.box(m, .25, .27, 0, 2.4, .06, 1.5, { color: '#1f1b18' })

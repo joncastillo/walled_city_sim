@@ -21,6 +21,11 @@ export function side(x: number, y: number) {
   const bow = .022 * (1 - along * along) * (1 - up), under = y < .8 ? .04 * ((.8 - y) / .5) ** 2 : 0
   return hw(y) + bow - under + .006 * Math.sin(Math.PI * up)
 }
+// Neither end is a flat sheet. The nose is pressed with a crown: it stands furthest forward on the centre line and
+// falls back toward the corner posts, where it meets them square. The tail gate is crowned the same way, less.
+// Each gives how far the panel stands out from the flat end at a point z across and y up.
+export const noseCrown = (z: number, y: number) => .042 * Math.max(0, 1 - (z / (hw(y) - .1)) ** 2)
+export const tailCrown = (z: number, y: number) => .024 * Math.max(0, 1 - (z / (hw(y) - .08)) ** 2)
 type P2 = [number, number]
 
 // A closed outline through the points with its corners eased.
@@ -117,17 +122,13 @@ function skin(b: Bag, p: VanPaints, shape: T.BufferGeometry) {
 }
 
 // An opening in a panel: its rubber, and glass set back in it. `place` takes an extra push outward.
-function glazed(b: Bag, p: VanPaints, points: P2[], place: (a: number, b: number, out: number) => XYZ, region: Rect) {
+function glazed(b: Bag, p: VanPaints, points: P2[], place: (a: number, b: number, out: number) => XYZ, region: Rect, drawn: (q: XYZ) => P2 = q => [q[0], q[1]]) {
   const rubber = rounded(grown(points, .022), .06); rubber.holes.push(rounded(points, .045))
-  b.put(p.trim, outward(sheet(rubber, (x, y) => place(x, y, .003), () => [0, 0])), { tint: '#1b1b1c', fixedUV: true })
+  b.put(p.trim, outward(sheet(rubber, (x, y) => place(x, y, .003), () => [0, 0], SIZE, .2)), { tint: '#1b1b1c', fixedUV: true })
   const xs = points.map(q => q[0]), ys = points.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
-  const geo = new T.ShapeGeometry(rounded(points, .045), 6), at = geo.getAttribute('position'), uv = geo.getAttribute('uv')
-  for (let i = 0; i < at.count; i++) {
-    const a = at.getX(i), c = at.getY(i)
-    uv.setXY(i, (region[0] + (a - x0) / (x1 - x0) * region[2]) / 512, 1 - (region[1] + (y1 - c) / (y1 - y0) * region[3]) / 512)
-    at.setXYZ(i, ...place(a, c, -.012))
-  }
-  geo.computeVertexNormals()
+  // The glass follows the panel's curve: it is cut fine and placed point by point, like the panel round it.
+  // `drawn` turns a point of the body back into the flat drawing, to find its place in the picture of the pane.
+  const geo = outward(sheet(rounded(points, .045), (x, y) => place(x, y, -.012), q => { const [a, c] = drawn(q); return [region[0] + (a - x0) / (x1 - x0) * region[2], region[1] + (y1 - c) / (y1 - y0) * region[3]] }, 512, .22))
   b.put(p.glass, geo, { fixedUV: true })
 }
 
@@ -168,28 +169,33 @@ function sides(b: Bag, p: VanPaints) {
 function roof(b: Bag, p: VanPaints) {
   const x0 = noseX(GUTTER), x1 = tailX(GUTTER)
   skin(b, p, patch(18, 12, (u, v) => {
-    const x = x0 + u * (x1 - x0), z = (v - .5) * 2 * TOPW, ease = Math.min(1, Math.min(u, 1 - u) * 12)
+    const z = (v - .5) * 2 * TOPW, from = x0 - noseCrown(z, GUTTER), x = from + u * (x1 + tailCrown(z, GUTTER) - from), ease = Math.min(1, Math.min(u, 1 - u) * 12)
     return [x, GUTTER + .09 * (1 - Math.abs(z / TOPW) ** 3) * Math.sqrt(Math.sin(ease * Math.PI / 2)), z]
   }, q => roofPx(q[0], q[2])))
 }
 
 function nose(b: Bag, p: VanPaints) {
   const px = (q: XYZ) => frontPx(q[2], q[1])
-  skin(b, p, sheet(rounded([[-.745, .42], [.745, .42], [.745, BELT], [-.745, BELT]], .002), (z, y) => [-HALF, y, z], px))
+  skin(b, p, sheet(rounded([[-.745, .42], [.745, .42], [.745, BELT], [-.745, BELT]], .002), (z, y) => [-HALF - noseCrown(z, y), y, z], px, SIZE, .2))
   // Windscreen panel: the scuttle below the glass, the header above, the glass in its rubber.
   const frame = new T.Shape([[-(HW - .06), BELT], [HW - .06, BELT], [TOPW - .06, GUTTER], [-(TOPW - .06), GUTTER]].map(([z, y]) => new T.Vector2(z, y)))
   const screen: P2[] = [[-.715, 1.1], [.715, 1.1], [.655, 1.78], [-.655, 1.78]]
   frame.holes.push(rounded(screen, .045))
-  skin(b, p, sheet(frame, (z, y) => [noseX(y), y, z], px))
-  glazed(b, p, screen, (z, y, out) => [noseX(y) - out, y, z], pane.screen)
+  skin(b, p, sheet(frame, (z, y) => [noseX(y) - noseCrown(z, y), y, z], px, SIZE, .2))
+  glazed(b, p, screen, (z, y, out) => [noseX(y) - noseCrown(z, y) - out, y, z], pane.screen, q => [q[2], q[1]])
   // Lamps in the dark band: a rectangular sealed beam each side in a bright rim, side lamp and indicator under it.
   for (const s of [-1, 1]) {
-    b.box(p.bright, -HALF - .012, .885, s * .6, .03, .16, .23, '#c9cbc6')
-    b.put(p.body, inRect(new T.BoxGeometry(.012, .13, .2), part.lamp, SIZE), { at: [-HALF - .024, .885, s * .6], fixedUV: true })
-    b.box(p.lens, -HALF - .008, .7, s * .62, .02, .055, .17, '#e9e6da'); b.box(p.lens, -HALF - .008, .7, s * .755, .021, .054, .09, '#d98a1e')
+    // Each fitting stands on the crowned panel where it is, turned a little to lie on it.
+    const lampX = -HALF - noseCrown(.6, .885), lean: XYZ = [0, s * .07, 0]
+    b.box(p.bright, lampX - .012, .885, s * .6, .03, .16, .23, '#c9cbc6', lean)
+    b.put(p.body, inRect(new T.BoxGeometry(.012, .13, .2), part.lamp, SIZE), { at: [lampX - .024, .885, s * .6], turn: lean, fixedUV: true })
+    b.box(p.lens, -HALF - noseCrown(.62, .7) - .006, .7, s * .62, .02, .055, .17, '#e9e6da', lean); b.box(p.lens, -HALF - .008, .7, s * .755, .021, .054, .09, '#d98a1e')
   }
   // Wipers parked across the foot of the glass.
-  for (const z of [-.5, .1]) { b.rod(p.trim, [noseX(1.07) - .012, 1.07, z], [noseX(1.13) - .014, 1.13, z + .5], .007, '#1b1b1c', 5); b.box(p.trim, noseX(1.1) - .01, 1.1, z + .25, .008, .012, .52, '#1b1b1c', [.11, 0, 0]) }
+  for (const z of [-.5, .1]) {
+    // Arm and blade in three short lengths, so that they lie along the curved glass.
+    for (let k = 0; k < 3; k++) { const z0 = z + k * .5 / 3, z1 = z0 + .5 / 3, y0 = 1.07 + k * .02, y1 = y0 + .02; b.rod(p.trim, [noseX(y0) - noseCrown(z0, y0) - .013, y0, z0], [noseX(y1) - noseCrown(z1, y1) - .013, y1, z1], .007, '#1b1b1c', 5); b.rod(p.trim, [noseX(y0 + .012) - noseCrown(z0, y0) - .008, y0 + .012, z0], [noseX(y1 + .012) - noseCrown(z1, y1) - .008, y1 + .012, z1], .0045, '#101010', 4) }
+  }
   b.put(p.body, inRect(new T.BoxGeometry(.008, .12, .5), part.plateFront, SIZE), { at: [-HALF - .086, .47, 0], fixedUV: true })
 }
 
@@ -198,16 +204,17 @@ function tail(b: Bag, p: VanPaints) {
   const outline = new T.Shape([[-.765, .42], [.765, .42], [.765, BELT], [TOPW - .08, GUTTER], [-(TOPW - .08), GUTTER], [-.765, BELT]].map(([z, y]) => new T.Vector2(z, y)))
   const window: P2[] = [[-.58, 1.14], [.58, 1.14], [.55, 1.7], [-.55, 1.7]]
   outline.holes.push(rounded(window, .045))
-  skin(b, p, sheet(outline, (z, y) => [tailX(y), y, z], px))
-  glazed(b, p, window, (z, y, out) => [tailX(y) + out, y, z], pane.rear)
+  skin(b, p, sheet(outline, (z, y) => [tailX(y) + tailCrown(z, y), y, z], px, SIZE, .2))
+  glazed(b, p, window, (z, y, out) => [tailX(y) + tailCrown(z, y) + out, y, z], pane.rear, q => [q[2], q[1]])
   // Tall lamp clusters at the corners: amber over red over white, in a dark surround.
   for (const s of [-1, 1]) {
     b.box(p.trim, HALF + .004, .86, s * .69, .02, .36, .13, '#1b1b1c')
     for (const [y, h, tint] of [[.98, .1, '#d98a1e'], [.86, .12, '#a3201a'], [.745, .09, '#e3e0d4']] as const) b.box(p.lens, HALF + .012, y, s * .69, .02, h - .008, .11, tint)
   }
-  b.box(p.trim, HALF + .01, .72, 0, .03, .035, .2, '#1b1b1c'); b.box(p.bright, HALF + .028, .72, 0, .012, .018, .12, '#c9cbc6')
-  b.put(p.body, inRect(new T.BoxGeometry(.008, .12, .5), part.plateRear, SIZE), { at: [HALF + .012, .58, 0], turn: [0, Math.PI, 0], fixedUV: true })
-  b.box(p.lens, HALF + .012, .665, 0, .02, .025, .1, '#e3e0d4')
+  const mid = HALF + tailCrown(0, .7)
+  b.box(p.trim, mid + .01, .72, 0, .03, .035, .2, '#1b1b1c'); b.box(p.bright, mid + .028, .72, 0, .012, .018, .12, '#c9cbc6')
+  b.put(p.body, inRect(new T.BoxGeometry(.008, .12, .5), part.plateRear, SIZE), { at: [mid + .008, .58, 0], turn: [0, Math.PI, 0], fixedUV: true })
+  b.box(p.lens, mid + .012, .665, 0, .02, .025, .1, '#e3e0d4')
 }
 
 // A bumper bar that wraps the corners, about the van's end at x.
@@ -219,7 +226,11 @@ function bumper(b: Bag, p: VanPaints, end: number) {
   // Drawn in (across, outward): turn it to lie flat and face the right way.
   geo.rotateX(-Math.PI / 2).rotateY(end < 0 ? Math.PI / 2 : -Math.PI / 2)
   b.put(p.bright, geo, { at: [end < 0 ? -HALF - .075 : HALF + .06, .4, 0], tint: '#8f928e' })
-  for (const s of [-1, 1]) b.box(p.trim, end < 0 ? -HALF - .06 : HALF + .045, .465, s * (half - .1), .05, .11, .22, '#1b1b1c', [0, s * (end < 0 ? .5 : -.5), 0])
+  // A black rubber cap moulded round each corner of the bar, 12 mm proud of it.
+  for (const s of [-1, 1]) {
+    const from = end < 0 ? (s > 0 ? -Math.PI / 2 : Math.PI) : (s > 0 ? 0 : Math.PI / 2)
+    b.put(p.trim, new T.CylinderGeometry(r + .012, r + .012, .112, 10, 1, false, from, Math.PI / 2), { at: [end < 0 ? -HALF - .075 + r : HALF + .06 - r, .465, s * (half - r)], tint: '#1b1b1c' })
+  }
 }
 
 export function build(): T.Object3D {

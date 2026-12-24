@@ -4,7 +4,9 @@ import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, bend, drum, type Shop } from './kit'
 import { floorContact } from './contact'
-import { wares, tinStack, cartons, bottle, board, preserveJar, snackStrip } from './wares'
+import { wares, tinStack, cartons, bottle, board, snackStrip } from './wares'
+import { preserveJar } from '../../../../components/props/preserve-jar'
+import { preserve, type Preserve } from '../../../../components/props/preserve-jar/contents'
 import { art, artMaterial } from './art'
 import { boardCounter, slopedChest, cashBox, enamelMug } from './tobacco-counter'
 import { iceFreezer } from './tobacco-freezer'
@@ -31,6 +33,13 @@ function sitter(g: T.Group) {
   child.model.rotation.y = Math.PI + .55
   bobbed(g, child)
   const { bones } = child
+  // A smaller child than the body's own build, with the head kept large and the seat where it was.
+  child.model.updateMatrixWorld(true)
+  const sat = bones.hipL.getWorldPosition(new T.Vector3())
+  child.model.scale.setScalar(.76)
+  bones.head.scale.setScalar(1.06)
+  child.model.updateMatrixWorld(true)
+  child.model.position.add(sat.sub(bones.hipL.getWorldPosition(new T.Vector3())))
   // Bent over what is in the child's hands, the near leg folded flat on the lid: knee out, foot tucked under.
   const down = new T.Vector3(0, -1, 0), thigh = new T.Vector3(-.25, -.1, -.14).normalize()
   bones.hipL.quaternion.setFromUnitVectors(down, thigh)
@@ -85,14 +94,14 @@ function sitter(g: T.Group) {
   for (const side of ['L', 'R']) {
     const hip = at(`hip${side}`), knee = at(`knee${side}`)
     // The shorts go with the thigh.
-    const leg = rod(g, hip.toArray(), hip.clone().lerp(knee, side === 'L' ? .8 : .92).toArray(), .06, cloth, 14)
+    const leg = rod(g, hip.toArray(), hip.clone().lerp(knee, side === 'L' ? .8 : .92).toArray(), .053, cloth, 14)
     g.updateMatrixWorld(true)
     bones[`hip${side}` as 'head'].attach(leg)
     const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`)
     // The trim goes with the arm when it moves.
-    bones[`arm${side}` as 'head'].attach(rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .033, '#d8a81e', 12))
+    bones[`arm${side}` as 'head'].attach(rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .03, '#d8a81e', 12))
   }
-  place(g, new T.Mesh(new T.SphereGeometry(.082, 16, 10), cloth), ...at('hipL').lerp(at('hipR'), .5).toArray()).scale.set(1.2, .8, 1)
+  place(g, new T.Mesh(new T.SphereGeometry(.074, 16, 10), cloth), ...at('hipL').lerp(at('hipR'), .5).toArray()).scale.set(1.2, .8, 1)
   // Round the foot of the neck, where the vest ends, not up under the chin.
   const neck = at('neck')
   const collar = place(g, new T.Mesh(new T.TorusGeometry(.038, .006, 8, 20), new T.MeshStandardMaterial({ color: '#d8a81e' })), neck.x, neck.y + .004, neck.z)
@@ -215,9 +224,12 @@ export function tobacco(): Shop {
   said('lane-tobacco-freezer')
   // Front counter: an ice cream chest with sweets and gum on a shelf board.
   place(g, boardCounter(), .33, 0, -.72)
-  // The two preserve jars are old brown plastic, much darker than new glass.
-  about(g, 'shop-jar-plum', () => preserveJar(g, .33, .77, -.7, .15, .265, '話梅', 71, .06))
-  about(g, 'shop-jar-peel', () => preserveJar(g, .515, .77, -.69, .145, .245, '陳皮', 72, -.1))
+  // The two preserve jars are old brown plastic, clouded and dusty, neither square to the counter.
+  const fill = random(71)
+  for (const [doc, x, z, half, tall, kind, name, turn] of [['shop-jar-plum', .33, -.7, .075, .25, 'plum', '話梅', .16], ['shop-jar-peel', .515, -.69, .072, .232, 'peel', '陳皮', -.22]] as const) {
+    const jar = preserveJar({ half, height: tall, contents: preserve(kind as Preserve, half - .004, tall * .68, fill), name, seed: kind === 'plum' ? 71 : 72, tint: '#8a6440' })
+    place(g, jar, x, .771, z, Math.PI + turn).userData.doc = doc
+  }
   place(g, enamelMug(), .655, .77, -.6, -.5)
   cartons(g, wares.gum, .0, .77, -.74, 1, 6, [.11, .035, .075], 50)
   cartons(g, wares.tissue, -.005, .98, -.74, 1, 1, [.12, .055, .08], 51)
