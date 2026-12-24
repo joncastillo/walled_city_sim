@@ -12,6 +12,9 @@ import { mosaic } from '../../studies/hairdresser/floor'
 import { plasticChair } from '../../../../components/household/plastic-chair'
 import { salonBack } from './salon-back'
 import { salonDoors } from './salon-doors'
+import { salonPlaces } from './salon-places'
+import { flask } from '../../../../components/household/rest-corner'
+import { saucer } from '../../../../components/props/toiletries'
 
 // The hairdresser in the shop on the ground floor of Mei's building: the furnishings from the study, turned so the
 // mirror runs along the stair wall, with painted walls over a tiled base as in Greg Girard's 1989 photograph.
@@ -44,6 +47,16 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
       locks.setMatrixAt(i, spot.matrix)
     }
     g.add(locks)
+  })
+
+  // His tea things on the counter: the flask the hot water comes in, and the saucer his glass stands on.
+  about(g, 'shop-salon-counter', () => {
+    const [a, , b] = salonPlaces.tea, dish = saucer(), water = flask()
+    dish.position.set(x + a, .905, z + b)
+    water.position.set(x + a - .1, .892, z + b - .12)
+    water.rotation.y = -.5
+    water.scale.setScalar(.86)
+    g.add(dish, water)
   })
 
   const paint = wallFinish('paint', 41, '#b9a46a', .34)

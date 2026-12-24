@@ -1161,7 +1161,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     thumb.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(rest, meet), pinched || tool ? .9 : Math.max(0, grip - .2))
     // The little finger stands out from whatever he holds so delicately, and from an empty hand that talks.
     // Highest on an empty hand that talks, gentler round a tool, and never quite still.
-    little(side, (tool === 'broom' ? .2 : tool === 'spray' ? .6 : tool === 'tea' ? .95 : tool ? .7 : .9) + .12 * Math.sin(clockNow * 2.6 + (side === 'L' ? 2 : 0)))
+    little(side, (tool === 'broom' ? .2 : tool === 'spray' ? .6 : tool === 'tea' ? .45 : tool ? .7 : .9) + .12 * Math.sin(clockNow * 2.6 + (side === 'L' ? 2 : 0)))
   }
 
   // Each tool sits in the grip, lined up with the fingers, palm and thumb of the hand that holds it.
