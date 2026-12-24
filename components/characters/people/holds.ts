@@ -33,7 +33,7 @@ function palmOf(self: Person, side: Side) {
 /** Where a round thing of this radius lies in the curled fingers, in the hand joint's space, and along what. */
 export function cradle(self: Person, side: Side, radius: number) {
   const { knuckles, curl, faces } = palmOf(self, side)
-  return { at: knuckles.addScaledVector(faces, radius + .012).addScaledVector(down, -.004), along: curl }
+  return { at: knuckles.addScaledVector(faces, radius + .015).addScaledVector(down, -.004), along: curl }
 }
 
 /** The solid of a bar of this radius lying in the cradle. */
@@ -89,15 +89,17 @@ function bring(self: Person, side: Side, held: T.Vector3, point: T.Vector3, orie
   run(best)
 }
 
-/** Take hold of a bar (a rope, a handle, iron stock) lying along `axis` through `point`, both in the world. `palm`
- *  is the way the palm should face, if it matters. Returns the shape, to keep or to open and close from. */
+/** Take hold of a bar (a rope, a handle, iron stock) lying along `axis` through `point`, both in the world. The thumb
+ *  ends up at the `axis` end of the fist. `palm` is the way the palm should face, if it matters. Returns the shape, to keep or to open and close from. */
 export function clasp(self: Person, side: Side, point: T.Vector3, axis: T.Vector3, radius: number,
   how: { palm?: T.Vector3, elbow?: T.Vector3, most?: HandShape } = {}): HandShape {
   const { at, along } = cradle(self, side, radius), { faces } = palmOf(self, side)
   self.model.updateMatrixWorld(true)
   bring(self, side, at, point, natural => {
-    const lies = along.clone().applyQuaternion(natural), want = axis.clone().normalize()
-    if (lies.dot(want) < 0) want.negate()
+    const want = axis.clone().normalize()
+    // The end of the fist the first finger is at.
+    const thumbward = self.jointsIn(side, 'index', 'flat')[0].sub(self.jointsIn(side, 'little', 'flat')[0])
+    const lies = along.clone().multiplyScalar(Math.sign(along.dot(thumbward))).applyQuaternion(natural)
     const out = new T.Quaternion().setFromUnitVectors(lies, want).multiply(natural)
     if (how.palm) {
       const now = faces.clone().applyQuaternion(out).projectOnPlane(want).normalize()
