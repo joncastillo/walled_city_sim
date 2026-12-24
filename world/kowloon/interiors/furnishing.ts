@@ -19,6 +19,9 @@ import { mahjongTable } from '../../../components/household/mahjong'
 import { foldingTable } from '../../../components/household/folding-table'
 import { standFan } from '../../../components/household/stand-fan'
 import { shrine } from '../../../components/household/shrine'
+import { basinStack } from '../../../components/props/basin-stack'
+import { troughSink } from '../../../components/household/trough-sink'
+import { hungTube } from '../../../components/household/hung-tube'
 import { radio } from '../../../components/household/radio'
 import { birdCage } from '../../../components/household/bird-cage'
 import { roomProps } from '../../../components/household/room-props'
@@ -174,6 +177,24 @@ const kinds: Record<string, () => T.Object3D> = {
   washing: () => group(g => set(g, washing(1.6, 4), 2.05)),
   cage: () => group(g => set(g, birdCage(), 2.2)),
   shrine: () => group(g => set(g, shrine(), 1.5)),
+  basinstack: () => group(g => { g.userData.doc = narrated('tubstack'); g.add(basinStack()) }),
+  washsink: () => group(g => { g.userData.doc = narrated('sink'); g.add(troughSink()) }),
+  // A lit batten close under a 2.52 m ceiling, long side along x, with its ceiling hooks and the soot above it.
+  roomtube: () => group(g => {
+    g.userData.doc = 'room-tubelight'
+    const tube = hungTube(1.2, 1.5, .112)
+    tube.rotation.y = Math.PI / 2
+    tube.position.y = 2.408
+    g.add(tube)
+    for (const s of [-1, 1]) bar(g, [s * .432, 2.508, s * .02], [s * .432, 2.52, s * .02], .016, '#4a4438')
+    const smoke = new T.Mesh(new T.PlaneGeometry(1.8, .75).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(128, 128, c => {
+      const ring = c.createRadialGradient(64, 64, 4, 64, 64, 62)
+      ring.addColorStop(0, '#160f08a0'); ring.addColorStop(.45, '#2a1c0c55'); ring.addColorStop(1, '#2a1c0c00')
+      c.fillStyle = ring; c.fillRect(0, 0, 128, 128)
+    }) }))
+    smoke.position.y = 2.517
+    g.add(smoke)
+  }),
   brushes: () => group(g => {
     g.add(metalBench(1.3, 3))
     for (let i = 0; i < 9; i++) {

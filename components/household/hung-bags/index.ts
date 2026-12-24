@@ -28,3 +28,23 @@ export function hungBags(count = 3, seed = 3) {
   }
   return g
 }
+
+// The household rack of the room modules: a batten of four bags at head height and two more on nails below. Back on
+// z 0, feet of the wall at y 0.
+export function wallBags(seed = 1) {
+  const g = new T.Group(), rack = hungBags(4, seed)
+  rack.position.y = 1.86
+  g.add(rack)
+  for (const [x, y, bag, width] of [
+    [-.2, 1.34, filmBag('white', .066, .2, -.08, 2.2), .066], [.19, 1.31, filmBag('pink', .08, .24, -.07, seed + 4.1), .08],
+  ] as const) {
+    bag.position.set(x, y, 0)
+    g.add(bag)
+    rod(g, [x, y, 0], [x, y + .006, .042], .004, '#55524a', 6)
+    const shade = contactShadow(width * 3.2, .33)
+    shade.rotation.x = 0
+    shade.position.set(x + .012, y - .2, .003)
+    g.add(shade)
+  }
+  return g
+}

@@ -89,11 +89,9 @@ type Bounds = T.Box3
 type Dress = (g: T.Group, b: Bounds, top: (x: number, z: number) => number, seed: number) => void
 
 const people: Dress = (g, b, _, seed) => {
-  // By a worker's feet: a tea mug, spilt flour and a dusting cloth.
+  // By a worker's feet: a tea mug and a dusting cloth.
   const rand = random(seed), x = b.max.x + .01 + rand() * .05, z = b.max.z - .02 - rand() * .12
   if (seed % 3) mug(g, x, 0, z)
-  patch(g, 0, 0, b.max.z + .02, .11 + rand() * .06, '#6f6a5c', seed)
-  patch(g, x - .14, 0, z + .1, .09, '#7d786a', seed + 3)
   // The cloth lies crumpled, not folded.
   const cloth = new T.Mesh(new T.IcosahedronGeometry(.075, 1), paint(seed % 2 ? '#77725f' : '#56636c'))
   const at = cloth.geometry.attributes.position
@@ -208,7 +206,6 @@ const byKind: Record<string, Dress> = {
     const y = top(0, b.max.z - .3)
     slab(g, [0, y + .012, b.max.z - .3], [.24, .012, .3], dough)
     slab(g, [0, y - .06, b.max.z - .14], [.24, .15, .01], dough).rotation.x = -.12
-    patch(g, .05, 0, b.max.z - .1, .24, '#827d6d', 11)
     slab(g, [b.max.x + .1, .045, .2], [.2, .09, .28], wood)
     patch(g, b.max.x + .1, .088, .2, .085, flour, 13)
     bar(g, [b.max.x + .1, .1, .22], [b.max.x + .16, .2, .08], .012, steel)
@@ -220,11 +217,8 @@ const byKind: Record<string, Dress> = {
     // Pencil slips and the pencil.
     for (let i = 0; i < 3; i++) slab(g, [b.min.x + .14 + i * .02, top(b.min.x + .14, b.max.z - .1) + .004 + i * .002, b.max.z - .1], [.09, .002, .12], paper, i * .3)
     bar(g, [b.min.x + .12, top(b.min.x + .12, b.max.z - .12) + .012, b.max.z - .12], [b.min.x + .22, top(b.min.x + .12, b.max.z - .12) + .012, b.max.z - .08], .005, '#9a7a2a')
-    patch(g, -.1, 0, .25, .2, '#77725f', 17)
   },
   floursacks: (g, b) => {
-    patch(g, .12, 0, b.max.z + .03, .2, flour, 19)
-    patch(g, b.max.x + .03, 0, .05, .11, flour, 23)
     const scoop = new T.Mesh(new T.CylinderGeometry(.045, .045, .11, 12), paint(steel))
     scoop.rotation.z = Math.PI / 2
     scoop.position.set(.1, .05, b.max.z + .06)
@@ -281,8 +275,6 @@ const byKind: Record<string, Dress> = {
     bar(g, [x, y + .045, z], [x + .11, y + .09, z - .03], .006, steel)
     const wx = b.max.x - .11, wy = top(wx, z)
     for (let i = 0; i < 8; i++) bar(g, [wx, wy + i * .007, z], [wx + .003, wy + i * .007 + .005, z], .05, i % 2 ? dough : '#bfae84')
-    patch(g, 0, 0, b.max.z - .05, .26, '#77725f', seed)
-    patch(g, -.2, 0, -.05, .15, '#807a69', seed + 2)
     const fx = b.max.x - .15, fz = b.min.z + .13
     draft(g, 'dumplingbowl', [fx, top(fx, fz), fz], seed)
   },
@@ -298,23 +290,12 @@ const byKind: Record<string, Dress> = {
     }
     bar(g, [-.2, y + .03, z + .12], [.18, y + .03, z + .13], .024, '#8a6440')
     for (const [a, c] of [[-.25, -.2], [.18, .23]]) bar(g, [a, y + .03, z + .12 + (c > 0 ? .01 : 0)], [c, y + .03, z + .12 + (c > 0 ? .01 : 0)], .01, wood)
-    patch(g, .1, 0, b.max.z + .04, .16, '#827d6d', 37)
   },
   basinshelf: (g, b) => {
     const y = b.min.y + .02
     for (const x of [b.min.x + .08, (b.min.x + b.max.x) / 2, b.max.x - .08]) {
       run(g, [[x, y, b.max.z - .05], [x, y - .2, b.min.z + .012], [x, y, b.min.z + .012]], .009, iron)
       for (const dy of [-.19, -.04]) bar(g, [x, y + dy, b.min.z], [x, y + dy, b.min.z + .022], .011, steel)
-    }
-  },
-  bags: (g, b) => {
-    // A batten with nails, from which the bundles hang.
-    const y = b.max.y + .08
-    slab(g, [(b.min.x + b.max.x) / 2, y, b.min.z + .012], [b.max.x - b.min.x + .14, .055, .024], wood)
-    for (let i = 0; i < 5; i++) {
-      const x = b.min.x + .07 + i * (b.max.x - b.min.x - .14) / 4
-      bar(g, [x, y, b.min.z + .02], [x, y + .012, b.min.z + .07], .007, iron)
-      run(g, [[x, y + .006, b.min.z + .05], [x + (i % 2 ? .025 : -.02), y - .14, b.min.z + .045]], .0035, '#8a7650')
     }
   },
   ceilfan: (g, b) => {
