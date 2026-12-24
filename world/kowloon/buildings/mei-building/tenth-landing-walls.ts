@@ -4,8 +4,10 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { add, bar, block, cord, doorFrame, finish, hat, onWall, windowFrame } from './flat-kit'
+import { add, bar, block, cord, doorFrame, finish, grounded, hat, onWall, windowFrame } from './flat-kit'
 import { wallFace, type Face, type Scheme } from './flat-shell'
+import couplets from '../../../../components/signs/tenth-landing-papers/couplets.webp'
+import plate from '../../../../components/signs/tenth-landing-papers/door-god.webp'
 import slip from '../../../../components/signs/tenth-landing-papers/drain-slip.webp'
 import notice from '../../../../components/signs/tenth-landing-papers/water-notice.webp'
 
@@ -59,7 +61,7 @@ function east(g: T.Object3D) {
   const glass = new T.MeshStandardMaterial({ color: '#a9c4bc', roughness: .05, transparent: true, opacity: .35, depthWrite: false })
   add(w, new T.CylinderGeometry(.028, .028, .085, 20, 1, true), glass, [mid + .2, 1.323, .055])
   for (let i = 0; i < 5; i++) bar(w, [mid + .2 + (i - 2) * .006, 1.29, .055], [mid + .2 + (i - 2) * .017, 1.45 - i % 2 * .015, .05 + i % 3 * .008], .0028, finish('#a5814e', .6, 0, 'wood'), 6)
-  paper(w, notice, 1.005, 1.56, .18, .252, -.035)
+  paper(w, notice, .99, 1.56, .15, .21, -.03)
 }
 
 // Sand, pits and blotches of one fired or cast face, for brick and mortar.
@@ -145,7 +147,130 @@ function north(g: T.Object3D) {
   paper(paste, slip, 2.05, 1.5, .15, .225, .05)
 }
 
+// One salvaged sheet of corrugated iron, wide along the wall: the waves are real, the zinc dulled, rust creeping up
+// from the floor and weeping from the nail holes. Some still carry their last coat of paint.
+function corrugated(w: T.Object3D, from: number, to: number, proud: number, base: string, seed: number) {
+  const wide = to - from, tall = 2.47, s = 300, W = Math.round(wide * s), H = Math.round(tall * s)
+  const map = canvasMap(W, H, c => {
+    const r = random(seed)
+    c.fillStyle = base
+    c.fillRect(0, 0, W, H)
+    // Zinc spangle and patchy weathering.
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = r() < .5 ? `rgba(30,34,30,${r() * .13})` : `rgba(215,222,212,${r() * .12})`
+      c.beginPath(); c.ellipse(r() * W, r() * H, 3 + r() * 18, 3 + r() * 26, r() * 3, 0, 7); c.fill()
+    }
+    // Each trough holds the dirt.
+    const wave = .076 * s
+    for (let x = wave * .75; x < W; x += wave) { c.fillStyle = 'rgba(26,20,12,.2)'; c.fillRect(x - wave * .16, 0, wave * .32, H) }
+    const rust = (x: number, y: number, rx: number, ry: number, alpha: number) => {
+      // Many small pits thickest in the middle, drawn out downward, so the edge is broken.
+      for (let i = 0; i < 260; i++) {
+        const far = r() * r(), turn = r() * 7
+        c.fillStyle = `rgba(${88 + r() * 64},${38 + r() * 34},16,${alpha * (1 - far) * (.3 + r() * .7)})`
+        c.beginPath(); c.ellipse(x + Math.cos(turn) * far * rx, y + Math.sin(turn) * far * ry, 1 + r() * rx * .09, 1.5 + r() * ry * .09, 0, 0, 7); c.fill()
+      }
+    }
+    for (let x = 0; x < W; x += 24) rust(x, H - r() * 40, 36 + r() * 30, 50 + r() * r() * 260, .55)
+    for (let i = 0; i < 5; i++) rust(r() * W, r() * H, 30 + r() * 60, 40 + r() * 90, .42)
+    for (const h of [.19, 1.27, 2.12]) for (let x = wave * .25; x < W; x += wave * 2) {
+      const y = H - (h - .05) * s, run = c.createLinearGradient(0, y, 0, y + 30 + r() * 110)
+      run.addColorStop(0, 'rgba(110,52,18,.75)'); run.addColorStop(1, 'rgba(110,52,18,0)')
+      c.fillStyle = run
+      c.fillRect(x - 2.5, y, 3 + r() * 3, 140)
+    }
+    for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(40,22,10,${r() * .55})`; c.fillRect(r() * W, H - r() ** 1.6 * H, 1 + r() * 2.5, 1 + r() * 2.5) }
+  })
+  const skin = new T.MeshStandardMaterial({ map, roughness: .5, metalness: .25, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .02 })
+  const shape = new T.PlaneGeometry(wide, tall, Math.ceil(wide / .0095), 8), at = shape.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i)
+    // A dent where something heavy swung into it.
+    const dent = .008 * Math.exp(-((x - wide * .15) ** 2 + (y + .55) ** 2) * 90)
+    at.setZ(i, .0085 * Math.cos((x + wide / 2) / .076 * Math.PI * 2) - dent)
+  }
+  shape.computeVertexNormals()
+  add(w, shape, skin, [(from + to) / 2, tall / 2 + .012, proud])
+}
+
+// A black umbrella, rolled and hung by its crook from a nail.
+function umbrella(w: T.Object3D, x: number, y: number) {
+  const cloth = finish('#1f2430', .65), cane = finish('#7a5630', .4, 0, 'wood'), steel = finish('#9a9a94', .35, .8)
+  cord(w, [[x + .045, y - .06, .07], [x + .045, y - .01, .07], [x + .01, y + .012, .07], [x - .004, y - .03, .07], [x, y - .16, .07]], .009, cane)
+  const profile = [[.008, 0], [.012, .04], [.034, .17], [.042, .42], [.03, .53], [.014, .57], [.008, .57]]
+  const rolled = new T.LatheGeometry(profile.map(([u, v]) => new T.Vector2(u, v)), 18), at = rolled.attributes.position
+  // Folds gathered round the ribs.
+  for (let i = 0; i < at.count; i++) {
+    const a = Math.atan2(at.getZ(i), at.getX(i)), k = 1 + .22 * Math.sin(a * 8 + at.getY(i) * 14)
+    at.setXYZ(i, at.getX(i) * k, at.getY(i), at.getZ(i) * k)
+  }
+  rolled.computeVertexNormals()
+  add(w, rolled, cloth, [x, y - .72, .07])
+  add(w, new T.TorusGeometry(.036, .005, 6, 24).rotateX(Math.PI / 2), finish('#2a303e', .6), [x, y - .42, .07])
+  bar(w, [x, y - .72, .07], [x, y - .79, .07], .004, steel)
+  bar(w, [x + .045, y - .012, .01], [x + .045, y - .012, .085], .004, finish('#4a4038', .6, .5))
+}
+
+// A string mop stood head down on the floor, leaning on the sheets.
+function mop(w: T.Object3D, x: number) {
+  const pole = finish('#9a7a48', .65, 0, 'wood'), string = finish('#8f897a', .95)
+  bar(w, [x + .04, .14, .12], [x - .08, 1.36, .045], .012, pole)
+  add(w, new T.CylinderGeometry(.022, .026, .05, 14), finish('#77776e', .4, .7), [x + .038, .155, .119])
+  const r = random(1044)
+  for (let i = 0; i < 70; i++) {
+    const a = r() * 7, d = .03 + r() * .085, sx = Math.cos(a) * d, sz = Math.max(-.07, Math.sin(a) * d * .7)
+    cord(w, [[x + .038, .15, .118], [x + .038 + sx * .6, .08 + r() * .03, .118 + sz * .6], [x + .038 + sx, .012, .118 + sz], [x + .038 + sx * 1.25, .008, .118 + sz * 1.1]], .0036, string)
+  }
+  grounded(w, x + .04, .12, .2, .16)
+}
+
+// South: the lean-to partition the front household put up, and its open door.
+function south(g: T.Object3D) {
+  const face: Face = { from: [3.35, 1.12], to: [0, 1.12], seed: 1041, holes: [{ u: [2.21, 3.07], h: [0, 2.05] }], marks: [
+    { kind: 'hands', u: 3.17, h: 1.1, w: .14, t: .6 }, { kind: 'rub', u: 3.24, h: .5, w: .2, t: .5 }, { kind: 'soot', u: 2.64, h: 2.35, w: 1, t: .35 }] }
+  wallFace(g, face, scheme)
+  const w = onWall(g, face), timber = finish('#5f482f', .82, 0, 'wood'), nail = finish('#5a3a22', .6, .6)
+  corrugated(w, .0, .77, .016, '#77847a', 1042)
+  corrugated(w, .74, 1.49, .024, '#8a6f58', 1043)
+  corrugated(w, 1.46, 2.18, .016, '#687b76', 1045)
+  for (const h of [.19, 1.27, 2.12]) {
+    block(w, [1.09, h, .046], [2.18, .072, .024], timber)
+    for (let u = .09; u < 2.15; u += .19) add(w, new T.SphereGeometry(.0065, 8, 6), nail, [u, h + (Math.round(u * 100) % 3 - 1) * .012, .059])
+  }
+  // Header over the sheets and the stud at the far end.
+  block(w, [1.09, 2.5, .03], [2.18, .05, .05], timber)
+  block(w, [.03, 1.26, .032], [.06, 2.52, .05], timber)
+  doorFrame(w, 2.21, 3.07, 2.05, '#6a3b30', 'left')
+  reveal(w, 2.21, 3.07, 0, 2.05, .1, finish('#6d4a38', .65, 0, 'wood'))
+  block(w, [2.64, .007, -.05], [.86, .014, .11], finish('#7a7468', .85, 0, 'wood'))
+  // A coir mat trodden flat.
+  const coir = finish('#7d6038', 1, 0, 'braid')
+  block(w, [2.64, .013, .16], [.6, .018, .26], coir)
+  block(w, [2.64, .023, .16], [.5, .003, .17], finish('#5d4528', 1, 0, 'braid'))
+  // New Year couplets from last February, the first line on the right of whoever faces the door.
+  const paste = onWall(g, face)
+  paper(paste, couplets, 3.235, 1.5, .095, .6, .012, [0, .5])
+  const second = onWall(g, face)
+  second.position.z -= .053
+  paper(second, couplets, 2.09, 1.5, .095, .6, -.016, [.5, 1])
+  // The god of the threshold: a red plate, a tin of incense stubs in its own ash and two oranges.
+  paper(second, plate, 2.07, .28, .1, .2)
+  add(w, new T.CylinderGeometry(.033, .033, .07, 20), finish('#8c6a34', .4, .5), [2.09, .039, .085])
+  add(w, new T.CircleGeometry(.031, 20).rotateX(-Math.PI / 2), finish('#a7a196', 1), [2.09, .075, .085])
+  for (const [i, lean] of [-.02, .002, .022].entries()) {
+    bar(w, [2.09 + lean * .3, .07, .085], [2.09 + lean, .19 - i * .012, .09 + lean * .4], .0018, finish('#8e3426', .8), 5)
+    add(w, new T.SphereGeometry(.0028, 6, 4), finish('#c9c4ba', 1), [2.09 + lean, .19 - i * .012, .09 + lean * .4])
+  }
+  for (const u of [1.99, 2.17]) add(w, new T.SphereGeometry(.028, 16, 12).scale(1, .9, 1), finish('#d67f1e', .55), [u, .029, .1])
+  // Ash fallen round the tin.
+  add(w, new T.CircleGeometry(.07, 24).rotateX(-Math.PI / 2).scale(1, 1, .6), new T.MeshStandardMaterial({ color: '#9c968a', transparent: true, opacity: .4, depthWrite: false }), [2.09, .006, .095])
+  grounded(w, 2.09, .09, .1, .09)
+  umbrella(w, .95, 1.27)
+  mop(w, .42)
+}
+
 export function landingWalls(g: T.Object3D) {
   east(g)
   north(g)
+  south(g)
 }

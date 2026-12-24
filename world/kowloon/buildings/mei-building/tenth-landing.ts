@@ -56,10 +56,13 @@ function screed(g: T.Object3D) {
     }
     // A later repair, greyer and not quite level with the rest.
     c.beginPath()
-    for (const [x, y] of [[1.48, .2], [1.9, .14], [2.14, .36], [2.02, .74], [1.66, .8], [1.42, .52]]) c.lineTo(x * s + r() * 14, y * s + r() * 14)
+    for (let i = 0; i < 70; i++) {
+      const turn = i / 70 * Math.PI * 2, out = .82 + .12 * Math.sin(turn * 3 + 1) + .08 * Math.sin(turn * 7) + r() * .1
+      c.lineTo((1.78 + Math.cos(turn) * .38 * out) * s, (.48 + Math.sin(turn) * .34 * out) * s)
+    }
     c.closePath()
-    c.fillStyle = '#6f716bcc'; c.fill()
-    c.strokeStyle = '#3a362cbb'; c.lineWidth = 3; c.stroke()
+    c.fillStyle = '#6f716b70'; c.fill()
+    c.strokeStyle = '#3a362c70'; c.lineWidth = 2; c.stroke()
     for (const crack of cracks) line(c, crack, '#2b261ec0', 1.6)
     // Worn smooth and dark with grease from the soles.
     for (const [[ax, az], [bx, bz]] of walked) for (let k = 0; k <= 22; k++) {
@@ -232,7 +235,7 @@ export function tenthLanding(parent: T.Object3D) {
     landingWalls(g)
   })
   // The one bulb, with its lead run along the slab to a switch beside the washing flat's door.
-  const bulb = cornerBulb(landingLamp, y + passage.high, spot.z + passage.deep - .024, spot.x + 1.3)
+  const bulb = cornerBulb(landingLamp, y + passage.high, spot.z + passage.deep - .04, spot.x + 2)
   bulb.userData.storey = 10
   bulb.userData.excludeFromBake = true
   bulb.traverse(o => { o.userData.excludeFromBake = true })
