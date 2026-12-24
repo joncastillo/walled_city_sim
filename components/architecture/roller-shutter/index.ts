@@ -1,4 +1,5 @@
 import { signFixings } from '../../signs/fixings'
+import { pastedPaper } from '../../signs/pasted-paper'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../engine/objects'
@@ -12,7 +13,7 @@ import { timberBoard } from '../../signs/timber-board'
 const han = '"DFKai-SB", "KaiTi", "STKaiti", "PMingLiU", "MingLiU_HKSCS", "SimSun", serif'
 export type RollerShutter = { width?: number, height?: number, gate?: number, sign?: string, board?: string, neighbour?: string, seed?: number, compact?: boolean }
 
-function grime(seed: number, base: string, w: number, h: number, heavy = 1) {
+function grime(seed: number, base: string, w: number, h: number, heavy = 1, over?: (c: CanvasRenderingContext2D) => void) {
   return canvasMap(w, h, c => {
     const r = random(seed)
     c.fillStyle = base; c.fillRect(0, 0, w, h)
@@ -26,14 +27,16 @@ function grime(seed: number, base: string, w: number, h: number, heavy = 1) {
     const foot = c.createLinearGradient(0, h * .8, 0, h)
     foot.addColorStop(0, 'rgba(50,36,22,0)'); foot.addColorStop(1, 'rgba(50,36,22,.6)')
     c.fillStyle = foot; c.fillRect(0, h * .8, w, h * .2)
+    over?.(c)
   })
 }
 
 // A painted board: characters spread along its long side, then weathered, in a nailed timber surround.
 function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y: number, z: number, color: string, seed: number, tilt = 0, name = '') {
   const down = h > w, px = 640, r = random(seed + 40)
-  const map = grime(seed, '#e9e4d2', Math.round(w * px), Math.round(h * px), .7)
-  const c = (map.image as HTMLCanvasElement).getContext('2d')!, cw = c.canvas.width, ch = c.canvas.height
+  // Lettered in the picture's first paint: a second pass after it was lost and left the board blank.
+  const map = grime(seed, '#e9e4d2', Math.round(w * px), Math.round(h * px), .7, c => {
+  const cw = c.canvas.width, ch = c.canvas.height
   const step = (down ? ch : cw) / text.length, size = Math.min(step * .93, (down ? cw : ch) * .8)
   c.fillStyle = c.strokeStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + size + 'px ' + han; c.lineWidth = size * .035
   ;[...text].forEach((t, i) => {
@@ -49,7 +52,7 @@ function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y
     c.fillStyle = 'rgba(70,54,36,.34)'
     if (down) c.fillRect(cw * k / 4 + (r() - .5) * 6, 0, 2, ch); else c.fillRect(0, ch * k / 4 + (r() - .5) * 6, cw, 2)
   }
-  map.needsUpdate = true
+  })
   const part = new T.Group(); part.name = name; part.position.set(x, y, z); part.rotation.z = tilt; o.add(part)
   box(part, [0, 0, 0], [w, h, .03], '#8a806a')
   const face = new T.Mesh(new T.PlaneGeometry(w - .024, h - .024), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .4, roughness: .72 }))
@@ -111,13 +114,39 @@ function slab(o: T.Object3D, at: [number, number, number], size: [number, number
 export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate = .74, sign = '科牙界世', board = '陳發牙醫', neighbour = '療所', seed = 17, compact = false }: RollerShutter = {}) {
   const r = random(seed)
   // Slats: one tube of a profile per course, sharing a weathered sheet down the whole curtain.
-  const sheet = grime(seed + 1, compact ? '#a9aaa4' : '#cfcfc8', 1024, 1024, compact ? 1.6 : 1)
+  const sheet = grime(seed + 1, compact ? '#a9aaa4' : '#cfcfc8', 1024, 1024, compact ? 1.6 : 1, c => {
+    const q = random(seed + 2)
+    // Rust has eaten in from the foot and the guides; the old olive coat shows where the grey has lifted.
+    for (let i = 0; i < 520; i++) {
+      const edge = i % 3 === 0, x = edge ? (q() < .5 ? q() * q() * 90 : 1024 - q() * q() * 90) : q() * 1024, y = edge ? q() * 1024 : 1024 - q() ** 3 * 330, R = 1.5 + q() * q() * q() * 24
+      for (const [fill, k] of [['rgba(122,120,88,.75)', 1.5], [i % 4 ? 'rgba(98,54,28,.9)' : 'rgba(52,32,20,.9)', 1]] as const) {
+        c.fillStyle = fill; c.beginPath()
+        for (let a = 0; a < 9; a++) { const d = R * k * (.5 + q() * .8); c.lineTo(x + Math.cos(a * .7) * d * 1.4, y + Math.sin(a * .7) * d * .7) }
+        c.fill()
+      }
+    }
+    // Hands pull it down by the middle: a black, greasy patch with rubbed metal inside it.
+    for (let i = 0; i < 240; i++) { c.fillStyle = i % 4 ? `rgba(26,20,14,${.08 + q() * .2})` : 'rgba(214,214,204,.35)'; c.fillRect(512 + (q() - .5) * 330 * q(), 800 + (q() - .5) * 130, 4 + q() * 26, 2 + q() * 5) }
+  })
   const steel = new T.MeshStandardMaterial({ map: sheet, roughness: .48, metalness: .35 })
   const pitch = .042, n = Math.floor(height / pitch)
   for (let i = 0; i < n; i++) {
     const g = new T.CylinderGeometry(pitch * .62, pitch * .62, width, 10, 1, true, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).scale(1, 1, .45)
     const uv = g.attributes.uv
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getY(k), (i + uv.getX(k)) / n)
+    // Years of shoves from carts have left the lower courses dented.
+    if (i * pitch < 1) {
+      const full = new T.CylinderGeometry(pitch * .62, pitch * .62, width, 10, 24, true, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).scale(1, 1, .45)
+      g.copy(full)
+      const at = g.attributes.position
+      for (let k = 0; k < at.count; k++) {
+        const x = at.getX(k), h = (i + .5) * pitch
+        let dent = 0
+        for (const [dx, dh, rx, rh, deep] of [[-.19, .42, .1, .09, .014], [.16, .66, .13, .07, .01], [.08, .22, .08, .1, .012]]) dent += deep * Math.exp(-(((x - dx * width / .66) / rx) ** 2 + ((h - dh) / rh) ** 2))
+        at.setZ(k, at.getZ(k) - dent)
+      }
+      g.computeVertexNormals()
+    }
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, g.attributes.position.getX(k) / width + .5, (i + g.attributes.uv.getX(k)) / n)
     const slat = new T.Mesh(g, steel)
     slat.position.set(0, (i + .5) * pitch, 0)
     o.add(slat)
@@ -168,6 +197,15 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     // A fine shadow under each slat.
     for (let i = 1; i < n; i++) box(o, [0, i * pitch, .016], [width, .004, .004], '#57534a')
     ironmongery(o, width, height, seed)
+    // Someone has pasted a removal man's bill on the curtain, and it has been half torn off again.
+    const bill = pastedPaper(.15, .2, seed + 12, '#c6a65c', c => {
+      const W = c.canvas.width, H = c.canvas.height
+      c.fillStyle = '#231a12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + W * .34 + 'px ' + han
+      ;[...'\u642c\u5c4b\u904b\u8ca8'].forEach((t, i) => c.fillText(t, W * (i < 2 ? .7 : .3), H * (.2 + (i % 2) * .27)))
+      c.font = 'bold ' + W * .12 + 'px Arial, sans-serif'; c.fillText('3-829174', W / 2, H * .84)
+      c.clearRect(W * .62, H * .9, W, H)
+    })
+    bill.position.set(.13, 1.34, .026); bill.rotation.z = -.05; o.add(bill)
     // Pivot rivets where the flats of the gate cross.
     const rivet = new T.MeshStandardMaterial({ color: '#4d463c', roughness: .45, metalness: .7 })
     for (let i = 0; i < bays; i++) for (let y = .1; y < top - .3; y += .27) {
@@ -222,11 +260,17 @@ function ironmongery(o: T.Object3D, width: number, height: number, seed: number)
     rod(o, [x, y, .048], [x, y, .058], .01, iron, 8)
   }
   const runs = canvasMap(256, 512, c => {
-    for (let i = 0; i < 90; i++) {
-      const x = r() * 256, y = r() < .5 ? 0 : r() * 420, length = 30 + r() * r() * 260
+    for (let i = 0; i < 46; i++) {
+      const x = r() * 256, y = r() < .6 ? 0 : r() * 420, length = 24 + r() * r() * 190
       const run = c.createLinearGradient(0, y, 0, y + length)
-      run.addColorStop(0, 'rgba(116,58,22,.55)'); run.addColorStop(1, 'rgba(116,58,22,0)')
-      c.fillStyle = run; c.fillRect(x, y, 1 + r() * 4, length)
+      run.addColorStop(0, 'rgba(92,52,28,.42)'); run.addColorStop(1, 'rgba(92,52,28,0)')
+      c.fillStyle = run; c.fillRect(x, y, 1 + r() * r() * 5, length)
+    }
+    // Broad rust and dirt where the slats rub and the rain splashes up.
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 256, y = 512 - r() * r() * 230, R = 4 + r() * r() * 34, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, i % 3 ? 'rgba(96,58,32,.45)' : 'rgba(30,26,20,.45)'); g.addColorStop(1, 'rgba(90,60,40,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
     }
   })
   const rust = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))

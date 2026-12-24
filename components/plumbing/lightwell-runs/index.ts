@@ -61,11 +61,66 @@ function damp(base: string, seed: number, across: number, up: number) {
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .62, metalness: .05 })
 }
 
-const flat = new Map<string, T.Material>()
+// Washed thin and hung in the damp for weeks: the weave, faded patches, soot at the folds and a dirty hem.
+const flat = new Map<string, T.MeshStandardMaterial>()
 function cloth(color: string) {
   let made = flat.get(color)
-  if (!made) flat.set(color, made = new T.MeshStandardMaterial({ color, roughness: .9, side: T.DoubleSide }))
+  if (made) return made
+  const r = random(parseInt(color.slice(1), 16) + 5)
+  const map = canvasMap(256, 256, c => {
+    c.fillStyle = color; c.fillRect(0, 0, 256, 256)
+    for (let y = 0; y < 256; y += 3) { c.fillStyle = y % 2 ? '#0000000e' : '#ffffff05'; c.fillRect(0, y, 256, 1); c.fillRect(y, 0, 1, 256) }
+    // Upright creases.
+    for (let i = 0; i < 26; i++) {
+      c.fillStyle = i % 3 ? '#0d0a072a' : '#f0e8d618'
+      c.fillRect(r() * 256, r() * 80, 2 + r() * r() * 16, 80 + r() * 200)
+    }
+    for (let i = 0; i < 34; i++) {
+      const x = r() * 256, y = r() * 256, size = 8 + r() * 52
+      const blot = c.createRadialGradient(x, y, 0, x, y, size)
+      blot.addColorStop(0, i % 4 ? '#1c140c58' : '#cfc3a840'); blot.addColorStop(1, i % 4 ? '#1c140c00' : '#cfc3a800')
+      c.fillStyle = blot; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    const hem = c.createLinearGradient(0, 256, 0, 150)
+    hem.addColorStop(0, '#140f0a80'); hem.addColorStop(1, '#140f0a00')
+    c.fillStyle = hem; c.fillRect(0, 150, 256, 106)
+    c.fillStyle = '#00000040'; c.fillRect(0, 244, 256, 3); c.fillRect(0, 8, 256, 3)
+  })
+  flat.set(color, made = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .94, side: T.DoubleSide }))
   return made
+}
+
+// Old polythene: creased all over, smeared brown, shining along the creases.
+function polythene(color: string, seed: number) {
+  const r = random(seed)
+  const map = canvasMap(256, 512, c => {
+    c.fillStyle = color; c.fillRect(0, 0, 256, 512)
+    for (let i = 0; i < 240; i++) {
+      const x = r() * 256, y = r() * 512, dx = (r() - .5) * 60, dy = 10 + r() * 90
+      c.strokeStyle = i % 2 ? '#120e0850' : '#e6dcc030'
+      c.lineWidth = 1 + r() * r() * 7
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + dx, y + dy * .4, x + dx * .4, y + dy); c.stroke()
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = r() * 256, y = r() * 512, size = 14 + r() * 80
+      const blot = c.createRadialGradient(x, y, 0, x, y, size)
+      blot.addColorStop(0, '#1a120a66'); blot.addColorStop(1, '#1a120a00')
+      c.fillStyle = blot; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .66, metalness: 0, side: T.DoubleSide })
+}
+
+// Rags knotted up into a soft lumpy bundle.
+function bundle(size: number, seed: number, material: T.Material) {
+  const geometry = new T.SphereGeometry(size, 26, 18), v = geometry.attributes.position, p = new T.Vector3()
+  for (let k = 0; k < v.count; k++) {
+    p.fromBufferAttribute(v, k).multiplyScalar(1 / size)
+    const lump = 1 + .2 * Math.sin(p.x * 5 + seed) * Math.sin(p.y * 4 - p.z * 3) + .07 * Math.sin(p.y * 9 + p.x * 7 + seed)
+    v.setXYZ(k, p.x * size * lump * .85, p.y * size * lump * (p.y < 0 ? 1.25 : .8), p.z * size * lump * .7)
+  }
+  geometry.computeVertexNormals()
+  return new T.Mesh(geometry, material)
 }
 
 // Cloth or plastic hung from its top edge: gathered at the top, falling in deep folds with a ragged hem.
@@ -242,7 +297,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
   // A pole of washing across the middle.
   const rail = 2.9, rz = tall ? -hd + .88 : -hd * .6
   rod(g, [-hw, rail, rz], [hw, rail + .06, rz], .016, steel, 8)
-  const wash = ['#27366b', '#8f7c2c', '#706a5d', '#1e2450', '#8f897c', '#3f2a44', '#2b407e', '#93802f']
+  const wash = ['#333c5c', '#81723f', '#6b665a', '#252b44', '#837d70', '#40303f', '#394668', '#85763e']
   for (let i = 0; i < 8; i++) {
     const piece = drape(.1 + r() * .06, .35 + r() * .55, i * 7 + 1, cloth(wash[i]))
     if (tall) {
@@ -253,16 +308,16 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     g.add(piece)
   }
   // A long sack of old plastic hangs down the left side under a knot of bright cloth.
-  const plastic = new T.MeshStandardMaterial({ color: '#54493a', roughness: .72, side: T.DoubleSide })
+  const plastic = polythene('#5a4f3f', seed + 70)
   for (const [dx, dz, wide, long] of [[0, 0, .17, 1.5], [.05, .06, .1, 1.1], [-.04, -.05, .11, 1.75]] as const) {
     const sack = drape(wide, long, 3 + Math.round(dx * 90), plastic)
     sack.position.set(-hw * .55 + dx, 2.2, .1 + dz)
     sack.rotation.y = .8 + dx * 4
     g.add(sack)
   }
-  for (const [dx, dy, color] of [[0, 0, '#8d7628'], [.06, -.06, '#74332f'], [-.05, -.09, '#75694a']] as const) {
-    const knot = wad(.1, 4 + dy * 100, cloth(color))
-    knot.scale.y = 1.8
+  for (const [dx, dy, color] of [[0, 0, '#7c6a37'], [.06, -.06, '#5f3a32'], [-.05, -.09, '#675e48']] as const) {
+    const knot = bundle(.1, 4 + dy * 100, cloth(color))
+    knot.scale.y = 1.5
     knot.position.set(-hw * .55 + dx, 2.22 + dy, .11)
     g.add(knot)
   }
@@ -275,7 +330,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     rod(g, [-hw, y, z], [hw, y + rise, z], .016, steel, 6)
     const from = Math.min((r() - .7) * width * .5, hw - .18 - (1 + n % 4) * .14)
     for (let i = 0; i < 2 + n % 4; i++) {
-      const piece = drape(.16 + r() * .2, .5 + r() * .8, n * 17 + i, cloth(['#27366b', '#d6b93c', '#5b3a8c', '#8f897c', '#2b407e', '#c9b03a'][(n + i * 2) % 6]))
+      const piece = drape(.16 + r() * .2, .5 + r() * .8, n * 17 + i, cloth(['#353d5e', '#a08f52', '#514260', '#827c6f', '#3a4566', '#93844c'][(n + i * 2) % 6]))
       const x = from + i * .14
       piece.position.set(x, y + rise * (x + hw) / width, z)
       piece.rotation.y = (r() - .5) * .9
@@ -315,7 +370,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
       }
       for (const dy of [.36, .7]) rod(g, [x, y + dy, z - long / 2], [x, y + dy, z + long / 2], .012, steel, 6)
       for (let i = 0; i < 4; i++) {
-        const piece = drape(.1 + r() * .12, .25 + r() * .5, n * 41 + i, cloth(['#706a5d', '#8f897c', '#27366b', '#4f4a40', '#8f7c2c', '#6b6a66'][(n + i) % 6]))
+        const piece = drape(.1 + r() * .12, .25 + r() * .5, n * 41 + i, cloth(['#6b665a', '#837d70', '#333c5c', '#4f4a40', '#81723f', '#66655f'][(n + i) % 6]))
         piece.position.set(x, y + .7, z + (i / 3 - .5) * long * .85 + (r() - .5) * .02)
         piece.rotation.y = Math.PI / 2 + (r() - .5) * .5
         g.add(piece)
@@ -339,7 +394,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
       g.add(rag)
     }
     // Long sheets of old plastic caught high on the left side.
-    const sheeting = new T.MeshStandardMaterial({ color: '#8f7d45', roughness: .6, side: T.DoubleSide })
+    const sheeting = polythene('#76684a', seed + 71)
     for (const [i, y] of [6.4, 10.9, 17.5].entries()) {
       const sheet = drape(.55 - i * .1, 3.2 - i * .5, 57 + i, sheeting)
       sheet.position.set(-hw + .32, y, (i - 1) * depth * .22)
@@ -377,7 +432,8 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
   const standing = g.children.length
   // Keep the tank below the grille and clear of the drain across the back wall.
   const base = tall ? first - .79 : 2.445
-  rod(g, [-.16, base, -hd + .3], [-.16, base + .4, -hd + .3], .12, cloth('#a9a69c'), 20)
+  rod(g, [-.16, base, -hd + .3], [-.16, base + .4, -hd + .3], .12, aged('#8b887c'), 20)
+  for (const y of [.02, .2, .38]) rod(g, [-.16, base + y, -hd + .3], [-.16, base + y + .016, -hd + .3], .126, rust[1], 20)
   box(g, [-.16, base - .015, -hd + .225], [.32, .03, .45], steel)
   // A pale sheet of old plastic propped at the foot, beside a barred gate.
   const sheetAt = drape(.17, .42, 91, cloth('#77736a'))

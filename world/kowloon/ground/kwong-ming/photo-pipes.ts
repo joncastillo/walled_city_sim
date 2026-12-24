@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
-import { run } from '../../../../components/plumbing/canopy'
+import { tracedRun, snaggedCloth } from '../../../../components/plumbing/canopy/traced'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { tag } from '../../../../engine/tag'
@@ -34,7 +34,7 @@ export function tracer(g: T.Group, { eye, focal, centre, near = 1 }: Trace) {
     // A pipe with tight elbows, r in pixels.
     pipe(points: P[], r: number, color: string, bend?: number) {
       const radius = size(r, mean(points))
-      run(g, points.map(at), radius, color, bend ? size(bend, mean(points)) : radius * 2.4)
+      tracedRun(g, points.map(at), radius, color, bend ? size(bend, mean(points)) : radius * 2.4)
     },
     // A slack line.
     line(points: P[], r: number, color = '#14120f') {
@@ -67,7 +67,7 @@ export function canopyP22(eye: XYZ) {
   rows.forEach(([v0, v1, r, end, color], i) => {
     const d = 3.45 + (i % 3) * .14
     t.pipe([[-260, v0 - (v1 - v0) * .2, d], [end, v1, d + .12]], r, color)
-    if (i % 3 === 1) t.band([120 + i * 17, v0 + (v1 - v0) * .28, d], [142 + i * 17, v0 + (v1 - v0) * .3, d], r * 1.5)
+    if (i % 3 === 1) t.band([120 + i * 17, v0 + (v1 - v0) * .28, d], [142 + i * 17, v0 + (v1 - v0) * .3, d], r * 1.16)
   })
   for (const [v0, v1, r] of [[312, 330, 7], [360, 372, 6], [425, 470, 8], [470, 505, 7], [640, 668, 8], [685, 712, 7], [740, 790, 9], [806, 838, 8]])
     t.pipe([[-260, v0 - 8, 4.05], [640, v1, 4.15]], r, dark)
@@ -78,6 +78,8 @@ export function canopyP22(eye: XYZ) {
   t.pipe([[620, 420, 3.3], [600, 320, 3.0], [578, 165, 2.9], [618, 118, 2.9], [760, 100, 2.9], [868, 96, 2.9], [918, 55, 2.9], [925, -60, 2.9]], 29, galv, 52)
   t.band([706, 82, 2.86], [708, 160, 2.86], 12, '#6e6a60')
   t.band([668, 100, 2.9], [700, 99, 2.9], 36, '#6e6a60')
+  // The clamp's bolted lugs above and below the pipe.
+  for (const v of [68, 133]) t.band([676, v, 2.84], [700, v, 2.84], 6, '#3a342c')
   // Risers bunched behind it.
   t.pipe([[700, -60, 3.2], [752, 90, 3.2], [775, 340, 3.2], [782, 620, 3.45], [770, 800, 4.1], [735, 930, 4.8]], 20, galv)
   t.pipe([[765, -60, 3.35], [800, 200, 3.35], [805, 420, 3.35], [830, 520, 3.6]], 15, dull)
@@ -87,7 +89,7 @@ export function canopyP22(eye: XYZ) {
   t.pipe([[535, -40, 3.8], [545, 200, 3.8], [600, 430, 4.1], [665, 650, 4.6]], 18, dark)
   t.pipe([[430, -40, 3.9], [440, 180, 3.9], [488, 380, 4], [520, 600, 4.4], [560, 800, 5.2]], 16, dark)
   t.pipe([[598, -40, 3.5], [610, 130, 3.5], [640, 240, 3.45], [700, 360, 3.5], [730, 520, 3.9], [745, 700, 4.6]], 15, rust)
-  t.pipe([[500, 110, 3.3], [492, 145, 3.3], [505, 215, 3.3], [515, 260, 3.35]], 19, cream)
+  t.pipe([[500, 110, 3.3], [492, 145, 3.3], [505, 215, 3.3], [515, 260, 3.35], [524, 430, 3.55], [545, 640, 4.1]], 19, cream)
   t.pipe([[640, 370, 3.15], [668, 450, 3.15], [672, 560, 3.5], [690, 640, 4]], 16, '#6f7178')
   // The long cream pipe that leans down on the right of the bundle.
   t.pipe([[1042, -60, 2.55], [990, 250, 2.65], [968, 460, 2.75], [935, 545, 2.9], [870, 700, 3.7], [815, 850, 4.8]], 17, cream)
@@ -125,17 +127,15 @@ export function canopyP22(eye: XYZ) {
   // The ragged grey plaster high on the left.
   t.block(170, 60, 4.6, 470, 420, .05, wallFinish('cement', 47, '#99968d', 1.5))
   t.line([[940, 130, 2.4], [1040, 170, 2.4], [1105, 150, 2.4], [1190, 205, 2.4], [1280, 185, 2.4], [1340, 240, 2.4]], 2.2, '#23201c')
-  // Cloth stuffed among the pipes.
-  const cloth = new T.MeshStandardMaterial({ color: '#2c3158', roughness: .95 })
-  const rag = new T.Mesh(new T.IcosahedronGeometry(t.size(48, 3.55), 2), cloth)
-  const q = random(7), pos = rag.geometry.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    const k = .7 + q() * .6
-    pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k * .8, pos.getZ(i) * .6)
+  // Blue cloth stuffed among the pipes, one end hanging.
+  for (const [u, v, d, w, h, seed] of [[462, 612, 3.45, 80, 100, 7], [500, 628, 3.52, 56, 72, 8]]) {
+    const rag = snaggedCloth(t.size(w, d), t.size(h, d), seed % 2 ? '#1e2444' : '#181d36', seed)
+    rag.position.set(...t.at([u, v, d]))
+    g.add(rag)
   }
-  rag.geometry.computeVertexNormals()
-  rag.position.set(...t.at([475, 640, 3.55]))
-  g.add(rag)
+  // The white drum's rolled rims and the screws of the tin under it.
+  for (const v of [607, 642]) t.band([368, v - 3, 3.22], [368, v + 3, 3.22], 26, '#8d8c84')
+  for (const [u, v] of [[332, 674], [382, 674], [332, 706], [382, 706]]) t.band([u, v, 3.24], [u, v, 3.2], 3.5, '#2e2a24')
   // Black flex and pale string looping through everything.
   const black = '#0e0d0c', pale = '#8d8570'
   const lines: [P[], number, string][] = [
@@ -159,6 +159,24 @@ export function canopyP22(eye: XYZ) {
     [[[1390, 340, 3.2], [1250, 500, 3.5], [1060, 700, 4.2], [900, 880, 5]], 4, black],
   ]
   for (const [points, r, color] of lines) t.line(points, r, color)
+  // Pale cords and old paired flex tied along the rack and hanging off it in loops, as across the foot of the print.
+  const cord = random(19)
+  for (let i = 0; i < 9; i++) {
+    const v = 410 + cord() * 420, u = -40 + cord() * 420, long = 180 + cord() * 420, fall = 20 + cord() * 110
+    t.line([[u, v, 3.36], [u + long * .3, v + fall * .7, 3.3], [u + long * .65, v + fall, 3.3], [u + long, v + fall * (cord() - .3), 3.36]],
+      1.3 + cord() * 1.6, ['#8d8570', '#6b6049', '#4a4032'][i % 3])
+  }
+  // Old pale string knotted round the risers and trailing from the junction tin, as it hangs right of the big bend.
+  const string: P[][] = [
+    [[808, 420, 2.85], [848, 455, 2.8], [830, 492, 2.8], [868, 512, 2.78], [858, 548, 2.8], [902, 570, 2.82], [940, 540, 2.85]],
+    [[840, 460, 2.78], [868, 480, 2.76], [850, 540, 2.76], [884, 556, 2.8], [874, 586, 2.82]],
+    [[790, 560, 2.8], [748, 588, 2.75], [712, 586, 2.75], [706, 610, 2.8], [736, 590, 2.82], [760, 602, 2.85]],
+    [[862, 545, 2.82], [905, 590, 2.9], [893, 640, 2.95], [918, 700, 3.0]],
+  ]
+  for (const points of string) t.line(points, 3.4, '#aba38c')
+  // Turns of tie wire where a cord is made fast to a pipe.
+  for (const [u, v, r] of [[140, 605, 16], [352, 612, 15], [236, 735, 17], [540, 795, 17], [600, 830, 15]])
+    for (const k of [0, 9, 17]) t.line([[u + k, v - r, 3.3], [u + k + 5, v, 3.24], [u + k + 2, v + r, 3.32]], 2, '#77705f')
   // Thin flex sagging across the upper left and tied off among the rails.
   const s = random(31)
   for (let i = 0; i < 40; i++) {
@@ -171,7 +189,7 @@ export function canopyP22(eye: XYZ) {
   for (let i = 0; i < 46; i++) {
     const u = 380 + r() * 520, d = 3.3 + r() * 1.3, end = 640 + (u - 380) * .25 + r() * 260, lean = (733 - u) * .25
     t.line([[u + (r() - .5) * 60, -50, d], [u + (r() - .5) * 60 + lean * .3, end * .35, d + r() * .2], [u + (r() - .5) * 90 + lean * .7, end * .7, d + .4], [u + lean + (r() - .5) * 50, end, d + .9 + r()]],
-      1.4 + r() * r() * 6, ['#0e0d0c', '#171310', '#241c18', '#3a302a', '#55493a'][Math.floor(r() * 5)])
+      1.4 + r() * r() * 6, ['#141210', '#221b16', '#3a2e24', '#55493a', '#7a6d55', '#8d8570'][Math.floor(r() * 6)])
   }
   return tag(g, 'pipe')
 }
@@ -260,7 +278,7 @@ export function canopyP23(eye: XYZ) {
 export function canopyP37(eye: XYZ) {
   const g = new T.Group()
   const t = tracer(g, { eye, focal: 1620, centre: [700, 1350], near: .72 })
-  const zinc = '#b4b2aa', steel = '#8f8d86', soot = '#3c3936'
+  const zinc = '#8b897f', steel = '#6e6b63', soot = '#37332e'
   const runs: [P[], number, string][] = [
     [[[255, -40, 2.7], [330, 70, 2.75], [510, 235, 2.85], [640, 395, 2.95], [690, 455, 3]], 15, zinc],
     [[[300, 30, 2.6], [470, 260, 2.75], [595, 440, 2.9]], 13, zinc],
@@ -295,19 +313,43 @@ export function canopyP37(eye: XYZ) {
     [[[500, 650, 3.6], [520, 900, 3.6]], 9, soot],
     [[[590, 780, 3.6], [585, 940, 3.6]], 12, steel],
   ]
-  for (const [points, r, color] of runs) t.pipe(points, r * 1.18, color)
+  // No pipe stops in the open. A level run turns back into the dark at its left end and goes on into the right wall;
+  // a slant knees over at its foot and goes back; a riser leaves the frame.
+  const seated = (run: P[]): P[] => {
+    // At the head a slant carries on out of the frame, and a pipe that starts lower turns back into the wall.
+    const [a, b] = run, rise = b[1] - a[1]
+    const points: P[] = rise < 40 || a[1] > 330 ? run : a[1] < 60 ? [[a[0] - (b[0] - a[0]) * 420 / rise, a[1] - 420, a[2]], ...run] : [[a[0] - 6, a[1] - 30, a[2] + .9], [a[0] - 2, a[1] - 10, a[2] + .08], ...run]
+    const first = points[0], last = points[points.length - 1], du = last[0] - first[0], dv = last[1] - first[1]
+    if (last[0] >= 990) return [...(first[0] > 0 ? [[first[0] - 25, first[1] - 6, first[2] + .7] as P] : []), ...points, [1850, last[1] + (last[1] - first[1]) * .7, last[2]]]
+    if (last[1] > 1000 || last[0] < 0) return points
+    if (du < 60 && dv > 250) return [...points, [last[0] + du * .5, 1420, last[2]]]
+    return [...points, [last[0] + 22, last[1] + 26, last[2] + .12], [last[0] + 6, last[1] + 8, last[2] + 1.1]]
+  }
+  for (const [points, r, color] of runs) t.pipe(seated(points), r * 1.18, color, 34)
+  // Return legs of the hairpins at the foot of the fan.
+  for (const [u, v, to, up, d] of [[640, 395, 560, 180, 3.05], [575, 500, 500, 300, 3.2], [600, 440, 540, 250, 3.02], [690, 455, 612, 290, 3.1]])
+    t.pipe([[u, v, d], [u + 4, v + 46, d + .05], [u - 36, v + 40, d + .1], [to, up, d + .5]], 9, steel, 26)
   for (const [a, b] of [[[655, 415, 2.98], [690, 458, 3]], [[565, 405, 2.88], [595, 445, 2.9]], [[825, 450, 2.77], [805, 500, 2.8]]] as [P, P][]) t.band(a, b, 22, '#8d8b84')
   // More thin runs in the fan and along the level rails, so it reads as packed as the print.
   const q = random(371)
   for (let i = 0; i < 16; i++) {
     const u = 260 + q() * 420, v = -40 + q() * 200, d = 3.05 + q() * .5, len = .55 + q() * .45
-    t.pipe([[u, v, d], [u + 290 * len, v + 380 * len, d + .15]], 5 + q() * 6, q() < .4 ? zinc : q() < .5 ? steel : soot)
+    t.pipe(seated([[u, v - 260, d - .02], [u + 290 * len, v + 380 * len, d + .15]]), 5 + q() * 6, q() < .4 ? zinc : q() < .5 ? steel : soot)
   }
   for (let i = 0; i < 8; i++) {
     const v = 540 + i * 36 + q() * 16, d = 3.5 + q() * .3
-    t.pipe([[330 + q() * 120, v, d], [1000, v + 30 + q() * 25, d]], 4 + q() * 4, i % 3 ? steel : soot)
+    t.pipe(seated([[330 + q() * 120, v, d], [1000, v + 30 + q() * 25, d]]), 4 + q() * 4, i % 3 ? steel : soot)
   }
-  t.block(660, 560, 3.9, 700, 640, .03, wallFinish('cement', 61, '#3a3733', 1.7))
+  // The dim second layer behind: risers, and slants crossing the other way.
+  for (let i = 0; i < 12; i++) {
+    const u = 180 + i * 72 + q() * 40, d = 4.1 + q() * .5
+    t.pipe([[u, -300, d], [u + (q() - .5) * 50, 500, d], [u + (q() - .3) * 70, 1500, d]], 5 + q() * 9, i % 4 ? soot : '#55514a')
+  }
+  for (let i = 0; i < 6; i++) {
+    const v = -80 + i * 95 + q() * 50, d = 3.9 + q() * .2
+    t.pipe([[1850, v - 200, d], [900 + q() * 80, v + 60, d], [300 + q() * 200, v + 330, d]], 5 + q() * 5, i % 2 ? soot : '#4a463f', 60)
+  }
+  t.block(700, 560, 5.1, 1300, 1600, .03, wallFinish('cement', 61, '#2e2b28', 1.7))
   // The flanged cast main at the left, with its elbow into the wall.
   const main = '#4d4a46'
   t.pipe([[125, -40, 2.7], [135, 300, 2.7], [140, 640, 2.7], [105, 735, 2.7], [-80, 780, 2.7]], 46, main, 80)
