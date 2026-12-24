@@ -16,6 +16,8 @@ import sweetsPacket from '/.local/street-detail/sweets.bin?url'
 import drumPacket from '/.local/street-detail/drum.bin?url'
 import basketPacket from '/.local/street-detail/basket.bin?url'
 import { tier } from '../../../../../engine/quality'
+import { mirroredMap } from '../../../../../materials/painted'
+import { reclaimed } from '../../../../../materials/reclaimed'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../../engine/objects'
@@ -180,84 +182,28 @@ function cylinders() {
 
 // goods-7: a dust-furred clerk's desk with two telephones on ledgers, a kettle on a box stand and an abacus.
 function deskPhones() {
-  const g = new T.Group(), r = random(207), top = .72
+  const g = new T.Group(), top = .72
   const dust = '#c9c0ae'
-  const wood = worn('#54402c', 31, .8, 0, '#140d06', dust), paper = worn('#8c7a5c', 32, .95, 0, '#3a2a18', dust)
-  const pale = worn('#c3b699', 33, .9), shell = worn('#4d545a', 34, .5, .2, '#14161a', dust), grey = worn('#7a7a74', 35, .5, .15, '#20201c', dust)
-  const black = flat('#17181b', .45), cream = flat('#cfc9b4', .5)
+  // Old softwood, its grain and nail scars showing.
+  const wood = reclaimed(2)
+  const grey = worn('#7a7a74', 35, .5, .15, '#20201c', dust)
   rbox(g, .86, .04, .46, wood, -.04, top - .02, 0)
   for (const [x, z] of [[-.43, -.19], [.35, -.19], [-.43, .19], [.35, .19]]) rbox(g, .045, top - .04, .045, wood, x, (top - .04) / 2, z)
   const wall = mesh(g, new T.PlaneGeometry(.92, .62), worn('#8a6f49', 36, .95), -.01, top + .3, -.235)
   wall.castShadow = false
-  for (const [x, y, w, h, turn, c] of [[-.02, .43, .16, .13, .18, '#b59c74'], [.1, .47, .1, .12, -.12, '#a99a80'], [-.33, .49, .2, .09, .03, '#5c2b1e']] as const) mesh(g, new T.PlaneGeometry(w, h), worn(c, 37, .9), x, top + y, -.23).rotation.z = turn
-  // Two piles of ledgers and loose slips.
-  const pile = (x: number, w: number, n: number) => {
-    let y = top
-    for (let i = 0; i < n; i++) {
-      const h = .02 + r() * .018
-      rbox(g, w * (.9 + r() * .14), h, .2 + r() * .03, i % 3 ? paper : wood, x + (r() - .5) * .02, y + h / 2, -.07 + (r() - .5) * .016, .004).rotation.y = (r() - .5) * .1
-      y += h
-    }
-    return y
-  }
-  const left = pile(-.27, .25, 6), mid = pile(-.005, .25, 5)
-  rbox(g, .17, .006, .1, pale, -.29, left - .025, .06, .002).rotation.set(.1, .08, .03)
-  rbox(g, .15, .004, .08, pale, -.28, left - .045, .068, .001).rotation.y = -.1
-  const set = (x: number, y: number, m: M, turn: number) => {
-    const p = new T.Group()
-    p.position.set(x, y, -.07)
-    p.rotation.y = turn
-    g.add(p)
-    const body = new RoundedBoxGeometry(.2, .085, .18, 3, .022), at = body.attributes.position
-    for (let i = 0; i < at.count; i++) {
-      const up = (at.getY(i) + .0425) / .085
-      at.setX(i, at.getX(i) * (1 - .14 * up))
-      if (at.getZ(i) > 0) at.setY(i, at.getY(i) * (1 - at.getZ(i) / .09 * .55 * up))
-    }
-    body.computeVertexNormals()
-    mesh(p, body, m, 0, .043, 0)
-    for (const s of [-1, 1]) rbox(p, .035, .035, .05, m, s * .06, .092, -.055, .01)
-    tube(p, [[-.115, .115, -.055], [-.075, .15, -.055], [0, .156, -.055], [.075, .15, -.055], [.115, .115, -.055]], .017, m)
-    for (const s of [-1, 1]) mesh(p, new T.SphereGeometry(.032, 16, 10), m, s * .113, .11, -.055).scale.set(1, .72, 1.1)
-    return p
-  }
-  // Push buttons on the left set, a dial on the right one.
-  const keys = set(-.27, left, shell, .06)
-  rbox(keys, .09, .008, .095, grey, 0, .071, .025, .003).rotation.x = .33
-  many(keys, new RoundedBoxGeometry(.015, .008, .014, 1, .003), cream, 12, (at, i) => {
-    const row = Math.floor(i / 3)
-    at.position.set((i % 3 - 1) * .023, .083 - row * .0068, -.002 + row * .0195)
-    at.rotation.x = .33
-  })
-  const dial = set(0, mid, grey, -.22), face = new T.Group()
-  face.position.set(0, .068, .034)
-  face.rotation.x = -1.14
-  dial.add(face)
-  mesh(face, new T.CircleGeometry(.058, 32), cream, 0, 0, .006)
-  mesh(face, new T.TorusGeometry(.059, .006, 8, 40), grey, 0, 0, .008)
-  for (let i = 0; i < 10; i++) {
-    const a = -.5 + i * .52
-    mesh(face, new T.CircleGeometry(.0095, 12), black, Math.cos(a) * .042, Math.sin(a) * .042, .0075)
-    mesh(face, new T.TorusGeometry(.0105, .002, 5, 14), grey, Math.cos(a) * .042, Math.sin(a) * .042, .009)
-  }
-  mesh(face, new T.CircleGeometry(.022, 24), grey, 0, 0, .01)
-  // The coiled cord lying between them.
-  const coil: number[][] = []
-  for (let i = 0; i <= 260; i++) {
-    const t = i / 260, a = i * .9
-    coil.push([-.17 + t * .09 + Math.cos(a) * .012, mid + .012 + Math.sin(a) * .012, -.02 + Math.sin(t * 3) * .05])
-  }
-  tube(g, coil, .0038, grey, false, 520)
   // The box stand on the right with the old kettle.
   const stand = top + .19
   rbox(g, .3, .03, .26, wood, .28, stand, -.08)
   for (const x of [.14, .42]) rbox(g, .028, .25, .26, wood, x, top + .125, -.08)
   rbox(g, .25, .18, .02, flat('#0f0b07', 1), .28, top + .09, -.19)
-  const tin = worn('#8b7b62', 38, .55, .45, '#2c2013', '#d8d0bc')
+  const tin = new T.MeshStandardMaterial({ map: mirroredMap('tinplate'), color: '#b9b4a6', roughness: .42, metalness: .55 })
   const kettle = new T.Group()
   kettle.position.set(.29, stand + .015, -.07)
   g.add(kettle)
-  mesh(kettle, lathe([[0, 0], [.11, .004], [.135, .04], [.128, .1], [.09, .145], [.05, .158], [0, .16]]), tin)
+  // Twice round, mirrored, so the picture meets itself.
+  const belly = lathe([[0, 0], [.11, .004], [.135, .04], [.128, .1], [.09, .145], [.05, .158], [0, .16]])
+  for (let i = 0; i < belly.attributes.uv.count; i++) belly.attributes.uv.setX(i, belly.attributes.uv.getX(i) * 2)
+  mesh(kettle, belly, tin)
   mesh(kettle, new T.SphereGeometry(.022, 12, 8), tin, 0, .17, 0)
   tube(kettle, [[.1, .05, .02], [.14, .08, .03], [.165, .13, .035]], .016, tin)
   for (const z of [-.008, .008]) tube(kettle, [[-.085, .13, z], [-.08, .215, z], [-.02, .25, z], [.06, .235, z], [.08, .14, z]], .005, tin)
@@ -275,7 +221,6 @@ function deskPhones() {
     const col = i % 13, k = Math.floor(i / 13)
     at.position.set(-.192 + col * .032, .001, k < 2 ? -.056 + k * .018 : -.012 + (k - 2) * .018 + (col % 3 === 1 ? .006 : 0))
   })
-  rbox(g, .12, .006, .15, pale, -.43, top + .004, .08, .002).rotation.y = .5
   return g
 }
 
