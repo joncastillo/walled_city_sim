@@ -33,8 +33,8 @@ function shelfTagAt(g: T.Group, x: number, y: number, z: number, name: string) {
 // The opened set's back panel lies beside it, with a soldering iron on its spring stand and spare valves.
 export function openSetParts(g: T.Group) {
   const metal = steel()
-  const back = box(g, [3.82, .9, -5.07], [.34, .012, .27], '#5a4030')
-  back.rotation.set(.34, -.3, 0)
+  const back = box(g, [3.79, .857, -5.06], [.34, .012, .27], '#5a4030')
+  back.rotation.set(0, -.3, 0)
   for (let i = 0; i < 6; i++) box(back as unknown as T.Group, [-.12 + i * .048, .0075, -.02], [.014, .002, .15], '#1b130e')
   for (let i = 0; i < 9; i++) {
     const ring = new T.Mesh(new T.TorusGeometry(.019, .0028, 5, 16), metal)

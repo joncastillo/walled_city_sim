@@ -30,13 +30,13 @@ import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { benchLamp, lampPool } from '../../../../components/household/bench-lamp'
 import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
 import { radio, type RadioStyle } from '../../../../components/household/radio'
 import { telephone } from '../../../../components/props/telephone'
 import { enamel } from '../../../../components/signs/enamel'
 import { box, glow, light, paint, random, rod, wire } from '../../../../engine/objects'
-import { shopFinish } from '../../../../materials/shop-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -101,26 +101,15 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   driverRack(g)
   //screwdrivers>
   said('shop-screwdrivers')
-  wire(g, [[3.95, .85, -5.22], [3.95, 1.18, -5.2], [3.86, 1.3, -5.06], [3.8, 1.24, -4.95]], .008, iron)
-  const enamelled = shopFinish('mugenamel', .3, .25, '#6f9a80', .2).clone()
-  enamelled.side = T.DoubleSide
-  const shade = new T.Mesh(new T.ConeGeometry(.075, .085, 20, 1, true), enamelled)
-  shade.position.set(3.79, 1.22, -4.94)
-  g.add(shade)
-  // A rolled lip and the brass collar where the arm enters.
-  const lip = new T.Mesh(new T.TorusGeometry(.075, .004, 6, 28), enamelled)
-  lip.position.set(3.79, 1.1775, -4.94)
-  lip.rotation.x = Math.PI / 2
-  g.add(lip)
-  rod(g, [3.79, 1.26, -4.94], [3.79, 1.285, -4.94], .014, shopFinish('oldbrass', .38, .75), 12)
-  const lamp = rod(loose, [3.79, 1.18, -4.94], [3.79, 1.21, -4.94], .022, glow('#ffd9a0', 2.4))
+  // The bench lamp stands at the back and leans out over the open set.
+  const { fixed, lit: lamp } = benchLamp([-.16, .28])
+  put(fixed, 3.95, .845, -5.22)
+  lamp.position.set(3.95, .845, -5.22)
   lamp.name = 'bench-lamp'
   tag(lamp, 'lamp')
-  const beam = new T.Mesh(new T.CircleGeometry(.17,32), new T.MeshBasicMaterial({
-    color:'#ffbd67',transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending,
-  }))
-  beam.rotation.x = -Math.PI/2
-  beam.position.set(3.79,.856,-4.94)
+  loose.add(lamp)
+  const beam = lampPool()
+  beam.position.set(3.79,.858,-4.94)
   beam.name = 'bench-beam'
   tag(beam, 'lamp')
   loose.add(beam)
