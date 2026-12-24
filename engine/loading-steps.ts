@@ -15,7 +15,8 @@ export function showSteps(root: HTMLElement, steps: LoadingStep[]) {
   // A screen reader hears the main line. Counts that change many times a second would drown it.
   list.setAttribute('aria-live', 'off')
   for (const { id, name } of steps) {
-    const li = document.createElement('li'), title = document.createElement('b'), count = document.createElement('i'), meter = document.createElement('progress')
+    const li = document.createElement('li'), title = document.createElement('b')
+    const count = document.createElement('i'), meter = document.createElement('progress')
     title.textContent = name
     meter.max = 1
     meter.value = 0

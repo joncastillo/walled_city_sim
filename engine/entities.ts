@@ -1,6 +1,9 @@
 import type { Object3D } from 'three'
 import { docOf } from './tag'
 
+// What stands in a scene, by name: people, animals, objects and scenes. A builder calls 'describe' on what it
+// makes. 'entities' then lists them for tools and for the running game, with the reference photographs each was
+// made from. A mesh merged from many parts keeps a short record of each part, unless 'forgetParts' was called.
 export type EntityKind = 'person' | 'animal' | 'object' | 'scene'
 type Filter = EntityKind | 'character'
 type Metadata = { kind: EntityKind, name: string, references?: string[] }
