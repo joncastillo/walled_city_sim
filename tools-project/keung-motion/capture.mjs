@@ -17,6 +17,7 @@ const views = {
   shelf: [[1.95, 1.6, 1.15], [3.25, 1.18, .5], 48],
   shelfB: [[2.85, 1.55, 1.1], [4.05, 1.05, .45], 48],
   face: [[3.0, 1.45, .7], [2.97, 1.36, 1.77], 34],
+  matches: [[2.45, 1.55, 1.05], [2.95, 1.13, 1.55], 30],
 }
 // --view name, or "cuts": the camera that suits what he is doing.
 const chosen = get('view', 'cuts')

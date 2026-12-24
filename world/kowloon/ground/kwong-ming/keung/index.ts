@@ -34,7 +34,7 @@ const loose = fingers(.3, .42)
 const open = fingers(.08, .14, v(-.035, -.078, -.078))
 const flat = fingers(.02, .08, v(-.02, -.082, -.072))
 const cradle = fingers(.22, .42, v(-.04, -.07, -.07))
-const pinched = fingers(.65, 1.75, v(-.047, -.07, -.04))
+const pinched = fingers(1.4, 1.7, v(-.05, -.0565, -.017))
 const boxed = fingers(.5, 1.3, v(-.045, -.06, -.034))
 const tinRound = fingers(round(.0325).g, round(.0325).k, v(-.05, -.058, -.062))
 const bottleRound = fingers(round(.031).g, round(.031).k, v(-.05, -.058, -.062))
@@ -51,13 +51,13 @@ const tinHeld = across('R', .0325, -.004), sauceHeld = across('R', .031, -.022)
 const boxHeld: Held = { side: 'L', p: v(.033, -.078, -.014), q: basisTurn(v(0, -1, 0), v(-1, 0, 0)) }
 // A match between thumb and finger, its head past the thumb.
 const matchAxis = v(-.45, -.45, -.77).normalize()
-const matchHeld: Held = { side: 'R', p: v(-.047, -.07, -.04), q: new T.Quaternion().setFromUnitVectors(v(0, 1, 0), matchAxis) }
+const matchHeld: Held = { side: 'R', p: v(-.05, -.0565, -.017), q: new T.Quaternion().setFromUnitVectors(v(0, 1, 0), matchAxis) }
 const tinHome = v(2.98, 1.338, .318), sauceHome = v(3.95, .993, .318)
 const forward = v(0, 0, -1), palmDown = v(0, -1, 0)
 
 // The counter's near edge and left end. A hand hanging or swinging beside him keeps outside them.
 function clearOfCounter(wrist: T.Vector3, free: number) {
-  const low = ease((1.14 - wrist.y) / .12) * ease(free * 1.6)
+  const low = ease((1.16 - wrist.y) / .12) * ease(free * 3)
   if (!low || wrist.x < 2.67 || wrist.x > 3.71 || wrist.z > 1.8 || wrist.z < 1.18) return
   // Out by the nearest face, easing from one to another round the corners.
   const near = 1.8 - wrist.z, end = wrist.x - 2.67, far = wrist.z - 1.18
@@ -658,7 +658,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       palm.lerpVectors(rest0, h.at, amount)
       if (amount < 1) palm.addScaledVector(v(0, -.07, 0), 1 - amount)
       clearOfCounter(clear0.copy(palm), 1 - amount)
-      palm.add(aside[side].lerp(clear0.sub(palm), 1 - Math.exp(-9 * dt)))
+      palm.add(aside[side].lerp(clear0.sub(palm), 1 - Math.exp(-14 * dt)))
       // A hand held in the air is never dead still: it rides his breath, both hands together.
       palm.addScaledVector(joint.set(.004 * Math.sin(time * 1.1) + .002 * Math.sin(time * 2.9), .005 * breath, .003 * Math.sin(time * .8 + 1)), now.live * amount)
       joint.copy(grip.centre(side)).applyQuaternion(turnTo).multiplyScalar(amount)
