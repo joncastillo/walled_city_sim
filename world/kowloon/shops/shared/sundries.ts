@@ -10,9 +10,9 @@ import { soapBars } from './counter-goods'
 //soap>
 import { sections } from './said'
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { shampooBottle, shampooKinds } from '../../../../components/retail/shampoo-bottle'
 
 function print(name:string,ink:string,paper:string) {
   const map=canvasMap(256,160,c=>{
@@ -40,7 +40,6 @@ function print(name:string,ink:string,paper:string) {
 export function sundries(g:T.Group,y:number) {
   const soap=new T.MeshLambertMaterial({map:paintedMap('soapwrap','color')})
   const pills=print('\u85e5\u4e38','#a52623','#e9c795')
-  const wash=print('\u6d17\u9aee','#885325','#efce69')
   const said=sections(g)
   function face(z:number,h:number,width:number,height:number,x:number,material:T.Material) {
     const label=new T.Mesh(new T.PlaneGeometry(width,height),material)
@@ -57,15 +56,13 @@ export function sundries(g:T.Group,y:number) {
   soapBars(g,y)
   //soap>
   said('shop-soap')
-  const bottle=new RoundedBoxGeometry(.067,.174,.069,2,.019)
-  const ivory=new T.MeshPhongMaterial({color:'#eee0a8',shininess:32})
-  for(let i=0;i<4;i++){
-    const z=-.106+i*.078
-    const body=new T.Mesh(bottle.clone(),ivory)
-    body.position.set(-.106,y+.087,z)
-    g.add(body)
-    rod(g,[-.106,y+.17,z],[-.106,y+.206,z],.021,'#d19b27',12)
-    face(z,.106,.06,.054,-.14,wash)
+  // Four at the front, three behind in the gaps, one kind beside another as they came from the carton.
+  for(let i=0;i<7;i++){
+    const back=i>3
+    const bottle=shampooBottle(shampooKinds[[0,0,1,2,1,2,0][i]],i+1)
+    bottle.position.set(back?-.035:-.106,y,back?-.067+(i-4)*.078:-.106+i*.078)
+    bottle.rotation.y=-Math.PI/2+[.12,-.07,.04,-.3,.1,-.12,.18][i]
+    g.add(bottle)
   }
   said('shop-shampoo')
   for(let i=0;i<3;i++){
