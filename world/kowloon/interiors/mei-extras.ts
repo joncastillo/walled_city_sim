@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
+import { drawerTop } from '../../../components/household/plastic-drawers/top-things'
 import { greensBasket } from '../../../components/household/cooking-things'
 
 // Small lived-in things added to Mei's pieces, each placed from the piece's own size. Back is -Z.
@@ -56,12 +57,9 @@ const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
     for (const s of [-.085, -.03, .03, .085]) wire(g, [[x, y + .27, .045], [x + s, y + .08, z + .035], [x + s * .5, y - .045, z + .02], [x, y - .055, z]], .0018, '#a8322a')
   },
   'mei-drawers2': (g, at) => {
-    const y = at.max.y
-    box(g, [-.08, y + .07, -.02], [.11, .14, .014], '#7a5a34')
-    box(g, [-.08, y + .07, -.011], [.085, .11, .004], '#c9bfa2')
-    ball(g, .018, '#4a3a30', -.08, y + .085, -.008).scale.z = .15
-    rod(g, [.09, y, 0], [.09, y + .085, 0], .045, '#3f6a5a', 14)
-    rod(g, [.09, y + .085, 0], [.09, y + .098, 0], .048, '#b59a58', 14)
+    const things = drawerTop()
+    things.position.y = at.max.y - .006
+    g.add(things)
   },
   'mei-kitchen': (g, at) => {
     // Greens and roots in a flat basket set down in front of the stove.
