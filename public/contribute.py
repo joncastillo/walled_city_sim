@@ -780,6 +780,18 @@ def read_codex(out):
     return bool(said) and not problem, problem or said, model, tokens, cost
 
 
+def ticking(label):
+    """Say every minute that the AI still works, so the window never looks stuck. Returns the call that ends it."""
+    import threading
+    over, began = threading.Event(), time.time()
+
+    def tick():
+        while not over.wait(60):
+            print('  Still working: %s, %s minutes so far.' % (label, round((time.time() - began) / 60)), flush=True)
+    threading.Thread(target=tick, daemon=True).start()
+    return over.set
+
+
 def tell(me, task, step):
     """Say what this computer is doing with its task, for the speech bubbles in the game. It never stops the work."""
     try:
@@ -838,8 +850,12 @@ def one(args, me, have, has):
     tell(me, task, 'files')
     base = download() if direct else fresh(branch)
     tell(me, task, name)
-    print('%s is working. This can take a while...' % label)
-    ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, dollars)
+    print('%s is working. A scene task often takes 10 to 30 minutes. Leave this window open.' % label, flush=True)
+    quiet = ticking(label)
+    try:
+        ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=task['brief']), model, args.minutes, dollars)
+    finally:
+        quiet()
     # Tell the page at once what the AI said is left of the person's allowance.
     quietly('alive', me)
     if direct:
