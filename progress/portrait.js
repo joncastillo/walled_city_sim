@@ -2,8 +2,8 @@
 // The cartoons are the same ones the game draws beside its workers' speech bubbles.
 import { CUTE_FACES, face } from '../apps-project/faces.ts'
 
-// The cartoons offered in the settings: the named animals first, then two dozen made from a number. Any can be chosen.
-export const FACES = [...CUTE_FACES, ...Array.from({ length: 24 }, (_, n) => 'f' + (n + 1))]
+// The cartoons offered in the settings: the named animals first, then 200 made from a number. Any can be chosen.
+export const FACES = [...CUTE_FACES, ...Array.from({ length: 200 }, (_, n) => 'f' + (n + 1))]
 export const stored = name => /^[0-9a-f]{32}\.(jpg|png|webp)$/.test(name || '')
 
 // The colour of a person's speech bubbles: the one they chose, or the colour of their cartoon.

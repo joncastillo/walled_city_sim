@@ -3,7 +3,7 @@ import { Bag } from './lot-9-kit'
 import { groundShade } from './canvas-lorry-skins'
 import { coachwork } from './minibus-body'
 import { chassis } from './minibus-chassis'
-import { driver, saloon } from './minibus-inside'
+import { driver, passengers, saloon } from './minibus-inside'
 import { busPaints } from './minibus-paint'
 
 // A Hong Kong public light bus of the 1980s: a 14-seat Toyota Coaster in the red minibus livery (cream body, red
@@ -12,7 +12,8 @@ import { busPaints } from './minibus-paint'
 // the right (-z) and the folding door is on the kerb side (+z). 6.2 m long, 2 m wide, 2.6 m high over the hatches.
 // The shape and the livery follow the real bus; the plate, the route, the fare, the wear and the people are invented.
 // Parts: minibus-kit (form and panel tools), -paint (the drawing every panel is cut from), -body (coachwork),
-// -chassis (wheels and underside), -inside (seats, passengers, driver).
+// -chassis (wheels and underside), -inside (seats, passengers, driver). The passengers are the baked seated figures
+// of the double-decker bus, so both buses share one model and one picture.
 export function build(): T.Object3D {
   const b = new Bag(), p = busPaints()
   coachwork(b, p); chassis(b, p); saloon(b, p)
@@ -21,7 +22,7 @@ export function build(): T.Object3D {
   // The soft shade the bus keeps under itself.
   const shade = new T.Mesh(new T.PlaneGeometry(7.4, 2.9).rotateX(-Math.PI / 2), groundShade())
   shade.position.y = .012
-  g.add(shade)
+  g.add(shade, passengers())
   driver(g)
   return g
 }

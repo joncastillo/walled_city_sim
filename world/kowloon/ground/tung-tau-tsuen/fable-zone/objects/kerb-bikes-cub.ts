@@ -24,7 +24,11 @@ export function superCub(k: Parts, place: T.Matrix4, steer: number) {
 
   // The pressed spine from the steering head down and back, and the rear body it runs into, which holds the tank.
   red(loft([[.262, .835, .012, .02], [.245, .8, .036, .052], [.2, .71, .04, .056], [.13, .585, .043, .056], [.05, .492, .046, .056], [-.04, .458, .052, .058], [-.13, .49, .064, .075], [-.2, .56, .078, .095]], 4, 14))
-  red(loft([[-.1, .54, .02, .03], [-.14, .56, .072, .1, 3], [-.25, .6, .096, .105, 4], [-.42, .615, .1, .1, 5], [-.6, .628, .096, .082, 5], [-.78, .642, .078, .06, 4], [-.88, .646, .052, .036, 3], [-.905, .648, .008, .006]], 4, 16))
+  // The body is one deep pressing: flat-flanked, level along the top under the seat and carrier, and deep enough
+  // behind the dampers to come down onto the mudguard, so guard and body read as one piece as on the real machine.
+  red(loft([[-.1, .54, .02, .03], [-.14, .56, .07, .1, 3.5], [-.25, .598, .09, .108, 5], [-.42, .606, .094, .108, 6], [-.6, .6, .09, .108, 6], [-.76, .588, .076, .108, 5], [-.86, .59, .058, .09, 4], [-.9, .6, .03, .055, 3], [-.908, .605, .006, .02]], 4, 18))
+  // A raised swage along each flank, as pressed into the real body to stiffen it.
+  for (const z of [-1, 1]) red(loft([[-.2, .575, .004, .008, 2], [-.4, .57, .005, .01, 2], [-.65, .575, .005, .009, 2], [-.84, .6, .003, .006, 2]], 3, 6).translate(0, 0, z * .0915))
   // Rear mudguard: a deep valance round the top of the wheel, part of the same pressing.
   red(guard(REAR[0], REAR[1], .308, .3, 2.98, [[-.07, -.085], [-.073, -.02], [-.05, 0], [.05, 0], [.073, -.02], [.07, -.085]], 26))
   // Cream side covers under the seat, each with the maker's emblem.
@@ -155,12 +159,22 @@ function seat(k: Parts) {
   const soft = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e
   for (let i = 0; i < p.count; i++) {
     const x = soft(p.getX(i), .5), y = soft(p.getY(i), .6), z = soft(p.getZ(i), .55), taper = 1 - .3 * (x * .5 + .5) ** 1.5
-    p.setXYZ(i, -.29 + x * .225, .742 + y * .042 * (1 + .12 * Math.cos(x * 2.2)) - (y < 0 ? 0 : .008 * x * x), z * .128 * taper)
+    // The top is crowned across, dips where the rider sits and kicks up at the back.
+    const top = y < 0 ? 0 : (.016 * Math.max(0, -x) ** 2 - .008 * Math.max(0, x) ** 2 - .006 * Math.exp(-((x + .1) ** 2) * 6)) * (1 - Math.abs(z) ** 3)
+    p.setXYZ(i, -.29 + x * .225, .742 + y * .046 * (1 + .12 * Math.cos(x * 2.2)) + top, z * .128 * taper)
     uv.setXY(i, x * .46 + .5, z * .46 + .5)
   }
   pad.computeVertexNormals()
   k.put(s.pictures, cellUV(pad, cell('seat')))
   k.box(s.enamel, -.29, .706, 0, .38, .008, .15, [0, 0, 0], .25)
+  // A bright bead round the foot of the pad, and the pillion strap across it.
+  const bead: V3[] = []
+  for (let i = 0; i < 28; i++) {
+    const a = i / 28 * Math.PI * 2, x = soft(Math.cos(a) * .9, .5), z = soft(Math.sin(a) * .9, .55)
+    bead.push([-.29 + x * .225, .714, z * .128 * (1 - .3 * (x * .5 + .5) ** 1.5)])
+  }
+  k.pipe(s.chrome, bead, .0035, 5, .5, .25, true, .02)
+  k.pipe(s.rubber, [[-.33, .716, -.118], [-.33, .768, -.1], [-.33, .792, -.05], [-.33, .797, 0], [-.33, .792, .05], [-.33, .768, .1], [-.33, .716, .118]], .0055, 5, .5, .05, false, .02)
 }
 
 // Everything that turns with the bars: pressed fork with leading links, wheel, mudguard, the handlebar cowl with

@@ -261,7 +261,14 @@ function chassis() {
     const r = seeded(51)
     c.fillStyle = '#272523'; c.fillRect(0, 0, 256, 256)
     wear(c, 256, 256, 52, 'rgba(8,8,8,1)', 'rgba(130,110,84,1)', .8)
-    for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(112,60,30,' + (.12 + r() * .3) + ')'; c.beginPath(); c.ellipse(r() * 256, r() * 256, 2 + r() * 12, 1 + r() * 6, r() * 3, 0, 6.3); c.fill() }
+    // Rust as a thin brown bloom in wide soft patches with a few small scabs, under a grey film of road dust.
+    for (let i = 0; i < 26; i++) {
+      const x = r() * 256, y = r() * 256, size = 14 + r() * 34, g = c.createRadialGradient(x, y, 1, x, y, size)
+      g.addColorStop(0, 'rgba(96,58,34,' + (.1 + r() * .16) + ')'); g.addColorStop(1, 'rgba(96,58,34,0)')
+      c.fillStyle = g; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(104,58,30,' + (.12 + r() * .2) + ')'; c.beginPath(); c.ellipse(r() * 256, r() * 256, .6 + r() * 2.4, .5 + r() * 1.6, r() * 3, 0, 6.3); c.fill() }
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(128,120,104,' + (.03 + r() * .07) + ')'; c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2) }
   }), .85, .1, { side: T.DoubleSide })
 }
 
