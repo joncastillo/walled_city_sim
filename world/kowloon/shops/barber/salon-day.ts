@@ -3,6 +3,7 @@
 // The day is one fixed loop, so any moment of it can be replayed and scored (tools-project/motion/score.mjs).
 import trunk from './trunk.json'
 import * as T from 'three'
+import { onlyBody } from '../../../../engine/entities'
 import { person } from '../../../../components/characters/people'
 import { customer } from '../../../../components/characters/worker/customer'
 import { teaGlass } from '../../../../components/props/toiletries'
@@ -1297,8 +1298,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   function magazine() {
     const hands = person('barber', { top: '#b68c8a', bottom: '#3e3536' })
     hands.model.traverse(o => { if ((o as T.SkinnedMesh).isMesh) o.visible = o.name.startsWith('barberLimbs') })
-    delete hands.model.userData.entity
-    delete hands.model.userData.live
+    onlyBody(hands.model)
     // Sat in the chair inside the cape, so only the forearms come out, in its cloth down to the wrist.
     hands.model.position.set(0, -.18, -.02)
     hands.model.scale.setScalar(.84)
