@@ -12,6 +12,7 @@ import { fishballLadle } from './fishball-ladle'
 import { squareTin } from '../../../../../components/props/biscuit-tin'
 //fishball-basket>
 import { setback } from './plan'
+import { wrappingFloor } from './wrapping-floor'
 import sweetsPacket from '/.local/street-detail/sweets.bin?url'
 import drumPacket from '/.local/street-detail/drum.bin?url'
 import basketPacket from '/.local/street-detail/basket.bin?url'
@@ -322,6 +323,8 @@ function stoolSet() {
   tableAt(g, .62, .4, h, wood, .1, -.1)
   stoolAt(g, -.33, .14, .44, ochre, wood, .25)
   stoolAt(g, .06, .25, .36, wood, wood, -.15)
+  // city2: the second, empty stool in shadow beside the sitter's, darker and taller.
+  stoolAt(g, .37, .27, .48, worn('#38220f', 53, .4, 0, '#140b05', '#6a5036'), worn('#2c1a0c', 54, .5, 0, '#100804', '#5a4430'), .12)
   // Two open cartons tipped forward, spilling wrappers.
   const carton = (x: number, z: number, w: number, turn: number, seed: number) => {
     const c = new T.Group()
@@ -336,7 +339,14 @@ function stoolSet() {
   }
   carton(-.07, -.17, .2, .2, 45)
   carton(.23, -.16, .29, -.16, 46)
-  rbox(g, .02, .16, .03, flat('#a82018', .5), .075, h + .1, -.11).rotation.z = .08
+  // The printed flap of the carton under the metal tray, standing open: red with yellow bands (city2).
+  const flap = printed(96, 256, (c, q) => {
+    c.fillStyle = '#a02a1c'; c.fillRect(0, 0, 96, 256)
+    c.fillStyle = '#e0b62c'; c.fillRect(0, 26, 96, 34); c.fillRect(14, 84, 68, 120); c.fillRect(0, 222, 96, 14)
+    c.fillStyle = '#a02a1c'; for (let y = 96; y < 196; y += 26) { c.beginPath(); c.arc(48, y, 10, 0, 7); c.fill() }
+    for (let i = 0; i < 90; i++) { c.fillStyle = i % 3 ? 'rgba(52,32,14,.25)' : 'rgba(232,214,170,.3)'; c.fillRect(q() * 96, q() * 256, 1 + q() * 8, 1 + q() * 3) }
+  }, 55, .55)
+  rbox(g, .046, .17, .007, flap, .056, h + .097, -.058, .002).rotation.z = .08
   const mint = tray(g, .22, .14, worn('#b8c8bc', 47, .35, .2), -.05, h + .21, -.2, .15)
   mint.rotation.x = .12
   many(mint, new T.IcosahedronGeometry(.008, 0), flat('#b98a3a', .4), 14, at => at.position.set((r() - .5) * .18, .012, (r() - .5) * .1))
@@ -511,5 +521,6 @@ export function laneStudyGoods() {
     g.rotation.y = turn
     root.add(g)
   }
+  root.add(tag(wrappingFloor(), 'shop-wrapping-stools'))
   return root
 }
