@@ -3888,6 +3888,20 @@
     "tl": "Nakaukit ang pangalan sa itim na barnis at kinulayan ng pula, isang titik sa ibabaw ng isa.",
     "hi": "नाम काले रोगन में खोदकर लाल रंग से भरा गया है, एक अक्षर के नीचे दूसरा।",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "This is the post at the edge of the shop's doorway, right where the wall stops and the snacks begin.",
+    "yue": "呢條係舖頭門口邊嘅門柱，牆一完，零食就開始喇。",
+    "tl": "Ito ang poste sa gilid ng pinto ng tindahan, kung saan natatapos ang pader at nagsisimula ang mga kutkutin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Shops in the City could trade without the licences they'd need outside. No licence on show, but look how proudly the name is!",
+    "yue": "城寨啲舖頭唔使好似出面咁攞牌都做到生意。牌照就冇得你睇，個舖名就威威水水！",
+    "tl": "Dito sa City, nakakapagtinda ang mga tindahan kahit wala ang mga lisensyang kailangan sa labas. Walang lisensyang nakapaskil, pero ang pangalan, bonggang-bongga!",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
    }
   ]
  },
@@ -3932,6 +3946,20 @@
     "tl": "Madilim na kahong palamigan ng mga bote, may pangalan sa puting titik na Tsino.",
     "hi": "ठंडी बोतलों का एक गहरे रंग का फ़्रीज़र, जिस पर सफ़ेद चीनी अक्षरों में नाम लिखा है।",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "That short red box beside the counter is the shop's Coca-Cola chest. Even I get to look down on it.",
+    "yue": "櫃枱隔籬嗰個矮矮哋嘅紅箱，就係舖頭嘅可樂雪櫃。連我都可以望低佢。",
+    "tl": "Ang mababang pulang kahon sa tabi ng mostrador ang palamigan ng Coca-Cola ng tindahan. Pati ako, nakakayuko para tingnan ito.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Keeping drinks cold takes power. In the City, many ran their own wires for years, until a bad fire helped bring in proper meters.",
+    "yue": "雪凍汽水要用電。城寨好多人自己拉電線拉咗好多年，後來一場大火，先至多咗正式電錶。",
+    "tl": "Kailangan ng kuryente para lumamig ang inumin. Dito sa City, maraming taon na sariling kawad ang gamit ng marami, hanggang sa isang malaking sunog ang nagdala ng maayos na metro.",
+    "source": "City of Darkness (Girard and Lambot)"
    }
   ]
  },
@@ -7372,6 +7400,20 @@
     "en": "A whole bunch of wires has come down. I step round it, because you never know which one is still live.",
     "hi": "तारों का पूरा गुच्छा नीचे आ गिरा है। मैं इससे बचकर निकलती हूँ, क्योंकि पता नहीं किसमें अब भी बिजली हो।",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is a big messy heap of cable on the ground, with some ends still hanging on up above. Like noodles that missed the bowl.",
+    "yue": "地下一大揼電線，有幾條仲喺上面吊住。好似啲麵跌咗出碗咁。",
+    "tl": "Isang malaking buhol ng kable sa lapag, may ilang dulong nakakapit pa sa itaas. Parang pansit na hindi umabot sa mangkok.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Lots of homes in here used to help themselves to power. After a bad fire, the electric company was let in to wire things properly.",
+    "yue": "以前呢度好多屋企都係自己偷電用。有次大火之後，先俾電力公司入嚟正式拉線。",
+    "tl": "Dati, maraming bahay dito ang kusang kumukuha ng kuryente. Pagkatapos ng isang malaking sunog, pinapasok na ang kompanya ng kuryente para ayusin ang mga linya.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
    }
   ]
  },
@@ -7384,6 +7426,20 @@
     "en": "That tin was holding up the wires yesterday. Now it is lying by the wall, waiting for somebody to need a roof.",
     "hi": "कल तक यह टिन तारों को थामे हुए था। अब दीवार के पास पड़ा है, इस इंतज़ार में कि किसी को छत की ज़रूरत पड़े।",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is a long wavy sheet of metal, rusty and bent, with one side propped on the wall. Even it looks tired.",
+    "yue": "呢塊係長長嘅坑紋鐵皮，生晒鏽又拗曲咗，一邊挨住幅牆。睇落佢都好攰。",
+    "tl": "Mahabang yerong kulot-kulot ito, kinakalawang at yupi, at nakasandal sa pader ang isang gilid. Pati siya, mukhang pagod na.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Junk has a way of collecting on our rooftops, like old televisions and broken chairs. Up there, nobody hurries to take it away.",
+    "yue": "我哋啲天台好易儲埋啲爛嘢，舊電視呀、爛櫈呀。喺上面，冇人趕住搬走。",
+    "tl": "Naiipon talaga ang mga sira-sira sa mga bubong namin, gaya ng lumang TV at sirang silya. Doon sa taas, walang nagmamadaling magligpit.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
    }
   ]
  },
@@ -7396,6 +7452,20 @@
     "en": "Those little strings tied the wires up out of the way. When a string rots, the wires come down to say hello.",
     "hi": "इन छोटी डोरियों ने तारों को रास्ते से हटाकर ऊपर बाँध रखा था। जब डोरी गल जाती है, तो तार हाल-चाल पूछने नीचे आ जाते हैं।",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Loose cables overhead, some with torn ends, some drooping in big loops. I duck first and ask whose they are later.",
+    "yue": "頭頂啲電線鬆晒，有啲斷咗截，有啲吊低成個大圈咁。我梗係耷低頭先，邊個嘅遲啲至問。",
+    "tl": "Mga kableng nakalaylay sa ulunan, may putol ang dulo, may nakalundong paikot. Yuko muna ako, saka ko na itatanong kung kanino.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Plenty of homes here once helped themselves to electricity with their own wiring. It took a nasty fire before the power company came in properly.",
+    "yue": "以前呢度好多屋企自己拉線偷電。搞到一場大火之後，電力公司先正式入嚟。",
+    "tl": "Dati, maraming bahay dito ang nagkakabit ng sariling kawad para makalibre ng kuryente. Nagkasunog muna nang malala bago maayos na pumasok ang kompanya ng kuryente.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
    }
   ]
  }
