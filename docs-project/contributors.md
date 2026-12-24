@@ -150,12 +150,14 @@ The project's own agents also work on reports, as the [feedback stage](../ai_aut
 
 The TX2 keeps the private review board. [board.py](../tools-project/contribute/board.py) reads it there and sends the list and the small pictures to the service, which shows them to signed-in people only.
 
-- Only renders of the game are sent. Left out: every picture listed as a reference, every photo, photo cutout and library picture in the scene records, the source and masked pictures of a model draft, and any picture whose label names a source, a book or a study. When in doubt a picture is left out.
+- Only renders of the game are sent. Left out: every picture listed as a reference, every photo, photo cutout and library picture in the scene records, the source and masked pictures of a model draft, any picture whose label names a source, a book or a study, a test model that is not used in the game, and a face modelled from a source picture. When in doubt a picture is left out.
 - `python3 board.py --dry` sends nothing and prints how many pictures would be shown and how many are left out.
 - A picture that may no longer be shown is taken off the website on the next run.
 - It uses the key in `~/kowloon-offsite/key`, the same one as the off-site copies. To run it every ten minutes, copy board.py to `~/kowloon-offsite/` and add this line with `crontab -e`:
 
-      */10 * * * * python3 $HOME/kowloon-offsite/board.py >> $HOME/kowloon-offsite/board-log.txt 2>&1
+      */10 * * * * flock -n $HOME/kowloon-offsite/board-lock python3 $HOME/kowloon-offsite/board.py >> $HOME/kowloon-offsite/board-log.txt 2>&1
+
+  The lock stops a second run from starting while a long first run is still sending pictures.
 
 Run these from the repository. The key is read from `CONTRIBUTE_ADMIN_KEY`, or
 from `.local/contribute-admin-key.txt` in the main checkout.
