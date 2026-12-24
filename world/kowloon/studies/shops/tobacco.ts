@@ -6,6 +6,7 @@ import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, b
 import { floorContact } from './contact'
 import { wares, tinStack, cartons, bottle, board, preserveJar, snackStrip } from './wares'
 import { art, artMaterial } from './art'
+import { scrawlPlinth } from './tobacco-scrawl'
 import { boxFan } from '../../../../components/household/box-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { glossy } from '../../../../materials/shop-reflection'
@@ -255,17 +256,8 @@ export function tobacco(): Shop {
     rod(g, [x, 1.88, -1.38], [x, 1.91 + i * .01, -1.38], .03, i ? '#9a7b32' : '#7a3a24', 10)
     place(g, new T.Mesh(new T.SphereGeometry(.026, 10, 8), glossy({ color: '#8d6a2a' }, .3)), x, 1.95, -1.38)
   }
-  const board56 = place(g, new T.Group(), -.92, .9, -1.4, .12)
-  place(board56, art('scrawl', .56, .15), 0, 0, 0)
-  // A batten frame nailed round it, with the chalk hanging by its string.
-  for (const e of [-1, 1]) {
-    box(board56, [0, e * .083, .006], [.6, .018, .018], wood)
-    box(board56, [e * .29, 0, .006], [.018, .15, .018], wood)
-    for (const d of [-.083, .083]) rod(board56, [e * .29, d, .014], [e * .29, d, .019], .005, '#4a3a30', 8)
-  }
-  wire(board56, [[.29, .083, .02], [.32, -.02, .025], [.305, -.12, .024]], .0015, '#c8b898')
-  rod(board56, [.305, -.12, .024], [.309, -.158, .026], .006, '#e8e4d8', 8)
-  tag(board56, 'lane-tobacco-scrawl')
+  // The cabinet stands on a plinth built out from the curved wall, and the keeper writes on its face.
+  tag(place(g, scrawlPlinth(.6, 1.02, .16), -.915, 0, -1.375, .12), 'lane-tobacco-scrawl')
 
   const tin = new T.MeshStandardMaterial({ color: '#585b56', metalness: .65, roughness: .42 })
   said('lane-tobacco-kent')
