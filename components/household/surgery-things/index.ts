@@ -2,9 +2,11 @@
 // frame of a simpler drawn prop: back to -Z on the wall at z 0, floor at y 0.
 import type * as T from 'three'
 import { chart } from './chart'
+import { fan } from './fan'
 import { shelf } from './shelf'
 
 export const surgeryProps: Record<string, () => T.Object3D> = {
   surgshelf: shelf,
   surgchart: chart,
+  surgfan: fan,
 }
