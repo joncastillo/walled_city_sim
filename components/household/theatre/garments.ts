@@ -71,3 +71,30 @@ export function coatAndApron() {
   for (const s of [-1, 1]) p.cord(red, [[at + s * .15, 1.24, .09], [at + s * .172, 1.1, .085], [at + s * .165, .86, .092], [at + s * .175, .72, .08]], .0055)
   return p.group()
 }
+
+// Rubber gloves are washed and used again: a pair pegged by their cuffs to a short rail to dry. Back on z 0.
+export function dryingGloves() {
+  const p = new Parts(), y = 1.45, z = .05
+  const skin = lifted(flat('#c49a5c', .38), .18), wood = lifted(flat('#a07a4a', .6), .2)
+  p.bar(dull(), [-.17, y, z], [.17, y, z], .005)
+  for (const x of [-.17, .17]) { p.bar(dull(), [x, y, 0], [x, y, z], .005); p.box(dull(), [.022, .04, .006], [x, y, .003], .001) }
+  for (const [x, lean, drop] of [[-.075, .05, 0], [.08, -.08, .025]]) {
+    const at = (u: number, v: number, w = 0): XYZ => [x + u + lean * v, y - drop - v, z + .008 + w]
+    // The rolled cuff, the wrist narrowing and the flat palm.
+    p.bar(skin, at(0, .015), at(0, .1), .033, .027, 14)
+    p.add(skin, new T.TorusGeometry(.033, .0035, 6, 18).rotateX(Math.PI / 2), at(0, .016))
+    p.ball(skin, [.078, .09, .03], at(0, .125))
+    // Four fingers hanging limp, none quite alike, and the thumb.
+    for (let i = 0; i < 4; i++) {
+      const u = -.027 + i * .018, long = [.062, .08, .085, .066][i]
+      p.cord(skin, [at(u, .14), at(u * 1.12, .15 + long * .55, .004), at(u * 1.18 + Math.sin(i * 3 + x * 40) * .006, .15 + long, -.002)], .0085)
+      p.ball(skin, [.018, .02, .018], at(u * 1.18 + Math.sin(i * 3 + x * 40) * .006, .15 + long, -.002), 8)
+    }
+    const side = x < 0 ? 1 : -1
+    p.cord(skin, [at(side * .025, .11), at(side * .05, .14, .006), at(side * .056, .185, .004)], .01)
+    p.ball(skin, [.021, .022, .021], at(side * .056, .185, .004), 8)
+    p.box(wood, [.012, .06, .022], [x, y - .008, z + .006], .003)
+    p.add(dull(), new T.TorusGeometry(.008, .0018, 5, 12).rotateY(Math.PI / 2), [x, y - .004, z + .017])
+  }
+  return p.group()
+}

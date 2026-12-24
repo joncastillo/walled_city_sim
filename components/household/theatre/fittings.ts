@@ -6,7 +6,7 @@ import { dull, enamel, glass, label, lifted, porcelain, rubber, rust, steel } fr
 import { bottle, gauze } from './instruments'
 
 // Unbleached cotton, limp and water stained, gathered on a rod at head and foot.
-const cotton = (colour: string) => material('or-cotton' + colour, () => new T.MeshStandardMaterial({ color: colour, roughness: .96, side: T.DoubleSide, map: texture(512, 512, 83, (c, r, w, h) => {
+export const cotton = (colour: string) => material('or-cotton' + colour, () => new T.MeshStandardMaterial({ color: colour, roughness: .96, side: T.DoubleSide, map: texture(512, 512, 83, (c, r, w, h) => {
   c.fillStyle = '#f4f2ea'; c.fillRect(0, 0, w, h)
   for (let i = 0; i < w; i += 3) { c.fillStyle = `rgba(70,60,40,${r() * .12})`; c.fillRect(i, 0, 1, h); c.fillRect(0, i, w, 1) }
   const foot = c.createLinearGradient(0, h * .7, 0, h)
@@ -133,7 +133,7 @@ const wired = () => material('or-wired', () => new T.MeshStandardMaterial({ roug
 // A casement high on the wall with a half curtain on a wire, and above it the shelf of stored dressings.
 export function window(shelf: boolean) {
   const p = new Parts(), low = 1.2, high = 1.88, half = .42
-  const wood = flat('#4d5f52', .5)
+  const wood = lifted(flat('#5f776a', .45), .2)
   p.add(wired(), new T.PlaneGeometry(half * 2 - .06, high - low - .06), [0, (low + high) / 2, .008])
   for (const x of [-half, 0, half]) p.box(wood, [x ? .05 : .045, high - low, .045], [x, (low + high) / 2, .024])
   for (const y of [low, high]) p.box(wood, [half * 2 + .05, .05, .045], [0, y, .024])

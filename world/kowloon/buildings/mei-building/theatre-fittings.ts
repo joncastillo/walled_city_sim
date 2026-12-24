@@ -10,10 +10,10 @@ import { doorHead } from './rooms/module'
 import { doorway, floorPlan } from './layout'
 import { alcove } from './rooms/alcove'
 import { theatreRoom } from './theatre-room'
+import { irrigator, joinery, theatreWindows } from './theatre-windows'
 
 const iron = () => flat('#3b332a', .55, .6), rusty = () => flat('#6e4326', .85, .2), paint = () => lifted(flat('#8d8c80', .5, .35), .22)
 const bakelite = () => lifted(flat('#4a2c1c', .3), .3), teak = () => lifted(flat('#7a5030', .55), .2), ivory = () => lifted(flat('#d8cfb2', .4), .2)
-const joinery = () => lifted(flat('#5f776a', .45), .2)
 
 // The timber lining and architrave of the doorway to the landing, rubbed pale where shoulders pass.
 function doorframe(p: Parts, face: number, floor: number, from: number, to: number) {
@@ -28,6 +28,26 @@ function doorframe(p: Parts, face: number, floor: number, from: number, to: numb
   p.box(joinery(), [.1, .014, to - from], [face + .05, top - .006, (from + to) / 2], .002)
   // Three butt hinges where the leaf hangs.
   for (const y of [.25, 1.05, 1.8]) p.bar(iron(), [face - .016, floor + y - .05, from + .012], [face - .016, floor + y + .05, from + .012], .008)
+}
+
+// The water supply to the two basins of the west wall: galvanised pipe clipped low along the tiles, a riser and a
+// brass stop tap behind each pedestal, and the feed coming down the north end from the tank on the roof.
+function supply(p: Parts, wall: number, floor: number, ceiling: number, from: number, sinks: number[]) {
+  const pipe = lifted(flat('#8a8f88', .45, .55), .14), brass = lifted(flat('#9a8350', .32, .8), .18), x = wall + .02, y = floor + .34
+  const end = sinks[sinks.length - 1]
+  p.bar(pipe, [x, ceiling, from], [x, y, from], .013)
+  p.bar(pipe, [x, y, from], [x, y, end], .013)
+  const joint = (at: XYZ) => p.ball(rusty(), [.036, .036, .036], at, 10)
+  joint([x, y, from])
+  for (const z of sinks) {
+    joint([x, y, z])
+    p.bar(pipe, [x, y, z], [x, floor + .7, z], .011)
+    p.bar(brass, [x, floor + .47, z], [x, floor + .53, z], .019)
+    p.bar(brass, [x, floor + .5, z], [x + .045, floor + .5, z], .006)
+    p.add(brass, new T.TorusGeometry(.022, .0045, 6, 16).rotateY(Math.PI / 2), [x + .048, floor + .5, z])
+  }
+  for (let z = from + .3; z < end; z += .62) p.box(rusty(), [.012, .038, .016], [wall + .014, y, z], .002)
+  for (let h = floor + .7; h < ceiling - .2; h += .55) p.box(rusty(), [.012, .016, .038], [wall + .014, h, from], .002)
 }
 
 // A plate glass shelf over the hand basin with the disinfectant, spirit and a nail brush.
@@ -119,7 +139,10 @@ export function theatreFittings(parent: T.Object3D) {
   scrubShelf(p, east, floor + 1.5, z(2))
   p.bar(iron(), [east, floor + 2.14, z(2.6)], [east - .016, floor + 2.145, z(2.6)], .004)
   for (const s of [-.11, .11]) p.cord(flat('#3a342c', .8), [[east - .014, floor + 2.145, z(2.6)], [east - .008, floor + 2.11, z(2.6) + s]], .0012)
+  supply(p, west, floor, ceiling, z(.16), [z(1.2), z(4.7)])
+  irrigator(p, x(.42), floor + 1.93, room.main.south)
   const g = p.group()
+  g.add(...theatreWindows(room))
   hungCalendar(g, east - .002, floor + 1.86, z(2.6))
   g.traverse(o => { o.userData.excludeFromBake = true; if (o instanceof T.Mesh) o.receiveShadow = true })
   about(parent, 'home-walls', () => parent.add(g))

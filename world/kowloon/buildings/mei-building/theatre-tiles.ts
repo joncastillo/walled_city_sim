@@ -67,6 +67,10 @@ export function tileTheatre(building: T.Object3D, walls: T.Material[]) {
     }
   }`
   const space = new T.Box3(new T.Vector3(main.west, floor, back.north), new T.Vector3(main.east, floor + high, main.south)), box = new T.Box3()
-  for (const o of building.children) if (o instanceof T.Mesh && walls.includes(o.material as T.Material) && box.setFromObject(o).intersectsBox(space))
-    o.material = weathered(o.material as T.Material, 'theatre-dado', dado)
+  for (const o of building.children) {
+    if (!(o instanceof T.Mesh) || !box.setFromObject(o).intersectsBox(space)) continue
+    // The stair wall beside the corner has already taken its damp (stair-wear.ts), so it is found by where it stands.
+    const stairWall = Math.abs(box.min.x - back.east) < .005 && Math.abs(box.max.x - box.min.x - .12) < .005
+    if (walls.includes(o.material as T.Material) || stairWall) o.material = weathered(o.material as T.Material, 'theatre-dado', dado)
+  }
 }
