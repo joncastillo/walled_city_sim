@@ -28,6 +28,7 @@ import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
 import { roadUnits } from './unit-numbers'
+import { city4Boards, city4Covers } from '../../../north-block/road-city4-boards'
 
 // Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
 const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
@@ -115,9 +116,9 @@ export function frontage(g: T.Group) {
           hung(g, hungUpright(kind, wide, tall, face + .06 - z), 'road-sign-siu', x + dx, y, z, Math.PI / 2)
         }
       }
-      // An untenanted bay's invented board gives way where the boards copied from the photograph hang.
-      else if (tenant || !u01Covers(x)) sign(tenant?.sign ?? (i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6), x - 0.17, hang, out, size, false)
-      if (i === 5 || tenant || !u01Covers(x)) for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)
+      // An untenanted bay's invented board gives way where the boards copied from the photographs hang.
+      else if (tenant || !(u01Covers(x) || city4Covers(x))) sign(tenant?.sign ?? (i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6), x - 0.17, hang, out, size, false)
+      if (i === 5 || tenant || !(u01Covers(x) || city4Covers(x))) for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)
       if (i % 4 !== 0)
         about(g, 'road-awning', () => { canopy(g, x - 0.06, beam - 0.50, face, bayWidth - 0.27, i) })
 
@@ -159,7 +160,9 @@ export function frontage(g: T.Group) {
   clinicSigns(g)
   roadUnits(g)
   const faces = [0.09, 0.01, 0.23, 0.12, 0.26]
-  u01Boards(g, x => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))])
+  const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
+  u01Boards(g, wallAt)
+  city4Boards(g, wallAt)
   cages(g, fronts, cells, low)
   stock(g)
   roadPieces(g, cells)
