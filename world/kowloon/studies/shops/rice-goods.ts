@@ -150,8 +150,8 @@ export function crowded(g: T.Object3D, back: number) {
     if (i % 2) bottle(g, x, y, z, .1 + q() * .12, ['#241208', '#2e5a2c', '#c8d4c0', '#8a6a2a'][i % 4], [wares.sauce, wares.soda][i % 2])
     else cartons(g, pick[i / 2 % 8], x - .035, y, z, 1, 1 + (i % 5 === 0 ? 1 : 0), [.05 + q() * .04, .05 + q() * .06, .06], 2200 + i)
   }
-  // Big carrier bags of dry goods hang at the right edge and over the counter.
-  for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.2, 1.7, -.5], [1.04, 1.72, -.62], [.9, 1.4, -.55]] as const).entries()) {
+  // Big carrier bags of dry goods hang at the right edge and over the counter, clear of the card (rice-hanging.ts).
+  for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.34, 1.66, -.45], [1.1, 1.7, -1.05], [.9, 1.4, -.55]] as const).entries()) {
     const tall = .26 + (i % 3) * .05
     carrier(g, x, y, z, .075 + (i % 2) * .018, tall, ['#d6d3c6', '#b4ae9a', '#c9c5b4'][i % 3], 420 + i)
     rod(g, [x, y + tall, z], [x, 2.6, z], .0025, '#3a352c', 4)
