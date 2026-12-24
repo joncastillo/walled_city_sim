@@ -6,6 +6,7 @@ import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, b
 import { floorContact } from './contact'
 import { wares, tinStack, cartons, bottle, board, preserveJar, snackStrip } from './wares'
 import { art, artMaterial } from './art'
+import { iceFreezer } from './tobacco-freezer'
 import { scrawlPlinth } from './tobacco-scrawl'
 import { boxFan } from '../../../../components/household/box-fan'
 import { telephone } from '../../../../components/props/telephone'
@@ -263,23 +264,9 @@ export function tobacco(): Shop {
   said('lane-tobacco-kent')
   // Chest freezer with sliding glass lids, standing left of the counter.
   const steel = new T.MeshStandardMaterial({ map: (plaster('#8f928a', 66, 2.4)).map, metalness: .65, roughness: .34 }), bright = glossy({ color: '#c2c4bc' }, .45)
-  box(g, [-.57, .4, -.92], [.7, .8, .6], tin)
-  for (let i = 0; i < 60; i++) box(g, [-.9 + random(i + 5)() * .66, .02 + random(i + 9)() * .5 * random(i + 13)(), -.619], [.004 + random(i)() * .03, .003 + random(i + 1)() * .02, .001], '#2e2a22')
-  box(g, [-.57, .815, -.92], [.74, .03, .64], steel)
-  for (const x of [-.73, -.41]) {
-    box(g, [x, .842, -.91], [.3, .006, .5], glass())
-    for (const e of [-.15, .15]) box(g, [x + e, .842, -.91], [.014, .012, .52], bright)
-  }
-  box(g, [-.57, .842, -.63], [.66, .016, .02], bright)
-  place(g, art('pepsi', .19, .27), -.74, .56, -.618)
-  // The black lid seal, lid knobs, the motor grille and two feet.
-  box(g, [-.57, .795, -.619], [.71, .014, .006], '#17181a')
-  for (const x of [-.73, -.41]) rod(g, [x - .045, .856, -.69], [x + .045, .856, -.69], .008, '#2a2b28', 10)
-  box(g, [-.4, .14, -.6175], [.22, .15, .004], '#2a2b27')
-  for (let k = 0; k < 7; k++) box(g, [-.4, .08 + k * .02, -.614], [.2, .008, .004], bright)
-  for (const x of [-.88, -.26]) box(g, [x, .012, -.65], [.05, .024, .05], '#26241f')
-  wire(g, [[-.9, .86, -1.16], [-1.0, .84, -1.22], [-.95, .5, -1.24], [-.9, .03, -1.2]], .005, '#141310')
-  telephone(g, -.9, .86, -1.12)
+  place(g, iceFreezer(), -.57, 0, -.92)
+  wire(g, [[-.84, .85, -1.19], [-.99, .84, -1.24], [-.95, .5, -1.25], [-.9, .03, -1.22]], .005, '#141310')
+  telephone(g, -.8, .838, -1.09)
 
   said('lane-tobacco-freezer')
   // Front counter: an ice cream chest with sweets and gum on a shelf board.
@@ -375,7 +362,6 @@ export function tobacco(): Shop {
     }
   })
   const grime = new T.MeshStandardMaterial({ map: scuff, transparent: true, depthWrite: false, roughness: .7 })
-  place(g, new T.Mesh(new T.PlaneGeometry(.7, .78), grime), -.57, .4, -.6185)
   place(g, new T.Mesh(new T.PlaneGeometry(.98, .7), grime), .33, .36, -.5085)
 
   said('lane-tobacco-shop')
@@ -396,7 +382,7 @@ export function tobacco(): Shop {
       c.fillRect(q() * 256, q() * 128, 20 + q() * 90, 1 + q() * 2)
     }
   })
-  for (const [w, d, x, y, z] of [[.72, .6, -.57, .851, -.92], [1.0, .44, .33, .7715, -.72]] as const)
+  for (const [w, d, x, y, z] of [[1.0, .44, .33, .7715, -.72]] as const)
     place(g, new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: streaks, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })), x, y, z).rotation.x = -Math.PI / 2
   // Soot and rain marks high on the back wall.
   const soot = canvasMap(512, 256, c => {
