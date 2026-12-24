@@ -16,14 +16,59 @@ canvas, main {
   left: auto;
   bottom: auto;
   transform: none;
-  padding: 6px 14px;
-  font: 14px system-ui;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  background: #101818ec;
+  color: #ffcf93;
+  border: 1px solid #ffe9cc48;
 }
+#controls-toggle svg { transition: rotate .35s }
+#controls-toggle[aria-expanded="true"] svg { rotate: 90deg }
+/* The settings crossfade in and out below the gear and the red button. */
+#controls-toggle + aside { transition: opacity .35s, visibility .35s }
 #controls-toggle[aria-expanded="false"] + aside {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
 }
-#controls-toggle[aria-expanded="true"] + aside {
-  top: calc(5% + 40px);
+#panel { top: calc(5% + 108px) }
+#help-city {
+  position: absolute;
+  top: calc(5% + 50px);
+  right: 4%;
+  max-width: 250px;
+  padding: 7px 14px;
+  border: 1px solid #ffb4a4;
+  border-radius: 6px;
+  background: #b3261e;
+  box-shadow: 0 2px 10px #0009;
+  color: #fff6e6;
+  font: 700 14px/1.25 system-ui;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: none;
+  pointer-events: auto;
+}
+#help-city b { display: block }
+#help-city small { display: block; letter-spacing: 0; text-transform: none; color: #ffe2b8; font-size: 11.5px; font-weight: 500 }
+#help-city:hover { background: #cf2f25 }
+#help-city.shake { animation: help-shake .9s ease-in-out 2 }
+#help-city.bounce { animation: help-bounce 1.1s ease-in-out 2 }
+#help-city.swing { animation: help-swing 1.6s ease-in-out 1; transform-origin: top center }
+#help-city.beat { animation: help-beat 1s ease-in-out 3 }
+#help-city.flip { animation: help-flip 1.2s ease-in-out 1 }
+@keyframes help-shake { 15%, 45%, 75% { transform: translateX(-9px) rotate(-2deg) } 30%, 60%, 90% { transform: translateX(9px) rotate(2deg) } }
+@keyframes help-bounce { 30% { transform: translateY(-16px) scale(1.03, .97) } 50% { transform: translateY(0) scale(1.08, .9) } 70% { transform: translateY(-7px) } }
+@keyframes help-swing { 20% { transform: rotate(13deg) } 40% { transform: rotate(-10deg) } 60% { transform: rotate(6deg) } 80% { transform: rotate(-3deg) } }
+@keyframes help-beat { 20% { transform: scale(1.16); box-shadow: 0 0 22px 6px #ff5a47cc } 40% { transform: scale(1) } 60% { transform: scale(1.1); box-shadow: 0 0 16px 4px #ff5a47aa } }
+@keyframes help-flip { 50% { transform: perspective(400px) rotateX(180deg) scale(1.08) } 100% { transform: perspective(400px) rotateX(360deg) } }
+@keyframes help-glow { 50% { box-shadow: 0 0 18px 5px #ff5a47bb } }
+@media (prefers-reduced-motion: reduce) {
+  #help-city.shake, #help-city.bounce, #help-city.swing, #help-city.beat, #help-city.flip { animation: help-glow 2s 2 }
+  #controls-toggle + aside, #controls-toggle svg { transition: none }
 }
 aside > * {
   box-sizing: border-box;
@@ -239,29 +284,13 @@ aside button {
   padding: 7px 10px;
   font: bold 13px system-ui;
 }
-aside a,
-.back {
+aside a {
   font-size: 13px;
   color: #ffcf93;
   text-decoration: none;
   padding: 5px 0;
   text-align: center;
   border-top: 1px solid #ffe9cc33;
-}
-.back {
-  position: fixed;
-  top: 5%;
-  left: 4%;
-  background: #182527da;
-  padding: 10px 16px;
-  border-radius: 4px;
-}
-.flight {
-  bottom: 5%;
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  white-space: nowrap;
 }
 button {
   left: 50%;
@@ -366,25 +395,18 @@ footer {
     transform: none;
   }
   #controls-toggle {
-    display: block;
+    display: grid;
     top: var(--top);
     bottom: auto;
-    min-height: 40px;
-    background: #101818ec;
-    color: #ffcf93;
-    border: 1px solid #ffe9cc48;
-    font: 14px system-ui;
-    padding: 6px 14px;
   }
-  #controls-toggle[aria-expanded="false"] + aside {
-    display: none;
-  }
+  #help-city { top: calc(var(--top) + 48px); right: var(--right); width: 136px; box-sizing: border-box; padding: 6px 8px; font-size: 12px }
+  #help-city small { font-size: 10px }
   aside {
     box-sizing: border-box;
-    top: calc(var(--top) + 44px);
+    top: calc(var(--top) + 114px);
     right: var(--right);
     width: 136px;
-    max-height: calc(100% - var(--top) - var(--bottom) - 102px);
+    max-height: calc(100% - var(--top) - var(--bottom) - 172px);
     padding: 8px;
     overflow: auto;
     overscroll-behavior: contain;
@@ -402,4 +424,4 @@ footer {
 }
 .no-subtitles #caption, .no-subtitles #talk, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }
-#panel { max-height:85dvh; overflow-y:auto }
+#panel { max-height:calc(95dvh - 5% - 108px); overflow-y:auto }

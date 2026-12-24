@@ -1,0 +1,26 @@
+#locations {
+  position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 12px;
+  background: #05080899; pointer-events: auto; text-shadow: none;
+  opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s;
+}
+#locations.open { opacity: 1; visibility: visible }
+#locations .sheet {
+  box-sizing: border-box; width: min(760px, 100%); max-height: min(82dvh, 100%); overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 20px 20px; border-radius: 10px; background: #f7f3e9; color: #242c26; font: 15px/1.45 system-ui; box-shadow: 0 18px 60px #000a;
+}
+#locations header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; background: #f7f3e9; padding: 12px 0 8px }
+#locations h2 { margin: 0; font: 30px/1 Georgia, serif }
+#locations h3 { margin: 18px 0 4px; padding-bottom: 6px; border-bottom: 2px solid #2c4035; font: 21px/1.2 Georgia, serif }
+#locations button { position: static; transform: none; font: inherit; font-size: 14px; color: #205044; background: transparent; border: 1px solid #b9c3b8; border-radius: 5px; padding: 7px 11px; cursor: pointer }
+#locations button:hover, #locations button[aria-pressed=true] { background: #174d41; color: white }
+#locations .close { font-size: 22px; line-height: 1; min-width: 40px; min-height: 40px }
+#locations input[type=search] { box-sizing: border-box; height: auto; padding: 11px 14px; background: white; border: 1px solid #a9b4a7; border-radius: 6px; font: 16px system-ui; color: inherit }
+#locations nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+#locations .count { max-width: none; margin: 10px 0 0; padding: 0; border: 0; color: #5e635b }
+#locations section { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); column-gap: 24px }
+#locations article { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #d6d5c9; min-height: 52px }
+#locations .place { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; border: 0; text-align: left; font-weight: 600; font-size: 15px; color: #175748 }
+#locations .place b { min-width: 34px; color: #8b4934; font: 600 13px monospace }
+#locations .place small { flex-basis: 100%; letter-spacing: 0; text-transform: none; color: #8b4934; font-size: 12px; font-weight: 500 }
+#locations .place:hover small, #locations .place:hover b { color: inherit }
+@media (prefers-reduced-motion: reduce) { #locations { transition: none } }

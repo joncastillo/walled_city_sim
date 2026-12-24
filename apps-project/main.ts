@@ -10,6 +10,7 @@ import { shadersReady } from '../engine/shaders-ready'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
+import { helpCity } from './help-city'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 import { deviceFacts, loadStep, playStep, sceneWeight, weighWith } from '../engine/debug-trail'
@@ -86,16 +87,8 @@ if (adjustable) {
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
-  // On a desktop the panel starts open, on a phone it starts closed. Either can be hidden.
-  if(!matchMedia('(pointer: coarse), (max-width: 600px)').matches){
-    toggle.setAttribute('aria-expanded','true')
-    toggle.textContent='Hide panel'
-  }
-  toggle.onclick=()=>{
-    const open=toggle.getAttribute('aria-expanded')!=='true'
-    toggle.setAttribute('aria-expanded',String(open))
-    toggle.textContent=open?(matchMedia('(pointer: coarse), (max-width: 600px)').matches?'Close':'Hide panel'):'Controls'
-  }
+  toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'))
+  helpCity(document.querySelector<HTMLAnchorElement>('#help-city')!)
 }
 setupControlsPanel()
 loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
@@ -131,7 +124,7 @@ export async function start() {
   if (!mode && !query.has('studyCapture') && !paintFirst) deferPaintedMaps(tier === 'high' ? Infinity : fallback ? 256 : phone ? 512 : 1024)
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
-  const cinematic = (!mode || mode === 'facade' || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
+  const cinematic = (!mode || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
   const { draw, warm } = cinematic

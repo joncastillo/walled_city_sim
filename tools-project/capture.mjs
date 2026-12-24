@@ -106,10 +106,6 @@ try {
     await page.goto(url + '?preview=rubber')
     await capture('rubber', ['', 5])
   }
-  if (wants('flight')) {
-    await page.goto(url + '?preview=facade')
-    await capture('flight', ['', 48])
-  }
   console.log('Screenshots saved in ' + dir)
 } finally {
   await browser?.close()

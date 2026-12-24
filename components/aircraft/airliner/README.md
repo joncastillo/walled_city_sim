@@ -1,1 +1,0 @@
-Run npm run dev and open /?preview=facade. Replay enables synthesized sound. The flyover takes frame seconds. All dimensions are in metres. This original visual proxy does not represent a particular flight.
