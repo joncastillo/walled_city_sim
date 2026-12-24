@@ -36,7 +36,7 @@ import { loadWaterCan } from '../components/household/water-can'
 import { loadB1Parts, releaseB1Parts } from '../components/architecture/b1-parts'
 import { loadStep } from '../engine/debug-trail'
 import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
-import { frontage } from '../world/kowloon/ground/south/frontage'
+import { locationsCard } from './locations'
 import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
 import { roadHint } from '../world/kowloon/ground/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/ground/kwong-ming/leaks'
@@ -169,11 +169,19 @@ export async function explore(
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.007
   girl.model.add(shadow)
-  const orbit = frontage(scene, camera, canvas)
   const behind = new T.Vector3()
   const fabric = fabricMotion(scene, girl.model, camera, low)
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
+  // A place picked on the Locations card: Mei stands there at once, facing the way its link would.
+  const card = locationsCard(key => {
+    const to = startAt(key)
+    objects.stop()
+    pos.set(to.x, elevation(to.x, to.z, 'y' in to && typeof to.y === 'number' ? to.y : undefined) + 0.006, to.z)
+    girl.model.rotation.y = to.yaw
+    input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
+    ground = floorBehind = pos.y
+  })
   return (time: number, dt: number) => {
     if (objects.photoOpen) return
     updateFloors(pos.y)
@@ -186,14 +194,6 @@ export async function explore(
     smoulder(time)
     stutter(time, pos)
     drive.update(dt,pos)
-    if (orbit(dt)) {
-      objects.stop()
-      fabric(time)
-      updateLeaks(dt, updateWeather(time, camera.position))
-      const fog = scene.fog as T.FogExp2
-      fog.density *= .34
-      return
-    }
     const { direction, yaw: heading, pitch, running } = input(dt)
     if (matchSigns) {
       const near = Math.hypot(pos.x-start.x, pos.z-start.z)
@@ -203,7 +203,7 @@ export async function explore(
     const sample = time > 0 ? sweep?.(performance.now(), document.hidden, !!scene.userData.waitingMeshes) : undefined
     if (sample) Object.assign(window, { kowloonSweep: sample.results })
     const yaw = heading + (sample?.offset ?? 0)
-    if (objects.busy) direction.set(0,0,0)
+    if (objects.busy || card.open) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
     const pace = climbing ? 1.04 : 1.82

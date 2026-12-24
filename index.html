@@ -85,7 +85,9 @@
         <div id="working" aria-live="off" hidden></div>
         <div id="directions" hidden></div>
       </header>
-      <button type="button" id="controls-toggle" aria-controls="panel" aria-expanded="false">Controls</button>
+      <button type="button" id="controls-toggle" aria-controls="panel" aria-expanded="false" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.7a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.5.4L9.1 5a7.3 7.3 0 0 0-1.7 1L5 5a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2.1 1.700a.5.5 0 0 0-.1.6l2 3.500a.5.5 0 0 0 .6.2l2.500-1a7.3 7.3 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.600a7.3 7.3 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg>
+      </button>
       <aside id="panel">
         <select hidden id="camera-view" aria-label="Camera view" aria-keyshortcuts="V" title="Camera view (V)">
           <option value="third">Third person</option>
@@ -132,23 +134,23 @@
           <option value="on">Nearby photos on</option>
           <option value="off">Nearby photos off</option>
         </select>
-        <button type="button" id="feedback-open">Feedback</button>
+        <button type="button" id="feedback-open">Feedback and bugs</button>
         <button type="button" id="debug-send" title="Sends the steps of this visit and the names of your device and browser to the owner">Send debug info</button>
-        <a href="/progress/contribute.html" target="_blank" rel="noopener">Help build the city</a>
-        <a href="?locations" target="_blank" rel="noopener">Locations</a>
-        <a id="flyover" href="?preview=facade">View flyover</a>
+        <button type="button" id="locations-open">Locations</button>
         <a href="?area=lane" hidden>Original version</a>
         <a href="?preview=block" hidden>Experimental version</a>
         <a href="/progress/" target="_blank" rel="noopener">Progress</a>
         <a href="https://www.joncastillo.dev">Main page</a>
         <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">GitHub</a>      </aside>
+      <a id="help-city" href="/progress/contribute.html" target="_blank" rel="noopener"><b>Help build the city</b><small>Bring back a lost city!</small></a>
       <div id="pad"></div>
       <nav id="photo-tray" hidden aria-label="Nearby reference photos"></nav>
       <footer>Left click to interact &nbsp; / &nbsp; WASD &nbsp; Walk &nbsp; / &nbsp; Shift Run &nbsp; / &nbsp; Drag Look &nbsp; / &nbsp; Q E or Del PgDn Turn</footer>
     </main>
+    <div id="locations" inert></div>
     <dialog id="feedback" aria-labelledby="feedback-title">
       <form>
-        <h2 id="feedback-title">Feedback</h2>
+        <h2 id="feedback-title">Feedback and bugs</h2>
         <small></small>
         <p>Tell us what is wrong here. The place and your position in the game are saved with it. To show exactly which thing you mean, press Point at it and then click the thing. You need to be signed in to send it.</p>
         <fieldset class="pills" aria-label="Kind of feedback">
@@ -156,8 +158,9 @@
           <label><input type="radio" name="category" value="scene" /><span>Inaccurate scene</span></label>
           <label><input type="radio" name="category" value="dialog" /><span>Inaccurate dialog</span></label>
         </fieldset>
+        <fieldset class="bugs" aria-label="Kind of bug"></fieldset>
         <div class="aim"><button type="button" value="aim">Point at it</button><span></span></div>
-        <textarea name="text" required minlength="20" maxlength="2000" rows="4" aria-label="What is wrong"></textarea>
+        <textarea name="text" required minlength="20" maxlength="1900" rows="4" aria-label="What is wrong"></textarea>
         <fieldset class="pills" data-for="basis" aria-label="How you know">
           <label><input type="radio" name="basis" value="lived" checked /><span>I lived there</span></label>
           <label><input type="radio" name="basis" value="visited" /><span>I visited</span></label>
@@ -190,9 +193,7 @@
         showLastStop(status)
         return allowed
       }
-      if (new URLSearchParams(location.search).has('locations')) {
-        import('/apps-project/locations.ts').catch(() => { status.textContent = 'Could not load locations. Reload to retry.' })
-      } else if (startAllowed()) import('/apps-project/main.ts')
+      if (startAllowed()) import('/apps-project/main.ts')
         .then(({ start }) => start())
         .then(() => {
           if (!status.querySelector('a')) status.hidden = true
