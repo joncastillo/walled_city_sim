@@ -1,4 +1,4 @@
-import { loosen, dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
+import { cockle, loosen, dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { handbill, type Picture } from '../../../../components/signs/handbill'
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
@@ -50,18 +50,23 @@ function bill(sheet: number) {
   const paper = ['#d9d1b4', '#c5694a', '#d0ae55', '#cfd1c6', '#d8a9a0', '#b9c4a8'][Math.floor(r() * 6)]
   const ink = paper === '#c5694a' ? '#1f140c' : r() < .5 ? '#8a2018' : '#1c1a16'
   const number = '3-' + (20 + Math.floor(r() * 79)) + ' ' + String(Math.floor(r() * 10000)).padStart(4, '0')
-  const map = canvasMap(256, 360, c => {
+  const map = canvasMap(384, 540, c => {
+    c.scale(1.5, 1.5)
     // Ragged edges, sometimes with a corner or the lower half ripped away.
-    const low = r() < .3 ? 190 + r() * 90 : 350
+    const low = r() < .3 ? 250 + r() * 60 : 350
     c.beginPath()
-    c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 70 : 0))
-    for (let x = 36; x < 250; x += 30) c.lineTo(x, 3 + r() * 9)
+    c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 40 : 0))
+    for (let x = 16; x < 250; x += 8) c.lineTo(x, 4 + r() * 4)
     c.lineTo(250, 8)
-    for (let y = 70; y < low; y += 55) c.lineTo(246 + r() * 8, y)
-    for (let x = 250; x > 8; x -= 24) c.lineTo(x, low - r() * (low < 350 ? 46 : 12))
+    for (let y = 20; y < low; y += 9) c.lineTo(248 + r() * 4, y)
+    for (let x = 250; x > 8; x -= 7) c.lineTo(x, low - r() * (low < 350 ? 22 : 7))
     c.closePath()
     c.fillStyle = paper
     c.fill()
+    // Pale torn fibres round the edge.
+    c.strokeStyle = 'rgba(248,240,214,.45)'
+    c.lineWidth = 2.4
+    c.stroke()
     c.save()
     c.clip()
     // Each firm lays its sheet out its own way.
@@ -79,15 +84,18 @@ function bill(sheet: number) {
       c.fillStyle = fade
       c.fillRect(x - size, y - size, size * 2, size * 2)
     }
-    for (let i = 0; i < 16; i++) blotch(r() * 256, r() * 360, 18 + r() * 70, r() < .6 ? '70,50,26' : '28,30,20', .2 + r() * .45)
-    for (let i = 0; i < 11; i++) {
-      const x = r() * 256, top = r() * 160
-      c.fillStyle = 'rgba(52,38,20,' + (.14 + r() * .3) + ')'
-      c.fillRect(x, top, 1 + r() * 7, 60 + r() * 260)
+    for (let i = 0; i < 12; i++) blotch(r() * 256, r() * 360, 16 + r() * 56, r() < .7 ? '112,80,36' : '54,52,32', .16 + r() * .28)
+    for (let i = 0; i < 9; i++) {
+      const x = r() * 256, top = r() * 160, long = 60 + r() * 220
+      const run = c.createLinearGradient(0, top, 0, top + long)
+      run.addColorStop(0, 'rgba(92,62,26,0)')
+      run.addColorStop(1, 'rgba(92,62,26,' + (.1 + r() * .18) + ')')
+      c.fillStyle = run
+      c.fillRect(x, top, 2 + r() * 6, long)
     }
-    for (let i = 0; i < 2600; i++) {
-      c.fillStyle = 'rgba(30,22,12,' + r() * .5 + ')'
-      c.fillRect(r() * 256, r() * 360, 1 + r() * 3, 1 + r() * 3)
+    for (let i = 0; i < 1100; i++) {
+      c.fillStyle = 'rgba(52,34,14,' + r() * .45 + ')'
+      c.fillRect(r() * 256, r() * 360, .7 + r() * 2.2, .7 + r() * 2.2)
     }
     for (let i = 0; i < 6; i++) {
       // Short scuffs where a bag or a shoulder has caught the paper.
@@ -104,11 +112,11 @@ function bill(sheet: number) {
     stain.addColorStop(1, 'rgba(34,26,14,0)')
     c.fillStyle = stain
     c.fillRect(0, 0, 256, 360)
-    // Holes and picked corners show the wall through.
+    // Holes and picked edges show the wall through.
     c.globalCompositeOperation = 'destination-out'
     c.fillStyle = '#000'
-    for (let i = 0; i < 3 + r() * 5; i++) {
-      const x = r() < .5 ? r() * 256 : r() < .5 ? 0 : 256, y = r() * 360, size = 6 + r() * 26
+    for (let i = 0; i < 2 + r() * 4; i++) {
+      const x = r() < .5 ? 0 : 256, y = r() * 360, size = 6 + r() * 20
       c.beginPath()
       for (let k = 0; k < 9; k++) c.lineTo(x + Math.cos(k * .7) * size * (.3 + r()), y + Math.sin(k * .7) * size * (.3 + r()))
       c.fill()
@@ -117,11 +125,11 @@ function bill(sheet: number) {
     c.restore()
   })
 
-  const mesh = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
+  const mesh = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, bumpMap: cockle(360, seed), bumpScale: .8, transparent: true, alphaTest: .4 }))
   mesh.name = translation
   loosen(mesh, seed)
   pasteSmear(mesh, .24, .34, seed)
-  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed, .017, .4)
+  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed, .01, .55, paper)
   tag(mesh, 'poster-bill-' + ids[trade])
   return mesh
 }
@@ -183,10 +191,10 @@ export function passageWalls(g: T.Group) {
       }
     }
   })
-  // [side, x, height, sheets] for each pasted cluster.
-  const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
+  // [side, x, height, sheets, step along the wall] for each pasted cluster. The first stands clear of the pipe at 2.45.
+  const clusters = [[-1, 2.9, 1.5, 5, .215], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4, .215], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
   let sheet = 0
-  for (const [side, x, y, sheets] of clusters) for (let i = 0; i < sheets; i++) {
+  for (const [side, x, y, sheets, step = .17] of clusters) for (let i = 0; i < sheets; i++) {
     const across = (i % 3) - 1, down = Math.floor(i / 3)
     const poster = bill(sheet++)
     hang(poster, side, x + across * .212 + (r() - .5) * .05, y - down * .285 + (r() - .5) * .07, (r() - .5) * .22)

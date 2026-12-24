@@ -4,7 +4,7 @@ import { tag } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { skirting } from '../../../../../components/architecture/skirting'
 import { dogEar, pasteSmear, pastedPaper } from '../../../../../components/signs/pasted-paper'
-import { handbill, weathered, type Picture } from '../../../../../components/signs/handbill'
+import { handbill, type Picture } from '../../../../../components/signs/handbill'
 
 // One straight stretch of the turning passage, in the wall's own frame: x along it, the wall face at z = 0
 // and the passage toward +z * out. A cement skirting, pipe saddles, a feed box and old bills. Inferred.
@@ -42,12 +42,41 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
     const bill = pastedPaper(.19, .28, seed + i, paper, c => { handbill(c, { firm, head, services, picture, paper,
       number: '3-82 ' + Math.floor(1000 + r() * 9000), layout: (seed + i) % 5 % 3,
       ink: i % 2 || paper === '#c98f6c' ? '#1f1d1b' : '#8c2418' })
-      weathered(c, seed * 5 + i) })
+      grime(c, seed * 13 + i) })
     bill.position.set(x + .34 + i * .172 + .012 * r(), 1.48 - (i % 2) * .09, out * (.002 + i * .0025))
     bill.rotation.set(0, out > 0 ? 0 : Math.PI, (r() - .5) * .25)
     // The paper's relief must stand off the wall, whichever way it faces.
     pasteSmear(bill, .19, .28, seed + i)
-    if ((i + seed) % 3 === 0) dogEar(bill, .19, .28, seed + i, .03)
+    if ((i + seed) % 3 === 0) dogEar(bill, .19, .28, seed + i, .018, .6, paper)
     face.add(tag(bill, 'poster-bill-' + trade))
   }
+}
+
+// Months on a damp wall: yellow patches, dirty runs, mould freckles and a browned foot.
+function grime(c: CanvasRenderingContext2D, seed: number) {
+  const r = random(seed), { width: w, height: h } = c.canvas
+  for (let i = 0; i < 26; i++) {
+    const x = r() * w, y = r() * h, size = 30 + r() * 110, fade = c.createRadialGradient(x, y, 0, x, y, size)
+    const tone = i % 3 ? '122,90,40' : '64,60,38'
+    fade.addColorStop(0, 'rgba(' + tone + ',' + (.1 + r() * .26) + ')')
+    fade.addColorStop(1, 'rgba(' + tone + ',0)')
+    c.fillStyle = fade
+    c.fillRect(x - size, y - size, size * 2, size * 2)
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = r() * w, top = r() * h * .4, long = h * (.2 + r() * .4), run = c.createLinearGradient(0, top, 0, top + long)
+    run.addColorStop(0, 'rgba(92,62,26,0)')
+    run.addColorStop(1, 'rgba(92,62,26,' + (.1 + r() * .18) + ')')
+    c.fillStyle = run
+    c.fillRect(x, top, 4 + r() * 12, long)
+  }
+  for (let i = 0; i < 900; i++) {
+    c.fillStyle = 'rgba(46,34,16,' + r() * .5 + ')'
+    c.beginPath(); c.arc(r() * w, h - r() ** 2 * h, .6 + r() ** 3 * 4, 0, 6.3); c.fill()
+  }
+  const foot = c.createLinearGradient(0, h, 0, h * .68)
+  foot.addColorStop(0, 'rgba(66,46,20,.45)')
+  foot.addColorStop(1, 'rgba(66,46,20,0)')
+  c.fillStyle = foot
+  c.fillRect(0, 0, w, h)
 }

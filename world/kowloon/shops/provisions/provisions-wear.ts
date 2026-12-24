@@ -34,27 +34,42 @@ export function provisionsWear(g: T.Group) {
 
   said('shop-damp')
   // A calendar from a supplier, a little crooked, and a bundle of red bags on a nail.
-  const calendar = canvasMap(128, 192, c => {
+  // The supplier's name is invented. October 1989 began on a Sunday.
+  const calendar = canvasMap(512, 768, c => {
     c.fillStyle = '#d9cfb4'
-    c.fillRect(0, 0, 128, 192)
+    c.fillRect(0, 0, 512, 768)
     c.fillStyle = '#a42a22'
-    c.fillRect(0, 0, 128, 78)
-    c.fillStyle = '#e8c36a'
-    c.fillRect(34, 14, 60, 48)
-    c.fillStyle = '#1e1a16'
-    c.font = 'bold 44px sans-serif'
+    c.fillRect(0, 0, 512, 210)
     c.textAlign = 'center'
-    c.fillText('10', 64, 54)
-    c.fillStyle = '#4b4339'
-    for (let row = 0; row < 5; row++) for (let col = 0; col < 7; col++) c.fillRect(10 + col * 16, 96 + row * 17, 9, 7)
+    c.textBaseline = 'middle'
+    c.fillStyle = '#e8c36a'
+    c.font = 'bold 76px "Kaiti TC",KaiTi,serif'
+    c.fillText('永利糧油行', 256, 76, 480)
+    c.font = 'bold 48px "Kaiti TC",KaiTi,serif'
+    c.fillText('敬贈', 256, 156)
+    c.fillStyle = '#1e1a16'
+    c.font = 'bold 84px serif'
+    c.fillText('1989', 160, 280)
+    c.fillStyle = '#a42a22'
+    c.font = 'bold 92px "Kaiti TC",KaiTi,serif'
+    c.fillText('十月', 376, 280)
+    const column = (i: number) => 46 + i * 70
+    c.font = 'bold 34px "Kaiti TC",KaiTi,serif'
+    Array.from('日一二三四五六').forEach((day, i) => { c.fillStyle = i ? '#4b4339' : '#a42a22'; c.fillText(day, column(i), 372) })
+    c.font = 'bold 44px serif'
+    for (let day = 0; day < 31; day++) {
+      c.fillStyle = day % 7 ? '#2a2620' : '#a42a22'
+      c.fillText(String(day + 1), column(day % 7), 440 + Math.floor(day / 7) * 66)
+    }
     c.fillStyle = '#00000022'
-    c.fillRect(0, 186, 128, 6)
+    c.fillRect(0, 744, 512, 24)
   })
   const sheet = new T.Mesh(new T.PlaneGeometry(.24, .36), new T.MeshStandardMaterial({ map: calendar, roughness: .85 }))
-  sheet.position.set(3.62, 1.74, south - .004)
+  // On the bare wall under the bottom shelf, clear of the stock.
+  sheet.position.set(3.05, .84, south - .004)
   sheet.rotation.set(0, Math.PI, .07)
   room.add(sheet)
-  box(room, [3.62, 1.93, south - .012], [.018, .018, .012], '#2a2723')
+  box(room, [3.05, 1.03, south - .012], [.018, .018, .012], '#2a2723')
   said('shop-provisions-calendar')
   // The bags are tied by their handles into one knot, and the knot hangs from a bent nail.
   rod(room, [2.2, 1.56, south - .004], [2.2, 1.56, south - .03], .005, '#3a342c', 8)

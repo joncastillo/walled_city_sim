@@ -104,6 +104,10 @@ stays clear.
 | Grocer with rice sacks, tins, oil | General period practice only | All of it |
 | Hardware with brooms, buckets, basins, rope | City of Darkness p. 82 (brooms) | Name, bay, stock |
 
+Each trade is its own module in [world/kowloon/shops/road-fronts](../world/kowloon/shops/road-fronts), built facing +z
+with its wall at z 0, so the original scene can place one without loading the block. `road-shops.ts` only places them
+and their keepers. The fronts need `loadGoods()` and `loadProduce()` first. The scores below predate the rebuilt fronts.
+
 Vehicles parked or standing (`road-vehicles.ts`): two taxis, a public light bus, a double decker at a stop, a box
 lorry, a stake lorry, a van, two saloons, two hatchbacks, a motorbike and two handcarts. The code refuses to build if
 one overlaps another object or blocks the mouth of alley B. Kinds follow U24 and U25; places and the lorry's company

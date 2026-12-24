@@ -5,9 +5,9 @@ import { canvasMap } from '../../../materials/canvas-map'
 // A tall pressed-steel enamel plate: rounded corners, a rolled rim, a number over the characters,
 // four screws, and rust creeping from chips. Origin at the middle of the back, facing +Z.
 const han = '"Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", sans-serif'
-export type EnamelPlate = { text: string, number?: string, width: number, height: number, ground?: string, ink?: string, seed?: number }
+export type EnamelPlate = { text: string, number?: string, width: number, height: number, ground?: string, ink?: string, border?: string, font?: string, seed?: number }
 
-export function enamelPlate({ text, number = '', width, height, ground = '#c9c6b4', ink = '#8d1c14', seed = 1 }: EnamelPlate) {
+export function enamelPlate({ text, number = '', width, height, ground = '#c9c6b4', ink = '#8d1c14', border = '#1f3c55', font = han, seed = 1 }: EnamelPlate) {
   const g = new T.Group(), round = Math.min(width, height) * .12, x = width / 2, y = height / 2
   const shape = new T.Shape()
   shape.moveTo(-x + round, -y); shape.lineTo(x - round, -y); shape.quadraticCurveTo(x, -y, x, -y + round)
@@ -17,13 +17,13 @@ export function enamelPlate({ text, number = '', width, height, ground = '#c9c6b
   const map = canvasMap(Math.round(width * 1600), Math.round(height * 1600), c => {
     const w = c.canvas.width, h = c.canvas.height, r = random(seed)
     c.fillStyle = ground; c.fillRect(0, 0, w, h)
-    c.strokeStyle = '#1f3c55'; c.lineWidth = w * .035; c.strokeRect(w * .055, w * .055, w * .89, h - w * .11)
+    c.strokeStyle = border; c.lineWidth = w * .035; c.strokeRect(w * .055, w * .055, w * .89, h - w * .11)
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1f3c55'
     const top = number ? h * .17 : h * .06
     c.font = 'bold ' + w * .17 + 'px Arial, sans-serif'
     if (number) { c.fillText(number, w / 2, h * .11, w * .7); c.fillRect(w * .14, h * .15, w * .72, w * .02) }
     const step = (h * .93 - top) / text.length, size = Math.min(step * .9, w * .62)
-    c.fillStyle = ink; c.font = '900 ' + size + 'px ' + han
+    c.fillStyle = ink; c.font = '900 ' + size + 'px ' + font
     ;[...text].forEach((t, i) => c.fillText(t, w / 2, top + step * (i + .5)))
     // Chips at the edges and screws, each with a rust stain running down.
     const chip = (u: number, v: number, s: number) => {

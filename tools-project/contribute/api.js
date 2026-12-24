@@ -25,6 +25,9 @@ const PICK_MINUTES = 30
 // A helper counts as running when it last spoke this recently. A running helper says so every minute, so one that
 // was cut off shows as stopped after this long, and as running again when its next sign of life arrives.
 const ONLINE_MINUTES = 3
+// An older helper sends no sign of life. A task in its hands counts as running this long after its last step.
+// A newer helper that fell silent this long was cut off without a goodbye, and its tasks go back to the queue.
+const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 15
 const ago = (now, minutes) => new Date(Date.parse(now) - minutes * 6e4).toISOString()
 const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
@@ -275,6 +278,9 @@ async function claim(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
   const tools = ['claude', 'codex'].filter(tool => (body.tools || []).includes(tool))
   if (!tools.length) fail(400, 'List the tools you have: claude, codex or both')
+  // Tasks held by a helper that was cut off without a goodbye go back to the queue, for this helper or the next.
+  await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where state='claimed' and contributor in (select id from contributors where session is not null and seen<?)")
+    .bind(ago(now, SILENT_MINUTES)).run()
   const spent = await used(env, who, now)
   if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
   if (who.weekly_usd && spent.usd >= who.weekly_usd) fail(409, 'Your weekly dollar budget is reached')
@@ -313,7 +319,7 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
 async function waiting(env, who, now, tools) {
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 200')
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, requires, wanted, wanted_at, kind from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) order by ' + BY_KIND + ', created limit 400')
     .bind(now, ...tools, who.id, who.id).all()
   // picker is the person a task is kept for. A task kept for someone else is left out.
   const since = ago(now, PICK_MINUTES)
@@ -538,7 +544,7 @@ async function passPicture(request, env) {
 async function queue(env) {
   const [states, open] = await Promise.all([
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
-    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 200').all(),
+    env.DB.prepare("select id, title, needs, requires, created, kind from tasks where state='open' order by " + BY_KIND + ', created limit 400').all(),
   ])
   return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
 }
@@ -551,8 +557,8 @@ async function dashboard(env, who, now) {
     env.DB.prepare('select t.id, t.title, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by t.step_at desc limit 30").bind(now).all(),
   ])
   const mine = busy.results.find(row => row.contributor === who.id)
-  // An older helper sends no sign of life while its AI works, so a task in its hands counts as running too.
-  const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session)
+  // An older helper sends no sign of life while its AI works, so a task in its hands counts as running for a while too.
+  const online = (who.seen || '') > ago(now, ONLINE_MINUTES) || Boolean(mine && !who.session && (mine.step_at || '') > ago(now, OLD_HELPER_MINUTES))
   // What this run of the helper has given so far: the work sent since it started.
   const given = online && who.session_at ? await env.DB.prepare("select coalesce(sum(tokens),0) tokens, count(*) tasks from contributions where contributor=? and kind='token' and at>=?").bind(who.id, who.session_at).first() : null
   return json({
@@ -562,7 +568,7 @@ async function dashboard(env, who, now) {
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
     // Until the helper has run once, nothing is known about the computer, so every task is shown as fitting.
-    open: open.slice(0, 60).map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
+    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: row.picker === who.id,
       fits: !who.hardware || fits(machine(read(row.requires)), has) })),
     working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
   })
@@ -630,8 +636,10 @@ function boardSender(request, env) {
 // the road and people's faces are never offered. The board also carries the open wall and room tasks of Mei's
 // building from the scene records (board.tasks). They are offered the same way.
 const OFFERED = ['Shops and alley', 'Building 1', "Mei's building", 'Kwong Ming lane']
-const OFFER_AT_ONCE = 200, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
-const NOT_WORK = /worked on now|given to a rented|draft preview|not an object/i
+const OFFER_AT_ONCE = 400, QUIET_HOURS = 12, OFFER_AGAIN_DAYS = 3
+const NOT_WORK = /worked on now|given to a rented|paused|draft preview|not an object/i
+// For an object whose note does not name its code.
+const FIND_CODE = 'The work board does not name the code that draws it. Search world/, components/ and materials/ for its name or its scene tag.'
 const OBJECT = `Improve one part of the game: {TITLE}.
 
 WHERE IT IS
@@ -653,15 +661,23 @@ RULES
 
 End with a few plain sentences: what you changed, your own score out of 100, and the worst fault that remains.`
 
+// The objects the project's own agents hold, one list for each sender that named itself.
+async function heldLists(env) {
+  const kept = await env.FILES.get('work/held.json'), stored = kept ? await new Response(kept.body).json() : {}
+  return stored.lists || (stored.keys ? { project: stored } : {})
+}
+
 // Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
 // object is finished or a project agent has taken it.
 async function offer(env, board, now) {
-  const kept = await env.FILES.get('work/held.json'), list = kept ? await new Response(kept.body).json() : {}
-  const held = new Set(list.until > now ? list.keys : [])
+  const held = new Set(Object.values(await heldLists(env)).filter(list => list.until > now).flatMap(list => list.keys))
   const quiet = item => !(item.shots || []).some(shot => Date.parse(shot.at) > Date.parse(now) - QUIET_HOURS * 36e5)
+  // Every unfinished object of the offered places that nobody is on. The ones whose note names their code come first.
+  const named = item => /Drawn by/.test(item.note || '')
   const objects = (board.items || []).filter(item => item.key && ['Pending', 'Processing'].includes(item.status) && OFFERED.includes(item.group)
-    && /Drawn by/.test(item.note || '') && !NOT_WORK.test(item.note) && !held.has(item.key) && quiet(item))
-    .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')' }])
+    && !NOT_WORK.test(item.note || '') && !held.has(item.key) && quiet(item))
+    .sort((a, b) => named(b) - named(a))
+    .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
   const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
   const wanted = new Map([...objects, ...parts])
   const { results } = await env.DB.prepare("select id, source, state, lease_until from tasks where source is not null and (state in ('open','claimed','submitted','stuck') or created>?)")
@@ -706,7 +722,9 @@ async function keepWork(request, env, name, now) {
   if (request.method === 'PUT' && name === 'held') {
     const body = await request.json().catch(() => ({})), keys = (Array.isArray(body.keys) ? body.keys : []).map(key => clean(key, 80)).filter(Boolean).slice(0, 2000)
     const until = new Date(Date.parse(now) + Math.max(1, Math.min(72, Number(body.hours) || 12)) * 36e5).toISOString()
-    await env.FILES.put('work/held.json', JSON.stringify({ keys, until }), { httpMetadata: { contentType: 'application/json' } })
+    // Each sender keeps its own list under its name, so two sessions do not wipe each other's.
+    const lists = { ...await heldLists(env), [clean(body.from, 40) || 'project']: { keys, until } }
+    await env.FILES.put('work/held.json', JSON.stringify({ lists }), { httpMetadata: { contentType: 'application/json' } })
     return json({ held: keys.length, until }, 201)
   }
   const shot = name.replace(/^shot\//, '')

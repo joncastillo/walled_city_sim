@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { BRUSH, GROTESQUE, brush, cellOf, type Cell } from './double-decker-bus-kit'
+import portraits from '../assets/news-stand/portraits.webp?url'
 
 // Everything printed that the stand sells, on one sheet. ALL OF IT IS INVENTED: the newspapers' names, their
 // headlines and pictures, the magazines, the cigarette brands and the prices. None is a real title of 1989.
@@ -27,6 +28,10 @@ const magazines: [string, string, string, 'face' | 'car' | 'fighter' | 'child' |
   ['\u529f\u592b\u5c0f\u5b50', '#c2342c', '#1d1b17', 'fighter'], ['\u7d05\u8c46\u6587\u85dd', '#8a1f2a', '#f6e7a2', 'face'],
   ['\u91e3\u9b5a\u6a02', '#3a8a8a', '#fdf5dc', 'car'], ['\u65b0\u77e5\u6708\u520a', '#e8e2d2', '#27507c', 'set'],
 ]
+// Cover photographs: which portrait of ../assets/news-stand/portraits.webp (five to a row, each 128 by 172) goes on
+// which magazine. The sheet is rendered from the game's own figures under studio lights, so the models on the covers
+// are invented people, not stars of 1989. The comics, motoring, racing and wireless covers keep their drawings.
+const PORTRAIT: Record<number, number> = { 0: 0, 1: 1, 5: 2, 9: 3, 10: 4, 13: 5, 2: 6, 3: 7, 12: 8 }
 // [brand, pack colour, band colour]
 const packs: [string, string, string][] = [
   ['\u91d1\u9f8d', '#b3221a', '#e9c04a'], ['\u96d9\u9db4', '#f1ecdc', '#27507c'], ['\u6d77\u9dd7', '#2c6fa8', '#f1ecdc'],
@@ -46,6 +51,8 @@ export const cells = {
 }
 
 export function printed() {
+  // Set while the sheet is painted: paints the covers again once their photographs have loaded.
+  let photographed: (sheet: HTMLImageElement) => void = () => {}
   const map = canvasMap(1024, 1024, c => {
     const b = brush(c, 1989)
     b.fill('#ddd8c8', 0, 0, 1024, 1024)
@@ -102,7 +109,8 @@ export function printed() {
     // The cut edges of a pile: fine level lines, a few copies standing proud.
     b.fill('#d6d0be', 960, 0, 64, 456)
     for (let y = 0; y < 456; y += 2) b.fill('rgba(70,64,52,' + (.12 + b.r() * .3) + ')', 960, y, 64, 1)
-    magazines.forEach(([title, ground, ink, subject], i) => {
+    const cover = (i: number, sheet?: HTMLImageElement) => {
+      const [title, ground, ink, subject] = magazines[i], shot = sheet ? PORTRAIT[i] : undefined
       const x = (i % 8) * MAG_W, y = 456 + Math.floor(i / 8) * MAG_H, mx = x + MAG_W / 2
       c.save(); c.beginPath(); c.rect(x, y, MAG_W, MAG_H); c.clip()
       b.fill(ground, x, y, MAG_W, MAG_H)
@@ -112,7 +120,8 @@ export function printed() {
       foot.addColorStop(0, 'rgba(20,14,10,0)'); foot.addColorStop(1, 'rgba(20,14,10,.34)')
       c.fillStyle = foot; c.fillRect(x, y + 90, MAG_W, MAG_H - 90)
       const dark = '#1d1b17'
-      if (subject === 'face' || subject === 'child') {
+      if (sheet && shot !== undefined) c.drawImage(sheet, (shot % 5) * MAG_W, Math.floor(shot / 5) * MAG_H, MAG_W, MAG_H, x, y, MAG_W, MAG_H)
+      else if (subject === 'face' || subject === 'child') {
         // A cover portrait in the manner of a tinted studio photograph: shoulders, neck, hair, a lit and a shaded
         // cheek, eyes, brows, nose and mouth. Each cover varies the hair, the dress and the turn of the head.
         const kid = subject === 'child', turn = (i % 3 - 1) * 3, fy = y + (kid ? 100 : 96), fw = kid ? 20 : 19, fh = kid ? 22 : 25
@@ -172,7 +181,9 @@ export function printed() {
       // Covers hung in the sun fade and curl.
       b.fill('rgba(236,230,210,' + (.1 + b.r() * .22) + ')', x, y, MAG_W, MAG_H)
       c.restore()
-    })
+    }
+    magazines.forEach((_, i) => cover(i))
+    photographed = sheet => { c.textBaseline = 'middle'; c.textAlign = 'center'; for (const i of Object.keys(PORTRAIT)) cover(+i, sheet) }
     packs.forEach(([brand, ground, band], i) => {
       const x = i * 64
       b.fill(ground, x + 1, 800, 62, 100); b.fill(band, x + 1, 800, 62, 16); b.fill(band, x + 1, 872, 62, 8)
@@ -195,6 +206,9 @@ export function printed() {
     b.fill('#e9c04a', 640, 900, 128, 124); c.fillStyle = '#b3221a'; c.beginPath(); c.arc(704, 950, 34, 0, 7); c.fill(); text('\u706b', 704, 952, 40, '#e9c04a'); text('\u5b89\u5168\u706b\u67f4', 704, 1004, 18, '#1d1712')
     b.fill('#dcd7c6', 768, 900, 256, 124); type(776, 908, 240, 108)
     b.fill('rgba(220,214,196,.55)', 768, 900, 256, 124)
-  })
+  }, true)
+  const sheet = new Image()
+  sheet.onload = () => { photographed(sheet); map.needsUpdate = true }
+  sheet.src = portraits
   return new T.MeshStandardMaterial({ map, roughness: .9 })
 }
