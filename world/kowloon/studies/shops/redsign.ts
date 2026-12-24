@@ -5,6 +5,7 @@ import { wares, tinStack, cartons, jar, bottle, board, snackStrip } from './ware
 import { art, artMaterial } from './art'
 import { namePost } from './redsign-post'
 import { colaChest } from './cola-chest'
+import { pouch } from './rice-hanging'
 import { paintedPanel, fuseBox } from './redsign-panel'
 import { sootedRender, landingWall, stairFlight } from './redsign-wall'
 import { callBox } from '../../../../components/props/call-box'
@@ -59,7 +60,12 @@ export function redSign(): Shop {
   box(g, [-.62, 1.35, -.74], [.14, 2.7, 1.5], sootedRender(5))
   const lamp = new T.Group()
   place(g, lamp, 0, 0, 0)
-  box(lamp, [-1.32, 2.57, -1.56], [.34, .1, .08], glow('#dff4ee', 1.7))
+  // The tube hangs crooked from one end of its rusty hood.
+  const fitting = place(lamp, new T.Group(), -1.32, 2.55, -1.53, .28)
+  fitting.rotation.z = -.19
+  box(fitting, [0, .045, -.012], [.42, .06, .11], '#2c2a24').rotation.x = .3
+  rod(fitting, [-.17, 0, .018], [.17, 0, .018], .022, glow('#dff4ee', 1.9), 10)
+  for (const x of [-.18, .18]) box(fitting, [x, .004, .012], [.026, .06, .06], '#4a463a')
   light(lamp, [-1.35, 2.4, -1.3], '#6fb4c8', 2.2, 2.6)
   light(lamp, [-.95, .75, -.25], '#ff7a14', 1.5, 1.6)
 
@@ -72,19 +78,30 @@ export function redSign(): Shop {
   // The whole board leans a little, as the lettering does in the photograph.
   panel.rotation.z = .03
   // Lamp light from the lane falls in a broken stripe up the stair treads.
+  // Its edges are soft and broken, where bars, flex and the worn nosings get in the way.
   const patch = canvasMap(128, 128, c => {
     const s = random(417)
-    for (let i = 0; i < 420; i++) {
-      c.fillStyle = `rgba(255,${110 + s() * 60},20,${.03 + s() * .09})`
-      const x = 64 + (s() - .5) * 62, y = 6 + s() * 116
-      c.fillRect(x, y, 8 + s() * 30, 5 + s() * 16)
+    for (let i = 0; i < 260; i++) {
+      const x = 64 + (s() - .5) * (s() * 90), y = 64 + (s() - .5) * 104, reach = 3 + s() ** 2 * 18
+      const bloom = c.createRadialGradient(x, y, 0, x, y, reach)
+      bloom.addColorStop(0, `rgba(255,${104 + s() * 66},18,${.05 + s() * .16})`)
+      bloom.addColorStop(1, 'rgba(255,120,20,0)')
+      c.fillStyle = bloom
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    }
+    c.globalCompositeOperation = 'destination-out'
+    c.lineCap = 'round'
+    for (let i = 0; i < 5; i++) {
+      c.strokeStyle = `rgba(0,0,0,${.4 + s() * .5})`
+      c.lineWidth = 3 + s() * 7
+      c.beginPath(); c.moveTo(0, s() * 128); c.lineTo(128, s() * 128); c.stroke()
     }
   })
   const stripe = (w: number, h: number, x: number, y: number, z: number, strength: number) => {
     place(g, new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: patch, opacity: strength, transparent: true, depthWrite: false, blending: T.AdditiveBlending })), x, y, z)
   }
-  for (let i = 0; i < 6; i++) stripe(.34, .2, -1.05 + i * .01, i * .22 + .11, -.062 - i * .22, .6 - i * .05)
-  stripe(.36, .3, -.98, 1.45, -1.617, .45)
+  for (let i = 0; i < 6; i++) stripe(.4 - (i % 3) * .06, .24, -1.05 + i * .012 + (i % 2) * .035, i * .22 + .1, -.062 - i * .22, .95 - i * .09)
+  stripe(.42, .42, -.98, 1.47, -1.617, .7)
   // The bent conduit and hood of the stair lamp.
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
   // The store's call box hangs over the first character of its name, as in the photograph.
@@ -194,6 +211,12 @@ export function redSign(): Shop {
   // Stock stacked along the far end of the counter.
   for (const [i, y] of [.18, .46, .74, 1.0].entries()) for (let k = 0; k < 3; k++) cartons(g, stock[(k + i * 3) % stock.length], 2.6 + k * .12, y, -.24 - (i % 2) * .08, 1, 2, [.105, .13 + (k % 2) * .05, .16], 380 + i * 4 + k)
   for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i, 1.6)
+  // Clear bags of dried goods and sweets knotted up among the strips, no two hung at one height.
+  for (let i = 0; i < 16; i++) {
+    const q = random(i + 3700), x = 1.62 + i * .08 + q() * .03, y = 1.5 + (i % 3) * .11 + q() * .08, z = -.24 - (i % 2) * .09, size = .032 + q() * .022
+    pouch(g, x, y, z, size, size * 2.5, ['#d8d4c4', '#c48a4a', '#a84a38', '#8fa08a'][i % 4], 700 + i)
+    rod(g, [x, y + size * 2.4, z], [x + (q() - .5) * .03, 2.14, z], .0014, '#4a4438', 3)
+  }
   tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
   // The study keeps one lamp, so the store's own tube light is carried on its surfaces.
   lit(g.children.slice(storeFrom), .24)
