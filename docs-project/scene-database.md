@@ -181,8 +181,39 @@ To get a copy back, on any machine that has the key:
 
 To restore records, stop `kowloon-db`, replace `data/scenes.sqlite` with a
 backup, delete any `scenes.sqlite-journal` file beside it and start the
-container. Copy missing files back to `data/files`. Vectors are not
-backed up. Rebuild them with `index SCENE rebuild`.
+container. Copy missing files back to `data/files`. These two copies do not
+hold vectors. Rebuild them with `index SCENE rebuild`.
+
+### Copy to this computer
+
+[local_backup.py](../tools/workflow/database/local_backup.py) saves zips in
+`D:/backup`. It needs Python 3.11+ and SSH access to the TX2. Use `--to`
+for another folder. The database stays in use while it runs.
+
+    python tools/workflow/database/local_backup.py --host USER@TX2_ADDRESS
+    python tools/workflow/database/local_backup.py
+
+The first run makes a full zip and remembers the address in the backup
+folder. Each later run makes a small `.patch.zip` with the new files and
+the changed parts of the records. Nothing is saved when nothing changed.
+
+- Keep every zip. A patch needs all the zips back to its full backup.
+- Run it with `--full` now and then, such as monthly. When that zip passes
+  `check`, older zips can go.
+- Vectors and `extras` are only in full zips. After restoring a patch,
+  rebuild the vectors with `index SCENE rebuild`.
+- The review page is left out because it is rebuilt from the records. The
+  login in `env` and the `tunnel` folder are left out because they are
+  secret. Keep your own copy of those.
+
+Check every zip, or rebuild the data in a new folder:
+
+    python tools/workflow/database/local_backup.py check
+    python tools/workflow/database/local_backup.py restore D:/restored
+    python tools/workflow/database/local_backup.py restore D:/restored --at ZIP_NAME
+
+Restore only writes to the new folder. To use it, stop `kowloon-db` and
+copy `data` to the TX2 as described above.
 
 ## Move from Cloudflare on 2026-12-22
 
