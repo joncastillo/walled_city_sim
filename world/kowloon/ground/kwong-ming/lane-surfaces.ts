@@ -21,7 +21,7 @@ import { balconyGrille } from '../../../../components/architecture/balcony-grill
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { patch } from './wall-patches'
 import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
-import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
@@ -344,7 +344,15 @@ function lattice(o: T.Group) {
   }
   for (const y of [.14, .9, 1.55]) rod(far, [.48, y, .075], [1.06, y, .075], .012, '#2a2722')
   for (let i = 0; i < 12; i++) { const x = .52 + (i % 6) * .09, y = .34 + (i % 3) * .3 + Math.floor(i / 6) * .14; wire(far, [[x - .018, y - .022, .06], [x, y, .085], [x + .018, y + .022, .062]], .0032, '#6b675c') }
-  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, '#2e2b26', 8)
+  const scale = barRust(425)
+  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, new T.MeshStandardMaterial({ color: '#4c453c', map: scale, bumpMap: scale, bumpScale: 2, roughness: .5, metalness: .4 }), 14)
+  // Its ends are capped and bolted through.
+  for (const [x, y] of [[-.56, .98], [.12, 1.5]]) rod(o, [x, y, .15], [x, y, .172], .016, '#7d6a54', 6)
+  // A sheet of rusted tin, ribbed and nailed, closes the gap over the leaf.
+  const tin = new T.MeshStandardMaterial({ color: '#77695a', map: scale, bumpMap: scale, bumpScale: 2, roughness: .6, metalness: .45 })
+  box(o, [-.2, 1.43, .012], [.62, .3, .012], tin)
+  for (let x = -.48; x < .1; x += .052) rod(o, [x, 1.29, .018], [x + .003, 1.575, .018], .01, tin, 8)
+  for (let x = -.47; x < .1; x += .104) rod(o, [x, 1.545, .024], [x, 1.545, .033], .006, '#3a2e24', 6)
   rod(o, [-.56, 1.01, .155], [.12, 1.53, .155], .006, '#7a756a', 6)
   // The screen stands out from the wall at a slant, as a second leaf swung back.
   const screen = new T.Group()
