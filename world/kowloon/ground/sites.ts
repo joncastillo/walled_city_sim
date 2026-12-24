@@ -6,7 +6,6 @@ import { kwongWing } from '../buildings/kwong-wing'
 import { loadBarberProps, salonShop } from '../shops/barber'
 import { loadTradeDrafts } from '../../../components/household/trade-drafts'
 import { stand } from '../interiors/furnishing'
-import { floorY } from '../buildings/mei-building/plan'
 import { applyMeiLight, loadMeiLight } from '../mei-light'
 import { detailHome } from '../../../components/interiors/home-details'
 import { placeHome } from '../../../components/interiors/home-places'
@@ -75,7 +74,7 @@ export const sites = defineSites([
       const homes: [number, T.Object3D[], string][] = []
       for (const { y, items } of building.floors()) {
         const before = root.children.length
-        stand(root, y, items, y > floorY(8) - 1 && y < floorY(9) + 1 ? dressed : undefined)
+        stand(root, y, items, y > building.floorY(8) - 1 && y < building.floorY(9) + 1 ? dressed : undefined)
         // The family home on 5/F and the dumpling works on 6/F.
         const home = items.some(([name]) => name === 'homeplay') ? 'family' : items.some(([name]) => name === 'roller') ? 'dumplings' : ''
         if (home) homes.push([y, root.children.slice(before), home])

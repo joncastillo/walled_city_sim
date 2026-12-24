@@ -37,6 +37,7 @@ function meiLampAt(pos: T.Vector3) {
 
 export const building = {
   units,
+  floorY,
   // What the game is to draw in the rooms of each floor, and that floor's height.
   floors: () => fitted.rooms ? Array.from({ length: top - 1 }, (_, i) => ({ y: floorY(i + 1), items: furniture(i + 1) })) : [],
   // The shop's inside north-west corner and size, for the game to furnish.
