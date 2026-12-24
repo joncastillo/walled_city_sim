@@ -104,7 +104,7 @@ stays clear.
 | Grocer with rice sacks, tins, oil | General period practice only | All of it |
 | Hardware with brooms, buckets, basins, rope | City of Darkness p. 82 (brooms) | Name, bay, stock |
 
-Each trade is its own module in [world/kowloon/shops/road-fronts](../world/kowloon/shops/road-fronts), built facing +z
+Each trade is its own module in [world/kowloon/north-block/road-fronts](../world/kowloon/north-block/road-fronts), built facing +z
 with its wall at z 0, so the original scene can place one without loading the block. `road-shops.ts` only places them
 and their keepers. The fronts need `loadGoods()` and `loadProduce()` first. The scores below predate the rebuilt fronts.
 

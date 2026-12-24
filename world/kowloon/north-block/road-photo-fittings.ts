@@ -1,9 +1,12 @@
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../components/characters/people'
-import { random } from '../../../engine/objects'
-import { estate, road } from './road-plan'
+import { road } from './road-plan'
 import { kit, tone } from './road-kit'
+import { nameStack as enamelNameStack } from '../../../components/signs/name-stack'
 import { redBag } from './road-red-bag'
+import { washing } from './road-washing'
+import { browsing } from './road-man-browsing'
+import { sorting } from './road-man-sorting'
 import { waiting } from './road-man-waiting'
 
 // More things copied from the two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06): a dentist's
@@ -25,30 +28,7 @@ function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
 // Six white squares, one black brush character each, up a steel post beside a shop (P06, left of the KENT sign). The
 // characters are read by eye from a small photograph as a Lee family dental clinic and may be wrong.
 const stackName = '\u{674e}\u{6c0f}\u{7259}\u{79d1}\u{8a3a}\u{6240}'
-export function nameStack() {
-  const g = new T.Group(), k = kit(g), steel = tone('#6f7473', .5, 2), side = .42, first = 3.1
-  k.tube(steel, 0, (first + side * 6 + .3) / 2, 0, .035, .04, first + side * 6 + .3)
-  for (const [i, sign] of [...stackName].entries()) {
-    const face = new T.MeshStandardMaterial({ roughness: .7, map: drawn(128, 128, c => {
-      c.fillStyle = '#ece8dc'; c.fillRect(0, 0, 128, 128)
-      // Rain streaks from the top edge and a rust bleed at the fixing.
-      for (let s = 0; s < 9; s++) { c.fillStyle = 'rgba(70,62,50,' + (.05 + (s * 7 + i * 3) % 5 * .025) + ')'; c.fillRect((s * 37 + i * 19) % 124, 0, 3, 30 + (s * 53 + i * 11) % 80) }
-      c.fillStyle = 'rgba(120,70,40,.35)'; c.fillRect(0, 56, 9, 12)
-      c.strokeStyle = '#3a3a38'; c.lineWidth = 5; c.strokeRect(2, 2, 124, 124)
-      c.fillStyle = '#17171a'; c.font = '500 86px "SignBrushEstate", "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-      c.fillText(sign, 64, 68)
-    }) })
-    const y = first + (5 - i) * side + side / 2
-    // The squares face along the road, both ways, and hang off the post on a short strap.
-    const board = k.box(face, 0, y, -.3, .025, side - .02, side - .02)
-    board.name = 'square-' + i
-    k.box(steel, 0, y, -.05, .02, .03, .1)
-    // Tied back to the shop front: a flat strap from the post to the wall behind each square.
-    k.box(steel, 0, y + side * .4, .17, .025, .018, .34)
-    k.box(steel, 0, y + side * .4, .34, .07, .05, .012)
-  }
-  return g
-}
+export const nameStack = () => enamelNameStack({ name: stackName })
 
 // One 2 m length of kerb railing, as P03 shows at the junction. On the city side: dark green paint, square posts, a
 // top and a middle rail, and on some lengths a white board filling the lower half. Under the estate: a lighter, thinner
@@ -98,94 +78,13 @@ export function railing(city: boolean, boarded: boolean, turnedEnd = false) {
   return g
 }
 
-// Washing poles out of the estate's windows, as P03 shows on every upper floor: a bamboo pole from the sill with a
-// few garments threaded on it. One mesh for the poles and one for the cloth.
-export function washing(low: boolean, from = -Infinity, to = Infinity) {
-  const r = random(8907), g = new T.Group(), poles: T.Matrix4[] = [], cloth: number[] = [], tops: number[] = [], uv: number[] = [], tint: number[] = []
-  const podiumTop = 6.2, storey = 2.75, bay = 3.2, deckBack = 5, colours = ['#e8e4d8', '#c9d3dc', '#d9b8ae', '#8f9aa6', '#e3d9a8', '#b9c4a6', '#6f6a78', '#d7d2c8', '#a94f45', '#5d7391']
-  const hue = new T.Color(), m = new T.Matrix4(), tilt = new T.Quaternion(), one = new T.Vector3(1, 1, 1)
-  for (const [x0, x1, floors, back] of estate) {
-    const z = road.estateFront - deckBack - back
-    for (let x = x0 + 2.4 + bay / 2; x < x1 - 2.4; x += bay) for (let f = 0; f < floors - 2; f++) {
-      if (x < from || x > to) continue
-      if (r() > (low ? .2 : .62)) continue
-      const y = podiumTop + f * storey + 1.05 + r() * .1, reach = 1.9 + r() * r() * 1.6, px = x + (r() - .5) * 1.8, droop = .04 + r() * .09
-      // The pole leans a little down and to one side.
-      tilt.setFromEuler(new T.Euler(Math.PI / 2 + droop, 0, (r() - .5) * .34))
-      poles.push(m.compose(new T.Vector3(px, y - Math.sin(droop) * reach / 2, z + reach / 2), tilt, new T.Vector3(1, reach, 1)).clone())
-      for (let at = .3 + r() * .3; at < reach - .2; at += .3 + r() * .5) {
-        // One of four garments from the sheet below: shirt, trousers, towel, vest.
-        const kind = Math.floor(r() * 4), wide = [.62, .42, .5, .44][kind] * (.85 + r() * .3), drop = [.62, .92, .8, .55][kind] * (.85 + r() * .3)
-        const top = y - droop * at - .015, turn = (r() - .5) * .9, u0 = kind / 4, u1 = u0 + .25
-        const dx = Math.sin(turn) * wide / 2, dz = Math.cos(turn) * wide / 2, cz = z + at
-        hue.set(colours[Math.floor(r() * colours.length)]).multiplyScalar(.82 + r() * .18)
-        // Hung damp, each garment falls in a few folds that deepen towards a hem swung slightly by the wind.
-        tops.push(px - dx, top, cz - dz, px + dx, top, cz + dz)
-        const swing = Math.sin(px * 13 + at * 7) * .08, phase = (px * 17 + at * 29) % 6, nx = dz / wide * 2, nz = -dx / wide * 2
-        const point = (i: number, j: number) => {
-          const u = i / 4, v = j / 3, out = (Math.sin(u * 11 + phase) * .045 + swing) * v
-          cloth.push(px - dx + 2 * dx * u + nx * out, top - drop * v - Math.sin(u * 7 + phase) * .025 * v, cz - dz + 2 * dz * u + nz * out)
-          uv.push(u0 + (u1 - u0) * u, 1 - v); tint.push(hue.r, hue.g, hue.b)
-        }
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) point(i + a, j + b)
-      }
-    }
-  }
-  // Wooden pegs on the top edge of each garment, and the iron ring at the sill that each pole is seated in.
-  const pegs = new T.InstancedMesh(new T.BoxGeometry(.022, .075, .018), tone('#c9a86a', .8, 2), tops.length / 3)
-  for (let i = 0, n = 0; i < tops.length; i += 6) for (const k of [.16, .84])
-    pegs.setMatrixAt(n++, m.makeTranslation(tops[i] + (tops[i + 3] - tops[i]) * k, tops[i + 1], tops[i + 2] + (tops[i + 5] - tops[i + 2]) * k))
-  const rings = new T.InstancedMesh(new T.TorusGeometry(.04, .011, 5, 10), tone('#4a3f34', .6, 2), poles.length)
-  const centre = new T.Vector3(), axis = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3()
-  poles.forEach((p, i) => {
-    p.decompose(centre, turn, size)
-    axis.set(0, 1, 0).applyQuaternion(turn)
-    centre.addScaledVector(axis, -size.y / 2 + .05)
-    rings.setMatrixAt(i, m.compose(centre, turn.setFromUnitVectors(new T.Vector3(0, 0, 1), axis), one))
-  })
-  g.add(pegs, rings)
-  const bamboo = new T.InstancedMesh(new T.CylinderGeometry(.016, .02, 1, 6), tone('#b89a5a', .7, 2), poles.length)
-  poles.forEach((p, i) => bamboo.setMatrixAt(i, p))
-  bamboo.name = 'estate-washing-poles'
-  const sheet = new T.BufferGeometry()
-  sheet.setAttribute('position', new T.Float32BufferAttribute(cloth, 3))
-  sheet.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  sheet.setAttribute('color', new T.Float32BufferAttribute(tint, 3))
-  sheet.computeVertexNormals()
-  // Four garment shapes on one sheet, cut out by alpha and tinted per garment: a plain weave with fold shadows.
-  const cut = document.createElement('canvas')
-  cut.width = 512; cut.height = 128
-  const c = cut.getContext('2d')!
-  const shape = (cell: number, points: [number, number][]) => {
-    c.beginPath()
-    points.forEach(([x, y], i) => i ? c.lineTo(cell * 128 + x, y) : c.moveTo(cell * 128 + x, y))
-    c.closePath(); c.fillStyle = '#f4f2ee'; c.fill()
-  }
-  // Shirt threaded through its sleeves, trousers by the waist, a towel folded over, a vest by its straps.
-  shape(0, [[2, 2], [126, 2], [126, 40], [98, 46], [100, 124], [28, 124], [30, 46], [2, 40]])
-  shape(1, [[22, 2], [106, 2], [112, 126], [72, 126], [64, 44], [56, 126], [16, 126]])
-  shape(2, [[8, 2], [120, 2], [118, 126], [10, 122]])
-  shape(3, [[26, 2], [44, 2], [50, 30], [78, 30], [84, 2], [102, 2], [108, 124], [20, 124]])
-  c.globalCompositeOperation = 'source-atop'
-  for (let i = 0; i < 512; i += 2) { c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(i, 0, 1, 128) }
-  for (let i = 0; i < 128; i += 2) { c.fillStyle = 'rgba(0,0,0,.04)'; c.fillRect(0, i, 512, 1) }
-  for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(0,0,0,' + (.06 + (i * 7 % 5) * .03) + ')'; c.fillRect((i * 53) % 506, 6 + (i * 29) % 30, 3 + i % 5, 120) }
-  c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, 0, 512, 5)
-  const weave = new T.CanvasTexture(cut)
-  weave.colorSpace = T.SRGBColorSpace; weave.anisotropy = 8
-  const hung = new T.Mesh(sheet, new T.MeshStandardMaterial({ map: weave, vertexColors: true, roughness: .95, side: T.DoubleSide, alphaTest: .5 }))
-  hung.name = 'estate-washing'
-  g.add(bamboo, hung)
-  return g
-}
-
 // The four people copied from the photographs.
 // P03: someone in a dark jacket carrying a red bag along the city pavement, and a man in a white shirt at the kerb.
 // P06: a man squatting at the kerb beside the hydrant and another standing at a shop front in a white shirt.
 // [name, x on the block's road, z, turn, figure, clothes, what they do]
 export const photoPeople: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
-  ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
-  ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
+  ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers', ownSkin: true }, 'squat'],
+  ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true, ownSkin: true, shoes: '#17120f' }, 'stand'],
   ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#35363b', jacket: '#1d2029' }, true],
   ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true, ownSkin: true, shoes: '#24170f' }, false],
 ]
@@ -207,21 +106,9 @@ export function photoPerson(name: string) {
     }
     bones.torso.rotation.x = -.3
     bones.head.rotation.x = -.15
-    // Busy hands, as in P06: forearms drawn in over the knees, sorting something from an enamel bowl.
-    for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.x = .75; bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = .7 }
-    const bowl = new T.Mesh(new T.CylinderGeometry(.13, .085, .075, 20, 1, true), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .35, side: T.DoubleSide }))
-    bowl.position.set(0, .04, -.42)
-    holder.add(bowl)
-    for (let i = 0; i < 26; i++) {
-      const bean = new T.Mesh(new T.SphereGeometry(.014, 6, 4).scale(2.2, .6, .8), tone(i % 3 ? '#5c7a34' : '#8a9a4c', .7, 2))
-      bean.position.set(Math.sin(i * 2.4) * (i < 14 ? .08 : .2), i < 14 ? .045 + i % 3 * .008 : .012, -.42 + Math.cos(i * 1.7) * (i < 14 ? .08 : .17))
-      bean.rotation.y = i
-      holder.add(bean)
-    }
+    sorting(body, holder)
   } else if (bag === 'stand') {
-    // Weight on one leg.
-    // His back to the road, looking into the shop, arms hanging easy (P06).
-    bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.05; bones.elbowR.rotation.x = .22; bones.elbowL.rotation.x = .15
+    browsing(body, holder)
   } else if (name === 'road-man-white-shirt') {
     waiting(body, holder)
   } else {
