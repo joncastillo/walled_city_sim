@@ -6,6 +6,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
 import { birdCage } from '../../household/bird-cage'
 
+export { roofGarden } from './garden'
 export { roofSwing } from './swing'
 
 // Objects cut out from the rooftop photograph, the court photograph, the road front clinic board and the
@@ -225,52 +226,6 @@ export function sagLine(span = 2) {
     box(g, [x + (end ? .03 : -.03), y - .14, -.02], [.06, .6, .06], iron)
     add(g, new T.TorusGeometry(.04, .012, 8, 20), iron, [x, y, 0])
   }
-  return g
-}
-
-// P62: the roof garden, shrubs on thin trunks in oil drums and troughs, with an antenna among them.
-export function roofGarden() {
-  const g = new T.Group(), r = random(62)
-  const leaf = canvasMap(64, 64, c => {
-    c.clearRect(0, 0, 64, 64)
-    for (let i = 0; i < 26; i++) {
-      c.fillStyle = ['#2f4a36', '#48653e', '#62804c', '#3c5c56'][i % 4]
-      c.beginPath()
-      c.ellipse(10 + r() * 44, 10 + r() * 44, 9, 4.5, r() * 6, 0, 7)
-      c.fill()
-    }
-  })
-  const green = new T.MeshStandardMaterial({ map: leaf, alphaTest: .4, side: T.DoubleSide, roughness: .9 })
-  const card = new T.PlaneGeometry(.17, .17)
-  const clump = (x: number, y: number, z: number, wide: number, high: number, count: number) => {
-    for (let i = 0; i < count; i++) {
-      const a = r() * 6.28, b = Math.acos(2 * r() - 1), d = Math.cbrt(r())
-      const m = add(g, card, green, [x + Math.sin(b) * Math.cos(a) * d * wide, y + Math.cos(b) * d * high, z + Math.sin(b) * Math.sin(a) * d * wide])
-      m.rotation.set(r() * 3, r() * 6, r() * 3)
-    }
-  }
-  // Bushy clumps: left mid height, a tall round one, then a narrow cypress on the right.
-  for (const [x, trunk, wide, high, count] of [[-1.05, .7, .27, .36, 150], [-.55, 1.2, .34, .34, 210], [.98, .72, .17, .5, 160]]) {
-    wire(g, [[x, .2, 0], [x + .04, .2 + trunk * .5, .02], [x, .2 + trunk, 0]], .024, '#4a3b28')
-    clump(x, .2 + trunk, 0, wide, high, count)
-    rod(g, [x, 0, 0], [x, .34, 0], .17, metal('#6f8078'), 18)
-  }
-  for (let i = 0; i < 17; i++) {
-    const x = -.9 + i * .11 + r() * .06, h = .35 + r() * .6
-    wire(g, [[x, .2, .02], [x + (r() - .5) * .16, h, (r() - .5) * .1]], .008, '#4b5a35')
-    clump(x, h, 0, .1, .11, 22)
-  }
-  box(g, [.13, .11, 0], [1.3, .22, .3], concrete('#8d8270'))
-  box(g, [.75, .48, -.3], [.5, .96, .4], metal('#5f7f86'))
-  box(g, [-1.0, .32, -.25], [.55, .64, .35], metal('#6d9490'))
-  for (const [x, h] of [[-.2, 1.25], [.55, 1.05]]) {
-    rod(g, [x, 0, -.2], [x, h, -.2], .009, metal('#55534d'), 5)
-    for (let i = 0; i < 5; i++) rod(g, [x - .13, h - i * .075, -.2], [x + .13, h - i * .075 - .04, -.2], .005, '#4f4d48', 5)
-  }
-  for (let x = -1.3; x <= 1.3; x += .13) rod(g, [x, 0, .24], [x, .5, .24], .007, '#4a4740', 5)
-  for (const y of [.3, .5]) rod(g, [-1.3, y, .24], [1.3, y, .24], .01, '#4a4740', 5)
-  rod(g, [.18, 0, -.15], [.18, 1.45, -.15], .012, metal('#5c5a54'), 6)
-  for (let i = 0; i < 6; i++) rod(g, [.18 - .2 + i * .012, 1.45 - i * .09, -.15], [.18 + .2 - i * .012, 1.4 - i * .09, -.15], .006, '#4f4d48', 5)
   return g
 }
 
