@@ -46,7 +46,12 @@ function instanced(source: T.Mesh, places: T.Matrix4[]) {
 export function inside(k: Parts): T.Object3D[] {
   const m = matte()
   // Floors, ceilings, the engine bulkhead and the lining under the windows.
-  k.box(m, -.7, FLOOR1 - .03, 0, 8.0, .06, 2.4, { color: DECK })
+  // The lower floor: one strip down the middle and side strips that stop at the wheel boxes, so that no floor
+  // cuts across a wheel.
+  k.box(m, -.7, FLOOR1 - .03, 0, 8.0, .06, 1.34, { color: DECK })
+  const gaps = [-4.7, ...axles.flatMap(x => [x - .68, x + .68]), 3.3]
+  for (let i = 0; i < gaps.length; i += 2) for (const s of [-1, 1])
+    k.box(m, (gaps[i] + gaps[i + 1]) / 2, FLOOR1 - .03, s * .935, gaps[i + 1] - gaps[i], .06, .53, { color: DECK })
   k.box(m, 3.3, 1.5, 0, .05, 1.74, 2.4, { color: LINING })
   k.box(m, 4.0, 1.9, 0, 1.4, .05, 2.4, { color: '#3d3b33' })
   k.box(m, 0, FLOOR2 - .075, 0, 9.44, .05, 2.42, { color: CEILING })
@@ -76,7 +81,14 @@ export function inside(k: Parts): T.Object3D[] {
   k.box(m, 0, .47, 0, 9.0, .26, 1.24, { color: '#121211' })
   for (const x of [-2.6, 2.52]) k.rod(m, [x, .52, -1.0], [x, .52, 1.0], .09, { color: '#1a1917', sides: 10 })
   // The stair on the off side: seven treads climbing toward the back inside a panelled well.
-  for (let i = 0; i < 7; i++) k.box(m, -3.5 + i * .21, FLOOR1 + (i + 1) * .13, -.84, .22, (i + 1) * .26, .68, { color: i % 2 ? '#3a3934' : '#33322d' })
+  // Over the front wheel the outer part of a tread starts above the wheel liner, so that no stair shows through
+  // the wheel opening from the road.
+  for (let i = 0; i < 7; i++) {
+    const x = -3.5 + i * .21, top = FLOOR1 + (i + 1) * .26, color = i % 2 ? '#3a3934' : '#33322d'
+    const foot = Math.abs(x - axles[0]) < .7 ? 1.16 : FLOOR1
+    k.box(m, x, (FLOOR1 + top) / 2, -.585, .22, top - FLOOR1, .17, { color })
+    if (top > foot + .01) k.box(m, x, (foot + top) / 2, -.925, .22, top - foot, .51, { color })
+  }
   k.box(m, -2.9, 1.2, -.48, 1.5, 1.16, .03, { color: LINING })
   k.rod(metal(), [-3.6, 1.5, -.46], [-2.2, 2.3, -.46], .016, { color: TUBE })
   // The cab: a raised floor, the seat, the wheel on its column, the dash and the screen behind the driver.

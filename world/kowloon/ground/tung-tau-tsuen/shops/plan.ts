@@ -63,12 +63,12 @@ export const railings = [
 // west; 3 far kerb, nose east), its length and its width. The two middle lanes carry the moving traffic. The types
 // are the ones in the road photographs (docs-project/tung-tau-tsuen-road.md); where each one stands is invented.
 export const kerbParked: { id: string, x: number, lane: 0 | 3, length: number, width: number }[] = [
-  { id: 'box-lorry', x: -11.6, lane: 0, length: 5.9, width: 2.1 },
-  { id: 'stake-lorry', x: 13.6, lane: 0, length: 4.1, width: 1.8 },
+  { id: 'box-lorry', x: -11.6, lane: 0, length: 6.1, width: 2.1 },
+  { id: 'stake-lorry', x: 13.6, lane: 0, length: 5.9, width: 2.1 },
   { id: 'saloon-silver', x: 22.6, lane: 0, length: 4.4, width: 1.7 },
   { id: 'hatchback-blue', x: -20.5, lane: 0, length: 3.7, width: 1.7 },
   { id: 'red-lorry', x: -8.5, lane: 3, length: 5.9, width: 2.1 },
-  { id: 'minibus', x: 9.5, lane: 3, length: 6, width: 2 },
+  { id: 'minibus', x: 9.5, lane: 3, length: 6.4, width: 2.15 },
   { id: 'saloon-beige', x: -19.5, lane: 3, length: 4.4, width: 1.7 },
   { id: 'hatchback-red', x: 1, lane: 3, length: 3.7, width: 1.7 },
 ]

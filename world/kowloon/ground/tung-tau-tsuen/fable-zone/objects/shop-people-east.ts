@@ -76,7 +76,7 @@ const roles: Role[] = [
   {
     // Lot 6. The rice shopkeeper in a singlet, out on the pavement before his oil tins: he steadies the pan of the
     // steelyard with his right hand and pours the last of a scoop into it with his left, eyes up on the beam.
-    name: 'rice-shopkeeper', who: 'porter', clothes: { top: '#d9d6cc', bottom: '#4a463f', vest: 'trousers' }, x: L6 + 2.58, z: -.71, turn: facing(-.2, 1),
+    name: 'rice-shopkeeper', who: 'porter', clothes: { top: '#d9d6cc', bottom: '#4a463f', vest: 'trousers', ownSkin: true }, x: L6 + 2.58, z: -.71, turn: facing(-.2, 1),
     dress(s) {
       const { body } = s, b = body.bones
       atEase(body, 'L')
@@ -117,7 +117,7 @@ const roles: Role[] = [
       body.model.updateMatrixWorld(true)
       body.reach('L', s.own(-.05, hip + .12, -.2), s.own(-.3, -1, .4).sub(s.own(0, 0, 0))); body.reach('R', s.own(.05, hip + .14, -.22), s.own(.3, -1, .4).sub(s.own(0, 0, 0)))
       body.model.updateMatrixWorld(true)
-      holder.add(cape(hip + b.neck.getWorldPosition(new T.Vector3()).y - b.hips.getWorldPosition(new T.Vector3()).y - .005, hip - .09))
+      holder.add(cape(hip + b.neck.getWorldPosition(new T.Vector3()).y - b.hips.getWorldPosition(new T.Vector3()).y - .005))
     },
   },
   {
@@ -133,14 +133,15 @@ const roles: Role[] = [
       const crown = CHAIR.seat + .09 + .74
       body.reach('L', s.at(CHAIR.x - .2, crown - .03, CHAIR.z - .17), s.way(-.3, -1, -.6)); body.reach('R', s.at(CHAIR.x - .19, crown + .03, CHAIR.z + .0), s.way(-.3, -1, .6))
       body.model.updateMatrixWorld(true)
-      body.close('L', .8); body.close('R', .7)
-      hold(body, 'L', comb(), s.way(1, .15, .1), s.way(0, -1, 0), [0, .02, 0]); hold(body, 'R', scissors(), s.way(1, .1, -.35), s.way(0, 1, .2), [0, .01, 0])
+      // The fist closes on the comb's spine; thumb and fingers close through the scissors' rings.
+      body.close('L', .92); body.close('R', .88)
+      hold(body, 'L', comb(), s.way(1, .15, .1), s.way(0, -1, 0), [0, .035, -.012]); hold(body, 'R', scissors(), s.way(1, .1, -.35), s.way(0, 1, .2), [0, .03, -.02])
     },
   },
   {
     // Lot 8. The provisions shopkeeper in singlet and shorts on a stool by his drink crates, facing up the
     // pavement with an eye on the road: one hand on his knee, a palm-leaf fan in the other.
-    name: 'provisions-shopkeeper', who: 'clerk', clothes: { top: '#dcd9cf', bottom: '#565a4e', vest: 'shorts' }, x: STOOL.x, z: STOOL.z, turn: facing(-1, -.3), shade: [.75, .7],
+    name: 'provisions-shopkeeper', who: 'clerk', clothes: { top: '#dcd9cf', bottom: '#565a4e', vest: 'shorts', ownSkin: true }, x: STOOL.x, z: STOOL.z, turn: facing(-1, -.3), shade: [.75, .7],
     dress(s) {
       const { body, holder } = s, b = body.bones
       holder.add(stool())

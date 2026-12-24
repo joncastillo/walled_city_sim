@@ -1,14 +1,16 @@
 # Cat
 
-cat(coat, turn) rests on the origin with its head to +X, turned by turn radians. About 36 cm long.
+cat(coat, turn, sit) is a cat on a ledge at the origin, its head to +X, turned by turn radians. About 34 cm long.
+It rests tucked up, or sits with its tail over the edge. Coats: 0 black, 1 tabby, 2 ginger. Each carries its own
+contact shadow and short fur (fuzz.ts).
 
-Sizes are estimated from the Grand Panorama section drawings (P61 to P66), which give no true scale. Run npm run dev and open /?preview=cat.
+Sizes are estimated from the Grand Panorama section drawings (P61 to P66), which give no true scale. Run npm run dev
+and open /?preview=cat.
 
 ## Kwong Wing shelf pair
 
-The fourth argument to `cat(coat, turn, sit, detailed)` selects the detailed
-cat. Only the 1/F shelf pair in Kwong Wing uses it. Each pose has its own
-coat. The other cats retain their original geometry and three coat colours.
+The fourth argument to `cat(coat, turn, sit, own)` keeps the pictured tabby coats without a tint, as the 1/F
+shelf pair does.
 The local origin is on the shelf in metres. The shelf front is 80 mm from
 the sitting cat's origin and 120 mm from the loaf's origin towards +Z.
 Only the first cat's tail drops below the shelf.

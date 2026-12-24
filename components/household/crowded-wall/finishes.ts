@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import type { Parts } from '.'
 
 // The surfaces of stored things. Each picture is near white, so the object's own colour tints it: woven and
 // faded cloth, chipped enamel, grained and knocked timber, plaited straw and smudged tin.
@@ -75,7 +76,8 @@ const draw: Record<Surface, (c: CanvasRenderingContext2D, r: () => number) => vo
 const maps = new Map<Surface, T.Texture>()
 const made = new Map<string, T.MeshStandardMaterial>()
 
-export function finish(colour: string, surface: Surface) {
+export function finish(colour: string, surface: Surface): T.Material {
+  if (colour === SHADE) return shadow()
   const key = colour + surface
   let material = made.get(key)
   if (material) return material
@@ -130,4 +132,29 @@ export function labelPaper() {
       }
     })
   }) })
+}
+
+// The soft shade a shelf throws down the plaster, which seats it on the wall.
+export const SHADE = 'shade'
+let soft: T.Material | undefined
+function shadow() {
+  return soft ??= new T.MeshBasicMaterial({ color: '#140e08', transparent: true, depthWrite: false, map: canvasMap(128, 64, c => {
+    c.clearRect(0, 0, 128, 64)
+    for (let x = 0; x < 128; x++) {
+      const end = Math.min(1, Math.min(x, 127 - x) / 10)
+      const fall = c.createLinearGradient(0, 0, 0, 64)
+      fall.addColorStop(0, `rgba(255,255,255,${.5 * end})`)
+      fall.addColorStop(.45, `rgba(255,255,255,${.22 * end})`)
+      fall.addColorStop(1, 'rgba(255,255,255,0)')
+      c.fillStyle = fall
+      c.fillRect(x, 0, 1, 64)
+    }
+  }) })
+}
+
+export function shade(parts: Parts, place: (parts: Parts, colour: string, shape: T.BufferGeometry, at: [number, number, number]) => void, x: number, y: number, width: number, height: number) {
+  place(parts, SHADE, new T.PlaneGeometry(width, height), [x, y, .003])
+  // Its picture runs once across the plane, not in metres.
+  const made = parts.get(SHADE)!.at(-1)!
+  made.setAttribute('uv', new T.PlaneGeometry(width, height).toNonIndexed().attributes.uv)
 }

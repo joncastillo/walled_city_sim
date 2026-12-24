@@ -3,31 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
-
-function dial(id:number) {
-  const reading = String((386 + id*3917)%10000).padStart(4,'0')
-  const map = canvasMap(256, 150, c => {
-    const glass = c.createLinearGradient(0, 0, 256, 150)
-    glass.addColorStop(0, '#9b9d82')
-    glass.addColorStop(.27, '#cdc7a4')
-    glass.addColorStop(.52, '#aaa283')
-    glass.addColorStop(1, id%3 ? '#655d46' : '#8c9180')
-    c.fillStyle = glass
-    c.fillRect(0, 0, 256, 150)
-    c.fillStyle = '#241f19'
-    c.fillRect(35, 20, 186, 47)
-    c.fillStyle = '#ded7b3'
-    c.font = 'bold 39px monospace'
-    c.fillText(reading.split('').join(' '), 43, 57)
-    c.fillStyle = '#503e31'
-    c.font = 'bold 24px serif'
-    c.fillText('kWh', 42, 99)
-    c.font = '18px monospace'
-    c.fillText('No.' + (7400+id), 125, 98)
-    for (let i = 0; i < 39; i++) c.fillRect(32+i*5, 115, 2, i%5 ? 6 : 15)
-  })
-  return new T.MeshPhongMaterial({ map, specular: 0x777569, shininess: 48 })
-}
+import { dial, leadSeal, mounting } from './meter-fittings'
 
 // The dial's glass, bowed, in front of whichever body carries it.
 function glazing(id:number, wide:number, high:number) {
@@ -61,6 +37,7 @@ function drumMeter(unit: T.Group, id:number) {
   rod(unit,[0,.055,.1],[0,.055,.107],.094,aged('#1e1c19'),24)
   const window = glazing(id,.15,.09)
   window.position.set(0,.07,.109)
+  leadSeal(unit,.065,-.123,.072)
   unit.add(window)
   // The edge of the turning disc, seen through its slot.
   box(unit,[0,0,.11],[.09,.014,.004],steel)
@@ -89,14 +66,17 @@ function mouldedMeter(unit: T.Group, id:number) {
   unit.add(flap)
   for (const x of [-.072,.072]) rod(unit,[x,-.155,.084],[x,-.155,.092],.01,brass,10)
   rod(unit,[0,-.012,.064],[0,-.012,.076],.017,aged('#6e2f22'),14)
+  leadSeal(unit,.072,-.155,.091)
   tails(unit,id,.213,.055,steel,seal)
 }
 
-export function electrical(g: T.Group, side: number, z: number, id = Math.round((z+12)*100), kind = 0) {
+// lone: on its own board on a wall, with the fuses it feeds. The meters of a bank share one board.
+export function electrical(g: T.Group, side: number, z: number, id = Math.round((z+12)*100), kind = 0, lone = true) {
   const unit = new T.Group()
   unit.position.set(side * 1.29, 1.75, z)
   unit.rotation.y = -side * Math.PI/2
   g.add(unit)
+  if (lone) mounting(unit, id, kind === 1 ? -.06 : kind === 2 ? -.045 : -.099)
   if (kind === 1) { drumMeter(unit,id); return unit }
   if (kind === 2) { mouldedMeter(unit,id); return unit }
   const casePaint = aged(['#717a70','#837a67','#536661','#747677','#57605a'][id%5])
@@ -148,6 +128,7 @@ export function electrical(g: T.Group, side: number, z: number, id = Math.round(
   for (const y of [-.119,.119])
     rod(unit,[-.147,y-.033,.042],[-.147,y+.033,.042],.01,steel,8)
   box(unit,[.139,-.022,.051],[.027,.071,.031],steel)
+  leadSeal(unit,.12,-.17,.07)
   return unit
 }
 
@@ -167,7 +148,7 @@ export function meterBank(parent:T.Group, units:string[]) {
       if(id>=units.length) continue
       // Meters fitted over thirty years: three patterns and sizes, none quite level with the next.
       const kind = [0,1,0,2,0,0,1,2,0,1,0,2,1,0,0,2,1,0][id%18]
-      const unit = electrical(g,1,col,id,kind)
+      const unit = electrical(g,1,col,id,kind,false)
       unit.position.set(x+.014*Math.sin(id*13),y+.028*Math.sin(id*5+1),.101)
       unit.scale.setScalar(.76*(1+.09*Math.sin(id*11+2)))
       unit.rotation.set(0,0,(id===7||id===13 ? .11 : .036)*Math.sin(id*7))

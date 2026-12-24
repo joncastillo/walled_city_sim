@@ -23,6 +23,28 @@ function slot(mesh: T.SkinnedMesh) {
   return hex === '010101' ? 'Top' : hex === '020202' ? 'Bottom' : hex === '9a8a88' ? 'Mouth' : hex === 'd3cac4' || hex === 'e8dcd4' ? 'Head' : 'Limbs'
 }
 
+// The cigarette hangs from the lower lip: as the mouth opens its end at the face drops and its free end lifts.
+function ride(cig: T.SkinnedMesh, who: Person) {
+  const at = cig.geometry.attributes.position
+  const points = Array.from({ length: at.count }, (_, i) => new T.Vector3().fromBufferAttribute(at, i))
+  // Figures face -z, so the end in the mouth is the one furthest back.
+  const ends = [...points].sort((a, b) => b.z - a.z).slice(0, Math.ceil(points.length / 6))
+  const lip = ends.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(ends.length)
+  const turn = new T.Matrix4().makeRotationX(.3)
+  const moved = points.map(p => p.clone().sub(lip).applyMatrix4(turn).add(lip).add(new T.Vector3(0, -.005, 0)))
+  cig.geometry.morphAttributes.position = [new T.Float32BufferAttribute(moved.flatMap(p => p.toArray()), 3)]
+  cig.geometry.morphTargetsRelative = false
+  cig.updateMorphTargets()
+  const opens = [['aa', 1], ['o', .7], ['e', .45], ['i', .35], ['u', .35], ['pp', -.3]] as const
+  let head: T.Mesh | undefined
+  cig.onBeforeRender = () => {
+    head ??= who.model.children.find(o => (o as T.Mesh).morphTargetDictionary?.aa !== undefined && o !== cig) as T.Mesh | undefined
+    if (!head) return
+    const open = opens.reduce((sum, [key, share]) => sum + (head!.morphTargetInfluences![head!.morphTargetDictionary![key]] ?? 0) * share, 0)
+    cig.morphTargetInfluences![0] = T.MathUtils.clamp(open, 0, 1)
+  }
+}
+
 export function wear(who: Person, name: keyof typeof models, base: string) {
   const own = new Map<string, T.SkinnedMesh>()
   for (const part of who.model.children) if (part instanceof T.SkinnedMesh) own.set(slot(part), part)
@@ -46,10 +68,17 @@ export function wear(who: Person, name: keyof typeof models, base: string) {
     if (target && (key === 'Head' || key === 'Eyes' || key === 'Mouth' || key === 'Strands')) {
       // The head is this figure's own mesh with its own UVs. The stock face materials are painted and shaded
       // (wrinkle and iris maps) for the stock layout, so they are replaced, not reused.
-      const look = key === 'Eyes' ? new T.MeshPhongMaterial({ map: material.map, shininess: 90, specular: '#343434' })
+      // The figure's own eyes dart about; keep that movement by sliding this iris the same way.
+      const gaze = (target.material as T.Material).userData.gaze as T.Vector2 | undefined
+      const look = key === 'Eyes' ? new T.MeshPhongMaterial({ map: material.map!.clone(), shininess: 90, specular: '#343434' })
         : new T.MeshStandardMaterial({ map: material.map, normalMap: material.normalMap, roughness: key === 'Head' ? .72 : .85 })
       if (key === 'Head') { const skin = look as T.MeshStandardMaterial; skin.emissiveMap = material.map; skin.emissive.set('#ffffff').multiplyScalar(.06) }
       if (key === 'Strands') look.side = T.DoubleSide
+      if (key === 'Eyes' && gaze) {
+        const eye = look as T.MeshPhongMaterial
+        eye.userData.gaze = gaze
+        target.onBeforeRender = () => eye.map!.offset.set(gaze.x * 18, gaze.y * 18)
+      }
       target.material = look
     } else if (target) {
       const look = target.material as T.MeshPhysicalMaterial
@@ -67,6 +96,7 @@ export function wear(who: Person, name: keyof typeof models, base: string) {
       const mesh = new T.SkinnedMesh(geometry, new T.MeshStandardMaterial({ map: material.map, roughness: .95, side: T.DoubleSide }))
       mesh.bind(holder.skeleton, holder.bindMatrix)
       mesh.frustumCulled = false
+      if (src.name === 'makerCig') ride(mesh, who)
       // The yoke of the knit top takes the same tint as the rest of the garment.
       if (material.name.includes('yoke')) (mesh.material as T.MeshStandardMaterial).color.set('#e8e2d8')
       who.model.add(mesh)
