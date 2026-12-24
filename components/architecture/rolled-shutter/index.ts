@@ -49,7 +49,8 @@ export function rolledShutter(x: number, from: number, to: number, top = 2.02, s
   // Bottom rail: angle iron with two lift handles, the keyway and an open padlock left in the hasp.
   const foot = hang - courses * pitch - .022
   box(g, [face - .006, foot, mid], [.022, .046, width - .04], sheet)
-  box(g, [face + .012, foot - .02, mid], [.03, .006, width - .04], iron)
+  // The angle is a little shorter than the rail and sits a hair higher, so the two share no face.
+  box(g, [face + .012, foot - .0195, mid], [.03, .006, width - .046], iron)
   for (const s of [-1, 1]) {
     const z = mid + s * width * .2
     wire(g, [[face - .017, foot + .004, z - .05], [face - .046, foot - .022, z - .038], [face - .046, foot - .022, z + .038], [face - .017, foot + .004, z + .05]], .0062, '#2e2c28')
