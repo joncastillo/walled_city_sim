@@ -28,6 +28,21 @@ const glass = () => once('mirror', () => new T.MeshStandardMaterial({ metalness:
   for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(226,224,206,${r() * .35})`; c.beginPath(); c.arc(r() * 128, 110 + r() * 82, r() * 2, 0, 7); c.fill() }
 }) }))
 
+// Rust carried down the wall by drips: a dark seed at the fixing, then thinning tails.
+const rustRun = () => once('rust-run', () => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .7,
+  polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(64, 256, c => {
+    const r = random(53)
+    for (let i = 0; i < 46; i++) {
+      let x = 32 + (r() - .5) * 26 * r()
+      const long = 30 + r() * r() * 220, wide = 1 + r() * 4
+      for (let y = 4; y < long; y += 3) {
+        x += (r() - .5) * 1.2
+        c.fillStyle = `rgba(${96 + r() * 50 | 0},${44 + r() * 24 | 0},12,${.34 * (1 - y / long)})`
+        c.fillRect(x, y, wide * (1 - .6 * y / long), 3.5)
+      }
+    }
+  }) }))
+
 export function washroomFittings(parent: T.Object3D, faces: Faces, floor: number, seed: number, squat: boolean) {
   const g = new T.Group(), { west, east, north, south } = faces, mid = (west + east) / 2
   const add = (geo: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
@@ -57,8 +72,21 @@ export function washroomFittings(parent: T.Object3D, faces: Faces, floor: number
   wire(g, [[east - .006, my + .1, mz - .04], [east - .006, my + .15, mz], [east - .006, my + .1, mz + .04]], .0016, '#8a877c')
   rod(g, [east, my + .148, mz], [east - .014, my + .152, mz], .004, '#4a3a2a', 6)
 
+  // South: rust bled from the cistern's brackets, or from the low tank's fixings.
+  const top = floor + (squat ? 1.12 : .7), long = squat ? .5 : .4
+  for (const [i, x] of (squat ? [mid - .175, mid + .175] : [mid - .2, mid + .2]).entries())
+    add(new T.PlaneGeometry(.085, long * (i ? .8 : 1)), rustRun(), x, top - long * (i ? .4 : .5), south - .0025).rotation.y = Math.PI
+
+  // South too: a string bag of bath things on a nail in the corner past the cistern.
+  const hx = east - .1, hy = floor + 1.9, out = (d: number) => south - d
+  rod(g, [hx, hy, south], [hx, hy + .006, out(.04)], .005, '#4a3a2a', 6)
+  for (const s of [-1, 1]) wire(g, [[hx, hy + .004, out(.032)], [hx + s * .03, hy - .1, out(.04)], [hx + s * .04, hy - .2, out(.036)]], .002, '#8d3428')
+  for (let k = -2; k <= 2; k++) wire(g, [[hx - .042, hy - .2, out(.036)], [hx + k * .019, hy - .29, out(.04 + (2 - Math.abs(k)) * .018)], [hx + .042, hy - .2, out(.036)]], .0016, '#8d3428')
+  add(new T.BoxGeometry(.055, .032, .03), solid('#c79a4a', .35), hx - .008, hy - .25, out(.032)).rotation.z = .3
+  add(new T.SphereGeometry(.024, 10, 8).scale(1.1, .8, .8), solid('#b8aa86', .95), hx + .012, hy - .222, out(.032))
+
   // Cream china knobs finish the nails.
-  for (const [x, y, z] of [[east - .018, my + .153, mz]]) add(new T.SphereGeometry(.007, 8, 6), cream, x, y, z)
+  for (const [x, y, z] of [[hx, hy + .007, south - .044], [east - .018, my + .153, mz]]) add(new T.SphereGeometry(.007, 8, 6), cream, x, y, z)
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }
