@@ -1,32 +1,79 @@
 import * as T from 'three'
-import { box, rod } from '../../../engine/objects'
+import { rod } from '../../../engine/objects'
+import { stool } from '../../props/stool'
+import { contactShadow } from '../../vehicles/contact-shadow'
+import { chipped, lacquer, plain, scuffs, softBox } from '../worn-kit'
+import { baize } from './felt'
+import { things } from './things'
+import { tiles, tileSize, type Laid } from './tiles'
 
-// A square mahjong table with a green cloth, its walls of tiles built and a few turned up, and four round stools.
+// A square mahjong table in the middle of a game: a baize top in a raised timber rim, a drawer for counters on
+// each side, folding steel legs, the walls, four hands and the discards, and four stools.
 export function mahjongTable(stools: [number, number][] = [[0, -.62], [0, .62], [-.62, 0], [.62, 0]]) {
-  const g = new T.Group(), wood = '#5c3520', felt = '#2f5c42', ivory = '#d9d1b4', back = '#2e6a4c', steel = '#8a8880'
+  const g = new T.Group(), wood = lacquer('#f0b48c'), rim = lacquer('#d89674', .4), steel = chipped('#5d625c')
   const top = .72
-  box(g, [0, top - .03, 0], [.8, .05, .8], wood)
-  box(g, [0, top - .002, 0], [.72, .008, .72], felt)
+  softBox(g, [0, top - .022, 0], [.8, .036, .8], wood)
+  const cloth = new T.Mesh(new T.PlaneGeometry(.73, .73), baize())
+  cloth.rotation.x = -Math.PI / 2
+  cloth.position.y = top - .0035
+  g.add(cloth)
   for (const s of [-1, 1]) {
-    box(g, [s * .385, top + .008, 0], [.028, .022, .8], wood)
-    box(g, [0, top + .008, s * .385], [.74, .022, .028], wood)
+    softBox(g, [s * .387, top + .004, 0], [.038, .032, .812], rim, .011)
+    softBox(g, [0, top + .0038, s * .387], [.736, .0316, .038], rim, .011)
   }
-  for (const x of [-.34, .34]) for (const z of [-.34, .34]) rod(g, [x * .92, 0, z * .92], [x, top - .05, z], .018, steel, 8)
-  const tile = (x: number, z: number, y: number, along: boolean, up = false) => {
-    const w = along ? .026 : .036, d = along ? .036 : .026
-    box(g, [x, top + y, z], [w, .012, d], ivory)
-    box(g, [x, top + y + (up ? .0065 : .009), z], [w * (up ? .6 : 1), up ? .001 : .006, d * (up ? .6 : 1)], up ? '#a8342a' : back)
+  // The apron and its four drawers, each with a brass knob rubbed bright.
+  for (let side = 0; side < 4; side++) {
+    const face = new T.Group()
+    face.rotation.y = side * Math.PI / 2
+    softBox(face, [0, top - .062, .362], [.7, .046, .018], wood)
+    softBox(face, [0, top - .062, .373], [.19, .033, .008], rim, .003)
+    rod(face, [0, top - .062, .376], [0, top - .062, .386], .007, plain('#a8894a', .3, .8), 12)
+    for (const x of [-.402, .402]) rod(face, [x, top - .004, .402], [x, top + .014, .402], .006, plain('#6e6a5c', .4, .7), 8)
+    g.add(face)
   }
-  // Four walls two high, each turned a little out of square.
-  for (let side = 0; side < 4; side++) for (let i = 0; i < 13; i++) for (let level = 0; level < 2; level++) {
-    if (level && (side * 7 + i) % 11 > 7) continue
-    const t = (i - 6) * .028, a = side * Math.PI / 2 + .06
-    tile(Math.cos(a) * .24 - Math.sin(a) * t, Math.sin(a) * .24 + Math.cos(a) * t, .009 + level * .019, side % 2 === 1)
+  // Legs with a hinge bracket, a slanted brace under the top and a rubber shoe.
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const foot: [number, number, number] = [x * .332, .012, z * .332]
+    rod(g, foot, [x * .318, top - .07, z * .318], .016, steel, 14)
+    rod(g, [foot[0], 0, foot[2]], [foot[0], .032, foot[2]], .02, plain('#201e1c', .9), 14)
+    softBox(g, [x * .318, top - .058, z * .318], [.05, .038, .05], steel)
+    rod(g, [x * .322, top - .24, z * .322], [x * .2, top - .046, z * .318], .006, steel, 8)
   }
-  for (let i = 0; i < 11; i++) tile(-.11 + (i % 4) * .068 + Math.sin(i * 7) * .012, -.08 + Math.floor(i / 4) * .072 + Math.cos(i * 5) * .012, .009, i % 3 === 0, true)
-  for (const [x, z] of stools) {
-    rod(g, [x, .4, z], [x, .435, z], .13, '#8a3a2a', 20)
-    for (const dx of [-.07, .07]) for (const dz of [-.07, .07]) rod(g, [x + dx * 1.25, 0, z + dz * 1.25], [x + dx, .4, z + dz], .012, steel, 6)
+  const laid: Laid[] = [], { wide, thick } = tileSize, y = top - .0035, step = wide + .0006
+  for (let side = 0; side < 4; side++) {
+    // Each row is a little out of square, as pushed into place by hand.
+    const a = side * Math.PI / 2, skew = [.05, -.03, .02, -.06][side]
+    const place = (along: number, out: number) => {
+      const turn = a + skew
+      return { x: Math.sin(turn) * out + Math.cos(turn) * along, z: Math.cos(turn) * out - Math.sin(turn) * along, yaw: turn }
+    }
+    // The wall, two high, partly drawn.
+    const stacks = [12, 9, 12, 7][side]
+    for (let i = 0; i < stacks; i++) for (let level = 0; level < 2; level++) {
+      if (level && i === stacks - 1 && side % 2) continue
+      laid.push({ ...place((i - 5.5) * step, .188), y: y + level * thick, pose: 'down' })
+    }
+    // The hand, standing with its faces to the player and the newest tile set a little apart.
+    for (let i = 0; i < 13; i++) laid.push({ ...place((i - 6) * step + (i === 12 ? .008 : 0), .308), y, pose: 'standing' })
+  }
+  // Discards, face up and every which way, and one set of three laid out.
+  for (let i = 0; i < 17; i++) laid.push({
+    x: -.084 + (i % 5) * .042 + Math.sin(i * 7) * .007, z: -.078 + Math.floor(i / 5) * .047 + Math.cos(i * 5) * .007, y,
+    yaw: Math.sin(i * 13) * .5 + (i % 7 === 3 ? Math.PI / 2 : 0), pose: 'up',
+  })
+  for (let i = 0; i < 3; i++) laid.push({ x: .15 + i * step, z: .25, y, yaw: .02, pose: 'up', face: 13 })
+  g.add(tiles(laid))
+  things(g, y)
+  const shade = contactShadow(.94, .94, .003)
+  g.add(shade)
+  for (const [i, [x, z]] of stools.entries()) {
+    const seat = stool(lacquer('#e0b490', .65), .435, .135, scuffs())
+    seat.position.set(x, 0, z)
+    seat.rotation.y = .35 * Math.sin(i * 2.6)
+    g.add(seat)
+    const patch = contactShadow(.3, .3)
+    patch.position.set(x, .005, z)
+    g.add(patch)
   }
   return g
 }

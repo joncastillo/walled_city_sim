@@ -5,11 +5,12 @@ import { scan } from '../../../materials/scans'
 import { aged } from '../../../materials/oxidation'
 
 // A shopkeeper's stool: a padded vinyl seat with a studded band on four splayed timber legs.
-// Origin on the floor under the middle. The seat top is at the given height.
-export function stool(wood: T.Material, height = .55, radius = .2) {
+// Origin on the floor under the middle. The seat top is at the given height. A cover picture can replace the
+// default mottled one on the vinyl.
+export function stool(wood: T.Material, height = .55, radius = .2, cover: T.Texture = fine('china')) {
   const g = new T.Group()
   const leather = scan('brown_leather', fine('china'))
-  const vinyl = new T.MeshStandardMaterial({ map: fine('china'), normalMap: leather.normalMap, roughnessMap: leather.roughnessMap,
+  const vinyl = new T.MeshStandardMaterial({ map: cover, normalMap: leather.normalMap, roughnessMap: leather.roughnessMap,
     color: '#ffffff', roughness: .75, metalness: 0, vertexColors: true, envMapIntensity: .25 })
   const cushion = new T.LatheGeometry([[0, -.028], [radius * .96, -.028], [radius, -.018], [radius * 1.01, -.004],
     [radius * .95, .012], [radius * .7, .02], [radius * .35, .017], [0, .015]].map(([x, y]) => new T.Vector2(x, y)), 48)

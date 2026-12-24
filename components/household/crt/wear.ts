@@ -7,17 +7,18 @@ const tubes = new Map<string, T.MeshStandardMaterial>()
 const casings = new Map<string, T.MeshStandardMaterial>()
 
 // Dust collects at the edges. The centre has been wiped with a finger.
-function grime(c: CanvasRenderingContext2D, seed: number) {
+// On glass it reads as grey dust, on the case as brown kitchen film.
+function grime(c: CanvasRenderingContext2D, seed: number, onGlass = false) {
   const r = random(seed)
   const film = c.createRadialGradient(92, 71, 10, 92, 71, 110)
-  film.addColorStop(0, '#cebc8744')
-  film.addColorStop(1, '#784723ce')
+  film.addColorStop(0, onGlass ? '#a8a49018' : '#cebc8744')
+  film.addColorStop(1, onGlass ? '#8a7f68a0' : '#784723ce')
   c.fillStyle = film
   c.fillRect(0, 0, 192, 160)
   for (let i = 0; i < 720; i++) {
     const x = r() * 192, y = r() * 160
     if (Math.abs(y - 80 + 29 * Math.sin(x / 50)) < 17 && x > 28 && x < 153) continue
-    c.fillStyle = i % 3 ? '#251c1166' : '#e7c29966'
+    c.fillStyle = i % 3 ? (onGlass ? '#1c1a1650' : '#251c1166') : (onGlass ? '#d6d0bc50' : '#e7c29966')
     c.beginPath()
     c.arc(x, y, r() ** 5 * 3 + .5, 0, Math.PI * 2)
     c.fill()
@@ -25,44 +26,62 @@ function grime(c: CanvasRenderingContext2D, seed: number) {
   }
 }
 
-// A knock near one corner or a blow to the face: a crushed spot, thin wandering
-// cracks that fork and stop short, and a few arcs joining neighbours.
-function impact(c: CanvasRenderingContext2D, broken: boolean) {
-  const r = random(107)
-  c.translate(broken ? 122 : 30, broken ? 66 : 128)
-  const rays = broken ? 9 : 4, ends: [number, number][] = []
-  c.beginPath()
+// A struck tube: a crushed spot, thin uneven cracks that fork and die out, and broken arcs between them.
+function impact(c: CanvasRenderingContext2D, broken: boolean, seed: number) {
+  const r = random(seed)
+  const cx = broken ? 62 + r() * 80 : 22 + r() * 16, cy = broken ? 48 + r() * 62 : 122 + r() * 18
+  c.translate(cx, cy)
+  const rays = broken ? 9 + Math.floor(r() * 4) : 5
+  const paths: [number, number][][] = []
   for (let i = 0; i < rays; i++) {
-    let angle = (i + r() * .8) * Math.PI * 2 / rays, x = 0, y = 0
-    const steps = broken ? 4 + Math.floor(r() * 9) : 2 + Math.floor(r() * 3)
-    c.moveTo(0, 0)
+    let a = (i + r() * .8) * Math.PI * 2 / rays, x = 0, y = 0
+    const path: [number, number][] = [[0, 0]]
+    const steps = broken ? 4 + Math.floor(r() * 12) : 2 + Math.floor(r() * 4)
     for (let j = 0; j < steps; j++) {
-      angle += (r() - .5) * .42
-      x += Math.cos(angle) * (6 + r() * 6)
-      y += Math.sin(angle) * (6 + r() * 6)
-      c.lineTo(x, y)
-      if (j === 1) ends.push([x, y])
-      if (r() > .8) {
-        c.lineTo(x + 11 * Math.cos(angle + .7), y + 11 * Math.sin(angle + .7))
-        c.moveTo(x, y)
-      }
+      a += (r() - .5) * .32
+      x += Math.cos(a) * 11
+      y += Math.sin(a) * 11
+      path.push([x, y])
+    }
+    paths.push(path)
+    if (path.length > 5) {
+      const [bx, by] = path[3], turn = a + (r() < .5 ? .7 : -.7)
+      paths.push([[bx, by], [bx + Math.cos(turn) * 14, by + Math.sin(turn) * 14], [bx + Math.cos(turn + .15) * 27, by + Math.sin(turn + .15) * 27]])
     }
   }
-  for (let i = 0; i < ends.length; i += 2) {
-    const [ax, ay] = ends[i], [bx, by] = ends[(i + 1) % ends.length]
-    c.moveTo(ax, ay)
-    c.quadraticCurveTo((ax + bx) * .62, (ay + by) * .62, bx, by)
+  // Each crack is a dark gap with a thin bright edge that fades along its length.
+  for (const path of paths) for (let j = 1; j < path.length; j++) {
+    const fade = 1 - j / (path.length + 2)
+    for (const [shift, tone, width] of [[.7, `rgba(2,4,4,${fade})`, 1.3], [0, `rgba(196,214,214,${.6 * fade * (.5 + r() * .5)})`, .55]] as const) {
+      c.strokeStyle = tone
+      c.lineWidth = width
+      c.beginPath()
+      c.moveTo(path[j - 1][0] + shift, path[j - 1][1] + shift)
+      c.lineTo(path[j][0] + shift, path[j][1] + shift)
+      c.stroke()
+    }
   }
-  c.strokeStyle = '#05070766'
-  c.lineWidth = 1.5
-  c.stroke()
-  c.strokeStyle = '#c6d4d27d'
-  c.lineWidth = .55
-  c.stroke()
-  for (let i = 0; i < (broken ? 60 : 18); i++) {
-    const a = r() * 7, d = r() ** 2 * (broken ? 11 : 6)
-    c.fillStyle = i % 3 ? '#d6e2dd8c' : '#050707aa'
-    c.fillRect(Math.cos(a) * d, Math.sin(a) * d, .6 + r() * 1.6, .6 + r())
+  c.strokeStyle = '#b9cccb66'
+  c.lineWidth = .5
+  for (const [ring, chance] of [[7, .9], [15, .6], [27, .3]]) for (let i = 0; i < rays; i++) {
+    if (r() > (broken ? chance : chance * .5)) continue
+    const a = i * Math.PI * 2 / rays, to = (i + 1) * Math.PI * 2 / rays
+    c.beginPath()
+    c.moveTo(Math.cos(a) * ring, Math.sin(a) * ring)
+    c.lineTo(Math.cos(to) * ring * (.8 + r() * .4), Math.sin(to) * ring * (.8 + r() * .4))
+    c.stroke()
+  }
+  // Crushed glass and the black inside of the tube at the point of the blow.
+  for (let i = 0; i < (broken ? 90 : 24); i++) {
+    const a = r() * Math.PI * 2, d = r() ** 1.6 * (broken ? 11 : 5)
+    c.fillStyle = i % 3 ? '#c9d8d6a0' : '#030505'
+    c.fillRect(Math.cos(a) * d, Math.sin(a) * d, .6 + r() * 2, .6 + r() * 1.4)
+  }
+  if (broken) {
+    c.fillStyle = '#010202'
+    c.beginPath()
+    for (let i = 0; i < 7; i++) c.lineTo(Math.cos(i * .9) * (2 + r() * 5), Math.sin(i * .9) * (2 + r() * 5))
+    c.fill()
   }
 }
 
@@ -109,8 +128,8 @@ export function glass(hue: string, condition: Condition) {
       c.fillStyle = `rgba(206,196,164,${.05 + r() * (y > 120 ? .3 : .1)})`
       c.fillRect(x, y, .7, .7)
     }
-    if (condition === 'dirty') grime(c, 37)
-    if (broken || condition === 'damaged') impact(c, broken)
+    if (condition === 'dirty') grime(c, 37, true)
+    if (broken || condition === 'damaged') impact(c, broken, 107 + parseInt(hue.slice(1, 3), 16))
     if (condition === 'used') {
       c.fillStyle = '#c0bda12b'
       for (let i = 0; i < 9; i++) c.fillRect(109 + i * 2, 121 - i, 31 - 2 * i, .75)

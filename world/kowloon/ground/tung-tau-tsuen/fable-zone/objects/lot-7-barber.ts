@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { glow, random } from '../../../../../../engine/objects'
 import { drape, Kit, Rect } from './lot-7-kit'
 import { boardGround, brushLine, clearGlass, cloth, iron, lettered, matte, mosaic, render, speckle, streaks } from './lot-7-paint'
@@ -104,23 +105,31 @@ function floorTiles(c: CanvasRenderingContext2D) {
   c.restore()
 }
 
-// A barber's chair of the time: pressed steel base, a column, a padded seat and back in oxblood, chrome arms.
+// A barber's chair of the time: pressed steel base, a column, a padded seat and back in oxblood hide with
+// rounded edges, a quilted back in three rolls, a headrest on a chrome stem, chrome arms with white pads, a
+// footplate on two stays and the pump lever at its side.
 function chair(k: Kit, x: number, z: number, floor: number) {
-  const M = matte(), I = iron(), chrome = '#c9ccc8', hide = '#6e2a26'
+  const M = matte(), I = iron(), chrome = '#c9ccc8', hide = '#6e2a26', worn = '#84403a'
+  const pad = (w: number, h: number, d: number, r: number, cut = 2) => new RoundedBoxGeometry(w, h, d, cut, r)
   k.drum(I, x, floor + .025, z, .24, .29, .05, '#a9aba6', 18)
-  k.drum(I, x, floor + .24, z, .055, .075, .38, chrome, 12)
-  k.block(M, x, floor + .5, z, .52, .12, .5, hide, [.4, .4])
-  // The back narrows to the shoulders and is quilted in three rolls.
-  for (let i = 0; i < 3; i++) k.solid(M, new T.CylinderGeometry(.075, .075, .46 - i * .04, 10).rotateZ(Math.PI / 2).scale(1, 1.5, .62).rotateX(.16).translate(x, floor + .68 + i * .2, z - .245 - i * .033), hide)
+  k.drum(I, x, floor + .065, z, .12, .2, .03, '#9a9c96', 18)
+  k.drum(I, x, floor + .26, z, .055, .075, .36, chrome, 12)
+  k.solid(M, pad(.52, .13, .5, .045).translate(x, floor + .5, z), [hide, worn])
+  // Piping round the seat's edge.
+  k.solid(M, new T.TorusGeometry(.245, .008, 4, 20).rotateX(Math.PI / 2).scale(1.02, 1, .98).translate(x, floor + .565, z), '#57201d')
+  for (let i = 0; i < 3; i++) k.solid(M, pad(.46 - i * .04, .215, .095, .045).rotateX(.16).translate(x, floor + .68 + i * .2, z - .245 - i * .033), [hide, worn])
   k.solid(I, new T.BoxGeometry(.4, .56, .02).rotateX(.16).translate(x, floor + .88, z - .325), '#4c2622')
-  k.block(M, x, floor + 1.24, z - .33, .24, .13, .08, hide, [.4, .4])
+  k.solid(M, pad(.24, .13, .08, .035).translate(x, floor + 1.24, z - .33), [hide, worn])
   k.bar(I, x, floor + 1.14, z - .32, .03, .12, .02, chrome)
   for (const e of [-1, 1]) {
-    k.bar(I, x + e * .28, floor + .62, z, .03, .24, .03, chrome)
-    k.block(M, x + e * .28, floor + .76, z - .02, .07, .04, .42, '#e6e1d2', [.3, .3])
+    k.pipe(I, [[x + e * .28, floor + .5, z + .16], [x + e * .28, floor + .735, z + .16], [x + e * .28, floor + .735, z - .2], [x + e * .26, floor + .6, z - .25]], .014, chrome, 6)
+    k.solid(M, pad(.07, .04, .4, .018, 1).translate(x + e * .28, floor + .765, z - .02), ['#cfcabb', '#e6e1d2'])
     k.strut(I, [x + e * .18, floor + .44, z + .22], [x + e * .18, floor + .2, z + .5], .025, .025, chrome)
   }
   k.block(I, x, floor + .2, z + .52, .42, .02, .16, '#8f918c', [.3, .3])
+  // Pump lever on the right of the column.
+  k.pipe(I, [[x + .07, floor + .14, z], [x + .3, floor + .2, z + .04], [x + .36, floor + .36, z + .06]], .011, chrome, 6)
+  k.solid(M, new T.SphereGeometry(.022, 8, 6).translate(x + .36, floor + .375, z + .06), '#1c1b1a')
 }
 
 // The striped pole on the pier by the door, about head height, as barbers showed their trade.
@@ -139,15 +148,54 @@ function pole(k: Kit, x: number, y: number, z: number) {
   k.solid(I, new T.SphereGeometry(.04, 10, 6).translate(x, y - .03, z), chrome)
 }
 
-// Towels drying on a wooden horse at the pavement edge of the shop.
+// A towel thrown over a rail: one strip of cloth going up the near side, over the rail and down the far side,
+// each fall with its own length, soft folds that deepen toward the hem and a little sag between its edges.
+// (x, y, z) is the middle of the rail under it; front and back are the lengths of the two falls.
+function towelOver(w: number, front: number, back: number, rail: number, seed: number) {
+  const cols = 8, rows = 14, long = front + back + Math.PI * rail, pos: number[] = [], uv: number[] = [], index: number[] = []
+  for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) {
+    const u = j / cols, s = i / rows * long, across = (u - .5) * w
+    let y: number, z: number, hang: number
+    if (s < front) { hang = 1 - s / front; y = -(front - s); z = -rail }
+    else if (s < front + Math.PI * rail) { const a = (s - front) / rail; hang = 0; y = Math.sin(a) * rail; z = -Math.cos(a) * rail }
+    else { hang = (s - front - Math.PI * rail) / back; y = -(s - front - Math.PI * rail); z = rail }
+    // Folds run down the cloth and open out toward the hem; the hem itself is never quite level.
+    const side = z < 0 ? -1 : 1, fold = (Math.sin(u * 9.4 + seed) * .02 + Math.sin(u * 4.1 + seed * 2.3) * .014) * hang * (.3 + .7 * hang)
+    pos.push(across * (1 - .05 * hang * Math.sin(seed * 3)), y + (hang > 0 ? Math.sin(u * 3.1 + seed) * .012 * hang : 0) - Math.sin(u * Math.PI) * .004, z + side * (.002 + fold * (side < 0 ? 1 : -1) * side + hang * .004))
+    uv.push(u * w / .09, s / .09)
+  }
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const p = i * (cols + 1) + j, q = p + cols + 1; index.push(p, q, p + 1, p + 1, q, q + 1) }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(index); geo.computeVertexNormals()
+  return geo
+}
+
+// Towels drying on a wooden horse at the pavement edge of the shop: thin cotton face towels, white gone grey
+// with washing, some with a woven stripe near the hem, each thrown over its rail.
 function towelHorse(k: Kit, x0: number, x1: number, z: number) {
   const M = matte(), C = cloth(), wood = '#8a6c48', r = random(5)
-  for (const x of [x0, x1]) for (const e of [-1, 1]) k.strut(M, [x, 0, z + e * .22], [x, 1.02, z + e * .03], .03, .022, wood)
+  for (const x of [x0, x1]) {
+    for (const e of [-1, 1]) k.strut(M, [x, 0, z + e * .22], [x, 1.02, z + e * .03], .03, .022, wood)
+    // A stretcher ties each pair of legs.
+    k.bar(M, x, .32, z, .02, .02, .3, wood)
+  }
   for (const [y, dz] of [[1.0, 0], [.7, .09], [.7, -.09]] as const) {
     k.pipe(M, [[x0 - .04, y, z + dz], [x1 + .04, y, z + dz]], .012, wood, 6)
     for (let x = x0 + .04; x < x1 - .22; x += .25 + r() * .03) {
       if (r() < .2) continue
-      for (const side of [-1, 1]) k.solid(C, drape(.22, .3 + r() * .08, 1, .012, x * 9).translate(x + .11, y + .012, z + dz + side * .014), ['#e6e3d6', '#dcd8c6', '#c9d3d8', '#e8dcc0'][Math.floor(r() * 4)])
+      const wide = .2 + r() * .03, front = .24 + r() * .12, back = .16 + r() * .14, skew = (r() - .5) * .12
+      const tint = ['#e6e3d6', '#dcd8c6', '#c9d3d8', '#e8dcc0'][Math.floor(r() * 4)], at = new T.Matrix4().makeRotationY(skew).setPosition(x + .11, y, z + dz)
+      const towel = towelOver(wide, front, back, .016, x * 9)
+      // The woven stripe: a band of the same cloth two rows above the street-side hem, a hair proud of it.
+      if (r() < .6) {
+        const from = towel.getAttribute('position'), pos: number[] = [], uv: number[] = [], index: number[] = []
+        for (let i = 1; i <= 2; i++) for (let j = 0; j <= 8; j++) { pos.push(from.getX(i * 9 + j), from.getY(i * 9 + j) + (i === 1 ? .012 : -.012), from.getZ(i * 9 + j) - .0015); uv.push(j / 8, i) }
+        for (let j = 0; j < 8; j++) index.push(j, j + 9, j + 1, j + 1, j + 9, j + 10)
+        const band = new T.BufferGeometry()
+        band.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); band.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); band.setIndex(index); band.computeVertexNormals()
+        k.solid(C, band.applyMatrix4(at), ['#8d3a34', '#3d5f86', '#4f7a5c'][Math.floor(r() * 3)])
+      }
+      k.solid(C, towel.applyMatrix4(at), [new T.Color(tint).multiplyScalar(.86).getStyle(), tint])
     }
   }
 }
@@ -232,8 +280,13 @@ export function barber(k: Kit) {
   k.pipe(I, [[W - .1, 1.88, -.03], [W - .1, 3.1, -.03]], .011, '#6b6a62', 6)
   // On the pavement: towels drying, a bucket, a stool and a plant by the door.
   towelHorse(k, 1.95, 2.8, -.38)
-  k.drum(M, 1.55, .13, -.3, .13, .1, .26, '#a43a2e', 14, true)
-  k.drum(M, 1.55, .012, -.3, .1, .1, .012, '#8a3026', 14)
+  // A plastic bucket with a rolled rim, its inside seen from above, a little grey water in it and a wire handle.
+  k.drum(M, 1.55, .13, -.3, .13, .1, .26, ['#8a3026', '#a43a2e'], 16, true)
+  k.solid(M, new T.CylinderGeometry(.126, .097, .25, 16, 1, true).scale(-1, 1, 1).translate(1.55, .135, -.3), ['#6c241c', '#96352a'])
+  k.solid(M, new T.TorusGeometry(.131, .006, 5, 16).rotateX(Math.PI / 2).translate(1.55, .26, -.3), '#a43a2e')
+  k.drum(M, 1.55, .012, -.3, .1, .1, .012, '#8a3026', 16)
+  k.drum(M, 1.55, .1, -.3, .108, .108, .004, '#5d605a', 16)
+  k.solid(I, new T.TorusGeometry(.132, .003, 4, 14, Math.PI).rotateX(-1.25).translate(1.55, .25, -.3), '#8a8c86')
   k.drum(M, .62, .43, -.42, .15, .15, .03, '#7b5c3a', 12)
   for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.strut(M, [.62 + ex * .14, 0, -.42 + ez * .14], [.62 + ex * .09, .42, -.42 + ez * .09], .028, .028, '#6f5234')
   plant(k, 1.32, 0, -.2, 4)

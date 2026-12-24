@@ -1,5 +1,13 @@
 # Hung bed
 
-hungBed(wood, width, length, rise) is a tray slung on hangers. The origin is under its boards; rise is the height to the ceiling.
+hungBed(wood, width, length, rise) is a plank tray slung on four steel hangers, with mattress, quilt, blanket roll
+and pillow. The origin is under its boards; rise is the height to the ceiling. sleeper.ts lays a person on it.
 
-Sizes are estimated from the Grand Panorama section drawings (P61 to P66), which give no true scale. Run npm run dev and open /?preview=hung-bed.
+- index.ts: tray and bedding
+- pad.ts: the soft shapes. They stay BoxGeometry so rooms can swap the cloth by size
+- cloth.ts: printed bedding
+- hangers.ts: rods, nuts, turnbuckles and ceiling eyes
+
+Sizes are estimated from the Grand Panorama section drawings (P61 to P66), which give no true scale. The drawing
+supports a bed slung above a bed with someone on it; hardware and prints are inferred. Run npm run dev and open
+/?preview=hung-bed.
