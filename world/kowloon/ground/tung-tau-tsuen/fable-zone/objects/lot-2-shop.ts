@@ -63,7 +63,9 @@ function table(s: Set, steel: Parts, x: number, z: number, r: () => number) {
   for (let i = 0; i < 7; i++) s.plain.rod([x + .2 + (r() - .5) * .04, h + .1, z - .15 + (r() - .5) * .04], [x + .2 + (r() - .5) * .09, h + .27, z - .15 + (r() - .5) * .09], .003, '#c9a86a', 4)
   s.plain.add(new T.CylinderGeometry(.022, .026, .11, 8).translate(x + .12, h + .068, z - .2), '#2a1c14')
   s.plain.add(new T.CylinderGeometry(.008, .014, .04, 6).translate(x + .12, h + .143, z - .2), '#a3221b')
-  if (r() < .7) bowl(s, x - .12 + r() * .1, h + .013, z + .05 + r() * .1, true)
+  // A bowl someone has left, on the tables inside. At the pavement table the customers bring their own
+  // (shop-people-west.ts); the numbers are still drawn so that everything after falls where it did.
+  if (r() < .7) { const dx = r() * .1, dz = r() * .1; if (z > 0) bowl(s, x - .12 + dx, h + .013, z + .05 + dz, true) }
 }
 
 // A rice bowl of white ware with a blue line under the rim, turned on a foot ring, with a wall that has

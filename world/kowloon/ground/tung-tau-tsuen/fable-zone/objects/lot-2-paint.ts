@@ -136,7 +136,8 @@ export function risingSteam() {
   const material = new T.MeshBasicMaterial({ name: 'lot-2-steam', map: canvasMap(128, 128, wisps), transparent: true, depthWrite: false, opacity: .85, side: T.DoubleSide })
   material.onBeforeCompile = shader => {
     shader.uniforms.time = time
-    shader.vertexShader = 'varying float vFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = abs(normalize(normalMatrix * normal).z);')
+    // How squarely the sheet faces the eye, along the line of sight to this very point.
+    shader.vertexShader = 'varying float vFace;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvFace = abs(dot(normalize(normalMatrix * normal), normalize(mvPosition.xyz)));')
     shader.fragmentShader = 'uniform float time; varying float vFace;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       float sheet = floor(vMapUv.x), across = fract(vMapUv.x), rise = vMapUv.y;
       float sway = sin(rise * 5. - time * .9 + sheet * 2.1) * .11 * rise + sin(rise * 11. - time * 1.7 + sheet) * .03;
@@ -149,7 +150,7 @@ export function risingSteam() {
       // which would show as straight lines.
       float plume = pow(1. - smoothstep(0., wide, off), 1.5) * smoothstep(0., .07, rise) * (1. - smoothstep(.35, .95, rise))
         * smoothstep(0., .16, across) * smoothstep(1., .84, across);
-      diffuseColor = vec4(vec3(1.), wisp * plume * opacity * smoothstep(.15, .7, vFace));`)
+      diffuseColor = vec4(vec3(1.), wisp * plume * opacity * smoothstep(.3, .8, vFace));`)
   }
   return vapour = { material, tick: () => { time.value = performance.now() / 1000 } }
 }
