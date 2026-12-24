@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { zone } from '../plan'
 import { blend, rng } from './lot-1-kit'
-import { aerial, casement, cooler, garment, pierced, plant, stack, washing, type Set } from './lot-1-fittings'
+import { aerial, cage, casement, cooler, garment, leanSheet, pierced, plant, stack, washing, type Set } from './lot-1-fittings'
 
 // Lot 1 above the shop: on each floor a balcony behind a cage of flat iron on the left and a steel window on
 // the right, as on the left of Greg Girard's 1987 photograph of this front (public/references/study-5.jpg).
@@ -13,27 +13,6 @@ const B0 = .09, B1 = 2.05, OUT = -.72
 // Paint put on floor by floor over the years, and the colours cage iron was given.
 const paints = ['#cbc4ae', '#b4c2ac', '#c9b5a6', '#aab5bb', '#c2b796', '#a9a698', '#d1ccbd', '#9fb0a0']
 const ironPaints = ['#6d8f78', '#8a4b36', '#a5a398', '#3e4c44', '#c7c0aa', '#55708a', '#70685a']
-
-// Flat iron bars round a balcony: uprights on the face and both sides, flat rails riveted across them.
-function cage(s: Set, x0: number, x1: number, y0: number, y1: number, zf: number, zb: number, paint: string, pitch = .105, floor = false) {
-  const n = Math.round((x1 - x0) / pitch), m = Math.round((zb - zf) / pitch)
-  for (let i = 0; i <= n; i++) s.iron.box(x0 + (x1 - x0) * i / n, (y0 + y1) / 2, zf, .026, y1 - y0, .005, paint)
-  for (const x of [x0, x1]) for (let i = 1; i <= m; i++) s.iron.box(x, (y0 + y1) / 2, zf + (zb - zf) * i / m, .005, y1 - y0, .026, paint)
-  const rails = Math.max(2, Math.round((y1 - y0) / .48))
-  for (let i = 0; i <= rails; i++) {
-    const y = y0 + .02 + (y1 - y0 - .04) * i / rails
-    s.iron.box((x0 + x1) / 2, y, zf - .006, x1 - x0 + .03, .032, .006, paint)
-    for (const x of [x0, x1]) s.iron.box(x + (x === x0 ? -.006 : .006), y, (zf + zb) / 2, .006, .032, zb - zf, paint)
-  }
-  if (floor) for (let i = 0; i <= m; i++) s.iron.box((x0 + x1) / 2, y0, zf + (zb - zf) * i / m, x1 - x0, .006, .03, paint)
-}
-
-// A sloping sheet of corrugated iron: x0 to x1, from the wall line (zb, yb) down to its outer edge (zf, yf).
-function leanSheet(s: Set, x0: number, x1: number, zb: number, yb: number, zf: number, yf: number, tint = '#ffffff') {
-  const long = Math.hypot(zb - zf, yb - yf)
-  const geo = new T.BoxGeometry(x1 - x0, .012, long).rotateX(-Math.atan2(yb - yf, zb - zf)).translate((x0 + x1) / 2, (yb + yf) / 2, (zb + zf) / 2)
-  s.sheet.add(geo, tint, { rect: s.rect('sheet') })
-}
 
 function floor(s: Set, level: number, y0: number, r: () => number, last: boolean) {
   const paint = paints[Math.floor(r() * paints.length)], wall = blend(paint, '#8d8778', .08 + r() * .3), iron = ironPaints[Math.floor(r() * ironPaints.length)]
