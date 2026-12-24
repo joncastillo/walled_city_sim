@@ -2,6 +2,7 @@ import * as T from 'three'
 import { nameDentist } from '../shared/lane-docs'
 import { laneClinic } from './lane-clinic'
 import { liftName, upperRoom } from './upper-room'
+import { fitChair } from './chair'
 export { repaint } from './prints'
 import { washOut } from './plan'
 
@@ -24,6 +25,7 @@ export function fitDentist(dentist: T.Group, low: boolean, eastLimit: number) {
     mesh.geometry.setIndex(kept)
   })
   nameDentist(dentist)
+  fitChair(dentist)
   if (!low) liftName(dentist)
   // Low has no lamps inside the clinic, so its printed and painted surfaces carry more of their own colour there.
   if (low) dentist.traverse(o => {
