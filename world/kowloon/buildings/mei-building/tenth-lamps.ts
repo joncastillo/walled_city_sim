@@ -5,4 +5,4 @@ import { floorY } from './plan'
 
 const tube = (x: number, z: number): Lamp => ({ at: [x, floorY(11) - .34, z], ceiling: floorY(11) - .2, length: .62, kind: 'tube', place: 'room' })
 // The flat with the bunk, then the flat with the washing machine.
-export const tenthLamps = [tube(-6.75, -.62), tube(-3.05, .14)]
+export const tenthLamps = [tube(-6.75, -.33), tube(-3.05, .14)]

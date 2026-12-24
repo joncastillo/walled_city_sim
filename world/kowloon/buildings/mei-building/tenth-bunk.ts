@@ -2,7 +2,7 @@
 // the desk, tiles by the stove, the earth god by the door and newsprint pasted against the damp behind the beds.
 // Room metres: x 0 to 3.3 east, z 0 to 5.08 south, with the washroom box in the south-east corner. All inferred.
 import type * as T from 'three'
-import { bag, block, broomAt, carton, doorFrame, doorLeaf, finish, hat, hookRail, onWall, papers, photo, riceBin, sandals, sheet, shirt, shrine,
+import { bag, block, broomAt, carton, doorFrame, doorLeaf, finish, hookRail, onWall, papers, photo, riceBin, sandals, sheet, shirt, shrine,
   socket, splashback, switchRun, thermos, windowFrame } from './flat-kit'
 import type { Face } from './flat-shell'
 import type { Shell } from './tenth-shell'
@@ -47,7 +47,6 @@ function fitOut(g: T.Group) {
   // The washroom box: its door, and a broom in the angle.
   doorFrame(wn, .24, .96, 2.05, '#5d6b58')
   broomAt(ww, .14)
-  hat(ww, .62, 1.94)
 
   // South: the high window over the lower bunk.
   windowFrame(s, .56, 1.72, 1.78, 2.15, ['#8a3f38', '#e3d6b4'])
