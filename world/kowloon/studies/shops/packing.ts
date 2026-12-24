@@ -8,6 +8,7 @@ import { packingRoom, RIGHT, LEFT } from './packing-room'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { loadPeople, loadCrowd } from '../../../../components/characters/people'
 import { packingCrew } from '../../../../components/characters/people/packers'
+import { honeyCarton } from '../../../../components/props/honey-carton'
 
 // Women packing food at a table along the lane, under rigged plastic, after P36.
 export async function packingFigures() {
@@ -17,31 +18,6 @@ export async function packingFigures() {
 
 const matte = (color: string, roughness = .85) => new T.MeshStandardMaterial({ color, roughness })
 
-// A carton printed with oranges and the word on its front, as in the photograph.
-function honeyCarton() {
-  const face = canvasMap(384, 320, c => {
-    c.fillStyle = '#d8d2bc'
-    c.fillRect(0, 0, 384, 320)
-    c.fillStyle = '#c9761f'
-    for (const [x, y, r] of [[300, 60, 38], [315, 250, 44], [70, 275, 26], [62, 40, 20]]) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill() }
-    c.fillStyle = '#4f7236'
-    for (const [x, y] of [[268, 40], [284, 222], [96, 258]]) { c.beginPath(); c.ellipse(x, y, 26, 11, -.6, 0, Math.PI * 2); c.fill() }
-    c.fillStyle = '#2b2620'
-    c.fillRect(132, 12, 104, 296)
-    c.save()
-    c.translate(184, 160)
-    c.rotate(Math.PI / 2)
-    c.fillStyle = '#d9c9a0'
-    c.font = 'bold 84px Impact, "Arial Black", sans-serif'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.fillText('HONEY', 0, 4, 280)
-    c.restore()
-  })
-  const card = matte('#cfc8b0'), front = new T.MeshStandardMaterial({ map: face, roughness: .7 })
-  return new T.Mesh(new T.BoxGeometry(.35, .31, .26), [card, card, card, card, front, card])
-}
-
 export function packing(): Shop {
   const g = new T.Group()
   const said = sections(tag(g, 'lane-packing'))
@@ -49,7 +25,7 @@ export function packing(): Shop {
   packingRoom(g)
 
   said('lane-packing')
-  packingTable(g, honeyCarton())
+  packingTable(g, honeyCarton(.35, .31, .26, true))
 
   said('lane-packing-table')
   said('lane-packing')

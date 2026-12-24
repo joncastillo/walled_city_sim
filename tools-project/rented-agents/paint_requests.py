@@ -3,6 +3,8 @@
     python tools-project/rented-agents/paint_requests.py            paint every new request (three seeds each)
     python tools-project/rented-agents/paint_requests.py list       show the requests and their state
     python tools-project/rented-agents/paint_requests.py use NAME SEED   install that seed's picture over the guide
+    python tools-project/rented-agents/paint_requests.py keep NAME WHY   keep the guide and note why
+    python tools-project/rented-agents/paint_requests.py again NAME      forget the paintings of one request and paint it again
 
 A rented machine draws a flat guide, installs it as the object's picture and writes out/texture-requests/NAME.json.
 The collector brings that file here. This command paints the guide with P-H3-Image through the local ComfyUI and
@@ -18,7 +20,8 @@ BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 WORK = ROOT / '.local' / 'h3' / 'requests'
 STATE = WORK / 'state.json'
 SEEDS = (5, 17, 29)
-LONG_SIDE = 1280     # the painter's working size; the result is put back at the guide's own size
+LONG_SIDE = 1536     # the painter's working size, also for a small guide: small print smears when painted small.
+                     # The result is put back at the guide's own size
 
 
 def result(folder, seed):
@@ -65,7 +68,7 @@ def paint(name, ask):
     if reference:
         prompt += ' Match the materials and wear seen in <Picture 2>.'
     width, height = Image.open(guide).size
-    shrink = min(1, LONG_SIDE / max(width, height))
+    shrink = LONG_SIDE / max(width, height)
     for seed in SEEDS:
         if result(folder, seed):
             continue
@@ -103,6 +106,12 @@ def use(name, seed):
 if __name__ == '__main__':
     if sys.argv[1:2] == ['use']:
         use(sys.argv[2], sys.argv[3])
+    elif sys.argv[1:2] == ['keep']:
+        state = load(); state[sys.argv[2]] = 'kept the guide: ' + ' '.join(sys.argv[3:]); save(state)
+    elif sys.argv[1:2] == ['again']:
+        import shutil
+        shutil.rmtree(WORK / sys.argv[2], ignore_errors=True)
+        state = load(); state.pop(sys.argv[2], None); save(state)
     else:
         state = load()
         for name, ask in requests().items():
