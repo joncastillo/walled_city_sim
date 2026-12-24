@@ -227,8 +227,7 @@ def bunk(name, a, b, curtain, garment):
   shoes(-.12, .3, 0, 1, 'black'); shoes(.3, .36, 0, .85, 'brown'); shoes(.5, .32, 0, .65, 'red')
   shirt(.12, D / 2 + .03, 1.27, .72, garment)
   towel(-W / 2 - .03, .1, 1.62, .03, .5, 'pink')
-  for x, c, r in ((-W / 2 + .06, 'cream', .1), (W / 2 - .05, 'olive', .085)):
-    ball(x, D / 2 + .04, 1.08, r, c, 1.2); path([(x, D / 2 + .02, 1.3), (x, D / 2 + .04, 1.17)], .005, 'iron')
+  # The bags hung at both ends are added by the game (interiors/hung-things.ts).
   box(.62, -.22, 1.52, .36, .26, .12, 'cream', .04); box(.64, -.22, 1.63, .28, .22, .09, a, .03)
   done(name)
 
@@ -256,8 +255,6 @@ def hungbed(name, a, b):
     z = .24 + i * .28
     rod((-.86, D / 2 + .1 - z * .063, z), (-.62, D / 2 + .1 - z * .063, z), .01, 'wood')
   towel(-.2, D / 2 + .02, 1.56, .2, .3, 'pink'); towel(.08, D / 2 + .02, 1.56, .14, .42, 'white')
-  for x, c in ((.34, 'ochre'), (.56, 'slate')):
-    ball(x, D / 2, 1.3, .085, c, 1.2); path([(x, D / 2 - .03, 1.54), (x, D / 2, 1.39)], .005, 'iron')
   case(.42, -.06, 0, .56, .54, .22, 'darkwood'); case(-.18, -.08, 0, .46, .5, .26, 'green')
   shoes(.05, .32, 0, .9, 'blue'); shoes(.4, .34, 0, .65, 'pink')
   drape(.3, .88, D / 2 + .035, 1.45, .42, a, 'white')
@@ -448,13 +445,9 @@ def hungwall(name, seed):
         bw = .1 + r.random() * .04
         for i in range(r.randint(2, 4)): box(at + bw / 2, .08, z + .022 + i * .028, bw - r.random() * .02, .12, .024, r.choice(('white', 'cream', 'slate', 'pink')), .006)
         at += bw + .015
-  def pair(x, z, c):  # two things hung by their necks, as the drawing strings them
-    ball(x, .012, z + .2, .012, 'iron')
-    for s in (-1, 1):
-      path([(x, .03, z + .2), (x + s * .035, .045, z + .12)], .004, 'iron')
-      rod((x + s * .035, .045, z + .12), (x + s * .042, .045, z + .06), .008, c, 6, .028); ball(x + s * .042, .045, z + .055, .028, c, 1.1)
   shelf(-.3, 1.98, .52); shelf(.34, 2.14, .48); shelf(.3, 1.3 if seed % 2 else 1.24, .56)
-  for x in (-.52, -.4, -.27): pair(x, 1.66 - r.random() * .06, r.choice(('steel', 'bamboo', 'brown', 'cream')))
+  # The draws of the pouches that used to hang here, so the rest of the panel stays as it was.
+  for x in (-.52, -.4, -.27): r.random(), r.choice(('steel', 'bamboo', 'brown', 'cream'))
   if seed % 2:
     rod((-.02, .02, 1.82), (-.02, .045, 1.82), .17, 'bamboo', 16); ring(-.02, .05, 1.82, .165, .012, 'wood')
   else:
@@ -471,7 +464,7 @@ def hungwall(name, seed):
     path([(x, .03, 1.47), (x + .03, .04, 1.5), (x + .03, .045, 1.44)], .007, 'darkwood')
     rod((x + .03, .045, 1.44), (x + .03, .05, .92), .03, c, 6, .006)
   path([(.55, .04, 1.55), (.55, .04, 1.15)], .009, 'bamboo'); ball(.55, .05, 1.08, .045, 'brown', 2)
-  ball(.06, .06, 1.1, .09, r.choice(CLOTH), 1.25); path([(.01, .02, 1.34), (.05, .06, 1.2)], .006, 'darkwood'); path([(.11, .02, 1.34), (.07, .06, 1.2)], .006, 'darkwood')
+  r.choice(CLOTH)
   rod((.36, .012, 1.06), (.36, .04, 1.06), .13, 'bamboo', 16); ball(.36, .045, 1.06, .065, 'ochre', .7)
   towel(-.3, .03, 1.22, .18, .34, r.choice(('white', 'pink', 'cream')))
   done(name)
