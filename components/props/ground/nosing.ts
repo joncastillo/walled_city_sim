@@ -8,7 +8,7 @@ import { random } from '../../../engine/objects'
 
 export function stoneNosing(wide: number, seed: number, deep = .056) {
   const r = random(seed), parts: T.BufferGeometry[] = []
-  const tone = new T.Color('#9a9481'), dirt = new T.Color('#3a352a'), worn = new T.Color('#c3bca5')
+  const tone = new T.Color('#b3ac96'), dirt = new T.Color('#3a352a'), worn = new T.Color('#ddd6bd')
   // A rib is a half round bar swept along X with its ends and crown broken here and there.
   const bar = (z: number, radius: number, y: number, shade: number) => {
     for (let x = -wide / 2; x < wide / 2 - .01;) {

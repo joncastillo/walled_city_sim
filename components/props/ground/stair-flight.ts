@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { tileMap } from './stair-tiles'
 import { fbm, grit, indoorSkin, lump, scrap, stone } from './index'
 
 const smooth = T.MathUtils.smoothstep
@@ -48,8 +49,8 @@ export function stairTread(wide: number, run: number, rise: number, variant = 0)
   const skin = (key: string, rows: number, grooves: boolean, tone: string, roughness: number) => {
     let made = treadSkins.get(key)
     if (!made) {
-      const map = stairTiles(Math.round(wide / .03), rows, grooves, grooves ? '#66685c' : '#57543f', 3 + rows + variant)
-      treadSkins.set(key, made = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .9, roughness, metalness: .02 }))
+      const map = tileMap({ cols: Math.round(wide / .03), rows, seed: 3 + rows + variant, riser: !grooves, grooves })
+      treadSkins.set(key, made = new T.MeshStandardMaterial({ map, color: '#b8b4a8', bumpMap: map, bumpScale: 1.4, roughness, metalness: .02 }))
     }
     return made
   }
