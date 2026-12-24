@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { nameDentist } from '../shared/lane-docs'
 import { laneClinic } from './lane-clinic'
+import { liftName, upperRoom } from './upper-room'
 export { repaint } from './prints'
 import { washOut } from './plan'
 
@@ -23,6 +24,7 @@ export function fitDentist(dentist: T.Group, low: boolean, eastLimit: number) {
     mesh.geometry.setIndex(kept)
   })
   nameDentist(dentist)
+  if (!low) liftName(dentist)
   // Low has no lamps inside the clinic, so its printed and painted surfaces carry more of their own colour there.
   if (low) dentist.traverse(o => {
     const mat = (o as T.Mesh).material as T.MeshStandardMaterial | undefined
@@ -33,6 +35,7 @@ export function fitDentist(dentist: T.Group, low: boolean, eastLimit: number) {
     mat.needsUpdate = true
   })
   const pavement = laneClinic(low)
+  pavement.add(upperRoom())
   pavement.position.sub(offset)
   return pavement
 }
@@ -79,7 +82,9 @@ function moveTrough(root: T.Group, offset: T.Vector3) {
       const cast = /clinic_(plaster|paper)/.test(name) && within(12.45, 13.75, .8, 1.3, 4.25, 4.95)
       // Its white plaster blocks and offcuts lie there too; the shelf and sill are longer than any of them.
       const card = /clinic_card|shop_vcol/.test(name) && Math.max(size.x, size.y, size.z) < .6 && box.min.y > .74 && within(12.5, 13.7, .82, 1.2, 4.3, 4.9)
-      if (pavement || cast || card) { changed = true; continue }
+      // Its white frames, flat curtains and dial on the back wall (upper-room.ts).
+      const upper = /shop_vcol|clinic_(cloth|dial)/.test(name) && centre.z < .72 && centre.y > 2.6 && centre.y < 5.2
+      if (pavement || cast || card || upper) { changed = true; continue }
       const trough = box.min.x > 14.75 && box.max.x < 17.25 && box.max.y < 1.6 && middle > 5.75 && box.max.z < 6.7
       for (const i of faces) {
         keep.push(i, i + 1, i + 2)
