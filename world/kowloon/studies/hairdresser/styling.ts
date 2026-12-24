@@ -73,8 +73,18 @@ export function styling(g: T.Group, seat = layout.seats[0]) {
     }
   })
   map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  // Terry loops stand up all over, in short rows, and the cloth catches the light on each.
+  const nap = canvasMap(256, 512, c => {
+    const rng = random(77)
+    c.fillStyle = '#808080'; c.fillRect(0, 0, 256, 512)
+    for (let y = 1; y < 512; y += 4) for (let x = (y % 8) / 2; x < 256; x += 4) {
+      const t = rng() * 90 | 0
+      c.fillStyle = `rgb(${150 + t},${150 + t},${150 + t})`; c.beginPath(); c.arc(x + rng(), y + rng(), 1.5, 0, 7); c.fill()
+    }
+  })
+  nap.colorSpace = T.NoColorSpace
   const cloth = new T.MeshStandardMaterial({
-    map, roughness: .96,
+    map, roughness: .96, bumpMap: nap, bumpScale: 2.2,
     vertexColors: true, side: T.DoubleSide,
   })
   const geo = new T.PlaneGeometry(1, 1, 40, 32)
@@ -117,6 +127,21 @@ export function styling(g: T.Group, seat = layout.seats[0]) {
   }
   geo.computeVertexNormals()
   g.add(new T.Mesh(geo, cloth))
+  // A doubled, stitched binding round all four edges gives the towel its thickness, and the ends are fringed.
+  const binding = new T.MeshStandardMaterial({ color: '#c79a90', roughness: .95, bumpMap: nap, bumpScale: 2 })
+  const thread = new T.MeshStandardMaterial({ color: '#e6dcc6', roughness: 1 })
+  const at = (ix: number, iy: number) => new T.Vector3().fromBufferAttribute(pos, iy * 41 + ix)
+  for (const edge of [
+    Array.from({ length: 41 }, (_, i) => at(i, 0)), Array.from({ length: 41 }, (_, i) => at(i, 32)),
+    Array.from({ length: 33 }, (_, i) => at(0, i)), Array.from({ length: 33 }, (_, i) => at(40, i))])
+    g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(edge), edge.length * 2, .0046, 6), binding))
+  const rng = random(78)
+  for (const [iy, inner] of [[0, 1], [32, 31]]) for (let ix = 0; ix < 40; ix++) for (const k of [.25, .75]) {
+    const a = at(ix, iy).lerp(at(ix + 1, iy), k)
+    const out = a.clone().sub(at(ix, inner).lerp(at(ix + 1, inner), k)).normalize().multiplyScalar(.018 + rng() * .012)
+    const tip = a.clone().add(out).add(new T.Vector3((rng() - .5) * .008, -.006, (rng() - .5) * .008))
+    rod(g, a.toArray(), tip.toArray(), .0014, thread, 4)
+  }
 }
 
 // Fictional portraits stand in for the small photographs above the mirror.

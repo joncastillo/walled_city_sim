@@ -18,6 +18,15 @@ import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import type { Parts } from './fittings'
 
+// Bags are thin film, not cut stone: corners that meet share one normal, so the creases shade softly.
+function filmNormals(g: T.BufferGeometry) {
+  g.computeVertexNormals()
+  const p = g.getAttribute('position'), n = g.getAttribute('normal'), sums = new Map<string, T.Vector3>()
+  const keys = Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(4)).join())
+  keys.forEach((key, i) => { if (!sums.has(key)) sums.set(key, new T.Vector3()); sums.get(key)!.add(new T.Vector3().fromBufferAttribute(n, i)) })
+  keys.forEach((key, i) => { const v = sums.get(key)!.clone().normalize(); n.setXYZ(i, v.x, v.y, v.z) })
+}
+
 export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, number][], width: number,
   skip: (x: number, z: number) => boolean, low: boolean) {
   const seg: { s: number, len: number }[] = []
@@ -452,13 +461,13 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     for (let k = 0, n = 3 + Math.floor(r() * 5); k < n; k++) {
       const p = at(s + (r() - .5) * .8, side * (half - .1 - r() * .16))
       if (skip(p.x, p.z)) continue
-      const size = .07 + r() * .12, g = new T.IcosahedronGeometry(size, 1), v = g.getAttribute('position')
+      const size = .07 + r() * .12, g = new T.IcosahedronGeometry(size, 2), v = g.getAttribute('position')
       // Creases: each corner pushed in or out by where it is, so shared corners stay together.
       for (let i = 0; i < v.count; i++) {
         const f = .7 + .6 * Math.abs(Math.sin(v.getX(i) * 91 + v.getY(i) * 47 + v.getZ(i) * 73 + k))
         v.setXYZ(i, v.getX(i) * f, v.getY(i) * f * .75, v.getZ(i) * f)
       }
-      g.computeVertexNormals()
+      filmNormals(g)
       soup.add(g.rotateY(r() * 7).translate(p.x, laneFloorAt(p.x, p.z) + size * .4 + (k > 3 ? .09 : 0), p.z), sacks[Math.floor(r() * sacks.length)])
     }
   }

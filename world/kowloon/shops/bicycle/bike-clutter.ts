@@ -1,11 +1,25 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { box, rod, paint } from '../../../../engine/objects'
-import { bicycle } from '../../../../components/street/bicycle'
+import { bicycle, bicycleShade } from '../../../../components/street/bicycle'
 import { flatTyre, floorPump, handPump, priceTag, spanner, stain } from '../../../../components/props/cycle-shop'
 import { flowerGate, jambStrip } from '../../../../components/architecture/flower-gate'
 import { carton, greaseTin, oilCan, partsTray, rag, spokedWheel } from '../../../../components/props/cycle-shop/goods'
 import { cycleDay } from './mechanic-day'
+
+// A soft patch of shade where each thing meets the floor.
+function under(g: T.Group, x: number, z: number, w: number, d: number, turn = 0) {
+  const map = canvasMap(64, 64, c => {
+    const fade = c.createRadialGradient(32, 32, 6, 32, 32, 32)
+    fade.addColorStop(0, 'rgba(0,0,0,.7)'); fade.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = fade; c.fillRect(0, 0, 64, 64)
+  })
+  const patch = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+  patch.position.set(x, .008, z)
+  patch.rotation.y = turn
+  g.add(patch)
+}
 
 // Inside the cycle shop: x across (counter on the left), z from the street to the back wall.
 // Placement and prices are inferred from photographs of Hong Kong bicycle repair stalls.
@@ -31,7 +45,9 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   const sale = bicycle('#7a2f2a', true)
   sale.position.set(1.12, 0, 2.95)
   sale.rotation.y = Math.PI / 2
+  sale.add(bicycleShade())
   g.add(sale)
+  under(g, 1.12, 2.95, .4, 1.6); under(g, 1.12, 1.36, .4, 1.6)
   said('bicycle')
   for (const [z, price] of [[1.36, '480'], [2.95, '560']] as const) {
     const tag = priceTag(price)
@@ -48,6 +64,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   repair.name = 'cycle-repair'
   repair.userData.live = true
   g.add(repair)
+  under(g, .04, 2.12, 1.5, .5)
   said('bicycle')
   // On the floor around him.
   const tyre = flatTyre()
@@ -132,6 +149,18 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
     b.position.set(x, y + h / 2, z)
     b.rotation.y = turn
     g.add(b)
+    if (y === 0) under(g, x, z, w * 1.35, d * 1.35, turn)
+    // Brown gummed tape over the lid seam, its ends folded down the sides and one corner peeling.
+    const tape = new T.MeshStandardMaterial({ color: kind % 2 ? '#7d5a30' : '#a88e5c', roughness: .35 })
+    const strip = (sx: number, sy: number, sz: number, px: number, py: number, pz: number) => {
+      const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), tape)
+      m.position.set(px, py, pz)
+      b.add(m)
+      return m
+    }
+    strip(w + .004, .002, .055, 0, h / 2 + .002, 0)
+    for (const side of [-1, 1]) strip(.002, h * .28, .055, side * (w / 2 + .002), h * .36, 0)
+    strip(.05, .002, .05, w * .42, h / 2 + .012, .012).rotation.z = .45
   }
   // Their printed faces turn to the street.
   for (const [i, [x, y, z, w, d, h]] of ([[-1.05, 0, 3.35, .5, .4, .32], [-.95, .32, 3.35, .42, .36, .27], [-.3, 0, 3.45, .4, .3, .26]] as const).entries())
@@ -143,6 +172,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   old.position.set(-.45, 0, .95)
   old.rotation.set(.12, Math.PI / 2, 0, 'YXZ') // Turned first, then leaned sideways: the wheels stay on the floor.
   g.add(old)
+  under(g, -.45, .95, 1.6, .36)
   said('bicycle')
   for (const [i, [x, z, w, d, h, turn]] of ([[-.7, 1.6, .4, .4, .3, .2], [-.68, 3.05, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [.58, 3.36, .36, .36, .45, .4]] as const).entries())
     spares(x, 0, z, w, h, d, Math.PI + turn, i + 1)

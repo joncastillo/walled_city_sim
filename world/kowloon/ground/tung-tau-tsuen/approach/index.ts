@@ -1,12 +1,14 @@
+import { lowerExtras } from './passage-extras'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
-import { box, glow, random, rod, wire } from '../../../../../engine/objects'
+import { light, box, glow, random, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { worn } from '../../../../../materials/surfaces'
 import { dampConcrete } from './damp'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { notice } from '../../../../../components/signs/notice'
+import { ratTrap } from '../../../../../components/props/rat-trap'
 import { gateHalfWidth as half } from '../shops/plan'
 import { tracedBlocks } from './traced-blocks'
 import { noticeAt, points } from './plan'
@@ -124,6 +126,7 @@ export function approach(shell: T.Group) {
       // Bills go on the bare strip at the far end of every other bay.
       wallWear(face, length, Array.from({ length: count }, (_, j) => side * (length / 2 - (j + .93) * span)).filter((_, j) => j % 2 === 0), i * 3 + side)
       g.add(tag(face, 'road-passage-walls'))
+      about(g, 'road-passage-walls', () => lowerExtras(g, length, side))
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
         const x = side * half
@@ -173,6 +176,16 @@ export function approach(shell: T.Group) {
           for (const f of [-1, 1]) rod(g, [e * .745, 2.733 + f * .14, .058], [e * .745, 2.733 + f * .14, .074], .015, rust, 8)
           box(g, [e * .6, 2.98, .03], [.04, .12, .012], rust)
         }
+        // A wired bulb under a tin hood over the plate, and rust run down the wall from its straps.
+        rod(g, [0, 3.04, .01], [0, 3.06, .16], .009, rust, 8)
+        const hood = new T.Mesh(new T.ConeGeometry(.075, .055, 16, 1, true), new T.MeshStandardMaterial({ color: '#33493c', roughness: .4, metalness: .4, side: T.DoubleSide }))
+        hood.position.set(0, 3.045, .16)
+        g.add(hood)
+        const bulb = new T.Mesh(new T.SphereGeometry(.024, 10, 8), new T.MeshBasicMaterial({ color: '#ffe2ac' }))
+        bulb.position.set(0, 3.012, .16)
+        g.add(bulb)
+        for (const e of [-1, 1]) box(g, [e * .745, 2.44, .0015], [.018, .2, .002], '#59402a')
+        light(g, [0, 2.98, .22], '#ffd9a0', .9, 1.7)
       })
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)
@@ -181,6 +194,11 @@ export function approach(shell: T.Group) {
       tag(board.children[2], 'road-no-trespass')
       tag(box(g, [0.975, 1.27, -3.5], [0.32, 0.54, 0.11], steel), 'road-notice-board')
       g.add(tag(board, 'road-notice-board'))
+      // The wire cage trap the warning is about, left on the floor under it.
+      const trap = ratTrap()
+      trap.position.set(noticeAt.x, 0, noticeAt.z + .11)
+      trap.rotation.y = .14
+      g.add(tag(trap, 'road-rat-warning'))
     }
     for (const part of g.children.slice(first)) part.userData.doc ??= 'road-passage-walls'
   }

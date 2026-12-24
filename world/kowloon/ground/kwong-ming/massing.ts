@@ -3,7 +3,7 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { litWindow } from '../../../../components/architecture/lit-window'
 import { box, rod } from '../../../../engine/objects'
-import { parapet, sashes, sill, upperStructure } from './upper-face'
+import { parapet, sashes, sill, upperStructure, outshoots, airing } from './upper-face'
 import trace from '../../survey/trace.json'
 import { register } from '../../buildings/kwong-wing/site'
 
@@ -44,6 +44,13 @@ function windowCage(edge: T.Group, x: number, y: number, seed: number) {
   for (let i = 0; i < 3; i++) box(edge, [x, low - .004, -.03 - i * (deep - .04) / 2], [w * 2, .008, .028], iron)
   // A lifted corner brace on some.
   if (seed % 5 < 2) rod(edge, [x - w, low, front - .012], [x + w, y - .18, front - .012], .008, iron, 5)
+  // What ends up on the slats: a pot with something green, or washing tied to the lowest rail.
+  if (seed % 4 === 1) for (const at of [-.3, .06]) {
+    rod(edge, [x + at, low, front / 2], [x + at, low + .14, front / 2], .062, '#8a4a30', 10)
+    for (let k = 0; k < 7; k++) rod(edge, [x + at, low + .13, front / 2], [x + at + Math.sin(k * 2.4 + seed) * .13, low + .24 + (k % 3) * .06, front / 2 + Math.cos(k * 2.4) * .08], .011, k % 2 ? '#3f5a2c' : '#56743a', 4)
+  }
+  if (seed % 5 === 3) for (let k = 0; k < 5; k++)
+    box(edge, [x - .34 + k * .085, low - .2 + (k % 2) * .03, front - .012 - (k % 2) * .014], [.09, .4 - (k % 3) * .05, .006], ['#8a5a4a', '#5a6a80', '#b0a890', '#6d7d70'][seed % 4])
   for (const part of edge.children.slice(from)) tag(part, 'lane-upper-grating')
 }
 
@@ -70,6 +77,7 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
       g.add(edge)
       tag(box(edge, [length / 2, height + .21, .07], [length, .42, .14], wall), 'lane-upper-wall')
       parapet(edge, length, height, Math.abs(a.x) <= 2 && Math.abs(b.x) <= 2, index * 7 + i)
+      if (Math.abs(a.x) <= 2 && Math.abs(b.x) <= 2) airing(edge, length, height, index * 7 + i)
       // Only dress elevations facing the playable street and its two roofs.
       if ((-3 - a.x) * dz + (a.z + 5) * dx <= 0 || length < 1.6) continue
       const bays = Math.floor(length / 1.6)
@@ -93,6 +101,7 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
           } else tag(box(edge, [x, y, -.018], [1.03, 1.15, .036], glass), 'lane-upper-window')
           sill(edge, x, y, close)
           if (close) sashes(edge, x, y, index * 97 + k * 11 + level)
+          if (close && level > 0) outshoots(edge, x, y, index * 53 + k * 17 + level * 5)
           if (Math.abs(a.x + dx * x / length) > 2) continue
           windowCage(edge, x, y, level * 7 + k * 5 + index * 3)
         }

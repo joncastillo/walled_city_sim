@@ -4,6 +4,7 @@ import { canvasMap } from '../../../../../materials/canvas-map'
 import { batch } from '../../../../../engine/objects'
 import { doubleDecker } from '../../../../../components/vehicles/double-decker'
 import { taxi } from '../../../../../components/vehicles/taxi'
+import { roadFilm } from '../../../../../components/vehicles/road-film'
 import { onRoof } from '../../kwong-ming/upper/ascent'
 import { gate as defaultGate } from '../approach/plan'
 
@@ -26,6 +27,8 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
     contact.rotation.x = -Math.PI/2
     contact.position.y = .006
     model.add(contact)
+    roadFilm(model, i ? { length: 4.3, side: .854, low: .4, high: .82, wheels: [-1.42, 1.39], wheel: .39 }
+      : { length: 9.9, side: 1.244, low: .45, high: 1.15, wheels: [-3.3, 3.3], wheel: .66 }, 40 + i)
   }
   const cars = [[0,1,3,2,1],[2,3,1,2,3]].flatMap((types,lane) =>
     types.map((type,i) => {

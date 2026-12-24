@@ -1,3 +1,6 @@
+import { toiletExtras } from './toilet-extras'
+import { upperFittings } from './upper-fittings'
+import { washDress } from './washroom-dress'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
 import { registerRoom } from '../../../../engine/batch-visibility'
@@ -12,6 +15,7 @@ import { roofMast } from '../../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../../components/architecture/pigeon-loft'
 import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
+import { stairLeaves } from './stair-litter'
 import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { photoParts } from '../../../../components/architecture/b1-parts/photo'
 import { furnishCorner } from './corners'
@@ -30,12 +34,14 @@ import { meiLamps } from './lamps'
 import { floorFittings } from './fittings'
 import { dressWash } from './toilet-wear'
 import { dampWell, dressUpper } from './stair-wear'
+import { tileTheatre } from './theatre-tiles'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
 import { clinicBills } from './bills'
 import { passageSurfaces } from './passage-finish'
 import { treadParts } from './stair-treads'
+import { upperFloorDetails } from './upper-details'
 import { downpipe } from '../../../../components/plumbing/downpipe'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -117,6 +123,56 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
           const [x, z] = side === 'east' ? [east - .07, v] : [v, side === 'north' ? north + .07 : south - .07]
           rod(g, [x, floor + sill, z], [x, floor + head, z], .011, iron, 6)
         } })
+      if (floor === floorY(7)) about(g, 'home-window-flat', () => ironwork(side, floor, holes[side]))
+      if (floor === floorY(8) && side === 'north') about(g, 'home-window-flat', () => swept(floor))
+    }
+  }
+
+  // The clinic floor's window bars are tied by a flat rail, set in rusty collars over a drip ledge.
+  function ironwork(side: 'north' | 'south' | 'east', floor: number, holes: Hole[]) {
+    const rust = new T.MeshStandardMaterial({ color: '#6a3a1e', roughness: .9, metalness: .3 })
+    const stone = new T.MeshStandardMaterial({ color: '#8a877c', roughness: .95 })
+    const add = (geometry: T.BufferGeometry, finish: T.Material, u: number, y: number, depth: number) => {
+      const mesh = new T.Mesh(geometry, finish)
+      if (side === 'east') mesh.position.set(east - depth, y, u)
+      else mesh.position.set(u, y, side === 'north' ? north + depth : south - depth)
+      if (side === 'east') mesh.rotation.y = Math.PI / 2
+      mesh.userData.excludeFromBake = true
+      g.add(mesh)
+    }
+    for (const { from, to, sill, head } of holes) {
+      const wide = to - from, mid = (from + to) / 2
+      for (const y of [sill + .07, (sill + head) / 2, head - .07]) add(new T.BoxGeometry(wide, .022, .006), rust, mid, floor + y, .056)
+      for (let v = from + .12; v < to - .05; v += .17) for (const y of [sill + .012, head - .012]) add(new T.BoxGeometry(.038, .024, .038), rust, v, floor + y, .07)
+      if (sill > .3) add(new T.BoxGeometry(wide + .06, .035, .11), stone, mid, floor + sill - .018, .05)
+    }
+  }
+
+  // Dirt the broom leaves along the foot of the walls, with scraps of paper and peel in it.
+  function swept(floor: number) {
+    const dirt = new T.MeshStandardMaterial({ color: '#17130e', roughness: 1, transparent: true, opacity: .3, depthWrite: false })
+    const scraps = ['#bdb49a', '#c9822e', '#8d7a54', '#9a3a2c'].map(color => new T.MeshStandardMaterial({ color, roughness: .95 }))
+    const lie = (geometry: T.BufferGeometry, finish: T.Material, x: number, y: number, z: number, turn: number) => {
+      const mesh = new T.Mesh(geometry, finish)
+      mesh.position.set(x, y, z)
+      mesh.rotation.set(-Math.PI / 2, 0, turn)
+      mesh.userData.excludeFromBake = true
+      mesh.receiveShadow = true
+      g.add(mesh)
+    }
+    const part = (n: number) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s) }
+    const blot = new T.CircleGeometry(1, 9), scrap = new T.CircleGeometry(1, 4)
+    for (let i = 0; i < 150; i++) {
+      const along = part(i), off = .02 + part(i + 300) ** 2 * .3, edge = i % 3
+      const x = edge === 2 ? inner.west + off : inner.west + along * (inner.east - inner.west)
+      const z = edge === 0 ? inner.north + off : edge === 1 ? inner.south - off : inner.north + along * (inner.south - inner.north)
+      // Nothing lies over the stair well.
+      if (x > stair.west - .15 && x < stair.entry + .15 && z < stair.south + .15) continue
+      lie(blot, dirt, x, floor + .004 + i * .000004, z, part(i + 7) * 6)
+      g.children[g.children.length - 1].scale.set(.05 + part(i + 11) * .1, .03 + part(i + 13) * .06, 1)
+      if (i % 3) continue
+      lie(scrap, scraps[i % scraps.length], x + .05, floor + .006, z + .04, part(i + 17) * 6)
+      g.children[g.children.length - 1].scale.set(.012 + part(i + 19) * .022, .01 + part(i + 23) * .012, 1)
     }
   }
 
@@ -206,7 +262,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
 
   // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
   function washPart(n: number, name: string) {
-    if (n < 1 || n > 3) return false
+    // 10/F is the one upper floor walked into. It has no light bake for the painted walls and door, which glare, so it
+    // takes the fittings only.
+    if (n < 1 || (n > 4 && n !== 7 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
@@ -215,7 +273,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     return true
   }
 
-  // The toilets on the first three floors are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
+  // The toilets on the first four floors and the fittings on 10/F are modelled in Blender (tools-project/blender/b1/wc.py). The plain stand-in is still
   // built so the floor's light bake, matched by mesh count, stays valid, and is hidden once the part is in.
   function modelled(n: number, t: typeof toilets[number], name: string, standIn: () => void) {
     const at = g.children.length
@@ -265,6 +323,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) about(g, 'washroom-bucket', () => modelled(n, t, 'bucket', () => bucketAndScoop(g, t.west + .2, floor, t.south - .38)))
         for (const part of ['walls', 'floor', 'ceiling', 'vent', 'drain']) washPart(n, part + i)
+        if (n <= 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) toiletExtras(g, t, floor, n * 2 + i)
+        // The floors above the modelled three get their tiles and fittings here.
+        if (n > 3 && !(fitted.rooms && n === meiFloor && i === meiToilet)) washDress(g, t, floor, n * 2 + i)
       }
     })
   }
@@ -332,7 +393,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
       // Debris on the treads.
-      g.add(flightLitter(95 + n, entry, low, rise, inner.north))
+      g.add(flightLitter(95 + n, entry, low, rise, inner.north, n >= 2 && n <= 4))
+      if (n <= 1) g.add(stairLeaves(n, entry))
       // 2/F and 3/F have the modelled cheek instead, but their light bake counts these, so they stay, unseen.
       const blocks = g.children.length
       for (let i = 0; n > 1 && i < 8; i++) {
@@ -497,7 +559,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   for (let n = 0; n <= top; n++) {
     for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
   }
-  for (const n of [2, 3]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  for (const n of [2, 3, 4]) dampWell(g, n, [inside, outer], floorY(n) - .2, floorY(n + 1) - .2)
+  if (fitted.rooms) tileTheatre(g, [inside, outer])
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) meiLamps(g)
   if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
@@ -507,6 +570,14 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     pipe.position.set(stack.x, 0, stack.z)
     pipe.userData.excludeFromBake = true
     g.add(pipe)
+    // Rusty socket collars and clamp ears round the stack where it passes the 7/F washroom.
+    const rusty = new T.MeshStandardMaterial({ color: '#5e3c28', roughness: .65, metalness: .5 })
+    for (const y of [.3, 1.0, 1.75, 2.45]) {
+      const collar = new T.Mesh(new T.CylinderGeometry(.082, .082, .065, 16), rusty), ears = new T.Mesh(new T.BoxGeometry(.21, .025, .03), rusty)
+      collar.position.set(stack.x, floorY(7) + y, stack.z)
+      ears.position.set(stack.x, floorY(7) + y - .05, stack.z)
+      for (const part of [collar, ears]) { part.userData.excludeFromBake = true; g.add(part) }
+    }
   })
   // Close the gaps to the neighbouring lane walls.
   about(g, 'lane-wall-return', () => {
@@ -516,5 +587,11 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   if (fitted.rooms) lightMeiFloors(g)
   // Pasted on after the light, which was baked on the walls under them.
   if (fitted.rooms) clinicBills(g)
+  if (fitted.rooms) {
+    const rooms = floorPlan(6)
+    upperFloorDetails(g, { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: windowsOn('east', rooms) })
+  }
+  const brushRooms = floorPlan(9)
+  upperFittings(g, seated, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   return g
 }

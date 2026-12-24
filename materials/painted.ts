@@ -6,9 +6,11 @@ import { grime } from '../engine/objects'
 import { lightGraphics, textureURL } from '../engine/quality'
 
 const files = import.meta.glob<string>('./painted/*.webp', { eager: true, query: '?url', import: 'default' })
-type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock' | 'papersack' | 'flourfloor' | 'litter' | 'sacking' | 'filmwrap' | 'carton' | 'grimycream' | 'lanefloor' | 'porkflesh' | 'pigskin' | 'redtile' | 'barecement' | 'patchwork' | 'comic1' | 'comic2' | 'comic3' | 'eggshell' | ShopSurface
+type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock' | 'papersack' | 'flourfloor' | 'litter' | 'sacking' | 'filmwrap' | 'carton' | 'grimycream' | 'lanefloor' | 'porkflesh' | 'pigskin' | 'redtile' | 'barecement' | 'patchwork' | 'comic1' | 'comic2' | 'comic3' | 'eggshell' | ShopSurface | ArtSurface
+// Printed faces and skins from single painted pictures, colour maps only.
+type ArtSurface = 'appleskin' | 'bagwinglok' | 'biscuitlid' | 'cardhaamai' | 'cigsign' | 'milklabel' | 'crackers' | 'fruitcrate' | 'galvtin' | 'gingerskin' | 'kamkee' | 'longjing' | 'onionskin' | 'peanutbag' | 'pearskin' | 'chipbag' | 'ricecard' | 'soapwrap' | 'stripecloth' | 'circuit'
 // Small shop fittings and goods, colour maps only.
-type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'magcovers'
+type ShopSurface = 'rosewood' | 'oldbrass' | 'ledgercloth' | 'pageedges' | 'tinart' | 'tinplate' | 'mugenamel' | 'sweetwrap' | 'manila' | 'greyboard' | 'zinc' | 'hessian' | 'redpaper' | 'orangepeel' | 'polythene' | 'castiron' | 'granite' | 'newsprint' | 'oilstain' | 'pinkplaster' | 'magcovers' | 'mouldplastic' | 'flourprint' | 'wornbrass' | 'zahuosign' | 'chippedenamel' | 'marblelam' | 'soapbox' | 'signpaint' | 'estateconcrete' | 'wornenamel' | 'fruitcrate' | 'galvtin' | 'stripecloth' | 'chipbag' | 'peanutbag' | 'crackers' | 'circuit' | 'ricecard' | 'kamkee' | 'onionskin' | 'cardhaamai' | 'soapwrap' | 'woolknit'
 const loading: Promise<void>[] = []
 const maps = new Map<string, T.Texture>()
 const pictures = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>()
@@ -48,9 +50,24 @@ export function mirroredMap(name: string) {
   return maps.get('mirrored ' + file)!
 }
 
+// A colour picture laid over an existing finish by materials/art-wash.ts.
+export function artMap(name: string) {
+  if (!maps.has(name)) maps.set(name, ready(new T.Texture(), name + '-color', true))
+  return maps.get(name)!
+}
+
 // Draw on a canvas once a painted picture arrives.
 export function onceLoaded(name: Surface, draw: (image: HTMLImageElement | HTMLCanvasElement) => void) {
   hold(picture(name + '-color').then(draw))
+}
+
+// The same finish with a painted picture in place of its map.
+export function repaint(mesh: T.Object3D, name: Surface) {
+  const part = mesh as T.Mesh, made = (part.material as T.MeshStandardMaterial).clone()
+  if (made.emissiveMap) made.emissiveMap = paintedMap(name, 'color')
+  made.map = paintedMap(name, 'color')
+  made.color.set('#ffffff')
+  part.material = made
 }
 
 const cache = new Map<string, T.MeshStandardMaterial>()
@@ -64,6 +81,21 @@ export function painted(name: Surface, tint = '#ffffff', tile = 1.1) {
     cache.set(key, made)
   }
   return cache.get(key)!
+}
+
+// Lay a painted surface over a lettered canvas once its picture arrives: grain, dirt and fine cracks.
+export function weathered(map: T.Texture, name: 'signpaint', strength = 1) {
+  onceLoaded(name, picture => {
+    const canvas = map.image as HTMLCanvasElement, c = canvas.getContext('2d')!
+    // A tall board takes the middle of the picture, so its grain is not squashed.
+    const share = Math.min(1, Math.max(.25, canvas.width / canvas.height))
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0)
+    c.globalCompositeOperation = 'multiply'; c.globalAlpha = strength
+    c.drawImage(picture, picture.width * (1 - share) / 2, 0, picture.width * share, picture.height, 0, 0, canvas.width, canvas.height)
+    c.restore()
+    map.needsUpdate = true
+  })
+  return map
 }
 
 // Let other pictures join the wait before the first frame.

@@ -1,9 +1,11 @@
+import { wearBoard } from './sign-wear'
 import { describe } from '../../../engine/entities'
 import { textureURL } from '../../../engine/quality'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
+import { boardFrames } from './board-frames'
 
 // The road face of the walled city was crowded with the boards of its unlicensed dentists and doctors (Girard's photos of
 // the Tung Tau Tsuen Road front). Every name here is invented. Sheets share materials, so the detail group merges them.
@@ -161,6 +163,7 @@ export function painted(map: T.CanvasTexture, name: string) {
   art.onload = () => {
     const canvas = map.image as HTMLCanvasElement
     canvas.getContext('2d')!.drawImage(art, 0, 0, canvas.width, canvas.height)
+    wearBoard(canvas, name)
     map.needsUpdate = true
   }
   art.src = textureURL(name + '.webp', '/signs/' + name + '.webp')
@@ -201,6 +204,75 @@ export const boardSpaces = [
   ...talls.map(([x, y, , h]) => new T.Box3(new T.Vector3(x - .25, y - h / 2 - .1, -.6), new T.Vector3(x + .25, y + h / 2 + .1, 1.9))),
 ]
 
+// What fixes each board to its wall, keyed by painting name: plates and bolts where the iron enters, the shade the board
+// throws, and one more fitting of its own. Inferred, not copied from a photograph.
+type Fitting = 'stay' | 'cable' | 'lamp' | 'runs' | 'wedge'
+const fitted: Record<string, Fitting> = { 'sign-4flat': 'stay', 'sign-3tall': 'wedge', 'sign-3flat': 'runs', 'sign-2tall': 'lamp', 'sign-2flat': 'cable', 'sign-1flat': 'stay', 'sign-13tall': 'wedge', 'sign-13flat': 'runs', 'sign-12tall': 'lamp', 'sign-12flat': 'cable', 'sign-11tall': 'stay', 'sign-11flat': 'wedge', 'sign-10tall': 'runs', 'sign-10flat': 'lamp', 'sign-0tall': 'cable', 'sign-0flat': 'stay',}
+let soft: T.MeshBasicMaterial | undefined, rust: T.MeshBasicMaterial | undefined
+const decal = (draw: (c: CanvasRenderingContext2D) => void) => new T.MeshBasicMaterial({ map: canvasMap(64, 128, draw), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
+function fix(part: Part, name: string, x: number, y: number, z: number, w: number, h: number, flat: boolean, wall: number) {
+  const extra = fitted[name]
+  if (!extra) return
+  soft ??= decal(c => { c.filter = 'blur(7px)'; c.fillStyle = '#00000085'; c.fillRect(12, 14, 40, 100) })
+  rust ??= decal(c => {
+    for (const [at, wide, long, alpha] of [[24, 9, 108, .7], [33, 5, 70, .6], [40, 4, 124, .45]]) {
+      const run = c.createLinearGradient(0, 0, 0, long)
+      run.addColorStop(0, 'rgba(120,58,22,' + alpha + ')'); run.addColorStop(1, 'rgba(120,58,22,0)')
+      c.fillStyle = run; c.fillRect(at - wide / 2, 0, wide, long)
+    }
+  })
+  const iron = chain, bolt = new T.MeshLambertMaterial({ color: '#7d5a3c' }), bar = y + h / 2 + .13
+  // A face on the wall, turned to look out into the road.
+  const onWall = (m: T.Material, u: number, v: number, sx: number, sy: number, out = .006) => part(new T.PlaneGeometry(sx, sy).rotateY(Math.PI), m, u, v, wall - out)
+  const rod = (a: number[], b: number[], thick: number, m: T.Material = iron) => {
+    const from = new T.Vector3(...a as [number, number, number]), to = new T.Vector3(...b as [number, number, number]), along = to.clone().sub(from)
+    const geo = new T.CylinderGeometry(thick, thick, along.length(), 6)
+    geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), along.normalize()))
+    part(geo, m, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+  }
+  const feet = flat ? [[x - w / 2 - .05, bar], [x + w / 2 + .05, bar]] : [[x, bar], [x, y - h / 2 + .08]]
+  for (const [u, v] of feet) {
+    part(new T.BoxGeometry(.11, .13, .012), iron, u, v, wall - .006)
+    for (const du of [-.035, .035]) for (const dv of [-.045, .045]) part(new T.SphereGeometry(.011, 6, 4), bolt, u + du, v + dv, wall - .014)
+    onWall(rust!, u, v - .3, .13, .5, .014)
+  }
+  if (flat) onWall(soft!, x + .08, y - .14, w * 1.25, h * 1.6)
+  else onWall(soft!, x + .14, y - .16, .34, h * 1.2)
+  if (extra === 'stay') for (const [u, v] of flat ? feet : feet.slice(0, 1)) {
+    rod([u, v + .42, wall - .01], [u, v + .01, flat ? z : z - w / 2], .006)
+    part(new T.BoxGeometry(.06, .06, .012), iron, u, v + .42, wall - .006)
+  }
+  if (extra === 'cable') {
+    const u = x + (flat ? w * .34 : 0), black = new T.MeshLambertMaterial({ color: '#171614' })
+    const run = new T.CatmullRomCurve3([[u, y + h / 2, z + (flat ? .02 : w * .3)], [u + .12, y + h / 2 + .03, (z + wall) / 2], [u + .2, y + h / 2 + .24, wall - .03], [u + .22, bar + .7, wall - .012]].map(p => new T.Vector3(...p as [number, number, number])))
+    part(new T.TubeGeometry(run, 20, .009, 5), black, 0, 0, 0)
+    part(new T.BoxGeometry(.09, .12, .05), black, u + .22, bar + .74, wall - .025)
+  }
+  if (extra === 'lamp') {
+    // A tube on two short arms over the board, its own light falling on the lettering.
+    const front = flat ? z - .2 : z, top = y + h / 2 + .09
+    const tube = new T.MeshBasicMaterial({ color: '#e8f4e4' })
+    if (flat) {
+      for (const s of [-1, 1]) rod([x + s * w * .3, top + .04, z], [x + s * w * .3, top + .02, front], .007)
+      part(new T.BoxGeometry(w * .8, .03, .075), iron, x, top + .035, front)
+      part(new T.BoxGeometry(w * .74, .022, .03), tube, x, top + .01, front)
+    } else for (const s of [-1, 1]) {
+      rod([x, top + .06, z], [x + s * .17, top + .03, z], .007)
+      part(new T.BoxGeometry(.075, .03, w * .9), iron, x + s * .17, top + .025, z)
+      part(new T.BoxGeometry(.03, .022, w * .82), tube, x + s * .17, top, z)
+    }
+  }
+  if (extra === 'runs') for (const s of [-1, 1]) onWall(rust!, x + s * (flat ? w * .3 : .05), y - h / 2 - .36, .22, .72, .008)
+  if (extra === 'wedge') {
+    // Timber packing driven in under the foot, to hold the board off a wall that is out of true.
+    const timber = new T.MeshLambertMaterial({ color: '#6b4c2e' })
+    for (const s of [-1, 1]) {
+      if (flat) rod([x + s * w * .4, y - h / 2 - .02, z], [x + s * w * .4, y - h / 2 - .06, wall], .028, timber)
+      else if (s > 0) rod([x, y, z + w / 2], [x, y - .03, wall], .032, timber)
+    }
+  }
+}
+
 // wallAt gives the built front behind a point (facade-depth.ts), or null where there is nothing to fix a board to.
 export function streetBoards(wallAt: (x: number, y: number) => number | null) {
   const g = new T.Group()
@@ -217,6 +289,7 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     if (!art.has(key)) art.set(key, sheet(text, tall))
     return art.get(key)!
   }
+  const frames = boardFrames()
   for (const [x, y, w, h, text] of flats) {
     const wall = wallAt(x, y)
     if (wall === null) continue
@@ -224,7 +297,10 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     const z = Math.min(wall, wallAt(x - w / 2, y) ?? wall, wallAt(x + w / 2, y) ?? wall) - .36 // Clear of the sills and hoods.
     part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
     part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
+    frames.add(w, h, x, y, z - .045, Math.PI, 'nb-sign-' + text % texts.length + 'flat')
     hang(part, rim, x, y, z, w, h, true, z + .36)
+    fix(part, 'sign-' + text % texts.length + 'flat', x, y, z, w, h, true, z + .36)
+    for (const s of [-1, 1]) frames.mount('nb-sign-' + text % texts.length + 'flat', x + s * (w / 2 + .05), y + h / 2 + .13, wall)
     // The clinic's iron also carries two older boards close behind it, peeping over and under (U26).
     if (text === 8) for (const [dx, dy, bw, bh, t] of [[.02, .5, 1.75, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {
       part(new T.BoxGeometry(bw, bh, .05), rim, x + dx, y + dy, z + .2)
@@ -236,9 +312,15 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     if (wall === null) continue
     const z = wall - .3 - d / 2
     part(new T.BoxGeometry(.08, h, d), rim, x, y, z)
-    for (const s of [-1, 1]) part(new T.PlaneGeometry(d - .03, h - .03), face(text, true), x + s * .045, y, z, s * Math.PI / 2)
+    for (const s of [-1, 1]) {
+      part(new T.PlaneGeometry(d - .03, h - .03), face(text, true), x + s * .045, y, z, s * Math.PI / 2)
+      frames.add(d, h, x + s * .045, y, z, s * Math.PI / 2, 'nb-sign-' + text % texts.length + 'tall')
+    }
+    for (const up of [-h / 2 + .08, h / 2 + .13]) frames.mount('nb-sign-' + text % texts.length + 'tall', x, y + up, wall)
     part(new T.BoxGeometry(.035, .035, .34), rim, x, y - h / 2 + .08, wall - .15)
     hang(part, rim, x, y, z, d, h, false, wall)
+    fix(part, 'sign-' + text % texts.length + 'tall', x, y, z, d, h, false, wall)
   }
+  g.add(frames.done())
   return g
 }

@@ -6,6 +6,7 @@ import { telephone } from '../../../../../components/props/telephone'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { transfer } from './households'
+import { wearSheet } from '../../../north-block/paper-wear'
 import { bowl, television } from './dining'
 import { washBucket } from '../../../interiors/washroom'
 
@@ -32,8 +33,17 @@ export function posters(g:T.Group,x=-10.34,z=-.669) {
       c.fillText(i?'SUMMER 89':'HONG KONG',43,307)
       const r=random(20+i)
       for(let j=0;j<2800;j++) c.fillRect(r()*256,r()*352,1,1)
+      // Years on a damp wall: yellowed, stained, creased and torn at the edges.
+      wearSheet(c,61+i*7)
     })
-    const sheet=new T.Mesh(new T.PlaneGeometry(.43,.59),new T.MeshLambertMaterial({map}))
+    // The sheet ripples and one foot corner has worked loose.
+    const flat=new T.PlaneGeometry(.43,.59,8,12), p=flat.attributes.position
+    for(let k=0;k<p.count;k++){
+      const u=p.getX(k)/.215, v=p.getY(k)/.295, loose=Math.max(0,(u*(i?-1:1)-v-.9)/1.1)
+      p.setZ(k,.04*loose*loose+.0018*(1+Math.sin(u*7+v*4+i)*Math.sin(v*9-u*2)))
+    }
+    flat.computeVertexNormals()
+    const sheet=new T.Mesh(flat,new T.MeshLambertMaterial({map,transparent:true}))
     sheet.position.set(x+i*.46,1.51-i*.11,z)
     sheet.rotation.z=.057-i*.089
     const id = i ? 'home-poster-summer' : 'home-poster-night'
@@ -70,6 +80,22 @@ export function phoneStand(g: T.Group) {
     rod(g,[-9.923,.55,z],[-9.955,.55,z],.016,'#c6a767')
   } })
   tag(telephone(g,-9.61,.746,.153,true), 'home-telephone').rotation.y=-1.41
+  // A crocheted mat under the telephone, the directory beside it and the numbers that matter pinned above.
+  about(g, 'home-telephone', () => {
+    const lace=canvasMap(128,128,c=>{
+      c.strokeStyle='#e8dfc8'; c.lineWidth=3
+      for(let k=8;k<=56;k+=12){ c.beginPath(); c.arc(64,64,k,0,Math.PI*2); c.stroke() }
+      for(let k=0;k<24;k++){ const a=k/24*Math.PI*2
+        c.beginPath(); c.moveTo(64,64); c.lineTo(64+Math.cos(a)*58,64+Math.sin(a)*58); c.stroke()
+        c.beginPath(); c.arc(64+Math.cos(a)*56,64+Math.sin(a)*56,6,0,Math.PI*2); c.stroke() }
+    })
+    const mat=new T.Mesh(new T.PlaneGeometry(.36,.36),new T.MeshLambertMaterial({map:lace,alphaTest:.3}))
+    mat.rotation.x=-Math.PI/2; mat.position.set(-9.61,.7485,.153); g.add(mat)
+    box(g,[-9.6,.764,.49],[.2,.034,.27],'#b8932f').rotation.y=.14
+    box(g,[-9.6,.764,.49],[.188,.028,.274],'#d9d2ba').rotation.y=.14
+    box(g,[-9.6,.7825,.49],[.2,.003,.27],'#b8932f').rotation.y=.14
+    rod(g,[-9.66,.786,.42],[-9.54,.786,.55],.004,'#a83a2c',6)
+  })
   about(g, 'home-telephone', () => { wire(g,[[-9.53,.808,.12],[-9.34,.76,.2],[-9.34,.3,.3]],.005,'#393730') })
 }
 

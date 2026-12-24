@@ -1,6 +1,9 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
+import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { tier } from '../../../engine/quality'
+import { concrete, concreteGrain, estateRelief } from './estate-relief'
 import { estate, estateShops, road } from './road-plan'
 
 // The far side of Tung Tau Tsuen Road: Mei Tung House of Mei Tung Estate, a Housing Authority slab on a podium of shops,
@@ -299,7 +302,7 @@ function brush(c: CanvasRenderingContext2D, text: string, x: number, y: number, 
 // One podium shop front, 4 m by 3.2 m, after a photograph: its board as lettered there, and what stood in the opening.
 function copiedFront(which: (typeof estateShops)[number][1]) {
   const r = random(600 + which.length), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
-  return wide(512, 410, (c, k) => {
+  const map = wide(512, 410, (c, k) => {
     c.scale(k, k)
     const rect = (colour: string, x: number, y: number, w: number, h: number) => { c.fillStyle = colour; c.fillRect(x, y, w, h) }
     rect('#d8d2bf', 0, 0, 512, 410)
@@ -338,7 +341,55 @@ function copiedFront(which: (typeof estateShops)[number][1]) {
     rect('rgba(40,36,28,.3)', 30, 0, 2, 410); rect('rgba(40,36,28,.3)', 480, 0, 2, 410)
     rect('rgba(60,54,44,.35)', 0, 398, 512, 12)
     streak(c, r, 512, 410, 30)
+    // Sun and rain on the board: flecks lifted off the lettering, primer showing at the edges, rust under each screw.
+    for (let i = 0; i < 520; i++) rect(pick(['rgba(232,226,208,.5)', 'rgba(90,80,62,.25)']), 36 + r() * 438, 10 + r() * 73, 1 + r() * 2.4, 1 + r() * 1.6)
+    for (let i = 0; i < 46; i++) {
+      const x = 36 + r() * 440, y = r() < .5 ? 11 + r() * r() * 9 : 83 - r() * r() * 9
+      c.fillStyle = pick(['#8d877a', '#a39c8b', '#6e4a30'])
+      c.beginPath(); c.ellipse(x, y, 1 + r() * r() * 7, .8 + r() * 2.2, r() * .6, 0, 7); c.fill()
+    }
+    for (const [x, y] of screws) {
+      const drip = c.createLinearGradient(0, y, 0, y + 30)
+      drip.addColorStop(0, 'rgba(116,62,26,.7)'); drip.addColorStop(1, 'rgba(116,62,26,0)')
+      c.fillStyle = drip; c.fillRect(x - 1.6, y, 3.2, Math.min(30, 84 - y))
+    }
   })
+  // Brush strokes and grime of the painted surface, laid over the whole board once the picture arrives.
+  onceLoaded('signpaint', image => {
+    const canvas = map.image as HTMLCanvasElement, c = canvas.getContext('2d')!, k = canvas.width / 512
+    c.setTransform(k, 0, 0, k, 0, 0)
+    c.globalCompositeOperation = 'multiply'
+    c.drawImage(image, 0, 0, image.width, image.height * .3, 36, 10, 440, 74)
+    c.globalCompositeOperation = 'source-over'
+    map.needsUpdate = true
+  })
+  return map
+}
+
+// Where the screws of a board sit on its 512 by 410 picture.
+const screws = [46, 184, 328, 466].flatMap(x => [[x, 17], [x, 76]] as const)
+
+// The fixings of a copied front: a raised frame round the board on two brackets, screw heads, and the shutter's drum box.
+function boardFittings(x: number, z: number) {
+  const g = new T.Group()
+  const frame = new T.MeshLambertMaterial({ map: paintedMap('wornenamel', 'color'), color: '#8a8272' })
+  const steel = new T.MeshLambertMaterial({ color: '#3c352c' })
+  const add = (w: number, h: number, d: number, px: number, py: number, pz: number, m: T.Material) => {
+    const b = new T.Mesh(new RoundedBoxGeometry(w, h, d, 1, Math.min(w, h, d) * .25), m)
+    b.position.set(x + px, py, z + pz)
+    g.add(b)
+  }
+  const px = (u: number) => u * 4 / 512 - 2, py = (v: number) => 3.2 - v * 3.2 / 410
+  for (const v of [8, 86]) add(3.52, .05, .075, 0, py(v), .03, frame)
+  for (const u of [34, 478]) add(.05, .66, .07, px(u), py(47), .028, frame)
+  for (const [u, v] of screws) {
+    const head = new T.Mesh(new T.CylinderGeometry(.014, .017, .014, 8).rotateX(Math.PI / 2), steel)
+    head.position.set(x + px(u), py(v), z + .028)
+    g.add(head)
+  }
+  for (const s of [-1.3, 1.3]) add(.05, .1, .09, s, py(90), .045, steel)
+  add(3.58, .13, .14, 0, py(99), .06, frame)
+  return g
 }
 
 // The canvas awnings of two of those shops: red and white stripes, and a cream one lettered along its edge.
@@ -410,12 +461,49 @@ export function farSide(scene: T.Scene) {
   // Tung Tau Estate's taller towers behind, toward the east end.
   for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
 
+  // Window coolers on iron brackets and washing on poles stand out from the flats, so the front is not one flat picture.
+  const kit = random(1986), garments: T.BufferGeometry[][] = [[], [], []]
+  for (let x = west; x + bay <= east; x += bay) {
+    const pick = kit()
+    if (pick < .45) {
+      const ax = x + (kit() < .5 ? .75 : bay - .75), ay = shopTop + 1 + kit() * .3
+      trim.push(slab(ax - .34, ax + .34, ay, ay + .44, front, front + .3, 6.4, 6))
+      dark.push(slab(ax - .28, ax + .28, ay + .06, ay + .38, front + .3, front + .315, 6.4, 6))
+      for (const side of [-.28, .25]) dark.push(slab(ax + side, ax + side + .03, ay - .2, ay, front, front + .04, 6.4, 6))
+    }
+    if (pick > .3 && pick < .75) {
+      const px = x + 1.2 + kit() * 1.2, py = shopTop + 1.15
+      dark.push(slab(px, px + .025, py, py + .025, front, front + 1.1, 6.4, 6))
+      for (let n = 0, out = .25; out < 1 && n < 3; n++, out += .28) {
+        const long = .28 + kit() * .34, wide = .16 + kit() * .1
+        garments[Math.floor(kit() * 3)].push(new T.PlaneGeometry(wide, long).rotateY(Math.PI / 2).translate(px + .012, py - long / 2, front + out))
+      }
+    }
+  }
+  // Rain and waste pipes run down the front between some bays, clipped at each floor with a hopper at the head,
+  // and bare aerials stand along the slab roofs.
+  for (let x = west + bay * 2, k = 0; x < east; x += bay * 2, k++) {
+    const head = podiumTop - .2 - (k % 3) * .15
+    dark.push(slab(x - .045, x + .045, .1, head, front + .05, front + .13, 6.4, 6))
+    trim.push(slab(x - .1, x + .1, head, head + .18, front + .02, front + .18, 6.4, 6))
+    for (let y = .9; y < head; y += storey) trim.push(slab(x - .07, x + .07, y, y + .05, front, front + .14, 6.4, 6))
+  }
+  for (const [x0, x1, floors, back0] of estate) {
+    const top = podiumTop + (floors - 2) * storey + .6, z = front - deckBack - back0 - .3
+    for (let x = x0 + 4; x < x1 - 3; x += 5 + kit() * 7) {
+      const tall = 1.2 + kit() * 1.4
+      dark.push(slab(x, x + .06, top, top + tall, z, z + .06, 6.4, 6))
+      for (let n = 0; n < 3; n++) dark.push(slab(x - .45 + n * .08, x + .51 - n * .08, top + tall - n * .22, top + tall - n * .22 + .035, z, z + .04, 6.4, 6))
+    }
+  }
+  garments.forEach((list, i) => { if (list.length) root.add(new T.Mesh(merge(list), new T.MeshLambertMaterial({ color: ['#d9d5c8', '#8e3f36', '#40607c'][i], side: T.DoubleSide }))) })
+
   // A little of its own light, so the shaded face still reads pale as in the photographs.
   const lit = (map: T.Texture) => new T.MeshLambertMaterial({ map, emissive: '#ffe6c0', emissiveMap: map, emissiveIntensity: .14 })
   // The podium pictures start at the block's west end, so their piers fall on the bay lines.
   const fromWest = (map: T.Texture) => { map.offset.x = ((-west / (bay * 4)) % 1 + 1) % 1; return map }
-  root.add(new T.Mesh(merge(shopsFace), lit(fromWest(shopTile(521)))))
-  root.add(new T.Mesh(merge(flatsFace), lit(fromWest(flatsTile(522)))))
+  root.add(new T.Mesh(merge(shopsFace), lit(fromWest(concreteGrain(shopTile(521), 4)))))
+  root.add(new T.Mesh(merge(flatsFace), lit(fromWest(concreteGrain(flatsTile(522), 4)))))
   root.add(new T.Mesh(merge(towerFace), lit(towerTile(523))))
   root.add(new T.Mesh(merge(cores), lit(coreTile(524))))
   root.add(new T.Mesh(merge(awnings), new T.MeshLambertMaterial({ map: awningCloth(), side: T.DoubleSide })))
@@ -423,7 +511,7 @@ export function farSide(scene: T.Scene) {
   for (const [x, which] of estateShops) {
     const shop = new T.Mesh(new T.PlaneGeometry(bay, shopTop), lit(copiedFront(which)))
     shop.position.set(x, shopTop / 2, front + .02)
-    root.add(shop)
+    root.add(shop, boardFittings(x, front + .02))
     if (which !== 'parts' && which !== 'striped') continue
     const cloth = new T.Mesh(new T.BoxGeometry(bay - .6, .03, 1.1).rotateX(.4).translate(x, 2.36, front + .52), new T.MeshLambertMaterial({ map: copiedAwning(which, false), side: T.DoubleSide }))
     const valance = new T.Mesh(new T.PlaneGeometry(bay - .6, .34), new T.MeshLambertMaterial({ map: copiedAwning(which, true), side: T.DoubleSide }))
@@ -431,7 +519,8 @@ export function farSide(scene: T.Scene) {
     root.add(cloth, valance)
   }
   root.add(new T.Mesh(merge(dark), new T.MeshLambertMaterial({ color: '#55554d' })))
-  root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#c4b99c' })))
+  root.add(new T.Mesh(merge(trim), concrete('#d6ccae')))
+  root.add(estateRelief(west, east, step, front))
   root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#c9b49c') })))
 
   // The far pavement from the kerb to under the block, a kerb railing (U24) and a few street trees.

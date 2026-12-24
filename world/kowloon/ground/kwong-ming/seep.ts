@@ -1,3 +1,4 @@
+import { shadeLift } from '../../../../components/architecture/self-light'
 import * as T from 'three'
 import { random, rod } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
@@ -44,8 +45,10 @@ function runs() {
 
 export function seep(scene: T.Scene, side: number, z: number) {
   const x = side * 1.496
-  const wet = new T.Mesh(new T.PlaneGeometry(.52, 2.55),
-    new T.MeshStandardMaterial({ map: runs(), transparent: true, depthWrite: false, roughness: .24 }))
+  const soaked = runs()
+  // The salt blooms and rust hold a little light of their own, or the whole run is lost in the shade.
+  const wet = new T.Mesh(new T.PlaneGeometry(.52, 2.55), new T.MeshStandardMaterial({ map: soaked, transparent: true, depthWrite: false,
+    roughness: .24, emissive: '#ffffff', emissiveMap: soaked, emissiveIntensity: .22 }))
   wet.position.set(x, 1.29, z)
   wet.rotation.y = -side * Math.PI / 2
   scene.add(tag(wet, 'lane-seep'))
@@ -59,5 +62,6 @@ export function seep(scene: T.Scene, side: number, z: number) {
     nub.rotation.x = Math.PI
     nub.position.set(side * (1.412 + r() * .075), 2.486 - long / 2, z + (r() - .5) * .04)
     scene.add(tag(nub, 'lane-seep'))
+    shadeLift(nub, .2)
   }
 }

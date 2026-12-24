@@ -61,6 +61,17 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a') {
   const hours = hand(r * .5, .0105, .004, '#17120e'), minutes = hand(r * .76, .007, .006, '#17120e')
   const seconds = hand(r * .82, .0025, .008, '#b3261c')
   rod(g, [0, 0, front], [0, 0, front + .01], .006, '#26211c', 12)
+  // A domed crystal catches the light, and the clock hangs by a loop from a nail.
+  const crystal = new T.Mesh(new T.SphereGeometry(.36, 32, 6, 0, Math.PI * 2, 0, Math.asin(r / .36)),
+    new T.MeshStandardMaterial({ color: '#cfd8d6', roughness: .06, metalness: .6, transparent: true, opacity: .13, depthWrite: false }))
+  crystal.rotation.x = Math.PI / 2
+  crystal.position.z = front + .012 - .36 * Math.cos(Math.asin(r / .36))
+  g.add(crystal)
+  const top = style === 'square' ? .135 : r + .012
+  const loop = new T.Mesh(new T.TorusGeometry(.012, .0022, 5, 14), shell)
+  loop.position.set(0, top + .008, .006)
+  g.add(loop)
+  rod(g, [0, top + .017, 0], [0, top + .017, .012], .0025, '#8b8c84', 6)
   // Runs only while the clock is in view.
   face.onBeforeRender = () => {
     const now = new Date()

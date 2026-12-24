@@ -1,3 +1,4 @@
+import { contact } from './contact'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { box, rod, wire } from '../../../engine/objects'
@@ -52,7 +53,11 @@ export function bag(parent: T.Object3D, kind: 'bag-0' | 'bag-1' | 'bag-2' | 'sac
     const film = (source.material as T.MeshStandardMaterial).clone()
     film.color.set(tint)
     film.map = paintedMap(kind === 'sack' ? 'sacking' : 'filmwrap', 'color')
-    film.roughness = kind === 'sack' ? .8 : .34
+    // The creases of the film or the weave of the sack, so light breaks up over the lumps.
+    film.normalMap = paintedMap(kind === 'sack' ? 'sacking' : 'filmwrap', 'normal')
+    film.normalScale.set(1.4, 1.4)
+    film.roughnessMap = paintedMap(kind === 'sack' ? 'sacking' : 'filmwrap', 'rough')
+    film.roughness = kind === 'sack' ? 1 : .7
     films.set(key, film)
   }
   const made = new T.Mesh(dent(source.geometry), films.get(key)!)
@@ -94,6 +99,35 @@ type Rand = () => number
 const pick = <V>(list: readonly V[], random: Rand) => list[Math.floor(random() * list.length)]
 
 // Loose things, each dropped at a point on the heap.
+// A moulded bottle lying on its side: heel, shoulder, neck and lip, a paper label and often the crown cap still on.
+let flask: T.BufferGeometry | undefined
+let dregs: T.Material | undefined
+const glasses = new Map<string, T.Material>()
+function bottle(g: T.Group, tone: string, r: Rand) {
+  flask ??= new T.LatheGeometry([[0, .012], [.022, .002], [.03, 0], [.032, .008], [.032, .14], [.029, .158], [.015, .186], [.012, .2], [.012, .222], [.0145, .224], [.0145, .232], [.009, .232]]
+    .map(([x, y]) => new T.Vector2(x, y)), 18).rotateZ(-Math.PI / 2).translate(-.1, .032, 0)
+  let glass = glasses.get(tone)
+  if (!glass) glasses.set(tone, glass = new T.MeshStandardMaterial({ color: tone, roughness: .14, metalness: .35 }))
+  g.add(new T.Mesh(flask, glass))
+  const label = new T.Mesh(new T.CylinderGeometry(.0328, .0328, .062, 18, 1, true).rotateZ(Math.PI / 2),
+    new T.MeshLambertMaterial({ color: pick(['#d8cfb4', '#b9a878', '#a3453a'], r) }))
+  label.position.set(-.025, .032, 0)
+  label.rotation.x = r() * 6.3
+  g.add(label)
+  if (r() < .6) rod(g, [.13, .032, 0], [.14, .032, 0], .016, '#9a8a55', 12)
+  // Raised rings at heel and shoulder catch the light, and the dregs have run out into a dark patch.
+  for (const x of [-.086, .034]) {
+    const ring = new T.Mesh(new T.TorusGeometry(.0322, .0016, 5, 20).rotateY(Math.PI / 2), glass)
+    ring.position.set(x, .032, 0)
+    g.add(ring)
+  }
+  dregs ??= new T.MeshStandardMaterial({ color: '#1c140b', roughness: .08, transparent: true, opacity: .55, depthWrite: false })
+  const spill = new T.Mesh(new T.CircleGeometry(.05, 14).rotateX(-Math.PI / 2), dregs)
+  spill.position.set(.13, .003, (r() - .5) * .04)
+  spill.scale.set(1.5, 1, .7 + r() * .4)
+  g.add(spill)
+}
+
 const things: Record<string, (g: T.Group, r: Rand) => void> = {
   can(g, r) {
     const tone = pick(['#8f2a20', '#b9bcb6', '#2f5c44', '#c29a2c', '#6d5138'], r)
@@ -101,9 +135,7 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
   },
   bottle(g, r) {
     const tone = pick(['#24503a', '#5b3b1d', '#9fb3ab'], r)
-    rod(g, [-.1, .032, 0], [.05, .032, 0], .032, tone, 12)
-    rod(g, [.05, .032, 0], [.085, .032, 0], .022, tone, 10)
-    rod(g, [.085, .032, 0], [.125, .032, 0], .012, tone, 8)
+    bottle(g, tone, r)
   },
   foam(g, r) {
     mealBox(g, r)
@@ -120,8 +152,35 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
       const rind = new T.Mesh(new T.TorusGeometry(.03, .009, 5, 10, 3.4), new T.MeshLambertMaterial({ color: pick(['#c9741f', '#b98a2a', '#8c5a24'], r) }))
       rind.position.set((r() - .5) * .14, .012 + r() * .02, (r() - .5) * .12)
       rind.rotation.set(Math.PI / 2 + r() - .5, r() - .5, r() * 6.3)
+      rind.scale.z = .45
       g.add(rind)
+      // The white pith inside the curl.
+      const pith = new T.Mesh(new T.TorusGeometry(.0255, .0055, 5, 10, 3.3), new T.MeshLambertMaterial({ color: '#d9c9a0' }))
+      pith.position.copy(rind.position)
+      pith.rotation.copy(rind.rotation)
+      pith.scale.z = .4
+      g.add(pith)
     }
+    for (let i = 0; i < 9; i++) {
+      const pip = new T.Mesh(new T.SphereGeometry(.0045, 6, 4).scale(1.7, .6, 1), new T.MeshLambertMaterial({ color: i % 3 ? '#d8c489' : '#3c2412' }))
+      pip.position.set((r() - .5) * .2, .006, (r() - .5) * .18)
+      pip.rotation.y = r() * 6
+      g.add(pip)
+    }
+    // A banana skin splayed on its stalk, browning at the tips.
+    const at = [(r() - .5) * .1, (r() - .5) * .1], turn = r() * 6
+    for (let i = 0; i < 4; i++) {
+      const a = turn + i * 1.45 + r() * .4
+      const strip = new T.Mesh(new T.SphereGeometry(1, 10, 5).scale(.055, .004, .014).translate(.052, 0, 0), new T.MeshLambertMaterial({ color: i % 2 ? '#c2a02e' : '#a5832a' }))
+      strip.position.set(at[0], .014, at[1])
+      strip.rotation.set(0, a, -.1 + r() * .06)
+      g.add(strip)
+      const tip = new T.Mesh(new T.SphereGeometry(.007, 6, 4).scale(1.5, .6, 1), new T.MeshLambertMaterial({ color: '#3c2a14' }))
+      tip.position.set(at[0] + Math.cos(a) * .103, .006, at[1] - Math.sin(a) * .103)
+      g.add(tip)
+    }
+    rod(g, [at[0], .014, at[1]], [at[0] + .008, .045, at[1]], .006, '#6b5a20', 6)
+    contact(g, .26, .22)
   },
   basket(g, r) {
     wovenBasket(g, r)
@@ -142,11 +201,42 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
       lump.position.set((r() - .5) * .22, lump.userData.sink + r() * .02, (r() - .5) * .2)
       lump.rotation.set((r() - .5) * .8, r() * 6.3, (r() - .5) * .8)
       g.add(lump)
+      contact(g, .11, .11).position.set(lump.position.x, .005 + i * .0002, lump.position.z)
+    }
+    // Pale mortar dust ground out under the heap.
+    for (let i = 0; i < 5; i++) {
+      const dust = new T.Mesh(new T.CircleGeometry(.03 + r() * .05, 9).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#9a9283', transparent: true, opacity: .45, depthWrite: false }))
+      dust.position.set((r() - .5) * .24, .007 + i * .0004, (r() - .5) * .2)
+      dust.scale.z = .5 + r() * .5
+      g.add(dust)
+    }
+    // Grit and flakes broken off them.
+    for (let i = 0; i < 40; i++) {
+      const bit = new T.Mesh(new T.TetrahedronGeometry(.003 + r() * .008), stoneFinish(i % 3 ? '#6c675c' : '#8b4a35', .95))
+      const a = r() * 6.3, far = .05 + r() * .17
+      bit.position.set(Math.cos(a) * far, .004, Math.sin(a) * far)
+      bit.rotation.set(r() * 6, r() * 6, r() * 6)
+      g.add(bit)
     }
   },
   plank(g, r) {
     const length = .45 + r() * .55, tone = pick(['#6c5034', '#87704f', '#4c3b2a'], r)
-    box(g, [0, .012, 0], [length, .018, .06 + r() * .04], tone)
+    const wide = .06 + r() * .04
+    box(g, [0, .012, 0], [length, .018, wide], tone)
+    // Grain along the top, a band of old paint and split ends.
+    for (let i = 0; i < 5; i++) box(g, [(r() - .5) * length * .3, .0214, (r() - .5) * wide * .8], [length * (.35 + r() * .5), .0006, .0025], '#2f2115')
+    box(g, [length * (r() - .5) * .5, .0218, 0], [.07 + r() * .08, .0006, wide * .96], pick(['#5d7a6a', '#8a3a2c', '#b9ad92'], r))
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const long = .012 + r() * .035
+      box(g, [s * (length / 2 + long / 2 - .002), .006 + r() * .012, (i / 3 - .5) * wide * .85], [long, .005 + r() * .005, wide * .16], '#a88a5e')
+    }
+    // Bent nails left standing, and splinters and sawdust where it was wrenched off.
+    for (const x of [-.38, -.05, .41]) {
+      rod(g, [length * x, .02, wide * .2], [length * x + .006, .04, wide * .24], .0022, '#54402e', 5)
+      rod(g, [length * x + .006, .04, wide * .24], [length * x + .022, .043, wide * .3], .0022, '#54402e', 5)
+    }
+    for (let i = 0; i < 26; i++) box(g, [(r() - .5) * length * 1.15, .003, (r() < .5 ? -1 : 1) * (wide * .55 + r() * .06)], [.004 + r() * .022, .003, .003 + r() * .004], i % 2 ? '#b09468' : '#8a7048')
+    contact(g, length * 1.18, wide * 2.4)
     rod(g, [length * .3, .012, 0], [length * .32, .055, .01], .003, '#6a5a4a', 5)
   },
   bundle(g, r) {
@@ -162,7 +252,14 @@ const things: Record<string, (g: T.Group, r: Rand) => void> = {
     clothRag(g, pick(['#4a5566', '#6d3a34', '#77705f', '#3c4a3a', '#9a8f7c'], r), r)
   },
   shoe(g, r) {
-    shoe(g, pick(['#2a2624', '#5b402c', '#2c4058'], r), r)
+    const tone = pick(['#2a2624', '#5b402c', '#2c4058'], r)
+    shoe(g, tone, r)
+    // Its partner lies tipped on one side a little way off.
+    const other = new T.Group()
+    shoe(other, tone, r)
+    other.position.set(.02 + r() * .05, .035, .12 + r() * .04)
+    other.rotation.set(1.25, .5 + r() * 1.6, 0)
+    g.add(other)
   },
 }
 
@@ -246,11 +343,25 @@ function cardboard() {
 // A tip against a wall. Origin at the wall foot, +X into the lane, length along Z in metres.
 export function rubbishPile(length: number, depth: number, random: Rand, refuse: Refuse = pick(kinds, random)) {
   const g = new T.Group(), mix = mixes[refuse]
+  // Grit, grains and torn crumbs kicked out past the heap's edge, so it does not stop short on the paving.
+  let seed = length * 7919 + depth * 104729
+  const own = () => (seed = (seed * 9301 + 49297) % 233280) / 233280
+  const crumbs = ['#4b443a', '#8d8678', '#6d4a33', '#b3ab98'].map(color => new T.MeshLambertMaterial({ color }))
+  const crumb = new T.TetrahedronGeometry(1)
+  for (let i = 0; i < Math.round(length * 90); i++) {
+    const bit = new T.Mesh(crumb, crumbs[i % crumbs.length]), size = .003 + own() ** 3 * .013
+    bit.scale.set(size * (1 + own()), size * .45, size)
+    bit.position.set(.04 + own() ** .7 * depth * 1.6, .008, (own() - .5) * length * 1.5)
+    bit.rotation.set(own(), own() * 6, own())
+    g.add(bit)
+  }
   const spread = () => (random() - .5) * length
   const carpet = new T.Mesh(new T.PlaneGeometry(depth * 1.9, length * 1.5), litter(random))
   carpet.rotation.x = -Math.PI / 2
   carpet.position.set(depth * .78, .006, 0)
   g.add(carpet)
+  // Damp dark seam where the heap meets the wall.
+  contact(g, depth * .9, length * 1.25, .009).position.x = .1
   // Where something lands: higher near the wall and the middle of the heap.
   const settle = (thing: T.Object3D, out = 1) => {
     const far = random() * out, along = spread()
@@ -268,6 +379,16 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
   // Bags differ in size, fill and colour. Some are slumped nearly flat.
   for (let i = 0; i < Math.round(length * mix.bags); i++) {
     const made = bag(g, pick(['bag-0', 'bag-1', 'bag-2'] as const, random), pick(mix.tints, random))
+    // Tied at the neck: a twisted stub and two loose ears of film.
+    made.geometry.computeBoundingBox()
+    const crown = made.geometry.boundingBox!.max.y
+    for (const [x, y, lean, long, thick] of [[0, -.01, .1, .05, .022], [-.025, .025, .9, .07, .016], [.028, .02, -1, .065, .015]] as const) {
+      const ear = new T.Mesh(new T.ConeGeometry(thick, long, 6, 1, true), made.material)
+      ear.position.set(x, crown + y, 0)
+      ear.rotation.z = lean + Math.PI * (x ? 0 : 0)
+      ear.scale.z = x ? .35 : 1
+      made.add(ear)
+    }
     const size = .5 + random() ** 2 * 1.1
     made.scale.set(size * (.75 + random() * .6), size * (.3 + random() * .85), size * (.75 + random() * .6))
     settle(made)

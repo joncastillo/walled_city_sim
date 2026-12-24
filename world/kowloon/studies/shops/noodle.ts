@@ -1,4 +1,8 @@
+import { paintedMap } from '../../../../materials/painted'
 // noodle_shop_2: the workshop as it was before the 2026-12-21 run, kept apart for benchmarking. Change only this copy.
+//<black-telephones
+import { phoneMat } from '../../shops/shared/phone-mats'
+//black-telephones>
 import { tag } from '../../../../engine/tag'
 import { sections } from '../../shops/shared/said'
 import { T, box, rod, plaster, place, label, random, shell, glow, light, wire, tube, drum, type Shop } from './kit'
@@ -59,6 +63,7 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
   // Plain weave cotton: the stains sit in the colour and the threads in the relief.
   const g = new T.Group(), r = random(seed * 31 + 7), cloth = weave(grimy('#e6d6cb', seed + 40, { grain: true, flour: .3, dirt: .3 }).clone(), w * 2.2, d * 1.9)
   const thread = grimy('#8a7458', seed + 41, { flour: .2, dirt: .5 })
+  const printed = new T.MeshStandardMaterial({ map: paintedMap('flourprint', 'color'), color: '#cfc2b4', roughness: .95, polygonOffset: true, polygonOffsetFactor: -2 })
   for (let i = 0; i < levels; i++) {
     // A filled cloth sack: a soft pillow, pinched at the ends, settled where the one above presses on it.
     const h = .15, shape = new T.SphereGeometry(1, 40, 24), at = shape.attributes.position
@@ -74,6 +79,8 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
     }
     shape.computeVertexNormals()
     const sack = place(g, new T.Mesh(shape, cloth), (r() - .5) * .16, h * (i * .9 + .5), (r() - .5) * .08, (r() - .5) * .5)
+    // The mill's print, on the front of alternate sacks.
+    if (i % 2 === levels % 2) for (const side of [1, -1]) sack.add(new T.Mesh(sackPrint(shape, .18, h * .42, side), printed))
     sack.rotation.z = (r() - .5) * .14
     // Each end is closed by a turned hem, laced with coarse twine.
     for (const end of [-1, 1]) {
@@ -86,6 +93,19 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
       sack.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hem.map((p, k) => p.clone().add(new T.Vector3(-end * (k % 2 ? .02 : .003), k % 2 ? .011 : .002, 0)))), 72, .0017, 5), thread))
     }
   }
+  return g
+}
+
+// A small grid laid on one long face of a sack, a millimetre or two proud, for its print.
+function sackPrint(shape: T.BufferGeometry, wide: number, half: number, side: number) {
+  const skin = new T.Mesh(shape, new T.MeshBasicMaterial({ side: T.DoubleSide })), ray = new T.Raycaster()
+  const g = new T.PlaneGeometry(wide, half * 2, 8, 6), at = g.attributes.position
+  for (let k = 0; k < at.count; k++) {
+    const x = at.getX(k) * side, y = at.getY(k) - .008  // clear of the sack resting on top
+    ray.set(new T.Vector3(x, y, side), new T.Vector3(0, 0, -side))
+    at.setXYZ(k, x, y, (ray.intersectObject(skin)[0]?.point.z ?? 0) + side * .002)
+  }
+  g.computeVertexNormals()
   return g
 }
 
@@ -535,6 +555,12 @@ export function noodleWorks(): Shop {
     fold.rotation.set((r() - .5) * .2, (r() - .5) * .5, (r() - .5) * .18)
   }
   tag(place(g, label('\u{798f}', .16, .2, '#8c2418', '#d8b060', 41), .55, 1.72, -5.195), 'shop-noodle-fuk')
+  // Drawing pins in the corners of the paper, and a tin of spent joss sticks on a little shelf below it.
+  for (const x of [-.066, .066]) for (const y of [-.086, .086]) rod(g, [.55 + x, 1.72 + y, -5.194], [.55 + x, 1.72 + y, -5.186], .006, '#b59a5c', 8)
+  box(g, [.55, 1.565, -5.165], [.18, .014, .07], '#5b4330')
+  for (const x of [-.06, .06]) rod(g, [.55 + x, 1.515, -5.195], [.55 + x, 1.56, -5.15], .004, '#35302a', 5)
+  rod(g, [.55, 1.572, -5.162], [.55, 1.622, -5.162], .026, '#8d2a1e', 12)
+  for (let i = -1; i <= 1; i++) rod(g, [.55 + i * .008, 1.62, -5.162], [.55 + i * .022, 1.71, -5.158], .0022, '#a5523a', 5)
 
   said('shop-noodle-workroom')
   // The desk corner by the door: telephones on stacked account books, an abacus and a floured kettle.
@@ -542,11 +568,17 @@ export function noodleWorks(): Shop {
   box(g, [dx, .74, dz], [.56, .04, .86], wood)
   for (const z of [-.38, .38]) for (const x of [-.23, .23]) box(g, [dx + x, .36, dz + z], [.05, .72, .05], wood)
   const rotary = rotaryPhone()
+  //<black-telephones
+  const deskTops: number[] = []
+  //black-telephones>
   for (const [z, n] of [[-.2, 6], [.1, 5]] as const) {
     const pile = ledgers(n, z < 0 ? 4 : 17, .26, .24, .03)
     pile.position.set(dx + .08, .76, dz + z)
     g.add(pile)
     const top = .76 + pile.userData.height
+    //<black-telephones
+    deskTops.push(top)
+    //black-telephones>
     said('shop-account-books')
     if (z < 0) {
       telephone(g, dx + .06, top, dz + z, true)
@@ -557,6 +589,10 @@ export function noodleWorks(): Shop {
       g.add(tag(rotary, 'shop-black-telephones'))
     }
   }
+  //<black-telephones
+  // A crocheted mat under each telephone, hanging over the front of its books.
+  for (const [z, top] of [[dz - .2, deskTops[0]], [dz + .1, deskTops[1]]] as const) phoneMat(g, dx + .07, top + .004, z)
+  //black-telephones>
   const counting = abacus(13, 31)
   counting.position.set(dx - .17, .76, dz)
   counting.rotation.y = Math.PI / 2
@@ -602,9 +638,9 @@ export function noodleWorks(): Shop {
   said('shop-noodle-bench')
   // Noodles piled in one long mound at the front left.
   for (const [x, z, rad, seed] of [[.45, -.99, .085, 1], [.59, -.97, .1, 2], [.53, -1.14, .09, 3]] as const) nest(g, x, .878, z, rad, seed)
-  heap(g, .62, .878, -1.0, .2, .11, .05, 900, 1)
-  heap(g, .78, .878, -.96, .11, .08, .03, 300, 7)
-  heap(g, 1.45, .878, -1.05, .2, .11, .025, 260, 9)
+  heap(g, .62, .878, -1.0, .2, .11, .05, 900, 1, true)
+  heap(g, .78, .878, -.96, .11, .08, .03, 300, 7, true)
+  heap(g, 1.45, .878, -1.05, .2, .11, .025, 260, 9, true)
   said('shop-noodle-heap')
   // Parcels of crumpled brown paper tied with straw string, the ball of string and scissors.
   const creased = plaster('#bd9660', 77, .5), twine = new T.MeshStandardMaterial({ color: '#d8bc72', roughness: .6 })

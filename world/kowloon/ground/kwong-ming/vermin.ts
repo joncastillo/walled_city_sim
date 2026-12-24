@@ -35,6 +35,17 @@ export function vermin(scene: T.Scene, low: boolean) {
   })
   const roaches = swarm('roach', low ? 14 : 24), flies = swarm('fly', low ? 14 : 26, 1.5)
   scene.add(tag(roaches.mesh, 'lane-cockroach'), tag(flies.mesh, 'lane-fly'))
+  // Droppings and husks collect where the roaches shelter.
+  const husks = new T.InstancedMesh(new T.SphereGeometry(.006, 5, 4), new T.MeshStandardMaterial({ color: '#2a1608', roughness: .5 }), haunts.length * 46), spot = new T.Object3D(), q = random(771)
+  for (let i = 0; i < husks.count; i++) {
+    const [x, z] = haunts[i % haunts.length], far = q() * q() * .24, a = q() * 6.3
+    spot.position.set(x + Math.cos(a) * far, laneHeight(x, z) + .003, z + Math.sin(a) * far)
+    spot.rotation.y = q() * 6.3
+    spot.scale.set(.5 + q(), .4, .3 + q() * .5)
+    spot.updateMatrix()
+    husks.setMatrixAt(i, spot.matrix)
+  }
+  scene.add(tag(husks, 'lane-cockroach'))
   const bugs = Array.from({ length: roaches.mesh.count }, (_, i) => {
     const [x, z] = haunts[i % haunts.length]
     // Those sharing a haunt start apart, not stacked on one another.

@@ -10,6 +10,8 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 import { loadProduce, heap, type Produce } from '../../../components/retail/produce'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
+import { canvasMap } from '../../../materials/canvas-map'
 import { shops } from './shops'
 
 // Hawker stalls and carts on the pavement in front of the block (city4, study-5, moma90, blue0: trestle tables under
@@ -19,7 +21,31 @@ import { shops } from './shops'
 const low = tier === 'low'
 
 const mat = (color: string, rough = .85) => new T.MeshStandardMaterial({ color, roughness: rough })
-const wood = mat('#7a5a3a'), iron = mat('#3a3a38', .6), crate = mat('#a8854e'), sack = mat('#8a7a5c', 1)
+// Sawn boards: grain, the joints between them and dirt worked into the wood.
+function timber(tone: string, seed: number) {
+  return new T.MeshStandardMaterial({ roughness: .88, map: canvasMap(256, 128, c => {
+    const r = random(seed)
+    c.fillStyle = tone; c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 420; i++) { c.fillStyle = r() < .6 ? 'rgba(40,24,10,.22)' : 'rgba(255,226,180,.12)'; c.fillRect(r() * 256, r() * 128, 8 + r() * 46, 1) }
+    c.fillStyle = 'rgba(30,18,8,.6)'
+    for (let y = 30; y < 128; y += 32) c.fillRect(0, y, 256, 2)
+    for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(34,26,16,' + (.06 + r() * .16) + ')'; c.beginPath(); c.ellipse(r() * 256, r() * 128, 6 + r() * 30, 3 + r() * 14, r() * 3, 0, Math.PI * 2); c.fill() }
+  }) })
+}
+const iron = mat('#3a3a38', .6), sack = mat('#8a7a5c', 1)
+let wood: T.MeshStandardMaterial, crate: T.MeshStandardMaterial, jute: T.MeshStandardMaterial
+
+// A price on a torn square of carton, stood in the front of each tray.
+let cards: T.MeshLambertMaterial[] | null = null
+function priceCard(i: number) {
+  cards ??= ['$3', '$5', '$2'].map(price => new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasMap(128, 96, c => {
+    c.fillStyle = '#b89a68'; c.fillRect(0, 0, 128, 96)
+    c.strokeStyle = 'rgba(70,48,22,.6)'; c.lineWidth = 6; c.strokeRect(0, 0, 128, 96)
+    c.fillStyle = '#8c1f18'; c.font = '900 58px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.fillText(price, 64, 50)
+  }) }))
+  return new T.Mesh(new T.PlaneGeometry(.14, .105), cards[i % 3])
+}
 const bulbGlow = new T.MeshBasicMaterial({ color: '#ffe2a0' })
 const cloths = [['#b3261e', '#ece7d6'], ['#2d5a8c', '#ece7d6'], ['#2f7a4a', '#e8dfb0'], ['#c98a1a', '#ece7d6']]
 
@@ -76,7 +102,30 @@ function stall(kind: Produce[], seed: number, width = 1.8) {
     const tx = (i - (trays - 1) / 2) * (width / trays)
     bx(g, crate, tx, .86, 0, width / trays - .06, .09, d - .16)
     if (!low || i < 2) heap(g, kind[i % kind.length], [tx, .9, 0], [width / trays - .12, d - .24], low ? 1 : 2, r)
+    const card = priceCard(seed + i)
+    card.position.set(tx + (r() - .5) * .12, .93, d / 2 - .06)
+    card.rotation.set(-.2, (r() - .5) * .3, (r() - .5) * .16)
+    g.add(card)
   }
+  // A steelyard scale hangs from the canopy pole: brass beam, pan on three cords and an iron counterweight.
+  const sx = width / 2 - .12, sz = d / 2 - .02
+  bx(g, iron, sx + .085, 1.68, sz, .18, .012, .012)
+  bx(g, iron, sx, 1.62, sz, .006, .11, .006)
+  bx(g, crate, sx - .05, 1.56, sz, .34, .014, .014)
+  bx(g, iron, sx - .19, 1.5, sz, .004, .11, .004)
+  bx(g, iron, sx - .19, 1.43, sz, .045, .055, .045)
+  const pan = new T.Mesh(new T.CylinderGeometry(.11, .08, .025, 18), iron)
+  pan.position.set(sx + .09, 1.3, sz)
+  g.add(pan)
+  for (let k = 0; k < 3; k++) {
+    const a = k * 2.09, foot = new T.Vector3(sx + .09 + Math.cos(a) * .1, 1.31, sz + Math.sin(a) * .1), head = new T.Vector3(sx + .09, 1.555, sz), way = head.clone().sub(foot)
+    const cord = new T.Mesh(new T.CylinderGeometry(.002, .002, way.length(), 4), iron)
+    cord.position.copy(foot).addScaledVector(way, .5)
+    cord.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize())
+    g.add(cord)
+  }
+  const shade = contactShadow(width + .5, d + .45)
+  g.add(shade)
   // A slatted crate and a tied sack under the table, clear of the kerb.
   const cx = -width / 2 + .42
   for (const y of [.05, .15, .25]) for (const s of [-1, 1]) {
@@ -97,13 +146,44 @@ function cart(kind: Produce, seed: number) {
   const g = handcart(seed), r = random(seed)
   bx(g, iron, -.58, 1.15, .25, .025, 1.0, .025)
   bulb(g, -.5, 1.55, .15)
+  g.add(contactShadow(1.9, .85))
+  // The hawker's bamboo hat hung on the lamp stick, its brim ringed with cane.
+  const straw = new T.MeshStandardMaterial({ color: '#b89a5c', roughness: .85, side: T.DoubleSide })
+  const hat = new T.Group()
+  hat.add(new T.Mesh(new T.ConeGeometry(.19, .09, 28, 1, true), straw))
+  for (const [rad, y] of [[.188, -.044], [.12, -.011], [.055, .019]]) {
+    const ring = new T.Mesh(new T.TorusGeometry(rad, .004, 5, 32).rotateX(Math.PI / 2), crate)
+    ring.position.y = y
+    hat.add(ring)
+  }
+  hat.position.set(-.6, 1.18, .31)
+  hat.rotation.set(1.3, 0, .15)
+  g.add(hat)
   if (!low) heap(g, kind, [-.1, .68, 0], [.95, .44], 2, r)
-  else bx(g, sack, -.1, .77, 0, .9, .14, .4)
+  else for (const [i, [x, y, z]] of [[-.42, .82, -.06], [.04, .81, .07], [.44, .82, -.05], [-.16, 1.0, .01]].entries()) {
+    const bag = new T.Mesh(new T.SphereGeometry(.24, 14, 10), jute)
+    bag.scale.set(1.1, .6, .8)
+    bag.position.set(x, y, z)
+    bag.rotation.set(0, i * 1.1 - .7, (i - 1.5) * .08)
+    const neck = new T.Mesh(new T.CylinderGeometry(.05, .025, .07, 8), jute)
+    neck.position.set(x + .25, y + .02, z)
+    neck.rotation.z = -1.25
+    g.add(bag, neck)
+  }
   return g
 }
 
 export async function streetLife(scene: T.Scene) {
   await loadProduce()
+  wood ??= timber('#7a5a3a', 5)
+  crate ??= timber('#a07e48', 9)
+  jute ??= new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(128, 128, c => {
+    c.fillStyle = '#8a7a5c'; c.fillRect(0, 0, 128, 128)
+    for (let v = 0; v < 128; v += 3) {
+      c.fillStyle = 'rgba(40,30,18,.3)'; c.fillRect(v, 0, 1, 128); c.fillRect(0, v, 128, 1)
+    }
+    for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(48,36,20,.14)'; c.beginPath(); c.ellipse(i * 47 % 128, i * 83 % 128, 5 + i % 11, 4 + i % 7, i, 0, Math.PI * 2); c.fill() }
+  }) })
   const root = new T.Group()
   root.name = 'street-life'
   const blockers: { x: number, z: number, hw: number, hd: number }[] = []

@@ -1,3 +1,4 @@
+import { loadNoodleMachines } from '../../../components/props/noodle-machines'
 import * as T from 'three'
 import { northBlock } from './build'
 import { yard } from './yard'
@@ -89,7 +90,7 @@ function daylight(scene: T.Scene, sun: T.DirectionalLight) {
 }
 
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
-  await Promise.all([loadRubbish(), loadPainted(), loadPeople().then(loadCrowd), loadGoods(), loadProduce(), loadSignFont()])
+  await Promise.all([loadRubbish(), loadPainted(), loadNoodleMachines(), loadPeople(true).then(loadCrowd), loadGoods(), loadProduce(), loadSignFont()])
   const [alleyLight] = await Promise.all([loadAlleyLight(), loadShopLights(), loadCushions(), loadSurfaceLight(), loadSalonLight(), loadBarberProps()])
   scene.background = new T.Color('#8f9aa3')
   scene.fog = new T.Fog('#8f9aa3', 30, 140)
@@ -158,10 +159,19 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
       const tube = glow(kind === 'tube' ? '#b9d8c8' : '#b4c8d8')
       part(new T.BoxGeometry(.62, .04, .05), tube, .08, f.y)
       part(new T.BoxGeometry(.12, .03, .12), bracket, .02, f.y + .03) // the plate that holds it to the wall
+      // Cream end caps, and the channel back over the tube on two stays.
+      const cap = new T.MeshLambertMaterial({ color: '#cfc9b2' })
+      for (const x of [-.325, .325]) part(new T.BoxGeometry(.035, .065, .065).translate(x, 0, 0), cap, .08, f.y)
+      part(new T.BoxGeometry(.66, .022, .065), bracket, .08, f.y + .035)
+      for (const x of [-.24, .24]) part(new T.BoxGeometry(.018, .018, .09).translate(x, 0, 0), bracket, .035, f.y + .035)
       flickers.push({ light, power: f.power, tube, colour: tube.color.clone(), at: flickers.length * 3.7 + k })
     } else if (kind === 'bulb') {
       part(new T.BoxGeometry(.02, .02, .24), bracket, .11, f.y + .06) // out from the wall to the bulb
       part(new T.BoxGeometry(.14, .2, .04), bracket, .0, f.y + .06) // wall plate
+      // The flex runs up the wall from the plate, held by two clips, with a loose loop where it was joined.
+      for (const [dx, dy, h] of [[.028, .42, .5], [.028, .93, .4]] as const) part(new T.CylinderGeometry(.006, .006, h, 5), bracket, dx, f.y + dy)
+      part(new T.TorusGeometry(.045, .006, 4, 14), bracket, .035, f.y + .69)
+      for (const dy of [.3, .98]) part(new T.BoxGeometry(.02, .016, .04), bracket, .02, f.y + dy)
       part(new T.ConeGeometry(.11, .07, 12, 1, true), bracket, .22, f.y + .075) // tin shade
       part(new T.CylinderGeometry(.022, .022, .05, 8), bracket, .22, f.y + .045) // holder
       part(new T.SphereGeometry(.04, 8, 6), glow('#fff0c8'), .22, f.y)

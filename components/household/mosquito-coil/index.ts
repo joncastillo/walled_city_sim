@@ -1,3 +1,6 @@
+//<mosquito-coil
+import { coilStandWear } from './stand-wear'
+//mosquito-coil>
 import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -47,6 +50,9 @@ export function mosquitoCoil() {
     ember.material.color.setRGB(1, .3 + .1 * Math.sin(time * 1.9), .07)
   }
   drift(0)
+  //<mosquito-coil
+  coilStandWear(g)
+  //mosquito-coil>
   return { model: g, drift }
 }
 

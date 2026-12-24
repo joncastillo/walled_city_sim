@@ -1,5 +1,7 @@
+import { shadeLift } from '../../../../components/architecture/self-light'
 import type * as T from 'three'
-import { box } from '../../../../engine/objects'
+import { box, rod, wire } from '../../../../engine/objects'
+import { aged } from '../../../../materials/oxidation'
 import { tag } from '../../../../engine/tag'
 import { crack, repair, spall } from '../../../../components/architecture/wall-decay'
 import { tiles } from '../../../../components/architecture/wall-decay/tiles'
@@ -23,9 +25,10 @@ export function recessWear(g: T.Group, piece: T.Mesh, side: number, length: numb
 
 export function recessLintel(g: T.Group, face: number, side: number, door: number) {
   const cast = wallFinish('cement', 95, '#847e72', 1.3)
-  tag(box(g, [face - side * .014, 2.375, door], [.028, .15, 1.08], cast), 'lane-recess-wall')
+  const head = tag(box(g, [face - side * .014, 2.375, door], [.028, .15, 1.08], cast), 'lane-recess-wall')
+  shadeLift(head, .11)
   for (const z of [-.49, .49])
-    tag(box(g, [face - side * .008, 1.16, door + z], [.016, 2.29, .07], cast), 'lane-recess-wall')
+    shadeLift(tag(box(g, [face - side * .008, 1.16, door + z], [.016, 2.29, .07], cast), 'lane-recess-wall'), .11)
 }
 
 // The blind east end of the north junction, faced straight on from the lane.
@@ -104,12 +107,31 @@ export function stainedWear(piece: T.Mesh) {
   spall(piece, '-x', { u, v: 1.15 - top, w: .15, h: .46, seed: 581, tint: '#9a9284' }, .012)
   spall(piece, '-x', { u, v: 2.25 - top, w: .13, h: .28, seed: 582, tint: '#9a9284' }, .01)
   crack(piece, '-x', [u - .04, 1.95 - top], [u + .05, 1.42 - top], 583, .005)
+  // A rusted waste pipe down the strip, saddled to the wall, with a joint collar and the green it has leaked.
+  const face = -.1, x = face - .03, z = 4.5 - piece.position.z, iron = aged('#5a3f2c')
+  rod(piece, [x, 2.55 - top, z], [x, .12 - top, z], .022, iron, 10)
+  rod(piece, [x, .12 - top, z], [x - .05, .05 - top, z], .022, iron, 10)
+  for (const y of [.42, 1.3, 2.2]) {
+    box(piece, [face - .03, y - top, z], [.056, .03, .06], iron)
+    box(piece, [face - .006, y - top, z], [.012, .03, .11], iron)
+  }
+  for (const y of [.95, 1.82]) rod(piece, [x, y - top, z], [x, y + .07 - top, z], .03, iron, 10)
+  for (const [dz, y, long, wide, tone] of [[.012, .93, .5, .03, '#45492c'], [-.02, .9, .32, .018, '#45492c'], [.02, .4, .3, .05, '#3c4230']] as const)
+    box(piece, [face - .0015, y - long / 2 - top, z + dz], [.002, long, wide], tone)
 }
 
 // The painted bay covers this wall but for one strip, so only that gets modelled tiles.
 export function tiledStrip(piece: T.Mesh) {
   const middle = piece.position.z
   tiles(piece, '+x', [middle - 4.17, middle - 4.005], [-piece.position.y + .02, 2.56 - piece.position.y], 590, .165, .07)
+  // A surface conduit and its round porcelain junction box, run down the tiles to a bell push.
+  const face = .1, z = 4.09 - middle, foot = -piece.position.y
+  rod(piece, [face + .022, foot + 2.56, z], [face + .022, foot + 1.36, z], .009, aged('#8a887c'), 6)
+  for (const y of [2.4, 1.95, 1.5]) box(piece, [face + .022, foot + y, z], [.024, .016, .036], aged('#55534a'))
+  rod(piece, [face + .012, foot + 2.08, z], [face + .044, foot + 2.08, z], .036, '#d8d3c4', 14)
+  box(piece, [face + .024, foot + 1.31, z], [.026, .11, .07], '#4a2f1f')
+  rod(piece, [face + .036, foot + 1.31, z], [face + .046, foot + 1.31, z], .014, '#d8d3c4', 10)
+  wire(piece, [[face + .044, foot + 2.08, z], [face + .05, foot + 1.9, z + .045], [face + .02, foot + 1.62, z + .058], [face + .02, foot + 1.3, z + .062]], .004, '#1d1b18')
 }
 
 // The wash place: glazed tiles to head height, more of them gone low down where pails knock.

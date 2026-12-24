@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { weathered } from '../../../materials/painted'
 import { aged } from '../../../materials/oxidation'
 
 export type Board = {
@@ -33,7 +34,7 @@ export function projecting(board:Board, wall:number) {
       c.font='bold '+size+'px '+(board.font??'"Kaiti TC",KaiTi,"Noto Serif CJK TC",serif')
       c.fillText(s,W/2,at,.93*W)
       // Sign painters filled these strokes heavier than the type face draws them.
-      if(board.tapered){ c.strokeStyle=ink; c.lineWidth=size*.028; c.strokeText(s,W/2,at,.93*W) }
+      if(board.tapered){ c.strokeStyle=ink; c.lineWidth=size*.052; c.lineJoin='round'; c.strokeText(s,W/2,at,.93*W) }
     }
     if(portrait){
       const chars=Array.from(lines[0])
@@ -64,7 +65,28 @@ export function projecting(board:Board, wall:number) {
     c.strokeStyle='#5c331d88'
     c.lineWidth=4
     c.strokeRect(4,4,W-8,H-8)
+    // Age: rust bleeding down from the top screws, a cracked corner taped over and dead insects in the foot.
+    const age=random(Math.round(53*(x-y)))
+    for(let i=0;i<9;i++){
+      const sx=W*(.04+age()*.92), len=H*(.05+age()*(portrait?.14:.4))
+      const run=c.createLinearGradient(0,0,0,len)
+      run.addColorStop(0,'#7a3a12b0'); run.addColorStop(1,'#7a3a1200')
+      c.fillStyle=run; c.fillRect(sx,4,1+age()*3,len)
+    }
+    const cx=age()<.5?0:W, cy=age()<.5?0:H, reach=Math.min(W,H)*(.22+age()*.2), dx=cx?-1:1, dy=cy?-1:1
+    c.strokeStyle='#3c24148c'; c.lineWidth=1.5
+    for(let k=0;k<2;k++){
+      let px=cx+dx*reach*(k?.2:1), py=cy+dy*reach*(k?1.1:.1)
+      c.beginPath(); c.moveTo(px,py)
+      for(let i=1;i<=4;i++){ px+=((cx+dx*(k?reach:.04*reach))-px)*i/5+(age()-.5)*9; py+=((cy+dy*(k?.04*reach:reach))-py)*i/5+(age()-.5)*9; c.lineTo(px,py) }
+      c.stroke()
+    }
+    for(let i=0;i<60;i++){
+      c.fillStyle='rgba(38,24,14,'+(.3+age()*.4)+')'
+      c.fillRect(W*age(),H-6-age()*age()*Math.min(W,H)*.14,1+age()*3,1+age()*2)
+    }
   })
+  weathered(texture,'signpaint',.9)
   const g=new T.Group()
   g.position.set(x,y,z)
   const metal=aged('#533e32')
@@ -93,6 +115,19 @@ export function projecting(board:Board, wall:number) {
     }
   }
   box(g,[0,h/2+.035,0],[.19,.012,w+.09],metal)
+  // The lamp hatch on the street edge of the case, on two hinges with a turn catch.
+  const lid=aged('#4a3a30'), edge=-(w/2+.023)
+  box(g,[0,0,edge-.004],[.092,h*.62,.008],lid)
+  for(const v of [-1,1])rod(g,[.05,v*h*.22-.035,edge-.008],[.05,v*h*.22+.035,edge-.008],.008,trim,8)
+  rod(g,[-.03,0,edge-.006],[-.03,0,edge-.022],.012,metal,8)
+  box(g,[-.03,0,edge-.024],[.012,.045,.006],trim)
+  // A drip lip under the case with rust drops gathered along it.
+  box(g,[0,-h/2-.034,0],[.15,.008,w+.06],trim)
+  const drip=random(Math.round(91*(x+y)))
+  for(let i=0;i<4;i++){
+    const at=(drip()-.5)*w, fall=.012+drip()*.03
+    rod(g,[.066,-h/2-.038,at],[.066,-h/2-.038-fall,at],.004,'#5a3a22',5)
+  }
   const back=wall-z
   for(const v of [-1,1]){
     const u=v*h*.37
@@ -104,9 +139,18 @@ export function projecting(board:Board, wall:number) {
   // A knee brace under the lower arm and the supply cable sagging to the wall.
   rod(g,[0,-h*.37,w/2+(back-w/2)*.55],[0,-h*.37-Math.min(.42,back*.3),back-.02],.014,metal,6)
   wire(g,[[.02,h/2+.02,w*.25],[.03,h/2+.14,w/2+.1],[.04,h*.37+.02,(back+w/2)/2],[.05,h*.37+.09,back-.05],[.05,h*.37+.3,back-.02]],.008,'#1d1b18')
-  const top=h*.37
-  for(const dx of [-.054,.054])
-    rod(g,[dx,top-.04,w*.5],[dx,top+Math.min(.75,back*.38),back],.016,metal,6)
+  const top=h*.37, rise=Math.min(.75,back*.38)
+  for(const dx of [-.054,.054]){
+    rod(g,[dx,top-.04,w*.5],[dx,top+rise,back],.016,metal,6)
+    // A turnbuckle to take up the stay, and the eye bolt it is hooked to.
+    const along=(t:number):[number,number,number]=>[dx,top-.04+(rise+.04)*t,w*.5+(back-w*.5)*t]
+    rod(g,along(.42),along(.58),.027,trim,8)
+    for(const t of [.4,.6])rod(g,along(t-.012),along(t+.012),.033,metal,6)
+    box(g,[dx,top+rise,back-.012],[.06,.075,.022],trim)
+  }
+  // The cable is drawn over a porcelain bobbin before it enters the wall, and rust weeps below the plates.
+  rod(g,[.05,h*.37+.3,back-.05],[.05,h*.37+.3,back-.008],.026,'#d9d5c6',10)
+  for(const v of [-1,1])box(g,[0,v*h*.37-.16,back-.0015],[.055,.17,.002],'#5a3a22')
   return g
 }
 

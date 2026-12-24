@@ -43,6 +43,21 @@ export function noodleFactory(model: T.Group, room: T.Group, low: boolean) {
   box(model, [x, 2.32, -1.56], [.09, .06, 2.08], steel)
   box(model, [x, 2.68, -1.8], [.16, .66, 2.5], tile)
   box(model, [x, 1.15, -2.76], [.16, 2.3, .38], tile)
+  // Trays of fresh noodle nests wait on the counter for collection, two high.
+  const bamboo = new T.MeshStandardMaterial({ color: '#a8854e', roughness: .8 }), dough = new T.MeshStandardMaterial({ color: '#e3c77e', roughness: .7 })
+  const nest = new T.TorusKnotGeometry(.038, .006, 64, 5, 5, 7)
+  for (const [z, high] of [[-1.3, 2], [-.83, 1]]) for (let k = 0; k < high; k++) {
+    const y = .93 + k * .075
+    box(model, [x - .04, y, z], [.24, .012, .36], bamboo)
+    for (const [dx, dz, w, d] of [[-.115, 0, .012, .36], [.115, 0, .012, .36], [0, -.175, .24, .012], [0, .175, .24, .012]]) box(model, [x - .04 + dx, y + .024, z + dz], [w, .048, d], bamboo)
+    for (let i = 0; i < 6; i++) {
+      const m = new T.Mesh(nest, dough)
+      m.position.set(x - .095 + (i % 2) * .11, y + .028, z - .11 + Math.floor(i / 2) * .11)
+      m.rotation.set(-Math.PI / 2, 0, i * 1.3)
+      m.scale.z = .7
+      model.add(m)
+    }
+  }
   // Piers make the front as wide as Keung's.
   for (const side of [-1, 1]) box(room, [side * 1.42, 1.5, .08], [.36, 3, .16], tile)
   const sign = enamel('\u{751f}\u{8a18}\u{88fd}\u{9eb5}\u{5ee0}', 1.6, .4, '#d6cdb5', '#251e18', 0)

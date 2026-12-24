@@ -1,3 +1,15 @@
+//<fishball-basket
+//<phone-desk
+//<piecework-table
+//<radio-cassette
+import { looseTapes } from './desk-wear'
+//radio-cassette>
+import { pieceExtras } from './desk-wear'
+//piecework-table>
+import { grime, deskExtras } from './desk-wear'
+//phone-desk>
+import { fishballLadle } from './fishball-ladle'
+//fishball-basket>
 import { setback } from './plan'
 import sweetsPacket from '/.local/street-detail/sweets.bin?url'
 import drumPacket from '/.local/street-detail/drum.bin?url'
@@ -111,6 +123,9 @@ function fishBalls() {
   mesh(g, lathe([[0, 0], [.15, .01], [.19, .2], [.17, .34], [.13, .36], [0, .36]]), worn('#2b2620', 16, .45), .42, 0, -.08)
   const cloth = mesh(g, sackShape(.34, .14, .2, 17), worn('#8e2418', 17, .9), -.34, .07, -.24)
   cloth.rotation.y = .7
+  //<fishball-basket
+  fishballLadle(g, top, rim)
+  //fishball-basket>
   return g
 }
 
@@ -268,6 +283,9 @@ function stoolAt(g: T.Group, x: number, z: number, h: number, seat: M, legs: M, 
   s.rotation.y = turn
   g.add(s)
   rbox(s, .27, .035, .27, seat, 0, h, 0, .008)
+  // Apron boards under the seat, pegged heads on top and a worn foot pad under each leg.
+  for (const d of [-1, 1]) { rbox(s, .2, .045, .016, legs, 0, h - .04, d * .105, .003); rbox(s, .016, .045, .2, legs, d * .105, h - .04, 0, .003) }
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) { rbox(s, .016, .003, .016, legs, dx * .105, h + .0185, dz * .105, .001); rbox(s, .04, .008, .04, flat('#3a2a1c', .9), dx * .105, .004, dz * .105, .002) }
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) rbox(s, .034, h - .01, .034, legs, dx * .105, (h - .02) / 2, dz * .105, .005)
   for (const d of [-1, 1]) { rbox(s, .21, .028, .018, legs, 0, h * .36, d * .105, .003); rbox(s, .018, .028, .21, legs, d * .105, h * .5, 0, .003) }
 }
@@ -453,6 +471,15 @@ export function laneStudyGoods() {
     [pieceTable, 21.3, 11.56, Math.PI, 'shop-piecework-table'], [radio, 23.24, 11.6, Math.PI, 'shop-radio-cassette'],
   ] as const) {
     const g = tag(make(), id)
+    //<phone-desk
+    if (id === 'shop-phone-desk') { grime(g, 307); deskExtras(g) }
+    //phone-desk>
+    //<piecework-table
+    if (id === 'shop-piecework-table') { grime(g, 409); pieceExtras(g) }
+    //piecework-table>
+    //<radio-cassette
+    if (id === 'shop-radio-cassette') { grime(g, 512); looseTapes(g) }
+    //radio-cassette>
     settle(g)
     g.position.set(x, 0, z - (turn ? setback : 0))
     g.rotation.y = turn

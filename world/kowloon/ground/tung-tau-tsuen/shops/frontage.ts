@@ -20,6 +20,8 @@ import { openShop } from '../../../shops/shared/open-shop'
 import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
+import { gooseLamps } from '../../../../../components/signs/shop-emblems'
+import { doorMat, priceSlips, tubeFittings, wallSwitch } from './shop-bits'
 import { siuBoard } from '../../../studies/shops/signboards'
 import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
@@ -87,6 +89,11 @@ export function frontage(g: T.Group) {
         batten.position.set(x - 0.32, 2.38, face + 0.43)
         batten.rotation.y = Math.PI / 2
         g.add(tag(batten, 'road-shop-tube'))
+        const flies = tubeFittings(i + 1)
+        flies.position.set(x + .5, 2.45, face + .34)
+        const toggle = wallSwitch(2.45)
+        toggle.position.set(x + bayWidth / 2 - .26, 0, face - .01)
+        g.add(tag(flies, 'road-shop-tube'), tag(toggle, 'road-shop-tube'))
         if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 1.0, 2.1)
         else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
@@ -96,7 +103,11 @@ export function frontage(g: T.Group) {
       const out = face - (i % 4 ? .84 + (i % 3) * .29 : .9) - .14, hang = Math.max(2.83, beam - .12)
       const size = 0.87 + r() * 0.34
       // The dentist's board over the dental window (P47) takes this place; its draw of the run is kept.
-      if (i === 5) hung(g, siuBoard(), 'road-sign-siu', x - 0.17, hang + .05, out, Math.PI)
+      if (i === 5) {
+        const board = siuBoard()
+        gooseLamps(board, 1.5, .8)
+        hung(g, board, 'road-sign-siu', x - 0.17, hang + .05, out, Math.PI)
+      }
       else sign(tenant?.sign ?? (i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6), x - 0.17, hang, out, size, false)
       for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)
       if (i % 4 !== 0)
@@ -168,7 +179,10 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   }
   if (shutter) return about(g, 'road-closed-shutter', () => { shutterFittings(g, x, z, width, shutter, i) })
   about(g, 'road-shop-floor', () => { box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], terrazzoFloor(width - 0.012, z + 0.83, i + 1))
-    box(g, [x, .006, z + .01], [width - .16, .016, .1], aged('#6d6250')) })
+    box(g, [x, .006, z + .01], [width - .16, .016, .1], aged('#6d6250'))
+    const mat = doorMat(i + 1)
+    mat.position.set(x + .2, .002, z + .25)
+    g.add(mat) })
   if (i === 5) return dentalWindow(g, x, z)
   if (i % 2 === 0) {
     const counter = shopCounter(1.35, .56, i + 1)
@@ -180,6 +194,7 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
   shelves.position.set(x + 0.10 + run / 2, 0, z + 0.845)
   shelves.rotation.y = Math.PI
   g.add(tag(shelves, 'road-shop-shelves'))
+  g.add(tag(priceSlips(x + .1, x + .1 + run, [.68, 1.16, 1.62], z + .845 - .25, i + 1), 'road-shop-shelves'))
 }
 
 function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: number) {
@@ -199,6 +214,9 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
   const pitch = i % 2 ? 0.105 : 0.082
   const steps = Math.round(w / pitch) * 4
   const shade = new T.Color()
+  // Rust runs down some ribs from the wall fixing, drawn apart so the folds stay as they were.
+  const stain = random(911 + i * 13), rust = new T.Color('#6e3f22')
+  let run = 0
   let panelWear = 0
   // Each column runs from the wall to the folded, uneven drip edge.
   for (let j = 0; j <= steps; j++) {
@@ -211,6 +229,8 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
     uvs.push(xx / 1.6, 1, xx / 1.6, .12, xx / 1.6, 0)
     if (j % 8 === 0) lip.push([xx, rib - .018, -edge + .05])
     shade.copy(paint).lerp(exposed, panelWear).multiplyScalar(0.91 + r() * 0.13)
+    run = stain() < .05 ? .5 + stain() * .4 : run * .72
+    shade.lerp(rust, run)
     colors.push(shade.r, shade.g, shade.b)
     shade.lerp(exposed, 0.21)
     colors.push(shade.r, shade.g, shade.b)
@@ -336,6 +356,27 @@ function shutterFittings(g: T.Group, x: number, z: number, w: number, steel: T.M
   }
   box(g, [x + w / 2 - .19, .058, face - .07], [.075, .085, .035], '#a8863f')
   wire(g, [[x + w / 2 - .215, .095, face - .07], [x + w / 2 - .21, .135, face - .065], [x + w / 2 - .17, .135, face - .065], [x + w / 2 - .165, .095, face - .07]], .008, '#8c8a80')
+  // Rust bleeding from the foot and from the guides, and hand dirt round the lift handles.
+  const worn = canvasMap(256, 256, c => {
+    const r = random(211 + i)
+    for (let k = 0; k < 130; k++) {
+      const foot = k % 3 > 0, u = foot ? r() * 256 : k % 2 ? r() * 14 : 242 + r() * 14
+      const high = foot ? 8 + r() * r() * 80 : 20 + r() * 90, v = foot ? 256 - high : r() * 230
+      c.fillStyle = k % 4 ? '#6a371648' : '#3c241458'
+      c.fillRect(u, v, 1 + r() * 5, high)
+    }
+    for (const u of [64, 192]) {
+      const hand = c.createRadialGradient(u, 240, 2, u, 240, 34)
+      hand.addColorStop(0, '#15100a90')
+      hand.addColorStop(1, '#15100a00')
+      c.fillStyle = hand
+      c.fillRect(u - 34, 206, 68, 50)
+    }
+  })
+  const film = new T.Mesh(new T.PlaneGeometry(w - .14, 2.1), new T.MeshLambertMaterial({ map: worn, transparent: true, depthWrite: false }))
+  film.position.set(x, 1.23, face - .014)
+  film.rotation.y = Math.PI
+  g.add(film)
   // A paper notice pasted on: to let, or closed for the day.
   const words = i === 1 ? '\u65fa\u92ea\u62db\u79df' : i === 3 ? '\u4f11\u606f\u4e00\u5929' : '\u5167\u9032\u88dd\u4fee'
   const map = canvasMap(128, 384, c => {
@@ -375,6 +416,16 @@ function downpipe(g: T.Group, x: number, top: number, z: number, i: number) {
   box(g, [x, top + .24, z - .014], [.2, .028, .13], dark)
   // The stain where it has leaked for years.
   box(g, [x - .006, .07, z + .0405], [.13, .14, .002], '#35342a')
+  // Waste branches from the flats join it through swept bends, some patched with sacking and wire.
+  for (let y = 3.9 + (i % 3) * .4, n = 0; y < top - .6; y += 2.72, n++) {
+    if ((n + i) % 3 === 2) continue
+    const side = -(.3 + ((n * 7 + i) % 4) * .08)
+    wire(g, [[x + side, y + .2, z + .02], [x + side, y + .13, z - .035], [x + side * .55, y + .08, z - .04], [x - .06, y - .02, z - .02], [x, y - .1, z]], .022, dark)
+    rod(g, [x + side, y + .2, z + .05], [x + side, y + .2, z], .03, iron, 10)
+    if ((n + i) % 4 === 0) for (let k = 0; k < 4; k++) rod(g, [x, y - .16 - k * .022, z], [x, y - .143 - k * .022, z], .041, k % 2 ? '#8a7a5c' : '#6d604a', 10)
+  }
+  // Green damp fanning down the render from the leaking joint above the shoe.
+  for (const [dx, y, w, h] of [[-.012, .5, .12, .34], [.014, .27, .09, .2]]) box(g, [x + dx, y, z + .0408], [w, h, .0015], '#3d442e')
 }
 
 // A tangle of supply and telephone lines from bay to bay, tied to brackets through porcelain bobbins.
@@ -394,6 +445,19 @@ function frontWires(g: T.Group, x: number, side: number, y: number, face: number
       const out = face - .68 + n * .075 + drop
       rod(g, [at, end + rise - .025, out], [at, end + rise + .025, out], .024, '#d9d5c6', 10)
     }
+  }
+  // A tin terminal box under the near bracket, its drops looping down into the shop, and ties round the bundle.
+  box(g, [x + side * .24, y - .2, face - .035], [.16, .2, .06], '#57604f')
+  box(g, [x + side * .24, y - .085, face - .045], [.19, .016, .09], '#3f463a')
+  for (let k = 0; k < 3; k++) {
+    const to = x + side * (.14 + k * .1)
+    wire(g, [[x + side * (.06 + k * .03), y - .09, face - .68 + k * .075], [to - side * .05, y - .34 - k * .05, face - .34], [to, y - .29, face - .075], [to, y - .24, face - .04]], .005, '#1f1f1b')
+    wire(g, [[to, y - .3, face - .04], [to + side * .03, y - .52 - r() * .16, face - .08], [to + side * (.16 + r() * .2), y - .6, face - .02]], .004, k % 2 ? '#3a2418' : '#1f1f1b')
+  }
+  for (const t of [.25, .55, .8]) {
+    const sag = .34 * (t === .55 ? 1 : .68)
+    rod(g, [x + side * bayWidth * t - .02, y - sag - .02, face - .86], [x + side * bayWidth * t + .02, y - sag - .02, face - .86], .024, '#2c2a22', 6)
+    wire(g, [[x + side * bayWidth * t, y - sag - .03, face - .86], [x + side * bayWidth * t + .015, y - sag - .2 - r() * .14, face - .87]], .0028, '#1f1f1b')
   }
   // A spare coil left hanging and a taped joint where someone made good.
   if (i % 3 === 0) for (let k = 0; k < 3; k++) {

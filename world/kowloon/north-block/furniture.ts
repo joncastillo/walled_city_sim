@@ -57,9 +57,25 @@ export function furniture(scene: T.Scene) {
   }
   for (const x of [-29, -5.2, 16.6]) {
     if (!clear(x, 2.4)) continue
-    rod(root, [x, .09, .85], [x, .74, .85], .24, zinc, 14)
-    rod(root, [x, .74, .85], [x, .79, .85], .265, iron, 14)
-    rod(root, [x, .79, .85], [x, .84, .85], .05, iron, 8)
+    // A galvanised bin: tapered drum with rolled beads, a domed lid with its knob and a drop handle each side.
+    const turned = (profile: number[][]) => {
+      const m = new T.Mesh(new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 24), zinc)
+      m.position.set(x, .09, .85)
+      root.add(m)
+    }
+    turned([[0, 0], [.205, 0], [.212, .02], [.205, .035], [.222, .22], [.232, .235], [.224, .25], [.24, .45], [.25, .465], [.242, .48], [.255, .65], [.268, .665], [.255, .68]])
+    turned([[.27, .665], [.272, .695], [.25, .71], [.19, .745], [.09, .772], [0, .778]])
+    rod(root, [x, .86, .85], [x, .895, .85], .014, iron, 8)
+    rod(root, [x - .05, .9, .85], [x + .05, .9, .85], .012, iron, 8)
+    for (const s of [-1, 1]) {
+      const grip = new T.Mesh(new T.TorusGeometry(.06, .009, 6, 16, Math.PI), iron)
+      grip.position.set(x + s * .26, .62, .85)
+      grip.rotation.set(0, Math.PI / 2, Math.PI)
+      root.add(grip)
+    }
+    const shade = contactShadow(.68, .68)
+    shade.position.set(x, .094, .85)
+    root.add(shade)
     blockers.push({ x, z: .85, hw: .27, hd: .27 })
   }
   // Franchised bus stop: a pole with a route flag and a timetable case (lettering is fictional).
@@ -78,7 +94,10 @@ export function furniture(scene: T.Scene) {
     const bike = tag(motorbike(color, !i, i ? 'BD 7316' : 'AM 2740'), 'ttt-motorbike')
     bike.position.set(x, .09, .8)
     bike.rotation.y = i ? .08 : -.1
-    root.add(bike)
+    const shade = contactShadow(2, .6)
+    shade.position.set(x, .094, .8)
+    shade.rotation.z = bike.rotation.y
+    root.add(shade, bike)
     blockers.push({ x, z: .85, hw: .95, hd: .32 })
   }
   scene.add(root)

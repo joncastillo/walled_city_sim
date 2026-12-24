@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { debris, lid, mosaic, paving, sheen, stone, studs, tileLength } from './paving'
@@ -207,6 +208,38 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   gutter.setIndex(gi)
   gutter.computeVertexNormals()
   g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#4a443a', roughness: .65, metalness: 0 })))
+  // Rusty bar gratings bridge the gutter every few steps, leaves and paper caught against them.
+  const rust = new T.MeshStandardMaterial({ color: '#5a3d28', roughness: .62, metalness: .55, envMap: sheen(), envMapIntensity: .3 })
+  const trash = ['#8a7a4a', '#b9b09a', '#5c6238'].map(color => new T.MeshStandardMaterial({ color, roughness: 1, side: T.DoubleSide }))
+  const chance = random(seed + 909)
+  for (let at = 1.2; at < s - 1; at += 4.5 + chance() * 3) {
+    const p = pts[Math.round(at / .05)], grate = new T.Group()
+    grate.position.set(p.x - p.nx * width * .3, .004, p.z - p.nz * width * .3)
+    grate.rotation.y = Math.atan2(p.nz, -p.nx)
+    const bars: T.BufferGeometry[] = []
+    const put = (w: number, d: number, x: number, z: number) => bars.push(new T.BoxGeometry(w, .014, d).translate(x, 0, z))
+    for (const side of [-1, 1]) { put(.02, .46, side * .12, 0); put(.26, .02, 0, side * .22) }
+    for (let k = -3; k <= 3; k++) put(.22, .018, 0, k * .056)
+    grate.add(new T.Mesh(mergeGeometries(bars)!, rust))
+    for (let k = 0; k < 7; k++) {
+      const flake = new T.Mesh(new T.CircleGeometry(.012 + chance() * .022, 5), trash[Math.floor(chance() * 3)])
+      flake.position.set((chance() - .5) * .2, .011 + k * .0006, .18 + chance() * .1)
+      flake.rotation.set(-Math.PI / 2 + (chance() - .5) * .6, 0, chance() * 6)
+      grate.add(flake)
+    }
+    g.add(grate)
+  }
+  // Cigarette ends, bottle caps and torn paper drift against both walls.
+  const bits = random(seed + 1201), kinds: T.BufferGeometry[][] = [[], [], []]
+  for (let i = 0; i < s * 9; i++) {
+    const at = bits() * (s - .1), p = pts[Math.min(pts.length - 1, Math.round(at / .05))], o = (bits() < .5 ? -1 : 1) * (width / 2 - .04 - bits() * bits() * .3)
+    const k = Math.floor(bits() * 3)
+    const bit = k === 0 ? new T.CylinderGeometry(.005, .005, .03 + bits() * .025, 5).rotateZ(Math.PI / 2)
+      : k === 1 ? new T.CylinderGeometry(.015, .016, .006, 10)
+      : new T.PlaneGeometry(.025 + bits() * .05, .02 + bits() * .04).rotateX(-Math.PI / 2)
+    kinds[k].push(bit.rotateY(bits() * 6).translate(p.x + p.nx * o, height(p.s, o) + .008, p.z + p.nz * o))
+  }
+  kinds.forEach((list, k) => { if (list.length) g.add(new T.Mesh(mergeGeometries(list)!, new T.MeshStandardMaterial({ color: ['#b8a888', '#8c8676', '#a9a492'][k], roughness: k === 1 ? .4 : .95, metalness: k === 1 ? .6 : 0, side: T.DoubleSide }))) })
   for (const p of pits) {
     if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .05)))

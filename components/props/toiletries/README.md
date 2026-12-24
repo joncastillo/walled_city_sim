@@ -1,3 +1,3 @@
 # Toiletries
 
-Bottles, tins, jars and cups for a salon counter. Each stands on y = 0.
+Bottles, tins, jars, cups and the trigger spray for a salon counter. Each stands on y = 0.

@@ -91,10 +91,25 @@ const pictures: Record<string, Painting> = {
   soffit: { picture: 'stairsoffit', span: 1.7, mix: .6, mode: 'shade' },
 }
 
+// The painted steel infill: rust creeping up from the sockets in the steps and freckling through, the paint gone dull
+// and dark under years of hands.
+const infill = `
+  float freckle = wFbm(wearAt * 38.) + (wNoise(wearAt * 150.) - .5) * .18;
+  float patchy = wFbm(wearAt * vec3(9., 3., 9.) + 7.);
+  float rust = smoothstep(.56, .62, freckle * .65 + patchy * .45);
+  float scale = smoothstep(.66, .7, freckle);
+  diffuseColor.rgb *= .7 + .6 * wFbm(wearAt * 6.);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .065, .02) * (.6 + .9 * wNoise(wearAt * 210.)), rust);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .022, .01), scale * rust);
+  wearBump = .0009 * rust * wNoise(wearAt * 240.) + .0005 * scale;
+  if (rust > .5) { wearRough = .85; wearMetal = .2; }
+`
+
 // Per floor, the parts given wear.
 const skins: Record<number, Record<string, string>> = {
-  2: { rail, soffit, treads: treads(5.6), wall: wall(5.6) },
-  3: { rail, soffit, treads: treads(8.32), wall: wall(8.32) },
+  2: { rail, infill, soffit, treads: treads(5.6), wall: wall(5.6) },
+  3: { rail, infill, soffit, treads: treads(8.32), wall: wall(8.32) },
+  4: { rail, infill, soffit, treads: treads(11.04), wall: wall(11.04) },
 }
 
 export function dressUpper(part: T.Object3D, name: string, n: number) {

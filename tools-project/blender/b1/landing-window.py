@@ -72,12 +72,98 @@ for z in (FROM - .022, TO + .022):
 bar('wood', (X - .009, FROM - .06), (X - .009, TO + .06), .022, HEAD, HEAD + .06)
 
 
+TRANSOM = HEAD - .36
+
+
+def reeded(a, b, y0, y1):
+    """The lower panes are ribbed glass (P38): upright half-rounds, dull with dirt in the grooves, on the room side."""
+    d = Vector((b[0] - a[0], b[1] - a[1]))
+    n = Vector((-d.y, d.x)).normalized() * .004
+    if n.x > 0:
+        n = -n
+    count = max(3, round(d.length / .017))
+    verts, faces, uvs = sets['glass']
+    for k in range(count):
+        base, u = len(verts), rnd.random() * .45
+        for j in range(5):
+            f = (k + .08 + .84 * j / 4) / count
+            out = n * (.35 + math.sin(math.pi * j / 4))
+            for y in (y0, y1):
+                verts.append((a[0] + d.x * f + out.x, y, a[1] + d.y * f + out.y))
+        for j in range(4):
+            i = base + j * 2
+            faces.append((i, i + 2, i + 3, i + 1))
+            uvs.append([(u + .012 * j, 0), (u + .012 * (j + 1), 0), (u + .012 * (j + 1), .5), (u + .012 * j, .5)])
+
+
+tape = []
+
+
+def patch(a, b, y0, y1):
+    """Carton torn by hand and taped over a lost pane: ragged, bellied, not quite square in the sash."""
+    d = Vector((b[0] - a[0], b[1] - a[1]))
+    n = Vector((-d.y, d.x)).normalized()
+    if n.x > 0:
+        n = -n
+    verts, faces, uvs = sets['card']
+    base, nu, nv = len(verts), 14, 12
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            u, v = i / nu, j / nv
+            edge = i in (0, nu) or j in (0, nv)
+            du = (rnd.uniform(-.05, .035) if i in (0, nu) else 0) + .04 * (v - .5)
+            dv = (rnd.uniform(-.06, .03) if j in (0, nv) else 0) - .05 * (u - .5)
+            if i == nu and j > nv - 4:
+                du -= .06 * (j - nv + 4)  # a corner torn right away
+            belly = .006 + .012 * math.sin(math.pi * u) * math.sin(math.pi * v) + (rnd.uniform(-.001, .002) if edge else 0)
+            verts.append((a[0] + d.x * (u + du) + n.x * belly, y0 + (y1 - y0) * (v + dv), a[1] + d.y * (u + du) + n.y * belly))
+    for j in range(nv):
+        for i in range(nu):
+            k = base + j * (nu + 1) + i
+            faces.append((k, k + 1, k + nu + 2, k + nu + 1))
+            uvs.append([((i + du) / nu, (j + dv) / nv) for du, dv in ((0, 0), (1, 0), (1, 1), (0, 1))])
+    # Brown tape, lifting, across three corners and down one side.
+    for u, v, du, dv in ((.09, .9, .12, .1), (.08, .1, .13, -.11), (.92, .08, -.11, -.1), (.02, .55, .0, .2)):
+        side = Vector((-dv, du)).normalized() * .05
+        ring = []
+        for su, sv in ((u - du - side.x, v - dv - side.y), (u + du - side.x, v + dv - side.y), (u + du + side.x, v + dv + side.y), (u - du + side.x, v - dv + side.y)):
+            lift = .022 + rnd.uniform(-.002, .003)
+            ring.append((a[0] + d.x * su + n.x * lift, y0 + (y1 - y0) * sv, a[1] + d.y * su + n.y * lift))
+        tape.append(ring)
+
+
+def top_light():
+    """A fixed light the full width of the opening over the casements: four panes, one smashed."""
+    y0, y1 = TRANSOM, HEAD - .046
+    bar('wood', (x - .004, FROM + .044), (x - .004, TO - .044), .046, y0 - .014, y0 + .026)
+    w = (TO - FROM - .088) / 4
+    for k in range(4):
+        z0 = FROM + .044 + w * k
+        if k:
+            bar('wood', (x - .002, z0 - .011), (x - .002, z0 + .011), .03, y0 + .026, y1)
+        if k != 2:
+            made = len(sets['glass'][2])
+            bar('glass', (x, z0 + .009), (x, z0 + w - .009), .005, y0 + .022, y1 + .004)
+            cu, cv = (k % 2) * .5, .5 * (k > 1)
+            for face in range(made, len(sets['glass'][2])):
+                square = [(cu, cv), (cu + .5, cv), (cu + .5, cv + .5), (cu, cv + .5)]
+                sets['glass'][2][face] = square if face - made in (2, 4) else [square[0]] * 4
+            continue
+        verts, faces, uvs = sets['glass']
+        for shard in (((0, 0), (.62, 0), (.34, .2), (.3, .5), (.12, .36), (0, .8)), ((1, 0), (1, .55), (.82, .22)), ((1, 1), (.4, 1), (.66, .8), (.92, .66))):
+            base = len(verts)
+            for su, sv in shard:
+                verts.append((x, y0 + .026 + (y1 - y0 - .026) * sv, z0 + .01 + (w - .02) * su))
+            faces.append(tuple(range(base, base + len(shard))))
+            uvs.append([(su * .5, sv * .5) for su, sv in shard])
+
+
 def casement(a, b, panes, outward):
     """A sash from plan point a (hinge) to b; panes top to bottom are 'glass', 'card' or None."""
     along = lambda s: (a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s)
     wide = math.dist(a, b)
     s = .048 / wide
-    y0, y1 = SILL + .05, HEAD - .05
+    y0, y1 = SILL + .05, TRANSOM - .014
     bar('wood', along(0), along(s), .032, y0, y1)
     bar('wood', along(1 - s), along(1), .032, y0, y1)
     bar('wood', along(s), along(1 - s), .03, y0, y0 + .07)
@@ -87,7 +173,9 @@ def casement(a, b, panes, outward):
         low = y1 - .048 - (i + 1) * step
         if i < 2:
             bar('wood', along(s), along(1 - s), .022, low - .011, low + .011)
-        if what:
+        if what == 'card':
+            patch(along(s), along(1 - s), low + .008, low + step - .008)
+        elif what:
             made = len(sets[what][2])
             bar(what, along(s), along(1 - s), .005 if what == 'glass' else .009, low + .008, low + step - .008)
             cell = rnd.randrange(4) if what == 'glass' else 0
@@ -97,6 +185,8 @@ def casement(a, b, panes, outward):
                 if what == 'glass':
                     square = [(cu + a * .5, cv + b * .5) for a, b in square]
                 sets[what][2][face] = square if face - made in (2, 4) else [square[0]] * 4
+            if i == 2:
+                reeded(along(s), along(1 - s), low + .012, low + step - .012)
         else:
             # What is left of the pane: two slivers in the corner of the sash.
             verts, faces, uvs = sets['glass']
@@ -116,6 +206,7 @@ def casement(a, b, panes, outward):
 
 
 mid = (FROM + TO) / 2
+top_light()
 casement((x - .006, FROM + .046), (x - .006, mid), ('glass', 'card', 'glass'), False)
 # Open: swung right back, lying almost flat on the wall beyond the jamb.
 hinge = (X - .022, TO - .032)
@@ -169,4 +260,18 @@ for i, vert in enumerate(wood.data.vertices):
     k = max(.2, min(1, k))
     rust = max(0, noise.noise(Vector((x * 3, y * 2.3, z * 17))) - .2)
     layer.data[i].color = (k, k * (.95 - .5 * rust), k * (.84 - .7 * rust), 1)
+# The carton has drunk the rain: a brown tide at the foot, mildew, and grease where it was pushed home.
+patched = next(c for c in wood.children if c.name.startswith('landing-window-card'))
+shade = patched.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+low = min(v.co.z for v in patched.data.vertices)
+for i, vert in enumerate(patched.data.vertices):
+    px, y, z = vert.co.x, vert.co.z, -vert.co.y
+    tide = low + .09 + .035 * noise.noise(Vector((z * 18, y * 3, 2)))
+    k = .72 - .5 * max(0, noise.noise(Vector((z * 11, y * 9, 5)))) - (.22 if y < tide else 0) - .2 * math.exp(-((y - tide) / .012) ** 2)
+    k = max(.25, k + .12 * noise.noise(Vector((z * 70, y * 70, 9))))
+    shade.data[i].color = (k, k * .9, k * .76, 1)
+tv = [p for ring in tape for p in ring]
+brown = common.material('window-tape', '#6e5634', .45, 0)
+strip = common.mesh('landing-window-tape', tv, [tuple(range(i, i + 4)) for i in range(0, len(tv), 4)], None, brown, smooth=False)
+strip.parent = wood
 common.export('landing-window')

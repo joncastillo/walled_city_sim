@@ -6,30 +6,64 @@ from sewing_kit import TAU, mats, plain, cloth, wood, pale, dark, iron, rust, br
 
 def drawers():
     r = random.Random(21)
-    block((0, .39, -.008), (.8, .69, .384), wood(), .006)
-    block((0, .742, 0), (.835, .028, .425), dark(), .008)
-    block((0, .055, .006), (.81, .035, .395), dark(), .006)
-    for x in (-.36, .36):
-        for z in (-.15, .15):
-            block((x, .02, z), (.055, .04, .055), dark(), .008)
+    block((0, .39, -.012), (.8, .69, .376), wood(), .006)
+    block((0, .742, 0), (.845, .028, .43), dark(), .009)
+    block((0, .722, .002), (.824, .014, .41), wood(), .006)
+    block((0, .058, .004), (.82, .035, .4), dark(), .009)
+    for k in range(40):  # a shaped plinth rail
+        x = -.39 + k * .02
+        drop = .006 + .02 * (1 - math.sin(math.pi * k / 39) ** .4)
+        block((x, .041 - drop / 2, .185), (.0205, drop, .016), dark(), .001)
+    for x in (-.37, .37):  # turned feet and corner pilasters with reeds
+        for z in (-.15, .155):
+            tube([(x, y, z) for y in (0, .008, .022, .032, .041)], lambda t: (.018, .03, .033, .022, .03)[min(4, int(t * 4.99))], dark(), 16)
+        x2 = math.copysign(.395, x)
+        for k in (-.009, 0, .009):
+            tube([(x2 + k, .11, .178), (x2 + k, .68, .178)], .0042, wood(), 8)
+        for y in (.09, .7):
+            block((x2, y, .179), (.036, .032, .014), dark(), .004)
+    black = plain('wood-gap', '#140d08', .9)
     for i in range(3):
         for s in (-1, 1):
-            y, pull = .185 + i * .197, .0 if (i, s) != (1, 1) else .045
-            block((s * .2, y, .19 + pull), (.372, .178, .022), pale() if (i + s) % 3 == 0 else wood(), .007)
-            if pull:
-                block((s * .2, y - .03, .165), (.35, .1, .06), dark(), .003)
-                def stuffed(u, v, y=y, s=s):
-                    return (s * .2 - .15 + u * .3, y + .075 + .022 * math.sin(u * 8) * math.sin(v * 5 + 1) - .09 * max(0, v - .75) * 3, .19 + v * .058)
-                sheet(stuffed, 12, 8, cloth('rose'))
-            # A brass plate, a drop handle and a keyhole.
-            block((s * .2, y, .203 + pull), (.11, .032, .003), brass(), .001)
+            x, y = s * .19, .185 + i * .197
+            pull = .055 if (i, s) == (1, 1) else r.uniform(0, .004)
+            z = .178 + pull
+            block((x, y, .1745), (.362, .182, .006), black, 0)  # the shadow gap round it
+            block((x, y, z), (.352, .172, .016), wood(), .004)
+            for bx, by, w, h in ((0, .078, .352, .012), (0, -.078, .352, .012), (-.17, 0, .012, .156), (.17, 0, .012, .156)):
+                tube([(x + bx - (w / 2 if w > h else 0), y + by - (h / 2 if h > w else 0), z + .01), (x + bx + (w / 2 if w > h else 0), y + by + (h / 2 if h > w else 0), z + .01)], .0052, dark(), 8)
+            block((x, y, z + .01), (.27, .1, .008), wood(), .0038)  # a fielded panel
+            if (i, s) == (1, 1):
+                block((x, y - .02, .15), (.33, .12, .07), dark(), .003)
+                for e in (-1, 1):
+                    block((x + e * .166, y - .005, .174 + pull / 2), (.012, .14, pull), pale(), .001)
+                def stuffed(u, v, x=x, y=y, z=z):  # over the lip and hanging down the front
+                    over = max(0, v - .5) * 2
+                    px = x - .165 + u * .115 + .01 * math.sin(v * 7)
+                    if v < .5:
+                        return (px, y + .088 + .016 * math.sin(v * math.pi * 2) + .007 * math.sin(u * 17 + v * 9), z - .05 + v * .136)
+                    return (px, y + .106 - over * (.144 + .045 * math.sin(u * 4)), z + .032 + .006 * math.sin(u * 19) * over)
+                sheet(stuffed, 20, 20, cloth('rose'))
+            z += .014
+            block((x, y + .006, z + .002), (.1, .03, .003), brass(), .001)
             for e in (-1, 1):
-                tube([(s * .2 + e * .035, y, .204 + pull), (s * .2 + e * .035, y, .218 + pull)], .006, brass(), 8)
-            tube([(s * .2 - .035, y, .218 + pull), (s * .2 - .02, y - .022, .22 + pull), (s * .2 + .02, y - .022, .22 + pull), (s * .2 + .035, y, .218 + pull)], .0042, brass(), 8)
-            tube([(s * .2, y + .045, .201 + pull), (s * .2, y + .045, .204 + pull)], .007, iron(), 10)
+                tube([(x + e * .034, y + .006, z), (x + e * .034, y + .006, z + .018)], .0065, brass(), 8)
+            swing = r.uniform(-.006, .006)
+            tube([(x - .034, y + .006, z + .017), (x - .024, y - .018, z + .02 + swing), (x + .024, y - .018, z + .02 + swing), (x + .034, y + .006, z + .017)], .0042, brass(), 8)
+            ring((x, y + .037, z - .001), .0085, .0028, brass(), 'xy', 14)
+            block((x, y + .035, z - .001), (.004, .011, .002), iron(), 0)
+            if (i, s) in ((2, -1), (2, 1), (0, -1)):  # a paper label saying what is inside
+                block((x + .095, y - .022, z + .001), (.058, .032, .002), card(), 0, 0, r.uniform(-.09, .09))
+                for k in range(5):
+                    block((x + .076 + k * .009, y - .02, z + .0025), (.005, r.uniform(.009, .017), .001), iron(), 0)
     folds(-.2, .758, 0, .28, .3, 3, r)
     tube([(.2, .756, -.05), (.2, .86, -.05), (.2, .885, -.05), (.2, .9, -.05)], lambda t: (.05, .055, .03, .032)[min(3, int(t * 3.99))], plain('paint-tin', '#8a3b2c', .4, .3), 20)
+    for h in (.775, .84):
+        ring((.2, h, -.05), .0515 if h < .8 else .0545, .0025, brass(), 'xz', 24)
     block((.29, .77, .09), (.12, .03, .085), plain('paint-tinblue', '#3f5f74', .4, .3), .006, .3)
+    block((.29, .787, .09), (.126, .008, .09), steel(), .002, .3)
+    ring((.06, .758, .1), .018, .004, steel(), 'xz', 20)  # a thimble ring and a spool left out
+    tube([(.02, .756 + k * .009, .13) for k in range(5)], lambda t: (.016, .011, .0125, .011, .016)[min(4, int(t * 4.99))], plain('cotton-red', '#8d2f28', .75), 14)
 
 
 def cupboard():

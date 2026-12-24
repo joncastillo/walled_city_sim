@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../engine/objects'
+import { box, random, rod, wire } from '../../../engine/objects'
 import { reclaimed } from '../../../materials/reclaimed'
 import { canvasMap } from '../../../materials/canvas-map'
 import { heap, type Produce } from '../../retail/produce'
@@ -80,5 +80,17 @@ export function bottleTray(kind: Good, label: Label, price: string, seed: number
     }
   }
   card(g, label.name, price, (r() - .5) * .2, .1, -d / 2 - .012, (r() - .5) * .12)
+  // Straw packed between the rows, and an opener on a string at one corner.
+  for (let i = 0; i < 70; i++) {
+    const x = (r() - .5) * (w - .06), z = [-.083, .015, -.175][i % 3] + (r() - .5) * .03, a = r() * 3
+    rod(g, [x, .017 + r() * .012, z], [x + Math.cos(a) * .05, .019 + r() * .02, z + Math.sin(a) * .02], .0012, i % 2 ? '#c9ad66' : '#a88c4a', 4)
+  }
+  const steel = '#8d8a80', ox = w / 2 + .004
+  wire(g, [[ox, .08, -.14], [ox + .012, .045, -.155], [ox + .008, .02, -.175]], .0016, '#c9b98c')
+  rod(g, [ox + .008, .022, -.175], [ox + .01, .018, -.215], .005, steel, 6)
+  const loop = new T.Mesh(new T.TorusGeometry(.012, .0032, 5, 14), new T.MeshStandardMaterial({ color: steel, metalness: .8, roughness: .4 }))
+  loop.rotation.x = Math.PI / 2
+  loop.position.set(ox + .01, .018, -.228)
+  g.add(loop)
   return g
 }

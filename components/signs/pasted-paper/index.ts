@@ -2,6 +2,70 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
+const shades = new WeakMap<T.Texture, T.MeshBasicMaterial>()
+
+/** The shade a lifted sheet throws on the surface behind it, so it sits on the wall instead of floating. It takes
+ *  the sheet's own torn outline from its picture. */
+export function sheetShadow(sheet: T.Mesh, width: number, height: number, behind = -.0015) {
+  const map = (sheet.material as T.MeshStandardMaterial).map!
+  let material = shades.get(map)
+  if (!material) shades.set(map, material = new T.MeshBasicMaterial({ map, color: '#000000', transparent: true, opacity: .42, alphaTest: .15, depthWrite: false }))
+  const shade = new T.Mesh(new T.PlaneGeometry(width * 1.02, height * 1.01), material)
+  shade.position.set(.006, -.009, behind)
+  shade.raycast = () => {}
+  sheet.add(shade)
+}
+
+const smears: T.MeshStandardMaterial[] = []
+
+/** The brush strokes of paste round a bill and the torn scraps of bills that hung there before. */
+export function pasteSmear(sheet: T.Mesh, width: number, height: number, seed: number) {
+  const k = seed % 4
+  const material = smears[k] ??= new T.MeshStandardMaterial({ roughness: .55, transparent: true, depthWrite: false,
+    map: canvasMap(256, 320, c => {
+      const r = random(811 + k * 17)
+      // Paste dries to a glossy yellow-brown where the brush ran past the paper.
+      for (let i = 0; i < 26; i++) {
+        c.strokeStyle = i % 4 ? 'rgba(72,48,18,.13)' : 'rgba(232,210,160,.12)'
+        c.lineWidth = 10 + r() * 22
+        c.lineCap = 'round'
+        const x = 45 + r() * 166, y = 45 + r() * 230
+        c.beginPath()
+        c.moveTo(x, y)
+        c.quadraticCurveTo(x + r() * 60 - 30, y + r() * 30 - 15, x + r() * 90 - 45, y + r() * 50 - 25)
+        c.stroke()
+      }
+      // Older bills, mostly scraped away: ragged scraps along the sides and corners.
+      for (let i = 0; i < 9; i++) {
+        const side = i % 2 ? 1 : -1, x = 128 + side * (78 + r() * 26), y = 30 + r() * 260, size = 6 + r() * 20
+        c.fillStyle = ['#cfc4a6e6', '#b98a6ad0', '#bfae80d8', '#d8d2c0c8'][i % 4]
+        c.beginPath()
+        for (let n = 0; n < 9; n++) { const d = size * (.35 + r() * .8); c.lineTo(x + Math.cos(n * .7) * d * .7, y + Math.sin(n * .7) * d) }
+        c.fill()
+      }
+    }) })
+  const smear = new T.Mesh(new T.PlaneGeometry(width * 1.34, height * 1.22), material)
+  smear.position.z = -.0017
+  smear.raycast = () => {}
+  sheet.add(smear)
+}
+
+/** Swaps a flat sheet's plane for one with cockled paper and a lifted corner or two, and shades it. */
+export function loosen(mesh: T.Mesh, seed: number, curl = .014) {
+  const { width, height } = (mesh.geometry as T.PlaneGeometry).parameters, r = random(seed)
+  const side = r() < .5 ? -1 : 1, up = r() < .3 ? 1 : -1, phase = r() * 6
+  const geometry = new T.PlaneGeometry(width, height, 14, 18), at = geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i) / width, v = at.getY(i) / height
+    const corner = Math.max(0, u * side + v * up - .55) / .45
+    at.setZ(i, corner * corner * curl + .0011 * (1 + Math.sin(u * 17 + v * 7 + phase)) + .0007 * (1 + Math.sin(v * 29 + u * 11)))
+  }
+  geometry.computeVertexNormals()
+  mesh.geometry.dispose()
+  mesh.geometry = geometry
+  sheetShadow(mesh, width, height)
+}
+
 // A sheet brushed onto a wall with paste. Width and height in metres, front on +Z.
 // The back stays at or in front of z = 0, so it can sit a millimetre off the wall.
 export function pastedPaper(width: number, height: number, seed: number, base: string,
@@ -81,5 +145,26 @@ export function pastedPaper(width: number, height: number, seed: number, base: s
   const sheet = new T.Mesh(geometry, new T.MeshStandardMaterial({
     map, bumpMap: map, bumpScale: 1.4, roughness: .86, alphaTest: .48, side: T.DoubleSide }))
   sheet.userData.lift = lift
+  sheetShadow(sheet, width, height, .0002)
   return sheet
+}
+
+const backs = new T.MeshLambertMaterial({ color: '#c9bc9a', side: T.DoubleSide })
+const under = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .35, depthWrite: false, side: T.DoubleSide })
+
+/** A top corner that has let go and folded forward, showing the plain back of the paper and its shadow. */
+export function dogEar(sheet: T.Mesh, width: number, height: number, seed: number, z = .017) {
+  const r = random(seed * 7 + 3), side = r() < .5 ? -1 : 1, size = width * (.22 + r() * .14)
+  const x = side * width / 2, y = height / 2
+  const flap = (dx: number, dy: number, lift: number, material: T.Material) => {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute([
+      x - side * size + dx, y + dy, z, x + dx, y - size + dy, z, x - side * size * .82 + dx, y - size * .9 + dy, z + lift], 3))
+    g.computeVertexNormals()
+    const mesh = new T.Mesh(g, material)
+    mesh.raycast = () => {}
+    sheet.add(mesh)
+  }
+  flap(.005, -.008, 0, under)
+  flap(0, 0, .012, backs)
 }

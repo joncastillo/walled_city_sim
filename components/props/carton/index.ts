@@ -72,6 +72,7 @@ function art(tone: number, mark: number, dirt: number) {
   return material
 }
 const tape = new T.MeshStandardMaterial({ color: '#8a6636', roughness: .32, metalness: .05 })
+const strap = new T.MeshStandardMaterial({ color: '#a89c78', roughness: .4 })
 
 // Map each face of a box-like shape to one half of the atlas: sides take print, top and bottom stay plain.
 function wrap(geometry: T.BufferGeometry, w: number, h: number, d: number, plain: boolean) {
@@ -121,6 +122,13 @@ export function carton(w: number, h: number, d: number, seed = 1, { tone = seed 
       const drop = .045 + r() * .05
       add(new T.BoxGeometry(.0015, drop, .048), tape, x + s * (w / 2 + .002), top - drop / 2, z)
     }
+  }
+  // Some have been strapped for carrying: a flat plastic band right round, with its crimped seal on top.
+  if (!open && seed % 3 === 0) {
+    const x = (r() < .5 ? -1 : 1) * w * .28, top = body + .013, wide = d * 1.028 + .004
+    for (const z of [-1, 1]) add(new T.BoxGeometry(.014, top, .0015), strap, x, top / 2, z * wide / 2)
+    for (const y of [.001, top]) add(new T.BoxGeometry(.014, .0015, wide), strap, x, y, 0)
+    add(new T.BoxGeometry(.022, .004, .03), tape, x, top + .002, (r() - .5) * d * .4)
   }
   return g
 }

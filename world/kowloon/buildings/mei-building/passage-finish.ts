@@ -239,6 +239,49 @@ export function passageSurfaces(parent: T.Object3D, floor: number, ceiling: numb
   for (const [y, at] of [[.205, .11], [.012, .086]]) add(new T.TorusGeometry(at, .005, 6, 28).rotateX(Math.PI / 2), tin, -2.02, floor + y, -.66)
   add(new T.TorusGeometry(.11, .0028, 6, 24, Math.PI), rust, -2.02, floor + .2, -.66).rotation.x = 1.9
 
+  // A doorway earth god under the meters: a red lacquer tablet with its two red electric candles, an incense
+  // tin and three oranges, and the red warmth they throw up the dado. Words are the customary ones. Inferred.
+  const shrine = -2.5, back = south - .03
+  const lacquer = new T.MeshStandardMaterial({ color: '#8e1f16', roughness: .32 })
+  const gilt = new T.MeshStandardMaterial({ color: '#c99a3a', roughness: .35, metalness: .7 })
+  const tablet = canvasMap(128, 192, c => {
+    c.fillStyle = '#a3231a'; c.fillRect(0, 0, 128, 192)
+    c.strokeStyle = '#e2b552'; c.lineWidth = 6; c.strokeRect(9, 9, 110, 174)
+    c.fillStyle = '#f0ca66'; c.textAlign = 'center'; c.font = 'bold 29px "KaiTi","Noto Serif CJK TC",serif'
+    ;[...'門口土地財神'].forEach((ch, i) => c.fillText(ch, i < 3 ? 80 : 46, 54 + (i % 3) * 52))
+  })
+  add(new T.BoxGeometry(.2, .29, .03), lacquer, shrine, floor + .29, back + .012)
+  add(new T.PlaneGeometry(.17, .255), paint(tablet, '#ffffff', .4), shrine, floor + .29, back - .004).rotation.y = Math.PI
+  add(new T.BoxGeometry(.26, .025, .1), lacquer, shrine, floor + .448, back - .02)
+  add(new T.BoxGeometry(.3, .035, .15), lacquer, shrine, floor + .128, back - .045)
+  for (const x of [-.13, .13]) add(new T.BoxGeometry(.025, .12, .12), lacquer, shrine + x, floor + .057, back - .045)
+  const flame = new T.MeshBasicMaterial({ color: '#ff6a3a' })
+  for (const x of [-.115, .115]) {
+    add(new T.CylinderGeometry(.009, .012, .075, 10), lacquer, shrine + x, floor + .183, back - .05)
+    add(new T.SphereGeometry(.013, 10, 8), flame, shrine + x, floor + .232, back - .05).scale.y = 1.5
+  }
+  add(new T.CylinderGeometry(.033, .028, .055, 16), gilt, shrine, floor + .173, back - .085)
+  for (let i = 0; i < 3; i++) {
+    add(new T.CylinderGeometry(.0016, .0016, .15, 5), lacquer, shrine + (i - 1) * .012, floor + .27, back - .085).rotation.z = (1 - i) * .12
+    add(new T.SphereGeometry(.0028, 6, 4), flame, shrine + (i - 1) * .021, floor + .345, back - .085)
+  }
+  const orange = new T.MeshStandardMaterial({ color: '#d9761c', roughness: .55 })
+  for (const [x, y] of [[-.064, .17], [-.022, .17], [-.043, .2]]) add(new T.SphereGeometry(.024, 14, 10), orange, shrine + x, floor + y, back - .07)
+  const warmth = canvasMap(128, 128, c => {
+    const f = c.createRadialGradient(64, 76, 4, 64, 66, 62)
+    f.addColorStop(0, 'rgba(170,52,20,.75)'); f.addColorStop(.45, 'rgba(100,30,12,.3)'); f.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = f; c.fillRect(0, 0, 128, 128)
+  })
+  const halo = new T.MeshBasicMaterial({ map: warmth, transparent: true, depthWrite: false, blending: T.AdditiveBlending })
+  add(new T.PlaneGeometry(.9, .8), halo, shrine, floor + .32, south - .009).rotation.y = Math.PI
+  add(new T.PlaneGeometry(.7, .4).rotateX(-Math.PI / 2), halo, shrine, floor + .008, south - .22)
+  // A pair of rubber slippers kicked off beside it.
+  const rubber = new T.MeshStandardMaterial({ color: '#2f5f8a', roughness: .7 })
+  for (const [x, z, turn] of [[-3.02, -.7, .25], [-2.9, -.74, -.1]]) {
+    add(new T.CapsuleGeometry(.038, .13, 4, 10).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1.1, .24, 1), rubber, x, floor + .014, z).rotation.y = turn
+    for (const side of [-1, 1]) add(new T.CylinderGeometry(.0045, .0045, .068, 6).rotateZ(side * 1.05), lacquer, x + side * .026, floor + .04, z + .02).rotation.y = turn
+  }
+
   // Sweepings along the walls: paper, peel and cigarette ends.
   const scraps = [new T.MeshStandardMaterial({ color: '#6a6252', roughness: 1, side: T.DoubleSide }), new T.MeshStandardMaterial({ color: '#4a3420', roughness: 1, side: T.DoubleSide }), china]
   for (let i = 0; i < 55; i++) {

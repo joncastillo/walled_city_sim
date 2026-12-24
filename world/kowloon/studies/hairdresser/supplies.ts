@@ -4,8 +4,9 @@ import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { onceLoaded } from '../../../../materials/painted'
 import { nickel } from './chair'
+import { shopFinish } from '../../../../materials/shop-finish'
 import { comb, combFinish } from '../../../../components/props/barber-tools'
-import { creamJar, hairSpray } from '../../../../components/props/toiletries'
+import { creamJar, hairSpray, sprayBottle, turned } from '../../../../components/props/toiletries'
 
 export function supplies(g: T.Group, x: number) {
   const group = new T.Group()
@@ -31,9 +32,7 @@ export function supplies(g: T.Group, x: number) {
   contacts.position.y = .0006
   group.add(contacts)
   const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 27, specular: 0x493e31 })
-  const green = plastic('#639249')
-  const yellow = plastic('#ffc623')
-  const black = plastic('#191812')
+  const yellow = shopFinish('mouldplastic', .2, 0, '#ffc623', .12)
 
   function turn(p: T.Group, finish: T.Material, profile: number[][]) {
     const path = profile.map(([r,y]) => new T.Vector2(r,y))
@@ -41,21 +40,12 @@ export function supplies(g: T.Group, x: number) {
   }
 
   said('shop-salon-counter')
-  const spray = new T.Group()
+  const spray = sprayBottle()
   // The barber picks this one up (shops/barber/salon-day.ts).
   spray.name = 'salon-spray'
   group.add(spray)
   spray.position.set(.062, 0, .34)
   spray.rotation.y = -.49
-  green.specular.setHex(0x25291d)
-  turn(spray, green, [[0,0],[.046,0],[.056,.004],[.062,.014],[.063,.027],
-    [.06,.044],[.052,.067],[.035,.102],[.027,.126],[.025,.145],[.025,.163],
-    [.023,.167],[.019,.168],[.019,.177],[0,.177]])
-  turn(spray,black,[[.021,.169],[.022,.172],[.022,.193],[.018,.196],
-    [.013,.196],[.013,.218],[0,.218]])
-  box(spray,[0,.225,.014],[.034,.028,.089],black).rotation.x = .07
-  rod(spray,[0,.222,.056],[0,.222,.079],.014,black,12)
-  wire(spray,[[0,.214,.044],[0,.194,.052],[0,.173,.069],[0,.162,.084]],.006,black)
 
   said('shop-spray-bottle')
   const can = hairSpray()
@@ -68,10 +58,10 @@ export function supplies(g: T.Group, x: number) {
   group.add(cup)
   cup.position.set(.05,0,-.18)
   cup.rotation.y = -.64
-  turn(cup,yellow,[[0,0],[.036,0],[.04,.003],[.043,.016],[.051,.09],
-    [.052,.094],[.051,.096],[.048,.096],[.047,.093],[.038,.014],[.034,.008],[0,.008]])
-  wire(cup,[[0,.078,-.047],[0,.08,-.079],[0,.054,-.088],
-    [0,.031,-.074],[0,.021,-.041]],.008,yellow)
+  turned(cup,yellow,[[0,0],[.036,0],[.04,.003],[.043,.016],[.051,.09],
+    [.052,.094],[.051,.096],[.048,.096],[.047,.093],[.038,.014],[.034,.008],[0,.008]],56)
+  const loop = new T.CatmullRomCurve3([[0,.078,-.047],[0,.082,-.072],[0,.066,-.087],[0,.04,-.085],[0,.024,-.064],[0,.02,-.041]].map(([x,y,z])=>new T.Vector3(x,y,z)))
+  cup.add(new T.Mesh(new T.TubeGeometry(loop,32,.0068,12),yellow))
   said('shop-yellow-cup')
   const jar = creamJar()
   jar.position.set(-.02,0,-.292)

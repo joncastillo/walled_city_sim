@@ -53,6 +53,60 @@ function revolving(pole: T.Object3D) {
   return (time: number) => { for (const mesh of turning) mesh.rotation.y = (time * 1.1) % (Math.PI * 2) }
 }
 
+// A clear outer glass round the stripes, two iron straps back to the wall and the flex that feeds the motor.
+function poleFittings(g: T.Group, pole: T.Object3D) {
+  const bounds = new T.Box3()
+  pole.updateMatrixWorld(true)
+  pole.traverse(o => { if (o instanceof T.Mesh && (o.material as T.Material).name === 'barber-white') bounds.expandByObject(o) })
+  if (bounds.isEmpty()) return undefined
+  const at = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3()), radius = Math.max(size.x, size.z) / 2
+  // Smooth painted stripes over the model's stepped ones, one turn of each colour to a revolution.
+  const map = canvasMap(256, 512, c => {
+    c.fillStyle = '#f1ece0'
+    c.fillRect(0, 0, 256, 512)
+    for (let k = -2; k < 9; k++) {
+      c.fillStyle = k % 2 ? '#27509c' : '#b3261e'
+      const y = k * 64
+      c.beginPath()
+      c.moveTo(0, y); c.lineTo(256, y + 128); c.lineTo(256, y + 162); c.lineTo(0, y + 34)
+      c.fill()
+    }
+  })
+  const skin = new T.Mesh(new T.CylinderGeometry(radius + .0025, radius + .0025, size.y, 32, 1, true),
+    new T.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .55, roughness: .4 }))
+  skin.geometry.userData.live = true
+  skin.position.copy(at)
+  g.add(skin)
+  const glass = new T.Mesh(new T.CylinderGeometry(radius + .012, radius + .012, size.y + .02, 24, 1, true),
+    new T.MeshStandardMaterial({ color: '#c8d4d0', roughness: .08, metalness: .4, transparent: true, opacity: .17, depthWrite: false }))
+  glass.position.copy(at)
+  g.add(glass)
+  for (const y of [bounds.min.y - .035, bounds.max.y + .035]) {
+    rod(g, [at.x, y, at.z + radius], [at.x, y, -.004], .012, '#34332f', 8)
+    box(g, [at.x, y, -.01], [.09, .05, .012], '#34332f')
+    rod(g, [at.x - radius * .7, y - .07, -.006], [at.x, y, at.z + radius + .01], .007, '#34332f', 6)
+  }
+  // Plated collars grip the glass at each end; a domed finial caps the head and a drip boss hangs below.
+  const chrome = new T.MeshStandardMaterial({ color: '#b9bcb8', roughness: .28, metalness: .85, emissive: '#2a2b29' })
+  for (const y of [bounds.min.y - .004, bounds.max.y + .004]) {
+    const collar = new T.Mesh(new T.TorusGeometry(radius + .014, .011, 8, 32).rotateX(Math.PI / 2), chrome)
+    collar.position.set(at.x, y, at.z)
+    g.add(collar)
+  }
+  const whole = new T.Box3().setFromObject(pole)
+  for (const [y, up] of [[whole.max.y, 1], [whole.min.y, -1]] as const) {
+    const dome = new T.Mesh(new T.LatheGeometry([[0, .062], [.012, .058], [.009, .045], [.026, .034], [radius * .55, .022], [radius * .8, 0]].map(([x, h]) => new T.Vector2(x, h)), 24), chrome)
+    dome.position.set(at.x, y - up * .004, at.z)
+    dome.scale.y = up
+    if (up < 0) dome.material = new T.MeshStandardMaterial({ color: '#8f928e', roughness: .35, metalness: .8, side: T.DoubleSide })
+    g.add(dome)
+  }
+  const top = bounds.max.y + .05
+  const flex = new T.CatmullRomCurve3([[at.x + .02, top, at.z + radius * .6], [at.x + .07, top + .08, -.04], [at.x + .09, top + .2, -.012], [at.x + .085, top + .5, -.012]].map(p => new T.Vector3(...p as [number, number, number])))
+  g.add(new T.Mesh(new T.TubeGeometry(flex, 20, .006, 6), new T.MeshLambertMaterial({ color: '#1c1b19' })))
+  return skin
+}
+
 export function salonFront(length: number, low: boolean) {
   const g = new T.Group()
   const outer = render(), wall = paint()
@@ -86,13 +140,16 @@ export function salonFront(length: number, low: boolean) {
     board.rotation.y = Math.PI
     g.add(board)
   })
-  const spin = revolving(prop(g, 'pole', -(to + .24), 1.6, -.004, Math.PI, 'barber-pole'))
+  const pole = prop(g, 'pole', -(to + .24), 1.6, -.004, Math.PI, 'barber-pole')
+  const stripes = poleFittings(g, pole)
+  const spin = revolving(pole)
   // The pole throws its turning colours on the lane and on whoever passes.
   const glow = new T.PointLight('#ff5a4a', 1.3, 2.6, 1.6)
   glow.position.set(-(to + .24), 1.92, -.34)
   if (!low) g.add(glow)
   g.userData.turnPole = (time: number) => {
     spin(time)
+    if (stripes) stripes.rotation.y = (time * 1.1) % (Math.PI * 2)
     const t = (time * .9) % 3, k = Math.floor(t)
     glow.color.copy(poleColours[k]).lerp(poleColours[(k + 1) % 3], T.MathUtils.smoothstep(t - k, .55, 1))
   }

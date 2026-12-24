@@ -33,7 +33,7 @@ function nameStack() {
       for (let s = 0; s < 9; s++) { c.fillStyle = 'rgba(70,62,50,' + (.05 + (s * 7 + i * 3) % 5 * .025) + ')'; c.fillRect((s * 37 + i * 19) % 124, 0, 3, 30 + (s * 53 + i * 11) % 80) }
       c.fillStyle = 'rgba(120,70,40,.35)'; c.fillRect(0, 56, 9, 12)
       c.strokeStyle = '#3a3a38'; c.lineWidth = 5; c.strokeRect(2, 2, 124, 124)
-      c.fillStyle = '#17171a'; c.font = '700 90px "SignBrushEstate", "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
+      c.fillStyle = '#17171a'; c.font = '500 86px "SignBrushEstate", "DFKai-SB", "KaiTi", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
       c.fillText(sign, 64, 68)
     }) })
     const y = first + (5 - i) * side + side / 2
@@ -41,6 +41,9 @@ function nameStack() {
     const board = k.box(face, 0, y, -.3, .025, side - .02, side - .02)
     board.name = 'square-' + i
     k.box(steel, 0, y, -.05, .02, .03, .1)
+    // Tied back to the shop front: a flat strap from the post to the wall behind each square.
+    k.box(steel, 0, y + side * .4, .17, .025, .018, .34)
+    k.box(steel, 0, y + side * .4, .34, .07, .05, .012)
   }
   return g
 }
@@ -48,7 +51,7 @@ function nameStack() {
 // One 2 m length of kerb railing, as P03 shows at the junction. On the city side: dark green paint, square posts, a
 // top and a middle rail, and on some lengths a white board filling the lower half. Under the estate: a lighter, thinner
 // rail of grey tube.
-function railing(city: boolean, boarded: boolean) {
+function railing(city: boolean, boarded: boolean, turnedEnd = false) {
   const g = new T.Group(), k = kit(g)
   const coat = new T.MeshStandardMaterial({ roughness: .6, map: drawn(64, 128, c => {
     c.fillStyle = city ? '#2d4a3d' : '#8c918f'; c.fillRect(0, 0, 64, 128)
@@ -57,7 +60,7 @@ function railing(city: boolean, boarded: boolean) {
     c.fillStyle = 'rgba(96,48,22,.55)'; c.fillRect(0, 112, 64, 16)
   }) })
   const post = city ? .05 : .034, rails = city ? [.52, 1.0] : [.5, .95]
-  for (const x of [-.96, .96]) {
+  for (const x of [-.96, 0, .96]) {
     if (city) k.box(coat, x, .52, 0, post, 1.04, post); else k.tube(coat, x, .5, 0, post / 2, post / 2, 1)
     k.box(coat, x, .012, 0, .12, .024, .12)
   }
@@ -65,14 +68,38 @@ function railing(city: boolean, boarded: boolean) {
     if (city) k.box(coat, 0, y, 0, 1.92, .045, .045)
     else { const rail = k.tube(coat, 0, y, 0, .017, .017, 1.92); rail.rotation.z = Math.PI / 2 }
   }
-  if (boarded) k.box(tone('#dedbd0', .85, 3), 0, .29, 0, 1.84, .44, .018)
+  // The board is painted sheet, off white, dirty along its foot.
+  if (boarded) k.box(new T.MeshStandardMaterial({ roughness: .85, map: drawn(128, 64, c => {
+    c.fillStyle = '#dcd9ce'; c.fillRect(0, 0, 128, 64)
+    const dirt = c.createLinearGradient(0, 64, 0, 30); dirt.addColorStop(0, 'rgba(70,62,50,.45)'); dirt.addColorStop(1, 'rgba(70,62,50,0)'); c.fillStyle = dirt; c.fillRect(0, 30, 128, 34)
+    for (let i = 0; i < 6; i++) { c.fillStyle = 'rgba(90,80,64,.18)'; c.fillRect(8 + i * 21, 0, 2, 64) }
+  }) }), 0, .29, 0, 1.84, .44, .018)
+  if (city) {
+    // As on P03: a capping strip along the top, domed post caps, bolt heads at the joints and a grimed gutter edge.
+    const worn = tone('#6f8578', .45, 2), bolt = tone('#6b4a32', .7, 2)
+    k.box(worn, 0, 1.03, 0, 1.94, .016, .07)
+    for (const x of [-.96, 0, .96]) {
+      k.add(new T.SphereGeometry(.036, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), worn, x, 1.042, 0)
+      for (const y of rails) for (const s of [-1, 1]) k.add(new T.SphereGeometry(.009, 6, 4), bolt, x, y, s * .028)
+    }
+  }
+  if (boarded) {
+    const edge = tone('#8d897c', .6, 2)
+    for (const y of [.075, .505]) k.box(edge, 0, y, 0, 1.86, .018, .03)
+    for (const x of [-.88, -.3, .3, .88]) for (const y of [.12, .46]) for (const s of [-1, 1]) k.add(new T.SphereGeometry(.008, 6, 4), edge, x, y, s * .011)
+  }
+  if (turnedEnd) {
+    // The run ends by turning in toward the pavement on a quarter bend, as at the corner in P03.
+    for (const y of rails) { const bend = k.add(new T.TorusGeometry(.4, city ? .024 : .017, 6, 10, Math.PI / 2), coat, .96, y, .4); bend.rotation.x = Math.PI / 2; bend.rotation.z = -Math.PI / 2 }
+    if (city) k.box(coat, 1.36, .52, .4, post, 1.04, post); else k.tube(coat, 1.36, .5, .4, post / 2, post / 2, 1)
+  }
   return g
 }
 
 // Washing poles out of the estate's windows, as P03 shows on every upper floor: a bamboo pole from the sill with a
 // few garments threaded on it. One mesh for the poles and one for the cloth.
 function washing(low: boolean) {
-  const r = random(8907), g = new T.Group(), poles: T.Matrix4[] = [], cloth: number[] = [], uv: number[] = [], tint: number[] = []
+  const r = random(8907), g = new T.Group(), poles: T.Matrix4[] = [], cloth: number[] = [], tops: number[] = [], uv: number[] = [], tint: number[] = []
   const podiumTop = 6.2, storey = 2.75, bay = 3.2, deckBack = 5, colours = ['#e8e4d8', '#c9d3dc', '#d9b8ae', '#8f9aa6', '#e3d9a8', '#b9c4a6', '#6f6a78', '#d7d2c8', '#a94f45', '#5d7391']
   const hue = new T.Color(), m = new T.Matrix4(), tilt = new T.Quaternion(), one = new T.Vector3(1, 1, 1)
   for (const [x0, x1, floors, back] of estate) {
@@ -89,12 +116,31 @@ function washing(low: boolean) {
         const top = y - droop * at - .015, turn = (r() - .5) * .9, u0 = kind / 4, u1 = u0 + .25
         const dx = Math.sin(turn) * wide / 2, dz = Math.cos(turn) * wide / 2, cz = z + at
         hue.set(colours[Math.floor(r() * colours.length)]).multiplyScalar(.82 + r() * .18)
-        cloth.push(px - dx, top, cz - dz, px + dx, top, cz + dz, px + dx, top - drop, cz + dz, px - dx, top, cz - dz, px + dx, top - drop, cz + dz, px - dx, top - drop, cz - dz)
-        uv.push(u0, 1, u1, 1, u1, 0, u0, 1, u1, 0, u0, 0)
-        for (let v = 0; v < 6; v++) tint.push(hue.r, hue.g, hue.b)
+        // Hung damp, each garment falls in a few folds that deepen towards a hem swung slightly by the wind.
+        tops.push(px - dx, top, cz - dz, px + dx, top, cz + dz)
+        const swing = Math.sin(px * 13 + at * 7) * .08, phase = (px * 17 + at * 29) % 6, nx = dz / wide * 2, nz = -dx / wide * 2
+        const point = (i: number, j: number) => {
+          const u = i / 4, v = j / 3, out = (Math.sin(u * 11 + phase) * .045 + swing) * v
+          cloth.push(px - dx + 2 * dx * u + nx * out, top - drop * v - Math.sin(u * 7 + phase) * .025 * v, cz - dz + 2 * dz * u + nz * out)
+          uv.push(u0 + (u1 - u0) * u, 1 - v); tint.push(hue.r, hue.g, hue.b)
+        }
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) point(i + a, j + b)
       }
     }
   }
+  // Wooden pegs on the top edge of each garment, and the iron ring at the sill that each pole is seated in.
+  const pegs = new T.InstancedMesh(new T.BoxGeometry(.022, .075, .018), tone('#c9a86a', .8, 2), tops.length / 3)
+  for (let i = 0, n = 0; i < tops.length; i += 6) for (const k of [.16, .84])
+    pegs.setMatrixAt(n++, m.makeTranslation(tops[i] + (tops[i + 3] - tops[i]) * k, tops[i + 1], tops[i + 2] + (tops[i + 5] - tops[i + 2]) * k))
+  const rings = new T.InstancedMesh(new T.TorusGeometry(.04, .011, 5, 10), tone('#4a3f34', .6, 2), poles.length)
+  const centre = new T.Vector3(), axis = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3()
+  poles.forEach((p, i) => {
+    p.decompose(centre, turn, size)
+    axis.set(0, 1, 0).applyQuaternion(turn)
+    centre.addScaledVector(axis, -size.y / 2 + .05)
+    rings.setMatrixAt(i, m.compose(centre, turn.setFromUnitVectors(new T.Vector3(0, 0, 1), axis), one))
+  })
+  g.add(pegs, rings)
   const bamboo = new T.InstancedMesh(new T.CylinderGeometry(.016, .02, 1, 6), tone('#b89a5a', .7, 2), poles.length)
   poles.forEach((p, i) => bamboo.setMatrixAt(i, p))
   bamboo.name = 'estate-washing-poles'
@@ -138,9 +184,9 @@ function redBag() {
     for (let i = 0; i < 22; i++) { c.fillStyle = i % 2 ? 'rgba(255,190,180,.2)' : 'rgba(70,10,8,.25)'; c.fillRect((i * 19) % 62, 0, 1 + i % 3, 64) }
   }) })
   // Turned profile, then flattened front to back and pushed out of true so it does not read as a ball.
-  const sack = new T.LatheGeometry([[.0, -.36], [.11, -.35], [.14, -.27], [.13, -.17], [.085, -.09], [.04, -.05], [.03, -.03]].map(([x, y]) => new T.Vector2(x, y)), 12)
+  const sack = new T.LatheGeometry([[.0, -.36], [.11, -.35], [.14, -.27], [.13, -.17], [.085, -.09], [.04, -.05], [.03, -.03]].map(([x, y]) => new T.Vector2(x, y)), 28)
   const at = sack.getAttribute('position')
-  for (let i = 0; i < at.count; i++) { const y = at.getY(i), lump = 1 + .14 * Math.sin(at.getX(i) * 40 + y * 23); at.setXYZ(i, at.getX(i) * lump, y, at.getZ(i) * .55 * lump) }
+  for (let i = 0; i < at.count; i++) { const y = at.getY(i), lump = 1 + .07 * Math.sin(at.getX(i) * 31 + y * 23) + .05 * Math.sin(at.getZ(i) * 52 - y * 47); at.setXYZ(i, at.getX(i) * lump, y, at.getZ(i) * .55 * lump) }
   sack.computeVertexNormals()
   k.add(sack, red, 0, 0, 0)
   for (const s of [-1, 1]) { const loop = k.add(new T.TorusGeometry(.035, .006, 5, 10, Math.PI), red, s * .02, -.03, 0); loop.rotation.y = Math.PI / 2 }
@@ -165,28 +211,71 @@ export function roadPhotoFittings(root: T.Group, blockers: Block[], low: boolean
     left.push(name + ' near x ' + x)
     return false
   }
-  stand(nameStack(), 'road-dentist-name-stack', 24.8, road.kerb + .5, .06, .3)
+  // Tight to the buildings, as in P06.
+  stand(nameStack(), 'road-dentist-name-stack', 24.8, -.42, .06, .3)
   // Railings: three lengths on the city kerb west of the junction signals and three under the estate. Each length is
   // its own object so the run follows the road's turn. The gaps the stand rule leaves are where people cross.
   for (let i = 0; i < (low ? 2 : 3); i++) {
-    stand(railing(true, i > 0), 'road-railing-city-' + i, 31.4 + i * 2, road.kerb + .16, .98, .04)
-    stand(railing(false, false), 'road-railing-estate-' + i, 28 + i * 2, road.farKerb - .16, .98, .04)
+    const last = i === (low ? 1 : 2)
+    stand(railing(true, i > 0, last), 'road-railing-city-' + i, 31.4 + i * 1.92, road.kerb + .16, .95, .04)
+    stand(railing(false, false, last), 'road-railing-estate-' + i, 28 + i * 1.92, road.farKerb - .16, .95, .04)
   }
   group.add(washing(low))
   // P03: someone in a dark jacket carrying a red bag along the city pavement, and a man in a white shirt at the kerb.
   // The photograph shows a woman with the bag; the street figures loaded here are all men, so a man stands in.
-  const walkers: [string, number, number, number, PersonName, Clothes, boolean][] = [
-    ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'elder', { top: '#2f3138', bottom: '#3b3d44' }, true],
+  // P06: a man squatting at the kerb beside the hydrant and another standing at a shop front in a white shirt.
+  const walkers: [string, number, number, number, PersonName, Clothes, boolean | 'squat' | 'stand'][] = [
+    ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers' }, 'squat'],
+    ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true }, 'stand'],
+    ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#3b3d44' }, true],
     ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true }, false],
   ]
   for (const [name, x, z, turn, who, clothes, bag] of low ? [] : walkers) {
     const body = person(who, clothes), holder = new T.Group()
     holder.add(body.model)
     if (!stand(holder, name, x, z, .26, .26, turn)) continue
-    // Mid stride: one leg forward, the other back, arms swinging against them.
-    body.bones.hipL.rotation.x = -.32; body.bones.hipR.rotation.x = .26; body.bones.kneeR.rotation.x = .3
-    body.bones.armL.rotation.x = .22; body.bones.armR.rotation.x = -.2; body.bones.elbowL.rotation.x = .2; body.bones.elbowR.rotation.x = .25
-    if (bag) body.bones.handR.add(redBag())
+    const bones = body.bones
+    if (bag === 'squat') {
+      // Down on his heels, knees wide, forearms resting on them.
+      bones.hips.position.y -= .46
+      for (const side of ['L', 'R'] as const) {
+        bones[`hip${side}`].rotation.x = -1.85; bones[`hip${side}`].rotation.z = side === 'L' ? -.22 : .22
+        bones[`knee${side}`].rotation.x = 2.35
+        bones[`ankle${side}`].rotation.x = -.45
+        bones[`arm${side}`].rotation.x = -.95; bones[`elbow${side}`].rotation.x = .35
+      }
+      bones.torso.rotation.x = .3
+      // Busy hands, as in P06: forearms drawn in over the knees, sorting something from an enamel bowl.
+      for (const side of ['L', 'R'] as const) { bones[`arm${side}`].rotation.z = side === 'L' ? .16 : -.16; bones[`elbow${side}`].rotation.x = -.85 }
+      const bowl = new T.Mesh(new T.CylinderGeometry(.13, .085, .075, 20, 1, true), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .35, side: T.DoubleSide }))
+      bowl.position.set(0, .04, -.42)
+      holder.add(bowl)
+      for (let i = 0; i < 26; i++) {
+        const bean = new T.Mesh(new T.SphereGeometry(.014, 6, 4).scale(2.2, .6, .8), tone(i % 3 ? '#5c7a34' : '#8a9a4c', .7, 2))
+        bean.position.set(Math.sin(i * 2.4) * (i < 14 ? .08 : .2), i < 14 ? .045 + i % 3 * .008 : .012, -.42 + Math.cos(i * 1.7) * (i < 14 ? .08 : .17))
+        bean.rotation.y = i
+        holder.add(bean)
+      }
+    } else if (bag === 'stand') {
+      // Weight on one leg.
+      // His back to the road, looking into the shop, arms hanging easy (P06).
+      bones.hipL.rotation.z = -.06; bones.armR.rotation.z = -.05; bones.elbowR.rotation.x = .22; bones.elbowL.rotation.x = .15
+    } else {
+      // Mid stride: one leg forward, the other back, arms swinging against them.
+      bones.hipL.rotation.x = -.32; bones.hipR.rotation.x = .26; bones.kneeR.rotation.x = .3
+      bones.armL.rotation.x = .22; bones.armR.rotation.x = -.2; bones.elbowL.rotation.x = .2; bones.elbowR.rotation.x = .25
+      if (bag) bones.handR.add(redBag())
+    }
+    // A steel watch and a matched pair of dark leather soles under the white-shirted man's shoes.
+    if (name === 'road-man-white-shirt') {
+      const band = new T.Mesh(new T.TorusGeometry(.033, .008, 6, 18).rotateX(Math.PI / 2), tone('#9a9d9a', .3, 2))
+      bones.handL.add(band)
+      for (const x of [-.11, .11]) {
+        const sole = new T.Mesh(new T.CapsuleGeometry(.055, .15, 3, 10).rotateX(Math.PI / 2).scale(1, .25, 1), tone('#1c1611', .5, 2))
+        sole.position.set(x, .012, -.05)
+        holder.add(sole)
+      }
+    }
     holder.updateMatrixWorld(true)
     body.update(0, .5)
   }

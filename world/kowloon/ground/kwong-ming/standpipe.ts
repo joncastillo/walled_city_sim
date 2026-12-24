@@ -1,3 +1,5 @@
+import { crossHead, nut } from '../../../../components/plumbing/bib-tap'
+import { shadeLift } from '../../../../components/architecture/self-light'
 import { dampStone } from './stone-damp'
 import { tag } from '../../../../engine/tag'
 import { hose } from '../../../../components/plumbing/rubber-hose'
@@ -117,6 +119,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
   standpipeWear(back,sides)
+  for (const part of g.children) if (part instanceof T.Mesh) shadeLift(part, .08)
   // P26: the Urban Services warning in red on the plaster beside the taps.
   const notice = new T.Mesh(new T.PlaneGeometry(.5,.77), new T.MeshStandardMaterial({ map: warning(), transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
   notice.position.set(1.665,1.7,.875)
@@ -148,6 +151,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   // P26: a squared pale block with rounded shoulders stands between the taps.
   g.add(tag(standpipePost(-.257), 'lane-standpipe-post'))
   const taps = g.children.length
+  const galv = new T.MeshStandardMaterial({ color: '#6e7068', metalness: .6, roughness: .55 })
   rod(g,[-.98,.765,-.26],[.99,.765,-.26],.028,iron,16)
   for (const x of [-.96,.98]) rod(g,[x,0,-.26],[x,.765,-.26],.024,iron)
   const rng = random(33)
@@ -156,10 +160,42 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     rod(g,[x,.77,-.43],[x,.68,-.43],.019,iron)
     rod(g,[x,.765,-.36],[x,.855,-.36],.009,iron)
     if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),0,true)
-    else rod(g,[x-.047,.854,-.36],[x+.047,.854,-.36],.011,iron)
+    else {
+      // A cast cross head on the spindle, turned a different way on each tap.
+      const head = new T.Group()
+      head.position.set(x,.856,-.36)
+      head.rotation.y = i * .7
+      head.scale.setScalar(.82)
+      crossHead(head)
+      g.add(head)
+    }
+    // Galvanised collars at the tee and elbow, a gland nut on the spindle and a lipped mouth.
+    for (const [at, axis, radius] of [[[x-.042,.765,-.26],'x',.031],[[x+.042,.765,-.26],'x',.031],[[x,.765,-.285],'z',.026],[[x,.765,-.418],'z',.026],[[x,.685,-.43],'y',.023]] as const) {
+      const collar = new T.Mesh(new T.CylinderGeometry(radius+.003,radius+.003,.018,14),galv)
+      collar.position.set(at[0],at[1],at[2])
+      if (axis==='x') collar.rotation.z = Math.PI/2
+      if (axis==='z') collar.rotation.x = Math.PI/2
+      g.add(collar)
+    }
+    nut(g,[x,.792,-.36],.019,.018)
     if (i !== 1) for (const part of hose(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
       [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
   }
+  // A rag knotted round the rail, its tail hanging.
+  const rag = new T.MeshStandardMaterial({ color: '#a29a84', roughness: 1, side: T.DoubleSide })
+  const knot = new T.Mesh(new T.TorusKnotGeometry(.027,.014,40,6,2,3),rag)
+  knot.position.set(.5,.765,-.26)
+  knot.rotation.y = Math.PI/2
+  g.add(knot)
+  const tail = new T.PlaneGeometry(.11,.2,8,10), at = tail.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i), v = .1 - at.getY(i)
+    at.setXYZ(i, u*(.45+v*3.4), at.getY(i)-Math.abs(u)*.3*v*4, Math.sin(u*90+v*9)*.012*v*5)
+  }
+  tail.computeVertexNormals()
+  const hang = new T.Mesh(tail,rag)
+  hang.position.set(.51,.65,-.296)
+  g.add(hang)
   for (const part of g.children.slice(taps)) tag(part, 'tap')
   const sleeve = g.children.length
   // Hoses pass through their own sleeve, separate from the overhead pipes.
@@ -175,7 +211,24 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       [x-.34,bottom+.2,depth],[x-.23,2.18+rng()*.52,depth],
       [x*.4,2.57+rng()*.38,-.75],[-1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5],{ joint: i%4===1 ? .2 : 0 })
   }
+  // A batten holds the curtain of hose off the floor, each run lashed to it with wire and rag.
+  rod(g,[-1.86,2.12,-.3],[-.95,2.16,-.3],.018,'#5a4632',8)
+  for (let i=0;i<9;i++) {
+    const x=-1.8+i*.098+(i%3)*.012
+    const tie=new T.Mesh(new T.TorusGeometry(.026,.006,6,16),new T.MeshStandardMaterial({color:['#a29a84','#8a3a2a','#6a6a62'][i%3],roughness:.9}))
+    tie.position.set(x,2.125+i*.004,-.295)
+    tie.rotation.y=Math.PI/2
+    g.add(tie)
+    wire(g,[[x,2.1,-.29],[x+.012,2.04,-.285],[x-.004,1.98,-.29]],.004,'#8d8772')
+  }
   for (const part of g.children.slice(loops)) tag(part, 'lane-hoses')
+  // Rag and wire wound round the hose mouth at the sleeve.
+  for (let k=0;k<5;k++) {
+    const lash=new T.Mesh(new T.TorusGeometry(.078+(k%2)*.008,.011,6,22),new T.MeshStandardMaterial({color:k%2?'#8d8264':'#a29a84',roughness:1}))
+    lash.position.set(-1.27,2.9+k*.022,-1.13)
+    lash.rotation.x=Math.PI/2+(k-2)*.08
+    g.add(tag(lash,'lane-hose-sleeve'))
+  }
   for (const [i,id] of ['A','B','C'].entries()) {
     const can = waterCan(['#99382a','#847348','#3d736c'][i])
     can.name = 'can-'+id

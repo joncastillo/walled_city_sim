@@ -1,3 +1,4 @@
+import { canvasMap } from '../../../../materials/canvas-map'
 import { sections } from '../shared/said'
 import { mixer, cutter } from '../../../../components/props/noodle-machines'
 import { accounts } from '../shared/accounts'
@@ -80,9 +81,13 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
   said('shop-account-books')
   for (const [i, levels] of [8, 9, 7].entries()) {
     const bags = flourStack(levels, i + 2)
-    bags.position.set(2.55 + i * .6, 0, stallWall + .24)
+    bags.position.set(2.55 + i * .6, .07, stallWall + .24)
     group.add(bags)
+    // A duckboard keeps the bottom sack off the wet floor.
+    for (const dz of [-.13, 0, .13]) box(group, [2.55 + i * .6, .056, stallWall + .24 + dz], [.56, .022, .1], wood)
+    for (const dx of [-.24, 0, .24]) box(group, [2.55 + i * .6 + dx, .023, stallWall + .24], [.05, .044, .36], wood)
   }
+  spilt(group, stallWall)
   said('shop-flour-bags')
   const steam = steamer(5)
   steam.position.set(4.34, 0, stallWall + .29)
@@ -103,6 +108,22 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
   if (lamp) light(scene, [3.2, 2.12, -2.05], '#ffcd88', lamp, 3.9)
 }
 
+// Flour trodden and leaked round the foot of the stacks.
+function spilt(group: T.Group, wall: number) {
+  const map = canvasMap(256, 128, c => {
+    const r = random(517)
+    for (let i = 0; i < 900; i++) {
+      const x = 128 + (r() + r() + r() - 1.5) * 80, y = 24 + r() * r() * 92, d = 1 + r() * r() * 9, g = c.createRadialGradient(x, y, 0, x, y, d)
+      g.addColorStop(0, 'rgba(232,222,196,' + (.1 + r() * .35) + ')'); g.addColorStop(1, 'rgba(232,222,196,0)')
+      c.fillStyle = g; c.fillRect(x - d, y - d, d * 2, d * 2)
+    }
+  })
+  const dust = new T.Mesh(new T.PlaneGeometry(2.1, .9), new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+  dust.rotation.x = -Math.PI / 2
+  dust.position.set(3.15, .004, wall + .62)
+  group.add(dust)
+}
+
 // Fresh noodles dry over bamboo poles above the machines.
 function hangingNoodles(group: T.Group) {
   const r = random(93)
@@ -110,9 +131,15 @@ function hangingNoodles(group: T.Group) {
     rod(group, [2.1, 2.36, z], [4.3, 2.34, z], .012, '#9a7a42', 8)
     for (const x of [2.14, 4.26]) wire(group, [[x, 2.9, z], [x, 2.35, z]], .003, '#3b332a')
     for (let i = 0; i < 64; i++) {
-      const x = 2.24 + i * .031 + r() * .008, drop = .34 + r() * .07
-      for (const side of [-1, 1])
-        rod(group, [x, 2.366, z], [x + (r() - .5) * .02, 2.366 - drop, z + side * .022], .0026, i % 4 ? '#e3c98e' : '#cfae6b', 4)
+      const x = 2.24 + i * .031 + r() * .008, drop = .3 + r() * .11, color = i % 4 ? '#e3c98e' : '#cfae6b'
+      // Neighbours cling into hanks, so the ends gather and part instead of hanging like a comb.
+      const lean = Math.sin(i * .9 + z * 7) * .02 + (r() - .5) * .014
+      for (const side of [-1, 1]) {
+        const bend: [number, number, number] = [x + lean * .3, 2.366 - drop * .55, z + side * (.024 + r() * .012)]
+        rod(group, [x, 2.366, z], [x, 2.35, z + side * .016], .0028, color, 4)
+        rod(group, [x, 2.35, z + side * .016], bend, .0026, color, 4)
+        rod(group, bend, [x + lean, 2.366 - drop * (side < 0 ? 1 : .86 + r() * .1), z + side * (.012 + r() * .016)], .0024, color, 4)
+      }
     }
   }
 }

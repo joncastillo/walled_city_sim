@@ -179,3 +179,74 @@ No database login: every line below still needs its score, note and image record
 | b1-3f-sewing-clothrail | 80.0% | seven deeper garments turned to the room (far rail mirrored), turned stitched hems, name tickets; DB record pending |
 | b1-3f-sewing-cupboard | 84.0% | cornice, dentils, scalloped apron and shelf paper, clear panes with one cracked and gummed, key, painted china, worn shellac; storage pieces split into their own module; DB record pending |
 | b1-3f-sewing-cuttingtable | 85.0% | uneven, askew hem with deeper folds; patterns with stitch lines, notches, darts, grain arrows and lettering; chalk lines, tape measure, pincushion and loose pins; DB record pending |
+| nb-barber-pole | 84.0% | plated collars, domed finial and drip boss |
+| nb-bicycles | 70.0% | floor contact shade under each parked and upturned bicycle |
+| nb-cartons | 69.0% | gummed tape over lid seams with a peeled tab, contact shade under floor cartons |
+| nb-cross-lights | 66.0% | shaded bulb fittings over doors; tube end caps, starter and clipped flex |
+| nb-cycle-room | 72.0% | switch, socket and conduit on the back wall, a low wooden stool |
+| nb-farside | 62.0% | drain pipes with hoppers and clips, roof aerials; facades remain flat painted tiles |
+| nb-fold-gates | 70.0% | newspaper and envelopes wedged in the gate leaves |
+| nb-ground | 70.0% | cigarette ends, bottle caps and paper scraps drifted along the walls |
+| nb-hung-tubes | 70.0% | curled flypaper with caught flies hangs off the channel |
+| nb-keung-candles | 74.0% | blue-rimmed enamel saucer under each candle |
+| nb-keung-shop | 81.0% | strings of dried sausage hang at both jambs of the back doorway |
+| nb-lamp-posts | 69.0% | scraped bills pasted round the column |
+| nb-lane-lamps | 68.0% | tube lamps gain a channel, end caps and stays |
+| nb-lorry | 81.0% | spare wheel under the bed, exhaust pipe, strapped jerrycan |
+| nb-market-stalls | 77.0% | hanging steelyard scale with pan and weight on each stall |
+| nb-noodle-factory | 73.0% | trays of noodle nests stacked on the front counter |
+| nb-painted-facades | 60.0% | rusty grime patches vary the painted fittings; hard to see from the far view |
+| nb-motorbikes | 75.0% | open-face helmet with stripe and strap left on the carrier |
+| nb-paper-sale | 73.0% | price starburst with a struck-out old price on the sale bill |
+| nb-paper-to-let | 74.0% | tear-off number strips along the foot, some already taken |
+| nb-paper-new-film | 72.0% | two drawn lead figures and film strips on the cinema bill |
+| nb-paper-hiring | 72.0% | ruled table of vacancies under the hiring headline |
+| nb-paper-appliances | 72.0% | drawn television and electric fan beside the headline |
+| nb-paper-tonic | 72.0% | drawn labelled tonic bottle beside the headline |
+| nb-paper-no-bills | 72.0% | red prohibition ring and a cheeky bill pasted across the corner |
+| nb-paper-missing | 72.0% | boxed portrait sketch on the missing-person bill |
+| nb-produce-carts | 74.0% | bamboo hat with cane rings hung on the lamp stick |
+| nb-roll-shutters | 74.0% | faded red lucky strip pasted on the coil housing |
+| nb-rubbish-bags | 75.0% | bags tied off with a twisted neck and two loose ears |
+| nb-rubbish-bottles | 70.0% | ridged glass bottles with spilt dregs at the neck |
+| shop-balance | 76.0% | taller post and set back so the pans clear the candle and cashbox |
+| shop-basins | 72.0% | chipped black patches on the rims and a greasy tide ring inside |
+| shop-bag-wing-lok | 81.0% | price slip tied by string to the bag handles |
+| shop-bag-shelf | 81.0% | feather duster hung from the shelf rail |
+| shop-bench | 84.0% | folded newspaper and palm leaf fan left on the seat |
+| shop-kam-kee-sign | 84.0% | painted lacquer and raised gold face on both sides; DB record pending |
+| shop-milk | 68.0% | printed condensed milk labels on the pyramid; DB record pending |
+| shop-potatoes | 66.0% | plain speckled skin projected through each potato replaces the misfit picture; DB record pending |
+| shop-bins | 70.0% | no code change: newer shared bins replace the old hoop work, which was not brought in; DB record pending |
+| shop-beer-crate | 79.0% | bottle labels brought in from an earlier round, seen through the slots; DB record pending |
+| shop-black-telephones | 76.0% | number card brought in from an earlier round, seen under the hung tray; DB record pending |
+| b1-3f-sewing-drawers | 84.0% | panelled fronts in shadow gaps, reeded corners, turned feet, drop pulls, paper labels, cloth trailing from the open drawer, worn shellac; DB record pending |
+| b1-3f-sewing-dresses | 82.0% | two cheongsams with full cap sleeves, stand collars, piped closing with knotted frogs and slits; turned hems; DB record pending |
+| b1-3f-sewing-floor | 82.0% | tile-by-tile colour, cement repairs, lifted and cracked tiles, walked paths, heel scuffs at the treadles, grime banks, snipped threads and scraps; DB record pending |
+| b1-3f-sewing-hatchwin | 84.0% | deep boxed opening with casing, casements set back, one leaf open on a dim room, counter board on brackets with bowl and ticket spike; chipped gloss; DB record pending |
+| b1-3f-sewing-highstacks | 83.0% | bowed shelf; leaning stack, rolls, knotted bundle, open carton, slewed fold and a slumped pile with lengths trailing over the lip; DB record pending |
+| b1-3f-sewing-leanbolts | 80.0% | bolts bowed and slack with creases and a spiralled outer lap, wound heads, unlike sizes, rumpled length on the floor; DB record pending |
+| b1-3f-sewing-machine | 84.0% | face plate and take-up lever, tension discs, foot screw, stitch plate, bobbin winder, slide plates, transfers; worn japan; DB record pending |
+| b1-3f-sewing-patternladder | 83.0% | square lashings with frapping, diagonals, knots and tails; patterns hung clear of the poles; tailor's curve, set square and rolled patterns; DB record pending |
+| b1-3f-sewing-sacks | 85.0% | code-built slumped sacks, one tied with a tag and one open and overflowing, oversewn seams, spilled offcuts, dirty jute; replaces the untracked draft shape; DB record pending |
+| b1-3f-sewing-sewbench | 86.0% | tumbled ragged offcuts with strays on floor and shelf, rolled and looping tape measure with ticks, spools, scissors, worn top; DB record pending |
+| b1-3f-sewing-spoolrack | 86.0% | cones of unlike sizes and use, stacked reels, a fallen one and an empty peg, loose ends; boards stood off the curtain and hung on forged straps from coach screws; own module; DB record pending |
+| b1-3f-sewing-stackshelf | 85.0% | handled folds of unlike thickness with crept corners, two bays of rolled ends, layers trailing over the lips, tied and ticketed parcels; DB record pending |
+| b1-3f-sewing-stool | 85.0% | cloth ties with a bow at one corner and an undone tail at the other, twisting; grubby flattened cushion and worn wood; DB record pending |
+| b1-3f-sewing-tubelight | 78.0% | tubes wash the ceiling, walls and floor near them (wearShine in weather.ts), blackened tube ends, pull cord; DB record pending |
+| b1-3f-sewing-tvshelf | 83.0% | mains lead looped to a round-pin socket and plug, clipped aerial feed up the wall, crochet cloth and paper flowers on the set, dead lead removed; DB record pending |
+| b1-3f-sewing-wall-east | 82.0% | clumped peeling with lifted lips, rain runs under both sills, cement repairs, grime packed in corners and under the slab; DB record pending |
+| b1-3f-sewing-wall-north | 84.0% | hand-brushed dado with slops and drips, unlike patches, fuse board with cotton-covered runs, calendar and order slips; DB record pending |
+| b1-3f-sewing-wall-south | 80.0% | rubbed and blackened door jambs, scuffed foot, two switches with cloth wire and greasy smear, water notice on the middle pier; the cream door frames are toilet parts and unchanged here; DB record pending |
+| b1-3f-sewing-wall-west | 80.0% | two-coat flakes with curled lit edges and tucked shadows, cracks of different lengths and weights; DB record pending |
+| b1-3f-sewing-wallclock | 85.0% | hard glints softened to a broken sheen, dust settled in the glass, chipped and dusty red case (workshop copy only); DB record pending |
+| b1-7f-pedsink | 71.0% | taps, plug chain and soap brought in from an earlier round; DB record pending |
+| shop-box-fan | 78.0% | red guard ribbons brought in from an earlier round; DB record pending |
+| b1-7f-stool | 72.0% | stretchers and worn seat rim brought in from an earlier round; DB record pending |
+| b1-3f-sewing-floor | 82.0% | tile-by-tile colour, cement repairs, lifted and cracked tiles, walked paths, heel scuffs at the treadles, grime banks, snipped threads and scraps; DB record pending |
+| b1-3f-sewing-tubelight | 78.0% | tubes wash the ceiling, walls and floor near them (wearShine in weather.ts), blackened tube ends, pull cord; DB record pending |
+| b1-3f-sewing-tvshelf | 83.0% | mains lead looped to a round-pin socket and plug, clipped aerial feed up the wall, crochet cloth and paper flowers on the set, dead lead removed; DB record pending |
+| b1-3f-sewing-wall-east | 82.0% | clumped peeling with lifted lips, rain runs under both sills, cement repairs, grime packed in corners and under the slab; DB record pending |
+| b1-3f-sewing-wall-north | 84.0% | hand-brushed dado with slops and drips, unlike patches, fuse board with cotton-covered runs, calendar and order slips; DB record pending |
+| b1-3f-sewing-wall-south | 80.0% | rubbed and blackened door jambs, scuffed foot, two switches with cloth wire and greasy smear, water notice on the middle pier; the cream door frames are toilet parts and unchanged here; DB record pending |
+| b1-3f-sewing-wall-west | 80.0% | two-coat flakes with curled lit edges and tucked shadows, cracks of different lengths and weights; DB record pending |

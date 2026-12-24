@@ -136,3 +136,25 @@ def pen(hung, half):
     garments.tube(hung_pts((-.035, .012)), .0042, garments.plain('mg-button', '#e4dcc6', .35), 8, .3)
     garments.tube(hung_pts((.012, .038, .042)), lambda t: .0052 if t < .9 else .002, cap, 8, .3)
     hung.line([(x, y + .036, z + .005), (x, y + .03, z + .0085), (x, y - .004, z + .0085)], cap, .0028, 5)
+
+
+def sleeve_cloth(rows, finish, uv):
+    """A sleeve with the weave hanging true: the rings of an empty sleeve sit steeply aslant, so the weft takes each
+    point's own height and the warp runs round it. (Following the rings skews checks into diamonds.)"""
+    n = len(rows[0])
+    pts = [p for row in rows for p in row]
+    around = sum(sum((garments.Vector(r[(i + 1) % n]) - garments.Vector(r[i])).length for i in range(n)) for r in rows) / len(rows)
+    faces, uvs = [], []
+    for j in range(len(rows) - 1):
+        for i in range(n):
+            k = (i + 1) % n
+            face = (j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i)
+            faces.append(face)
+            uvs.append([(around * (i + c) / n / uv, pts[v][1] / uv) for v, c in zip(face, (0, 1, 1, 0))])
+    garments.common.mesh('cloth', pts, faces, uvs, finish)
+
+
+def label(hung):
+    """A tailor's woven label inside the back of the neck, and the laundry tab at the side seam."""
+    tape = garments.plain('mg-collar', '#d4cbb4', .9)
+    hung.grid(lambda u, v: (u * .014, -.082 - .018 * v, -.0095), 4, 2, tape, True)

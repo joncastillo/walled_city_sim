@@ -95,6 +95,14 @@ function pinkPaint() {
     c.restore()
     stain(c, 512, at(2.18), 2000, 10, '50,38,28', .5)
     for (let i = 0; i < 26; i++) stain(c, r() * 1024, at(2.2 - r() * .25), 3 + r() * 8, 40 + r() * 140, '84,58,34', .2)
+    // Paler squares where pictures once hung, with the marks of the tape that held them.
+    for (let i = 0; i < 5; i++) {
+      const x = 60 + r() * 880, y = at(1.3 + r() * .55), w = 60 + r() * 90, h = 70 + r() * 90
+      c.fillStyle = 'rgba(232,184,170,.2)'; c.fillRect(x, y, w, h)
+      c.strokeStyle = 'rgba(70,44,30,.22)'; c.lineWidth = 2; c.strokeRect(x, y, w, h)
+      c.fillStyle = 'rgba(150,112,56,.45)'
+      for (const [dx, dy] of [[-6, -5], [w - 14, -5], [-6, h - 5]]) c.fillRect(x + dx, y + dy, 20, 9)
+    }
     speckle(c, 1024, 1024, r, 30000, .14, .09)
   })
 }
@@ -117,6 +125,23 @@ function ceilingPaint() {
     c.fillRect(0, 0, 512, 512)
     for (const [cells, alpha] of [[7, .28], [24, .18], [96, .14]]) mottle(c, 512, r, cells, alpha)
     for (let i = 0; i < 40; i++) stain(c, r() * 512, r() * 512, 14 + r() * 80, 10 + r() * 50, r() < .7 ? '40,32,22' : '130,138,122', .22)
+    // Water rings from the floor above, patches where the paint has fallen to bare plaster, and hair cracks.
+    for (let i = 0; i < 4; i++) {
+      const x = r() * 512, y = r() * 512, wide = 24 + r() * 50
+      stain(c, x, y, wide, wide * .7, '120,86,40', .35)
+      c.strokeStyle = 'rgba(92,64,28,.45)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, wide * .7, wide * .48, r() * 3, 0, Math.PI * 2); c.stroke()
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = r() * 512, y = r() * 512
+      for (let k = 0; k < 26; k++) patch(c, r, x + (r() - .5) * 44, y + (r() - .5) * 30, 2 + r() * 7, `rgb(${150 + r() * 24},${142 + r() * 20},${122 + r() * 18})`)
+    }
+    c.strokeStyle = 'rgba(20,16,10,.55)'; c.lineWidth = 1.2
+    for (let i = 0; i < 8; i++) {
+      let x = r() * 512, y = r() * 512
+      c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 14; k++) { x += (r() - .35) * 16; y += (r() - .5) * 14; c.lineTo(x, y) }
+      c.stroke()
+    }
     speckle(c, 512, 512, r, 9000, .2, .08)
   })
 }
@@ -131,6 +156,10 @@ function mosaic() {
       c.fillStyle = warm ? `rgb(${132 + v},${108 + v},${86 + v})` : `rgb(${110 + v},${119 + v},${104 + v})`
       c.fillRect(i * s + 2, j * s + 2, s - 4, s - 4)
     }
+    // A few tiles cracked across or lost, patched with grey cement.
+    for (let i = 0; i < 3; i++) { const x = Math.floor(r() * 10) * s, y = Math.floor(r() * 10) * s; c.fillStyle = '#77736a'; c.fillRect(x + 1, y + 1, s - 2, s - 2) }
+    c.strokeStyle = 'rgba(30,24,16,.7)'; c.lineWidth = 1.5
+    for (let i = 0; i < 9; i++) { const x = r() * 512, y = r() * 512; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 14 + r() * 26, y + (r() - .5) * 30); c.stroke() }
     mottle(c, 512, r, 12, .3)
     for (let i = 0; i < 30; i++) stain(c, r() * 512, r() * 512, 20 + r() * 70, 14 + r() * 50, '46,32,18', .32)
     speckle(c, 512, 512, r, 7000, .25, .1)
@@ -403,6 +432,18 @@ function greenWindow(g: T.Group, y: number) {
   for (const [a, b] of [[from - .05, from], [to, to + .05]]) part(a, b, low + .004, high + .05, .025, m.frame, .062)
   part(from, to, high + .003, high + .05, .025, m.frame, .062)
   soft(g, [from + .26, low + .02, room.north + .045], [.34, .035, .12], m.striped, 4, .006)
+  // Rain has crept in under the frame for years and run brown down the wall below the sill.
+  const runs = canvasMap(256, 256, c => {
+    const r = random(31)
+    for (let i = 0; i < 22; i++) {
+      const x = 12 + r() * 232, long = 50 + r() * 200, fade = c.createLinearGradient(0, 0, 0, long)
+      fade.addColorStop(0, `rgba(84,52,26,${.3 + r() * .4})`); fade.addColorStop(1, 'rgba(84,52,26,0)')
+      c.fillStyle = fade; c.fillRect(x, 0, 2 + r() * 9, long)
+    }
+  })
+  const damp = new T.Mesh(new T.PlaneGeometry(to - from + .1, .75), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))
+  damp.position.set(mid, low - .4, room.north + .009)
+  g.add(damp)
   // A tin, a jar and a bottle left standing on the sill.
   for (const [dx, tall, radius, finish] of [[.56, .09, .045, m.red], [.68, .13, .036, m.porcelain], [.8, .2, .027, m.glass]] as const)
     turned(g, from + dx, low + .004, room.north + .05, [[0, 0], [radius, 0], [radius, tall * .72], [radius * .45, tall * .86], [radius * .5, tall], [0, tall + .003]], finish)

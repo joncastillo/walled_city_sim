@@ -111,14 +111,21 @@ export function goodsSpill() {
     const film = skin(color, 70 + i)
     film.roughness = .32
     const profile = [[0, 0], [.055, .006], [.078, .04], [.07, .08], [.03, .108], [.012, .118], [.026, .14]]
-    const geometry = new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 22), p = geometry.attributes.position
+    const geometry = new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 30), p = geometry.attributes.position
     for (let k = 0; k < p.count; k++) {
       const a = Math.atan2(p.getZ(k), p.getX(k)), pleat = 1 + .13 * Math.sin(a * 7 + i) * Math.min(1, p.getY(k) * 14) + .07 * Math.sin(a * 3 + p.getY(k) * 90)
-      p.setXYZ(k, p.getX(k) * pleat, p.getY(k), p.getZ(k) * pleat)
+      // Sharp crumples where the film folds over its load; the neck stays drawn tight.
+      const crush = 1 + (p.getY(k) < .1 ? .16 * Math.sin(a * 11 + p.getY(k) * 160 + i * 3) * Math.sin(a * 5 - p.getY(k) * 230) : 0)
+      p.setXYZ(k, p.getX(k) * pleat * crush, p.getY(k) + .006 * Math.sin(a * 9 + k), p.getZ(k) * pleat * crush)
     }
     geometry.computeVertexNormals()
     film.side = T.DoubleSide
+    // Flat facets catch the light as creased polythene does.
+    film.flatShading = true
+    film.roughness = .2
     mesh(g, geometry, film, x, y, z).rotation.z = (r() - .5) * .5
+    // The knot's two tails.
+    for (const s of [-1, 1]) rod(g, [x, y + .13, z], [x + s * .032, y + .163 + r() * .012, z + s * .008], .005, film, 5)
   }
   // A broom stuck in a small basket.
   box(g, [.12, .1, .5], [.3, .2, .26], skin('#4f4234', 60))

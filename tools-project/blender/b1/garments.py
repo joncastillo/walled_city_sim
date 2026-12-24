@@ -219,6 +219,49 @@ class Garment:
             z = .03 + .014 * min(1, k * 2)
             tube([self.p(x - .006, y - .006, z), self.p(x + .006, y + .006, z)], .0032, band, 6)
 
+    def qipao(self, finish, long=.9, trim=None):
+        """A cheongsam: full cap sleeves, a stand collar, the flap closing piped to the side and knotted frogs on it,
+        piping round the hem and up the side slits."""
+        self.hanger(.115, wire=True)
+        widths = [(0, .045), (.06, .14), (.13, .148), (.2, .126), (.36, .096), (.52, .142), (.78, .128), (1, .138)]
+        self.body(finish, long, widths, folds=7)
+        band = trim or plain('frog', '#d8b45a', .5)
+        for s in (-1, 1):  # the cap over each shoulder, gathered so it stands away, open underneath
+            rows = []
+            for i in range(7):
+                t = i / 6
+                row = []
+                for k in range(17):
+                    a = math.pi * (k / 16 * 1.3 - .15)  # from behind, over the shoulder, to the front
+                    wide = .03 + .025 * math.sin(t * math.pi * .62)
+                    pucker = .006 * math.sin(k * 2.6 + t * 3) * t
+                    cx = s * (.085 + .066 * t + .006 * math.sin(a))
+                    cy = -.096 - t * .07 + math.sin(a) * .016 * (1 - t * .4) + pucker
+                    row.append(self.p(cx, cy, -math.cos(a) * wide * self.full + pucker))
+                rows.append(row)
+            sheet(rows, finish)
+            tube(rows[-1], .0052, band, 6)
+        collar = [[self.p(math.sin(a) * .04, -.066 - .004 * math.cos(a) + up, math.cos(a) * .024 + .004) for a in (TAU * k / 24 + .12 for k in range(23))] for up in (0, .034)]
+        sheet(collar, finish)
+        for row in collar:
+            tube(row, .0035, band, 6)
+
+        def front(y):
+            v = max(0, min(1, (-.068 - y) / long))
+            return .048 * self.full * (.35 + .65 * min(1, v * 5)) * (1 - .15 * v) + .02
+        closing = [(.0, -.078), (.022, -.102), (.055, -.118), (.085, -.15), (.102, -.19), (.11, -.235)]
+        tube([self.p(x, y, front(y)) for x, y in closing], .0042, band, 6)
+        for x, y in ((.004, -.085), (.072, -.135), (.11, -.235)):
+            z = front(y) + .006
+            tube([self.p(x, y, z - .008), self.p(x, y, z + .004), self.p(x, y, z + .011)], lambda t: (.006, .011, .004)[min(2, int(t * 2.99))], band, 10)
+            for side in (-1, 1):  # the coiled ends of the braid
+                for rad, out in ((.0085, .02), (.004, .02)):
+                    ring = [self.p(x + side * out * .8 + math.cos(a) * rad, y - side * out * .55 + math.sin(a) * rad, z) for a in (TAU * k / 14 for k in range(15))]
+                    tube(ring, .0022, band, 5)
+                tube([self.p(x, y, z), self.p(x + side * .012, y - side * .008, z)], .0032, band, 5)
+        for side in (-1, 1):  # the slit, piped
+            tube([self.p(side * along(widths, .74 + .26 * i / 6) * .8, -.068 - long * (.74 + .26 * i / 6), front(-.068 - long * (.74 + .26 * i / 6)) - .006) for i in range(7)], .0032, band, 6)
+
     def trousers(self, finish, long=.66):
         """Clipped up by the waistband: the seat, the crotch and two legs hanging apart, each with its pressed crease
         and turned hem."""

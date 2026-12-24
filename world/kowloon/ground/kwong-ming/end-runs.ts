@@ -1,3 +1,4 @@
+import { paintedMap } from '../../../../materials/painted'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { coupling, flange, hanger, saddle, stopcock } from '../../../../components/plumbing/pipe-fittings'
@@ -140,13 +141,28 @@ function bore(g:T.Group,points:XYZ[],radius:number,material:T.Material) {
 export function waterValves(g:T.Group,i:number) {
   const {x,y,radius}=waterRuns[i]
   const brass=new T.MeshStandardMaterial({color:'#7d6637',roughness:.45,metalness:.75})
-  const paint=new T.MeshStandardMaterial({color:['#7a261c','#2f5a46','#7a261c'][i],roughness:.55,metalness:.3})
+  const paint=new T.MeshStandardMaterial({bumpMap:paintedMap('wornenamel','color'),color:['#9a3224','#3c7258','#9a3224'][i],roughness:.55,metalness:.3})
+  // Each valve sits between two rusted pipe clips with hemp wound at the joint.
+  const hemp=new T.MeshStandardMaterial({bumpMap:paintedMap('hessian','color'),color:'#8a7a58',roughness:1})
+  const clip=new T.MeshStandardMaterial({bumpMap:paintedMap('wornenamel','color'),color:'#7a4a2c',roughness:.8,metalness:.3})
   for(const z of [-3.3-i*.34,-7.9-i*.28]){
     for(const s of [-1,1]) rod(g,[x,y,z+s*.038],[x,y,z+s*.068],radius*1.34,brass,6)
+    for(const s of [-1,1]) {
+      rod(g,[x,y,z+s*.07],[x,y,z+s*.105],radius*1.12,hemp,14)
+      rod(g,[x,y,z+s*.19],[x,y,z+s*.215],radius*1.22,clip,14)
+      rod(g,[x,y+radius,z+s*.2],[x,y+radius+.09,z+s*.2],.007,clip,6)
+    }
     const body=new T.Mesh(new T.SphereGeometry(radius*1.5,16,12),brass)
     body.position.set(x,y,z)
     body.scale.set(1,1,.9)
     rod(g,[x,y,z-.04],[x,y,z+.04],radius*1.12,brass,16)
+    // A weeping gland: lime crust and a hanging drop under the body, and a numbered brass tag on its twist of wire.
+    const lime=new T.MeshStandardMaterial({color:'#b9b5a4',roughness:.95})
+    for(const [dz,r] of [[-.012,.013],[.01,.017],[.026,.009]]) rod(g,[x,y-radius*1.48-r,z+dz],[x,y-radius*1.3,z+dz],r*.6,lime,7)
+    const drop=new T.Mesh(new T.SphereGeometry(.0075,8,6),new T.MeshStandardMaterial({color:'#8fa0a0',roughness:.05,metalness:.6}))
+    drop.position.set(x,y-radius*1.5-.045,z+.01); drop.scale.y=1.5; g.add(drop)
+    rod(g,[x,y-radius,z+.13],[x+.004,y-radius-.07,z+.13],.0014,clip,4)
+    rod(g,[x+.001,y-radius-.09,z+.13],[x+.007,y-radius-.09,z+.13],.024,brass,14)
     const valve=new T.Group()
     valve.position.set(x,y,z)
     // Stem toward the lane and down.

@@ -48,9 +48,9 @@ function doctor() {
     g.add(o)
     return o
   }
-  const piece = mesh(new T.CylinderGeometry(.026, .022, .018, 20), chrome)
-  const stick = mesh(new T.BoxGeometry(.016, .004, .15), wood)
-  const pad = mesh(new T.BoxGeometry(.1, .012, .14), paper), pencil = mesh(new T.CylinderGeometry(.004, .004, .12, 6), rubber)
+  const piece = mesh(new T.CylinderGeometry(.038, .032, .024, 20), chrome)
+  const stick = mesh(new T.BoxGeometry(.026, .006, .15), wood)
+  const pad = mesh(new T.BoxGeometry(.15, .014, .2), paper), pencil = mesh(new T.CylinderGeometry(.007, .007, .15, 6), rubber)
   const ears = [hose(g, 8, .006), hose(g, 8, .006)], line = hose(g, 22, .007)
   const p = () => new T.Vector3()
   const palm = p(), other = p(), neck = p(), join = p(), end = p(), sag = p(), q = p()
@@ -99,11 +99,13 @@ function doctor() {
           on(left, kid.head, .085, .085, -.03, touch, [-.015, 0, .02])
         }
         if (now.beat === 'pat') {
-          // Two or three strokes over the crown, then away.
-          const here = ease(t / now.travel) * ease((now.travel + 1.9 - t) / .6)
-          const stroke = Math.sin(Math.max(0, held) * 7.5)
+          // Two or three strokes over the crown, then the hand comes down to rest on the child's shoulder.
+          const here = ease(t / now.travel) * ease((now.travel + now.hold - t) / .45)
+          const rest = ease((held - 1.5) / .6)
+          const stroke = Math.sin(Math.max(0, held) * 7.5) * (1 - rest)
           on(right, kid.head, 0, .165, -.01 + .035 * stroke, here, [.005, -.006 + .008 * Math.abs(stroke), .02])
-          wrist = -1.05 * here
+          on(right, kid.armL, -.005, .035, 0, rest * here, [.005, .005, .04])
+          wrist = -(1.05 - .75 * rest) * here
         }
       }
       if (now.beat === 'write') {
@@ -131,7 +133,8 @@ function doctor() {
     hand('L', other)
 
     // The stethoscope: the piece is in their fingers while they listen and hangs on their chest otherwise.
-    at(bones.neck, 0, -.17, -.13, join)
+    // Where the two ear tubes meet, clear of the shirt front.
+    at(bones.torso, 0, .34, -.128, join)
     const listening = beat.startsWith('listen') || beat === 'breathe'
     const before = motion.at(time - t - .05).beat
     const wasListening = before.startsWith('listen') || before === 'breathe'
@@ -145,14 +148,17 @@ function doctor() {
     piece.position.copy(end)
     piece.rotation.set(Math.PI / 2, 0, 0)
     sag.copy(join).lerp(end, .5).y -= .11
+    // The slack hangs in front of the body, not through it.
+    bones.torso.worldToLocal(g.localToWorld(sag)).z = Math.min(sag.z, -.17)
+    g.worldToLocal(bones.torso.localToWorld(sag))
     line(join, sag, end)
-    for (const [i, side] of [-1, 1].entries()) ears[i](at(bones.neck, side * .07, .02, .02, neck).lerp(at(bones.head, side * .072, .075, -.015, q.clone()), holding), at(bones.neck, side * .08, -.06, -.08, other.clone()), join)
+    for (const [i, side] of [-1, 1].entries()) ears[i](at(bones.neck, side * .07, .02, .02, neck).lerp(at(bones.head, side * .072, .075, -.015, q.clone()), holding), at(bones.torso, side * .068, .45, -.085, other.clone()), join)
     hand('L', other)
 
     stick.visible = beat === 'throat' && t > now.travel * .5
     // From the fingers to the child's mouth.
     if (kid && stick.visible) {
-      at(kid.head, 0, .032, -.075, spot)
+      at(kid.head, 0, .014, -.08, spot)
       stick.position.copy(palm).lerp(spot, .55)
       stick.lookAt(g.localToWorld(q.copy(spot)))
       stick.scale.z = palm.distanceTo(spot) / .15 * 1.15
@@ -181,6 +187,23 @@ function doctor() {
   }
 }
 
+// A paper pinwheel on a stick, to keep a child's hands busy.
+function pinwheel() {
+  const g = new T.Group(), wheel = new T.Group()
+  const rod = new T.Mesh(new T.CylinderGeometry(.005, .005, .2, 8), wood)
+  rod.position.y = .09
+  wheel.position.set(0, .19, .012)
+  const vane = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, .075, 0, 0, .04, .045, .012], 3))
+  vane.computeVertexNormals()
+  for (const [i, color] of ['#c8392b', '#e8b62c', '#2f7a8c', '#4f8a45'].entries()) {
+    const sheet = new T.Mesh(vane, new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .2, roughness: .8, side: T.DoubleSide }))
+    sheet.rotation.z = i * Math.PI / 2
+    wheel.add(sheet)
+  }
+  g.add(rod, wheel)
+  return { g, wheel }
+}
+
 function child() {
   const { g, self, motion, face, run } = living('boy', { top: '#c8b28a', bottom: '#3f5c78' }, childMotion as Clip, .27)
   const { bones } = self
@@ -188,6 +211,12 @@ function child() {
   bones.head.scale.setScalar(1.11)
   patients.push({ g, bones })
   const mouth = new T.Vector3()
+  let spin = 0
+  const toy = pinwheel(), palm = new T.Vector3(), elbow = new T.Vector3()
+  g.add(toy.g)
+  // Held up to blow while taking the big breath, and to play with while the doctor writes and explains.
+  const raised = (beat: string, t: number, travel: number, hold: number) =>
+    beat === 'breathe' || beat === 'write' ? ease(t / travel) * ease((travel + hold - t) / .8) : 0
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t, held = t - now.travel, work = ease(held / .5) * ease((now.hold - held) / .4)
@@ -197,6 +226,13 @@ function child() {
         self.model.worldToLocal(bones.head.localToWorld(mouth.set(.015, -.045, -.085)))
         right.lerp(mouth, point)
         right.z -= .012 * Math.sin(t * 9) * point
+      }
+      const lift = raised(now.beat, t, now.travel, now.hold)
+      if (lift) {
+        self.model.worldToLocal(bones.head.localToWorld(mouth.set(-.14, -.2, -.14)))
+        left.lerp(mouth, lift)
+        // Waved about between puffs.
+        if (now.beat === 'write') left.x -= .05 * Math.sin(t * 2.3) * lift, left.y += .02 * Math.sin(t * 4.6) * lift
       }
       // A flinch at the cold disc.
       if (now.beat === 'listen1') left.y += .05 * bump(t - now.travel * .8, 0, 1.1), right.y += .05 * bump(t - now.travel * .8, 0, 1.1)
@@ -226,13 +262,25 @@ function child() {
     // A nod to what the doctor says, and a shoulder shrug under the pat.
     if (beat === 'tell') bones.head.rotateX(-.13 * Math.max(0, Math.sin(held * 3.4)) * settled)
     if (beat === 'pat') bones.head.rotateZ(.08 * Math.sin(held * 7) * settled * ease((1.6 - held) / .3))
-    self.close('L', .2)
+    // Puffs at it: hard for the big breath, now and then while waiting.
+    const lift = raised(beat, t, now.travel, now.hold)
+    const puff = lift * (beat === 'breathe' ? ease((held - 1.1) / .4) : ease(Math.sin(held * 1.9) * 3 - 1))
+    self.close('L', .85)
     self.close('R', .3)
-    self.update(time, dt, beat === 'pat' ? settled : beat === 'ready' ? .4 : 0)
+    self.update(time, dt, beat === 'pat' ? settled : beat === 'ready' ? .4 : lift * (1 - puff))
     face({
-      aa: beat === 'throat' ? .9 * settled : beat === 'breathe' ? .45 * great : 0,
+      aa: Math.max(beat === 'throat' ? .9 * settled : beat === 'breathe' ? .45 * great * (1 - puff) : 0, .22 * puff),
       worry: beat === 'throat' || beat === 'listen1' ? .3 : beat === 'pat' ? 0 : .12,
     })
+    g.updateMatrixWorld(true)
+    g.worldToLocal(bones.handL.getWorldPosition(palm))
+    g.worldToLocal(bones.elbowL.getWorldPosition(elbow))
+    palm.addScaledVector(elbow.subVectors(palm, elbow).normalize(), .05)
+    toy.g.position.copy(palm).y -= .04
+    // Upright when held up, leaning over the knees otherwise, turned so it can be seen from the side.
+    toy.g.rotation.set(.45 * (1 - lift), -.9, -.25 * (1 - lift), 'YXZ')
+    spin += dt * (.6 + 16 * puff + (beat === 'write' ? 3 * lift : 0))
+    toy.wheel.rotation.z = spin
   })
   return g
 }

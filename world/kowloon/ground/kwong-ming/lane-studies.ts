@@ -1,3 +1,4 @@
+import { dogEar, loosen } from '../../../../components/signs/pasted-paper'
 import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
@@ -8,6 +9,7 @@ import { selfLight } from '../../../../components/architecture/self-light'
 import { frostedCasement } from '../../../../components/architecture/frosted-casement'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush } from './lane-surfaces'
+import { laneDetails } from './lane-details'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
 import { weather } from '../../../../materials/weathering'
@@ -301,6 +303,22 @@ function backing(o: T.Group, w: number, h: number, x: number, y: number, seed: n
     c.fillStyle = '#5b667c'; c.fillRect(0, 0, 256, 256)
     speckle(c, 256, 256, 1500, seed, 'rgba(30,36,52,.3)')
     speckle(c, 256, 256, 500, seed + 1, 'rgba(170,178,196,.25)')
+    // An older sheet, brushed flat and half scraped off: damp tide, pale bare paste, a ragged outline.
+    const r = random(seed + 2)
+    for (let i = 0; i < 40; i++) {
+      const x = r() * 256, y = r() * 256, R = 10 + r() * 46, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, i % 3 ? 'rgba(62,52,36,.42)' : 'rgba(188,190,196,.34)'); g.addColorStop(1, 'rgba(90,90,100,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    const scrap = (x: number, y: number, size: number) => { c.beginPath(); for (let k = 0; k < 10; k++) { const d = size * (.35 + r() * .85); c.lineTo(x + Math.cos(k * .63) * d, y + Math.sin(k * .63) * d * .7) } c.fill() }
+    c.fillStyle = 'rgba(206,196,168,.85)'
+    for (let i = 0; i < 9; i++) scrap(i % 2 ? r() * 256 : r() < .5 ? 22 : 234, i % 2 ? (r() < .5 ? 20 : 236) : r() * 256, 7 + r() * 17)
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = '#000'
+    for (let t = 0; t < 256; t += 9) for (const [x, y] of [[t, 0], [t, 256], [0, t], [256, t]]) scrap(x, y, 4 + r() * r() * 24)
+    for (let i = 0; i < 6; i++) scrap(r() < .5 ? r() * 60 : 196 + r() * 60, r() * 256, 6 + r() * 16)
+    scrap(256, 0, 66); scrap(0, 256, 44)
+    c.globalCompositeOperation = 'source-over'
   })
   sheet(o, map, w, h, x, y, .0052, .2) // the hang sits 4 mm inside the wall face
 }
@@ -438,7 +456,7 @@ export const studySpots = {
   notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
   chalk: { side: -1, face: 1.396, y: .5, z: 5.0, build: chalkNumber },
   // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer.
-  calendar: { side: 1, face: 6.88, y: 1.92, z: -2.3, build: calendar },
+  calendar: { side: 1, face: 6.88, y: 1.98, z: -1.99, build: calendar },
   column: { side: -1, face: .87, y: 1.65, z: westRecess.door - .81, build: doorColumn },
   shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: wallShrine, proud: .09 },
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement, proud: .2 },
@@ -452,6 +470,7 @@ const studyIds: Record<keyof typeof studySpots, string> = {
 }
 
 export function laneStudies(g: T.Group, scene: T.Scene) {
+  laneDetails(g)
   for (const [name, s] of Object.entries(studySpots)) {
     const relief = new T.Group()
     if ('wall' in s) {
@@ -465,6 +484,14 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
       s.build(relief)
       flush(relief, 'proud' in s ? s.proud : undefined)
       if (name === 'boxes') weather(relief)
+    }
+    // Pasted paper is never dead flat: cockle it, lift a corner and shade it.
+    if (name === 'notice1' || name === 'notice2' || name === 'calendar') {
+      // The notices sit in a tilted group over their backing; the calendar is the sheet itself.
+      const part = relief.children.find(o => (o as T.Group).isGroup) ?? relief
+      const top = part.children.filter(o => (o as T.Mesh).geometry?.type === 'PlaneGeometry').pop() as T.Mesh | undefined
+      if (top) loosen(top, name.length * 7, .012)
+      if (top && name === 'notice2') dogEar(top, (top.geometry as T.PlaneGeometry).parameters.width, (top.geometry as T.PlaneGeometry).parameters.height, 21, .02)
     }
     hang(g, s.side, s.face, s.y, s.z).add(tag(relief, studyIds[name as keyof typeof studySpots]))
   }

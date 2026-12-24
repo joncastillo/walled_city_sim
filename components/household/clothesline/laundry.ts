@@ -154,6 +154,8 @@ export function hangingLaundry(group: T.Object3D, kind: string, seed: number, de
     const height = (pole ? .385 : .43) + .105 * r()
     wire(item, [[0, -.062, 0], [0, -.018, -.018], [0, .018, 0], [0, 0, .018]], .0023, metal)
     for (const sign of [-1, 1]) rod(item, [0, -.062, 0], [sign * width * .52, -.11, 0], .005, bamboo, 6)
+    // On the bamboo pole a split wood peg holds each hanger against the draught.
+    if (pole) for (const lean of [-1, 1]) rod(item, [.022, .032, lean * .016], [.022, -.03, lean * .004], .0045, bamboo, 5)
     const fabric = new T.Group()
     item.add(fabric)
     if (detail) suspend(fabric, width + .1, height + .09, .115, .018)

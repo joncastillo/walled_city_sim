@@ -1,3 +1,4 @@
+import { shadeLift } from '../../../../components/architecture/self-light'
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
 import { rubble, wornSill, stoneFinish } from '../../../../components/props/worn-stone'
@@ -84,7 +85,7 @@ const words = (c: CanvasRenderingContext2D, text: string, x: number, y: number, 
 
 
 function barredWindow(o: T.Group) {
-  named(fitted(o, 1.4, 2.2, .1, g => barredFrontage(g, { compact: true })), { door: 'lane-sign-neighbours-door' })
+  named(fitted(o, 1.4, 2.2, .1, g => { barredFrontage(g, { compact: true }); shadeLift(g, .1) }), { door: 'lane-sign-neighbours-door' })
 }
 
 function threshold(o: T.Group) {
@@ -241,6 +242,23 @@ function fitted(o: T.Group, w: number, h: number, proud: number, build: (g: T.Gr
   return g
 }
 
+// The dark where a wall fitting meets the paving: black against the wall, gone a hand's width out.
+function footShade(o: T.Group, wide: number, x: number, y: number, out: number, z = 0) {
+  const map = canvasMap(256, 64, c => {
+    const f = c.createLinearGradient(0, 0, 0, 64)
+    f.addColorStop(0, 'rgba(6,5,4,.9)'); f.addColorStop(.45, 'rgba(6,5,4,.5)'); f.addColorStop(1, 'rgba(6,5,4,0)')
+    c.fillStyle = f; c.fillRect(0, 0, 256, 64)
+    c.globalCompositeOperation = 'destination-in'
+    const ends = c.createLinearGradient(0, 0, 256, 0)
+    ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(.12, '#000'); ends.addColorStop(.88, '#000'); ends.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = ends; c.fillRect(0, 0, 256, 64)
+  })
+  const shade = new T.Mesh(new T.PlaneGeometry(wide, out), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+  shade.rotation.x = -Math.PI / 2
+  shade.position.set(x, y, z + out / 2)
+  o.add(shade)
+}
+
 // Names the parts a component calls 'sign' or 'board' for tap narration.
 function named(g: T.Object3D, ids: Record<string, string>) {
   g.traverse(part => { if (ids[part.name]) part.userData.doc = ids[part.name] })
@@ -256,14 +274,16 @@ function panelDoor(o: T.Group) {
 
 function lattice(o: T.Group) {
   // P40: a dark iron leaf under a slanting brace, and beside it a screen of split bamboo bound with wire.
-  roomGlow(o, .62, 1.4, { x: -.2, y: .7, z: .002, seed: 421, tone: [96, 90, 80], lampAt: [.8, .62], floor: 1 })
+  roomGlow(o, .62, 1.4, { x: -.2, y: .7, z: .002, seed: 421, tone: [235, 190, 125], lampAt: [.6, .34], floor: .8 })
   const leaf = fitted(o, .66, 1.75, .09, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5 }))
   leaf.position.x -= .19
-  o.traverse(part => {
-    const m = (part as T.Mesh).material as T.MeshStandardMaterial | undefined
-    if (m?.isMeshStandardMaterial && !m.map) { const lit = m.clone(); lit.color.set('#3c3933'); lit.metalness = .45; lit.roughness = .4; (part as T.Mesh).material = lit }
-    else if (m?.isMeshStandardMaterial && m.map) { const dim = m.clone(); dim.color.multiplyScalar(.36); (part as T.Mesh).material = dim }
+  // Old brown iron, rubbed pale where hands draw the leaf across; each tone of the casting keeps its own shade.
+  leaf.traverse(part => {
+    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
+    if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
+    const lit = m.clone(); lit.color.multiply(new T.Color(1.15, 1.02, .9)); lit.metalness = .55; lit.roughness = .36; mesh.material = lit
   })
+  latticeSurround(o)
   const r = random(422)
   // Twisted wire ties, rubbed bright, knot the bars in staggered rows.
   for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
@@ -326,7 +346,7 @@ function shutter(o: T.Group) {
 // The folding gate and the post with its drain pipe, side by side as in the photo.
 function metalGate(o: T.Group) {
   const post = new T.Group()
-  const leaves = new T.Group(); leaves.position.x = -.34; leaves.scale.z = .5; post.add(leaves)
+  const leaves = new T.Group(); leaves.position.x = -.34; post.add(leaves)
   foldingGate(leaves, { width: .4, height: 2.24, leaves: 4, seed: 19, band: true })
   gatePost(post, { height: 2.3, wall: .48 })
   // The steel of the leaves is painted pale, and whiter where it has been rubbed.
@@ -350,6 +370,7 @@ function metalGate(o: T.Group) {
   post.scale.z = .5
   post.position.set(-.08, 0, .07)
   o.add(post)
+  gateIronwork(o)
   // The hose cables are too dark to read against this wall.
   post.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshPhysicalMaterial
@@ -360,8 +381,83 @@ function metalGate(o: T.Group) {
   })
 }
 
+// What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain through the leaves,
+// iron saddles over the hoses, and rust bled down from the fixings.
+function gateIronwork(o: T.Group) {
+  const r = random(431)
+  const iron = new T.MeshStandardMaterial({ color: '#5a564e', roughness: .45, metalness: .6 })
+  const rust = new T.MeshStandardMaterial({ color: '#7a4a2e', roughness: .75, metalness: .25 })
+  const steel = new T.MeshStandardMaterial({ color: '#b4b6b4', roughness: .3, metalness: .75 })
+  const brass = new T.MeshStandardMaterial({ color: '#b8904a', roughness: .35, metalness: .7 })
+  const lintel = wornSill(.86, .13, .17, 29, stoneFinish('#8f887a', .85))
+  lintel.position.set(-.38, 2.36, .06)
+  o.add(lintel)
+  box(o, [-.4, 2.305, .11], [.66, .1, .07], iron)
+  rod(o, [-.73, 2.255, .145], [-.07, 2.255, .145], .012, rust)
+  for (let x = -.69; x < -.08; x += .115) {
+    rod(o, [x, 2.32, .145], [x, 2.32, .154], .009, steel, 8)
+    box(o, [x + (r() - .5) * .02, 2.3 - .04 * r(), .1462], [.005, .03 + r() * .05, .001], rust)
+  }
+  // A heavy chain is looped twice through the leaves and closed with a padlock.
+  const link = new T.TorusGeometry(.017, .0048, 6, 12)
+  link.scale(1.35, 1, 1)
+  const chain = new T.CatmullRomCurve3([[-.55, 1.13, .11], [-.47, 1.05, .14], [-.38, 1.01, .15], [-.29, 1.06, .14], [-.23, 1.14, .11]].map(v => new T.Vector3(...v)))
+  for (let i = 0; i <= 17; i++) {
+    const m = new T.Mesh(link, i % 5 ? steel : rust), tangent = chain.getTangent(i / 17)
+    m.position.copy(chain.getPoint(i / 17))
+    m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), tangent)
+    m.rotateX(i % 2 ? Math.PI / 2 : 0)
+    o.add(m)
+  }
+  const shackle = new T.Mesh(new T.TorusGeometry(.026, .007, 8, 16, Math.PI), steel)
+  shackle.position.set(-.38, .965, .157)
+  o.add(shackle)
+  box(o, [-.38, .925, .157], [.072, .08, .03], brass)
+  box(o, [-.38, .925, .1735], [.008, .024, .002], '#1c160e')
+  // Two flat saddles strap the hoses to the wall, each with a screw at either end.
+  for (const [y, from, to, z] of [[1.55, .26, .66, .09], [.8, .17, .54, .14]]) {
+    box(o, [(from + to) / 2, y, z], [to - from, .032, .012], iron)
+    for (const x of [from + .025, to - .025]) {
+      box(o, [x, y, z / 2], [.02, .032, z], iron)
+      rod(o, [x, y, z + .006], [x, y, z + .014], .01, steel, 8)
+    }
+    box(o, [from + .02, y - .09, .008], [.007, .15, .001], rust)
+  }
+  footShade(o, 1.5, -.05, .012, .34, .04)
+}
+
+// The broken render doorcase round the lattice: a concrete head, a jamb that the leaf hangs from on two pintles,
+// a sill, and a padlock hasped to the frame.
+function latticeSurround(o: T.Group) {
+  const iron = new T.MeshStandardMaterial({ color: '#7d6c58', roughness: .4, metalness: .6 })
+  const rust = new T.MeshStandardMaterial({ color: '#8a5434', roughness: .7, metalness: .3 })
+  const stone = stoneFinish('#8c8576', .85)
+  const head = wornSill(.9, .13, .16, 41, stone)
+  head.position.set(-.17, 1.61, .06)
+  head.rotation.z = .02
+  o.add(head)
+  const jamb = wornSill(1.56, .1, .14, 43, stone)
+  jamb.rotation.set(0, 0, Math.PI / 2)
+  jamb.position.set(-.51, .84, .06)
+  o.add(jamb)
+  const sill = wornSill(.74, .09, .2, 47, stoneFinish('#7d776b', .6))
+  sill.rotation.y = Math.PI
+  sill.position.set(-.18, .02, .1)
+  o.add(sill)
+  for (const y of [.34, 1.3]) {
+    rod(o, [-.515, y - .045, .14], [-.515, y + .045, .14], .019, rust)
+    box(o, [-.485, y, .14], [.07, .03, .012], iron)
+  }
+  box(o, [.115, .86, .15], [.1, .032, .012], iron)
+  const shackle = new T.Mesh(new T.TorusGeometry(.024, .0065, 8, 16, Math.PI), iron)
+  shackle.position.set(.125, .835, .162)
+  o.add(shackle)
+  box(o, [.125, .795, .162], [.066, .074, .028], new T.MeshStandardMaterial({ color: '#c09a54', roughness: .34, metalness: .7 }))
+}
+
 function ironFrames(o: T.Group) {
   const door = fitted(o, 1.15, 2.5, .12, g => louvreDoor(g, { height: 2.2, door: .46, screen: .48 }))
+  footShade(o, 1.3, 0, .1, .26)
   // Pipes and slack wires knot together over the doorway.
   const r = random(463), sx = 1, rail = door.scale.z * .1
   for (let i = 0; i < 9; i++) {
@@ -373,7 +469,7 @@ function ironFrames(o: T.Group) {
     wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
   // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
-  for (const [x, radius, colour] of [[-.5, .026, '#161c26'], [-.2, .03, '#10151e'], [-.06, .018, '#3a2018']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, colour, 8)
+  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, colour, 8)
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
@@ -492,6 +588,8 @@ export function laneSurfaces(g: T.Group) {
     // The fitted components set their own depth.
     if (!('fitted' in s)) flush(relief)
     weather(relief, { grime: .8, wet: .4 })
+    // The stair grille stands in the deepest shade of the lane.
+    if (name === 'stairGrille') shadeLift(relief, .12)
     o.add(relief)
     // The approach leaves its plain door out behind each relief, so this sits on the wall itself.
     o.position.set(s.wall.x + out * .004, 0, s.z)

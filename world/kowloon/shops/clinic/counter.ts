@@ -5,18 +5,22 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { floorContact } from '../../studies/shops/contact'
+import { counterTools, deskThings, slips, stoolCushion } from './details'
 import { medicineCabinet } from '../shared/medicine-cabinet'
 
 export const counter: CounterShop = {
   ...clinic, seed: 702, tag: 'road-clinic', coolLight: true,
   fit(kit) {
     const { g, wood, r } = kit
-    about(g, 'road-clinic-stools', () => { for (const z of [1.1,2.52]) stool(g,wood,.989,z) })
-    about(g, 'road-clinic-table', () => { table(g,wood,1.09,1.8) })
+    about(g, 'road-clinic-stools', () => { for (const z of [1.1,2.52]) stool(g,wood,.989,z); stoolCushion(g) })
+    about(g, 'road-clinic-table', () => { table(g,wood,1.09,1.8); deskThings(g) })
     about(g, 'road-clinic-pulse-pillow', () => { pulsePillow(g,1.075,.791,1.8) })
-    about(g, 'road-clinic-books', () => { books(g, r) })
+    about(g, 'road-clinic-books', () => { books(g, r); slips(g) })
+    about(g, 'road-clinic-counter', () => { counterTools(g) })
     about(g, 'road-clinic-walls', () => { hangings(g) })
     medicineCabinet(kit)
+    floorContact(g)
   },
 }
 

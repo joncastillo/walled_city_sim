@@ -5,7 +5,7 @@ import { aged } from '../../../../../../../materials/oxidation'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../../../../components/plumbing/wet-kit'
 import { bays, corridor, toiletEnd, toiletSide, top } from '../../../plan'
 import { cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
-import { soft } from '../../../../../../../components/household/fittings'
+import { bend, soft } from '../../../../../../../components/household/fittings'
 import { squatPan } from '../../../../../interiors/washroom'
 import type { Room } from '../../module'
 
@@ -37,12 +37,17 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     span(west, west + .012, north, side - .03, y, y + 1.6, lining)
     span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, lining)
     // U15: a raised pan, ribbed foot rests and two high vent grilles.
-    span(west + .2, west + .75, north + .17, north + .73, y, y + .072, tiles)
+    const plinth = n === 1 ? .002 : .072
+    if (n === 1) {
+      span(west + .207, west + .743, north + .176, north + .724, y, y + plinth, '#514b41')
+    } else {
+      span(west + .2, west + .75, north + .17, north + .73, y, y + plinth, tiles)
+    }
     const pan = new T.Group()
     if (n === 1) floorPan(pan)
     else squatPan(pan, 0, 0)
     pan.rotation.y = Math.PI / 2
-    pan.position.set(west + .475, y + .072, north + .45)
+    pan.position.set(west + .475, y + plinth, north + .45)
     g.add(pan)
     for (const z of [north + .28, north + .52]) {
       span(west, west + .012, z - .10, z + .10, y + 2.18, y + 2.36, '#252825')
@@ -53,16 +58,34 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     }
     if (n === 1) cistern(g, west, y, north + .4, ceiling, bay)
     else span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
-    rod(g, [west + .08, y + .05, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
-    rod(g, [west + .08, y + .05, north + .4], [west + .2, y + .05, north + .4], .018, iron, 6)
-    // The flush chain and its handle, hanging from the high cistern.
-    rod(g, [west + .2, y + 1.92, north + .57], [west + .24, y + 1.92, north + .57], .008, iron, 6)
-    const pull = west + .24, chain = north + .57
-    for (let i = 0; i < 24; i++) {
-      const at = y + 1.92 - i * .032
-      rod(g, [pull, at, chain + i % 2 * .004], [pull, at - .032, chain + (i + 1) % 2 * .004], .006, '#8b8d86', 5)
+    // The low plinth takes a concealed feed. Turn below the floor like U15.
+    const foot = n === 1 ? y : y + .05
+    rod(g, [west + .08, foot, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, n === 1 ? 10 : 6)
+    if (n === 1) {
+      rod(g, [west + .08, y, north + .4], [west + .08, y + .028, north + .4], .031, iron, 14)
+    } else {
+      rod(g, [west + .08, foot, north + .4], [west + .2, foot, north + .4], .018, iron, 6)
     }
-    rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], .016, wood, 8)
+    // U15 shows a thin pull cord hanging from a high side lever.
+    const cord = n === 1
+    const pull = west + (cord ? .137 : .24), chain = north + (cord ? .13 : .57)
+    const height = cord ? 2.023 : 1.92
+    if (cord) {
+      bend(g, 'Flush lever', [
+        [pull, y + 2.018, north + .198], [pull, y + 2.03, north + .16],
+        [pull, y + 2.03, north + .136], [pull, y + height, chain],
+      ], .006, iron)
+    } else {
+      rod(g, [west + .2, y + height, chain], [pull, y + height, chain], .008, iron, 6)
+    }
+    const step = (height - 1.152) / 24
+    const offset = (i: number) => cord ? .002 * Math.sin(i * Math.PI / 12) : i % 2 * .004
+    for (let i = 0; i < 24; i++) {
+      const at = y + height - i * step
+      rod(g, [pull, at, chain + offset(i)], [pull, at - step, chain + offset(i + 1)],
+        cord ? .0018 : .006, cord ? '#675c4c' : '#8b8d86', 5)
+    }
+    rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], cord ? .009 : .016, wood, 8)
     solid(n, west, west + .75, north, north + .75)
     const wall = toiletEnd - .03
     if (n === 1) porcelainBasin(g, wall, y, north + .85, bay)

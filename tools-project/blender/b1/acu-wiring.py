@@ -193,6 +193,53 @@ for k in range(4):
     r = .085 + rnd.random() * .02
     path([(WEST + .014 + k * .005, nail.y - r + r * math.cos(i / 20 * math.tau), nail.z + r * .85 * math.sin(i / 20 * math.tau) + k * .006) for i in range(21)], .0038, flex, 6)
 
+# ---- a pull switch on the north beam, its cord hanging within reach, fed by twin flex stapled along the beam ----
+bz = NORTH + 1.55
+px, py = -6.02, CEIL - .112
+rod((px, py, bz), (px, py - .02, bz), .042, board, 20)
+rod((px, py - .02, bz), (px, py - .044, bz), .03, bakelite, 20)
+rod((px, py - .044, bz), (px, py - .056, bz), .016, bakelite, 16)
+path([(px + .012 + .004 * math.sin(i), py - .05 - i * .08, bz + .003 * math.cos(i * 2)) for i in range(7)], .0022, flex, 5)
+end = (px + .012 + .004 * math.sin(6), py - .53, bz + .003 * math.cos(12))
+rod(end, (end[0], end[1] - .018, end[2]), .0045, porcelain, 10)
+rod((end[0], end[1] - .018, end[2]), (end[0], end[1] - .042, end[2]), .0085, bakelite, 12)
+for phase in (-.004, .004):
+    path([(WEST + .03 + (px - WEST - .06) * t / 40, CEIL - .09 - .008 * abs(math.sin(t * math.pi / 8)) + phase, bz + .083) for t in range(41)], .0032, flex, 5)
+for t in range(0, 41, 8):
+    box((WEST + .03 + (px - WEST - .06) * t / 40, CEIL - .09, bz + .082), (.012, .022, .008), brass, 0)
+# taped joints, black with age, where runs have been patched
+for a, b in (((LAMP[0] - .2, CEIL - .075, LAMP[1] - .024), (LAMP[0] - .15, CEIL - .068, LAMP[1] - .02)), ((-7.42, CEIL - .094, bz + .083), (-7.36, CEIL - .094, bz + .083))):
+    rod(a, b, .0085, bakelite, 10)
+
+# ---- what the wiring has left on the walls ----
+grime = common.material('acu-slips-wiregrime', '#808080', 1, 0, MAPS + 'acu-wiregrime.png')
+node = next(n for n in grime.node_tree.nodes if n.type == 'TEX_IMAGE')
+grime.node_tree.links.new(node.outputs['Alpha'], grime.node_tree.nodes['Principled BSDF'].inputs['Alpha'])
+SOOT, RUST, HAND, WEB = range(4)
+
+
+def stain(cell, centre, right, wide, high, inward):
+    c, a, n = Vector(centre), Vector(right), Vector(inward)
+    c += n * (.0015 + rnd.random() * .0008)
+    pts = [tuple(c + a * (u * wide) + Vector((0, v * high, 0))) for u, v in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))]
+    u0, u1 = cell / 4 + .002, (cell + 1) / 4 - .002
+    o = mesh('s', pts, [(0, 1, 2, 3)], [[(u0, 0), (u1, 0), (u1, 1), (u0, 1)]], grime, smooth=False)
+    parts.append(o)
+
+
+east, west, south = ((EAST, 0, 0), (0, 0, 1), (-1, 0, 0)), ((WEST, 0, 0), (0, 0, -1), (1, 0, 0)), ((0, 0, SOUTH), (-1, 0, 0), (0, 0, -1))
+stain(SOOT, (EAST, CEIL - .2, fz + .02), east[1], .85, .4, east[2])
+for y, wide, high in ((FLOOR + 1.3, .36, .34), (FLOOR + 1.12, .26, .26)):
+    stain(HAND, (EAST, y, -.69), east[1], wide, high, east[2])
+for z in (NORTH + .65, NORTH + 1.75, NORTH + 2.85, NORTH + 4.0):
+    stain(RUST, (WEST, HIGH - .2, z), west[1], .22, .36, west[2])
+for x in (-7.85, -7.2, -6.6):
+    stain(RUST, (x, HIGH - .25, SOUTH), south[1], .24, .34, south[2])
+stain(SOOT, (WEST, HIGH + .06, LAMP[1]), west[1], .4, .28, west[2])
+# webs in the two top corners of the west wall
+stain(WEB, (WEST + .17, CEIL - .16, SOUTH), (1, 0, 0), .34, .32, south[2])
+stain(WEB, (WEST, CEIL - .17, SOUTH - .18), west[1], .36, .34, west[2])
+
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts:
     bpy.context.view_layer.objects.active = o

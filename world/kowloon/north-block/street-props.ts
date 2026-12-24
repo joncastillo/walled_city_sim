@@ -1,7 +1,9 @@
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { shops } from './shops'
-import { lorry } from './vehicles'
 import { parkedVehicles } from './parked'
 import { diningTable } from '../../../components/street/dining-table'
 import { tag } from '../../../engine/tag'
@@ -11,6 +13,7 @@ import { tag } from '../../../engine/tag'
 // burning paper offerings with loose sheets round it (U19-02, U19-03).
 type Block = { x: number, z: number, hw: number, hd: number }
 
+let hessian: T.CanvasTexture | undefined
 export function streetProps(root: T.Group, blockers: Block[], free: (x: number) => boolean, low: boolean) {
   const parts: T.BufferGeometry[] = []
   let seed = 91
@@ -29,6 +32,8 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   const put = (x: number, z: number, hw: number, hd: number, make: () => void) => {
     if (!free(x)) return
     make()
+    // Seats whatever stands here on the paving; the letter boxes hang clear and take none.
+    if (hd > .1) { const shade = contactShadow(hw * 2.5, hd * 2.8, floor + .005); shade.position.x = x; shade.position.z = z; root.add(shade) }
     blockers.push({ x, z, hw, hd })
   }
 
@@ -50,11 +55,31 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   const sacks = (x: number, z: number) => put(x, z, .55, .35, () => {
     for (let k = 0; k < 5; k++) {
       const sx = x + (k % 3 - 1) * .33 + (r() - .5) * .08, y = floor + (k > 2 ? .56 : .2)
-      // A slumped hessian sack: wide at the foot, drawn in to a tied neck.
-      const h = .26 + r() * .08, at = z + (r() - .5) * .1
-      tube(['#75674b', '#665b45', '#837457'][k % 3], sx, y - .2 + h / 2, at, .19, .25, h)
-      tube(['#75674b', '#665b45', '#837457'][k % 3], sx, y - .2 + h + .04, at, .06, .19, .08)
-      tube('#3a3226', sx, y - .2 + h + .1, at, .065, .045, .05)
+      // A slumped hessian sack: a creased, bellied skin, flat where it rests, drawn in to a neck tied with cord.
+      const h = .28 + r() * .08, at = z + (r() - .5) * .1, tone = ['#75674b', '#665b45', '#837457'][k % 3], foot = y - .2
+      const skin = new T.LatheGeometry([[0, 0], [.17, .005], [.235, .07], [.24, .22], [.215, .48], [.17, .72], [.105, .9], [.058, .97], [.055, 1.03], [.085, 1.14], [.02, 1.11]].map(([u, v]) => new T.Vector2(u, v * h)), 20)
+      const p = skin.attributes.position, turn = r() * 6
+      for (let i = 0; i < p.count; i++) {
+        const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), a = Math.atan2(pz, px), up = py / h
+        const crease = 1 + .09 * Math.sin(3 * a + turn + up * 4) * Math.sin(up * Math.PI) + .06 * Math.sin(7 * a - turn) * up
+        p.setXYZ(i, px * crease, py + .012 * Math.sin(5 * a + turn) * up, pz * crease * .82)
+      }
+      skin.computeVertexNormals()
+      // Coarse crossed hessian, on its own mesh since the merged props carry no UVs.
+      hessian ??= canvasMap(128, 128, c => {
+        const g = random(331)
+        c.fillStyle = '#d8d2c4'; c.fillRect(0, 0, 128, 128)
+        for (let n = 0; n < 128; n += 4) {
+          c.fillStyle = 'rgba(70,56,36,' + (.25 + g() * .3) + ')'; c.fillRect(0, n, 128, 1.5)
+          c.fillStyle = 'rgba(70,56,36,' + (.2 + g() * .3) + ')'; c.fillRect(n, 0, 1.5, 128)
+        }
+        for (let n = 0; n < 500; n++) { c.fillStyle = g() < .5 ? '#6a583a66' : '#fff6dc55'; c.fillRect(g() * 128, g() * 128, 1 + g() * 3, 1 + g()) }
+      })
+      hessian.wrapS = hessian.wrapT = T.RepeatWrapping; hessian.repeat.set(5, 3)
+      const bag = new T.Mesh(skin, new T.MeshLambertMaterial({ color: tone, map: hessian }))
+      bag.position.set(sx, foot, at); bag.rotation.y = (r() - .5) * .8
+      root.add(bag)
+      add(new T.TorusGeometry(.058, .01, 4, 12).rotateX(Math.PI / 2), '#3a3226', sx, foot + h, at)
     }
   })
   const mail = (x: number) => put(x, 1.56, .5, .08, () => {
@@ -122,16 +147,7 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     for (const s of [-1, 1]) add(new T.BoxGeometry(.025, .025, deep).rotateX(.35), '#3a3d3a', x + s * (wide / 2 - .05), y - .29, back - deep / 2)
   }
 
-  // Small parked lorries along the kerb (U23-02, U24-02).
-  const parkedLorry = (x: number, color: string) => {
-    const z = -3.9, truck = lorry(color)
-    truck.position.set(x + 2, 0, z)
-    root.add(truck)
-    blockers.push({ x, z, hw: 2.15, hd: .9 })
-  }
   parkedVehicles(root, blockers, low)
-  parkedLorry(-31, '#4a6a7c')
-
 
   bakery(24.8, 1.15); basins(-10, 1.15)
   if (!low) { bakery(-37, 1.15); basins(36, 1.15) }

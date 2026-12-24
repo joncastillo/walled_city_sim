@@ -59,7 +59,7 @@ async function open() {
 
   const VIEWS = { door: [[3.05, 1.65, 2.2], [1.2, .95, 1.1]], back: [[.35, 1.95, 2.35], [1.45, .85, .95]], mirror: [[2.55, 1.75, .45], [1.0, .95, 1.35]] } as const
   // Close-up cameras that follow the barber: [his right, up, ahead of him] from the thing looked at, and lens angle.
-  const CLOSE = { full: [[1.2, .55, .75], 60], front: [[0, .75, 1.3], 58], macro: [[.3, .16, .12], 36], under: [[-.25, -.05, .22], 40], body: [[1.15, .45, 1.0], 46], face: [[.35, .1, .8], 34], hands: [[.55, .4, .25], 42], side: [[-1.4, .25, .2], 46], feet: [[.75, .65, .75], 36] } as const
+  const CLOSE = { full: [[1.2, .55, .75], 60], front: [[0, .75, 1.3], 58], macro: [[.3, .16, .12], 36], under: [[-.25, -.05, .22], 40], body: [[1.15, .45, 1.0], 46], face: [[.35, .1, .8], 34], hands: [[.55, .4, .25], 42], side: [[-1.4, .25, .2], 46], feet: [[.75, .65, .75], 36], floor: [[.35, 1.35, .55], 52] } as const
   type View = keyof typeof VIEWS | keyof typeof CLOSE
   function aim(view: View) {
     if (view in VIEWS) {
@@ -73,6 +73,7 @@ async function open() {
       const to = view === 'macro' || view === 'under' ? bones.handR.localToWorld(new T.Vector3(0, -.09, 0))
         : view === 'hands' ? world(bones.handR).add(world(bones.handL)).multiplyScalar(.5)
         : view === 'face' ? world(bones.head)
+        : view === 'floor' ? day.model.localToWorld(new T.Vector3(0, .05, -.55))
         : view === 'feet' ? world(bones.ankleL).add(world(bones.ankleR)).multiplyScalar(.5).setY(.25)
         : day.model.position.clone().setY(view === 'full' || view === 'front' ? 1.0 : 1.05)
       camera.fov = fov
@@ -128,8 +129,21 @@ async function open() {
     c.fillText(title, 8, 17)
     return both.toDataURL('image/jpeg', .85)
   }
+  // The game's own step, with the player standing at `at` (in the shop's metres): what he does when someone comes up. `away` metres towards the door.
+  function live(clock: number, dt: number, away: number, views: View[]) {
+    const towards = new T.Vector3(shop.x + 3.05, 0, shop.z + 2.2).sub(day.model.position).setY(0).normalize()
+    day.update(clock, dt, day.model.position.clone().addScaledVector(towards, away).setY(1.45))
+    both.width = 400 * views.length
+    const c = both.getContext('2d')!
+    for (const [i, view] of views.entries()) {
+      aim(view)
+      renderer.render(scene, camera)
+      c.drawImage(renderer.domElement, i * 400, 0)
+    }
+    return both.toDataURL('image/jpeg', .85)
+  }
   Object.assign(window, { stage: {
-    pair,
+    live, pair,
     duration: day.duration,
     beats: day.beats.map((b, i) => ({ name: b.name, start: day.starts[i], seconds: b.seconds, walk: !!b.to, client: b.client })),
     targets: Object.fromEntries(Object.entries(day.targets).map(([k, p]) => [k, room(p)])),

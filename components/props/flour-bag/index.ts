@@ -13,7 +13,7 @@ export function flourFloor() {
   return floor
 }
 
-let print: T.Material | undefined
+let print: T.Material | undefined, seam: T.Material | undefined, band: T.Material | undefined
 
 // Full paper flour bags lying in a stack, sagging over each other. Origin at the base centre, ends face +Z.
 export function flourStack(levels: number, seed = 1, width = .56, depth = .34) {
@@ -39,6 +39,23 @@ export function flourStack(levels: number, seed = 1, width = .56, depth = .34) {
     const label = new T.Mesh(new T.PlaneGeometry(.3, .075), print)
     label.position.set((r() - .5) * .08, 0, depth * .53)
     bag.add(label)
+    // The mouth of each sack is folded over and stitched; a mill's blue stripe runs round near it.
+    seam ??= new T.MeshLambertMaterial({ map: canvasMap(32, 256, c => {
+      c.fillStyle = '#b9ab8c'; c.fillRect(0, 0, 32, 256)
+      c.fillStyle = '#8a2f24'
+      for (let y = 2; y < 256; y += 14) c.fillRect(14, y, 4, 9)
+      c.fillStyle = 'rgba(70,55,35,.35)'; c.fillRect(0, 0, 3, 256); c.fillRect(29, 0, 3, 256)
+    }) })
+    band ??= new T.MeshLambertMaterial({ color: '#47618a' })
+    for (const s of [-1, 1]) {
+      const fold = new T.Mesh(new T.BoxGeometry(.022, .026, depth * .7), seam)
+      fold.position.set(s * (width / 2 - .002), -.004 + (r() - .5) * .016, 0)
+      fold.rotation.x = (r() - .5) * .16
+      bag.add(fold)
+    }
+    const stripe = new T.Mesh(new T.PlaneGeometry(.022, h * .7), band)
+    stripe.position.set(-width * .34, 0, depth * .528)
+    bag.add(stripe)
     bag.position.set((r() - .5) * .045, h * (i + .5), (r() - .5) * .02)
     bag.rotation.set(0, (r() - .5) * .1, (r() - .5) * .03)
     g.add(bag)

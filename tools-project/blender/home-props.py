@@ -4,7 +4,7 @@
 #   blender -b --factory-startup --python tools-project/blender/home-props.py
 # Each prop is one object. Its back is on the XZ plane and it stands out towards -Y (the game's +Z); floor pieces are
 # centred on the origin, wall pieces have their height built in.
-import bpy, math, random, os
+import bpy, bmesh, math, random, os
 from mathutils import Vector, Matrix
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'components', 'household', 'home-props', 'home-props.glb')
@@ -69,12 +69,35 @@ def ring(x, d, z, r, thick, colour, upright=True):
     location=(x, -d, z), rotation=(math.pi / 2 if upright else 0, 0, 0))
   return keep(bpy.context.object, colour)
 
-# A flat shape cut out of cloth: points are (x, z), d its distance out, thick its thickness.
+# A shape cut out of cloth: points are (x, z), d its distance out, thick its thickness. The face is divided finely and
+# hung in folds that deepen towards the hem, with the body filled out and the edges drawn thin.
 def cut(points, d, thick, colour):
-  n = len(points)
-  verts = [(x, -(d - thick / 2), z) for x, z in points] + [(x, -(d + thick / 2), z) for x, z in points]
-  faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
+  bm = bmesh.new()
+  face = bm.faces.new([bm.verts.new((x, 0, z)) for x, z in points])
+  bmesh.ops.triangulate(bm, faces=[face])
+  bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=4, use_grid_fill=True)
+  bm.verts.index_update()
+  xs = [x for x, _ in points]; zs = [z for _, z in points]
+  mid, half, top, drop = (max(xs) + min(xs)) / 2, (max(xs) - min(xs)) / 2, max(zs), max(zs) - min(zs)
+  edge = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
+  phase = mid * 40 + top * 17
+  def fold(x, z):
+    down = (top - z) / drop
+    return (.25 + down) * (.024 * math.sin((x - mid) / half * 8.5 + phase + down * 2.2) + .009 * math.sin((x - mid) / half * 19 - down * 7 + phase))
+  co = [v.co.copy() for v in bm.verts]; tris = [[v.index for v in f.verts] for f in bm.faces]
+  rim = [[v.index for v in e.verts] for e in bm.edges if e.is_boundary]
+  bm.free()
+  n = len(co)
+  verts = []
+  for side in (1, -1):
+    for i, c in enumerate(co):
+      swell = .004 if i in edge else thick / 2 + .006 * max(0, 1 - ((c.x - mid) / half * 1.6) ** 2)
+      verts.append((c.x, -(d + fold(c.x, c.z) + side * swell), c.z))
+  faces = [tuple(t) for t in tris] + [tuple(i + n for i in reversed(t)) for t in tris] + [(a, a + n, b + n, b) for a, b in rim]
   me = bpy.data.meshes.new('c'); me.from_pydata(verts, [], faces)
+  bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+  for poly in me.polygons: poly.use_smooth = True
+  me.set_sharp_from_angle(angle=math.radians(55))
   o = bpy.data.objects.new('c', me); bpy.context.collection.objects.link(o)
   return keep(o, colour)
 
@@ -99,11 +122,13 @@ def shirt(x, d, z, s, colour):  # z is the hanger's height
   cut([(x - .05 * s, z), (x - w, z - .06 * s), (x - w - .05 * s, z - .24 * s), (x - w + .02, z - .26 * s), (x - .11 * s, z - .13 * s),
        (x - .12 * s, z - h), (x + .12 * s, z - h), (x + .11 * s, z - .13 * s), (x + w - .02, z - .26 * s), (x + w + .05 * s, z - .24 * s),
        (x + w, z - .06 * s), (x + .05 * s, z), (x, z - .05 * s)], d, .03, colour)
+  path([(x - .052 * s, d + .024, z - .004), (x, d + .03, z - .052 * s), (x + .052 * s, d + .024, z - .004)], .006, 'cream' if colour != 'cream' else 'slate')
 
 def trousers(x, d, z, s, colour):
   path([(x - .1 * s, d, z + .03), (x + .1 * s, d, z + .03)], .008, 'wood')
   cut([(x - .11 * s, z + .02), (x + .11 * s, z + .02), (x + .13 * s, z - .62 * s), (x + .03 * s, z - .62 * s), (x, z - .2 * s),
        (x - .03 * s, z - .62 * s), (x - .13 * s, z - .62 * s)], d, .03, colour)
+  box(x, d, z - .005, .226 * s, .05, .034 * s, 'darkwood' if colour != 'darkwood' else 'black', .006)
 
 def frock(x, d, z, s, colour):
   path([(x, d, z + .06 * s), (x, d, z + .02)], .004, 'iron')
@@ -125,7 +150,7 @@ def case(x, d, z, w, deep, h, colour):
   for s in (-.3, .3): box(x + s * w, d + deep / 2 + .006, z + h / 2, .03, .012, .03, 'bamboo')
 
 def basin(x, d, z, r, colour):
-  rod((x, d, z), (x, d, z + r * .45), r * .7, colour, 12, r)
+  rod((x, d, z), (x, d, z + r * .45), r * .7, colour, 20, r)
   ring(x, d, z + r * .45, r, r * .055, 'blue' if colour == 'enamel' else colour, False)
 
 def jar(x, d, z, r, h, colour):
@@ -143,17 +168,29 @@ def pillow(x, d, z, w, deep, colour):
   box(x, d, z + .045, w, deep, .09, colour, .035)
 
 # A printed curtain hung in folds from a wire, between x0 and x1.
+# One curtain hung on rings: a continuous sheet in pleats, gathered tight at the wire and opening towards the hem.
+def pleats(x0, x1, d, rows, colour, proud=0, deep=.028):
+  n = max(3, int((x1 - x0) / .11)); cols = n * 6
+  def at(i, z, k):
+    t = i / cols; a = t * n * 2 * math.pi
+    swing = deep * (.45 + .55 * k) * (math.sin(a) + .22 * math.sin(2.7 * a + 1.3))
+    return (x0 + t * (x1 - x0) + .006 * k * math.sin(a * .37), -(d + proud + swing), z + (.012 * k * math.sin(a * .5 + .8) if k > .9 else 0))
+  verts = [at(i, z, k) for z, k in rows for i in range(cols + 1)]
+  faces = [(r * (cols + 1) + i, r * (cols + 1) + i + 1, (r + 1) * (cols + 1) + i + 1, (r + 1) * (cols + 1) + i)
+           for r in range(len(rows) - 1) for i in range(cols)]
+  me = bpy.data.meshes.new('p'); me.from_pydata(verts, [], faces)
+  for poly in me.polygons: poly.use_smooth = True
+  o = bpy.data.objects.new('p', me); bpy.context.collection.objects.link(o)
+  keep(o, colour)
+  return n
+
 def drape(x0, x1, d, top, bottom, colour, band):
   path([(x0 - .03, d, top), (x1 + .03, d, top)], .006, 'iron')
-  n = max(3, int((x1 - x0) / .07))
-  step = (x1 - x0) / n
-  for i in range(n):
-    x = x0 + (i + .5) * step
-    off = .022 if i % 2 else -.005
-    foot = bottom + (.015 if i % 3 == 0 else 0)
-    box(x, d + off, (top + foot) / 2 - .01, step * 1.12, .014, top - foot - .02, colour, 0, (.45 if i % 2 else -.45))
-    box(x, d + off + .012, foot + .14, step * .9, .006, .035, band, 0, (.45 if i % 2 else -.45))
-    ring(x, d, top - .006, .016, .003, 'steel')
+  drop = top - .022 - bottom
+  n = pleats(x0, x1, d, [(top - .022 - drop * k, k) for k in (0, .06, .2, .45, .7, .92, 1)], colour)
+  k = (top - .022 - bottom - .14) / drop
+  for side in (.004, -.004): pleats(x0, x1, d, [(bottom + .158, k - .02), (bottom + .122, k + .02)], band, side)
+  for i in range(n): ring(x0 + (i + .25) * (x1 - x0) / n, d, top - .009, .016, .003, 'steel')
 
 def mattress(z, w, deep, colour):
   box(0, 0, z + .055, w, deep, .11, colour, .04)
@@ -321,21 +358,23 @@ for i in range(6):
   for j in range(4): box(-.275 + i * .11, -D / 2 + .008, .885 + j * .11, .104, .012, .104, 'tile' if (i + j) % 5 else 'glass')
 box(.03, .02, .85, .56, .34, .05, 'iron', .008)
 for x in (-.12, .18): ring(x, .03, .878, .08, .008, 'black', False)
-rod((-.12, .03, .885), (-.12, .03, .955), .07, 'black', 12, .165); rod((-.22, .11, .95), (-.3, .2, .97), .012, 'darkwood')
-rod((.18, .02, .885), (.18, .02, 1.03), .095, 'steel', 12); rod((.18, .02, 1.03), (.18, .02, 1.05), .1, 'enamel', 12); ball(.18, .02, 1.062, .018, 'black')
-rod((-.14, -.02, .29), (-.14, -.02, .66), .13, 'red', 12); ball(-.14, -.02, .66, .128, 'red', .45); rod((-.14, -.02, .7), (-.14, -.02, .76), .04, 'iron', 8)
+rod((-.12, .03, .885), (-.12, .03, .955), .07, 'black', 24, .165); rod((-.22, .11, .95), (-.3, .2, .97), .012, 'darkwood')
+rod((.18, .02, .885), (.18, .02, 1.03), .095, 'steel', 24); rod((.18, .02, 1.03), (.18, .02, 1.05), .1, 'enamel', 24); ball(.18, .02, 1.062, .018, 'black')
+rod((-.14, -.02, .29), (-.14, -.02, .66), .13, 'red', 24); ball(-.14, -.02, .66, .128, 'red', .45); rod((-.14, -.02, .7), (-.14, -.02, .76), .04, 'iron', 8)
 path([(-.14, -.02, .74), (0, .06, .75), (.03, .08, .83)], .01, 'black')
 jar(.17, .02, .29, .09, .24, 'ochre'); basin(.18, .12, .295, .11, 'enamel')
 box(0, -D / 2 + .1, 1.42, .7, .2, .022, 'wood')
 for x, r, h, c in ((-.28, .035, .2, 'green'), (-.19, .03, .17, 'brown'), (-.1, .045, .12, 'white'), (.0, .028, .22, 'red')): jar(x, -D / 2 + .1, 1.43, r, h, c)
 for i in range(4): basin(.2, -D / 2 + .11, 1.432 + i * .03, .08, 'enamel')
-for i in range(5): rod((-.22 + i * .09, -D / 2 + .04, 1.78), (-.2 + i * .09, -D / 2 + .05, 1.78), .085, 'white' if i % 2 else 'enamel', 12)
+for i in range(5): rod((-.22 + i * .09, -D / 2 + .04, 1.78), (-.2 + i * .09, -D / 2 + .05, 1.78), .085, 'white' if i % 2 else 'enamel', 28)
+for i in range(5):  # a blue band on each plate standing in the rack
+  ring(-.21 + i * .09, -D / 2 + .056 + i * .0025, 1.78, .064, .0035, 'blue')
 box(0, -D / 2 + .08, 1.68, .62, .15, .018, 'wood'); path([(-.3, -D / 2 + .14, 1.74), (.26, -D / 2 + .14, 1.74)], .006, 'bamboo')
 rod((-.3, -D / 2 + .045, 1.33), (.3, -D / 2 + .045, 1.33), .007, 'iron')
 for i, x in enumerate((-.26, -.16, -.06, .05, .14, .26)):
   z = 1.33 - .16 - (i % 3) * .03
   rod((x, -D / 2 + .05, 1.33), (x, -D / 2 + .05, z), .006, 'steel')
-  if i % 3 == 0: rod((x, -D / 2 + .035, z - .05), (x, -D / 2 + .075, z - .05), .062, 'iron', 10)
+  if i % 3 == 0: rod((x, -D / 2 + .035, z - .05), (x, -D / 2 + .075, z - .05), .062, 'iron', 20)
   elif i % 3 == 1: ball(x, -D / 2 + .06, z - .02, .034, 'steel', .6)
   else: box(x, -D / 2 + .05, z - .065, .075, .008, .13, 'steel')
 done('cookcorner')

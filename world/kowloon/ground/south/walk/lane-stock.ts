@@ -1,3 +1,6 @@
+//<jerry-can
+import { jerryWear } from './jerry-wear'
+//jerry-can>
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -95,6 +98,9 @@ export function jerryCan() {
   mesh(can, new T.CircleGeometry(.028, 20), new T.MeshStandardMaterial({ color: '#1d0806', roughness: .6 }), .045, .452, .02).rotation.x = -Math.PI / 2
   mesh(can, new T.CylinderGeometry(.03, .033, .055, 16), red, -.045, .435, -.02)
   mesh(can, new T.SphereGeometry(.032, 16, 8, 0, 7, 0, 1.4), red, -.045, .46, -.02).scale.y = .6
+  //<jerry-can
+  jerryWear(can)
+  //jerry-can>
   g.add(can)
   can.userData.doc = 'shop-jerry-can'
   const said = sections(g)
@@ -116,8 +122,48 @@ export function jerryCan() {
       c.fillRect(x - size, y - size, size * 2, size * 2)
     }
   }, 93)
-  const floor = mesh(g, new T.PlaneGeometry(.9, .8), new T.MeshStandardMaterial({ map: tiles, roughness: .18, metalness: .25 }), 0, .006, -.02)
+  // The grout lies low and the glaze stands proud of it; puddles are mirror smooth and the dry edge dull.
+  const relief = map(512, 512, c => {
+    c.fillStyle = '#303030'; c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#c8c8c8'
+    for (let y = 0; y < 512; y += 32) for (let x = 0; x < 512; x += 32) { c.fillRect(x + 3, y + 3, 26, 26) }
+  }, 95)
+  relief.colorSpace = T.NoColorSpace
+  const sheen = map(256, 256, (c, q) => {
+    c.fillStyle = '#5a5a5a'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 40; i++) {
+      const x = q() * 256, y = q() * 256, size = 8 + q() * q() * 56, s = c.createRadialGradient(x, y, 0, x, y, size)
+      s.addColorStop(0, '#0a0a0af0'); s.addColorStop(.7, '#0a0a0ac0'); s.addColorStop(1, '#0a0a0a00')
+      c.fillStyle = s; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+  }, 96)
+  sheen.colorSpace = T.NoColorSpace
+  // Broken tiles round the edge, so the patch ends raggedly on the paving instead of as a mat.
+  const ragged = map(256, 256, (c, q) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256)
+    c.fillStyle = '#fff'
+    for (let y = 0; y < 256; y += 16) for (let x = 0; x < 256; x += 16) {
+      const edge = Math.min(x, y, 240 - x, 240 - y)
+      if (edge >= 32 || q() < .35 + edge / 48) c.fillRect(x, y, 16, 16)
+    }
+  }, 97)
+  ragged.colorSpace = T.NoColorSpace
+  const floor = mesh(g, new T.PlaneGeometry(.9, .8), new T.MeshStandardMaterial({
+    map: tiles, color: '#c9ccc4', bumpMap: relief, bumpScale: 2.5, roughnessMap: sheen, roughness: 1, metalness: .3, alphaMap: ragged, alphaTest: .5,
+  }), 0, .006, -.02)
   floor.rotation.x = -Math.PI / 2
+  // A brass floor trap, choked with a few leaves, takes the water.
+  const brass = new T.MeshStandardMaterial({ color: '#a8864c', roughness: .3, metalness: .8 })
+  const trap = mesh(g, new T.CylinderGeometry(.062, .068, .008, 24), brass, .2, .01, .12)
+  mesh(g, new T.CircleGeometry(.045, 20), new T.MeshStandardMaterial({ color: '#0c0a08', roughness: .2 }), .2, .0142, .12).rotation.x = -Math.PI / 2
+  for (let k = -2; k <= 2; k++) mesh(g, new T.BoxGeometry(.009, .004, .09 - Math.abs(k) * .016), brass, .2 + k * .018, .0155, .12)
+  trap.receiveShadow = true
+  const leaf = new T.MeshStandardMaterial({ color: '#6f7a3c', roughness: .35, side: T.DoubleSide }), bits = random(98)
+  for (let i = 0; i < 16; i++) {
+    const m = mesh(g, new T.CircleGeometry(.012 + bits() * .014, 7), leaf, .2 + (bits() - .5) * .3, .0095 + i * .0001, .1 + (bits() - .5) * .26)
+    m.rotation.set(-Math.PI / 2 + (bits() - .5) * .2, 0, bits() * 6)
+    m.scale.y = .5
+  }
   said('shop-wet-tiles')
   // Two lengths of granite kerb, their arrises knocked off.
   const kerb = shopFinish('granite', .55, 0, '#8d877a', 3), chips = random(94)

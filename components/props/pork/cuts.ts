@@ -1,3 +1,4 @@
+import { artMap } from '../../../materials/painted'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -50,6 +51,8 @@ export function porkCut(w: number, d: number, h: number, turn: number) {
 export function cleaver() {
   const g = new T.Group()
   const steel = new T.MeshStandardMaterial({ color: '#9a9d9e', roughness: .3, metalness: .85 })
+  // Dark patina toward the spine and a bright ground edge.
+  const patina = new T.MeshStandardMaterial({ map: artMap('bladesteel'), roughness: .38, metalness: .55 })
   const wood = new T.MeshStandardMaterial({ color: '#5a3418', roughness: .6 })
   const blade = new T.Shape()
   blade.moveTo(-.095, -.045); blade.lineTo(.09, -.05); blade.quadraticCurveTo(.104, -.046, .102, -.03)
@@ -60,7 +63,10 @@ export function cleaver() {
     m.castShadow = true
     g.add(m)
   }
-  add(new T.ExtrudeGeometry(blade, { depth: .002, bevelThickness: .0016, bevelSize: .0015, bevelSegments: 1 }).rotateX(-Math.PI / 2).translate(0, .002, 0), steel)
+  const flat = new T.ExtrudeGeometry(blade, { depth: .002, bevelThickness: .0016, bevelSize: .0015, bevelSegments: 1 })
+  const at = flat.attributes.position, uv = flat.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) + .097) / .201, (at.getY(i) + .052) / .098)
+  add(flat.rotateX(-Math.PI / 2).translate(0, .002, 0), patina)
   add(new T.CylinderGeometry(.014, .016, .105, 14).rotateZ(Math.PI / 2).translate(-.15, .012, -.02), wood)
   add(new T.CylinderGeometry(.0165, .0165, .012, 14).rotateZ(Math.PI / 2).translate(-.102, .012, -.02), steel)
   return g

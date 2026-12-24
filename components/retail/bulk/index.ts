@@ -64,7 +64,8 @@ export function beerCrate(color: string, name: string, filled = true) {
     c.font = 'bold 62px "KaiTi",serif'
     c.fillText(name, 128, 68)
   }) }))
-  sign.position.set(0, .066, d / 2 + .001)
+  // Clear of the middle rib, whose face was level with the lettering and cut through it.
+  sign.position.set(0, .066, d / 2 + .0028)
   g.add(sign)
   beer ??= glossy({ color: '#3a1d0c' }, .16)
   if (filled) for (let i = 0; i < 24; i++) {
@@ -73,6 +74,8 @@ export function beerCrate(color: string, name: string, filled = true) {
     bottle.position.set(x, .02, z)
     g.add(bottle)
     rod(g, [x, .279, z], [x, .287, z], .0135, i % 5 ? '#c7a23b' : '#a9a493', 10)
+    // A paper neck band on the outer bottles shows through the slots and lifts the dark inside.
+    if (Math.abs(i % 6 - 2.5) > 2 || Math.abs(Math.floor(i / 6) - 1.5) > 1) rod(g, [x, .1, z], [x, .145, z], .0296, '#cdbd8e', 10)
   }
   return g
 }

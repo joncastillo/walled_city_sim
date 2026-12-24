@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { rod } from '../../../engine/objects'
+import { usedPaint } from '../../../materials/used-paint'
 
 // A three blade ceiling fan, hung from the origin, turning slowly. All fans share one rotor shape and two
 // materials; the rotor turns as it is drawn, so no scene has to update it.
@@ -73,6 +74,8 @@ export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
   tag.position.set(.05, -drop - .455, 0)
   tag.rotation.z = Math.PI / 4
   g.add(tag)
+  // Grease and dust have settled on the blades.
+  if (!vane.map) { vane.map = usedPaint('#b4ae94').map; vane.color.set('#b9b39c') }
   const blades = new T.Mesh(rotor(), vane)
   blades.position.y = -drop - .075
   blades.rotation.y = phase

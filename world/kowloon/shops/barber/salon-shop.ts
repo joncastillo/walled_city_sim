@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, light } from '../../../../engine/objects'
+import { box, light, random } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { hairdresser } from '../../studies/hairdresser'
@@ -28,6 +28,21 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
   study.scale.z = (width - .016) / layout.width
   study.position.set(x + width / 2, .008, z + depth + .008)
   g.add(study)
+
+  // The day's cut hair, not yet swept, lies in curls round the chairs.
+  about(g, 'shop-salon-walls', () => {
+    const q = random(517), locks = new T.InstancedMesh(new T.TorusGeometry(.016, .0012, 3, 8, 3.4), new T.MeshStandardMaterial({ color: '#161210', roughness: .7 }), 700), spot = new T.Object3D()
+    const heaps = Array.from({ length: 6 }, () => [x + .7 + q() * (width - 1.5), z + .75 + q() * 1.1])
+    for (let i = 0; i < 700; i++) {
+      const [hx, hz] = heaps[i % 6], far = q() * q() * .42, a = q() * 6.3
+      spot.position.set(hx + Math.cos(a) * far, .011 + q() * .006 * (1 - far * 2), hz + Math.sin(a) * far)
+      spot.rotation.set(-Math.PI / 2 + (q() - .5) * .5, (q() - .5) * .5, q() * 6.3)
+      spot.scale.setScalar(.5 + q())
+      spot.updateMatrix()
+      locks.setMatrixAt(i, spot.matrix)
+    }
+    g.add(locks)
+  })
 
   const paint = wallFinish('paint', 41, '#b9a46a', .34)
   about(g, 'shop-salon-walls', () => {

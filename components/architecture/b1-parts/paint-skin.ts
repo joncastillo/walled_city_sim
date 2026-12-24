@@ -9,12 +9,9 @@ import { mirroredMap } from '../../../materials/painted'
 const means = {
   stairtread: [.463, .466, .457], stairsoffit: [.582, .52, .274], stairrender: [.446, .41, .398], stairmosaic: [.477, .353, .299],
   stairpipe: [.61, .601, .592], basinglaze: [.684, .684, .662], doorpaint: [.316, .479, .485], toiletscreed: [.49, .491, .481],
-  squatglaze: [.711, .71, .668], cisternscale: [.716, .688, .646], wallpeel: [.34, .422, .347], cornerceil: [.668, .673, .661],
-  layerpaint: [.363, .424, .213], windowglass: [.295, .308, .286], canvasstripe: [.443, .514, .622], fanrust: [.628, .634, .629],
-  ceillint: [.776, .767, .747], threadcone: [.404, .299, .236], veneer: [.403, .136, .053], dresssilk: [.467, .262, .243],
-  plyboard: [.316, .369, .428], benchtop: [.501, .374, .277], stooltop: [.334, .305, .299], sewwall: [.455, .661, .658],
-  clockdial: [.644, .643, .625], greentile: [.34, .631, .473], shelfplank: [.665, .497, .364], traybamboo: [.495, .341, .233],
-  halfcurtain: [.284, .37, .463],
+  squatglaze: [.711, .71, .668], cisternscale: [.716, .688, .646], wallpeel: [.34, .422, .347], layerpaint: [.363, .424, .213],
+  windowglass: [.295, .308, .286], veneer: [.403, .136, .053], dresssilk: [.467, .262, .243], benchtop: [.501, .374, .277],
+  greentile: [.34, .631, .473],
 }
 export type Painting = {
   picture: keyof typeof means,

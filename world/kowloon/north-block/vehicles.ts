@@ -102,7 +102,55 @@ export function van(color = '#c9ccc2') {
   k.box(trim, .046, .86, 0, .012, .7, .012)
   fittings(k, 4.1, 0, 1.2)
   for (let i = 0; i < 6; i++) k.box(steel, -.6 - i * .5, 2.02, 0, .04, .04, 1.5)
+  // Screen seal and two parked wipers, laid on the slope of the windscreen.
+  const along = (t: number, proud: number, z: number) => new T.Vector3(-3.775 + .573 * t - .82 * proud, 1.5 + .82 * t + .573 * proud, z)
+  const run = (points: T.Vector3[], r: number, m: T.Material) => k.add(new T.TubeGeometry(new T.CatmullRomCurve3(points, false, 'catmullrom', .02), 24, r, 5), m)
+  run([along(-.34, .012, -.71), along(.34, .012, -.71), along(.34, .012, .71), along(-.34, .012, .71), along(-.34, .012, -.71)], .016, trim)
+  for (const z of [-.42, .18]) {
+    run([along(-.36, .035, z), along(-.2, .045, z + .28)], .008, trim)
+    run([along(-.25, .03, z + .04), along(-.19, .03, z + .5)], .011, rubber)
+  }
+  for (const s of [-1, 1]) {
+    // Roof gutter, the sliding door's track and a mud flap behind each rear wheel.
+    k.box(trim, -1.82, 1.9, s * .872, 3.0, .024, .03)
+    k.box(steel, -.9, 1.17, s * .884, 1.5, .03, .018)
+    k.box(rubber, -.36, .34, s * .76, .03, .32, .27)
+    for (const y of [.95, 1.6]) k.box(steel, .056, y, s * .66, .016, .09, .035)
+    k.box(steel, .062, 1.1, s * .07, .02, .035, .13)
+  }
+  k.add(new T.CylinderGeometry(.062, .062, .016, 18).rotateX(Math.PI / 2), steel, -.42, .95, .884)
+  k.add(new T.CylinderGeometry(.035, .035, .5, 10).rotateZ(Math.PI / 2), trim, -.2, .34, -.5)
   return k.g
+}
+
+let sack: T.MeshStandardMaterial | null = null
+function sacking() {
+  return sack ??= new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 128, c => {
+    c.fillStyle = '#85745a'; c.fillRect(0, 0, 256, 128)
+    for (let x = 0; x < 256; x += 3) { c.fillStyle = x % 2 ? 'rgba(40,30,18,.28)' : 'rgba(255,235,190,.14)'; c.fillRect(x, 0, 1, 128) }
+    for (let y = 0; y < 128; y += 3) { c.fillStyle = y % 2 ? 'rgba(40,30,18,.24)' : 'rgba(255,235,190,.12)'; c.fillRect(0, y, 256, 1) }
+    for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(52,40,24,' + (.05 + (i % 5) * .03) + ')'; c.beginPath(); c.ellipse(i * 97 % 256, i * 53 % 128, 6 + i % 17, 4 + i % 9, i, 0, Math.PI * 2); c.fill() }
+    // A stitched seam.
+    c.fillStyle = 'rgba(30,22,12,.6)'
+    for (let x = 0; x < 256; x += 9) c.fillRect(x, 62, 5, 2)
+  }) })
+}
+
+// Brown board with parcel tape over the joint, scuffed corners and a stencilled mark.
+let cartons: T.MeshStandardMaterial[] | null = null
+function cartonSkins() {
+  return cartons ??= ['#96744a', '#80633f'].map((tone, n) => new T.MeshStandardMaterial({ roughness: .92, map: canvasMap(256, 256, c => {
+    c.fillStyle = tone; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 500; i++) { c.fillStyle = i % 2 ? 'rgba(60,40,18,.12)' : 'rgba(255,232,190,.09)'; c.fillRect(i * 71 % 256, i * 113 % 256, 2 + i % 7, 1) }
+    c.strokeStyle = 'rgba(48,30,12,.6)'; c.lineWidth = 7; c.strokeRect(0, 0, 256, 256)
+    c.fillStyle = 'rgba(196,160,98,.75)'; c.fillRect(104 + n * 10, 0, 40, 256)
+    c.fillStyle = 'rgba(40,24,10,.55)'; c.fillRect(104 + n * 10, 0, 2, 256); c.fillRect(143 + n * 10, 0, 2, 256)
+    c.strokeStyle = 'rgba(30,24,18,.62)'; c.lineWidth = 3
+    c.strokeRect(24, 150, 62, 48)
+    for (let k = 0; k < 3; k++) c.fillRect(32, 160 + k * 11, 46 - k * 9, 4)
+    c.beginPath(); c.moveTo(190, 196); c.lineTo(190, 150); c.moveTo(178, 164); c.lineTo(190, 150); c.lineTo(202, 164); c.moveTo(220, 196); c.lineTo(220, 150); c.moveTo(208, 164); c.lineTo(220, 150); c.lineTo(232, 164); c.stroke()
+    c.fillStyle = 'rgba(52,34,16,.22)'; c.beginPath(); c.ellipse(n ? 200 : 40, 236, 70, 34, 0, 0, Math.PI * 2); c.fill()
+  }) }))
 }
 
 export function lorry(color: string) {
@@ -129,14 +177,43 @@ export function lorry(color: string) {
   k.box(std('#5d4a35', .95), -1.28, .74, 0, 2.56, .07, 1.66)
   k.add(uvSide(new T.BoxGeometry(.05, .44, 1.66)), skin, -.02, .98)
   k.box(trim, -2.58, 1.14, 0, .05, .76, 1.62)
-  // Sacks and slatted cartons roped on the bed.
-  const hessian = std('#83735a', 1), wood = std('#8a6a44', .95), rope = std('#b5a272', 1)
-  for (const [u, z, y] of [[.45, -.4, .96], [.5, .42, .96], [1.05, .1, .96], [.62, 0, 1.3]]) k.add(new T.SphereGeometry(.34, 12, 8), hessian, -u, y, z).scale.set(1, .65, .85)
-  for (const [u, z, y] of [[1.75, -.4, .97], [1.75, .4, .97], [2.25, -.1, .97], [1.9, -.05, 1.37]]) {
-    k.box(trim, -u, y, z, .42, .36, .56)
-    for (const dy of [-.14, 0, .14]) k.box(wood, -u, y + dy, z, .46, .09, .6)
+  // Sacks, taped cartons and a slatted crate roped on the bed.
+  const hessian = sacking(), wood = std('#8a6a44', .95), rope = std('#b5a272', 1)
+  for (const [i, [u, z, y]] of [[.45, -.4, .96], [.5, .42, .96], [1.05, .1, .96], [.62, 0, 1.3]].entries()) {
+    const bag = k.add(new T.SphereGeometry(.34, 16, 10), hessian, -u, y, z)
+    bag.scale.set(1, .65, .85)
+    bag.rotation.set(0, i * 1.3, (i - 1.5) * .09)
+    // The gathered, tied neck of each sack.
+    k.add(new T.CylinderGeometry(.07, .035, .09, 8), hessian, -u + .33, y + .03, z).rotation.z = -1.2 - i * .1
+    k.add(new T.TorusGeometry(.043, .011, 4, 10).rotateY(Math.PI / 2), rope, -u + .31, y + .022, z)
   }
-  for (const u of [.75, 2]) k.box(rope, -u, 1.58, 0, .02, .02, 1.7)
+  const card = cartonSkins()
+  for (const [i, [u, z, y]] of [[1.75, -.4, .97], [1.75, .4, .97], [1.9, -.05, 1.37]].entries()) {
+    const c = k.add(new T.BoxGeometry(.46, .39, .6), card[i % 2], -u, y, z)
+    c.rotation.y = [.06, -.04, .14][i]
+  }
+  // An open slatted crate with bundles showing between the slats.
+  const cx = -2.28, cz = -.08
+  k.box(std('#3d3226', 1), cx, .9, cz, .36, .22, .52)
+  for (const dx of [-.21, .21]) for (const dz of [-.28, .28]) k.box(wood, cx + dx, .98, cz + dz, .045, .42, .045)
+  for (const y of [.84, .98, 1.12]) {
+    for (const dx of [-.235, .235]) k.box(wood, cx + dx, y, cz, .016, .085, .6)
+    for (const dz of [-.305, .305]) k.box(wood, cx, y, cz + dz, .47, .085, .016)
+  }
+  // Ropes over the load and down to the drop sides.
+  for (const [u, top] of [[.62, 1.55], [1.86, 1.585]]) {
+    const line = new T.CatmullRomCurve3([[-.84, 1.2], [-.56, 1.34], [-.18, top], [.14, top], [.56, 1.34], [.84, 1.2]].map(([z, y]) => new T.Vector3(-u, y, z)), false, 'catmullrom', .15)
+    k.add(new T.TubeGeometry(line, 32, .009, 5), rope)
+  }
+  // A spare wheel slung under the bed, an exhaust pipe, and a jerrycan strapped behind the cab.
+  const spare = k.add(new T.TorusGeometry(.24, .09, 10, 24).rotateX(Math.PI / 2), rubber, -1.5, .48, .3)
+  spare.scale.y = .9
+  k.add(new T.CylinderGeometry(.1, .1, .06, 16), steel, -1.5, .48, .3)
+  k.add(new T.CylinderGeometry(.035, .035, 1.5, 8).rotateZ(Math.PI / 2), std('#4a3a30', .7), -.72, .42, -.5)
+  const can = std('#3f5a3a', .55)
+  k.box(can, -2.4, .99, .6, .16, .42, .3)
+  k.box(can, -2.4, 1.23, .52, .05, .06, .05)
+  k.box(rubber, -2.4, 1.0, .6, .17, .035, .31)
   fittings(k, 4.04, 0, 1.3)
   return k.g
 }

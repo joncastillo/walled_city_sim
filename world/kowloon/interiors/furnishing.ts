@@ -1,9 +1,15 @@
+import { fixings } from '../../../components/props/workroom/fixings'
+import { fittingDetail } from './fitting-detail'
 import { conditionFor } from '../condition'
+import { dressFigure, dressRoomPiece } from './b1-dressing'
 import { narrated } from './narrated'
+import { contactShadow } from '../../../components/vehicles/contact-shadow'
+import { dressB1 } from '../../../components/household/b1-details'
 import { hangPiece } from '../../../components/household/clothesline/pieces'
 import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
 import * as T from 'three'
+import { canvasMap } from '../../../materials/canvas-map'
 import { box, rod, paint } from '../../../engine/objects'
 import { bunkBed, sofa, tvSet, wardrobe, drawers, riceCooker, stoveCounter, sink, washing } from '../../../components/household/flat-furniture'
 import { desk, chair, cartons, sacks, metalBench } from '../../../components/props/workroom'
@@ -17,6 +23,7 @@ import { birdCage } from '../../../components/household/bird-cage'
 import { roomProps } from '../../../components/household/room-props'
 import { tradeProps } from '../../../components/household/trade-props'
 import { homeProps } from '../../../components/household/home-props'
+import { draftProps } from '../../../components/household/home-props/drafts'
 import { steamer } from '../../../components/props/steamer'
 import { waterCan } from '../../../components/household/water-can'
 import { oldHome } from './old-home'
@@ -116,9 +123,31 @@ const kinds: Record<string, () => T.Object3D> = {
     slab(g, 0, .14, 0, .38, .28, .36, '#a88a5e'); slab(g, .02, .39, -.01, .34, .2, .3, '#9a7c52')
     slab(g, -.01, .55, 0, .3, .12, .28, '#54707c'); slab(g, 0, .65, .01, .28, .07, .26, '#d2cbb4')
   }),
+  // Enamel basins stacked inside one another, rims flared and edged dark, with a kettle stood in the top one.
   basins: () => group(g => {
-    for (const [i, color] of ['#a5402f', '#d9d6ca', '#3f6c9a'].entries()) bar(g, [0, i * .09, 0], [0, i * .09 + .08, 0], .21 - i * .02, color)
-    bar(g, [.02, .28, 0], [.02, .5, 0], .11, '#b9bcb4')
+    const enamel = (color: string) => new T.MeshPhongMaterial({ color, shininess: 45, side: T.DoubleSide })
+    const turned = (profile: number[][], color: string, y: number) => {
+      const m = new T.Mesh(new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 28), enamel(color))
+      m.position.y = y
+      g.add(m)
+    }
+    const lip = (r: number, y: number, color: string) => {
+      const m = new T.Mesh(new T.TorusGeometry(r, .006, 6, 32).rotateX(Math.PI / 2), enamel(color))
+      m.position.y = y
+      g.add(m)
+    }
+    for (const [i, [color, edge]] of [['#a5402f', '#3a2420'], ['#d9d6ca', '#2f4a72'], ['#3f6c9a', '#1f2c40'], ['#d9d6ca', '#8a3428']].entries()) {
+      const r = .215 - i * .008, y = i * .048
+      turned([[0, 0], [r * .66, 0], [r * .7, .008], [r * .9, .075], [r, .085]], color, y)
+      lip(r, y + .085, edge)
+    }
+    turned([[0, 0], [.085, 0], [.105, .03], [.108, .085], [.09, .125], [.045, .14], [0, .142]], '#b9bcb4', .155)
+    lip(.046, .296, '#6d706a')
+    bar(g, [0, .29, 0], [0, .33, 0], .014, '#2b2a26')
+    bar(g, [.09, .21, 0], [.17, .29, 0], .014, '#b9bcb4')
+    const handle = new T.Mesh(new T.TorusGeometry(.085, .007, 6, 24, Math.PI), enamel('#2b2a26'))
+    handle.position.y = .28
+    g.add(handle)
   }),
   can: () => waterCan(),
   // Cloth for piecework, folded in a pile.
@@ -159,10 +188,47 @@ export type Piece = [string, number, number, 'n' | 's' | 'w' | 'e', number, numb
 
 const made = new Map<string, T.Object3D>()
 // Stands pieces on a floor at height y. 'wall' is the one a piece has its back to; 'up' lifts it.
-export function stand(parent: T.Object3D, y: number, items: Piece[]) {
-  for (const [name, x, z, wall, , , up = 0, look] of items) {
+// The plain wall clock's dial is blank: print its figures and minute marks just in front of the face.
+let figures: T.Material | undefined
+function numerals(piece: T.Object3D) {
+  piece.updateMatrixWorld(true)
+  const box = new T.Box3().setFromObject(piece), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3())
+  figures ??= new T.MeshStandardMaterial({ roughness: .5, alphaTest: .4, map: canvasMap(256, 256, c => {
+    c.translate(128, 128)
+    c.fillStyle = '#231b14'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 30px Arial, sans-serif'
+    for (let i = 0; i < 60; i++) { c.save(); c.rotate(i * Math.PI / 30); c.fillRect(i % 5 ? -1 : -2.5, -120, i % 5 ? 2 : 5, i % 5 ? 7 : 12); c.restore() }
+    for (let h = 1; h <= 12; h++) c.fillText(String(h), Math.sin(h * Math.PI / 6) * 90, -Math.cos(h * Math.PI / 6) * 90 + 2)
+    c.fillStyle = '#8c2a1c'; c.font = '13px Arial'; c.fillText('QUARTZ', 0, 42)
+  }) })
+  const radius = Math.min(size.x, size.y) / 2 * .8, face = new T.Mesh(new T.CircleGeometry(radius, 32), figures)
+  face.position.set(mid.x, mid.y, box.max.z + .0015)
+  face.userData.excludeFromBake = true
+  piece.add(face)
+}
+
+// 'dressed' names the pieces given grain and fittings (b1-dressing.ts); only Mei's building asks for any.
+// What gets stuck on the refrigerator door over the years, and the rust along its foot.
+let doors: T.Material | undefined
+function fridgeFront(piece: T.Object3D) {
+  piece.updateMatrixWorld(true)
+  const box = new T.Box3().setFromObject(piece), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3())
+  doors ??= new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .35, map: canvasMap(128, 256, c => {
+    c.strokeStyle = 'rgba(60,54,42,.4)'; c.lineWidth = 2; c.strokeRect(3, 3, 122, 250)
+    c.fillStyle = '#e7dfc4'; c.fillRect(22, 100, 36, 46); c.fillStyle = '#a3291f'; c.fillRect(22, 100, 36, 10)
+    c.fillStyle = 'rgba(40,36,30,.7)'; for (let y = 116; y < 142; y += 6) c.fillRect(27, y, 26, 2)
+    for (const [x, y, ink] of [[40, 100, '#2f6a4a'], [72, 112, '#c9952a'], [30, 52, '#3a5f8a']] as const) { c.fillStyle = ink; c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill() }
+    for (let i = 0; i < 80; i++) { c.fillStyle = 'rgba(128,70,26,' + (.2 + (i % 5) * .1) + ')'; c.fillRect(i * 47 % 124, 250 - (i * 29 % 23) * (i % 3) / 2, 1 + i % 4, 1 + i % 3) }
+  }) })
+  const face = new T.Mesh(new T.PlaneGeometry(size.x * .94, size.y * .95), doors)
+  face.position.set(mid.x, mid.y, box.max.z + .002)
+  face.userData.excludeFromBake = true
+  piece.add(face)
+}
+
+export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: Set<string>) {
+  for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
     const kind = look ?? name
-    const prop = roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
+    const prop = draftProps.get(kind) ?? roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
     const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? sewingProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
     if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
     if (!prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
@@ -178,9 +244,37 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
       const seed = Math.abs(Math.round(y * 37 + x * 11 + z * 19))
       styleCabinet(piece, seed, conditionFor(seed, 'home'))
     }
+    if (kind === 'wallclock') numerals(piece)
+    if (kind === 'fridge') fridgeFront(piece)
+    dressB1(kind, piece)
+    fixings(kind, piece, Math.abs(Math.round(x * 31 + z * 17 + y)))
+    fittingDetail(piece, kind)
+    if (dressed?.has(kind)) {
+      dressRoomPiece(piece, kind)
+      dressFigure(parent, kind, x, y + up, z)
+    }
     piece.position.set(x, y + up, z)
     piece.rotation.y = turn[wall]
     parent.add(piece)
     hangPiece(piece, kind)
+    // A soft patch of shade where a standing piece or person meets the floor, under the lamps that cast no shadow.
+    if (!up) {
+      const seat = new T.Box3().setFromObject(piece), size = seat.getSize(new T.Vector3())
+      if (seat.min.y - y < .06 && size.y > .2 && Math.max(size.x, size.z) < 2.4) {
+        const shade = contactShadow(size.x * 1.25, size.z * 1.25, .006)
+        shade.position.set((seat.min.x + seat.max.x) / 2, y + .006, (seat.min.z + seat.max.z) / 2)
+        parent.add(shade)
+      }
+    }
+    // Furniture standing on the floor darkens it a little round its foot.
+    piece.updateMatrixWorld(true)
+    const room = new T.Box3().setFromObject(piece), size = room.getSize(new T.Vector3()), mid = room.getCenter(new T.Vector3())
+    if (!up && room.min.y - piece.getWorldPosition(mid.clone()).y < .04 && size.y > .12 && size.x < 2.2 && size.z < 2.2 && (wide > 0 || size.x * size.z > .02)) {
+      const shade = contactShadow(size.x * 1.45 + .06, size.z * 1.45 + .06)
+      shade.position.set(mid.x, room.min.y + .022, mid.z)
+      parent.worldToLocal(shade.position)
+      shade.userData.excludeFromBake = true
+      parent.add(shade)
+    }
   }
 }

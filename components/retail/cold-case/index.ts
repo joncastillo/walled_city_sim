@@ -1,3 +1,6 @@
+//<meat-freezer
+import { freezerFrost } from './freezer-frost'
+//meat-freezer>
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { box, glow, paint, rod } from '../../../engine/objects'
@@ -80,5 +83,8 @@ export function meatFreezer(){
     g.add(pack)
     box(g,[x+.044,.829,z],[.045,.004,.103],'#d5cbb4')
   }
+  //<meat-freezer
+  freezerFrost(g)
+  //meat-freezer>
   return g
 }

@@ -69,6 +69,20 @@ export function clinicBills(g: T.Group) {
   const remains = [paper(overdue, '#b9b2a2'), paper(latePeriod, '#9b9282'), paper(overdue, '#a58c70'), paper(latePeriod, '#7d776c')]
   const back = [new T.MeshStandardMaterial({ color: '#c9bc97', roughness: .95 }), new T.MeshStandardMaterial({ color: '#6d6655', roughness: .95 })]
   const shadow = shade(), dark = new T.PlaneGeometry(.11, .11)
+  const brush = document.createElement('canvas')
+  brush.width = 128; brush.height = 192
+  const ink = brush.getContext('2d')!
+  ink.filter = 'blur(4px)'
+  ink.fillStyle = 'rgba(70,52,24,.4)'
+  ink.fillRect(12, 16, 104, 156)
+  for (let i = 0; i < 60; i++) {
+    const side = i % 4, a = noise(i, 71)
+    ink.beginPath()
+    ink.ellipse(side < 2 ? 14 + a * 100 : side === 2 ? 14 : 114, side === 0 ? 18 : side === 1 ? 170 : 18 + a * 150, 3 + noise(i, 72) * 8, 3 + noise(i, 73) * 9, 0, 0, 7)
+    ink.fill()
+  }
+  for (let i = 0; i < 6; i++) ink.fillRect(20 + noise(i, 74) * 88, 168, 3, 8 + noise(i, 75) * 16)
+  const paste_ = new T.MeshStandardMaterial({ map: new T.CanvasTexture(brush), transparent: true, depthWrite: false, roughness: .5 })
   // Where each is pasted: the point on the wall, the way it faces, which design, and how crooked.
   let count = 0
   const paste = (x: number, y: number, z: number, face: number, design: number, tilt: number) => {
@@ -86,6 +100,11 @@ export function clinicBills(g: T.Group) {
     dogEar.rotation.z = tilt
     dogEar.position.z = .001
     spot.add(bill, under, dogEar)
+    // Paste brushed past the edges has dried to a yellow-brown stain, with runs below.
+    const stain = new T.Mesh(new T.PlaneGeometry(w * 1.3, h * 1.3), paste_)
+    stain.position.z = -.0042
+    stain.rotation.z = tilt
+    spot.add(stain)
     for (let i = 0; i < 4; i++) {
       // Scraps lie round the edges, where the newer sheet does not cover them, and dimmer in the lane.
       const side = noise(seed, i + 30) > .5 ? 1 : -1, piece = new T.Mesh(scrap(seed * 9 + i), remains[design > 1 ? 1 + i % 2 * 2 : (seed + i) % 4])

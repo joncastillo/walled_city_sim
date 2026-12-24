@@ -29,6 +29,34 @@ export function powerCut(scene: T.Scene) {
   }) }))
   scorch.position.set(.02, .1, -.012)
   fault.model.add(scorch)
+  // The failed wires have sprung clear of the meter: charred sleeves with the bare copper showing at the ends.
+  const sleeve = new T.MeshStandardMaterial({ color: '#141110', roughness: .8 }), copper = new T.MeshStandardMaterial({ color: '#b9703a', metalness: .8, roughness: .35 })
+  for (const [i, bend] of [[0, [[-.02, -.01, -.02], [-.035, .01, .03], [-.012, .004, .045]]], [1, [[.035, -.035, -.02], [.06, -.06, .025], [.038, -.085, .035]]]] as const) {
+    const path = new T.CatmullRomCurve3(bend.map(v => new T.Vector3(...v)))
+    fault.model.add(new T.Mesh(new T.TubeGeometry(path, 14, .0062, 7), sleeve))
+    const end = path.getPoint(1), along = path.getTangent(1)
+    for (let k = 0; k < 4; k++) {
+      const strand = new T.Vector3((k % 2 ? 1 : -1) * .35, (k < 2 ? 1 : -1) * .35, 0).add(along).normalize()
+      const wire = new T.Mesh(new T.CylinderGeometry(.0009, .0009, .022, 4), copper)
+      wire.position.copy(end).addScaledVector(strand, .01)
+      wire.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), strand)
+      wire.name = 'strand-' + i
+      fault.model.add(wire)
+    }
+  }
+  // An ember still glows in each burnt end, and beads of melted metal have run down below the fault.
+  const ember = new T.MeshBasicMaterial({ color: '#ff6a1a' }), bead = new T.MeshStandardMaterial({ color: '#8a8478', metalness: .9, roughness: .3 })
+  for (const at of [[-.012, .004, .048], [.038, -.085, .038]] as const) {
+    const glow = new T.Mesh(new T.SphereGeometry(.0042, 8, 6), ember)
+    glow.position.set(at[0], at[1], at[2])
+    fault.model.add(glow)
+  }
+  for (const [x, y, size] of [[.012, -.07, .0045], [.016, -.098, .0032], [.008, -.116, .0055], [-.006, -.09, .0025]]) {
+    const drop = new T.Mesh(new T.SphereGeometry(size, 8, 6), bead)
+    drop.position.set(x, y, .006)
+    drop.scale.set(1, 1.5, .7)
+    fault.model.add(drop)
+  }
   const tag = nameTag('\u{5f37}\u{8a18}')
   tag.position.set(.02, -.17, .004)
   tag.rotation.z = -.08

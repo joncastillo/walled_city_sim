@@ -1,3 +1,27 @@
+//<repair-bench
+//<open-set
+//<radio-parts
+//<screwdrivers
+//<repair-telephone
+//<repair-stool
+//<radios
+//<repair-stall
+import { wallClocks } from './stall-details'
+//repair-stall>
+import { radioTickets } from './stall-details'
+//radios>
+import { stoolSeat } from './stall-details'
+//repair-stool>
+import { telephoneCorner } from './stall-details'
+//repair-telephone>
+import { driverRack } from './stall-details'
+//screwdrivers>
+import { valvesAndBoards } from './stall-details'
+//radio-parts>
+import { openSetParts } from './stall-details'
+//open-set>
+import { benchFittings } from './stall-details'
+//repair-bench>
 import { conditionFor } from '../../condition'
 import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
@@ -42,6 +66,9 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   box(g, [3.4, .82, -4.97], [2.4, .05, .68], wood)
   box(g, [3.4, .24, -5.02], [2.36, .03, .56], wood)
   for (const x of [2.24, 3.4, 4.56]) for (const z of [-5.26, -4.68]) box(g, [x, .4, z], [.06, .8, .06], iron)
+  //<repair-bench
+  benchFittings(g)
+  //repair-bench>
   said('shop-repair-bench')
   for (let i = 0; i < 5; i++) put(set(), 2.46 + i * .46, .255, -5.02, (r() - .5) * .3)
   for (let i = 0; i < 4; i++) put(set(), 2.5 + i * .44, .46 + .02 * (i % 2), -5.06, (r() - .5) * .3)
@@ -51,15 +78,24 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   // A set with its back off, in pieces on newspaper.
   box(g, [3.36, .848, -4.9], [.62, .003, .44], '#b9b09a').rotation.y = .06
   put(crt(3, conditionFor(86, 'repair')), 3.3, .85, -4.98, 2.8)
+  //<open-set
+  openSetParts(g)
+  //open-set>
   said('shop-open-set')
   for (let i = 0; i < 46; i++) {
     const x = 2.75 + r() * 1.35, z = -4.76 + r() * .09
     if (i % 3) box(g, [x, .853, z], [.008 + r() * .02, .009, .006 + r() * .012], ['#a44a2b', '#c3a65c', '#3e5c4a', '#7b7a72'][i % 4]).rotation.y = r() * 3
     else rod(g, [x, .85, z], [x, .868, z], .006, i % 2 ? '#9a9a90' : '#31506e', 8)
   }
+  //<radio-parts
+  valvesAndBoards(g)
+  //radio-parts>
   said('shop-radio-parts')
   for (const [x, turn, tone] of [[2.86, .4, '#b3271e'], [2.95, -.2, '#d0a02c'], [3.82, .2, '#2a5c46']] as const)
     rod(g, [x, .858, -4.82], [x + .12 * Math.cos(turn), .858, -4.82 + .12 * Math.sin(turn)], .008, tone, 8)
+  //<screwdrivers
+  driverRack(g)
+  //screwdrivers>
   said('shop-screwdrivers')
   wire(g, [[3.95, .85, -5.22], [3.95, 1.18, -5.2], [3.86, 1.3, -5.06], [3.8, 1.24, -4.95]], .008, iron)
   const shade = new T.Mesh(new T.ConeGeometry(.075, .085, 20, 1, true), new T.MeshLambertMaterial({ color: '#41604d', side: T.DoubleSide }))
@@ -78,9 +114,15 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   loose.add(beam)
   said('lamp')
   telephone(g, 2.86, .845, -5.1)
+  //<repair-telephone
+  telephoneCorner(g)
+  //repair-telephone>
   said('shop-repair-telephone')
   rod(g, [3.2, 0, -4.38], [3.2, .46, -4.38], .03, iron)
   rod(g, [3.2, .46, -4.38], [3.2, .5, -4.38], .16, '#7d3a28', 24)
+  //<repair-stool
+  stoolSeat(g)
+  //repair-stool>
   said('shop-repair-stool')
   // Televisions crowd the rear wall to the ceiling.
   for (let row = 0; row < 5; row++) {
@@ -126,6 +168,9 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
       g.add(coil)
     }
   }
+  //<radios
+  radioTickets(g)
+  //radios>
   said('shop-wire-coils')
   put(boxFan(.42), 4.6, 0, south - .12, Math.PI)
   said('fan')
@@ -135,6 +180,10 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   fan.position.set(4.6,.43,south-.12)
   fan.rotation.y = Math.PI + .1
   loose.add(fan)
+  //<repair-stall
+  wallClocks(g)
+  said('shop-repair-stall')
+  //repair-stall>
   const sign = enamel('\u{9418}\u{9336}\u{96fb}\u{5668}', .78, .21, '#e6dcc0', '#a22a1e', 0, 'RADIO TV CLOCKS')
   sign.position.set(signX + .031, 2.32, -3.53)
   sign.rotation.y = -Math.PI / 2

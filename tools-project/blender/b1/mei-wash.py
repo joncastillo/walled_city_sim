@@ -172,7 +172,10 @@ class Hung:
                     p = mid + ax * c * (1 + .08 * self.n(t * 7, side))
                     row.append(self.p(p.x, p.y, math.sin(q) * (deep + crease) + .006 * t))
                 rows.append(row)
-            garments.sheet(rows, body, UV, closed=True)
+            if tailored:
+                mei_details.sleeve_cloth(rows, body, UV)
+            else:
+                garments.sheet(rows, body, UV, closed=True)
             garments.tube(rows[0] + [rows[0][0]], .0024, body, 3, UV)     # armhole seam
             end = rows[-1]
             garments.tube(end + [end[0]], .0022, trim, 3, UV)
@@ -517,7 +520,12 @@ def second():
     shaded(h, lambda: h.skirt(cloth('plaid', '#7a3b36'), long=.49), foot=-.63, half=.24,
            fade=.14, damp=.2, soil=.08)
     h = Hung(-.49, -.2, 23)
-    shaded(h, lambda: h.shirt(cloth('white', '#d8d3c4'), cloth('collar', '#d4cbb4'), long=.54, sleeve=.45, half=.176, waist=.15, neck=.044), foot=-.65)
+    white = cloth('white', '#d8d3c4')
+
+    def checked():
+        h.shirt(white, white, long=.45, sleeve=.36, half=.164, waist=.14, neck=.042, tailored=True, drag=.9, tail=.02)
+        mei_details.label(h)
+    shaded(h, checked, foot=-.55, fade=.04, damp=.1, soil=.17, collar=(-.075, .048))
     h = Hung(.3, .16, 27)
     shaded(h, lambda: h.trousers(cloth('khaki', '#8a7a58'), long=.6, half=.126, style='chino'), foot=-.6, half=.13,
            fade=.08, damp=.18, soil=.2)

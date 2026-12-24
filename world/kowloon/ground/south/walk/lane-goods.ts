@@ -1,8 +1,10 @@
+import { paintedMap } from '../../../../../materials/painted'
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
 import { jerryCan, sacks } from './lane-stock'
+import { mirroredMap } from '../../../../../materials/painted'
 import { shopFinish } from '../../../../../materials/shop-finish'
 
 // Goods along South Street, after cutouts goods-3 (hung carrier bags), goods-4 (stacked sacks)
@@ -65,6 +67,103 @@ function print(base: string, panel: string, word: string, seed: number) {
   }, seed)
 }
 
+// The pleated mouth of a carrier standing up above its knot.
+function gather(g: T.Group, material: T.MeshStandardMaterial, x: number, neck: number, z: number, width: number, seed: number) {
+  const r = random(seed * 31)
+  const frill = new T.CylinderGeometry(1, .012 / (width * .2), 1, 40, 5, true), p = frill.attributes.position
+  const phase = r() * 6
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) + .5, angle = Math.atan2(p.getZ(i), p.getX(i))
+    const pleat = 1 + t * (.34 * Math.sin(angle * 7 + phase) + .16 * Math.sin(angle * 13))
+    // Two ears where the handles were.
+    const ear = .045 * t * t * Math.pow(Math.abs(Math.cos(angle)), 8)
+    p.setXYZ(i, p.getX(i) * pleat * width * .2, t * (.052 + .012 * Math.sin(angle * 5 + phase)) + ear, p.getZ(i) * pleat * width * .13)
+  }
+  frill.computeVertexNormals()
+  const thin = material.clone()
+  thin.side = T.DoubleSide
+  mesh(g, frill, thin, x, neck - .006, z)
+}
+
+// Spring onions bought on the way home, their tops out of the neck of the bag.
+function scallions(g: T.Group, x: number, y: number, z: number, seed: number) {
+  const r = random(seed * 97)
+  for (let i = 0; i < 7; i++) {
+    const lean = -.11 + i * .02 + (r() - .5) * .03, top = .1 + r() * .09
+    wire(g, [[x, y - .08, z], [x + lean * .35, y + .03, z + .012], [x + lean, y + top, z + .02 + r() * .03]], .0038, i % 3 ? '#4f7a32' : '#6f9440')
+    wire(g, [[x, y - .1, z], [x + lean * .3, y + .015, z + .012]], .0052, '#d8ddc4')
+  }
+}
+
+function newsRoll(g: T.Group, x: number, y: number, z: number) {
+  const print = map(256, 128, (c, r) => {
+    c.fillStyle = '#cfc5a6'
+    c.fillRect(0, 0, 256, 128)
+    c.fillStyle = '#38332a'
+    for (let row = 8; row < 128; row += 7) for (let col = 6; col < 250; col += 5) if (r() < .72) c.fillRect(col, row, 3, 3 + (row < 24 ? 8 : 0))
+  }, 19)
+  const roll = mesh(g, new T.CylinderGeometry(.027, .02, .16, 14, 1, true), new T.MeshStandardMaterial({ map: print, roughness: .9, side: T.DoubleSide }), x, y, z)
+  roll.rotation.z = -.42
+}
+// Oranges showing through the thin red bag.
+function oranges(g: T.Group, x: number, y: number, z: number) {
+  const peel = new T.MeshStandardMaterial({ color: '#c9701a', roughness: .55, emissive: '#3a1c04' })
+  for (const [dx, dy, dz] of [[-.07, .02, .01], [0, .005, .035], [.068, .028, -.005], [-.035, .075, .035], [.036, .08, .025], [.002, .14, .03]])
+    mesh(g, new T.SphereGeometry(.037, 16, 12), peel, x + dx, y + dy, z + dz)
+}
+// Leaf vegetables with their heads over the mouth of the bag.
+function greens(g: T.Group, x: number, y: number, z: number) {
+  const r = random(61)
+  const leaf = map(64, 128, c => {
+    c.fillStyle = '#47702c'
+    c.fillRect(0, 0, 64, 128)
+    c.strokeStyle = '#d5dfb0'
+    c.lineWidth = 6
+    c.beginPath(); c.moveTo(32, 128); c.lineTo(32, 20); c.stroke()
+    c.lineWidth = 2
+    for (let y = 30; y < 110; y += 16) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(32, y + 18); c.lineTo(32 + s * 28, y - 6); c.stroke() }
+  }, 4)
+  const skin = new T.MeshStandardMaterial({ map: leaf, roughness: .7, side: T.DoubleSide })
+  for (let i = 0; i < 9; i++) {
+    const blade = new T.SphereGeometry(.5, 10, 8), p = blade.attributes.position
+    for (let v = 0; v < p.count; v++) {
+      const u = p.getY(v) + .5
+      p.setXYZ(v, p.getX(v) * .06 * (.25 + u), u * (.13 + .002 * i), p.getZ(v) * .008 + .018 * u * u + .004 * Math.sin(p.getX(v) * 30) * u)
+    }
+    blade.computeVertexNormals()
+    const piece = mesh(g, blade, skin, x + .035 + (r() - .5) * .07, y - .05, z + (r() - .3) * .045)
+    piece.rotation.set((r() - .3) * .5, r() * 1.2 - .6, -.25 - r() * .75)
+  }
+}
+// Folded cloth, paper parcels and tins pushed onto the shelves behind the bags.
+function shelfStock(g: T.Group, creases: T.Texture) {
+  const r = random(73)
+  const cloth = (color: string) => new T.MeshStandardMaterial({ color, roughness: .92, bumpMap: creases, bumpScale: 2 })
+  const fold = (x: number, y: number, z: number, width: number, colors: string[]) => {
+    for (const [i, color] of colors.entries()) {
+      const piece = mesh(g, sackShape(width - .012 * r(), .036, .17, 81 + i), cloth(color), x + (r() - .5) * .022, y + i * .033, z)
+      piece.rotation.y = (r() - .5) * .14
+    }
+  }
+  fold(-.07, 1.593, .16, .3, ['#7c2420', '#7c2420', '#d6cfbd', '#8d3028'])
+  fold(-.3, 1.3, .17, .17, ['#b9901f', '#c8c3b4', '#31506b', '#c58418', '#c8c3b4'])
+  fold(.0, 1.3, .15, .25, ['#4a3b30', '#70614c', '#4a3b30'])
+  fold(-.2, 1.08, .13, .28, ['#6d5a44', '#31506b'])
+  // Brown paper parcels tied with red and white string.
+  for (const [x, y, w, h] of [[-.31, 1.45, .14, .13], [.04, 1.43, .13, .1], [.035, 1.525, .1, .085]] as const) {
+    box(g, [x, y, .17], [w, h, .13], new T.MeshStandardMaterial({ color: '#9b7a4e', roughness: .9, bumpMap: creases, bumpScale: 2 }))
+    box(g, [x, y, .237], [.006, h + .004, .003], '#b5473a')
+    box(g, [x, y, .238], [w + .004, .006, .003], '#b5473a')
+    mesh(g, new T.PlaneGeometry(w * .42, h * .32), new T.MeshStandardMaterial({ color: '#d8ceb0', roughness: .8 }), x - w * .2, y + h * .2, .2405)
+  }
+  // Two dented biscuit tins.
+  const tin = new T.MeshStandardMaterial({ color: '#8b9089', roughness: .42, metalness: .65 })
+  for (const [x, y] of [[-.15, 1.45], [-.15, 1.525]]) {
+    rod(g, [x, y - .035, .17], [x, y + .035, .17], .055, tin, 20)
+    rod(g, [x, y - .018, .17], [x, y + .018, .17], .0565, y > 1.5 ? '#2f5d46' : '#8a2f22', 20)
+  }
+}
+
 export function carrierBags() {
   const g = new T.Group()
   const iron = new T.MeshStandardMaterial({ color: '#2e2a25', roughness: .55, metalness: .6 })
@@ -108,19 +207,21 @@ export function carrierBags() {
   }, 71)
   const cloth = (shape: T.BufferGeometry, material: T.Material, x: number, y: number, z: number, turn = 0) => { mesh(g, shape, material, x, y, z).rotation.z = turn }
   said('shop-bag-shelf')
-  cloth(sackShape(.58, .19, .28, 77), new T.MeshStandardMaterial({ map: check, roughness: .9 }), -.16, 1.96, .17, -.07)
+  cloth(sackShape(.58, .19, .28, 77), new T.MeshStandardMaterial({ map: paintedMap('stripecloth', 'color'), roughness: .9 }), -.16, 1.96, .17, -.07)
   box(g, [.13, 1.96, .06], [.13, .16, .03], '#8a6a34')
   said('shop-cloth-bundle')
+  // A feather duster hangs by its loop from the shelf rail.
+  rod(g, [-.27, 1.8, .3], [-.29, 1.5, .31], .009, '#8a6a34', 8)
+  const feather = new T.MeshStandardMaterial({ color: '#5a3a22', roughness: .95 }), tip = new T.MeshStandardMaterial({ color: '#a87a3c', roughness: .95 })
+  for (let k = 0; k < 46; k++) {
+    const a = k * 2.4, down = (k % 9) / 9, m = mesh(g, new T.ConeGeometry(.012, .13, 4), k % 4 ? feather : tip, -.29 + Math.cos(a) * (.012 + down * .035), 1.47 - down * .1, .31 + Math.sin(a) * (.012 + down * .035))
+    m.rotation.set(Math.sin(a) * .42, 0, Math.PI - Math.cos(a) * .42)
+  }
+  said('shop-bag-shelf')
   // What is crammed on the shelves behind the hung bags.
   const soft = (w: number, h: number, color: string, x: number, y: number, z: number, seed: number) =>
     cloth(sackShape(w, h, .16, seed), new T.MeshStandardMaterial({ color, roughness: .6, bumpMap: creases, bumpScale: 4 }), x, y, z, (seed % 5 - 2) * .06)
-  soft(.3, .2, '#7c2420', -.07, 1.64, .14, 81)
-  soft(.2, .18, '#b9901f', -.31, 1.43, .15, 82)
-  soft(.18, .09, '#c8c3b4', -.31, 1.32, .2, 83)
-  soft(.14, .06, '#c58418', -.27, 1.25, .26, 84)
-  soft(.26, .14, '#4a3b30', .0, 1.34, .14, 85)
-  soft(.22, .2, '#2b2a2c', .03, 1.48, .2, 86)
-  soft(.3, .15, '#6d5a44', -.2, 1.11, .12, 87)
+  shelfStock(g, creases)
   said('shop-bag-shelf')
   const hook = (x: number, y: number, z: number) => wire(g, [[x - .03, y + .02, z - .01], [x, y + .035, z], [x + .012, y, z], [x - .005, y - .07, z], [x - .02, y - .09, z], [x - .035, y - .07, z]], .005, steel)
   const bag = (x: number, neck: number, z: number, width: number, drop: number, material: T.MeshStandardMaterial, seed: number) => {
@@ -129,25 +230,44 @@ export function carrierBags() {
     // Handles pulled into one twisted knot.
     for (const side of [-1, 1]) wire(g, [[x + side * .014, neck - .04, z], [x + side * .02, neck + .02, z], [x + side * .004, neck + .045, z]], .008, material)
     mesh(g, new T.IcosahedronGeometry(.018, 0), material, x, neck - .012, z)
+    gather(g, material, x, neck, z, width, seed)
     hook(x + .008, neck + .085, z)
     wire(g, [[x + .008, neck + .115, z], [x + .008, 1.845, .3]], .0035, steel)
   }
-  bag(.2, 1.66, .31, .32, .5, plastic({ map: print('#7a1c30', '', '', 3), transparent: true, opacity: .8, roughness: .22 }), 5)
+  const film = mirroredMap('redfilm')
+  bag(.2, 1.66, .31, .32, .5, plastic({ map: film, bumpMap: film, bumpScale: 3, color: '#9a5a6a', transparent: true, opacity: .84, roughness: .22 }), 5)
+  oranges(g, .2, 1.183, .31)
   said('shop-bag-red')
   bag(-.07, 1.45, .35, .3, .33, plastic({ map: print('#b4a260', '#a8241a', '', 9) }), 12)
+  scallions(g, -.115, 1.43, .35, 5)
+  newsRoll(g, -.04, 1.42, .34)
   said('shop-bag-lee-man')
   bag(-.12, 1.22, .33, .42, .31, plastic({ map: print('#c2ae68', '', 'WING LOK', 15), transparent: true, opacity: .95 }), 21)
+  greens(g, -.235, 1.205, .39)
+  // A price slip on a string dangles from the handles.
+  const slip = map(64, 96, c => {
+    c.fillStyle = '#d8cda8'; c.fillRect(0, 0, 64, 96)
+    c.fillStyle = '#8a2418'; c.font = '700 30px "Noto Sans CJK TC", sans-serif'; c.textAlign = 'center'; c.fillText('\u{83dc}', 32, 36); c.fillText('$2', 32, 76)
+  }, 73)
+  wire(g, [[-.12, 1.25, .34], [-.02, 1.17, .5], [-.015, 1.13, .52]], .0016, '#b5a272')
+  mesh(g, new T.PlaneGeometry(.055, .082), new T.MeshStandardMaterial({ map: slip, roughness: .9, side: T.DoubleSide }), -.015, 1.09, .522).rotation.z = .12
   said('shop-bag-wing-lok')
   // The ribbed wool cap hung over them.
-  const knit = map(64, 64, c => {
-    c.fillStyle = '#3a4152'
-    c.fillRect(0, 0, 64, 64)
-    c.fillStyle = '#1d2230'
-    for (let i = 0; i < 64; i += 5) c.fillRect(0, i, 64, 2)
-  }, 2)
-  const cap = mesh(g, new T.SphereGeometry(.1, 24, 16), new T.MeshStandardMaterial({ map: knit, bumpMap: knit, bumpScale: 4, roughness: 1 }), -.21, 1.45, .45)
-  cap.scale.set(1.05, 1.15, .65)
-  cap.rotation.z = -.75
+  // A crown with a turned-up cuff, ribbed all round and slouched a little on its hook.
+  const profile = [[.088, .002], [.103, .006], [.107, .03], [.104, .052], [.093, .054], [.095, .08], [.086, .108], [.064, .132], [.034, .147], [0, .152]]
+  const beanie = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 96)
+  const at = beanie.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i), z = at.getZ(i), rib = 1 + .028 * Math.sin(Math.atan2(x, z) * 32)
+    at.setXYZ(i, x * rib + y * y * .9, y + .005 * Math.sin(Math.atan2(x, z) * 3) * (y / .152), z * rib * (1 - y * 1.6))
+  }
+  beanie.computeVertexNormals()
+  const uv = beanie.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 1.6)
+  const knit = paintedMap('woolknit', 'color')
+  const cap = mesh(g, beanie, new T.MeshStandardMaterial({ map: knit, bumpMap: knit, bumpScale: 2, color: '#c4cde0', roughness: 1, side: T.DoubleSide }), -.25, 1.45, .47)
+  cap.scale.z = .75
+  cap.rotation.z = -.7
   wire(g, [[-.13, 1.56, .44], [-.11, 1.7, .36], [-.1, 1.845, .3]], .004, steel)
   said('shop-wool-cap')
   // The old wall fan box at the top right.

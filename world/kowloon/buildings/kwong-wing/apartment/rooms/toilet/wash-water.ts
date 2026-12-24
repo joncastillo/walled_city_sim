@@ -1,30 +1,60 @@
 import * as T from 'three'
-import { canvasMap } from '../../../../../../../materials/canvas-map'
+import ripples from './ripples.webp'
 import { tier } from '../../../../../../../engine/quality'
-import { random, rod } from '../../../../../../../engine/objects'
+import { rod } from '../../../../../../../engine/objects'
 import { metal } from '../../../../../../../components/household/fittings'
 
 let surface: T.Material
 function storedWater() {
   if (surface) return surface
-  const map = canvasMap(192, 192, c => {
-    const r = random(90)
-    const gradient = c.createRadialGradient(96, 96, 20, 96, 96, 96)
-    gradient.addColorStop(0, '#697d72')
-    gradient.addColorStop(.86, '#49615f')
-    gradient.addColorStop(.96, '#385456')
-    gradient.addColorStop(1, '#a1ada3')
-    c.fillStyle = gradient
-    c.fillRect(0, 0, 192, 192)
-    for (let i = 0; i < 75; i++) {
-      c.strokeStyle = i % 2 ? '#d3d6ad6c' : '#38433f67'
-      const a = r() * 6
-      c.beginPath()
-      c.arc(127, 86, 37 + r() ** 2 * 99, a, a + r() * .76)
-      c.stroke()
-    }
+  // P-H3-Image, seed 163, drawn ripple guide. Inferred surface.
+  const map = new T.TextureLoader().load(ripples)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 4
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  surface = new T.MeshPhongMaterial({
+    map, transparent: true, opacity: .24, depthWrite: false,
+    shininess: 85, specular: '#dae4e8',
   })
-  return surface = new T.MeshPhongMaterial({ map, shininess: 36, specular: '#98a392' })
+  // Map coordinates span the 282 mm waterline. At either contact edge,
+  // bend the reflection up towards the plastic over the last few mm.
+  surface.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec2 at = (vMapUv - 0.5) * 0.282;
+      vec2 fromCup = at - vec2(0.045, 0.015);
+      float edge = 0.141 - length(at);
+      float gap = length(fromCup) - 0.054;
+      float rim = 1.0 - smoothstep(0.0, 0.0035, min(edge, gap));
+      vec2 slope = 0.048 * cos(340.0 * gap + 0.7 * sin(72.0 * at.x)) * normalize(fromCup) * exp(-gap * 18.0);
+      slope += rim * 0.52 * (edge < gap ? -normalize(at) : normalize(fromCup));
+      vec3 n = normalize(normal + mat3(viewMatrix) * vec3(slope.x, 0.0, -slope.y));
+      vec3 eye = normalize(vViewPosition);
+      float grazing = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
+      float fresnel = 0.02 + 0.98 * pow(grazing, 5.0);
+      // Project the cup and handle down the reflected view ray in
+      // water-plane coordinates. Their heights are relative to the fill.
+      vec3 ray = reflect(-eye, n) * mat3(viewMatrix);
+      vec2 lean = vec2(ray.x, -ray.z) / max(ray.y, 0.12);
+      float up = clamp(-dot(fromCup, lean) / max(dot(lean, lean), 0.001), 0.0, 0.047);
+      float cup = length(fromCup + up * lean) - (0.054 + 0.19 * up);
+      vec2 handle = vec2(-0.002, -0.017) - 0.032 * lean;
+      vec2 span = vec2(-0.138, -0.094) - 0.032 * lean;
+      float along = clamp(dot(at - handle, span) / max(dot(span, span), 0.0001), 0.0, 1.0);
+      float stick = length(at - handle - along * span) - 0.012;
+      float blue = 1.0 - smoothstep(-0.009, 0.008, min(cup, stick));
+      float shine = smoothstep(0.986, 1.0, dot(ray, normalize(vec3(0.42, 1.0, -0.32))));
+      shine *= 1.0 - blue;
+      float farEdge = 1.0 - smoothstep(0.000, 0.008, edge);
+      float glint = farEdge * smoothstep(0.05, 0.54, dot(lean, at) * 7.1)
+        * (0.64 + 0.36 * sin(155.0 * at.x + 7.0 * sin(42.0 * at.y)));
+      outgoingLight += vec3(0.68, 0.76, 0.78) * glint;
+      outgoingLight += vec3(0.54, 0.63, 0.68) * (fresnel + shine * 0.23 + rim * 0.055);
+      outgoingLight = mix(outgoingLight, vec3(0.028, 0.102, 0.176), 0.82 * blue);
+      diffuseColor.a = min(0.94, 0.086 + fresnel + shine * 0.16 + rim * 0.19 + blue * grazing * 0.33 + glint * 0.23);
+      #include <opaque_fragment>
+    `)
+  }
+  return surface
 }
 
 // Water meets the floating dipper at 21 mm up its sloping side. Leave the

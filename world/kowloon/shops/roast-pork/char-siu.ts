@@ -1,3 +1,7 @@
+//<kam-kee-sign
+import { repaint } from '../../../../materials/painted'
+import { kamKeeBoard } from './kam-kee-board'
+//kam-kee-sign>
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { drumOven, gasCylinder, waterDrum } from '../../../../components/props/drum'
@@ -36,10 +40,16 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   }
   sign.rotation.y = Math.PI
   g.add(sign)
+  //<kam-kee-sign
+  sign.material.side = T.FrontSide
+  // Raised gold characters on red lacquer, painted as one board.
+  repaint(sign, 'kamkee')
+  kamKeeBoard(g, sign, x, 2.8, face - .98)
+  //kam-kee-sign>
   said('shop-kam-kee-sign')
 
   // Split carcasses crowd the wet floor, waiting to be washed and cut.
-  for (const [name, dx, z, turn, size] of [['splayed-0', -.3, 1.02, .42, 1.22], ['splayed-1', .36, 1.9, -.5, 1.3], ['splayed-0', -.42, 2.72, 2.85, .9]] as const) {
+  for (const [name, dx, z, turn, size] of [['splayed-0', -.3, 1.02, .42, 1.22], ['splayed-1', .08, 2.04, -.5, 1.3], ['splayed-0', -.42, 2.72, 2.85, .9]] as const) {
     const pig = carcass(name)
     pig.position.set(x + dx, .004 + (z - 1) * .012, face + z)
     pig.rotation.y = turn
@@ -85,6 +95,17 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
     rim.position.set(px, y + size * .55, z)
     g.add(rim)
     rod(g, [px, y + .004, z], [px, y + .014, z], size * .72, tone, 26)
+    // Enamel knocked off the rolled rim to black iron, and a greasy tide ring inside.
+    const chip = new T.MeshStandardMaterial({ color: '#17120e', roughness: .55, metalness: .5 })
+    for (let k = 0; k < 6; k++) {
+      const arc = new T.Mesh(new T.TorusGeometry(size, .0135, 5, 6, .06 + (k % 3) * .07), chip)
+      arc.rotation.set(Math.PI / 2, 0, k * 1.13 + px * 7)
+      arc.position.set(px, y + size * .55, z)
+      g.add(arc)
+    }
+    const tide = new T.Mesh(new T.TorusGeometry(size * .83, .004, 4, 30).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#6b5132', roughness: .25, transparent: true, opacity: .8 }))
+    tide.position.set(px, y + size * .22, z)
+    g.add(tide)
   }
   basin(x - 1.05, 0, face + 2.7, .27, '#c4561f')
   basin(x - 1.05, .1, face + 2.7, .29, '#3f6b4c')
@@ -108,7 +129,8 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   const knife = cleaver()
   knife.position.set(block[0] + .03, .63, block[1] - .02)
   knife.rotation.y = .5
-  g.add(knife)
+  // At work, the cook has it in their hand.
+  if (!staff) g.add(knife)
   said('shop-chopping-block')
   // Buckets on a high shelf.
   box(g, [x + 1.33, 1.37, face + 2.3], [.22, .035, .9], reclaimed(3))

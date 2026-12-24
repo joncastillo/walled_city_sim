@@ -1,9 +1,36 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { box, rod, wire } from '../../../engine/objects'
+import url from './trade-props-noodle.glb?url'
+
+// Shapes cleaned from drafts by tools-project/blender/b1/draft-props.py. Until loaded, the box-and-rod machines stand.
+const shapes = new Map<string, T.Object3D>()
+export async function loadNoodleMachines() {
+  if (shapes.size) return
+  const { scene } = await new GLTFLoader().loadAsync(url)
+  for (const shape of [...scene.children]) shapes.set(shape.name, shape)
+}
+function machine(name: string, cast: T.Material, steel: T.Material) {
+  const shape = shapes.get(name)
+  if (!shape) return null
+  const paint = (color: string, roughness: number, metalness: number) => new T.MeshStandardMaterial({ color, roughness, metalness, map: (cast as T.MeshStandardMaterial).map })
+  const materials: Record<string, T.Material> = { 'draft-cast': cast, 'draft-steel': steel, 'draft-rust': paint('#7a4a34', .6, .5), 'draft-cream': paint('#e8d8a8', .55, 0), 'draft-wood': paint('#8a4a2c', .5, 0) }
+  const piece = shape.clone(), g = new T.Group()
+  piece.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    o.geometry = o.geometry.clone()
+    o.material = materials[(o.material as T.Material).name] ?? cast
+  })
+  piece.rotation.y = -Math.PI / 2 // the draft's front turned to the bench front, -X
+  g.add(piece)
+  return g
+}
 
 // Bench origin in metres, front faces -X. Preview with ?start=workshop.
 export function mixer(cast:T.Material,steel:T.Material) {
+  const drafted=machine('mixer',cast,steel)
+  if(drafted)return drafted
   const g=new T.Group()
   function body(x:number,y:number,w:number,h:number,d:number,r:number){
     const part=new T.Mesh(new RoundedBoxGeometry(w,h,d,3,r),cast)
@@ -33,6 +60,8 @@ export function mixer(cast:T.Material,steel:T.Material) {
 }
 
 export function cutter(frame:T.Material,steel:T.Material){
+  const drafted=machine('cutter',frame,steel)
+  if(drafted)return drafted
   const g=new T.Group()
   const brass=new T.MeshStandardMaterial({color:'#b49553',metalness:.36,roughness:.48})
   for(const s of [-1,1]){

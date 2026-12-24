@@ -10,6 +10,7 @@ import { fitted, furniture, units } from './layout'
 import { salon } from './rooms/salon'
 import { stair } from './plan'
 export { aerials } from './aerials'
+export { eighthFittings } from './eighth-fittings'
 // Study captures light the room under the camera.
 export { switchRooms } from './switching'
 import { lamps, lampGlass } from './lamps'
@@ -36,6 +37,7 @@ function meiLampAt(pos: T.Vector3) {
 
 export const building = {
   units,
+  floorY,
   // What the game is to draw in the rooms of each floor, and that floor's height.
   floors: () => fitted.rooms ? Array.from({ length: top - 1 }, (_, i) => ({ y: floorY(i + 1), items: furniture(i + 1) })) : [],
   // The shop's inside north-west corner and size, for the game to furnish.

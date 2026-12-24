@@ -1,3 +1,5 @@
+import { alleyMouth } from './alley-mouth'
+import { pavementThings } from './pavement-things'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
@@ -59,6 +61,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
   for (const [near, far, shop, seed] of [[curb + .16, 0, 0, 1], [farWalk, farCurb - .16, farWalk, 2]])
     g.add(tag(pavementWear(-28.6, 29, near, far, shop, seed), 'road-pavement'))
+  about(g, 'road-pavement', () => pavementThings(g, curb))
   g.add(tag(kerb(-28.6, 29, curb + .078, -1), 'road-kerb'))
   g.add(tag(kerb(-28.6, 29, farCurb - .078, 1), 'road-kerb'))
   for (let n = 0, x = -27; x < 29; n++, x += 4.35) {
@@ -70,12 +73,13 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   for (const [i, fence] of railings.entries())
     g.add(tag(guardRail(fence.west, fence.east, (fence.north + fence.south) / 2, i), 'road-railing'))
   frontage(g)
+  about(g, 'ttt-alley-mouths', () => alleyMouth(g))
   streetStalls(g)
   estate(g)
 }
 
 // A cast iron gully grating in its frame, silted and littered, with a throat cut into the kerb behind it.
-let castIron: T.Material | undefined
+let castIron: T.Material | undefined, wetPatch: T.Material | undefined
 function drain(g: T.Group, x: number, z: number) {
   castIron ??= new T.MeshStandardMaterial({ color: '#4a4740', roughness: .55, metalness: .6 })
   const q = random(Math.round(x * 10) + 700)
@@ -90,6 +94,21 @@ function drain(g: T.Group, x: number, z: number) {
   for (const s of [-1, 1]) for (const d of [-1, 1]) rod(g, [x + s * .256, .012, z + d * .134], [x + s * .256, .018, z + d * .134], .011, '#6a5138', 8)
   box(g, [x, .0125, z + .172], [.46, .025, .03], '#121210')
   box(g, [x, .029, z + .174], [.54, .009, .042], castIron)
+  // Grey water standing over the silted end, and the dark tide it leaves round the frame.
+  wetPatch ??= new T.MeshStandardMaterial({ color: '#14130f', roughness: .06, metalness: .3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    alphaMap: canvasMap(128, 128, c => {
+      c.fillStyle = '#000'; c.fillRect(0, 0, 128, 128)
+      const w = random(5)
+      for (let i = 0; i < 46; i++) {
+        const px = 64 + (w() - .5) * 74, py = 64 + (w() - .5) * 46, f = c.createRadialGradient(px, py, 0, px, py, 9 + w() * 22)
+        f.addColorStop(0, 'rgba(255,255,255,.5)'); f.addColorStop(1, 'rgba(255,255,255,0)')
+        c.fillStyle = f; c.fillRect(0, 0, 128, 128)
+      }
+    }) })
+  const water = new T.Mesh(new T.PlaneGeometry(1.15, .62), wetPatch)
+  water.rotation.set(-Math.PI / 2, 0, (q() - .5) * .3)
+  water.position.set(x - .12 + q() * .1, .016, z - .04)
+  g.add(water)
   for (let i = 0; i < 34; i++) {
     const bit = box(g, [x + (q() - .5) * .66, .015 + q() * .004, z + (q() - .5) * .3], [.008 + q() * .04, .003 + q() * .005, .006 + q() * .018],
       ['#6e5a34', '#3d3424', '#8d8062', '#4c5230', '#c9c2a8'][Math.floor(q() * q() * 5)])

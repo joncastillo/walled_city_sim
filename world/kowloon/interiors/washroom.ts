@@ -1,4 +1,6 @@
 import { sections } from '../shops/shared/said'
+import { pail } from '../../../components/household/pail'
+import { shopFinish } from '../../../materials/shop-finish'
 import { washCorner } from '../../../components/plumbing/wash-corner'
 import { washTile } from '../../../components/plumbing/wash-corner/tile'
 import { exhaustFan } from '../../../components/household/exhaust-fan'
@@ -57,18 +59,21 @@ export function squatPan(g: T.Group,x: number,z: number) {
 
 export function washBucket(g:T.Group,x:number,y:number,z:number) {
   const said=sections(g)
-  const profile = [[0,0],[.164,0],[.202,.413],[.212,.417],[.212,.432],
-    [.19,.43],[.154,.018],[0,.018]]
-  const pail = new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),28),
-    new T.MeshPhongMaterial({color:'#477778',shininess:39}))
-  pail.position.set(x,y,z)
-  g.add(pail)
-  rod(g,[x,y+.314,z],[x,y+.318,z],.178,'#456265',28)
-  wire(g,[[x-.2,y+.38,z],[x-.165,y+.224,z+.12],[x,y+.165,z+.19],
-    [x+.165,y+.224,z+.12],[x+.2,y+.38,z]],.005,'#8b836a')
-  const red='#b64e39'
-  rod(g,[x,y+.322,z],[x,y+.397,z],.082,red,24)
-  rod(g,[x,y+.399,z],[x,y+.402,z],.074,'#66362a',24)
-  rod(g,[x,y+.37,z+.064],[x,y+.497,z+.23],.013,red)
+  const bucket = pail('#5f9a9c', .205, .43)
+  bucket.position.set(x,y,z)
+  g.add(bucket)
+  const water = new T.Mesh(new T.CircleGeometry(.19,40),
+    new T.MeshStandardMaterial({color:'#24362f',roughness:.04,transparent:true,opacity:.82}))
+  water.rotation.x = -Math.PI/2
+  water.position.set(x,y+.33,z)
+  g.add(water)
+  // A plastic dipper floating in it, its handle resting on the lip.
+  const red = shopFinish('mouldplastic',.3,0,'#d8583c',.2)
+  const cup = new T.Mesh(new T.LatheGeometry([[0,0],[.062,0],[.07,.006],[.082,.07],[.087,.073],[.084,.077],[.077,.072],[.066,.01],[0,.008]]
+    .map(([r,h])=>new T.Vector2(r,h)),32),red)
+  cup.position.set(x-.02,y+.295,z-.03)
+  cup.rotation.x = .08
+  g.add(cup)
+  rod(g,[x-.02,y+.366,z+.045],[x+.03,y+.45,z+.232],.011,red,12)
   said('shop-wash-bucket')
 }

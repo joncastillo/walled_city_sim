@@ -1,5 +1,14 @@
+import { paintedMap } from '../../../../../materials/painted'
+import { canvasMap } from '../../../../../materials/canvas-map'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { sections } from '../../../shops/shared/said'
 import { delivery } from './delivery'
+//<bins
+import { laneBin } from './lane-bins'
+//bins>
+//<end-shutter
+import { rollShutter } from '../../../shops/shared/roll-shutter'
+//end-shutter>
 import { exitElevation } from './exit-front'
 import * as T from 'three'
 import { balcony } from '../../../../../components/architecture/balcony'
@@ -131,6 +140,14 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   for (const [a, b] of [[north, studyBays.east.north], [studyBays.east.south, south]])
     box(g, [east + 0.10, 1.58, (a + b) / 2], [0.2, 3.16, b - a], lime)
   box(g, [east + 0.10, 3.09, (studyBays.east.north + studyBays.east.south) / 2], [0.2, 0.14, studyBays.east.south - studyBays.east.north], lime)
+  //<end-shutter
+  // The steel shutter rolled up over the end opening, with its guides down both jambs.
+  const gate = rollShutter(studyBays.east.south - studyBays.east.north, 3.03)
+  gate.position.set(east - .1, 0, (studyBays.east.north + studyBays.east.south) / 2)
+  gate.rotation.y = Math.PI / 2
+  gate.userData.excludeFromBake = true
+  g.add(gate)
+  //end-shutter>
   said('shop-end-shutter')
   sundries(g, scene, tile, insideFloor)
   said('shop-sundries')
@@ -153,6 +170,7 @@ function shutterCovers(g: T.Group, west: number, bay: number, north: number, iro
   const positions: number[] = []
   const colors: number[] = []
   const indices: number[] = []
+  const uvs: number[] = []
   const r = random(352)
   // Improvised sheet-metal covers based on the south frontage photographs.
   for (const cover of [
@@ -176,6 +194,7 @@ function shutterCovers(g: T.Group, west: number, bay: number, north: number, iro
         const lip = depth + 0.065 * (fold / folds - 0.5) + (r() - 0.5) * 0.038
         positions.push(x, height + rib, north,
           x, height + rib - cover.drop * lip, north + lip)
+        uvs.push((x - west) / .7, 0, (x - west) / .7, lip / .7)
         const back = finish.clone().multiplyScalar(0.87 + r() * 0.22)
         const edge = back.clone().lerp(new T.Color('#594737'), 0.18 + r() * 0.24)
         colors.push(back.r, back.g, back.b, edge.r, edge.g, edge.b)
@@ -196,10 +215,12 @@ function shutterCovers(g: T.Group, west: number, bay: number, north: number, iro
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
   const covers = new T.Mesh(geometry, new T.MeshStandardMaterial({
-    vertexColors: true, side: T.DoubleSide, roughness: 0.69,
+    // The painted zinc spangle, tinted by each sheet's old paint.
+    map: paintedMap('galvtin', 'color'), color: new T.Color(1.7, 1.7, 1.7), vertexColors: true, side: T.DoubleSide, roughness: 0.69,
   }))
   covers.castShadow = true
   covers.receiveShadow = true
@@ -227,25 +248,80 @@ function groundBay(g: T.Group, x: number, width: number, z: number, facing: numb
   }
 }
 
+// A slat bench on steel legs: paint worn off where people sit, nails, stretchers and feet on tiles.
+function slatBench(g: T.Group, bench: { west: number, east: number, north: number, south: number }, iron: T.Material) {
+  const length = bench.east - bench.west, middle = (bench.west + bench.east) / 2
+  const r = random(2207)
+  const grain = canvasMap(512, 64, c => {
+    c.fillStyle = '#7a5b40'
+    c.fillRect(0, 0, 512, 64)
+    for (let i = 0; i < 90; i++) {
+      c.strokeStyle = i % 3 ? '#3c281a66' : '#c5a37a55'
+      c.lineWidth = .6 + r() * 1.8
+      const y = r() * 64
+      c.beginPath(); c.moveTo(0, y)
+      c.bezierCurveTo(170, y + (r() - .5) * 9, 340, y + (r() - .5) * 9, 512, y + (r() - .5) * 6)
+      c.stroke()
+    }
+    // Rubbed pale in the middle, grimy at both ends.
+    const worn = c.createRadialGradient(256, 32, 8, 256, 32, 170)
+    worn.addColorStop(0, '#d9bc9066'); worn.addColorStop(1, '#d9bc9000')
+    c.fillStyle = worn
+    c.fillRect(0, 0, 512, 64)
+    for (const x of [0, 482]) { c.fillStyle = '#1f160e77'; c.fillRect(x, 0, 30, 64) }
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = '#2a1c1055'
+      c.beginPath(); c.arc(r() * 512, r() * 64, .8 + r() * 3, 0, 7); c.fill()
+    }
+  })
+  const wood = new T.MeshLambertMaterial({ map: grain })
+  for (let i = 0; i < 4; i++) {
+    const z = bench.north + .055 + i * .128
+    const slat = new T.Mesh(new RoundedBoxGeometry(length - .012 * r(), .042, .108, 2, .009), wood)
+    slat.position.set(middle + (r() - .5) * .02, .44 + (r() - .5) * .005, z)
+    slat.rotation.y = (r() - .5) * .012
+    g.add(slat)
+    for (const x of [bench.west + .08, bench.east - .08]) for (const dz of [-.025, .025])
+      rod(g, [x, .46, z + dz], [x, .464, z + dz], .0065, '#3a2d24', 8)
+  }
+  for (const x of [bench.west + .08, bench.east - .08]) {
+    for (const z of [bench.north + .05, bench.south - .05]) {
+      box(g, [x, .22, z], [.045, .44, .045], iron)
+      box(g, [x, .012, z], [.072, .024, .072], '#5a4636')
+    }
+    box(g, [x, .405, (bench.north + bench.south) / 2], [.05, .03, bench.south - bench.north - .04], iron)
+    box(g, [x, .14, (bench.north + bench.south) / 2], [.022, .022, bench.south - bench.north - .09], iron)
+  }
+  box(g, [middle, .14, (bench.north + bench.south) / 2], [length - .17, .022, .022], iron)
+}
+
 function dressing(g: T.Group, iron: T.Material) {
   const [bench, crates, bins] = streetFurniture
   const said = sections(g)
-  for (const x of [bench.west + 0.08, bench.east - 0.08]) {
-    for (const z of [bench.north + 0.05, bench.south - 0.05])
-      box(g, [x, 0.22, z], [0.055, 0.44, 0.055], iron)
-  }
-  for (let i = 0; i < 4; i++)
-    box(g, [(bench.west + bench.east) / 2, 0.44, bench.north + 0.055 + i * 0.128],
-      [bench.east - bench.west, 0.045, 0.105], '#846950')
+  slatBench(g, bench, iron)
+  // Someone has left a folded newspaper and a palm leaf fan on the seat.
+  const news = canvasMap(128, 96, c => {
+    const r = random(2211)
+    c.fillStyle = '#bdb6a0'; c.fillRect(0, 0, 128, 96)
+    c.fillStyle = '#2e2b25'; c.fillRect(8, 7, 112, 12)
+    for (let y = 26; y < 90; y += 5) for (const x of [8, 48, 88]) c.fillRect(x, y, 20 + r() * 14, 2)
+    c.fillStyle = '#6e6a5f'; c.fillRect(48, 26, 36, 28)
+  })
+  const paper = box(g, [bench.west + .42, .462, (bench.north + bench.south) / 2], [.3, .014, .22], new T.MeshStandardMaterial({ map: news, roughness: .95 }))
+  paper.rotation.y = .28
+  const palm = new T.MeshStandardMaterial({ color: '#b59a5e', roughness: .85 })
+  const leaf = new T.Mesh(new T.CylinderGeometry(.11, .11, .007, 24), palm)
+  leaf.position.set(bench.east - .42, .46, (bench.north + bench.south) / 2)
+  leaf.scale.x = .85
+  g.add(leaf)
+  rod(g, [bench.east - .34, .462, (bench.north + bench.south) / 2], [bench.east - .2, .462, (bench.north + bench.south) / 2 + .05], .009, '#8a6a34', 8)
   said('shop-bench')
   delivery(g, crates.west, crates.north)
-  for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) {
-    const z = (bins.north + bins.south) / 2
-    rod(g, [x, 0, z], [x, h, z], 0.17, iron, 16)
-    rod(g, [x, h, z], [x, h + 0.055, z], 0.185, '#7d826e', 16)
-    box(g, [x, h + 0.065, z], [0.09, 0.04, 0.035], '#4b5348')
-  }
-
+  //<bins
+  laneBin(g, bins.west + .23, (bins.north + bins.south) / 2, .65, 61)
+  laneBin(g, bins.east - .18, (bins.north + bins.south) / 2, .47, 62, .42)
+  //bins>
+  //!bins for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) { const z = (bins.north + bins.south) / 2 rod(g, [x, 0, z], [x, h, z], 0.17, iron, 16) rod(g, [x, h, z], [x, h + 0.055, z], 0.185, '#7d826e', 16) box(g, [x, h + 0.065, z], [0.09, 0.04, 0.035], '#4b5348') }
   said('shop-bins')
   for (const [x, z] of [[10.45, 6.02], [14.16, street.south-1.21], [18.74, 5.81], [22.78, street.south-.82]]) {
     const grate = drainGrate()

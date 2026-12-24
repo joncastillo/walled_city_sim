@@ -1,5 +1,6 @@
 import { nameDentist } from './lane-docs'
 import * as T from 'three'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { textureURL } from '../../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { settle, shareMaterials } from './settle'
@@ -67,6 +68,32 @@ function shopkeeper(room: T.Group) {
   })
 }
 
+// The doorway every original shop shares: a worn concrete sill across the front, chipped along its nosing, with the
+// grime that collects against it and the dark tracks of feet in the middle. Inferred, not copied from a photograph.
+function threshold(room: T.Group, model: T.Object3D) {
+  room.updateMatrixWorld(true)
+  const box = new T.Box3().setFromObject(model).applyMatrix4(room.matrixWorld.clone().invert())
+  const wide = Math.min(box.max.x - box.min.x, 4.2) - .1, x = (box.min.x + box.max.x) / 2, z = box.min.z
+  const stone = new T.MeshStandardMaterial({ color: '#77736a', roughness: .8, map: wearMap() })
+  const nosing = new T.MeshStandardMaterial({ color: '#9b968a', roughness: .5, map: wearMap() })
+  const part = (geo: T.BufferGeometry, m: T.Material, u: number, y: number, w: number) => {
+    const mesh = new T.Mesh(geo, m)
+    mesh.position.set(u, y, w)
+    room.add(mesh)
+  }
+  // Laid in three lengths of slightly different height, so the joints show.
+  for (const [k, high] of [.042, .034, .046].entries()) {
+    part(new T.BoxGeometry(wide / 3 - .012, high, .2), stone, x + (k - 1) * wide / 3, high / 2, z + .04)
+    part(new T.CylinderGeometry(.012, .012, wide / 3 - .04 - k * .05, 8).rotateZ(Math.PI / 2), nosing, x + (k - 1) * wide / 3, high - .006, z - .06)
+  }
+  const dirt = new T.MeshBasicMaterial({ color: '#0d0a06', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(128, 32, c => {
+    const fade = c.createLinearGradient(0, 0, 0, 32)
+    fade.addColorStop(0, 'rgba(255,255,255,0)'); fade.addColorStop(1, 'rgba(255,255,255,.7)')
+    c.fillStyle = fade; c.fillRect(0, 0, 128, 32)
+  }) })
+  part(new T.PlaneGeometry(wide, .22).rotateX(-Math.PI / 2).rotateY(Math.PI), dirt, x, .006, z - .17)
+}
+
 export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean, dress?: (model: T.Group) => void) {
   const url = textureURL(kind === 'store' ? 'sundry.glb' : 'dentist.glb', files[kind])
   if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => low ? g.scene : reprint(g.scene, kind)))
@@ -95,6 +122,7 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
     shareMaterials(model)
     settle(model)
     room.add(model)
+    threshold(room, model)
   })
   if (kind === 'store') shopkeeper(room)
   if (!low) {

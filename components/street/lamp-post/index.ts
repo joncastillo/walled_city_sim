@@ -3,6 +3,7 @@ import { box, rod } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { poolGain } from '../../../engine-project/lighting/look'
 import { canvasMap } from '../../../materials/canvas-map'
+import { contactShadow } from '../../vehicles/contact-shadow'
 
 // 0 by day, 1 at night. The weather sets it; lamp heads and light pools follow it.
 export const lampLevel = { value: 0 }
@@ -50,12 +51,29 @@ function mast(g: T.Group, steel: T.Material, height: number) {
   const at = column.attributes.position, uv = column.attributes.uv
   for (let i = 0; i < at.count; i++) uv.setY(i, at.getY(i) * 1.6)
   g.add(new T.Mesh(column, steel))
+  // A rough concrete collar where the column was set into the pavement, and the damp, fouled ring round it.
+  const collar = new T.Mesh(new T.CylinderGeometry(.22, .26, .035, 9), aged('#6e695f'))
+  collar.position.y = .012
+  g.add(collar, contactShadow(.95, .95, .002))
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * .158, z = Math.sin(a) * .158
     rod(g, [x, .025, z], [x, .058, z], .014, steel, 6)
   }
   box(g, [0, .36, .119], [.115, .36, .018], steel)
   for (const y of [.22, .5]) rod(g, [0, y, .125], [0, y, .134], .009, '#1f1d19', 8)
+  // Layers of bills pasted round the column and half scraped off again.
+  const bills = canvasMap(256, 128, c => {
+    c.clearRect(0, 0, 256, 128)
+    for (const [x, y, w, h, ink] of [[10, 14, 70, 96, '#c9bc97'], [96, 30, 60, 74, '#a9584a'], [176, 8, 66, 88, '#bdb8a6']] as const) {
+      c.fillStyle = ink; c.fillRect(x, y, w, h)
+      c.fillStyle = 'rgba(30,24,16,.7)'
+      for (let k = 0; k < 7; k++) c.fillRect(x + 8, y + 10 + k * (h - 18) / 7, (w - 16) * (k % 3 ? .9 : .55), k ? 3 : 8)
+    }
+    for (let i = 0; i < 260; i++) c.clearRect(i * 97 % 256, i * 53 % 128, 2 + i % 9, 1 + i % 5)
+  })
+  const wrap = new T.Mesh(new T.CylinderGeometry(.1125, .117, .28, 20, 1, true, .7, 4.6), new T.MeshLambertMaterial({ map: bills, alphaTest: .5 }))
+  wrap.position.y = .96
+  g.add(wrap)
   const plate = new T.Mesh(new T.CylinderGeometry(.087, .087, .2, 12, 1, true, -.7, 1.4), new T.MeshLambertMaterial({ map: canvasMap(128, 160, c => {
     c.fillStyle = '#ded8c4'
     c.fillRect(0, 0, 128, 160)

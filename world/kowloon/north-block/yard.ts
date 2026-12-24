@@ -1,3 +1,4 @@
+import { canvasMap } from '../../../materials/canvas-map'
 import * as T from 'three'
 import { paintGeometry, paintedCells } from './painted-geometry'
 import { batch, glow, grime, random } from '../../../engine/objects'
@@ -60,6 +61,7 @@ function distToLine(x: number, z: number, line: Plan[]) {
 
 type Face = { a: Plan, b: Plan, poly: Plan[], seed: number, floors: number, gap?: { x: number, z: number, half: number } }
 
+let pool: T.Material | undefined
 export function yard() {
   const root = new T.Group(), soup = new Soup(), detail = new T.Group(), decals: T.Mesh[] = []
   root.name = 'yard'
@@ -133,6 +135,19 @@ export function yard() {
       tube.position.set(x, 2.55, z)
       tube.rotation.y = yaw
       detail.add(tube)
+      // Its light on the wall behind and on the ground below.
+      pool ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: canvasMap(128, 128, c => {
+        const g = c.createRadialGradient(64, 64, 2, 64, 64, 63)
+        g.addColorStop(0, 'rgba(150,180,160,.34)'); g.addColorStop(.45, 'rgba(110,140,122,.14)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+        c.fillStyle = g; c.fillRect(0, 0, 128, 128)
+      }) })
+      const spill = new T.Mesh(new T.PlaneGeometry(3.4, 3.2), pool)
+      const [sx, sz] = at((x - mid[0]) * t[0] + (z - mid[1]) * t[1], .045)
+      spill.position.set(sx, 2.15, sz); spill.rotation.y = yaw
+      const [fx, fz] = at((x - mid[0]) * t[0] + (z - mid[1]) * t[1], .9)
+      const floorSpill = new T.Mesh(new T.PlaneGeometry(2.6, 2), pool)
+      floorSpill.position.set(fx, .012, fz); floorSpill.rotation.set(-Math.PI / 2, 0, yaw)
+      decals.push(spill, floorSpill)
     }
   }
 

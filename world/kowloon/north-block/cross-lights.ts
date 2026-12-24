@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, glow } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { crossLane, fromPlan, type Plan } from './plan'
@@ -80,10 +81,39 @@ export function crossLights(root: T.Group, low: boolean) {
       for (const x of [-.47, .47]) box(g, [x, 1.05, .04], [.09, 2.14, .09], '#4a3b2c')
       box(g, [0, 2.12, .04], [1.03, .09, .09], '#4a3b2c')
       box(g, [-.29, 1.02, .07], [.26, 2, .03], '#3f4a42') // the door leaf, part open
+      // A worn stone sill, and strings of a bead curtain hanging short of it, a few pushed aside.
+      box(g, [0, .04, .1], [1.05, .08, .2], '#6d685d')
+      // A little bare-bulb lamp on a bent bracket over the head of the frame, under a tin shade.
+      const tin = new T.MeshStandardMaterial({ color: '#3f5348', roughness: .45, metalness: .6, side: T.DoubleSide })
+      box(g, [0, 2.3, .03], [.07, .09, .03], '#2e2d29')
+      box(g, [0, 2.32, .12], [.022, .022, .18], '#2e2d29')
+      const shade = new T.Mesh(new T.CylinderGeometry(.03, .11, .06, 18, 1, true), tin)
+      shade.position.set(0, 2.29, .22)
+      g.add(shade)
+      const bulb = new T.Mesh(new T.SphereGeometry(.032, 12, 8), glow('#ffd59a', 1.6))
+      bulb.position.set(0, 2.252, .22)
+      g.add(bulb)
+      const beads = ['#8a3a2e', '#c9b27a', '#3f6a5a'].map(color => new T.MeshStandardMaterial({ color, roughness: .3, metalness: .2 }))
+      // One merged mesh a colour, so a curtain costs three draws.
+      const strung: T.BufferGeometry[][] = [[], [], []]
+      for (let k = 0; k < 13; k++) {
+        const x = -.13 + k * .042, long = 24 + k * 7 % 9
+        for (let n = 0; n < long; n++) {
+          const down = n / long, sway = k > 8 ? (k - 8) * .012 * down : Math.sin(k * 2.1) * .006 * down
+          strung[(n + k * 2) % 11 < 6 ? 1 : (n + k) % 3].push(new T.SphereGeometry(.011, 6, 5).scale(1, 1.7, 1).translate(x + sway, 2.05 - n * .045, .07))
+        }
+      }
+      strung.forEach((list, i) => g.add(new T.Mesh(mergeGeometries(list)!, beads[i])))
     } else {
       box(g, [0, 2.42, .05], [.8, .06, .06], '#4a4a44')
       box(g, [0, 2.37, .1], [.72, .035, .035], glow('#e6eefc', 1.3))
       flat(1.7, 1.4, cool, 0, 2.1, .035)
+      // End caps hold the tube, a starter can sits on the channel and its flex climbs the wall in clips.
+      for (const x of [-.375, .375]) box(g, [x, 2.385, .1], [.035, .07, .055], '#d8d4c4')
+      box(g, [.22, 2.465, .05], [.04, .04, .045], '#8d9094')
+      const flex = new T.CatmullRomCurve3([[-.39, 2.43, .05], [-.47, 2.47, .022], [-.49, 2.7, .018], [-.45, 2.95, .02], [-.47, 3.3, .018]].map(p => new T.Vector3(...p as [number, number, number])))
+      g.add(new T.Mesh(new T.TubeGeometry(flex, 24, .008, 6), new T.MeshStandardMaterial({ color: '#171614', roughness: .6 })))
+      for (const y of [2.62, 2.88, 3.14]) box(g, [-.47, y, .02], [.045, .014, .026], '#77786f')
     }
     flat(1.5, 1.3, kind === 'door' ? warm : cool, 0, .06, .6).rotation.x = -Math.PI / 2
     if (lit && !low) {

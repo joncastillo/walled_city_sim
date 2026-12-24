@@ -1,3 +1,6 @@
+//<longjing
+import { teaScoop } from './tea-scoop'
+//longjing>
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { boxFan } from '../../../../components/household/box-fan'
@@ -8,6 +11,10 @@ import { enamel } from '../../../../components/signs/enamel'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { iceChest } from './ice-chest'
+//<cigarettes
+import { looseSmokes } from './loose-smokes'
+//cigarettes>
+import { canvasMap } from '../../../../materials/canvas-map'
 import { enamelMug } from '../../../../components/props/enamel-mug'
 import { cableClip, wallSocket } from '../../../../components/electrical/wall-socket'
 
@@ -22,6 +29,18 @@ export function keeperWall(g: T.Group) {
   shelves.rotation.y = Math.PI
   const said = sections(g)
   g.add(shelves)
+  // Prices brushed on slips of card and tucked over the shelf edges, none quite straight.
+  const tags=random(88), slips=['$3.5','$2','$1.2','$4.8'].map(price=>new T.MeshLambertMaterial({map:canvasMap(64,48,c=>{
+    c.fillStyle='#ddd2ae'; c.fillRect(0,0,64,48)
+    c.fillStyle='#8f2219'; c.font='bold 26px KaiTi,serif'; c.textAlign='center'; c.fillText(price,32,33)
+    c.fillStyle='#5a4a32'; c.fillRect(6,40,52,2)
+  }),side:T.DoubleSide}))
+  for(const y of [1.24,1.52,1.83]) for(let x=2.75+tags()*.3;x<4.45;x+=.45+tags()*.4){
+    const card=new T.Mesh(new T.PlaneGeometry(.085,.058),slips[Math.floor(tags()*4)])
+    card.position.set(x,y-.055,2.214)
+    card.rotation.set(.08,Math.PI,(tags()-.5)*.22)
+    g.add(card)
+  }
   said('shop-back-shelves')
   // An old ice chest carries the cigarettes.
   const chest = iceChest()
@@ -31,6 +50,9 @@ export function keeperWall(g: T.Group) {
   const cigarettes = cigaretteCase()
   cigarettes.position.set(2.09, .888, 2.434)
   cigarettes.rotation.y = Math.PI
+  //<cigarettes
+  looseSmokes(cigarettes)
+  //cigarettes>
   g.add(cigarettes)
   said('shop-cigarettes')
   const crate = [4.23, 2.21]
@@ -40,6 +62,15 @@ export function keeperWall(g: T.Group) {
   fan.position.set(crate[0], .52, crate[1])
   fan.rotation.y = Math.PI
   g.add(fan)
+  // Red ribbons tied to the guard, to show whether it is turning.
+  for (const [dx, long] of [[-.07, .2], [.02, .26], [.09, .17]]) {
+    const strip = new T.PlaneGeometry(.016, long, 1, 10), at = strip.attributes.position
+    for (let i = 0; i < at.count; i++) { const down = .5 - at.getY(i) / long; at.setZ(i, -.035 * down * down + Math.sin(down * 9 + dx * 40) * .008) }
+    strip.computeVertexNormals()
+    const ribbon = new T.Mesh(strip, new T.MeshStandardMaterial({ color: '#a3241c', roughness: .7, side: T.DoubleSide }))
+    ribbon.position.set(crate[0] + dx, .83 - long / 2, crate[1] - .09)
+    g.add(ribbon)
+  }
   said('shop-box-fan')
   wire(g, [[4.3, .6, 2.34], [4.44, .3, 2.4], [4.5, .02, 2.3], [4.6, .3, 2.425], [4.626, .7, 2.428], [4.626, .848, 2.414]], .0045, '#2c2822')
   const socket = wallSocket()
@@ -77,6 +108,9 @@ export function counterClutter(g: T.Group) {
   tea.position.set(2.83, top + .1, 1.508)
   tea.rotation.y = Math.PI
   g.add(tea)
+  //<longjing
+  teaScoop(g, top)
+  //longjing>
   said('shop-longjing')
   const mug = enamelMug()
   mug.position.set(3.19, top, 1.6)

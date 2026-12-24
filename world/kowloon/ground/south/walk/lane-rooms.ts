@@ -1,3 +1,10 @@
+//<caged-bulb
+import { wire } from '../../../../../engine/objects'
+import { cagedBulb } from '../../../../../components/electrical/caged-bulb'
+//caged-bulb>
+//<standpipe
+import { standpipeFittings } from './standpipe-fittings'
+//standpipe>
 import * as T from 'three'
 import { hungTube } from '../../../../../components/household/hung-tube'
 import { originalShop } from '../../../shops/shared/original-shops'
@@ -44,10 +51,20 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   // One weak caged bulb at the closed east end of South Street; its short range stays clear of the lane.
   const bulb = new T.Group()
   bulb.position.set(23.95, 2.75, mid)
-  bulb.add(new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({ color: '#ffe2ae' })))
+  //<caged-bulb
+  bulb.add(cagedBulb(.3))
+  //caged-bulb>
+  //!caged-bulb bulb.add(new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({ color: '#ffe2ae' })))
   const glow = new T.PointLight('#ffd7a0', 5, 7, 1.6)
   glow.position.set(-.45, -.05, 0)
   bulb.add(glow)
+  // Its flex climbs from the cage to a junction box and runs back along the wall in clips.
+  wire(bulb, [[0, .17, 0], [.015, .28, -.004], [0, .36, 0], [.06, .42, 0], [.4, .43, 0]], .007, '#1b1a17')
+  const joint = new T.Mesh(new T.CylinderGeometry(.045, .045, .03, 14), new T.MeshStandardMaterial({ color: '#8d8572', roughness: .6 }))
+  joint.rotation.z = Math.PI / 2
+  joint.position.set(.41, .43, 0)
+  bulb.add(joint)
+  for (const x of [.14, .28]) wire(bulb, [[x, .405, 0], [x, .445, 0]], .005, '#8a877c')
   tag(bulb, 'shop-caged-bulb')
   // P14's dentist jamb and lamp box, on the plain west end wall beside the arrival passage.
   const jamb = tag(jambSign(true), 'lane-sign-ng')
@@ -59,6 +76,10 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   root.add(bulb, laneGoods(), pavement, laneStudyGoods(), jamb, await studyShops(low))
   ;(root.userData.tickers ??= []).push(...pavement.userData.tickers ?? [])
   align(root)
+  //<standpipe
+  root.updateMatrixWorld(true)
+  root.attach(standpipeFittings())
+  //standpipe>
   root.updateMatrixWorld(true)
   if (import.meta.env.DEV) lookCamera(scene)
   return root

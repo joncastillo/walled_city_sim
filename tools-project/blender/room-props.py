@@ -105,9 +105,21 @@ rod((-.12, .25, 1.36), (-.12, .25, 1.6), .07, 'red', 10); box(.1, .26, 1.43, .2,
 done('fridge')
 
 # A cabinet with a television set, rabbit ears and a row of small things.
-box(0, .22, .33, .66, .42, .62, 'wood', .012)
-for x in (-.165, .165):
-  box(x, .436, .3, .3, .012, .5, 'darkwood'); ball(x + (.1 if x < 0 else -.1), .452, .34, .014, 'bamboo')
+box(0, .22, .345, .64, .4, .53, 'wood', .012)
+box(0, .22, .625, .69, .45, .03, 'darkwood', .008)  # overhanging top
+box(0, .22, .085, .66, .42, .03, 'darkwood', .006)
+for x in (-.29, .29):
+  for d in (.05, .39): rod((x, d, 0), (x, d, .075), .016, 'darkwood', 10, .027)
+for x in (-.157, .157):
+  box(x, .424, .345, .3, .012, .49, 'darkwood', .004)
+  for dx, w, z, h in ((0, .24, .555, .018), (0, .24, .135, .018), (-.111, .018, .345, .42), (.111, .018, .345, .42)): box(x + dx, .434, z, w, .01, h, 'wood', .004)
+  knob = x + (.085 if x < 0 else -.085)
+  box(knob, .434, .36, .022, .006, .07, 'bamboo', .002); ball(knob, .448, .36, .012, 'bamboo')
+# a crocheted cloth over the top, its point hanging down the front
+box(0, .24, .643, .42, .41, .005, 'enamel', 0)
+for i in range(7):
+  x = -.18 + i * .06
+  rod((x, .449, .642), (x, .452, .6 - .016 * (3 - abs(i - 3))), .02, 'enamel', 6, .002)
 box(0, .22, .82, .5, .36, .34, 'darkwood', .03)
 box(-.06, .405, .83, .32, .012, .26, 'black'); box(-.06, .413, .83, .27, .006, .21, 'glass', .02)
 for z in (.9, .82): rod((.17, .4, z), (.17, .43, z), .022, 'steel', 10)

@@ -4,13 +4,13 @@
 #   blender -b -t 8 --factory-startup --python tools-project/blender/b1/sewing-furniture.py
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import common, draft_colour
+import common
 from sewing_casework import drawers, cupboard
+from sewing_spoolrack import spoolrack
 import bpy, bmesh
 from mathutils import Vector, noise
 
 from sewing_kit import TAU, mats, plain, cloth, wood, pale, dark, iron, rust, brass, steel, enamel, card, mesh, block, tube, smooth, ring, sheet, folds, shears
-DRAFTS = os.environ.get('B1_DRAFTS') or os.path.join(common.ROOT, '.local', 'drafts')
 
 
 # ---------------------------------------------------------------- machine and stool
@@ -80,6 +80,50 @@ def machine():
         a = i * TAU / 5
         tube([(.262, .93, 0), (.262, .93 + math.sin(a) * .064, math.cos(a) * .064)], .006, black, 6)
     tube([(.25, .93, 0), (.285, .93, 0)], .016, steel(), 12)
+    nickel = plain('steel-nickel', '#c3c1b6', .22, .9)
+    gilt = brass()
+    # The face plate on the needle end, screwed on, with the take-up lever working in its slot.
+    block((-.222, .9, .002), (.008, .118, .06), nickel, .003)
+    for y in (.855, .945):
+        tube([(-.228, y, .002), (-.222, y, .002)], .0055, iron(), 10)
+    block((-.19, .925, .0405), (.008, .05, .002), iron(), 0)
+    tube([(-.19, .93, .04), (-.19, .928, .06), (-.186, .945, .068)], .0035, nickel, 6)
+    ring((-.186, .949, .068), .0045, .0018, nickel, 'xy', 10)
+    # Thread tension: a spring between two dished discs on a stud.
+    for z, rad in ((.052, .02), (.059, .019)):
+        tube([(-.145, .918, z), (-.145, .918, z + .004)], rad, nickel, 18)
+    tube([(-.145 + .0085 * math.cos(a * 1.4), .918 + .0085 * math.sin(a * 1.4), .063 + a * .00045) for a in range(30)], .0014, nickel, 4)
+    tube([(-.145, .918, .064), (-.145, .918, .08)], .0045, nickel, 8)
+    # Presser-foot screw and spring on top of the head.
+    tube([(-.19, .955, 0), (-.19, .99, 0)], .0055, nickel, 8)
+    for k in range(4):
+        ring((-.19, .96 + k * .006, 0), .008, .002, nickel, 'xz', 12)
+    tube([(-.19, .99, 0), (-.19, 1.002, 0)], .013, nickel, 16)
+    # Stitch regulator on the pillar, in its numbered plate, and the bobbin winder by the wheel.
+    block((.152, .852, .052), (.038, .07, .004), nickel, .003)
+    for k in range(6):
+        block((.142, .828 + k * .01, .0548), (.008 if k % 2 else .012, .0016, .0006), iron(), 0)
+    tube([(.158, .86, .055), (.162, .866, .082)], .004, nickel, 8)
+    tube([(.162, .866, .08), (.163, .868, .092)], .0075, black, 12)
+    tube([(.21, .835, .075), (.23, .835, .075)], .014, nickel, 14)
+    tube([(.19, .835, .075), (.212, .835, .075)], .004, nickel, 8)
+    block((.19, .81, .07), (.012, .05, .012), black, .003)
+    # Two slide plates and their screws in the bed.
+    for x, w in ((-.195, .06), (-.115, .06)):
+        block((x, .7895, .02), (w, .0025, .072), nickel, .0008)
+        tube([(x, .79, .045), (x, .7925, .045)], .004, iron(), 8)
+    for x in (-.23, .0, .2):
+        tube([(x, .789, -.065), (x, .7925, -.065)], .0045, iron(), 8)
+    # Transfers: fine gold lines round the arm, sprays of leaves and dots on the pillar and bed.
+    for off in (.028, -.026):
+        tube(smooth([(x, y + off, .048) for x, y in ((-.15, .944), (-.08, .951), (0, .953), (.07, .948), (.11, .938))]), .0009, gilt, 4)
+    for cx, cy, cz, spread in ((.155, .905, .05, 1), (-.05, .7905, .066, 0), (.11, .7905, .066, 0), (-.19, .867, .042, 1)):
+        for k in range(14):
+            a = k * 2.4
+            d = .006 + .017 * math.sqrt(k / 14)
+            p = Vector((cx + math.cos(a) * d * 1.3, cy + math.sin(a) * d * spread, cz + math.sin(a) * d * (1 - spread) * .7))
+            q = p + Vector((math.cos(a + .9) * .008, math.sin(a + .9) * .008 * spread, math.sin(a + .9) * .006 * (1 - spread)))
+            tube([p, p.lerp(q, .5), q], lambda t: .0006 + .0016 * math.sin(math.pi * t), gilt if k % 4 else plain('paint-decalred', '#8d2f28', .3), 4)
     tube([(.02, .98, 0), (.02, 1.045, 0)], .003, steel(), 6)
     thread = plain('cotton-red', '#8d2f28', .75)
     tube([(.02, .985, 0), (.02, .99, 0), (.02, 1.03, 0), (.02, 1.035, 0)], lambda t: .024 if t in (0, 1) else .019, thread, 16)
@@ -115,9 +159,34 @@ def stool():
         return (x * (.96 + .04 * puff), .436 + .05 * puff - .016 * max(0, 1 - 9 * ((u - .48) ** 2 + (v - .55) ** 2)) + .004 * math.sin(u * 17) * math.sin(v * 13), z)
     sheet(cushion, 18, 16, cloth('check'))
     tube([(cushion(k / 16, 0) if k <= 16 else cushion(1, (k - 16) / 16) if k <= 32 else cushion(1 - (k - 32) / 16, 1) if k <= 48 else cushion(0, 1 - (k - 48) / 16)) for k in range(65)], .0065, cloth('rose'), 6)
-    for x in (-.13, .13):
-        for tail in (-.015, .02):
-            tube([(x, .436, -.115), (x * 1.22, .41, -.13 + tail), (x * 1.16, .33 + tail, -.14 + tail)], .003, cloth('check'), 5)
+    def ribbon(points, wide, finish, turn=0.0):
+        """A flat strip of cloth along a soft curve, twisting as it falls."""
+        path = smooth(points, 7)
+        n = len(path) - 1
+
+        def fn(u, v):
+            i = min(n, round(u * n))
+            d = (Vector(path[min(n, i + 1)]) - Vector(path[max(0, i - 1)])).normalized()
+            side = d.cross(Vector((0, 0, 1) if abs(d.z) < .8 else (1, 0, 0))).normalized()
+            a = turn + u * 2.4 + .5 * math.sin(u * 9 + turn)
+            across = side * math.cos(a) + d.cross(side) * math.sin(a)
+            return tuple(Vector(path[i]) + across * (v - .5) * wide * (1 - .25 * u))
+        sheet(fn, n, 2, finish)
+    check = cloth('check')
+    # Tied down at the back corners; one pair done in a bow, the other come undone and trailing.
+    for k, x in enumerate((-.13, .13)):
+        out = math.copysign(1, x)
+        corner = Vector((x, .44, -.11))
+        knot = Vector((x + out * .027, .412, -.122))
+        ribbon([corner, (x + out * .022, .441, -.118), knot], .02, check)
+        tube([knot + Vector((0, .008, 0)), knot, knot - Vector((0, .008, 0))], lambda t: .006 + .005 * math.sin(math.pi * t), check, 10)
+        if k == 0:
+            for way in (-1, 1):
+                ribbon([knot, knot + Vector((out * .008, .013, way * .022)), knot + Vector((out * .012, -.004, way * .042)), knot + Vector((out * .009, -.018, way * .025)), knot], .017, check, 1.2 * way)
+                ribbon([knot, knot + Vector((out * .016, -.025, way * .012)), knot + Vector((out * .006, -.07, way * .03)), knot + Vector((out * .012, -.11 - .02 * way, way * .022))], .019, check, way)
+        else:
+            ribbon([knot, knot + Vector((out * .03, -.04, .006)), knot + Vector((out * .012, -.12, -.008)), knot + Vector((out * .03, -.2, .012)), knot + Vector((out * .016, -.25, -.01))], .021, check, .4)
+            ribbon([knot, knot + Vector((-out * .006, -.035, -.02)), knot + Vector((out * .01, -.085, -.028))], .02, check, 2)
 
 
 # ---------------------------------------------------------------- tables and chests
@@ -261,17 +330,68 @@ def sewbench():
         x, z, a = r.uniform(-.45, .47), r.uniform(-.26, .27), r.uniform(0, TAU)
         tube(smooth([(x, .777, z), (x + .025 * math.cos(a), .777, z + .025 * math.sin(a)), (x + .04 * math.cos(a + 1), .777, z + .04 * math.sin(a + 1))], 3), .0008,
              plain(('cotton-red', 'cotton-blue', 'cotton-white')[k % 3], ('#8d2f28', '#3c5878', '#ddd8cc')[k % 3], .8), 3)
-    for i, fabric in enumerate(('denim', 'rose', 'white', 'khaki', 'floral')):  # a heap of cut pieces waiting
-        def heap(u, v, i=i):
-            return (.31 + (u - .5) * (.24 - i * .018) + .02 * math.sin(v * 9 + i), .778 + i * .011 + .014 * math.sin(u * 8 + i) * math.sin(v * 7 + i * 2) + .006, .14 + (v - .5) * (.2 - i * .012))
-        sheet(heap, 12, 10, cloth(fabric))
+    fabrics = ('denim', 'rose', 'white', 'khaki', 'floral', 'check', 'dots', 'sage', 'ochre', 'stripe')
+
+    def offcut(x, y, z, long, wide, turn, fabric, crumple, seed, fall=None):
+        """A ragged scrap: one end narrower, edges uneven, rucked where it dropped. fall: it hangs past this z."""
+        def fn(u, v):
+            p = (u - .5) * long * (1 + .18 * noise.noise((v * 3, seed, 0)))
+            q = (v - .5) * wide * (1 - .65 * u * ((seed % 3) / 2)) + .012 * noise.noise((u * 4, seed, 2))
+            px, pz = x + p * math.cos(turn) - q * math.sin(turn), z + p * math.sin(turn) + q * math.cos(turn)
+            py = y + crumple * max(-.2, noise.noise((u * 3.2 + seed, v * 2.6, 1))) + crumple * .6 * max(0, math.sin(u * 9 + v * 5 + seed)) ** 3
+            if fall and pz > fall:
+                py, pz = .776 - (pz - fall), fall + .008 + .006 * math.sin(u * 14)
+            return (px, max(.7765, py) if not fall or pz < fall else py, pz)
+        sheet(fn, 12, 8, cloth(fabric))
+    for i in range(34):  # a tumbled heap of cut pieces, thinning outwards
+        t = i / 34
+        a, rad = r.uniform(0, TAU), r.random() ** .7 * (1 - t * .75)
+        offcut(.31 + math.cos(a) * rad * .15, .779 + t * .05, .12 + math.sin(a) * rad * .11, r.uniform(.07, .17), r.uniform(.025, .085), r.uniform(0, TAU), fabrics[(i * 3 + r.randrange(3)) % 10], .016, i + 3)
+    offcut(.4, .786, .25, .2, .045, 1.45, 'rose', .006, 51, .31)
+    offcut(.2, .785, .26, .15, .03, 1.7, 'denim', .006, 53, .31)
+    for i in range(16):  # and the ones that have fallen to the floor and the shelf
+        floor = i < 11
+        x, z = r.uniform(.05, .52) if floor else r.uniform(-.42, .42), r.uniform(.14, .4) if floor else r.uniform(.19, .25)
+        y = .004 + i * .0004 if floor else .515
+        turn, seed, long = r.uniform(0, TAU), i * 7, r.uniform(.05, .13)
+        sheet(lambda u, v, x=x, y=y, z=z, turn=turn, seed=seed, long=long: (x + (u - .5) * long * math.cos(turn) - (v - .5) * long * .4 * (1 - .6 * u) * math.sin(turn), y + .009 * max(0, noise.noise((u * 3 + seed, v * 3, 4))),
+                                                                z + (u - .5) * long * math.sin(turn) + (v - .5) * long * .4 * (1 - .6 * u) * math.cos(turn)), 6, 4, cloth(fabrics[i % 10]))
     # The flat iron on its stand.
     block((-.4, .786, .16), (.19, .016, .12), rust(), .004, .3)
     block((-.4, .815, .16), (.17, .04, .1), iron(), .018, .3)
     tube(smooth([(-.46, .83, .179), (-.44, .878, .172), (-.37, .878, .15), (-.35, .83, .143)]), .011, dark(), 8)
     block((-.34, .776, -.2), (.13, .012, .1), plain('paper-scorchpad', '#8c7656', .95), .004, -.2)
-    tape = plain('paper-tape', '#d5bc62', .7)
-    sheet(lambda u, v: (.34 + .1 * math.sin(u * 9) * u, .778 + .001 * u if u < .75 else .778 - (u - .75) * 1.6, .03 + u * .34 + v * .016), 30, 1, tape)
+    # The tape measure: part still rolled on its spindle, then loose loops across the work and over the edge.
+    tape, ink = plain('paper-tape', '#d5bc62', .7), plain('paper-ink', '#2c2a26', .9)
+    for k in range(80):
+        pair = []
+        for j in (k, k + 1):
+            a, rad = j / 80 * TAU * 4, .012 + .022 * j / 80
+            pair.append((-.14 + math.cos(a) * rad, .776, -.2 + math.sin(a) * rad))
+        mesh('coil', pair + [(x, .792, z) for x, _, z in pair[::-1]], [(0, 1, 2, 3)], tape)
+    path = smooth([(-.106, .7835, -.2), (-.05, .7835, -.17), (.05, .7835, -.215), (.08, .7835, -.13), (-.005, .787, -.1), (-.02, .8, -.02), (.06, .79, .05), (.02, .785, .14),
+                   (.09, .781, .22), (.075, .778, .305), (.082, .7, .323), (.064, .58, .33), (.085, .47, .318), (.07, .42, .34)], 8)
+    n = len(path) - 1
+
+    def band(u, v):
+        i = min(n, round(u * n))
+        d = (Vector(path[min(n, i + 1)]) - Vector(path[max(0, i - 1)])).normalized()
+        flat_ = d.cross(Vector((0, 1, 0) if abs(d.y) < .8 else (0, 0, 1))).normalized()
+        twist = math.sin(u * 17) * (1.3 if path[i][1] < .76 else .55)
+        across = flat_ * math.cos(twist) + d.cross(flat_) * math.sin(twist)
+        return tuple(Vector(path[i]) + across * (v - .5) * .019)
+    sheet(band, n, 2, tape)
+    for i in range(1, n, 2):
+        a, b = Vector(band(i / n, .05)), Vector(band(i / n, .5 if i % 10 == 9 else .3))
+        tube([a + Vector((0, .0007, .0007)), b + Vector((0, .0007, .0007))], .0008, ink, 3, False)
+    block((path[-1][0], path[-1][1] - .012, path[-1][2]), (.021, .024, .003), brass(), .001)
+    shears(.14, .787, -.22, -.4)
+    for x, z, turn, colour in ((-.1, .24, .3, '#2f4d78'), (.45, -.02, 2.0, '#8d2f28')):  # spools knocked over
+        dx, dz = math.cos(turn), math.sin(turn)
+        thread = plain('cotton-' + colour[1:], colour, .55)
+        for a, b, rad, finish in ((-.03, -.022, .02, pale()), (-.022, .022, .016, thread), (.022, .03, .02, pale())):
+            tube([(x + dx * a, .796, z + dz * a), (x + dx * b, .796, z + dz * b)], rad, finish, 14)
+        tube(smooth([(x, .78, z + .014), (x + .05, .777, z + .05), (x + .02, .777, z + .085), (x + .08, .777, z + .11)]), .0008, thread, 3)
 
 
 def tvshelf():
@@ -293,16 +413,61 @@ def tvshelf():
     for k in range(8):
         block((.15, 1.66 - k * .011, .311), (.06, .004, .004), iron(), .001)
     block((.15, 1.562, .311), (.062, .016, .004), brass(), .002)  # the maker's badge
-    tube(smooth([(-.2, 1.65, .04), (-.27, 1.52, .12), (-.26, 1.3, .06), (-.3, 1.05, .012), (-.3, .8, .012)]), .0045, plain('black-rubber', '#1a1917', .7), 6)
+    rubber = plain('black-rubber', '#1a1917', .7)
+    bakelite, board = plain('paint-bakelite', '#2a1a12', .25), plain('wood-backing', '#6e4a2c', .6)
+    # Mains: over the back of the shelf, looped once and into a round-pin plug in a socket on its board.
+    tube(smooth([(-.16, 1.62, .035), (-.24, 1.56, .012), (-.29, 1.44, .012), (-.33, 1.22, .014), (-.27, 1.08, .02), (-.34, 1.02, .02),
+                 (-.4, 1.1, .018), (-.34, 1.17, .016), (-.3, 1.02, .02), (-.38, .9, .05), (-.43, .94, .054)]), .0052, rubber, 6)
+    block((-.45, .99, .009), (.13, .15, .018), board, .004)
+    tube([(-.45, .99, .018), (-.45, .99, .036)], lambda t: .046 - .008 * t, bakelite, 24)
+    tube([(-.437, .975, .036), (-.437, .975, .062)], lambda t: .024 - .006 * t, bakelite, 16)
+    tube([(-.437, .975, .058), (-.43, .945, .056)], .0085, bakelite, 10)
+    block((-.475, 1.018, .042), (.012, .026, .012), bakelite, .003)  # its switch
+    for x, y in ((-.497, 1.05), (-.403, .93)):
+        tube([(x, y, .018), (x, y, .023)], .007, brass(), 8)
+    # The aerial's flat twin lead, clipped up the wall to where it goes out over the window.
+    feed = plain('black-twinlead', '#4a3626', .6)
+    run = [(.16, 1.68, .035), (.26, 1.63, .012), (.31, 1.76, .008), (.33, 1.98, .008), (.34, 2.22, .008), (.4, 2.34, .008), (.62, 2.36, .008), (.72, 2.44, .008)]
+    for off in (-.0042, .0042):
+        tube(smooth([(x + off, y, z) for x, y, z in run]), .003, feed, 5)
+    for x, y in ((.311, 1.76), (.33, 1.98), (.34, 2.2), (.55, 2.355)):
+        block((x, y, .012), (.022, .014, .008), iron(), .002)
     for x in (-.17, .17):
         block((x, 1.536, .24), (.04, .012, .04), iron(), .003)
     for s in (-1, 1):
         tube([(s * .02, 1.85, .16), (s * .19, 2.13, .12)], .0032, steel(), 6)
         tube([(s * .19, 2.13, .12), (s * .193, 2.135, .12)], .007, steel(), 8)
     tube([(.0, 1.84, .16), (.0, 1.852, .16)], .035, iron(), 16)
-    tube([(.18, 1.6, .04), (.26, 1.52, .02), (.3, 1.3, .006), (.31, .9, .006)], .004, plain('black-rubber', '#1a1917', .7), 6)
-    doily = lambda u, v: (-.16 + u * .32, 1.842 if .12 < v < .88 else 1.842 - (.12 - min(v, 1 - v)) * .6, .06 + v * .25)
-    sheet(doily, 8, 16, cloth('white'))
+    # A crocheted cloth over the top, set cornerwise so a point hangs in front, and what gets left on it.
+    lace = plain('cotton-lace', '#d9d2bd', .95)
+
+    def over(a, c, lift=0.0):
+        x, z = (a - c) * .122, .2 + (a + c) * .082
+        fall = max(0, z - .292) + max(0, abs(x) - .2)
+        return (max(-.219, min(.219, x)), 1.8425 + lift - fall * .9 + .002 * math.sin(x * 60) * math.sin(z * 60), min(.3085 + .004 * math.sin(x * 40), max(.045, z)))
+    n = 10
+    for i in range(n + 1):
+        u = i / n * 2 - 1
+        for line in ([over(u, k / 24 - 1 + k / 24) for k in range(25)], [over(k / 24 - 1 + k / 24, u) for k in range(25)]):
+            tube(line, .0016 if abs(u) < .99 else .0038, lace, 4, False)
+        for c in (-1, 1):
+            tube([over(u, c), over(u * 1.0, c * 1.09), over(u + .1, c)], .0022, lace, 4, False)
+            tube([over(c, u), over(c * 1.09, u), over(c, u + .1)], .0022, lace, 4, False)
+    for i in range(n):
+        for j in range(n):
+            if (i * 3 + j * 5) % 4 == 0:
+                a, c = i / n * 2 - 1 + 1 / n, j / n * 2 - 1 + 1 / n
+                tube([over(a + math.cos(k * TAU / 8) * .07, c + math.sin(k * TAU / 8) * .07, .001) for k in range(9)], .0024, lace, 4, False)
+    tube([(-.13, 1.85, .13), (-.13, 1.93, .13), (-.13, 1.95, .13)], lambda t: (.032, .038, .016)[min(2, int(t * 2.99))], plain('paint-jar', '#9a7b3a', .25), 16)
+    for k in range(5):  # paper flowers in the jar
+        a = k * 1.4
+        top = (-.13 + math.cos(a) * .045, 2.02 + .018 * (k % 3), .13 + math.sin(a) * .035)
+        tube([(-.13, 1.94, .13), top], .0018, plain('cotton-stem', '#43603a', .9), 4)
+        colour = ('#a83a30', '#d8c8b0', '#b86a7a')[k % 3]
+        petal = plain('paper-flower%d' % (k % 3), colour, .9)
+        for j in range(5):
+            b_ = j * TAU / 5
+            tube([top, (top[0] + math.cos(b_) * .02, top[1] + .004, top[2] + math.sin(b_) * .02)], lambda t: .004 + .008 * math.sin(math.pi * t * .9), petal, 7)
 
 
 # ---------------------------------------------------------------- goods
@@ -398,63 +563,87 @@ def cartons():
     carton((.0, .304, -.02), .34, .24, .32, .16, r, True)
 
 
-def kept():
-    """The sacks already in the built file, for a checkout without the untracked draft. Call right after reset."""
-    if os.path.exists(os.path.join(DRAFTS, 'b1-3f-sewing-sacks', 'mesh.glb')):
-        return None
-    bpy.ops.import_scene.gltf(filepath=os.path.join(common.ROOT, 'components/architecture/b1-parts/sewing-furniture.glb'))
-    data = bpy.data.objects['sw-sacks'].data.copy()
-    data.transform(bpy.data.objects['sw-sacks'].matrix_world)
-    data.materials.clear()
-    for group in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):
-        for item in list(group):
-            if item != data:
-                group.remove(item)
-    return data
+def sack(cx, cz, high, wide, deep, lean, seed, open_top=False):
+    """A jute sack of offcuts that has settled: spread flat on the floor, bellied low, knobbed by what is in it,
+    creasing into a tied neck or rolled open."""
+    r = random.Random(seed)
+    phase = r.uniform(0, TAU)
+    jute = cloth('burlap')
+    profile = ((0, .82), (.06, 1.0), (.2, 1.08), (.4, .98), (.6, .86), (.74, .62), (.84, .3), (.9, .17), (.94, .2), (1.0, .34))
+    if open_top:
+        profile = ((0, .84), (.06, 1.0), (.22, 1.08), (.45, 1.0), (.7, .9), (.86, .84), (.94, .88), (1.0, .95))
+
+    def radius(v):
+        for (a, x), (b, y) in zip(profile, profile[1:]):
+            if a <= v <= b:
+                return x + (y - x) * (v - a) / (b - a)
+        return profile[-1][1]
+
+    def point(u, v, out=0.0):
+        a = u * TAU
+        c, s = math.cos(a), math.sin(a)
+        rad = radius(v)
+        lumps = noise.noise((c * 2.1 + seed, s * 2.1, v * 4.2)) * .17 + noise.noise((c * 5 + seed, s * 5, v * 11)) * .06
+        lumps *= min(1, (1 - v) * 3)
+        neck = max(0, 1 - abs(v - .86) * 4)
+        pleat = .2 * neck * math.sin(a * 9 + phase + v * 5) if not open_top else .05 * math.sin(a * 7 + phase) * v
+        # Folds where the cloth has sagged on itself above the floor.
+        sag = .09 * max(0, math.sin(v * 34 + math.sin(a * 3 + phase) * 2.2)) ** 4 * max(0, 1 - abs(v - .2) * 4)
+        k = rad * (1 + lumps + pleat + sag) + out
+        x, z = cx + math.copysign(abs(c) ** .85, c) * wide * k, cz + math.copysign(abs(s) ** .85, s) * deep * k
+        y = high * v - .03 * high * max(0, math.sin(a * 2 + phase)) * v
+        tip = max(0, v - .35) ** 1.5
+        x += lean[0] * tip
+        z += lean[1] * tip
+        if open_top and v > .8:
+            y += .022 * math.sin(a * 3 + phase) * (v - .8) * 5
+        return (x, max(.002, y), z)
+    sheet(lambda u, v: point(u, v), 56, 40, jute, .3)
+    mesh('base', [point(k / 40, 0) for k in range(40)], [list(range(40))[::-1]], jute)
+    twine = plain('cotton-twine', '#6e5c38', .9)
+    seam = .2 + r.random() * .1
+    tube([point(seam, k / 30, .012) for k in range(1, 28)], .0032, jute, 6)
+    for k in range(2, 27, 1):  # oversewn
+        tube([point(seam - .008, k / 30, .02), point(seam + .008, (k + .5) / 30, .02)], .0016, twine, 4)
+    if open_top:
+        tube([point(k / 56, 1.0) for k in range(57)], .016, jute, 8)
+        tube([point(k / 56, .93, .02) for k in range(57)], .007, jute, 6)
+        for k in range(26):  # offcuts heaped to the brim and spilling over
+            a, rad = k * 2.4, math.sqrt(k / 26) * .8
+            px, py, pz = cx + lean[0] * .5 + math.cos(a) * rad * wide, high - .035 + .05 * (1 - rad) + r.uniform(-.015, .015), cz + lean[1] * .5 + math.sin(a) * rad * deep
+            turn = r.uniform(0, TAU)
+
+            def scrap(u, v, px=px, py=py, pz=pz, turn=turn):
+                p, q = (u - .5) * .17, (v - .5) * .1
+                return (px + p * math.cos(turn) - q * math.sin(turn), py + .022 * math.sin(u * 7 + turn) * math.sin(v * 5 + turn) - abs(p) * .25, pz + p * math.sin(turn) + q * math.cos(turn))
+            sheet(scrap, 8, 5, cloth(r.choice(('white', 'denim', 'rose', 'floral', 'khaki', 'check', 'dots', 'sage'))))
+        for u, fabric in ((.3, 'rose'), (.16, 'floralblue')):  # a length hanging over the lip
+            sheet(lambda a, b, u=u, fabric=fabric: point(u + (a - .5) * .09 * (1 - b * .4), 1 - b * (.3 if fabric == 'rose' else .18), .03 + .012 * math.sin(a * 9) * b), 8, 14, cloth(fabric))
+    else:
+        for k, v in enumerate((.885, .9, .913)):  # the neck wound tight, ends hanging
+            tube([point(j / 40, v, .016 if not k % 2 else .02) for j in range(41)], .005, twine, 6)
+        knot = point(.25, .9, .03)
+        for side in (-1, 1):
+            tube(smooth([knot, (knot[0] + side * .03, knot[1] - .03, knot[2] + .03), (knot[0] + side * .045, knot[1] - .12, knot[2] + .035)]), .0032, twine, 5)
+        tag = (knot[0] + .045, knot[1] - .15, knot[2] + .045)
+        block(tag, (.05, .066, .004), card(), .001, 0, .25)
+        for k in range(3):
+            block((tag[0], tag[1] + .012 - k * .016, tag[2] + .004), (.03, .005, .001), plain('paper-ink', '#2c2a26', .9), 0, 0, .25)
 
 
 def sacks():
-    """The Hunyuan draft of two tied sacks (shape only), woven jute laid over it in metres."""
-    if KEPT:
-        o = bpy.data.objects.new('draft', KEPT)
-        bpy.context.scene.collection.objects.link(o)
-        KEPT.materials.append(cloth('burlap'))
-        return
-    o = draft_colour.load(os.path.join(DRAFTS, 'b1-3f-sewing-sacks', 'mesh.glb'), 7000)
-    high = .58
-    bm = bmesh.new()  # drop the doubled faces the draft carries, then thin it again
-    bm.from_mesh(o.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.004)
-    bm.to_mesh(o.data)
-    bm.free()
-    bpy.context.view_layer.objects.active = o
-    m = o.modifiers.new('skin', 'REMESH')
-    m.mode, m.voxel_size = 'VOXEL', .012  # in draft units, one unit high
-    bpy.ops.object.modifier_apply(modifier=m.name)
-    less = o.modifiers.new('less', 'DECIMATE')
-    less.ratio = min(1.0, 4500 / max(1, len(o.data.polygons)))
-    bpy.ops.object.modifier_apply(modifier=less.name)
-    print('draft faces', len(o.data.polygons))
-    for v in o.data.vertices:
-        v.co = v.co * high
-    o.data.update()
-    data = o.data
-    data.materials.clear()
-    data.materials.append(cloth('burlap'))
-    layer = data.uv_layers.active or data.uv_layers.new(name='UVMap')
-    for p in data.polygons:
-        axis = max(range(3), key=lambda i: abs(p.normal[i]))
-        keep = [i for i in range(3) if i != axis]
-        p.use_smooth, p.material_index = True, 0
-        for li in p.loop_indices:
-            co = data.vertices[data.loops[li].vertex_index].co
-            layer.data[li].uv = (co[keep[0]] / .13, co[keep[1]] / .13)
-    # The twine round each neck is in the draft; a tag hangs from the front one.
-    wide = max(abs(v.co.x) for v in data.vertices)
-    if wide > .38:
-        for v in data.vertices:
-            v.co.x *= .38 / wide
-    o.name = 'draft'
+    """Two sacks of offcuts against each other and the scraps that have missed them."""
+    sack(-.16, -.03, .6, .17, .155, (-.05, -.05), 61)
+    sack(.17, .03, .4, .175, .165, (.08, .05), 67, True)
+    r = random.Random(71)
+    for k in range(16):
+        x, z, turn = r.uniform(-.36, .36), r.uniform(.14, .29), r.uniform(0, TAU)
+
+        def scrap(u, v, x=x, z=z, turn=turn, k=k):
+            p, q = (u - .5) * r_w, (v - .5) * r_w * .5
+            return (x + p * math.cos(turn) - q * math.sin(turn), .004 + .0004 * k + .008 * max(0, math.sin(u * 6 + turn) * math.sin(v * 4)), z + p * math.sin(turn) + q * math.cos(turn))
+        r_w = r.uniform(.05, .13)
+        sheet(scrap, 6, 4, cloth(r.choice(('white', 'denim', 'rose', 'floral', 'khaki', 'check', 'dots'))))
 
 
 # ---------------------------------------------------------------- on the walls and overhead
@@ -518,50 +707,6 @@ def awning():
         tube(smooth([(x, 1.905, .43), (x + .012, 1.86, .44), (x + .004, 1.81, .437)]), .0018, twine, 4)
 
 
-def spoolrack():
-    r = random.Random(37)
-    for k in range(4):
-        block((-.285 + k * .19, 1.66, .012), (.187, .5, .022), pale(), .003)
-    for y in (1.41, 1.91):
-        block((0, y, .028), (.78, .035, .014), dark(), .003)
-    colours = ('#8d2f28', '#2f4d78', '#d8d2c2', '#4c6a45', '#a8802f', '#1f1d1a', '#b06d70', '#6a4a68')
-    for j, y in enumerate((1.5, 1.68, 1.84)):
-        block((0, y - .018, .06), (.74, .014, .09), dark(), .003)
-        block((0, y - .006, .103), (.74, .012, .008), dark(), .002)
-        for i in range(6):
-            x = -.3 + i * .12 + r.uniform(-.012, .012)
-            colour = colours[(i + j * 3) % len(colours)]
-            thread = plain('cotton-' + colour[1:], colour, .55)
-            fill = r.uniform(.2, 1)
-            if (i, j) in ((4, 0), (1, 2)):
-                ring((x, y - .007, .062), .022, .003, thread, 'xz', 16)
-                continue
-            tube([(x, y - .011, .062), (x, y - .006, .062)], .036, card(), 20)
-            steps = 18
-            tube([(x, y - .006 + .088 * k / steps, .062) for k in range(steps + 1)],
-                 lambda t: (.016 + (.017 * fill) * (1 - t)) * (1 + .035 * math.sin(t * steps * math.pi)), thread, 20)
-            tube([(x, y + .08, .062), (x, y + .1, .062)], .011, card(), 12)
-            wound = []
-            for k in range(161):  # the crossed winding, standing proud of the cone
-                t, a = k / 160, k / 160 * TAU * 7
-                rad = (.0168 + .017 * fill * (1 - t)) * 1.035
-                wound.append((x + rad * math.sin(a), y - .004 + .083 * t, .062 + rad * math.cos(a)))
-            tube(wound, .0011, plain('cotton-lit-' + colour[1:], '#%02x%02x%02x' % tuple(min(255, int(int(colour[c:c + 2], 16) * 1.35) + 24) for c in (1, 3, 5)), .45), 3, False)
-            if r.random() < .3:
-                tube([(x + .02, y + .03, .08), (x + .035, y - .03, .11), (x + .025, y - .08 - r.random() * .05, .114)], .0009, thread, 4)
-    for x in (-.3, .3):  # the straps it hangs by, hooked over nails above
-        tube([(x, 1.9, .03), (x * .55, 2.04, .012)], .004, plain('cotton-twine', '#8a7a58', .9), 5)
-        tube([(x * .55, 2.04, .004), (x * .55, 2.04, .03)], .007, rust(), 8)
-    for x, y in ((-.36, 1.88), (.36, 1.88), (-.36, 1.44), (.36, 1.44)):
-        tube([(x, y, .02), (x, y, .034)], .009, iron(), 10)
-    tube([(.44, 1.72, .004), (.44, 1.72, .045)], .006, rust(), 8)
-    for s in (-1, 1):
-        ring((.44 + s * .036, 1.645, .042), .03, .0065, iron(), 'xy', 20)
-        tube([(.44 + s * .02, 1.67, .042), (.44 - s * .004, 1.735, .042), (.44 - s * .022, 1.52, .042)], lambda t: .007 * (1 - .75 * t), steel(), 6)
-    tape = plain('paper-tape', '#d5bc62', .7)
-    sheet(lambda u, v: (-.43 - .025 * u + v * .018 + .012 * math.sin(u * 11), 1.86 - u * .66, .05 + .012 * math.sin(u * 7)), 30, 1, tape)
-
-
 def patternladder():
     r = random.Random(41)
     bamboo = plain('wood-bamboo', '#a8874e', .55)
@@ -575,15 +720,30 @@ def patternladder():
     for i in range(12):
         t = (i + .5) / 12
         tube([pole(-.11, t), pole(.03, t)], .011, bamboo, 8)
-        for x in (-.11, .03):
-            at_joint = Vector(pole(x, t))
-            for s in (-1, 1):
-                for off in (-.008, .008):
-                    tube([at_joint + Vector((-.024, -.022 * s + off, .022)), at_joint + Vector((.024, .022 * s + off, .022))], .0028, plain('cotton-twine', '#5f5034', .9), 5)
+        for x, inward in ((-.11, 1), (.03, -1)):  # square lashing: turns round the pole above and below, frapped round the rung
+            joint = Vector(pole(x, t))
+            d = (Vector(pole(x, t + .02)) - joint).normalized()
+            side = d.orthogonal().normalized()
+            over = d.cross(side)
+            thick = .022 - .006 * t
+            twine = plain('cotton-twine', '#5f5034', .9) if (i + (x > 0)) % 5 else plain('cotton-lashnew', '#a08f66', .9)
+            turn = lambda off, rad: [joint + d * off + (side * math.cos(TAU * k / 12) + over * math.sin(TAU * k / 12)) * rad for k in range(13)]
+            for off in (-.031, -.0255, -.02, -.0145, .0145, .02, .0255):
+                if r.random() < .93:
+                    tube(turn(off + r.uniform(-.0012, .0012), thick + .0022), .0028, twine, 4, False)
+            for k in range(4):
+                cx = joint.x + inward * (thick + .004 + k * .0052)
+                tube([(cx, joint.y + math.sin(TAU * j / 10) * .0128, joint.z + math.cos(TAU * j / 10) * .0128) for j in range(11)], .0027, twine, 4, False)
+            for s_ in (-1, 1):  # the diagonals round the front of the pole, lying on it
+                tube([joint + d * (s_ * .016 * a / 1.2) + (Vector((math.sin(a), 0, 0)) + Vector((0, 0, math.cos(a)))) * (thick + .004) for a in (k * .4 - 1.2 for k in range(7))], .0027, twine, 4, False)
+            knot = joint + Vector((-inward * .006, -.017, thick + .004))
+            tube([knot + Vector((0, .006, 0)), knot, knot - Vector((0, .006, 0))], lambda u: .0045 + .002 * math.sin(math.pi * u), twine, 8)
+            if r.random() < .6:
+                tube(smooth([knot, knot + Vector((.006 * inward, -.022, .006)), knot + Vector((r.uniform(-.012, .012), -.05 - r.random() * .03, .002))]), .0016, twine, 4)
     # Paper patterns in the curves of sleeves and bodices, strung from the rungs.
     for i, (t, w, h) in enumerate(((.86, .2, .34), (.74, .16, .26), (.58, .22, .4), (.46, .14, .2))):
         p = Vector(pole(-.04, t))
-        x, y, z = p.x + r.uniform(-.06, .06), p.y - .05, p.z + .034 + i * .004
+        x, y, z = p.x + r.uniform(-.06, .06), p.y - .05, p.z + .056 + i * .005
         outline = [(-.3, 0), (.3, 0), (.34, -.3), (.5, -.42), (.42, -1), (-.4, -.96), (-.5, -.4), (-.34, -.28)]
         curl = lambda a, b: z + .016 * math.sin(a * 5 + b * 4) + .055 * max(0, -b - .7) ** 1.5 * 3 + .02 * a * a
         pts = [(x + a * w, y + b * h, curl(a, b)) for a, b in outline]
@@ -604,42 +764,95 @@ def patternladder():
         tube([(x, y - .02, z + .004), (p.x, p.y, p.z + .02)], .002, plain('cotton-twine', '#5f5034', .9), 5)
         ring((x, y - .022, z + .006), .008, .0022, steel(), 'xy', 10)
         tube([(x - .01, y - .035, z + .012), (x + .012, y + .004, z + .012)], .0035, rust(), 6)
+    # A tailor's curve and a set square hung by their holes, and two patterns rolled and tied on top.
+    ruler = plain('wood-ruler', '#c39b62', .5)
+    for t, dx, path in ((.66, .085, ((0, 0), (.004, -.08), (.012, -.17), (.036, -.24), (.07, -.262), (.082, -.238), (.06, -.215))),
+                        (.4, -.11, ((0, 0), (0, -.24), (.13, -.24), (0, 0)))):
+        p = Vector(pole(dx, t))
+        at = lambda a, b: (p.x + a, p.y - .035 + b, p.z + .05)
+        line = smooth([at(*v) for v in path], 6) if len(path) > 4 else [at(*v) for v in path]
+        tube(line, .0075, ruler, 4)
+        tube([at(0, 0), (p.x, p.y, p.z + .024)], .0016, plain('cotton-twine', '#5f5034', .9), 5)
+    for k, (dx, lean) in enumerate(((-.02, .05), (.05, -.03))):
+        top = Vector(pole(-.04, 11.5 / 12)) + Vector((0, .02 + k * .034, .018))
+        ends = (top + Vector((-.15 + dx, -lean, 0)), top + Vector((.15 + dx, lean, 0)))
+        tube([ends[0], ends[1]], .019 - k * .003, card(), 14)
+        for u in (.3, .7):
+            c = ends[0].lerp(ends[1], u)
+            ring(tuple(c), .021 - k * .003, .0022, plain('cotton-red', '#8d2f28', .8), 'zy', 14)
 
 
 def hatchwin():
+    """The serving hatch: a deep boxed opening with the casements set well back in it, one leaf swung out, the dark
+    room behind, and a counter board on brackets."""
     r = random.Random(43)
     frame = plain('paint-frame', '#3f6152', .55)
-    y = 1.75
-    for a, b, w, h in ((0, .325, 1.2, .055), (0, -.325, 1.2, .055), (-.573, 0, .055, .6), (.573, 0, .055, .6), (-.19, 0, .035, .6), (.19, 0, .035, .6)):
-        block((a, y + b, .033), (w, h, .06), frame, .006)
-    block((0, y - .366, .05), (1.24, .032, .1), frame, .006)
+    lining = plain('paint-reveal', '#31493d', .7)
+    y, deep = 1.68, .15  # low enough to clear the clock above
+    block((0, y, .004), (1.2, .65, .004), plain('wood-gap', '#0e0b08', 1), 0)
+    for a, b, w, h in ((0, .336, 1.22, .024), (0, -.336, 1.22, .024), (-.598, 0, .024, .66), (.598, 0, .024, .66)):
+        block((a, y + b, deep / 2), (w, h, deep), lining, .003)  # the linings, seen as the depth of the wall
+    for a, b, w, h in ((0, .374, 1.33, .058), (-.637, -.002, .058, .694), (.637, -.002, .058, .694)):  # the casing round the mouth
+        block((a, y + b, deep + .008), (w, h, .024), frame, .007)
+        block((a, y + b, deep + .024), (w - .028, h - .028, .012), frame, .005)
+    for k in range(3):  # the room behind: a shelf with bowls and a jar, just made out
+        block((-.3 + k * .3, y + .04, .016), (.24, .012, .024), plain('wood-dim', '#2a1d12', .9), .002)
+    for x, h in ((.22, .05), (.31, .085), (.42, .04)):
+        tube([(x, y + .046, .022), (x, y + .046 + h, .022)], .022, plain('paint-dimchina', '#6d6a60', .4), 10)
     glass = common.material('sw-wireglass', '#93aaa4', .16)
     glass.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .72
     glass.blend_method = 'BLEND'
-    for x in (-.38, 0, .38):
-        sheet(lambda u, v, x=x: (x - .175 + u * .35, y - .298 + v * .596, .03 + .0016 * math.sin(u * 17) * math.sin(v * 23)), 16, 24, glass)
     wire = plain('rust-wire', '#4c4a44', .7, .5)
-    for k in range(-13, 30):
-        for s in (-1, 1):
-            a, b = (-.55 + k * .075, y - .298), (-.55 + k * .075 + s * .596, y + .298)
-            t0, t1 = sorted(((-.55 - a[0]) / (b[0] - a[0]), (.55 - a[0]) / (b[0] - a[0])))
-            t0, t1 = max(0, t0), min(1, t1)
-            if t1 - t0 > .03:
-                tube([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, .034) for t in (t0, t1)], .0009, wire, 3, False)
-    for x in (-.5, .5):
-        for b in (-.325, .325):
-            tube([(x, y + b, .062), (x, y + b, .068)], .008, rust(), 8)
-    block((.19, y - .02, .07), (.02, .07, .012), rust(), .003)
-    ring((.19, y - .02, .085), .024, .005, rust(), 'xy', 16)
-    for x in (-.55, .55):
-        for h in (-.2, .2):
-            block((x, y + h, .066), (.03, .085, .006), rust(), .001)
-            tube([(x + math.copysign(.02, x), y + h - .05, .068), (x + math.copysign(.02, x), y + h + .05, .068)], .008, iron(), 8)
     putty = plain('paint-putty', '#b7ab8e', .8)
-    for x in (-.38, 0, .38):
-        for a, b, w, h in ((0, .296, .35, .012), (0, -.296, .35, .012), (-.17, 0, .012, .6), (.17, 0, .012, .6)):
-            block((x + a, y + b, .041), (w, h, .014), putty, .004)
-    block((-.36, y + .12, .0345), (.14, .2, .001), plain('paper-patch', '#b9ad8c', .9), 0, lean=.06)
+
+    def leaf(hinge, side, swing):
+        """A casement .39 wide from its hinge at x, reaching towards side (+1 or -1), swung out by radians."""
+        c, s = math.cos(swing), math.sin(swing)
+        at = lambda a, b, e: (hinge + side * (a * c - e * s), y + b, .036 + a * s + e * c)
+        turn = -side * swing
+        for a, b, w, h in ((.195, .294, .388, .048), (.195, -.294, .388, .048), (.022, 0, .044, .54), (.368, 0, .044, .54)):
+            block(at(a, b, 0), (w, h, .032), frame, .006, turn)
+            block(at(a, b, .019), (w - .016, h - .016, .008), frame, .004, turn)
+        sheet(lambda u, v: at(.042 + u * .304, -.272 + v * .544, .002 * math.sin(u * 17) * math.sin(v * 23)), 14, 22, glass)
+        for k in range(-9, 18):
+            for d in (-1, 1):
+                a0, a1 = .042 + k * .068, .042 + k * .068 + d * .544
+                t0, t1 = sorted(((.042 - a0) / (a1 - a0), (.346 - a0) / (a1 - a0)))
+                t0, t1 = max(0, t0), min(1, t1)
+                if t1 - t0 > .03:
+                    tube([at(a0 + (a1 - a0) * t, -.272 + .544 * t if d > 0 else -.272 + .544 * t, .004) for t in (t0, t1)], .0009, wire, 3, False)
+        for a, b, w, h in ((.194, .268, .304, .012), (.194, -.268, .304, .012), (.048, 0, .012, .54), (.34, 0, .012, .54)):
+            block(at(a, b, .014), (w, h, .012), putty, .004, turn)
+        for b in (-.2, .2):
+            tube([at(-.004, b - .05, .02), at(-.004, b + .05, .02)], .01, iron(), 8)
+            block(at(.04, b, .025), (.07, .03, .004), rust(), .001, turn)
+        for a in (.03, .36):
+            for b in (-.294, .294):
+                tube([at(a, b, .02), at(a, b, .028)], .007, rust(), 8)
+        return at, turn
+
+    leaf(-.586, 1, 0)
+    leaf(-.196, 1, 0)
+    at, turn = leaf(.586, -1, .82)  # this one left open for the next customer
+    block(at(.34, -.02, .03), (.02, .07, .012), rust(), .003, turn)
+    ring(at(.34, -.02, .046), .022, .005, rust(), 'xy', 16)
+    block((-.41, y + .1, .0415), (.13, .19, .001), plain('paper-patch', '#b9ad8c', .9), 0, lean=.06)
+    ink = plain('paper-ink', '#2c2a26', .9)
+    for k in range(6):
+        block((-.41 + r.uniform(-.006, .006), y + .165 - k * .025, .043), (r.uniform(.05, .095), .007, .001), ink, 0, lean=.06)
+    # The counter board, worn at the lip, on two iron brackets.
+    block((0, y - .366, .12), (1.34, .034, .24), wood(), .009)
+    for x in (-.55, .55):
+        tube([(x, y - .385, .21), (x, y - .55, .008)], .009, iron(), 8)
+        block((x, y - .47, .008), (.03, .18, .012), iron(), .002)
+    bowl = lambda t: .04 + .032 * t
+    tube([(-.34, y - .349, .17), (-.34, y - .345, .17)], .042, plain('paint-china', '#dcd9cc', .15), 20)
+    tube([(-.34, y - .349 + k * .012, .17) for k in range(5)], bowl, plain('paint-china', '#dcd9cc', .15), 20, False)
+    ring((-.34, y - .301, .17), .072, .0028, plain('paint-chinablue', '#33547e', .25), 'xz', 24)
+    tube([(.12, y - .348, .18), (.12, y - .332, .18)], .034, iron(), 16)  # tickets on a spike
+    tube([(.12, y - .334, .18), (.12, y - .22, .18)], .0022, steel(), 6)
+    for k in range(9):
+        block((.12 + r.uniform(-.006, .006), y - .325 + k * .006, .18), (.06, .0012, .045), card(), 0, r.uniform(-.7, .7))
 
 
 def ceilfan():
@@ -708,7 +921,14 @@ def tubelight():
     tube([(-.36, 2.4, .05), (-.36, 2.37, .05)], .011, steel(), 12)  # the starter in its holder, and the lead up to the ceiling
     block((-.36, 2.405, .05), (.035, .014, .035), tray, .003)
     tube(smooth([(-.545, 2.4, .02), (-.6, 2.43, .03), (-.57, 2.48, .02), (-.62, 2.52, .02)]), .006, plain('black-rubber', '#1a1917', .7), 6)
-    tube([(-.5, 2.375, 0), (.5, 2.375, 0)], .0162, glow, 16)
+    tube([(-.44, 2.375, 0), (.44, 2.375, 0)], .0162, glow, 16)
+    for s in (-1, 1):  # the ends blackened by years of starting
+        for k, (name, color) in enumerate((('paint-tubegrey', '#b9b5a2'), ('paint-tubesoot', '#6f6a5c'))):
+            a = .44 + k * .03
+            tube([(s * a, 2.375, 0), (s * (a + .03), 2.375, 0)], .0163, plain(name, color, .25), 16)
+    twine = plain('cotton-twine', '#8a7a58', .9)
+    tube(smooth([(-.36, 2.37, .05), (-.362, 2.26, .056), (-.355, 2.12, .05), (-.358, 2.0, .052)]), .0016, twine, 4)
+    tube([(-.358, 2.0, .052), (-.358, 1.975, .052)], lambda t: .004 + .007 * math.sin(math.pi * t * .8), plain('wood-bead', '#5a3a22', .5), 10)
     block((.2, 2.433, 0), (.16, .016, .045), rust(), .004)
     tube([(.55, 2.42, 0), (.62, 2.45, .02), (.66, 2.52, .02)], .004, plain('black-rubber', '#1a1917', .7), 6)
 
@@ -733,7 +953,6 @@ def build(name, make):
 
 
 common.reset()
-KEPT = kept()
 for name, make in PARTS.items():
     build(name, make)
 common.export('sewing-furniture', textured=True)

@@ -1,3 +1,5 @@
+import { shadeLift } from '../../../../components/architecture/self-light'
+import { loosen } from '../../../../components/signs/pasted-paper'
 import { westRecess } from './plan'
 import { recessLintel, recessWear } from './wall-wear'
 import { tag } from '../../../../engine/tag'
@@ -86,6 +88,7 @@ export function servicePassage(g:T.Group) {
     for(const [i,[l,h]] of [[a,door-.46],[door+.46,b]].entries()) {
       const piece=tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
       recessWear(g,piece,side,h-l,i)
+      shadeLift(piece,.09)
     }
     recessLintel(g,side*(1.5-depth),side,door)
     tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
@@ -100,6 +103,7 @@ export function servicePassage(g:T.Group) {
     // Solid lining behind the door keeps the recess closed.
     box(g,[side*1.21,1.26,door],[.05,2.11,.91],dark)
     for (const part of g.children.slice(frame)) tag(part, 'lane-steel-door')
+    for (const part of [gate, ...g.children.slice(frame)]) shadeLift(part,.12)
   }
   // A New Year print pasted beside the door, as on the photographed alley doors.
   const print=new T.Mesh(new T.PlaneGeometry(.36,.62),new T.MeshLambertMaterial({map:canvasMap(288,496,c=>{
@@ -116,9 +120,34 @@ export function servicePassage(g:T.Group) {
       c.fillStyle=i%4?'#5e120f30':'#f0c7a038'
       c.fillRect(r()*288,r()*496,1+r()*16,1+r()*3)
     }
-  })}))
+    // A year on the wall: sun and damp have bleached the foot, creases show pale, a corner has torn away.
+    const bleach=c.createLinearGradient(0,250,0,496)
+    bleach.addColorStop(0,'rgba(226,190,160,0)')
+    bleach.addColorStop(1,'rgba(226,190,160,.45)')
+    c.fillStyle=bleach
+    c.fillRect(0,250,288,246)
+    c.strokeStyle='rgba(248,224,200,.3)'
+    c.lineWidth=2
+    for(const y of [164,332]){ c.beginPath(); c.moveTo(0,y); c.lineTo(100,y+4); c.lineTo(288,y-3); c.stroke() }
+    c.fillStyle='rgba(70,14,8,.3)'
+    for(let i=0;i<7;i++) c.fillRect(20+r()*250,r()*140,2+r()*5,90+r()*240)
+    // Pale paste tape at the top corners.
+    c.fillStyle='rgba(214,190,130,.75)'
+    for(const [x,turn] of [[22,-.75],[266,.75]]){ c.save(); c.translate(x,22); c.rotate(turn); c.fillRect(-34,-11,68,22); c.restore() }
+    c.globalCompositeOperation='destination-out'
+    c.fillStyle='#000'
+    c.beginPath()
+    for(const [x,y] of [[288,496],[288,422],[268,436],[262,458],[240,462],[228,496]]) c.lineTo(x,y)
+    c.fill()
+    for(let x=0;x<288;x+=10){ c.fillRect(x,496-r()*7,10,9); c.fillRect(x,-2,10,r()*5) }
+  }), alphaTest:.5}))
   print.position.set(-.866,1.5,westRecess.door+.79)
   print.rotation.set(0,Math.PI/2,.02)
+  // The red sheet takes a little of its own colour so the four characters read in the dim passage.
+  const red=print.material as T.MeshLambertMaterial
+  red.emissiveMap=red.map
+  red.emissive.set('#3a3430')
+  loosen(print, 19, .022)
   g.add(tag(print, 'poster-new-year'))
   const bare=bareBlock(.55,.66,5)
   // On the pier south of the door, under the print: the north pier is taken by a ribbed door.

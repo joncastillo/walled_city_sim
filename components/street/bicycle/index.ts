@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 import { bikePaint, bikeRubber, bikeSaddle, bikeSteel } from '../../../materials/shop-metal'
 
 
@@ -88,6 +89,20 @@ export function bicycle(color: string, stepThrough: boolean) {
   rod(g, [.45, .84, 0], [.458, .84, 0], .029, '#e8e2c4', 14)
   rod(g, [.356, .817, 0], [.385, .84, 0], .007, steel, 6)
   rod(g, [-.862, .43, 0], [-.878, .428, 0], .024, '#9a2a20', 10)
+  // The things an owner adds: a ring lock round the rear rim and a cleaning rag knotted to the carrier.
+  const lock = new T.Mesh(new T.TorusGeometry(.055, .008, 6, 16, Math.PI * 1.6), steel)
+  lock.position.set(-.43, .625, 0)
+  lock.rotation.set(0, Math.PI / 2, 2.2)
+  g.add(lock)
+  box(g, [-.425, .66, .05], [.035, .06, .025], rubber)
+  const rag = new T.Mesh(new T.PlaneGeometry(.085, .17, 3, 5), new T.MeshLambertMaterial({ color: '#8d7f6c', side: T.DoubleSide }))
+  const cloth = rag.geometry.attributes.position
+  for (let i = 0; i < cloth.count; i++) cloth.setZ(i, Math.sin(cloth.getX(i) * 90) * .012 * (.085 - cloth.getY(i)) / .17)
+  rag.geometry.computeVertexNormals()
+  rag.position.set(-.69, .63, .082)
+  g.add(rag)
+  rod(g, [-.69, .726, .078], [-.69, .705, .082], .012, '#8d7f6c', 6)
+  roadKit(g, crank, seat, stem)
   return g
 }
 
@@ -143,4 +158,66 @@ export function bicycleLoad(g: T.Group, load: 'box' | 'cylinder' | 'none') {
     }
   }
   return g
+}
+
+// What years on the street add: gilt lining at the lugs, chrome stays, a white tail on the rear guard,
+// saddle springs, a tool roll, a bottle dynamo with its wire, tyre valves and a cable lock.
+function roadKit(g: T.Group, crank: XYZ, seat: XYZ, stem: XYZ) {
+  const steel = bikeSteel(), rubber = bikeRubber()
+  const gilt = new T.MeshStandardMaterial({ color: '#c8a452', roughness: .3, metalness: .75 })
+  const chrome = new T.MeshStandardMaterial({ color: '#d6d9da', roughness: .18, metalness: .85 })
+  const white = new T.MeshStandardMaterial({ color: '#dcd8c8', roughness: .5 })
+  const canvas = new T.MeshStandardMaterial({ color: '#5e5236', roughness: .9 })
+  const band = (a: XYZ, b: XYZ, at: number, radius: number) => {
+    const p = (t: number) => a.map((v, i) => v + (b[i] - v) * t) as XYZ
+    rod(g, p(at - .018), p(at + .018), radius, gilt, 10)
+  }
+  for (const at of [.1, .88]) { band(crank, stem, at, .0235); band(crank, seat, at, .0205); band(seat, stem, at, .0185) }
+  // Head badge.
+  rod(g, [.366, .855, -.014], [.366, .855, .026], .014, gilt, 12)
+  const tail = new T.Mesh(new T.TorusGeometry(.3525, .0148, 4, 10, .48), white)
+  tail.position.set(-.52, .34, 0)
+  tail.rotation.z = 2.22
+  tail.scale.z = 2.25
+  g.add(tail)
+  for (const x of [-.52, .52]) for (const s of [-1, 1]) {
+    const toward = x < 0 ? -1 : 1
+    rod(g, [x, .34, s * .05], [x + toward * .25, .59, s * .03], .0035, chrome, 5)
+    rod(g, [x, .42, 0], [x, .365, 0], .0045, chrome, 6)
+  }
+  for (const s of [-1, 1]) {
+    const spring = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, i) => {
+      const a = i / 8 * Math.PI * 2
+      return new T.Vector3(-.318 + .018 * Math.cos(a), .852 + i * .0011, s * .045 + .018 * Math.sin(a))
+    }))
+    g.add(new T.Mesh(new T.TubeGeometry(spring, 90, .0038, 5), chrome))
+  }
+  const roll = new T.Mesh(new T.CapsuleGeometry(.027, .08, 4, 10), canvas)
+  roll.rotation.x = Math.PI / 2
+  roll.position.set(-.345, .862, 0)
+  g.add(roll)
+  for (const z of [-.035, .035]) rod(g, [-.345, .822, z], [-.345, .902, z], .007, rubber, 6)
+  rod(g, [.475, .56, .055], [.455, .63, .055], .021, chrome, 12)
+  rod(g, [.455, .63, .055], [.45, .65, .055], .014, rubber, 10)
+  wire(g, [[.478, .555, .055], [.41, .74, .04], [.42, .835, .02]], .0028, rubber)
+  // The cable lock is looped round the seat tube and carrier stay.
+  wire(g, [[-.19, .72, .03], [-.29, .62, .075], [-.24, .5, .075], [-.14, .55, .04], [-.19, .72, -.02]], .01, '#8a2c22')
+  rod(g, [-.25, .5, .075], [-.21, .505, .072], .019, steel, 10)
+}
+
+/** The soft shade under a standing bicycle. Add it to the bicycle where its wheels rest on a floor. */
+let shade: T.Material | undefined
+export function bicycleShade() {
+  shade ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(256, 64, c => {
+    c.scale(1, .25)
+    for (const [x, size, alpha] of [[58, 40, .9], [198, 40, .9], [128, 118, .5]]) {
+      const f = c.createRadialGradient(x, 128, 2, x, 128, size)
+      f.addColorStop(0, `rgba(8,6,4,${alpha})`); f.addColorStop(1, 'rgba(8,6,4,0)')
+      c.fillStyle = f; c.fillRect(0, 0, 256, 256)
+    }
+  }) })
+  const m = new T.Mesh(new T.PlaneGeometry(1.9, .42), shade)
+  m.rotation.x = -Math.PI / 2
+  m.position.y = .004
+  return m
 }

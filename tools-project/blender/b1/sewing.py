@@ -19,9 +19,9 @@ def dresses():
         tube([(x, 1.84, 0), (x, 1.84, .1)], .01, plain('wood-bracket', '#5a3a22', .7), 6)
         tube([(x, 1.84, .001), (x, 1.84, .012)], .028, plain('wood-bracket', '#5a3a22', .7), 10)
     # Spread out, each half before the next, so none runs through another.
-    Garment(-.3, 1.84, .13, .2, 3).dress(cloth('floral'), .92)
-    Garment(.01, 1.84, .1, .14, 5).shirt(cloth('rose'), .56)
-    Garment(.31, 1.84, .13, .22, 8).dress(cloth('floralblue'), .84)
+    Garment(-.3, 1.84, .13, .2, 3, hem=.0075).qipao(cloth('floral'), .92, plain('silk-red', '#8d2f28', .45))
+    Garment(.01, 1.84, .1, .14, 5, hem=.007).shirt(cloth('rose'), .56)
+    Garment(.31, 1.84, .13, .22, 8, hem=.0075).qipao(cloth('floralblue'), .84, plain('silk-cream', '#e3d6ae', .45))
 
 
 def rail():
@@ -68,7 +68,7 @@ def plank(x, y, z, w, h, d, finish):
     return common.mesh('plank', v, f, [[(v[i][0] + v[i][2], v[i][1] + v[i][2]) for i in q] for q in f], finish, False)
 
 
-def folded(x, y, back, front, w, h, finish, r, turn=0.0):
+def folded(x, y, back, front, w, h, finish, r, turn=0.0, rough=0.0):
     """A length folded in three: the front shows two rounded folds with the dark seam between, the sides show the leaves,
     and nothing lies quite square."""
     phase = r.uniform(0, TAU)
@@ -77,7 +77,7 @@ def folded(x, y, back, front, w, h, finish, r, turn=0.0):
     for base in (0.0, half):  # two bellies, one above the other
         side += [(front - h * .45 + math.sin(a) * h * .4 * (1 if base == 0 else .85), base + half * (1 - math.cos(a)) / 2) for a in (math.pi * k / 6 for k in range(1, 7))]
     side += [(back * .5 + front * .5, h + .004), (back, h)]
-    steps, rows = 10, []
+    steps, rows = 10 + int(rough * 18), []
     c, s = math.cos(turn), math.sin(turn)
     for j in range(steps + 1):
         u = j / steps - .5
@@ -86,7 +86,12 @@ def folded(x, y, back, front, w, h, finish, r, turn=0.0):
         for d, lift in side:
             wave = .0035 * math.sin(u * 9 + phase + d * 17) + .002 * math.sin(u * 23 + phase * 2 + lift * 90)
             px, pz = u * w * (1 + .02 * math.sin(lift * 120 + phase)), d - (back + front) / 2 + wave
-            row.append((x + px * c + pz * s, y + lift * droop + wave * .6 * (lift > 0), (back + front) / 2 - px * s + pz * c))
+            up = 0.0
+            if rough:  # a handled piece: the fold wanders, one corner has crept out and the top is rumpled
+                near = max(0, (d - back) / max(.001, front - back))
+                pz += rough * (.02 * noise.noise(Vector((u * 5, lift * 25, phase))) + .022 * max(0, u * math.cos(phase) * 2) ** 2) * near
+                up = rough * .012 * noise.noise(Vector((u * 7, d * 14, phase + 3))) * (lift / h) - rough * .011 * max(0, near - .8) * 5 * max(0, noise.noise(Vector((u * 3, 1, phase))))
+            row.append((x + px * c + pz * s, y + lift * droop + wave * .6 * (lift > 0) + up, (back + front) / 2 - px * s + pz * c))
         rows.append(row)
     sheet(rows, finish, closed=True)
     # The sides: the leaves seen edge-on.
@@ -114,25 +119,109 @@ def brace(x, z0, y0, z1, y1):
 
 def highstacks():
     r = random.Random(7)
-    plank(0, 2.12, .16, 2.1, .026, .32, timber())
+    sag = lambda x: -.032 * max(0, 1 - ((abs(x) - .48) / .47) ** 2) if abs(x) < .95 else 0  # the board has bowed between brackets
+    wood = timber()
+    for k in range(21):
+        x0, x1 = -1.05 + k * .1, -1.05 + (k + 1) * .1
+        v = [(x, 2.12 + sag(x) + dy, z) for x in (x0, x1) for dy in (-.013, .013) for z in (0, .32)]
+        f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        common.mesh('plank', v, f, [[(v[i][0] + v[i][2], v[i][1] + v[i][2]) for i in q] for q in f], wood, False)
     for x in (-.95, 0, .95):
         brace(x, 0, 1.98, .28, 2.105)
-    x = -1.0
-    while x < .9:
-        w = r.uniform(.23, .34)
-        w = min(w, 1.04 - x)
-        pile(x + w / 2, 2.134, .025, .3, w, r.randint(2, 5), r, .05)
-        x += w + .025
+    top = lambda x: 2.134 + sag(x)
+    string = plain('cotton-string', '#8a7a58', .9)
+    # Left to right, nothing the same twice: a tall leaning stack, rolls, a tied bundle, a carton, a short heap.
+    y = top(-.86)
+    for i in range(7):
+        h = r.uniform(.028, .05)
+        folded(-.86 + .011 * i + r.uniform(-.012, .012), y, .03, r.uniform(.27, .33), r.uniform(.24, .3), h, cloth(r.choice(FABRICS)), r, r.uniform(-.1, .1))
+        y += h + .001
+    for x, rad, up, z1 in ((-.61, .056, 0, .34), (-.5, .048, 0, .3), (-.555, .044, .088, .33)):
+        roll((x, top(x) + rad + up, .02), (x + r.uniform(-.015, .015), top(x) + rad + up, z1), rad, cloth(r.choice(FABRICS)), r, up == 0 and x < -.55)
+    # A bundle knotted up in its own wrapper.
+    bx, by = -.27, top(-.27)
+    rows = []
+    for j in range(13):
+        t = j / 12
+        rad = math.sin(math.pi * (.12 + .8 * t)) * (1 - .25 * t)
+        rows.append([(bx + math.cos(a) * .165 * rad * (1 + .08 * math.sin(a * 5 + t * 7)), by + .2 * t - .015 * math.sin(math.pi * t) * math.cos(a * 4), .16 + math.sin(a) * .14 * rad * (1 + .06 * math.sin(a * 3 + 1))) for a in (TAU * k / 24 for k in range(24))])
+    sheet(rows, cloth('denim'), closed=True)
+    for side in (-1, 1):  # the ears of the knot
+        tube([(bx, by + .19, .16), (bx + side * .045, by + .245, .165), (bx + side * .1, by + .225, .18)], lambda t: .03 * (1 - t) + .007, cloth('denim'), 8)
+    tube([(bx + math.cos(a) * .045, by + .192, .16 + math.sin(a) * .045) for a in (TAU * k / 16 for k in range(17))], .014, cloth('denim'), 8)
+    # A long low fold with a thicker one slewed across it.
+    y = pile(.05, top(.05), .025, .31, .29, 3, r, .03)
+    folded(.07, y, .05, .27, .21, .06, cloth('check'), r, .28)
+    # A carton of offcuts.
+    y = top(.37)
+    board = plain('paper-carton', '#8a6b42', .95)
+    plank(.37, y + .075, .16, .25, .15, .25, board)
+    for side, lift in ((-1, .02), (1, -.035)):
+        v = [(.37 + side * .125, y + .15, z) for z in (.035, .285)] + [(.37 + side * .21, y + .15 + lift, z) for z in (.285, .035)]
+        common.mesh('flap', v, [(0, 1, 2, 3)], [[(p[0], p[2]) for p in v]], board, False)
+    for k in range(3):
+        folded(.37 + r.uniform(-.02, .02), y + .14 + k * .022, .06, .26, .19, .026, cloth(r.choice(FABRICS)), r, r.uniform(-.3, .3))
+    plank(.37, y + .08, .2865, .09, .055, .002, plain('paper-ticket', '#d9cfae', .9))
+    # The far end: a stack that has slumped forward, its top lengths trailing over the lip.
+    y = top(.7)
+    for i in range(4):
+        h = r.uniform(.035, .055)
+        folded(.69 + r.uniform(-.02, .02), y, .03, .31 + i * .006, .33 - i * .012, h, cloth(r.choice(FABRICS)), r, r.uniform(-.05, .05))
+        y += h + .001
+    for x0, wide, fall, fabric in ((.58, .17, .24, 'floral'), (.86, .09, .13, 'white')):
+        rows = []
+        for j in range(17):
+            t = j / 16
+            if t < .4:
+                pz, py = .2 + t / .4 * .14, y + .006 - .02 * (t / .4) ** 3
+            else:
+                pz, py = .34 + .022 * math.sin((t - .4) * 5), y - .014 - (t - .4) / .6 * fall
+            rows.append([(x0 + wide * i / 8 + .012 * math.sin(t * 9 + i), py + .006 * math.sin(i * 1.8 + t * 4), pz + .014 * math.sin(i * 1.5 + 2) * t) for i in range(9)])
+        sheet(rows, cloth(fabric))
+    pile(.96, top(.93), .03, .28, .17, 3, r, .04)
 
 
 def stackshelf():
     r = random.Random(19)
     for x in (-.42, 0, .42):
         plank(x, .95, .18, .028, 1.9, .34, timber())
-    for z in (.08, .42, .76, 1.1, 1.44, 1.78):
+    string, ticket = plain('cotton-string', '#8a7a58', .9), plain('paper-ticket', '#d9cfae', .9)
+    for k, z in enumerate((.08, .42, .76, 1.1, 1.44, 1.78)):
         plank(0, z, .18, .87, .022, .345, timber())
-        for x in (-.21, .21):
-            pile(x, z + .012, .035, .325, .355, r.randint(3, 6) if z < 1.7 else r.randint(1, 3), r, .042)
+        for side, x in enumerate((-.21, .21)):
+            y = z + .012
+            if (k, side) in ((1, 1), (4, 0)):  # short ends rolled and stuffed in
+                for i, (dx, up, rad) in enumerate(((-.12, 0, .062), (.01, 0, .048), (.115, 0, .056), (-.055, .095, .044), (.062, .082, .04))):
+                    roll((x + dx, y + rad + up, .03), (x + dx + r.uniform(-.03, .03), y + rad + up, r.uniform(.28, .35)), rad, cloth(r.choice(FABRICS)), r, i == 2)
+                continue
+            count = r.randint(3, 6) if z < 1.7 else r.randint(1, 3)
+            slide = r.uniform(-.008, .008)
+            for i in range(count):
+                h = .042 * r.uniform(.6, 1.45)
+                wide = .355 * r.uniform(.8, 1.0)
+                fabric = cloth(r.choice(FABRICS))
+                px = x + slide * i + r.uniform(-.016, .016) * (wide < .34)
+                front = .325 + r.uniform(-.055, .02)
+                if y + h > z + .32:
+                    break
+                folded(px, y, .035, front, wide, h, fabric, r, r.uniform(-.09, .09), r.uniform(.5, 1.4))
+                if (i == 0 and r.random() < .45) or (k, side, i) == (3, 0, 2):  # a layer come undone, over the lip
+                    tx, tw, drop = px + r.uniform(-.08, .05), r.uniform(.07, .14), r.uniform(.06, .17)
+                    lip = .357
+                    rows = []
+                    for j in range(13):
+                        t = j / 12
+                        pz = front - .05 + min(1, t * 2.4) * (lip - front + .05)
+                        py = y + h * .35 if pz < lip - .012 else y + h * .35 - max(0, t - .4) / .6 * drop - .004
+                        rows.append([(tx + tw * (m / 6 - .5) * (1 - .35 * t * t) + .014 * math.sin(t * 7 + m) * t, py + .006 * math.sin(m * 2 + t * 5), pz + .012 * math.sin(m * 1.7 + 1) * t) for m in range(7)])
+                    sheet(rows, fabric)
+                    tube(rows[-1], .0022, fabric, 5)
+                y += h + .001
+                if i == count - 1 and (k + side) % 3 == 0:  # a tied parcel of work, ticketed
+                    for dx in (-.07, .08):
+                        tube([(px + dx, z + .014, front + .004), (px + dx, y + .004, front + .002), (px + dx, y + .006, .05)], .0022, string, 4)
+                    tube([(px + .08, y, front + .004), (px + .1, y - .06, front + .024)], .001, string, 3)
+                    plank(px + .1, y - .085, front + .024, .036, .05, .002, ticket)
 
 
 def roll(a, b, radius, finish, r, tail=False, bow=0.0):
@@ -219,21 +308,62 @@ def boltshelf():
                     plank(tx, ty - .002, front + .0236, .022, .004, .001, plain('paper-inkmark', '#3a2a24', .9))
 
 
+def slack(foot, top, radius, finish, r, bow):
+    """A bolt stood on end a long while: it bends, the lower laps spread and wrinkle, the outer lap's edge spirals up
+    it and the wound layers show at the head."""
+    a, b = Vector(foot), Vector(top)
+    d = (b - a).normalized()
+    up = Vector((0, 0, 1))
+    up = (up - d * up.dot(d)).normalized()
+    side = d.cross(up)
+    phase = r.uniform(0, TAU)
+    centre = lambda t: a.lerp(b, t) - up * bow * math.sin(math.pi * t) + side * .009 * math.sin(t * 5 + phase)
+
+    def radial(t, ang, out=0.0):
+        rad = radius * (1 + .2 * max(0, 1 - t * 7) + .045 * math.sin(t * 13 + ang * 2 + phase) + .09 * noise.noise(Vector((math.cos(ang) * 1.5, t * 14, phase + math.sin(ang))))
+                        - .09 * max(0, math.sin(t * 46 + phase + ang)) ** 8 * max(0, 1 - abs(t - .45) * 3))
+        return tuple(centre(t) + (up * math.cos(ang) + side * math.sin(ang)) * (rad + out))
+    rows = [[radial(j / 40, TAU * k / 28) for k in range(28)] for j in range(41)]
+    sheet(rows, finish, closed=True)
+    # The last lap: a free edge wandering up the face, standing just off the cloth, with its own thickness.
+    lap = lambda t: -.5 + 1.5 * t + .16 * math.sin(t * 11 + phase)
+    sheet([[radial(t, lap(t) - .02, .0015), radial(t, lap(t) + .42 + .16 * math.sin(t * 7), .006 + .006 * math.sin(t * 9 + phase) ** 2)] for t in (j / 40 for j in range(41))], finish)
+    tube([radial(j / 40, lap(j / 40) + .42 + .16 * math.sin(j / 40 * 7), .006 + .006 * math.sin(j / 40 * 9 + phase) ** 2) for j in range(41)], .0022, finish, 5)
+    # The head: the card core standing out of a spiral of layers.
+    head = centre(1)
+    spiral = []
+    for k in range(121):
+        t = k / 120
+        rad = radius * (.97 - .66 * t)
+        ang = t * TAU * 4.3 + phase
+        spiral.append(head + (up * math.cos(ang) + side * math.sin(ang)) * rad + d * (.004 + .012 * t))
+    edge = plain('fold-shadow', '#3a332b', .95)
+    tube([p + d * .0015 for p in spiral], .0014, edge, 4)
+    for k in range(0, 112, 1):
+        a0, a1 = spiral[k], spiral[min(120, k + 28)]
+        common.mesh('lap', [tuple(a0), tuple(spiral[k + 1]), tuple(spiral[min(120, k + 29)]), tuple(a1)], [(0, 1, 2, 3)], [[(0, 0), (.05, 0), (.05, .05), (0, .05)]], finish, True)
+    tube([head - d * .01, head + d * .05], radius * .27, plain('card', '#a98a5c', .9), 14)
+    tube([head + d * .0502, head + d * .0512], radius * .15, plain('core-dark', '#1d160f', 1), 10)
+
+
 def leanbolts():
     r = random.Random(31)
-    for i, fabric in enumerate(('denim', 'white', 'floral', 'khaki')):
-        x = -.2 + i * .132
-        top = (x - .02, 1.62 + i % 2 * .2, .08)
-        roll((x + .05, .004 + .03, .3), top, .056, cloth(fabric), r, i % 2 == 1, .022 + .008 * i)
-        tube([top, (x - .024, top[1] + .06, .07)], .017, plain('card', '#a98a5c', .9), 10)
-    # A length pulled off the end roll and left lying on the floor.
+    for i, (fabric, radius, high) in enumerate((('denim', .06, 1.58), ('white', .045, 1.86), ('floral', .066, 1.44), ('khaki', .037, 1.71))):
+        x = -.2 + i * .135
+        slack((x + (.085, .03, .06, -.01)[i], .012, .3 + (.02, -.04, .045, -.01)[i]), (x - (.02, .05, .0, .045)[i], high, .085), radius, cloth(fabric), r, (.028, .065, .022, .075)[i])
+    # A length pulled off the end roll and left lying on the floor, rumpled into folds.
     rows = []
-    for j in range(14):
-        t = j / 13
-        y = .62 * (1 - t) ** 1.7 + .006
-        z = .2 + .08 * (1 - t) + .24 * t
-        rows.append([(.14 + .2 * (i / 8) + .03 * t * math.sin(i), y + .012 * math.sin(i * 1.9 + t * 7) * t + .004 * math.sin(i * 1.3), z + .014 * math.sin(i * 1.4 + t * 3)) for i in range(9)])
+    for j in range(34):
+        t = j / 33
+        y = .66 * max(0, 1 - t * 1.55) ** 1.7 + .008
+        z = .2 + .06 * min(1, t * 1.55) + .28 * max(0, t - .35)
+        low = min(1, t * 2.2)
+        rows.append([(.13 + .23 * (i / 12) + .05 * t * math.sin(t * 9 + i * .2),
+                      y + low * (.022 * max(0, math.sin(t * 24 + i * .55)) ** 2 + .012 * abs(math.sin(i * 1.1 + t * 5))),
+                      z + .016 * math.sin(i * 1.4 + t * 7)) for i in range(13)])
     sheet(rows, cloth('khaki'))
+    for edge in (rows[-1], [a[0] for a in rows], [a[-1] for a in rows]):
+        tube(edge, .0026, cloth('khaki'), 5)
 
 
 PARTS = {'sw-dresses': dresses, 'sw-rail': rail, 'sw-highstacks': highstacks, 'sw-stackshelf': stackshelf, 'sw-boltshelf': boltshelf, 'sw-leanbolts': leanbolts}

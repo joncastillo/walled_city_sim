@@ -30,6 +30,10 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.1 + dx, uv.getY(i) / 1.1 + dy)
   skin.translate(0, 0, proud)
   const mesh = new T.Mesh(skin, material)
+  const film = new T.ShapeGeometry(new T.Shape(points)), at = film.attributes.position, fuv = film.attributes.uv
+  for (let i = 0; i < at.count; i++) fuv.setXY(i, at.getX(i) / width + .5, at.getY(i) / height + .5)
+  film.translate(0, 0, proud + .0003)
+  mesh.add(new T.Mesh(film, new T.MeshStandardMaterial({ map: weathered(seed), transparent: true, roughness: .95, depthWrite: false })))
   const sides: number[] = [], colours: number[] = [], shadow: number[] = []
   points.forEach((a, i) => {
     const b = points[(i + 1) % points.length]
@@ -52,7 +56,63 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   edge.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   mesh.add(new T.Mesh(edge, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide })))
   mesh.add(new T.Mesh(flat(shadow), new T.MeshBasicMaterial({ color: '#0d0a07', transparent: true, opacity: .45, depthWrite: false })))
+  // Hairline cracks run in from the broken edge, forking as they thin.
+  const lines: number[] = []
+  const crack = (x: number, y: number, angle: number, length: number, thick: number) => {
+    for (let i = 0; i < 7; i++) {
+      angle += (r() - .5) * 1.1
+      const nx = x + Math.cos(angle) * length / 7, ny = y + Math.sin(angle) * length / 7
+      if (Math.hypot(nx / width, ny / height) > .4) break
+      const w = thick * (1 - i / 8), ox = -Math.sin(angle) * w, oy = Math.cos(angle) * w, z = proud + .0006
+      lines.push(x - ox, y - oy, z, nx - ox, ny - oy, z, nx + ox, ny + oy, z, x - ox, y - oy, z, nx + ox, ny + oy, z, x + ox, y + oy, z)
+      x = nx; y = ny
+      if (i === 3 && thick > .0016) crack(x, y, angle + (r() < .5 ? .9 : -.9), length * .45, thick * .55)
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = points[Math.floor(r() * points.length)]
+    crack(a.x * .78, a.y * .78, Math.atan2(-a.y, -a.x) + (r() - .5), Math.min(width, height) * (.3 + r() * .4), .0024)
+  }
+  mesh.add(new T.Mesh(flat(lines), new T.MeshBasicMaterial({ color: '#1b150e', transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide })))
   return mesh
+}
+
+// What years do to a skin: damp climbing from its foot with a tide line, soot, paint flaked to a grey undercoat.
+function weathered(seed: number) {
+  return canvasMap(256, 320, c => {
+    const r = random(seed + 5)
+    const blot = (x: number, y: number, size: number, tone: string) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, size)
+      g.addColorStop(0, 'rgba(' + tone + ')')
+      g.addColorStop(1, 'rgba(' + tone.replace(/[^,]+$/, '0') + ')')
+      c.fillStyle = g
+      c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 34; i++) blot(r() * 256, r() * 320, 14 + r() * 62, i % 3 ? '74,56,32,.3' : '226,214,188,.2')
+    for (let i = 0; i < 18; i++) blot(r() * 256, 320 - r() * r() * 130, 20 + r() * 40, '78,54,26,.42')
+    c.strokeStyle = 'rgba(92,62,28,.5)'
+    c.lineWidth = 2
+    c.beginPath()
+    for (let x = 0; x <= 256; x += 8) c.lineTo(x, 222 + Math.sin(x / 31 + seed) * 14 + r() * 8)
+    c.stroke()
+    // Flakes: an irregular grey bite with a pale lifted rim below it.
+    for (let i = 0; i < 5; i++) {
+      const x = 30 + r() * 196, y = 30 + r() * 260, size = 7 + r() * r() * 30
+      const shape = Array.from({ length: 11 }, (_, k) => { const a = k / 11 * 6.283, d = size * (.45 + r() * .75); return [x + Math.cos(a) * d, y + Math.sin(a) * d * .7] })
+      for (const [dy, colour] of [[2.5, 'rgba(238,228,204,.75)'], [0, 'rgba(96,90,78,.82)']] as const) {
+        c.fillStyle = colour
+        c.beginPath()
+        for (const [px, py] of shape) c.lineTo(px, py + dy)
+        c.fill()
+      }
+    }
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = i % 4 ? 'rgba(36,28,18,.26)' : 'rgba(238,230,208,.16)'
+      c.beginPath()
+      c.arc(r() * 256, r() * 320, .4 + r() * r() * 1.8, 0, 7)
+      c.fill()
+    }
+  })
 }
 
 // Zinc gone to rust: brown blooms, runs below the nail lines and a corroded foot.

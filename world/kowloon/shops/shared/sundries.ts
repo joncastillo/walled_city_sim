@@ -1,3 +1,13 @@
+//<soap
+//<pills
+//<story-tin
+import { paintedMap } from '../../../../materials/painted'
+import { storyCards } from './counter-goods'
+//story-tin>
+import { pillJar } from './counter-goods'
+//pills>
+import { soapBars } from './counter-goods'
+//soap>
 import { sections } from './said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -28,7 +38,7 @@ function print(name:string,ink:string,paper:string) {
 }
 
 export function sundries(g:T.Group,y:number) {
-  const soap=print('\u9999\u7682','#eee3c0','#167267')
+  const soap=new T.MeshLambertMaterial({map:paintedMap('soapwrap','color')})
   const pills=print('\u85e5\u4e38','#a52623','#e9c795')
   const wash=print('\u6d17\u9aee','#885325','#efce69')
   const said=sections(g)
@@ -43,6 +53,9 @@ export function sundries(g:T.Group,y:number) {
     box(g,[-.104,y+h,z],[.068,.042,.113],'#27756b')
     face(z,h,.111,.041,-.139,soap)
   }
+  //<soap
+  soapBars(g,y)
+  //soap>
   said('shop-soap')
   const bottle=new RoundedBoxGeometry(.067,.174,.069,2,.019)
   const ivory=new T.MeshPhongMaterial({color:'#eee0a8',shininess:32})
@@ -60,6 +73,9 @@ export function sundries(g:T.Group,y:number) {
     box(g,[-.085,y+.05,z],[.11,.1,.07],'#a63426')
     face(z,.05,.068,.098,-.141,pills)
   }
+  //<pills
+  pillJar(g,y)
+  //pills>
   said('shop-pills')
 }
 
@@ -75,4 +91,7 @@ export function storyTin(g:T.Group){
   const seal=new T.Mesh(new T.PlaneGeometry(.082,.036),print('\u9d09\u7247','#492412','#d3a357'))
   seal.position.set(0,.027,.04)
   tin.add(seal)
+  //<story-tin
+  storyCards(tin)
+  //story-tin>
 }

@@ -5,6 +5,8 @@ import { windowPane } from '../../../../../components/architecture/window-pane'
 import { wallWear } from './wall-wear'
 import { weatherFace, type Sill } from './weathered-face'
 import { crossbar } from './crossbar'
+import { passageLamp, windowFittings } from './window-fittings'
+import { faceExtras } from './passage-extras'
 import { approachLots, centerAt, firstTurn, lastTurn, points } from './plan'
 
 type Corner = { x: number, z: number }
@@ -68,17 +70,41 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
           face.add(pane)
           box(face,[u,y-.63,.09],[w+.11,.08,.18],metal)
           if (y < 10) box(face,[u,y,.06],[.04,1.18,.024],metal)
+          if (y < 14) {
+            const fit = windowFittings(face, w, 1.18, index * 41 + i * 13 + j * 5 + Math.round(y * 3))
+            fit.position.set(u, y, .03)
+          }
         }
       }
       const drain = .11-length/2
       rod(face,[drain,.04,.065],[drain,lot.height,.065],.052,metal,7)
       for (const part of face.children) tag(part,'road-passage-windows')
+      // Slab edges stand out at every floor, so the height of the wall can be counted.
+      for (let y = 2.55; y < lot.height - .4; y += 2.74) {
+        tag(box(face, [0, y, .045], [length - .02, .11, .09], '#8f887a'), 'road-passage-upper-walls')
+        tag(box(face, [0, y - .065, .08], [length - .02, .022, .022], '#6f685c'), 'road-passage-upper-walls')
+      }
+      // Ground level: a cement plinth between the shutters and a lamp at every other bay.
+      for (let j = 0; j <= count; j++) {
+        const from = j ? (j - .5) * span - length / 2 + .8 : -length / 2
+        const to = j < count ? (j + .5) * span - length / 2 - .8 : length / 2
+        if (to - from > .1) tag(box(face, [(from + to) / 2, .15, .035], [to - from, .3, .07], '#7d776a'), 'road-passage-walls')
+      }
+      for (let j = 1; j < count; j += 2) {
+        const lamp = passageLamp(face)
+        lamp.position.set(j * span - length / 2, 2.34, .01)
+        tag(lamp, 'road-passage-walls')
+      }
       const age = new T.Group()
       weatherFace(age, length, lot.height, 2.74, sills, index * 50 + i)
       for (const part of [...age.children]) face.add(tag(part, 'road-passage-upper-walls'))
       const low = new T.Group()
       wallWear(low, length, [], index * 50 + i)
       for (const part of [...low.children]) face.add(tag(part, 'road-passage-walls'))
+      const up = new T.Group(), foot = new T.Group()
+      faceExtras(up, foot, length, lot.height, index * 50 + i)
+      for (const part of [...up.children]) face.add(tag(part, 'road-passage-upper-walls'))
+      for (const part of [...foot.children]) face.add(tag(part, 'road-passage-walls'))
       shell.add(face)
     }
   }

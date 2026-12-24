@@ -1,13 +1,15 @@
 import { sceneImage } from '../../../../../engine/scene-image'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
-import { box, rod } from '../../../../../engine/objects'
+import { box, random, rod } from '../../../../../engine/objects'
+import { canvasMap } from '../../../../../materials/surfaces'
 import { paintedAsphalt, paintedPaving } from '../../../../../materials/street'
 import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { road } from './plan'
 import { textureURL } from '../../../../../engine/quality'
 import { serviceCourt } from './service-court'
+import { tenementRoof } from './tenement-roof'
 import { facadeRelief, type Relief } from '../../../../../components/architecture/facade-relief'
 import { hold } from '../../../../../materials/painted'
 
@@ -32,7 +34,16 @@ function dress(block: T.Mesh, kind: number, yaw: number, floors: number) {
   relief.rotation.y = yaw
   relief.position.set(Math.sin(yaw) * size.width / 2, -size.height / 2, Math.cos(yaw) * size.depth / 2)
   block.add(relief)
+  if (roofed.has(kind)) {
+    const roof = tenementRoof(kind, size.width, size.depth, spec.render)
+    roof.position.y = size.height / 2
+    roof.rotation.y = Math.abs(yaw) < 2 ? 0 : Math.PI
+    block.add(roof)
+  }
 }
+
+// The paintings whose blocks have had their roofs furnished.
+const roofed = new Set([0, 1, 2, 3])
 
 // Each painting shows eight storeys. Shorter blocks keep its lower floors and ground shops.
 function tenement(seed: number, floors: number) {
@@ -90,6 +101,33 @@ export function distantStreet(g: T.Group) {
   }
 }
 
+let worn: T.Material[] | undefined
+function farWear(g: T.Group, curb: number, farCurb: number, side: number) {
+  const r = random(431 + side)
+  worn ??= [['90,87,78', .5], ['12,10,7', .62], ['104,92,66', .4]].map(([tone, alpha], i) => new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    map: canvasMap(256, 128, c => {
+      const q = random(17 + i)
+      if (i === 0) {
+        c.fillStyle = `rgba(${tone},${alpha})`; c.beginPath()
+        for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; c.lineTo(128 + Math.max(-118, Math.min(118, Math.cos(a) * 160 + q() * 9)), 64 + Math.max(-52, Math.min(52, Math.sin(a) * 82 + q() * 9))) }
+        c.fill(); c.strokeStyle = 'rgba(30,28,22,.6)'; c.lineWidth = 3; c.stroke()
+      } else for (let k = 0; k < (i === 1 ? 30 : 700); k++) {
+        const px = 30 + q() * 196, py = 24 + q() * 80, size = i === 1 ? 3 + 22 * q() ** 2 : 1 + q() * 3, f = c.createRadialGradient(px, py, 0, px, py, size)
+        f.addColorStop(0, `rgba(${tone},${alpha})`); f.addColorStop(1, `rgba(${tone},0)`)
+        c.fillStyle = f; c.fillRect(px - size, py - size, size * 2, size * 2)
+      }
+    }) }))
+  const lay = (kind: number, dx: number, z: number, w: number, d: number, y: number) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, d), worn![kind])
+    m.rotation.x = -Math.PI / 2
+    m.position.set(dx, y, z)
+    g.add(m)
+  }
+  for (let i = 0; i < 6; i++) lay(0, -12 + i * 4.6 + r(), curb - 1.3 - r() * 4.6, 1.4 + r() * 3, .7 + r(), .0006 + i * .00004)
+  for (let i = 0; i < 7; i++) lay(1, -12 + i * 3.9 + r() * 2, i % 2 ? curb - 1.2 : farCurb + 1.3, 2, 1, .0012)
+  for (let dx = -12; dx < 13; dx += 3.4) { lay(2, dx, curb - .32, 3.4, .44, .001); lay(2, dx, farCurb + .32, 3.4, .44, .001) }
+}
+
 // The carriageway runs on round the bend with its kerbs, pavements, centre line, gratings and patches.
 function farRoad(g: T.Group, side: number, asphalt: T.Material, slabs: T.Material, yard: T.Material) {
   const x = 43 * side, { curb, farCurb, farWalk } = road
@@ -99,6 +137,11 @@ function farRoad(g: T.Group, side: number, asphalt: T.Material, slabs: T.Materia
   box(g, [x, -.07, (farWalk - 25) / 2], [28, .14, farWalk + 25], yard)
   for (const z of [curb + .078, farCurb - .078]) for (let dx = -13.6; dx < 13.6; dx += .64)
     box(g, [x + dx, .012, z], [.631, .024, .15], dx % 2 < .5 ? '#807d6b' : '#8b8574')
+  // Trench repairs, oil where vehicles stood and grit washed against the kerbs.
+  const wear = new T.Group()
+  wear.position.x = x
+  farWear(wear, curb, farCurb, side)
+  g.add(wear)
   for (let dx = -13; dx < 14; dx += 4.35) box(g, [x + dx, .0015, -7.05], [2, .003, .075], '#b7af96')
   // Yellow no-stopping lines along both gutters.
   for (const z of [curb - .3, farCurb + .3]) box(g, [x, .0014, z], [28, .0028, .09], '#a98a2c')

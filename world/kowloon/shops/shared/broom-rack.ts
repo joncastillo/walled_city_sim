@@ -31,7 +31,31 @@ export function broomRack(g: T.Group) {
     c.font = 'bold 58px Georgia,serif'
     c.fillText('$6', 128, 142)
   }) }))
+  //<broom-price
+  // Tied to the drum with twine; a little of its own colour so it reads in the dim corner.
+  const face = card.material as T.MeshLambertMaterial
+  face.emissive.set('#ffffff'); face.emissiveMap = face.map; face.emissiveIntensity = .22
+  const twine = new T.Mesh(new T.TorusGeometry(.1465, .0032, 6, 40), new T.MeshLambertMaterial({ color: '#c9ab72' }))
+  twine.rotation.x = Math.PI / 2
+  twine.position.y = .292
+  rack.add(tag(twine, 'shop-broom-price'))
+  for (const s of [-1, 1]) {
+    const knot = new T.Mesh(new T.TorusGeometry(.009, .0028, 6, 12), twine.material)
+    knot.position.set(.02 + s * .072, .292, -.15)
+    rack.add(tag(knot, 'shop-broom-price'))
+  }
+  //broom-price>
   card.position.set(.02, .24, -.146)
   card.rotation.set(-.04, Math.PI, 0)
   rack.add(tag(card, 'shop-broom-price'))
+  // The card has thickness, and two strings run from its punched corners up to the twine round the drum.
+  const backing = new T.Mesh(new T.BoxGeometry(.2, .13, .004), new T.MeshLambertMaterial({ color: '#b49c6c' }))
+  backing.position.set(.02, .24, -.143)
+  backing.rotation.x = .04
+  rack.add(tag(backing, 'shop-broom-price'))
+  for (const s of [-1, 1]) {
+    const string = new T.Mesh(new T.CylinderGeometry(.0016, .0016, .044, 5), twine.material)
+    string.position.set(.02 + s * .072, .29, -.147)
+    rack.add(tag(string, 'shop-broom-price'))
+  }
 }

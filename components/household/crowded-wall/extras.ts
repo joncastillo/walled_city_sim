@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { block, group, place, tube, type Parts } from '.'
+import { block, group, place, tube, type Parts, soft, turned, shirtShape, ball } from '.'
 
 // Bigger things from the section drawings that the crowded wall panels do not hold: a tall open shelving unit, a
 // framed picture with a moon clock, a diagonal-slashed glass pane and a row of bottles hung from the ceiling. Metres,
@@ -23,20 +23,22 @@ export function shelving(width = .9, seed = 3) {
   for (let i = 0; i < 5; i++) {
     const y = .063 + i * .36
     const kind = (i + seed) % 5
-    if (kind === 0 || kind === 3) for (let k = 0; k < 3; k++) for (let j = 0; j < 3 + (k + i) % 3; j++) at(cloth[(i * 3 + k + j) % 8], block(.23, .045, .27), -.2 + k * .26, y + .0225 + j * .047, .2)
-    else if (kind === 1) { at('#a94a40', tube(.12, .24, 14, .09), -.2, y + .12, .2); at(enamel, tube(.1, .12, 14), .15, y + .06, .2); at(cream, tube(.07, .2, 12), .32, y + .1, .18) }
-    else if (kind === 2) for (let k = 0; k < 5; k++) at(k % 2 ? tin : cream, tube(.05, .13 + (k % 3) * .03), -.3 + k * .15, y + .08, .22)
-    else { at(cloth[i], block(.5, .16, .28), -.12, y + .08, .2); at(cream, block(.2, .1, .25), .26, y + .05, .2) }
+    if (kind === 0 || kind === 3) for (let k = 0; k < 3; k++) for (let j = 0; j < 3 + (k + i) % 3; j++) at(cloth[(i * 3 + k + j) % 8], soft(.23 - (j % 2) * .014, .045, .27), -.2 + k * .26 + (j % 3 - 1) * .006, y + .0225 + j * .046, .2)
+    else if (kind === 1) { at('#a94a40', turned(.12, .25), -.2, y, .2); at(enamel, turned(.1, .13), .15, y, .2); at(dark, ring(.062, .006, 20).rotateX(Math.PI / 2), .15, y + .128, .2); at(cream, turned(.07, .22), .32, y, .18) }
+    else if (kind === 2) for (let k = 0; k < 5; k++) { const tall = .13 + (k % 3) * .03, x = -.3 + k * .15; at(k % 2 ? tin : cream, tube(.05, tall, 18), x, y + tall / 2, .22); at(cloth[(k + seed) % 8], tube(.0512, tall * .45, 18), x, y + tall / 2, .22); at(dark, tube(.035, .018, 14), x, y + tall + .008, .22) }
+    else { at(cloth[i], soft(.5, .16, .28), -.12, y + .08, .2); at(dark, block(.09, .02, .006), -.12, y + .11, .342); at(cream, soft(.2, .1, .25), .26, y + .05, .2); at(dark, block(.204, .008, .254), .26, y + .075, .2) }
   }
   at(steel, tube(.01, width), 0, 1.83, .3, Math.PI / 2)
-  for (let k = 0; k < 4; k++) { const c = cloth[(k * 2 + seed) % 8]; at(wood, block(.22, .014, .014), -.3 + k * .2, 1.79, .3); at(c, block(.2, .36, .03), -.3 + k * .2, 1.6, .3) }
+  for (let k = 0; k < 4; k++) { const c = cloth[(k * 2 + seed) % 8]; at(wood, block(.22, .014, .014), -.3 + k * .2, 1.79, .3); at(c, shirtShape((k - 1.5) * .03).scale(.62, 1, 1), -.3 + k * .2, 1.785, .29) }
   return group(parts)
 }
 
 // A framed picture, a round mirror and a small notice side by side, hung at eye height.
 export function wallArt() {
   const { parts, at } = make()
-  at(wood, block(.26, .32, .03), 0, 1.62, .015); at(cream, block(.21, .27, .012), 0, 1.62, .03)
+  at(wood, soft(.26, .32, .03, .008), 0, 1.62, .015); at(cream, block(.21, .27, .012), 0, 1.62, .03)
+  for (const s of [-1, 1]) { at('#9a7a48', block(.012, .32, .014), s * .124, 1.62, .034); at('#9a7a48', block(.26, .012, .014), 0, 1.62 + s * .154, .034); at(dark, block(.005, .14, .005), s * .045, 1.83, .01, s * .68) }
+  at(dark, ball(.014, .014, .014), 0, 1.885, .012)
   at(dark, block(.07, .13, .008), 0, 1.6, .038); at('#b44a3a', block(.05, .05, .008), .02, 1.68, .04)
   at(dark, ring(.1, .035, 20), .3, 1.7, .02); at('#a9b8b2', ring(.082, .01, 20), .3, 1.7, .04)
   at('#a32d24', block(.1, .13, .006), .52, 1.55, .006); at('#d8b45a', block(.04, .04, .004), .52, 1.55, .012)

@@ -17,6 +17,8 @@ finishes = {
     'white': common.material('wire-china', '#b9b4a2', .35, 0),
     'grey': common.material('wire-grey', '#6d6d66', .7, 0),
     'cream': common.material('wire-cream', '#9a907a', .75, 0),
+    'wood': common.material('wire-wood', '#5c3d22', .55, 0),
+    'brass': common.material('wire-brass', '#8a6c34', .4, .75),
 }
 sets = {}
 
@@ -91,7 +93,7 @@ def along(a, b, r, every):
         for s in (-1, 1):
             head = c + side * s * (r + .018) + Vector((0, 0, -r))
             tube('tape', [tuple(head), tuple(head + Vector((0, 0, .007)))], .0055, 10)
-        if i % 2:
+        if i % 2 and z + every * .5 + .028 < length:
             m = c + d * every * .5
             tube('steel', [tuple(m - d * .028), tuple(m + d * .028)], r + .005, 20)
         z += every
@@ -110,6 +112,71 @@ def box(x, y, z, w, h, deep):
         tube('grey', [(x + s * r * .55, y + s * r * .2, z + deep / 2 + .012), (x + s * r * .55, y + s * r * .2, z + deep / 2 + .016)], .0055, 12)
     for dx, dy in ((0, -1), (1, 0), (-1, 0)):
         tube('tape', [(x + dx * (r - .004), y + dy * (r - .004), z), (x + dx * (r + .022), y + dy * (r + .022), z)], .011, 12)
+
+
+def slab(kind, x, y, z, w, h, deep, chamfer=.008):
+    """A cast box standing off the wall: an eight-cornered outline pushed out from z, its front edge eased."""
+    verts, faces, uvs = sets[kind]
+    base = len(verts)
+
+    def outline(inset, depth):
+        a, b, c = w / 2 - inset, h / 2 - inset, chamfer
+        return [(x + px, y + py, z + depth) for px, py in ((a, b - c), (a - c, b), (c - a, b), (-a, b - c), (-a, c - b), (c - a, -b), (a - c, -b), (a, c - b))]
+    for ring in (outline(0, 0), outline(0, deep - .004), outline(.004, deep)):
+        verts.extend(ring)
+    for level in (0, 8):
+        for k in range(8):
+            j = (k + 1) % 8
+            faces.append((base + level + k, base + level + j, base + level + 8 + j, base + level + 8 + k))
+            uvs.append([(k / 3, level / 80), ((k + 1) / 3, level / 80), ((k + 1) / 3, (level + 8) / 80), (k / 3, (level + 8) / 80)])
+    front = [base + 16 + k for k in range(8)]
+    faces.append(tuple(front))
+    uvs.append([((verts[i][0] - x) / .45, (verts[i][1] - y) / .45) for i in front])
+
+
+def square_box(x, y, z, w, h, deep):
+    """An oblong cast iron box: ears screwed to the wall, a gasket, a lid on four screws and a gland each way."""
+    back = z - deep / 2
+    for s in (-1, 1):
+        slab('steel', x, y + s * (h / 2 + .012), back, .03, .03, .006, .009)
+        tube('tape', [(x, y + s * (h / 2 + .016), back + .006), (x, y + s * (h / 2 + .016), back + .011)], .006, 10)
+    slab('steel', x, y, back, w, h, deep)
+    slab('tape', x, y, back + deep, w - .012, h - .012, .003)
+    slab('steel', x, y, back + deep + .003, w - .008, h - .008, .008)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px, py = x + sx * (w / 2 - .016), y + sy * (h / 2 - .016)
+            tube('tape', [(px, py, back + deep + .01), (px, py, back + deep + .0145)], .0055, 10)
+    # A raised boss where the maker's name was cast.
+    slab('steel', x, y, back + deep + .011, w * .46, h * .16, .0025, .006)
+    for dx, dy in ((0, -1), (0, 1), (1, 0)):
+        edge = (x + dx * (w / 2 - .004), y + dy * (h / 2 - .004), z)
+        tube('tape', [edge, (edge[0] + dx * .026, edge[1] + dy * .026, z)], .0115, 6)
+
+
+def open_box(x, y, z, r, deep):
+    """A round box whose cover has lost one screw and swung down: inside, a china connector block and its joints."""
+    back = z - deep / 2
+    tube('tape', [(x, y, back - .004), (x, y, back + .006)], r + .012, 32)
+    tube('steel', [(x, y, back + .006), (x, y, back + .012)], r, 32)
+    rim = [(x + r * math.cos(a), y + r * math.sin(a), back + deep) for a in [math.tau * i / 40 for i in range(41)]]
+    wall = [(x + r * math.cos(a), y + r * math.sin(a), back + .012) for a in [math.tau * i / 40 for i in range(41)]]
+    for i in range(0, 40):
+        tube('steel', [wall[i], rim[i]], .0065, 6)
+    tube('steel', rim, .0048, 10)
+    slab('white', x, y - .004, back + .012, .052, .03, .016, .004)
+    for i, (dx, kind) in enumerate(((-.017, 'black'), (0, 'cream'), (.017, 'grey'))):
+        tube('tape', [(x + dx, y - .004, back + .027), (x + dx, y - .004, back + .031)], .0045, 8)
+        tube(kind, slack([(x + dx, y - .006, back + .026), (x + dx * 1.6, y - .03 - .004 * i, back + .036), (x + dx * .4, y - r + .006, back + .03)], 12), .0032, 8)
+        tube(kind, slack([(x + dx, y + .002, back + .026), (x - dx * 1.2, y + .03, back + .03 + .004 * i), (x + dx * .3, y + r - .004, back + .022)], 12), .0032, 8)
+    for dx, dy in ((0, -1), (0, 1), (1, 0)):
+        tube('tape', [(x + dx * (r - .004), y + dy * (r - .004), z), (x + dx * (r + .022), y + dy * (r + .022), z)], .011, 12)
+    # The cover, hanging from its remaining screw at the lower left.
+    hinge = Vector((x - r * .72, y - r * .72, back + deep + .004))
+    mid = hinge + Vector((-.012, -r * .93, .002))
+    tube('steel', [tuple(mid + Vector((0, 0, 0))), tuple(mid + Vector((0, 0, .008)))], r + .003, 32)
+    tube('tape', [tuple(mid + Vector((0, 0, .008))), tuple(mid + Vector((0, 0, .011)))], r * .5, 24)
+    tube('grey', [tuple(hinge + Vector((0, 0, .004))), tuple(hinge + Vector((0, 0, .014)))], .006, 10)
 
 
 def coil(kind, x, y, z, r, gauge, turns=4):
@@ -205,28 +272,48 @@ tube('steel', [(x - .06, .55, zz), (x + .02, .55, zz)], .085, 28)
 tube('steel', [(x + .02, .55, zz), (x + .027, .55, zz)], .074, 28)
 for s in (-1, 1):
     tube('tape', [(x + .026, .55, zz + s * .045), (x + .033, .55, zz + s * .045)], .007, 10)
-box(WEST + .065, -1.4, -3.45, .09, .09, .05)
+square_box(WEST + .065, -1.4, -3.45, .1, .12, .05)
 x, zz = -3.05, NORTH + .05
-tube('steel', [(x, 2.52, zz), (x, .2, zz)], .024, 24)
+# Broken at the open box, where the conduit screws into its top and bottom.
+tube('steel', [(x, 2.52, zz), (x, 2.098, zz)], .024, 24)
+tube('steel', [(x, 2.002, zz), (x, .2, zz)], .024, 24)
 along((x, .25, zz), (x, 2.4, zz), .024, .6)
-box(x, 2.05, zz + .012, .11, .11, .055)
+open_box(x, 2.05, zz + .012, .055, .055)
 # The landing light switch at hand height on the same conduit: a round bakelite tumbler on a varnished wooden block,
 # its cover screwed down and the brass toggle left up.
 face = zz + .03
-tube('cream', [(x, 1.32, face - .014), (x, 1.32, face + .004)], .062, 40)
-tube('black', [(x, 1.32, face + .004), (x, 1.32, face + .022)], .046, 36)
-tube('black', [(x, 1.32, face + .022), (x, 1.32, face + .034)], .037, 36)
-tube('black', [(x, 1.32, face + .034), (x, 1.32, face + .04)], .017, 24)
-tube('steel', [(x, 1.32, face + .038), (x, 1.335, face + .062)], .0045, 12)
-tube('white', [(x, 1.335, face + .061), (x, 1.338, face + .068)], .0068, 12)
-for dy in (-.051, .051):
-    tube('steel', [(x, 1.32 + dy, face + .002), (x, 1.32 + dy, face + .009)], .0055, 10)
-box(x, .2, zz, .08, .08, .045)
+slab('wood', x, 1.318, face - .018, .112, .15, .022, .012)
+# Turned bakelite: a skirt, a knurled locking ring and a domed cap.
+tube('black', [(x, 1.32, face + .004), (x, 1.32, face + .016)], .047, 40)
+for k in range(36):
+    t = math.tau * k / 36
+    p = (x + .0425 * math.cos(t), 1.32 + .0425 * math.sin(t))
+    tube('black', [(*p, face + .015), (*p, face + .027)], .0031, 6)
+tube('black', [(x, 1.32, face + .016), (x, 1.32, face + .028)], .041, 36)
+for r, near, far in ((.035, .028, .034), (.029, .034, .039), (.02, .039, .0425)):
+    tube('black', [(x, 1.32, face + near), (x, 1.32, face + far)], r, 36)
+# The brass dolly: a hex collar, a tapered stem and its knob, up.
+tube('brass', [(x, 1.32, face + .042), (x, 1.32, face + .048)], .011, 6)
+tube('brass', [(x, 1.322, face + .047), (x, 1.338, face + .066)], .0042, 12)
+tube('brass', [(x, 1.337, face + .065), (x, 1.342, face + .071)], .0068, 14)
+# Four brass screws in the block's corners, their slots turned every way.
+for dx, dy, turn in ((-.042, .06, .4), (.042, .06, 2.1), (-.042, -.06, 1.3), (.042, -.06, .1)):
+    tube('brass', [(x + dx, 1.318 + dy, face + .004), (x + dx, 1.318 + dy, face + .008)], .0062, 14)
+    c, sn = .0052 * math.cos(turn), .0052 * math.sin(turn)
+    tube('black', [(x + dx - c, 1.318 + dy - sn, face + .0083), (x + dx + c, 1.318 + dy + sn, face + .0083)], .0011, 4)
+# The conduit screws into the block through a gland above and below.
+for y in (1.403, 1.233):
+    tube('steel', [(x, y - .011, zz), (x, y + .011, zz)], .032, 20)
+    tube('steel', [(x, y - .005, zz), (x, y + .005, zz)], .0365, 6)
 # The spur to the next box, sagging from two nails.
+# The spur leaves the conduit through a clamped tee with its own gland.
+tube('steel', [(x, 1.474, zz), (x, 1.526, zz)], .029, 20)
+tube('tape', [(x + .014, 1.497, zz + .022), (x + .036, 1.503, zz + .032)], .0105, 8)
 pts = [(x + .03, 1.5, zz + .03), (-2.75, 1.82, NORTH + .06), (-2.45, 2.02, NORTH + .05), (-2.2, 2.3, NORTH + .045)]
 tube('black', slack(pts, 26), .005, 12)
 for p in pts[1:]:
     tube('steel', [(p[0], p[1], NORTH), (p[0], p[1], p[2] + .008)], .004, 8)
-box(-2.2, 2.33, NORTH + .025, .07, .07, .04)
+square_box(-2.2, 2.33, NORTH + .025, .08, .07, .04)
+square_box(x, .2, zz, .085, .095, .045)
 finish('landing-conduit')
 common.export('landing-wiring')

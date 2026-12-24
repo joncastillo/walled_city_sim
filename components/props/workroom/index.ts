@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, rod, paint, random, type XYZ } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 
 // Benches and machines of the upper floor trades drawn in the section (P65). Each is a group in metres with its
 // origin on the floor at the middle of its footprint and its front to +Z. They use the shared plain paints.
@@ -142,6 +143,32 @@ export function mirrorStation(seed = 1) {
   return g
 }
 
+// Used corrugated board and coarse sacking, painted once a tone.
+const boards: T.Material[] = [], weaves: T.Material[] = []
+function board(i: number) {
+  return boards[i] ??= new T.MeshStandardMaterial({ roughness: .92, map: canvasMap(128, 128, c => {
+    const r = random(40 + i)
+    c.fillStyle = ['#a88a5e', '#9a7c52', '#b89c70'][i]; c.fillRect(0, 0, 128, 128)
+    for (let x = 0; x < 128; x += 4) { c.fillStyle = 'rgba(60,40,18,.07)'; c.fillRect(x, 0, 2, 128) }
+    for (let k = 0; k < 260; k++) { c.fillStyle = r() < .5 ? 'rgba(48,32,14,.14)' : 'rgba(255,234,196,.1)'; c.fillRect(r() * 128, r() * 128, 1 + r() * 4, 1) }
+    c.strokeStyle = 'rgba(52,34,14,.55)'; c.lineWidth = 4; c.strokeRect(0, 0, 128, 128)
+    const tide = c.createLinearGradient(0, 92, 0, 128)
+    tide.addColorStop(0, 'rgba(50,32,12,0)'); tide.addColorStop(1, 'rgba(50,32,12,.45)')
+    c.fillStyle = tide; c.fillRect(0, 92, 128, 36)
+    c.fillStyle = 'rgba(56,30,18,.6)'
+    for (let row = 0; row < 3; row++) c.fillRect(12, 16 + row * 9, 26 + r() * 22, 4)
+  }) })
+}
+function weave(i: number) {
+  return weaves[i] ??= new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(128, 128, c => {
+    const r = random(50 + i)
+    c.fillStyle = ['#a79a7c', '#8f8266', '#b5a988'][i]; c.fillRect(0, 0, 128, 128)
+    for (let v = 0; v < 128; v += 3) { c.fillStyle = 'rgba(44,34,18,.2)'; c.fillRect(v, 0, 1, 128); c.fillRect(0, v, 128, 1) }
+    for (let k = 0; k < 12; k++) { c.fillStyle = 'rgba(52,38,20,.16)'; c.beginPath(); c.ellipse(r() * 128, r() * 128, 4 + r() * 18, 3 + r() * 12, r() * 3, 0, Math.PI * 2); c.fill() }
+    c.fillStyle = 'rgba(122,40,28,.6)'; c.fillRect(0, 50, 128, 5); c.fillRect(0, 60, 128, 3)
+  }) })
+}
+
 // Taped cartons, stacked unevenly on a .8 by .6 pallet.
 export function cartons(seed = 1) {
   const g = new T.Group(), r = random(seed)
@@ -151,7 +178,7 @@ export function cartons(seed = 1) {
     const across = k === high ? 1 : 2, h = .24 + r() * .12
     for (let i = 0; i < across; i++) {
       const w = .34 + r() * .06, d = .42 + r() * .14, x = across === 2 ? -.2 + i * .4 : (r() - .5) * .3, turn = (r() - .5) * .14
-      const colour = ['#a88a5e', '#9a7c52', '#b89c70'][Math.floor(r() * 3)]
+      const colour = board(Math.floor(r() * 3))
       box(g, [x, y + h / 2, 0], [w, h - .006, d], colour).rotation.y = turn
       box(g, [x, y + h, 0], [.06, .004, d + .006], '#c9b27e').rotation.y = turn
       box(g, [x, y + h / 2, 0], [w * .4, .09, d + .008], paper).rotation.y = turn
@@ -167,7 +194,8 @@ export function sacks(count = 2, seed = 1) {
   const g = new T.Group(), r = random(seed)
   for (let i = 0; i < count; i++) {
     const x = (i - (count - 1) / 2) * .34 + (r() - .5) * .05, s = .8 + r() * .35
-    const full = mesh(g, bag, ['#a79a7c', '#8f8266', '#b5a988'][Math.floor(r() * 3)], [x, 0, (r() - .5) * .08])
+    const full = mesh(g, bag, '#a79a7c', [x, 0, (r() - .5) * .08])
+    full.material = weave(Math.floor(r() * 3))
     full.scale.set(s, s, s * .82)
     full.rotation.y = r() * 6
     rod(g, [x, .45 * s, full.position.z], [x, .47 * s, full.position.z], .05 * s, dark, 8)

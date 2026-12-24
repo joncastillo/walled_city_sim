@@ -16,6 +16,7 @@ import { washBucket } from '../../interiors/washroom'
 import { salonRoom as plan } from './plan'
 import { prop } from './props'
 import { folded, powder, spray, washer } from './salon-back'
+import { shopFinish } from '../../../../materials/shop-finish'
 
 export const paint = () => wallFinish('paint', 41, '#bfa55c', .34)
 export const render = () => wallFinish('cement', 41, '#c4b595', .95) // The same render as the rest of the lot's corner.
@@ -149,8 +150,8 @@ export function salonShell(g: T.Group, low: boolean) {
     spray(g, .62, .99, 3.42, '#5a8f6a')
   })
   about(g, 'shop-shelf-odds', () => {
-    for (const y of [.55, 1.15, 1.75]) block(g, [.86, north], [y - .015, y + .015], [3.38, back.i[1]], '#6e4f36')
-    for (const a of [.9, 1.86]) block(g, [a - .018, a + .018], [0, 1.9], [3.38, 3.415], '#4a3628')
+    for (const y of [.55, 1.15, 1.75]) block(g, [.86, north], [y - .015, y + .015], [3.38, back.i[1]], shopFinish('rosewood', .6, 0, '#88908c', .6))
+    for (const a of [.9, 1.86]) block(g, [a - .018, a + .018], [0, 1.9], [3.38, 3.415], shopFinish('rosewood', .6, 0, '#687270', .6))
     for (let k = 0; k < 4; k++) spray(g, .98 + k * .12, 1.165, 3.5, ['#5a8f6a', '#c9b24a', '#6a8fb5'][k % 3])
     folded(g, 1.6, 1.165, 3.48, 5)
     folded(g, 1.1, 1.765, 3.48, 3)

@@ -19,6 +19,32 @@ export function keungStock() {
   // The back store would run out of the building: it goes, and its doorway is left dark.
   for (const m of [...stock.children]) if (new T.Box3().setFromObject(m).min.x > 5.15) stock.remove(m)
   box(stock, [5.2, 1.31, .92], [.02, 2.62, 1.68], '#0b0a09')
+  // A faded cloth on a cord hangs across the upper part of the doorway, parted in the middle.
+  const cloth = new T.MeshStandardMaterial({ color: '#4c6076', roughness: .95, side: T.DoubleSide })
+  for (const side of [-1, 1]) {
+    const panel = new T.PlaneGeometry(.76, 1.12, 18, 8), p = panel.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / .76, hang = .5 - p.getY(i) / 1.12
+      p.setZ(i, Math.sin(u * 34 + side) * .028 * (.3 + hang))
+      p.setX(i, p.getX(i) + side * Math.max(0, -side * u) * hang * hang * .2)
+    }
+    panel.computeVertexNormals()
+    const half = new T.Mesh(panel, cloth)
+    half.position.set(5.13, 1.58, .92 + side * .39)
+    half.rotation.y = -Math.PI / 2
+    stock.add(half)
+  }
+  box(stock, [5.13, 2.15, .92], [.012, .012, 1.68], '#8b7c5e')
+  // Strings of dried sausage hang from the same cord at both jambs.
+  const meat = [new T.MeshStandardMaterial({ color: '#6e2a1e', roughness: .35 }), new T.MeshStandardMaterial({ color: '#4a1d16', roughness: .4 })]
+  for (const [at, n] of [[.5, 6], [1.34, 5]]) for (let k = 0; k < n; k++) {
+    const z = at + (k - n / 2) * .028, long = .24 + (k * 5 % 3) * .025, x = 5.075 - (k % 2) * .022
+    box(stock, [x, 2.085, z], [.004, .13, .004], '#b5a272')
+    const link = new T.Mesh(new T.CapsuleGeometry(.012, long, 3, 8), meat[(k * 3) % 2])
+    link.position.set(x, 2.02 - long / 2, z)
+    link.rotation.x = ((k * 7 % 5) - 2) * .025
+    stock.add(link)
+  }
   return stock
 }
 
@@ -37,6 +63,12 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   const candles = stands.map(([x, y, z, height], i) => {
     const one = candle(height, i + 1, [1.5, 1.1, .7][i])
     one.model.position.set(x, y, z)
+    // A chipped enamel saucer under each, to catch the wax.
+    const dish = new T.Mesh(new T.LatheGeometry([[0, 0], [.04, 0], [.062, .012], [.066, .016], [.058, .013], [.038, .004], [0, .004]].map(([r, h]) => new T.Vector2(r, h)), 24), new T.MeshStandardMaterial({ color: '#d8d6c8', roughness: .22, side: T.DoubleSide }))
+    const rim = new T.Mesh(new T.TorusGeometry(.064, .0025, 6, 28).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#2c4a63', roughness: .3 }))
+    dish.position.set(x, y - .002, z)
+    rim.position.set(x, y + .0135, z)
+    room.add(dish, rim)
     room.add(one.model)
     return one
   })

@@ -1,3 +1,4 @@
+import { artWash } from '../../../../materials/art-wash'
 import { sections } from '../../shops/shared/said'
 import { runningWater } from './running-water'
 import * as T from 'three'
@@ -40,7 +41,10 @@ function ceramic() {
       }
     }
   })
-  return new T.MeshPhongMaterial({ map, shininess: 46, specular: 0x666257 })
+  // A standard material takes the scene's light as its neighbours do; the crazed glaze is painted over the wear.
+  const glaze = new T.MeshStandardMaterial({ map, roughness: .22, metalness: 0, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .17, side: T.DoubleSide })
+  artWash(glaze, { name: 'basinglaze', tile: .42, mean: [.749, .727, .698], amount: 1 })
+  return glaze
 }
 
 function basinGeometry() {
@@ -112,6 +116,17 @@ export function washstand(g: T.Group, scene:T.Scene) {
   swanTap(g, [1.43, .815, tapZ])
   runningWater(scene,new T.Vector3(1.43,1.006,tapZ),new T.Vector3(1.204,.904,tapZ),.692,false)
   rod(g, [1.449, 0.083, tapZ], [1.449, 0.812, tapZ], 0.013, iron)
+  // The rubber plug on its bead chain, and a worn bar of laundry soap on the deck.
+  const bead = new T.SphereGeometry(.0048, 8, 6), steel = new T.MeshStandardMaterial({ color: '#b8b8b0', metalness: .85, roughness: .3 })
+  const chain = new T.CatmullRomCurve3([[1.41, .822, 3.62], [1.375, .835, 3.6], [1.335, .76, 3.58], [1.3, .69, 3.57], [1.27, .665, 3.55]].map(p => new T.Vector3(...p)))
+  for (const at of chain.getPoints(34)) {
+    const link = new T.Mesh(bead, steel)
+    link.position.copy(at)
+    g.add(link)
+  }
+  rod(g, [1.27, .645, 3.55], [1.268, .662, 3.55], .026, '#1c1a18', 16)
+  const soap = box(g, [1.43, .832, 3.47], [.055, .03, .095], new T.MeshStandardMaterial({ color: '#d8b04a', roughness: .35 }))
+  soap.rotation.y = .4
   said('sink')
   poured('sink')
 }

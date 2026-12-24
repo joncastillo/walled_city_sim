@@ -6,7 +6,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { charSiu, roastDuck, siuYuk } from '../../../../components/props/pork/roast'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { hire } from '../../../../components/characters/laborer'
+import { butchers } from '../../../../components/characters/people/butcher'
 
 // The deep end of Kam Kee: a brick range with big pots, roast pork on a rail, a steel prep table and two workers.
 export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number, back: number, staff = true) {
@@ -75,12 +75,14 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   box(g, [table[0], .72, table[1]], [.75, .06, 1.35], steel)
   for (const sx of [-.3, .3]) for (const sz of [-.6, .6]) rod(g, [table[0] + sx, 0, table[1] + sz], [table[0] + sx, .69, table[1] + sz], .03, steel, 8)
   for (let i = 0; i < 5; i++) {
+    // The one at this table works where these two would lie.
+    if (staff && (i === 2 || i === 3)) continue
     const cut = porkCut(.2 + i % 2 * .05, .13 + i % 3 * .012, .055, i * 1.3)
     cut.position.set(table[0] - .12 + (i % 2) * .22, .75, table[1] - .5 + i * .22)
     g.add(cut)
   }
   const knife = cleaver()
-  knife.position.set(table[0] + .16, .75, table[1] + .2)
+  knife.position.set(table[0] + (staff ? .25 : .16), .75, table[1] + (staff ? -.45 : .2))
   knife.rotation.y = 2.2
   g.add(knife)
   rod(g, [x - 1.05, 0, face + 5.1], [x - 1.05, .38, face + 5.1], .22, '#2f4f78', 20)
@@ -109,8 +111,5 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   // Two workers. One chops at the block by the door, one trims at the table.
   said('shop-roast-duck')
   if (!staff) return
-  hire(g, 'clerk', 'butcher', { vest: 'trousers', bare: true, boots: true, top: '#d9d4c4', bottom: '#a89f88' }, [x + .5, face + 1.45], -Math.PI / 2)
-  said('shop-butcher-chopper')
-  hire(g, 'porter', 'butcher', { vest: 'shorts', boots: true, top: '#8e948f', bottom: '#7d7a6c' }, [x + .13, table[1]], Math.PI / 2)
-  said('shop-butcher-trimmer')
+  butchers(g, [x + 1.1, face + 1.45], table, said)
 }

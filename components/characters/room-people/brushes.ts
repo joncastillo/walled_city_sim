@@ -5,7 +5,8 @@ import * as T from 'three'
 import { living } from './live'
 import { rod } from './seated'
 import { brushHead, steel, fibre } from './things'
-import type { Clip } from '../people/clip'
+import { lookAt, type Clip } from '../people/clip'
+import { drinking, mug } from '../people/mug'
 import type { PersonName } from '../people'
 import a from './brush-a-motion.json'
 import b from './brush-b-motion.json'
@@ -13,6 +14,12 @@ import c from './brush-c-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const motions = { a, b, c }
+// Pale twine and red-handled shears, to stand out from the fibre and the bench.
+const twine = new T.MeshStandardMaterial({ color: '#f2ead2', emissive: '#4a463a', roughness: .8 })
+const painted = new T.MeshStandardMaterial({ color: '#a8321f', roughness: .5 })
+
+// The makers along the bench, so that two who work as a pair can find each other.
+const makers: { g: T.Object3D, head: T.Object3D, role: string, late: number }[] = []
 
 // phase shifts the small strokes, so no two work in step.
 // late keeps a pair out of step with the next; phase the small strokes of one person.
@@ -20,15 +27,21 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
   return () => {
     const { g, self, motion, face, run } = living(who, { top }, motions[role] as Clip)
     const { bones } = self
+    const me = { g, head: bones.head, role, late }
+    makers.push(me)
+    const other = new T.Vector3(), seen = new T.Vector3()
     const passed = brushHead(), own = brushHead()
     const shears = new T.Group()
     for (const side of [-1, 1]) {
       const blade = new T.Mesh(new T.BoxGeometry(.008, .004, .11), steel)
       blade.position.set(0, side * .002, .04)
       const arm = new T.Group()
-      arm.add(blade)
+      const ring = new T.Mesh(new T.TorusGeometry(.018, .0055, 6, 14).rotateX(Math.PI / 2), painted)
+      ring.position.set(side * .012, 0, -.032)
+      arm.add(blade, ring)
       shears.add(arm)
     }
+    shears.scale.setScalar(1.35)
     const bundle = new T.Group()
     for (let i = 0; i < 12; i++) {
       const stem = new T.Mesh(new T.CylinderGeometry(.004, .004, .13, 5), fibre)
@@ -36,7 +49,7 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       bundle.add(stem)
     }
     // The thread and tuft being drawn through, and what the shears cut off.
-    const thread = rod(.0014, fibre), tuft = new T.Group()
+    const thread = rod(.0028, twine), tuft = new T.Group()
     for (let i = -2; i <= 2; i++) {
       const stem = new T.Mesh(new T.CylinderGeometry(.0022, .0022, .09, 4), fibre)
       stem.rotation.z = i * .12
@@ -48,6 +61,15 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       bit.rotation.set(i * 1.9, i * 2.7, i)
       return bit
     })
+    // The threader's brush, filling with each tuft drawn through, and the finished ones stacked beside it.
+    const filling = brushHead(), finished = [brushHead(), brushHead()]
+    finished.forEach((brush, i) => brush.position.set(-.25, .775 + i * .05, .36))
+    // Their tea, drunk when they ease their back.
+    const cup = mug(), saucer = new T.Vector3(-.33, .803, .22)
+    if (role === 'a') g.add(filling, cup, ...finished)
+    // The tufts on a brush head, a row at a time from one end.
+    const tufts = (brush: T.Group) => brush.children.slice(1).sort((x, y) => x.position.x - y.position.x)
+    const planted = tufts(filling), standing = tufts(own)
     g.add(passed, own, shears, bundle, thread.mesh, tuft, ...clippings)
     const L = new T.Vector3(), R = new T.Vector3(), q = new T.Vector3()
     const palm = (side: 'L' | 'R', out: T.Vector3) => {
@@ -70,14 +92,17 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
           // Draw a tuft through: down to the hole, pull up and out.
           const u = (beatTime * .8) % 1, pull = u < .65 ? ease(u / .65) : 1 - ease((u - .65) / .35)
           drawing = work
-          right.y += .1 * pull * work
-          right.x += .07 * pull * work
+          right.y += .17 * pull * work
+          right.x += .14 * pull * work
           left.x += .008 * Math.sin(beatTime * 5) * work
         } else if (busy) {
           // Snip along the tips, then turn the head.
           snip = work * ease(Math.sin(beatTime * 1.7) * 2 + 1)
           right.x += .05 * Math.sin(beatTime * 1.3) * work
           right.y += .006 * Math.sin(beatTime * 13) * snip
+          // The brush held low enough to leave their face in view.
+          left.y -= .04 * work
+          right.y -= .04 * work
         }
         if (now.beat === 'tap' && role === 'a') {
           const hit = Math.abs(Math.sin(beatTime * 6)) * work * ease(Math.sin(beatTime * 1.9) * 2 + 1)
@@ -88,7 +113,15 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
           right.y += .05 * Math.max(0, Math.sin(beatTime * 3)) * work
           right.x += .03 * Math.sin(beatTime * 2) * work
         }
-        if (now.beat === 'ease') {
+        if (now.beat === 'ease' && role === 'a') {
+          const d = drinking(t)
+          // Model space faces the other way from the group. The wrist stays behind what the fingers hold.
+          right.lerp(q.set(-saucer.x + .02, saucer.y + .03, -saucer.z + .075), d.reach)
+          self.model.worldToLocal(bones.head.localToWorld(q.set(.055, .022, -.152)))
+          right.lerp(q, d.lift)
+          bones.head.rotateX(.22 * d.tip)
+          self.model.updateMatrixWorld(true)
+        } else if (now.beat === 'ease') {
           right.x += .03 * Math.sin(beatTime * 4) * work
           right.y += .012 * Math.cos(beatTime * 4) * work
         }
@@ -98,15 +131,36 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       const talking = beat === 'chat' && (role === 'a' ? t < 3.2 : t > 2.4)
       const laugh = beat === 'chat' ? ease((t - 3.6) / .4) * ease((5.1 - t) / .5) : 0
       bones.torso.rotateX(.05 * laugh * (1 + Math.sin(time * 13 + phase)) + .012 * Math.sin(time * 1.6 + phase))
+      // Round to each other to talk.
+      const mate = makers.find(x => x !== me && x.role !== role && x.late === late && x.g.parent === g.parent)
+      const turned = beat === 'chat' && mate ? ease((t - .3) / .8) * ease((now.travel + now.hold - t) / .7) : 0
+      if (turned) {
+        mate!.head.getWorldPosition(other)
+        bones.torso.rotateY(-.2 * Math.sign(self.model.worldToLocal(seen.copy(other)).x) * turned)
+      }
       if (beat === 'chat' && !talking) bones.head.rotateX(-.09 * Math.max(0, Math.sin(t * 4.3)))
       self.close('L', .6)
-      self.close('R', beat === 'chat' || beat === 'ease' ? .25 : .7)
+      self.close('R', beat === 'ease' && role === 'a' ? .25 + .5 * drinking(t).reach : beat === 'chat' || beat === 'ease' ? .25 : .7)
       self.update(time, dt, Math.max(laugh, beat === 'give' || beat === 'giveBack' ? .5 : .12))
+      if (turned) {
+        self.model.updateMatrixWorld(true)
+        lookAt(self, other, turned)
+      }
       if (talking) face({ aa: .3 * Math.max(0, Math.sin(time * 10)) * ease(Math.sin(time * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(time * 7)) })
       if (laugh > .1) face({ aa: .4 * laugh })
       g.updateMatrixWorld(true)
       palm('L', L)
       palm('R', R)
+
+      const sip = beat === 'ease' && role === 'a' ? drinking(t) : null
+      cup.position.copy(saucer)
+      cup.rotation.set(0, 0, 0)
+      if (sip?.held) {
+        palm('R', cup.position)
+        cup.rotation.x = -1 * sip.tip
+        // Raised, it sits in from the palm so the fingers lie beside it.
+        cup.position.x += .048 * sip.lift
+      }
 
       // The passed head: with A until B's fingers meet theirs, with B until it goes back.
       const gets = start('give') + 1.3, returns = start('giveBack') + 1.3
@@ -137,7 +191,25 @@ function maker(who: PersonName, top: string, role: keyof typeof motions, phase: 
       const tapping = role === 'a' ? during('inspect', 'ease') : 0
       thread.mesh.visible = tuft.visible = drawing > .2
       tuft.position.copy(R)
-      thread.between(q.copy(L).add(new T.Vector3(-.02, .045, .02)), R)
+      if (role === 'a') {
+        // In the left hand while being threaded, on the bench otherwise, then onto the stack and a bare one taken.
+        const held = at < start('give') ? ease((start('give') - at) / .5) : ease((at - start('work') - .5) / .6)
+        const stacked = ease((at - start('ease')) / 1) * (at < start('work') ? 1 : 0)
+        filling.position.set(-.03, .775, .37).lerp(q.copy(L).add(new T.Vector3(.01, .015, .01)), held)
+        filling.position.lerp(finished[1].position, stacked)
+        filling.position.y += .08 * Math.sin(Math.PI * stacked)
+        const pulls = (from: number, most: number) => Math.floor(Math.min(most, Math.max(0, at - from - 1.2)) * .8)
+        const count = 3 + (at >= start('work') ? pulls(start('work'), 8) : 6 + pulls(0, 7))
+        planted.forEach((stem, i) => stem.visible = i < count)
+        thread.between(q.copy(filling.position).add(new T.Vector3(-.07 + .01 * count, .03, 0)), R)
+      }
+      // Ragged until the shears have been along it: each tuft comes down to length in turn.
+      const trimmed = (((at - start(role === 'c' ? 'tap' : 'work')) % length + length) % length) / 16
+      standing.forEach((stem, i) => {
+        const long = 1 + .7 * (1 - ease(trimmed * standing.length - i))
+        stem.scale.y = long
+        stem.position.y = .0125 + .0375 * long
+      })
       clippings.forEach((bit, i) => {
         bit.visible = role !== 'a' && cutting > .9
         // Each falls from the tips to the bench while the shears go, and lies there between cuts.

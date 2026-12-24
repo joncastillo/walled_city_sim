@@ -3,6 +3,7 @@ import { wallClock, type ClockStyle } from '../../../../components/household/wal
 import { lightFromShops } from './probes'
 import { tag } from '../../../../engine/tag'
 import { repairShift } from './plan'
+import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 
 // Inferred placements: [style, colour, x, y, z, yaw].
 const places: [ClockStyle, string, number, number, number, number][] = [
@@ -20,6 +21,13 @@ export function clocks(scene: T.Scene) {
     clock.position.set(x, y, z)
     clock.rotation.y = yaw
     if (i) lightFromShops(clock)
+    if (z >= -5) {
+      // A soft shade under the case seats the shop clock on its wall.
+      const shade = contactShadow(.46, .46, 0)
+      shade.rotation.x = 0
+      shade.position.set(.008, -.03, .002)
+      clock.add(shade)
+    }
     // Each clock is tagged with its own room: the finished work behind the repair bench, the shops.
     scene.add(tag(clock, z < -5 ? 'clock' : 'shop-wall-clock'))
   }

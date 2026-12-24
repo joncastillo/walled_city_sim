@@ -442,6 +442,28 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
         }
       }
     }
+    if (!low) {
+      // Drawn from its own seed, so the rest of the cage stays as it was.
+      const own = random(seed * 53 + 7)
+      // Rust tears below the front slab edge and a trailing creeper from a forgotten pot.
+      for (let i = 0; i < 12; i++) { const sh = .05 + own() * own() * .3; iron((own() - .5) * w, -.11 - sh / 2, depth + .022, .012 + own() * .02, sh, .002, own() < .5 ? '#7a4524' : '#4a2e1e') }
+      if (own() < .45) {
+        let px = mid + (own() - .5) * (w - .3), py = floor + lower
+        for (let i = 0; i < 26; i++) {
+          px += (own() - .5) * .07; py -= .025 + own() * .025
+          put('leaf', ['#4f6b3a', '#5c7a40', '#3f5b34'][i % 3], px, py, wall - depth - .05 - own() * .03, .05 + own() * .05, .06 + own() * .06, .03, own(), own() * 3, own() - .5)
+        }
+      }
+      if (own() < .3) {
+        // A bamboo bird cage hung outside the bars.
+        const bx = mid + (own() - .5) * (w - .4), by = floor + upper + .05, out = wall - depth - .2
+        put('iron', '#3a2c20', bx, by + .27, out + .08, .012, .012, .2)
+        put('iron', '#3a2c20', bx, by + .23, out, .006, .08, .006)
+        for (const y of [0, .17]) put('pot', '#8a6838', bx, by + y, out, .23, .014, .23)
+        put('pot', '#8a6838', bx, by + .19, out, .12, .04, .12)
+        for (let k = 0; k < 12; k++) put('iron', '#b08c50', bx + Math.cos(k * .524) * .105, by + .09, out + Math.sin(k * .524) * .105, .007, .17, .007)
+      }
+    }
     // A small shelf outside the bars, with pots.
     if (r() < .68) {
       const sw = Math.min(w - .2, .8 + r() * 1.2), sx = (r() - .5) * (w - sw), sy = lower + .04

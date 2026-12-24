@@ -36,8 +36,15 @@ export function estateBlock(g: T.Group, x: number, z: number, w: number, levels:
       for (const s of [-.28, .28]) {
         const px = xx + s * bay
         rod(g, [px, y + 1.02, front], [px, y + .98, front + 1.05], .016, '#a89466', 6)
-        const high = .34 + q() * .42
-        box(g, [px, y + .99 - high / 2, front + .45 + q() * .4], [.012, high, .26 + q() * .24], ['#d8d4c4', '#9c3c30', '#3a5478', '#c6a24e', '#6f8c80', '#2f3238'][Math.floor(q() * 6)])
+        const high = .34 + q() * .42, hang = front + .45 + q() * .4, wide = .26 + q() * .24, dye = Math.floor(q() * 6)
+        const cloth = new T.Mesh(new T.PlaneGeometry(wide * 1.5, high * 1.15, 6, 4), garment(dye, (j + level + (s > 0 ? 1 : 0)) % 3))
+        const at = cloth.geometry.attributes.position
+        // Folds, so no piece hangs as a flat card.
+        for (let k = 0; k < at.count; k++) at.setZ(k, .018 * Math.sin(at.getX(k) * 31 + j) * (1 - (at.getY(k) / high + .57) * .5))
+        cloth.geometry.computeVertexNormals()
+        cloth.position.set(px, y + 1 - high * .575, hang)
+        cloth.rotation.y = Math.PI / 2 + (s > 0 ? -.45 : .45)
+        g.add(cloth)
       }
     }
   }
@@ -54,6 +61,27 @@ export function estateBlock(g: T.Group, x: number, z: number, w: number, levels:
     rod(g, [at, height + .3, z + 1.6], [at, height + .3 + tall, z + 1.6], .018, '#4a4a42', 5)
     for (const k of [0, .18, .36]) rod(g, [at - .26, height + .3 + tall - k, z + 1.6], [at + .26, height + .3 + tall - k, z + 1.6], .01, '#4a4a42', 4)
   }
+}
+
+// Shirts, trousers and towels cut out of cloth colour, with a seam shade and two pegs.
+const garments = new Map<string, T.Material>()
+function garment(dye: number, cut: number) {
+  let m = garments.get(dye + ':' + cut)
+  if (!m) garments.set(dye + ':' + cut, m = new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: .5, map: canvasMap(128, 128, c => {
+    const tone = ['#d8d4c4', '#9c3c30', '#3a5478', '#c6a24e', '#6f8c80', '#2f3238'][dye]
+    const shape = [
+      [[30, 6], [50, 2], [64, 12], [78, 2], [98, 6], [124, 44], [106, 56], [94, 36], [96, 126], [32, 126], [34, 36], [22, 56], [4, 44]],
+      [[34, 4], [94, 4], [106, 126], [76, 126], [64, 40], [52, 126], [22, 126]],
+      [[22, 3], [106, 3], [104, 122], [88, 126], [70, 121], [48, 126], [24, 120]],
+    ][cut]
+    c.beginPath(); for (const [x, y] of shape) c.lineTo(x, y); c.closePath(); c.fillStyle = tone; c.fill()
+    c.save(); c.clip()
+    for (let x = 30; x < 110; x += 17) { c.fillStyle = 'rgba(10,8,6,.16)'; c.fillRect(x, 0, 6, 128); c.fillStyle = 'rgba(255,250,235,.12)'; c.fillRect(x + 7, 0, 4, 128) }
+    if (cut === 2) for (const y of [96, 106]) { c.fillStyle = 'rgba(160,40,30,.5)'; c.fillRect(0, y, 128, 4) }
+    c.restore()
+    c.fillStyle = '#6a5a3a'; for (const x of [40, 84]) c.fillRect(x, 0, 6, 14)
+  }) }))
+  return m
 }
 
 function weathered(tone: string, seed: number) {
@@ -139,6 +167,31 @@ export function estateYard(g: T.Group) {
     for (const s of [-.6, .6]) box(g, [bx + s, .2, -16.4], [.14, .4, .42], '#77756a')
     for (const dz of [-.14, 0, .14]) box(g, [bx, .43, -16.4 + dz], [1.6, .05, .11], '#4f6a54')
   }
+  // Round concrete tables with their stools, where residents play chess in the shade of the blocks.
+  for (const [x, z] of [[-19, -20.4], [-2.5, -20.9], [14.5, -20.2]]) {
+    rod(g, [x, 0, z], [x, .62, z], .09, '#8d8a7a', 12)
+    rod(g, [x, .62, z], [x, .69, z], .42, '#a39f8d', 24)
+    for (let i = 0; i < 4; i++) box(g, [x - .14 + (i % 2) * .09, .695, z - .1 + Math.floor(i / 2) * .09], [.07, .008, .07], i % 3 ? '#d8cfae' : '#3c3a32')
+    for (const [dx, dz] of [[-.68, 0], [.68, 0], [0, -.68], [0, .68]]) {
+      rod(g, [x + dx, 0, z + dz], [x + dx, .36, z + dz], .08, '#8d8a7a', 10)
+      rod(g, [x + dx, .36, z + dz], [x + dx, .42, z + dz], .17, '#a39f8d', 16)
+    }
+  }
+  // A hopscotch chalked on the slabs, iron bins by the beds and leaves drifted against the kerbs.
+  for (const [dx, dz] of [[0, 0], [0, .5], [-.25, 1], [.25, 1], [0, 1.5], [-.25, 2], [.25, 2]]) {
+    for (const s of [-.24, .24]) {
+      box(g, [6 + dx + s, .0028, -22.6 + dz], [.018, .001, .5], '#d8d6c8')
+      box(g, [6 + dx, .0031, -22.6 + dz + s], [.5, .001, .018], '#d8d6c8')
+    }
+  }
+  for (const x of [-22.5, -6, 11, 24]) {
+    rod(g, [x, 0, -16.5], [x, .72, -16.5], .2, '#4a5c4e', 14)
+    for (const y of [.08, .66]) rod(g, [x, y, -16.5], [x, y + .04, -16.5], .215, '#3a463c', 14)
+  }
+  for (let i = 0; i < 420; i++) {
+    const bed = -25.5 + 8.5 * Math.floor(q() * 7)
+    box(g, [bed + (q() - .5) * 5, .004 + q() * .003, -18.55 - q() * q() * 1.4], [.05 + q() * .05, .002, .03 + q() * .03], ['#8a7434', '#6d5a2a', '#5a6634'][i % 3]).rotation.y = q() * 3
+  }
 }
 
 const greens = ['#4d6638', '#5f7a41', '#3b5230', '#718a4a']
@@ -196,6 +249,21 @@ export function estateWall(g: T.Group) {
     const notice = new T.Mesh(new T.PlaneGeometry(2, .375), signs[i % 3])
     notice.position.set(-29 + .2 + 2.9 * (i * 2 + 1) + 1.45, .5, z + .134)
     g.add(notice)
+  }
+  // Bills pasted on the panels the warnings left bare, later ones over the torn remains of earlier ones.
+  const bills = ['\u79df', '\u62db\u5de5', '\u642c\u5c4b', '\u901a\u6e20'].map((text, i) => new T.MeshLambertMaterial({ alphaTest: .5, map: canvasMap(128, 192, c => {
+    c.fillStyle = ['#d8cdae', '#c4553c', '#d9d6c4', '#d8b24a'][i]; c.fillRect(0, 0, 128, 192)
+    c.fillStyle = '#231a12'; c.textAlign = 'center'; c.font = 'bold 56px "Noto Serif CJK TC",serif'
+    for (const [k, ch] of [...text].entries()) c.fillText(ch, 64, 66 + k * 60)
+    for (let k = 0; k < 7; k++) c.fillRect(20, 148 + k * 6, 40 + q() * 50, 2)
+    for (let k = 0; k < 14; k++) c.clearRect(q() < .5 ? q() * 12 : 114 + q() * 14, q() * 192, 6 + q() * 16, 5 + q() * 14)
+    c.clearRect(0, 182, 24 + q() * 70, 10)
+  }) }))
+  for (let i = 0; i < 26; i++) {
+    const panel = Math.floor(q() * 19), bill = new T.Mesh(new T.PlaneGeometry(.2, .3), bills[i % 4])
+    bill.position.set(-28.8 + 2.9 * panel + .45 + q() * .25 + (q() < .5 ? 0 : 1.75), .36 + q() * .22, z + .1345 + i * .00004)
+    bill.rotation.z = (q() - .5) * .16
+    g.add(bill)
   }
   // Splashed mud and damp along the foot.
   for (let x = -28.6; x < 28.6; x += .42) box(g, [x + q() * .2, .135, z + .1315], [.2 + q() * .25, .02 + q() * .035, .002], '#6e6753')

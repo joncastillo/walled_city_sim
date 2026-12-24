@@ -8,6 +8,8 @@ import { b1Part } from '../../../../components/architecture/b1-parts'
 import { texturise } from '../../../../components/architecture/b1-parts/materials'
 import { wallFinish } from './clinic-walls'
 import { tag } from '../../../../engine/tag'
+import { random } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { add, flat, grime, jar, printed, slab, turned } from '../../../../components/household/acupuncture-things'
 import { bakedMap, pbrFinish } from '../../../../materials/pbr/maps'
 import { painted } from '../../../../materials/painted'
@@ -39,6 +41,7 @@ function surface(name: 'carton' | 'teal' | 'gate' | 'plaster' | 'iron', strength
 const dressed = new Map<T.Material, T.Material>()
 function dress(material: T.MeshStandardMaterial) {
   if (material.name === 'acu-sacking') return pbrFinish(jute, 'prop-jute-sack', { color: '#c9b898', normal: 1.3, key: 'stock', envMapIntensity: .15, vertexColors: true })
+  if (material.name === 'acu-mortar') return tarnished()
   // Printed slips lie on the card: see through where the picture is clear, and never hide each other.
   if (material.name.startsWith('acu-slips')) Object.assign(material, { transparent: true, depthWrite: false, alphaTest: .05 })
   const relief = reliefs[material.name]
@@ -49,6 +52,20 @@ function dress(material: T.MeshStandardMaterial) {
     dressed.set(material, made)
   }
   return dressed.get(material)!
+}
+
+// Old brass: brown tarnish in blooms, verdigris in the low places, bright only where hands have been.
+function tarnished() {
+  return printed('acu-mortar-tarnish', 512, 256, (c, r) => {
+    c.fillStyle = '#705428'; c.fillRect(0, 0, 512, 256)
+    for (const [color, count, size] of [['rgba(64,42,20,.34)', 90, 34], ['rgba(40,28,16,.4)', 140, 9], ['rgba(74,104,80,.45)', 60, 7], ['rgba(216,178,96,.3)', 40, 18]] as const) {
+      c.fillStyle = color
+      for (let i = 0; i < count; i++) { c.beginPath(); c.ellipse(r() * 512, r() * 256, size * (.3 + r()), size * (.2 + r() * .6), r() * 3, 0, Math.PI * 2); c.fill() }
+    }
+    // turning marks left by the lathe
+    c.strokeStyle = 'rgba(40,26,12,.3)'
+    for (let y = 3; y < 256; y += 5 + r() * 9) { c.lineWidth = .6 + r() * 1.6; c.beginPath(); c.moveTo(0, y); c.lineTo(512, y); c.stroke() }
+  }, .42, .35)
 }
 
 function part(parent: T.Object3D, name: string, doc: string) {
@@ -295,6 +312,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   part(g, 'acu-windows', 'room-window')
   part(g, 'acu-landing-door', 'home-doorframe')
   kitchenWall(g, floor, home)
+  chestWall(g, floor, home)
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
   const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
   for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
@@ -302,10 +320,74 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   part(g, 'acu-bits-cartons', 'room-cartons')
   part(g, 'acu-bits-herbs', 'room-herb-trays')
   part(g, 'acu-bits-sacks', 'room-sacks')
+  part(g, 'acu-bits-scale', 'room-shelving')
   // Tins, flasks, plank and basket above the set, and anything else still plain.
   texturise(g)
+  cornerLife(g, floor, ceiling, corner)
+  sillLife(g, floor, home, win)
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
+}
+
+// What the drying and weighing leave behind: crumbs of root and leaf on the tiles, and cobweb up in the corners.
+function cornerLife(g: T.Group, floor: number, ceiling: number, corner: AcupuncturistShell['corner']) {
+  const r = random(977), flake = new T.CircleGeometry(1, 5), one = new T.Object3D()
+  for (const [n, color] of ['#8a6a34', '#6c6a3a', '#b0965c'].entries()) {
+    const crumbs = new T.InstancedMesh(flake, new T.MeshStandardMaterial({ color, roughness: 1 }), 46)
+    for (let i = 0; i < 46; i++) {
+      // Thickest along the walls, where the broom misses.
+      const x = corner.west + .06 + r() * r() * (corner.east - corner.west - .2), z = corner.north + .06 + r() * r() * (corner.south - corner.north - .2)
+      one.position.set(x, floor + .007 + n * .0004 + r() * .002, z)
+      one.rotation.set(-Math.PI / 2 + (r() - .5) * .5, 0, r() * 6)
+      one.scale.set(.006 + r() * .016, .003 + r() * .006, 1)
+      one.updateMatrix()
+      crumbs.setMatrixAt(i, one.matrix)
+    }
+    g.add(tag(crumbs, 'room-herb-trays'))
+  }
+  const web = new T.MeshBasicMaterial({ color: '#9a968a', transparent: true, opacity: .4, depthWrite: false, side: T.DoubleSide, map: canvasMap(128, 128, c => {
+    c.strokeStyle = '#fff'; c.lineWidth = 1
+    const spoke = (i: number) => [Math.cos(i / 6 * Math.PI / 2), Math.sin(i / 6 * Math.PI / 2)]
+    for (let i = 0; i <= 6; i++) { const [x, y] = spoke(i); c.beginPath(); c.moveTo(0, 0); c.lineTo(x * 122, y * 122); c.stroke() }
+    for (let ring = 22; ring < 118; ring += 12) for (let i = 0; i < 6; i++) {
+      const [x, y] = spoke(i), [u, v] = spoke(i + 1)
+      c.beginPath(); c.moveTo(x * ring, y * ring); c.quadraticCurveTo((x + u) * ring * .42, (y + v) * ring * .42, u * ring, v * ring); c.stroke()
+    }
+  }) })
+  for (const [x, turn] of [[corner.west + .14, Math.PI / 4], [corner.east - .14, -Math.PI / 4]]) {
+    const net = new T.Mesh(new T.PlaneGeometry(.34, .34), web)
+    net.position.set(x, ceiling - .18, corner.north + .14)
+    net.rotation.set(0, turn, x < (corner.west + corner.east) / 2 ? Math.PI : Math.PI / 2, 'YXZ')
+    g.add(net)
+  }
+}
+
+// The window sill: a scallion growing in a tin, the stick that props the casement and the damp run down below.
+function sillLife(g: T.Group, floor: number, home: AcupuncturistShell['home'], win: AcupuncturistShell['window']) {
+  const y = floor + win.sill, z = home.south - .06, x = win.from + .22
+  turned(g, [[0, 0], [.048, 0], [.052, .1], [.046, .1], [.044, .012], [0, .012]], [x, y, z], flat('sill-tin', '#8a8f86', .45, .6))
+  const leaf = flat('sill-leaf', '#4e7a34', .8)
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, lean = .02 + (i % 3) * .018
+    const blade = new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(x + Math.cos(a) * .02, y + .07, z + Math.sin(a) * .02),
+      new T.Vector3(x + Math.cos(a) * .03, y + .18, z + Math.sin(a) * .03), new T.Vector3(x + Math.cos(a) * (.04 + lean), y + .2 + (i % 4) * .025, z + Math.sin(a) * lean)), 8, .0042, 5)
+    g.add(new T.Mesh(blade, leaf))
+  }
+  const stick = new T.Mesh(new T.CylinderGeometry(.009, .009, .4, 7).rotateZ(Math.PI / 2), flat('stock-wood', '#5a3c22', .75, 0, 2))
+  stick.position.set(win.to - .3, y + .012, z)
+  stick.rotation.y = .12
+  g.add(stick)
+  const runs = canvasMap(256, 256, c => {
+    const r = random(52)
+    for (let i = 0; i < 20; i++) {
+      const at = 14 + r() * 228, long = 50 + r() * 200, fade = c.createLinearGradient(0, 0, 0, long)
+      fade.addColorStop(0, `rgba(72,52,30,${.3 + r() * .4})`); fade.addColorStop(1, 'rgba(72,52,30,0)')
+      c.fillStyle = fade; c.fillRect(at, 0, 2 + r() * 8, long)
+    }
+  })
+  const damp = new T.Mesh(new T.PlaneGeometry(win.to - win.from, .6).rotateY(Math.PI), new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .7 }))
+  damp.position.set((win.from + win.to) / 2, y - .34, home.south - .012)
+  g.add(damp)
 }
 
 // A grocer's wall calendar: a picture head over one month of days, hung from a tin strip.
@@ -334,18 +416,129 @@ function calendar(g: T.Group, [x, y, z]: [number, number, number]) {
   add(g, new T.TorusGeometry(.012, .0018, 5, 16).rotateY(Math.PI / 2), flat('acu-steel', '#77786f', .35, .8), [x - .006, y + .222, z])
 }
 
+// Above the chest on the north wall: the family's photographs, faded to brown, and a crocheted cloth on the chest
+// (acu-chest, modelled by tools-project/blender/b1/acu.py, stands .853 high with its top's edge .44 off the wall).
+function chestWall(g: T.Group, floor: number, { west, north }: AcupuncturistShell['home']) {
+  const x = west + 2.05, frame = flat('acu-photo-frame', '#3a2416', .45), gilt = flat('acu-photo-gilt', '#9a7a3c', .35, .7)
+  for (const [i, [dx, y, wide, high, people]] of ([[-.2, 1.5, .21, .27, 1], [.11, 1.46, .3, .22, 3], [-.04, 1.77, .16, .13, 2]] as const).entries()) {
+    const print = printed('acu-family-photo-' + i, 256, Math.round(256 * high / wide), (c, r) => {
+      const w = 256, h = Math.round(256 * high / wide)
+      c.fillStyle = '#d8cbac'; c.fillRect(0, 0, w, h)
+      const back = c.createLinearGradient(0, 14, 0, h - 14)
+      back.addColorStop(0, '#a89478'); back.addColorStop(1, '#6d5a44')
+      c.fillStyle = back; c.fillRect(16, 16, w - 32, h - 32)
+      c.save(); c.beginPath(); c.rect(16, 16, w - 32, h - 32); c.clip()
+      for (let k = 0; k < people; k++) {
+        const u = w * (k + 1) / (people + 1), head = Math.min(w / (people + 1) * .3, h * .15), top = h * (.36 + (k % 2) * .08)
+        c.fillStyle = k % 2 ? '#574536' : '#3b2e24'
+        c.beginPath(); c.ellipse(u, top + head * 3.6, head * 1.75, head * 2.6, 0, 0, 7); c.fill()
+        c.fillStyle = '#c9b596'; c.fillRect(u - head * .3, top + head * .7, head * .6, head * .7)
+        c.beginPath(); c.ellipse(u, top, head * .8, head, 0, 0, 7); c.fill()
+        c.fillStyle = '#2a201a'; c.beginPath(); c.ellipse(u, top - head * .38, head * .9, head * .72, 0, Math.PI, Math.PI * 2); c.fill()
+        for (const e of [-1, 1]) c.fillRect(u + e * head * .3 - 2, top - 2, 4, 3)
+        c.fillRect(u - head * .22, top + head * .45, head * .44, 2)
+      }
+      c.restore()
+      grime(c, r, w, h, 1.6)
+    }, .25)
+    const at = x + dx, up = floor + y, z = north + .014
+    add(g, new T.PlaneGeometry(wide, high), print, [at, up, z])
+    for (const e of [-1, 1]) {
+      slab(g, [wide + .036, .018, .022], [at, up + e * (high / 2 + .009), z], frame, .003)
+      slab(g, [.018, high, .022], [at + e * (wide / 2 + .009), up, z], frame, .003)
+      slab(g, [wide, .004, .006], [at, up + e * (high / 2 - .002), z + .006], gilt)
+      slab(g, [.004, high, .006], [at + e * (wide / 2 - .002), up, z + .006], gilt)
+      add(g, new T.CylinderGeometry(.0012, .0012, .09, 4).rotateZ(e * .95), frame, [at + e * .034, up + high / 2 + .042, z - .006])
+    }
+    add(g, new T.SphereGeometry(.006, 8, 6), gilt, [at, up + high / 2 + .068, z - .006])
+  }
+  const lace = printed('acu-chest-lace', 512, 192, c => {
+    c.strokeStyle = c.fillStyle = '#d9d0b8'
+    c.fillRect(0, 0, 512, 10)
+    c.lineWidth = 4
+    for (let u = 0; u <= 512; u += 32) for (let v = 24; v < 130; v += 28) {
+      const shift = (v - 24) % 56 ? 16 : 0
+      c.beginPath(); c.arc(u + shift, v, 14, 0, 7); c.stroke()
+      c.beginPath(); c.arc(u + shift, v, 3.5, 0, 7); c.fill()
+    }
+    // the scalloped border
+    for (let u = 32; u < 512; u += 64) {
+      for (const radius of [30, 20]) { c.beginPath(); c.arc(u, 138, radius, 0, Math.PI); c.stroke() }
+      for (let k = 0; k <= 6; k++) { c.beginPath(); c.arc(u + Math.cos(k * Math.PI / 6) * 37, 138 + Math.sin(k * Math.PI / 6) * 37, 5, 0, 7); c.fill() }
+    }
+  }, .95)
+  Object.assign(lace, { alphaTest: .3, side: T.DoubleSide })
+  add(g, new T.PlaneGeometry(.5, .12), lace, [x + .02, floor + .81, north + .444])
+}
+
 // Above the set: a plank of flasks and tins, a calendar and a round basket on a nail.
 function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistShell['home']) {
   const wood = flat('stock-wood', '#5a3c22', .75, 0, 2), z = north + 2.55
   slab(g, [.16, .025, .72], [east - .08, floor + 1.55, z], wood)
   for (const s of [-.3, .3]) slab(g, [.13, .02, .02], [east - .07, floor + 1.525, z + s], flat('acu-steel', '#77786f', .35, .8))
-  for (const [i, color] of ['#7d2a20', '#3f6c68', '#b0a47c'].entries()) {
-    turned(g, [[0, 0], [.05, 0], [.05, .2], [.028, .235], [.028, .27], [0, .27]], [east - .09, floor + 1.563, z - .27 + i * .125], flat('acu-flask-' + i, color, .3, .35, 1.5))
+  // Vacuum flasks: a painted tin jacket with its flower, a pressed shoulder, the screwed cup on top and a handle.
+  const tin = flat('acu-flask-tin', '#8d8b80', .3, .75)
+  for (const [i, [body, bloom]] of ([['#8a2a1e', '#e9c46a'], ['#2f625e', '#e58c74'], ['#b7aa80', '#8f3a2c']] as const).entries()) {
+    const at = z - .27 + i * .125, base = floor + 1.563, x = east - .09
+    const jacket = printed('acu-flask-jacket-' + i, 512, 256, (c, r) => {
+      c.fillStyle = body; c.fillRect(0, 0, 512, 256)
+      for (const y of [14, 30, 222, 240]) { c.fillStyle = bloom; c.fillRect(0, y, 512, 5) }
+      // the printed sprig faces the room (the far quarter of the wrap), with a second behind
+      for (const u of [128, 384]) {
+        c.strokeStyle = '#3d5a34'; c.lineWidth = 5; c.beginPath(); c.moveTo(u - 30, 196); c.quadraticCurveTo(u - 4, 150, u + 12, 96); c.stroke()
+        for (const [dx, dy, size] of [[14, 92, 30], [-24, 132, 22], [30, 158, 17]] as const) {
+          c.fillStyle = bloom
+          for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse(u + dx + Math.cos(k * 1.047) * size * .55, dy + Math.sin(k * 1.047) * size * .55, size * .5, size * .3, k * 1.047, 0, 7); c.fill() }
+          c.fillStyle = '#5a2a14'; c.beginPath(); c.arc(u + dx, dy, size * .22, 0, 7); c.fill()
+        }
+      }
+      grime(c, r, 512, 256, .8)
+    }, .34, .3)
+    add(g, new T.CylinderGeometry(.05, .05, .185, 28, 1, true).rotateY(Math.PI), jacket, [x, base + .11, at])
+    turned(g, [[0, 0], [.053, 0], [.054, .012], [.049, .018]], [x, base, at], tin)
+    turned(g, [[.051, .2], [.052, .208], [.046, .222], [.03, .24], [.028, .252]], [x, base, at], tin)
+    turned(g, [[.034, .25], [.033, .296], [.028, .3], [0, .3]], [x, base, at], flat('acu-flask-cup-' + i, body, .28, .3))
+    add(g, new T.TorusGeometry(.058, .0065, 8, 24, Math.PI).rotateZ(Math.PI / 2), tin, [x - .047, base + .125, at])
   }
   jar(g, [east - .09, floor + 1.563, z + .14], .13, 4)
   slab(g, [.11, .09, .14], [east - .09, floor + 1.61, z + .28], flat('biscuit-tin', '#7d2a20', .4, .4), .01)
   calendar(g, [east - .012, floor + 1.99, z - .2])
-  const basket = flat('stock-rattan', '#9a7b45', .9, 0, 2), at: [number, number, number] = [east - .05, floor + 1.94, z + .24]
-  add(g, new T.CylinderGeometry(.14, .11, .07, 24, 1).rotateZ(Math.PI / 2), basket, at)
-  for (const r of [.14, .1, .06]) add(g, new T.TorusGeometry(r, .008, 5, 28).rotateY(Math.PI / 2), basket, [at[0] - .036, at[1], at[2]])
+  // A flat bamboo sieve hung by its loop: over-and-under weave inside a bound rim.
+  const weave = printed('acu-sieve-weave', 256, 256, (c, r) => {
+    c.fillStyle = '#4a3618'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) {
+      const across = (Math.floor(i / 2) + j) % 2 === 0, shade = 118 + Math.floor(r() * 52)
+      c.fillStyle = `rgb(${shade + 40},${shade + 4},${Math.floor(shade * .52)})`
+      c.fillRect(i * 16 + (across ? 0 : 2), j * 16 + (across ? 2 : 0), across ? 16 : 12, across ? 12 : 16)
+    }
+    grime(c, r, 256, 256, 1.4)
+  }, .8)
+  const rim = flat('stock-rattan', '#8a6c3c', .85, 0, 2), at: [number, number, number] = [east - .035, floor + 1.94, z + .24]
+  add(g, new T.CircleGeometry(.135, 40).rotateY(-Math.PI / 2), weave, at)
+  add(g, new T.TorusGeometry(.14, .013, 8, 44).rotateY(Math.PI / 2), rim, at)
+  for (let k = 0; k < 22; k++) {
+    const a = k / 22 * Math.PI * 2
+    add(g, new T.TorusGeometry(.015, .0022, 5, 10).rotateX(-a), flat('acu-sieve-binding', '#4d3517', .9), [at[0], at[1] + Math.sin(a) * .14, at[2] + Math.cos(a) * .14])
+  }
+  add(g, new T.TorusGeometry(.02, .003, 6, 16).rotateY(Math.PI / 2), flat('acu-sieve-binding', '#4d3517', .9), [at[0], at[1] + .168, at[2]])
+  // Years of frying: an amber film and soot fanned up the wall behind the stove, with spatters and a few runs.
+  const grease = printed('acu-grease', 512, 512, (c, r) => {
+    const blot = (x: number, y: number, size: number, ink: string) => {
+      const fade = c.createRadialGradient(x, y, 0, x, y, size)
+      fade.addColorStop(0, `rgba(${ink})`); fade.addColorStop(1, `rgba(${ink.replace(/[^,]+$/, '0')})`)
+      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 70; i++) { const up = r(); blot(256 + (r() - .5) * (170 + up * 150), 430 - up * 300, 40 + r() * 46, i % 4 ? '112,72,22,.34' : '34,24,14,.32') }
+    for (let i = 0; i < 520; i++) {
+      const x = 256 + (r() - .5) * 420 * r(), y = 470 - r() * r() * 380
+      c.fillStyle = `rgba(92,56,18,${.18 + r() * .45})`; c.beginPath(); c.arc(x, y, .6 + r() * r() * 4, 0, 7); c.fill()
+    }
+    for (let i = 0; i < 11; i++) {
+      const x = 130 + r() * 250, y = 180 + r() * 180, long = 30 + r() * 80
+      c.fillStyle = 'rgba(104,66,22,.3)'; c.fillRect(x, y, 1.6 + r() * 1.6, long)
+      c.beginPath(); c.arc(x + 1.5, y + long, 2.6, 0, 7); c.fill()
+    }
+  }, .42)
+  Object.assign(grease, { transparent: true, depthWrite: false })
+  add(g, new T.PlaneGeometry(.92, .9).rotateY(-Math.PI / 2), grease, [east - .006, floor + 1.22, north + 1.62])
 }
