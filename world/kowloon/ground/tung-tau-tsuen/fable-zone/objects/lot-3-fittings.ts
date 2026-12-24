@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mix, placed, random, type Parts, type V3 } from './lot-3-kit'
-import { atlas, blobCell, cloth, grain, iron, leaf, leafCell, px, render, runs, sheet, stain, stainCell, wood } from './lot-3-finishes'
+import { atlas, blobCell, cloth, grain, iron, leaf, leafCell, px, render, runs, screed, sheet, stain, stainCell, wood } from './lot-3-finishes'
 
 // Facade fittings both Fable lots use: a wall with a door and a window in it, stains, pipes, plants in tins, washing
 // and what stands on the roof. All invented in the manner of public/references/study-5.jpg and city4.jpg.
@@ -337,4 +337,71 @@ export function roofTop(p: Parts, y: number, seed: number, tint: string) {
   for (let i = 0; i < 5; i++) aerial(p, [.3 + r() * 2.5, y + (r() < .4 ? .95 : 0), .2 + r() * 6.5], 2.2 + r() * 2.4, seed + i * 17)
   washingPole(p, [.2, y + 1.7, .6], [2.9, y + 1.75, .9], seed + 3, 5)
   for (const x of [.2, 2.9]) p.rod(wood(), [x, y, x < 1 ? .6 : .9], [x, y + 1.8, x < 1 ? .6 : .9], .02, { tint: '#a08a58', sides: 5 })
+}
+
+// The shell of a ground floor shop in a lot 3.1 m wide: two piers with a painted dado, the beam and ceiling, the
+// solid back of the building, a screed floor one step up and thin inner linings in the shop's own colour.
+// The opening runs from x 0.2 to 2.9 and up to ceil; the room goes back to deep.
+export function shopShell(p: Parts, o: { tint: string, dado: string, inside: string, ceil: number, deep: number, high?: number }) {
+  const wall = render(), high = o.high ?? 3.04
+  for (const [a, b] of [[0, .2], [2.9, 3.1]]) {
+    p.span(wall, [a, 0, 0], [b, 1.25, 8], { tint: [dim(o.dado, .55), o.dado] })
+    p.span(wall, [a, 1.25, 0], [b, high, 8], { tint: [o.tint, dim(o.tint, .8)] })
+    p.span(wall, [a - .012, 0, -.012], [b + .012, .14, .3], { tint: '#4a4a44' })
+  }
+  p.span(wall, [.2, o.ceil, 0], [2.9, high, o.deep], { tint: dim(o.tint, .7) })
+  p.span(wall, [.2, 0, o.deep], [2.9, high, 8], { tint: o.inside })
+  p.span(screed(), [.2, 0, -.02], [2.9, .06, o.deep], { tint: '#9a968a' })
+  p.span(wall, [.2, .06, .31], [.212, o.ceil, o.deep], { tint: [dim(o.inside, .8), o.inside] })
+  p.span(wall, [2.888, .06, .31], [2.9, o.ceil, o.deep], { tint: [dim(o.inside, .8), o.inside] })
+  p.span(wall, [.2, o.ceil - .012, .3], [2.9, o.ceil, o.deep], { tint: dim('#c8c4b4', .5) })
+}
+
+// A corrugated sheet awning from x0 to x1, fixed to the wall at height y and sloping down toward the road: real
+// ridges every 76 mm, a ragged drip edge, an angle iron frame and two stays back to the wall.
+export function awning(p: Parts, x0: number, x1: number, y: number, z: number, out: number, drop: number, tint: string, seed: number) {
+  const r = random(seed), w = x1 - x0, cols = Math.round(w / .076) * 4, pos: number[] = [], uv: number[] = [], idx: number[] = [], shade: number[] = []
+  for (let j = 0; j <= cols; j++) {
+    const x = x0 + w * j / cols, rib = Math.cos(j * Math.PI / 2) * .011, ragged = (r() - .5) * .012, k = .85 + r() * .15
+    for (const [t, lip] of [[0, 0], [.5, 0], [1, 0], [1.02, -.05]]) {
+      pos.push(x, y + rib - drop * Math.min(t, 1) + lip + (t >= 1 ? ragged : 0), z - out * t)
+      uv.push((x - x0) / .76, 1 - t * .95)
+      shade.push(k, k, k)
+    }
+    if (j) { const a = (j - 1) * 4; for (let q = 0; q < 3; q++) idx.push(a + q, a + q + 4, a + q + 1, a + q + 1, a + q + 4, a + q + 5) }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new T.Float32BufferAttribute(shade, 3)); g.setIndex(idx); g.computeVertexNormals()
+  p.add(sheet(), g, { tint, keep: true })
+  const metal = iron(), rust = '#5a4030'
+  p.span(metal, [x0, y - .04, z - .03], [x1, y - .012, z], { tint: rust })
+  p.span(metal, [x0, y - drop - .04, z - out + .02], [x1, y - drop - .015, z - out + .045], { tint: rust })
+  for (const x of [x0 + .06, (x0 + x1) / 2, x1 - .06]) p.rod(metal, [x, y - .03, z], [x, y - drop - .03, z - out + .03], .011, { tint: rust, sides: 5 })
+  for (const x of [x0 + .06, x1 - .06]) p.rod(metal, [x, y - .55, z], [x, y - drop * .8 - .03, z - out * .8], .009, { tint: rust, sides: 5 })
+}
+
+// Aerial leads dropped from the roof down the front, each swinging in at the floor it serves.
+export function aerialLeads(p: Parts, o: { z: number, top: number, ground: number, storey: number, floors: number, seed: number }) {
+  const r = random(o.seed)
+  for (let i = 0; i < 5; i++) {
+    const x = .4 + r() * 2.3, floor = 1 + Math.floor(r() * (o.floors - 2)), y = o.ground + floor * o.storey + 1.6 + r() * .6
+    const pts: V3[] = [[x, o.top, o.z + .1], [x, o.top - .2, o.z - .02]]
+    for (let k = o.floors - 1; k > floor; k--) pts.push([x + (r() - .5) * .07, o.ground + k * o.storey + .3, o.z - .012 - r() * .02])
+    pts.push([x + .02, y + .5, o.z - .01], [x + .05, y, o.z + .2], [x + .1, y - .1, Math.min(-.02, o.z + .5)])
+    p.tube(iron(), pts, .005, { tint: i % 2 ? '#1c1a18' : '#3a3630', sides: 3, steps: pts.length * 3 })
+  }
+}
+
+// A window cooler set in the wall: a steel case standing 0.4 m out on two brackets, louvred face, a drip below.
+export function cooler(p: Parts, at: V3, seed: number) {
+  const metal = iron(), tint = ['#b8b4a4', '#a8aca0', '#c4bca4'][seed % 3]
+  p.place(at, 0, () => {
+    p.span(metal, [-.31, 0, -.4], [.31, .38, 0], { tint: [dim(tint, .7), tint] })
+    p.card(details(), [0, .19, -.403], .56, .32, cells.louvre, { tint })
+    p.span(metal, [-.33, .36, -.42], [.33, .385, 0], { tint: dim(tint, .8) })
+    for (const x of [-.26, .26]) p.rod(metal, [x, 0, -.36], [x, -.3, 0], .009, { tint: '#4a3426', sides: 4 })
+    drip(p, -.3, .3, 0, -.004, 1.3, 2 + seed % 2 * 2)
+    p.rod(metal, [.2, .02, -.3], [.24, -.5, -.3], .006, { tint: '#8a8a80', sides: 4 })
+  })
 }

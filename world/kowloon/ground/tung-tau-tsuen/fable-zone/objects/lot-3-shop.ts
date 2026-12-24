@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { random, type Parts, type V3 } from './lot-3-kit'
-import { atlas, cloth, grain, iron, lamp, plastic, px, render, runs, screed, wood } from './lot-3-finishes'
-import { blob, cells, details, dim, drip } from './lot-3-fittings'
+import { random, type Parts } from './lot-3-kit'
+import { atlas, cloth, grain, iron, lamp, plastic, px, runs, wood } from './lot-3-finishes'
+import { blob, cells, details, dim, drip, shopShell } from './lot-3-fittings'
 import { basins, broom, buckets, carton, drum, duster, flask, hose, kettle, ladder, stools, stove } from './lot-3-goods'
 
 // The ground floor of lot 3: a hardware and household goods shop open to the pavement. The shop, its name (Hop Hing
@@ -99,20 +99,9 @@ export function nameBoard(p: Parts, y: number, z: number) {
 }
 
 export function hardwareShop(p: Parts, wallTint: string) {
-  const wall = render(), sign = board(), bits = details(), r = random(410)
+  const sign = board(), bits = details(), r = random(410)
   const inside = dim('#aab59c', .62), dado = '#566b58'
-  // Piers with a green painted dado, the beam over the opening, and the shell of the room behind.
-  for (const [a, b] of [[0, L], [R, W]]) {
-    p.span(wall, [a, 0, 0], [b, 1.25, 8], { tint: [dim(dado, .55), dado] })
-    p.span(wall, [a, 1.25, 0], [b, 3.04, 8], { tint: [wallTint, dim(wallTint, .8)] })
-    p.span(wall, [a - .012, 0, -.012], [b + .012, .14, .3], { tint: '#4a4a44' })
-  }
-  p.span(wall, [L, CEIL, 0], [R, 3.04, DEEP], { tint: dim(wallTint, .7) })
-  p.span(wall, [L, 0, DEEP], [R, 3.04, 8], { tint: inside })
-  p.span(screed(), [L, 0, -.02], [R, FLOOR, DEEP], { tint: '#9a968a' })
-  p.span(wall, [L, FLOOR, .31], [L + .012, CEIL, DEEP], { tint: [dim(inside, .8), inside] })
-  p.span(wall, [R - .012, FLOOR, .31], [R, CEIL, DEEP], { tint: [dim(inside, .8), inside] })
-  p.span(wall, [L, CEIL - .012, .3], [R, CEIL, DEEP], { tint: dim('#c8c4b4', .5) })
+  shopShell(p, { tint: wallTint, dado, inside, ceil: CEIL, deep: DEEP })
   // The shutter rolled up in its box, three slats showing, and the guides down each pier.
   p.span(iron(), [L, 2.58, .03], [R, CEIL, .27], { tint: '#6a6e64' })
   p.card(bits, [W / 2, 2.52, .15], R - L - .1, .12, [cells.slats[0], cells.slats[3] - .047, cells.slats[2], cells.slats[3]], { tint: '#8c9086' })
@@ -181,7 +170,7 @@ export function hungOut(p: Parts, under: number) {
   for (let i = 0; i < 3; i++) kettle(p, [2.16 - i * .02, under - .56 - i * .27, z + .1], i * 1.3, .85)
   string(2.16, under - .4, z + .1)
   p.box(wood(), [.3, under - .52, z - .12], [.012, .5, .25], { tint: '#d8d0b8' })
-  for (const s of [-1, 1]) p.place([.3 + s * .007, under - .52, z - .12], s * Math.PI / 2, () => p.card(sign, [0, 0, 0], .24, .48, cell.hanger))
+  for (const s of [-1, 1]) p.place([.3 + s * .007, under - .52, z - .12], -s * Math.PI / 2, () => p.card(sign, [0, 0, 0], .24, .48, cell.hanger))
   // West of the door: a drum of brooms and mops, stacks of buckets and basins.
   drum(p, [.42, 0, -.42], '#3f5a6a')
   for (let i = 0; i < 6; i++) broom(p, [.42 + Math.cos(i) * .09, .28, -.42 + Math.sin(i) * .09], [(r() - .5) * .3, i * 1.1, (r() - .5) * .3], i % 3, 440 + i)

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { zone } from '../plan'
 import { Parts, cost, mix, random, type V3 } from './lot-3-kit'
 import { cloth, iron, plastic, render, screed, wood } from './lot-3-finishes'
-import { barShape, cells, details, dim, drip, plant, railing, risers, roofTop, soilPipe, wallWithOpenings, washingPole } from './lot-3-fittings'
+import { aerialLeads, barShape, cells, details, dim, drip, plant, railing, risers, roofTop, soilPipe, wallWithOpenings, washingPole } from './lot-3-fittings'
 import { hardwareShop, hungOut, nameBoard } from './lot-3-shop'
 import { broom, buckets, stools } from './lot-3-goods'
 
@@ -27,7 +27,11 @@ export function build(): T.Object3D {
   roofTop(p, H, 31, BASE)
   soilPipe(p, .085, -OUT - .075, 0, H - .3, '#57534a')
   risers(p, 2.98, -OUT + .025, G - .1, H - .5, 4, 33)
-  aerialLeads(p)
+  aerialLeads(p, { z: -OUT - .035, top: H + .7, ground: G, storey: S, floors: FLOORS, seed: 907 })
+  // One sagging bundle of mains cable strung across under the first slab.
+  const sag: V3[] = []
+  for (let i = 0; i <= 6; i++) sag.push([.17 + i * (W - .34) / 6, G - .22 - Math.sin(i / 6 * Math.PI) * .09, -OUT + .12])
+  for (const d of [0, .014, -.012]) p.tube(iron(), sag.map(([x, y, zz]) => [x, y + d, zz + d] as V3), .006, { tint: '#1e1c1a', sides: 3 })
   p.repeat(iron(), barShape(), bars, barTints)
   const lot = p.build('lot-3')
   lot.userData.cost = cost(lot)
@@ -121,19 +125,4 @@ function birdCage(p: Parts, at: V3) {
     for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, x = Math.cos(a) * .13, z = Math.sin(a) * .13; p.tube(wood(), [[x, -.56, z], [x, -.34, z], [x * .6, -.25, z * .6], [0, -.22, 0]], .0025, { tint, sides: 3, steps: 4 }) }
     p.add(plastic(), new T.CylinderGeometry(.13, .13, .012, 14).translate(0, -.565, 0), { tint: '#7a6a48' })
   })
-}
-
-// Aerial leads dropped from the roof down the front, each swinging in at the floor it serves, and one sagging
-// bundle of mains cable strung across under the first slab.
-function aerialLeads(p: Parts) {
-  const r = random(907), z = -OUT - .035
-  for (let i = 0; i < 5; i++) {
-    const x = .4 + r() * 2.3, floor = 1 + Math.floor(r() * 8), y = G + floor * S + 1.6 + r() * .6, pts: V3[] = [[x, H + .7, z + .1], [x, H + .5, z - .02]]
-    for (let k = FLOORS - 1; k > floor; k--) pts.push([x + (r() - .5) * .07, G + k * S + .3, z - .012 - r() * .02])
-    pts.push([x + .02, y + .5, z - .01], [x + .05, y, z + .2], [x + .1, y - .1, -.02])
-    p.tube(iron(), pts, .005, { tint: i % 2 ? '#1c1a18' : '#3a3630', sides: 3, steps: pts.length * 3 })
-  }
-  const sag: V3[] = []
-  for (let i = 0; i <= 6; i++) sag.push([.17 + i * (W - .34) / 6, G - .22 - Math.sin(i / 6 * Math.PI) * .09, -OUT + .12])
-  for (const d of [0, .014, -.012]) p.tube(iron(), sag.map(([x, y, zz]) => [x, y + d, zz + d] as V3), .006, { tint: '#1e1c1a', sides: 3 })
 }
