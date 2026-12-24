@@ -3,7 +3,7 @@ import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
 import { viewSweep } from '../engine/view-sweep'
-import { appleMobile, lightGraphics } from '../engine/quality'
+import { bareUpstairs, lightGraphics } from '../engine/quality'
 import { leaveBare, roomsFitted } from '../world/kowloon/buildings/mei-building'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
@@ -87,8 +87,7 @@ export async function explore(
   }
   // An iPhone cannot hold the fitted rooms of Mei's building: with their part files they are about 580 MB of the
   // page while it loads. Until storeys are built on demand it gets the bare building: walls, floors and stairs.
-  // Add ?fitted to the address to try the fitted rooms on such a phone.
-  if (lightGraphics && appleMobile(navigator) && !new URLSearchParams(location.search).has('fitted')) leaveBare()
+  if (bareUpstairs) leaveBare()
   // The part files only dress the fitted rooms and the stairs. The bare building draws its plain stand-ins.
   await loadGroup('street parts', [loadCushions, ...(roomsFitted() ? [loadB1Parts] : []), loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, () => loadAreaLight(laneAreas(), laneFiles()), ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')

@@ -34,7 +34,7 @@ export const meisHome: Fitting = {
     ['mei-ceilingfan', 1.7, 2.5, 'n', 0, 0, .12],
     ['mei-calendar', 0, 0.98, 'w', 0, 0],
     ['mei-bags', 3.3, 0.02, 'e', 0, 0],
-    ['mei-umbrella', 3.22, 0.18, 'e', 0, 0],
+    ['mei-umbrella', 3.22, 0.05, 'e', 0, 0],
     ['mei-shopping', 3.3, 1.9, 'e', 0, 0, .16],
     ['mei-bedcurtain', 0.9, 4.45, 'w', 0, 0],
     ['studydesk', 1.17, 4.86, 's', 0.66, 0.42],
@@ -43,7 +43,8 @@ export const meisHome: Fitting = {
     ['mei-washing2', 1, 3.55, 'n', 0, 0],
     ['wallbits', 2, 5.08, 's', 0, 0, 0, 'clinicBits'],
     ['mei-crowd22rail', 0, 3.95, 'w', 0, 0],
-    ['mei-crowd8', 1.8, -2.12, 'n', 0, 0],
+    // Left of the corner window, which it must not cover.
+    ['mei-crowd8', 0.42, -2.12, 'n', 0, 0],
     ['mei-crowd8up', 0.42, 5.08, 's', 0, 0],
   ],
 }
