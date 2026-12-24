@@ -1,12 +1,11 @@
 //<repair-shutter
-import { shutterWear } from './shutter-wear'
+import { rolledShutter } from '../../../../components/architecture/rolled-shutter'
 //repair-shutter>
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { repairDoor, workshop } from '../shared/workshop-plan'
 import { frontDressing } from './front-dressing'
 import { gatePaint } from '../../../../materials/shop-metal'
-import { aged } from '../../../../materials/oxidation'
 import { box, rod, wire } from '../../../../engine/objects'
 
 // The folding gate stands drawn a little way out: the gap between its uprights and the lead post's place.
@@ -124,15 +123,8 @@ function joinery(g:T.Group,steel:string) {
 
 // The repair stall has a roller shutter wound up above its own opening, at the back of the bay.
 function shutterUp(g:T.Group) {
-  const [from,to]=repairDoor, iron=aged('#5d6b63'), z=(from+to)/2, half=(to-from)/2
-  const x=1.485
-  for(const end of [-1,1]) box(g,[x,1.06,z+end*(half-.02)],[.03,2.04,.035],iron)
-  rod(g,[x-.06,2.02,z-half],[x-.06,2.02,z+half],.07,iron,18)
-  for(let i=0;i<3;i++) box(g,[x-.055,1.93-i*.052,z],[.016,.044,half*2-.08],iron)
-  box(g,[x-.055,1.8,z],[.036,.026,half*2-.06],steelBar)
-  rod(g,[x-.08,1.79,z],[x-.08,1.71,z],.007,steelBar,8)
+  const [from,to]=repairDoor
   //<repair-shutter
-  shutterWear(g,x,z,half)
+  g.add(rolledShutter(1.425,from,to))
   //repair-shutter>
 }
-const steelBar='#4a4740'
