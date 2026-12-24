@@ -1,7 +1,7 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { T, box, rod, wire, canvasMap, random, place, label } from './kit'
 
-// Masonry, stair and meter of the P28 corner (public/references/study-1.jpg).
+// Masonry and stair of the P28 corner (public/references/study-1.jpg).
 
 const blob = (c: CanvasRenderingContext2D, r: () => number, x: number, y: number, rx: number, ry: number, colour: string, dy = 0) => {
   c.fillStyle = colour
@@ -136,30 +136,4 @@ export function stairFlight(g: T.Object3D) {
     // A broken corner on some nosings shows the dark aggregate.
     if (i % 2 === 0) box(g, [x + (i % 4 ? -1 : 1) * (w / 2 - .11), top - .012, front + .022], [.075, .024, .008], riser).rotation.z = .12
   }
-}
-
-// An old kWh meter on its board: bakelite case, glazed register, terminal cover, seals and leads.
-export function meter(number: string) {
-  const g = new T.Group()
-  const bake = new T.MeshStandardMaterial({ color: '#22201c', roughness: .3, metalness: .25 })
-  const brass = new T.MeshStandardMaterial({ color: '#9a7c3c', roughness: .4, metalness: .8 })
-  const timber = sootedRender(9)
-  box(g, [0, 0, -.022], [.23, .4, .022], timber)
-  place(g, new T.Mesh(new RoundedBoxGeometry(.17, .25, .075, 4, .03), bake), 0, .04, .022)
-  place(g, new T.Mesh(new RoundedBoxGeometry(.165, .085, .06, 3, .012), bake), 0, -.13, .012)
-  // Register window in a brass bezel, with the turning disc showing in its slot.
-  const face = label(number, .105, .042, '#c9c2a8', '#14120e', 322)
-  place(g, face, 0, .085, .0605)
-  for (const [x, y, w, h] of [[0, .11, .122, .006], [0, .06, .122, .006], [-.058, .085, .006, .056], [.058, .085, .006, .056]]) box(g, [x, y, .061], [w, h, .006], brass)
-  box(g, [0, .022, .0605], [.1, .014, .002], '#05050a')
-  box(g, [0, .022, .0618], [.085, .004, .002], brass)
-  box(g, [.022, .022, .0622], [.008, .006, .002], '#8a1a10')
-  const plate = label('5A 200V', .075, .028, '#a8a088', '#201c14', 19)
-  place(g, plate, 0, -.022, .0605)
-  for (const x of [-.066, .066]) for (const y of [-.062, .145]) rod(g, [x, y, .05], [x, y, .062], .006, brass, 10)
-  rod(g, [0, -.13, .04], [0, -.13, .05], .008, brass, 10)
-  wire(g, [[.01, -.132, .05], [.03, -.17, .055], [.012, -.19, .05]], .0012, '#8a8478')
-  place(g, new T.Mesh(new T.CylinderGeometry(.009, .009, .004, 10).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#8a8a84', metalness: .7, roughness: .4 })), .012, -.19, .05)
-  for (const [i, x] of [-.05, -.018, .018, .05].entries()) wire(g, [[x, -.17, .012], [x * 1.3, -.24, .008], [x * 1.6 + (i % 2) * .02, -.31, -.02]], .006, i % 2 ? '#15120e' : '#3a1c14')
-  return g
 }

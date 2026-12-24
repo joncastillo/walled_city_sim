@@ -172,9 +172,58 @@ function kneader() {
   return g
 }
 
+type Spot = readonly [number, number, number]
+type Leg = [Spot, Spot, number]
+// The one standing at the packing table takes a bun from the tray at one side, turns it to look at its glaze and
+// lays it in the crate. The standing clip is the kneader's, the hands' round is laid over it here.
+const cap = new T.MeshStandardMaterial({ color: '#e4e0d2', roughness: .85 })
+const glaze = new T.MeshStandardMaterial({ color: '#b8701f', roughness: .4 })
+function packer() {
+  const { g, self, motion, run } = living('porter', { top: '#e2ded0', bottom: '#9a3a44' }, cook as Clip)
+  const held = ball(.046, glaze, .65)
+  const hat = new T.Group()
+  const crown = new T.Mesh(new T.SphereGeometry(.098, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap)
+  crown.scale.set(1, .72, 1.08)
+  const peak = new T.Mesh(new T.CylinderGeometry(.075, .075, .008, 20, 1, false, -Math.PI / 2, Math.PI), cap)
+  peak.position.set(0, .006, .062)
+  hat.add(crown, peak)
+  g.add(held, hat)
+  const palm = handsOf(g, self.bones), R = new T.Vector3(), L = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
+  const top = new T.Vector3(), turn = new T.Quaternion(), upright = new T.Quaternion()
+  // Model space faces the other way from the group, and its -X is the figure's left.
+  const tray = [.3, .99, -.34] as const, up = [.08, 1.13, -.28] as const, box = [-.14, 1.0, -.42] as const
+  const period = 4.2
+  run((time, dt) => {
+    const u = (time % period) / period
+    motion.apply(time, (_, left, right) => {
+      const [from, to, s]: Leg = u < .3 ? [tray, up, ease(u / .3)] : u < .45 ? [up, up, 0] : u < .72 ? [up, box, ease((u - .45) / .27)] : [box, tray, ease((u - .72) / .28)]
+      right.set(...from).lerp(a.set(...to), s)
+      // The other hand steadies the crate and straightens the row.
+      left.set(-.3, 1.0, -.38).lerp(b.set(-.2, 1.02, -.4), ease(Math.sin(time * 1.5) * .7 + .5))
+    })
+    self.close('L', .25)
+    self.close('R', u < .72 ? .5 : .2)
+    self.bones.head.rotateX(-.12)
+    self.update(time, dt, 0)
+    g.updateMatrixWorld(true)
+    palm('R', R)
+    palm('L', L)
+    held.visible = u < .72
+    held.position.copy(R).y -= .02
+    // The cap sits level on the crown and turns with the head.
+    g.worldToLocal(self.bones.head.localToWorld(top.set(0, .15, -.01)))
+    hat.position.copy(top)
+    self.bones.head.getWorldQuaternion(turn)
+    g.getWorldQuaternion(upright).invert()
+    hat.quaternion.copy(upright.multiply(turn)).multiply(turn.setFromAxisAngle(a.set(0, 1, 0), Math.PI))
+  })
+  return g
+}
+
 export const kitchen: Record<string, () => T.Object3D> = {
   pincher1: pincher('mum', '#c4885a', pinchL as Clip, 1, 0),
   pincher2: pincher('clerk', '#b0764e', pinchL as Clip, .9, 1.3),
   pincher3: pincher('elder', '#c49a6a', pinchR as Clip, .82, 2.4),
   cook2: kneader,
+  bunpacker: packer,
 }

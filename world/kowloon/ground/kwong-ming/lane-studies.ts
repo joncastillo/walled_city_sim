@@ -1,3 +1,4 @@
+import { chalkStroke } from '../../../../components/signs/chalk-writing'
 import { dogEar, loosen } from '../../../../components/signs/pasted-paper'
 import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../engine/tag'
@@ -172,7 +173,6 @@ function redNotice(o: T.Group) {
   o.scale.set(.76, .76, 1) // fits the pier beside the toilet doorway
 }
 
-// A chalked lot number on a blue-grey painted plate, drawn in the cutout's 580 by 360 pixels.
 // Cut a ragged, chipped outline into a painted canvas.
 function tornEdge(c: CanvasRenderingContext2D, w: number, h: number, bite: number, seed: number) {
   const r = random(seed)
@@ -185,11 +185,25 @@ function tornEdge(c: CanvasRenderingContext2D, w: number, h: number, bite: numbe
   for (let i = 0; i < 90; i++) { c.beginPath(); c.arc(r() * w, r() * h, r() * r() * 4, 0, 7); c.fill() }
   c.globalCompositeOperation = 'source-over'
 }
+// Thin a painted canvas out along its edges in the dry streaks a wide brush leaves.
+function brushedEdge(c: CanvasRenderingContext2D, w: number, h: number, seed: number) {
+  const r = random(seed)
+  c.globalCompositeOperation = 'destination-out'
+  for (let i = 0; i < 1100; i++) {
+    // Overlapping bites of uneven depth, longer the way the brush travelled across the top and foot.
+    const side = i % 4, across = side < 2, at = r() * (across ? w : h), deep = r() ** 2.2 * (across ? 13 : 10)
+    const x = across ? at : side === 2 ? 0 : w, y = across ? (side === 0 ? 0 : h) : at
+    c.fillStyle = 'rgba(0,0,0,' + (.5 + r() * .5) + ')'
+    c.beginPath(); c.ellipse(x, y, across ? 3 + r() ** 2 * 26 : 1 + deep, across ? 1 + deep : 2 + r() * 8, 0, 0, 7); c.fill()
+  }
+  c.globalCompositeOperation = 'source-over'
+}
+// A chalked lot number on a brushed blue-grey patch, drawn in the cutout's 580 by 360 pixels.
 function chalkNumber(o: T.Group) {
   const map = canvasMap(580, 360, c => {
     const r = random(95)
-    c.fillStyle = '#54617f'; c.fillRect(0, 0, 580, 360)
-    for (let i = 0; i < 80; i++) { const x = r() * 580, y = r() * 360, R = 20 + r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(40,52,84,.2)' : 'rgba(118,132,158,.16)'); g.addColorStop(1, 'rgba(84,97,127,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    c.fillStyle = '#69728a'; c.fillRect(0, 0, 580, 360)
+    for (let i = 0; i < 80; i++) { const x = r() * 580, y = r() * 360, R = 20 + r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(48,58,84,.22)' : 'rgba(140,148,166,.2)'); g.addColorStop(1, 'rgba(100,110,132,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     speckle(c, 580, 360, 1100, 96, 'rgba(150,164,186,.1)')
     // Scrapes and old brush marks in the paint.
     for (let i = 0; i < 260; i++) { const x = r() * 580, y = r() * 360, up = r() < .8; c.strokeStyle = r() < .6 ? 'rgba(160,176,200,.22)' : 'rgba(22,28,46,.3)'; c.lineWidth = .5 + r() * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (up ? (r() - .5) * 4 : 6 + r() * 26), y + (up ? 6 + r() * 34 : (r() - .5) * 8)); c.stroke() }
@@ -203,26 +217,8 @@ function chalkNumber(o: T.Group) {
         c.beginPath(); c.moveTo(px, y); c.lineTo(nx, Math.min(end, y + 9)); c.stroke(); px = nx
       }
     }
-    c.filter = 'blur(.5px)'
-    c.lineCap = 'round'
-    // Chalk strokes traced as points on the cutout three times its size; the line swells and breaks with pressure.
-    const stroke = (p: number[], w = 7) => {
-      const P: number[][] = []
-      for (let i = 0; i < p.length; i += 2) P.push([40 + p[i] / 3, 150 + p[i + 1] / 3])
-      const at = (i: number) => P[Math.max(0, Math.min(P.length - 1, i))]
-      for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 8; k++) {
-        const spot = (t: number) => [0, 1].map(d => { const a = at(i - 1)[d], b = at(i)[d], e = at(i + 1)[d], f = at(i + 2)[d]; return .5 * (2 * b + (e - a) * t + (2 * a - 5 * b + 4 * e - f) * t * t + (3 * b - a - 3 * e + f) * t * t * t) })
-        const u = (i + k / 8) / (P.length - 1), from = spot(k / 8), to = spot((k + 1) / 8)
-        const wide = w * (.55 + .8 * Math.sin(Math.PI * (.12 + u * .76))) * (.8 + r() * .4)
-        const dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy) || 1
-        // Chalk catches on the ridges of the paint: grains, heaviest along the two edges of the stroke.
-        for (let n = 0; n < wide * len * .85; n++) {
-          const t = r(), side = r() < .75 ? (r() < .5 ? -1 : 1) * (.28 + r() * .28) : (r() - .5) * .6
-          c.fillStyle = 'rgba(214,214,200,' + (.3 + r() * .65) + ')'
-          c.fillRect(from[0] + dx * t - dy / len * side * wide, from[1] + dy * t + dx / len * side * wide, .8 + r() * 1.4, .8 + r() * 1.4)
-        }
-      }
-    }
+    // Chalk strokes traced as points on the cutout three times its size.
+    const stroke = (p: number[], w = 7) => chalkStroke(c, p.map((v, i) => (i % 2 ? 150 : 40) + v / 3), w, r)
     stroke([182, 142, 125, 212, 80, 274], 10)
     stroke([128, 192, 190, 142, 265, 124, 312, 146, 298, 182, 235, 207, 190, 215], 7)
     stroke([190, 215, 262, 225, 310, 255, 308, 297, 265, 320, 200, 314, 132, 298], 7)
@@ -238,8 +234,15 @@ function chalkNumber(o: T.Group) {
     c.filter = 'none'
     speckle(c, 580, 360, 500, 97, 'rgba(78,90,118,.6)')
     speckle(c, 580, 360, 60, 98, 'rgba(214,212,200,.25)')
-    // A brushed patch, not a plate: its edges run out unevenly onto the plaster.
-    tornEdge(c, 580, 360, 9, 131)
+    // A brushed patch, not a plate: the plaster shows where the coat has flaked and where the brush ran dry.
+    for (let i = 0; i < 34; i++) {
+      const x = r() * 580, y = r() < .5 ? r() * 90 : r() * 360
+      c.fillStyle = i % 2 ? 'rgba(128,124,108,.45)' : 'rgba(34,34,34,.4)'
+      c.beginPath()
+      for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, d = (2 + r() * r() * 13) * (.5 + r()); c.lineTo(x + Math.cos(a) * d * .7, y + Math.sin(a) * d) }
+      c.fill()
+    }
+    brushedEdge(c, 580, 360, 131)
   })
   sheet(o, map, .36, .225, 0, 0, .006)
   // Brush ridges and chalk stand proud of the plaster.
