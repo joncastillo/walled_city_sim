@@ -3,6 +3,8 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { shelfTag } from '../../../../components/retail/shelf-tag'
+import { pendulumClock } from '../../../../components/household/pendulum-clock'
+import { wallClock } from '../../../../components/household/wall-clock'
 
 // Each helper dresses one part of the clock, radio and television stall, in the stall's own frame.
 const steel = () => new T.MeshStandardMaterial({ color: '#a9aca4', roughness: .3, metalness: .85 })
@@ -102,28 +104,29 @@ export function radioTickets(g: T.Group) {
   }
 }
 
-// Clocks waiting on the wall above the bench, each stopped at its own time.
+// Clocks waiting on the wall above the bench, each stopped at its own time, with the owner's ticket on a string.
 export function wallClocks(g: T.Group) {
-  const r = random(5151)
-  for (const [i, [x, y, size]] of ([[2.45, 1.62, .13], [2.82, 1.78, .1], [3.14, 1.58, .115], [3.5, 1.82, .09], [4.3, 1.66, .14]] as const).entries()) {
-    const face = canvasMap(128, 128, c => {
-      c.fillStyle = '#ece5cf'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill()
-      c.fillStyle = '#1d1a16'
-      for (let k = 0; k < 12; k++) { c.save(); c.translate(64, 64); c.rotate(k * Math.PI / 6); c.fillRect(-2, -55, 4, k % 3 ? 7 : 13); c.restore() }
-      for (const [a, long, wide] of [[r() * 6.3, 30, 6], [r() * 6.3, 46, 3]] as const) {
-        c.save(); c.translate(64, 64); c.rotate(a); c.fillRect(-wide / 2, -long, wide, long + 8); c.restore()
-      }
-    })
-    const z = -5.315
-    rod(g, [x, y, z - .03], [x, y, z + .025], size, ['#5f3a1f', '#2c4a3a', '#8a2a20', '#b4a26a', '#3a3a38'][i], i === 0 ? 8 : 32)
-    const dial = new T.Mesh(new T.CircleGeometry(size * .82, 32), new T.MeshLambertMaterial({ map: face, emissive: '#2a281f' }))
-    dial.position.set(x, y, z + .027)
-    g.add(dial)
-    if (i % 2 === 0) {
-      box(g, [x, y - size - .08, z], [size * .7, .16, .03], '#4a2c18')
-      wire(g, [[x, y - size, z + .02], [x, y - size - .12, z + .022]], .0022, '#b89a52')
-      rod(g, [x, y - size - .12, z + .012], [x, y - size - .12, z + .028], .022, '#b89a52', 20)
-    }
+  const z = -5.318
+  const hang = (clock: T.Group, x: number, y: number) => {
+    clock.position.set(x, y, z)
+    g.add(clock)
+  }
+  const ticket = (x: number, y: number, name: string, price: string) => {
+    wire(g, [[x, y + .04, z + .05], [x + .012, y - .012, z + .054]], .0008, '#c9b990')
+    const slip = shelfTag(name, price, .056)
+    slip.position.set(x + .014, y - .036, z + .055)
+    slip.rotation.z = -.14
+    g.add(slip)
+  }
+  hang(pendulumClock(1, [4, 37]), 2.42, 1.8)
+  ticket(2.45, 1.45, '\u9673\u5e2b\u5976', '$18')
+  hang(pendulumClock(2, [10, 8], '#5c2c1a'), 3.38, 1.77)
+  hang(pendulumClock(3, [1, 52], '#8a5a2c'), 4.37, 1.82)
+  ticket(4.34, 1.47, '\u674e\u751f', '$25')
+  for (const [x, y, color, time] of [[2.9, 1.42, '#b4a26a', [7, 45]], [3.93, 1.43, '#2c4a3a', [11, 24]]] as const) {
+    const small = wallClock('round', color, { stopped: [time[0], time[1]] })
+    small.scale.setScalar(.72)
+    hang(small, x, y)
   }
 }
 
