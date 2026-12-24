@@ -1,0 +1,154 @@
+import * as T from 'three'
+import { suspend } from '../../../engine/cloth'
+import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { weave } from '../cloth'
+
+// A printed cotton curtain on a slack wire, drawn to one side and tied with a cord, as a screen for a bed.
+// The wire runs along X at the given height, the cloth hangs about z = 0 and the tie pulls toward +X.
+
+const top = 1.93, hem = .34, waist = 1.02, wireAt = 1.962, left = -.54, span = 1.07, rings = 9
+const tie = { x: .33, width: .15 }
+
+// The whole drop painted once: the print, a band above a turned hem, sun fading, splashes and a patch.
+const print = (c: CanvasRenderingContext2D) => {
+  const r = random(907)
+  c.fillStyle = '#8b3d35'
+  c.fillRect(0, 0, 512, 768)
+  const bloom = (x: number, y: number, size: number, petal: string) => {
+    c.strokeStyle = '#4d5a3c'
+    c.lineWidth = 2.5
+    c.beginPath()
+    c.moveTo(x, y)
+    c.quadraticCurveTo(x + size * 2, y + size * .6, x + size * 1.5, y + size * 2.4)
+    c.stroke()
+    c.fillStyle = '#56663f'
+    c.beginPath()
+    c.ellipse(x + size * 1.5, y + size * 1.1, size * .8, size * .34, .9, 0, 7)
+    c.fill()
+    c.fillStyle = petal
+    const turn = r() * 6
+    for (let k = 0; k < 5; k++) {
+      const a = turn + k * 1.2566
+      c.beginPath()
+      c.ellipse(x + Math.cos(a) * size * .62, y + Math.sin(a) * size * .62, size * .62, size * .42, a, 0, 7)
+      c.fill()
+    }
+    c.fillStyle = '#d3a23c'
+    c.beginPath()
+    c.arc(x, y, size * .3, 0, 7)
+    c.fill()
+  }
+  // A half-drop repeat, as a printed bolt has.
+  for (let row = 0; row < 11; row++) for (let col = 0; col < 7; col++) {
+    const x = col * 80 + (row % 2) * 40 + (r() - .5) * 8, y = row * 68 + 24 + (r() - .5) * 8
+    bloom(x, y, 12, (row + col) % 3 ? '#d5a184' : '#e2d5b0')
+    c.fillStyle = 'rgba(226,213,176,.55)'
+    for (let i = 0; i < 4; i++) c.fillRect(x + 36 + (i % 2) * 7, y + 26 + (i >> 1) * 7, 3, 3)
+  }
+  // The border and the turned hem with its two rows of stitching.
+  c.fillStyle = '#5f2822'
+  c.fillRect(0, 662, 512, 26)
+  c.fillStyle = '#d8c49a'
+  for (let x = 4; x < 512; x += 22) c.fillRect(x, 672, 11, 6)
+  c.fillStyle = 'rgba(40,14,8,.25)'
+  c.fillRect(0, 728, 512, 40)
+  c.strokeStyle = 'rgba(232,210,170,.6)'
+  c.setLineDash([7, 5])
+  for (const y of [733, 757]) {
+    c.beginPath()
+    c.moveTo(0, y)
+    c.lineTo(512, y)
+    c.stroke()
+  }
+  c.setLineDash([])
+  // A darned square from another cloth.
+  c.fillStyle = '#7d5a44'
+  c.fillRect(92, 560, 54, 46)
+  c.strokeStyle = '#d8c49a99'
+  c.setLineDash([4, 4])
+  c.strokeRect(96, 564, 46, 38)
+  c.setLineDash([])
+  // Sun has faded the window side; floor mops and feet have dirtied the foot.
+  const sun = c.createLinearGradient(0, 0, 210, 0)
+  sun.addColorStop(0, 'rgba(226,196,160,.3)')
+  sun.addColorStop(1, 'rgba(226,196,160,0)')
+  c.fillStyle = sun
+  c.fillRect(0, 0, 210, 768)
+  const dirt = c.createLinearGradient(0, 600, 0, 768)
+  dirt.addColorStop(0, 'rgba(34,24,14,0)')
+  dirt.addColorStop(1, 'rgba(34,24,14,.55)')
+  c.fillStyle = dirt
+  c.fillRect(0, 600, 512, 168)
+  for (let i = 0; i < 5200; i++) {
+    c.fillStyle = i % 2 ? 'rgba(36,18,10,.16)' : 'rgba(240,222,190,.09)'
+    c.fillRect(r() * 512, r() * 768, 1, 1 + r() * 4)
+  }
+}
+
+let cotton: T.MeshStandardMaterial | undefined
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+// Where the point u across the cloth, at height y, ends up. Pleats keep their place in the cloth, so they close
+// up toward the tie and open again below it.
+function place(u: number, y: number): XYZ {
+  const flat = left + u * span, tied = tie.x + (u - .5) * tie.width
+  const above = y >= waist, s = above ? (top - y) / (top - waist) : (waist - y) / (waist - hem)
+  const x = above ? flat + (tied - flat) * s ** 1.7 : tied + (tie.x - .05 + (u - .5) * .56 - tied) * s ** .65
+  const pull = above ? s ** 1.7 : 1 - s ** .65
+  // The far side of the cloth sags in a swag on its way to the cord.
+  const swag = above ? -.11 * (1 - u) ** 1.3 * Math.sin(Math.PI * Math.min(1, s)) * s : -.035 * (1 - u) * s
+  const scallop = -.02 * Math.abs(Math.sin(u * (rings - 1) * Math.PI)) * smooth(top - .2, top, y)
+  const phase = u * Math.PI * 2 * 9 + 1.7 * Math.sin(u * 9) + .6 * Math.sin(u * 23 + 1)
+  const depth = (.022 + .016 * pull + .01 * (above ? 0 : s)) * (.75 + .25 * Math.sin(u * 17 + y * 2))
+  const z = Math.sin(phase + .5 * Math.sin(y * 3 + u * 5)) * depth + .004 * Math.sin(y * 23 + u * 31) * pull
+  return [x, y + swag + scallop, z]
+}
+
+export function tiedCurtain() {
+  const g = new T.Group()
+  cotton ??= weave(new T.MeshStandardMaterial({ map: canvasMap(512, 768, print), side: T.DoubleSide }), span * 1.3, top - hem)
+  const steel = new T.MeshStandardMaterial({ color: '#8b8c84', roughness: .4, metalness: .6 })
+  const geometry = new T.PlaneGeometry(1, 1, 144, 64), at = geometry.attributes.position, uv = geometry.attributes.uv
+  for (let i = 0; i < at.count; i++) at.setXYZ(i, ...place(uv.getX(i), hem + uv.getY(i) * (top - hem)))
+  geometry.computeVertexNormals()
+  const fall = new T.Mesh(geometry, cotton)
+  g.add(fall)
+  suspend(fall, span, top - hem, .05, .003)
+
+  // The wire sags a little between a wall eye at the left and a cord from the ceiling at the right.
+  wire(g, [[-.63, wireAt + .004, 0], [-.2, wireAt - .006, 0], [.2, wireAt - .006, 0], [.57, wireAt + .004, 0]], .0045, steel)
+  box(g, [-.632, wireAt + .004, 0], [.008, .045, .032], '#4c4438')
+  rod(g, [.57, wireAt + .004, 0], [.575, 2.5, 0], .0022, '#6e5a3a', 6)
+  box(g, [.575, 2.5, 0], [.028, .008, .028], '#4c4438')
+  for (let i = 0; i < rings; i++) {
+    const [x, y] = place(i / (rings - 1), top)
+    const ring = new T.Mesh(new T.TorusGeometry(.013, .0027, 6, 14), steel)
+    ring.rotation.y = Math.PI / 2
+    ring.position.set(x, wireAt - .012, 0)
+    g.add(ring)
+    rod(g, [x, wireAt - .024, 0], [x, y - .004, 0], .0016, '#c9bea0', 5)
+  }
+
+  // The cord round the bundle, its tail back to the bed frame, and its tassel.
+  const rx = tie.width / 2 + .012, rz = .052
+  const loop: XYZ[] = Array.from({ length: 17 }, (_, i) => {
+    const a = i / 16 * Math.PI * 2
+    return [tie.x + Math.cos(a) * rx, waist + Math.sin(a) * .006 + Math.cos(a) * .014, Math.sin(a) * rz]
+  })
+  wire(g, loop, .0065, '#c49a3e')
+  wire(g, [[tie.x + rx, waist + .014, 0], [tie.x + rx + .05, waist + .03, -.05], [.5, waist + .07, -.13]], .0045, '#c49a3e')
+  const knot: XYZ = [tie.x + .03, waist, rz + .004]
+  const ball = new T.Mesh(new T.SphereGeometry(.012, 10, 8), new T.MeshLambertMaterial({ color: '#b48a32' }))
+  ball.position.set(...knot)
+  g.add(ball)
+  for (const [dx, long] of [[-.018, .12], [.02, .085]]) {
+    const end: XYZ = [knot[0] + dx, waist - long, rz + .012]
+    wire(g, [knot, [knot[0] + dx * .5, waist - long * .5, rz + .014], end], .0028, '#c49a3e')
+    for (let i = 0; i < 9; i++) wire(g, [end, [end[0] + (i - 4) * .0028, end[1] - .045, end[2] + Math.sin(i * 2.4) * .006]], .0012, '#c9a24a')
+  }
+  return g
+}
