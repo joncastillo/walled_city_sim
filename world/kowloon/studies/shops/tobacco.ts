@@ -13,6 +13,7 @@ import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
 import { backWall, sideWalls } from './tobacco-walls'
+import { priceSlips, shelving } from './tobacco-shelving'
 import { bobbed } from './child'
 import { person, loadPeople } from '../../../../components/characters/people'
 import { sweetChild } from '../../../../components/characters/people/sweet-child'
@@ -160,7 +161,8 @@ export function tobacco(): Shop {
   // Stock is laid out straight, then wrapped round the curve.
   const s = new T.Group(), shelf = back + .12, z = shelf + .03
   for (const x of [-.56, -.14, .17, .62]) box(s, [x, 1.3, back + .016], [.022, 1.25, .012], '#c8c0ac')
-  const ledge = (y: number) => { for (let x = -.66; x < .65; x += .066) board(s, x, x + .067, y, shelf, .22) }
+  const plank = shelving()
+  const ledge = (y: number) => plank(s, -.635, .655, y, shelf, .22, back + .02)
   for (const y of [.34, .66, 1.07, 1.33, 1.6, 1.79]) ledge(y)
   // Top shelf: pink packs, Laurier pads and heart-printed paper rolls.
   cartons(s, wares.pink, -.64, 1.79, z, 1, 2, [.165, .056, .13], 2)
@@ -170,13 +172,6 @@ export function tobacco(): Shop {
   const rolls = ['#f0b4c0', '#f4dfae', '#aad4bc', '#e8b0cc'].map(tone => artMaterial('roll-hearts', 2, tone)), cap = glossy({ color: '#e8dcc4' }, .1)
   for (const [i, [x, y]] of ([[.27, 0], [.36, 0], [.45, 0], [.54, 0], [.62, 0], [.3, 1], [.39, 1], [.48, 1], [.57, 1], [.36, 2], [.52, 2]] as const).entries())
     drum(s, x, 1.79 + y * .09, z, .044, .088, rolls[(i + y) % 4], cap, i * 1.3)
-  // Printed bands and name panels on the soft packs.
-  for (const [x, y, w, n, tone] of [[-.558, 1.79, .165, 2, '#d8a23a'], [-.355, 1.79, .15, 1, '#d8a23a'], [-.138, 1.79, .22, 2, '#2f6a8a'], [.165, 1.79, .33, 3, '#27488c']] as const)
-    for (let j = 0; j < n; j++) {
-      const h = y + j * .062 + .03
-      box(s, [x, h, z + .066], [w * .86, .012, .002], tone)
-      box(s, [x - w * .12, h - .012, z + .066], [w * .34, .012, .002], '#f4f0e4')
-    }
   // Second shelf.
   tinStack(s, wares.maling, -.64, 1.6, z, 3, 3, .027, .044, 6)
   tinStack(s, wares.milk, -.46, 1.6, z, 1, 1, .03, .05, 7)
@@ -209,17 +204,9 @@ export function tobacco(): Shop {
     tinStack(s, loose[(i + row * 2) % loose.length], x, y, shelf - .05, 1, 1 + Math.floor(r() * 3), .024, .044, row * 31 + i)
   }
   // Curling price slips tucked under the shelf lips.
-  const slip = canvasMap(96, 48, c => {
-    c.fillStyle = '#ddd2b0'
-    c.fillRect(0, 0, 96, 48)
-    c.strokeStyle = '#8a2a1c'
-    c.lineWidth = 5
-    c.lineCap = 'round'
-    for (const [a, b, d, e] of [[14, 14, 14, 36], [28, 16, 44, 14], [44, 14, 30, 36], [58, 18, 70, 34], [70, 18, 58, 34], [80, 34, 82, 34]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke() }
-  }), ticket = new T.MeshStandardMaterial({ map: slip, roughness: .9, side: T.DoubleSide })
-  const tickets = random(909)
-  for (const y of [1.07, 1.33, 1.6]) for (let i = 0; i < 6; i++) {
-    const card = place(s, new T.Mesh(new T.PlaneGeometry(.048, .026), ticket), -.55 + i * .21 + tickets() * .05, y - .03, shelf + .124)
+  const slips = priceSlips(), tickets = random(909)
+  for (const [row, y] of [1.07, 1.33, 1.6].entries()) for (let i = 0; i < 6; i++) {
+    const card = place(s, new T.Mesh(new T.PlaneGeometry(.052, .03).translate(0, 0, .126), slips[(i * 5 + row * 2) % slips.length]), -.55 + i * .21 + tickets() * .05, y - .034, shelf)
     card.rotation.set((tickets() - .5) * .4, 0, (tickets() - .5) * .28)
   }
   bend(s, g, curve)
