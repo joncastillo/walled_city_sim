@@ -100,6 +100,8 @@ def collect():
             f.write_bytes(data)
             with tarfile.open(f) as t: names = t.getnames()
             latest = d / 'latest'
+            # Old patch files would mix with a new series after the base moves.
+            for old in (latest / 'patches').glob('*.patch') if (latest / 'patches').exists() else []: old.unlink()
             with tarfile.open(f) as t: t.extractall(latest, filter='data')
             return '%s patches %d files %d bytes %d' % (i['id'], sum(n.endswith('.patch') for n in names), len(names), len(data))
         except Exception as e:
@@ -117,8 +119,10 @@ def run_all(text, timeout=300):
 
 # An hour of the busy mark, so the idle rule does not destroy a machine that is waiting for its task.
 KEEP = "pkill -f 'touch /workspace/busy' ; nohup sh -c 'sleep 5; n=0; while [ $n -lt 1440 ] && { pgrep -f \"[c]laude -p\" >/dev/null || [ $n -lt 60 ]; }; do touch /workspace/busy; sleep 30; n=$((n+1)); done' >/dev/null 2>&1 & echo kept"
-# Bring the checkout to the newest main and make that the base the patches are counted from.
-UPDATE = ("cd /workspace/fable/game && git fetch -q --depth 1 origin main && git checkout -q -B fable-zone FETCH_HEAD && git tag -f fable-base >/dev/null "
+# Bring the checkout to the newest main (or the branch named in FLEET_BRANCH) and make that the base the patches are
+# counted from. Only for a machine whose commits are all merged: its own commits are left behind.
+BRANCH = os.environ.get('FLEET_BRANCH', 'main')
+UPDATE = ("cd /workspace/fable/game && git fetch -q --depth 1 origin " + BRANCH + " && git checkout -q -B fable-zone FETCH_HEAD && git tag -f fable-base >/dev/null "
           "&& (git diff --quiet HEAD@{1} HEAD -- package-lock.json 2>/dev/null || npm ci --no-audit --no-fund >/dev/null 2>&1); git log -1 --format=%h; ls docs-project/research/photos 2>/dev/null | wc -l")
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'

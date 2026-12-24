@@ -114,7 +114,10 @@ function mirror(k: Parts, side: number) {
 // What is bolted to the nose: lamps in dark bezels, the grille and maker's bar, turn lamps, bumper and plate.
 function nose(k: Parts) {
   const s = skins(), face = (y: number) => -2.78 - .02 * (y - .62) / .74
-  k.put(s.fittings, cellUV(new T.BoxGeometry(.012, .2, .84), cell('grille')), [face(.96) - .004, .96, 0])
+  // A pale pressed panel carries the grille and lamps, and two louvres under the windscreen feed the heater.
+  k.put(s.fittings, cellUV(new T.BoxGeometry(.008, .3, 1.66), cell('bumper')), [face(.96) - .001, .96, 0])
+  for (const z of [-.42, .42]) k.put(s.fittings, cellUV(new T.BoxGeometry(.006, .05, .34), cell('grille')), [face(1.28) - .002, 1.28, z])
+  k.put(s.fittings, cellUV(new T.BoxGeometry(.012, .2, .84), cell('grille')), [face(.96) - .006, .96, 0])
   k.put(s.fittings, cellUV(new T.BoxGeometry(.016, .07, .62), cell('badge')), [face(1.15) - .006, 1.15, 0])
   for (const side of [1, -1]) {
     k.box(s.chassis, face(.96) - .012, .96, side * .6, .03, .22, .3)
@@ -127,6 +130,9 @@ function nose(k: Parts) {
     // Bumper ends turn back round the corners.
     k.put(s.fittings, cellUV(new T.BoxGeometry(.2, .15, .03), cell('bumper')), [-2.76, .53, side * .875], [0, side * .12, 0])
     k.box(s.chassis, -2.7, .58, side * .4, .16, .1, .05)
+    // A step under each door, ahead of the wheel, on two strap hangers.
+    k.put(s.fittings, cellUV(new T.BoxGeometry(.24, .018, .13), cell('bumper')), [-2.56, .47, side * .79])
+    for (const dx of [-.1, .1]) k.box(s.chassis, -2.56 + dx, .55, side * .73, .025, .16, .008, [0, 0, 0], .5)
   }
   k.put(s.fittings, cellUV(new T.BoxGeometry(.05, .16, 1.76), cell('bumper')), [-2.855, .53, 0])
   k.put(s.fittings, cellUV(new T.BoxGeometry(.03, .03, 1.76), cell('bumper')), [-2.845, .625, 0])

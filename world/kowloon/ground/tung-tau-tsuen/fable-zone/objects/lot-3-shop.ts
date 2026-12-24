@@ -131,6 +131,16 @@ export function hardwareShop(p: Parts, wallTint: string) {
   // Right wall: tools hung on the paint over a bench of paint tins and rope.
   p.place([R - .014, 1.75, 1.75], Math.PI / 2, () => p.card(sign, [0, 0, 0], 2.3, 1.7, cell.tools, { tint: dim('#ffffff', .72) }))
   p.span(wood(), [R - .45, FLOOR, .5], [R - .012, .8, 2.9], { tint: dim('#7a5c3a', .8) })
+  // Two plank shelves on brackets cross the tool wall, with tins of paint and boxed fittings.
+  for (const y of [1.32, 1.86]) {
+    p.span(wood(), [R - .3, y - .022, .55], [R - .012, y, 2.85], { tint: dim('#9a7a50', .8) })
+    for (const z of [.7, 1.7, 2.7]) p.rod(iron(), [R - .28, y - .022, z], [R - .014, y - .24, z], .006, { tint: '#3a3028', sides: 4 })
+    for (let k = 0; k < 8; k++) {
+      const z = .7 + k * .28 + r() * .04
+      if ((k + (y > 1.5 ? 1 : 0)) % 3) p.turned(iron(), [[0, 0], [.07, 0], [.07, .15], [0, .15]], [R - .16, y, z], { tint: ['#d8d4c8', '#31508a', '#b8322a', '#4a7a52'][Math.floor(r() * 4)], sides: 9 })
+      else p.place([R - .16, y, z], Math.PI / 2, () => carton(p, sign, [0, .09, 0], [.24, .18, .2], cell.carton[k % 3]))
+    }
+  }
   for (let k = 0; k < 9; k++) {
     const z = .65 + k * .25, x = R - .25
     if (k % 3 === 2) hose(p, [x, .86, z], [Math.PI / 2, 0, 0], ['#b8a070', '#8a8478'][k % 2], 5, .11)
@@ -183,9 +193,9 @@ export function hungOut(p: Parts, under: number) {
   for (let i = 0; i < 4; i++) flask(p, [2.12 + i * .13, .49, -.4 - (i % 2) * .08], ['#b8322a', '#2f6a8a', '#d9a92e', '#4a7a52'][i])
   p.place([2.42, .57, -.955], [-.25, 0, 0], () => p.card(sign, [0, 0, 0], .3, .16, cell.prices))
   stove(p, [2.2, 0, -.6]); stove(p, [2.5, 0, -.66]); stools(p, [2.72, 0, -.1], '#b8322a', 5)
-  ladder(p, [3.0, 0, -.42], 2.5, .16)
-  hose(p, [3.0, 1.75, -.03], [0, 0, 0], '#3f7a4a', 6, .2); hose(p, [.1, 1.9, -.03], [0, 0, 0], '#2a2a28', 5, .18)
-  for (const x of [3.0, .1]) p.rod(iron(), [x, x > 1 ? 1.95 : 2.08, 0], [x, x > 1 ? 1.95 : 2.08, -.07], .006, { tint: '#4a3a2c', sides: 5 })
+  ladder(p, [2.99, 0, -.46], 2.5, .16)
+  hose(p, [3.0, 1.75, -.03], [0, 0, 0], '#2a2a28', 6, .2)
+  p.rod(iron(), [3.0, 1.95, 0], [3.0, 1.95, -.07], .006, { tint: '#4a3a2c', sides: 5 })
   // Dirt and shade where each thing meets the pavement, and along the foot of the piers and the step.
   for (const [x, zz, w] of [[.42, -.42, .95], [.86, -.3, .72], [.8, -.68, .72], [1.12, -.52, .6], [.4, -.86, 1.05], [2.2, -.6, .74], [2.5, -.66, .74], [2.72, -.1, .8]])
     blob(p, x, 0, zz, w, w, 0)

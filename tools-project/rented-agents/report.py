@@ -12,6 +12,7 @@ plain = {'lot-1': "the dentist's tenement", 'lot-2': 'the noodle shop tenement',
          'lot-9': 'the Coca-Cola corner store', 'hung-boards': 'the hung name boards', 'boarded-railings': 'the kerb railings', 'junction-signals': 'the traffic signals',
          'junction-island': 'the road island', 'road-surface': 'the road markings', 'street-lamp': 'the street lamp', 'white-van': 'the white van',
          'canvas-lorry': 'the canvas lorry', 'people': 'four pedestrians', 'double-decker-bus': 'the double-decker bus', 'red-taxi': 'the red taxi', 'news-stand': 'the newspaper stand'}
+def say(key): return plain.get(key, 'the ' + key.replace('-', ' '))
 on = {}
 def post(name, doing, done=False):
     subprocess.run(['python', '-I', 'tools-project/contribute/owner.py', 'working', '0' if done else '1', '--source', name, '--doing', doing[:138]] + (['--done'] if done else []),
@@ -32,12 +33,12 @@ while True:
         for l in lines:
             if '|' in l: scores[l.split('|')[0].strip()] = l.split('|')[1].strip()
         left = [k for k in assign[mid] if k not in scores]
-        last = [k for k in scores if k in plain][-1:] or ['']
-        tail = (', after scoring %s %s of 100' % (plain[last[0]], scores[last[0]])) if last[0] else ''
+        last = [k for k in scores if k in assign[mid]][-1:] or ['']
+        tail = (', after scoring %s %s of 100' % (say(last[0]), scores[last[0]])) if last[0] else ''
         if 'RUN' in lines:
-            doing = (plain[left[0]] if left else 'a second pass on its weakest object') + ' in the Fable-only zone' + tail
+            doing = (say(left[0]) if left else 'a second pass on its weakest object') + ' in the Fable-only zone' + tail
             on[name] = doing; post(name, doing)
         elif name in on:
-            on.pop(name); post(name, ', '.join(plain[k] for k in assign[mid]) + ' in the Fable-only zone', True)
+            on.pop(name); post(name, ', '.join(say(k) for k in assign[mid][-3:]) + ' in the Fable-only zone', True)
     print(time.strftime('%T'), len(on), 'working', flush=True)
     time.sleep(210)

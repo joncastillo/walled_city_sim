@@ -165,6 +165,13 @@ function kiosk(b: Bins, s: Surfaces, sign: ReturnType<typeof signs>, wall: strin
     for (const side of [-1, 1]) b.lathe(s.hard, [[0, .028], [.012, .024], [.02, .01], [.02, 0]], HARD.alloy, '#ffffff', [x + side * .03, y + .05, deep - .14], 8)
     for (const side of [-1, 1]) b.rod(s.hard, [x + side * .035, y - .04, deep - .14], [x + side * .045, y - .062, deep - .14], .004, HARD.alloy)
   }
+  // On the counter by the hatch: the repairer's enamel mug, a transistor radio and a folded newspaper.
+  b.lathe(s.hard, [[0, 0], [.036, 0], [.04, .085], [.043, .088], [.036, .085], [.033, .008], [0, .008]], HARD.paint, '#e4e2d4', [mid - .38, sill, .42], 12)
+  b.tube(s.hard, [[mid - .34, sill + .07, .42], [mid - .315, sill + .06, .42], [mid - .315, sill + .03, .42], [mid - .342, sill + .02, .42]], .005, HARD.paint, '#e4e2d4', 5)
+  b.box(s.hard, [mid - .18, sill + .075, .5], [.2, .13, .055], HARD.steel, '#5a5a56', [0, .25, 0])
+  b.card(s.hard, HARD.louvre, [mid - .205, sill + .075, .468], .11, .1, '#8d8d86', [0, .25, 0])
+  b.rod(s.hard, [mid - .1, sill + .14, .52], [mid - .02, sill + .36, .56], .0025, HARD.alloy)
+  b.box(s.hard, [mid + .02, sill + .012, .36], [.3, .014, .2], HARD.paint, '#d6d0bc', [0, -.3, 0])
   b.rod(s.lamp, [x0 + .2, head + .26, .5], [x1 - .2, head + .26, .5], .015, HARD.paint, '#eef2e2', 8, true)
   b.box(s.hard, [mid, head + .285, .5], [w - .3, .03, .06], HARD.paint, '#cfcbbd')
   // Shutter rolled into its box at the head, the last slats and the bottom rail showing.
