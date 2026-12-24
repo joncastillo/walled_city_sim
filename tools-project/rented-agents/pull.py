@@ -40,7 +40,7 @@ def restore_imports(errors):
 
 def note_refused(mid, refused):
     """Keep the list of machines whose work could not be merged, each with the head it could not be merged into."""
-    path = HERE / 'refused.json'
+    path = ROOT / '.local' / 'fable-fleet' / 'refused.json'   # not HERE: fleet.py, run above, names its own folder so
     notes = json.loads(path.read_text()) if path.exists() else {}
     if refused:
         notes[mid] = git('rev-parse', 'HEAD')
