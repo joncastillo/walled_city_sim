@@ -60,7 +60,10 @@ export function iceFreezer() {
   const skin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .5, roughness: .38, metalness: .12 })
   const alu = new T.MeshStandardMaterial({ color: '#a9aba4', metalness: .75, roughness: .36 })
   const black = new T.MeshStandardMaterial({ color: '#191a18', roughness: .55 })
-  const inner = new T.MeshStandardMaterial({ color: '#cfd6d4', roughness: .5 })
+  const inner = new T.MeshStandardMaterial({ color: '#55605e', roughness: .5 })
+  const frost = new T.MeshStandardMaterial({ color: '#b4c0c0', roughness: .7 })
+  // The deck round the lids is bare steel gone nearly black with handling.
+  const deck = new T.MeshStandardMaterial({ color: '#2e302c', metalness: .65, roughness: .3, map })
   const rounded = (size: [number, number, number], at: [number, number, number], material: T.Material, radius: number) =>
     place(g, new T.Mesh(new RoundedBoxGeometry(...size, 3, radius), material), ...at)
 
@@ -68,6 +71,10 @@ export function iceFreezer() {
   rounded([W, .7, D], [0, .39, 0], skin, .035)
   for (const s of [-1, 1]) {
     rounded([W, .09, .045], [0, .775, s * (D / 2 - .0225)], skin, .014)
+    // A raised lip stands proud of the lids, worn bright along its crest.
+    rounded([W + .018, .034, .03], [0, .828, s * (D / 2 + .002)], deck, .008)
+    box(g, [0, .8455, s * (D / 2 + .004)], [W - .05, .001, .006], alu)
+    rounded([.03, .034, D - .02], [s * (W / 2 + .002), .828, 0], deck, .008)
     rounded([.045, .09, D - .06], [s * (W / 2 - .0225), .775, 0], skin, .014)
   }
   box(g, [0, .742, 0], [W - .08, .004, D - .08], inner)
@@ -91,7 +98,7 @@ export function iceFreezer() {
   const rime = canvasMap(256, 256, c => {
     const s = random(12)
     for (let i = 0; i < 1100; i++) {
-      c.fillStyle = i % 7 ? '#e4eef020' : '#f4fafa66'
+      c.fillStyle = i % 7 ? '#e4eef00c' : '#f4fafa30'
       c.fillRect(s() * 256, s() * 256, 1 + s() * 9, 1 + s() * 5)
     }
   })
@@ -100,14 +107,14 @@ export function iceFreezer() {
   for (let i = 0; i < 130; i++) {
     const side = i % 4, t = r() - .5, s = side % 2 ? 1 : -1
     const at: [number, number, number] = side < 2 ? [t * (W - .1), .8 + r() * .012, s * (D / 2 - .05)] : [s * (W / 2 - .05), .8 + r() * .012, t * (D - .1)]
-    place(g, new T.Mesh(new T.IcosahedronGeometry(.004 + r() * .008, 0), inner), ...at).scale.y = .6
+    place(g, new T.Mesh(new T.IcosahedronGeometry(.003 + r() * .006, 0), frost), ...at).scale.y = .6
   }
   // Black gasket, aluminium capping and two sliding lids on their tracks.
   for (const s of [-1, 1]) {
     box(g, [0, .822, s * (D / 2 - .024)], [W - .006, .006, .05], black)
     box(g, [s * (W / 2 - .024), .822, 0], [.05, .006, D - .09], black)
-    rounded([W + .012, .014, .034], [0, .831, s * (D / 2 - .017)], alu, .006)
-    rounded([.034, .014, D - .05], [s * (W / 2 - .017), .831, 0], alu, .006)
+    rounded([W + .012, .014, .034], [0, .831, s * (D / 2 - .017)], deck, .006)
+    rounded([.034, .014, D - .05], [s * (W / 2 - .017), .831, 0], deck, .006)
   }
   for (const [x, y] of [[-.155, .836], [.155, .842]] as const) {
     box(g, [x, y, 0], [.31, .004, D - .06], glass())
