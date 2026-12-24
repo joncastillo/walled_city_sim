@@ -28,6 +28,7 @@ import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
 import { roadUnits } from './unit-numbers'
+import { girardCells, girardFloors } from './girard-floors'
 import { city4Boards, city4Covers } from '../../../north-block/road-city4-boards'
 import { roofline } from '../../../north-block/road-roofline'
 import { upperDressing } from '../../../north-block/road-upper-dressing'
@@ -165,6 +166,7 @@ export function frontage(g: T.Group) {
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   u01Boards(g, wallAt)
   city4Boards(g, wallAt)
+  girardFloors(g, cells)
   cages(g, fronts, cells, low)
   upperDressing(g, cells, low)
   stock(g)
@@ -301,7 +303,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   g.updateMatrixWorld(true)
   const signs = g.children.filter(o => String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
-    if (takenCells.has(bay + ':' + level)) continue
+    if (takenCells.has(bay + ':' + level) || girardCells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
@@ -350,6 +352,8 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   for (const side of [-1, 1]) for (const [bay, level] of [[1.5, 6], [3.5, 8]] as const) {
     const x = side * (gateHalfWidth + (bay + .5) * bayWidth), cell = cells.find(c => c.level === level && Math.abs(c.x - x) < bayWidth)!
     const box3 = new T.Box3(new T.Vector3(x - .7, cell.y, cell.z - 1), new T.Vector3(x + .7, cell.y + 2.2, cell.z))
+    // The rusted riser of girard-floors.ts stands where the link between bays 6 and 7 would go.
+    if (side === 1 && bay === 1.5) continue
     if (!signs.some(s => s.intersectsBox(box3))) fronts.link(x, cell.y, cell.z, 1.2, bay * 41 + level)
   }
   const group = fronts.build()
