@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { pipeBand, roofOutlet, tarPatch, ventHead } from '../../../../components/plumbing/roof-drain'
 import { clothesPeg, loosePeg } from '../../../../components/household/clothes-peg'
 import { floorY, inner, lot, stack, stair, toilets, toiletDoor, top } from './plan'
 
@@ -110,7 +111,11 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
       const count = Math.ceil((b - a) / .62), step = (b - a) / count
       for (let i = 0; i < count; i++) {
         const c = a + (i + .5) * step, skew = (rng() - .5) * .012
-        box(g, alongX ? [c, y + 1.028, at + skew] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, wide] : [wide, .052, step - .012], i % 4 === 1 ? '#8a867a' : '#9b978b')
+        // The stone behind the vent stack is dressed back to let the pipe by.
+        const cut = alongX && at > 0 && Math.abs(c - stack.x) < step / 2 + .07
+        const depth = cut ? wide - .032 : wide, z = cut ? stack.z - .073 - depth / 2 : at + skew
+        box(g, alongX ? [c, y + 1.028, z] : [at + skew, y + 1.027, c], alongX ? [step - .012, .056, depth] : [wide, .052, step - .012],
+          i % 4 === 1 ? '#8a867a' : '#9b978b')
       }
     }
     run(lot.west, inner.east, (lot.north + inner.north) / 2, true, .2)
@@ -133,17 +138,22 @@ export function upperFittings(parent: T.Group, seated: (floor: number, t: typeof
       const x = inner.west + rng() * (inner.east - inner.west), z = stair.south + .15 + rng() * (inner.south - stair.south - .2)
       box(g, [x, y + .006, z], [.01 + rng() * .025, .012, .01 + rng() * .025], i % 3 ? '#77736a' : '#8d5f45')
     }
-    rod(g, [stack.x, y, inner.south - .16], [stack.x, y + .008, inner.south - .16], .09, iron, 16)
-    for (let i = -2; i <= 2; i++) box(g, [stack.x + i * .03, y + .011, inner.south - .16], [.012, .006, .14], rust)
   })
   about(g, 'shop-drainpipe', () => {
-    // Wall straps up the parapet and a cowl on the open vent.
-    for (const h of [y - .3, y + .5]) box(g, [stack.x, h, stack.z - .03], [.2, .045, .1], rust)
-    const end = y + 1.5
-    for (const s of [-1, 1]) rod(g, [stack.x + s * .05, end - .02, stack.z], [stack.x + s * .05, end + .1, stack.z], .006, iron, 6)
-    const cowl = new T.Mesh(new T.ConeGeometry(.12, .07, 14), new T.MeshLambertMaterial({ color: '#4d4a45' }))
-    cowl.position.set(stack.x, end + .13, stack.z)
-    g.add(cowl)
+    const outlet = roofOutlet(.105)
+    outlet.position.set(stack.x, y, inner.south - .17)
+    g.add(outlet)
+    // Bands back to the parapet, a tarred repair above the coping and the open head of the vent.
+    for (const h of [y - .3, y + .62]) {
+      const band = pipeBand(.065, .08)
+      band.position.set(stack.x, h, stack.z)
+      g.add(band)
+    }
+    const patch = tarPatch(.065)
+    patch.position.set(stack.x, y + 1.19, stack.z)
+    const head = ventHead(.065)
+    head.position.set(stack.x, y + 1.5, stack.z)
+    g.add(patch, head)
   })
   about(g, 'home-pigeon-loft', () => {
     // A water tin, spilt grain and droppings before the loft.
