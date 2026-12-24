@@ -6,6 +6,7 @@ import { phoneScale } from '../engine/phone-scale'
 import { configureTextures, startsLow, tier, lightGraphics, paintLimit } from '../engine/quality'
 import { releaseGeometry } from '../engine/release-geometry'
 import { sendToCard } from '../engine/send-all'
+import { shadersReady } from '../engine/shaders-ready'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
@@ -116,7 +117,8 @@ export async function start() {
   renderer.shadowMap.type = T.PCFShadowMap
   const { draw, warm } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
-    : { draw: (world: T.Scene) => renderer.render(world, camera), warm: (world: T.Scene) => renderer.compileAsync(world, camera) }
+    : { draw: (world: T.Scene) => renderer.render(world, camera),
+        warm: (world: T.Scene, told?: (ready: number, of: number) => void) => shadersReady(renderer, world, camera, null, told) }
   // On High the game skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // ?occlusion=on tries it on any other graphics setting, where it is not yet proven.
   const hide = query.get('occlusion')
@@ -187,19 +189,24 @@ export async function start() {
   }
   stream()
   if (query.has('stats')) Object.assign(window, { kowloonLoading: streaming?.info, kowloonPainted: paintedMapsInfo })
-  // A computer at High with full loading sends the scene to the graphics card on the loading screen, nearest
-  // first, so no frame of play waits for a picture, a mesh or a shader the first time it comes into view.
-  // It stops after 12 s: a card busy with other work would take minutes, and what is left goes during play
-  // as before. ?card=all takes all the time it needs and ?card=later is the old way, to compare.
+  const shadersFrom = performance.now()
+  // A computer builds every shader on the loading screen, so no frame of play waits for one.
+  // A phone builds only those of the first view, further down, to avoid a spike at the start.
+  if (!safe && !mobile) {
+    await warm(scene, (ready, of) => progress(96, 'Building shaders: ' + ready + ' of ' + of + '...'))
+    if (query.has('stats')) Object.assign(window, { kowloonShaderMs: Math.round(performance.now() - shadersFrom) })
+  }
+  // At High with full loading it then sends the scene to the graphics card, nearest first, so no frame of
+  // play waits for a picture or a mesh the first time it comes into view. It stops after 12 s: a card busy
+  // with other work would take minutes, and what is left goes during play as before. ?card=all takes all
+  // the time it needs and ?card=later is the old way, to compare.
   const sendFirst = cinematic && !mode && loadMode === 'full' && !query.has('studyCapture') && query.get('card') !== 'later'
   if (sendFirst) {
     progress(97, 'Sending the street to the graphics card...')
     await new Promise(resolve => setTimeout(resolve, 16))
-    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, draw, warm)
+    const sent = await sendToCard(renderer, scene, camera.position, query.get('card') === 'all' ? Infinity : 12000, draw)
     if (query.has('stats')) Object.assign(window, { kowloonSent: sent })
   }
-  // On phones compile the visible scene first to avoid a startup spike.
-  else if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) {
     await prepareView(renderer, scene, camera, progress, fallback ? 48 : 72,
       () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit)
