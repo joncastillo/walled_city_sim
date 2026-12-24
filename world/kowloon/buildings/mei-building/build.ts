@@ -196,9 +196,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         span(a, b, door.south, d, low, high, finish)
       }
       span(door.west, door.east, door.north, door.south, floor + doorHead, high, finish)
-      // The acupuncturist's door stands open, modelled in Blender. The closed leaf is still built, unseen, so the
-      // floor's light bake, matched by mesh count, stays valid.
-      const held = placed.name === 'Acupuncturist\'s home' && placed.room !== alcove
+      // The acupuncturist's door stands open, modelled in Blender, and the old resident's is drawn open with their
+      // room (eighth-home.ts). The closed leaf is still built, unseen, so the floor's light bake, matched by mesh
+      // count, stays valid.
+      const held = (placed.name === 'Acupuncturist\'s home' || fitted.rooms && placed.name === 'Old resident\'s room') && placed.room !== alcove
       if (placed.shut || held) {
         // A closed door leaf with its knob, and a strip of red New Year paper.
         const ns = door.along === 'x', mid = ns ? (door.north + door.south) / 2 : (door.west + door.east) / 2
