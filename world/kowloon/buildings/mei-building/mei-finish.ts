@@ -10,6 +10,8 @@ import { floorY, inner, stair, toilets, toiletDoor } from './plan'
 import { doorHead } from './rooms/module'
 import { washing } from '../../../../components/household/washing'
 import { ladder } from './layout'
+import { meisMaterials } from './rooms/meis-home/surfaces'
+import { floorSpan, floorWear } from './rooms/meis-home/floor'
 
 // Mei's home is the western toilet and the corner on 4 / F, and the loft over that corner.
 export const meiFloor = 4
@@ -469,7 +471,15 @@ function cornerShell(g: T.Group, y: number, high: number, loft: boolean) {
     box(g, [ladder.east + .02, y + .016, (ladder.top + ladder.bottom) / 2], [.05, .032, ladder.bottom - ladder.top + .08], reclaimed(1))
     for (const z of [ladder.top - .02, ladder.bottom + .02]) box(g, [(west + ladder.east - .006) / 2, y + .016, z], [ladder.east - .006 - west, .032, .05], reclaimed(1))
   } else {
-    sheet(g, 'floor', y + e, west, east, north, south, m.floor, .5, 0)
+    // The corner is one floor with Mei's room: the same mosaic, and a board over the joint between them.
+    sheet(g, 'floor', y + e, west, east, north, south, meisMaterials().floor, floorSpan, 0)
+    floorWear(g, { outline: [[west, north], [west, south], [east, south], [east, north]], y: y + e, seed: 4417,
+      paths: [[[east - .5, south], [(west + east) / 2, (north + south) / 2]]] })
+    const board = new T.Mesh(new RoundedBoxGeometry(east - west, .014, .15, 2, .005), meisMaterials().wood)
+    board.position.set((west + east) / 2, y + .003, south + .06)
+    board.receiveShadow = true
+    board.userData.excludeFromBake = true
+    g.add(board)
     pierced('ceiling', high - e, m.ceiling, 2.4)
   }
   // The painted concrete beam along the window wall, and the skirting.

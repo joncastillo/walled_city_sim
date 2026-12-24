@@ -3,6 +3,7 @@
 // wooden door frames. Textures are made in code, once, and shared. Positions come from the room's inside corner.
 import * as T from 'three'
 import { paintedMaps } from '../module'
+import { floorSpan, floorTexel, floorWear } from './floor'
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
@@ -29,7 +30,7 @@ export function fbm(u: number, v: number, n: number, m: number, seed: number, oc
   return sum / total
 }
 
-type Texel = { color: number[], height: number, rough: number }
+export type Texel = { color: number[], height: number, rough: number }
 export function paint(width: number, height: number, texel: (u: number, v: number) => Texel) {
   // The game paints a small copy now and the full picture when the player comes near.
   const [tint, shape] = paintedMaps(2, width, height, ([color, relief], w, h, j) => {
@@ -108,24 +109,6 @@ function wallTexel(u: number, v: number): Texel {
   return { color: color.map(c => c * (.94 + grain * .12)), height: h, rough }
 }
 
-// Small glazed mosaic, 3.3 cm square, mostly off-white with scattered blue-grey pieces, set in dirty grout.
-function floorTexel(u: number, v: number): Texel {
-  const count = 24, x = u * count, y = v * count, i = Math.floor(x), j = Math.floor(y)
-  const seam = Math.min(x - i, i + 1 - x, y - j, j + 1 - y)
-  const tile = smooth(.045, .085, seam + (fbm(u, v, 96, 96, 5, 2) - .5) * .05)
-  const dot = i % 3 === 0 && j % 3 === 0, pick = hash(i, j, 13)
-  let face = dot ? [130, 84, 70] : pick > .95 ? [104, 116, 122] : mix([142, 142, 134], [168, 165, 154], hash(i, j, 17))
-  face = face.map(c => c * (.9 + hash(i, j, 19) * .16))
-  const grime = fbm(u, v, 5, 5, 29, 5), speck = fbm(u, v, 110, 110, 37, 2)
-  let color = mix([83, 74, 62], face, tile)
-  color = mix(color, [92, 78, 58], smooth(.44, .72, grime) * .62)
-  color = mix(color, [56, 46, 34], smooth(.68, .8, speck) * .5)
-  // A few cracked and missing pieces show the screed.
-  if (hash(i, j, 43) > .992) color = mix(color, [120, 112, 98], tile)
-  const worn = smooth(.4, .7, grime)
-  return { color, height: tile * .8 + hash(i, j, 47) * .06, rough: tile ? .3 + worn * .35 + (1 - tile) * .5 : .92 }
-}
-
 // Grey-green distemper gone brown with years of cooking smoke and leaks from the floor above.
 function ceilingTexel(u: number, v: number): Texel {
   const grain = fbm(u, v, 96, 96, 71, 3), cloud = fbm(u, v, 4, 4, 73, 5), leak = fbm(u, v, 3, 3, 79, 6)
@@ -165,7 +148,7 @@ let made: Record<'wall' | 'floor' | 'ceiling' | 'wood' | 'iron' | 'glass' | 'bla
 export function meisMaterials() {
   return made ??= {
     wall: material(paint(1024, 640, wallTexel), 1.4),
-    floor: material(paint(512, 512, floorTexel), 1.2),
+    floor: material(paint(1024, 1024, floorTexel), 1.5),
     ceiling: material(paint(512, 512, ceilingTexel), 1),
     wood: material(paint(256, 512, woodTexel), .8),
     iron: material(paint(256, 256, ironTexel), .8),
@@ -241,12 +224,17 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
   // Floor and ceiling leave the washroom out.
   for (const [a, b, c, d] of [[west, east, north, wc.north], [west, wc.west, wc.north, south]]) {
     const y = floor + lift, z = ceiling - lift
-    ground.quad([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], [[a, -d], [b, -d], [b, -c], [a, -c]])
+    const tiles = (x: number, z: number): [number, number] => [x / floorSpan, -z / floorSpan]
+    ground.quad([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], [tiles(a, d), tiles(b, d), tiles(b, c), tiles(a, c)])
     top.quad([[a, z, c], [b, z, c], [b, z, d], [a, z, d]], [[a / 2.4, c / 2.4], [b / 2.4, c / 2.4], [b / 2.4, d / 2.4], [a / 2.4, d / 2.4]])
   }
   const baked = [walls.mesh(finish.wall), ground.mesh(finish.floor), top.mesh(finish.ceiling)]
   for (const mesh of baked) mesh.userData.bakeQuads = 'loop'
   parent.add(...baked)
+  const inside: [number, number] = [east - .3, (door.from + door.to) / 2]
+  floorWear(parent, { outline: [[west, north], [west, south], [wc.west, south], [wc.west, wc.north], [east, wc.north], [east, north]],
+    y: floor + lift, seed: 4411, paths: [[[east, inside[1]], inside, [(west + wc.west) / 2, north + .9], [room.northFrom - .5, north]],
+      [inside, [(wc.doorFrom + wc.doorTo) / 2, wc.north]]] })
 
   const part = (x: number, y: number, z: number, w: number, h: number, d: number, skin: T.Material, cast = true) => {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), skin)

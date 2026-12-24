@@ -6,7 +6,10 @@
 //<repair-stool
 //<radios
 //<repair-stall
-import { setTicket, wallClocks } from './stall-details'
+import { wallClocks } from './stall-details'
+import { shelfSets, type ShelvedSet } from './stall-details'
+import { flexHank } from './stall-details'
+import type { Condition } from '../../../../materials/condition'
 //repair-stall>
 import { radioTickets } from './stall-details'
 //radios>
@@ -27,6 +30,7 @@ import { sections } from '../shared/said'
 import { notice } from '../shared/notices'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
+import { benchLamp, lampPool } from '../../../../components/household/bench-lamp'
 import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
 import { snowScreen } from '../../../../components/household/crt/test-screen'
@@ -34,7 +38,6 @@ import { radio, type RadioStyle } from '../../../../components/household/radio'
 import { telephone } from '../../../../components/props/telephone'
 import { repairSign, repairSignBack } from './repair-sign'
 import { box, glow, light, paint, random, rod, wire } from '../../../../engine/objects'
-import { shopFinish } from '../../../../materials/shop-finish'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -98,26 +101,15 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   driverRack(g)
   //screwdrivers>
   said('shop-screwdrivers')
-  wire(g, [[3.95, .85, -5.22], [3.95, 1.18, -5.2], [3.86, 1.3, -5.06], [3.8, 1.24, -4.95]], .008, iron)
-  const enamelled = shopFinish('mugenamel', .3, .25, '#6f9a80', .2).clone()
-  enamelled.side = T.DoubleSide
-  const shade = new T.Mesh(new T.ConeGeometry(.075, .085, 20, 1, true), enamelled)
-  shade.position.set(3.79, 1.22, -4.94)
-  g.add(shade)
-  // A rolled lip and the brass collar where the arm enters.
-  const lip = new T.Mesh(new T.TorusGeometry(.075, .004, 6, 28), enamelled)
-  lip.position.set(3.79, 1.1775, -4.94)
-  lip.rotation.x = Math.PI / 2
-  g.add(lip)
-  rod(g, [3.79, 1.26, -4.94], [3.79, 1.285, -4.94], .014, shopFinish('oldbrass', .38, .75), 12)
-  const lamp = rod(loose, [3.79, 1.18, -4.94], [3.79, 1.21, -4.94], .022, glow('#ffd9a0', 2.4))
+  // The bench lamp stands at the back and leans out over the open set.
+  const { fixed, lit: lamp } = benchLamp([-.16, .28])
+  put(fixed, 3.95, .845, -5.22)
+  lamp.position.set(3.95, .845, -5.22)
   lamp.name = 'bench-lamp'
   tag(lamp, 'lamp')
-  const beam = new T.Mesh(new T.CircleGeometry(.17,32), new T.MeshBasicMaterial({
-    color:'#ffbd67',transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending,
-  }))
-  beam.rotation.x = -Math.PI/2
-  beam.position.set(3.79,.856,-4.94)
+  loose.add(lamp)
+  const beam = lampPool()
+  beam.position.set(3.79,.858,-4.94)
   beam.name = 'bench-beam'
   tag(beam, 'lamp')
   loose.add(beam)
@@ -133,22 +125,24 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
   stoolSeat(g)
   //repair-stool>
   said('shop-repair-stool')
-  // Televisions crowd the rear wall to the ceiling.
+  // Televisions crowd the rear wall to the ceiling. Most wait for a part; only two have broken tubes.
+  const shelved: ShelvedSet[] = []
+  const faults: Condition[] = ['used', 'dirty', 'used', 'damaged', 'dirty', 'used', 'repaired', 'used', 'broken', 'dirty', 'used', 'damaged',
+    'used', 'repaired', 'dirty', 'used', 'broken', 'used', 'dirty', 'used']
   for (let row = 0; row < 5; row++) {
     const y = .06 + row * .5
     box(g, [5.22, y - .015, -4.2], [.48, .03, 2.14], wood)
     for (let i = 0; i < 4; i++) {
       const z = -5 + i * .535
       if (r() < .68) {
-        const seed = row * 3 + i, set = crt(seed, conditionFor(140 + row * 4 + i, 'repair'))
-        // Only the low cabinet sets have a flat top edge to tape a slip to.
-        if (seed % 4 === 0) setTicket(set, row + i, .414, .167)
-        put(set, 5.215 + r() * .015, y, z, -Math.PI / 2 + (r() - .5) * .05)
-      }
-      else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
+        const x = 5.215 + r() * .015, piece = crt(row * 3 + i, faults[row * 4 + i])
+        put(piece, x, y, z, -Math.PI / 2 + (r() - .5) * .05)
+        shelved.push({ piece, model: (row * 3 + i) % 4, row, slot: i })
+      } else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
     }
   }
   for (const z of [-5.28, -3.12]) box(g, [5.0, 1.25, z], [.05, 2.5, .04], iron)
+  shelfSets(g, shelved)
   said('shop-televisions')
   // One set is being tested and shows only snow.
   const tested = crt()
@@ -169,22 +163,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, sig
     const x = 2.1 + i * .27, size = .07 + r() * .05
     // Four draws are taken per hank, so what is placed after the coils stays where it was.
     const lay = [r(), r(), r(), r()]
-    // Each hank is one colour of flex, wound loosely so the turns cross, and tied off at two places.
-    const flex = ['#2c2925', '#8c2c20', '#c7bb9b', '#2f4d6b'][i % 4], cy = 1.36 - size
-    for (let k = 0; k < 9; k++) {
-      const coil = new T.Mesh(new T.TorusGeometry(size * (.9 + .02 * k), .0026, 5, 40), paint(flex))
-      coil.position.set(x + ((k * 7) % 5 - 2) * .0022, cy - ((k * 3) % 4) * .0028, south - .016 - (k % 5) * .006)
-      coil.rotation.set(((k % 3) - 1) * .07, ((k * 2) % 3 - 1) * .09, k * .7 + lay[k % 4])
-      coil.scale.x = .9 + ((k * 5) % 4) * .035
-      g.add(coil)
-    }
-    for (const turn of [-.5, 2.4]) {
-      const tx = x + Math.sin(turn) * size * .98, ty = cy + Math.cos(turn) * size * .98
-      rod(g, [tx - .011, ty - .004, south - .046], [tx + .011, ty + .004, south - .046], .0045, paint('#b09a6c'), 8)
-      rod(g, [tx, ty, south - .046], [tx + .004, ty - .035, south - .05], .0012, paint('#b09a6c'), 4)
-    }
-    // The nail it hangs from.
-    rod(g, [x, 1.36, south - .05], [x, 1.366, south], .004, iron, 6)
+    flexHank(g, i, x, south, size, lay)
   }
   //<radios
   radioTickets(g)
