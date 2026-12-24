@@ -139,3 +139,5 @@ if len(sys.argv) - sys.argv.index('--') == 4:
     scene.render.image_settings.color_mode = 'RGBA'
     for turn, tag in [(1.5708, 'left'), (-1.5708, 'right'), (3.14159, 'back')]:
         shoot(turn, 'guide-' + tag)
+# The cleaned, painted head, kept for fit.py.
+bpy.ops.wm.save_as_mainfile(filepath=args[2] + '.blend')
