@@ -1,5 +1,6 @@
 import { alleyMouth } from './alley-mouth'
 import { photoCutouts } from './photo-cutouts'
+import { fableZone } from '../fable-zone'
 import { pavementThings } from './pavement-things'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
@@ -55,17 +56,18 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   }
   const slabs = paintedPaving()
   const metal = aged('#686558')
-  const run = 58
-  about(g, 'road-asphalt', () => { box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], paintedAsphalt())
+  // The stage runs from x -29 to 57: the original 58 m and the 28 m of the Fable zone.
+  const run = 58, east = 57, whole = east + 29, mid = (east - 29) / 2
+  about(g, 'road-asphalt', () => { box(g, [mid, -0.07, (curb + farCurb) / 2], [whole, 0.14, curb - farCurb], paintedAsphalt())
   roadWear(g, curb, farCurb, run) })
-  about(g, 'road-pavement', () => { box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
-  box(g, [0, -0.062, (farCurb + farWalk) / 2 - .4], [run, 0.124, farCurb - farWalk + .8], slabs) })
+  about(g, 'road-pavement', () => { box(g, [mid, -0.065, curb / 2], [whole, 0.13, -curb], slabs)
+  box(g, [mid, -0.062, (farCurb + farWalk) / 2 - .4], [whole, 0.124, farCurb - farWalk + .8], slabs) })
   for (const [near, far, shop, seed] of [[curb + .16, 0, 0, 1], [farWalk, farCurb - .16, farWalk, 2]])
-    g.add(tag(pavementWear(-28.6, 29, near, far, shop, seed), 'road-pavement'))
+    g.add(tag(pavementWear(-28.6, east, near, far, shop, seed), 'road-pavement'))
   about(g, 'road-pavement', () => pavementThings(g, curb))
-  g.add(tag(kerb(-28.6, 29, curb + .078, -1), 'road-kerb'))
-  g.add(tag(kerb(-28.6, 29, farCurb - .078, 1), 'road-kerb'))
-  for (let n = 0, x = -27; x < 29; n++, x += 4.35) {
+  g.add(tag(kerb(-28.6, east, curb + .078, -1), 'road-kerb'))
+  g.add(tag(kerb(-28.6, east, farCurb - .078, 1), 'road-kerb'))
+  for (let n = 0, x = -27; x < east; n++, x += 4.35) {
     // Three lines part the four lanes; the middle one is doubled.
     for (const [k, z] of [(road.lanes[0] + road.lanes[1]) / 2, (curb + farCurb) / 2 + .09, (curb + farCurb) / 2 - .09, (road.lanes[2] + road.lanes[3]) / 2].entries()) {
       const dash = laneDash(n + k)
@@ -80,6 +82,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   about(g, 'ttt-alley-mouths', () => alleyMouth(g))
   streetStalls(g)
   photoCutouts(g, estate(g))
+  fableZone(g)
 }
 
 // A cast iron gully grating in its frame, silted and littered, with a throat cut into the kerb behind it.
@@ -195,6 +198,6 @@ function estate(g: T.Group) {
   const far = new T.Group()
   far.position.z = sharedShift
   g.add(far)
-  about(g, 'road-estate', () => { tag(farSide(far, { from: -66, to: 44, blockOnly: true }), 'road-estate') })
+  about(g, 'road-estate', () => { tag(farSide(far, { from: -66, to: 48, blockOnly: true }), 'road-estate') })
   return far
 }
