@@ -161,14 +161,6 @@ built and grouped in one go, and is still too high for that phone.
 The game frees the Building 1 model files once the building stands
 (`releaseB1Parts`), so a part must be placed while the street is built.
 
-By the evening of 2026-12-24 more scenery had taken the phone profile to a peak
-of 3,256 MB and 2,256 MB settled. Since then an iPhone on lighter graphics gets
-Mei's building bare: walls, floors and plain stairs, with no fitted rooms and
-none of the Building 1 model files (`apps-project/explore.ts` clears
-`fitted.rooms`). That measured 2,278 MB at the peak, 1,674 MB settled and a
-third of the loading time. `?fitted` in the address brings the rooms back on
-such a phone. The rooms return when storeys are built on demand.
-
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
 more than its numbers, and one look around the street put 4,800 on the card. On

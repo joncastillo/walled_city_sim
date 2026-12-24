@@ -14028,6 +14028,20 @@
     "es": "Por ahora aquí no vive nadie. Costales y una escalera quieren decir que alguien está por darle otra forma a golpes.",
     "hi": "अभी यहाँ कोई नहीं रहता। बोरियाँ और सीढ़ी बताती हैं कि कोई इसे तोड़कर नई शक्ल देने वाला है।",
     "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "This is an empty unit. A whole room with nobody's laundry in it, so strange!",
+    "yue": "呢度係個吉單位。成間房一件衫都冇晾，好唔慣呀！",
+    "tl": "Bakanteng unit ito. Isang buong kuwarto na walang sampay ng kahit sino, nakakapanibago!",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In the Walled City, people built and changed rooms without government building permits. Here, a new wall asks nobody's permission.",
+    "yue": "喺城寨起屋改房，唔使攞政府牌照。想加幅牆？唔使問官喎。",
+    "tl": "Sa Walled City, nagtatayo at nagbabago ng kuwarto ang mga tao nang walang permit ng gobyerno. Pati bagong pader, hindi na nagpapaalam!",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
    }
   ]
  },
