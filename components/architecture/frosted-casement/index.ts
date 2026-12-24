@@ -30,7 +30,7 @@ function paintedSteel(seed: number) {
 }
 
 // Pebbled obscure glass. The room behind is painted soft, then each pressed dome shows its own shifted piece of it.
-function pebbled(r: () => number, warm: number, lift: number) {
+export function pebbled(r: () => number, warm: number, lift: number) {
   const room = document.createElement('canvas'); room.width = room.height = 256
   const b = room.getContext('2d')!
   const sky = b.createLinearGradient(0, 0, 0, 256)
