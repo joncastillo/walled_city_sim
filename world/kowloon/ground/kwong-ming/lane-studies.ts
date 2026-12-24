@@ -14,6 +14,7 @@ import { flush } from './lane-surfaces'
 import { laneDetails } from './lane-details'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
+import { doorWriting } from '../../../../components/signs/door-column'
 import { weather } from '../../../../materials/weathering'
 
 // Objects studied from reference cutouts (studies-windows, -boards and -posters.json).
@@ -94,32 +95,18 @@ function calendar(o: T.Group) {
 }
 
 function doorColumn(o: T.Group) {
-  const map = canvasMap(256, 760, c => {
-    const r = random(83)
-    c.fillStyle = '#5c5268'; c.fillRect(0, 0, 256, 760)
-    for (let i = 0; i < 260; i++) {
-      c.fillStyle = i % 3 ? 'rgba(30,22,26,.2)' : 'rgba(168,160,146,.14)'
-      c.beginPath(); c.ellipse(r() * 256, r() * 760, 4 + r() * 24, 6 + r() * 34, r(), 0, 7); c.fill()
-    }
-    speckle(c, 256, 760, 1500, 84, 'rgba(26,20,24,.6)')
-    for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 760, R = 24 + r() * 90, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(34,26,24,.34)' : 'rgba(176,164,140,.26)'); g.addColorStop(1, 'rgba(90,80,70,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    c.fillStyle = 'rgba(24,18,22,.92)'; c.textAlign = 'center'
-    const column = (text: string, x: number, y: number, size: number, step: number) => {
-      ;[...text].forEach((t, i) => ink(c, t, x + (r() - .5) * size * .24, y - size * .35 + i * step + (r() - .5) * size * .2, size * (.82 + r() * .34), r, 'rgba(24,18,22,.9)', size > 60 ? 2 : .6, .13, .7 + r() * .3))
-    }
-    // Brushed twice, a finger apart, so the strokes stand as heavy as P24's.
-    for (const dx of [0, 4]) column('\u{5149}\u{660e}\u{8857}13\u{865f}', 90 + dx, 106, 100, 118)
-    column('\u{5167}\u{9032}\u{8d70}\u{5eca}\u{8f49}\u{5de6}', 190, 130, 56, 62)
-    column('\u{6536}\u{6578}\u{8acb}\u{6309}\u{9418}', 196, 490, 30, 34)
-    column('\u{4e09}\u{6a13}\u{674e}\u{5b85}\u{7531}\u{6b64}\u{4e0a}', 222, 90, 24, 29)
-    for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(104,98,90,.75)'; c.fillRect(r() * 256, r() * 760, 2 + r() * 14, 2 + r() * 6) }
-    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(92 + r() * 110, 700 + r() * 30, 4 + r() * 8, 0, 7); c.fill() }
-  })
-  // A little of its own light: the recess is too deep in shade to read the number otherwise.
-  sheet(o, map, .34, 1.01, 0, 0, .006, .045)
-  for (const x of [-.192, .192]) box(o, [x, 0, .018], [.045, 1.05, .036], '#232033')
-  rod(o, [-.155, .52, .02], [-.16, -.52, .02], .007, '#17161a')
-  for (const y of [.3, -.22]) box(o, [-.158, y, .024], [.034, .018, .022], '#77766c')
+  const map = canvasMap(320, 960, c => doorWriting(c, 320, 960))
+  // The painted plaster melts into the wall's own at its edges. A little of its own light: the recess is too deep in
+  // shade to read the number otherwise.
+  const face = new T.Mesh(new T.PlaneGeometry(.34, 1.06), new T.MeshStandardMaterial({
+    map, roughness: .92, transparent: true, depthWrite: false, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03 }))
+  face.position.z = .006
+  o.add(face)
+  // The door jamb down the right, to the floor, and the cable that drops past on the left, cleated to the wall.
+  box(o, [.192, -.42, .014], [.045, 2.3, .028], '#232033')
+  const run = [[-.19, .85], [-.163, .52], [-.158, .3], [-.17, .03], [-.155, -.22], [-.163, -.56], [-.19, -.9], [-.186, -1.55]]
+  run.slice(1).forEach(([x, y], i) => rod(o, [run[i][0], run[i][1], .018], [x, y, .018], .007, '#17161a'))
+  for (const [x, y] of [[-.158, .3], [-.155, -.22], [-.19, -.9]]) box(o, [x, y, .022], [.034, .018, .022], '#77766c')
 }
 
 function casement(o: T.Group) {
