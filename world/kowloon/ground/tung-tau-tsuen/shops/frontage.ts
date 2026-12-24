@@ -27,6 +27,7 @@ import { goodsSpill } from '../../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/walls-pieces'
 import { clinicSigns } from './clinic-signs'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
+import { roadUnits } from './unit-numbers'
 
 // Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
 const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
@@ -156,6 +157,7 @@ export function frontage(g: T.Group) {
     }
   }
   clinicSigns(g)
+  roadUnits(g)
   const faces = [0.09, 0.01, 0.23, 0.12, 0.26]
   u01Boards(g, x => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))])
   cages(g, fronts, cells, low)
