@@ -27,5 +27,17 @@ export const things: [string, number, number, number, string][] = [
  [ "street-lamp", 30, -3, 0, "A tall street lamp of the period: tapered grey steel column about 9 m, a long arm curving out over the road, a flat lantern, a service door at the foot, a small sign plate. The arm points to -z."],
  [ "white-van", 28, -13.9, 3.141592653589793, "A white Japanese forward-control van of the mid 1980s (Toyota HiAce shape): flat nose, big windscreen, sliding side door, steel wheels, Hong Kong plates, a little rust and road dirt. Origin: middle of the van on the ground, nose toward -x."],
  [ "canvas-lorry", 35.5, -4.9, 0, "A light goods lorry with a dark green canvas tilt over hoops on its body, forward-control cab, sacks and cartons visible at the open back. Origin: middle of the lorry on the ground, nose toward -x. About 5.6 m long, 2 m wide."],
- [ "people", 38.5, -1.6, 0, "Four pedestrians of the junction photograph, using person() from components/characters/people: a man in a blue jacket mid stride, a woman with a shopping bag, an old man with a walking stick, a boy in school uniform. Natural poses (see world/kowloon/north-block/market-life.ts and road-photo-fittings.ts). Origin: pavement; keep all four within x -3 to 3, z -1 to 1."]
+ [ "people", 38.5, -1.6, 0, "Four pedestrians of the junction photograph, using person() from components/characters/people: a man in a blue jacket mid stride, a woman with a shopping bag, an old man with a walking stick, a boy in school uniform. Natural poses (see world/kowloon/north-block/market-life.ts and road-photo-fittings.ts). Origin: pavement; keep all four within x -3 to 3, z -1 to 1."],
+ ["double-decker-bus", 23, -10.9, 3.141592653589793, "A Kowloon Motor Bus double-decker of the 1980s (Leyland Fleetline / Daimler shape): cream body with a red lower band and red skirt, flat front, route number and destination blind in Chinese and English, rows of opening windows on both decks, a front door behind the front wheel and an exit door mid-body, advert panel on the side (invented advert), passengers seen through the windows, road dirt. About 9.6 m long, 2.5 m wide, 4.4 m high. Origin: middle of the bus on the ground, nose toward -x."],
+ ["red-taxi", 37.4, -13.9, 3.141592653589793, "A Hong Kong urban taxi of the 1980s: a Toyota Crown or Nissan Cedric saloon, red body with a silver roof, TAXI roof sign, meter flag, chrome bumpers, Hong Kong plates, a driver at the wheel. Origin: middle of the car on the ground, nose toward -x. About 4.7 m long, 1.7 m wide."],
+ ["news-stand", 33, -2.7, 0, "A pavement newspaper stand at the kerb, open toward the building line (+z): a folding trestle and wooden racks about 1.8 m wide and 0.8 m deep, newspapers in stacks under stone weights, magazines clipped to strings, cigarettes and sweets in a glass case, a big faded umbrella, and the seller on a low stool (use person() from components/characters/people). Mastheads and covers are invented and say so. Origin: middle of the stand on the pavement."]
+]
+
+// What a walker cannot pass through, for the road's walk rule: [x, z, half width, half depth] on the road's axes.
+// The banner's pole and hoarding, the lamp, the island, the two signals, the van, the lorry, the bus, the taxi and the
+// news stand.
+export const blocked: [number, number, number, number][] = [
+  [zone.west + .15, -3.12, .08, .08], [zone.west + 1.6, -3.12, 1, .1], [30, -3, .15, .15], [40, -9.4, 1.6, .4],
+  [43.6, -3.1, .12, .12], [43.6, -15.7, .12, .12], [28, -13.9, 2.3, .95], [35.5, -4.9, 2.9, 1.05],
+  [23, -10.9, 4.9, 1.3], [37.4, -13.9, 2.4, .9], [33, -2.7, 1, .5],
 ]
