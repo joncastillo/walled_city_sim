@@ -16,6 +16,13 @@ BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 REPO, LABEL, MODEL = 'https://github.com/joncastillo/walled_city_sim', 'walledcity-fable', 'claude-fable-5-2'
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', '-o', 'StrictHostKeyChecking=accept-new']
 
+# Machines that run the contributor helper. They send their work through the service, so the feeder, the backup and
+# pull.py leave them alone.
+HELPERS = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists()) / '.local' / 'fable-fleet' / 'helpers.json'
+
+def on_helper():
+    return set(json.loads(HELPERS.read_text())) if HELPERS.exists() else set()
+
 def machines():
     r = urllib.request.Request('https://console.vast.ai/api/v1/instances/', headers={'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI']})
     return [i for i in json.load(urllib.request.urlopen(r, timeout=60)).get('instances', []) if i.get('label') == LABEL]
@@ -90,10 +97,12 @@ def start(iid, taskfile, model=MODEL):
            'tmux -L fable new -d /workspace/fable/run.sh; sleep 8; tmux -L fable ls >/dev/null 2>&1 && echo started || { echo stopped at once; tail -n 3 /workspace/fable/claude.log; }')
     print(iid, ssh(i, cmd, (token + '\n').encode(), 120).stdout.decode('utf8', 'replace').strip())
 
-COLLECT = ('cd /workspace/fable/game || exit 3; t=$(mktemp -d); git format-patch -q fable-base..HEAD -o $t/patches; git diff --binary HEAD > $t/uncommitted.diff; '
+# The commits themselves come through pull.py's git fetch, which moves only what is new. This backup carries what git
+# does not hold yet, and of the out folder only the files changed since the last backup: Vast bills for data.
+COLLECT = ('cd /workspace/fable/game || exit 3; t=$(mktemp -d); mkdir $t/patches; git diff --binary HEAD > $t/uncommitted.diff; '
            'git ls-files --others --exclude-standard | grep -v "^node_modules/\\|^\\.local/" > $t/new-files; tail -c 200000 /workspace/fable/claude.log > $t/claude-tail.log 2>/dev/null; '
-           '(cd /workspace/fable && find out -type f -size -5M) > $t/small; '
-           'tar czf - --ignore-failed-read -C $t patches uncommitted.diff claude-tail.log -C /workspace/fable -T $t/small -C /workspace/fable/game -T $t/new-files; rm -rf $t')
+           'cd /workspace/fable; touch .sending; find out -type f -size -5M $([ -f .sent ] && echo "-newer .sent") > $t/small; '
+           'tar czf - --ignore-failed-read -C $t patches uncommitted.diff claude-tail.log -C /workspace/fable -T $t/small -C /workspace/fable/game -T $t/new-files; mv /workspace/fable/.sending /workspace/fable/.sent; rm -rf $t')
 
 def collect():
     def one(i):
@@ -111,9 +120,11 @@ def collect():
             return '%s patches %d files %d bytes %d' % (i['id'], sum(n.endswith('.patch') for n in names), len(names), len(data))
         except Exception as e:
             f.unlink(missing_ok=True)
+            try: ssh(i, 'rm -f /workspace/fable/.sent', timeout=40)      # so the next backup sends everything again
+            except Exception: pass
             return '%s FAILED %s' % (i['id'], str(e)[:120])
     with concurrent.futures.ThreadPoolExecutor(10) as ex:
-        for line in ex.map(one, machines()): print(line)
+        for line in ex.map(one, [m for m in machines() if str(m['id']) not in on_helper()]): print(line)
 
 def run_all(text, timeout=300):
     def one(i):
@@ -143,6 +154,7 @@ def helper(iid, switch='on'):
     """Run the contributor helper on one machine in place of the feeder's batches. 'off' gives it back to the feeder."""
     i = next(m for m in machines() if str(m['id']) == str(iid))
     say = lambda done: print(iid, done.stdout.decode('utf8', 'replace').strip())
+    HELPERS.write_text(json.dumps(sorted(on_helper() - {str(iid)} if switch == 'off' else on_helper() | {str(iid)})))
     if switch == 'off':
         return say(ssh(i, 'tmux -L helper kill-server 2>/dev/null; [ -f /workspace/fable/ready.helper ] && mv /workspace/fable/ready.helper /workspace/fable/ready; echo back on the feeder', timeout=60))
     sys.path.insert(0, str(HERE.parent / 'contribute'))

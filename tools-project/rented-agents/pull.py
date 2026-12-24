@@ -26,7 +26,7 @@ BARRED = re.compile(r'^(world/kowloon/buildings/kwong-wing/(?!lighting/)|docs-pr
 
 for machine in machines():
     mid = str(machine['id'])
-    if ids and mid not in ids:
+    if (ids and mid not in ids) or mid in on_helper():
         continue
     ref = 'refs/workers/' + mid
     if not git('fetch', '-q', 'ssh://root@%s:%s/workspace/fable/game' % (machine['ssh_host'], machine['ssh_port']), '+HEAD:' + ref, ok=True):
