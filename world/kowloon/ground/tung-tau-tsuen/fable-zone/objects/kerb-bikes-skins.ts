@@ -38,6 +38,27 @@ function chip(c: Ctx, x: number, y: number, size: number, r: () => number, run =
   c.fillStyle = 'rgba(150,92,48,.8)'; c.fillRect(x - size * .3, y - size * .25, size * .5, size * .35)
 }
 
+// What bright metal and gloss paint mirror: a small picture of the street all round (the sky, the dark city face
+// to one side, the pale estate to the other, the road below), so plate reads as plate and not as grey paint.
+// It is a painted stand-in, not a capture of the scene.
+let around: T.Texture | null = null
+function surroundings() {
+  if (around) return around
+  around = canvasMap(256, 128, c => {
+    const r = seeded(391), sky = c.createLinearGradient(0, 0, 0, 64)
+    sky.addColorStop(0, '#f4f7f8'); sky.addColorStop(.6, '#cfdbe2'); sky.addColorStop(1, '#b9c2c4')
+    c.fillStyle = sky; c.fillRect(0, 0, 256, 64)
+    const road = c.createLinearGradient(0, 64, 0, 128)
+    road.addColorStop(0, '#4a4944'); road.addColorStop(.3, '#6c6a63'); road.addColorStop(1, '#55534d')
+    c.fillStyle = road; c.fillRect(0, 64, 256, 64)
+    // The city's face fills half the horizon, tall and dark; the estate's blocks stand lower and paler opposite.
+    for (let x = 0; x < 128; x += 6) { const h = 30 + r() * 22; c.fillStyle = ['#2a2724', '#3a352e', '#231f1c'][x / 6 % 3 | 0]; c.fillRect(x, 64 - h, 6, h); c.fillStyle = 'rgba(210,190,140,.25)'; c.fillRect(x + 1, 64 - h + 4 + r() * 20, 3, 2) }
+    for (let x = 140; x < 250; x += 22) { const h = 10 + r() * 14; c.fillStyle = '#a8a69a'; c.fillRect(x, 64 - h, 16, h) }
+  })
+  around.mapping = T.EquirectangularReflectionMapping
+  return around
+}
+
 // Black stove enamel of a roadster frame, dulled by years outdoors: dust, chips to rust, dried mud. Quarter-metre tile.
 function enamel() {
   return std('bikes-enamel', canvasMap(256, 256, c => {
@@ -47,7 +68,7 @@ function enamel() {
     scratches(c, all, r, 90, '#8a8a84', 30)
     for (let i = 0; i < 26; i++) chip(c, r() * 256, r() * 256, 1.5 + r() * 3.5, r, 6)
     for (let i = 0; i < 14; i++) { c.fillStyle = 'rgba(126,110,84,' + (.08 + r() * .14) + ')'; c.beginPath(); c.ellipse(r() * 256, r() * 256, 6 + r() * 22, 3 + r() * 10, r() * 3, 0, 6.3); c.fill() }
-  }), .42, .25, { side: T.DoubleSide })
+  }), .42, .25, { side: T.DoubleSide, envMap: surroundings(), envMapIntensity: .5 })
 }
 
 // Chromium plate that has begun to pit: bright, with brown freckles and a few bare patches. Quarter-metre tile.
@@ -59,7 +80,7 @@ function chrome() {
     speckle(c, all, r, 900, ['#6d3f20', '#8b5a30', '#40362c'], 2, .55)
     for (let i = 0; i < 18; i++) { c.fillStyle = 'rgba(112,66,34,' + (.2 + r() * .35) + ')'; c.beginPath(); c.ellipse(r() * 256, r() * 256, 2 + r() * 9, 1 + r() * 5, r() * 3, 0, 6.3); c.fill() }
     scratches(c, all, r, 60, '#50565a', 24)
-  }), .3, .62, { side: T.DoubleSide })
+  }), .2, .92, { side: T.DoubleSide, envMap: surroundings(), envMapIntensity: 1.15 })
 }
 
 // Cast aluminium of the engine and galvanised wire: flat grey, white bloom, oil mist. Quarter-metre tile.
@@ -118,7 +139,7 @@ function paint() {
     spray.addColorStop(0, 'rgba(84,72,56,.75)'); spray.addColorStop(.5, 'rgba(84,72,56,.22)'); spray.addColorStop(1, 'rgba(84,72,56,0)')
     c.fillStyle = spray; c.fillRect(512, 300, 512, 212)
     speckle(c, [512, 380, 512, 132], r, 900, ['#4c4132'], 3, .4)
-  }), .5, .08, { side: T.DoubleSide })
+  }), .42, .08, { side: T.DoubleSide, envMap: surroundings(), envMapIntensity: .55 })
 }
 
 // One sheet of small pictures, 1024 square. cell(name) gives a picture's corners for cellUV.
