@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { banner } from './banner'
 import { lots, things, zone } from './plan'
 import { build as lot1 } from './objects/lot-1'
 import { build as lot2 } from './objects/lot-2'
@@ -56,9 +55,6 @@ export function fableZone(g: T.Group) {
     thing.name = 'fable-' + key
     group.add(thing)
   }
-  const sign = banner()
-  sign.position.set(zone.west + .15, 0, 0)
-  group.add(sign)
   g.add(group)
   g.updateMatrixWorld(true)
   // People take their pose where they stand.

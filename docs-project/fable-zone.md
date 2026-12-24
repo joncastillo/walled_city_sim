@@ -7,7 +7,7 @@ can be compared. This stretch is made only by **Anthropic Claude Fable**.
 
 The 28 m of Tung Tau Tsuen Road east of the original walk, from x 17.26 to x 45.16 on the road's own axes, up to the
 junction with Tung Tsing Road. Code: `world/kowloon/ground/tung-tau-tsuen/fable-zone/`. Walk there from
-`?start=road` by going east past the red banner.
+`?start=road` by going east past the construction sign.
 
 ## Rules
 
@@ -20,8 +20,8 @@ junction with Tung Tsing Road. Code: `world/kowloon/ground/tung-tau-tsuen/fable-
   objects. Workers change only their own object files.
 - The ordinary project rules still hold: the [project goals](plan.md#project-goals), sources for what is copied,
   invention labelled as invention, no research photos on rented machines, no Krea, never edit Kwong Wing.
-- A red cloth banner and a sprayed sheet of hoarding at the zone's west end say who made it (`banner.ts`). Those words
-  are the project's own, not a period record.
+- A temporary construction sign and a chalk line across the street mark where the zone starts
+  (`../fable-start.ts`, outside this folder). Those words are the project's own, not a period record.
 
 ## How it is made
 

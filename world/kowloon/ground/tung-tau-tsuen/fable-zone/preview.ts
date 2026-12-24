@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { loadCrowd, loadPeople } from '../../../../../components/characters/people'
-import { banner } from './banner'
 import { builders } from './index'
 
 // One zone object alone on a plain ground, for a worker's screenshots: ?preview=fable&object=lot-3&view=front.
@@ -16,7 +15,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera) {
   scene.add(new T.HemisphereLight('#dfe9f2', '#8a8274', 1.6), sun)
   const ground = new T.Mesh(new T.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#77746c', roughness: 1 }))
   scene.add(ground)
-  const object = key === 'banner' ? banner() : builders[key]()
+  const object = builders[key]()
   scene.add(object)
   scene.updateMatrixWorld(true)
   object.traverse(o => (o.userData.settle as (() => void) | undefined)?.())

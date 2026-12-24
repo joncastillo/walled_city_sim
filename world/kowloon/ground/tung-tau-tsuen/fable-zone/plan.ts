@@ -46,10 +46,10 @@ export const things: [string, number, number, number, string][] = [
 ]
 
 // What a walker cannot pass through, for the road's walk rule: [x, z, half width, half depth] on the road's axes.
-// The banner's pole and hoarding, the lamp, the island, the two signals, the van, the lorry, the bus, the taxi and the
+// The construction sign at the west end (../fable-start.ts), the lamp, the island, the two signals, the van, the lorry, the bus, the taxi and the
 // news stand.
 export const blocked: [number, number, number, number][] = [
-  [zone.west + .15, -3.12, .08, .08], [zone.west + 1.6, -3.12, 1, .1], [30, -3, .15, .15], [40, -9.4, 1.6, .4],
+  [zone.west - .35, -2.55, .16, .5], [30, -3, .15, .15], [40, -9.4, 1.6, .4],
   [43.6, -3.1, .12, .12], [43.6, -15.7, .12, .12], [28, -13.9, 2.3, .95], [35.5, -4.9, 2.9, 1.05],
   [23, -10.9, 4.9, 1.3], [37.4, -13.9, 2.4, .9], [33, -2.7, 1, .5],
   // Second round: hawker stall, minibus, bus stop pole, post box and phone, kerb bikes, porter.

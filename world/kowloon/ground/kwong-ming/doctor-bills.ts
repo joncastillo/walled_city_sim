@@ -27,7 +27,7 @@ export function doctorBills(g: T.Group) {
     // Lit live, so the baked light maps stay as they are.
     mesh.userData.excludeFromBake = true
     mesh.rotation.set(0, Math.PI / 2, [.03, -.04, .02, -.02][i])
-    mesh.position.set(lot.east + .235 + i * .001, [1.62, 1.5, 1.66, 1.52][i], door.to + 1.14 + i * .31)
+    mesh.position.set(lot.east + .235 + i * .001, [1.62, 1.5, 1.66, 1.52][i], door.from - .42 - i * .31)
     notice(g, mesh, 'doctor-bill-' + key, text, .26, .39)
     g.add(tag(mesh, 'doctor-bill-' + key))
   })
