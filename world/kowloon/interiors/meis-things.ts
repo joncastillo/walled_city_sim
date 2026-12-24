@@ -7,6 +7,7 @@ import { crt } from '../../../components/household/crt'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
+import { tiedCurtain } from '../../../components/household/tied-curtain'
 import { crowdedWall } from '../../../components/household/crowded-wall'
 import { washing } from '../../../components/household/washing'
 import { memo, worn, printed, cloth, plain, solid, flower, type Draw } from '../../../components/household/cloth/print'
@@ -397,24 +398,10 @@ function meiWashing(load: 'a' | 'b') {
   return g
 }
 
-// A cotton curtain gathered on a wire: deep folds, a little pulled to one side.
+// The printed curtain that screens the bunk, tied back with a cord.
 function meiCurtain() {
-  const g = new T.Group(), steel = solid('#8b8c84', .4, .6)
-  const print = cloth('curtain', 256, 256, (c, r) => {
-    c.fillStyle = '#8b4038'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 46; i++) { const x = r() * 256, y = r() * 256; flower(c, x, y, 5 + r() * 4, i % 3 ? '#c48a6c' : '#d8c9a4', '#6e5a3a') }
-    worn(c, r, 256, 256, 1.5)
-  }, .5)
-  about(g, 'home-window-shade', () => {
-    stick(g, [-.57, 1.96, 0], [.57, 1.96, 0], .008, steel)
-    const fall = reshape(new T.PlaneGeometry(1.08, 1.62, 76, 12), p => {
-      const t = .5 - p.y / 1.62, u = p.x / 1.08
-      const pleat = Math.sin(u * 58 + 1.4 * Math.sin(u * 13)) * (.022 + .022 * t) + .012 * Math.sin(u * 23 + t * 5)
-      p.set(p.x * (1 - .1 * Math.sin(t * 2.4)) - .03 * t * t, p.y + .008 * Math.sin(u * 30) * t, pleat)
-    })
-    suspend(add(g, fall, print, [0, 1.13, 0]), 1.08, 1.62, .05, .008)
-    for (let i = 0; i < 9; i++) add(g, new T.TorusGeometry(.017, .0035, 5, 12).rotateY(Math.PI / 2), steel, [-.5 + i * .125, 1.95, 0])
-  })
+  const g = new T.Group()
+  about(g, 'home-window-shade', () => g.add(tiedCurtain()))
   return g
 }
 
@@ -510,16 +497,11 @@ function meiWasher() {
   return g
 }
 
-// Her family's wall of stored things, with cloth grain, dust and grime on every colour.
-function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all') {
+// Her family's wall of stored things, greyed with dust and grime.
+function weathered(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all', gap?: [number, number]) {
   // The shirt on a nail is modelled; the wall keeps its place for it.
   const nails: [number, number][] = []
-  const wall = crowdedWall(width, seed, rows, (x, y) => nails.push([x, y]))
-  wall.traverse(o => {
-    if (!(o instanceof T.Mesh)) return
-    const color = '#' + (o.material as T.MeshLambertMaterial).color.clone().lerp(new T.Color('#8d8270'), .2).getHexString()
-    o.material = plain(color, .25)
-  })
+  const wall = crowdedWall(width, seed, rows, (x, y) => nails.push([x, y]), { dust: .2, gap })
   for (const [x, y] of nails) {
     const shirt = new T.Group()
     // Small enough to hang clear of the folded things on the shelf below.
@@ -646,18 +628,69 @@ function meiTvStand() {
 
 // The wall fan: a fine chrome cage in two layers round pale translucent blades, with a slotted badge in front.
 function meiFan() {
-  const g = new T.Group(), chrome = solid('#d5d8d6', .2, .85), ivory = solid('#cfc7ad', .45), dark = solid('#26292a', .35, .4)
+  const g = new T.Group(), dark = solid('#26292a', .35, .4)
+  // Chrome gone spotty and ivory plastic browned by years of cooking smoke.
+  const chrome = printed('fan-chrome', 128, 128, (c, r) => {
+    c.fillStyle = '#d2d4cd'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 220; i++) { c.fillStyle = i % 3 ? 'rgba(110,90,60,.45)' : 'rgba(140,70,30,.6)'; c.beginPath(); c.arc(r() * 128, r() * 128, .4 + r() * r() * 3, 0, 7); c.fill() }
+  }, .28)
+  chrome.metalness = .8
+  const ivory = printed('fan-ivory', 128, 128, (c, r) => {
+    c.fillStyle = '#cbc09c'; c.fillRect(0, 0, 128, 128)
+    worn(c, r, 128, 128, 2)
+  }, .4)
   const blade = memo('blade', () => new T.MeshStandardMaterial({ color: '#8fb4d2', roughness: .15, metalness: .15, transparent: true, opacity: .72, side: T.DoubleSide }))
   about(g, 'home-wall-fan', () => {
-    slab(g, [.11, .26, .075], [0, 1.89, .04], ivory, .012)
-    slab(g, [.065, .12, .012], [0, 1.85, .082], dark, .003)
-    for (const y of [1.875, 1.835]) add(g, new T.CylinderGeometry(.009, .009, .018, 8).rotateX(Math.PI / 2), ivory, [0, y, .09])
+    // The wall plate, its screws and the control box with piano keys, a speed card and a maker's strip.
+    slab(g, [.13, .3, .016], [0, 1.9, .008], dark, .004)
+    for (const y of [1.765, 2.035]) add(g, new T.SphereGeometry(.008, 10, 8), chrome, [0, y, .018])
+    slab(g, [.11, .26, .065], [0, 1.89, .048], ivory, .016)
+    slab(g, [.082, .07, .006], [0, 1.82, .081], dark, .002)
+    for (let i = 0; i < 4; i++) slab(g, [.016, .036, .016], [-.03 + i * .02, 1.815 - (i === 2 ? .006 : 0), .087 - (i === 2 ? .005 : 0)], i ? ivory : solid('#a3291f', .35), .004)
+    slab(g, [.078, .026, .002], [0, 1.865, .0815], printed('fan-speeds', 192, 64, c => {
+      c.fillStyle = '#b9b8ac'; c.fillRect(0, 0, 192, 64); c.fillStyle = '#26231e'; c.font = 'bold 30px Arial'; c.textAlign = 'center'
+      for (const [i, key] of ['0', '1', '2', '3'].entries()) c.fillText(key, 24 + i * 48, 43)
+    }, .3), .0005)
+    slab(g, [.08, .03, .002], [0, 1.955, .0815], printed('fan-maker', 256, 96, c => {
+      c.fillStyle = '#8e2a22'; c.fillRect(0, 0, 256, 96); c.fillStyle = '#eee6d0'; c.textAlign = 'center'
+      c.font = 'bold 44px "Microsoft JhengHei","Noto Sans CJK TC",sans-serif'; c.fillText('\u9ce9\u724c\u96fb\u6247', 128, 62, 236)
+    }, .3), .0005)
+    // The pull cord for switching it from below, and the flex sagging to a bakelite socket.
+    tube(g, [[.035, 1.76, .06], [.038, 1.66, .064], [.036, 1.53, .062]], .0022, solid('#d8d2bc', .8))
+    add(g, new T.SphereGeometry(.011, 12, 10), solid('#a3291f', .35), [.036, 1.522, .062])
+    const flex = solid('#e0dac6', .5)
+    tube(g, [[-.035, 1.765, .045], [-.06, 1.68, .03], [-.13, 1.64, .02], [-.19, 1.7, .03], [-.2, 1.755, .044]], .0048, flex)
+    slab(g, [.085, .085, .022], [-.2, 1.77, .011], solid('#2c201a', .3), .006)
+    slab(g, [.038, .042, .03], [-.2, 1.766, .036], flex, .008)
     stick(g, [0, 1.97, .06], [0, 2.1, .2], .022, chrome)
+    // The tilting joint and its thumb screw.
+    stick(g, [-.04, 2.1, .2], [.04, 2.1, .2], .026, ivory)
+    for (const x of [-.046, .046]) add(g, new T.CylinderGeometry(.017, .017, .016, 14).rotateZ(Math.PI / 2), dark, [x, 2.1, .2])
     const head = new T.Group()
     head.position.set(0, 2.1, .28)
     head.rotation.x = .3
     g.add(head)
     add(head, new T.CylinderGeometry(.062, .075, .15, 20).rotateX(Math.PI / 2), ivory, [0, 0, -.09])
+    add(head, new T.SphereGeometry(.062, 20, 12).scale(1, 1, .55), ivory, [0, 0, -.165])
+    // Cooling slots round the motor and the knob that sets it swinging.
+    for (let i = 0; i < 18; i++) {
+      const a = i * Math.PI / 9
+      slab(head, [.007, .004, .07], [Math.cos(a) * .07, Math.sin(a) * .07, -.09], dark, .001).rotation.z = a + Math.PI / 2
+    }
+    add(head, new T.CylinderGeometry(.009, .012, .036, 12), dark, [0, .083, -.12])
+    // A paper tag tied to the top of the guard, as on the fan in the photograph.
+    tube(head, [[.03, .232, .012], [.045, .248, .03], [.05, .222, .05]], .001, solid('#d8d2bc', .8))
+    slab(head, [.062, .044, .002], [.062, .2, .052], printed('fan-tag', 128, 96, (c, r) => {
+      c.fillStyle = '#d9cfa8'; c.fillRect(0, 0, 128, 96); c.strokeStyle = '#3a2c1c'; c.lineWidth = 2
+      for (let y = 26; y < 90; y += 18) { c.beginPath(); c.moveTo(14, y); for (let x = 20; x < 110; x += 8) c.lineTo(x, y + r() * 9 - 6); c.stroke() }
+      worn(c, r, 128, 96, 2)
+    }, .9), .0005).rotation.z = -.3
+    // Grey fluff caught on the lower wires.
+    const fluff = solid('#8d877a', 1), r = random(41)
+    for (let i = 0; i < 46; i++) {
+      const a = -Math.PI / 2 + (r() - .5) * 2.2, reach = .17 + r() * .06, x = Math.cos(a) * reach, y = Math.sin(a) * reach
+      stick(head, [x, y, .072 - (reach - .15) * .35], [x + (r() - .5) * .012, y - .006 - r() * .014, .072 - (reach - .15) * .35 + r() * .006], .0008 + r() * .0008, fluff, 3)
+    }
     for (const [radius, z, gauge] of [[.23, 0, .007], [.23, .035, .004], [.175, .065, .0022], [.11, .082, .0022], [.2, -.04, .0022], [.11, -.06, .0022]])
       add(head, new T.TorusGeometry(radius, gauge, 5, 56), chrome, [0, 0, z])
     for (let i = 0; i < 64; i++) {
@@ -691,4 +724,6 @@ export const meisThings: Record<string, () => T.Object3D> = {
   // 'up' keeps the high shelf, 'rail' only the timber at the ceiling.
   ...Object.fromEntries(([['8', 11], ['18', 41], ['22', 53], ['26', 67]] as const).flatMap(([n, seed]) =>
     ([['up', 'upper'], ['rail', 'rail']] as const).map(([suffix, rows]) => [`mei-crowd${n}${suffix}`, () => weathered(+n / 10, seed, rows)]))),
+  // The ceiling beam comes down on the wall a little right of this row's middle.
+  'mei-crowd22rail': () => weathered(2.2, 53, 'rail', [.1, .4]),
 }
