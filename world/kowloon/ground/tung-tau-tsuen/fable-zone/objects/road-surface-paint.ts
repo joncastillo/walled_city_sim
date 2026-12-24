@@ -24,12 +24,12 @@ export function cracks(c: C, [x, y, w, h]: Rect, r: R, n: number, ink: string, e
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
   if (erase) c.globalCompositeOperation = 'destination-out'
   c.strokeStyle = ink; c.lineJoin = 'round'
-  // A crack runs roughly straight, kinks a little at each stone, and throws off a thinner branch now and then.
+  // A crack runs roughly straight, kinks a little at each stone, and only seldom throws off a thinner branch.
   const run = (px: number, py: number, a: number, steps: number, wide: number) => {
     c.lineWidth = wide; c.beginPath(); c.moveTo(px, py)
     for (let k = 0; k < steps; k++) {
       a += (r() - .5) * .5; px += Math.cos(a) * (4 + r() * 9); py += Math.sin(a) * (4 + r() * 9); c.lineTo(px, py)
-      if (wide > .7 && r() < .12) { c.stroke(); run(px, py, a + (r() < .5 ? 1 : -1) * (.5 + r() * .7), steps * .4, wide * .6); c.lineWidth = wide; c.beginPath(); c.moveTo(px, py) }
+      if (wide > .9 && r() < .05) { c.stroke(); run(px, py, a + (r() < .5 ? 1 : -1) * (.5 + r() * .7), steps * .4, wide * .6); c.lineWidth = wide; c.beginPath(); c.moveTo(px, py) }
     }
     c.stroke()
   }

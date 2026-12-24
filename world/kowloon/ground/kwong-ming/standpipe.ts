@@ -1,4 +1,4 @@
-import { crossHead, nut } from '../../../../components/plumbing/bib-tap'
+import { bibCock, crossHead } from '../../../../components/plumbing/bib-tap'
 import { shadeLift } from '../../../../components/architecture/self-light'
 import { dampStone } from './stone-damp'
 import { tag } from '../../../../engine/tag'
@@ -156,9 +156,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const x of [-.96,.98]) rod(g,[x,0,-.26],[x,.765,-.26],.024,iron)
   const rng = random(33)
   for (const [i,x] of [-.84,-.52,.35,.66,.89].entries()) {
-    rod(g,[x,.765,-.26],[x,.765,-.43],.022,iron)
-    rod(g,[x,.77,-.43],[x,.68,-.43],.019,iron)
-    rod(g,[x,.765,-.36],[x,.855,-.36],.009,iron)
+    rod(g,[x,.765,-.26],[x,.765,-.31],.019,iron)
+    bibCock(g,[x,.765,-.36])
     if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),0,true)
     else {
       // A cast cross head on the spindle, turned a different way on each tap.
@@ -169,15 +168,21 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       crossHead(head)
       g.add(head)
     }
-    // Galvanised collars at the tee and elbow, a gland nut on the spindle and a lipped mouth.
-    for (const [at, axis, radius] of [[[x-.042,.765,-.26],'x',.031],[[x+.042,.765,-.26],'x',.031],[[x,.765,-.285],'z',.026],[[x,.765,-.418],'z',.026],[[x,.685,-.43],'y',.023]] as const) {
-      const collar = new T.Mesh(new T.CylinderGeometry(radius+.003,radius+.003,.018,14),galv)
+    // Galvanised collars at the tee and the socket that takes the cock.
+    for (const [at, axis, radius] of [[[x-.04,.765,-.26],'x',.031],[[x+.04,.765,-.26],'x',.031],[[x,.765,-.285],'z',.026],[[x,.765,-.306],'z',.022]] as const) {
+      const collar = new T.Mesh(new T.CylinderGeometry(radius+.003,radius+.003,.018,20),galv)
       collar.position.set(at[0],at[1],at[2])
       if (axis==='x') collar.rotation.z = Math.PI/2
       if (axis==='z') collar.rotation.x = Math.PI/2
       g.add(collar)
     }
-    nut(g,[x,.792,-.36],.019,.018)
+    // A hose pushed on the nose is held by a screw clip.
+    if (i !== 1) {
+      const clip = new T.Mesh(new T.CylinderGeometry(.019,.019,.011,24,1,true),galv)
+      clip.position.set(x,.69,-.43)
+      g.add(clip)
+      box(g,[x+.021,.69,-.43],[.009,.012,.011],galv)
+    }
     if (i !== 1) for (const part of hose(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
       [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#4d6458',{ joint: .12 })) tag(part, 'lane-hoses')
   }

@@ -59,6 +59,8 @@ function plainFront(storeys: number) {
 export function fableZone(g: T.Group) {
   const group = new T.Group(), jobs: (() => void)[] = []
   group.name = 'fable-zone'
+  // Kept out of the street's merged batches: it is built after them in the game, and a capture must draw the same.
+  group.userData.live = true
   const place = (key: string, x: number, z: number, turn: number) => {
     const made = builders[key]()
     made.position.set(x, 0, z)

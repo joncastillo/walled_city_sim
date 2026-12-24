@@ -28,5 +28,5 @@ export function kit(g: T.Group) {
     g.add(mesh)
     return mesh
   }
-  return { add, box, tube, many }
+  return { group: g, add, box, tube, many }
 }

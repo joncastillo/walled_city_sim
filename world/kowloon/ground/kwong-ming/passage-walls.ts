@@ -1,4 +1,5 @@
 import { cockle, loosen, dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
+import { handbill, type Picture } from '../../../../components/signs/handbill'
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
@@ -30,6 +31,18 @@ const trades: [string, string, string][][] = [
   [['\u{7259}\u{79d1}', '\u{9472}\u{7259} \u{812b}\u{7259}', 'Dentist / Dentures and extractions.'], ['\u{9472}\u{7259}', '\u{91d1}\u{7259}\u{74f7}\u{7259} \u{5373}\u{65e5}\u{8d77}\u{8ca8}', 'Gold and porcelain teeth, ready the same day.'], ['\u{812b}\u{7259}', '\u{7121}\u{75db}\u{5feb}\u{6377} \u{6536}\u{8cbb}\u{5e73}', 'Quick, painless extractions at low cost.']],
 ]
 
+const names = [['\u767c\u8a18\u6c34\u5589', '\u4f55\u8a18\u901a\u6e20', '\u6c38\u5b89\u6c34\u5589'], ['\u9ec3\u8a18\u79df\u52d9', '\u5408\u79df\u516c\u5bd3', '\u65fa\u79df\u4ee3\u7406'],
+  ['\u9673\u5e2b\u5085\u91ab\u9928', '\u9ec3\u5e2b\u5085\u91ab\u9928', '\u4ec1\u548c\u5802'], ['\u5229\u8a18\u6536\u8cb7', '\u74b0\u5229\u884c', '\u91d1\u5c71\u627e\u63db'], ['\u7f8e\u83ef\u8eca\u8863', '\u4e0a\u6d77\u670d\u88dd', '\u8069\u8a18\u5236\u8863'],
+  ['\u548c\u8a18\u642c\u904b', '\u82e6\u529b\u9928', '\u6c5f\u8a18\u9001\u6c34'], ['\u5553\u660e\u88dc\u7fd2\u793e', '\u5fb7\u6210\u591c\u6821', '\u58a8\u9999\u66f8\u9662'], ['\u660c\u8a18\u6c34\u96fb', '\u5149\u660e\u96fb\u5668', '\u96ea\u5c71\u51b7\u6c23'],
+  ['\u798f\u5b89\u4ecb\u7d39\u6240', '\u5927\u751f\u81a0\u82b1\u5ee0', '\u65b0\u6a02\u8336\u9910\u5ef3'], ['\u5eb7\u6a02\u7259\u79d1', '\u4ff1\u6a02\u7259\u79d1', '\u5b89\u5fc3\u7259\u79d1']]
+const pictures: Record<number, Picture[]> = { 0: ['drain', 'drain', 'tap'], 4: ['scissors', 'scissors', 'scissors'], 5: ['truck', 'porter', 'drum'] }
+
+// The detail line set as two lines: split at its space, with a stock phrase under it when it has none.
+function services(line: string): [string, string] {
+  const [first, second] = line.split(' ')
+  return [first, second ?? '\u6b61\u8fce\u60e0\u9867']
+}
+
 function bill(sheet: number) {
   const seed = 211 + sheet * 29, r = random(seed)
   const trade = (sheet * 7 + 3) % trades.length, firm = Math.floor(sheet / trades.length) % 3
@@ -56,35 +69,12 @@ function bill(sheet: number) {
     c.stroke()
     c.save()
     c.clip()
+    // Each firm lays its sheet out its own way.
+    handbill(c, { firm: names[trade][firm], head, services: services(line), number, picture: pictures[trade]?.[firm],
+      layout: firm, paper, ink })
     c.textAlign = 'center'
-    const hei = '"Microsoft JhengHei","Noto Sans CJK TC",sans-serif', kai = 'KaiTi,"Kaiti TC","Noto Serif CJK TC",serif'
-    // Each firm lays its sheet out its own way: brush headline, headline in a block, or a ruled frame.
-    if (firm === 1) {
-      c.fillStyle = ink
-      c.fillRect(14, 20, 228, 122)
-    }
-    c.fillStyle = firm === 1 ? paper : ink
-    c.font = 'bold ' + (firm === 2 ? 88 : 104) + 'px ' + (firm === 1 ? hei : kai)
-    c.fillText(head, 128, 118, 216)
-    c.fillStyle = ink
-    c.font = 'bold 27px ' + hei
-    c.fillText(line, 128, 176, 224)
-    if (firm === 2) {
-      c.strokeStyle = ink
-      c.lineWidth = 6
-      c.strokeRect(16, 22, 224, 320)
-    } else c.fillRect(24, 196, 208, 4)
-    c.font = 'bold 30px ' + hei
-    c.fillText('\u96fb\u8a71', 128, 236)
-    c.font = 'bold 44px Arial,sans-serif'
-    c.fillText(number, 128, 290, 220)
-    // The cheap press inked unevenly.
-    c.fillStyle = paper
-    c.globalAlpha = .7
-    for (let i = 0; i < 700; i++) c.fillRect(r() * 256, r() * 360, .6 + r() * 2, .6 + r() * 1.6)
-    c.globalAlpha = 1
-    // Months of damp: yellowing, grime in patches, runs, fly spots, creases and missing patches.
-    c.fillStyle = 'rgba(150,128,88,' + (.16 + r() * .18) + ')'
+    // Years of damp: faded ink, grime, runs, fly spots, creases, mould and missing patches.
+    c.fillStyle = 'rgba(160,145,112,' + (.2 + r() * .25) + ')'
     c.fillRect(0, 0, 256, 360)
     function blotch(x: number, y: number, size: number, tone: string, strength: number) {
       const fade = c.createRadialGradient(x, y, 0, x, y, size)
@@ -108,19 +98,18 @@ function bill(sheet: number) {
       c.fillRect(r() * 256, r() * 360, .7 + r() * 2.2, .7 + r() * 2.2)
     }
     for (let i = 0; i < 6; i++) {
-      const x = r() * 256, y = r() * 360, to = x + (r() - .5) * 110, end = y + (r() - .5) * 34
-      c.lineWidth = 1 + r()
-      for (const [shift, colour] of [[0, 'rgba(255,246,218,.22)'], [1.8, 'rgba(56,40,20,.25)']] as const) {
-        c.strokeStyle = colour
-        c.beginPath()
-        c.moveTo(x, y + shift)
-        c.lineTo(to, end + shift)
-        c.stroke()
-      }
+      // Short scuffs where a bag or a shoulder has caught the paper.
+      c.strokeStyle = i % 2 ? 'rgba(232,222,196,.45)' : 'rgba(40,30,18,.45)'
+      c.lineWidth = 1 + r() * 2
+      c.beginPath()
+      const x = r() * 256, y = r() * 360
+      c.moveTo(x, y)
+      c.quadraticCurveTo(x + r() * 40 - 20, y + r() * 24 - 12, x + r() * 70 - 35, y + r() * 30 - 15)
+      c.stroke()
     }
-    const stain = c.createLinearGradient(0, 360, 0, 250)
-    stain.addColorStop(0, 'rgba(58,42,20,.5)')
-    stain.addColorStop(1, 'rgba(58,42,20,0)')
+    const stain = c.createLinearGradient(0, 360, 0, 90)
+    stain.addColorStop(0, 'rgba(34,26,14,.55)')
+    stain.addColorStop(1, 'rgba(34,26,14,0)')
     c.fillStyle = stain
     c.fillRect(0, 0, 256, 360)
     // Holes and picked edges show the wall through.
@@ -140,7 +129,7 @@ function bill(sheet: number) {
   mesh.name = translation
   loosen(mesh, seed)
   pasteSmear(mesh, .24, .34, seed)
-  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed, .004, .7, paper)
+  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed, .01, .55, paper)
   tag(mesh, 'poster-bill-' + ids[trade])
   return mesh
 }
@@ -208,7 +197,7 @@ export function passageWalls(g: T.Group) {
   for (const [side, x, y, sheets, step = .17] of clusters) for (let i = 0; i < sheets; i++) {
     const across = (i % 3) - 1, down = Math.floor(i / 3)
     const poster = bill(sheet++)
-    hang(poster, side, x + across * step + (r() - .5) * .09, y - down * .24 + (r() - .5) * .1, (r() - .5) * .3)
+    hang(poster, side, x + across * .212 + (r() - .5) * .05, y - down * .285 + (r() - .5) * .07, (r() - .5) * .22)
     notice(g,poster,poster.userData.doc,poster.name,.24,.34)
   }
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.

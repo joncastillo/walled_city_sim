@@ -4,6 +4,7 @@ import { tag } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { skirting } from '../../../../../components/architecture/skirting'
 import { dogEar, pasteSmear, pastedPaper } from '../../../../../components/signs/pasted-paper'
+import { handbill, type Picture } from '../../../../../components/signs/handbill'
 
 // One straight stretch of the turning passage, in the wall's own frame: x along it, the wall face at z = 0
 // and the passage toward +z * out. A cement skirting, pipe saddles, a feed box and old bills. Inferred.
@@ -28,44 +29,32 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
     tag(wire(face, [[x + dx, 2.07, out * .03], [x + dx * 1.4, 2.24, out * .03], [x + dx * 3, 2.38, out * .025], [x + dx * 6, 2.4, out * .02]], .007, colour), 'lane-arrival-wall')
   tag(rod(face, [x, 1.83, out * .02], [x, .3, out * .02], .012, shell, 8), 'lane-arrival-wall')
   for (let y = .55; y < 1.8; y += .5) tag(box(face, [x, y, out * .018], [.055, .018, .036], iron), 'lane-arrival-wall')
-  // Small printed bills, pasted over one another: trade, what is offered and a number. All fictional.
-  const words = [['\u642c\u5c4b', '#d3c096', '\u4e0a\u9580\u642c\u904b \u5e73\u50f9'], ['\u901a\u6e20', '#c58460', '\u5ec1\u6240\u5eda\u623f \u5373\u5230'],
-    ['\u88c1\u8863', '#d2c8a6', '\u6539\u886b \u63db\u62c9\u934a']]
+  // Small printed bills, pasted over one another.
+  const trades: [string, Picture, string, [string, string], string][] = [
+    ['movers', 'truck', '\u642c\u5c4b', ['\u4e0a\u9580\u642c\u904b \u5e73\u50f9', '\u5927\u5c0f\u50a2\u4fec \u5305\u62c6\u5305\u88dd'], '\u548c\u8a18\u642c\u904b'],
+    ['drains', 'drain', '\u901a\u6e20', ['\u5ec1\u6240\u5eda\u623f \u5373\u53eb\u5373\u5230', '\u65e5\u591c\u670d\u52d9 \u4e0d\u901a\u4e0d\u6536\u8cbb'], '\u767c\u8a18\u6c34\u5589'],
+    ['tailor', 'scissors', '\u88c1\u8863', ['\u6539\u886b\u6539\u8932 \u63db\u62c9\u934a', '\u5373\u65e5\u53ef\u53d6 \u50f9\u9322\u516c\u9053'], '\u7f8e\u83ef\u8eca\u8863'],
+  ]
+  const papers = ['#d8cba8', '#c98f6c', '#d9d2bc', '#cfae62']
   for (let i = 0; i < 3; i++) {
-    const [word, paper, offer] = words[(i + seed) % 3]
-    const bill = pastedPaper(.19, .28, seed + i, paper, c => {
-      const ink = i % 2 ? '#1f1d1b' : '#86231a', hei = '"Microsoft JhengHei","Noto Sans CJK TC",sans-serif'
-      c.fillStyle = c.strokeStyle = ink
-      c.lineWidth = 9
-      c.strokeRect(30, 34, 452, 688)
-      c.textAlign = 'center'
-      c.font = 'bold 176px KaiTi,"Noto Serif CJK TC",serif'
-      ;[...word].forEach((ch, k) => c.fillText(ch, 256, 218 + k * 182))
-      c.font = 'bold 52px ' + hei
-      c.fillText(offer, 256, 508, 420)
-      c.fillRect(56, 540, 400, 7)
-      c.font = 'bold 46px ' + hei
-      c.fillText('\u96fb\u8a71', 256, 602)
-      c.font = 'bold 80px Arial,sans-serif'
-      c.fillText('3-82 ' + Math.floor(1000 + r() * 9000), 256, 690, 420)
-      grime(c, paper, seed * 13 + i)
-    })
-    bill.position.set(x + .34 + i * .15 + .03 * r(), 1.48 - (i % 2) * .09, out * (.002 + i * .001))
+    const [trade, picture, head, services, firm] = trades[(i + seed) % 3]
+    const paper = papers[(seed + i * 3) % papers.length]
+    const bill = pastedPaper(.19, .28, seed + i, paper, c => { handbill(c, { firm, head, services, picture, paper,
+      number: '3-82 ' + Math.floor(1000 + r() * 9000), layout: (seed + i) % 5 % 3,
+      ink: i % 2 || paper === '#c98f6c' ? '#1f1d1b' : '#8c2418' })
+      grime(c, seed * 13 + i) })
+    bill.position.set(x + .34 + i * .172 + .012 * r(), 1.48 - (i % 2) * .09, out * (.002 + i * .0025))
     bill.rotation.set(0, out > 0 ? 0 : Math.PI, (r() - .5) * .25)
     // The paper's relief must stand off the wall, whichever way it faces.
     pasteSmear(bill, .19, .28, seed + i)
-    if (([1, 0, 2] as number[]).includes((i + seed) % 3)) dogEar(bill, .19, .28, seed + i, .012, .8, paper)
-    face.add(tag(bill, 'poster-bill-' + ['movers', 'drains', 'tailor'][(i + seed) % 3]))
+    if ((i + seed) % 3 === 0) dogEar(bill, .19, .28, seed + i, .018, .6, paper)
+    face.add(tag(bill, 'poster-bill-' + trade))
   }
 }
 
-// Press skips, then months on a damp wall: yellow patches, dirty runs, mould freckles and a browned foot.
-function grime(c: CanvasRenderingContext2D, paper: string, seed: number) {
+// Months on a damp wall: yellow patches, dirty runs, mould freckles and a browned foot.
+function grime(c: CanvasRenderingContext2D, seed: number) {
   const r = random(seed), { width: w, height: h } = c.canvas
-  c.fillStyle = paper
-  c.globalAlpha = .75
-  for (let i = 0; i < 1600; i++) c.fillRect(r() * w, r() * h, 1 + r() * 4, 1 + r() * 3)
-  c.globalAlpha = 1
   for (let i = 0; i < 26; i++) {
     const x = r() * w, y = r() * h, size = 30 + r() * 110, fade = c.createRadialGradient(x, y, 0, x, y, size)
     const tone = i % 3 ? '122,90,40' : '64,60,38'

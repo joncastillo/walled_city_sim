@@ -3,7 +3,8 @@ import { SLOTS, items } from '../tools-project/contribute/shop.js'
 import { avatar, emblem, medal, readLook } from './avatar.js'
 import { $, art, call, count, make, money, post, row, signInBox, signOut, whoami } from './contributor.js'
 import { headerSign } from './helper-sign.js'
-import { portrait } from './portrait.js'
+import { portrait, tint, tinted } from './portrait.js'
+import { said } from '../apps-project/said.ts'
 
 const say = text => { $('status').textContent = text }
 let me = null, methods = null
@@ -153,6 +154,7 @@ async function chat() {
       head.append(name, make('time', 'text-xs text-muted', new Date(item.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })))
       const sign = emblem(readLook(item.look).emblem)
       if (sign) head.append(art(sign))
+      tinted(bubble, name, tint(item))
       bubble.append(head, make('p', 'mt-1 break-words text-ivory', item.text))
       line.append(portrait(item.pic, 34), bubble)
       return line
@@ -263,11 +265,39 @@ function showWho(open) {
   Object.assign($('who-toggle'), { textContent: open ? '-' : '+', ariaExpanded: String(open), ariaLabel: open ? 'Hide the names of these agents' : 'Show the names of these agents', title: open ? 'Hide the names' : 'Show who they are' })
 }
 $('who-toggle').onclick = () => showWho($('who').hidden)
+$('crew-open').onclick = () => $('crew').showModal()
+$('crew-close').onclick = () => $('crew').close()
+// A click on the dark area around the card closes it too.
+$('crew').onclick = event => { if (event.target === $('crew')) $('crew').close() }
+
+// What each agent last said, as small speech bubbles in the speaker's colour: the latest twenty, and twenty more
+// each time "Show more" at the end of the list is pressed.
+const SAID = 20
+let showing = SAID
+function drawSaid(reports) {
+  $('doing').replaceChildren(...reports.slice(0, showing).map(item => {
+    const line = make('li', 'flex items-start gap-2'), bubble = make('div', 'min-w-0 rounded-xl rounded-tl-sm bg-panel px-2.5 py-1.5 text-xs ' + (item.done ? 'text-muted' : 'text-ivory'))
+    const pic = item.pic || item.source.toLowerCase(), name = make('span', 'font-semibold', item.source.charAt(0).toUpperCase() + item.source.slice(1))
+    tinted(bubble, name, tint({ colour: item.colour, pic }))
+    bubble.append(name, make('time', 'ml-2 text-muted', (item.done ? '' : 'since ') + time(item.at)),
+      make('p', 'mt-0.5 break-words', said(item.doing, item.done)))
+    line.append(portrait(pic, 22), bubble)
+    return line
+  }))
+  if (reports.length <= showing) return
+  const last = make('li', 'pl-8'), more = make('button', 'ghost min-h-8 px-3 text-xs', 'Show more')
+  Object.assign(more, { type: 'button', onclick: () => { showing += SAID; drawSaid(reports) } })
+  last.append(more)
+  $('doing').append(last)
+}
 
 call('working?2').then(({ agents, who = [], reports = [] }) => {
   $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!'
     : agents > 0 ? count(agents) + ' AI agents are hard at work, building the Walled City!' : 'No agent is at work right now. This is what they did last.'
-  $('crew').hidden = !(agents > 0) && !reports.length
+  // The header button says how many are at work, and opens the card.
+  $('crew-open').hidden = !(agents > 0) && !reports.length
+  // A phone has room for "3 at work" only.
+  $('crew-count').replaceChildren(...(agents > 0 ? [count(agents) + ' ', make('span', 'hidden sm:inline', agents === 1 ? 'AI agent ' : 'AI agents '), 'at work'] : ['Agents']))
   $('who-toggle').hidden = !who.length
   showWho(false)
   $('who').replaceChildren(...who.map(one => {
@@ -275,10 +305,5 @@ call('working?2').then(({ agents, who = [], reports = [] }) => {
     pill.append(portrait(one.pic || one.name.toLowerCase(), 22), one.name.charAt(0).toUpperCase() + one.name.slice(1) + (one.agents > 1 ? ' x' + one.agents : ''))
     return pill
   }))
-  $('doing').replaceChildren(...reports.map(item => {
-    const line = make('li', 'flex items-start gap-2' + (item.done ? '' : ' text-ivory'))
-    line.append(portrait(item.pic || item.source.toLowerCase(), 28), make('span', '', item.source.charAt(0).toUpperCase() + item.source.slice(1) +
-      (item.done ? ': I just finished ' + item.doing + '! (' + time(item.at) + ')' : ': I am working on ' + item.doing + '. (since ' + time(item.at) + ')')))
-    return line
-  }))
+  drawSaid(reports)
 }).catch(() => {})

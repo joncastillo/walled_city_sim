@@ -4,8 +4,9 @@ import { cellUV, sheet } from './canvas-lorry-kit'
 import { groundShade } from './canvas-lorry-skins'
 import { bikeSkins, cell } from './kerb-bikes-skins'
 import { plant } from './people-pose'
+import { workedSinglet } from './people-tailor'
 
-// The porter: singlet, shorts and rubber sandals, a towel round his neck, driving the cart forward with his whole
+// The porter: a sweated singlet, shorts and rubber sandals, a towel round his neck, driving the cart forward with his whole
 // weight. He is the shared 'porter' figure; his face, build and clothes are that figure's, not a portrait.
 // The rig (components/characters/people/skeleton.ts): the figure faces -z; a positive x turn swings a hip forward;
 // knees bend with negative x; a negative x turn leans hips or torso forward; a positive x turn lifts the toes.
@@ -138,6 +139,7 @@ export function porter(g: T.Group, stand: number, bar: { barY: number, barZ: num
   const add = () => {
     body = person('porter', { top: '#d9d5c6', bottom: '#33363c', vest: 'shorts' })
     bareArms(body)
+    workedSinglet(body, 1.31, .93)
     holder.add(body.model)
     pose()
   }

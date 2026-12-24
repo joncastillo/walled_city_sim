@@ -10,6 +10,8 @@ one stopped and send the notes to the owner.
   screen lists its last steps with a **Send debug info** button. The same
   list shows on the screen that asks to try lighter graphics again.
 - The settings panel always has a **Send debug info** button.
+- A screen where the game has stopped has the button too: a load that failed
+  ("... Retry"), no WebGL 2, and the screen that asks before trying again.
 - After sending, the button shows a short report name such as `7f3a9c21`.
 
 ## What a report holds
@@ -69,3 +71,13 @@ five minutes, copy `tools-project/debug-reports.py` and
 scene database login for cron, and add one cron line that runs
 `collect --key-file ~/kowloon-offsite/key`. This is not set up yet.
 Until then an agent runs `collect` before reading.
+
+## Retry mode
+
+After a failed load the address carries `module-retry`, and the page loads
+every game file under a fresh address. The launcher (the script in
+`index.html`) is left out of that list in `vite.config.ts`, because game files
+import from it and a second copy would start a second game. If a second copy
+does load, it does nothing, and the notes are shared through one object on the
+page. `node tools-project/check-retry-start.mjs dist` opens a build in retry
+mode and fails when the launcher loads twice or the load steps repeat.

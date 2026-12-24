@@ -2,7 +2,9 @@ import * as T from 'three'
 import { loadClinicCast, person, type Clothes, type Person, type PersonName } from '../../../../../../components/characters/people'
 import { atEase, plant, stride, turnIn } from './people-pose'
 import { carrierBag, schoolBag, walkingStick } from './people-props'
-import { shoes, shorts } from './people-tailor'
+import { collar } from './people-collar'
+import { shoulderStraps } from './people-straps'
+import { openJacket, schoolShirt, shoes, shortSleeves, shorts } from './people-tailor'
 import { groundShade } from './canvas-lorry-skins'
 
 // Four pedestrians of the junction photograph on the city pavement: a man in a blue jacket in mid stride, a woman
@@ -29,10 +31,12 @@ function hang(body: Person, side: 'L' | 'R', thing: T.Object3D) {
 
 const walkers: Walker[] = [
   {
-    // A blue cotton jacket over a white vest, grey trousers, walking east at a working pace and glancing at the road.
+    // A blue cotton working jacket worn open over a white vest, grey trousers, walking east at a working pace and
+    // glancing at the road.
     name: 'man-blue-jacket', who: 'porter', clothes: { top: '#2c5a92', bottom: '#55565a' }, x: -1.9, z: -.25, turn: EAST + .06,
     dress(body, _holder, heel) {
       shoes(body, '#2a211b')
+      openJacket(body, 1.33, .8, .9, '#55565a')
       stride(body, 'R', 1)
       body.bones.head.rotation.set(.02, .3, 0)
       plant(body, heel)
@@ -81,22 +85,27 @@ const walkers: Walker[] = [
     },
   },
   {
-    // Nine or ten, on his way home from primary school: white shirt, navy shorts, white socks, black shoes, a
-    // brown satchel on his back and one thumb hooked in its strap.
-    name: 'schoolboy', who: 'boy', clothes: { top: '#ebe8df', bottom: '#27314b', rolled: true }, x: -.45, z: -.62, turn: EAST - .1, size: 1.14,
+    // Nine or ten, on his way home from primary school: a short-sleeved white shirt with a collar and a badge on
+    // the pocket, tucked into navy shorts, white socks, black shoes, a brown satchel on his back and one thumb
+    // hooked in its strap.
+    name: 'schoolboy', who: 'boy', clothes: { top: '#ebe8df', bottom: '#27314b' }, x: -.45, z: -.62, turn: EAST - .1, size: 1.14,
     dress(body, _holder, heel) {
       shoes(body, '#151517', .075)
       shorts(body, .37, .13, .062)
+      shortSleeves(body, .62, .031, .022)
+      schoolShirt(body, .6, .912, .1)
+      collar(body, { y: .95, z: -.004, rx: .04, rz: .04, drop: .03, stand: .024, leaf: .03, point: .046, color: '#e6e3d9' })
       const b = body.bones, shoulder = body.model.worldToLocal(b.armL.getWorldPosition(new T.Vector3())).y
-      const back = b.torso.worldToLocal(spot(body, 0, shoulder - .13, .078)), bag = schoolBag(.2, .24, .085, .15, .168, .15)
+      const back = b.torso.worldToLocal(spot(body, 0, shoulder - .13, .078)), bag = schoolBag(.2, .24, .085)
       bag.position.copy(back)
       b.torso.add(bag)
+      shoulderStraps(body, { half: .078, bagY: shoulder - .13, bagHigh: .24, bagZ: .078, low: shoulder - .14 })
       stride(body, 'L', .85)
       b.head.rotation.set(-.1, -.35, 0)
       // A six-year-old's proportions grown to ten: a slightly smaller head for the height.
       b.head.scale.setScalar(.96)
       plant(body, heel)
-      body.reach('L', spot(body, -.08, shoulder - .17, -.115), new T.Vector3(-.5, -1, .5).applyQuaternion(body.model.getWorldQuaternion(new T.Quaternion())))
+      body.reach('L', spot(body, -.105, shoulder - .155, -.105), new T.Vector3(-.5, -1, .5).applyQuaternion(body.model.getWorldQuaternion(new T.Quaternion())))
       b.elbowL.rotation.y = turnIn('L') * .6
       body.close('L', .8)
     },

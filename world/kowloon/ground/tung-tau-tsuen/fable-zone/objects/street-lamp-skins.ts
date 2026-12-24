@@ -17,64 +17,115 @@ function speckle(c: Ctx, w: number, h: number, r: () => number, n: number, tones
 
 // The foot of the column, 512 x 1024: once round and from the pavement (bottom of the picture) up 1.5 m.
 // Grey paint over older green, rust creeping up from the ground, hand grime, and the remains of pasted bills.
-function basePaint() {
-  const draw = (c: Ctx) => {
-    const r = seeded(101), W = 512, H = 1024, y = (m: number) => H - m / 1.5 * H
-    c.fillStyle = '#8b908d'; c.fillRect(0, 0, W, H)
-    speckle(c, W, H, r, 5000, ['#3c403e', '#c9cdc8', '#5d625f'])
-    // Flaked patches showing the old dark green coat and red lead under it.
-    // Mostly low down, where bumpers, trolleys and mops knock it.
-    for (let i = 0; i < 34; i++) {
-      const x = r() * W, yy = y(r() * r() * r() * 1.3), s = 2 + r() * r() * 11
-      c.fillStyle = r() < .65 ? '#46524a' : '#6b4634'
-      c.beginPath(); for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283, d = s * (.35 + r() * .9); c.lineTo(x + Math.cos(a) * d, yy + Math.sin(a) * d * 1.5) } c.fill()
-      c.strokeStyle = 'rgba(204,208,202,.35)'; c.lineWidth = .8; c.stroke()
+// It is painted twice with the same shapes: once in colour, and once as relief, where red is height (128 is the
+// face of the paint), green is roughness and blue is how metallic the surface is. So a chip is a real step down
+// through the coats, a rust scab stands up with a pit in it, and paper lies on top of the paint.
+function footPaint(c: Ctx, relief: boolean) {
+  const r = seeded(101), W = 512, H = 1024, y = (m: number) => H - m / 1.5 * H
+  // One ink for each picture: the colour, or the height, roughness and metal of the same thing.
+  const ink = (colour: string, height: number, rough: number, metal: number, alpha = 1) => relief ? 'rgba(' + height + ',' + Math.round(rough * 255) + ',' + Math.round(metal * 255) + ',' + alpha + ')' : colour
+  const none = 'rgba(0,0,0,0)'
+  c.fillStyle = ink('#8b908d', 128, .58, .22); c.fillRect(0, 0, W, H)
+  // Brush marks and grit in the paint.
+  if (relief) for (let i = 0; i < 5000; i++) { c.fillStyle = 'rgba(' + (116 + Math.floor(r() * 24)) + ',' + (130 + Math.floor(r() * 50)) + ',76,.5)'; c.fillRect(r() * W, r() * H, 1 + r() * 4, 1 + r() * 4) }
+  else speckle(c, W, H, r, 5000, ['#3c403e', '#c9cdc8', '#5d625f'])
+  // Flaked patches showing the old dark green coat and red lead under it, the paint's broken edge lifting.
+  // Mostly low down, where bumpers, trolleys and mops knock it.
+  for (let i = 0; i < 34; i++) {
+    const x = r() * W, yy = y(r() * r() * r() * 1.3), s = 2 + r() * r() * 11, green = r() < .65
+    c.fillStyle = ink(green ? '#46524a' : '#6b4634', green ? 98 : 80, green ? .7 : .86, green ? .2 : .05)
+    c.beginPath(); for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283, d = s * (.35 + r() * .9); c.lineTo(x + Math.cos(a) * d, yy + Math.sin(a) * d * 1.5) } c.closePath(); c.fill()
+    c.strokeStyle = ink('rgba(204,208,202,.35)', 168, .5, .3, .9); c.lineWidth = relief ? 1.6 : .8; c.stroke()
+  }
+  // Rain runs and rust weeping from every chip: stains, with no height of their own.
+  for (let i = 0; i < 70; i++) {
+    const x = r() * W, yy = r() * H, long = 40 + r() * 200, g = c.createLinearGradient(0, yy, 0, yy + long), rusty = r() < .5, tone = rusty ? '96,58,30' : '40,44,42', strength = .1 + r() * .22
+    g.addColorStop(0, relief ? 'rgba(128,' + (rusty ? 225 : 190) + ',40,' + strength * 2 + ')' : 'rgba(' + tone + ',' + strength + ')'); g.addColorStop(1, relief ? 'rgba(128,190,60,0)' : 'rgba(' + tone + ',0)')
+    c.fillStyle = g; c.fillRect(x, yy, 2 + r() * 7, long)
+  }
+  // Bills: the paste's pale ghost, torn paper, and one newer bill for a removals lorry (wording invented).
+  for (const [x, m, w, h] of [[196, 1.3, 110, 150], [70, 1.36, 90, 100], [440, 1.2, 66, 96]] as const) {
+    c.fillStyle = ink('rgba(214,208,186,.3)', 134, .8, .05, .8); c.fillRect(x - 6, y(m) - 6, w + 12, h + 12)
+    // What is left of the paper: ragged scraps, each a layer thick.
+    for (let k = 0; k < 16; k++) {
+      const px = x + r() * w * .8, py = y(m) + r() * h * .85, s = 6 + r() * 16
+      c.fillStyle = ink(k % 3 ? '#cfc7ac' : '#b9b196', k % 3 ? 158 : 148, .95, 0)
+      c.beginPath(); for (let n = 0; n < 9; n++) { const a = n / 9 * 6.283, d = s * (.5 + r() * .8); c.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d) } c.fill()
     }
-    // Rain runs and rust weeping from every chip.
-    for (let i = 0; i < 70; i++) {
-      const x = r() * W, yy = r() * H, long = 40 + r() * 200, g = c.createLinearGradient(0, yy, 0, yy + long), tone = r() < .5 ? '96,58,30' : '40,44,42'
-      g.addColorStop(0, 'rgba(' + tone + ',' + (.1 + r() * .22) + ')'); g.addColorStop(1, 'rgba(' + tone + ',0)')
-      c.fillStyle = g; c.fillRect(x, yy, 2 + r() * 7, long)
-    }
-    // Bills: the paste's pale ghost, torn paper, and one newer bill for a removals lorry (wording invented).
-    for (const [x, m, w, h] of [[196, 1.3, 110, 150], [70, 1.36, 90, 100], [440, 1.2, 66, 96]] as const) {
-      c.fillStyle = 'rgba(214,208,186,.3)'; c.fillRect(x - 6, y(m) - 6, w + 12, h + 12)
-      // What is left of the paper: ragged scraps, each with a torn pale edge.
-      for (let k = 0; k < 16; k++) {
-        const px = x + r() * w * .8, py = y(m) + r() * h * .85, s = 6 + r() * 16
-        c.fillStyle = k % 3 ? '#cfc7ac' : '#b9b196'
-        c.beginPath(); for (let n = 0; n < 9; n++) { const a = n / 9 * 6.283, d = s * (.5 + r() * .8); c.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d) } c.fill()
-      }
-    }
-    c.save(); c.translate(52, y(1.05)); c.rotate(.03)
-    c.fillStyle = '#d9cf9c'; c.fillRect(0, 0, 104, 150)
+  }
+  c.save(); c.translate(52, y(1.05)); c.rotate(.03)
+  c.fillStyle = ink('#d9cf9c', 162, .95, 0); c.fillRect(0, 0, 104, 150)
+  if (!relief) {
     c.fillStyle = '#a3251d'; c.textAlign = 'center'; c.textBaseline = 'middle'
     c.font = '700 40px ' + BRUSH; c.fillText('\u{8ca8}\u{8eca}', 52, 34); c.fillText('\u{904b}\u{8f38}', 52, 80)
     c.fillStyle = '#1d1b18'; c.font = '700 17px sans-serif'; c.fillText('3-817264', 52, 122)
-    c.fillStyle = '#868b88'; for (let k = 0; k < 9; k++) c.fillRect(r() * 90, 120 + r() * 30, 8 + r() * 24, 5 + r() * 14)
-    c.restore()
-    // Hands and shoulders polish and dirty a band at about a metre.
-    const grime = c.createLinearGradient(0, y(1.3), 0, y(.7))
-    grime.addColorStop(0, 'rgba(40,36,30,0)'); grime.addColorStop(.5, 'rgba(40,36,30,.2)'); grime.addColorStop(1, 'rgba(40,36,30,0)')
-    c.fillStyle = grime; c.fillRect(0, y(1.3), W, y(.7) - y(1.3))
-    // The foot: rust through the paint, splashed dirt, and the dark stain dogs and mops leave.
-    // Rust comes in scabs that join up toward the ground, each with a darker pitted middle.
-    for (let i = 0; i < 420; i++) {
-      const m = r() * r() * .46, x = r() * W, s = (3 + r() * 13) * (1.2 - m * 1.6)
-      c.fillStyle = 'rgba(' + (r() < .5 ? '104,62,36' : '84,50,30') + ',' + (.35 + r() * .4) + ')'
-      c.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, d = s * (.5 + r() * .8); c.lineTo(x + Math.cos(a) * d, y(m) + Math.sin(a) * d * 1.2) } c.fill()
-      c.fillStyle = 'rgba(40,26,18,.5)'; c.fillRect(x - s * .2, y(m) - s * .2, s * .4, s * .4)
-    }
-    const foot = c.createLinearGradient(0, y(.16), 0, H)
-    foot.addColorStop(0, 'rgba(44,36,28,0)'); foot.addColorStop(1, 'rgba(36,30,24,.85)')
-    c.fillStyle = foot; c.fillRect(0, y(.16), W, H - y(.16))
-    for (let i = 0; i < 300; i++) { c.fillStyle = 'rgba(150,140,120,.3)'; c.fillRect(r() * W, y(r() * r() * .3), 1 + r() * 3, 1 + r() * 2) }
-    // The tube's welded seam, on the road side.
-    c.fillStyle = 'rgba(40,44,42,.3)'; c.fillRect(254, 0, 2, H); c.fillStyle = 'rgba(220,224,218,.25)'; c.fillRect(257, 0, 1.5, H)
   }
-  const map = canvasMap(512, 1024, draw, true)
-  withBrush(map, () => draw((map.image as HTMLCanvasElement).getContext('2d')!))
-  return std('lamp-base', map, .66, .25)
+  // Where its foot has been picked away the paint shows again.
+  c.fillStyle = ink('#868b88', 128, .58, .3); for (let k = 0; k < 9; k++) c.fillRect(r() * 90, 120 + r() * 30, 8 + r() * 24, 5 + r() * 14)
+  c.restore()
+  // Hands and shoulders polish and dirty a band at about a metre.
+  const grime = c.createLinearGradient(0, y(1.3), 0, y(.7))
+  grime.addColorStop(0, relief ? 'rgba(128,96,80,0)' : 'rgba(40,36,30,0)'); grime.addColorStop(.5, relief ? 'rgba(128,96,80,.35)' : 'rgba(40,36,30,.2)'); grime.addColorStop(1, relief ? 'rgba(128,96,80,0)' : 'rgba(40,36,30,0)')
+  c.fillStyle = grime; c.fillRect(0, y(1.3), W, y(.7) - y(1.3))
+  // The foot: rust through the paint, splashed dirt, and the dark stain dogs and mops leave.
+  // Rust comes in scabs that join up toward the ground. Each is a cluster of soft blisters swollen proud of the
+  // paint, with a stain round it and a few dark pits where the scale has dropped out.
+  for (let i = 0; i < 420; i++) {
+    const m = r() * r() * .46, x = r() * W, s = (3 + r() * 13) * (1.2 - m * 1.6), dark = r() < .5, strength = .3 + r() * .3, tone = dark ? '70,40,24' : '104,60,34'
+    const blob = (bx: number, by: number, size: number, inner: string, outer: string) => {
+      const g = c.createRadialGradient(bx, by, size * .15, bx, by, size)
+      g.addColorStop(0, inner); g.addColorStop(.45, inner); g.addColorStop(1, outer)
+      // Drawn once more a picture's width away, so that scabs carry on across the seam of the wrap.
+      for (const shift of [0, bx < W / 2 ? W : -W]) { c.save(); c.translate(shift, 0); c.fillStyle = g; c.fillRect(bx - size, by - size, size * 2, size * 2); c.restore() }
+    }
+    if (!relief) blob(x, y(m) + s * .5, s * 1.7, 'rgba(120,74,40,.16)', 'rgba(120,74,40,0)')
+    for (let k = 0; k < 16; k++) {
+      const bx = x + (r() - .5) * s * 1.7, by = y(m) + (r() - .5) * s * 2.1, size = s * (.1 + r() * r() * .42), lift = 160 + Math.floor(r() * 60)
+      blob(bx, by, size, relief ? 'rgba(' + lift + ',250,0,' + (strength + .15) + ')' : 'rgba(' + tone + ',' + strength + ')', relief ? 'rgba(128,235,20,0)' : 'rgba(' + tone + ',0)')
+    }
+    for (let k = 0; k < 3; k++) {
+      const bx = x + (r() - .5) * s, by = y(m) + (r() - .5) * s * 1.2, size = .7 + r() * s * .07
+      blob(bx, by, size, ink('rgba(40,24,16,.5)', 70, 1, 0, .8), ink('rgba(40,24,16,0)', 128, 1, 0, 0))
+    }
+  }
+  const foot = c.createLinearGradient(0, y(.16), 0, H)
+  foot.addColorStop(0, relief ? 'rgba(128,240,0,0)' : 'rgba(44,36,28,0)'); foot.addColorStop(1, relief ? none : 'rgba(36,30,24,.85)')
+  c.fillStyle = foot; if (!relief) c.fillRect(0, y(.16), W, H - y(.16))
+  // Scale and grit over the rusted foot: fine dark and bright flecks, thicker toward the ground.
+  for (let i = 0; i < 2600; i++) {
+    const m = r() * r() * .3, bright = r() < .4
+    c.fillStyle = relief ? 'rgba(' + (bright ? 190 : 84) + ',250,0,.5)' : bright ? 'rgba(150,92,50,.35)' : 'rgba(36,22,14,.35)'
+    c.fillRect(r() * W, y(m), 1 + r() * 2, 1 + r() * 2)
+  }
+  // Splashed mud dried on in specks.
+  for (let i = 0; i < 300; i++) { c.fillStyle = ink('rgba(150,140,120,.3)', 150, 1, 0, .6); c.fillRect(r() * W, y(r() * r() * .3), 1 + r() * 3, 1 + r() * 2) }
+  // The tube's welded seam, on the road side: a low ridge under the paint.
+  c.fillStyle = ink('rgba(40,44,42,.3)', 150, .58, .3, .7); c.fillRect(254, 0, 2, H); c.fillStyle = ink('rgba(220,224,218,.25)', 168, .58, .3, .8); c.fillRect(relief ? 255.5 : 257, 0, relief ? 2.5 : 1.5, H)
+}
+
+function basePaint() {
+  const map = canvasMap(512, 1024, c => footPaint(c, false), true)
+  withBrush(map, () => footPaint((map.image as HTMLCanvasElement).getContext('2d')!, false))
+  const relief = canvasMap(512, 1024, c => footPaint(c, true), true)
+  relief.colorSpace = T.NoColorSpace
+  heights = relief.image as HTMLCanvasElement
+  // Roughness and metal come wholly from the relief picture, and fine height as a bump; the column's foot is
+  // also shaped by the same heights (footRelief).
+  return std('lamp-base', map, 1, 1, { bumpMap: relief, bumpScale: 3, roughnessMap: relief, metalnessMap: relief })
+}
+
+// How far the surface of the foot stands out from (or in from) the face of the paint, in metres, at a place in
+// the base picture: u once round, v from the pavement up over 1.5 m. Scabs swell about two millimetres.
+let heights: HTMLCanvasElement | null = null, pixels: ImageData | null = null
+export function footRelief(u: number, v: number) {
+  lampSkins()
+  if (!heights) return 0
+  pixels ??= heights.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, heights.width, heights.height)
+  const w = pixels.width, h = pixels.height, x = ((u % 1) + 1) % 1 * w - .5, y = (1 - v) * h - .5
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0
+  const at = (px: number, py: number) => pixels!.data[(Math.min(Math.max(py, 0), h - 1) * w + ((px % w) + w) % w) * 4]
+  const red = (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
+  return (red - 128) / 128 * .003
 }
 
 // The shaft and arm: weathered grey paint over galvanising, one repeat every 0.8 m of length.

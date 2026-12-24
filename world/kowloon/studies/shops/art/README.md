@@ -46,7 +46,7 @@ These are real brand marks, used for personal experimental work.
 | tag-4.webp | Rice price slat (system font layout) | P39 |
 | sign-wall.webp | Wall sign of the Hang Heung Chai store and its address; brush shapes traced from the photo | P28 |
 | sign-post.webp | Door post lettering; brush outlines traced from the photo | P28 |
-| scrawl.webp | Handwritten notes on the wall | P15 |
+| scrawl.webp | Handwritten notes on the wall; only its dark strokes are used (tobacco-scrawl.ts) | P15 |
 
 ## Noodle workshop telephone
 
