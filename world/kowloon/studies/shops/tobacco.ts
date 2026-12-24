@@ -333,19 +333,8 @@ export function tobacco(): Shop {
   said('lane-tobacco-shop')
   // Box fan on a crate at the right.
   box(g, [.93, .4, -1.12], [.34, .8, .3], wood)
-  const fan = boxFan(.42)
-  // An old fan, its casing browned and its insides dark.
-  fan.traverse(part => {
-    if (part instanceof T.Mesh && part.material instanceof T.MeshStandardMaterial) {
-      part.material = part.material.clone()
-      part.material.color.multiplyScalar(.55)
-    }
-  })
-  place(g, fan, .89, .81, -1.08, -.12)
-  // Its round black guard stands out of the casing, wires ringed and spoked.
-  const guard = place(g, new T.Group(), .89, 1.02, -.985, -.12), black = aged('#14130f')
-  // Speed knobs on the foot of the casing and its cloth flex looping down.
-  for (const x of [.82, .87]) rod(g, [x, .842, -.985], [x, .842, -.962], .013, '#c8c0a8', 14)
+  // An old fan, its enamel browned. The shared casing brings its own guard and knob.
+  place(g, boxFan(.42, '#6b5a3e'), .89, .81, -1.08, -.12)
   wire(g, [[1.08, .86, -1.12], [1.17, .7, -1.02], [1.12, .3, -.98], [1.16, .03, -.9]], .006, '#2a241c')
   said('lane-tobacco-fan')
   // The front chest's sloped glass lid, steel framed, running out towards the viewer.
@@ -357,10 +346,6 @@ export function tobacco(): Shop {
   // Frosted packets showing under the glass, and a long glint.
   for (let i = 0; i < 16; i++) box(lid, [-.42 + i * .056, .012, (i % 3 - 1) * .07], [.04, .002, .05], ['#4a5654', '#6a6a5c', '#3a4446'][i % 3]).rotation.y = i
   box(lid, [.06, .016, .1], [.6, .001, .012], '#c4c8c2')
-  for (const radius of [.04, .085, .13, .165, .182]) guard.add(new T.Mesh(new T.TorusGeometry(radius, radius > .17 ? .009 : .0028, 6, 40), black))
-  for (let i = 0; i < 24; i++) rod(guard, [0, 0, .004], [Math.cos(i * Math.PI / 12) * .182, Math.sin(i * Math.PI / 12) * .182, -.004], .0022, black, 4)
-  rod(guard, [0, 0, -.02], [0, 0, .014], .032, black, 16)
-  place(g, new T.Mesh(new T.CircleGeometry(.185, 32), new T.MeshBasicMaterial({ color: '#0b0a08' })), .89, 1.02, -1.1, -.12)
   said('lane-tobacco-counter')
   // Stains and chips down the two chest fronts.
   const scuff = canvasMap(512, 256, c => {
