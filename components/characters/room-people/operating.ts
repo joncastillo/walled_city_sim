@@ -2,7 +2,9 @@ import * as T from 'three'
 import { figure } from '.'
 import { living, onDraw } from './live'
 import { lookAt, type Clip } from '../people/clip'
-import { palmOf } from '../people/pose'
+import { holdOf, palmOf, palmRound } from '../people/pose'
+import { HAND_SHAPES, block, mixShapes, type HandShape } from '../people/hand'
+import { POSES, closeOn, fingering, fistRound, shaped } from './finger-shapes'
 import { breathe, during, hands, soft, type Way } from './hands'
 import { b1Part } from '../../architecture/b1-parts'
 import surgeonMotion from './surgeon-motion.json'
@@ -37,8 +39,20 @@ function doctor() {
   const v = () => new T.Vector3()
   const rings = v(), axis = v(), spread = v(), flatWay = v(), wipeAt = v(), pocket = v(), held = v(), gaze = v(), gazeTo = v(), q = v(), out = v()
   const basis = new T.Matrix4()
-  // In the right hand: the finger rings sit between thumb and ring finger and the shanks run on past the fingers.
-  const grip = new T.Vector3(-.024, -.097, -.015), pads = new T.Vector3(.028, -.108, -.006)
+  // In the right hand the ring finger goes through one finger ring and the thumb through the other, the first
+  // finger lies along the shank and the shanks run on past the hand.
+  const fingers = fingering(self), fitted = ringFit(self)
+  // The gauze is squeezed round the blades in the left fist, which lies across them.
+  const rag_at = self.jointsIn('L', 'middle', POSES.loose)[0].clone().addScaledVector(palmOf('L'), .03).add(new T.Vector3(0, -.006, 0)), fist = fistRound(self, 'L', rag_at, .019)
+  const thumbway = v(), ahead = v(), inward = v()
+  // A left hand turned so that the gauze in it lies round a bar running along `axis`.
+  function around(point: T.Vector3, axis: T.Vector3, towards: T.Vector3, weight: number) {
+    thumbway.copy(axis).negate()
+    ahead.copy(towards).addScaledVector(thumbway, -towards.dot(thumbway)).normalize()
+    inward.copy(palmRound('L', ahead, thumbway))
+    h.place('L', point, way(ahead), way(inward), weight, rag_at)
+  }
+  const ahead0 = new T.Vector3(-.75, -.05, .66)
   let gazing = 0
   const way = (a: T.Vector3): Way => [a.x, a.y, a.z]
   run((time, dt) => {
@@ -86,12 +100,14 @@ function doctor() {
     const toBlades = wiping ? soft((t - 1.1) / 1.2) * (1 - soft((t - stop + 1.2) / 1.2)) : 0
     const toPocket = wiping ? soft(t / 1.05) : 0
     const out_ = wiping && t > 1.05
-    h.inHand('R', grip, rings)
+    // Where the forceps are in the hand: their rings' middle, and the way their blades run.
+    h.inHand('R', fitted.origin, rings)
+    h.dirInHand('R', fitted.along, axis)
     if (wiping) {
-      h.place('L', pocket, [0, -1, .15], [-1, 0, -.2], toPocket * (1 - soft((t - stop + .7) / .7)), pads)
-      const stroke = .2 + .085 * Math.sin((t - 2.3) * 2.3)
+      h.place('L', pocket, [0, -1, .15], [-1, 0, -.2], toPocket * (1 - soft((t - stop + .7) / .7)), rag_at)
+      const stroke = .232 + .062 * Math.sin((t - 2.3) * 2.3)
       wipeAt.copy(rings).addScaledVector(axis, stroke)
-      h.place('L', wipeAt, [-.75, -.05, .66], [.05, 1, -.1], toBlades, pads)
+      around(wipeAt, axis, ahead0, toBlades)
     }
     // Talking with the free hand; while the patient is hushed it drops, palm in, out of the way of the shanks.
     const talking = (is('talk') || is('stroke')) ? during(t, .4, stop, 1) : 0
@@ -100,8 +116,11 @@ function doctor() {
     h.place('L', wipeAt.set(.24, .95, .1), [.05, -1, .25], [-1, 0, -.1], lowered)
 
     if (talking && t > travel) bones.head.rotateX(-.06 * Math.max(0, Math.sin(t * 4.1)))
-    h.fingers('R', .56, dt, time, .015)
-    h.fingers('L', out_ ? .55 : talking ? .18 : .3, dt, time)
+    fingers('R', fitted.shape, time, dt)
+    // The left hand opens to take the gauze from the pocket, shuts on it, and opens again when it is put back.
+    const L = wiping && t > .55 && t < stop - .2 ? (t > .95 && t < stop - .5 ? fist : POSES.open)
+      : talking > .4 ? POSES.offer : POSES.loose
+    fingers('L', L, time, dt, L === fist ? 0 : 1)
     // Eyes on the tool while looking it over and wiping it, on the table while talking.
     let look = 0
     if (is('comfort') || is('ready')) gazeTo.copy(rings).addScaledVector(axis, .25), look = .5 * (1 - (is('comfort') ? during(t - travel, 2.4, 4.2, .6) : 0))
@@ -114,22 +133,19 @@ function doctor() {
     if (talking && t > travel) face({ aa: .25 * Math.max(0, Math.sin(t * 10)) * ease(Math.sin(t * 2.3) + .9), pp: .2 * Math.max(0, Math.sin(t * 7)) })
     g.updateMatrixWorld(true)
 
+    h.inHand('R', fitted.origin, rings)
+    h.dirInHand('R', fitted.along, axis)
     if (tool) {
-      h.inHand('R', grip, rings)
-      h.dirInHand('R', q.set(0, -1, 0), axis)
-      // The two rings lie one over the other, along the line of the knuckles.
-      h.dirInHand('R', q.set(0, 0, 1), spread)
-      spread.addScaledVector(axis, -spread.dot(axis)).normalize()
+      h.dirInHand('R', fitted.across, spread)
       tool.quaternion.setFromRotationMatrix(basis.makeBasis(spread, axis, flatWay.crossVectors(spread, axis)))
-      tool.position.copy(rings).addScaledVector(axis, -.018)
+      tool.position.copy(rings)
     }
     rag.visible = out_
     if (out_) {
       // In the fingers on its way; round the blades once it is there.
-      h.inHand('L', pads, out)
-      wipeAt.copy(rings).addScaledVector(axis, .2 + .085 * Math.sin((t - 2.3) * 2.3))
-      rag.position.copy(out).lerp(wipeAt, toBlades)
-      rag.quaternion.setFromUnitVectors(q.set(0, 1, 0), axis)
+      // It lies along the fist, so it is round the blades once the hand has brought it there.
+      h.inHand('L', rag_at, rag.position)
+      rag.quaternion.setFromUnitVectors(q.set(0, 1, 0), h.dirInHand('L', thumbway.set(0, 0, -1), out))
     }
   })
   // A point given from a bone, in the group's own space.
@@ -137,6 +153,44 @@ function doctor() {
     return g.worldToLocal(bone.localToWorld(to.set(x, y, z)))
   }
   return g
+}
+
+// Where the scissor-handled forceps sit in a right hand. The rings of the model are 58 mm apart and 25 mm from its
+// origin, its blades along +y and its flat in x and y; the figures below are all in the hand joint's space.
+function ringFit(self: ReturnType<typeof living>['self']) {
+  const apart = .0576
+  let shape: HandShape = shaped([.35, .5, .3], [.75, 1.0, .5], [.6, .85, .35], [1.0, 1.15, .6], [.75, .35, .15, .25], .06)
+  const ring = self.jointsIn('R', 'ring', shape)
+  // The ring sits round the middle part of the ring finger.
+  const lower = ring[1].clone().lerp(ring[2], .45), through = ring[2].clone().sub(ring[1]).normalize()
+  const down = new T.Vector3(0, -1, 0), centre = new T.Vector3(), across = new T.Vector3(), along = new T.Vector3(), flat = new T.Vector3()
+  // The thumb that goes most squarely through the other ring, the rings their own distance apart and the pair
+  // lying flat across both digits.
+  let best = shape.thumb, score = Infinity
+  for (let oppose = .1; oppose <= 1.4; oppose += .1) for (let out = -.2; out <= .91; out += .1)
+    for (let bend = -.1; bend <= 1.01; bend += .11) for (let last = -.1; last <= 1.01; last += .22) {
+      const thumb: HandShape['thumb'] = [oppose, out, bend, last]
+      const j = self.jointsIn('R', 'thumb', { ...shape, thumb })
+      centre.copy(j[1]).lerp(j[3], .5)
+      across.subVectors(centre, lower)
+      const gap = across.length()
+      across.normalize()
+      along.copy(down).addScaledVector(across, -down.dot(across)).normalize()
+      flat.crossVectors(across, along)
+      const miss = 40 * Math.abs(gap - apart) + (1 - Math.abs(flat.dot(j[3].sub(j[1]).normalize()))) + 1.5 * (1 - Math.abs(flat.dot(through)))
+      if (miss < score) { score = miss; best = thumb }
+    }
+  shape = { ...shape, thumb: best }
+  const thumb = self.jointsIn('R', 'thumb', shape)
+  const upper = thumb[1].clone().lerp(thumb[3], .5)
+  across.subVectors(upper, lower).normalize()
+  along.copy(down).addScaledVector(across, -down.dot(across)).normalize()
+  // Should the thumb not quite reach, the pair shifts so that each digit is as deep in its ring as the other.
+  const origin = upper.clone().add(lower).multiplyScalar(.5).addScaledVector(along, -.0252)
+  // The first finger steadies the thumb's shank near the joint.
+  const shank = origin.clone().addScaledVector(across, .019).addScaledVector(along, .085)
+  shape = self.fingerTo('R', 'index', shank, shape)
+  return { shape, origin, along, across }
 }
 
 // A wet flannel folded in three: soft edged, a little uneven, lighter than a slab.
@@ -182,7 +236,22 @@ function nurse() {
   const basis = new T.Matrix4(), turn = new T.Quaternion(), flat = new T.Quaternion(), group = new T.Quaternion()
   let gazing = 0
   // Where the flannel sits under the fingers, and the tips of the first two.
-  const under = new T.Vector3(.031, -.104, -.004), rightTips = new T.Vector3(-.03, -.122, -.004)
+  const under = new T.Vector3(.031, -.104, -.004)
+  const fingers = fingering(self)
+  // The flannel lies under the fingers with the thumb beneath its near edge, and is squeezed up into the fist.
+  const flannelShape = self.fingerTo('L', 'thumb', new T.Vector3(under.x + .002, under.y + .024, under.z - .046),
+    self.wrap('L', block(under, new T.Vector3(.009, .046, .036)), { from: 'flat', most: 'wrapThick', free: 'flatCarry' }))
+  // Wrung, it sits further back in the fist than where it lies under the fingers.
+  const squeezedAt = new T.Vector3(.036, -.086, -.006)
+  const squeezing = closeOn(self, 'L', block(squeezedAt, new T.Vector3(.02, .034, .02)))
+  // Two fingertips on the pulse, the others drawn up clear and the thumb behind the wrist.
+  const counting = shaped([.3, .4, .22], [.42, .42, .22], [1.05, 1.15, .6], [1.15, 1.2, .65], [.75, .25, .2, .3], .03)
+  const rightTips = self.jointsIn('R', 'index', counting)[3].clone().add(self.jointsIn('R', 'middle', counting)[3]).multiplyScalar(.5)
+    .addScaledVector(palmOf('R'), .007)
+  // Over the patient's hand the fingers curl down round its far edge and the thumb round the near one; under it
+  // the other hand lies easier, cupped to it.
+  const clasped = shaped([.5, .75, .45], [.6, .8, .5], [.68, .85, .5], [.74, .85, .5], [.85, .2, .3, .4])
+  const cradling = shaped([.3, .5, .3], [.38, .58, .32], [.46, .62, .34], [.54, .66, .36], [.45, .25, .15, .25], .04)
   const way = (a: T.Vector3): Way => [a.x, a.y, a.z]
   // While dabbing the brow: the hand goes to the basin (.3 to 1.3 s), squeezes the cloth out, takes it to the
   // patient (from 2.4 s), and puts it back before the beat ends.
@@ -219,7 +288,7 @@ function nurse() {
       const holding = is('ready') ? 1 - soft(t / (travel + .3)) : is('comfort') ? soft(t / (travel + .4)) : 1
       // Fingers run on from the forearm, square to the patient's palm.
       across.set(-.15, -.2, 1).addScaledVector(theirPalm, -across.dot(theirPalm)).normalize()
-      h.place('R', point.copy(theirHand).addScaledVector(theirPalm, .012), way(across), way(out.copy(theirPalm).negate()), holding)
+      h.place('R', point.copy(theirHand).addScaledVector(theirPalm, .021), way(across), way(out.copy(theirPalm).negate()), holding)
 
       // Comfort: the other hand cups theirs from the far side and pats it.
       const cup = is('comfort') ? during(t, .5, stop, 1) : 0
@@ -280,16 +349,27 @@ function nurse() {
     if (is('talk') || is('comfort')) bones.head.rotateX(-.055 * Math.max(0, Math.sin(t * 3.6)) * during(t, travel, stop, .5))
     if (is('look')) bones.head.rotateX(-.12 * Math.max(0, Math.sin(after * 4)) * ease(after / .4) * ease((travel + 2 - t) / .4))
 
-    h.fingers('R', is('ready') ? .3 : is('pulse') && t > travel * .5 && t < stop - .6 ? .38 : is('comfort') && t < travel * .6 ? .2 : .55 + (is('comfort') ? .12 * Math.max(0, Math.sin(t * 2.4)) : 0), dt, time, .015)
-    h.fingers('L', f ? .22 + .2 * f.held + .42 * f.squeeze : is('pulse') ? .5 : is('comfort') ? .45 : is('talk') ? .32
-      : is('stroke') ? .2 + .15 * Math.sin(after * 3.3) : is('hush') ? .25 : .34, dt, time)
     self.update(time, dt, is('talk') || is('hush') ? .35 : 0)
     if (is('talk') && t > travel) face({ aa: .2 * Math.max(0, Math.sin(t * 9)) * ease(Math.sin(t * 2) + .9), pp: .2 * Math.max(0, Math.sin(t * 6.3)) })
     g.updateMatrixWorld(true)
 
+    // The fingers: open on the way, then closing on what is there.
+    const counted = is('pulse') && t > .7 && t < stop - .7
+    const holdsR = is('ready') ? t < .3 : is('comfort') ? t > travel * .7 : !is('pulse')
+    const squeeze = Math.max(0, Math.sin(t * 2.4)) * (is('comfort') ? .12 : 0)
+    const R = kid && holdsR ? mixShapes(clasped, HAND_SHAPES.wrapThin, squeeze) : counted ? counting : POSES.open
+    fingers('R', is('ready') && t > 1 ? POSES.loose : R, time, dt, is('ready') && t > 1 ? 1 : 0, 8)
+    const stroke_ = Math.sin(after * 3.3)
+    const L = f ? (f.held < .35 ? POSES.open : mixShapes(flannelShape, squeezing, f.squeeze))
+      : kid && (is('comfort') && t > .9 && t < stop - .5 || is('pulse') && t > 1 && t < stop - .8 || is('talk') && t > .9 && t < stop - .6) ? cradling
+      : is('stroke') && t > .5 && t < stop - .5 ? mixShapes(POSES.laid, POSES.cupped, .5 + .5 * stroke_)
+      : is('hush') && t > .7 && t < stop - .6 ? POSES.laid
+      : is('comfort') || is('pulse') || is('talk') || is('stroke') || is('hush') ? POSES.open : POSES.loose
+    fingers('L', L, time, dt, L === POSES.loose ? 1 : 0, 9)
+
     // The flannel: lying in the basin, or under the fingers, gathered into the fist while it is wrung.
     const taken = f?.held ?? 0, wrung = f?.squeeze ?? 0
-    h.inHand('L', under, out)
+    h.inHand('L', held.copy(under).lerp(squeezedAt, wrung), out)
     cloth.position.lerpVectors(lying, out, taken)
     h.dirInHand('L', h.palm('L'), across)
     h.dirInHand('L', q.set(0, -1, 0), along)
@@ -322,9 +402,15 @@ function patient() {
     },
   }
   const g = figure(base)
-  const { bones, model, reach, close, update } = g
+  const { bones, model, reach, update } = g
   // The hand the nurse holds lies on the edge of the drape, palm turned up to theirs.
-  const held = hands(g, { bones, model, close } as unknown as Parameters<typeof hands>[1]), rest = new T.Vector3(...base.hands[0])
+  const held = hands(g, g.self), fingers = fingering(g.self)
+  // Her held hand curls round the nurse's and grips it when the pain comes; the other takes the table's edge,
+  // lies spread on her belly, or rests slack over her eyes.
+  const clinging = shaped([.55, .65, .4], [.66, .75, .45], [.76, .8, .45], [.82, .85, .45], [.55, .2, .15, .25])
+  const clutching = shaped([.85, 1.05, .65], [.95, 1.15, .7], [1.05, 1.2, .7], [1.1, 1.2, .7], [.8, .15, .35, .45])
+  const onEdge = shaped([.35, .9, .7], [.4, 1.0, .75], [.45, 1.05, .75], [.55, 1.05, .75], [.45, .35, .25, .4])
+  const onBelly = shaped([.2, .4, .25], [.24, .45, .28], [.3, .5, .3], [.36, .55, .32], [.2, .35, .1, .2], .14), rest = new T.Vector3(...base.hands[0])
   patients.push({ g, bones })
   const faces: T.Mesh[] = []
   model.traverse(o => { if ((o as T.Mesh).morphTargetDictionary) faces.push(o as T.Mesh) })
@@ -350,7 +436,7 @@ function patient() {
     bones.torso.scale.set(1 + .012 * breath, 1, 1 + .035 * breath)
     const grip = now.name === 'comfort' || now.name === 'pulse' ? Math.max(0, Math.sin(t * 1.9)) : 0
     held.place('R', rest, [.2, .3, -.93], [-.7, .72, .05], 1)
-    close('R', .55 + .2 * grip)
+    fingers('R', mixShapes(clinging, clutching, grip), time, dt, .5)
     // Each move takes a second and a bit, and ends back where it began.
     const move = (from: number, to: number) => ease((at - from) / 1.3) * ease((to - at) / 1.3)
     const hurt = move(of('pulse').start + .3, of('look').start + .6), hide = move(of('look').start + .5, of('stroke').start + 1.2)
@@ -363,7 +449,8 @@ function patient() {
     // The elbow swings out and up, clear of the mattress.
     elbow.set(-.45, -1, .25).lerp(up, Math.min(1, 2 * (hurt + hide)))
     reach('L', g.localToWorld(hand), elbow)
-    close('L', .8 - .45 * hide + .2 * Math.max(0, Math.sin(time * (hurt > .5 ? 2.6 : .8))))
+    const clench = Math.max(0, Math.sin(time * (hurt > .5 ? 2.6 : .8)))
+    fingers('L', mixShapes(mixShapes(mixShapes(onEdge, clutching, .35 * clench), mixShapes(onBelly, clutching, .25 * clench), hurt), POSES.loose, hide), time, dt, .6 + .8 * hide)
     update(time, dt)
     // Eyes shut against it for a while, then open on the nurse.
     const shut = now.name === 'pulse' ? ease((t - 2) / .5) * ease((5 - t) / .5) : now.name === 'stroke' ? ease((t - 2.5) / .8) : now.name === 'hush' ? ease((3 - t) / .8) : 0
