@@ -4,6 +4,7 @@ import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { bakery } from '../shops/road-fronts/bakery'
 import { fruit } from '../shops/road-fronts/fruit'
+import { cafe } from '../shops/road-fronts/cafe'
 import { blind, board, crate, iron, kit, lettered, speckled, steel, tone, wood, type Kit } from '../shops/road-fronts/parts'
 import { roadBays } from './build'
 import { shopBays } from './road-plan'
@@ -16,39 +17,6 @@ export { kit, tone }
 // name, position and keeper here is invented. Each front is built facing +z with its wall at z 0, then turned to its bay.
 type Block = { x: number, z: number, hw: number, hd: number }
 const depth = 1.1 // how far the goods come out from the wall, in metres
-
-function cafe(k: Kit, w: number) {
-  board(k, w, '#b3261e', '#f2ede0', 'Coca-Cola', '\u{5fe0}\u{767c}\u{51b0}\u{5ba4}   CHUNG FAT CAFE', 31)
-  // The counter by the door with its black telephone, and the shelves of cigarettes behind it (blue3, March 1989).
-  const top = tone('#d9d6cb', .4), front = tone('#5a3a2a', .7, 2), cx = -w / 2 + .85
-  k.box(front, cx, .09 + .45, .5, 1.5, .9, .5)
-  k.box(top, cx, .09 + .915, .5, 1.56, .03, .58)
-  const black = tone('#161616', .35)
-  k.box(black, cx - .4, .09 + .97, .5, .2, .08, .16)
-  k.tube(black, cx - .4, .09 + 1.03, .5, .025, .025, .2).rotation.z = Math.PI / 2
-  k.tube(tone('#c9c2ae', .5), cx - .4, .09 + 1.012, .56, .045, .045, .008)
-  k.tube(tone('#c23a2a', .5), cx + .3, .09 + 1.0, .46, .04, .04, .14)
-  // Cigarette shelves on the wall side, packets stacked by brand.
-  const frame = tone('#4a3324', .8, 2)
-  for (const y of [1.2, 1.5, 1.8, 2.1]) k.box(frame, cx, .09 + y, .16, 1.4, .025, .2)
-  // The shelf sides run down to stand on the back of the counter.
-  for (const s of [-1, 1]) k.box(frame, cx + s * .7, .09 + 1.53, .16, .025, 1.2, .2)
-  const packs: [number, number, number][][] = [[], [], []]
-  const r = random(77)
-  for (const y of [1.215, 1.515, 1.815]) for (let i = 0; i < 12; i++) { const brand = Math.floor(r() * 3), high = 1 + Math.floor(r() * 4); for (let j = 0; j < high; j++) packs[brand].push([cx - .6 + i * .11, .09 + y + .014 + j * .025, .17]) }
-  for (const [i, colour] of ['#e8e6dc', '#3f8a5f', '#b63a2c'].entries()) if (packs[i].length) k.many(new T.BoxGeometry(.09, .023, .056), tone(colour, .6), packs[i]).rotation.set(0, 0, 0)
-  // The day's leaf on a tear-off calendar, and crates of empties stacked at the other side of the door.
-  k.box(lettered(128, 256, '#f0ead8', '#1f6b3c', [['10', 96, 64, 128], ['MARCH 1989', 15, 64, 56], ['FRIDAY', 20, 64, 196]], 33, c => { c.fillStyle = '#b3261e'; c.fillRect(0, 0, 128, 38) }), cx + .9, .09 + 1.7, .07, .26, .5, .012)
-  const red = lettered(256, 128, '#b3261e', '#f2ede0', [['Coca-Cola', 44, 128, 64]], 35), plain = tone('#b3261e', .7)
-  for (let i = 0; i < 3; i++) {
-    const y = .09 + i * .26, x = w / 2 - 1.0
-    const crateBox: T.Mesh = k.box(red, x, y + .12, .55, .42, .24, .3)
-    crateBox.material = [red, red, plain, plain, red, red] // lettering on the four sides only
-    const caps: [number, number, number][] = []
-    for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) caps.push([x - .17 + a * .068, y + .25, .45 + b * .068])
-    if (i === 2) k.many(new T.CylinderGeometry(.014, .028, .1, 8), new T.MeshStandardMaterial({ color: '#2f4a3a', roughness: .15, transparent: true, opacity: .75 }), caps)
-  }
-}
 
 function grocer(k: Kit, w: number) {
   board(k, w, '#e9e4d2', '#1c1c1a', '\u{5fb7}\u{8208}\u{96dc}\u{8ca8}', 'TAK HING PROVISIONS', 41)
