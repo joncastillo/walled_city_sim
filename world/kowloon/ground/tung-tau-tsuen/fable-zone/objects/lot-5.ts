@@ -72,8 +72,8 @@ function storey(b: Bins, s: Surfaces, floor: number, wide: number, r: () => numb
 function services(b: Bins, s: Surfaces, wide: number, top: number) {
   // Soil stack on the east pier and rain pipe on the west, both to the pavement clear of the shop's boards.
   const soil = 3.03, rain = .085
-  stack(b, s, soil, .12, top + .1, .052, '#7d7868', 1)
-  stack(b, s, rain, .3, top + .9, .04, '#8a8474', 2)
+  stack(b, s, soil, .12, top + .1, .052, '#7d7868', 1, -.085, wide)
+  stack(b, s, rain, .3, top + .9, .04, '#8a8474', 2, -.085, wide)
   for (let floor = 1; floor < STOREYS; floor += 2) branch(b, s, soil, GROUND + (floor - 1) * zone.storey + 1.3, 2.74, .03, '#7d7868')
   // The rain pipe's hopper at the roof and its shoe over the gutter; the soil pipe goes into the ground in a collar.
   b.box(s.hard, [rain, top + .95, -.09], [.17, .16, .16], HARD.galv, '#8f8d82')

@@ -135,7 +135,8 @@ export function cooler(b: Bins, s: Surfaces, x: number, y: number, seed: number,
 }
 
 // A cast-iron stack down the front: socketed lengths, holderbats into the wall, rust weeping from each joint.
-export function stack(b: Bins, s: Surfaces, x: number, y0: number, y1: number, radius: number, tint: string, seed: number, z = -.085) {
+// Stains keep within 0..`wide` so none hangs in the air past the lot's edge.
+export function stack(b: Bins, s: Surfaces, x: number, y0: number, y1: number, radius: number, tint: string, seed: number, z = -.085, wide = 3.1) {
   const r = seeded(seed * 17 + 3), length = 1.83
   for (let y = y0, i = 0; y < y1; y += length, i++) {
     const top = Math.min(y + length, y1)
@@ -143,7 +144,8 @@ export function stack(b: Bins, s: Surfaces, x: number, y0: number, y1: number, r
     // The socket at the head of each length, and its bat.
     b.rod(s.hard, [x, top - .11, z], [x, top, z], radius * 1.28, HARD.paint, shade(tint, .85), 10, true)
     b.box(s.hard, [x, top - .2, z / 2 + .01], [radius * 2.6, .028, Math.abs(z) + .02], HARD.rust)
-    if (r() < .6) stain(b, s, STAIN.rust[i % 2], x + (r() - .5) * .06, top - .2, .2 + r() * .14, .7 + r() * .8)
+    const spread = .2 + r() * .14
+    if (r() < .6) stain(b, s, STAIN.rust[i % 2], Math.min(wide - spread / 2, Math.max(spread / 2, x + (r() - .5) * .06)), top - .2, spread, .7 + r() * .8)
   }
 }
 
@@ -201,13 +203,15 @@ export function washPole(b: Bins, s: Surfaces, at: V3, length: number, way: 'out
 }
 
 // Two iron arms out of the wall carrying poles parallel to the front.
-export function washRack(b: Bins, s: Surfaces, x0: number, x1: number, y: number, reach: number, seed: number, poles = 2) {
+// `z0` is the face they are fixed to: the wall, or a balcony rail further out.
+export function washRack(b: Bins, s: Surfaces, x0: number, x1: number, y: number, reach: number, seed: number, poles = 2, z0 = 0) {
   for (const x of [x0 + .08, x1 - .08]) {
-    b.box(s.hard, [x, y, -reach / 2], [.03, .03, reach], HARD.rust)
-    b.rod(s.hard, [x, y - .32, 0], [x, y - .02, -reach * .8], .008, HARD.rust)
-    for (let i = 0; i <= poles; i++) b.box(s.hard, [x, y + .035, -reach * (i + .5) / (poles + .5) - .03], [.012, .06, .012], HARD.rust)
+    b.box(s.hard, [x, y, z0 - reach / 2], [.03, .03, reach], HARD.rust)
+    b.rod(s.hard, [x, y - .32, z0], [x, y - .02, z0 - reach * .8], .008, HARD.rust)
+    for (let i = 0; i <= poles; i++) b.box(s.hard, [x, y + .035, z0 - reach * (i + .5) / (poles + .5) - .03], [.012, .06, .012], HARD.rust)
   }
-  for (let i = 0; i < poles; i++) washPole(b, s, [x0 - .12, y + .034, -reach * (i + 1) / (poles + .5)], x1 - x0 + .24, 'along', seed + i * 3, i ? 3 : 2)
+  for (let i = 0; i < poles; i++) washPole(b, s, [x0 - .12, y + .034, z0 - reach * (i + 1) / (poles + .5)], x1 - x0 + .24, 'along', seed + i * 3, i ? 3 : 2)
+  if (z0) return
   stain(b, s, STAIN.rust[seed % 2], x0 + .08, y - .3, .2, .9)
   stain(b, s, STAIN.rust[(seed + 1) % 2], x1 - .08, y - .3, .2, .7)
 }
@@ -293,4 +297,30 @@ export function plant(b: Bins, s: Surfaces, at: V3, size: number, seed: number) 
   b.lathe(s.hard, [[0, 0], [.05 * size, 0], [.068 * size, high], [.06 * size, high], [0, high - .02]], tin ? HARD.galv : HARD.rust, tin ? '#b9a26a' : '#b0694a', at, 9)
   const leaves = PLANT[Math.floor(r() * 2)], spread = (.3 + r() * .14) * size, turn = r() * 3
   for (const yaw of [turn, turn + Math.PI / 2]) b.card(s.wash, leaves, [at[0], at[1] + high - .02 + spread / 2, at[2]], spread, spread, ['#ffffff', '#d8e0c8', '#c9d6c0'][seed % 3], [0, yaw, 0])
+}
+
+// A collapsible gate of the kind every Hong Kong shop and stair had: channel pickets hung from a top track and
+// joined by flat scissor bars. `pickets` are drawn up against the side given by `stackSide` (-1 the high x side,
+// 1 the low x side); the rest of the opening is clear. The leading picket can carry a padlock.
+export function foldingGate(b: Bins, s: Surfaces, x0: number, x1: number, foot: number, head: number, z: number, pickets: number, paint: string, stackSide: -1 | 1 = -1, lock = false) {
+  const pitch = .062, tiers = Math.max(2, Math.round((head - foot) / .78))
+  b.slab(s.hard, x0, x1, head, head + .04, z - .03, z + .03, HARD.paint, paint)
+  b.slab(s.hard, x0, x1, foot, foot + .012, z - .02, z + .02, HARD.rust)
+  for (let i = 0; i < pickets; i++) {
+    const x = stackSide < 0 ? x1 - .03 - i * pitch : x0 + .03 + i * pitch, next = x + stackSide * pitch / 2
+    b.slab(s.hard, x - .011, x + .011, foot + .012, head, z - .009, z + .009, i % 4 === 2 ? HARD.rust : HARD.paint, paint)
+    if (i === pickets - 1) {
+      if (!lock) continue
+      // The hasp, a brass padlock hanging open, and its shackle.
+      const lx = x + stackSide * .02
+      b.box(s.hard, [lx, 1.12, z - .016], [.05, .09, .014], HARD.steel)
+      b.box(s.hard, [lx, 1.02, z - .022], [.04, .05, .02], HARD.brass)
+      b.tube(s.hard, [[lx - .013, 1.04, z - .022], [lx - .014, 1.085, z - .022], [lx + .012, 1.09, z - .022], [lx + .013, 1.05, z - .022]], .0035, HARD.alloy, '#ffffff', 4)
+      continue
+    }
+    for (let tier = 0; tier < tiers; tier++) for (const lean of [-1, 1]) {
+      const long = (head - foot) / tiers * .64, y = foot + (tier + .5) * (head - foot) / tiers
+      b.box(s.hard, [next, y, z + lean * .013], [.011, long, .004], HARD.paint, shade(paint, .8), [0, 0, lean * Math.asin(pitch / long)])
+    }
+  }
 }

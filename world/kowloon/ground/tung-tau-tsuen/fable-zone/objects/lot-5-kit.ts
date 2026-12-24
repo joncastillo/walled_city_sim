@@ -25,6 +25,12 @@ function window(rect: Rect, inset = 3) {
   return { u: (x + inset) / ATLAS, v: 1 - (y + h - inset) / ATLAS, w: (w - inset * 2) / ATLAS, h: (h - inset * 2) / ATLAS }
 }
 
+// Where a point of a swatch (u, v from 0 to 1, v up) lies on the atlas. For parts that set their own coordinates.
+export function rectUV(rect: Rect, u: number, v: number): [number, number] {
+  const at = window(rect, 2)
+  return [at.u + u * at.w, at.v + v * at.h]
+}
+
 // Show the whole swatch on every face that has plain 0..1 coordinates.
 function fitUV(geo: T.BufferGeometry, rect: Rect) {
   const uv = geo.attributes.uv, at = window(rect, 1)

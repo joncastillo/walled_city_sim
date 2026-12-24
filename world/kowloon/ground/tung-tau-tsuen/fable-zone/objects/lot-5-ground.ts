@@ -1,6 +1,6 @@
 import { Bins, seeded, type V3 } from './lot-5-kit'
 import { GLASS, HARD, RENDER_TILE, STAIN, type Surfaces } from './lot-5-surfaces'
-import { cable, shade, stain, tinSheet } from './lot-5-parts'
+import { cable, foldingGate, shade, stain, tinSheet } from './lot-5-parts'
 import { SIGN, alarmFace, boxFront, noticeAt, signs } from './lot-5-signs'
 
 // Lot 5 at street level: the tenement's stair entrance with its folding gate and letter boxes, and a watch
@@ -26,7 +26,7 @@ export function groundFloor(b: Bins, s: Surfaces, wide: number, wall: string) {
   // Party walls of the ground floor, hidden once the neighbours stand against them.
   for (const x of [.004, wide - .03]) b.slab(s.render, x, x + .026, 0, GROUND, .3, 4.5, RENDER_TILE, shade(wall, .8))
   stairHall(b, s, wall, dark)
-  gate(b, s)
+  foldingGate(b, s, STAIR.x0, STAIR.x1, .12, STAIR.head - .03, .16, 9, '#6f6a5c', -1, true)
   letterRack(b, s, sign)
   kiosk(b, s, sign, wall)
   // The building's number plate and name over the stair. Both invented.
@@ -78,29 +78,6 @@ function stairHall(b: Bins, s: Surfaces, wall: string, dark: string) {
     const z = .5 + (i % 3) * .24, y = 1.42 + Math.floor(i / 3) * .25 + (r() - .5) * .03
     b.box(s.hard, [x0 + .045, y, z], [.09, .17 + r() * .03, .2], HARD.paint, ['#7d8f84', '#a39a80', '#8a4a3c', '#5f6f86', '#8d8d84'][i])
     b.card(signs(), boxFront(i + 3), [x0 + .092, y, z], .19, .16, '#d8d4c8', [0, -Math.PI / 2, 0])
-  }
-}
-
-// A collapsible gate, drawn two thirds back: channel pickets on a top track, joined by flat scissor bars.
-function gate(b: Bins, s: Surfaces) {
-  const paint = '#6f6a5c', z = .16, foot = .12, head = STAIR.head - .03, pickets = 9, pitch = .062
-  b.slab(s.hard, STAIR.x0, STAIR.x1, head, head + .04, z - .03, z + .03, HARD.paint, paint)
-  b.slab(s.hard, STAIR.x0, STAIR.x1, foot, foot + .012, z - .02, z + .02, HARD.rust)
-  for (let i = 0; i < pickets; i++) {
-    const x = STAIR.x1 - .03 - i * pitch
-    b.slab(s.hard, x - .011, x + .011, foot + .012, head, z - .009, z + .009, i % 4 === 2 ? HARD.rust : HARD.paint, paint)
-    if (i === pickets - 1) {
-      // The leading picket carries the hasp, a padlock hanging open, and the pull handle.
-      b.box(s.hard, [x - .02, 1.12, z - .016], [.05, .09, .014], HARD.steel)
-      b.box(s.hard, [x - .02, 1.02, z - .022], [.04, .05, .02], HARD.brass)
-      b.tube(s.hard, [[x - .033, 1.04, z - .022], [x - .034, 1.085, z - .022], [x - .008, 1.09, z - .022], [x - .007, 1.05, z - .022]], .0035, HARD.alloy, '#ffffff', 4)
-      continue
-    }
-    // Scissor links between this picket and the next, in three tiers.
-    for (let tier = 0; tier < 3; tier++) for (const lean of [-1, 1]) {
-      const y = foot + .35 + tier * .78, long = .5
-      b.box(s.hard, [x - pitch / 2, y, z + lean * .013], [.011, long, .004], HARD.paint, shade(paint, .8), [0, 0, lean * Math.asin(pitch / long)])
-    }
   }
 }
 
@@ -183,7 +160,7 @@ function kiosk(b: Bins, s: Surfaces, sign: ReturnType<typeof signs>, wall: strin
   b.slab(s.hard, x0 + .02, mid + .1, 1.52 - .3, 1.54 - .3, deep - .16, deep, HARD.wood, '#7a6448')
   for (let i = 0; i < 4; i++) {
     const x = x0 + .12 + i * .145, y = 1.3, tint = ['#b4423a', '#b9bbb8', '#3f6a8c', '#c9a84a'][i]
-    b.lathe(s.hard, [[0, 0], [.05, 0], [.055, .012], [.055, .05], [.05, .06], [0, .06]], HARD.paint, tint, [x, y, deep - .11], 14, [Math.PI / 2, 0, 0])
+    b.lathe(s.hard, [[0, 0], [.05, 0], [.055, .012], [.055, .05], [.05, .06], [0, .06]], HARD.paint, tint, [x, y, deep - .11], 14, [-Math.PI / 2, 0, 0])
     b.card(sign, alarmFace(i), [x, y, deep - .172], .096, .096)
     for (const side of [-1, 1]) b.lathe(s.hard, [[0, .028], [.012, .024], [.02, .01], [.02, 0]], HARD.alloy, '#ffffff', [x + side * .03, y + .05, deep - .14], 8)
     for (const side of [-1, 1]) b.rod(s.hard, [x + side * .035, y - .04, deep - .14], [x + side * .045, y - .062, deep - .14], .004, HARD.alloy)

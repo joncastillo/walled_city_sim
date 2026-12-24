@@ -355,9 +355,9 @@ function paintWashing(c: Ctx) {
     c.fillStyle = colour; c.fillRect(x, y, 256, 256)
     after?.(x, y)
     // Hanging folds and the weave.
-    for (let i = 0; i < 256; i += 14 + r() * 22) {
+    for (let i = 0; i < 256; i += 26 + r() * 44) {
       const fold = c.createLinearGradient(x + i, 0, x + i + 26, 0)
-      fold.addColorStop(0, 'rgba(0,0,0,.16)'); fold.addColorStop(.5, 'rgba(255,255,255,.12)'); fold.addColorStop(1, 'rgba(0,0,0,.1)')
+      fold.addColorStop(0, 'rgba(0,0,0,0)'); fold.addColorStop(.35, 'rgba(0,0,0,.1)'); fold.addColorStop(.6, 'rgba(255,255,255,.08)'); fold.addColorStop(1, 'rgba(0,0,0,0)')
       c.fillStyle = fold; c.fillRect(x + i, y, 26, 256)
     }
     for (let j = 0; j < 256; j += 2) { c.fillStyle = 'rgba(0,0,0,.035)'; c.fillRect(x, y + j, 256, 1) }
