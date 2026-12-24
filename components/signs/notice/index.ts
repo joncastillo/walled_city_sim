@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/surfaces'
-import { sheetShadow } from '../pasted-paper'
+import { cockle, sheetShadow } from '../pasted-paper'
 import { aged } from '../../../materials/oxidation'
 
 // A white sheet after months in a wet passage: yellowed margins, foxing, a tide line, runs and fold creases.
@@ -112,24 +112,6 @@ function lift(plane: T.PlaneGeometry, side: number) {
   plane.computeVertexNormals()
 }
 
-// Cockles left by wet paste, for the light to catch.
-function cockle(height: number, seed: number) {
-  const map = canvasMap(256, height / 2, c => {
-    const r = random(seed)
-    c.fillStyle = '#808080'
-    c.fillRect(0, 0, 256, height / 2)
-    for (let i = 0; i < 120; i++) {
-      c.strokeStyle = r() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'
-      c.lineWidth = 2 + r() * 9
-      c.lineCap = 'round'
-      const x = r() * 256, y = r() * height / 2
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 30, y + 14, x + (r() - .5) * 22, y + 14 + r() * 30); c.stroke()
-    }
-  })
-  map.colorSpace = T.NoColorSpace
-  return map
-}
-
 // Paste brushed out past the paper, dried brown and glossy.
 function pasteMargin(sheet: T.Mesh, width: number, height: number, seed: number) {
   const map = canvasMap(128, 128, c => {
@@ -213,7 +195,7 @@ export function paper(warning: boolean, seed = warning ? 41 : 77) {
   const [width, tall] = warning ? [.46, .28] : [.29, .346]
   const plane = new T.PlaneGeometry(width, tall, 20, 20)
   lift(plane, side)
-  const sheet = new T.Mesh(plane, new T.MeshStandardMaterial({ map, bumpMap: cockle(height, seed), bumpScale: .9,
+  const sheet = new T.Mesh(plane, new T.MeshStandardMaterial({ map, bumpMap: cockle(height / 2, seed), bumpScale: .9,
     roughness: .82, side: T.DoubleSide, alphaTest: .5 }))
   sheetShadow(sheet, width, tall, -.0012)
   pasteMargin(sheet, width, tall, seed)
