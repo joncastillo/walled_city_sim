@@ -2,6 +2,7 @@ import type * as T from 'three'
 import { nearbyObjects } from '../engine/nearby'
 import type { Subject } from '../engine/tag'
 import { documentary } from '../game/documentary'
+import { chatting } from '../game/dialogue/chat'
 import { photosFor } from '../game/location-photos/subjects'
 import { locationPhotos } from './location-photos'
 import './surroundings.css'
@@ -28,7 +29,8 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
     update(dt: number, busy = false) {
       narration.update(dt)
       if (aheadMs) nearby.prepareAhead(aheadMs)
-      if (busy) { photos.update([]); delay = 0; nearby.forget(); return }
+      // What someone is saying to Mei comes before anything she would remark on.
+      if (busy || chatting()) { photos.update([]); delay = 0; nearby.forget(); return }
       // A look around starts every .3 s and takes a few frames. Its answer comes on the frame it ends.
       const due = (delay -= dt) <= 0
       if (due) delay = .3
