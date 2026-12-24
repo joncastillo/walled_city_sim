@@ -100,6 +100,40 @@ function letterRack(b: Bins, s: Surfaces, sign: ReturnType<typeof signs>) {
   stain(b, s, STAIN.streak[3], mid, 1.02, .5, .9)
 }
 
+// The repairer's tools, laid out on the mat about (x, y, z) and small enough to cover with a hand: a block of
+// screwdrivers, an eyeglass, tweezers, a watch in its holder with the back off, a parts tray, an oiler, a case
+// knife and a brush. Invented: no record says what lay on this bench.
+function benchTools(b: Bins, s: Surfaces, x: number, y: number, z: number) {
+  // Screwdrivers standing in a drilled block, each with a turned head of its own colour.
+  b.box(s.hard, [x - .2, y + .014, z + .08], [.11, .028, .035], HARD.wood, '#8a6a44')
+  ;['#b3342c', '#2f5f8a', '#c9a84a', '#3f6a4c', '#c9c9c2'].forEach((tint, i) => {
+    const dx = x - .24 + i * .02, tall = .062 - i * .004
+    b.rod(s.hard, [dx, y + .026, z + .08], [dx, y + .026 + tall, z + .08], .0016, HARD.alloy, '#ffffff', 5)
+    b.rod(s.hard, [dx, y + .026 + tall, z + .08], [dx, y + .05 + tall, z + .08], .0042, HARD.paint, tint, 6, true)
+  })
+  // The eyeglass, set down on its wide end.
+  b.lathe(s.hard, [[.017, 0], [.019, .004], [.014, .03], [.012, .031], [.0, .031]], HARD.paint, '#1d1c1a', [x - .06, y, z + .06], 12)
+  // Tweezers and a case knife, lying askew.
+  for (const side of [-1, 1]) b.box(s.hard, [x - .1, y + .002, z - .04], [.105, .0025, .004], HARD.alloy, '#ffffff', [0, .5 + side * .035, 0])
+  b.box(s.hard, [x + .4, y + .004, z + .06], [.06, .007, .014], HARD.wood, '#5a3a24', [0, -.6, 0])
+  b.box(s.hard, [x + .435, y + .003, z + .084], [.04, .002, .01], HARD.alloy, '#ffffff', [0, -.6, 0])
+  // A wrist watch face down in a brass holder, its back off beside it and the strap in two halves.
+  b.lathe(s.hard, [[.014, 0], [.03, 0], [.03, .012], [.024, .014], [.024, .006], [.014, .006]], HARD.brass, '#ffffff', [x + .02, y, z - .02], 14)
+  b.lathe(s.hard, [[0, .006], [.019, .006], [.02, .014], [.016, .016], [0, .016]], HARD.alloy, '#ffffff', [x + .02, y, z - .02], 14)
+  b.lathe(s.hard, [[0, .0], [.017, .0], [.018, .003], [0, .004]], HARD.alloy, '#d8d8d0', [x + .075, y, z - .05], 12)
+  for (const [dz, turn] of [[.055, .2], [-.055, -.15]]) b.box(s.hard, [x + .02 + dz * .2, y + .002, z - .02 + dz], [.016, .003, .06], HARD.wood, '#4a3020', [0, turn, 0])
+  // The parts tray, on the bare bench beside the mat: pressed tin in wells, with wheels and screws in them.
+  b.box(s.hard, [x + .44, y + .003, z - .07], [.13, .006, .085], HARD.alloy, '#c9c9c2')
+  for (const dx of [-.065, -.0217, .0217, .065]) b.box(s.hard, [x + .44 + dx, y + .009, z - .07], [.002, .012, .085], HARD.alloy, '#c9c9c2')
+  for (const dz of [-.0425, 0, .0425]) b.box(s.hard, [x + .44, y + .009, z - .07 + dz], [.13, .012, .002], HARD.alloy, '#c9c9c2')
+  for (const [dx, dz, rad] of [[-.045, -.02, .008], [-.04, .022, .005], [0, -.018, .006], [.004, .02, .004], [.045, .018, .007], [.04, -.024, .003]])
+    b.lathe(s.hard, [[0, 0], [rad, 0], [rad, .0015], [0, .0015]], HARD.brass, '#ffffff', [x + .44 + dx, y + .0065, z - .07 + dz], 8)
+  // The oiler in its turned stand, and a soft brush for dust.
+  b.lathe(s.hard, [[0, 0], [.014, 0], [.014, .008], [.006, .012], [.004, .03], [0, .03]], HARD.steel, '#8a8a84', [x - .15, y, z - .06], 10)
+  b.box(s.hard, [x + .56, y + .006, z - .04], [.016, .012, .085], HARD.wood, '#b89a66', [0, .2, 0])
+  b.box(s.hard, [x + .568, y + .008, z - .092], [.02, .016, .03], HARD.paint, '#2a2622', [0, .2, 0])
+}
+
 // The watch repairer's kiosk: a counter with a glazed show tray, a window over it, the bench and clocks inside,
 // a roller shutter rolled up in its box, a tin awning and the name board above.
 function kiosk(b: Bins, s: Surfaces, sign: ReturnType<typeof signs>, wall: string) {
@@ -139,6 +173,7 @@ function kiosk(b: Bins, s: Surfaces, sign: ReturnType<typeof signs>, wall: strin
   // Inside: bench at the back with the tool mat, a lamp, drawers, a stool; clocks and a calendar on the wall.
   b.slab(s.hard, x0, x1, .78, .82, deep - .5, deep, HARD.wood, '#7a6448')
   b.card(sign, SIGN.tools, [mid - .1, .824, deep - .25], .62, .3, '#c9c4b8', [Math.PI / 2, 0, 0])
+  benchTools(b, s, mid - .1, .826, deep - .25)
   b.slab(s.hard, x1 - .4, x1 - .02, .2, .78, deep - .46, deep - .02, HARD.wood, '#6a563e')
   for (let i = 0; i < 4; i++) {
     b.slab(s.hard, x1 - .385, x1 - .035, .24 + i * .135, .36 + i * .135, deep - .472, deep - .46, HARD.wood, '#86704e')
