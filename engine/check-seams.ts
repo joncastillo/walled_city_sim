@@ -20,6 +20,9 @@ function exposed(a: T.Box3, b: T.Box3, axis: Axis, side: 'min' | 'max', bounds: 
   return false
 }
 
+// A box's width, height and depth, to tell it from its neighbours in a message.
+const size = (box: T.Box3) => box.getSize(new T.Vector3()).toArray().map((n) => n.toFixed(2)).join(' x ')
+
 export function checkSeams(shell: T.Group, paving: T.Mesh) {
   shell.updateMatrixWorld()
   let conflicts = 0
@@ -62,7 +65,7 @@ export function checkSeams(shell: T.Group, paving: T.Mesh) {
                 .toArray()
                 .map((n) => n.toFixed(3))
                 .join(', ') +
-              ' (' + labels[i] + ' and ' + labels[i + 1 + j] + ')',
+              ' (' + labels[i] + ' ' + size(a) + ' and ' + labels[i + 1 + j] + ' ' + size(b) + ')',
           )
         }
     }
