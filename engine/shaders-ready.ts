@@ -9,8 +9,11 @@ import { shaderWords } from './shader-words'
 // ready. That halves the work on the page and gives a count to show.
 //
 // It does not shorten the wait much. On 2026-12-24 the street had 766 shaders and the graphics driver needed
-// about 95 s to build them, whatever the order they were handed over in. A shorter wait needs fewer shaders
-// on the loading screen, for example only those of the area the player starts in.
+// about 95 s to build them, whatever the order they were handed over in. A second visit in the same browser
+// profile waited as long as the first (101 s after 102 s): the browser keeps none of them. A shorter wait needs
+// fewer shaders on the loading screen, for example only those of the area the player starts in: of about 800,
+// 177 have a user within 10 m of the opening spot and 403 within 15 m. Of the 228 lit shader bodies only 3 are
+// Three's own; the others carry wear, damp, soil and dust code added by the materials.
 
 // What decides an object's shader besides its material: its class (plain, skinned, drawn in many copies),
 // the lists of numbers its geometry carries and whether it takes shadows.
