@@ -49,25 +49,31 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   }))
   // Bevelled strip between panel and sheet.
   slab(.083, .016, .06, .004, finish(seed + 3, '#6a6a66', 32, 1024, () => {}))
-  const sheet = finish(seed + 4, '#8f928c', 128, 1024, (c, q) => {
-    for (let i = 0; i < 240; i++) { c.fillStyle = q() < .7 ? 'rgba(20,20,18,.4)' : 'rgba(240,240,232,.3)'; c.fillRect(q() * 128, q() * 1024, 2 + q() * 5, 1 + q() * 4) }
-    for (let i = 0; i < 50; i++) { c.fillStyle = 'rgba(96,56,28,' + q() * .5 + ')'; c.fillRect(q() * 128, q() * 1024, 1 + q() * 3, 20 + q() * 160) }
-    const foot = c.createLinearGradient(0, 760, 0, 1024); foot.addColorStop(0, 'rgba(40,24,14,0)'); foot.addColorStop(1, 'rgba(40,24,14,.8)'); c.fillStyle = foot; c.fillRect(0, 760, 128, 264)
-  })
-  slab(.19, .2, .02, -.012, finish(seed + 5, '#8c8e8a', 128, 1024, () => {}))
+  // Galvanised sheet: dull spangle, white bloom, rust weeping from the straps and mud thrown up the foot.
+  const zincked = (c: CanvasRenderingContext2D, q: () => number) => {
+    for (let i = 0; i < 190; i++) { c.fillStyle = i % 2 ? 'rgba(226,230,224,.22)' : 'rgba(76,80,80,.22)'; c.beginPath(); const x = q() * 128, y = q() * 1024; for (let k = 0; k < 6; k++) c.lineTo(x + Math.cos(k) * (3 + q() * 13), y + Math.sin(k) * (3 + q() * 13)); c.fill() }
+    for (const from of [42, 540, 985]) for (let i = 0; i < 26; i++) {
+      const long = 20 + q() * q() * 220, g = c.createLinearGradient(0, from, 0, from + long)
+      g.addColorStop(0, 'rgba(128,64,24,.8)'); g.addColorStop(1, 'rgba(128,64,24,0)')
+      c.fillStyle = g; c.fillRect(q() * 128, from, 1 + q() * 4, long)
+    }
+    for (let i = 0; i < 1100; i++) { const up = q() * q() * q(); c.fillStyle = ['rgba(116,70,34,.65)', 'rgba(36,26,16,.6)', 'rgba(150,134,108,.45)'][i % 3]; c.beginPath(); c.arc(q() * 128, 1024 * (1 - up * .4), .6 + q() * q() * 5 * (1 - up), 0, 7); c.fill() }
+  }
+  const sheet = finish(seed + 4, '#aeb0a8', 128, 1024, zincked)
+  slab(.19, .2, .02, -.012, finish(seed + 5, '#94968e', 128, 1024, zincked))
   // A second, softer edge down the jamb.
   rod(o, [-.19, 0, .03], [-.19, height, .03], .016, '#1f1f1d')
   rod(o, [-.108, 0, .05], [-.108, height, .05], .004, '#45453f')
   rod(o, [-.155, 0, .048], [-.15, height, .048], .0022, '#3a3a36')
-  // Fine ribs stand proud, close set; each catches the light on one side. Dust and old runs break their shine.
-  const crests = ['#8f928d', '#a4a6a0', '#7f827c'].map(color => new T.MeshStandardMaterial({ color, roughness: .38, metalness: .55 }))
-  const dirt = new T.MeshStandardMaterial({ color: '#4a443a', roughness: .9 })
+  // Fine ribs stand proud, close set; each catches the light on one side.
   for (let i = 0; i < 15; i++) {
     const x = .097 + i * .0134
     rod(o, [x, .01, .004], [x + (r() - .5) * .002, height - .01, .004], .0052, sheet, 10)
-    rod(o, [x + .0066, .01, .0005], [x + .0066, height - .01, .0005], .002, '#1a1b19')
-    rod(o, [x - .0012, .01, .0088], [x - .0012, height - .01, .0088], .0009, crests[(i + (i >> 2)) % 3])
-    for (let k = 0; k < 3; k++) { const y = .05 + r() * r() * (height - .2); rod(o, [x - .0012, y, .0092], [x - .0012, y + .012 + r() * .07, .0092], .0016, dirt) }
+    // A dark groove beside each rib and a thin bright crest on it.
+    rod(o, [x + .0066, .01, .0005], [x + .0066, height - .01, .0005], .002, '#3a3a34')
+    rod(o, [x - .0012, .01, .0088], [x - .0012, height - .01, .0088], .0009, ['#8f928d', '#a4a6a0', '#7f827c'][(i + (i >> 2)) % 3])
+    // Short rubbed and rusted lengths break up each crest.
+    for (let k = 0; k < 3; k++) { const y = r() * (height - .1); rod(o, [x - .0012, y, .0092], [x - .0012, y + .015 + r() * .05, .0092], .0014, k % 2 ? '#7a4c2c' : '#b4b8b0') }
   }
   // The woven wire cloth over the panel: crossing strands with their lit edges, open to the dark between.
   const weave = canvasMap(256, 2048, c => {

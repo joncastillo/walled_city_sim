@@ -1,7 +1,26 @@
 import * as T from 'three'
 import { random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { chalkHand } from '../../../materials/chalk-hand'
+
+// The figures of a house number as straight nail strokes, in a box 1 wide and 1.6 tall.
+const DIGITS: Record<string, number[][]> = {
+  '1': [[.2, .35, .55, 0, .5, 1.6]],
+  '2': [[.12, .3, .4, 0, .8, .1, .85, .45, .1, 1.55, .95, 1.5]],
+  '3': [[.12, .12, .8, 0, .4, .7, .85, .95, .75, 1.45, .1, 1.55]],
+  '6': [[.8, .02, .35, .5, .1, 1.1, .3, 1.58, .8, 1.45, .82, 1, .5, .85, .15, 1.05]],
+  '9': [[.82, .4, .55, .75, .2, .65, .18, .2, .6, 0, .82, .4, .72, 1, .45, 1.6]],
+}
+
+function cut(c: CanvasRenderingContext2D, text: string, x: number, y: number, r: () => number) {
+  for (const ch of text) {
+    for (const line of DIGITS[ch]) {
+      c.beginPath()
+      for (let i = 0; i < line.length; i += 2) c.lineTo(x + line[i] * 30 + (r() - .5) * 4, y + line[i + 1] * 30 + (r() - .5) * 4)
+      c.stroke()
+    }
+    x += 39
+  }
+}
 
 // The jamb beside a folding gate and the stretch of wall past it: a rendered post scratched with numbers, a drain
 // pipe, a red daub, thick cables and the silt banked at the foot (P24, right). It faces +z, stands on y = 0 and
@@ -32,9 +51,15 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     o.add(part)
   }
   const dark = new T.MeshStandardMaterial({ color: '#160f14', roughness: .8 })
-  slab(0, .2, .14, 0, render(seed + 1, '#8c6650', c => {
-    c.strokeStyle = 'rgba(40,24,22,.75)'; c.lineWidth = 4; c.lineCap = 'round'
-    chalkHand(c, '126', 118, 282, 50, { turn: -.08, color: '46,28,26', seed: seed + 11 }); chalkHand(c, '39', 122, 356, 46, { turn: .06, color: '46,28,26', seed: seed + 12 })
+  slab(0, .2, .14, 0, render(seed + 1, '#83604a', c => {
+    // Numbers cut in with a nail: a dark groove with a pale torn lip.
+    c.lineCap = 'round'; c.lineJoin = 'round'
+    for (const [dx, dy, tone, wide] of [[2, 3, 'rgba(226,200,170,.55)', 4], [0, 0, 'rgba(34,18,14,.85)', 3.5]] as const) {
+      c.strokeStyle = tone; c.lineWidth = wide
+      const n = random(seed + 8)
+      cut(c, '126', 74 + dx, 255 + dy, n); cut(c, '39', 96 + dx, 326 + dy, n)
+    }
+    c.strokeStyle = 'rgba(40,24,22,.75)'; c.lineWidth = 4
     const q = random(seed + 7)
     for (let i = 0; i < 16; i++) { const x = 40 + q() * 170, y = 260 + q() * 190; c.beginPath(); c.moveTo(x, y); c.lineTo(x + q() * 60 - 20, y + q() * 40 - 10); c.stroke() }
     // Long scores from crates and barrows, pale where they cut through the paint.

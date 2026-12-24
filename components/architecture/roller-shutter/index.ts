@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, random, rod, wire } from '../../../engine/objects'
 import { corrugatedSheet } from '../corrugated-sheet'
 import { canvasMap } from '../../../materials/canvas-map'
+import { selfLight } from '../self-light'
 import { timberBoard } from '../../signs/timber-board'
 
 // A corrugated roller shutter with an expanding scissor gate drawn part way across it, and the shop's painted
@@ -182,7 +183,7 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     painted(o, sign, .76, .36, .17, height + .24, .12, '#c0201a', seed + 3, 0, 'sign')
     const jamb = timberBoard({ text: board, width: .15, height: 1.34, seed: seed + 4 })
     jamb.name = 'board'; jamb.position.set(width / 2 + .15, 1.2, .08); o.add(jamb)
-    painted(o, neighbour, .32, .38, left + .04, height + .24, .13, '#161514', seed + 6, .04)
+    painted(o, neighbour, .32, .38, left + .04, height + .24, .13, '#161514', seed + 6, .04, 'neighbour')
     // A striped canvas flap hangs between the two boards, over a dark cloth knotted to the head of the shutter.
     const mid = -width / 2 - .02
     const stripes = canvasMap(128, 160, c => {
@@ -219,6 +220,10 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
     // Corrugated sheet roofs the frontage.
     o.add(corrugatedSheet(-.62, .62, height + .5, .02, .22, .05,
       new T.MeshStandardMaterial({ map: grime(seed + 8, '#77736a', 512, 128, 2.4), roughness: .55, metalness: .45 }), { seed: seed + 8 }))
+    // The lane under the slabs gets almost no sky, so the front carries a little light of its own, and the
+    // painted boards more, as pale paint does beside dirty iron.
+    selfLight(o, .035)
+    for (const part of o.children) if (part.name === 'sign' || part.name === 'board' || part.name === 'neighbour') selfLight(part, .12)
     return
   }
   // Boards: the name over the door, a neighbour's at the left, a striped one between and a tall one on the jamb.

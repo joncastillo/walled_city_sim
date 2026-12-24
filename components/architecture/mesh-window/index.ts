@@ -20,16 +20,6 @@ function paint(seed: number, base: string, w: number, h: number, dirt = 1, mark?
   return new T.MeshStandardMaterial({ map, roughness: .8 })
 }
 
-// Paint lifting in hard-edged flakes over red lead and rust, with dust lodged in streaks.
-function flaked(c: CanvasRenderingContext2D, q: () => number) {
-  for (let i = 0; i < 150; i++) {
-    const x = q() * 256, y = q() * 256, R = 1 + q() * q() * q() * 16
-    const scar = (dx: number, dy: number, tone: string) => { c.fillStyle = tone; c.beginPath(); const s = random(900 + i); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, d = R * (.35 + s() * .9); c.lineTo(x + dx + Math.cos(a) * d, y + dy + Math.sin(a) * d * .7) } c.fill() }
-    scar(0, -1.5, 'rgba(12,16,8,.75)'); scar(0, 0, i % 3 ? '#6d6a52' : '#6a3c24')
-  }
-  for (let i = 0; i < 120; i++) { c.fillStyle = 'rgba(196,190,160,' + q() * .3 + ')'; c.fillRect(q() * 256, q() * 256, 1, 3 + q() * q() * 24) }
-}
-
 export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, fixings = false }: { width?: number, height?: number, seed?: number, fixings?: boolean } = {}) {
   const r = random(seed)
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
@@ -40,7 +30,30 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   }
   // A tube in its own paint: wire() comes out nearly black here.
   const tube = (points: number[][], radius: number, color: string) => o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'catmullrom', .2), 60, radius, 8), new T.MeshStandardMaterial({ color, roughness: .55, metalness: .2 })))
-  const green = paint(seed, '#344229', 256, 256, 1.5, flaked), frame = paint(seed + 1, '#4e5944', 64, 512, 1.4)
+  const green = paint(seed, '#323d27', 512, 512, 1.5, (c, q) => {
+    // Old oil paint on sheet iron: rain tracks from every rail, blisters broken through to primer and rust,
+    // and the splash of the lane caked over the foot.
+    for (let i = 0; i < 130; i++) {
+      const x = q() * 512, y = [0, 225, 372][i % 3] + q() * 14, long = 14 + q() * q() * 130, g = c.createLinearGradient(0, y, 0, y + long)
+      g.addColorStop(0, i % 4 ? 'rgba(14,16,8,.45)' : 'rgba(190,190,158,.22)'); g.addColorStop(1, 'rgba(60,60,40,0)')
+      c.fillStyle = g; c.fillRect(x, y, 1 + q() * q() * 7, long)
+    }
+    for (let i = 0; i < 120; i++) {
+      const x = i % 2 ? q() * 512 : [0, 150, 300, 318, 512][i % 5] + (q() - .5) * 22, y = 512 - q() * q() * 512, R = 1.5 + q() * q() * q() * 16
+      for (const [fill, k] of [['rgba(154,158,124,.8)', 1.45], [i % 3 ? '#54301a' : '#6c4a2a', 1]] as const) {
+        c.fillStyle = fill; c.beginPath()
+        for (let a = 0; a < 10; a++) { const d = R * k * (.5 + q() * .8); c.lineTo(x + Math.cos(a * .63) * d, y + Math.sin(a * .63) * d) }
+        c.fill()
+      }
+    }
+    const foot = c.createLinearGradient(0, 390, 0, 512)
+    foot.addColorStop(0, 'rgba(84,72,50,0)'); foot.addColorStop(1, 'rgba(70,58,38,.8)')
+    c.fillStyle = foot; c.fillRect(0, 390, 512, 122)
+    for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(170,160,126,${.15 + q() * .4})`; c.fillRect(q() * 512, 512 - q() * q() * q() * 170, 1 + q() * 3, 1 + q() * 2) }
+  }), frame = paint(seed + 1, '#4a543f', 64, 512, 1.4, (c, q) => {
+    for (let i = 0; i < 60; i++) { c.fillStyle = i % 3 ? 'rgba(84,46,22,.85)' : 'rgba(160,164,134,.7)'; c.beginPath(); c.ellipse(i % 2 ? q() * 64 : (i % 4 ? 3 : 61), q() * 512, 1 + q() * q() * 8, 1 + q() * q() * 16, 0, 0, 7); c.fill() }
+  })
+  green.bumpMap = green.map; green.bumpScale = 1.6; green.roughness = .62
   const left = -width / 2, split = left + width * .62
   const mid = height * .5, high = height * .76
   // Warm light from the stair behind the upper lights.
@@ -125,6 +138,7 @@ function written(c: CanvasRenderingContext2D, text: string, x: number, y: number
   }
 }
 
+// Rain stains creep down from the top and one corner is torn away.
 function printNotice(c: CanvasRenderingContext2D, q: () => number) {
   c.textAlign = 'center'
   const hand = '"DFKai-SB", "KaiTi", "STKaiti", "AR PL UKai HK", cursive, serif'
@@ -154,10 +168,11 @@ function printNotice(c: CanvasRenderingContext2D, q: () => number) {
     c.fillStyle = run
     c.fillRect(x - wide / 2, 0, wide, len)
   }
-  // Creases from being folded in a pocket, each a light ridge beside its shadow.
-  for (const [x0, y0, x1, y1] of [[0, 164, 448, 156], [218, 0, 228, 320]]) for (const [d, tone] of [[0, 'rgba(90,64,30,.35)'], [2.5, 'rgba(255,240,200,.45)']] as const) {
-    c.strokeStyle = tone; c.lineWidth = 2; c.beginPath(); c.moveTo(x0 + d, y0 + d); c.lineTo(x1 + d, y1 + d); c.stroke()
+  // Folded once to be carried up, and cockled by the damp: a lit and a shaded side to each crease.
+  for (const [x0, y0, x1, y1] of [[0, 162, 448, 156], [222, 0, 230, 320], [0, 70, 130, 0], [300, 320, 448, 215]]) for (const [off, tone] of [[0, 'rgba(70,48,20,.35)'], [3, 'rgba(255,244,214,.4)']] as const) {
+    c.strokeStyle = tone; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x0, y0 + off); c.lineTo(x1 + off, y1 + off); c.stroke()
   }
+  for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(96,66,28,${.1 + q() * .35})`; c.beginPath(); c.arc(q() * 448, q() * 320, q() * q() * 4, 0, 7); c.fill() }
   // Old tape, gone brown and lifting.
   for (const [x, y, turn] of [[30, 22, -.7], [418, 26, .65], [34, 298, .6]]) {
     c.save(); c.translate(x, y); c.rotate(turn)

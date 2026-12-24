@@ -330,7 +330,9 @@ function lattice(o: T.Group) {
   // Twisted wire ties, rubbed bright, knot the bars in staggered rows.
   for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
     const x = -.4 + i * .135 + (r() - .5) * .02, y = .28 + k * .3 + (i % 2) * .12
-    for (const s of [-1, 1]) wire(o, [[x - .03, y - s * .014, .1], [x, y, .122], [x + .03, y + s * .014, .1]], .006, '#57534a')
+    // Two turns of thin wire each way, and the twisted tail left sticking out.
+    for (const s of [-1, 1]) for (const dy of [-.004, .004]) wire(o, [[x - .024, y - s * .012 + dy, .1], [x, y + dy, .121], [x + .024, y + s * .012 + dy, .1]], .0022, dy > 0 ? '#6e675a' : '#4a3426')
+    wire(o, [[x, y, .122], [x + (r() - .5) * .016, y - .016, .134], [x + (r() - .5) * .03, y - .034, .13]], .0017, '#8a857a')
   }
   // Shadow and grime pool along the foot of the gate, over the kerb stones.
   const shade = canvasMap(256, 64, c => { const f = c.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, 'rgba(8,6,4,.92)'); f.addColorStop(.55, 'rgba(8,6,4,.8)'); f.addColorStop(1, 'rgba(8,6,4,0)'); c.fillStyle = f; c.fillRect(0, 0, 256, 64) })
@@ -497,22 +499,6 @@ function latticeSurround(o: T.Group) {
   box(o, [.125, .795, .162], [.066, .074, .028], new T.MeshStandardMaterial({ color: '#c09a54', roughness: .34, metalness: .7 }))
 }
 
-// Old painted pipe: grime in runs, rust breaking through, a dull sheen.
-function weatheredPipe(base: string, seed: number) {
-  const map = canvasMap(64, 512, c => {
-    const r = random(seed)
-    c.fillStyle = base; c.fillRect(0, 0, 64, 512)
-    for (let i = 0; i < 70; i++) { c.fillStyle = i % 3 ? 'rgba(12,12,14,.28)' : 'rgba(190,196,196,.14)'; c.fillRect(r() * 64, r() * 512, 2 + r() * 10, 12 + r() * r() * 160) }
-    for (let i = 0; i < 26; i++) {
-      const x = r() * 64, y = r() * 512
-      c.fillStyle = 'rgba(112,56,28,' + (.35 + r() * .5) + ')'; c.beginPath(); c.ellipse(x, y, 2 + r() * r() * 13, 3 + r() * r() * 24, 0, 0, 7); c.fill()
-      c.fillRect(x, y, 1 + r() * 2, 10 + r() * 60)
-    }
-    for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? 'rgba(10,8,8,.4)' : 'rgba(215,205,190,.2)'; c.fillRect(r() * 64, r() * 512, 1.5, 1.5) }
-  })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .55, metalness: .35 })
-}
-
 function ironFrames(o: T.Group) {
   const door = fitted(o, 1.15, 2.5, .12, g => louvreDoor(g, { height: 2.2, door: .46, screen: .48 }))
   footShade(o, 1.3, 0, .1, .26)
@@ -542,7 +528,7 @@ function ironFrames(o: T.Group) {
     wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
   }
   // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
-  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, weatheredPipe(colour, 470 + Math.round(x * 10)), 14)
+  for (const [x, radius, colour] of [[-.5, .026, '#5c6a72'], [-.2, .03, '#48545e'], [-.06, .018, '#7a4a34']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, painted(colour, 464 + Math.round(x * 20)), 16)
   for (let i = 0; i < 10; i++) {
     const y = 2.46 + r() * .42, z = .1 + r() * .26
     rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
