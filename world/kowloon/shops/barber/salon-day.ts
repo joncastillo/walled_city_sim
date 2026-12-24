@@ -8,6 +8,7 @@ import { person } from '../../../../components/characters/people'
 import { customer } from '../../../../components/characters/worker/customer'
 import { teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
+import { hairTuft } from '../../../../components/props/hair-clippings'
 import { box, rod, paint } from '../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf, littleFingers } from './salon-manner'
@@ -1102,8 +1103,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // Snipped hair: it gathers on the floor behind the chair as he trims, the broom drives it along stroke by stroke,
   // and the little heap is gone by the time he is back at her head.
   const HAIRS = 130
-  const cuttings = new T.InstancedMesh(new T.TorusGeometry(.019, .0042, 3, 5, Math.PI * .9).rotateX(Math.PI / 2),
-    new T.MeshStandardMaterial({ color: '#17110d', roughness: .8 }), HAIRS)
+  const cuttings = new T.InstancedMesh(hairTuft(),
+    new T.MeshStandardMaterial({ color: '#1c130d', roughness: .45 }), HAIRS)
   cuttings.name = 'salon-cuttings'
   cuttings.frustumCulled = false
   const trimming = beats.findIndex(beat => beat.name === 'trim the nape'), sweepBeat = beats.findIndex(beat => beat.name === 'sweep')
