@@ -7,7 +7,7 @@ export const clinic: Fitting = {
     ['coat', 1.55, 0, 'n', 0, 0],
     ['medcab', 2.05, 0, 'n', 0, 0],
     ['consultdesk', 1.75, 0.3, 'n', 1.05, 0.56],
-    ['bodychart', 2.75, 0, 'n', 0, 0],
+    ['surgchart', 2.76, 0, 'n', 0, 0],
     ['tvlegs', 3.05, 0.0, 'n', 0.55, 0.8],
     ['stool', 2.98, 0.78, 'n', 0.3, 0.3],
     ['wallclock', 3.2, 0, 'n', 0, 0],
