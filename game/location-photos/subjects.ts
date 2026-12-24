@@ -24,7 +24,8 @@ const subjects: Record<string, string[]> = {
   'fish-ball-factory': ['shop-fishball-basket'],
   'barbecue-meat-factory': ['shop-meat-drum', 'shop-roast-pork'],
   blue3: ['shop-wahsing-counter', 'shop-wahsing-shelves', 'shop-wahsing-telephone', 'shop-wahsing-calendar', 'shop-wahsing-clock'],
-  city3: ['lane-iron-frames', 'lane-sign-keep-clear', 'lane-pipe-canopy', 'lane-drift-litter', 'lane-drift-heap', 'lane-drift-lamp'],
+  city3: ['lane-iron-frames', 'lane-sign-keep-clear', 'lane-pipe-canopy', 'lane-drift-litter', 'lane-drift-heap', 'lane-drift-lamp',
+    'lane-ajar-door'],
   moma96: ['lane-bulb', 'lane-gutter', 'lane-ribbed-sheet', 'shop-fishball-basket'],
 }
 

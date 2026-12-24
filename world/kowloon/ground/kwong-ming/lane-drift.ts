@@ -3,6 +3,7 @@ import { tag } from '../../../../engine/tag'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { serviceCanopy } from '../../../../components/electrical/service-canopy'
+import { ajarDoor } from '../../../../components/architecture/ajar-door'
 import { snackWrapper } from '../../../../components/street/snack-wrapper'
 import { newsprint, wrapper } from '../../../../components/props/street-litter/paper'
 import { centerAt } from '../tung-tau-tsuen/approach/plan'
@@ -24,6 +25,13 @@ export function laneDrift(g: T.Group, rest: (x: number, z: number) => number) {
   canopy.position.set(centerAt(-26.4), 0, -26.4)
   g.add(tag(canopy, 'lane-pipe-canopy'))
   lamp(g, centerAt(-26.3) - gateHalfWidth + .42, 2.04, -26.3)
+
+  // On the plain stretch of the right wall between the pipe post and the bill-pasted bay.
+  const door = ajarDoor()
+  const dz = -28.59, lean = Math.atan(centerAt(dz + .5) - centerAt(dz - .5))
+  door.position.set(centerAt(dz) - gateHalfWidth + .006, 0, dz)
+  door.rotation.y = Math.PI / 2 + lean
+  g.add(tag(door, 'lane-ajar-door'))
 
   const litter = (o: T.Object3D, across: number, z: number, turn: number, lift = 0) => {
     const [x, y, zz] = at(across, z)
