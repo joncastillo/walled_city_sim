@@ -1,0 +1,60 @@
+// Small things of the two 9/F wash rooms, which the brush workers use. Added after the floor was lit, so lit live.
+// Placed against the Blender wash room parts (tools-project/blender/b1/wc.py). All inferred. Keyed by review name.
+import * as T from 'three'
+import { box, paint, random, rod } from '../../../../engine/objects'
+import { floorY, toilets } from './plan'
+
+const floor9 = floorY(9)
+type Room = typeof toilets[number]
+type Kit = { g: T.Group, t: Room, mid: number, wet: number, floor: number, r: () => number }
+
+let damp: T.Material | undefined
+const water = () => damp ??= new T.MeshStandardMaterial({ color: '#171a17', roughness: .05, metalness: .25, transparent: true,
+  opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+function slop(g: T.Object3D, x: number, y: number, z: number, radius: number) {
+  const patch = new T.Mesh(new T.CircleGeometry(radius, 20), water())
+  patch.rotation.x = -Math.PI / 2
+  patch.scale.y = .7
+  patch.position.set(x, y, z)
+  g.add(patch)
+}
+
+// A scrub brush from the benches: a shouldered wooden back and rows of fibre tufts, standing on its bristles.
+function scrubBrush(g: T.Object3D, x: number, y: number, z: number, turn: number, r: () => number) {
+  const brush = new T.Group()
+  box(brush, [0, .038, 0], [.052, .02, .13], paint('#8a6236'))
+  for (const s of [-1, 1]) rod(brush, [0, .028, s * .065], [0, .048, s * .065], .026, paint('#8a6236'), 12)
+  for (let row = -2; row <= 2; row++) for (let k = -5; k <= 5; k++) {
+    const u = row * .0105, v = k * .0115
+    rod(brush, [u * 1.12 + (r() - .5) * .004, 0, v * 1.05], [u, .029, v], .0032, paint(k % 3 ? '#b59a62' : '#94784a'), 5)
+  }
+  brush.position.set(x, y, z)
+  brush.rotation.y = turn
+  g.add(brush)
+}
+
+const blocks: Record<string, (k: Kit) => void> = {
+  'toilet-bucket': ({ g, t, wet, r }) => {
+    const x = t.west + .24, z = t.south - .28
+    // Left to dry on the cistern lid, its top .983 m above the raised floor.
+    scrubBrush(g, (t.west + t.east) / 2 + .11, wet + .984, t.south - .1, 1.45 + r() * .25, r)
+    slop(g, x + .02, wet + .0012, z - .02, .17)
+    for (let i = 0; i < 6; i++) slop(g, x + .1 + r() * .14, wet + .0016 + i * .0001, z - .14 - r() * .16, .008 + r() * .016)
+  },
+}
+
+export function ninthFittings(parent: T.Object3D) {
+  const g = new T.Group()
+  g.userData.storey = 9
+  for (const [name, build] of Object.entries(blocks)) {
+    const r = random(900 + name.length * 13)
+    for (const t of toilets) {
+      const part = new T.Group()
+      part.name = 'detail-' + name
+      build({ g: part, t, mid: (t.west + t.east) / 2, floor: floor9, wet: floor9 + .05, r })
+      g.add(part)
+    }
+  }
+  g.traverse(o => { o.userData.excludeFromBake = true })
+  parent.add(g)
+}

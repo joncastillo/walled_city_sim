@@ -1,5 +1,6 @@
 import { toiletExtras } from './toilet-extras'
 import { upperFittings } from './upper-fittings'
+import { ninthFittings } from './ninth-fittings'
 import { washDress } from './washroom-dress'
 import { opening as link } from '../../../../components/architecture/workshop-link'
 import * as T from 'three'
@@ -263,11 +264,14 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     rod(g, [x + .14, floor + .62, back - .06], [x + .14, floor + .14, back - .06], .011, iron, 6)
   }
 
+  // The parts 9/F has so far.
+  const onNinth = /^(bucket)/
+
   // Puts a toilet part on floor n: they are modelled standing on the first floor, and the floors are all one stack.
   function washPart(n: number, name: string) {
     // 10/F is the one upper floor walked into. It has no light bake for the painted walls and door, which glare, so it
     // takes the fittings only.
-    if (n < 1 || (n > 4 && n !== 7 && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
+    if (n < 1 || (n > 4 && n !== 7 && !(n === 9 && onNinth.test(name)) && (n !== 10 || /^(walls|floor|ceiling|door)/.test(name)))) return false
     const lifted = new T.Group()
     if (!b1Part(lifted, name)) return false
     lifted.position.y = floorY(n) - floorY(1)
@@ -601,6 +605,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   }
   const brushRooms = floorPlan(9)
   upperFittings(g, seated, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
+  if (hasB1Part('bucket0')) ninthFittings(g)
   if (fitted.rooms) tenthFlats(g)
   return g
 }
