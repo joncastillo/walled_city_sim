@@ -140,6 +140,7 @@ function finishes() {
     frame: m('#4a2a1a', .55), skirt: m('#3a1f18', .5), lacquer: m('#7c1c12', .34), gold: m('#c29a3f', .4, { metalness: .65 }),
     brass: m('#8d6f34', .42, { metalness: .8 }), iron: m('#3f3a34', .6, { metalness: .6 }), tin: m('#ffffff', .62, { metalness: .45, map: rusty(31), side: T.DoubleSide }),
     ash: m('#8a857d', 1), ember: m('#2a0d06', .8, { emissive: '#ff5a14', emissiveIntensity: 1.2 }),
+    slip: m('#b02a20', .8, { emissive: '#4a100a' }), foil: m('#c9a23f', .5, { metalness: .3, emissive: '#3a2a0a' }),
     incense: m('#a8622c', .95, { emissive: '#4a2a10' }), red: m('#a3201a', .75), pink: m('#c85a66', .9), paper: m('#cdb477', .95, { side: T.DoubleSide }),
     edge, gilt: m('#ffffff', .6, { map: jossFace('#cfa436', 12) }), silver: m('#ffffff', .6, { map: jossFace('#b9bbb4', 13) }),
     straw: m('#a98a4f', .95), skin: m('#c2a374', .7), oil: m('#7a5a16', .18, { transparent: true, opacity: .85 }),
@@ -264,9 +265,9 @@ function coils(g: T.Group, m: Finishes, y: number, tall: number) {
       rod(g, [x, top + .03, z], [p.x, p.y, p.z], .0009, m.paper, 3)
     }
     rod(g, [x, top, z], [x, top - high - .06, z], .0009, m.paper, 3)
-    block(g, [x, top - high - .17, z], [.085, .23, .002], m.red, seed * .7, .001)
-    block(g, [x, top - high - .17, z], [.05, .17, .0035], m.gold, seed * .7, .001)
-    block(g, [x, top - high - .17, z], [.036, .15, .0048], m.red, seed * .7, .001)
+    block(g, [x, top - high - .17, z], [.085, .23, .002], m.slip, seed * .7, .001)
+    block(g, [x, top - high - .17, z], [.05, .17, .0035], m.foil, seed * .7, .001)
+    block(g, [x, top - high - .17, z], [.036, .15, .0048], m.slip, seed * .7, .001)
     turned(g, [x, top - high - .34, z], [[0, 0], [.008, .02], [.014, .05], [.004, .058], [0, .058]], m.gold, 10)
   }
 }

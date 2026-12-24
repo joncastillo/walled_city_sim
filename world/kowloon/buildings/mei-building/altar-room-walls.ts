@@ -4,6 +4,8 @@
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { painted } from '../../../../materials/scans'
+import merit from './art/merit-roll-8f.webp'
 import { floorPlan, doorway, rect } from './layout'
 import { floorY, toilets, toiletDoor } from './plan'
 import { doorHead } from './rooms/module'
@@ -194,6 +196,43 @@ export function altarRoomWalls(parent: T.Object3D) {
     weep.position.set(a.east - .62, y + 2.04, a.south - e - .002); weep.rotation.y = Math.PI
     g.add(weep)
   }
+  // West: the wall by the door, and the two outer walls of the washroom that stand in the room.
+  const west = wallPaint({ wide: wc.north - a.north, seed: 8104 })
+  const washN = wallPaint({ wide: wc.east - a.west, seed: 8105 })
+  const washE = wallPaint({ wide: a.south - wc.north, seed: 8106 })
+  const mid = (wc.west + wc.east) / 2
+  wallSheet(g, 'w', a.west + e, a.north, wc.north, y, tall, sheet(west), west)
+  wallSheet(g, 's', wc.north - e, a.west, wc.east, y, tall, sheet(washN), washN, [[mid - toiletDoor / 2, mid + toiletDoor / 2, 0, doorHead]])
+  wallSheet(g, 'w', wc.east + e, wc.north, a.south, y, tall, sheet(washE), washE)
+  // The flat's porcelain fuses on a varnished board by the door, the leads climbing from them to the ceiling.
+  {
+    const x = a.west, z = a.north + 1.5, h = y + 2.3
+    const board = solid('#3d2517', .55), china = solid('#d8d3c2', .28), black = solid('#171514', .5), copper = solid('#9a5c30', .4)
+    box(g, [x + .012, h, z], [.022, .17, .3], board)
+    for (const dz of [-.085, 0, .085]) {
+      box(g, [x + .04, h - .012, z + dz], [.036, .085, .055], china)
+      box(g, [x + .062, h - .012, z + dz], [.012, .05, .036], china)
+      for (const dy of [-.03, .03]) rod(g, [x + .058, h - .012 + dy, z + dz], [x + .064, h - .012 + dy, z + dz], .006, copper, 8)
+    }
+    box(g, [x + .026, h + .062, z], [.006, .012, .25], black)
+    wire(g, [[x + .022, h + .08, z - .085], [x + .012, h + .16, z - .1], [x + .012, y + tall - .004, z - .13]], .005, '#2a2622')
+    wire(g, [[x + .022, h + .08, z + .085], [x + .012, h + .15, z + .09], [x + .012, y + tall - .004, z + .07]], .005, '#c9c2aa')
+  }
+  // The hall's merit roll, pasted on the washroom's side wall where it faces the altar end.
+  {
+    const red = painted(merit)
+    const roll = new T.Mesh(new T.PlaneGeometry(.5, .667, 8, 8), new T.MeshStandardMaterial({ map: red, roughness: .85, side: T.DoubleSide,
+      emissive: '#ffffff', emissiveMap: red, emissiveIntensity: .18 }))
+    const p = roll.geometry.attributes.position
+    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 31 + p.getY(i) * 9) * .0025 + (Math.abs(p.getX(i)) > .2 && p.getY(i) < -.27 ? .012 : 0))
+    roll.geometry.computeVertexNormals()
+    roll.position.set(wc.east + .012, y + 1.55, 2.45)
+    roll.rotation.set(0, Math.PI / 2, .012)
+    g.add(roll)
+    const brass = solid('#8d6f34', .42)
+    for (const dz of [-.23, .23]) rod(g, [wc.east + .002, y + 1.87, 2.45 + dz], [wc.east + .02, y + 1.87, 2.45 + dz], .009, brass, 8)
+  }
+
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }
