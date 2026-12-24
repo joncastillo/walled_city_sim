@@ -31,6 +31,7 @@ import { sewingSurfaces } from './sewing-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
+import { altarRoomFinish } from './altar-room-finish'
 import { floorFittings } from './fittings'
 import { dressWash } from './toilet-wear'
 import { dampWell, dressUpper } from './stair-wear'
@@ -598,5 +599,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const brushRooms = floorPlan(9)
   upperFittings(g, seated, (['north', 'south', 'east'] as const).flatMap(side => windowsOn(side, brushRooms).map(h => ({ side, ...h }))))
   if (fitted.rooms) tenthFlats(g)
+  // Sheets and fittings of the altar room on 8/F, all outside the light bake.
+  if (fitted.rooms) about(g, 'home-walls', () => altarRoomFinish(g))
   return g
 }
