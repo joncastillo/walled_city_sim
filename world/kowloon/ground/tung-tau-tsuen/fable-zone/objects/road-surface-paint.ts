@@ -108,13 +108,27 @@ function marks(c: C) {
   })
   cracks(c, mark.longCracks, r, 6, 'rgba(18,17,16,.62)')
   // Crazing: the surface broken into blocks the size of a hand, the net fading out toward its edge.
-  { const [x, y, w, h] = mark.crazed, n = 15, at: [number, number][][] = []
+  { const [x, y, w, h] = mark.crazed, n = 19, at: [number, number][][] = []
     for (let i = 0; i <= n; i++) { at.push([]); for (let j = 0; j <= n; j++) at[i].push([x + (i + (r() - .5) * 1.1) * w / n, y + (j + (r() - .5) * 1.1) * h / n]) }
     const edge = (a: [number, number], b: [number, number]) => {
       const far = Math.hypot((a[0] + b[0]) / 2 - x - w / 2, (a[1] + b[1]) / 2 - y - h / 2) / (w / 2)
       if (far > .5 + r() * .45 || r() < .12) return
-      c.strokeStyle = 'rgba(18,17,16,' + (.62 - far * .4) + ')'; c.lineWidth = .5 + r() * 1.1; c.beginPath(); c.moveTo(...a)
-      c.lineTo((a[0] + b[0]) / 2 + (r() - .5) * 5, (a[1] + b[1]) / 2 + (r() - .5) * 5); c.lineTo(...b); c.stroke()
+      // Each crack is a ragged line of several kinks, with the stain of the fines that water pumps out of it lying
+      // to both sides: a wide faint band under a narrow black one whose width changes along its length.
+      const kinks: [number, number][] = [a]
+      for (let k = 1; k < 4; k++) kinks.push([a[0] + (b[0] - a[0]) * k / 4 + (r() - .5) * 4.5, a[1] + (b[1] - a[1]) * k / 4 + (r() - .5) * 4.5])
+      kinks.push(b)
+      const line = (wide: number, ink: string) => { c.strokeStyle = ink; c.lineWidth = wide; c.beginPath(); kinks.forEach((q, k) => k ? c.lineTo(...q) : c.moveTo(...q)); c.stroke() }
+      line(5 + r() * 4, 'rgba(34,30,24,' + (.13 - far * .08) + ')')
+      line(2.2 + r() * 1.5, 'rgba(120,112,98,' + (.1 - far * .05) + ')')
+      for (let k = 0; k < 4; k++) { c.strokeStyle = 'rgba(12,11,10,' + (.75 - far * .45) + ')'; c.lineWidth = .4 + r() * r() * 1.9; c.beginPath(); c.moveTo(...kinks[k]); c.lineTo(...kinks[k + 1]); c.stroke() }
+    }
+    // The worst of it has sunk a little and holds damp; a few blocks near the heart have lost their surface.
+    blot(c, 0, 0, x + w / 2, y + h / 2, w * .42, 'rgba(26,24,20,.2)', false)
+    for (let k = 0; k < 5; k++) {
+      const i = 6 + Math.floor(r() * 7), j = 6 + Math.floor(r() * 7), quad = [at[i][j], at[i + 1][j], at[i + 1][j + 1], at[i][j + 1]]
+      c.fillStyle = 'rgba(20,19,17,' + (.3 + r() * .3) + ')'; c.beginPath(); quad.forEach((q, n) => n ? c.lineTo(q[0] + (r() - .5) * 3, q[1] + (r() - .5) * 3) : c.moveTo(...q)); c.closePath(); c.fill()
+      for (let n = 0; n < 14; n++) { c.fillStyle = 'rgba(150,144,130,.5)'; c.fillRect(quad[0][0] + r() * w / 19, quad[0][1] + r() * h / 19, 1 + r(), 1 + r()) }
     }
     for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { if (i < n) edge(at[i][j], at[i + 1][j]); if (j < n && r() < .8) edge(at[i][j], at[i][j + 1]) } }
   for (const rect of [mark.longCracks]) { const [x, y, w, h] = rect; c.save(); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 60; i++) { const s = Math.floor(r() * 4), a = r(); blot(c, 0, 0, s < 2 ? x + a * w : s === 2 ? x : x + w, s < 2 ? (s ? y + h : y) : y + a * h, 26, 'rgba(0,0,0,1)', false) } c.restore() }
