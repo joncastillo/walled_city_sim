@@ -265,13 +265,17 @@ function showWho(open) {
   Object.assign($('who-toggle'), { textContent: open ? '-' : '+', ariaExpanded: String(open), ariaLabel: open ? 'Hide the names of these agents' : 'Show the names of these agents', title: open ? 'Hide the names' : 'Show who they are' })
 }
 $('who-toggle').onclick = () => showWho($('who').hidden)
+$('crew-open').onclick = () => $('crew').showModal()
+$('crew-close').onclick = () => $('crew').close()
+// A click on the dark area around the card closes it too.
+$('crew').onclick = event => { if (event.target === $('crew')) $('crew').close() }
 
 // What each agent last said, as small speech bubbles in the speaker's colour: the latest twenty, and twenty more
 // each time "Show more" at the end of the list is pressed.
 const SAID = 20
-let said = SAID
+let showing = SAID
 function drawSaid(reports) {
-  $('doing').replaceChildren(...reports.slice(0, said).map(item => {
+  $('doing').replaceChildren(...reports.slice(0, showing).map(item => {
     const line = make('li', 'flex items-start gap-2'), bubble = make('div', 'min-w-0 rounded-xl rounded-tl-sm bg-panel px-2.5 py-1.5 text-xs ' + (item.done ? 'text-muted' : 'text-ivory'))
     const pic = item.pic || item.source.toLowerCase(), name = make('span', 'font-semibold', item.source.charAt(0).toUpperCase() + item.source.slice(1))
     tinted(bubble, name, tint({ colour: item.colour, pic }))
@@ -280,9 +284,9 @@ function drawSaid(reports) {
     line.append(portrait(pic, 22), bubble)
     return line
   }))
-  if (reports.length <= said) return
+  if (reports.length <= showing) return
   const last = make('li', 'pl-8'), more = make('button', 'ghost min-h-8 px-3 text-xs', 'Show more')
-  Object.assign(more, { type: 'button', onclick: () => { said += SAID; drawSaid(reports) } })
+  Object.assign(more, { type: 'button', onclick: () => { showing += SAID; drawSaid(reports) } })
   last.append(more)
   $('doing').append(last)
 }
@@ -290,7 +294,10 @@ function drawSaid(reports) {
 call('working?2').then(({ agents, who = [], reports = [] }) => {
   $('working').textContent = agents === 1 ? '1 AI agent is hard at work, building the Walled City!'
     : agents > 0 ? count(agents) + ' AI agents are hard at work, building the Walled City!' : 'No agent is at work right now. This is what they did last.'
-  $('crew').hidden = !(agents > 0) && !reports.length
+  // The header button says how many are at work, and opens the card.
+  $('crew-open').hidden = !(agents > 0) && !reports.length
+  // A phone has room for "3 at work" only.
+  $('crew-count').replaceChildren(...(agents > 0 ? [count(agents) + ' ', make('span', 'hidden sm:inline', agents === 1 ? 'AI agent ' : 'AI agents '), 'at work'] : ['Agents']))
   $('who-toggle').hidden = !who.length
   showWho(false)
   $('who').replaceChildren(...who.map(one => {

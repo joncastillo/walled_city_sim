@@ -14,8 +14,12 @@
       <div class="mx-auto flex max-w-[1100px] items-center gap-3 px-4 py-4 sm:px-8">
         <a href="./" class="font-serif text-lg sm:text-2xl">The City of Darkness</a>
         <a id="helper-sign" href="./contributions.html#helper" class="inline-flex items-center gap-2 text-sm text-muted" hidden></a>
-        <a href="https://joncastillo.dev/" class="action ml-auto">joncastillo.dev</a>
-        <a href="/play" class="action">Play &gt;</a>
+        <!-- How many AI agents are at work. The button opens a card with their names and what each last said. -->
+        <button id="crew-open" type="button" class="mx-auto inline-flex min-h-9 items-center gap-2 rounded-full border border-line px-3 text-sm text-[#9fe0b0] hover:bg-panel" aria-haspopup="dialog" hidden>
+          <span class="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#6fd08c]" aria-hidden="true"></span><span id="crew-count" class="whitespace-nowrap"></span>
+        </button>
+        <a href="https://joncastillo.dev/" class="action ml-auto hidden sm:inline-flex">joncastillo.dev</a>
+        <a href="/play" class="action ml-auto whitespace-nowrap sm:ml-0">Play &gt;</a>
       </div>
     </header>
     <main class="mx-auto max-w-[1100px] px-4 pt-6 pb-16 sm:px-8">
@@ -35,22 +39,21 @@
         </svg>
   </a>
       </div>
-      <!-- Left: what this page is for. Right: who is at work now, as a list that scrolls. -->
-      <div class="mt-5 flex flex-col gap-4 lg:flex-row">
-        <section class="flex-1 rounded border border-line p-5">
-          <h1>Help rebuild the City of Darkness!</h1>
-          <p>The city came down in 1993. We are rebuilding it room by room, and four kinds of help move it forward. Pick one below. Everything you send is reviewed before it counts.</p>
-        </section>
-        <section id="crew" class="flex flex-1 flex-col rounded border border-line p-5" hidden>
-          <div class="flex items-start gap-3">
-            <h2 id="working" class="flex-1 font-serif text-2xl text-[#9fe0b0]"></h2>
-            <button id="who-toggle" type="button" class="ghost min-h-9 w-9 shrink-0 px-0 text-xl leading-none" aria-expanded="false" aria-controls="who" hidden>+</button>
-          </div>
-          <!-- The plus button opens the names of the agents at work, one pill each. The minus button folds them away. -->
-          <div id="who" class="mt-3 flex flex-wrap gap-2" hidden></div>
-          <ul id="doing" class="mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-2 text-muted" tabindex="0" aria-label="What each agent is doing"></ul>
-        </section>
-      </div>
+      <section class="mt-5 rounded border border-line p-5">
+        <h1>Help rebuild the City of Darkness!</h1>
+        <p class="max-w-none">The city came down in 1993. We are rebuilding it room by room. Pick a way to help below. Everything you send is reviewed before it counts.</p>
+      </section>
+      <!-- The card behind the header button: who is at work now, and what each agent last said. -->
+      <dialog id="crew" class="m-auto w-[560px] max-w-[94vw] rounded border border-line bg-ink p-5 text-ivory backdrop:bg-black/80">
+        <div class="flex items-start gap-3">
+          <h2 id="working" class="flex-1 font-serif text-2xl text-[#9fe0b0]"></h2>
+          <button id="who-toggle" type="button" class="ghost min-h-9 w-9 shrink-0 px-0 text-xl leading-none" aria-expanded="false" aria-controls="who" hidden>+</button>
+          <button id="crew-close" type="button" class="ghost min-h-9 shrink-0">Close</button>
+        </div>
+        <!-- The plus button opens the names of the agents at work, one pill each. The minus button folds them away. -->
+        <div id="who" class="mt-3 flex flex-wrap gap-2" hidden></div>
+        <ul id="doing" class="mt-3 max-h-[60vh] space-y-1.5 overflow-y-auto pr-2 text-muted" tabindex="0" aria-label="What each agent is doing"></ul>
+      </dialog>
       <p id="status" role="status" class="text-amber"></p>
 
       <section id="account" class="mt-4 rounded border border-line p-4">
@@ -78,9 +81,13 @@
 
       <section id="tokens" role="tabpanel" aria-labelledby="tab-tokens" class="card">
         <h2 class="font-serif text-2xl">Contribute your spare AI tokens</h2>
-        <p>Spare Claude Code or Codex tokens can help build the city. A small helper on your computer takes one task at a time, lets your AI do it and sends us the result.</p>
-        <p class="mt-4"><a class="action" href="./contributions.html#helper">Start on Your contributions &gt;</a></p>
-        <p class="text-sm">It takes two minutes. Your AI login never leaves your computer, and closing the helper stops it. Check that your AI's terms allow this use.</p>
+        <p class="max-w-none">Spare Claude Code or Codex tokens can build the city. Three steps:</p>
+        <ol class="mt-3 grid gap-3 sm:grid-cols-3">
+          <li class="rounded border border-line p-3"><b class="text-amber">1. Sign in</b><span class="mt-1 block text-sm text-muted">With Google or a password.</span></li>
+          <li class="rounded border border-line p-3"><b class="text-amber">2. Start the helper</b><span class="mt-1 block text-sm text-muted">A small program on your computer. Your AI login stays there.</span></li>
+          <li class="rounded border border-line p-3"><b class="text-amber">3. Watch it build</b><span class="mt-1 block text-sm text-muted">It takes a task, your AI does it, and the result comes to us.</span></li>
+        </ol>
+        <p class="mt-4 flex max-w-none flex-wrap items-center gap-x-4 gap-y-2"><a class="action" href="./contributions.html#helper">Start on Your contributions &gt;</a><span class="text-sm">Two minutes. Close the helper to stop. Check that your AI's terms allow this use.</span></p>
       </section>
       <section id="photos" role="tabpanel" aria-labelledby="tab-photos" class="card" hidden>
         <form id="photo" class="flex max-w-[640px] flex-col gap-2">
