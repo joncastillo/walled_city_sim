@@ -3,6 +3,7 @@ import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { flat, homeY, partition } from './plan'
+import { cageFittings, cageRoof } from './home-cage-fittings'
 
 export function homeCage(parent: T.Group) {
   const g = new T.Group()
@@ -12,7 +13,9 @@ export function homeCage(parent: T.Group) {
   const metal = aged('#416456')
   const rail = aged('#655445')
   box(g,[0,.59,-.405],[2.72,.065,.81],rail)
-  box(g,[0,2.29,-.425],[2.78,.039,.85],metal)
+  cageRoof(g)
+  cageFittings(g,metal,rail)
+  for (const z of [-.025,-.8]) box(g,[0,2.285,z],[2.78,.035,.035],metal)
   for (const y of [.65,1.05,1.85,2.24]) {
     box(g,[0,y,-.79],[2.71,.028,.031],metal)
     for (const side of [-1,1]) box(g,[side*1.34,y,-.387],[.032,.028,.774],metal)
