@@ -45,7 +45,7 @@ export function shirtFittings(f: Fit, waist: number) {
   const top = neck.y - .012, long = top - waist - .012
   pin('school-placket', cellUV(f.onFront(['Top'], 0, top - long / 2, .024, long, .0022, 7), kitCell('placket')))
   pin('school-badge', cellUV(f.onFront(['Top'], -.052, arm.y - .075, .05, .05, .0022, 4), kitCell('crest')))
-  pin('school-belt', cellUV(bandRound(f.girth(['Bottom'], waist - .008, .01), waist - .012, waist + .012, .0045, 1, .003, 32), kitCell('leather', 14)), gloss)
+  pin('school-belt', cellUV(bandRound(f.girth(['Bottom'], waist - .008, .01), waist - .012, waist + .012, .008, 1, .004, 32), kitCell('leather', 14)), gloss)
 }
 
 // Spectacles for a schoolboy of the 1980s: round-cornered black plastic frames, a little big for his face. They

@@ -72,7 +72,7 @@ function paint(c: Ctx) {
   into('badge', (w, h) => crest(w, h, true))
   // A school badge for a shirt pocket (the school is invented): white cloth with a dark blue shield.
   into('crest', (w, h) => {
-    c.fillStyle = '#e9e7df'; c.fillRect(0, 0, w, h); weave(w, h, 'rgba(255,255,255,.3)', 'rgba(120,120,110,.12)', 1200)
+    c.fillStyle = '#e8e5d9'; c.fillRect(0, 0, w, h); weave(w, h, 'rgba(255,255,255,.14)', 'rgba(120,120,110,.05)', 1200)
     stitch(6, 8, w - 6, 8, 'rgba(120,120,112,.7)'); stitch(6, 8, 6, h - 8, 'rgba(120,120,112,.7)'); stitch(w - 6, 8, w - 6, h - 8, 'rgba(120,120,112,.7)'); stitch(6, h - 8, w - 6, h - 8, 'rgba(120,120,112,.7)')
     c.save(); c.translate(w * .26, h * .2); crest(w * .48, h * .56, false); c.restore()
   })
@@ -96,10 +96,10 @@ function paint(c: Ctx) {
   // Chequered walnut of the revolver's grip.
   into('grip', (w, h) => { c.fillStyle = '#5a3824'; c.fillRect(0, 0, w, h); for (let i = -h; i < w; i += 5) { c.strokeStyle = 'rgba(24,12,6,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke() } })
   into('green', (w, h) => { c.fillStyle = PATCH; c.fillRect(0, 0, w, h); weave(w, h, 'rgba(214,218,186,.15)', 'rgba(30,36,20,.16)', 1800) })
-  into('white', (w, h) => { c.fillStyle = '#e9e7df'; c.fillRect(0, 0, w, h); weave(w, h, 'rgba(255,255,255,.3)', 'rgba(120,120,110,.12)', 1400) })
+  into('white', (w, h) => { c.fillStyle = '#e4e1d5'; c.fillRect(0, 0, w, h); weave(w, h, 'rgba(255,255,255,.14)', 'rgba(120,120,110,.05)', 1400) })
   // The buttoned front of a white school shirt: a stitched strip with four pearl buttons.
   into('placket', (w, h) => {
-    c.fillStyle = '#ebe9e1'; c.fillRect(0, 0, w, h); weave(w, h, 'rgba(255,255,255,.3)', 'rgba(120,120,110,.12)', 900)
+    c.fillStyle = '#e8e5d9'; c.fillRect(0, 0, w, h); weave(w, h, 'rgba(255,255,255,.14)', 'rgba(120,120,110,.05)', 900)
     stitch(7, 0, 7, h, 'rgba(120,120,112,.6)'); stitch(w - 7, 0, w - 7, h, 'rgba(120,120,112,.6)')
     for (let i = 0; i < 4; i++) { const y = 20 + i * 40; c.fillStyle = 'rgba(90,90,84,.35)'; c.beginPath(); c.arc(w / 2 + 1, y + 1.5, 6, 0, 6.3); c.fill(); button(w / 2, y, 5.5); c.fillStyle = '#f4f2ea'; c.beginPath(); c.arc(w / 2, y, 4, 0, 6.3); c.fill(); c.fillStyle = '#8f8f88'; c.fillRect(w / 2 - 1.6, y - .6, 1.2, 1.2); c.fillRect(w / 2 + .6, y - .6, 1.2, 1.2) }
   })
