@@ -4,6 +4,7 @@
 import * as T from 'three'
 import { box, rod, paint, random, type XYZ } from '../../engine/objects'
 import { tradeDrafts } from '../household/trade-drafts'
+import { cookThings } from './cook-things'
 
 const steel = '#66675f', iron = '#2e2b26', wood = '#5c3f29', paper = '#b9ae90', enamel = '#b8b6aa'
 const red = '#7e2c24', blue = '#3c5670', flour = '#cfc9b8', dough = '#c9bb95', rubber = '#24221f'
@@ -182,6 +183,7 @@ const byKind: Record<string, Dress> = {
       slab(g, [x, y, .012], [.072, .048, .002], '#6b6252').rotation.z = t
     }
   },
+  cookcorner: cookThings,
   bottles: () => {},
   mahjong: (g, b) => {
     for (const [i, [x, z]] of ([[.34, .42], [-.45, .3], [.2, -.48], [-.3, -.4], [.5, -.1]] as const).entries())
