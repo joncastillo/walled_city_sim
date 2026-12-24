@@ -449,10 +449,11 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   walk('behind', 'bow')
   // The comb lifts a little hair at the nape and the scissors cut along it, from behind.
   const nape = (side: 'L' | 'R', az: number, el: number) => ({
-    at: scalp(az, el, side === 'L' ? .075 : .11),
+    // Far enough out that the blade tips meet the hair and do not sink into it.
+    at: scalp(az, el, side === 'L' ? .075 : .132),
     turn: turned(neck, side, v(side === 'L' ? .75 : -.75, .45, -.5), v(side === 'L' ? .2 : -.2, -.5, -.85)),
   })
-  const cut = (az: number, el = -.3) => {
+  const cut = (az: number, el = -.72) => {
     const R = nape('R', az + .35, el - .06), L = nape('L', az - .35, el + .06)
     return { R: R.at, turnR: R.turn, L: L.at, turnL: L.turn }
   }
@@ -467,8 +468,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     // Then throws it open, scissors high.
     [6.75, { L: own(-.27, 1.27, -.33), turnL: mine('L', [-.2, .4, -.85], [.4, -.4, .7]) }],
     [7.45, { L: own(-.36, 1.24, -.3), turnL: mine('L', [-.5, -.45, -.75], [.1, -.8, .55]), R: own(.36, 1.4, -.16), turnR: mine('R', [.4, .75, -.5], [-.6, .1, -.8]), lean: .05, tilt: -.26, hip: .085, nod: .08, brows: 1, smile: 1, gripL: .1 }],
-    [8.6, { ...cut(.5, -.3), lean: -.38, nod: -.4, tilt: .1, brows: .1, smile: .2, hip: .012 }],
-    [11.2, { ...cut(-.1, -.35) }],
+    [8.6, { ...cut(.5), lean: -.38, nod: -.4, tilt: .1, brows: .1, smile: .2, hip: .012 }],
+    [11.2, { ...cut(-.1, -.78) }],
     [12.1, { R: own(.2, 1.2, -.24), L: own(-.18, 1.2, -.24), lean: -.12, nod: -.2, tilt: .15, smile: .6, hip: .045 }],
   ], {
     client: 'bow',
@@ -1114,6 +1115,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       sweeping.quaternion.setFromUnitVectors(stowedAxis, axis).multiply(stowedTurn)
     }
     strew(now)
+    drop(now)
     return { beat: beat.name, index: i, t, walking: !!clip, toolR, toolL, pose }
   }
 
@@ -1132,6 +1134,29 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   floor.scale.copy(model.scale)
   floor.updateMatrix()
   const tuft = new T.Object3D(), noise = (i: number) => Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1
+  // Snips on their way down from the blades: each drops from the nape, turning, and is gone at the floor.
+  const falling = new T.InstancedMesh(cuttings.geometry, cuttings.material, 14)
+  falling.name = 'salon-snips'
+  falling.frustumCulled = false
+  function drop(now: number) {
+    const t = now - starts[trimming], snipping = t > 2 && t < 4.4 || t > 8.7 && t < 11.3
+    falling.visible = snipping
+    if (!snipping) return
+    const root = scalp(0, -.85, .03)()
+    for (let i = 0; i < falling.count; i++) {
+      // Each falls for .55 s, staggered; .5 * 9.8 m/s2 slowed by the air.
+      const age = (t + noise(i) * .55) % .55, turn = Math.floor((t + noise(i) * .55) / .55)
+      tuft.position.copy(root)
+      tuft.position.x += (noise(3 * i + turn) - .5) * .13 + .03 * Math.sin(age * 11 + i)
+      tuft.position.z += (noise(5 * i + turn) - .2) * .07
+      tuft.position.y = Math.max(.01, root.y - 3.6 * age * age)
+      tuft.rotation.set(age * 7 + i, i * 2.4, age * 5)
+      tuft.scale.setScalar(.35 + .4 * noise(7 * i + turn))
+      tuft.updateMatrix()
+      falling.setMatrixAt(i, tuft.matrix)
+    }
+    falling.instanceMatrix.needsUpdate = true
+  }
   function strew(now: number) {
     const since = now - starts[sweepBeat]
     const s = since > 0 ? swept(Math.min(since, SWEEP)) : 0, { n, u } = strokeAt(s)
@@ -1515,7 +1540,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   return {
-    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, cuttings], person: self, update, seek, face: perform, little, beats, starts, duration: loop,
+    model, client, extras: [laidScissors, laidTea, sweeping, note, lock.mesh, cuttings, falling], person: self, update, seek, face: perform, little, beats, starts, duration: loop,
     held, targets: { tray, tea: teaAt, spray: sprayAt, comb: combAt, stowedGrip },
     attend(on: boolean) { attending = on },
     get broom() { return broomNow },
