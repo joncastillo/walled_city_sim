@@ -8,7 +8,8 @@ export function occupancy(g: T.Object3D, above: number) {
   const taken: T.Box3[] = []
   g.updateMatrixWorld(true)
   const inverse = g.matrixWorld.clone().invert(), at = new T.Matrix4()
-  const add = (box: T.Box3, m: T.Matrix4) => { const b = box.clone().applyMatrix4(m); if (b.max.y > above) taken.push(b) }
+  // Stains and grime painted on flat sheets along a wall take up no room.
+  const add = (box: T.Box3, m: T.Matrix4) => { const b = box.clone().applyMatrix4(m); if (b.max.y > above && b.max.z - b.min.z > .0035) taken.push(b) }
   g.traverse(node => {
     const mesh = node as T.InstancedMesh
     if (!mesh.isMesh) return
