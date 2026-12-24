@@ -3,10 +3,10 @@ import { lampLevel } from '../../../../../../components/street/lamp-post'
 import { poolGain } from '../../../../../../engine-project/lighting/look'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { seeded } from './canvas-lorry-kit'
-import { BRUSH, withBrush } from './canvas-lorry-skins'
+import billPicture from '../assets/street-lamp/bill.webp?url'
 
-// Painted pictures for the street lamp. All drawn in code; the wording of the plate, the lamp's number and the
-// pasted bills are invented.
+// Painted pictures for the street lamp. All drawn in code but the handbill; the wording of the plate, the lamp's
+// number and the bill are invented.
 type Ctx = CanvasRenderingContext2D
 const std = (name: string, map: T.Texture, roughness: number, metalness = 0, more: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ name, map, roughness, metalness, ...more })
 
@@ -43,7 +43,7 @@ function footPaint(c: Ctx, relief: boolean) {
     g.addColorStop(0, relief ? 'rgba(128,' + (rusty ? 225 : 190) + ',40,' + strength * 2 + ')' : 'rgba(' + tone + ',' + strength + ')'); g.addColorStop(1, relief ? 'rgba(128,190,60,0)' : 'rgba(' + tone + ',0)')
     c.fillStyle = g; c.fillRect(x, yy, 2 + r() * 7, long)
   }
-  // Bills: the paste's pale ghost, torn paper, and one newer bill for a removals lorry (wording invented).
+  // Bills: the paste's pale ghost and torn paper.
   for (const [x, m, w, h] of [[196, 1.3, 110, 150], [70, 1.36, 90, 100], [440, 1.2, 66, 96]] as const) {
     c.fillStyle = ink('rgba(214,208,186,.3)', 134, .8, .05, .8); c.fillRect(x - 6, y(m) - 6, w + 12, h + 12)
     // What is left of the paper: ragged scraps, each a layer thick.
@@ -53,16 +53,8 @@ function footPaint(c: Ctx, relief: boolean) {
       c.beginPath(); for (let n = 0; n < 9; n++) { const a = n / 9 * 6.283, d = s * (.5 + r() * .8); c.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d) } c.fill()
     }
   }
-  c.save(); c.translate(52, y(1.05)); c.rotate(.03)
-  c.fillStyle = ink('#d9cf9c', 162, .95, 0); c.fillRect(0, 0, 104, 150)
-  if (!relief) {
-    c.fillStyle = '#a3251d'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.font = '700 40px ' + BRUSH; c.fillText('\u{8ca8}\u{8eca}', 52, 34); c.fillText('\u{904b}\u{8f38}', 52, 80)
-    c.fillStyle = '#1d1b18'; c.font = '700 17px sans-serif'; c.fillText('3-817264', 52, 122)
-  }
-  // Where its foot has been picked away the paint shows again.
-  c.fillStyle = ink('#868b88', 128, .58, .3); for (let k = 0; k < 9; k++) c.fillRect(r() * 90, 120 + r() * 30, 8 + r() * 24, 5 + r() * 14)
-  c.restore()
+  // Under the newest bill (a separate sheet of paper, see bill() in street-lamp.ts) there is only its paste.
+  c.fillStyle = ink('rgba(214,208,186,.45)', 132, .85, .03, .8); c.fillRect(50, y(1.05) - 2, 108, 154)
   // Hands and shoulders polish and dirty a band at about a metre.
   const grime = c.createLinearGradient(0, y(1.3), 0, y(.7))
   grime.addColorStop(0, relief ? 'rgba(128,96,80,0)' : 'rgba(40,36,30,0)'); grime.addColorStop(.5, relief ? 'rgba(128,96,80,.35)' : 'rgba(40,36,30,.2)'); grime.addColorStop(1, relief ? 'rgba(128,96,80,0)' : 'rgba(40,36,30,0)')
@@ -105,7 +97,6 @@ function footPaint(c: Ctx, relief: boolean) {
 
 function basePaint() {
   const map = canvasMap(512, 1024, c => footPaint(c, false), true)
-  withBrush(map, () => footPaint((map.image as HTMLCanvasElement).getContext('2d')!, false))
   const relief = canvasMap(512, 1024, c => footPaint(c, true), true)
   relief.colorSpace = T.NoColorSpace
   heights = relief.image as HTMLCanvasElement
@@ -161,14 +152,16 @@ function canopyPaint() {
   }), .7, .35)
 }
 
-// The clear plastic bowl, 256 square with see-through alpha: fine prisms across it, yellowed, with dust and dead
-// insects gathered along the bottom (the middle of the picture's height).
+// The clear plastic bowl, 256 square with see-through alpha: yellowed and scratched, with dust and dead insects
+// gathered along the bottom (the middle of the picture's height). Its prisms are modelled, not painted.
 function bowlPlastic() {
   return std('lamp-bowl', canvasMap(256, 256, c => {
     const r = seeded(131)
     c.clearRect(0, 0, 256, 256)
     c.fillStyle = 'rgba(214,210,186,.34)'; c.fillRect(0, 0, 256, 256)
-    for (let x = 0; x < 256; x += 6) { c.fillStyle = 'rgba(250,250,240,.4)'; c.fillRect(x, 0, 1.5, 256); c.fillStyle = 'rgba(90,90,80,.25)'; c.fillRect(x + 3, 0, 1.5, 256) }
+    for (let i = 0; i < 260; i++) { c.fillStyle = r() < .5 ? 'rgba(250,250,240,.22)' : 'rgba(90,90,80,.16)'; c.fillRect(r() * 256, r() * 256, 4 + r() * 26, .7) }
+    // Rain dries in a tide line along each rim (the top and bottom of the picture).
+    for (const y of [0, 236]) { const g = c.createLinearGradient(0, y, 0, y + 20); g.addColorStop(y ? 1 : 0, 'rgba(120,112,92,.5)'); g.addColorStop(y ? 0 : 1, 'rgba(120,112,92,0)'); c.fillStyle = g; c.fillRect(0, y, 256, 20) }
     const dirt = c.createLinearGradient(0, 60, 0, 196)
     dirt.addColorStop(0, 'rgba(70,60,44,0)'); dirt.addColorStop(.5, 'rgba(70,60,44,.55)'); dirt.addColorStop(1, 'rgba(70,60,44,0)')
     c.fillStyle = dirt; c.fillRect(0, 60, 256, 136)
@@ -177,11 +170,11 @@ function bowlPlastic() {
 }
 
 // The plates, 512 square. Left: the yellow waiting plate (256 x 384) and below it the lamp's number.
-// Right: the bare back of a plate and the lamp tube's glass.
-export const lampCells = { plate: [0, 0, 256, 384], number: [0, 384, 160, 128], back: [256, 0, 128, 192], concrete: [256, 192, 256, 256], dark: [384, 0, 128, 192] }
+// Right: the bare back of a plate, dark fittings, cement. Bottom: the white enamel inside the lantern.
+export const lampCells = { plate: [0, 0, 256, 384], number: [0, 384, 160, 128], back: [256, 0, 128, 192], concrete: [256, 192, 256, 256], dark: [384, 0, 128, 192], white: [256, 448, 128, 64] }
 export const lampCell = (name: keyof typeof lampCells) => { const [x, y, w, h] = lampCells[name]; return [(x + 1.5) / 512, 1 - (y + h - 1.5) / 512, (x + w - 1.5) / 512, 1 - (y + 1.5) / 512] }
-function plates() {
-  return std('lamp-plates', canvasMap(512, 512, c => {
+function platesPaint(c: Ctx) {
+  {
     const r = seeded(141)
     // A yellow plate of the kind that stood with kerb lines: when waiting is not allowed. The hours are invented.
     c.fillStyle = '#d9b322'; c.fillRect(0, 0, 256, 384)
@@ -210,27 +203,35 @@ function plates() {
     c.fillStyle = '#6f6b61'; c.fillRect(256, 192, 256, 256)
     for (let i = 0; i < 1500; i++) { c.fillStyle = r() < .5 ? 'rgba(40,38,32,.3)' : 'rgba(210,206,190,.25)'; c.fillRect(256 + r() * 256, 192 + r() * 256, 1 + r() * 3, 1 + r() * 3) }
     for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(40,32,24,.3)'; c.beginPath(); c.ellipse(256 + r() * 256, 192 + r() * 256, 8 + r() * 30, 5 + r() * 16, r() * 3, 0, 6.3); c.fill() }
-  }), .6, .1)
+    // White stove enamel inside the canopy, yellowed by heat, flyblown.
+    c.fillStyle = '#d2cfc0'; c.fillRect(256, 448, 256, 64)
+    for (let i = 0; i < 240; i++) { c.fillStyle = r() < .7 ? 'rgba(120,104,70,.18)' : 'rgba(30,26,20,.5)'; c.fillRect(256 + r() * 128, 448 + r() * 64, 1 + r() * 3, 1 + r() * 2) }
+  }
 }
+const plates = () => std('lamp-plates', canvasMap(512, 512, platesPaint), .6, .1)
 
 // Things that light at night follow the shared lamp level (0 by day, 1 at night), as the road's other lamps do.
-function follow(material: T.MeshBasicMaterial, day: number) {
+// grey: by day show the picture's own greys, not the lit colour.
+function follow(material: T.MeshBasicMaterial, day: number, grey = false) {
   material.onBeforeCompile = shader => {
     shader.uniforms.lamp = lampLevel
     shader.uniforms.poolGain = poolGain
     shader.fragmentShader = 'uniform float lamp; uniform float poolGain;\n' + shader.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb * ' + day.toFixed(3) + ', diffuseColor.rgb, lamp);\n' + (material.transparent ? ' diffuseColor.a *= lamp * poolGain;\n' : ''))
+      '#include <map_fragment>\n diffuseColor.rgb = mix(' + (grey ? 'vec3(dot(diffuseColor.rgb, vec3(.5, .6, .9))) * vec3(.62, .64, .6)' : 'diffuseColor.rgb * ' + day.toFixed(3)) + ', diffuseColor.rgb, lamp);\n' + (material.transparent ? ' diffuseColor.a *= lamp * poolGain;\n' : ''))
   }
   return material
 }
 
-// The low-pressure sodium tube: a clear outer glass with the bent arc tube inside. By day it is a dull grey-amber.
+// The low-pressure sodium arc tube: by day clear glass over a grey film of sodium, dimpled along its length and
+// dark at the electrodes; at night the whole of it burns orange. u runs round the tube, v along it.
 function tube() {
-  return follow(new T.MeshBasicMaterial({ name: 'lamp-tube', color: '#ffb14a', map: canvasMap(128, 32, c => {
-    c.fillStyle = '#f4ecd8'; c.fillRect(0, 0, 128, 32)
-    c.fillStyle = '#c9b68a'; c.fillRect(0, 6, 128, 5); c.fillRect(0, 21, 128, 5)
-    c.fillStyle = '#6a5a40'; c.fillRect(0, 0, 10, 32); c.fillRect(118, 0, 10, 32)
-  }) }), .34)
+  return follow(new T.MeshBasicMaterial({ name: 'lamp-tube', color: '#ffb14a', map: canvasMap(32, 128, c => {
+    const round = c.createLinearGradient(0, 0, 32, 0)
+    round.addColorStop(0, '#b9b3a2'); round.addColorStop(.25, '#fbf7ea'); round.addColorStop(.6, '#cfc9b6'); round.addColorStop(1, '#b9b3a2')
+    c.fillStyle = round; c.fillRect(0, 0, 32, 128)
+    for (let y = 8; y < 128; y += 12) { c.fillStyle = 'rgba(120,112,96,.45)'; c.fillRect(0, y, 32, 2); c.fillStyle = 'rgba(255,255,250,.5)'; c.fillRect(0, y + 2, 32, 1) }
+    c.fillStyle = 'rgba(70,60,46,.7)'; c.fillRect(0, 0, 32, 7); c.fillRect(0, 121, 32, 7)
+  }) }), .34, true)
 }
 
 // The pool of orange light the lantern throws on the road at night: a decal, so it costs no light.
@@ -243,5 +244,18 @@ function pool() {
 }
 
 let made: ReturnType<typeof make> | null = null
-const make = () => ({ base: basePaint(), shaft: shaftPaint(), canopy: canopyPaint(), bowl: bowlPlastic(), plates: plates(), tube: tube(), pool: pool() })
+// The handbill pasted on the column: thin printed paper, 13 cm by 22 cm. A printed sheet is a job for a painted
+// picture (docs-project/scene-workflow.md, "Choose the surface"); the file in the repo is the flat guide drawn by
+// ../assets/street-lamp/bill-guide.mjs until the owner's PC repaints it. Its wording is invented.
+function billPaper() {
+  const map = new T.TextureLoader().load(billPicture)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  return std('lamp-bill', map, .92)
+}
+
+// The lamp's clear outer glass.
+const glass = () => new T.MeshStandardMaterial({ name: 'lamp-glass', color: '#dfe6e2', roughness: .08, metalness: 0, transparent: true, opacity: .22, depthWrite: false })
+
+const make = () => ({ glass: glass(), bill: billPaper(), base: basePaint(), shaft: shaftPaint(), canopy: canopyPaint(), bowl: bowlPlastic(), plates: plates(), tube: tube(), pool: pool() })
 export const lampSkins = () => made ??= make()

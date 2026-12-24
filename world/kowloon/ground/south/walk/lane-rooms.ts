@@ -9,7 +9,7 @@ import * as T from 'three'
 import { hungTube } from '../../../../../components/household/hung-tube'
 import { originalShop } from '../../../shops/shared/original-shops'
 import { fitDentist, repaint } from '../../../shops/dentist'
-import { studyShops } from './study-shops'
+import { studyShops, studyShopsInto } from './study-shops'
 import { laneGoods } from './lane-goods'
 import { fitWahSing } from '../../../shops/wah-sing'
 import { align, mid } from '../../../survey/south'
@@ -22,7 +22,9 @@ import { toothpasteBill } from '../../../../../components/signs/toothpaste-bill'
 
 // Fits the two South Street shops with the north block's models and keeper. They stay outside the merged shell, and the
 // keeper's ticker is left on the returned group.
-export async function laneRooms(scene: T.Scene, low: boolean) {
+// The four study shops hold the most by far: 53 MB of shapes and 75 MB of pictures. With 'later' they are left out and
+// 'userData.later' builds them during play, as an iPhone closed the page with them in hand on the loading screen.
+export async function laneRooms(scene: T.Scene, low: boolean, later = false) {
   const root = new T.Group(), fitted: Promise<void>[] = []
   scene.add(root)
   const rooms = new Map<typeof clinic, T.Group>()
@@ -79,7 +81,12 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   const paste = toothpasteBill()
   paste.position.set(street.west + .27, 1.17, street.north + .004)
   paste.rotation.z = -.018
-  root.add(paste, bulb, laneGoods(), pavement, laneStudyGoods(), jamb, await studyShops(low))
+  const studied = later ? new T.Group() : await studyShops(low)
+  if (later) {
+    studied.name = 'later-shops'
+    root.userData.later = () => studyShopsInto(studied, low, 1500)
+  }
+  root.add(paste, bulb, laneGoods(), pavement, laneStudyGoods(), jamb, studied)
   ;(root.userData.tickers ??= []).push(...pavement.userData.tickers ?? [])
   align(root)
   //<standpipe

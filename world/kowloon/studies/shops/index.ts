@@ -13,7 +13,8 @@ import { spillStudy, spillFigures } from './spill'
 import { age } from './age'
 import { castsStudy } from './casts'
 import { dentalFrontStudy } from './dentalfront'
-import { roofSignStudy, nightFrontStudy } from './farfronts'
+import { roofSignStudy } from './farfronts'
+import { nightFrontStudy } from './night-front'
 import { loadPeople, loadCrowd } from '../../../../components/characters/people'
 import { colaStudy, kentStudy, nameBoardStudy, toothBillStudy, shutterStudy } from './roadfronts'
 
@@ -41,7 +42,7 @@ export const studies: Record<string, ReturnType<typeof study>> = {
   casts: study('P19', castsStudy),
   dentalFront: study('P05', dentalFrontStudy, () => loadPeople(true).then(loadCrowd)),
   roofSign: study('P60', roofSignStudy),
-  nightFront: study('P61', nightFrontStudy),
+  nightFront: study('P61', nightFrontStudy, () => loadPeople()),
   cola: study('P03', colaStudy),
   kent: study('P06', kentStudy),
   nameBoard: study('P18', nameBoardStudy),

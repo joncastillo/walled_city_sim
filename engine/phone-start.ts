@@ -31,13 +31,20 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
     if (typeof HTMLImageElement !== 'undefined') retire(scene,camera,view,performance.now(),args[0])
     // After startup avoid submitting an entire block of new meshes on a turn.
     const count = Math.min(budget, playBudget?.() ?? budget)
-    if (pending.length > 1) pending.sort((a,b) => radius(b) - radius(a))
+    // What looks largest from here comes first, so a wall beside the player does not wait for a distant roof.
+    if (pending.length > 1) {
+      const looks = new Map(pending.map(mesh => [mesh, radius(mesh) / Math.max(1, meshDistance(mesh, camera))]))
+      pending.sort((a,b) => looks.get(b)! - looks.get(a)!)
+    }
     admitted = admit(pending, count, (count <= 24 ? 2 : count <= 40 ? 3 : 6) * 1024 * 1024)
     scene.userData.waitingMeshes = pending.length - admitted
     for (let i = 0; i < pending.length; i++) {
       const mesh = pending[i]
-      if (i < admitted) seen.add(mesh)
-      else {
+      if (i < admitted) {
+        seen.add(mesh)
+        // Something glimpsed while turning is gone before the next look round, and would stay on the card for good.
+        retire.sent(mesh, performance.now())
+      } else {
         // Keep children, bones and lights active while deferring this draw.
         masks[i] = mesh.layers.mask
         mesh.layers.mask = 0
@@ -73,6 +80,15 @@ export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, cam
   }
 }
 
+// How far the near side of a mesh is from the camera. A mesh without a known size counts as near.
+const middle = new T.Vector3()
+function meshDistance(mesh: T.Mesh, camera: T.Camera) {
+  const sphere = mesh instanceof T.InstancedMesh ? mesh.boundingSphere : mesh.geometry.boundingSphere
+  if (!sphere) return 0
+  middle.copy(sphere.center).applyMatrix4(mesh.matrixWorld)
+  return Math.max(0, middle.distanceTo(camera.position) - sphere.radius * mesh.matrixWorld.getMaxScaleOnAxis())
+}
+
 // Every mesh on the graphics card costs a phone far more than its numbers: about 130 KB each was
 // measured in Safari's engine on 2026-12-23, and one look around the street put 4,800 of them there.
 // Past 'limit' meshes, the ones out of view longest come off the card. The page must still hold
@@ -102,14 +118,22 @@ export function meshResidency(limit: number, forget: (mesh: T.Mesh) => void = ()
       entry.last = now
       entry.meshes.add(mesh)
     },
-    sweep(scene: T.Scene, now: number, renderer?: T.WebGLRenderer) {
+    // With a camera the farthest go first, so that what stands near is still there when the player turns back.
+    sweep(scene: T.Scene, now: number, renderer?: T.WebGLRenderer, camera?: T.Camera) {
       if (!learned) {
         learned = true
         scene.traverse(o => { if ((o as T.Mesh).geometry) learn((o as T.Mesh).geometry) })
       }
       let over = held.size - limit, freed = 0
       if (over > 0) {
-        const idle = [...held].filter(([, entry]) => now - entry.last > 3000).sort((a, b) => a[1].last - b[1].last)
+        // Walking into a new street can send 1,000 meshes in a second, and an iPhone 14 Pro Max closed the game at
+        // 2,674 of them (2026-12-25). So well past the limit, whatever is out of view goes at once.
+        const rest = over > Math.max(100, limit * .1) ? 0 : 3000
+        const idle = [...held].filter(([, entry]) => now - entry.last > rest).sort((a, b) => a[1].last - b[1].last)
+        if (camera) {
+          const far = new Map(idle.map(([shape, entry]) => [shape, Math.min(...[...entry.meshes].map(mesh => meshDistance(mesh, camera)))]))
+          idle.sort((a, b) => far.get(b[0])! - far.get(a[0])!)
+        }
         for (const [geometry, entry] of idle) {
           if (freed >= over) break
           if (!reusable(geometry)) continue
@@ -134,7 +158,17 @@ export function textureResidency(meshes?: ReturnType<typeof meshResidency>) {
   const used = new Map<T.Texture, number>()
   const visited = new Set<T.Material>()
   let next = 0
-  return (scene: T.Scene, camera: T.Camera, view: T.Frustum, now: number, renderer?: T.WebGLRenderer) => {
+  function note(m: T.Material, now: number) {
+    for (const t of Object.values(m)) {
+      if (!(t instanceof T.Texture) || t.isRenderTargetTexture || t.onUpdate ||
+          t.userData.repaint || t.userData.staticCanvas) continue
+      const image = t.image
+      if ((image instanceof HTMLCanvasElement || image instanceof HTMLImageElement) &&
+          image.width * image.height >= 16384) used.set(t,now)
+    }
+  }
+  const finishes = (mesh: T.Mesh): T.Material[] => Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+  function look(scene: T.Scene, camera: T.Camera, view: T.Frustum, now: number, renderer?: T.WebGLRenderer) {
     if (now < next) return
     next = now + 750
     visited.clear()
@@ -142,16 +176,10 @@ export function textureResidency(meshes?: ReturnType<typeof meshResidency>) {
       if (!(mesh instanceof T.Mesh) || !mesh.layers.test(camera.layers) ||
           (mesh.frustumCulled && !view.intersectsObject(mesh))) return
       meshes?.saw(mesh, now)
-      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      for (const m of finishes(mesh)) {
         if (visited.has(m)) continue
         visited.add(m)
-        for (const t of Object.values(m)) {
-          if (!(t instanceof T.Texture) || t.isRenderTargetTexture || t.onUpdate ||
-              t.userData.repaint || t.userData.staticCanvas) continue
-          const image = t.image
-          if ((image instanceof HTMLCanvasElement || image instanceof HTMLImageElement) &&
-              image.width * image.height >= 16384) used.set(t,now)
-        }
+        note(m, now)
       }
     })
     for (const [t, last] of used) {
@@ -159,8 +187,16 @@ export function textureResidency(meshes?: ReturnType<typeof meshResidency>) {
       used.delete(t)
       if (t.image?.width && !t.onUpdate) t.dispose()
     }
-    meshes?.sweep(scene, now, renderer)
+    meshes?.sweep(scene, now, renderer, camera)
   }
+  return Object.assign(look, {
+    // Call when a mesh is about to be drawn for the first time.
+    sent(mesh: T.Mesh, now: number) {
+      if (typeof HTMLImageElement === 'undefined') return
+      meshes?.saw(mesh, now)
+      for (const m of finishes(mesh)) note(m, now)
+    },
+  })
 }
 
 // Compile just the upcoming view's shaders. Drawing it would also upload
