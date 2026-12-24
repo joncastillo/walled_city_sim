@@ -5,7 +5,8 @@ import { canvasMap } from '../../../../../materials/canvas-map'
 import { gateHalfWidth as half } from './plan'
 
 // Where the passage opens on the road: a gully across the step, a guard stone at each corner against
-// handcarts, house numbers, pasted bills and a lamp on a bracket. The wording and numbers are invented.
+// handcarts, house numbers, pasted bills and a lamp on a bracket. The wording is invented; the unit numbers
+// either side of the mouth, 5 and 4, are the resident plan's.
 // The frontage is z = 0 and the road lies toward -z.
 const iron = new T.MeshStandardMaterial({ color: '#4a4640', roughness: .48, metalness: .65 })
 const dark = new T.MeshStandardMaterial({ color: '#0e0c0a', roughness: .5 })
@@ -42,7 +43,7 @@ export function alleyMouth(g: T.Group) {
     g.add(stone)
     for (let i = 0; i < 9; i++) box(g, [s * (half + .02 - .09) + r() * .03, .14 + r() * .2, -.14 - r() * .06], [.008, .006 + r() * .03, .012], '#5a544a')
     // Number plate and bills on the two faces of the corner, seen from the road.
-    const plate = paper(.16, .11, '#23456e', '#f2efe2', [[s < 0 ? '15' : '17', .46, .52], ['\u{6771}\u{982d}\u{6751}\u{9053}', .83, .14]], 40 + s, false)
+    const plate = paper(.16, .11, '#23456e', '#f2efe2', [[s < 0 ? '5' : '4', .46, .52], ['\u{6771}\u{982d}\u{6751}\u{9053}', .83, .14]], 40 + s, false)
     plate.position.set(s * (half + .13), 2.03, -.028)
     plate.rotation.y = Math.PI
     g.add(plate)

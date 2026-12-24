@@ -1,4 +1,5 @@
-import { docParts } from './tag'
+// The node tests load this file by itself, so the file name is written out in full.
+import { docParts } from './tag.ts'
 import * as T from 'three'
 
 // Meshes are most of the memory a phone holds. On lower tiers, store normals, colours and texture positions

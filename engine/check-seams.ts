@@ -1,5 +1,7 @@
 import * as T from 'three'
 
+// Counts the places where two boxes share a face in the same plane and both show, which flickers when drawn.
+// 'npm run check:seams' runs it in a browser on each scene and fails the build when the count is not zero.
 const axes = ['x', 'y', 'z'] as const
 type Axis = (typeof axes)[number]
 const epsilon = 0.0001
