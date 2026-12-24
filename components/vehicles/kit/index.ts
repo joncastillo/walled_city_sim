@@ -50,6 +50,10 @@ export const finish = (color: string, roughness = .8, metalness = 0) => share(co
   () => new T.MeshStandardMaterial({ color, roughness, metalness }))
 export const glass = () => share('glass', () => new T.MeshStandardMaterial({
   color: '#1c2a2e', roughness: .06, metalness: .35, envMap: streetReflection(), envMapIntensity: 1.1, side: T.DoubleSide }))
+// Window glass with something to see behind it: mostly clear, with the street caught across it.
+export const clearGlass = () => share('clearglass', () => new T.MeshStandardMaterial({
+  color: '#6d8488', roughness: .04, metalness: .5, envMap: streetReflection(), envMapIntensity: 1.5,
+  transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide }))
 export const chrome = () => share('chrome', () => new T.MeshStandardMaterial({
   color: '#b9bab2', roughness: .26, metalness: .95, envMap: streetReflection(), envMapIntensity: .8 }))
 export const rubber = () => finish('#161616', .88)
@@ -131,25 +135,68 @@ export function shell(v: Vehicle, m: T.Material, outline: UV[], width: number,
 }
 
 // A window on one side (s = 1 or -1) with its rubber seal, following the lean of the body.
-export function sidePane(v: Vehicle, points: UV[], s: number, half: number, taper?: Taper, seal = .016) {
+export function sidePane(v: Vehicle, points: UV[], s: number, half: number, taper?: Taper, seal = .016, pane: T.Material = glass()) {
   const at = ([x, y]: UV) => new T.Vector3(x, y, s * (half * lean(y, taper) + .006))
   const verts = points.map(at), index: number[] = []
   for (let i = 1; i < verts.length - 1; i++) index.push(0, i, i + 1)
   const g = new T.BufferGeometry().setFromPoints(verts)
   g.setIndex(index)
   g.computeVertexNormals()
-  v.add(g, glass())
+  v.add(g, pane)
   for (let i = 0; i < verts.length; i++) v.rod(rubber(), verts[i].toArray(), verts[(i + 1) % verts.length].toArray(), seal, 5)
 }
 
 // A screen across the body between two heights: a sloping quad with its seal. x0 is at the foot, x1 at the head.
-export function screen(v: Vehicle, x0: number, y0: number, w0: number, x1: number, y1: number, w1: number, seal = .022) {
+export function screen(v: Vehicle, x0: number, y0: number, w0: number, x1: number, y1: number, w1: number, seal = .022, pane: T.Material = glass()) {
   const c: [number, number, number][] = [[x0, y0, -w0 / 2], [x0, y0, w0 / 2], [x1, y1, w1 / 2], [x1, y1, -w1 / 2]]
   const g = new T.BufferGeometry().setFromPoints(c.map(p => new T.Vector3(...p)))
   g.setIndex([0, 1, 2, 0, 2, 3])
   g.computeVertexNormals()
-  v.add(g, glass())
+  v.add(g, pane)
   for (let i = 0; i < 4; i++) v.rod(rubber(), c[i], c[(i + 1) % 4], seal, 6)
+}
+
+// A window pillar on side s, from (x0, y0) up to (x1, y1), leaning in with the body. It leaves the cab hollow
+// between pillars, so an interior can be seen through the glass.
+export function pillar(v: Vehicle, m: T.Material, [x0, y0]: UV, [x1, y1]: UV, wide: number, s: number, half: number, taper?: Taper, deep = .07) {
+  const g = new T.BoxGeometry(wide, y1 - y0, deep, 1, 4, 1).translate(0, (y0 + y1) / 2, 0), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i)
+    p.setXYZ(i, p.getX(i) + T.MathUtils.lerp(x0, x1, (y - y0) / (y1 - y0)), y, p.getZ(i) + s * (half * lean(y, taper) - deep / 2))
+  }
+  g.computeVertexNormals()
+  v.add(g, m)
+}
+
+// Tread grooves round a tyre and the raised rings of its wall, for wheels seen from the pavement.
+export function tread(v: Vehicle, x: number, z: number, out: number, radius: number, width: number) {
+  const groove = finish('#050505', 1), wall = finish('#242321', .95)
+  for (const d of [-.24, 0, .24]) v.add(new T.TorusGeometry(radius * .999, .005, 4, 40), groove, x, radius, z + d * width)
+  for (let k = 0; k < 44; k++) {
+    const a = k / 44 * Math.PI * 2
+    v.add(new T.BoxGeometry(.012, .006, width * .24), groove, x + Math.cos(a) * (radius - .0028), radius + Math.sin(a) * (radius - .0028), z + out * width * .14 * (k % 2 ? 1 : -1), 0, 0, a + Math.PI / 2)
+  }
+  for (const r of [.74, .86]) v.add(new T.TorusGeometry(radius * r, .006, 4, 40), wall, x, radius, z + out * width * .5)
+}
+
+// Oil dripped from a standing vehicle: a soft, broken stain with a few stray spots, flat on the asphalt.
+export function drips(v: Vehicle, x: number, z: number, across = .5) {
+  const m = share('drips', () => new T.MeshStandardMaterial({ color: '#080706', roughness: .22, metalness: .2,
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, alphaMap: canvasMap(128, 128, c => {
+      const r = random(37)
+      c.fillStyle = '#000'
+      c.fillRect(0, 0, 128, 128)
+      for (let i = 0; i < 60; i++) {
+        const far = i < 34 ? r() * 18 : 18 + r() * 40, a = r() * 6.3, size = i < 34 ? 6 + r() * 13 : 1 + r() * 4
+        const px = 64 + Math.cos(a) * far, py = 64 + Math.sin(a) * far, fade = c.createRadialGradient(px, py, 0, px, py, size)
+        fade.addColorStop(0, 'rgba(255,255,255,.5)'); fade.addColorStop(.7, 'rgba(255,255,255,.3)'); fade.addColorStop(1, 'rgba(255,255,255,0)')
+        c.fillStyle = fade
+        c.fillRect(px - size, py - size, size * 2, size * 2)
+      }
+    }) }))
+  const g = new T.PlaneGeometry(across, across)
+  g.userData.keepUV = true
+  v.add(g, m, x, .004, z, -Math.PI / 2)
 }
 
 // A wheel standing on y = 0: a turned tyre with a rounded shoulder, a dished rim, hub and nuts. out is +1 or -1.

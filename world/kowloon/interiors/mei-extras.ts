@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { canvasMap } from '../../../materials/canvas-map'
 import { drawerTop } from '../../../components/household/plastic-drawers/top-things'
 import { greensBasket } from '../../../components/household/cooking-things'
 
@@ -27,15 +29,57 @@ function slippers(g: T.Object3D, x: number, z: number, strap: string, yaw: numbe
   }
 }
 
+// A school satchel of blue vinyl hung by its strap from a nail on the end post: rounded body, stitched flap,
+// two buckled tabs and a name card.
+function satchel(g: T.Object3D, x: number, z: number) {
+  const vinyl = new T.MeshStandardMaterial({ color: '#2b476a', roughness: .42, map: scuffed() })
+  const flap = new T.MeshStandardMaterial({ color: '#243a57', roughness: .38, map: scuffed() })
+  const metal = new T.MeshStandardMaterial({ color: '#c0a768', metalness: .85, roughness: .32 })
+  const thread = new T.MeshStandardMaterial({ color: '#b9b4a0', roughness: .8 })
+  const put = (geometry: T.BufferGeometry, material: T.Material, px: number, py: number, pz: number) => {
+    const m = new T.Mesh(geometry, material)
+    m.position.set(px, py, pz)
+    g.add(m)
+    return m
+  }
+  put(new RoundedBoxGeometry(.26, .2, .085, 3, .028), vinyl, x, .79, z)
+  // The flap folds over the top and hangs with rounded corners.
+  const shape = new T.Shape()
+  shape.moveTo(-.132, .062)
+  shape.lineTo(.132, .062)
+  shape.lineTo(.132, -.028)
+  shape.quadraticCurveTo(.132, -.055, .1, -.057)
+  shape.quadraticCurveTo(0, -.066, -.1, -.057)
+  shape.quadraticCurveTo(-.132, -.055, -.132, -.028)
+  put(new T.ExtrudeGeometry(shape, { depth: .008, bevelThickness: .004, bevelSize: .004, bevelSegments: 2 }), flap, x, .83, z + .042)
+  put(new RoundedBoxGeometry(.264, .016, .092, 2, .007), flap, x, .892, z + .006)
+  for (let i = 0; i < 24; i++) put(new T.BoxGeometry(.006, .0016, .001), thread, x - .115 + i * .01, .783 + .006 * ((i - 11.5) / 11.5) ** 2, z + .055)
+  for (const s of [-1, 1]) {
+    put(new RoundedBoxGeometry(.024, .085, .006, 2, .0028), vinyl, x + s * .068, .79, z + .058)
+    put(new T.TorusGeometry(.013, .0028, 6, 4).rotateZ(Math.PI / 4), metal, x + s * .068, .771, z + .063)
+    put(new T.CylinderGeometry(.0018, .0018, .024, 6), metal, x + s * .068, .776, z + .064)
+    put(new T.TorusGeometry(.011, .0025, 6, 12).rotateY(Math.PI / 2), metal, x + s * .1, .9, z)
+  }
+  put(new T.BoxGeometry(.06, .032, .002), thread, x, .835, z + .056)
+  put(new T.BoxGeometry(.04, .003, .001), flap, x, .838, z + .0575)
+  const strap = new T.CatmullRomCurve3([[-.1, .9, 0], [-.07, 1.02, -.012], [-.012, 1.136, -.02], [0, 1.144, -.02], [.012, 1.136, -.02], [.07, 1.02, -.012], [.1, .9, 0]].map(([px, py, pz]) => new T.Vector3(x + px, py, z + pz)))
+  put(new T.TubeGeometry(strap, 40, .0065, 6), flap, 0, 0, 0)
+  put(new T.CylinderGeometry(.006, .006, .05, 8).rotateX(Math.PI / 2), metal, x, 1.134, z - .035)
+}
+let scuffs: T.Texture | undefined
+function scuffed() {
+  return scuffs ??= canvasMap(128, 128, c => {
+    const r = random(311)
+    c.fillStyle = '#e8e8e8'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 260; i++) { c.fillStyle = r() < .5 ? 'rgba(20,16,12,.18)' : 'rgba(255,255,255,.4)'; c.fillRect(r() * 128, r() * 128, 1 + r() * 9, 1) }
+    for (let i = 0; i < 20; i++) { c.fillStyle = 'rgba(40,30,20,.12)'; c.beginPath(); c.ellipse(r() * 128, r() * 128, 3 + r() * 14, 2 + r() * 9, r() * 3, 0, 7); c.fill() }
+  })
+}
+
 const extras: Record<string, (g: T.Object3D, at: T.Box3) => void> = {
   'mei-bed': (g, at) => slippers(g, -.3, at.max.z + .08, '#8e2f26', .2),
   'mei-bunk': (g, at) => {
-    // A school satchel hung by its strap from the end post.
-    const x = at.max.x - .12, z = at.max.z + .035
-    wire(g, [[x - .09, .88, z - .02], [x, 1.14, z - .02], [x + .09, .88, z - .02]], .006, '#3a2a1c')
-    box(g, [x, .79, z], [.26, .2, .085], '#2f4a6a')
-    box(g, [x, .84, z + .046], [.262, .11, .012], '#263c58')
-    for (const s of [-1, 1]) box(g, [x + s * .07, .8, z + .056], [.022, .08, .006], '#b59a58')
+    satchel(g, at.max.x - .12, at.max.z + .035)
   },
   'mei-fan': g => {
     // Thin ribbons tied low on the guard stream out to show the fan is running.

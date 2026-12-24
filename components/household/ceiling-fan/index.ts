@@ -1,31 +1,92 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { rod } from '../../../engine/objects'
-import { usedPaint } from '../../../materials/used-paint'
+import { random, rod } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 
-// A three blade ceiling fan, hung from the origin, turning slowly. All fans share one rotor shape and two
-// materials; the rotor turns as it is drawn, so no scene has to update it.
-const enamel = new T.MeshStandardMaterial({ color: '#a8a084', roughness: .55, metalness: .35 })
-const vane = new T.MeshStandardMaterial({ color: '#7d7964', roughness: .65, metalness: .25 })
-const cord = new T.MeshStandardMaterial({ color: '#2c261c', roughness: .9 })
+// A three blade ceiling fan in painted steel, hung from the origin, turning slowly. All fans share one rotor shape
+// and its paint; the rotor turns as it is drawn, so no scene has to update it.
+const enamel = new T.MeshStandardMaterial({ color: '#c4bc9e', roughness: .42, metalness: .3 })
+const vane = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .5, metalness: .25 })
+const brass = new T.MeshStandardMaterial({ color: '#a8884c', roughness: .34, metalness: .85 })
+const dark = new T.MeshStandardMaterial({ color: '#2c261c', roughness: .8 })
 let rotorShape: T.BufferGeometry | undefined
 
-function rotor() {
-  if (rotorShape) return rotorShape
-  const parts: T.BufferGeometry[] = [new T.CylinderGeometry(.07, .07, .045, 16).toNonIndexed()]
-  for (let i = 0; i < 3; i++) {
-    const blade = new T.BoxGeometry(.5, .016, .1, 14, 1, 1), at = blade.attributes.position
-    // Rounded at the tip, narrow at the iron, and tipped a little to move the air.
-    for (let k = 0; k < at.count; k++) {
-      const x = at.getX(k), along = (x + .25) / .5
-      // Long and slim as in the panorama drawing, rounding off at the tip.
-      const wide = (.66 + .34 * Math.sin(Math.min(1, along * 1.25) * Math.PI / 2)) * (along < .88 ? 1 : Math.sqrt(Math.max(.12, 1 - ((along - .88) / .12) ** 2)))
-      const z = at.getZ(k) * wide
-      at.setXYZ(k, x, at.getY(k) + z * .34, z)
+// The rotor's picture. The lower three quarters is a blade, root to tip from left to right, with the grey felt
+// that dust builds along the edge that cuts the air; the strip above paints the irons and screws.
+function painted() {
+  if (vane.map) return
+  vane.map = canvasMap(512, 256, c => {
+    const r = random(7741)
+    c.fillStyle = '#cbc2a4'
+    c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 120; i++) {
+      c.fillStyle = r() < .6 ? '#7a5c2a16' : '#fff8e014'
+      c.beginPath()
+      c.ellipse(r() * 512, 64 + r() * 192, 6 + r() * 40, 3 + r() * 16, 0, 0, 7)
+      c.fill()
     }
+    // Rows 64 to 256 of the canvas are the blade; its leading edge is at the bottom.
+    for (let i = 0; i < 2600; i++) {
+      const deep = r() ** 3 * 46, x = r() * 512
+      c.fillStyle = `rgba(52,44,32,${.1 + .4 * (1 - deep / 46) * (.35 + .65 * x / 512)})`
+      c.fillRect(x, 256 - deep, 1 + r() * 4, 1 + r() * 3)
+    }
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = '#3a2a1660'
+      c.fillRect(r() * 512, 64 + r() * 192, 1 + r() * 2, 1 + r())
+    }
+    // Paint rubbed through to primer and rust at the tip.
+    for (let i = 0; i < 26; i++) {
+      c.fillStyle = r() < .5 ? '#7a4a2690' : '#8d8a7ea0'
+      c.fillRect(496 + r() * 16, 80 + r() * 170, 2 + r() * 8, 1 + r() * 4)
+    }
+    c.fillStyle = '#8f8a72'
+    c.fillRect(0, 0, 512, 56)
+    for (let i = 0; i < 200; i++) {
+      c.fillStyle = r() < .5 ? '#3a2c1850' : '#d8d2b840'
+      c.fillRect(r() * 512, r() * 56, 1 + r() * 9, 1 + r() * 2)
+    }
+  })
+  vane.needsUpdate = true
+}
+
+// Put every point of a part on one patch of the picture.
+function mapped(geometry: T.BufferGeometry, place: (x: number, z: number) => [number, number]) {
+  const part = geometry.index ? geometry.toNonIndexed() : geometry
+  const at = part.attributes.position, uv = part.attributes.uv
+  for (let i = 0; i < at.count; i++) uv.setXY(i, ...place(at.getX(i), at.getZ(i)))
+  return part
+}
+const metal = (x: number, z: number): [number, number] => [.1 + Math.abs(x) * 2, .86 + (z + .05) * .5]
+
+// A flat plate cut to an outline in X and Z, its middle at y 0.
+function plate(outline: [number, number][], thick: number) {
+  const s = new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))
+  return new T.ExtrudeGeometry(s, { depth: thick, bevelThickness: .0016, bevelSize: .0016, bevelSegments: 1, curveSegments: 4 })
+    .rotateX(-Math.PI / 2).translate(0, -thick / 2, 0)
+}
+
+function rotor() {
+  painted()
+  if (rotorShape) return rotorShape
+  const parts: T.BufferGeometry[] = [mapped(new T.CylinderGeometry(.078, .078, .018, 24), metal)]
+  // Narrow at the iron, swelling towards a rounded tip.
+  const edge: [number, number][] = [[.15, .036], [.22, .047], [.36, .058], [.5, .064], [.585, .062], [.612, .052], [.628, .034], [.633, .012]]
+  const outline: [number, number][] = [...edge, ...edge.slice().reverse().map(([x, z]) => [x, -z] as [number, number])]
+  for (let i = 0; i < 3; i++) {
+    const turn = i * Math.PI * 2 / 3
+    const blade = mapped(plate(outline, .004), (x, z) => [(x - .15) / .485, .375 + z / .128 * .75])
+    // Pitched to move the air, and sagging a touch with age.
+    blade.rotateX(.2)
+    const at = blade.attributes.position
+    for (let k = 0; k < at.count; k++) at.setY(k, at.getY(k) - ((at.getX(k) - .15) / .48) ** 2 * .009)
     blade.computeVertexNormals()
-    parts.push(blade.translate(.37, -.008, 0).rotateY(i * Math.PI * 2 / 3).toNonIndexed())
-    parts.push(new T.BoxGeometry(.11, .008, .034).translate(.09, 0, 0).rotateY(i * Math.PI * 2 / 3).toNonIndexed())
+    // The iron: an arm from the motor that widens under the blade root, held by three screws.
+    const iron = mapped(plate([[.06, .016], [.12, .011], [.17, .034], [.235, .03], [.245, 0], [.235, -.03], [.17, -.034], [.12, -.011], [.06, -.016]], .005), metal)
+    iron.rotateX(.2).translate(0, -.0062, 0)
+    const screws = [[.172, .02], [.172, -.02], [.222, 0]].map(([x, z]) =>
+      mapped(new T.SphereGeometry(.0058, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), metal).translate(x, -.0095, z).rotateX(.2))
+    for (const part of [blade, iron, ...screws]) parts.push(part.rotateY(turn))
   }
   return rotorShape = mergeGeometries(parts)
 }
@@ -58,24 +119,70 @@ export function ceilingFans(spots: [x: number, ceiling: number, z: number, phase
   return g
 }
 
+let badge: T.Material | undefined, halo: T.Material | undefined
+
 export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
   const g = new T.Group()
-  rod(g, [0, -.035, 0], [0, 0, 0], .06, enamel, 16)
-  rod(g, [0, -drop, 0], [0, -.03, 0], .016, enamel, 8)
-  // A sleeve flaring down the stem into the motor, a round housing below it, then the pull cord and its tag.
-  const flare = new T.Mesh(new T.CylinderGeometry(.018, .06, .09, 16), enamel)
-  flare.position.y = -drop + .045
-  const bowl = new T.Mesh(new T.SphereGeometry(.072, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), enamel)
-  bowl.position.y = -drop - .1
-  g.add(flare, bowl)
-  rod(g, [0, -drop - .1, 0], [0, -drop, 0], .09, enamel, 20)
-  rod(g, [.05, -drop - .42, 0], [.05, -drop - .12, 0], .003, cord, 5)
-  const tag = new T.Mesh(new T.BoxGeometry(.05, .05, .006), cord)
-  tag.position.set(.05, -drop - .455, 0)
-  tag.rotation.z = Math.PI / 4
-  g.add(tag)
-  // Grease and dust have settled on the blades.
-  if (!vane.map) { vane.map = usedPaint('#b4ae94').map; vane.color.set('#b9b39c') }
+  const turned = (profile: [number, number][], y: number, material: T.Material = enamel) => {
+    const m = new T.Mesh(new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 32), material)
+    m.position.y = y
+    g.add(m)
+    return m
+  }
+  // Soot and damp have marked the ceiling round the fitting.
+  halo ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(128, 128, c => {
+    const soot = c.createRadialGradient(64, 64, 18, 64, 64, 64)
+    soot.addColorStop(0, '#0c080499')
+    soot.addColorStop(1, '#0c080400')
+    c.fillStyle = soot
+    c.fillRect(0, 0, 128, 128)
+  }) })
+  const mark = new T.Mesh(new T.PlaneGeometry(.3, .3).rotateX(Math.PI / 2), halo)
+  mark.position.y = -.0015
+  g.add(mark)
+  // The canopy over the hook, with its two screws, then the down rod and its locking collar.
+  turned([[0, -.052], [.022, -.05], [.046, -.036], [.058, -.014], [.064, -.008], [.064, 0]], 0)
+  for (const x of [-.047, .047]) rod(g, [x, -.035, 0], [x * 1.06, -.04, 0], .005, brass, 8)
+  rod(g, [0, -drop, 0], [0, -.04, 0], .013, enamel, 12)
+  rod(g, [0, -drop + .012, 0], [0, -drop + .034, 0], .021, enamel, 14)
+  // The motor: a squat drum with rounded shoulders, a brass band, cooling slots and a domed cap below.
+  turned([[0, -.112], [.07, -.112], [.092, -.104], [.1, -.084], [.1, -.066]], -drop)
+  turned([[.092, -.066], [.092, -.05], [.1, -.05], [.098, -.028], [.086, -.01], [.056, 0], [.026, .004], [.02, .022], [0, .022]], -drop)
+  for (const y of [-.066, -.05]) {
+    const band = new T.Mesh(new T.TorusGeometry(.098, .0033, 8, 48).rotateX(Math.PI / 2), brass)
+    band.position.y = -drop + y
+    g.add(band)
+  }
+  for (let i = 0; i < 20; i++) {
+    const a = i / 20 * Math.PI * 2
+    rod(g, [Math.cos(a) * .072, -drop - .004, Math.sin(a) * .072], [Math.cos(a) * .089, -drop - .016, Math.sin(a) * .089], .0035, dark, 5)
+  }
+  turned([[0, -.168], [.022, -.165], [.048, -.152], [.062, -.132], [.064, -.112]], -drop)
+  turned([[0, -.182], [.008, -.18], [.01, -.168]], -drop, brass)
+  // An invented maker's plate on the drum.
+  badge ??= new T.MeshStandardMaterial({ roughness: .4, metalness: .5, map: canvasMap(128, 48, c => {
+    c.fillStyle = '#8c241c'
+    c.fillRect(0, 0, 128, 48)
+    c.strokeStyle = c.fillStyle = '#e6cf8a'
+    c.lineWidth = 3
+    c.strokeRect(4, 4, 120, 40)
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = 'bold 28px "KaiTi","Noto Serif CJK TC",serif'
+    c.fillText('\u6a02\u98a8\u724c', 64, 26)
+  }) })
+  const label = new T.Mesh(new T.CylinderGeometry(.1012, .1012, .015, 8, 1, true, -.22, .44), badge)
+  label.position.y = -drop - .082
+  g.add(label)
+  // A bead chain from the switch in the cap, with a turned knob to pull.
+  const chain = .26
+  rod(g, [.052, -drop - .14, 0], [.052, -drop - .14 - chain, 0], .0009, brass, 4)
+  const bead = new T.SphereGeometry(.0034, 8, 6)
+  const beads = new T.InstancedMesh(bead, brass, 24)
+  const at = new T.Matrix4()
+  for (let i = 0; i < 24; i++) beads.setMatrixAt(i, at.makeTranslation(.052, -drop - .14 - i / 24 * chain, 0))
+  g.add(beads)
+  turned([[0, -.032], [.009, -.028], [.01, -.018], [.004, -.004], [0, 0]], -drop - .14 - chain, dark).position.x = .052
   const blades = new T.Mesh(rotor(), vane)
   blades.position.y = -drop - .075
   blades.rotation.y = phase

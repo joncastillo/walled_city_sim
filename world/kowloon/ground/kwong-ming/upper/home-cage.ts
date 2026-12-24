@@ -5,6 +5,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { corrugatedSheet } from '../../../../../components/architecture/corrugated-sheet'
 import { crate, mop, peelTray, potPlant, sausages } from '../../../../../components/household/balcony-things'
 import { flat, homeY, partition } from './plan'
+import { cageFittings } from './home-cage-fittings'
 
 export function homeCage(parent: T.Group) {
   const g = new T.Group()
@@ -22,6 +23,7 @@ export function homeCage(parent: T.Group) {
   g.add(corrugatedSheet(-1.42,1.42,2.325,0,-.9,.07,aged('#77685a'),{ pitch:.076, rise:.012, seed:41 }))
   for (const z of [-.05,-.78]) box(g,[0,2.29,z],[2.76,.028,.03],metal)
   for (const side of [-1,1]) box(g,[side*1.34,2.29,-.41],[.028,.028,.76],metal)
+  cageFittings(g,metal,rail)
   for (const y of [.65,1.05,1.85,2.24]) {
     box(g,[0,y,-.79],[2.71,.028,.01],metal)
     for (const side of [-1,1]) box(g,[side*1.34,y,-.387],[.01,.028,.774],metal)

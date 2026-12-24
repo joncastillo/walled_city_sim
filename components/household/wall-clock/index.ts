@@ -40,6 +40,12 @@ function dial(kind: number) {
       c.arc(r() * 512, r() * 512, .7 + r() * r() * 2.6, 0, 7)
       c.fill()
     }
+    // Dust has slumped along the bottom inside the crystal.
+    const dust = c.createLinearGradient(0, 390, 0, 512)
+    dust.addColorStop(0, '#6f614600')
+    dust.addColorStop(1, '#6f614690')
+    c.fillStyle = dust
+    c.fillRect(0, 390, 512, 122)
     c.translate(256, 256)
     c.strokeStyle = '#2a211a'
     c.lineWidth = 2

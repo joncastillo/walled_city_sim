@@ -63,7 +63,7 @@ export const cells = {
   fleet: cellOf(646, 404, 180, 58), plateFront: cellOf(832, 400, 192, 52), plateRear: cellOf(832, 452, 192, 52),
   maker: cellOf(640, 470, 192, 60), legal: cellOf(0, 580, 1024, 56), enter: cellOf(0, 640, 192, 128), exit: cellOf(192, 640, 192, 128),
   smoking: cellOf(384, 640, 256, 128), fare: cellOf(640, 640, 384, 128), seats: cellOf(0, 776, 512, 110),
-  emergency: cellOf(512, 768, 320, 128), disc: cellOf(832, 768, 128, 128), rear: cellOf(0, 896, 640, 128),
+  emergency: cellOf(512, 768, 320, 128), disc: cellOf(832, 768, 128, 128), rear: cellOf(0, 896, 640, 128), lens: cellOf(644, 900, 120, 120), mirror: cellOf(772, 900, 88, 120),
 }
 
 // Everything written on the bus. The operator's name is the real one of the time. The route (1, to the Star Ferry) is
@@ -110,7 +110,7 @@ export function lettering() {
     text('1', 80, 494, 150, '#ece8d8', GROTESQUE, 700)
     text('\u5c16\u6c99\u5480\u78bc\u982d', 400, 462, 92, '#ece8d8', BRUSH, 700, 450)
     text('STAR FERRY', 400, 544, 50, '#ece8d8', GROTESQUE, 700)
-    b.flecks('rgba(0,0,0,.25)', 300, 0, 400, 640, 180, 30, 1)
+    b.flecks('rgba(0,0,0,.14)', 300, 0, 400, 640, 180, 9, 1)
     // Fleet number, in the gold transfer letters of the time, and the two plates: white in front, yellow behind.
     text('D386', 736, 434, 54, '#e9c768', GROTESQUE, 700)
     for (const [y, ground] of [[400, '#e9e7dd'], [452, '#dcae2a']] as const) {
@@ -144,6 +144,22 @@ export function lettering() {
     text('\u5927\u65b9\u8336\u6a13', 210, 952, 84, '#f2d77c'); text('\u65e9\u8336\u3000\u665a\u98ef\u3000\u7b75\u5e2d', 500, 938, 30, '#f2d77c')
     text('TAI FONG TEA HOUSE', 500, 990, 22, '#f2d77c', GROTESQUE, 700)
     b.streaks('40,30,20', 90, 0, 896, 640, 50, .3)
+    // A headlamp lens seen square on: bright reflector behind, the bulb shield, upright flutes and road film.
+    const lamp = c.createRadialGradient(704, 952, 4, 704, 960, 64)
+    lamp.addColorStop(0, '#fbf8ea'); lamp.addColorStop(.35, '#e2dfcd'); lamp.addColorStop(.8, '#b9b6a5'); lamp.addColorStop(1, '#85837a')
+    c.fillStyle = lamp; c.fillRect(640, 896, 128, 128)
+    for (let i = 0; i < 21; i++) { b.fill('rgba(255,255,250,.3)', 644 + i * 6, 896, 2, 128); b.fill('rgba(70,68,58,.22)', 647 + i * 6, 896, 1.5, 128) }
+    for (const y of [936, 984]) { b.fill('rgba(70,68,58,.2)', 640, y, 128, 1.5); b.fill('rgba(255,255,250,.22)', 640, y + 2, 128, 1.5) }
+    c.fillStyle = '#77756b'; c.beginPath(); c.arc(704, 960, 11, 0, 7); c.fill()
+    c.fillStyle = '#d9d7ca'; c.beginPath(); c.arc(701, 957, 5, 0, 7); c.fill()
+    b.flecks('rgba(96,84,60,.2)', 260, 640, 960, 128, 64, 3, 2); b.streaks('96,84,60', 14, 640, 900, 128, 80, .2)
+    // A mirror glass: sky over a dull street, as it would show from the pavement, with dust in from the edges.
+    const seen = c.createLinearGradient(0, 896, 0, 1024)
+    seen.addColorStop(0, '#c9d2d2'); seen.addColorStop(.38, '#aab0ab'); seen.addColorStop(.45, '#85837a'); seen.addColorStop(.8, '#6b685f'); seen.addColorStop(1, '#55524b')
+    c.fillStyle = seen; c.fillRect(768, 896, 96, 128)
+    for (let i = 0; i < 7; i++) b.fill('rgba(' + (b.r() < .5 ? '52,48,42' : '150,140,120') + ',.3)', 770 + b.r() * 80, 934 + b.r() * 24, 6 + b.r() * 16, 20 + b.r() * 40)
+    c.strokeStyle = 'rgba(120,112,92,.5)'; c.lineWidth = 7; c.strokeRect(772, 900, 88, 120)
+    b.flecks('rgba(170,160,136,.22)', 500, 768, 896, 96, 128, 1, 1)
   })
   // Cut out, not blended: the transfers sit on the paint and the blinds sit behind glass.
   return new T.MeshStandardMaterial({ map, alphaTest: .45, roughness: .6 })

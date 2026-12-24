@@ -12,22 +12,41 @@ import { HALF, LENGTH, axles, glazing, lettering, livery } from './double-decker
 // front axle, beside the driver, and so does this one; the exit is mid-body as briefed. Dimensions of the panels and
 // windows are judged by eye from the type and are provisional. See double-decker-bus-paint.ts for what is invented.
 
-// A wheel on y 0: a tyre with a grooved tread, a steel wheel standing proud (front) or dished in (rear) and its nuts.
+// A wheel on y 0. The tyre is a dusty grooved tread between two darker walls, each with a rib and a bead. The steel
+// wheel stands proud at the front and is dished in at the rear; it has a flat ring pierced by hand holes (dark discs
+// 2 mm proud, not real openings), a nut ring and a hub. A bare wheel is the hidden inner one of a rear pair.
 function wheel(k: Parts, x: number, z: number, out: number, dished: boolean, bare = false) {
-  const r = .52, w = .14, turn: [number, number, number] = [out * Math.PI / 2, 0, 0]
-  const tread: [number, number][] = [[r * .6, -w * .9], [r * .88, -w], [r * .97, -w * .82]]
+  const r = .52, w = .14, turn: [number, number, number] = [out * Math.PI / 2, 0, 0], at: [number, number, number] = [x, r, z]
+  if (bare) {
+    k.lathe(matte(), [[r * .6, -w * .9], [r * .9, -w], [r, -w * .7], [r, w * .7], [r * .9, w], [r * .6, w * .9]], { turn, at, color: '#1c1b19', sides: 20 })
+    return
+  }
+  const tread: [number, number][] = [[r * .975, -w * .8]]
   for (let i = 0; i <= 3; i++) { const h = -w * .6 + i * w * .4; tread.push([r, h - w * .15], [r, h + w * .15]); if (i < 3) tread.push([r * .972, h + w * .17], [r * .972, h + w * .23]) }
-  tread.push([r * .97, w * .82], [r * .88, w], [r * .6, w * .9])
-  k.lathe(matte(), tread, { turn, at: [x, r, z], color: '#22211e', sides: 24 })
-  if (bare) return
-  const steel: [number, number][] = dished
-    ? [[r * .62, w * .7], [r * .58, w * .95], [r * .52, w * .6], [r * .43, -w * .5], [r * .27, -w * .6], [r * .21, w * .2], [r * .11, w * .3], [.001, w * .32]]
-    : [[r * .62, w * .7], [r * .58, w * .95], [r * .52, w * .7], [r * .43, w * .3], [r * .3, w * .45], [r * .23, w * 1.1], [r * .12, w * 1.25], [.001, w * 1.27]]
-  k.lathe(matte(), steel, { turn, at: [x, r, z], color: '#4f3229', sides: 24 })
-  const deep = dished ? -w * .55 : w * .4
+  tread.push([r * .975, w * .8])
+  k.lathe(matte(), tread, { turn, at, color: '#34312b', sides: 28 })
+  // The outer wall has the rib and bead; the inner wall faces the chassis and is left plain.
+  const wall: [number, number][] = [[r * .975, w * .8], [r * .92, w * .98], [r * .85, w * 1.05], [r * .83, w * 1.085], [r * .8, w * 1.085], [r * .78, w * 1.05], [r * .7, w * 1.0], [r * .64, w * .97], [r * .6, w * .88]]
+  k.lathe(matte(), wall, { turn, at, color: '#1c1b19', sides: 28 })
+  k.lathe(matte(), [[r * .6, -w * .88], [r * .85, -w * 1.04], [r * .975, -w * .8]], { turn, at, color: '#1c1b19', sides: 28 })
+  const flat = dished ? w * .15 : w * .5, ring = dished ? -w * .55 : w * .8, hub = dished ? w * .35 : w * 1.3
+  const steel: [number, number][] = [[r * .615, w * .78], [r * .6, w * .99], [r * .575, w * .99], [r * .52, flat], [r * .39, flat],
+    [r * .36, ring], [r * .25, ring], [r * .225, hub - w * .12], [r * .2, hub], [.001, hub + w * .07]]
+  k.lathe(matte(), steel, { turn, at, color: '#55332a', sides: 28 })
+  const face: [number, number, number] = [0, out > 0 ? 0 : Math.PI, 0]
+  for (let i = 0; i < 8; i++) {
+    const a = (i + .5) * Math.PI / 4
+    k.add(new T.CircleGeometry(.03, 10), matte(), { scale: [1.25, .85, 1], turn: [0, face[1], out * (a - Math.PI / 2)],
+      at: [x + Math.cos(a) * r * .45, r + Math.sin(a) * r * .45, z + out * (flat + .002)], color: '#0b0a09' })
+  }
   for (let i = 0; i < 10; i++) {
-    const a = i * Math.PI / 5, px = x + Math.cos(a) * r * .355, py = r + Math.sin(a) * r * .355
-    k.rod(metal(), [px, py, z + out * deep], [px, py, z + out * (deep + .035)], .017, { color: '#6f6a60', sides: 6 })
+    const a = i * Math.PI / 5, px = x + Math.cos(a) * r * .305, py = r + Math.sin(a) * r * .305
+    k.rod(metal(), [px, py, z + out * ring], [px, py, z + out * (ring + .03)], .016, { color: '#6f6a60', sides: 6 })
+  }
+  // The hub cap bolts at the front, the half-shaft flange studs at the rear.
+  for (let i = 0; i < 6; i++) {
+    const a = (i + .5) * Math.PI / 3, px = x + Math.cos(a) * r * .15, py = r + Math.sin(a) * r * .15
+    k.rod(metal(), [px, py, z + out * hub], [px, py, z + out * (hub + .014)], .009, { color: '#4a4640', sides: 5 })
   }
 }
 

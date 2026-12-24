@@ -1,11 +1,15 @@
 // The lamps in Mei's home: a tube under the room's ceiling, a bulb in the toilet and one in the attic. The light
 // bake uses them as its night sources, so a lamp moved here moves its baked light at the next build.
 import * as T from 'three'
-import { box } from '../../../../engine/objects'
+import { hasB1Part } from '../../../../components/architecture/b1-parts'
+import { box, rod, wire } from '../../../../engine/objects'
+import { fine } from '../../../../materials/fine'
+import { lampFitting } from './fittings'
 import { floorY, toilets } from './plan'
 import { meiFloor, meiToilet } from './mei-finish'
 
 export const lampGlass = new T.MeshBasicMaterial({ color: '#fff0d2' })
+const filament = new T.Color('#ffd28a')
 const t = toilets[meiToilet]
 export const lamps = {
   room: [-6.7, floorY(meiFloor + 1) - .27, -.6],
@@ -14,6 +18,52 @@ export const lamps = {
 } as const
 
 export function meiLamps(g: T.Object3D) {
+  const first = g.children.length
+  plainLamps(g)
+  if (!hasB1Part('lamp-bulb-glass')) return
+  // The plain shapes stay, unseen: they are what the light bake samples, and it counts them. They take an unseen
+  // finish, as batching forgets a mesh's own visibility.
+  for (const part of g.children.slice(first)) (part as T.Mesh).material = unseen
+  modelledLamps(g)
+}
+
+const unseen = new T.MeshStandardMaterial({ visible: false })
+
+// The same fittings as on the other floors, at Mei's three lamps.
+function modelledLamps(g: T.Object3D) {
+  const [x, y, z] = lamps.room, ceiling = floorY(meiFloor + 1) - .2
+  // Her tube runs north to south, and the shared fitting is built east to west: turn it about its middle.
+  const turned = new T.Group()
+  lampFitting(turned, { at: [x, y, z], ceiling, length: .9, kind: 'tube', place: 'room' }, lampGlass)
+  for (const part of turned.children) { part.position.x -= x; part.position.z -= z }
+  turned.position.set(x, 0, z)
+  turned.rotation.y = Math.PI / 2
+  g.add(turned)
+  const cord = new T.MeshStandardMaterial({ color: '#8d8268', roughness: .85, map: fine('braid') })
+  const bakelite = new T.MeshStandardMaterial({ color: '#2a1a12', roughness: .3 })
+  const china = new T.MeshStandardMaterial({ color: '#d6d0bc', roughness: .3 })
+  for (const [at, under] of [[lamps.toilet, ceiling], [lamps.attic, floorY(meiFloor + 2) - .2]] as const) {
+    // Each bulb has its own glass, shaped round its own middle, sharing the colour that day and night set.
+    const glass = new T.MeshBasicMaterial({ map: fine('glass') })
+    // A filament bulb is yellower than the tube.
+    glass.onBeforeRender = () => glass.color.copy(lampGlass.color).multiply(filament)
+    // Hung a little below the bake's source, to leave room for the holder and a length of flex.
+    const lamp = { at: [at[0], at[1] - .05, at[2]] as [number, number, number], ceiling: under, length: .2, kind: 'bulb' as const, place: 'washroom' as const }
+    const from = g.children.length
+    lampFitting(g, lamp, glass)
+    // The ceiling pull switch: a china block, its knotted cord and a bakelite toggle.
+    const sx = at[0] + .12, foot = under - .62
+    rod(g, [sx, under, at[2]], [sx, under - .026, at[2]], .027, china, 16)
+    wire(g, [[sx, under - .026, at[2]], [sx + .006, under - .3, at[2] + .004], [sx, foot, at[2]]], .0022, cord)
+    rod(g, [sx, foot, at[2]], [sx, foot - .03, at[2]], .0085, bakelite, 10)
+    for (const part of g.children.slice(from)) {
+      part.userData.doc = 'room-bulb'
+      part.userData.excludeFromBake = true
+    }
+  }
+}
+
+function plainLamps(g: T.Object3D) {
   const [x, y, z] = lamps.room
   const from = g.children.length
   box(g, [x, y + .035, z], [.09, .035, .96], '#b9b3a2')
