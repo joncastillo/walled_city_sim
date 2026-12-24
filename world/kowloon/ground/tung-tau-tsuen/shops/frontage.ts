@@ -29,6 +29,7 @@ import { clinicSigns } from './clinic-signs'
 import { u01Boards, u01Covers } from '../../../north-block/road-u01-boards'
 import { roadUnits } from './unit-numbers'
 import { city4Boards, city4Covers } from '../../../north-block/road-city4-boards'
+import { roofline } from '../../../north-block/road-roofline'
 
 // Each building was put up and painted on its own: cream, pale green, faded pink, blue-grey and ochre among the greys.
 const wallColors = ['#8f9a86', '#c2a88c', '#c7bb9c', '#7f919c', '#b29a6c', '#b59087', '#a8a596']
@@ -166,6 +167,7 @@ export function frontage(g: T.Group) {
   cages(g, fronts, cells, low)
   stock(g)
   roadPieces(g, cells)
+  roofline(g, cells, low)
   // Leave the passage open to the sky between the shop rows.
   for (const side of [-1, 1]) {
     about(g, 'road-walled-city-block', () => { box(g, [side * (road.frontEast + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement) })
