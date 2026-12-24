@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { random, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { glossEnamel } from '../../../../materials/enamel'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { good, type Good } from '../../../../components/retail/goods'
 import { packLabel, paperLabel, type Label, type Pack } from '../../../../components/retail/goods/labels'
@@ -9,7 +8,7 @@ import { riceBarrel } from '../../../../components/retail/bulk'
 import { sack } from '../../../../components/props/sack'
 import { pail } from '../../../../components/household/pail'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
-import { blind, board, floor, iron, lettered, tone, type Kit } from './parts'
+import { basins, blind, board, floor, iron, lettered, tone, type Kit } from './parts'
 
 // A provisions and household goods shop (the M+ note on Girard's facade names the trade). Stock, name and prices are
 // invented. Needs loadGoods().
@@ -34,7 +33,7 @@ const packs: Pack[] = [
 // A plank rack against the wall, loaded shelf by shelf with bottles, jars, tins and packets.
 function rack(k: Kit, x0: number, x1: number) {
   const timber = reclaimed(1), dark = reclaimed(3), mid = (x0 + x1) / 2, long = x1 - x0, r = random(402)
-  k.box(tone('#4a3a28', .95, 3), mid, floor + .9, .03, long, 1.74, .02)
+  k.box(tone('#4a3a28', .95, 3), mid, floor + .9, .09, long, 1.74, .02)
   for (const x of [x0, mid, x1]) k.box(dark, x, floor + .89, .19, .035, 1.78, .3)
   const shelves = [.1, .52, .9, 1.28, 1.66]
   for (const y of shelves) {
@@ -81,18 +80,6 @@ function thermos(k: Kit, x: number, y: number, z: number, i: number) {
   k.add(lathe([[.048, .016], [.048, .205], [.04, .23], [.024, .238]]), skin, x, y, z).rotation.y = i * 2.2
   k.add(lathe([[.026, .236], [.028, .27], [.022, .28], [0, .282]]), metal, x, y, z)
   k.add(new T.TorusGeometry(.045, .007, 6, 14, Math.PI), metal, x + .044, y + .12, z).rotation.z = -Math.PI / 2
-}
-
-// A nest of enamel basins turned on their sides edge to the street, blue rimmed with a red double happiness.
-function basins(k: Kit, x: number, z: number) {
-  const inside = glossEnamel('#dfddd0', { chips: .35, roughness: .18 }), rim = tone('#27517f', .25)
-  for (let i = 0; i < 6; i++) {
-    const y = floor + i * .035
-    k.add(lathe([[0, .004], [.12, .004], [.14, .012], [.19, .08], [.205, .084], [.19, .088], [.182, .078], [.134, .018], [0, .012]], 36), inside, x + (i % 2) * .008, y, z)
-    k.add(new T.TorusGeometry(.198, .0055, 6, 40).rotateX(Math.PI / 2), rim, x + (i % 2) * .008, y + .086, z)
-  }
-  const joy = lettered(128, 128, '#dfddd0', '#b3261e', [['\u{56cd}', 86, 64, 68]], 55, undefined, .2)
-  k.add(new T.CircleGeometry(.07, 24).rotateX(-Math.PI / 2), joy, x + .008, floor + .19, z)
 }
 
 // Trays of eggs stacked on a crate, a few short.
@@ -212,7 +199,7 @@ export function grocer(k: Kit, w: number) {
   }
   cured(k, -w / 2 + .1, -w / 2 + 1.14, 2.0, 1.2)
   for (const x of [-w / 2 + .1, -w / 2 + 1.14]) k.box(iron(), x, 2.09, 1.2, .008, .18, .008)
-  for (const [i, x] of [.56, .76].entries()) { duster(k, x, 2.02 - i * .05, 1.22, 66 + i); k.box(iron(), x, 2.07 - i * .025, 1.22, .006, .12, .006) }
+  for (const [i, x] of [w / 2 - .5, w / 2 - .3].entries()) { duster(k, x, 2.02 - i * .05, 1.22, 66 + i); k.box(iron(), x, 2.07 - i * .025, 1.22, .006, .12, .006) }
   for (const [x, z, a, b] of [[-.65, .2, 2.35, .6], [-w / 2 + .72, .76, 1.45, .7], [-.18, .7, .65, .6], [.34, .55, .7, .45], [.74, .78, .65, .65]] as const) {
     const shade = contactShadow(a, b, floor + .003)
     shade.position.x = x; shade.position.z = z

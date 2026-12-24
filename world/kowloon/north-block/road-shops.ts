@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../components/characters/people'
 import { random } from '../../../engine/objects'
-import { canvasMap } from '../../../materials/canvas-map'
 import { bakery } from '../shops/road-fronts/bakery'
 import { fruit } from '../shops/road-fronts/fruit'
 import { cafe } from '../shops/road-fronts/cafe'
 import { grocer } from '../shops/road-fronts/grocer'
-import { blind, board, crate, iron, kit, lettered, speckled, steel, tone, wood, type Kit } from '../shops/road-fronts/parts'
+import { hardware } from '../shops/road-fronts/hardware'
+import { kit, tone, type Kit } from '../shops/road-fronts/parts'
 import { roadBays } from './build'
 import { shopBays } from './road-plan'
 export { kit, tone }
@@ -18,32 +18,6 @@ export { kit, tone }
 // name, position and keeper here is invented. Each front is built facing +z with its wall at z 0, then turned to its bay.
 type Block = { x: number, z: number, hw: number, hd: number }
 const depth = 1.1 // how far the goods come out from the wall, in metres
-
-function hardware(k: Kit, w: number) {
-  board(k, w, '#21498f', '#f2ede0', '\u{5229}\u{6c11}\u{4e94}\u{91d1}', 'LEE MAN HARDWARE', 51)
-  // Brooms leaning in a drum, nested plastic buckets, enamel basins on edge, coils of rope.
-  const straw = tone('#b89a52', 1, 3), cane = tone('#9a7a48', .8, 2)
-  const drum = tone('#4a5a6a', .6, 2).clone()
-  drum.side = T.DoubleSide
-  k.tube(drum, -w / 2 + .42, .09 + .3, .5, .24, .22, .6, true)
-  for (let i = 0; i < 6; i++) {
-    const a = i * 1.05, lean = .1 + (i % 3) * .03, x = -w / 2 + .42 + Math.cos(a) * .1, z = .5 + Math.sin(a) * .1
-    const handle = k.tube(cane, x + Math.cos(a) * lean * .75, .09 + .8, z + Math.sin(a) * lean * .75, .013, .013, 1.5)
-    handle.rotation.z = -Math.cos(a) * lean; handle.rotation.x = Math.sin(a) * lean
-    const head = k.add(new T.CylinderGeometry(.05, .14, .34, 10).scale(1, 1, .45), straw, x + Math.cos(a) * lean * 1.55, .09 + 1.7, z + Math.sin(a) * lean * 1.55)
-    head.rotation.y = a
-  }
-  for (const [x, colour, count] of [[-w / 2 + 1.05, '#b3382a', 5], [-w / 2 + 1.5, '#2f5f9f', 4]] as const) {
-    const plastic = tone(colour, .45)
-    for (let i = 0; i < count; i++) k.tube(plastic, x, .09 + .15 + i * .07, .62, .17, .13, .28, true)
-    k.add(new T.TorusGeometry(.172, .01, 6, 24).rotateX(Math.PI / 2), plastic, x, .09 + .29 + (count - 1) * .07, .62)
-  }
-  const enamel = lettered(128, 128, '#e6e2d4', '#a5231c', [['\u{56cd}', 60, 64, 64]], 55, c => { c.strokeStyle = '#2f5f9f'; c.lineWidth = 8; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.stroke() })
-  for (let i = 0; i < 4; i++) { const basin = k.tube(enamel, w / 2 - 1.15 - i * .05, .09 + .24, .3 + i * .07, .24, .16, .07); basin.rotation.x = 1.25 }
-  // Coils of rope stacked flat on the paving.
-  const rope = tone('#c9b98a', 1, 3)
-  for (let i = 0; i < 3; i++) k.add(new T.TorusGeometry(.14 - i * .012, .035, 6, 18).rotateX(Math.PI / 2), rope, -w / 2 + 1.95, .09 + .035 + i * .068, .86)
-}
 
 // [name, maker, who keeps it, clothes, which way they are turned, right forearm raised]
 const fronts: [string, (k: Kit, w: number) => void, PersonName, Clothes, number, boolean][] = [

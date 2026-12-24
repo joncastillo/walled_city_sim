@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { glossEnamel } from '../../../../materials/enamel'
 import { weather } from '../../north-block/road-grime'
 import { kit, tone } from '../../north-block/road-kit'
 
@@ -76,20 +77,6 @@ export function blind(k: Kit, w: number, a: string, b: string, words = '') {
   k.add(valance, paint(true), 0, y - .08, z + .008)
 }
 
-// A slatted fruit crate open at the top, its corner posts proud of the boards.
-export function crate(k: Kit, m: T.Material, x: number, y: number, z: number, w = .5, h = .28, d = .36) {
-  k.box(m, x, y + .015, z, w, .03, d)
-  for (const s of [-1, 1]) { k.box(m, x, y + h / 2, z + s * (d / 2 - .01), w, h, .02); k.box(m, x + s * (w / 2 - .01), y + h / 2, z, .02, h, d) }
-}
-
-export function speckled(color: string, mark: string) {
-  return new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(64, 64, c => {
-    c.fillStyle = color; c.fillRect(0, 0, 64, 64)
-    const r = random(color.charCodeAt(2) + 3)
-    for (let i = 0; i < 120; i++) { c.fillStyle = mark; c.fillRect(r() * 64, r() * 64, 1.5, 1.5) }
-  }) })
-}
-
 // A soft wisp of steam: crossed cards, so it holds its shape from any side.
 let vapour: T.Material | undefined
 export function steam(k: Kit, x: number, y: number, z: number, size: number, seed: number) {
@@ -104,4 +91,18 @@ export function steam(k: Kit, x: number, y: number, z: number, size: number, see
     }
   }) })
   for (const turn of [0, 1.05, 2.1]) k.add(new T.PlaneGeometry(size, size * 2), vapour, x, y + size, z).rotation.y = turn + seed
+}
+
+const lathe = (points: number[][], sides = 28) => new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(x, y)), sides)
+
+// A nest of enamel basins turned on their sides edge to the street, blue rimmed with a red double happiness.
+export function basins(k: Kit, x: number, z: number) {
+  const inside = glossEnamel('#dfddd0', { chips: .35, roughness: .18 }), rim = tone('#27517f', .25)
+  for (let i = 0; i < 6; i++) {
+    const y = floor + i * .035
+    k.add(lathe([[0, .004], [.12, .004], [.14, .012], [.19, .08], [.205, .084], [.19, .088], [.182, .078], [.134, .018], [0, .012]], 36), inside, x + (i % 2) * .008, y, z)
+    k.add(new T.TorusGeometry(.198, .0055, 6, 40).rotateX(Math.PI / 2), rim, x + (i % 2) * .008, y + .086, z)
+  }
+  const joy = lettered(128, 128, '#dfddd0', '#b3261e', [['\u{56cd}', 86, 64, 68]], 55, undefined, .2)
+  k.add(new T.CircleGeometry(.07, 24).rotateX(-Math.PI / 2), joy, x + .008, floor + .19, z)
 }
