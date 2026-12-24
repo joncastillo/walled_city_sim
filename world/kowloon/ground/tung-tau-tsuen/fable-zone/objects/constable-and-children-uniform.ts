@@ -169,24 +169,35 @@ export function cap(f: Fit) {
   f.pin('head', g)
 }
 
-// Things on the chest and shoulders: two pocket patches with flaps, the numbered shoulder straps, and the
-// whistle chain from the left shoulder button into the left pocket.
+// Things on the chest and shoulders: two patch pockets with buttoned flaps, the numbered shoulder straps, and the
+// whistle chain from the left shoulder button into the left pocket. Pockets, flaps and straps have their own
+// thickness and edges; the buttons are domes, not paint.
 export function shirtFittings(f: Fit) {
-  const arm = f.rest('armL'), chest = arm.y - .13, parts: ('Top')[] = ['Top']
-  for (const s of [-1, 1]) f.pin('torso', mesh('constable-pocket', cellUV(f.onFront(parts, s * .092, chest, .1, .125, .0035), kitCell('pocket')), false))
+  const arm = f.rest('armL'), chest = arm.y - .13, parts: ('Top')[] = ['Top'], w = .1, h = .125
+  const dome = (name: string, at: T.Vector3, r: number, tilt = 0) => { const b = mesh(name, cellUV(new T.SphereGeometry(r, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), kitCell('silver')).rotateX(tilt)); b.position.copy(at); f.pin('torso', b) }
+  for (const s of [-1, 1]) {
+    const x = s * .092
+    // The pocket's bag below the flap, then the flap over it: the top of the picture, cut to its point.
+    f.pin('torso', mesh('constable-pocket', cellUV(f.slabOnFront(parts, x, chest - h * .16, w, h * .68, .0045, 7, [0, 0, 1, .68]), kitCell('pocket')), false))
+    f.pin('torso', mesh('constable-pocket-flap', cellUV(f.slabOnFront(parts, x, chest, w * 1.04, h, .0085, 9, [0, 0, 1, 1], u => (36 + 15 * (1 - Math.abs(u * 2 - 1))) / 160), kitCell('pocket')), false))
+    const by = chest + h / 2 - h * 36 / 160
+    dome('constable-pocket-button', new T.Vector3(x, by, f.front(parts, x, by) - .0088), .0052, -Math.PI / 2)
+  }
   // His right strap runs from the shoulder in to the collar; his left is laid the other way, so that both
   // pictures face the front.
-  const out = Math.abs(arm.x) - .036, inn = Math.abs(arm.x) - .112
-  f.pin('torso', mesh('constable-number', cellUV(f.onTop(parts, [out, arm.z - .006], [inn, arm.z - .002], .044, .003), kitCell('strap')), false))
-  f.pin('torso', mesh('constable-number', cellUV(f.onTop(parts, [-inn, arm.z - .002], [-out, arm.z - .006], .044, .003), kitCell('strapL')), false))
-  // The chain hangs in a shallow loop on the cloth.
-  const from = new T.Vector3(-(Math.abs(arm.x) - .112), 0, arm.z - .03), to = new T.Vector3(-.092, chest + .04, 0), points: T.Vector3[] = []
-  from.y = f.over(parts, from.x, from.z) + .004
-  for (let i = 0; i <= 10; i++) {
-    const t = i / 10, x = T.MathUtils.lerp(from.x, to.x, t) + .012 * Math.sin(t * Math.PI), y = T.MathUtils.lerp(from.y, to.y, t ** .6) - .012 * Math.sin(t * Math.PI)
-    points.push(new T.Vector3(x, y, i < 2 ? T.MathUtils.lerp(from.z, f.front(parts, x, y) - .004, i / 2) : f.front(parts, x, y) - .0035))
+  const out = Math.abs(arm.x) - .03, inn = Math.abs(arm.x) - .108
+  const right = f.strap(parts, [out, arm.z - .006], [inn, arm.z - .002], .044), left = f.strap(parts, [-out, arm.z - .006], [-inn, arm.z - .002], .044)
+  f.pin('torso', mesh('constable-number', cellUV(right.geometry, kitCell('strap')), false))
+  f.pin('torso', mesh('constable-number', cellUV(left.geometry, kitCell('strapL')), false))
+  dome('constable-strap-button', right.at(.86), .0058); dome('constable-strap-button', left.at(.86), .0058)
+  // The chain runs from the left strap's button over the front of the shoulder and hangs in a shallow loop on
+  // the cloth to the pocket's button.
+  const from = left.at(.86), to = new T.Vector3(-.092, chest + h / 2 - h * 36 / 160 + .012, 0), points: T.Vector3[] = [from.clone().add(new T.Vector3(0, .003, -.006))]
+  for (let i = 1; i <= 12; i++) {
+    const t = i / 12, x = T.MathUtils.lerp(from.x, to.x, t) + .014 * Math.sin(t * Math.PI), y = T.MathUtils.lerp(from.y, to.y, t ** .7) - .014 * Math.sin(t * Math.PI), z = f.front(parts, x, y, .03)
+    if (Number.isFinite(z)) points.push(new T.Vector3(x, y, Math.min(z - .003, i < 3 ? from.z - .02 * i : Infinity)))
   }
-  f.pin('torso', mesh('constable-chain', cellUV(new T.TubeGeometry(new T.CatmullRomCurve3(points), 30, .0016, 4), kitCell('silver'))))
+  f.pin('torso', mesh('constable-chain', cellUV(new T.TubeGeometry(new T.CatmullRomCurve3(points), 40, .0016, 5), kitCell('silver'))))
 }
 
 // The belt and what hangs on it, pinned to the hips. Angles go round from the buckle toward his right.
