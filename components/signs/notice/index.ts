@@ -220,6 +220,62 @@ export function paper(warning: boolean, seed = warning ? 41 : 77) {
   return sheet
 }
 
+// Paste and rust washed out from under a sheet, run down the steel or paint below it. The origin is the sheet's foot.
+export function pasteWeep(width: number, long: number, seed: number) {
+  const map = canvasMap(256, 256, c => {
+    const r = random(seed)
+    for (let i = 0; i < 22; i++) {
+      const x = 14 + r() * 228, end = 40 + r() ** 2 * 210
+      const run = c.createLinearGradient(0, 0, 0, end)
+      run.addColorStop(0, 'rgba(92,52,20,' + (.18 + r() * .26) + ')')
+      run.addColorStop(1, 'rgba(92,52,20,0)')
+      c.fillStyle = run
+      c.fillRect(x, 0, 1.5 + r() * 5, end)
+    }
+  })
+  const weep = new T.Mesh(new T.PlaneGeometry(width, long).translate(0, -long / 2, 0),
+    new T.MeshStandardMaterial({ map, roughness: .5, transparent: true, depthWrite: false }))
+  weep.raycast = () => {}
+  return weep
+}
+
+// What stayed stuck when an older sheet was torn off: a ragged patch of weathered paper and paste.
+export function tornRemnant(width: number, height: number, seed: number) {
+  const map = canvasMap(128, 160, c => {
+    const r = random(seed)
+    c.beginPath()
+    for (const [x, y] of [[6, 8], [50, 3], [122, 10], [116, 70], [124, 118], [92, 108], [80, 150], [52, 122], [14, 132], [22, 84], [4, 60]])
+      c.lineTo(x + (r() - .5) * 10, y + (r() - .5) * 10)
+    c.closePath()
+    c.fillStyle = '#a79c82'
+    c.fill()
+    c.clip()
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(96,66,34,.28)' : 'rgba(226,218,196,.4)'
+      c.fillRect(r() * 128, r() * 160, 1 + r() * 14, 1 + r() * 6)
+    }
+  })
+  const patch = new T.Mesh(new T.PlaneGeometry(width, height),
+    new T.MeshStandardMaterial({ map, roughness: .9, alphaTest: .5 }))
+  patch.raycast = () => {}
+  return patch
+}
+
+// A strip torn from a sheet's edge that has curled out from the wall, pale side showing. It starts at the origin.
+export function tornStrip(long: number, wide: number, seed: number) {
+  const r = random(seed), geometry = new T.PlaneGeometry(long, wide, 16, 1).translate(long / 2, 0, 0)
+  const at = geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const t = at.getX(i) / long
+    // Out from the paper, over and part way back.
+    at.setXYZ(i, Math.sin(t * 2.6) * long * .42, at.getY(i) * (1 - .55 * t) - t * t * long * .3 + (r() - .5) * .002, (1 - Math.cos(t * 3.4)) * long * .17)
+  }
+  geometry.computeVertexNormals()
+  const strip = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#d6d0ba', roughness: .85, side: T.DoubleSide }))
+  strip.raycast = () => {}
+  return strip
+}
+
 export function notice() {
   const g = new T.Group()
   box(g, [0, 0, 0], [0.64, 0.94, 0.07], aged('#595f68'))

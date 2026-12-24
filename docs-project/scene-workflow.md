@@ -298,7 +298,7 @@ built 21 objects in about an hour. Tools: `tools-project/rented-agents/`. Keys c
 environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a file.
 
 1. **Ask first.** Agree the number of machines, the price cap for each and the model. On 2026-12-24:
-   at most 10, at or under USD 0.080 an hour each, `claude-fable-5-2`.
+   at most 10, at or under USD 0.070 an hour each, `claude-fable-5-2`.
 2. **One file per object.** Give every object its own file and a short brief with size, origin and
    position (see `fable-zone/plan.ts`). Push placeholders to main first. A worker edits only its own
    files, so merges never conflict.
