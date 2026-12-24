@@ -140,7 +140,7 @@ async function vastMachine(request, env, now) {
   const name = 'vast-' + vast + '-' + country
   // An optional nickname the owner's fleet sets, e.g. 'Vast Sonnet Poland Ember'. Only this route may set a Vast name.
   const nick = body.nick ? String(body.nick).trim() : ''
-  if (nick && (!/^Vast [A-Za-z ]+$/.test(nick) || nick.length > 40)) fail(400, 'A nickname starts with Vast, uses letters and spaces only, and is at most 40 characters')
+  if (nick && (!/^Vast [A-Za-z ]+ \((Sonnet|Fable|Opus|Haiku)\)( - [A-Za-z]+)?$/.test(nick) || nick.length > 48)) fail(400, 'A nickname looks like Vast Poland (Sonnet) - Aardvark and is at most 48 characters')
   if (nick && await env.DB.prepare('select 1 from contributors where nick=? collate nocase and name<>?').bind(nick, name).first()) fail(409, 'Someone else uses that name')
   const seed = 'f' + (1 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * 200))
   const key = crypto.randomUUID() + crypto.randomUUID()
