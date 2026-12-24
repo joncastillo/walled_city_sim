@@ -3,6 +3,7 @@
 // seasons and turns to talk. Someone folds the washing from a heap onto a pile. Each loop is about 45 to 50 s.
 import * as T from 'three'
 import { living } from './live'
+import { figure } from '.'
 import { handsOf, rod } from './seated'
 import { steel, wood, steam } from './things'
 import type { Clip } from '../people/clip'
@@ -390,6 +391,47 @@ function cook(who: PersonName, clothes: Clothes) {
   return g
 }
 
+// The youngest sits on the boards with legs out in front and a reader held up in both hands.
+function reader() {
+  const g = figure({ who: 'boy', top: '#a8b8a4', bottom: '#46586e', nod: .42, pose: bones => {
+    for (const [hip, knee, side] of [[bones.hipL, bones.kneeL, -1], [bones.hipR, bones.kneeR, 1]] as const) {
+      hip.rotation.set(1.52, 0, side * .22)
+      knee.rotation.x = side < 0 ? -.55 : -.12
+    }
+    bones.torso.rotation.x = -.12
+  } })
+  // Down until the hips rest on the floor.
+  const hips = g.bones.hips.getWorldPosition(new T.Vector3())
+  g.model.position.y += .1 - hips.y
+  g.updateMatrixWorld(true)
+  for (const [side, x] of [['L', -.11], ['R', .11]] as const) {
+    g.reach(side, g.localToWorld(new T.Vector3(x, .29, .27)))
+    g.close(side, .4)
+  }
+  g.update(0, .5)
+  const book = new T.Group()
+  const cover = new T.MeshStandardMaterial({ color: '#8c3a2c', roughness: .8 }), leaf = new T.MeshStandardMaterial({ color: '#e6dfca', roughness: .9 })
+  for (const s of [-1, 1]) {
+    const half = new T.Group()
+    half.add(new T.Mesh(new T.BoxGeometry(.11, .15, .004), cover))
+    const page = new T.Mesh(new T.BoxGeometry(.102, .14, .006), leaf)
+    page.position.z = -.005
+    half.add(page)
+    for (let i = 0; i < 5; i++) {
+      const line = new T.Mesh(new T.BoxGeometry(.006, .1, .001), wood)
+      line.position.set(-.036 + i * .018, 0, -.0085)
+      half.add(line)
+    }
+    half.position.x = s * .054
+    half.rotation.y = s * .28
+    book.add(half)
+  }
+  book.position.set(0, .33, .3)
+  book.rotation.x = .55
+  g.add(book)
+  return g
+}
+
 const washed = ['#b9c4c9', '#c9a9a0', '#aab58f'].map(color =>
   new T.MeshStandardMaterial({ color, roughness: .95, emissive: '#22282c', side: T.DoubleSide }))
 
@@ -549,4 +591,5 @@ export const residents: Record<string, () => T.Object3D> = {
   homecook: () => cook('barber', chef),
   homecookmum: () => cook('mum', { top: '#c9b6a0', bottom: '#4a4650' }),
   homefold: folder,
+  homeread: reader,
 }
