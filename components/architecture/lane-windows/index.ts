@@ -198,22 +198,65 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .95 })
     const old = (color: string) => new T.MeshStandardMaterial({ bumpMap: paintedMap('wornenamel', 'color'), color, roughness: .8 })
     const slat = old('#1f191e'), frame = old('#1b1519'), lead = worn('#2a2428')
-    const skin = new T.Shape()
-    skin.moveTo(-w / 2 - .27, -h / 2 - .25); skin.lineTo(w / 2 + .1, -h / 2 - .23); skin.lineTo(w / 2 + .1, h / 2 + .28); skin.lineTo(-w / 2 - .25, h / 2 + .26)
+    // The skim coat is broken along its outer edge, so its outline wanders.
+    const x0 = -w / 2 - .27, x1 = w / 2 + .1, y0 = -h / 2 - .25, y1 = h / 2 + .28, edge: T.Vector2[] = []
+    for (const [ax, ay, bx, by] of [[x0, y0, x1, y0 + .02], [x1, y0 + .02, x1, y1], [x1, y1, x0 + .02, y1 - .02], [x0 + .02, y1 - .02, x0, y0]]) {
+      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / .035)
+      for (let i = 0; i < n; i++) {
+        const k = (r() - .5) * .014 + (r() < .07 ? -.022 : 0), dx = (bx - ax) / n, dy = (by - ay) / n, len = Math.hypot(dx, dy)
+        edge.push(new T.Vector2(ax + dx * i - dy / len * -k, ay + dy * i + dx / len * -k))
+      }
+    }
+    const skin = new T.Shape(edge)
     const hole = new T.Path(); hole.setFromPoints([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => new T.Vector2(x * w / 2, y * h / 2))); skin.holes.push(hole)
-    const field = canvasMap(256, 256, c => {
-      c.fillStyle = '#6b606a'; c.fillRect(0, 0, 256, 256)
-      for (let i = 0; i < 420; i++) { const x = r() * 256, y = r() * 256, R = 3 + r() * r() * 40, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(40,32,40,.16)' : 'rgba(170,158,176,.12)'); g.addColorStop(1, 'rgba(100,90,100,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    // Painted to the skin itself: blotches, cracks from the corners, patched render and the damp below the sill.
+    const field = canvasMap(512, 640, c => {
+      const px = (x: number) => (x - x0) / (x1 - x0) * 512, py = (y: number) => (y1 - y) / (y1 - y0) * 640
+      c.fillStyle = '#6b606a'; c.fillRect(0, 0, 512, 640)
+      const blot = (x: number, y: number, R: number, color: string) => { const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, color); g.addColorStop(1, 'rgba(100,90,100,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+      for (let i = 0; i < 520; i++) blot(r() * 512, r() * 640, 5 + r() * r() * 80, i % 3 ? 'rgba(40,32,40,.16)' : 'rgba(170,158,176,.13)')
+      for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(24,18,24,.35)' : 'rgba(196,186,200,.22)'; c.fillRect(r() * 512, r() * 640, 1 + r() * 2, 1 + r() * 2) }
+      // Where the skim has dropped off, coarse grey render shows with a lit lower lip.
+      for (const [x, y, R] of [[x0 + .09, y0 + .14, 46], [x0 + .05, h * .1, 24], [x1 - .06, y1 - .08, 30]]) {
+        const pts = Array.from({ length: 14 }, (_, i) => [px(x) + Math.cos(i / 14 * 6.283) * R * (.5 + r() * .8), py(y) + Math.sin(i / 14 * 6.283) * R * (.7 + r())])
+        const trace = (dy: number) => { c.beginPath(); for (const [a, b] of pts) c.lineTo(a, b + dy); c.closePath() }
+        c.fillStyle = 'rgba(190,178,190,.7)'; trace(4); c.fill()
+        c.fillStyle = '#4a4248'; trace(0); c.fill()
+        c.save(); c.clip(); for (let i = 0; i < 260; i++) { c.fillStyle = i % 3 ? 'rgba(20,14,18,.55)' : 'rgba(150,138,140,.45)'; c.fillRect(px(x) - R * 1.5 + r() * R * 3, py(y) - R * 2 + r() * R * 4, 2 + r() * 4, 2 + r() * 3) } c.restore()
+      }
+      c.strokeStyle = 'rgba(22,16,22,.75)'
+      for (const [sx, sy, dx, dy] of [[-w / 2, h / 2, -1, 1], [w / 2, -h / 2, .4, -1], [-w / 2, -h / 2, -1, -.6], [w * .1, h / 2, .2, 1]]) {
+        let x = px(sx), y = py(sy)
+        c.beginPath(); c.moveTo(x, y)
+        for (let i = 0; i < 12; i++) { x += dx * 9 + (r() - .5) * 12; y -= dy * 9 + (r() - .5) * 10; c.lineTo(x, y) }
+        c.lineWidth = 1.4; c.stroke()
+      }
+      for (let i = 0; i < 46; i++) {
+        const x = px(-w / 2 - .06 + r() * (w + .12)), y = py(-h / 2 - .02), long = 30 + r() * r() * 170
+        const g = c.createLinearGradient(0, y, 0, y + long); g.addColorStop(0, 'rgba(26,18,26,' + (.25 + r() * .4) + ')'); g.addColorStop(1, 'rgba(26,18,26,0)')
+        c.fillStyle = g; c.fillRect(x, y, 1 + r() * r() * 10, long)
+      }
+      // Grime packs round the frame.
+      c.strokeStyle = 'rgba(18,12,18,.3)'
+      for (const k of [4, 10, 18]) { c.lineWidth = k; c.strokeRect(px(-w / 2), py(h / 2), px(w / 2) - px(-w / 2), py(-h / 2) - py(h / 2)) }
     })
-    field.repeat.set(1.1, .8); field.offset.set(.5, .5)
-    const plate = new T.Mesh(new T.ExtrudeGeometry(skin, { depth: .045, bevelEnabled: false }), new T.MeshStandardMaterial({ map: field, roughness: .95 }))
+    field.repeat.set(1 / (x1 - x0), 1 / (y1 - y0)); field.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0))
+    const pierMap = field.clone(); pierMap.repeat.set(.3, 1); pierMap.offset.set(0, 0)
+    const plate = new T.Mesh(new T.ExtrudeGeometry(skin, { depth: .042, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1 }), new T.MeshStandardMaterial({ map: field, bumpMap: field, bumpScale: 1.6, roughness: .95 }))
     o.add(plate)
     at(0, 0, .02, w, h, .01, flat('#181216'))
     // Each slat's lower lip is rubbed to a paler edge, and two rusty butt hinges hang the leaf.
     const lip = flat('#6a5f68'), hinge = flat('#6b4a38')
-    for (let y = -h / 2 + .03; y < h / 2 - .02; y += .034) {
-      at(0, y, .034, w - .04, .022, .006, slat).rotation.x = -.2
-      at(0, y - .01, .041, w - .05, .004, .004, lip)
+    const dust = flat('#57484a')
+    for (let y = -h / 2 + .03, k = 0; y < h / 2 - .02; y += .034, k++) {
+      // Each half is its own pressed blade, a little out of true; one on the right has slipped its end.
+      for (const s of [-1, 1]) {
+        const slipped = k === 5 && s > 0, blade = new T.Group()
+        blade.position.set(s * w / 4, y - (slipped ? .012 : 0), 0); blade.rotation.z = slipped ? -.13 : (r() - .5) * .012; o.add(blade)
+        box(blade, [0, 0, .034], [w / 2 - .02, .022, .006], slat).rotation.x = -.42 + (r() - .5) * .08
+        box(blade, [0, -.01, .042], [w / 2 - .025, .0035, .004], lip)
+        if (r() < .5) box(blade, [(r() - .5) * w * .2, .009, .037], [.02 + r() * .07, .002, .006], dust)
+      }
     }
     for (const y of [-h * .3, h * .3]) {
       at(-w / 2 + .03, y, .063, .05, .026, .006, hinge)
@@ -227,12 +270,21 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     const ring = new T.Mesh(new T.TorusGeometry(.022, .004, 6, 18), screw); ring.position.set(w * .16, -h * .06, .064); o.add(ring)
     at(0, -h / 2 - .03, .075, w + .09, .026, .07, old('#4a424a')).rotation.x = .12
     // The pier that stands out to the right.
-    at(w / 2 + .17, -.02, .07, .2, h + .5, .12, new T.MeshStandardMaterial({ map: field, color: '#c9c3e6', roughness: .95 }))
+    at(w / 2 + .17, -.02, .07, .2, h + .5, .12, new T.MeshStandardMaterial({ map: pierMap, bumpMap: pierMap, bumpScale: 1.6, color: '#c9c3e6', roughness: .95 }))
+    // Its corners are knocked and chipped, and the render below the sill casts a soft shade.
+    for (let i = 0; i < 11; i++) { const chip = new T.Mesh(new T.IcosahedronGeometry(.008 + r() * .012, 0), flat(i % 3 ? '#574e5a' : '#8d8496')); chip.position.set(w / 2 + .072 + (r() - .5) * .008, -h / 2 - .2 + r() * (h + .42), .128); chip.scale.set(.6, 1.6, .35); o.add(chip) }
+    wallShade(o, w + .02, .03, { y: -h / 2 - .02, z: .052, strength: .6 })
     wire(o, [[-w / 2 - .09, h * .28, .13], [-w / 2 - .06, h / 2 + .1, .14], [-w / 2 + .02, h / 2 + .15, .14], [w * .2, h / 2 + .16, .13]], .012, '#1d181c')
     wire(o, [[-w / 2 - .26, h * .34, .02], [-w / 2 - .2, -h * .05, .09], [-w / 2 - .08, -h * .46, .12]], .005, '#17131a')
     for (let i = 0; i < 6; i++) {
       const y = -h * .48 - i * .022 + r() * .03
       wire(o, [[-w / 2 - .3, y + r() * .04, .09], [-w / 2, y - r() * .03, .14 + r() * .02], [w * .05, y - .02 + r() * .03, .15], [w / 2 + .05, y + i * .018, .16], [w / 2 + .3, y + .14 - i * .02, .15]], .005 + r() * .007, i % 2 ? '#201b1f' : '#4a4048')
+    }
+    // Bent tin saddles nail the drop wire and the conduit to the plaster.
+    const saddle = old('#6a5a50')
+    for (const [x, y, z, flatways] of [[-w / 2 - .235, h * .14, .06, 0], [-w / 2 - .14, -h * .25, .095, 0], [-w / 2 - .076, h * .42, .13, 0], [w * .05, h / 2 + .15, .134, 1]] as const) {
+      at(x, y, z, flatways ? .016 : .05, flatways ? .05 : .016, .012, saddle)
+      at(x, y, z / 2, .01, .01, z, saddle)
     }
     at(-w * .12, -h * .52, .13, .05, .09, .05, lead)
     bar([-w * .12, -h * .6, .175], [w / 2 + .3, -h * .28, .175], .009, lead)
