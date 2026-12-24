@@ -50,6 +50,24 @@ export function pasteSmear(sheet: T.Mesh, width: number, height: number, seed: n
   sheet.add(smear)
 }
 
+/** Cockles left by wet paste, for the light to catch: a bump map 256 wide. */
+export function cockle(height: number, seed: number) {
+  const map = canvasMap(256, height, c => {
+    const r = random(seed)
+    c.fillStyle = '#808080'
+    c.fillRect(0, 0, 256, height)
+    for (let i = 0; i < 120; i++) {
+      c.strokeStyle = r() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'
+      c.lineWidth = 2 + r() * 9
+      c.lineCap = 'round'
+      const x = r() * 256, y = r() * height
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 30, y + 14, x + (r() - .5) * 22, y + 14 + r() * 30); c.stroke()
+    }
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
+}
+
 /** Swaps a flat sheet's plane for one with cockled paper and a lifted corner or two, and shades it. */
 export function loosen(mesh: T.Mesh, seed: number, curl = .014) {
   const { width, height } = (mesh.geometry as T.PlaneGeometry).parameters, r = random(seed)
@@ -153,7 +171,7 @@ const backs = new T.MeshLambertMaterial({ color: '#c9bc9a', side: T.DoubleSide }
 const under = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .35, depthWrite: false, side: T.DoubleSide })
 
 /** A top corner that has let go and folded forward, showing the plain back of the paper and its shadow. */
-export function dogEar(sheet: T.Mesh, width: number, height: number, seed: number, z = .017, scale = 1) {
+export function dogEar(sheet: T.Mesh, width: number, height: number, seed: number, z = .017, scale = 1, back?: string) {
   const r = random(seed * 7 + 3), side = r() < .5 ? -1 : 1, size = width * (.22 + r() * .14) * scale
   const x = side * width / 2, y = height / 2
   const flap = (dx: number, dy: number, lift: number, material: T.Material) => {
@@ -166,5 +184,6 @@ export function dogEar(sheet: T.Mesh, width: number, height: number, seed: numbe
     sheet.add(mesh)
   }
   flap(.005, -.008, 0, under)
-  flap(0, 0, .012, backs)
+  // A coloured bill shows its own colour on the back, not white.
+  flap(0, 0, .012, back ? new T.MeshLambertMaterial({ color: back, side: T.DoubleSide }) : backs)
 }

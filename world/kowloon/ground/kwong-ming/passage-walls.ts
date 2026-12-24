@@ -1,4 +1,4 @@
-import { loosen, dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
+import { cockle, loosen, dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { tag } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
@@ -37,43 +37,54 @@ function bill(sheet: number) {
   const paper = ['#d9d1b4', '#c5694a', '#d0ae55', '#cfd1c6', '#d8a9a0', '#b9c4a8'][Math.floor(r() * 6)]
   const ink = paper === '#c5694a' ? '#1f140c' : r() < .5 ? '#8a2018' : '#1c1a16'
   const number = '3-' + (20 + Math.floor(r() * 79)) + ' ' + String(Math.floor(r() * 10000)).padStart(4, '0')
-  const map = canvasMap(256, 360, c => {
+  const map = canvasMap(384, 540, c => {
+    c.scale(1.5, 1.5)
     // Ragged edges, sometimes with a corner or the lower half ripped away.
-    const low = r() < .3 ? 190 + r() * 90 : 350
+    const low = r() < .3 ? 250 + r() * 60 : 350
     c.beginPath()
-    c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 70 : 0))
-    for (let x = 36; x < 250; x += 30) c.lineTo(x, 3 + r() * 9)
+    c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 40 : 0))
+    for (let x = 16; x < 250; x += 8) c.lineTo(x, 4 + r() * 4)
     c.lineTo(250, 8)
-    for (let y = 70; y < low; y += 55) c.lineTo(246 + r() * 8, y)
-    for (let x = 250; x > 8; x -= 24) c.lineTo(x, low - r() * (low < 350 ? 46 : 12))
+    for (let y = 20; y < low; y += 9) c.lineTo(248 + r() * 4, y)
+    for (let x = 250; x > 8; x -= 7) c.lineTo(x, low - r() * (low < 350 ? 22 : 7))
     c.closePath()
     c.fillStyle = paper
     c.fill()
+    // Pale torn fibres round the edge.
+    c.strokeStyle = 'rgba(248,240,214,.45)'
+    c.lineWidth = 2.4
+    c.stroke()
     c.save()
     c.clip()
     c.textAlign = 'center'
+    const hei = '"Microsoft JhengHei","Noto Sans CJK TC",sans-serif', kai = 'KaiTi,"Kaiti TC","Noto Serif CJK TC",serif'
     // Each firm lays its sheet out its own way: brush headline, headline in a block, or a ruled frame.
     if (firm === 1) {
       c.fillStyle = ink
       c.fillRect(14, 20, 228, 122)
     }
     c.fillStyle = firm === 1 ? paper : ink
-    c.font = 'bold ' + (firm === 2 ? 88 : 104) + 'px ' + (firm === 1 ? '"Microsoft JhengHei",sans-serif' : 'KaiTi,"Microsoft JhengHei",serif')
-    c.fillText(head, 128, 118)
+    c.font = 'bold ' + (firm === 2 ? 88 : 104) + 'px ' + (firm === 1 ? hei : kai)
+    c.fillText(head, 128, 118, 216)
     c.fillStyle = ink
-    c.font = 'bold 27px "Microsoft JhengHei",sans-serif'
+    c.font = 'bold 27px ' + hei
     c.fillText(line, 128, 176, 224)
     if (firm === 2) {
       c.strokeStyle = ink
       c.lineWidth = 6
       c.strokeRect(16, 22, 224, 320)
     } else c.fillRect(24, 196, 208, 4)
-    c.font = 'bold 30px "Microsoft JhengHei",sans-serif'
-    c.fillText('\u{96fb}\u{8a71}', 128, 236)
-    c.font = 'bold 46px Arial,sans-serif'
-    c.fillText(number, 128, 290)
-    // Years of damp: faded ink, grime, runs, fly spots, creases, mould and missing patches.
-    c.fillStyle = 'rgba(160,145,112,' + (.2 + r() * .25) + ')'
+    c.font = 'bold 30px ' + hei
+    c.fillText('\u96fb\u8a71', 128, 236)
+    c.font = 'bold 44px Arial,sans-serif'
+    c.fillText(number, 128, 290, 220)
+    // The cheap press inked unevenly.
+    c.fillStyle = paper
+    c.globalAlpha = .7
+    for (let i = 0; i < 700; i++) c.fillRect(r() * 256, r() * 360, .6 + r() * 2, .6 + r() * 1.6)
+    c.globalAlpha = 1
+    // Months of damp: yellowing, grime in patches, runs, fly spots, creases and missing patches.
+    c.fillStyle = 'rgba(150,128,88,' + (.16 + r() * .18) + ')'
     c.fillRect(0, 0, 256, 360)
     function blotch(x: number, y: number, size: number, tone: string, strength: number) {
       const fade = c.createRadialGradient(x, y, 0, x, y, size)
@@ -83,34 +94,40 @@ function bill(sheet: number) {
       c.fillStyle = fade
       c.fillRect(x - size, y - size, size * 2, size * 2)
     }
-    for (let i = 0; i < 16; i++) blotch(r() * 256, r() * 360, 18 + r() * 70, r() < .6 ? '70,50,26' : '28,30,20', .2 + r() * .45)
-    for (let i = 0; i < 11; i++) {
-      const x = r() * 256, top = r() * 160
-      c.fillStyle = 'rgba(52,38,20,' + (.14 + r() * .3) + ')'
-      c.fillRect(x, top, 1 + r() * 7, 60 + r() * 260)
+    for (let i = 0; i < 12; i++) blotch(r() * 256, r() * 360, 16 + r() * 56, r() < .7 ? '112,80,36' : '54,52,32', .16 + r() * .28)
+    for (let i = 0; i < 9; i++) {
+      const x = r() * 256, top = r() * 160, long = 60 + r() * 220
+      const run = c.createLinearGradient(0, top, 0, top + long)
+      run.addColorStop(0, 'rgba(92,62,26,0)')
+      run.addColorStop(1, 'rgba(92,62,26,' + (.1 + r() * .18) + ')')
+      c.fillStyle = run
+      c.fillRect(x, top, 2 + r() * 6, long)
     }
-    for (let i = 0; i < 2600; i++) {
-      c.fillStyle = 'rgba(30,22,12,' + r() * .5 + ')'
-      c.fillRect(r() * 256, r() * 360, 1 + r() * 3, 1 + r() * 3)
+    for (let i = 0; i < 1100; i++) {
+      c.fillStyle = 'rgba(52,34,14,' + r() * .45 + ')'
+      c.fillRect(r() * 256, r() * 360, .7 + r() * 2.2, .7 + r() * 2.2)
     }
     for (let i = 0; i < 6; i++) {
-      c.strokeStyle = i % 2 ? 'rgba(232,222,196,.45)' : 'rgba(40,30,18,.45)'
-      c.lineWidth = 1 + r() * 2
-      c.beginPath()
-      c.moveTo(r() * 256, r() * 360)
-      c.quadraticCurveTo(r() * 256, r() * 360, r() * 256, r() * 360)
-      c.stroke()
+      const x = r() * 256, y = r() * 360, to = x + (r() - .5) * 110, end = y + (r() - .5) * 34
+      c.lineWidth = 1 + r()
+      for (const [shift, colour] of [[0, 'rgba(255,246,218,.22)'], [1.8, 'rgba(56,40,20,.25)']] as const) {
+        c.strokeStyle = colour
+        c.beginPath()
+        c.moveTo(x, y + shift)
+        c.lineTo(to, end + shift)
+        c.stroke()
+      }
     }
-    const stain = c.createLinearGradient(0, 360, 0, 90)
-    stain.addColorStop(0, 'rgba(34,26,14,.8)')
-    stain.addColorStop(1, 'rgba(34,26,14,0)')
+    const stain = c.createLinearGradient(0, 360, 0, 250)
+    stain.addColorStop(0, 'rgba(58,42,20,.5)')
+    stain.addColorStop(1, 'rgba(58,42,20,0)')
     c.fillStyle = stain
     c.fillRect(0, 0, 256, 360)
-    // Holes and picked corners show the wall through.
+    // Holes and picked edges show the wall through.
     c.globalCompositeOperation = 'destination-out'
     c.fillStyle = '#000'
-    for (let i = 0; i < 3 + r() * 5; i++) {
-      const x = r() < .5 ? r() * 256 : r() < .5 ? 0 : 256, y = r() * 360, size = 6 + r() * 26
+    for (let i = 0; i < 2 + r() * 4; i++) {
+      const x = r() < .5 ? 0 : 256, y = r() * 360, size = 6 + r() * 20
       c.beginPath()
       for (let k = 0; k < 9; k++) c.lineTo(x + Math.cos(k * .7) * size * (.3 + r()), y + Math.sin(k * .7) * size * (.3 + r()))
       c.fill()
@@ -119,11 +136,11 @@ function bill(sheet: number) {
     c.restore()
   })
 
-  const mesh = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
+  const mesh = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, bumpMap: cockle(360, seed), bumpScale: .8, transparent: true, alphaTest: .4 }))
   mesh.name = translation
   loosen(mesh, seed)
   pasteSmear(mesh, .24, .34, seed)
-  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed)
+  if (([3, 0, 5, 4] as number[]).includes(trade)) dogEar(mesh, .24, .34, seed, .004, .7, paper)
   tag(mesh, 'poster-bill-' + ids[trade])
   return mesh
 }
@@ -185,13 +202,13 @@ export function passageWalls(g: T.Group) {
       }
     }
   })
-  // [side, x, height, sheets] for each pasted cluster.
-  const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
+  // [side, x, height, sheets, step along the wall] for each pasted cluster. The first stands clear of the pipe at 2.45.
+  const clusters = [[-1, 2.9, 1.5, 5, .215], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
   let sheet = 0
-  for (const [side, x, y, sheets] of clusters) for (let i = 0; i < sheets; i++) {
+  for (const [side, x, y, sheets, step = .17] of clusters) for (let i = 0; i < sheets; i++) {
     const across = (i % 3) - 1, down = Math.floor(i / 3)
     const poster = bill(sheet++)
-    hang(poster, side, x + across * .17 + (r() - .5) * .09, y - down * .24 + (r() - .5) * .1, (r() - .5) * .3)
+    hang(poster, side, x + across * step + (r() - .5) * .09, y - down * .24 + (r() - .5) * .1, (r() - .5) * .3)
     notice(g,poster,poster.userData.doc,poster.name,.24,.34)
   }
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
