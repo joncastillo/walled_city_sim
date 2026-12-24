@@ -38,7 +38,8 @@ export const dumplingMaker: Fitting = {
     ['wallclock', 4.65, 0, 'n', 0, 0],
     ['tools', 4.1, 0, 'n', 0, 0],
     ['gasbottle', 2.0, 0.7, 'n', 0.35, 0.35],
-    ['bags', 6.75, 2.3, 'e', 0, 0],
+    // Between the two east windows.
+    ['bags', 6.75, 1.82, 'e', 0, 0],
     ['ceilfan', 2.6, 2.3, 'n', 0, 0],
     ['tubelight', 3.2, 1.1, 'n', 0, 0],
     ['dumplingtable', 2.95, 0.95, 'n', 0.95, 0.6],

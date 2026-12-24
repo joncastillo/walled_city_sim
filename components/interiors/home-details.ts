@@ -307,16 +307,6 @@ const byKind: Record<string, Dress> = {
       for (const dy of [-.19, -.04]) bar(g, [x, y + dy, b.min.z], [x, y + dy, b.min.z + .022], .011, steel)
     }
   },
-  bags: (g, b) => {
-    // A batten with nails, from which the bundles hang.
-    const y = b.max.y + .08
-    slab(g, [(b.min.x + b.max.x) / 2, y, b.min.z + .012], [b.max.x - b.min.x + .14, .055, .024], wood)
-    for (let i = 0; i < 5; i++) {
-      const x = b.min.x + .07 + i * (b.max.x - b.min.x - .14) / 4
-      bar(g, [x, y, b.min.z + .02], [x, y + .012, b.min.z + .07], .007, iron)
-      run(g, [[x, y + .006, b.min.z + .05], [x + (i % 2 ? .025 : -.02), y - .14, b.min.z + .045]], .0035, '#8a7650')
-    }
-  },
   ceilfan: (g, b) => {
     const y = b.max.y
     bar(g, [0, y - .06, 0], [0, y, 0], .065, iron)
