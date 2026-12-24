@@ -156,24 +156,54 @@ export function crowded(g: T.Object3D, back: number) {
     carrier(g, x, y, z, .075 + (i % 2) * .018, tall, ['#d6d3c6', '#b4ae9a', '#c9c5b4'][i % 3], 420 + i)
     rod(g, [x, y + tall, z], [x, 2.6, z], .0025, '#3a352c', 4)
   }
-  // A printed carrier by the shelving and a fat white sack of goods under the hanging box.
-  const printed = new T.MeshStandardMaterial({ roughness: .5, map: canvasMap(128, 192, c => {
-    c.fillStyle = '#e4e2da'
-    c.fillRect(0, 0, 128, 192)
-    c.fillStyle = '#1c2a6a'
-    c.font = 'bold 26px Arial'
-    c.textAlign = 'center'
-    c.translate(64, 96)
-    c.rotate(-.12)
-    c.fillText('SANYO', 0, 0)
-    c.fillStyle = '#a8281c'
-    c.fillRect(-40, 24, 80, 10)
-  }) })
-  const flat = place(g, new T.Mesh(new T.CylinderGeometry(.04, .064, .2, 24, 6), printed), .3, 1.56, -.46, -.2)
-  flat.scale.z = .5
-  rod(g, [.3, 1.66, -.46], [.32, 2.02, -.7], .002, iron, 4)
+  // A printed shopping bag hung flat by the shelving, and a fat white sack of goods under the hanging box.
+  shoppingBag(g, .3, 1.46, -.46, -.2)
+  rod(g, [.3, 1.722, -.46], [.32, 2.02, -.7], .002, iron, 4)
   carrier(g, .66, 1.3, -.45, .12, .3, '#dcd8c8', 640)
   rod(g, [.66, 1.6, -.45], [.68, 2.02, -.75], .002, iron, 4)
+}
+
+// A thin plastic shopping bag, filled at the bottom and pinched to nothing where its two loop handles gather on a
+// string. The foot is at y; the shop's name is printed on the face that looks out.
+function shoppingBag(g: T.Object3D, x: number, y: number, z: number, yaw: number) {
+  const w = .15, h = .19, bag = place(g, new T.Group(), x, y, z, yaw), r = random(2290)
+  const paint = (printed: boolean) => canvasMap(256, 320, c => {
+    c.fillStyle = '#d9d5c8'
+    c.fillRect(0, 0, 256, 320)
+    for (let i = 0; i < 70; i++) {
+      c.strokeStyle = i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(96,88,74,.28)'
+      c.lineWidth = 1 + r() * 3
+      const px = r() * 256, py = r() * 320
+      c.beginPath(); c.moveTo(px, py); c.lineTo(px + (r() - .5) * 40, py + r() * 70); c.stroke()
+    }
+    if (!printed) return
+    c.textAlign = 'center'
+    c.fillStyle = '#a3231a'
+    c.font = 'bold 54px "KaiTi",serif'
+    c.fillText('\u{5b89}\u{8a18}', 128, 140)
+    c.fillText('\u{8fa6}\u{9928}', 128, 200)
+    c.strokeStyle = '#a3231a'; c.lineWidth = 6
+    c.beginPath(); c.ellipse(128, 156, 96, 92, 0, 0, Math.PI * 2); c.stroke()
+    c.fillStyle = '#1c2a6a'
+    c.font = 'bold 22px Arial'
+    c.fillText('ON KEE STORES', 128, 284)
+  })
+  const skin = (map: T.Texture) => new T.MeshStandardMaterial({ map, roughness: .32 })
+  const plain = skin(paint(false))
+  const film = new T.BoxGeometry(w, h, .06, 14, 18, 4), at = film.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const u = at.getX(i) / (w / 2), up = at.getY(i) / h + .5
+    const full = Math.sin(Math.PI * Math.min(1, .12 + up * .95)) * (1 - up * .45) * (1 - .55 * u * u)
+    const crease = Math.sin(u * 9 + up * 13) * Math.sin(up * 17 - u * 5)
+    at.setXYZ(i, at.getX(i) * (1 - .22 * up * up + .035 * crease), at.getY(i) + h / 2 - .014 * u * u * (up > .9 ? -1 : 1) + .003 * crease,
+      at.getZ(i) * (.06 + 1.1 * Math.max(0, full)) + .0035 * crease)
+  }
+  film.computeVertexNormals()
+  bag.add(new T.Mesh(film, [plain, plain, plain, plain, skin(paint(true)), plain]))
+  const loop = new T.MeshStandardMaterial({ color: '#cfcabb', roughness: .3 })
+  for (const s of [-1, 1]) bag.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(
+    [[s * .058, h - .012, 0], [s * .046, h + .045, .004 * s], [s * .008, h + .072, 0], [s * .004, h + .03, -.003 * s], [s * .018, h - .008, 0]]
+      .map(p => new T.Vector3(...p as [number, number, number]))), 24, .0042, 5), loop))
 }
 
 // The shopkeeper's radio: brown bakelite, a cloth speaker, a lit dial, two knobs and the aerial.

@@ -85,6 +85,14 @@ export function chassis(k: Parts) {
   k.put(s.steel, new T.CylinderGeometry(.035, .035, .05, 12), [-.2, .79, .68], [.5, 0, 0])
   k.box(s.chassis, -.45, .58, -.62, .52, .3, .28, [0, 0, 0], .5)
   k.box(s.steel, -.45, .74, -.62, .54, .02, .3)
+  // The box's lid has a turned-down lip, two toggle clasps on the road side, and the box hangs on two flat straps.
+  k.box(s.steel, -.45, .722, -.772, .54, .035, .004)
+  for (const dx of [-.16, .16]) {
+    k.box(s.steel, -.45 + dx, .69, -.7625, .028, .06, .005)
+    k.rod(s.steel, [-.45 + dx - .014, .665, -.767], [-.45 + dx + .014, .665, -.767], .005, 6)
+    k.box(s.chassis, -.45 + dx * 1.3, .6, -.622, .035, .345, .292, [0, 0, 0], .5)
+  }
+  k.pipe(s.chassis, [[-.2, .7, -.5], [-.1, .72, -.44], [.05, .7, -.38]], .008, 5, .4, .5)
   // The spare, slung flat under the tail.
   k.put(s.tyre, tyreShape().rotateX(Math.PI / 2), [2.08, .5, 0])
   k.put(s.fittings, cellUV(new T.CylinderGeometry(.2, .2, .04, 20), cell('rim')), [2.08, .5, 0])
