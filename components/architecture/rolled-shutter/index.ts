@@ -64,7 +64,8 @@ export function rolledShutter(x: number, from: number, to: number, top = 2.02, s
   for (const [z, s] of [[from, 1], [to, -1]]) {
     const at = z + s * .02
     box(g, [x - .03, height / 2 + .02, at - s * .014], [.072, height, .008], sheet)
-    for (const dx of [-.064, .004]) box(g, [x + dx, height / 2 + .02, at], [.006, height, .03], sheet)
+    // The lips stop a little short of the back plate at both ends, so their ends are not in one plane with its ends.
+    for (const dx of [-.064, .004]) box(g, [x + dx, height / 2 + .02, at], [.006, height - .006, .03], sheet)
     for (let y = .16; y < height; y += .34) {
       rod(g, [x - .067, y, at + s * .004], [x - .072, y, at + s * .004], .008, iron, 10)
       box(g, [x - .0722, y, at + s * .004], [.0008, .011, .0022], '#14110c')
