@@ -1619,6 +1619,20 @@
     "tl": "Pulang karatula na may dalawang maputlang gintong salita. Hindi sinasabi kung kaninong klinika. Sa kalsadang ito, hindi na kailangan.",
     "hi": "एक लाल बोर्ड, जिस पर हल्के सुनहरे दो शब्द हैं। यह नहीं लिखा कि किसका क्लिनिक। इस सड़क पर इसकी ज़रूरत भी नहीं।",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "That's a clinic's hanging sign. Skinny thing, sticking out from the wall so you can spot it as you walk along.",
+    "yue": "呢個係診所嘅招牌。瘦蜢蜢咁喺牆度伸出嚟，等你行過都睇到。",
+    "tl": "Karatula 'yan ng klinika. Payat, pero nakausli sa pader para makita mo habang naglalakad ka.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "People from outside the City came to the clinics here too, because it cost less. A sore tummy can count money, you know.",
+    "yue": "城寨出面啲人都會入嚟睇醫生，因為平啲。肚痛還肚痛，條數都識計㗎。",
+    "tl": "Pati mga taga-labas ng City, dito nagpapagamot kasi mas mura. Masakit na ang tiyan, marunong pa ring magkuwenta.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
    }
   ]
  },
