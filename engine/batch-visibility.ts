@@ -622,7 +622,7 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     // A test can ask which objects were left out and why, to check that none of them would have shown.
     const report = scene.userData.onWalled as Report | undefined
     let walled = answers ? hideActorsByAnswer(answers, camera, report) : 0
-    const mark = !!scene.userData.flatLists && !renderer?.shadowMap.enabled && !report && !scene.userData.onHidden
+    const mark = !!scene.userData.flatLists && !report && !scene.userData.onHidden
     walled += judgeBatches(camera, answers, inside, ground, mark, report)
     if (camera === player) scene.userData.walled = walled
     // A test can ask for everything this view leaves out.
