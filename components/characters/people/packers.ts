@@ -4,7 +4,8 @@
 import * as T from 'three'
 import { living } from '../room-people/live'
 import { handsOf, rod } from '../room-people/seated'
-import type { Clip } from './clip'
+import { carried, holdAt, mirrored, steady, turnWrist, wayBlend, type Clip, type Way, type Ways } from './clip'
+import { holdOf } from './pose'
 import type { PersonName } from '.'
 import packA from './pack-a-motion.json'
 import packB from './pack-b-motion.json'
@@ -241,6 +242,17 @@ function talkers() {
 const sacking = new T.MeshStandardMaterial({ color: '#9a7a4e', roughness: 1 })
 const twine = new T.MeshStandardMaterial({ color: '#e8dcc0', roughness: .9 })
 
+// The stooped one's hands: cupped under a sack's sides, pinching the twine, in the small of the back, on the hips.
+const cradle: Way = [[.3, -.2, -.93], [1, .4, 0]], pinch: Way = [[.7, -.45, -.55], [.3, -.9, .3]]
+const spine: Way = [[.45, -.88, .15], [.1, 0, -1]], waist: Way = [[.15, -.35, -.92], [1, -.3, .1]]
+const sides = (way: Way) => ({ L: way, R: mirrored(way) })
+const stoopWays: Ways = {
+  ...Object.fromEntries(['grab', 'lift1', 'lift2', 'lift3', 'set1', 'set2', 'set3'].map(pose => [pose, sides(cradle)])),
+  tie: sides(pinch), ease: sides(spine), look: sides(waist),
+  // The back of the wrist across the forehead.
+  brow: { R: mirrored([[1, .2, -.15], [0, -.2, -1]]) },
+}
+
 function stooped() {
   const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676' }, stoop as Clip, 0, stoopPlan), { g, self, motion, run } = person
   const sack = () => {
@@ -249,40 +261,96 @@ function stooped() {
     return mesh
   }
   // Where each comes to rest on the pile in front, and one more waiting on their right.
-  const spots = [new T.Vector3(.11, .3, .5), new T.Vector3(-.13, .3, .5), new T.Vector3(-.01, .48, .5)]
+  const spots = [new T.Vector3(.11, .33, .5), new T.Vector3(-.13, .33, .5), new T.Vector3(-.01, .51, .5)]
   // A low crate under the pile brings the top sack up to their hands.
-  const crate = new T.Mesh(new T.BoxGeometry(.54, .19, .3), seatWood)
-  crate.position.set(-.01, .095, .5)
+  const crate = new T.Mesh(new T.BoxGeometry(.54, .22, .3), seatWood)
+  crate.position.set(-.01, .11, .5)
   g.add(crate)
-  const waiting = new T.Vector3(-.34, .2, .34)
+  // The one waiting stands on a second crate, within a stoop's reach.
+  const waiting = new T.Vector3(-.34, .36, .34)
+  const stand = new T.Mesh(new T.BoxGeometry(.28, .25, .24), seatWood)
+  stand.position.set(-.34, .125, .34)
+  g.add(stand)
   const sacks = spots.map(sack)
   // While one is tied: the gathered neck of the sack last set down, and the twine from it to each hand.
   const neck = new T.Mesh(new T.CylinderGeometry(.04, .025, .07, 8), sacking), ties = [rod(.004, twine), rod(.004, twine)]
   g.add(...sacks, neck, ...ties.map(tie => tie.mesh))
   const knot = new T.Vector3()
-  const palm = handsOf(g, self.bones), L = new T.Vector3(), R = new T.Vector3()
+  const L = new T.Vector3(), R = new T.Vector3()
   const grabs = motion.duration, starts = (pose: string) => stoop.beats.filter(beat => beat.pose.startsWith(pose))
   const taken = starts('grab'), placed = starts('set')
+  const carry = carried(), settleWrists = steady(self), blend = wayBlend(self.model, stoopWays)
+  const turn = new T.Quaternion(), aims = { L: new T.Vector3(), R: new T.Vector3() }
+  const want = new T.Vector3(), elbow = new T.Vector3()
+  // A grip in the shop worker's own frame.
+  const fist = (side: 'L' | 'R', out: T.Vector3) => g.worldToLocal(self.bones[`hand${side}`].localToWorld(out.copy(holdOf(side))))
+  // Up, over and back down, once.
+  const pull = (t: number, from: number, long: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, (t - from) / long))) ** 2
   run((time, dt) => {
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t - now.travel, work = ease(t / .4) * ease((now.hold - t) / .4)
-      if (now.beat === 'tie') right.x += .045 * Math.cos(t * 5) * work, right.y += .045 * Math.sin(t * 5) * work
-      if (now.beat === 'brow') right.x += .05 * Math.sin(t * 3) * work
+      if (now.beat === 'tie') {
+        // The right takes the end twice round, and each time both draw it tight.
+        const round = (from: number) => {
+          const u = Math.min(1, Math.max(0, (t - from) / 1)), by = Math.sin(Math.PI * u)
+          right.x += .05 * Math.sin(2 * Math.PI * u) * by
+          right.y += .055 * (1 - Math.cos(2 * Math.PI * u)) * .5
+          right.z -= .035 * Math.sin(2 * Math.PI * u) * by
+          left.y += .012 * by
+        }
+        round(0), round(1.55)
+        const tight = pull(t, .95, .6) + 1.25 * pull(t, 2.5, .65)
+        left.x -= .075 * tight
+        right.x += .075 * tight
+        left.y += .045 * tight
+        right.y += .045 * tight
+      }
+      if (now.beat === 'brow') {
+        const sweep = ease(t / 1.1), head = self.bones.head, settled = ease((now.t - now.travel * .5) / .6) * ease((now.hold - t + .3) / .5)
+        self.model.worldToLocal(head.localToWorld(want.set(.085 - .13 * sweep, .125 + .012 * Math.sin(Math.PI * sweep), -.13)))
+        self.model.worldToLocal(self.bones.elbowR.getWorldPosition(elbow))
+        right.lerp(want.addScaledVector(elbow.subVectors(want, elbow).normalize(), .07), settled)
+      }
+      carry(now.index, time, left, right)
+      aims.L.copy(left)
+      aims.R.copy(right)
+    }, (now, poles) => {
+      const s = ease(now.t / Math.max(.3, now.travel)), before = stoop.beats[(now.index + stoop.beats.length - 1) % stoop.beats.length]
+      for (const side of ['L', 'R'] as const) {
+        const { weight } = blend(before.pose, now.pose, s, side, turn)
+        // Carrying or tying, the grip itself goes where the clip puts it.
+        const held = /^(grab|lift|set|tie)/, on = held.test(now.pose) ? held.test(before.pose) ? 1 : s : held.test(before.pose) ? 1 - s : 0
+        if (on > .001) holdAt(self, side, self.model.localToWorld(want.copy(aims[side])), weight ? turn : null, on, poles[side])
+        else turnWrist(self, side, turn, weight)
+      }
+      settleWrists(time)
     })
-    const grip = now.beat === 'rise' || now.beat === 'ease' || now.beat === 'brow' || now.beat === 'look' ? .2 : .5
+    // Fingers spread under a sack, close on the twine and hang easy otherwise.
+    const grip = now.beat === 'tie' ? .72 + .08 * Math.sin(now.t * 5) : /^(grab|lift|set)/.test(now.beat) ? .32
+      : now.beat === 'look' ? .35 : .2 + .04 * Math.sin(time * 1.1)
     settle(person, time, dt, grip, grip, false)
     g.updateMatrixWorld(true)
-    palm('L', L)
-    palm('R', R)
+    fist('L', L)
+    fist('R', R)
     const clock = time % grabs
     sacks.forEach((mesh, i) => {
       const from = taken[i].start + taken[i].travel, to = placed[i].start + placed[i].travel
       const next = taken.findIndex(beat => clock < beat.start + beat.travel)
       // Resting on the pile, held between both hands, or the next one waiting to be lifted.
       mesh.visible = clock >= from || i === next
-      if (clock >= to) mesh.position.copy(spots[i])
-      else if (clock >= from) mesh.position.copy(L).add(R).multiplyScalar(.5)
-      else mesh.position.copy(waiting)
+      // It comes into the hands and leaves them over a moment, and lies across them on the way.
+      const carriedNow = ease((clock - from) / .45) * (1 - ease((clock - to) / .35))
+      want.copy(clock >= to ? spots[i] : waiting)
+      elbow.copy(L).add(R).multiplyScalar(.5)
+      elbow.y += .025
+      mesh.position.copy(want).lerp(elbow, carriedNow)
+      // Turned to the line of the hands, either way round, since a sack has two like ends.
+      let across = Math.atan2(L.z - R.z, R.x - L.x)
+      if (across > Math.PI / 2) across -= Math.PI
+      if (across < -Math.PI / 2) across += Math.PI
+      mesh.rotation.y = across * carriedNow
+      // A soft sack gives to the hands: as wide as they are apart.
+      mesh.scale.x = 1.05 + (T.MathUtils.clamp(L.distanceTo(R) / .3, .85, 1.2) - 1.05) * carriedNow
     })
     const tying = now.beat === 'tie' && now.t > now.travel * .7
     neck.visible = tying
