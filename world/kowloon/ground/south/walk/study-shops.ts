@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { studies, type Shop } from '../../../studies/shops'
 import { batch } from '../../../../../engine/objects'
+import { lightGraphics } from '../../../../../engine/quality'
+import { releaseBatches } from '../../../../../engine/release-geometry'
 import { street } from './plan'
 import { glowInColour } from '../../../../../materials/glow-in-colour'
 import { studyBays } from './study-bays'
@@ -21,6 +23,7 @@ export const spots: Spot[] = [
 ]
 
 // The bake merges by material, so each mesh gets one material and the same set of attributes as its neighbours.
+// Triangles go on sharing their corners. Writing every corner out made these shops 105 MB of a phone's page.
 function plain(root: T.Object3D) {
   const meshes: T.Mesh[] = []
   root.traverse(o => {
@@ -28,21 +31,32 @@ function plain(root: T.Object3D) {
     if (o instanceof T.Mesh) meshes.push(o)
   })
   for (const mesh of meshes) {
-    const whole = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+    // A model without normals is meant to be faceted, which needs its own corners for each triangle.
+    const faceted = mesh.geometry.index && !mesh.geometry.attributes.normal
+    const whole = faceted ? mesh.geometry.toNonIndexed() : mesh.geometry, index = whole.index
     if (!whole.attributes.normal) whole.computeVertexNormals()
     const part = (start: number, count: number, material: T.Material) => {
       const out = new T.BufferGeometry()
+      // The corners this part uses, in the order it first uses them.
+      const place = new Map<number, number>(), order = new Uint32Array(count)
+      for (let i = 0; i < count; i++) {
+        const corner = index ? index.getX(start + i) : start + i
+        if (!place.has(corner)) place.set(corner, place.size)
+        order[i] = place.get(corner)!
+      }
+      const corners = [...place.keys()]
       const take = (name: string, size: number) => {
-        const values = new Float32Array(count * size), from = whole.getAttribute(name)
-        if (from) for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) values[i * size + k] = from.getComponent(start + i, k)
+        const values = new Float32Array(corners.length * size), from = whole.getAttribute(name)
+        if (from) corners.forEach((corner, i) => { for (let k = 0; k < size; k++) values[i * size + k] = from.getComponent(corner, k) })
         out.setAttribute(name, new T.BufferAttribute(values, size))
       }
       take('position', 3); take('normal', 3); take('uv', 2)
       if (material.vertexColors) take('color', 3)
+      out.setIndex(new T.BufferAttribute(order, 1))
       return out
     }
     const many = Array.isArray(mesh.material) ? mesh.material : null
-    const all = whole.attributes.position.count
+    const all = (index ?? whole.attributes.position).count
     if (!many) {
       mesh.geometry = part(0, all, mesh.material as T.Material)
       continue
@@ -54,8 +68,28 @@ function plain(root: T.Object3D) {
   }
 }
 
+// A phone builds and packs one shop before it starts the next, as it closed the page with all four in hand.
 export async function studyShops(low: boolean) {
-  const built = await Promise.all(spots.map(async spot => ({ spot, shop: await studies[spot.study].build() as Shop })))
+  if (!lightGraphics) return fitted(spots, low)
+  const out = new T.Group()
+  await studyShopsInto(out, low)
+  return out
+}
+
+// Builds the shops one after another into a group that may already be in the scene, with a rest after each.
+export async function studyShopsInto(out: T.Group, low: boolean, rest = 0) {
+  for (const spot of spots) {
+    const one = await fitted([spot], low)
+    releaseBatches(one)
+    // The game fits pictures to the phone once, before play. What comes later is fitted here.
+    out.userData.fit?.(one)
+    out.add(one)
+    await new Promise(resolve => setTimeout(resolve, rest))
+  }
+}
+
+async function fitted(some: Spot[], low: boolean) {
+  const built = await Promise.all(some.map(async spot => ({ spot, shop: await studies[spot.study].build() as Shop })))
   const root = new T.Group(), lamps: T.PointLight[] = []
   for (const { spot, shop: { group } } of built) {
     group.position.set(spot.x, 0, spot.z)
