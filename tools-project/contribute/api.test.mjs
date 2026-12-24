@@ -350,6 +350,49 @@ test('the page shows how long this run of the helper has lasted and what it gave
   assert.deepEqual((({ since, tokens }) => [since, tokens])((await call('GET', 'queue', { token, at: at('12') })).data.helper), [at('12'), 0])
 })
 
+test('a helper that says goodbye shows as stopped at once and hands its task back', async () => {
+  const { call, join } = site(), token = await join('Stop_Owner'), at = minute => '2026-12-23T12:0' + minute + ':00.000Z'
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'One', brief: 'B' } })
+  await call('POST', 'claim', { token, at: at(0), body: { tools: ['claude'], session: 'run-a' } })
+  assert.equal((await call('GET', 'queue', { token, at: at(0) })).data.helper.online, true)
+  assert.equal((await call('POST', 'bye', { token, at: at(0) })).status, 200)
+  const view = (await call('GET', 'queue', { token, at: at(0) })).data
+  assert.deepEqual([view.helper.online, view.helper.doing, view.open.length], [false, null, 1])
+  // A helper that is cut off in the middle of a task counts as stopped three minutes after its last sign of life,
+  // and as running again when the next one arrives.
+  await call('POST', 'claim', { token, at: at(1), body: { tools: ['claude'], session: 'run-b' } })
+  await call('POST', 'alive', { token, at: at(2) })
+  const online = async minute => (await call('GET', 'queue', { token, at: at(minute) })).data.helper.online
+  assert.deepEqual([await online(4), await online(6)], [true, false])
+  await call('POST', 'alive', { token, at: at(7) })
+  assert.equal(await online(8), true)
+})
+
+test('another contributor reads the work, and the verdict is kept with its evidence', async () => {
+  const { call, join } = site(), author = await join('Line_Writer'), reader = await join('Line_Reader')
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Two lines for the stair', brief: 'Add two lines.', kind: 'narration' } })
+  const task = (await call('POST', 'claim', { token: author, body: { tools: ['claude'] } })).data
+  const patch = new Blob(['diff --git a/game/documentary/lines/road.json b/game/documentary/lines/road.json\n+ a line\n'])
+  assert.equal((await call('POST', 'submit', { token: author, form: fields({ task: task.id, model: 'claude-sonnet-5-6', tokens: '900', summary: 'Two lines', patch }) })).status, 201)
+  // The author is not offered the review of their own work. Another contributor is.
+  assert.equal((await call('POST', 'claim', { token: author, body: { tools: ['claude'] } })).status, 404)
+  const review = (await call('POST', 'claim', { token: reader, body: { tools: ['claude'] } })).data
+  assert.match(review.title, /^Review: Two lines/)
+  assert.match(review.brief, /Add two lines\.[^]*\+ a line/)
+  const read = more => fields({ task: review.id, model: 'claude-haiku-5-5', tokens: '300', summary: 'Read it', ...more })
+  assert.equal((await call('POST', 'submit', { token: reader, form: read({ verdict: 'maybe' }) })).status, 400)
+  assert.equal((await call('POST', 'submit', { token: reader, form: read({ verdict: 'accept', reason: 'VERDICT: accept. The lines fit.' }) })).status, 201)
+  const work = (await call('GET', 'pending', { token: 'owner-key' })).data.find(row => row.patch)
+  assert.deepEqual([work.crowd_verdict, work.crowd_by, work.brief, work.shown, Boolean(work.crowd_task)], ['accept', "Line_Reader's helper (claude-haiku-5-5)", 'Add two lines.', 'Line_Writer', true])
+  // The project's reviewer settles it with the evidence. The reader's own tokens count from then on.
+  const sha = 'a'.repeat(40)
+  await call('POST', 'review', { token: 'owner-key', body: { id: work.id, accept: true, note: 'Rules checked: one entry changed.', by: work.crowd_by, commit: sha } })
+  assert.equal((await call('GET', 'pending', { token: 'owner-key' })).data.length, 0)
+  const mine = (await call('GET', 'mine', { token: author })).data.work[0]
+  assert.deepEqual([mine.state, mine.review_note, mine.review_by, mine.commit_sha], ['accepted', 'Rules checked: one entry changed.', work.crowd_by, sha])
+  assert.equal((await call('GET', 'mine', { token: reader })).data.work[0].state, 'accepted')
+})
+
 test('tasks are grouped by kind, and rendering is handed out first', async () => {
   const { call, join } = site(), token = await join('Kind_Reader'), add = (title, kind, at) => call('POST', 'tasks', { token: 'owner-key', at, body: { title, brief: 'B', kind } })
   await add('Old line', 'narration', '2026-12-23T08:00:00.000Z')
