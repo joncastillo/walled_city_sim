@@ -11,6 +11,10 @@ import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
 import { wellWall, wellWriting } from '../../../../components/signs/well-notice'
 import { standpipePost } from './standpipe-post'
+import { standpipeDoorway } from './standpipe-doorway'
+import { standpipeOverhead } from './standpipe-overhead'
+import { standpipeBundle } from './standpipe-bundle'
+import { standpipeLitter } from './standpipe-litter'
 import { rubble } from '../../../../components/props/worn-stone'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
@@ -243,4 +247,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
   }
   for (const part of g.children.slice(high)) tag(part, 'wires')
+  standpipeDoorway(g)
+  standpipeOverhead(g)
+  standpipeBundle(g)
+  standpipeLitter(g)
 }

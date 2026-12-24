@@ -44,6 +44,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Add a step before each view is drawn (`scene.onBeforeRender`) | Keep the step that was there before and call it. Add yours to the order in the [engine list](../engine/README.md#draw-hooks). |
 | Use a part of Three.js that its documentation does not promise | Put it in [three-internals.ts](../engine/three-internals.ts), so one file is read again after each Three.js upgrade. `standIn` gives an object without its children to draw or compile. |
 | Send pictures and meshes to the graphics card on the loading screen, not at first sight | [send-all.ts](../engine/send-all.ts). `sendToCard` draws frames with one more group of objects kept in, nearest first, within a time limit. Build the shaders first. Code that hides meshes must leave them in while `scene.userData.nothingHidden` is set. |
+| Send pictures to the graphics card before they come into view | [send-pictures.ts](../engine/send-pictures.ts). `picturesAhead` sends those near the player, nearest first: `now` on the loading screen, `frame` once a frame of play. Leave it off on phones, as it keeps more pictures on the card. |
 | Unload storeys or distant parts and crossfade between scenes | [load-zones.ts](../engine/load-zones.ts) with the setting in [load-mode.ts](../engine/load-mode.ts). Supply zone boxes that stop inside the walls. |
 | Play a recorded voice or a short sound | [voice.ts](../engine/voice.ts) |
 | Make hanging cloth sway and give way to characters: garments, curtains, towels, sheets, valances | [cloth.ts](../engine/cloth.ts). Call `suspend` on cloth meshes, or `drape` on a prop with a filter for its cloth; the game calls `fabricMotion` once after batching. Modelled props are listed by material in [pieces.ts](../components/household/clothesline/pieces.ts). `?cloth=off` compares without it. Each cloth mesh gets a box that holds all its motion (`geometry.userData.boxHoldsMotion`), so it is hidden behind walls like still meshes. If you change how far cloth can swing, keep `boxTheMotion` true to it. |
@@ -91,6 +92,8 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | A used carton, taped or open | [carton](../components/props/carton/README.md) |
 | A red steel jerry can and the oil under it | [jerry-can](../components/props/jerry-can/README.md) |
 | A nailed produce crate | [slat-crate](../components/props/slat-crate/index.ts) |
+| A slotted plastic crate or basket, any size and colour | [lattice-crate](../components/props/lattice-crate/index.ts) |
+| A small old iron water pump with flange and brass valve | [iron-pump](../components/plumbing/iron-pump/index.ts) |
 | Worn sills, broken rubble and stone material | [worn-stone](../components/props/worn-stone/README.md) |
 | A floured dusting trough with dough | [dough-trough](../components/props/dough-trough/index.ts) |
 | Rounded furniture parts, varnished timber, chipped painted steel, scuffed vinyl | [worn-kit](../components/household/worn-kit/index.ts) |
