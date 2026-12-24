@@ -1,4 +1,4 @@
-import { T, box, rod, plaster, tube, place, glassCase, random, glow, light, wire, drum, type Shop } from './kit'
+import { T, box, rod, plaster, tube, place, random, glow, light, wire, drum, type Shop } from './kit'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -10,6 +10,7 @@ import { counter } from './rice-counter'
 import { bottles } from './rice-bottles'
 import { riceTrays } from './rice-trays'
 import { riceSacks } from './rice-sacks'
+import { riceFreezers } from './rice-freezer'
 import { wallGoods, cornerCases, crowded, radio } from './rice-goods'
 import { wares, cartons, jar, bottle, board, print } from './wares'
 import { bag } from './crumple'
@@ -135,32 +136,7 @@ export function riceStore(): Shop {
   said('lane-rice-goods')
   riceSacks(g, r)
   said('lane-rice-sacks')
-  // Chest freezers across the front right.
-  const bright = glossy({ color: '#b8bab2' }, .4)
-  for (const [x, z, yaw] of [[.86, -.2, .1], [1.38, -.42, -.34]]) {
-    const chest = place(g, new T.Group(), x, .045, z + .08, yaw)
-    chest.scale.set(1.18, 1, 1.3)
-    box(chest, [0, .25, 0], [.5, .5, .4], '#c2c0b0')
-    for (const e of [-1, 1]) {
-      box(chest, [e * .25, .52, 0], [.024, .04, .42], bright)
-      box(chest, [0, .52, e * .2], [.48, .04, .024], bright)
-    }
-    place(chest, glassCase(.48, .045, .38), 0, .5, 0)
-    cartons(chest, wares.milk, -.2, .44, 0, 4, 1, [.085, .06, .3], 110)
-    // Sliding lid pulls, a dark door seal, the motor grille, rust where the enamel has chipped and four feet.
-    for (const e of [-.12, .12]) rod(chest, [e - .05, .553, .14], [e + .05, .553, .14], .008, '#3b3c38', 8)
-    box(chest, [0, .492, .201], [.5, .012, .004], '#4a4a44')
-    box(chest, [-.11, .12, .202], [.2, .14, .004], '#55564e')
-    for (let k = 0; k < 6; k++) box(chest, [-.11, .065 + k * .022, .205], [.18, .009, .004], '#1d1e1a')
-    box(chest, [.17, .38, .202], [.07, .035, .004], bright)
-    rod(chest, [.135, .38, .206], [.135, .38, .21], .006, '#8a2a1a', 8)
-    const rust = aged('#7a4a28'), q = random(Math.round(x * 100))
-    for (let k = 0; k < 16; k++) {
-      const chip = place(chest, new T.Mesh(new T.CircleGeometry(.005 + q() * .011, 7), rust), (q() - .5) * .48, .008 + q() ** 3 * .14, .2015)
-      chip.scale.y = .5 + q() * 1.4
-    }
-    for (const e of [-.21, .21]) for (const d of [-.16, .16]) rod(chest, [e, -.03, d], [e, .005, d], .018, '#2c2b27', 8)
-  }
+  riceFreezers(g)
   said('lane-rice-freezer')
   // Goods hanging from a frame over the counter.
   const iron = aged('#3a342a')
