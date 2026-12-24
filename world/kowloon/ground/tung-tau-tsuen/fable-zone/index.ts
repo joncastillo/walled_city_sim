@@ -34,11 +34,15 @@ import { build as overheadCables } from './objects/overhead-cables'
 import { build as pavementSurface } from './objects/pavement-surface'
 import { build as kerbBikes } from './objects/kerb-bikes'
 import { build as handcartPorter } from './objects/handcart-porter'
+import { build as cyclistGas } from './objects/cyclist-gas'
+import { build as constableAndChildren } from './objects/constable-and-children'
+import { build as kerbDeliveries } from './objects/kerb-deliveries'
 
 // One file per object, so that workers on separate machines never edit the same file. This file and plan.ts place them.
 export const builders: Record<string, () => T.Object3D> = { 'lot-1': lot1, 'lot-2': lot2, 'lot-3': lot3, 'lot-4': lot4, 'lot-5': lot5, 'lot-6': lot6, 'lot-7': lot7, 'lot-8': lot8, 'lot-9': lot9, 'hung-boards': hungBoards, 'boarded-railings': boardedRailings, 'junction-signals': junctionSignals, 'junction-island': junctionIsland, 'road-surface': roadSurface, 'street-lamp': streetLamp, 'white-van': whiteVan, 'canvas-lorry': canvasLorry, 'people': people,
   'double-decker-bus': doubleDeckerBus, 'red-taxi': redTaxi, 'news-stand': newsStand,
-  'hawker-stall': hawkerStall, 'shop-people-west': shopPeopleWest, 'shop-people-east': shopPeopleEast, 'minibus': minibus, 'estate-railing': estateRailing, 'bus-stop-queue': busStopQueue, 'post-box-and-phone': postBoxAndPhone, 'roofscape': roofscape, 'overhead-cables': overheadCables, 'pavement-surface': pavementSurface, 'kerb-bikes': kerbBikes, 'handcart-porter': handcartPorter }
+  'hawker-stall': hawkerStall, 'shop-people-west': shopPeopleWest, 'shop-people-east': shopPeopleEast, 'minibus': minibus, 'estate-railing': estateRailing, 'bus-stop-queue': busStopQueue, 'post-box-and-phone': postBoxAndPhone, 'roofscape': roofscape, 'overhead-cables': overheadCables, 'pavement-surface': pavementSurface, 'kerb-bikes': kerbBikes, 'handcart-porter': handcartPorter,
+  'cyclist-gas': cyclistGas, 'constable-and-children': constableAndChildren, 'kerb-deliveries': kerbDeliveries }
 
 export function fableZone(g: T.Group) {
   const group = new T.Group()
