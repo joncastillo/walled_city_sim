@@ -1,14 +1,15 @@
 import * as T from 'three'
-import { suspend } from '../../../engine/cloth'
 import { box, rod, wire, random, type XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
+import { hanging } from './wash-line'
 
 export { bambooWash } from './bamboo-wash'
 export { cageRack } from './cage-rack'
 export { roofGarden } from './garden'
 export { parasolTable } from './parasol-table'
 export { roofSwing } from './swing'
+export { sagLine } from './wash-line'
 
 // Objects cut out from the rooftop photograph, the court photograph, the road front clinic board and the
 // cross section drawings (P12, P30, P45, P60 to P66). Each stands with its base at the origin, facing +Z.
@@ -190,7 +191,7 @@ export function barredWindowBand(width = 3.6, height = 1.15) {
   for (let x = -width / 2; x <= width / 2 + .001; x += width / 30) for (const y of [.02, height * .36, height * .72]) if (r() < .45) box(g, [x, y, .073], [.018 + r() * .012, .024 + r() * .02, .004], rust)
   // Cloths and a towel thrown over the middle rail to dry.
   for (const [x, w, h, color] of [[-.95, .3, .34, '#8a8c80'], [-.55, .18, .26, '#7c4a40'], [.55, .34, .46, '#9aa090'], [1.45, .22, .3, '#48586c']] as const) {
-    const cloth = garment('towel', w, h, lift(fabric(color, Math.round(x * 100) + 700) as T.MeshStandardMaterial, color, .1), x * 7)
+    const cloth = hanging('towel', w, h, lift(fabric(color, Math.round(x * 100) + 700) as T.MeshStandardMaterial, color, .1), x * 7)
     cloth.position.set(x, height * .72 + .012, .1); g.add(cloth)
     rod(g, [x - w * .5, height * .72 + .014, .086], [x + w * .5, height * .72 + .014, .086], .012, '#3a3c34', 6)
   }
@@ -289,68 +290,5 @@ export function doctorBoard() {
   box(g, [0, high + .03, .083], [wide + .12, .024, .006], metal('#4c4a44'))
   for (const x of [-.7, -.35, 0, .35, .7]) box(g, [x, high + .034, .02], [.022, .03, .05], metal('#3a332b'))
   for (const [x, long] of [[-.62, .09], [-.19, .05], [.27, .13], [.66, .07]]) box(g, [x, -.02 - long / 2, .002], [.012, long, .002], metal('#6a4a2e'))
-  return g
-}
-
-// A hanging garment cut to shape, with a few soft folds. Its top edge is at the origin.
-type Cut = 'shirt' | 'trousers' | 'towel' | 'shorts'
-function garment(cut: Cut, wide: number, long: number, material: T.Material, seed: number) {
-  const outline: Record<Cut, number[][]> = {
-    shirt: [[-.28, 0], [-.5, -.06], [-.5, -.34], [-.32, -.3], [-.32, -1], [.32, -1], [.32, -.3], [.5, -.34], [.5, -.06], [.28, 0]],
-    trousers: [[-.34, 0], [-.46, -1], [-.12, -1], [0, -.38], [.12, -1], [.46, -1], [.34, 0]],
-    shorts: [[-.4, 0], [-.5, -1], [-.1, -1], [0, -.6], [.1, -1], [.5, -1], [.4, 0]],
-    towel: [[-.5, 0], [-.48, -.97], [-.2, -1], [.1, -.95], [.47, -1], [.5, 0]],
-  }
-  const shape = new T.Shape(outline[cut].map(([x, y]) => new T.Vector2(x * wide, y * long)))
-  // Split the triangles so the folds have something to bend.
-  let points = Array.from(new T.ShapeGeometry(shape).toNonIndexed().attributes.position.array)
-  for (let pass = 0; pass < 3; pass++) {
-    const next: number[] = []
-    for (let i = 0; i < points.length; i += 9) {
-      const a = points.slice(i, i + 3), b = points.slice(i + 3, i + 6), c = points.slice(i + 6, i + 9)
-      const mid = (p: number[], q: number[]) => p.map((v, k) => (v + q[k]) / 2)
-      const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a)
-      next.push(...a, ...ab, ...ca, ...ab, ...b, ...bc, ...ca, ...bc, ...c, ...ab, ...bc, ...ca)
-    }
-    points = next
-  }
-  const uv: number[] = []
-  for (let i = 0; i < points.length; i += 3) {
-    const x = points[i] / wide, y = -points[i + 1] / long
-    points[i + 2] = Math.sin(x * 13 + seed) * .028 * y + Math.sin(x * 31 + y * 4 + seed) * .008
-    uv.push(x + .5, 1 - y)
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geo.computeVertexNormals()
-  return new T.Mesh(geo, material)
-}
-
-// P60: a wash line sagging across the gap from a low hook up to a pulley, hung close with small clothes.
-export function sagLine(span = 2) {
-  const g = new T.Group(), iron = metal('#4a4640')
-  const at = (u: number) => u * .26 * span - .26 * u * (1 - u) * span
-  const line: XYZ[] = Array.from({ length: 17 }, (_, i) => [(i / 16 - .5) * span, at(i / 16), 0])
-  wire(g, line, .007, '#2b2824')
-  wire(g, line.map(([x, y]) => [x, y + .035, -.015] as XYZ), .004, '#57524a')
-  const hung: [Cut, number, number, string][] = [['towel', .2, .27, '#cfc9ba'], ['towel', .15, .28, '#b9bcc0'], ['towel', .2, .26, '#d8d3c6'],
-    ['shirt', .22, .3, '#c9c4b8'], ['shorts', .17, .19, '#56606e'], ['shirt', .2, .25, '#a9564c'], ['shirt', .2, .28, '#dcd8ce'],
-    ['trousers', .17, .42, '#6e6a62'], ['towel', .16, .36, '#c8bfa8'], ['shorts', .14, .2, '#ddd8ca'], ['towel', .1, .22, '#8f7f70'], ['shirt', .18, .24, '#c2c6c4']]
-  hung.forEach(([cut, wide, long, color], i) => {
-    const u = i < 9 ? .09 + i * .102 : [.345, .65, .755][i - 9], cloth = garment(cut, wide * 1.25, long * 1.42, fabric(color, 60 + i), i * 1.7)
-    cloth.position.set((u - .5) * span, at(u) - .035, i < 9 ? .004 : .05)
-    cloth.rotation.z = (at(u + .03) - at(u - .03)) / (.06 * span) * .35
-    suspend(cloth, wide, long, .02, .015)
-    g.add(cloth)
-    const x0 = (u - .5) * span, y0 = at(u)
-    wire(g, [[x0 - wide * .36, y0 - .035, .03], [x0, y0 + .012, .012], [x0 + wide * .36, y0 - .035, .03], [x0 - wide * .36, y0 - .035, .03]], .0045, '#2a2722')
-    for (const s of [-.3, .3]) box(g, [(u - .5) * span + s * wide, at(u + s * wide / span) - .02, .01], [.014, .06, .02], '#8f7659')
-  })
-  for (const end of [0, 1]) {
-    const x = (end - .5) * span, y = at(end)
-    box(g, [x + (end ? .03 : -.03), y - .14, -.02], [.06, .6, .06], iron)
-    add(g, new T.TorusGeometry(.04, .012, 8, 20), iron, [x, y, 0])
-  }
   return g
 }
