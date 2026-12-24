@@ -1,9 +1,9 @@
-import { T, box, rod, plaster, tube, place, label, glassCase, random, canvasMap, light, glow, wire, type Shop } from './kit'
+import { T, box, rod, plaster, tube, place, glassCase, random, canvasMap, light, glow, wire, type Shop } from './kit'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../engine/tag'
 import { wares, tinStack, cartons, jar, bottle, board, snackStrip } from './wares'
 import { art, artMaterial } from './art'
-import { grimy } from './flour-wear'
+import { sootedRender, landingWall, stairFlight, meter } from './redsign-wall'
 import { glossy } from '../../../../materials/shop-reflection'
 import { concreteFloor } from '../../../../materials/concrete'
 
@@ -44,21 +44,26 @@ function wear(w: number, h: number) {
 }
 
 export function redSign(): Shop {
-  const g = new T.Group(), r = random(77), dark = grimy('#2c2a26', 11, { dirt: 1.2, flour: 0, smooth: true }), pale = grimy('#5f7c7a', 12, { dirt: 1.3, flour: 0, smooth: true })
+  const g = new T.Group(), r = random(77), dark = sootedRender(7)
   const said = sections(tag(g, 'lane-heung-chai-wall'))
   const floor = concreteFloor()
   floor.color.set('#5e574c')
   box(g, [.15, -.04, -.7], [4.9, .08, 1.4], floor)
 
   // Stair recess: six steps up to a landing under a lamp.
-  for (let i = 0; i < 6; i++) box(g, [-1.48 - i * .045, (i + 1) * .11, -.2 - i * .22], [1.5 - i * .13, (i + 1) * .22, .22], plaster('#2a241e', 13 + i, 2.4))
+  stairFlight(g)
   // The stair's own dark cheek leans in from the right, stepped against the flight.
   const cheek = new T.Shape([[-.68, 0], [-.68, 2.7], [-.88, 2.7], [-.92, 1.55], [-.84, .95], [-.77, .42], [-.72, 0]].map(([x, y]) => new T.Vector2(x, y)))
-  place(g, new T.Mesh(new T.ShapeGeometry(cheek), plaster('#1c1a18', 62, 2)), 0, 0, -.02)
-  box(g, [-1.48, 2.0, -1.66], [1.5, 1.34, .08], pale)
-  box(g, [-1.48, .66, -1.66], [1.5, 1.32, .08], dark)
-  box(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], dark)
-  box(g, [-.62, 1.35, -.74], [.14, 2.7, 1.5], dark)
+  const flank = new T.ExtrudeGeometry(cheek, { depth: .07, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 2 })
+  const flankUV = flank.attributes.uv
+  for (let i = 0; i < flankUV.count; i++) flankUV.setY(i, flankUV.getY(i) / 2.7)
+  place(g, new T.Mesh(flank, sootedRender(2)), 0, 0, -.09)
+  box(g, [-1.48, .66, -1.66], [1.5, 1.32, .08], sootedRender(3))
+  box(g, [-1.48, 2.0, -1.66], [1.5, 1.36, .08], sootedRender(3))
+  // The lamp-lit wall of the photograph is the flight's left side: it is what a walker sees up the stair.
+  place(g, landingWall(1.66, 2.6), -2.228, 1.32, -.8, Math.PI / 2)
+  box(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], sootedRender(4))
+  box(g, [-.62, 1.35, -.74], [.14, 2.7, 1.5], sootedRender(5))
   const lamp = new T.Group()
   place(g, lamp, 0, 0, 0)
   box(lamp, [-1.32, 2.57, -1.56], [.34, .1, .08], glow('#dff4ee', 1.7))
@@ -66,7 +71,7 @@ export function redSign(): Shop {
   light(lamp, [-.95, .75, -.25], '#ff7a14', 1.5, 1.6)
 
   // The painted panel on its pier, with a meter and a drain pipe over it.
-  box(g, [.23, 1.35, -.18], [1.56, 2.7, .32], dark)
+  box(g, [.23, 1.35, -.18], [1.56, 2.7, .32], sootedRender(6))
   // The paint stands narrower and lower than the pier, under the pipes.
   const panel = tag(place(g, new T.Group(), .23 * .14, -.13, 0), 'lane-heung-chai-sign')
   panel.scale.set(.86, .88, 1)
@@ -102,27 +107,11 @@ export function redSign(): Shop {
   const stripe = (w: number, h: number, x: number, y: number, z: number, strength: number) => {
     place(g, new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: patch, opacity: strength, transparent: true, depthWrite: false, blending: T.AdditiveBlending })), x, y, z)
   }
-  for (let i = 0; i < 6; i++) stripe(.34, .2, -1.05 + i * .01, i * .22 + .12, -.087 - i * .22, .6 - i * .05)
+  for (let i = 0; i < 6; i++) stripe(.34, .2, -1.05 + i * .01, i * .22 + .11, -.062 - i * .22, .6 - i * .05)
   stripe(.36, .3, -.98, 1.45, -1.617, .45)
   // The bent conduit and hood of the stair lamp.
   wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
-  // Grime run down the stair wall.
-  const grime = canvasMap(256, 256, c => {
-    const s = random(418)
-    for (let i = 0; i < 60; i++) {
-      c.fillStyle = '#0a10122a'
-      c.fillRect(s() * 256, s() * 90, 2 + s() * 8, 50 + s() * 190)
-    }
-    const foot = c.createLinearGradient(0, 130, 0, 256)
-    foot.addColorStop(0, '#080a0a00')
-    foot.addColorStop(1, '#080a0ad0')
-    c.fillStyle = foot
-    c.fillRect(0, 130, 256, 126)
-  })
-  place(g, new T.Mesh(new T.PlaneGeometry(1.5, 1.34), new T.MeshStandardMaterial({ map: grime, transparent: true, depthWrite: false })), -1.48, 1.99, -1.612)
-
-  box(g, [-.05, 1.45, .03], [.2, .36, .07], '#1c1a16')
-  place(g, label('2338', .12, .05, '#1c1a16', '#d8d0b8', 322), -.05, 1.35, .067)
+  place(g, meter('2338'), -.05, 1.43, .035)
   rod(g, [-.05, 1.63, .05], [-.05, 1.82, .05], .006, '#0e0c0a', 5)
   said('lane-heung-chai-wall')
   // Old paste patches and dark knobs on the paint.
@@ -158,11 +147,6 @@ export function redSign(): Shop {
     }
   })
   tag(place(g, new T.Mesh(new T.PlaneGeometry(1.05, 1.5), new T.MeshStandardMaterial({ map: blot, transparent: true, depthWrite: false })), .23, .93, -.002), 'lane-heung-chai-sign')
-  // Broken, gritty step edges and what has drifted onto them.
-  for (let i = 0; i < 6; i++) for (let k = 0; k < 26; k++) {
-    const q = random(i * 40 + k + 3100)
-    box(g, [-2.18 + q() * (1.3 - i * .1), (i + 1) * .22 + .006 - (k % 3 ? 0 : .02), -.09 - i * .22 - (k % 3 ? q() * .18 : -.002)], [.015 + q() * .07, .008 + q() * .014, .01 + q() * .02], ['#1c1812', '#5a4c3c', '#2e261c', '#776650'][k % 4])
-  }
   // Loose service pipes and meter leads bunched over the sign and down the pier's edges.
   for (let i = 0; i < 16; i++) {
     const q = random(i + 3300), x = -.62 + (i % 2) * 1.72 + q() * .12, top = 2.7, low = .2 + q() * 1.9
@@ -269,19 +253,6 @@ export function redSign(): Shop {
     rod(g, [x, y, z], [x + run, y - .1 - r() * .2, z + (r() - .5) * .25], .008 + r() * .022, ['#15120e', '#221c14', '#0e0c0a'][i % 3], 6)
   }
   box(g, [.3, 2.86, .08], [3.8, .3, .46], '#0c0b09')
-  // Old posters scraped off the stair wall: ragged paper and ghosts of their print.
-  const scraps = canvasMap(256, 256, k => {
-    const q = random(91)
-    k.clearRect(0, 0, 256, 256)
-    for (let i = 0; i < 620; i++) {
-      const column = Math.floor(q() * 3), x = 62 + column * 52 + (q() - .5) * 40, y = 26 + q() ** 1.3 * 200
-      k.fillStyle = ['#3d3a2e88', '#2c241c66', '#8a8a7455', '#5a3a2a55'][i % 4]
-      k.beginPath()
-      k.ellipse(x, y, 1 + q() * 5, 1 + q() * 9, q() * 3, 0, Math.PI * 2)
-      k.fill()
-    }
-  })
-  place(g, new T.Mesh(new T.PlaneGeometry(.8, .72), new T.MeshStandardMaterial({ map: scraps, transparent: true, depthWrite: false, roughness: 1 })), -1.6, 2.02, -1.614)
   place(g, new T.Mesh(tarp, new T.MeshStandardMaterial({ map: stripes, side: T.DoubleSide, roughness: .6 })), 1.0, 2.5, -.02)
   // A second, lower awning of patched sheet hangs out over the lane and cuts off the top of the view.
   const hang = new T.PlaneGeometry(3.9, .95, 90, 14), cloth = hang.attributes.position
